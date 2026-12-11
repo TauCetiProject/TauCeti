@@ -12,6 +12,7 @@ public import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpo
 import TauCeti.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Contraction
 import TauCeti.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.SemiconjBy
 import TauCeti.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Unitary
+import TauCeti.Analysis.InnerProductSpace.Contraction.Basic
 import TauCeti.Analysis.Normed.Operator.Completion
 import Mathlib.Analysis.InnerProductSpace.Completion
 
@@ -103,20 +104,6 @@ theorem egervaryDilation_apply_succ_succ (x : PiLp 2 (fun _ : Fin (m + 2) => H))
 
 variable {V}
 
-/-- **The defect identity.** For a contraction `V` on `H` and `D = √(1 - V⋆V)`,
-`‖V x‖² + ‖D x‖² = ‖x‖²`. -/
-theorem norm_sq_add_norm_sq_cfcSqrt_one_sub_star_mul_self (hV : ‖V‖ ≤ 1) (x : H) :
-    ‖V x‖ ^ 2 + ‖CFC.sqrt (1 - star V * V) x‖ ^ 2 = ‖x‖ ^ 2 := by
-  set D := CFC.sqrt (1 - star V * V)
-  have hDx : ‖D x‖ ^ 2 = RCLike.re (inner ℂ ((D * D) x) x) := by
-    rw [apply_norm_sq_eq_inner_adjoint_left, (CFC.sqrt_nonneg _).isSelfAdjoint.adjoint_eq,
-      mul_def]
-  have hVx : ‖V x‖ ^ 2 = RCLike.re (inner ℂ ((star V * V) x) x) := by
-    rw [apply_norm_sq_eq_inner_adjoint_left, star_eq_adjoint, mul_def]
-  rw [hDx, hVx, CStarAlgebra.cfcSqrt_one_sub_star_mul_self_mul_self hV]
-  simp only [sub_apply, one_apply_eq_self, inner_sub_left, map_sub, add_sub_cancel]
-  exact inner_self_eq_norm_sq x
-
 /-- For a contraction `V`, Egervary's dilation is an isometry. -/
 theorem norm_egervaryDilation_apply (hV : ‖V‖ ≤ 1) (x : PiLp 2 (fun _ : Fin (m + 2) => H)) :
     ‖egervaryDilation V m x‖ = ‖x‖ := by
@@ -125,17 +112,17 @@ theorem norm_egervaryDilation_apply (hV : ‖V‖ ≤ 1) (x : PiLp 2 (fun _ : Fi
   set a := x 0
   set b := x (Fin.last (m + 1))
   -- The two coordinates fed back form the Julia operator `[[V, D'], [D, -V⋆]]`, an isometry.
-  have hVD : V * D = D' * V := CStarAlgebra.mul_cfcSqrt_one_sub_star_mul_self V
+  have hVD : V * D = D' * V := CStarAlgebra.mul_sqrt_one_sub_star_mul_self V
   have hD' : adjoint D' = D' := (CFC.sqrt_nonneg _).isSelfAdjoint.adjoint_eq
   have hcross : inner ℂ (V a) (D' b) = inner ℂ (D a) (star V b) := by
     rw [← hD', adjoint_inner_right, ← mul_apply_eq_comp, ← hVD, mul_apply_eq_comp, star_eq_adjoint,
       adjoint_inner_right]
-  have hb := norm_sq_add_norm_sq_cfcSqrt_one_sub_star_mul_self (V := star V)
+  have hb := norm_sq_add_norm_sq_sqrt_one_sub_star_mul_self (V := star V)
     (by rwa [norm_star]) b
   rw [star_star] at hb
   have hJ : ‖V a + D' b‖ ^ 2 + ‖D a - star V b‖ ^ 2 = ‖a‖ ^ 2 + ‖b‖ ^ 2 := by
     rw [norm_add_sq (𝕜 := ℂ), norm_sub_sq (𝕜 := ℂ), hcross,
-      ← norm_sq_add_norm_sq_cfcSqrt_one_sub_star_mul_self hV a, ← hb]
+      ← norm_sq_add_norm_sq_sqrt_one_sub_star_mul_self hV a, ← hb]
     ring
   refine (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).1 ?_
   rw [PiLp.norm_sq_eq_of_L2, PiLp.norm_sq_eq_of_L2, Fin.sum_univ_succ, Fin.sum_univ_succ,
@@ -148,10 +135,10 @@ theorem norm_egervaryDilation_apply (hV : ‖V‖ ≤ 1) (x : PiLp 2 (fun _ : Fi
 /-- For a contraction `V`, Egervary's dilation is surjective. -/
 theorem egervaryDilation_surjective (hV : ‖V‖ ≤ 1) :
     Function.Surjective (egervaryDilation V m) := by
-  have hD' := CStarAlgebra.cfcSqrt_one_sub_mul_star_self_mul_self hV
-  have hD := CStarAlgebra.cfcSqrt_one_sub_star_mul_self_mul_self hV
-  have hVD := CStarAlgebra.mul_cfcSqrt_one_sub_star_mul_self V
-  have hDV := CStarAlgebra.cfcSqrt_one_sub_star_mul_self_mul_star V
+  have hD' := CStarAlgebra.sqrt_mul_sqrt_one_sub_mul_star_self hV
+  have hD := CStarAlgebra.sqrt_mul_sqrt_one_sub_star_mul_self hV
+  have hVD := CStarAlgebra.mul_sqrt_one_sub_star_mul_self V
+  have hDV := CStarAlgebra.sqrt_one_sub_star_mul_self_mul_star V
   have hD'y (z : H) : CFC.sqrt (1 - V * star V) (CFC.sqrt (1 - V * star V) z) =
       z - V (star V z) := by
     simpa only [mul_apply_eq_comp, sub_apply, one_apply_eq_self] using congrArg (· z) hD'

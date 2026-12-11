@@ -41,12 +41,12 @@ As `εₙ → 0`, `H_n → h` uniformly on the quasispectrum, so `y_n` converges
 * `SemiconjBy.mul_cfcₙ_real`: `x a = b x` gives `x g(a) = g(b) x`.
 * `TauCeti.mul_cfcₙ_star_mul_self`: `x g(x⋆x) = g(xx⋆) x`.
 * `TauCeti.exists_star_mul_self_eq_and_mul_star_self_eq`: `h(x⋆x)² = y⋆y` and `h(xx⋆)² = yy⋆`.
-* `SemiconjBy.cfcSqrt`: `x a = b x` for positive `a` and `b` gives `x √a = √b x`.
-* `CStarAlgebra.cfcSqrt_one_sub_star_mul_self_mul_self`,
-  `CStarAlgebra.cfcSqrt_one_sub_mul_star_self_mul_self`: the defect operators of a contraction
+* `SemiconjBy.sqrt`: `x a = b x` for positive `a` and `b` gives `x √a = √b x`.
+* `CStarAlgebra.sqrt_mul_sqrt_one_sub_star_mul_self`,
+  `CStarAlgebra.sqrt_mul_sqrt_one_sub_mul_star_self`: the defect operators of a contraction
   square to `1 - x⋆x` and `1 - xx⋆`.
-* `CStarAlgebra.mul_cfcSqrt_one_sub_star_mul_self`,
-  `CStarAlgebra.cfcSqrt_one_sub_star_mul_self_mul_star`: the defect operators are intertwined,
+* `CStarAlgebra.mul_sqrt_one_sub_star_mul_self`,
+  `CStarAlgebra.sqrt_one_sub_star_mul_self_mul_star`: the defect operators are intertwined,
   `x √(1 - x⋆x) = √(1 - xx⋆) x` and `√(1 - x⋆x) x⋆ = x⋆ √(1 - xx⋆)`.
 
 ## References
@@ -311,7 +311,7 @@ variable [NonUnitalContinuousFunctionalCalculus ℝ A IsSelfAdjoint] [IsTopologi
 
 /-- **Intertwining square roots.** If `x a = b x` for positive `a` and `b`, then
 `x √a = √b x`. -/
-theorem SemiconjBy.cfcSqrt {x a b : A} (h : SemiconjBy x a b) (ha : 0 ≤ a) (hb : 0 ≤ b) :
+theorem SemiconjBy.sqrt {x a b : A} (h : SemiconjBy x a b) (ha : 0 ≤ a) (hb : 0 ≤ b) :
     SemiconjBy x (CFC.sqrt a) (CFC.sqrt b) := by
   rw [CFC.sqrt_eq_real_sqrt a ha, CFC.sqrt_eq_real_sqrt b hb]
   exact h.mul_cfcₙ_real Real.sqrt (ha := ha.isSelfAdjoint) (hb := hb.isSelfAdjoint)
@@ -325,27 +325,27 @@ variable {A : Type*} [CStarAlgebra A] [PartialOrder A] [StarOrderedRing A]
 /-- **The defect operators are intertwined**: `x √(1 - x⋆x) = √(1 - xx⋆) x` for every `x` of a
 unital C⋆-algebra. When `‖x‖ ≤ 1` the two square roots are the defect operators of the contraction
 `x`; when `‖x‖ > 1` neither `1 - x⋆x` nor `1 - xx⋆` is positive and both sides are `0`. -/
-theorem CStarAlgebra.mul_cfcSqrt_one_sub_star_mul_self (x : A) :
+theorem CStarAlgebra.mul_sqrt_one_sub_star_mul_self (x : A) :
     x * CFC.sqrt (1 - star x * x) = CFC.sqrt (1 - x * star x) * x := by
   by_cases hx : ‖x‖ ≤ 1
-  · refine SemiconjBy.cfcSqrt ?_ (one_sub_star_mul_self_nonneg hx) (one_sub_mul_star_self_nonneg hx)
+  · refine SemiconjBy.sqrt ?_ (one_sub_star_mul_self_nonneg hx) (one_sub_mul_star_self_nonneg hx)
     simp only [SemiconjBy, mul_sub, sub_mul, mul_one, one_mul, mul_assoc]
   · rw [CFC.sqrt_of_not_nonneg (mt one_sub_star_mul_self_nonneg_iff.1 hx),
       CFC.sqrt_of_not_nonneg (mt one_sub_mul_star_self_nonneg_iff.1 hx), mul_zero, zero_mul]
 
 /-- **The defect operators are intertwined**, starred form: `√(1 - x⋆x) x⋆ = x⋆ √(1 - xx⋆)` for
 every `x` of a unital C⋆-algebra. -/
-theorem CStarAlgebra.cfcSqrt_one_sub_star_mul_self_mul_star (x : A) :
+theorem CStarAlgebra.sqrt_one_sub_star_mul_self_mul_star (x : A) :
     CFC.sqrt (1 - star x * x) * star x = star x * CFC.sqrt (1 - x * star x) := by
-  simpa only [star_star] using (mul_cfcSqrt_one_sub_star_mul_self (star x)).symm
+  simpa only [star_star] using (mul_sqrt_one_sub_star_mul_self (star x)).symm
 
 /-- The defect operator `√(1 - x⋆x)` of a contraction `x` squares to `1 - x⋆x`. -/
-theorem CStarAlgebra.cfcSqrt_one_sub_star_mul_self_mul_self {x : A} (hx : ‖x‖ ≤ 1) :
+theorem CStarAlgebra.sqrt_mul_sqrt_one_sub_star_mul_self {x : A} (hx : ‖x‖ ≤ 1) :
     CFC.sqrt (1 - star x * x) * CFC.sqrt (1 - star x * x) = 1 - star x * x :=
   CFC.sqrt_mul_sqrt_self _ (one_sub_star_mul_self_nonneg hx)
 
 /-- The defect operator `√(1 - xx⋆)` of a contraction `x` squares to `1 - xx⋆`. -/
-theorem CStarAlgebra.cfcSqrt_one_sub_mul_star_self_mul_self {x : A} (hx : ‖x‖ ≤ 1) :
+theorem CStarAlgebra.sqrt_mul_sqrt_one_sub_mul_star_self {x : A} (hx : ‖x‖ ≤ 1) :
     CFC.sqrt (1 - x * star x) * CFC.sqrt (1 - x * star x) = 1 - x * star x :=
   CFC.sqrt_mul_sqrt_self _ (one_sub_mul_star_self_nonneg hx)
 
