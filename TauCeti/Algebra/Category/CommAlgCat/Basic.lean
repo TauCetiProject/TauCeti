@@ -25,6 +25,7 @@ only algebras in the universe of `k`.
 * `CommAlgCat.reflectsIsomorphisms_forget₂CommRingCat`: the forgetful functor to commutative rings
   reflects isomorphisms.
 * `CommAlgCat.Hom.toRingHom_comp`: the ring map of a composite is the composite of the ring maps.
+* `CommAlgCat.forgetSMul`: scaling by `l ∈ k`, a natural endomorphism of the forgetful functor.
 -/
 
 public section
@@ -64,5 +65,17 @@ instance reflectsIsomorphisms_forget₂CommRingCat :
 lemma Hom.toRingHom_comp (f : R ⟶ S) (g : S ⟶ T) :
     (f ≫ g).hom.toRingHom = g.hom.toRingHom.comp f.hom.toRingHom := by
   simp only [hom_comp, AlgHom.toRingHom_eq_coe, AlgHom.comp_toRingHom]
+
+/-- Scaling by `l` on the affine line `forget : A ↦ A`, a natural endomorphism. -/
+noncomputable def forgetSMul (l : k) : forget (CommAlgCat.{v} k) ⟶ forget (CommAlgCat.{v} k) where
+  app A := TypeCat.ofHom fun a : A ↦ l • a
+  naturality _ _ φ := by ext a; simp
+
+/-- The component of `forgetSMul l` at `A` multiplies by `l`. -/
+@[simp]
+theorem forgetSMul_app (l : k) (A : CommAlgCat.{v} k) :
+    (forgetSMul l).app A = TypeCat.ofHom (fun a : A ↦ l • a) :=
+  -- the definition of `forgetSMul`
+  (rfl)
 
 end CommAlgCat

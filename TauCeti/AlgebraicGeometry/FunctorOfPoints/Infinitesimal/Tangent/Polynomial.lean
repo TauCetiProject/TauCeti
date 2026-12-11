@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Category.CommAlgCat.TrivSqZeroExt
+public import TauCeti.Algebra.Category.CommAlgCat.Basic
+public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Infinitesimal.Tangent.Family
 public import TauCeti.LinearAlgebra.Determinant.JacobianRatio
 
 /-!
@@ -27,15 +28,12 @@ case the identity computes a Jacobian ratio: if `c : T →ₗ[k] V` is injective
 
 ## Main definitions and results
 
-* `CategoryTheory.Functor.tangentFamily`: the tangent vectors `f x ∈ W(k[ε])`, `x ∈ T`, given by
-  a point of `W(k ⊕ T*)`; `tangentFamily_fst`: they lie over the base point.
 * `TauCeti.FunctorOfPoints.IsTangentPoly`, `TauCeti.FunctorOfPoints.isTangentPoly_iff`: `P` is
   a tangent polynomial of rank `d` of `(c, u)` at `y`.
 * `TauCeti.FunctorOfPoints.isTangentPoly_C_mul_projectiveCharpolyRev`: tangent data `(T, v, A)`
   make `C a * det (1 - X A)` a tangent polynomial, for every `a ∈ k`.
-* `TauCeti.FunctorOfPoints.forgetSMul`, `TauCeti.FunctorOfPoints.isTangentPoly_forgetSMul`:
-  on the affine line `A ↦ A`, the maps `c = id` and `u = λ •` have the tangent polynomial
-  `C a * (1 - C λ * X)` of rank `1` at `0`.
+* `TauCeti.FunctorOfPoints.isTangentPoly_forgetSMul`: on the affine line `A ↦ A`, the maps
+  `c = id` and `u = λ •` have the tangent polynomial `C a * (1 - C λ * X)` of rank `1` at `0`.
 * `TauCeti.FunctorOfPoints.IsTangentPoly.exists_eq_C_mul_charpolyRev`: over an infinite field,
   a tangent polynomial of rank `d` is `C (P 0) * det (1 - X M)` for a `d × d` matrix `M`.
 
@@ -53,54 +51,7 @@ open CategoryTheory CommAlgCat Function Module Polynomial
 
 universe u v
 
-namespace CategoryTheory.Functor
-
-variable {k : Type u} [CommRing k] {W : CommAlgCat.{u} k ⥤ Type v}
-
-/-- For a point `v ∈ W(k ⊕ T*)`, the point `f x ∈ W(k[ε])` obtained from `x ∈ T` along the
-evaluation `T* → k` at `x`. -/
-noncomputable def tangentFamily (W : CommAlgCat.{u} k ⥤ Type v) {T : Type u}
-    [AddCommGroup T] [Module k T] (v : W.obj (sqZeroExt (.of k k) (Dual k T))) (x : T) :
-    W.obj (sqZeroExt (.of k k) k) :=
-  W.map (sqZeroExtMap (Dual.eval k T x)) v
-
-/-- The tangent vector `f x` is the image of `v` along `k ⊕ T* → k[ε]`, evaluation at `x`. -/
-theorem tangentFamily_def {T : Type u} [AddCommGroup T] [Module k T]
-    (v : W.obj (sqZeroExt (.of k k) (Dual k T))) (x : T) :
-    W.tangentFamily v x = W.map (sqZeroExtMap (Dual.eval k T x)) v :=
-  -- the definition of `tangentFamily`
-  (rfl)
-
-/-- The tangent vectors `f x` of a point `v` over `y` lie over `y`. -/
-theorem tangentFamily_fst {T : Type u} [AddCommGroup T] [Module k T]
-    {v : W.obj (sqZeroExt (.of k k) (Dual k T))} {y : W.obj (.of k k)}
-    (hv : W.map (sqZeroExtFst _ _) v = y) (x : T) :
-    W.map (sqZeroExtFst _ _) (W.tangentFamily v x) = y := by
-  rw [tangentFamily_def, ← ConcreteCategory.comp_apply, ← W.map_comp, sqZeroExtMap_fst, hv]
-
-end CategoryTheory.Functor
-
 namespace TauCeti.FunctorOfPoints
-
-section CommRing
-
-variable {k : Type u} [CommRing k] {W : CommAlgCat.{u} k ⥤ Type v}
-
-/-- Scaling by `l` on the affine line `forget : A ↦ A`, a natural endomorphism. -/
-noncomputable def forgetSMul (l : k) : forget (CommAlgCat.{u} k) ⟶ forget (CommAlgCat.{u} k) where
-  app A := TypeCat.ofHom fun a : A ↦ l • a
-  naturality _ _ φ := by ext a; simp
-
-/-- `forgetSMul l` multiplies by `l`. -/
-@[simp]
-theorem forgetSMul_app_apply (l : k) (A : CommAlgCat.{u} k) (a : A) :
-    ConcreteCategory.hom ((forgetSMul l).app A) a = l • a :=
-  -- the definition of `forgetSMul`
-  (rfl)
-
-end CommRing
-
-section Field
 
 variable {k : Type u} [Field k] {W Z : CommAlgCat.{u} k ⥤ Type v}
 
@@ -142,25 +93,22 @@ theorem isTangentPoly_C_mul_projectiveCharpolyRev {T : Type u} [AddCommGroup T] 
   simp [LinearMap.eval_projectiveCharpolyRev, LinearMap.projectiveDet_eq_det]
 
 /-- **A tangent polynomial on the affine line**: for `c = id` and `u = l •` on `A ↦ A`, at the
-point `0`, `C a * (1 - C l * X)` is a tangent polynomial of rank `1`, with `T = k`, `v = (0, id)`
-and `A = l • 1`. -/
+point `0`, `C a * (1 - C l * X)` is a tangent polynomial of rank `1`. -/
 theorem isTangentPoly_forgetSMul (l a : k) :
     IsTangentPoly 1 (𝟙 _) (forgetSMul l) (0 : k) (C a * (1 - C l * X)) := by
-  refine isTangentPoly_iff.2 ⟨k, inferInstance, inferInstance, inferInstance,
-    (TrivSqZeroExt.inr (LinearMap.id : Dual k k) : TrivSqZeroExt k (Dual k k)), l • 1,
-    finrank_self k, by simp [sqZeroExtFst], fun x y h ↦ ?_, fun x ↦ ?_, fun t ↦ ?_⟩
-  · simpa [Functor.tangentFamily_def, sqZeroExtMap] using congrArg TrivSqZeroExt.snd h
-  · -- `simp` does not rewrite with `forgetSMul_app_apply` in this goal, so it is used via `rw`.
-    rw [forgetSMul_app_apply]
-    ext <;> simp [Functor.tangentFamily_def, sqZeroExtMap]
-  · have h1 : (1 : Module.End k k) - t • l • 1 = (1 - t * l) • 1 := by
-      ext; simp
-    rw [h1, LinearMap.det_smul, map_one, finrank_self]
-    simp only [eval_mul, eval_C, eval_sub, eval_one, eval_X, mul_zero, sub_zero, mul_one, pow_one]
-    ring
+  -- the witnesses are `T = k`, `v = (0, id) ∈ k ⊕ k*` and `A = l • id`
+  let v : TrivSqZeroExt k (Dual k k) := TrivSqZeroExt.inr LinearMap.id
+  have hf (x : k) : (forget _).tangentFamily v x = (TrivSqZeroExt.inr x : TrivSqZeroExt k k) := by
+    ext <;> simp [Functor.tangentFamily_def, sqZeroExtMap, v]
+  have h := isTangentPoly_C_mul_projectiveCharpolyRev (c := 𝟙 _) (u := forgetSMul l)
+    (y := (0 : k)) v (l • LinearMap.id) (finrank_self k) (by simp [sqZeroExtFst, v])
+    (fun x y h ↦ by simpa [hf] using congrArg TrivSqZeroExt.snd h)
+    (fun x ↦ by simp [hf, mul_smul]) a
+  rwa [LinearMap.projectiveCharpolyRev_eq_reverse_charpoly, LinearMap.reverse_charpoly_smul_id,
+    finrank_self, pow_one] at h
 
 /-- Over an infinite field, a tangent polynomial `P` of rank `d` is `C (P 0) * det (1 - X M)`
-for a `d × d` matrix `M`, the matrix of `A` in a basis of `T`. -/
+for some `d × d` matrix `M`. -/
 theorem IsTangentPoly.exists_eq_C_mul_charpolyRev [Infinite k] {P : k[X]}
     (hP : IsTangentPoly d c u y P) :
     ∃ M : Matrix (Fin d) (Fin d) k, P = C (P.eval 0) * M.charpolyRev := by
@@ -168,7 +116,5 @@ theorem IsTangentPoly.exists_eq_C_mul_charpolyRev [Infinite k] {P : k[X]}
   refine ⟨LinearMap.toMatrix (finBasisOfFinrankEq k T hd) (finBasisOfFinrankEq k T hd) A, ?_⟩
   rw [← LinearMap.projectiveCharpolyRev_eq_charpolyRev]
   exact eq_C_eval_zero_mul_projectiveCharpolyRev hA
-
-end Field
 
 end TauCeti.FunctorOfPoints
