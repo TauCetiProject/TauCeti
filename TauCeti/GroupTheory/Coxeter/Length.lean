@@ -210,8 +210,8 @@ theorem exists_forall_isLeftDescent [Finite W] : ∃ w : W, ∀ i, cs.IsLeftDesc
 `w * s i` to `w` whenever `i` is a right descent of `w`, holds at every element. The induction
 is on the length, which drops by one across a right descent. -/
 @[elab_as_elim]
-theorem induction_on_rightDescent {P : W → Prop} (one : P 1)
-    (step : ∀ w i, cs.IsRightDescent w i → P (w * cs.simple i) → P w) (w : W) : P w := by
+theorem induction_on_rightDescent {P : W → Prop} (w : W) (one : P 1)
+    (step : ∀ w i, cs.IsRightDescent w i → P (w * cs.simple i) → P w) : P w := by
   induction h : cs.length w using Nat.strong_induction_on generalizing w with
   | ind n ih =>
     by_cases hw : w = 1
