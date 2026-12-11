@@ -10,7 +10,6 @@ public import TauCeti.Combinatorics.Enumerative.PerfectMatching
 public import TauCeti.Combinatorics.PermutationTriple.Basic
 import TauCeti.GroupTheory.Perm.Basic
 import TauCeti.GroupTheory.Perm.Cycle.Enumeration
-import TauCeti.GroupTheory.Perm.Cycle.MinimalPeriod
 import TauCeti.GroupTheory.Perm.Cycle.PeriodicOrbit
 
 /-!
@@ -28,9 +27,10 @@ cycle, `Function.minimalPeriod`. Loops and multiple edges are allowed. The type 
 infinite. The counts are natural cardinalities: a count is `0` when there are infinitely many
 cells of its kind. A degree is `0` when the cycle of the dart is infinite.
 
-The face of `d` is a closed walk in the underlying multigraph: the periodic orbit
-`d, φ d, φ² d, ...` of `d` under `φ` goes along the edge of each dart from its vertex to the vertex
-of the next dart, and the last dart goes back to the vertex of `d`.
+When the face of `d` is finite (for instance when `D` is finite), it is a closed walk in the
+underlying multigraph: the periodic orbit `d, φ d, φ² d, ...` of `d` under `φ` goes along the edge
+of each dart from its vertex to the vertex of the next dart, and the last dart goes back to the
+vertex of `d`. For an infinite face the periodic orbit of `d` is empty.
 
 A numbering `e : D ≃ Fin n` of the darts turns a map into a permutation triple
 `(σ, α, (α σ)⁻¹)` of degree `n` whose second component is a fixed-point-free involution. Since
@@ -54,12 +54,13 @@ A numbering `e : D ≃ Fin n` of the darts turns a map into a permutation triple
 * `TauCeti.CombinatorialMap.two_mul_edgeCount`: every edge has two darts.
 * `TauCeti.CombinatorialMap.sum_vertexDegree`, `TauCeti.CombinatorialMap.sum_faceDegree`: the
   vertex degrees and the face degrees both sum to the number of darts.
-* `TauCeti.CombinatorialMap.edgeOf_eq_iff`: two darts give the same edge iff they agree or are
-  opposite; `TauCeti.CombinatorialMap.isLink_edgeOf` and
+* `TauCeti.CombinatorialMap.edgeOf_eq_edgeOf_iff`: two darts give the same edge iff they agree or
+  are opposite; `TauCeti.CombinatorialMap.isLink_edgeOf` and
   `TauCeti.CombinatorialMap.isLoopAt_edgeOf_iff` describe the multigraph.
 * `TauCeti.CombinatorialMap.isLink_edgeOf_facePerm`,
   `TauCeti.CombinatorialMap.chain_periodicOrbit_facePerm`: the edge of `d` links the vertex of `d`
-  to the vertex of `φ d`, so the periodic orbit of `d` under `φ` is the boundary walk of its face.
+  to the vertex of `φ d`, so for a finite face the periodic orbit of `d` under `φ` is the boundary
+  walk of the face.
 * `TauCeti.CombinatorialMap.orbitCount_toPermutationTriple_σ0`,
   `TauCeti.CombinatorialMap.orbitCount_toPermutationTriple_σ1`,
   `TauCeti.CombinatorialMap.orbitCount_toPermutationTriple_σinf`: the vertices, edges and faces
@@ -158,7 +159,7 @@ theorem faceOf_eq_faceOf_iff {d d' : D} :
   Quotient.eq
 
 /-- Two darts give the same edge iff they agree or are opposite. -/
-theorem edgeOf_eq_iff {d d' : D} : M.edgeOf d = M.edgeOf d' ↔ d' = d ∨ d' = M.α d :=
+theorem edgeOf_eq_edgeOf_iff {d d' : D} : M.edgeOf d = M.edgeOf d' ↔ d' = d ∨ d' = M.α d :=
   Quotient.eq.trans (Perm.sameCycle_comm.trans (M.α_involutive.sameCycle_iff d' d))
 
 /-- Every vertex is the vertex of a dart. -/
@@ -169,6 +170,18 @@ theorem edgeOf_surjective : Surjective M.edgeOf := Quotient.mk_surjective
 
 /-- Every face is the face of a dart. -/
 theorem faceOf_surjective : Surjective M.faceOf := Quotient.mk_surjective
+
+/-- The representative `v.out` of a vertex `v` starts at `v`. -/
+@[simp]
+theorem vertexOf_out (v : M.Vertex) : M.vertexOf v.out = v := Quotient.out_eq v
+
+/-- The representative `e.out` of an edge `e` lies in `e`. -/
+@[simp]
+theorem edgeOf_out (e : M.Edge) : M.edgeOf e.out = e := Quotient.out_eq e
+
+/-- The representative `f.out` of a face `f` lies in `f`. -/
+@[simp]
+theorem faceOf_out (f : M.Face) : M.faceOf f.out = f := Quotient.out_eq f
 
 /-- The darts of the face of `d` are the points of the periodic orbit `d, φ d, φ² d, ...` of `d`
 under the face permutation `φ`. -/
@@ -233,6 +246,16 @@ theorem vertexDegree_def (d : D) : M.vertexDegree d = minimalPeriod M.σ d := (r
 /-- The face degree of `d` is the minimal period of `d` under `φ`. -/
 theorem faceDegree_def (d : D) : M.faceDegree d = minimalPeriod M.facePerm d := (rfl)
 
+/-- Two darts at the same vertex give the same vertex degree. -/
+theorem vertexDegree_eq_of_vertexOf_eq {d d' : D} (h : M.vertexOf d = M.vertexOf d') :
+    M.vertexDegree d = M.vertexDegree d' :=
+  (M.vertexOf_eq_vertexOf_iff.1 h).minimalPeriod_eq
+
+/-- Two darts in the same face give the same face degree. -/
+theorem faceDegree_eq_of_faceOf_eq {d d' : D} (h : M.faceOf d = M.faceOf d') :
+    M.faceDegree d = M.faceDegree d' :=
+  (M.faceOf_eq_faceOf_iff.1 h).minimalPeriod_eq
+
 /-- The vertex degrees sum to the number of darts. -/
 theorem sum_vertexDegree [Fintype D] [Fintype M.Vertex] :
     ∑ v : M.Vertex, M.vertexDegree v.out = Fintype.card D := by
@@ -253,11 +276,11 @@ def multigraph : Graph M.Vertex M.Edge where
   IsLink e x y := ∃ d : D, M.edgeOf d = e ∧ M.vertexOf d = x ∧ M.vertexOf (M.α d) = y
   isLink_symm _ _ := ⟨by
     rintro x y ⟨d, rfl, rfl, rfl⟩
-    exact ⟨M.α d, (M.edgeOf_eq_iff.2 (Or.inr rfl)).symm, rfl,
+    exact ⟨M.α d, (M.edgeOf_eq_edgeOf_iff.2 (Or.inr rfl)).symm, rfl,
       congrArg M.vertexOf (M.α_involutive d)⟩⟩
   eq_or_eq_of_isLink_of_isLink := by
     rintro _ _ _ _ _ ⟨d, rfl, rfl, rfl⟩ ⟨d', he, rfl, rfl⟩
-    rcases M.edgeOf_eq_iff.1 he with h | h
+    rcases M.edgeOf_eq_edgeOf_iff.1 he with h | h
     · exact Or.inl (congrArg M.vertexOf h)
     · exact Or.inr (congrArg M.vertexOf h)
   edge_mem_iff_exists_isLink e := by
@@ -297,9 +320,10 @@ theorem isLink_edgeOf_facePerm (d : D) :
     M.vertexOf_eq_vertexOf_iff.2 (Perm.sameCycle_apply_left.2 (Perm.SameCycle.refl _ _))
   exact h ▸ M.isLink_edgeOf d
 
-/-- **The boundary walk of a face.** Along the periodic orbit `d, φ d, φ² d, ...` of `d` under
-`φ`, each dart is followed by its image under `φ`, and its edge links its vertex to the vertex of
-the next dart. The chain condition of a cycle includes the pair of the last dart and `d`. -/
+/-- **The boundary walk of a finite face.** Along the periodic orbit `d, φ d, φ² d, ...` of `d`
+under `φ`, each dart is followed by its image under `φ`, and its edge links its vertex to the
+vertex of the next dart. The chain condition of a cycle includes the pair of the last dart and `d`.
+When the cycle of `d` under `φ` is infinite, the list is empty and the statement is vacuous. -/
 theorem chain_periodicOrbit_facePerm (d : D) :
     (periodicOrbit M.facePerm d).Chain fun d₁ d₂ ↦ d₂ = M.facePerm d₁ ∧
       M.multigraph.IsLink (M.edgeOf d₁) (M.vertexOf d₁) (M.vertexOf d₂) :=
