@@ -308,43 +308,44 @@ private theorem glue_isTri {a k b : ℕ} (hak : a < k) (hkb : k < b) {T₁ T₂ 
     · exact Or.inr (mem_glue.mpr (Or.inr (Or.inr (Or.inr ⟨rfl, h⟩))))
     · exact Or.inl (by omega)
 
+/-- Restricting to a subpolygon preserves maximality when its boundary chord crosses no
+chord of the triangulation. -/
+private theorem restrict_isTri_of_not_cr {a b c d : ℕ} {T : Finset (ℕ × ℕ)}
+    (hT : IsTri a b T) (hsub : ∀ x, IsDiag c d x → IsDiag a b x)
+    (hchord : ∀ x ∈ T, ¬Cr (c, d) x) : IsTri c d (T.filter (IsDiag c d)) := by
+  refine ⟨fun x hx ↦ (mem_filter.mp hx).2, fun x hx y hy ↦
+    hT.2.1 x (mem_filter.mp hx).1 y (mem_filter.mp hy).1, ?_⟩
+  intro x hx hnot
+  obtain ⟨y, hy, hxy⟩ := hT.2.2 x (hsub x hx) (fun h ↦ hnot (mem_filter.mpr ⟨h, hx⟩))
+  refine ⟨y, mem_filter.mpr ⟨hy, ?_⟩, hxy⟩
+  have hno := hchord y hy
+  simp only [isDiag_iff, cr_iff] at hx hxy hno ⊢
+  omega
+
 /-- A triangulation with apex `k` restricts to triangulations of the two subpolygons. -/
 private theorem restrict_isTri {a b k : ℕ} {T : Finset (ℕ × ℕ)} (hT : IsTri a b T)
     (hk : IsApex a b T k) :
     IsTri a k (T.filter (IsDiag a k)) ∧ IsTri k b (T.filter (IsDiag k b)) := by
-  obtain ⟨hD, hN, hM⟩ := hT
   obtain ⟨hak, hkb, hak', hkb'⟩ := hk
-  refine ⟨⟨fun d hd ↦ (mem_filter.mp hd).2, fun d hd e he ↦ hN d (mem_filter.mp hd).1 e
-    (mem_filter.mp he).1, ?_⟩, ⟨fun d hd ↦ (mem_filter.mp hd).2, fun d hd e he ↦
-    hN d (mem_filter.mp hd).1 e (mem_filter.mp he).1, ?_⟩⟩
-  · intro ⟨i, j⟩ hd hnot
-    have hnT : (i, j) ∉ T := fun h ↦ hnot (mem_filter.mpr ⟨h, hd⟩)
-    simp only [isDiag_iff] at hd
-    obtain ⟨⟨c, d'⟩, he, hce⟩ := hM (i, j)
-      ⟨hd.1, hd.2.1, by omega, by simp only [ne_eq, Prod.mk.injEq]; omega⟩ hnT
-    have hed := hD _ he
-    simp only [isDiag_iff, cr_iff] at hed hce
-    refine ⟨(c, d'), mem_filter.mpr ⟨he, ?_⟩, by simp only [cr_iff]; omega⟩
-    by_cases hdk : d' ≤ k
-    · simp only [isDiag_iff]
+  constructor <;> apply restrict_isTri_of_not_cr hT
+  · intro x hx
+    simp only [isDiag_iff] at hx ⊢
+    omega
+  · intro x hx
+    rcases hak' with h | h
+    · have := hT.1 x hx
+      simp only [isDiag_iff, cr_iff] at this ⊢
       omega
-    · rcases hak' with h | h
-      · omega
-      · exact absurd (by simp only [cr_iff]; omega) (hN _ h _ he)
-  · intro ⟨i, j⟩ hd hnot
-    have hnT : (i, j) ∉ T := fun h ↦ hnot (mem_filter.mpr ⟨h, hd⟩)
-    simp only [isDiag_iff] at hd
-    obtain ⟨⟨c, d'⟩, he, hce⟩ := hM (i, j)
-      ⟨by omega, hd.2.1, hd.2.2.1, by simp only [ne_eq, Prod.mk.injEq]; omega⟩ hnT
-    have hed := hD _ he
-    simp only [isDiag_iff, cr_iff] at hed hce
-    refine ⟨(c, d'), mem_filter.mpr ⟨he, ?_⟩, by simp only [cr_iff]; omega⟩
-    by_cases hck : k ≤ c
-    · simp only [isDiag_iff]
+    · exact hT.2.1 _ h _ hx
+  · intro x hx
+    simp only [isDiag_iff] at hx ⊢
+    omega
+  · intro x hx
+    rcases hkb' with h | h
+    · have := hT.1 x hx
+      simp only [isDiag_iff, cr_iff] at this ⊢
       omega
-    · rcases hkb' with h | h
-      · omega
-      · exact absurd (by simp only [cr_iff]; omega) (hN _ he _ h)
+    · exact hT.2.1 _ h _ hx
 
 /-- Gluing the restrictions recovers the triangulation. -/
 private theorem glue_restrict {a b k : ℕ} {T : Finset (ℕ × ℕ)} (hT : IsTri a b T)
@@ -388,33 +389,10 @@ private theorem glue_restrict {a b k : ℕ} {T : Finset (ℕ × ℕ)} (hT : IsTr
 private theorem restrict_glue {a b k : ℕ} {T₁ T₂ : Finset (ℕ × ℕ)}
     (h₁ : IsTri a k T₁) (h₂ : IsTri k b T₂) :
     (glue a k b T₁ T₂).filter (IsDiag a k) = T₁ ∧ (glue a k b T₁ T₂).filter (IsDiag k b) = T₂ := by
-  constructor
-  · ext ⟨i, j⟩
-    rw [mem_filter, mem_glue]
-    constructor
-    · rintro ⟨h | h | ⟨h, -⟩ | ⟨h, -⟩, hd⟩
-      · exact h
-      · have := h₂.1 _ h
-        simp only [isDiag_iff] at this hd
-        omega
-      · simp only [isDiag_iff, Prod.mk.injEq] at h hd
-        omega
-      · simp only [isDiag_iff, Prod.mk.injEq] at h hd
-        omega
-    · exact fun h ↦ ⟨Or.inl h, h₁.1 _ h⟩
-  · ext ⟨i, j⟩
-    rw [mem_filter, mem_glue]
-    constructor
-    · rintro ⟨h | h | ⟨h, -⟩ | ⟨h, -⟩, hd⟩
-      · have := h₁.1 _ h
-        simp only [isDiag_iff] at this hd
-        omega
-      · exact h
-      · simp only [isDiag_iff, Prod.mk.injEq] at h hd
-        omega
-      · simp only [isDiag_iff, Prod.mk.injEq] at h hd
-        omega
-    · exact fun h ↦ ⟨Or.inr (Or.inl h), h₂.1 _ h⟩
+  have hD₁ := h₁.1
+  have hD₂ := h₂.1
+  constructor <;> ext x <;> simp only [mem_filter, mem_glue]
+  all_goals grind only [isDiag_iff, Prod.ext_iff]
 
 /-- The triangulations of the polygon with vertices `a, …, b`. -/
 private noncomputable def tri (a b : ℕ) : Finset (Finset (ℕ × ℕ)) := by
@@ -423,7 +401,6 @@ private noncomputable def tri (a b : ℕ) : Finset (Finset (ℕ × ℕ)) := by
 
 /-- Membership in `tri a b`. -/
 private theorem mem_tri {a b : ℕ} {T : Finset (ℕ × ℕ)} : T ∈ tri a b ↔ IsTri a b T := by
-  classical
   simp only [tri, mem_filter, mem_powerset, and_iff_right_iff_imp]
   intro h x hx
   have := h.1 x hx
@@ -435,7 +412,6 @@ open scoped Classical in
 /-- Triangulations with apex `k` are pairs of triangulations of the subpolygons. -/
 private theorem card_filter_isApex {a b k : ℕ} (hak : a < k) (hkb : k < b) :
     #((tri a b).filter fun T ↦ IsApex a b T k) = #(tri a k) * #(tri k b) := by
-  classical
   rw [← card_product]
   symm
   refine card_nbij' (fun p ↦ glue a k b p.1 p.2)
@@ -511,7 +487,11 @@ private theorem card_tri : ∀ m a : ℕ, #(tri a (a + m + 1)) = catalan m := by
       rw [card_filter_isApex hk.1 hk.2]
       have hleft : a + (k - a - 1) + 1 = k := by omega
       have hright : k + (a + m + 1 - k) + 1 = a + (m + 1) + 1 := by omega
-      rw [← hleft, ih _ (by omega), hleft, ← hright, ih _ (by omega)]
+      have h₁ := ih (k - a - 1) (by omega) a
+      have h₂ := ih (a + m + 1 - k) (by omega) k
+      rw [hleft] at h₁
+      rw [hright] at h₂
+      rw [h₁, h₂]
   · intro k _ k' _ hkk'
     refine disjoint_left.mpr fun T hT hT' ↦ hkk' ?_
     rw [mem_filter] at hT hT'
@@ -524,6 +504,13 @@ private def valEmb (N : ℕ) : Fin N × Fin N ↪ ℕ × ℕ := Fin.valEmbedding
 private theorem valEmb_apply {N : ℕ} (d : Fin N × Fin N) : valEmb N d = (d.1.val, d.2.val) :=
   rfl
 
+/-- Every diagonal of the interval polygon lifts to the corresponding `Fin` polygon. -/
+private theorem isDiag_mem_range {n : ℕ} {x : ℕ × ℕ} (hx : IsDiag 0 (n + 1) x) :
+    ∃ d, valEmb (n + 2) d = x := by
+  obtain ⟨x1, x2⟩ := x
+  simp only [isDiag_iff] at hx
+  exact ⟨(⟨x1, by omega⟩, ⟨x2, by omega⟩), rfl⟩
+
 /-- Triangulations of the `(n + 2)`-gon on `Fin (n + 2)` correspond to triangulations of
 the polygon `0, …, n + 1`. -/
 private theorem isTri_map_iff (n : ℕ) (T : Finset (Fin (n + 2) × Fin (n + 2))) :
@@ -534,16 +521,13 @@ private theorem isTri_map_iff (n : ℕ) (T : Finset (Fin (n + 2) × Fin (n + 2))
     omega
   have hcr : ∀ d e : Fin (n + 2) × Fin (n + 2), Cr (valEmb _ d) (valEmb _ e) ↔ Crosses d e :=
     fun d e ↦ by simp only [cr_iff, crosses_iff, valEmb_apply, Fin.lt_def]
-  have hrange : ∀ x, IsDiag 0 (n + 1) x → ∃ d, valEmb (n + 2) d = x := fun ⟨x1, x2⟩ hx ↦ by
-    simp only [isDiag_iff] at hx
-    exact ⟨(⟨x1, by omega⟩, ⟨x2, by omega⟩), rfl⟩
   rw [IsTri, isTriangulation_iff]
   simp only [forall_mem_map, hdiag, hcr]
   refine and_congr Iff.rfl (and_congr Iff.rfl ⟨fun h d hd hdT ↦ ?_, fun h x hx hxT ↦ ?_⟩)
   · obtain ⟨y, hy, hc⟩ := h _ ((hdiag d).mpr hd) (by rwa [mem_map' (valEmb _)])
     obtain ⟨d', hd', rfl⟩ := mem_map.mp hy
     exact ⟨d', hd', (hcr d d').mp hc⟩
-  · obtain ⟨d, rfl⟩ := hrange x hx
+  · obtain ⟨d, rfl⟩ := isDiag_mem_range hx
     obtain ⟨d', hd', hc⟩ := h d ((hdiag d).mp hx) (by rwa [mem_map' (valEmb _)] at hxT)
     exact ⟨_, mem_map_of_mem _ hd', (hcr d d').mpr hc⟩
 
@@ -564,10 +548,8 @@ theorem card_triangulations_eq_catalan (n : ℕ) : #(triangulations (n + 2)) = c
       · rintro ⟨d, hd, rfl⟩
         exact hd
       · intro hx
-        obtain ⟨x1, x2⟩ := x
-        have := hT'.1 _ hx
-        simp only [isDiag_iff] at this
-        exact ⟨(⟨x1, by omega⟩, ⟨x2, by omega⟩), hx, rfl⟩
+        obtain ⟨d, rfl⟩ := isDiag_mem_range (hT'.1 _ hx)
+        exact ⟨d, hx, rfl⟩
     refine ⟨T, ?_, hT⟩
     rw [mem_triangulations, ← isTri_map_iff, hT]
     exact hT'
