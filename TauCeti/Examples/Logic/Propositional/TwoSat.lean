@@ -28,34 +28,29 @@ variable {V : Type*} [DecidableEq V]
 
 -- The unit convention: `{x}` gives the pair `(¬x, x)`.
 example (x : Literal V) : Implies {{x}} x.negate x := by
-  simp [implies_negate_left_iff]
+  simp
 
 -- `{{x}, {¬x}}` is unsatisfiable: `x` and `¬x` are joined by implications in both directions.
 example (x : Literal V) : ¬Satisfiable ({{x}, {x.negate}} : Set (Clause V)) := by
   rw [satisfiable_iff_not_reflTransGen_implies _ (by simp)]
   rintro ⟨-, hl⟩
-  refine hl x ⟨.single ?_, .single ?_⟩
-  · simp [implies_iff]
-  · simp [implies_negate_left_iff]
+  exact hl x ⟨.single (by simp), .single (by simp)⟩
 
 -- `{∅}` gives no pairs.
 example (a b : Literal V) : ¬Implies {∅} a b := by
-  simp [implies_iff]
+  simp
 
 -- The chains `¬y → x → y` and `y → ¬y` of `{{x, y}, {¬x, y}, {¬y}}` show that it is unsatisfiable.
 example (x y : Literal V) :
     ¬Satisfiable ({{x, y}, {x.negate, y}, {y.negate}} : Set (Clause V)) := by
   rw [satisfiable_iff_not_reflTransGen_implies _ (by simp [Finset.card_le_two])]
   rintro ⟨-, hl⟩
-  refine hl y ⟨.single ?_, .head (b := x) ?_ (.single ?_)⟩
-  · simp [implies_iff]
-  · exact implies_negate_left_iff.2 (by rw [Finset.pair_comm]; simp)
-  · simp [implies_iff]
+  exact hl y ⟨.single (by simp), .head (b := x) (by simp [Finset.pair_comm]) (.single (by simp))⟩
 
 -- A tautological clause `{x, ¬x}` gives the two loops `(x, x)` and `(¬x, ¬x)`.
 example (x : Literal V) :
     Implies {{x, x.negate}} x x ∧ Implies {{x, x.negate}} x.negate x.negate :=
-  ⟨implies_iff.2 (by rw [Finset.pair_comm]; simp), implies_negate_left_iff.2 (by simp)⟩
+  ⟨implies_singleton.2 (Finset.pair_comm _ _), implies_singleton.2 (by simp)⟩
 
 -- A set of clauses with three literals each gives no pairs.
 example (S : Set (Clause V)) (hS : ∀ C ∈ S, C.card = 3) (a b : Literal V) : ¬Implies S a b :=
