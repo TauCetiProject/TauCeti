@@ -29,6 +29,9 @@ import Mathlib.Order.SuccPred.IntervalSucc
   trimmed to a target sub-σ-algebra and its pullback on the source.
 * `MeasureTheory.MeasurePreserving.preimage_ae_eq_preimage_iff` — a measure-preserving map
   identifies almost-everywhere equality of null-measurable sets with that of their preimages.
+* `MeasureTheory.MeasurePreserving.comp_ae_eq_comp_iff` — a measure-preserving measurable
+  equivalence identifies almost-everywhere equality of functions with that of their compositions
+  with it.
 * `MeasureTheory.MeasurePreserving.piecewise` — gluing two measure-preserving maps `f` and `g`
   along a set `s` preserves the measure when both pull a measurable set back to `s`; for
   instance, swapping the coordinates of a product `μ.prod μ` exactly off a swap-invariant set.
@@ -84,6 +87,13 @@ theorem preimage_ae_eq_preimage_iff (hf : MeasurePreserving f μ ν) {s t : Set 
     f ⁻¹' s =ᵐ[μ] f ⁻¹' t ↔ s =ᵐ[ν] t := by
   rw [ae_eq_set, ae_eq_set, ← Set.preimage_sdiff, ← Set.preimage_sdiff,
     hf.measure_preimage (hs.diff ht), hf.measure_preimage (ht.diff hs)]
+
+/-- A measure-preserving measurable equivalence identifies almost-everywhere equality of functions
+with that of their compositions with it. -/
+theorem comp_ae_eq_comp_iff {γ : Type*} {e : α ≃ᵐ β} (he : MeasurePreserving e μ ν)
+    {g₁ g₂ : β → γ} : g₁ ∘ e =ᵐ[μ] g₂ ∘ e ↔ g₁ =ᵐ[ν] g₂ := by
+  refine ⟨fun h ↦ ?_, he.quasiMeasurePreserving.ae_eq_comp⟩
+  simpa [Function.comp_def] using (he.symm e).quasiMeasurePreserving.ae_eq_comp h
 
 /-- Gluing two measure-preserving maps along a set preserves the measure when both maps pull the
 same measurable set `t` back to the gluing set `s`: on `s` the map `f` sends `μ` to `ν` restricted
