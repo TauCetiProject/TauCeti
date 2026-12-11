@@ -48,9 +48,7 @@ preserve `Θ` (`TauCeti.AppellHumbertData.twistedTranslateEnd`). This file prove
   (`TauCeti.AppellHumbertData.IsPositive.finrank_thetaSpace_sq`,
   `TauCeti.AppellHumbertData.IsPositive.natCard_dualQuotient`); in particular, twisting by a
   unitary character does not change `dim Θ`
-  (`TauCeti.AppellHumbertData.IsPositive.finrank_thetaSpace_add_ofAddChar`), and for `n ≠ 0` the
-  formula for `n • D + ofAddChar ψ` reads off the dual of `L` for the Riemann form of `n • D`
-  (`TauCeti.AppellHumbertData.IsPositive.finrank_thetaSpace_nsmul_add_ofAddChar_sq`);
+  (`TauCeti.AppellHumbertData.IsPositive.finrank_thetaSpace_add_ofAddChar`);
 * **irreducibility**: a space of functions that contains the translates `U_a f`, `a ∈ L^⊥`, of one
   nonzero theta function contains `Θ`, and an endomorphism of `Θ` that commutes with all `U_a` is a
   scalar (`TauCeti.AppellHumbertData.IsPositive.thetaSpace_le_of_twistedTranslate_mem`,
@@ -577,17 +575,8 @@ theorem IsPositive.finrank_thetaSpace_add_ofAddChar (hD : D.IsPositive) (ψ : Ad
     finrank ℂ (D + ofAddChar ψ).thetaSpace = finrank ℂ D.thetaSpace := by
   apply Nat.pow_left_injective two_ne_zero
   dsimp only
-  rw [(hD.add_ofAddChar ψ).finrank_thetaSpace_sq, hD.finrank_thetaSpace_sq,
-    riemannForm_add_ofAddChar]
-
-/-- **Frobenius' formula for a twisted multiple.** For a positive datum `D`, `n ≠ 0` and a unitary
-character `ψ` of `L`, the square of the dimension of the theta functions of `n • D + ofAddChar ψ`
-is the index of `L` in its dual for the Riemann form of `n • D`. -/
-theorem IsPositive.finrank_thetaSpace_nsmul_add_ofAddChar_sq (hD : D.IsPositive) {n : ℕ}
-    (hn : n ≠ 0) (ψ : AddChar L Circle) :
-    finrank ℂ (n • D + ofAddChar ψ).thetaSpace ^ 2 =
-      L.toAddSubgroup.relIndex ((n • D).riemannForm.dualSubmodule L).toAddSubgroup := by
-  rw [((hD.nsmul hn).add_ofAddChar ψ).finrank_thetaSpace_sq, riemannForm_add_ofAddChar]
+  rw [(hD.add_ofAddChar ψ).finrank_thetaSpace_sq, hD.finrank_thetaSpace_sq, map_add,
+    riemannForm_ofAddChar, add_zero]
 
 /-- **Irreducibility.** For a positive datum, a complex space of functions that contains the
 twisted translates `U_a f`, `a ∈ L^⊥`, of one nonzero theta function `f` contains every theta
