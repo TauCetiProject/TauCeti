@@ -51,6 +51,8 @@ version of `Matrix.GeneralLinearGroup.transposeMulEquiv`.
   through its matrix entries.
 * `Continuous.generalLinearGroup_mkOfDetNeZero`: a continuous family of matrices over a field with
   nonvanishing determinant is a continuous family in `GL n K`.
+* `Matrix.isUnit_of_mul_eq_one_of_mul_eq_mul`: if `Q * P = 1` and `B * Q = Q * U` with `U`
+  invertible, then `B` is invertible.
 * `Matrix.GeneralLinearGroup.continuous_of_mul_eq_one_of_mul_eq_mul`: a retract `r` of a
   continuous family `R` of invertible matrices (`Q * P = 1`, `R x * P = P * r x`) is continuous.
 * `Topology.IsOpenEmbedding.generalLinearGroup_map`: `GL n R → GL n S` is an open embedding when
@@ -127,6 +129,18 @@ theorem TauCeti.continuous_prodEquivGL {n A B : Type*} [Fintype n] [DecidableEq 
     (Units.continuous_map (f := (RingHom.mapMatrix (m := n) (RingHom.snd A B)).toMonoidHom)
       (continuous_id.matrix_map continuous_snd))).congr fun w ↦
     Prod.ext (prodEquivGL_apply_fst w).symm (prodEquivGL_apply_snd w).symm
+
+/-- If `Q * P = 1` and `B * Q = Q * U` with `U` invertible, then `B` is invertible: its inverse is
+`Q * U⁻¹ * P`. -/
+theorem Matrix.isUnit_of_mul_eq_one_of_mul_eq_mul {m N K : Type*} [Fintype m] [DecidableEq m]
+    [Fintype N] [DecidableEq N] [CommRing K] {P : Matrix N m K} {Q : Matrix m N K} (hQP : Q * P = 1)
+    (U : GL N K) {B : Matrix m m K} (h : B * Q = Q * (U : Matrix N N K)) : IsUnit B := by
+  have h1 : B * (Q * ((U⁻¹ : GL N K) : Matrix N N K) * P) = 1 :=
+    calc B * (Q * ((U⁻¹ : GL N K) : Matrix N N K) * P)
+        = Q * ((U : Matrix N N K) * ((U⁻¹ : GL N K) : Matrix N N K)) * P := by
+          simp only [← Matrix.mul_assoc, h]
+      _ = 1 := by rw [Units.mul_inv, Matrix.mul_one, hQP]
+  exact ⟨⟨_, _, h1, mul_eq_one_comm.1 h1⟩, rfl⟩
 
 /-- **Retracts of continuous families of invertible matrices are continuous.** If `Q * P = 1` and
 `R x * P = P * r x` for every `x`, then `r x = Q * R x * P` and, multiplying by the inverses,
