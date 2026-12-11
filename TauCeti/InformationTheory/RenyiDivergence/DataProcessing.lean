@@ -29,7 +29,7 @@ the second marginals of the joint laws `P ⊗ₘ κ` and `Q ⊗ₘ κ`, whose di
 
 * `TauCeti.renyiDiv_map_le`: `D_α(P.map g ‖ Q.map g) ≤ D_α(P ‖ Q)` for a measurable map `g`.
 * `TauCeti.renyiDiv_compProd_left`: `D_α(P ⊗ₘ κ ‖ Q ⊗ₘ κ) = D_α(P ‖ Q)` for a Markov kernel `κ`.
-* `TauCeti.renyiDiv_comp_le`: `D_α(κ ∘ₘ P ‖ κ ∘ₘ Q) ≤ D_α(P ‖ Q)` for a Markov kernel `κ`.
+* `TauCeti.renyiDiv_comp_right_le`: `D_α(κ ∘ₘ P ‖ κ ∘ₘ Q) ≤ D_α(P ‖ Q)` for a Markov kernel `κ`.
 
 ## References
 
@@ -108,10 +108,11 @@ theorem renyiDiv_compProd_left (α : ℝ) (P Q : Measure X) [IsFiniteMeasure P]
 /-- **Data processing inequality** for the Rényi divergence and a Markov kernel: for probability
 measures `P` and `Q` and every order `α`, `D_α(κ ∘ₘ P ‖ κ ∘ₘ Q) ≤ D_α(P ‖ Q)` (van Erven and
 Harremoës, Theorem 1 and Example 2). -/
-theorem renyiDiv_comp_le (α : ℝ) (P Q : Measure X) [IsProbabilityMeasure P]
+theorem renyiDiv_comp_right_le (α : ℝ) (P Q : Measure X) [IsProbabilityMeasure P]
     [IsProbabilityMeasure Q] (κ : Kernel X Y) [IsMarkovKernel κ] :
     renyiDiv α (κ ∘ₘ P) (κ ∘ₘ Q) ≤ renyiDiv α P Q := by
-  rw [← Measure.snd_compProd, ← Measure.snd_compProd, ← renyiDiv_compProd_left α P Q κ]
+  rw [← Measure.snd_compProd, ← Measure.snd_compProd, ← renyiDiv_compProd_left α P Q κ,
+    Measure.snd, Measure.snd]
   exact renyiDiv_map_le α _ _ measurable_snd
 
 end TauCeti
