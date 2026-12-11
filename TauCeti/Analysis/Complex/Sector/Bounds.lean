@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Complex.Arg
 import Mathlib.Analysis.SpecialFunctions.Complex.CircleMap
 import Mathlib.Topology.MetricSpace.Thickening
+import Mathlib.Topology.Bornology.BoundedOperation
 import TauCeti.Analysis.Complex.NormSq
 
 /-!
@@ -53,6 +54,14 @@ in `{A < ‖w‖}`, hence in the truncated sector `{A < ‖w‖, |arg w| < θ}`
 adapted from the lean-DLMF project
 (<https://github.com/bjbraams/lean-DLMF>), file `DLMFMathlib/Analysis/Complex/Sector.lean`, where
 the sectors may have any bisector.
+
+`Complex.tendsto_add_const_cobounded_sector` transports a fixed complex translation to any
+wider sector at infinity. In particular, such translations eventually lie in the slit plane
+(`Complex.eventually_add_mem_slitPlane_cobounded_sector`). The sector is empty exactly when
+`π < δ` (`Complex.setOf_abs_arg_le_pi_sub_eq_empty_iff`), and its filter at infinity is
+nontrivial exactly when `δ ≤ π` (`Complex.cobounded_inf_principal_abs_arg_le_pi_sub_neBot_iff`).
+The positive real ray tends to infinity in every such nonempty sector
+(`Complex.tendsto_ofReal_atTop_cobounded_sector`).
 -/
 
 public section
@@ -60,6 +69,19 @@ public section
 open Complex Real
 
 namespace Complex
+
+/-- The closed sector `|arg z| ≤ π - δ` is empty exactly when `π < δ`. -/
+@[simp]
+theorem setOf_abs_arg_le_pi_sub_eq_empty_iff {δ : ℝ} :
+    {z : ℂ | |arg z| ≤ π - δ} = ∅ ↔ π < δ := by
+  simp only [Set.eq_empty_iff_forall_notMem, Set.mem_ofPred_eq]
+  constructor
+  · intro h
+    have hzero := h 0
+    simp only [arg_zero, abs_zero, not_le] at hzero
+    linarith
+  · intro h z hz
+    linarith [abs_nonneg (arg z)]
 
 /-- If `(2c - 1) ‖s‖ ≤ re s` with `c ≤ 1`, then `√c * (‖s‖ + t) ≤ ‖s + t‖` for every real `t`.
 For nonnegative `c` and `t` this sharpens `Complex.mul_norm_add_le_norm_add_ofReal`. -/
@@ -451,3 +473,59 @@ theorem closedBall_subset_setOf_lt_norm_and_abs_arg_lt {θ A c : ℝ} {z : ℂ} 
   linarith
 
 end TauCeti
+
+namespace Complex
+
+open Filter Bornology Topology
+
+/-- The positive real ray tends to infinity in every closed sector `|arg z| ≤ π - δ`
+with `δ ≤ π`, including the boundary case `δ = π`. -/
+theorem tendsto_ofReal_atTop_cobounded_sector {δ : ℝ} (hδ : δ ≤ π) :
+    Tendsto (fun x : ℝ => (x : ℂ)) atTop
+      (cobounded ℂ ⊓ 𝓟 {z : ℂ | |arg z| ≤ π - δ}) := by
+  refine tendsto_inf.2 ⟨?_, tendsto_principal.2 ?_⟩
+  · rw [← tendsto_norm_atTop_iff_cobounded]
+    simpa only [norm_real] using tendsto_norm_atTop_atTop
+  · filter_upwards [eventually_ge_atTop (0 : ℝ)] with x hx
+    simp only [arg_ofReal_of_nonneg hx, abs_zero]
+    linarith
+
+/-- The filter at infinity in the closed sector `|arg z| ≤ π - δ` is nontrivial exactly
+when `δ ≤ π`, including the positive real ray at `δ = π`. -/
+@[simp]
+theorem cobounded_inf_principal_abs_arg_le_pi_sub_neBot_iff {δ : ℝ} :
+    (cobounded ℂ ⊓ 𝓟 {z : ℂ | |arg z| ≤ π - δ}).NeBot ↔ δ ≤ π := by
+  constructor
+  · intro h
+    by_contra! hδ
+    exact h.ne (by simp [(setOf_abs_arg_le_pi_sub_eq_empty_iff).2 hδ])
+  · intro hδ
+    exact (tendsto_ofReal_atTop_cobounded_sector hδ).neBot
+
+/-- Translation by a fixed complex number sends infinity in a closed sector into infinity
+in every strictly wider closed sector. -/
+theorem tendsto_add_const_cobounded_sector (a : ℂ) {θ θ' : ℝ} (hθ : θ' < θ) :
+    Tendsto (fun z : ℂ => z + a) (cobounded ℂ ⊓ 𝓟 {z : ℂ | |arg z| ≤ θ'})
+      (cobounded ℂ ⊓ 𝓟 {z : ℂ | |arg z| ≤ θ}) := by
+  obtain ⟨c, hc, -, hball⟩ := TauCeti.exists_pos_forall_mem_closedBall_abs_arg_lt hθ
+  refine tendsto_inf.2 ⟨(tendsto_add_const_cobounded a).mono_left inf_le_left, ?_⟩
+  rw [tendsto_principal, eventually_inf_principal]
+  filter_upwards [(tendsto_norm_cobounded_atTop.atTop_mul_const hc).eventually_ge_atTop ‖a‖]
+    with z hz harg
+  have hmem : z + a ∈ Metric.closedBall z (c * ‖z‖) := by
+    simpa [Metric.mem_closedBall, dist_eq_norm, mul_comm] using hz
+  exact (hball z harg (z + a) hmem).1.le
+
+/-- Every fixed complex translate of a closed sector avoiding the negative real axis
+lies eventually in the slit plane as its norm tends to infinity. -/
+theorem eventually_add_mem_slitPlane_cobounded_sector (a : ℂ) {δ : ℝ} (hδ : 0 < δ) :
+    ∀ᶠ z in cobounded ℂ ⊓ 𝓟 {z : ℂ | |arg z| ≤ π - δ}, z + a ∈ slitPlane := by
+  have hangle : π - δ < π - δ / 2 := by linarith
+  have hshift := tendsto_add_const_cobounded_sector a hangle
+  apply hshift.eventually
+  filter_upwards [(eventually_ne_cobounded 0).filter_mono inf_le_left,
+    (eventually_mem_principal {z : ℂ | |arg z| ≤ π - δ / 2}).filter_mono inf_le_right]
+    with z hz0 hz
+  exact mem_slitPlane_of_abs_arg_le (half_pos hδ) hz hz0
+
+end Complex

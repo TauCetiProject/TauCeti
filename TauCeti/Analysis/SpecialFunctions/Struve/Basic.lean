@@ -533,10 +533,8 @@ theorem struveL_zero_right {ν : ℂ} (hν : ν + 1 ≠ 0) : struveL ν 0 = 0 :=
 private theorem regularizedHGFun_three_halves_one_half_zero :
     regularizedHGFun {1} {3 / 2, 1 / 2} 0 = 2 / π := by
   have hπ : ((√π : ℝ) : ℂ) ^ 2 = π := by exact_mod_cast Real.sq_sqrt Real.pi_pos.le
-  have h32 : Gamma (3 / 2) = √π / 2 := by
-    convert Gamma_natCast_add_one_add_half 0 using 2 <;> norm_num
   have hΓ : Gamma (3 / 2) * Gamma (1 / 2) = π / 2 := by
-    rw [h32, Gamma_one_half_eq_sqrt, ← hπ]
+    rw [Gamma_three_halves, Gamma_one_half_eq_sqrt, ← hπ]
     ring
   norm_num [regularizedHGFun_zero, regularizedHGFunCoeff_one_pair, ← mul_inv, hΓ, inv_div]
 

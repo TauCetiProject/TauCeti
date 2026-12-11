@@ -10,8 +10,9 @@ import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.ArctanDeriv
 import TauCeti.Analysis.Calculus.Deriv.Complex
 import TauCeti.Analysis.Calculus.Deriv.ZPow
+import TauCeti.Analysis.Complex.Sector.Bounds
 import TauCeti.Analysis.Complex.SlitPlane
-import TauCeti.Analysis.SpecialFunctions.Complex.Log.Basic
+import TauCeti.Analysis.SpecialFunctions.Complex.Log.Bounds
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 import TauCeti.Analysis.SpecialFunctions.Pow.ParametricIntegral
 
@@ -330,9 +331,10 @@ theorem integral_Ioi_inv_mul_inv_add {c : ℝ} (hc : 0 < c) {z : ℂ}
     ring
   have hlim : Tendsto (fun t : ℝ ↦ z⁻¹ * (Complex.log (t : ℂ) - Complex.log ((t : ℂ) + z)))
       atTop (𝓝 0) := by
-    have h := (Complex.tendsto_log_ofReal_add_sub_log_ofReal z).const_mul (-z⁻¹)
+    have h := ((Complex.tendsto_log_add_sub_log z Real.pi_pos).comp
+      (Complex.tendsto_ofReal_atTop_cobounded_sector le_rfl)).const_mul (-z⁻¹)
     rw [mul_zero] at h
-    exact h.congr fun t ↦ by ring
+    exact h.congr fun t ↦ by simp only [Function.comp_apply]; ring
   rw [integral_Ioi_of_hasDerivAt_of_tendsto' hderiv (integrableOn_Ioi_inv_mul_inv_add hc hz)
     hlim]
   ring
