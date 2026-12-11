@@ -282,11 +282,10 @@ theorem IsMicrolocallySmoothAt.compCLMOfOpenPartialHomeomorph {T : 𝓓'(Ω, ℂ
     exact inter_mem (inter_mem hK₁ hσe) (hσc.mono fun y hy ↦ by simpa [dist_eq_norm] using hy)
   -- A cutoff `φ` at `x` whose pushforward `ψ` is supported in `S`.
   obtain ⟨φ, hφs, hφx⟩ := exists_tsupport_subset_apply_eq (Ω := U)
-    (inter_mem (U.isOpen.mem_nhds hx) ((e.continuousAt hxs).preimage_mem_nhds hS))
-    inter_subset_left (1 : ℂ)
+    ((e.continuousAt hxs).preimage_mem_nhds hS) hx (1 : ℂ)
   set ψ : 𝓓(Ω, ℂ) := pushforwardCLM e he he' hU hUΩ φ
   have hψS : tsupport ψ ⊆ S :=
-    (tsupport_pushforwardCLM_subset φ).trans (image_subset_iff.2 (hφs.trans inter_subset_right))
+    (tsupport_pushforwardCLM_subset φ).trans (image_subset_iff.2 hφs)
   -- The cutoffs `G ζ = ψ 𝐞(⟪·, Bᵀ ζ⟫ - ⟪σ ·, ζ⟫)`, supported in `K`.
   have hGc (ζ : E) : ContDiff ℝ ∞ fun y ↦ ψ y * 𝐞 (⟪y, (B†) ζ⟫ - ⟪σ y, ζ⟫) :=
     ψ.contDiff.mul
@@ -298,7 +297,7 @@ theorem IsMicrolocallySmoothAt.compCLMOfOpenPartialHomeomorph {T : 𝓓'(Ω, ℂ
     ContDiffMapSupportedIn.coe_of_support_subset _ _ y
   -- On the support of `φ ∘ e⁻¹`, `σ = e⁻¹`.
   have hσφ : ∀ y ∈ e.target, φ (e.symm y) ≠ 0 → σ y = e.symm y := fun y hy hφy ↦ by
-    simpa [e.right_inv hy] using ((hφs (subset_tsupport _ hφy)).2).1.2
+    simpa [e.right_inv hy] using (hφs (subset_tsupport _ hφy)).1.2
   refine isMicrolocallySmoothAt_iff.2 ⟨φ, by simp [hφx], (B†) ⁻¹' Γ',
     hΓ'o.preimage (B†).continuous, hΓ'ξ,
     fun t ht ζ hζ ↦ by simpa [map_smul] using hΓ'c t ht _ hζ, fun N ↦ ?_⟩

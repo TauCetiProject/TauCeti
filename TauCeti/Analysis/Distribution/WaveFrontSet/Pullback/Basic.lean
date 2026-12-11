@@ -216,9 +216,9 @@ theorem exists_cutoff_eq_one_prod_closedBall_real {K : Set E} (hK : IsCompact K)
     rw [mem_closedBall, dist_zero_right] at hy
     linarith
   obtain ⟨χ, -, hχ1, hχG⟩ := exists_cutoff_tsupport_subset (Ω := W) (n := ⊤) hB
-    (hG.inter W.isOpen) hBG inter_subset_right
+    (hG.mem_nhdsSet.2 (hBG.trans inter_subset_left)) (hBG.trans inter_subset_right)
   exact ⟨δ / 2, half_pos hδ, χ, fun x hx y hy ↦
-    hχ1.self_of_nhdsSet _ ⟨(x, y), ⟨hx, by simpa using hy⟩, rfl⟩, hχG.trans inter_subset_left⟩
+    hχ1.self_of_nhdsSet _ ⟨(x, y), ⟨hx, by simpa using hy⟩, rfl⟩, hχG⟩
 
 variable [FiniteDimensional ℝ E] in
 /-- Around `K × {0}`, for a compact set `K` with `K × {0} ⊆ G ∩ W`, there is a cutoff `χ` supported
@@ -1206,11 +1206,11 @@ theorem isMicrolocallySmoothAt_pullbackInl (T : 𝓓'(W, ℂ))
     exists_cutoff_eq_one_prod_closedBall (isCompact_closedBall x₀ (r / 2)) hG fun x hx ↦
       htube x₀ rfl x 0 ((mem_closedBall.1 hx).trans_lt (half_lt_self hr)) (by simpa using hr)
   obtain ⟨φ, -, hφ1, hφ⟩ := exists_cutoff_tsupport_subset (Ω := U) (n := ⊤)
-    (isCompact_singleton (x := x₀)) (isOpen_ball.inter U.isOpen)
-    (singleton_subset_iff.2 ⟨mem_ball_self (half_pos hr), hx₀⟩) inter_subset_right
+    (isCompact_singleton (x := x₀))
+    (by rw [nhdsSet_singleton]; exact Metric.ball_mem_nhds _ (half_pos hr))
+    (singleton_subset_iff.2 hx₀)
   have hφK : tsupport (postcompCLM (𝕜 := ℝ) ofRealCLM φ) ⊆ closedBall x₀ (r / 2) :=
-    ((tsupport_postcompCLM_subset _ φ).trans hφ).trans
-      (inter_subset_left.trans ball_subset_closedBall)
+    ((tsupport_postcompCLM_subset _ φ).trans hφ).trans ball_subset_closedBall
   refine isMicrolocallySmoothAt_iff.2 ⟨postcompCLM (𝕜 := ℝ) ofRealCLM φ,
     by simp [postcompCLM_apply, hφ1.self_of_nhdsSet x₀ rfl], Γ', hΓ', hξ₀Γ', hcone',
     exists_decay_localFourier_pullbackInl T hU h hδ (fun x hx ↦ hχ1 x (hφK hx)) hc hcΓ

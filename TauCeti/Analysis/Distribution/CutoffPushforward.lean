@@ -449,8 +449,8 @@ theorem IsLocallyNormal.isNormal_comp_cutoffHomotopyPullbackCLM [FiniteDimension
       𝓓(Ω', E' [⋀^Fin (k + 1)]→L[ℝ] F) →L[ℝ] _)) := by
   -- `T ∘ K_χ = (χ T) ∘ K_ψ` for a cutoff `ψ` equal to one near `tsupport χ`, and `χ T` is a
   -- normal current supported in `tsupport χ`.
-  obtain ⟨ψ, -, hψ1, -⟩ := TestFunction.exists_cutoff_tsupport_subset (n := (⊤ : ℕ∞))
-    χ.hasCompactSupport.isCompact Ω.isOpen χ.tsupport_subset le_rfl
+  obtain ⟨ψ, hψ1, -⟩ := TestFunction.exists_eventually_eq_one (n := (⊤ : ℕ∞))
+    χ.hasCompactSupport.isCompact χ.tsupport_subset
   have heq : T ∘L (cutoffHomotopyPullbackCLM χ hH : 𝓓(Ω', E' [⋀^Fin (k + 1)]→L[ℝ] F) →L[ℝ] _) =
       (T ∘L TestFunction.smulLeftCLM χ.contDiff) ∘L cutoffHomotopyPullbackCLM ψ hH := by
     ext ω

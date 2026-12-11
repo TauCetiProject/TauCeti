@@ -340,8 +340,7 @@ has empty `H^s` wave front set for `s < -d / 2`. -/
 theorem sobolevWaveFrontSet_delta_eq_empty {s : ℝ} (hs : (finrank ℝ E : ℝ) < -2 * s) (x₀ : E) :
     (mapCLM ofRealCLM (delta x₀ : 𝓓'(Ω, ℝ))).sobolevWaveFrontSet s = ∅ := by
   refine eq_empty_iff_forall_notMem.2 fun ⟨x, ξ⟩ ⟨hx, _, hT⟩ ↦ hT ?_
-  obtain ⟨φ, -, hφx⟩ := exists_tsupport_subset_apply_eq (n := ⊤) (Ω.isOpen.mem_nhds hx)
-    subset_rfl (1 : ℂ)
+  obtain ⟨φ, -, hφx⟩ := exists_tsupport_subset_apply_eq (n := ⊤) Filter.univ_mem hx (1 : ℂ)
   refine isMicrolocallySobolevAt_of_memLp (φ := φ) (by simp [hφx])
     ((memLp_two_iff_integrable_sq_norm
       (aestronglyMeasurable_weight_smul_localFourier _ _ _ _)).2 ?_) ξ

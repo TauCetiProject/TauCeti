@@ -206,7 +206,7 @@ theorem tsupport_cutoffPullback_one (ψ : 𝓓(⟨e.target, e.open_target⟩, �
 supports in the target of the chart `e`, some smooth function `ρ` on `M`, supported in the chart
 source, equals `1` at `e⁻¹ y` for every `y` in the supports of `φ` and `ψ`. Such a `ρ` turns a
 trivialization over the chart source into cut-off frames which are frames over these supports. -/
-theorem exists_tsupport_subset_source_and_eq_one [FiniteDimensional ℝ E]
+theorem exists_tsupport_subset_source_and_eq_one
     (φ ψ : 𝓓(⟨e.target, e.open_target⟩, ℝ)) :
     ∃ ρ : C^∞⟮𝓘(ℝ, E), M; ℝ⟯, tsupport ρ ⊆ e.source ∧
       ∀ y ∈ tsupport φ ∪ tsupport ψ, ρ (e.symm y) = 1 := by
@@ -317,16 +317,19 @@ support in the target of the chart `e` and `O` is an open subset of `M` containi
 there is a smooth function `ρ` on `M`, supported in `O`, equal to `1` on `e⁻¹(supp ψ)`. It is read
 from a cutoff in the chart through `OpenPartialHomeomorph.cutoffPullback`. For instance, `O` may be
 the base set of a trivialization of a vector bundle, over which `ρ` cuts off its frames. -/
-theorem exists_tsupport_subset_eq_one [FiniteDimensional ℝ E]
+theorem exists_tsupport_subset_eq_one
     (ψ : 𝓓(⟨e.target, e.open_target⟩, ℝ)) {O : Set M} (hO : IsOpen O)
     (hψO : e.symm '' tsupport ψ ⊆ O) :
     ∃ ρ : C^∞⟮𝓘(ℝ, E), M; ℝ⟯, tsupport ρ ⊆ O ∧ ∀ y ∈ tsupport ψ, ρ (e.symm y) = 1 := by
+  by_cases hE : FiniteDimensional ℝ E
+  swap
+  · exact ⟨0, by simp, by simp [TestFunction.eq_zero_of_not_finiteDimensional ψ hE]⟩
   -- A cutoff `χ` in the chart, equal to `1` near the support of `ψ` and supported in
   -- `e(O ∩ e.source)`, read on `M`.
   obtain ⟨χ, -, hχ, hχO⟩ := TestFunction.exists_cutoff_tsupport_subset
     (Ω := ⟨e.target, e.open_target⟩) (n := ⊤) ψ.hasCompactSupport.isCompact
-    (e.isOpen_inter_preimage_symm hO)
-    (fun y hy ↦ ⟨ψ.tsupport_subset hy, hψO (mem_image_of_mem _ hy)⟩) inter_subset_left
+    ((e.isOpen_inter_preimage_symm hO).mem_nhdsSet.2 fun y hy ↦
+      ⟨ψ.tsupport_subset hy, hψO (mem_image_of_mem _ hy)⟩) ψ.tsupport_subset
   refine ⟨e.cutoffPullback he χ 1, (e.tsupport_cutoffPullback_subset he χ 1).trans
     (image_subset_iff.2 fun y hy ↦ (hχO hy).2), fun y hy ↦ ?_⟩
   have hyt : y ∈ e.target := ψ.tsupport_subset hy
@@ -439,7 +442,7 @@ end Intertwining
 /-- **Chart compressions of differential operators.** The chart compression of a differential
 operator of order at most `m` on `C^∞(M)` is a differential operator of order at most `m` on
 `C^∞(E)`. -/
-theorem chartCompression_mem_differentialOperators [FiniteDimensional ℝ E]
+theorem chartCompression_mem_differentialOperators
     (φ ψ : 𝓓(⟨e.target, e.open_target⟩, ℝ)) {D : C^∞⟮𝓘(ℝ, E), M; ℝ⟯ →ₗ[ℝ] C^∞⟮𝓘(ℝ, E), M; ℝ⟯}
     {m : ℕ} (hD : D ∈ differentialOperators ℝ C^∞⟮𝓘(ℝ, E), M; ℝ⟯ C^∞⟮𝓘(ℝ, E), M; ℝ⟯
       C^∞⟮𝓘(ℝ, E), M; ℝ⟯ m) :
@@ -451,14 +454,14 @@ theorem chartCompression_mem_differentialOperators [FiniteDimensional ℝ E]
 
 /-- The chart compression of differential operators of order at most `m` on `C^∞(M)`, as a linear
 map to the differential operators of order at most `m` on `C^∞(E)`. -/
-def chartCompressionDifferentialOperators [FiniteDimensional ℝ E]
+def chartCompressionDifferentialOperators
     (φ ψ : 𝓓(⟨e.target, e.open_target⟩, ℝ)) (m : ℕ) :
     differentialOperators ℝ C^∞⟮𝓘(ℝ, E), M; ℝ⟯ C^∞⟮𝓘(ℝ, E), M; ℝ⟯ C^∞⟮𝓘(ℝ, E), M; ℝ⟯ m →ₗ[ℝ]
       differentialOperators ℝ C^∞⟮𝓘(ℝ, E), E; ℝ⟯ C^∞⟮𝓘(ℝ, E), E; ℝ⟯ C^∞⟮𝓘(ℝ, E), E; ℝ⟯ m :=
   (e.chartCompression he φ ψ).restrict fun _ ↦ e.chartCompression_mem_differentialOperators he φ ψ
 
 @[simp]
-theorem coe_chartCompressionDifferentialOperators [FiniteDimensional ℝ E]
+theorem coe_chartCompressionDifferentialOperators
     (φ ψ : 𝓓(⟨e.target, e.open_target⟩, ℝ)) {m : ℕ}
     (D : differentialOperators ℝ C^∞⟮𝓘(ℝ, E), M; ℝ⟯ C^∞⟮𝓘(ℝ, E), M; ℝ⟯ C^∞⟮𝓘(ℝ, E), M; ℝ⟯ m) :
     (e.chartCompressionDifferentialOperators he φ ψ m D :
@@ -466,7 +469,7 @@ theorem coe_chartCompressionDifferentialOperators [FiniteDimensional ℝ E]
       e.chartCompression he φ ψ D :=
   (rfl)
 
-theorem chartCompressionDifferentialOperators_apply [FiniteDimensional ℝ E]
+theorem chartCompressionDifferentialOperators_apply
     (φ ψ : 𝓓(⟨e.target, e.open_target⟩, ℝ)) {m : ℕ}
     (D : differentialOperators ℝ C^∞⟮𝓘(ℝ, E), M; ℝ⟯ C^∞⟮𝓘(ℝ, E), M; ℝ⟯ C^∞⟮𝓘(ℝ, E), M; ℝ⟯ m)
     (f : C^∞⟮𝓘(ℝ, E), E; ℝ⟯) (y : E) :
@@ -1192,7 +1195,7 @@ theorem exists_locallyFinite_finsum_complexCutoffPullback_eq_one_of_mem_source
   -- Cutoffs `ψᵢ` equal to `1` near the supports of the `φᵢ`, supported in the `Wᵢ`.
   choose ψ _ hψ hψW using fun i ↦ TestFunction.exists_cutoff_tsupport_subset (n := ⊤)
     (Ω := ⟨(e (c i)).target, (e (c i)).open_target⟩) (φ i).hasCompactSupport.isCompact
-    (hW i).1 (hW i).2.1 (hW i).2.2
+    ((hW i).1.mem_nhdsSet.2 (hW i).2.1) (φ i).tsupport_subset
   refine ⟨κ, c, φ, ψ, hWf.subset fun i ↦ image_mono (union_subset (hW i).2.1 (hψW i)),
     fun x ↦ ?_, hψ⟩
   rw [finsum_complexCutoffPullback_one_apply (fun i ↦ he (c i)), hφ x, Complex.ofReal_one]

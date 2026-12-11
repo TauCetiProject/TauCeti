@@ -384,8 +384,8 @@ theorem exists_cutoff_abs_le_one {β : Type*} [Zero β] [FunLike 𝓕 E β] {T :
     exact subset_tsupport _ (by simp [h])
   have hTW : dsupport T ⊆ interior {x | χ x = 1} := subset_interior_iff_mem_nhdsSet.2 hχ
   obtain ⟨ψ, hψ01, hψ1, hψW⟩ := TestFunction.exists_cutoff_tsupport_subset (n := n)
-    (χ.hasCompactSupport.of_isClosed_subset isClosed_dsupport (hTW.trans hW)) isOpen_interior
-    hTW (hW.trans χ.tsupport_subset)
+    (χ.hasCompactSupport.of_isClosed_subset isClosed_dsupport (hTW.trans hW))
+    (isOpen_interior.mem_nhdsSet.2 hTW) (hTW.trans (hW.trans χ.tsupport_subset))
   exact ⟨ψ, hψ1, fun x ↦ abs_le.2 ⟨by linarith [(hψ01 x).1], (hψ01 x).2⟩, hψW.trans hW,
     (hχ.and hψ1).mono fun x hx ↦ hx.1.trans hx.2.symm⟩
 

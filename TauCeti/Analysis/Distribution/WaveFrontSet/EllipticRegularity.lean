@@ -977,9 +977,8 @@ theorem IsMicrolocallySmoothAt.of_sum_sum_smul_smulLeftCLM_iteratedLineDerivOp {
       (∂^{m a} (T i))).IsMicrolocallySmoothAt x ξ)
     (hξ : (Matrix.of fun i j ↦ principalSymbol s (fun a y ↦ c i j a * g i j a y) m M x ξ).det ≠ 0)
     (i : ι) : (T i).IsMicrolocallySmoothAt x ξ := by
-  have hx : x ∈ Ω := by
-    obtain ⟨φ, hφ, -⟩ := isMicrolocallySmoothAt_iff.1 (hP i)
-    exact φ.tsupport_subset (subset_tsupport _ hφ)
+  obtain ⟨ψ, hψ, -⟩ := isMicrolocallySmoothAt_iff.1 (hP i)
+  have hx : x ∈ Ω := ψ.tsupport_subset (subset_tsupport _ hψ)
   obtain ⟨U₁, hU₁, Γ₁, hΓ₁, hξ₁, hcone₁, c', hc', hp⟩ :=
     exists_nhds_cone_le_norm_det_topSymbolMatrix (fun i j a ↦ (hg i j a).continuous) hξ
   obtain ⟨U₂, hU₂, Γ₂, hΓ₂, hξ₂, hcone₂, hdecay⟩ :=
@@ -988,9 +987,8 @@ theorem IsMicrolocallySmoothAt.of_sum_sum_smul_smulLeftCLM_iteratedLineDerivOp {
   obtain ⟨K', hK'x, hK'sub, -⟩ :=
     local_compact_nhds (inter_mem (inter_mem hU₁ hU₂) (Ω.isOpen.mem_nhds hx))
   obtain ⟨K, hKx, hKW, hKc⟩ := local_compact_nhds (interior_mem_nhds.2 hK'x)
-  have hKΩ : K ⊆ Ω := hKW.trans (interior_subset.trans (hK'sub.trans inter_subset_right))
-  have hKU₂ : K ⊆ U₂ := hKW.trans (interior_subset.trans (hK'sub.trans
-    (inter_subset_left.trans inter_subset_right)))
+  have hKΩ : K ⊆ Ω := fun _ hy ↦ (hK'sub (interior_subset (hKW hy))).2
+  have hKU₂ : K ⊆ U₂ := fun _ hy ↦ (hK'sub (interior_subset (hKW hy))).1.2
   -- By induction on `d`, the localized Fourier transforms of every `T i` with cutoffs supported
   -- in `K` are `O((1 + ‖η‖) ^ k₀ / (1 + ‖η‖) ^ d)` on `Γ₁ ∩ Γ₂`, uniformly over bounded cutoffs.
   choose k₀' C₀ hC₀ h₀ using fun i ↦ exists_forall_norm_localFourier_le (T i) (K := ⟨K, hKc⟩) hKΩ
@@ -1016,7 +1014,7 @@ theorem IsMicrolocallySmoothAt.of_sum_sum_smul_smulLeftCLM_iteratedLineDerivOp {
         hC hT
       obtain ⟨r, C', hC', h⟩ := hdecay N
       exact ⟨r, C', hC', fun j φ hφ B hB η hη ↦ h j φ (hφ.trans hKU₂) B hB η hη.2⟩
-  obtain ⟨φ, hφK, hφx⟩ := exists_tsupport_subset_apply_eq (n := ⊤) hKx hKΩ (1 : ℂ)
+  obtain ⟨φ, hφK, hφx⟩ := exists_tsupport_subset_apply_eq (n := ⊤) hKx hx (1 : ℂ)
   refine isMicrolocallySmoothAt_iff.2 ⟨φ, by simp [hφx], Γ₁ ∩ Γ₂, hΓ₁.inter hΓ₂, ⟨hξ₁, hξ₂⟩,
     fun t ht η hη ↦ ⟨hcone₁ t ht η hη.1, hcone₂ t ht η hη.2⟩, fun N ↦ ?_⟩
   obtain ⟨ρ, C, -, h⟩ := hind (k₀ + N)

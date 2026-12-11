@@ -486,10 +486,10 @@ theorem IsMicrolocallySmoothAt.exists_nhds_cone {T : 𝓓'(Ω, ℂ)} {x ξ : E}
   obtain ⟨φ, hφx, Γ, hΓ, hξ, hcone, hdecay⟩ := isMicrolocallySmoothAt_iff.1 h
   obtain ⟨Γ', hΓ'o, hξ', hcone', c, hc, hΓ'⟩ := hΓ.exists_cone_closedBall_subset hcone hξ
   -- Near `x` every cutoff is a smooth multiple of `φ`.
-  obtain ⟨U, hU, hUφ⟩ := exists_mem_nhds_forall_exists_contDiff_eq_mul hφx
-  refine ⟨U, hU, Γ', hΓ'o, hξ', hcone', fun ψ hψ N ↦ ?_⟩
-  obtain ⟨g, hg, hψg⟩ := hUφ ψ hψ
-  exact exists_one_add_norm_pow_mul_norm_localFourier_le_of_eq_mul hg.contDiffOn hψg hc hΓ'
+  refine ⟨Function.support φ, φ.continuous.isOpen_support.mem_nhds hφx, Γ', hΓ'o, hξ', hcone',
+    fun ψ hψ N ↦ ?_⟩
+  obtain ⟨g, hψg⟩ := exists_eq_mul_of_tsupport_subset_support hψ
+  exact exists_one_add_norm_pow_mul_norm_localFourier_le_of_eq_mul g.contDiff.contDiffOn hψg hc hΓ'
     (hdecay N)
 
 /-- **The localized Fourier transform as a discrete convolution.** Let `L` be a full lattice and
@@ -691,7 +691,7 @@ theorem exists_isOpen_cone_forall_decay_of_isCompact {T : 𝓓'(Ω, ℂ)} {K : S
     hΓt, hξΓt, hconet, fun ψ hψ N ↦ ?_⟩
   -- Split `ψ` into pieces supported in these neighbourhoods and one piece off the support of `T`.
   obtain ⟨ψ₀, ψs, hψ₀, hψs, hsum⟩ := ψ.exists_add_sum_eq_of_tsupport_subset_biUnion_union
-    (fun _ ↦ isOpen_interior) isClosed_dsupport.isOpen_compl hψ
+    (fun _ _ ↦ isOpen_interior) isClosed_dsupport.isOpen_compl hψ
   choose C hC using fun x : t ↦ hdecay x (ψs x) ((hψs x).trans interior_subset) N
   refine ⟨∑ x, C x, fun η hη ↦ ?_⟩
   rw [← hsum, localFourier_add_cutoff, localFourier_eq_zero_of_disjoint_dsupport
@@ -784,11 +784,10 @@ theorem exists_isOpen_cone_forall_one_add_norm_pow_mul_norm_localFourier_le_of_i
     TauCeti.exists_finset_subset_biUnion_interior_and_isOpen_cone hK hU hΓ hξΓ hcone
   -- A cutoff equal to one near `K`, split into pieces supported in these neighbourhoods.
   obtain ⟨χ, -, hχ1, hχW⟩ := exists_cutoff_tsupport_subset (n := ⊤) hK
-    ((isOpen_biUnion fun x _ ↦ isOpen_interior).inter Ω.isOpen) (subset_inter ht hKΩ)
-    inter_subset_right
+    ((isOpen_biUnion fun x _ ↦ isOpen_interior).mem_nhdsSet.2 ht) hKΩ
   obtain ⟨s, χs, hχs, hsum, -⟩ := χ.exists_sum_subordinate (fun x : t ↦ interior (U x))
     (fun _ ↦ isOpen_interior) fun z hz ↦ by
-      obtain ⟨x, hx, hzx⟩ := mem_iUnion₂.1 (hχW hz).1
+      obtain ⟨x, hx, hzx⟩ := mem_iUnion₂.1 (hχW hz)
       exact mem_iUnion.2 ⟨⟨x, hx⟩, hzx⟩
   refine ⟨⋂ x ∈ t, Γ x, hΓt, hξΓt, hconet, fun N ↦ ?_⟩
   choose r C hC0 hC using fun i : s ↦ hdecay i.val.val N
@@ -834,12 +833,11 @@ theorem IsMicrolocallySmoothAt.add {S T : 𝓓'(Ω, ℂ)} {x ξ : E}
   obtain ⟨U, hU, Γ, hΓ, hξ, hcone, hdS⟩ := hS.exists_nhds_cone
   obtain ⟨V, hV, Γ', hΓ', hξ', hcone', hdT⟩ := hT.exists_nhds_cone
   -- A cutoff supported in `U ∩ V` serves for both distributions, on the cone `Γ ∩ Γ'`.
-  obtain ⟨ψ, hψ, hψx⟩ := exists_tsupport_subset_apply_eq (n := ⊤)
-    (inter_mem (inter_mem hU hV) (Ω.isOpen.mem_nhds hx)) inter_subset_right (1 : ℂ)
+  obtain ⟨ψ, hψ, hψx⟩ := exists_tsupport_subset_apply_eq (n := ⊤) (inter_mem hU hV) hx (1 : ℂ)
   refine isMicrolocallySmoothAt_iff.2 ⟨ψ, by simp [hψx], Γ ∩ Γ', hΓ.inter hΓ', ⟨hξ, hξ'⟩,
     fun t ht η hη ↦ ⟨hcone t ht η hη.1, hcone' t ht η hη.2⟩, fun N ↦ ?_⟩
-  obtain ⟨C, hC⟩ := hdS ψ (hψ.trans (inter_subset_left.trans inter_subset_left)) N
-  obtain ⟨C', hC'⟩ := hdT ψ (hψ.trans (inter_subset_left.trans inter_subset_right)) N
+  obtain ⟨C, hC⟩ := hdS ψ (hψ.trans inter_subset_left) N
+  obtain ⟨C', hC'⟩ := hdT ψ (hψ.trans inter_subset_right) N
   refine ⟨C + C', fun η hη ↦ ?_⟩
   rw [localFourier_add]
   calc (1 + ‖η‖) ^ N * ‖S.localFourier ψ η + T.localFourier ψ η‖
@@ -994,11 +992,10 @@ theorem isMicrolocallySmoothAt_restrictCLM_iff (h : Ω' ≤ Ω) {T : 𝓓'(Ω, �
   · -- Every cutoff supported near `x` works for `T`; take one supported in `Ω'`.
     intro hT
     obtain ⟨U, hU, Γ, hΓ, hξ, hcone, hdecay⟩ := hT.exists_nhds_cone
-    obtain ⟨φ, hφ, hφx⟩ := exists_tsupport_subset_apply_eq (Ω := Ω') (n := ⊤)
-      (inter_mem hU (Ω'.isOpen.mem_nhds hx)) inter_subset_right (1 : ℂ)
+    obtain ⟨φ, hφ, hφx⟩ := exists_tsupport_subset_apply_eq (Ω := Ω') (n := ⊤) hU hx (1 : ℂ)
     refine isMicrolocallySmoothAt_iff.2 ⟨φ, by simp [hφx], Γ, hΓ, hξ, hcone, fun N ↦ ?_⟩
     simp only [localFourier_restrictCLM]
-    exact hdecay _ (by simpa [h] using hφ.trans inter_subset_left) N
+    exact hdecay _ (by simpa [h] using hφ) N
 
 /-- **Restriction** to an open subset `Ω' ≤ Ω` cuts the wave front set down to the points of
 `Ω'`. -/

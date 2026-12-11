@@ -32,7 +32,7 @@ open scoped ContDiff Manifold Distributions SchwartzMap
 
 namespace OpenPartialHomeomorph
 
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {M : Type*} [TopologicalSpace M] [ChartedSpace E M] [T2Space M]
   {e : OpenPartialHomeomorph M E}
 
@@ -47,15 +47,21 @@ theorem exists_complexCutoffPullback_mul_eq_and_disjoint
         e.complexCutoffPullback he χ 1 ∧
       Disjoint (tsupport ⇑(1 - e.complexCutoffPullback he ψ 1))
         (tsupport (e.complexCutoffPullback he χ 1)) := by
+  by_cases hE : FiniteDimensional ℝ E
+  swap
+  · refine ⟨φ, by simp [TestFunction.eq_zero_of_not_finiteDimensional φ hE], ?_,
+      (disjoint_tsupport_complexCutoffPullback_one_sub he hφψ).symm⟩
+    exact complexCutoffPullback_one_mul_complexCutoffPullback_one_of_tsupport_subset he
+      fun y hy ↦ hφψ.self_of_nhdsSet y hy
   obtain ⟨U, hU, hφU, hUψ⟩ := mem_nhdsSet_iff_exists.1 hφψ
   obtain ⟨χ, -, hχφ, hχU⟩ := TestFunction.exists_cutoff_tsupport_subset (n := ⊤)
-    (Ω := ⟨e.target, e.open_target⟩) φ.hasCompactSupport.isCompact (hU.inter e.open_target)
-    (subset_inter hφU φ.tsupport_subset) inter_subset_right
+    (Ω := ⟨e.target, e.open_target⟩) φ.hasCompactSupport.isCompact
+    (hU.mem_nhdsSet.2 hφU) φ.tsupport_subset
   exact ⟨χ, hχφ,
     complexCutoffPullback_one_mul_complexCutoffPullback_one_of_tsupport_subset he
-      fun y hy ↦ hUψ (hχU hy).1,
+      fun y hy ↦ hUψ (hχU hy),
     (disjoint_tsupport_complexCutoffPullback_one_sub he
-      (mem_nhdsSet_iff_exists.2 ⟨U, hU, hχU.trans inter_subset_left, hUψ⟩)).symm⟩
+      (mem_nhdsSet_iff_exists.2 ⟨U, hU, hχU, hUψ⟩)).symm⟩
 
 omit [ChartedSpace E M] [T2Space M] in
 /-- **Separated Schwartz cutoffs on a chart target.** If `χ = 1` near the support of `φ`, then for
@@ -66,10 +72,15 @@ theorem exists_disjoint_tsupport_schwartzMap {φ χ θ : 𝓓(⟨e.target, e.ope
     ∃ κ χ₂ : 𝓢(E, ℂ), HasCompactSupport κ ∧ HasCompactSupport χ₂ ∧
       Disjoint (tsupport κ) (tsupport χ₂) ∧ (∀ y, κ y = ((1 - χ y) * θ y : ℝ)) ∧
       ∀ y ∈ tsupport φ, χ₂ y = 1 := by
+  by_cases hE : FiniteDimensional ℝ E
+  swap
+  · refine ⟨0, 0, ?_⟩
+    simp [HasCompactSupport, TestFunction.eq_zero_of_not_finiteDimensional φ hE,
+      TestFunction.eq_zero_of_not_finiteDimensional θ hE]
   obtain ⟨V, hV, hφV, hVχ⟩ := mem_nhdsSet_iff_exists.1 hχφ
   obtain ⟨χ₂, -, hχ₂φ, hχ₂V⟩ := TestFunction.exists_cutoff_tsupport_subset (n := ⊤)
-    (Ω := ⟨e.target, e.open_target⟩) φ.hasCompactSupport.isCompact (hV.inter e.open_target)
-    (subset_inter hφV φ.tsupport_subset) inter_subset_right
+    (Ω := ⟨e.target, e.open_target⟩) φ.hasCompactSupport.isCompact
+    (hV.mem_nhdsSet.2 hφV) φ.tsupport_subset
   have hκc : HasCompactSupport (Complex.ofReal ∘ fun y ↦ (1 - χ y) * θ y) :=
     (θ.hasCompactSupport.mono fun y hy h ↦ hy (by simp [h])).comp_left Complex.ofReal_zero
   have hχ₂c : HasCompactSupport (Complex.ofReal ∘ χ₂) :=
@@ -86,7 +97,7 @@ theorem exists_disjoint_tsupport_schwartzMap {φ χ θ : 𝓓(⟨e.target, e.ope
     (fun y hy hyV ↦ hy (by simp [hκs, show χ y = 1 from hVχ hyV])) hV.isClosed_compl
   have h₂ : tsupport χ₂s ⊆ V := by
     rw [hχ₂s]
-    exact (tsupport_comp_subset Complex.ofReal_zero _).trans (hχ₂V.trans inter_subset_left)
+    exact (tsupport_comp_subset Complex.ofReal_zero _).trans hχ₂V
   refine ⟨κs, χ₂s, hκs ▸ hκc, hχ₂s ▸ hχ₂c, Disjoint.mono h₁ h₂ disjoint_compl_left,
     fun y ↦ by simp [hκs], fun y hy ↦ by simp [hχ₂s, hχ₂φ.self_of_nhdsSet y hy]⟩
 

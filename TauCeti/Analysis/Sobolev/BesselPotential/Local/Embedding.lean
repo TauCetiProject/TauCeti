@@ -61,8 +61,8 @@ theorem IsLocallyMemSobolevAt.of_le_exponent {p q : ℝ≥0∞} [Fact (1 ≤ p)]
   obtain ⟨U, hU, hUΩ, hT⟩ := isLocallyMemSobolevAt_iff.1 h
   refine isLocallyMemSobolevAt_iff.2 ⟨U, hU, hUΩ, fun φ hφ ↦ ?_⟩
   -- A cutoff `χ` equal to one near the support of `φ`, so that `χ (φ T) = φ T`.
-  obtain ⟨χ, hχ1, -⟩ := exists_complex_cutoff_tsupport_subset (n := ⊤) φ.hasCompactSupport
-    Ω.isOpen φ.tsupport_subset subset_rfl
+  obtain ⟨χ, hχ1, -⟩ := exists_eventually_eq_one_tsupport_subset (n := ⊤) (𝕜 := ℂ)
+    φ.hasCompactSupport Filter.univ_mem φ.tsupport_subset
   refine (hT φ hφ).of_smulLeftCLM_schwartzMap_eq hp_top hq hqp
     (φ := TestFunction.toSchwartzMapCLM ℂ χ) ?_
   simpa using smulLeftCLM_cutoffTempered_of_eqOn_one T φ
