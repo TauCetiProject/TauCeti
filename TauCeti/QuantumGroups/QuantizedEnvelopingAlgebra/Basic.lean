@@ -68,6 +68,30 @@ section SerreSum
 
 variable {ι X Y K : Type*} [AddCommGroup X] [AddCommGroup Y] [Field K]
 
+/-- The alternating Serre polynomial with `n`-th powers scaled by the supplied coefficients.
+The coefficient of each divided power is taken at the first simple root of the relation. -/
+def serreSumWithCoefficients {R A : Type*} [CommRing R] [Semiring A] [Algebra R A]
+    (D : CartanDatum ι X Y) (c : ℕ → R) (x : ι → A) (i j : ι) : A :=
+  ∑ r ∈ range (D.serreLength i j + 1), (-1 : R) ^ r •
+    ((c r • x i ^ r) * x j * (c (D.serreLength i j - r) • x i ^ (D.serreLength i j - r)))
+
+/-- The coefficient form of the Serre polynomial as a finite sum. -/
+theorem serreSumWithCoefficients_def {R A : Type*} [CommRing R] [Semiring A] [Algebra R A]
+    (D : CartanDatum ι X Y) (c : ℕ → R) (x : ι → A) (i j : ι) :
+    serreSumWithCoefficients D c x i j =
+      ∑ r ∈ range (D.serreLength i j + 1), (-1 : R) ^ r •
+        ((c r • x i ^ r) * x j * (c (D.serreLength i j - r) • x i ^ (D.serreLength i j - r))) :=
+  (rfl)
+
+/-- An algebra map preserves the Serre polynomial with fixed power coefficients. -/
+@[simp]
+theorem map_serreSumWithCoefficients {R A B F : Type*} [CommRing R]
+    [Semiring A] [Algebra R A] [Semiring B] [Algebra R B] [FunLike F A B] [AlgHomClass F R A B]
+    (φ : F) (D : CartanDatum ι X Y) (c : ℕ → R) (x : ι → A) (i j : ι) :
+    φ (serreSumWithCoefficients D c x i j) =
+      serreSumWithCoefficients D c (fun l => φ (x l)) i j := by
+  simp [serreSumWithCoefficients_def]
+
 /-- Given `x : ι → A` in a `K`-algebra `A`, the quantum Serre combination
 `∑_{r = 0}^{1 - aᵢⱼ} (-1)^r xᵢ^(r) xⱼ xᵢ^(1 - aᵢⱼ - r)` formed with `qᵢ`-divided powers. -/
 noncomputable def serreSum {A : Type*} [Semiring A] [Algebra K A]
@@ -82,6 +106,13 @@ theorem serreSum_def {A : Type*} [Semiring A] [Algebra K A]
       (quantumDividedPower (q ^ D.symmetrizer i) (x i) r * x j *
         quantumDividedPower (q ^ D.symmetrizer i) (x i) (D.serreLength i j - r)) := (rfl)
 
+/-- The field-valued Serre sum uses the reciprocal quantum factorials as power coefficients. -/
+theorem serreSum_eq_serreSumWithCoefficients {A : Type*} [Semiring A] [Algebra K A]
+    (D : CartanDatum ι X Y) (q : K) (x : ι → A) (i j : ι) :
+    serreSum D q x i j =
+      serreSumWithCoefficients D (fun n => (quantumFactorial (q ^ D.symmetrizer i) n)⁻¹) x i j := by
+  simp only [serreSum_def, serreSumWithCoefficients_def, quantumDividedPower_def]
+
 /-- The quantum Serre combination `serreSum D q x i j` depends only on `x i` and `x j`. -/
 theorem serreSum_congr {A : Type*} [Semiring A] [Algebra K A] (D : CartanDatum ι X Y) (q : K)
     {x y : ι → A} {i j : ι} (hi : x i = y i) (hj : x j = y j) :
@@ -92,7 +123,7 @@ theorem serreSum_congr {A : Type*} [Semiring A] [Algebra K A] (D : CartanDatum �
     [FunLike F A B] [AlgHomClass F K A B] (φ : F)
     (D : CartanDatum ι X Y) (q : K) (x : ι → A) (i j : ι) :
     φ (serreSum D q x i j) = serreSum D q (fun l => φ (x l)) i j := by
-  simp [serreSum_def]
+  simp only [serreSum_eq_serreSumWithCoefficients, map_serreSumWithCoefficients]
 
 /-- The quantum Serre combination of a family `x` is the image of the free-algebra Serre element
 under `FreeAlgebra.lift`. -/
