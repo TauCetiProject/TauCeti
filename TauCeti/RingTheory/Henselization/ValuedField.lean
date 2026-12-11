@@ -7,9 +7,7 @@ module
 
 public import Mathlib.RingTheory.Valuation.ValuationSubring
 public import TauCeti.RingTheory.Henselization.ValuationRing
-import Mathlib.RingTheory.Artinian.Module
 import TauCeti.RingTheory.Henselization.IndEtale
-import TauCeti.RingTheory.Henselization.Quotient
 import TauCeti.RingTheory.Valuation.ValuationSubring
 
 /-!
@@ -24,9 +22,9 @@ ring `V`.
 
 The field `K` is the fraction field of `V`, so the injective map `V → Vʰ → Kʰ` extends to `K`.
 Since `V → Vʰ` is a local homomorphism (`TauCeti.Henselization.isLocalHom_algebraMap`), the
-valuation subring `Vʰ` of `Kʰ` lies over `V`. Henselization preserves every finite quotient
-`V ⧸ aV`, which is an Artinian quotient of the local ring `V`, and by faithful flatness an
-infinite one injects into `Vʰ ⧸ aVʰ`; so these quotients have the same order.
+valuation subring `Vʰ` of `Kʰ` lies over `V`. Henselization of a local ring does not change the
+order of any quotient (`TauCeti.Henselization.natCard_quotient_map`), so `V ⧸ aV` and `Vʰ ⧸ aVʰ`
+have the same order.
 
 ## Main definitions and results
 
@@ -98,11 +96,7 @@ theorem algebraMap_mem_henselization (a : TauCeti.Henselization.algebra (maximal
 `henselization V` of `Kʰ`, through the structure map `Vʰ → Kʰ`. -/
 noncomputable def henselizationEquiv :
     TauCeti.Henselization.algebra (maximalIdeal V) ≃+* V.henselization :=
-  RingEquiv.ofBijective
-    ((algebraMap _ V.HenselizationField).codRestrict V.henselization
-      V.algebraMap_mem_henselization)
-    ⟨fun _ _ h ↦ IsFractionRing.injective _ V.HenselizationField (congrArg Subtype.val h),
-      fun x ↦ (mem_henselization_iff.mp x.property).imp fun _ ha ↦ Subtype.ext ha⟩
+  ValuationRing.equivInteger _ V.HenselizationField
 
 @[simp]
 theorem coe_henselizationEquiv (a : TauCeti.Henselization.algebra (maximalIdeal V)) :
@@ -136,17 +130,8 @@ theorem natCard_quotient_span_henselizationEquiv (a : V) :
         Ideal.span {V.henselizationEquiv (algebraMap V A a)} := by
     rw [Ideal.map_span, Ideal.map_span, Set.image_singleton, Set.image_singleton,
       RingEquiv.coe_toRingHom]
-  rw [← Nat.card_congr (Ideal.quotientEquiv _ _ V.henselizationEquiv hW.symm).toEquiv]
-  by_cases hfin : Finite (V ⧸ Ideal.span {a})
-  · -- A finite quotient of the local ring `V` is Artinian, so henselization preserves it.
-    have : IsArtinianRing (V ⧸ Ideal.span {a}) := isArtinian_of_finite
-    exact (Nat.card_eq_of_bijective _
-      (TauCeti.Henselization.reducedMap_bijective_of_isArtinianRing _)).symm
-  · -- An infinite quotient injects into the corresponding quotient of `Vʰ`.
-    have := not_finite_iff_infinite.mp hfin
-    have := Infinite.of_injective _ (TauCeti.Henselization.reducedMap_injective_of_le_jacobson
-      (ringJacobson_eq_maximalIdeal V).ge (Ideal.span {a}))
-    rw [Nat.card_eq_zero_of_infinite, Nat.card_eq_zero_of_infinite]
+  rw [← Nat.card_congr (Ideal.quotientEquiv _ _ V.henselizationEquiv hW.symm).toEquiv,
+    TauCeti.Henselization.natCard_quotient_map]
 
 /-- Henselization does not change the order of the quotient by a natural number `n`. -/
 theorem natCard_quotient_span_natCast_henselization (n : ℕ) :

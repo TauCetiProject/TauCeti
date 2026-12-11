@@ -14,8 +14,8 @@ import TauCeti.RingTheory.AdicCompletion.Nilpotent
 # Infinitesimal neighbourhoods of a henselization
 
 Henselization preserves every quotient by a power of the defining ideal, hence every quotient
-by an ideal containing such a power; for a local ring at its maximal ideal, these are the
-quotients that are Artinian rings. The canonical isomorphisms commute with reduction between
+by an ideal containing such a power; for a local ring at its maximal ideal, these include every
+quotient that is an Artinian ring. The canonical isomorphisms commute with reduction between
 powers, and therefore identify the adic completions. No Noetherianity or finite generation
 hypothesis on the ideal is needed.
 

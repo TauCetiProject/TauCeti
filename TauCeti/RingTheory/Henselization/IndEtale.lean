@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
 public import TauCeti.RingTheory.Etale.IndEtale
 public import TauCeti.RingTheory.Henselization.Algebra
+import Mathlib.RingTheory.Artinian.Module
 import Mathlib.RingTheory.Flat.FaithfullyFlat.Algebra
 import TauCeti.RingTheory.Flat.Jacobson
 import TauCeti.RingTheory.Henselization.Quotient
@@ -30,6 +31,8 @@ quotient `R ⧸ J` injects into the corresponding quotient of the henselization.
   over `R` when `I` lies in the Jacobson radical of `R`.
 * `TauCeti.Henselization.reducedMap_injective_of_le_jacobson`: for such `I`, the map
   `R ⧸ J → algebra I ⧸ J · algebra I` is injective for every ideal `J`.
+* `TauCeti.Henselization.natCard_quotient_map`: the henselization of a local ring at its maximal
+  ideal does not change the order of any quotient `R ⧸ J`.
 
 ## References
 
@@ -77,5 +80,20 @@ theorem reducedMap_injective_of_le_jacobson {I : Ideal R} (hI : I ≤ Ring.jacob
   rw [reducedMap_mk, Ideal.Quotient.eq_zero_iff_mem] at hx
   rw [Ideal.Quotient.eq_zero_iff_mem, ← J.comap_map_eq_self_of_faithfullyFlat (B := algebra I)]
   exact hx
+
+/-- The henselization of a local ring `R` at its maximal ideal does not change the order of any
+quotient: `R ⧸ J` and `Rʰ ⧸ J Rʰ` have the same cardinality, with the junk value `0` of `Nat.card`
+on both sides when they are infinite. A finite quotient is Artinian, so henselization preserves it,
+and an infinite one injects into the quotient of the henselization by faithful flatness. -/
+theorem natCard_quotient_map [IsLocalRing R] (J : Ideal R) :
+    Nat.card (algebra (IsLocalRing.maximalIdeal R) ⧸
+      J.map (algebraMap R (algebra (IsLocalRing.maximalIdeal R)))) = Nat.card (R ⧸ J) := by
+  by_cases hfin : Finite (R ⧸ J)
+  · have : IsArtinianRing (R ⧸ J) := isArtinian_of_finite
+    exact (Nat.card_eq_of_bijective _ (reducedMap_bijective_of_isArtinianRing J)).symm
+  · have := not_finite_iff_infinite.mp hfin
+    have := Infinite.of_injective _ (reducedMap_injective_of_le_jacobson
+      (IsLocalRing.ringJacobson_eq_maximalIdeal R).ge J)
+    rw [Nat.card_eq_zero_of_infinite, Nat.card_eq_zero_of_infinite]
 
 end TauCeti.Henselization
