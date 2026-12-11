@@ -22,7 +22,7 @@ nonempty proper set `s` of colours has the beta-binomial law with parameters
 
 ## Main results
 
-* `IsPolyaUrn.measurable_counts`: the count vector is measurable.
+* `TauCeti.Probability.measurable_counts`: the count vector of measurable draws is measurable.
 * `IsPolyaUrn.map_counts_eq_dirichletMultinomialMeasure`: the count vector has the
   Dirichlet-multinomial law.
 * `IsPolyaUrn.map_card_eq_betaBinomialMeasure`: a block count has the beta-binomial law.
@@ -46,13 +46,16 @@ namespace TauCeti.Probability
 variable {ι : Type*} [Fintype ι] [DecidableEq ι] [MeasurableSpace ι] [MeasurableSingletonClass ι]
   {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} {X : ℕ → Ω → ι} {a : ι → ℝ}
 
-/-- The vector of colour counts among the first `n` draws of a Pólya urn is measurable. -/
-theorem IsPolyaUrn.measurable_counts (h : IsPolyaUrn μ X a) (n : ℕ) :
+omit [Fintype ι] in
+/-- For a sequence of measurable draws `X i` with values in a measurable space with measurable
+singletons, the vector of colour counts `c ↦ #{i < n | X i = c}` among the first `n` draws is
+measurable. -/
+theorem measurable_counts (hX : ∀ i, Measurable (X i)) (n : ℕ) :
     Measurable fun ω c => #{i ∈ range n | X i ω = c} := by
   refine measurable_pi_iff.2 fun c => ?_
   simp only [card_filter]
   exact Finset.measurable_sum _ fun i _ =>
-    Measurable.ite (h.measurable i (measurableSet_singleton c)) measurable_const measurable_const
+    Measurable.ite (hX i (measurableSet_singleton c)) measurable_const measurable_const
 
 /-- The vector of colour counts `c ↦ #{i < n | X i = c}` among the first `n` draws of a Pólya urn
 with initial weights `a` has the Dirichlet-multinomial law with `n` trials and parameters `a`. -/
@@ -62,7 +65,7 @@ theorem IsPolyaUrn.map_counts_eq_dirichletMultinomialMeasure [Nonempty ι]
   have := h.isProbabilityMeasure
   have := isProbabilityMeasure_dirichletMultinomialMeasure h.pos n
   refine Measure.ext_of_measureReal_singleton fun k => ?_
-  rw [map_measureReal_apply (h.measurable_counts n) (measurableSet_singleton k),
+  rw [map_measureReal_apply (measurable_counts h.measurable n) (measurableSet_singleton k),
     dirichletMultinomialMeasure_real_singleton_eq_ascPochhammer h.pos]
   have hpre : (fun ω c => #{i ∈ range n | X i ω = c}) ⁻¹' {k} =
       {ω | (fun i : Fin n => X i ω) ∈ ({w | ∀ c, #{i | w i = c} = k c} : Finset _)} := by
@@ -92,7 +95,7 @@ theorem IsPolyaUrn.map_card_eq_betaBinomialMeasure (h : IsPolyaUrn μ X a) (n : 
     refine sum_congr rfl fun c hc => congrArg card ?_
     rw [filter_filter]
     exact filter_congr fun i _ => ⟨fun hi => hi.2, fun hi => ⟨hi ▸ hc, hi⟩⟩
-  rw [hblock, ← Measure.map_map (measurable_of_countable _) (h.measurable_counts n),
+  rw [hblock, ← Measure.map_map (measurable_of_countable _) (measurable_counts h.measurable n),
     h.map_counts_eq_dirichletMultinomialMeasure, map_sum_dirichletMultinomialMeasure h.pos n hs hsc]
 
 end TauCeti.Probability

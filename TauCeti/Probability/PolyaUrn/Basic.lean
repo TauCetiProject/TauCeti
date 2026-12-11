@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.Polynomial.Pochhammer
 public import TauCeti.Probability.Exchangeability.Basic
 import Mathlib.Algebra.BigOperators.Field
 import Mathlib.Algebra.BigOperators.Fin
+import TauCeti.Data.Fintype.Fin
 import Mathlib.MeasureTheory.Measure.Dirac.Basic
 import Mathlib.MeasureTheory.Measure.Real
 
@@ -92,11 +93,11 @@ theorem polyaWordProb_snoc (a : ι → K) {n : ℕ} (w : Fin n → ι) (c : ι) 
       polyaWordProb a w * ((a c + (#{i | w i = c} : ℕ)) / (∑ d, a d + (n : K))) := by
   have h1 (i : Fin n) : #{j | j < i.castSucc ∧ (Fin.snoc w c : Fin (n + 1) → ι) j = w i} =
       #{j | j < i ∧ w j = w i} := by
-    rw [card_filter, Fin.sum_univ_castSucc, card_filter]
+    rw [Fin.card_filter_univ_castSucc]
     simp only [Fin.snoc_castSucc, Fin.castSucc_lt_castSucc_iff, (Fin.castSucc_lt_last i).not_gt,
       false_and, ite_false, add_zero]
   have h2 : #{j | j < Fin.last n ∧ (Fin.snoc w c : Fin (n + 1) → ι) j = c} = #{j | w j = c} := by
-    rw [card_filter, Fin.sum_univ_castSucc, card_filter]
+    rw [Fin.card_filter_univ_castSucc]
     simp only [Fin.snoc_castSucc, Fin.castSucc_lt_last, true_and, lt_self_iff_false, false_and,
       ite_false, add_zero]
   simp only [polyaWordProb_def, Fin.prod_univ_castSucc, Fin.snoc_castSucc, Fin.snoc_last, h1, h2,
@@ -120,7 +121,7 @@ theorem polyaWordProb_eq (a : ι → K) {n : ℕ} (w : Fin n → ι) :
           if c = d then a d + (#{i | w i = d} : ℕ) else 1 := by
       have hk : #{i | (Fin.snoc w c : Fin (n + 1) → ι) i = d} =
           #{i | w i = d} + if c = d then 1 else 0 := by
-        rw [card_filter, Fin.sum_univ_castSucc, card_filter]
+        rw [Fin.card_filter_univ_castSucc]
         simp only [Fin.snoc_castSucc, Fin.snoc_last]
       split_ifs at hk ⊢ with hcd
       · rw [hk, ascPochhammer_succ_eval]
@@ -159,8 +160,13 @@ theorem sum_polyaWordProb_comp_eq (a : ι → K) (f : ι → κ) {n : ℕ} (v : 
       congr 2
       refine sum_congr rfl fun c hc => congrArg card (filter_congr fun i _ => ?_)
       exact (and_iff_right_of_imp fun h => by rw [h]; exact (mem_filter.1 hc).2).symm
-    rw [polyaWordProb_snoc, sum_fiberwise, ← ih, sum_mul, sum_filter, sum_filter,
-      ← (Fin.snocEquiv fun _ => ι).sum_comp, Fintype.sum_prod_type, sum_comm]
+    -- Split the target probability at the last letter and apply `ih` on each fibre of the prefix.
+    rw [polyaWordProb_snoc, sum_fiberwise, ← ih, sum_mul]
+    -- Turn both filtered sums into sums over all words with an indicator.
+    rw [sum_filter, sum_filter]
+    -- Reindex the words of length `n + 1` as pairs (prefix, last letter), then sum over the
+    -- prefix first.
+    rw [← (Fin.snocEquiv fun _ => ι).sum_comp, Fintype.sum_prod_type, sum_comm]
     refine sum_congr rfl fun w _ => ?_
     simp only [Fin.snocEquiv_apply, Fin.comp_snoc, Fin.snoc_inj, polyaWordProb_snoc]
     split_ifs with hw
