@@ -45,8 +45,10 @@ last two, Mathlib's conventions are what break the statements: `Module.finrank`,
   of the point `0` has residue field `ℝ`
   (`TauCeti.sigPos_traceForm_quotient_span_X_sq_add_X_sq_lt`), and the signature `0` of the
   trace form of `1` is not the number `1` of real points
-  (`TauCeti.signature_traceFormOf_one_span_X_sq_add_X_sq_lt`). The same ideal shows that the
-  finiteness of the set of points implies finite dimension only over an algebraically closed field.
+  (`TauCeti.signature_traceFormOf_one_span_X_sq_add_X_sq_lt`). Its finite zero locus and
+  infinite-dimensional quotient also show that finitely many real points do not force a
+  finite-dimensional quotient over `ℝ`, so algebraic closure cannot be dropped from the
+  implication from finitely many points to finite dimension.
 
 The quotients are infinite-dimensional because an algebra map out of them takes a transcendental
 value: `X i ^ 2` is killed by the evaluation `X i ↦ 0`, `X j ↦ T` into `k[T]`, and
@@ -140,7 +142,7 @@ theorem not_moduleFinite_quotient_span_X_sq {i j : σ} (hij : i ≠ j) :
   rw [← AlgHom.comp_apply, Ideal.Quotient.liftₐ_comp, hj] at this
   exact Polynomial.transcendental_X k this
 
-/-- If `σ` has a variable `j` besides `i` and `K` is an infinite extension of `k`, the
+/-- If `σ` has a variable `j` besides `i` and `K` is an infinite field containing `k`, the
 non-radical ideal `(X i ^ 2)` has as many points in `K` as the dimension of its quotient: both are
 `0` by convention, the points being infinitely many and the quotient infinite-dimensional. -/
 theorem card_zeroLocus_span_X_sq_eq_finrank (K : Type*) [Field K] [Infinite K] [Algebra k K]
