@@ -5,13 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Coalgebra.Comodule.Cofree.Fixed
+public import TauCeti.Algebra.Coalgebra.Comodule.Cohomology.Acyclic
 public import TauCeti.Algebra.Coalgebra.Comodule.Cohomology.LongExactSequence
 public import TauCeti.Algebra.Coalgebra.Comodule.EnoughInjectives
-public import TauCeti.Algebra.Coalgebra.Comodule.Hochschild.Cofree
-public import TauCeti.Algebra.Coalgebra.Comodule.Hochschild.Resolution
+public import TauCeti.Algebra.Coalgebra.Comodule.Hochschild.FixedResolution
 public import TauCeti.CategoryTheory.Abelian.AcyclicResolution
-import Mathlib.Algebra.Group.Ext
 
 /-!
 # Hochschild cohomology computes the derived functors of invariants
@@ -35,9 +33,9 @@ closed under cokernels of monomorphisms; and it makes the invariants exact, the 
 comodules, and its invariants are the Hochschild complex of `M`
 (`TauCeti.Comodule.Cohomology.hochschildComplexIsoFixedCobarResolution`).
 
-No flatness or finiteness is imposed on the coefficient comodule. The comodules, the coalgebra and
-the base ring share one universe: this is where the category of comodules has enough injectives
-and where the Hochschild cohomology functors are defined.
+No flatness or finiteness is imposed on the coefficient comodule. Its carrier universe
+contains those of both the base ring and
+coalgebra, as required by the enough-injectives instance.
 
 ## Main definitions and results
 
@@ -61,96 +59,19 @@ namespace TauCeti.Comodule.Cohomology
 
 universe u v w
 
-/-! ### The invariants of the cobar resolution -/
-
-section CobarResolution
-
-variable (R : Type u) [CommRing R] (H : Type v) [Semiring H] [Bialgebra R H]
-
-attribute [local instance] cofree
-
-variable (M : Type (max v w)) [AddCommGroup M] [Module R M] [Comodule R H M]
-
-/-- The invariants of the cobar resolution of `M` are the Hochschild complex of `M`: in degree
-`n`, a Hochschild cochain `x` corresponds to the invariant `x ⊗ 1` of the cofree comodule on
-the cochains (`TauCeti.Comodule.cofreeFixedEquiv`). -/
-noncomputable def hochschildComplexIsoFixedCobarResolution :
-    hochschildComplex.{u, v, w} R H M ≅
-      ((ComoduleCat.fixedFunctor R H).mapHomologicalComplex _).obj
-        (cobarResolution.{u, v, w} R H M) :=
-  HomologicalComplex.Hom.isoOfComponents
-    (fun n ↦ ComoduleCat.fixedFunctorObjCofreeIso R H (hochschildCochains.{u, v, w} R H M n))
-    (by
-      rintro n _ rfl
-      refine ModuleCat.hom_ext (LinearMap.ext fun (x : hochschildCochains.{u, v, w} R H M n) ↦
-        Subtype.ext ?_)
-      -- The cobar differential of `x ⊗ 1` is `d' x ⊗ 1 + (-1)ⁿ⁺¹ (x ⊗ 1 ⊗ 1)`, and the
-      -- Hochschild differential of `x` is `d' x + (-1)ⁿ⁺¹ (x ⊗ 1)`.
-      refine (ComoduleCat.coe_fixedFunctor_map_hom_apply R H _ _).trans ?_
-      refine (congrArg _ (ComoduleCat.coe_fixedFunctorObjCofreeIso_hom_apply R H _ x)).trans
-        (Eq.trans ?_ (ComoduleCat.coe_fixedFunctorObjCofreeIso_hom_apply R H _ _).symm)
-      rw [cobarResolution_d_apply, hochschildComplex_d]
-      -- Identify the Hochschild complex objects with their cochain modules.
-      change cobarDifferential R H M (n + 1) (x ⊗ₜ[R] (1 : H)) =
-        (hochschildDifferential R H M n x ⊗ₜ[R] (1 : H) :
-          hochschildCochains R H M (n + 2))
-      rw [cobarDifferential_succ_tmul_one, hochschildDifferential_apply_eq_cobarDifferential_add,
-        TensorProduct.add_tmul, TensorProduct.smul_tmul'])
-
-/-- The comparison in degree `n` is the cofree-invariants identification. -/
-@[simp]
-theorem hochschildComplexIsoFixedCobarResolution_hom_f (n : ℕ) :
-    (hochschildComplexIsoFixedCobarResolution R H M).hom.f n =
-      (ComoduleCat.fixedFunctorObjCofreeIso R H (hochschildCochains R H M n)).hom :=
-  (rfl)
-
-/-- The inverse comparison in degree `n` is the inverse cofree-invariants identification. -/
-@[simp]
-theorem hochschildComplexIsoFixedCobarResolution_inv_f (n : ℕ) :
-    (hochschildComplexIsoFixedCobarResolution R H M).inv.f n =
-      (ComoduleCat.fixedFunctorObjCofreeIso R H (hochschildCochains R H M n)).inv :=
-  (rfl)
-
-end CobarResolution
-
 section General
 
-variable (R : Type u) [CommRing R] (H : Type v) [Ring H] [Bialgebra R H]
+variable (R : Type u) [CommRing R] (H : Type v) [Semiring H] [Bialgebra R H]
 
 /-! ### Comodules without positive-degree cohomology -/
 
 attribute [local instance] cofree
 
-/-- The Hochschild cohomology of a cofree comodule vanishes in positive degrees. -/
-theorem isZero_cohomology_succ_cofree (N : Type v) [AddCommGroup N] [Module R N] (n : ℕ) :
-    IsZero ((cohomologyFunctor R H (n + 1)).obj (ComoduleCat.cofree R H N)) := by
-  -- The bundled cofree comodule carries the additive group structure of a comodule over a ring,
-  -- which agrees with that of the tensor product `N ⊗ H` as both have the same addition.
-  rw [cohomologyFunctor_obj]
-  convert isZero_homology_hochschildComplex_cofree R H N n using 3
-  exact AddCommGroup.ext rfl
-
 variable [Module.Flat R H]
-
-/-- An injective comodule over a flat bialgebra has no positive-degree Hochschild cohomology:
-its coaction embeds it as a direct summand of the cofree comodule on its underlying module. -/
-theorem isZero_cohomology_succ_of_injective (X : ComoduleCat.{u, v, v} R H) [Injective X]
-    (n : ℕ) : IsZero (cohomology R H X (n + 1)) := by
-  let η : X ⟶ ComoduleCat.cofree R H X :=
-    ComoduleCat.ofHom (R := R) (C := H) (Hom.cofreeUnit (R := R) (C := H) X)
-  have : Mono η := (forget₂ _ (ModuleCat.{v} R)).mono_of_mono_map
-    ((ModuleCat.mono_iff_injective _).2 (by exact coact_injective (R := R) (C := H) (M := X)))
-  -- `η` is split by injectivity of `X`, so `Hⁿ⁺¹(X)` is a retract of `Hⁿ⁺¹(X ⊗ H) = 0`.
-  have hsplit : η ≫ Injective.factorThru (𝟙 X) η = 𝟙 X := Injective.comp_factorThru _ _
-  let F := cohomologyFunctor R H (n + 1)
-  have h₀ : IsZero (F.obj (ComoduleCat.cofree R H X)) := isZero_cohomology_succ_cofree R H X n
-  have h : 𝟙 (F.obj X) = 0 := by
-    rw [← F.map_id, ← hsplit, F.map_comp, h₀.eq_of_tgt (F.map η) 0, zero_comp]
-  exact (IsZero.iff_id_eq_zero _).2 h
 
 /-- The class of comodules with vanishing positive-degree Hochschild cohomology. It is adapted to
 the invariants functor, and contains the cofree and the injective comodules. -/
-private def hochschildAcyclic : ObjectProperty (ComoduleCat.{u, v, v} R H) :=
+private abbrev hochschildAcyclic : ObjectProperty (ComoduleCat.{u, v, max v w} R H) :=
   fun X ↦ ∀ n, IsZero (cohomology R H X (n + 1))
 
 private instance : (hochschildAcyclic R H).IsClosedUnderIsomorphisms where
@@ -158,40 +79,12 @@ private instance : (hochschildAcyclic R H).IsClosedUnderIsomorphisms where
 
 /-- In a short exact sequence `0 ⟶ M₁ ⟶ M₂ ⟶ M₃ ⟶ 0` of comodules, if `M₁` and `M₂` have no
 positive-degree Hochschild cohomology, neither has `M₃`. -/
-private theorem hochschildAcyclic_X₃ (S : ShortComplex (ComoduleCat.{u, v, v} R H))
+private theorem hochschildAcyclic_X₃ (S : ShortComplex (ComoduleCat.{u, v, max v w} R H))
     (hS : S.ShortExact) (h₁ : hochschildAcyclic R H S.X₁) (h₂ : hochschildAcyclic R H S.X₂) :
     hochschildAcyclic R H S.X₃ := fun n ↦
   -- `Hⁿ⁺¹(M₂) ⟶ Hⁿ⁺¹(M₃) ⟶ Hⁿ⁺²(M₁)` is exact with zero ends.
   (mapShortComplex₃_exact hS (i := n + 1) rfl).isZero_X₂ ((h₂ n).eq_of_src _ _)
     ((h₁ (n + 1)).eq_of_tgt _ _)
-
-/-- The invariants functor is exact on a short exact sequence `0 ⟶ M₁ ⟶ M₂ ⟶ M₃ ⟶ 0` of
-comodules over a flat bialgebra when `H¹(H, M₁) = 0`. -/
-theorem shortExact_map_fixedFunctor (S : ShortComplex (ComoduleCat.{u, v, v} R H))
-    (hS : S.ShortExact) (h₁ : IsZero (cohomology R H S.X₁ 1)) :
-    (S.map (ComoduleCat.fixedFunctor R H)).ShortExact := by
-  have hf := hS.comoduleCat_injective_f
-  refine ModuleCat.shortComplex_shortExact _ ?_ (Hom.fixedMap_injective S.f hf) ?_
-  · -- An invariant of `M₂` in the kernel of `g` comes from `M₁`, and its preimage is invariant
-    -- because `f` is injective and `H` is flat.
-    intro y
-    refine ⟨fun hy ↦ ?_, ?_⟩
-    · have hy' := congrArg Subtype.val hy
-      rw [ShortComplex.map_g, ComoduleCat.coe_fixedFunctor_map_hom_apply] at hy'
-      obtain ⟨x, hx⟩ := ((S.comoduleCat_exact_iff_function_exact).1 hS.exact y.val).1 hy'
-      have hxfix : x ∈ fixedSubcomodule R H S.X₁ :=
-        (Hom.mem_fixedSubcomodule_iff_of_injective S.f hf x).1 (hx ▸ y.property)
-      exact ⟨⟨x, hxfix⟩, Subtype.ext
-        ((ComoduleCat.coe_fixedFunctor_map_hom_apply R H S.f ⟨x, hxfix⟩).trans hx)⟩
-    · rintro ⟨x, rfl⟩
-      refine Subtype.ext ?_
-      rw [ShortComplex.map_g, ShortComplex.map_f, ComoduleCat.coe_fixedFunctor_map_hom_apply,
-        ComoduleCat.coe_fixedFunctor_map_hom_apply, ← ComoduleCat.comp_apply, S.zero]
-      exact ComoduleCat.zero_apply R H _
-  · -- The obstruction to lifting an invariant of `M₃` lies in `H¹(H, M₁) = 0`.
-    intro z
-    have : Subsingleton (cohomology R H S.X₁ 1) := ModuleCat.isZero_iff_subsingleton.1 h₁
-    exact (δ_zero_eq_zero_iff hS z).1 (Subsingleton.elim _ _)
 
 end General
 
@@ -199,8 +92,17 @@ end General
 
 section Comparison
 
-variable (R : Type u) [CommRing R] (H : Type u) [Ring H] [Bialgebra R H] [Module.Flat R H]
-variable (M : Type u) [AddCommGroup M] [Module R M] [Comodule R H M]
+attribute [local instance] cofree
+
+variable (R : Type u) [CommRing R] (H : Type v) [Semiring H] [Bialgebra R H] [Module.Flat R H]
+variable (M : Type (max u v w)) [AddCommGroup M] [Module R M] [Comodule R H M]
+
+omit [Module.Flat R H] in
+private theorem hochschildAcyclic_cobarResolution_X (k : ℕ) :
+    hochschildAcyclic.{u, v, max u v w} R H ((cobarResolution.{u, v, max u v w} R H M).X k) := by
+  rw [cobarResolution_X]
+  exact isZero_cohomology_succ_cofree.{u, v, max u v w} R H
+    (hochschildCochains.{u, v, max u v w} R H M k)
 
 /-- **Hochschild cohomology computes the derived functors of invariants.** For a comodule `M`
 over a flat bialgebra `H`, the `n`-th right derived functor of the invariants `M ↦ Mᴴ` is the
@@ -208,16 +110,80 @@ Hochschild cohomology `Hⁿ(H, M)`. For the coordinate algebra of a flat affine 
 this identifies the rational cohomology `Hⁿ(G, M)` with the cohomology of the complex of regular
 cochains. The isomorphism is induced by the cobar resolution of `M`. -/
 noncomputable def rightDerivedFixedFunctorIso (n : ℕ) :
-    ((ComoduleCat.fixedFunctor R H).rightDerived n).obj (ComoduleCat.of R H M) ≅
-      cohomology R H M n :=
-  (ComoduleCat.fixedFunctor R H).rightDerivedObjIsoOfResolution (hochschildAcyclic R H)
-      (fun X _ ↦ isZero_cohomology_succ_of_injective R H X)
-      (hochschildAcyclic_X₃ R H)
-      (fun S hS h₁ _ ↦ shortExact_map_fixedFunctor R H S hS (h₁ 0))
-      (toCobarResolution.{u, u, u} R H M)
-      (fun k n ↦ isZero_cohomology_succ_cofree R H (hochschildCochains.{u, u, u} R H M k) n) n ≪≫
+    ((ComoduleCat.fixedFunctor.{u, v, max u v w} R H).rightDerived n).obj (ComoduleCat.of R H M) ≅
+      cohomology.{u, v, max u v w} R H M n :=
+  (ComoduleCat.fixedFunctor.{u, v, max u v w} R H).rightDerivedObjIsoOfResolution
+    (hochschildAcyclic.{u, v, max u v w} R H)
+      (fun X _ ↦ isZero_cohomology_succ_of_injective.{u, v, max u v w} R H X)
+      (hochschildAcyclic_X₃.{u, v, max u v w} R H)
+      (fun S hS h₁ _ ↦ shortExact_map_fixedFunctor.{u, v, max u v w} R H S hS (h₁ 0))
+      (toCobarResolution.{u, v, max u v w} R H M)
+      (hochschildAcyclic_cobarResolution_X R H M) n ≪≫
     (HomologicalComplex.homologyFunctor _ _ n).mapIso
-      (hochschildComplexIsoFixedCobarResolution R H M).symm
+      (hochschildComplexIsoFixedCobarResolution.{u, v, max u v w} R H M).symm
+
+/-- The derived comparison is characterized by any augmentation-preserving map from the
+cobar resolution to an injective resolution. -/
+@[reassoc]
+theorem rightDerivedFixedFunctorIso_hom_comp_homologyMap (n : ℕ)
+    (I : InjectiveResolution (ComoduleCat.of R H M))
+    (φ : cobarResolution.{u, v, max u v w} R H M ⟶ I.cocomplex)
+    (hφ : toCobarResolution.{u, v, max u v w} R H M ≫ φ = I.ι) :
+    (rightDerivedFixedFunctorIso R H M n).hom ≫
+      HomologicalComplex.homologyMap
+        (hochschildComplexIsoFixedCobarResolution.{u, v, max u v w} R H M).hom n ≫
+      ((ComoduleCat.fixedFunctor.{u, v, max u v w} R H).mapHomologicalComplex _ ⋙
+        HomologicalComplex.homologyFunctor _ _ n).map φ =
+      (I.isoRightDerivedObj (ComoduleCat.fixedFunctor.{u, v, max u v w} R H) n).hom := by
+  simp only [rightDerivedFixedFunctorIso, Iso.trans_hom, Functor.mapIso_hom, Iso.symm_hom]
+  -- The homology functor acts by `homologyMap` by definition.
+  change _ ≫ HomologicalComplex.homologyMap
+    (hochschildComplexIsoFixedCobarResolution R H M).inv n ≫
+      HomologicalComplex.homologyMap (hochschildComplexIsoFixedCobarResolution R H M).hom n ≫
+        _ = _
+  rw [← HomologicalComplex.homologyMap_comp_assoc, Iso.inv_hom_id,
+    HomologicalComplex.homologyMap_id,
+    Category.id_comp]
+  exact Functor.rightDerivedObjIsoOfResolution_hom_comp_homologyMap _ _ _ _ _ _ _ n I φ hφ
+
+/-- In degree zero, the derived comparison followed by the invariants identification is
+inverse to the canonical map from invariants to their zeroth right derived functor. -/
+@[reassoc (attr := simp)]
+theorem toRightDerivedZero_comp_rightDerivedFixedFunctorIso_hom
+    (X : ComoduleCat.{u, v, max u v w} R H) :
+    (ComoduleCat.fixedFunctor.{u, v, max u v w} R H).toRightDerivedZero.app X ≫
+      (rightDerivedFixedFunctorIso R H X 0).hom ≫ (cohomologyZeroIso.{u, v, max u v w} R H X).hom =
+        𝟙 _ := by
+  simp only [rightDerivedFixedFunctorIso, Iso.trans_hom, Functor.mapIso_hom, Iso.symm_hom]
+  rw [← Category.assoc, ← Category.assoc,
+    Functor.toRightDerivedZero_app_comp_rightDerivedObjIsoOfResolution_hom,
+    Category.assoc]
+  dsimp only [HomologicalComplex.homologyFunctor]
+  -- The invariants functor value is the module on the fixed subcomodule by definition.
+  erw [Category.assoc, HomologicalComplex.homologyπ_naturality_assoc,
+    ← Category.assoc, HomologicalComplex.liftCycles_comp_cyclesMap]
+  apply ModuleCat.hom_ext
+  apply LinearMap.ext
+  intro x
+  apply Subtype.ext
+  simp only [ModuleCat.hom_comp, LinearMap.comp_apply]
+  rw [coe_cohomologyZeroIso_hom_homologyπ]
+  -- In degree zero the complex object is `X`; the cycle inclusion applied after its lift
+  -- computes the underlying map. The identity on the fixed-functor object is pointwise identity.
+  erw [← ModuleCat.comp_apply, HomologicalComplex.liftCycles_i]
+  simp only [CochainComplex.fromSingle₀Equiv_apply_coe, toCobarResolution_f_zero,
+    hochschildComplexIsoFixedCobarResolution_inv_f]
+  -- The zero-degree objects are `X` and its cofree comodule. Unwrap the bundled composition
+  -- and its identity to evaluate the cofree-invariants inverse on the restricted coaction.
+  change (ComoduleCat.fixedFunctorObjCofreeIso.{u, v, max u v w} R H X).inv.hom
+    (((ComoduleCat.fixedFunctor R H).map
+      (ComoduleCat.ofHom (R := R) (C := H) (Hom.cofreeUnit (R := R) (C := H) X))).hom x) = x.val
+  rw [ComoduleCat.fixedFunctorObjCofreeIso_inv_apply]
+  simp only [ComoduleCat.coe_fixedFunctor_map_hom_apply]
+  -- The underlying map of the bundled cofree unit is the coaction.
+  change TensorProduct.rid R X
+    (Coalgebra.counit.lTensor X (coact (R := R) (C := H) x.val)) = x.val
+  exact rid_lTensor_counit_coact x.val
 
 end Comparison
 

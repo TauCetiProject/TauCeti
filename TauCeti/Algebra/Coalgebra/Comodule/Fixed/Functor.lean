@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.Bialgebra.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.Fixed.Basic
-public import TauCeti.Algebra.Coalgebra.Comodule.Preadditive
+public import TauCeti.Algebra.Coalgebra.Comodule.Abelian
+public import Mathlib.Algebra.Homology.ShortComplex.ExactFunctor
 
 /-!
 # The functor of comodule invariants
@@ -26,7 +26,8 @@ namespace TauCeti.ComoduleCat
 
 universe u v w
 
-variable (R : Type u) [CommRing R] (H : Type v) [Semiring H] [Bialgebra R H]
+variable (R : Type u) [CommRing R] (H : Type v)
+  [AddCommMonoid H] [Module R H] [Coalgebra R H] [One H]
 
 /-- The invariants `M ↦ Mᴴ = {m | ρ m = m ⊗ 1}` of right `H`-comodules, as a functor to
 `R`-modules. A comodule morphism acts by restriction. -/
@@ -54,5 +55,33 @@ instance : (fixedFunctor.{u, v, w} R H).Additive where
     -- Addition of invariant vectors is addition in the comodule.
     exact (ComoduleCat.add_apply R H f g x.val).trans (congrArg₂ (· + ·)
       (coe_fixedFunctor_map_hom_apply R H f x).symm (coe_fixedFunctor_map_hom_apply R H g x).symm)))
+
+/-- Over a flat coalgebra, invariants preserve finite limits. Invariants in the kernel of a
+morphism lift through a preceding monomorphism because tensoring with the coalgebra preserves
+injectivity. No multiplicative compatibility of the distinguished element is required. -/
+instance [Module.Flat R H] : Limits.PreservesFiniteLimits (fixedFunctor.{u, v, w} R H) := by
+  apply (Functor.preservesFiniteLimits_iff_forall_exact_map_and_mono _).2
+  intro S hS
+  have hf := hS.comoduleCat_injective_f
+  have hm : Mono ((S.map (fixedFunctor R H)).f) :=
+    (ModuleCat.mono_iff_injective _).2 (Comodule.Hom.fixedMap_injective S.f hf)
+  refine ⟨?_, hm⟩
+  apply (ShortComplex.ShortExact.moduleCat_exact_iff_function_exact _).2
+  -- An invariant of `M₂` in the kernel of `g` comes from `M₁`, and its preimage is invariant
+  -- because `f` is injective and `H` is flat.
+  intro y
+  refine ⟨fun hy ↦ ?_, ?_⟩
+  · have hy' := congrArg Subtype.val hy
+    rw [ShortComplex.map_g, ComoduleCat.coe_fixedFunctor_map_hom_apply] at hy'
+    obtain ⟨x, hx⟩ := ((S.comoduleCat_exact_iff_function_exact).1 hS.exact y.val).1 hy'
+    have hxfix : x ∈ Comodule.fixedSubcomodule R H S.X₁ :=
+      (Comodule.Hom.mem_fixedSubcomodule_iff_of_injective S.f hf x).1 (hx ▸ y.property)
+    exact ⟨⟨x, hxfix⟩, Subtype.ext
+      ((ComoduleCat.coe_fixedFunctor_map_hom_apply R H S.f ⟨x, hxfix⟩).trans hx)⟩
+  · rintro ⟨x, rfl⟩
+    refine Subtype.ext ?_
+    rw [ShortComplex.map_g, ShortComplex.map_f, ComoduleCat.coe_fixedFunctor_map_hom_apply,
+      ComoduleCat.coe_fixedFunctor_map_hom_apply, ← ComoduleCat.comp_apply, S.zero]
+    exact ComoduleCat.zero_apply R H _
 
 end TauCeti.ComoduleCat
