@@ -32,8 +32,9 @@ the resulting equivalence between genericity for dense sets and genericity for m
   `p` which is predense below `p`;
 * if each of a family of lower sets `R x` collects the conditions deciding the value `x` of some
   object, and the conditions deciding some value are dense below `p`, then a predense antichain
-  below `p` decides values that cover all the possible values below `p`, so there are at most as
-  many of these as the antichain has conditions (the deciding-antichain argument);
+  below `p` selects, for each of its conditions, a value that condition decides, such that the
+  conditions deciding one of the selected values are still dense below `p`; there are at most as
+  many selected values as the antichain has conditions (the deciding-antichain argument);
 * a filter meets an antichain in at most one condition, so a filter generic for an antichain meets
   it in exactly one;
 * a filter meets every dense set exactly when it meets every maximal antichain, and exactly when
@@ -152,8 +153,9 @@ theorem exists_isAntichain_subset_inter_Iic (hD : IsCoinitialFor (Iic p) D) :
 conditions deciding the value `x` of some object. If the conditions deciding some value are dense
 below the condition `p`, there is an antichain `A` of conditions below `p`, predense below `p`, and
 an assignment `g` of a value to each condition of `A` that decides it, such that the conditions
-deciding one of the values `g a` are dense below `p`. So the values `g a` cover the possible values
-below `p`, and there are at most as many of them as the antichain has conditions. -/
+deciding one of the values `g a` are dense below `p`. The sets `R x` may overlap, so this is a
+dense selection of values rather than a list of every value decided below `p`; the selected values
+`g a` are at most as many as the antichain has conditions. -/
 theorem exists_isAntichain_forall_mem_forall_le_exists_le_mem {X : Type*} {R : X → Set P}
     (hR : ∀ x, IsLowerSet (R x)) (hp : ∀ r ≤ p, ∃ q ≤ r, ∃ x, q ∈ R x) :
     ∃ A ⊆ Iic p, IsAntichain (fun p q ↦ ∃ r, r ≤ p ∧ r ≤ q) A ∧

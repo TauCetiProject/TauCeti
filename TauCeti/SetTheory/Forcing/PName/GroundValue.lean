@@ -35,10 +35,12 @@ The same argument applies to an existential statement over a ground set, for the
 of formulas over a family `N` of names containing the canonical names of the members of `x`: if
 `p` forces `∃ y, y ∈ x.toPName ∧ φ(y)`, then densely below `p` conditions force `φ` of the canonical
 name of a member of `x` drawn from a set of members no larger than an antichain. This is the form
-in which the argument bounds the values of a function forced to map into a ground set, and so
-proves that a forcing with the `κ`-chain condition, for `κ` regular, preserves cardinals and
-cofinalities at least `κ`; in particular a ccc forcing preserves all cardinals. Countability and
-the chain conditions are external here. The Boolean-valued form of these bounds is
+in which the argument bounds the values of a function forced to map into a ground set, a step
+towards the preservation of cardinals and cofinalities at least `κ` by a forcing with the
+`κ`-chain condition, for `κ` regular. Countability and the chain conditions are external here, so
+these bounds alone do not give preservation over a material ground model: that needs the chain
+condition to hold inside the ground and the covers to be coded in the ground. The Boolean-valued
+form of these bounds is
 `TauCeti.Forcing.CompletionMap.exists_subset_lift_mk_lt_forall_le_exists_le_eqVal`.
 
 ## Main declarations
