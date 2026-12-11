@@ -65,6 +65,10 @@ are compatible with composition of points and with lifts of morphisms.
   homogeneous coordinates for sections of `M` and of `N` are homogeneous coordinates for the
   products `s i ⊗ t j` of the sections, which are sections of `M ⊗ N`, and the powers `v i ^ n`
   are homogeneous coordinates for the tensor powers of the sections.
+* `AlgebraicGeometry.Scheme.Hom.IsSectionLift.isHomogeneousCoordinates_comp_iff`, with
+  `AlgebraicGeometry.Scheme.Hom.IsHomogeneousCoordinates.comp_isSectionLift`: for a lift `Φ` of
+  `f : X' ⟶ X`, the homogeneous coordinates of a point `x'` of `X'` for the sections `Φ (s i)` are
+  the homogeneous coordinates of the point `x' ≫ f` of `X` for the sections `s i`.
 
 ## References
 
@@ -177,6 +181,26 @@ theorem of_isSectionLift {f : X' ⟶ X} {M' : X'.Modules} {Φ : Γ(M, ⊤) → �
     (x' ≫ f).IsHomogeneousCoordinates M s v := by
   obtain ⟨Ψ, hΨ, hv⟩ := h
   exact ⟨Ψ ∘ Φ, hΦ.comp hΨ, hv⟩
+
+/-- For a lift `Φ` of a morphism `f : X' ⟶ X`, homogeneous coordinates of the point `x' ≫ f` of
+`X` for the sections `s i` are homogeneous coordinates of the point `x'` of `X'` for the sections
+`Φ (s i)`. -/
+theorem comp_isSectionLift {f : X' ⟶ X} {M' : X'.Modules} {Φ : Γ(M, ⊤) → Γ(M', ⊤)}
+    (hΦ : f.IsSectionLift M M' Φ) {x' : T ⟶ X'}
+    (h : (x' ≫ f).IsHomogeneousCoordinates M s v) :
+    x'.IsHomogeneousCoordinates M' (Φ ∘ s) v := by
+  obtain ⟨Θ, hΘ, hv⟩ := h
+  obtain ⟨Ψ, hΨ, hΨΦ⟩ := hΦ.exists_isSectionLift_comp_eq hΘ
+  exact ⟨Ψ, hΨ, fun i ↦ (hΨΦ (s i)).trans (hv i)⟩
+
+/-- **Homogeneous coordinates and lifts of morphisms.** For a lift `Φ` of a morphism
+`f : X' ⟶ X`, a vector is a vector of homogeneous coordinates of a point `x'` of `X'` for the
+sections `Φ (s i)` exactly when it is one of the point `x' ≫ f` of `X` for the sections `s i`. -/
+theorem _root_.AlgebraicGeometry.Scheme.Hom.IsSectionLift.isHomogeneousCoordinates_comp_iff
+    {f : X' ⟶ X} {M' : X'.Modules} {Φ : Γ(M, ⊤) → Γ(M', ⊤)} (hΦ : f.IsSectionLift M M' Φ)
+    {x' : T ⟶ X'} :
+    x'.IsHomogeneousCoordinates M' (Φ ∘ s) v ↔ (x' ≫ f).IsHomogeneousCoordinates M s v :=
+  ⟨of_isSectionLift hΦ, comp_isSectionLift hΦ⟩
 
 /-- Homogeneous coordinates of a point for a family of sections restrict to homogeneous
 coordinates for each of its subfamilies, and more generally for each reindexing of the family. -/
