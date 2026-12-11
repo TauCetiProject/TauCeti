@@ -167,18 +167,12 @@ private theorem IsNormal.ofConv_conjPoints_apply_of_coinvariants_eq_bot (hI : I.
   have h₀ : (Algebra.TensorProduct.lift (1 : WithConv (H →ₐ[k] H ⧸ I.toIdeal)).ofConv
       (AlgHom.id k (H ⧸ I.toIdeal)) fun _ _ ↦ .all _ _) w = _ :=
     hI.apply_ofConv_conjPoints_includeLeft_includeRight _ χ.val
-  rw [Algebra.TensorProduct.lift_comp_includeLeft,
-    show (Algebra.TensorProduct.lift (1 : WithConv (H →ₐ[k] H ⧸ I.toIdeal)).ofConv
-      (AlgHom.id k (H ⧸ I.toIdeal)) fun _ _ ↦ .all _ _).comp
-        Algebra.TensorProduct.includeRight = AlgHom.id k (H ⧸ I.toIdeal) from
-      AlgHom.ext fun x ↦ by simp,
+  rw [Algebra.TensorProduct.lift_comp_includeLeft, Algebra.TensorProduct.lift_comp_includeRight',
     toConv_ofConv, map_one, MulAut.one_apply, ofConv_toConv, AlgHom.id_apply, hc,
     Algebra.TensorProduct.lift_tmul, map_one, one_mul, AlgHom.id_apply] at h₀
   have h₁ : (Algebra.TensorProduct.lift g.ofConv n.ofConv fun _ _ ↦ .all _ _) w = _ :=
     hI.apply_ofConv_conjPoints_includeLeft_includeRight _ χ.val
-  rw [Algebra.TensorProduct.lift_comp_includeLeft,
-    show (Algebra.TensorProduct.lift g.ofConv n.ofConv fun _ _ ↦ .all _ _).comp
-        Algebra.TensorProduct.includeRight = n.ofConv from AlgHom.ext fun x ↦ by simp,
+  rw [Algebra.TensorProduct.lift_comp_includeLeft, Algebra.TensorProduct.lift_comp_includeRight',
     toConv_ofConv, toConv_ofConv, hc, Algebra.TensorProduct.lift_tmul, map_one, one_mul,
     h₀] at h₁
   exact h₁.symm
