@@ -168,11 +168,13 @@ noncomputable def resProjK0 :
     MonoidHom.mapDomainRingHom_moduleProjective_of_injective S.subtype
       S.subtype_injective
   exact (ExactK0.fromSplitEquiv.{u} (E := finiteProjectiveModulesExactStructure k[↥S])
-      (finiteProjectiveModulesExactStructure_splitting k[↥S])).toAddMonoidHom.comp
+      (finiteProjectiveModulesExactStructure_nonempty_splitting_of_conflation
+        k[↥S])).toAddMonoidHom.comp
     (((MonoidAlgebra.mapDomainRingHom k S.subtype).finiteProjectiveModulesK0Restrict
         hfin hproj).comp
       (ExactK0.fromSplitEquiv.{u} (E := finiteProjectiveModulesExactStructure k[G])
-        (finiteProjectiveModulesExactStructure_splitting k[G])).symm.toAddMonoidHom)
+        (finiteProjectiveModulesExactStructure_nonempty_splitting_of_conflation
+          k[G])).symm.toAddMonoidHom)
 
 /-- Restriction of projective modules on `K₀`, evaluated on a generator: it is the class
 of the restriction of scalars of the generator. -/
@@ -191,7 +193,7 @@ theorem resProjK0_of (P : (finiteProjectiveModules k[G]).FullSubcategory) :
     RingHom.finiteProjectiveModulesK0Restrict_of, ExactK0.fromSplitEquiv_apply,
     ExactK0.fromSplit_of]
   all_goals
-    exact finiteProjectiveModulesExactStructure_splitting _
+    exact finiteProjectiveModulesExactStructure_nonempty_splitting_of_conflation _
 
 /-- Restriction of projective modules on `K₀`, evaluated on a generator: it is the class
 of any finitely generated projective `k[S]`-module isomorphic to the restricted module. -/

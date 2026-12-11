@@ -360,10 +360,10 @@ theorem _root_.Subgroup.restrictSubgroup_compHom_finite_projective (C : Subgroup
   let _ : Module R[C] R[G] := φ.toModule
   let _ : Module R[C] X := Module.compHom X φ
   have hAA : IsScalarTower R[C] R[G] R[G] := ⟨fun r s t ↦ mul_assoc (φ r) s t⟩
-  let b := TauCeti.MonoidAlgebra.basisCosets R C.subtype C.subtype_injective
-  have : Finite (G ⧸ C.subtype.range) := by rw [Subgroup.range_subtype]; infer_instance
-  have : Module.Free R[C] R[G] := .of_basis b
-  have : Module.Finite R[C] R[G] := .of_basis b
+  have : Module.Finite R[C] R[G] :=
+    TauCeti.MonoidAlgebra.mapDomainRingHom_moduleFinite_of_finiteIndex C
+  have : Module.Projective R[C] R[G] :=
+    MonoidHom.mapDomainRingHom_moduleProjective_of_injective C.subtype C.subtype_injective
   have hAX : IsScalarTower R[C] R[G] X := ⟨fun r s x ↦ mul_smul (φ r) s x⟩
   exact ⟨hAA, hAX, .trans R[G] X, .trans R[C] R[G] X⟩
 

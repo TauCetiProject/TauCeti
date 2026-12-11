@@ -11,7 +11,7 @@ public import TauCeti.RepresentationTheory.OfModule
 public import Mathlib.RepresentationTheory.Induced
 
 /-!
-# Induction of a module is its balanced extension along the subgroup inclusion
+# Induction of a module is its balanced extension along a group homomorphism
 
 For a homomorphism `φ : H →* G` of groups and a commutative ring `k`, extension of scalars
 of a `k[H]`-module `M` along `MonoidAlgebra.mapDomainRingHom k φ : k[H] →+* k[G]` is the
@@ -19,13 +19,13 @@ balanced extension `BalancedExtension (MonoidAlgebra.mapDomainRingHom k φ) M`, 
 representation of `G` induced from the representation of `H` on `M` along `φ` has this
 balanced extension as its module. No finiteness or injectivity hypothesis on `φ` is needed.
 This file constructs the identification: the forward map is extension of scalars of the
-inclusion `M → Ind(M)`, and the inverse sends a monomial tensor to the balanced tensor of
+canonical map `M → Ind(M)`, and the inverse sends a monomial tensor to the balanced tensor of
 the inverse monomial.
 
 ## Main results
 
 * `MonoidHom.indAsModuleEquivBalancedExtension`: the balanced extension of a `k[H]`-module
-  along the inclusion `k[H] →+* k[G]` is the module of the induced representation.
+  along `MonoidAlgebra.mapDomainRingHom k φ` is the module of the induced representation.
 -/
 
 public section
@@ -58,7 +58,7 @@ private theorem ind_asAlgebraHom_single_mk (g : G) (c : k) (h : G) (m : M) :
         (h * g⁻¹) m := by
   rw [Representation.asAlgebraHom_single, LinearMap.smul_apply, Representation.ind_mk]
 
-/-- The inclusion of a `k[H]`-module `M` into the module of the induced representation, as
+/-- The canonical map of a `k[H]`-module `M` into the module of the induced representation, as
 a semilinear map along `MonoidAlgebra.mapDomainRingHom k φ : k[H] →+* k[G]`: it sends
 `m` to the class of
 `1 ⊗ₜ m`. -/
@@ -115,7 +115,7 @@ private noncomputable def indInclude :
       rw [ind_asAlgebraHom_single_mk, one_mul, hmk]
 
 /-- The forward map of the identification of the balanced extension with the induced
-representation: extension of scalars of the inclusion `M → Ind(M)`. -/
+representation: extension of scalars of the canonical map `M → Ind(M)`. -/
 private noncomputable def indFwd :
     BalancedExtension (MonoidAlgebra.mapDomainRingHom k φ) M →ₗ[k[G]]
       (Representation.ind φ (Representation.ofModule' (k := k) (G := H) M)).asModule :=
@@ -294,10 +294,11 @@ private theorem indInvK0_apply (x : (Representation.ind φ
     (Representation.ofModule' (k := k) (G := H) M)).asModule) :
     indInvK0 φ x = indInv φ x := rfl
 
-/-- **The balanced extension of a module is the induced representation.** For a subgroup
-`φ` of `G` and a `k[H]`-module `M`, the balanced extension of `M` along the inclusion
-`k[H] →+* k[G]` is isomorphic, as a `k[G]`-module, to the module of the representation of
-`G` induced from the representation of `φ` on `M`. -/
+/-- **The balanced extension of a module is the induced representation.** For a group
+homomorphism `φ : H →* G` and a `k[H]`-module `M`, the balanced extension of `M` along
+`MonoidAlgebra.mapDomainRingHom k φ : k[H] →+* k[G]` is isomorphic, as a `k[G]`-module,
+to the module of the representation of `G` induced from the representation of `H` on `M`
+along `φ`. -/
 noncomputable def _root_.MonoidHom.indAsModuleEquivBalancedExtension :
     (Representation.ind φ (Representation.ofModule' (k := k) (G := H) M)).asModule
       ≃ₗ[k[G]] BalancedExtension (MonoidAlgebra.mapDomainRingHom k φ) M :=
