@@ -271,8 +271,18 @@ theorem det_submatrix_adjugate_vecCons {n : ℕ} (A : Matrix (Fin (n + 1)) (Fin 
       (-1 : R) ^ ((i : ℕ) + i' + j + j') := by rw [← pow_add]; congr 1; omega
   have hs2 : (-1 : R) ^ ((i' : ℕ) + j) * (-1) ^ ((i : ℕ) + j') =
       (-1 : R) ^ ((i : ℕ) + i' + j + j') := by rw [← pow_add]; congr 1; omega
-  rw [mul_mul_mul_comm, hs1, mul_mul_mul_comm ((-1 : R) ^ ((i' : ℕ) + j)), hs2,
-    mul_comm (A.submatrix i'.succAbove j.succAbove).det, ← mul_sub]
+  calc
+    (-1 : R) ^ ((i : ℕ) + j) * (A.submatrix i.succAbove j.succAbove).det *
+        ((-1) ^ ((i' : ℕ) + j') * (A.submatrix i'.succAbove j'.succAbove).det) -
+      (-1) ^ ((i' : ℕ) + j) * (A.submatrix i'.succAbove j.succAbove).det *
+        ((-1) ^ ((i : ℕ) + j') * (A.submatrix i.succAbove j'.succAbove).det)
+      = (-1 : R) ^ ((i : ℕ) + j) * (-1) ^ ((i' : ℕ) + j') *
+          ((A.submatrix i.succAbove j.succAbove).det *
+            (A.submatrix i'.succAbove j'.succAbove).det) -
+        (-1) ^ ((i' : ℕ) + j) * (-1) ^ ((i : ℕ) + j') *
+          ((A.submatrix i.succAbove j'.succAbove).det *
+            (A.submatrix i'.succAbove j.succAbove).det) := by ring
+    _ = _ := by rw [hs1, hs2]; ring
 
 /-- A diagonal entry `adj A i i` of the adjugate is the principal minor of `A` obtained by deleting
 the row and the column of `i`. -/
