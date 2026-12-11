@@ -40,8 +40,8 @@ approximation of an arbitrary weight vector by such vectors gives the bound `2 h
   `[-c, c]`.
 * `Matrix.discrepancy_le_hereditaryDiscrepancy`: the discrepancy is at most the hereditary
   discrepancy.
-* `Matrix.hereditaryDiscrepancy_submatrix_le`: an injective choice of columns does not increase
-  the hereditary discrepancy.
+* `Matrix.hereditaryDiscrepancy_submatrix_le`: a choice of columns, possibly with repetitions,
+  does not increase the hereditary discrepancy.
 * `Matrix.linearDiscrepancy_le_two_mul_hereditaryDiscrepancy`: the linear discrepancy is at most
   twice the hereditary discrepancy.
 * `Matrix.linearDiscrepancy_le_iff`: for finitely many rows, the linear discrepancy is at most
@@ -144,18 +144,74 @@ theorem discrepancy_le_hereditaryDiscrepancy [Fintype V] (A : Matrix ι V ℝ) :
         rw [h, discrepancy_submatrix_equiv]
     _ ≤ A.hereditaryDiscrepancy := A.discrepancy_submatrix_le_hereditaryDiscrepancy univ
 
-/-- Choosing columns injectively does not increase the hereditary discrepancy. -/
-theorem hereditaryDiscrepancy_submatrix_le [Finite V] (A : Matrix ι V ℝ) {f : W → V}
-    (hf : Function.Injective f) :
+/-- Every finite set carries a sign function whose sum over the set is the parity of its
+cardinality. -/
+private theorem exists_sum_units_eq_card_mod_two {α : Type*} (s : Finset α) :
+    ∃ ε : α → ℤˣ, ∑ a ∈ s, (ε a : ℤ) = (s.card % 2 : ℕ) := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => exact ⟨1, by simp⟩
+  | insert a s ha ih =>
+    obtain ⟨ε, hε⟩ := ih
+    refine ⟨Function.update ε a (if s.card % 2 = 0 then 1 else -1), ?_⟩
+    have hs : ∑ b ∈ s, (Function.update ε a (if s.card % 2 = 0 then 1 else -1) b : ℤ) =
+        (s.card % 2 : ℕ) := by
+      rw [← hε]
+      refine Finset.sum_congr rfl fun b hb ↦ ?_
+      rw [Function.update_of_ne (by rintro rfl; exact ha hb)]
+    rw [Finset.sum_insert ha, Finset.card_insert_of_notMem ha, Function.update_self, hs]
+    rcases Nat.mod_two_eq_zero_or_one s.card with h | h <;> simp [h, Nat.add_mod]
+
+/-- Pairing the columns of each fibre of `f` with opposite signs: for a finite set `J'` of
+columns of `A.submatrix id f`, the discrepancy of these columns is at most the discrepancy of
+`A` on the set of the points whose fibre in `J'` has odd size. -/
+private theorem discrepancy_submatrix_comp_le [DecidableEq V] (A : Matrix ι V ℝ) (f : W → V)
+    (J' : Finset W) :
+    ((A.submatrix id f).submatrix id ((↑) : J' → W)).discrepancy ≤
+      (A.submatrix id ((↑) : ((J'.image f).filter fun v ↦
+        (J'.filter fun w ↦ f w = v).card % 2 = 1) → V)).discrepancy := by
+  set J := (J'.image f).filter fun v ↦ (J'.filter fun w ↦ f w = v).card % 2 = 1
+  obtain ⟨y, hy⟩ := (A.submatrix id ((↑) : J → V)).exists_eq_discrepancy
+  choose ε hε using fun v ↦ exists_sum_units_eq_card_mod_two (J'.filter fun w ↦ f w = v)
+  obtain ⟨z, hz⟩ : ∃ z : V → ℤˣ, ∀ j : J, z j = y j :=
+    ⟨Function.extend ((↑) : J → V) y 1, fun j ↦ Subtype.val_injective.extend_apply _ _ _⟩
+  refine (((A.submatrix id f).submatrix id ((↑) : J' → W)).discrepancy_le
+    fun w ↦ ε (f w) w * z (f w)).trans_eq ?_
+  rw [← hy]
+  refine iSup_congr fun i ↦ congrArg abs ?_
+  simp only [submatrix_apply, id_eq]
+  calc _ = ∑ w ∈ J', A i (f w) * (((ε (f w) w * z (f w) : ℤˣ) : ℤ) : ℝ) :=
+        Finset.sum_coe_sort J' _
+    _ = ∑ v ∈ J'.image f, ∑ w ∈ J' with f w = v, A i v * ((z v : ℤ) : ℝ) * ((ε v w : ℤ) : ℝ) := by
+      refine (Finset.sum_fiberwise_of_maps_to (g := f) (t := J'.image f)
+        (fun w hw ↦ Finset.mem_image_of_mem f hw) _).symm.trans ?_
+      refine Finset.sum_congr rfl fun v _ ↦ Finset.sum_congr rfl fun w hw ↦ ?_
+      rw [(Finset.mem_filter.1 hw).2]
+      push_cast
+      ring
+    _ = ∑ v ∈ J'.image f, A i v * ((z v : ℤ) : ℝ) *
+        (((J'.filter fun w ↦ f w = v).card % 2 : ℕ) : ℝ) := by
+      refine Finset.sum_congr rfl fun v _ ↦ ?_
+      rw [← Finset.mul_sum]
+      rw [← Int.cast_natCast, ← hε v, Int.cast_sum]
+    _ = ∑ v ∈ J, A i v * ((z v : ℤ) : ℝ) := by
+      rw [Finset.sum_filter]
+      refine Finset.sum_congr rfl fun v _ ↦ ?_
+      split_ifs with h
+      · rw [h, Nat.cast_one, mul_one]
+      · rw [Nat.mod_two_ne_one.1 h, Nat.cast_zero, mul_zero]
+    _ = _ := by
+      rw [← Finset.sum_coe_sort J]
+      simp only [hz]
+
+/-- Choosing columns, possibly with repetitions, does not increase the hereditary discrepancy:
+the columns of each fibre of `f` cancel in pairs. -/
+theorem hereditaryDiscrepancy_submatrix_le [Finite V] (A : Matrix ι V ℝ) (f : W → V) :
     (A.submatrix id f).hereditaryDiscrepancy ≤ A.hereditaryDiscrepancy := by
+  classical
   rw [hereditaryDiscrepancy_def]
-  refine Real.iSup_le (fun J ↦ ?_) A.hereditaryDiscrepancy_nonneg
-  have hJ : (A.submatrix id f).submatrix id ((↑) : J → W) =
-      (A.submatrix id ((↑) : J.map ⟨f, hf⟩ → V)).submatrix id (J.equivMap ⟨f, hf⟩) := by
-    ext i j
-    simp
-  rw [hJ, discrepancy_submatrix_equiv]
-  exact A.discrepancy_submatrix_le_hereditaryDiscrepancy _
+  exact Real.iSup_le (fun J' ↦ (A.discrepancy_submatrix_comp_le f J').trans
+    (A.discrepancy_submatrix_le_hereditaryDiscrepancy _)) A.hereditaryDiscrepancy_nonneg
 
 /-- A matrix with no rows has hereditary discrepancy `0`. -/
 @[simp]
