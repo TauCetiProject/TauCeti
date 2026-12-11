@@ -89,11 +89,21 @@ include h in
 /-- A map reading a set of places is surjective, since it has a section. -/
 theorem surjective : Function.Surjective π := fun y ↦ ⟨h.lift y, h.apply_lift y⟩
 
+/-- The section `σ` of `π` with `σ (π x) = e_A x` is unique. -/
+theorem eq_lift (σ : F →+ FiniteAdeleRing R K) (hσ : ∀ x, σ (π x) = indicatorOne A * x) :
+    σ = h.lift :=
+  AddMonoidHom.ext fun y ↦ by obtain ⟨x, rfl⟩ := h.surjective y; rw [hσ, lift_apply_map]
+
 /-- The character `ψ_F = ψ₀ ∘ σ` of `F`, where `σ = h.lift` is the section of `π`. -/
 noncomputable def addChar : AddChar F M := ψ₀.compAddMonoidHom h.lift
 
 /-- The defining formula `ψ_F y = ψ₀ (σ y)`. -/
 theorem addChar_apply (y : F) : h.addChar ψ₀ y = ψ₀ (h.lift y) := (rfl)
+
+/-- `ψ_F = ψ₀ ∘ σ` for any additive section `σ` with `σ (π x) = e_A x`. -/
+theorem compAddMonoidHom_eq_addChar (σ : F →+ FiniteAdeleRing R K)
+    (hσ : ∀ x, σ (π x) = indicatorOne A * x) : ψ₀.compAddMonoidHom σ = h.addChar ψ₀ := by
+  rw [h.eq_lift σ hσ, addChar]
 
 /-- `ψ_F (π z) = ψ₀ (e_A z)`. -/
 theorem addChar_apply_map (z : FiniteAdeleRing R K) :

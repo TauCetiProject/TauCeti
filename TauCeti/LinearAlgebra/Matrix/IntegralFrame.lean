@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Data.Matrix.ColumnRowPartitioned
 public import Mathlib.Algebra.Ring.Subring.Basic
+public import TauCeti.LinearAlgebra.Matrix.SubalgebraEntries
 
 /-!
 # Integral frames
@@ -92,23 +93,23 @@ private theorem QP_apply (i j : p ⊕ n ⊕ p) :
       if i = j then 1 else 0 := by
   rw [A.Q_mul_P, Matrix.one_apply]
 
-theorem dualK_mul_K : A.dualK * A.K = 1 :=
+@[simp] theorem dualK_mul_K : A.dualK * A.K = 1 :=
   ext fun i j ↦ by simpa [Matrix.one_apply] using A.QP_apply (.inl i) (.inl j)
-theorem dualI_mul_K : A.dualI * A.K = 0 :=
+@[simp] theorem dualI_mul_K : A.dualI * A.K = 0 :=
   ext fun i j ↦ by simpa using A.QP_apply (.inr (.inl i)) (.inl j)
-theorem dualL_mul_K : A.dualL * A.K = 0 :=
+@[simp] theorem dualL_mul_K : A.dualL * A.K = 0 :=
   ext fun i j ↦ by simpa using A.QP_apply (.inr (.inr i)) (.inl j)
-theorem dualK_mul_I : A.dualK * A.I = 0 :=
+@[simp] theorem dualK_mul_I : A.dualK * A.I = 0 :=
   ext fun i j ↦ by simpa using A.QP_apply (.inl i) (.inr (.inl j))
-theorem dualI_mul_I : A.dualI * A.I = 1 :=
+@[simp] theorem dualI_mul_I : A.dualI * A.I = 1 :=
   ext fun i j ↦ by simpa [Matrix.one_apply] using A.QP_apply (.inr (.inl i)) (.inr (.inl j))
-theorem dualL_mul_I : A.dualL * A.I = 0 :=
+@[simp] theorem dualL_mul_I : A.dualL * A.I = 0 :=
   ext fun i j ↦ by simpa using A.QP_apply (.inr (.inr i)) (.inr (.inl j))
-theorem dualK_mul_L : A.dualK * A.L = 0 :=
+@[simp] theorem dualK_mul_L : A.dualK * A.L = 0 :=
   ext fun i j ↦ by simpa using A.QP_apply (.inl i) (.inr (.inr j))
-theorem dualI_mul_L : A.dualI * A.L = 0 :=
+@[simp] theorem dualI_mul_L : A.dualI * A.L = 0 :=
   ext fun i j ↦ by simpa using A.QP_apply (.inr (.inl i)) (.inr (.inr j))
-theorem dualL_mul_L : A.dualL * A.L = 1 :=
+@[simp] theorem dualL_mul_L : A.dualL * A.L = 1 :=
   ext fun i j ↦ by simpa [Matrix.one_apply] using A.QP_apply (.inr (.inr i)) (.inr (.inr j))
 
 /-- `P Q = 1` in blocks: `K K^∨ + I I^∨ + L L^∨ = 1`. -/
@@ -116,23 +117,18 @@ theorem K_mul_dualK_add_I_mul_dualI_add_L_mul_dualL :
     A.K * A.dualK + (A.I * A.dualI + A.L * A.dualL) = 1 := by
   simpa only [fromCols_mul_fromRows] using A.P_mul_Q
 
-/-- A product of matrices with entries in `O` has entries in `O`. -/
-private theorem mul_apply_mem {b c d : Type*} [Fintype c] {x : Matrix b c F} {y : Matrix c d F}
-    (hx : ∀ i j, x i j ∈ O) (hy : ∀ i j, y i j ∈ O) (i : b) (j : d) : (x * y) i j ∈ O :=
-  O.sum_mem fun k _ ↦ O.mul_mem (hx i k) (hy k j)
-
 /-- A matrix has entries in `O` exactly when its three blocks of coordinates `zK`, `zI`, `zL` in an
 integral frame do. -/
 theorem mem_iff_blocks (z : Matrix a m F) :
     (∀ i j, z i j ∈ O) ↔
       (∀ i j, (z * A.K) i j ∈ O) ∧ (∀ i j, (z * A.I) i j ∈ O) ∧ (∀ i j, (z * A.L) i j ∈ O) := by
-  refine ⟨fun hz ↦ ⟨mul_apply_mem hz A.mem_K, mul_apply_mem hz A.mem_I, mul_apply_mem hz A.mem_L⟩,
-    fun ⟨hK, hI, hL⟩ i j ↦ ?_⟩
+  refine ⟨fun hz ↦ ⟨Matrix.mul_apply_mem hz A.mem_K, Matrix.mul_apply_mem hz A.mem_I,
+    Matrix.mul_apply_mem hz A.mem_L⟩, fun ⟨hK, hI, hL⟩ i j ↦ ?_⟩
   rw [show z = z * A.K * A.dualK + (z * A.I * A.dualI + z * A.L * A.dualL) by
     simp only [Matrix.mul_assoc, ← Matrix.mul_add, A.K_mul_dualK_add_I_mul_dualI_add_L_mul_dualL,
       Matrix.mul_one]]
-  exact O.add_mem (mul_apply_mem hK A.mem_dualK i j)
-    (O.add_mem (mul_apply_mem hI A.mem_dualI i j) (mul_apply_mem hL A.mem_dualL i j))
+  exact O.add_mem (Matrix.mul_apply_mem hK A.mem_dualK i j)
+    (O.add_mem (Matrix.mul_apply_mem hI A.mem_dualI i j) (Matrix.mul_apply_mem hL A.mem_dualL i j))
 
 open scoped Classical in
 /-- The **standard datum** of a function `G` on matrices with `p + n` columns: the function of an
@@ -156,9 +152,8 @@ theorem stdDatum_blocks {V : Type*} [Zero V] (G : Matrix a (p ⊕ n) F → V) (k
       if (∀ i j, k i j ∈ O) ∧ (∀ i j, w i j ∈ O) ∧ (∀ i j, l i j ∈ O) then G (fromCols k w)
       else 0 := by
   rw [stdDatum_apply, mul_fromCols]
-  simp only [A.mem_iff_blocks, Matrix.add_mul, Matrix.mul_assoc,
-    dualK_mul_K, dualI_mul_K, dualL_mul_K, dualK_mul_I, dualI_mul_I, dualL_mul_I, dualK_mul_L,
-    dualI_mul_L, dualL_mul_L, Matrix.mul_one, Matrix.mul_zero, add_zero, zero_add]
+  simp only [A.mem_iff_blocks]
+  simp [Matrix.add_mul, Matrix.mul_assoc]
 
 end IntegralFrame
 
