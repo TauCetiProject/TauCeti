@@ -42,6 +42,13 @@ it is the symmetrization of finite jets `TauCeti.symmetrizeJets`
   characteristic zero.
 * `ContinuousMultilinearMap.range_symmetrize`: in characteristic zero its range is the submodule
   of symmetric maps.
+* `ContinuousMultilinearMap.symmetrize_domDomCongr`: permuting the arguments of a map does not
+  change its symmetrization.
+* `ContinuousMultilinearMap.map_symmetrize_of_forall_domDomCongr`: in characteristic zero, a
+  linear map invariant under permuting the arguments takes the same value on a map and on its
+  symmetrization.
+* `ContinuousMultilinearMap.comp_symmetrize_eq_comp_symmetrize_iff`: in characteristic zero, two
+  linear maps agree after the symmetrization exactly when they agree on the symmetric maps.
 * `ContinuousMultilinearMap.symmetrize_compContinuousMultilinearMap`,
   `ContinuousMultilinearMap.symmetrize_compContinuousLinearMap`: it commutes with postcomposition
   and with precomposition by one map in every variable.
@@ -129,6 +136,40 @@ theorem symmetrize_symmetrize [CharZero 𝕜] (A : ContinuousMultilinearMap 𝕜
 theorem symmetrize_mem_symmetric (A : ContinuousMultilinearMap 𝕜 (fun _ : ι ↦ F) G) :
     symmetrize 𝕜 ι F G A ∈ symmetric 𝕜 F G ι :=
   mem_symmetric.2 (symmetrize_apply_comp_perm A)
+
+/-- Permuting the arguments of a map does not change its symmetrization. -/
+@[simp]
+theorem symmetrize_domDomCongr (A : ContinuousMultilinearMap 𝕜 (fun _ : ι ↦ F) G)
+    (τ : Perm ι) : symmetrize 𝕜 ι F G (A.domDomCongr τ) = symmetrize 𝕜 ι F G A := by
+  ext v
+  rw [symmetrize_apply, symmetrize_apply]
+  congr 1
+  -- Reindex the sum by `σ ↦ σ * τ`.
+  exact Fintype.sum_equiv (Equiv.mulRight τ) _ _ fun σ ↦ rfl
+
+/-- **A linear map invariant under permuting arguments only sees the symmetrization.** Over a
+field of characteristic zero, if `L (A.domDomCongr τ) = L A` for every permutation `τ`, then
+`L (symmetrize A) = L A`. -/
+theorem map_symmetrize_of_forall_domDomCongr [CharZero 𝕜] {G' : Type*} [AddCommGroup G']
+    [Module 𝕜 G'] (L : ContinuousMultilinearMap 𝕜 (fun _ : ι ↦ F) G →ₗ[𝕜] G')
+    (hL : ∀ (τ : Perm ι) (A : ContinuousMultilinearMap 𝕜 (fun _ : ι ↦ F) G),
+      L (A.domDomCongr τ) = L A)
+    (A : ContinuousMultilinearMap 𝕜 (fun _ : ι ↦ F) G) : L (symmetrize 𝕜 ι F G A) = L A := by
+  have hcard : (Fintype.card (Perm ι) : 𝕜) ≠ 0 := Nat.cast_ne_zero.2 Fintype.card_ne_zero
+  -- `domDomCongrL τ A` is `A.domDomCongr τ`, on which `L` takes the value `L A`.
+  have h (τ : Perm ι) : L (domDomCongrL τ A) = L A := hL τ A
+  rw [symmetrize, _root_.smul_apply, _root_.sum_apply, map_smul,
+    _root_.map_sum, Finset.sum_congr rfl fun τ _ ↦ h τ, Finset.sum_const, Finset.card_univ,
+    ← Nat.cast_smul_eq_nsmul 𝕜, smul_smul, inv_mul_cancel₀ hcard, one_smul]
+
+/-- Over a field of characteristic zero, two linear maps agree after the symmetrization exactly
+when they agree on the symmetric maps. -/
+theorem comp_symmetrize_eq_comp_symmetrize_iff [CharZero 𝕜] {G' : Type*} [AddCommGroup G']
+    [Module 𝕜 G'] {L L' : ContinuousMultilinearMap 𝕜 (fun _ : ι ↦ F) G →ₗ[𝕜] G'} :
+    L ∘ₗ (symmetrize 𝕜 ι F G).toLinearMap = L' ∘ₗ (symmetrize 𝕜 ι F G).toLinearMap ↔
+      ∀ A ∈ symmetric 𝕜 F G ι, L A = L' A := by
+  refine ⟨fun h A hA ↦ ?_, fun h ↦ LinearMap.ext fun A ↦ h _ (symmetrize_mem_symmetric A)⟩
+  simpa [symmetrize_eq_self (mem_symmetric.1 hA)] using LinearMap.congr_fun h A
 
 /-- Over a field of characteristic zero, a map is symmetric exactly when its symmetrization is the
 map itself. -/
