@@ -59,8 +59,9 @@ algebraic and analytic orders agree at every complex point of a smooth curve.
   ring.
 * `TauCeti.SchemePointTopology.irreducible_germ_sub_germ_app`: for a regular function `t` with
   nonzero differential at `x`, the germ of `t - t(x)` is irreducible in the local ring at `x`.
-* `TauCeti.SchemePointTopology.exists_sectionValue_snd_ne_zero_of_isAnalyticFamilyAt`: the
-  coordinate of an analytic chart has nonzero differential.
+* `TauCeti.SchemePointTopology.exists_sectionValue_snd_eq_one_of_isAnalyticFamilyAt`: the
+  coordinate `t` of an analytic chart has `ε`-part `1` at the jet of the inverse chart in the
+  direction `1`, so nonzero differential.
 * `TauCeti.SchemePointTopology.analyticOrderAt_sectionValue_eq_addVal` and
   `TauCeti.SchemePointTopology.analyticOrderAt_sectionValue_eq_ord`: the algebraic and analytic
   orders of regular functions agree.
@@ -102,9 +103,8 @@ theorem germ_sub_germ_app_mem_maximalIdeal (x : Points (R := K) f) {U : X.Opens}
   have hc := (Scheme.Hom.sectionValue_of_apply_closedPoint_mem x.val (U := f ⁻¹ᵁ ⊤) trivial
     (f.app ⊤ ((Scheme.ΓSpecIso (.of K)).inv (x.val.sectionValue t)))).symm
   rw [CommRingCat.comp_apply] at ht hc
-  rw [Points.sectionValue_app_top, Iso.inv_hom_id_apply, Algebra.algebraMap_self,
-    RingHom.id_apply] at hc
-  rw [map_sub, ht, hc, sub_self]
+  rw [map_sub, ht, hc, Points.sectionValue_app_top_ΓSpecIso_inv, Algebra.algebraMap_self_apply,
+    sub_self]
 
 end IsLocalRing
 
@@ -166,7 +166,7 @@ theorem germ_sub_germ_app_notMem_maximalIdeal_sq {x : Points (R := K) f} {U : X.
   have hcy : ev.hom (X.presheaf.germ (f ⁻¹ᵁ ⊤) _ trivial
       (f.app ⊤ ((Scheme.ΓSpecIso (.of K)).inv (x.val.sectionValue t)))) =
         algebraMap K K[ε] (x.val.sectionValue t) :=
-    (hev _ _ _).trans (by rw [Points.sectionValue_app_top, Iso.inv_hom_id_apply])
+    (hev _ _ _).trans (Points.sectionValue_app_top_ΓSpecIso_inv y _)
   -- it maps `𝔪²` into the square of the maximal ideal of `K[ε]`, which is zero
   intro h
   have h0 := Ideal.mem_map_of_mem ev.hom h
@@ -201,15 +201,15 @@ variable {K : Type u} [NontriviallyNormedField K] {X : Scheme.{u}} {f : X ⟶ Sp
   {e : OpenPartialHomeomorph (Points (R := K) f) K} {x : Points (R := K) f} {U : X.Opens}
   {t : Γ(X, U)}
 
-/-- **The coordinate of an analytic chart has nonzero differential.** If the values of a regular
+/-- **The coordinate of an analytic chart has differential `1`.** If the values of a regular
 function `t` form a chart `e` at `x` whose inverse is analytic at `e x`, then the jet of the inverse
 in the direction `1` is a point with values in the dual numbers `K[ε]`, reducing to `x` modulo `ε`,
-at which `t` has `ε`-part `1`. -/
-theorem exists_sectionValue_snd_ne_zero_of_isAnalyticFamilyAt (hx : x ∈ e.source)
+at which `t` has `ε`-part `1`. In particular `t` has nonzero differential at `x`. -/
+theorem exists_sectionValue_snd_eq_one_of_isAnalyticFamilyAt (hx : x ∈ e.source)
     (hU : x.val (closedPoint K) ∈ U) (he : ∀ z ∈ e.source, e z = z.val.sectionValue t)
     (han : IsAnalyticFamilyAt e.symm (e x)) :
     ∃ y : Points (R := K[ε]) f, mapAlgHom (fstHom K K K) y = x ∧
-      (y.val.sectionValue t).snd ≠ 0 := by
+      (y.val.sectionValue t).snd = 1 := by
   obtain ⟨y, hy⟩ := han.exists_isJet (1 : K)
   have hex : e.symm (e x) = x := e.left_inv hx
   refine ⟨y, hy.mapAlgHom_fstHom.trans hex, ?_⟩
@@ -219,7 +219,6 @@ theorem exists_sectionValue_snd_ne_zero_of_isAnalyticFamilyAt (hx : x ∈ e.sour
     filter_upwards [e.open_target.mem_nhds (e.map_source hx)] with w hw
     rw [← he _ (e.map_target hw), e.right_inv hw, id]
   rw [hid.fderiv_eq, fderiv_id, ContinuousLinearMap.id_apply]
-  exact one_ne_zero
 
 /-- **Analytic order of a factorization.** Let `t` be a regular function whose values form a chart
 `e` at `x` with inverse analytic at `e x`. If the germ at `x` of a regular function `a` is a unit
@@ -250,11 +249,13 @@ theorem analyticOrderAt_sectionValue_of_germ_eq (hx : x ∈ e.source)
     have hzW : (e.symm w).val ⁻¹ᵁ W = ⊤ := Scheme.preimage_eq_top_of_closedPoint_mem _ hwW
     have hzU₁ : (e.symm w).val ⁻¹ᵁ U₁ = ⊤ :=
       top_le_iff.mp (hzW.ge.trans ((e.symm w).val.preimage_mono iW.le))
-    rw [← Scheme.Hom.sectionValue_res _ iV hzW, haW, Scheme.Hom.sectionValue_res _ iW hzW,
-      Scheme.Hom.sectionValue_mul, Scheme.Hom.sectionValue_pow _ hzU₁, Scheme.Hom.sectionValue_sub,
-      Scheme.Hom.sectionValue_res _ i hzU₁, Scheme.Hom.sectionValue_res _ j hzU₁,
-      Points.sectionValue_app_top, Iso.inv_hom_id_apply, Algebra.algebraMap_self, RingHom.id_apply,
-      ← he _ (e.map_target hw), e.right_inv hw, ← he x hx, smul_eq_mul, mul_comm]
+    -- the value of `t` along the inverse chart is the coordinate
+    have hwt : (e.symm w).val.sectionValue t = w := by rw [← he _ (e.map_target hw), e.right_inv hw]
+    rw [← Scheme.Hom.sectionValue_res _ iV hzW, haW, Scheme.Hom.sectionValue_res _ iW hzW]
+    simp only [Scheme.Hom.sectionValue_mul, Scheme.Hom.sectionValue_pow _ hzU₁,
+      Scheme.Hom.sectionValue_sub, Scheme.Hom.sectionValue_res _ _ hzU₁, hwt]
+    rw [Points.sectionValue_app_top_ΓSpecIso_inv, Algebra.algebraMap_self_apply, ← he x hx,
+      smul_eq_mul, mul_comm]
   have hbx : (e.symm (e x)).val.sectionValue b ≠ 0 := by
     rw [hex, Scheme.Hom.sectionValue_of_apply_closedPoint_mem x.val hU₁, CommRingCat.comp_apply, hb]
     exact (u.isUnit.map (Scheme.stalkClosedPointTo x.val).hom).ne_zero
@@ -291,8 +292,8 @@ theorem analyticOrderAt_sectionValue_eq_addVal
   rcases eq_or_ne (X.presheaf.germ V _ hV a) 0 with ha | ha
   · rw [analyticOrderAt_sectionValue_of_germ_eq_zero hx han hV ha, ha,
       IsDiscreteValuationRing.addVal_zero]
-  have hπ := irreducible_germ_sub_germ_app hU
-    (exists_sectionValue_snd_ne_zero_of_isAnalyticFamilyAt hx hU he han)
+  obtain ⟨y, hyx, hy⟩ := exists_sectionValue_snd_eq_one_of_isAnalyticFamilyAt hx hU he han
+  have hπ := irreducible_germ_sub_germ_app hU ⟨y, hyx, hy.trans_ne one_ne_zero⟩
   obtain ⟨n, u, hn⟩ := IsDiscreteValuationRing.eq_unit_mul_pow_irreducible ha hπ
   rw [analyticOrderAt_sectionValue_of_germ_eq hx hU he han hV a u n hn,
     IsDiscreteValuationRing.addVal_def _ u hπ n hn]
@@ -406,8 +407,8 @@ theorem analyticOrderAt_sectionValue_eq_ord
 
 /-- **Algebraic and analytic orders of rational functions agree.** In the setting of
 `analyticOrderAt_sectionValue_eq_ord`, for regular functions `a` and `b` with nonzero germs at `x`,
-the quotient of their values in the coordinate `t` is meromorphic at `e x` of order the order of
-vanishing at `x` of the rational function `a / b`. -/
+the quotient of their values in the coordinate `t` has meromorphic order at `e x` equal to the
+order of vanishing at `x` of the rational function `a / b`. -/
 theorem meromorphicOrderAt_sectionValue_div_eq_ord
     [IsDiscreteValuationRing (X.presheaf.stalk (x.val (closedPoint K)))] (hx : x ∈ e.source)
     (hU : x.val (closedPoint K) ∈ U) (he : ∀ z ∈ e.source, e z = z.val.sectionValue t)
@@ -428,10 +429,8 @@ theorem meromorphicOrderAt_sectionValue_div_eq_ord
     Scheme.ord_div _ (Scheme.algebraMap_functionField_ne_zero ha)
       (Scheme.algebraMap_functionField_ne_zero hb),
     TauCeti.AlgebraicGeometry.Scheme.ord_algebraMap_stalk h1,
-    TauCeti.AlgebraicGeometry.Scheme.ord_algebraMap_stalk h1, Ring.ord_eq_addVal,
-    Ring.ord_eq_addVal, ← hm, ← hn, ENat.map_natCast, ENat.map_natCast, ENat.toNat_natCast,
-    ENat.toNat_natCast]
-  norm_cast
+    TauCeti.AlgebraicGeometry.Scheme.ord_algebraMap_stalk h1]
+  simp [Ring.ord_eq_addVal, ← hm, ← hn]
 
 end Analytic
 
