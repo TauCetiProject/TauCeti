@@ -25,23 +25,24 @@ constant or convention would show. The theta function of the Tate curve is check
 calibration of the Weil pairing at `N = 3` in
 `TauCeti/Examples/AlgebraicGeometry/EllipticCurve/TateCurve/Theta.lean`.
 
-Except for the values of `G₄` and `G₆` below, which restate the constants of
-`UpperHalfPlane.g₂_periodPair` and `UpperHalfPlane.g₃_periodPair`, the checks that hold at every `z`
-belong to the library. The model of `E_z` adapted to `du` has `c₄ = 16 π⁴ E₄(z)`, and the model
+New facts that hold at every `z` belong to the library, and the checks here that hold at every `z`
+restate library lemmas. The model of `E_z` adapted to `du` has `c₄ = 16 π⁴ E₄(z)`, and the model
 adapted to `2 π i du` has `c₄ = E₄(z)` and discriminant `Δ(z)`, with no powers of `π`
 (`UpperHalfPlane.weierstrassCurve_c₄_periodPair`,
 `UpperHalfPlane.weierstrassCurve_c₄_two_pi_I_smul_periodPair`,
 `UpperHalfPlane.weierstrassCurve_Δ_two_pi_I_smul_periodPair`). The constants
-`2 ζ(4) = π⁴ / 45` and `2 ζ(6) = 2 π⁶ / 945` (`G_four_periodPair`, `G_six_periodPair`) give
+`2 ζ(4) = π⁴ / 45` and `2 ζ(6) = 2 π⁶ / 945` (`G_four_periodPair`, `G_six_periodPair`) restate
+`UpperHalfPlane.g₂_periodPair` and `UpperHalfPlane.g₃_periodPair`, and give
 `1728 g₂³ / (g₂³ - 27 g₃²) = 1728 · 64 / (27 · 4096) · E₄³ / Δ`
-(`UpperHalfPlane.mul_g₂_pow_three_div_periodPair_eq`), which is `E₄³ / Δ = j`
-(`UpperHalfPlane.weierstrassCurve_j_periodPair`). The automorphism `-1` of `E_z` fixes `1 / N`
-exactly for `N ≤ 2` (`UpperHalfPlane.neg_weierstrassPoint_inv_natCast_eq_iff`). For `N ≥ 1` this
-matches `-I ∈ Γ₁(N)`, which holds exactly when `N ∣ 2`
-(`CongruenceSubgroup.neg_one_mem_Gamma1_iff`). For `γ = S` the marked point `(c z + d) / N` of
-`E_z` is `z / N` (`UpperHalfPlane.smul_mk_weierstrassPoint_div_S`), the Tate point
-`q^{1/N} = e^(2π i z / N)`
-(`UpperHalfPlane.complexTateVariableChange_smul_mk_weierstrassPoint_div`).
+(`mul_g₂_pow_three_div_periodPair_eq`), which is `E₄³ / Δ = j`
+(`UpperHalfPlane.weierstrassCurve_j_periodPair`) as `1728 · 64 = 27 · 4096` (`j_constant`).
+The automorphism `-1` of `E_z` fixes `1 / N` exactly for `N ≤ 2`
+(`UpperHalfPlane.neg_weierstrassPoint_inv_natCast_eq_iff`). For `N ≥ 1` this matches
+`-I ∈ Γ₁(N)`, which holds exactly when `N ∣ 2` (`CongruenceSubgroup.neg_one_mem_Gamma1_iff`).
+For `γ = S` the marked point `(c z + d) / N` of `E_z` is `z / N`
+(`UpperHalfPlane.smul_mk_weierstrassPoint_denom_div` with `ModularGroup.denom_S`), the Tate point
+`q^{1/N} = e^(2π i z / N)` (`UpperHalfPlane.complexTateVariableChange_smul_mk_weierstrassPoint`
+at `z / N`).
 
 ## Main results
 
@@ -58,9 +59,9 @@ matches `-I ∈ Γ₁(N)`, which holds exactly when `N ∣ 2`
 * **The constants `2 ζ(4)` and `2 ζ(6)`** (`G_four_periodPair`, `G_six_periodPair`):
   `G₄(ℤ z + ℤ) = (π⁴ / 45) E₄(z)` and `G₆(ℤ z + ℤ) = (2 π⁶ / 945) E₆(z)`, so that `g₂ = 60 G₄` and
   `g₃ = 140 G₆` are `(4 π⁴ / 3) E₄` and `(8 π⁶ / 27) E₆`.
-* **The constants of `j` cancel** (`j_constant`): `1728 · 64 = 27 · 4096 = 110592`, so the
-  constant `1728 · 64 / (27 · 4096)` of `UpperHalfPlane.mul_g₂_pow_three_div_periodPair_eq` is
-  `1`.
+* **The constants of `j` cancel** (`mul_g₂_pow_three_div_periodPair_eq`, `j_constant`): the
+  lattice formula `1728 g₂³ / (g₂³ - 27 g₃²)` for `j` is `1728 · 64 / (27 · 4096) · E₄³ / Δ`, and
+  `1728 · 64 = 27 · 4096 = 110592`, so the constant is `1`.
 * **The Fricke involution at `N = 5` and `z = i`** (`coe_frickeGL_smul_I`,
   `quotientPointedWeierstrassCurve_I`, `smul_quotientPointedWeierstrassCurve_I`). The quotient of
   `(E_i, 1 / 5)` by its marked point is marked by `-i / 5`, and `u ↦ i u` carries it to
@@ -189,8 +190,19 @@ theorem G_six_periodPair (z : ℍ) : z.periodPair.G 6 = 2 * π ^ 6 / 945 * E₆ 
   rw [PeriodPair.g₃] at h
   linear_combination h / 140
 
+/-- **The constants of `j` before they cancel**: as `g₂³ = (64 π¹² / 27) E₄³` and
+`g₂³ - 27 g₃² = (2 π)¹² Δ = 4096 π¹² Δ`, the lattice formula `1728 g₂³ / (g₂³ - 27 g₃²)` for the
+`j`-invariant (`PeriodPair.weierstrassCurve_j`) is `1728 · 64 / (27 · 4096) · E₄³ / Δ`. -/
+theorem mul_g₂_pow_three_div_periodPair_eq (z : ℍ) :
+    1728 * z.periodPair.g₂ ^ 3 / (z.periodPair.g₂ ^ 3 - 27 * z.periodPair.g₃ ^ 2) =
+      1728 * 64 / (27 * 4096) * (E₄ z ^ 3 / discriminant z) := by
+  rw [← PeriodPair.weierstrassCurve_Δ, weierstrassCurve_Δ_periodPair, g₂_periodPair]
+  have hπ : (π : ℂ) ≠ 0 := by simp [Real.pi_ne_zero]
+  field_simp
+  ring
+
 /-- **`1728 · 64 = 27 · 4096 = 110592`**: the constant `1728 · 64 / (27 · 4096)` of
-`UpperHalfPlane.mul_g₂_pow_three_div_periodPair_eq` is `1`, which gives
+`mul_g₂_pow_three_div_periodPair_eq` is `1`, as in
 `UpperHalfPlane.weierstrassCurve_j_periodPair`. -/
 theorem j_constant : (1728 * 64 : ℕ) = 110592 ∧ (27 * 4096 : ℕ) = 110592 := by
   norm_num
@@ -283,18 +295,22 @@ theorem unitFour_smul_ne_unitTwo_smul :
 /-! ### The cusp `0`: the point `z / N` and the parameter `q^{1/N}` -/
 
 /-- **At the cusp `0` the marked point is `q^{1/N}`**: `(E_{S z}, 1 / N)` is a change of variables
-of the complex Tate curve at `q = e^(2π i z)` with the class of `q^{1/N} = e^(2π i z / N)`. The
-point of `E_z` that `S` marks is `z / N` (`UpperHalfPlane.smul_mk_weierstrassPoint_div_S`), and
-that point is the Tate point `q^{1/N}`
-(`UpperHalfPlane.complexTateVariableChange_smul_mk_weierstrassPoint_div`). -/
+of the complex Tate curve at `q = e^(2π i z)` with the class of `q^{1/N} = e^(2π i z / N)`, for
+`N ≠ 0` an `N`-th root of `q` (`TauCeti.Periodic.qParam_nat_mul_pow` with `h = 1`). The point of
+`E_z` that `S` marks is `z / N` (`UpperHalfPlane.smul_mk_weierstrassPoint_denom_div` with
+`ModularGroup.denom_S`), and the Tate change of variables carries it to `q^{1/N}`
+(`UpperHalfPlane.complexTateVariableChange_smul_mk_weierstrassPoint` at `z / N`). -/
 example (N : ℕ) (z : ℍ) {q : ℂˣ} (hq : (q : ℂ) = cexp (2 * π * Complex.I * z)) :
     ∃ C : VariableChange ℂ, C • (ModularGroup.S • z).pointedWeierstrassCurve N =
       ⟨complexTateCurve q, complexTateUniformization z hq
         (.ofMul ↑(Units.mk0 (Function.Periodic.qParam N z)
-          (Function.Periodic.qParam_ne_zero _)))⟩ :=
-  ⟨complexTateVariableChange * (⟨(Units.mk0 (z : ℂ) z.ne_zero)⁻¹, 0, 0, 0⟩ : VariableChange ℂ)⁻¹,
-    by rw [← smul_mk_weierstrassPoint_div_S, mul_smul, inv_smul_smul,
-      complexTateVariableChange_smul_mk_weierstrassPoint_div N z hq]⟩
+          (Function.Periodic.qParam_ne_zero _)))⟩ := by
+  have h := smul_mk_weierstrassPoint_denom_div N ModularGroup.S z
+  simp only [ModularGroup.denom_S] at h
+  refine ⟨complexTateVariableChange *
+    (⟨(Units.mk0 (z : ℂ) z.ne_zero)⁻¹, 0, 0, 0⟩ : VariableChange ℂ)⁻¹, ?_⟩
+  rw [← h, mul_smul, inv_smul_smul, complexTateVariableChange_smul_mk_weierstrassPoint z hq]
+  simp only [Function.Periodic.qParam, mul_div_assoc, Complex.ofReal_natCast]
 
 /-- **The cusp `0` of `Γ₁(N)` has width `N`**: the translation `S Tʲ S⁻¹ = [1, 0; -j, 1]` fixing
 `S ∞ = 0` lies in `Γ₁(N)` exactly when `N ∣ j` (`TauCeti.conj_T_zpow_mem_Gamma1_iff` at
