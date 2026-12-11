@@ -11,8 +11,7 @@ public import Mathlib.Probability.Moments.SubGaussian
 public import TauCeti.Probability.RandomProjection.EntryLaw
 import TauCeti.Data.Matrix.DotProduct
 import TauCeti.Probability.Independence.Matrix
-import TauCeti.Probability.Moments.Sample.Mean
-import TauCeti.Probability.Moments.SubGaussian.Basic
+import TauCeti.Probability.Moments.SubGaussian.LinearForms
 import TauCeti.Probability.Moments.SubGaussian.ChiSquaredRate
 
 /-!
@@ -54,39 +53,6 @@ namespace TauCeti.Probability
 variable {Ω m n : Type*} [MeasurableSpace Ω] {μ : Measure Ω} [Fintype m] [Fintype n]
   {R : Ω → Matrix m n ℝ} {ν : Measure ℝ}
 
-/-- A linear combination `∑ⱼ uⱼ rⱼ` with `∑ⱼ uⱼ ^ 2 = 1` of independent variables `rⱼ` with a
-common law `ν`, sub-Gaussian with variance proxy `1` and with second moment `1`, has the same two
-properties. -/
-private theorem sum_mul_facts {r : n → Ω → ℝ} (hind : iIndepFun r μ)
-    (hlaw : ∀ j, HasLaw (r j) ν μ) (hν : HasSubgaussianMGF id 1 ν) (hν2 : ∫ y, y ^ 2 ∂ν = 1)
-    {u : n → ℝ} (hu : ∑ j, u j ^ 2 = 1) :
-    HasSubgaussianMGF (fun ω ↦ ∑ j, u j * r j ω) 1 μ ∧ ∫ ω, (∑ j, u j * r j ω) ^ 2 ∂μ = 1 := by
-  have : IsProbabilityMeasure μ := hind.isProbabilityMeasure
-  have hr (j : n) : HasSubgaussianMGF (r j) 1 μ := by
-    rw [← HasSubgaussianMGF.id_map_iff (hlaw j).aemeasurable, (hlaw j).map_eq]
-    exact hν
-  have hY (j : n) := (hr j).const_mul (u j)
-  have hindY : iIndepFun (fun j ω ↦ u j * r j ω) μ :=
-    hind.comp (fun j y ↦ u j * y) fun _ ↦ measurable_const_mul _
-  have hproxy : ∑ j, (⟨u j ^ 2, sq_nonneg _⟩ * 1 : ℝ≥0) = 1 := by
-    -- The coercion of `⟨u j ^ 2, _⟩ * 1` to `ℝ` is `u j ^ 2 * 1` by definition.
-    exact NNReal.eq ((NNReal.coe_sum _ _).trans
-      ((Finset.sum_congr rfl fun j _ ↦ mul_one (u j ^ 2)).trans hu))
-  have hsub := HasSubgaussianMGF.sum_of_iIndepFun hindY (s := Finset.univ) fun j _ ↦ hY j
-  rw [hproxy] at hsub
-  have h2 (j : n) : ∫ ω, (u j * r j ω) ^ 2 ∂μ = u j ^ 2 := by
-    have e : ∫ ω, r j ω ^ 2 ∂μ = ∫ y, y ^ 2 ∂ν :=
-      (hlaw j).integral_comp (f := fun y ↦ y ^ 2) (by fun_prop)
-    simp_rw [mul_pow]
-    rw [integral_const_mul, e, hν2, mul_one]
-  refine ⟨hsub, ?_⟩
-  -- Bienaymé's identity for the independent centered summands.
-  have hB := TauCeti.integral_norm_sum_sq_of_pairwise_indepFun (s := Finset.univ)
-    (fun j _ ↦ (hY j).memLp 2) (fun j _ ↦ (hY j).integral_eq_zero)
-    fun j _ l _ hjl ↦ hindY.indepFun hjl
-  simp only [Real.norm_eq_abs, sq_abs] at hB
-  rw [hB, Finset.sum_congr rfl fun j _ ↦ h2 j, hu]
-
 /-- **The distributional Johnson-Lindenstrauss lemma for sub-Gaussian entries.** If the entries
 of a random `k × d` matrix `R` are independent with a common law `ν` that is sub-Gaussian with
 variance proxy `1` and has second moment `1`, then for every vector
@@ -116,7 +82,7 @@ theorem subgaussian_jl_tail (x : n → ℝ) {ε : ℝ} (hε : 0 ≤ ε)
     simp_rw [hu_def, mul_pow, inv_pow, sq_sqrt hv.le, ← Finset.mul_sum]
     rw [show ∑ j, x j ^ 2 = v by simp [v, dotProduct, sq]]
     exact inv_mul_cancel₀ hv.ne'
-  set Q : m → Ω → ℝ := fun i ω ↦ ∑ j, u j * R ω i j
+  set Q : m → Ω → ℝ := fun i ω ↦ R ω i ⬝ᵥ u
   have hS (ω : Ω) : (R ω *ᵥ x) ⬝ᵥ (R ω *ᵥ x) = v * ∑ i, Q i ω ^ 2 := by
     have hrow (i : m) : (R ω *ᵥ x) i = √v * Q i ω := by
       simp only [Matrix.mulVec, dotProduct, hx, Q, Finset.mul_sum]
@@ -125,14 +91,25 @@ theorem subgaussian_jl_tail (x : n → ℝ) {ε : ℝ} (hε : 0 ≤ ε)
     exact Finset.sum_congr rfl fun i _ ↦ by linear_combination Q i ω ^ 2 * mul_self_sqrt hv.le
   have hQind : iIndepFun Q μ := by
     have hrows := hind.matrix_row fun i j ↦ (hlaw (i, j)).aemeasurable
-    exact hrows.comp (fun _ r ↦ ∑ j, u j * r j) fun _ ↦ by fun_prop
-  have hfacts (i : m) := sum_mul_facts (r := fun j ω ↦ R ω i j)
-    (hind.precomp (g := fun j ↦ (i, j)) fun _ _ h ↦ (Prod.mk.inj h).2) (fun j ↦ hlaw (i, j)) hν
-    hν2 hu
+    exact hrows.comp (fun _ r ↦ ∑ j, r j * u j) fun _ ↦ by fun_prop
+  -- Each `Q i` is `1`-sub-Gaussian with second moment `1`.
+  have hr (p : m × n) : HasSubgaussianMGF (fun ω ↦ R ω p.1 p.2) 1 μ := by
+    rw [← HasSubgaussianMGF.id_map_iff (hlaw p).aemeasurable, (hlaw p).map_eq]
+    exact hν
+  have hunit : ‖(WithLp.toLp 2 u : EuclideanSpace ℝ n)‖ = 1 := by
+    simp [EuclideanSpace.norm_eq, hu]
+  have hsubQ (i : m) : HasSubgaussianMGF (Q i) 1 μ := by
+    simpa [Q] using hind.hasSubgaussianMGF_matrix_dotProduct i (fun j ↦ hr (i, j)) hunit
+  have h2Q (i : m) : ∫ ω, Q i ω ^ 2 ∂μ = 1 := by
+    have e (j : n) : ∫ ω, R ω i j ^ 2 ∂μ = 1 :=
+      ((hlaw (i, j)).integral_comp (f := fun y ↦ y ^ 2) (by fun_prop)).trans hν2
+    have h := hind.integral_matrix_dotProduct_sq i (fun j ↦ (hr (i, j)).memLp 2)
+      (fun j ↦ (hr (i, j)).integral_eq_zero) u
+    simp only [e, mul_one] at h
+    exact h.trans hu
   -- The deviation event is the two-sided chi-squared event for the `Q i`.
   refine le_trans (measureReal_mono fun ω hω ↦ ?_)
-    (hQind.measureReal_lt_abs_inv_card_mul_sum_sq_sub_one_le (fun i ↦ (hfacts i).1)
-      (fun i ↦ (hfacts i).2) hε)
+    (hQind.measureReal_lt_abs_inv_card_mul_sum_sq_sub_one_le hsubQ h2Q hε)
   rw [mem_ofPred_eq, hS, show (Fintype.card m : ℝ)⁻¹ * (v * ∑ i, Q i ω ^ 2) - v =
       v * ((Fintype.card m : ℝ)⁻¹ * ∑ i, Q i ω ^ 2 - 1) by ring, abs_mul, abs_of_pos hv,
     mul_comm ε v, mul_lt_mul_iff_of_pos_left hv] at hω
