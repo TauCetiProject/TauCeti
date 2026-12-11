@@ -78,14 +78,8 @@ theorem prony {R : Type*} [CommRing R] [IsDomain R] {M : ℕ} (z c : Fin M → R
   have hVdet : V.det ≠ 0 := by
     simpa only [V, det_transpose] using det_vandermonde_ne_zero_iff.mpr hz
   have hfactor : hankelMatrix h M = V * diagonal c * Vᵀ := by
-    ext k l
-    rw [Matrix.mul_apply]
-    simp only [hankelMatrix_apply, h, V, Matrix.mul_diagonal, transpose_apply, vandermonde_apply,
-      pow_add]
-    exact Finset.sum_congr rfl fun j _ => by ring
-  have hHdet : hankelDet h M ≠ 0 := by
-    rw [← det_hankelMatrix, hfactor, det_mul, det_mul, det_diagonal, det_transpose V]
-    exact mul_ne_zero (mul_ne_zero hVdet (prod_ne_zero_iff.mpr fun i _ => hc i)) hVdet
+    simpa only [h, V, transpose_transpose] using hankelMatrix_sum_mul_pow z c
+  have hHdet : hankelDet h M ≠ 0 := hankelDet_sum_mul_pow_ne_zero z c hz hc
   -- The coefficients of the monic polynomial `P = ∏ⱼ (X - zⱼ)` below degree `M`.
   set P : R[X] := nodal univ z with hP
   have hPdeg : P.natDegree = M := by simp [hP, natDegree_nodal]
