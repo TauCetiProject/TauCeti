@@ -47,7 +47,7 @@ inverse unit and inverse counit, giving `Equivalence.mateIsoEquiv`.
 * `CategoryTheory.Bicategory.Equivalence.mateIsoEquiv`: for adjoint equivalences `e₁ : a ≌ b` and
   `e₂ : c ≌ d`, the bijection `(g ≫ e₂.hom ≅ e₁.hom ≫ h) ≃ (e₁.inv ≫ g ≅ h ≫ e₂.inv)`,
   together with its evaluation on identity equivalences
-  (`Equivalence.mateIsoEquiv_id_rightUnitor_trans_leftUnitor_symm`).
+  (`Equivalence.mateIsoEquiv_id_rightUnitor_trans_iso_trans_leftUnitor_symm`).
 
 ## References
 
@@ -321,7 +321,7 @@ lemma mateIsoEquiv_leftUnitor_trans_rightUnitor_symm (e : a ≌ b) :
 /-- Taking mates of `ρ_ S ≪≫ σ ≪≫ (λ_ T).symm` along identity equivalences reverses the flanking
 unitors, giving `λ_ S ≪≫ σ ≪≫ (ρ_ T).symm`. -/
 @[simp]
-theorem mateIsoEquiv_id_rightUnitor_trans_leftUnitor_symm
+theorem mateIsoEquiv_id_rightUnitor_trans_iso_trans_leftUnitor_symm
     {a b : B} {S T : a ⟶ b} (σ : S ≅ T) :
     (Equivalence.id a).mateIsoEquiv (Equivalence.id b) (ρ_ S ≪≫ σ ≪≫ (λ_ T).symm) =
       λ_ S ≪≫ σ ≪≫ (ρ_ T).symm := by

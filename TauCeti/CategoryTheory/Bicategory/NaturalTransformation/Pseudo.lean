@@ -206,6 +206,17 @@ theorem hext {F₁ F₂ G₁ G₂ : B ⥤ᵖ C} (hF : F₁ = F₂) (hG : G₁ = 
   subst hF hG
   exact heq_of_eq (ext (fun a ↦ eq_of_heq (happ a)) hnat)
 
+/-- Modifications between heterogeneously equal strong transformations are determined
+by their components after identifying the source and target pseudofunctors. -/
+theorem modification_hext {F₁ F₂ G₁ G₂ : B ⥤ᵖ C} (hF : F₁ = F₂) (hG : G₁ = G₂)
+    {η₁ θ₁ : F₁ ⟶ G₁} {η₂ θ₂ : F₂ ⟶ G₂} (hη : HEq η₁ η₂) (hθ : HEq θ₁ θ₂)
+    {m₁ : η₁ ⟶ θ₁} {m₂ : η₂ ⟶ θ₂}
+    (happ : ∀ a : B, HEq (m₁.as.app a) (m₂.as.app a)) : HEq m₁ m₂ := by
+  subst hF hG
+  cases eq_of_heq hη
+  cases eq_of_heq hθ
+  exact heq_of_eq (homCategory.ext fun a ↦ eq_of_heq (happ a))
+
 /-- Two invertible modifications between equal pseudofunctors and heterogeneously equal strong
 transformations are heterogeneously equal when their component morphisms agree heterogeneously. -/
 theorem iso_hext {F₁ F₂ G₁ G₂ : B ⥤ᵖ C} (hF : F₁ = F₂) (hG : G₁ = G₂)

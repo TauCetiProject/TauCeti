@@ -320,10 +320,10 @@ include hF in
 /-- Postcomposing the recursive comparison strong transformation `R₁.repComparisonStrongTrans`
 with `F.toStrictPseudofunctor` agrees heterogeneously with precomposing
 `R₂.repComparisonStrongTrans`. -/
-theorem repComparisonStrongTrans_naturality :
+theorem whiskerRight_repComparisonStrongTrans_heq_whiskerLeft :
     HEq (F.toStrictPseudofunctor.toPseudofunctor.whiskerRight R₁.repComparisonStrongTrans)
       (F.toStrictPseudofunctor.toPseudofunctor.whiskerLeft R₂.repComparisonStrongTrans) := by
-  have h := hF.toDoubleFunctor.repComparisonStrongTrans_naturality
+  have h := hF.toDoubleFunctor.whiskerRight_repComparisonStrongTrans_heq_whiskerLeft
   rw [_root_.TauCeti.ImplicitTwoFunctor.toDoubleFunctor_mapHorizontalBicategory] at h
   exact h
 
@@ -501,10 +501,11 @@ theorem mapAdjunction_singletonAdjunctionEquiv_symm_heq
 /-- Postcomposing the recursive comparison strong transformation `R₁.repComparisonStrongTrans`
 with `F.toStrictPseudofunctor` agrees heterogeneously with precomposing
 `R₂.repComparisonStrongTrans`. -/
-theorem repComparisonStrongTrans_naturality (F : RepresentedImplicitTwoFunctor R₁ R₂) :
+theorem whiskerRight_repComparisonStrongTrans_heq_whiskerLeft
+    (F : RepresentedImplicitTwoFunctor R₁ R₂) :
     HEq (F.toStrictPseudofunctor.toPseudofunctor.whiskerRight R₁.repComparisonStrongTrans)
       (F.toStrictPseudofunctor.toPseudofunctor.whiskerLeft R₂.repComparisonStrongTrans) :=
-  F.preserves.repComparisonStrongTrans_naturality
+  F.preserves.whiskerRight_repComparisonStrongTrans_heq_whiskerLeft
 
 /-- Postcomposing the unit adjoint equivalence `R₁.pathBiequivalence.unitEquiv` with
 `F.generatorPseudofunctor` agrees heterogeneously with precomposing
