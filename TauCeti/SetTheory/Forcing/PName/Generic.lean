@@ -262,13 +262,11 @@ theorem realize_mk_imageFactorization_iff (hN : PName.SubnameClosed N)
     {xs' : Fin n → S} (hv : ∀ a, (v' a : ZFSet.{w}) = ZFSet.mk ((v a).val.val G))
     (hxs : ∀ i, (xs' i : ZFSet.{w}) = ZFSet.mk ((xs i).val.val G)) :
     φ.Realize
-        (BName.FilterQuotient.mk (e.generatedFilter G) ∘ imageFactorization (PName.relabel e) N ∘ v)
-        (BName.FilterQuotient.mk (e.generatedFilter G) ∘
-          imageFactorization (PName.relabel e) N ∘ xs) ↔
+        (BName.FilterQuotient.mk (G.map e) ∘ imageFactorization (PName.relabel e) N ∘ v)
+        (BName.FilterQuotient.mk (G.map e) ∘ imageFactorization (PName.relabel e) N ∘ xs) ↔
       φ.Realize v' xs' :=
   PName.realize_mk_imageFactorization_iff e hN
-    (fun _ ↦ e.apply_mem_generatedFilter_iff_of_forall_exists hdec)
-    (e.isGeneric_generatedFilter hmem heq) hS φ hv hxs
+    (fun _ ↦ e.apply_mem_map_iff_of_forall_exists hdec) (e.isGeneric_map hmem heq) hS φ hv hxs
 
 end CompletionMap
 
