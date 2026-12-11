@@ -9,6 +9,7 @@ public import Mathlib.NumberTheory.Padics.Complex
 public import TauCeti.RingTheory.PowerSeries.LubinTateEquation.Scaling
 import TauCeti.Analysis.Normed.Ring.UnitBall
 import TauCeti.NumberTheory.Padics.Complex.Basic
+import TauCeti.NumberTheory.Padics.Complex.MaximalIdeal
 
 /-!
 # Lubin–Tate parameter scaling over `ℂ_p`
@@ -41,28 +42,18 @@ theorem exists_rescale_eq_and_C_dvd_sub_sumXPowPow {p : ℕ} [Fact p.Prime] {f :
   let φ : 𝓞_ℂ_[p] →+* ℂ_[p] := algebraMap 𝓞_ℂ_[p] ℂ_[p]
   have hq : 1 < p ^ f := Nat.one_lt_pow hf (Fact.out : p.Prime).one_lt
   have hk : p ^ f - 1 ≠ 0 := by omega
-  obtain ⟨z, hz⟩ := IsAlgClosed.exists_pow_nat_eq (-(φ ↑b⁻¹) * φ π)
-    (n := p ^ f - 1) (by omega)
+  obtain ⟨c, hc'⟩ := TauCeti.IsAbsolutelyIntegrallyClosed.exists_pow_nat_eq
+    (↑b⁻¹ * (-π)) (Nat.pos_of_ne_zero hk)
+  have hc : (b : 𝓞_ℂ_[p]) * c ^ (p ^ f - 1) = -π := by simp [hc', ← mul_assoc]
   have hb : ‖φ ↑b⁻¹‖ = 1 :=
     TauCeti.norm_map_eq_one_of_isUnit (φ := φ)
       (fun x ↦ by
         rw [ValuationSubring.algebraMap_apply]
         exact PadicComplexInt.mem_iff_norm_le_one.mp x.property) b⁻¹.isUnit
-  have hnorm : ‖z‖ ^ (p ^ f - 1) = ‖(π : ℂ_[p])‖ := by
-    rw [← ValuationSubring.algebraMap_apply, ← norm_pow, hz, norm_mul, norm_neg, hb, one_mul]
-  have hzint : z ∈ 𝓞_ℂ_[p] := PadicComplexInt.mem_iff_norm_le_one.mpr <|
-    ((pow_lt_pow_iff_left₀ (norm_nonneg _) zero_le_one hk).mp (by rwa [hnorm, one_pow])).le
-  let c : 𝓞_ℂ_[p] := ⟨z, hzint⟩
-  have hc : (b : 𝓞_ℂ_[p]) * c ^ (p ^ f - 1) = -π := by
-    have hcφ : φ c = z := ValuationSubring.algebraMap_apply _ c
-    have hbπ : (b : 𝓞_ℂ_[p]) * (-↑b⁻¹ * π) = -π := by simp [← mul_assoc]
-    have he : φ ((b : 𝓞_ℂ_[p]) * c ^ (p ^ f - 1)) = φ (-π) := by
-      simpa only [map_mul, map_pow, map_neg, hcφ, hz] using congrArg φ hbπ
-    exact FaithfulSMul.algebraMap_injective 𝓞_ℂ_[p] ℂ_[p] he
-  have hπm : π ∈ IsLocalRing.maximalIdeal 𝓞_ℂ_[p] := by
-    apply (Valuation.mem_maximalIdeal_iff ℂ_[p] (PadicComplex.valued p).v).mpr
-    rw [← NNReal.coe_lt_coe, PadicComplex.valuation_coe]
-    exact hπ
+  have hnorm : ‖φ c‖ ^ (p ^ f - 1) = ‖φ π‖ := by
+    have he := congrArg (fun x ↦ ‖φ x‖) hc'
+    simpa only [map_pow, norm_pow, map_mul, map_neg, norm_mul, norm_neg, hb, one_mul] using he
+  have hπm := TauCeti.PadicComplexInt.mem_maximalIdeal_iff_norm_lt_one.mpr hπ
   have hπ₀ : π ≠ 0 := by
     rintro rfl
     simp [zero_dvd_iff, (Fact.out : p.Prime).ne_zero] at hπp
@@ -73,7 +64,8 @@ theorem exists_rescale_eq_and_C_dvd_sub_sumXPowPow {p : ℕ} [Fact p.Prime] {f :
   obtain ⟨Y, hY, hY₀, _, hYπ⟩ := exists_map_eq_and_C_dvd_sub_pow_sub_X_of_rescale_eq
     hπm hπreg hc hT₀ hT₁ H (by simpa only [hkp, ValuationSubring.algebraMap_apply] using hT)
   rw [hkp] at hYπ
-  refine ⟨c, Y, hnorm, ?_, C_dvd_sub_sumXPowPow_of_C_dvd_sub_pow_sub_X hπp hf hY₀ hYπ⟩
-  simpa only [ValuationSubring.algebraMap_apply] using hY
+  refine ⟨c, Y, ?_, ?_, C_dvd_sub_sumXPowPow_of_C_dvd_sub_pow_sub_X hπp hf hY₀ hYπ⟩
+  · simpa only [φ, ValuationSubring.algebraMap_apply] using hnorm
+  · simpa only [ValuationSubring.algebraMap_apply] using hY
 
 end PowerSeries
