@@ -13,7 +13,8 @@ public import Mathlib.Data.Set.Finite.Lattice
 
 `Term.functionsIn` records function symbols together with their arities. The set is finite,
 unchanged by relabelling variables, bounded under substitution by the symbols of the substituted
-terms, mapped to its image under a language homomorphism (with
+terms (with equality when only the terms substituted for the variables of the term count),
+mapped to its image under a language homomorphism (with
 `LHom.exists_eq_onTerm_of_functionsIn_subset` pulling back terms whose occurring symbols lie in the
 image of a given set), and determines which interpretations a term can observe.
 These facts supply the term cases of symbol locality for infinitary formulas.
@@ -58,26 +59,30 @@ theorem functionsIn_relabel (t : L.Term α) (g : α → β) :
   | var => simp
   | func f ts ih => simp [ih]
 
+/-- The function symbols of a substituted term are those of the original term and those of the
+terms substituted for its variables. -/
+@[simp]
+theorem functionsIn_subst [DecidableEq α] (t : L.Term α) (f : α → L.Term β) :
+    (t.subst f).functionsIn = t.functionsIn ∪ ⋃ a ∈ t.varFinset, (f a).functionsIn := by
+  induction t with
+  | var a => simp [varFinset]
+  | func F ts ih =>
+    simp [ih, varFinset, Set.iUnion_union_distrib, Set.insert_union, Set.iUnion_comm (ι := Fin _)]
+
 /-- Substitution keeps every function symbol of the original term. -/
 theorem functionsIn_subset_functionsIn_subst (t : L.Term α) (f : α → L.Term β) :
     t.functionsIn ⊆ (t.subst f).functionsIn := by
-  induction t with
-  | var => simp
-  | func F ts ih =>
-    simp only [functionsIn_func, subst]
-    exact Set.union_subset_union_right _ (Set.iUnion_mono ih)
+  classical
+  rw [functionsIn_subst]
+  exact Set.subset_union_left
 
 /-- Substitution adds at most the function symbols of the substituted terms. -/
 theorem functionsIn_subst_subset (t : L.Term α) (f : α → L.Term β) :
     (t.subst f).functionsIn ⊆ t.functionsIn ∪ ⋃ a, (f a).functionsIn := by
-  induction t with
-  | var a =>
-    exact Set.subset_union_of_subset_right (Set.subset_iUnion (fun a => (f a).functionsIn) a) _
-  | func F ts ih =>
-    simp only [functionsIn_func, subst]
-    refine Set.union_subset (fun x hx => Or.inl (Or.inl hx)) (Set.iUnion_subset fun i => ?_)
-    refine (ih i).trans (Set.union_subset_union_left _ ?_)
-    exact Set.subset_union_of_subset_right (Set.subset_iUnion (fun i => (ts i).functionsIn) i) _
+  classical
+  rw [functionsIn_subst]
+  exact Set.union_subset_union_right _
+    (Set.iUnion₂_subset fun a _ => Set.subset_iUnion (fun a => (f a).functionsIn) a)
 
 /-- Two substitutions either give a term the same image, or they differ at a variable whose
 substituted term has all its function symbols in the image of the term. -/
