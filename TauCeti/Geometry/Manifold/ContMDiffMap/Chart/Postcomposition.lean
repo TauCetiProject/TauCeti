@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Calculus.Hadamard.Basic
+public import TauCeti.Geometry.Manifold.ContMDiffMap.Basic
 public import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Banach
 public import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.CLMApply
 import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Comp
@@ -17,14 +18,16 @@ import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Prod
 Let `M` be a manifold with a finite chart atlas whose compact pieces have relative interiors
 covering `M`, so that the vector-valued `C^k` maps on `M` form a normed space for the finite-atlas
 `C^k` norm (`ContMDiffMap.finiteAtlasNormedAddCommGroup`). For a map `g : F → G` between real
-normed spaces, postcomposition `u ↦ g ∘ u` (`ContMDiffMap.compLeft`) sends `C^k` maps with values
-in `F` to `C^k` maps with values in `G`. This is the *omega lemma*: postcomposition is as smooth
-as `g` allows, with a loss of `k` derivatives.
+normed spaces, postcomposition `u ↦ g ∘ u` sends `C^k` maps with values in `F` to `C^k` maps with
+values in `G`; it is written `(ContMDiffMap.ofContDiff g hg).comp`, for `hg : ContDiff ℝ n g`.
+This is the *omega lemma*: postcomposition is as smooth as `g` allows, with a loss of `k`
+derivatives.
 
 * **Pointwise application.** A `C^k` family `A x : F →L[ℝ] G` acts on `C^k` maps by
   `f ↦ (x ↦ A x (f x))`, with the Leibniz bound `‖A f‖ ≤ 2 ^ k ‖A‖ ‖f‖` for the finite-atlas norms
   (`ContMDiffMap.finiteAtlasSeminorm_clmApplyLinearMap_le`). So pointwise application is a
-  continuous bilinear map (`ContMDiffMap.clmApplyL`).
+  continuous bilinear map (`ContMDiffMap.clmApplyL`) of norm at most `2 ^ k`
+  (`ContMDiffMap.opNorm_clmApplyL_le`).
 * **The derivative.** If `g` is `C^(k + 1)`, postcomposition is differentiable, and its derivative
   at `u` is pointwise application of the `C^k` family `x ↦ Dg (u x)`:
   `D (g ∘ ·)_u v = (x ↦ Dg (u x) (v x))` (`ContMDiffMap.hasFDerivAt_compLeft`).
@@ -48,7 +51,6 @@ The smoothness theorems take `F` and `G` in one universe: the induction replaces
 
 ## Main definitions
 
-* `ContMDiffMap.compLeft`: postcomposition with a `C^n` map between normed spaces.
 * `ContMDiffMap.clmApplyL`: pointwise application of a `C^k` family of continuous linear maps, as
   a continuous bilinear map for the finite-atlas norms.
 
@@ -56,6 +58,7 @@ The smoothness theorems take `F` and `G` in one universe: the induction replaces
 
 * `ContMDiffMap.finiteAtlasSeminorm_clmApplyLinearMap_le`: the Leibniz bound for the finite-atlas
   seminorm.
+* `ContMDiffMap.opNorm_clmApplyL_le`: the norm of pointwise application is at most `2 ^ k`.
 * `ContMDiffMap.hasFDerivAt_compLeft`, `ContMDiffMap.fderiv_compLeft`: the derivative of
   postcomposition.
 * `ContMDiffMap.contDiff_compLeft`, `ContMDiffMap.contDiff_infty_compLeft`: postcomposition with
@@ -77,34 +80,6 @@ open scoped Manifold ContDiff TauCeti.ManifoldWeakWhitney
 universe u
 
 namespace ContMDiffMap
-
-section CompLeft
-
-variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
-  {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
-  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners 𝕜 E H}
-  {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
-  {F G : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F]
-  [NormedAddCommGroup G] [NormedSpace 𝕜 G] {n : WithTop ℕ∞}
-
-/-- Postcomposition `u ↦ g ∘ u` with a `C^n` map `g : F → G` between normed spaces, from the
-`C^n` maps on `M` with values in `F` to those with values in `G`. -/
-def compLeft (g : F → G) (hg : ContDiff 𝕜 n g) (u : C^n⟮I, M; 𝓘(𝕜, F), F⟯) :
-    C^n⟮I, M; 𝓘(𝕜, G), G⟯ :=
-  ⟨fun x ↦ g (u x), hg.contMDiff.comp u.contMDiff⟩
-
-@[simp]
-theorem compLeft_apply (g : F → G) (hg : ContDiff 𝕜 n g) (u : C^n⟮I, M; 𝓘(𝕜, F), F⟯) (x : M) :
-    compLeft g hg u x = g (u x) :=
-  (rfl)
-
-/-- Postcomposition with a fixed `C^n` map is continuous for the weak Whitney topologies. -/
-theorem continuous_compLeft [LocallyCompactSpace E] [IsManifold I n M] (g : F → G)
-    (hg : ContDiff 𝕜 n g) :
-    Continuous (compLeft (I := I) (M := M) g hg) :=
-  continuous_postcomp_manifoldWeakWhitney ⟨g, hg.contMDiff⟩
-
-end CompLeft
 
 section ClmApply
 
@@ -143,7 +118,7 @@ variable (k : ℕ) [IsManifold I k M]
 
 /-- Pointwise application `(A, f) ↦ (x ↦ A x (f x))` of a `C^k` family of continuous linear maps
 to a `C^k` map, as a continuous bilinear map for the finite-atlas `C^k` norms. Its norm is at
-most `2 ^ k`. -/
+most `2 ^ k` (`ContMDiffMap.opNorm_clmApplyL_le`). -/
 noncomputable def clmApplyL :
     letI := finiteAtlasNormedAddCommGroup (F := F →L[𝕜] G) k hK
     letI := finiteAtlasNormedSpace (F := F →L[𝕜] G) k hK
@@ -173,6 +148,23 @@ theorem clmApplyL_apply (A : C^k⟮I, M; 𝓘(𝕜, F →L[𝕜] G), F →L[𝕜
     clmApplyL k hK A f = clmApplyLinearMap A f :=
   (rfl)
 
+/-- The pointwise application operator has norm at most `2 ^ k`, by the Leibniz bound. -/
+theorem opNorm_clmApplyL_le :
+    letI := finiteAtlasNormedAddCommGroup (F := F →L[𝕜] G) k hK
+    letI := finiteAtlasNormedSpace (F := F →L[𝕜] G) k hK
+    letI := finiteAtlasNormedAddCommGroup (F := F) k hK
+    letI := finiteAtlasNormedSpace (F := F) k hK
+    letI := finiteAtlasNormedAddCommGroup (F := G) k hK
+    letI := finiteAtlasNormedSpace (F := G) k hK
+    ‖clmApplyL (F := F) (G := G) k hK‖ ≤ 2 ^ k :=
+  letI := finiteAtlasNormedAddCommGroup (F := F →L[𝕜] G) k hK
+  letI := finiteAtlasNormedSpace (F := F →L[𝕜] G) k hK
+  letI := finiteAtlasNormedAddCommGroup (F := F) k hK
+  letI := finiteAtlasNormedSpace (F := F) k hK
+  letI := finiteAtlasNormedAddCommGroup (F := G) k hK
+  letI := finiteAtlasNormedSpace (F := G) k hK
+  LinearMap.mkContinuous₂_norm_le _ (by positivity) _
+
 end ClmApply
 
 section Postcomposition
@@ -199,8 +191,8 @@ theorem hasFDerivAt_compLeft {F G : Type*} [NormedAddCommGroup F] [NormedSpace �
     letI := finiteAtlasNormedSpace (F := F) k hK
     letI := finiteAtlasNormedAddCommGroup (F := G) k hK
     letI := finiteAtlasNormedSpace (F := G) k hK
-    HasFDerivAt (compLeft g (hg.of_le le_self_add))
-      (clmApplyL k hK (compLeft (fderiv ℝ g) (hg.fderiv_right le_rfl) u)) u := by
+    HasFDerivAt (ofContDiff g (hg.of_le le_self_add)).comp
+      (clmApplyL k hK ((ofContDiff (fderiv ℝ g) (hg.fderiv_right le_rfl)).comp u)) u := by
   let := finiteAtlasNormedAddCommGroup (F := F →L[ℝ] G) k hK
   let := finiteAtlasNormedSpace (F := F →L[ℝ] G) k hK
   let := finiteAtlasNormedAddCommGroup (F := F) k hK
@@ -212,19 +204,21 @@ theorem hasFDerivAt_compLeft {F G : Type*} [NormedAddCommGroup F] [NormedSpace �
   have hΦ : ContDiff ℝ k (fun z : F × F ↦ hadamardFactor g z.1 (z.1 + z.2)) :=
     (ContDiff.contDiff_hadamardFactor_uncurry_of_succ k g (by exact_mod_cast hg)).comp
       (contDiff_fst.prodMk (contDiff_fst.add contDiff_snd))
-  set D := compLeft (fderiv ℝ g) (hg.fderiv_right le_rfl) u
+  set D := (ofContDiff (fderiv ℝ g) (hg.fderiv_right le_rfl)).comp u
   -- The remainder factor `R v = Φ ∘ (u, v) - Dg ∘ u`, which is continuous and vanishes at `0`.
   let R : C^k⟮I, M; 𝓘(ℝ, F), F⟯ → C^k⟮I, M; 𝓘(ℝ, F →L[ℝ] G), F →L[ℝ] G⟯ :=
-    fun v ↦ compLeft _ hΦ (u.prodMkSpace v) - D
+    fun v ↦ (ofContDiff _ hΦ).comp (u.prodMkSpace v) - D
   have hR : Continuous R :=
-    ((continuous_compLeft _ hΦ).comp ((continuous_prodMkSpace_manifoldWeakWhitney I M).comp
+    ((continuous_postcomp_manifoldWeakWhitney (ofContDiff _ hΦ)).comp
+      ((continuous_prodMkSpace_manifoldWeakWhitney I M).comp
       (continuous_const.prodMk continuous_id))).sub continuous_const
   have hR₀ : R 0 = 0 := by
     ext x
     simp [R, D]
   -- The remainder of the linearization is the pointwise application of `R v` to `v`.
   have hrem (v : C^k⟮I, M; 𝓘(ℝ, F), F⟯) :
-      compLeft g (hg.of_le le_self_add) (u + v) - compLeft g (hg.of_le le_self_add) u -
+      (ofContDiff g (hg.of_le le_self_add)).comp (u + v) -
+        (ofContDiff g (hg.of_le le_self_add)).comp u -
         clmApplyL k hK D v = clmApplyLinearMap (R v) v := by
     ext x
     have h := ContDiff.sub_eq_hadamardFactor_apply g (hg.of_le le_add_self) (u x) (u x + v x)
@@ -251,8 +245,8 @@ theorem fderiv_compLeft {F G : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
     letI := finiteAtlasNormedSpace (F := F) k hK
     letI := finiteAtlasNormedAddCommGroup (F := G) k hK
     letI := finiteAtlasNormedSpace (F := G) k hK
-    fderiv ℝ (compLeft g (hg.of_le le_self_add)) u =
-      clmApplyL k hK (compLeft (fderiv ℝ g) (hg.fderiv_right le_rfl) u) :=
+    fderiv ℝ (ofContDiff g (hg.of_le le_self_add)).comp u =
+      clmApplyL k hK ((ofContDiff (fderiv ℝ g) (hg.fderiv_right le_rfl)).comp u) :=
   (hasFDerivAt_compLeft k hK g hg u).fderiv
 
 include hK in
@@ -266,14 +260,14 @@ theorem contDiff_compLeft {F G : Type u} [NormedAddCommGroup F] [NormedSpace ℝ
     letI := finiteAtlasNormedSpace (F := F) k hK
     letI := finiteAtlasNormedAddCommGroup (F := G) k hK
     letI := finiteAtlasNormedSpace (F := G) k hK
-    ContDiff ℝ m (compLeft (I := I) (M := M) g (hg.of_le le_self_add)) := by
+    ContDiff ℝ m ((ofContDiff g (hg.of_le le_self_add)).comp (I := I) (M := M)) := by
   induction m generalizing G with
   | zero =>
     let := finiteAtlasNormedAddCommGroup (F := F) k hK
     let := finiteAtlasNormedSpace (F := F) k hK
     let := finiteAtlasNormedAddCommGroup (F := G) k hK
     let := finiteAtlasNormedSpace (F := G) k hK
-    exact contDiff_zero.mpr (continuous_compLeft g _)
+    exact contDiff_zero.mpr (continuous_postcomp_manifoldWeakWhitney (ofContDiff g _))
   | succ m ih =>
     let := finiteAtlasNormedAddCommGroup (F := F →L[ℝ] G) k hK
     let := finiteAtlasNormedSpace (F := F →L[ℝ] G) k hK
@@ -286,7 +280,7 @@ theorem contDiff_compLeft {F G : Type u} [NormedAddCommGroup F] [NormedSpace ℝ
     have hDg : ContDiff ℝ (k + m) (fderiv ℝ g) :=
       hg.fderiv_right (by norm_cast)
     refine contDiff_succ_iff_hasFDerivAt.mpr
-      ⟨fun u ↦ clmApplyL k hK (compLeft (fderiv ℝ g) (hg₁.fderiv_right le_rfl) u),
+      ⟨fun u ↦ clmApplyL k hK ((ofContDiff (fderiv ℝ g) (hg₁.fderiv_right le_rfl)).comp u),
         (clmApplyL (F := F) (G := G) k hK).contDiff.comp (ih (fderiv ℝ g) hDg),
         fun u ↦ ?_⟩
     exact hasFDerivAt_compLeft k hK g hg₁ u
@@ -302,7 +296,7 @@ theorem contDiff_infty_compLeft {F G : Type u} [NormedAddCommGroup F] [NormedSpa
     letI := finiteAtlasNormedSpace (F := F) k hK
     letI := finiteAtlasNormedAddCommGroup (F := G) k hK
     letI := finiteAtlasNormedSpace (F := G) k hK
-    ContDiff ℝ ∞ (compLeft (I := I) (M := M) g (contDiff_infty.mp hg k)) := by
+    ContDiff ℝ ∞ ((ofContDiff g (contDiff_infty.mp hg k)).comp (I := I) (M := M)) := by
   let := finiteAtlasNormedAddCommGroup (F := F) k hK
   let := finiteAtlasNormedSpace (F := F) k hK
   let := finiteAtlasNormedAddCommGroup (F := G) k hK
