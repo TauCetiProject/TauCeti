@@ -63,10 +63,10 @@ probability `π` such that `1 - P + Π` is invertible, as is the case for every 
 * `ProbabilityTheory.Kernel.asymptoticVariance_nonneg`: `σ²(f) ≥ 0`.
 * `ProbabilityTheory.Kernel.asymptoticVariance_eq_zero_iff`: for an irreducible Markov kernel
   `κ` with stationary probability `π`, `σ²(f) = 0` exactly when `f x - E_π f = u x - u y` for
-  some `u` and every transition `x → y` of positive probability. The reverse implication
-  (`ProbabilityTheory.Kernel.asymptoticVariance_eq_zero_of_forall_sub_integral_eq_sub`) also needs
-  a Markov kernel with stationary probability `π`, but it replaces irreducibility with the
-  invertibility of `1 - P + Π`.
+  some `u` and every transition `x → y` of positive probability.
+* `ProbabilityTheory.Kernel.asymptoticVariance_eq_zero_iff_of_isUnit`: the same criterion for a
+  Markov kernel with stationary probability `π`, with the invertibility of `1 - P + Π` in place
+  of irreducibility and with the condition only at the states `x` that `π` charges.
 * `ProbabilityTheory.Kernel.Invariant.integral_variance_eq_sum_measureReal_mul_sub_sq`: for a
   stationary `π`, the `π`-mean of the row variances `Var[g; κ x]` is
   `Σ_x π {x} (g x ^ 2 - (P g x) ^ 2)`.
@@ -255,28 +255,52 @@ theorem asymptoticVariance_nonneg (hπ : κ.Invariant π)
     (sub_nonneg.mpr (transitionMatrix_mulVec_apply_sq_le κ _ x))
 
 variable (κ) in
-/-- The asymptotic variance vanishes when `f - E_π f` is a coboundary along the transitions:
-`f x - E_π f = u x - u y` for some `u` whenever `κ` moves from `x` to `y` with positive
-probability. Here `π` is a stationary probability of a Markov kernel such that `1 - P + Π` is
-invertible; irreducibility is not needed. -/
-theorem asymptoticVariance_eq_zero_of_forall_sub_integral_eq_sub (hπ : κ.Invariant π)
-    (hA : IsUnit (1 - κ.transitionMatrix + π.stationaryMatrix)) {f u : S → ℝ}
-    (hu : ∀ x y, 0 < κ x {y} → f x - ∫ z, f z ∂π = u x - u y) :
-    κ.asymptoticVariance π f = 0 := by
-  -- `u` takes the value `u x - f₀ x` at every state charged from `x`, so it solves the Poisson
-  -- equation and is constant on the support of each row.
-  have hux (x y : S) (hy : 0 < κ x {y}) : u y = u x - (f x - ∫ z, f z ∂π) := by
-    rw [hu x y hy, sub_sub_cancel]
-  have hPu (x : S) : (κ.transitionMatrix *ᵥ u) x = u x - (f x - ∫ z, f z ∂π) := by
+/-- **The asymptotic variance vanishes exactly on coboundaries**, for a stationary probability `π`
+of a Markov kernel such that `1 - P + Π` is invertible: `σ²(f) = 0` exactly when there is `u`
+with `f x - E_π f = u x - u y` whenever `π` charges `x` and `κ` moves from `x` to `y` with positive
+probability. Irreducibility is not needed. -/
+theorem asymptoticVariance_eq_zero_iff_of_isUnit (hπ : κ.Invariant π)
+    (hA : IsUnit (1 - κ.transitionMatrix + π.stationaryMatrix)) (f : S → ℝ) :
+    κ.asymptoticVariance π f = 0 ↔
+      ∃ u : S → ℝ, ∀ x y, 0 < π {x} → 0 < κ x {y} → f x - ∫ z, f z ∂π = u x - u y := by
+  -- The row variances of the Poisson solution `g = Z f` vanish at each state that `π` charges.
+  set g := κ.fundamentalMatrix π *ᵥ f
+  have hg := fundamentalMatrix_mulVec_sub_transitionMatrix_mulVec hπ hA f
+  have hPg (x : S) : (κ.transitionMatrix *ᵥ g) x = g x - (f x - ∫ z, f z ∂π) := by
+    have h := congrFun hg x
+    simp only [Pi.sub_apply] at h
+    linarith
+  have hterm (x : S) : π.real {x} * ((κ.transitionMatrix *ᵥ fun y => g y ^ 2) x -
+      (κ.transitionMatrix *ᵥ g) x ^ 2) = 0 ↔
+        (0 < π {x} → ∀ y, 0 < κ x {y} → g y = g x - (f x - ∫ z, f z ∂π)) := by
+    rw [mul_eq_zero, measureReal_eq_zero_iff, sub_eq_zero,
+      @eq_comm _ ((κ.transitionMatrix *ᵥ fun y => g y ^ 2) x),
+      transitionMatrix_mulVec_apply_sq_eq_iff, hPg, or_iff_not_imp_left, pos_iff_ne_zero]
+  rw [asymptoticVariance_eq_sum_measureReal_mul_sub_sq hπ hA hg,
+    Finset.sum_eq_zero_iff_of_nonneg fun x _ => mul_nonneg measureReal_nonneg
+      (sub_nonneg.2 (transitionMatrix_mulVec_apply_sq_le κ g x))]
+  simp only [Finset.mem_univ, true_implies, hterm]
+  refine ⟨fun h => ⟨g, fun x y hx hy => by rw [h x hx y hy]; ring⟩, fun ⟨u, hu⟩ x hx y hy => ?_⟩
+  -- `u` solves the Poisson equation at each state that `π` charges, so `g - u` is harmonic there
+  -- and its Dirichlet form vanishes.
+  have hPu (x : S) (hx : 0 < π {x}) :
+      (κ.transitionMatrix *ᵥ u) x = u x - (f x - ∫ z, f z ∂π) := by
     rw [transitionMatrix_mulVec]
-    exact integral_eq_const (ae_iff_of_countable.2 fun y hy => hux x y (pos_iff_ne_zero.2 hy))
-  have hg : u - κ.transitionMatrix *ᵥ u = f - fun _ => ∫ x, f x ∂π := by
-    funext x
-    simp [hPu]
-  rw [asymptoticVariance_eq_sum_measureReal_mul_sub_sq hπ hA hg]
-  refine Finset.sum_eq_zero fun x _ => ?_
-  rw [← (transitionMatrix_mulVec_apply_sq_eq_iff κ u x).2 fun y hy =>
-    (hux x y hy).trans (hPu x).symm, sub_self, mul_zero]
+    exact integral_eq_const (ae_iff_of_countable.2 fun y hy => by
+      rw [hu x y hx (pos_iff_ne_zero.2 hy), sub_sub_cancel])
+  have hE : κ.dirichletForm π (g - u) = 0 := by
+    rw [hπ.dirichletForm_eq_sum_sub_sum_mulVec, ← Finset.sum_sub_distrib]
+    refine Finset.sum_eq_zero fun z _ => ?_
+    rcases eq_or_ne (π {z}) 0 with h0 | h0
+    · simp [measureReal_def, h0]
+    · rw [Matrix.mulVec_sub, Pi.sub_apply, Pi.sub_apply, hPg, hPu z (pos_iff_ne_zero.2 h0)]
+      ring
+  have hxy := (dirichletForm_eq_zero_iff κ π _).1 hE x y
+  have h2 : (g x - u x - (g y - u y)) ^ 2 = 0 :=
+    (mul_eq_zero.1 ((mul_eq_zero.1 hxy).resolve_right
+      (ENNReal.toReal_pos hy.ne' (measure_ne_top _ _)).ne')).resolve_right
+        (ENNReal.toReal_pos hx.ne' (measure_ne_top _ _)).ne'
+  linarith [pow_eq_zero_iff two_ne_zero |>.1 h2, hu x y hx hy]
 
 variable (κ) in
 /-- **The asymptotic variance vanishes exactly on coboundaries.** For an irreducible Markov kernel
@@ -286,21 +310,10 @@ theorem asymptoticVariance_eq_zero_iff [IsIrreducible Measure.count κ] (hπ : �
     (f : S → ℝ) :
     κ.asymptoticVariance π f = 0 ↔
       ∃ u : S → ℝ, ∀ x y, 0 < κ x {y} → f x - ∫ z, f z ∂π = u x - u y := by
-  have hA := isUnit_one_sub_transitionMatrix_add_stationaryMatrix (κ := κ) π
-  refine ⟨fun h0 => ?_, fun ⟨u, hu⟩ =>
-    asymptoticVariance_eq_zero_of_forall_sub_integral_eq_sub κ hπ hA hu⟩
-  -- Every row variance of the Poisson solution `g = Z f` vanishes, since `π` charges every state.
-  set g := κ.fundamentalMatrix π *ᵥ f
-  have hg := fundamentalMatrix_mulVec_sub_transitionMatrix_mulVec hπ hA f
-  rw [asymptoticVariance_eq_sum_measureReal_mul_sub_sq hπ hA hg,
-    Finset.sum_eq_zero_iff_of_nonneg fun x _ => mul_nonneg measureReal_nonneg
-      (sub_nonneg.2 (transitionMatrix_mulVec_apply_sq_le κ g x))] at h0
-  refine ⟨g, fun x y hy => ?_⟩
-  have hx := (mul_eq_zero.1 (h0 x (Finset.mem_univ x))).resolve_left
-    (hπ.measureReal_singleton_pos x).ne'
-  have hf := congrFun hg x
-  simp only [Pi.sub_apply] at hf
-  rw [(transitionMatrix_mulVec_apply_sq_eq_iff κ g x).1 (sub_eq_zero.1 hx).symm y hy, hf]
+  rw [asymptoticVariance_eq_zero_iff_of_isUnit κ hπ
+    (isUnit_one_sub_transitionMatrix_add_stationaryMatrix π) f]
+  exact exists_congr fun u => forall_congr' fun x => forall_congr' fun y =>
+    ⟨fun h => h (hπ.apply_singleton_pos x), fun h _ => h⟩
 
 /-- The lazy chain, which stays put with probability `1 / 2` and otherwise moves according to
 `κ`, has asymptotic variance `2 σ²(f) + Var_π f`, for a stationary probability `π` of a Markov
