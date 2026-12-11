@@ -453,7 +453,9 @@ theorem eq_pullback_of_geometrically_fiberwise_trivial
   let d := c / LineBundleClass.pullback f (LineBundleClass.pullback e c)
   have hd (p : Spec (.of R)) : LineBundleClass.pullback (f.fiberι p) d = 1 := by
     simp only [d, div_eq_mul_inv, LineBundleClass.pullback_mul, LineBundleClass.pullback_inv]
-    rw [hC' p, one_mul, inv_eq_one]
+    -- `f.fiberι p` is by definition the first projection of `f ×_S Spec κ(p)`; unfold it so that
+    -- `pullback_fst_pullback_eq_one` applies, the residue field having trivial line bundles.
+    rw [hC' p, one_mul, inv_eq_one, Scheme.Hom.fiberι]
     exact pullback_fst_pullback_eq_one f _ _
   have hde : LineBundleClass.pullback e d = 1 := pullback_div_pullback_pullback_eq_one he c
   obtain ⟨L, hL⟩ := LineBundleClass.mk_surjective d
