@@ -46,8 +46,8 @@ protected lemma IsTotallyNonneg.det_nonneg {ι R : Type*} [Fintype ι] [Decidabl
     (hM : M.IsTotallyNonneg) : 0 ≤ M.det := by
   let e := Fintype.orderIsoFinOfCardEq ι rfl
   have h := hM e.strictMono e.strictMono
-  change 0 ≤ (M.reindex e.symm.toEquiv e.symm.toEquiv).det at h
-  rwa [det_reindex_self] at h
+  rw [← det_submatrix_equiv_self e.toEquiv M]
+  simpa using h
 
 /-- For an `(n + 2) × (n + 2)` totally nonnegative matrix with nonzero determinant over a strictly
 ordered commutative ring, the leading `(n + 1) × (n + 1)` principal minor is strictly positive. -/
@@ -60,7 +60,10 @@ private theorem det_submatrix_succAbove_last_pos {R : Type*} [CommRing R] [Parti
     hMdef
   have hM : ∀ i j, 0 ≤ M i j :=
     fun i j => hA (Fin.strictMono_succAbove i) (Fin.strictMono_succAbove j)
-  change 0 < M L L
+  -- Fold the goal into the `set` abbreviation `M L L` (expanding `let L`).
+  have hgoal :
+      (A.submatrix (Fin.last (n + 1)).succAbove (Fin.last (n + 1)).succAbove).det = M L L := rfl
+  rw [hgoal]
   refine lt_of_le_of_ne' (hM L L) ?_
   intro hL
   have hi_ex : ∃ i : Fin (n + 2), M i L ≠ 0 := by
