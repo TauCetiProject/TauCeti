@@ -36,8 +36,10 @@ The gradient of the cross-entropy `TauCeti.crossEntropy y` in the scores is
 `(∑ j, y j) • softmax z - y` (`TauCeti.hasFDerivAt_crossEntropy`), so the gradients at two
 score vectors differ by `(∑ j, y j) • (softmax z - softmax w)`. Hence the gradient is
 `|∑ j, y j| / 2`-Lipschitz for the sup norm and for the Euclidean norm, which for a probability
-vector `y` is the constant `1/2`. Dividing by `∑ j, y j` recovers the softmax map, so with at
-least two classes the constant is sharp for both norms.
+vector `y` is the constant `1/2`. When `∑ j, y j ≠ 0`, dividing this difference of gradients by
+`∑ j, y j` gives the difference `softmax z - softmax w`, so a `K`-Lipschitz gradient makes softmax
+`K / |∑ j, y j|`-Lipschitz; with at least two classes the constant is therefore sharp for both
+norms. When `∑ j, y j = 0` the gradient is the constant `-y`, and the constant `0` is optimal.
 
 ## The softmax map is `1/2`-Lipschitz for the sup norm
 
