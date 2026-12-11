@@ -7,8 +7,7 @@ module
 
 public import Mathlib.Analysis.Normed.Lp.lpSpace
 public import TauCeti.Analysis.Normed.Module.Bases.Basic
-public import TauCeti.Analysis.Normed.Module.BoundedCoefficients
-import TauCeti.Analysis.Normed.Operator.Dense
+public import TauCeti.Analysis.Normed.Module.ProjectionFamily.Multiplier
 
 /-!
 # Rearrangements and coordinate multipliers of unconditional bases
@@ -63,6 +62,38 @@ section Reindex
 
 variable {β γ 𝕜 X : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup X] [NormedSpace 𝕜 X]
   (b : UnconditionalSchauderBasis β 𝕜 X)
+
+/-- The rank-one projection family associated to an unconditional Schauder basis. -/
+def toProjectionFamily : TauCeti.ProjectionFamily β 𝕜 X where
+  proj i := b.proj {i}
+  orthogonal := by
+    classical
+    constructor
+    · intro i
+      ext x
+      simp [mul_apply_eq_comp, b.ortho]
+    · intro i j hij
+      ext x
+      simp [mul_apply_eq_comp, b.ortho, Pi.single_apply, hij.symm]
+
+/-- The components of the associated projection family are coordinate projections. -/
+@[simp]
+theorem toProjectionFamily_proj_apply (i : β) (x : X) :
+    b.toProjectionFamily.proj i x = b.coord i x • b i := by
+  simp [toProjectionFamily]
+
+/-- Finite sums in the associated projection family are the finite coordinate projections. -/
+@[simp]
+theorem toProjectionFamily_partialSum (s : Finset β) :
+    b.toProjectionFamily.partialSum s = b.proj s := by
+  ext x
+  simp
+
+/-- The associated rank-one projection family is unconditional. -/
+theorem toProjectionFamily_unconditional : b.toProjectionFamily.Unconditional := by
+  rw [TauCeti.ProjectionFamily.unconditional_iff]
+  intro x
+  simpa only [b.toProjectionFamily_proj_apply] using b.expansion x
 
 /-- The rearrangement of an unconditional basis along an equivalence of index types. -/
 protected def reindex (e : β ≃ γ) : UnconditionalSchauderBasis γ 𝕜 X where
@@ -273,74 +304,40 @@ variable {β 𝕜 X : Type*} [RCLike 𝕜] [NormedAddCommGroup X] [NormedSpace �
 unconditionally summable after multiplying its terms by a bounded scalar family. -/
 theorem summable_smul_coord_smul (a : ℓ^∞(β, 𝕜)) (x : X) :
     Summable fun i ↦ a i • b.coord i x • b i := by
-  refine summable_iff_vanishing_norm.2 fun ε hε ↦ ?_
-  -- The tails of the expansion of `x` are uniformly small, and so are the multiplied tails.
-  have hδ : 0 < ε / (4 * (‖a‖ + 1)) := by positivity
-  obtain ⟨A₀, hA₀⟩ := summable_iff_vanishing_norm.1 (b.expansion x).summable _ hδ
-  refine ⟨A₀, fun B hB ↦ ?_⟩
-  calc
-    ‖∑ i ∈ B, a i • b.coord i x • b i‖ ≤ 4 * ‖a‖ * (ε / (4 * (‖a‖ + 1))) :=
-      TauCeti.norm_sum_smul_le_four_mul (fun u hu ↦ (hA₀ u (hB.mono_left hu)).le)
-        (norm_nonneg a) fun i _ ↦ lp.norm_apply_le_norm ENNReal.top_ne_zero a i
-    _ = ε * (‖a‖ / (‖a‖ + 1)) := by field_simp
-    _ < ε * 1 := by
-      gcongr
-      exact (div_lt_one (by positivity)).2 (lt_add_one _)
-    _ = ε := mul_one ε
-
-/-- The coordinate multiplier series of a bounded scalar family is bounded by `4` times the
-basis constant, the norm of the family and the norm of the vector. -/
-private theorem norm_tsum_smul_coord_smul_le (a : ℓ^∞(β, 𝕜)) (x : X) :
-    ‖∑' i, a i • b.coord i x • b i‖ ≤ 4 * b.nnNormProjBound * ‖a‖ * ‖x‖ := by
-  refine le_of_tendsto' (b.summable_smul_coord_smul a x).hasSum.norm fun A ↦ ?_
-  calc
-    ‖∑ i ∈ A, a i • b.coord i x • b i‖ ≤ 4 * ‖a‖ * b.nnNormProjBound * ‖x‖ :=
-      b.norm_sum_smul_coord_smul_le b.norm_proj_le_nnNormProjBound A (norm_nonneg a)
-        (fun i _ ↦ lp.norm_apply_le_norm ENNReal.top_ne_zero a i) x
-    _ = 4 * b.nnNormProjBound * ‖a‖ * ‖x‖ := by ring
+  simpa only [b.toProjectionFamily_proj_apply, smul_smul] using
+    b.toProjectionFamily_unconditional.summable_smul a x
 
 /-- The coordinate multiplier of an unconditional basis of a Banach space: a bounded scalar family
 `a` acts by `x ↦ ∑' i, a i • b.coord i x • b i`. -/
 def multiplier : ℓ^∞(β, 𝕜) →L[𝕜] X →L[𝕜] X :=
-  LinearMap.mkContinuous₂
-    (LinearMap.mk₂ 𝕜 (fun a x ↦ ∑' i, a i • b.coord i x • b i)
-      (fun a a' x ↦ by
-        simp only [lp.coeFn_add, Pi.add_apply, add_smul]
-        exact (b.summable_smul_coord_smul a x).tsum_add (b.summable_smul_coord_smul a' x))
-      (fun c a x ↦ by
-        simp only [lp.coeFn_smul, Pi.smul_apply, smul_eq_mul, mul_smul]
-        exact (b.summable_smul_coord_smul a x).tsum_const_smul c)
-      (fun a x y ↦ by
-        simp only [map_add, add_smul, smul_add]
-        exact (b.summable_smul_coord_smul a x).tsum_add (b.summable_smul_coord_smul a y))
-      (fun c a x ↦ by
-        simp only [map_smul, smul_eq_mul, mul_smul, smul_comm (a _) c]
-        exact (b.summable_smul_coord_smul a x).tsum_const_smul c))
-    (4 * b.nnNormProjBound) b.norm_tsum_smul_coord_smul_le
+  b.toProjectionFamily_unconditional.multiplier
 
 /-- The coordinate multiplier series converges unconditionally to the multiplier. -/
 theorem hasSum_multiplier (a : ℓ^∞(β, 𝕜)) (x : X) :
-    HasSum (fun i ↦ a i • b.coord i x • b i) (b.multiplier a x) :=
-  (b.summable_smul_coord_smul a x).hasSum
+    HasSum (fun i ↦ a i • b.coord i x • b i) (b.multiplier a x) := by
+  simpa only [multiplier, b.toProjectionFamily_proj_apply, smul_smul] using
+    b.toProjectionFamily_unconditional.hasSum_multiplier a x
 
 /-- The coordinate multiplier is the sum of the multiplied expansion. -/
 theorem multiplier_apply (a : ℓ^∞(β, 𝕜)) (x : X) :
-    b.multiplier a x = ∑' i, a i • b.coord i x • b i :=
-  (rfl)
+    b.multiplier a x = ∑' i, a i • b.coord i x • b i := by
+  simpa only [multiplier, b.toProjectionFamily_proj_apply, smul_smul] using
+    b.toProjectionFamily_unconditional.multiplier_apply a x
 
 /-- If every finite partial sum of the multiplied expansion has operator norm at most `M`, with
 `0 ≤ M`, then `b.multiplier a` has operator norm at most `M`. -/
 theorem norm_multiplier_le_of_forall_sum_le (a : ℓ^∞(β, 𝕜)) {M : ℝ} (hM0 : 0 ≤ M)
     (hM : ∀ (A : Finset β) (x : X), ‖∑ i ∈ A, a i • b.coord i x • b i‖ ≤ M * ‖x‖) :
     ‖b.multiplier a‖ ≤ M :=
-  (b.multiplier a).opNorm_le_bound hM0 fun x ↦
-    le_of_tendsto' (b.hasSum_multiplier a x).norm fun A ↦ hM A x
+  b.toProjectionFamily_unconditional.norm_multiplier_le_of_forall_sum_le a hM0
+    (by simpa only [b.toProjectionFamily_proj_apply, smul_smul] using hM)
 
 /-- The coordinate multiplier has norm at most `4` times the basis constant and the norm of the
 coefficient family. -/
 theorem norm_multiplier_le (a : ℓ^∞(β, 𝕜)) :
     ‖b.multiplier a‖ ≤ 4 * b.nnNormProjBound * ‖a‖ :=
-  (b.multiplier a).opNorm_le_bound (by positivity) (b.norm_tsum_smul_coord_smul_le a)
+  b.toProjectionFamily_unconditional.norm_multiplier_le_of_partialSum_bound
+    (by simpa only [b.toProjectionFamily_partialSum] using b.norm_proj_le_nnNormProjBound) a
 
 /-- The coordinate multiplier map has norm at most `4` times the basis constant. -/
 theorem norm_multiplier_le' : ‖b.multiplier‖ ≤ 4 * b.nnNormProjBound :=
@@ -350,10 +347,9 @@ theorem norm_multiplier_le' : ‖b.multiplier‖ ≤ 4 * b.nnNormProjBound :=
 @[simp]
 theorem coord_multiplier (a : ℓ^∞(β, 𝕜)) (i : β) (x : X) :
     b.coord i (b.multiplier a x) = a i * b.coord i x := by
-  classical
-  rw [multiplier_apply, (b.coord i).map_tsum (b.summable_smul_coord_smul a x),
-    tsum_eq_single i fun j hj ↦ by simp [b.ortho, Ne.symm hj]]
-  simp [b.ortho]
+  have h := b.toProjectionFamily_unconditional.proj_multiplier a i x
+  simp only [b.toProjectionFamily_proj_apply, smul_smul] at h
+  exact (smul_left_injective 𝕜 (b.linearIndependent.ne_zero i)) h
 
 /-- The coordinate multiplier acts on a basis vector by its coefficient. -/
 @[simp]

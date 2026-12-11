@@ -65,29 +65,25 @@ theorem partialSum_empty : D.partialSum ∅ = 0 := by simp [partialSum]
 @[simp]
 theorem partialSum_singleton (i : ι) : D.partialSum {i} = D.proj i := by simp [partialSum]
 
-open Classical in
 /-- The diagonal composition fixes the component and the off-diagonal compositions vanish. -/
 @[simp]
-theorem proj_proj (i j : ι) (x : E) :
+theorem proj_proj [DecidableEq ι] (i j : ι) (x : E) :
     D.proj i (D.proj j x) = if i = j then D.proj i x else 0 := by
   rw [← mul_apply_eq_comp, D.orthogonal.mul_eq]
   split_ifs <;> rfl
 
-open Classical in
 /-- A component of a finite projection is retained exactly when its index is present. -/
-theorem proj_partialSum (s : Finset ι) (i : ι) (x : E) :
+theorem proj_partialSum [DecidableEq ι] (s : Finset ι) (i : ι) (x : E) :
     D.proj i (D.partialSum s x) = if i ∈ s then D.proj i x else 0 := by
   simp [partialSum_apply, D.proj_proj]
 
-open Classical in
 /-- A finite projection retains an individual component exactly when its index is present. -/
-theorem partialSum_proj (s : Finset ι) (i : ι) (x : E) :
+theorem partialSum_proj [DecidableEq ι] (s : Finset ι) (i : ι) (x : E) :
     D.partialSum s (D.proj i x) = if i ∈ s then D.proj i x else 0 := by
   simp [partialSum_apply, D.proj_proj, eq_comm]
 
-open Classical in
 /-- Finite projections compose by intersecting their index sets. -/
-theorem partialSum_comp (s t : Finset ι) :
+theorem partialSum_comp [DecidableEq ι] (s t : Finset ι) :
     (D.partialSum s).comp (D.partialSum t) = D.partialSum (s ∩ t) := by
   classical
   ext x
@@ -100,6 +96,14 @@ def finiteSupport : Set E := {x | ∃ s : Finset ι, ∃ y : E, x = D.partialSum
 @[simp]
 theorem mem_finiteSupport_iff (x : E) :
     x ∈ D.finiteSupport ↔ ∃ s : Finset ι, ∃ y : E, x = D.partialSum s y := Iff.rfl
+
+/-- Every finite projection takes values in the finite sums of ranges. -/
+theorem partialSum_mem_finiteSupport (s : Finset ι) (x : E) :
+    D.partialSum s x ∈ D.finiteSupport := ⟨s, x, rfl⟩
+
+/-- Every individual component belongs to the finite sums of ranges. -/
+theorem proj_mem_finiteSupport (i : ι) (x : E) : D.proj i x ∈ D.finiteSupport := by
+  simpa only [D.partialSum_singleton] using D.partialSum_mem_finiteSupport {i} x
 
 /-- Finite projections eventually fix every finite sum of components. -/
 theorem eventually_partialSum_eq {x : E} (hx : x ∈ D.finiteSupport) :
@@ -177,7 +181,8 @@ theorem unconditional_iff_dense_and_bounded [CompleteSpace E] :
 
 /-- Operators agreeing on every component agree everywhere for an unconditional family. -/
 theorem Unconditional.ext {D : ProjectionFamily ι 𝕜 E} (hD : D.Unconditional)
-    {T S : E →L[𝕜] E} (h : ∀ i x, T (D.proj i x) = S (D.proj i x)) : T = S := by
+    {F : Type*} [AddCommGroup F] [Module 𝕜 F] [TopologicalSpace F] [T2Space F]
+    {T S : E →L[𝕜] F} (h : ∀ i x, T (D.proj i x) = S (D.proj i x)) : T = S := by
   ext x
   exact ((hD x).map T T.continuous).unique
     (by simpa only [Function.comp_def, h] using (hD x).map S S.continuous)

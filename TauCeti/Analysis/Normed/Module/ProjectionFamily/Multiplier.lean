@@ -95,8 +95,9 @@ theorem unconditional_iff_dense_and_sign_bound [CompleteSpace E] :
       (fun i _ ↦ ha i)
     exact h.trans_eq (by simp; ring)
 
-/-- Scalar phase tests characterize unconditional decompositions. Their admissible constants
-are also admissible in the closed-unit-ball coefficient criterion. -/
+/-- Scalar phase tests characterize unconditional decompositions. For same-constant transfer,
+see `norm_sum_smul_le_of_forall_norm_eq_one` and
+`Unconditional.norm_multiplier_le_of_phase_bound`. -/
 theorem unconditional_iff_dense_and_phase_bound [CompleteSpace E] :
     D.Unconditional ↔ Dense D.finiteSupport ∧ ∃ C : ℝ≥0,
       ∀ (s : Finset ι) (x : E) (ε : ι → 𝕜), (∀ i, ‖ε i‖ = 1) →
@@ -174,7 +175,7 @@ theorem hasSum_multiplier (a : ℓ^∞(ι, 𝕜)) (x : E) :
   (hD.summable_smul a x).hasSum
 
 /-- The multiplier inherits a uniform estimate on its finite partial sums with the same constant. -/
-theorem norm_multiplier_le_of_bound (a : ℓ^∞(ι, 𝕜)) {M : ℝ} (hM0 : 0 ≤ M)
+theorem norm_multiplier_le_of_forall_sum_le (a : ℓ^∞(ι, 𝕜)) {M : ℝ} (hM0 : 0 ≤ M)
     (hM : ∀ (s : Finset ι) (x : E), ‖∑ i ∈ s, a i • D.proj i x‖ ≤ M * ‖x‖) :
     ‖hD.multiplier a‖ ≤ M :=
   (hD.multiplier a).opNorm_le_bound hM0 fun x ↦ hD.norm_tsum_smul_le a hM x
@@ -184,7 +185,7 @@ theorem norm_multiplier_le_of_partialSum_bound {C : ℝ}
     (hC : ∀ s : Finset ι, ‖D.partialSum s‖ ≤ C) (a : ℓ^∞(ι, 𝕜)) :
     ‖hD.multiplier a‖ ≤ 4 * C * ‖a‖ := by
   have hC0 : 0 ≤ C := by simpa using hC ∅
-  exact hD.norm_multiplier_le_of_bound a (by positivity) fun s x ↦
+  exact hD.norm_multiplier_le_of_forall_sum_le a (by positivity) fun s x ↦
     D.norm_sum_smul_le_of_partialSum_bound hC s (norm_nonneg a)
       (fun i _ ↦ lp.norm_apply_le_norm ENNReal.top_ne_zero a i) x
 
