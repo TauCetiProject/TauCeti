@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Module.Projective.RestrictScalars
-public import Mathlib.Algebra.Polynomial.Div
+public import TauCeti.Algebra.Polynomial.Div
 public import Mathlib.Algebra.Exact.Basic
 import Mathlib.Algebra.Polynomial.Basis
 
@@ -31,32 +31,6 @@ injection. No finiteness hypothesis or grading is needed.
 public section
 
 noncomputable section
-
-namespace Polynomial
-
-variable {A : Type*} [Ring A]
-
-/-- Multiplication by a monic polynomial commuting with constants has an `A`-linear left
-inverse, even when `A` is noncommutative. -/
-theorem Monic.exists_leftInverse_mul {p : A[X]} (hp : p.Monic)
-    (hc : ∀ a : A, Commute p (C a)) :
-    ∃ l : A[X] →ₗ[A] A[X], ∀ f : A[X], l (p * f) = f := by
-  nontriviality A
-  let l : A[X] →ₗ[A] A[X] :=
-    { toFun := fun f => f /ₘ p
-      map_add' := fun f g => (div_modByMonic_unique (f /ₘ p + g /ₘ p)
-        (f %ₘ p + g %ₘ p) hp ⟨by
-          rw [mul_add, add_add_add_comm, modByMonic_add_div, modByMonic_add_div],
-          (degree_add_le _ _).trans_lt (max_lt
-            (degree_modByMonic_lt f hp) (degree_modByMonic_lt g hp))⟩).1
-      map_smul' := fun a f => (div_modByMonic_unique (a • (f /ₘ p))
-        (a • (f %ₘ p)) hp ⟨by
-          rw [smul_eq_C_mul, smul_eq_C_mul, smul_eq_C_mul, ← mul_assoc,
-            (hc a).eq, mul_assoc, ← mul_add, modByMonic_add_div],
-          (degree_smul_le _ _).trans_lt (degree_modByMonic_lt f hp)⟩).1 }
-  exact ⟨l, fun f => mul_divByMonic_cancel_left f hp⟩
-
-end Polynomial
 
 namespace LinearMap
 
@@ -87,7 +61,10 @@ theorem projective_of_monic_annihilator [Module.Projective A[X] P₀] [Module.Pr
     (LinearEquiv.ofInjective j hj).symm.toLinearMap.comp
       (a₀.codRestrict j.range fun x => (hex (p • x)).mp (by rw [map_smul, hann]))
   have hjh (x : P₀) : j (h x) = p • x := by
-    exact LinearEquiv.ofInjective_symm_apply j (h := hj) _
+    simp only [h, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+      LinearEquiv.ofInjective_symm_apply]
+    -- Removing the codomain restriction evaluates the local scalar-multiplication map a₀.
+    exact LinearMap.codRestrict_apply j.range a₀ x
   have hhj (x : P₁) : h (j x) = p • x := by
     apply hj
     rw [hjh, map_smul]
@@ -96,11 +73,13 @@ theorem projective_of_monic_annihilator [Module.Projective A[X] P₀] [Module.Pr
   have hr : r.comp (j.restrictScalars A) = LinearMap.id := by
     ext x
     exact (congrArg r₁ (hhj x)).trans (hr₁ x)
-  have hexA : Function.Exact (j.restrictScalars A) (π.restrictScalars A) := hex
+  have hexA : Function.Exact (j.restrictScalars A) (π.restrictScalars A) := by
+    simpa only [LinearMap.coe_restrictScalars] using hex
   let e := (hexA.splitInjectiveEquiv hπ ⟨r, hr⟩).val
   have : Module.Projective A A[X] := .of_basis (Polynomial.basisMonomials A)
   have : Module.Projective A P₀ := Module.Projective.trans A A[X] P₀
   have : Module.Projective A (P₁ × M) := Module.Projective.of_equiv e
-  exact Module.Projective.of_split (LinearMap.inr A P₁ M) (LinearMap.snd A P₁ M) (by ext; rfl)
+  exact Module.Projective.of_split (LinearMap.inr A P₁ M) (LinearMap.snd A P₁ M)
+    (LinearMap.snd_comp_inr A P₁ M)
 
 end LinearMap
