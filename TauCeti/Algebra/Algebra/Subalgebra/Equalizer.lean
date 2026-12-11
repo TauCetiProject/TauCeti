@@ -28,6 +28,9 @@ maps `s ↦ g • s` with `g : G`, for instance a family generating `G` as a mon
 `TauCeti.forall_smul_eq_self_iff_of_closure_toEndHom_eq_top`). Properties of equalizers therefore
 pass to invariant subalgebras.
 
+Ring maps that agree on scalars have a subalgebra equalizer (`RingHom.eqLocusSubalgebra`),
+even when their scalar action is twisted.
+
 For algebra maps `f g : A →ₐ[R] B` and an element `P : B`, the elements `x` of `A` with
 `P * g x = f x * P` form a subalgebra (`TauCeti.intertwiningSubalgebra`): `P` intertwines `g`
 with `f` on it. For `P = 1` this is the equalizer of `g` and `f`
@@ -39,6 +42,24 @@ An element of the equalizer is a unit of the equalizer exactly when it is a unit
 -/
 
 public section
+
+namespace RingHom
+
+variable {R A B : Type*} [CommSemiring R] [Semiring A] [Algebra R A] [Semiring B]
+
+/-- The subalgebra of elements on which two ring maps agree, provided they agree on scalars. -/
+def eqLocusSubalgebra (f g : A →+* B)
+    (h : ∀ r : R, f (algebraMap R A r) = g (algebraMap R A r)) : Subalgebra R A where
+  __ := f.eqLocusS g
+  algebraMap_mem' := h
+
+@[simp]
+theorem mem_eqLocusSubalgebra (f g : A →+* B)
+    (h : ∀ r : R, f (algebraMap R A r) = g (algebraMap R A r)) {x : A} :
+    x ∈ f.eqLocusSubalgebra g h ↔ f x = g x :=
+  RingHom.mem_eqLocusS
+
+end RingHom
 
 namespace AlgEquiv
 
