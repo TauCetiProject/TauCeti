@@ -117,8 +117,9 @@ theorem toLaurent_fPolynomial (B : ExchangeMatrix (Function.Embedding.refl K))
     MvPolynomial.toLaurent (B.fPolynomial w j) =
       LaurentRing.aeval (Sum.elim (fun _ : K ↦ (1 : (LaurentRing ℤ K)ˣ)) LaurentRing.unitX)
         (B.principalLaurent w j) := by
-  rw [fPolynomial_def, LaurentRing.toLaurent_aeval_one, mapAlgHom_principalLaurentPoly,
-    LaurentRing.aeval_one_sumAlgEquiv]
+  rw [fPolynomial_def, LaurentRing.toLaurent_aeval, mapAlgHom_principalLaurentPoly,
+    LaurentRing.aeval_sumAlgEquiv]
+  simp only [map_one]
 
 /-- In `FractionRing (MvPolynomial K ℤ)`, the integral F-polynomial agrees with the
 subtraction-free F-polynomial `principalFPolynomial`. -/
@@ -267,11 +268,6 @@ private theorem mutableUnitPow_add (v w : K → ℤ) :
   simp [mutableUnitPow, zpow_add, Finset.prod_mul_distrib]
 
 omit [DecidableEq K] in
-private theorem mutableUnitPow_sub (v w : K → ℤ) :
-    mutableUnitPow (v - w) = mutableUnitPow v * (mutableUnitPow w)⁻¹ := by
-  simp [mutableUnitPow, zpow_sub, Finset.prod_mul_distrib, Finset.prod_inv_distrib]
-
-omit [DecidableEq K] in
 private theorem mutableUnitPow_mulVec (M : Matrix K K ℤ) (c : K → ℤ) :
     mutableUnitPow (M *ᵥ c) = ∏ l : K, mutableUnitPow (M.col l) ^ c l := by
   simp only [mutableUnitPow, Matrix.mulVec, dotProduct]
@@ -340,30 +336,22 @@ private theorem prod_gMatrix_summand_step (B : ExchangeMatrix (Function.Embeddin
     congr 1
     refine congrArg Units.val (Finset.prod_congr rfl fun i _ ↦ ?_)
     rw [← zpow_natCast, Int.toNat_of_nonneg (hb i)]
-  have hprod_c := congrArg Units.val (prod_principalHatVar_pow B fun l ↦ (c l).toNat)
   have hcnat : (fun l ↦ ((c l).toNat : ℤ)) = c := funext fun l ↦ Int.toNat_of_nonneg (hc l)
-  rw [hcnat] at hprod_c
-  rw [hcol, mutableUnitPow_sub, Units.val_mul, map_mul, map_prod, map_prod]
-  simp only [map_pow, MvPolynomial.aeval_X, ← Units.val_pow_eq_pow_val, ← Units.coe_prod]
-    at hprod_c ⊢
-  rw [hprod_c, hprod_b, Units.val_mul]
-  have hcancel :
-      (((mutableUnitPow (B.matrix *ᵥ c))⁻¹ : (LaurentRing ℤ (K ⊕ K))ˣ) : LaurentRing ℤ (K ⊕ K)) *
-          (mutableUnitPow (B.matrix *ᵥ c) : LaurentRing ℤ (K ⊕ K)) = 1 := by
-    rw [← Units.val_mul, inv_mul_cancel, Units.val_one]
-  calc
-    _ = ((∏ l : K, LaurentRing.unitX (R := ℤ) (Sum.inr l) ^ (c l).toNat :
-              (LaurentRing ℤ (K ⊕ K))ˣ) : LaurentRing ℤ (K ⊕ K)) *
-            ((mutableUnitPow (B.gMatrix w *ᵥ b) : LaurentRing ℤ (K ⊕ K)) *
-              ∏ i : K, MvPolynomial.aeval (fun l ↦ (B.principalHatVar l : LaurentRing ℤ (K ⊕ K)))
-                (B.fPolynomial w i) ^ (b i).toNat) *
-            ((((mutableUnitPow (B.matrix *ᵥ c))⁻¹ : (LaurentRing ℤ (K ⊕ K))ˣ) :
-                LaurentRing ℤ (K ⊕ K)) *
-              (mutableUnitPow (B.matrix *ᵥ c) : LaurentRing ℤ (K ⊕ K))) := by
-          ring
-    _ = _ := by
-      rw [hcancel, mul_one, ← hprod_b]
-      simp [Units.coe_prod, Units.val_pow_eq_pow_val]
+  have hprod_c : (∏ l : K, (B.principalHatVar l : LaurentRing ℤ (K ⊕ K)) ^ (c l).toNat) =
+      (∏ l : K, LaurentRing.X (Sum.inr l) ^ (c l).toNat) *
+        (mutableUnitPow (B.matrix *ᵥ c) : LaurentRing ℤ (K ⊕ K)) := by
+    have h := prod_principalHatVar_pow B fun l ↦ (c l).toNat
+    rw [hcnat] at h
+    simpa [Units.coe_prod, LaurentRing.val_unitX] using congrArg Units.val h
+  -- The exponents balance: `g_new + g_old + B c = G b`.
+  have hsum : (B.gMatrix (w ++ [k])).col k + (B.gMatrix w).col k + B.matrix *ᵥ c =
+      B.gMatrix w *ᵥ b := by
+    rw [hcol, sub_add_cancel]
+  rw [hprod_b, ← hsum, mutableUnitPow_add (_ + _) (B.matrix *ᵥ c), Units.val_mul, map_mul,
+    map_prod, map_prod]
+  simp only [map_pow, MvPolynomial.aeval_X]
+  rw [hprod_c]
+  ring
 
 private theorem principalLaurent_eq_mutableUnitPow_mul_aeval_fPolynomial
     (B : ExchangeMatrix (Function.Embedding.refl K)) (w : List K) (j : K) :
@@ -421,6 +409,16 @@ private theorem principalHatVar_eq_single (B : ExchangeMatrix (Function.Embeddin
   · simp [principalExtension_matrix, Finsupp.single_apply]
   · simp [principalExtension_matrix, Finsupp.single_apply, Matrix.one_apply, eq_comm]
 
+/-- A product of powers of the hatted variables `û_l` is a single monomial, whose exponent is
+the corresponding combination of the columns of the principal extension. -/
+private theorem val_prod_principalHatVar_pow (B : ExchangeMatrix (Function.Embedding.refl K))
+    (d : K → ℕ) :
+    (∏ l : K, (B.principalHatVar l : LaurentRing ℤ (K ⊕ K)) ^ d l) =
+      AddMonoidAlgebra.single
+        (∑ l : K, d l • Finsupp.equivFunOnFinite.symm (B.principalExtension.matrix.col l)) 1 := by
+  simp_rw [principalHatVar_eq_single, AddMonoidAlgebra.single_pow, one_pow,
+    AddMonoidAlgebra.prod_single, Finset.prod_const_one]
+
 private theorem principalDegree_aeval_principalHatVar
     (B : ExchangeMatrix (Function.Embedding.refl K)) (p : MvPolynomial K ℤ)
     {m : K ⊕ K →₀ ℤ}
@@ -434,35 +432,14 @@ private theorem principalDegree_aeval_principalHatVar
     · exact hp hm'
     · exact hq hm'
   | monomial d a =>
-    rw [MvPolynomial.aeval_monomial, Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _)] at hm
-    have hm' : m ∈ (∏ x ∈ (Finset.univ : Finset K),
-        (B.principalHatVar x : LaurentRing ℤ (K ⊕ K)) ^ d x).coeff.support := by
-      rw [Algebra.algebraMap_eq_smul_one, smul_mul_assoc, one_mul,
-        AddMonoidAlgebra.coeff_smul, Finsupp.mem_support_iff] at hm
-      rw [Finsupp.mem_support_iff]
-      exact fun h0 ↦ hm (by simp [h0])
-    have hsub (s : Finset K) {m : K ⊕ K →₀ ℤ}
-        (hms : m ∈ (∏ l ∈ s, (B.principalHatVar l : LaurentRing ℤ (K ⊕ K)) ^ d l).coeff.support) :
-        B.principalDegree [] m = 0 := by
-      induction s using Finset.induction generalizing m with
-      | empty =>
-        rw [Finset.prod_empty] at hms
-        obtain rfl := Finset.mem_singleton.mp (AddMonoidAlgebra.support_coeff_one_subset hms)
-        exact map_zero _
-      | insert l s hl ih =>
-        rw [Finset.prod_insert hl] at hms
-        have hpow : (B.principalHatVar l : LaurentRing ℤ (K ⊕ K)) ^ d l =
-            AddMonoidAlgebra.single
-              (d l • Finsupp.equivFunOnFinite.symm (B.principalExtension.matrix.col l)) 1 := by
-          rw [principalHatVar_eq_single, AddMonoidAlgebra.single_pow, one_pow]
-        rw [hpow] at hms
-        obtain ⟨m', hm'', rfl⟩ := Finset.mem_image.mp
-          (AddMonoidAlgebra.support_coeff_single_mul_subset _ _ _ hms)
-        have hcol := B.principalDegree_column_eq_zero [] l
-        rw [mutationWord_nil] at hcol
-        rw [map_add, map_nsmul, hcol, smul_zero, zero_add]
-        exact ih hm''
-    exact hsub Finset.univ hm'
+    rw [MvPolynomial.aeval_monomial, Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _),
+      B.val_prod_principalHatVar_pow, Algebra.algebraMap_eq_smul_one, smul_mul_assoc, one_mul,
+      AddMonoidAlgebra.smul_single, AddMonoidAlgebra.coeff_single] at hm
+    obtain rfl := Finset.mem_singleton.mp (Finsupp.support_single_subset hm)
+    refine (map_sum _ _ _).trans (Finset.sum_eq_zero fun l _ ↦ ?_)
+    have hcol := B.principalDegree_column_eq_zero [] l
+    rw [mutationWord_nil] at hcol
+    rw [map_nsmul, hcol, smul_zero]
 
 /-- Every monomial appearing in `B.principalLaurent w j` has principal degree equal to the
 `j`-th `g`-vector `(B.gMatrix w).col j` (homogeneity, FZ IV Proposition 6.1). -/

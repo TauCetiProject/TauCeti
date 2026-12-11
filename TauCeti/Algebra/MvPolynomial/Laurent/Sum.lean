@@ -241,25 +241,25 @@ theorem mapAlgHom_polynomialLaurentSumAlgEquiv
     mapAlgHom_partiallyLaurentSumAlgEquiv]
   simp only [Subalgebra.equivOfEq_apply]
 
-/-- Setting every left variable to one commutes with reading polynomial coefficients as
+/-- Evaluating the left variables at units commutes with reading polynomial coefficients as
 Laurent polynomials. -/
-theorem toLaurent_aeval_one (q : LaurentRing (MvPolynomial J R) K) :
-    MvPolynomial.toLaurent (aeval (fun _ : K ↦ (1 : (MvPolynomial J R)ˣ)) q) =
-      aeval (fun _ : K ↦ (1 : (LaurentRing R J)ˣ))
+theorem toLaurent_aeval (x : K → (MvPolynomial J R)ˣ) (q : LaurentRing (MvPolynomial J R) K) :
+    MvPolynomial.toLaurent (aeval x q) =
+      aeval (fun k ↦ Units.map
+          ((MvPolynomial.toLaurent : MvPolynomial J R →ₐ[R] LaurentRing R J) :
+            MvPolynomial J R →* LaurentRing R J) (x k))
         (mapAlgHom (K →₀ ℤ) MvPolynomial.toLaurent q) := by
   induction q using AddMonoidAlgebra.induction_linear with
   | zero => simp
   | add x y hx hy => simp [hx, hy]
-  | single a p => simp [mapAlgHom_single, aeval_single]
+  | single a p => simp [mapAlgHom_single, aeval_single, Finsupp.prod, ← map_zpow]
 
-/-- Setting the regrouped left variables to one evaluates a Laurent polynomial in `K ⊕ J` at one
-on `K` and at the variables on `J`. -/
-theorem aeval_one_sumAlgEquiv (p : LaurentRing R (K ⊕ J)) :
-    aeval (fun _ : K ↦ (1 : (LaurentRing R J)ˣ)) (sumAlgEquiv R K J p) =
-      aeval (Sum.elim (fun _ : K ↦ (1 : (LaurentRing R J)ˣ)) unitX) p := by
-  have h : ((aeval (R := LaurentRing R J) (fun _ : K ↦ (1 : (LaurentRing R J)ˣ))).restrictScalars
-      R).comp (sumAlgEquiv R K J).toAlgHom =
-      aeval (Sum.elim (fun _ : K ↦ (1 : (LaurentRing R J)ˣ)) unitX) := by
+/-- Evaluating the regrouped left variables at units `x` evaluates a Laurent polynomial in
+`K ⊕ J` at `x` on `K` and at the variables on `J`. -/
+theorem aeval_sumAlgEquiv (x : K → (LaurentRing R J)ˣ) (p : LaurentRing R (K ⊕ J)) :
+    aeval x (sumAlgEquiv R K J p) = aeval (Sum.elim x unitX) p := by
+  have h : ((aeval (R := LaurentRing R J) x).restrictScalars R).comp (sumAlgEquiv R K J).toAlgHom =
+      aeval (Sum.elim x unitX) := by
     apply algHom_ext
     rintro (i | j)
     · simp
