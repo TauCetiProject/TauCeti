@@ -75,8 +75,8 @@ theorem isVertexConnected_two_add (ear : G.Ear H) (he : ear.kind = .open)
     | @«open» hHG s t p hp hs ht hst hinter hedges =>
       set e₀ := Ear.open hHG p hp hs ht hst hinter hedges
       -- Follow the ear inside the enlarged graph towards one of its two ends.
-      let pA : e₀.add.Walk s t := p.transfer e₀.add_le fun f hf ↦
-        e₀.edges_toWalk_subset_edgeSet_add (by rw [Ear.toWalk_open]; exact hf)
+      let pA : e₀.add.Walk s t := p.transfer e₀.add_le fun _ ↦
+        mem_edgeSet_add_of_mem_edges_open hHG hp hs ht hst hinter hedges
       have hpA : pA.IsPath := (Walk.isPath_transfer _ p _).mpr hp
       have hwA : w ∈ pA.support := by
         rw [Walk.support_transfer]
@@ -105,35 +105,22 @@ private theorem isVertexConnected_two_add_of_encard_le_two (ear : G.Ear H)
     obtain ⟨f, hf⟩ := hH.adj_of_vertexSet_eq_pair hVH.symm hst
     -- The ear followed by `f` back to `s` is a cycle through every vertex of `e₀.add`.
     have hfG : G.IsLink f t s := (hf.mono hHG).symm
-    have hsp : s ∉ p.support.tail := by
-      have hp' := (Walk.isPath_def _).mp hp
-      rw [← p.cons_tail_support, List.nodup_cons] at hp'
-      exact hp'.1
     have hc : (p.append hfG.toWalk).IsCycle := hp.isCycle_append
       (hfG.isPath_toWalk_iff.mpr hst.symm)
-      (by simpa [IsLink.support_toWalk] using hsp)
+      (by simpa [IsLink.support_toWalk] using hp.start_notMem_support_tail)
       (by simpa [IsLink.edges_toWalk] using fun hfp ↦ hedges f hfp hf.edge_mem)
       (.inl (Nat.pos_of_ne_zero fun h ↦ hst (p.eq_of_length_eq_zero h)))
     let cA : e₀.add.Walk s s := (p.append hfG.toWalk).transfer e₀.add_le fun g hg ↦ by
       rw [Walk.edges_append, IsLink.edges_toWalk, List.mem_append, List.mem_singleton] at hg
       rcases hg with hg | rfl
-      · exact e₀.edges_toWalk_subset_edgeSet_add (by rw [Ear.toWalk_open]; exact hg)
+      · exact mem_edgeSet_add_of_mem_edges_open hHG hp hs ht hst hinter hedges hg
       · exact e₀.base_le_add.edgeSet_mono hf.edge_mem
     have hcA : cA.IsCycle := (Walk.isCycle_transfer _ _ _).mpr hc
     have hVc : V(e₀.add.walkGraph cA) = V(e₀.add) := by
       ext z
-      simp only [Walk.vertexSet_walkGraph, Set.mem_ofPred_eq, cA, Walk.support_transfer,
-        Walk.support_append, IsLink.support_toWalk, vertexSet_add, ← hVH, e₀, toGraph_open,
-        Set.mem_union, Set.mem_insert_iff, Set.mem_singleton_iff, List.mem_append]
-      constructor
-      · rintro (hz | hz)
-        · exact .inr hz
-        · simp only [List.tail_cons, List.mem_singleton] at hz
-          exact .inl (.inl hz)
-      · rintro ((rfl | rfl) | hz)
-        · exact .inl p.start_mem_support
-        · exact .inl p.end_mem_support
-        · exact .inl hz
+      simp only [cA, e₀, Walk.vertexSet_walkGraph, Walk.support_transfer, Walk.support_append,
+        IsLink.support_toWalk, vertexSet_add, toGraph_open, ← hVH]
+      grind [p.start_mem_support, p.end_mem_support]
     refine IsVertexConnected.mono hcA.walkGraph_le hVc
       (hcA.isVertexConnected_two_walkGraph_iff.mpr ?_)
     have h := hcA.encard_vertexSet_walkGraph

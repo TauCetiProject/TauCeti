@@ -519,10 +519,8 @@ theorem Connected.adj_of_vertexSet_eq_pair (hG : G.Connected) {x y : α} (hV : V
   | nil => exact absurd rfl hxy
   | @cons _ z _ e he q =>
     -- The first edge of a path leaves `x`, so it ends at the only other vertex `y`.
-    have hzx : z ≠ x := fun h ↦ by
-      have hp' := (Walk.isPath_def _).mp hp
-      rw [Walk.support_cons, List.nodup_cons] at hp'
-      exact hp'.1 (h ▸ q.start_mem_support)
+    have hzx : z ≠ x := fun h ↦
+      hp.start_notMem_support_tail (by simpa [h] using q.start_mem_support)
     have hz : z ∈ ({x, y} : Set α) := hV ▸ he.right_mem
     rcases hz with rfl | rfl
     · exact absurd rfl hzx
