@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.Incompressible.MildSolution.Kato
 public import TauCeti.Analysis.PDE.Incompressible.OseenKernel.Semigroup
-import TauCeti.Topology.ContinuousOn.IntervalPaste
+import TauCeti.Topology.Order.Interval.Basic
 
 /-!
 # Restarting the Navier–Stokes mild equation at positive times
@@ -131,8 +131,8 @@ theorem IsNavierStokesMildSolution.restart {p₀ : ℝ≥0∞} [Fact (1 ≤ p₀
   have H := heat_mild_endpoint (hr := hr) hν.le hh.1.le hu hτ
   have he := Lp.ext ((hu.add_oseenDuhamel_ae_eq ht).trans H.symm)
   rw [hsplit, map_add] at he
-  rw [← add_assoc, add_right_comm] at he
-  exact eq_sub_iff_add_eq.mpr (add_right_cancel he)
+  apply eq_sub_iff_add_eq.mpr
+  linear_combination (norm := abel) he
 
 /-- Any Kato solution starting from the value at a positive time agrees with the translated
 original solution for their common remaining lifetime. -/
@@ -162,7 +162,7 @@ theorem IsNavierStokesMildSolution.eqOn_restart {p₀ : ℝ≥0∞} [Fact (1 ≤
 
 /-- Splicing a continuous restarted solution to a Kato path preserves its weighted continuity.
 The original datum may be in any finite-exponent Lebesgue space. -/
-theorem IsNavierStokesMildSolution.exists_continuation_of_restart_weighted
+theorem IsNavierStokesMildSolution.piecewise_restart_weighted
     {p₀ : ℝ≥0∞} [Fact (1 ≤ p₀)] {hp₀ : p₀ ≠ ∞}
     {ν τ T : ℝ} (hr : r ≠ ∞) (hd : (Module.finrank ℝ E : ℝ≥0∞) = p)
     (hν : 0 < ν) (hτ : 0 < τ)
@@ -171,10 +171,11 @@ theorem IsNavierStokesMildSolution.exists_continuation_of_restart_weighted
     (cu : ContinuousOn (fun s ↦ s ^ (1 / 4 : ℝ) • u s) (Icc 0 τ))
     (hv : IsNavierStokesMildSolution p hr ν T (u τ) v) (cv : ContinuousOn v (Icc 0 T))
     (hv₀ : v 0 = u τ) :
-    ∃ z, IsNavierStokesMildSolution p hp₀ ν (τ + T) a z ∧
+    let z := (Iic τ).piecewise u fun t ↦ v (t - τ)
+    IsNavierStokesMildSolution p hp₀ ν (τ + T) a z ∧
       ContinuousOn (fun s ↦ s ^ (1 / 4 : ℝ) • z s) (Icc 0 (τ + T)) ∧
       EqOn z u (Icc 0 τ) ∧ ∀ h ∈ Icc 0 T, z (τ + h) = v h := by
-  let z (t : ℝ) := if t ≤ τ then u t else v (t - τ)
+  intro z
   have he : EqOn z u (Icc 0 τ) := fun t ht ↦ ite_eq_left ht.2
   have hs (h : ℝ) (hh : h ∈ Icc 0 T) : z (τ + h) = v h := by
     rcases hh.1.eq_or_lt with rfl | hh'
@@ -185,7 +186,7 @@ theorem IsNavierStokesMildSolution.exists_continuation_of_restart_weighted
     refine (continuousOn_piecewise_Iic_add cu (cr.smul cv) (by simp [hv₀])).congr ?_
     intro t _
     by_cases h : t ≤ τ <;> simp [z, Set.piecewise, h]
-  refine ⟨z, (isNavierStokesMildSolution_iff hp₀).2 ?_, cw, he, hs⟩
+  refine ⟨(isNavierStokesMildSolution_iff hp₀).2 ?_, cw, he, hs⟩
   intro t ht
   by_cases htτ : t ≤ τ
   · have hpre := he.mono (Icc_subset_Icc_right htτ)
@@ -212,24 +213,37 @@ theorem IsNavierStokesMildSolution.exists_continuation_of_restart_weighted
       (oseenDuhamel (ENNReal.HolderTriple.le r r p) ν z z t)] with x hx hsum
     exact eq_sub_iff_add_eq.mpr (hsum.symm.trans hx)
 
-/-- Splicing continuous subcritical paths also preserves ordinary continuity at time zero. -/
-theorem IsNavierStokesMildSolution.exists_continuation_of_restart
+/-- Splicing a continuous restarted solution to a Kato path preserves its weighted continuity.
+The original datum may be in any finite-exponent Lebesgue space. -/
+theorem IsNavierStokesMildSolution.exists_continuation_of_restart_weighted
+    {p₀ : ℝ≥0∞} [Fact (1 ≤ p₀)] {hp₀ : p₀ ≠ ∞}
     {ν τ T : ℝ} (hr : r ≠ ∞) (hd : (Module.finrank ℝ E : ℝ≥0∞) = p)
     (hν : 0 < ν) (hτ : 0 < τ)
-    {a : Lp E r (volume : Measure E)} {u v : ℝ → Lp E r (volume : Measure E)}
-    (hu : IsNavierStokesMildSolution p hr ν τ a u) (cu : ContinuousOn u (Icc 0 τ))
+    {a : Lp E p₀ (volume : Measure E)} {u v : ℝ → Lp E r (volume : Measure E)}
+    (hu : IsNavierStokesMildSolution p hp₀ ν τ a u)
+    (cu : ContinuousOn (fun s ↦ s ^ (1 / 4 : ℝ) • u s) (Icc 0 τ))
     (hv : IsNavierStokesMildSolution p hr ν T (u τ) v) (cv : ContinuousOn v (Icc 0 T))
     (hv₀ : v 0 = u τ) :
-    ∃ z, IsNavierStokesMildSolution p hr ν (τ + T) a z ∧ ContinuousOn z (Icc 0 (τ + T)) ∧
+    ∃ z, IsNavierStokesMildSolution p hp₀ ν (τ + T) a z ∧
+      ContinuousOn (fun s ↦ s ^ (1 / 4 : ℝ) • z s) (Icc 0 (τ + T)) ∧
+      EqOn z u (Icc 0 τ) ∧ ∀ h ∈ Icc 0 T, z (τ + h) = v h :=
+  ⟨_, hu.piecewise_restart_weighted hr hd hν hτ cu hv cv hv₀⟩
+
+/-- Splicing two continuous mild solutions gives a solution continuous throughout the combined
+interval, including the joining time. The initial datum may have any finite exponent. -/
+theorem IsNavierStokesMildSolution.exists_continuation_of_restart
+    {p₀ : ℝ≥0∞} [Fact (1 ≤ p₀)] {hp₀ : p₀ ≠ ∞}
+    {ν τ T : ℝ} (hr : r ≠ ∞) (hd : (Module.finrank ℝ E : ℝ≥0∞) = p)
+    (hν : 0 < ν) (hτ : 0 < τ)
+    {a : Lp E p₀ (volume : Measure E)} {u v : ℝ → Lp E r (volume : Measure E)}
+    (hu : IsNavierStokesMildSolution p hp₀ ν τ a u) (cu : ContinuousOn u (Icc 0 τ))
+    (hv : IsNavierStokesMildSolution p hr ν T (u τ) v) (cv : ContinuousOn v (Icc 0 T))
+    (hv₀ : v 0 = u τ) :
+    ∃ z, IsNavierStokesMildSolution p hp₀ ν (τ + T) a z ∧ ContinuousOn z (Icc 0 (τ + T)) ∧
       EqOn z u (Icc 0 τ) ∧ ∀ h ∈ Icc 0 T, z (τ + h) = v h := by
   have cr : Continuous (fun t : ℝ ↦ t ^ (1 / 4 : ℝ)) := by fun_prop
-  obtain ⟨z, hz, _, he, hs⟩ :=
-    hu.exists_continuation_of_restart_weighted hr hd hν hτ (cr.continuousOn.smul cu) hv cv hv₀
-  refine ⟨z, hz, (continuousOn_piecewise_Iic_add cu cv hv₀).congr ?_, he, hs⟩
-  intro t ht
-  by_cases h : t ≤ τ
-  · simpa [Set.piecewise, h] using he ⟨ht.1, h⟩
-  · have ht' : t - τ ∈ Icc 0 T := ⟨by linarith, by linarith [ht.2]⟩
-    simpa [Set.piecewise, h] using hs (t - τ) ht'
+  obtain ⟨hz, _, he, hs⟩ := hu.piecewise_restart_weighted hr hd hν hτ
+    (cr.continuousOn.smul cu) hv cv hv₀
+  exact ⟨_, hz, continuousOn_piecewise_Iic_add cu cv hv₀, he, hs⟩
 
 end TauCeti

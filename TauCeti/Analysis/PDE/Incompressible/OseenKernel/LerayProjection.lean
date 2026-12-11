@@ -286,4 +286,17 @@ theorem coeFn_lerayProjection_heatSemigroup_eq_oseenKernel_convolution {t : ℝ�
     ((heatSemigroup_ae_eq_convolution_coeFn ENNReal.ofNat_ne_top ht f).trans (.of_forall ?_))
   exact heatKernel_convolution_eq_integral_apply_gradient ht' one_le_two hF (Lp.memLp f) hdiv
 
+/-- At positive time, Oseen convolution on a tensor field with square-integrable weak
+divergence equals the projected heat evolution of that divergence. -/
+theorem oseenConvolutionL_eq_lerayProjection_heatSemigroup {t : ℝ≥0} (ht : t ≠ 0)
+    {F : E → E →L[ℝ] E} (hF : MemLp F 2 volume) (f : Lp E 2 (volume : Measure E))
+    (hdiv : ∀ a, HasWeakDivergenceOn volume ⊤ (fun x ↦ adjoint (F x) a) fun x ↦ ⟪a, f x⟫) :
+    oseenConvolutionL (le_refl 2) t (hF.toLp F) =
+      lerayProjection volume (heatSemigroup ENNReal.ofNat_ne_top t f) := by
+  have ht' : 0 < (t : ℝ) := NNReal.coe_pos.2 (pos_iff_ne_zero.2 ht)
+  apply Lp.ext
+  refine (coeFn_oseenConvolutionL _ ht' _).trans ?_
+  rw [convolution_congr _ .rfl hF.coeFn_toLp]
+  exact (coeFn_lerayProjection_heatSemigroup_eq_oseenKernel_convolution ht hF f hdiv).symm
+
 end TauCeti

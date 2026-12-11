@@ -8,8 +8,7 @@ module
 public import TauCeti.Analysis.PDE.Incompressible.OseenKernel.LerayProjection
 public import TauCeti.Analysis.PDE.Incompressible.OseenKernel.Convolution
 import TauCeti.Analysis.PDE.Incompressible.LerayProjection.Commute
-import Mathlib.Analysis.Distribution.SchwartzSpace.Deriv
-import Mathlib.Analysis.InnerProductSpace.Trace
+import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.Matrix
 
 /-!
 # Evolution of the Oseen operator under the heat semigroup
@@ -30,19 +29,6 @@ open scoped RealInnerProductSpace ENNReal NNReal Convolution SchwartzMap
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E]
 
-/-- In the Hilbert space, Oseen convolution on a tensor field with square-integrable weak
-divergence equals the projected heat evolution of that divergence. -/
-theorem oseenConvolutionL_eq_lerayProjection_heatSemigroup {t : ℝ≥0} (ht : t ≠ 0)
-    {F : E → E →L[ℝ] E} (hF : MemLp F 2 volume) (f : Lp E 2 (volume : Measure E))
-    (hdiv : ∀ a, HasWeakDivergenceOn volume ⊤ (fun x ↦ adjoint (F x) a) fun x ↦ ⟪a, f x⟫) :
-    oseenConvolutionL (le_refl 2) t (hF.toLp F) =
-      lerayProjection volume (heatSemigroup ENNReal.ofNat_ne_top t f) := by
-  have ht' : 0 < (t : ℝ) := NNReal.coe_pos.2 (pos_iff_ne_zero.2 ht)
-  apply Lp.ext
-  refine (coeFn_oseenConvolutionL _ ht' _).trans ?_
-  rw [convolution_congr _ .rfl hF.coeFn_toLp]
-  exact (coeFn_lerayProjection_heatSemigroup_eq_oseenKernel_convolution ht hF f hdiv).symm
-
 /-- The heat semigroup advances the Oseen time on tensor fields with square-integrable weak
 divergence. -/
 private theorem heatSemigroup_oseenConvolutionL_of_hasWeakDivergenceOn
@@ -59,34 +45,13 @@ private theorem heatSemigroup_oseenConvolutionL_of_hasWeakDivergenceOn
   exact ((heatSemigroup (p := 2) ENNReal.ofNat_ne_top).toStronglyContinuousSemigroup.map_add_apply
     s t f).symm
 
-private theorem exists_hasWeakDivergenceOn_adjoint_schwartz (F : 𝓢(E, E →L[ℝ] E)) :
-    ∃ f : Lp E 2 (volume : Measure E),
-      ∀ a, HasWeakDivergenceOn volume ⊤ (fun x ↦ adjoint (F x) a) fun x ↦ ⟪a, f x⟫ := by
-  let e := stdOrthonormalBasis ℝ E
-  let D := SchwartzMap.fderivCLM ℝ E (E →L[ℝ] E) F
-  let d : 𝓢(E, E) := ∑ i, SchwartzMap.evalCLM ℝ E E (e i)
-    (SchwartzMap.evalCLM ℝ E (E →L[ℝ] E) (e i) D)
-  refine ⟨d.toLp 2 volume, fun a ↦ ?_⟩
-  let L : (E →L[ℝ] E) →L[ℝ] E := (apply ℝ E a).comp
-    (adjoint : (E →L[ℝ] E) ≃ₗᵢ[ℝ] (E →L[ℝ] E)).toContinuousLinearEquiv.toContinuousLinearMap
-  have h := (L.contDiff.comp (F.smooth 1)).contDiffOn
-    |>.hasWeakDivergenceOn (μ := (volume : Measure E)) (Ω := ⊤)
-  refine h.congr_ae .rfl ?_
-  rw [TopologicalSpace.Opens.coe_top, Measure.restrict_univ]
-  filter_upwards [d.coeFn_toLp 2 (volume : Measure E)] with x hx
-  rw [hx, fderiv_comp x L.differentiableAt F.differentiableAt, L.fderiv,
-    LinearMap.trace_eq_sum_inner _ e]
-  simp [d, D, L, inner_sum, SchwartzMap.evalCLM_apply_apply, SchwartzMap.fderivCLM_apply,
-    adjoint_inner_right, real_inner_comm]
-
 private theorem oseenConvolutionL_schwartz_ae_eq {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)]
     (hpq : p ≤ q) {t : ℝ≥0} (ht : t ≠ 0) (F : 𝓢(E, E →L[ℝ] E)) :
     oseenConvolutionL hpq t (F.toLp p volume) =ᵐ[volume]
       oseenConvolutionL (le_refl 2) t ((F.memLp 2 volume).toLp F) := by
-  have ht' : 0 < (t : ℝ) := NNReal.coe_pos.2 (pos_iff_ne_zero.2 ht)
-  refine (coeFn_oseenConvolutionL _ ht' _).trans ?_
-  rw [convolution_congr _ .rfl ((F.coeFn_toLp p volume).trans (F.coeFn_toLp 2 volume).symm)]
-  exact (coeFn_oseenConvolutionL _ ht' _).symm
+  exact oseenConvolutionL_ae_eq_of_ae_eq hpq (le_refl 2)
+    (NNReal.coe_pos.2 (pos_iff_ne_zero.2 ht))
+    ((F.coeFn_toLp p volume).trans (F.coeFn_toLp 2 volume).symm)
 
 /-- **Heat evolution of Oseen convolution.** For every matrix field in `Lᵖ`,
 `1 ≤ p ≤ q < ∞`, heat evolution for time `s` of the Oseen convolution at positive time
@@ -100,7 +65,7 @@ theorem heatSemigroup_oseenConvolutionL {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fac
   refine (SchwartzMap.denseRange_toLpCLM (F := E →L[ℝ] E) (μ := (volume : Measure E))
     (ne_top_of_le_ne_top hq hpq)).induction_on F (isClosed_eq (by fun_prop) (by fun_prop)) ?_
   intro G
-  obtain ⟨f, hf⟩ := exists_hasWeakDivergenceOn_adjoint_schwartz G
+  obtain ⟨f, hf⟩ := G.exists_hasWeakDivergenceOn_adjoint_apply
   have h := heatSemigroup_oseenConvolutionL_of_hasWeakDivergenceOn s ht (G.memLp 2 volume) f hf
   apply Lp.ext
   refine (heatSemigroup_ae_eq_of_ae_eq hq ENNReal.ofNat_ne_top s

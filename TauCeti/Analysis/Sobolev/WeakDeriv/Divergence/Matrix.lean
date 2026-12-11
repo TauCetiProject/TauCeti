@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.HilbertSchmidt.Inner
 public import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.Basic
+public import Mathlib.Analysis.Distribution.SchwartzSpace.Deriv
 import Mathlib.Analysis.InnerProductSpace.Trace
 import Mathlib.Analysis.Normed.Lp.SmoothApprox
 import Mathlib.MeasureTheory.Function.SimpleFuncDenseLp
@@ -144,6 +145,21 @@ theorem _root_.ContDiffOn.hasWeakDivergenceOn_adjoint_apply [μ.IsAddHaarMeasure
   simp only [L, coe_comp, Function.comp_apply, ContinuousLinearEquiv.coe_coe, starL'_apply,
     apply_apply, star_eq_adjoint, adjoint_inner_right, coe_coe]
   exact real_inner_comm _ _
+
+open scoped SchwartzMap in
+/-- Every Schwartz matrix field has a square-integrable weak row divergence. -/
+theorem _root_.SchwartzMap.exists_hasWeakDivergenceOn_adjoint_apply (F : 𝓢(E, E →L[ℝ] E)) :
+    ∃ f : Lp E 2 (volume : Measure E),
+      ∀ a, HasWeakDivergenceOn volume ⊤ (fun x ↦ adjoint (F x) a) fun x ↦ ⟪a, f x⟫_ℝ := by
+  let e := stdOrthonormalBasis ℝ E
+  let D := SchwartzMap.fderivCLM ℝ E (E →L[ℝ] E) F
+  let d : 𝓢(E, E) := ∑ i, SchwartzMap.evalCLM ℝ E E (e i)
+    (SchwartzMap.evalCLM ℝ E (E →L[ℝ] E) (e i) D)
+  refine ⟨d.toLp 2 volume, fun a ↦ ?_⟩
+  refine ((F.smooth 1).contDiffOn.hasWeakDivergenceOn_adjoint_apply e a).congr_ae .rfl ?_
+  rw [TopologicalSpace.Opens.coe_top, Measure.restrict_univ]
+  filter_upwards [d.coeFn_toLp 2 (volume : Measure E)] with x hx
+  simp [hx, d, D, SchwartzMap.evalCLM_apply_apply, SchwartzMap.fderivCLM_apply]
 
 variable [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDimensional ℝ F]
 

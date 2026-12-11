@@ -297,16 +297,18 @@ theorem IsNavierStokesMildSolution.eqOn {p₀ : ℝ≥0∞} [Fact (1 ≤ p₀)] 
   have heq (w : ℝ → Lp E r (volume : Measure E)) (hw : IsNavierStokesMildSolution p hp ν T u₀ w)
       (t : ℝ) (ht : t ∈ Ioc 0 T) : w t + oseenDuhamel hpr ν w w t = U t :=
     Lp.ext ((hw.add_oseenDuhamel_ae_eq ht).trans (hu.add_oseenDuhamel_ae_eq ht).symm)
+  have eqIntegral (w : ℝ → Lp E r (volume : Measure E))
+      (hw : IsNavierStokesMildSolution p hp ν T u₀ w)
+      (t : ℝ) (ht : t ∈ Ioc 0 T) : w t = U t +
+        ∫ s in 0..t, oseenConvolutionL hpr (ν * (t - s)) ((-tensorLpL p) (w s) (w s)) := by
+    simpa only [neg_apply, map_neg, intervalIntegral.integral_neg, sub_eq_add_neg, oseenDuhamel_def]
+      using eq_sub_of_add_eq (heq w hw t ht)
   obtain ⟨C, -, hS⟩ := exists_oseenConvolutionL_mul_bounds E p r hd
   obtain ⟨⟨hSr, hSCr⟩, -⟩ := hS hν
   apply eqOn_of_eq_add_integral_clm_apply_bilin (U := U) (B := -tensorLpL p)
     (by norm_num) (by norm_num) hSr hSCr hu' hv'
-  all_goals
-    intro t ht
-    simp only [neg_apply, map_neg, intervalIntegral.integral_neg, ← oseenDuhamel_def,
-      ← sub_eq_add_neg]
-    apply eq_sub_of_add_eq
-    first | exact heq u hu t ht | exact heq v hv t ht
+  · exact eqIntegral u hu
+  · exact eqIntegral v hv
 
 variable (E p r) in
 /-- **Kato's theorem for small data.** Let `p = d`, the dimension of `E`, and `r = 2d`. There is a

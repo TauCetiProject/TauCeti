@@ -123,6 +123,16 @@ theorem coeFn_oseenConvolutionL (hpq : p ≤ q) (ht : 0 < t)
   rw [oseenConvolutionL_of_pos hpq ht]
   exact MemLp.coeFn_convolutionLpL _ _ _ F
 
+/-- Oseen convolution at positive time agrees across exponents on almost-everywhere equal
+input fields. -/
+theorem oseenConvolutionL_ae_eq_of_ae_eq {p' q' : ℝ≥0∞} [Fact (1 ≤ p')] [Fact (1 ≤ q')]
+    (hpq : p ≤ q) (hpq' : p' ≤ q') (ht : 0 < t)
+    {F : Lp (E →L[ℝ] E) p (volume : Measure E)} {G : Lp (E →L[ℝ] E) p' (volume : Measure E)}
+    (h : F =ᵐ[volume] G) : oseenConvolutionL hpq t F =ᵐ[volume] oseenConvolutionL hpq' t G := by
+  refine (coeFn_oseenConvolutionL hpq ht F).trans ?_
+  rw [convolution_congr _ .rfl h]
+  exact (coeFn_oseenConvolutionL hpq' ht G).symm
+
 /-- **The `Lᵖ`–`L^q` estimate for `e^{tΔ} ℙ div`, for the operator norm.** There is a constant `C`,
 independent of `t`, `p` and `q`, such that the norm of `F ↦ O_t ⋆ F` from `Lᵖ` to `L^q` is at most
 `C t^(-1/2 - (d/2)(1/p - 1/q))` for all `t > 0` and `1 ≤ p ≤ q ≤ ∞`. -/
