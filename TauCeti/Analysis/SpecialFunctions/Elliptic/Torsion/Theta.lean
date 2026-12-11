@@ -142,6 +142,11 @@ private theorem analyticAt_multTheta_mul_neg_pow (q : ℂ) {t : ℂ} (ht : t ≠
   filter_upwards [isOpen_compl_singleton.mem_nhds ht] with w (hw' : w ≠ 0)
   exact (multTheta_eq_zero_of_one_le_norm hq (hw hw')).symm
 
+/-- The denominator `w ↦ Θ_q(-w^N)` of the theta quotient is analytic at every `t ≠ 0`. -/
+private theorem analyticAt_multTheta_neg_pow (q : ℂ) {t : ℂ} (ht : t ≠ 0) (N : ℕ) :
+    AnalyticAt ℂ (fun w : ℂ ↦ multTheta q (-w ^ N)) t := by
+  simpa only [one_mul] using analyticAt_multTheta_mul_neg_pow q ht 1 N
+
 /-- **The theta quotient is meromorphic on `ℂˣ`**. (For `1 ≤ ‖q‖` it vanishes there.) -/
 theorem meromorphicOn_thetaQuotient (q : ℂ) (N : ℕ) (m : ℤ) (a : ℂ) :
     MeromorphicOn (thetaQuotient q N m a) {0}ᶜ := by
@@ -149,7 +154,7 @@ theorem meromorphicOn_thetaQuotient (q : ℂ) (N : ℕ) (m : ℤ) (a : ℂ) :
   rw [thetaQuotient_eq_mul_div]
   exact (analyticAt_id.zpow ht).meromorphicAt.mul
     ((analyticAt_multTheta_mul_neg_pow q ht a⁻¹ N).meromorphicAt.div
-      (by simpa using (analyticAt_multTheta_mul_neg_pow q ht 1 N).meromorphicAt))
+      (analyticAt_multTheta_neg_pow q ht N).meromorphicAt)
 
 open Classical in
 /-- For `‖q‖ < 1`, `N ≠ 0` and `t ≠ 0`, the order of `w ↦ Θ_q(a⁻¹ (-w^N))` at `t` is `1` if
@@ -176,6 +181,15 @@ private theorem meromorphicOrderAt_multTheta_inv_mul_neg_pow {q a t : ℂ} (hq :
   simp only [hk]
 
 open Classical in
+/-- For `‖q‖ < 1`, `N ≠ 0` and `t ≠ 0`, the order of the denominator `w ↦ Θ_q(-w^N)` of the theta
+quotient at `t` is `1` if `t^N ∈ q^ℤ` and `0` otherwise. -/
+private theorem meromorphicOrderAt_multTheta_neg_pow {q t : ℂ} (hq : ‖q‖ < 1) (ht : t ≠ 0)
+    {N : ℕ} (hN : N ≠ 0) :
+    meromorphicOrderAt (fun w : ℂ ↦ multTheta q (-w ^ N)) t =
+      if ∃ k : ℤ, t ^ N = q ^ k then (1 : ℤ) else 0 := by
+  simpa only [inv_one, one_mul] using meromorphicOrderAt_multTheta_inv_mul_neg_pow (a := 1) hq ht hN
+
+open Classical in
 /-- **The divisor of the theta quotient**: for `‖q‖ < 1` and `N ≠ 0`, the order of `g` at `t ≠ 0`
 is `1` if `t^N ∈ a q^ℤ`, minus `1` if `t^N ∈ q^ℤ`. -/
 theorem meromorphicOrderAt_thetaQuotient {q a t : ℂ} (hq : ‖q‖ < 1) (ht : t ≠ 0) {N : ℕ}
@@ -183,13 +197,12 @@ theorem meromorphicOrderAt_thetaQuotient {q a t : ℂ} (hq : ‖q‖ < 1) (ht : 
     meromorphicOrderAt (thetaQuotient q N m a) t =
       (((if ∃ k : ℤ, t ^ N = a * q ^ k then 1 else 0) -
         (if ∃ k : ℤ, t ^ N = q ^ k then 1 else 0) : ℤ) : WithTop ℤ) := by
-  have h₁ := meromorphicOrderAt_multTheta_inv_mul_neg_pow (a := 1) hq ht hN
-  simp only [inv_one, one_mul] at h₁
   rw [thetaQuotient_eq_mul_div, meromorphicOrderAt_mul_of_ne_zero (g := fun t : ℂ ↦ t ^ (-m))
       (analyticAt_id.zpow ht) (zpow_ne_zero _ ht),
     meromorphicOrderAt_div (analyticAt_multTheta_mul_neg_pow q ht a⁻¹ N).meromorphicAt
-      (by simpa using (analyticAt_multTheta_mul_neg_pow q ht 1 N).meromorphicAt),
-    meromorphicOrderAt_multTheta_inv_mul_neg_pow hq ht hN, h₁]
+      (analyticAt_multTheta_neg_pow q ht N).meromorphicAt,
+    meromorphicOrderAt_multTheta_inv_mul_neg_pow hq ht hN,
+    meromorphicOrderAt_multTheta_neg_pow hq ht hN]
   split_ifs <;> simp
 
 end Complex
