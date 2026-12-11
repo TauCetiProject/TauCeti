@@ -79,8 +79,8 @@ theorem linearAutoencoderLoss_def (X : Matrix (Fin n) ι ℝ)
 theorem linearAutoencoderLoss_eq_sum (X : Matrix (Fin n) ι ℝ)
     (q : Matrix (Fin p) (Fin n) ℝ × Matrix (Fin n) (Fin p) ℝ) :
     linearAutoencoderLoss X q = ∑ t, ∑ i, ((X - q.2 * q.1 * X) i t) ^ 2 := by
-  simp only [linearAutoencoderLoss_def, linearAutoencoder_apply, Matrix.sub_apply, mulVec,
-    dotProduct, Matrix.mul_apply]
+  simp only [linearAutoencoderLoss_def, linearAutoencoder_apply, Matrix.sub_apply,
+    mulVec_apply_eq_sum, Matrix.mul_apply]
 
 /-- The loss is the squared Frobenius norm `tr ((X - B A X) (X - B A X)ᴴ)` of the residual. -/
 theorem linearAutoencoderLoss_eq_trace (X : Matrix (Fin n) ι ℝ)
@@ -105,10 +105,9 @@ theorem hasDerivAt_linearAutoencoderLoss (X : Matrix (Fin n) ι ℝ)
     abel
   have hterm (a b c : ℝ) :
       HasDerivAt (fun s : ℝ => (a - s * b - s ^ 2 * c) ^ 2) (-2 * (b * a)) 0 := by
-    have h := (((hasDerivAt_mul_const b).const_sub a).fun_sub
-      ((hasDerivAt_pow 2 (0 : ℝ)).mul_const c)).fun_pow 2
-    convert h using 1
-    norm_num
+    refine ((((hasDerivAt_mul_const b).const_sub a).fun_sub
+      ((hasDerivAt_pow 2 (0 : ℝ)).mul_const c)).fun_pow 2).congr_deriv ?_
+    simp only [Nat.reduceSub, Nat.cast_ofNat]
     ring
   have hfun : (fun s : ℝ => linearAutoencoderLoss X (q + s • d)) =
       fun s => ∑ t, ∑ i, (R i t - s * L i t - s ^ 2 * Q i t) ^ 2 := by
@@ -116,8 +115,8 @@ theorem hasDerivAt_linearAutoencoderLoss (X : Matrix (Fin n) ι ℝ)
     rw [linearAutoencoderLoss_eq_sum, hres]
     simp only [Matrix.sub_apply, Matrix.smul_apply, smul_eq_mul]
   rw [hfun]
-  convert HasDerivAt.fun_sum fun t _ => HasDerivAt.fun_sum fun i _ =>
-    hterm (R i t) (L i t) (Q i t) using 1
+  refine (HasDerivAt.fun_sum fun t _ => HasDerivAt.fun_sum fun i _ =>
+    hterm (R i t) (L i t) (Q i t)).congr_deriv ?_
   rw [trace, Finset.mul_sum, Finset.sum_comm]
   simp only [diag_apply, Matrix.mul_apply, conjTranspose_apply, star_trivial, Finset.mul_sum]
 
