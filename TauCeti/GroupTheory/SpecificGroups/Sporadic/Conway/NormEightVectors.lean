@@ -109,14 +109,20 @@ private theorem exists_mem_apply_zero_eq (hN : monomialSubgroup ≤ K)
   let m : Fin 12 → ZMod 2 := ![if 0 < x q then 1 else 0, if x p₁ < 0 then 1 else 0,
     if x p₂ < 0 then 1 else 0, if x p₃ < 0 then 1 else 0, 0, 0, 0, 0, 0, 0, 0, 0]
   have hc : Fin.append m (m ᵥ* block) ∈ BinaryGolay.code := mem_code_iff.mpr ⟨m, rfl⟩
-  have hc0 : Fin.append m (m ᵥ* block) 0 = if 0 < x q then 1 else 0 :=
-    Fin.append_left m _ 0
-  have hc1 : Fin.append m (m ᵥ* block) 1 = if x p₁ < 0 then 1 else 0 :=
-    Fin.append_left m _ 1
-  have hc2 : Fin.append m (m ᵥ* block) 2 = if x p₂ < 0 then 1 else 0 :=
-    Fin.append_left m _ 2
-  have hc3 : Fin.append m (m ᵥ* block) 3 = if x p₃ < 0 then 1 else 0 :=
-    Fin.append_left m _ 3
+  -- The systematic encoding repeats the message on the first twelve coordinates: the coordinate
+  -- `k : Fin 24` with `k < 12` is `Fin.castAdd 12 k`, and there the codeword is the entry `m k`.
+  have hc0 : Fin.append m (m ᵥ* block) 0 = if 0 < x q then 1 else 0 := by
+    rw [show (0 : Fin 24) = Fin.castAdd 12 0 from rfl, Fin.append_left]
+    simp only [m, Matrix.cons_val]
+  have hc1 : Fin.append m (m ᵥ* block) 1 = if x p₁ < 0 then 1 else 0 := by
+    rw [show (1 : Fin 24) = Fin.castAdd 12 1 from rfl, Fin.append_left]
+    simp only [m, Matrix.cons_val]
+  have hc2 : Fin.append m (m ᵥ* block) 2 = if x p₂ < 0 then 1 else 0 := by
+    rw [show (2 : Fin 24) = Fin.castAdd 12 2 from rfl, Fin.append_left]
+    simp only [m, Matrix.cons_val]
+  have hc3 : Fin.append m (m ᵥ* block) 3 = if x p₃ < 0 then 1 else 0 := by
+    rw [show (3 : Fin 24) = Fin.castAdd 12 3 from rfl, Fin.append_left]
+    simp only [m, Matrix.cons_val]
   -- The two sign rules.
   have hneg (y : ℚ) : -(if (if 0 < y then (1 : ZMod 2) else 0) = 0 then y else -y) = |y| := by
     by_cases hy : 0 < y
@@ -271,17 +277,14 @@ private theorem exists_mem_apply_eq_baseVector_of_mem_leechOctadPairVectors {a :
   refine exists_mem_apply_eq_baseVector_of_add_eq_ten hN hξ
     (leechOctadPairVectors_subset_leechNormEightVectors ha) (S := univ.filter fun k ↦ c k ≠ 0)
     (by omega) (q := i) (by simp [hi]) (v := 4) (w := 2) ?_ (fun p hp ↦ ?_) (by norm_num)
-  · have h0 : leechOctadVector c d i = 0 := by
-      rw [← abs_eq_zero, abs_leechOctadVector, hi, ZMod.val_zero, Nat.cast_zero, mul_zero]
-    rw [Pi.add_apply, h0, zero_add, leechPairVector_apply]
+  · rw [Pi.add_apply, leechOctadVector_eq_zero_iff.mpr hi, zero_add, leechPairVector_apply]
     rcases Int.units_eq_one_or s with rfl | rfl <;> simp
-  · have hp1 : c p = 1 := (c p).eq_zero_or_eq_one.resolve_left (mem_filter.mp hp).2
-    have hpi : p ≠ i := fun h ↦ by simp [h, hi] at hp1
-    have hpj : p ≠ j := fun h ↦ by simp [h, hj] at hp1
+  · have hp0 : c p ≠ 0 := (mem_filter.mp hp).2
+    have hpi : p ≠ i := fun h ↦ hp0 (by rw [h, hi])
+    have hpj : p ≠ j := fun h ↦ hp0 (by rw [h, hj])
     rw [Pi.add_apply, leechPairVector_apply]
     simp only [hpi, hpj, ↓reduceIte, add_zero]
-    rw [abs_leechOctadVector, hp1, ZMod.val_one]
-    norm_num
+    exact abs_leechOctadVector_of_ne_zero d hp0
 
 /-- A vector of shape `(±2¹², ±4, 0¹¹)` lies in the orbit of the base vector. -/
 private theorem exists_mem_apply_eq_baseVector_of_mem_leechDodecadVectors {a : Fin 24 → ℤ}
@@ -292,14 +295,12 @@ private theorem exists_mem_apply_eq_baseVector_of_mem_leechDodecadVectors {a : F
   refine exists_mem_apply_eq_baseVector_of_add_eq_ten hN hξ
     (leechDodecadVectors_subset_leechNormEightVectors ha) (S := univ.filter fun k ↦ c k ≠ 0)
     (by omega) (q := j) (by simp [hj]) (v := 4) (w := 2) ?_ (fun p hp ↦ ?_) (by norm_num)
-  · have h0 : leechOctadVector c d j = 0 := by
-      rw [← abs_eq_zero, abs_leechOctadVector, hj, ZMod.val_zero, Nat.cast_zero, mul_zero]
-    rw [Pi.add_apply, h0, zero_add, Pi.single_eq_same]
+  · rw [Pi.add_apply, leechOctadVector_eq_zero_iff.mpr hj, zero_add, Pi.single_eq_same]
     rcases Int.units_eq_one_or s with rfl | rfl <;> simp
-  · have hp1 : c p = 1 := (c p).eq_zero_or_eq_one.resolve_left (mem_filter.mp hp).2
-    have hpj : p ≠ j := fun h ↦ by simp [h, hj] at hp1
-    rw [Pi.add_apply, Pi.single_eq_of_ne hpj, add_zero, abs_leechOctadVector, hp1, ZMod.val_one]
-    norm_num
+  · have hp0 : c p ≠ 0 := (mem_filter.mp hp).2
+    have hpj : p ≠ j := fun h ↦ hp0 (by rw [h, hj])
+    rw [Pi.add_apply, Pi.single_eq_of_ne hpj, add_zero]
+    exact abs_leechOctadVector_of_ne_zero d hp0
 
 /-- A vector of norm `8` with a vanishing coordinate and three further coordinates `±2` lies in
 the orbit of the base vector: the fusion step carries it to a vector with the coordinate `3`,
@@ -333,10 +334,8 @@ private theorem exists_mem_apply_eq_baseVector_of_mem_leechTripledOctadVectors {
     (S := (univ.filter fun k ↦ c k ≠ 0).erase j)
     (by rw [card_erase_of_mem (by simpa using hj), hc8]; norm_num) (q := q)
     (fun h ↦ (mem_filter.mp (mem_of_mem_erase h)).2 hq0) ?_ fun p hp ↦ ?_
-  · rw [abs_mul, abs_leechOctadVector, hq0, ZMod.val_zero, Nat.cast_zero, mul_zero, mul_zero]
-  · have hp1 : c p = 1 :=
-      (c p).eq_zero_or_eq_one.resolve_left (mem_filter.mp (mem_of_mem_erase hp)).2
-    rw [abs_mul, abs_leechOctadVector, hp1, ZMod.val_one]
+  · rw [leechOctadVector_eq_zero_iff.mpr hq0, mul_zero, abs_zero]
+  · rw [abs_mul, abs_leechOctadVector_of_ne_zero d (mem_filter.mp (mem_of_mem_erase hp)).2]
     simp [ne_of_mem_erase hp]
 
 /-- A vector of shape `(±2¹⁶, 0⁸)` lies in the orbit of the base vector. -/
@@ -352,10 +351,8 @@ private theorem exists_mem_apply_eq_baseVector_of_mem_leechHexadecadVectors {a :
     (leechHexadecadVectors_subset_leechNormEightVectors ha) (S := univ.filter fun k ↦ c k ≠ 0)
     (by omega) hq ?_ fun p hp ↦ ?_
   · rw [mem_filter, not_and, not_not] at hq
-    rw [abs_leechOctadVector, hq (mem_univ q), ZMod.val_zero, Nat.cast_zero, mul_zero]
-  · rw [abs_leechOctadVector, (c p).eq_zero_or_eq_one.resolve_left (mem_filter.mp hp).2,
-      ZMod.val_one]
-    norm_num
+    rw [leechOctadVector_eq_zero_iff.mpr (hq (mem_univ q)), abs_zero]
+  · exact abs_leechOctadVector_of_ne_zero d (mem_filter.mp hp).2
 
 /-- A vector of shape `(±4⁴, 0²⁰)` lies in the orbit of the base vector: the fusion step carries
 it to a vector with the coordinate `6`, which has the shape `(±6, ±2⁷, 0¹⁶)`. -/
@@ -373,11 +370,9 @@ private theorem exists_mem_apply_eq_baseVector_of_mem_leechTetradVectors {a : Fi
     (by omega) hq (v := 0) (w := 4)
     (by
       rw [mem_filter, not_and, not_not] at hq
-      rw [abs_mul, abs_leechOctadVector, hq (mem_univ q), ZMod.val_zero, Nat.cast_zero, mul_zero,
-        mul_zero])
+      rw [leechOctadVector_eq_zero_iff.mpr (hq (mem_univ q)), mul_zero, abs_zero])
     fun p hp ↦ by
-      rw [abs_mul, abs_leechOctadVector,
-        (c p).eq_zero_or_eq_one.resolve_left (mem_filter.mp hp).2, ZMod.val_one]
+      rw [abs_mul, abs_leechOctadVector_of_ne_zero d (mem_filter.mp hp).2]
       norm_num
   have h6 : |a' 0| = 6 := by rw [show a' 0 = 6 by omega]; norm_num
   exact exists_mem_apply_eq_baseVector_of_apply_eq hg hga'

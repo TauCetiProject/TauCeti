@@ -771,20 +771,18 @@ theorem abs_apply_mem_of_mem_leechTetradVectors {a : Fin 24 → ℤ} (ha : a ∈
 theorem abs_apply_mem_of_mem_leechOctadPairVectors {a : Fin 24 → ℤ}
     (ha : a ∈ leechOctadPairVectors) (k : Fin 24) : |a k| ∈ ({0, 2, 4} : Set ℤ) := by
   obtain ⟨c, -, -, d, -, -, i, j, -, hi, hj, s, t, rfl⟩ := ha
-  have hoct := abs_leechOctadVector c d k
-  rcases (c k).eq_zero_or_eq_one with h | h
+  rcases eq_or_ne (c k) 0 with h | h
   · -- Off the octad the coordinate is that of the pair vector.
-    rw [h, ZMod.val_zero, Nat.cast_zero, mul_zero, abs_eq_zero] at hoct
-    rw [Pi.add_apply, hoct, zero_add, leechPairVector_apply]
+    rw [Pi.add_apply, leechOctadVector_eq_zero_iff.mpr h, zero_add, leechPairVector_apply]
     rcases Int.units_eq_one_or s with rfl | rfl <;> rcases Int.units_eq_one_or t with rfl | rfl <;>
       split_ifs <;> simp
   · -- On the octad the pair vector vanishes.
-    have hki : k ≠ i := fun hki ↦ by simp [hki, hi] at h
-    have hkj : k ≠ j := fun hkj ↦ by simp [hkj, hj] at h
+    have hki : k ≠ i := fun hki ↦ h (by rw [hki, hi])
+    have hkj : k ≠ j := fun hkj ↦ h (by rw [hkj, hj])
     rw [Pi.add_apply, leechPairVector_apply]
     simp only [hki, hkj, ↓reduceIte, add_zero]
-    rw [hoct, h]
-    simp [ZMod.val_one]
+    rw [abs_leechOctadVector_of_ne_zero d h]
+    simp
 
 /-- The coordinates of a vector of shape `(±6, ±2⁷, 0¹⁶)` are `0`, `±2` and `±6`. -/
 theorem abs_apply_mem_of_mem_leechTripledOctadVectors {a : Fin 24 → ℤ}
@@ -797,16 +795,14 @@ theorem abs_apply_mem_of_mem_leechTripledOctadVectors {a : Fin 24 → ℤ}
 theorem abs_apply_mem_of_mem_leechDodecadVectors {a : Fin 24 → ℤ}
     (ha : a ∈ leechDodecadVectors) (k : Fin 24) : |a k| ∈ ({0, 2, 4} : Set ℤ) := by
   obtain ⟨c, -, -, d, -, -, j, hj, s, rfl⟩ := ha
-  have hoct := abs_leechOctadVector c d k
-  rcases (c k).eq_zero_or_eq_one with h | h
+  rcases eq_or_ne (c k) 0 with h | h
   · -- Off the dodecad the coordinate is `0` or `±4`.
-    rw [h, ZMod.val_zero, Nat.cast_zero, mul_zero, abs_eq_zero] at hoct
-    rw [Pi.add_apply, hoct, zero_add, Pi.single_apply]
+    rw [Pi.add_apply, leechOctadVector_eq_zero_iff.mpr h, zero_add, Pi.single_apply]
     rcases Int.units_eq_one_or s with rfl | rfl <;> split_ifs <;> simp
   · -- On the dodecad the extra coordinate vanishes.
-    have hkj : k ≠ j := fun hkj ↦ by simp [hkj, hj] at h
-    rw [Pi.add_apply, Pi.single_eq_of_ne hkj, add_zero, hoct, h]
-    simp [ZMod.val_one]
+    have hkj : k ≠ j := fun hkj ↦ h (by rw [hkj, hj])
+    rw [Pi.add_apply, Pi.single_eq_of_ne hkj, add_zero, abs_leechOctadVector_of_ne_zero d h]
+    simp
 
 /-- The coordinates of a vector of shape `(±2¹⁶, 0⁸)` are `0` and `±2`. -/
 theorem abs_apply_mem_of_mem_leechHexadecadVectors {a : Fin 24 → ℤ}
