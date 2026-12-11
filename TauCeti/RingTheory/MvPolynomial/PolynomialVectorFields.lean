@@ -207,15 +207,16 @@ noncomputable def xDot [Fintype σ] : (σ → MvPolynomial σ R) →ₗ[R] MvPol
 /-- **Euler's identity**: `x · ∇q = k q` for `q` homogeneous of degree `k`. -/
 theorem _root_.MvPolynomial.IsHomogeneous.xDot_polyGradient [Fintype σ] {q : MvPolynomial σ R}
     {k : ℕ} (hq : q.IsHomogeneous k) : xDot (polyGradient q) = k • q := by
-  rw [xDot_apply]
-  exact hq.sum_X_mul_pderiv
+  simpa only [xDot_apply, polyGradient_apply] using hq.sum_X_mul_pderiv
 
 /-- The gradient takes polynomials of total degree at most `k + 1` to fields of total degree at
 most `k`. -/
 theorem map_polyGradient_restrictTotalDegree (k : ℕ) :
     (restrictTotalDegree σ R (k + 1)).map polyGradient ≤ polyFieldsTotalDegreeLE σ R k := by
   rintro _ ⟨p, hp, rfl⟩
-  exact mem_polyFieldsTotalDegreeLE.2 fun i ↦ (totalDegree_pderiv_le i p).trans
+  refine mem_polyFieldsTotalDegreeLE.2 fun i ↦ ?_
+  rw [polyGradient_apply]
+  exact (totalDegree_pderiv_le i p).trans
     (Nat.sub_le_iff_le_add.2 ((mem_restrictTotalDegree σ (k + 1) p).1 hp))
 
 /-- The product with the coordinate field maps the fields with components homogeneous of degree
@@ -294,7 +295,9 @@ theorem polyCurl_eq_zero_iff {v : Fin 3 → MvPolynomial (Fin 3) R} :
 /-- The curl of a gradient vanishes. -/
 @[simp] theorem polyCurl_polyGradient (p : MvPolynomial (Fin 3) R) :
     polyCurl (polyGradient p) = 0 :=
-  polyCurl_eq_zero_iff.2 fun i j ↦ pderiv_comm j i p
+  polyCurl_eq_zero_iff.2 fun i j ↦ by
+    simp only [polyGradient_apply]
+    exact pderiv_comm j i p
 
 /-- The divergence of a curl vanishes. -/
 -- Simplify the composition before polyDivergence_apply expands it into a sum.
@@ -331,7 +334,8 @@ theorem restrictTotalDegree_inf_ker_polyGradient (k : ℕ) :
   simp only [Submodule.mem_inf, LinearMap.mem_ker, mem_restrictTotalDegree, Nat.le_zero,
     totalDegree_eq_zero_iff_eq_C]
   refine ⟨fun ⟨_, h⟩ ↦ ?_, fun h ↦ ?_⟩
-  · have h' := eq_C_constantCoeff_of_forall_pderiv_eq_zero fun i ↦ congrFun h i
+  · have h' := eq_C_constantCoeff_of_forall_pderiv_eq_zero fun i ↦
+      (polyGradient_apply p i).symm.trans (congrFun h i)
     rw [constantCoeff_eq] at h'
     exact h'
   · rw [h]
