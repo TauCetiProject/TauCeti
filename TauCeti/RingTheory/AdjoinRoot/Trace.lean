@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.AdjoinRoot
+public import Mathlib.LinearAlgebra.Matrix.BilinearForm
 public import Mathlib.RingTheory.Trace.Defs
 public import TauCeti.LinearAlgebra.Matrix.Charpoly.Companion
+public import TauCeti.RingTheory.AdjoinRoot.Basic
 import Mathlib.LinearAlgebra.Charpoly.ToMatrix
 import TauCeti.LinearAlgebra.End.Prod
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Newton
@@ -51,6 +53,8 @@ for `g` running through the monic polynomials of a fixed large degree, vanish wh
 * `AdjoinRoot.trace_mk_X_sub_C`: `Tr_{X - c}(f) = f(c)`.
 * `AdjoinRoot.trace_mk_multiset_prod_X_sub_C`: `Tr_g(f) = ∑ f(a)` for `g = ∏ (X - a)`, over a
   multiset of roots.
+* `AdjoinRoot.traceForm_toMatrix_rootPowBasis`: the Gram matrix of the trace form in the basis
+  `1, root, …, root ^ (n - 1)` is the matrix of traces `Tr(root ^ (i + j))`.
 * `AdjoinRoot.trace_root_pow_sub_trace_root_pow`, `AdjoinRoot.trace_mk_sub_trace_mk`: the change
   of the traces under a change of the coefficient of `X ^ (e - r)`.
 
@@ -160,6 +164,15 @@ theorem trace_mk_multiset_prod_X_sub_C (s : Multiset R) (f : R[X]) :
     rw [Multiset.map_cons, Multiset.prod_cons,
       trace_mk_mul (monic_X_sub_C a) (monic_multiset_prod_of_monic _ _ fun b _ ↦ monic_X_sub_C b),
       trace_mk_X_sub_C, ih, Multiset.map_cons, Multiset.sum_cons]
+
+/-- The Gram matrix of the trace form of `AdjoinRoot g` in the basis `1, root, …, root ^ (n - 1)`
+of `AdjoinRoot.rootPowBasis` is the matrix of traces `Tr (root ^ (i + j))`. -/
+theorem traceForm_toMatrix_rootPowBasis {g : R[X]} (hg : g.Monic) {n : ℕ}
+    (hn : g.natDegree = n) (i j : Fin n) :
+    (Algebra.traceForm R (AdjoinRoot g)).toMatrix (rootPowBasis hg hn) i j =
+      Algebra.trace R (AdjoinRoot g) (mk g (X ^ ((i : ℕ) + j))) := by
+  rw [LinearMap.BilinForm.toMatrix_apply, rootPowBasis_apply, rootPowBasis_apply,
+    Algebra.traceForm_apply, ← pow_add, map_pow (mk g), mk_X]
 
 /-- **Newton's identities** for the traces `p_j = Tr(α ^ j)` in `AdjoinRoot g`, `g` monic of degree
 `e`: for `0 < r ≤ e`, the coefficients of `X ^ (e - i)` in `g` satisfy

@@ -17,9 +17,9 @@ import Mathlib.RingTheory.Complex
 import Mathlib.RingTheory.LocalRing.MaximalIdeal.Basic
 import Mathlib.RingTheory.Trace.Basic
 import Mathlib.Tactic.ComputeDegree
-import TauCeti.LinearAlgebra.Matrix.ToQuadraticForm
 import TauCeti.LinearAlgebra.QuadraticForm.Signature
-import TauCeti.RingTheory.AdjoinRoot.Trace
+public import TauCeti.RingTheory.AdjoinRoot.Trace
+import TauCeti.SetTheory.Cardinal.Finite
 
 /-!
 # Trace forms of small real algebras
@@ -58,38 +58,6 @@ open Polynomial Module Matrix AdjoinRoot
 
 namespace TauCeti.TraceFormExamples
 
-/-! ### Generalities -/
-
-/-- The basis `1, x, …, x ^ (n - 1)` of `ℝ[x] ⧸ (g)`, for `g` monic of degree `n`. -/
-noncomputable abbrev rootPowBasis {g : ℝ[X]} (hg : g.Monic) {n : ℕ} (hn : g.natDegree = n) :
-    Basis (Fin n) ℝ (AdjoinRoot g) :=
-  (powerBasis' hg).basis.reindex (finCongr hn)
-
-/-- The `i`-th member of `TauCeti.TraceFormExamples.rootPowBasis` is `x ^ i`. -/
-@[simp]
-theorem rootPowBasis_apply {g : ℝ[X]} (hg : g.Monic) {n : ℕ} (hn : g.natDegree = n) (i : Fin n) :
-    rootPowBasis hg hn i = root g ^ (i : ℕ) := by
-  rw [rootPowBasis, Basis.reindex_apply, PowerBasis.coe_basis, powerBasis'_gen]
-  exact congrArg (root g ^ ·) (finCongr_symm_apply_coe hn i)
-
-/-- The Gram matrix of the trace form of `ℝ[x] ⧸ (g)` in the basis of powers of `x` is the matrix
-of traces `Tr (x ^ (i + j))`. -/
-private theorem traceForm_toMatrix_rootPowBasis {g : ℝ[X]} (hg : g.Monic) {n : ℕ}
-    (hn : g.natDegree = n) (i j : Fin n) :
-    (Algebra.traceForm ℝ (AdjoinRoot g)).toMatrix (rootPowBasis hg hn) i j =
-      Algebra.trace ℝ (AdjoinRoot g) (mk g (X ^ ((i : ℕ) + j))) := by
-  rw [LinearMap.BilinForm.toMatrix_apply, rootPowBasis_apply, rootPowBasis_apply,
-    Algebra.traceForm_apply, ← pow_add, map_pow (mk g), mk_X]
-
-/-- If every member of `α` equals `a`, the members satisfying `P` are counted by whether `a`
-does. -/
-private theorem natCard_subtype_of_forall_eq {α : Type*} {a : α} (ha : ∀ b, b = a)
-    (P : α → Prop) [Decidable (P a)] : Nat.card {b // P b} = if P a then 1 else 0 := by
-  split_ifs with h
-  · exact Nat.card_eq_one_iff_exists.mpr ⟨⟨a, h⟩, fun b ↦ Subtype.ext (ha b)⟩
-  · have : IsEmpty {b // P b} := ⟨fun b ↦ h (ha b.val ▸ b.property)⟩
-    exact Nat.card_of_isEmpty
-
 /-! ### The complex numbers -/
 
 /-- In the basis `1, i` of `ℂ` over `ℝ` the trace form is `diag(2, -2)`. -/
@@ -101,14 +69,12 @@ theorem traceForm_toMatrix_basisOneI :
 
 /-- The trace form of `ℂ` over `ℝ` has one positive square. -/
 theorem sigPos_traceForm_complex : sigPos (Algebra.traceForm ℝ ℂ).toQuadraticMap = 1 := by
-  rw [← LinearMap.BilinForm.sigPos_toMatrix Complex.basisOneI, traceForm_toMatrix_basisOneI,
-    toQuadraticForm'_diagonal, QuadraticForm.sigPos_weightedSumSquares]
+  rw [LinearMap.BilinForm.sigPos_eq_ncard_of_toMatrix_eq_diagonal _ traceForm_toMatrix_basisOneI]
   exact Set.ncard_eq_one.mpr ⟨0, by ext i; fin_cases i <;> simp⟩
 
 /-- The trace form of `ℂ` over `ℝ` has one negative square. -/
 theorem sigNeg_traceForm_complex : sigNeg (Algebra.traceForm ℝ ℂ).toQuadraticMap = 1 := by
-  rw [← LinearMap.BilinForm.sigNeg_toMatrix Complex.basisOneI, traceForm_toMatrix_basisOneI,
-    toQuadraticForm'_diagonal, QuadraticForm.sigNeg_weightedSumSquares]
+  rw [LinearMap.BilinForm.sigNeg_eq_ncard_of_toMatrix_eq_diagonal _ traceForm_toMatrix_basisOneI]
   exact Set.ncard_eq_one.mpr ⟨1, by ext i; fin_cases i <;> simp⟩
 
 /-- The residue field of `ℂ` at its maximal ideal `0` is `ℂ`, of dimension `2` over `ℝ`. -/
@@ -117,20 +83,20 @@ private theorem finrank_quotient_maximalSpectrum_complex (𝔪 : MaximalSpectrum
   have h𝔪 : 𝔪.asIdeal = RingHom.ker (AlgHom.id ℝ ℂ) := by
     rw [Ideal.eq_bot_of_prime 𝔪.asIdeal, eq_comm, ← RingHom.injective_iff_ker_eq_bot]
     exact (AlgHom.id ℝ ℂ : ℂ →+* ℂ).injective
-  rw [h𝔪, (Ideal.quotientKerAlgEquivOfSurjective Function.surjective_id).toLinearEquiv.finrank_eq,
-    Complex.finrank_real_complex]
+  rw [h𝔪, (Ideal.quotientKerAlgEquivOfSurjective (f := AlgHom.id ℝ ℂ)
+    fun x ↦ ⟨x, AlgHom.id_apply x⟩).toLinearEquiv.finrank_eq, Complex.finrank_real_complex]
 
 /-- No maximal ideal of `ℂ` has residue field `ℝ`: `r₁ = 0`. -/
-theorem natCard_maximalSpectrum_complex_finrank_eq_one :
+theorem natCard_subtype_finrank_eq_one_maximalSpectrum_complex_eq_zero :
     Nat.card {𝔪 : MaximalSpectrum ℂ // finrank ℝ (ℂ ⧸ 𝔪.asIdeal) = 1} = 0 := by
-  rw [natCard_subtype_of_forall_eq (fun b ↦ Subsingleton.elim b default),
+  rw [Nat.card_subtype_of_forall_eq (fun b ↦ Subsingleton.elim b default),
     finrank_quotient_maximalSpectrum_complex]
   simp
 
 /-- `ℂ` has one maximal ideal, with residue field `ℂ`: `r₂ = 1`. -/
-theorem natCard_maximalSpectrum_complex_finrank_eq_two :
+theorem natCard_subtype_finrank_eq_two_maximalSpectrum_complex_eq_one :
     Nat.card {𝔪 : MaximalSpectrum ℂ // finrank ℝ (ℂ ⧸ 𝔪.asIdeal) = 2} = 1 := by
-  rw [natCard_subtype_of_forall_eq (fun b ↦ Subsingleton.elim b default),
+  rw [Nat.card_subtype_of_forall_eq (fun b ↦ Subsingleton.elim b default),
     finrank_quotient_maximalSpectrum_complex]
   simp
 
@@ -162,15 +128,13 @@ theorem traceForm_toMatrix_X_sq :
 /-- The trace form of `ℝ[x] ⧸ (x²)` has one positive square. -/
 theorem sigPos_traceForm_X_sq :
     sigPos (Algebra.traceForm ℝ (AdjoinRoot (X ^ 2 : ℝ[X]))).toQuadraticMap = 1 := by
-  rw [← LinearMap.BilinForm.sigPos_toMatrix basisXSq,
-    traceForm_toMatrix_X_sq, toQuadraticForm'_diagonal, QuadraticForm.sigPos_weightedSumSquares]
+  rw [LinearMap.BilinForm.sigPos_eq_ncard_of_toMatrix_eq_diagonal _ traceForm_toMatrix_X_sq]
   exact Set.ncard_eq_one.mpr ⟨0, by ext i; fin_cases i <;> simp⟩
 
 /-- The trace form of `ℝ[x] ⧸ (x²)` has no negative square. -/
 theorem sigNeg_traceForm_X_sq :
     sigNeg (Algebra.traceForm ℝ (AdjoinRoot (X ^ 2 : ℝ[X]))).toQuadraticMap = 0 := by
-  rw [← LinearMap.BilinForm.sigNeg_toMatrix basisXSq,
-    traceForm_toMatrix_X_sq, toQuadraticForm'_diagonal, QuadraticForm.sigNeg_weightedSumSquares]
+  rw [LinearMap.BilinForm.sigNeg_eq_ncard_of_toMatrix_eq_diagonal _ traceForm_toMatrix_X_sq]
   exact (Set.ncard_eq_zero).mpr (by ext i; fin_cases i <;> simp)
 
 /-- Evaluation at the root `0` of `x²`. -/
@@ -203,17 +167,17 @@ private theorem finrank_quotient_maximalIdealXSq :
     fun r ↦ ⟨algebraMap ℝ _ r, by simp⟩).toLinearEquiv.finrank_eq, finrank_self]
 
 /-- `ℝ[x] ⧸ (x²)` has one maximal ideal, with residue field `ℝ`: `r₁ = 1`. -/
-theorem natCard_maximalSpectrum_X_sq_finrank_eq_one :
+theorem natCard_subtype_finrank_eq_one_maximalSpectrum_X_sq_eq_one :
     Nat.card {𝔪 : MaximalSpectrum (AdjoinRoot (X ^ 2 : ℝ[X])) //
       finrank ℝ (_ ⧸ 𝔪.asIdeal) = 1} = 1 := by
-  rw [natCard_subtype_of_forall_eq maximalSpectrum_X_sq_eq, finrank_quotient_maximalIdealXSq]
+  rw [Nat.card_subtype_of_forall_eq maximalSpectrum_X_sq_eq, finrank_quotient_maximalIdealXSq]
   simp
 
 /-- No maximal ideal of `ℝ[x] ⧸ (x²)` has residue field `ℂ`: `r₂ = 0`. -/
-theorem natCard_maximalSpectrum_X_sq_finrank_eq_two :
+theorem natCard_subtype_finrank_eq_two_maximalSpectrum_X_sq_eq_zero :
     Nat.card {𝔪 : MaximalSpectrum (AdjoinRoot (X ^ 2 : ℝ[X])) //
       finrank ℝ (_ ⧸ 𝔪.asIdeal) = 2} = 0 := by
-  rw [natCard_subtype_of_forall_eq maximalSpectrum_X_sq_eq, finrank_quotient_maximalIdealXSq]
+  rw [Nat.card_subtype_of_forall_eq maximalSpectrum_X_sq_eq, finrank_quotient_maximalIdealXSq]
   simp
 
 /-! ### `ℝ[x] ⧸ (x² + 1) ≅ ℂ` -/
@@ -252,17 +216,15 @@ theorem traceForm_toMatrix_X_sq_add_one :
 /-- The trace form of `ℝ[x] ⧸ (x² + 1)` has one positive square. -/
 theorem sigPos_traceForm_X_sq_add_one :
     sigPos (Algebra.traceForm ℝ (AdjoinRoot (X ^ 2 + 1 : ℝ[X]))).toQuadraticMap = 1 := by
-  rw [← LinearMap.BilinForm.sigPos_toMatrix basisXSqAddOne,
-    traceForm_toMatrix_X_sq_add_one, toQuadraticForm'_diagonal,
-    QuadraticForm.sigPos_weightedSumSquares]
+  rw [LinearMap.BilinForm.sigPos_eq_ncard_of_toMatrix_eq_diagonal _
+    traceForm_toMatrix_X_sq_add_one]
   exact Set.ncard_eq_one.mpr ⟨0, by ext i; fin_cases i <;> simp⟩
 
 /-- The trace form of `ℝ[x] ⧸ (x² + 1)` has one negative square, so its signature is `0`. -/
 theorem sigNeg_traceForm_X_sq_add_one :
     sigNeg (Algebra.traceForm ℝ (AdjoinRoot (X ^ 2 + 1 : ℝ[X]))).toQuadraticMap = 1 := by
-  rw [← LinearMap.BilinForm.sigNeg_toMatrix basisXSqAddOne,
-    traceForm_toMatrix_X_sq_add_one, toQuadraticForm'_diagonal,
-    QuadraticForm.sigNeg_weightedSumSquares]
+  rw [LinearMap.BilinForm.sigNeg_eq_ncard_of_toMatrix_eq_diagonal _
+    traceForm_toMatrix_X_sq_add_one]
   exact Set.ncard_eq_one.mpr ⟨1, by ext i; fin_cases i <;> simp⟩
 
 /-- `x² + 1` has no real root: there is no `ℝ`-algebra map `ℝ[x] ⧸ (x² + 1) → ℝ`. -/
@@ -317,14 +279,13 @@ theorem posDef_traceForm_X_pow_three_sub_X :
     simp [dotProduct, mulVec, Fin.sum_univ_three]
     ring
   rw [hQ]
-  by_contra h
-  have h0 : v 0 = 0 := pow_eq_zero_iff two_ne_zero |>.mp <| by
-    nlinarith [sq_nonneg (v 0 + v 2), sq_nonneg (v 1), sq_nonneg (v 0)]
-  have h1 : v 1 = 0 := pow_eq_zero_iff two_ne_zero |>.mp <| by
-    nlinarith [sq_nonneg (v 0 + v 2), sq_nonneg (v 1), sq_nonneg (v 0)]
-  have h2 : v 0 + v 2 = 0 := pow_eq_zero_iff two_ne_zero |>.mp <| by
-    nlinarith [sq_nonneg (v 0 + v 2), sq_nonneg (v 1), sq_nonneg (v 0)]
-  exact hv (funext fun i ↦ by fin_cases i <;> simp <;> linarith)
+  have h : v 0 ≠ 0 ∨ v 1 ≠ 0 ∨ v 0 + v 2 ≠ 0 := by
+    contrapose! hv
+    obtain ⟨h0, h1, h2⟩ := hv
+    funext i
+    fin_cases i <;> simp <;> linarith
+  rcases h with h | h | h <;> have := sq_pos_of_ne_zero h <;>
+    linarith [sq_nonneg (v 0), sq_nonneg (v 1), sq_nonneg (v 0 + v 2)]
 
 /-- The trace form of `ℝ[x] ⧸ (x³ - x)` has three positive squares. -/
 theorem sigPos_traceForm_X_pow_three_sub_X :
@@ -345,9 +306,8 @@ theorem natCard_algHom_X_pow_three_sub_X :
     Nat.card (AdjoinRoot (X ^ 3 - X : ℝ[X]) →ₐ[ℝ] ℝ) = 3 := by
   rw [Nat.card_congr (AdjoinRoot.equiv ℝ ℝ _ (by monicity! : (X ^ 3 - X : ℝ[X]).Monic).ne_zero),
     aroots_def, Algebra.algebraMap_self, Polynomial.map_id, X_pow_three_sub_X_eq_prod,
-    roots_multiset_prod_X_sub_C,
-    Nat.card_congr (Equiv.subtypeEquivRight fun x ↦ (Multiset.mem_toFinset (a := x)).symm),
-    Nat.card_eq_fintype_card, Fintype.card_coe]
+    roots_multiset_prod_X_sub_C]
+  simp only [← Multiset.mem_toFinset, Nat.card_eq_fintype_card, Fintype.card_coe]
   norm_num
 
 end TauCeti.TraceFormExamples

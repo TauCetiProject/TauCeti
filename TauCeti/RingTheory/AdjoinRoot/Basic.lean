@@ -69,6 +69,10 @@ and adjoining a root of a nonzero polynomial preserves integrality over a base r
 * `AdjoinRoot.isUnit_root_X_pow_sub_C`: that root is a unit when `a` is a unit and `n ≠ 0`.
 * `AdjoinRoot.isUnit_root_of_isUnit_coeff_zero`: the root of any `f` is a unit when the constant
   coefficient of `f` is a unit.
+* `AdjoinRoot.rootPowBasis`: for `g` monic with `natDegree g = n`, the basis
+  `1, root, …, root ^ (n - 1)` of `AdjoinRoot g` indexed by `Fin n`, Mathlib's
+  `AdjoinRoot.powerBasis'` reindexed along `natDegree g = n`; `AdjoinRoot.rootPowBasis_apply`
+  evaluates it.
 * `AdjoinRoot.basisXPowSubC`: for `n ≠ 0`, the basis `1, root, …, root ^ (n - 1)` of
   `R[X]/(X ^ n - C a)` indexed by `Fin n`, over any nontrivial commutative ring. It is Mathlib's
   `AdjoinRoot.powerBasis'` reindexed along `natDegree (X ^ n - C a) = n`.
@@ -367,6 +371,20 @@ theorem isUnit_root_of_isUnit_coeff_zero {f : R[X]} (hf : IsUnit (f.coeff 0)) :
   have h_root : root f * -mk f f.divX = of f (f.coeff 0) := by
     rw [mul_neg, neg_eq_iff_add_eq_zero, h_eq]
   exact isUnit_of_mul_isUnit_left (h_root ▸ hf.map _)
+
+/-- The basis `1, root, …, root ^ (n - 1)` of `AdjoinRoot g` for `g` monic of degree `n`, indexed
+by `Fin n`: Mathlib's power basis `AdjoinRoot.powerBasis'`, reindexed along `natDegree g = n`.
+Choosing `n` lets the index type be a literal such as `Fin 2`. -/
+noncomputable def rootPowBasis {g : R[X]} (hg : g.Monic) {n : ℕ} (hn : g.natDegree = n) :
+    Module.Basis (Fin n) R (AdjoinRoot g) :=
+  (powerBasis' hg).basis.reindex (finCongr hn)
+
+/-- The `i`-th vector of `AdjoinRoot.rootPowBasis` is the `i`-th power of the root. -/
+@[simp]
+theorem rootPowBasis_apply {g : R[X]} (hg : g.Monic) {n : ℕ} (hn : g.natDegree = n) (i : Fin n) :
+    rootPowBasis hg hn i = root g ^ (i : ℕ) := by
+  rw [rootPowBasis, Module.Basis.reindex_apply, PowerBasis.coe_basis, powerBasis'_gen]
+  exact congrArg (root g ^ ·) (finCongr_symm_apply_coe hn i)
 
 /-- The basis `1, root, …, root ^ (n - 1)` of `R[X]/(X ^ n - C a)` over a nontrivial commutative
 ring, indexed by `Fin n`: Mathlib's power basis `AdjoinRoot.powerBasis'`, reindexed along
