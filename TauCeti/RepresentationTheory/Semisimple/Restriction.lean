@@ -30,6 +30,10 @@ indices that occur are finite.
   (`Representation.isSemisimpleRepresentation_comp_subtype_of_normal_le`): restrict to `N`, then
   apply the relative Maschke theorem (`Representation.isSemisimpleRepresentation_of_comp_subtype`)
   to `N ≤ H`.
+* **Pullback along a homomorphism with normal range.** If `ι : H →* G` has normal range, pulling
+  back `ρ` along `ι` preserves semisimplicity in any characteristic
+  (`Representation.isSemisimpleRepresentation_comp_of_normal_range`): factor `ι` through its
+  normal range and combine `isSemisimpleRepresentation_comp_subtype` with surjective pullback.
 
 ## References
 
@@ -83,5 +87,17 @@ theorem isSemisimpleRepresentation_comp_subtype_of_normal_le (ρ : Representatio
       (Subgroup.subgroupOfEquivOfLe hNH).surjective]
     infer_instance
   exact isSemisimpleRepresentation_of_comp_subtype _ (N.subgroupOf H)
+
+/-- **Pullback along a homomorphism with normal range preserves semisimplicity.** Pulling back a
+finite-dimensional semisimple representation along a group homomorphism `ι : H →* G` whose range is
+normal preserves semisimplicity, in any characteristic. -/
+theorem isSemisimpleRepresentation_comp_of_normal_range (ρ : Representation k G V)
+    [FiniteDimensional k V] [ρ.IsSemisimpleRepresentation] {H : Type*} [Group H]
+    (ι : H →* G) [ι.range.Normal] :
+    IsSemisimpleRepresentation (ρ.comp ι) := by
+  have hsub := isSemisimpleRepresentation_comp_subtype ρ ι.range
+  rw [← ι.subtype_comp_rangeRestrict, ← MonoidHom.comp_assoc]
+  exact (ι.rangeRestrict.isSemisimpleRepresentation_comp_surjective_iff
+    ι.rangeRestrict_surjective _).mpr hsub
 
 end Representation

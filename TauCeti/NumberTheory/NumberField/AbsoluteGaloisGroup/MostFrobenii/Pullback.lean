@@ -8,7 +8,6 @@ module
 public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.MostFrobenii.Attached
 public import TauCeti.RepresentationTheory.Continuous.ContinuousRep.Operations
 import TauCeti.RepresentationTheory.Semisimple.Restriction
-import TauCeti.RepresentationTheory.Subrepresentation.Semisimple
 
 /-!
 # Pullback of attached Galois representations along open embeddings
@@ -20,10 +19,6 @@ continuous group homomorphism with normal range, `j : H → G_F` is an open map,
 an open embedding satisfying `φ (ι s) = j s` for all `s : H`, and
 `π : HeightOneSpectrum (𝓞 E) → HeightOneSpectrum (𝓞 F)` maps places of `E` to places of `F`.
 
-* `Representation.isSemisimpleRepresentation_comp_of_normal_range` shows that pulling back a
-  finite-dimensional semisimple representation along a group homomorphism with normal range
-  preserves semisimplicity (combining Clifford restriction to the normal range with surjective
-  pullback).
 * `TauCeti.ContinuousRep.IsAttached.res_of_isOpenEmbedding` transports attachment along `ι`: if
   for most Frobenius data `y` over `F` and every `s : H` with `j s = y.frob`, there is a lifted
   Frobenius datum `x` over `E` with `π x.place = y.place`, `x.frob = ι s`, and
@@ -34,9 +29,6 @@ an open embedding satisfying `φ (ι s) = j s` for all `s : H`, and
 
 ## Main results
 
-* `Representation.isSemisimpleRepresentation_comp_of_normal_range`: pulling back a
-  finite-dimensional semisimple representation along a homomorphism with normal range preserves
-  semisimplicity.
 * `TauCeti.ContinuousRep.IsAttached.res_of_isOpenEmbedding`: restricting an attached
   representation along a continuous homomorphism with normal range factoring through an open
   embedding preserves attachment.
@@ -55,23 +47,6 @@ public section
 
 open Filter Topology NumberField IsDedekindDomain Polynomial
 open scoped Polynomial
-
-namespace Representation
-
-/-- Pulling back a finite-dimensional semisimple representation along a group homomorphism with
-normal range preserves semisimplicity, in arbitrary characteristic. -/
-theorem isSemisimpleRepresentation_comp_of_normal_range
-    {k G H V : Type*} [Field k] [Group G] [Group H] [AddCommGroup V] [Module k V]
-    [FiniteDimensional k V] (ρ : Representation k G V) [ρ.IsSemisimpleRepresentation]
-    (ι : H →* G) [ι.range.Normal] :
-    IsSemisimpleRepresentation (ρ.comp ι) := by
-  have hsub := isSemisimpleRepresentation_comp_subtype ρ ι.range
-  have hcomp : ρ.comp ι = (ρ.comp ι.range.subtype).comp ι.rangeRestrict := rfl
-  rw [hcomp]
-  exact (ι.rangeRestrict.isSemisimpleRepresentation_comp_surjective_iff
-    ι.rangeRestrict_surjective _).mpr hsub
-
-end Representation
 
 namespace TauCeti.ContinuousRep.IsAttached
 
