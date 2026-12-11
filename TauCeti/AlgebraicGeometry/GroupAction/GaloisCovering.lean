@@ -20,8 +20,6 @@ or etale.
 ## Main definitions and results
 
 * `TauCeti.SchemeAction.IsGaloisCovering`: Galois coverings with a finite group.
-* `TauCeti.SchemeAction.IsGaloisCovering.comp_hom_comp_eq`: the action preserves the fibres of
-  `c` on points.
 * `TauCeti.SchemeAction.IsGaloisCovering.eq_one_of_comp_eq`: the action is free on points with
   values in fields of characteristic zero.
 * `TauCeti.SchemeAction.IsGaloisCovering.of_isIso`: an isomorphism is a Galois covering with a
@@ -69,11 +67,6 @@ namespace IsGaloisCovering
 attribute [reassoc (attr := simp)] comp_eq
 
 variable {c a} [Finite Δ]
-
-/-- The action of `Δ` preserves the fibres of `c` on points with values in any scheme. -/
-theorem comp_hom_comp_eq (h : IsGaloisCovering c a) {T : Scheme.{u}} (x : T ⟶ W) (δ : Δ) :
-    x ≫ (a δ).asIso.hom ≫ c = x ≫ c := by
-  rw [h.comp_eq]
 
 /-- The action of `Δ` is free on points with values in fields of characteristic zero: an element
 fixing such a point is the identity. -/
