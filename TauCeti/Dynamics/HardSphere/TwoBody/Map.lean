@@ -114,6 +114,62 @@ theorem norm_twoBodyMap_snd (ε s : ℝ) (a u : E) : ‖(twoBodyMap ε s a u).2�
     exact LinearIsometryEquiv.norm_map _ _
   · rw [twoBodyMap_of_not_hasCollisionBy h]
 
+/-- Exchanging the particle labels negates the two-body relative position and velocity. -/
+theorem twoBodyMap_neg_neg (ε s : ℝ) (a u : E) :
+    twoBodyMap ε s (-a) (-u) = -(twoBodyMap ε s a u) := by
+  have hD : collisionDiscriminant ε (-a) (-u) = collisionDiscriminant ε a u := by
+    rw [collisionDiscriminant_def, collisionDiscriminant_def, inner_neg_left, inner_neg_right,
+      neg_neg, norm_neg, norm_neg]
+  have ht : collisionTime ε (-a) (-u) = collisionTime ε a u := by
+    rw [collisionTime_def, collisionTime_def, hD, inner_neg_left, inner_neg_right,
+      neg_neg, norm_neg]
+  have hc : HasCollisionBy ε s (-a) (-u) ↔ HasCollisionBy ε s a u := by
+    simp [hasCollisionBy_iff, hD, ht]
+  by_cases h : HasCollisionBy ε s a u
+  · have hq : collisionPoint ε (-a) (-u) = -collisionPoint ε a u := by
+      rw [collisionPoint_def, collisionPoint_def, ht, smul_neg, neg_add]
+    simp only [twoBodyMap_of_hasCollisionBy (hc.2 h), twoBodyMap_of_hasCollisionBy h,
+      ht, hq, reflection_orthogonal_singleton_apply_div_norm_sq, inner_neg_left, inner_neg_right,
+      neg_neg, norm_neg, smul_neg, neg_sub_neg, Prod.neg_mk, neg_add, neg_sub]
+    rw [← smul_neg, neg_sub]
+  · rw [twoBodyMap_of_not_hasCollisionBy (mt hc.1 h), twoBodyMap_of_not_hasCollisionBy h,
+      smul_neg, ← neg_add]
+    rfl
+
+/-- The relative displacement in a nonnegative two-body step is at most the step
+duration times the relative speed. -/
+theorem norm_twoBodyMap_fst_sub_le {ε s : ℝ} {a u : E}
+    (hε : 0 ≤ ε) (ha : ε ≤ ‖a‖) (hs : 0 ≤ s) :
+    ‖(twoBodyMap ε s a u).1 - a‖ ≤ s * ‖u‖ := by
+  by_cases hc : HasCollisionBy ε s a u
+  · obtain ⟨hi, _, hts⟩ := (hasCollisionBy_iff ε s a u).1 hc
+    have hτ := collisionTime_nonneg hε ha hi.le
+    rw [twoBodyMap_of_hasCollisionBy hc]
+    have heq : collisionPoint ε a u +
+        (s - collisionTime ε a u) • (ℝ ∙ collisionPoint ε a u)ᗮ.reflection u - a =
+        collisionTime ε a u • u +
+          (s - collisionTime ε a u) • (ℝ ∙ collisionPoint ε a u)ᗮ.reflection u := by
+      rw [collisionPoint_def]
+      abel
+    rw [heq]
+    refine (norm_add_le _ _).trans_eq ?_
+    rw [norm_smul, norm_smul, Real.norm_eq_abs, Real.norm_eq_abs, abs_of_nonneg hτ,
+      abs_of_nonneg (sub_nonneg.mpr hts), LinearIsometryEquiv.norm_map]
+    ring
+  · rw [twoBodyMap_of_not_hasCollisionBy hc, add_sub_cancel_left, norm_smul, Real.norm_eq_abs,
+      abs_of_nonneg hs]
+
+/-- The distance to the origin after a two-body step is bounded by the initial
+distance plus the maximum relative displacement. -/
+theorem norm_twoBodyMap_fst_le {ε s : ℝ} {a u : E}
+    (hε : 0 ≤ ε) (ha : ε ≤ ‖a‖) (hs : 0 ≤ s) :
+    ‖(twoBodyMap ε s a u).1‖ ≤ ‖a‖ + s * ‖u‖ := by
+  let b := (twoBodyMap ε s a u).1
+  calc
+    ‖b‖ = ‖a + (b - a)‖ := by rw [add_comm a, sub_add_cancel]
+    _ ≤ ‖a‖ + ‖b - a‖ := norm_add_le _ _
+    _ ≤ _ := add_le_add_right (norm_twoBodyMap_fst_sub_le hε ha hs) _
+
 /-- Starting outside the collision sphere, being strictly inside it at a nonnegative free-flight
 time `s` forces a nongrazing collision by time `s`. -/
 theorem hasCollisionBy_of_norm_lt {ε s : ℝ} {a u : E} (ha : ε ≤ ‖a‖)

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Dynamics.Ergodic.MeasurePreserving
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
 
 /-!
@@ -38,6 +39,19 @@ open Set
 open scoped ENNReal
 
 namespace MeasureTheory
+
+/-- A measure-preserving map that is injective on a set of full measure preserves the
+restrictions to a subset of that set and its measurable image. -/
+theorem MeasurePreserving.restrict_image_of_ae_mem {α β : Type*}
+    [MeasurableSpace α] [MeasurableSpace β] {μ : Measure α} {ν : Measure β}
+    {f : α → β} (hf : MeasurePreserving f μ ν) {s u : Set α}
+    (hu : ∀ᵐ x ∂μ, x ∈ u) (hinj : InjOn f u) (hs : s ⊆ u)
+    (himage : MeasurableSet (f '' s)) :
+    MeasurePreserving f (μ.restrict s) (ν.restrict (f '' s)) := by
+  have he : (f ⁻¹' (f '' s)) =ᵐ[μ] s :=
+    hu.mono fun x hx ↦ ⟨fun ⟨y, hy, h⟩ ↦ hinj (hs hy) hx h ▸ hy,
+      fun h ↦ mem_image_of_mem f h⟩
+  simpa only [Measure.restrict_congr_set he] using hf.restrict_preimage himage
 
 /-- Almost every point under `μ.restrict s` belongs to `closure s`, whether or not `s` is
 measurable. -/

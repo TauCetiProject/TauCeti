@@ -25,6 +25,39 @@ namespace TauCeti.HardSphere.FlatPositionSpace
 variable {d : ℕ} {X : Type*} [NormedAddCommGroup X] [ProperSpace X] [MeasureSpace X]
   [BorelSpace X] [flat : FlatPositionSpace d X]
 
+/-- The short lift is Borel measurable. -/
+@[fun_prop]
+theorem measurable_shortLift : Measurable (shortLift (d := d) (X := X)) := by
+  classical
+  let B : Set X := Metric.eball 0 (radius d X)
+  let z : X → EuclideanSpace ℝ (Fin d) := fun _ ↦ 0
+  have hm : Measurable (B.piecewise (shortLift (d := d)) z) :=
+    continuousOn_shortLift.measurable_piecewise continuousOn_const
+      Metric.isOpen_eball.measurableSet
+  convert hm using 1
+  funext x
+  by_cases hx : x ∈ B
+  · rw [piecewise_eq_of_mem (s := B) (f := shortLift (d := d)) (g := z) hx]
+  · rw [piecewise_eq_of_notMem (s := B) (f := shortLift (d := d)) (g := z) hx]
+    exact shortLift_eq_zero_of_radius_le (by
+      simpa [B, Metric.mem_eball, edist_dist, dist_eq_norm, ofReal_norm] using hx)
+
+/-- The cover preserves volume between the open injectivity balls of the Euclidean
+cover and the position space. -/
+theorem measurePreserving_cover_restrict :
+    MeasurePreserving (cover (d := d) (X := X))
+      (volume.restrict (Metric.eball 0 (radius d X)))
+      (volume.restrict (Metric.eball 0 (radius d X))) := by
+  have hm := (lipschitzWith_cover (d := d) (X := X)).continuous.measurable
+  refine ⟨hm, Measure.ext fun T hT ↦ ?_⟩
+  rw [Measure.map_apply hm hT, Measure.restrict_apply (hm hT), Measure.restrict_apply hT]
+  have he := image_eball_cover (X := X) (0 : EuclideanSpace ℝ (Fin d)) (r := radius d X) le_rfl
+  rw [map_zero] at he
+  rw [← he, ← image_preimage_inter]
+  exact (volume_image_cover _ ((hm hT).inter Metric.isOpen_eball.measurableSet) <| by
+    rw [← eball_zero_eq]
+    exact inter_subset_right).symm
+
 /-- Balls up to the injectivity radius have the volume of the corresponding Euclidean ball. -/
 theorem volume_eball_eq (x : X) {r : ℝ≥0∞} (hr : r ≤ radius d X) :
     volume (Metric.eball x r) = volume (Metric.eball (0 : EuclideanSpace ℝ (Fin d)) r) := by
