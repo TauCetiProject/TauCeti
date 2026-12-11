@@ -162,6 +162,13 @@ theorem single_eq_smul_prod (m : K →₀ ℤ) (r : R) :
     simp [X_def]
   simp [h, smul_single]
 
+/-- A product of integer powers of variables is the monomial whose exponent is the sum of the
+corresponding single exponents. -/
+theorem val_prod_unitX_zpow {ι : Type*} (s : Finset ι) (f : ι → K) (n : ι → ℤ) :
+    ((∏ i ∈ s, unitX (f i) ^ n i : (LaurentRing R K)ˣ) : LaurentRing R K) =
+      single (∑ i ∈ s, Finsupp.single (f i) (n i)) 1 := by
+  simp [Units.coe_prod]
+
 section Semiring
 
 variable {A : Type*} [Semiring A] [Algebra R A]
