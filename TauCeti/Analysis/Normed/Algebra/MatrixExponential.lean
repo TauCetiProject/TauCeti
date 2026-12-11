@@ -20,6 +20,7 @@ import TauCeti.Analysis.Normed.Algebra.Basic
 import TauCeti.Analysis.Normed.Algebra.Exponential
 import TauCeti.Analysis.Normed.Algebra.NilpotentExponential
 import TauCeti.Analysis.RCLike.Basic
+import TauCeti.Topology.Algebra.Module.ModuleTopology
 public import TauCeti.Analysis.Calculus.FDeriv.Det.Basic
 public import TauCeti.Analysis.Matrix.Normed
 public import TauCeti.LinearAlgebra.Matrix.Triangular
@@ -103,6 +104,8 @@ exponential of its eigenvalue.
   with continuous rational scalar multiplication.
 * `Matrix.apply_eq_zero_of_forall_exp_smul_apply_eq_zero`: an entry of `X` vanishes if that entry
   of `exp (t • X)` vanishes for every scalar `t`.
+* `Matrix.hasDerivAt_mul_exp_smul_apply_of_mem_ball`: the left-multiplied entry derivative
+  inside the convergence ball.
 * `Matrix.hasDerivAt_mul_exp_smul_apply`, `Matrix.hasDerivAt_mul_exp_smul_mulVec_apply`: the
   entrywise derivatives of `C * exp (t • X)` and of the free output `(C * exp (t • X)) *ᵥ x`, and
   `Matrix.continuous_exp_smul`: the exponential line is continuous.
@@ -414,15 +417,24 @@ theorem apply_eq_zero_of_forall_exp_smul_apply_eq_zero [ContinuousSMul ℚ 𝕂]
   simp only [h] at hX
   exact hX.unique (hasDerivAt_const 0 0)
 
-/-- The derivative of an entry of the exponential line multiplied on the left by a rectangular
-matrix: `(C * exp (u • X)) i j` has derivative `(C * exp (t • X) * X) i j` at `t`. -/
-theorem hasDerivAt_mul_exp_smul_apply [ContinuousSMul ℚ 𝕂] {p : Type*} (C : Matrix p m A)
-    (X : Matrix m m A) (i : p) (j : m) (t : 𝕂) :
+/-- Inside the convergence ball, the derivative of an entry of the exponential line multiplied
+on the left by a rectangular matrix is the corresponding entry of `C * exp (t • X) * X`. -/
+theorem hasDerivAt_mul_exp_smul_apply_of_mem_ball {p : Type*} (C : Matrix p m A)
+    (X : Matrix m m A) (i : p) (j : m) (t : 𝕂)
+    (ht : t • X ∈ Metric.eball (0 : Matrix m m A) (expSeries 𝕂 (Matrix m m A)).radius) :
     HasDerivAt (fun u : 𝕂 ↦ (C * exp (u • X)) i j) ((C * exp (t • X) * X) i j) t := by
   simp only [Matrix.mul_apply]
-  convert HasDerivAt.fun_sum fun k _ ↦ (hasDerivAt_exp_smul_apply X k j t).const_mul (C i k)
-    using 1
+  convert HasDerivAt.fun_sum fun k _ ↦
+    (hasDerivAt_exp_smul_apply_of_mem_ball X k j t ht).const_mul (C i k) using 1
   simp only [← Matrix.mul_apply, Matrix.mul_assoc]
+
+/-- Over a field with continuous rational scalar multiplication, the derivative of an entry of
+`C * exp (u • X)` at `t` is the corresponding entry of `C * exp (t • X) * X`. -/
+theorem hasDerivAt_mul_exp_smul_apply [ContinuousSMul ℚ 𝕂] {p : Type*} (C : Matrix p m A)
+    (X : Matrix m m A) (i : p) (j : m) (t : 𝕂) :
+    HasDerivAt (fun u : 𝕂 ↦ (C * exp (u • X)) i j) ((C * exp (t • X) * X) i j) t :=
+  hasDerivAt_mul_exp_smul_apply_of_mem_ball C X i j t
+    ((expSeries_radius_eq_top 𝕂 (Matrix m m A)).symm ▸ edist_lt_top _ _)
 
 /-- The derivative of an entry of the free output `(C * exp (u • X)) *ᵥ x`: at `t` it is the
 corresponding entry of `(C * exp (t • X)) *ᵥ (X *ᵥ x)`. -/
@@ -465,8 +477,9 @@ theorem hasDerivAt_mul_exp_smul_apply_zero
     (X : Matrix m n R) (B : Matrix n n R) (i : m) (j : n)
     (hr : 0 < (expSeries 𝕜 (Matrix n n R)).radius) :
     HasDerivAt (fun t : 𝕜 ↦ (X * exp (t • B)) i j) ((X * B) i j) 0 := by
-  simp only [Matrix.mul_apply]
-  exact HasDerivAt.fun_sum fun k _ ↦ (hasDerivAt_exp_smul_apply_zero B k j hr).const_mul (X i k)
+  simpa only [zero_smul, exp_zero, Matrix.mul_one] using
+    hasDerivAt_mul_exp_smul_apply_of_mem_ball X B i j (0 : 𝕜)
+      (by simpa only [zero_smul, Metric.mem_eball, edist_self] using hr)
 
 /-- An intertwining identity on a germ of the two exponential lines determines the
 intertwiner of the generators when both exponential series have positive radius. -/
@@ -608,18 +621,10 @@ theorem exp_mulVec_mem_of_forall_mulVec_mem {M : Matrix l l 𝕜} {W : Submodule
       algebraMap_mem' := fun c v hv ↦ by
         rw [Algebra.algebraMap_eq_smul_one, smul_mulVec, one_mulVec]
         exact W.smul_mem c hv }
-  -- `W` is closed, as the kernel of a linear map to some `Fin k → 𝕜`.
-  have hW : IsClosed (W : Set (l → 𝕜)) := by
-    let f := (Module.finBasis 𝕜 ((l → 𝕜) ⧸ W)).equivFun.toLinearMap ∘ₗ W.mkQ
-    have hf : (W : Set (l → 𝕜)) = f ⁻¹' {0} := by
-      ext v
-      simp [f, Submodule.Quotient.mk_eq_zero]
-    rw [hf]
-    exact isClosed_singleton.preimage (LinearMap.continuous_on_pi f)
   have hS : IsClosed {N : Matrix l l 𝕜 | ∀ v ∈ W, N *ᵥ v ∈ W} := by
     simp only [Set.ofPred_forall]
     exact isClosed_iInter fun v ↦ isClosed_iInter fun _ ↦
-      hW.preimage (continuous_id.matrix_mulVec continuous_const)
+      W.isClosed_of_isModuleTopology.preimage (continuous_id.matrix_mulVec continuous_const)
   -- the carrier of `S` is the closed set `hS` by definition
   exact exp_mem (R := 𝕜) (s := S) hS hM v hv
 
