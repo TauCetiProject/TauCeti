@@ -47,10 +47,15 @@ modulo the integral units is the multiplier of `g`
   exactly when the columns of `(u⁻¹)ᵀ` span `Sⁿ + gᵀ Sⁿ`.
 * `Matrix.GeneralLinearGroup.isSaturating_one_of_mem`: `1` is saturating for a matrix with
   entries in `S`.
+* `Matrix.GeneralLinearGroup.exists_det_mul_det_eq_of_span_col_eq_inf_of_span_col_eq_sup`: if
+  `c Sⁿ = w₁ Sⁿ ∩ w₂ Sⁿ` and `d Sⁿ = w₁ Sⁿ + w₂ Sⁿ`, then `det c · det d = det w₁ · det w₂` up to a
+  unit of `S`.
+* `Matrix.GeneralLinearGroup.IsSaturating.exists_det_eq_mul_of_transpose`: saturating matrices of
+  `g` and of `gᵀ` have the same determinant up to a unit of `S`.
 * `Matrix.GeneralLinearGroup.IsSaturating.inv`, `IsSaturating.map_mul_mul_map`,
-  `IsSaturating.mul_map`, `IsSaturating.fromBlocksGL`, `IsSaturating.cutGL_mul_cutGL_one_sub`: the
-  compatibilities with inverses, with `GL_n(S)` on both sides, with block-diagonal matrices and
-  with cutting along idempotents.
+  `IsSaturating.mul_map`, `IsSaturating.fromBlocksGL`, `IsSaturating.cutGL_mul_cutGL_one_sub`,
+  `IsSaturating.map`: the compatibilities with inverses, with `GL_n(S)` on both sides, with
+  block-diagonal matrices, with cutting along idempotents and with ring homomorphisms.
 
 ## References
 
@@ -294,5 +299,121 @@ theorem IsSaturating.cutGL_mul_cutGL_one_sub {e : A} (he : IsIdempotentElem e) (
   · rw [he.val_inv_cutGL_mul_cutGL_one_sub, he.val_cutGL_mul_cutGL_one_sub,
       he.smul_add_smul_mul_smul_add_smul, hlm₁, hlm₂, smul_add, smul_add]
     abel
+
+/-! ### Sums and intersections of lattices, and transposes -/
+
+/-- **Saturating matrices along a ring homomorphism.** If `σ : A →+* B` maps `S` into a subalgebra
+`S'` of `B`, then the image under `σ` of a saturating matrix of `g` is saturating for the image of
+`g`. -/
+theorem IsSaturating.map {R' B : Type*} [CommRing R'] [CommRing B] [Algebra R' B]
+    {S' : Subalgebra R' B} (σ : A →+* B) (hσ : ∀ x ∈ S, σ x ∈ S') (h : IsSaturating S g u) :
+    IsSaturating S' (map σ g) (map σ u) := by
+  obtain ⟨l, hl, m, hm, hlm⟩ := h.exists_inv_eq
+  have h_mem {P : Matrix n n A} (hP : P ∈ S.matrix) : P.map σ ∈ S'.matrix :=
+    Subalgebra.mem_matrix.2 fun i j ↦ hσ _ (Subalgebra.mem_matrix.1 hP i j)
+  refine ⟨h_mem h.val_mem, ?_, l.map σ, h_mem hl, m.map σ, h_mem hm, ?_⟩
+  · simpa [Matrix.map_mul] using h_mem h.mul_val_mem
+  · rw [← map_inv]
+    ext i j
+    simp only [GeneralLinearGroup.map_apply, hlm]
+    simp [Matrix.mul_apply, map_sum]
+
+/-- **The determinants of the sum and the intersection of two lattices.** Let the columns of
+`w₁`, `w₂ ∈ GL_n(A)` span the `S`-modules `L₁ = w₁ Sⁿ` and `L₂ = w₂ Sⁿ`, and let the columns of
+`c`, `d ∈ GL_n(A)` span `L₁ ∩ L₂` and `L₁ + L₂`. Then `det c · det d = det w₁ · det w₂ · t` for a
+unit `t` of `S`. -/
+theorem exists_det_mul_det_eq_of_span_col_eq_inf_of_span_col_eq_sup {w₁ w₂ c d : GL n A}
+    (hc : Submodule.span S (Set.range (c : Matrix n n A).col) =
+      Submodule.span S (Set.range (w₁ : Matrix n n A).col) ⊓
+        Submodule.span S (Set.range (w₂ : Matrix n n A).col))
+    (hd : Submodule.span S (Set.range (d : Matrix n n A).col) =
+      Submodule.span S (Set.range (w₁ : Matrix n n A).col) ⊔
+        Submodule.span S (Set.range (w₂ : Matrix n n A).col)) :
+    ∃ t : Sˣ, det c * det d = det w₁ * det w₂ * Units.map (S.val : S →* A) t := by
+  set L₁ := Submodule.span S (Set.range (w₁ : Matrix n n A).col)
+  set L₂ := Submodule.span S (Set.range (w₂ : Matrix n n A).col)
+  -- Write each column of `d` as `x j + y j` with `x j ∈ L₁` and `y j ∈ L₂`.
+  have hcol (j : n) : ∃ x ∈ L₁, ∃ y ∈ L₂, x + y = (d : Matrix n n A).col j :=
+    Submodule.mem_sup.1 (hd ▸ Submodule.subset_span ⟨j, rfl⟩)
+  choose x hx y hy hxy using hcol
+  set X : Matrix n n A := Matrix.of fun i j ↦ x j i
+  set Y : Matrix n n A := Matrix.of fun i j ↦ y j i
+  have hXY : X + Y = d := by
+    ext i j
+    simpa [X, Y] using congrFun (hxy j) i
+  have hX {t : n → A} (ht : ∀ j, t j ∈ S) : X *ᵥ t ∈ L₁ :=
+    Submodule.span_le.2 (by rintro _ ⟨j, rfl⟩; exact hx j) (mem_span_col_iff.2 ⟨t, ht, rfl⟩)
+  have hY {t : n → A} (ht : ∀ j, t j ∈ S) : Y *ᵥ t ∈ L₂ :=
+    Submodule.span_le.2 (by rintro _ ⟨j, rfl⟩; exact hy j) (mem_span_col_iff.2 ⟨t, ht, rfl⟩)
+  -- The block matrix `M = [X, -c; Y, c]` has determinant `det d · det c`, and its columns span
+  -- `L₁ × L₂`, as do those of the block-diagonal matrix of `w₁` and `w₂`.
+  set M : Matrix (n ⊕ n) (n ⊕ n) A := fromBlocks X (-(c : Matrix n n A)) Y c
+  have hdetM : M.det = (d : Matrix n n A).det * (c : Matrix n n A).det := by
+    have h := congrArg Matrix.det (show fromBlocks 1 1 0 1 * M = fromBlocks (d : Matrix n n A) 0 Y c
+      by simp [M, fromBlocks_multiply, ← hXY])
+    rwa [det_mul, det_fromBlocks_zero₂₁, det_fromBlocks_zero₁₂, det_one, one_mul, one_mul] at h
+  have hMu : IsUnit M := (isUnit_iff_isUnit_det M).2 (by
+    rw [hdetM]
+    exact ((det d).isUnit.mul (det c).isUnit))
+  set W := TauCeti.fromBlocksGL (w₁, w₂)
+  have hspan : Submodule.span S (Set.range (W : Matrix (n ⊕ n) (n ⊕ n) A).col) =
+      Submodule.span S (Set.range (hMu.unit : Matrix (n ⊕ n) (n ⊕ n) A).col) := by
+    have hW (v : n ⊕ n → A) :
+        v ∈ Submodule.span S (Set.range (W : Matrix (n ⊕ n) (n ⊕ n) A).col) ↔
+          v ∘ Sum.inl ∈ L₁ ∧ v ∘ Sum.inr ∈ L₂ := by
+      simp only [mem_span_col_iff_mulVec_inv_mem, W, ← map_inv, Prod.inv_mk, L₁, L₂]
+      simp [fromBlocks_mulVec, Sum.forall]
+    ext v
+    rw [hW, IsUnit.unit_spec, mem_span_col_iff (M := M)]
+    constructor
+    · -- `v = p + q` with `p ∈ L₁`, `q ∈ L₂`: write `p + q = d t`, then `q - Y t ∈ L₁ ∩ L₂`.
+      rintro ⟨hp, hq⟩
+      obtain ⟨t, ht, hdt⟩ := mem_span_col_iff.1 (hd.ge (Submodule.add_mem_sup hp hq))
+      rw [← hXY, add_mulVec] at hdt
+      have hr : v ∘ Sum.inr - Y *ᵥ t ∈ L₁ ⊓ L₂ := by
+        refine ⟨?_, L₂.sub_mem hq (hY ht)⟩
+        rw [show v ∘ Sum.inr - Y *ᵥ t = -(v ∘ Sum.inl - X *ᵥ t) by linear_combination -hdt]
+        exact L₁.neg_mem (L₁.sub_mem hp (hX ht))
+      obtain ⟨t', ht', hct⟩ := mem_span_col_iff.1 (hc.ge hr)
+      have h₁ : X *ᵥ t - c *ᵥ t' = v ∘ Sum.inl := by rw [hct]; linear_combination hdt
+      have h₂ : Y *ᵥ t + c *ᵥ t' = v ∘ Sum.inr := by rw [hct]; abel
+      refine ⟨Sum.elim t t', fun i ↦ i.rec ht ht', funext fun i ↦ ?_⟩
+      cases i with
+      | inl i => simpa [M, fromBlocks_mulVec, sub_eq_add_neg, neg_mulVec] using congrFun h₁ i
+      | inr i => simpa [M, fromBlocks_mulVec] using congrFun h₂ i
+    · rintro ⟨s, hs, rfl⟩
+      have hc' := hc.le (mem_span_col_iff.2 ⟨_, fun i ↦ hs (Sum.inr i), rfl⟩)
+      simp only [M, fromBlocks_mulVec, Sum.elim_comp_inl, Sum.elim_comp_inr, neg_mulVec]
+      exact ⟨L₁.add_mem (hX fun i ↦ hs _) (L₁.neg_mem hc'.1),
+        L₂.add_mem (hY fun i ↦ hs _) hc'.2⟩
+  obtain ⟨k, hk⟩ := exists_eq_mul_map_of_span_col_eq hspan
+  refine ⟨det k, Units.ext ?_⟩
+  have h := congrArg (fun w : GL (n ⊕ n) A ↦ (w : Matrix (n ⊕ n) (n ⊕ n) A).det) hk
+  have hk' : ((map S.val.toRingHom k : GL (n ⊕ n) A) : Matrix (n ⊕ n) (n ⊕ n) A).det =
+      ((k : Matrix (n ⊕ n) (n ⊕ n) S).det : A) := (RingHom.map_det S.val.toRingHom _).symm
+  simp only [IsUnit.unit_spec, hdetM, Units.val_mul, det_mul, W, TauCeti.coe_fromBlocksGL,
+    det_fromBlocks_zero₂₁, hk'] at h
+  simp [val_det_apply, ← h, mul_comm (c : Matrix n n A).det]
+
+/-- **Saturating matrices of the transpose.** If `u` is saturating for `g` and `u'` for the
+transpose `g' = gᵀ`, then `det u' = det u · t` for a unit `t` of `S`. -/
+theorem IsSaturating.exists_det_eq_mul_of_transpose {g' u' : GL n A}
+    (hg : (g' : Matrix n n A) = (g : Matrix n n A)ᵀ) (h : IsSaturating S g u)
+    (h' : IsSaturating S g' u') : ∃ t : Sˣ, det u' = det u * Units.map (S.val : S →* A) t := by
+  -- The columns of `g' u'` span `Sⁿ ∩ g' Sⁿ` and those of `(u⁻¹)ᵀ` span `Sⁿ + g' Sⁿ`.
+  have hc := h'.inv.span_col_eq
+  rw [inv_inv] at hc
+  have hd := isSaturating_iff_span_col_transpose_eq.1 h
+  rw [← hg, ← coe_inverseTranspose] at hd
+  obtain ⟨t, ht⟩ := exists_det_mul_det_eq_of_span_col_eq_inf_of_span_col_eq_sup (S := S)
+    (w₁ := 1) (w₂ := g') (c := g' * u') (d := inverseTranspose u) (by rwa [Units.val_one])
+    (by rwa [Units.val_one])
+  have h_det : det (inverseTranspose u) = (det u)⁻¹ := by
+    rw [← map_inv]
+    ext
+    simp [val_det_apply, coe_inverseTranspose, -coe_units_inv]
+  refine ⟨t, ?_⟩
+  rw [map_mul, map_one, one_mul, h_det, mul_assoc, mul_right_inj] at ht
+  rw [← ht, mul_comm (det u'), mul_inv_cancel_left]
 
 end Matrix.GeneralLinearGroup

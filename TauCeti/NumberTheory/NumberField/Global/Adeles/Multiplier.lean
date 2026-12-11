@@ -42,7 +42,7 @@ The multiplier satisfies the following laws, which pass to every `Δ_χ`:
 
 * `Δ(k g k') = Δ(g)` for `k`, `k' ∈ GL_n(Ô)`, and `Δ(g) = 1` if `g` is integral;
 * `Δ(k d k') = ∏ᵢ δᵢ` for `d` diagonal, where `δᵢ Ô = Ô ∩ dᵢ⁻¹ Ô`;
-* `Δ(g⁻¹) = det g · Δ(g)`;
+* `Δ(g⁻¹) = det g · Δ(g)` and `Δ(gᵀ) = Δ(g)`;
 * `Δ` is multiplicative on block-diagonal matrices, and on products `a b` where `a` is `1`
   along `1 - e` and `b` is `1` along `e`, for an idempotent `e` of `𝔸_f`: for instance `a`
   supported at a set `S` of finite places and `b` supported off `S`.
@@ -58,8 +58,8 @@ The multiplier satisfies the following laws, which pass to every `Δ_χ`:
   `𝔸_f^× / Ô^×`, with `Matrix.GeneralLinearGroup.IsSaturating.glMultiplier_eq` (independence of
   `u`), `Matrix.GeneralLinearGroup.IsSaturating.lift_glMultiplier` (`Δ_χ(g) = χ(det u)`),
   `glMultiplier_map_mul_mul_map`, `glMultiplier_eq_one_of_mem`,
-  `glMultiplier_map_mul_diagGL_mul_map`, `glMultiplier_inv`, `glMultiplier_fromBlocksGL` and
-  `glMultiplier_cutGL_mul_cutGL_one_sub`.
+  `glMultiplier_map_mul_diagGL_mul_map`, `glMultiplier_inv`, `glMultiplier_eq_of_transpose`,
+  `glMultiplier_fromBlocksGL` and `glMultiplier_cutGL_mul_cutGL_one_sub`.
 
 ## References
 
@@ -190,6 +190,17 @@ theorem glMultiplier_inv (g : GL n 𝔸ᶠ[E]) :
     glMultiplier g⁻¹ = (det g : 𝔸ᶠ[E]ˣ ⧸ integralUnits (𝓞 E) E) * glMultiplier g := by
   obtain ⟨u, hu⟩ := exists_isSaturating g
   rw [hu.inv.glMultiplier_eq, hu.glMultiplier_eq, map_mul, QuotientGroup.mk_mul]
+
+/-- **The multiplier of the transpose.** `Δ(gᵀ) = Δ(g)`. -/
+theorem glMultiplier_eq_of_transpose {g g' : GL n 𝔸ᶠ[E]}
+    (hg : (g' : Matrix n n 𝔸ᶠ[E]) = (g : Matrix n n 𝔸ᶠ[E])ᵀ) :
+    glMultiplier g' = glMultiplier g := by
+  obtain ⟨u, hu⟩ := exists_isSaturating g
+  obtain ⟨u', hu'⟩ := exists_isSaturating g'
+  obtain ⟨t, ht⟩ := hu.exists_det_eq_mul_of_transpose hg hu'
+  rw [hu'.glMultiplier_eq, hu.glMultiplier_eq, ht, QuotientGroup.mk_mul_of_mem]
+  rw [← range_units_map_val_eq_integralUnits]
+  exact ⟨t, rfl⟩
 
 /-- **The multiplier through elementary divisors.** For `k`, `k' ∈ GL_n(Ô)` and a diagonal matrix
 `d`, `Δ(k d k') = ∏ᵢ δᵢ` whenever `δᵢ Ô = Ô ∩ dᵢ⁻¹ Ô` for every `i`. -/
