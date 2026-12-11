@@ -24,7 +24,7 @@ extension of scalars `M ↦ B ⊗[A] M` (`TauCeti.ContinuousRep.baseChange`) com
   `TensorProduct.AlgebraTensorModule.distribBaseChange : B ⊗ (M ⊗ N) ≃ (B ⊗ M) ⊗_B (B ⊗ N)`;
 * contragredients of finite projective modules, through
   `TauCeti.Module.Dual.baseChangeEvaluationEquiv : B ⊗ M^∨ ≃ (B ⊗ M)^∨`;
-* continuous intertwiners from a finite projective source, when `B` is free over `A`, via
+* continuous intertwiners, when `B` is free over `A`, via
   the algebraic comparison in
   `TauCeti.RepresentationTheory.BaseChange.Intertwiner`.
 
@@ -40,7 +40,7 @@ identifications.
 * `TauCeti.ContinuousRep.baseChangeTprodIso`: `B ⊗ (M ⊗ N) ≅ (B ⊗ M) ⊗_B (B ⊗ N)`.
 * `TauCeti.ContinuousRep.baseChangeDualIso`: `B ⊗ M^∨ ≅ (B ⊗ M)^∨` for finite projective `M`.
 * `TauCeti.ContinuousRep.baseChangeHomEquiv`: `B ⊗ Hom(ρ, σ) ≃ Hom(B ⊗ ρ, B ⊗ σ)`
-  for `B` free over `A` and a finite projective source.
+  for `B` free over `A`.
 -/
 
 public section
@@ -227,9 +227,9 @@ private def baseChangeIntertwiningMapEquiv (ρ : ContinuousRep Γ A M)
     simp only [RingHom.id_apply, Representation.IntertwiningMap.toLinearMap_smul,
       intertwiningMapOfBaseChange_toLinearMap])
 
-variable [Module.Free A B] [Module.Projective A M]
+variable [Module.Free A B]
 
-/-- For a finite projective source and an algebra `B` free over `A`, scalar extension of the
+/-- For a finite source and an algebra `B` free over `A`, scalar extension of the
 continuous intertwiners agrees with the space of intertwiners after base change. -/
 def baseChangeHomEquiv (ρ : ContinuousRep Γ A M) (σ : ContinuousRep Γ A N) :
     haveI := IsModuleTopology.toContinuousAdd A N

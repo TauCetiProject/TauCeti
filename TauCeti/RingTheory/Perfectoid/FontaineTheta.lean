@@ -64,6 +64,7 @@ characterises the generators of `ker θ` as its distinguished elements
 * `WittVector.coeff_zero_mem_jacobson_of_mem_ker_fontaineTheta`: the zeroth Witt coordinate of an
   element of `ker θ` lies in the Jacobson radical of `A♭`.
 * `WittVector.natCast_dvd_fontaineTheta_sub_untilt`: `θ x ≡ (x₀)♯` modulo `p`.
+* `WittVector.fontaineTheta_teichmuller_add_natCast_mul`: `θ([x] + p s) = x♯ + p θ(s)`.
 * `WittVector.associated_untilt_coeff_zero_of_isDistinguished`: for a distinguished `ξ ∈ ker θ`,
   `(ξ₀)♯` is a unit multiple of `p`.
 
@@ -212,6 +213,13 @@ theorem natCast_dvd_fontaineTheta_sub_untilt (x : WittVector p (PreTilt A p)) :
     (p : A) ∣ fontaineTheta A p x - (x.coeff 0).untilt := by
   rw [← mem_span_singleton, ← Ideal.Quotient.eq, mk_fontaineTheta, PreTilt.mk_untilt_eq_coeff_zero]
 
+/-- `θ([x] + p s) = x♯ + p θ(s)`: Fontaine's map on a Witt vector split as its Teichmüller part
+plus a multiple of `p` (`WittVector.exists_eq_teichmuller_add_natCast_mul`). -/
+theorem fontaineTheta_teichmuller_add_natCast_mul (x : PreTilt A p)
+    (s : WittVector p (PreTilt A p)) :
+    fontaineTheta A p (teichmuller p x + p * s) = x.untilt + p * fontaineTheta A p s := by
+  rw [map_add, map_mul, map_natCast, fontaineTheta_teichmuller]
+
 /-- **The sharp of the zeroth Witt coordinate of a distinguished element of `ker θ` is a unit
 multiple of `p`.** Writing a distinguished `ξ` as `[ξ₀] + p u` with `u` a unit,
 `0 = θ(ξ) = (ξ₀)♯ + p θ(u)`. -/
@@ -220,7 +228,7 @@ theorem associated_untilt_coeff_zero_of_isDistinguished {ξ : WittVector p (PreT
     Associated (ξ.coeff 0).untilt (p : A) := by
   obtain ⟨u, hu⟩ := isDistinguished_iff_exists_unit.mp hd
   have h := RingHom.mem_ker.mp hξ
-  rw [hu, map_add, map_mul, map_natCast, fontaineTheta_teichmuller] at h
+  rw [hu, fontaineTheta_teichmuller_add_natCast_mul] at h
   have hθu : IsUnit (fontaineTheta A p u) := u.isUnit.map _
   refine Associated.symm ⟨-hθu.unit, ?_⟩
   rw [Units.val_neg, hθu.unit_spec]
@@ -390,6 +398,25 @@ theorem exists_isDistinguished_mem_nonZeroDivisors_ker_fontaineTheta {π : A}
   exact ⟨_, hξ, hξ_reg, hker⟩
 
 end Regular
+
+/-- If `x ↦ x ^ p` is surjective on `A` and `ker (fontaineTheta A p) ≤ Ideal.span {w}`, then the
+untilt of the zeroth Witt coordinate of `w` divides `p` in `A`. -/
+theorem untilt_coeff_zero_dvd_natCast {p : ℕ} [Fact p.Prime] {A : Type*} [CommRing A]
+    [Fact ¬IsUnit (p : A)] [IsAdicComplete (Ideal.span {(p : A)}) A]
+    {w : WittVector p (PreTilt A p)}
+    (hker : RingHom.ker (fontaineTheta A p) ≤ Ideal.span {w})
+    (hroot : Function.Surjective fun x : A ↦ x ^ p) :
+    (w.coeff 0).untilt ∣ (p : A) := by
+  obtain ⟨ϖ, hϖ⟩ := PreTilt.untilt_surjective hroot (p : A)
+  have hmem : (p : WittVector p (PreTilt A p)) - teichmuller p ϖ ∈
+      RingHom.ker (fontaineTheta A p) := by
+    rw [RingHom.mem_ker, map_sub, map_natCast, fontaineTheta_teichmuller, hϖ, sub_self]
+  obtain ⟨c, hc⟩ := Ideal.mem_span_singleton.mp (hker hmem)
+  have hcoeff := congrArg constantCoeff hc
+  simp only [map_sub, map_natCast, CharP.cast_eq_zero, zero_sub, map_mul, constantCoeff_apply,
+    teichmuller_coeff_zero] at hcoeff
+  have hdvd_tilt : w.coeff 0 ∣ ϖ := ⟨-c.coeff 0, by linear_combination -hcoeff⟩
+  simpa only [hϖ] using map_dvd PreTilt.untilt hdvd_tilt
 
 end WittVector
 

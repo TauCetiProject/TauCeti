@@ -345,7 +345,7 @@ theorem discreteCoindEquivAlgebraic_smul (g : G)
         (discreteCoindEquivAlgebraic R G U A f) := by
   apply Subtype.ext
   funext x
-  rw [Representation.coind_apply_coe_apply]
+  rw [Representation.coe_coind_apply]
   simp only [discreteCoindEquivAlgebraic_apply, DiscreteCoind.coe_smul]
 
 end LocallyConstant
@@ -425,7 +425,7 @@ noncomputable def algebraicCoindCounit :
     -- The smooth-discrete dictionary preserves the carrier and its action; name that action
     -- before applying the algebraic representation equality.
     change ((algebraicCoindDiscreteRep R G U A).ρ (u : G) f').val 1 = A.obj.ρ u (f'.val 1)
-    rw [algebraicCoindDiscreteRep_ρ, Representation.coind_apply_coe_apply]
+    rw [algebraicCoindDiscreteRep_ρ, Representation.coe_coind_apply]
     simpa only [one_mul, mul_one, Subgroup.coe_subtype] using
       (f'.property u 1).trans (TopRep.distribMulAction_smul A.obj u (f'.val 1))
 

@@ -28,6 +28,9 @@ constant. The integers in `[a, y)` number `max (y - a) 0` up to one, a closed in
 with `a ≤ b + 1` contains at most `b - a + 1` integers, and for `N ≠ 0` only finitely many points
 `q` of a closed interval have `N q` an integer.
 
+Strict cuts of the fractional part are differences of floors: for `t ∈ [0, 1]`,
+`⌊x⌋ - ⌊x - t⌋` is `1` when `Int.fract x < t` and `0` otherwise.
+
 For a step `δ > 0` in a linearly ordered field with an integer floor, the multiples of `δ` cut
 the line into the closed intervals `[δ m, δ (m + 1)]` with `m ∈ ℤ`. Every point `x` lies in the
 interval indexed by `⌊x / δ⌋`, and an interval meeting `[-R, R]` has its index between
@@ -42,6 +45,8 @@ interval of size `2 * ⌈R / δ⌉₊ + 1` by `Int.card_Icc_neg_natCast_natCast`
 
 ## Main results
 
+* `Int.floor_sub_floor_sub_eq_ite`: for `t ∈ [0, 1]`, `⌊x⌋ - ⌊x - t⌋` is `1` if
+  `Int.fract x < t` and `0` otherwise.
 * `TauCeti.add_mul_intCast_ne`: if `c ∉ p ℤ`, then the shift `c + p d` with `d : ℤ` is again
   off the multiples of `p`.
 * `TauCeti.exists_eq_natCast_add_of_mem_Ico`: a point of `[0, n)` is an index in `Fin n` plus
@@ -59,6 +64,8 @@ interval of size `2 * ⌈R / δ⌉₊ + 1` by `Int.card_Icc_neg_natCast_natCast`
 * `TauCeti.fst_add_neg_floor_mem`: translating `p` by `-⌊p.1⌋` in the first coordinate moves
   that coordinate into `[0, 1]`.
 * `Nat.cast_lt_iff_le_ceil_sub_one`: `(n : R) < a ↔ (n : R) ≤ ⌈a⌉₊ - 1` for natural `n`.
+* `Nat.filter_Ioc_floor_cast_lt`: the `n ∈ (0, ⌊x⌋₊]` with `n < x` are those of
+  `(0, ⌈x⌉₊ - 1]`.
 * `TauCeti.abs_card_Ico_ceil_sub_le`: `|#[a, ⌈y⌉) - max (y - a) 0| ≤ 1` for an integer `a`.
 * `TauCeti.card_Icc_ceil_floor_le`: `#[⌈a⌉, ⌊b⌋] ≤ b - a + 1` for `a ≤ b + 1`.
 * `TauCeti.finite_setOf_mem_Icc_natCast_mul_eq_intCast`: for `N ≠ 0`, the points `q` of
@@ -85,6 +92,33 @@ interval of size `2 * ⌈R / δ⌉₊ + 1` by `Int.card_Icc_neg_natCast_natCast`
 
 public section
 
+namespace Int
+
+/-- A strict cut of the fractional part is the difference of two floors, for a cut in
+`[0, 1]`. The strict inequality includes the correct convention at both endpoints. -/
+theorem floor_sub_floor_sub_eq_ite {R : Type*} [Ring R] [LinearOrder R]
+    [IsOrderedAddMonoid R] [FloorRing R] (x : R) {t : R} (ht : t ∈ Set.Icc 0 1) :
+    ⌊x⌋ - ⌊x - t⌋ = if fract x < t then 1 else 0 := by
+  split_ifs with h
+  · have hfloor : ⌊x - t⌋ = ⌊x⌋ - 1 := by
+      apply floor_eq_iff.mpr
+      push_cast
+      rw [fract] at h
+      constructor
+      · exact (sub_le_sub_right (floor_le x) 1).trans (sub_le_sub_left ht.2 x)
+      · simpa only [sub_add_cancel] using
+          (sub_lt_iff_lt_add').mpr ((sub_lt_iff_lt_add).mp h)
+    omega
+  · have hfloor : ⌊x - t⌋ = ⌊x⌋ := by
+      apply floor_eq_iff.mpr
+      rw [fract] at h
+      constructor
+      · exact (le_sub_iff_add_le).mpr ((le_sub_iff_add_le').mp (le_of_not_gt h))
+      · exact (sub_le_self x ht.1).trans_lt (lt_floor_add_one x)
+    omega
+
+end Int
+
 namespace TauCeti
 
 /-- Shifting an element `c` that is not an integer multiple of `p` by `p d`, with `d : ℤ`, gives
@@ -105,6 +139,17 @@ theorem exists_eq_natCast_add_of_mem_Ico {R : Type*} [Ring R] [LinearOrder R]
 theorem _root_.Function.Periodic.apply_fract {R β : Type*} [Ring R] [LinearOrder R]
     [FloorRing R] {f : R → β} (hf : Function.Periodic f 1) (t : R) : f (Int.fract t) = f t := by
   simpa [Int.self_sub_floor] using hf.sub_int_mul_eq (x := t) ⌊t⌋
+
+/-- Started at a fractional part, the `k`-th iterate of `x ↦ fract (x + c)` adds `k * c` before
+reducing modulo one. -/
+theorem _root_.Int.iterate_fract_add_apply_fract {R : Type*} [Ring R] [LinearOrder R]
+    [IsOrderedAddMonoid R] [FloorRing R] (c a : R) (k : ℕ) :
+    (fun x ↦ Int.fract (x + c))^[k] (Int.fract a) = Int.fract (a + k * c) := by
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    rw [Function.iterate_succ_apply', ih, Int.fract_fract_add, Nat.cast_succ, add_one_mul,
+      add_assoc]
 
 /-- The fractional part of a difference is the difference of the fractional parts exactly when
 the fractional part of the term taken away is at most the other one. -/
@@ -178,6 +223,19 @@ theorem _root_.Nat.cast_lt_iff_le_ceil_sub_one {R : Type*} [Ring R] [LinearOrder
     [IsStrictOrderedRing R] [FloorSemiring R] (n : ℕ) {a : R} :
     (n : R) < a ↔ (n : R) ≤ ⌈a⌉₊ - 1 := by
   rw [← Nat.lt_ceil, le_sub_iff_add_le, ← Nat.cast_add_one, Nat.cast_le, Nat.add_one_le_iff]
+
+/-- In a linearly ordered semiring with a natural floor and ceiling, the positive integers
+`n ≤ ⌊x⌋₊` with `n < x` are those of `(0, ⌈x⌉₊ - 1]`. -/
+theorem _root_.Nat.filter_Ioc_floor_cast_lt {R : Type*} [Semiring R] [LinearOrder R]
+    [FloorSemiring R] (x : R) :
+    {n ∈ Finset.Ioc 0 ⌊x⌋₊ | ((n : ℕ) : R) < x} = Finset.Ioc 0 (⌈x⌉₊ - 1) := by
+  ext n
+  simp only [Finset.mem_filter, Finset.mem_Ioc, ← Nat.lt_ceil]
+  constructor
+  · rintro ⟨⟨h0, -⟩, h⟩
+    omega
+  · rintro ⟨h0, h⟩
+    exact ⟨⟨h0, Nat.le_floor (Nat.lt_ceil.mp (by omega)).le⟩, by omega⟩
 
 /-- The number of integers in `[a, y)` is `max (y - a) 0` up to an error of at most one. -/
 theorem abs_card_Ico_ceil_sub_le {R : Type*} [Ring R] [LinearOrder R] [IsStrictOrderedRing R]

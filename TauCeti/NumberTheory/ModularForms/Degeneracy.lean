@@ -67,6 +67,12 @@ results go up only.
 * `TauCeti.ModularForm.levelRaise_apply`: `(V_d f) τ = f (d τ)`, the defining formula from which
   the algebraic properties (`levelRaise_one_apply`, `ModularForm.levelRaise_one`,
   `levelRaise_levelRaise`, `levelRaise_injective`, `finrank_map_levelRaiseₗ`) all follow.
+* `ModularForm.levelRaise_zero`, `ModularForm.levelRaise_add`, `ModularForm.levelRaise_smul` and
+  their cusp-form counterparts: `V_d` is linear. They need no `HasDetOne` hypothesis on the source
+  group, which `levelRaiseₗ` needs: `levelRaise_smul` takes any scalar action on the forms that
+  acts pointwise, as `restrictₗ` does, so it covers real scalars at any level and `ℂ` when the
+  source group has determinant one. Like `ModularForm.levelRaise_one`, they are stated in the root
+  namespaces, so that dot notation on a form resolves.
 * `TauCeti.slash_mapGL_eq_smul_of_unitsMap_eq`: a `T`-periodic function whose level-raise carries a
   nebentypus trivial on the kernel of `(ZMod N)ˣ → (ZMod (N/l))ˣ` transforms under each
   `γ' ∈ Γ₀(N / l)` by the character value at any unit lying over the label of `γ'`.
@@ -274,13 +280,33 @@ lemma levelRaise_apply [𝒢'.HasDetOne] [NeZero d]
     levelRaise d h f τ = f (scaleGL d • τ) :=
   congrFun ((coe_levelRaise h f).trans (smul_slash_scaleGL_eq k f)) τ
 
+@[simp]
+lemma _root_.ModularForm.levelRaise_zero [𝒢'.HasDetOne] [NeZero d]
+    (h : 𝒢' ≤ ConjAct.toConjAct (scaleGL d)⁻¹ • 𝒢) :
+    levelRaise d h (0 : ModularForm 𝒢 k) = 0 := by
+  ext τ; simp
+
+@[simp]
+lemma _root_.ModularForm.levelRaise_add [𝒢'.HasDetOne] [NeZero d]
+    (h : 𝒢' ≤ ConjAct.toConjAct (scaleGL d)⁻¹ • 𝒢) (f g : ModularForm 𝒢 k) :
+    levelRaise d h (f + g) = levelRaise d h f + levelRaise d h g := by
+  ext τ; simp
+
+@[simp]
+lemma _root_.ModularForm.levelRaise_smul {α : Type*} [SMul α ℂ] [SMul α (ModularForm 𝒢 k)]
+    [SMul α (ModularForm 𝒢' k)] [IsSMulApply α (ModularForm 𝒢 k)] [IsSMulApply α (ModularForm 𝒢' k)]
+    [𝒢'.HasDetOne] [NeZero d] (h : 𝒢' ≤ ConjAct.toConjAct (scaleGL d)⁻¹ • 𝒢) (c : α)
+    (f : ModularForm 𝒢 k) :
+    levelRaise d h (c • f) = c • levelRaise d h f := by
+  ext τ; simp
+
 /-- The level-raising operator, as a `ℂ`-linear map. -/
 def levelRaiseₗ [𝒢.HasDetOne] [𝒢'.HasDetOne] (d : ℕ) [NeZero d]
     (h : 𝒢' ≤ ConjAct.toConjAct (scaleGL d)⁻¹ • 𝒢) :
     ModularForm 𝒢 k →ₗ[ℂ] ModularForm 𝒢' k where
   toFun := levelRaise d h
-  map_add' f g := by ext τ; simp
-  map_smul' c f := by ext τ; simp
+  map_add' := ModularForm.levelRaise_add h
+  map_smul' := ModularForm.levelRaise_smul h
 
 @[simp]
 lemma levelRaiseₗ_apply [𝒢.HasDetOne] [𝒢'.HasDetOne] (d : ℕ) [NeZero d]
@@ -389,13 +415,33 @@ lemma levelRaise_apply [𝒢'.HasDetOne] [NeZero d]
     levelRaise d h f τ = f (scaleGL d • τ) :=
   congrFun ((coe_levelRaise h f).trans (smul_slash_scaleGL_eq k f)) τ
 
+@[simp]
+lemma _root_.CuspForm.levelRaise_zero [𝒢'.HasDetOne] [NeZero d]
+    (h : 𝒢' ≤ ConjAct.toConjAct (scaleGL d)⁻¹ • 𝒢) :
+    levelRaise d h (0 : CuspForm 𝒢 k) = 0 := by
+  ext τ; simp
+
+@[simp]
+lemma _root_.CuspForm.levelRaise_add [𝒢'.HasDetOne] [NeZero d]
+    (h : 𝒢' ≤ ConjAct.toConjAct (scaleGL d)⁻¹ • 𝒢) (f g : CuspForm 𝒢 k) :
+    levelRaise d h (f + g) = levelRaise d h f + levelRaise d h g := by
+  ext τ; simp
+
+@[simp]
+lemma _root_.CuspForm.levelRaise_smul {α : Type*} [SMul α ℂ] [SMul α (CuspForm 𝒢 k)]
+    [SMul α (CuspForm 𝒢' k)] [IsSMulApply α (CuspForm 𝒢 k)] [IsSMulApply α (CuspForm 𝒢' k)]
+    [𝒢'.HasDetOne] [NeZero d] (h : 𝒢' ≤ ConjAct.toConjAct (scaleGL d)⁻¹ • 𝒢) (c : α)
+    (f : CuspForm 𝒢 k) :
+    levelRaise d h (c • f) = c • levelRaise d h f := by
+  ext τ; simp
+
 /-- The level-raising operator on cusp forms, as a `ℂ`-linear map. -/
 def levelRaiseₗ [𝒢.HasDetOne] [𝒢'.HasDetOne] (d : ℕ) [NeZero d]
     (h : 𝒢' ≤ ConjAct.toConjAct (scaleGL d)⁻¹ • 𝒢) :
     CuspForm 𝒢 k →ₗ[ℂ] CuspForm 𝒢' k where
   toFun := levelRaise d h
-  map_add' f g := by ext τ; simp
-  map_smul' c f := by ext τ; simp
+  map_add' := CuspForm.levelRaise_add h
+  map_smul' := CuspForm.levelRaise_smul h
 
 @[simp]
 lemma levelRaiseₗ_apply [𝒢.HasDetOne] [𝒢'.HasDetOne] (d : ℕ) [NeZero d]
@@ -430,6 +476,12 @@ lemma finrank_map_levelRaiseₗ [𝒢.HasDetOne] [𝒢'.HasDetOne] {d : ℕ} [Ne
 lemma levelRaise_one_apply [𝒢'.HasDetOne] (h : 𝒢' ≤ ConjAct.toConjAct (scaleGL 1)⁻¹ • 𝒢)
     (f : CuspForm 𝒢 k) (τ : ℍ) : levelRaise 1 h f τ = f τ := by
   simp
+
+/-- `V₁ f` has the `q`-expansion of `f`, the two being the same function. -/
+lemma _root_.CuspForm.qExpansion_levelRaise_one [𝒢'.HasDetOne]
+    (h : 𝒢' ≤ ConjAct.toConjAct (scaleGL 1)⁻¹ • 𝒢) (f : CuspForm 𝒢 k) :
+    qExpansion 1 (levelRaise 1 h f) = qExpansion 1 f :=
+  congrArg (qExpansion 1) (funext (levelRaise_one_apply h f))
 
 /-- **`V₁` is the restriction map, as forms.** The pointwise statement of
 `TauCeti.CuspForm.levelRaise_one_apply`, packaged as an equality of cusp forms: at `d = 1` the
@@ -1136,7 +1188,7 @@ theorem _root_.ModularForm.qExpansion_one_levelRaise [𝒢'.HasDetOne] [NeZero d
       field_simp [(Nat.cast_ne_zero.mpr (NeZero.ne d) : (d : ℂ) ≠ 0)]
     rw [ModularForm.levelRaise_apply, ← hq]
     exact ModularForm.hasSum_qExpansion f hd h𝒢 (scaleGL d • τ)
-  exact PowerSeries.ext fun n ↦ (_root_.UpperHalfPlane.qExpansion_coeff_unique _ one_pos
+  exact PowerSeries.ext fun n ↦ (_root_.UpperHalfPlane.qExpansion_coeff_unique one_pos
     (ModularForm.analyticAt_cuspFunction_levelRaise h𝒢 hle f) key n).symm
 
 /-- **Width-`N` `q`-expansions for groups containing `Γ(N)`.** A modular form `f` for a group

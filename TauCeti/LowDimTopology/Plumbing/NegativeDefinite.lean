@@ -10,6 +10,7 @@ import Mathlib.Data.Fintype.Pi
 import Mathlib.Data.Int.Interval
 public import Mathlib.Data.Set.Finite.Basic
 public import TauCeti.LowDimTopology.Plumbing.IntersectionForm
+import TauCeti.LinearAlgebra.Matrix.PosDef.Basic
 
 /-!
 # Negative-definiteness of the plumbing intersection form
@@ -45,6 +46,10 @@ computations.
   strictly negative on every nonzero lattice vector.
 * `TauCeti.PlumbingGraph.isNegativeDefinite_iff_forall_intersectionForm_self_neg`: this strict
   self-pairing inequality characterizes negative-definiteness.
+* `TauCeti.PlumbingGraph.isNegativeDefinite_iff_forall_dotProduct_map_intCast_mulVec_neg`: so does
+  the same inequality on nonzero rational vectors.
+* `TauCeti.PlumbingGraph.IsNegativeDefinite.dotProduct_map_intCast_mulVec_nonpos`: the form is
+  nonpositive on rational vectors.
 * `TauCeti.PlumbingGraph.IsNegativeDefinite.intersectionForm_self_nonpos`: the self-pairing is
   always nonpositive.
 * `TauCeti.PlumbingGraph.IsNegativeDefinite.intersectionForm_self_eq_zero_iff`: the self-pairing
@@ -55,6 +60,8 @@ computations.
   matrix is injective, so the lattice embeds along the form.
 * `TauCeti.PlumbingGraph.IsNegativeDefinite.det_intersectionMatrix_ne_zero`: the intersection
   matrix has nonzero determinant.
+* `TauCeti.PlumbingGraph.IsNegativeDefinite.mulVec_map_intCast_injective`: over a field of
+  characteristic zero, multiplication by the intersection matrix is still injective.
 * `TauCeti.PlumbingGraph.sq_intersectionForm_le`: Cauchy--Schwarz for the intersection form.
 * `TauCeti.PlumbingGraph.IsNegativeDefinite.finite_setOfPred_le_intersectionForm_self`: only
   finitely many lattice points have self-pairing above a fixed bound.
@@ -101,6 +108,27 @@ theorem isNegativeDefinite_iff_forall_intersectionForm_self_neg :
       ← Matrix.toBilin'_apply P.intersectionMatrix x x, Matrix.toBilin'_apply']
   rw [hconv]
   linarith [h x hx]
+
+/-- **Negative-definiteness over `ℚ`.** A plumbing is negative definite exactly when its
+intersection matrix is strictly negative on every nonzero rational vector: positive definiteness of
+an integer matrix does not change when it is regarded as a rational matrix. -/
+theorem isNegativeDefinite_iff_forall_dotProduct_map_intCast_mulVec_neg :
+    P.IsNegativeDefinite ↔
+      ∀ x : V → ℚ, x ≠ 0 → x ⬝ᵥ (P.intersectionMatrix.map (Int.cast : ℤ → ℚ) *ᵥ x) < 0 := by
+  have hH : (-P.intersectionMatrix.map (Int.cast : ℤ → ℚ)).IsHermitian := by
+    refine Matrix.IsHermitian.neg (Matrix.isHermitian_iff_isSymm.mpr ?_)
+    exact P.intersectionMatrix_isSymm.map _
+  rw [isNegativeDefinite_iff, ← TauCeti.Matrix.posDef_map_intCast_iff,
+    Matrix.map_neg _ fun a => Int.cast_neg a, Matrix.posDef_iff_dotProduct_mulVec]
+  simp only [hH, true_and, Matrix.neg_mulVec, dotProduct_neg, star_trivial, neg_pos]
+
+/-- On a negative-definite plumbing the intersection matrix is nonpositive on every rational
+vector. -/
+theorem IsNegativeDefinite.dotProduct_map_intCast_mulVec_nonpos (h : P.IsNegativeDefinite)
+    (x : V → ℚ) : x ⬝ᵥ (P.intersectionMatrix.map (Int.cast : ℤ → ℚ) *ᵥ x) ≤ 0 := by
+  obtain rfl | hx := eq_or_ne x 0
+  · simp
+  · exact (isNegativeDefinite_iff_forall_dotProduct_map_intCast_mulVec_neg.mp h x hx).le
 
 /-- On a negative-definite plumbing the intersection form self-pairing is always nonpositive: it
 is strictly negative away from the origin and zero at it. -/
@@ -155,6 +183,16 @@ theorem IsNegativeDefinite.det_intersectionMatrix_ne_zero (h : P.IsNegativeDefin
   rw [Matrix.det_neg] at hpos
   intro h0
   simp [h0] at hpos
+
+/-- Over a field of characteristic zero the intersection matrix of a negative-definite plumbing is
+still injective, since its determinant is a nonzero integer. A rational cycle on the spheres is
+therefore determined by its intersection numbers with them. -/
+theorem IsNegativeDefinite.mulVec_map_intCast_injective {K : Type*} [Field K] [CharZero K]
+    (h : P.IsNegativeDefinite) :
+    Function.Injective (P.intersectionMatrix.map (Int.cast : ℤ → K)).mulVec := by
+  rw [Matrix.mulVec_injective_iff_isUnit, Matrix.isUnit_iff_isUnit_det, isUnit_iff_ne_zero,
+    ← Int.cast_det]
+  exact_mod_cast h.det_intersectionMatrix_ne_zero
 
 /-- Cauchy--Schwarz for the intersection form: on a plumbing whose self-pairing is everywhere
 nonpositive, the square of a pairing is at most the product of the two self-pairings.

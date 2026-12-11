@@ -62,7 +62,10 @@ outside every band (`TauCeti.eventually_Icc_add_prod_subset_inter`). The transla
 
 For a function on `α × ℝ` of period `c` in the second variable, as the energy density of a Floer
 cylinder is, the integrals over all horizontal strips `α × [τ, τ + c]` of width `c` agree
-(`TauCeti.setLIntegral_univ_prod_Icc_add_eq_of_periodic`).
+(`TauCeti.setLIntegral_univ_prod_Icc_add_eq_of_periodic`). Over a part `S × T` of the strip on
+which the function is periodic, translating `T` by a period does not change the integral
+(`TauCeti.setLIntegral_prod_preimage_add_eq_of_periodic`); this moves the energy of a Floer
+half-cylinder between the strips `[-1, 0]` and `[0, 1]`.
 
 Cutting the strip `ℝ × T` into the windows `(c - r, c + r) × T` for all centres `c ∈ ℝ` and
 integrating over `c` counts every point of the strip `2 r` times: the window integrals of a
@@ -70,6 +73,12 @@ measurable function are measurable in `c`
 (`TauCeti.measurable_setLIntegral_Ioo_sub_add_prod`), and their integral over `c` is `2 r` times
 its integral over the strip (`TauCeti.lintegral_setLIntegral_Ioo_sub_add_prod`), by Tonelli. This
 reduces an estimate on the strip to estimates on windows with constants independent of `c`.
+
+A bound that becomes small on the windows `(aₖ + ρ, bₖ - ρ) × T` of a sequence of functions for
+large `ρ`, as the energy lost between two levels of a broken Floer cylinder, passes to the windows
+`(a'ₖ + ρ, b'ₖ - ρ) × T` whose ends reach at most `C` beyond the original ones, `aₖ ≤ a'ₖ + C`
+and `b'ₖ ≤ bₖ + C`: these lie in the original windows once `ρ` is increased by `C`
+(`TauCeti.forall_exists_eventually_lintegral_Ioo_prod_lt_of_le`).
 -/
 
 public section
@@ -287,6 +296,26 @@ theorem setLIntegral_univ_prod_Icc_add_eq_of_periodic {α : Type*} [MeasurableSp
     simp only [Periodic.lift_coe]
   simpa only [zero_add] using (key τ).trans (key 0).symm
 
+/-- **Translating by a period over part of the strip.** If `g` has period `c` in its second
+variable over a measurable set `S`, its integral over `S × (T - c)` is its integral over `S × T`,
+for every measurable `T ⊆ ℝ` and every s-finite measure `μ` on `α`. No measurability of `g` is
+needed. -/
+theorem setLIntegral_prod_preimage_add_eq_of_periodic {α : Type*} [MeasurableSpace α]
+    {μ : Measure α} [SFinite μ] {c : ℝ} {S : Set α} (hS : MeasurableSet S) {g : α × ℝ → ℝ≥0∞}
+    (hper : ∀ s ∈ S, ∀ t, g (s, t + c) = g (s, t)) {T : Set ℝ} (hT : MeasurableSet T) :
+    ∫⁻ z in S ×ˢ ((· + c) ⁻¹' T), g z ∂μ.prod volume = ∫⁻ z in S ×ˢ T, g z ∂μ.prod volume := by
+  -- The translation `(s, t) ↦ (s, t + c)` preserves `μ × volume` and pulls `S × T` back to
+  -- `S × (T - c)`, on which it does not change `g`.
+  have hpres : MeasurePreserving (Prod.map id (· + c)) (μ.prod volume) (μ.prod volume) :=
+    (MeasurePreserving.id μ).prod (measurePreserving_add_right volume c)
+  have hemb : MeasurableEmbedding (Prod.map (id : α → α) (· + c)) :=
+    (MeasurableEquiv.prodCongr (MeasurableEquiv.refl α)
+      (MeasurableEquiv.addRight c)).measurableEmbedding
+  rw [← hpres.setLIntegral_comp_preimage_emb hemb g (S ×ˢ T), preimage_prod_map_prod,
+    preimage_id]
+  exact setLIntegral_congr_fun (hS.prod (measurable_add_const c hT)) fun z hz ↦
+    (hper z.1 hz.1 z.2).symm
+
 /-- The pairs `(c, z)` whose point `z` lies in the window `(c - r, c + r) × T` about `c`. -/
 private theorem measurableSet_fst_snd_mem_Ioo_sub_add {β : Type*} [MeasurableSpace β] (r : ℝ) :
     MeasurableSet {x : ℝ × (ℝ × β) | x.2.1 ∈ Ioo (x.1 - r) (x.1 + r)} := by
@@ -413,5 +442,19 @@ theorem tendsto_setLIntegral_of_eventually_subset {ι β : Type*} [MeasurableSpa
         lintegral_mono_set fun z hz ↦ ⟨(hi hz).2, (hi hz).1⟩
     _ = ν (C n) := (hν n).symm
     _ ≤ ε := hn n le_rfl
+
+/-- If the integrals of `fₖ` over the windows `(aₖ + ρ, bₖ - ρ) × T` are eventually small for large
+`ρ`, then so are its integrals over the windows `(a'ₖ + ρ, b'ₖ - ρ) × T` whose ends reach at most
+`C` beyond the original ones, `aₖ ≤ a'ₖ + C` and `b'ₖ ≤ bₖ + C`. These new windows may be wider
+at the same `ρ`, but they lie in the original windows once `ρ` is increased by `C`. -/
+theorem forall_exists_eventually_lintegral_Ioo_prod_lt_of_le {ι β : Type*} [MeasurableSpace β]
+    {μ : Measure (ℝ × β)} {l : Filter ι} {f : ι → ℝ × β → ℝ≥0∞} {T : Set β} {a b a' b' : ι → ℝ}
+    {C : ℝ} (ha : ∀ k, a k ≤ a' k + C) (hb : ∀ k, b' k ≤ b k + C)
+    (hE : ∀ δ > 0, ∃ ρ, ∀ᶠ k in l,
+      ∫⁻ z in Ioo (a k + ρ) (b k - ρ) ×ˢ T, f k z ∂μ < ENNReal.ofReal δ) :
+    ∀ δ > 0, ∃ ρ, ∀ᶠ k in l,
+      ∫⁻ z in Ioo (a' k + ρ) (b' k - ρ) ×ˢ T, f k z ∂μ < ENNReal.ofReal δ :=
+  fun δ hδ ↦ (hE δ hδ).elim fun ρ hρ ↦ ⟨ρ + C, hρ.mono fun k hk ↦ (lintegral_mono_set (prod_mono
+    (Ioo_subset_Ioo (by linarith [ha k]) (by linarith [hb k])) subset_rfl)).trans_lt hk⟩
 
 end TauCeti

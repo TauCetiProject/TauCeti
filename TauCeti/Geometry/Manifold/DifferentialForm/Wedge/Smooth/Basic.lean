@@ -225,7 +225,7 @@ theorem wedge_zero_right_apply_eq_smul (φ : SmoothForm I M ℝ k) (ψ : SmoothF
     (x : M) :
     (wedge φ ψ).val x = ψ.val x 0 • φ.val x := by
   ext v
-  rw [wedge_apply_zero_right, ContinuousAlternatingMap.smul_apply, smul_eq_mul, mul_comm]
+  rw [wedge_apply_zero_right, _root_.smul_apply, smul_eq_mul, mul_comm]
 
 /-- The smooth real-valued wedge of two one-forms evaluates as a determinant. -/
 theorem wedge_apply_one_one (φ : SmoothForm I M ℝ 1) (ψ : SmoothForm I M ℝ 1) (x : M)
@@ -267,18 +267,28 @@ theorem wedgeWith_comm_one_one (μ : F₁ →L[ℝ] F₁ →L[ℝ] F₃) (hμ : 
     (φ ψ : SmoothForm I M F₁ 1) : wedgeWith μ ψ φ = -wedgeWith μ φ ψ :=
   Subtype.ext <| funext fun x ↦ ContinuousAlternatingMap.ext fun v ↦ by
     rw [wedgeWith_comm μ hμ, Fin.cast_refl, Function.comp_id, pow_one, neg_one_smul,
-      Submodule.coe_neg, Pi.neg_apply, ContinuousAlternatingMap.neg_apply]
+      Submodule.coe_neg, Pi.neg_apply, _root_.neg_apply]
+
+/-- An antisymmetric coefficient pairing, such as a Lie bracket, makes the smooth paired wedge
+graded-anticommutative: swapping a `k`-form and an `l`-form changes the wedge by the sign
+`-(-1) ^ (k * l)`. -/
+theorem wedgeWith_comm_of_antisymm (μ : F₁ →L[ℝ] F₁ →L[ℝ] F₃)
+    (hμ : ∀ a b, μ a b = -μ b a) (φ : SmoothForm I M F₁ k) (ψ : SmoothForm I M F₁ l) (x : M)
+    (v : Fin (k + l) → TangentSpace I x) :
+    (wedgeWith μ φ ψ).val x v =
+      -((-1 : ℝ) ^ (k * l) • (wedgeWith μ ψ φ).val x (v ∘ Fin.cast (Nat.add_comm l k))) := by
+  simpa only [coe_wedgeWith] using
+    RoughForm.wedgeWith_comm_of_antisymm μ hμ (φ : RoughForm I M F₁ k)
+      (ψ : RoughForm I M F₁ l) x v
 
 /-- An antisymmetric coefficient pairing, such as a Lie bracket, makes the smooth paired wedge of
 two one-forms symmetric: `μ(ψ ∧ φ) = μ(φ ∧ ψ)`. -/
 theorem wedgeWith_comm_one_one_of_antisymm (μ : F₁ →L[ℝ] F₁ →L[ℝ] F₃)
     (hμ : ∀ a b, μ a b = -μ b a) (φ ψ : SmoothForm I M F₁ 1) :
-    wedgeWith μ ψ φ = wedgeWith μ φ ψ := by
-  have hflip : μ.flip = -μ :=
-    ContinuousLinearMap.ext fun a ↦ ContinuousLinearMap.ext fun b ↦ hμ b a
-  refine Subtype.ext <| funext fun x ↦ ContinuousAlternatingMap.ext fun v ↦ ?_
-  rw [wedgeWith_flip, hflip, Fin.cast_refl, Function.comp_id, wedgeWith_apply, wedgeWith_apply]
-  simp
+    wedgeWith μ ψ φ = wedgeWith μ φ ψ :=
+  Subtype.ext <| funext fun x ↦ ContinuousAlternatingMap.ext fun v ↦ by
+    rw [wedgeWith_comm_of_antisymm μ hμ ψ φ]
+    simp
 
 /-- Real-valued smooth forms commute with the usual graded sign. -/
 theorem wedge_comm (φ : SmoothForm I M ℝ k) (ψ : SmoothForm I M ℝ l) (x : M)
@@ -302,8 +312,18 @@ theorem wedge_eq_smul_cast_wedge_comm (φ : SmoothForm I M ℝ k) (ψ : SmoothFo
   apply Subtype.ext
   funext x
   ext v
-  rw [wedge_comm, Submodule.coe_smul, Pi.smul_apply, ContinuousAlternatingMap.smul_apply,
+  rw [wedge_comm, Submodule.coe_smul, Pi.smul_apply, _root_.smul_apply,
     cast_apply]
+
+/-- The paired wedge commutes with transport of its right factor across an equality of
+degrees. -/
+theorem wedgeWith_cast_right (μ : F₁ →L[ℝ] F₂ →L[ℝ] F₃) (φ : SmoothForm I M F₁ k) {n m : ℕ}
+    (h : n = m) (ψ : SmoothForm I M F₂ n) :
+    wedgeWith μ φ (LinearEquiv.cast (R := ℝ) (M := fun q : ℕ ↦ SmoothForm I M F₂ q) h ψ) =
+      LinearEquiv.cast (R := ℝ) (M := fun q : ℕ ↦ SmoothForm I M F₃ q) (congrArg (k + ·) h)
+        (wedgeWith μ φ ψ) := by
+  subst h
+  simp only [LinearEquiv.cast_apply, cast_eq]
 
 end SmoothForm
 

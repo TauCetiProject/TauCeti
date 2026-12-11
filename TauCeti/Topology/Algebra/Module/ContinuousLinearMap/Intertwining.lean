@@ -25,18 +25,22 @@ continuous linear retract, polynomial evaluation with constant coefficient `1` a
 `LinearMap.splitEnd`, and for any polynomial with invertible constant coefficient the
 retraction and inclusion identify the kernels of the extended and original evaluations; no
 complement is needed. Along a splitting `i r + j s = id` for which an operator is upper
-triangular, the inclusion `i` intertwines its diagonal block with the operator.
+triangular, the inclusion `i` intertwines its diagonal block with the operator. Maps
+intertwining two operators and their perturbations intertwine the segments between them.
 
 ## Main results
 
 * `LinearMap.continuous_comp_sub_comp_of_continuous_sub`: products of maps intertwining `T`
   up to continuous errors again intertwine `T` up to a continuous error.
 * `Function.Semiconj.aeval`: a linear intertwiner intertwines every polynomial in the intertwined
-  continuous endomorphisms.
+  continuous endomorphisms; `ContinuousLinearMap.comp_aeval_eq_aeval_comp` is its composition
+  form for continuous intertwiners.
 * `ContinuousLinearMap.semiconj_of_split`: along a splitting, the inclusion of the first summand
   intertwines the diagonal block of an upper triangular operator with the operator.
 * `ContinuousLinearMap.semiconj_left_of_retract`, `ContinuousLinearMap.semiconj_right_of_retract`:
   along a retract, the retraction and inclusion intertwine `i ∘ u ∘ r` and `u`.
+* `ContinuousLinearMap.add_smul_comp_eq_comp_add_smul`: maps intertwining `A` with `A'` and
+  `A + K` with `A' + K'` intertwine the segment `A + t K` with the segment `A' + t K'`.
 * `ContinuousLinearMap.aeval_comp_comp_of_retract`: polynomial evaluation with zero constant
   coefficient commutes with extension along a retract.
 * `ContinuousLinearMap.toLinearMap_aeval_comp_comp_eq_splitEnd`: along a retract, polynomial
@@ -194,6 +198,23 @@ variable {R M N : Type*} [CommSemiring R]
   [TopologicalSpace N] [AddCommGroup N] [Module R N] [IsTopologicalAddGroup N]
   [ContinuousConstSMul R N]
 
+/-- **Polynomials in intertwined operators**, in composition form: if `A ∘ u = v ∘ A`, then
+`A ∘ P(u) = P(v) ∘ A` for every polynomial `P` (`Function.Semiconj.aeval`). -/
+theorem comp_aeval_eq_aeval_comp {A : M →L[R] N} {u : M →L[R] M} {v : N →L[R] N}
+    (h : A.comp u = v.comp A) (P : Polynomial R) :
+    A.comp (Polynomial.aeval u P) = (Polynomial.aeval v P).comp A :=
+  ext <| Function.Semiconj.aeval (f := (A : M →ₗ[R] N)) (DFunLike.congr_fun h) P
+
+end ContinuousLinearMap
+
+namespace ContinuousLinearMap
+
+variable {R M N : Type*} [CommSemiring R]
+  [TopologicalSpace M] [AddCommGroup M] [Module R M] [IsTopologicalAddGroup M]
+  [ContinuousConstSMul R M]
+  [TopologicalSpace N] [AddCommGroup N] [Module R N] [IsTopologicalAddGroup N]
+  [ContinuousConstSMul R N]
+
 /-- Extending an endomorphism along a retract commutes with evaluating a polynomial whose
 constant coefficient is zero. The condition ensures that the polynomial also vanishes on the
 kernel of the retraction. -/
@@ -282,5 +303,28 @@ theorem coe_kerAevalEquivOfRetract_symm_apply {i : M →L[R] N} {r : N →L[R] M
     (x : LinearMap.ker ((Polynomial.aeval u P : M →L[R] M) : M →ₗ[R] M)) :
     ((kerAevalEquivOfRetract hri u hP).symm x : N) = i x := by
   simp [kerAevalEquivOfRetract]
+
+end ContinuousLinearMap
+
+namespace ContinuousLinearMap
+
+variable {R G H G' H' : Type*} [CommRing R]
+  [AddCommGroup G] [Module R G] [TopologicalSpace G]
+  [AddCommGroup H] [Module R H] [TopologicalSpace H] [IsTopologicalAddGroup H]
+  [ContinuousConstSMul R H]
+  [AddCommGroup G'] [Module R G'] [TopologicalSpace G']
+  [AddCommGroup H'] [Module R H'] [TopologicalSpace H'] [IsTopologicalAddGroup H']
+  [ContinuousConstSMul R H']
+
+/-- If `e₁` and `e₂` intertwine `A` with `A'` and `A + K` with `A' + K'`, they intertwine the
+segment `A + t K` with the segment `A' + t K'` at every time `t`. -/
+theorem add_smul_comp_eq_comp_add_smul {A K : G →L[R] H} {A' K' : G' →L[R] H'}
+    (e₁ : G →L[R] G') (e₂ : H →L[R] H') (hAe : A' ∘L e₁ = e₂ ∘L A)
+    (hBe : (A' + K') ∘L e₁ = e₂ ∘L (A + K)) (t : R) :
+    (A' + t • K') ∘L e₁ = e₂ ∘L (A + t • K) := by
+  have hK : K' ∘L e₁ = e₂ ∘L K := by
+    rw [add_comp, comp_add, hAe] at hBe
+    exact add_left_cancel hBe
+  rw [add_comp, smul_comp, hK, hAe, comp_add, comp_smul]
 
 end ContinuousLinearMap

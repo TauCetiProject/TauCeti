@@ -110,7 +110,7 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_subseq_off_finset_pairOfPant
     linarith [hA 0]
   -- The energy over `Ω` is at most the energy over `S`, hence at most `A + B_0 + B_1 + B_∞`.
   have hE (k : ℕ) := ω.integrableOn_and_setIntegral_floerEnergyDensity_le
-    isOpen_thricePuncturedSphereReal hΩ.measurableSet hΩS ((hu k).of_le (by norm_num))
+    isOpen_thricePuncturedSphereReal hΩS ((hu k).of_le (by norm_num))
     (hK' (by norm_num) 1) (hK' (by norm_num) I)
     (fun z hz ↦ ω.floerEnergyDensity_nonneg (hJt z (hΩS hz) _) (hfl k z (hΩS hz))) hE0 <|
     (lintegral_floerEnergyDensity_pairOfPantsPerturbation_le ω hH

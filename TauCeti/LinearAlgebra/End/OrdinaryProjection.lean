@@ -9,7 +9,9 @@ public import Mathlib.Algebra.Exact.Basic
 public import Mathlib.LinearAlgebra.Projection
 public import Mathlib.RingTheory.Artinian.Module
 public import TauCeti.Dynamics.PeriodicPts.Finite
+public import TauCeti.LinearAlgebra.End.Idempotent
 public import TauCeti.LinearAlgebra.End.RangePow
+import TauCeti.LinearAlgebra.End.Prod
 
 /-!
 # Hida's ordinary projector on a finite module
@@ -40,6 +42,8 @@ The main results are:
 * `Module.End.ordinaryProjection_comp_eq_comp_ordinaryProjection`,
   `Module.End.ordinaryProjection_apply_comm`: naturality for equivariant maps between finite
   modules;
+* `Module.End.ordinaryProjection_prodMap`: the ordinary projector of a componentwise
+  endomorphism of `M × N` is componentwise;
 * `Module.End.map_range_ordinaryProjection_of_exact`,
   `Module.End.map_range_ordinaryProjection_of_surjective` and their kernel versions: taking
   ordinary and non-ordinary parts is exact on equivariant exact sequences of finite modules; in
@@ -276,6 +280,19 @@ theorem ordinaryProjection_apply_comm [Finite N] {U₁ : Module.End R M} {U₂ :
     U₂.ordinaryProjection (f x) = f (U₁.ordinaryProjection x) :=
   LinearMap.congr_fun (ordinaryProjection_comp_eq_comp_ordinaryProjection h) x
 
+/-- The ordinary projector of a componentwise endomorphism of `M × N` is the componentwise
+product of the ordinary projectors. -/
+theorem ordinaryProjection_prodMap [Finite N] (U₁ : Module.End R M) (U₂ : Module.End R N) :
+    ordinaryProjection (U₁.prodMap U₂) = U₁.ordinaryProjection.prodMap U₂.ordinaryProjection := by
+  have hM : Nat.card M ≤ Nat.card (M × N) := by
+    rw [Nat.card_prod]
+    exact Nat.le_mul_of_pos_right _ Nat.card_pos
+  have hN : Nat.card N ≤ Nat.card (M × N) := by
+    rw [Nat.card_prod]
+    exact Nat.le_mul_of_pos_left _ Nat.card_pos
+  rw [ordinaryProjection_eq_pow_factorial hM, ordinaryProjection_eq_pow_factorial hN,
+    ordinaryProjection_def, Module.End.prodMap_pow]
+
 /-- An intertwining map sends ordinary parts into ordinary parts. -/
 theorem map_range_ordinaryProjection_le [Finite N] {U₁ : Module.End R M} {U₂ : Module.End R N}
     {f : M →ₗ[R] N} (h : U₂ ∘ₗ f = f ∘ₗ U₁) :
@@ -297,15 +314,9 @@ variable {U' : Module.End R N} {U'' : Module.End R P}
 and `U`, the ordinary vectors of `M` killed by `g` are the images of ordinary vectors of `N`. -/
 theorem map_range_ordinaryProjection_of_exact [Finite N] {f : N →ₗ[R] M} {g : M →ₗ[R] P}
     (hfg : Exact f g) (hf : U ∘ₗ f = f ∘ₗ U') :
-    (range U'.ordinaryProjection).map f = ker g ⊓ range U.ordinaryProjection := by
-  refine le_antisymm (le_inf ?_ (map_range_ordinaryProjection_le hf)) ?_
-  · rintro _ ⟨_, ⟨y, rfl⟩, rfl⟩
-    exact mem_ker.mpr (hfg.apply_apply_eq_zero _)
-  · rintro x ⟨hxg, hxe⟩
-    obtain ⟨y, rfl⟩ := (hfg x).mp (mem_ker.mp hxg)
-    refine ⟨U'.ordinaryProjection y, mem_range_self _ y, ?_⟩
-    rw [← ordinaryProjection_apply_comm hf,
-      isIdempotentElem_ordinaryProjection.mem_range_iff.mp hxe]
+    (range U'.ordinaryProjection).map f = ker g ⊓ range U.ordinaryProjection :=
+  isIdempotentElem_ordinaryProjection.map_range_of_exact hfg
+    (ordinaryProjection_comp_eq_comp_ordinaryProjection hf)
 
 /-- A surjection intertwining `U` and `U''` maps the ordinary part of `M` onto that of `P`. -/
 theorem map_range_ordinaryProjection_of_surjective [Finite P] {g : M →ₗ[R] P} (hg : Surjective g)
@@ -358,25 +369,16 @@ and `U`, the non-ordinary vectors of `M` killed by `g` are the images of non-ord
 `N`. -/
 theorem map_ker_ordinaryProjection_of_exact [Finite N] {f : N →ₗ[R] M} {g : M →ₗ[R] P}
     (hfg : Exact f g) (hf : U ∘ₗ f = f ∘ₗ U') :
-    (ker U'.ordinaryProjection).map f = ker g ⊓ ker U.ordinaryProjection := by
-  refine le_antisymm (le_inf ?_ (map_ker_ordinaryProjection_le hf)) ?_
-  · rintro _ ⟨y, -, rfl⟩
-    exact mem_ker.mpr (hfg.apply_apply_eq_zero _)
-  · rintro x ⟨hxg, hxe⟩
-    obtain ⟨y, rfl⟩ := (hfg x).mp (mem_ker.mp hxg)
-    refine ⟨(1 - U'.ordinaryProjection) y,
-      isIdempotentElem_ordinaryProjection.ker_eq_range_one_sub.ge (mem_range_self _ y), ?_⟩
-    simp [← ordinaryProjection_apply_comm hf, mem_ker.mp hxe]
+    (ker U'.ordinaryProjection).map f = ker g ⊓ ker U.ordinaryProjection :=
+  isIdempotentElem_ordinaryProjection.map_ker_of_exact hfg
+    (ordinaryProjection_comp_eq_comp_ordinaryProjection hf)
 
 /-- A surjection intertwining `U` and `U''` maps the non-ordinary part of `M` onto that of `P`. -/
 theorem map_ker_ordinaryProjection_of_surjective [Finite P] {g : M →ₗ[R] P} (hg : Surjective g)
     (h : U'' ∘ₗ g = g ∘ₗ U) :
-    (ker U.ordinaryProjection).map g = ker U''.ordinaryProjection := by
-  refine le_antisymm (map_ker_ordinaryProjection_le h) fun z hz ↦ ?_
-  obtain ⟨y, rfl⟩ := hg z
-  refine ⟨(1 - U.ordinaryProjection) y,
-    isIdempotentElem_ordinaryProjection.ker_eq_range_one_sub.ge (mem_range_self _ y), ?_⟩
-  simp [← ordinaryProjection_apply_comm h, mem_ker.mp hz]
+    (ker U.ordinaryProjection).map g = ker U''.ordinaryProjection :=
+  isIdempotentElem_ordinaryProjection.map_ker_of_surjective hg
+    (ordinaryProjection_comp_eq_comp_ordinaryProjection h)
 
 /-- The ordinary part of the quotient of `M` by a `U`-stable submodule `Q` is the image of the
 ordinary part of `M`. -/

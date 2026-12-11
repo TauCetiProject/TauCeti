@@ -47,6 +47,7 @@ finite-dimensional `ℚ`-algebra, such as a finite product of CM fields, by the 
 * `TauCeti.CMType.reflexField_le_iff`: `E* ⊆ F` iff every type trace lies in `F`.
 * `TauCeti.CMType.mem_fixingSubgroup_reflexField_iff`: `σ ∈ Aut(ℂ)` fixes `E*` pointwise iff
   `σ ∘ φ ∈ Φ ↔ φ ∈ Φ` for every embedding `φ`, that is, iff `σΦ = Φ`.
+* `TauCeti.CMType.typeTrace_one`: `typeTrace_Φ(1) = |Φ|`.
 * `TauCeti.CMType.typeTrace_star`: `typeTrace_{ιΦ} a = conj (typeTrace_Φ a)`.
 * `TauCeti.CMType.typeTrace_star_eq_typeTrace_apply`: `typeTrace_{ιΦ} a = typeTrace_Φ (σ a)` for a
   ring endomorphism `σ` with `φ ∘ σ = ι ∘ φ` for every embedding `φ`.
@@ -106,6 +107,14 @@ theorem typeTrace_eq_sum [Fintype (E →+* ℂ)] (Φ : CMType E) [DecidablePred 
   congr 1
   ext
   simp
+
+/-- `typeTrace_Φ(1) = |Φ|`. -/
+@[simp]
+theorem typeTrace_one (Φ : CMType E) : Φ.typeTrace 1 = Nat.card Φ := by
+  classical
+  have := Fintype.ofFinite (E →+* ℂ)
+  rw [typeTrace_eq_sum]
+  simp [Nat.card_eq_fintype_card, Fintype.card_subtype]
 
 /-- The type trace of the complementary type is the complex conjugate of the type trace. -/
 @[simp]

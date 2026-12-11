@@ -34,12 +34,14 @@ the integral to `z`.
 * Congruence, uniqueness, and linearity: `HasLaplace.unique`, `HasLaplace.congr_ae`,
   `hasLaplace_congr_Ioi`, `hasLaplace_restrict_Ici_iff`, `hasLaplace_zero`, `hasLaplace_zero_iff`,
   `hasLaplace_fun_zero_iff`, `HasLaplace.add`, `HasLaplace.neg`, `HasLaplace.sub`, `hasLaplace_sum`,
-  `HasLaplace.const_smul`, `ContinuousLinearMap.hasLaplace`, `HasLaplace.conj`
-  (complex conjugation), and `HasLaplace.ofReal_re_of_conj` (real-part averaging).
+  `HasLaplace.const_smul`, `ContinuousLinearMap.hasLaplace`, `laplace_integrand_conj`,
+  `integral_laplace_conj`, and `HasLaplace.conj` (complex conjugation), and
+  `HasLaplace.ofReal_re_of_conj` (real-part averaging).
 * Scaling, shifts, and half-plane convergence: `hasLaplace_cexp_mul_smul_iff` (frequency shift),
   `HasLaplace.comp_mul_left` and `hasLaplace_comp_mul_left_iff` (positive time dilation),
   `HasLaplace.indicator_Ici_comp_sub_right` (right-shift on `[a, ∞)` for `0 ≤ a`),
-  `HasLaplace.integrableOn_of_re_le` (monotonicity of convergence in `Re s`), and
+  `HasLaplace.integrableOn_of_re_le` (monotonicity of convergence in `Re s`),
+  `norm_setIntegral_Ici_laplace_le` (an exponentially weighted bound on a closed half-plane), and
   `exists_hasLaplace_neg_smul_and_hasDerivAt`, `hasDerivAt_of_hasLaplace`,
   `differentiableOn_of_hasLaplace`, and `differentiableOn_of_hasLaplace_re_gt` (holomorphic
   differentiation under the integral sign with respect to `s`, producing the transform of
@@ -291,17 +293,27 @@ theorem _root_.ContinuousLinearMap.hasLaplace {E F : Type*}
       ContinuousLinearMap.coe_restrictScalars']
 
 open scoped ComplexConjugate in
+/-- Conjugating both the parameter `s` and the input value `z` conjugates the Laplace
+integrand at real time `u`. -/
+theorem laplace_integrand_conj (s : ℂ) (u : ℝ) (z : ℂ) :
+    Complex.exp (-conj s * u) • conj z = conj (Complex.exp (-s * u) • z) := by
+  simp only [smul_eq_mul, map_mul, ← Complex.exp_conj, map_neg, Complex.conj_ofReal]
+
+open scoped ComplexConjugate in
+/-- Conjugating both the input and the parameter conjugates the Laplace integral against
+any measure. No integrability hypothesis is needed for the total Bochner integral. -/
+theorem integral_laplace_conj (f : ℝ → ℂ) (s : ℂ) (μ : Measure ℝ) :
+    (∫ u : ℝ, Complex.exp (-conj s * u) • conj (f u) ∂μ) =
+      conj (∫ u : ℝ, Complex.exp (-s * u) • f u ∂μ) := by
+  simp only [laplace_integrand_conj, integral_conj]
+
+open scoped ComplexConjugate in
 /-- Complex conjugation of a scalar Laplace integral conjugates its input and parameter. -/
 theorem HasLaplace.conj {f : ℝ → ℂ} {s z : ℂ} {μ : Measure ℝ}
     (h : HasLaplace f s z μ) : HasLaplace (fun u ↦ conj (f u)) (conj s) (conj z) μ := by
-  have hconj (u : ℝ) :
-      Complex.exp (-conj s * u) • conj (f u) = conj (Complex.exp (-s * u) • f u) := by
-    simp only [smul_eq_mul, map_mul, ← Complex.exp_conj, map_neg, Complex.conj_ofReal]
-  rw [hasLaplace_iff]
-  simp only [hconj]
-  refine ⟨?_, ?_⟩
-  · exact Complex.conjCLE.toContinuousLinearEquiv.integrable_comp_iff.mpr h.integrable
-  · rw [integral_conj, h.integral_eq]
+  refine ⟨?_, (integral_laplace_conj f s μ).trans (congrArg _ h.integral_eq)⟩
+  simp only [laplace_integrand_conj]
+  exact Complex.conjCLE.toContinuousLinearEquiv.integrable_comp_iff.mpr h.integrable
 
 open scoped ComplexConjugate in
 /-- If a complex input and its conjugate have Laplace transforms at the same parameter,
@@ -333,6 +345,15 @@ theorem HasLaplace.cexp_mul_smul {E : Type*} [NormedAddCommGroup E] [NormedSpace
     (hf : HasLaplace f (s - w) z μ) :
     HasLaplace (fun t : ℝ ↦ Complex.exp (w * t) • f t) s z μ :=
   hasLaplace_cexp_mul_smul_iff.mpr hf
+
+/-- Multiplying a real function by `exp t` shifts its Laplace variable by `1`: the Laplace
+transform of `t ↦ exp t * g t` at `s` is that of `g` at `s - 1`. This is
+`TauCeti.hasLaplace_cexp_mul_smul_iff` with `w = 1`, for real-valued `g`. -/
+theorem hasLaplace_ofReal_exp_mul_iff {g : ℝ → ℝ} {s v : ℂ} {μ : Measure ℝ} :
+    HasLaplace (fun t : ℝ ↦ ((Real.exp t * g t : ℝ) : ℂ)) s v μ ↔
+      HasLaplace (fun t : ℝ ↦ (g t : ℂ)) (s - 1) v μ := by
+  simpa only [one_mul, Complex.ofReal_mul, Complex.ofReal_exp, smul_eq_mul] using
+    (hasLaplace_cexp_mul_smul_iff (s := s) (w := 1) (z := v) (μ := μ) (f := fun t ↦ (g t : ℂ)))
 
 /-- Positive time dilation for the one-sided Laplace transform: for `0 < c`,
 `HasLaplace f (s / c) z` gives `HasLaplace (fun t ↦ f (c * t)) s (c⁻¹ • z)`. The value is the real
@@ -425,6 +446,21 @@ theorem HasLaplace.integrableOn_of_re_le {E : Type*} [NormedAddCommGroup E] [Nor
     IntegrableOn (fun t : ℝ ↦ Complex.exp (-s * t) • f t) (Ioi 0) :=
   integrable_cexp_neg_mul_smul_of_re_le hf.1
     ((ae_restrict_mem measurableSet_Ioi).mono fun _ ht ↦ ht.le) hs
+
+/-- On the closed half-plane `σ ≤ s.re`, the norm of the Laplace integral on `Ici 0`
+is bounded by the integral of the input norm weighted by `Real.exp (-σ * u)`,
+provided that this majorant is integrable. -/
+theorem norm_setIntegral_Ici_laplace_le {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
+    {f : ℝ → E} {μ : Measure ℝ} {σ : ℝ} {s : ℂ} (hs : σ ≤ s.re)
+    (hf : Integrable (fun u ↦ Real.exp (-σ * u) * ‖f u‖) (μ.restrict (Ici 0))) :
+    ‖∫ u : ℝ in Ici 0, Complex.exp (-s * u) • f u ∂μ‖ ≤
+      ∫ u : ℝ in Ici 0, Real.exp (-σ * u) * ‖f u‖ ∂μ := by
+  refine norm_integral_le_of_norm_le hf ?_
+  filter_upwards [ae_restrict_mem measurableSet_Ici] with u hu
+  have hexp : Real.exp (-s.re * u) ≤ Real.exp (-σ * u) :=
+    Real.exp_le_exp.mpr (mul_le_mul_of_nonneg_right (neg_le_neg hs) hu)
+  simpa only [norm_smul, Complex.norm_exp, Complex.re_mul_ofReal, Complex.neg_re] using
+    mul_le_mul_of_nonneg_right hexp (norm_nonneg (f u))
 
 /-- Pointwise domination of `exp (-w * t) • (-(t : ℂ) • v)` by `δ⁻¹ * ‖exp (-s₀ * t) • v‖`
 whenever `0 < t`, `0 < δ`, and `s₀.re + δ ≤ w.re`. -/

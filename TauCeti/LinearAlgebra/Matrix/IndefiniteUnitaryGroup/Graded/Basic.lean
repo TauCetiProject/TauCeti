@@ -51,6 +51,7 @@ pass to vectors with coefficients in any `E`-algebra, such as the finite adeles.
 
 ## Main definitions
 
+* `TauCeti.gradedStringGram s N`: the string block of the graded Gram matrix on `Fin s`.
 * `TauCeti.gradedGram X s N`: the graded Gram matrix.
 * `TauCeti.gradedGrade X s`: the grade of a basis vector.
 * `TauCeti.gradedShift X s N c`: the shift.
@@ -64,6 +65,9 @@ pass to vectors with coefficients in any `E`-algebra, such as the finite adeles.
 
 * `TauCeti.isHermitian_gradedGram`, `TauCeti.inv_gradedGram`: for self-adjoint `N` the graded Gram
   matrix is hermitian, and for `N * N' = 1` its inverse is the graded Gram matrix of `N'`.
+* `TauCeti.inv_gradedGram_apply_eq_zero_of_add_ne_zero`: the inverse Gram matrix pairs only
+  opposite grades.
+* `TauCeti.raisesDegree_formAdjoint_gradedGram`: the form adjoint preserves the degree bound.
 * `TauCeti.gradedGrade_inr_rev`, `TauCeti.gradedGrade_inr_lt_iff`: reversing the string negates
   the grade, and the grade strictly decreases along the string.
 * `TauCeti.even_gradedGrade`: for a string of odd length every grade is even.
@@ -129,13 +133,18 @@ variable {R : Type*} (X X' : Type*) (s : ℕ)
 
 section Defs
 
+/-- The string block of the graded Gram matrix on `Fin s`: pairs `e_a` and `e_{s - 1 - a}` to `1`,
+except that the middle vector `e_a = e_{s - 1 - a}` of a string of odd length has norm `-N`. -/
+def gradedStringGram [Zero R] [One R] [Neg R] (N : R) : Matrix (Fin s) (Fin s) R :=
+  of fun a b ↦ if a.rev = b then if a = b then -N else 1 else 0
+
 /-- The **graded Gram matrix** on `X ⊕ Fin s`: the identity on `X`, `X` orthogonal to the
-string `e₀, …, e_{s-1}`, and on the string the antidiagonal matrix pairing `e_a` with
-`e_{s-1-a}` to `1`, except that the middle vector `e_a = e_{s-1-a}` of a string of odd length has
-norm `-N`. -/
+string `e₀, …, e_{s-1}`, and on the string the antidiagonal matrix `gradedStringGram s N` pairing
+`e_a` with `e_{s-1-a}` to `1`, except that the middle vector `e_a = e_{s-1-a}` of a string of odd
+length has norm `-N`. -/
 def gradedGram [Zero R] [One R] [Neg R] [DecidableEq X] (N : R) :
     Matrix (X ⊕ Fin s) (X ⊕ Fin s) R :=
-  fromBlocks 1 0 0 (of fun a b ↦ if a.rev = b then if a = b then -N else 1 else 0)
+  fromBlocks 1 0 0 (gradedStringGram s N)
 
 /-- The **grade** of a basis vector of `X ⊕ Fin s`: `0` on `X` and `s - 1 - 2a` on `e_a`. -/
 def gradedGrade : X ⊕ Fin s → ℤ :=
@@ -185,6 +194,10 @@ variable {X X' s}
 section Entries
 
 section Gram
+
+/-- Entry formula for `gradedStringGram`. -/
+@[simp] lemma gradedStringGram_apply [Zero R] [One R] [Neg R] (N : R) (a b : Fin s) :
+    gradedStringGram s N a b = if a.rev = b then if a = b then -N else 1 else 0 := (rfl)
 
 variable [Zero R] [One R] [Neg R] [DecidableEq X] (N : R)
 
@@ -357,10 +370,17 @@ theorem star_dotProduct_gradedGram_mulVec_eq_zero (hx : ∀ p, gradedGrade X s p
 
 end Pairings
 
-/-- The graded Gram matrix is block diagonal, with the identity on `X`. -/
+/-- The graded Gram matrix is block diagonal, with the identity on `X` and `gradedStringGram s N`
+on the string `Fin s`. -/
 theorem gradedGram_eq_fromBlocks [Zero R] [One R] [Neg R] (N : R) :
-    gradedGram X s N = fromBlocks 1 0 0 (gradedGram X s N).toBlocks₂₂ := by
-  ext (x | a) (y | b) <;> simp [Matrix.toBlocks₂₂]
+    gradedGram X s N = fromBlocks 1 0 0 (gradedStringGram s N) := by
+  rw [gradedGram]
+
+/-- The string block `(gradedGram X s N).toBlocks₂₂` equals `gradedStringGram s N`. -/
+@[simp]
+theorem toBlocks₂₂_gradedGram [Zero R] [One R] [Neg R] (N : R) :
+    (gradedGram X s N).toBlocks₂₂ = gradedStringGram s N := by
+  rw [gradedGram_eq_fromBlocks, toBlocks_fromBlocks₂₂]
 
 /-- The graded Gram matrix acts as the identity on the rows indexed by `X`. -/
 theorem gradedGram_mul_apply_inl [Fintype X] [NonAssocRing R] (N : R) {m : Type*}
@@ -429,7 +449,89 @@ theorem isUnit_det_gradedGram [CommRing R] {N : R} (hN : IsUnit N) :
   obtain ⟨u, rfl⟩ := hN
   exact isUnit_det_of_right_inverse (gradedGram_mul_gradedGram u.mul_inv)
 
+/-- The graded Gram matrix of a unit `N` is a unit. -/
+theorem isUnit_gradedGram [CommRing R] {N : R} (hN : IsUnit N) :
+    IsUnit (gradedGram X s N) :=
+  (isUnit_iff_isUnit_det _).2 (isUnit_det_gradedGram hN)
+
+/-- The inverse graded Gram matrix has zero entries between grades that are not opposite. -/
+theorem inv_gradedGram_apply_eq_zero_of_add_ne_zero [CommRing R] {N : R} {i k : X ⊕ Fin s}
+    (h : gradedGrade X s i + gradedGrade X s k ≠ 0) : (gradedGram X s N)⁻¹ i k = 0 := by
+  by_cases hJ : IsUnit (gradedGram X s N).det
+  · have hinv := Matrix.mul_nonsing_inv _ hJ
+    cases i with
+    | inl x =>
+      have hne : Sum.inl x ≠ k := by rintro rfl; simp at h
+      simpa [gradedGram_mul_apply_inl, one_apply_ne hne] using congrFun (congrFun hinv (.inl x)) k
+    | inr i =>
+      have hne : Sum.inr i.rev ≠ k := by
+        rintro rfl
+        exact h (by rw [gradedGrade_inr_rev, add_neg_cancel])
+      have hrow j := congrFun (congrFun hinv (.inr i.rev)) j
+      simp only [gradedGram_mul_apply_inr, Fin.rev_rev] at hrow
+      have he := (hrow (.inr i.rev)).trans (one_apply_eq _)
+      have hu := isUnit_of_mul_isUnit_left (he ▸ isUnit_one)
+      exact hu.mul_right_eq_zero.mp ((hrow k).trans (one_apply_ne hne))
+  · simp [nonsing_inv_apply_not_isUnit _ hJ]
+
+/-- Taking the form adjoint for a graded Gram matrix preserves the degree raised. -/
+theorem raisesDegree_formAdjoint_gradedGram [CommRing R] [StarRing R] {N : R} {d : ℤ}
+    {A : Matrix (X ⊕ Fin s) (X ⊕ Fin s) R} (hA : A.RaisesDegree (gradedGrade X s) d) :
+    (formAdjoint (gradedGram X s N) (gradedGram X s N) A).RaisesDegree (gradedGrade X s) d := by
+  rw [formAdjoint_def, Matrix.mul_assoc, raisesDegree_iff]
+  intro i j hij
+  rw [Matrix.mul_apply] at hij
+  obtain ⟨k, -, hk⟩ := Finset.exists_ne_zero_of_sum_ne_zero hij
+  rw [Matrix.mul_apply] at hk
+  obtain ⟨l, -, hl⟩ := Finset.exists_ne_zero_of_sum_ne_zero (right_ne_zero_of_mul hk)
+  have hik := not_ne_iff.mp
+    (mt inv_gradedGram_apply_eq_zero_of_add_ne_zero (left_ne_zero_of_mul hk))
+  have hlj := not_ne_iff.mp (mt (gradedGram_apply_eq_zero_of_add_ne_zero N)
+    (right_ne_zero_of_mul hl))
+  have hkl := raisesDegree_iff.mp hA l k
+    (fun h ↦ left_ne_zero_of_mul hl (by simp [Matrix.conjTranspose_apply, h]))
+  omega
+
 end Gram
+
+section Degree
+
+variable [Fintype X] [DecidableEq X]
+
+/-- A row of the Gram product only uses entries from the opposite grade. -/
+private theorem gradedGram_mul_apply_eq_zero_of_oppositeGrade [NonAssocRing R] (N : R)
+    (A : Matrix (X ⊕ Fin s) (X ⊕ Fin s) R) (i j : X ⊕ Fin s)
+    (h : ∀ k, gradedGrade X s i + gradedGrade X s k = 0 → A k j = 0) :
+    (gradedGram X s N * A) i j = 0 := by
+  cases i with
+  | inl x => rw [gradedGram_mul_apply_inl, h (.inl x) (by simp)]
+  | inr a => rw [gradedGram_mul_apply_inr,
+      h (.inr a.rev) (by simp only [gradedGrade_inr_rev, add_neg_cancel]), mul_zero]
+
+/-- A matrix supported where the sum of the grades is at most `-d` becomes degree-raising
+by `d` after left multiplication by the graded Gram matrix. -/
+theorem raisesDegree_gradedGram_mul_of_apply_eq_zero [NonAssocRing R] {d : ℤ} (N : R)
+    {A : Matrix (X ⊕ Fin s) (X ⊕ Fin s) R}
+    (h : ∀ i j, -d < gradedGrade X s i + gradedGrade X s j → A i j = 0) :
+    RaisesDegree (gradedGrade X s) d (gradedGram X s N * A) := by
+  refine raisesDegree_iff.2 fun i j hij ↦ ?_
+  by_contra hd
+  exact hij (gradedGram_mul_apply_eq_zero_of_oppositeGrade N A i j
+    fun k hk ↦ h k j (by omega))
+
+/-- Multiplication by the graded Gram matrix converts degree raising into a vanishing
+condition symmetric in the two indices. -/
+theorem raisesDegree_iff_gradedGram_mul_apply_eq_zero [Ring R] {d : ℤ} {N N' : R}
+    (hN : N' * N = 1) (A : Matrix (X ⊕ Fin s) (X ⊕ Fin s) R) :
+    RaisesDegree (gradedGrade X s) d A ↔ ∀ i j,
+      -d < gradedGrade X s i + gradedGrade X s j → (gradedGram X s N * A) i j = 0 := by
+  refine ⟨fun h i j hij ↦ ?_, fun h ↦ ?_⟩
+  · exact gradedGram_mul_apply_eq_zero_of_oppositeGrade N A i j
+      fun k hk ↦ h.apply_eq_zero (r := k) (s := j) (by omega)
+  · simpa only [← Matrix.mul_assoc, gradedGram_mul_gradedGram hN, Matrix.one_mul] using
+      raisesDegree_gradedGram_mul_of_apply_eq_zero N' h
+
+end Degree
 
 /-! ### Even strings -/
 
@@ -778,6 +880,17 @@ theorem stringMap_mul_formAdjoint_stringMap (hN : IsUnit N) (hN' : star N = N)
     gradedGram_mul_gradedGram u.inv_mul, Matrix.mul_one]
 
 end Adjoint
+
+/-! ### Action of the string map -/
+
+/-- The string map ignores the definite summand, vanishes there in the target, and takes its
+coordinate at `b` from `b.castSucc` in the source string. -/
+theorem stringMap_mulVec [Ring R] [Fintype X] (N c : R) (v : X ⊕ Fin (s + 1) → R) :
+    stringMap X X' s N c *ᵥ v =
+      Sum.elim (0 : X' → R) (fun b : Fin s ↦ stringMapCoeff s N c b * v (.inr b.castSucc)) := by
+  ext (x | b)
+  · simp [mulVec_apply_eq_sum]
+  · simp [mulVec_apply_eq_sum, Fintype.sum_sum_type, Finset.sum_ite_eq', ite_mul]
 
 /-! ### String powers -/
 

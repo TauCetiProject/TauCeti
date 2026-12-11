@@ -1,0 +1,195 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Analysis.Sobolev.EvolutionSpace.SmulConst
+public import TauCeti.Analysis.PDE.Spectrum.Interval.Basic
+import TauCeti.Analysis.Sobolev.W1p.Interval.Trace
+
+/-!
+# The energy identity of a Gelfand triple on explicit functions
+
+For a Gelfand triple `V ↪ H ↪ V*`, given by `ι : V →L[ℝ] H`, an element `u` of the energy space
+`L²(a, b; V) ∩ H¹(a, b; V*)` (`TauCeti.EvolutionSpace ι a b`) has a continuous representative
+`w : [a, b] → H` satisfying the energy identity
+
+`‖w(t)‖² - ‖w(s)‖² = 2 ∫ₛᵗ u'(r)(u(r)) dr`
+
+(`TauCeti.EvolutionSpace.norm_sq_sub_norm_sq_eq_integral`). This file evaluates both sides on three
+explicit families, through the separated energy functions `t ↦ f(t) v`
+(`TauCeti.EvolutionSpace.smulConst`).
+
+* **`V = H = V* = ℝ`.** Every real `f ∈ L²(a, b)` with weak derivative `f' ∈ L²(a, b)` is the
+  energy-space element `t ↦ f(t) · 1` of the triple `ℝ ↪ ℝ ↪ ℝ*`
+  (`TauCeti.Examples.EnergyIdentity.value_smulConst_id_one`). Its continuous representative is the
+  continuous representative `g` of `f` on `[a, b]` (`toContinuousMap_smulConst_id_one_apply`),
+  which is absolutely continuous (`TauCeti.HasWeakLineDerivOn.absolutelyContinuousOnInterval`),
+  and the energy identity reads `g(t)² - g(s)² = 2 ∫ₛᵗ f' f`
+  (`sq_sub_sq_eq_two_mul_integral`). The factor `2` is forced: for every `c ≠ 2` the identity
+  `g(t)² - g(s)² = c ∫ₛᵗ f' f` fails for `f(t) = t` on `(0, 1)`
+  (`not_forall_sq_sub_sq_eq_mul_integral`).
+* **Constant in time.** For `v ∈ V` the function `u(t) = v` has `u' = 0`, its continuous
+  representative is `ι v` at every time, and both sides of the energy identity vanish
+  (`exists_timeDeriv_eq_zero`). For `V = H¹₀(0, π)`, `H = L²(0, π)` and `v = sin (k x)` this is the
+  sine mode standing still (`exists_value_ae_eq_sin_and_timeDeriv_eq_zero`).
+* **Linear in time.** For `v ∈ V` the function `u(t) = t v` on `(0, T)` has `u' = v`, read in
+  `V*`, its continuous representative is `t ↦ t ι v`, and the energy identity between `0` and `t`
+  reads `t² ‖ι v‖² = 2 ∫₀ᵗ τ ‖ι v‖² dτ` (`exists_timeDeriv_ae_eq_const`).
+
+All declarations are in the namespace `TauCeti.Examples.EnergyIdentity`.
+
+## References
+
+* L. C. Evans, *Partial Differential Equations*, second edition, §5.9.2, Theorem 3.
+-/
+
+public section
+
+noncomputable section
+
+namespace TauCeti.Examples.EnergyIdentity
+
+open MeasureTheory Set ContinuousLinearMap TauCeti.EvolutionSpace TauCeti.PDE
+open scoped InnerProductSpace Real
+
+/-! ### `V = H = V* = ℝ` -/
+
+section Real
+
+variable {a b : ℝ} {f f' : Lp ℝ 2 (volume.restrict (Ioo a b))}
+
+/-- **`V = H = ℝ`: the energy space contains `H¹(a, b)`.** A real `f ∈ L²(a, b)` with weak
+derivative `f' ∈ L²(a, b)` is the value of the energy-space element `t ↦ f(t) · 1` of the triple
+`ℝ ↪ ℝ ↪ ℝ*`. -/
+theorem value_smulConst_id_one (hf : HasWeakLineDerivOn volume ⟨Ioo a b, isOpen_Ioo⟩ f f' 1) :
+    value (smulConst (ι := ContinuousLinearMap.id ℝ ℝ) hf (1 : ℝ)) = f :=
+  Lp.ext <| (value_smulConst_ae hf 1).trans <| .of_eq <| by simp
+
+/-- **`V = H = ℝ`: the continuous representative.** The continuous representative of `f`, as an
+element of the energy space of `ℝ ↪ ℝ ↪ ℝ*`, is the continuous representative `g` of `f` on
+`[a, b]`, which is absolutely continuous
+(`TauCeti.HasWeakLineDerivOn.absolutelyContinuousOnInterval`). -/
+theorem toContinuousMap_smulConst_id_one_apply (hab : a < b)
+    (hf : HasWeakLineDerivOn volume ⟨Ioo a b, isOpen_Ioo⟩ f f' 1) {g : ℝ → ℝ}
+    (hg : ContinuousOn g (Icc a b)) (hfg : f =ᵐ[volume.restrict (Ioo a b)] g) (t : Icc a b) :
+    toContinuousMap hab (smulConst (ι := ContinuousLinearMap.id ℝ ℝ) hf (1 : ℝ)) t = g t := by
+  simp [toContinuousMap_smulConst_apply hab hf (1 : ℝ) hg hfg]
+
+/-- **`V = H = ℝ`: the energy identity.** For a real `f ∈ L²(a, b)` with weak derivative
+`f' ∈ L²(a, b)` and its continuous representative `g`, the energy identity of `ℝ ↪ ℝ ↪ ℝ*` reads
+`g(t)² - g(s)² = 2 ∫ₛᵗ f' f` for all `s, t ∈ [a, b]`. -/
+theorem sq_sub_sq_eq_two_mul_integral (hab : a < b)
+    (hf : HasWeakLineDerivOn volume ⟨Ioo a b, isOpen_Ioo⟩ f f' 1) {g : ℝ → ℝ}
+    (hg : ContinuousOn g (Icc a b)) (hfg : f =ᵐ[volume.restrict (Ioo a b)] g) (s t : Icc a b) :
+    g t ^ 2 - g s ^ 2 = 2 * ∫ r in (s : ℝ)..t, f' r * f r := by
+  simpa using sq_sub_sq_mul_eq_integral_smulConst (ι := ContinuousLinearMap.id ℝ ℝ) hab hf
+    (1 : ℝ) hg hfg .rfl s t
+
+/-- **The factor `2` is forced.** For `c ≠ 2` the identity `g(1)² - g(0)² = c ∫₀¹ f' f` fails for
+some `f ∈ L²(0, 1)` with weak derivative `f' ∈ L²(0, 1)` and continuous representative `g`: for
+`f(t) = t` both sides of the true identity equal `1`, so `c ∫₀¹ f' f = c / 2 ≠ 1`. -/
+theorem not_forall_sq_sub_sq_eq_mul_integral {c : ℝ} (hc : c ≠ 2) :
+    ¬ ∀ (f f' : Lp ℝ 2 (volume.restrict (Ioo (0 : ℝ) 1))) (g : ℝ → ℝ),
+      HasWeakLineDerivOn volume ⟨Ioo 0 1, isOpen_Ioo⟩ f f' 1 → ContinuousOn g (Icc 0 1) →
+        f =ᵐ[volume.restrict (Ioo 0 1)] g →
+          g 1 ^ 2 - g 0 ^ 2 = c * ∫ r in (0 : ℝ)..1, f' r * f r := by
+  intro h
+  set u : W1p volume ⟨Ioo (0 : ℝ) 1, isOpen_Ioo⟩ 2 := W1p.intervalCoord
+  have hf := W1p.hasWeakLineDerivOn_one u
+  have hfg : W1p.value u =ᵐ[volume.restrict (Ioo 0 1)] fun t ↦ t := W1p.value_intervalCoord
+  -- The true identity for `f(t) = t` reads `1 = 2 ∫₀¹ f' f`, so the integral is `1 / 2`.
+  have hI : ∫ r in (0 : ℝ)..1, W1p.gradient u r * W1p.value u r = 1 / 2 := by
+    have h₂ := sq_sub_sq_eq_two_mul_integral one_pos hf (continuousOn_id' _) hfg
+      ⟨0, left_mem_Icc.2 zero_le_one⟩ ⟨1, right_mem_Icc.2 zero_le_one⟩
+    norm_num at h₂
+    linarith
+  -- The claimed identity then reads `1 = c / 2`, forcing `c = 2`.
+  have h₁ := h _ _ _ hf (continuousOn_id' _) hfg
+  rw [hI] at h₁
+  norm_num at h₁
+  exact hc (by linarith)
+
+end Real
+
+/-! ### Constant and linear in time -/
+
+section Separated
+
+variable {V H : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [CompleteSpace V]
+  [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H] {ι : V →L[ℝ] H} {a b T : ℝ}
+
+/-- **A function constant in time.** For `v ∈ V` the constant function `u(t) = v` lies in the
+energy space `L²(a, b; V) ∩ H¹(a, b; V*)` with `u' = 0`, its continuous representative is `ι v` at
+every time, and both sides of its energy identity
+`‖w(t)‖² - ‖w(s)‖² = 2 ∫ₛᵗ u'(r)(u(r)) dr` vanish. -/
+theorem exists_timeDeriv_eq_zero (hab : a < b) (v : V) :
+    ∃ u : EvolutionSpace ι a b, value u =ᵐ[volume.restrict (Ioo a b)] (fun _ ↦ v) ∧
+      timeDeriv u = 0 ∧ (∀ t : Icc a b, toContinuousMap hab u t = ι v) ∧
+      ∀ s t : Icc a b, ‖toContinuousMap hab u t‖ ^ 2 - ‖toContinuousMap hab u s‖ ^ 2 = 0 ∧
+        2 * ∫ r in (s : ℝ)..t, timeDeriv u r (value u r) = 0 := by
+  refine ⟨EvolutionSpace.const v, value_const_ae v, timeDeriv_const v,
+    toContinuousMap_const_apply hab v, fun s t ↦ ?_⟩
+  have h₀ : ‖toContinuousMap hab (EvolutionSpace.const (ι := ι) v) t‖ ^ 2 -
+      ‖toContinuousMap hab (EvolutionSpace.const (ι := ι) v) s‖ ^ 2 = 0 := by
+    rw [toContinuousMap_const_apply, toContinuousMap_const_apply, sub_self]
+  exact ⟨h₀, (norm_sq_sub_norm_sq_eq_integral hab _ s t).symm.trans h₀⟩
+
+attribute [local instance] W1p0.instNormedAddCommGroup W1p0.instInnerProductSpace
+
+/-- **The sine mode standing still.** In the triple `H¹₀(0, π) ↪ L²(0, π) ↪ H⁻¹(0, π)`, the function
+equal to `sin (k x)` at every time `t ∈ (0, T)` lies in `L²(0, T; H¹₀(0, π))` with time derivative
+`0`, and both sides of its energy identity vanish. -/
+theorem exists_value_ae_eq_sin_and_timeDeriv_eq_zero (hT : 0 < T) (k : ℕ) :
+    ∃ u : EvolutionSpace (W1p0.valueL (mu := volume) (Omega := intervalDomain 0 π) (p := 2)) 0 T,
+      (∀ᵐ t ∂volume.restrict (Ioo 0 T),
+        W1p.value (value u t : W1p volume (intervalDomain 0 π) 2)
+          =ᵐ[volume.restrict (intervalDomain 0 π : Set (EuclideanSpace ℝ (Fin 1)))]
+            fun x ↦ Real.sin (k * x 0)) ∧
+      timeDeriv u = 0 ∧
+      ∀ s t : Icc 0 T, ‖toContinuousMap hT u t‖ ^ 2 - ‖toContinuousMap hT u s‖ ^ 2 = 0 ∧
+        2 * ∫ r in (s : ℝ)..t, timeDeriv u r (value u r) = 0 := by
+  obtain ⟨v, hv, -⟩ := exists_value_ae_eq_sin_and_energyFormH1_eq Real.pi_pos k
+  obtain ⟨u, hu, h0, -, hid⟩ := exists_timeDeriv_eq_zero
+    (ι := W1p0.valueL (mu := volume) (Omega := intervalDomain 0 π) (p := 2)) hT v
+  refine ⟨u, ?_, h0, hid⟩
+  filter_upwards [hu] with t ht
+  rw [ht]
+  refine hv.trans (.of_eq (funext fun x ↦ ?_))
+  congr 1
+  field_simp
+  ring
+
+/-- **A function linear in time.** For `v ∈ V` the function `u(t) = t v` lies in the energy space
+`L²(0, T; V) ∩ H¹(0, T; V*)` with `u' = v`, read in `V*` as `ι.gelfandDual (ι v)`, and its
+continuous representative is `t ↦ t ι v`. Its energy identity between `0` and `t` reads
+`t² ‖ι v‖² = 2 ∫₀ᵗ τ ‖ι v‖² dτ`. -/
+theorem exists_timeDeriv_ae_eq_const (hT : 0 < T) (v : V) :
+    ∃ u : EvolutionSpace ι 0 T, value u =ᵐ[volume.restrict (Ioo 0 T)] (fun t ↦ t • v) ∧
+      timeDeriv u =ᵐ[volume.restrict (Ioo 0 T)] (fun _ ↦ ι.gelfandDual (ι v)) ∧
+      (∀ t : Icc 0 T, toContinuousMap hT u t = (t : ℝ) • ι v) ∧
+      ∀ t : Icc 0 T, (t : ℝ) ^ 2 * ‖ι v‖ ^ 2 = 2 * ∫ r in (0 : ℝ)..t, r * ‖ι v‖ ^ 2 := by
+  set f : W1p volume ⟨Ioo 0 T, isOpen_Ioo⟩ 2 := W1p.intervalCoord
+  have hf := W1p.hasWeakLineDerivOn_one f
+  have hfg : W1p.value f =ᵐ[volume.restrict (Ioo 0 T)] fun t ↦ t := W1p.value_intervalCoord
+  have hf' : W1p.gradient f =ᵐ[volume.restrict (Ioo 0 T)] fun _ ↦ 1 := W1p.gradient_intervalCoord
+  refine ⟨smulConst hf v, ?_, ?_, toContinuousMap_smulConst_apply hT hf v (continuousOn_id' _) hfg,
+    fun t ↦ ?_⟩
+  · filter_upwards [value_smulConst_ae (ι := ι) hf v, hfg] with r hr hr'
+    rw [hr, hr']
+  · filter_upwards [timeDeriv_smulConst_ae (ι := ι) hf v, hf'] with r hr hr'
+    rw [hr, hr', one_smul]
+  · have hF : (fun r ↦ W1p.gradient f r * W1p.value f r) =ᵐ[volume.restrict (Ioo 0 T)]
+        fun r ↦ r := by
+      filter_upwards [hfg, hf'] with r hr hr'
+      rw [hr, hr', one_mul]
+    have h := sq_sub_sq_mul_eq_integral_smulConst (ι := ι) hT hf v (continuousOn_id' _) hfg hF
+      ⟨0, left_mem_Icc.2 hT.le⟩ t
+    rw [intervalIntegral.integral_mul_const, ← mul_assoc, ← h]
+    simp
+
+end Separated
+
+end TauCeti.Examples.EnergyIdentity

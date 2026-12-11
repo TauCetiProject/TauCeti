@@ -22,7 +22,8 @@ Pullback along a smooth map (for the pulled-back frames), restriction to an open
 multiplication by a smooth scalar function are continuous
 (`ContMDiffSection.continuous_pullback_frameTopology`,
 `ContMDiffSection.continuous_restrict_frameTopology`,
-`ContMDiffSection.continuous_smul_function_frameTopology`).
+`ContMDiffSection.continuous_smul_function_frameTopology`). The trivialization atlas of a
+bundle is always a covering frame system (`ContMDiffSection.exists_covering_frames`).
 -/
 
 public noncomputable section
@@ -136,6 +137,17 @@ theorem frameTopology_eq_of_covers (hcover : ∀ x : M, ∃ i, x ∈ U i)
   le_antisymm (frameTopology_le_of_cover e U hU hcover e' U' hU')
     (frameTopology_le_of_cover e' U' hU' hcover' e U hU)
 
+omit [∀ x, AddCommGroup (V x)] in
+variable (F V) in
+/-- Every fiber bundle has a covering frame system: the trivializations `trivializationAt F V x`
+of its atlas, on their base sets. -/
+theorem exists_covering_frames :
+    ∃ (e : M → Trivialization F (π F V)) (_ : ∀ x, MemTrivializationAtlas (e x))
+      (U : M → Opens M) (_ : ∀ x, (U x : Set M) ⊆ (e x).baseSet), ∀ x, ∃ y, x ∈ U y :=
+  ⟨fun x ↦ trivializationAt F V x, inferInstance,
+    fun x ↦ ⟨_, (trivializationAt F V x).open_baseSet⟩, fun _ ↦ subset_rfl,
+    fun x ↦ ⟨x, mem_baseSet_trivializationAt F V x⟩⟩
+
 /-- Restricting and changing each frame along a refinement gives a continuous comparison of
 the induced topologies, even when the original frame domains do not cover the base. -/
 theorem frameTopology_le_of_refinement {κ : Type*}
@@ -167,14 +179,14 @@ theorem continuous_pullback_frameTopology {E' : Type*} [NormedAddCommGroup E'] [
     [LocallyCompactSpace E'] {H' : Type*} [TopologicalSpace H'] {I' : ModelWithCorners 𝕜 E' H'}
     {N : Type*} [TopologicalSpace N] [ChartedSpace H' N] [IsManifold I' n N]
     (g : C^n⟮I', N; I, M⟯) :
-    let eN := fun i ↦ (e i).pullback (g : C(N, M))
-    let UN := fun i ↦ Opens.comap (g : C(N, M)) (U i)
+    let eN := fun i ↦ (e i).pullback (ContinuousMap.ofClass g)
+    let UN := fun i ↦ Opens.comap (ContinuousMap.ofClass g) (U i)
     let hUN : ∀ i, (UN i : Set N) ⊆ (eN i).baseSet := fun i _ hx ↦ hU i hx
     let _ := frameTopology (I := I) (n := n) e U hU
     let _ := frameTopology (I := I') (n := n) eN UN hUN
     Continuous (fun s : Cₛ^n⟮I; F, V⟯ ↦ s.pullback g) := by
-  let eN := fun i ↦ (e i).pullback (g : C(N, M))
-  let UN := fun i ↦ Opens.comap (g : C(N, M)) (U i)
+  let eN := fun i ↦ (e i).pullback (ContinuousMap.ofClass g)
+  let UN := fun i ↦ Opens.comap (ContinuousMap.ofClass g) (U i)
   let hUN : ∀ i, (UN i : Set N) ⊆ (eN i).baseSet := fun i _ hx ↦ hU i hx
   let _ := frameTopology (I := I) (n := n) e U hU
   let _ := frameTopology (I := I') (n := n) eN UN hUN
@@ -190,7 +202,8 @@ theorem continuous_pullback_frameTopology {E' : Type*} [NormedAddCommGroup E'] [
   ext x
   simp only [Function.comp_apply, ContMDiffMap.comp_apply,
     Bundle.Trivialization.frameCoordinates_apply]
-  rw [Bundle.Trivialization.pullback_apply, ContMDiffSection.pullback_apply]
+  rw [Bundle.Trivialization.pullback_apply]
+  erw [ContMDiffSection.pullback_apply]
   -- The fibre of `g*V` at `x` is `V (g x)`.
   rfl
 

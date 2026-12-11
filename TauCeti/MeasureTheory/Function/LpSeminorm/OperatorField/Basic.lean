@@ -5,9 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 public import TauCeti.MeasureTheory.Function.StronglyMeasurable.OperatorField
+import Mathlib.Analysis.Normed.Module.DoubleDual
 import Mathlib.MeasureTheory.Function.LpSeminorm.SMul
+import Mathlib.MeasureTheory.Function.StronglyMeasurable.Lemmas
+import Mathlib.MeasureTheory.Function.LpSeminorm.TriangleInequality
+import TauCeti.Analysis.InnerProductSpace.Orthonormal.Multilinear
 
 /-!
 # The `eLpNorm` of an operator field through measurable unit vector fields
@@ -21,9 +26,17 @@ seminorms `eLpNorm (fun s ↦ G s (x s)) r μ` over strongly measurable, countab
 Taking `F` to be the scalar field, this tests a strongly measurable family of functionals
 against measurable unit vector fields. When the canonical embedding of a normed space into its
 bidual is isometric, in particular over `ℝ` or `ℂ`, it also tests a vector-valued function
-against measurable fields of functionals.
+against measurable fields of functionals. Dually, over `ℝ` or `ℂ` the norm of a vector-valued
+function `k` is read, up to any factor `c < 1`, by a strongly measurable field of functionals of
+norm at most one, and pairing with this field is a linear map to scalar functions that does not
+increase any extended seminorm `eLpNorm · r μ`
+(`MeasureTheory.AEEqFun.exists_linearMap_eLpNorm_le`).
 These are the pointwise test functions used to compute the norm of the integral pairing between
 Bochner spaces `Lᵖ(μ; X)` and `L^q(μ; X⋆)`.
+
+On an inner product space it is enough to test against the vectors of an orthonormal basis, up to
+a sum: for `1 ≤ p`, `eLpNorm G p μ ≤ ∑ i, eLpNorm (fun s ↦ G s (b i)) p μ`
+(`MeasureTheory.AEStronglyMeasurable.eLpNorm_le_sum_eLpNorm_apply`).
 
 ## References
 
@@ -61,5 +74,56 @@ theorem AEStronglyMeasurable.eLpNorm_le_of_forall_eLpNorm_apply_le {G : S → E 
         simpa only [eNorm_eq_self, ENNReal.ofReal_mul ENNReal.toReal_nonneg, ofReal_norm,
           ENNReal.ofReal_toReal ha.ne_top] using ENNReal.ofReal_le_ofReal hs
     _ ≤ C := hC x hx hxc hx1
+
+section OrthonormalBasis
+
+variable {𝕜 E F ι : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
+  [NormedAddCommGroup F] [NormedSpace 𝕜 F] [Fintype ι]
+
+/-- For `1 ≤ p`, the `Lᵖ` seminorm of an almost everywhere strongly measurable field `G` of linear
+maps on an inner product space is at most the sum of the `Lᵖ` seminorms of its values on the
+vectors of an orthonormal basis `b`. -/
+theorem AEStronglyMeasurable.eLpNorm_le_sum_eLpNorm_apply {G : S → E →L[𝕜] F}
+    (hG : AEStronglyMeasurable G μ) (b : OrthonormalBasis ι 𝕜 E) {p : ℝ≥0∞} (hp : 1 ≤ p) :
+    eLpNorm G p μ ≤ ∑ i, eLpNorm (fun s ↦ G s (b i)) p μ :=
+  calc eLpNorm G p μ ≤ eLpNorm (∑ i, fun s ↦ ‖G s (b i)‖) p μ := by
+        refine eLpNorm_mono hG fun s ↦ ?_
+        rw [Finset.sum_apply, Real.norm_of_nonneg (Finset.sum_nonneg fun _ _ ↦ norm_nonneg _)]
+        exact (G s).opNorm_le_sum_norm_apply_orthonormalBasis b
+    _ ≤ ∑ i, eLpNorm (fun s ↦ ‖G s (b i)‖) p μ := eLpNorm_sum_le hp
+    _ = ∑ i, eLpNorm (fun s ↦ G s (b i)) p μ := Finset.sum_congr rfl fun i _ ↦
+        eLpNorm_norm _ (hG.apply_continuousLinearMap (b i))
+
+end OrthonormalBasis
+
+/-- Up to a factor `c < 1`, the norm of a vector-valued function `k` is read by a strongly
+measurable field of functionals of norm at most one, and pairing with this field is a linear map to
+scalar functions that does not increase any `Lʳ` norm. -/
+theorem AEEqFun.exists_linearMap_eLpNorm_le (𝕜 : Type*) {Y : Type*} [RCLike 𝕜]
+    [NormedAddCommGroup Y] [NormedSpace 𝕜 Y] (k : S →ₘ[μ] Y) {c : ℝ} (hc : c < 1) :
+    ∃ Γ : (S →ₘ[μ] Y) →ₗ[𝕜] (S →ₘ[μ] 𝕜), (∀ g r, eLpNorm (Γ g) r μ ≤ eLpNorm g r μ) ∧
+      ∀ᵐ t ∂μ, c * ‖k t‖ ≤ ‖Γ k t‖ := by
+  obtain ⟨y, hy, -, hy1, hyk⟩ := AEStronglyMeasurable.exists_stronglyMeasurable_almost_norming
+    ((NormedSpace.inclusionInDoubleDualLi 𝕜).continuous.comp_aestronglyMeasurable
+      k.aestronglyMeasurable) hc
+  have hm (g : S →ₘ[μ] Y) : AEStronglyMeasurable (fun t ↦ y t (g t)) μ :=
+    (ContinuousLinearMap.id 𝕜 (StrongDual 𝕜 Y)).aestronglyMeasurable_comp₂ hy.aestronglyMeasurable
+      g.aestronglyMeasurable
+  refine ⟨{ toFun g := AEEqFun.mk _ (hm g)
+            map_add' g₁ g₂ := AEEqFun.ext ?_
+            map_smul' a g := AEEqFun.ext ?_ }, fun g r ↦ ?_, ?_⟩
+  · filter_upwards [AEEqFun.coeFn_mk _ (hm (g₁ + g₂)), AEEqFun.coeFn_add g₁ g₂,
+      AEEqFun.coeFn_add (AEEqFun.mk _ (hm g₁)) (AEEqFun.mk _ (hm g₂)),
+      AEEqFun.coeFn_mk _ (hm g₁), AEEqFun.coeFn_mk _ (hm g₂)] with t h h₁₂ h' h₁ h₂
+    rw [h, h', Pi.add_apply, h₁, h₂, h₁₂, Pi.add_apply, map_add]
+  · filter_upwards [AEEqFun.coeFn_mk _ (hm (a • g)), AEEqFun.coeFn_smul a g,
+      AEEqFun.coeFn_smul a (AEEqFun.mk _ (hm g)), AEEqFun.coeFn_mk _ (hm g)] with t h ha h' hg
+    rw [RingHom.id_apply, h, h', Pi.smul_apply, hg, ha, Pi.smul_apply, map_smul]
+  · rw [LinearMap.coe_mk, AddHom.coe_mk, eLpNorm_congr_ae (AEEqFun.coeFn_mk _ (hm g))]
+    exact eLpNorm_mono (hm g) fun t ↦ ((y t).le_of_opNorm_le (hy1 t) (g t)).trans_eq (one_mul _)
+  · filter_upwards [hyk, AEEqFun.coeFn_mk _ (hm k)] with t ht hk
+    rw [LinearMap.coe_mk, AddHom.coe_mk, hk, ← NormedSpace.dual_def 𝕜 Y,
+      ← (NormedSpace.inclusionInDoubleDualLi 𝕜).norm_map (k t)]
+    exact ht
 
 end MeasureTheory

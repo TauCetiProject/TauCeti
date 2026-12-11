@@ -17,7 +17,7 @@ import Mathlib.Algebra.CharP.Algebra
 import Mathlib.LinearAlgebra.Dual.Lemmas
 import Mathlib.MeasureTheory.Function.ContinuousMapDense
 import Mathlib.Topology.Algebra.Algebra
-import TauCeti.RingTheory.MvPolynomial.Homogeneous
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
 import TauCeti.Topology.Sphere.Coord
 import Mathlib.Analysis.Normed.Module.RCLike.Real
 
@@ -433,18 +433,9 @@ theorem finrank_range_harmonicSphereRestriction_eq_choose_sub {m : ℕ}
 theorem finrank_range_harmonicSphereRestriction_pos {m : ℕ}
     (hσ : Fintype.card σ = m + 1) (d : ℕ) (hm : 1 ≤ m) :
     0 < Module.finrank K (LinearMap.range (harmonicSphereRestriction (R := K) σ d)) := by
-  rw [finrank_range_harmonicSphereRestriction_eq_choose_sub hσ]
-  split_ifs with hd
-  · obtain ⟨e, rfl⟩ := Nat.exists_eq_add_of_le' hd
-    apply Nat.sub_pos_of_lt
-    have hpos : 0 < (m + e + 1).choose (e + 1 + 1) := Nat.choose_pos (by omega)
-    have hpascal : (m + e + 1 + 1).choose (e + 1 + 1) =
-        (m + e).choose e + (m + e).choose (e + 1) + (m + e + 1).choose (e + 1 + 1) := by
-      rw [Nat.choose_succ_succ', Nat.choose_succ_succ']
-    have hlt : (m + e).choose e < (m + e + 1 + 1).choose (e + 1 + 1) := by omega
-    rw [show m + (e + 2) - 2 = m + e by omega, Nat.add_sub_cancel]
-    simpa only [Nat.add_assoc] using hlt
-  · simpa using Nat.choose_pos (show d ≤ m + d by omega)
+  have : Nonempty σ := Fintype.card_pos_iff.1 (by omega)
+  rw [finrank_range_harmonicSphereRestriction]
+  exact finrank_harmonicSubmodule_pos (by omega) d
 
 end Field
 

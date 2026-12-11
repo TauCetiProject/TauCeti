@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Symplectic.Floer.Pregluing.Convergence
 public import TauCeti.Geometry.Symplectic.Floer.Pregluing.Gluing
 import TauCeti.Analysis.Sobolev.Cylinder.Regularity
 import TauCeti.Geometry.Symplectic.Floer.Sobolev.Regularity
+import TauCeti.Topology.UniformSpace.UniformConvergence.Rate
 
 /-!
 # Floer cylinders converging to a broken trajectory are glued solutions
@@ -53,9 +54,14 @@ independent of `k`. These are the hypotheses of
 
 The neck and end bounds are assumed here. For Floer cylinders of small energy on the necks they
 have the form of the exponential decay near a nondegenerate orbit
-(`TauCeti.SymplecticForm.exists_pos_forall_norm_sub_add_norm_fderiv_sub_smulRight_le_mul_exp_min`);
-deriving them from the energy, and identifying the kernel of `D_{w_R}` with the gluing parameter
-and the translations, are not treated here.
+(`TauCeti.SymplecticForm.exists_pos_forall_norm_sub_add_norm_fderiv_sub_smulRight_le_mul_exp_min`).
+That the necks and ends of a sequence converging to a broken trajectory have small energy and stay
+near the orbits, which gives these bounds, is proved in
+`TauCeti.Geometry.Symplectic.Floer.Pregluing.ThinNeck`, together with the resulting a priori
+estimate
+`SymplecticForm.eventually_exists_ae_eq_jet_sub_preglue_and_norm_le_of_tendsto_hamiltonianAction`.
+Identifying the kernel of `D_{w_R}` with the gluing parameter and the translations is not treated
+here.
 
 ## References
 

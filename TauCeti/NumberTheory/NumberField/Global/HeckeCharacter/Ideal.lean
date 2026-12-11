@@ -8,7 +8,7 @@ module
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.UnitCompatibility
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Away
 
-import Mathlib.FieldTheory.AlgebraicClosure
+import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.PrincipalFinite
 
 /-!
 # The ideal character of a Hecke character
@@ -223,24 +223,7 @@ theorem idealCharacter_apply_toPrincipalIdeal_eq_prod_inv_mul_prod_inv (χ : Hec
     exact toFractionalIdeal_unitEmbedding x
   rw [← hideal, idealCharacter_apply_toIdealsAway]
   simp only [a, ideleFiniteCoord_ofFiniteIdele_unitEmbedding]
-  congr 1
-  -- The full diagonal idele is principal, so its infinite and finite values multiply to one.
-  have hprincipal :
-      (QuotientGroup.mk (IdeleGroup.unitEmbedding (𝓞 K) K x) : IdeleClassGroup (𝓞 K) K) = 1 :=
-    (QuotientGroup.eq_one_iff _).mpr ⟨x, rfl⟩
-  have hsplit := congrArg (fun z : IdeleGroup (𝓞 K) K ↦ χ (QuotientGroup.mk z))
-    (IdeleGroup.prod_ofCompletion_mul_ofFiniteIdele (IdeleGroup.unitEmbedding (𝓞 K) K x))
-  rw [QuotientGroup.mk_mul, map_mul, hprincipal, map_one,
-    QuotientGroup.mk_prod, map_prod] at hsplit
-  have hinf : (∏ w : InfinitePlace K,
-      χ (QuotientGroup.mk (IdeleGroup.ofCompletion (𝓞 K) K w
-        (w.ideleInfiniteCoord (IdeleGroup.unitEmbedding (𝓞 K) K x))))) =
-      ∏ w : InfinitePlace K,
-        χ.infiniteComponent w (Units.map (algebraMap K w.Completion).toMonoidHom x) := by
-    simp only [infiniteComponent_apply, IdeleClassGroup.ofCompletion_apply,
-      InfinitePlace.ideleInfiniteCoord_unitEmbedding]
-  rw [hinf, IdeleGroup.toFiniteIdele_unitEmbedding] at hsplit
-  exact eq_inv_of_mul_eq_one_right hsplit
+  rw [χ.apply_ofFiniteIdele_unitEmbedding]
 
 /-- Congruence to `1` modulo the finite conductor kills the correction factors at the
 conductor primes: the local component of `χ` at such a prime is trivial at `x`. -/
@@ -332,14 +315,9 @@ theorem IsAlgebraic.isAlgebraic_idealCharacter {χ : HeckeCharacter K} (hχ : χ
         fun w _ ↦ isTotallyPositive_iff.mp hpos w.val w.property)
     rw [← hI, map_pow] at h
     simpa only [Units.val_pow_eq_pow_val, Units.val_inv_eq_inv_val] using h
-  -- The embedding monomial lies in the algebraic closure of the rationals.
-  have hmono : (n.embeddingCharacter x : ℂ) ∈ algebraicClosure ℚ ℂ := by
-    rw [AlgebraicInfinityType.coe_embeddingCharacter_apply]
-    refine prod_mem fun σ _ ↦ zpow_mem ?_ _
-    exact mem_algebraicClosure_iff.mpr
-      ((_root_.IsAlgebraic.algHom σ.toRatAlgHom) ((NumberField.isAlgebraic K).isAlgebraic (x : K)))
-  have halg : _root_.IsAlgebraic ℚ ((n.embeddingCharacter x : ℂ)⁻¹) :=
-    mem_algebraicClosure_iff.mp (inv_mem hmono)
+  have halg : _root_.IsAlgebraic ℚ ((n.embeddingCharacter x : ℂ)⁻¹) := by
+    simpa only [map_inv, Units.val_inv_eq_inv_val] using
+      n.isAlgebraic_embeddingCharacter_apply x⁻¹
   exact _root_.IsAlgebraic.of_pow hN (hpower.symm ▸ halg)
 
 end HeckeCharacter

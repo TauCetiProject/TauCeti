@@ -24,7 +24,8 @@ A homeomorphism `e : X ≃ₜ Y` transports ambient isotopies of `X` to ambient 
 `AmbientMappingClassGroup X ≃* AmbientMappingClassGroup Y`, `[f] ↦ [e f e⁻¹]`
 (`TauCeti.AmbientMappingClassGroup.congr`). It is
 functorial in `e` and compatible with the comparison map to the topological mapping class group
-(`TauCeti.AmbientMappingClassGroup.toMappingClassGroupFull_congr`).
+(`TauCeti.AmbientMappingClassGroup.toMappingClassGroupFull_congr`). For a self-homeomorphism
+`k` it is conjugation by the class of `k` (`TauCeti.AmbientMappingClassGroup.congr_self_apply`).
 -/
 
 public section
@@ -154,6 +155,16 @@ theorem congr_symm (e : X ≃ₜ Y) : (congr e).symm = congr e.symm := by
   ext a
   obtain ⟨f, rfl⟩ := QuotientGroup.mk_surjective a
   simp [MulEquiv.symm_apply_eq, ← Homeomorph.homeoCongr_symm]
+
+/-- **Conjugation by a self-homeomorphism is inner on ambient mapping classes**: the isomorphism
+induced by `k : X ≃ₜ X` is conjugation by the class of `k`. -/
+theorem congr_self_apply (k : X ≃ₜ X) (a : AmbientMappingClassGroup X) :
+    congr k a = (QuotientGroup.mk k : AmbientMappingClassGroup X) * a * (QuotientGroup.mk k)⁻¹ := by
+  obtain ⟨f, rfl⟩ := QuotientGroup.mk_surjective a
+  rw [congr_mk, ← QuotientGroup.mk_mul, ← QuotientGroup.mk_inv, ← QuotientGroup.mk_mul]
+  congr 1
+  ext x
+  simp only [Homeomorph.homeoCongr_apply_apply, Homeomorph.mul_apply, Homeomorph.inv_apply]
 
 /-- Transport of ambient mapping classes is compatible with the comparison map to topological
 mapping classes. -/

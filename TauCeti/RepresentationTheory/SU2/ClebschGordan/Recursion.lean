@@ -16,7 +16,9 @@ satisfy two three-term recursions [Edmonds, (3.5.9)–(3.5.10)]. They say that t
 raising operators `J_∓ = J_∓^{(1)} + J_∓^{(2)}` of the tensor product act on the coupled vector
 `w_{jm} = Σ (j₁ m₁ j₂ m₂ | j m) e_{m₁} ⊗ e_{m₂}` as on the standard basis vector `e_m`, which is
 how the coupled vectors are seen to transform as the representation of spin `j`. This file proves
-both recursions for the coefficients given by Racah's formula, for all indices.
+both recursions for the coefficients given by Racah's formula, for all indices, together with two
+further three-term recursions in the form of DLMF §34.3: the Casimir recursion, which follows from
+the first two, and a recursion that lowers both coupled spins by `½`.
 
 In indices `m_r = i_r - d_r / 2`, the matrix entries `√((j ∓ m)(j ± m + 1))` of the raising and
 lowering operators are `√((i + 1)(d - i))`, and both recursions are written with the index `i`
@@ -30,6 +32,16 @@ shifted by one so that no index goes negative.
 * `TauCeti.SU2.clebschGordan_raising`: the raising recursion [Edmonds, (3.5.10)],
   `√((j + m + 1)(j - m)) (m₁ + 1, m₂ + 1 | j, m + 1) = √((j₁ + m₁ + 1)(j₁ - m₁)) (m₁, m₂ + 1 | j m)
   + √((j₂ + m₂ + 1)(j₂ - m₂)) (m₁ + 1, m₂ | j m)`.
+* `TauCeti.SU2.clebschGordan_raising_zero_left`, `TauCeti.SU2.clebschGordan_raising_zero_right`:
+  the raising recursion at the lowest weight `m₁ = -j₁`, respectively `m₂ = -j₂`, of one of the
+  two spins, where only one term remains on the right.
+* `TauCeti.SU2.clebschGordan_casimir`: the Casimir recursion (DLMF 34.3.14, in Clebsch–Gordan
+  form), `(j(j + 1) - j₁(j₁ + 1) - j₂(j₂ + 1) - 2 m₁ m₂) (m₁ m₂ | j m)` as a combination of
+  `(m₁ + 1, m₂ - 1 | j m)` and `(m₁ - 1, m₂ + 1 | j m)`; it is the lowering recursion followed by
+  the raising recursion, the coupled vector being an eigenvector of the Casimir operator.
+* `TauCeti.SU2.sqrt_mul_clebschGordan_succ_succ`: the recursion in the spins (DLMF 34.3.13, in
+  Clebsch–Gordan form), relating the coefficient with spins `j₁ + ½`, `j₂ + ½` to two with spins
+  `j₁`, `j₂` and the same `j m`.
 
 ## Implementation notes
 
@@ -41,12 +53,21 @@ negative arguments are `0` without case analysis, and the recursions become the 
 `x / Γ(x + 1) = 1 / Γ(x)` for the six factors, together with one shift `z ↦ z + 1` of the
 summation index.
 
+At the lowest weight of one spin a single summation index contributes to Racah's sum on both
+sides of the raising recursion, so its boundary cases are evaluated directly from that term.
+
+The recursion in the spins lowers the upper limit `L = j₁ + j₂ - j` of Racah's sum by one, and
+becomes the identity `(L + 1) S_{L+1} = S_L - S'_L` of two sums over `0 ≤ z ≤ L` with shifted
+parameters; at the boundary indices the sum that would belong to an out-of-range coefficient
+vanishes for the same reason as the coefficient.
+
 ## References
 
 * [Edmonds] A. R. Edmonds, *Angular Momentum in Quantum Mechanics*, Princeton University Press,
   1957, §§3.5–3.6. Equation numbers and pages refer to the 1957 printing.
 * N. Ja. Vilenkin, A. U. Klimyk, *Representation of Lie Groups and Special Functions*, Vol. 1,
   Kluwer, 1991, §8.2.7.
+* NIST Digital Library of Mathematical Functions, §34.3, <https://dlmf.nist.gov/34.3>.
 
 The statements follow the prior formalization lean-SFVK of B. J. Braams
 (<https://github.com/bjbraams/lean-SFVK>, Apache-2.0), file `SFVK/ClebschGordan/Coefficients.lean`,
@@ -483,5 +504,398 @@ theorem clebschGordan_raising (d₁ d₂ d i₁ i₂ i : ℕ) :
         2 * (i + 1) + d₁ + d₂ ≠ 2 * (i₁ + 1) + 2 * (i₂ + 1) + d by omega),
         clebschGordan_eq_zero_of_ne (show 2 * i + d₁ + d₂ ≠ 2 * i₁ + 2 * (i₂ + 1) + d by omega),
         clebschGordan_eq_zero_of_ne (show 2 * i + d₁ + d₂ ≠ 2 * (i₁ + 1) + 2 * i₂ + d by omega)]
+
+/-! ### The raising recursion at the lowest weight of one spin -/
+
+/-- `√x (√P' (s / N')) = √y (√P (s / N))` for natural numbers `x`, `y` and positive `N`, `N'`,
+where `P` and `P'` are factors under the square root in Racah's formula, with
+`x P' N² = y P N'²`. -/
+private theorem sqrt_mul_sqrt_mul_div_eq {x y N N' d₁ d₂ d i₁ i₂ i i₁' i₂' i' : ℕ} {s : ℝ}
+    (hN : 0 < N) (hN' : 0 < N')
+    (h : (x : ℝ) * clebschGordanPrefactor d₁ d₂ d i₁' i₂' i' * (N : ℝ) ^ 2 =
+      y * clebschGordanPrefactor d₁ d₂ d i₁ i₂ i * (N' : ℝ) ^ 2) :
+    Real.sqrt x * (Real.sqrt (clebschGordanPrefactor d₁ d₂ d i₁' i₂' i') * (s / N')) =
+      Real.sqrt y * (Real.sqrt (clebschGordanPrefactor d₁ d₂ d i₁ i₂ i) * (s / N)) := by
+  have hP := (clebschGordanPrefactor_pos d₁ d₂ d i₁ i₂ i).le
+  have hP' := (clebschGordanPrefactor_pos d₁ d₂ d i₁' i₂' i').le
+  have key : Real.sqrt x * Real.sqrt (clebschGordanPrefactor d₁ d₂ d i₁' i₂' i') * N =
+      Real.sqrt y * Real.sqrt (clebschGordanPrefactor d₁ d₂ d i₁ i₂ i) * N' := by
+    rw [← Real.sqrt_mul (Nat.cast_nonneg _), ← Real.sqrt_mul (Nat.cast_nonneg _),
+      ← Real.sqrt_sq (Nat.cast_nonneg N), ← Real.sqrt_sq (Nat.cast_nonneg N'),
+      ← Real.sqrt_mul (mul_nonneg (Nat.cast_nonneg _) hP'),
+      ← Real.sqrt_mul (mul_nonneg (Nat.cast_nonneg _) hP), h]
+  field_simp
+  linear_combination s * key
+
+/-- The case analysis shared by the raising recursions at the lowest weight of one spin: an
+identity `√((j + m + 1)(j - m)) C' = √((k + 1)(e - k)) C` between a coefficient `C'` of weight
+`m + 1` and a coefficient `C` of weight `m` holds for all indices once it holds for an admissible
+triple, equal weights and `k < e`, provided `C'` vanishes when `e ≤ k`. -/
+private theorem sqrt_mul_clebschGordan_eq_of_isTriad {d₁ d₂ d i₁ i₂ i₁' i₂' i k e : ℕ}
+    (hw : i₁' + i₂' = i₁ + i₂ + 1) (hout : e ≤ k → clebschGordan d₁ d₂ d i₁' i₂' (i + 1) = 0)
+    (H : IsTriad d₁ d₂ d → 2 * i + d₁ + d₂ = 2 * i₁ + 2 * i₂ + d → k < e →
+      Real.sqrt (((i + 1) * (d - i) : ℕ) : ℝ) * clebschGordan d₁ d₂ d i₁' i₂' (i + 1) =
+        Real.sqrt (((k + 1) * (e - k) : ℕ) : ℝ) * clebschGordan d₁ d₂ d i₁ i₂ i) :
+    Real.sqrt (((i + 1) * (d - i) : ℕ) : ℝ) * clebschGordan d₁ d₂ d i₁' i₂' (i + 1) =
+      Real.sqrt (((k + 1) * (e - k) : ℕ) : ℝ) * clebschGordan d₁ d₂ d i₁ i₂ i := by
+  by_cases h : IsTriad d₁ d₂ d
+  · by_cases hm : 2 * i + d₁ + d₂ = 2 * i₁ + 2 * i₂ + d
+    · rcases lt_or_ge k e with hk | hk
+      · exact H h hm hk
+      · simp [Nat.sub_eq_zero_of_le hk, hout hk]
+    · rw [clebschGordan_eq_zero_of_ne (by omega), clebschGordan_eq_zero_of_ne hm, mul_zero,
+        mul_zero]
+  · simp [clebschGordan_eq_zero_of_not_isTriad h]
+
+/-- **The raising recursion at `m₁ = -j₁`** [Edmonds, (3.5.10)]: at the lowest weight of the first
+spin the term with first magnetic quantum number `-j₁ - 1` is absent from the raising recursion,
+and `√((j + m + 1)(j - m)) (-j₁, m₂ + 1 | j, m + 1) = √((j₂ + m₂ + 1)(j₂ - m₂)) (-j₁, m₂ | j m)`,
+for all indices. -/
+theorem clebschGordan_raising_zero_left (d₁ d₂ d i₂ i : ℕ) :
+    Real.sqrt (((i + 1) * (d - i) : ℕ) : ℝ) * clebschGordan d₁ d₂ d 0 (i₂ + 1) (i + 1) =
+      Real.sqrt (((i₂ + 1) * (d₂ - i₂) : ℕ) : ℝ) * clebschGordan d₁ d₂ d 0 i₂ i := by
+  refine sqrt_mul_clebschGordan_eq_of_isTriad (by omega)
+    (fun h₂ ↦ clebschGordan_eq_zero_of_lt_right (Nat.lt_succ_of_le h₂) _ _) fun h hm h₂ ↦ ?_
+  obtain ⟨hle, -, h₂', hev⟩ := isTriad_iff.1 h
+  rw [Nat.even_iff] at hev
+  -- Only the summation index `z = j₁ + j₂ - j` contributes to Racah's sum on either side.
+  obtain ⟨n₂, hn₂⟩ : ∃ n, d₂ - i₂ = n + 1 := ⟨d₂ - i₂ - 1, by omega⟩
+  obtain ⟨n, hn⟩ : ∃ n, d - i = n + 1 := ⟨d - i - 1, by omega⟩
+  rw [clebschGordan_eq_sqrt_mul_clebschGordanTerm h (Nat.zero_le _) h₂ (by omega) (by omega)
+      (z₀ := (d₁ + d₂ - d) / 2) le_rfl fun z _ _ ↦ clebschGordanTerm_eq_zero (by omega),
+    clebschGordan_eq_sqrt_mul_clebschGordanTerm h (Nat.zero_le _) h₂.le (by omega) (by omega)
+      (z₀ := (d₁ + d₂ - d) / 2) le_rfl fun z _ _ ↦ clebschGordanTerm_eq_zero (by omega),
+    clebschGordanTerm_eq (a := 0) (b := d₁ - (d₁ + d₂ - d) / 2) (c := i + 1) (e := 0)
+      (f := n₂) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega),
+    clebschGordanTerm_eq (a := 0) (b := d₁ - (d₁ + d₂ - d) / 2) (c := i) (e := 0)
+      (f := n₂ + 1) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)]
+  refine sqrt_mul_sqrt_mul_div_eq (by positivity) (by positivity) ?_
+  rw [clebschGordanPrefactor_def, clebschGordanPrefactor_def, hn₂, hn,
+    show d₂ - (i₂ + 1) = n₂ by omega, show d - (i + 1) = n by omega]
+  simp only [Nat.factorial_succ]
+  push_cast
+  ring
+
+/-- **The raising recursion at `m₂ = -j₂`** [Edmonds, (3.5.10)]: at the lowest weight of the second
+spin the term with second magnetic quantum number `-j₂ - 1` is absent from the raising recursion,
+and `√((j + m + 1)(j - m)) (m₁ + 1, -j₂ | j, m + 1) = √((j₁ + m₁ + 1)(j₁ - m₁)) (m₁, -j₂ | j m)`,
+for all indices. -/
+theorem clebschGordan_raising_zero_right (d₁ d₂ d i₁ i : ℕ) :
+    Real.sqrt (((i + 1) * (d - i) : ℕ) : ℝ) * clebschGordan d₁ d₂ d (i₁ + 1) 0 (i + 1) =
+      Real.sqrt (((i₁ + 1) * (d₁ - i₁) : ℕ) : ℝ) * clebschGordan d₁ d₂ d i₁ 0 i := by
+  refine sqrt_mul_clebschGordan_eq_of_isTriad (by omega)
+    (fun h₁ ↦ clebschGordan_eq_zero_of_lt_left (Nat.lt_succ_of_le h₁) _ _) fun h hm h₁ ↦ ?_
+  obtain ⟨hle, h₁', -, hev⟩ := isTriad_iff.1 h
+  rw [Nat.even_iff] at hev
+  -- Only the summation index `z = 0` contributes to Racah's sum on either side.
+  obtain ⟨n₁, hn₁⟩ : ∃ n, d₁ - i₁ = n + 1 := ⟨d₁ - i₁ - 1, by omega⟩
+  obtain ⟨n, hn⟩ : ∃ n, d - i = n + 1 := ⟨d - i - 1, by omega⟩
+  rw [clebschGordan_eq_sqrt_mul_clebschGordanTerm h h₁ (Nat.zero_le _) (by omega) (by omega)
+      (z₀ := 0) (Nat.zero_le _) fun z _ _ ↦ clebschGordanTerm_eq_zero (by omega),
+    clebschGordan_eq_sqrt_mul_clebschGordanTerm h h₁.le (Nat.zero_le _) (by omega) (by omega)
+      (z₀ := 0) (Nat.zero_le _) fun z _ _ ↦ clebschGordanTerm_eq_zero (by omega),
+    clebschGordanTerm_eq (a := (d₁ + d₂ - d) / 2) (b := n₁) (c := 0) (e := i + 1)
+      (f := d₂ - (d₁ + d₂ - d) / 2) (by omega) (by omega) (by omega) (by omega) (by omega)
+      (by omega),
+    clebschGordanTerm_eq (a := (d₁ + d₂ - d) / 2) (b := n₁ + 1) (c := 0) (e := i)
+      (f := d₂ - (d₁ + d₂ - d) / 2) (by omega) (by omega) (by omega) (by omega) (by omega)
+      (by omega)]
+  refine sqrt_mul_sqrt_mul_div_eq (by positivity) (by positivity) ?_
+  rw [clebschGordanPrefactor_def, clebschGordanPrefactor_def, hn₁, hn,
+    show d₁ - (i₁ + 1) = n₁ by omega, show d - (i + 1) = n by omega]
+  simp only [Nat.factorial_succ]
+  push_cast
+  ring
+
+/-! ### The Casimir recursion -/
+
+/-- The raising recursion with the first index on the left raised, for all indices; at `m₂ = -j₂`
+the second term on the right has the factor `0`. -/
+private theorem sqrt_mul_clebschGordan_succ_left_succ (d₁ d₂ d i₁ i₂ i : ℕ) :
+    Real.sqrt (((i + 1) * (d - i) : ℕ) : ℝ) * clebschGordan d₁ d₂ d (i₁ + 1) i₂ (i + 1) =
+      Real.sqrt (((i₁ + 1) * (d₁ - i₁) : ℕ) : ℝ) * clebschGordan d₁ d₂ d i₁ i₂ i +
+        Real.sqrt ((i₂ * (d₂ + 1 - i₂) : ℕ) : ℝ) * clebschGordan d₁ d₂ d (i₁ + 1) (i₂ - 1) i := by
+  rcases i₂ with _ | i₂
+  · rw [clebschGordan_raising_zero_right]
+    simp
+  · rw [clebschGordan_raising, Nat.add_sub_cancel, Nat.add_sub_add_right]
+
+/-- The raising recursion with the second index on the left raised, for all indices; at
+`m₁ = -j₁` the second term on the right has the factor `0`. -/
+private theorem sqrt_mul_clebschGordan_succ_right_succ (d₁ d₂ d i₁ i₂ i : ℕ) :
+    Real.sqrt (((i + 1) * (d - i) : ℕ) : ℝ) * clebschGordan d₁ d₂ d i₁ (i₂ + 1) (i + 1) =
+      Real.sqrt (((i₂ + 1) * (d₂ - i₂) : ℕ) : ℝ) * clebschGordan d₁ d₂ d i₁ i₂ i +
+        Real.sqrt ((i₁ * (d₁ + 1 - i₁) : ℕ) : ℝ) * clebschGordan d₁ d₂ d (i₁ - 1) (i₂ + 1) i := by
+  rcases i₁ with _ | i₁
+  · rw [clebschGordan_raising_zero_left]
+    simp
+  · rw [clebschGordan_raising, Nat.add_sub_cancel, Nat.add_sub_add_right, add_comm]
+
+/-- The Casimir recursion with the coefficient `(j + m + 1)(j - m) - (j₁ + m₁ + 1)(j₁ - m₁)
+- (j₂ + m₂ + 1)(j₂ - m₂)` in natural-number form, for all indices: it is `J₋` followed by `J₊`
+applied to the coupled vector. -/
+private theorem casimir_natCoeff_mul_clebschGordan (d₁ d₂ d i₁ i₂ i : ℕ) :
+    ((((i + 1) * (d - i) : ℕ) : ℝ) - (((i₁ + 1) * (d₁ - i₁) : ℕ) : ℝ) -
+        (((i₂ + 1) * (d₂ - i₂) : ℕ) : ℝ)) * clebschGordan d₁ d₂ d i₁ i₂ i =
+      Real.sqrt (((d₁ - i₁) * (i₁ + 1) * (d₂ + 1 - i₂) * i₂ : ℕ) : ℝ) *
+          clebschGordan d₁ d₂ d (i₁ + 1) (i₂ - 1) i +
+        Real.sqrt (((d₁ + 1 - i₁) * i₁ * (d₂ - i₂) * (i₂ + 1) : ℕ) : ℝ) *
+          clebschGordan d₁ d₂ d (i₁ - 1) (i₂ + 1) i := by
+  have hL := congrArg (Real.sqrt (((i + 1) * (d - i) : ℕ) : ℝ) * ·)
+    (clebschGordan_lowering d₁ d₂ d i₁ i₂ i)
+  simp only [mul_add, mul_left_comm (Real.sqrt (((i + 1) * (d - i) : ℕ) : ℝ)),
+    sqrt_mul_clebschGordan_succ_left_succ, sqrt_mul_clebschGordan_succ_right_succ,
+    ← mul_assoc, Real.mul_self_sqrt (Nat.cast_nonneg _)] at hL
+  have hs₁ : Real.sqrt (((d₁ - i₁) * (i₁ + 1) * (d₂ + 1 - i₂) * i₂ : ℕ) : ℝ) =
+      Real.sqrt (((i₁ + 1) * (d₁ - i₁) : ℕ) : ℝ) * Real.sqrt ((i₂ * (d₂ + 1 - i₂) : ℕ) : ℝ) := by
+    rw [← Real.sqrt_mul (Nat.cast_nonneg _), ← Nat.cast_mul]
+    congr 2
+    ring
+  have hs₂ : Real.sqrt (((d₁ + 1 - i₁) * i₁ * (d₂ - i₂) * (i₂ + 1) : ℕ) : ℝ) =
+      Real.sqrt (((i₂ + 1) * (d₂ - i₂) : ℕ) : ℝ) * Real.sqrt ((i₁ * (d₁ + 1 - i₁) : ℕ) : ℝ) := by
+    rw [← Real.sqrt_mul (Nat.cast_nonneg _), ← Nat.cast_mul]
+    congr 2
+    ring
+  rw [hs₁, hs₂]
+  linear_combination hL
+
+/-- **The Casimir recursion** (DLMF 34.3.14, in Clebsch–Gordan form), the coefficient form of
+`J² w_{jm} = j(j + 1) w_{jm}` for the Casimir operator
+`J² = J₁² + J₂² + 2 J₁_z J₂_z + J₁₊ J₂₋ + J₁₋ J₂₊`:
+`(j(j + 1) - j₁(j₁ + 1) - j₂(j₂ + 1) - 2 m₁ m₂) (j₁ m₁ j₂ m₂ | j m)` equals
+`√((j₁ - m₁)(j₁ + m₁ + 1)(j₂ - m₂ + 1)(j₂ + m₂)) (j₁ m₁ + 1 j₂ m₂ - 1 | j m)
++ √((j₁ - m₁ + 1)(j₁ + m₁)(j₂ - m₂)(j₂ + m₂ + 1)) (j₁ m₁ - 1 j₂ m₂ + 1 | j m)`,
+for all indices; a coefficient with an index out of range is `0`, and so is the factor in front
+of it whenever the truncated subtraction `i₁ - 1` or `i₂ - 1` would leave the range. -/
+theorem clebschGordan_casimir (d₁ d₂ d i₁ i₂ i : ℕ) :
+    ((d : ℝ) / 2 * ((d : ℝ) / 2 + 1) - (d₁ : ℝ) / 2 * ((d₁ : ℝ) / 2 + 1) -
+        (d₂ : ℝ) / 2 * ((d₂ : ℝ) / 2 + 1) - 2 * ((i₁ : ℝ) - d₁ / 2) * ((i₂ : ℝ) - d₂ / 2)) *
+        clebschGordan d₁ d₂ d i₁ i₂ i =
+      Real.sqrt (((d₁ - i₁) * (i₁ + 1) * (d₂ + 1 - i₂) * i₂ : ℕ) : ℝ) *
+          clebschGordan d₁ d₂ d (i₁ + 1) (i₂ - 1) i +
+        Real.sqrt (((d₁ + 1 - i₁) * i₁ * (d₂ - i₂) * (i₂ + 1) : ℕ) : ℝ) *
+          clebschGordan d₁ d₂ d (i₁ - 1) (i₂ + 1) i := by
+  rw [← casimir_natCoeff_mul_clebschGordan]
+  by_cases hs : IsTriad d₁ d₂ d ∧ i₁ ≤ d₁ ∧ i₂ ≤ d₂ ∧ i ≤ d ∧
+      2 * i + d₁ + d₂ = 2 * i₁ + 2 * i₂ + d
+  · -- On the support, `m = m₁ + m₂` turns the natural-number coefficient into the Casimir one.
+    obtain ⟨-, h₁, h₂, hi, hm⟩ := hs
+    have hm' : (2 * i + d₁ + d₂ : ℝ) = 2 * i₁ + 2 * i₂ + d := by exact_mod_cast hm
+    congr 1
+    push_cast [Nat.cast_sub h₁, Nat.cast_sub h₂, Nat.cast_sub hi]
+    linear_combination ((1 : ℝ) / 4 * (2 * i - d + 2 * i₁ - d₁ + 2 * i₂ - d₂ + 2)) * hm'
+  · rw [clebschGordan_eq_zero_of_notMem_support hs, mul_zero, mul_zero]
+
+/-! ### The recursion in the spins -/
+
+/-- Lowering the upper limit `L` of Racah's sum by one in a summand. -/
+private theorem succ_sub_mul_racahTerm (L : ℕ) (a b c e : ℝ) (z : ℕ) :
+    (((L + 1 : ℕ) : ℝ) - z) * racahTerm (L + 1) a b c e z = racahTerm L a b c e z := by
+  have h : (((L + 1 : ℕ) : ℝ) - z) * invFact (((L + 1 : ℕ) : ℝ) - z) =
+      invFact ((L : ℝ) - z) := by
+    rw [mul_invFact]; push_cast; ring_nf
+  unfold racahTerm
+  linear_combination ((-1) ^ z * invFact z * invFact (a - z) * invFact (b - z) *
+      invFact (c + z) * invFact (e + z)) * h
+
+/-- The shift `z ↦ z + 1` of the summation index together with `L ↦ L + 1`. -/
+private theorem succ_mul_racahTerm_succ (L : ℕ) (a b c e : ℝ) (z : ℕ) :
+    ((z + 1 : ℕ) : ℝ) * racahTerm (L + 1) a b c e (z + 1) =
+      -racahTerm L (a - 1) (b - 1) (c + 1) (e + 1) z := by
+  have h : ((z : ℝ) + 1) * invFact ((z : ℝ) + 1) = invFact z := by
+    rw [mul_invFact]; ring_nf
+  unfold racahTerm
+  push_cast
+  rw [show (L : ℝ) + 1 - ((z : ℝ) + 1) = L - z by ring,
+    show a - ((z : ℝ) + 1) = a - 1 - z by ring, show b - ((z : ℝ) + 1) = b - 1 - z by ring,
+    show c + ((z : ℝ) + 1) = c + 1 + z by ring, show e + ((z : ℝ) + 1) = e + 1 + z by ring,
+    pow_succ]
+  linear_combination (-((-1) ^ z * invFact ((L : ℝ) - z) * invFact (a - 1 - z) *
+      invFact (b - 1 - z) * invFact (c + 1 + z) * invFact (e + 1 + z))) * h
+
+/-- The three-term identity of Racah's sum behind the recursion in the spins:
+`(L + 1) S_{L + 1}(a, b, c, e) = S_L(a, b, c, e) - S_L(a - 1, b - 1, c + 1, e + 1)`. -/
+private theorem racahSum_succ (L : ℕ) (a b c e : ℝ) :
+    ((L + 1 : ℕ) : ℝ) * racahSum (L + 1) a b c e =
+      racahSum L a b c e - racahSum L (a - 1) (b - 1) (c + 1) (e + 1) := by
+  have h₁ : ∑ z ∈ range (L + 1 + 1), (((L + 1 : ℕ) : ℝ) - z) * racahTerm (L + 1) a b c e z =
+      racahSum L a b c e := by
+    rw [sum_range_succ, sub_self, zero_mul, add_zero, racahSum]
+    exact sum_congr rfl fun z _ ↦ succ_sub_mul_racahTerm L a b c e z
+  have h₂ : ∑ z ∈ range (L + 1 + 1), (z : ℝ) * racahTerm (L + 1) a b c e z =
+      -racahSum L (a - 1) (b - 1) (c + 1) (e + 1) := by
+    rw [sum_range_succ', Nat.cast_zero, zero_mul, add_zero, racahSum, ← sum_neg_distrib]
+    exact sum_congr rfl fun z _ ↦ succ_mul_racahTerm_succ L a b c e z
+  rw [racahSum, mul_sum, ← h₁, sub_eq_add_neg, ← h₂, ← sum_add_distrib]
+  exact sum_congr rfl fun z _ ↦ by ring
+
+private theorem clebschGordanPrefactor_succ_succ_left {d₁ d₂ d i₁ i₂ i : ℕ} (hd : d ≤ d₁ + d₂)
+    (h₂ : i₂ ≤ d₂) :
+    clebschGordanPrefactor (d₁ + 1) (d₂ + 1) d (i₁ + 1) i₂ i *
+        (((d₁ + d₂ + d) / 2 + 2 : ℕ) : ℝ) =
+      clebschGordanPrefactor d₁ d₂ d i₁ i₂ i *
+        ((((d₁ + d₂ - d) / 2 + 1) * (i₁ + 1) * (d₂ + 1 - i₂) : ℕ) : ℝ) := by
+  rw [clebschGordanPrefactor_def, clebschGordanPrefactor_def,
+    show (d₁ + 1 + (d₂ + 1) - d) / 2 = (d₁ + d₂ - d) / 2 + 1 by omega,
+    show (d₁ + 1 + d - (d₂ + 1)) / 2 = (d₁ + d - d₂) / 2 by omega,
+    show (d₂ + 1 + d - (d₁ + 1)) / 2 = (d₂ + d - d₁) / 2 by omega,
+    show (d₁ + 1 + (d₂ + 1) + d) / 2 + 1 = (d₁ + d₂ + d) / 2 + 1 + 1 by omega,
+    show d₁ + 1 - (i₁ + 1) = d₁ - i₁ by omega, show d₂ + 1 - i₂ = d₂ - i₂ + 1 by omega]
+  simp only [Nat.factorial_succ]
+  push_cast
+  field_simp
+  ring
+
+private theorem clebschGordanPrefactor_succ_succ_right {d₁ d₂ d i₁ i₂ i : ℕ} (hd : d ≤ d₁ + d₂)
+    (h₁ : i₁ ≤ d₁) :
+    clebschGordanPrefactor (d₁ + 1) (d₂ + 1) d i₁ (i₂ + 1) i *
+        (((d₁ + d₂ + d) / 2 + 2 : ℕ) : ℝ) =
+      clebschGordanPrefactor d₁ d₂ d i₁ i₂ i *
+        ((((d₁ + d₂ - d) / 2 + 1) * (d₁ + 1 - i₁) * (i₂ + 1) : ℕ) : ℝ) := by
+  rw [clebschGordanPrefactor_def, clebschGordanPrefactor_def,
+    show (d₁ + 1 + (d₂ + 1) - d) / 2 = (d₁ + d₂ - d) / 2 + 1 by omega,
+    show (d₁ + 1 + d - (d₂ + 1)) / 2 = (d₁ + d - d₂) / 2 by omega,
+    show (d₂ + 1 + d - (d₁ + 1)) / 2 = (d₂ + d - d₁) / 2 by omega,
+    show (d₁ + 1 + (d₂ + 1) + d) / 2 + 1 = (d₁ + d₂ + d) / 2 + 1 + 1 by omega,
+    show d₂ + 1 - (i₂ + 1) = d₂ - i₂ by omega, show d₁ + 1 - i₁ = d₁ - i₁ + 1 by omega]
+  simp only [Nat.factorial_succ]
+  push_cast
+  field_simp
+  ring
+
+/-- The first term on the right of the recursion in the spins, times `√(j₁ + j₂ - j + 1)`, through
+Racah's sum of the coefficient with spins `j₁ + ½` and `j₂ + ½`. -/
+private theorem sqrt_mul_sqrt_mul_clebschGordan_pred_left {d₁ d₂ d i₁ i₂ i : ℕ}
+    (h : IsTriad d₁ d₂ d) (h₁ : i₁ ≤ d₁ + 1) (h₂ : i₂ ≤ d₂ + 1) (hi : i ≤ d)
+    (hm : 2 * i + d₁ + d₂ + 2 = 2 * i₁ + 2 * i₂ + d) :
+    Real.sqrt (((d₁ + d₂ - d) / 2 + 1 : ℕ) : ℝ) *
+        (Real.sqrt ((i₁ * (d₂ + 1 - i₂) : ℕ) : ℝ) * clebschGordan d₁ d₂ d (i₁ - 1) i₂ i) =
+      Real.sqrt (((d₁ + d₂ + d) / 2 + 2 : ℕ) : ℝ) *
+        Real.sqrt (clebschGordanPrefactor (d₁ + 1) (d₂ + 1) d i₁ i₂ i) *
+        racahSum ((d₁ + d₂ - d) / 2) ((d₁ : ℝ) + 1 - i₁) i₂
+          ((i₁ : ℝ) - ((d₁ + d₂ - d) / 2 : ℕ) - 1) ((d₂ : ℝ) - i₂ - ((d₁ + d₂ - d) / 2 : ℕ)) := by
+  rcases i₁ with _ | i₁
+  · -- At `m₁ = -j₁ - ½` every summand has a factorial of a negative integer from `c + z`.
+    rw [racahSum, sum_eq_zero fun z hz ↦ ?_]
+    · simp
+    · rw [racahTerm, invFact_of_eq_neg (x := ((0 : ℕ) : ℝ) - ((d₁ + d₂ - d) / 2 : ℕ) - 1 + z)
+        (n := (d₁ + d₂ - d) / 2 - z) (by
+          rw [Nat.cast_sub (Nat.lt_succ_iff.1 (mem_range.1 hz))]; push_cast; ring)]
+      simp
+  rcases h₂.lt_or_eq with h₂ | rfl
+  · have hP := clebschGordanPrefactor_succ_succ_left (i₁ := i₁) (i := i) h.le_add
+      (Nat.lt_succ_iff.1 h₂)
+    rw [Nat.add_sub_cancel, clebschGordan_eq_sqrt_mul_racahSum h (by omega) (by omega) hi
+      (by omega) (a := (d₁ : ℝ) + 1 - ((i₁ + 1 : ℕ) : ℝ))
+      (c := ((i₁ + 1 : ℕ) : ℝ) - ((d₁ + d₂ - d) / 2 : ℕ) - 1) (by push_cast; ring) rfl
+      (by push_cast; ring) rfl, ← mul_assoc, ← mul_assoc]
+    congr 1
+    rw [← Real.sqrt_mul (Nat.cast_nonneg _), ← Real.sqrt_mul (by positivity),
+      ← Real.sqrt_mul (Nat.cast_nonneg _)]
+    congr 1
+    push_cast at hP ⊢
+    linear_combination -hP
+  · -- At `m₂ = j₂ + ½` every summand has a factorial of a negative integer from `e + z`.
+    rw [racahSum_eq_zero fun z hz ↦ Or.inr ⟨(d₁ + d₂ - d) / 2 - z, by
+      rw [Nat.cast_sub hz]; push_cast; ring⟩]
+    simp
+
+/-- The second term on the right of the recursion in the spins, times `√(j₁ + j₂ - j + 1)`,
+through Racah's sum of the coefficient with spins `j₁ + ½` and `j₂ + ½`. -/
+private theorem sqrt_mul_sqrt_mul_clebschGordan_pred_right {d₁ d₂ d i₁ i₂ i : ℕ}
+    (h : IsTriad d₁ d₂ d) (h₁ : i₁ ≤ d₁ + 1) (h₂ : i₂ ≤ d₂ + 1) (hi : i ≤ d)
+    (hm : 2 * i + d₁ + d₂ + 2 = 2 * i₁ + 2 * i₂ + d) :
+    Real.sqrt (((d₁ + d₂ - d) / 2 + 1 : ℕ) : ℝ) *
+        (Real.sqrt (((d₁ + 1 - i₁) * i₂ : ℕ) : ℝ) * clebschGordan d₁ d₂ d i₁ (i₂ - 1) i) =
+      Real.sqrt (((d₁ + d₂ + d) / 2 + 2 : ℕ) : ℝ) *
+        Real.sqrt (clebschGordanPrefactor (d₁ + 1) (d₂ + 1) d i₁ i₂ i) *
+        racahSum ((d₁ + d₂ - d) / 2) ((d₁ : ℝ) + 1 - i₁ - 1) ((i₂ : ℝ) - 1)
+          ((i₁ : ℝ) - ((d₁ + d₂ - d) / 2 : ℕ) - 1 + 1)
+          ((d₂ : ℝ) - i₂ - ((d₁ + d₂ - d) / 2 : ℕ) + 1) := by
+  rcases i₂ with _ | i₂
+  · -- At `m₂ = -j₂ - ½` every summand has a factorial of a negative integer from `b - z`.
+    rw [racahSum, sum_eq_zero fun z _ ↦ ?_]
+    · simp
+    · rw [racahTerm, invFact_of_eq_neg (x := ((0 : ℕ) : ℝ) - 1 - z) (n := z) (by push_cast; ring)]
+      simp
+  rcases h₁.lt_or_eq with h₁ | rfl
+  · have hP := clebschGordanPrefactor_succ_succ_right (i₂ := i₂) (i := i) h.le_add
+      (Nat.lt_succ_iff.1 h₁)
+    rw [Nat.add_sub_cancel, clebschGordan_eq_sqrt_mul_racahSum h (by omega) (by omega) hi
+      (by omega) (a := (d₁ : ℝ) + 1 - i₁ - 1) (b := ((i₂ + 1 : ℕ) : ℝ) - 1)
+      (c := (i₁ : ℝ) - ((d₁ + d₂ - d) / 2 : ℕ) - 1 + 1)
+      (e := (d₂ : ℝ) - ((i₂ + 1 : ℕ) : ℝ) - ((d₁ + d₂ - d) / 2 : ℕ) + 1) (by ring)
+      (by push_cast; ring) (by ring) (by push_cast; ring), ← mul_assoc, ← mul_assoc]
+    congr 1
+    rw [← Real.sqrt_mul (Nat.cast_nonneg _), ← Real.sqrt_mul (by positivity),
+      ← Real.sqrt_mul (Nat.cast_nonneg _)]
+    congr 1
+    push_cast at hP ⊢
+    linear_combination -hP
+  · -- At `m₁ = j₁ + ½` every summand has a factorial of a negative integer from `a - z`.
+    rw [racahSum_eq_zero fun z _ ↦ Or.inl ⟨z, by push_cast; ring⟩]
+    simp
+
+/-- **The recursion in the spins** (DLMF 34.3.13, in Clebsch–Gordan form): lowering both spins
+`j₁ + ½` and `j₂ + ½` by `½`,
+`√((j₁ + j₂ + j + 2)(j₁ + j₂ - j + 1)) (j₁ + ½, m₁; j₂ + ½, m₂ | j m)` equals
+`√((j₁ + m₁ + ½)(j₂ - m₂ + ½)) (j₁, m₁ - ½; j₂, m₂ + ½ | j m)
+- √((j₁ - m₁ + ½)(j₂ + m₂ + ½)) (j₁, m₁ + ½; j₂, m₂ - ½ | j m)`, for all indices; a coefficient
+with an index out of range is `0`, and so is the factor in front of it whenever the truncated
+subtraction `i₁ - 1` or `i₂ - 1` would leave the range. -/
+theorem sqrt_mul_clebschGordan_succ_succ (d₁ d₂ d i₁ i₂ i : ℕ) :
+    Real.sqrt ((((d₁ + d₂ + d) / 2 + 2) * ((d₁ + d₂ + 2 - d) / 2) : ℕ) : ℝ) *
+        clebschGordan (d₁ + 1) (d₂ + 1) d i₁ i₂ i =
+      Real.sqrt ((i₁ * (d₂ + 1 - i₂) : ℕ) : ℝ) * clebschGordan d₁ d₂ d (i₁ - 1) i₂ i -
+        Real.sqrt (((d₁ + 1 - i₁) * i₂ : ℕ) : ℝ) * clebschGordan d₁ d₂ d i₁ (i₂ - 1) i := by
+  by_cases hs : IsTriad d₁ d₂ d ∧ i₁ ≤ d₁ + 1 ∧ i₂ ≤ d₂ + 1 ∧ i ≤ d ∧
+      2 * i + d₁ + d₂ + 2 = 2 * i₁ + 2 * i₂ + d
+  · obtain ⟨h, h₁, h₂, hi, hm⟩ := hs
+    obtain ⟨hle, hle₁, hle₂, hev⟩ := isTriad_iff.1 h
+    have hb : IsTriad (d₁ + 1) (d₂ + 1) d :=
+      isTriad_iff.2 ⟨by omega, by omega, by omega, by rw [Nat.even_iff] at hev ⊢; omega⟩
+    have hL : (d₁ + 1 + (d₂ + 1) - d) / 2 = (d₁ + d₂ - d) / 2 + 1 := by omega
+    have hX : 0 < Real.sqrt (((d₁ + d₂ - d) / 2 + 1 : ℕ) : ℝ) := by positivity
+    refine mul_left_cancel₀ hX.ne' ?_
+    rw [mul_sub, sqrt_mul_sqrt_mul_clebschGordan_pred_left h h₁ h₂ hi hm,
+      sqrt_mul_sqrt_mul_clebschGordan_pred_right h h₁ h₂ hi hm, ← mul_sub, ← racahSum_succ,
+      clebschGordan_eq_sqrt_mul_racahSum hb h₁ h₂ hi (by omega) (a := (d₁ : ℝ) + 1 - i₁)
+        (c := (i₁ : ℝ) - ((d₁ + d₂ - d) / 2 : ℕ) - 1)
+        (e := (d₂ : ℝ) - i₂ - ((d₁ + d₂ - d) / 2 : ℕ)) (by push_cast; ring) rfl
+        (by rw [hL]; push_cast; ring) (by rw [hL]; push_cast; ring), hL,
+      show (d₁ + d₂ + 2 - d) / 2 = (d₁ + d₂ - d) / 2 + 1 by omega, Nat.cast_mul,
+      Real.sqrt_mul (Nat.cast_nonneg _)]
+    have hs := Real.mul_self_sqrt (Nat.cast_nonneg ((d₁ + d₂ - d) / 2 + 1) : (0 : ℝ) ≤ _)
+    linear_combination (Real.sqrt (((d₁ + d₂ + d) / 2 + 2 : ℕ) : ℝ) *
+      Real.sqrt (clebschGordanPrefactor (d₁ + 1) (d₂ + 1) d i₁ i₂ i) *
+      racahSum ((d₁ + d₂ - d) / 2 + 1) ((d₁ : ℝ) + 1 - i₁) i₂
+        ((i₁ : ℝ) - ((d₁ + d₂ - d) / 2 : ℕ) - 1) ((d₂ : ℝ) - i₂ - ((d₁ + d₂ - d) / 2 : ℕ))) * hs
+  · -- Off the support every coefficient vanishes or stands behind the factor `0`; when only the
+    -- coefficient on the left survives, `j₁ + j₂ - j + 1 = 0`.
+    have e₀ : Real.sqrt ((((d₁ + d₂ + d) / 2 + 2) * ((d₁ + d₂ + 2 - d) / 2) : ℕ) : ℝ) *
+        clebschGordan (d₁ + 1) (d₂ + 1) d i₁ i₂ i = 0 := by
+      by_cases hb : IsTriad (d₁ + 1) (d₂ + 1) d ∧ i₁ ≤ d₁ + 1 ∧ i₂ ≤ d₂ + 1 ∧ i ≤ d ∧
+          2 * i + (d₁ + 1) + (d₂ + 1) = 2 * i₁ + 2 * i₂ + d
+      · obtain ⟨hb, h₁, h₂, hi, hm⟩ := hb
+        have h : ¬IsTriad d₁ d₂ d := fun h ↦ hs ⟨h, h₁, h₂, hi, by omega⟩
+        obtain ⟨hle, hle₁, hle₂, hev⟩ := isTriad_iff.1 hb
+        rw [isTriad_iff, Nat.even_iff] at h
+        rw [Nat.even_iff] at hev
+        rw [show (d₁ + d₂ + 2 - d) / 2 = 0 by omega]
+        simp
+      · rw [clebschGordan_eq_zero_of_notMem_support hb, mul_zero]
+    have e₁ : Real.sqrt ((i₁ * (d₂ + 1 - i₂) : ℕ) : ℝ) *
+        clebschGordan d₁ d₂ d (i₁ - 1) i₂ i = 0 := by
+      rcases Nat.eq_zero_or_pos i₁ with rfl | hpos
+      · simp
+      · rw [clebschGordan_eq_zero_of_notMem_support fun h' ↦
+          hs ⟨h'.1, by omega, by omega, h'.2.2.2.1, by omega⟩, mul_zero]
+    have e₂ : Real.sqrt (((d₁ + 1 - i₁) * i₂ : ℕ) : ℝ) *
+        clebschGordan d₁ d₂ d i₁ (i₂ - 1) i = 0 := by
+      rcases Nat.eq_zero_or_pos i₂ with rfl | hpos
+      · simp
+      · rw [clebschGordan_eq_zero_of_notMem_support fun h' ↦
+          hs ⟨h'.1, by omega, by omega, h'.2.2.2.1, by omega⟩, mul_zero]
+    rw [e₀, e₁, e₂, sub_zero]
 
 end TauCeti.SU2

@@ -6,9 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Function.LpSpace.Basic
+public import Mathlib.MeasureTheory.Function.LpSpace.Indicator
 public import Mathlib.MeasureTheory.Integral.Prod
+public import TauCeti.MeasureTheory.Measure.Prod
+import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreserving.Equiv
 import TauCeti.MeasureTheory.Function.Lp.Iterated
 import TauCeti.MeasureTheory.Function.LpSeminorm.Norm
+import TauCeti.MeasureTheory.Integral.Prod.Basic
 
 /-!
 # Pointwise products of `Lᵖ` functions on a product measure
@@ -23,12 +27,24 @@ s-finite `ν`.
 `MeasureTheory.eLpNorm_op_fst_snd_le` bounds the seminorm for a.e.-strongly-measurable functions,
 and `MeasureTheory.MemLp.op_fst_snd` gives membership; `MeasureTheory.eLpNorm_mul_prod_le` and
 `MeasureTheory.MemLp.mul_prod` are the multiplicative cases. `MeasureTheory.Lp.prodMul` packages the
-product as an `Lp` vector with its almost-everywhere representative and additive and scalar laws.
-The norm is at most the product of the factor norms. For `1 ≤ p` and a nonunital normed ring that
-is a normed space over a nontrivially normed field `𝕜` whose scalars associate and commute with the
-multiplication (`IsScalarTower 𝕜 A A` and `SMulCommClass 𝕜 A A`; no unit and no `NormedAlgebra`
-structure is needed), `MeasureTheory.Lp.prodMulL` bundles this construction as a bounded bilinear
-map of norm at most one.
+product as an `Lp` vector with its almost-everywhere representative and additive and scalar laws;
+the product of two indicator classes is the indicator class of the rectangle
+(`MeasureTheory.Lp.prodMul_indicatorConstLp`), and for finite measures the product of two
+constant classes is the constant class of the product (`MeasureTheory.Lp.prodMul_const`).
+The norm of `prodMul f g` is at most the product of the factor norms. For `1 ≤ p` and a nonunital
+normed ring that is a normed space over a nontrivially normed field `𝕜` whose scalars associate
+and commute with the multiplication (`IsScalarTower 𝕜 A A` and `SMulCommClass 𝕜 A A`; no unit
+and no `NormedAlgebra` structure is needed), `MeasureTheory.Lp.prodMulL` bundles `prodMul` as a
+bounded bilinear map of norm at most one.
+
+Over a commutative star ring the conjugate of a product is the product of the conjugates
+(`MeasureTheory.Lp.star_prodMul`). For s-finite measures `μ`, `ν`, `ξ`, `η`, the product kernel
+`MeasureTheory.Lp.prodKernel K L`, the `Lᵖ` class on `(μ ⊗ ξ) ⊗ (ν ⊗ η)` represented by
+`((x, z), (y, w)) ↦ K (x, y) * L (z, w)` (`MeasureTheory.Lp.coeFn_prodKernel`), is `prodMul K L`
+regrouped by `Equiv.prodProdProdComm`; over a commutative ring a product of two product vectors is
+the product kernel of the regrouped products (`MeasureTheory.Lp.prodMul_prodMul_eq_prodKernel`). Its
+norm is at most `‖K‖ * ‖L‖` (`MeasureTheory.Lp.norm_prodKernel_le`), and conjugation acts factorwise
+(`MeasureTheory.Lp.star_prodKernel`).
 
 For s-finite measures and Hölder exponents `p` and `q` with `1 / p + 1 / q = 1`,
 `MeasureTheory.Lp.integrable_mul_comp_swap` shows that `(x, y) ↦ K₁ (x, y) * K₂ (y, x)` is
@@ -36,6 +52,12 @@ integrable for `K₁ ∈ Lᵖ(μ ⊗ ν)` and `K₂ ∈ L^q(ν ⊗ μ)`.
 
 The norm need only be submultiplicative. Scalars acting on the left factor must associate with the
 multiplication, and scalars acting on the right factor must commute with it.
+
+## References
+
+* `MeasureTheory.Lp.prodKernel`, `MeasureTheory.Lp.coeFn_prodKernel`,
+  `MeasureTheory.Lp.star_prodMul` and `MeasureTheory.Lp.prodMul_prodMul_eq_prodKernel` are adapted
+  from TauCetiProject/TauCeti#50819 by sqrt-of-2 (`prodKernelL2` and its regrouping step).
 -/
 
 public section
@@ -192,6 +214,29 @@ theorem prodMul_zero_right (F : Lp A p μ) :
       (Lp.coeFn_zero A p ν)] with q h hz hg
   simp only [h, hz, hg, Pi.zero_apply, mul_zero]
 
+/-- The product of the indicator classes of `s` and `t` with values `c` and `d` is the indicator
+class of the rectangle `s ×ˢ t` with value `c * d`. -/
+theorem prodMul_indicatorConstLp {s : Set α} {t : Set β} (hs : MeasurableSet s) (hμs : μ s ≠ ∞)
+    (ht : MeasurableSet t) (hνt : ν t ≠ ∞) (c d : A) :
+    prodMul (indicatorConstLp p hs hμs c) (indicatorConstLp p ht hνt d) =
+      indicatorConstLp p (hs.prod ht) (Measure.prod_prod_ne_top hμs hνt) (c * d) := by
+  ext
+  filter_upwards [coeFn_prodMul (indicatorConstLp p hs hμs c) (indicatorConstLp p ht hνt d),
+    TauCeti.ae_of_ae_fst (ν := ν) (indicatorConstLp_coeFn (hs := hs) (hμs := hμs) (c := c)),
+    TauCeti.ae_of_ae_snd (μ := μ) (indicatorConstLp_coeFn (hs := ht) (hμs := hνt) (c := d)),
+    indicatorConstLp_coeFn (p := p) (hs := hs.prod ht) (c := c * d)] with z hz h₁ h₂ h₃
+  rw [hz, h₁, h₂, h₃]
+  by_cases hz₁ : z.1 ∈ s <;> by_cases hz₂ : z.2 ∈ t <;> simp [Set.mem_prod, hz₁, hz₂]
+
+/-- For finite measures, the product of the constant classes `c` and `d` is the constant class
+`c * d`. -/
+@[simp]
+theorem prodMul_const [IsFiniteMeasure μ] [IsFiniteMeasure ν] (c d : A) :
+    prodMul (Lp.const p μ c) (Lp.const p ν d) = Lp.const p (μ.prod ν) (c * d) := by
+  rw [← indicatorConstLp_univ (μ := μ) (c := c), ← indicatorConstLp_univ (μ := ν) (c := d),
+    prodMul_indicatorConstLp]
+  simp only [Set.univ_prod_univ, indicatorConstLp_univ]
+
 section SMul
 
 variable {R : Type*} [NormedRing R] [Module R A] [IsBoundedSMul R A]
@@ -268,6 +313,132 @@ theorem integrable_mul_comp_swap (K₁ : Lp A p (μ.prod ν)) (K₂ : Lp A q (ν
 
 end Swap
 
+section Kernel
+
+variable {γ δ : Type*} {mγ : MeasurableSpace γ} {mδ : MeasurableSpace δ} {ξ : Measure γ}
+  {η : Measure δ} [SFinite μ] [SFinite ν] [SFinite ξ] [SFinite η]
+
+/-- The product kernel: the `Lᵖ` class on `(μ ⊗ ξ) ⊗ (ν ⊗ η)` represented by
+`((x, z), (y, w)) ↦ K (x, y) * L (z, w)` (`coeFn_prodKernel`), with the outputs and the inputs of
+the two kernels regrouped. -/
+noncomputable def prodKernel (K : Lp A p (μ.prod ν)) (L : Lp A p (ξ.prod η)) :
+    Lp A p ((μ.prod ξ).prod (ν.prod η)) :=
+  compMeasurePreserving _ (measurePreserving_prodProdProdComm μ ξ ν η) (prodMul K L)
+
+/-- The product kernel is `prodMul K L` regrouped by `Equiv.prodProdProdComm`. -/
+theorem prodKernel_eq_compMeasurePreserving (K : Lp A p (μ.prod ν)) (L : Lp A p (ξ.prod η)) :
+    prodKernel K L =
+      compMeasurePreserving _ (measurePreserving_prodProdProdComm μ ξ ν η) (prodMul K L) :=
+  -- This is the definition of `prodKernel`.
+  (rfl)
+
+/-- The product kernel is represented almost everywhere by the product of the two kernels. -/
+theorem coeFn_prodKernel (K : Lp A p (μ.prod ν)) (L : Lp A p (ξ.prod η)) :
+    ⇑(prodKernel K L) =ᵐ[(μ.prod ξ).prod (ν.prod η)]
+      fun z ↦ K (z.1.1, z.2.1) * L (z.1.2, z.2.2) := by
+  let h := measurePreserving_prodProdProdComm μ ξ ν η
+  rw [prodKernel_eq_compMeasurePreserving]
+  filter_upwards [coeFn_compMeasurePreserving (prodMul K L) h,
+    h.quasiMeasurePreserving.ae_eq_comp (coeFn_prodMul K L)] with z h₁ h₂
+  rw [h₁]
+  simpa only [Function.comp_apply, Equiv.prodProdProdComm_apply] using h₂
+
+/-- The `Lᵖ` norm of the product kernel is at most the product of the norms of the kernels. -/
+theorem norm_prodKernel_le (K : Lp A p (μ.prod ν)) (L : Lp A p (ξ.prod η)) :
+    ‖prodKernel K L‖ ≤ ‖K‖ * ‖L‖ := by
+  rw [prodKernel_eq_compMeasurePreserving, norm_compMeasurePreserving]
+  exact norm_prodMul_le K L
+
+/-- The product kernel with a zero left kernel is zero. -/
+@[simp] theorem prodKernel_zero_left (L : Lp A p (ξ.prod η)) :
+    prodKernel (0 : Lp A p (μ.prod ν)) L = 0 := by simp [prodKernel_eq_compMeasurePreserving]
+
+/-- The product kernel with a zero right kernel is zero. -/
+@[simp] theorem prodKernel_zero_right (K : Lp A p (μ.prod ν)) :
+    prodKernel K (0 : Lp A p (ξ.prod η)) = 0 := by simp [prodKernel_eq_compMeasurePreserving]
+
+/-- The product kernel is additive in the left kernel. -/
+@[simp] theorem prodKernel_add_left (K₁ K₂ : Lp A p (μ.prod ν)) (L : Lp A p (ξ.prod η)) :
+    prodKernel (K₁ + K₂) L = prodKernel K₁ L + prodKernel K₂ L := by
+  simp only [prodKernel_eq_compMeasurePreserving, prodMul_add_left, map_add]
+
+/-- The product kernel is additive in the right kernel. -/
+@[simp] theorem prodKernel_add_right (K : Lp A p (μ.prod ν)) (L₁ L₂ : Lp A p (ξ.prod η)) :
+    prodKernel K (L₁ + L₂) = prodKernel K L₁ + prodKernel K L₂ := by
+  simp only [prodKernel_eq_compMeasurePreserving, prodMul_add_right, map_add]
+
+variable {R : Type*} [NormedRing R] [Module R A] [IsBoundedSMul R A]
+
+/-- Scalars on the left kernel pull out of the product kernel. -/
+@[simp] theorem prodKernel_smul_left [IsScalarTower R A A] (c : R) (K : Lp A p (μ.prod ν))
+    (L : Lp A p (ξ.prod η)) : prodKernel (c • K) L = c • prodKernel K L := by
+  rw [prodKernel_eq_compMeasurePreserving, prodKernel_eq_compMeasurePreserving, prodMul_smul_left,
+    compMeasurePreserving_smul]
+
+/-- Scalars on the right kernel pull out of the product kernel. -/
+@[simp] theorem prodKernel_smul_right [SMulCommClass R A A] (c : R) (K : Lp A p (μ.prod ν))
+    (L : Lp A p (ξ.prod η)) : prodKernel K (c • L) = c • prodKernel K L := by
+  rw [prodKernel_eq_compMeasurePreserving, prodKernel_eq_compMeasurePreserving, prodMul_smul_right,
+    compMeasurePreserving_smul]
+
+end Kernel
+
 end NonUnitalNormedRing
+
+section Star
+
+variable [NonUnitalNormedCommRing A] [StarRing A] [NormedStarGroup A]
+
+/-- The conjugate of a product vector is the product of the conjugates. -/
+@[simp] theorem star_prodMul (F : Lp A p μ) (G : Lp A p ν) :
+    star (prodMul F G) = prodMul (star F) (star G) := by
+  apply Lp.ext
+  filter_upwards [Lp.coeFn_star (prodMul F G), coeFn_prodMul F G, coeFn_prodMul (star F) (star G),
+    (Measure.quasiMeasurePreserving_fst (ν := ν)).ae_eq_comp (Lp.coeFn_star F),
+    (Measure.quasiMeasurePreserving_snd (μ := μ)).ae_eq_comp (Lp.coeFn_star G)] with
+    z h₁ h₂ h₃ h₄ h₅
+  simp only [Pi.star_apply, Function.comp_apply] at h₁ h₄ h₅
+  rw [h₁, h₂, h₃, h₄, h₅, star_mul, mul_comm]
+
+end Star
+
+section CommKernel
+
+variable [NonUnitalNormedCommRing A] {γ δ : Type*} {mγ : MeasurableSpace γ}
+  {mδ : MeasurableSpace δ} {ξ : Measure γ} {η : Measure δ}
+
+/-- A product of two product vectors is the product kernel of the regrouped products. -/
+theorem prodMul_prodMul_eq_prodKernel [SFinite μ] [SFinite ν] [SFinite ξ] [SFinite η]
+    (a : Lp A p μ) (b : Lp A p ξ) (c : Lp A p ν) (d : Lp A p η) :
+    prodMul (prodMul a b) (prodMul c d) = prodKernel (prodMul a c) (prodMul b d) := by
+  let h := measurePreserving_prodProdProdComm μ ξ ν η
+  apply Lp.ext
+  filter_upwards [coeFn_prodMul (prodMul a b) (prodMul c d),
+    coeFn_prodKernel (prodMul a c) (prodMul b d),
+    (Measure.quasiMeasurePreserving_fst (ν := ν.prod η)).ae_eq_comp (coeFn_prodMul a b),
+    (Measure.quasiMeasurePreserving_snd (μ := μ.prod ξ)).ae_eq_comp (coeFn_prodMul c d),
+    h.quasiMeasurePreserving.ae_eq_comp
+      ((Measure.quasiMeasurePreserving_fst (ν := ξ.prod η)).ae_eq_comp (coeFn_prodMul a c)),
+    h.quasiMeasurePreserving.ae_eq_comp
+      ((Measure.quasiMeasurePreserving_snd (μ := μ.prod ν)).ae_eq_comp (coeFn_prodMul b d))] with
+    z h₁ h₂ h₃ h₄ h₅ h₆
+  simp only [Function.comp_apply, Equiv.prodProdProdComm_apply] at h₃ h₄ h₅ h₆
+  rw [h₁, h₂, h₃, h₄, h₅, h₆, mul_mul_mul_comm]
+
+end CommKernel
+
+section StarKernel
+
+variable [NonUnitalNormedCommRing A] [StarRing A] [NormedStarGroup A] {γ δ : Type*}
+  {mγ : MeasurableSpace γ} {mδ : MeasurableSpace δ} {ξ : Measure γ} {η : Measure δ}
+  [SFinite μ] [SFinite ν] [SFinite ξ] [SFinite η]
+
+/-- The conjugate of a product kernel is the product kernel of the conjugates. -/
+@[simp] theorem star_prodKernel (K : Lp A p (μ.prod ν)) (L : Lp A p (ξ.prod η)) :
+    star (prodKernel K L) = prodKernel (star K) (star L) := by
+  rw [prodKernel_eq_compMeasurePreserving, prodKernel_eq_compMeasurePreserving, ← star_prodMul,
+    star_compMeasurePreserving]
+
+end StarKernel
 
 end MeasureTheory.Lp

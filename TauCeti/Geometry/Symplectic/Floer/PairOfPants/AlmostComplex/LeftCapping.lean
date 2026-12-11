@@ -239,7 +239,7 @@ theorem cappedExchangeAlmostComplex_add_cylindricalEndLift_inf (h₀ : ω.Compat
   -- The end lift at `∞` stays at distance at least `2` from `0` on the part `s ≤ 0`.
   have hφ : 2 ≤ ‖inf.cylindricalEndLift z‖ := by
     have h := norm_cylindricalEndLift_sub_endCenter inf z
-    rw [endCenter_inf, sub_zero, endScale_inf, Complex.norm_ofNat] at h
+    rw [endRadius_def, endCenter_inf, sub_zero, endScale_inf, Complex.norm_ofNat] at h
     rw [h]
     nlinarith [Real.one_le_exp (by nlinarith [Real.pi_pos] : 0 ≤ -(2 * π * z.re))]
   have hn : 1 / 2 ≤ ‖(c : ℂ) + inf.cylindricalEndLift z‖ := by

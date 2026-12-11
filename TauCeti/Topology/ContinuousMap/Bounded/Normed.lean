@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Normed.Operator.LinearIsometry
 public import Mathlib.Topology.ContinuousMap.Bounded.Normed
 public import Mathlib.Analysis.Normed.Group.Bounded
 public import Mathlib.Algebra.Order.Module.PositiveLinearMap
+import TauCeti.Topology.MetricSpace.Equicontinuity
 
 /-!
 # Norm bounds and pointwise operators on bounded continuous functions
@@ -41,9 +42,10 @@ The derivative of a superposition operator `f ↦ G ∘ f` at `f` is `applyCLM` 
 near `f₀` by `Θ f t = G (f t)`, with `G` uniformly continuous on a set containing a tube around the
 range of `f₀`, is continuous at `f₀` (`BoundedContinuousFunction.apply_mem_of_mem_ball` and
 `BoundedContinuousFunction.ball_half_subset_of_mem_ball` are the facts about the tube).
-`BoundedContinuousFunction.uniformEquicontinuous_of_uniformContinuous` says that a family
+`BoundedContinuousFunction.uniformEquicontinuousOn_of_uniformContinuousOn` says that a family
 `g : α → X → Y` whose bundling `F x t = g t x` into bounded continuous functions is uniformly
-continuous is uniformly equicontinuous.
+continuous on a set is uniformly equicontinuous on it, and
+`BoundedContinuousFunction.uniformEquicontinuous_of_uniformContinuous` is its global form.
 
 `BoundedContinuousFunction.compContinuousₗᵢ` is precomposition with a homeomorphism, as a linear
 isometry equivalence of a submodule of `α →ᵇ β` that it preserves,
@@ -238,14 +240,23 @@ theorem continuousAt_of_forall_apply_eq (hG : UniformContinuousOn G s) (hδ : 0 
     (hf₀ t (mem_ball_self hδ)) ((dist_coe_le_dist t).trans (hf.le.trans (min_le_right _ _)))
 
 /-- A family `g` whose bundling `F x t = g t x` into bounded continuous functions is uniformly
+continuous on `s` is uniformly equicontinuous on `s`: uniformly continuous on `s` in the value,
+uniformly in the point. -/
+theorem uniformEquicontinuousOn_of_uniformContinuousOn {g : α → X → Y} {F : X → α →ᵇ Y}
+    (hF : ∀ x t, F x t = g t x) (hFu : UniformContinuousOn F s) :
+    UniformEquicontinuousOn g s := by
+  refine Metric.uniformEquicontinuousOn_iff.2 fun ε hε ↦ ?_
+  obtain ⟨δ, hδ, hFδ⟩ := Metric.uniformContinuousOn_iff.1 hFu ε hε
+  exact ⟨δ, hδ, fun x hx x' hx' hxx' t ↦ by
+    simpa only [hF] using (dist_coe_le_dist t).trans_lt (hFδ x hx x' hx' hxx')⟩
+
+/-- A family `g` whose bundling `F x t = g t x` into bounded continuous functions is uniformly
 continuous is uniformly equicontinuous: uniformly continuous in the value, uniformly in the
 point. -/
 theorem uniformEquicontinuous_of_uniformContinuous {g : α → X → Y} {F : X → α →ᵇ Y}
     (hF : ∀ x t, F x t = g t x) (hFu : UniformContinuous F) : UniformEquicontinuous g := by
-  refine Metric.uniformEquicontinuous_iff.2 fun ε hε ↦ ?_
-  obtain ⟨δ, hδ, hFδ⟩ := Metric.uniformContinuous_iff.1 hFu ε hε
-  exact ⟨δ, hδ, fun x x' hxx' t ↦ by
-    simpa only [hF] using (dist_coe_le_dist t).trans_lt (hFδ hxx')⟩
+  rw [← uniformEquicontinuousOn_univ]
+  exact uniformEquicontinuousOn_of_uniformContinuousOn hF (uniformContinuousOn_univ.2 hFu)
 
 end PseudoMetricSpace
 
@@ -491,7 +502,8 @@ bounded continuous functions with values in a seminormed ring. -/
 theorem ringInverse_apply {α R : Type*} [TopologicalSpace α] [SeminormedRing R]
     {F : α →ᵇ R} (hF : IsUnit F) (x : α) : F⁻¹ʳ x = (F x)⁻¹ʳ := by
   simpa using
-    hF.map_ringInverse ((Pi.evalMonoidHom (fun _ ↦ R) x).comp (FunLike.coeMonoidHom (α →ᵇ R) α R))
+    hF.map_ringInverse
+      ((Pi.evalMonoidHom (fun _ ↦ R) x).comp (FunLike.coeMonoidHom (α →ᵇ R) α fun _ ↦ R))
 
 section Dilate
 

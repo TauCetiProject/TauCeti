@@ -27,7 +27,11 @@ spanned by barycenters of proper subfaces. Under these two conditions `Sd` is a 
 (`TauCeti.OrderedSimplicialChain.boundary_comp_subdivision`), packaged as a morphism of ordered
 chain complexes `TauCeti.subdivisionChainMap`. Every simplex in the subdivision of a cell `σ` is
 spanned by barycenters of faces of `σ`
-(`TauCeti.OrderedSimplicialChain.exists_le_eq_of_mem_support_subdivision`).
+(`TauCeti.OrderedSimplicialChain.exists_le_eq_of_mem_support_subdivision`), indeed by the
+barycenters of a full flag of faces ending at `σ`
+(`TauCeti.OrderedSimplicialChain.exists_strictMono_of_mem_support_subdivision`). If the barycenters
+are distinct, a cell of `Sd z` gets its coefficient from the single cell of `z` whose barycenter is
+its last vertex (`TauCeti.OrderedSimplicialChain.subdivision_apply_eq_mul_of_mem_support`).
 
 A simplicial map `λ : L → K` sending each barycenter `b τ` to a vertex of `τ` is a chain inverse of
 `Sd` on one side: `λ_# ∘ Sd = 1` (`TauCeti.OrderedSimplicialChain.map_comp_subdivision`). The
@@ -61,10 +65,16 @@ vertex.
 ## Main results
 
 * `TauCeti.OrderedSimplicialChain.boundary_comp_subdivision`: `∂ ∘ Sd = Sd ∘ ∂`.
+* `TauCeti.OrderedSimplicialChain.exists_strictMono_of_mem_support_subdivision`: the cells of the
+  subdivision of a cell are spanned by the barycenters of full flags of its faces.
+* `TauCeti.OrderedSimplicialChain.subdivision_apply_eq_mul_of_mem_support`: a cell of the
+  subdivision of a chain gets its coefficient from a single cell of the chain.
 * `TauCeti.OrderedSimplicialChain.map_comp_subdivision`: `λ_# ∘ Sd = 1` for every simplicial map
   sending each barycenter to a vertex of its face.
 * `TauCeti.OrderedSimplicialChain.map_lastVertexMap_comp_subdivision`: the same for the last-vertex
   map of the barycentric subdivision.
+* `TauCeti.subdivisionHomotopyEquiv_hom_comp_inv`: the same on chain complexes, for the subdivision
+  chain map and its homotopy inverse.
 
 ## References
 
@@ -150,6 +160,75 @@ theorem exists_le_eq_of_mem_support_subdivision {n : ℕ} (c : RealizationCell K
     · obtain ⟨j, he⟩ := exists_mem_support_face_of_mem_support_boundary _ c he
       obtain ⟨τ, hτ, rfl⟩ := ih (c.face j) he hw
       exact ⟨τ, hτ.trans (c.face_val_subset j), rfl⟩
+
+/-- **The cells of the subdivision of a cell are spanned by the barycenters of full flags.**
+Every cell `d` in the support of the subdivision of an `n`-cell `c` has vertices
+`b τ₀ < ⋯ < b τₙ` for a strictly increasing chain of faces `τ₀ < ⋯ < τₙ = c`. -/
+theorem exists_strictMono_of_mem_support_subdivision {n : ℕ} (c : RealizationCell K n)
+    {d : RealizationCell L n} (hd : d ∈ (subdivision R b n (single c 1)).support) :
+    ∃ τ : Fin (n + 1) → TauCeti.SetLike.Face K, StrictMono τ ∧
+      (∀ i, b (τ i) = d.vertexEmbedding i) ∧ τ (Fin.last n) = c.val := by
+  classical
+  induction n with
+  | zero =>
+    rw [subdivision_zero_single] at hd
+    obtain rfl := Finset.mem_singleton.mp (Finsupp.support_single_subset hd)
+    exact ⟨fun _ ↦ c.val, Fin.strictMono_iff_lt_succ.mpr fun i ↦ i.elim0, fun i ↦ by simp, rfl⟩
+  | succ n ih =>
+    rw [subdivision_succ_single] at hd
+    obtain ⟨e, he, hlt, hL, rfl⟩ :=
+      exists_eq_cone_of_mem_support_cone (Finsupp.support_smul hd)
+    obtain ⟨j, he⟩ := exists_mem_support_face_of_mem_support_boundary _ c he
+    obtain ⟨τ, hτ, hbτ, hτc⟩ := ih (c.face j) he
+    refine ⟨Fin.lastCases c.val τ, Fin.strictMono_iff_lt_succ.mpr fun i ↦ ?_, fun i ↦ ?_, ?_⟩
+    · induction i using Fin.lastCases with
+      | last =>
+        rw [Fin.succ_last, Fin.lastCases_last, Fin.lastCases_castSucc, hτc]
+        exact SetLike.face_lt_iff.mpr (c.face_val_ssubset j)
+      | cast i =>
+        rw [Fin.succ_castSucc, Fin.lastCases_castSucc, Fin.lastCases_castSucc]
+        exact hτ Fin.castSucc_lt_succ
+    · rw [congrFun (RealizationCell.vertexEmbedding_cone e _ hlt hL)]
+      induction i using Fin.lastCases with
+      | last => simp
+      | cast i => simp [hbτ]
+    · exact Fin.lastCases_last
+
+/-- Every cell in the support of the subdivision of a chain `z` lies in the support of the
+subdivision of a cell of `z`. -/
+theorem exists_mem_support_of_mem_support_subdivision {n : ℕ} {z : OrderedSimplicialChain K R n}
+    {d : RealizationCell L n} (hd : d ∈ (subdivision R b n z).support) :
+    ∃ e ∈ z.support, d ∈ (subdivision R b n (single e 1)).support := by
+  classical
+  rw [← z.sum_single, Finsupp.sum, map_sum] at hd
+  obtain ⟨e, he, hd⟩ := Finsupp.mem_support_finsetSum _ hd
+  rw [← Finsupp.smul_single_one, map_smul] at hd
+  exact ⟨e, he, Finsupp.support_smul hd⟩
+
+/-- **A cell of the subdivision comes from a single cell.** If the barycenters are distinct and
+the cell `d` occurs in the subdivision of the cell `e`, the coefficient of `d` in the subdivision of
+a chain `z` is the coefficient of `e` in `z` times that of `d` in `Sd e`: the last vertex of `d` is
+the barycenter of `e`, so no other cell contributes. -/
+theorem subdivision_apply_eq_mul_of_mem_support (hb : Function.Injective b) {n : ℕ}
+    (z : OrderedSimplicialChain K R n) {e : RealizationCell K n} {d : RealizationCell L n}
+    (hd : d ∈ (subdivision R b n (single e 1)).support) :
+    subdivision R b n z d = z e * subdivision R b n (single e 1) d := by
+  classical
+  obtain ⟨τ, -, hbτ, hτc⟩ := exists_strictMono_of_mem_support_subdivision e hd
+  induction z using Finsupp.induction_linear with
+  | zero => simp
+  | add z₁ z₂ h₁ h₂ => simp [h₁, h₂, add_mul]
+  | single e' a =>
+    rw [← Finsupp.smul_single_one]
+    simp only [map_smul, Finsupp.smul_apply, smul_eq_mul]
+    by_cases he : e' = e
+    · simp [he]
+    · rw [Finsupp.single_eq_of_ne (Ne.symm he), Finsupp.notMem_support_iff.mp fun hmem ↦ he ?_]
+      · simp
+      obtain ⟨τ', -, hbτ', hτc'⟩ := exists_strictMono_of_mem_support_subdivision e' hmem
+      have h := (hbτ' (Fin.last n)).trans (hbτ (Fin.last n)).symm
+      rw [hτc', hτc] at h
+      exact Subtype.ext (hb h)
 
 /-- If a simplicial map `f : L → K` sends the barycenter of every face `τ` to a vertex of `τ`,
 then every cell of `f_# (Sd c)` is spanned by vertices of `c`. -/
@@ -395,12 +474,9 @@ private theorem subdivisionCarrier_of_mem_support_subdivision_map {n : ℕ}
     (hd : d ∈ (subdivision R (subdivisionBarycenter K) n
       (map R (lastVertexMap K) n (single c 1))).support) :
     subdivisionCarrier K c.val d.val.val := by
-  classical
-  rw [← (map R (lastVertexMap K) n (single c 1)).sum_single, Finsupp.sum, map_sum] at hd
-  obtain ⟨e, he, hd⟩ := Finsupp.mem_support_finsetSum _ hd
-  rw [← smul_single_one, map_smul] at hd
+  obtain ⟨e, he, hd⟩ := exists_mem_support_of_mem_support_subdivision hd
   intro w hw
-  obtain ⟨τ, hτ, rfl⟩ := exists_le_eq_of_mem_support_subdivision e (Finsupp.support_smul hd) hw
+  obtain ⟨τ, hτ, rfl⟩ := exists_le_eq_of_mem_support_subdivision e hd hw
   -- The face `τ` lies in the image of `c` under the last-vertex map, which lies in the largest
   -- face of `K` in `c`.
   intro x hx
@@ -415,21 +491,30 @@ end SubdivisionCarrier
 
 variable (R : Type v) [Ring R]
 
+/-- **The last-vertex chain map inverts the subdivision chain map on the left**: on ordered chain
+complexes, `λ_# ∘ Sd = 1`. -/
+@[reassoc (attr := simp)]
+theorem subdivisionChainMap_comp_orderedSimplicialChainComplexMap_lastVertexMap :
+    subdivisionChainMap R (strictMono_subdivisionBarycenter K)
+        (insert_subdivisionBarycenter_mem_orderedBarycentricSubdivision K) ≫
+      orderedSimplicialChainComplexMap R (lastVertexMap K) = 𝟙 _ :=
+  subdivisionChainMap_comp_orderedSimplicialChainComplexMap R _ _ (lastVertexMap K)
+    fun τ ↦ by rw [lastVertexMap_subdivisionBarycenter]; exact Finset.max'_mem _ _
+
 /-- **The barycentric subdivision chain map is a chain homotopy equivalence**, with homotopy
 inverse the map induced by the last-vertex map. The composite `λ_# ∘ Sd` is the identity
-(`subdivisionChainMap_comp_orderedSimplicialChainComplexMap`), and `Sd ∘ λ_#` is homotopic to the
-identity by the acyclic carrier theorem: a cell `τ` of the subdivision and its image under
-`Sd ∘ λ_#` both lie in the subdivision of the largest face of `K` in `τ`, which is a cone with that
-face as cone vertex. -/
+(`subdivisionChainMap_comp_orderedSimplicialChainComplexMap_lastVertexMap`), and `Sd ∘ λ_#` is
+homotopic to the identity by the acyclic carrier theorem: a cell `τ` of the subdivision and its
+image under `Sd ∘ λ_#` both lie in the subdivision of the largest face of `K` in `τ`, which is a
+cone with that face as cone vertex. -/
 def subdivisionHomotopyEquiv :
     HomotopyEquiv (orderedSimplicialChainComplex K R)
       (orderedSimplicialChainComplex (orderedBarycentricSubdivision K) R) where
   hom := subdivisionChainMap R (strictMono_subdivisionBarycenter K)
     (insert_subdivisionBarycenter_mem_orderedBarycentricSubdivision K)
   inv := orderedSimplicialChainComplexMap R (lastVertexMap K)
-  homotopyHomInvId := Homotopy.ofEq (subdivisionChainMap_comp_orderedSimplicialChainComplexMap R _
-    _ (lastVertexMap K)
-    (fun τ ↦ by rw [lastVertexMap_subdivisionBarycenter]; exact Finset.max'_mem _ _))
+  homotopyHomInvId :=
+    Homotopy.ofEq (subdivisionChainMap_comp_orderedSimplicialChainComplexMap_lastVertexMap K R)
   homotopyInvHomId :=
     (Homotopy.ofEq (by
       simp only [subdivisionChainMap, orderedSimplicialChainComplexMap_def,
@@ -465,5 +550,12 @@ map. -/
 theorem subdivisionHomotopyEquiv_inv :
     (subdivisionHomotopyEquiv K R).inv = orderedSimplicialChainComplexMap R (lastVertexMap K) :=
   (rfl)
+
+/-- The subdivision chain map is inverted on the left by its homotopy inverse on the nose:
+`λ_# ∘ Sd = 1`. -/
+@[reassoc]
+theorem subdivisionHomotopyEquiv_hom_comp_inv :
+    (subdivisionHomotopyEquiv K R).hom ≫ (subdivisionHomotopyEquiv K R).inv = 𝟙 _ :=
+  subdivisionChainMap_comp_orderedSimplicialChainComplexMap_lastVertexMap K R
 
 end TauCeti

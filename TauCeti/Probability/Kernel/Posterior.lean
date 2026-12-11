@@ -1,0 +1,90 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Probability.Kernel.Invariance
+public import Mathlib.Probability.Kernel.Posterior
+
+/-!
+# Posterior kernels at atoms and under invariance
+
+Bayes' formula determines the posterior at every observation of positive marginal mass: the
+posterior mass of a measurable set `s` of parameters at an atom `x` of the observations is
+`∫⁻ ω in s, κ ω {x} ∂μ / (κ ∘ₘ μ) {x}`, and in particular that of each parameter atom is the joint
+mass divided by the marginal mass. Neither the parameter space nor the observation space needs to
+be countable. In particular, the formula evaluates reverse transition probabilities of a
+Markov chain at atoms of its marginal law.
+
+The proof uses Mathlib's joint-law identity `compProd_posterior_eq_map_swap`.
+For a finite kernel preserving a finite measure, `Kernel.Invariant.compProd_posterior_eq_map_swap`
+specializes this identity to the invariant measure. For a Markov kernel,
+`Kernel.Invariant.posterior` shows that the posterior preserves the same measure, using
+Mathlib's `posterior_comp_self`.
+-/
+
+public section
+
+open MeasureTheory
+open scoped ENNReal
+
+namespace ProbabilityTheory
+
+variable {Ω X : Type*} [MeasurableSpace Ω] [MeasurableSpace X]
+  [StandardBorelSpace Ω] [Nonempty Ω]
+  {κ : Kernel Ω X} [IsFiniteKernel κ] {μ : Measure Ω} [IsFiniteMeasure μ]
+
+/-- **Bayes' formula at an atom of the observation space.** At an observation `x` with nonzero
+marginal mass, the posterior mass of a measurable set `s` of parameters is the joint mass of
+`s × {x}`, `∫⁻ ω in s, κ ω {x} ∂μ`, divided by the marginal mass of `x`. At a zero-mass
+observation the joint-law identity does not determine the posterior, so that case is excluded. -/
+theorem posterior_apply_eq_setLIntegral_div [MeasurableSingletonClass X] {x : X}
+    (hx : (κ ∘ₘ μ) {x} ≠ 0) {s : Set Ω} (hs : MeasurableSet s) :
+    (κ†μ) x s = (∫⁻ ω in s, κ ω {x} ∂μ) / (κ ∘ₘ μ) {x} := by
+  apply (ENNReal.eq_div_iff hx (measure_ne_top _ _)).2
+  have h := congrArg (fun ν : Measure (X × Ω) ↦ ν ({x} ×ˢ s))
+    (compProd_posterior_eq_map_swap (κ := κ) (μ := μ))
+  simpa only [Measure.map_apply measurable_swap ((measurableSet_singleton x).prod hs),
+    Set.preimage_swap_prod, Measure.compProd_apply_prod (measurableSet_singleton x) hs,
+    Measure.compProd_apply_prod hs (measurableSet_singleton x), lintegral_singleton,
+    mul_comm] using h
+
+/-- **Bayes' formula at atoms.** At an observation with nonzero marginal mass, the posterior
+mass of a parameter atom is its joint mass with the observation divided by the marginal mass.
+At a zero-mass observation the joint-law identity does not determine the posterior, so that
+case is excluded. -/
+theorem posterior_apply_singleton_eq_div [MeasurableSingletonClass X] {x : X}
+    (hx : (κ ∘ₘ μ) {x} ≠ 0) (ω : Ω) :
+    (κ†μ) x {ω} = μ {ω} * κ ω {x} / (κ ∘ₘ μ) {x} := by
+  rw [posterior_apply_eq_setLIntegral_div hx (measurableSet_singleton ω), lintegral_singleton,
+    mul_comm]
+
+end ProbabilityTheory
+
+open scoped ProbabilityTheory
+
+namespace ProbabilityTheory.Kernel
+
+variable {E : Type*} [MeasurableSpace E] {κ : Kernel E E} {π : Measure E}
+  [IsFiniteMeasure π]
+
+/-- The two-time law of the posterior of a finite kernel under an invariant finite measure
+`π` is the coordinate swap of the original two-time law, with `π` again the initial law. -/
+theorem Invariant.compProd_posterior_eq_map_swap [StandardBorelSpace E] [Nonempty E]
+    [IsFiniteKernel κ] (h : κ.Invariant π) :
+    π ⊗ₘ κ†π = (π ⊗ₘ κ).map Prod.swap := by
+  have hj : (κ ∘ₘ π) ⊗ₘ κ†π = (π ⊗ₘ κ).map Prod.swap :=
+    ProbabilityTheory.compProd_posterior_eq_map_swap
+  rwa [h.def] at hj
+
+/-- If a Markov kernel preserves the finite measure `π`, its posterior under `π` also
+preserves `π`. -/
+theorem Invariant.posterior [StandardBorelSpace E] [Nonempty E] [IsMarkovKernel κ]
+    (h : κ.Invariant π) : (κ†π).Invariant π := by
+  have hp : κ†π ∘ₘ κ ∘ₘ π = π := posterior_comp_self
+  rw [h.def] at hp
+  exact hp
+
+end ProbabilityTheory.Kernel

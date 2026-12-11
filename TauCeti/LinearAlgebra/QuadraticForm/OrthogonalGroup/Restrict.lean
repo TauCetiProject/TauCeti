@@ -110,7 +110,7 @@ variable {R : Type u} {M : Type v} [CommRing R] [AddCommGroup M] [Module R M] [I
 theorem isIsometry_associated_of_mem_orthogonalGroup (hg : g ∈ orthogonalGroup Q) :
     BilinForm.IsIsometry (QuadraticMap.associated Q) g.toLinearMap :=
   BilinForm.isIsometry_iff.mpr fun x y ↦ by
-    simp only [QuadraticMap.associated_apply, ← map_add, LinearEquiv.coe_coe,
+    simp only [QuadraticMap.associated_apply, ← map_add, LinearEquiv.coe_toLinearMap,
       map_app_of_mem_orthogonalGroup hg]
 
 /-- An orthogonal map mapping `W` onto itself maps the orthogonal complement of `W` onto itself. -/

@@ -351,24 +351,6 @@ lemma pullback_comparisonNaturality_inv_app (l : Λ) (a : SingleObj.star H ⟶ S
   -- As in `pullback_comparisonNaturality_hom_app`.
   rfl
 
--- The commuting isomorphism of the joint functors, stated through the composition comparisons
--- `mapComp'` of the joint pseudofunctor at arrows `x` and `x'` equal to identities.
-private lemma mapComp'_inv_comp_mapComp'_hom_app {p q : Γ} (g : p ⟶ q) (x : p ⟶ p)
-    (x' : q ⟶ q) (hx : x = 𝟙 p) (hx' : x' = 𝟙 q) (a : SingleObj.star H ⟶ SingleObj.star H)
-    (Y : L.jointFiber p) :
-    (L.joint.mapComp' (x ×ₘ a).toLoc (g ×ₘ 𝟙 (SingleObj.star H)).toLoc (g ×ₘ a).toLoc
-          (by subst hx; simp [← Quiver.Hom.comp_toLoc])).inv.toNatTrans.app Y ≫
-        (L.joint.mapComp' (g ×ₘ 𝟙 (SingleObj.star H)).toLoc (x' ×ₘ a).toLoc (g ×ₘ a).toLoc
-          (by subst hx'; simp [← Quiver.Hom.comp_toLoc])).hom.toNatTrans.app Y =
-      (L.jointMap g).map (eqToHom (by subst hx; rfl :
-          (L.joint.map (x ×ₘ a).toLoc).toFunctor.obj Y = (L.jointAct p a).obj Y)) ≫
-        (L.jointActCommIso g a).hom.app Y ≫ eqToHom (by subst hx'; rfl :
-          (L.jointAct q a).obj ((L.jointMap g).obj Y) =
-            (L.joint.map (x' ×ₘ a).toLoc).toFunctor.obj ((L.jointMap g).obj Y)) := by
-  subst hx hx'
-  simp only [eqToHom_refl, CategoryTheory.Functor.map_id, Category.id_comp, Category.comp_id]
-  exact (L.jointActCommIso_hom_app g a Y).symm
-
 /-- The commuting isomorphisms of the joint functors of the pullback along `ψ` are those of `L`
 along the image of `ψ`, after identifying `ψ.map (𝟙 l)` with `𝟙 (ψ l)`. -/
 lemma pullback_jointActCommIso_hom_app {l l' : Λ} (g : l ⟶ l')

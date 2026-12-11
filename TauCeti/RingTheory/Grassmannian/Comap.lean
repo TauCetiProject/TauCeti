@@ -8,6 +8,8 @@ module
 public import TauCeti.RingTheory.Grassmannian.StableLocus
 public import TauCeti.LinearAlgebra.Submodule.Quotient
 
+import TauCeti.LinearAlgebra.Quotient.Basic
+
 /-!
 # Grassmannians of quotient modules
 
@@ -132,6 +134,24 @@ section BaseChange
 
 variable {A B : Type w} [CommRing A] [Algebra R A] [CommRing B] [Algebra R B]
 
+/-- The base-changed surjection identifies the quotient by an inverse image with the original
+quotient; this is `LinearMap.quotientComapEquivOfSupEqTop` for a surjection. -/
+private noncomputable def comapQuotientEquiv (N : G(k, A ⊗[R] P; A)) (f : M →ₗ[R] P)
+    (hf : Function.Surjective f) :
+    ((A ⊗[R] M) ⧸ (N.comap (f.baseChange A) (f.baseChange_surjective A hf)).toSubmodule) ≃ₗ[A]
+      (A ⊗[R] P) ⧸ N.toSubmodule :=
+  (Submodule.quotEquivOfEq _ _ (toSubmodule_comap _ _ _)).trans
+    (LinearMap.quotientComapEquivOfSupEqTop (f.baseChange A) N.toSubmodule
+      (by rw [LinearMap.range_eq_top.mpr (f.baseChange_surjective A hf), top_sup_eq]))
+
+/-- `comapQuotientEquiv` sends the class of `x` to the class of its image. -/
+private theorem comapQuotientEquiv_mkQ (N : G(k, A ⊗[R] P; A)) (f : M →ₗ[R] P)
+    (hf : Function.Surjective f) (x : A ⊗[R] M) :
+    comapQuotientEquiv N f hf
+        ((N.comap (f.baseChange A) (f.baseChange_surjective A hf)).toSubmodule.mkQ x) =
+      N.toSubmodule.mkQ (f.baseChange A x) := by
+  simp [comapQuotientEquiv]
+
 /-- Inverse image of a quotient commutes with every change of coefficients. -/
 @[simp]
 theorem map_comap_baseChange (N : G(k, A ⊗[R] P; A)) (f : M →ₗ[R] P)
@@ -141,17 +161,11 @@ theorem map_comap_baseChange (N : G(k, A ⊗[R] P; A)) (f : M →ₗ[R] P)
   algebraize [φ.toRingHom]
   have hφ : IsScalarTower.toAlgHom R A B = φ := AlgHom.ext fun _ ↦ rfl
   let C := N.comap (f.baseChange A) (f.baseChange_surjective A hf)
-  let e := C.toSubmodule.mkQ.equivOfSurjectiveOfKerEq
-    (N.toSubmodule.mkQ ∘ₗ f.baseChange A) C.toSubmodule.mkQ_surjective
-    (N.toSubmodule.mkQ_surjective.comp (f.baseChange_surjective A hf))
-    (by simp [C, LinearMap.ker_comp])
-  have he_mkQ (x : A ⊗[R] M) : e (C.toSubmodule.mkQ x) =
-      N.toSubmodule.mkQ (f.baseChange A x) :=
-    LinearMap.equivOfSurjectiveOfKerEq_apply _ _ _ _ _ x
-  have he : (e.baseChange A B _ _).toLinearMap ∘ₗ baseChangeMkQ B C.toSubmodule =
+  have he : ((comapQuotientEquiv N f hf).baseChange A B _ _).toLinearMap ∘ₗ
+      baseChangeMkQ B C.toSubmodule =
       baseChangeMkQ B N.toSubmodule ∘ₗ f.baseChange B := by
     ext m
-    simp [← Submodule.mkQ_apply, he_mkQ]
+    simp [← Submodule.mkQ_apply, C, comapQuotientEquiv_mkQ]
   rw [← hφ]
   ext : 1
   have hker := congrArg LinearMap.ker he
@@ -165,32 +179,29 @@ theorem stableLocus_comap (N : G(k, A ⊗[R] P; A)) (f : M →ₗ[R] P)
     (h : f.comp t = u.comp f) :
     (N.comap (f.baseChange A) (f.baseChange_surjective A hf)).stableLocus t = N.stableLocus u := by
   let C := N.comap (f.baseChange A) (f.baseChange_surjective A hf)
-  let e := C.toSubmodule.mkQ.equivOfSurjectiveOfKerEq
-    (N.toSubmodule.mkQ ∘ₗ f.baseChange A) C.toSubmodule.mkQ_surjective
-    (N.toSubmodule.mkQ_surjective.comp (f.baseChange_surjective A hf))
-    (by simp [C, LinearMap.ker_comp])
-  have he (x : A ⊗[R] M) : e (C.toSubmodule.mkQ x) =
-      N.toSubmodule.mkQ (f.baseChange A x) :=
-    LinearMap.equivOfSurjectiveOfKerEq_apply _ _ _ _ _ x
   have ht : (f.baseChange A).comp (t.baseChange A) =
       (u.baseChange A).comp (f.baseChange A) := by
     rw [← LinearMap.baseChange_comp, ← LinearMap.baseChange_comp, h]
   have himage : (C.toSubmodule.map (C.toSubmodule.mkQ ∘ₗ t.baseChange A)).map
-      (e : _ →ₗ[A] _) = N.toSubmodule.map (N.toSubmodule.mkQ ∘ₗ u.baseChange A) := by
+      (comapQuotientEquiv N f hf : _ →ₗ[A] _) =
+        N.toSubmodule.map (N.toSubmodule.mkQ ∘ₗ u.baseChange A) := by
     rw [← Submodule.map_comp]
     apply le_antisymm
     · rintro _ ⟨x, hx, rfl⟩
       refine ⟨f.baseChange A x, ?_, ?_⟩
       · simpa [C] using hx
-      · simpa only [LinearMap.comp_apply, LinearEquiv.coe_coe, he] using
+      · simpa only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, C,
+          comapQuotientEquiv_mkQ] using
           (congrArg N.toSubmodule.mkQ (LinearMap.congr_fun ht x)).symm
     · rintro _ ⟨y, hy, rfl⟩
       obtain ⟨x, rfl⟩ := f.baseChange_surjective A hf y
       refine ⟨x, ?_, ?_⟩
       · simpa [C] using hy
-      · simpa only [LinearMap.comp_apply, LinearEquiv.coe_coe, he] using
+      · simpa only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, C,
+          comapQuotientEquiv_mkQ] using
           congrArg N.toSubmodule.mkQ (LinearMap.congr_fun ht x)
-  rw [stableLocus_def, ← Submodule.minorsIdeal_map_equiv e, himage, stableLocus_def]
+  rw [stableLocus_def, ← Submodule.minorsIdeal_map_equiv (comapQuotientEquiv N f hf), himage,
+    stableLocus_def]
 
 end BaseChange
 

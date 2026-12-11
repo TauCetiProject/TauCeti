@@ -33,11 +33,15 @@ cones is compatible with composition (`TauCeti.sphereCone_sphereCone`). So a hom
 between the unit spheres has as cone a norm-preserving, positively homogeneous homeomorphism
 `Homeomorph.sphereCone σ : E ≃ₜ F`, whose inverse is the cone of `σ.symm`; this is the radial
 extension used in the Alexander trick.
+The cone over a continuous map `u` of unit spheres is likewise bundled as a continuous map
+`ContinuousMap.sphereCone u : C(E, F)`.
 
 ## Main definitions
 
 * `TauCeti.sphereExtend f`: the `0`-homogeneous extension `x ↦ f (‖x‖⁻¹ • x)` (`0 ↦ 0`) of `f`.
 * `TauCeti.sphereCone f`: the cone `x ↦ ‖x‖ • f (‖x‖⁻¹ • x)` over a map `f` on the unit sphere.
+* `ContinuousMap.sphereCone u`: the cone over a continuous map of unit spheres, a continuous map
+  of the ambient spaces.
 * `Homeomorph.sphereCone σ`: the cone over a homeomorphism of unit spheres, a homeomorphism of
   the ambient spaces.
 
@@ -49,13 +53,17 @@ extension used in the Alexander trick.
   the origin, and relation to `TauCeti.sphereCone`.
 * `TauCeti.sphereCone_smul_coe`: the cone sends `r • u` to `r • f u` for `r ≥ 0`.
 * `TauCeti.sphereCone_smul`: the cone is positively homogeneous.
+* `TauCeti.mapsTo_sphereCone_closedBall`: the cone over a sphere map into an open ball of positive
+  radius about zero sends the closed unit ball into that ball.
 * `TauCeti.continuous_sphereCone`: the cone over a continuous bounded map is continuous.
 * `TauCeti.sphereCone_eq_norm_smul_sphereDirection`: the cone in terms of the direction map
   `TauCeti.sphereDirection`.
 * `LipschitzWith.sphereCone`: the cone over an `L`-Lipschitz map bounded by `M` is
   `(M + 2L)`-Lipschitz.
 * `TauCeti.lipschitzWith_sphereCone`: the cone over a bounded Lipschitz map is Lipschitz.
-* `TauCeti.norm_sphereCone`: the cone over a map into the unit sphere preserves norms.
+* `TauCeti.norm_sphereCone`, `TauCeti.sphereCone_eq_zero_iff`,
+  `ContinuousMap.norm_sphereCone_apply`, `ContinuousMap.sphereCone_apply_eq_zero_iff`: the cone
+  over a map into the unit sphere preserves norms, so it vanishes only at the origin.
 * `TauCeti.sphereCone_sphereCone`, `Homeomorph.sphereCone_trans`: the cone over a composite is the
   composite of the cones.
 * `Homeomorph.bijOn_sphereCone_closedBall`, `Homeomorph.image_sphereCone_closedBall`,
@@ -141,6 +149,11 @@ theorem norm_sphereCone (hf : ∀ u, ‖f u‖ = 1) (x : E) : ‖sphereCone f x�
   · simp
   rw [sphereCone_smul_coe hr.le, norm_smul, norm_smul, hf, norm_eq_of_mem_sphere u]
 
+/-- The cone over a map into the unit sphere vanishes only at the origin. -/
+@[simp]
+theorem sphereCone_eq_zero_iff (hf : ∀ u, ‖f u‖ = 1) {x : E} : sphereCone f x = 0 ↔ x = 0 := by
+  rw [← norm_eq_zero, norm_sphereCone hf, norm_eq_zero]
+
 /-- If the values of `f` are bounded in norm by `c`, the cone over `f` grows at most like `c`
 times the norm. -/
 theorem norm_sphereCone_le {c : ℝ} (hc : ∀ u, ‖f u‖ ≤ c) (x : E) :
@@ -149,6 +162,20 @@ theorem norm_sphereCone_le {c : ℝ} (hc : ∀ u, ‖f u‖ ≤ c) (x : E) :
   · simp
   rw [sphereCone_smul_coe hr.le, norm_smul, norm_smul, norm_eq_of_mem_sphere u, mul_one, mul_comm]
   exact mul_le_mul_of_nonneg_right (hc u) (norm_nonneg _)
+
+/-- The cone over a sphere map into an open ball of positive radius maps the closed unit ball
+into the same open ball. -/
+theorem mapsTo_sphereCone_closedBall {R : ℝ} (hR : 0 < R) (hf : ∀ u, f u ∈ ball 0 R) :
+    MapsTo (sphereCone f) (closedBall (0 : E) 1) (ball 0 R) := by
+  intro x hx
+  rcases eq_zero_or_exists_eq_smul_coe_sphere x with rfl | ⟨r, hr, u, rfl⟩
+  · rw [sphereCone_zero]
+    exact mem_ball_self hR
+  have hr₁ : r ≤ 1 := by
+    simpa [mem_closedBall_zero_iff, norm_smul, Real.norm_of_nonneg hr.le,
+      norm_eq_of_mem_sphere u] using hx
+  rw [sphereCone_smul_coe hr.le, mem_ball_zero_iff, norm_smul, Real.norm_of_nonneg hr.le]
+  exact (mul_le_of_le_one_left (norm_nonneg _) hr₁).trans_lt (mem_ball_zero_iff.mp (hf u))
 
 /-- **The cone over a bounded Lipschitz map is Lipschitz.** If `‖f u‖ ≤ a` for every unit vector
 `u` and `f` is `b`-Lipschitz for the distance the unit sphere inherits from `E`, then the cone over
@@ -385,6 +412,61 @@ theorem sphereCone_eq_norm_smul_sphereExtend (f : sphere (0 : E) 1 → F) (x : E
 
 end TauCeti
 
+namespace ContinuousMap
+
+open TauCeti
+
+variable {E F G : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F]
+  [NormedSpace ℝ F] [NormedAddCommGroup G] [NormedSpace ℝ G]
+
+/-- The **cone over a continuous map of unit spheres**: the continuous, norm-preserving, positively
+homogeneous map `x ↦ ‖x‖ • u (‖x‖⁻¹ • x)` of the ambient spaces, sending the origin to the
+origin. -/
+def sphereCone (u : C(sphere (0 : E) 1, sphere (0 : F) 1)) : C(E, F) :=
+  ⟨TauCeti.sphereCone ((↑) ∘ u), continuous_sphereCone (by fun_prop)
+    fun v => (norm_eq_of_mem_sphere (u v)).le⟩
+
+variable (u : C(sphere (0 : E) 1, sphere (0 : F) 1))
+
+/-- The bundled cone is the cone `TauCeti.sphereCone` over `u`, read as a map into `F`. -/
+theorem coe_sphereCone : ⇑u.sphereCone = TauCeti.sphereCone ((↑) ∘ u) :=
+  (rfl)
+
+/-- The cone over a continuous map of unit spheres sends the origin to the origin. -/
+@[simp]
+theorem sphereCone_apply_zero : u.sphereCone 0 = 0 :=
+  TauCeti.sphereCone_zero _
+
+/-- The cone over a continuous map of unit spheres restricts to it on the unit sphere. -/
+@[simp]
+theorem sphereCone_apply_coe (v : sphere (0 : E) 1) : u.sphereCone v = u v :=
+  TauCeti.sphereCone_coe (f := Subtype.val ∘ u) v
+
+/-- The cone over a continuous map of unit spheres preserves norms. -/
+@[simp]
+theorem norm_sphereCone_apply (x : E) : ‖u.sphereCone x‖ = ‖x‖ :=
+  norm_sphereCone (fun v => norm_eq_of_mem_sphere (u v)) x
+
+/-- The cone over a continuous map of unit spheres vanishes only at the origin. -/
+@[simp]
+theorem sphereCone_apply_eq_zero_iff {x : E} : u.sphereCone x = 0 ↔ x = 0 :=
+  sphereCone_eq_zero_iff fun v => norm_eq_of_mem_sphere (u v)
+
+/-- The cone over the identity of the unit sphere is the identity. -/
+@[simp]
+theorem sphereCone_id : (ContinuousMap.id (sphere (0 : E) 1)).sphereCone = ContinuousMap.id E := by
+  ext x
+  simp [coe_sphereCone]
+
+/-- The cone over a composite of continuous maps of unit spheres is the composite of the cones. -/
+theorem sphereCone_comp (v : C(sphere (0 : F) 1, sphere (0 : G) 1)) :
+    (v.comp u).sphereCone = v.sphereCone.comp u.sphereCone := by
+  ext x
+  simp only [coe_sphereCone, comp_apply, TauCeti.sphereCone_sphereCone]
+  rfl
+
+end ContinuousMap
+
 namespace Homeomorph
 
 open TauCeti
@@ -432,6 +514,13 @@ theorem sphereCone_trans (τ : sphere (0 : F) 1 ≃ₜ sphere (0 : G) 1) :
 @[simp]
 theorem sphereCone_apply_zero : σ.sphereCone 0 = 0 :=
   TauCeti.sphereCone_zero _
+
+/-- The cone over a homeomorphism of unit spheres is, as a continuous map, the cone over the
+homeomorphism read as a continuous map. -/
+@[simp]
+theorem toContinuousMap_sphereCone :
+    σ.sphereCone.toContinuousMap = σ.toContinuousMap.sphereCone :=
+  (rfl)
 
 /-- The cone over a homeomorphism of unit spheres restricts to it on the unit sphere. -/
 @[simp]

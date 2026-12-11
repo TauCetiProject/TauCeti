@@ -13,6 +13,7 @@ public import TauCeti.RepresentationTheory.Spin.Polarization.Fock.Basic
 -- separation of eigenspaces are used only inside proofs.
 import Mathlib.LinearAlgebra.ExteriorAlgebra.Grading
 import TauCeti.Geometry.Symplectic.Complex.QuadraticForm
+import TauCeti.LinearAlgebra.CliffordAlgebra.Bivector.Contraction
 import TauCeti.LinearAlgebra.CliffordAlgebra.OrthonormalBasis
 import TauCeti.LinearAlgebra.Eigenspace.Separation
 
@@ -81,25 +82,15 @@ variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] {Q : Quadr
 include hQJ hQ in
 /-- **The Kähler element generates `J`**: for an orthonormal basis `(e_k)` of `V` and
 `Q v = -‖v‖²`, the Clifford element `∑ₖ c(e_k) c(J e_k)`, which is twice the Clifford image of the
-Kähler form of `J`, acts on generators by `⁅∑ₖ c(e_k) c(J e_k), c(v)⁆ = 4 c(J v)`. -/
+Kähler form of `J`, acts on generators by `⁅∑ₖ c(e_k) c(J e_k), c(v)⁆ = 4 c(J v)`. This is the case
+of `TauCeti.sum_ι_mul_ι_lie_ι` for the skew endomorphism `J`. -/
 theorem sum_ι_mul_ι_lie_ι (v : V) :
     ⁅∑ k, ι Q (b k) * ι Q (J (b k)), ι Q v⁆ = ι Q ((4 : ℝ) • J v) := by
   have hpolar := QuadraticMap.polar_eq_neg_two_inner hQ
-  have h₁ : ∑ k, polar Q (J (b k)) v • b k = (2 : ℝ) • J v := by
-    simp_rw [J.polar_apply_left_eq_neg_polar_apply_right hQJ, hpolar, neg_mul, neg_neg, mul_smul,
-      ← Finset.smul_sum, b.sum_repr']
-  have h₂ : ∑ k, polar Q (b k) v • J (b k) = (-2 : ℝ) • J v := by
-    have h := congrArg J.toLinearMap (b.sum_repr' v)
-    simp_rw [map_sum, map_smul] at h
-    simp_rw [hpolar, mul_smul, ← Finset.smul_sum]
-    exact congrArg _ h
-  have hlie (u w : V) : ι Q u * ι Q w * ι Q v - ι Q v * (ι Q u * ι Q w) =
-      ι Q (polar Q w v • u - polar Q u v • w) := by
-    rw [← Ring.lie_def, ι_mul_ι_lie_ι]
-  rw [Ring.lie_def, Finset.sum_mul, Finset.mul_sum, ← Finset.sum_sub_distrib]
-  simp_rw [hlie]
-  rw [← map_sum, Finset.sum_sub_distrib, h₁, h₂, ← sub_smul]
-  norm_num
+  refine TauCeti.sum_ι_mul_ι_lie_ι hQ b (A := J.toLinearMap) (fun p q ↦ ?_) v
+  have h := J.polar_apply_left_eq_neg_polar_apply_right hQJ p q
+  rw [hpolar, hpolar] at h
+  linarith
 
 include hQJ hQ in
 /-- The commutator of the complexified Kähler element with a complex generator:

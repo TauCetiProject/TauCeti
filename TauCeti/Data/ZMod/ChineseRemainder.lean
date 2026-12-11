@@ -22,11 +22,22 @@ The proof splits `a = u * y` and `b = v * w` with `lcm a b = u * v` and `gcd a b
 four pairs coprime, where `u` collects the prime powers of `a` at least those of `b` and `v` the
 remaining prime powers of `b` (Mathlib's `Nat.factorizationLCMLeft` and
 `Nat.factorizationLCMRight`); both sides are then `ZMod u × ZMod y × ZMod v × ZMod w`.
+
+`ZMod.chineseRemainder_apply_eq_castHom` computes the components of `ZMod.chineseRemainder` as
+the reductions modulo the two factors.
 -/
 
 public section
 
 namespace ZMod
+
+/-- The components of the Chinese remainder isomorphism are the reductions modulo `m` and
+modulo `n`. -/
+theorem chineseRemainder_apply_eq_castHom {m n : ℕ} (h : m.Coprime n) (x : ZMod (m * n)) :
+    chineseRemainder h x =
+      (castHom (dvd_mul_right m n) (ZMod m) x, castHom (dvd_mul_left n m) (ZMod n) x) :=
+  DFunLike.congr_fun (RingHom.ext_zmod (chineseRemainder h).toRingHom
+    ((castHom (dvd_mul_right m n) _).prod (castHom (dvd_mul_left n m) _))) x
 
 /-- **Chinese remainder theorem in gcd–lcm form.** For all natural numbers `a` and `b`, the rings
 `ZMod a × ZMod b` and `ZMod (gcd a b) × ZMod (lcm a b)` are isomorphic. -/

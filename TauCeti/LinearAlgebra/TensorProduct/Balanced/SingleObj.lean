@@ -7,7 +7,12 @@ module
 
 public import TauCeti.CategoryTheory.Preadditive.ModCat.SingleObj
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Tensor.Basic
-public import TauCeti.LinearAlgebra.TensorProduct.Balanced.Basic
+public import TauCeti.LinearAlgebra.TensorProduct.Balanced.Functor
+
+import Mathlib.Algebra.Category.ModuleCat.Abelian
+import Mathlib.Algebra.Homology.ShortComplex.ExactFunctor
+import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
+import TauCeti.CategoryTheory.Preadditive.ModCat.Tensor.Adjunction
 
 /-!
 # The balanced tensor product as a one-object coend
@@ -15,19 +20,27 @@ public import TauCeti.LinearAlgebra.TensorProduct.Balanced.Basic
 The left and right modules over a ring `A` give a contravariant and a covariant additive
 functor on `SingleObj Aᵐᵒᵖ`. Their coend tensor is isomorphic to the balanced tensor
 product over `A` formed over `ℤ`. The isomorphism is natural in both factors and
-identifies the two classes of a pure tensor.
+identifies the two classes of a pure tensor. Consequently `f ⊗_A N` is injective exactly when
+the corresponding morphism of coend tensors is a monomorphism
+(`ModuleCat.mono_tensor_map_app_iff_injective_rTensor`).
 
 The presentation of the tensor product of functors by balancing along morphisms is due
 to Mitchell, *Rings with several objects*, §6, pp. 26–27. For the one-object category,
 the two actions in those relations are the two module actions given by
 `moduleCatMulOppositeEquivModCatOp` and `moduleCatEquivModCat`.
+
+For an algebra `A` over a commutative ring `R`, the same comparison identifies the underlying
+abelian group of the `R`-module `M ⊗_A N` with the coend tensor
+(`TauCeti.BalancedTensorProduct.tensorObjForgetIso`), naturally in both modules
+(`TauCeti.BalancedTensorProduct.functorForgetIso`). Since the coend tensor with a fixed module is a
+left adjoint, it follows that `M ⊗_A -` is right exact.
 -/
 
 public section
 
 open CategoryTheory TauCeti
 
-universe u v
+universe u v t
 
 namespace ModuleCat
 
@@ -184,4 +197,98 @@ theorem tensorObjSingleObjIso_naturality (M : ModuleCat.{v} Aᵐᵒᵖ)
   exact (BalancedTensorProduct.map_tmul (A := A) (f.hom.restrictScalars ℤ) (g.hom.restrictScalars ℤ)
     _ _ (m : M) (n : N)).symm
 
+/-- Tensoring a map `f` of right modules with a left module `N` is injective exactly when the
+corresponding morphism of coend tensor products over `SingleObj Aᵐᵒᵖ` is a monomorphism. -/
+theorem mono_tensor_map_app_iff_injective_rTensor {M M' : ModuleCat.{v} Aᵐᵒᵖ} (f : M ⟶ M')
+    (N : ModuleCat.{v} A) :
+    Mono ((ModCat.tensor.map ((moduleCatMulOppositeEquivModCatOp A).functor.map f)).app
+        ((moduleCatEquivModCat A).functor.obj N)) ↔
+      Function.Injective (BalancedTensorProduct.rTensor ℤ N f.hom) := by
+  have h := tensorObjSingleObjIso_naturality M f (𝟙 N)
+  simp only [CategoryTheory.Functor.map_id, Category.id_comp] at h
+  rw [← mono_comp_iff_of_mono _ (tensorObjSingleObjIso M' N).hom, h, mono_comp_iff_of_isIso,
+    AddCommGrpCat.mono_iff_injective]
+  -- Both maps send `m ⊗ n` to `f m ⊗ n`.
+  convert Iff.rfl using 3
+  funext z
+  induction z using BalancedTensorProduct.induction_on with
+  | ht m n => simp
+  | ha x y hx hy => rw [map_add, map_add, hx, hy]
+
 end ModuleCat
+
+namespace TauCeti.BalancedTensorProduct
+
+variable (R : Type t) [CommRing R] {A : Type u} [Ring A] [Algebra R A]
+
+variable [Small.{v} A]
+
+/-- The underlying abelian group of the balanced tensor product `M ⊗_A N`, formed over `R`, is
+the coend tensor product of the functors on `SingleObj Aᵐᵒᵖ` given by `M` and `N`. -/
+noncomputable def tensorObjForgetIso (M : ModuleCat.{v} Aᵐᵒᵖ) (N : ModuleCat.{v} A) :
+    (forget₂ (ModuleCat.{v} R) AddCommGrpCat.{v}).obj (tensorObj R M N) ≅
+      (ModCat.tensor.obj ((moduleCatMulOppositeEquivModCatOp A).functor.obj M)).obj
+        ((moduleCatEquivModCat A).functor.obj N) :=
+  tensorObjForgetIntIso R M N ≪≫ (ModuleCat.tensorObjSingleObjIso M N).symm
+
+/-- The comparison sends a balanced pure tensor to the coend pure tensor at the unique object. -/
+@[simp↓]
+theorem tensorObjForgetIso_hom_tmul (M : ModuleCat.{v} Aᵐᵒᵖ) (N : ModuleCat.{v} A) (m : M)
+    (n : N) :
+    letI := moduleRight R M
+    letI := moduleLeft R N
+    (tensorObjForgetIso R M N).hom (tmul R A m n) = ModCat.tmul (SingleObj.star Aᵐᵒᵖ) m n := by
+  let := moduleRight R M
+  let := moduleLeft R N
+  rw [tensorObjForgetIso, Iso.trans_hom, Iso.symm_hom, CategoryTheory.comp_apply,
+    tensorObjForgetIntIso_hom_tmul]
+  exact ModuleCat.tensorObjSingleObjIso_inv_tmul M m n
+
+/-- The inverse comparison sends the coend pure tensor at the unique object to the balanced pure
+tensor. -/
+@[simp↓]
+theorem tensorObjForgetIso_inv_tmul (M : ModuleCat.{v} Aᵐᵒᵖ) (N : ModuleCat.{v} A) (m : M)
+    (n : N) :
+    letI := moduleRight R M
+    letI := moduleLeft R N
+    (tensorObjForgetIso R M N).inv (ModCat.tmul (SingleObj.star Aᵐᵒᵖ) m n) = tmul R A m n := by
+  let := moduleRight R M
+  let := moduleLeft R N
+  exact (congrArg (tensorObjForgetIso R M N).inv (tensorObjForgetIso_hom_tmul R M N m n)).symm.trans
+    ((tensorObjForgetIso R M N).hom_inv_id_apply _)
+
+variable (A) in
+/-- The underlying abelian-group-valued balanced tensor product bifunctor, formed over `R`, is the
+coend tensor product bifunctor over `SingleObj Aᵐᵒᵖ`, naturally in both modules. -/
+noncomputable def functorForgetIso :
+    functor.{v} R A ⋙
+        (Functor.whiskeringRight _ _ _).obj (forget₂ (ModuleCat.{v} R) AddCommGrpCat.{v}) ≅
+      (moduleCatMulOppositeEquivModCatOp.{v} A).functor ⋙ ModCat.tensor ⋙
+        (Functor.whiskeringLeft _ _ _).obj (moduleCatEquivModCat.{v} A).functor :=
+  functorForgetIsoOfIntIso R _ ModuleCat.tensorObjSingleObjIso
+    fun f g ↦ ModuleCat.tensorObjSingleObjIso_naturality _ f g
+
+@[simp]
+theorem functorForgetIso_hom_app_app (M : ModuleCat.{v} Aᵐᵒᵖ) (N : ModuleCat.{v} A) :
+    ((functorForgetIso R A).hom.app M).app N = (tensorObjForgetIso R M N).hom :=
+  functorForgetIsoOfIntIso_hom_app_app R _ _ _ M N
+
+@[simp]
+theorem functorForgetIso_inv_app_app (M : ModuleCat.{v} Aᵐᵒᵖ) (N : ModuleCat.{v} A) :
+    ((functorForgetIso R A).inv.app M).app N = (tensorObjForgetIso R M N).inv :=
+  functorForgetIsoOfIntIso_inv_app_app R _ _ _ M N
+
+/-- The balanced tensor product `M ⊗_A -` is right exact: on underlying abelian groups it is the
+coend tensor product with a module over `SingleObj Aᵐᵒᵖ`, which is a left adjoint. -/
+instance (M : ModuleCat.{v} Aᵐᵒᵖ) : Limits.PreservesFiniteColimits ((functor.{v} R A).obj M) := by
+  let U := forget₂ (ModuleCat.{v} R) AddCommGrpCat.{v}
+  let e : (moduleCatEquivModCat.{v} A).functor ⋙
+      ModCat.tensor.obj ((moduleCatMulOppositeEquivModCatOp.{v} A).functor.obj M) ≅
+        (functor R A).obj M ⋙ U :=
+    ((functorForgetIso R A).app M).symm
+  have := U.preservesFiniteColimits_of_preservesHomology
+  have := Limits.reflectsFiniteColimits_of_reflectsIsomorphisms U
+  have := Limits.preservesFiniteColimits_of_natIso e
+  exact Limits.preservesFiniteColimits_of_reflects_of_preserves _ U
+
+end TauCeti.BalancedTensorProduct

@@ -37,6 +37,9 @@ projections `R × R → R`, viewed as morphisms of finite étale schemes over `S
   `A → A'` whose only point over the closed point is the closed point, restriction to the
   punctured spectrum commutes with the pullback `TauCeti.IsLocalRing.pullbackPunctured` of finite
   étale covers from the punctured spectrum of `A` to that of `A'`.
+* `TauCeti.IsLocalRing.pullbackPuncturedComp`: for homomorphisms of local rings `A → A' → A''`,
+  pullback from the punctured spectrum of `A` to that of `A''` is the composite of the pullbacks
+  through the punctured spectrum of `A'`.
 * `TauCeti.IsLocalRing.pullbackPunctured_faithful`,
   `TauCeti.IsLocalRing.pullbackPunctured_reflectsIsomorphisms`: if `A` is Noetherian of depth at
   least two and `A'` has positive dimension, this pullback is faithful and reflects isomorphisms.
@@ -168,6 +171,21 @@ def restrictPuncturedCompPullbackIso :
     eqToIso (congrArg TauCeti.FiniteEtaleScheme.pullback (Scheme.Hom.resLE_comp_ι _ _)) ≪≫
     TauCeti.FiniteEtaleScheme.pullbackComp _ _
 
+/-- Pullback of finite étale covers between punctured spectra is compatible with composition: for
+homomorphisms of local rings `A → A' → A''`, each with the closed point as the only point over the
+closed point, pullback from the punctured spectrum of `A` to that of `A''` is pullback to the
+punctured spectrum of `A'` followed by pullback to that of `A''`. -/
+def pullbackPuncturedComp {A'' : Type u} [CommRing A''] [IsLocalRing A''] [Algebra A' A'']
+    [Algebra A A''] [IsScalarTower A A' A'']
+    (h' : ((_root_.IsLocalRing.maximalIdeal A').map (algebraMap A' A'')).radical =
+      _root_.IsLocalRing.maximalIdeal A'') :
+    pullbackPunctured ((radical_map_maximalIdeal_iff_of_isScalarTower h).mp h') ≅
+      pullbackPunctured h ⋙ pullbackPunctured h' :=
+  eqToIso (congrArg TauCeti.FiniteEtaleScheme.pullback (by
+    simp only [Scheme.Hom.resLE_comp_resLE, ← Spec.map_comp, ← CommRingCat.ofHom_comp,
+      ← IsScalarTower.algebraMap_eq])) ≪≫
+    TauCeti.FiniteEtaleScheme.pullbackComp _ _
+
 /-- Let `A` be a Noetherian local ring of depth at least two and `A → A'` a homomorphism of local
 rings whose only point over the closed point is the closed point, with `A'` of positive dimension.
 Then pullback of finite étale covers from the punctured spectrum of `A` to that of `A'` is
@@ -275,7 +293,6 @@ abbrev restrictPuncturedQuotient {A : Type u} [CommRing A] [IsLocalRing A] (I : 
     [IsLocalRing (A ⧸ I)] :
     TauCeti.FiniteEtaleScheme (puncturedSpectrum A).toScheme ⥤
       TauCeti.FiniteEtaleScheme (puncturedSpectrum (A ⧸ I)).toScheme :=
-  pullbackPunctured (radical_map_maximalIdeal_of_surjective
-    (Ideal.Quotient.algebraMap_eq I ▸ Ideal.Quotient.mk_surjective))
+  pullbackPunctured (radical_map_maximalIdeal_quotient I)
 
 end TauCeti.IsLocalRing

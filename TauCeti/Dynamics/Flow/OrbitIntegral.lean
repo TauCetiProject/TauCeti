@@ -13,7 +13,9 @@ public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 
 A phase shift changes an orbit integral by two integrals over intervals of the phase
 length, so it changes the integral of a bounded potential by at most twice the phase length
-times the bound.
+times the bound. Moving from phase `a` to phase `b` changes the orbit integral over `[0, T]` by
+the integral of `F ∘ g T - F` along the orbit from `a` to `b`, so the orbit integral strictly
+increases along an orbit while `F ∘ g T > F`.
 -/
 
 public section
@@ -47,5 +49,36 @@ theorem abs_sub_intervalIntegral_phase_le (hF : Continuous F) {M : ℝ}
     _ = _ := by
       rw [zero_sub, abs_neg, show T - (T + v) = -v by ring, abs_neg]
       ring
+
+/-- Along an orbit, the change of the orbit integral `θ y = ∫ t in 0..T, F (g t y)` from phase `a`
+to phase `b` is the integral of `F ∘ g T - F` along the orbit from `a` to `b`. -/
+theorem intervalIntegral_phase_sub_intervalIntegral_phase (hF : Continuous F) (T a b : ℝ)
+    (x : X) :
+    (∫ t in 0..T, F (g t (g b x))) - ∫ t in 0..T, F (g t (g a x)) =
+      ∫ t in a..b, (F (g T (g t x)) - F (g t x)) := by
+  have hc : Continuous fun t ↦ F (g t x) := by fun_prop
+  -- Both orbit integrals are integrals of `F` along the orbit of `x` over intervals of length `T`.
+  have hshift : ∀ c, ∫ t in 0..T, F (g t (g c x)) = ∫ t in c..c + T, F (g t x) := by
+    intro c
+    simp_rw [← map_add]
+    rw [intervalIntegral.integral_comp_add_right (fun t ↦ F (g t x)) c, zero_add, add_comm]
+  have hT : ∫ t in a..b, F (g T (g t x)) = ∫ t in a + T..b + T, F (g t x) := by
+    simp_rw [← map_add, add_comm T]
+    exact intervalIntegral.integral_comp_add_right (fun t ↦ F (g t x)) T
+  rw [hshift b, hshift a, intervalIntegral.integral_interval_sub_interval_comm'
+    (hc.intervalIntegrable _ _) (hc.intervalIntegrable _ _) (hc.intervalIntegrable _ _),
+    intervalIntegral.integral_sub (f := fun t ↦ F (g T (g t x)))
+      ((by fun_prop : Continuous fun t ↦ F (g T (g t x))).intervalIntegrable _ _)
+      (hc.intervalIntegrable _ _), hT]
+
+/-- The orbit integral `θ y = ∫ t in 0..T, F (g t y)` strictly increases along an orbit on every
+phase interval on which `F ∘ g T > F` along the orbit. -/
+theorem intervalIntegral_phase_lt_intervalIntegral_phase (hF : Continuous F) (T : ℝ) {a b : ℝ}
+    (x : X) (hab : a < b) (hpos : ∀ t ∈ Icc a b, F (g t x) < F (g T (g t x))) :
+    ∫ t in 0..T, F (g t (g a x)) < ∫ t in 0..T, F (g t (g b x)) := by
+  rw [← sub_pos, g.intervalIntegral_phase_sub_intervalIntegral_phase hF]
+  exact intervalIntegral.intervalIntegral_pos_of_pos_on
+    (Continuous.intervalIntegrable (by fun_prop) _ _)
+    (fun t ht ↦ sub_pos.2 (hpos t (Ioo_subset_Icc_self ht))) hab
 
 end Flow

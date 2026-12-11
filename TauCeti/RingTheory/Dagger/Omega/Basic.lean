@@ -38,13 +38,13 @@ with constant coefficients and hence distinguished at the unit radius. These inp
 * `TauCeti.Dagger.Omega K A`: the universally finite module of differentials of `A` over `K`.
 * `TauCeti.Dagger.Omega.d`: its universal derivation, and `TauCeti.Dagger.Omega.ofKaehler`, the
   canonical surjection from Mathlib's Kähler differentials.
-* `TauCeti.Dagger.Omega.lift`: the linear map induced by a derivation into a noetherian module.
+* `TauCeti.Dagger.Omega.lift`: the universal property of `Omega.d`, the linear equivalence between
+  derivations into a noetherian module `M` and linear maps `Ω¹_{A/K} → M`.
 * `TauCeti.Dagger.Omega.washnitzerBasis`: the basis `dX₁, …, dXₙ` of `Ω¹_W`, which is therefore a
   finite free `W`-module.
 
 ## Main results
 
-* `TauCeti.Dagger.Omega.existsUnique_lift`: the universal property of `Omega.d`.
 * `TauCeti.Dagger.Omega.washnitzerBasis_repr_d`: the coordinates of `dg` are the partial
   derivatives of `g`.
 
@@ -145,10 +145,17 @@ private theorem finiteKer_le_ker (D : Derivation K A M) :
   iInf₂_le (LinearMap.ker D.liftKaehlerDifferential)
     (Module.Finite.equiv D.liftKaehlerDifferential.quotKerEquivRange.symm)
 
-/-- The linear map `Ω¹_{A/K} → M` induced by a derivation into a noetherian module, for instance
-a finite module over a noetherian ring. -/
-noncomputable def lift (D : Derivation K A M) : Omega K A →ₗ[A] M :=
-  (finiteKer K A).liftQ D.liftKaehlerDifferential (finiteKer_le_ker D)
+/-- **The universal property of `Ω¹_{A/K}`.** Every derivation into a noetherian module, for
+instance a finite module over a noetherian ring, factors uniquely through `d`: derivations
+`A → M` correspond to linear maps `Ω¹_{A/K} → M`, with inverse `u ↦ u ∘ d`. This is modelled on
+Mathlib's `KaehlerDifferential.linearMapEquivDerivation` for `Ω[A⁄K]`, whose inverse direction it
+takes as the forward map. -/
+noncomputable def lift : Derivation K A M ≃ₗ[A] (Omega K A →ₗ[A] M) :=
+  LinearEquiv.symm
+    { Derivation.llcomp.flip (d K A) with
+      invFun D := (finiteKer K A).liftQ D.liftKaehlerDifferential (finiteKer_le_ker D)
+      left_inv u := hom_ext fun a ↦ (u.compDer (d K A)).liftKaehlerDifferential_comp_D a
+      right_inv D := Derivation.ext fun a ↦ D.liftKaehlerDifferential_comp_D a }
 
 /-- On Kähler differentials, `lift D` is the linear map induced by `D`. -/
 @[simp]
@@ -161,11 +168,10 @@ theorem lift_ofKaehler (D : Derivation K A M) (x : Ω[A⁄K]) :
 theorem lift_d (D : Derivation K A M) (a : A) : lift D (d K A a) = D a :=
   D.liftKaehlerDifferential_comp_D a
 
-/-- **The universal property of `Ω¹_{A/K}`.** Every derivation into a noetherian module, for
-instance a finite module over a noetherian ring, factors uniquely through `d`. -/
-theorem existsUnique_lift (D : Derivation K A M) :
-    ∃! u : Omega K A →ₗ[A] M, ∀ a, u (d K A a) = D a :=
-  ⟨lift D, lift_d D, fun _ hu ↦ hom_ext fun a ↦ (hu a).trans (lift_d D a).symm⟩
+/-- The inverse of `lift` composes a linear map with `d`. -/
+@[simp]
+theorem lift_symm_apply (u : Omega K A →ₗ[A] M) : lift.symm u = u.compDer (d K A) :=
+  (rfl)
 
 end Omega
 

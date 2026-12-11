@@ -23,10 +23,14 @@ eventually positive.
 ## Main results
 
 * `TauCeti.ENNReal.coe_mul_log_monotone`: the scaled logarithm is monotone.
+* `TauCeti.ENNReal.coe_mul_log_ofReal_exp_div_mul`: the scaled logarithm turns a factor
+  `exp (r / e)` into the summand `r`.
 * `TauCeti.ENNReal.limsup_coe_mul_log`, `TauCeti.ENNReal.liminf_coe_mul_log`: the upper and lower
   limits of scaled logarithms as logarithms of upper and lower limits of powers.
 * `TauCeti.ENNReal.limsup_coe_mul_log_mono`, `TauCeti.ENNReal.liminf_coe_mul_log_mono`: the upper
   and lower limits of scaled logarithms are monotone in the sequence.
+* `TauCeti.ENNReal.le_liminf_coe_mul_log_of_ofReal_exp_div_le`: eventual exponential lower
+  bounds `exp (r i / ε i) ≤ u i` with `r i → t` give the lower rate at least `t`.
 * `TauCeti.ENNReal.eventually_pos_of_limsup_coe_mul_log_lt_zero`: a negative limsup of scaled
   logarithms forces eventually positive multipliers.
 -/
@@ -34,7 +38,7 @@ eventually positive.
 public section
 
 open Filter
-open scoped ENNReal NNReal
+open scoped ENNReal NNReal Topology
 
 namespace TauCeti.ENNReal
 
@@ -42,6 +46,15 @@ namespace TauCeti.ENNReal
 theorem coe_mul_log_monotone (e : ℝ≥0) :
     Monotone fun x : ℝ≥0∞ => ((e : ℝ) : EReal) * ENNReal.log x :=
   fun _ _ h => mul_le_mul_of_nonneg_left (ENNReal.log_monotone h) (by exact_mod_cast e.coe_nonneg)
+
+/-- At a positive multiplier `e`, the scaled logarithm turns a factor `exp (r / e)` into the
+summand `r`: `e * log (exp (r / e) * x) = r + e * log x`. -/
+theorem coe_mul_log_ofReal_exp_div_mul {e : ℝ≥0} (he : 0 < e) (r : ℝ) (x : ℝ≥0∞) :
+    ((e : ℝ) : EReal) * ENNReal.log (ENNReal.ofReal (Real.exp (r / e)) * x) =
+      (r : EReal) + ((e : ℝ) : EReal) * ENNReal.log x := by
+  rw [ENNReal.log_mul_add, ENNReal.log_ofReal_of_pos (Real.exp_pos _), Real.log_exp,
+    EReal.left_distrib_of_nonneg_of_ne_top (by exact_mod_cast e.coe_nonneg) (EReal.coe_ne_top _),
+    ← EReal.coe_mul, mul_div_cancel₀ r (NNReal.coe_ne_zero.2 he.ne')]
 
 variable {ι : Type*} {l : Filter ι} {ε : ι → ℝ≥0}
 
@@ -72,6 +85,23 @@ theorem liminf_coe_mul_log_mono {u v : ι → ℝ≥0∞} (h : ∀ᶠ i in l, u 
     liminf (fun i => ((ε i : ℝ) : EReal) * ENNReal.log (u i)) l ≤
       liminf (fun i => ((ε i : ℝ) : EReal) * ENNReal.log (v i)) l :=
   liminf_le_liminf (h.mono fun i hi => coe_mul_log_monotone (ε i) hi)
+
+/-- **Exponential lower bounds give lower rates.** If eventually `ε i > 0` and
+`exp (r i / ε i) ≤ u i` along `l`, with `r i → t`, then the lower limit of the scaled logarithms
+`ε i * log (u i)` is at least `t`. -/
+theorem le_liminf_coe_mul_log_of_ofReal_exp_div_le {u : ι → ℝ≥0∞} {r : ι → ℝ} {t : ℝ}
+    (hε : ∀ᶠ i in l, 0 < ε i) (hu : ∀ᶠ i in l, ENNReal.ofReal (Real.exp (r i / ε i)) ≤ u i)
+    (hr : Tendsto r l (𝓝 t)) :
+    (t : EReal) ≤ liminf (fun i => ((ε i : ℝ) : EReal) * ENNReal.log (u i)) l := by
+  rcases l.eq_or_neBot with rfl | _
+  · simp
+  calc (t : EReal) = liminf (fun i => (r i : EReal)) l :=
+        ((continuous_coe_real_ereal.tendsto _).comp hr).liminf_eq.symm
+    _ = liminf (fun i => ((ε i : ℝ) : EReal) *
+          ENNReal.log (ENNReal.ofReal (Real.exp (r i / ε i)))) l :=
+        liminf_congr (hε.mono fun i hi => by
+          simpa using (coe_mul_log_ofReal_exp_div_mul hi (r i) 1).symm)
+    _ ≤ _ := liminf_coe_mul_log_mono hu
 
 /-- If the scaled logarithms `ε i * log (u i)` have negative limsup, the multipliers `ε i` are
 eventually positive: at `ε i = 0` the scaled logarithm is `0 * log (u i) = 0`. -/

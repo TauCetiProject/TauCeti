@@ -14,6 +14,7 @@ public import Mathlib.LinearAlgebra.BilinearForm.Properties
 public import Mathlib.Topology.VectorBundle.FiniteDimensional
 import TauCeti.Geometry.Manifold.ExtChartAt
 import TauCeti.Geometry.Manifold.VectorBundle.Tangent.OpensModelSpace
+import TauCeti.Topology.VectorBundle.Riemannian.Basic
 
 /-!
 # Nondegenerate metrics on a manifold
@@ -45,7 +46,9 @@ construction of the Levi-Civita connection for an indefinite metric.
   tangent-bundle trivialization, with its symmetry, nondegeneracy and regularity on the base set.
 * `TauCeti.Manifold.ContMDiffNondegenerateMetric.chartMetric`: the metric read in the chart at a
   point, a field of symmetric nondegenerate bilinear forms on the chart target, of class `C^k`
-  there for `k ≤ ∞`.
+  there for `k ≤ ∞`, with `apply_eq_chartMetric_continuousLinearMapAt` (the metric in terms of
+  the chart metric) and `contDiffWithinAt_chartMetric` (its regularity within `range I` at any
+  point of the chart domain).
 * `TauCeti.Manifold.ContMDiffNondegenerateMetric.flat`: its fibrewise flat musical equivalence,
   for a finite-dimensional model space.
 * `TauCeti.Manifold.ContMDiffNondegenerateMetric.sharp`: the inverse musical equivalence, for a
@@ -68,7 +71,7 @@ public section
 noncomputable section
 
 open Bundle FiberBundle
-open scoped ContDiff Manifold
+open scoped ContDiff Manifold Topology
 
 namespace TauCeti.Manifold
 
@@ -115,6 +118,28 @@ theorem mdifferentiableAt_apply (g : ContMDiffNondegenerateMetric (I := I) (M :=
     MDiffAt (fun y ↦ g y (Y y) (Z y)) x := by
   have h := (g.contMDiff.mdifferentiable hk).mdifferentiableAt.clm_bundle_apply₂ hY hZ
   simpa [mdifferentiableAt_section] using h
+
+/-- Pairing two vector fields continuous at a point with a nondegenerate metric of any class
+`C^k`, continuous metrics included, gives a function continuous at that point. -/
+protected theorem continuousAt_apply (g : ContMDiffNondegenerateMetric (I := I) (M := M) k)
+    {Y Z : Π x : M, TangentSpace I x} {x : M}
+    (hY : ContinuousAt (fun x ↦ TotalSpace.mk' E (E := TangentSpace I) x (Y x)) x)
+    (hZ : ContinuousAt (fun x ↦ TotalSpace.mk' E (E := TangentSpace I) x (Z x)) x) :
+    ContinuousAt (fun x ↦ g x (Y x) (Z x)) x := by
+  have h := (Trivial.homeomorphProd M ℝ).continuous.continuousAt.comp <|
+    ContinuousAt.clm_bundle_apply₂ (F₁ := E) (F₂ := E) (E₃ := Trivial M ℝ)
+      g.contMDiff.continuous.continuousAt hY hZ
+  simpa only [Function.comp_def, Trivial.homeomorphProd_apply] using
+    continuous_snd.continuousAt.comp h
+
+/-- Pairing two continuous vector fields with a nondegenerate metric of any class `C^k`,
+continuous metrics included, gives a continuous function. -/
+protected theorem continuous_apply (g : ContMDiffNondegenerateMetric (I := I) (M := M) k)
+    {Y Z : Π x : M, TangentSpace I x}
+    (hY : Continuous fun x ↦ TotalSpace.mk' E (E := TangentSpace I) x (Y x))
+    (hZ : Continuous fun x ↦ TotalSpace.mk' E (E := TangentSpace I) x (Z x)) :
+    Continuous fun x ↦ g x (Y x) (Z x) :=
+  continuous_iff_continuousAt.mpr fun _ ↦ g.continuousAt_apply hY.continuousAt hZ.continuousAt
 
 /-- Evaluation of a nondegenerate metric is symmetric in its tangent arguments. -/
 theorem apply_comm (g : ContMDiffNondegenerateMetric (I := I) (M := M) k)
@@ -345,6 +370,19 @@ theorem chartMetric_extChartAt_apply (hy : y ∈ (extChartAt I x₀).source) (u 
   rw [chartMetric, (extChartAt I x₀).left_inv hy]
   exact g.inCoordinates_apply x₀ (by simpa using hy) u w
 
+/-- At a point `y` of the chart domain, the metric is the chart metric at `x₀` on the coordinates
+of the vectors in the trivialization of the tangent bundle at `x₀`. This is the inverse form of
+`chartMetric_extChartAt_apply`. -/
+theorem apply_eq_chartMetric_continuousLinearMapAt (hy : y ∈ (extChartAt I x₀).source)
+    (p q : TangentSpace I y) :
+    g y p q = g.chartMetric x₀ (extChartAt I x₀ y)
+      ((trivializationAt E (TangentSpace I) x₀).continuousLinearMapAt ℝ y p)
+      ((trivializationAt E (TangentSpace I) x₀).continuousLinearMapAt ℝ y q) := by
+  have hyb : y ∈ (trivializationAt E (TangentSpace I) x₀).baseSet := by simpa using hy
+  rw [g.chartMetric_extChartAt_apply hy, ← Trivialization.symmL_apply (R := ℝ) _ hyb,
+    ← Trivialization.symmL_apply (R := ℝ) _ hyb, Trivialization.symmL_continuousLinearMapAt _ hyb,
+    Trivialization.symmL_continuousLinearMapAt _ hyb]
+
 /-- At the chart image of a point `y` of the chart domain, the chart metric pairs two vectors of a
 basis `b` of the model space as `g` pairs the corresponding vectors at `y` of the coordinate frame
 of `b`. -/
@@ -366,6 +404,19 @@ theorem chartMetric_extChartAt_self_apply (x₀ : M) (u w : E) :
     ← Trivialization.symmL_apply (R := ℝ) _ hbase, ← Trivialization.symmL_apply (R := ℝ) _ hbase,
     symmL_trivializationAt_self, symmL_trivializationAt_self]
 
+/-- At the centre of its chart, the chart metric is the metric itself, as a bilinear form. -/
+theorem chartMetric_extChartAt_self (x₀ : M) :
+    g.chartMetric x₀ (extChartAt I x₀ x₀) = g x₀ :=
+  ContinuousLinearMap.ext fun u ↦ ContinuousLinearMap.ext fun w ↦
+    g.chartMetric_extChartAt_self_apply x₀ u w
+
+/-- Lowering the regularity of a metric does not change its chart metric. -/
+@[simp]
+theorem chartMetric_ofLE {l : ℕ∞ω} (hlk : l ≤ k) (x₀ : M) :
+    (g.ofLE hlk).chartMetric x₀ = g.chartMetric x₀ := by
+  funext z
+  simp only [chartMetric_def, inCoordinates_eq_tangentBilinFormInCoordinates, ofLE_apply]
+
 /-- At the centre of its chart, the Gram matrix of the chart metric in a basis `b` of the model
 space is the Gram matrix of the metric. -/
 theorem toMatrix₂_chartMetric_extChartAt_self {ι : Type*} [Fintype ι] [DecidableEq ι]
@@ -382,6 +433,13 @@ theorem isSymm_chartMetric {z : E} (hz : z ∈ (extChartAt I x₀).target) :
   LinearMap.BilinForm.isSymm_iff.1 <|
     g.isSymm_inCoordinates x₀ (by simpa using (extChartAt I x₀).map_target hz)
 
+/-- Near the chart image of any point of the chart domain, within `range I`, the chart metric is
+symmetric. -/
+theorem eventually_isSymm_chartMetric (hy : y ∈ (extChartAt I x₀).source) :
+    ∀ᶠ z in 𝓝[Set.range I] extChartAt I x₀ y, (g.chartMetric x₀ z).toBilinForm.IsSymm :=
+  Filter.eventually_of_mem (extChartAt_target_mem_nhdsWithin' hy) fun _ hz ↦
+    LinearMap.BilinForm.isSymm_iff.mpr (g.isSymm_chartMetric hz)
+
 /-- The chart metric is nondegenerate at every point of the chart target. -/
 theorem nondegenerate_chartMetric {z : E} (hz : z ∈ (extChartAt I x₀).target) :
     (g.chartMetric x₀ z).toBilinForm.Nondegenerate :=
@@ -394,6 +452,15 @@ theorem contDiffOn_chartMetric [ENat.LEInfty k] (x₀ : M) :
   intro z hz
   exact (g.contMDiffAt_inCoordinates x₀ (by simpa using (extChartAt I x₀).map_target hz))
     |>.comp_contMDiffWithinAt z (contMDiffOn_extChartAt_symm x₀ z hz)
+
+/-- The chart metric at `x₀` is of class `C^n`, for `n ≤ k` and `n ≤ ∞`, within `range I` at the
+chart image of any point of the chart domain. -/
+theorem contDiffWithinAt_chartMetric {n : ℕ∞ω} [ENat.LEInfty n] (hnk : n ≤ k)
+    (hy : y ∈ (extChartAt I x₀).source) :
+    ContDiffWithinAt ℝ n (g.chartMetric x₀) (Set.range I) (extChartAt I x₀ y) :=
+  g.chartMetric_ofLE hnk x₀ ▸ ((g.ofLE hnk).contDiffOn_chartMetric x₀ _
+    ((extChartAt I x₀).map_source hy)).mono_of_mem_nhdsWithin
+      (extChartAt_target_mem_nhdsWithin' hy)
 
 /-- The chart metric is of class `C^k`, for `k ≤ ∞`, at the chart image of every point of the
 chart domain lying in the interior of the model. -/
@@ -511,6 +578,14 @@ theorem toNondegenerateMetric_apply
     (x : M) (v w : TangentSpace I x) :
     g.toNondegenerateMetric x v w = g.inner x v w :=
   (rfl)
+
+/-- The chart metric of a Riemannian metric is nonnegative on the diagonal in the chart target. -/
+theorem chartMetric_apply_self_nonneg
+    (g : ContMDiffRiemannianMetric I n E (fun x : M ↦ TangentSpace I x))
+    (x : M) {z : E} (hz : z ∈ (extChartAt I x).target) (v : E) :
+    0 ≤ g.toNondegenerateMetric.chartMetric x z v v := by
+  rw [Manifold.ContMDiffNondegenerateMetric.chartMetric_apply _ hz, toNondegenerateMetric_apply]
+  exact g.toRiemannianMetric.inner_self_nonneg _ _
 
 /-- Viewing a Riemannian metric as a nondegenerate metric commutes with lowering the
 regularity. -/

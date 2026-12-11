@@ -18,6 +18,7 @@ import TauCeti.Analysis.SpecialFunctions.Hyperbolic
 import TauCeti.Geometry.Manifold.Flow.Complete
 import TauCeti.Geometry.Manifold.Flow.RestPoint
 import TauCeti.Geometry.Manifold.Morse.Sphere.Degenerate
+import TauCeti.Geometry.Manifold.Morse.Trajectory
 import TauCeti.Geometry.Manifold.Riemannian.Sphere.Distance
 import TauCeti.Geometry.Manifold.Riemannian.Sphere.Gradient
 
@@ -38,7 +39,11 @@ dimension.
   `TauCeti.IsMorse.exists_tendsto_maximalIntegralCurve_neg_mgradient` makes it converge to one of
   the two poles, and it cannot converge to the north pole because `h` decreases along it from the
   value `h x < 1`. So the north pole, although critical, is the limit of no trajectory starting
-  elsewhere (`TauCeti.not_tendsto_maximalIntegralCurve_neg_mgradient_sphereHeight_self`).
+  elsewhere (`TauCeti.not_tendsto_maximalIntegralCurve_neg_mgradient_sphereHeight_self`). The same
+  holds for every curve solving the equation of `-grad h` on `[0, ∞)` with a one-sided derivative
+  at `0`: unless it starts at the north pole it converges to the south pole
+  (`IsMIntegralCurveOn.tendsto_neg_mgradient_sphereHeight`), and not to the north pole
+  (`IsMIntegralCurveOn.not_tendsto_neg_mgradient_sphereHeight_self`).
 * **Crossing a band without a normal form, for every metric.** The function `f = h - h³ / 3` has
   exactly two critical points, the poles, and in positive dimension both are degenerate. Still,
   for every `C¹` Riemannian metric and all levels `-2 / 3 < a` and `b < 2 / 3` strictly between
@@ -151,7 +156,7 @@ north pole converges to the south pole. -/
 theorem tendsto_maximalIntegralCurve_neg_mgradient_sphereHeight (hx : x ≠ v) :
     Tendsto (maximalIntegralCurve (-mgradient (𝓡 n) (sphereHeight v)) x) atTop (𝓝 (-v)) := by
   have : FiniteDimensional ℝ E := .of_fact_finrank_eq_succ n
-  have hcont := (contMDiff_sphereHeight (n := n) (m := 0) v).continuous
+  have hcont := continuous_sphereHeight v
   obtain ⟨p, hp, hconv⟩ :=
     (isMorse_sphereHeight (n := n) v).exists_tendsto_maximalIntegralCurve_neg_mgradient
       hcont.isProperMap (isCompact_range hcont).bddBelow x
@@ -173,6 +178,30 @@ theorem not_tendsto_maximalIntegralCurve_neg_mgradient_sphereHeight_self (hx : x
     ¬Tendsto (maximalIntegralCurve (-mgradient (𝓡 n) (sphereHeight v)) x) atTop (𝓝 v) :=
   fun h ↦ ne_neg_of_mem_unit_sphere ℝ v
     (tendsto_nhds_unique h (tendsto_maximalIntegralCurve_neg_mgradient_sphereHeight hx))
+
+/-- **Forward trajectories of the height function converge to the south pole.** For any `C¹`
+Riemannian metric on the sphere, a curve solving the equation of `-grad h` on `[0, ∞)`, with a
+one-sided derivative at `0`, converges to the south pole unless it starts at the north pole. -/
+theorem _root_.IsMIntegralCurveOn.tendsto_neg_mgradient_sphereHeight {γ : ℝ → sphere (0 : E) 1}
+    (hγ : IsMIntegralCurveOn γ (-mgradient (𝓡 n) (sphereHeight v)) (Ici 0)) (h0 : γ 0 ≠ v) :
+    Tendsto γ atTop (𝓝 (-v)) := by
+  have hf : ContMDiff (𝓡 n) 𝓘(ℝ) 2 (sphereHeight v) := contMDiff_sphereHeight v
+  -- A curve meeting the critical point `v` at time `1` would be constant at `v` on `[0, ∞)`.
+  have h1 : γ 1 ≠ v := fun h ↦ h0 <| by
+    rw [hγ.apply_eq_of_mem_criticalPoints_neg_mgradient hf zero_le_one
+      (by rw [h, criticalPoints_sphereHeight]; exact mem_insert v _) le_rfl, h]
+  exact (hγ.tendsto_maximalIntegralCurve_iff (contMDiff_neg_mgradient_one hf) one_pos).1
+    (tendsto_maximalIntegralCurve_neg_mgradient_sphereHeight h1)
+
+/-- **The north pole is the limit of no forward trajectory starting elsewhere.** For any `C¹`
+Riemannian metric on the sphere, a curve solving the equation of `-grad h` on `[0, ∞)` which does
+not start at the north pole does not converge to it. -/
+theorem _root_.IsMIntegralCurveOn.not_tendsto_neg_mgradient_sphereHeight_self
+    {γ : ℝ → sphere (0 : E) 1}
+    (hγ : IsMIntegralCurveOn γ (-mgradient (𝓡 n) (sphereHeight v)) (Ici 0)) (h0 : γ 0 ≠ v) :
+    ¬Tendsto γ atTop (𝓝 v) :=
+  fun h ↦ ne_neg_of_mem_unit_sphere ℝ v
+    (tendsto_nhds_unique h (hγ.tendsto_neg_mgradient_sphereHeight h0))
 
 /-- **Crossing a band for the degenerate function `h - h³ / 3`.** The critical points of
 `f = h - h³ / 3` are the two poles, with critical values `2 / 3` and `-2 / 3`; in positive
@@ -207,14 +236,6 @@ end AnyMetric
 /-! ### The round metric -/
 
 section Round
-
-/-- The round metric is in particular `C¹`. -/
-private theorem isContMDiffRiemannianBundle_one_sphere :
-    IsContMDiffRiemannianBundle (𝓡 n) 1 (EuclideanSpace ℝ (Fin n))
-      (fun y : sphere (0 : E) 1 ↦ TangentSpace (𝓡 n) y) :=
-  IsContMDiffRiemannianBundle.of_le le_top
-
-attribute [local instance] isContMDiffRiemannianBundle_one_sphere
 
 /-- For the round metric, the gradient of the height function has squared length `1 - h²`. -/
 theorem norm_mgradient_sphereHeight_sq (v y : sphere (0 : E) 1) :
@@ -488,10 +509,9 @@ private theorem flowOf_neg_mgradient_sphereHeight_flowOf_neg (t : ℝ) (y : sphe
 private theorem flowOf_neg_mgradient_sphereHeight_eq_self (hx : x = v ∨ x = -v) (t : ℝ) :
     flowOf (-mgradient (𝓡 n) (sphereHeight v)) t x = x := by
   have : FiniteDimensional ℝ E := .of_fact_finrank_eq_succ n
-  refine flowOf_eq_self_of_eq_zero
-    (contMDiff_neg_mgradient_one (contMDiff_sphereHeight (n := n) v)) ?_ t
-  rwa [Pi.neg_apply, neg_eq_zero, mgradient_eq_zero_iff, ← mem_criticalPoints,
-    criticalPoints_sphereHeight]
+  exact flowOf_eq_self_of_eq_zero
+    (contMDiff_neg_mgradient_one (contMDiff_sphereHeight (n := n) v))
+    (neg_mgradient_eq_zero_of_mem_criticalPoints (by rwa [criticalPoints_sphereHeight])) t
 
 /-- **The height along a trajectory, for the round metric.** If `x` is neither pole, then at every
 time `t` the trajectory of `-grad h` through `x` has height `tanh (artanh (h x) - t)`: along it,

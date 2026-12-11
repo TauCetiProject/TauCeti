@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Dynamics.TwistMap.OpenStrip
+public import TauCeti.Dynamics.TwistMap.OpenStrip.Basic
 public import TauCeti.Geometry.Symplectic.Annulus.TwistBand
 
 /-!

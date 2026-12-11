@@ -60,6 +60,7 @@ with passing to the opposite algebra, and composes in stages:
 * `TauCeti.ScalarAut.toAlgAut` and `TauCeti.ScalarAut.instMulSemiringAction`: scalar
   automorphisms act on a scalar extension through its scalar factor, by algebra automorphisms.
 * `TauCeti.ScalarAut.toAlgAut_apply`: this algebra automorphism is the linear map `σ ⊗ id`.
+* `AlgHom.scalarConj`: conjugation of maps between scalar extensions.
 * `TauCeti.ScalarAut.baseChangeMap_smul`: scalar extension of an algebra map is equivariant for
   scalar automorphisms.
 * `TauCeti.Algebra.TensorProduct.baseChangeSemilinearAction`: the semilinear ring-automorphism
@@ -319,7 +320,6 @@ The underlying linear equivalence is `TensorProduct.AlgebraTensorModule.cancelBa
 Unlike `Algebra.TensorProduct.cancelBaseChange`, this allows noncommutative `A`. -/
 def baseChangeTowerAlgEquiv : M ⊗[L] (L ⊗[K] A) ≃ₐ[M] M ⊗[K] A :=
   (AlgEquiv.ofLinearEquiv (_root_.TensorProduct.AlgebraTensorModule.cancelBaseChange K L M M A).symm
-    (by simp [Algebra.TensorProduct.one_def])
     (LinearMap.map_mul_of_map_mul_tmul fun _ _ _ _ ↦ by simp)).symm
 
 /-- The linear equivalence underlying the scalar-extension tower comparison is tensor
@@ -423,18 +423,24 @@ theorem smul_tmul (σ : L ≃ₐ[K] L) (a : L) (x : A) :
     σ • (a ⊗ₜ[K] x) = σ a ⊗ₜ[K] x := by
   rw [TensorProduct.smul_tmul', AlgEquiv.smul_def]
 
+/-- The scalar-factor action is additive. This is `smul_add` stated with the tensor product's own
+`SMul` instance: since Mathlib c3e54abe, `simp` and `rw` no longer unify that instance with the one
+`smul_add` produces through `DistribSMul`. -/
+theorem smul_add_tensor (σ : L ≃ₐ[K] L) (x y : L ⊗[K] A) : σ • (x + y) = σ • x + σ • y :=
+  smul_add σ x y
+
 /-- The scalar-factor action is semilinear for the corresponding automorphism of `L`. -/
 theorem smul_smulₛₗ (σ : L ≃ₐ[K] L) (a : L) (x : L ⊗[K] A) :
     σ • (a • x) = σ a • σ • x := by
   induction x using TensorProduct.inductionOn with
-  | add x y hx hy => simp [smul_add, hx, hy]
+  | add x y hx hy => simp [smul_add, smul_add_tensor, hx, hy]
   | tmul b x => simp [TensorProduct.smul_tmul']
 
 /-- The scalar action as a semilinear map over `L`. -/
 noncomputable def semilinearMap (σ : L ≃ₐ[K] L) :
     L ⊗[K] A →ₛₗ[σ.toRingHom] L ⊗[K] A where
   toFun x := σ • x
-  map_add' := smul_add σ
+  map_add' := smul_add_tensor σ
   map_smul' := smul_smulₛₗ (A := A) σ
 
 /-- The semilinear scalar map agrees pointwise with the scalar action. -/
@@ -448,7 +454,7 @@ equivariance of maps between scalar extensions is stated. -/
 theorem tensorProductMap_eq_smul (σ : L ≃ₐ[K] L) (x : L ⊗[K] A) :
     TensorProduct.map σ.toLinearMap LinearMap.id x = σ • x := by
   induction x using TensorProduct.inductionOn with
-  | add x y hx hy => rw [map_add, hx, hy, smul_add]
+  | add x y hx hy => rw [map_add, hx, hy, smul_add_tensor]
   | tmul a x => rw [TensorProduct.map_tmul, smul_tmul, AlgEquiv.toLinearMap_apply,
       LinearMap.id_apply]
 
@@ -459,7 +465,7 @@ theorem map_smul_eq_of_forall_one_tmul {M : Type*} [AddCommMonoid M] [Module L M
     (hF : ∀ a : A, g (F (1 ⊗ₜ a)) = F (1 ⊗ₜ a)) (x : L ⊗[K] A) :
     F (σ • x) = g (F x) := by
   induction x using TensorProduct.inductionOn with
-  | add x y hx hy => rw [smul_add, map_add, map_add, map_add, hx, hy]
+  | add x y hx hy => rw [smul_add_tensor, map_add, map_add, map_add, hx, hy]
   | tmul c a =>
     rw [smul_tmul, TensorProduct.tmul_eq_smul_one_tmul, TensorProduct.tmul_eq_smul_one_tmul c,
       map_smul, map_smul, map_smulₛₗ, hF, RingEquiv.toRingHom_eq_coe,
@@ -561,6 +567,69 @@ end SemilinearAction
 end Algebra.TensorProduct
 
 end TauCeti
+
+namespace AlgHom
+
+open scoped TensorProduct
+open TauCeti.ScalarAut
+
+variable {k K A B : Type*} [CommSemiring k] [CommSemiring K] [Algebra k K]
+  [Semiring A] [Semiring B] [Algebra k A] [Algebra k B]
+
+/-- Conjugate a morphism between scalar extensions by a scalar automorphism. -/
+noncomputable def scalarConj (f : K ⊗[k] A →ₐ[K] K ⊗[k] B)
+    (σ : K ≃ₐ[k] K) : K ⊗[k] A →ₐ[K] K ⊗[k] B :=
+  AlgHom.liftEquiv k K A _ <|
+    (toAlgAut σ).toAlgHom.comp ((AlgHom.liftEquiv k K A _).symm f)
+
+/-- On a pure tensor, scalar conjugation transports the value on the original algebra. -/
+@[simp]
+theorem scalarConj_tmul (f : K ⊗[k] A →ₐ[K] K ⊗[k] B) (σ : K ≃ₐ[k] K)
+    (s : K) (a : A) :
+    f.scalarConj σ (s ⊗ₜ a) = s • σ • f (1 ⊗ₜ a) := by
+  simp only [scalarConj, AlgHom.liftEquiv_tmul, AlgHom.comp_apply,
+    AlgHom.liftEquiv_symm_apply, AlgEquiv.coe_toAlgHom]
+  exact congrArg (s • ·) (smul_def σ (f (1 ⊗ₜ a))).symm
+
+/-- Scalar conjugation applies the inverse automorphism on the input and the automorphism
+on the output. -/
+theorem scalarConj_apply (f : K ⊗[k] A →ₐ[K] K ⊗[k] B) (σ : K ≃ₐ[k] K)
+    (x : K ⊗[k] A) :
+    f.scalarConj σ x = σ • f (σ⁻¹ • x) := by
+  induction x using TensorProduct.inductionOn with
+  | tmul s a =>
+    rw [scalarConj_tmul, smul_tmul,
+      TensorProduct.tmul_eq_smul_one_tmul (σ⁻¹ s) a, map_smul, smul_smulₛₗ]
+    simp
+  | add x y hx hy =>
+    simp only [map_add, smul_add_tensor, hx, hy]
+
+/-- The identity scalar automorphism fixes each morphism. -/
+@[simp]
+theorem scalarConj_one (f : K ⊗[k] A →ₐ[K] K ⊗[k] B) : f.scalarConj 1 = f := by
+  apply AlgHom.ext
+  intro x
+  rw [scalarConj_apply, inv_one]
+  exact (one_smul (K ≃ₐ[k] K) _).trans (congrArg f (one_smul (K ≃ₐ[k] K) x))
+
+/-- The product of scalar automorphisms acts by successive scalar conjugation. -/
+theorem scalarConj_mul (f : K ⊗[k] A →ₐ[K] K ⊗[k] B) (σ τ : K ≃ₐ[k] K) :
+    f.scalarConj (σ * τ) = (f.scalarConj τ).scalarConj σ := by
+  apply AlgHom.ext
+  intro x
+  simp only [scalarConj_apply, mul_inv_rev]
+  exact (mul_smul σ τ _).trans (congrArg (fun y ↦ σ • τ • f y) (mul_smul τ⁻¹ σ⁻¹ x))
+
+/-- Scalar conjugation commutes with composition of morphisms. -/
+theorem scalarConj_comp {C : Type*} [Semiring C] [Algebra k C]
+    (g : K ⊗[k] B →ₐ[K] K ⊗[k] C) (f : K ⊗[k] A →ₐ[K] K ⊗[k] B) (σ : K ≃ₐ[k] K) :
+    (g.comp f).scalarConj σ = (g.scalarConj σ).comp (f.scalarConj σ) := by
+  apply AlgHom.ext
+  intro x
+  simp only [scalarConj_apply, comp_apply]
+  exact congrArg (fun y ↦ σ • g y) (inv_smul_smul σ (f (σ⁻¹ • x))).symm
+
+end AlgHom
 
 /-! The right-factor action lives in Mathlib's root `Algebra.TensorProduct` namespace, since its
 API is stated about the Mathlib type `A ⊗[K] L`. -/

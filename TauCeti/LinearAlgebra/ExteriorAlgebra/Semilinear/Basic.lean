@@ -22,10 +22,14 @@ homomorphism `⋀[R] M →+* ⋀[R'] M'` extending `a` on scalars and `f` on deg
 * `ExteriorAlgebra.ringHom_ext`: specialization of `CliffordAlgebra.ringHom_ext` to
   `ExteriorAlgebra R M` in terms of `ExteriorAlgebra.ι R`.
 * `ExteriorAlgebra.semilinearMap`, `ExteriorAlgebra.semilinearMap_algebraMap`,
-  `ExteriorAlgebra.semilinearMap_ι`, `ExteriorAlgebra.semilinearMap_smul`,
+  `ExteriorAlgebra.semilinearMap_ι`, `ExteriorAlgebra.semilinearMap_ιMulti`,
+  `ExteriorAlgebra.semilinearMap_smul`,
+  `ExteriorAlgebra.semilinearMapLinear`, `ExteriorAlgebra.semilinearMapLinear_apply`,
   `ExteriorAlgebra.semilinearMap_linearMap`, `ExteriorAlgebra.semilinearMap_id`,
   `ExteriorAlgebra.semilinearMap_comp`, `ExteriorAlgebra.semilinearMap_comp_apply`,
   `ExteriorAlgebra.map_semilinearMap`,
+  `ExteriorAlgebra.semilinearMap_map`,
+  `ExteriorAlgebra.semilinearMap_map_smul`,
   `ExteriorAlgebra.semilinearMap_involute`,
   `ExteriorAlgebra.algebraMapInv_semilinearMap`: semilinear functoriality of
   `ExteriorAlgebra` and its compatibility with `ExteriorAlgebra.map`, identity, composition,
@@ -92,11 +96,30 @@ theorem semilinearMap_ι (f : M →ₛₗ[a] M') (v : M) :
     semilinearMap f (ExteriorAlgebra.ι R v) = ExteriorAlgebra.ι R' (f v) := by
   simp [semilinearMap]
 
+/-- `ExteriorAlgebra.semilinearMap f` commutes with `ExteriorAlgebra.ιMulti`. -/
+@[simp]
+theorem semilinearMap_ιMulti (f : M →ₛₗ[a] M') (n : ℕ) (v : Fin n → M) :
+    semilinearMap f (ιMulti R n v) = ιMulti R' n (f ∘ v) := by
+  simp only [ιMulti_apply, map_list_prod, List.map_ofFn, Function.comp_def, semilinearMap_ι]
+
 /-- `semilinearMap f` is `a`-semilinear on scalar multiplication. -/
 @[simp]
 theorem semilinearMap_smul (f : M →ₛₗ[a] M') (r : R) (x : ExteriorAlgebra R M) :
     semilinearMap f (r • x) = a r • semilinearMap f x := by
   rw [Algebra.smul_def, map_mul, semilinearMap_algebraMap, ← Algebra.smul_def]
+
+/-- `semilinearMap f` bundled as an `a`-semilinear map
+`ExteriorAlgebra R M →ₛₗ[a] ExteriorAlgebra R' M'`. -/
+noncomputable def semilinearMapLinear (f : M →ₛₗ[a] M') :
+    ExteriorAlgebra R M →ₛₗ[a] ExteriorAlgebra R' M' where
+  toFun := semilinearMap f
+  map_add' := map_add (semilinearMap f)
+  map_smul' := semilinearMap_smul f
+
+/-- `semilinearMapLinear f` acts as `semilinearMap f`. -/
+@[simp]
+theorem semilinearMapLinear_apply (f : M →ₛₗ[a] M') (x : ExteriorAlgebra R M) :
+    semilinearMapLinear f x = semilinearMap f x := by rfl
 
 /-- Composition law for `semilinearMap` on two composable semilinear maps. -/
 theorem semilinearMap_comp {R'' : Type u₃} {M'' : Type v₃} [CommRing R''] [AddCommGroup M'']
@@ -160,6 +183,23 @@ variable {R : Type u₁} {R' : Type u₂} {M : Type v₁} {M' : Type v₂} {M'' 
 theorem map_semilinearMap (g : M' →ₗ[R'] M'') (f : M →ₛₗ[a] M') (x : ExteriorAlgebra R M) :
     ExteriorAlgebra.map g (semilinearMap f x) = semilinearMap (g ∘ₛₗ f) x := by
   simpa [semilinearMap_linearMap] using (semilinearMap_comp_apply g f x).symm
+
+/-- Precomposing `semilinearMap f` with `ExteriorAlgebra.map g` gives `semilinearMap (f ∘ₛₗ g)`. -/
+@[simp]
+theorem semilinearMap_map {M₁ : Type v₃} [AddCommGroup M₁] [Module R M₁]
+    (f : M₁ →ₛₗ[a] M') (g : M →ₗ[R] M₁) (x : ExteriorAlgebra R M) :
+    semilinearMap f (ExteriorAlgebra.map g x) = semilinearMap (f ∘ₛₗ g) x := by
+  simpa [semilinearMap_linearMap] using (semilinearMap_comp_apply f g x).symm
+
+/-- For any semilinear map `f : M →ₛₗ[a] M'`, `semilinearMap f` intertwines module scaling
+`ExteriorAlgebra.map (r • LinearMap.id)` with `ExteriorAlgebra.map (a r • LinearMap.id)`. -/
+theorem semilinearMap_map_smul (f : M →ₛₗ[a] M') (r : R) (x : ExteriorAlgebra R M) :
+    semilinearMap f (ExteriorAlgebra.map (r • LinearMap.id) x) =
+      ExteriorAlgebra.map (a r • LinearMap.id) (semilinearMap f x) := by
+  rw [semilinearMap_map, map_semilinearMap]
+  congr 2
+  ext m
+  simp
 
 end LinearComp
 

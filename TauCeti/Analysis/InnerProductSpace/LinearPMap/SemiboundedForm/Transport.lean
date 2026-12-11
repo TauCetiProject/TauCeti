@@ -119,7 +119,7 @@ def restrictFormSpaceIsometry :
     fun x y ↦ by
       obtain ⟨u, rfl⟩ := ((q.restrict W hW).toFormSpace (hα.restrict hW)).surjective x
       obtain ⟨v, rfl⟩ := ((q.restrict W hW).toFormSpace (hα.restrict hW)).surjective y
-      simp only [LinearMap.coe_comp, Function.comp_apply, LinearEquiv.coe_coe,
+      simp only [LinearMap.coe_comp, Function.comp_apply, LinearEquiv.coe_toLinearMap,
         LinearEquiv.symm_apply_apply, inner_toFormSpace, shiftedInner_def, restrict_form_apply,
         coe_restrictInclusion]
 
@@ -128,7 +128,7 @@ theorem restrictFormSpaceIsometry_toFormSpace (u : (q.restrict W hW).domain) :
     q.restrictFormSpaceIsometry hW hα ((q.restrict W hW).toFormSpace (hα.restrict hW) u) =
       q.toFormSpace hα (q.restrictInclusion W hW u) := by
   simp only [restrictFormSpaceIsometry, LinearMap.coe_isometryOfInner, LinearMap.coe_comp,
-    Function.comp_apply, LinearEquiv.coe_coe, LinearEquiv.symm_apply_apply]
+    Function.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply]
 
 /-- The isometry of form spaces does not change the underlying vector of the form domain. -/
 @[simp]

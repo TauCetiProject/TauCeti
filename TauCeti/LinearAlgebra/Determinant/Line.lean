@@ -19,8 +19,11 @@ import TauCeti.LinearAlgebra.Determinant.Basic
 The *determinant line* of a module `V` of rank `n` is its top exterior power `⋀ⁿ V`
 (`TauCeti.detLine`). For a finite free module it is free of rank one. A linear isomorphism
 `e : V ≃ W` induces an isomorphism of determinant lines sending `v₁ ∧ ⋯ ∧ vₙ` to
-`e v₁ ∧ ⋯ ∧ e vₙ` (`LinearEquiv.detLineCongr`), functorially. A module of rank zero has determinant
-line canonically `R`, the empty wedge product going to `1`
+`e v₁ ∧ ⋯ ∧ e vₙ` (`LinearEquiv.detLineCongr`), functorially. More generally, any linear map
+`f : V → W` between modules of the same rank induces `det f : det V → det W` by the
+exterior-power functor (`LinearMap.detLineMap`), with no scalar chosen; between
+finite-dimensional spaces over a field it is bijective exactly when `f` is. A module of rank zero
+has determinant line canonically `R`, the empty wedge product going to `1`
 (`TauCeti.detLineEquivOfFinrankEqZero`).
 
 The determinant line of a linear map `f : M → N` is
@@ -52,9 +55,15 @@ of the real deformation operator, by this sign. This application to charge conju
 Seiberg–Witten theory follows [Taubes, *SW ⇒ Gr*] and [Morgan, *The Seiberg–Witten equations*];
 the linear algebra itself is standard.
 
+An isomorphism between modules with bases `b` and `b'` sends the exterior product of `b` to the
+determinant of its matrix in these bases times the exterior product of `b'`
+(`LinearEquiv.detLineCongr_eq_det_toMatrix_smul`).
+
 ## Main definitions
 
 * `TauCeti.detLine R V`: the top exterior power `⋀[R]^(finrank R V) V`.
+* `LinearMap.detLineMap f h`: the map `det V → det W` induced by `f : V →ₗ[R] W` when
+  `h : dim V = dim W`.
 * `LinearEquiv.detLineCongr`: the isomorphism of determinant lines induced by `V ≃ₗ[R] W`.
 * `TauCeti.detLineEquivOfFinrankEqZero`: the determinant line of a rank-zero module is `R`.
 * `LinearMap.detLine f`: the determinant line `det (ker f) ⊗ (det (N ⧸ range f))^*` of `f`.
@@ -77,16 +86,30 @@ the linear algebra itself is standard.
   is not finite, by the `finrank = 0` convention).
 * `TauCeti.instInvertibleDetLine`: the determinant line of a finite free module is an invertible
   module.
+* `TauCeti.ι_mul_coe_detLine_eq_zero`: a vector times an element of `det M` vanishes in the
+  exterior algebra of a finite free module `M`, and so do their images under any linear map
+  (`TauCeti.map_ι_mul_map_coe_detLine_eq_zero`).
 * `TauCeti.exists_detLine_coe_eq_ιMulti`: an exterior product of `dim V` vectors, counted through
   any `n = dim V`, is an element of `det V`; over a field, for independent vectors it is a nonzero
   element at which some functional is `1` (`TauCeti.exists_detLine_coe_eq_ιMulti_and_apply_eq_one`).
 * `TauCeti.exteriorPower.alternatingMapLinearEquiv_bijective`: over a field, a nonzero alternating
   `n`-form on an `n`-dimensional space with values in a line induces an isomorphism of the top
   exterior power onto the line.
+* `LinearMap.detLineMap_id`, `LinearMap.detLineMap_comp`: functoriality of the induced maps;
+  `LinearEquiv.detLineMap_toLinearMap`: for an isomorphism it is `LinearEquiv.detLineCongr`.
+* `LinearMap.detLineMap_eq_det_toMatrix_smul`: the determinant of the matrix of `f` is the scalar
+  by which `det f` relates exterior products of bases.
+* `LinearMap.detLineMap_apply_eq_det_smul`: an endomorphism acts on the determinant line by its
+  determinant.
+* `LinearMap.detLineMap_bijective_iff`: for finite-dimensional spaces over a field, `det f` is
+  bijective iff `f` is.
 * `LinearEquiv.detLineCongr_refl`, `LinearEquiv.detLineCongr_trans`,
   `LinearEquiv.detLineCongr_symm`: the induced isomorphisms are functorial.
 * `LinearEquiv.detLineCongr_apply_eq_det_smul`: an automorphism acts on the determinant line by
   its determinant.
+* `LinearEquiv.rTensor_detLineCongr_apply_eq_det_smul`: two isomorphisms `V ≃ W` induce
+  isomorphisms of determinant lines, tensored with any module, differing by the determinant of the
+  change.
 * `LinearEquiv.detLineCongr_neg_apply`: negation acts on the determinant line by
   `(-1) ^ finrank R V`.
 * `LinearEquiv.detLineCongr_symm_dualMap_apply_eq_det_symm_smul`,
@@ -94,6 +117,9 @@ the linear algebra itself is standard.
   the determinant line, and on the dual factor of `X ⊗ (det W)^*`, by `det e⁻¹`.
 * `LinearEquiv.tensorProductCongr_detLineCongr_apply_eq_det_smul`: automorphisms `e` of `V` and
   `e'` of `W` act on `det V ⊗ (det W)^*` by `det e * (det e')⁻¹`.
+* `LinearEquiv.tensorProductCongr_detLineCongr_symm`,
+  `LinearEquiv.tensorProductCongr_detLineCongr_trans`: the transport of `det V ⊗ (det W)^*` along
+  isomorphisms of `V` and of `W` is functorial.
 * `LinearMap.finrank_detLine`: the determinant line of a linear map between vector spaces has
   dimension one (for an infinite-dimensional kernel or cokernel, by the `finrank = 0`
   convention).
@@ -104,10 +130,14 @@ the linear algebra itself is standard.
 * `LinearMap.detLineCongrOfEq_rfl`, `LinearMap.detLineCongrOfEq_trans` and
   `LinearMap.detLineCongrOfEq_symm`: the identifications of the determinant lines of equal maps are
   functorial.
+* `LinearMap.detLineCongrOfEq_apply_detLineCongrOfEq`: identifying there and back is the identity.
 * `LinearMap.detLineEquivOfBijective_detLineCongrOfEq`: for equal bijective maps, that
   identification commutes with the identifications of the determinant lines with the scalars.
-* `LinearMap.detLineCongrOfEq_detLineCongr`: transport along commuting squares commutes with the
-  identifications of the determinant lines of equal maps.
+* `LinearMap.detLineCongrOfEq_detLineCongr`, and `LinearMap.map_detLineCongrOfEq_map_detLineCongr`
+  for orientations: transport along commuting squares commutes with the identifications of the
+  determinant lines of equal maps.
+* `LinearMap.detLineCongr_congr`: transport along a commuting square depends only on its
+  isomorphisms.
 * `LinearMap.detLineCongr_apply_eq_det_smul`: automorphisms of source and target act on the
   determinant line by the determinant on the kernel times the inverse determinant on the cokernel.
 * `LinearMap.detLineCongr_apply_of_forall_eq_smul`: multiplication by a unit `c` on source and
@@ -119,6 +149,9 @@ the linear algebra itself is standard.
   functorial.
 * `LinearMap.detLineEquivOfBijective_detLineCongrKerCoker`: for bijective maps, the isomorphism
   induced by isomorphisms of kernels and cokernels respects the trivializations.
+* `LinearMap.detLineEquivOfSurjective_detLineCongr` and
+  `LinearMap.detLineCongr_detLineEquivOfSurjective_symm`: for surjective maps, transport along a
+  commuting square is transport of the kernel lines.
 
 ## References
 
@@ -163,6 +196,25 @@ instance instInvertibleDetLine [Module.Free R V] [Module.Finite R V] :
     Module.Invertible R (detLine R V) :=
   exteriorPower.invertible_of_rankAtStalk_eq fun p ↦ by simp
 
+/-- A vector times an element of the top exterior power `det M` of a finite free module vanishes in
+the exterior algebra of `M`, since it lies in the exterior power of degree `dim M + 1`. -/
+theorem ι_mul_coe_detLine_eq_zero {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
+    [Module.Free R M] [Module.Finite R M] (m : M) (a : detLine R M) :
+    ExteriorAlgebra.ι R m * (a : ExteriorAlgebra R M) = 0 := by
+  have hmem : ExteriorAlgebra.ι R m * (a : ExteriorAlgebra R M) ∈ ⋀[R]^(1 + finrank R M) M :=
+    SetLike.GradedMul.mul_mem (ExteriorAlgebra.ι_mem_exteriorPower_one m) a.property
+  exact congrArg Subtype.val
+    (exteriorPower.eq_zero_of_finrank_lt _ (by omega) ⟨_, hmem⟩ : (⟨_, hmem⟩ : ⋀[R]^_ M) = 0)
+
+/-- The images under a linear map `φ : M → N` of a vector and of an element of the top exterior
+power `det M` of a finite free module multiply to zero in the exterior algebra of `N`. -/
+theorem map_ι_mul_map_coe_detLine_eq_zero {R M N : Type*} [CommRing R] [AddCommGroup M]
+    [Module R M] [Module.Free R M] [Module.Finite R M] [AddCommGroup N] [Module R N]
+    (φ : M →ₗ[R] N) (m : M) (a : detLine R M) :
+    ExteriorAlgebra.map φ (ExteriorAlgebra.ι R m) *
+      ExteriorAlgebra.map φ (a : ExteriorAlgebra R M) = 0 := by
+  rw [← map_mul, ι_mul_coe_detLine_eq_zero, map_zero]
+
 namespace exteriorPower
 
 variable {K : Type*} [Field K] {V W : Type*} [AddCommGroup V] [Module K V]
@@ -188,6 +240,90 @@ end exteriorPower
 
 end TauCeti
 
+namespace LinearMap
+
+open TauCeti
+
+variable {R : Type*} [CommRing R] {V W U : Type*} [AddCommGroup V] [Module R V]
+  [AddCommGroup W] [Module R W] [AddCommGroup U] [Module R U]
+
+/-- The map of determinant lines `det V → det W` induced by a linear map `f : V → W` between
+modules of the same rank: the exterior-power functor applied to `f`, sending `v₁ ∧ ⋯ ∧ vₙ` to
+`f v₁ ∧ ⋯ ∧ f vₙ` (`LinearMap.detLineMap_ιMulti`). For an isomorphism it is
+`LinearEquiv.detLineCongr` (`LinearEquiv.detLineMap_toLinearMap`). -/
+def detLineMap (f : V →ₗ[R] W) (h : finrank R V = finrank R W) :
+    detLine R V →ₗ[R] detLine R W :=
+  (LinearEquiv.ofEq _ _ (congrArg (⋀[R]^· W) h)).toLinearMap ∘ₗ exteriorPower.map _ f
+
+/-- Under the inclusion of determinant lines into exterior algebras, `LinearMap.detLineMap` is the
+algebra map induced by `f`. -/
+@[simp]
+theorem coe_detLineMap (f : V →ₗ[R] W) (h : finrank R V = finrank R W) (x : detLine R V) :
+    (f.detLineMap h x : ExteriorAlgebra R W) = ExteriorAlgebra.map f x := by
+  rw [detLineMap, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.coe_ofEq_apply]
+  exact exteriorPower.coe_map _ x
+
+/-- `LinearMap.detLineMap` sends `v₁ ∧ ⋯ ∧ vₙ` to `f v₁ ∧ ⋯ ∧ f vₙ`, with the family reindexed
+along `dim V = dim W` by `Fin.cast h.symm`. -/
+@[simp]
+theorem detLineMap_ιMulti (f : V →ₗ[R] W) (h : finrank R V = finrank R W)
+    (v : Fin (finrank R V) → V) :
+    f.detLineMap h (exteriorPower.ιMulti R _ v) =
+      exteriorPower.ιMulti R _ (f ∘ v ∘ Fin.cast h.symm) := by
+  rw [detLineMap, LinearMap.comp_apply, exteriorPower.map_apply_ιMulti,
+    LinearEquiv.coe_toLinearMap, exteriorPower.ofEq_ιMulti h, Function.comp_assoc]
+
+/-- `LinearMap.detLineMap` sends an element of the determinant line given in the exterior algebra
+as the exterior product of a family `v` to the exterior product of the image of `v`. Unlike
+`LinearMap.detLineMap_ιMulti`, `v` may be indexed by any `Fin n` with `n = dim V`, and no
+`Fin.cast` renumbering appears. -/
+theorem coe_detLineMap_of_coe_eq_ιMulti (f : V →ₗ[R] W) (h : finrank R V = finrank R W)
+    {x : detLine R V} {n : ℕ} {v : Fin n → V}
+    (hx : (x : ExteriorAlgebra R V) = ExteriorAlgebra.ιMulti R n v) :
+    (f.detLineMap h x : ExteriorAlgebra R W) = ExteriorAlgebra.ιMulti R n (f ∘ v) := by
+  rw [coe_detLineMap, hx, ExteriorAlgebra.map_apply_ιMulti]
+
+/-- **Functoriality of determinant lines, identity**: the identity of `V` induces the identity of
+`det V`. -/
+@[simp]
+theorem detLineMap_id : (LinearMap.id : V →ₗ[R] V).detLineMap rfl = LinearMap.id := by
+  ext x
+  simp
+
+/-- **Functoriality of determinant lines, composition**: `det (g ∘ f) = det g ∘ det f`, for the
+rank equality `dim V = dim U` composed from those of `f` and `g`. -/
+theorem detLineMap_comp (g : W →ₗ[R] U) (f : V →ₗ[R] W) (hg : finrank R W = finrank R U)
+    (hf : finrank R V = finrank R W) :
+    (g ∘ₗ f).detLineMap (hf.trans hg) = g.detLineMap hg ∘ₗ f.detLineMap hf := by
+  refine LinearMap.ext fun x => Subtype.ext ?_
+  rw [LinearMap.comp_apply, coe_detLineMap, coe_detLineMap, coe_detLineMap,
+    ← ExteriorAlgebra.map_comp_map, AlgHom.comp_apply]
+
+/-- **The determinant of a map relates the exterior products of bases**: `det f` sends the
+exterior product of a basis `b` of `V` to the determinant of the matrix of `f` in the bases `b`
+and `b'`, times the exterior product of the basis `b'` of `W`. -/
+theorem detLineMap_eq_det_toMatrix_smul {n : ℕ} (f : V →ₗ[R] W) (h : finrank R V = finrank R W)
+    (b : Basis (Fin n) R V) (b' : Basis (Fin n) R W) {x : detLine R V}
+    (hx : (x : ExteriorAlgebra R V) = ExteriorAlgebra.ιMulti R n b) {y : detLine R W}
+    (hy : (y : ExteriorAlgebra R W) = ExteriorAlgebra.ιMulti R n b') :
+    f.detLineMap h x = (LinearMap.toMatrix b b' f).det • y := by
+  refine Subtype.ext ?_
+  have h' := congrArg Subtype.val (b'.exteriorPower_ιMulti_eq_det_smul (f ∘ b))
+  simp only [Submodule.coe_smul, exteriorPower.ιMulti_apply_coe] at h'
+  rw [coe_detLineMap_of_coe_eq_ιMulti f h hx, Submodule.coe_smul, hy, h', Basis.det_apply,
+    LinearMap.toMatrix_eq_basisToMatrix]
+
+/-- An endomorphism of a free module acts on its determinant line by multiplication by its
+determinant. -/
+theorem detLineMap_apply_eq_det_smul [Module.Free R V] (f : V →ₗ[R] V)
+    (h : finrank R V = finrank R V) (x : detLine R V) :
+    f.detLineMap h x = LinearMap.det f • x := by
+  refine Subtype.ext ?_
+  rw [coe_detLineMap, ← exteriorPower.coe_map, LinearMap.map_exteriorPower_finrank_eq_det_smul]
+  simp
+
+end LinearMap
+
 namespace LinearEquiv
 
 open TauCeti
@@ -196,24 +332,35 @@ variable {R : Type*} [CommRing R] {V W U : Type*} [AddCommGroup V] [Module R V]
   [AddCommGroup W] [Module R W] [AddCommGroup U] [Module R U]
 
 /-- The isomorphism of determinant lines `det V ≃ det W` induced by a linear isomorphism
-`e : V ≃ W`. It sends `v₁ ∧ ⋯ ∧ vₙ` to `e v₁ ∧ ⋯ ∧ e vₙ` (`LinearEquiv.detLineCongr_ιMulti`). -/
+`e : V ≃ W`. It sends `v₁ ∧ ⋯ ∧ vₙ` to `e v₁ ∧ ⋯ ∧ e vₙ` (`LinearEquiv.detLineCongr_ιMulti`). As a
+linear map it is `LinearMap.detLineMap` (`LinearEquiv.detLineMap_toLinearMap`). -/
 def detLineCongr (e : V ≃ₗ[R] W) : detLine R V ≃ₗ[R] detLine R W :=
   (e.exteriorPower _).trans (LinearEquiv.ofEq _ _ (congrArg (⋀[R]^· W) e.finrank_eq))
+
+/-- For an isomorphism, the induced map of determinant lines is `LinearEquiv.detLineCongr`. -/
+@[simp]
+theorem detLineMap_toLinearMap (e : V ≃ₗ[R] W) (h : finrank R V = finrank R W) :
+    e.toLinearMap.detLineMap h = (detLineCongr e).toLinearMap := by
+  rw [LinearMap.detLineMap, detLineCongr, LinearEquiv.coe_trans, exteriorPower_toLinearMap]
+
+/-- The function underlying `LinearEquiv.detLineCongr e` is that of `LinearMap.detLineMap` applied
+to `e`, so the `LinearMap.detLineMap` lemmas apply to it. -/
+theorem coe_detLineCongr_eq_detLineMap (e : V ≃ₗ[R] W) :
+    ⇑(detLineCongr e) = ⇑(e.toLinearMap.detLineMap e.finrank_eq) := by
+  rw [detLineMap_toLinearMap, LinearEquiv.coe_toLinearMap]
 
 @[simp]
 theorem detLineCongr_ιMulti (e : V ≃ₗ[R] W) (v : Fin (finrank R V) → V) :
     detLineCongr e (exteriorPower.ιMulti R _ v) =
       exteriorPower.ιMulti R _ (e ∘ v ∘ Fin.cast e.finrank_eq.symm) := by
-  rw [detLineCongr, LinearEquiv.trans_apply, exteriorPower_apply_ιMulti,
-    exteriorPower.ofEq_ιMulti e.finrank_eq, Function.comp_assoc]
+  rw [coe_detLineCongr_eq_detLineMap, LinearMap.detLineMap_ιMulti, LinearEquiv.coe_toLinearMap]
 
 /-- Under the inclusion of the determinant line into the exterior algebra,
 `LinearEquiv.detLineCongr` is the algebra map induced by `e`. -/
 @[simp]
 theorem coe_detLineCongr (e : V ≃ₗ[R] W) (x : detLine R V) :
     (detLineCongr e x : ExteriorAlgebra R W) = ExteriorAlgebra.map e.toLinearMap x := by
-  rw [detLineCongr, LinearEquiv.trans_apply, LinearEquiv.coe_ofEq_apply]
-  exact exteriorPower.coe_map _ x
+  rw [coe_detLineCongr_eq_detLineMap, LinearMap.coe_detLineMap]
 
 /-- An isomorphism `e` sends an element of a determinant line that is the exterior product of a
 family `v` to the exterior product of the image of `v`. Unlike `LinearEquiv.detLineCongr_ιMulti`,
@@ -222,7 +369,19 @@ the element is given by its value in the exterior algebra, so `v` may have any l
 theorem coe_detLineCongr_of_coe_eq_ιMulti (e : V ≃ₗ[R] W) {x : detLine R V} {n : ℕ}
     {v : Fin n → V} (hx : (x : ExteriorAlgebra R V) = ExteriorAlgebra.ιMulti R n v) :
     (detLineCongr e x : ExteriorAlgebra R W) = ExteriorAlgebra.ιMulti R n (e ∘ v) := by
-  rw [coe_detLineCongr, hx, ExteriorAlgebra.map_apply_ιMulti, LinearEquiv.coe_coe]
+  rw [coe_detLineCongr_eq_detLineMap,
+    LinearMap.coe_detLineMap_of_coe_eq_ιMulti _ _ hx, LinearEquiv.coe_toLinearMap]
+
+/-- An isomorphism `e : V ≃ W` sends the exterior product of a basis `b` of `V` to the determinant
+of the matrix of `e` in the bases `b` and `b'`, times the exterior product of the basis `b'` of
+`W`. -/
+theorem detLineCongr_eq_det_toMatrix_smul {n : ℕ} (e : V ≃ₗ[R] W) (b : Basis (Fin n) R V)
+    (b' : Basis (Fin n) R W) {x : detLine R V}
+    (hx : (x : ExteriorAlgebra R V) = ExteriorAlgebra.ιMulti R n b) {y : detLine R W}
+    (hy : (y : ExteriorAlgebra R W) = ExteriorAlgebra.ιMulti R n b') :
+    detLineCongr e x = (LinearMap.toMatrix b b' e).det • y := by
+  rw [coe_detLineCongr_eq_detLineMap]
+  exact LinearMap.detLineMap_eq_det_toMatrix_smul _ _ b b' hx hy
 
 @[simp]
 theorem detLineCongr_refl : detLineCongr (LinearEquiv.refl R V) = LinearEquiv.refl R _ := by
@@ -245,9 +404,23 @@ theorem detLineCongr_symm (e : V ≃ₗ[R] W) : (detLineCongr e).symm = detLineC
 determinant. -/
 theorem detLineCongr_apply_eq_det_smul [Module.Free R V] (e : V ≃ₗ[R] V) (x : detLine R V) :
     detLineCongr e x = LinearMap.det (e : V →ₗ[R] V) • x := by
-  refine Subtype.ext ?_
-  rw [coe_detLineCongr, ← exteriorPower.coe_map, LinearMap.map_exteriorPower_finrank_eq_det_smul]
-  simp
+  rw [coe_detLineCongr_eq_detLineMap, LinearMap.detLineMap_apply_eq_det_smul]
+
+/-- **Changing an isomorphism of determinant lines.** Two isomorphisms `e e' : V ≃ W` out of a free
+module induce isomorphisms of determinant lines, tensored on the right with any module `X`, which
+differ by the determinant of the automorphism `e⁻¹ ∘ e'` of `V`. -/
+theorem rTensor_detLineCongr_apply_eq_det_smul [Module.Free R V] {X : Type*} [AddCommGroup X]
+    [Module R X] (e e' : V ≃ₗ[R] W) (y : detLine R V ⊗[R] X) :
+    LinearEquiv.rTensor X (detLineCongr e') y =
+      LinearMap.det (e'.trans e.symm : V →ₗ[R] V) • LinearEquiv.rTensor X (detLineCongr e) y := by
+  induction y using TensorProduct.inductionOn with
+  | tmul a φ =>
+    -- `e' = e ∘ (e⁻¹ ∘ e')`, and the automorphism `e⁻¹ ∘ e'` acts on `det V` by its determinant.
+    have ha := congrArg (detLineCongr e) (detLineCongr_apply_eq_det_smul (e'.trans e.symm) a)
+    rw [detLineCongr_trans, LinearEquiv.trans_apply, map_smul, ← detLineCongr_symm,
+      LinearEquiv.apply_symm_apply] at ha
+    rw [LinearEquiv.rTensor_tmul, LinearEquiv.rTensor_tmul, ha, TensorProduct.smul_tmul']
+  | add y y' hy hy' => rw [map_add, map_add, hy, hy', smul_add]
 
 /-- Negation of a free module acts on its determinant line by `(-1) ^ finrank R V`. -/
 theorem detLineCongr_neg_apply [Module.Free R V] (x : detLine R V) :
@@ -289,6 +462,31 @@ theorem tensorProductCongr_detLineCongr_apply_eq_det_smul [Module.Free R V] [Mod
     simp only [Units.smul_def, Units.val_mul, TensorProduct.smul_tmul_smul]
   | add a b ha hb => rw [map_add, ha, hb, smul_add]
 
+section TensorProductCongr
+
+variable {V' W' W'' : Type*} [AddCommGroup V'] [Module R V'] [AddCommGroup W'] [Module R W']
+  [AddCommGroup W''] [Module R W'']
+
+/-- The inverse of the transport of `det V ⊗ (det W)^*` along isomorphisms `e : V ≃ V'` and
+`e' : W ≃ W'` is the transport along their inverses. -/
+theorem tensorProductCongr_detLineCongr_symm (e : V ≃ₗ[R] V') (e' : W ≃ₗ[R] W') :
+    (TensorProduct.congr e.detLineCongr e'.detLineCongr.symm.dualMap).symm =
+      TensorProduct.congr e.symm.detLineCongr e'.symm.detLineCongr.symm.dualMap := by
+  rw [TensorProduct.congr_symm, dualMap_symm, symm_symm, detLineCongr_symm, detLineCongr_symm,
+    symm_symm]
+
+/-- The transport of `det V ⊗ (det W)^*` along composites of isomorphisms is the composite of the
+transports. -/
+theorem tensorProductCongr_detLineCongr_trans (e₁ : V ≃ₗ[R] V') (e₂ : V' ≃ₗ[R] U)
+    (e₁' : W ≃ₗ[R] W') (e₂' : W' ≃ₗ[R] W'') :
+    (TensorProduct.congr e₁.detLineCongr e₁'.detLineCongr.symm.dualMap).trans
+        (TensorProduct.congr e₂.detLineCongr e₂'.detLineCongr.symm.dualMap) =
+      TensorProduct.congr (e₁.trans e₂).detLineCongr (e₁'.trans e₂').detLineCongr.symm.dualMap := by
+  rw [← TensorProduct.congr_trans, detLineCongr_trans, detLineCongr_trans, trans_symm,
+    ← dualMap_trans]
+
+end TensorProductCongr
+
 end LinearEquiv
 
 namespace TauCeti
@@ -324,8 +522,7 @@ theorem detLineEquivOfFinrankEqZero_smul_ιMulti (h : finrank R V = 0) (x : detL
 element of the determinant line `det V`. -/
 theorem exists_detLine_coe_eq_ιMulti {n : ℕ} (hn : finrank R V = n) (a : Fin n → V) :
     ∃ γ : detLine R V, (γ : _root_.ExteriorAlgebra R V) = _root_.ExteriorAlgebra.ιMulti R n a :=
-  ⟨exteriorPower.ιMulti R _ (a ∘ Fin.cast hn), by
-    rw [exteriorPower.ιMulti_apply_coe, ExteriorAlgebra.ιMulti_comp_cast]⟩
+  ⟨_, exteriorPower.coe_ιMulti_comp_cast hn a⟩
 
 section Field
 
@@ -340,13 +537,73 @@ theorem exists_detLine_coe_eq_ιMulti_and_apply_eq_one {n : ℕ} (hn : finrank K
   have hγ : exteriorPower.ιMulti K _ (a ∘ Fin.cast hn) ≠ 0 :=
     (exteriorPower.ιMulti_ne_zero_iff _).2 (ha.comp _ (Fin.cast_injective hn))
   obtain ⟨ξ, hξ⟩ := Projective.exists_dual_eq_one K hγ
-  exact ⟨_, ξ, by rw [exteriorPower.ιMulti_apply_coe, ExteriorAlgebra.ιMulti_comp_cast], hξ⟩
+  exact ⟨_, ξ, exteriorPower.coe_ιMulti_comp_cast hn a, hξ⟩
 
 end Field
 
 end TauCeti
 
 namespace LinearMap
+
+section DetLineMap
+
+open TauCeti
+
+variable {R : Type*} [CommRing R] {V W : Type*} [AddCommGroup V] [Module R V]
+  [AddCommGroup W] [Module R W]
+
+/-- In rank zero, where both determinant lines are identified with `R` by
+`TauCeti.detLineEquivOfFinrankEqZero`, the map induced by any `f` is the identity: it preserves the
+empty generator. -/
+theorem detLineEquivOfFinrankEqZero_detLineMap (f : V →ₗ[R] W) (h : finrank R V = finrank R W)
+    (hV : finrank R V = 0) (hW : finrank R W = 0) (x : detLine R V) :
+    detLineEquivOfFinrankEqZero hW (f.detLineMap h x) = detLineEquivOfFinrankEqZero hV x := by
+  obtain ⟨v⟩ : Nonempty (Fin (finrank R V) → V) := ⟨fun i => (Fin.cast hV i).elim0⟩
+  conv_lhs => rw [← detLineEquivOfFinrankEqZero_smul_ιMulti hV x v, map_smul, map_smul,
+    detLineMap_ιMulti, detLineEquivOfFinrankEqZero_ιMulti]
+  rw [smul_eq_mul, mul_one]
+
+end DetLineMap
+
+section Field
+
+variable {K : Type*} [Field K] {V W : Type*} [AddCommGroup V] [Module K V] [AddCommGroup W]
+  [Module K W] [FiniteDimensional K V] [FiniteDimensional K W]
+
+/-- Between finite-dimensional spaces over a field, the map of determinant lines induced by `f`
+is bijective exactly when `f` is. -/
+theorem detLineMap_bijective_iff (f : V →ₗ[K] W) (h : finrank K V = finrank K W) :
+    Function.Bijective (f.detLineMap h) ↔ Function.Bijective f := by
+  let b := Module.finBasis K V
+  have hV : finrank K (TauCeti.detLine K V) = 1 := TauCeti.finrank_detLine K V
+  have hW : finrank K (TauCeti.detLine K W) = 1 := TauCeti.finrank_detLine K W
+  have : FiniteDimensional K (TauCeti.detLine K V) := Module.finite_of_finrank_eq_succ hV
+  have : FiniteDimensional K (TauCeti.detLine K W) := Module.finite_of_finrank_eq_succ hW
+  have hf := LinearMap.injective_iff_surjective_of_finrank_eq_finrank h (f := f)
+  -- Between lines, `det f` is bijective iff it does not kill the generator `b₁ ∧ ⋯ ∧ bₙ`, whose
+  -- image is the exterior product of the `f bᵢ`.
+  have key : Function.Bijective (f.detLineMap h) ↔
+      LinearIndependent K (f ∘ b ∘ Fin.cast h.symm) := by
+    rw [← exteriorPower.ιMulti_ne_zero_iff, ← detLineMap_ιMulti f h]
+    refine ⟨fun hd h0 => ?_, fun hne => ?_⟩
+    · exact (exteriorPower.ιMulti_ne_zero_iff _).2 b.linearIndependent
+        (hd.1 (h0.trans (map_zero _).symm))
+    · have hs : Function.Surjective (f.detLineMap h) :=
+        surjective_of_ne_zero_of_finrank_eq_one hW fun h0 => hne (by rw [h0, LinearMap.zero_apply])
+      exact ⟨(LinearMap.injective_iff_surjective_of_finrank_eq_finrank (hV.trans hW.symm)).2 hs,
+        hs⟩
+  rw [key]
+  refine ⟨fun hl => ?_, fun hb => ?_⟩
+  · have hsurj : Function.Surjective f := by
+      rw [← LinearMap.range_eq_top, eq_top_iff,
+        ← hl.span_eq_top_of_card_eq_finrank' (by simp), Submodule.span_le]
+      rintro _ ⟨i, rfl⟩
+      exact ⟨_, rfl⟩
+    exact ⟨hf.2 hsurj, hsurj⟩
+  · exact (b.linearIndependent.map' f (LinearMap.ker_eq_bot.2 hb.1)).comp _
+      (Fin.cast_injective _)
+
+end Field
 
 variable {R : Type*} [CommRing R] {M N : Type*} [AddCommGroup M] [Module R M]
   [AddCommGroup N] [Module R N]
@@ -490,7 +747,7 @@ theorem detLineCongrKerCoker_trans (e₁ : ker f ≃ₗ[R] ker g)
     (e₂' : (N' ⧸ range g) ≃ₗ[R] (N'' ⧸ range k)) :
     detLineCongrKerCoker (e₁.trans e₁') (e₂.trans e₂') =
       (detLineCongrKerCoker e₁ e₂).trans (detLineCongrKerCoker e₁' e₂') :=
-  LinearEquiv.toLinearMap_injective (TensorProduct.ext' fun x φ ↦ by simp [comp_assoc])
+  (LinearEquiv.tensorProductCongr_detLineCongr_trans e₁ e₁' e₂ e₂').symm
 
 variable {g : M' →ₗ[R] N'} in
 /-- The inverse of the isomorphism induced by isomorphisms of kernels and cokernels is induced by
@@ -498,10 +755,8 @@ their inverses. -/
 @[simp]
 theorem detLineCongrKerCoker_symm (e₁ : ker f ≃ₗ[R] ker g)
     (e₂ : (N ⧸ range f) ≃ₗ[R] (N' ⧸ range g)) :
-    (detLineCongrKerCoker e₁ e₂).symm = detLineCongrKerCoker e₁.symm e₂.symm := by
-  refine LinearEquiv.ext fun z ↦ ?_
-  rw [LinearEquiv.symm_apply_eq, ← LinearEquiv.trans_apply, ← detLineCongrKerCoker_trans]
-  simp
+    (detLineCongrKerCoker e₁ e₂).symm = detLineCongrKerCoker e₁.symm e₂.symm :=
+  LinearEquiv.tensorProductCongr_detLineCongr_symm e₁ e₂
 
 variable {g : M' →ₗ[R] N'} in
 /-- The isomorphism of determinant lines induced by isomorphisms of kernels and cokernels is
@@ -544,6 +799,36 @@ theorem detLineCongr_tmul (f : M →ₗ[R] N) {g : M' →ₗ[R] N'} (e₁ : M �
         (φ ∘ₗ (LinearEquiv.detLineCongr (Submodule.Quotient.equiv _ _ e₂
           (f.map_range_eq_range_of_comp_eq e₁.surjective h))).symm.toLinearMap) :=
   (rfl)
+
+/-- **Transport between surjective maps, on kernels.** For surjective `f` and `g` and a commuting
+square `g ∘ e₁ = e₂ ∘ f` of linear isomorphisms, the transport of determinant lines along the
+square (`LinearMap.detLineCongr`), read on kernels through `LinearMap.detLineEquivOfSurjective`, is
+the transport of the kernel line along the restriction of `e₁` to kernels: the cokernels are zero
+and contribute nothing. -/
+theorem detLineEquivOfSurjective_detLineCongr [Nontrivial R] {g : M' →ₗ[R] N'}
+    (hf : Function.Surjective f) (hg : Function.Surjective g) (e₁ : M ≃ₗ[R] M') (e₂ : N ≃ₗ[R] N')
+    (h : g ∘ₗ e₁.toLinearMap = e₂.toLinearMap ∘ₗ f) (y : f.detLine) :
+    detLineEquivOfSurjective hg (f.detLineCongr e₁ e₂ h y) =
+      LinearEquiv.detLineCongr
+        (e₁.ofSubmodules _ _ (f.map_ker_eq_ker_of_comp_eq e₁.surjective e₂.injective h))
+        (detLineEquivOfSurjective hf y) := by
+  obtain ⟨x, rfl⟩ := (detLineEquivOfSurjective hf).symm.surjective y
+  rw [LinearEquiv.apply_symm_apply, detLineEquivOfSurjective_symm_apply hf x _ 0
+      (TauCeti.detLineEquivOfFinrankEqZero_ιMulti
+        (finrank_quotient_range_eq_zero_of_surjective hf) 0), detLineCongr_tmul,
+    detLineEquivOfSurjective_tmul_ιMulti hg _ _ 0]
+  simp [LinearEquiv.detLineCongr_symm, TauCeti.detLineEquivOfFinrankEqZero_ιMulti]
+
+/-- `LinearMap.detLineEquivOfSurjective_detLineCongr` for the inverse of the identification of
+`det f` with the determinant line of `ker f`. -/
+theorem detLineCongr_detLineEquivOfSurjective_symm [Nontrivial R] {g : M' →ₗ[R] N'}
+    (hf : Function.Surjective f) (hg : Function.Surjective g) (e₁ : M ≃ₗ[R] M') (e₂ : N ≃ₗ[R] N')
+    (h : g ∘ₗ e₁.toLinearMap = e₂.toLinearMap ∘ₗ f) (x : TauCeti.detLine R (ker f)) :
+    f.detLineCongr e₁ e₂ h ((detLineEquivOfSurjective hf).symm x) =
+      (detLineEquivOfSurjective hg).symm (LinearEquiv.detLineCongr
+        (e₁.ofSubmodules _ _ (f.map_ker_eq_ker_of_comp_eq e₁.surjective e₂.injective h)) x) := by
+  rw [LinearEquiv.eq_symm_apply, detLineEquivOfSurjective_detLineCongr hf hg,
+    LinearEquiv.apply_symm_apply]
 
 /-- Transport along a commuting square is the isomorphism induced by the restriction of `e₁` to
 kernels and the map of cokernels induced by `e₂`. -/
@@ -669,6 +954,13 @@ theorem detLineCongrOfEq_symm {g : M →ₗ[R] N} (h : f = g) :
   subst h
   simp only [detLineCongrOfEq_rfl, LinearEquiv.refl_symm]
 
+/-- Identifying the determinant lines of equal maps `f = g` and back is the identity. -/
+@[simp]
+theorem detLineCongrOfEq_apply_detLineCongrOfEq {g : M →ₗ[R] N} (h : f = g) (h' : g = f)
+    (z : f.detLine) : detLineCongrOfEq h' (detLineCongrOfEq h z) = z := by
+  subst h
+  simp only [detLineCongrOfEq_rfl, LinearEquiv.refl_apply]
+
 /-- The identification of the determinant lines of equal bijective maps commutes with their
 identifications with the scalars. -/
 @[simp]
@@ -677,6 +969,15 @@ theorem detLineEquivOfBijective_detLineCongrOfEq [Nontrivial R] {g : M →ₗ[R]
     detLineEquivOfBijective hg (detLineCongrOfEq h z) = detLineEquivOfBijective (h ▸ hg) z := by
   subst h
   simp only [detLineCongrOfEq_rfl, LinearEquiv.refl_apply]
+
+/-- Transport along a commuting square depends only on the isomorphisms `e₁` and `e₂`, not on how
+they are written. -/
+theorem detLineCongr_congr {g : M' →ₗ[R] N'} {e₁ e₁' : M ≃ₗ[R] M'} {e₂ e₂' : N ≃ₗ[R] N'}
+    (he₁ : e₁ = e₁') (he₂ : e₂ = e₂') (h : g ∘ₗ e₁.toLinearMap = e₂.toLinearMap ∘ₗ f)
+    (h' : g ∘ₗ e₁'.toLinearMap = e₂'.toLinearMap ∘ₗ f) :
+    f.detLineCongr e₁ e₂ h = f.detLineCongr e₁' e₂' h' := by
+  subst he₁ he₂
+  rfl
 
 /-- Transport along a commuting square followed by the identification of the determinant lines of
 equal targets `g = g'` is the identification of the determinant lines of equal sources `f = f'`
@@ -775,6 +1076,20 @@ theorem map_detLineCongrOfEq_map_detLineCongrOfEq {f g k : M →ₗ[R] N} (h : f
     Module.Ray.map (detLineCongrOfEq h') (Module.Ray.map (detLineCongrOfEq h) o) =
       Module.Ray.map (detLineCongrOfEq (h.trans h')) o := by
   subst h h'
+  simp only [detLineCongrOfEq_rfl, Module.Ray.map_refl, Equiv.refl_apply]
+
+/-- On orientations, transport along a commuting square followed by the identification of the
+determinant lines of equal targets `g = g'` is the identification of the determinant lines of
+equal sources `f = f'` followed by transport along the square with the identified maps. This is
+`LinearMap.detLineCongrOfEq_detLineCongr` for rays. -/
+theorem map_detLineCongrOfEq_map_detLineCongr {M' N' : Type*} [AddCommGroup M'] [Module R M']
+    [AddCommGroup N'] [Module R N'] {f f' : M →ₗ[R] N} {g g' : M' →ₗ[R] N'} (hf : f = f')
+    (hg : g = g') (e₁ : M ≃ₗ[R] M') (e₂ : N ≃ₗ[R] N')
+    (h : g ∘ₗ e₁.toLinearMap = e₂.toLinearMap ∘ₗ f)
+    (h' : g' ∘ₗ e₁.toLinearMap = e₂.toLinearMap ∘ₗ f') (o : Module.Ray R f.detLine) :
+    Module.Ray.map (detLineCongrOfEq hg) (Module.Ray.map (f.detLineCongr e₁ e₂ h) o) =
+      Module.Ray.map (f'.detLineCongr e₁ e₂ h') (Module.Ray.map (detLineCongrOfEq hf) o) := by
+  subst hf hg
   simp only [detLineCongrOfEq_rfl, Module.Ray.map_refl, Equiv.refl_apply]
 
 end Orientation

@@ -86,6 +86,8 @@ hypotheses this simply connected datum does not carry.
 * `TauCeti.DynkinType.typeASimpleIndex`: the first `n` root indices, the Bourbaki-numbered simple
   roots.
 * `TauCeti.DynkinType.typeASimplyConnectedBase`: the base they form.
+* `TauCeti.DynkinType.typeASimpleSupportEquiv`: the labelling of the simple roots of the pinned base
+  by `Fin n` in Bourbaki order (label `i` is Bourbaki node `i + 1`).
 * `TauCeti.DynkinType.typeAGraphAut`: the graph automorphism of the pinned datum.
 
 ## Main results
@@ -99,6 +101,8 @@ hypotheses this simply connected datum does not carry.
   `TauCeti.DynkinType.coroot_typeASimpleIndex`: the `i`-th simple root is the `i`-th row of
   `CartanMatrix.A n` and the `i`-th simple coroot is `Pi.single i 1`, which is what pins the two
   lattices as the weight and coroot lattices.
+* `TauCeti.DynkinType.cartanMatrix_typeASimpleSupportEquiv`: this labelling realizes the Cartan
+  matrix `Aₙ`.
 * `TauCeti.DynkinType.hasCartanType_typeASimplyConnectedRootDatum`: the pinned base has Cartan type
   `A n`.
 * `TauCeti.DynkinType.corootSpan_typeASimplyConnectedRootDatum_eq_top`: the coroots span the
@@ -563,6 +567,35 @@ private lemma pairing_typeASimpleIndex (i j : Fin n) :
   rw [pairing_typeASimplyConnectedRootDatum, root_typeASimpleIndex, coroot_typeASimpleIndex,
     dotProduct_single, mul_one]
 
+/-- The simple roots of the pinned base of type `Aₙ`, labelled by `Fin n` in Bourbaki order.
+Label `i` is Bourbaki node `i + 1` and carries the simple root `e_i - e_{i+1}` at the root index
+`typeASimpleIndex n i`. -/
+def typeASimpleSupportEquiv (n : ℕ) : Fin n ≃ (typeASimplyConnectedBase n).support where
+  toFun i := ⟨typeASimpleIndex n i, by simp⟩
+  invFun j := ⟨j, mem_typeASimplyConnectedBase_support.mp j.property⟩
+  left_inv _ := Fin.ext (by simp)
+  right_inv _ := Subtype.ext (Fin.ext (by simp))
+
+/-- Label `i` (Bourbaki node `i + 1`) gives the root index `typeASimpleIndex n i`. -/
+@[simp]
+theorem coe_typeASimpleSupportEquiv (i : Fin n) :
+    (typeASimpleSupportEquiv n i : Fin (n * (n + 1))) = typeASimpleIndex n i :=
+  (rfl)
+
+/-- The label of a simple root is its underlying root index as a natural number. -/
+@[simp]
+theorem typeASimpleSupportEquiv_symm_apply_val (j : (typeASimplyConnectedBase n).support) :
+    ((typeASimpleSupportEquiv n).symm j).val = j.val.val := by
+  rfl
+
+/-- The labelling of the pinned base by `Fin n` in Bourbaki order realizes `CartanMatrix.A n`. -/
+theorem cartanMatrix_typeASimpleSupportEquiv (i j : Fin n) :
+    (typeASimplyConnectedBase n).cartanMatrix
+      (typeASimpleSupportEquiv n i) (typeASimpleSupportEquiv n j) = CartanMatrix.A n i j := by
+  have h := (typeASimplyConnectedBase n).algebraMap_cartanMatrixIn_apply ℤ
+    (typeASimpleSupportEquiv n i) (typeASimpleSupportEquiv n j)
+  simpa [pairing_typeASimpleIndex] using h
+
 /-- **The pinned datum of type `Aₙ` has Cartan type `A n`.** Its Bourbaki-numbered base realizes the
 standard Cartan matrix `CartanMatrix.A n`, with the node numbering of `TauCeti.DynkinType`. -/
 theorem hasCartanType_typeASimplyConnectedRootDatum (n : ℕ) :
@@ -608,7 +641,7 @@ private lemma typeAWeight_rev {a : ℕ} (ha : a ≤ n) (k : Fin n) :
 
 /-- Reversing the classical index reflects the chosen cocharacter potential at the reversed node.
 The additive constant is harmless: only differences of potentials are coroots. -/
-private lemma typeACoweight_rev {a : ℕ} (ha : a ≤ n) (k : Fin n) :
+private lemma typeACoweight_rev {a : ℕ} (k : Fin n) :
     typeACoweight n (n - a) k = 1 - typeACoweight n a k.rev := by
   have hk : ((k.rev : Fin n) : ℕ) = n - 1 - (k : ℕ) := by rw [Fin.val_rev]; omega
   have hkn := k.isLt
@@ -624,9 +657,8 @@ private lemma typeAPairRoot_finDistinctPairsRevSwap (p : TypeAIndex n) (k : Fin 
 
 private lemma typeAPairCoroot_finDistinctPairsRevSwap (p : TypeAIndex n) (k : Fin n) :
     typeAPairCoroot (finDistinctPairsRevSwap (n + 1) p) k = typeAPairCoroot p k.rev := by
-  have hle : ∀ x : Fin (n + 1), (x : ℕ) ≤ n := fun x => Nat.lt_succ_iff.mp x.isLt
   simp only [typeAPairCoroot, finDistinctPairsRevSwap_apply_val, Pi.sub_apply, val_rev_succ,
-    typeACoweight_rev (hle _) k]
+    typeACoweight_rev k]
   ring
 
 /-- The permutation of the pinned root indices induced by the graph automorphism. -/

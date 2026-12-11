@@ -31,6 +31,8 @@ the composite, which sends a linear automorphism to its invertible matrix in the
 * `Module.Basis.det_toGL` and `Module.Basis.toGL_smul_repr`: the matrix preserves the
   determinant and acts in basis coordinates, using `LinearMap.det_toMatrix` and
   `LinearMap.toMatrix_mulVec_repr`.
+* `Module.Basis.val_toGL_basisFun_mulVec`: in the standard basis of `ι → k`, the matrix of `e`
+  sends the column vector `x` to `e x`.
 * `Module.Basis.toGL_map`: mapping the basis by a linear automorphism conjugates the matrix,
   using `LinearMap.toMatrix_map_left` and `LinearMap.toMatrix_map_right`.
 * `Module.Basis.toGL_smulOfUnit`: multiplication by a unit has the scalar matrix of that unit.
@@ -43,6 +45,16 @@ the composite, which sends a linear automorphism to its invertible matrix in the
 public section
 
 open scoped MatrixGroups
+
+namespace Matrix
+
+/-- An invertible matrix acts on coordinate vectors as the identity exactly when it is `1`. -/
+theorem toLin'_coe_eq_one_iff {R n : Type*} [CommSemiring R] [Fintype n] [DecidableEq n]
+    {g : GL n R} : toLin' (g : Matrix n n R) = 1 ↔ g = 1 :=
+  ⟨fun h ↦ Units.ext (toLin'.injective (h.trans mulVecLin_one.symm)),
+    fun h ↦ by subst h; simp; rfl⟩
+
+end Matrix
 
 namespace Module.Basis
 
@@ -89,8 +101,16 @@ to the coordinate vector of the image of `x`. -/
 @[simp]
 theorem toGL_smul_repr (b : Module.Basis ι k V) (f : V ≃ₗ[k] V) (x : V) :
     b.toGL f • (b.repr x : ι → k) = (b.repr (f x) : ι → k) := by
-  simpa only [Units.smul_def, Matrix.smul_eq_mulVec, coe_toGL, LinearEquiv.coe_coe]
+  simpa only [Units.smul_def, Matrix.smul_eq_mulVec, coe_toGL, LinearEquiv.coe_toLinearMap]
     using LinearMap.toMatrix_mulVec_repr b b f.toLinearMap x
+
+open Matrix in
+/-- In the standard basis of `ι → k`, the invertible matrix of a linear automorphism `e` acts on
+column vectors as `e`: it sends `x` to `e x`. -/
+theorem val_toGL_basisFun_mulVec (e : (ι → k) ≃ₗ[k] (ι → k)) (x : ι → k) :
+    (((Pi.basisFun k ι).toGL e : GL ι k) : Matrix ι ι k) *ᵥ x = e x := by
+  simpa only [← Module.Basis.equivFun_apply, Pi.basisFun_equivFun, LinearEquiv.refl_apply,
+    Units.smul_def, Matrix.smul_eq_mulVec] using (Pi.basisFun k ι).toGL_smul_repr e x
 
 /-- In the basis obtained by applying `e` to `b`, the matrix of `f` is conjugated by the inverse
 of the matrix of `e` in `b`. -/

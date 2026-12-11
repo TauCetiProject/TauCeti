@@ -1,0 +1,202 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Data.Matrix.ColumnRowPartitioned
+public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
+public import Mathlib.NumberTheory.MulChar.Basic
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Frame
+
+/-!
+# Matched functions on complementary matrix blocks
+
+An invertible matrix over a subring gives a column frame from its first columns and an
+annihilating row frame from the last rows of its inverse. Functions on these two frame
+spaces match if their values differ by the character of the determinant of the completing
+matrix. Matching is the finite algebraic input for comparing theta integrals on complementary
+spaces.
+
+The partner definition follows `New.areMatched_stdRowDatum_stdColDatum` in `grh-lean`,
+`grh/src/Lib/SiegelWeil/Tower/LineGaussSums.lean`, at revision `72fead1`. The matching
+construction, uniqueness and translation follow `New.Exchange.areMatched_matchOf`,
+`New.AreMatched.unique` and `New.AreMatched.translate` in
+`grh/src/New/Determinant/Chain/SquareLaw.lean` at the same revision, including the comparison
+of completions `New.Exchange.exists_firstCols_eq_mul_of_invLastRows_eq`. The column covariance
+follows `New.AreMatched.right_mul` in `grh/src/Lib/General/LinearAlgebra/PartnerAlgebra.lean`.
+-/
+
+public section
+
+open Matrix
+open scoped MatrixGroups
+open TauCeti (fromBlocksGL det_fromBlocksGL)
+
+namespace Subring
+
+variable {A C b a : Type*} [CommRing A] [CommMonoidWithZero C]
+  [Fintype b] [Fintype a] [DecidableEq b] [DecidableEq a]
+
+variable (O : Subring A) (χ : MulChar O C)
+
+/-- Partners have support on complementary blocks of integral invertible matrices and
+satisfy the determinant matching identity there. The coordinate order is `b ⊕ a`. -/
+structure AreMatrixPartners (Φ : Matrix a (b ⊕ a) A → C) (Ψ : Matrix (b ⊕ a) b A → C) : Prop where
+  /-- The row datum is supported on last rows of integral inverses. -/
+  row_support : ∀ x, Φ x ≠ 0 → ∃ k : GL (b ⊕ a) O,
+    k⁻¹.val.toRows₂.map Subtype.val = x
+  /-- The column datum is supported on first columns of integral units. -/
+  col_support : ∀ y, Ψ y ≠ 0 → ∃ k : GL (b ⊕ a) O,
+    k.val.toCols₁.map Subtype.val = y
+  /-- Values on complementary blocks satisfy the determinant identity. -/
+  apply_toRows₂_inv_eq : ∀ k : GL (b ⊕ a) O,
+    Φ (k⁻¹.val.toRows₂.map Subtype.val) = χ k.val.det * Ψ (k.val.toCols₁.map Subtype.val)
+
+/-- The support conditions and value identity characterizing partners. -/
+theorem areMatrixPartners_iff (Φ : Matrix a (b ⊕ a) A → C)
+    (Ψ : Matrix (b ⊕ a) b A → C) : O.AreMatrixPartners χ Φ Ψ ↔
+    (∀ x, Φ x ≠ 0 → ∃ k : GL (b ⊕ a) O, k⁻¹.val.toRows₂.map Subtype.val = x) ∧
+    (∀ y, Ψ y ≠ 0 → ∃ k : GL (b ⊕ a) O, k.val.toCols₁.map Subtype.val = y) ∧
+    ∀ k : GL (b ⊕ a) O,
+      Φ (k⁻¹.val.toRows₂.map Subtype.val) = χ k.val.det * Ψ (k.val.toCols₁.map Subtype.val) :=
+  ⟨fun h ↦ ⟨h.row_support, h.col_support, h.apply_toRows₂_inv_eq⟩,
+    fun h ↦ ⟨h.1, h.2.1, h.2.2⟩⟩
+
+variable {O χ} {Φ Φ' : Matrix a (b ⊕ a) A → C} {Ψ Ψ' : Matrix (b ⊕ a) b A → C}
+
+/-- Multiplying both data by the same constant preserves their partnership. -/
+theorem AreMatrixPartners.const_mul (h : O.AreMatrixPartners χ Φ Ψ) (c : C) :
+    O.AreMatrixPartners χ (fun x ↦ c * Φ x) (fun y ↦ c * Ψ y) := by
+  refine ⟨fun x hx ↦ h.row_support x fun h₀ ↦ hx (by simp [h₀]),
+    fun y hy ↦ h.col_support y fun h₀ ↦ hy (by simp [h₀]), fun k ↦ ?_⟩
+  rw [h.apply_toRows₂_inv_eq k]
+  exact mul_left_comm _ _ _
+
+/-- A column datum has at most one row partner. -/
+theorem AreMatrixPartners.row_eq (h : O.AreMatrixPartners χ Φ Ψ)
+    (h' : O.AreMatrixPartners χ Φ' Ψ) : Φ = Φ' := by
+  funext x
+  by_cases hx : Φ x = 0
+  · by_cases hx' : Φ' x = 0
+    · exact hx.trans hx'.symm
+    · obtain ⟨k, rfl⟩ := h'.row_support x hx'
+      exact (h.apply_toRows₂_inv_eq k).trans (h'.apply_toRows₂_inv_eq k).symm
+  · obtain ⟨k, rfl⟩ := h.row_support x hx
+    exact (h.apply_toRows₂_inv_eq k).trans (h'.apply_toRows₂_inv_eq k).symm
+
+/-- A row datum has at most one column partner. -/
+theorem AreMatrixPartners.col_eq (h : O.AreMatrixPartners χ Φ Ψ)
+    (h' : O.AreMatrixPartners χ Φ Ψ') : Ψ = Ψ' := by
+  have heq (k : GL (b ⊕ a) O) := (k.det.isUnit.map χ).mul_left_cancel
+    ((h.apply_toRows₂_inv_eq k).symm.trans (h'.apply_toRows₂_inv_eq k))
+  funext y
+  by_cases hy : Ψ y = 0
+  · by_cases hy' : Ψ' y = 0
+    · exact hy.trans hy'.symm
+    · obtain ⟨k, rfl⟩ := h'.col_support y hy'
+      exact heq k
+  · obtain ⟨k, rfl⟩ := h.col_support y hy
+    exact heq k
+
+/-- The column value transforms by the inverse determinant character under a change of basis. -/
+theorem AreMatrixPartners.col_mul_right (h : O.AreMatrixPartners χ Φ Ψ)
+    (g : GL (b ⊕ a) O) (u : GL b O) :
+    χ u.val.det * Ψ ((g.val.toCols₁ * u.val).map Subtype.val) =
+      Ψ (g.val.toCols₁.map Subtype.val) := by
+  have hg : IsUnit (χ g.val.det) := g.det.isUnit.map χ
+  apply hg.mul_left_cancel
+  have h' := h.apply_toRows₂_inv_eq (g * fromBlocksGL (u, (1 : GL a O)))
+  have hdet : (g * fromBlocksGL (u, (1 : GL a O))).val.det = g.val.det * u.val.det := by
+    simp only [Units.val_mul, det_mul, det_fromBlocksGL, Units.val_one, det_one, mul_one]
+  rw [GeneralLinearGroup.toRows₂_coe_mul_fromBlocksGL_inv,
+    GeneralLinearGroup.toCols₁_coe_mul_fromBlocksGL, hdet] at h'
+  simpa only [inv_one, Units.val_one, Matrix.one_mul, map_mul, mul_assoc,
+    h.apply_toRows₂_inv_eq g] using h'.symm
+
+variable (O χ Ψ) in
+/-- The candidate row partner evaluates the determinant-weighted column datum at a completion
+of the given row frame, and is zero if there is no integral completion. The support and
+change-of-basis laws in `areMatrixPartners_matrixRowPartner` make it a partner. -/
+noncomputable def matrixRowPartner : Matrix a (b ⊕ a) A → C :=
+  Function.extend (fun g : GL (b ⊕ a) O ↦ g⁻¹.val.toRows₂.map Subtype.val)
+    (fun g ↦ χ g.val.det * Ψ (g.val.toCols₁.map Subtype.val)) 0
+
+/-- The row partner vanishes at matrices with no integral invertible completion. -/
+theorem matrixRowPartner_eq_zero (x : Matrix a (b ⊕ a) A)
+    (hx : ¬ ∃ g : GL (b ⊕ a) O, g⁻¹.val.toRows₂.map Subtype.val = x) :
+    O.matrixRowPartner χ Ψ x = 0 := by
+  unfold matrixRowPartner
+  exact Function.extend_apply' _ _ _ hx
+
+/-- Determinant covariance makes the candidate row value independent of its completion. -/
+theorem matrixRowPartner_apply_toRows₂_inv
+    (hequiv : ∀ (g : GL (b ⊕ a) O) (u : GL b O),
+      χ u.val.det * Ψ ((g.val.toCols₁ * u.val).map Subtype.val) =
+        Ψ (g.val.toCols₁.map Subtype.val)) (g : GL (b ⊕ a) O) :
+    O.matrixRowPartner χ Ψ (g⁻¹.val.toRows₂.map Subtype.val) =
+      χ g.val.det * Ψ (g.val.toCols₁.map Subtype.val) := by
+  unfold matrixRowPartner
+  apply Function.FactorsThrough.extend_apply
+  intro g k h
+  have hr : g⁻¹.val.toRows₂ = k⁻¹.val.toRows₂ := Matrix.map_injective O.subtype_injective h
+  obtain ⟨u, ⟨hcol, hdet⟩, _⟩ := g.existsUnique_toCols₁_eq_mul_of_toRows₂_inv_eq k hr
+  simp only [hcol, hdet, map_mul, mul_assoc, hequiv]
+
+/-- Frame support and determinant covariance make the candidate row datum a partner. -/
+theorem areMatrixPartners_matrixRowPartner
+    (hΨ : ∀ y, Ψ y ≠ 0 → ∃ g : GL (b ⊕ a) O, g.val.toCols₁.map Subtype.val = y)
+    (hequiv : ∀ (g : GL (b ⊕ a) O) (u : GL b O),
+      χ u.val.det * Ψ ((g.val.toCols₁ * u.val).map Subtype.val) =
+        Ψ (g.val.toCols₁.map Subtype.val)) :
+    O.AreMatrixPartners χ (O.matrixRowPartner χ Ψ) Ψ := by
+  refine ⟨fun x hx ↦ ?_, hΨ, fun g ↦ matrixRowPartner_apply_toRows₂_inv hequiv g⟩
+  by_contra hn
+  exact hx (matrixRowPartner_eq_zero x hn)
+
+/-- Any row partner is equal to the one constructed by `matrixRowPartner`. -/
+theorem AreMatrixPartners.eq_matrixRowPartner (h : O.AreMatrixPartners χ Φ Ψ) :
+    Φ = O.matrixRowPartner χ Ψ :=
+  h.row_eq (areMatrixPartners_matrixRowPartner h.col_support h.col_mul_right)
+
+/-- A column datum has a unique row partner exactly when it has frame support and transforms
+by the inverse determinant character under changes of basis on frames. -/
+theorem existsUnique_areMatrixPartners_iff :
+    (∃! Φ, O.AreMatrixPartners χ Φ Ψ) ↔
+      (∀ y, Ψ y ≠ 0 → ∃ g : GL (b ⊕ a) O, g.val.toCols₁.map Subtype.val = y) ∧
+      ∀ (g : GL (b ⊕ a) O) (u : GL b O),
+        χ u.val.det * Ψ ((g.val.toCols₁ * u.val).map Subtype.val) =
+          Ψ (g.val.toCols₁.map Subtype.val) := by
+  refine ⟨fun ⟨_, h, _⟩ ↦ ⟨h.col_support, h.col_mul_right⟩, fun ⟨hs, he⟩ ↦ ?_⟩
+  exact ⟨O.matrixRowPartner χ Ψ, areMatrixPartners_matrixRowPartner hs he,
+    fun _ h ↦ h.eq_matrixRowPartner⟩
+
+/-- Translating the column frame by the inverse of `k` corresponds to right translation on
+row frames, with the row function multiplied by the character of `det k`. -/
+theorem AreMatrixPartners.translate (h : O.AreMatrixPartners χ Φ Ψ) (k : GL (b ⊕ a) O) :
+    O.AreMatrixPartners χ (fun x ↦ χ k.val.det * Φ (x * k.val.map Subtype.val))
+      (fun y ↦ Ψ (k⁻¹.val.map Subtype.val * y)) := by
+  have hrow (g l : GL (b ⊕ a) O) :
+      (g * l)⁻¹.val.toRows₂.map Subtype.val =
+        l⁻¹.val.toRows₂.map Subtype.val * g⁻¹.val.map Subtype.val := by
+    simp only [← coe_subtype, GeneralLinearGroup.toRows₂_coe_mul_inv_rev, Matrix.map_mul]
+  have hcol (g l : GL (b ⊕ a) O) :
+      (g * l).val.toCols₁.map Subtype.val =
+        g.val.map Subtype.val * l.val.toCols₁.map Subtype.val := by
+    simp only [← coe_subtype, Units.val_mul, Matrix.toCols₁_mul, Matrix.map_mul]
+  refine ⟨fun x hx ↦ ?_, fun y hy ↦ ?_, fun g ↦ ?_⟩
+  · obtain ⟨g, hg⟩ := h.row_support (x * k.val.map Subtype.val) fun hz ↦ hx (by simp [hz])
+    refine ⟨k * g, ?_⟩
+    rw [hrow, hg, Matrix.mul_assoc, ← coe_subtype, ← Matrix.map_mul, Units.mul_inv]
+    simp
+  · obtain ⟨g, hg⟩ := h.col_support _ hy
+    refine ⟨k * g, ?_⟩
+    rw [hcol, hg, ← Matrix.mul_assoc, ← coe_subtype, ← Matrix.map_mul, Units.mul_inv]
+    simp
+  · have hr := hrow k⁻¹ g
+    simp only [inv_inv] at hr
+    have hm : k.val * (k⁻¹ * g).val = g.val := by rw [← Units.val_mul, mul_inv_cancel_left]
+    rw [← hr, ← hcol, h.apply_toRows₂_inv_eq (k⁻¹ * g), ← mul_assoc, ← map_mul, ← det_mul, hm]
+
+end Subring

@@ -45,6 +45,11 @@ make this explicit data available without requiring downstream users to unfold t
   `mem_support_simplyConnectedBase`: the entrywise pinning of the simple roots and base.
 * `TauCeti.DynkinType.pairing_simpleIndex` and `TauCeti.DynkinType.pairingIn_simpleIndex`: the
   Cartan integers at the simple indices are the entries of the Bourbaki-numbered Cartan matrix.
+* `TauCeti.DynkinType.chainBotCoeff_simpleIndex`,
+  `TauCeti.DynkinType.root_simpleIndex_add_nsmul_mem_range_iff` and
+  `TauCeti.DynkinType.root_reflectionPerm_simpleIndex_simpleIndex`: for distinct nodes `i` and
+  `j`, the `α_i`-string through `α_j` starts at `α_j` and has length `-⟨α_j, α_i^∨⟩`, and
+  `s_i α_j = α_j - ⟨α_j, α_i^∨⟩ α_i`.
 * `TauCeti.DynkinType.card_support_simplyConnectedBase`: the pinned base has `t.rank` elements.
 * `TauCeti.DynkinType.toLinearMap_simplyConnectedRootDatum_apply_apply` and
   `TauCeti.DynkinType.coroot'_simplyConnectedRootDatum_apply`: the pinned pairing and coroot
@@ -55,6 +60,8 @@ make this explicit data available without requiring downstream users to unfold t
   index of the dispatcher is the type-`B` simple-root index `typeBSimpleIndex`, resp. the first
   four (`Fin.castAdd 44`) and two (`Fin.castAdd 10`) root indices of the `F₄` and `G₂` modules,
   for the three families carrying a special isogeny.
+* `TauCeti.DynkinType.g2_root_add_iff` and `TauCeti.DynkinType.root_castAdd_eq_add_g2`: root sums in
+  the assembled `G₂` datum, and the additive relations among its first six (positive) roots.
 
 ## References
 
@@ -141,6 +148,28 @@ theorem g2_root_add_iff {ht : G2.Valid} (i j k : Fin G2.numRoots) :
   simp +instances only [simplyConnectedRootDatum_G2, g2SimplyConnectedRootDatum_root,
     rank, numRoots]
 
+/-- **Additive relations among the positive roots of `G₂`.** Writing `rₖ` for the root at index
+`k` of the native root table: `r₂ = r₀ + r₁`, `r₃ = r₀ + r₂`, `r₄ = r₀ + r₃`, `r₅ = r₃ + r₂` and
+`r₅ = r₁ + r₄`. -/
+theorem root_castAdd_eq_add_g2 (ht : G2.Valid) :
+    (G2.simplyConnectedRootDatum ht).root (Fin.castAdd 6 2) =
+        (G2.simplyConnectedRootDatum ht).root (Fin.castAdd 6 0) +
+          (G2.simplyConnectedRootDatum ht).root (Fin.castAdd 6 1) ∧
+      (G2.simplyConnectedRootDatum ht).root (Fin.castAdd 6 3) =
+        (G2.simplyConnectedRootDatum ht).root (Fin.castAdd 6 0) +
+          (G2.simplyConnectedRootDatum ht).root (Fin.castAdd 6 2) ∧
+      (G2.simplyConnectedRootDatum ht).root (Fin.castAdd 6 4) =
+        (G2.simplyConnectedRootDatum ht).root (Fin.castAdd 6 0) +
+          (G2.simplyConnectedRootDatum ht).root (Fin.castAdd 6 3) ∧
+      (G2.simplyConnectedRootDatum ht).root (Fin.castAdd 6 5) =
+        (G2.simplyConnectedRootDatum ht).root (Fin.castAdd 6 3) +
+          (G2.simplyConnectedRootDatum ht).root (Fin.castAdd 6 2) ∧
+      (G2.simplyConnectedRootDatum ht).root (Fin.castAdd 6 5) =
+        (G2.simplyConnectedRootDatum ht).root (Fin.castAdd 6 1) +
+          (G2.simplyConnectedRootDatum ht).root (Fin.castAdd 6 4) := by
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩ <;>
+    exact (g2_root_add_iff _ _ _).mpr (by simp only [g2Root_apply]; decide)
+
 -- A base is indexed by its datum, so each base equation explicitly transports along the
 -- corresponding datum equation instead of exposing either dispatcher's implementation.
 @[simp] theorem simplyConnectedBase_A (n : ℕ) (ht : (A n).Valid) :
@@ -189,6 +218,15 @@ def simpleIndex (t : DynkinType) (ht : t.Valid) (i : Fin t.rank) : Fin t.numRoot
 /-- The root enumeration index of a simple root has the same zero-based value as its node. -/
 @[simp] theorem val_simpleIndex (t : DynkinType) (ht : t.Valid) (i : Fin t.rank) :
     (t.simpleIndex ht i : ℕ) = i := (rfl)
+
+/-- Distinct Bourbaki nodes have distinct simple-root indices. -/
+theorem simpleIndex_injective (t : DynkinType) (ht : t.Valid) :
+    Function.Injective (t.simpleIndex ht) :=
+  Fin.castLE_injective (rank_le_numRoots ht)
+
+@[simp] theorem simpleIndex_inj (t : DynkinType) (ht : t.Valid) {i j : Fin t.rank} :
+    t.simpleIndex ht i = t.simpleIndex ht j ↔ i = j :=
+  (t.simpleIndex_injective ht).eq_iff
 
 /-! The families `A` to `E₈` each enumerate their own roots and name their own simple-root index.
 The equations below identify the dispatcher with those names, so a statement proved for one family
@@ -427,6 +465,45 @@ The priority makes this specialized rule fire before `RootPairing.pairingIn_eq_p
       t.cartanMatrix i j := by
   simpa using (t.simplyConnectedRootDatum ht).algebraMap_pairingIn ℤ (t.simpleIndex ht i)
     (t.simpleIndex ht j) |>.trans (pairing_simpleIndex t ht i j)
+
+/-- The root string of one simple root through another starts at the latter: `α_j - α_i` is not
+a root. -/
+@[simp]
+theorem chainBotCoeff_simpleIndex {t : DynkinType} {ht : t.Valid} (i j : Fin t.rank) :
+    (t.simplyConnectedRootDatum ht).chainBotCoeff (t.simpleIndex ht i) (t.simpleIndex ht j) =
+      0 := by
+  have h := RootPairing.Base.chainBotCoeff_eq_zero
+    (i := t.simpleSupportEquivSimplyConnectedBase ht i)
+    (j := t.simpleSupportEquivSimplyConnectedBase ht j)
+  rwa [coe_simpleSupportEquivSimplyConnectedBase_apply,
+    coe_simpleSupportEquivSimplyConnectedBase_apply] at h
+
+/-- **Root strings through simple roots.** For distinct nodes `i` and `j`, the vector
+`α_j + n α_i` is a root exactly when `n ≤ -⟨α_j, α_i^∨⟩`. -/
+theorem root_simpleIndex_add_nsmul_mem_range_iff {t : DynkinType} {ht : t.Valid}
+    {i j : Fin t.rank} (hij : i ≠ j) (n : ℕ) :
+    (t.simplyConnectedRootDatum ht).root (t.simpleIndex ht j) +
+          n • (t.simplyConnectedRootDatum ht).root (t.simpleIndex ht i) ∈
+        Set.range (t.simplyConnectedRootDatum ht).root ↔
+      (n : ℤ) ≤ -t.cartanMatrix j i := by
+  have hne : t.simpleSupportEquivSimplyConnectedBase ht i ≠
+      t.simpleSupportEquivSimplyConnectedBase ht j :=
+    (t.simpleSupportEquivSimplyConnectedBase ht).injective.ne hij
+  have hli := (t.simplyConnectedBase ht).linearIndependent_pair_of_ne hne
+  have htop := RootPairing.Base.chainTopCoeff_eq_of_ne hne
+  simp only [coe_simpleSupportEquivSimplyConnectedBase_apply, pairingIn_simpleIndex] at hli htop
+  rw [RootPairing.root_add_nsmul_mem_range_iff_le_chainTopCoeff hli, ← htop, Nat.cast_le]
+
+/-- The reflection of the simple root `α_j` in the simple root `α_i` is
+`α_j - ⟨α_j, α_i^∨⟩ α_i`. -/
+theorem root_reflectionPerm_simpleIndex_simpleIndex {t : DynkinType} {ht : t.Valid}
+    (i j : Fin t.rank) :
+    (t.simplyConnectedRootDatum ht).root
+        ((t.simplyConnectedRootDatum ht).reflectionPerm (t.simpleIndex ht i)
+          (t.simpleIndex ht j)) =
+      (t.simplyConnectedRootDatum ht).root (t.simpleIndex ht j) -
+        t.cartanMatrix j i • (t.simplyConnectedRootDatum ht).root (t.simpleIndex ht i) := by
+  rw [RootPairing.root_reflectionPerm, RootPairing.reflection_apply_root, pairing_simpleIndex]
 
 /-! ## Uniform theorems -/
 

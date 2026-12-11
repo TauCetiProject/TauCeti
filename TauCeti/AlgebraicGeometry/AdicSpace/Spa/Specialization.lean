@@ -7,9 +7,12 @@ module
 
 public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.RationalSubset.Basis
 public import TauCeti.RingTheory.Huber.Pair
+public import TauCeti.RingTheory.Huber.Reduction
 public import TauCeti.RingTheory.Valuation.Center
 import TauCeti.AlgebraicGeometry.AdicSpace.Spa.Center
 import TauCeti.AlgebraicGeometry.AdicSpace.ValuationSpectrum.Center
+import TauCeti.RingTheory.Spectrum.Prime.Topology
+import TauCeti.Topology.Homeomorph.SetCongr
 import TauCeti.RingTheory.Valuation.Continuous.TopologicallyNilpotent
 import TauCeti.Topology.Spectral.LocallyProConstructible
 
@@ -51,12 +54,24 @@ centre (`TauCeti.ValuationSpectrum.forall_isTopologicallyNilpotent_mem_iff_exist
 Together these give the specialization theorem for Tate Huber pairs: the map is surjective,
 spectral and closed (Gleason, Proposition 4.2).
 
+For `A⁺ = A°` the reduction spectrum is identified with the spectrum of the canonical reduction
+`A° / A°°` by contracting primes along the quotient map. Reading the specialization map through
+this homeomorphism gives `sp : Spa(A, A°) → Spec(A° / A°°)`, `x ↦ {ā : |a(x)| < 1}`, the
+specialization map of an affinoid space to the spectrum of its canonical reduction
+(Bhatt–Hansen, Proposition 2.2). It inherits continuity, spectrality, closedness and, over a Tate
+ring, surjectivity, and it is natural for the maps of canonical reductions induced by continuous
+ring maps preserving power-bounded elements.
+
 ## Main definitions
 
 * `TauCeti.ValuationSpectrum.reductionSpectrum`: the closed subset of `Spec A⁺` of primes
   containing every element of `A⁺` topologically nilpotent in `A`.
 * `TauCeti.ValuationSpectrum.specialization`: the specialization map
   `Spa(A, A⁺) → reductionSpectrum A⁺`.
+* `TauCeti.ValuationSpectrum.canonicalReductionSpectrumHomeomorph`: the homeomorphism
+  `Spec(A° / A°°) ≃ reductionSpectrum A°`.
+* `TauCeti.ValuationSpectrum.canonicalSpecialization`: the specialization map
+  `Spa(A, A°) → Spec(A° / A°°)`.
 
 ## Main results
 
@@ -73,12 +88,24 @@ spectral and closed (Gleason, Proposition 4.2).
   Huber pairs, that the map characterized by `a ∈ sp(x) ↔ |a(x)| < 1` is surjective, spectral
   and closed.
 * `TauCeti.ValuationSpectrum.specialization_spaComap`: naturality in the pair `(A, A⁺)`.
+* `TauCeti.ValuationSpectrum.mk_mem_canonicalSpecialization_asIdeal_iff`: `ā ∈ sp(x)` exactly
+  when `|a(x)| < 1`.
+* `TauCeti.ValuationSpectrum.continuous_canonicalSpecialization`,
+  `TauCeti.ValuationSpectrum.isSpectralMap_canonicalSpecialization`,
+  `TauCeti.ValuationSpectrum.isClosedMap_canonicalSpecialization` and
+  `TauCeti.ValuationSpectrum.canonicalSpecialization_surjective`: the map to the spectrum of the
+  canonical reduction is continuous, spectral and closed over a Huber ring, and surjective over a
+  Tate ring.
+* `TauCeti.ValuationSpectrum.canonicalSpecialization_spaComap`: its naturality,
+  `sp_A ∘ Spa(φ) = Spec(φ_red) ∘ sp_B` for the map `φ_red` of canonical reductions.
 
 ## References
 
 * I. Gleason, *Specialization maps for Scholze's category of diamonds*, arXiv:2012.05483,
   Definition 4.1 and Proposition 4.2.
 * B. Bhatt, *Lecture notes for a class on perfectoid spaces*, Remark 7.4.12.
+* B. Bhatt and D. Hansen, *The six functors for Zariski-constructible sheaves in rigid geometry*,
+  arXiv:2101.09759v2, Proposition 2.2.
 * [T. Wedhorn, *Adic Spaces*][wedhorn_adic] (arXiv:1910.05934v1), Chapter 4, for vertical
   specializations as composites of valuation rings.
 -/
@@ -267,5 +294,138 @@ theorem specialization_spaComap {φ : A →+* B} (hφ : Continuous φ) {Aplus : 
   rw [PrimeSpectrum.comap_asIdeal, Ideal.mem_comap, mem_specialization_asIdeal_iff,
     mem_specialization_asIdeal_iff, spaComap_val, RingHom.coe_restrict_apply]
   exact (valuation_map_lt_one_iff rfl (a : A)).symm
+
+/-! ### The canonical reduction -/
+
+section CanonicalReduction
+
+open Huber
+
+variable [NonarchimedeanAddGroup A] [ContinuousMul A]
+
+/-- For `A⁺ = A°`, the reduction spectrum is the zero locus of the ideal `A°°`. -/
+theorem reductionSpectrum_powerBoundedSubring :
+    reductionSpectrum (powerBoundedSubring A) =
+      PrimeSpectrum.zeroLocus (topologicallyNilpotentIdeal A : Set (powerBoundedSubring A)) := by
+  unfold reductionSpectrum
+  exact congrArg _ (Set.ext fun _ ↦ mem_topologicallyNilpotentIdeal.symm)
+
+/-- The spectrum of the canonical reduction `A° / A°°` is homeomorphic to the reduction spectrum
+of `A°`, by contracting primes along `A° → A° / A°°`. -/
+noncomputable def canonicalReductionSpectrumHomeomorph :
+    PrimeSpectrum (CanonicalReduction A) ≃ₜ reductionSpectrum (powerBoundedSubring A) :=
+  (PrimeSpectrum.quotientHomeomorphZeroLocus _).trans
+    (Homeomorph.setCongr reductionSpectrum_powerBoundedSubring.symm)
+
+/-- The homeomorphism `canonicalReductionSpectrumHomeomorph` contracts primes along the quotient
+map `A° → A° / A°°`. -/
+@[simp]
+theorem coe_canonicalReductionSpectrumHomeomorph_apply (𝔮 : PrimeSpectrum (CanonicalReduction A)) :
+    (canonicalReductionSpectrumHomeomorph 𝔮 : PrimeSpectrum (powerBoundedSubring A)) =
+      PrimeSpectrum.comap (Ideal.Quotient.mk _) 𝔮 := by
+  rw [canonicalReductionSpectrumHomeomorph, Homeomorph.trans_apply, Homeomorph.setCongr_apply,
+    PrimeSpectrum.quotientHomeomorphZeroLocus_apply_coe]
+
+/-- The **specialization map** `sp : Spa(A, A°) → Spec(A° / A°°)` to the spectrum of the
+canonical reduction, sending `x` to the image of `{a ∈ A° : |a(x)| < 1}`. It is
+`TauCeti.ValuationSpectrum.specialization` read through
+`TauCeti.ValuationSpectrum.canonicalReductionSpectrumHomeomorph`. -/
+noncomputable def canonicalSpecialization (x : spa (powerBoundedSubring A)) :
+    PrimeSpectrum (CanonicalReduction A) :=
+  canonicalReductionSpectrumHomeomorph.symm (specialization x)
+
+/-- Contracting `sp(x)` along `A° → A° / A°°` gives the centre of `x` on `A°`. -/
+@[simp]
+theorem comap_canonicalSpecialization (x : spa (powerBoundedSubring A)) :
+    PrimeSpectrum.comap (Ideal.Quotient.mk _) (canonicalSpecialization x) =
+      (specialization x : PrimeSpectrum (powerBoundedSubring A)) := by
+  rw [← coe_canonicalReductionSpectrumHomeomorph_apply, canonicalSpecialization,
+    Homeomorph.apply_symm_apply]
+
+/-- **The canonical specialization map is characterized by `ā ∈ sp(x) ↔ |a(x)| < 1`** for
+`a ∈ A°`. -/
+@[simp]
+theorem mk_mem_canonicalSpecialization_asIdeal_iff (x : spa (powerBoundedSubring A))
+    (a : powerBoundedSubring A) :
+    Ideal.Quotient.mk _ a ∈ (canonicalSpecialization x).asIdeal ↔
+      (x : Spv A).valuation a < 1 := by
+  rw [← mem_specialization_asIdeal_iff, ← comap_canonicalSpecialization,
+    PrimeSpectrum.comap_asIdeal, Ideal.mem_comap]
+
+/-- The specialization of `x` is `𝔮` exactly when `𝔮` consists of the classes of the elements of
+`A°` of value strictly below `1` at `x`. -/
+theorem canonicalSpecialization_eq_iff {x : spa (powerBoundedSubring A)}
+    {𝔮 : PrimeSpectrum (CanonicalReduction A)} :
+    canonicalSpecialization x = 𝔮 ↔
+      ∀ a : powerBoundedSubring A,
+        (x : Spv A).valuation a < 1 ↔ Ideal.Quotient.mk _ a ∈ 𝔮.asIdeal := by
+  refine ⟨?_, fun h ↦ PrimeSpectrum.ext <| Ideal.ext fun b ↦ ?_⟩
+  · rintro rfl a
+    exact (mk_mem_canonicalSpecialization_asIdeal_iff x a).symm
+  · obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective b
+    exact (mk_mem_canonicalSpecialization_asIdeal_iff x a).trans (h a)
+
+/-- **The preimage of `D(ā)` under the canonical specialization map is the locus
+`{x : |a(x)| = 1}`.** -/
+theorem canonicalSpecialization_preimage_basicOpen (a : powerBoundedSubring A) :
+    canonicalSpecialization ⁻¹'
+        (PrimeSpectrum.basicOpen (Ideal.Quotient.mk (topologicallyNilpotentIdeal A) a) :
+          Set (PrimeSpectrum (CanonicalReduction A))) =
+      {x : spa (powerBoundedSubring A) | (x : Spv A).valuation a = 1} := by
+  ext x
+  rw [Set.mem_preimage, SetLike.mem_coe, PrimeSpectrum.mem_basicOpen,
+    mk_mem_canonicalSpecialization_asIdeal_iff, Set.mem_ofPred_eq,
+    ← mem_specialization_asIdeal_iff]
+  exact notMem_specialization_asIdeal_iff x a
+
+/-- **The canonical specialization map is continuous.** -/
+theorem continuous_canonicalSpecialization :
+    Continuous (canonicalSpecialization (A := A)) :=
+  canonicalReductionSpectrumHomeomorph.symm.continuous.comp
+    (continuous_specialization (powerBoundedSubring A))
+
+variable [NonarchimedeanAddGroup B] [ContinuousMul B]
+
+/-- **Naturality of the canonical specialization map**: for a continuous ring map `φ : A → B`
+carrying `A°` into `B°`, `sp_A ∘ Spa(φ) = Spec(φ_red) ∘ sp_B`, where
+`φ_red : A° / A°° → B° / B°°` is `TauCeti.Huber.CanonicalReduction.map`. -/
+theorem canonicalSpecialization_spaComap {φ : A →+* B} (hφ : Continuous φ)
+    (hplus : ∀ a ∈ powerBoundedSubring A, φ a ∈ powerBoundedSubring B)
+    (x : spa (powerBoundedSubring B)) :
+    canonicalSpecialization (spaComap φ hφ _ _ hplus x) =
+      PrimeSpectrum.comap (CanonicalReduction.map φ hφ hplus) (canonicalSpecialization x) := by
+  refine canonicalSpecialization_eq_iff.mpr fun a ↦ ?_
+  rw [PrimeSpectrum.comap_asIdeal, Ideal.mem_comap, CanonicalReduction.map_mk,
+    mk_mem_canonicalSpecialization_asIdeal_iff, spaComap_val, RingHom.coe_restrict_apply]
+  exact (valuation_map_lt_one_iff rfl (a : A)).symm
+
+end CanonicalReduction
+
+section Huber
+
+open Huber
+
+variable [IsTopologicalRing A]
+
+/-- **The canonical specialization map of a Huber ring is spectral.** -/
+theorem isSpectralMap_canonicalSpecialization [IsHuberRing A] :
+    IsSpectralMap (canonicalSpecialization (A := A)) :=
+  canonicalReductionSpectrumHomeomorph.symm.isProperMap.isSpectralMap.comp
+    (isSpectralMap_specialization (powerBoundedSubring A))
+
+/-- **The canonical specialization map of a Huber ring is closed.** -/
+theorem isClosedMap_canonicalSpecialization [IsHuberRing A] :
+    IsClosedMap (canonicalSpecialization (A := A)) :=
+  canonicalReductionSpectrumHomeomorph.symm.isClosedMap.comp
+    (isClosedMap_specialization (powerBoundedSubring A))
+
+/-- **The canonical specialization map of a Tate ring is surjective.** -/
+theorem canonicalSpecialization_surjective [IsTateRing A] :
+    Function.Surjective (canonicalSpecialization (A := A)) := by
+  have h := specialization_surjective (Pair.powerBounded A)
+  rw [Pair.powerBounded_plus] at h
+  exact canonicalReductionSpectrumHomeomorph.symm.surjective.comp h
+
+end Huber
 
 end TauCeti.ValuationSpectrum

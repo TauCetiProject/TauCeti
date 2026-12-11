@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.PowerSeries.Derivative
+public import TauCeti.RingTheory.PowerSeries.Subst.Subring
 import TauCeti.RingTheory.PowerSeries.Derivative
 import TauCeti.RingTheory.PowerSeries.Hensel
 
@@ -16,8 +17,9 @@ On the cubic `y² + axy = x³ + x`, the coordinate `x` is a unique formal series
 near `(0, 0)`, over any commutative coefficient ring. It begins with the term `y²`.
 The construction commutes with passage to a larger coefficient ring and substitution of
 any series with zero constant term. In particular, if `a` belongs to a valuation ring,
-the formal coordinate `x` is an integral series in `y`. Along a parametrisation with
-`y' = 1 + 3x² - ay`, the coordinate `x` satisfies `x' = 2y + ax`
+the formal coordinate `x` is an integral series in `y`; for any subring `𝒪` containing
+`a`, `x` lies in `PowerSeries.substSubring 𝒪 y` (`TauCeti.mem_substSubring_of_cubic_series`).
+Along a parametrisation with `y' = 1 + 3x² - ay`, the coordinate `x` satisfies `x' = 2y + ax`
 (`TauCeti.derivative_eq_of_cubic_series`).
 
 This is the simple-root form of Hensel's lemma applied to the cubic in `x`. The coordinate
@@ -66,6 +68,13 @@ theorem existsUnique_cubic_series (a : R) :
     linear_combination -hp
   exact ⟨x, ⟨hx.2, he⟩, fun x' hx' ↦ eq_of_cubic_series hx'.1 hx.2 (by simp) hx'.2 he⟩
 
+/-- Substituting `y` for `X` preserves the cubic equation for a coordinate series `F`. -/
+theorem cubic_equation_subst {a : R} {F y : R⟦X⟧} (hy : HasSubst y)
+    (hF : X ^ 2 + C a * F * X = F ^ 3 + F) :
+    y ^ 2 + C a * F.subst y * y = (F.subst y) ^ 3 + F.subst y := by
+  simpa only [subst_add hy, subst_mul hy, subst_pow hy, subst_X hy, subst_C, ← C_apply] using
+    congrArg (fun f : R⟦X⟧ ↦ f.subst y) hF
+
 /-- Every solution of the normalized cubic with zero constant coordinates is obtained by
 substituting `y` into a series over the ring containing `a`. This expresses integrality
 in the parameter `y` without requiring that `y` itself have integral coefficients. -/
@@ -78,15 +87,19 @@ theorem _root_.RingHom.exists_map_subst_eq_of_cubic_series {S : Type*} [CommRing
   have hs := HasSubst.of_constantCoeff_zero' hy
   have hm : X ^ 2 + C (φ a) * f.map φ * X = f.map φ ^ 3 + f.map φ := by
     simpa only [map_add, map_mul, map_pow, map_X, map_C] using congrArg (map φ) he
-  have heq : y ^ 2 + C (φ a) * (f.map φ).subst y * y =
-      (f.map φ).subst y ^ 3 + (f.map φ).subst y := by
-    simpa only [subst_add hs, subst_mul hs, subst_pow hs, subst_X hs, subst_C, ← C_apply] using
-      congrArg (fun g : S⟦X⟧ ↦ g.subst y) hm
-  refine ⟨f, hf, he, eq_of_cubic_series ?_ hx hy heq h⟩
+  refine ⟨f, hf, he, eq_of_cubic_series ?_ hx hy (cubic_equation_subst hs hm) h⟩
   rw [constantCoeff_eq]
   exact constantCoeff_subst_eq_zero hy _ (by
     rw [← coeff_zero_eq_constantCoeff_apply, coeff_map,
       coeff_zero_eq_constantCoeff_apply, hf, map_zero])
+
+/-- If `a` lies in a subring `𝒪` and `x, y` with zero constant terms lie on the cubic
+`y² + axy = x³ + x`, then `x` is a series in `y` with coefficients in `𝒪`. -/
+theorem mem_substSubring_of_cubic_series {𝒪 : Subring R} {a : R} (ha : a ∈ 𝒪) {x y : R⟦X⟧}
+    (hx : constantCoeff x = 0) (hy : constantCoeff y = 0)
+    (h : y ^ 2 + C a * x * y = x ^ 3 + x) : x ∈ substSubring 𝒪 y hy := by
+  obtain ⟨f, -, -, hf⟩ := 𝒪.subtype.exists_map_subst_eq_of_cubic_series ⟨a, ha⟩ hx hy h
+  exact mem_substSubring_iff.2 ⟨f, hf⟩
 
 /-- The linear coefficient of the `x` coordinate vanishes at the origin of the cubic. -/
 theorem coeff_one_eq_zero_of_cubic_series {a : R} {x y : R⟦X⟧}

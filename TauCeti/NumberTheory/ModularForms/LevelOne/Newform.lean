@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.NumberTheory.ModularForms.LevelOne.DiscriminantEigenform
 public import TauCeti.NumberTheory.ModularForms.LevelOne.Eigenbasis
 public import TauCeti.NumberTheory.ModularForms.LFunction.EulerProduct
 public import TauCeti.NumberTheory.ModularForms.Newforms.OrthogonalBasis
@@ -22,12 +23,14 @@ eigenvalue its Fourier coefficient `aₙ`, both operators having the divisor-sum
 with trivial nebentypus; and a newform is determined by these eigenvalues. Together these say that
 a linear map out of `S_k(SL(2, ℤ))` which intertwines every `Tₙ` with an endomorphism of its target
 is injective as soon as it does not kill a newform: the images of the newforms are joint
-eigenvectors with distinct eigenvalue systems.
+eigenvectors with distinct eigenvalue systems. The discriminant `Δ` is the newform of level one
+and weight twelve, and the only one.
 
 ## Main definitions
 
 * `TauCeti.cuspFormGamma1OneEquiv`: the linear isomorphism between cusp forms for `Γ₁(1)` and
   cusp forms on `SL(2, ℤ)`, which does not change the underlying function.
+* `TauCeti.discriminantNewform`: the discriminant `Δ` as a newform of level one and weight twelve.
 
 ## Main results
 
@@ -42,6 +45,7 @@ eigenvectors with distinct eigenvalue systems.
 * `TauCeti.injective_of_map_heckeTCuspLevelOne_eq`: a linear map out of `S_k(SL(2, ℤ))` that
   intertwines every `Tₙ` with an endomorphism of its target and is nonzero on every newform is
   injective.
+* `TauCeti.eq_discriminantNewform`: `Δ` is the only newform of level one and weight twelve.
 -/
 
 public section
@@ -98,7 +102,8 @@ theorem heckeTCuspLevelOne_cuspFormGamma1OneEquiv (g : Newform 1 k) (n : ℕ+) :
 theorem span_range_cuspFormGamma1OneEquiv_toCuspForm :
     Submodule.span ℂ (Set.range fun g : Newform 1 k ↦
       cuspFormGamma1OneEquiv k g.toCuspForm) = ⊤ := by
-  rw [Set.range_comp' (cuspFormGamma1OneEquiv k), ← LinearEquiv.coe_coe, Submodule.span_image,
+  rw [Set.range_comp' (cuspFormGamma1OneEquiv k), ← LinearEquiv.coe_toLinearMap,
+      Submodule.span_image,
     span_range_toCuspForm_eq_cuspFormsNew, cuspFormsNew_one, Submodule.map_top,
     LinearEquiv.range]
 
@@ -144,5 +149,37 @@ theorem injective_of_map_heckeTCuspLevelOne_eq {V : Type*} [AddCommGroup V] [Mod
   obtain ⟨c', rfl⟩ := hsurj f'
   rw [Finsupp.apply_linearCombination, Finsupp.apply_linearCombination] at hff'
   rw [hli hff']
+
+/-! ### The discriminant as a newform -/
+
+/-- **The discriminant `Δ` as a newform** of level one and weight twelve: the full eigenform
+`TauCeti.discriminantEigenform`, which is new because every cusp form of level one is, and which
+has `a₁ = 1`. -/
+noncomputable def discriminantNewform : Newform 1 12 where
+  toEigenformAwayFromLevel := discriminantEigenform.toEigenformAwayFromLevel
+  isNew := by simp
+  isNorm := by simpa using ModularForm.discriminant_qExpansion_coeff_one
+
+/-- The cusp form of `TauCeti.discriminantNewform` is that of `TauCeti.discriminantEigenform`. -/
+@[simp]
+theorem discriminantNewform_toCuspForm :
+    discriminantNewform.toCuspForm = discriminantEigenform.toCuspForm :=
+  discriminantEigenform.toEigenformAwayFromLevel_toCuspForm
+
+/-- The function of `TauCeti.discriminantNewform` is the discriminant `Δ`. -/
+theorem coe_discriminantNewform :
+    (discriminantNewform.toCuspForm : ℍ → ℂ) = ModularForm.discriminant := by
+  rw [discriminantNewform_toCuspForm, coe_discriminantEigenform]
+
+/-- The discriminant has trivial nebentypus. -/
+@[simp]
+theorem discriminantNewform_χ : discriminantNewform.χ = 1 :=
+  discriminantEigenform.toEigenformAwayFromLevel_χ.trans discriminantEigenform_χ
+
+/-- **`Δ` is the only newform of level one and weight twelve**, the normalized cusp forms of that
+level and weight being `Δ` alone. -/
+theorem eq_discriminantNewform (f : Newform 1 12) : f = discriminantNewform :=
+  Newform.ext ((eq_discriminantEigenform_toCuspForm_of_coeff_one f.isNorm).trans
+    discriminantNewform_toCuspForm.symm)
 
 end TauCeti

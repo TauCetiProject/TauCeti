@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Determinant.Comp.Basic
+public import TauCeti.LinearAlgebra.Prod
 import TauCeti.LinearAlgebra.Exact
-import TauCeti.LinearAlgebra.Prod
 
 /-!
 # The determinant line of a map augmented by finitely many linear conditions
@@ -42,8 +42,14 @@ counted.
 * `LinearMap.detLineFstEquiv`: the determinant line of the projection `N × V → N` is `det V`.
 * `LinearMap.detLineEquivProd`: the isomorphism `det f ≃ det (f.prod g) ⊗ det V`.
 * `LinearMap.detLineEquivOfBijectiveProd`: for bijective `f.prod g`, the isomorphism
-  `det f ≃ det V`, with its value `LinearMap.coe_detLineEquivOfBijectiveProd_tmul` and its
+  `det f ≃ det V`, with its value `LinearMap.coe_detLineEquivOfBijectiveProd_tmul`, its
+  factorization through the kernel of `f`
+  (`LinearMap.detLineEquivOfBijectiveProd_eq_detLineEquivOfSurjective_trans`) and its
   naturality in `g` (`LinearMap.detLineEquivOfBijectiveProd_eq_trans_detLineCongr`).
+* `LinearMap.detLineEquivOfBijectiveProd_detLineCongrKerCoker`: isomorphisms of the kernels and
+  the cokernels of `f` and `f'` compatible with the conditions commute with the isomorphisms
+  `det f ≃ det V` and `det f' ≃ det V` (bijectivity of the augmented maps transfers by
+  `LinearMap.bijective_prod_iff_of_kerCokerEquiv`).
 
 ## References
 
@@ -218,7 +224,7 @@ private theorem coe_lid_detLineCompEquiv_fst_tmul (F : M →ₗ[K] N × V) [Fini
         TauCeti.detLine K (N ⧸ range (fst K N V)) →ₗ[K] K)) (by simp)]
   · simp only [map_smul, TensorProduct.congr_tmul, LinearEquiv.refl_apply, TensorProduct.lid_tmul,
       SetLike.val_smul, detLineEquivOfBijective_tmul_ιMulti h _ _ (Fin.elim0 ∘ Fin.cast hcoker),
-      LinearEquiv.coe_coe, TauCeti.detLineEquivOfFinrankEqZero_ιMulti, one_smul,
+      LinearEquiv.coe_toLinearMap, TauCeti.detLineEquivOfFinrankEqZero_ιMulti, one_smul,
       coe_detLineFstEquiv_tmul _ _ (Fin.elim0 ∘ Fin.cast h₀)]
     -- The second components of `a` are those of `F ∘ u`.
     have ha : (fun i ↦ (a i : N × V).2) = (fun i ↦ (F (u i)).2) ∘ Fin.cast hK' :=
@@ -257,6 +263,29 @@ theorem coe_detLineEquivOfBijectiveProd_tmul (h : Function.Bijective (f.prod g))
   -- `((f.prod g) x).2` is `g x`.
   coe_lid_detLineCompEquiv_fst_tmul (f.prod g) h u φ e
 
+/-- **`LinearMap.detLineEquivOfBijectiveProd` through the kernel.** For bijective `f.prod g`, the
+map `f` is onto, so its determinant line is that of its kernel
+(`LinearMap.detLineEquivOfSurjective`), and `g` maps the kernel of `f` isomorphically onto `V`.
+The isomorphism `det f ≃ det V` is the composite of these two identifications. -/
+theorem detLineEquivOfBijectiveProd_eq_detLineEquivOfSurjective_trans
+    (h : Function.Bijective (f.prod g)) :
+    f.detLineEquivOfBijectiveProd g h =
+      f.detLineEquivOfSurjective (Prod.fst_surjective.comp h.2) ≪≫ₗ
+        (LinearEquiv.ofBijective (g.domRestrict (ker f))
+          (bijective_domRestrict_of_bijective_prod h)).detLineCongr := by
+  have := finite_ker_of_injective_prod h.1
+  -- Both sides are linear, so it suffices to compare them on `u₁ ∧ ⋯ ∧ uₙ ⊗ φ`.
+  refine LinearEquiv.toLinearMap_injective (TensorProduct.ext ?_)
+  refine LinearMap.ext_on_range (exteriorPower.ιMulti_span K _ (ker f))
+    fun u ↦ LinearMap.ext fun φ ↦ Subtype.ext ?_
+  simp only [compr₂ₛₗ_apply, TensorProduct.mk_apply, LinearEquiv.coe_toLinearMap,
+    LinearEquiv.trans_apply, coe_detLineEquivOfBijectiveProd_tmul f g h u φ 0]
+  rw [detLineEquivOfSurjective_tmul_ιMulti (Prod.fst_surjective.comp h.2) _ φ 0, map_smul,
+    SetLike.val_smul, LinearEquiv.coe_detLineCongr, exteriorPower.ιMulti_apply_coe,
+    ExteriorAlgebra.map_apply_ιMulti]
+  -- The two families agree by definition: `LinearEquiv.ofBijective_apply` is proved by `rfl`.
+  congr 2
+
 /-- **Naturality of `LinearMap.detLineEquivOfBijectiveProd` in the conditions.** If the conditions
 `g'` are the conditions `g` followed by an isomorphism `ψ : V ≃ V'`, the isomorphism
 `det f ≃ det V'` of `g'` is that of `g` followed by the isomorphism `det V ≃ det V'` induced by
@@ -273,7 +302,8 @@ theorem detLineEquivOfBijectiveProd_eq_trans_detLineCongr {V' : Type*} [AddCommG
   refine LinearEquiv.toLinearMap_injective (TensorProduct.ext ?_)
   refine LinearMap.ext_on_range (exteriorPower.ιMulti_span K _ (ker f))
     fun u ↦ LinearMap.ext fun φ ↦ Subtype.ext ?_
-  simp only [compr₂ₛₗ_apply, TensorProduct.mk_apply, LinearEquiv.coe_coe, LinearEquiv.trans_apply,
+  simp only [compr₂ₛₗ_apply, TensorProduct.mk_apply, LinearEquiv.coe_toLinearMap,
+    LinearEquiv.trans_apply,
     coe_detLineEquivOfBijectiveProd_tmul f g' h' u φ 0, LinearEquiv.coe_detLineCongr,
     coe_detLineEquivOfBijectiveProd_tmul f g h u φ 0, map_smul, ExteriorAlgebra.map_apply_ιMulti]
   congr 2
@@ -281,5 +311,51 @@ theorem detLineEquivOfBijectiveProd_eq_trans_detLineCongr {V' : Type*} [AddCommG
   simp [hg]
 
 end Bijective
+
+/-! ### Transport along isomorphisms of kernels and cokernels -/
+
+section KerCoker
+
+variable {M' N' : Type*} [AddCommGroup M'] [Module K M'] [AddCommGroup N'] [Module K N']
+  {f : M →ₗ[K] N} {g : M →ₗ[K] V} {f' : M' →ₗ[K] N'} {g' : M' →ₗ[K] V}
+
+variable [FiniteDimensional K V]
+
+/-- **Naturality of `LinearMap.detLineEquivOfBijectiveProd` along kernels and cokernels.** Let
+`e₁` and `e₂` be isomorphisms of the kernels and of the cokernels of `f` and `f'`, with `e₁`
+compatible with the conditions: `g' (e₁ k) = g k` on the kernel of `f`. When the augmented maps are
+bijective, the isomorphism `det f' ≃ det V` of `g'`, after the isomorphism `det f ≃ det f'` induced
+by `e₁` and `e₂` (`LinearMap.detLineCongrKerCoker`), is the isomorphism `det f ≃ det V` of `g`. So
+an orientation of `det f` and its transport to `det f'` are compared with the same orientation of
+`V`. The typical instance is an elliptic operator realized on two Sobolev scales, augmented by the
+evaluation at finitely many points. -/
+theorem detLineEquivOfBijectiveProd_detLineCongrKerCoker (e₁ : ker f ≃ₗ[K] ker f')
+    (e₂ : (N ⧸ range f) ≃ₗ[K] N' ⧸ range f') (hg : ∀ k, g' (e₁ k) = g k)
+    (h : Function.Bijective (f.prod g)) (h' : Function.Bijective (f'.prod g')) (x : f.detLine) :
+    f'.detLineEquivOfBijectiveProd g' h' (detLineCongrKerCoker e₁ e₂ x) =
+      f.detLineEquivOfBijectiveProd g h x := by
+  have := finite_ker_of_injective_prod h.1
+  have := finite_ker_of_injective_prod h'.1
+  suffices H : (f'.detLineEquivOfBijectiveProd g' h').toLinearMap ∘ₗ
+      (detLineCongrKerCoker e₁ e₂).toLinearMap =
+        (f.detLineEquivOfBijectiveProd g h).toLinearMap from LinearMap.congr_fun H x
+  -- Both sides are linear, so it suffices to compare them on `u₁ ∧ ⋯ ∧ uₙ ⊗ φ`.
+  refine TensorProduct.ext ?_
+  refine LinearMap.ext_on_range (exteriorPower.ιMulti_span K _ (ker f))
+    fun u ↦ LinearMap.ext fun φ ↦ Subtype.ext ?_
+  simp only [compr₂ₛₗ_apply, TensorProduct.mk_apply, coe_comp, LinearEquiv.coe_toLinearMap,
+    Function.comp_apply, detLineCongrKerCoker_tmul, LinearEquiv.detLineCongr_ιMulti,
+    coe_detLineEquivOfBijectiveProd_tmul f' g' h' _ _ 0,
+    coe_detLineEquivOfBijectiveProd_tmul f g h u φ 0, LinearMap.coe_comp,
+    LinearEquiv.detLineCongr_symm, LinearEquiv.detLineCongr_ιMulti]
+  -- The empty family of the cokernel of `f'` is carried to the empty family of that of `f`, and
+  -- `g' ∘ e₁ = g` on the kernel of `f`.
+  have h₀ : (⇑e₂.symm ∘ (0 : Fin (finrank K (N' ⧸ range f')) → N' ⧸ range f') ∘
+      Fin.cast e₂.symm.finrank_eq.symm) = 0 := funext fun _ ↦ by simp
+  have h₁ : (g'.domRestrict (ker f') ∘ (⇑e₁ ∘ u ∘ Fin.cast e₁.finrank_eq.symm)) =
+      (g.domRestrict (ker f) ∘ u) ∘ Fin.cast e₁.finrank_eq.symm := funext fun _ ↦ by simp [hg]
+  rw [h₀, h₁, TauCeti.ExteriorAlgebra.ιMulti_comp_cast]
+
+end KerCoker
 
 end LinearMap

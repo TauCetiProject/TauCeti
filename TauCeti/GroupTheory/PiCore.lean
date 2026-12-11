@@ -279,6 +279,11 @@ theorem le_piCore_compl_singleton_iff {p : ℕ} (hp : p.Prime) {N : Subgroup G} 
     N ≤ piCore {p}ᶜ G ↔ ¬ p ∣ Nat.card N := by
   rw [le_piCore_iff, isPiGroup_compl_singleton_iff hp]
 
+/-- In a finite group, `p` does not divide the order of `O_{p'}(G)`. -/
+theorem not_dvd_card_piCore_compl_singleton {p : ℕ} (hp : p.Prime) :
+    ¬ p ∣ Nat.card (piCore {p}ᶜ G) :=
+  (isPiGroup_compl_singleton_iff hp).mp (isPiGroup_piCore _ G)
+
 /-- `O_p(G)` is the intersection of the Sylow `p`-subgroups of `G`. -/
 theorem piCore_singleton_eq_iInf_sylow (p : ℕ) [Fact p.Prime] :
     piCore {p} G = ⨅ P : Sylow p G, (P : Subgroup G) := by
@@ -287,6 +292,12 @@ theorem piCore_singleton_eq_iInf_sylow (p : ℕ) [Fact p.Prime] :
     ((isPiGroup_singleton_iff hp).mp (isPiGroup_piCore _ G)).le_sylow_of_normal P) ?_
   exact le_piCore ((isPiGroup_singleton_iff hp).mpr
     ((Classical.arbitrary (Sylow p G)).isPGroup.to_le (iInf_le _ _)))
+
+/-- A normal Sylow p-subgroup is the p-core. -/
+theorem _root_.Sylow.piCore_eq_of_normal {p : ℕ} [Fact p.Prime] (P : Sylow p G)
+    [P.Normal] : piCore {p} G = (P : Subgroup G) :=
+  le_antisymm (((isPiGroup_singleton_iff Fact.out).mp (isPiGroup_piCore _ G)).le_sylow_of_normal P)
+    (le_piCore ((isPiGroup_singleton_iff Fact.out).mpr P.isPGroup))
 
 end Finite
 

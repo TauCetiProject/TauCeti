@@ -38,6 +38,8 @@ the disc coordinates centred at a point and at its image, in
 * `TauCeti.neg_mul_moebius_add_ne_zero`, `TauCeti.moebius_inv_moebius`: away from the pole
   `c * t + d = 0`, the adjugate transformation `y ↦ (d * y - b) / (-c * y + a)` has nonzero
   denominator at `y = (a * t + b) / (c * t + d)` and recovers `t` when `a * d - b * c ≠ 0`.
+* `TauCeti.mul_moebius_inv_add_ne_zero`, `TauCeti.moebius_moebius_inv`: the dual statements,
+  with the roles of the transformation and its adjugate exchanged.
 * `RingHom.eq_map_neg_div_of_map_mul_add_map_eq_zero`: at the pole `f c * x + f d = 0` of a
   nonsingular linear fractional transformation with coefficients mapped along `f : K →+* L`,
   `x = f (-d / c)`.
@@ -134,6 +136,27 @@ theorem moebius_inv_moebius {𝕜 : Type*} [Field 𝕜] {a b c d t : 𝕜}
     (d * ((a * t + b) / (c * t + d)) - b) / (-c * ((a * t + b) / (c * t + d)) + a) = t := by
   rw [div_eq_iff (neg_mul_moebius_add_ne_zero hdet hjt)]
   linear_combination (div_mul_cancel₀ (a * t + b) hjt)
+
+/-- Away from the pole `-c * t + a = 0` of the adjugate transformation
+`t ↦ (d * t - b) / (-c * t + a)`, the image of `t` under it is off the pole `c * y + d = 0` of the
+linear fractional transformation `y ↦ (a * y + b) / (c * y + d)` when `a * d - b * c ≠ 0`. -/
+theorem mul_moebius_inv_add_ne_zero {𝕜 : Type*} [Field 𝕜] {a b c d t : 𝕜}
+    (hdet : a * d - b * c ≠ 0) (hjt : -c * t + a ≠ 0) :
+    c * ((d * t - b) / (-c * t + a)) + d ≠ 0 := by
+  have h := neg_mul_moebius_add_ne_zero (a := d) (b := -b) (c := -c) (d := a)
+    (fun h0 ↦ hdet (by linear_combination h0)) hjt
+  rwa [neg_neg, ← sub_eq_add_neg] at h
+
+/-- **Right-inverse identity for a linear fractional transformation.** Away from the pole
+`-c * t + a = 0` of the adjugate transformation `t ↦ (d * t - b) / (-c * t + a)`, the
+transformation `y ↦ (a * y + b) / (c * y + d)` recovers `t` from its adjugate image whenever
+`a * d - b * c ≠ 0`. -/
+theorem moebius_moebius_inv {𝕜 : Type*} [Field 𝕜] {a b c d t : 𝕜}
+    (hdet : a * d - b * c ≠ 0) (hjt : -c * t + a ≠ 0) :
+    (a * ((d * t - b) / (-c * t + a)) + b) / (c * ((d * t - b) / (-c * t + a)) + d) = t := by
+  have h := moebius_inv_moebius (a := d) (b := -b) (c := -c) (d := a)
+    (fun h0 ↦ hdet (by linear_combination h0)) hjt
+  rwa [sub_neg_eq_add, neg_neg, ← sub_eq_add_neg] at h
 
 /-- **Invariance under rational linear fractional transformations from a one-sided integer bound.**
 Let `f : 𝕜 → α` be a function from a characteristic-zero field into a partial order satisfying

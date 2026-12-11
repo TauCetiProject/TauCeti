@@ -5,11 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.CharP.Defs
 public import Mathlib.Basic.Sign.Defs
+public import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.FinTwo
 public import Mathlib.LinearAlgebra.Matrix.IsDiag
 public import Mathlib.LinearAlgebra.Matrix.SpecialLinearGroup
 public import Mathlib.LinearAlgebra.Matrix.Trace
+import Mathlib.Algebra.CharP.Two
 import TauCeti.LinearAlgebra.Matrix.Adjugate.FinTwo
 import TauCeti.LinearAlgebra.Matrix.Charpoly.FinTwo
 
@@ -35,6 +38,10 @@ which decides whether `1` is an eigenvalue of `A ^ n`, for all iterates at once:
 `det (1 + A ^ n) ≠ 0`, the sign of `det (1 + A ^ n)` is that of `det (1 + A)` for `n` odd and `+`
 for `n` even, since `det (1 + A ^ 2) = (trace A) ^ 2`.
 
+Over a field, if `trace A ≠ 0` and `A ^ 2 = c • 1` then `trace A • A = (c + det A) • 1`, so `A`
+is scalar. In characteristic two `A ^ 2` has trace `(trace A) ^ 2`, so by induction `A` is scalar
+as soon as some power `A ^ 2 ^ n` is.
+
 The **Fricke trace identity** expresses the trace of a commutator in `SL(2, R)` through the traces
 of the two matrices and of their product:
 `tr ⁅A, B⁆ = tr A ^ 2 + tr B ^ 2 + tr (A B) ^ 2 - tr A tr B tr (A B) - 2`. Alternatively, the
@@ -51,6 +58,11 @@ For an invertible `2 × 2` matrix `g` over a commutative ring, `det g • g⁻¹
 These are the matrix inputs for reading off the order of an element of `SL(2, R)` or `PSL(2, R)`
 from its trace, and for recognizing a commutator as hyperbolic. The real elliptic case, where the
 trace is `2 cos θ`, is in `TauCeti.Analysis.SpecialFunctions.Trigonometric.MatrixFinTwo.Basic`.
+
+For a ring map `ρ : S → M₂(A)` sending an idempotent `e` to `diag(1, 0)`, the traces of
+`ρ(e u)` and `ρ((1 - e) u)` are the diagonal entries of `ρ(u)`, and the trace of
+`ρ(e y (1 - e) z)` is the product of the upper right entry of `ρ(y)` and the lower left entry of
+`ρ(z)`. These read the entries of a matrix realization of a pseudocharacter off its trace.
 
 ## Main results
 
@@ -70,6 +82,13 @@ trace is `2 cos θ`, is in `TauCeti.Analysis.SpecialFunctions.Trigonometric.Matr
 * `Matrix.det_one_sub_eq_two_sub_trace_of_det_eq_one`,
   `Matrix.det_one_add_eq_two_add_trace_of_det_eq_one`: `det (1 ∓ A) = 2 ∓ trace A` for a
   determinant-one matrix `A`.
+* `Matrix.det_sq_sub_smul_one_fin_two`:
+  `det (A ^ 2 - s • 1) = (det A + s) ^ 2 - s * (trace A) ^ 2`; hence
+  `Matrix.det_sq_sub_smul_one_fin_two_of_det_eq`: for `det A = q s` this is
+  `s ((q + 1) ^ 2 s - (trace A) ^ 2)`.
+* `Matrix.exists_charpoly_eq_X_sub_C_mul_X_sub_C_mul_iff_det_sq_sub_smul_one_eq_zero_fin_two`:
+  over a field, for `det A = q s` with `q ≠ 0` and `s ≠ 0`, the characteristic polynomial of `A` is
+  `(X - a) (X - q a)` for some `a` exactly when `A ^ 2 - s • 1` is singular and `s` is a square.
 * `Matrix.mul_eq_neg_sq_of_trace_eq_zero_of_det_eq_zero_fin_two`: `Y₀₁ Y₁₀ = -Y₀₀²` for a `2 × 2`
   matrix of trace zero and determinant zero.
 * `Matrix.eq_zero_of_isDiag_of_trace_eq_zero_of_det_eq_zero_fin_two`: such a matrix that is
@@ -78,6 +97,10 @@ trace is `2 cos θ`, is in `TauCeti.Analysis.SpecialFunctions.Trigonometric.Matr
   `Matrix.disjoint_setOf_trace_eq_zero_det_eq_zero_ne_zero`: over a linearly ordered commutative
   ring, the punctured nilpotent cone `{Y | tr Y = 0, det Y = 0, Y ≠ 0}` is the disjoint union of
   the half with `Y₀₁ ≥ 0 ≥ Y₁₀` and the half with `Y₀₁ ≤ 0 ≤ Y₁₀`.
+* `Matrix.mem_range_scalar_of_sq_mem_range_scalar_of_trace_ne_zero_fin_two`: over a field, a
+  `2 × 2` matrix with nonzero trace and a scalar square is scalar.
+* `Matrix.mem_range_scalar_of_pow_two_pow_mem_range_scalar_fin_two`: in characteristic two, a
+  `2 × 2` matrix with nonzero trace and a scalar `2 ^ n`-th power is scalar.
 * `Matrix.trace_ne_zero_or_sub_ne_zero_of_det_eq_one_fin_two`: a determinant-one matrix is not
   both traceless and symmetric.
 * `Matrix.abs_trace_pow_le_two`: the powers of a determinant-one matrix of trace at most `2` in
@@ -101,11 +124,19 @@ trace is `2 cos θ`, is in `TauCeti.Analysis.SpecialFunctions.Trigonometric.Matr
   trace has absolute value less than `2`.
 * `Matrix.IsElliptic.map_intCast`: an elliptic integer matrix is elliptic in every linearly
   ordered commutative ring.
+* `Matrix.SpecialLinearGroup.sq_eq_neg_one_of_trace_eq_zero`,
+  `Matrix.SpecialLinearGroup.pow_three_eq_neg_one_of_trace_eq_one`: an element of `SL(2, R)` of
+  trace `0` squares to `-1`, and one of trace `1` has cube `-1`, as for `S = !![0, -1; 1, 0]` and
+  `S * T = !![0, -1; 1, 1]` in `SL(2, ℤ)`.
 * `Matrix.SpecialLinearGroup.trace_commutatorElement_fin_two`: the Fricke trace identity.
 * `Matrix.SpecialLinearGroup.trace_commutatorElement_sub_two_fin_two`: the trace of a commutator
   through the determinant of the additive commutator.
 * `Matrix.GeneralLinearGroup.det_mul_trace_inv_mul_sub_trace_mul_trace_add_trace_mul_fin_two`:
   `det g * tr (g⁻¹ h) - tr g * tr h + tr (g h) = 0` in `GL₂(A)`.
+* `Matrix.trace_apply_mul_of_apply_eq`, `Matrix.trace_apply_one_sub_mul_of_apply_eq`,
+  `Matrix.trace_apply_mul_mul_one_sub_mul_of_apply_eq`: for a ring map `ρ : S → M₂(A)` with
+  `ρ(e) = diag(1, 0)`, the traces of `ρ(e u)`, `ρ((1 - e) u)` and `ρ(e y (1 - e) z)` are the
+  entries `ρ(u)₀₀`, `ρ(u)₁₁` and the product `ρ(y)₀₁ ρ(z)₁₀`.
 
 ## References
 
@@ -233,6 +264,21 @@ theorem det_one_add_sq_eq_trace_sq_of_det_eq_one {A : Matrix (Fin 2) (Fin 2) R}
     Nat.cast_ofNat]
   ring
 
+/-- For a `2 × 2` matrix `A` and a scalar `s`,
+`det (A ^ 2 - s • 1) = (det A + s) ^ 2 - s * (trace A) ^ 2`. -/
+theorem det_sq_sub_smul_one_fin_two (A : Matrix (Fin 2) (Fin 2) R) (s : R) :
+    (A ^ 2 - s • 1).det = (A.det + s) ^ 2 - s * A.trace ^ 2 := by
+  rw [sq_eq_trace_smul_sub_det_smul_one_fin_two, sub_sub, ← add_smul,
+    TauCeti.Matrix.det_smul_sub_smul_one_fin_two]
+  ring
+
+/-- For a `2 × 2` matrix `A` of determinant `q s`,
+`det (A ^ 2 - s • 1) = s ((q + 1) ^ 2 s - (trace A) ^ 2)`. -/
+theorem det_sq_sub_smul_one_fin_two_of_det_eq (A : Matrix (Fin 2) (Fin 2) R) {q s : R}
+    (h : A.det = q * s) : (A ^ 2 - s • 1).det = s * ((q + 1) ^ 2 * s - A.trace ^ 2) := by
+  rw [det_sq_sub_smul_one_fin_two, h]
+  ring
+
 /-- The off-diagonal entries of a `2 × 2` matrix of trace zero and determinant zero satisfy
 `Y₀₁ Y₁₀ = -Y₀₀²`. -/
 theorem mul_eq_neg_sq_of_trace_eq_zero_of_det_eq_zero_fin_two {Y : Matrix (Fin 2) (Fin 2) R}
@@ -257,7 +303,77 @@ theorem eq_zero_of_isDiag_of_trace_eq_zero_of_det_eq_zero_fin_two [NoZeroDivisor
   ext i j
   fin_cases i <;> fin_cases j <;> simp [h00, h01, h10, h11]
 
+open scoped MatrixGroups in
+/-- An element of `SL(2, R)` of trace `0` squares to `-1`. -/
+theorem SpecialLinearGroup.sq_eq_neg_one_of_trace_eq_zero {A : SL(2, R)}
+    (h : (A : Matrix (Fin 2) (Fin 2) R).trace = 0) : A ^ 2 = -1 := by
+  refine Subtype.ext ?_
+  rw [SpecialLinearGroup.coe_pow, sq_eq_trace_smul_sub_det_smul_one_fin_two, h, A.det_coe,
+    SpecialLinearGroup.coe_neg, SpecialLinearGroup.coe_one]
+  simp
+
+open scoped MatrixGroups in
+/-- An element of `SL(2, R)` of trace `1` has cube `-1`. -/
+theorem SpecialLinearGroup.pow_three_eq_neg_one_of_trace_eq_one {A : SL(2, R)}
+    (h : (A : Matrix (Fin 2) (Fin 2) R).trace = 1) : A ^ 3 = -1 := by
+  refine Subtype.ext ?_
+  have hsq := sq_eq_trace_smul_sub_det_smul_one_fin_two (A : Matrix (Fin 2) (Fin 2) R)
+  rw [h, A.det_coe, one_smul, one_smul] at hsq
+  rw [SpecialLinearGroup.coe_pow, pow_succ, hsq]
+  simp [sub_mul, ← sq, hsq]
+
 end CommRing
+
+section Field
+
+open Polynomial
+
+variable {K : Type*} [Field K]
+
+/-- A `2 × 2` matrix with nonzero trace whose square is scalar is itself scalar: if
+`A ^ 2 = c • 1`, Cayley–Hamilton gives `trace A • A = (c + det A) • 1`. -/
+theorem mem_range_scalar_of_sq_mem_range_scalar_of_trace_ne_zero_fin_two
+    {A : Matrix (Fin 2) (Fin 2) K} (htr : A.trace ≠ 0)
+    (hA : A ^ 2 ∈ Set.range (scalar (Fin 2))) : A ∈ Set.range (scalar (Fin 2)) := by
+  obtain ⟨c, hc⟩ := hA
+  have hc' : A ^ 2 = c • (1 : Matrix (Fin 2) (Fin 2) K) := by
+    rw [← hc, scalar_apply, smul_one_eq_diagonal]
+  have hA' : A.trace • A = (c + A.det) • (1 : Matrix (Fin 2) (Fin 2) K) := by
+    rw [add_smul, ← hc', sq_eq_trace_smul_sub_det_smul_one_fin_two, sub_add_cancel]
+  refine ⟨A.trace⁻¹ * (c + A.det), ?_⟩
+  rw [scalar_apply, ← smul_one_eq_diagonal, mul_smul, ← hA', smul_smul, inv_mul_cancel₀ htr,
+    one_smul]
+
+/-- **Eigenvalues of ratio `q` through `A ^ 2 - s`.** A `2 × 2` matrix `A` over a field with
+`det A = q s`, where `q ≠ 0` and `s ≠ 0`, has characteristic polynomial `(X - a) (X - q a)` for
+some `a` exactly when `A ^ 2 - s • 1` is singular and `s` is a square. Over an algebraically closed
+field the square condition always holds, and it follows from the first one unless `q = -1`. -/
+theorem exists_charpoly_eq_X_sub_C_mul_X_sub_C_mul_iff_det_sq_sub_smul_one_eq_zero_fin_two
+    (A : Matrix (Fin 2) (Fin 2) K) {q s : K} (hq : q ≠ 0) (hs : s ≠ 0) (hA : A.det = q * s) :
+    (∃ a, A.charpoly = (X - C a) * (X - C (q * a))) ↔
+      (A ^ 2 - s • 1).det = 0 ∧ IsSquare s := by
+  rw [exists_charpoly_eq_X_sub_C_mul_X_sub_C_mul_iff_fin_two A hq hA,
+    det_sq_sub_smul_one_fin_two_of_det_eq A hA, mul_eq_zero, or_iff_right hs, sub_eq_zero, eq_comm]
+
+variable [CharP K 2]
+
+/-- In characteristic two, a `2 × 2` matrix with nonzero trace whose `2 ^ n`-th power is scalar
+is itself scalar. -/
+theorem mem_range_scalar_of_pow_two_pow_mem_range_scalar_fin_two
+    {A : Matrix (Fin 2) (Fin 2) K} (htr : A.trace ≠ 0) {n : ℕ}
+    (hA : A ^ 2 ^ n ∈ Set.range (scalar (Fin 2))) : A ∈ Set.range (scalar (Fin 2)) := by
+  induction n generalizing A with
+  | zero => simpa using hA
+  | succ n ih =>
+    -- `A ^ 2` has trace `trace A ^ 2 - 2 det A = trace A ^ 2 ≠ 0`, and a scalar `2 ^ n`-th power.
+    have htr2 : (A ^ 2).trace ≠ 0 := by
+      rw [sq_eq_trace_smul_sub_det_smul_one_fin_two, trace_sub, trace_smul, trace_smul, trace_one,
+        Fintype.card_fin]
+      simpa [CharTwo.two_eq_zero] using htr
+    exact mem_range_scalar_of_sq_mem_range_scalar_of_trace_ne_zero_fin_two htr
+      (ih htr2 (by rwa [← pow_mul, ← pow_succ']))
+
+end Field
 
 section Ordered
 
@@ -555,5 +671,33 @@ theorem GeneralLinearGroup.det_mul_trace_inv_mul_sub_trace_mul_trace_add_trace_m
   rw [adjugate_eq_det_smul_of_mul_eq_one (Units.mul_inv g), smul_mul_assoc, trace_smul,
     smul_eq_mul] at key
   linear_combination key
+
+end Matrix
+
+/-! ### Ring maps adapted to an idempotent -/
+
+namespace Matrix
+
+variable {A S F : Type*} [Ring A] [Ring S] [FunLike F S (Matrix (Fin 2) (Fin 2) A)]
+  [RingHomClass F S (Matrix (Fin 2) (Fin 2) A)] {e : S} (ρ : F) (hρe : ρ e = !![1, 0; 0, 0])
+include hρe
+
+/-- If `ρ(e) = diag(1, 0)`, the trace coordinate `tr ρ(e u)` is the upper left entry of `ρ(u)`. -/
+theorem trace_apply_mul_of_apply_eq (u : S) : (ρ (e * u)).trace = ρ u 0 0 := by
+  rw [map_mul, hρe, eta_fin_two (ρ u)]
+  simp [trace_fin_two]
+
+/-- If `ρ(e) = diag(1, 0)`, the trace coordinate `tr ρ((1 - e) u)` is the lower right entry of
+`ρ(u)`. -/
+theorem trace_apply_one_sub_mul_of_apply_eq (u : S) : (ρ ((1 - e) * u)).trace = ρ u 1 1 := by
+  rw [map_mul, map_sub, map_one, hρe, eta_fin_two (ρ u)]
+  simp [trace_fin_two, one_fin_two]
+
+/-- If `ρ(e) = diag(1, 0)`, the off-diagonal pairing `tr ρ(e y (1 - e) z)` is the product of the
+upper right entry of `ρ(y)` and the lower left entry of `ρ(z)`. -/
+theorem trace_apply_mul_mul_one_sub_mul_of_apply_eq (y z : S) :
+    (ρ (e * y * (1 - e) * z)).trace = ρ y 0 1 * ρ z 1 0 := by
+  rw [map_mul, map_mul, map_mul, map_sub, map_one, hρe, eta_fin_two (ρ y), eta_fin_two (ρ z)]
+  simp [trace_fin_two, one_fin_two]
 
 end Matrix

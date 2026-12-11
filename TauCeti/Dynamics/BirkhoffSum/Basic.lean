@@ -7,7 +7,9 @@ module
 
 public import Mathlib.Algebra.GroupWithZero.Action.Defs
 public import Mathlib.Dynamics.BirkhoffSum.Basic
+public import Mathlib.Order.Interval.Finset.Nat
 import Mathlib.Algebra.BigOperators.GroupWithZero.Action
+import Mathlib.Algebra.BigOperators.Intervals
 
 /-!
 # Birkhoff sums of iterates, scalar multiples and coboundaries
@@ -24,6 +26,8 @@ and the Birkhoff sums of a coboundary `ψ ∘ T - ψ` telescope: at time `n` and
 * `TauCeti.birkhoffSum_smul_apply` and `TauCeti.birkhoffSum_smul`:
   `birkhoffSum f (c • g) = c • birkhoffSum f g`.
 * `TauCeti.birkhoffSum_comp_sub_self_apply`: `birkhoffSum T (ψ ∘ T - ψ) n x = ψ (T^[n] x) - ψ x`.
+* `TauCeti.sum_Ico_iterate_eq_birkhoffSum`:
+  `∑ s ∈ Finset.Ico a b, g (f^[s] x) = birkhoffSum f g (b - a) (f^[a] x)`.
 -/
 
 public section
@@ -62,5 +66,12 @@ theorem birkhoffSum_comp_sub_self_apply {X G : Type*} [AddCommGroup G] (T : X �
     (n : ℕ) (x : X) :
     birkhoffSum T (ψ ∘ T - ψ) n x = ψ (T^[n] x) - ψ x := by
   rw [birkhoffSum_sub_apply, birkhoffSum_comp_apply, birkhoffSum_apply_sub_birkhoffSum]
+
+/-- A sum of `g (f^[s] x)` over `s ∈ Finset.Ico a b` equals the Birkhoff sum of length `b - a`
+starting at `f^[a] x`. -/
+theorem sum_Ico_iterate_eq_birkhoffSum (f : α → α) (g : α → M) (a b : ℕ) (x : α) :
+    ∑ s ∈ Finset.Ico a b, g (f^[s] x) = birkhoffSum f g (b - a) (f^[a] x) := by
+  rw [Finset.sum_Ico_eq_sum_range, birkhoffSum]
+  exact Finset.sum_congr rfl fun i _ ↦ by rw [Nat.add_comm a i, Function.iterate_add_apply]
 
 end TauCeti

@@ -7,7 +7,9 @@ module
 
 public import Mathlib.Analysis.Calculus.FDeriv.Symmetric
 public import Mathlib.Geometry.Manifold.IsManifold.Basic
+public import Mathlib.Geometry.Manifold.VectorField.Pullback
 public import Mathlib.LinearAlgebra.Dimension.Finrank
+import Mathlib.LinearAlgebra.Dimension.StrongRankCondition
 
 /-!
 # Basic facts about manifolds, tangent spaces, and smoothness exponents
@@ -26,10 +28,14 @@ by `tangentSpaceCast`.
 * `ENat.LEInfty.add`: a sum of exponents at most `∞` is at most `∞`.
 * `IsManifold.minSmoothness_of_isRCLikeNormedField`: a `Cⁿ` manifold over an `IsRCLikeNormedField`
   is a `C^(minSmoothness 𝕜 n)` manifold (opt-in local instance).
+* `IsManifold.one_of_two`, `IsManifold.two_of_three`, `IsManifold.three_of_infty`: shortcut
+  instances that lower the order of a manifold from `2`, `3` and `∞` to `1`, `2` and `3`.
 * `TauCeti.isManifold_natCast_zero`: every charted space is a `C⁰` manifold for the order `0`
   written as the cast of the natural number `0`.
 * `TauCeti.finrank_tangentSpace`, `TauCeti.fact_finrank_tangentSpace`: the tangent space at any
   point has the dimension of the model vector space.
+* `TauCeti.norm_sum_fin_finrank_tangentSpace_le`: a sum indexed by the dimension of a tangent
+  space of terms of norm at most `A` has norm at most `dim E · A`.
 * `TauCeti.heq_tangentSpaceCast`: over equal base points, `tangentSpaceCast` is heterogeneously
   the identity.
 * `TauCeti.tangentSpaceCast_self`: identifying a tangent space with itself is the identity.
@@ -74,6 +80,36 @@ protected theorem IsManifold.minSmoothness_of_isRCLikeNormedField [IsRCLikeNorme
     [IsManifold I n M] : IsManifold I (minSmoothness 𝕜 n) M := by
   rwa [_root_.minSmoothness_of_isRCLikeNormedField]
 
+/-! ### Shortcut instances for the orders `1`, `2` and `3`
+
+`IsManifold.one_of_two` and `IsManifold.two_of_three` restate Mathlib's
+`IsManifold.instOfNatWithTopENat_1` and `IsManifold.instOfNatWithTopENat_2`, and
+`IsManifold.three_of_infty` is the case `3` of `IsManifold.instOfSomeENatTopOfLEInfty`. They are
+declared again only for the order in which instances are tried: among instances with the same
+priority and the same pattern, the one declared last is tried first. Mathlib's instances
+`instIsManifoldOfNatWithTopENatOfMinSmoothness_1` and
+`instIsManifoldOfNatWithTopENatOfMinSmoothness` (`Mathlib.Geometry.Manifold.VectorField.Pullback`),
+which give the order `n` from the order `minSmoothness 𝕜 n`, are declared later than those above
+and so are tried first. A search for `IsManifold I 1 M` then climbs to the order
+`minSmoothness 𝕜 3`, trying every class that extends `IsManifold` on the way, before it finds a
+hypothesis of order `∞`. The three instances below are declared after both and go from `1` to `2`,
+`3` and `∞` directly.
+
+This file imports `Mathlib.Geometry.Manifold.VectorField.Pullback` only so that these instances
+come after Mathlib's in every file, whatever the order of that file's imports. -/
+
+/-- A `C^2` manifold is a `C^1` manifold. -/
+instance IsManifold.one_of_two [IsManifold I 2 M] : IsManifold I 1 M :=
+  .of_le (n := 2) one_le_two
+
+/-- A `C^3` manifold is a `C^2` manifold. -/
+instance IsManifold.two_of_three [IsManifold I 3 M] : IsManifold I 2 M :=
+  .of_le (n := 3) (by norm_cast)
+
+/-- A smooth manifold is a `C^3` manifold. -/
+instance IsManifold.three_of_infty [IsManifold I ∞ M] : IsManifold I 3 M :=
+  .of_le (n := ∞) ENat.LEInfty.out
+
 end Regularity
 
 namespace TauCeti
@@ -94,6 +130,20 @@ instance isManifold_natCast_zero (I : ModelWithCorners 𝕜 E H) (M : Type*) [To
 @[simp]
 theorem finrank_tangentSpace (x : M) : Module.finrank 𝕜 (TangentSpace I x) = Module.finrank 𝕜 E :=
   (tangentSpaceCastModel I x).toLinearEquiv.finrank_eq
+
+/-- A finite basis of a tangent space has as many indices as the dimension of the model space. -/
+theorem _root_.Module.Basis.card_tangentSpace_eq_finrank_model {x : M} {ι : Type*} [Fintype ι]
+    (b : Module.Basis ι 𝕜 (TangentSpace I x)) :
+    Fintype.card ι = Module.finrank 𝕜 E :=
+  (Module.finrank_eq_card_basis b).symm.trans (TauCeti.finrank_tangentSpace x)
+
+/-- A sum indexed by `Fin (finrank 𝕜 (T_x M))`, such as a sum over the standard orthonormal basis
+of a tangent space, of terms of norm at most `A` has norm at most `n A`, with `n` the dimension of
+the model space. -/
+theorem norm_sum_fin_finrank_tangentSpace_le (x : M) {W : Type*} [SeminormedAddCommGroup W]
+    {f : Fin (Module.finrank 𝕜 (TangentSpace I x)) → W} {A : ℝ} (hf : ∀ i, ‖f i‖ ≤ A) :
+    ‖∑ i, f i‖ ≤ Module.finrank 𝕜 E * A :=
+  (norm_sum_le_of_le _ fun i _ ↦ hf i).trans_eq (by simp)
 
 /-- The dimension `m` of the model space, as a `Fact`, is the dimension of every tangent space. -/
 theorem fact_finrank_tangentSpace {m : ℕ} [Fact (Module.finrank 𝕜 E = m)] (x : M) :

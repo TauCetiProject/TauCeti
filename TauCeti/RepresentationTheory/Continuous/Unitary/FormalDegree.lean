@@ -36,7 +36,7 @@ on a noncompact locally compact group, no such representation, for instance a un
 `ℝ`, has a formal degree (`ContRepresentation.not_hasFormalDegree_of_noncompactSpace`). For a
 compact group and normalized Haar measure, every finite-dimensional irreducible unitary
 representation has formal degree its dimension
-(`TauCeti/RepresentationTheory/Compact/FormalDegree.lean`).
+(`TauCeti/RepresentationTheory/Compact/FormalDegree/Basic.lean`).
 
 ## Main definitions
 
@@ -46,7 +46,9 @@ representation has formal degree its dimension
 
 ## Main statements
 
-* `ContRepresentation.HasFormalDegree.unique`: the formal degree is unique when `V ≠ 0`.
+* `ContRepresentation.HasFormalDegree.unique`: the formal degree is unique when `V ≠ 0`;
+  `ContRepresentation.HasFormalDegree.eq_of_lintegral_enorm_inner_sq_eq` reads it off a single
+  coefficient of nonzero vectors.
 * `ContRepresentation.HasFormalDegree.formalDegree_eq`: `formalDegree π μ = d`.
 * `ContRepresentation.formalDegree_pos_iff`: `formalDegree π μ > 0` exactly when `π` has a formal
   degree for `μ`.
@@ -92,15 +94,21 @@ theorem lintegral_enorm_inner_sq_lt_top (h : HasFormalDegree π μ d) (v w : V) 
   rw [h.lintegral_enorm_inner_sq]
   exact ENNReal.ofReal_lt_top
 
+/-- The formal degree is determined by a single coefficient of nonzero vectors: if
+`∫ |⟪π(g) v, w⟫|² dμ = ‖v‖² ‖w‖² / d'` for some `v, w ≠ 0` and `d' > 0`, then `d = d'`. -/
+theorem eq_of_lintegral_enorm_inner_sq_eq (h : HasFormalDegree π μ d) {v w : V} (hv : v ≠ 0)
+    (hw : w ≠ 0) (hd' : 0 < d')
+    (heq : ∫⁻ g, ‖⟪π g v, w⟫_𝕜‖ₑ ^ 2 ∂μ = ENNReal.ofReal (‖v‖ ^ 2 * ‖w‖ ^ 2 / d')) : d = d' := by
+  have hvw : 0 < ‖v‖ ^ 2 * ‖w‖ ^ 2 := by positivity
+  rw [h.lintegral_enorm_inner_sq, ENNReal.ofReal_eq_ofReal_iff (div_pos hvw h.pos).le
+    (div_pos hvw hd').le, div_eq_div_iff h.pos.ne' hd'.ne'] at heq
+  exact mul_left_cancel₀ hvw.ne' heq.symm
+
 /-- **Uniqueness of the formal degree** on a nonzero space. -/
 theorem unique [Nontrivial V] (h : HasFormalDegree π μ d) (h' : HasFormalDegree π μ d') :
     d = d' := by
   obtain ⟨v, hv⟩ := exists_ne (0 : V)
-  have hv2 : 0 < ‖v‖ ^ 2 * ‖v‖ ^ 2 := by positivity
-  have heq := (h.lintegral_enorm_inner_sq v v).symm.trans (h'.lintegral_enorm_inner_sq v v)
-  rw [ENNReal.ofReal_eq_ofReal_iff (div_pos hv2 h.pos).le (div_pos hv2 h'.pos).le,
-    div_eq_div_iff h.pos.ne' h'.pos.ne'] at heq
-  exact mul_left_cancel₀ hv2.ne' heq.symm
+  exact h.eq_of_lintegral_enorm_inner_sq_eq hv hv h'.pos (h'.lintegral_enorm_inner_sq v v)
 
 /-- **Haar rescaling**: if `π` has formal degree `d` for `μ`, then it has formal degree `d / c` for
 `c μ`, `c > 0`. -/

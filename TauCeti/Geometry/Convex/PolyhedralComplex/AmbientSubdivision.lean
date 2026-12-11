@@ -8,6 +8,12 @@ module
 public import TauCeti.Geometry.Convex.PolyhedralComplex.Basic
 public import TauCeti.Analysis.Convex.Polyhedron.SignCell.Face
 public import TauCeti.Analysis.Convex.Polyhedron.SignCell.Rational
+import TauCeti.Analysis.Convex.Polyhedron.SignCell.Interior
+import TauCeti.Analysis.Normed.Affine.Generic
+import TauCeti.Geometry.Convex.PolyhedralComplex.OfPolyhedron
+import TauCeti.Geometry.Convex.PolyhedralComplex.Subcomplex
+import TauCeti.Geometry.Convex.PolyhedralComplex.Subdivision
+import TauCeti.LinearAlgebra.AffineSpace.Codimension
 
 /-!
 # Ambient subdivisions by affine arrangements
@@ -16,9 +22,12 @@ The closures of realized sign cells of a finite rational-normal affine
 arrangement form a finite polyhedral complex covering the ambient space.
 Applying this construction to all defining rows of a finite family of presented
 polyhedra expresses every input carrier as a union of cells of one complex.
+Every point of an input is covered by a cell with the same affine span as the input.
 Redundant and constant rows, empty inputs, unbounded cells and lineality are allowed.
 Restricting rows or input presentations coarsens this subdivision, including repeated rows,
 and the zero locus of each defining row is itself a union of cells.
+When the row is nonconstant, its zero locus is covered by the walls contained in it.
+Linear arrangements have conical cells, including cells with lineality.
 
 The construction uses the existing realized sign-cell closure family and its
 closure under faces. It is therefore extensional in the actual closed cell
@@ -27,6 +36,9 @@ carriers rather than retaining duplicate sign assignments as cells.
 Adapted from `Mei/Geometry/Convex/PolyhedralComplex/AmbientSubdivision.lean` at commit
 `bf3986029ff4d3eb4025d4067489511b0724374e` of
 [yuma-mizuno-lean/Mei](https://github.com/yuma-mizuno-lean/Mei) (Apache 2.0).
+The conical and wall-covering statements follow the same file at
+`b8e87a259d4a511370e5f8365cc9bc604614d979`, as do the relative-interior and
+same-affine-span coverage statements.
 -/
 
 public section
@@ -145,6 +157,34 @@ theorem carrier_eq_iUnion_ambientSubdivision_cells
   · rintro ⟨Q, _, hsub, hxQ⟩
     exact hsub hxQ
 
+/-- Every point of an input polyhedron belongs to a subdivision cell contained in it
+with the same affine span, including on the relative boundary. -/
+theorem exists_mem_cells_ambientSubdivision_subset_affineSpan_eq
+    (P : ι → RationalAffinePolyhedron h) (a : ι) {x : V} (hx : x ∈ (P a).carrier) :
+    ∃ Q ∈ (ambientSubdivision P).cells, x ∈ Q ∧ Q ⊆ (P a).carrier ∧
+      affineSpan ℝ Q = affineSpan ℝ (P a).carrier := by
+  let C := ambientSubdivision P
+  let S : Set (Set V) := {Q | Q ⊆ (P a).carrier}
+  have hP : IsRationalNormalPolyhedron h (P a).carrier :=
+    isRationalNormalPolyhedron_iff.mpr ⟨P a, rfl⟩
+  have hsup : (C.generatedSubcomplex S).support = (P a).carrier := by
+    rw [support_generatedSubcomplex]
+    exact (carrier_eq_iUnion_ambientSubdivision_cells P a).symm
+  have hsub := (isSubdivision_ofPolyhedron hP (C.generatedSubcomplex S)).mpr hsup
+  obtain ⟨Q, hQ, hQP, hxQ, hspan⟩ := hsub.exists_mem_cells_subset_affineSpan_eq
+    (self_mem_cells_ofPolyhedron hP ⟨x, hx⟩) hx
+  exact ⟨Q, (mem_cells_generatedSubcomplex.mp hQ).1, hxQ, hQP, hspan⟩
+
+/-- If the relative interior of a subdivision cell meets an input polyhedron,
+the whole cell lies in that input. -/
+theorem subset_carrier_of_mem_intrinsicInterior_ambientSubdivision
+    (P : ι → RationalAffinePolyhedron h) {Q : Set V}
+    (hQ : Q ∈ (ambientSubdivision P).cells) (a : ι) {x : V}
+    (hxQ : x ∈ intrinsicInterior ℝ Q) (hxP : x ∈ (P a).carrier) :
+    Q ⊆ (P a).carrier := by
+  obtain ⟨R, hR, hxR, hsub⟩ := exists_mem_cells_ambientSubdivision_subset P a hxP
+  exact ((ambientSubdivision P).subset_of_mem_intrinsicInterior hQ hR hxQ hxR).trans hsub
+
 /-- Restricting the rows of an arrangement coarsens its complex. The row map
 need not be injective: repeated inequalities do not change the conclusion. -/
 theorem ofArrangement_isSubdivision_comp {κ : Type*} [Finite κ]
@@ -190,5 +230,72 @@ theorem zeroLocus_eq_iUnion_ofArrangement_cells (g : ι → (V →ᴬ[ℝ] ℝ))
     exact (TauCeti.Convex.mem_weakSignCell.mp hy j).1 (by simp [σ, hx])
   · rintro ⟨P, _, hP, hxP⟩
     exact hP hxP
+
+/-- Linear arrangements have conical cells, allowing lineality. -/
+theorem isConical_ofArrangement (g : ι → (V →L[ℝ] ℝ))
+    (hg : ∀ j, TauCeti.Toric.IsRationalFunctional h (g j).toLinearMap) :
+    (ofArrangement (fun j => (g j).toContinuousAffineMap) hg).IsConical := by
+  apply isConical_iff.mpr
+  intro P hP
+  obtain ⟨σ, hσ, rfl⟩ := mem_cells_ofArrangement.mp hP
+  rw [closure_signCell hσ]
+  exact ⟨TauCeti.Convex.weakSignCellCone g σ, TauCeti.Convex.coe_weakSignCellCone g σ⟩
+
+/-- Every wall of an affine arrangement lies in the zero locus of a defining row.
+Use nonconstant rows to ensure that the zero loci are hyperplanes. -/
+theorem exists_subset_zeroLocus_of_mem_ofArrangement_walls (g : ι → (V →ᴬ[ℝ] ℝ))
+    (hg : ∀ j, TauCeti.Toric.IsRationalFunctional h (g j).toAffineMap.linear)
+    {P : Set V} (hP : P ∈ (ofArrangement g hg).walls) :
+    ∃ j, P ⊆ {x | g j x = 0} := by
+  obtain ⟨hP, hdim⟩ := mem_cellsOfCodimension.mp hP
+  obtain ⟨σ, hσ, rfl⟩ := mem_cells_ofArrangement.mp hP
+  obtain ⟨j, hj⟩ := TauCeti.Convex.exists_zero_sign_of_affineSpan_ne_top hσ
+    (AffineSubspace.ne_top_of_finrank_direction_add_one_eq _ hdim)
+  refine ⟨j, ?_⟩
+  rw [closure_signCell hσ]
+  exact fun _ hx => (TauCeti.Convex.mem_weakSignCell.mp hx j).1 hj
+
+/-- Each point of a row hyperplane belongs to a wall contained in that hyperplane.
+This includes points lying on several hyperplanes. -/
+theorem exists_mem_ofArrangement_walls_subset_zeroLocus (g : ι → (V →ᴬ[ℝ] ℝ))
+    (hg : ∀ j, TauCeti.Toric.IsRationalFunctional h (g j).toAffineMap.linear) {j : ι}
+    (hj : (g j).toAffineMap.linear ≠ 0) {x : V} (hx : g j x = 0) :
+    ∃ P ∈ (ofArrangement g hg).walls, x ∈ P ∧ P ⊆ {y | g j y = 0} := by
+  let := h.finiteDimensional
+  let C := ofArrangement g hg
+  let A := AffineSubspace.mk' x (g j).toAffineMap.linear.ker
+  have hA (y : V) : y ∈ A ↔ g j y = 0 := by
+    rw [AffineSubspace.mem_mk', LinearMap.mem_ker, AffineMap.linear_apply_vsub]
+    simp [hx]
+  let wallsInA := {P : Set V | P ∈ C.walls ∧ P ⊆ (A : Set V)}
+  let U := (⋃ P ∈ wallsInA, P)ᶜ
+  have hfinite : wallsInA.Finite := C.walls.finite_toSet.subset fun _ hP => hP.1
+  have hU : IsOpen U := (hfinite.isClosed_biUnion fun _ hP =>
+    (C.isConvexPolyhedron (mem_cellsOfCodimension.mp hP.1).1).isClosed).isOpen_compl
+  by_contra! hno
+  have hxU : x ∈ U := by
+    intro hx'
+    obtain ⟨P, hP, hxP⟩ := mem_iUnion₂.mp hx'
+    exact hno P hP.1 hxP fun y hy => (hA y).mp (hP.2 hy)
+  -- Cells cover the hyperplane. If only lower-dimensional cells met the neighborhood
+  -- outside the walls, their affine spans could not cover a relative neighborhood.
+  let J : Set (Set V) := {P | P ∈ C.cells ∧ P ⊆ (A : Set V) ∧ P ∉ C.walls}
+  have hJ : J.Finite := C.cells.finite_toSet.subset fun _ hP => hP.1
+  have : Finite J := hJ.to_subtype
+  obtain ⟨P, hdir⟩ := AffineSubspace.exists_direction_le_of_forall_mem A
+    (fun P : J => affineSpan ℝ P.val) ((hA x).mpr hx) (hU.mem_nhds hxU)
+    (fun y hy hyU => by
+      have hy' : y ∈ {z | g j z = 0} := (hA y).mp hy
+      rw [zeroLocus_eq_iUnion_ofArrangement_cells g hg j] at hy'
+      simp only [mem_iUnion] at hy'
+      obtain ⟨Q, hQ, hQA, hyQ⟩ := hy'
+      have hsub : Q ⊆ (A : Set V) := fun z hz => (hA z).mpr (hQA hz)
+      have hnot : Q ∉ C.walls := fun hQw => hyU (mem_iUnion₂.mpr ⟨Q, ⟨hQw, hsub⟩, hyQ⟩)
+      exact ⟨⟨Q, hQ, hsub, hnot⟩, subset_affineSpan ℝ Q hyQ⟩)
+  have hspan : (affineSpan ℝ P.val).direction = A.direction :=
+    le_antisymm (AffineSubspace.direction_le (affineSpan_le.mpr P.property.2.1)) hdir
+  exact P.property.2.2 (mem_cellsOfCodimension.mpr ⟨P.property.1, by
+    rw [hspan, AffineSubspace.direction_mk']
+    exact Module.Dual.finrank_ker_add_one_of_ne_zero hj⟩)
 
 end TauCeti.FinitePolyhedralComplex

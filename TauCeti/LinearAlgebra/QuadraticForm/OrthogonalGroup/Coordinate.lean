@@ -41,7 +41,7 @@ theorem mem_orthogonalGroup_iff_toMatrix (Q : QuadraticForm R V) (b : Basis n R 
     (LinearMap.toMatrix₂ b b).injective.comp (QuadraticMap.associated_rightInverse R).injective
   rw [mem_orthogonalGroup_iff]
   rw [show (∀ m, Q (g m) = Q m) ↔ Q.comp g.toLinearMap = Q by
-    simp only [QuadraticMap.ext_iff, QuadraticMap.comp_apply, LinearEquiv.coe_coe]]
+    simp only [QuadraticMap.ext_iff, QuadraticMap.comp_apply, LinearEquiv.coe_toLinearMap]]
   rw [hinj.eq_iff.symm, QuadraticForm.toMatrix_comp b b Q g.toLinearMap]
 
 /-- In a basis, a linear automorphism belongs to the special orthogonal group

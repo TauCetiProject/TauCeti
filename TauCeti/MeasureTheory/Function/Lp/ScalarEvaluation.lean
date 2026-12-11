@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Normed.Operator.Banach
 public import Mathlib.MeasureTheory.Function.LpSpace.Complete
 import Mathlib.Analysis.Normed.Module.HahnBanach
 import Mathlib.Analysis.RCLike.Lemmas
+import Mathlib.MeasureTheory.Function.AEEqOfIntegral
 import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 import TauCeti.Analysis.Normed.Operator.Norming
 
@@ -28,7 +29,10 @@ The file records the value of the operator at each test through its `Lᵖ` class
 (`TauCeti.scalarEvalLp_apply_eq_iff`), its invariance under almost-everywhere equality of the
 scalar tests, its linearity in `f`, the change of tests along a bounded linear map and
 compatibility with bounded linear maps on `X` through their adjoints. For `f ∈ Lᵖ(μ; X)` its norm
-is at most `‖ι‖ ‖f‖_p` (`TauCeti.norm_scalarEvalLp_le`).
+is at most `‖ι‖ ‖f‖_p` (`TauCeti.norm_scalarEvalLp_le`). Over a densely normed field, such as `ℝ`
+or `ℂ`, its norm is the supremum of the `Lᵖ` norms of the scalar tests `ι y ∘ f` over the closed
+unit ball of `Y` (`TauCeti.eNorm_scalarEvalLp`; for `p = 1`, the integrals of `|ι y ∘ f|`,
+`TauCeti.eNorm_scalarEvalLp_one`).
 
 At `p = ∞` the scalar tests determine the essential supremum. If `f` is a.e. strongly measurable
 with values a.e. in a separable subspace `E`, and the tests in `T` of norm at most one norm `E`,
@@ -39,6 +43,9 @@ every `ι y ∘ f` already forces `f ∈ L∞(μ; X)` (`TauCeti.memLp_top_of_nor
 `‖f‖_∞ = ‖scalarEvalLp f ι hf‖` (`TauCeti.norm_scalarEvalLp_top`). Over `ℝ` or `ℂ` the whole dual
 norms `X` by the Hahn–Banach theorem, which gives `TauCeti.eLpNorm_top_eq_iSup_strongDual_apply`
 and `TauCeti.memLp_top_iff_forall_strongDual_apply` for every a.e. strongly measurable `f`.
+
+Over `ℝ` or `ℂ` the scalar tests also separate classes: two classes in `L^q(ν; X)` whose scalar
+tests `l ∘ F` agree for every `l ∈ X*` are equal (`MeasureTheory.Lp.eq_of_forall_compLp_eq`).
 
 ## References
 
@@ -281,6 +288,35 @@ end Essup
 
 end NontriviallyNormedField
 
+section DenselyNormedField
+
+variable {𝕜 X Y S : Type*} [DenselyNormedField 𝕜] [CompleteSpace 𝕜]
+  [NormedAddCommGroup X] [NormedSpace 𝕜 X] [NormedAddCommGroup Y] [NormedSpace 𝕜 Y]
+  [CompleteSpace Y] {mS : MeasurableSpace S} {μ : Measure S} {p : ℝ≥0∞} [Fact (1 ≤ p)]
+  {f : S → X} {ι : Y →L[𝕜] StrongDual 𝕜 X} {hf : ∀ y, MemLp (fun s ↦ ι y (f s)) p μ}
+
+/-- Over a densely normed field, the norm of the scalar-evaluation operator is the supremum of the
+`Lᵖ` norms of the scalar tests `ι y ∘ f` over the closed unit ball of `Y`. -/
+theorem eNorm_scalarEvalLp :
+    ‖scalarEvalLp f ι hf‖ₑ = ⨆ y : Y, ⨆ (_ : ‖y‖ ≤ 1), eLpNorm (fun s ↦ ι y (f s)) p μ := by
+  set T := scalarEvalLp f ι hf
+  have hT (y : Y) : eLpNorm (fun s ↦ ι y (f s)) p μ = ‖T y‖₊ := by
+    rw [scalarEvalLp_apply, ← Lp.eNorm_toLp (hf y), eNorm_eq_nnNorm]
+  have hb : BddAbove ((fun y ↦ ‖T y‖₊) '' Metric.closedBall (0 : Y) 1) :=
+    ⟨‖T‖₊, by
+      rintro - ⟨y, hy, rfl⟩
+      exact_mod_cast T.unit_le_opNorm y (mem_closedBall_zero_iff.1 hy)⟩
+  simp_rw [hT, eNorm_eq_nnNorm, ← T.sSup_unitClosedBall_eq_nnNorm, ENNReal.coe_sSup hb,
+    iSup_image, mem_closedBall_zero_iff]
+
+/-- Over a densely normed field, the norm of the scalar-evaluation operator into `L¹` is the
+supremum of the integrals of `|ι y ∘ f|` over the closed unit ball of `Y`. -/
+theorem eNorm_scalarEvalLp_one (hf : ∀ y, MemLp (fun s ↦ ι y (f s)) 1 μ) :
+    ‖scalarEvalLp f ι hf‖ₑ = ⨆ y : Y, ⨆ (_ : ‖y‖ ≤ 1), ∫⁻ s, ‖ι y (f s)‖ₑ ∂μ := by
+  simp_rw [eNorm_scalarEvalLp, fun y ↦ eLpNorm_one_eq_lintegral_eNorm (hf y).aestronglyMeasurable]
+
+end DenselyNormedField
+
 section RCLike
 
 variable {𝕜 X S : Type*} [RCLike 𝕜] [NormedAddCommGroup X] [NormedSpace 𝕜 X]
@@ -314,3 +350,24 @@ theorem memLp_top_iff_forall_strongDual_apply (hf : AEStronglyMeasurable f μ) :
 end RCLike
 
 end TauCeti
+
+namespace MeasureTheory.Lp
+
+variable {𝕜 R X : Type*} [RCLike 𝕜] [MeasurableSpace R] {ν : Measure R} [NormedAddCommGroup X]
+  [NormedSpace 𝕜 X] {q : ℝ≥0∞}
+
+/-- **Scalar tests separate Bochner classes.** Two classes in `L^q(ν; X)` whose scalar tests
+`l ∘ F` agree for every `l ∈ X*` are equal. -/
+theorem eq_of_forall_compLp_eq {F G : Lp X q ν}
+    (h : ∀ l : StrongDual 𝕜 X, l.compLp F = l.compLp G) : F = G := by
+  refine Lp.ext ?_
+  obtain ⟨K, hK, hFK⟩ :=
+    ((Lp.aestronglyMeasurable F).sub (Lp.aestronglyMeasurable G)).isSeparable_ae_range
+  have h₀ := ae_eq_zero_of_forall_dual_of_isSeparable 𝕜 hK (fun l => ?_) hFK
+  · filter_upwards [h₀] with t ht
+    exact sub_eq_zero.1 ht
+  · have hl : (l.compLp F : R → 𝕜) =ᵐ[ν] l.compLp G := by rw [h l]
+    filter_upwards [l.coeFn_compLp F, l.coeFn_compLp G, hl] with t h₁ h₂ h₃
+    simp only [Pi.sub_apply, map_sub, ← h₁, ← h₂, h₃, sub_self, Pi.zero_apply]
+
+end MeasureTheory.Lp

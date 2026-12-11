@@ -43,7 +43,10 @@ that is, `f` is antilipschitz from `x` (`TauCeti.AntilipschitzWithFrom`), for so
   differentiable at `x`, `x` is an injective point exactly when `f` is antilipschitz from `x` with
   some constant (`Continuous.isInjectivePoint_iff_exists_antilipschitzWithFrom`), and a
   differentiable map is somewhere injective exactly when it is antilipschitz from some point with
-  some constant (`Continuous.isSomewhereInjective_iff_exists_antilipschitzWithFrom`).
+  some constant (`Continuous.isSomewhereInjective_iff_exists_antilipschitzWithFrom`). Away from a
+  closed set `s`, the injective points `x` with `f x ∉ s` are those from which `f` is antilipschitz
+  with some constant `n : ℕ` while `f x` lies at distance at least `1 / n` from `s`
+  (`Continuous.isInjectivePoint_and_notMem_iff_exists_nat_antilipschitzWithFrom_inv_le_infEDist`).
 
 For a fixed constant `K` the pairs of a continuous map and a point from which it is antilipschitz
 with constant `K` form a closed set (`TauCeti.isClosed_setOfPred_antilipschitzWithFrom`). In the
@@ -63,7 +66,7 @@ the first condition for some `K`, and only those do.
 public section
 
 open Bundle Filter Function Manifold Set
-open scoped Manifold NNReal Topology
+open scoped ENNReal Manifold NNReal Topology
 
 namespace TauCeti
 
@@ -189,6 +192,28 @@ theorem _root_.Continuous.isSomewhereInjective_iff_exists_antilipschitzWithFrom
     IsSomewhereInjective I J f ↔ ∃ K x, AntilipschitzWithFrom K f x := by
   simp only [isSomewhereInjective_iff, hf.isInjectivePoint_iff_exists_antilipschitzWithFrom (hdf _)]
   exact exists_comm
+
+/-- **Injective points away from a closed set are quantitatively so.** Let `f : M → N` be a
+continuous map between Riemannian manifolds, the source compact, without boundary and modelled on a
+finite-dimensional space, let `f` be differentiable at `x`, and let `s` be a closed subset of `N`.
+Then `x` is an injective point of `f` with `f x ∉ s` if and only if, for some natural number `n`,
+`f` is antilipschitz from `x` with constant `n` and `f x` lies at extended distance at least `1 / n`
+from `s`. Both conditions weaken as `n` grows, so they define a countable increasing exhaustion of
+the pairs of a map and an injective point away from `s`. -/
+theorem
+  _root_.Continuous.isInjectivePoint_and_notMem_iff_exists_nat_antilipschitzWithFrom_inv_le_infEDist
+    {x : M} (hf : Continuous f) (hfx : MDifferentiableAt I J f x) {s : Set N} (hs : IsClosed s) :
+    IsInjectivePoint I J f x ∧ f x ∉ s ↔
+      ∃ n : ℕ, AntilipschitzWithFrom n f x ∧ (n : ℝ≥0∞)⁻¹ ≤ Metric.infEDist (f x) s := by
+  rw [hf.isInjectivePoint_iff_exists_antilipschitzWithFrom hfx]
+  refine ⟨fun ⟨⟨K, hK⟩, hxs⟩ ↦ ?_, fun ⟨n, hn, hns⟩ ↦ ⟨⟨n, hn⟩, fun h ↦ ?_⟩⟩
+  · obtain ⟨m, hm⟩ := ENNReal.exists_inv_nat_lt
+      (Metric.infEDist_pos_iff_notMem_closure.2 (hs.closure_eq.symm ▸ hxs)).ne'
+    obtain ⟨k, hk⟩ := exists_nat_ge K
+    refine ⟨max k m, hK.mono (hk.trans (by exact_mod_cast le_max_left k m)), le_trans ?_ hm.le⟩
+    exact ENNReal.inv_le_inv.2 (by exact_mod_cast le_max_right k m)
+  · rw [Metric.infEDist_zero_of_mem h, nonpos_iff_eq_zero, ENNReal.inv_eq_zero] at hns
+    exact ENNReal.natCast_ne_top n hns
 
 end Compact
 

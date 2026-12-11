@@ -9,6 +9,7 @@ public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Inverse
 public import TauCeti.NumberTheory.ModularForms.LFunction.EulerProduct
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.RingTheory.Polynomial.SmallDegreeVieta
+import TauCeti.NumberTheory.ModularForms.LevelOne.Newform
 import TauCeti.NumberTheory.ModularForms.Newforms.PeterssonAdjoint
 
 /-!
@@ -57,8 +58,6 @@ level) and under the Ramanujan–Deligne bound, both have absolute value `p^{(k-
 * `HeckeRing.GL2.Newform.prod_map_one_sub_mul_satakeParameters`: they factor the Euler factor
   at `p`, and `HeckeRing.GL2.Newform.LSeries_eulerProduct_hasProd_satakeParameters` writes the
   Euler product of `L(s, f)` through them.
-* `HeckeRing.GL2.Newform.qExpansion_coeff_eq_dirichletLift_mul_conj`: `a_p = χ(p) · conj a_p`
-  at a prime not dividing the level.
 * `HeckeRing.GL2.Newform.qExpansion_coeff_eq_two_mul_rpow_mul_cos_satakeAngle`: when `a_p` is real
   and satisfies the Ramanujan–Deligne bound, `a_p = 2 p^{(k-1)/2} cos θ_p`, and
   `HeckeRing.GL2.Newform.satakeAngle_eq_of_qExpansion_coeff_eq` says that `θ_p` is the only
@@ -200,18 +199,6 @@ theorem LSeries_eulerProduct_hasProd_satakeParameters (f : Newform N k) {s : ℂ
 
 /-! ### The Satake angle -/
 
-/-- **The coefficients of a newform are real up to the nebentypus**: at a prime `p ∤ N`,
-`a_p = χ(p) · conj a_p`. In particular `a_p` is real when `χ(p) = 1`. -/
-theorem qExpansion_coeff_eq_dirichletLift_mul_conj (f : Newform N k) {p : ℕ} (hp : p.Prime)
-    (hpN : p.Coprime N) :
-    (qExpansion 1 f.toCuspForm).coeff p =
-      f.dirichletLift p * conj ((qExpansion 1 f.toCuspForm).coeff p) := by
-  have hcoeff := f.toEigenformAwayFromLevel.qExpansion_coeff_eq_eigenvalue f.isNorm
-    ⟨p, hp.pos⟩ hpN
-  rw [PNat.mk_coe] at hcoeff
-  rw [hcoeff, f.dirichletLift_apply_of_coprime hpN]
-  exact f.toEigenformAwayFromLevel.eigenvalue_eq_mul_conj hp hpN
-
 /-- At a prime with `χ(p) = 1`, the `p`-th coefficient of a newform is real. -/
 theorem conj_qExpansion_coeff_eq_self_of_dirichletLift_eq_one (f : Newform N k) {p : ℕ}
     (hp : p.Prime) (hχ : f.dirichletLift p = 1) :
@@ -336,5 +323,52 @@ theorem satakeParameters_eq_exp_satakeAngle (hχ : f.dirichletLift p = 1) :
     ring
   · rw [mul_mul_mul_comm, ← Complex.exp_add, neg_mul, add_neg_cancel, Complex.exp_zero, mul_one,
       sq]
+
+/-! ### Checks -/
+
+open TauCeti in
+/-- For `Δ` at `p = 2` the local Hecke polynomial is `X² + 24X + 2048`: the Satake parameters have
+sum `-24` and product `2048`. -/
+example : discriminantNewform.satakeParameters 2 = (X ^ 2 + 24 * X + 2048 : ℂ[X]).roots ∧
+    (discriminantNewform.satakeParameters 2).sum = -24 ∧
+    (discriminantNewform.satakeParameters 2).prod = 2048 := by
+  have ha : (qExpansion 1 discriminantNewform.toCuspForm).coeff 2 = -24 := by
+    rw [coe_discriminantNewform, ModularForm.discriminant_qExpansion_coeff_two]
+  have hc : discriminantNewform.dirichletLift ((2 : ℕ) : ZMod 1) * ((2 : ℕ) : ℂ) ^ ((12 : ℤ) - 1) =
+      2048 := by
+    rw [dirichletLift_apply_of_coprime _ (Nat.coprime_one_right 2), discriminantNewform_χ]
+    norm_num
+  refine ⟨?_, by rw [sum_satakeParameters, ha], by rw [prod_satakeParameters, hc]⟩
+  rw [satakeParameters_def, ha, hc]
+  congr 1
+  simp only [map_neg, neg_mul, sub_neg_eq_add, map_ofNat]
+
+/-- In weight one with `χ(p) = 1`, `aₚ = 0` gives the Satake parameters `i, -i` and the Satake
+angle `π / 2`. -/
+example (f : Newform N 1) {p : ℕ} (hp : p.Prime) (hχ : f.dirichletLift p = 1)
+    (h₀ : (qExpansion 1 f.toCuspForm).coeff p = 0) :
+    f.satakeParameters p = {Complex.I, -Complex.I} ∧
+      f.satakeAngle hp (by simp [h₀]) (by simp [h₀]) = Real.pi / 2 :=
+  ⟨(f.satakeParameters_eq_pair_iff p).mpr ⟨by simp [h₀], by simp [hχ]⟩, by simp [h₀]⟩
+
+/-- In weight one with `χ(p) = 1`, `aₚ = 2` gives the repeated Satake parameter `1` and the Satake
+angle `0`. -/
+example (f : Newform N 1) {p : ℕ} (hp : p.Prime) (hχ : f.dirichletLift p = 1)
+    (h₂ : (qExpansion 1 f.toCuspForm).coeff p = 2) :
+    f.satakeParameters p = {1, 1} ∧
+      f.satakeAngle hp (by simp [h₂, Complex.conj_ofNat]) (by simp [h₂]) = 0 :=
+  ⟨(f.satakeParameters_eq_pair_iff p).mpr ⟨by rw [h₂]; norm_num, by simp [hχ]⟩, by simp [h₂]⟩
+
+/-- In weight one a real coefficient `aₚ = 3` violates the Ramanujan bound `|aₚ| ≤ 2`, the
+hypothesis of the Satake angle, and no angle `θ` has `3 = 2 cos θ`. -/
+example (f : Newform N 1) {p : ℕ} (h₃ : (qExpansion 1 f.toCuspForm).coeff p = 3) :
+    ¬ ‖(qExpansion 1 f.toCuspForm).coeff p‖ ≤ 2 * (p : ℝ) ^ ((((1 : ℤ) : ℝ) - 1) / 2) ∧
+      ∀ θ : ℝ, (qExpansion 1 f.toCuspForm).coeff p ≠
+        ((2 * (p : ℝ) ^ ((((1 : ℤ) : ℝ) - 1) / 2) * Real.cos θ : ℝ) : ℂ) := by
+  have hr : (p : ℝ) ^ ((((1 : ℤ) : ℝ) - 1) / 2) = 1 := by simp
+  rw [h₃, hr, mul_one]
+  refine ⟨by norm_num, fun θ h ↦ ?_⟩
+  have h' : (3 : ℝ) = 2 * Real.cos θ := by exact_mod_cast h
+  linarith [Real.cos_le_one θ]
 
 end HeckeRing.GL2.Newform

@@ -44,6 +44,14 @@ degree `2 c₁(γ)` of `e^γ` enters `n - μ` with the opposite sign. So `q^A v 
 preserves the total degree (`TauCeti.Floer.map_neg_mem_gradeByCoeff`), whereas `q^A v ↦ e^(q A) v`
 would change it by `-4 c₁(A)` (`TauCeti.Floer.single_mem_gradeByCoeff_add_iff`).
 
+This pushforward also carries the small quantum product, the product of a Novikov series of
+three-point forms through the Poincaré pairing (`TauCeti.NovikovSeries.trilinearProduct`), to the
+product over the Floer Novikov ring of the compared series of forms: this is
+`TauCeti.NovikovSeries.map_trilinearProduct` for `φ = -q`, with the period rescaling
+`⟨1, one_pos, period_rescale_neg hω⟩`. So the quantum ring with its coefficients changed by
+`q^A ↦ e^(-q A)` is again the product of a Novikov series of forms, now over the Floer Novikov
+ring.
+
 For a class `A` of positive area the comparison sends the quantum geometric series
 `∑ₖ r q^(k A)` to the Floer geometric series `∑ₖ r e^(-k q A)`
 (`coefficientComparison_geometric`), whose terms have valuations `k ω(A)` tending to infinity.
@@ -111,7 +119,7 @@ theorem coeff_coefficientComparison (a : NovikovSeries R S ω) (γ : Γ) :
 
 /-- **Over a trivial target class group the comparison is the total count.** The comparison
 sends `∑_A N_A q^A` to `∑_A N_A`, a finite sum by
-`TauCeti.NovikovSeries.finite_support_of_bddAbove_image`, since every class has zero area:
+`TauCeti.NovikovSeries.finite_support_iff_bddAbove_image`, since every class has zero area:
 `ω A = Ω (q A) = 0`. -/
 theorem coeff_zero_coefficientComparison_of_subsingleton [Subsingleton Γ]
     (a : NovikovSeries R S ω) :

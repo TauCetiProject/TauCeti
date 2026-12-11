@@ -69,6 +69,8 @@ with `TauCeti.fiberLocalSystem` by `TauCeti.TopCat.serreFiberLocalSystemIsoFiber
   of the local system of fibre homology.
 * `TauCeti.fiberLocalSystemCohomologyRepresentationEquiv R Λ b n`: it is an isomorphism of
   representations of `π₁(B, b)`.
+* `TauCeti.fiberLocalSystemCohomologyRepresentationEquivOfEq R Λ b n hk`: the same, with the
+  homology of `C_*(F')` read in a degree `k` equal to `-n`.
 
 ## Main results
 
@@ -200,7 +202,7 @@ theorem fiberLocalSystemCohomologyEquiv_apply (b : B) {n : ℕ}
         ((Homeomorph.refl E).subtype fun _ ↦ Iff.rfl)).hom ≫ TopCat.ofHom (fiberIncl p.hom b) :=
     TopCat.ext fun f ↦ Fiber.ext <| by
       simp only [ConcreteCategory.hom_ofHom, val_preimageFiberIncl, TopCat.isoOfHomeo_hom,
-        TopCat.hom_comp, ContinuousMap.comp_apply, ContinuousMap.coe_mk, val_fiberIncl]
+        TopCat.hom_comp, ContinuousMap.comp_apply, val_fiberIncl]
       -- The identity homeomorphism `Homeomorph.refl E` leaves the underlying point of `f` as is.
       rfl
   -- Unfold the three steps of the composite `TauCeti.fiberLocalSystemCohomologyEquiv`.
@@ -289,6 +291,28 @@ theorem coe_fiberLocalSystemCohomologyRepresentationEquiv (b : B) (n : ℕ) :
     ⇑(fiberLocalSystemCohomologyRepresentationEquiv R Λ b n) =
       fiberLocalSystemCohomologyEquiv R Λ b n :=
   (rfl)
+
+/-- The isomorphism of representations `TauCeti.fiberLocalSystemCohomologyRepresentationEquiv`,
+with the homology of `C_*(F')` read in a cohomological degree `k` equal to `-n`. The second page of
+an index spectral sequence has its coefficients in the degrees `a + 2 * b + 1`, which are equal to
+`-n` without being syntactically so. -/
+def fiberLocalSystemCohomologyRepresentationEquivOfEq (b : B) (n : ℕ) {k : ℤ}
+    (hk : k = -(n : ℤ)) :
+    (LocalCoefficientSystem.monodromyRepresentation (fiberLocalSystem Λ R n) b).Equiv
+      ((fibrationLocalSystem R p.hom b).isDGRightModule.cohomologyGradingRepresentation k) :=
+  hk ▸ fiberLocalSystemCohomologyRepresentationEquiv R Λ b n
+
+/-- The isomorphism `TauCeti.fiberLocalSystemCohomologyRepresentationEquivOfEq` sends a class of
+fibre homology to its image under `TauCeti.fiberLocalSystemCohomologyEquiv`, whatever the degree
+in which that image is read. -/
+@[simp]
+theorem coe_fiberLocalSystemCohomologyRepresentationEquivOfEq_apply (b : B) (n : ℕ) {k : ℤ}
+    (hk : k = -(n : ℤ)) (x : (fiberLocalSystem Λ R n).obj (FundamentalGroupoid.mk b)) :
+    (fiberLocalSystemCohomologyRepresentationEquivOfEq R Λ b n hk x :
+        (fibrationLocalSystem R p.hom b).isDGRightModule.Cohomology) =
+      fiberLocalSystemCohomologyEquiv R Λ b n x := by
+  subst hk
+  rfl
 
 end Monodromy
 

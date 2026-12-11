@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Group.Fin.Basic
 public import Mathlib.Probability.UniformOn
 public import TauCeti.MeasureTheory.Measure.TotalVariation.Basic
 public import TauCeti.Probability.MarkovChain.Invariant
+public import TauCeti.Probability.MarkovChain.Mixing
 public import TauCeti.Probability.MarkovChain.Occupation
 public import TauCeti.Probability.MarkovChain.Period
 import TauCeti.Probability.Kernel.Invariance
@@ -19,6 +20,8 @@ import TauCeti.Probability.Kernel.Invariance
 `cycleKernel n` moves from `x : Fin n` to `x + 1`, with addition modulo the positive
 integer `n`. Its transition powers are point masses at `x + k`, every state reaches every
 other state, its period is exactly `n`, and the uniform probability is invariant.
+The worst-case mixing distances are computed by `cycleKernel_tvToStationary_uniformOn`
+and `cycleKernel_tvBetweenStarts`.
 
 A measure is invariant exactly when all states have the same mass. Detailed balance is stronger:
 for `n ≤ 2` it holds exactly for the invariant measures, but for `n ≥ 3` it holds only for the zero
@@ -201,6 +204,32 @@ theorem cycleKernel_tvDist_uniformOn (k : ℕ) (x : Fin n) :
         (uniformOn (Set.univ : Set (Fin n))) = 2 * (1 - (n : ℝ)⁻¹) := by
   rw [cycleKernel_pow_comp_dirac, tvDist_dirac_left]
   simp [Measure.real, uniformOn_univ]
+
+/-- At every time, the cycle's normalized worst-case distance to its uniform law is
+`1 - (n : ℝ)⁻¹`. -/
+theorem cycleKernel_tvToStationary_uniformOn (t : ℕ) :
+    (cycleKernel n).tvToStationary (uniformOn (Set.univ : Set (Fin n))) t =
+      1 - (n : ℝ)⁻¹ := by
+  have distance (x : Fin n) :
+      tvDist ((cycleKernel n ^ t) x) (uniformOn (Set.univ : Set (Fin n))) / 2 =
+        1 - (n : ℝ)⁻¹ := by
+    have h := cycleKernel_tvDist_uniformOn n t x
+    rw [Measure.dirac_bind (Kernel.measurable _)] at h
+    rw [h]
+    ring
+  refine le_antisymm (Kernel.tvToStationary_le_iff.mpr fun x => (distance x).le) ?_
+  rw [← distance 0]
+  exact (cycleKernel n).tvDist_pow_apply_div_two_le_tvToStationary (t := t) 0
+
+/-- At every time, the cycle's starts have maximal normalized distance if it has more than one
+state. -/
+theorem cycleKernel_tvBetweenStarts (hn : 1 < n) (t : ℕ) :
+    (cycleKernel n).tvBetweenStarts t = 1 := by
+  have distance : tvDist ((cycleKernel n ^ t) 0) ((cycleKernel n ^ t) 1) / 2 = 1 := by
+    simp [Measure.real, hn.ne']
+  refine le_antisymm (Kernel.tvBetweenStarts_le_one (κ := cycleKernel n)) ?_
+  rw [← distance]
+  exact (cycleKernel n).tvDist_pow_apply_div_two_le_tvBetweenStarts (t := t) 0 1
 
 /-- Convergence to the invariant uniform probability from a point mass occurs exactly for
 the one-state cycle. In particular, stationarity alone does not imply convergence. -/

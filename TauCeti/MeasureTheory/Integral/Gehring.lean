@@ -491,7 +491,8 @@ private theorem setLIntegral_indicator_rpow_le {q : ℝ} (hq : 1 < q) {b ε : �
       ((hg.pow_const q).indicator measurableSet_ball).aemeasurable
     have hFfin : ∫⁻ x, (ball x₀ R).indicator G x ∂μ ≠ ∞ := by
       rwa [lintegral_indicator measurableSet_ball]
-    filter_upwards [μ.ae_tendsto_setLAverage_ball hF hFfin] with x hx hxr htg
+    have := isFiniteMeasure_withDensity hFfin
+    filter_upwards [IsUnifLocDoublingMeasure.ae_tendsto_setLAverage_ball μ hF] with x hx hxr htg
     have hxR : x ∈ ball x₀ R := hsubR (ball_subset_ball hrs.le hxr)
     have hev : ∀ᶠ ρ in 𝓝[>] (0 : ℝ), t ^ q < ⨍⁻ y in ball x ρ, (ball x₀ R).indicator G y ∂μ :=
       hx (Ioi_mem_nhds (by rw [indicator_of_mem hxR]; exact ENNReal.rpow_lt_rpow htg hq0))

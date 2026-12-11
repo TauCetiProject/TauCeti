@@ -72,6 +72,8 @@ low-frequency blocks sum in `L^∞`
   `u` only modulo distributions with spectrum at the origin, and
   `TemperedDistribution.memHomogeneousBesov_of_isVanishingOn_fourier`: these lie in every
   `\dot B^s_{p,q}`.
+* `TemperedDistribution.memHomogeneousBesov_of_homogeneousLittlewoodPaleyBlock_eq_ite`: a
+  distribution with a single homogeneous block in `Lᵖ` lies in every `\dot B^s_{p,q}`.
 * `TemperedDistribution.MemHomogeneousBesov.mono`: `\dot B^s_{p,q} ⊆ \dot B^s_{p,q'}` for `q ≤ q'`.
 * `TemperedDistribution.MemHomogeneousBesov.of_lt_of_lt`:
   `\dot B^{s₀}_{p,q₀} ∩ \dot B^{s₁}_{p,q₁} ⊆ \dot B^s_{p,q}` for `s₀ < s < s₁` and every `q ≠ 0`.
@@ -88,8 +90,12 @@ low-frequency blocks sum in `L^∞`
   elements carry their tempered distribution `toDistr` and weighted blocks `weightedBlocks`. The
   weighted blocks form a linear isometry `TauCeti.HomogeneousBesovSpace.weightedBlocksₗᵢ` into
   `ℓ^q(ℤ, Lᵖ)`, and `TauCeti.HomogeneousBesovSpace.block` is the block `Pⱼ u` as an `Lᵖ` function.
+* `TauCeti.HomogeneousBesovSpace.eNorm_eq_tsum_rpow`: for `q < ∞` the seminorm is the `ℓ^q` norm
+  of the weighted block norms in `[0, ∞]`.
 * `TauCeti.HomogeneousBesovSpace.tsum_eNorm_weightedBlocks`: for `q = 1` the seminorm is the sum
   of the weighted block norms.
+* `TauCeti.HomogeneousBesovSpace.norm_eq_of_block_eq_zero`: an element with the single block
+  `Pₘ u` has seminorm `2^{ms} ‖Pₘ u‖_p`.
 * `TauCeti.HomogeneousBesovSpace.block_eq_fourierMultiplierCLM`: the blocks of an `L²` element of
   `\dot B^s_{2,q}` are its `L²` Fourier multiplier blocks.
 * `TauCeti.HomogeneousBesovSpace.exists_sum_fourierMultiplierCLM_block_eq`: the blocks of an element
@@ -211,6 +217,19 @@ theorem memHomogeneousBesov_iff_memℓp {u : 𝓢'(E, F)} {f : ℤ → Lp F p (v
   have hgf : g = f := funext fun j ↦ Lp.toTemperedDistribution_injective <| by
     simp only [← hg, hf]
   rwa [hgf] at hmem
+
+/-- **A single homogeneous block.** If every homogeneous block `Pₖ u` other than `Pₘ u` vanishes and
+`Pₘ u` is an `Lᵖ` function, then `u ∈ \dot B^s_{p,q}` for every `s` and `q`. -/
+theorem memHomogeneousBesov_of_homogeneousLittlewoodPaleyBlock_eq_ite {u : 𝓢'(E, F)} {m : ℤ}
+    {f : Lp F p (volume : Measure E)}
+    (hu : ∀ k, homogeneousLittlewoodPaleyBlock F φ k u = if k = m then (f : 𝓢'(E, F)) else 0) :
+    u.MemHomogeneousBesov φ s p q := by
+  refine memHomogeneousBesov_iff.2 ⟨fun k ↦ if k = m then f else 0, fun k ↦ ?_, ?_⟩
+  · rw [hu k]
+    by_cases hk : k = m <;> simp [hk]
+  · refine (memℓp_zero ((Set.finite_singleton m).subset fun k hk ↦ ?_)).of_exponent_ge bot_le
+    by_contra hkm
+    exact hk (by simp [Set.mem_singleton_iff.not.1 hkm])
 
 theorem MemHomogeneousBesov.zero : (0 : 𝓢'(E, F)).MemHomogeneousBesov φ s p q :=
   ⟨0, fun j ↦ by simp⟩
@@ -435,7 +454,7 @@ theorem MemHomogeneousBesov.exists_tendsto_sum_homogeneousLittlewoodPaleyBlock {
   -- The bounded blocks of nonpositive index are summable in `L^∞`.
   refine exists_tendsto_sum_homogeneousLittlewoodPaleyBlock_of_summable φ (fun k ↦ hg (-k)) ?_
   refine Summable.of_nonneg_of_le (fun _ ↦ norm_nonneg _) (fun k ↦ (hgf _).trans_eq ?_)
-    ((hmem.summable_two_rpow_mul_neg (fun j ↦ by positivity) hs).mul_left C)
+    ((hmem.summable_two_rpow_mul_neg hs).mul_left C)
   rw [← Real.rpow_sub_mul_mul_rpow_mul two_pos e s ((-k : ℤ) : ℝ)]
   ring
 
@@ -717,6 +736,20 @@ theorem norm_eq_tsum_rpow (hq : q ≠ ∞) (u : HomogeneousBesovSpace F φ s p q
     (ENNReal.toReal_pos (zero_lt_one.trans_le Fact.out).ne' hq)]
   simp_rw [norm_weightedBlocks_apply]
 
+/-- For `q < ∞`, the homogeneous Besov seminorm is the `ℓ^q` norm of the weighted block norms, as
+an extended real number. -/
+theorem eNorm_eq_tsum_rpow (hq : q ≠ ∞) (u : HomogeneousBesovSpace F φ s p q) :
+    ‖u‖ₑ = (∑' j, ‖u.weightedBlocks j‖ₑ ^ q.toReal) ^ (1 / q.toReal) := by
+  have hq₀ : 0 < q.toReal := ENNReal.toReal_pos (zero_lt_one.trans_le Fact.out).ne' hq
+  have hsum : Summable fun j ↦ ‖u.weightedBlocks j‖ ^ q.toReal :=
+    (memℓp_gen_iff hq₀).1 u.weightedBlocks.prop
+  rw [← ofReal_norm, ← norm_weightedBlocks, lp.norm_eq_tsum_rpow hq₀,
+    ← ENNReal.ofReal_rpow_of_nonneg (tsum_nonneg fun _ ↦ by positivity) (by positivity),
+    ENNReal.ofReal_tsum_of_nonneg (fun _ ↦ by positivity) hsum]
+  congr 1
+  refine tsum_congr fun j ↦ ?_
+  rw [← ENNReal.ofReal_rpow_of_nonneg (norm_nonneg _) hq₀.le, ofReal_norm]
+
 /-- For `q = 1`, the homogeneous Besov seminorm is the sum of the weighted block norms, as an
 extended real number. -/
 theorem tsum_eNorm_weightedBlocks (u : HomogeneousBesovSpace F φ s p 1) :
@@ -733,6 +766,18 @@ theorem norm_eq_ciSup (u : HomogeneousBesovSpace F φ s p ∞) :
     ‖u‖ = ⨆ j : ℤ, 2 ^ (s * j) * ‖u.block j‖ := by
   rw [← norm_weightedBlocks, lp.norm_eq_ciSup]
   simp_rw [norm_weightedBlocks_apply]
+
+/-- **The seminorm of an element with a single block.** If every homogeneous block of `u` other
+than `Pₘ u` vanishes, then `‖u‖ = 2^{ms} ‖Pₘ u‖_p`, for every `q`. -/
+theorem norm_eq_of_block_eq_zero {u : HomogeneousBesovSpace F φ s p q} {m : ℤ}
+    (hu : ∀ k, k ≠ m → u.block k = 0) : ‖u‖ = 2 ^ (s * m) * ‖u.block m‖ := by
+  have h : u.weightedBlocks = lp.single q m (u.weightedBlocks m) := by
+    refine lp.ext (funext fun k ↦ ?_)
+    rcases eq_or_ne k m with rfl | hk
+    · rw [lp.single_apply_self]
+    · rw [lp.single_apply_ne _ _ _ hk, weightedBlocks_apply, hu k hk, smul_zero]
+  rw [← norm_weightedBlocks, h, lp.norm_single (zero_lt_one.trans_le Fact.out),
+    norm_weightedBlocks_apply]
 
 /-- **The null space of the homogeneous Besov seminorm.** `‖u‖ = 0` exactly when the Fourier
 transform of `u` vanishes on `E \ {0}`, that is, when `u` has spectrum at the origin, as a

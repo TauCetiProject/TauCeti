@@ -12,6 +12,7 @@ public import TauCeti.Topology.Algebra.Group.Profinite.ProP.Basic
 import Mathlib.Topology.Separation.Connected
 import TauCeti.Data.Nat.Cast.Prime
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.FiniteIndex
+import TauCeti.Topology.Algebra.Group.Subgroup
 import TauCeti.Topology.Algebra.Group.Profinite.ProP.Subgroup
 
 /-!
@@ -36,7 +37,8 @@ profinite pro-`p` group, the converse holds as well.
 For an ambient topological group `G`, `TauCeti.HasCofinalUnitProOrder A G` asserts that every
 neighbourhood of `1 : G` contains a compact open subgroup `K` with `HasUnitProOrder A K`, or
 equivalently that the compact open subgroups of `G` with invertible pro-order in `A` form a
-neighbourhood basis of `1`. Every discrete group satisfies this condition via the trivial subgroup.
+neighbourhood basis of `1`; such a topological group is then nonarchimedean and locally compact.
+Every discrete group satisfies this condition via the trivial subgroup.
 In a nonarchimedean group (and hence in every locally profinite group), it is equivalent to those
 compact open subgroups forming a coinitial family inside `OpenSubgroup G`. Finally, if `G` is a
 non-discrete totally disconnected topological group admitting a compact open pro-`p` subgroup (for
@@ -72,6 +74,9 @@ non-discrete totally disconnected topological group admitting a compact open pro
 * `TauCeti.hasCofinalUnitProOrder_iff_hasBasis_nhds_one`,
   `TauCeti.hasCofinalUnitProOrder_iff_forall_openSubgroup_exists_le`: neighbourhood-basis and
   coinitiality characterizations of `HasCofinalUnitProOrder`.
+* `TauCeti.HasCofinalUnitProOrder.nonarchimedeanGroup`,
+  `TauCeti.HasCofinalUnitProOrder.locallyCompactSpace`: a topological group with cofinal unit
+  pro-order is nonarchimedean and locally compact.
 * `TauCeti.hasCofinalUnitProOrder_of_discreteTopology`: discrete groups have cofinal unit pro-order
   over every semiring.
 * `TauCeti.hasCofinalUnitProOrder_iff_isUnit_of_isProP`: for a non-discrete totally disconnected
@@ -567,6 +572,18 @@ theorem HasCofinalUnitProOrder.directedOn_ge (hG : HasCofinalUnitProOrder A G) :
   obtain ⟨K, hKc, hKu, hK⟩ := hG.exists_le (K₁ ⊓ K₂)
   exact ⟨K, ⟨hKc, hKu⟩, le_inf_iff.mp hK⟩
 
+/-- A topological group with `HasCofinalUnitProOrder A G` is nonarchimedean. -/
+theorem HasCofinalUnitProOrder.nonarchimedeanGroup [IsTopologicalGroup G]
+    (hG : HasCofinalUnitProOrder A G) : NonarchimedeanGroup G where
+  is_nonarchimedean _ hs := (hG.exists_openSubgroup_subset hs).imp fun _ h ↦ h.2.2
+
+/-- A topological group with `HasCofinalUnitProOrder A G` is locally compact: it has a compact
+open subgroup, which is a compact neighbourhood of `1`. -/
+theorem HasCofinalUnitProOrder.locallyCompactSpace [IsTopologicalGroup G]
+    (hG : HasCofinalUnitProOrder A G) : LocallyCompactSpace G := by
+  obtain ⟨K, hKc, -, -⟩ := hG.exists_openSubgroup_subset Filter.univ_mem
+  exact hKc.locallyCompactSpace_of_mem_nhds_of_group K.mem_nhds_one
+
 /-- In a group with separately continuous multiplication, the compact open subgroups of invertible
 pro-order in `A` are closed under binary intersection and hence downward-directed, even without
 `HasCofinalUnitProOrder A G`. -/
@@ -660,16 +677,9 @@ theorem HasCofinalUnitProOrder.prod {H : Type w} [Group H] [TopologicalSpace H]
   obtain ⟨s₁, hs₁, s₂, hs₂, hsub⟩ := hs
   obtain ⟨K₁, hK₁c, hK₁u, hK₁s⟩ := hG s₁ hs₁
   obtain ⟨K₂, hK₂c, hK₂u, hK₂s⟩ := hH s₂ hs₂
-  have hequiv : (K₁ × K₂) ≃ₜ* K₁.prod K₂ :=
-    { toMulEquiv := (Subgroup.prodEquiv K₁.toSubgroup K₂.toSubgroup).symm
-      continuous_toFun :=
-        ((continuous_subtypeVal.comp continuous_fst).prodMk
-          (continuous_subtypeVal.comp continuous_snd)).subtype_mk fun x ↦ ⟨x.1.property,
-              x.2.property⟩
-      continuous_invFun :=
-        ((continuous_fst.comp continuous_subtypeVal).subtype_mk fun x ↦ x.property.1).prodMk
-          ((continuous_snd.comp continuous_subtypeVal).subtype_mk fun x ↦ x.property.2) }
-  refine ⟨K₁.prod K₂, ?_, (hK₁u.prod hK₂u).of_equiv hequiv, ?_⟩
+  refine ⟨K₁.prod K₂, ?_,
+    (hK₁u.prod hK₂u).of_equiv (Subgroup.prodContinuousMulEquiv K₁.toSubgroup K₂.toSubgroup).symm,
+    ?_⟩
   · rw [OpenSubgroup.coe_prod]
     exact hK₁c.prod hK₂c
   · rw [OpenSubgroup.coe_prod]

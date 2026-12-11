@@ -8,9 +8,11 @@ module
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Manifold
 public import TauCeti.NumberTheory.ModularForms.BinaryForms
 public import TauCeti.NumberTheory.ModularForms.GeodesicIntegral.BetweenCusps
-public import TauCeti.RingTheory.MvPolynomial.Homogeneous
+public import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
 import Mathlib.MeasureTheory.Integral.Asymptotics
 import Mathlib.MeasureTheory.Integral.ExpDecay
+import Mathlib.RingTheory.MvPolynomial.Tower
+import TauCeti.Algebra.MvPolynomial.Conjugation
 import TauCeti.Topology.Compactification.OnePoint.ProjectiveLine
 
 /-!
@@ -38,8 +40,11 @@ integrand is integrable along the whole geodesic. Moving each endpoint to `i∞`
 the exponential decay of a cusp form there, which beats the polynomial growth of `P`. The same
 estimate, uniform on vertical strips, gives the hypotheses of `TauCeti.cuspIntegral_add_adjacent`,
 so the periods are **additive**: `∫_γ^β + ∫_β^α = ∫_γ^α`, the analytic form of the relation
-`{α, β} + {β, γ} = {α, γ}` of modular symbols. Only the `SL(2, ℤ)` form of the transformation
-law, stated through `TauCeti.binaryFormRep`, needs `R` to be a ring.
+`{α, β} + {β, γ} = {α, γ}` of modular symbols. Third, the **reflection** `J = diag(-1, 1)`, of
+determinant `-1`: the slash by it is the conjugate form `τ ↦ conj (f (-conj τ))`, and the periods
+of the conjugate form are, up to sign, the conjugates of the periods of `f` against the reflected
+binary form with conjugated coefficients. Only the statements through `TauCeti.binaryFormRep` on
+`R` need `R` to be a ring.
 
 ## Main definitions
 
@@ -53,7 +58,9 @@ law, stated through `TauCeti.binaryFormRep`, needs `R` to be a ring.
   function, so that the periods define a linear map on cusp forms.
 * `TauCeti.ModularSymbols.periodIntegrand_add_right`,
   `TauCeti.ModularSymbols.periodIntegrand_smul_right`: the integrand is `R`-linear in the binary
-  form, so that the periods extend linearly to the module of modular symbols.
+  form, so that the periods extend linearly to the module of modular symbols, and
+  `TauCeti.ModularSymbols.periodIntegrand_mapHomogeneousSubmodule`: it does not change when the
+  coefficients of the form are mapped into `ℂ`.
 * `TauCeti.ModularSymbols.periodIntegrand_slash_apply`: the weight-`2` slash of the integrand by a
   rational matrix `g` of positive determinant is
   `(det g)⁻ʷ · (f ∣[k] g)(τ) · P(aτ + b, cτ + d)`.
@@ -76,6 +83,16 @@ law, stated through `TauCeti.binaryFormRep`, needs `R` to be a ring.
   in the level of `f`, and
   `TauCeti.ModularSymbols.cuspIntegral_periodIntegrand_mapGL_smul_of_mem`: the same between
   arbitrary cusps, `∫_{γβ}^{γα} f(z) P(z, 1) dz = ∫_β^α f(z) (P ∣ γ)(z, 1) dz`.
+* `TauCeti.ModularSymbols.periodIntegrand_slash_ratJ`,
+  `TauCeti.ModularSymbols.cuspIntegral_periodIntegrand_slash_ratJ`: the integrand and the periods
+  of the conjugate form `τ ↦ conj (f (-conj τ))`, the slash by the rational reflection
+  `J = diag(-1, 1)`, against a binary form `P` with coefficients in any commutative semiring `S`
+  with `[Algebra S ℂ]`,
+  `∫_a^b conj (f (-conj z)) P(z, 1) dz = -conj (∫_{-a}^{-b} f(z) (conj P)(-z, 1) dz)`, where
+  `conj P` has the conjugate coefficients;
+  `TauCeti.ModularSymbols.periodIntegrand_slash_ratJ_of_real`,
+  `TauCeti.ModularSymbols.cuspIntegral_periodIntegrand_slash_ratJ_of_real`: the same with `P` in
+  place of `conj P` when conjugation fixes the coefficients.
 * `TauCeti.ModularSymbols.periodIntegrand_adjugate_slash`: for an integral matrix `δ` of positive
   determinant, slashing the integrand of `f` against `P ∣ adj δ` by `δ` gives the integrand of
   `f ∣[k] δ` against `P`, and
@@ -90,6 +107,11 @@ law, stated through `TauCeti.binaryFormRep`, needs `R` to be a ring.
   §8.2, (8.2.15)–(8.2.16).
 * Y. I. Manin, *Parabolic points and zeta functions of modular curves*, Izv. Akad. Nauk SSSR
   Ser. Mat. **36** (1972), 19–66, §1.
+* R. Pollack, *Overconvergent modular symbols*, Arizona Winter School 2011 lecture notes, §2.7,
+  for the period symbol of a cusp form.
+* R. Pollack and G. Stevens, *Overconvergent modular symbols and `p`-adic `L`-functions*,
+  Ann. Sci. Éc. Norm. Supér. (4) **44** (2011), 1–42, §2.1, for the involution `ι`.
+* [T. Miyake, *Modular forms*][miyake1989], §4.6, for the conjugate form `f_ρ`.
 -/
 
 public section
@@ -167,6 +189,15 @@ theorem periodIntegrand_smul_right (f : ℍ → ℂ) (r : R) (P : homogeneousSub
     periodIntegrand f (r • P) = r • periodIntegrand f P := by
   funext z
   simp [Algebra.smul_def, mul_left_comm]
+
+/-- Mapping the coefficients of the binary form into `ℂ` does not change the period integrand. -/
+@[simp]
+theorem periodIntegrand_mapHomogeneousSubmodule (f : ℍ → ℂ)
+    (P : homogeneousSubmodule (Fin 2) R w) :
+    periodIntegrand f (mapHomogeneousSubmodule (algebraMap R ℂ) w P) = periodIntegrand f P := by
+  funext z
+  rw [periodIntegrand_apply, periodIntegrand_apply, coe_mapHomogeneousSubmodule_apply,
+    aeval_map_algebraMap]
 
 /-! ### The transformation law -/
 
@@ -471,6 +502,82 @@ theorem cuspIntegral_periodIntegrand_mapGL_smul_of_mem {Γ : Subgroup SL(2, ℤ)
   rw [← cuspIntegral_slash _ hdet, periodIntegrand_slash_mapGL hk, ModularForm.SL_slash,
     Matrix.SpecialLinearGroup.coe_GL_eq_mapGL,
     SlashInvariantFormClass.slash_action_eq f _ (Subgroup.mem_map_of_mem _ hγ)]
+
+/-! ### The reflection `J` and the conjugate form -/
+
+section Reflection
+
+open scoped ComplexConjugate
+
+/-- **The period integrand of the conjugate form.** The slash `f ∣[k] J` by the rational
+reflection `J = diag(-1, 1)` (`TauCeti.UpperHalfPlane.ratJ`) is the conjugate form
+`τ ↦ conj (f (-conj τ))` in every weight `k` (`TauCeti.UpperHalfPlane.slash_J_apply`; it is the
+form `f_ρ` of Miyake, §4.6, in `TauCeti.NumberTheory.ModularForms.Conjugate`). Its period integrand
+against a binary form `P` is the weight-`2` slash by `J` of the period integrand of `f` against
+`(conj P)(-X, Y)`, where `conj P` is `P` with its coefficients mapped into `ℂ` and conjugated. -/
+theorem periodIntegrand_slash_ratJ {S : Type*} [CommSemiring S] [Algebra S ℂ] (k : ℤ)
+    (f : ℍ → ℂ) (P : homogeneousSubmodule (Fin 2) S w) :
+    periodIntegrand (f ∣[k] UpperHalfPlane.ratJ) P =
+      periodIntegrand f (binaryFormRep ℂ w (op !![-1, 0; 0, 1])
+        (mapHomogeneousSubmodule ((starRingEnd ℂ).comp (algebraMap S ℂ)) w P)) ∣[(2 : ℤ)]
+          UpperHalfPlane.ratJ := by
+  funext τ
+  rw [periodIntegrand_apply, UpperHalfPlane.slash_ratJ_apply, UpperHalfPlane.slash_ratJ_apply,
+    periodIntegrand_apply, map_mul, coe_binaryFormRep_apply, aeval_linearSubst,
+    coe_mapHomogeneousSubmodule_apply, ← conj_conj (aeval _ (P : MvPolynomial (Fin 2) S)),
+    conj_aeval_eq_aeval_map ![(τ : ℂ), 1]]
+  congr 4
+  funext i
+  fin_cases i <;> simp [coe_J_smul, mulVec, dotProduct, Fin.sum_univ_two]
+
+/-- **The periods of the conjugate form.** For cusps `a`, `b` and a binary form `P` with
+coefficients in any commutative semiring `S` with `[Algebra S ℂ]`,
+`∫_a^b conj (f (-conj z)) P(z, 1) dz = -conj (∫_{-a}^{-b} f(z) (conj P)(-z, 1) dz)` in every
+weight, where `conj P` is `P` with its coefficients mapped into `ℂ` and conjugated, and `J` acts on
+the cusps by `x ↦ -x` (`TauCeti.UpperHalfPlane.ratJ_smul_coe`). The conjugate form is
+`TauCeti.UpperHalfPlane.slash_J_apply` (Miyake's `f_ρ`, §4.6, in
+`TauCeti.NumberTheory.ModularForms.Conjugate`). This is the homological form of the identity
+`ψ_f ∣ ι = (-1)ᵏ conj (ψ_{fᶜ})` between the period symbol `ψ_f` of Pollack's Arizona Winter School
+notes, §2.7, and the involution `ι` of Pollack–Stevens, §2.1, in which `conj` also conjugates the
+coefficients of the polynomials. -/
+theorem cuspIntegral_periodIntegrand_slash_ratJ {S : Type*} [CommSemiring S] [Algebra S ℂ]
+    (k : ℤ) (f : ℍ → ℂ) (P : homogeneousSubmodule (Fin 2) S w) (a b : OnePoint ℚ) :
+    cuspIntegral (periodIntegrand (f ∣[k] UpperHalfPlane.ratJ) P) a b =
+      -conj (cuspIntegral (periodIntegrand f (binaryFormRep ℂ w (op !![-1, 0; 0, 1])
+        (mapHomogeneousSubmodule ((starRingEnd ℂ).comp (algebraMap S ℂ)) w P)))
+          (UpperHalfPlane.ratJ • a) (UpperHalfPlane.ratJ • b)) := by
+  rw [periodIntegrand_slash_ratJ, cuspIntegral_slash_of_det_neg _ (by simp)]
+
+/-- **The period integrand of the conjugate form, real coefficients.** When complex conjugation
+fixes the coefficients `algebraMap R ℂ r`, as for `R = ℤ`, `ℚ` or `ℝ`, the integrand of
+`f ∣[k] J` against `P` is the weight-`2` slash by `J` of the integrand of `f` against
+`P(-X, Y) = P ∣ diag(-1, 1)`. This is `TauCeti.ModularSymbols.periodIntegrand_slash_ratJ` with
+`conj P = P`. -/
+theorem periodIntegrand_slash_ratJ_of_real
+    (hR : ∀ r : R, conj (algebraMap R ℂ r) = algebraMap R ℂ r) (k : ℤ) (f : ℍ → ℂ)
+    (P : homogeneousSubmodule (Fin 2) R w) :
+    periodIntegrand (f ∣[k] UpperHalfPlane.ratJ) P =
+      periodIntegrand f (binaryFormRep R w (op !![-1, 0; 0, 1]) P) ∣[(2 : ℤ)]
+        UpperHalfPlane.ratJ := by
+  rw [periodIntegrand_slash_ratJ, show (starRingEnd ℂ).comp (algebraMap R ℂ) = algebraMap R ℂ from
+    RingHom.ext hR, ← mapHomogeneousSubmodule_binaryFormRep,
+    periodIntegrand_mapHomogeneousSubmodule]
+
+/-- **The periods of the conjugate form, real coefficients.** When complex conjugation fixes the
+coefficients `algebraMap R ℂ r`, as for `R = ℤ`, `ℚ` or `ℝ`,
+`∫_a^b conj (f (-conj z)) P(z, 1) dz = -conj (∫_{-a}^{-b} f(z) P(-z, 1) dz)` in every weight:
+`TauCeti.ModularSymbols.cuspIntegral_periodIntegrand_slash_ratJ` with `conj P = P`. On modular
+symbols this is the identity `ψ_f ∣ ι = (-1)ᵏ conj (ψ_{fᶜ})` of Pollack's Arizona Winter School
+notes, §2.7, and Pollack–Stevens, §2.1, for the coefficients that conjugation fixes. -/
+theorem cuspIntegral_periodIntegrand_slash_ratJ_of_real
+    (hR : ∀ r : R, conj (algebraMap R ℂ r) = algebraMap R ℂ r) (k : ℤ) (f : ℍ → ℂ)
+    (P : homogeneousSubmodule (Fin 2) R w) (a b : OnePoint ℚ) :
+    cuspIntegral (periodIntegrand (f ∣[k] UpperHalfPlane.ratJ) P) a b =
+      -conj (cuspIntegral (periodIntegrand f (binaryFormRep R w (op !![-1, 0; 0, 1]) P))
+        (UpperHalfPlane.ratJ • a) (UpperHalfPlane.ratJ • b)) := by
+  rw [periodIntegrand_slash_ratJ_of_real hR, cuspIntegral_slash_of_det_neg _ (by simp)]
+
+end Reflection
 
 /-! ### The transformation law under integral matrices -/
 

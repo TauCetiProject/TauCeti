@@ -8,6 +8,7 @@ module
 public import Mathlib.Geometry.Manifold.Algebra.SmoothFunctions
 public import TauCeti.Geometry.Manifold.Algebra.SmoothFunctions
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Support
+public import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Pullback
 public import TauCeti.Geometry.Manifold.VectorBundle.Scalar
 public import TauCeti.Topology.VectorBundle.Pullback
@@ -40,6 +41,9 @@ a `𝕜`-manifold form a module over the `𝕜'`-valued functions
 function action and the `𝕜'`-scalar action through constant functions, and commutes with pullback
 and restriction. For `𝕜 = ℝ` and `𝕜' = ℂ` it makes the sections of a complex bundle over a real
 manifold a module over the complex-valued functions.
+
+A `C^n` bundle map `φ : V₁ → V₂` over the identity acts on `C^n` sections linearly over the `C^n`
+functions (`ContMDiffSection.clmApplyLinearMap`).
 -/
 
 public section
@@ -109,6 +113,10 @@ def ofLE {m : ℕ∞ω} (hmn : m ≤ n) : Cₛ^n⟮I; F, V⟯ →ₗ[𝕜] Cₛ^
 theorem coe_ofLE {m : ℕ∞ω} (hmn : m ≤ n) (s : Cₛ^n⟮I; F, V⟯) : ⇑(ofLE hmn s) = s :=
   (rfl)
 
+theorem ofLE_eq_mk {m : ℕ∞ω} (hmn : m ≤ n) (s : Cₛ^n⟮I; F, V⟯) :
+    ofLE hmn s = ⟨s, s.contMDiff.of_le hmn⟩ :=
+  (rfl)
+
 /-- The points of `M` separate sections: a section lying in `ker (ev x) • Γ(V)` for every point
 `x` is zero. -/
 theorem eq_zero_of_forall_mem_ker_evalAlgHom_smul_top (s : Cₛ^n⟮I; F, V⟯)
@@ -138,10 +146,10 @@ variable [∀ x, Nonempty (V x)]
 -- Smoothness is checked using `Bundle.Pullback.contMDiff_iff`.
 /-- Pull a section back along a `C^n` map, with values in the pullback bundle. -/
 def pullback (s : Cₛ^n⟮I; F, V⟯) (g : C^n⟮I', N; I, M⟯) :
-    Cₛ^n⟮I'; F, (g : C(N, M)) *ᵖ V⟯ where
+    Cₛ^n⟮I'; F, (ContinuousMap.ofClass g) *ᵖ V⟯ where
   toFun x := s (g x)
   contMDiff_toFun :=
-    (Pullback.contMDiff_iff (g : C(N, M)) g.contMDiff).2
+    (Pullback.contMDiff_iff (ContinuousMap.ofClass g) g.contMDiff).2
       ⟨contMDiff_id, s.contMDiff.comp g.contMDiff⟩
 
 /-- Pullback evaluates the original section at the image point. -/
@@ -177,13 +185,14 @@ theorem pullback_smul_function (f : C^n⟮I, M; 𝕜⟯) (s : Cₛ^n⟮I; F, V�
     (g : C^n⟮I', N; I, M⟯) :
     (f • s).pullback g = f.comp g • s.pullback g := by
   ext x
-  simp only [ContinuousMap.coe_ofClass, pullback_apply, smul_apply, ContMDiffMap.comp_apply]
-  exact rfl
+  rw [smul_apply]
+  change (f • s) (g x) = f (g x) • s (g x)
+  exact smul_apply f s (g x)
 
 variable (I F n V) in
 /-- Pullback of sections along a `C^n` map as a ground-field linear map. -/
 def pullbackLinearMap (g : C^n⟮I', N; I, M⟯) :
-    Cₛ^n⟮I; F, V⟯ →ₗ[𝕜] Cₛ^n⟮I'; F, (g : C(N, M)) *ᵖ V⟯ where
+    Cₛ^n⟮I; F, V⟯ →ₗ[𝕜] Cₛ^n⟮I'; F, (ContinuousMap.ofClass g) *ᵖ V⟯ where
   toFun s := s.pullback g
   map_add' s t := pullback_add s t g
   map_smul' c s := pullback_smul c s g
@@ -199,7 +208,7 @@ variable (I F n V) in
 functions (`ContMDiffMap.compRightAlgHom`): `(f • s).pullback g = (f ∘ g) • s.pullback g`. -/
 def pullbackSemilinearMap (g : C^n⟮I', N; I, M⟯) :
     Cₛ^n⟮I; F, V⟯ →ₛₗ[(ContMDiffMap.compRightAlgHom 𝕜 𝕜 g).toRingHom]
-      Cₛ^n⟮I'; F, (g : C(N, M)) *ᵖ V⟯ where
+      Cₛ^n⟮I'; F, (ContinuousMap.ofClass g) *ᵖ V⟯ where
   toFun s := s.pullback g
   map_add' s t := pullback_add s t g
   map_smul' f s := by
@@ -341,6 +350,11 @@ instance instSMulCommClassContMDiffMapOfNormedAlgebra :
     SMulCommClass 𝕜' C^n⟮I, M; 𝓘(𝕜, 𝕜'), 𝕜'⟯ Cₛ^n⟮I; F, V⟯ where
   smul_comm c f s := by ext x; simp [smul_comm c (f x)]
 
+/-- `𝕜'`-valued functions commute with constant `𝕜'`-scalars acting on sections. -/
+instance instSMulCommClassContMDiffMapOfNormedAlgebra' :
+    SMulCommClass C^n⟮I, M; 𝓘(𝕜, 𝕜'), 𝕜'⟯ 𝕜' Cₛ^n⟮I; F, V⟯ :=
+  .symm _ _ _
+
 /-- A constant `𝕜'`-valued function acts on sections by its value. -/
 @[simp]
 theorem const_smul_of_normedAlgebra (c : 𝕜') (s : Cₛ^n⟮I; F, V⟯) :
@@ -383,9 +397,9 @@ theorem pullback_smul_function_of_normedAlgebra (f : C^n⟮I, M; 𝓘(𝕜, 𝕜
     (s : Cₛ^n⟮I; F, V⟯) (g : C^n⟮I', N; I, M⟯) :
     (f • s).pullback g = f.comp g • s.pullback g := by
   ext x
-  simp only [ContinuousMap.coe_ofClass, pullback_apply, smul_apply_of_normedAlgebra,
-    ContMDiffMap.comp_apply]
-  exact rfl
+  rw [smul_apply_of_normedAlgebra]
+  change (f • s) (g x) = f (g x) • s (g x)
+  exact smul_apply_of_normedAlgebra f s (g x)
 
 /-- Restriction intertwines the `𝕜'`-valued function action with restriction of functions. -/
 @[simp]
@@ -428,5 +442,35 @@ instance instIsScalarTowerContMDiffMapContMDiffMapOfNormedAlgebra
     exact smul_assoc (f x) (g x) (s x)
 
 end NormedAlgebra
+
+section BundleMap
+
+variable {F₁ F₂ : Type*} [NormedAddCommGroup F₁] [NormedSpace 𝕜 F₁]
+  [NormedAddCommGroup F₂] [NormedSpace 𝕜 F₂] {V₁ V₂ : M → Type*}
+  [∀ x, AddCommGroup (V₁ x)] [∀ x, Module 𝕜 (V₁ x)] [∀ x, TopologicalSpace (V₁ x)]
+  [∀ x, AddCommGroup (V₂ x)] [∀ x, Module 𝕜 (V₂ x)] [∀ x, TopologicalSpace (V₂ x)]
+  [∀ x, IsTopologicalAddGroup (V₂ x)] [∀ x, ContinuousSMul 𝕜 (V₂ x)]
+  [TopologicalSpace (TotalSpace F₁ V₁)] [FiberBundle F₁ V₁] [VectorBundle 𝕜 F₁ V₁]
+  [TopologicalSpace (TotalSpace F₂ V₂)] [FiberBundle F₂ V₂] [VectorBundle 𝕜 F₂ V₂]
+
+@[simp]
+theorem clmApply_smul (φ : Cₛ^n⟮I; F₁ →L[𝕜] F₂, fun x ↦ V₁ x →L[𝕜] V₂ x⟯)
+    (f : C^n⟮I, M; 𝕜⟯) (s : Cₛ^n⟮I; F₁, V₁⟯) : φ.clmApply (f • s) = f • φ.clmApply s := by
+  ext x
+  simp
+
+/-- A `C^n` bundle map `φ : V₁ → V₂` over the identity, acting on `C^n` sections linearly over the
+`C^n` functions. -/
+def clmApplyLinearMap (φ : Cₛ^n⟮I; F₁ →L[𝕜] F₂, fun x ↦ V₁ x →L[𝕜] V₂ x⟯) :
+    Cₛ^n⟮I; F₁, V₁⟯ →ₗ[C^n⟮I, M; 𝕜⟯] Cₛ^n⟮I; F₂, V₂⟯ where
+  toFun := φ.clmApply
+  map_add' := φ.clmApply_add
+  map_smul' := φ.clmApply_smul
+
+@[simp]
+theorem clmApplyLinearMap_apply (φ : Cₛ^n⟮I; F₁ →L[𝕜] F₂, fun x ↦ V₁ x →L[𝕜] V₂ x⟯)
+    (s : Cₛ^n⟮I; F₁, V₁⟯) : φ.clmApplyLinearMap s = φ.clmApply s := (rfl)
+
+end BundleMap
 
 end ContMDiffSection

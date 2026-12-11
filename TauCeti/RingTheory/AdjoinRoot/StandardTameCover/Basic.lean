@@ -88,7 +88,7 @@ residue field as `A`; to use the residue-field API, first install
   `TauCeti.not_dvd_natCast_finrank_of_algHom_standardTameCover`: if a field `L` embeds over `K`
   into a fraction field of `A[x]/(x^e − f)`, then `[L : K]` divides `e` (when `e ≥ 1`), so `f`
   does not divide `[L : K]` in `A` when `¬ f ∣ (e : A)`.
-* For `e ≠ 0` the cover is a finite `A`-module (an instance).
+* For `e ≠ 0` the cover is a finite free `A`-module (instances).
 * `TauCeti.isFiniteProductOfStandardTameCovers_iff`: unfolding of the predicate.
 * `TauCeti.IsFiniteProductOfStandardTameCovers.finite`,
   `TauCeti.IsFiniteProductOfStandardTameCovers.free`: a finite product of standard covers is
@@ -364,6 +364,11 @@ theorem IsFiniteProductOfStandardTameCovers.etale {C : Type v} [CommRing C] [Alg
 monic. -/
 instance (f : A) (e : ℕ) [NeZero e] : Module.Finite A (standardTameCover A f e) :=
   (monic_X_pow_sub_C f (NeZero.ne e)).finite_adjoinRoot
+
+/-- For `e ≠ 0` the standard cover `A[x]/(x^e − f)` is a free `A`-module, since `x ^ e - f` is
+monic. -/
+instance (f : A) (e : ℕ) [NeZero e] : Module.Free A (standardTameCover A f e) :=
+  (monic_X_pow_sub_C f (NeZero.ne e)).free_adjoinRoot
 
 /-- Lift an `e`-th root `γ` of `f ∈ A` in an `A`-algebra `S` to an `A`-algebra homomorphism out of
 the standard cover `A[x]/(x^e − f)`. -/

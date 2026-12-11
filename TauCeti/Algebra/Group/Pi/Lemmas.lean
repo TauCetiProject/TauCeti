@@ -24,6 +24,8 @@ range of `f`.
 
 * `TauCeti.map_comp_mulSingle`, `TauCeti.map_comp_single`: composing a `1`- or `0`-preserving map
   with a one-point family gives the mapped one-point family.
+* `TauCeti.single_ne_neg_single`: if `x ≠ -x`, then `Pi.single a x ≠ -Pi.single b x`.
+* `TauCeti.neg_single_left_injective`: if `x ≠ 0`, then `a ↦ -Pi.single a x` is injective.
 * `MonoidHom.compLeft_mulSingle`, `AddMonoidHom.compLeft_single`: post-composition maps
   one-point families to one-point families.
 * `MonoidHom.pi_evalMonoidHom_surjective_of_injective`,
@@ -31,6 +33,11 @@ range of `f`.
   along an injective map is surjective.
 * `Function.extend_const_eq_mulSingle`, `Function.extend_const_eq_single`: extending a constant
   family from a unique index type yields `Pi.mulSingle` / `Pi.single`.
+* `Function.update_mul_mulSingle_self`, `Function.update_mul_mulSingle_of_ne`,
+  `Function.update_mul_mulSingle_eq_update_mul` and their additive versions: how `Function.update`
+  interacts with multiplying by a one-point family.
+* `Function.Involutive.add_self_comp_apply_eq`, `Function.Involutive.sub_self_comp_apply_eq_neg`:
+  for an involution `σ`, `c + c ∘ σ` is `σ`-even and `c - c ∘ σ` is `σ`-odd.
 -/
 
 public section
@@ -45,6 +52,22 @@ theorem map_comp_mulSingle {F α β I : Type*} [One α] [One β] [DecidableEq I]
     [OneHomClass F α β] (f : F) (i : I) (a : α) :
     f ∘ Pi.mulSingle i a = Pi.mulSingle i (f a) :=
   (Pi.mulSingle_op (fun _ ↦ f) (fun _ ↦ map_one f) i a).symm
+
+/-- If `x ≠ -x`, no one-point family `Pi.single a x` is the negative of another, `-Pi.single b x`:
+over `ℤ`, the coordinate vectors `eₐ` and `-e_b` are distinct. -/
+theorem single_ne_neg_single {ι M : Type*} [DecidableEq ι] [NegZeroClass M] {x : M}
+    (hx : x ≠ -x) (a b : ι) : (Pi.single a x : ι → M) ≠ -Pi.single b x := by
+  intro h
+  have := congr_fun h a
+  rcases eq_or_ne a b with rfl | hab
+  · exact hx (by simpa using this)
+  · rw [Pi.neg_apply, Pi.single_eq_same, Pi.single_eq_of_ne hab, neg_zero] at this
+    exact hx (by rw [this, neg_zero])
+
+/-- If `x ≠ 0`, the negated one-point families `a ↦ -Pi.single a x` are pairwise distinct. -/
+theorem neg_single_left_injective {ι M : Type*} [DecidableEq ι] [AddGroup M] {x : M}
+    (hx : x ≠ 0) : Function.Injective (fun a ↦ -Pi.single a x : ι → ι → M) :=
+  neg_injective.comp (Pi.single_left_injective hx)
 
 end TauCeti
 
@@ -80,3 +103,49 @@ theorem Function.extend_const_eq_mulSingle {κ ι α : Type*} [Unique κ] [Decid
     Function.extend f (fun _ ↦ x) 1 = Pi.mulSingle (f default) x := by
   rw [← Subsingleton.pi_mulSingle_eq default x,
     (Function.injective_of_subsingleton f).extend_mulSingle]
+
+namespace Function
+
+variable {ι M : Type*} [DecidableEq ι] [MulOneClass M]
+
+/-- Updating `f * Pi.mulSingle i b` at `i` forgets the one-point family. -/
+@[to_additive (attr := simp) /-- Updating `f + Pi.single i b` at `i` forgets the one-point
+family. -/]
+theorem update_mul_mulSingle_self (f : ι → M) (i : ι) (b x : M) :
+    update (f * Pi.mulSingle i b) i x = update f i x := by
+  funext j
+  rcases eq_or_ne j i with rfl | h <;> simp [*]
+
+/-- Multiplying by a one-point family at `j` commutes with updating at another index `i`. -/
+@[to_additive /-- Adding a one-point family at `j` commutes with updating at another index
+`i`. -/]
+theorem update_mul_mulSingle_of_ne (f : ι → M) {i j : ι} (h : j ≠ i) (b x : M) :
+    update (f * Pi.mulSingle j b) i x = update f i x * Pi.mulSingle j b := by
+  funext k
+  rcases eq_or_ne k i with rfl | hk <;> simp [*, Pi.mulSingle_apply, h.symm]
+
+/-- Multiplying an update at `i` by a one-point family at `i` multiplies the updated value. -/
+@[to_additive (attr := simp) /-- Adding a one-point family at `i` to an update at `i` adds to
+the updated value. -/]
+theorem update_mul_mulSingle_eq_update_mul (f : ι → M) (i : ι) (x b : M) :
+    update f i x * Pi.mulSingle i b = update f i (x * b) := by
+  funext j
+  rcases eq_or_ne j i with rfl | h <;> simp [*]
+
+end Function
+
+namespace Function.Involutive
+
+/-- For an involution `σ`, the symmetrization `c + c ∘ σ` is `σ`-even. -/
+theorem add_self_comp_apply_eq {G M : Type*} [AddCommMagma M] {σ : G → G}
+    (hσ : Function.Involutive σ) (c : G → M) (g : G) :
+    (c + c ∘ σ) (σ g) = (c + c ∘ σ) g := by
+  simp only [Pi.add_apply, Function.comp_apply, hσ g, add_comm]
+
+/-- For an involution `σ`, the antisymmetrization `c - c ∘ σ` is `σ`-odd. -/
+theorem sub_self_comp_apply_eq_neg {G M : Type*} [SubtractionMonoid M] {σ : G → G}
+    (hσ : Function.Involutive σ) (c : G → M) (g : G) :
+    (c - c ∘ σ) (σ g) = -((c - c ∘ σ) g) := by
+  simp only [Pi.sub_apply, Function.comp_apply, hσ g, neg_sub]
+
+end Function.Involutive

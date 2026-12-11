@@ -26,18 +26,21 @@ Consider the quasilinear Dirichlet problem
 
 whose coefficient matrix depends on the solution, with the boundary values attained in the sense
 that `u - g ∈ H¹₀(Ω)`. Suppose that `A(·, s)` is uniformly elliptic with constants `λ, Λ` on
-`closure Ω` for every `s`, `α`-Hölder in `x` uniformly in `s` and Lipschitz in `s` uniformly in `x`,
-that `G` is `α`-Hölder on `closure Ω`, that `∇g` agrees almost everywhere with a field that is
-`α`-Hölder on `closure Ω`, and that `f ∈ L^q(Ω)`, `q ≥ 2`. This file proves that the gradient of a
-weak solution is Hölder continuous up to the boundary.
+`closure Ω` for every `s`, and that on each bounded range `s ∈ [-M, M]` it is `α`-Hölder in `x` and
+Lipschitz in `s`, with constants depending on `M`; that `G` is `α`-Hölder on `closure Ω`, that `∇g`
+agrees almost everywhere with a field that is `α`-Hölder on `closure Ω`, and that `f ∈ L^q(Ω)`,
+`q ≥ 2`. This file proves that the gradient of a weak solution is Hölder continuous up to the
+boundary.
 
 * If the solution itself is `γ`-Hölder on `Ω`, then `∇u` agrees almost everywhere on `Ω` with a
   function that is `β`-Hölder on `closure Ω`, for every `0 < β < 1` with `β ≤ α`, `β ≤ γ` and
   `β ≤ 1 - (n + 1) / q`
   (`TauCeti.PDE.exists_gradient_ae_eq_and_holderOnWith_closure_quasilinear_of_holderOnWith`).
 * Every weak solution is Hölder continuous up to the boundary as soon as its boundary values are
-  Lipschitz, with an exponent `α₀ > 0` that depends only on `Ω`, `λ`, `Λ` and `q`
-  (`Set.IsLipschitzDomain.exists_ae_eq_and_holderOnWith_quasilinear`). So `∇u` agrees almost
+  Lipschitz, at one exponent `α₀ ∈ (0, 1]` that depends only on `Ω`, `λ`, `Λ` and `q`
+  (`Set.IsLipschitzDomain.exists_le_and_ae_eq_and_holderOnWith_quasilinear`, an instance of the
+  estimate `Set.IsLipschitzDomain.exists_ae_eq_and_holderOnWith_quasilinear`, which holds at every
+  exponent below a De Giorgi bound and the Morrey gains). So `∇u` agrees almost
   everywhere with a function that is `β`-Hölder on `closure Ω` for every such `β` with `β ≤ α₀`
   (`TauCeti.PDE.exists_gradient_ae_eq_and_holderOnWith_closure_quasilinear`). This applies in
   particular to the weak solutions constructed by Schauder's fixed-point theorem, in
@@ -48,13 +51,17 @@ weak solution is Hölder continuous up to the boundary.
 
 This is the first step of the bootstrap from the Hölder continuity of weak solutions to their
 regularity up to the boundary: the solution is Hölder, so the frozen coefficient is Hölder, so the
-gradient is Hölder.
+gradient is Hölder. Only the values of `A` on the range of the solution enter, which is why the
+Hölder and Lipschitz constants of `A` are only needed on bounded ranges of `s`; such coefficients
+satisfy the measurability and continuity hypotheses of the existence theory
+(`TauCeti.PDE.caratheodory_of_holderOnWith`).
 
 ## The argument
 
 A weak solution `u` solves the linear equation with the frozen coefficient `a(x) = A(x, v(x))`,
-where `v` is the Hölder representative of `u`, extended to `closure Ω`. With
-`α' = min α γ` (and `α' ≤ 1`), the coefficient `a` is `α'`-Hölder on `closure Ω`
+where `v` is the Hölder representative of `u`, extended to `closure Ω`. Being Hölder on the bounded
+set `closure Ω`, `v` takes values in some `[-M, M]`. With `α' = min α γ` (and `α' ≤ 1`), the
+coefficient `a` is then `α'`-Hölder on `closure Ω` with the constants of `A` for that range
 (`HolderOnWith.superposition`), so the global Schauder estimate with boundary
 values (`TauCeti.PDE.exists_holderOnWith_gradient_closure_of_sub_mem_w1p0Submodule`) applies at the
 exponent `α'`. It needs a domain with `C^{1,α'}` boundary: the boundary graphs, `C¹` with
@@ -82,7 +89,7 @@ variable {n : ℕ} {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
 variable {Ω : Opens (EuclideanSpace ℝ (Fin (n + 1)))}
   {A : EuclideanSpace ℝ (Fin (n + 1)) → ℝ → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
-  {lam Lam : ℝ} {Kx L KG Kg : ℝ≥0}
+  {lam Lam : ℝ} {KG Kg : ℝ≥0}
   {Dg : EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1))}
   {f : EuclideanSpace ℝ (Fin (n + 1)) → ℝ} {u g : W1p volume Ω 2} {q : ℝ≥0∞}
 
@@ -90,8 +97,9 @@ variable {Ω : Opens (EuclideanSpace ℝ (Fin (n + 1)))}
 Let `Ω ⊆ ℝⁿ⁺¹` be a bounded open set with `C^{1,α}` boundary: for every frontier point `x` there
 are rigid coordinates `e` with `e x = 0` and a `C¹` function `ψ` with `ψ 0 = 0` and `α`-Hölder
 derivative such that, inside a normal cylinder, `Ω` is the region above the graph of `ψ`. Let
-`A(x, s)` be uniformly elliptic with constants `λ, Λ` on `closure Ω` for every `s`, `α`-Hölder in
-`x ∈ closure Ω` uniformly in `s` and Lipschitz in `s` uniformly in `x ∈ closure Ω`. Let `G` be
+`A(x, s)` be uniformly elliptic with constants `λ, Λ` on `closure Ω` for every `s` and, for every
+`M`, `α`-Hölder in `x ∈ closure Ω` uniformly in `s ∈ [-M, M]` and Lipschitz in `s ∈ [-M, M]`
+uniformly in `x ∈ closure Ω`. Let `G` be
 `α`-Hölder on `closure Ω`, let `f ∈ L^q(Ω)` with `q ≥ 2`, and let `u, g ∈ H¹(Ω)` with
 `u - g ∈ H¹₀(Ω)` and `∇g` almost everywhere equal to a field `Dg` that is `α`-Hölder on
 `closure Ω`. If `u` is a weak solution of
@@ -113,10 +121,11 @@ theorem exists_gradient_ae_eq_and_holderOnWith_closure_quasilinear_of_holderOnWi
         ∀ z ∈ normalCylinder h₀ r₀, (e.symm z ∈ Ω ↔ ψ z.snd < z.fst))
     (hA : ∀ s, UniformlyEllipticOn (closure (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))))
       (fun x => A x s) lam Lam)
-    (hAx : ∀ s, HolderOnWith Kx α (fun x => matrixBilinearForm (A x s))
-      (closure (Ω : Set (EuclideanSpace ℝ (Fin (n + 1))))))
-    (hAs : ∀ x ∈ closure (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))),
-      LipschitzWith L fun s => matrixBilinearForm (A x s))
+    (hAx : ∀ M : ℝ, ∃ Kx : ℝ≥0, ∀ s ∈ Icc (-M) M,
+      HolderOnWith Kx α (fun x => matrixBilinearForm (A x s))
+        (closure (Ω : Set (EuclideanSpace ℝ (Fin (n + 1))))))
+    (hAs : ∀ M : ℝ, ∃ L : ℝ≥0, ∀ x ∈ closure (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))),
+      LipschitzOnWith L (fun s => matrixBilinearForm (A x s)) (Icc (-M) M))
     {G : EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1))}
     (hG : HolderOnWith KG α G (closure (Ω : Set (EuclideanSpace ℝ (Fin (n + 1))))))
     (hf : MemLp f q (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin (n + 1))))))
@@ -143,9 +152,15 @@ theorem exists_gradient_ae_eq_and_holderOnWith_closure_quasilinear_of_holderOnWi
   obtain ⟨w, hwv, hwK⟩ := hvK.exists_eqOn_holderOnWith_closure (hβ.trans_le hβγ)
   obtain ⟨D, hD⟩ : ∃ D : ℝ≥0, ∀ x ∈ s, ∀ y ∈ s, edist x y ≤ D :=
     ⟨_, fun x hx y hy => Metric.edist_le_diam_of_mem hΩ.closure hx hy⟩
+  -- `w` is bounded on the bounded set `closure Ω`, so its values lie in some `[-M, M]`, where the
+  -- constants of `A` are those for that range.
+  obtain ⟨M, hM⟩ := (hwK.isBounded_image hΩ.closure).exists_norm_le
+  obtain ⟨Kx, hKx⟩ := hAx M
+  obtain ⟨L, hL⟩ := hAs M
   -- The coefficient frozen at `w` is `α'`-Hölder on `closure Ω`.
-  have haK := (hwK.of_le hD hα'γ).superposition (mapsTo_univ _ _)
-    (fun s _ => (hAx s).of_le hD hα'α) fun x hx => (hAs x hx).lipschitzOnWith
+  have haK := (hwK.of_le hD hα'γ).superposition
+    (fun x hx => abs_le.1 (hM _ (mem_image_of_mem _ hx)))
+    (fun s hs => (hKx s hs).of_le hD hα'α) hL
   obtain ⟨C, -, H⟩ := exists_holderOnWith_gradient_closure_of_sub_mem_w1p0Submodule hβ hβ1 hβα'
     hq hβq hΩ (forall_frontier_chart_of_le hα'α (min_le_right _ _) hchart)
     lam Lam
@@ -172,11 +187,12 @@ inside a normal cylinder, `Ω` is the region above the graph of `ψ`. Let `q ≥
 given. There is an exponent `α₀ > 0`, depending on `Ω`, its boundary charts, `α`, `n`, `q`, `λ`
 and `Λ`, with the following property.
 
-Let `A(x, s)` be uniformly elliptic with constants `λ, Λ` on `closure Ω` for every `s`,
-`α`-Hölder in `x ∈ closure Ω` uniformly in `s` and Lipschitz in `s` uniformly in `x ∈ closure Ω`.
-Let `F` be `α`-Hölder on `closure Ω` and `f ∈ L^q(Ω)`. Let `g ∈ H¹(Ω)` have a value `G` that is
-bounded and Lipschitz on `Ω` and a gradient almost everywhere equal to a field `Dg` that is
-`α`-Hölder on `closure Ω`. If `u ∈ H¹(Ω)` with `u - g ∈ H¹₀(Ω)` is a weak solution of
+Let `A(x, s)` be uniformly elliptic with constants `λ, Λ` on `closure Ω` for every `s` and, for
+every `M`, `α`-Hölder in `x ∈ closure Ω` uniformly in `s ∈ [-M, M]` and Lipschitz in `s ∈ [-M, M]`
+uniformly in `x ∈ closure Ω`. Let `F` be `α`-Hölder on `closure Ω` and `f ∈ L^q(Ω)`. Let `g ∈ H¹(Ω)`
+have a value `G` that is bounded and Lipschitz on `Ω` and a gradient almost everywhere equal to a
+field `Dg` that is `α`-Hölder on `closure Ω`. If `u ∈ H¹(Ω)` with `u - g ∈ H¹₀(Ω)` is a weak
+solution of
 
 `-div (A(x, u) ∇u) = f + div F` in `Ω`,
 
@@ -196,13 +212,14 @@ theorem exists_gradient_ae_eq_and_holderOnWith_closure_quasilinear {α : ℝ≥0
       ∀ {A : EuclideanSpace ℝ (Fin (n + 1)) → ℝ → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
         {F Dg : EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1))}
         {f G : EuclideanSpace ℝ (Fin (n + 1)) → ℝ} {u g : W1p volume Ω 2}
-        {Kx L KF Kg K₀ K₁ : ℝ≥0},
+        {KF Kg K₀ K₁ : ℝ≥0},
         (∀ s, UniformlyEllipticOn (closure (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))))
           (fun x => A x s) lam Lam) →
-        (∀ s, HolderOnWith Kx α (fun x => matrixBilinearForm (A x s))
-          (closure (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))))) →
-        (∀ x ∈ closure (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))),
-          LipschitzWith L fun s => matrixBilinearForm (A x s)) →
+        (∀ M : ℝ, ∃ Kx : ℝ≥0, ∀ s ∈ Icc (-M) M,
+          HolderOnWith Kx α (fun x => matrixBilinearForm (A x s))
+            (closure (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))))) →
+        (∀ M : ℝ, ∃ L : ℝ≥0, ∀ x ∈ closure (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))),
+          LipschitzOnWith L (fun s => matrixBilinearForm (A x s)) (Icc (-M) M)) →
         HolderOnWith KF α F (closure (Ω : Set (EuclideanSpace ℝ (Fin (n + 1))))) →
         MemLp f q (volume.restrict Ω) →
         u - g ∈ w1p0Submodule volume Ω 2 →
@@ -222,21 +239,16 @@ theorem exists_gradient_ae_eq_and_holderOnWith_closure_quasilinear {α : ℝ≥0
   · exact ⟨1, one_pos, fun hβ _ _ _ hβq =>
       absurd (natCast_add_one_lt_of_le_one_sub_div (NNReal.coe_pos.2 hβ)
         (zero_lt_two.trans_le hq).ne' hβq) hqn⟩
-  -- The exponents of the global Hölder estimate: `f ∈ Lʳ` with `n + 1 < r < q`, and the bounded
-  -- field `F` in `L^{n + 3}`.
-  obtain ⟨r, hnr, hrq⟩ := ENNReal.lt_iff_exists_nnreal_btwn.1 hqn
-  have hnr' : (n : ℝ) + 1 < r := by exact_mod_cast hnr
-  have hcard : (Fintype.card (Fin (n + 1)) : ℝ) = n + 1 := by simp
-  have : (0 : ℝ) ≤ n := n.cast_nonneg
   have hΩL : (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))).IsLipschitzDomain E :=
     isLipschitzDomain_of_contDiffAt fun x hx => by
       obtain ⟨e, ψ, h₀, r₀, -, hex, hh₀, hr₀, hψ0, hψ, -, hgraph⟩ := hchart x hx
       exact ⟨e, ψ, h₀, r₀, hex, hh₀, hr₀, hψ0, hψ.contDiffAt, hgraph⟩
-  obtain ⟨α₀, C₀, hα₀, -, -, hreg⟩ := hΩL.exists_ae_eq_and_holderOnWith_quasilinear (mu := volume)
-    hΩ (lam := lam) (Lam := Lam) (r := r) (q := n + 3)
-    (by exact_mod_cast (show (1 : ℝ) < r by linarith)) (by rw [hcard]; linarith)
-    (by push_cast; linarith) (by rw [hcard]; push_cast; linarith)
-  refine ⟨α₀, hα₀, fun {β} hβ hβ1 hβα hβα₀ hβq {A F Dg f G u g Kx L KF Kg K₀ K₁} hA hAx hAs hF hf
+  -- The global Hölder estimate, with `f ∈ Lʳ` for some `r ≤ q` and the bounded field `F` in
+  -- `L^{n + 3}`.
+  obtain ⟨r, α₀, C₀, hrq, hα₀, -, -, hreg⟩ :=
+    hΩL.exists_le_and_ae_eq_and_holderOnWith_quasilinear (mu := volume) hΩ lam Lam
+      (by simpa using hqn)
+  refine ⟨α₀, hα₀, fun {β} hβ hβ1 hβα hβα₀ hβq {A F Dg f G u g KF Kg K₀ K₁} hA hAx hAs hF hf
     hug hDg hDgK hgG hGL hG0 hu => ?_⟩
   have hα : 0 < α := hβ.trans_le hβα
   have : IsFiniteMeasure (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin (n + 1))))) :=
@@ -248,12 +260,9 @@ theorem exists_gradient_ae_eq_and_holderOnWith_closure_quasilinear {α : ℝ≥0
       Ω.isOpen.measurableSet) MF (ae_restrict_of_forall_mem Ω.isOpen.measurableSet fun x hx =>
         hMF _ (mem_image_of_mem _ (subset_closure hx)))
   -- The global Hölder estimate: `u` agrees with an `α₀`-Hölder function.
-  obtain ⟨v, hv, hvK⟩ := hreg (fun s => (hA s).mono_set subset_closure)
-    (fun s => ((continuousOn_of_continuousOn_matrixBilinearForm ((hAx s).continuousOn hα)).mono
-      subset_closure).aestronglyMeasurable Ω.isOpen.measurableSet)
-    (ae_restrict_of_forall_mem Ω.isOpen.measurableSet fun x hx =>
-      continuous_of_continuous_matrixBilinearForm (hAs x (subset_closure hx)).continuous)
-    (hf.mono_exponent hrq.le) (hFtop.mono_exponent le_top) hug hu hgG hGL hG0
+  obtain ⟨hAΩ, hAm, hAc⟩ := caratheodory_of_holderOnWith hα hA hAx hAs
+  obtain ⟨v, hv, hvK⟩ := hreg hAΩ hAm hAc
+    (hf.mono_exponent hrq) (hFtop.mono_exponent le_top) hug hu hgG hGL hG0
   exact exists_gradient_ae_eq_and_holderOnWith_closure_quasilinear_of_holderOnWith hβ hβ1 hβα
     hβα₀ hq hβq hΩ hchart hA hAx hAs hF.neg hf hug hDg hDgK hv hvK
     (energyFormH1_ofTestFunctionₗ_eq_of_forall_w1p0 hu)

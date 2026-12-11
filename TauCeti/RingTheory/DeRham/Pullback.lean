@@ -80,9 +80,10 @@ public section
 (`pullback_base_smul`). -/
 noncomputable def pullback (f : B →ₐ[A] C) (n : ℕ) :
     Forms A B n →ₛₗ[(f : B →+* C)] Forms A C n where
-  toFun ω := ⟨KaehlerDeRham.map f ω.val, KaehlerDeRham.mem_grading_natCast.mp <|
-    GradedFunLike.map_mem (KaehlerDeRham.map f)
-      (KaehlerDeRham.mem_grading_natCast.mpr ω.property)⟩
+  toFun ω := ⟨KaehlerDeRham.map f ω.val,
+    ExteriorAlgebra.mem_restrictScalarsIntegerGrading_natCast.mp <|
+      GradedFunLike.map_mem (KaehlerDeRham.map f)
+        (ExteriorAlgebra.mem_restrictScalarsIntegerGrading_natCast.mpr ω.property)⟩
   map_add' ω η := Subtype.ext (map_add (KaehlerDeRham.map f) ω.val η.val)
   map_smul' b ω := Subtype.ext (KaehlerDeRham.map_smul f b ω.val)
 
@@ -224,7 +225,7 @@ noncomputable def complexMap (f : B →ₐ[A] C) : complex A B ⟶ complex A C :
     -- The composites typecheck only because `(complex A B).X n` unfolds to
     -- `ModuleCat.of A (Forms A B n)` (`complex_X`, by `rfl`), so `ModuleCat.hom_comp` and
     -- `ModuleCat.hom_ofHom` cannot rewrite them; pointwise they are the two sides of `pullback_d`.
-    exact (pullback_d f ω).symm
+    exact pullback_d f ω
 
 /-- The degree-`n` component of `complexMap f` is `pullback f n`. The form `ω` is typed in
 `(complex A B).X n`, as produced by `ext`, so that this lemma rewrites there; that type is

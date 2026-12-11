@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Calculus.BumpFunction.LittlewoodPaley.SumSqBounds
-public import TauCeti.Analysis.Fourier.L2Multiplier
+public import TauCeti.Analysis.Fourier.L2Multiplier.Basic
+import TauCeti.MeasureTheory.Function.LpSeminorm.SquareSum
 
 /-!
 # The optimal constants of the `L²` Littlewood–Paley inequality
@@ -34,11 +35,19 @@ for all `f ∈ L²(V, F)`, and neither constant can be improved: `1/2` is the gr
 and `1` the least upper constant, for both partitions
 (`ContDiffBump.isGreatest_mul_norm_sq_le_tsum_norm_fourierMultiplierCLM_littlewoodPaley_sq`,
 `ContDiffBump.isLeast_tsum_norm_fourierMultiplierCLM_littlewoodPaley_sq_le_mul_norm_sq` and their
-inhomogeneous versions). Informally, Tonelli's theorem gives
-`‖(∑ⱼ |Pⱼ f|²)^{1/2}‖₂ = (∑ⱼ ‖Pⱼ f‖₂²)^{1/2}`, so the square function itself has the constants
-`1/√2` and `1`; this identity is not formalized here. Since `1/2 < 1`, the
-identity `∑ⱼ ‖Pⱼ f‖₂² = ‖f‖₂²` fails for some `f`: the cutoffs sum to `1`, but their squares do
-not.
+inhomogeneous versions). Since `1/2 < 1`, the identity `∑ⱼ ‖Pⱼ f‖₂² = ‖f‖₂²` fails for some `f`:
+the cutoffs sum to `1`, but their squares do not.
+
+The same holds for the pointwise square function `S f = (∑ⱼ ‖Pⱼ f‖²)^{1/2}`, the function whose
+`Lᵖ` norm the Littlewood–Paley inequality of `TauCeti.Analysis.Fourier.LittlewoodPaley` controls.
+By Tonelli's theorem `‖S f‖₂² = ∑ⱼ ‖Pⱼ f‖₂²` (`MeasureTheory.Lp.eLpNorm_two_tsum_eNorm_sq_rpow`),
+so `‖S f‖₂² = ∫ (∑ⱼ ψⱼ ξ ²) ‖𝓕 f ξ‖² dξ`
+(`ContDiffBump.eLpNorm_two_tsum_eNorm_fourierMultiplierCLM_littlewoodPaley_sq_rpow` and its
+inhomogeneous version), and `‖f‖₂² / 2 ≤ ‖S f‖₂² ≤ ‖f‖₂²` with optimal constants: on the `L²`
+norms themselves the optimal constants are `1/√2` and `1`
+(`ContDiffBump.isGreatest_mul_norm_sq_le_toReal_eLpNorm_tsum_eNorm_littlewoodPaley_sq_rpow_sq`,
+`ContDiffBump.isLeast_toReal_eLpNorm_tsum_eNorm_littlewoodPaley_sq_rpow_sq_le_mul_norm_sq`
+and their inhomogeneous versions).
 
 ## References
 
@@ -200,5 +209,93 @@ theorem isLeast_tsum_norm_fourierMultiplierCLM_inhomogeneousLittlewoodPaley_sq_l
       (mem_ball_zero_iff.1 hξ).le).symm
   rw [← φ.tsum_inhomogeneousLittlewoodPaley_sq_eq_one (ξ := 0) (by simpa using φ.rIn_pos.le)]
   exact Lp.le_of_forall_tsum_norm_fourierMultiplierCLM_sq_le_mul_norm_sq hm hS hSC hcont hC
+
+/-! ### The pointwise square function -/
+
+/-- **Plancherel's identity for the homogeneous Littlewood–Paley square function.** The pointwise
+square function `S f = (∑ⱼ ‖Pⱼ f‖²)^{1/2}` of `f ∈ L²(V, F)` has
+`‖S f‖₂ = (∫ Ψ ξ ‖𝓕 f ξ‖² dξ)^{1/2}`, where `Ψ = ∑ⱼ ψⱼ²` is the sum of squares of the
+homogeneous cutoffs and `Pⱼ` is the `L²` Fourier multiplier with any symbol in `L^∞` almost
+everywhere equal to `ψⱼ`. In particular `S f ∈ L²`. -/
+theorem eLpNorm_two_tsum_eNorm_fourierMultiplierCLM_littlewoodPaley_sq_rpow
+    {m : ℤ → Lp ℂ ∞ (volume : Measure V)}
+    (hm : ∀ j, m j =ᵐ[volume] fun ξ ↦ (φ.littlewoodPaley j ξ : ℂ))
+    (f : Lp F 2 (volume : Measure V)) :
+    eLpNorm (fun x ↦ (∑' j, ‖Lp.fourierMultiplierCLM F (m j) f x‖ₑ ^ 2) ^ (2⁻¹ : ℝ)) 2 volume =
+      ENNReal.ofReal (∫ ξ, φ.sumSqLittlewoodPaley ξ *
+        ‖(𝓕 f : Lp F 2 (volume : Measure V)) ξ‖ ^ 2) ^ (2⁻¹ : ℝ) :=
+  Lp.eLpNorm_two_tsum_eNorm_sq_rpow_of_hasSum
+    (φ.hasSum_norm_fourierMultiplierCLM_littlewoodPaley_sq hm f)
+
+/-- **Plancherel's identity for the inhomogeneous Littlewood–Paley square function.** The
+pointwise square function `S f = (∑ⱼ ‖Pⱼ f‖²)^{1/2}` of `f ∈ L²(V, F)` has
+`‖S f‖₂ = (∫ (∑ⱼ ψⱼ ξ ²) ‖𝓕 f ξ‖² dξ)^{1/2}`, where `ψⱼ` are the pieces of the inhomogeneous
+partition and `Pⱼ` is the `L²` Fourier multiplier with any symbol in `L^∞` almost everywhere equal
+to `ψⱼ`. In particular `S f ∈ L²`. -/
+theorem eLpNorm_two_tsum_eNorm_fourierMultiplierCLM_inhomogeneousLittlewoodPaley_sq_rpow
+    {m : ℕ → Lp ℂ ∞ (volume : Measure V)}
+    (hm : ∀ j, m j =ᵐ[volume] fun ξ ↦ (φ.inhomogeneousLittlewoodPaley j ξ : ℂ))
+    (f : Lp F 2 (volume : Measure V)) :
+    eLpNorm (fun x ↦ (∑' j, ‖Lp.fourierMultiplierCLM F (m j) f x‖ₑ ^ 2) ^ (2⁻¹ : ℝ)) 2 volume =
+      ENNReal.ofReal (∫ ξ, (∑' j, φ.inhomogeneousLittlewoodPaley j ξ ^ 2) *
+        ‖(𝓕 f : Lp F 2 (volume : Measure V)) ξ‖ ^ 2) ^ (2⁻¹ : ℝ) :=
+  Lp.eLpNorm_two_tsum_eNorm_sq_rpow_of_hasSum
+    (φ.hasSum_norm_fourierMultiplierCLM_inhomogeneousLittlewoodPaley_sq hm f)
+
+/-- **The optimal lower constant of the homogeneous `L²` square function is `1/√2`.** If
+`φ.rOut ≤ 2 φ.rIn`, the pointwise square function `S f = (∑ⱼ ‖Pⱼ f‖²)^{1/2}` satisfies
+`‖f‖₂² / 2 ≤ ‖S f‖₂²` for every `f ∈ L²(V, F)`, and no larger constant works. Here `Pⱼ` is the
+`L²` Fourier multiplier with any symbol in `L^∞` almost everywhere equal to the homogeneous cutoff
+`ψⱼ`. -/
+theorem isGreatest_mul_norm_sq_le_toReal_eLpNorm_tsum_eNorm_littlewoodPaley_sq_rpow_sq
+    [Nontrivial V] [Nontrivial F] (hφ : φ.rOut ≤ 2 * φ.rIn) {m : ℤ → Lp ℂ ∞ (volume : Measure V)}
+    (hm : ∀ j, m j =ᵐ[volume] fun ξ ↦ (φ.littlewoodPaley j ξ : ℂ)) :
+    IsGreatest {c : ℝ | ∀ f : Lp F 2 (volume : Measure V), c * ‖f‖ ^ 2 ≤
+      (eLpNorm (fun x ↦ (∑' j, ‖Lp.fourierMultiplierCLM F (m j) f x‖ₑ ^ 2) ^ (2⁻¹ : ℝ)) 2
+        volume).toReal ^ 2} 2⁻¹ := by
+  simpa only [Lp.toReal_eLpNorm_two_tsum_eNorm_sq_rpow_sq] using
+    φ.isGreatest_mul_norm_sq_le_tsum_norm_fourierMultiplierCLM_littlewoodPaley_sq hφ hm
+
+/-- **The optimal upper constant of the homogeneous `L²` square function is `1`.** If
+`φ.rOut ≤ 2 φ.rIn`, the pointwise square function `S f = (∑ⱼ ‖Pⱼ f‖²)^{1/2}` satisfies
+`‖S f‖₂² ≤ ‖f‖₂²` for every `f ∈ L²(V, F)`, and no smaller constant works. Here `Pⱼ` is the `L²`
+Fourier multiplier with any symbol in `L^∞` almost everywhere equal to the homogeneous cutoff
+`ψⱼ`. -/
+theorem isLeast_toReal_eLpNorm_tsum_eNorm_littlewoodPaley_sq_rpow_sq_le_mul_norm_sq
+    [Nontrivial V] [Nontrivial F] (hφ : φ.rOut ≤ 2 * φ.rIn) {m : ℤ → Lp ℂ ∞ (volume : Measure V)}
+    (hm : ∀ j, m j =ᵐ[volume] fun ξ ↦ (φ.littlewoodPaley j ξ : ℂ)) :
+    IsLeast {C : ℝ | ∀ f : Lp F 2 (volume : Measure V),
+      (eLpNorm (fun x ↦ (∑' j, ‖Lp.fourierMultiplierCLM F (m j) f x‖ₑ ^ 2) ^ (2⁻¹ : ℝ)) 2
+        volume).toReal ^ 2 ≤ C * ‖f‖ ^ 2} 1 := by
+  simpa only [Lp.toReal_eLpNorm_two_tsum_eNorm_sq_rpow_sq] using
+    φ.isLeast_tsum_norm_fourierMultiplierCLM_littlewoodPaley_sq_le_mul_norm_sq hφ hm
+
+/-- **The optimal lower constant of the inhomogeneous `L²` square function is `1/√2`.** If
+`φ.rOut ≤ 2 φ.rIn`, the pointwise square function `S f = (∑ⱼ ‖Pⱼ f‖²)^{1/2}` satisfies
+`‖f‖₂² / 2 ≤ ‖S f‖₂²` for every `f ∈ L²(V, F)`, and no larger constant works. Here `Pⱼ` is the
+`L²` Fourier multiplier with any symbol in `L^∞` almost everywhere equal to the piece `ψⱼ` of the
+inhomogeneous partition. -/
+theorem isGreatest_mul_norm_sq_le_toReal_eLpNorm_tsum_eNorm_inhomogeneousLittlewoodPaley_sq_rpow_sq
+    [Nontrivial V] [Nontrivial F] (hφ : φ.rOut ≤ 2 * φ.rIn) {m : ℕ → Lp ℂ ∞ (volume : Measure V)}
+    (hm : ∀ j, m j =ᵐ[volume] fun ξ ↦ (φ.inhomogeneousLittlewoodPaley j ξ : ℂ)) :
+    IsGreatest {c : ℝ | ∀ f : Lp F 2 (volume : Measure V), c * ‖f‖ ^ 2 ≤
+      (eLpNorm (fun x ↦ (∑' j, ‖Lp.fourierMultiplierCLM F (m j) f x‖ₑ ^ 2) ^ (2⁻¹ : ℝ)) 2
+        volume).toReal ^ 2} 2⁻¹ := by
+  simpa only [Lp.toReal_eLpNorm_two_tsum_eNorm_sq_rpow_sq] using
+    φ.isGreatest_mul_norm_sq_le_tsum_norm_fourierMultiplierCLM_inhomogeneousLittlewoodPaley_sq hφ hm
+
+/-- **The optimal upper constant of the inhomogeneous `L²` square function is `1`.** If
+`φ.rOut ≤ 2 φ.rIn`, the pointwise square function `S f = (∑ⱼ ‖Pⱼ f‖²)^{1/2}` satisfies
+`‖S f‖₂² ≤ ‖f‖₂²` for every `f ∈ L²(V, F)`, and no smaller constant works. Here `Pⱼ` is the `L²`
+Fourier multiplier with any symbol in `L^∞` almost everywhere equal to the piece `ψⱼ` of the
+inhomogeneous partition. -/
+theorem isLeast_toReal_eLpNorm_tsum_eNorm_inhomogeneousLittlewoodPaley_sq_rpow_sq_le_mul_norm_sq
+    [Nontrivial F] (hφ : φ.rOut ≤ 2 * φ.rIn) {m : ℕ → Lp ℂ ∞ (volume : Measure V)}
+    (hm : ∀ j, m j =ᵐ[volume] fun ξ ↦ (φ.inhomogeneousLittlewoodPaley j ξ : ℂ)) :
+    IsLeast {C : ℝ | ∀ f : Lp F 2 (volume : Measure V),
+      (eLpNorm (fun x ↦ (∑' j, ‖Lp.fourierMultiplierCLM F (m j) f x‖ₑ ^ 2) ^ (2⁻¹ : ℝ)) 2
+        volume).toReal ^ 2 ≤ C * ‖f‖ ^ 2} 1 := by
+  simpa only [Lp.toReal_eLpNorm_two_tsum_eNorm_sq_rpow_sq] using
+    φ.isLeast_tsum_norm_fourierMultiplierCLM_inhomogeneousLittlewoodPaley_sq_le_mul_norm_sq hφ hm
 
 end ContDiffBump

@@ -184,7 +184,7 @@ theorem W1p.contDiffSMul_add (hpsi : ContDiff ℝ ∞ psi) (hM : 0 ≤ M)
         + W1p.contDiffSMul psi hpsi hM hpsiM hgradM v := by
   have hvalue : ∀ w z : W1p mu Omega p, W1p.value (w + z) = W1p.value w + W1p.value z := by
     intro w z
-    rw [← W1p.valueL_apply, map_add, W1p.valueL_apply, W1p.valueL_apply]
+    rw [map_add]
   refine W1p.ext_value (Lp.ext ?_)
   rw [hvalue]
   filter_upwards [W1p.value_contDiffSMul_ae hpsi hM hpsiM hgradM (u + v),
@@ -204,7 +204,7 @@ theorem W1p.contDiffSMul_smul (hpsi : ContDiff ℝ ∞ psi) (hM : 0 ≤ M)
       = c • W1p.contDiffSMul psi hpsi hM hpsiM hgradM u := by
   have hvalue : ∀ (a : ℝ) (w : W1p mu Omega p), W1p.value (a • w) = a • W1p.value w := by
     intro a w
-    rw [← W1p.valueL_apply, map_smul, W1p.valueL_apply]
+    rw [map_smul]
   refine W1p.ext_value (Lp.ext ?_)
   rw [hvalue]
   filter_upwards [W1p.value_contDiffSMul_ae hpsi hM hpsiM hgradM (c • u),
@@ -481,7 +481,7 @@ theorem W1p.value_testFunctionSMulComp_ae (hp : p ≠ (∞ : ℝ≥0∞)) (phi :
   set Ψ := W1p.contDiffSMul phi phi.contDiff h.choose_spec.1 h.choose_spec.2.1
     h.choose_spec.2.2 w
   have hlin : W1p.value (Ψ + G 0 • Φ) = W1p.value Ψ + G 0 • W1p.value Φ := by
-    simp only [← W1p.valueL_apply, map_add, map_smul]
+    simp only [map_add, map_smul]
   filter_upwards [Lp.coeFn_add (W1p.value Ψ) (G 0 • W1p.value Φ),
     Lp.coeFn_smul (G 0) (W1p.value Φ),
     W1p.value_contDiffSMul_ae phi.contDiff h.choose_spec.1 h.choose_spec.2.1 h.choose_spec.2.2 w,
@@ -508,7 +508,7 @@ theorem W1p.gradient_testFunctionSMulComp_ae (hp : p ≠ (∞ : ℝ≥0∞)) (ph
   set Ψ := W1p.contDiffSMul phi phi.contDiff h.choose_spec.1 h.choose_spec.2.1
     h.choose_spec.2.2 w
   have hlin : W1p.gradient (Ψ + G 0 • Φ) = W1p.gradient Ψ + G 0 • W1p.gradient Φ := by
-    simp only [← W1p.gradientL_apply, map_add, map_smul]
+    simp only [map_add, map_smul]
   filter_upwards [Lp.coeFn_add (W1p.gradient Ψ) (G 0 • W1p.gradient Φ),
     Lp.coeFn_smul (G 0) (W1p.gradient Φ),
     W1p.gradient_contDiffSMul_ae phi.contDiff h.choose_spec.1 h.choose_spec.2.1

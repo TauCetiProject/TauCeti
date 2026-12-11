@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.TensorProduct.Pi
 public import Mathlib.RingTheory.TotallySplit
 public import TauCeti.Algebra.GroupAction.AlgHom
+import Mathlib.FieldTheory.PrimitiveElement
 import Mathlib.LinearAlgebra.FreeModule.Finite.Matrix
 import TauCeti.Algebra.Algebra.Pi
 import TauCeti.Algebra.Algebra.Tower
@@ -33,6 +34,9 @@ decomposition of algebra maps into `A ⊗[K] T` is `algHomTensorProductEquivPi`,
 evaluation and scalar-action laws. These constructions supply the splittings used in Galois
 descent for finite étale algebras and in the splitting of Weil restrictions.
 
+After base change to a field `Ω` splitting its minimal polynomials, a finite separable extension
+`E/F` becomes the product of copies of `Ω` indexed by the `F`-algebra embeddings of `E` into `Ω`.
+
 Geometrically: a finite scheme over a field with as many rational points as its degree is a
 disjoint union of copies of the base. This is the criterion used to show that the `n`-torsion of an
 elliptic curve over a separably closed field in which `n` is invertible is étale.
@@ -45,8 +49,14 @@ elliptic curve over a separably closed field in which `n` is invertible is étal
   `finrank K A` characters.
 * `Algebra.IsFiniteSplit.pi_id_bijective`: evaluation at all characters identifies a totally split
   algebra over a field with the algebra of functions on its characters.
+* `AlgHom.exists_eq_ofId_comp_of_isFiniteSplit`: every `R`-algebra map from a totally split
+  `R`-algebra into a domain, for instance a field, factors through one of its `R`-points.
 * `TauCeti.Algebra.IsFiniteSplit.tensorProductEquivPi`: the splitting over a field `Ω` indexed
   by the `Ω`-points of the original algebra.
+* `TauCeti.Algebra.IsFiniteSplit.isFiniteSplit_tensorProduct_of_splits`: the base change of a
+  finite separable extension to a field splitting its minimal polynomials is totally split.
+* `TauCeti.Algebra.IsFiniteSplit.tensorProductEquivPiOfSplits`: the resulting product decomposition
+  of `E ⊗[F] Ω` indexed by the embeddings of `E` into `Ω`.
 * `TauCeti.Algebra.IsFiniteSplit.tensorProductEquivPiBaseChange`: the same splitting after
   extending scalars to an `Ω`-algebra.
 * `TauCeti.Algebra.IsFiniteSplit.tensorProductEquivPiBaseChange_self`: extending from `Ω` to itself
@@ -89,6 +99,18 @@ theorem Algebra.IsFiniteSplit.pi_id_bijective {K A : Type*} [Field K] [CommRing 
     [Algebra K A] [Algebra.IsFiniteSplit K A] :
     Function.Bijective (AlgHom.pi fun χ : A →ₐ[K] K ↦ χ) := by
   exact TauCeti.AlgHom.pi_id_bijective_of_finrank_le_card card_algHom_eq_finrank.ge
+
+/-- **A map from a totally split algebra into a domain comes from a rational point.** If `S` is
+isomorphic to a finite product of copies of `R`, every `R`-algebra map `φ` from `S` into a
+nontrivial `R`-algebra `B` without zero divisors (for instance a field) is the composite of a
+point `x : S →ₐ[R] R` with the structure map `R → B`. -/
+theorem AlgHom.exists_eq_ofId_comp_of_isFiniteSplit {R S B : Type*} [CommRing R] [CommRing S]
+    [Algebra R S] [Algebra.IsFiniteSplit R S] [Semiring B] [NoZeroDivisors B] [Nontrivial B]
+    [Algebra R B] (φ : S →ₐ[R] B) : ∃ x : S →ₐ[R] R, φ = (Algebra.ofId R B).comp x := by
+  obtain ⟨n, ⟨e⟩⟩ := Algebra.IsFiniteSplit.nonempty_algEquiv_fun R S
+  obtain ⟨i, ψ, hψ⟩ := AlgHom.exists_eq_comp_piEvalAlgHom (φ.comp e.symm.toAlgHom)
+  refine ⟨(Pi.evalAlgHom R (fun _ ↦ R) i).comp e.toAlgHom, AlgHom.ext fun s ↦ ?_⟩
+  simpa [Subsingleton.elim ψ (Algebra.ofId R B)] using AlgHom.congr_fun hψ (e s)
 
 open scoped TensorProduct
 open Algebra.TensorProduct
@@ -182,6 +204,63 @@ theorem tensorProductEquivPi_comm_apply (t : A ⊗[K] Ω) (φ : A →ₐ[K] Ω) 
     tensorProductEquivPi K Ω A (Algebra.TensorProduct.comm K A Ω t) φ =
       productMap φ (AlgHom.id K Ω) t := by
   simpa using tensorProductEquivPiBaseChange_comm_apply t φ
+
+section Extension
+
+attribute [local instance] Algebra.TensorProduct.rightAlgebra
+
+variable (F E Ω : Type*) [Field F] [Field E] [Field Ω] [Algebra F E] [Algebra F Ω]
+  [FiniteDimensional F E] [Algebra.IsSeparable F E]
+
+/-- Base change of a finite separable extension `E/F` to a field `Ω` splitting its minimal
+polynomials is totally split. -/
+theorem isFiniteSplit_tensorProduct_of_splits
+    (hΩ : ∀ x : E, ((minpoly F x).map (algebraMap F Ω)).Splits) :
+    _root_.Algebra.IsFiniteSplit Ω (Ω ⊗[F] E) := by
+  have hcard : Nat.card (Ω ⊗[F] E →ₐ[Ω] Ω) = Module.finrank F E :=
+    (Nat.card_congr (AlgHom.liftEquiv F Ω E Ω).symm).trans
+      (AlgHom.natCard_of_splits F E Ω hΩ)
+  exact _root_.Algebra.IsFiniteSplit.of_finrank_le_card_algHom
+    (by rw [Module.finrank_baseChange, hcard])
+
+/-- For a finite separable extension `E/F` and a field `Ω` splitting its minimal polynomials,
+`tensorProductEquivPiOfSplits` identifies `E ⊗[F] Ω` with functions on the
+`F`-algebra embeddings of `E` into `Ω`. -/
+noncomputable def tensorProductEquivPiOfSplits
+    (hΩ : ∀ x : E, ((minpoly F x).map (algebraMap F Ω)).Splits) :
+    E ⊗[F] Ω ≃ₐ[Ω] ((E →ₐ[F] Ω) → Ω) :=
+  haveI := isFiniteSplit_tensorProduct_of_splits F E Ω hΩ
+  (commRight F Ω E).symm.trans
+    (tensorProductEquivPi F Ω E)
+
+variable {F E Ω} in
+/-- The `τ`-coordinate of the splitting is the tensor product of `τ` and the identity on `Ω`,
+followed by multiplication in `Ω`. -/
+@[simp]
+theorem tensorProductEquivPiOfSplits_apply
+    (hΩ : ∀ x : E, ((minpoly F x).map (algebraMap F Ω)).Splits)
+    (t : E ⊗[F] Ω) (τ : E →ₐ[F] Ω) :
+    tensorProductEquivPiOfSplits F E Ω hΩ t τ =
+      productMap τ (AlgHom.id F Ω) t := by
+  let _ := isFiniteSplit_tensorProduct_of_splits F E Ω hΩ
+  have hcomm : (commRight F Ω E).symm t = Algebra.TensorProduct.comm F E Ω t := by
+    induction t using _root_.TensorProduct.inductionOn with
+    | tmul e ω => rw [commRight_symm_tmul, Algebra.TensorProduct.comm_tmul]
+    | add x y hx hy => simp only [map_add, hx, hy]
+  rw [tensorProductEquivPiOfSplits, AlgEquiv.trans_apply, hcomm,
+    tensorProductEquivPi_comm_apply]
+
+/-- The inverse splitting sends the function `τ ↦ τ e * ω` back to the pure tensor `e ⊗ ω`. -/
+@[simp]
+theorem tensorProductEquivPiOfSplits_symm_apply_mul
+    (hΩ : ∀ x : E, ((minpoly F x).map (algebraMap F Ω)).Splits) (e : E) (ω : Ω) :
+    (tensorProductEquivPiOfSplits F E Ω hΩ).symm (fun τ ↦ τ e * ω) = e ⊗ₜ[F] ω := by
+  apply (AlgEquiv.symm_apply_eq _).mpr
+  funext τ
+  simp only [tensorProductEquivPiOfSplits_apply,
+    productMap_apply_tmul, AlgHom.coe_id, id_eq]
+
+end Extension
 
 /-- Under the splitting `tensorProductEquivPi`, the action of `σ ∈ Gal(Ω/K)` on the scalar factor
 of `Ω ⊗[K] A` becomes conjugation by `σ` on functions of the points of `A`. -/

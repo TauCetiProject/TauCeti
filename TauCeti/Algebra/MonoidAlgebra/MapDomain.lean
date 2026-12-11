@@ -21,19 +21,25 @@ induces a map whose image consists of the elements supported on its range; so fi
 elements of a group algebra come from the group algebra of a finitely generated subgroup. Mathlib
 states the first two only for the bundled ring and algebra homomorphisms `mapDomainRingHom` and
 `mapDomainAlgHom`; the unbundled forms are what a computation with the coefficients of an
-inverse system of group algebras uses. Also: the image of `mapDomain f` commutes with a monomial
-`single n r` as soon as every `f m` commutes with `n` and `r` is central, so on an `R[N]`-module on
-which `R[M]` acts through `mapDomain ι` for `ι : M →* N`, the action of `single n 1` is
-`R[M]`-linear when `n` commutes with the image of `ι`; and the algebra map `lift F` out of `k[N]`
-induced by a monoid homomorphism `F` restricts along `mapDomain φ` to `lift` of the composite
-`F ∘ φ`.
+inverse system of group algebras uses. A monoid homomorphism carrying a submonoid `S` into a
+submonoid `S'` induces an algebra map between the algebras of `S` and `S'`. Also: the image of
+`mapDomain f` commutes with a monomial `single n r` as soon as every `f m` commutes with `n` and
+`r` is central, so on an `R[N]`-module on which `R[M]` acts through `mapDomain ι` for
+`ι : M →* N`, the action of `single n 1` is `R[M]`-linear when `n` commutes with the image of `ι`;
+and the algebra map `lift F` out of `k[N]` induced by a monoid homomorphism `F` restricts along
+`mapDomain φ` to `lift` of the composite `F ∘ φ`.
 
 ## Main results
 
 * `MonoidAlgebra.mapDomain_id`, `MonoidAlgebra.mapDomain_mapDomain`: the functor laws, with
   additive forms `AddMonoidAlgebra.mapDomain_id` and `AddMonoidAlgebra.mapDomain_mapDomain`.
 * `MonoidAlgebra.mapDomain_surjective`: the map induced by a surjection is surjective, with
-  additive form `AddMonoidAlgebra.mapDomain_surjective`.
+  additive form `AddMonoidAlgebra.mapDomain_surjective`; likewise for the bundled algebra map,
+  `MonoidAlgebra.mapDomainAlgHom_surjective` and `AddMonoidAlgebra.mapDomainAlgHom_surjective`.
+* `MonoidAlgebra.mapDomainAlgHom_of`: the bundled algebra map sends `of m` to `of (f m)`.
+* `MonoidAlgebra.mapDomainSubmonoidAlgHom`: the algebra map `R[S] → R[S']` of submonoid algebras
+  induced by a monoid homomorphism carrying `S` into `S'`, with additive form
+  `AddMonoidAlgebra.mapDomainAddSubmonoidAlgHom`.
 * `MonoidAlgebra.mem_range_mapDomain_iff`: the image of the map induced by any map consists of
   the elements supported on its range, with additive form
   `AddMonoidAlgebra.mem_range_mapDomain_iff`.
@@ -43,6 +49,9 @@ induced by a monoid homomorphism `F` restricts along `mapDomain φ` to `lift` of
 * `MonoidAlgebra.mapDomain_commute_single`: the image of `mapDomain f` commutes with `single n r`
   when the values of `f` commute with `n` and `r` is central, with additive form
   `AddMonoidAlgebra.mapDomain_commute_single`.
+* `MonoidAlgebra.mapDomain_commute`: over a commutative coefficient semiring, the image of
+  `mapDomain f` is central when the values of `f` are, with additive form
+  `AddMonoidAlgebra.mapDomain_commute`.
 * `MonoidHom.singleSMulLinearMap`: for `ι : M →* N` and `n` commuting with the image of `ι`, the
   action of `single n 1` on an `R[N]`-module on which `R[M]` acts through `mapDomain ι`, as an
   `R[M]`-linear endomorphism.
@@ -53,6 +62,10 @@ induced by a monoid homomorphism `F` restricts along `mapDomain φ` to `lift` of
 * `MonoidAlgebra.coeff_mul_mapDomainRingEquiv_inv_one`: for a commutative group `G`, the
   coefficient of the identity in `x * σ x` is the sum of the squares of the coefficients of `x`,
   where `σ` is the involution of `R[G]` induced by inversion.
+* `AddMonoidAlgebra.comapSMul_eq_mapDomain`: the action of a group on `S[M]` through the
+  exponents (`AddMonoidAlgebra.comapMulSemiringAction`) is `mapDomain` along its action on `M`,
+  and `AddMonoidAlgebra.comapSMul_eq_self_iff`: an element is fixed by `g` exactly when its
+  coefficients are constant along `g`.
 * `MonoidAlgebra.map_mapDomain`, `MonoidAlgebra.mapRingHom_mapDomain`,
   `MonoidAlgebra.mapAlgHom_mapDomain` (and additive forms): coefficient maps commute with
   pushing the index domain forward along an arbitrary function.
@@ -86,6 +99,60 @@ theorem mapDomain_surjective {f : M → N} (hf : Function.Surjective f) :
     Function.Surjective (mapDomain (R := R) f) := fun y ↦ by
   obtain ⟨x, hx⟩ := Finsupp.mapDomain_surjective hf y.coeff
   exact ⟨ofCoeff x, ext <| by rw [coeff_mapDomain, coeff_ofCoeff, hx]⟩
+
+/-- The algebra map of monoid algebras induced by a surjective monoid homomorphism is
+surjective. -/
+@[to_additive (dont_translate := k R)
+/-- The algebra map of additive monoid algebras induced by a surjective additive monoid
+homomorphism is surjective. -/]
+theorem mapDomainAlgHom_surjective {k : Type*} [CommSemiring k] [Algebra k R] [Monoid M]
+    [Monoid N] {f : M →* N} (hf : Function.Surjective f) :
+    Function.Surjective (mapDomainAlgHom k R f) := fun y ↦ by
+  obtain ⟨x, hx⟩ := mapDomain_surjective (R := R) hf y
+  exact ⟨x, by rw [mapDomainAlgHom_apply, hx]⟩
+
+/-- The algebra map of monoid algebras induced by a monoid homomorphism `f` sends the basis
+element `of m` to `of (f m)`. -/
+theorem mapDomainAlgHom_of {k : Type*} [CommSemiring k] [Algebra k R] [Monoid M] [Monoid N]
+    (f : M →* N) (m : M) : mapDomainAlgHom k R f (of R M m) = of R N (f m) := by
+  simp
+
+section Submonoid
+
+variable (k : Type*) [CommSemiring k] [Algebra k R] [Monoid M] [Monoid N] (f : M →* N)
+  {S : Submonoid M} {S' : Submonoid N} (hf : S.map f ≤ S')
+
+/-- The `k`-algebra map `R[S] → R[S']` of submonoid algebras induced by a monoid homomorphism `f`
+carrying `S` into `S'`. -/
+@[to_additive (dont_translate := k R)
+/-- The `k`-algebra map `R[S] → R[S']` of additive submonoid algebras induced by an additive
+monoid homomorphism `f` carrying `S` into `S'`. -/]
+noncomputable def mapDomainSubmonoidAlgHom : MonoidAlgebra R S →ₐ[k] MonoidAlgebra R S' :=
+  mapDomainAlgHom k R ((f.comp S.subtype).codRestrict S'
+    fun s ↦ (Submonoid.map_le_iff_le_comap.mp hf) s.property)
+
+/-- `mapDomainSubmonoidAlgHom` is the algebra map induced by `f` restricted to the submonoids. -/
+@[to_additive (dont_translate := k R)
+/-- `mapDomainAddSubmonoidAlgHom` is the algebra map induced by `f` restricted to the additive
+submonoids. -/]
+theorem mapDomainSubmonoidAlgHom_def :
+    mapDomainSubmonoidAlgHom k f hf =
+      mapDomainAlgHom k R ((f.comp S.subtype).codRestrict S'
+        fun s ↦ (Submonoid.map_le_iff_le_comap.mp hf) s.property) := (rfl)
+
+/-- `mapDomainSubmonoidAlgHom` sends a monomial to the monomial at the image index with the same
+coefficient. -/
+@[to_additive (dont_translate := k R) (attr := simp)
+/-- `mapDomainAddSubmonoidAlgHom` sends a monomial to the monomial at the image index with the
+same coefficient. -/]
+theorem mapDomainSubmonoidAlgHom_single (s : S) (r : R) :
+    mapDomainSubmonoidAlgHom k f hf (single s r) =
+      single (⟨f s, (Submonoid.map_le_iff_le_comap.mp hf) s.property⟩ : S') r := by
+  simp only [mapDomainSubmonoidAlgHom, mapDomainAlgHom_apply, mapDomain_single]
+  -- The codomain restriction of the composed homomorphism packages exactly this subtype.
+  rfl
+
+end Submonoid
 
 /-- For any map `f`, an element lies in the image of `mapDomain f` exactly when its support lies
 in the range of `f`. -/
@@ -125,6 +192,25 @@ theorem mapDomain_commute_single [Mul N] {f : M → N} {n : N} {r : R} (hm : ∀
   | zero => rw [mapDomain_zero]; exact Commute.zero_left _
   | add x y hx hy => rw [mapDomain_add]; exact hx.add_left hy
   | single m s => rw [mapDomain_single]; exact single_commute_single (hm m) (hr s)
+
+section Commute
+
+variable {S : Type*} [CommSemiring S]
+
+/-- Over a commutative coefficient semiring, the image of `mapDomain f` is central when every
+value of `f` is central: it is a sum of monomials `single (f m) s`, each central by
+`MonoidAlgebra.single_commute`. -/
+@[to_additive (dont_translate := S) mapDomain_commute
+/-- Over a commutative coefficient semiring, the image of `mapDomain f` is central when every
+value of `f` is additively central. -/]
+theorem mapDomain_commute [Mul N] {f : M → N} (hf : ∀ m n, Commute (f m) n)
+    (x : MonoidAlgebra S M) (y : MonoidAlgebra S N) : Commute (mapDomain f x) y := by
+  induction x using induction_linear with
+  | zero => rw [mapDomain_zero]; exact Commute.zero_left _
+  | add x z hx hz => rw [mapDomain_add]; exact hx.add_left hz
+  | single m s => rw [mapDomain_single]; exact single_commute (hf m) (Commute.all s) y
+
+end Commute
 
 section SingleSMul
 
@@ -216,3 +302,32 @@ theorem coeff_mul_mapDomainRingEquiv_inv_one (x : MonoidAlgebra R G) :
 end Group
 
 end MonoidAlgebra
+
+namespace AddMonoidAlgebra
+
+section ComapSMul
+
+variable {S G M : Type*} [CommSemiring S] [Group G] [AddMonoid M] [DistribMulAction G M]
+
+attribute [local instance] comapMulSemiringAction
+
+/-- The action of a group on `S[M]` through the exponents (`comapMulSemiringAction`) is
+`mapDomain` along its action on `M`. -/
+theorem comapSMul_eq_mapDomain (g : G) (x : AddMonoidAlgebra S M) :
+    g • x = mapDomain (g • ·) x := by
+  induction x using induction_linear with
+  | zero => rw [smul_zero, mapDomain_zero]
+  | add x y hx hy => rw [smul_add, hx, hy, mapDomain_add]
+  | single m r => rw [comapSMul_single, mapDomain_single]
+
+/-- An element of `S[M]` is fixed by `g` acting through the exponents exactly when its
+coefficients are constant along `g`: `[e^{g m}] x = [e^m] x`. -/
+theorem comapSMul_eq_self_iff (g : G) (x : AddMonoidAlgebra S M) :
+    g • x = x ↔ ∀ m : M, x.coeff (g • m) = x.coeff m := by
+  refine ⟨fun h m ↦ ?_, fun h ↦ ext (Finsupp.ext fun m ↦ ?_)⟩
+  · rw [← congr(($h).coeff (g • m)), coeff_comapSMul, inv_smul_smul]
+  · rw [coeff_comapSMul, ← h, smul_inv_smul]
+
+end ComapSMul
+
+end AddMonoidAlgebra

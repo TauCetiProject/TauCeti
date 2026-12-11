@@ -16,11 +16,11 @@ public import TauCeti.AlgebraicTopology.SimplexCategory.JoinVertex
 public import TauCeti.AlgebraicTopology.SimplicialSet.Discrete
 public import TauCeti.AlgebraicTopology.SimplicialSet.Fiber
 public import TauCeti.AlgebraicTopology.SimplicialSet.Join.StdSimplex
-public import TauCeti.AlgebraicTopology.SimplicialSet.Slice
+public import TauCeti.AlgebraicTopology.SimplicialSet.Slice.Basic
 public import TauCeti.AlgebraicTopology.SimplicialSet.StrictSegal
 public import TauCeti.AlgebraicTopology.SimplicialSet.ULift
 import Mathlib.AlgebraicTopology.SimplicialSet.HornColimits
-import TauCeti.AlgebraicTopology.SimplicialSet.Vertex
+public import TauCeti.AlgebraicTopology.Quasicategory.Slice
 
 /-!
 # Right mapping spaces of simplicial sets
@@ -79,6 +79,10 @@ map into `Hom^R_X(x, y)` lands in `Hom^R_X(x, y)_e` as soon as its vertices do.
   `Hom^R_X(x, y)` are the morphisms from `x` to `y` in the homotopy category of `X`.
 * `SSet.rightMappingSpace.prodIso`: the isomorphism
   `Hom^R_{X ⊗ Y}((x₀, y₀), (x₁, y₁)) ≅ Hom^R_X(x₀, x₁) ⊗ Hom^R_Y(y₀, y₁)`.
+* `SSet.rightMappingSpace.toSliceModel x y`: the inclusion of `Hom^R_X(x, y)` into the slice model
+  `SSet.sliceModel X y` of `TauCeti.AlgebraicTopology.SimplicialSet.Slice.Model`.
+* `SSet.rightMappingSpace.sliceModelFiberIso x y`: `Hom^R_X(x, y)` is the fibre over `x` of
+  `SSet.sliceModelπ X y`.
 * `SSet.rightMappingSpace.sliceFiberIso x y`: `Hom^R_X(x, y)` is the fibre over `x` of the
   projection `X_{/y} ⟶ X` from the slice over `y`.
 * `SSet.rightMappingSpace.uliftIso`: the isomorphism
@@ -132,14 +136,6 @@ namespace SSet
 open SimplexCategory
 
 variable (X : SSet.{u})
-
-/-- Pulling back a totally degenerate simplex along a simplicial operator gives the totally
-degenerate simplex at the same vertex. -/
-@[simp]
-theorem map_map_const_zero {m m' : SimplexCategory} (f : m' ⟶ m) (x : X _⦋0⦌) :
-    X.map f.op (X.map (SimplexCategory.const m ⦋0⦌ 0).op x) =
-      X.map (SimplexCategory.const m' ⦋0⦌ 0).op x := by
-  rw [← Functor.map_comp_apply, ← op_comp, Subsingleton.elim (f ≫ _)]
 
 /-- The right mapping space `Hom^R_X(x, y)` between vertices `x` and `y` of a simplicial set `X`.
 It is the subcomplex of `joinVertex.op ⋙ X` whose `n`-simplices are the `(n + 1)`-simplices of
@@ -242,11 +238,7 @@ theorem π₀_mk_eq_of_compStruct {f g : Edge x y} (h : Edge.CompStruct (.id x) 
     · exact h.d₂.trans (by
         rw [Edge.id_edge, SimplicialObject.σ,
           SimplexCategory.eq_const_to_zero (SimplexCategory.σ 0)])
-    · -- The last vertex of the `2`-simplex is the target of its face `f` opposite to `0`.
-      have h' := map_const_map (X := X) (SimplexCategory.δ (0 : Fin 3)).op h.simplex 1
-      rw [← SimplexCategory.δ_zero_eq_const, ← SimplicialObject.δ_def, ← SimplicialObject.δ_def,
-        h.d₀, f.tgt_eq] at h'
-      exact h'.symm
+    · exact h.map_const_two_simplex
   let s : (X.rightMappingSpace x y : SSet.{u}) _⦋1⦌ := ⟨h.simplex, hmem⟩
   have h₁ : obj₀Equiv.symm g = (X.rightMappingSpace x y : SSet.{u}).δ 1 s :=
     obj₀Equiv.symm_apply_eq.2 (Edge.ext
@@ -447,13 +439,19 @@ private theorem eq_map_const_of_isStrictSegal [X.IsStrictSegal] {n : ℕ}
   exact Functor.map_comp_apply X (joinVertex.map (SimplexCategory.const ⦋0⦌ ⦋n⦌ (Fin.last n))).op
     (joinVertex.map (SimplexCategory.const ⦋n⦌ ⦋0⦌ 0)).op _
 
+/-- Every simplex of a right mapping space of a strict Segal simplicial set, such as the nerve of a
+category, is the totally degenerate simplex at a vertex. -/
+theorem surjective_map_const_of_isStrictSegal [X.IsStrictSegal] (n : ℕ) :
+    Function.Surjective ((X.rightMappingSpace x y : SSet.{u}).map
+      (SimplexCategory.const ⦋n⦌ ⦋0⦌ 0).op) :=
+  fun s ↦ ⟨_, (eq_map_const_of_isStrictSegal s).symm⟩
+
 /-- The right mapping spaces of a strict Segal simplicial set, such as the nerve of a category,
 are discrete: sending an edge from `x` to `y` to the totally degenerate simplices at the
 corresponding vertex is an isomorphism from the discrete simplicial set on these edges. -/
 instance isIso_constHomEquiv_symm [X.IsStrictSegal] :
     IsIso ((constHomEquiv (X.Edge x y)).symm (obj₀Equiv (x := x) (y := y)).symm) :=
-  SSet.isIso_constHomEquiv_symm obj₀Equiv.symm.bijective fun _ s ↦
-    ⟨_, (eq_map_const_of_isStrictSegal s).symm⟩
+  SSet.isIso_constHomEquiv_symm obj₀Equiv.symm.bijective surjective_map_const_of_isStrictSegal
 
 variable (x y) in
 /-- The right mapping space `Hom^R_X(x, y)` of a strict Segal simplicial set, such as the nerve of
@@ -653,10 +651,7 @@ def edgeEquiv (s₀ s₁ : (X.rightMappingSpace x y : SSet.{u}) _⦋0⦌) :
         rw [← Subsingleton.elim (SimplexCategory.σ 0) (SimplexCategory.const _ _ 0),
           ← SimplicialObject.σ, ← Edge.id_edge]
         exact h.d₂,
-        -- The last vertex of `h.simplex` is the last vertex of its face `s₁` opposite to `0`.
-        (map_const_map (SimplexCategory.δ 0).op h.simplex (Fin.last 1)).symm.trans (by
-          rw [← SimplicialObject.δ_def, h.d₀]
-          exact map_const_last s₁)⟩⟩
+        h.map_const_two_simplex⟩⟩
     (Subtype.ext ((coe_δ 1 _).trans h.d₁)) (Subtype.ext ((coe_δ 0 _).trans h.d₀))
   left_inv _ := rfl
   right_inv _ := rfl
@@ -780,31 +775,75 @@ end prod
 
 section sliceFiber
 
+variable (x y) in
+private lemma rightMappingSpace_le_sliceModel : X.rightMappingSpace x y ≤ sliceModel X y :=
+  fun _ σ hσ ↦ (mem_sliceModel_obj_iff y σ).2 ((mem_rightMappingSpace_obj_iff _).1 hσ).2
+
+variable (x y) in
+/-- The inclusion of `Hom^R_X(x, y)` into `sliceModel X y`. -/
+noncomputable def toSliceModel :
+    (X.rightMappingSpace x y : SSet.{u}) ⟶ (sliceModel X y : SSet.{u}) :=
+  Subcomplex.homOfLE (rightMappingSpace_le_sliceModel x y)
+
+/-- Inclusion into the slice model preserves the underlying simplex. -/
+@[simp]
+lemma toSliceModel_app_val {m : SimplexCategoryᵒᵖ}
+    (s : (X.rightMappingSpace x y : SSet.{u}).obj m) :
+    dsimp% ((toSliceModel x y).app m s).val = s.val :=
+  (rfl)
+
+/-- The inclusion of a mapping space into its slice model is a monomorphism. -/
+instance mono_toSliceModel : Mono (toSliceModel x y) :=
+  inferInstanceAs (Mono (Subcomplex.homOfLE (rightMappingSpace_le_sliceModel x y)))
+
+/-- The mapping space inclusion lies over its fixed endpoint. -/
+@[reassoc (attr := simp)]
+lemma toSliceModel_sliceModelπ : toSliceModel x y ≫ sliceModelπ X y = SSet.const x := by
+  ext ⟨⟨n⟩⟩ s
+  dsimp only [TypeCat.Fun.toFun_apply]
+  rw [NatTrans.comp_app_apply, sliceModelπ_app]
+  exact ((mem_rightMappingSpace_obj_iff _).1 s.property).1
+
 variable (x y)
 
-/-- The `n`-simplices of the fibre over `x` of `X_{/y} ⟶ X` are those of `Hom^R_X(x, y)`, through
-`Δ[n] ⋆ Δ[0] ≅ Δ[n + 1]`. -/
-private noncomputable def sliceFiberEquiv (m : SimplexCategory) :
-    (fiber (slice.π (yonedaEquiv.symm y)) x : SSet.{u}).obj (op m) ≃
-      (X.rightMappingSpace x y : SSet.{u}).obj (op m) where
-  toFun s := ⟨(yonedaEquiv ((join.joinVertexIso m).inv ≫ (slice.objEquiv s.val).val) :
-      X.obj (op (joinVertex.obj m))), by
-    refine (mem_rightMappingSpace_obj_iff _).2 ⟨?_, ?_⟩
-    · rw [yonedaEquiv_naturality, join.joinVertexInl_comp_joinVertexIso_inv_assoc, ← slice.π_app,
-        ← mem_fiber_iff]
-      exact s.property
-    · rw [yonedaEquiv_naturality, join.joinVertexInr_comp_joinVertexIso_inv_assoc,
-        (slice.objEquiv s.val).property, Equiv.apply_symm_apply]⟩
-  invFun t := ⟨slice.objEquiv.symm ⟨(join.joinVertexIso m).hom ≫ yonedaEquiv.symm t.val, by
-      rw [join.inr_comp_joinVertexIso_hom_assoc, yonedaEquiv_symm_naturality_left,
-        ((mem_rightMappingSpace_obj_iff _).1 t.property).2]⟩, by
-    rw [mem_fiber_iff, slice.π_app, Equiv.apply_symm_apply, join.inl_comp_joinVertexIso_hom_assoc,
-      yonedaEquiv_symm_naturality_left, Equiv.apply_symm_apply]
-    exact ((mem_rightMappingSpace_obj_iff _).1 t.property).1⟩
-  left_inv s := Subtype.ext (slice.objEquiv.injective (Subtype.ext (by
-    simp only [Equiv.apply_symm_apply, Equiv.symm_apply_apply, Iso.hom_inv_id_assoc])))
-  right_inv t := Subtype.ext (by
-    simp only [Equiv.apply_symm_apply, Iso.inv_hom_id_assoc])
+private lemma sliceModelFiber_range :
+    Subcomplex.range ((fiber (sliceModelπ X y) x).ι ≫ (sliceModel X y).ι) =
+      Subcomplex.range (X.rightMappingSpace x y).ι := by
+  refine Eq.trans ?_ (Subfunctor.range_ι (X.rightMappingSpace x y)).symm
+  ext ⟨⟨n⟩⟩ σ
+  constructor
+  · rintro ⟨s, rfl⟩
+    have hs := (mem_fiber_iff _ _ _).1 s.property
+    rw [sliceModelπ_app] at hs
+    exact (mem_rightMappingSpace_obj_iff _).2 ⟨hs, (mem_sliceModel_obj_iff y _).1 s.val.property⟩
+  · intro hσ
+    have hσ := (mem_rightMappingSpace_obj_iff _).1 hσ
+    let s : (sliceModel X y : SSet.{u}) _⦋n⦌ :=
+      ⟨σ, (mem_sliceModel_obj_iff y σ).2 hσ.2⟩
+    refine ⟨⟨s, (mem_fiber_iff _ _ _).2 ?_⟩, rfl⟩
+    exact (sliceModelπ_app y s).trans hσ.1
+
+/-- The fibre of the cone projection is the right mapping space. -/
+noncomputable def sliceModelFiberIso :
+    (fiber (sliceModelπ X y) x : SSet.{u}) ≅ (X.rightMappingSpace x y : SSet.{u}) :=
+  Subcomplex.isoOfRangeEq ((fiber (sliceModelπ X y) x).ι ≫ (sliceModel X y).ι)
+    (X.rightMappingSpace x y).ι (sliceModelFiber_range x y)
+
+/-- The slice model fibre isomorphism commutes with the inclusions into the slice model. -/
+@[reassoc (attr := simp)]
+lemma sliceModelFiberIso_hom_toSliceModel :
+    (sliceModelFiberIso x y).hom ≫ toSliceModel x y = (fiber (sliceModelπ X y) x).ι := by
+  rw [← cancel_mono (sliceModel X y).ι, Category.assoc, toSliceModel,
+    Subcomplex.homOfLE_ι]
+  exact Subcomplex.isoOfRangeEq_hom_comp _ _ _
+
+/-- The inverse slice model fibre isomorphism commutes with the inclusions. -/
+@[reassoc (attr := simp)]
+lemma sliceModelFiberIso_inv_ι :
+    (sliceModelFiberIso x y).inv ≫ (fiber (sliceModelπ X y) x).ι = toSliceModel x y := by
+  rw [← cancel_mono (sliceModel X y).ι, Category.assoc, toSliceModel,
+    Subcomplex.homOfLE_ι]
+  exact Subcomplex.isoOfRangeEq_inv_comp _ _ _
 
 /-- **The right mapping space `Hom^R_X(x, y)` is the fibre over `x` of the projection
 `X_{/y} ⟶ X`** of the slice over `y`. Through `Δ[n] ⋆ Δ[0] ≅ Δ[n + 1]`, an `n`-simplex
@@ -812,20 +851,7 @@ private noncomputable def sliceFiberEquiv (m : SimplexCategory) :
 over `x` exactly when its face opposite to the last vertex is constant at `x`. -/
 noncomputable def sliceFiberIso :
     (fiber (slice.π (yonedaEquiv.symm y)) x : SSet.{u}) ≅ (X.rightMappingSpace x y : SSet.{u}) :=
-  NatIso.ofComponents (fun m ↦ (sliceFiberEquiv x y m.unop).toIso) (fun {m m'} f ↦ by
-    ext s : 3
-    refine Subtype.ext ?_
-    -- Both sides are, by definition, the `(n + 1)`-simplices below; they agree by the naturality
-    -- of `Δ[n] ⋆ Δ[0] ≅ Δ[n + 1]`.
-    have key : (yonedaEquiv ((join.joinVertexIso m'.unop).inv ≫
-        (slice.objEquiv ((slice (yonedaEquiv.symm y)).map f s.val)).val) :
-          X.obj (op (joinVertex.obj m'.unop))) =
-        X.map (joinVertex.map f.unop).op
-          (yonedaEquiv ((join.joinVertexIso m.unop).inv ≫ (slice.objEquiv s.val).val)) := by
-      rw [slice.objEquiv_map_coe, yonedaEquiv_naturality,
-        join.joinVertex_map_comp_joinVertexIso_inv_assoc]
-    -- `key` is the goal, with the maps of the fibre and of `Hom^R_X(x, y)` applied.
-    exact key)
+  fiber.mapIso (sliceModelIso y) (sliceModelIso_hom_sliceModelπ _) x ≪≫ sliceModelFiberIso x y
 
 /-- The simplex of `Hom^R_X(x, y)` attached to a simplex `Δ[n] ⋆ Δ[0] ⟶ X` of the fibre of
 `X_{/y} ⟶ X` is its composite with `Δ[n + 1] ≅ Δ[n] ⋆ Δ[0]`. -/
@@ -834,7 +860,12 @@ theorem sliceFiberIso_hom_app_coe {m : SimplexCategory}
     ((sliceFiberIso x y).hom.app (op m) s).val =
       (yonedaEquiv ((join.joinVertexIso m).inv ≫ (slice.objEquiv s.val).val) :
         X.obj (op (joinVertex.obj m))) :=
-  (rfl)
+by
+  have h : (sliceFiberIso x y).hom ≫ toSliceModel x y =
+      (fiber (slice.π (yonedaEquiv.symm y)) x).ι ≫ (sliceModelIso y).hom := by
+    simp only [sliceFiberIso, Iso.trans_hom, Category.assoc,
+      sliceModelFiberIso_hom_toSliceModel, fiber.mapIso_hom, fiber.map_ι]
+  exact (congrArg (fun f ↦ (f.app _ s).val) h).trans (sliceModelIso_hom_app_val y s.val)
 
 /-- The simplex `Δ[n] ⋆ Δ[0] ⟶ X` of the fibre of `X_{/y} ⟶ X` attached to a simplex of
 `Hom^R_X(x, y)` is its composite with `Δ[n] ⋆ Δ[0] ≅ Δ[n + 1]`. -/
@@ -842,7 +873,13 @@ theorem sliceFiberIso_inv_app_coe {m : SimplexCategory}
     (t : (X.rightMappingSpace x y : SSet.{u}).obj (op m)) :
     (slice.objEquiv ((sliceFiberIso x y).inv.app (op m) t).val).val =
       (join.joinVertexIso m).hom ≫ yonedaEquiv.symm t.val :=
-  congrArg Subtype.val (slice.objEquiv.apply_symm_apply _)
+by
+  have h : (sliceFiberIso x y).inv ≫ (fiber (slice.π (yonedaEquiv.symm y)) x).ι =
+      toSliceModel x y ≫ (sliceModelIso y).inv := by
+    simp only [sliceFiberIso, Iso.trans_inv, Category.assoc,
+      fiber.mapIso_inv, fiber.map_ι, sliceModelFiberIso_inv_ι_assoc]
+  exact (congrArg (fun f ↦ (slice.objEquiv (f.app _ t)).val) h).trans
+    (sliceModelIso_inv_app_val y ((toSliceModel x y).app _ t))
 
 /-- Under `SSet.rightMappingSpace.sliceFiberIso`, the map `Hom^R_X(x, y) ⟶ Hom^R_Y(f x, f y)`
 induced by `f : X ⟶ Y` is the pushforward of cones `X_{/y} ⟶ Y_{/f y}` along `f`. -/

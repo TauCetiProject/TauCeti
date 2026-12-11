@@ -124,6 +124,20 @@ lemma reducedLightFreeHomEquiv_nullSeqHomEquivFinsupp_symm_apply
         (M.nullSeqHomEquivFinsupp.symm a)).val (sequencePoint n) = a n := by
   rw [← nullSeqHomEquivFinsupp_apply, AddEquiv.apply_symm_apply]
 
+/-- The section represented by a map out of the null-sequence module vanishes at the limit
+point. -/
+lemma lightLocallyConstantSectionsEquiv_reducedLightFreeHomEquiv_sequenceInfty
+    (g : nullSeq R ⟶ (LightCondMod.LocallyConstant.functor R).obj M) :
+    ModuleCat.lightLocallyConstantSectionsEquiv M liftedSequence.{u}
+      (reducedLightFreeHomEquiv R (Under.mk inftyPoint.{u}) _ g).val sequenceInfty = 0 := by
+  have h := ModuleCat.lightLocallyConstantSectionsEquiv_map_apply M inftyPoint
+    (reducedLightFreeHomEquiv R (Under.mk inftyPoint.{u}) _ g).val PUnit.unit
+  rw [inftyPoint_apply] at h
+  rw [← h]
+  -- Kernel membership is stated for the underlying additive map of the restriction.
+  erw [AddMonoidHom.mem_ker.mp (reducedLightFreeHomEquiv R (Under.mk inftyPoint.{u}) _ g).property]
+  rw [LinearEquiv.map_zero, LocallyConstant.zero_apply]
+
 /-- A map of discrete coefficient modules acts coefficientwise on null sequences. -/
 @[simp]
 lemma nullSeqHomEquivFinsupp_postcomp {N : ModuleCat.{u} R} (f : M ⟶ N)

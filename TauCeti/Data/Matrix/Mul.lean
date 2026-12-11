@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Algebra.Defs
 public import Mathlib.Data.Matrix.Mul
 import Mathlib.Algebra.Module.BigOperators
 import Mathlib.Data.Matrix.Basic
+import Mathlib.LinearAlgebra.Matrix.DotProduct
 
 /-!
 # Matrix products: positivity of powers, nonvanishing of factors and opposite rings
@@ -17,10 +18,13 @@ Over a strictly ordered semiring, once some power `A ^ k` with `k > 0` of an ent
 square matrix `A` is strictly positive, every later power is strictly positive too: each row of `A`
 has a positive entry, so multiplying a strictly positive matrix by `A` on the left keeps it
 strictly positive. This is the form in which positivity propagates along the powers of a primitive
-matrix.
+matrix. Positive entries also chain: if `(A ^ a) i j` and `(A ^ b) j k` are positive, so is
+`(A ^ (a + b)) i k`, which is how closed walks are concatenated in the period of an index.
 
 If a product of matrices is nonzero, then the inner index type is nonempty and neither factor is
-zero. A submatrix of a product can be computed through part of the inner index, provided the
+zero. Two nonzero matrices `A` and `B` have a common vector `u` with `A *ᵥ u ≠ 0` and
+`u ᵥ* B ≠ 0`: if `u₁` and `u₂` each work for one matrix only, then `u₁ + u₂` works for both.
+A submatrix of a product can be computed through part of the inner index, provided the
 relevant rows of the left factor, or the relevant columns of the right factor, vanish off that
 part. Products of matrices respect gradings of their indices: the identity matrix and a product of
 degree-preserving matrices are degree-preserving, and a product of matrices intertwining square
@@ -41,19 +45,34 @@ transposition with `MulOpposite.op` and with `MulOpposite.unop` are mutually inv
 Sandwiching a matrix over an `R`-algebra between two matrices with entries in `R` gives entries that
 are `R`-linear combinations of the entries of the middle factor; in particular this describes a
 scalar change of basis `Pᵀ * u * Qᵀ` in coordinates. If `U * V = 1` over a commutative semiring,
-then the images of the transposes along a ring homomorphism multiply to `1` in the reverse order.
+then the images of the transposes along a ring homomorphism multiply to `1` in the reverse order,
+and if `B * A = 1`, then the images of `B` and `A` along a ring homomorphism cancel on vectors.
 Over a commutative semiring, the sum `∑ p, E p * M * E p` over a finite family of square matrices
 depends on the family only through its entry covariance `∑ p, E p a b * E p c d`. If a
 rectangular matrix `U` intertwines `f a` and `g a` for every entry `a` of a list `L`, then `U`
-intertwines the ordered list products `(L.map f).prod` and `(L.map g).prod`.
+intertwines the ordered list products `(L.map f).prod` and `(L.map g).prod`. A square matrix
+fixes a vector `w` when its columns at the indices where `w` is nonzero are those of the identity
+matrix. Over a commutative semiring, a cleared right inverse `G' * F = c • 1` transports across a
+congruence `Jᵀ * G * J = G'` with right inverse `J * K = 1` to `G * (J * F * Jᵀ) = c • 1`, and a
+symmetric `G` with `K * J = 1` and `G * F = c • 1` has cleared left inverse
+`K * Fᵀ * (G * J) = c • 1`.
 
 ## Main results
 
+* `Matrix.mul_apply_nonneg`: a product of entrywise nonnegative matrices is entrywise
+  nonnegative.
+
 * `Matrix.pow_apply_pos_of_le`: if `A` is entrywise nonnegative and `A ^ k` is strictly positive
   for some `k > 0`, then so is `A ^ m` for every `m ≥ k`.
+* `Matrix.mul_apply_pos_of_pos`, `Matrix.pow_add_apply_pos`: for entrywise nonnegative matrices,
+  positive entries `A i j` and `B j k` give a positive entry `(A * B) i k`, and positive entries of
+  `A ^ a` and `A ^ b` chain to a positive entry of `A ^ (a + b)`.
 * `Matrix.nonempty_of_mul_ne_zero`, `Matrix.left_ne_zero_of_mul_ne_zero`,
   `Matrix.right_ne_zero_of_mul_ne_zero`: if a matrix product is nonzero, then the inner index type
   is nonempty and neither factor is zero.
+* `Matrix.exists_mulVec_ne_zero_and_vecMul_ne_zero`: for nonzero `A` and `B` some `u` has
+  `A *ᵥ u ≠ 0` and `u ᵥ* B ≠ 0`; `Matrix.exists_dotProduct_mulVec_mul_vecMul_ne_zero`: without
+  zero divisors, some `u`, `v`, `c` then give `(v ⬝ᵥ A *ᵥ u) * (u ᵥ* B) c ≠ 0`.
 * `Matrix.submatrix_mul_of_injective`: a submatrix of a product is the product of submatrices
   through an injective inner reindexing whose range carries the relevant rows of the left factor.
 * `Matrix.submatrix_mul_of_injective_right`: the same when the range carries the relevant columns
@@ -64,6 +83,8 @@ intertwines the ordered list products `(L.map f).prod` and `(L.map g).prod`.
 * `Matrix.eq_of_one_apply_ne_zero`: the identity matrix is degree-preserving.
 * `Matrix.mul_mul_eq_mul_mul_of_mul_eq_mul`: if `D₁ * X = X * D₂` and `D₂ * Y = Y * D₃`, then
   `D₁ * (X * Y) = X * Y * D₃`.
+* `Matrix.mul_mul_of_mul_eq`: if `M * F = E` for rectangular matrices, then
+  `M * (F * X) = E * X`.
 * `Matrix.vecMulVec_single_one_smul`: `vecMulVec (Pi.single i 1) (r • v) = r • vecMulVec
   (Pi.single i 1) v`, for any scalar action, unlike `Matrix.vecMulVec_smul`.
 * `Matrix.submatrix_vecMulVec`: a submatrix of an outer product is the outer product of the
@@ -82,13 +103,25 @@ intertwines the ordered list products `(L.map f).prod` and `(L.map g).prod`.
   `G` with entries in `R` and `u` over an `R`-algebra, are `∑ q, ∑ p, (F i p * G q j) • u p q`.
 * `Matrix.transpose_map_algebraMap_mul_mul_transpose_map_algebraMap`: the same for the scalar
   change of basis `Pᵀ * u * Qᵀ`, as the matrix `of fun i j ↦ ∑ c, ∑ d, (P c i * Q j d) • u c d`.
+* `Matrix.map_mul_map_eq_one`: a left inverse stays one after an entrywise ring homomorphism.
 * `Matrix.transpose_map_mul_transpose_map_eq_one_of_mul_eq_one`: if `U * V = 1`, then
   `Vᵀ.map f * Uᵀ.map f = 1` for a ring homomorphism `f`.
+* `Matrix.map_mulVec_map_mulVec_of_mul_eq_one`: if `B * A = 1`, then
+  `B.map f *ᵥ (A.map f *ᵥ z) = z` for a ring homomorphism `f`.
 * `Matrix.map_smul_mul_map_smul`: matrices of multiples of `a` and of `b` multiply to the matrix
   of multiples of `a * b`.
 * `Matrix.sum_mul_mul_apply`: the entries of `∑ p, E p * M * E p` through the entry covariance
   `∑ p, E p a b * E p c d` of the family `E`.
 * `Matrix.list_prod_map_mul_eq_mul_list_prod_map`: list products preserve rectangular intertwiners.
+* `Matrix.mulVec_eq_self_of_forall`: `A *ᵥ w = w` when the columns of `A` at the indices where `w`
+  is nonzero are those of `1`; `Matrix.mulVec_single_one_eq_single_one_iff`: `A` fixes the basis
+  vector `e_j` exactly when its column `j` is that of `1`.
+* `Matrix.mulVec_mulVec_eq_smul_of_mul_eq_smul`: if `A * F = c • 1` for rectangular matrices `A`
+  and `F` over a semiring, then `A *ᵥ (F *ᵥ w) = c • w`.
+* `Matrix.mul_mul_mul_transpose_eq_smul_one`: transports a cleared right inverse `G' * F = c • 1`
+  across `Jᵀ * G * J = G'` with `J * K = 1` to `G * (J * F * Jᵀ) = c • 1`.
+* `Matrix.mul_transpose_mul_mul_eq_smul_one`: gives the cleared left inverse
+  `K * Fᵀ * (G * J) = c • 1` from `Gᵀ = G`, `K * J = 1`, and `G * F = c • 1`.
 -/
 
 public section
@@ -97,11 +130,26 @@ open scoped Matrix
 
 namespace Matrix
 
+/-- A product of entrywise nonnegative matrices is entrywise nonnegative. -/
+theorem mul_apply_nonneg {R m n o : Type*} [Semiring R] [PartialOrder R] [IsOrderedRing R]
+    [Fintype n] {A : Matrix m n R} {B : Matrix n o R} (hA : ∀ i j, 0 ≤ A i j)
+    (hB : ∀ i j, 0 ≤ B i j) (i : m) (j : o) : 0 ≤ (A * B) i j := by
+  rw [Matrix.mul_apply']
+  exact dotProduct_nonneg_of_nonneg (hA i) (fun k ↦ hB k j)
+
+
 /-- The outer product of constant vectors is the constant matrix of their product. -/
 theorem vecMulVec_const_const {α m n : Type*} [Mul α] (a b : α) :
     vecMulVec (fun _ : m ↦ a) (fun _ : n ↦ b) = of (fun _ _ ↦ a * b) := by
   ext
   simp [vecMulVec_apply]
+
+/-- A product identity `M * F = E` of rectangular matrices, applied to a further right factor `X`
+in right-associated form: `M * (F * X) = E * X`. -/
+theorem mul_mul_of_mul_eq {l m o q α : Type*} [NonUnitalSemiring α] [Fintype m] [Fintype o]
+    {M : Matrix l m α} {F : Matrix m o α} {E : Matrix l o α} (h : M * F = E)
+    (X : Matrix o q α) : M * (F * X) = E * X := by
+  rw [← Matrix.mul_assoc, h]
 
 variable {n : Type*} [Fintype n] [DecidableEq n]
 
@@ -127,6 +175,21 @@ theorem pow_apply_pos_of_le (hA : ∀ i j, 0 ≤ A i j) {k : ℕ} (hk : 0 < k)
     rw [pow_succ', Matrix.mul_apply]
     exact Finset.sum_pos' (fun l _ => mul_nonneg (hA i l) (ih l j).le)
       ⟨l, Finset.mem_univ l, mul_pos hl (ih l j)⟩
+
+/-- For entrywise nonnegative matrices, positive entries `A i j` and `B j k` give a positive entry
+`(A * B) i k`. -/
+theorem mul_apply_pos_of_pos {l m o : Type*} [Fintype m] {A : Matrix l m R} {B : Matrix m o R}
+    (hA : ∀ i j, 0 ≤ A i j) (hB : ∀ i j, 0 ≤ B i j) {i : l} {j : m} {k : o} (hij : 0 < A i j)
+    (hjk : 0 < B j k) : 0 < (A * B) i k :=
+  Finset.sum_pos' (fun l _ ↦ mul_nonneg (hA i l) (hB l k)) ⟨j, Finset.mem_univ j, mul_pos hij hjk⟩
+
+/-- For an entrywise nonnegative square matrix, positive entries `(A ^ a) i j` and `(A ^ b) j k`
+give a positive entry `(A ^ (a + b)) i k`: a walk of length `a` from `i` to `j` followed by one of
+length `b` from `j` to `k`. -/
+theorem pow_add_apply_pos (hA : ∀ i j, 0 ≤ A i j) {a b : ℕ} {i j k : n} (hij : 0 < (A ^ a) i j)
+    (hjk : 0 < (A ^ b) j k) : 0 < (A ^ (a + b)) i k := by
+  rw [pow_add]
+  exact mul_apply_pos_of_pos (pow_apply_nonneg hA a) (pow_apply_nonneg hA b) hij hjk
 
 end StrictOrderedSemiring
 
@@ -190,6 +253,39 @@ theorem eq_of_mul_apply_ne_zero {G : Type*} {g₁ : m → G} {g₂ : n → G} {g
   rw [hB j k (right_ne_zero_of_mul hj), hA i j (left_ne_zero_of_mul hj)]
 
 end NonUnitalNonAssocSemiring
+
+section NonAssocSemiring
+
+variable {R l m o : Type*} [NonAssocSemiring R] [Fintype m]
+
+/-- For nonzero matrices `A` and `B`, some vector `u` lies outside both the kernel of `A *ᵥ ·`
+and that of `· ᵥ* B`. -/
+theorem exists_mulVec_ne_zero_and_vecMul_ne_zero {A : Matrix l m R} {B : Matrix m o R}
+    (hA : A ≠ 0) (hB : B ≠ 0) : ∃ u : m → R, A *ᵥ u ≠ 0 ∧ u ᵥ* B ≠ 0 := by
+  obtain ⟨u₁, h₁⟩ : ∃ u, A *ᵥ u ≠ 0 := by
+    by_contra! h
+    exact hA (ext_iff_mulVec.2 fun u ↦ by rw [h, zero_mulVec])
+  obtain ⟨u₂, h₂⟩ : ∃ u, u ᵥ* B ≠ 0 := by
+    by_contra! h
+    exact hB (ext_iff_vecMul.2 fun u ↦ by rw [h, vecMul_zero])
+  by_cases h₁B : u₁ ᵥ* B = 0
+  · by_cases h₂A : A *ᵥ u₂ = 0
+    · exact ⟨u₁ + u₂, by rwa [mulVec_add, h₂A, add_zero], by rwa [add_vecMul, h₁B, zero_add]⟩
+    · exact ⟨u₂, h₂A, h₂⟩
+  · exact ⟨u₁, h₁, h₁B⟩
+
+/-- Over a semiring without zero divisors, for nonzero matrices `A` and `B` there are vectors `u`,
+`v` and a column `c` with `(v ⬝ᵥ A *ᵥ u) * (u ᵥ* B) c ≠ 0`. -/
+theorem exists_dotProduct_mulVec_mul_vecMul_ne_zero [NoZeroDivisors R] [Fintype l]
+    {A : Matrix l m R} {B : Matrix m o R} (hA : A ≠ 0) (hB : B ≠ 0) :
+    ∃ (u : m → R) (v : l → R) (c : o), v ⬝ᵥ (A *ᵥ u) * (u ᵥ* B) c ≠ 0 := by
+  classical
+  obtain ⟨u, hu, huB⟩ := exists_mulVec_ne_zero_and_vecMul_ne_zero hA hB
+  obtain ⟨i, hi⟩ := Function.ne_iff.1 hu
+  obtain ⟨c, hc⟩ := Function.ne_iff.1 huB
+  exact ⟨u, Pi.single i 1, c, mul_ne_zero (by rwa [single_one_dotProduct]) hc⟩
+
+end NonAssocSemiring
 
 section ZeroOne
 
@@ -348,6 +444,13 @@ theorem transpose_map_algebraMap_mul_mul_transpose_map_algebraMap {R A l m n o :
   rw [map_algebraMap_mul_mul_map_algebraMap_apply, of_apply, Finset.sum_comm]
   simp only [transpose_apply]
 
+omit [Fintype n] in
+/-- A left inverse `B` of a rectangular matrix stays one after an entrywise ring homomorphism. -/
+theorem map_mul_map_eq_one {R S F m : Type*} [NonAssocSemiring R] [NonAssocSemiring S]
+    [FunLike F R S] [RingHomClass F R S] [Fintype m] (B : Matrix n m R) {A : Matrix m n R}
+    (f : F) (h : B * A = 1) : B.map f * A.map f = 1 := by
+  rw [← Matrix.map_mul, h, Matrix.map_one _ (map_zero f) (map_one f)]
+
 /-- If `U * V = 1` over a commutative semiring, then the entrywise images of the transposes
 multiply to the identity in the reverse order: `Vᵀ.map f * Uᵀ.map f = 1`. -/
 theorem transpose_map_mul_transpose_map_eq_one_of_mul_eq_one {R S : Type*} [CommSemiring R]
@@ -355,6 +458,13 @@ theorem transpose_map_mul_transpose_map_eq_one_of_mul_eq_one {R S : Type*} [Comm
     Vᵀ.map f * Uᵀ.map f = 1 := by
   rw [← Matrix.map_mul, ← transpose_mul, h, transpose_one,
     Matrix.map_one _ (map_zero f) (map_one f)]
+
+/-- If `B * A = 1`, then the entrywise images of `B` and `A` under a ring homomorphism `f` still
+cancel on vectors: `B.map f *ᵥ (A.map f *ᵥ z) = z`. -/
+theorem map_mulVec_map_mulVec_of_mul_eq_one {R S F m : Type*} [NonAssocSemiring R]
+    [Semiring S] [FunLike F R S] [RingHomClass F R S] [Fintype m] (f : F) {A : Matrix m n R}
+    {B : Matrix n m R} (hBA : B * A = 1) (z : n → S) : B.map f *ᵥ (A.map f *ᵥ z) = z := by
+  rw [mulVec_mulVec, ← Matrix.map_mul, hBA, Matrix.map_one _ (map_zero f) (map_one f), one_mulVec]
 
 /-- The entries of `∑ p, E p * M * E p` through the entry covariance `∑ p, E p a b * E p c d` of
 the family `E`. -/
@@ -385,5 +495,76 @@ theorem list_prod_map_mul_eq_mul_list_prod_map (L : List α) (U : Matrix m k R)
       ← Matrix.mul_assoc, h a (.head t), Matrix.mul_assoc, ← List.prod_cons, ← List.map_cons]
 
 end Semiring
+
+section NonAssocSemiring
+
+variable {R : Type*} [NonAssocSemiring R] {A : Matrix n n R}
+
+/-- A matrix fixes a vector `w` when its columns at the indices where `w` is nonzero are those of
+the identity matrix. -/
+theorem mulVec_eq_self_of_forall {w : n → R}
+    (h : ∀ k, w k ≠ 0 → ∀ i, A i k = (1 : Matrix n n R) i k) : A *ᵥ w = w := by
+  conv_rhs => rw [← one_mulVec w]
+  ext i
+  simp only [mulVec, dotProduct]
+  refine Finset.sum_congr rfl fun k _ ↦ ?_
+  by_cases hk : w k = 0
+  · rw [hk, mul_zero, mul_zero]
+  · rw [h k hk i]
+
+/-- A matrix fixes the basis vector `e_j` exactly when its column `j` is that of the identity
+matrix. -/
+theorem mulVec_single_one_eq_single_one_iff {j : n} :
+    A *ᵥ Pi.single j 1 = Pi.single j 1 ↔ ∀ i, A i j = (1 : Matrix n n R) i j := by
+  rw [mulVec_single_one, funext_iff]
+  refine forall_congr' fun i ↦ ?_
+  rw [col_apply, Matrix.one_apply, Pi.single_apply]
+
+end NonAssocSemiring
+
+/-- Generic cleared-inverse pullback for rectangular matrices over a semiring: if `A * F = c • 1`,
+then `A *ᵥ (F *ᵥ w) = c • w`. -/
+theorem mulVec_mulVec_eq_smul_of_mul_eq_smul {m n' R : Type*} [Fintype m] [Fintype n']
+    [DecidableEq m] [Semiring R] {c : R} {A : Matrix m n' R} {F : Matrix n' m R}
+    (hAF : A * F = c • 1) (w : m → R) :
+    A *ᵥ (F *ᵥ w) = c • w := by
+  rw [mulVec_mulVec, hAF, smul_mulVec, one_mulVec]
+
+section CommSemiring
+
+variable {m n R : Type*} [Fintype m] [CommSemiring R]
+
+/-- Transport of a cleared right inverse across a congruence `Jᵀ * G * J = G'`: if `J * K = 1`,
+`Jᵀ * G * J = G'`, and `G' * F = c • 1`, then `G * (J * F * Jᵀ) = c • 1`. -/
+theorem mul_mul_mul_transpose_eq_smul_one [Fintype n] [DecidableEq m] [DecidableEq n]
+    {G : Matrix m m R} {G' : Matrix n n R} {J : Matrix m n R} {K : Matrix n m R}
+    {F : Matrix n n R} {c : R}
+    (hJK : J * K = 1) (hG : Jᵀ * G * J = G') (hF : G' * F = c • 1) :
+    G * (J * F * Jᵀ) = c • 1 := by
+  have hKJ : Kᵀ * Jᵀ = 1 := by rw [← transpose_mul, hJK, transpose_one]
+  calc G * (J * F * Jᵀ)
+    _ = Kᵀ * Jᵀ * G * (J * F * Jᵀ) := by rw [hKJ, Matrix.one_mul]
+    _ = Kᵀ * (Jᵀ * G * J * F) * Jᵀ := by simp only [Matrix.mul_assoc]
+    _ = c • 1 := by rw [hG, hF, Matrix.mul_smul, Matrix.mul_one, Matrix.smul_mul, hKJ]
+
+/-- Cleared left inverse of a product `G * J` with a symmetric matrix `G`: if `Gᵀ = G`,
+`K * J = 1`, and `G * F = c • 1`, then `K * Fᵀ * (G * J) = c • 1`. -/
+theorem mul_transpose_mul_mul_eq_smul_one [DecidableEq m] [DecidableEq n]
+    {G : Matrix m m R} {J : Matrix m n R} {K : Matrix n m R} {F : Matrix m m R} {c : R}
+    (hG : Gᵀ = G) (hKJ : K * J = 1) (hF : G * F = c • 1) :
+    K * Fᵀ * (G * J) = c • 1 := by
+  have hFt : Fᵀ * G = c • 1 := by
+    rw [← hG, ← transpose_mul, hF, transpose_smul, transpose_one]
+  rw [Matrix.mul_assoc, ← Matrix.mul_assoc Fᵀ, hFt, Matrix.smul_mul, Matrix.one_mul,
+    Matrix.mul_smul, hKJ]
+
+end CommSemiring
+
+/-- Scalar multiplication and subtraction commute with multiplying on the left by `X` and
+on the right by `V`. -/
+theorem smul_sub_mul_mul {R n k p r : Type*} [CommRing R] [Fintype n] [Fintype k]
+    (X : Matrix p n R) (V : Matrix k r R) (E A : Matrix n k R) (s : R) :
+    s • (X * E * V) - X * A * V = X * (s • E - A) * V := by
+  simp only [Matrix.mul_sub, Matrix.sub_mul, Matrix.mul_smul, Matrix.smul_mul]
 
 end Matrix

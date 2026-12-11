@@ -49,8 +49,11 @@ those of the outputs. Its raw and cochain gradings, and the Koszul signs compute
 related by this comparison together with the regrading of tensor products
 (`ChainComplex.regradeTensorIso`): the dual of a generator of raw degree `μ` has raw degree `-μ`
 and cochain degree `μ - n`. A count functional is read as an operator through the inverse of the
-bidual map of the outputs (`TauCeti.linearHomComplexTensorDualIso`), so the readouts formed in the
-two gradings differ by the sign `(-1)^n`.
+bidual map of the outputs (`TauCeti.linearHomComplexTensorDualIso`). The bidual maps of the two
+gradings differ by the sign `(-1)^n`, but the readout of a functional does not depend on the
+grading: the functional of a chain map of raw complexes, transported to the cochain grading, is
+read as the regraded chain map, with no sign
+(`ChainComplex.linearHomComplexTensorDualHomEquiv_regrade_whiskerRight_comp`).
 
 ## Main definitions and results
 

@@ -14,21 +14,23 @@ public import TauCeti.Data.ZMod.IntUnitsPower
 public import TauCeti.Data.ZMod.Two
 public import TauCeti.LinearAlgebra.FixedSubmodule.OddOrder
 public import Mathlib.GroupTheory.Index
+public import Mathlib.Algebra.BigOperators.Finprod
 import TauCeti.Algebra.CharP.Invertible
 import TauCeti.GroupTheory.Index.DomRestrict
 import TauCeti.LinearAlgebra.Determinant.Basic
 import Mathlib.GroupTheory.OrderOfElement
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
+import Mathlib.Algebra.Ring.SumsOfSquares
 
 /-!
-# Maps twisted by sign characters on double covers and covers of odd degree
+# Maps twisted by sign characters on finite covers
 
 Let `j : G →+ A` be a homomorphism from a commutative group `G` to a monoid `A`, such as the
 inclusion of a lattice `Λ` in `ℂ`, and let `χ : G →+ ZMod 2` be a sign character. A map
 `v : A → E` is *twisted by `χ` along `j`* if `v (z + j g) = (-1) ^ χ g • v z` for all `g` and `z`,
-the sign being `TauCeti.hilbertSign (χ g)`. For `A = ℂ` and a lattice `Λ`, these are the sections of
-the flat real line bundle of `χ` over the torus `ℂ / Λ`; for `χ = 0`, the `Λ`-periodic maps. They
-form a submodule `TauCeti.signTwisted R j χ` of `A → E`.
+the sign being the power `(-1 : ℤˣ) ^ χ g` by `ZMod 2`. For `A = ℂ` and a lattice `Λ`, these are
+the sections of the flat real line bundle of `χ` over the torus `ℂ / Λ`; for `χ = 0`, the
+`Λ`-periodic maps. They form a submodule `TauCeti.signTwisted R j χ` of `A → E`.
 
 Twisted maps pull back along homomorphisms `f : G' →+ G`
 (`TauCeti.signTwisted_le_signTwisted_comp`), with equality when `f` is surjective, as for a change
@@ -65,12 +67,12 @@ translation-invariant subspace, such as the kernel of the normal operator, the m
 The other sign characters `φ` of `ker ι`, those not pulled back from `G`, are those with
 `φ (g₀ + g₀) = 1` for `ι g₀ = 1` (`AddMonoidHom.exists_domRestrict_ker_eq_iff_zmod_two`). A map
 twisted along `ker ι` by `φ` changes sign under the translation by `j g₀ + j g₀`
-(`TauCeti.apply_add_add_eq_hilbertSign_smul_of_mem_signTwisted_domRestrict_ker`), so the translation
-by `j g₀` (`TauCeti.signTwistedTranslate`) squares to `-1` on the maps of a translation-invariant
-submodule twisted by `φ` (`TauCeti.signTwistedTranslate_mul_self`). Over a field in which `-1` is
-not a square, such as `ℝ`, these maps therefore form a space of even dimension
-(`TauCeti.even_finrank_signTwisted_domRestrict_ker_inf`). For the kernel of a translation-invariant
-operator, the translation is a complex structure commuting with the operator.
+(`TauCeti.apply_add_add_eq_neg_one_uzpow_smul_of_mem_signTwisted_domRestrict_ker`), so the
+translation by `j g₀` (`TauCeti.signTwistedTranslate`) squares to `-1` on the maps of a
+translation-invariant submodule twisted by `φ` (`TauCeti.signTwistedTranslate_mul_self`). Over a
+field in which `-1` is not a square, such as `ℝ`, these maps therefore form a space of even
+dimension (`TauCeti.even_finrank_signTwisted_domRestrict_ker_inf`). For the kernel of a
+translation-invariant operator, the translation is a complex structure commuting with the operator.
 
 For a subgroup `H` of odd index, such as the lattice of a cover of odd degree, there is no such
 splitting, but the dimensions still agree modulo `2` over a real closed field such as `ℝ`:
@@ -80,6 +82,18 @@ have, when finite-dimensional, the dimension of those twisted by `χ` along `G` 
 translation by `g`, twisted by the sign of `χ g`, has order `n` on the maps twisted along `H`, and
 its fixed vectors are the maps twisted along `H ⊔ ℤ g`
 (`LinearMap.finrank_fixedSubmodule_modEq_of_pow_eq_one`).
+
+For a homomorphism `f : G' →+ G` with image of finite index, such as the inclusion of the lattice
+of any finite cover, the two cases combine into a congruence: over a real closed field, the maps of
+a translation-invariant submodule twisted along `j ∘ f` by a sign character `φ` of `G'` have, when
+finite-dimensional, the dimension modulo `2` of the sum, over the finitely many sign characters `χ`
+of `G` with `χ ∘ f = φ`, of the dimensions of the maps twisted by `χ` along `G`
+(`TauCeti.finrank_signTwisted_comp_inf_modEq_finsum`, and
+`TauCeti.finrank_signTwisted_domRestrict_inf_modEq_finsum` for a subgroup). The image of `f` lies
+in a subgroup of odd index or in the kernel of a nonzero sign character
+(`AddMonoidHom.exists_ne_zero_le_ker_zmod_of_dvd_index`), and induction on the index chains the
+two cases. This is the kernel-level counterpart of the signs `TauCeti.coverTwistSign` of a cover,
+the products of the signs of the `χ` restricting to `φ`.
 
 ## References
 
@@ -98,16 +112,16 @@ variable (R : Type*) {G G' A E : Type*} [Ring R] [AddCommGroup G] [AddCommGroup 
 `v (z + j g) = (-1) ^ χ g • v z` for all `g` and `z`. For the inclusion `j` of a lattice of `ℂ`,
 these are the sections of the flat real line bundle of `χ` over the torus. -/
 def signTwisted (j : G →+ A) (χ : G →+ ZMod 2) : Submodule R (A → E) where
-  carrier := {v | ∀ g z, v (z + j g) = hilbertSign (χ g) • v z}
+  carrier := {v | ∀ g z, v (z + j g) = (-1 : ℤˣ) ^ χ g • v z}
   add_mem' {v w} hv hw g z := by simp [hv g z, hw g z]
   zero_mem' g z := by simp
-  smul_mem' c v hv g z := by simp [hv g z, smul_comm c (hilbertSign (χ g))]
+  smul_mem' c v hv g z := by simp [hv g z, smul_comm c ((-1 : ℤˣ) ^ χ g)]
 
 variable {R} {j : G →+ A} {χ : G →+ ZMod 2} {v : A → E}
 
 @[simp]
 theorem mem_signTwisted :
-    v ∈ signTwisted R j χ ↔ ∀ g z, v (z + j g) = hilbertSign (χ g) • v z :=
+    v ∈ signTwisted R j χ ↔ ∀ g z, v (z + j g) = (-1 : ℤˣ) ^ χ g • v z :=
   Iff.rfl
 
 /-- Maps twisted by the trivial sign character are the periodic maps. -/
@@ -127,6 +141,39 @@ theorem signTwisted_comp_of_surjective {f : G' →+ G} (hf : Function.Surjective
   refine le_antisymm (fun v hv g z ↦ ?_) (signTwisted_le_signTwisted_comp f)
   obtain ⟨g', rfl⟩ := hf g
   exact hv g' z
+
+/-- The elements of `G` along which `v` satisfies the twisting law of `χ` form a subgroup. -/
+private def twistSubgroup (j : G →+ A) (χ : G →+ ZMod 2) (v : A → E) : AddSubgroup G where
+  carrier := {g | ∀ z, v (z + j g) = (-1 : ℤˣ) ^ χ g • v z}
+  add_mem' {a b} ha hb z := by
+    rw [map_add, ← add_assoc, hb, ha, smul_smul, map_add, uzpow_add, mul_comm]
+  zero_mem' z := by simp
+  neg_mem' {a} ha z := by
+    have h := ha (z + j (-a))
+    rw [add_assoc, ← map_add, neg_add_cancel, map_zero, add_zero] at h
+    rw [h, smul_smul, map_neg χ a, ZMod.neg_eq_self_mod_two, Int.units_mul_self, one_smul]
+
+private theorem mem_twistSubgroup {g : G} :
+    g ∈ twistSubgroup j χ v ↔ ∀ z, v (z + j g) = (-1 : ℤˣ) ^ χ g • v z :=
+  Iff.rfl
+
+/-- **Twisted maps along a basis.** For `j : ℤ × ℤ →+ A`, a map is twisted by a sign character `ψ`
+of `ℤ × ℤ` along `j` exactly when it is twisted by the values of `ψ` on the two basis vectors
+`(1, 0)` and `(0, 1)`. -/
+theorem mem_signTwisted_int_prod_iff {j : ℤ × ℤ →+ A} {ψ : ℤ × ℤ →+ ZMod 2} {v : A → E} :
+    v ∈ signTwisted R j ψ ↔
+      (∀ z, v (z + j (1, 0)) = (-1 : ℤˣ) ^ ψ (1, 0) • v z) ∧
+        ∀ z, v (z + j (0, 1)) = (-1 : ℤˣ) ^ ψ (0, 1) • v z := by
+  rw [mem_signTwisted]
+  refine ⟨fun hv ↦ ⟨hv (1, 0), hv (0, 1)⟩, fun ⟨h₁, h₂⟩ ↦ ?_⟩
+  intro g z
+  have hg : g = g.1 • ((1 : ℤ), (0 : ℤ)) + g.2 • ((0 : ℤ), (1 : ℤ)) := by
+    ext <;> simp
+  -- The elements along which `v` is twisted by `ψ` form a subgroup containing the basis.
+  have hmem : g ∈ twistSubgroup j ψ v :=
+    hg ▸ add_mem ((twistSubgroup j ψ v).zsmul_mem (mem_twistSubgroup.2 h₁) g.1)
+      ((twistSubgroup j ψ v).zsmul_mem (mem_twistSubgroup.2 h₂) g.2)
+  exact mem_twistSubgroup.1 hmem z
 
 /-- **Periodic maps along the image of a subgroup.** For a subgroup `H` of `G` and `j : G →+ B`, the
 maps periodic along the image `j(H)`, read as a subgroup of `B`, are the maps periodic along the
@@ -162,7 +209,7 @@ restriction of `χ`, and the twisting law holds at one `g₀` with `ι g₀ = 1`
 `χ` along all of `G`. -/
 theorem mem_signTwisted_of_mem_signTwisted_domRestrict_ker {ι : G →+ ZMod 2} {g₀ : G}
     (hg₀ : ι g₀ = 1) (hv : v ∈ signTwisted R (j.domRestrict ι.ker) (χ.domRestrict ι.ker))
-    (h₀ : ∀ z, v (z + j g₀) = hilbertSign (χ g₀) • v z) : v ∈ signTwisted R j χ := by
+    (h₀ : ∀ z, v (z + j g₀) = (-1 : ℤˣ) ^ χ g₀ • v z) : v ∈ signTwisted R j χ := by
   intro g z
   by_cases hg : ι g = 0
   · exact hv ⟨g, hg⟩ z
@@ -171,7 +218,7 @@ theorem mem_signTwisted_of_mem_signTwisted_domRestrict_ker {ι : G →+ ZMod 2} 
     have hj : j g = j g₀ + j (g - g₀) := by rw [← map_add, add_sub_cancel]
     have := hv ⟨g - g₀, hk⟩ (z + j g₀)
     simp only [AddMonoidHom.domRestrict_apply] at this
-    rw [hj, ← add_assoc, this, h₀, smul_smul, ← hilbertSign_add, ← map_add, sub_add_cancel]
+    rw [hj, ← add_assoc, this, h₀, smul_smul, ← uzpow_add, ← map_add, sub_add_cancel]
 
 /-- **Products of twisted maps.** The product of a map twisted by `χ` and a map twisted by `χ'` is
 twisted by `χ + χ'`: the flat sign lines multiply by adding their characters. -/
@@ -179,7 +226,7 @@ theorem mul_mem_signTwisted {S : Type*} [Ring S] [Module R S] {χ' : G →+ ZMod
     (hf : f ∈ signTwisted R j χ) (hv : v ∈ signTwisted R j χ') :
     f * v ∈ signTwisted R j (χ + χ') := by
   intro g z
-  simp only [Pi.mul_apply, hf g z, hv g z, AddMonoidHom.add_apply, hilbertSign_add, Units.smul_def,
+  simp only [Pi.mul_apply, hf g z, hv g z, AddMonoidHom.add_apply, uzpow_add, Units.smul_def,
     smul_mul_smul_comm, mul_smul]
 
 /-- **Inverses of twisted maps.** The pointwise inverse of a map twisted by `χ` is twisted by `χ`,
@@ -188,15 +235,15 @@ theorem inv_mem_signTwisted {S : Type*} [DivisionRing S] [Module R S] {f : A →
     (hf : f ∈ signTwisted R j χ) : f⁻¹ ∈ signTwisted R j χ := by
   intro g z
   simp only [Pi.inv_apply, hf g z]
-  rcases Int.units_eq_one_or (hilbertSign (χ g)) with h | h <;> simp [h, Units.smul_def]
+  rcases Int.units_eq_one_or ((-1 : ℤˣ) ^ χ g) with h | h <;> simp [h, Units.smul_def]
 
 /-- **Translation by twice an element on a double cover.** A map twisted along `ker ι` by `φ`
 changes under the translation by `j g₀ + j g₀` by the sign of `φ` at `g₀ + g₀`, which lies in
 `ker ι`. -/
-theorem apply_add_add_eq_hilbertSign_smul_of_mem_signTwisted_domRestrict_ker {ι : G →+ ZMod 2}
+theorem apply_add_add_eq_neg_one_uzpow_smul_of_mem_signTwisted_domRestrict_ker {ι : G →+ ZMod 2}
     {φ : ι.ker →+ ZMod 2} (hv : v ∈ signTwisted R (j.domRestrict ι.ker) φ) (g₀ : G) (z : A) :
     v (z + j g₀ + j g₀) =
-      hilbertSign (φ ⟨g₀ + g₀, ι.add_self_mem_ker_zmod_two g₀⟩) • v z := by
+      (-1 : ℤˣ) ^ φ ⟨g₀ + g₀, ι.add_self_mem_ker_zmod_two g₀⟩ • v z := by
   rw [add_assoc, ← map_add]
   exact hv ⟨g₀ + g₀, ι.add_self_mem_ker_zmod_two g₀⟩ z
 
@@ -205,9 +252,9 @@ twice any `g₀`: twice `g₀` lies in `ker ι`, and every sign character vanish
 private theorem apply_add_add_eq_of_mem_signTwisted_domRestrict_ker {ι : G →+ ZMod 2}
     (hv : v ∈ signTwisted R (j.domRestrict ι.ker) (χ.domRestrict ι.ker)) (g₀ : G) (z : A) :
     v (z + j g₀ + j g₀) = v z := by
-  rw [apply_add_add_eq_hilbertSign_smul_of_mem_signTwisted_domRestrict_ker hv,
+  rw [apply_add_add_eq_neg_one_uzpow_smul_of_mem_signTwisted_domRestrict_ker hv,
     AddMonoidHom.domRestrict_apply, AddMonoidHom.mem_ker.1 (χ.add_self_mem_ker_zmod_two g₀),
-    hilbertSign_zero, one_smul]
+    uzpow_zero, one_smul]
 
 /-! ### Sign characters of a double cover not pulled back from the base
 
@@ -244,8 +291,8 @@ theorem signTwistedTranslate_mul_self {ι : G →+ ZMod 2} {φ : ι.ker →+ ZMo
   ext v z
   simp only [mul_apply_eq_comp, coe_signTwistedTranslate_apply, LinearMap.neg_apply,
     one_apply_eq_self, Submodule.coe_neg, Pi.neg_apply]
-  rw [apply_add_add_eq_hilbertSign_smul_of_mem_signTwisted_domRestrict_ker v.property.1, hφ,
-    hilbertSign_one, Units.neg_smul, one_smul]
+  rw [apply_add_add_eq_neg_one_uzpow_smul_of_mem_signTwisted_domRestrict_ker v.property.1, hφ,
+    uzpow_one, Units.neg_smul, one_smul]
 
 /-- **Even dimension on a double cover.** Let `ι` be a sign character of `G` and `φ` a sign
 character of `ker ι` that is not the restriction of a sign character of `G`. Over a field in which
@@ -258,13 +305,8 @@ theorem even_finrank_signTwisted_domRestrict_ker_inf {K : Type*} [Field K] [Modu
     (hS : ∀ g, ∀ v ∈ S, (fun z ↦ v (z + j g)) ∈ S)
     (hφ : ∀ χ : G →+ ZMod 2, χ.domRestrict ι.ker ≠ φ) :
     Even (Module.finrank K ↥(signTwisted K (j.domRestrict ι.ker) φ ⊓ S)) := by
-  -- For `ι = 0` the cover is trivial and `φ` is the restriction of itself.
-  rcases eq_or_ne ι 0 with rfl | hι
-  · exact (hφ (φ.comp ((AddMonoidHom.id G).codRestrict _ fun g ↦ by simp)) (by ext; simp)).elim
-  obtain ⟨g₀, hg₀⟩ := ι.exists_eq_one_of_ne_zero hι
-  have h₁ : φ ⟨g₀ + g₀, ι.add_self_mem_ker_zmod_two g₀⟩ = 1 :=
-    ZMod.ne_zero_iff_eq_one.1 fun h ↦
-      ((AddMonoidHom.exists_domRestrict_ker_eq_iff_zmod_two hg₀).2 h).elim fun χ hχ ↦ hφ χ hχ
+  obtain ⟨g₀, -, h₁⟩ :=
+    AddMonoidHom.exists_eq_one_and_apply_add_self_eq_one_of_forall_domRestrict_ne hφ
   exact Module.End.even_finrank_of_mul_self_eq_neg_one hK (signTwistedTranslate_mul_self hS h₁)
 
 section Quotient
@@ -287,10 +329,10 @@ def signTwistedZeroEquivQuotientFun :
     have := mem_signTwisted_zero.1 v.property ⟨-a + b, QuotientAddGroup.leftRel_apply.1 h⟩ a
     rwa [AddSubgroup.coe_subtype, add_neg_cancel_left, eq_comm] at this
   invFun f := ⟨fun z ↦ f z, comp_quotientMk_mem_signTwisted_zero f⟩
-  map_add' _ _ := funext fun x ↦ Quotient.inductionOn' x fun _ ↦ rfl
-  map_smul' _ _ := funext fun x ↦ Quotient.inductionOn' x fun _ ↦ rfl
+  map_add' _ _ := funext fun x ↦ Quotient.inductionOn x fun _ ↦ rfl
+  map_smul' _ _ := funext fun x ↦ Quotient.inductionOn x fun _ ↦ rfl
   left_inv _ := rfl
-  right_inv _ := funext fun x ↦ Quotient.inductionOn' x fun _ ↦ rfl
+  right_inv _ := funext fun x ↦ Quotient.inductionOn x fun _ ↦ rfl
 
 /-- The descent of a periodic map `v` takes the value `v z` at the class of `z`. -/
 @[simp]
@@ -318,7 +360,7 @@ theorem disjoint_signTwisted_add {ι : G →+ ZMod 2} (hι : ι ≠ 0) :
   obtain ⟨g₀, hg₀⟩ := ι.exists_eq_one_of_ne_zero hι
   funext z
   have h := (h₁ g₀ z).symm.trans (h₂ g₀ z)
-  rw [AddMonoidHom.add_apply, hg₀, hilbertSign_add_one, Units.neg_smul] at h
+  rw [AddMonoidHom.add_apply, hg₀, neg_one_uzpow_add_one, Units.neg_smul] at h
   have := eq_zero_of_eq_neg_of_invertible_two (R := R) h
   rwa [smul_eq_zero_iff_eq] at this
 
@@ -337,7 +379,7 @@ theorem signTwisted_domRestrict_ker_inf_eq_sup {ι : G →+ ZMod 2} {S : Submodu
       exact Submodule.mem_sup_left ⟨fun g z ↦ hv ⟨g, by simp⟩ z, hvS⟩
     obtain ⟨g₀, hg₀⟩ := ι.exists_eq_one_of_ne_zero hι
     -- With `s` the sign of `χ g₀` and `w = v (· + j g₀)`, the summands are `(v ± s w) / 2`.
-    set s := hilbertSign (χ g₀) with hs
+    set s := (-1 : ℤˣ) ^ χ g₀ with hs
     set w : A → E := fun z ↦ v (z + j g₀)
     have hw : w ∈ signTwisted R (j.domRestrict ι.ker) (χ.domRestrict ι.ker) :=
       translate_mem_signTwisted hv fun g ↦ by
@@ -356,7 +398,7 @@ theorem signTwisted_domRestrict_ker_inf_eq_sup {ι : G →+ ZMod 2} {S : Submodu
     have h₂ : v - s • w ∈ signTwisted R j (χ + ι) :=
       mem_signTwisted_of_mem_signTwisted_domRestrict_ker (χ := χ + ι) hg₀
         (by rw [AddMonoidHom.domRestrict_ker_add_self]; exact sub_mem hv hsw) fun z ↦ by
-        rw [AddMonoidHom.add_apply, hg₀, hilbertSign_add_one]
+        rw [AddMonoidHom.add_apply, hg₀, neg_one_uzpow_add_one]
         simp only [Pi.sub_apply, Pi.smul_apply, ← hs, hvw, hww, smul_sub, smul_smul, neg_mul,
           Int.units_mul_self, Units.neg_smul, one_smul, sub_neg_eq_add, neg_add_eq_sub]
     have hv₂ : v = ⅟(2 : R) • (v + s • w) + ⅟(2 : R) • (v - s • w) := by
@@ -420,21 +462,6 @@ open Module
 
 variable {K : Type*} [Field K] [Module K E]
 
-/-- The elements of `G` along which `v` satisfies the twisting law of `χ` form a subgroup. -/
-private def twistSubgroup (j : G →+ A) (χ : G →+ ZMod 2) (v : A → E) : AddSubgroup G where
-  carrier := {g | ∀ z, v (z + j g) = hilbertSign (χ g) • v z}
-  add_mem' {a b} ha hb z := by
-    rw [map_add, ← add_assoc, hb, ha, smul_smul, map_add, hilbertSign_add, mul_comm]
-  zero_mem' z := by simp
-  neg_mem' {a} ha z := by
-    have h := ha (z + j (-a))
-    rw [add_assoc, ← map_add, neg_add_cancel, map_zero, add_zero] at h
-    rw [h, smul_smul, map_neg χ a, ZMod.neg_eq_self_mod_two, Int.units_mul_self, one_smul]
-
-private theorem mem_twistSubgroup {g : G} :
-    g ∈ twistSubgroup j χ v ↔ ∀ z, v (z + j g) = hilbertSign (χ g) • v z :=
-  Iff.rfl
-
 private theorem mem_signTwisted_domRestrict_iff_le {H : AddSubgroup G} :
     v ∈ signTwisted K (j.domRestrict H) (χ.domRestrict H) ↔ H ≤ twistSubgroup j χ v :=
   ⟨fun hv g hg ↦ hv ⟨g, hg⟩, fun h g ↦ h g.property⟩
@@ -451,19 +478,19 @@ private theorem finrank_signTwisted_sup_zmultiples_inf_modEq [IsRealClosed K]
       finrank K ↥(signTwisted K (j.domRestrict H) (χ.domRestrict H) ⊓ S) [MOD 2] := by
   set V := signTwisted K (j.domRestrict H) (χ.domRestrict H) ⊓ S
   -- The translation by `g` twisted by the sign of `χ g`.
-  set T : Module.End K V := hilbertSign (χ g) • signTwistedTranslate (χ.domRestrict H) hS g
-  have hT : ∀ (v : V) z, (T v : A → E) z = hilbertSign (χ g) • (v : A → E) (z + j g) :=
+  set T : Module.End K V := (-1 : ℤˣ) ^ χ g • signTwistedTranslate (χ.domRestrict H) hS g
+  have hT : ∀ (v : V) z, (T v : A → E) z = (-1 : ℤˣ) ^ χ g • (v : A → E) (z + j g) :=
     fun v z ↦ by
       simp only [T, LinearMap.smul_apply, Submodule.coe_smul_of_tower, Pi.smul_apply]
-      exact congrArg (hilbertSign (χ g) • ·) (coe_signTwistedTranslate_apply _ hS g v z)
+      exact congrArg ((-1 : ℤˣ) ^ χ g • ·) (coe_signTwistedTranslate_apply _ hS g v z)
   have hpow : ∀ (k : ℕ) (v : V) z,
-      ((T ^ k) v : A → E) z = hilbertSign (χ (k • g)) • (v : A → E) (z + j (k • g)) := by
+      ((T ^ k) v : A → E) z = (-1 : ℤˣ) ^ χ (k • g) • (v : A → E) (z + j (k • g)) := by
     intro k
     induction k with
     | zero => simp
     | succ k ih =>
       intro v z
-      rw [pow_succ', mul_apply_eq_comp, hT, ih, succ_nsmul', map_add, map_add, hilbertSign_add,
+      rw [pow_succ', mul_apply_eq_comp, hT, ih, succ_nsmul', map_add, map_add, uzpow_add,
         mul_smul, add_assoc]
   -- It has order `n`, since `n • g ∈ H`.
   have hTn : T ^ n = 1 := by
@@ -540,5 +567,232 @@ theorem finrank_signTwisted_inf_modEq_of_odd_index [IsRealClosed K] {S : Submodu
     (finrank_signTwisted_sup_zmultiples_inf_modEq hS hodd hng)
 
 end OddIndex
+
+/-! ### Covers of finite degree
+
+Let `f : G' →+ G` have image of finite index, such as the inclusion of the lattice of a finite cover
+of a torus. The maps twisted along `j ∘ f` by a sign character `φ` of `G'` are, modulo `2` in
+dimension, the sum of the maps twisted along `j` by the sign characters `χ` of `G` with
+`χ ∘ f = φ`. The proof factors `f` through a chain of subgroups of `G`, each of odd index or of
+index two in the next: for odd index the restriction of sign characters is a bijection and the
+dimensions agree modulo `2` (`TauCeti.finrank_signTwisted_inf_modEq_of_odd_index`); for index two,
+the kernel of a nonzero sign character `ι`, the maps twisted by a restriction `χ|ker ι` split into
+those twisted by `χ` and by `χ + ι` (`TauCeti.signTwisted_domRestrict_ker_inf_eq_sup`), while the
+maps twisted by a sign character of `ker ι` that is not a restriction form a space of even
+dimension (`TauCeti.even_finrank_signTwisted_domRestrict_ker_inf`). -/
+
+section FiniteIndex
+
+open Module
+
+universe u
+
+variable {K : Type*} [Field K] [IsRealClosed K] [Module K E]
+
+/-- The step `M ≤ G` for a subgroup `M` of odd index, read in `ℤ/2`: the sign character `ψ` of `M`
+is the restriction of exactly one sign character of `G`. -/
+private theorem natCast_finrank_signTwisted_domRestrict_inf_of_odd_index
+    {S : Submodule K (A → E)} (hS : ∀ g, ∀ v ∈ S, (fun z ↦ v (z + j g)) ∈ S)
+    {M : AddSubgroup G} (hM : Odd M.index) (ψ : M →+ ZMod 2)
+    [FiniteDimensional K ↥(signTwisted K (j.domRestrict M) ψ ⊓ S)] :
+    (finrank K ↥(signTwisted K (j.domRestrict M) ψ ⊓ S) : ZMod 2) =
+      ∑ᶠ χ ∈ {χ : G →+ ZMod 2 | χ.domRestrict M = ψ},
+        (finrank K ↥(signTwisted K j χ ⊓ S) : ZMod 2) := by
+  have hbij := AddMonoidHom.domRestrictHom_zmod_bijective_of_coprime M hM.coprime_two_right
+  obtain ⟨χ₀, hχ₀⟩ := hbij.2 ψ
+  have hχ₀' : χ₀.domRestrict M = ψ := by rwa [AddMonoidHom.domRestrictHom_apply] at hχ₀
+  subst hχ₀'
+  have hset : {χ : G →+ ZMod 2 | χ.domRestrict M = χ₀.domRestrict M} = {χ₀} :=
+    Set.ext fun χ ↦ by
+      simpa only [AddMonoidHom.domRestrictHom_apply, Set.mem_ofPred_eq, Set.mem_singleton_iff] using
+        hbij.1.eq_iff
+  rw [hset, finsum_mem_singleton, ZMod.natCast_eq_natCast_iff]
+  exact (finrank_signTwisted_inf_modEq_of_odd_index hS hM).symm
+
+/-- The step `ker ι ≤ G` for a nonzero sign character `ι`, read in `ℤ/2`: a sign character of
+`ker ι` is the restriction of exactly two sign characters `χ` and `χ + ι` of `G`, whose twisted
+maps split those along `ker ι`, or of none, and then its twisted maps have even dimension. -/
+private theorem natCast_finrank_signTwisted_domRestrict_ker_inf {S : Submodule K (A → E)}
+    (hS : ∀ g, ∀ v ∈ S, (fun z ↦ v (z + j g)) ∈ S) {ι : G →+ ZMod 2} (hι : ι ≠ 0)
+    (ψ : ι.ker →+ ZMod 2) [FiniteDimensional K ↥(signTwisted K (j.domRestrict ι.ker) ψ ⊓ S)] :
+    (finrank K ↥(signTwisted K (j.domRestrict ι.ker) ψ ⊓ S) : ZMod 2) =
+      ∑ᶠ χ ∈ {χ : G →+ ZMod 2 | χ.domRestrict ι.ker = ψ},
+        (finrank K ↥(signTwisted K j χ ⊓ S) : ZMod 2) := by
+  let _ : Invertible (2 : K) := invertibleOfNonzero two_ne_zero
+  by_cases hψ : ∃ χ : G →+ ZMod 2, χ.domRestrict ι.ker = ψ
+  · obtain ⟨χ, rfl⟩ := hψ
+    have hset : {χ' : G →+ ZMod 2 | χ'.domRestrict ι.ker = χ.domRestrict ι.ker} = {χ, χ + ι} := by
+      ext χ'
+      rw [Set.mem_ofPred_eq, AddMonoidHom.domRestrict_ker_eq_domRestrict_ker_iff_zmod_two hι,
+        Set.mem_insert_iff, Set.mem_singleton_iff]
+    have hne : χ ≠ χ + ι := fun h ↦ hι (by simpa using h)
+    -- The two summands lie in the maps twisted along `ker ι`, so they are finite-dimensional.
+    have h₁ : signTwisted K j χ ⊓ S ≤
+        signTwisted K (j.domRestrict ι.ker) (χ.domRestrict ι.ker) ⊓ S :=
+      inf_le_inf_right S (signTwisted_le_signTwisted_domRestrict _)
+    have h₂ : signTwisted K j (χ + ι) ⊓ S ≤
+        signTwisted K (j.domRestrict ι.ker) (χ.domRestrict ι.ker) ⊓ S := by
+      rw [← AddMonoidHom.domRestrict_ker_add_self χ ι]
+      exact inf_le_inf_right S (signTwisted_le_signTwisted_domRestrict _)
+    have := Submodule.finiteDimensional_of_le h₁
+    have := Submodule.finiteDimensional_of_le h₂
+    have hdisj : signTwisted K j χ ⊓ S ⊓ (signTwisted K j (χ + ι) ⊓ S) = ⊥ :=
+      ((disjoint_signTwisted_add hι).mono inf_le_left inf_le_left).eq_bot
+    rw [hset, finsum_mem_pair hne, signTwisted_domRestrict_ker_inf_eq_sup hS,
+      ← Nat.cast_add, ← Submodule.finrank_sup_add_finrank_inf_eq, hdisj, finrank_bot, add_zero]
+  · have hset : {χ : G →+ ZMod 2 | χ.domRestrict ι.ker = ψ} = ∅ :=
+      Set.eq_empty_of_forall_notMem fun χ hχ ↦ hψ ⟨χ, hχ⟩
+    rw [hset, finsum_mem_empty, ZMod.natCast_eq_zero_iff_even]
+    exact even_finrank_signTwisted_domRestrict_ker_inf
+      (fun h ↦ IsSemireal.not_isSumSq_neg_one K h.isSumSq) hS fun χ hχ ↦ hψ ⟨χ, hχ⟩
+
+/-- The base case: along a surjective `f`, the maps twisted by `χ ∘ f` are those twisted by `χ`,
+and a sign character not of this form takes the value `1` on `ker f`, so only `0` is twisted. -/
+private theorem natCast_finrank_signTwisted_comp_inf_of_surjective {S : Submodule K (A → E)}
+    {f : G' →+ G} (hf : Function.Surjective f) (φ : G' →+ ZMod 2) :
+    (finrank K ↥(signTwisted K (j.comp f) φ ⊓ S) : ZMod 2) =
+      ∑ᶠ χ ∈ {χ : G →+ ZMod 2 | χ.comp f = φ}, (finrank K ↥(signTwisted K j χ ⊓ S) : ZMod 2) := by
+  by_cases hφ : ∃ χ : G →+ ZMod 2, χ.comp f = φ
+  · obtain ⟨χ, rfl⟩ := hφ
+    have hset : {χ' : G →+ ZMod 2 | χ'.comp f = χ.comp f} = {χ} :=
+      Set.ext fun _ ↦ AddMonoidHom.cancel_right hf
+    rw [hset, finsum_mem_singleton, signTwisted_comp_of_surjective hf]
+  · have hset : {χ : G →+ ZMod 2 | χ.comp f = φ} = ∅ :=
+      Set.eq_empty_of_forall_notMem fun χ hχ ↦ hφ ⟨χ, hχ⟩
+    -- If `φ` vanished on `ker f`, it would factor through `f`.
+    obtain ⟨g, hg, hφg⟩ : ∃ g, f g = 0 ∧ φ g = 1 := by
+      by_contra! h
+      exact hφ ⟨AddMonoidHom.liftOfRightInverse f _ (Function.rightInverse_surjInv hf)
+        ⟨φ, fun g hg ↦ by_contra fun hne ↦ h g hg (ZMod.ne_zero_iff_eq_one.1 hne)⟩,
+        AddMonoidHom.liftOfRightInverse_comp _ _ _ _⟩
+    let _ : Invertible (2 : K) := invertibleOfNonzero two_ne_zero
+    have hbot : signTwisted K (j.comp f) φ ⊓ S = ⊥ := by
+      refine eq_bot_iff.2 fun v hv ↦ (Submodule.mem_bot K).2 (funext fun z ↦ ?_)
+      have h := hv.1 g z
+      simp only [AddMonoidHom.comp_apply, hg, map_zero, add_zero, hφg, uzpow_one,
+        Units.neg_smul, one_smul] at h
+      exact eq_zero_of_eq_neg_of_invertible_two (R := K) h
+    rw [hset, finsum_mem_empty, hbot, finrank_bot, Nat.cast_zero]
+
+/-- The inductive step: a proper subgroup `H` of finite index lies in a subgroup `M`, of odd index
+or the kernel of a nonzero sign character, in which it has smaller index, and over which the twisted
+maps of every sign character of `M` are computed, in `ℤ/2`, by those of `G`. -/
+private theorem exists_le_relIndex_lt_forall_natCast_finrank_eq_finsum {S : Submodule K (A → E)}
+    (hS : ∀ g, ∀ v ∈ S, (fun z ↦ v (z + j g)) ∈ S) {H : AddSubgroup G} [H.FiniteIndex]
+    (hH : H ≠ ⊤) :
+    ∃ M : AddSubgroup G, H ≤ M ∧ H.relIndex M < H.index ∧
+      ∀ ψ : M →+ ZMod 2, FiniteDimensional K ↥(signTwisted K (j.domRestrict M) ψ ⊓ S) →
+        (finrank K ↥(signTwisted K (j.domRestrict M) ψ ⊓ S) : ZMod 2) =
+          ∑ᶠ χ ∈ {χ : G →+ ZMod 2 | χ.domRestrict M = ψ},
+            (finrank K ↥(signTwisted K j χ ⊓ S) : ZMod 2) := by
+  have hpos := AddSubgroup.FiniteIndex.index_ne_zero (H := H)
+  rcases Nat.even_or_odd H.index with heven | hodd
+  · obtain ⟨ι, hι, hle⟩ := AddMonoidHom.exists_ne_zero_le_ker_zmod_of_dvd_index
+      (even_iff_two_dvd.1 heven)
+    refine ⟨ι.ker, hle, ?_, fun ψ _ ↦ natCast_finrank_signTwisted_domRestrict_ker_inf hS hι ψ⟩
+    have := AddSubgroup.relIndex_mul_index hle
+    rw [AddMonoidHom.index_ker_zmod hι] at this
+    omega
+  · refine ⟨H, le_rfl, ?_, fun ψ _ ↦
+      natCast_finrank_signTwisted_domRestrict_inf_of_odd_index hS hodd ψ⟩
+    have := AddSubgroup.index_eq_one.not.2 hH
+    rw [AddSubgroup.relIndex_self]
+    omega
+
+/-- The statement of `TauCeti.finrank_signTwisted_comp_inf_modEq_finsum` in `ℤ/2`, by strong
+induction on the index `n` of the image of `f`, for every ambient group `G`. -/
+private theorem natCast_finrank_signTwisted_comp_inf_eq_finsum (n : ℕ) :
+    ∀ {G : Type u} [AddCommGroup G] (j : G →+ A) {S : Submodule K (A → E)},
+      (∀ g, ∀ v ∈ S, (fun z ↦ v (z + j g)) ∈ S) → ∀ f : G' →+ G, f.range.index = n → n ≠ 0 →
+      ∀ φ : G' →+ ZMod 2, FiniteDimensional K ↥(signTwisted K (j.comp f) φ ⊓ S) →
+      (finrank K ↥(signTwisted K (j.comp f) φ ⊓ S) : ZMod 2) =
+        ∑ᶠ χ ∈ {χ : G →+ ZMod 2 | χ.comp f = φ},
+          (finrank K ↥(signTwisted K j χ ⊓ S) : ZMod 2) := by
+  induction n using Nat.strong_induction_on with
+  | _ n ih =>
+  intro G _ j S hS f hn hn0 φ _
+  by_cases htop : f.range = ⊤
+  · exact natCast_finrank_signTwisted_comp_inf_of_surjective (AddMonoidHom.range_eq_top.1 htop) φ
+  have : f.range.FiniteIndex := AddSubgroup.finiteIndex_iff.2 (hn ▸ hn0)
+  obtain ⟨M, hRM, hlt, hstep⟩ := exists_le_relIndex_lt_forall_natCast_finrank_eq_finsum hS htop
+  rw [hn] at hlt
+  have hrel0 : f.range.relIndex M ≠ 0 := by
+    have := AddSubgroup.relIndex_mul_index hRM
+    rw [hn] at this
+    exact left_ne_zero_of_mul (this ▸ hn0)
+  -- The factorization `f = M.subtype ∘ f'`.
+  set f' : G' →+ M := f.codRestrict M fun x ↦ hRM ⟨x, rfl⟩
+  have hjf : (j.domRestrict M).comp f' = j.comp f := AddMonoidHom.domRestrict_comp_codRestrict ..
+  have hχf : ∀ χ : G →+ ZMod 2, (χ.domRestrict M).comp f' = χ.comp f :=
+    fun _ ↦ AddMonoidHom.domRestrict_comp_codRestrict ..
+  have hrange : f'.range.index = f.range.relIndex M := by
+    refine congrArg AddSubgroup.index (AddSubgroup.ext fun g ↦ ?_)
+    simp [f', AddSubgroup.mem_addSubgroupOf, Subtype.ext_iff]
+  have : f'.range.FiniteIndex := AddSubgroup.finiteIndex_iff.2 (hrange ▸ hrel0)
+  have : M.FiniteIndex := AddSubgroup.finiteIndex_of_le hRM
+  have hfd : FiniteDimensional K ↥(signTwisted K ((j.domRestrict M).comp f') φ ⊓ S) := by
+    rwa [hjf]
+  have hih := ih _ hlt (j.domRestrict M) (fun g ↦ hS g) f' hrange hrel0 φ hfd
+  rw [hjf] at hih
+  -- Each sign character `ψ` of `M` over `φ` has finite-dimensional twisted maps.
+  have hfin : ∀ ψ ∈ {ψ : M →+ ZMod 2 | ψ.comp f' = φ},
+      FiniteDimensional K ↥(signTwisted K (j.domRestrict M) ψ ⊓ S) := by
+    rintro ψ (hψ : ψ.comp f' = φ)
+    refine Submodule.finiteDimensional_of_le (S₂ := signTwisted K (j.comp f) φ ⊓ S)
+      (inf_le_inf_right S ?_)
+    rw [← hjf, ← hψ]
+    exact signTwisted_le_signTwisted_comp f'
+  rw [hih, finsum_mem_congr rfl fun ψ hψ ↦ hstep ψ (hfin ψ hψ), ← finsum_mem_biUnion]
+  · refine finsum_mem_congr (Set.ext fun χ ↦ ?_) fun _ _ ↦ rfl
+    simp only [Set.mem_iUnion, Set.mem_ofPred_eq, exists_prop]
+    exact ⟨fun ⟨ψ, hψ, hχ⟩ ↦ by rw [← hχf, hχ]; exact hψ, fun h ↦ ⟨_, (hχf χ).trans h, rfl⟩⟩
+  · exact fun ψ₁ _ ψ₂ _ hne ↦ Set.disjoint_left.2 fun χ (h₁ : χ.domRestrict M = ψ₁)
+      (h₂ : χ.domRestrict M = ψ₂) ↦ hne (h₁.symm.trans h₂)
+  · exact AddMonoidHom.finite_setOf_comp_eq f' φ
+  · intro ψ _
+    have : M.subtype.range.FiniteIndex := by rwa [AddSubgroup.range_subtype]
+    exact (AddMonoidHom.finite_setOf_comp_eq M.subtype ψ).subset
+      fun χ (hχ : χ.domRestrict M = ψ) ↦ (χ.domRestrict_eq_comp_subtype M).symm.trans hχ
+
+/-- **Twisted maps on a finite cover.** Let `f : G' →+ G` have image of finite index, such as the
+inclusion of the lattice of a finite cover of a torus, and let `S` be a submodule of `A → E`
+invariant under the translations by `j`, such as the solutions of a translation-invariant linear
+equation, over a real closed field `K` such as `ℝ`. If the maps of `S` twisted along `j ∘ f` by a
+sign character `φ` of `G'` form a finite-dimensional space, its dimension is, modulo `2`, the sum
+of the dimensions of the maps of `S` twisted along `j` by the sign characters `χ` of `G` with
+`χ ∘ f = φ`. There are finitely many such `χ` (`AddMonoidHom.finite_setOf_comp_eq`), possibly
+none. This is the kernel-level shadow of the splitting of the flat bundle of `φ` pushed forward
+along the cover into the sign lines of these `χ` and planes with complex holonomy. -/
+theorem finrank_signTwisted_comp_inf_modEq_finsum {S : Submodule K (A → E)}
+    (hS : ∀ g, ∀ v ∈ S, (fun z ↦ v (z + j g)) ∈ S) (f : G' →+ G) [f.range.FiniteIndex]
+    (φ : G' →+ ZMod 2) [FiniteDimensional K ↥(signTwisted K (j.comp f) φ ⊓ S)] :
+    finrank K ↥(signTwisted K (j.comp f) φ ⊓ S) ≡
+      ∑ᶠ χ ∈ {χ : G →+ ZMod 2 | χ.comp f = φ}, finrank K ↥(signTwisted K j χ ⊓ S) [MOD 2] := by
+  rw [← ZMod.natCast_eq_natCast_iff, Nat.cast_finsum_mem (AddMonoidHom.finite_setOf_comp_eq f φ)]
+  exact natCast_finrank_signTwisted_comp_inf_eq_finsum _ j hS f rfl
+    (AddSubgroup.FiniteIndex.index_ne_zero) φ inferInstance
+
+/-- **Twisted maps on a finite cover, for a subgroup.** For a subgroup `H` of finite index, such as
+the lattice of a finite cover of a torus, the maps of a translation-invariant `S` twisted along `H`
+by a sign character `φ` of `H` have, when finite-dimensional, the dimension modulo `2` of the sum
+over the sign characters `χ` of `G` restricting to `φ` of the dimensions of the maps of `S`
+twisted by `χ`. For `H` of odd index this is `TauCeti.finrank_signTwisted_inf_modEq_of_odd_index`,
+and for the kernel of a nonzero sign character it follows from
+`TauCeti.signTwisted_domRestrict_ker_inf_eq_sup` and
+`TauCeti.even_finrank_signTwisted_domRestrict_ker_inf`. -/
+theorem finrank_signTwisted_domRestrict_inf_modEq_finsum
+    {S : Submodule K (A → E)} (hS : ∀ g, ∀ v ∈ S, (fun z ↦ v (z + j g)) ∈ S)
+    (H : AddSubgroup G) [H.FiniteIndex] (φ : H →+ ZMod 2)
+    [FiniteDimensional K ↥(signTwisted K (j.domRestrict H) φ ⊓ S)] :
+    finrank K ↥(signTwisted K (j.domRestrict H) φ ⊓ S) ≡
+      ∑ᶠ χ ∈ {χ : G →+ ZMod 2 | χ.domRestrict H = φ},
+        finrank K ↥(signTwisted K j χ ⊓ S) [MOD 2] := by
+  have : H.subtype.range.FiniteIndex := by rwa [AddSubgroup.range_subtype]
+  have : FiniteDimensional K ↥(signTwisted K (j.comp H.subtype) φ ⊓ S) := by
+    rwa [← AddMonoidHom.domRestrict_eq_comp_subtype]
+  simp_rw [AddMonoidHom.domRestrict_eq_comp_subtype]
+  exact finrank_signTwisted_comp_inf_modEq_finsum hS H.subtype φ
+
+end FiniteIndex
 
 end TauCeti

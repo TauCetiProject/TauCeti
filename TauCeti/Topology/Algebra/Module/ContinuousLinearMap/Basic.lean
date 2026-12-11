@@ -17,9 +17,10 @@ A commutative square of continuous (semi)linear maps between topological modules
 commutative square of the underlying (semi)linear maps. This lets results about commuting squares
 of linear maps, such as the module snake lemma, be applied to continuous linear maps.
 
-Precomposing with a continuous linear equivalence does not change whether a continuous linear map
-vanishes. A continuous semilinear map whose scalar ring homomorphism is surjective vanishes exactly
-when the submodule range of its underlying semilinear map is trivial.
+A continuous linear map vanishes exactly when its underlying linear map does, and precomposing
+with a continuous linear equivalence does not change whether it vanishes. A continuous semilinear
+map whose scalar ring homomorphism is surjective vanishes exactly when the submodule range of its
+underlying semilinear map is trivial.
 
 A continuous linear map out of `κ → R`, with `κ` finite, is determined by its values on the
 coordinate vectors `Pi.single k 1`, and expands as `f x = ∑ k, x k • f (Pi.single k 1)`.
@@ -32,6 +33,8 @@ then Mathlib's algebraic flip `LinearMap.flip` applies to it.
 
 * `ContinuousLinearMap.toLinearMap_comp_eq`: a commutative square of continuous semilinear maps
   commutes after coercion to semilinear maps.
+* `ContinuousLinearMap.toLinearMap_eq_zero`: a continuous semilinear map is zero exactly when its
+  underlying semilinear map is.
 * `ContinuousLinearMap.comp_continuousLinearEquiv_eq_zero_iff`: `L ∘ e = 0` exactly when `L = 0`,
   for a continuous semilinear equivalence `e`.
 * `ContinuousLinearMap.range_toLinearMap_eq_bot`: for a surjective scalar ring homomorphism, a
@@ -47,10 +50,14 @@ then Mathlib's algebraic flip `LinearMap.flip` applies to it.
   unit continuous linear endomorphism and its inverse undo each other pointwise.
 * `ContinuousLinearMap.mul_self_eq_neg_one_iff_comp_eq_neg_id`: `A * A = -1` in the ring of
   continuous linear endomorphisms is `A ∘ A = -id`.
+* `ContinuousLinearMap.involutive_of_mul_self_eq_one`: a continuous linear endomorphism `f` with
+  `f * f = 1` is involutive.
 * `ContinuousLinearMap.ker_equiv_comp_comp_symm`: the kernel of a conjugate `e ∘ T ∘ f⁻¹` by
   continuous linear equivalences is the image of the kernel of `T` under `f`.
 * `LinearMap.flip_coeLMₛₗ_comp_apply`: evaluation of the algebraic flip of such a family `μ`,
   `((ContinuousLinearMap.coeLMₛₗ σ₂₃).comp μ).flip y x = μ x y`.
+* `RingHom.map_apply_map_comm`: for a ring homomorphism `F` from a commutative semiring into the
+  continuous linear endomorphisms, the operators `F r` and `F s` commute pointwise.
 -/
 
 public section
@@ -74,6 +81,11 @@ theorem toLinearMap_comp_eq {f : M₁ →SL[σ₁₂] M₂} {g : M₃ →SL[σ�
       (i' : M₂ →ₛₗ[σ₂₄] M₄) ∘ₛₗ (f : M₁ →ₛₗ[σ₁₂] M₂) := by
   rw [← toLinearMap_comp, h, toLinearMap_comp]
 
+/-- A continuous semilinear map is zero exactly when its underlying semilinear map is zero. -/
+@[simp, norm_cast]
+theorem toLinearMap_eq_zero {f : M₁ →SL[σ₁₂] M₂} : (f : M₁ →ₛₗ[σ₁₂] M₂) = 0 ↔ f = 0 :=
+  coe_injective.eq_iff' toLinearMap_zero
+
 /-- Precomposing with a continuous semilinear equivalence gives the zero map exactly when the
 original map is zero. -/
 theorem comp_continuousLinearEquiv_eq_zero_iff {σ₂₁ : R₂ →+* R₁} [RingHomInvPair σ₁₂ σ₂₁]
@@ -87,8 +99,8 @@ zero map exactly when the submodule range of its underlying semilinear map is `�
 `σ₁₂` is what makes `LinearMap.range` a submodule of the target. -/
 @[simp]
 theorem range_toLinearMap_eq_bot [RingHomSurjective σ₁₂] {f : M₁ →SL[σ₁₂] M₂} :
-    (f : M₁ →ₛₗ[σ₁₂] M₂).range = ⊥ ↔ f = 0 := by
-  rw [LinearMap.range_eq_bot, ← toLinearMap_zero, coe_inj]
+    (f : M₁ →ₛₗ[σ₁₂] M₂).range = ⊥ ↔ f = 0 :=
+  LinearMap.range_eq_bot.trans toLinearMap_eq_zero
 
 /-- A continuous linear functional with values in a division semiring is surjective exactly when
 it is nonzero. -/
@@ -130,6 +142,11 @@ theorem mul_self_eq_neg_one_iff_comp_eq_neg_id {R M : Type*} [Ring R] [Topologic
     A * A = -1 ↔ A.comp A = -ContinuousLinearMap.id R M := by
   rw [mul_def, one_def]
 
+/-- A continuous linear endomorphism `f` with `f * f = 1` is involutive. -/
+theorem involutive_of_mul_self_eq_one {f : M₁ →L[R₁] M₁} (h : f * f = 1) :
+    Function.Involutive f :=
+  fun x ↦ by rw [← mul_apply_eq_comp, h, one_apply_eq_self]
+
 /-- The kernel of a conjugate `e ∘ T ∘ f⁻¹` by continuous linear equivalences `e` and `f` is the
 image of the kernel of `T` under `f`. -/
 theorem ker_equiv_comp_comp_symm {R E F E' F' : Type*} [Semiring R] [TopologicalSpace E]
@@ -162,3 +179,17 @@ theorem flip_coeLMₛₗ_comp_apply (μ : M₁ →ₛₗ[σ₁₃] M₂ →SL[σ
   rw [flip_apply, comp_apply, ContinuousLinearMap.coeLMₛₗ_apply, ContinuousLinearMap.coe_coe]
 
 end LinearMap
+
+namespace RingHom
+
+variable {S R M : Type*} [CommSemiring S] [Semiring R] [TopologicalSpace M] [AddCommMonoid M]
+  [Module R M] [ContinuousAdd M]
+
+/-- The operators `F r` and `F s` commute when `F` is a ring homomorphism from a commutative
+semiring into the continuous linear endomorphisms of `M`. -/
+theorem map_apply_map_comm (F : S →+* (M →L[R] M)) (r s : S) (x : M) :
+    F r (F s x) = F s (F r x) := by
+  simpa only [mul_apply_eq_comp] using
+    DFunLike.congr_fun ((Commute.all r s).map F).eq x
+
+end RingHom

@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Probability.Distributions.Poisson.Basic
 public import Mathlib.Probability.Moments.MGFAnalytic
+public import TauCeti.Analysis.SpecialFunctions.Exp.Negative
+import TauCeti.Analysis.SpecialFunctions.Exp.FallingFactorial
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
 public import TauCeti.Probability.GeneratingFunction
 public import TauCeti.Probability.Moments.IntegrableExpMul
@@ -49,6 +51,19 @@ theorem poissonMeasure_zero : poissonMeasure 0 = Measure.dirac 0 := by
 theorem poissonMeasure_real_singleton_zero (r : ℝ≥0) : Po(r).real {0} = exp (-(r : ℝ)) := by
   simp [poissonMeasure_real_singleton]
 
+/-- A point mass of size `max (1 - r) 0` at zero is dominated by the Poisson law of rate `r`. -/
+theorem smul_dirac_zero_le_poissonMeasure (r : ℝ≥0) :
+    ENNReal.ofReal (1 - (r : ℝ)) • Measure.dirac 0 ≤ poissonMeasure r := by
+  calc
+    _ ≤ (Po(r) {0}) • Measure.dirac 0 := by
+      have hmass : ENNReal.ofReal (1 - (r : ℝ)) ≤ Po(r) {0} := by
+        rw [← ofReal_measureReal, poissonMeasure_real_singleton_zero]
+        exact ENNReal.ofReal_le_ofReal (Real.one_sub_le_exp_neg _)
+      exact IsOrderedSMul.smul_le_smul_right _ _ hmass _
+    _ = (poissonMeasure r).restrict {0} := by
+      rw [Measure.restrict_singleton]
+    _ ≤ _ := Measure.restrict_le_self
+
 /-- A Poisson law puts all its mass at zero exactly at rate zero. -/
 theorem poissonMeasure_singleton_zero_eq_one_iff {r : ℝ≥0} : Po(r) {0} = 1 ↔ r = 0 := by
   rw [poissonMeasure_singleton, ENNReal.ofReal_eq_one]
@@ -78,31 +93,49 @@ theorem hasSum_pow_poissonMeasure (r : ℝ≥0) (z : ℝ) :
   · rw [← Real.exp_eq_exp_ℝ, ← Real.exp_add]
     ring_nf
 
+end TauCeti.Probability
+
+namespace ENNReal
+
+/-- **The Poisson series.** For `r c : ℝ≥0`, `∑ₙ e^{-r} (c r)ⁿ / n! = e^{(c - 1) r}`; at `c = 1`
+the Poisson weights `e^{-r} rⁿ / n!` sum to `1`. -/
+theorem tsum_coe_expNeg_mul_pow_div_factorial (r c : ℝ≥0) :
+    ∑' n : ℕ, (expNeg r : ℝ≥0∞) * ((c : ℝ≥0∞) * r) ^ n / n.factorial =
+      ENNReal.ofReal (Real.exp ((c - 1) * r)) := by
+  have hR : HasSum (fun n : ℕ => Real.exp (-r) * (((c : ℝ) * r) ^ n / n.factorial))
+      (Real.exp ((c - 1) * r)) := by
+    convert TauCeti.Probability.hasSum_pow_poissonMeasure r (c : ℝ) using 1
+    funext n
+    rw [mul_pow]
+    ring
+  have hN : HasSum (fun n : ℕ => expNeg r * ((c * r) ^ n / n.factorial))
+      (Real.toNNReal (Real.exp ((c - 1) * r))) := by
+    rw [← NNReal.hasSum_coe, Real.coe_toNNReal _ (Real.exp_pos _).le]
+    convert hR using 2 with n
+    rw [expNeg_coe]
+    push_cast [Real.coe_toNNReal _ (Real.exp_pos _).le]
+    norm_cast
+  rw [ENNReal.ofReal, ← hN.tsum_eq, ENNReal.coe_tsum hN.summable]
+  congr 1 with n
+  rw [ENNReal.coe_mul, ENNReal.coe_div (by positivity)]
+  push_cast
+  simp only [div_eq_mul_inv, mul_assoc]
+
+end ENNReal
+
+namespace TauCeti.Probability
+
 /-- The factorial moments of a Poisson law as a weighted series: weighted by the Poisson masses,
 the falling factorials `k.descFactorial n` sum to `r ^ n`. -/
 theorem hasSum_descFactorial_poissonMeasure (r : ℝ≥0) (n : ℕ) :
     HasSum (fun k : ℕ ↦ Real.exp (-r) * (r : ℝ) ^ k / k ! * (k.descFactorial n : ℝ))
       ((r : ℝ) ^ n) := by
-  -- The terms below `n` vanish; shifting the index by `n` leaves `r ^ n` times the Poisson masses.
-  rw [← hasSum_nat_add_iff' n]
-  have hlow : ∑ k ∈ Finset.range n,
-      Real.exp (-r) * (r : ℝ) ^ k / k ! * (k.descFactorial n : ℝ) = 0 :=
-    Finset.sum_eq_zero fun k hk ↦ by
-      rw [Nat.descFactorial_eq_zero_iff_lt.mpr (Finset.mem_range.mp hk)]
-      simp
-  rw [hlow, sub_zero]
-  convert (hasSum_one_poissonMeasure r).mul_left ((r : ℝ) ^ n) using 1
+  convert ((Real.hasSum_descFactorial_mul_pow_div_factorial (r : ℝ) n).mul_left
+    (Real.exp (-r))) using 1
   · funext k
-    have hfac : ((k + n) ! : ℝ) = k ! * ((k + n).descFactorial n : ℝ) := by
-      rw [← Nat.factorial_mul_descFactorial (Nat.le_add_left n k), Nat.add_sub_cancel]
-      push_cast
-      ring
-    have hk : (k ! : ℝ) ≠ 0 := by positivity
-    have hd : ((k + n).descFactorial n : ℝ) ≠ 0 := by
-      exact_mod_cast (Nat.descFactorial_eq_zero_iff_lt.not.mpr (by omega))
-    rw [hfac, pow_add]
-    field_simp
-  · rw [mul_one]
+    simp only [div_eq_mul_inv]
+    ring
+  · rw [mul_left_comm, ← Real.exp_add, neg_add_cancel, Real.exp_zero, mul_one]
 
 /-- The lower integral of a nonnegative observable against a Poisson law is the weighted sum of its
 values, whenever that sum converges. -/

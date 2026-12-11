@@ -59,6 +59,8 @@ enveloping algebra of an affine Lie algebra at a fixed level.
 * `TauCeti.ModuleTower.denseRange_toLimQuotients`: the canonical map has dense range.
 * `TauCeti.ModuleTower.limπ_limQuotientsMap`, `TauCeti.ModuleTower.eq_limQuotientsMap`: the
   coordinates of the induced map, and its uniqueness among continuous extensions of `f`.
+* `TauCeti.ModuleTower.exists_forall_mem_of_continuous`: a map extending to a continuous map of
+  the completions carries some `Jₘ` into each `J'ₙ`.
 
 ## References
 
@@ -408,6 +410,27 @@ theorem limQuotientsMap_comp {T : Type*} [Ring T] {τ' : S →+* T} {τ'' : R �
   rw [LinearMap.comp_apply, limπ_limQuotientsMap hJ hJ'' _ hgf (fun c hc ↦ hp (hm hc)) hb,
     limπ_limQuotientsMap hJ' hJ'' g hg hp (limπ_limQuotientsMap hJ hJ' f hf hm hb).symm,
     LinearMap.comp_apply]
+
+variable {hJ hJ'} in
+/-- **A map whose extension to the completions is continuous carries some `Jₘ` into each `J'ₙ`.**
+If `φ : M → N` with `φ 0 = 0` and a continuous map `ψ : lim M ⧸ Jₙ → lim N ⧸ J'ₙ` satisfy
+`ψ ∘ ι = ι ∘ φ`, then for every `n` some `Jₘ` is carried into `J'ₙ` by `φ`. This is the converse of
+`TauCeti.ModuleTower.continuous_limQuotientsMap`, for maps that need not be additive. -/
+theorem exists_forall_mem_of_continuous {φ : M → N} (hφ : φ 0 = 0)
+    {ψ : (quotients J hJ).lim → (quotients J' hJ').lim} (hψ : Continuous ψ)
+    (hφψ : ∀ x, ψ (toLimQuotients J hJ x) = toLimQuotients J' hJ' (φ x)) (n : ℕ) :
+    ∃ m, ∀ c ∈ J m, φ c ∈ J' n := by
+  have h0 : ψ 0 ∈ LinearMap.ker ((quotients J' hJ').limπ n) := by
+    rw [← map_zero (toLimQuotients J hJ), hφψ, hφ, map_zero]
+    exact zero_mem _
+  obtain ⟨m, -, hm⟩ := (quotients J hJ).hasBasis_nhds_zero.mem_iff.1
+    ((((quotients J' hJ').isOpen_ker_limπ n).preimage hψ).mem_nhds h0)
+  refine ⟨m, fun c hc ↦ ?_⟩
+  have hc' : toLimQuotients J hJ c ∈ LinearMap.ker ((quotients J hJ).limπ m) := by
+    rwa [← Submodule.mem_comap, comap_toLimQuotients_ker_limπ]
+  have hφc := hm hc'
+  rwa [Set.mem_preimage, hφψ, SetLike.mem_coe, ← Submodule.mem_comap,
+    comap_toLimQuotients_ker_limπ] at hφc
 
 end Map
 

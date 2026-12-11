@@ -12,6 +12,8 @@ public import TauCeti.NumberTheory.ModularForms.HeckeSlash.Diagonal.QExpansion
 public import TauCeti.NumberTheory.ModularForms.HeckeSlash.UpperTri.QExpansion
 public import TauCeti.NumberTheory.ModularForms.LevelOne.TraceFormula.MatrixModule
 
+import TauCeti.NumberTheory.HeckeRing.GL2.Gamma1.LevelOneCosets
+
 /-!
 # The Hecke operators `Tₙ` at level one
 
@@ -29,7 +31,11 @@ Unlike the operator `HeckeRing.GL2.heckeTNat` of the single double coset
 `SL(2, ℤ) diag(1, n) SL(2, ℤ)`, the sum runs over all of `ℳₙ`, that is over every double coset
 `SL(2, ℤ) diag(a, d) SL(2, ℤ)` with `a ∣ d` and `ad = n`; so it is the classical `Tₙ` at every
 `n`, not only at squarefree ones. The representatives are those through which Popa and Zagier
-compute the Hecke action on period polynomials.
+compute the Hecke action on period polynomials. At squarefree `n` every matrix of `ℳₙ` is
+primitive, so the sum runs over the primitive representatives `FixedDetMatrices.primitiveReps n`,
+and at `n = p²` the only other representative is the scalar matrix `p`, which slashes by
+`p^(k-2)`; the comparison with the single double coset is made in
+`TauCeti.NumberTheory.ModularForms.LevelOne.SingleCoset`.
 
 On `q`-expansions, `Tₙ` has the classical divisor-sum formula
 
@@ -66,6 +72,9 @@ cusp forms.
   function is `SL(2, ℤ)`-invariant.
 * `TauCeti.mdifferentiable_heckeSlashLevelOne`: the slash sum of a holomorphic
   function is holomorphic.
+* `TauCeti.heckeSlashLevelOne_of_squarefree` and `TauCeti.heckeSlashLevelOne_prime_sq`: at
+  squarefree `n` the slash sum runs over `FixedDetMatrices.primitiveReps n`, and at `p²` it is the
+  slash sum over `primitiveReps (p²)` plus `p^(k-2)` times the function.
 * `TauCeti.coe_heckeTLevelOne`, `TauCeti.coe_heckeTCuspLevelOne`: both
   operators are the slash sum on underlying functions, and
   `TauCeti.heckeTLevelOne_coe_cuspForm`: they agree on cusp forms.
@@ -166,6 +175,33 @@ theorem mdifferentiable_heckeSlashLevelOne {f : ℍ → ℂ} (hf : MDiff f) :
   refine MDifferentiable.sum fun A _ ↦ ?_
   rw [ModularForm.rat_slash]
   exact hf.slash k _
+
+/-! ### Squarefree and prime-square determinants -/
+
+/-- **The level-one slash sum at squarefree `n`** is the slash sum over `primitiveReps n`: an
+integral matrix of squarefree determinant is primitive
+(`FixedDetMatrices.isPrimitive_of_squarefree`). -/
+theorem heckeSlashLevelOne_of_squarefree (hn : Squarefree n) (f : ℍ → ℂ) :
+    heckeSlashLevelOne k n f =
+      ∑ A ∈ primitiveReps (n : ℤ), f ∣[k] toGL (Int.natCast_ne_zero.2 (NeZero.ne n)) A := by
+  rw [heckeSlashLevelOne_def,
+    primitiveReps_eq_toFinset_reps_of_squarefree (Int.squarefree_natCast.mpr hn),
+    Finset.sum_set_coe (f := fun A ↦ f ∣[k] toGL (Int.natCast_ne_zero.2 (NeZero.ne n)) A)]
+
+/-- **The level-one slash sum at `p²`**: the representatives of determinant `p²` are the primitive
+ones and the scalar matrix `p`, which slashes by `p^(k-2)`. -/
+theorem heckeSlashLevelOne_prime_sq (p : ℕ) [Fact p.Prime] (f : ℍ → ℂ) :
+    heckeSlashLevelOne k (p ^ 2) f =
+      ∑ A ∈ primitiveReps ((p ^ 2 : ℕ) : ℤ),
+          f ∣[k] toGL (Int.natCast_ne_zero.2 (NeZero.ne (p ^ 2))) A +
+        (p : ℂ) ^ (k - 2) • f := by
+  classical
+  have hp : p.Prime := Fact.out
+  rw [heckeSlashLevelOne_def,
+    Finset.sum_set_coe (f := fun A ↦ f ∣[k] toGL (Int.natCast_ne_zero.2 (NeZero.ne (p ^ 2))) A),
+    toFinset_reps_eq_insert_scalarRep_primitiveReps hp, Finset.sum_insert fun h ↦
+      not_isPrimitive_scalarRep hp.ne_one (mem_primitiveReps.mp h).right,
+    toGL_scalarRep, ModularForm.rat_slash_natDiagGL_const, add_comm]
 
 /-- `Tₙ` as a map of modular forms. -/
 private noncomputable def heckeTLevelOneAux (f : ModularForm 𝒮ℒ k) : ModularForm 𝒮ℒ k where

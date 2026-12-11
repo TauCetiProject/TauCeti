@@ -12,6 +12,7 @@ public import TauCeti.Algebra.Module.Generator
 -- Private: `isSimpleRing_iff_isTwoSided_imp` is used only inside the proof of
 -- `TauCeti.Module.IsGenerator.of_isSimpleRing`.
 import Mathlib.RingTheory.SimpleRing.Congr
+import TauCeti.Algebra.Module.Torsion.QuotientLinearMap
 
 /-!
 # Simple and semisimple modules: commuting scalars, products, linear maps, idempotents
@@ -51,6 +52,8 @@ finite-generation hypothesis.
   to the regular module detects the zero module over a semisimple ring.
 * `RingHom.isSemisimpleModule_iff_of_surjective`: semisimplicity is unchanged by pulling the
   action back along a surjective ring map.
+* `TauCeti.isSimpleModule_iff_of_isScalarTower_quotient`: an `R ⧸ I`-module is simple over `R`
+  exactly when it is simple over `R ⧸ I`.
 * `TauCeti.Module.IsGenerator.of_isSimpleRing`: every nontrivial module over a simple semisimple
   ring is a generator of the module category.
 -/
@@ -62,6 +65,14 @@ namespace TauCeti
 variable {R M N : Type*} [Ring R] [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
 
 section SimpleModule
+
+/-- A proper submodule containing the kernel of a linear map to a simple module equals
+that kernel. -/
+theorem _root_.LinearMap.ker_eq_of_le_of_ne_top [IsSimpleModule R N] (f : M →ₗ[R] N)
+    {U : Submodule R M} (hle : LinearMap.ker f ≤ U) (hU : U ≠ ⊤) : LinearMap.ker f = U := by
+  have hf : f ≠ 0 := fun h => hU (top_unique ((LinearMap.ker_eq_top.mpr h) ▸ hle))
+  have hker := LinearMap.isCoatom_ker_of_surjective (f.surjective_of_ne_zero hf)
+  exact ((hker.le_iff.mp hle).resolve_left hU).symm
 
 /-- **In a simple module a commuting scalar that kills one nonzero element kills every element.**
 The scalar `c` may act through any action commuting with the `R`-action: a natural number or an
@@ -121,7 +132,7 @@ theorem _root_.IsSemisimpleModule.exists_apply_eq_iff [IsSemisimpleModule R M] {
     have hfw := LinearMap.congr_fun hf ⟨w, Submodule.mem_span_singleton_self w⟩
     rw [LinearMap.comp_apply, Submodule.subtype_apply] at hfw
     rw [hfw, ← hw]
-    simp only [g, LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.symm_apply_apply]
+    simp only [g, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply]
     -- `liftQ` evaluates on the class of `1` to `1 • x` by definition; the `Ideal R` and
     -- `Submodule R R` forms of the kernel condition block rewriting with `Submodule.liftQ_apply`
     exact one_smul R x
@@ -193,5 +204,13 @@ theorem _root_.RingHom.isSemisimpleModule_iff_of_surjective {R S M : Type*} [Rin
   have : RingHomSurjective σ := ⟨hσ⟩
   exact LinearMap.isSemisimpleModule_iff_of_bijective (M' := M) (N' := M) (σ := σ)
     ⟨⟨id, fun _ _ ↦ rfl⟩, fun r m ↦ (h r m).symm⟩ Function.bijective_id
+
+/-- **Simplicity over `R` and over `R ⧸ I` agree** for an `R ⧸ I`-module. -/
+theorem isSimpleModule_iff_of_isScalarTower_quotient {I : Ideal R} [I.IsTwoSided]
+    [Module (R ⧸ I) M] [IsScalarTower R (R ⧸ I) M] :
+    IsSimpleModule R M ↔ IsSimpleModule (R ⧸ I) M :=
+  LinearMap.isSimpleModule_iff_of_bijective (σ := Ideal.Quotient.mk I)
+    ⟨⟨id, fun _ _ ↦ rfl⟩, fun a x ↦ (quotient_mk_smul_of_isScalarTower a x).symm⟩
+    Function.bijective_id
 
 end TauCeti

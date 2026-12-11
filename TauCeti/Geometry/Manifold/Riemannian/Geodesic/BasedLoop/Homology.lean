@@ -128,6 +128,17 @@ theorem basedCyclicDistanceCutCocone_ι_app_hom (hlt : ∀ n i, δ n i < r) (h0 
       basedCyclicDistanceCutBrokenGeodesic hr (hlt n) x :=
   (rfl)
 
+/-- **`geoᵐ ∘ ι = geoⁿ` on based distance cuts** for every map `ι : 𝓛ⁿ_x M → 𝓛ᵐ_x M` of the
+sequence of based distance cuts, which repeats the first vertex: the broken geodesics through a
+tuple and through its image are equal Moore loops based at `x`. -/
+theorem basedCyclicDistanceCutBrokenGeodesic_basedCyclicDistanceCutFunctor_map
+    (hlt : ∀ n i, δ n i < r) (h0 : 0 ≤ δ 0 0) (hδ : ∀ n i j, δ n i ≤ δ (n + 1) j) (x : M)
+    {n m : ℕ} (f : n ⟶ m) (q : basedCyclicDistanceCut (X := M) (δ n) x) :
+    basedCyclicDistanceCutBrokenGeodesic hr (hlt m) x
+        (((basedCyclicDistanceCutFunctor M h0 hδ x).map f).hom q) =
+      basedCyclicDistanceCutBrokenGeodesic hr (hlt n) x q :=
+  ConcreteCategory.congr_hom ((basedCyclicDistanceCutCocone hr hlt h0 hδ x).w f) q
+
 include hr in
 /-- **Sampling based loops recovers the tuples of a later stage.** Let the cut-offs `δ n i < r`
 grow from each stage to the next and start positive. Let `K` be a family of tuples of the based
