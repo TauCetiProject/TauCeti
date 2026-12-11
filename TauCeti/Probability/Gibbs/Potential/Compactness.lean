@@ -49,9 +49,9 @@ public theorem isCompact_closure_iUnion_gibbsSet
     (hM : ∀ i : I, BddAbove (range fun k ↦ ∑' B : {B : Finset I | i ∈ B}, (Φ k).supNorm B)) :
     @IsCompact _ (localConvergence ((⊤ : Subshift Γ I E) : Set (I → E)))
       (@closure _ (localConvergence ((⊤ : Subshift Γ I E) : Set (I → E)))
-        (⋃ k, {μ : ProbabilityMeasure (⊤ : Subshift Γ I E) |
-          (gibbsSpecificationWith Γ ((hs k).isAdmissible (ρ := ρ) (hm k) (hb k))).IsGibbs
-            μ.toMeasure})) := by
+        (⋃ k, ProbabilityMeasure.toMeasure ⁻¹'
+          (gibbsSpecificationWith Γ
+            ((hs k).isAdmissible (ρ := ρ) (hm k) (hb k))).gibbsMeasures)) := by
   let := localConvergence ((⊤ : Subshift Γ I E) : Set (I → E))
   let _ : T2Space (ProbabilityMeasure (⊤ : Subshift Γ I E)) := t2Space_localConvergence
   choose M hM using hM
@@ -69,6 +69,7 @@ public theorem isCompact_closure_iUnion_gibbsSet
   have hD (x : I → E) : |(Φ k).hamiltonian D x| ≤ ∑ i ∈ D, M i :=
     ((hs k).abs_hamiltonian_le (hb k) D x).trans
       (Finset.sum_le_sum fun i _ ↦ hM i (mem_range_self k))
-  exact map_restrict_le_of_isGibbs_gibbsSpecificationWith _ hk hD
+  exact map_restrict_le_of_isGibbs_gibbsSpecificationWith _
+    (Specification.mem_gibbsMeasures_iff.1 (mem_preimage.1 hk)).2 hD
 
 end TauCeti.Potential

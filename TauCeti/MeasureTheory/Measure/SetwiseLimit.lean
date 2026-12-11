@@ -39,6 +39,7 @@ public theorem exists_le_tendsto_apply_of_eventually_le {Ω κ : Type*} [Measura
   have hp (s : Set Ω) : Tendsto (fun k ↦ μ k s) (u : Filter κ) (𝓝 (p s)) :=
     (u.map fun k ↦ μ k s).le_nhds_lim
   have hp_le (s : Set Ω) : p s ≤ ν s := le_of_tendsto (hp s) (hμ.mono fun k hk ↦ hk s)
+  have hp_ne_top (s : Set Ω) : p s ≠ ∞ := ne_top_of_le_ne_top (measure_ne_top ν s) (hp_le s)
   have hp_empty : p ∅ = 0 := tendsto_nhds_unique (hp ∅) (by simp)
   have hp_union {s : ℕ → Set Ω} (hs : ∀ n, MeasurableSet (s n))
       (hd : Pairwise (Disjoint on s)) : p (⋃ n, s n) = ∑' n, p (s n) := by
@@ -48,8 +49,7 @@ public theorem exists_le_tendsto_apply_of_eventually_le {Ω κ : Type*} [Measura
     have hsum : Summable (fun n ↦ ν.real (s n)) := ENNReal.summable_toReal hνsum
     have hlim (t : Set Ω) :
         Tendsto (fun k ↦ (μ k).real t) (u : Filter κ) (𝓝 (p t).toReal) :=
-      (ENNReal.continuousAt_toReal
-        (ne_top_of_le_ne_top (measure_ne_top ν t) (hp_le t))).tendsto.comp (hp t)
+      (ENNReal.continuousAt_toReal (hp_ne_top t)).tendsto.comp (hp t)
     have hdom : ∀ᶠ k in (u : Filter κ), ∀ n, ‖(μ k).real (s n)‖ ≤ ν.real (s n) := by
       filter_upwards [hμ] with k hk n
       rw [Real.norm_eq_abs, abs_of_nonneg measureReal_nonneg]
@@ -62,10 +62,8 @@ public theorem exists_le_tendsto_apply_of_eventually_le {Ω κ : Type*} [Measura
         exact fun n ↦ ne_top_of_le_ne_top (measure_ne_top ν _) (hk _)))
     have hp_sum : (∑' n, p (s n)) ≠ ∞ :=
       ne_top_of_le_ne_top hνsum (tsum_le_tsum fun n ↦ hp_le (s n))
-    exact (ENNReal.toReal_eq_toReal_iff'
-      (ne_top_of_le_ne_top (measure_ne_top ν _) (hp_le _)) hp_sum).mp
-      (hreal.trans (ENNReal.tsum_toReal_eq fun n ↦
-        ne_top_of_le_ne_top (measure_ne_top ν _) (hp_le _)).symm)
+    exact (ENNReal.toReal_eq_toReal_iff' (hp_ne_top _) hp_sum).mp
+      (hreal.trans (ENNReal.tsum_toReal_eq fun n ↦ hp_ne_top (s n)).symm)
   let η := Measure.ofMeasurable (fun s _ ↦ p s) hp_empty (fun _ hs hd ↦ hp_union hs hd)
   refine ⟨η, Measure.le_iff.2 fun s hs ↦ ?_, fun s hs ↦ ?_⟩
   · rw [Measure.ofMeasurable_apply s hs]

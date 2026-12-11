@@ -80,7 +80,8 @@ public theorem exists_tendsto_localConvergence_of_eventually_map_restrict_le {κ
   have hη (D : Finset I) : η.toMeasure.map (D.restrict (π := fun _ ↦ E) ∘ Subtype.val) = P D := by
     have hcomp : (D.restrict (π := fun _ ↦ E) ∘ Subtype.val) ∘ e.symm =
         D.restrict (π := fun _ ↦ E) :=
-      funext fun x ↦ congrArg (D.restrict (π := fun _ ↦ E)) (e.apply_symm_apply x)
+      -- The inverse of `MeasurableEquiv.Set.univ` sends `x` to `⟨x, mem_univ x⟩`.
+      funext fun _ ↦ rfl
     rw [ProbabilityMeasure.toMeasure_map, Measure.coe_toProbabilityMeasure,
       Measure.map_map (hmeas D) e.symm.measurable, hcomp]
     exact (isProjectiveLimit_projectiveLimit hprojective) D
@@ -107,6 +108,6 @@ public theorem isCompact_localConvergence_setOf_map_restrict_le
   obtain ⟨η, hη, hlim⟩ :=
     exists_tendsto_localConvergence_of_eventually_map_restrict_le u id ν fun D ↦
       Filter.Eventually.mono (Ultrafilter.mem_coe.2 hu) fun _ h ↦ h D
-  exact ⟨η, hη, hlim⟩
+  exact ⟨η, hη, tendsto_id'.1 hlim⟩
 
 end TauCeti
