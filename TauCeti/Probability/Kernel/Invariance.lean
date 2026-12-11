@@ -80,6 +80,8 @@ row-vector and symmetric-matrix forms are in `TauCeti.Probability.Kernel.Matrix.
   of an invariant measure and of a Markov kernel.
 * `ProbabilityTheory.Kernel.isReversible_iff_map_swap_compProd_eq`: detailed balance as
   symmetry of the two-time law under exchanging coordinates.
+* `ProbabilityTheory.Kernel.IsReversible.measurePreserving_swap`: under detailed balance,
+  exchanging the coordinates preserves the two-time law.
 * `ProbabilityTheory.Kernel.isReversible_iff_on_disjoint`: detailed balance can be checked on
   disjoint measurable sets.
 * `ProbabilityTheory.Kernel.isReversible_id`: every measure satisfies detailed balance for the
@@ -183,6 +185,13 @@ theorem isReversible_iff_map_swap_compProd_eq {κ : Kernel α α} [IsFiniteKerne
   rw [Measure.map_apply measurable_swap (hA.prod hB), Set.preimage_swap_prod,
     Measure.compProd_apply_prod hB hA, Measure.compProd_apply_prod hA hB, eq_comm]
 
+/-- Under detailed balance for a finite kernel and a finite measure, exchanging the coordinates
+preserves the two-time law `π ⊗ₘ κ`. -/
+theorem IsReversible.measurePreserving_swap {κ : Kernel α α} [IsFiniteKernel κ]
+    {π : Measure α} [IsFiniteMeasure π] (h : κ.IsReversible π) :
+    MeasurePreserving Prod.swap (π ⊗ₘ κ) (π ⊗ₘ κ) :=
+  ⟨measurable_swap, isReversible_iff_map_swap_compProd_eq.1 h⟩
+
 section Integral
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {κ : Kernel α α} {μ : Measure α}
@@ -282,8 +291,6 @@ theorem isReversible_of_ae_eq_withDensity {κ : Kernel α α} {π : Measure α} 
 theorem IsReversible.withDensity_bind {κ : Kernel α α} [IsFiniteKernel κ] {π : Measure α}
     [IsFiniteMeasure π] (h : κ.IsReversible π) {f : α → ℝ≥0∞} (hf : Measurable f) :
     (π.withDensity f).bind κ = π.withDensity fun x ↦ ∫⁻ y, f y ∂κ x := by
-  have hpres : MeasurePreserving Prod.swap (π ⊗ₘ κ) (π ⊗ₘ κ) :=
-    ⟨measurable_swap, isReversible_iff_map_swap_compProd_eq.1 h⟩
   ext B hB
   have hB1 : Measurable (B.indicator (1 : α → ℝ≥0∞)) := measurable_one.indicator hB
   have hfB : Measurable fun p : α × α ↦ f p.1 * B.indicator 1 p.2 :=
@@ -303,7 +310,7 @@ theorem IsReversible.withDensity_bind {κ : Kernel α α} [IsFiniteKernel κ] {�
     rw [withDensity_apply _ hB, ← lintegral_indicator hB, Measure.lintegral_compProd hBf]
     refine lintegral_congr fun x ↦ ?_
     by_cases hx : x ∈ B <;> simp [hx]
-  rw [hleft, hright, ← hpres.lintegral_comp hfB]
+  rw [hleft, hright, ← h.measurePreserving_swap.lintegral_comp hfB]
   simp only [Prod.fst_swap, Prod.snd_swap, mul_comm]
 
 /-- A Markov kernel satisfying detailed balance with respect to a finite measure `π` is symmetric
@@ -312,8 +319,6 @@ theorem IsReversible.integral_mul_integral_comm {κ : Kernel α α} [IsMarkovKer
     {π : Measure α} [IsFiniteMeasure π] (h : κ.IsReversible π) {f g : α → ℝ}
     (hf : MemLp f 2 π) (hg : MemLp g 2 π) :
     ∫ x, f x * ∫ y, g y ∂κ x ∂π = ∫ x, g x * ∫ y, f y ∂κ x ∂π := by
-  have hpres : MeasurePreserving Prod.swap (π ⊗ₘ κ) (π ⊗ₘ κ) :=
-    ⟨measurable_swap, isReversible_iff_map_swap_compProd_eq.1 h⟩
   -- The two-time law has both marginals equal to `π`, so it pairs `L²(π)` functions of the two
   -- coordinates into an integrable product.
   have hrepr {u v : α → ℝ} (hu : MemLp u 2 π) (hv : MemLp v 2 π) :
@@ -327,7 +332,7 @@ theorem IsReversible.integral_mul_integral_comm {κ : Kernel α α} [IsMarkovKer
       (hu'.integrable_mul hv')]
     simp_rw [integral_const_mul]
   rw [hrepr hf hg, hrepr hg hf,
-    ← hpres.integral_comp MeasurableEquiv.prodComm.measurableEmbedding]
+    ← h.measurePreserving_swap.integral_comp MeasurableEquiv.prodComm.measurableEmbedding]
   simp only [Prod.fst_swap, Prod.snd_swap, mul_comm]
 
 end Basic
