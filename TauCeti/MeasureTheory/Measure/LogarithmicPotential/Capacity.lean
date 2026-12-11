@@ -19,7 +19,7 @@ import Mathlib.Algebra.Order.Interval.Set.Monoid
 import TauCeti.Analysis.SpecialFunctions.Integrability.Log
 import TauCeti.Data.EReal.Operations
 import TauCeti.MeasureTheory.Integral.ERealTruncation
-import TauCeti.MeasureTheory.Measure.Prod
+import TauCeti.MeasureTheory.Measure.Prod.Diagonal
 import TauCeti.MeasureTheory.OuterMeasure.Basic
 
 /-!
@@ -275,9 +275,8 @@ theorem logarithmicEnergy_eq_neg_integral_log_abs_sub (μ : ProbabilityMeasure �
       ((-∫ z, Real.log |z.1 - z.2| ∂μ.toMeasure.prod μ.toMeasure : ℝ) : EReal) := by
   have hne : ∀ᵐ z ∂(μ.prod μ).toMeasure, dist z.1 z.2 ≠ 0 := by
     rw [toMeasure_prod]
-    filter_upwards [measure_eq_zero_iff_ae_notMem.1 (Measure.prod_graph_eq_zero measurable_id)]
-      with z hz
-    exact dist_ne_zero.mpr fun h ↦ hz h.symm
+    filter_upwards [Measure.ae_fst_ne_snd_prod μ.toMeasure μ.toMeasure] with z hz
+    exact dist_ne_zero.mpr hz
   rw [μ.logarithmicEnergy_eq_integral (by simpa only [toMeasure_prod, Real.dist_eq] using hint) hne,
     toMeasure_prod, integral_neg]
   simp only [Real.dist_eq]

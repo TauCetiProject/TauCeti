@@ -5,9 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.AbelianVariety.Basic
+public import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.Basic
 public import TauCeti.AlgebraicGeometry.GroupScheme.Mumford.Kernel
+public import TauCeti.AlgebraicGeometry.LineBundle.Ample
 public import TauCeti.AlgebraicGeometry.LineBundle.LocalRing
+import TauCeti.AlgebraicGeometry.AbelianVariety.DimensionZero
+import TauCeti.AlgebraicGeometry.GroupScheme.Mumford.Ample
 
 /-!
 # The Néron–Severi group of an abelian variety
@@ -32,9 +35,21 @@ For a general monoid scheme the kernel of the Mumford correspondence can differ 
 of algebraically trivial classes, which is why the names `picZero` and `NeronSeveri` are reserved
 for abelian varieties.
 
+In positive dimension no ample class lies in `Pic⁰(A)`
+(`AbelianVariety.dim_eq_zero_of_isAmple_of_mem_picZero`): for `c ∈ Pic⁰(A)` the class
+`c · [-1]^*c` is trivial, while it is ample when `c` is, and an abelian variety with an ample
+trivial class is quasi-affine and proper, hence finite over `K`. In particular the trivial class
+is not ample (`AbelianVariety.not_isAmple_one`), so the zero homomorphism `φ_{𝒪_A}` is not a
+polarization, and the Néron–Severi class of an ample class has infinite order
+(`AbelianVariety.not_isOfFinOrder_mk_of_isAmple`). The same argument, applied to the restriction
+of an ample class `c` to an abelian variety `B` mapping into the kernel `K(c)` of the Mumford map,
+shows that `B` has dimension zero (`AbelianVariety.dim_eq_zero_of_isAmple_of_mem_pairingKernel`);
+this is the input for the finiteness of `K(L)` for ample `L` (Mumford, §6, Application 1).
+
 ## References
 
-* D. Mumford, *Abelian Varieties*, §8, the definition of `Pic⁰` and Theorem 1 there.
+* D. Mumford, *Abelian Varieties*, §8, the definition of `Pic⁰` and Theorem 1 there, and (iv)
+  (`[-1]^*L ≅ L⁻¹` for `L ∈ Pic⁰`); §6, Application 1 (`K(L)` is finite for ample `L`).
 * J. S. Milne, *Abelian Varieties* (2022 revision), Corollary 12.8.
 * B. Conrad, *Polarizations*, the discussion of the `Pic⁰` kernel, p. 8.
 -/
@@ -66,5 +81,40 @@ theorem mem_picZero_iff (A : AbelianVariety K) {c : LineBundleClass A.toScheme} 
 /-- The **Néron–Severi group** `Pic(A) / Pic⁰(A)` of an abelian variety `A`. -/
 noncomputable abbrev NeronSeveri (A : AbelianVariety K) : Type (u + 1) :=
   GroupScheme.MumfordQuotient A.toOver
+
+/-! ### Ample classes are not algebraically trivial -/
+
+/-- **An ample class is not algebraically trivial in positive dimension.** An abelian variety
+carrying an ample class in `Pic⁰` has dimension zero. -/
+theorem dim_eq_zero_of_isAmple_of_mem_picZero {A : AbelianVariety K}
+    {c : LineBundleClass A.toScheme} (ha : c.IsAmple) (hc : c ∈ A.picZero) : A.dim = 0 :=
+  (isFinite_toOver_hom_iff A).mp (GroupScheme.isFinite_hom_of_isAmple_of_mem_ker_mumfordClass ha hc)
+
+/-- The trivial line-bundle class of a positive-dimensional abelian variety is not ample. Thus
+the zero homomorphism `φ_{𝒪_A}` is not a polarization. -/
+theorem not_isAmple_one {A : AbelianVariety K} (hA : A.dim ≠ 0) :
+    ¬ (1 : LineBundleClass A.toScheme).IsAmple :=
+  fun ha ↦ hA (dim_eq_zero_of_isAmple_of_mem_picZero ha A.picZero.one_mem)
+
+/-- **Abelian varieties inside `K(c)` for an ample class `c` are zero-dimensional.** Let
+`f : B ⟶ A` be a homomorphism of abelian varieties whose underlying morphism is affine, for
+instance an abelian subvariety or an isogeny. If `f` lies in the kernel `K(c)(B)` of the pairing of
+an ample class `c` on `A`, that is, `t_{f(b)}^*c` agrees with `c` up to a class from the test
+scheme, then `B` has dimension zero. -/
+theorem dim_eq_zero_of_isAmple_of_mem_pairingKernel {A B : AbelianVariety K} (f : B ⟶ A)
+    [IsAffineHom (Hom.toSchemeHom f)] {c : LineBundleClass A.toScheme} (ha : c.IsAmple)
+    (hf : Hom.toOverHom f ∈ LineBundleClass.pairingKernel c B.toOver) : B.dim = 0 :=
+  (isFinite_toOver_hom_iff B).mp
+    (GroupScheme.isFinite_hom_of_isAmple_of_mem_pairingKernel (Hom.toOverHom f) ha hf)
+
+/-- On a positive-dimensional abelian variety, the Néron–Severi class of an ample class has
+infinite order. -/
+theorem not_isOfFinOrder_mk_of_isAmple {A : AbelianVariety K} (hA : A.dim ≠ 0)
+    {c : LineBundleClass A.toScheme} (ha : c.IsAmple) :
+    ¬ IsOfFinOrder (GroupScheme.MumfordQuotient.mk c : A.NeronSeveri) := by
+  rw [isOfFinOrder_iff_pow_eq_one]
+  rintro ⟨n, hn, h⟩
+  rw [← map_pow, GroupScheme.MumfordQuotient.mk_eq_one_iff] at h
+  exact hA (dim_eq_zero_of_isAmple_of_mem_picZero (ha.pow hn) h)
 
 end TauCeti.AlgebraicGeometry.AbelianVariety
