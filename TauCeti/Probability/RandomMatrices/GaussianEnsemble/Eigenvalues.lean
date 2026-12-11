@@ -52,9 +52,9 @@ permutations of the coordinates, gives the decreasing chamber mass `1 / n!`.
   `TauCeti.Probability.map_comp_orderedEigenvalues_goeMeasure`: symmetric statistics of the
   eigenvalues have the law of the same statistic of the Hermite beta ensemble.
 * `TauCeti.Probability.map_comp_eigenvalues_gaussianEnsemble`,
-  `TauCeti.Probability.map_spectralMeasure_gaussianEnsemble`: the same for the matrices
-  `TauCeti.Probability.gaussianEnsemble β n` built from independent standard Gaussian coordinates,
-  in particular for their empirical spectral measures.
+  `TauCeti.Probability.map_spectralMeasure_gaussianEnsemble`: the same, for `β = 1` and `β = 2`,
+  for the matrices `TauCeti.Probability.gaussianEnsemble β n` built from independent standard
+  Gaussian coordinates, in particular for their empirical spectral measures.
 * `TauCeti.Probability.map_particleCount_orderedEigenvalues_gueMeasure`,
   `TauCeti.Probability.integral_pow_particleCount_orderedEigenvalues_gueMeasure`,
   `TauCeti.Probability.measureReal_gueMeasure_particleCount_orderedEigenvalues_eq_zero`: the GUE
