@@ -161,6 +161,10 @@ def subspaceInclusion (B : Bilattice R K V) (S : Submodule K V) : Hom (B.subspac
   map_mem _ _ hx := hx
 
 @[simp]
+theorem subspaceInclusion_toLinearMap (B : Bilattice R K V) (S : Submodule K V) :
+    (B.subspaceInclusion S).toLinearMap = S.subtype := (rfl)
+
+@[simp]
 theorem subspaceInclusion_apply (B : Bilattice R K V) (S : Submodule K V) (x : S) :
     B.subspaceInclusion S x = (x : V) := (rfl)
 
@@ -169,6 +173,10 @@ def Hom.subspaceLift (f : Hom B C) (S : Submodule K W) (hf : ∀ x, f x ∈ S) :
     Hom B (C.subspace S) where
   toLinearMap := f.toLinearMap.codRestrict S hf
   map_mem i x hx := f.map_mem i x hx
+
+theorem Hom.subspaceLift_toLinearMap (f : Hom B C) (S : Submodule K W)
+    (hf : ∀ x, f x ∈ S) :
+    (f.subspaceLift S hf).toLinearMap = f.toLinearMap.codRestrict S hf := (rfl)
 
 @[simp]
 theorem Hom.coe_subspaceLift (f : Hom B C) (S : Submodule K W)
@@ -217,6 +225,10 @@ def quotientProjection (B : Bilattice R K V) (S : Submodule K V) : Hom B (B.quot
   map_mem _ x hx := ⟨x, hx, rfl⟩
 
 @[simp]
+theorem quotientProjection_toLinearMap (B : Bilattice R K V) (S : Submodule K V) :
+    (B.quotientProjection S).toLinearMap = S.mkQ := (rfl)
+
+@[simp]
 theorem quotientProjection_apply (B : Bilattice R K V) (S : Submodule K V) (x : V) :
     B.quotientProjection S x = Submodule.Quotient.mk x := (rfl)
 
@@ -227,6 +239,10 @@ def Hom.quotientLift (f : Hom B C) (S : Submodule K V)
   map_mem i _ hx := by
     obtain ⟨x, hx, rfl⟩ := hx
     simpa using f.map_mem i x hx
+
+theorem Hom.quotientLift_toLinearMap (f : Hom B C) (S : Submodule K V)
+    (hf : S ≤ LinearMap.ker f.toLinearMap) :
+    (f.quotientLift S hf).toLinearMap = S.liftQ f.toLinearMap hf := (rfl)
 
 @[simp]
 theorem Hom.quotientLift_mk (f : Hom B C) (S : Submodule K V)

@@ -106,6 +106,10 @@ instance : LinearMapClass (Hom B C) K V W where
 @[simp]
 theorem coe_toLinearMap (f : Hom B C) : (f.toLinearMap : V → W) = f := (rfl)
 
+@[simp]
+theorem coe_mk (f : V →ₗ[K] W) (h : ∀ i, ∀ x ∈ B.lattice i, f x ∈ C.lattice i) :
+    ⇑(⟨f, h⟩ : Hom B C) = ⇑f := (rfl)
+
 @[ext]
 theorem ext {f g : Hom B C} (h : ∀ x, f x = g x) : f = g := DFunLike.ext _ _ h
 
@@ -123,12 +127,19 @@ def id (B : Bilattice R K V) : Hom B B where
   map_mem _ _ hx := hx
 
 @[simp]
+theorem toLinearMap_id (B : Bilattice R K V) : (id B).toLinearMap = LinearMap.id := (rfl)
+
+@[simp]
 theorem id_apply (B : Bilattice R K V) (x : V) : id B x = x := (rfl)
 
 /-- Composition of lattice-preserving linear maps. -/
 def comp (g : Hom C D) (f : Hom B C) : Hom B D where
   toLinearMap := g.toLinearMap.comp f.toLinearMap
   map_mem i x hx := g.map_mem i _ (f.map_mem i x hx)
+
+@[simp]
+theorem toLinearMap_comp (g : Hom C D) (f : Hom B C) :
+    (g.comp f).toLinearMap = g.toLinearMap.comp f.toLinearMap := (rfl)
 
 @[simp]
 theorem comp_apply (g : Hom C D) (f : Hom B C) (x : V) : g.comp f x = g (f x) := (rfl)
@@ -156,6 +167,9 @@ theorem comp_assoc {X : Type*} [AddCommGroup X] [Module R X] [Module K X]
 def scalar (B : Bilattice R K V) (r : R) : Hom B B where
   toLinearMap := algebraMap R K r • LinearMap.id
   map_mem i x hx := by simpa [algebraMap_smul] using (B.lattice i).smul_mem r hx
+
+theorem toLinearMap_scalar (B : Bilattice R K V) (r : R) :
+    (scalar B r).toLinearMap = algebraMap R K r • LinearMap.id := (rfl)
 
 @[simp]
 theorem coe_scalar (B : Bilattice R K V) (r : R) :
