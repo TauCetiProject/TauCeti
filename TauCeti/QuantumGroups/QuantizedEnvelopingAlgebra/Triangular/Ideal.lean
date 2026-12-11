@@ -77,8 +77,8 @@ variable {ι X Y K : Type*} [AddCommGroup X] [AddCommGroup Y] [Field K]
 `θⱼ ↦ q^(-⟨αⱼ, y⟩) θⱼ` and under the left and right skew derivatives for `cartanBraiding D q`. -/
 structure IsTorusSkewStable [DecidableEq ι] (H : Ideal (FreeAlgebra K ι)) : Prop where
   /-- `H` is stable under the torus scalings. -/
-  freeHalfScale_mem : ∀ (y : Y) {x : FreeAlgebra K ι}, x ∈ H →
-    freeHalfScale (torusScale D q y) x ∈ H
+  diagScale_mem : ∀ (y : Y) {x : FreeAlgebra K ι}, x ∈ H →
+    FreeAlgebra.diagScale (torusScale D q y) x ∈ H
   /-- `H` is stable under the left skew derivatives. -/
   freeRemove_mem : ∀ (i : ι) {x : FreeAlgebra K ι}, x ∈ H →
     freeRemove (cartanBraiding D q) i x ∈ H
@@ -89,8 +89,8 @@ structure IsTorusSkewStable [DecidableEq ι] (H : Ideal (FreeAlgebra K ι)) : Pr
 /-- The ideal defining Lusztig's half is stable under the full torus and both skew derivatives. -/
 theorem isTorusSkewStable_halfIdeal {D : CartanDatum ι X Y} {q : K} [DecidableEq ι] :
     IsTorusSkewStable D q (halfIdeal (cartanBraiding D q) (cartanBraiding_symm D q)) where
-  freeHalfScale_mem y _ hx := by
-    simpa only [mem_halfIdeal] using freeHalfScale_mem_halfRadical (torusScale D q y)
+  diagScale_mem y _ hx := by
+    simpa only [mem_halfIdeal] using diagScale_mem_halfRadical (torusScale D q y)
       ((mem_halfIdeal _ _).1 hx)
   freeRemove_mem i _ hx := by
     simpa only [mem_halfIdeal] using freeRemove_mem_halfRadical (cartanBraiding_symm D q i)
@@ -174,7 +174,7 @@ theorem triangularRep_mem_triangularSubmodule (hq : q ≠ 0) (hm : IsTorusSkewSt
     rw [triangularE_tmul]
     rcases h with hx | hz
     · exact add_mem (Submodule.smul_mem _ _ (sub_mem
-        (tmul_mem_triangularSubmodule_left _ (hm.freeHalfScale_mem _ (hm.freeRemove_mem i hx)) _)
+        (tmul_mem_triangularSubmodule_left _ (hm.diagScale_mem _ (hm.freeRemove_mem i hx)) _)
         (tmul_mem_triangularSubmodule_left _ (hm.freeRemoveRight_mem i hx) _)))
         (Submodule.smul_mem _ _ (tmul_mem_triangularSubmodule_left _ hx _))
     · exact add_mem (Submodule.smul_mem _ _ (sub_mem (tmul_mem_triangularSubmodule_right _ _ _ hz)
@@ -194,7 +194,7 @@ theorem triangularRep_mem_triangularSubmodule (hq : q ≠ 0) (hm : IsTorusSkewSt
       (fun x w z h => ?_) hv
     rw [triangularK_tmul]
     rcases h with hx | hz
-    · exact tmul_mem_triangularSubmodule_left _ (hm.freeHalfScale_mem y hx) _
+    · exact tmul_mem_triangularSubmodule_left _ (hm.diagScale_mem y hx) _
     · exact tmul_mem_triangularSubmodule_right _ _ _ hz
 
 omit [DecidableEq ι] in
@@ -216,10 +216,10 @@ private theorem triangularMap_mul_k_mem (hp : IsTorusSkewStable D q Hp) (y : Y)
   refine triangularSubmodule_le_comap (P := (triangularSubmodule Y Hm Hp).map (triangularMap D q))
     (LinearMap.mulRight K (k D q y) ∘ₗ triangularMap D q) (fun x w z h => ?_) hv
   refine ⟨x ⊗ₜ (AddMonoidAlgebra.single (w + y) 1 ⊗ₜ
-    freeHalfScale (torusScale D q y) z), ?_, by simp [mul_assoc, positiveAlgHom_mul_k]⟩
+    FreeAlgebra.diagScale (torusScale D q y) z), ?_, by simp [mul_assoc, positiveAlgHom_mul_k]⟩
   rcases h with hx | hz
   · exact tmul_mem_triangularSubmodule_left _ hx _
-  · exact tmul_mem_triangularSubmodule_right _ _ _ (hp.freeHalfScale_mem y hz)
+  · exact tmul_mem_triangularSubmodule_right _ _ _ (hp.diagScale_mem y hz)
 
 private theorem triangularMap_mul_f_mem [Hm.IsTwoSided] (hp : IsTorusSkewStable D q Hp) (j : ι)
     {v : TriangularModule K ι Y} (hv : v ∈ triangularSubmodule Y Hm Hp) :
@@ -232,7 +232,7 @@ private theorem triangularMap_mul_f_mem [Hm.IsTwoSided] (hp : IsTorusSkewStable 
   refine ⟨q ^ (-D.pairing (D.root j) w) •
       (x * FreeAlgebra.ι K j) ⊗ₜ (AddMonoidAlgebra.single w 1 ⊗ₜ z) +
     c • (x ⊗ₜ (AddMonoidAlgebra.single (w + D.simpleTorus j) 1 ⊗ₜ
-        freeHalfScale (torusScale D q (D.simpleTorus j))
+        FreeAlgebra.diagScale (torusScale D q (D.simpleTorus j))
           (freeRemoveRight (cartanBraiding D q) j z)) -
       x ⊗ₜ (AddMonoidAlgebra.single (w + -D.simpleTorus j) 1 ⊗ₜ
         freeRemove (cartanBraiding D q) j z)), ?_, ?_⟩
@@ -242,7 +242,7 @@ private theorem triangularMap_mul_f_mem [Hm.IsTwoSided] (hp : IsTorusSkewStable 
           (tmul_mem_triangularSubmodule_left _ hx _) (tmul_mem_triangularSubmodule_left _ hx _)))
     · exact add_mem (Submodule.smul_mem _ _ (tmul_mem_triangularSubmodule_right _ _ _ hz))
         (Submodule.smul_mem _ _ (sub_mem (tmul_mem_triangularSubmodule_right _ _ _
-          (hp.freeHalfScale_mem _ (hp.freeRemoveRight_mem j hz)))
+          (hp.diagScale_mem _ (hp.freeRemoveRight_mem j hz)))
           (tmul_mem_triangularSubmodule_right _ _ _ (hp.freeRemove_mem j hz))))
   · simp only [LinearMap.coe_comp, Function.comp_apply, LinearMap.mulRight_apply, map_add,
       map_smul, map_sub, triangularMap_tmul, torusAlgHom_single, one_smul, map_mul,
