@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Combinatorics.Enumerative.Stirling
 import Mathlib.Data.Nat.Choose.Sum
+import Mathlib.Tactic.Ring
 
 /-!
 # Binomial recurrences for Stirling numbers
@@ -43,7 +44,8 @@ theorem stirlingSecond_succ_succ_eq_sum_choose (n m : ℕ) :
       rw [h, stirlingSecond_succ_succ (n + 1), ih (m + 1), ih m, mul_sum,
         ← sum_add_distrib, ← sum_add_distrib]
       refine sum_congr rfl fun k _ ↦ ?_
-      rw [stirlingSecond_succ_succ, mul_add, succ_mul, add_assoc, add_left_comm, mul_left_comm]
+      rw [stirlingSecond_succ_succ]
+      ring
 
 /-- Summing the unsigned first-kind Stirling numbers of row `n` against the binomial
 coefficients `k.choose m` gives entry `m + 1` of the next row. -/
@@ -67,7 +69,7 @@ theorem stirlingFirst_succ_succ_eq_sum_choose (n m : ℕ) :
       simp
     | succ m =>
       simp only [choose_succ_succ, mul_add, sum_add_distrib, ← ih]
-      rw [stirlingFirst_succ_succ (n + 1), succ_mul, add_assoc, add_comm
-        (stirlingFirst (n + 1) (m + 1 + 1))]
+      rw [stirlingFirst_succ_succ (n + 1)]
+      ring
 
 end Nat
