@@ -105,8 +105,8 @@ theorem zeroEquiv_gauge_chain_eq_trajectorySign_reverse
       hX.trajectorySign ((𝔬.reverse T).chart x) ((𝔬.reverse T).chart y)
         ((𝔬.reverse T).orientation x) ((𝔬.reverse T).orientation y) hxy
         (h.morseBrokenTrajectorySpaceEquivSlice hf (hdense x y) hxy w) := by
-  rw [TwistingChainSystem.gauge_chain, DirectSum.smul_apply, map_smul, Finsupp.smul_apply, hS,
-    trajectorySign_reverse, smul_eq_mul]
+  rw [TwistingChainSystem.gauge_chain, trajectorySign_reverse, ← hS]
+  simp [DirectSum.smul_apply]
   by_cases hx : x ∈ T <;> by_cases hy : y ∈ T <;> simp [hx, hy]
 
 /-- **A representing chain system for one choice of orientations gives one for another, with an

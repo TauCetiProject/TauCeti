@@ -84,8 +84,8 @@ the mod-two statement is
   coefficients in `ZMod 2` it is the mod-two Morse boundary.
 * `TauCeti.MorseOrientation.reverse_eq_mk` and `TauCeti.MorseOrientation.exists_reverse_eq`: two
   choices of orientations in the same charts differ by a reversal.
-* `TauCeti.IsAdaptedPseudoGradient.trajectorySign_reverse`: reversing orientations at the ends of
-  a trajectory changes its sign.
+* `TauCeti.IsAdaptedPseudoGradient.trajectorySign_reverse`: reversing orientations at the critical
+  points of `S` multiplies the sign of a trajectory by `-1` for each of its ends in `S`.
 * `TauCeti.IsAdaptedPseudoGradient.signedMorseBoundary_reverse`: reversing orientations conjugates
   the boundary by `Finsupp.signReversal`.
 
