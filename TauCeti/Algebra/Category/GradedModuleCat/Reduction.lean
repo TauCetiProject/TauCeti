@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Category.GradedModuleCat.Projective
-public import TauCeti.LinearAlgebra.Quotient.Basic
+public import TauCeti.Algebra.Category.GradedModuleCat.Abelian
+import TauCeti.LinearAlgebra.Quotient.Basic
 import TauCeti.Algebra.Module.GradedModule.Nakayama
 import TauCeti.Algebra.Module.Submodule.Map
 
@@ -73,6 +73,21 @@ theorem positiveReduction_comp {L : GradedModuleCat.{v} 𝒜} (f : M ⟶ N) (g :
   ext x
   simp
 
+/-- Reduction preserves surjectivity, without boundedness assumptions. -/
+theorem positiveReduction_surjective (f : M ⟶ N) (hf : Function.Surjective f.hom) :
+    Function.Surjective (positiveReduction f) :=
+  Submodule.mapQ_surjective _ _ (f.hom.restrictScalars k) _ hf
+
+/-- Reduction of an isomorphism is bijective, without boundedness or projectivity assumptions. -/
+theorem bijective_positiveReduction_of_isIso (f : M ⟶ N) [IsIso f] :
+    Function.Bijective (positiveReduction f) := by
+  constructor
+  · apply Function.LeftInverse.injective (g := positiveReduction (inv f))
+    intro x
+    rw [← LinearMap.comp_apply, ← positiveReduction_comp, IsIso.hom_inv_id, positiveReduction_id,
+      LinearMap.id_apply]
+  · exact positiveReduction_surjective f ((isIso_iff_bijective f).mp inferInstance).2
+
 /-- A graded map to a bounded-below module is surjective exactly when its reduction modulo
 positive-degree scalars is surjective. -/
 theorem surjective_positiveReduction_iff {b : ℤ}
@@ -90,29 +105,26 @@ theorem surjective_positiveReduction_iff {b : ℤ}
       exact (Submodule.Quotient.eq _).mp (by simpa using hx.symm)
     exact Submodule.mem_sup.mpr ⟨f.hom x, LinearMap.mem_range_self _ x,
       y - f.hom x, hxy, by abel⟩
-  · intro hf
-    exact Submodule.mapQ_surjective _ _ (f.hom.restrictScalars k) _ hf
+  · exact positiveReduction_surjective f
 
-/-- For a graded map between bounded-below modules with projective target, bijectivity
-modulo positive-degree scalars detects an isomorphism. -/
-theorem isIso_of_bijective_positiveReduction [Projective N] {bM bN : ℤ}
-    (hM : ∀ p < bM, M.grading.piece p = ⊥)
-    (hN : ∀ p < bN, N.grading.piece p = ⊥) (f : M ⟶ N)
-    (hf : Function.Bijective (positiveReduction f)) : IsIso f := by
-  have hsurj := (surjective_positiveReduction_iff hN f).mp hf.2
-  have : Epi f := (epi_iff_surjective f).mpr hsurj
-  let σ : N ⟶ M := Projective.factorThru (𝟙 N) f
-  have hσ : σ ≫ f = 𝟙 N := Projective.factorThru_comp (𝟙 N) f
+/-- A split surjection from a bounded-below graded module is an isomorphism if its reduction
+modulo positive-degree scalars is injective. The section need not preserve the grading. -/
+theorem isIso_of_injective_positiveReduction {bM : ℤ}
+    (hM : ∀ p < bM, M.grading.piece p = ⊥) (f : M ⟶ N) {σ : N →ₗ[A] M}
+    (hσ : f.hom.comp σ = LinearMap.id) (hf : Function.Injective (positiveReduction f)) :
+    IsIso f := by
   let π : M →ₗ[A] kernelObj f :=
-    LinearMap.codRestrict (LinearMap.ker f.hom) (LinearMap.id - σ.hom.comp f.hom) fun y ↦ by
-      have hy : (σ ≫ f).hom (f.hom y) = f.hom y := by simp [hσ]
+    LinearMap.codRestrict (LinearMap.ker f.hom) (LinearMap.id - σ.comp f.hom) fun y ↦ by
+      have hy : f.hom (σ (f.hom y)) = f.hom y := by
+        simpa only [LinearMap.comp_apply, LinearMap.id_apply] using
+          LinearMap.congr_fun hσ (f.hom y)
       simpa [LinearMap.mem_ker, sub_eq_zero] using hy.symm
   have hker_top :
       (⨆ (i : ℤ) (_ : 0 < i), 𝒜 i) • (⊤ : Submodule k (kernelObj f)) = ⊤ := by
     refine top_unique fun z _ ↦ ?_
     have hz : z.val ∈ (⨆ (i : ℤ) (_ : 0 < i), 𝒜 i) • (⊤ : Submodule k M) := by
       apply (Submodule.Quotient.mk_eq_zero _).mp
-      apply hf.1
+      apply hf
       simp
     have hπz : π z.val = z := Subtype.ext (by simp [π])
     exact hπz ▸ Submodule.map_mem_smul_top _ π hz
@@ -122,7 +134,20 @@ theorem isIso_of_bijective_positiveReduction [Projective N] {bM bN : ℤ}
   have : Subsingleton (kernelObj f) :=
     InternalGrading.subsingleton_of_positive_smul_top_eq_top 𝒜 bM hker_below hker_top
   exact (isIso_iff_bijective f).mpr
-    ⟨LinearMap.ker_eq_bot.mp Submodule.eq_bot_of_subsingleton, hsurj⟩
+    ⟨LinearMap.ker_eq_bot.mp Submodule.eq_bot_of_subsingleton,
+      fun y ↦ ⟨σ y, by simpa using LinearMap.congr_fun hσ y⟩⟩
+
+/-- For a graded map between bounded-below modules with projective target, bijectivity
+modulo positive-degree scalars detects an isomorphism. -/
+theorem isIso_of_bijective_positiveReduction [Projective N] {bM bN : ℤ}
+    (hM : ∀ p < bM, M.grading.piece p = ⊥)
+    (hN : ∀ p < bN, N.grading.piece p = ⊥) (f : M ⟶ N)
+    (hf : Function.Bijective (positiveReduction f)) : IsIso f := by
+  have : Epi f := (epi_iff_surjective f).mpr
+    ((surjective_positiveReduction_iff hN f).mp hf.2)
+  apply isIso_of_injective_positiveReduction hM f (σ := (Projective.factorThru (𝟙 N) f).hom)
+    _ hf.1
+  rw [← hom_comp, Projective.factorThru_comp, hom_id]
 
 /-- For bounded-below graded modules with projective target, isomorphisms are characterized
 by bijective reduction modulo positive-degree scalars. -/
@@ -130,26 +155,63 @@ theorem isIso_iff_bijective_positiveReduction [Projective N] {bM bN : ℤ}
     (hM : ∀ p < bM, M.grading.piece p = ⊥)
     (hN : ∀ p < bN, N.grading.piece p = ⊥) (f : M ⟶ N) :
     IsIso f ↔ Function.Bijective (positiveReduction f) := by
-  refine ⟨fun _ ↦ ⟨Function.LeftInverse.injective (g := positiveReduction (inv f)) fun x ↦ ?_,
-    Function.RightInverse.surjective (g := positiveReduction (inv f)) fun x ↦ ?_⟩,
+  exact ⟨fun _ ↦ bijective_positiveReduction_of_isIso f,
     isIso_of_bijective_positiveReduction hM hN f⟩
-  · rw [← LinearMap.comp_apply, ← positiveReduction_comp, IsIso.hom_inv_id, positiveReduction_id,
-      LinearMap.id_apply]
-  · rw [← LinearMap.comp_apply, ← positiveReduction_comp, IsIso.inv_hom_id, positiveReduction_id,
-      LinearMap.id_apply]
 
-/-- On a bounded-below projective graded module, an endomorphism congruent to the identity
-modulo positive-degree scalars is an isomorphism. -/
+private theorem pow_sub_id_eq_zero_of_mem_piece {b : ℤ}
+    (hb : ∀ p < b, M.grading.piece p = ⊥) (f : M ⟶ M)
+    (hf : ∀ x : M, f.hom x - x ∈ (⨆ (i : ℤ) (_ : 0 < i), 𝒜 i) • (⊤ : Submodule k M))
+    (n : ℕ) : ∀ p < b + n, ∀ x ∈ M.grading.piece p, ((f - 𝟙 M).hom ^ n) x = 0 := by
+  induction n with
+  | zero =>
+    intro p hp x hx
+    have hx0 : x = 0 := by simpa [hb p (by simpa using hp)] using hx
+    simp [hx0]
+  | succ n ih =>
+    intro p hp x hx
+    have hmem := InternalGrading.decompose_mem_of_mem_positive_smul_top 𝒜
+      (LinearMap.ker ((f - 𝟙 M).hom ^ n)) (p := p)
+      (fun q hq y hy ↦ ih q (by push_cast at hp ⊢; omega) y hy) (hf x)
+    rw [DirectSum.decompose_of_mem_same M.grading.piece
+      (sub_mem (map_mem f hx) hx)] at hmem
+    simpa only [Module.End.iterate_succ, LinearMap.comp_apply, LinearMap.mem_ker, hom_sub,
+      hom_id, LinearMap.sub_apply, LinearMap.id_apply] using hmem
+
+/-- On a bounded-below graded module, an endomorphism congruent to the identity modulo
+positive-degree scalars is an isomorphism. -/
 theorem isIso_of_sub_id_mem_positive_smul_top
-    {P : GradedModuleCat.{v} 𝒜} [Projective P] {b : ℤ} (hb : ∀ p < b, P.grading.piece p = ⊥)
+    {P : GradedModuleCat.{v} 𝒜} {b : ℤ} (hb : ∀ p < b, P.grading.piece p = ⊥)
     {f : P ⟶ P}
     (hf : ∀ x : P, f.hom x - x ∈ (⨆ (i : ℤ) (_ : 0 < i), 𝒜 i) • (⊤ : Submodule k P)) :
     IsIso f := by
   have hred : positiveReduction f = LinearMap.id := by
     ext x
     simpa using (Submodule.Quotient.eq _).mpr (hf x)
-  exact isIso_of_bijective_positiveReduction hb hb f (by
+  have hsurj : Function.Surjective f.hom := (surjective_positiveReduction_iff hb f).mp (by
     rw [hred]
-    exact Function.bijective_id)
+    exact Function.surjective_id)
+  have hzero : ∀ n : ℕ, ∀ x : P, f.hom x = 0 → ((f - 𝟙 P).hom ^ n) x = 0 → x = 0 := by
+    intro n
+    induction n with
+    | zero => intro x _ hx; simpa using hx
+    | succ n ih =>
+      intro x hx hn
+      have hgx : (f - 𝟙 P).hom x = -x := by simp [hom_sub, hx]
+      have hx' := ih ((f - 𝟙 P).hom x) (by rw [hgx, map_neg, hx, neg_zero]) (by
+        simpa only [Module.End.iterate_succ, LinearMap.comp_apply] using hn)
+      rw [hgx] at hx'
+      exact neg_eq_zero.mp hx'
+  apply (isIso_iff_bijective f).mpr
+  refine ⟨LinearMap.ker_eq_bot.mp ?_, hsurj⟩
+  apply (Submodule.eq_bot_iff _).mpr
+  intro x hx
+  classical
+  rw [← DirectSum.sum_support_decompose P.grading.piece x]
+  apply Finset.sum_eq_zero
+  intro p _
+  apply hzero ((p - b).toNat + 1) _
+  · simpa [LinearMap.mem_ker] using f.isHomogeneous.isHomogeneous_ker p hx
+  · exact pow_sub_id_eq_zero_of_mem_piece hb f hf _ p (by omega) _
+      (DirectSum.decompose P.grading.piece x p).property
 
 end TauCeti.GradedModuleCat
