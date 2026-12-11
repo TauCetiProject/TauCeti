@@ -33,9 +33,11 @@ The action is adapted from the instance `DistribMulAction (New.G E s) (n → �
   `G(s)` acts on `E_∞^ι` and `𝔸_f^ι` through its components, hence on `𝔸^ι` componentwise, and
   the action is continuous componentwise (`instContinuousSMulInfinite`,
   `instContinuousSMulFinite`).
-* `TauCeti.infiniteHeisenbergDatum_smul_smul_of_mem`,
-  `TauCeti.finiteHeisenbergDatum_smul_smul_of_mem`: the infinite and finite data are invariant
+* `TauCeti.infiniteHeisenbergDatum_unitary_smul_smul`,
+  `TauCeti.finiteHeisenbergDatum_unitary_smul_smul`: the infinite and finite data are invariant
   under `G_∞(s)` and `G_f`.
+* `TauCeti.adelicUnitaryGroup.smul_def`: `g • (x_∞, x_f) = (g_∞ • x_∞, g_f • x_f)`, through
+  `adelicUnitaryGroup.infinitePart` and `adelicUnitaryGroup.finitePart`.
 * `TauCeti.adelicHeisenbergDatum_smul_smul`: the adelic datum is invariant under `G(s)`.
 -/
 
@@ -53,21 +55,21 @@ variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {ι : Type*} [Finty
 
 /-- The infinite Heisenberg datum of signs `s` is invariant under `G_∞(s)`. -/
 @[simp↓]
-theorem infiniteHeisenbergDatum_smul_smul_of_mem (t : InfiniteAdeleRing E)
-    (ht : t ∈ skewAdjoint (InfiniteAdeleRing E)) {g : GL ι (InfiniteAdeleRing E)}
-    (hg : g ∈ infiniteAdelicUnitaryGroup E s) (x y : ι → InfiniteAdeleRing E) :
+theorem infiniteHeisenbergDatum_unitary_smul_smul (t : InfiniteAdeleRing E)
+    (ht : t ∈ skewAdjoint (InfiniteAdeleRing E)) (g : infiniteAdelicUnitaryGroup E s)
+    (x y : ι → InfiniteAdeleRing E) :
     infiniteHeisenbergDatum ι t ht s (g • x) (g • y) = infiniteHeisenbergDatum ι t ht s x y := by
-  simp only [infiniteHeisenbergDatum_apply, Units.smul_def, Matrix.smul_eq_mulVec,
-    mem_unitaryGroupOf_iff_forall_dotProduct.mp hg]
+  simp only [Subgroup.smul_def, infiniteHeisenbergDatum_apply, Units.smul_def,
+    Matrix.smul_eq_mulVec, mem_unitaryGroupOf_iff_forall_dotProduct.mp g.property]
 
 /-- The finite Heisenberg datum is invariant under the finite adelic unitary group `G_f`. -/
 @[simp↓]
-theorem finiteHeisenbergDatum_smul_smul_of_mem (t : 𝔸ᶠ[E]) (ht : t ∈ skewAdjoint 𝔸ᶠ[E])
-    {g : GL ι 𝔸ᶠ[E]} (hg : g ∈ finiteAdelicUnitaryGroup E ι) (x y : ι → 𝔸ᶠ[E]) :
+theorem finiteHeisenbergDatum_unitary_smul_smul (t : 𝔸ᶠ[E]) (ht : t ∈ skewAdjoint 𝔸ᶠ[E])
+    (g : finiteAdelicUnitaryGroup E ι) (x y : ι → 𝔸ᶠ[E]) :
     finiteHeisenbergDatum ι t ht (g • x) (g • y) = finiteHeisenbergDatum ι t ht x y := by
-  simp only [finiteHeisenbergDatum_apply, Units.smul_def, Matrix.smul_eq_mulVec,
-    star_mulVec_dotProduct_mulVec_of_mem_unitaryGroup
-      (mem_unitarySubgroup_GL_iff_mem_unitaryGroup.1 hg)]
+  simp only [Subgroup.smul_def, finiteHeisenbergDatum_apply, Units.smul_def,
+    Matrix.smul_eq_mulVec, star_mulVec_dotProduct_mulVec_of_mem_unitaryGroup
+      (mem_unitarySubgroup_GL_iff_mem_unitaryGroup.1 g.property)]
 
 namespace adelicUnitaryGroup
 
@@ -85,33 +87,40 @@ noncomputable instance instDistribMulActionFinite :
     DistribMulAction (adelicUnitaryGroup E s) (ι → 𝔸ᶠ[E]) :=
   DistribMulAction.compHom _ ((MonoidHom.snd _ _).comp (adelicUnitaryGroup E s).subtype)
 
+/-- `g ∈ G(s)` acts on `E_∞^ι` through its infinite component `g_∞ ∈ G_∞(s)`. -/
 @[simp]
 theorem smul_infinite_def (g : adelicUnitaryGroup E s) (x : ι → InfiniteAdeleRing E) :
-    g • x = (g : GL ι (InfiniteAdeleRing E) × GL ι 𝔸ᶠ[E]).1 • x :=
-  (rfl)
+    g • x = infinitePart E s g • x := by
+  rw [Subgroup.smul_def, coe_infinitePart]
+  rfl
 
+/-- `g ∈ G(s)` acts on `𝔸_f^ι` through its finite component `g_f ∈ G_f`. -/
 @[simp]
 theorem smul_finite_def (g : adelicUnitaryGroup E s) (x : ι → 𝔸ᶠ[E]) :
-    g • x = (g : GL ι (InfiniteAdeleRing E) × GL ι 𝔸ᶠ[E]).2 • x :=
-  (rfl)
+    g • x = finitePart E s g • x := by
+  rw [Subgroup.smul_def, coe_finitePart]
+  rfl
 
+/-- `g ∈ G(s)` acts on `𝔸^ι = E_∞^ι × 𝔸_f^ι` by `(g_∞ x_∞, g_f x_f)`. -/
 theorem smul_def (g : adelicUnitaryGroup E s) (x : (ι → InfiniteAdeleRing E) × (ι → 𝔸ᶠ[E])) :
-    g • x = ((g : GL ι (InfiniteAdeleRing E) × GL ι 𝔸ᶠ[E]).1 • x.1,
-      (g : GL ι (InfiniteAdeleRing E) × GL ι 𝔸ᶠ[E]).2 • x.2) :=
-  (rfl)
+    g • x = (infinitePart E s g • x.1, finitePart E s g • x.2) := by
+  rw [← smul_infinite_def, ← smul_finite_def]
+  rfl
 
 /-- The action of `G(s)` on `E_∞^ι` is jointly continuous. -/
 instance instContinuousSMulInfinite :
     ContinuousSMul (adelicUnitaryGroup E s) (ι → InfiniteAdeleRing E) where
   continuous_smul := by
-    simp only [smul_infinite_def, Units.smul_def, Matrix.smul_eq_mulVec]
+    simp only [smul_infinite_def, Subgroup.smul_def, coe_infinitePart, Units.smul_def,
+      Matrix.smul_eq_mulVec]
     fun_prop
 
 /-- The action of `G(s)` on `𝔸_f^ι` is jointly continuous; with `instContinuousSMulInfinite`,
 `Prod.continuousSMul` makes the action on `𝔸^ι` jointly continuous. -/
 instance instContinuousSMulFinite : ContinuousSMul (adelicUnitaryGroup E s) (ι → 𝔸ᶠ[E]) where
   continuous_smul := by
-    simp only [smul_finite_def, Units.smul_def, Matrix.smul_eq_mulVec]
+    simp only [smul_finite_def, Subgroup.smul_def, coe_finitePart, Units.smul_def,
+      Matrix.smul_eq_mulVec]
     fun_prop
 
 end adelicUnitaryGroup
@@ -123,7 +132,6 @@ theorem adelicHeisenbergDatum_smul_smul (t : E) (ht : t ∈ skewAdjoint E)
     (g : adelicUnitaryGroup E s) (x y : (ι → InfiniteAdeleRing E) × (ι → 𝔸ᶠ[E])) :
     adelicHeisenbergDatum ι t ht s (g • x) (g • y) = adelicHeisenbergDatum ι t ht s x y := by
   simp only [adelicHeisenbergDatum_eq_prod, HeisenbergDatum.prod_apply, adelicUnitaryGroup.smul_def,
-    infiniteHeisenbergDatum_smul_smul_of_mem _ _ g.property.1,
-    finiteHeisenbergDatum_smul_smul_of_mem _ _ g.property.2]
+    infiniteHeisenbergDatum_unitary_smul_smul, finiteHeisenbergDatum_unitary_smul_smul]
 
 end TauCeti
