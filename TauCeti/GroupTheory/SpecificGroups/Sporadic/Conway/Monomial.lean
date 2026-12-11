@@ -304,6 +304,23 @@ theorem monomialHom_apply
       AdditiveCode.permutationAut BinaryGolay.code.toAddSubgroup) :
     monomialHom p = signChangeHom p.left * coordPermHom p.right := (rfl)
 
+/-- **Conjugating a sign change by a monomial isometry** `ε_d π_σ` permutes the codeword by
+`σ`: the sign changes commute with one another. -/
+theorem monomialHom_mul_signChangeHom_mul_inv
+    (p : Multiplicative BinaryGolay.code.toAddSubgroup ⋊[AdditiveCode.permutationAutToMulAut _]
+      AdditiveCode.permutationAut BinaryGolay.code.toAddSubgroup)
+    (c : Multiplicative BinaryGolay.code.toAddSubgroup) :
+    monomialHom p * signChangeHom c * (monomialHom p)⁻¹ =
+      signChangeHom (AdditiveCode.permutationAutToMulAut _ p.right c) := by
+  calc monomialHom p * signChangeHom c * (monomialHom p)⁻¹
+      = signChangeHom p.left * (coordPermHom p.right * signChangeHom c *
+          (coordPermHom p.right)⁻¹) * (signChangeHom p.left)⁻¹ := by
+        rw [monomialHom_apply]
+        group
+    _ = _ := by
+        rw [coordPermHom_mul_signChangeHom_mul_inv, ← map_mul, ← map_inv, ← map_mul,
+          mul_inv_cancel_comm]
+
 /-- **The monomial isometries are faithfully parametrized**: `(c, σ) ↦ ε_c π_σ` is injective. -/
 theorem monomialHom_injective : Function.Injective monomialHom := by
   refine (injective_iff_map_eq_one _).mpr fun p hp ↦ ?_

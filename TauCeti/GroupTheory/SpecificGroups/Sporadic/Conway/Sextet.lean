@@ -59,6 +59,9 @@ action on the vectors of norm `8` and not in this file.
 * `TauCeti.Sporadic.Co0.sextetIsometry_notMem_monomialSubgroup` and
   `TauCeti.Sporadic.Co0.monomialSubgroup_ne_top`: `ξ` is not monomial, so the monomial subgroup
   is proper.
+* `TauCeti.Sporadic.Co0.sextetIsometry_mul_signChangeHom_mul_sextetIsometry`: the braid relation
+  `ξ ε ξ = ε ξ ε` between `ξ` and the sign change `ε` on a codeword meeting the negated tetrad in
+  three points and every other tetrad in one point.
 
 ## References
 
@@ -375,6 +378,65 @@ theorem sextetIsometry_mul_sextetIsometry (hτ : IsSextet τ) {k l : Fin 6} (hkl
     ring
   simp only [hk, hl, toAdd_ofAdd, or_self, ↓reduceIte]
   ring
+
+/-! ### The braid relation between Conway's isometry and a sign change -/
+
+section Braid
+
+variable {k : Fin 6} {c : Multiplicative BinaryGolay.code.toAddSubgroup} {j : Fin 6 → Fin 24}
+
+/-- A sign change that differs from the negation of the tetrad `k` exactly at the points `j m`,
+one in each tetrad `m`, written as a product of the two signs. -/
+private theorem signChangeHom_apply_of_forall_iff
+    (hc : ∀ i, (c.toAdd : Fin 24 → ZMod 2) i = 0 ↔ (τ i = k ↔ i = j (τ i)))
+    (x : Fin 24 → ℚ) (i : Fin 24) :
+    signChangeHom c x i =
+      (if τ i = k then -1 else 1) * ((if i = j (τ i) then -1 else 1) * x i) := by
+  rw [signChangeHom_apply]
+  simp only [hc i]
+  split_ifs <;> first | ring1 | tauto
+
+/-- The coordinate sums over the tetrads after such a sign change. -/
+private theorem sum_filter_signChangeHom (hj : ∀ m, τ (j m) = m)
+    (hc : ∀ i, (c.toAdd : Fin 24 → ZMod 2) i = 0 ↔ (τ i = k ↔ i = j (τ i)))
+    (x : Fin 24 → ℚ) (i : Fin 24) :
+    ∑ l with τ l = τ i, signChangeHom c x l =
+      (if τ i = k then -1 else 1) * (∑ l with τ l = τ i, x l - 2 * x (j (τ i))) := by
+  have h : ∀ l ∈ univ.filter (fun l ↦ τ l = τ i), signChangeHom c x l =
+      (if τ i = k then -1 else 1) * (x l - if l = j (τ i) then 2 * x l else 0) := by
+    intro l hl
+    rw [signChangeHom_apply_of_forall_iff hc, (mem_filter.mp hl).2]
+    split_ifs <;> ring
+  have hmem : j (τ i) ∈ univ.filter (fun l ↦ τ l = τ i) := mem_filter.mpr ⟨mem_univ _, hj _⟩
+  rw [sum_congr rfl h, ← mul_sum, sum_sub_distrib, sum_ite_eq']
+  simp only [hmem, ↓reduceIte]
+
+/-- **The braid relation between Conway's isometry and a sign change.** Let `c` be a Golay
+codeword whose support differs from the tetrad `k` of a sextet exactly at the points `j m`, one in
+each tetrad `m`: it meets the tetrad `k` in three points and every other tetrad in one point.
+Then Conway's isometry `ξ` and the sign change `ε_c` satisfy `ξ ε_c ξ = ε_c ξ ε_c`. On each tetrad
+they are, up to a common sign, the reflections in `(1, 1, 1, 1)` and in a coordinate vector. -/
+theorem sextetIsometry_mul_signChangeHom_mul_sextetIsometry (hτ : IsSextet τ)
+    (hj : ∀ m, τ (j m) = m)
+    (hc : ∀ i, (c.toAdd : Fin 24 → ZMod 2) i = 0 ↔ (τ i = k ↔ i = j (τ i))) :
+    sextetIsometry hτ k * signChangeHom c * sextetIsometry hτ k =
+      signChangeHom c * sextetIsometry hτ k * signChangeHom c := by
+  refine Isometry.ext fun x ↦ funext fun i ↦ ?_
+  have hε (y : Fin 24 → ℚ) := signChangeHom_apply_of_forall_iff hc y i
+  have hsum (y : Fin 24 → ℚ) := sum_filter_signChangeHom hj hc y i
+  have hξ := sextetIsometry_apply hτ k x (j (τ i))
+  rw [hj] at hξ
+  -- Only the distinguished point `j (τ i)` of the tetrad of `i` enters.
+  generalize j (τ i) = J at hε hsum hξ
+  simp only [Isometry.mul_apply, sextetIsometry_apply hτ k _ i, hε, hsum, hξ,
+    sum_filter_sextetIsometry]
+  obtain rfl | hne := eq_or_ne i J
+  · simp only [↓reduceIte]
+    split_ifs <;> ring
+  · simp only [hne, ↓reduceIte]
+    split_ifs <;> ring
+
+end Braid
 
 /-- **Conjugating Conway's isometry by a coordinate permutation** preserving the Golay code gives
 Conway's isometry of the permuted sextet, with the corresponding tetrad negated. -/
