@@ -12,11 +12,11 @@ public import Mathlib.Data.Nat.Choose.Sum
 /-!
 # Binomial coefficients divisible by their upper index
 
-If `n` is coprime to `k`, then `n` divides `n.choose k`, because `(n + 1) * n.choose k` is
-`(n + 1).choose (k + 1) * (k + 1)`. In particular, for a prime `p` and `0 < i < p`, the prime `p`
-divides `p.choose i`. Weighting the quotients `p.choose i / p` by `i` or by `p - i` gives the
-binomial coefficients of `p - 1`, so the corresponding weighted sums of the terms of `(a + c) ^ p`
-are binomial expansions of `(a + c) ^ (p - 1)` with one endpoint term removed.
+If `n` is coprime to `k`, then `n` divides `n.choose k`. In particular, for a prime `p` and
+`0 < i < p`, the prime `p` divides `p.choose i`. Weighting the quotients `p.choose i / p` by `i` or
+by `p - i` gives the binomial coefficients of `p - 1`, so the corresponding weighted sums of the
+terms of `(a + c) ^ p` are binomial expansions of `(a + c) ^ (p - 1)` with one endpoint term
+removed.
 
 ## Main results
 
