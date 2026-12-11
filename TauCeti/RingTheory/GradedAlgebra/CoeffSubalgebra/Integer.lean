@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.MonoidAlgebra.Basic
 public import Mathlib.RingTheory.Ideal.Span
 public import Mathlib.RingTheory.GradedAlgebra.Basic
-import TauCeti.Algebra.MonoidAlgebra.Basic
+public import Mathlib.LinearAlgebra.Finsupp.Pi
 
 /-!
 # The Rees algebra of an integer-indexed multiplicative family
@@ -79,8 +79,10 @@ theorem mem_laurentCoeffSubalgebra_iff {x : AddMonoidAlgebra B ℤ} :
 
 /-- A Laurent monomial `b zᵖ` lies in the Rees algebra exactly when `b ∈ F p`. -/
 theorem single_mem_laurentCoeffSubalgebra_iff {p : ℤ} {b : B} :
-    AddMonoidAlgebra.single p b ∈ laurentCoeffSubalgebra F ↔ b ∈ F p :=
-  forall_coeff_single_mem_iff
+    AddMonoidAlgebra.single p b ∈ laurentCoeffSubalgebra F ↔ b ∈ F p := by
+  simpa only [mem_laurentCoeffSubalgebra_iff, Submodule.mem_comap,
+    Finsupp.mem_submodule_iff, Finsupp.lsingle_apply, AddMonoidAlgebra.coeff_single] using
+    SetLike.ext_iff.mp (Finsupp.comap_lsingle_submodule F p) b
 
 namespace laurentCoeffSubalgebra
 

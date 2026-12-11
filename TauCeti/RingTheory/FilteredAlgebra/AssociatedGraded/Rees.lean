@@ -8,7 +8,6 @@ module
 public import TauCeti.RingTheory.GradedAlgebra.CoeffSubalgebra.Integer
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import TauCeti.RingTheory.MvPolynomial.OrderedEval.WeightFiltration
-import TauCeti.Algebra.MonoidAlgebra.Basic
 
 /-!
 # The associated graded algebra of an integer filtration, via the Rees algebra
@@ -107,7 +106,9 @@ theorem symbol_apply (p : ℤ) (b : F p) :
 /-- The degree `p` symbol of `b` vanishes exactly when `b` lies in `F (p - 1)`. -/
 theorem symbol_eq_zero_iff {p : ℤ} (b : F p) : symbol F h1 p b = 0 ↔ (b : B) ∈ F (p - 1) := by
   rw [symbol_apply, mk_eq_zero_iff, coe_single]
-  exact forall_coeff_single_mem_iff (G := fun q ↦ F (q - 1))
+  simpa only [Submodule.mem_comap, Finsupp.mem_submodule_iff, Finsupp.lsingle_apply,
+    AddMonoidAlgebra.coeff_single] using
+    SetLike.ext_iff.mp (Finsupp.comap_lsingle_submodule (fun q ↦ F (q - 1)) p) (b : B)
 
 /-- Two degree `p` symbols agree exactly when their representatives agree modulo
 `F (p - 1)`. -/
