@@ -256,7 +256,8 @@ theorem tendsto_stoppedProcess_max_unbotD [Nonempty ι] [TopologicalSpace E] (i 
     rw [stoppedPath_of_eq_bot hτ]
     refine (hω hτ).congr' ?_
     filter_upwards [eventually_le_atBot i] with a ha
-    simp [stoppedProcess, hτ, ha]
+    rw [stoppedProcess_of_eq (t := a) (by rw [hτ, WithBot.unbotD_bot, max_self]),
+      WithTop.untopD_coe, min_eq_left ha]
   | coe t =>
     rw [stoppedPath_of_eq_coe hτ]
     -- Once `a ≤ t`, clamping at `a` no longer changes `τ ω = t`.
@@ -347,6 +348,16 @@ theorem StronglyAdapted.stoppedPath [NoMinOrder ι] (hf : StronglyAdapted ℱ f)
     (hf.stoppedProcess_of_countable_range (hτ.isStoppingTime_unbotD_top hc)
       (by rw [range_comp']; exact hc.image _) i)
 
+/-- For a two-sided stopping time with countable range, the process stopped at `τ` clamped below
+at a deterministic time `a` (`TauCeti.IsTwoSidedStoppingTime.isStoppingTime_max_unbotD`) is
+strongly adapted whenever the original process is. -/
+theorem StronglyAdapted.stoppedProcess_max_unbotD [Nonempty ι] (hf : StronglyAdapted ℱ f)
+    (hτ : IsTwoSidedStoppingTime ℱ τ) (hc : (range τ).Countable) (a : ι) :
+    StronglyAdapted ℱ
+      (MeasureTheory.stoppedProcess f (fun ω ↦ max (a : WithTop ι) ((τ ω).unbotD a))) :=
+  hf.stoppedProcess_of_countable_range (hτ.isStoppingTime_max_unbotD a)
+    ((range_comp' (fun t ↦ max (a : WithTop ι) (t.unbotD a)) τ).symm ▸ hc.image _)
+
 /-- A stopped path whose supplied value is, almost everywhere on `{τ = ⊥}`, the limit of `f` as
 time tends to `−∞` agrees a.e. with the stopped path that uses the backward limit
 `limUnder atBot (f · ω)` instead. -/
@@ -366,13 +377,8 @@ theorem StronglyAdapted.aestronglyMeasurable_stoppedPath [TopologicalSpace.Pseud
     (hu : ∀ᵐ ω ∂μ, τ ω = ⊥ → Tendsto (fun j ↦ f j ω) atBot (𝓝 (u ω))) (i : ι) :
     AEStronglyMeasurable (TauCeti.stoppedPath τ u f i) μ := by
   have : Nonempty ι := ⟨i⟩
-  have hm (a : ι) : AEStronglyMeasurable
-      (MeasureTheory.stoppedProcess f (fun ω ↦ max (a : WithTop ι) ((τ ω).unbotD a)) i) μ := by
-    have hca : (range fun ω ↦ max (a : WithTop ι) ((τ ω).unbotD a)).Countable :=
-      (range_comp' (fun t ↦ max (a : WithTop ι) (t.unbotD a)) τ).symm ▸ hc.image _
-    exact ((hf.stoppedProcess_of_countable_range (hτ.isStoppingTime_max_unbotD a) hca i).mono
-      (ℱ.le i)).aestronglyMeasurable
-  exact aestronglyMeasurable_of_tendsto_ae atBot hm
+  exact aestronglyMeasurable_of_tendsto_ae atBot
+    (fun a ↦ ((hf.stoppedProcess_max_unbotD hτ hc a i).mono (ℱ.le i)).aestronglyMeasurable)
     (hu.mono fun ω hω ↦ tendsto_stoppedProcess_max_unbotD i hω)
 
 end MeasureTheory

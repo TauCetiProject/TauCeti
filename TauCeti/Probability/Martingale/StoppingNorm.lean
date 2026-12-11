@@ -22,17 +22,18 @@ On a countable time order no lower bound is needed: sampling a martingale on a c
 stopping time bounded above contracts `Lᵖ`, and stopping or starting costs at most a factor two
 (`TauCeti.MartingaleOnCover.eLpNorm_stoppedValue_le` and the lemmas after it).
 
-The same holds on `ℤ` for two-sided stopping times, which may also equal `−∞`
-(`TauCeti.IsTwoSidedStoppingTime`), and the stopped path `TauCeti.stoppedPath τ u f`, provided
-the value `u` used on `{τ = ⊥}` is the a.e. limit of the martingale at `−∞` there
+The same holds on a countable linear order `ι`, such as `ℤ`, for two-sided stopping times, which
+may also equal `−∞` (`TauCeti.IsTwoSidedStoppingTime`), and the stopped path
+`TauCeti.stoppedPath τ u f`, provided the value `u` used on `{τ = ⊥}` is the a.e. limit of the
+martingale at `−∞` there
 (`MeasureTheory.Martingale.eLpNorm_stoppedPath_le`): clamp `τ` below at a deterministic time `a`
 and let `a → −∞`, by Fatou. The difference of two stopped paths costs at most twice the
 terminal seminorm (`MeasureTheory.Martingale.eLpNorm_stoppedPath_sub_stoppedPath_le`); this
 covers starting a martingale, or a stopped martingale, at a stopping time
 (`MeasureTheory.Martingale.eLpNorm_sub_stoppedPath_le`,
 `MeasureTheory.Martingale.eLpNorm_stoppedPath_sub_stoppedPath_stoppedPath_le`), and the two times
-need not be ordered. A stopping time `σ` with values in `WithTop ℤ` is the two-sided stopping
-time `fun ω ↦ (σ ω : WithBot (WithTop ℤ))` (`TauCeti.isTwoSidedStoppingTime_coe_iff`), whose
+need not be ordered. A stopping time `σ` with values in `WithTop ι` is the two-sided stopping
+time `fun ω ↦ (σ ω : WithBot (WithTop ι))` (`TauCeti.isTwoSidedStoppingTime_coe_iff`), whose
 stopped path is `MeasureTheory.stoppedProcess f σ` (`TauCeti.stoppedPath_coe`).
 
 ## References
@@ -78,21 +79,23 @@ end BoundedBelow
 
 section TwoSided
 
-variable {ℱ : Filtration ℤ m} [SigmaFiniteFiltration μ ℱ] {f : ℤ → Ω → E} {u : Ω → E}
-  {τ σ : Ω → WithBot (WithTop ℤ)} {s t : ℤ} {p : ℝ≥0∞}
+variable {ι : Type*} [LinearOrder ι] [Countable ι] {ℱ : Filtration ι m}
+  [SigmaFiniteFiltration μ ℱ] {f : ι → Ω → E} {u : Ω → E} {τ σ : Ω → WithBot (WithTop ι)}
+  {s t : ι} {p : ℝ≥0∞}
 
-/-- Stopping an integer-indexed martingale at a two-sided stopping time contracts every `Lᵖ`
-seminorm, `1 ≤ p ≤ ∞`, provided the value `u` used on `{τ = ⊥}` is the a.e. limit of the
-martingale at `−∞` there. The measure may be infinite. -/
+/-- Stopping a martingale indexed by a countable linear order at a two-sided stopping time
+contracts every `Lᵖ` seminorm, `1 ≤ p ≤ ∞`, provided the value `u` used on `{τ = ⊥}` is the a.e.
+limit of the martingale at `−∞` there. The measure may be infinite. -/
 theorem Martingale.eLpNorm_stoppedPath_le (hf : Martingale f ℱ μ)
     (hτ : IsTwoSidedStoppingTime ℱ τ)
     (hu : ∀ᵐ ω ∂μ, τ ω = ⊥ → Tendsto (fun j ↦ f j ω) atBot (𝓝 (u ω))) (hst : s ≤ t)
     (hp : 1 ≤ p) : eLpNorm (stoppedPath τ u f s) p μ ≤ eLpNorm (f t) p μ := by
-  have hρ (a : ℤ) := hτ.isStoppingTime_max_unbotD a
+  have : Nonempty ι := ⟨s⟩
   exact Lp.eLpNorm_le_of_ae_tendsto (u := atBot)
-    (.of_forall fun a ↦ hf.martingaleOnCover.eLpNorm_stoppedProcess_le (hρ a) hst hp)
-    (fun a ↦ ((hf.stronglyAdapted.stoppedProcess_of_countable_range (hρ a) (to_countable _)
-      s).mono (ℱ.le s)).aestronglyMeasurable)
+    (.of_forall fun a ↦ hf.martingaleOnCover.eLpNorm_stoppedProcess_le
+      (hτ.isStoppingTime_max_unbotD a) hst hp)
+    (fun a ↦ ((hf.stronglyAdapted.stoppedProcess_max_unbotD hτ (to_countable _) a s).mono
+      (ℱ.le s)).aestronglyMeasurable)
     (hf.stronglyAdapted.aestronglyMeasurable_stoppedPath hτ (to_countable _) hu s)
     (hu.mono fun _ hω ↦ tendsto_stoppedProcess_max_unbotD s hω)
 
@@ -104,10 +107,10 @@ theorem Martingale.memLp_stoppedPath (hf : Martingale f ℱ μ) (hτ : IsTwoSide
     (hp : 1 ≤ p) (hft : MemLp (f t) p μ) : MemLp (stoppedPath τ u f s) p μ :=
   memLp_iff.2 ((hf.eLpNorm_stoppedPath_le hτ hu hst hp).trans_lt hft.eLpNorm_lt_top)
 
-/-- The difference of the paths of an integer-indexed martingale stopped at two two-sided
-stopping times has `Lᵖ` seminorm at most twice the terminal seminorm, `1 ≤ p ≤ ∞`, provided the
-value `u` used on `{τ = ⊥} ∪ {σ = ⊥}` is the a.e. limit of the martingale at `−∞` there. The two
-times need not be ordered. -/
+/-- The difference of the paths of a martingale indexed by a countable linear order stopped at
+two two-sided stopping times has `Lᵖ` seminorm at most twice the terminal seminorm,
+`1 ≤ p ≤ ∞`, provided the value `u` used on `{τ = ⊥} ∪ {σ = ⊥}` is the a.e. limit of the
+martingale at `−∞` there. The two times need not be ordered. -/
 theorem Martingale.eLpNorm_stoppedPath_sub_stoppedPath_le (hf : Martingale f ℱ μ)
     (hτ : IsTwoSidedStoppingTime ℱ τ) (hσ : IsTwoSidedStoppingTime ℱ σ)
     (hu : ∀ᵐ ω ∂μ, τ ω = ⊥ ∨ σ ω = ⊥ → Tendsto (fun j ↦ f j ω) atBot (𝓝 (u ω)))
@@ -122,24 +125,24 @@ theorem Martingale.eLpNorm_stoppedPath_sub_stoppedPath_le (hf : Martingale f ℱ
         (hf.eLpNorm_stoppedPath_le hσ (hu.mono fun _ h h' ↦ h (.inr h')) hst hp)
     _ = 2 * eLpNorm (f t) p μ := (two_mul _).symm
 
-/-- Starting an integer-indexed martingale at a two-sided stopping time costs at most twice its
-terminal `Lᵖ` seminorm, `1 ≤ p ≤ ∞`, provided the value `u` used on `{σ = ⊥}` is the a.e. limit
-of the martingale at `−∞` there. -/
+/-- Starting a martingale indexed by a countable linear order at a two-sided stopping time costs
+at most twice its terminal `Lᵖ` seminorm, `1 ≤ p ≤ ∞`, provided the value `u` used on `{σ = ⊥}`
+is the a.e. limit of the martingale at `−∞` there. -/
 theorem Martingale.eLpNorm_sub_stoppedPath_le (hf : Martingale f ℱ μ)
     (hσ : IsTwoSidedStoppingTime ℱ σ)
     (hu : ∀ᵐ ω ∂μ, σ ω = ⊥ → Tendsto (fun j ↦ f j ω) atBot (𝓝 (u ω))) (hst : s ≤ t)
     (hp : 1 ≤ p) : eLpNorm (f s - stoppedPath σ u f s) p μ ≤ 2 * eLpNorm (f t) p μ := by
   -- Stopping at the constant time `s` leaves the value at time `s` unchanged.
-  have hs : stoppedPath (fun _ ↦ ((s : WithTop ℤ) : WithBot (WithTop ℤ))) u f s = f s :=
+  have hs : stoppedPath (fun _ ↦ ((s : WithTop ι) : WithBot (WithTop ι))) u f s = f s :=
     funext fun _ ↦ stoppedPath_of_le le_rfl
   simpa only [hs] using hf.eLpNorm_stoppedPath_sub_stoppedPath_le
-    (isTwoSidedStoppingTime_const ℱ ((s : WithTop ℤ) : WithBot (WithTop ℤ))) hσ
+    (isTwoSidedStoppingTime_const ℱ ((s : WithTop ι) : WithBot (WithTop ι))) hσ
     (hu.mono fun _ h h' ↦ h (h'.resolve_left WithBot.coe_ne_bot)) hst hp
 
-/-- Starting a stopped path of an integer-indexed martingale at a second two-sided stopping time
-costs at most twice the original terminal `Lᵖ` seminorm, `1 ≤ p ≤ ∞`, provided the value `u` used
-on `{τ = ⊥} ∪ {σ = ⊥}` is the a.e. limit of the martingale at `−∞` there. The two times need not
-be ordered. -/
+/-- Starting a stopped path of a martingale indexed by a countable linear order at a second
+two-sided stopping time costs at most twice the original terminal `Lᵖ` seminorm, `1 ≤ p ≤ ∞`,
+provided the value `u` used on `{τ = ⊥} ∪ {σ = ⊥}` is the a.e. limit of the martingale at `−∞`
+there. The two times need not be ordered. -/
 theorem Martingale.eLpNorm_stoppedPath_sub_stoppedPath_stoppedPath_le (hf : Martingale f ℱ μ)
     (hτ : IsTwoSidedStoppingTime ℱ τ) (hσ : IsTwoSidedStoppingTime ℱ σ)
     (hu : ∀ᵐ ω ∂μ, τ ω = ⊥ ∨ σ ω = ⊥ → Tendsto (fun j ↦ f j ω) atBot (𝓝 (u ω)))

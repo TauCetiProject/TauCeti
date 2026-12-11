@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.Martingale.Basic
 public import TauCeti.Probability.Martingale.StoppingNorm
 public import TauCeti.Probability.Process.Filtration.BackwardLimit
+import TauCeti.Probability.Martingale.OnCover
 
 /-!
 # Martingales stopped at times that may equal `−∞`
@@ -18,7 +19,8 @@ Stopping at `τ` needs a value on `{τ = ⊥}`; we use a supplied `u` to which `
 `j → −∞`, almost everywhere on `{τ = ⊥}`, and stop as in `TauCeti.stoppedPath`. Under this
 condition the stopped, started and started stopped paths obey the `Lᵖ` bounds of
 `MeasureTheory.Martingale.eLpNorm_stoppedPath_le` and its corollaries in
-`TauCeti.Probability.Martingale.StoppingNorm`, and this file shows that they are martingales.
+`TauCeti.Probability.Martingale.StoppingNorm`, and this file shows that the stopped path is a
+martingale when `u` is tail-measurable, and that in general these paths have martingale versions.
 
 * `MeasureTheory.Martingale.stoppedPath`: if `u` is moreover measurable for the tail σ-algebra,
   the stopped path is again a martingale.
@@ -64,27 +66,13 @@ protected theorem Martingale.stoppedPath (hf : Martingale f ℱ μ)
   have hint (k : ℤ) : Integrable (stoppedPath τ u f k) μ :=
     memLp_one_iff_integrable.1 (hf.memLp_stoppedPath hτ hu le_rfl le_rfl
       (memLp_one_iff_integrable.2 (hf.integrable k)))
-  refine ((hf.stronglyAdapted.stoppedPath hτ (to_countable _) hum).martingale_iff_setIntegral_eq
-    hint).2 ?_
-  intro j k hjk A hA
-  -- One step: the increment at `k + 1` is the increment of `f` on the `ℱ k`-measurable event
-  -- `{k + 1 ≤ τ}`, whose integral over `A ∈ ℱ k` vanishes by the martingale property of `f`.
-  have hstep (k : ℤ) (hA : MeasurableSet[ℱ k] A) :
-      ∫ ω in A, stoppedPath τ u f (k + 1) ω ∂μ = ∫ ω in A, stoppedPath τ u f k ω ∂μ := by
-    have hB := hτ.measurableSet_le_of_covBy (Order.covBy_add_one k)
-    have hinc (ω : Ω) : stoppedPath τ u f (k + 1) ω - stoppedPath τ u f k ω =
-        {ω | (((k + 1 : ℤ) : WithTop ℤ) : WithBot (WithTop ℤ)) ≤ τ ω}.indicator
-          (f (k + 1) - f k) ω :=
-      congrFun (stoppedPath_sub_stoppedPath_of_covBy (Order.covBy_add_one k)) ω
-    rw [← sub_eq_zero, ← integral_sub (hint _).integrableOn (hint _).integrableOn]
-    simp_rw [hinc]
-    rw [setIntegral_indicator (ℱ.le k _ hB)]
-    simp only [Pi.sub_apply]
-    rw [integral_sub (hf.integrable _).integrableOn (hf.integrable _).integrableOn,
-      ← hf.setIntegral_eq (Int.le_add_one le_rfl) (hA.inter hB), sub_self]
-  induction k, hjk using Int.leInduction with
-  | base => rfl
-  | succ n hjn ih => rw [hstep n (ℱ.mono hjn _ hA), ih]
+  -- Each increment is the increment of `f` on an event known one step earlier.
+  refine (martingaleOnCover_iff hint).1 (MartingaleOnCover.of_succ_sub
+    (hf.stronglyAdapted.stoppedPath hτ (to_countable _) hum)
+    (fun _ j _ ↦ (hint j).sigmaIntegrable) fun i ↦ ?_)
+  rw [stoppedPath_sub_stoppedPath_of_covBy (Order.covBy_succ i)]
+  simpa using (hf.martingaleOnCover.isRelativeCondExp_sub (Order.le_succ i)).indicator
+    (hτ.measurableSet_le_of_covBy (Order.covBy_succ i))
 
 /-- An integer-indexed martingale stopped at a two-sided stopping time, using its backward limit
 `limUnder atBot (f · ω)` as the value on `{τ = ⊥}`, is a martingale, provided that limit exists
