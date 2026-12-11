@@ -27,7 +27,10 @@ tangent representatives, the induced map is the tangent map of the ambient map, 
 point identified by the commuting square.
 
 When the ambient map `v : N → N'` carries an embedding `f : M → N` to an embedding `g : M → N'` of
-the same manifold, with invertible differential along `f`, the normal maps are equivalences
+the same manifold, the normal maps carry normal sections of `f` differentiable at a point to normal
+sections of `g` differentiable there, as soon as `v` is `C²`
+(`TauCeti.SmoothEmbedding.mdifferentiableAt_section_normalMap`). With invertible differential along
+`f`, the normal maps are equivalences
 (`TauCeti.SmoothEmbedding.normalSpaceEquivOfComp`) and form a diffeomorphism of normal bundles over
 the identity of `M` (`TauCeti.SmoothEmbedding.normalBundleDiffeomorphOfComp`). For a
 diffeomorphism `v`, a partial diffeomorphism `Θ` from the normal bundle of `g` to `N'`, such as a
@@ -210,6 +213,32 @@ theorem normalBundleMap_surjective :
   ⟨⟨q.proj, (f.normalSpaceEquivOfComp g hn hn' h q.proj (hvi q.proj)).symm q.snd⟩, by
     rw [normalBundleMap_apply, ← normalSpaceEquivOfComp_apply f g hn hn' h (hvi q.proj),
       ContinuousLinearEquiv.apply_symm_apply]⟩
+
+/-- **The normal maps of a square over the identity preserve differentiable sections.** Let
+`v ∘ f = g` for embeddings `f` and `g` of the same manifold and a `C²` map `v`. The normal maps
+induced by `dv` (`normalMap`) carry a normal section of `f` that is differentiable at `x` to a
+normal section of `g` that is differentiable at `x`. -/
+theorem mdifferentiableAt_section_normalMap [IsManifold I 2 M] [IsManifold J 2 N]
+    [IsManifold J' 2 N'] (hfn : 2 ≤ n) (hgn : 2 ≤ n')
+    (hdim : Module.finrank 𝕜 P = Module.finrank 𝕜 V - Module.finrank 𝕜 E)
+    (hdim' : Module.finrank 𝕜 P' = Module.finrank 𝕜 V' - Module.finrank 𝕜 E)
+    (hv : ContMDiff J J' 2 v) {ν : Π x, f.isImmersion.NormalSpace x hn} {x : M}
+    (hν : letI := f.normalSpaceFiberBundle hn hdim
+      MDifferentiableAt I (I.prod 𝓘(𝕜, P)) (fun y ↦ TotalSpace.mk' P y (ν y)) x) :
+    letI := g.normalSpaceFiberBundle hn' hdim'
+    MDifferentiableAt I (I.prod 𝓘(𝕜, P')) (fun y ↦ TotalSpace.mk' P' y
+      (f.normalMap g (u := fun y ↦ y) hn hn' (.of_eq h) (ν y))) x := by
+  have : IsManifold I (1 + 1) M := by rwa [one_add_one_eq_two]
+  have : IsManifold J (1 + 1) N := by rwa [one_add_one_eq_two]
+  have : IsManifold J' (1 + 1) N' := by rwa [one_add_one_eq_two]
+  let := f.normalSpaceFiberBundle hn hdim
+  let := g.normalSpaceFiberBundle hn' hdim'
+  have hmap := f.contMDiff_normalBundleMap (P := P) (P' := P') (r := 1) g hn hn'
+    (by rwa [one_add_one_eq_two]) (by rwa [one_add_one_eq_two]) hdim hdim' (u := fun y ↦ y)
+    (by rwa [one_add_one_eq_two]) h
+  convert (hmap.mdifferentiableAt one_ne_zero).comp x hν using 1
+  funext y
+  exact (normalBundleMap_apply f g hn hn' h (TotalSpace.mk' P y (ν y))).symm
 
 /-! ### Normal bundles along an ambient map with invertible differential -/
 
