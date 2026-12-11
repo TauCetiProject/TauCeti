@@ -13,6 +13,7 @@ public import TauCeti.NumberTheory.ModularForms.Newforms.Fields
 public import TauCeti.NumberTheory.ModularForms.Newforms.Galois.Conjugate
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.FieldTheory.PrimitiveElement
+import TauCeti.NumberTheory.ModularForms.LevelOne.Newform
 import TauCeti.FieldTheory.IntermediateField.ScalarTower
 import TauCeti.FieldTheory.IsAlgClosed.AlgebraicEmbedding
 import TauCeti.NumberTheory.ModularForms.Newforms.NumberField
@@ -269,6 +270,17 @@ theorem natCard_orbit (f : Newform N k) :
     Nat.card (MulAction.orbit (ℂ ≃ₐ[ℚ] ℂ) f) = finrank ℚ (CoefficientField f) := by
   rw [Nat.card_congr (orbitEquivAlgHom f (CoefficientField_def f)), Nat.card_eq_fintype_card,
     AlgHom.card]
+
+/-- `Δ` has `K_f = ℚ`: every automorphism of `ℂ` fixes it, the identity being the only embedding
+of `K_f`, and its Galois orbit has `[K_f : ℚ] = 1` element. -/
+example : CoefficientField discriminantNewform = ⊥ ∧
+    (∀ σ : ℂ ≃ₐ[ℚ] ℂ, σ • discriminantNewform = discriminantNewform) ∧
+    Nat.card (MulAction.orbit (ℂ ≃ₐ[ℚ] ℂ) discriminantNewform) = 1 := by
+  have hcard : Nat.card (MulAction.orbit (ℂ ≃ₐ[ℚ] ℂ) discriminantNewform) = 1 :=
+    Nat.card_eq_one_iff_unique.mpr ⟨⟨fun g g' ↦ Subtype.ext ((eq_discriminantNewform _).trans
+      (eq_discriminantNewform _).symm)⟩, ⟨⟨_, MulAction.mem_orbit_self _⟩⟩⟩
+  refine ⟨?_, fun σ ↦ eq_discriminantNewform _, hcard⟩
+  rw [← IntermediateField.finrank_eq_one_iff, ← natCard_orbit, hcard]
 
 /-- **Relative orbit cardinality.** The orbit of a newform `f` of nebentypus `χ` under the
 automorphisms of `ℂ` fixing the character field `ℚ(χ)` has `[K_f : ℚ(χ)]` elements. -/

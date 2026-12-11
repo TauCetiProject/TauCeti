@@ -112,8 +112,7 @@ example (c : ℂ) (h₁ : 1 * 1 ∣ 2) (h₂ : 2 * 1 ∣ 2) {F : CuspForm ((Gamm
       qExpansion_levelRaise_one_discriminantNewform_coeff,
       qExpansion_levelRaise_discriminantNewform_coeff] at hlin
   have hc₁ : (qExpansion 1 F).coeff 1 = 1 := by
-    rw [hcoeff, ite_eq_right (show ¬ 2 ∣ 1 by decide), mul_zero, add_zero,
-      ModularForm.discriminant_qExpansion_coeff_one]
+    simp [hcoeff, ModularForm.discriminant_qExpansion_coeff_one]
   have hF0 : F ≠ 0 := fun h0 ↦ zero_ne_one <| by
     rwa [← CuspForm.qExpansionCoeffₗ_apply one_pos (one_mem_strictPeriods_Gamma1_map 2), h0,
       map_zero] at hc₁
@@ -130,8 +129,7 @@ example (c : ℂ) (h₁ : 1 * 1 ∣ 2) (h₂ : 2 * 1 ∣ 2) {F : CuspForm ((Gamm
       Newform.conductor_toEigenformAwayFromLevel]
   · rw [EigenformAwayFromLevel.coe_primitiveAssociate_ofMemSpanLevelRaise,
       Newform.coe_primitiveAssociate_toEigenformAwayFromLevel, coe_discriminantNewform]
-  · rw [hcoeff, ite_eq_left (dvd_refl 2), Nat.div_self two_pos,
-      ModularForm.discriminant_qExpansion_coeff_two, ModularForm.discriminant_qExpansion_coeff_one,
-      mul_one]
+  · simp [hcoeff, ModularForm.discriminant_qExpansion_coeff_two,
+      ModularForm.discriminant_qExpansion_coeff_one]
 
 end HeckeRing.GL2

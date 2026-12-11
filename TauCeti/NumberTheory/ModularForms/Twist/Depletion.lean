@@ -170,11 +170,9 @@ example (hNL : 1 * 2 ∣ 4) (hML : 2 * 2 ∣ 4) :
     (qExpansion 1 (CuspForm.depletion 2 hNL hML discriminantNewform.toCuspForm)).coeff 3 =
       252 := by
   refine ⟨CuspForm.coe_twist_one_eq_coe_depletion Nat.prime_two hNL hML hNL hML _, ?_, ?_, ?_⟩
-  · rw [CuspForm.qExpansion_depletion_coeff, ite_eq_right (show ¬ 2 ∣ 1 by decide),
-      coe_discriminantNewform, ModularForm.discriminant_qExpansion_coeff_one]
-  · rw [CuspForm.qExpansion_depletion_coeff, ite_eq_left (dvd_refl 2)]
-  · rw [CuspForm.qExpansion_depletion_coeff, ite_eq_right (show ¬ 2 ∣ 3 by decide),
-      coe_discriminantNewform, ModularForm.discriminant_qExpansion_coeff_three]
+  · simp [ModularForm.discriminant_qExpansion_coeff_one]
+  · simp
+  · simp [ModularForm.discriminant_qExpansion_coeff_three]
 
 /-- A quadratic character `ψ` has `ψ² = 1` on units, but the raw double twist `(f ⊗ ψ) ⊗ ψ` still
 deletes the coefficients at the indices not prime to the modulus of `ψ`, the primes dividing it

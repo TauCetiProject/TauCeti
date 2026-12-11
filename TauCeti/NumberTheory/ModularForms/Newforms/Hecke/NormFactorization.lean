@@ -12,7 +12,6 @@ import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.FieldTheory.KummerPolynomial
 import Mathlib.NumberTheory.Real.Irrational
 import TauCeti.Algebra.GroupAction.OrbitRelQuotient.BigOperators
-import TauCeti.NumberTheory.ModularForms.LevelOne.Newform
 import TauCeti.NumberTheory.ModularForms.Newforms.OrthogonalBasis
 import TauCeti.RingTheory.Norm.Charpoly.Embeddings
 
@@ -166,17 +165,6 @@ theorem prod_charpoly_heckeTCuspNewCharEnd_eq_prod_map_charpoly_lmul
   exact ⟨And.right, fun h ↦ ⟨h ▸ hψ, h⟩⟩
 
 /-! ### Checks -/
-
-/-- `Δ` has `K_f = ℚ`: every automorphism of `ℂ` fixes it, the identity being the only embedding
-of `K_f`, and its Galois orbit has `[K_f : ℚ] = 1` element. -/
-example : CoefficientField discriminantNewform = ⊥ ∧
-    (∀ σ : ℂ ≃ₐ[ℚ] ℂ, σ • discriminantNewform = discriminantNewform) ∧
-    Nat.card (MulAction.orbit (ℂ ≃ₐ[ℚ] ℂ) discriminantNewform) = 1 := by
-  have hcard : Nat.card (MulAction.orbit (ℂ ≃ₐ[ℚ] ℂ) discriminantNewform) = 1 :=
-    Nat.card_eq_one_iff_unique.mpr ⟨⟨fun g g' ↦ Subtype.ext ((eq_discriminantNewform _).trans
-      (eq_discriminantNewform _).symm)⟩, ⟨⟨_, MulAction.mem_orbit_self _⟩⟩⟩
-  refine ⟨?_, fun σ ↦ eq_discriminantNewform _, hcard⟩
-  rw [← IntermediateField.finrank_eq_one_iff, ← natCard_orbit, hcard]
 
 /-- In a quadratic coefficient field, `a = √2` has norm factor `N_{K_f/ℚ}(X - a) = X² - 2`, whose
 roots `±√2` are the images of `a` under the two embeddings of `K_f` into `ℂ`. -/
