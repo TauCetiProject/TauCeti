@@ -19,6 +19,8 @@ topological properties, and that continuity of a `1`-cocycle is decided at the i
 
 * `groupCohomology.isClosed_zeroLocus`: the zero locus of a continuous `1`-cocycle with values
   in a `T1` space is closed.
+* `groupCohomology.topologicalClosure_le_zeroLocus`: a continuous `1`-cocycle with values in a
+  `T1` space that vanishes on a subgroup vanishes on its closure.
 * `groupCohomology.eq_zero_of_eqOn_zero_of_topologicalClosure_closure_eq_top`: a continuous
   `1`-cocycle with values in a `T1` space that vanishes on a set whose generated subgroup is
   dense vanishes everywhere.
@@ -40,6 +42,13 @@ theorem isClosed_zeroLocus {f : G → M} (hf : IsCocycle₁ f) (hc : Continuous 
     IsClosed (zeroLocus hf : Set G) := by
   rw [coe_zeroLocus]
   exact isClosed_singleton.preimage hc
+
+/-- The zero locus of a continuous `1`-cocycle with values in a `T1` space contains the closure
+of every subgroup that it contains. -/
+theorem topologicalClosure_le_zeroLocus [IsTopologicalGroup G] {f : G → M} (hf : IsCocycle₁ f)
+    (hc : Continuous f) {H : Subgroup G} (hH : H ≤ zeroLocus hf) :
+    H.topologicalClosure ≤ zeroLocus hf :=
+  Subgroup.topologicalClosure_minimal _ hH (isClosed_zeroLocus hf hc)
 
 /-- **A continuous `1`-cocycle vanishing on a topological generating set vanishes.** A continuous
 `1`-cocycle with values in a `T1` space that vanishes on a set `s` whose generated subgroup is
