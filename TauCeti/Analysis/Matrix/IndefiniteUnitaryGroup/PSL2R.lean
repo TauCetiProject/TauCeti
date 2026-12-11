@@ -93,10 +93,9 @@ theorem exists_eq_scalarHom_mul_cayleyHom (g : indefiniteUnitaryGroup (Fin 1) (F
       Subtype.coe_mk _ _⟩
   obtain ⟨M, hM⟩ := exists_cayleyHom_eq_of_det_eq_one
     (g := unitaryGroupOf.scalarHom (indefiniteDiagonal (Fin 1) (Fin 1) ℂ) (star u) * g) <| by
-      rw [Subgroup.coe_mul, Units.val_mul, unitaryGroupOf.val_scalarHom, det_mul, scalar_apply,
-        det_diagonal, Finset.prod_const, Finset.card_univ, hμ, Unitary.coe_star]
-      simp only [Fintype.card_sum, Fintype.card_unique, Nat.reduceAdd]
-      linear_combination (star (u : ℂ) * u + 1) * Unitary.coe_star_mul_self u
+      have hu : starRingEnd ℂ (u : ℂ) * u = 1 := Unitary.coe_star_mul_self u
+      simp [unitaryGroupOf.val_scalarHom, det_mul, hμ]
+      linear_combination (starRingEnd ℂ (u : ℂ) * u + 1) * hu
   exact ⟨u, M, by rw [hM, ← mul_assoc, ← map_mul, Unitary.mul_star_self, map_one, one_mul]⟩
 
 /-- `cayleyHom` followed by the quotient map onto `PU(1, 1)` is surjective. -/
@@ -169,8 +168,7 @@ theorem _root_.Matrix.SpecialLinearGroup.cayleyHom_mulVec_sumElim (M : SL(2, ℝ
         Sum.elim (fun _ => ((M • z : ℍ) : ℂ) + I) (fun _ => ((M • z : ℍ) : ℂ) - I) := by
   have hz : (z : ℂ) + I ≠ 0 := add_I_ne_zero_of_im_nonneg z.im_pos.le
   have hden : denom (SpecialLinearGroup.mapGL ℝ M) z = ((M 1 0 : ℝ) : ℂ) * z + (M 1 1 : ℝ) := by
-    simp only [denom, Fin.isValue, SpecialLinearGroup.mapGL_coe_matrix, Algebra.algebraMap_self,
-      SpecialLinearGroup.map_id, MonoidHom.id_apply]
+    simp [denom]
   have hd : (z : ℂ) * (M 1 0 : ℝ) + (M 1 1 : ℝ) ≠ 0 := mul_comm (z : ℂ) _ ▸ hden ▸ denom_ne_zero _ z
   rw [hden, SpecialLinearGroup.coe_cayleyHom_apply, reindex_finSumFinEquiv_symm_eq_fromBlocks,
     coe_cayleyMatrix_inv, coe_cayleyMatrix, ← mulVec_mulVec, ← mulVec_mulVec,

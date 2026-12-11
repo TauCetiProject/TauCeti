@@ -44,10 +44,13 @@ theorem SpecialLinearGroup.toGL_map_mem_unitaryGroupOf_smul_J (c : ℂ)
   -- For a real matrix `Nᴴ = Nᵀ`, and `Nᵀ J N = det N • J` in rank two.
   have hdet : ((N : Matrix (l ⊕ l) (l ⊕ l) ℝ).map (algebraMap ℝ ℂ)).det = 1 := by
     rw [← RingHom.mapMatrix_apply, ← RingHom.map_det, N.det_coe, map_one]
-  rw [mem_unitaryGroupOf_iff, SpecialLinearGroup.coe_GL_coe_matrix,
-    SpecialLinearGroup.map_apply_coe, star_eq_conjTranspose,
-    ← conjTranspose_map _ fun _ => by simp, conjTranspose_eq_transpose_of_trivial, transpose_map,
-    Matrix.mul_smul, Matrix.smul_mul, transpose_mul_J_mul_eq_det_smul, hdet, one_smul]
+  have hstar : star ((N : Matrix (l ⊕ l) (l ⊕ l) ℝ).map (algebraMap ℝ ℂ)) =
+      ((N : Matrix (l ⊕ l) (l ⊕ l) ℝ).map (algebraMap ℝ ℂ))ᵀ := by
+    ext i j
+    simp
+  simp only [mem_unitaryGroupOf_iff, SpecialLinearGroup.coe_GL_coe_matrix,
+    SpecialLinearGroup.map_apply_coe, hstar, Matrix.mul_smul, Matrix.smul_mul]
+  rw [transpose_mul_J_mul_eq_det_smul, hdet, one_smul]
 
 /-- **An element of `unitaryGroupOf (c • J)` of determinant one is real**: for `c ≠ 0` and a
 singleton `l`, such an element is the image of a real matrix of determinant one. -/
