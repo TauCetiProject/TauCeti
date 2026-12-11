@@ -38,7 +38,8 @@ Further finger moves in the new diagram, along the new segments, which carry the
 `-a(P)` (`TauCeti.BorderedHeegaardRegionSystem.PeriodicTransport.alphaBoundary_fingerMove_equiv`),
 raise the multiplicity one step at a time: in a diagram in which the `α`-segment of a finger has
 coefficient `-a(P)`, a finger across a `β`-arc beyond which `P` has multiplicity `p(P) + k a(P)`
-has a tip of multiplicity `p(P) + (k + 1) a(P)` (in the namespace
+has a tip of multiplicity `p(P) + (k + 1) a(P)` (in
+`TauCeti.LowDimTopology.Bordered.Periodic.Transport`, in the namespace
 `TauCeti.BorderedHeegaardRegionSystem.PeriodicTransport`, `fingerMove_equiv_inr_one_eq_add_mul`,
 and `fingerMove_provincialEquiv_inr_one_eq_add_mul` for the provincial periodic domains). These are
 the regions `p(P) + N a(P)` of the criteria; reversing the curves of `s` back at the end of the
@@ -60,9 +61,8 @@ In the namespace `TauCeti.BorderedHeegaardRegionSystem.PeriodicTransport`:
   the transported periodic domains change sign.
 * `reverseAlpha_fingerMove_equiv_inr_one`: the tip of a finger into the region to the right of an
   `α`-segment.
-* `fingerMove_equiv_inr_one_eq_add_mul`, `fingerMove_provincialEquiv_inr_one_eq_add_mul`,
-  `reverseAlpha_fingerMove_equiv_inr_one_eq_add_mul` and
-  `reverseAlpha_fingerMove_provincialEquiv_inr_one_eq_add_mul`: one step of winding upwards.
+* `reverseAlpha_fingerMove_equiv_inr_one_eq_add_mul` and
+  `reverseAlpha_fingerMove_provincialEquiv_inr_one_eq_add_mul`: the first step of winding upwards.
 
 ## References
 
@@ -90,38 +90,6 @@ variable {g g' n : ℕ} {Arc : Type u} {AlphaCircle : Type v} {Point : Type w} {
   {Arc' : Type u'} {AlphaCircle' : Type v'} {Point' : Type w'} {Region' : Type r'}
   {H : BorderedHeegaardRegionSystem g n Arc AlphaCircle Point Region}
   {H' : BorderedHeegaardRegionSystem g' n Arc' AlphaCircle' Point' Region'}
-
-section Winding
-
-variable [DecidableEq Point'] [DecidableEq Arc'] {F : FingerPath Point' Arc' n}
-  (T : PeriodicTransport H H') (hF : H'.IsFingerPath F)
-
-/-- **One step of winding upwards.** If the `α`-segment of a finger has coefficient `-a(P)` in the
-boundary of a transported periodic domain `P`, which has multiplicity `p(P) + k a(P)` on the region
-beyond the `β`-arc of the finger, then after the finger move it has multiplicity
-`p(P) + (k + 1) a(P)` on the tip of the finger. -/
-theorem fingerMove_equiv_inr_one_eq_add_mul {p a : H.periodicDomains →+ ℤ} {k : ℤ}
-    (hp : ∀ P, (T.equiv P : Region' → ℤ) (H'.betaLeft F.betaStart) = p P + k * a P)
-    (ha : ∀ P, H'.alphaBoundary (T.equiv P) F.alphaStart = -a P) (P : H.periodicDomains) :
-    ((T.fingerMove hF).equiv P : Region' ⊕ Fin 2 → ℤ) (.inr 1) = p P + (k + 1) * a P := by
-  rw [fingerMove_equiv_inr_one, hp, ha]
-  ring
-
-/-- **One step of winding upwards, for provincial periodic domains.** If the `α`-segment of a
-finger has coefficient `-a(P)` in the boundary of a transported provincial periodic domain `P`,
-which has multiplicity `p(P) + k a(P)` on the region beyond the `β`-arc of the finger, then after
-the finger move it has multiplicity `p(P) + (k + 1) a(P)` on the tip of the finger. -/
-theorem fingerMove_provincialEquiv_inr_one_eq_add_mul {p a : H.provincialPeriodicDomains →+ ℤ}
-    {k : ℤ}
-    (hp : ∀ P, (T.provincialEquiv P : Region' → ℤ) (H'.betaLeft F.betaStart) = p P + k * a P)
-    (ha : ∀ P, H'.alphaBoundary (T.provincialEquiv P) F.alphaStart = -a P)
-    (P : H.provincialPeriodicDomains) :
-    ((T.fingerMove hF).provincialEquiv P : Region' ⊕ Fin 2 → ℤ) (.inr 1) =
-      p P + (k + 1) * a P := by
-  rw [coe_provincialEquiv_apply, fingerMove_equiv_inr_one, ← coe_provincialEquiv_apply, hp, ha]
-  ring
-
-end Winding
 
 section ReverseAlpha
 
