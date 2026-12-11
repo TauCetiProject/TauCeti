@@ -5,30 +5,32 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Polynomial.Bernstein.Basis
 public import TauCeti.Algebra.Polynomial.Coeff.SignVariations
+public import TauCeti.Algebra.Polynomial.Homogenize.Substitution
 
 /-!
 # Descartes' rule of signs on an interval
 
-For a polynomial `f` of degree `n` over an ordered ring and `a, b` in it, the *Descartes bound*
-`V_{a,b}(f)` is the number of sign variations of the coefficients of
-`(y + 1) ^ n f((b y + a) / (y + 1))`, the homogeneous substitution `Polynomial.homogSubst` of
-degree `n` along `!![b, a; 1, 1]`. When `a < b`, the Möbius map `y ↦ (b y + a) / (y + 1)` is an
-increasing bijection from `(0, ∞)` onto `(a, b)`, so Descartes' rule of signs for the transformed
-polynomial bounds the number of roots of `f` in `(a, b)`.
+For a polynomial `f` of degree `n` over a linearly ordered commutative semiring and `a, b` in it,
+the *Descartes bound* `V_{a,b}(f)` is the number of sign variations of the coefficients of the
+homogeneous substitution `Polynomial.homogSubst` of degree `n` along `!![b, a; 1, 1]`, the
+polynomial `∑ᵢ fᵢ (b y + a) ^ i (y + 1) ^ (n - i)`. Over a field this is
+`(y + 1) ^ n f((b y + a) / (y + 1))` wherever `y + 1 ≠ 0`. Over an ordered field and for `a < b`,
+the Möbius map `y ↦ (b y + a) / (y + 1)` is an increasing bijection from `(0, ∞)` onto `(a, b)`,
+so Descartes' rule of signs for the transformed polynomial bounds the number of roots of `f` in
+`(a, b)`.
 
-Over an ordered field and for `a ≠ b`, the substitution sends the Bernstein polynomial of index
-`i` to `C(n, i) yⁱ`, so `V_{a,b}(f)` is the number of sign variations of the Bernstein
-coefficients of `f` on `[a, b]`.
+Root counts are taken in the multiset `Polynomial.roots`, with multiplicity; it is empty for the
+zero polynomial, so every count below is zero there. The reading of `V_{a,b}(f)` through the
+Bernstein coefficients of `f` on `[a, b]` is
+`Polynomial.intervalSignVariations_eq_signVariations_of_eq_sum`, in
+`TauCeti.RingTheory.Polynomial.Bernstein.Interval`.
 
 ## Main definitions and results
 
 * `Polynomial.intervalSignVariations f a b`: the Descartes bound `V_{a,b}(f)`.
-* `Polynomial.intervalSignVariations_eq_signVariations_of_eq_sum`: `V_{a,b}(f)` is the number of
-  sign variations of the Bernstein coefficients of `f` of degree `natDegree f` on `[a, b]`.
-* `Polynomial.countP_pos_roots_homogSubst`: for `a ≤ b`, the positive roots of the transformed
-  polynomial, counted with multiplicity, are as many as the roots of `f` in `(a, b)`.
+* `Polynomial.countP_pos_roots_homogSubst`: for `a ≤ b`, the positive entries of the roots of the
+  transformed polynomial, counted with multiplicity, are as many as the roots of `f` in `(a, b)`.
 * `Polynomial.countP_roots_Ioo_le_intervalSignVariations`: **Descartes' rule of signs on an
   interval**, the number of roots of `f` in `(a, b)`, counted with multiplicity, is at most
   `V_{a,b}(f)`.
@@ -43,8 +45,6 @@ coefficients of `f` on `[a, b]`.
 
 public section
 
-open TauCeti.Polynomial
-
 namespace Polynomial
 
 section CommSemiring
@@ -52,8 +52,9 @@ section CommSemiring
 variable {R : Type*} [CommSemiring R] [LinearOrder R]
 
 /-- The *Descartes bound* `V_{a,b}(f)` of a polynomial `f` of degree `n` on the interval with
-endpoints `a` and `b`: the number of sign variations of the coefficients of
-`(y + 1) ^ n f((b y + a) / (y + 1))`, the substitution of degree `n` along `!![b, a; 1, 1]`. -/
+endpoints `a` and `b`: the number of sign variations of the coefficients of the substitution of
+degree `n` along `!![b, a; 1, 1]`, the polynomial `∑ᵢ fᵢ (b y + a) ^ i (y + 1) ^ (n - i)`. Over a
+field it is `(y + 1) ^ n f((b y + a) / (y + 1))` wherever `y + 1 ≠ 0`. -/
 noncomputable def intervalSignVariations (f : R[X]) (a b : R) : ℕ :=
   (f.homogSubst f.natDegree !![b, a; 1, 1]).signVariations
 
@@ -77,38 +78,15 @@ end CommSemiring
 
 /-- Removing a linear factor `X - r` removes the affine factor `(b - r) X + (a - r)` from the
 transform along `!![b, a; 1, 1]`. -/
-private theorem X_sub_C_mul_homogSubst_interval {R : Type*} [CommRing R] [IsDomain R] {g : R[X]}
-    (hg : g ≠ 0) (r a b : R) :
+private theorem X_sub_C_mul_homogSubst_interval {R : Type*} [CommRing R] (g : R[X]) (r a b : R) :
     ((X - C r) * g).homogSubst ((X - C r) * g).natDegree !![b, a; 1, 1] =
       (C (b - r) * X + C (a - r)) * g.homogSubst g.natDegree !![b, a; 1, 1] := by
-  rw [X_sub_C_mul_homogSubst hg]
+  rw [X_sub_C_mul_homogSubst]
   simp
 
 section OrderedField
 
 variable {K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K]
-
-/-- **Bernstein coefficients and the Descartes bound.** For `a ≠ b`, in either order, `V_{a,b}(f)`
-is the number of sign variations of the Bernstein coefficients of `f` of degree `natDegree f` on
-`[a, b]`. -/
-theorem intervalSignVariations_eq_signVariations_of_eq_sum (f : K[X]) {a b : K} (hab : a ≠ b)
-    (c : ℕ → K)
-    (hc : f = ∑ i ∈ Finset.range (f.natDegree + 1), C (c i) * bernsteinBasis f.natDegree a b i) :
-    intervalSignVariations f a b = ((List.range (f.natDegree + 1)).map c).signVariations := by
-  set n := f.natDegree
-  have hT : f.homogSubst n !![b, a; 1, 1] =
-      ∑ i ∈ Finset.range (n + 1), C (c i * n.choose i) * X ^ i := by
-    conv_lhs => rw [hc]
-    exact homogSubst_sum_bernsteinBasis _ n hab c id
-  rw [intervalSignVariations_def,
-    signVariations_eq_signVariations_map_coeff_range (natDegree_homogSubst_le f n _)]
-  refine List.signVariations_congr ?_
-  simp only [List.map_map]
-  refine List.map_congr_left fun i hi => ?_
-  have hi : i < n + 1 := List.mem_range.mp hi
-  have hchoose : (0 : K) < n.choose i := Nat.cast_pos.mpr (Nat.choose_pos (by omega))
-  simp only [Function.comp_apply, hT, finsetSum_coeff, coeff_C_mul_X_pow,
-    Finset.sum_ite_eq, Finset.mem_range, hi, ite_true, sign_mul, sign_pos hchoose, mul_one]
 
 /-- A positive root `y` of `(y + 1) ^ n f((b y + a) / (y + 1))`, `n = natDegree f`, gives the root
 `(b y + a) / (y + 1)` of `f`. -/
@@ -144,7 +122,8 @@ private theorem countP_pos_roots_affine {a b : K} (hab : a < b) (r : K) :
     zero_add]
   exact if_congr key rfl rfl
 
-/-- For `a = b` the transform `f(a) (y + 1) ^ n` has no positive root. -/
+/-- For `a = b` the transform is `f(a) (y + 1) ^ n`, whose multiset of roots has no positive
+entries; it is empty when the transform is zero. -/
 private theorem countP_pos_roots_homogSubst_self (f : K[X]) (a : K) :
     (f.homogSubst f.natDegree !![a, a; 1, 1]).roots.countP (0 < ·) = 0 := by
   refine Multiset.countP_eq_zero.mpr fun y hy hy0 => ?_
@@ -152,13 +131,11 @@ private theorem countP_pos_roots_homogSubst_self (f : K[X]) (a : K) :
   have hr := isRoot_of_isRoot_homogSubst hy0 hT.2
   rw [show (a * y + a) / (y + 1) = a by field_simp] at hr
   obtain ⟨g, rfl⟩ := dvd_iff_isRoot.mpr hr
-  have hg : g ≠ 0 := by
-    rintro rfl
-    simp at hT
-  exact hT.1 (by rw [X_sub_C_mul_homogSubst_interval hg]; simp)
+  exact hT.1 (by rw [X_sub_C_mul_homogSubst_interval]; simp)
 
-/-- For `a ≤ b`, the positive roots of `(y + 1) ^ n f((b y + a) / (y + 1))`, `n = natDegree f`,
-counted with multiplicity, are as many as the roots of `f` in `(a, b)`. -/
+/-- For `a ≤ b`, the positive entries of the roots of `(y + 1) ^ n f((b y + a) / (y + 1))`,
+`n = natDegree f`, counted with multiplicity, are as many as the roots of `f` in `(a, b)`. Both
+counts are zero when `f = 0`, whose multiset of roots is empty. -/
 theorem countP_pos_roots_homogSubst (f : K[X]) {a b : K} (hab : a ≤ b) :
     (f.homogSubst f.natDegree !![b, a; 1, 1]).roots.countP (0 < ·) =
       f.roots.countP (fun x => a < x ∧ x < b) := by
@@ -187,7 +164,7 @@ theorem countP_pos_roots_homogSubst (f : K[X]) {a b : K} (hab : a ≤ b) :
       have h0 := congrArg (fun p => p.coeff 0) h
       simp at h1 h0
       linarith
-    rw [← hn, X_sub_C_mul_homogSubst_interval hg, roots_mul (mul_ne_zero hL hTg),
+    rw [← hn, X_sub_C_mul_homogSubst_interval, roots_mul (mul_ne_zero hL hTg),
       Multiset.countP_add, ih _ hdeg g rfl, roots_mul hf0, roots_X_sub_C, Multiset.countP_add,
       countP_pos_roots_affine hab]
   · -- Without roots in `K`, neither side counts anything.
@@ -197,12 +174,16 @@ theorem countP_pos_roots_homogSubst (f : K[X]) {a b : K} (hab : a ≤ b) :
     exact Multiset.countP_eq_zero.mpr fun y hy hy0 =>
       hroot _ (isRoot_of_isRoot_homogSubst hy0 (isRoot_of_mem_roots hy))
 
-/-- **Descartes' rule of signs on an interval.** Over an ordered field and for `a ≤ b`, the number
-of roots of `f` in `(a, b)`, counted with multiplicity, is at most `V_{a,b}(f)`. -/
-theorem countP_roots_Ioo_le_intervalSignVariations (f : K[X]) {a b : K} (hab : a ≤ b) :
+/-- **Descartes' rule of signs on an interval.** Over an ordered field, the number of roots of `f`
+in `(a, b)`, counted with multiplicity in `Polynomial.roots`, is at most `V_{a,b}(f)`. For `b < a`
+the interval is empty and the bound is trivial. -/
+theorem countP_roots_Ioo_le_intervalSignVariations (f : K[X]) (a b : K) :
     f.roots.countP (fun x => a < x ∧ x < b) ≤ intervalSignVariations f a b := by
-  rw [← countP_pos_roots_homogSubst f hab]
-  exact roots_countP_pos_le_signVariations _
+  rcases le_or_gt a b with hab | hba
+  · rw [← countP_pos_roots_homogSubst f hab]
+    exact roots_countP_pos_le_signVariations _
+  · rw [Multiset.countP_eq_zero.mpr fun x _ h => lt_asymm (h.1.trans h.2) hba]
+    exact Nat.zero_le _
 
 end OrderedField
 

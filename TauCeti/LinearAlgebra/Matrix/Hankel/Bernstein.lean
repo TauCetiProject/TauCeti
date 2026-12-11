@@ -8,7 +8,7 @@ module
 public import Mathlib.RingTheory.Polynomial.Bernstein
 public import TauCeti.LinearAlgebra.Matrix.Hankel
 import Mathlib.Tactic.Ring
-import TauCeti.RingTheory.Polynomial.Bernstein
+import TauCeti.RingTheory.Polynomial.Bernstein.Basic
 
 /-!
 # The Riesz functional on Bernstein polynomials

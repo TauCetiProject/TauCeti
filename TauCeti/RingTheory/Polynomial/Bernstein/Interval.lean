@@ -6,24 +6,28 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Polynomial.Bernstein
-public import TauCeti.Algebra.Polynomial.Homogenize.Substitution
+public import TauCeti.Algebra.Polynomial.Coeff.IntervalSignVariations
 
 /-!
 # The Bernstein basis of an interval
 
 For `a ≠ b` in a field `K`, the Bernstein polynomials of degree `n` for the interval `[a, b]` are
 `C(n, i) (X - a) ^ i (b - X) ^ (n - i) / (b - a) ^ n` for `i ≤ n`. They are Mathlib's
-`bernsteinPolynomial K n i` composed with the affine map `(X - a) / (b - a)` sending `[a, b]` to
-`[0, 1]`, and in characteristic zero they form a basis of the polynomials of degree at most `n`.
-The coefficients of a polynomial in this basis are its *Bernstein coefficients* on `[a, b]`; their
-sign variations bound the number of roots in `(a, b)`, which is what makes them the basic tool of
-real root isolation by bisection.
+`bernsteinPolynomial K n i` composed with the affine map `(X - a) / (b - a)`, which sends `a` to
+`0` and `b` to `1` (and, over an ordered field with `a < b`, the interval `[a, b]` onto `[0, 1]`),
+and in characteristic zero they form a basis of the polynomials of degree at most `n`. The
+coefficients of a polynomial in this basis are its *Bernstein coefficients* on `[a, b]`; over an
+ordered field their sign variations bound the number of roots in `(a, b)`, counted with
+multiplicity in `Polynomial.roots`, which is what makes them the basic tool of real root isolation
+by bisection.
 
-The Möbius map `y ↦ (b y + a) / (y + 1)` sends `(0, ∞)` onto `(a, b)` when `a < b`. Its action on
-polynomials of degree at most `n`, `p ↦ (y + 1) ^ n p((b y + a) / (y + 1))`, is the homogeneous
-substitution `Polynomial.homogSubst` of degree `n` along the matrix `!![b, a; 1, 1]`, and it sends
-the Bernstein polynomial of index `i` to `C(n, i) yⁱ` (`homogSubst_bernsteinBasis`). Since this
-action is injective when `a ≠ b`, the Bernstein coefficients exist and are unique.
+The homogeneous substitution `Polynomial.homogSubst` of degree `n` along the matrix
+`!![b, a; 1, 1]` sends `p` to `∑ᵢ pᵢ (b y + a) ^ i (y + 1) ^ (n - i)`, which is
+`(y + 1) ^ n p((b y + a) / (y + 1))` wherever `y + 1 ≠ 0`. For `a ≠ b` it sends the Bernstein
+polynomial of index `i` to `C(n, i) yⁱ` (`homogSubst_bernsteinBasis`). For `a ≠ b` the matrix is
+invertible, so the substitution is injective on polynomials of degree at most `n`; in
+characteristic zero the binomial coefficients `C(n, i)`, `i ≤ n`, are moreover nonzero, so the
+Bernstein coefficients exist and are unique.
 
 ## Main definitions and results
 
@@ -31,15 +35,19 @@ action is injective when `a ≠ b`, the Bernstein coefficients exist and are uni
   `i` for the interval `[a, b]`.
 * `TauCeti.Polynomial.bernsteinBasis_eq_comp`: for `a ≠ b` it is `bernsteinPolynomial K n i`
   composed with `(X - a) / (b - a)`.
-* `TauCeti.Polynomial.homogSubst_bernsteinBasis`: the substitution along `!![b, a; 1, 1]` sends it
-  to `C(n, i) Xⁱ`.
-* `TauCeti.Polynomial.existsUnique_eq_sum_bernsteinBasis`: in characteristic zero, every
-  polynomial of degree at most `n` has exactly one family of Bernstein coefficients of degree `n`.
+* `TauCeti.Polynomial.homogSubst_bernsteinBasis`: for `a ≠ b`, the substitution along
+  `!![b, a; 1, 1]` sends it to `C(n, i) Xⁱ`.
+* `TauCeti.Polynomial.existsUnique_eq_sum_bernsteinBasis`: in characteristic zero and for `a ≠ b`,
+  every polynomial of degree at most `n` has exactly one family of Bernstein coefficients of
+  degree `n`.
+* `Polynomial.intervalSignVariations_eq_signVariations_of_eq_sum`: over an ordered field and for
+  `a ≠ b`, the Descartes bound `Polynomial.intervalSignVariations f a b` is the number of sign
+  variations of the Bernstein coefficients of `f` of degree `natDegree f` on `[a, b]`.
 
 ## References
 
 * [S. Basu, R. Pollack, M.-F. Roy, *Algorithms in Real Algebraic Geometry*][BPR2006],
-  Notation 10.25 and Corollary 10.29.
+  Notation 10.25, Corollary 10.29 and Proposition 10.27.
 -/
 
 public section
@@ -56,16 +64,23 @@ variable {K : Type*} [Field K]
 noncomputable def bernsteinBasis (n : ℕ) (a b : K) (i : ℕ) : K[X] :=
   C ((n.choose i : K) / (b - a) ^ n) * (X - C a) ^ i * (C b - X) ^ (n - i)
 
+/-- Unfolding the Bernstein polynomial of degree `n` and index `i` for `[a, b]`. -/
+theorem bernsteinBasis_def (n : ℕ) (a b : K) (i : ℕ) :
+    bernsteinBasis n a b i =
+      C ((n.choose i : K) / (b - a) ^ n) * (X - C a) ^ i * (C b - X) ^ (n - i) :=
+  (rfl)
+
 /-- The Bernstein polynomials of index above the degree vanish. -/
 @[simp]
-theorem bernsteinBasis_of_lt {n i : ℕ} (h : n < i) (a b : K) : bernsteinBasis n a b i = 0 := by
+theorem bernsteinBasis_eq_zero_of_lt {n i : ℕ} (h : n < i) (a b : K) :
+    bernsteinBasis n a b i = 0 := by
   simp [bernsteinBasis, Nat.choose_eq_zero_of_lt h]
 
 /-- The Bernstein polynomials of degree `n` have degree at most `n`. -/
 theorem natDegree_bernsteinBasis_le (n : ℕ) (a b : K) (i : ℕ) :
     (bernsteinBasis n a b i).natDegree ≤ n := by
   rcases lt_or_ge n i with h | h
-  · simp [bernsteinBasis_of_lt h]
+  · simp [bernsteinBasis_eq_zero_of_lt h]
   · have hY : (C b - X : K[X]).natDegree ≤ 1 := (natDegree_sub_le _ _).trans (by simp)
     unfold bernsteinBasis
     grw [natDegree_mul_le, natDegree_C_mul_le, natDegree_pow_le, natDegree_pow_le,
@@ -73,13 +88,13 @@ theorem natDegree_bernsteinBasis_le (n : ℕ) (a b : K) (i : ℕ) :
     omega
 
 /-- For `a ≠ b`, the Bernstein polynomial for `[a, b]` is Mathlib's `bernsteinPolynomial`
-composed with the affine map `(X - a) / (b - a)`, which sends `[a, b]` to `[0, 1]`. -/
+composed with the affine map `(X - a) / (b - a)`, which sends `a` to `0` and `b` to `1`. -/
 theorem bernsteinBasis_eq_comp (n : ℕ) {a b : K} (hab : a ≠ b) (i : ℕ) :
     bernsteinBasis n a b i =
       (bernsteinPolynomial K n i).comp (C (b - a)⁻¹ * (X - C a)) := by
   have hba : b - a ≠ 0 := sub_ne_zero.mpr hab.symm
   rcases lt_or_ge n i with h | h
-  · simp [bernsteinBasis_of_lt h, bernsteinPolynomial.eq_zero_of_lt K h]
+  · simp [bernsteinBasis_eq_zero_of_lt h, bernsteinPolynomial.eq_zero_of_lt K h]
   · have h0 : (C (b - a)⁻¹ : K[X]) * C (b - a) = 1 := by
       rw [← C_mul, inv_mul_cancel₀ hba, C_1]
     have h1 : (1 : K[X]) - C (b - a)⁻¹ * (X - C a) = C (b - a)⁻¹ * (C b - X) := by
@@ -87,7 +102,8 @@ theorem bernsteinBasis_eq_comp (n : ℕ) {a b : K} (hab : a ≠ b) (i : ℕ) :
       ring
     have h2 : (C ((n.choose i : K) / (b - a) ^ n) : K[X]) =
         (n.choose i : K[X]) * (C (b - a)⁻¹ ^ i * C (b - a)⁻¹ ^ (n - i)) := by
-      rw [← pow_add, Nat.add_sub_cancel' h, ← C_pow, inv_pow, div_eq_mul_inv, C_mul, C_eq_natCast]
+      rw [← pow_add, Nat.add_sub_cancel' h]
+      simp [div_eq_mul_inv, ← inv_pow]
     simp only [bernsteinBasis, bernsteinPolynomial, mul_comp, pow_comp, sub_comp, X_comp,
       one_comp, natCast_comp, h1, h2, mul_pow]
     ring
@@ -98,12 +114,13 @@ theorem bernsteinBasis_zero_one (n i : ℕ) :
     bernsteinBasis n (0 : K) 1 i = bernsteinPolynomial K n i := by
   simp [bernsteinBasis_eq_comp n zero_ne_one]
 
-/-- For `a ≠ b`, the substitution `p ↦ (X + 1) ^ n p((b X + a) / (X + 1))` of degree `n` sends the
-Bernstein polynomial of degree `n` and index `i` for `[a, b]` to `C(n, i) Xⁱ`. -/
+/-- For `a ≠ b`, the substitution of degree `n` along `!![b, a; 1, 1]`,
+`p ↦ ∑ᵢ pᵢ (b X + a) ^ i (X + 1) ^ (n - i)`, sends the Bernstein polynomial of degree `n` and
+index `i` for `[a, b]` to `C(n, i) Xⁱ`. -/
 theorem homogSubst_bernsteinBasis (n : ℕ) {a b : K} (hab : a ≠ b) (i : ℕ) :
     (bernsteinBasis n a b i).homogSubst n !![b, a; 1, 1] = C (n.choose i : K) * X ^ i := by
   rcases lt_or_ge n i with h | h
-  · simp [bernsteinBasis_of_lt h, Nat.choose_eq_zero_of_lt h]
+  · simp [bernsteinBasis_eq_zero_of_lt h, Nat.choose_eq_zero_of_lt h]
   obtain ⟨j, rfl⟩ : ∃ j, n = i + j := ⟨n - i, by omega⟩
   have hba : b - a ≠ 0 := sub_ne_zero.mpr hab.symm
   have h1 : (X - C a).homogSubst 1 !![b, a; 1, 1] = C (b - a) * X := by
@@ -118,12 +135,15 @@ theorem homogSubst_bernsteinBasis (n : ℕ) {a b : K} (hab : a ≠ b) (i : ℕ) 
     (natDegree_pow_le.trans (Nat.mul_le_mul_left j hdeg)) !![b, a; 1, 1]
   rw [pow_homogSubst _ (natDegree_X_sub_C_le a), pow_homogSubst _ hdeg, h1, h2, mul_one,
     mul_one] at key
-  rw [bernsteinBasis, Nat.add_sub_cancel_left, mul_assoc, C_mul_homogSubst, key, mul_pow, ← C_pow,
-    ← C_pow, ← mul_assoc, ← mul_assoc, ← C_mul, mul_right_comm, ← C_mul, mul_assoc, ← pow_add,
-    div_mul_cancel₀ _ (pow_ne_zero _ hba)]
+  -- The scalar `C(n, i) / (b - a) ^ n` cancels the factor `(b - a) ^ n` of the substitution.
+  have hc : C ((i + j).choose i / (b - a) ^ (i + j)) * C (b - a) ^ (i + j) =
+      C ((i + j).choose i : K) := by
+    rw [← C_pow, ← C_mul, div_mul_cancel₀ _ (pow_ne_zero _ hba)]
+  rw [bernsteinBasis, Nat.add_sub_cancel_left, mul_assoc, C_mul_homogSubst, key, ← hc]
+  ring
 
-/-- For `a ≠ b`, the substitution `p ↦ (X + 1) ^ n p((b X + a) / (X + 1))` of degree `n` sends a
-combination `∑ₖ cₖ` times the Bernstein polynomial of degree `n` and index `eₖ` for `[a, b]` to
+/-- For `a ≠ b`, the substitution of degree `n` along `!![b, a; 1, 1]` sends a combination
+`∑ₖ cₖ` times the Bernstein polynomial of degree `n` and index `eₖ` for `[a, b]` to
 `∑ₖ cₖ C(n, eₖ) X ^ eₖ`. -/
 theorem homogSubst_sum_bernsteinBasis {ι : Type*} (s : Finset ι) (n : ℕ) {a b : K} (hab : a ≠ b)
     (c : ι → K) (e : ι → ℕ) :
@@ -171,3 +191,34 @@ theorem existsUnique_eq_sum_bernsteinBasis {a b : K} (hab : a ≠ b) (n : ℕ) {
     rw [eq_div_iff (hchoose j), ← hcoeff c j, ← hc]
 
 end TauCeti.Polynomial
+
+namespace Polynomial
+
+open TauCeti.Polynomial
+
+variable {K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K]
+
+/-- **Bernstein coefficients and the Descartes bound.** For `a ≠ b`, in either order, `V_{a,b}(f)`
+is the number of sign variations of the Bernstein coefficients of `f` of degree `natDegree f` on
+`[a, b]`. -/
+theorem intervalSignVariations_eq_signVariations_of_eq_sum (f : K[X]) {a b : K} (hab : a ≠ b)
+    (c : ℕ → K)
+    (hc : f = ∑ i ∈ Finset.range (f.natDegree + 1), C (c i) * bernsteinBasis f.natDegree a b i) :
+    intervalSignVariations f a b = ((List.range (f.natDegree + 1)).map c).signVariations := by
+  set n := f.natDegree
+  have hT : f.homogSubst n !![b, a; 1, 1] =
+      ∑ i ∈ Finset.range (n + 1), C (c i * n.choose i) * X ^ i := by
+    conv_lhs => rw [hc]
+    exact homogSubst_sum_bernsteinBasis _ n hab c id
+  rw [intervalSignVariations_def,
+    signVariations_eq_signVariations_map_coeff_range (natDegree_homogSubst_le f n _)]
+  refine List.signVariations_congr ?_
+  simp only [List.map_map]
+  refine List.map_congr_left fun i hi => ?_
+  have hi : i < n + 1 := List.mem_range.mp hi
+  have hchoose : (0 : K) < n.choose i := Nat.cast_pos.mpr (Nat.choose_pos (by omega))
+  simp only [Function.comp_apply, hT, finsetSum_coeff, coeff_C_mul_X_pow,
+    Finset.sum_ite_eq, Finset.mem_range, hi, ite_true, sign_mul, sign_pos hchoose, mul_one]
+
+
+end Polynomial

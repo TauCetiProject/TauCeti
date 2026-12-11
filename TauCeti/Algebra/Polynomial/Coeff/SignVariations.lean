@@ -52,15 +52,10 @@ of a polynomial. -/
 theorem signVariations_map {S : Type*} [Semiring S] [LinearOrder S] {φ : R →+* S}
     (hφ : StrictMono φ) (p : R[X]) :
     (p.map φ).signVariations = p.signVariations := by
-  have hsign (x : R) : SignType.sign (φ x) = SignType.sign x := by
-    rcases lt_trichotomy x 0 with h | rfl | h
-    · rw [sign_neg h, sign_neg (by simpa using hφ h)]
-    · simp
-    · rw [sign_pos h, sign_pos (by simpa using hφ h)]
   have hdeg := natDegree_map_eq_of_injective hφ.injective p
   rw [signVariations_eq_signVariations_map_coeff_range hdeg.le,
-    signVariations_eq_signVariations_map_coeff_range le_rfl, ← List.signVariations_map hsign,
-    List.map_map]
+    signVariations_eq_signVariations_map_coeff_range le_rfl,
+    ← List.signVariations_map hφ.sign_comp, List.map_map]
   exact congrArg _ (List.map_congr_left fun i _ => coeff_map φ i)
 
 end Semiring

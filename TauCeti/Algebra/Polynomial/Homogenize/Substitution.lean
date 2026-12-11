@@ -248,13 +248,15 @@ theorem homogSubst_eq_zero_iff [NoZeroDivisors R] {p : R[X]} {n : ℕ} (hp : p.n
   rw [homogSubst_eq_aeval] at h
   exact aeval_linear_homogenize_ne_zero hp0 hp (by rwa [Matrix.det_fin_two] at hM) h
 
-/-- Over a domain, substitution along `M` at the degree of `(X - r) g` sends `(X - r) g` to the
-affine form `(M₀₀ - r M₁₀) X + (M₀₁ - r M₁₁)` times the substitution of `g` at the degree of `g`. -/
-theorem X_sub_C_mul_homogSubst [IsDomain R] {g : R[X]} (hg : g ≠ 0) (r : R)
-    (M : Matrix (Fin 2) (Fin 2) R) :
+/-- Substitution along `M` at the degree of `(X - r) g` sends `(X - r) g` to the affine form
+`(M₀₀ - r M₁₀) X + (M₀₁ - r M₁₁)` times the substitution of `g` at the degree of `g`. -/
+theorem X_sub_C_mul_homogSubst (g : R[X]) (r : R) (M : Matrix (Fin 2) (Fin 2) R) :
     ((X - C r) * g).homogSubst ((X - C r) * g).natDegree M =
       (C (M 0 0 - r * M 1 0) * X + C (M 0 1 - r * M 1 1)) * g.homogSubst g.natDegree M := by
-  rw [natDegree_mul (X_sub_C_ne_zero r) hg, natDegree_X_sub_C,
+  rcases eq_or_ne g 0 with rfl | hg
+  · simp
+  have : Nontrivial R := nontrivial_iff.mp ⟨⟨g, 0, hg⟩⟩
+  rw [(monic_X_sub_C r).natDegree_mul' hg, natDegree_X_sub_C,
     mul_homogSubst _ _ (natDegree_X_sub_C r).le le_rfl, X_sub_C_homogSubst]
 
 end CommRing
@@ -264,8 +266,9 @@ section Semifield
 variable {K : Type*} [Semifield K]
 
 /-- Evaluating the substitution of a polynomial `p` of degree at most `n` at a point `x` where
-`M₁₀ x + M₁₁` is nonzero gives `(M₁₀ x + M₁₁) ^ n p((M₀₀ x + M₀₁) / (M₁₀ x + M₁₁))`: on polynomials
-of degree at most `n`, substitution is the action of the Möbius map of `M`. -/
+`M₁₀ x + M₁₁` is nonzero gives `(M₁₀ x + M₁₁) ^ n p((M₀₀ x + M₀₁) / (M₁₀ x + M₁₁))`. When
+`M.det ≠ 0`, this says that on polynomials of degree at most `n` substitution is the action of the
+Möbius map of `M`. -/
 theorem eval_homogSubst {p : K[X]} {n : ℕ} (hp : p.natDegree ≤ n)
     (M : Matrix (Fin 2) (Fin 2) K) {x : K} (hx : M 1 0 * x + M 1 1 ≠ 0) :
     (p.homogSubst n M).eval x =
