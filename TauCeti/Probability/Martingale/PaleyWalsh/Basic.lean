@@ -55,6 +55,8 @@ Conversely every such process is a martingale for the binary filtration.
   for the binary filtration.
 * `TauCeti.paleyWalshProcess_eq_comp_bitPrefix`: at time `j` a Paley–Walsh process is a
   function of the first `j.toNat` bits, so it is adapted to the binary filtration.
+* `TauCeti.eLpNorm_paleyWalshProcess_eq`: the terminal Lᵖ seminorm is independent of the
+  realization of the independent fair bits.
 
 ## References
 
@@ -391,6 +393,23 @@ theorem paleyWalshProcess_eq_comp_bitPrefix (r : ℕ → Ω → Bool) (x : E)
   have hk : (fun i : Fin k ↦ r (Fin.castLE k.isLt.le i) ω) = bitPrefix r k ω :=
     funext fun _ ↦ by simp
   simp only [bitPrefix_apply, hk]
+
+open scoped ENNReal in
+/-- For fixed initial value and amplitudes, the terminal Lᵖ seminorm is independent of
+the realization of the independent fair bits. -/
+theorem eLpNorm_paleyWalshProcess_eq {Ω' : Type*} [MeasurableSpace Ω']
+    {ν : Measure Ω'} {s : ℕ → Ω' → Bool}
+    (hr : ∀ i, Measurable (r i)) (hind : iIndepFun r μ)
+    (hfair : ∀ i b, μ (r i ⁻¹' {b}) = 2⁻¹) (hs : ∀ i, Measurable (s i))
+    (hsind : iIndepFun s ν) (hsfair : ∀ i b, ν (s i ⁻¹' {b}) = 2⁻¹)
+    (x : E) (v : (n : ℕ) → (Fin n → Bool) → E) (j : ℤ) (p : ℝ≥0∞) :
+    eLpNorm (paleyWalshProcess r x v j) p μ =
+      eLpNorm (paleyWalshProcess s x v j) p ν := by
+  rw [paleyWalshProcess_eq_comp_bitPrefix, paleyWalshProcess_eq_comp_bitPrefix]
+  exact (eLpNorm_comp_measurePreserving StronglyMeasurable.of_discrete.aestronglyMeasurable
+    ⟨measurable_bitPrefix hr _, map_bitPrefix_eq_uniformOn hr hind hfair _⟩).trans
+    (eLpNorm_comp_measurePreserving StronglyMeasurable.of_discrete.aestronglyMeasurable
+      ⟨measurable_bitPrefix hs _, map_bitPrefix_eq_uniformOn hs hsind hsfair _⟩).symm
 
 /-- At time `j` the Paley–Walsh process is measurable with respect to the first `j.toNat`
 bits. -/
