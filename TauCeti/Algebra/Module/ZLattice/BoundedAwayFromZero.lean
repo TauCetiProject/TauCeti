@@ -15,9 +15,9 @@ Let `N` be an additive subgroup of an abelian group `V`, viewed as a `ℤ`-submo
 `φ : V →+ E` be an additive map into a finite-dimensional real normed space. If the nonzero
 points of `N` are mapped uniformly away from zero, `ε ≤ ‖φ x‖`, then `φ` embeds `N` as a discrete
 subgroup of `E`, so `N` is finitely generated (Mathlib's `instModuleFinite_of_discrete_submodule`).
-Over the field of fractions `ℚ` of `ℤ` this makes `N` a lattice in the sense of
-`Submodule.IsLattice` (`Submodule.IsLattice.of_fg`), hence a free `ℤ`-module whose rank is the
-dimension of its rational span.
+When `V` is moreover a `ℚ`-vector space, `Submodule.IsLattice.of_fg` makes `N` a lattice in the
+sense of `Submodule.IsLattice` over the field of fractions `ℚ` of `ℤ`, hence a free `ℤ`-module
+whose rank is the dimension of its rational span.
 
 The bound away from zero is usually obtained from a function `g` that is continuous at zero and
 whose values at the images of the nonzero points of `N` stay away from `g 0`. The main instance is
@@ -31,8 +31,9 @@ is finitely generated.
 
 * `Submodule.fg_of_forall_le_norm`: a submodule whose nonzero points have images of norm at least
   a fixed `ε > 0` is finitely generated.
-* `Submodule.fg_of_continuousAt`: the same conclusion when a function `g` continuous at zero
-  satisfies `δ ≤ dist (g (φ x)) (g 0)` on the nonzero points `x` of `N`, for a fixed `δ > 0`.
+* `Submodule.fg_of_continuousAt_of_forall_le_dist`: the same conclusion when a function `g`
+  continuous at zero satisfies `δ ≤ dist (g (φ x)) (g 0)` on the nonzero points `x` of `N`, for a
+  fixed `δ > 0`.
 * `Submodule.fg_of_forall_le_abs_eval_sub_eval_zero`: the same conclusion for a polynomial `p`
   with rational coefficients in rational coordinates `φ : V →+ (ι → ℚ)`, with
   `δ ≤ |p (φ x) - p 0|` on the nonzero points `x` of `N`.
@@ -73,8 +74,8 @@ theorem fg_of_forall_le_norm (N : Submodule ℤ V) (φ : V →+ E) {ε : ℝ} (h
 /-- An integer submodule `N` of `V` is finitely generated if, for an additive map `φ` into a
 finite-dimensional real normed space and a function `g` continuous at zero, the values of `g` at the
 images of the nonzero points of `N` stay at distance at least a fixed `δ > 0` from `g 0`. -/
-theorem fg_of_continuousAt (N : Submodule ℤ V) (φ : V →+ E) {F : Type*} [PseudoMetricSpace F]
-    {g : E → F} (hg : ContinuousAt g 0) {δ : ℝ} (hδ : 0 < δ)
+theorem fg_of_continuousAt_of_forall_le_dist (N : Submodule ℤ V) (φ : V →+ E) {F : Type*}
+    [PseudoMetricSpace F] {g : E → F} (hg : ContinuousAt g 0) {δ : ℝ} (hδ : 0 < δ)
     (h : ∀ x ∈ N, x ≠ 0 → δ ≤ dist (g (φ x)) (g 0)) : N.FG := by
   obtain ⟨ε, hε, hball⟩ := Metric.continuousAt_iff.mp hg δ hδ
   refine N.fg_of_forall_le_norm φ hε fun x hx hx0 ↦ le_of_not_gt fun hlt ↦ ?_
@@ -103,7 +104,7 @@ theorem fg_of_forall_le_abs_eval_sub_eval_zero {ι : Type*} (N : Submodule ℤ V
       MvPolynomial.eval y (MvPolynomial.rename (↑) p') := by
     rw [MvPolynomial.eval_rename]
     exact hq' (y ∘ (↑))
-  refine N.fg_of_continuousAt ψ (MvPolynomial.continuous_eval q).continuousAt
+  refine N.fg_of_continuousAt_of_forall_le_dist ψ (MvPolynomial.continuous_eval q).continuousAt
     (Rat.cast_pos.mpr hδ) fun x hx hx0 ↦ ?_
   have h0 : (0 : s → ℝ) = fun i : s ↦ ((0 : ι → ℚ) i : ℝ) := by simp [Pi.zero_def]
   have hψ : ψ x = fun i : s ↦ (φ x i : ℝ) := by
