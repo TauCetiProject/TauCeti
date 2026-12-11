@@ -26,7 +26,7 @@ when two transforms have the same number of sign variations:
   continued fraction in Vincent's theorem;
 * a matrix with two equal columns gives a constant multiple of `(X + 1) ^ n`, which has no sign
   variation (`Polynomial.homogSubst_eq_C_mul_X_add_one_pow`,
-  `Polynomial.signVariations_homogSubst_of_columns_eq`).
+  `Polynomial.signVariations_homogSubst_const_columns_eq_zero`).
 
 ## References
 
@@ -68,7 +68,7 @@ theorem signVariations_homogSubst_mul_diagonal (p : R[X]) (n : ℕ) (M : Matrix 
 
 /-- A homogeneous substitution along a matrix with two equal columns has no sign variation: it
 is a constant multiple of `(X + 1) ^ n`. -/
-theorem signVariations_homogSubst_of_columns_eq (p : R[X]) (n : ℕ) (a b : R) :
+theorem signVariations_homogSubst_const_columns_eq_zero (p : R[X]) (n : ℕ) (a b : R) :
     (p.homogSubst n !![a, a; b, b]).signVariations = 0 := by
   rw [homogSubst_eq_C_mul_X_add_one_pow]
   rcases eq_or_ne (MvPolynomial.aeval ![a, b] (p.homogenize n)) 0 with h | h
