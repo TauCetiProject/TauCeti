@@ -23,7 +23,7 @@ polynomials `∑ k < L, X ^ (k d)` with `1 ≤ d ≤ 4 L - 1` multiplies the cir
 
 * `Polynomial.sum_range_sq_norm_coeff_eq_circleAverage`: if `p.coeff i = 0` for every `N ≤ i`,
   then `∑ i < N, ‖p.coeff i‖ ^ 2` is the circle average of `‖p z‖ ^ 2` over the unit circle.
-* `Polynomial.sq_div_four_mul_circleAverage_le_sum_circleAverage`: for `0 < L`,
+* `Polynomial.sq_div_four_mul_circleAverage_le_sum_circleAverage`: for every `L`,
   `L ^ 2 / 4` times the circle average of `‖p z‖ ^ 2` is at most the sum over `1 ≤ d ≤ 4 L - 1`
   of the circle averages of `‖(p * ∑ k < L, X ^ (k d)) z‖ ^ 2`.
 -/
@@ -45,14 +45,16 @@ theorem sum_range_sq_norm_coeff_eq_circleAverage (p : ℂ[X]) {N : ℕ}
     exact mem_support_iff.1 hi (hp i (not_lt.1 h))
   · rw [notMem_support_iff.1 hi, norm_zero, sq, mul_zero]
 
-/-- For `0 < L`, `L ^ 2 / 4` times the average of `‖p.eval z‖ ^ 2` over the unit circle is at
+/-- For every `L`, `L ^ 2 / 4` times the average of `‖p.eval z‖ ^ 2` over the unit circle is at
 most the sum over `1 ≤ d ≤ 4 L - 1` of the averages of `‖(p * ∑ k < L, X ^ (k * d)).eval z‖ ^ 2`.
 At every point of the circle one of the factors `∑ k < L, z ^ (k * d)` has norm at least
 `L / 2`. -/
-theorem sq_div_four_mul_circleAverage_le_sum_circleAverage (p : ℂ[X]) {L : ℕ} (hL : 0 < L) :
+theorem sq_div_four_mul_circleAverage_le_sum_circleAverage (p : ℂ[X]) (L : ℕ) :
     (L : ℝ) ^ 2 / 4 * Real.circleAverage (fun z ↦ ‖p.eval z‖ ^ 2) 0 1 ≤
       ∑ i ∈ range (4 * L - 1), Real.circleAverage
         (fun z ↦ ‖(p * ∑ k ∈ range L, X ^ (k * (i + 1))).eval z‖ ^ 2) 0 1 := by
+  rcases Nat.eq_zero_or_pos L with rfl | hL
+  · simp
   set G : ℕ → ℂ[X] := fun d ↦ ∑ k ∈ range L, X ^ (k * d) with hG
   have hint : ∀ g : ℂ → ℝ, Continuous g → CircleIntegrable g 0 1 :=
     fun g hg ↦ hg.continuousOn.circleIntegrable'
