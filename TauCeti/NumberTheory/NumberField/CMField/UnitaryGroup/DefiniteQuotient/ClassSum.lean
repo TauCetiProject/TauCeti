@@ -115,8 +115,6 @@ private theorem inv_natCard_smul_tsum_indicator_eq_ite {F : adelicUnitaryGroup E
   · rw [inv_mul_cancel₀ (Nat.cast_ne_zero.2 Nat.card_pos.ne'), one_smul]
   · rw [Nat.cast_zero, mul_zero, zero_smul]
 
-variable [CompleteSpace W]
-
 /-- **Integrals over a definite quotient as class sums.** Let `V` have signs `(1, …, 1)`, let `ν`
 be a Haar measure on `G_∞`, and integrate over `Γ_V \ G` against `Γ_V.cutoffMeasure (ν × vol)`.
 Let `F` be continuous and left `Γ_V`-invariant on `G`, let `f g = ∫_{G_∞} F (z, g) dν(z)`, and
@@ -135,6 +133,12 @@ theorem integral_cutoffMeasure_eq_doubleCosetClassSum [Module ℚ W]
       (K.relIndex (integralAdelicUnitaryGroup E ι) : ℝ)⁻¹ •
         doubleCosetClassSum V.finiteRationalPoints K f := by
   classical
+  by_cases hW : CompleteSpace W
+  swap
+  · -- Bochner integrals into an incomplete space vanish, and then so does `f`.
+    obtain rfl : f = 0 := funext fun g ↦ by rw [← hf g, integral_of_not_completeSpace hW]; rfl
+    simp only [integral_of_not_completeSpace hW, doubleCosetClassSum_def, Pi.zero_apply,
+      smul_zero, finsum_zero]
   have hfin := hK.hasFiniteType_finiteRationalPoints V
   have := hfin.finite_doubleCoset
   let := Fintype.ofFinite
@@ -176,6 +180,7 @@ def standardGenusMass (n : ℕ) : ℚ :=
   doubleCosetClassSum (FramedHermitianSpace.standard E (Fin n)).finiteRationalPoints
     (integralAdelicUnitaryGroup E (Fin n)) fun _ ↦ (1 : ℚ)
 
+/-- Unfolds `standardGenusMass` as a class sum. -/
 theorem standardGenusMass_def (n : ℕ) :
     standardGenusMass E n =
       doubleCosetClassSum (FramedHermitianSpace.standard E (Fin n)).finiteRationalPoints
