@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.MeasureTheory.Group.Convolution
 public import Mathlib.MeasureTheory.Measure.AbsolutelyContinuous
 public import Mathlib.MeasureTheory.Measure.MutuallySingular
 public import Mathlib.MeasureTheory.Measure.Typeclasses.NoAtoms
@@ -20,6 +21,7 @@ spaces with measurable singletons have null singletons, that null singletons pas
 continuous measures, that a measure carried by a countable set is mutually singular to every
 measure with null singletons, and that an almost everywhere measurable map with countable fibres
 into a space with measurable singletons, in particular an injective one, preserves null
+singletons, that convolving a measure with null singletons on an additive group keeps null
 singletons, and proves that removing
 countably many inputs changes the image of an arbitrary map only on a null set. Dually, a map
 injective on a set meets a countable set at a null set of points of that set.
@@ -132,6 +134,22 @@ theorem Measure.nullSingletonClass_map_of_injective {β : Type*} [MeasurableSpac
     [MeasurableSingletonClass β] (hf : AEMeasurable f μ) (hInj : Function.Injective f) :
     NullSingletonClass (Measure.map f μ) :=
   nullSingletonClass_map_of_countable_preimage hf fun y ↦ (Set.countable_singleton y).preimage hInj
+
+/-- The convolution of a measure with null singletons with an s-finite measure on an additive
+group has null singletons: the mass of `{x}` is the average over `y` of the mass of `{x - y}`. -/
+instance instNullSingletonClassConv {G : Type*} [AddGroup G] [MeasurableSpace G]
+    [MeasurableAdd₂ G] [MeasurableSingletonClass G] {μ ν : Measure G} [SFinite μ] [SFinite ν]
+    [NullSingletonClass μ] : NullSingletonClass (μ ∗ ν) :=
+  ⟨fun x ↦ by
+    have hs : MeasurableSet ((fun p : G × G ↦ p.1 + p.2) ⁻¹' {x}) :=
+      measurable_add (measurableSet_singleton x)
+    rw [Measure.conv, Measure.map_apply measurable_add (measurableSet_singleton x),
+      Measure.prod_apply_symm hs]
+    have hfib (y : G) : (fun z ↦ (z, y)) ⁻¹' ((fun p : G × G ↦ p.1 + p.2) ⁻¹' {x}) =
+        {x - y} := by
+      ext z
+      simp [eq_sub_iff_add_eq]
+    simp [hfib]⟩
 
 end MeasureTheory
 

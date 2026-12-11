@@ -11,6 +11,7 @@ public import Mathlib.MeasureTheory.Integral.Average
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
 public import Mathlib.MeasureTheory.Integral.IntegrableOn
 public import Mathlib.MeasureTheory.Measure.Interval
+public import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
 public import Mathlib.MeasureTheory.Measure.TotalVariation.Basic
 public import TauCeti.MeasureTheory.Measure.Support
 public import TauCeti.MeasureTheory.Measure.Typeclasses.NullSingletonClass
@@ -56,7 +57,8 @@ including atomless laws and atomic laws with null endpoints.
 
 For any probability law, conditioning on a positive-mass measurable event has total variation
 distance twice the excluded mass. Conditioning on events whose masses tend to one therefore
-recovers the law.
+recovers the law, and conditioning on an increasing sequence of events exhausting a topological
+space converges weakly to the law.
 
 Passing from conditioning on `s` to conditioning on `s ∩ E` changes the mass of any event by at
 most the mass of `Eᶜ` under conditioning on `s`, in either direction; for a decrease this needs no
@@ -602,6 +604,30 @@ theorem tendsto_tvDist_cond {Ω ι : Type*} [MeasurableSpace Ω] (μ : Measure �
   filter_upwards [hmass.eventually (eventually_gt_nhds zero_lt_one)] with i hpos
   exact (μ.tvDist_cond_self
     ((measureReal_ne_zero_iff (measure_ne_top μ _)).mp hpos.ne')).symm
+
+/-- Conditioning a probability measure on an increasing sequence of measurable events exhausting
+the space converges weakly to the measure: probability measures `ν k` equal to the conditionings
+`μ[|s k]` tend to `μ`. -/
+theorem _root_.MeasureTheory.ProbabilityMeasure.tendsto_of_coe_eq_cond {Ω : Type*}
+    [MeasurableSpace Ω] [TopologicalSpace Ω] [OpensMeasurableSpace Ω] {μ : ProbabilityMeasure Ω}
+    {ν : ℕ → ProbabilityMeasure Ω} {s : ℕ → Set Ω} (hν : ∀ k, (ν k : Measure Ω) = μ.toMeasure[|s k])
+    (hs : ∀ k, MeasurableSet (s k)) (hmono : Monotone s) (hunion : ⋃ k, s k = univ) :
+    Tendsto ν atTop (𝓝 μ) := by
+  have hmass : Tendsto (fun k ↦ ((μ : Measure Ω) (s k))⁻¹) atTop (𝓝 1) := by
+    have h := tendsto_measure_iUnion_atTop (μ := (μ : Measure Ω)) hmono
+    rw [hunion, measure_univ] at h
+    simpa using h.inv
+  rw [ProbabilityMeasure.tendsto_iff_forall_integral_tendsto]
+  intro f
+  simp_rw [hν, ProbabilityTheory.cond, integral_smul_measure]
+  have h := tendsto_setIntegral_of_monotone (μ := (μ : Measure Ω)) (f := fun x ↦ f x) hs hmono
+    (f.integrable (μ : Measure Ω)).integrableOn
+  rw [hunion, Measure.restrict_univ] at h
+  have hc := (ENNReal.tendsto_toReal ENNReal.one_ne_top).comp hmass
+  rw [ENNReal.toReal_one] at hc
+  have h' := hc.smul h
+  rw [one_smul] at h'
+  exact h'
 
 variable {α : Type*} [PartialOrder α] [MeasurableSpace α] (μ : Measure α)
 

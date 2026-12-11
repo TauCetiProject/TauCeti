@@ -16,6 +16,7 @@ import TauCeti.Analysis.SpecialFunctions.Log.PosLog
 import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
 import TauCeti.MeasureTheory.Integral.Prod.Swap
 import TauCeti.MeasureTheory.Measure.Prod.Diagonal
+import TauCeti.MeasureTheory.Measure.Typeclasses.NullSingletonClass
 
 /-!
 # The logarithmic kernel is conditionally strictly positive definite
@@ -63,6 +64,8 @@ integral of this term by its `μ ⊗ μ` and `ν ⊗ ν` integrals.
   `MeasureTheory.integral_log_abs_sub_add_eq_iff`: conditional strict positive definiteness.
 * `MeasureTheory.strictConcaveOn_integral_log_abs_sub_prod`: strict concavity of
   `μ ↦ ∫∫ log |x - y| dμ dμ` at fixed mass.
+* `MeasureTheory.integral_log_abs_sub_prod_le_conv`: convolution with a probability measure only
+  raises `∫∫ log |x - y|`, since `‖φ_ρ‖ ≤ 1` lowers each Gaussian kernel energy.
 
 ## References
 
@@ -545,5 +548,50 @@ theorem strictConcaveOn_integral_log_abs_sub_prod (m : ℝ≥0∞) :
         a * b * (2 * C - (A + B)) := by
       linear_combination (a * A + b * B) * hab'
     nlinarith [mul_pos hpos (sub_pos.2 hlt)]
+
+
+/-- **Smoothing raises the pair logarithm.** Let `μ` be a finite measure on `ℝ` with null
+singletons and `ρ` a probability measure, with pair logarithms integrable against `μ ⊗ μ` and
+`(μ ∗ ρ) ⊗ (μ ∗ ρ)`. Then
+`∫∫ log |x - y| dμ dμ ≤ ∫∫ log |x - y| d(μ ∗ ρ) d(μ ∗ ρ)`: convolution can only lower the
+logarithmic self-energy. In the Gaussian superposition each Gaussian kernel energy
+`∫ ‖φ_μ‖² d gaussianReal 0 (2 s)` drops when `φ_μ` is multiplied by `φ_ρ`, since `‖φ_ρ‖ ≤ 1`. -/
+theorem integral_log_abs_sub_prod_le_conv [IsFiniteMeasure μ] (ρ : Measure ℝ)
+    [IsProbabilityMeasure ρ] [NullSingletonClass μ]
+    (hμ : Integrable (fun z : ℝ × ℝ ↦ Real.log |z.1 - z.2|) (μ.prod μ))
+    (hμρ : Integrable (fun z : ℝ × ℝ ↦ Real.log |z.1 - z.2|) ((μ ∗ ρ).prod (μ ∗ ρ))) :
+    ∫ z, Real.log |z.1 - z.2| ∂μ.prod μ ≤ ∫ z, Real.log |z.1 - z.2| ∂(μ ∗ ρ).prod (μ ∗ ρ) := by
+  have hG (α : Measure ℝ) [IsFiniteMeasure α] (s : ℝ≥0) :
+      ∫ z, Real.exp (-(s * (z.1 - z.2) ^ 2)) ∂α.prod α =
+        ∫ t, ‖charFun α t‖ ^ 2 ∂gaussianReal 0 (2 * s) := by
+    simpa using (integral_norm_charFun_sub_sq_gaussianReal (μ := α) (ν := 0) s).symm
+  have hle (s : ℝ≥0) : ∫ z, Real.exp (-(s * (z.1 - z.2) ^ 2)) ∂(μ ∗ ρ).prod (μ ∗ ρ) ≤
+      ∫ z, Real.exp (-(s * (z.1 - z.2) ^ 2)) ∂μ.prod μ := by
+    rw [hG, hG]
+    have hint (α : Measure ℝ) :
+        Integrable (fun t ↦ ‖charFun α t‖ ^ 2) (gaussianReal 0 (2 * s)) := by
+      simpa using TauCeti.integrable_norm_charFun_sub_sq α 0 (gaussianReal 0 (2 * s))
+    refine integral_mono (hint _) (hint _) fun t ↦ ?_
+    rw [charFun_conv, norm_mul, mul_pow]
+    exact mul_le_of_le_one_right (sq_nonneg _)
+      (pow_le_one₀ (norm_nonneg _) (norm_charFun_le_one t))
+  have hmass : ((μ ∗ ρ).prod (μ ∗ ρ)).real univ = (μ.prod μ).real univ := by
+    have : (μ ∗ ρ) univ = μ univ := by
+      rw [Measure.conv, Measure.map_apply measurable_add MeasurableSet.univ, preimage_univ,
+        ← univ_prod_univ, Measure.prod_prod, measure_univ (μ := ρ), mul_one]
+    simp only [measureReal_def, ← univ_prod_univ, Measure.prod_prod, this]
+  have h₁ := integral_Ioi_inv_mul_integral_exp_neg_mul_sq_sub
+    (Measure.ae_fst_ne_snd_prod μ μ) hμ
+  have h₂ := integral_Ioi_inv_mul_integral_exp_neg_mul_sq_sub
+    (Measure.ae_fst_ne_snd_prod (μ ∗ ρ) (μ ∗ ρ)) hμρ
+  have hmono := setIntegral_mono_on
+    (integrableOn_inv_mul_integral_exp_neg_mul_sq_sub (Measure.ae_fst_ne_snd_prod (μ ∗ ρ) _) hμρ)
+    (integrableOn_inv_mul_integral_exp_neg_mul_sq_sub (Measure.ae_fst_ne_snd_prod μ μ) hμ)
+    measurableSet_Ioi fun s (hs : 0 < s) ↦ by
+      rw [hmass]
+      exact mul_le_mul_of_nonneg_left (sub_le_sub_right (hle ⟨s, hs.le⟩) _)
+        (inv_nonneg.2 hs.le)
+  rw [h₁, h₂] at hmono
+  linarith
 
 end MeasureTheory
