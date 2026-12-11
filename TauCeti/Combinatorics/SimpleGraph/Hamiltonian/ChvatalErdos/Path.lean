@@ -54,7 +54,7 @@ theorem exists_isHamiltonian_walk_of_indepNum_le
     intro w hw
     cases w <;> simp_all [H, compl_adj, map_adj']
   have hH : H.IsHamiltonian := by
-    apply isHamiltonian_of_indepNum_le_vertexConnectivity (by simp; omega)
+    apply isHamiltonian_of_indepNum_le_vertexConnectivity (by rw [Fintype.card_option]; omega)
     rw [hu.vertexConnectivity_eq, e.vertexConnectivity_eq,
       ← hu.indepNum_induce_compl_singleton, ← indepNum_congr e]
     exact h
