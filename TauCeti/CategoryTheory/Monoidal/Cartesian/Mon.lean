@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Monoidal.Cartesian.Mon
+public import Mathlib.CategoryTheory.Monoidal.Cartesian.Grp
 
 /-!
 # Monoid homomorphisms detected on points
@@ -16,7 +16,8 @@ homomorphism (`IsMonHom f`) exactly when postcomposition with `f` preserves the 
 multiplication of these point monoids for every test object `X`. Mathlib proves the forward
 direction as `MonObj.one_comp` and `MonObj.mul_comp`; this file adds the converse, which tests the
 unit on the tensor unit and the multiplication on the universal pair of points
-`fst M M, snd M M : M ⊗ M ⟶ M`.
+`fst M M, snd M M : M ⊗ M ⟶ M`. When the target is a group object, compatibility with the
+multiplication already implies compatibility with the unit.
 
 For group schemes over a base `S` this is the statement that a morphism in `Over S` is a
 homomorphism exactly when it is one on `T`-valued points for every `S`-scheme `T`.
@@ -26,6 +27,8 @@ homomorphism exactly when it is one on `T`-valued points for every `S`-scheme `T
 * `CategoryTheory.isMonHom_iff_forall_one_comp_mul_comp`: `IsMonHom f` holds exactly when
   postcomposition with `f` preserves the unit and multiplication of all point monoids. Its
   additive form is `CategoryTheory.isAddMonHom_iff_forall_zero_comp_add_comp`.
+* `CategoryTheory.isMonHom_iff_mul_hom`: a morphism into a group object is a monoid homomorphism
+  exactly when it is compatible with the multiplications.
 -/
 
 public section
@@ -54,5 +57,24 @@ theorem isMonHom_iff_forall_one_comp_mul_comp {M N : C} [MonObj M] [MonObj N] (f
   · -- The multiplication is the product of the two universal points `fst` and `snd`.
     simpa [Hom.mul_def, lift_fst_snd, lift_fst_comp_snd_comp] using
       (h (M ⊗ M)).2 (fst M M) (snd M M)
+
+/-- A morphism from a monoid object to a group object is a monoid homomorphism as soon as it is
+compatible with the multiplications: compatibility with the units follows, since the image of the
+unit point is an idempotent of the group of points of the target. -/
+@[to_additive /-- A morphism from an additive monoid object to an additive group object is an
+additive monoid homomorphism as soon as it is compatible with the additions: compatibility with
+the zeros follows, since the image of the zero point is an idempotent of the additive group of
+points of the target. -/]
+theorem isMonHom_iff_mul_hom {M N : C} [MonObj M] [GrpObj N] (f : M ⟶ N) :
+    IsMonHom f ↔ μ ≫ f = (f ⊗ₘ f) ≫ μ := by
+  refine ⟨fun _ ↦ IsMonHom.mul_hom f, fun h ↦ ⟨?_, h⟩⟩
+  have one_eq {X : C} [MonObj X] : (η[X] : 𝟙_ C ⟶ X) = 1 := by
+    rw [Hom.one_def, toUnit_unique (toUnit (𝟙_ C)) (𝟙 _), Category.id_comp]
+  have idem : (η[M] ≫ f) * (η[M] ≫ f) = η[M] ≫ f := by
+    calc (η[M] ≫ f) * (η[M] ≫ f) = (η[M] * η[M]) ≫ f := by
+          rw [Hom.mul_def, Hom.mul_def, Category.assoc, h, lift_map_assoc]
+      _ = η[M] ≫ f := by rw [one_eq, _root_.one_mul]
+  rw [one_eq (X := N)]
+  exact mul_eq_left.mp idem
 
 end CategoryTheory
