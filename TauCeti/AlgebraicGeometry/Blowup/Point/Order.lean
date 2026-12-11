@@ -120,8 +120,7 @@ theorem natCast_le_stalkOrder_of_comap_blowupToBase_le_pow {I J : X.IdealSheafDa
       ((I.comap ψ).comap (I.comap ψ).blowupToBase) ^ n := by
     have := comap_mono (I.blowupMap ψ) h
     dsimp only at this
-    rwa [comap_pow, comap_comap_blowupMap, ← comap_comp, blowupMap_blowupToBase,
-      comap_comp] at this
+    rwa [comap_pow, comap_comap_blowupMap, comap_comap_blowupMap] at this
   -- An element of the maximal ideal outside its square has order one.
   have hfield : ¬ IsField A := by
     rw [isField_iff_maximalIdeal_eq, ← map_ringEquiv_maximalIdeal e,

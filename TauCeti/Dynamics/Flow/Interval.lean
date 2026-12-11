@@ -21,8 +21,11 @@ import TauCeti.Topology.Order.ProjIcc
 # Flows of time-dependent vector fields on a closed interval
 
 `IsFlowOn v φ a b` records that `φ` starts at the identity at time `a` and each trajectory solves
-the ODE for `v` on `[a, b]`. A uniform Lipschitz bound on `v` in space gives uniqueness and
-exponential distance bounds in both time directions. These bounds give joint continuity on
+the ODE for `v` on `[a, b]`. A flow restricts to shorter intervals
+(`TauCeti.IsFlowOn.mono`), and it stays a flow when the map or the field is replaced by one
+agreeing with it on `[a, b]` (`TauCeti.IsFlowOn.congr`, `TauCeti.IsFlowOn.congr_field`). A uniform
+Lipschitz bound on `v` in space gives uniqueness and exponential distance bounds in both time
+directions. These bounds give joint continuity on
 the interval and control the distortion of each time map and its inverse. When the field is
 also continuous in time, the speed of each trajectory grows at most affinely in its starting
 point.
@@ -78,6 +81,26 @@ structure IsFlowOn (v φ : ℝ → E → E) (a b : ℝ) : Prop where
 variable {v φ ψ : ℝ → E → E} {a b : ℝ} {K : ℝ≥0}
 
 namespace IsFlowOn
+
+/-- A flow on `[a, b]` is a flow on `[a, b']` for every `b' ≤ b`. -/
+theorem mono {b' : ℝ} (hφ : IsFlowOn v φ a b) (hb : b' ≤ b) : IsFlowOn v φ a b' :=
+  ⟨hφ.initial, fun x ↦ (hφ.isIntegralCurveOn x).mono (Icc_subset_Icc_right hb)⟩
+
+/-- A map that starts at the identity and agrees with a flow on `[a, b]` is a flow on `[a, b]`. -/
+theorem congr (hφ : IsFlowOn v φ a b) (hψ : ∀ x, ψ a x = x) (h : EqOn ψ φ (Icc a b)) :
+    IsFlowOn v ψ a b where
+  initial := hψ
+  isIntegralCurveOn x t ht :=
+    ((hφ.isIntegralCurveOn x t ht).congr_of_mem (fun _ hs ↦ congrFun (h hs) x) ht).congr_deriv
+      (congrArg (v t) (congrFun (h ht) x).symm)
+
+/-- A flow of `v` on `[a, b]` is a flow of every field that agrees with `v` on `[a, b]`. -/
+theorem congr_field {w : ℝ → E → E} (hφ : IsFlowOn v φ a b) (h : ∀ s ∈ Icc a b, w s = v s) :
+    IsFlowOn w φ a b where
+  initial := hφ.initial
+  isIntegralCurveOn x t ht := by
+    rw [h t ht]
+    exact hφ.isIntegralCurveOn x t ht
 
 /-- Two flows of the same spatially Lipschitz field agree on the interval. -/
 theorem eqOn (hφ : IsFlowOn v φ a b) (hψ : IsFlowOn v ψ a b)

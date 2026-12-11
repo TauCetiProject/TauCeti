@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.HeisenbergModel.Fock.PolynomialVector
 import TauCeti.Analysis.Complex.ParametricIntegralHolomorphy
+import TauCeti.Analysis.SpecialFunctions.Gaussian.HolomorphicReproducing
 
 /-!
 # The Fock space as a space of entire functions
@@ -26,6 +27,9 @@ identifies it with a space of entire functions:
 * `𝔟` is linear, and `∫ |𝔟 v (z)| exp (-|z|² / 2) dμ(z) = ‖v‖`, because `ζ` preserves `μ`.
   So `𝔟` is an injective linear isometry from `𝓕(ε)` into the entire functions `F` for which
   `|F(z)| exp (-|z|² / 2)` is integrable, normed by that integral.
+* `𝔟` is onto that space: for such an entire `F`, the function `v(x) = e(x) F(ζ(x))` is integrable
+  and reproduced, because `∫ F(w) exp (∑ i, conj (w i) z i) exp (-|w|²) dμ(w) = F(z)`
+  (`TauCeti.integral_mul_cexp_reproducing`), and `𝔟 v = F`.
 * The inner product of `𝓕(ε)` is `⟨v, w⟩ = ∫ conj (𝔟 v (z)) 𝔟 w (z) exp (-|z|²) dμ(z)`.
 * The polynomial vector `v_P` is sent to the polynomial `P`, and the vacuum to `1`.
 * The Heisenberg operators become
@@ -34,6 +38,8 @@ identifies it with a space of entire functions:
 ## Main definitions
 
 * `TauCeti.Fock.bargmann`: the Bargmann map `𝔟 : 𝓕(ε) → ((ι → ℂ) → ℂ)`, as a linear map.
+* `TauCeti.Fock.ofEntire`: the Fock vector `x ↦ e(x) F(ζ(x))` of an entire function `F` with
+  `∫ |F(z)| exp (-|z|² / 2) dμ(z) < ∞`, the inverse of `𝔟`.
 
 ## Main results
 
@@ -41,6 +47,12 @@ identifies it with a space of entire functions:
   formula for `𝔟 v`, and `𝔟 v` is entire.
 * `TauCeti.Fock.integrable_norm_bargmann_mul_exp`, `TauCeti.Fock.integral_norm_bargmann_mul_exp`,
   `TauCeti.Fock.bargmann_injective`: `𝔟` is an injective isometry for the weighted `L¹` norm.
+* `TauCeti.Fock.integrable_norm_bargmann_sq_mul_exp`,
+  `TauCeti.Fock.integral_norm_bargmann_sq_mul_exp_le`: `𝔟 v` lies in the Gaussian `L²` space,
+  with `∫ |𝔟 v (z)|² exp (-|z|²) dμ(z) ≤ ‖v‖²`.
+* `TauCeti.Fock.bargmann_ofEntire`, `TauCeti.Fock.ofEntire_bargmann`,
+  `TauCeti.Fock.mem_range_bargmann_iff`: `𝔟` is a bijection of `𝓕(ε)` onto the entire functions
+  `F` with `∫ |F(z)| exp (-|z|² / 2) dμ(z) < ∞`, inverted by `TauCeti.Fock.ofEntire`.
 * `TauCeti.Fock.innerSL_eq_integral_bargmann`: the inner product as a Gaussian `L²` pairing.
 * `TauCeti.Fock.bargmann_polyVector`, `TauCeti.Fock.bargmann_vacuum`: `𝔟 v_P = P` and `𝔟 e = 1`.
 * `TauCeti.Fock.bargmann_heisenbergRep`: the Heisenberg operators in the Bargmann picture.
@@ -168,6 +180,21 @@ theorem integral_norm_bargmann_mul_exp (v : FockSpace ε) :
   rw [measurePreserving_holomorphicCoord.integral_comp measurableEmbedding_holomorphicCoord
     (fun x ↦ ‖v x‖), ReproducingModel.norm_eq_integral_norm]
 
+/-- **The Bargmann image of a Fock vector lies in the Gaussian `L²` space**:
+`|𝔟 v (z)|² exp (-|z|²)` is integrable for `μ = π^{-|ι|} dx`. -/
+theorem integrable_norm_bargmann_sq_mul_exp (v : FockSpace ε) :
+    Integrable (fun z ↦ ‖bargmann ε v z‖ ^ 2 * Real.exp (-∑ i, ‖z i‖ ^ 2)) (measure ι) :=
+  integrable_measure_iff.2 <| integrable_norm_sq_mul_exp_neg_sum_norm_sq
+    (differentiable_bargmann v) (integrable_measure_iff.1 (integrable_norm_bargmann_mul_exp v))
+
+/-- **The Gaussian `L²` norm is bounded by the Fock norm**:
+`∫ |𝔟 v (z)|² exp (-|z|²) dμ(z) ≤ ‖v‖²` for `μ = π^{-|ι|} dx`. -/
+theorem integral_norm_bargmann_sq_mul_exp_le (v : FockSpace ε) :
+    ∫ z, ‖bargmann ε v z‖ ^ 2 * Real.exp (-∑ i, ‖z i‖ ^ 2) ∂measure ι ≤ ‖v‖ ^ 2 := by
+  have h := integral_norm_sq_mul_exp_neg_sum_norm_sq_le (differentiable_bargmann v)
+    (integrable_measure_iff.1 (integrable_norm_bargmann_mul_exp v))
+  rwa [← measure_def, integral_norm_bargmann_mul_exp] at h
+
 /-- The Bargmann map is injective. -/
 theorem bargmann_injective : Function.Injective (bargmann ε) := by
   refine (injective_iff_map_eq_zero _).2 fun v hv ↦ norm_eq_zero.1 ?_
@@ -187,6 +214,102 @@ theorem innerSL_eq_integral_bargmann (v w : FockSpace ε) :
   simp_rw [h]
   rw [measurePreserving_holomorphicCoord.integral_comp measurableEmbedding_holomorphicCoord
     (fun x ↦ conj (v x) * w x), ReproducingModel.innerSL_apply]
+
+/-! ### Surjectivity onto the entire functions of finite weighted `L¹` norm -/
+
+omit [DecidableEq ι] in
+/-- If `|F(z)| exp (-|z|² / 2)` is integrable and `F` is a.e. strongly measurable, then
+`x ↦ e(x) F(ζ(x))` is integrable for `μ = π^{-|ι|} dx`. -/
+private theorem integrable_gaussian_mul_comp_holomorphicCoord {F : (ι → ℂ) → ℂ}
+    (hF : AEStronglyMeasurable F (measure ι))
+    (h1 : Integrable (fun z ↦ ‖F z‖ * Real.exp (-(∑ i, ‖z i‖ ^ 2) / 2)) (measure ι)) :
+    Integrable (fun x ↦ gaussian ι x * F (holomorphicCoord ε x)) (measure ι) := by
+  have hg : Integrable (fun w ↦ gaussian ι w * F w) (measure ι) := by
+    refine (integrable_norm_iff (f := fun w ↦ gaussian ι w * F w)
+      (continuous_gaussian.aestronglyMeasurable.mul hF)).1 ?_
+    simpa only [norm_mul, norm_gaussian, mul_comm (Real.exp _)] using h1
+  -- The function is `w ↦ e(w) F(w)` composed with `ζ`, as `e(ζ(x)) = e(x)`.
+  have hcomp := (measurePreserving_holomorphicCoord (ε := ε).integrable_comp_emb
+    measurableEmbedding_holomorphicCoord).2 hg
+  simpa only [Function.comp_def, gaussian_holomorphicCoord] using hcomp
+
+/-- The function `x ↦ e(x) F(ζ(x))` is reproduced by the kernel of the Gaussian when `F` is entire
+and `|F(z)| exp (-|z|² / 2)` is integrable for `μ = π^{-|ι|} dx`. -/
+private theorem integral_gaussian_mul_comp_holomorphicCoord_mul_kernel {F : (ι → ℂ) → ℂ}
+    (hF : Differentiable ℂ F)
+    (h1 : Integrable (fun z ↦ ‖F z‖ * Real.exp (-(∑ i, ‖z i‖ ^ 2) / 2)) (measure ι))
+    (x : ι → ℂ) :
+    ∫ y, gaussian ι y * F (holomorphicCoord ε y) *
+        (heisenbergDatum ε y x * gaussian ι (x - y)) ∂measure ι =
+      gaussian ι x * F (holomorphicCoord ε x) := by
+  rw [integrable_measure_iff] at h1
+  have hsq (y : ι → ℂ) : gaussian ι y * gaussian ι y = cexp (-∑ i, (‖y i‖ : ℂ) ^ 2) := by
+    rw [gaussian_apply, ← Complex.exp_add]
+    ring_nf
+  -- After `heisenbergDatum_mul_gaussian`, the integrand is `e(x)` times the reproducing
+  -- integrand of `F` at `ζ(x)`, evaluated at `ζ(y)`.
+  set G : (ι → ℂ) → ℂ := fun w ↦ F w * (cexp (∑ i, conj (w i) * holomorphicCoord ε x i) *
+    cexp (-∑ i, (‖w i‖ : ℂ) ^ 2)) with hG
+  have hk (y : ι → ℂ) : gaussian ι y * F (holomorphicCoord ε y) *
+      (heisenbergDatum ε y x * gaussian ι (x - y)) = gaussian ι x * G (holomorphicCoord ε y) := by
+    simp only [hG, heisenbergDatum_mul_gaussian, norm_holomorphicCoord_apply]
+    linear_combination gaussian ι x * F (holomorphicCoord ε y) *
+      cexp (∑ i, conj (holomorphicCoord ε y i) * holomorphicCoord ε x i) * hsq y
+  simp only [hk]
+  rw [integral_const_mul, measurePreserving_holomorphicCoord.integral_comp
+    measurableEmbedding_holomorphicCoord G, measure_def, hG,
+    integral_mul_cexp_reproducing hF h1 (holomorphicCoord ε x)]
+
+variable (ε) in
+/-- The Fock vector `v(x) = e(x) F(ζ(x))` of an entire function `F` on `ι → ℂ` with
+`∫ |F(z)| exp (-|z|² / 2) dμ(z) < ∞`, for `μ = π^{-|ι|} dx`. It is the preimage of `F` under the
+Bargmann map (`TauCeti.Fock.bargmann_ofEntire`). -/
+def ofEntire {F : (ι → ℂ) → ℂ} (hF : Differentiable ℂ F)
+    (h1 : Integrable (fun z ↦ ‖F z‖ * Real.exp (-(∑ i, ‖z i‖ ^ 2) / 2)) (measure ι)) :
+    FockSpace ε :=
+  ReproducingModel.mk _
+    (integrable_gaussian_mul_comp_holomorphicCoord hF.continuous.aestronglyMeasurable h1)
+    (integral_gaussian_mul_comp_holomorphicCoord_mul_kernel hF h1)
+
+/-- The values of `ofEntire`: `(ofEntire ε hF h1)(x) = e(x) F(ζ(x))`. -/
+@[simp]
+theorem ofEntire_apply {F : (ι → ℂ) → ℂ} (hF : Differentiable ℂ F)
+    (h1 : Integrable (fun z ↦ ‖F z‖ * Real.exp (-(∑ i, ‖z i‖ ^ 2) / 2)) (measure ι))
+    (x : ι → ℂ) : ofEntire ε hF h1 x = gaussian ι x * F (holomorphicCoord ε x) :=
+  ReproducingModel.mk_apply ..
+
+/-- **The Bargmann map is onto**: an entire function `F` with
+`∫ |F(z)| exp (-|z|² / 2) dμ(z) < ∞` is `𝔟 v` for `v(x) = e(x) F(ζ(x))`. -/
+@[simp]
+theorem bargmann_ofEntire {F : (ι → ℂ) → ℂ} (hF : Differentiable ℂ F)
+    (h1 : Integrable (fun z ↦ ‖F z‖ * Real.exp (-(∑ i, ‖z i‖ ^ 2) / 2)) (measure ι)) :
+    bargmann ε (ofEntire ε hF h1) = F := by
+  ext z
+  rw [bargmann_apply_eq_div, ofEntire_apply, holomorphicCoord_holomorphicCoord,
+    gaussian_holomorphicCoord, mul_div_cancel_left₀ _ (gaussian_ne_zero z)]
+
+/-- Every Fock vector `v` is the vector `ofEntire` of its Bargmann transform `𝔟 v`. -/
+@[simp]
+theorem ofEntire_bargmann (v : FockSpace ε) :
+    ofEntire ε (differentiable_bargmann v) (integrable_norm_bargmann_mul_exp v) = v :=
+  bargmann_injective (bargmann_ofEntire _ _)
+
+/-- The norm of `ofEntire ε hF h1` is the weighted `L¹` norm
+`∫ |F(z)| exp (-|z|² / 2) dμ(z)` of `F`, for `μ = π^{-|ι|} dx`. -/
+theorem norm_ofEntire {F : (ι → ℂ) → ℂ} (hF : Differentiable ℂ F)
+    (h1 : Integrable (fun z ↦ ‖F z‖ * Real.exp (-(∑ i, ‖z i‖ ^ 2) / 2)) (measure ι)) :
+    ‖ofEntire ε hF h1‖ = ∫ z, ‖F z‖ * Real.exp (-(∑ i, ‖z i‖ ^ 2) / 2) ∂measure ι := by
+  rw [← integral_norm_bargmann_mul_exp, bargmann_ofEntire]
+
+/-- **The range of the Bargmann map**: a function `F` on `ι → ℂ` is `𝔟 v` for some Fock vector
+`v` if and only if `F` is entire and `∫ |F(z)| exp (-|z|² / 2) dμ(z) < ∞`, for
+`μ = π^{-|ι|} dx`. -/
+theorem mem_range_bargmann_iff {F : (ι → ℂ) → ℂ} :
+    F ∈ LinearMap.range (bargmann ε) ↔ Differentiable ℂ F ∧
+      Integrable (fun z ↦ ‖F z‖ * Real.exp (-(∑ i, ‖z i‖ ^ 2) / 2)) (measure ι) := by
+  refine ⟨?_, fun ⟨hF, h1⟩ ↦ ⟨ofEntire ε hF h1, bargmann_ofEntire hF h1⟩⟩
+  rintro ⟨v, rfl⟩
+  exact ⟨differentiable_bargmann v, integrable_norm_bargmann_mul_exp v⟩
 
 /-! ### The Heisenberg operators -/
 

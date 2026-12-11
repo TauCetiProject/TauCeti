@@ -68,7 +68,8 @@ and `TauCeti/Probability/Distributions/StudentT/Basic.lean` normalizes its densi
 * `TauCeti.mul_beta_sub_add_one`, `TauCeti.mul_beta_sub` — the coefficient identities
   `p Β(p - s, s + 1) = Γ(s + 1) Γ(p - s) / Γ(p) = s Β(s, p - s)`;
 * `TauCeti.gamma_add_one_mul_gamma_sub_div_gamma_pos` — positivity of that coefficient for
-  `0 < s < p`;
+  `0 < s < p`, and `TauCeti.gamma_one_add_one_mul_gamma_sub_one_div_gamma` — its value
+  `(p - 1)⁻¹` at `s = 1`;
 * `TauCeti.intervalIntegrable_one_sub_rpow_rpow` and `TauCeti.integral_one_sub_rpow_rpow` — the
   power-substituted form `∫ t in 0..1, (1 - t ^ p) ^ (b - 1) = Β(p⁻¹, b) / p` of the beta
   integral, obtained by substituting `u = t ^ p`;
@@ -790,6 +791,14 @@ theorem gamma_add_one_mul_gamma_sub_div_gamma_pos {s p : ℝ} (hs : 0 < s) (hsp 
     0 < Real.Gamma (s + 1) * Real.Gamma (p - s) / Real.Gamma p :=
   div_pos (mul_pos (Real.Gamma_pos_of_pos (by linarith)) (Real.Gamma_pos_of_pos (by linarith)))
     (Real.Gamma_pos_of_pos (hs.trans hsp))
+
+/-- For `1 < p`, the coefficient `Γ(s + 1) Γ(p - s) / Γ(p)` at `s = 1` is `(p - 1)⁻¹`. -/
+theorem gamma_one_add_one_mul_gamma_sub_one_div_gamma {p : ℝ} (hp : 1 < p) :
+    Real.Gamma (1 + 1) * Real.Gamma (p - 1) / Real.Gamma p = (p - 1)⁻¹ := by
+  have hΓ : Real.Gamma p = (p - 1) * Real.Gamma (p - 1) := by
+    simpa only [sub_add_cancel] using Real.Gamma_add_one (sub_ne_zero.2 hp.ne')
+  rw [one_add_one_eq_two, Real.Gamma_two, one_mul, hΓ]
+  field_simp [(Real.Gamma_pos_of_pos (sub_pos.2 hp)).ne']
 
 end TauCeti
 

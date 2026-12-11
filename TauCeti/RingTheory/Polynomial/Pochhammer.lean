@@ -37,6 +37,8 @@ and, with alternating signs, the descending ones in the ascending ones, over eve
 * `TauCeti.monic_descPochhammer`: `descPochhammer R n` is monic over any ring `R`.
 * `TauCeti.descPochhammer_natDegree`: `(descPochhammer R n).natDegree = n` for nontrivial `R`.
 * `TauCeti.descPochhammer_degree`: `(descPochhammer R n).degree = n` for nontrivial `R`.
+* `TauCeti.descPochhammer_eq_prod_range`: over a commutative ring, `descPochhammer R n` is the
+  product of the linear factors `X - j` for `j < n`.
 * `TauCeti.descPochhammer_succ_eval_add_one`: the falling factorial of degree `m + 1` at `x + 1` is
   `x + 1` times the one of degree `m` at `x`.
 * `TauCeti.mul_descPochhammer_eval`: `x` times the falling factorial of degree `j` at `x` is the
@@ -111,6 +113,8 @@ and, with alternating signs, the descending ones in the ascending ones, over eve
   `(−a)ₖ (a)ₖ = (−1)ᵏ ∏_{l<k} (a² − l²)` and `(−a)ₖ (a + 2)ₖ = (−1)ᵏ ∏_{l<k} ((a + 1)² − (l + 1)²)`.
 * `TauCeti.two_pow_mul_ascPochhammer_eval_div_two`: `2ᵏ (b/2)ₖ = ∏_{l<k} (2l + b)`.
 * `TauCeti.prod_range_sub_two_mul`: `∏_{r<k} (x − 2r) = (−2)ᵏ (−x/2)ₖ`.
+* `TauCeti.prod_range_sq_sub_sq_eq_ascPochhammer_eval_mul`:
+  `∏_{l<k} ((x + 2l + 1)² − y²) = 4ᵏ ((x − y + 1)/2)ₖ ((x + y + 1)/2)ₖ`.
 * `TauCeti.ascPochhammer_eq_sum_lah`, `TauCeti.ascPochhammer_eval_eq_sum_lah`:
   `(x)ₙ = ∑_{k ≤ n} L(n, k) [x]ₖ` in `R[X]` and in `R`, for every ring `R`.
 * `TauCeti.descPochhammer_eq_sum_lah`, `TauCeti.descPochhammer_eval_eq_sum_lah`:
@@ -149,6 +153,14 @@ theorem descPochhammer_degree {R : Type*} [Ring R] [Nontrivial R] (n : ℕ) :
     (descPochhammer R n).degree = n := by
   rw [Polynomial.degree_eq_natDegree (monic_descPochhammer n).ne_zero,
     descPochhammer_natDegree n]
+
+/-- Over a commutative ring, the falling factorial polynomial `descPochhammer R n` is the
+product of the linear factors `X - j` for `j < n`. -/
+theorem descPochhammer_eq_prod_range {R : Type*} [CommRing R] (n : ℕ) :
+    descPochhammer R n = ∏ j ∈ Finset.range n, (X - (j : R[X])) := by
+  induction n with
+  | zero => simp
+  | succ n ih => rw [descPochhammer_succ_right, ih, Finset.prod_range_succ]
 
 /-- Shifting the argument of a falling factorial by one strips off its leading linear factor:
 the degree `m + 1` falling factorial at `x + 1` is `(x + 1)` times the degree `m` one at `x`. -/
@@ -682,6 +694,24 @@ theorem prod_range_sub_two_mul {K : Type*} [Field K] [NeZero (2 : K)] (x : K) (k
   rw [Finset.card_range] at h
   rw [neg_pow, mul_assoc, two_pow_mul_ascPochhammer_eval_div_two, ← h]
   exact Finset.prod_congr rfl fun r _ => by ring
+
+/-- `∏_{l<k} ((x + 2l + 1)² − y²) = 4ᵏ ((x − y + 1)/2)ₖ ((x + y + 1)/2)ₖ`: each factor is
+`(2l + x − y + 1) (2l + x + y + 1)`. This is the coefficient `a_k(x, y)` of the Lommel functions
+(DLMF 11.9.4). -/
+theorem prod_range_sq_sub_sq_eq_ascPochhammer_eval_mul {K : Type*} [Field K] [NeZero (2 : K)]
+    (x y : K) (k : ℕ) :
+    ∏ l ∈ Finset.range k, ((x + 2 * l + 1) ^ 2 - y ^ 2) =
+      4 ^ k * (ascPochhammer K k).eval ((x - y + 1) / 2) *
+        (ascPochhammer K k).eval ((x + y + 1) / 2) := by
+  have h4 : (4 : K) ^ k = 2 ^ k * 2 ^ k := by rw [← mul_pow]; norm_num
+  calc ∏ l ∈ Finset.range k, ((x + 2 * l + 1) ^ 2 - y ^ 2)
+      = (∏ l ∈ Finset.range k, (2 * (l : K) + (x - y + 1))) *
+          ∏ l ∈ Finset.range k, (2 * (l : K) + (x + y + 1)) := by
+        rw [← Finset.prod_mul_distrib]
+        exact Finset.prod_congr rfl fun l _ => by ring
+    _ = _ := by
+        rw [← two_pow_mul_ascPochhammer_eval_div_two, ← two_pow_mul_ascPochhammer_eval_div_two, h4]
+        ring
 
 end Ascending
 

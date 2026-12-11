@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Integral.Average
 public import Mathlib.Probability.Process.Stopping
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
+import TauCeti.MeasureTheory.Integral.Average.PowerMean
 import TauCeti.Probability.Process.StoppedValue
 
 /-!
@@ -23,7 +24,10 @@ and the increment `‖fₙ - fₖ₋₁‖` from the last value `fₖ₋₁` kno
 * `TauCeti.maximalConditionalOscillation μ ℱ f p` (`B_p`), the same supremum with the running
   oscillation `⨆ n ≥ k, ‖fₙ - fₖ₋₁‖` inside the average,
 
-and proves `A_p ≤ B_p` (`TauCeti.conditionalOscillation_le_maximalConditionalOscillation`). The
+and proves `A_p ≤ B_p` (`TauCeti.conditionalOscillation_le_maximalConditionalOscillation`). Both
+increase with the exponent
+(`TauCeti.conditionalOscillation_le_conditionalOscillation_of_exponent_le`,
+`TauCeti.maximalConditionalOscillation_le_maximalConditionalOscillation_of_exponent_le`). The
 John–Nirenberg inequality for adapted sequences bounds `B_p` in turn by a multiple of `A_q`, for
 all exponents `p, q > 0`.
 
@@ -114,6 +118,23 @@ theorem conditionalOscillation_le_maximalConditionalOscillation (μ : Measure Ω
   · simp
   · exact ENNReal.rpow_le_rpow (setLAverage_mono_ae _ <| ae_of_all _ fun ω ↦
       ENNReal.rpow_le_rpow (hle ω) hp.le) (inv_nonneg.2 hp.le)
+
+/-- The conditional oscillation increases with the exponent: `A_p ≤ A_r` for `0 < p ≤ r`, since
+power means do. -/
+theorem conditionalOscillation_le_conditionalOscillation_of_exponent_le {r : ℝ} (hp : 0 < p)
+    (hpr : p ≤ r) : conditionalOscillation μ F f p ≤ conditionalOscillation μ F f r :=
+  conditionalOscillation_le_iff.2 fun _ _ hA h₀ h_top _ hkn ↦
+    (laverage_rpow_rpow_inv_le_of_exponent_le hp hpr).trans
+      (le_conditionalOscillation hA h₀ h_top hkn)
+
+/-- The maximal conditional oscillation increases with the exponent: `B_p ≤ B_r` for
+`0 < p ≤ r`, since power means do. -/
+theorem maximalConditionalOscillation_le_maximalConditionalOscillation_of_exponent_le {r : ℝ}
+    (hp : 0 < p) (hpr : p ≤ r) :
+    maximalConditionalOscillation μ F f p ≤ maximalConditionalOscillation μ F f r :=
+  maximalConditionalOscillation_le_iff.2 fun _ _ hA h₀ h_top ↦
+    (laverage_rpow_rpow_inv_le_of_exponent_le hp hpr).trans
+      (le_maximalConditionalOscillation hA h₀ h_top)
 
 /-- A test of the conditional `q`-oscillation, written as a set integral: for `k ≤ n` and an
 `ℱₖ`-measurable set `A` of finite measure, `∫_A ‖fₙ - fₖ₋₁‖^q ≤ A_q^q μ(A)`. -/
