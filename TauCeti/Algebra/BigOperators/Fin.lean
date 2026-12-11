@@ -31,6 +31,8 @@ including the empty edge sequence. Reversing every difference reverses the endpo
 Around a cycle, where the successor of the last index is the first one, the increments
 `f (finRotate n i) - f i` sum to zero (`Fin.sum_univ_finRotate_sub`, multiplicatively
 `Fin.prod_univ_finRotate_div`).
+Read backwards, a sum over `Fin (n + 1)` is the sum over `Finset.range (n + 1)` of the values at
+`n - i` (`Fin.sum_univ_eq_sum_range_sub`, multiplicatively `Fin.prod_univ_eq_prod_range_sub`).
 The alternating sum over the faces of a simplex of the products of values on its front and back
 faces splits as in the Leibniz rule for cup products (`Fin.sum_neg_one_pow_zsmul_mul_succAbove`).
 Summing a tuple on `Fin (k + 1)` with one index left out, over all choices of the omitted
@@ -211,6 +213,18 @@ theorem sum_univ_castSucc_sub_succ {G : Type*} [AddCommGroup G] {n : ℕ}
 theorem prod_univ_finRotate_div {G : Type*} [CommGroup G] {n : ℕ} (f : Fin n → G) :
     ∏ i, f (finRotate n i) / f i = 1 := by
   rw [Finset.prod_div_distrib, Equiv.prod_comp, div_self']
+
+/-- A product over `Fin (n + 1)` read backwards, as a product over `Finset.range (n + 1)` of the
+values at `n - i`. -/
+@[to_additive /-- A sum over `Fin (n + 1)` read backwards, as a sum over `Finset.range (n + 1)` of
+the values at `n - i`. -/]
+theorem prod_univ_eq_prod_range_sub {M : Type*} [CommMonoid M] {n : ℕ} (f : Fin (n + 1) → M) :
+    ∏ i, f i = ∏ i ∈ Finset.range (n + 1), f ⟨n - i, Nat.lt_succ_of_le (Nat.sub_le n i)⟩ := by
+  rw [← prod_univ_eq_prod_range (fun i ↦ f ⟨n - i, Nat.lt_succ_of_le (Nat.sub_le n i)⟩),
+    ← Equiv.prod_comp revPerm f]
+  refine Fintype.prod_congr _ _ fun i ↦ congrArg f (Fin.ext ?_)
+  simp only [revPerm_apply, val_rev]
+  omega
 
 /-- A sum of piece-indexed endpoint differences splits into the outer endpoint difference plus the
 sum of interior jumps between consecutive pieces. -/
@@ -425,6 +439,25 @@ theorem sum_sum_ite_apply_last_eq_apply_zero {X N : Type*} [Fintype X] [Decidabl
         simpa [hi] using hp
       · simp only [show ¬ (i + t ≤ i) by omega, dite_false]
         exact congrArg p.2 (Fin.ext (by simp))
+
+/-- If the total product is `1`, the partial products satisfy the same successor
+recurrence when the index wraps back to zero. -/
+@[to_additive /-- If the total sum is `0`, the partial sums satisfy the same successor
+recurrence when the index wraps back to zero. -/]
+theorem partialProd_castSucc_finRotate_eq_mul_of_prod_eq_one {M : Type*} [CommMonoid M] {n : ℕ}
+    (f : Fin n → M) (h : ∏ i, f i = 1) (i : Fin n) :
+    partialProd f (finRotate n i).castSucc = partialProd f i.castSucc * f i := by
+  cases n with
+  | zero => exact i.elim0
+  | succ n =>
+    by_cases hi : i = last n
+    · subst i
+      rw [finRotate_last, castSucc_zero, partialProd_zero, ← h, ← partialProd_last,
+        ← succ_last, partialProd_succ]
+    · have hsucc : (finRotate (n + 1) i).castSucc = i.succ := by
+        apply Fin.ext
+        simp only [val_castSucc, val_succ, coe_finRotate_of_ne_last hi]
+      rw [hsucc, partialProd_succ]
 
 /-- Deleting the entry at position `p` does not change the partial products up to `p`. -/
 @[to_additive /-- Deleting the entry at position `p` does not change the partial sums up to

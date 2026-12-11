@@ -7,7 +7,13 @@ module
 
 public import Mathlib.Algebra.Order.Group.Abs
 public import Mathlib.Algebra.Order.Group.Int
+public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
+public import Mathlib.Algebra.GroupWithZero.Defs
 public import Mathlib.Data.Fintype.Card
+import Mathlib.Algebra.BigOperators.Group.Finset.Basic
+import Mathlib.Algebra.BigOperators.Group.Finset.Sigma
+import Mathlib.Algebra.BigOperators.GroupWithZero.Finset
+import Mathlib.Algebra.GroupWithZero.Units.Basic
 
 /-!
 # Signed root-count weights `2ρ_r` on a finite index set
@@ -31,13 +37,22 @@ lowest `K`-type parameter combinatorics and in `gl_n` Casimir eigenvalues).
 * `TauCeti.twoRhoOn_sub_twoRhoOn`: for `l b ≤ l a` and `r a`, `r b` agreeing, the difference
   `twoRhoOn l r a - twoRhoOn l r b` counts the `r a`-related indices with values in `[l b, l a)`
   and in `(l b, l a]`.
+* `TauCeti.prod_prod_ite_div_eq_prod_zpow_twoRhoOn_sq`: for `d` with nonzero entries, the
+  product over all pairs of the ratio of `d` at the index with the larger value of `l` to `d` at
+  the other index is `(∏ a, d a ^ twoRhoOn l ⊤ a) ^ 2`.
 
 ## Provenance
 
 Adapted from `New.twoRho`, `New.twoRho_neg`, `New.abs_twoRho_le`, and the compact/noncompact split
 inside `New.two_mul_lowestKType` in `src/Lib/DiscreteSeries/FlenstedJensen/Defs.lean` of `grh-lean`
 (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC), generalized to an
-arbitrary decidable relation `r` and ordering map `l : n → α`.
+arbitrary decidable relation `r` and ordering map `l : n → α`. The product identity
+`TauCeti.prod_prod_ite_div_eq_prod_zpow_twoRhoOn_sq` is adapted from
+`New.prod_prod_ite_div_eq_prod_zpow_twoRho_sq` in
+`src/Lib/DiscreteSeries/FlenstedJensen/FlagDensities.lean` of
+leanprover-community/riemann-hypothesis at `bc0e48a9c6`
+(https://github.com/leanprover-community/riemann-hypothesis, Apache 2.0, descended from grh-lean),
+for any commutative group with zero in place of `ℝ` and without injectivity of `l`.
 -/
 
 public section
@@ -123,5 +138,39 @@ theorem twoRhoOn_sub_twoRhoOn {α : Type*} [LinearOrder α] (l : n → α) (r : 
     Finset.card_union_of_disjoint (Finset.disjoint_left.mpr fun c h1 h2 ↦ by
       simp only [Finset.mem_filter] at h1 h2; grind)]
   omega
+
+/-- Let `d` be a vector with nonzero entries. The product over all pairs `(a, b)` of the ratio of
+`d` at the index with the larger value of `l` to `d` at the other index (of `d a / d b` when
+`l a = l b`) is `(∏ a, d a ^ (2ρ) a) ^ 2`, where `2ρ = twoRhoOn l ⊤`. -/
+theorem prod_prod_ite_div_eq_prod_zpow_twoRhoOn_sq {α G : Type*} [LinearOrder α]
+    [CommGroupWithZero G] {l : n → α} {d : n → G} (hd : ∀ a, d a ≠ 0) :
+    (∏ a : n, ∏ b : n, if l a < l b then d b / d a else d a / d b) =
+      (∏ a : n, d a ^ twoRhoOn l (fun _ _ ↦ True) a) ^ 2 := by
+  let r (a b : n) : G := (if l b < l a then d a else 1) / if l a < l b then d a else 1
+  -- The ratios `d a / d b` with `l a = l b` multiply to `1`.
+  let s (a b : n) : G := (if l a = l b then d a else 1) / if l a = l b then d b else 1
+  have h_row (a : n) : d a ^ twoRhoOn l (fun _ _ ↦ True) a = ∏ b : n, r a b := by
+    simp [r, twoRhoOn_def, zpow_sub₀ (hd a), Finset.prod_div_distrib, ← Finset.prod_filter]
+  have h_pair (a b : n) :
+      (if l a < l b then d b / d a else d a / d b) = r a b * r b a * s a b := by
+    rcases lt_trichotomy (l a) (l b) with h_lt | h_eq | h_gt
+    · simp [r, s, h_lt, h_lt.not_gt, h_lt.ne, div_eq_inv_mul]
+    · simp [r, s, h_eq]
+    · simp [r, s, h_gt, h_gt.not_gt, h_gt.ne', div_eq_mul_inv]
+  have h_s : ∏ a : n, ∏ b : n, s a b = 1 := by
+    have h_comm : (∏ a : n, ∏ b : n, if l a = l b then d b else 1) =
+        ∏ a : n, ∏ b : n, if l a = l b then d a else 1 := by
+      rw [Finset.prod_comm]
+      exact Finset.prod_congr rfl fun a _ ↦ Finset.prod_congr rfl fun b _ ↦ by
+        simp only [@eq_comm _ (l b) (l a)]
+    simp only [s, Finset.prod_div_distrib]
+    rw [h_comm]
+    exact div_self (Finset.prod_ne_zero_iff.2 fun a _ ↦ Finset.prod_ne_zero_iff.2 fun b _ ↦ by
+      split_ifs <;> simp [hd])
+  calc _ = (∏ a : n, ∏ b : n, r a b) * (∏ a : n, ∏ b : n, r b a) * ∏ a : n, ∏ b : n, s a b := by
+        simp only [h_pair, Finset.prod_mul_distrib]
+    _ = (∏ a : n, ∏ b : n, r a b) ^ 2 := by
+        rw [h_s, mul_one, sq, Finset.prod_comm (f := fun a b : n ↦ r b a)]
+    _ = _ := by simp only [h_row]
 
 end TauCeti

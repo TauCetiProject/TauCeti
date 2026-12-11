@@ -9,7 +9,7 @@ public import Mathlib.RepresentationTheory.Stabilizer
 public import TauCeti.Algebra.Lie.Orthogonal.CoadjointOrbit
 public import TauCeti.RepresentationTheory.SU2.LieAlgebra
 public import TauCeti.RepresentationTheory.SU2.StandardBasis
-import TauCeti.LinearAlgebra.Matrix.DotProduct
+import TauCeti.Data.Matrix.DotProduct
 
 /-!
 # The coadjoint orbits of `SU(2)`

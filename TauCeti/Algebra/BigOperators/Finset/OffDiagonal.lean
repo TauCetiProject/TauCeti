@@ -9,13 +9,14 @@ public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Algebra.BigOperators.Group.Finset.Sigma
 public import Mathlib.Algebra.BigOperators.Ring.Finset
 public import Mathlib.Algebra.Group.Even
+import Mathlib.Tactic.Ring
 
 /-!
 # Off-diagonal sums and products
 
-Except for `Finset.sq_sum_eq_sum_sq_add_sum_offDiag`, the results are stated for products in a
-commutative monoid and transferred to sums by `to_additive`; the additive forms are described
-below.
+Most results are stated for products in a commutative monoid and transferred to sums by
+`to_additive`; the additive forms are described below. The final two results concern quadratic
+sums in semirings and commutative rings.
 
 The off-diagonal sum of `f : α → α → M` over a finite set `s` is
 `∑ i ∈ s, ∑ j ∈ s.erase i, f i j`: every ordered pair of distinct elements of `s` contributes
@@ -41,11 +42,16 @@ expands the square of a sum.
 * `Finset.prod_offDiag_eq_prod_product`: a function equal to `1` on the diagonal has the same
   product over the off-diagonal pairs as over `s ×ˢ s` (`Finset.sum_offDiag_eq_sum_product`
   additively).
+* `Finset.prod_offDiag_insert`: the product over the off-diagonal pairs of `insert a s`, for
+  `a ∉ s`, is the product over those of `s` times `∏ b ∈ s, f (a, b) * f (b, a)`
+  (`Finset.sum_offDiag_insert` additively).
 * `Finset.prod_offDiag_fst`, `Finset.prod_offDiag_snd`: a function of one coordinate has product
   `(∏ i ∈ s, f i) ^ (#s - 1)` over the off-diagonal pairs (`Finset.sum_offDiag_fst`,
   `Finset.sum_offDiag_snd` additively).
 * `Finset.sq_sum_eq_sum_sq_add_sum_offDiag`: the square of a sum is the sum of the squares plus
   the off-diagonal sum of the products.
+* `Finset.sum_sum_erase_mul_sub`: the change of an off-diagonal quadratic sum when one
+  coordinate changes.
 -/
 
 public section
@@ -129,6 +135,27 @@ theorem prod_offDiag_eq_prod_product {ι M : Type*} [CommMonoid M] (s : Finset �
     obtain ⟨ha, rfl : a = b⟩ := hp
     exact hf a ha
 
+/-- The product over the off-diagonal pairs of `insert a s`, for `a ∉ s`: the pairs of `s`
+contribute as before, and each `b ∈ s` contributes the two new pairs `(a, b)` and `(b, a)`. -/
+@[to_additive /-- The sum over the off-diagonal pairs of `insert a s`, for `a ∉ s`: the pairs of
+`s` contribute as before, and each `b ∈ s` contributes the two new pairs `(a, b)` and
+`(b, a)`. -/]
+theorem prod_offDiag_insert {ι M : Type*} [DecidableEq ι] [CommMonoid M] {s : Finset ι} {a : ι}
+    (ha : a ∉ s) (f : ι × ι → M) :
+    ∏ p ∈ (insert a s).offDiag, f p = (∏ p ∈ s.offDiag, f p) * ∏ b ∈ s, f (a, b) * f (b, a) := by
+  have h₁ : Disjoint (s.offDiag ∪ {a} ×ˢ s) (s ×ˢ {a}) := by
+    refine disjoint_left.2 fun p hp hp' ↦ ?_
+    obtain ⟨hp₁, hp₂⟩ := mem_product.1 hp'
+    rw [mem_singleton] at hp₂
+    rcases mem_union.1 hp with h | h
+    · exact ha (hp₂ ▸ (mem_offDiag.1 h).2.1)
+    · exact ha (mem_singleton.1 (mem_product.1 h).1 ▸ hp₁)
+  have h₂ : Disjoint s.offDiag ({a} ×ˢ s) :=
+    disjoint_left.2 fun p hp hp' ↦
+      ha (mem_singleton.1 (mem_product.1 hp').1 ▸ (mem_offDiag.1 hp).1)
+  rw [offDiag_insert ha, prod_union h₁, prod_union h₂, prod_product, prod_product_right,
+    prod_singleton, prod_singleton, mul_assoc, ← prod_mul_distrib]
+
 /-- The product over the off-diagonal pairs of `s` of a function of the first coordinate: each
 element of `s` is the first coordinate of `#s - 1` such pairs. -/
 @[to_additive /-- The sum over the off-diagonal pairs of `s` of a function of the first
@@ -160,5 +187,30 @@ theorem sq_sum_eq_sum_sq_add_sum_offDiag {ι R : Type*} [Semiring R] (s : Finset
   rw [sq, sum_mul_sum, ← sum_product', ← diag_union_offDiag,
     sum_union (disjoint_diag_offDiag s), sum_diag]
   simp only [sq]
+
+/-- The change of an off-diagonal quadratic sum when `b` and `b'` agree on `s` away from `i`.
+Only the pairs `(i, k)` and `(k, i)` with `k ∈ s.erase i` contribute, without any symmetry
+assumption on `β`.
+
+Adapted from `sum_interaction_incident` in B. Braams, `lean-MSSS`
+(<https://github.com/bjbraams/lean-MSSS>), file `MSSS/Lattice/MarkovField.lean`. -/
+theorem sum_sum_erase_mul_sub {α R : Type*} [DecidableEq α] [CommRing R] (s : Finset α)
+    {β : α → α → R} {i : α} (hi : i ∈ s) {b b' : α → R}
+    (hb : ∀ j ∈ s, j ≠ i → b j = b' j) :
+    ∑ j ∈ s, ∑ k ∈ s.erase j, β j k * b j * b k -
+        ∑ j ∈ s, ∑ k ∈ s.erase j, β j k * b' j * b' k =
+      (∑ k ∈ s.erase i, (β i k + β k i) * b' k) * (b i - b' i) := by
+  simp only [← sum_sub_distrib]
+  rw [← add_sum_erase s _ hi]
+  have h (j : α) (hj : j ∈ s.erase i) :
+      ∑ k ∈ s.erase j, (β j k * b j * b k - β j k * b' j * b' k) =
+        β j i * b' j * (b i - b' i) := by
+    have hj' := ne_of_mem_erase hj
+    rw [sum_eq_single i (fun k hk hki ↦ by
+      rw [hb j (mem_of_mem_erase hj) hj', hb k (mem_of_mem_erase hk) hki, sub_self])
+      (fun hni ↦ (hni (mem_erase.2 ⟨hj'.symm, hi⟩)).elim), hb j (mem_of_mem_erase hj) hj']
+    ring
+  rw [sum_congr rfl h, sum_mul, ← sum_add_distrib]
+  exact sum_congr rfl fun k hk ↦ by rw [hb k (mem_of_mem_erase hk) (ne_of_mem_erase hk)]; ring
 
 end Finset

@@ -8,11 +8,10 @@ module
 public import TauCeti.LinearAlgebra.QuadraticForm.Binary
 public import TauCeti.LinearAlgebra.QuadraticForm.Radical
 public import TauCeti.LinearAlgebra.QuadraticForm.Representation
-import Mathlib.FieldTheory.ChevalleyWarning
 import Mathlib.FieldTheory.Finite.Extension
+import TauCeti.FieldTheory.IsCi.Finite
 import TauCeti.LinearAlgebra.QuadraticForm.Basic
 import TauCeti.LinearAlgebra.QuadraticForm.Diagonal.Basic
-import TauCeti.LinearAlgebra.QuadraticForm.MvPolynomial
 import TauCeti.LinearAlgebra.QuadraticForm.Witt.Nonsingular
 import TauCeti.RingTheory.Norm.Quadratic
 
@@ -20,11 +19,10 @@ import TauCeti.RingTheory.Norm.Quadratic
 # Isotropy and scalar representation of quadratic forms over finite fields
 
 Over any finite field `K` (of arbitrary characteristic, including characteristic two), every
-quadratic form on a vector space of dimension at least three is isotropic: pulling back to a
-three-dimensional coordinate subspace expresses the form as a homogeneous polynomial of total
-degree at most two in three variables with `0` as a root, so the Chevalley–Warning theorem gives
-at least `ringChar K ≥ 2` roots. Conversely, the norm form of a quadratic field extension of `K`
-defines an anisotropic quadratic form on `Fin 2 → K` in every characteristic.
+quadratic form on a vector space of dimension at least three is isotropic, because finite fields
+are `C₁` by the Chevalley–Warning theorem (`TauCeti.isCi_one_of_finite`). Conversely, the norm
+form of a quadratic field extension of `K` defines an anisotropic quadratic form on `Fin 2 → K` in
+every characteristic.
 
 Combining three-dimensional isotropy with the scalar-representation criterion for forms of trivial
 quadratic radical (`QuadraticMap.mem_unitValueSet_iff_not_anisotropic_prod_of_radical_eq_bot`)
@@ -74,41 +72,16 @@ statement holds only up to similarity.
 
 public section
 
-open MvPolynomial QuadraticMap
+open QuadraticMap
 
 namespace QuadraticForm
 
 /-- Every quadratic form on a vector space of dimension at least three over a finite field (of
-arbitrary characteristic) is isotropic, by the Chevalley–Warning theorem applied to the polynomial
-representation of a three-dimensional coordinate pullback. -/
+arbitrary characteristic) is isotropic. -/
 theorem not_anisotropic_of_finite
     {K W : Type*} [Field K] [Finite K] [AddCommGroup W] [Module K W]
-    (Q : QuadraticForm K W) (h : 3 ≤ Module.finrank K W) : ¬ Q.Anisotropic := by
-  classical
-  cases nonempty_fintype K
-  have : FiniteDimensional K W := Module.finite_of_finrank_pos (by omega)
-  intro hQ
-  let b := Module.finBasis K W
-  let f : (Fin 3 → K) →ₗ[K] W := Fintype.linearCombination K (b ∘ Fin.castLE h)
-  have hf : Function.Injective f :=
-    (b.linearIndependent.comp _ (Fin.castLE_injective h)).fintypeLinearCombination_injective
-  have hQ' : (Q.comp f).Anisotropic := hQ.comp f hf
-  let P : MvPolynomial (Fin 3) K := (Q.comp f).toMvPolynomial
-  have hdeg : P.totalDegree < Fintype.card (Fin 3) := by
-    simpa using Nat.lt_succ_of_le (Q.comp f).totalDegree_toMvPolynomial_le
-  have hdvd : ringChar K ∣ Fintype.card { x : Fin 3 → K // eval x P = 0 } :=
-    char_dvd_card_solutions (ringChar K) hdeg
-  have hzero : (0 : Fin 3 → K) ∈ { x : Fin 3 → K | eval x P = 0 } := by
-    simp [P]
-  have hpos : 0 < Fintype.card { x : Fin 3 → K // eval x P = 0 } :=
-    Fintype.card_pos_iff.mpr ⟨⟨0, hzero⟩⟩
-  have hp : 2 ≤ ringChar K := (CharP.char_is_prime K (ringChar K)).two_le
-  have hcard : 1 < Fintype.card { x : Fin 3 → K // eval x P = 0 } :=
-    Nat.lt_of_lt_of_le (by omega) (hp.trans (Nat.le_of_dvd hpos hdvd))
-  obtain ⟨⟨x, hx⟩, ⟨y, hy⟩, hne⟩ := Fintype.one_lt_card_iff.mp hcard
-  have hx0 : x = 0 := hQ' x (by simpa [P] using hx)
-  have hy0 : y = 0 := hQ' y (by simpa [P] using hy)
-  exact hne (Subtype.ext (hx0.trans hy0.symm))
+    (Q : QuadraticForm K W) (h : 3 ≤ Module.finrank K W) : ¬ Q.Anisotropic :=
+  (TauCeti.isCi_one_of_finite K).not_anisotropic Q (by omega)
 
 /-- Over every finite field `K` (of arbitrary characteristic), there exists an anisotropic
 quadratic form on `Fin 2 → K`, realized as the norm form `x₀² + Tr(θ) x₀ x₁ + N(θ) x₁²` of a

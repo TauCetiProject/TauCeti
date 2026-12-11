@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.SpinC
 public import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Curvature
-public import TauCeti.Geometry.Manifold.VectorBundle.SpinC.Connection
+public import TauCeti.Geometry.Manifold.VectorBundle.SpinC.Connection.Basic
 
 /-!
 # The curvature of a `Spinᶜ` connection on spinors
@@ -149,7 +149,9 @@ theorem curvatureOperator_covariantDerivative_spinCConnectionForm
     {A : SmoothForm (IB.prod 𝓘(ℝ, SpecialOrthogonalLieModel(n)))
       (ManifoldTotalSpace (SpecialOrthogonalUnitsRange(n)) P) (SpecialOrthogonalLieModel(n)) 1}
     {A' : SmoothForm (IB.prod (𝓡 1)) (ManifoldTotalSpace Circle Q) (EuclideanSpace ℝ (Fin 1)) 1}
-    (hω : IsConnectionForm (FiberProd.spinCConnectionForm hQ hf A A'))
+    (hω : IsConnectionForm (FiberProd.spinCConnectionForm
+      (realToSpecialOrthogonalProdDetSmoothRange n hQ)
+      (isLocalDiffeomorph_realToSpecialOrthogonalProdDetSmoothRange n hQ 1) hf A A'))
     {s : ∀ y, R y} {u : B → V}
     {σ : ∀ y, AssociatedBundle (spinCGroup (realCliffordForm n 0) hQ) R V y}
     {X Y : Π y : B, TangentSpace IB y} {x : B}
@@ -161,7 +163,9 @@ theorem curvatureOperator_covariantDerivative_spinCConnectionForm
     (hσ : ∀ᶠ y in 𝓝 x,
       σ y = AssociatedBundle.mk (spinCGroup (realCliffordForm n 0) hQ) (s y) (u y)) :
     CovariantDerivative.curvatureOperator
-        (AssociatedBundle.covariantDerivative (FiberProd.spinCConnectionForm hQ hf A A'))
+        (AssociatedBundle.covariantDerivative (FiberProd.spinCConnectionForm
+          (realToSpecialOrthogonalProdDetSmoothRange n hQ)
+          (isLocalDiffeomorph_realToSpecialOrthogonalProdDetSmoothRange n hQ 1) hf A A'))
         X Y σ x =
       AssociatedBundle.mk (spinCGroup (realCliffordForm n 0) hQ) (s x)
         (fundamentalLinearMap (𝓘(ℝ, realSpinLieModel n).prod (𝓡 1))
@@ -186,13 +190,17 @@ theorem curvatureOperator_covariantDerivative_spinCConnectionForm
     hY hσ]
   congr 1
   -- Read the two components of the curvature of `ω` under `e`.
-  simp only [mpullback_apply_pair,
-    ← fst_realToSpecialOrthogonalProdDetGroupLieAlgebraEquiv_gaugeCurvature_spinCConnectionForm
-      hf A A' hβK hβ,
-    ← snd_realToSpecialOrthogonalProdDetGroupLieAlgebraEquiv_gaugeCurvature_spinCConnectionForm
-      hf A A' hβK hβ']
+  simp only [mpullback_apply_pair, ← realToSpecialOrthogonalProdDetGroupLieAlgebraEquiv_def,
+    ← fst_groupLieAlgebraEquivOfIsLocalDiffeomorphAt_gaugeCurvature_spinCConnectionForm
+      (realToSpecialOrthogonalProdDetSmoothRange n hQ)
+      (isLocalDiffeomorph_realToSpecialOrthogonalProdDetSmoothRange n hQ 1) hf A A'
+      hβK hβ,
+    ← snd_groupLieAlgebraEquivOfIsLocalDiffeomorphAt_gaugeCurvature_spinCConnectionForm
+      (realToSpecialOrthogonalProdDetSmoothRange n hQ)
+      (isLocalDiffeomorph_realToSpecialOrthogonalProdDetSmoothRange n hQ 1) hf A A'
+      hβK hβ']
   -- Split the value `η` of the curvature through `e` into its two components.
-  generalize (gaugeCurvature βK (FiberProd.spinCConnectionForm hQ hf A A')).val _ _ = η
+  generalize (gaugeCurvature βK (FiberProd.spinCConnectionForm _ _ hf A A')).val _ _ = η
   have hη (e : GroupLieAlgebra (𝓘(ℝ, realSpinLieModel n).prod (𝓡 1))
       (spinCGroup (realCliffordForm n 0) hQ) ≃L[ℝ] SpecialOrthogonalLieModel(n) ×
         EuclideanSpace ℝ (Fin 1)) :
@@ -264,7 +272,9 @@ theorem curvatureOperator_covariantDerivative_spinCConnectionForm
     {A : SmoothForm (IB.prod 𝓘(ℝ, SpecialOrthogonalLieModel(4)))
       (ManifoldTotalSpace (SpecialOrthogonalUnitsRange(4)) P) (SpecialOrthogonalLieModel(4)) 1}
     {A' : SmoothForm (IB.prod (𝓡 1)) (ManifoldTotalSpace Circle Q') (EuclideanSpace ℝ (Fin 1)) 1}
-    (hω : IsConnectionForm (FiberProd.spinCConnectionForm hpos hf A A'))
+    (hω : IsConnectionForm (FiberProd.spinCConnectionForm
+      (spinCGroup.realToSpecialOrthogonalProdDetSmoothRange 4 hpos)
+      (spinCGroup.isLocalDiffeomorph_realToSpecialOrthogonalProdDetSmoothRange 4 hpos 1) hf A A'))
     {s : ∀ y, R y} {u : B → SpinCHalfSpinor o hQ b ρ ε}
     {σ : ∀ y, o.spinorBundle hQ b ρ ε R y} {X Y : Π y : B, TangentSpace IB y} {x : B}
     (hs : ContMDiffAt IB (IB.prod I) 2 (fun y ↦ ManifoldTotalSpace.homeomorph SpinC R ⟨y, s y⟩) x)
@@ -273,7 +283,10 @@ theorem curvatureOperator_covariantDerivative_spinCConnectionForm
     (hY : MDifferentiableAt IB IB.tangent (fun y ↦ (Y y : TangentBundle IB B)) x)
     (hσ : ∀ᶠ y in 𝓝 x, σ y = AssociatedBundle.mk SpinC (s y) (u y)) :
     CovariantDerivative.curvatureOperator
-        (AssociatedBundle.covariantDerivative (FiberProd.spinCConnectionForm hpos hf A A'))
+        (AssociatedBundle.covariantDerivative (FiberProd.spinCConnectionForm
+          (spinCGroup.realToSpecialOrthogonalProdDetSmoothRange 4 hpos)
+          (spinCGroup.isLocalDiffeomorph_realToSpecialOrthogonalProdDetSmoothRange 4 hpos 1) hf A
+          A'))
         X Y σ x =
       AssociatedBundle.mk SpinC (s x)
         (fundamentalLinearMap I SpinC (SpinCHalfSpinor o hQ b ρ ε)

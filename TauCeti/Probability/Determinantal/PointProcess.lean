@@ -7,6 +7,7 @@ module
 
 public import TauCeti.MeasureTheory.Measure.PointMeasure.Basic
 public import TauCeti.Probability.Determinantal.Kernel
+public import TauCeti.Probability.RandomMeasure.Intensity
 import TauCeti.Analysis.InnerProductSpace.Gram.Hadamard
 import TauCeti.Analysis.Matrix.PosSemidef.Basic
 import TauCeti.MeasureTheory.Integral.Pi
@@ -47,8 +48,13 @@ kernel `φ(x) conj (φ(y))`: the projection process of rank one.
 * `TauCeti.IsDeterminantal.isProbabilityMeasure`: the case of no indices.
 * `TauCeti.IsDeterminantal.lintegral_count`: the expected count of a bounded window is
   `∫_B K x x dμ`.
+* `TauCeti.IsDeterminantal.intensity_eq_withDensity`: the intensity measure is `K x x μ(dx)`.
 * `TauCeti.IsDeterminantal.lintegral_factorialCountMoment_le_prod`: domination of the factorial
   count moments by those of the Poisson process with the same intensity.
+* `TauCeti.IsDeterminantal.lintegral_descFactorial_count_le_pow`: domination of the factorial
+  moments of a single count by those of a Poisson count with the same mean.
+* `TauCeti.IsDeterminantal.lintegral_count_mul_count_le`: second-order repulsion,
+  `𝔼 N(B) N(B') ≤ 𝔼 N(B) 𝔼 N(B')` for disjoint bounded windows.
 * `TauCeti.isDeterminantal_dirac_mul_conj`: the one-point process with density `‖φ‖²` is
   determinantal with kernel `φ(x) conj (φ(y))`.
 
@@ -132,8 +138,29 @@ theorem lintegral_count [SigmaFinite μ] (h : IsDeterminantal P N K μ) {B : Set
   rw [setLIntegral_ofReal_re_det_fin_one] at h1
   rw [← h1]
   refine lintegral_congr fun ω ↦ ?_
-  simp only [PointMeasure.factorialCountMoment_of_unique]
-  rw [← ENat.natCast_toNat ((N ω).count_lt_top hBc).ne, ENat.toNat_natCast, ENat.toENNReal_coe]
+  rw [PointMeasure.factorialCountMoment_of_unique, (N ω).natCast_toNat_count hBc]
+
+/-- **The intensity of a determinantal point process is `K x x μ(dx)`**: its intensity measure,
+the mean count `A ↦ 𝔼 N(A)`, has density `x ↦ K x x` with respect to `μ`, through its real
+part. No integrability of the diagonal is needed: both sides may be infinite. -/
+theorem intensity_eq_withDensity [SigmaFinite μ] [R1Space S] [SigmaCompactSpace S]
+    [OpensMeasurableSpace S] (h : IsDeterminantal P N K μ) :
+    Measure.intensity P (fun ω ↦ (N ω : Measure S)) =
+      μ.withDensity fun x ↦ ENNReal.ofReal (RCLike.re (K x x)) := by
+  -- Both measures agree on the bounded windows `A ∩ closure (compactCovering S n)`, whose
+  -- ambient windows cover `S`.
+  refine (Measure.ext_iff_of_iUnion_eq_univ (iUnion_closure_compactCovering S)).2 fun n ↦ ?_
+  ext A hA
+  have hAn : MeasurableSet (A ∩ closure (compactCovering S n)) :=
+    hA.inter isClosed_closure.measurableSet
+  have hAc : IsCompact (closure (A ∩ closure (compactCovering S n))) :=
+    (isCompact_compactCovering S n).closure.of_isClosed_subset isClosed_closure
+      (closure_minimal inter_subset_right isClosed_closure)
+  rw [Measure.restrict_apply hA, Measure.restrict_apply hA,
+    Measure.intensity_apply (N := fun ω ↦ (N ω : Measure S))
+      (PointMeasure.measurable_toMeasure.comp h.measurable).aemeasurable hAn,
+    withDensity_apply _ hAn, ← h.lintegral_count hAn hAc]
+  simp_rw [PointMeasure.coe_count]
 
 /-- **Domination by the Poisson moments**: for an almost everywhere positive semidefinite kernel,
 each factorial count moment is at most `∏ᵢ ∫_{B (c i)} K x x dμ`, the corresponding factorial
@@ -160,6 +187,39 @@ theorem lintegral_factorialCountMoment_le_prod [SigmaFinite μ] (h : IsDetermina
         ENNReal.ofReal_le_ofReal (by simpa using hx.re_det_le_prod_re_diag)
     _ = ∏ i, ENNReal.ofReal (RCLike.re (K (x i) (x i))) :=
         ENNReal.ofReal_prod_of_nonneg fun i _ ↦ by simpa using hx.re_apply_self_nonneg i
+
+/-- **Domination of the factorial moments of one count** by those of a Poisson count: for an
+almost everywhere positive semidefinite kernel, `𝔼 N(W)^{(n)} ≤ (∫_W K x x dμ)ⁿ`. -/
+theorem lintegral_descFactorial_count_le_pow [SigmaFinite μ] (h : IsDeterminantal P N K μ)
+    (hK : IsAEPSDKernel K μ) {W : Set S} (hW : MeasurableSet W)
+    (hWc : IsCompact (closure W)) (n : ℕ) :
+    ∫⁻ ω, (((N ω).count W).toNat.descFactorial n : ℝ≥0∞) ∂P ≤
+      (∫⁻ x in W, ENNReal.ofReal (RCLike.re (K x x)) ∂μ) ^ n := by
+  have := h.lintegral_factorialCountMoment_le_prod hK (fun _ : Fin 1 ↦ W) (fun _ : Fin n ↦ 0)
+    (fun _ ↦ hW) (fun _ ↦ hWc) Subsingleton.pairwise
+  simpa only [PointMeasure.factorialCountMoment_const, Fintype.card_fin, Fin.prod_const]
+    using this
+
+/-- **Second-order repulsion**: for an almost everywhere positive semidefinite kernel and two
+disjoint bounded windows `B` and `B'`, `𝔼 N(B) N(B') ≤ 𝔼 N(B) 𝔼 N(B')` in `ℝ≥0∞`. When both
+expected counts are finite, this says that the two counts are negatively correlated. -/
+theorem lintegral_count_mul_count_le [SigmaFinite μ] (h : IsDeterminantal P N K μ)
+    (hK : IsAEPSDKernel K μ) {B B' : Set S} (hB : MeasurableSet B) (hBc : IsCompact (closure B))
+    (hB' : MeasurableSet B') (hB'c : IsCompact (closure B')) (hd : Disjoint B B') :
+    ∫⁻ ω, ((N ω).count B : ℝ≥0∞) * ((N ω).count B' : ℝ≥0∞) ∂P ≤
+      (∫⁻ ω, ((N ω).count B : ℝ≥0∞) ∂P) * ∫⁻ ω, ((N ω).count B' : ℝ≥0∞) ∂P := by
+  have hm : ∀ j, MeasurableSet (![B, B'] j) := Fin.forall_fin_two.2 ⟨hB, hB'⟩
+  have hc : ∀ j, IsCompact (closure (![B, B'] j)) := Fin.forall_fin_two.2 ⟨hBc, hB'c⟩
+  have hdis : Pairwise (Disjoint on ![B, B']) := by
+    simpa [Pairwise, Fin.forall_fin_two, onFun] using ⟨hd, hd.symm⟩
+  have hcount (ξ : PointMeasure S) :
+      ξ.factorialCountMoment ![B, B'] id = (ξ.count B : ℝ≥0∞) * (ξ.count B' : ℝ≥0∞) := by
+    simp [ξ.factorialCountMoment_of_injective _ injective_id, Fin.prod_univ_two,
+      ξ.natCast_toNat_count hBc, ξ.natCast_toNat_count hB'c]
+  simp_rw [← hcount]
+  refine (h.lintegral_factorialCountMoment_le_prod hK ![B, B'] id hm hc hdis).trans_eq ?_
+  simp only [Fin.prod_univ_two, id, Matrix.cons_val_zero, Matrix.cons_val_one,
+    h.lintegral_count hB hBc, h.lintegral_count hB' hB'c]
 
 end IsDeterminantal
 

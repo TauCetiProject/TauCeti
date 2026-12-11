@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Calculus.DifferentialForm.NewtonRemainder
+public import TauCeti.Analysis.Calculus.DifferentialForm.Newton.Remainder
 public import TauCeti.Analysis.PDE.SeibergWitten.CutoffCurrent
 import TauCeti.Analysis.Calculus.DifferentialForm.Regularity
 import TauCeti.Analysis.Normed.Module.Alternating.Basic

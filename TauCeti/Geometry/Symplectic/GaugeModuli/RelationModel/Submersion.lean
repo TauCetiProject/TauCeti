@@ -132,7 +132,7 @@ theorem contDiff_matrixCommutatorProduct {n : WithTop ℕ∞} :
 theorem matrixCommutatorProduct_coe
     (x : Fin g → specialUnitaryGroup (Fin r) ℂ × specialUnitaryGroup (Fin r) ℂ) :
     matrixCommutatorProduct r g (fun j ↦ (((x j).1 : Matrix (Fin r) (Fin r) ℂ),
-      ((x j).2 : Matrix (Fin r) (Fin r) ℂ))) = commutatorProduct r g x := by
+      ((x j).2 : Matrix (Fin r) (Fin r) ℂ))) = commutatorProduct g x := by
   simp [matrixCommutatorProduct_apply, commutatorProduct_apply, List.map_ofFn, Function.comp_def,
     specialUnitaryGroup.coe_commutatorElement]
 
@@ -195,7 +195,7 @@ theorem fderiv_matrixCommutatorProduct_mul
     fderiv ℝ (matrixCommutatorProduct r g)
         (fun j ↦ (((x j).1 : Matrix (Fin r) (Fin r) ℂ), ((x j).2 : Matrix (Fin r) (Fin r) ℂ)))
         (fun j ↦ ((x j).1 * ξ j, (x j).2 * η j)) =
-      commutatorProductLinearization x (fun j ↦ (ξ j, η j)) * commutatorProduct r g x := by
+      commutatorProductLinearization x (fun j ↦ (ξ j, η j)) * commutatorProduct g x := by
   set y := fun j ↦ (((x j).1 : Matrix (Fin r) (Fin r) ℂ), ((x j).2 : Matrix (Fin r) (Fin r) ℂ))
   -- The commutator product is the list product composed with the map to the commutators.
   set F := fun (z : Fin g → Matrix (Fin r) (Fin r) ℂ × Matrix (Fin r) (Fin r) ℂ) (j : Fin g) ↦
@@ -217,7 +217,7 @@ theorem fderiv_matrixCommutatorProduct_mul
   simp only [ContinuousLinearMap.comp_apply, FunLike.coe_sum, Finset.sum_apply]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   -- Split the commutator product at the `i`-th commutator.
-  have hprod : (commutatorProduct r g x : Matrix (Fin r) (Fin r) ℂ) =
+  have hprod : (↑(commutatorProduct g x) : Matrix (Fin r) (Fin r) ℂ) =
       (commutatorPrefix x i : Matrix (Fin r) (Fin r) ℂ) * F y i *
         ((List.drop (i + 1) (List.finRange g)).map (F y)).prod := by
     rw [← matrixCommutatorProduct_coe, hPF, Function.comp_apply,
@@ -250,21 +250,21 @@ theorem range_fderiv_matrixCommutatorProduct_mul
         (fun j ↦ ((x j).1 * ((w j).1 : Matrix (Fin r) (Fin r) ℂ),
           (x j).2 * ((w j).2 : Matrix (Fin r) (Fin r) ℂ)))) =
       Set.range fun Z : specialUnitaryLieAlgebra (Fin r) ↦
-        (Z : Matrix (Fin r) (Fin r) ℂ) * commutatorProduct r g x := by
+        (Z : Matrix (Fin r) (Fin r) ℂ) * commutatorProduct g x := by
   have hval (w : Fin g → specialUnitaryLieAlgebra (Fin r) × specialUnitaryLieAlgebra (Fin r)) :
       fderiv ℝ (matrixCommutatorProduct r g)
           (fun j ↦ (((x j).1 : Matrix (Fin r) (Fin r) ℂ), ((x j).2 : Matrix (Fin r) (Fin r) ℂ)))
           (fun j ↦ ((x j).1 * ((w j).1 : Matrix (Fin r) (Fin r) ℂ),
             (x j).2 * ((w j).2 : Matrix (Fin r) (Fin r) ℂ))) =
         (commutatorProductLinearizationSpecialUnitary x w : Matrix (Fin r) (Fin r) ℂ) *
-          commutatorProduct r g x := by
+          commutatorProduct g x := by
     rw [fderiv_matrixCommutatorProduct_mul x (fun j ↦ star_coe_specialUnitaryLieAlgebra _)
         (fun j ↦ star_coe_specialUnitaryLieAlgebra _),
       coe_commutatorProductLinearizationSpecialUnitary_apply]
   simp only [hval]
   exact (commutatorProductLinearizationSpecialUnitary_surjective hcent).range_comp
     (fun Z : specialUnitaryLieAlgebra (Fin r) ↦
-      (Z : Matrix (Fin r) (Fin r) ℂ) * commutatorProduct r g x)
+      (Z : Matrix (Fin r) (Fin r) ℂ) * commutatorProduct g x)
 
 /-- **The commutator product is a submersion along the coprime relation set.** Let `ζ` be a
 primitive `r`-th root of unity and `x = (A₁, B₁, …, A_g, B_g)` a point of `relationSet r ζ g`. The

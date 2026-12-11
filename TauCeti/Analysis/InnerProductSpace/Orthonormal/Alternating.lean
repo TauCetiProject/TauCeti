@@ -31,6 +31,10 @@ determinant is `±1` (`Orthonormal.det_inner_eq_one_or_eq_neg_one`). Its sign
 (`AlternatingMap.map_eq_frameSign_smul_of_mem_span`). This is how the two orientations of a plane
 enter the integration of forms over oriented rectifiable sets.
 
+In an orthonormal basis `t, e₁, …, eₖ` indexed by `Option ι`, a two-form satisfies
+`f(t, u) = ⟪∑ᵢ conj (f(t, eᵢ)) eᵢ, u⟫` (`AlternatingMap.apply_vecCons_eq_inner_sum`), so
+`∑ᵢ conj (f(t, eᵢ)) eᵢ` is the metric dual of the contraction `u ↦ f(t, u)`.
+
 ## References
 
 * H. Federer, *Geometric Measure Theory*, §1.8.1.
@@ -142,6 +146,8 @@ end TauCeti
 
 namespace AlternatingMap
 
+section
+
 open scoped RealInnerProductSpace
 
 variable {E N : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [AddCommGroup N]
@@ -168,5 +174,25 @@ theorem map_eq_frameSign_smul_of_mem_span (f : E [⋀^Fin k]→ₗ[ℝ] N) {τ �
   rcases hτ.det_inner_eq_one_or_eq_neg_one hτ' h with hd | hd <;>
     simp [TauCeti.frameSign, hd]
 
-end AlternatingMap
+end
 
+open scoped ComplexConjugate InnerProductSpace in
+/-- **The metric dual of the contraction of a two-form.** In an orthonormal basis
+`t = b none, eᵢ = b (some i)`, the functional `u ↦ f(t, u)` of a two-form `f` is the inner
+product with `∑ᵢ conj (f(t, eᵢ)) eᵢ`; the coefficient `f(t, t)` of `t` vanishes by alternation. -/
+theorem apply_vecCons_eq_inner_sum {𝕜 E ι : Type*} [RCLike 𝕜] [NormedAddCommGroup E]
+    [InnerProductSpace 𝕜 E] [Fintype ι] (f : E [⋀^Fin 2]→ₗ[𝕜] 𝕜)
+    (b : OrthonormalBasis (Option ι) 𝕜 E) (u : E) :
+    f ![b none, u] = ⟪∑ i, conj (f ![b none, b (some i)]) • b (some i), u⟫_𝕜 := by
+  let L := f.toMultilinearMap.toLinearMap ![b none, 0] 1
+  have hL (w : E) : L w = f ![b none, w] := by
+    rw [MultilinearMap.toLinearMap_apply]
+    exact congrArg f (by ext i; fin_cases i <;> rfl)
+  have htt : f ![b none, b none] = 0 :=
+    f.map_eq_zero_of_eq ![b none, b none] (i := 0) (j := 1) rfl (by decide)
+  rw [← hL u]
+  conv_lhs => rw [← b.sum_repr' u]
+  simp_rw [map_sum, map_smul, Fintype.sum_option]
+  simp [hL, htt, sum_inner, inner_smul_left, mul_comm]
+
+end AlternatingMap

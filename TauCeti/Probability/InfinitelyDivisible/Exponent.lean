@@ -40,8 +40,10 @@ measure of a triplet, and the exponent is continuous by dominated convergence.
 * `TauCeti.LevyTriplet.exponent_zero`, `TauCeti.LevyTriplet.exponent_neg`,
   `TauCeti.LevyTriplet.continuous_exponent`: `ψ(0) = 0`, `ψ(-t) = conj ψ(t)`, and `ψ` is
   continuous.
+* `TauCeti.LevyTriplet.exponent_smul`: the exponent of `c • T` is `c` times the exponent of `T`.
 * `TauCeti.HasLevyTriplet.isProbabilityMeasure`: a measure with a triplet is a probability
   measure.
+* `TauCeti.HasLevyTriplet.measure_eq`: a triplet determines its law.
 
 The integrand bound, the integrability and the properties of the exponent are adapted from the
 `lean-CKMA` project (https://github.com/bjbraams/lean-CKMA), file
@@ -216,6 +218,16 @@ theorem continuous_exponent (T : LevyTriplet) : Continuous T.exponent :=
   (by fun_prop : Continuous fun t : ℝ ↦ T.drift * t * I - (T.gaussVar : ℂ) * t ^ 2 / 2).add
     (continuous_integral_levyIntegrand T.lintegral_min_lt_top)
 
+/-- **The exponent of a scaled triplet.** The Lévy–Khintchine exponent of `c • T` is `c` times
+the exponent of `T`, by linearity of the integral. -/
+@[simp]
+theorem exponent_smul (c : ℝ≥0) (T : LevyTriplet) (u : ℝ) :
+    (c • T).exponent u = c * T.exponent u := by
+  simp only [exponent_def, smul_drift, smul_gaussVar, smul_levyMeasure,
+    integral_smul_nnreal_measure, NNReal.smul_def, Complex.real_smul]
+  push_cast
+  ring
+
 end LevyTriplet
 
 /-- A measure `μ` on `ℝ` has Lévy–Khintchine triplet `T` when its characteristic function is
@@ -240,5 +252,13 @@ theorem HasLevyTriplet.isProbabilityMeasure {μ : Measure ℝ} {T : LevyTriplet}
   have h0 : μ Set.univ = 1 := by
     simpa [measureReal_def, ENNReal.toReal_eq_one_iff] using h.charFun_eq 0
   exact ⟨h0⟩
+
+/-- **Uniqueness.** A Lévy–Khintchine triplet determines its law: two measures with the same
+triplet have the same characteristic function `exp ∘ ψ`, hence are equal. -/
+theorem HasLevyTriplet.measure_eq {μ ν : Measure ℝ} {T : LevyTriplet} (hμ : HasLevyTriplet μ T)
+    (hν : HasLevyTriplet ν T) : μ = ν := by
+  have := hμ.isProbabilityMeasure
+  have := hν.isProbabilityMeasure
+  exact Measure.ext_of_charFun <| funext fun t ↦ by rw [hμ.charFun_eq, hν.charFun_eq]
 
 end TauCeti

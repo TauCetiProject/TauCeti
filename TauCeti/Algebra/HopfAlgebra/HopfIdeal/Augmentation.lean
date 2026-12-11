@@ -104,6 +104,19 @@ theorem apply_eq_counit_of_augmentation_le_ker
   rw [hzero]
   exact f.commutes (Coalgebra.counit x)
 
+/-- Any two algebra homomorphisms from a Hopf algebra with zero augmentation ideal agree. -/
+theorem ext_of_augmentation_eq_bot
+    {k : Type u} {A : Type v} {B : Type w}
+    [CommRing k] [Ring A] [Ring B] [HopfAlgebra k A] [Algebra k B]
+    (f g : A →ₐ[k] B) (h : TauCeti.HopfIdeal.augmentation k A = ⊥) : f = g := by
+  have hker (p : A →ₐ[k] B) :
+      (TauCeti.HopfIdeal.augmentation k A).toIdeal ≤ RingHom.ker p := by
+    rw [h, TauCeti.HopfIdeal.bot_toIdeal]
+    exact bot_le
+  ext x
+  rw [f.apply_eq_counit_of_augmentation_le_ker (hker f),
+    g.apply_eq_counit_of_augmentation_le_ker (hker g)]
+
 end AlgHom
 
 namespace TauCeti

@@ -119,6 +119,7 @@ theorem mkIso_inv_hom_hom_apply {V W : SmoothRep.{w} A G} (e : V.obj.V ≃ₗ[A]
 
 /-- The intertwining map underlying a sum of morphisms of smooth representations is the sum of the
 underlying intertwining maps. -/
+@[simp]
 theorem add_hom {V W : SmoothRep.{w} A G} (f g : V ⟶ W) : (f + g).hom = f.hom + g.hom :=
   rfl
 
@@ -130,6 +131,18 @@ instance isEquivalence_ι [DiscreteTopology G] : (ι.{w} A G).IsEquivalence wher
 end SmoothRep
 
 end Semiring
+
+namespace SmoothRep
+
+variable {A G} [CommSemiring A]
+
+/-- Forgetting smoothness preserves scalar multiplication of morphisms. -/
+@[simp]
+theorem hom_smul {V W : SmoothRep.{w} A G} (r : A) (f : V ⟶ W) :
+    (r • f).hom = r • f.hom := by
+  simpa only [ObjectProperty.ι_map] using (ι A G).map_smul r f
+
+end SmoothRep
 
 /-! ### The smooth part -/
 
