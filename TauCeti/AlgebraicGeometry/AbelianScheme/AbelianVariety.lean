@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.AbelianScheme.RelativeDimension
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.Basic
 public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.GeometricallyIntegral
+import TauCeti.AlgebraicGeometry.AbelianVariety.DimensionZero
 
 /-!
 # Abelian schemes over a field are abelian varieties
@@ -39,6 +40,8 @@ local rings is irreducible.
 * `AbelianVariety.isIso_toOver_hom_iff_relativeDimension_closedPoint_eq_zero`: the structure
   morphism of an abelian variety is invertible exactly when its relative dimension at the closed
   point of `Spec K` is zero.
+* `AbelianScheme.dim_toAbelianVariety_eq_zero_iff`: an abelian scheme over `Spec K` has dimension
+  zero as an abelian variety exactly when its relative dimension vanishes.
 
 ## References
 
@@ -263,6 +266,20 @@ lemma isIso_toOver_hom_iff_relativeDimension_closedPoint_eq_zero (A : AbelianVar
     (Subsingleton.elim (IsLocalRing.closedPoint K) s) ▸ h⟩
 
 end AbelianVariety
+
+namespace AbelianScheme
+
+variable {K : Type u} [Field K]
+
+/-- An abelian scheme over a field has dimension zero as an abelian variety exactly when its
+relative dimension at the point of the base vanishes. -/
+theorem dim_toAbelianVariety_eq_zero_iff (A : AbelianScheme (Spec (.of K))) (x : Spec (.of K)) :
+    A.toAbelianVariety.dim = 0 ↔ A.relativeDimension x = 0 := by
+  rw [← AbelianVariety.isIso_toOver_hom_iff,
+    AbelianVariety.isIso_toOver_hom_iff_relativeDimension_closedPoint_eq_zero,
+    ofAbelianVariety_toAbelianVariety, Subsingleton.elim x (IsLocalRing.closedPoint K)]
+
+end AbelianScheme
 
 end AlgebraicGeometry
 
