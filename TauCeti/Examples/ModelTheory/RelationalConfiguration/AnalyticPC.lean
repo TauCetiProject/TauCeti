@@ -40,9 +40,25 @@ theorem not_countable_relations : ¬ Countable (Σ n, realPredicates.Relations n
     ((show Function.Injective fun r : ℝ => (⟨1, r⟩ : Σ n, realPredicates.Relations n) from
       fun _ _ hrs => eq_of_heq (Sigma.mk.inj_iff.1 hrs).2).countable))
 
+/-- Every atom of `realPredicates` is `P_r(v)` for a predicate `P_r` and an element `v`: there are
+no relation symbols of arity other than one. -/
+theorem exists_eq_atom {V : Type*} (a : Atom realPredicates V) :
+    ∃ (R : realPredicates.Relations 1) (v : V), a = atom R ![v] := by
+  induction a using Atom.induction_atom with
+  | @h n R x =>
+    rcases n with _ | _ | n
+    · exact (R : Empty).elim
+    · exact ⟨R, x 0, congrArg (atom R) (funext fun i => by fin_cases i; rfl)⟩
+    · exact (R : Empty).elim
+
 /-- The code on `ℕ` in which every predicate `P_r` is empty. -/
 def emptyCode : RelationalConfiguration realPredicates ℕ :=
   RelationalConfiguration.mk fun _ => false
+
+/-- Every atom is false in the empty code. -/
+@[simp]
+theorem eval_emptyCode (a : Atom realPredicates ℕ) : emptyCode.eval a = false :=
+  eval_mk _ a
 
 -- Every permutation of `ℕ` fixes the empty code, so its singleton is isomorphism invariant.
 example (σ : Equiv.Perm ℕ) : σ • emptyCode = emptyCode :=
