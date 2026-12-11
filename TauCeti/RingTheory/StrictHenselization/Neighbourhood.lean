@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Category.CommAlgCat.Basic
 public import Mathlib.CategoryTheory.ObjectProperty.FullSubcategory
 public import Mathlib.RingTheory.Etale.Basic
 public import Mathlib.RingTheory.Localization.Away.Basic
+import TauCeti.Algebra.MvPolynomial.PDeriv
 import TauCeti.RingTheory.Etale.JacobianOpen
 
 /-!
@@ -237,16 +238,9 @@ theorem exists_refinement_isUnit (B : Neighbourhood R Ω) (b : B.obj.left)
       IsUnit (refinement.hom.left.hom b) :=
   ⟨away B b hpoint, awayHom B b hpoint, isUnit_awayHom B b hpoint⟩
 
-/-- Evaluating a univariate polynomial embedded in `MvPolynomial Unit` along an algebra map
-agrees with `Polynomial.eval₂` at the image of `X ()`. -/
-private theorem map_aeval_mvPolynomial_X {A S : Type*} [CommSemiring A] [CommSemiring S]
-    [Algebra A S] (φ : MvPolynomial Unit A →ₐ[A] S) (r : Polynomial A) :
-    φ (Polynomial.aeval (MvPolynomial.X ()) r) =
-      r.eval₂ (algebraMap A S) (φ (MvPolynomial.X ())) := by
-  rw [← Polynomial.aeval_algHom_apply, Polynomial.aeval_def]
-
 /-- A simple root at the point of a pointed étale neighbourhood lifts to a root in a further
-pointed étale neighbourhood, with exactly the prescribed image under its point. -/
+pointed étale neighbourhood, with exactly the prescribed image under its point. Inverting the
+derivative after adjoining the root makes the refinement étale even when `p` is not monic. -/
 theorem exists_refinement_isRoot (B : Neighbourhood R Ω)
     (p : Polynomial B.obj.left) (a : Ω)
     (ha : p.eval₂ B.point.toRingHom a = 0)
@@ -257,11 +251,19 @@ theorem exists_refinement_isRoot (B : Neighbourhood R Ω)
   let _ : Algebra B.obj.left Ω := B.point.toRingHom.toAlgebra
   have : IsScalarTower R B.obj.left Ω := .of_algebraMap_eq fun r ↦ (B.point.commutes r).symm
   let q : Unit → MvPolynomial Unit B.obj.left := fun _ ↦ Polynomial.aeval (MvPolynomial.X ()) p
-  have hq_eval : ∀ i, MvPolynomial.aeval (fun _ : Unit ↦ a) (q i) = 0 := fun _ ↦ by
-    simpa [q, map_aeval_mvPolynomial_X, RingHom.algebraMap_toAlgebra] using ha
+  have heval (r : Polynomial B.obj.left) :
+      MvPolynomial.aeval (R := B.obj.left) (fun _ : Unit ↦ a)
+        (Polynomial.aeval (MvPolynomial.X ()) r) = r.eval₂ B.point.toRingHom a := by
+    rw [← Polynomial.aeval_algHom_apply, MvPolynomial.aeval_X, Polynomial.aeval_def,
+      RingHom.algebraMap_toAlgebra]
+  have hq_eval : ∀ i, MvPolynomial.aeval (fun _ : Unit ↦ a) (q i) = 0 :=
+    fun _ ↦ (heval p).trans ha
   have hq_jac : IsUnit (MvPolynomial.aeval (fun _ : Unit ↦ a) (TauCeti.jacobian q)) := by
-    rw [TauCeti.aeval_jacobian, Matrix.det_unique]
-    simpa [q, map_aeval_mvPolynomial_X, RingHom.algebraMap_toAlgebra] using hderiv
+    have hpartial : MvPolynomial.pderiv () (q ()) =
+        Polynomial.aeval (MvPolynomial.X ()) p.derivative :=
+      MvPolynomial.iterate_pderiv_aeval_X_self () 1 p
+    rw [TauCeti.aeval_jacobian, Matrix.det_unique, Matrix.of_apply, hpartial, heval]
+    exact hderiv
   let A := TauCeti.JacobianOpenAlgebra q
   have : Algebra.Etale R A := Algebra.Etale.comp R B.obj.left A
   let pt : A →ₐ[B.obj.left] Ω := TauCeti.JacobianOpenAlgebra.lift (fun _ ↦ a) hq_eval hq_jac
@@ -279,8 +281,7 @@ theorem exists_refinement_isRoot (B : Neighbourhood R Ω)
     exact RingHom.ext (IsScalarTower.toAlgHom_apply R B.obj.left A)
   have hrootA : (p.map (algebraMap B.obj.left A)).IsRoot
       (TauCeti.JacobianOpenAlgebra.ofMvPolynomial q (MvPolynomial.X ())) := by
-    rw [Polynomial.IsRoot.def, Polynomial.eval_map,
-      ← map_aeval_mvPolynomial_X (TauCeti.JacobianOpenAlgebra.ofMvPolynomial q) p]
+    rw [Polynomial.IsRoot.def, Polynomial.eval_map_algebraMap, Polynomial.aeval_algHom_apply]
     exact TauCeti.JacobianOpenAlgebra.ofMvPolynomial_apply_self q ()
   have hptA : (pt.restrictScalars R)
       (TauCeti.JacobianOpenAlgebra.ofMvPolynomial q (MvPolynomial.X ())) = a := by
