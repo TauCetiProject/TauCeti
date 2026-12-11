@@ -9,6 +9,7 @@ public import TauCeti.Analysis.SpecialFunctions.JacobiTheta.Basic
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 import TauCeti.Analysis.Calculus.Deriv.Parity
 import TauCeti.Analysis.Calculus.DSlope.Basic
+import TauCeti.Analysis.Complex.UpperHalfPlane.PeriodPair
 import TauCeti.Analysis.SpecialFunctions.Elliptic.Liouville
 import TauCeti.Analysis.SpecialFunctions.Exp.Periodic
 import TauCeti.Analysis.SpecialFunctions.JacobiTheta.Periodicity
@@ -488,17 +489,15 @@ private theorem meromorphicAt_and_order_comparison {τ : ℂ} (hτ : 0 < τ.im) 
 /-- The comparison function is elliptic for the periods `1` and `2τ`. -/
 private theorem isEllipticFunction_comparison {τ : ℂ} (hτ : 0 < τ.im) :
     ∃ L : PeriodPair, L.IsEllipticFunction (comparison τ) := by
-  have hind : LinearIndependent ℝ ![(1 : ℂ), 2 * τ] := by
-    refine LinearIndependent.pair_iff.2 fun x y h ↦ ?_
-    have hy : y = 0 := by simpa [hτ.ne'] using congrArg im h
-    subst y
-    exact ⟨by simpa using congrArg re h, rfl⟩
-  refine ⟨⟨1, 2 * τ, hind⟩, fun s ↦ (meromorphicAt_and_order_comparison hτ s).1, ?_⟩
+  let z : UpperHalfPlane := ⟨2 * τ, by simpa using hτ⟩
+  refine ⟨z.periodPair, fun s ↦ (meromorphicAt_and_order_comparison hτ s).1, ?_⟩
   intro l hl s
   obtain ⟨m, j, rfl⟩ := PeriodPair.mem_lattice.1 hl
-  have hh := comparison_add_lattice τ m (2 * j) s
-  rw [(show Even (2 * j) from even_two.mul_right j).neg_one_zpow, one_mul] at hh
+  simp only [UpperHalfPlane.periodPair_ω₁, UpperHalfPlane.periodPair_ω₂, mul_one]
+  have hh := comparison_add_lattice τ j (2 * m) s
+  rw [(show Even (2 * m) from even_two.mul_right m).neg_one_zpow, one_mul] at hh
   convert hh using 2
+  dsimp only [z]
   push_cast
   ring
 
