@@ -17,7 +17,8 @@ Over `ℤ`, `Φ₁ = q - 1` and `Φ₆ = q² - q + 1` are comaximal, while the i
 contains `2`. Modulo two, `Φ₁₂ ≡ Φ₃²`, and modulo three, `Φ₉ ≡ Φ₃³`. The quotient
 `ℤ[q] / (Φ₃, Φ₁₂)` is `(ℤ / 2)[q] / (q² + q + 1)`: there `2q` vanishes and `q² = 1 + q`. Equal
 orders keep their integral quotient: `Φ₃` is not coprime to itself over `ℤ`. Over `ℚ`, where every
-prime is a unit, `Φ₁` and `Φ₂` are coprime, but over `ℤ` they are not.
+prime is a unit, `Φ₁` and `Φ₂` are coprime, but over `ℤ` they are not. Over `ℤ[1/2]` the orders `1`
+and `2` are units, so `Φ₁` and `Φ₂` are coprime there.
 -/
 
 public section
@@ -88,5 +89,11 @@ theorem not_isCoprime_cyclotomic_one_two : ¬IsCoprime (cyclotomic 1 ℤ) (cyclo
 example : IsCoprime (cyclotomic 1 ℚ) (cyclotomic 2 ℚ) := by
   simpa using (isCoprime_cyclotomic_mul_prime_pow_iff (R := ℚ) (n := 1) one_ne_zero
     Nat.prime_two one_ne_zero).2 (by simp)
+
+/-- Over `ℤ[1/2]` the orders `1` and `2` are units, so `Φ₁` and `Φ₂` are coprime there. -/
+example : IsCoprime (cyclotomic 1 (Localization.Away (2 : ℤ)))
+    (cyclotomic 2 (Localization.Away (2 : ℤ))) :=
+  isCoprime_cyclotomic_of_ne_of_isUnit_of_isUnit (by norm_num) (by simp)
+    (by simpa using IsLocalization.Away.algebraMap_isUnit (S := Localization.Away (2 : ℤ)) (2 : ℤ))
 
 end TauCeti.Examples
