@@ -1,0 +1,94 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.GroupTheory.OreLocalization.Basic
+public import Mathlib.Algebra.Group.Units.Hom
+public import Mathlib.Algebra.Group.Submonoid.Operations
+
+/-!
+# Multiplicative maps of Ore localizations
+
+The universal lift of an injective monoid homomorphism remains injective, and an inclusion of
+denominator submonoids induces a monoid homomorphism between their Ore localizations.
+-/
+
+public section
+
+namespace OreLocalization
+
+variable {M N : Type*} [Monoid M] [Monoid N] {S T : Submonoid M} [OreSet S] [OreSet T]
+
+/-- The unit associated to a denominator has the same value as its numerator image. -/
+@[simp]
+theorem coe_numeratorUnit (s : S) :
+    (numeratorUnit s : OreLocalization S M) = numeratorHom (s : M) :=
+  (rfl)
+
+/-- The inverse of the unit associated to a denominator is the fraction with numerator one. -/
+theorem coe_inv_numeratorUnit (s : S) :
+    (↑(numeratorUnit s)⁻¹ : OreLocalization S M) = 1 /ₒ s :=
+  (rfl)
+
+/-- The universal multiplicative lift of an injective monoid homomorphism is injective. -/
+theorem universalMulHom_injective
+    (f : M →* N) (fS : S →* Nˣ) (hf : ∀ s : S, f s = fS s) (hinj : Function.Injective f) :
+    Function.Injective (universalMulHom f fS hf) := by
+  intro x y hxy
+  induction x using OreLocalization.ind with | _ r s
+  induction y using OreLocalization.ind with | _ r' s'
+  obtain ⟨v, u, h⟩ := oreCondition (s' : M) s
+  let F := universalMulHom f fS hf
+  have heq := congrArg (fun z ↦ F ((v * s) /ₒ (1 : S)) * z) hxy
+  rw [← map_mul F, ← map_mul F, OreLocalization.mul_cancel', ← h,
+    OreLocalization.mul_cancel'] at heq
+  have hnum := hinj (by
+    simpa only [← numeratorHom_apply, F, universalMulHom_commutes] using heq)
+  exact oreDiv_eq_iff.mpr ⟨u, v, hnum.symm, h⟩
+
+/-- The numerator units as a monoid homomorphism from the denominator submonoid. -/
+def numeratorUnitHom (S : Submonoid M) [OreSet S] : S →* (OreLocalization S M)ˣ :=
+  Units.liftRight (numeratorHom.comp S.subtype) numeratorUnit coe_numeratorUnit
+
+@[simp]
+theorem numeratorUnitHom_apply (s : S) : numeratorUnitHom S s = numeratorUnit s :=
+  Units.ext (Units.coe_liftRight coe_numeratorUnit s)
+
+/-- The canonical monoid map between Ore localizations induced by an inclusion of Ore sets. -/
+def mapOfLE (hST : S ≤ T) : OreLocalization S M →* OreLocalization T M :=
+  universalMulHom numeratorHom ((numeratorUnitHom T).comp (Submonoid.inclusion hST))
+    (fun s ↦ by simp)
+
+/-- The inclusion map retains the numerator and maps the denominator by the submonoid inclusion. -/
+@[simp]
+theorem mapOfLE_apply (hST : S ≤ T) (r : M) (s : S) :
+    mapOfLE hST (r /ₒ s) = r /ₒ Submonoid.inclusion hST s := by
+  rw [mapOfLE, universalMulHom_apply]
+  simp only [MonoidHom.comp_apply, numeratorUnitHom_apply, coe_inv_numeratorUnit,
+    numeratorHom_apply, mul_div_one, one_mul]
+
+@[simp]
+theorem mapOfLE_self (S : Submonoid M) [OreSet S] :
+    mapOfLE (le_refl S) = MonoidHom.id (OreLocalization S M) := by
+  ext x
+  induction x using OreLocalization.ind with | _ r s
+  rw [mapOfLE_apply, MonoidHom.id_apply]
+  have hs : Submonoid.inclusion (le_refl S) s = s :=
+    Subtype.ext (Submonoid.coe_inclusion _ _)
+  rw [hs]
+
+@[simp]
+theorem mapOfLE_comp {U : Submonoid M} [OreSet U] (hST : S ≤ T) (hTU : T ≤ U) :
+    (mapOfLE hTU).comp (mapOfLE hST) = mapOfLE (hST.trans hTU) := by
+  ext x
+  induction x using OreLocalization.ind with | _ r s
+  simp only [MonoidHom.comp_apply, mapOfLE_apply]
+  have hs : Submonoid.inclusion hTU (Submonoid.inclusion hST s) =
+      Submonoid.inclusion (hST.trans hTU) s := Subtype.ext (by
+    simp only [Submonoid.coe_inclusion])
+  rw [hs]
+
+end OreLocalization

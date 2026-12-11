@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.GroupTheory.OreLocalization.Basic
 public import Mathlib.RingTheory.OreLocalization.Ring
 public import Mathlib.Algebra.Algebra.Hom
 public import Mathlib.Algebra.Group.Units.Opposite
@@ -18,7 +19,9 @@ Ore localization `OreLocalization S R` an `R₀`-algebra structure and proves th
 of `OreLocalization.universalHom` for ring homomorphisms. This file records the `R₀`-linear
 versions: the numerator map as an algebra map (`OreLocalization.numeratorAlgHom`), extensionality
 of algebra maps out of `OreLocalization S R` (`OreLocalization.algHom_ext`), and the universal lift
-(`OreLocalization.universalAlgHom`) with its uniqueness.
+(`OreLocalization.universalAlgHom`) with its uniqueness. The universal lifts of injective
+monoid, ring and algebra maps are injective. An inclusion of Ore sets induces the canonical
+algebra map `OreLocalization.algMapOfLE` between their localizations.
 
 When `R` is a nontrivial ring with no zero divisors and its nonzero elements form a left Ore set,
 `OreLocalization R⁰ R` is Mathlib's division ring of fractions of `R`. More generally, for a
@@ -59,10 +62,9 @@ variable {T : Type*} [Semiring T]
 @[ext high] -- This should have higher precedence than `RingHom.ext`.
 theorem ringHom_ext {φ ψ : OreLocalization S R →+* T}
     (h : φ.comp numeratorRingHom = ψ.comp numeratorRingHom) : φ = ψ := by
-  let n : S →* (OreLocalization S R)ˣ :=
-    Units.liftRight (numeratorHom.comp S.subtype) numeratorUnit (fun _ ↦ rfl)
-  let ψS : S →* Tˣ := (Units.map ψ.toMonoidHom).comp n
-  have hψS : ∀ s : S, (ψ.comp numeratorRingHom) s = ψS s := fun _ ↦ rfl
+  let ψS : S →* Tˣ := (Units.map ψ.toMonoidHom).comp (numeratorUnitHom S)
+  have hψS : ∀ s : S, (ψ.comp numeratorRingHom) s = ψS s := fun s ↦ by
+    simp [ψS]
   calc
     φ = universalHom (ψ.comp numeratorRingHom) ψS hψS := by
       apply universalHom_unique
@@ -112,6 +114,85 @@ theorem universalAlgHom_unique (f : R →ₐ[R₀] T) (fS : S →* Tˣ) (hf : �
   algHom_ext <| AlgHom.ext fun r ↦ (hφ r).trans (universalAlgHom_numeratorHom f fS hf r).symm
 
 end Semiring
+
+section Injectivity
+
+variable {R T : Type*}
+
+/-- The universal ring lift of an injective ring homomorphism is injective. -/
+theorem universalHom_injective [Semiring R] [Semiring T] {S : Submonoid R} [OreSet S]
+    (f : R →+* T) (fS : S →* Tˣ) (hf : ∀ s : S, f s = fS s) (hinj : Function.Injective f) :
+    Function.Injective (universalHom f fS hf) :=
+  universalMulHom_injective f.toMonoidHom fS hf hinj
+
+/-- The universal algebra lift of an injective algebra homomorphism is injective. -/
+theorem universalAlgHom_injective {R₀ : Type*} [CommSemiring R₀] [Semiring R] [Algebra R₀ R]
+    [Semiring T] [Algebra R₀ T] {S : Submonoid R} [OreSet S]
+    (f : R →ₐ[R₀] T) (fS : S →* Tˣ) (hf : ∀ s : S, f s = fS s) (hinj : Function.Injective f) :
+    Function.Injective (universalAlgHom f fS hf) :=
+  universalHom_injective f.toRingHom fS hf hinj
+
+end Injectivity
+
+section MapOfLE
+
+variable (R₀ : Type*) {R : Type*} [CommSemiring R₀] [Semiring R] [Algebra R₀ R]
+  {S T : Submonoid R} [OreSet S] [OreSet T]
+
+/-- The canonical `R₀`-algebra map `R[S⁻¹] →ₐ[R₀] R[T⁻¹]` induced by an inclusion `S ≤ T` of
+Ore sets. -/
+def algMapOfLE (hST : S ≤ T) : OreLocalization S R →ₐ[R₀] OreLocalization T R :=
+  universalAlgHom (numeratorAlgHom R₀ (S := T))
+    ((numeratorUnitHom T).comp (Submonoid.inclusion hST)) (fun s ↦ by simp)
+
+/-- The algebra inclusion map has the same underlying function as the monoid inclusion map. -/
+theorem coe_algMapOfLE (hST : S ≤ T) :
+    ⇑(algMapOfLE R₀ hST) = ⇑(mapOfLE hST) := by
+  funext x
+  induction x using OreLocalization.ind with | _ r s
+  simp only [algMapOfLE, universalAlgHom_apply, MonoidHom.comp_apply, numeratorUnitHom_apply,
+    coe_inv_numeratorUnit, numeratorAlgHom_apply, numeratorHom_apply, mul_div_one, one_mul,
+    mapOfLE_apply]
+
+/-- The inclusion map retains the numerator and maps the denominator by the submonoid inclusion. -/
+@[simp]
+theorem algMapOfLE_apply (hST : S ≤ T) (r : R) (s : S) :
+    algMapOfLE R₀ hST (r /ₒ s) = r /ₒ Submonoid.inclusion hST s := by
+  rw [coe_algMapOfLE, mapOfLE_apply]
+
+@[simp]
+theorem algMapOfLE_comp_numeratorAlgHom (hST : S ≤ T) :
+    (algMapOfLE R₀ hST).comp (numeratorAlgHom R₀) = numeratorAlgHom R₀ :=
+  universalAlgHom_comp_numeratorAlgHom _ _ _
+
+@[simp]
+theorem algMapOfLE_self (S : Submonoid R) [OreSet S] :
+    algMapOfLE R₀ (le_refl S) = AlgHom.id R₀ (OreLocalization S R) := by
+  apply AlgHom.ext
+  intro x
+  simp [coe_algMapOfLE]
+
+@[simp]
+theorem algMapOfLE_comp {U : Submonoid R} [OreSet U] (hST : S ≤ T) (hTU : T ≤ U) :
+    (algMapOfLE R₀ hTU).comp (algMapOfLE R₀ hST) = algMapOfLE R₀ (hST.trans hTU) := by
+  apply AlgHom.ext
+  intro x
+  simpa only [AlgHom.comp_apply, coe_algMapOfLE, MonoidHom.comp_apply] using
+    DFunLike.congr_fun (mapOfLE_comp hST hTU) x
+
+/-- Composing a universal lift out of `R[T⁻¹]` with the inclusion of `R[S⁻¹]` yields the
+corresponding universal lift out of `R[S⁻¹]`. -/
+theorem universalAlgHom_comp_algMapOfLE {A : Type*} [Semiring A] [Algebra R₀ A]
+    (hST : S ≤ T) (f : R →ₐ[R₀] A) (fT : T →* Aˣ) (hfT : ∀ t : T, f t = fT t) :
+    (universalAlgHom f fT hfT).comp (algMapOfLE R₀ hST) =
+      universalAlgHom f (fT.comp (Submonoid.inclusion hST))
+        (fun s ↦ hfT ⟨s.val, hST s.property⟩) := by
+  apply algHom_ext
+  simp only [AlgHom.comp_assoc, algMapOfLE_comp_numeratorAlgHom,
+    universalAlgHom_comp_numeratorAlgHom]
+  exact (universalAlgHom_comp_numeratorAlgHom f (fT.comp (Submonoid.inclusion hST)) _).symm
+
+end MapOfLE
 
 section Ring
 
