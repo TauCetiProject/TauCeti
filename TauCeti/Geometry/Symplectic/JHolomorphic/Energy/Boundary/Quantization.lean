@@ -51,8 +51,9 @@ conditions. They are the boundary counterparts of
   uniformly bounded on compact subsets of `{0 ≤ im z} ∩ U` off a finite set of at most `E / δ`
   points, which may lie on the real axis, at each of which energy at least `δ` concentrates.
 
-The rescaling that produces sphere and disc bubbles at these points, and the convergence of
-subsequences away from them, are not carried out here.
+The convergence of a subsequence away from these points, up to the real axis, is
+`TauCeti.exists_pos_forall_tendstoLocallyUniformlyOn_setOfPred_le_im_inter_subseq_off_finset`.
+The rescaling that produces sphere and disc bubbles at these points is not carried out here.
 
 ## Main results
 
