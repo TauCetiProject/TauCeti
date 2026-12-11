@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Fredholm.CompactPerturbation
-public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal
+public import TauCeti.Geometry.Symplectic.Floer.Sobolev.DecayingPerturbation
 
 /-!
 # Changing the Hamiltonian perturbation over a compact set
@@ -22,8 +21,10 @@ enters the zeroth-order part `C` (`TauCeti.SymplecticForm.floerLinearizationCoef
 `(K_s', K_t')` agrees with `(K_s, K_t)` off a compact set `K ⊆ U`, then `D_u' - D_u`, for the same
 `J` and `u`, is the multiplication operator `ξ ↦ (C' - C) ξ` with coefficient supported in `K`,
 and it is compact by Rellich's theorem
-(`TauCeti.SymplecticForm.isCompactOperator_floerConformalSobolevOperator_sub`, from
-`TauCeti.ConformalSobolev.isCompactOperator_jetOperator_comp_subtypeL_of_eq_zero`). Consequently
+(`TauCeti.SymplecticForm.isCompactOperator_floerConformalSobolevOperator_sub`). This is the special
+case of coefficient fields that agree off a compact set of the results for fields that come
+together at the ideal boundary of `U`, in
+`TauCeti.Geometry.Symplectic.Floer.Sobolev.DecayingPerturbation`. Consequently
 `D_u'` is Fredholm exactly when `D_u` is
 (`TauCeti.SymplecticForm.isFredholm_floerConformalSobolevOperator_iff_of_eqOn`), and then the two
 have the same index (`TauCeti.SymplecticForm.index_floerConformalSobolevOperator_eq_of_eqOn`).
@@ -62,6 +63,20 @@ namespace TauCeti.SymplecticForm
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
 variable {U : Set (ℝ × ℝ)} {ρ : ℝ × ℝ → ℝ}
 
+/-- Coefficient fields of Hamiltonian perturbations that agree off a compact set `K ⊆ U`, for the
+same `J` along the same `u`, are within any `ε > 0` of each other off a compact subset of `U`:
+off `K` they are equal. -/
+private theorem forall_exists_norm_floerConformalJetCoeff_sub_le_of_eqOn (ω : SymplecticForm V)
+    {J : ℝ × ℝ → V → V →L[ℝ] V} {Ks Kt Ks' Kt' : ℝ × ℝ → V → ℝ} {u : ℝ × ℝ → V}
+    {K : Set (ℝ × ℝ)} (hK : IsCompact K) (hKU : K ⊆ U) (hKs : EqOn Ks Ks' (U \ K))
+    (hKt : EqOn Kt Kt' (U \ K)) :
+    ∀ ε > 0, ∃ K, IsCompact K ∧ K ⊆ U ∧ ∀ z ∈ U, z ∉ K →
+      ‖ω.floerConformalJetCoeff ρ J Ks' Kt' u z - ω.floerConformalJetCoeff ρ J Ks Kt u z‖ ≤ ε :=
+  fun _ hε ↦ ⟨K, hK, hKU, fun z hzU hzK ↦ by
+    rw [floerConformalJetCoeff_congr_data ω ρ u rfl (hKs ⟨hzU, hzK⟩).symm (hKt ⟨hzU, hzK⟩).symm,
+      sub_self, norm_zero]
+    exact hε.le⟩
+
 /-- **Changing the Hamiltonian perturbation over a compact set is a compact perturbation.** Let
 `ρ` be a conformal weight on `U`, and let `(K_s, K_t)` and `(K_s', K_t')` be Hamiltonian
 perturbations that agree off a compact set `K ⊆ U`, with essentially bounded coefficient fields on
@@ -74,28 +89,9 @@ theorem isCompactOperator_floerConformalSobolevOperator_sub (ω : SymplecticForm
     {K : Set (ℝ × ℝ)} (hK : IsCompact K) (hKU : K ⊆ U) (hKs : EqOn Ks Ks' (U \ K))
     (hKt : EqOn Kt Kt' (U \ K)) :
     IsCompactOperator (ω.floerConformalSobolevOperator U ρ J Ks' Kt' u -
-      ω.floerConformalSobolevOperator U ρ J Ks Kt u) := by
-  set M := ω.floerConformalJetCoeff ρ J Ks Kt u
-  set M' := ω.floerConformalJetCoeff ρ J Ks' Kt' u
-  -- The difference of the realizations is the realization of the difference of the fields.
-  have hsub : ω.floerConformalSobolevOperator U ρ J Ks' Kt' u -
-      ω.floerConformalSobolevOperator U ρ J Ks Kt u =
-        (jetOperator 2 (volume.restrict U) (M' - M)).comp (H1 V U ρ).subtypeL := by
-    have hadd := jetOperator_add (p := 2) hM (hM'.sub hM)
-    rw [add_sub_cancel] at hadd
-    rw [floerConformalSobolevOperator_def, floerConformalSobolevOperator_def, hadd,
-      ContinuousLinearMap.add_comp]
-    abel
-  rw [hsub]
-  refine isCompactOperator_jetOperator_comp_subtypeL_of_eq_zero hρ (hM'.sub hM)
-    (Filter.Eventually.of_forall fun z a b ↦ ?_) hK hKU ?_
-  -- The perturbation only enters the coefficient of the weighted value.
-  · simp [M, M', floerConformalJetCoeff_apply]
-  -- Off `K` the two fields agree.
-  · filter_upwards [ae_restrict_mem hρ.isOpen.measurableSet] with z hzU hzK
-    rw [Pi.sub_apply, sub_eq_zero]
-    exact floerConformalJetCoeff_congr_data ω ρ u rfl (hKs ⟨hzU, hzK⟩).symm
-      (hKt ⟨hzU, hzK⟩).symm
+      ω.floerConformalSobolevOperator U ρ J Ks Kt u) :=
+  ω.isCompactOperator_floerConformalSobolevOperator_sub_of_tendsto_zero hρ hM' hM (fun _ _ ↦ rfl)
+    (ω.forall_exists_norm_floerConformalJetCoeff_sub_le_of_eqOn hK hKU hKs hKt)
 
 /-- **Changing the Hamiltonian perturbation over a compact set keeps the coefficient field
 bounded.** Let `(K_s, K_t)` and `(K_s', K_t')` agree off a compact set `K ⊆ U`, where `U` is
@@ -129,12 +125,9 @@ theorem isFredholm_floerConformalSobolevOperator_iff_of_eqOn (ω : SymplecticFor
     {K : Set (ℝ × ℝ)} (hK : IsCompact K) (hKU : K ⊆ U) (hKs : EqOn Ks Ks' (U \ K))
     (hKt : EqOn Kt Kt' (U \ K)) :
     (ω.floerConformalSobolevOperator U ρ J Ks' Kt' u).IsFredholm ↔
-      (ω.floerConformalSobolevOperator U ρ J Ks Kt u).IsFredholm := by
-  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-  · simpa using h.add_of_isCompactOperator
-      (ω.isCompactOperator_floerConformalSobolevOperator_sub hρ hM' hM hK hKU hKs.symm hKt.symm)
-  · simpa using h.add_of_isCompactOperator
-      (ω.isCompactOperator_floerConformalSobolevOperator_sub hρ hM hM' hK hKU hKs hKt)
+      (ω.floerConformalSobolevOperator U ρ J Ks Kt u).IsFredholm :=
+  ω.isFredholm_floerConformalSobolevOperator_iff_of_tendsto_zero hρ hM' hM (fun _ _ ↦ rfl)
+    (ω.forall_exists_norm_floerConformalJetCoeff_sub_le_of_eqOn hK hKU hKs hKt)
 
 /-- **The index does not see the Hamiltonian perturbation over a compact set.** For Hamiltonian
 perturbations `(K_s, K_t)` and `(K_s', K_t')` that agree off a compact set `K ⊆ U`, with
@@ -149,8 +142,8 @@ theorem index_floerConformalSobolevOperator_eq_of_eqOn (ω : SymplecticForm V)
     (hKt : EqOn Kt Kt' (U \ K))
     (hD : (ω.floerConformalSobolevOperator U ρ J Ks Kt u).IsFredholm) :
     (ω.floerConformalSobolevOperator U ρ J Ks' Kt' u).index =
-      (ω.floerConformalSobolevOperator U ρ J Ks Kt u).index := by
-  simpa using ContinuousLinearMap.index_add_of_isCompactOperator hD
-    (ω.isCompactOperator_floerConformalSobolevOperator_sub hρ hM hM' hK hKU hKs hKt)
+      (ω.floerConformalSobolevOperator U ρ J Ks Kt u).index :=
+  ω.index_floerConformalSobolevOperator_eq_of_tendsto_zero hρ hM' hM (fun _ _ ↦ rfl)
+    (ω.forall_exists_norm_floerConformalJetCoeff_sub_le_of_eqOn hK hKU hKs hKt) hD
 
 end TauCeti.SymplecticForm

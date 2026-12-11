@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Sobolev.Cylinder
 public import Mathlib.Analysis.Normed.Operator.Fredholm.Basic
 public import TauCeti.MeasureTheory.Function.Lp.Multiplication.Basic
 import TauCeti.Analysis.Fredholm.CompactPerturbation
+import TauCeti.Analysis.Sobolev.JetOperator.Compact
 import TauCeti.Analysis.Normed.Operator.Compact.Interpolation
 import TauCeti.Analysis.SpecialFunctions.SmoothTransition
 import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
@@ -46,7 +47,8 @@ regularity theory for weak solutions of the adjoint equation.
   (`TauCeti.CylinderSobolev.isCompactOperator_jetOperator_comp_subtypeL_of_tendsto_zero`): over
   each compact piece `[-R, R] × S¹` this is Rellich's theorem
   (`TauCeti.CylinderSobolev.isCompactOperator_restrictValue_comp_subtypeL`), the remainder is small
-  in operator norm, and compact operators form a closed set.
+  in operator norm, and compact operators form a closed set
+  (`TauCeti.isCompactOperator_jetOperator_comp_subtypeL_of_indicator`).
 * **The parametrix.** Choose smooth cutoffs `γneg + γpos = 1` in `s`, with `γneg` vanishing for
   `s ≥ 1` and `γpos` for `s ≤ 0`, and cutoffs `βneg`, `βpos` equal to one on the supports of
   `γneg`, `γpos`. For `Q = βneg Dneg⁻¹ γneg + βpos Dpos⁻¹ γpos`, the remainders `D Q - 1` and
@@ -127,43 +129,6 @@ private theorem isCompactOperator_jetOperator_comp_subtypeL_of_eq_zero [FiniteDi
   exact norm_jetOperator_apply_le_mul_eLpNorm_restrict hG hval
     (measurableSet_Icc.prod measurableSet_Icc) hout lpNorm_nonneg (ae_le_lpNorm_exponent_top hG) _
 
-/-- A coefficient field acting on values only with `‖G z‖ ≤ ε` for `|s| > R` gives an operator on
-`W1p V p` within `ε` of a compact one: the part of `G` over `[-R, R] × S¹`. -/
-private theorem exists_isCompactOperator_norm_jetOperator_comp_subtypeL_sub_le
-    [FiniteDimensional ℝ V] [CompleteSpace W] (hp : p ≠ ∞) {G : ℝ × ℝ → V × V × V →L[ℝ] W}
-    (hG : MemLp G ∞ stripMeasure)
-    (hval : ∀ᵐ z ∂stripMeasure, ∀ a b : V, G z (0, a, b) = 0) {ε R : ℝ} (hε : 0 ≤ ε)
-    (hR : ∀ᵐ z ∂stripMeasure, R < |z.1| → ‖G z‖ ≤ ε) :
-    ∃ K : W1p V p →L[ℝ] Lp W p stripMeasure, IsCompactOperator K ∧
-      ‖(jetOperator p stripMeasure G).comp (W1p V p).subtypeL - K‖ ≤ ε := by
-  set s : Set (ℝ × ℝ) := {z | |z.1| ≤ R}
-  have hs : MeasurableSet s := measurableSet_le (continuous_abs.measurable.comp measurable_fst)
-    measurable_const
-  have hGn : MemLp (s.indicator G) ∞ stripMeasure := hG.indicator hs.nullMeasurableSet
-  have hGf : MemLp (sᶜ.indicator G) ∞ stripMeasure := hG.indicator hs.compl.nullMeasurableSet
-  have hsplit : jetOperator p stripMeasure G =
-      jetOperator p stripMeasure (s.indicator G) + jetOperator p stripMeasure (sᶜ.indicator G) := by
-    rw [← jetOperator_add hGn hGf, indicator_self_add_compl]
-  refine ⟨(jetOperator p stripMeasure (s.indicator G)).comp (W1p V p).subtypeL,
-    isCompactOperator_jetOperator_comp_subtypeL_of_eq_zero hp hGn ?_ (R := R) ?_, ?_⟩
-  · filter_upwards [hval] with z hz a b
-    by_cases h : z ∈ s
-    · rw [indicator_of_mem h, hz]
-    · rw [indicator_of_notMem h, zero_apply]
-  · exact ae_of_all _ fun z hz ↦ indicator_of_notMem (not_le.2 hz) _
-  · have hcancel (A B : W1p V p →L[ℝ] Lp W p stripMeasure) : A + B - A = B :=
-      add_sub_cancel_left A B
-    rw [hsplit, ContinuousLinearMap.add_comp, hcancel]
-    have hbound : ∀ᵐ z ∂stripMeasure, ‖sᶜ.indicator G z‖ ≤ ε := by
-      filter_upwards [hR] with z hz
-      by_cases h : z ∈ s
-      · rw [indicator_of_notMem (notMem_compl_iff.2 h), norm_zero]
-        exact hε
-      · rw [indicator_of_mem (mem_compl h)]
-        exact hz (not_le.1 h)
-    exact ContinuousLinearMap.opNorm_le_bound _ hε fun x ↦
-      norm_jetOperator_apply_le hGf hbound (x : Lp (V × V × V) p stripMeasure)
-
 /-- **Zeroth-order operators with coefficients vanishing at infinity are compact on `W^{1,p}`.**
 Let `1 ≤ p < ∞`. If the coefficient field `G` acts on values only, `G z (0, a, b) = 0`, and tends
 to zero as `|s| → ∞`, in the sense that for every `ε > 0` there is `R` with `‖G z‖ ≤ ε` for
@@ -174,12 +139,19 @@ theorem isCompactOperator_jetOperator_comp_subtypeL_of_tendsto_zero [FiniteDimen
     (hval : ∀ᵐ z ∂stripMeasure, ∀ a b : V, G z (0, a, b) = 0)
     (hlim : ∀ ε > 0, ∃ R, ∀ᵐ z ∂stripMeasure, R < |z.1| → ‖G z‖ ≤ ε) :
     IsCompactOperator ((jetOperator p stripMeasure G).comp (W1p V p).subtypeL) := by
-  refine isClosed_setOfPred_isCompactOperator.closure_subset
-    (Metric.mem_closure_iff.2 fun ε hε ↦ ?_)
-  obtain ⟨R, hR⟩ := hlim (ε / 2) (half_pos hε)
-  obtain ⟨K, hK, hnorm⟩ :=
-    exists_isCompactOperator_norm_jetOperator_comp_subtypeL_sub_le hp hG hval (half_pos hε).le hR
-  exact ⟨K, hK, by rw [dist_eq_norm]; linarith⟩
+  -- The part of `G` over `[-R, R] × S¹` gives a compact operator by Rellich's theorem.
+  refine isCompactOperator_jetOperator_comp_subtypeL_of_indicator hG fun ε hε ↦ ?_
+  obtain ⟨R, hR⟩ := hlim ε hε
+  have hs : MeasurableSet {z : ℝ × ℝ | |z.1| ≤ R} :=
+    measurableSet_le (continuous_abs.measurable.comp measurable_fst) measurable_const
+  refine ⟨_, hs, isCompactOperator_jetOperator_comp_subtypeL_of_eq_zero hp
+    (hG.indicator hs.nullMeasurableSet) ?_ (R := R)
+    (ae_of_all _ fun z hz ↦ indicator_of_notMem (not_le.2 hz) _), ?_⟩
+  · filter_upwards [hval] with z hz a b
+    by_cases h : z ∈ {z : ℝ × ℝ | |z.1| ≤ R}
+    · rw [indicator_of_mem h, hz]
+    · rw [indicator_of_notMem h, zero_apply]
+  · filter_upwards [hR] with z hz hzs using hz (not_le.1 hzs)
 
 /-- **Zeroth-order operators with coefficients supported in a band are compact on `W^{1,p}`.** Let
 `1 ≤ p < ∞`. If the coefficient field `G` acts on values only, `G z (0, a, b) = 0`, and vanishes

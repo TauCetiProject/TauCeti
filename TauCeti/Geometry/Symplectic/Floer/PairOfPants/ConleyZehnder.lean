@@ -71,7 +71,7 @@ compact core.
 `C¹` on `S`, solve the Floer equation far out on the ends, and have loops `u ∘ φ'_q` converging
 uniformly to the orbits `y_q`, with slice defects tending uniformly to zero. Then `D_u` is Fredholm
 (`TauCeti.SymplecticForm.isFredholm_floerConformalSobolevOperator_pairOfPants`) with the same index
-(`isFredholm_and_index_floerConformalSobolevOperator_eq_sum_orbitConleyZehnderIndex_sub_of_tendsto`,
+(`isFredholm_floerConformalSobolevOperator_and_index_eq_sum_orbitConleyZehnderIndex_sub_of_tendsto`,
 in the namespace `TauCeti.SymplecticForm`). After changing the data over the core to the
 pair-of-pants datum of `H` with the structure `i`, compare `u` with the map `w` of the formula,
 whose ends are exactly the orbits beyond a height. Far out on each end the coefficient fields of
@@ -79,6 +79,8 @@ both operators are close to the end model at `y_q`
 (`eventually_forall_norm_floerConformalJetCoeff_comp_transferCoeff_sub_lt`, in the namespace
 `TauCeti.SymplecticForm`), so they come together off compact subsets of `S`, and `D_u - D_w` is a
 compact operator
+(`TauCeti.SymplecticForm.isCompactOperator_floerConformalSobolevOperator_sub_of_tendsto_zero`).
+Hence `D_u` has the index of `D_w`
 (`TauCeti.SymplecticForm.index_floerConformalSobolevOperator_eq_of_tendsto_zero`).
 
 The structures on the ends are `i` throughout; other compatible structures on the ends are not
@@ -90,7 +92,7 @@ treated here.
   changing the Hamiltonian at one end changes the index by a difference of Conley–Zehnder indices.
 * `isFredholm_floerConformalSobolevOperator_and_index_eq_sum_orbitConleyZehnderIndex_sub`, in the
   namespace `TauCeti.SymplecticForm`: the index formula.
-* `isFredholm_and_index_floerConformalSobolevOperator_eq_sum_orbitConleyZehnderIndex_sub_of_tendsto`
+* `isFredholm_floerConformalSobolevOperator_and_index_eq_sum_orbitConleyZehnderIndex_sub_of_tendsto`
   (in the namespace `TauCeti.SymplecticForm`): the index formula for pairs of pants whose ends
   converge to the orbits.
 
@@ -1121,7 +1123,7 @@ This extends
 namespace `TauCeti.SymplecticForm`, from maps whose ends are exactly the orbits beyond a height to
 maps whose ends only converge to them. -/
 theorem
-    isFredholm_and_index_floerConformalSobolevOperator_eq_sum_orbitConleyZehnderIndex_sub_of_tendsto
+    isFredholm_floerConformalSobolevOperator_and_index_eq_sum_orbitConleyZehnderIndex_sub_of_tendsto
     {H : Puncture → ℝ → F → ℝ} (hH : ∀ q, Periodic (H q) 1)
     (hHs : ∀ q, ContDiff ℝ 3 (uncurry (H q))) {Λ : Puncture → ℝ≥0}
     (hX : ∀ q, LipschitzWith (Λ q) ((imInnerSymplecticForm F).timeDependentHamiltonianSuspension
