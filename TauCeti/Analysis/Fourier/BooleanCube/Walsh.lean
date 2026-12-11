@@ -283,8 +283,9 @@ lemma walshCoeff_eq_expect_mul_walsh (f : (ι → ZMod 2) → ℝ) (S : Finset �
   simp [walshCoeff_def, Fintype.expect_eq_sum_div_card, div_eq_inv_mul, mul_comm]
 
 /-- The coefficient at the empty set is the mean of the function. -/
-@[simp] lemma walshCoeff_empty (f : (ι → ZMod 2) → ℝ) : walshCoeff f ∅ = 𝔼 x, f x := by
-  simp [walshCoeff_eq_expect_mul_walsh]
+@[simp] lemma walshCoeff_empty [Module ℚ≥0 E] (f : (ι → ZMod 2) → E) :
+    walshCoeff f ∅ = 𝔼 x, f x := by
+  simp [walshCoeff_def, expect_univ, ← NNRat.cast_smul_eq_nnqsmul ℝ]
 
 @[simp] lemma walshCoeff_zero (S : Finset ι) : walshCoeff (0 : (ι → ZMod 2) → E) S = 0 := by
   simp [walshCoeff]
@@ -307,13 +308,13 @@ lemma walshCoeff_eq_expect_mul_walsh (f : (ι → ZMod 2) → ℝ) (S : Finset �
     walshCoeff (f - g) S = walshCoeff f S - walshCoeff g S := by
   simp [sub_eq_add_neg]
 
-/-- Translating a function on the cube multiplies each Walsh coefficient by its character. -/
-lemma walshCoeff_add_right (f : (ι → ZMod 2) → ℝ) (a : ι → ZMod 2) (S : Finset ι) :
-    walshCoeff (fun x ↦ f (x + a)) S = walsh S a * walshCoeff f S := by
-  rw [walshCoeff_eq_expect_mul_walsh, walshCoeff_eq_expect_mul_walsh, mul_expect]
+/-- Translating a function on the cube scales each Walsh coefficient by its character. -/
+lemma walshCoeff_add_right (f : (ι → ZMod 2) → E) (a : ι → ZMod 2) (S : Finset ι) :
+    walshCoeff (fun x ↦ f (x + a)) S = walsh S a • walshCoeff f S := by
+  rw [walshCoeff, walshCoeff, smul_expect]
   refine Fintype.expect_equiv (Equiv.addRight a) _ _ fun x ↦ ?_
-  simp only [Equiv.coe_addRight, walsh_add]
-  linear_combination -(f (x + a) * walsh S x) * walsh_mul_self S a
+  simp only [Equiv.coe_addRight, walsh_add, smul_smul, mul_left_comm (walsh S a),
+    walsh_mul_self, mul_one]
 
 /-- The Walsh coefficient at `S` of the directional Laplacian
 `x ↦ (f x - f (x + Pi.single i 1)) / 2` is `walshCoeff f S` if `i ∈ S` and `0` otherwise. -/
