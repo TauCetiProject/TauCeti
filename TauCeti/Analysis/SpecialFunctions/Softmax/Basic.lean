@@ -86,6 +86,7 @@ theorem softmax_pos (z : ι → ℝ) (i : ι) : 0 < softmax z i := by
   exact div_pos (Real.exp_pos _) (Finset.univ.sum_exp_pos ⟨i, Finset.mem_univ i⟩ z)
 
 /-- Two coordinates of the softmax are equal exactly when the corresponding scores are equal. -/
+@[simp]
 theorem softmax_apply_eq_softmax_apply_iff (z : ι → ℝ) (i j : ι) :
     softmax z i = softmax z j ↔ z i = z j := by
   rw [softmax_apply, softmax_apply,
