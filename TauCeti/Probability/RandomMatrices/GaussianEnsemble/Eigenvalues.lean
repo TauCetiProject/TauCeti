@@ -257,6 +257,27 @@ theorem map_comp_orderedEigenvalues_goeMeasure {X : Type*} [MeasurableSpace X]
 
 /-! ### The matrices built from Gaussian coordinates -/
 
+/-- The decreasing eigenvalues of `TauCeti.Probability.gaussianEnsemble 1 n g` are the ordered
+eigenvalues of the real symmetric matrix `TauCeti.Probability.goeMatrix n g`. -/
+theorem eigenvalues₀_gaussianEnsemble_one_eq_orderedEigenvalues_goeMatrix
+    (g : Fin n × Fin n → ℝ) :
+    (isHermitian_gaussianEnsemble 1 n g).eigenvalues₀ ∘ Fin.cast (Fintype.card_fin n).symm =
+      orderedEigenvalues (goeMatrix n g) := by
+  refine congrArg (· ∘ Fin.cast (Fintype.card_fin n).symm)
+    (((isHermitian_gaussianEnsemble 1 n g).eigenvalues₀_congr
+      (map_ofReal_coe_goeMatrix n g).symm ?_).trans ?_)
+  · simpa using isHermitian_gaussianEnsemble 1 n g
+  · exact (isHermitian_coe (goeMatrix n g)).eigenvalues₀_map_algebraMap _
+
+/-- The decreasing eigenvalues of `TauCeti.Probability.gaussianEnsemble 2 n g` are the ordered
+eigenvalues of the Hermitian matrix `TauCeti.Probability.gueMatrix n g`. -/
+theorem eigenvalues₀_gaussianEnsemble_two_eq_orderedEigenvalues_gueMatrix
+    (g : Fin n × Fin n → ℝ) :
+    (isHermitian_gaussianEnsemble 2 n g).eigenvalues₀ ∘ Fin.cast (Fintype.card_fin n).symm =
+      orderedEigenvalues (gueMatrix n g) :=
+  congrArg (· ∘ Fin.cast (Fintype.card_fin n).symm)
+    ((isHermitian_gaussianEnsemble 2 n g).eigenvalues₀_congr (coe_gueMatrix n g).symm _)
+
 /-- **Symmetric statistics of the Gaussian ensembles.** For `β = 1` (GOE) and `β = 2` (GUE), a
 statistic of the eigenvalues of `TauCeti.Probability.gaussianEnsemble β n g` that does not depend
 on their order has, for independent standard Gaussian coordinates `g`, the law of the same
@@ -269,25 +290,18 @@ theorem map_comp_eigenvalues_gaussianEnsemble {β : ℕ} (hβ : β = 1 ∨ β = 
       (hermiteBetaEnsemble β n).map F := by
   rcases hβ with rfl | rfl
   · have h : (fun g ↦ F (isHermitian_gaussianEnsemble 1 n g).eigenvalues) =
-        (F ∘ orderedEigenvalues) ∘ goeMatrix n := by
-      funext g
-      rw [IsHermitian.apply_eigenvalues_eq hFσ, Function.comp_apply, Function.comp_apply,
-        orderedEigenvalues]
-      congr 2
-      refine ((isHermitian_gaussianEnsemble 1 n g).eigenvalues₀_congr
-        (map_ofReal_coe_goeMatrix n g).symm ?_).trans ?_
-      · simpa using isHermitian_gaussianEnsemble 1 n g
-      · exact (isHermitian_coe (goeMatrix n g)).eigenvalues₀_map_algebraMap _
+        (F ∘ orderedEigenvalues) ∘ goeMatrix n := funext fun g ↦ by
+      rw [IsHermitian.apply_eigenvalues_eq hFσ,
+        eigenvalues₀_gaussianEnsemble_one_eq_orderedEigenvalues_goeMatrix, Function.comp_apply,
+        Function.comp_apply]
     rw [h, ← Measure.map_map (hF.comp continuous_orderedEigenvalues.measurable)
       (measurable_goeMatrix n), ← goeMeasure_def, map_comp_orderedEigenvalues_goeMeasure hF hFσ,
       Nat.cast_one]
   · have h : (fun g ↦ F (isHermitian_gaussianEnsemble 2 n g).eigenvalues) =
-        (F ∘ orderedEigenvalues) ∘ gueMatrix n := by
-      funext g
-      rw [IsHermitian.apply_eigenvalues_eq hFσ, Function.comp_apply, Function.comp_apply,
-        orderedEigenvalues]
-      congr 2
-      exact (isHermitian_gaussianEnsemble 2 n g).eigenvalues₀_congr (coe_gueMatrix n g).symm _
+        (F ∘ orderedEigenvalues) ∘ gueMatrix n := funext fun g ↦ by
+      rw [IsHermitian.apply_eigenvalues_eq hFσ,
+        eigenvalues₀_gaussianEnsemble_two_eq_orderedEigenvalues_gueMatrix, Function.comp_apply,
+        Function.comp_apply]
     rw [h, ← Measure.map_map (hF.comp continuous_orderedEigenvalues.measurable)
       (measurable_gueMatrix n), ← gueMeasure_def, map_comp_orderedEigenvalues_gueMeasure hF hFσ,
       Nat.cast_ofNat]
