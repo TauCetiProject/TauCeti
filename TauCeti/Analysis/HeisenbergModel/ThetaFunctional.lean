@@ -34,14 +34,26 @@ right-invariant probability measure `ν` on `W / Λ`. A *theta functional* is a 
   multiple of a theta functional `θ` by the mean of `ℓ (ϱ x e) · conj (θ (ϱ x e))`;
 * *theta functions*: for a theta functional `θ`, `f` is determined by `x ↦ θ (ϱ x f)`, this
   function satisfies `θ (ϱ (x + φ γ) f) = β x (φ γ) · θ (ϱ x f)`, and `⟨f, f'⟩` is the mean of
-  `θ (ϱ x f') · conj (θ (ϱ x f))`.
+  `θ (ϱ x f') · conj (θ (ϱ x f))`, over `W / Λ` and more generally over any group that covers
+  `W / Λ`;
+* *transport*: let `a : W' →+ W` be a continuous homomorphism with `a(W') + Λ = W`, carrying
+  a lattice `Λ' = φ'(I')` of a second Heisenberg datum `β'` into `Λ`, and `T` a map between the
+  models that intertwines `ϱ x` with `ϱ (a x)` and carries the vacuum to a vector `u` with
+  `⟨u, u⟩ = 1`. Then for a theta functional `θ` of `Λ` and `σ` the identity or complex conjugation,
+  `f ↦ σ (θ (T f))` is a theta functional of `Λ'`. Together with uniqueness up to a phase, this
+  compares the theta functionals of two models related by a change of coordinates.
 
 The proof of the summation formula is Fourier inversion at `0` on the compact group `W / Λ`
 (`AddChar.hasSum_addChar_mul`) for the function `x ↦ ℓ (ϱ x f) · conj (ℓ' (ϱ x f'))`, whose
 Fourier coefficients are `c · ⟨f', ϱ (φ γ) f⟩` by Schur's lemma for the invariant form obtained by
 averaging over `W / Λ` (`TauCeti.ReproducingModel.integral_form_eq_mul_innerSL`). The coefficients
 are summable by Wiener's bound (`TauCeti.ReproducingModel.summable_norm_innerSL`).
-Existence follows by averaging the coefficients `⟨u, ϱ (φ γ) f⟩` over the lattice.
+Existence follows by averaging the coefficients `⟨u, ϱ (φ γ) f⟩` over the lattice. The mean over a
+cover `G → W / Λ` is computed from the same expansion: the integrand at `g` is the Fourier series
+`Σ_γ β (φ γ) x ^ 2 · ⟨f, ϱ (φ γ) f'⟩` at a lift `x` of `g`, by the commutation relation
+`ϱ (φ γ) ϱ x = β (φ γ) x ^ 2 • ϱ x ϱ (φ γ)`, and only its constant term survives integration
+(`AddChar.tsum_eq_integral_tsum_smul`). Transport reduces to this mean, along the cover
+`W' / Λ' → W / Λ` induced by `a`.
 
 ## Main definitions
 
@@ -61,6 +73,13 @@ Existence follows by averaging the coefficients `⟨u, ϱ (φ γ) f⟩` over the
   determined by its theta function.
 * `TauCeti.ReproducingModel.IsThetaFunctional.innerSL_eq_integral`: the inner product is the mean of
   the product of theta functions.
+* `TauCeti.ReproducingModel.IsThetaFunctional.isThetaFunctional_iff`: theta functionals are unique
+  up to a scalar of modulus one.
+* `TauCeti.ReproducingModel.IsThetaFunctional.innerSL_eq_integral_of_lift`: the inner product is the
+  mean of the product of theta functions along any cover of `W / Λ`.
+* `TauCeti.ReproducingModel.IsLatticeInvariant.transport`,
+  `TauCeti.ReproducingModel.IsThetaFunctional.transport`: transport of invariant forms and of theta
+  functionals along an intertwining map.
 
 ## Attribution
 
@@ -74,7 +93,10 @@ Adapted from `New.Space.IsRatInvariant`, `New.Space.IsThetaFunctional`,
 https://github.com/leanprover-community/riemann-hypothesis at `bc0e48a9c6` (Apache 2.0, descended
 from https://github.com/lsernau/grh-lean). There they are stated for the lattice `x⁻¹ E^n` of a
 hermitian space over a CM field; here they are stated for a self-dual lattice of any Heisenberg
-datum.
+datum. The statement of transport is that of `New.Space.IsThetaFunctional.comp` in
+`src/Lib/Weil/Construction/AdelicRepresentation.lean` of grh-lean (commit
+`72fead102f663d5c7a407964a13dc0cf9d977207`), for spaces of data of hermitian spaces; here it is
+stated for reproducing models, and proved through the mean along a cover.
 
 ## References
 
@@ -436,6 +458,134 @@ theorem injective_apply_heisenbergRep [IsFiniteMeasure ν] (hθ : IsThetaFunctio
   simp only [h_zero, zero_mul, integral_zero]
 
 end IsThetaFunctional
+
+/-! ### Theta functionals up to a phase, means along a cover, and transport -/
+
+namespace IsThetaFunctional
+
+variable {θ θ' : ReproducingModel β μ e →L[ℂ] ℂ}
+
+omit [LocallyCompactSpace W] [T2Space W] [CompactSpace (W ⧸ φ.range)]
+  [OpensMeasurableSpace (W ⧸ φ.range)] [MeasurableAdd (W ⧸ φ.range)] [IsProbabilityMeasure ν]
+  [ν.IsAddRightInvariant] in
+/-- A theta functional multiplied by a scalar of modulus one is a theta functional. -/
+theorem smul (hθ : IsThetaFunctional φ ν θ) {c : ℂ} (hc : ‖c‖ = 1) :
+    IsThetaFunctional φ ν (c • θ) where
+  isLatticeInvariant := hθ.isLatticeInvariant.smul c
+  integral_norm_sq_eq_one := by
+    simpa only [_root_.smul_apply, smul_eq_mul, norm_mul, hc, one_mul] using
+      hθ.integral_norm_sq_eq_one
+
+/-- **Theta functionals are unique up to a phase**: given one theta functional `θ`, the theta
+functionals for the same lattice and measure are the multiples `c • θ` with `‖c‖ = 1`. -/
+theorem isThetaFunctional_iff (hφ : β.IsSelfDualLattice φ) (hθ : IsThetaFunctional φ ν θ) :
+    IsThetaFunctional φ ν θ' ↔ ∃ c : ℂ, ‖c‖ = 1 ∧ θ' = c • θ := by
+  refine ⟨fun hθ' ↦ ?_, fun ⟨c, hc, h⟩ ↦ h ▸ hθ.smul hc⟩
+  obtain ⟨c, rfl⟩ : ∃ c : ℂ, θ' = c • θ := ⟨_, hθ.eq_smul hφ hθ'.isLatticeInvariant⟩
+  refine ⟨c, ?_, rfl⟩
+  have h := hθ'.integral_norm_sq_eq_one
+  simp only [_root_.smul_apply, smul_eq_mul, norm_mul, mul_pow, integral_const_mul,
+    hθ.integral_norm_sq_eq_one, mul_one] at h
+  exact (pow_eq_one_iff_of_nonneg (norm_nonneg c) two_ne_zero).1 h
+
+/-- **The mean along a cover.** Let `p : G →+ W / φ(I)` be a continuous surjective homomorphism
+from a group `G` with a right-invariant probability measure `ν'`, and `y : G → W` a lift of `p`.
+For a theta functional `θ` of the self-dual lattice `φ(I)`, `⟨f, f'⟩` is the mean over `G` of
+`θ (ϱ (y g) f') · conj (θ (ϱ (y g) f))`. For `p` the identity of `W / φ(I)` this is
+`innerSL_eq_integral`. -/
+theorem innerSL_eq_integral_of_lift (hφ : β.IsSelfDualLattice φ) (hθ : IsThetaFunctional φ ν θ)
+    {G : Type*} [AddGroup G] [TopologicalSpace G] [MeasurableSpace G] [OpensMeasurableSpace G]
+    [MeasurableAdd G] (ν' : Measure G) [IsProbabilityMeasure ν'] [ν'.IsAddRightInvariant]
+    {p : G →+ W ⧸ φ.range} (hp : Continuous p) (hp_surj : Function.Surjective p) {y : G → W}
+    (hy : ∀ g, (y g : W ⧸ φ.range) = p g) (f f' : ReproducingModel β μ e) :
+    innerSL f f' = ∫ g, θ (heisenbergRep (y g) f') * conj (θ (heisenbergRep (y g) f)) ∂ν' := by
+  -- Expand the integrand in the characters `g ↦ β (φ γ) (y g) ^ 2` of `G` and keep the constant
+  -- term, the term of `γ = 0`.
+  let ψ (γ : I) : AddChar G Circle := (hφ.characterFamily γ).compAddMonoidHom p
+  have hψ (γ : I) (g : G) : (ψ γ g : ℂ) = β (φ γ) (y g) ^ 2 := by
+    simp [ψ, ← hy g]
+  have h_one : (1 : AddChar (W ⧸ φ.range) Circle).compAddMonoidHom p = 1 := by
+    ext
+    simp
+  have hψ_one (γ : I) : ψ γ = 1 ↔ γ ∈ ({0} : Set I) := by
+    rw [Set.mem_singleton_iff, ← hφ.injective_characterFamily.eq_iff, AddChar.map_zero_eq_one,
+      ← (AddChar.compAddMonoidHom_injective_left p hp_surj).eq_iff]
+    simp only [ψ, h_one]
+  have h := AddChar.tsum_eq_integral_tsum_smul ν'
+    (fun γ ↦ (continuous_subtypeVal.comp
+      ((hφ.continuous_characterFamily_apply γ).comp hp)).aestronglyMeasurable)
+    (summable_norm_innerSL hφ.finite_preimage f f') hψ_one
+  rw [tsum_singleton (0 : I) fun γ ↦ innerSL f (heisenbergRep (φ γ) f'), map_zero,
+    HeisenbergDatum.Representation.zero_apply] at h
+  rw [h]
+  refine integral_congr_ae (.of_forall fun g ↦ ?_)
+  refine (HasSum.tsum_eq ?_)
+  convert hθ.hasSum_innerSL hφ (heisenbergRep (y g) f') (heisenbergRep (y g) f) using 1
+  ext γ
+  rw [smul_eq_mul, hψ, HeisenbergDatum.Representation.apply_apply_comm, map_smul, smul_eq_mul,
+    innerSL_heisenbergRep]
+
+end IsThetaFunctional
+
+/-! ### Transport of theta functionals -/
+
+variable {W' I' : Type*} [AddCommGroup W'] [TopologicalSpace W'] [MeasurableSpace W']
+  [IsTopologicalAddGroup W'] [BorelSpace W'] [SecondCountableTopology W'] [AddCommGroup I']
+  {β' : HeisenbergDatum W'} {μ' : Measure W'} {e' : W' → ℂ} [μ'.IsAddHaarMeasure]
+  [he' : β'.IsVacuum μ' e'] {φ' : I' →+ W'} {σ : ℂ →+* ℂ}
+  {T : ReproducingModel β' μ' e' → ReproducingModel β μ e} {a : W' →+ W}
+
+omit [LocallyCompactSpace W] [T2Space W] [CompactSpace (W ⧸ φ.range)]
+  [OpensMeasurableSpace (W ⧸ φ.range)] [MeasurableAdd (W ⧸ φ.range)] in
+/-- **Transport of invariant forms.** Let `T` carry the model of `β'` to that of `β`, intertwining
+each `ϱ x` with `ϱ (a x)`, where `a` carries the lattice `φ'(I')` into `φ(I)`. If `ℓ` is invariant
+under `φ(I)`, every form `ℓ'` with `ℓ' f = σ (ℓ (T f))` is invariant under `φ'(I')`. -/
+theorem IsLatticeInvariant.transport {ℓ : ReproducingModel β μ e →L[ℂ] ℂ}
+    (hℓ : IsLatticeInvariant φ ℓ) (hφa : ∀ γ', a (φ' γ') ∈ φ.range)
+    (hT : ∀ x f, T (heisenbergRep x f) = heisenbergRep (a x) (T f))
+    {ℓ' : ReproducingModel β' μ' e' →L[ℂ] ℂ} (hℓ' : ∀ f, ℓ' f = σ (ℓ (T f))) :
+    IsLatticeInvariant φ' ℓ' := isLatticeInvariant_iff.2 fun γ' f ↦ by
+  obtain ⟨γ, hγ⟩ := hφa γ'
+  rw [hℓ', hℓ', hT, ← hγ, hℓ.apply_heisenbergRep]
+
+/-- **Transport of theta functionals.** Let `a : W' →+ W` be a continuous homomorphism,
+surjective onto `W / φ(I)`, carrying the lattice `φ'(I')` into the self-dual lattice `φ(I)`, and
+`T` a map from the model of `β'` to that of `β` that intertwines each `ϱ x` with `ϱ (a x)` and
+carries the vacuum to a vector `u` with `⟨u, u⟩ = 1`. For a theta functional `θ` of `φ(I)` and an
+isometric ring endomorphism `σ` of `ℂ` (the identity or complex conjugation), every form `θ'` with
+`θ' f = σ (θ (T f))` is a theta functional of `φ'(I')`, for every right-invariant probability
+measure on `W' / φ'(I')`. -/
+theorem IsThetaFunctional.transport [RingHomIsometric σ] (hφ : β.IsSelfDualLattice φ)
+    {θ : ReproducingModel β μ e →L[ℂ] ℂ} (hθ : IsThetaFunctional φ ν θ)
+    [OpensMeasurableSpace (W' ⧸ φ'.range)] [MeasurableAdd (W' ⧸ φ'.range)]
+    (ν' : Measure (W' ⧸ φ'.range)) [IsProbabilityMeasure ν'] [ν'.IsAddRightInvariant]
+    (ha : Continuous a)
+    (ha_surj : Function.Surjective fun w' ↦ (a w' : W ⧸ φ.range)) (hφa : ∀ γ', a (φ' γ') ∈ φ.range)
+    (hT : ∀ x f, T (heisenbergRep x f) = heisenbergRep (a x) (T f))
+    (hT_vacuum : innerSL (T vacuum) (T vacuum) = 1) {θ' : ReproducingModel β' μ' e' →L[ℂ] ℂ}
+    (hθ' : ∀ f, θ' f = σ (θ (T f))) : IsThetaFunctional φ' ν' θ' := by
+  refine ⟨hθ.isLatticeInvariant.transport hφa hT hθ', ?_⟩
+  -- The cover `W' / φ'(I') → W / φ(I)` induced by `a`, with the lift `q ↦ a (out q)`.
+  have hle : φ'.range ≤ φ.range.comap a := by
+    rintro _ ⟨γ', rfl⟩
+    exact hφa γ'
+  let p : W' ⧸ φ'.range →+ W ⧸ φ.range := QuotientAddGroup.map _ _ a hle
+  have hp : Continuous p := (QuotientAddGroup.isQuotientMap_mk _).continuous_iff.2
+    (QuotientAddGroup.continuous_mk.comp ha)
+  have hp_surj : Function.Surjective p :=
+    QuotientAddGroup.map_surjective_of_surjective _ _ _ ha_surj hle
+  have h := hθ.innerSL_eq_integral_of_lift hφ ν' hp hp_surj (y := fun q ↦ a (Quotient.out q))
+    (fun q ↦ by rw [← QuotientAddGroup.map_mk _ _ a hle, QuotientAddGroup.out_eq'])
+    (T vacuum) (T vacuum)
+  have h_eq (q : W' ⧸ φ'.range) : ‖θ' (heisenbergRep (Quotient.out q) vacuum)‖ ^ 2 =
+      ‖θ (heisenbergRep (a (Quotient.out q)) (T vacuum))‖ ^ 2 := by
+    rw [hθ', hT, RingHomIsometric.norm_map]
+  simp_rw [h_eq]
+  rw [hT_vacuum] at h
+  simp_rw [Complex.mul_conj'] at h
+  refine Complex.ofReal_injective ?_
+  rw [Complex.ofReal_one, h, ← integral_complex_ofReal]
+  simp only [Complex.ofReal_pow]
 
 end ReproducingModel
 
