@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.PerronFrobenius
 public import TauCeti.Combinatorics.SimpleGraph.Copy
+public import Mathlib.Combinatorics.SimpleGraph.Acyclic
 import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Basic
 import TauCeti.Data.Matrix.DotProduct
 
@@ -22,6 +23,9 @@ a vertex or an edge, the inequality is strict. On a single vertex type the weak 
 
 * `SimpleGraph.Copy.largestEigenvalue_le`: `θ₁(H) ≤ θ₁(G)` for a copy of `H` in `G`, strictly
   when `G` is connected and has more vertices or more edges than `H`.
+* `SimpleGraph.largestEigenvalue_cycleGraph`: a cycle of length `n ≥ 3` has index `2`.
+* `SimpleGraph.isAcyclic_of_largestEigenvalue_lt_two`: a graph with index below `2` is acyclic,
+  since a cycle in it would be a copy of a cycle graph.
 
 ## Implementation notes
 
@@ -100,5 +104,22 @@ theorem Copy.largestEigenvalue_le [Fintype V] [DecidableEq V] [Fintype W] [Decid
   rcases hcard with hc | hc
   · exact hc.ne e.card_eq
   · exact hc.ne e.card_edgeFinset_eq
+
+/-- **A cycle has index `2`.** The cycle graph on `n ≥ 3` vertices is `2`-regular, so its largest
+adjacency eigenvalue is `2`. -/
+theorem largestEigenvalue_cycleGraph {n : ℕ} (hn : 3 ≤ n) [Nonempty (Fin n)] :
+    (cycleGraph n).largestEigenvalue = 2 := by
+  obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' hn
+  have hreg : (cycleGraph (m + 3)).IsRegularOfDegree 2 := fun _ ↦ cycleGraph_degree_three_le
+  exact hreg.largestEigenvalue_eq
+
+/-- **A graph with index below `2` is acyclic**: a cycle of length `n ≥ 3` in `G` is a copy of the
+cycle graph on `n` vertices, whose index `2` is at most that of `G`. -/
+theorem isAcyclic_of_largestEigenvalue_lt_two [Fintype V] [DecidableEq V] [DecidableRel G.Adj]
+    [Nonempty V] (h : G.largestEigenvalue < 2) : G.IsAcyclic := by
+  rw [isAcyclic_iff_free_cycleGraph]
+  rintro n hn ⟨f⟩
+  have : Nonempty (Fin n) := ⟨⟨0, by omega⟩⟩
+  exact h.not_ge (largestEigenvalue_cycleGraph hn ▸ f.largestEigenvalue_le.1)
 
 end SimpleGraph
