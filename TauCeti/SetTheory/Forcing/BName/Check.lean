@@ -45,7 +45,7 @@ set it represents, so every set is denoted by a name.
   equivalent.
 * `TauCeti.Forcing.BName.val`: the valuation of a name at a set of truth values, and
   `TauCeti.Forcing.BName.rank_val_le`: its rank is at most the rank of the name.
-* `TauCeti.Forcing.BName.rank_toBName`: the canonical name of a pre-set has the rank of the
+* `PSet.rank_toBName`: the canonical name of a pre-set has the rank of the
   pre-set.
 * `PSet.toBName_val_equiv`: the valuation of `x.toBName` at a set containing `⊤` is equivalent
   to `x`.
@@ -290,18 +290,18 @@ theorem rank_val_le (x : BName.{v, w} B) (U : Set B) : (x.val U).rank ≤ x.rank
     rw [PSet.rank_congr hz]
     exact (ih i).trans_lt (rank_child_lt (mk ι c wt) i)
 
-/-- The canonical name of a pre-set has the rank of the pre-set: its children are the canonical
-names of the members. -/
-@[simp]
-theorem rank_toBName [Top B] (x : PSet.{w}) : (x.toBName : BName.{v, w} B).rank = x.rank := by
-  induction x with
-  | mk α A ih => simp only [PSet.toBName_mk, rank_mk, ih, PSet.rank]
-
 end TauCeti.Forcing.BName
 
 namespace PSet
 
 variable {B : Type v}
+
+/-- The canonical name of a pre-set has the rank of the pre-set: its children are the canonical
+names of the members. -/
+@[simp]
+theorem rank_toBName [Top B] (x : PSet.{w}) : (x.toBName : BName.{v, w} B).rank = x.rank := by
+  induction x with
+  | mk α A ih => simp only [toBName_mk, BName.rank_mk, ih, PSet.rank]
 
 /-- The valuation of the canonical name `x.toBName` at a set of truth values containing `⊤` is
 equivalent to `x`. -/

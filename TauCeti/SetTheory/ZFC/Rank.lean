@@ -33,6 +33,7 @@ namespace ZFSet
 /-- The rank of the ordered pair `ZFSet.pair x y = {{x}, {x, y}}` is the second successor of the
 larger rank of its entries. Mathlib's `ZFSet.rank_pair` is instead the rank of the unordered pair
 `{x, y}`. -/
+@[simp]
 theorem rank_pair_eq_succ_succ_max (x y : ZFSet.{u}) :
     rank (pair x y) = Order.succ (Order.succ (max (rank x) (rank y))) := by
   rw [pair, rank_pair, rank_singleton, rank_pair, ← Order.succ_max, ← Order.succ_max,

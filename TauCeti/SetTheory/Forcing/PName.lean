@@ -65,7 +65,7 @@ The file develops:
   algebra, and its valuation.
 * `TauCeti.Forcing.PName.rank`: the ordinal rank of a name, with
   `TauCeti.Forcing.PName.rank_lt_of_isChild`, its preservation by relabelling
-  (`TauCeti.Forcing.PName.rank_relabel`), and `TauCeti.Forcing.PName.rank_toPName`; by
+  (`TauCeti.Forcing.PName.rank_relabel`), and `PSet.rank_toPName`; by
   `TauCeti.Forcing.PName.rank_val_le` the rank of a valuation is at most the rank of the name.
 
 ## References
@@ -482,11 +482,6 @@ theorem rank_relabel (f : P → B) (τ : PName.{u, w} P) : (τ.relabel f).rank =
   induction τ with
   | mk ι c p ih => simp only [relabel_mk, BName.rank_mk, rank_mk, ih]
 
-/-- The canonical name of a pre-set has the rank of the pre-set. -/
-@[simp]
-theorem rank_toPName [Top P] (x : PSet.{w}) : (x.toPName : PName.{u, w} P).rank = x.rank := by
-  rw [rank, relabel_toPName (f := id) rfl, BName.rank_toBName]
-
 /-- **Rank bound for valuations.** The valuation of a name at any set of conditions has rank at
 most the rank of the name. -/
 theorem rank_val_le (τ : PName.{u, w} P) (G : Set P) : (τ.val G).rank ≤ τ.rank := by
@@ -495,3 +490,16 @@ theorem rank_val_le (τ : PName.{u, w} P) (G : Set P) : (τ.val G).rank ≤ τ.r
   rwa [val_relabel, Set.preimage_id, rank_relabel] at h
 
 end TauCeti.Forcing.PName
+
+namespace PSet
+
+open TauCeti.Forcing
+
+variable {P : Type u}
+
+/-- The canonical name of a pre-set has the rank of the pre-set. -/
+@[simp]
+theorem rank_toPName [Top P] (x : PSet.{w}) : (x.toPName : PName.{u, w} P).rank = x.rank := by
+  rw [PName.rank, PName.relabel_toPName (f := id) rfl, rank_toBName]
+
+end PSet
