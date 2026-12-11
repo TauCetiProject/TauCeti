@@ -25,8 +25,8 @@ public section
 
 namespace Matrix.PosDef
 
-variable {n R : Type*} [Fintype n] [CommRing R] [PartialOrder R] [StarRing R] [IsOrderedRing R]
-  [PosMulReflectLT R] [Nontrivial R]
+variable {n R : Type*} [Fintype n] [CommRing R] [PartialOrder R] [StarRing R]
+  [IsOrderedAddMonoid R] [PosMulReflectLT R] [Nontrivial R]
 
 /-- The **strict Cauchy-Schwarz inequality** for a positive definite matrix: for linearly
 independent `x` and `y`, `star (x* A y) * (x* A y) < (x* A x) * (y* A y)`. -/
@@ -34,8 +34,8 @@ theorem star_dotProduct_mulVec_mul_lt {A : Matrix n n R} (hA : A.PosDef) {x y : 
     (hxy : LinearIndependent R ![x, y]) :
     star (star x ⬝ᵥ A *ᵥ y) * (star x ⬝ᵥ A *ᵥ y) <
       (star x ⬝ᵥ A *ᵥ x) * (star y ⬝ᵥ A *ᵥ y) := by
-  -- the proof of `Matrix.PosDef.star_dotProduct_mulVec_mul_le`, with strict positivity at the
-  -- vector `(y* A y) • x - star (x* A y) • y`, which is not zero by the linear independence
+  -- `z = (y* A y) • x - star (x* A y) • y` is not zero by the linear independence, and
+  -- `0 < z* A z = (y* A y) * ((x* A x) * (y* A y) - star (x* A y) * (x* A y))`
   have hy : y ≠ 0 := by simpa using hxy.ne_zero 1
   have hyy := hA.dotProduct_mulVec_pos hy
   have hz : (star y ⬝ᵥ A *ᵥ y) • x - star (star x ⬝ᵥ A *ᵥ y) • y ≠ 0 := fun h ↦
