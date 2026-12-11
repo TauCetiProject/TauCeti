@@ -331,8 +331,8 @@ theorem IsDensityTranspose.extendBundleDistributionCLM_ofSection (h : A.IsDensit
 variable {A' : BundleTest J F' W →L[ℝ] BundleTest I F V}
 
 omit [FiniteDimensional ℝ F'] in
-/-- **Density transposition is additive.** If `B` is a density transpose of `A` and `B'` one of
-`A'`, then `B + B'` is a density transpose of `A + A'`. -/
+/-- **Density transposition is additive.** If `B` is a density transpose of `A` and `B₁` one of
+`A'`, then `B + B₁` is a density transpose of `A + A'`. -/
 theorem IsDensityTranspose.add (h : A.IsDensityTranspose B) (h' : A'.IsDensityTranspose B₁) :
     (A + A').IsDensityTranspose (B + B₁) := fun φ t ↦ by
   -- Both pairings are integrals of densities paired from a test and a dual-density test, which
