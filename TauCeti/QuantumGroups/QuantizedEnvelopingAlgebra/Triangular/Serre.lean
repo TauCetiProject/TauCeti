@@ -9,6 +9,7 @@ public import TauCeti.QuantumGroups.HalfAlgebra.Presentation
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Torus
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Triangular.Quotient
 
+import TauCeti.Algebra.Algebra.Subalgebra.Basic
 import TauCeti.Algebra.Algebra.Subalgebra.Lattice
 import TauCeti.Algebra.MonoidAlgebra.TensorProduct
 import TauCeti.Algebra.TensorProduct.Mul

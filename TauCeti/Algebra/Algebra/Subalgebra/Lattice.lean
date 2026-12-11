@@ -51,8 +51,6 @@ a subalgebra by its nonzerodivisors.
   `Algebra.adjoin R (f '' s) = f.range`.
 * `TauCeti.Algebra.adjoin_eq_top_of_span_eq_top`: a set spanning the underlying module generates the
   algebra.
-* `AlgHom.equivOfRangeEq`: an injective homomorphism gives an equivalence with a specified
-  subalgebra equal to its range.
 * `Algebra.adjoin_range_subtype_mk_eq_top`: the elements `⟨f i, _⟩` generate
   `Algebra.adjoin R (Set.range f)`.
 * `TauCeti.Algebra.adjoin_range_sigma_eq_top`: restricting a linear map with algebra-generating
@@ -113,24 +111,6 @@ theorem adjoin_range_subtype_mk_eq_top {ι : Type*} (f : ι → A) :
   simp [Subtype.ext_iff, eq_comm]
 
 end Algebra
-
-namespace AlgHom
-
-variable {R A B : Type*} [CommSemiring R] [Semiring A] [Algebra R A] [Semiring B] [Algebra R B]
-
-/-- An injective algebra homomorphism identifies its domain with any subalgebra equal to its
-range. -/
-noncomputable def equivOfRangeEq (f : A →ₐ[R] B) (hf : Function.Injective f)
-    {S : Subalgebra R B} (hS : f.range = S) : A ≃ₐ[R] S :=
-  (AlgEquiv.ofInjective f hf).trans (Subalgebra.equivOfEq _ _ hS)
-
-/-- The equivalence with a specified range acts by the original homomorphism. -/
-@[simp]
-theorem coe_equivOfRangeEq_apply (f : A →ₐ[R] B) (hf : Function.Injective f)
-    {S : Subalgebra R B} (hS : f.range = S) (x : A) :
-    (f.equivOfRangeEq hf hS x : B) = f x := (rfl)
-
-end AlgHom
 
 namespace TauCeti.Algebra
 

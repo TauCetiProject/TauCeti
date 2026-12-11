@@ -7,6 +7,7 @@ module
 
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Radical
 
+import TauCeti.Algebra.Algebra.Subalgebra.Basic
 import TauCeti.Algebra.Algebra.Subalgebra.Lattice
 import TauCeti.Algebra.TensorProduct.Mul
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Triangular.Quotient
