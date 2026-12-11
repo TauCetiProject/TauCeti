@@ -16,6 +16,7 @@ import Mathlib.NumberTheory.LSeries.HurwitzZetaValues
 import Mathlib.NumberTheory.ModularForms.LevelOne.GradedRing
 import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.Basic
 import TauCeti.AlgebraicGeometry.EllipticCurve.Weierstrass
+import TauCeti.Analysis.SpecialFunctions.Elliptic.Weierstrass.Order
 
 /-!
 # The Weierstrass curve of a period lattice
@@ -481,16 +482,6 @@ lemma hasDerivAt_weierstrassP_div_derivWeierstrassP (hl₀ : l₀ ∈ L.lattice)
   convert ((hasDerivAt_id' l₀).sub_const l₀).mul
     (L.analyticAt_cofactor l₀).differentiableAt.hasDerivAt using 1
   norm_num
-
-/-- `℘'` has no zeros in a punctured neighbourhood of a lattice point. -/
-lemma eventually_derivWeierstrassP_ne_zero (hl₀ : l₀ ∈ L.lattice) :
-    ∀ᶠ z in 𝓝[≠] l₀, ℘'[L] z ≠ 0 := by
-  have h := (L.analyticAt_denominator l₀).1.continuousAt.eventually_ne
-    (L.analyticAt_denominator l₀).2
-  filter_upwards [nhdsWithin_le_nhds h, self_mem_nhdsWithin] with z hz (hzl : z ≠ l₀) h0
-  have := L.inv_derivWeierstrassP_eq hl₀ z
-  rw [h0, inv_zero, eq_comm, div_eq_zero_iff] at this
-  exact this.elim (fun h ↦ sub_ne_zero.mpr hzl (pow_eq_zero_iff three_ne_zero |>.mp h)) hz
 
 /-- Off the lattice, the projective coordinates `[℘ : ℘' / 2 : 1]` of the point map in the affine
 chart are nonsingular and represent the point map. -/

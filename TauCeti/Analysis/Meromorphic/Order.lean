@@ -33,7 +33,7 @@ meromorphic order to every point of `closedBall c R`.
 
 * `TauCeti.meromorphicOrderAt_update`: changing a function at one point preserves its order
   at every point.
-* `meromorphicOrderAt_add_of_periodic`: the order of a periodic function is invariant under
+* `Function.Periodic.meromorphicOrderAt_add`: the order of a periodic function is invariant under
   translation by a period.
 
 * `MeromorphicAt.meromorphicOrderAt_eq_neg_one_of_tendsto_sub_smul`: a nonzero residue limit
@@ -72,8 +72,9 @@ meromorphic order to every point of `closedBall c R`.
   `MeromorphicAt.meromorphicOrderAt_mul_nonpos`, `MeromorphicAt.meromorphicOrderAt_mul_nonpos_iff`,
   `MeromorphicAt.meromorphicOrderAt_mul_of_meromorphicOrderAt_eq_zero`: the same for a product of
   scalar functions.
-* `AnalyticAt.meromorphicOrderAt_mul_nonneg_of_le`: a function of order at least `-m`, times an
-  analytic function vanishing to order at least `m`, has nonnegative order.
+* `MeromorphicAt.meromorphicOrderAt_smul_nonneg`, `AnalyticAt.meromorphicOrderAt_mul_nonneg_of_le`:
+  a product of factors whose orders have a nonnegative sum has nonnegative order; for instance a
+  function of order at least `-m` times an analytic function vanishing to order at least `m`.
 * `MeromorphicAt.meromorphicOrderAt_nonpos_of_mul_eventuallyEq`: `f` has no zero at `x` when,
   for some `g` analytic at `x`, the product `f * g` agrees near `x` with a function analytic and
   nonzero at `x`.
@@ -92,7 +93,7 @@ theorem TauCeti.meromorphicOrderAt_update
   meromorphicOrderAt_congr (Function.update_eventuallyEq_nhdsNE f c x v)
 
 /-- The meromorphic order of a `c`-periodic function agrees at `x + c` and at `x`. -/
-theorem meromorphicOrderAt_add_of_periodic
+theorem Function.Periodic.meromorphicOrderAt_add
     {𝕜 E : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
     {f : 𝕜 → E} {c : 𝕜} (h : Function.Periodic f c) (x : 𝕜) :
     meromorphicOrderAt f (x + c) = meromorphicOrderAt f x := by
@@ -331,38 +332,38 @@ theorem MeromorphicAt.meromorphicOrderAt_mul_nonpos {f g : 𝕜 → 𝕜} (hf : 
     meromorphicOrderAt (f * g) x ≤ 0 :=
   hf.meromorphicOrderAt_smul_nonpos hf0 hg0
 
-/-- A function of order at least `-m` at `x`, multiplied by a function analytic at `x` that
-vanishes to order at least `m` there, has nonnegative order at `x`. If `f` is not meromorphic at
-`x`, the product has order `⊤` when `g` vanishes near `x`, and the junk order `0` otherwise. -/
-theorem AnalyticAt.meromorphicOrderAt_mul_nonneg_of_le {f g : 𝕜 → 𝕜} {m : ℕ}
-    (hg : AnalyticAt 𝕜 g x) (hfm : ((-m : ℤ) : WithTop ℤ) ≤ meromorphicOrderAt f x)
-    (hgm : (m : ℕ∞) ≤ analyticOrderAt g x) : 0 ≤ meromorphicOrderAt (f * g) x := by
+/-- If the scalar function `g` is meromorphic at `x` and the orders of `g` and `f` at `x` have a
+nonnegative sum, then `g • f` has nonnegative order at `x`. If `f` is not meromorphic at `x`, the
+product has order `⊤` when `g` vanishes near `x`, and the junk order `0` otherwise. -/
+theorem MeromorphicAt.meromorphicOrderAt_smul_nonneg (hg : MeromorphicAt g x)
+    (h : 0 ≤ meromorphicOrderAt g x + meromorphicOrderAt f x) :
+    0 ≤ meromorphicOrderAt (g • f) x := by
   by_cases hf : MeromorphicAt f x
-  · rw [meromorphicOrderAt_mul hf hg.meromorphicAt, hg.meromorphicOrderAt_eq]
-    cases h : meromorphicOrderAt f x with
-    | top => simp
-    | coe a =>
-      cases h' : analyticOrderAt g x with
-      | top => simp
-      | coe k =>
-        rw [h] at hfm
-        rw [h'] at hgm
-        have h₁ : -(m : ℤ) ≤ a := WithTop.coe_le_coe.1 hfm
-        have h₂ : m ≤ k := by exact_mod_cast hgm
-        simp only [ENat.map_natCast, ← WithTop.coe_add, WithTop.coe_nonneg]
-        omega
+  · rwa [meromorphicOrderAt_smul hg hf]
   by_cases hg' : meromorphicOrderAt g x = ⊤
-  · -- `g`, hence `f * g`, vanishes on a punctured neighbourhood of `x`
-    have h : meromorphicOrderAt (f * g) x = ⊤ := by
+  · -- `g`, hence `g • f`, vanishes on a punctured neighbourhood of `x`
+    have hgf : meromorphicOrderAt (g • f) x = ⊤ := by
       rw [meromorphicOrderAt_eq_top_iff] at hg' ⊢
       filter_upwards [hg'] with z hz
       simp [hz]
-    simp [h]
-  · -- otherwise `f * g` is not meromorphic at `x`, as `f` is not
-    have hfg : ¬MeromorphicAt (f * g) x := fun hfg ↦ hf <|
-      (hg.meromorphicAt.meromorphicAt_mul_iff_of_meromorphicOrderAt_ne_top hg').1
-        (mul_comm f g ▸ hfg)
-    exact (meromorphicOrderAt_of_not_meromorphicAt hfg).ge
+    simp [hgf]
+  · -- otherwise `g • f` is not meromorphic at `x`, as `f` is not
+    exact (meromorphicOrderAt_of_not_meromorphicAt fun hgf ↦
+      hf ((hg.meromorphicAt_smul_iff_of_meromorphicOrderAt_ne_top hg').1 hgf)).ge
+
+/-- A function of order at least `-m` at `x`, multiplied by a function analytic at `x` that
+vanishes to order at least `m` there, has nonnegative order at `x`: the case of
+`MeromorphicAt.meromorphicOrderAt_smul_nonneg` for an analytic factor. -/
+theorem AnalyticAt.meromorphicOrderAt_mul_nonneg_of_le {f g : 𝕜 → 𝕜} {m : ℕ}
+    (hg : AnalyticAt 𝕜 g x) (hfm : ((-m : ℤ) : WithTop ℤ) ≤ meromorphicOrderAt f x)
+    (hgm : (m : ℕ∞) ≤ analyticOrderAt g x) : 0 ≤ meromorphicOrderAt (f * g) x := by
+  have hgm' : ((m : ℤ) : WithTop ℤ) ≤ meromorphicOrderAt g x := by
+    simpa [hg.meromorphicOrderAt_eq] using
+      (ENat.monotone_map_iff (f := ((↑) : ℕ → ℤ))).2 Nat.mono_cast hgm
+  rw [mul_comm]
+  refine hg.meromorphicAt.meromorphicOrderAt_smul_nonneg (f := f)
+    ((add_le_add hgm' hfm).trans_eq' ?_)
+  rw [← WithTop.coe_add, add_neg_cancel, WithTop.coe_zero]
 
 /-- For a scalar function `g` and a function `f` meromorphic at `x`, such that a pole of either at
 `x` is not a zero of the other, `g • f` has order at most `0` at `x` exactly when `g` and `f` both

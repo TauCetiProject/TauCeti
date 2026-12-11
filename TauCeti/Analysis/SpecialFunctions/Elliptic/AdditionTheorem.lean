@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.Uniformization
 import Mathlib.Analysis.Normed.Module.Connected
+import TauCeti.Analysis.SpecialFunctions.Elliptic.Weierstrass.Order
 
 /-!
 # The addition theorem for `℘` and the group law on `ℂ / Λ`

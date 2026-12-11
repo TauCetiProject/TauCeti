@@ -239,8 +239,7 @@ contribute equally to the valence formula. -/
 theorem orderOfVanishingAt_eq_of_coe_eq_add {c : ℂ} (hper : Function.Periodic (f ∘ ofComplex) c)
     {z w : ℍ} (hzw : (w : ℂ) = (z : ℂ) + c) :
     orderOfVanishingAt f w = orderOfVanishingAt f z := by
-  rw [orderOfVanishingAt_def, orderOfVanishingAt_def, hzw,
-    meromorphicOrderAt_add_of_periodic hper]
+  rw [orderOfVanishingAt_def, orderOfVanishingAt_def, hzw, hper.meromorphicOrderAt_add]
 
 
 end TauCeti

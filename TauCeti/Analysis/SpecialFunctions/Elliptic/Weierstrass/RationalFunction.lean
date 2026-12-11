@@ -8,11 +8,10 @@ module
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.Function
 import Mathlib.Analysis.Analytic.Polynomial
 import TauCeti.Analysis.Meromorphic.Identity
-import TauCeti.Analysis.Meromorphic.NormalForm
 import TauCeti.Analysis.Meromorphic.Order
-import TauCeti.Analysis.SpecialFunctions.Elliptic.Period.Pair
 import TauCeti.Analysis.SpecialFunctions.Elliptic.Period.Parallelogram.Basic
 import TauCeti.Analysis.SpecialFunctions.Elliptic.Weierstrass.EvenFunctions
+import TauCeti.Analysis.SpecialFunctions.Elliptic.Weierstrass.Order
 
 /-!
 # Elliptic functions are rational in `℘` and `℘'`
@@ -20,33 +19,36 @@ import TauCeti.Analysis.SpecialFunctions.Elliptic.Weierstrass.EvenFunctions
 Every elliptic function `f` for a period pair `L` is a rational function of the Weierstrass
 function `℘` and its derivative `℘'`: off a discrete set,
 `f = P₁(℘) / Q₁(℘) + ℘' · P₂(℘) / Q₂(℘)` for polynomials `Pᵢ`, `Qᵢ` with `Qᵢ ≠ 0`
-(`PeriodPair.IsEllipticFunction.exists_eventuallyEq_div_add_mul_div`), and an even one is a
-rational function of `℘` alone (`PeriodPair.IsEllipticFunction.exists_eventuallyEq_div_of_even`).
+(`PeriodPair.IsEllipticFunction.exists_eventuallyEq_div_add_mul_div`), and one whose germ at `0`
+is even is a rational function of `℘` alone
+(`PeriodPair.IsEllipticFunction.exists_eventuallyEq_div_of_even`).
 So every elliptic function for `L` agrees, off a discrete set, with an element of the field
 generated over `ℂ` by `℘` and `℘'`.
 
-The proof is classical. Multiplying an elliptic function `f` by `Q(℘)`, where `Q` has the root
-`℘(a)` with multiplicity the pole order of `f` at `a` for each pole `a` of `f` in the period
-parallelogram, clears every pole of `f` off the lattice
+The proof is classical. Let `Q` be the product, over the poles `a` of an elliptic function `f`
+in the period parallelogram, of the factors `(X - ℘(a)) ^ m`, with `m` the pole order of `f` at
+`a`; the exponents add up when two poles have the same value of `℘`. Multiplying `f` by `Q(℘)`
+clears every pole of `f` off the lattice
 (`PeriodPair.IsEllipticFunction.exists_meromorphicOrderAt_mul_eval_weierstrassP_nonneg`), because
 `℘ - ℘(a)` vanishes at `a` and every pole of `f` is a lattice translate of one in the
-parallelogram. If `f` is even, so is `f · Q(℘)`, which then has poles only on the lattice and is a
-polynomial `P(℘)` (`PeriodPair.IsEllipticFunction.exists_eventuallyEq_eval_weierstrassP_of_even`,
-from `PeriodPair.exists_eval_weierstrassP_of_even`). In general `f` is the sum of its even part
+parallelogram. If `f` is even, so is `f · Q(℘)`, which then has poles only on the lattice and
+agrees with a polynomial `P(℘)` off a discrete set
+(`PeriodPair.IsEllipticFunction.exists_eventuallyEq_eval_weierstrassP_of_even`, from
+`PeriodPair.exists_eval_weierstrassP_of_even`); the exceptional set allows for arbitrary values
+of `f` at removable singularities. In general `f` is the sum of its even part
 `(f(z) + f(-z)) / 2` and of `℘'` times the even elliptic function `(f(z) - f(-z)) / (2 ℘'(z))`.
 
 A nonzero polynomial in `℘` vanishes only on a discrete set, since `℘` tends to infinity at its
-pole `0` (`PeriodPair.eventually_nhdsNE_zero_eval_weierstrassP_ne_zero`,
-`PeriodPair.eventually_codiscrete_eval_weierstrassP_ne_zero`), and so does `℘'`, whose
-square is the polynomial `4 ℘³ - g₂ ℘ - g₃` in `℘`
-(`PeriodPair.eventually_codiscrete_derivWeierstrassP_ne_zero`). Equalities of meromorphic
-functions hold off a discrete set, as in `PeriodPair.IsEllipticFunction.exists_eventuallyEq_const`,
-since the values at poles are not meaningful.
+pole `0` (`PeriodPair.eventually_codiscrete_eval_weierstrassP_ne_zero`), and so does `℘'`, which
+has a pole of order `3` at `0` (`PeriodPair.eventually_codiscrete_derivWeierstrassP_ne_zero`).
+Equalities of meromorphic functions hold off a discrete set, as in
+`PeriodPair.IsEllipticFunction.exists_eventuallyEq_const`, since the values at poles are not
+meaningful.
 
 ## Main results
 
-* `PeriodPair.IsEllipticFunction.exists_eventuallyEq_div_of_even`: an even elliptic function is
-  `P(℘) / Q(℘)` off a discrete set.
+* `PeriodPair.IsEllipticFunction.exists_eventuallyEq_div_of_even`: an elliptic function whose germ
+  at `0` is even is `P(℘) / Q(℘)` off a discrete set.
 * `PeriodPair.IsEllipticFunction.exists_eventuallyEq_div_add_mul_div`: every elliptic function is
   `P₁(℘) / Q₁(℘) + ℘' · P₂(℘) / Q₂(℘)` off a discrete set.
 
@@ -63,42 +65,28 @@ public section
 
 namespace PeriodPair
 
-variable {L : PeriodPair}
-
-/-- Near the pole `0` of `℘`, a nonzero polynomial in `℘` does not vanish: `℘` tends to infinity
-there, so it avoids the finitely many roots of the polynomial. -/
-theorem eventually_nhdsNE_zero_eval_weierstrassP_ne_zero {Q : ℂ[X]} (hQ : Q ≠ 0) :
-    ∀ᶠ z in 𝓝[≠] (0 : ℂ), Q.eval (L.weierstrassP z) ≠ 0 := by
+/-- A nonzero polynomial in `℘` vanishes only on a discrete set: `℘` tends to infinity at its
+pole `0`, so near `0` it avoids the finitely many roots of the polynomial. -/
+theorem eventually_codiscrete_eval_weierstrassP_ne_zero (L : PeriodPair) {Q : ℂ[X]} (hQ : Q ≠ 0) :
+    ∀ᶠ z in codiscrete ℂ, Q.eval (L.weierstrassP z) ≠ 0 := by
   have hinf : Tendsto L.weierstrassP (𝓝[≠] 0) (Bornology.cobounded ℂ) :=
     tendsto_cobounded_of_meromorphicOrderAt_neg (by
       rw [L.order_weierstrassP 0 (zero_mem _)]
       decide)
-  filter_upwards [(eventually_all_finset Q.roots.toFinset).2
-    fun r _ ↦ hinf.eventually_ne_cobounded r] with z hz hQz
-  exact hz _ (Multiset.mem_toFinset.2 ((mem_roots hQ).2 hQz)) rfl
+  exact (L.isEllipticFunction_weierstrassP.polynomial_eval Q).meromorphic
+    |>.eventually_codiscrete_ne_zero
+      ((hinf.mono_right (Bornology.le_cofinite ℂ)).eventually (eventually_eval_ne_zero_cofinite hQ))
 
-/-- A nonzero polynomial in `℘` vanishes only on a discrete set. -/
-theorem eventually_codiscrete_eval_weierstrassP_ne_zero {Q : ℂ[X]} (hQ : Q ≠ 0) :
-    ∀ᶠ z in codiscrete ℂ, Q.eval (L.weierstrassP z) ≠ 0 :=
-  (L.isEllipticFunction_weierstrassP.polynomial_eval Q).meromorphic.eventually_codiscrete_ne_zero
-    (eventually_nhdsNE_zero_eval_weierstrassP_ne_zero hQ)
-
-/-- The derivative `℘'` of the Weierstrass function vanishes only on a discrete set: its square is
-`4 ℘³ - g₂ ℘ - g₃`, a nonzero polynomial in `℘`. -/
-theorem eventually_codiscrete_derivWeierstrassP_ne_zero :
-    ∀ᶠ z in codiscrete ℂ, L.derivWeierstrassP z ≠ 0 := by
-  set C₃ : ℂ[X] := C 4 * X ^ 3 - C L.g₂ * X - C L.g₃
-  have hC₃ : C₃ ≠ 0 := fun h ↦ by
-    simpa [C₃, coeff_X, coeff_C] using congrArg (fun p : ℂ[X] ↦ p.coeff 3) h
-  refine L.meromorphic_derivWeierstrassP.eventually_codiscrete_ne_zero (x := 0) ?_
-  filter_upwards [eventually_nhdsNE_zero_eval_weierstrassP_ne_zero hC₃,
-    L.eventually_notMem_lattice 0] with z hz hzl h
-  refine hz ?_
-  simpa [C₃, h] using (L.derivWeierstrassP_sq z hzl).symm
+/-- The derivative `℘'` of the Weierstrass function vanishes only on a discrete set: it has a pole
+of order `3` at `0`, so it does not vanish near `0`. -/
+theorem eventually_codiscrete_derivWeierstrassP_ne_zero (L : PeriodPair) :
+    ∀ᶠ z in codiscrete ℂ, L.derivWeierstrassP z ≠ 0 :=
+  L.meromorphic_derivWeierstrassP.eventually_codiscrete_ne_zero
+    (L.eventually_derivWeierstrassP_ne_zero (zero_mem _))
 
 namespace IsEllipticFunction
 
-variable {f : ℂ → ℂ}
+variable {L : PeriodPair} {f : ℂ → ℂ}
 
 /-- **Clearing the poles off the lattice.** For an elliptic function `f` there is a nonzero
 polynomial `Q` such that `f · Q(℘)` has no pole off the lattice. The proof builds `Q` from the
@@ -138,7 +126,7 @@ theorem exists_meromorphicOrderAt_mul_eval_weierstrassP_nonneg (hf : L.IsEllipti
     (g := g₀ ^ m * fun w ↦ R.eval (L.weierstrassP w)) ((hg₀.pow m).mul hR') ?_ ?_
   · -- the order of `f` at `z` is its order at `a`, at least `-m`
     have hfa : meromorphicOrderAt f z = meromorphicOrderAt f a := by
-      simpa using (meromorphicOrderAt_add_of_periodic (hf.periodic _ haz) z).symm
+      simpa using ((hf.periodic _ haz).meromorphicOrderAt_add z).symm
     rw [hfa]
     simp only [m, MeromorphicOn.divisor_apply hmo (mem_univ a)]
     cases meromorphicOrderAt f a with
@@ -155,52 +143,18 @@ theorem exists_meromorphicOrderAt_mul_eval_weierstrassP_nonneg (hf : L.IsEllipti
       _ ≤ m • analyticOrderAt g₀ z := nsmul_le_nsmul_right h₁ m
       _ ≤ _ := le_self_add
 
-/-- An even elliptic function without poles off the lattice is a polynomial in `℘` off a discrete
-set. -/
-theorem exists_eventuallyEq_eval_weierstrassP_of_even (hf : L.IsEllipticFunction f)
-    (he : ∀ z, f (-z) = f z) (hpole : ∀ z ∉ L.lattice, 0 ≤ meromorphicOrderAt f z) :
-    ∃ P : ℂ[X], f =ᶠ[codiscrete ℂ] fun z ↦ P.eval (L.weierstrassP z) := by
-  have hmo : MeromorphicOn f univ := meromorphicOn_univ.2 hf.meromorphic
-  -- the normal form `F` of `f` is analytic off the lattice and periodic
-  set F := toMeromorphicNFOn f univ
-  have hfF : f =ᶠ[codiscrete ℂ] F := toMeromorphicNFOn_eqOn_codiscrete hmo
-  have hnf (z : ℂ) : MeromorphicNFAt F z := meromorphicNFOn_toMeromorphicNFOn f univ (mem_univ z)
-  have hord (z : ℂ) : meromorphicOrderAt F z = meromorphicOrderAt f z :=
-    meromorphicOrderAt_toMeromorphicNFOn hmo (mem_univ z)
-  have ha : AnalyticOnNhd ℂ F (L.lattice : Set ℂ)ᶜ := fun z hz ↦
-    (hnf z).meromorphicOrderAt_nonneg_iff_analyticAt.1 ((hord z).symm ▸ hpole z hz)
-  have hper (l : L.lattice) : EqOn (fun z ↦ F (z + l)) F (L.lattice : Set ℂ)ᶜ := fun z _ ↦ by
-    simpa [show f ∘ (· + (l : ℂ)) = f from funext (hf.periodic l l.property)] using
-      (TauCeti.toMeromorphicNFOn_comp_add_const_apply f univ l z).symm
-  -- the germ of `F` at `0` is even, since `f` is even and agrees with `F` near `0`
-  have h₀ : ∀ᶠ z in 𝓝[≠] (0 : ℂ), f z = F z := nhdsNE_le_codiscrete 0 hfF
-  have hneg : Tendsto (fun z : ℂ ↦ -z) (𝓝[≠] 0) (𝓝[≠] 0) := by
-    have h := ((Homeomorph.neg ℂ).map_punctured_nhds_eq 0).le
-    rw [Homeomorph.coe_neg, neg_zero] at h
-    exact h
-  have he' : ∀ᶠ z in 𝓝[≠] (0 : ℂ), F (-z) = F z := by
-    filter_upwards [h₀, hneg.eventually h₀] with z hz hz'
-    rw [← hz', he, hz]
-  obtain ⟨n, hn⟩ : ∃ n : ℕ, (↑(-2 * (n : ℤ)) : WithTop ℤ) ≤ meromorphicOrderAt F 0 := by
-    cases meromorphicOrderAt F 0 with
-    | top => exact ⟨0, le_top⟩
-    | coe k => exact ⟨k.natAbs, WithTop.coe_le_coe.2 (by omega)⟩
-  obtain ⟨P, -, hP⟩ := L.exists_eval_weierstrassP_of_even ha (hnf 0).meromorphicAt hper he' hn
-  refine ⟨P, hfF.trans ?_⟩
-  filter_upwards [mem_codiscrete_iff_forall_mem_nhdsNE.2 L.eventually_notMem_lattice] with z hz
-    using hP hz
-
-/-- **Even elliptic functions are rational in `℘`.** An even elliptic function is `P(℘) / Q(℘)`
-off a discrete set, for polynomials `P` and `Q ≠ 0`. -/
-theorem exists_eventuallyEq_div_of_even (hf : L.IsEllipticFunction f) (he : ∀ z, f (-z) = f z) :
+/-- **Even elliptic functions are rational in `℘`.** An elliptic function whose germ at `0` is
+even is `P(℘) / Q(℘)` off a discrete set, for polynomials `P` and `Q ≠ 0`. -/
+theorem exists_eventuallyEq_div_of_even (hf : L.IsEllipticFunction f)
+    (he : ∀ᶠ z in 𝓝[≠] (0 : ℂ), f (-z) = f z) :
     ∃ P Q : ℂ[X], Q ≠ 0 ∧
       f =ᶠ[codiscrete ℂ] fun z ↦ P.eval (L.weierstrassP z) / Q.eval (L.weierstrassP z) := by
   obtain ⟨Q, hQ, hpole⟩ := hf.exists_meromorphicOrderAt_mul_eval_weierstrassP_nonneg
   obtain ⟨P, hP⟩ := (hf.mul (L.isEllipticFunction_weierstrassP.polynomial_eval Q))
     |>.exists_eventuallyEq_eval_weierstrassP_of_even
-      (fun z ↦ by simp only [Pi.mul_apply, he, weierstrassP_neg]) hpole
+      (he.mono fun z hz ↦ by simp only [Pi.mul_apply, hz, weierstrassP_neg]) hpole
   refine ⟨P, Q, hQ, ?_⟩
-  filter_upwards [hP, eventually_codiscrete_eval_weierstrassP_ne_zero hQ] with z hz hQz
+  filter_upwards [hP, L.eventually_codiscrete_eval_weierstrassP_ne_zero hQ] with z hz hQz
   rw [eq_div_iff hQz, ← hz, Pi.mul_apply]
 
 /-- **Elliptic functions are rational in `℘` and `℘'`.** Every elliptic function is
@@ -215,12 +169,13 @@ theorem exists_eventuallyEq_div_add_mul_div (hf : L.IsEllipticFunction f) :
   have h₂ : L.IsEllipticFunction fun z ↦ (f z - f (-z)) / 2 / L.derivWeierstrassP z := by
     convert ((hf.sub hf.comp_neg).div (IsEllipticFunction.const L 2)).div
       L.isEllipticFunction_derivWeierstrassP using 1
-  obtain ⟨P₁, Q₁, hQ₁, hP₁⟩ := h₁.exists_eventuallyEq_div_of_even fun z ↦ by
+  obtain ⟨P₁, Q₁, hQ₁, hP₁⟩ := h₁.exists_eventuallyEq_div_of_even <| .of_forall fun z ↦ by
     rw [neg_neg, add_comm]
-  obtain ⟨P₂, Q₂, hQ₂, hP₂⟩ := h₂.exists_eventuallyEq_div_of_even fun z ↦ by
-    rw [neg_neg, derivWeierstrassP_neg, ← neg_sub, neg_div, neg_div_neg_eq]
+  obtain ⟨P₂, Q₂, hQ₂, hP₂⟩ := h₂.exists_eventuallyEq_div_of_even <| .of_forall fun z ↦ by
+    simp only [neg_neg, derivWeierstrassP_neg, div_neg]
+    ring
   refine ⟨P₁, Q₁, P₂, Q₂, hQ₁, hQ₂, ?_⟩
-  filter_upwards [hP₁, hP₂, eventually_codiscrete_derivWeierstrassP_ne_zero] with z hz₁ hz₂ hz
+  filter_upwards [hP₁, hP₂, L.eventually_codiscrete_derivWeierstrassP_ne_zero] with z hz₁ hz₂ hz
   rw [← hz₁, ← hz₂]
   field_simp
   ring
