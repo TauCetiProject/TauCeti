@@ -14,7 +14,7 @@ import Mathlib.Data.Nat.Factorial.SuperFactorial
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Combinatorics.Enumerative.Catalan.Determinant
-import TauCeti.RepresentationTheory.ClassicalGroups.WeylDimension.Basic
+import TauCeti.LinearAlgebra.Vandermonde
 
 /-!
 # Hankel determinants of the Catalan numbers
