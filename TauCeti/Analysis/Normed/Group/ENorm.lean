@@ -1,0 +1,74 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Analysis.Normed.Group.Continuity
+public import Mathlib.Order.Filter.AtTopBot.Basic
+import Mathlib.Analysis.Normed.Group.Uniform
+import Mathlib.Topology.Algebra.Order.LiminfLimsup
+import Mathlib.Topology.Instances.ENNReal.Lemmas
+
+/-!
+# Extended norms: limits and suprema over tails
+
+In a seminormed additive commutative group the extended norm satisfies `‖u‖ₑ ≤ ‖v‖ₑ + ‖u - v‖ₑ`
+(`TauCeti.eNorm_le_eNorm_add_eNorm_sub`), the extended-norm form of Mathlib's
+`norm_le_norm_add_norm_sub'`. The extended norm of a limit is at most the supremum of the extended
+norms of the terms (`TauCeti.eNorm_le_iSup_eNorm_of_tendsto`).
+
+For a family `g` indexed by an order, the suprema of extended norms over tails control
+convergence at the two ends. If `g j → y` as `j → -∞`, then `⨆ j ≤ a, ‖g j - y‖ₑ → 0` as
+`a → -∞` (`TauCeti.tendsto_iSup_eNorm_sub_atBot`). If `g` converges as `j → ∞`, its oscillation
+`⨆ j ≥ b, ‖g j - g b‖ₑ` after time `b` tends to zero as `b → ∞`
+(`TauCeti.tendsto_iSup_eNorm_sub_atTop`).
+-/
+
+public section
+
+open Filter Topology
+open scoped ENNReal
+
+namespace TauCeti
+
+variable {E ι : Type*} [SeminormedAddCommGroup E]
+
+/-- The extended norm of `u` is at most that of `v` plus that of `u - v`. -/
+theorem eNorm_le_eNorm_add_eNorm_sub (u v : E) : ‖u‖ₑ ≤ ‖v‖ₑ + ‖u - v‖ₑ := by
+  simpa using eNorm_add_le v (u - v)
+
+/-- The extended norm of a limit is at most the supremum of the extended norms of the terms. -/
+theorem eNorm_le_iSup_eNorm_of_tendsto {l : Filter ι} [l.NeBot] {g : ι → E} {y : E}
+    (hg : Tendsto g l (𝓝 y)) : ‖y‖ₑ ≤ ⨆ n, ‖g n‖ₑ :=
+  le_of_tendsto' hg.eNorm fun n ↦ le_iSup (fun k ↦ ‖g k‖ₑ) n
+
+/-- If `g j → y` as `j → -∞`, the distance of `g` from `y` up to time `a` tends to zero as
+`a → -∞`. -/
+theorem tendsto_iSup_eNorm_sub_atBot [SemilatticeInf ι] [Nonempty ι] {g : ι → E} {y : E}
+    (hg : Tendsto g atBot (𝓝 y)) :
+    Tendsto (fun a ↦ ⨆ (j) (_ : j ≤ a), ‖g j - y‖ₑ) atBot (𝓝 0) := by
+  refine ENNReal.tendsto_nhds_zero.2 fun ε hε ↦ ?_
+  have h0 : Tendsto (fun j ↦ ‖g j - y‖ₑ) atBot (𝓝 0) := by
+    simpa using (hg.sub_const y).eNorm
+  obtain ⟨N, hN⟩ := eventually_atBot.1 (ENNReal.tendsto_nhds_zero.1 h0 ε hε)
+  exact eventually_atBot.2 ⟨N, fun a ha ↦ iSup₂_le fun j hj ↦ hN j (hj.trans ha)⟩
+
+/-- If `g` converges as `j → ∞`, its oscillation `⨆ j ≥ b, ‖g j - g b‖ₑ` after time `b` tends to
+zero as `b → ∞`. -/
+theorem tendsto_iSup_eNorm_sub_atTop [SemilatticeSup ι] [Nonempty ι] {g : ι → E} {y : E}
+    (hg : Tendsto g atTop (𝓝 y)) :
+    Tendsto (fun b ↦ ⨆ (j) (_ : b ≤ j), ‖g j - g b‖ₑ) atTop (𝓝 0) := by
+  refine ENNReal.tendsto_nhds_zero.2 fun ε hε ↦ ?_
+  have h0 : Tendsto (fun j ↦ ‖g j - y‖ₑ) atTop (𝓝 0) := by
+    simpa using (hg.sub_const y).eNorm
+  obtain ⟨N, hN⟩ := eventually_atTop.1
+    (ENNReal.tendsto_nhds_zero.1 h0 (ε / 2) (ENNReal.half_pos hε.ne'))
+  refine eventually_atTop.2 ⟨N, fun b hb ↦ iSup₂_le fun j hj ↦ ?_⟩
+  calc ‖g j - g b‖ₑ = ‖(g j - y) - (g b - y)‖ₑ := by rw [sub_sub_sub_cancel_right]
+    _ ≤ ‖g j - y‖ₑ + ‖g b - y‖ₑ := eNorm_sub_le
+    _ ≤ ε / 2 + ε / 2 := add_le_add (hN j (hb.trans hj)) (hN b hb)
+    _ = ε := ENNReal.add_halves ε
+
+end TauCeti
