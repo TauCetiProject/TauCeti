@@ -86,13 +86,14 @@ def barHom : M.HeckeAlgebra c →+* M.HeckeAlgebra c := by
   exact @AlgHom.toRingHom R _ _ _ _ _ (M.instAlgebraHeckeAlgebra c) this
     (barLift M c σ hc)
 
+private theorem barHom_apply (x : M.HeckeAlgebra c) :
+    barHom M c σ hc x = barLift M c σ hc x := rfl
+
 /-- Bar sends a normalized generator to its inverse. -/
 @[simp]
 theorem barHom_T (i : B) : barHom M c σ hc (T M c i) = T M c i - algebraMap R _ c := by
   let := Algebra.compHom (M.HeckeAlgebra c) σ
-  -- Only the target scalar action is twisted; the source algebra remains canonical.
-  change barLift M c σ hc (T M c i) = _
-  rw [barLift, lift_T]
+  rw [barHom_apply, barLift, lift_T]
   exact val_inv_unitT M c i
 
 /-- Bar acts on coefficients by `σ`. -/
@@ -101,8 +102,8 @@ theorem barHom_algebraMap (r : R) :
     barHom M c σ hc (algebraMap R (M.HeckeAlgebra c) r) = algebraMap R _ (σ r) := by
   let := Algebra.compHom (M.HeckeAlgebra c) σ
   -- Keep the coefficient embedding in the source canonical despite the local target action.
-  simpa only [barHom, AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom,
-    Algebra.compHom_algebraMap_apply] using
+  rw [barHom_apply]
+  simpa only [Algebra.compHom_algebraMap_apply] using
     @AlgHom.commutes R _ _ _ _ _ (M.instAlgebraHeckeAlgebra c) this
       (barLift M c σ hc) r
 
@@ -115,16 +116,9 @@ theorem barHom_smul (r : R) (x : M.HeckeAlgebra c) :
 /-- An involutive coefficient homomorphism makes Hecke bar involutive. -/
 theorem barHom_involutive (hσ : Function.Involutive σ) :
     Function.Involutive (barHom M c σ hc) := by
-  let F : M.HeckeAlgebra c →ₐ[R] M.HeckeAlgebra c :=
-    { (barHom M c σ hc).comp (barHom M c σ hc) with
-      commutes' := fun r => by simp [hσ r] }
-  have hF : F = AlgHom.id R (M.HeckeAlgebra c) := by
-    apply hom_ext
-    intro i
-    -- Expose the local composite bundled above, then use the public computation lemmas.
-    change barHom M c σ hc (barHom M c σ hc (T M c i)) = T M c i
-    simp [hc]
-  exact fun x => DFunLike.congr_fun hF x
+  have h : (barHom M c σ hc).comp (barHom M c σ hc) = RingHom.id _ :=
+    ringHom_ext M c (fun i => by simp [hc]) (fun r => by simp [hσ r])
+  exact fun x => RingHom.congr_fun h x
 
 /-- Applying the general bar twice fixes every element. -/
 @[simp]
