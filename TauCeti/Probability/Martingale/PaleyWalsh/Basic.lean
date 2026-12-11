@@ -42,7 +42,9 @@ Conversely every such process is a martingale for the binary filtration.
 ## Main results
 
 * `TauCeti.map_bitPrefix_eq_uniformOn`: the first `n` independent fair bits are uniformly
-  distributed on the sign cube `Fin n → Bool`.
+  distributed on the sign cube `Fin n → Bool`; by
+  `TauCeti.map_bitPrefix_eq_uniformOn_of_measure_preimage_singleton` it suffices that each atom of
+  the first `n` bits has mass `2⁻¹ ^ n`.
 * `TauCeti.condExp_comap_bitPrefix_ae_eq`: conditioning on the first `n` bits averages over the
   atoms they determine.
 * `TauCeti.isPaleyWalshFiltration_binaryFiltration`: the binary filtration of independent fair
@@ -85,6 +87,12 @@ def bitPrefix (r : ℕ → Ω → Bool) (n : ℕ) (ω : Ω) : Fin n → Bool := 
 @[simp]
 theorem bitPrefix_apply (r : ℕ → Ω → Bool) (n : ℕ) (ω : Ω) (i : Fin n) :
     bitPrefix r n ω i = r i ω := (rfl)
+
+/-- The atom of a word `e` of length `n`: the points whose bits `r i`, `i < n`, are `e i`. -/
+theorem bitPrefix_preimage_singleton (r : ℕ → Ω → Bool) (n : ℕ) (e : Fin n → Bool) :
+    bitPrefix r n ⁻¹' {e} = {ω | ∀ i : Fin n, r i ω = e i} := by
+  ext ω
+  simp [funext_iff]
 
 /-- The prefix of length `n + 1` appends the bit `r n` to the prefix of length `n`. -/
 theorem bitPrefix_succ (r : ℕ → Ω → Bool) (n : ℕ) (ω : Ω) :
@@ -157,14 +165,22 @@ theorem measure_bitPrefix_preimage_singleton (hind : iIndepFun r μ)
     fun _ _ ↦ measurableSet_singleton _]
   simp [hfair]
 
+/-- The first `n` bits are uniformly distributed on the sign cube as soon as each of their atoms
+has mass `2⁻¹ ^ n`. -/
+theorem map_bitPrefix_eq_uniformOn_of_measure_preimage_singleton (hr : ∀ i, Measurable (r i))
+    {n : ℕ} (h : ∀ e : Fin n → Bool, μ (bitPrefix r n ⁻¹' {e}) = 2⁻¹ ^ n) :
+    μ.map (bitPrefix r n) = uniformOn Set.univ := by
+  refine Measure.ext_of_singleton fun e ↦ ?_
+  rw [Measure.map_apply (measurable_bitPrefix hr n) (measurableSet_singleton e), h,
+    uniformOn_univ]
+  simp [ENNReal.inv_pow]
+
 /-- The first `n` independent fair bits are uniformly distributed on the sign cube. -/
 theorem map_bitPrefix_eq_uniformOn (hr : ∀ i, Measurable (r i)) (hind : iIndepFun r μ)
     (hfair : ∀ i b, μ (r i ⁻¹' {b}) = 2⁻¹) (n : ℕ) :
-    μ.map (bitPrefix r n) = uniformOn Set.univ := by
-  refine Measure.ext_of_singleton fun e ↦ ?_
-  rw [Measure.map_apply (measurable_bitPrefix hr n) (measurableSet_singleton e),
-    measure_bitPrefix_preimage_singleton hind hfair, uniformOn_univ]
-  simp [ENNReal.inv_pow]
+    μ.map (bitPrefix r n) = uniformOn Set.univ :=
+  map_bitPrefix_eq_uniformOn_of_measure_preimage_singleton hr
+    (measure_bitPrefix_preimage_singleton hind hfair n)
 
 /-- Under independent fair bits, a function of the first `n` bits integrates over the atom with
 prefix `e` to `2⁻¹ ^ n` times its value at `e`. -/
