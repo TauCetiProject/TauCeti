@@ -48,12 +48,14 @@ private noncomputable def dualAddChar (x : B.dualSubmodule M) :
     _ fun y hy ↦ by
       rw [Submodule.toAddSubgroup_submoduleOf, AddSubgroup.mem_addSubgroupOf,
         Submodule.mem_toAddSubgroup] at hy
-      exact TauCeti.fourierChar_eq_one_iff_mem_one.mpr (B.mem_dualSubmodule.mp x.property y hy)
+      simpa only [AddChar.compAddMonoidHom_apply, AddMonoidHom.comp_apply,
+        LinearMap.toAddMonoidHom_coe, Submodule.subtype_apply] using
+        TauCeti.fourierChar_eq_one_iff_mem_one.mpr (B.mem_dualSubmodule.mp x.property y hy)
 
 @[simp]
 private theorem dualAddChar_mk (x : B.dualSubmodule M) (y : L) :
-    B.dualAddChar x (QuotientAddGroup.mk y) = Real.fourierChar (B x y) :=
-  AddChar.quotientLift_mk ..
+    B.dualAddChar x (QuotientAddGroup.mk y) = Real.fourierChar (B x y) := by
+  simp [dualAddChar]
 
 /-- The class of `x` in the dual of `M` modulo its intersection with the dual of `L` gives the
 character `y ↦ exp(2πi B(x,y))` on `L / (M ∩ L)`. -/
@@ -131,8 +133,15 @@ theorem dualQuotientAddChar_surjective (hML : M ≤ L) (hB : B.Nondegenerate) :
       rw [apply_toDual_symm_apply]
       simpa only [LinearMap.comp_apply, Submodule.subtype_apply, LinearMap.smul_apply,
         smul_eq_mul, ContinuousLinearMap.coe_coe] using LinearMap.congr_fun hg (y' : W)
+    have hincl : incl y' = y := by
+      apply Subtype.ext
+      dsimp only [incl]
+      rw [LinearMap.toAddMonoidHom_coe]
+      -- The codomain restriction uses the membership witness from the comapped lattice.
+      erw [LinearMap.codRestrict_apply]
     rw [Real.fourierChar_apply', he, ← mul_assoc, mul_inv_cancel₀ Real.two_pi_pos.ne', one_mul]
-    exact hℓ y'
+    simpa only [ψ', AddChar.compAddMonoidHom_apply, AddMonoidHom.comp_apply,
+      QuotientAddGroup.mk'_apply, hincl] using hℓ y'
   have hx : x ∈ B.dualSubmodule M := B.mem_dualSubmodule.mpr fun m hm ↦ by
     have he := hval ⟨m, hML hm⟩
     have hm' : (⟨m, hML hm⟩ : L) ∈ (M.submoduleOf L).toAddSubgroup := by
@@ -160,7 +169,10 @@ noncomputable def dualQuotientAddCharEquiv (hML : M ≤ L) (hB : B.Nondegenerate
 theorem dualQuotientAddCharEquiv_mk_mk (hML : M ≤ L) (hB : B.Nondegenerate)
     (x : B.dualSubmodule M) (y : L) :
     B.dualQuotientAddCharEquiv hML hB (QuotientAddGroup.mk x) (QuotientAddGroup.mk y) =
-      Real.fourierChar (B x y) :=
-  B.dualQuotientAddChar_mk_mk x y
+      Real.fourierChar (B x y) := by
+  rw [dualQuotientAddCharEquiv]
+  -- The bijectivity witness is elaborated as a conjunction.
+  erw [AddEquiv.ofBijective_apply]
+  exact B.dualQuotientAddChar_mk_mk x y
 
 end LinearMap.BilinForm
