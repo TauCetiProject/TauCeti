@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Integral.Lebesgue.Basic
-import Mathlib.MeasureTheory.Constructions.BorelSpace.Order
 import TauCeti.MeasureTheory.Integral.Lebesgue.Basic
 
 /-!

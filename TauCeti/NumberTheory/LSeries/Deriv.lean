@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.LSeries.Deriv
-import Mathlib.Analysis.Complex.RealDeriv
 
 /-!
 # Differentiability of finite Dirichlet polynomials

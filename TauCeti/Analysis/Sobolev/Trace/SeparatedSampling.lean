@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.ContDiff
-import TauCeti.Analysis.Sobolev.Poincare.TransverseBoundary
+import TauCeti.Analysis.Sobolev.Trace.Interval
 import TauCeti.MeasureTheory.Integral.Bochner.BoundedOverlap
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.DerivIntegrable
 

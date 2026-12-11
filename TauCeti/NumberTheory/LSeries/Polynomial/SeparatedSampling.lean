@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.LSeries.Deriv
-public import TauCeti.Analysis.Sobolev.Poincare.SeparatedSampling
+public import TauCeti.Analysis.Sobolev.Trace.SeparatedSampling
 import TauCeti.NumberTheory.LSeries.Deriv
 
 /-!
