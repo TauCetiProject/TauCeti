@@ -119,27 +119,6 @@ theorem sInf_re_inner_ringInverse_sub (A : E →L[𝕜] E) (hA : IsSelfAdjoint A
   exact hInf
 
 omit [CompleteSpace E] in
-/-- The product of the positive quadratic form and its inverse on a unit vector
-is at least one. -/
-private theorem one_le_re_inner_mul_re_inner_ringInverse (B : E →L[𝕜] E)
-    (hB : B.IsPositive) (hunit : IsUnit B) (u : E) (hu : ‖u‖ = 1)
-    (hq : 0 < RCLike.re ⟪B u, u⟫_𝕜) :
-    1 ≤ RCLike.re ⟪B u, u⟫_𝕜 * RCLike.re ⟪Ring.inverse B u, u⟫_𝕜 := by
-  let x := Ring.inverse B u
-  let q := RCLike.re ⟪B u, u⟫_𝕜
-  have hx : B x = u := apply_ringInverse_apply hunit u
-  have hcross : ⟪B u, x⟫_𝕜 = ⟪u, u⟫_𝕜 := by rw [hB.inner_left_eq_inner_right, hx]
-  have hreal : RCLike.re ⟪u, x⟫_𝕜 = RCLike.re ⟪x, u⟫_𝕜 := by
-    rw [← inner_conj_symm, RCLike.conj_re]
-  have h := hB.re_inner_nonneg_left ((q : 𝕜) • x - u)
-  simp only [map_sub, map_smul, inner_sub_left, inner_sub_right, hx, hcross,
-    inner_smul_real_left, inner_smul_real_right, map_sub, RCLike.smul_re,
-    inner_self_eq_norm_sq, hu, one_pow, hreal] at h
-  have h' : 0 ≤ q * (q * RCLike.re ⟪x, u⟫_𝕜 - 1) := by
-    nlinarith only [h]
-  exact sub_nonneg.mp (nonneg_of_mul_nonneg_right h' hq)
-
-omit [CompleteSpace E] in
 /-- For a positive operator on a closed subspace with sharp positive coercivity constant
 `a`, the supremum of its inverse quadratic form on projected unit vectors is `a⁻¹`. -/
 theorem _root_.Submodule.sSup_re_inner_ringInverse_orthogonalProjectionOnto
@@ -169,8 +148,9 @@ theorem _root_.Submodule.sSup_re_inner_ringInverse_orthogonalProjectionOnto
       have := hcoer z
       rw [hz, one_pow, mul_one] at this
       exact ha.trans_le this
-    have hcs := one_le_re_inner_mul_re_inner_ringInverse B hB
-      (B.isUnit_of_coercive ha hcoer) z hz hpos
+    have hcs := B.norm_pow_four_le_re_inner_mul_re_inner_ringInverse hB
+      (B.isUnit_of_coercive ha hcoer) z
+    rw [hz, one_pow] at hcs
     have hlt : t < RCLike.re ⟪Ring.inverse B z, z⟫_𝕜 := by
       apply (mul_lt_mul_iff_right₀ hpos).mp
       calc
