@@ -29,8 +29,8 @@ The midpoint integral comparison is from C. Pomerance, *Remarks on the Pólya–
 inequality*, Integers 11 (2011), 531–542, proof of Lemma 4. Here the symmetric integral is
 bounded directly by `x < tan x`, so no positive inverse-square correction is needed.
 
-The reciprocal-sine sign change under swapping the arguments gives skew-symmetry for
-cosecant matrices.
+The reciprocal-sine sign change gives skew-symmetry for cosecant matrices, and the bound
+on the cotangent–cosecant product controls their mixed terms.
 -/
 
 public section
@@ -44,6 +44,13 @@ namespace Real
 where the inverse is zero. -/
 theorem inv_sin_sub_comm (a b : ℝ) : (sin (b - a))⁻¹ = -(sin (a - b))⁻¹ := by
   rw [← neg_sub a b, sin_neg, inv_neg]
+
+/-- The absolute value of cotangent times cosecant is bounded by the square of cosecant,
+including at the poles where both are zero. -/
+theorem abs_cot_mul_inv_sin_le_inv_sin_sq (x : ℝ) : |cot x * (sin x)⁻¹| ≤ (sin x)⁻¹ ^ 2 := by
+  rw [cot_eq_cos_div_sin, div_eq_mul_inv, mul_assoc, ← pow_two, abs_mul,
+    abs_of_nonneg (sq_nonneg ((sin x)⁻¹))]
+  exact mul_le_of_le_one_left (sq_nonneg _) (abs_cos_le_one x)
 
 /-- Cosecant is convex on `(0, π)`: it is the decreasing convex reciprocal composed with
 positive concave sine. -/

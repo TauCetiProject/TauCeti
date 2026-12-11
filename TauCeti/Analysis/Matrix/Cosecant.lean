@@ -43,7 +43,6 @@ private theorem inv_sin_mul_inv_sin_eq {x : ι → ℝ}
       (cot (x r - x i) - cot (x r - x j)) * (sin (x i - x j))⁻¹ +
       (if j = r then cot (x r - x i) * (sin (x r - x i))⁻¹ else 0) +
       (if i = r then cot (x r - x j) * (sin (x r - x j))⁻¹ else 0) := by
-  have hcot : Real.cot 0 = 0 := by simp [Real.cot_eq_cos_div_sin]
   by_cases hij : i = j
   · subst j
     by_cases hir : i = r
@@ -52,10 +51,10 @@ private theorem inv_sin_mul_inv_sin_eq {x : ι → ℝ}
     · simp [hir, pow_two]
   by_cases hir : i = r
   · subst i
-    simp [hij, Ne.symm hij, hcot]
+    simp [hij, Ne.symm hij]
   by_cases hjr : j = r
   · subst j
-    simp [hir, Real.inv_sin_sub_comm (x r) (x i), hcot]
+    simp [hir, Real.inv_sin_sub_comm (x r) (x i)]
   simp only [ite_eq_right hij, ite_eq_right hir, ite_eq_right hjr, zero_add, add_zero]
   rw [Real.cot_sub_cot (hx (Ne.symm hir)) (hx (Ne.symm hjr))]
   have he : x r - x j - (x r - x i) = x i - x j := by ring
@@ -140,15 +139,11 @@ theorem sum_mul_norm_sum_inv_sin_mul_sq_le [Fintype ι] {x : ι → ℝ}
   let t (r i : ι) : ℝ := (sin (x r - x i))⁻¹ ^ 2 * (‖u i‖ * ‖u r‖)
   have hterm (r i : ι) :
       cot (x r - x i) * (sin (x r - x i))⁻¹ * (u i * conj (u r)).re ≤ t r i := by
-    have hc (z : ℝ) : |cot z * (sin z)⁻¹| ≤ (sin z)⁻¹ ^ 2 := by
-      rw [Real.cot_eq_cos_div_sin, div_eq_mul_inv, mul_assoc, ← pow_two, abs_mul,
-        abs_of_nonneg (sq_nonneg ((sin z)⁻¹))]
-      exact mul_le_of_le_one_left (sq_nonneg _) (Real.abs_cos_le_one z)
     have hp : |(u i * conj (u r)).re| ≤ ‖u i‖ * ‖u r‖ := by
       simpa only [norm_mul, Complex.norm_conj] using Complex.abs_re_le_norm (u i * conj (u r))
     exact (le_abs_self _).trans (by
       rw [abs_mul]
-      exact mul_le_mul (hc _) hp (abs_nonneg _) (sq_nonneg _))
+      exact mul_le_mul (Real.abs_cot_mul_inv_sin_le_inv_sin_sq _) hp (abs_nonneg _) (sq_nonneg _))
   have hsymm (r i : ι) : t i r = t r i := by
     simp only [t, Real.inv_sin_sub_comm (x r) (x i), neg_sq, mul_comm ‖u r‖]
   have hswap : ∑ r, ∑ i, δ i * t r i = ∑ r, ∑ i, δ r * t r i := by

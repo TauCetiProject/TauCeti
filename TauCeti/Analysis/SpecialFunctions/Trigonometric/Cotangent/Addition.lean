@@ -8,9 +8,10 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 
 /-!
-# The cotangent difference formula
+# Cotangent at zero and the difference formula
 
-A difference of cotangents has a common denominator given by the product of the two sines.
+The real cotangent has totalized value zero at `0`. Away from the poles, a difference of
+cotangents has a common denominator given by the product of the two sines.
 -/
 
 public section
@@ -26,6 +27,11 @@ theorem cot_sub_cot {x y : ℂ} (hx : sin x ≠ 0) (hy : sin y ≠ 0) :
 end Complex
 
 namespace Real
+
+/-- The totalized real cotangent is zero at `0`. -/
+@[simp]
+theorem cot_zero : cot 0 = 0 := by
+  simp [cot_eq_cos_div_sin]
 
 /-- The difference of two real cotangents away from their poles. -/
 theorem cot_sub_cot {x y : ℝ} (hx : sin x ≠ 0) (hy : sin y ≠ 0) :
