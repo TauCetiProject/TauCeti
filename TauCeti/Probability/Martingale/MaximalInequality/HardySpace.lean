@@ -21,14 +21,16 @@ function `u★ = ⨆ i, ‖f i‖`. The martingale Hardy space `Hᵖ` of a filtr
 σ-algebra consists of the `u ∈ Lᵖ` for which this norm is finite. This file compares the two norms.
 Neither the measure nor `u` need be finite or integrable.
 
-* Lower bound. Along a monotone sequence of times tending to infinity, Lévy's upward theorem makes
-  the `f i` converge almost everywhere to the relative conditional expectation `g` of `u` on
-  `⨆ i, ℱ i`. Hence `‖g‖ ≤ u★` almost everywhere, and `‖g‖_p ≤ ‖u★‖_p` for every exponent `p`.
-  When `u` is measurable for `⨆ i, ℱ i`, for instance when the filtration generates the σ-algebra,
-  `g = u` and `‖u‖_p ≤ ‖u★‖_p`.
+* Lower bound. Suppose that `u` is σ-integrable with respect to some level `ℱ k`
+  (`TauCeti.SigmaIntegrable`). Along a monotone sequence of times tending to infinity, Lévy's
+  upward theorem then makes the `f i` converge almost everywhere to the relative conditional
+  expectation `g` of `u` on `⨆ i, ℱ i`. Hence `‖g‖ ≤ u★` almost everywhere, and
+  `‖g‖_p ≤ ‖u★‖_p` for every exponent `p`. When `u` is moreover measurable for `⨆ i, ℱ i`, for
+  instance when the filtration generates the σ-algebra, `g = u` and `‖u‖_p ≤ ‖u★‖_p`.
 * Upper bound at `p = ∞`. Each `f i` is bounded by the essential supremum of `u`, and so is `u★`.
-  Together with the lower bound, `‖u★‖_∞ = ‖u‖_∞` when `u` is measurable for `⨆ i, ℱ i`: on a
-  generating filtration the norms of `H^∞` and `L^∞` agree.
+  Together with the lower bound, `‖u★‖_∞ = ‖u‖_∞` when `u` is σ-integrable with respect to some
+  level and measurable for `⨆ i, ℱ i`: on a generating filtration the norms of `H^∞` and `L^∞`
+  agree for such `u`.
 
 For `1 < p < ∞` the reverse bound `‖u★‖_p ≤ p / (p - 1) ‖u‖_p` follows from Doob's inequality
 (`TauCeti.MartingaleOnCover.eLpNorm_biSup_eNorm_le`) by monotone convergence, so `Hᵖ = Lᵖ` with
