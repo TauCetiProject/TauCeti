@@ -135,9 +135,10 @@ theorem adelicUnitaryGroup.isProperMap_finitePart (s : ι → ℤˣ)
   rw [he]
   exact isProperMap_snd_of_compactSpace.comp e.isProperMap
 
-/-- If `G_∞(s)` is compact, then `G(s) ≃ₜ G_∞(s) × G_f` is locally compact. -/
+/-- If `G_∞(s)` is locally compact (for instance compact, as for the signs `(1, …, 1)`), then
+`G(s) ≃ₜ G_∞(s) × G_f` is locally compact. -/
 instance adelicUnitaryGroup.locallyCompactSpace {s : ι → ℤˣ}
-    [CompactSpace (infiniteAdelicUnitaryGroup E s)] :
+    [LocallyCompactSpace (infiniteAdelicUnitaryGroup E s)] :
     LocallyCompactSpace (adelicUnitaryGroup E s) :=
   (adelicUnitaryGroup.prodEquiv E s).toHomeomorph.locallyCompactSpace_iff.2 inferInstance
 

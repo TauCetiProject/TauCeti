@@ -82,9 +82,9 @@ theorem map_prodEquiv_prodHaar :
 
 variable {W : Type*} [NormedAddCommGroup W] [CompactSpace (infiniteAdelicUnitaryGroup E s)]
 
-/-- **The restriction to `G_∞ × u K` is integrable.** For `F` continuous on `G`, a finite
-measure `ν` on `G_∞` and a level `K`, the restriction of `F` to the `g` with `g_f ∈ u K` is
-integrable for `ν × vol`. -/
+/-- **The restriction to `G_∞ × u K` is integrable.** For compact `G_∞(s)`, `F` continuous on
+`G`, a finite measure `ν` on `G_∞` and a level `K`, the restriction of `F` to the `g` with
+`g_f ∈ u K` is integrable for `ν × vol`. -/
 theorem integrable_prodHaar_indicator
     [IsFiniteMeasure ν] {F : adelicUnitaryGroup E s → W} (hF : Continuous F)
     {K : Subgroup (finiteAdelicUnitaryGroup E ι)} (hK : IsUnitaryLevel K)
@@ -105,9 +105,10 @@ theorem integrable_prodHaar_indicator
   exact ((hF.comp (prodEquiv E s).symm.continuous).continuousOn.integrableOn_compact
     hC).integrable_indicator hC.measurableSet
 
-/-- **The integral over `G_∞ × u K`.** Let `F` be continuous on `G`, `ν` a finite measure on
-`G_∞`, `f g = ∫_{G_∞} F (z, g) dν(z)`, and let the level `K` fix `f` under right translation.
-Then the integral of the restriction of `F` to the `g` with `g_f ∈ u K` is `[K₀ : K]⁻¹ f(u)`. -/
+/-- **The integral over `G_∞ × u K`.** Let `G_∞(s)` be compact, `F` continuous on `G`, `ν` a
+finite measure on `G_∞`, `f g = ∫_{G_∞} F (z, g) dν(z)`, and let the level `K` fix `f` under
+right translation. Then the integral of the restriction of `F` to the `g` with `g_f ∈ u K` is
+`[K₀ : K]⁻¹ f(u)`. -/
 theorem integral_prodHaar_indicator [NormedSpace ℝ W]
     [IsFiniteMeasure ν] {F : adelicUnitaryGroup E s → W} (hF : Continuous F)
     {f : finiteAdelicUnitaryGroup E ι → W}
