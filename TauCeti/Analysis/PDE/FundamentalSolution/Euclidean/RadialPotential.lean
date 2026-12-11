@@ -32,14 +32,19 @@ and `y ↦ g ‖y‖` integrable,
 
 `∫ Gₙ(x - y) g(‖y‖) dy = ∫ (n (n - 2) ωₙ)⁻¹ max(‖x‖, ‖y‖)^(2 - n) g(‖y‖) dy`.
 
-The mass inside the sphere through `x` acts as a point mass at the origin, and the mass outside
-contributes a constant.
+The mass inside the sphere through `x` acts as a point mass at the origin. Each shell of radius
+`r > ‖x‖` contributes a constant at all points inside it, but the sum of the shells with `r > ‖x‖`
+changes with `‖x‖`. For `x ≠ 0` both integrands are integrable, so both sides converge absolutely.
+At `x = 0` the two integrands agree, but the potential can diverge: it converges absolutely
+exactly when `y ↦ ‖y‖^(2 - n) g(‖y‖)` is integrable. If this fails, both sides are Lean's Bochner
+integral of a function that is not integrable, which is `0`.
 
 ## The argument on the shell
 
 For `‖x‖ = s > 0` and `t > 1` the point `t x` is outside the shell, so
-`∫_S Gₙ(t x - s θ) dσ(θ) = σ(S) Gₙ(t x) = t^(2 - n) σ(S) Gₙ(x)`. For `t ≥ 1` the distance
-`‖t x - s θ‖` increases with `t`, so `Gₙ(t x - s θ)` increases as `t` decreases to `1`, and it
+`∫_S Gₙ(t x - s θ) dσ(θ) = σ(S) Gₙ(t x) = t^(2 - n) σ(S) Gₙ(x)`. For `t > 1` the displacement
+`t x - s θ` is not zero and its norm increases with `t`, so `Gₙ(t x - s θ)` increases as `t`
+decreases to `1`. At `t = 1` the displacement is zero for `θ = x / s`, and `Gₙ(t x - s θ)`
 tends to `Gₙ(x - s θ)` for every `θ ≠ x / s`. The point `x / s` is null for `σ`
 (`MeasureTheory.Measure.toSphere_singleton`), and the monotone convergence theorem gives the value
 `σ(S) Gₙ(x)` on the shell.
@@ -51,7 +56,8 @@ integrand is integrable. On the sphere of radius `r > 0` both integrands have th
 `max(‖x‖, r)^(2 - n) g(r) / (n - 2)`, by the shell theorem. The same identity for `|g|` and
 Tonelli's theorem on the product of the sphere and the half-line
 (`TauCeti.integrable_iff_integrable_prod_toSphere`) make the left integrand integrable, and
-integration in polar coordinates gives the equality. At `x = 0` the two integrands agree.
+integration in polar coordinates gives the equality. At `x = 0` the two integrands agree, so the
+identity holds also when neither integrand is integrable: then both sides are `0`.
 
 ## Main statements
 
@@ -76,7 +82,8 @@ open MeasureTheory Metric Set Filter Topology
 variable {n : ℕ}
 
 /-- Along the ray `u ↦ u • a`, `u ≥ 1`, the kernel with a pole `b` of norm at most `‖a‖`
-decreases: `‖u • a - b‖` increases with `u`. -/
+decreases: `‖u • a - b‖` increases with `u`. The displacement `u • a - b` at the smaller
+parameter must not be zero, because the kernel is `0` at the pole. -/
 private theorem newtonianKernel_smul_sub_le {a b : EuclideanSpace ℝ (Fin n)}
     (hab : ‖b‖ ≤ ‖a‖) {u v : ℝ} (hu : 1 ≤ u) (huv : u ≤ v) (hne : u • a - b ≠ 0) :
     newtonianKernel n (v • a - b) ≤ newtonianKernel n (u • a - b) := by
@@ -300,8 +307,14 @@ private theorem integrable_newtonianKernel_sub_mul_radial (hn : 3 ≤ n) {g : �
 
 /-- **Newton's theorem for radial densities.** For `n ≥ 3` and `y ↦ g ‖y‖` integrable, the
 Newtonian potential of the radial density `g ‖y‖` at `x` is the integral of the truncated kernel
-`(n (n - 2) ωₙ)⁻¹ max(‖x‖, ‖y‖)^(2 - n)` against it: the mass inside the sphere through `x` acts as
-a point mass at the origin, and the mass outside contributes a constant. -/
+`(n (n - 2) ωₙ)⁻¹ max(‖x‖, ‖y‖)^(2 - n)` against it. The mass inside the sphere through `x` acts
+as a point mass at the origin, and each shell of radius `r > ‖x‖` contributes a constant at all
+points inside it.
+
+For `x ≠ 0` both integrands are integrable. At `x = 0` the two integrands agree, but the potential
+can diverge: it converges absolutely exactly when `y ↦ ‖y‖^(2 - n) g ‖y‖` is integrable. If this
+fails, the identity is between Lean's Bochner integrals of a function that is not integrable, both
+`0`. -/
 theorem integral_newtonianKernel_mul_radial (hn : 3 ≤ n) {g : ℝ → ℝ}
     (hg : Integrable fun y : EuclideanSpace ℝ (Fin n) ↦ g ‖y‖) (x : EuclideanSpace ℝ (Fin n)) :
     ∫ y, newtonianKernel n (x - y) * g ‖y‖ =
