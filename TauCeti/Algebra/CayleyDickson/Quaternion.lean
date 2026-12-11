@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Quaternion
 public import Mathlib.Basic.Real.Basic
 public import TauCeti.Algebra.CayleyDickson.Basic
+import Mathlib.Tactic.LinearCombination
 
 /-!
 # The octonions as the Cayley–Dickson double of the quaternions
@@ -66,6 +67,9 @@ for which both cancellation laws hold on either side.
 * `TauCeti.CayleyDickson.mul_inv_cancel₀`, `TauCeti.CayleyDickson.inv_mul_cancel₀` and the four
   cancellation laws `TauCeti.CayleyDickson.inv_mul_cancel_left₀`, …: over a linearly ordered field
   every nonzero element is invertible, and multiplying by it can be undone on either side.
+* `TauCeti.CayleyDickson.eq_zero_of_smul_one_eq_zero`: the scalar action on `1` is faithful.
+* `TauCeti.CayleyDickson.eq_zero_of_forall_smul_self_eq_smul_one`: a linear functional `f` with
+  `f y • y ∈ R • 1` for all `y` vanishes; used by the derivation skewness proof.
 * `TauCeti.DivisionOctonionReal.finrank_eq_eight`: the real octonions are eight-dimensional.
 * `TauCeti.DivisionOctonionReal.exists_mul_mul_ne`: the real octonions are not associative.
 
@@ -304,11 +308,52 @@ theorem normSq_sub_eq_add_sub_trace_mul_star :
   rw [sub_eq_add_neg, normSq_add_eq_add_trace_mul_star, normSq_neg, star_neg, mul_neg, map_neg,
     sub_eq_add_neg]
 
+/-- **The trace pairing is the polar form of the norm**: `T (x * star y) = N(x + y) − N(x) − N(y)`.
+
+This is the "polar form" direction of `normSq_add_eq_add_trace_mul_star`.  Since a derivation
+satisfies `T (D x * star y) = −T (x * star (D y))` by `trace_derivation_apply_mul_star_eq_neg`,
+this identity says that derivations lie in the orthogonal Lie algebra `𝔰𝔬(N)`: they are
+infinitesimal rotations preserving the norm. -/
+theorem trace_mul_star_eq_normSq_polar :
+    trace (x * star y) = normSq (x + y) - normSq x - normSq y := by
+  rw [normSq_add_eq_add_trace_mul_star]; ring
+
 /-- `self_add_star` applied at `x * star y`:
 `x * star y + y * star x = trace (x * star y) • 1`. -/
 theorem mul_star_add_mul_star (x y : CayleyDickson ℍ[R]) :
     x * star y + y * star x = trace (x * star y) • (1 : CayleyDickson ℍ[R]) := by
   simpa only [star_mul, star_star] using self_add_star (x * star y)
+
+/-- The algebra `CayleyDickson ℍ[R]` is faithful over `R`: `r • 1 = 0 → r = 0`.
+Follows from the injectivity of `algebraMap R ℍ[R]` applied to the first component. -/
+theorem eq_zero_of_smul_one_eq_zero {r : R}
+    (h : r • (1 : CayleyDickson ℍ[R]) = 0) : r = 0 := by
+  have := congr_arg CayleyDickson.fst h
+  simp only [smul_fst, one_fst, zero_fst] at this
+  exact Quaternion.algebraMap_injective (by rwa [Algebra.algebraMap_eq_smul_one, map_zero])
+
+/-- A linear functional `f` with `f y • y = c y • 1` for all `y` vanishes on
+`CayleyDickson ℍ[R]`.  The proof evaluates at `⟨0, 1⟩` to get `f ⟨0, 1⟩ = 0` (using that
+`1.snd = 0` while `⟨0, 1⟩.snd = 1`), then polarizes at `y + ⟨0, 1⟩` to extend to all `y`. -/
+theorem eq_zero_of_forall_smul_self_eq_smul_one
+    {f : CayleyDickson ℍ[R] →ₗ[R] R} {c : CayleyDickson ℍ[R] → R}
+    (h : ∀ y, f y • y = c y • (1 : CayleyDickson ℍ[R])) : f = 0 := by
+  have hsnd : ∀ y : CayleyDickson ℍ[R], f y • y.snd = 0 := fun y => by
+    have := congrArg CayleyDickson.snd (h y)
+    simp only [smul_snd, one_snd, smul_zero] at this; exact this
+  have hfz : f ⟨0, 1⟩ = 0 := by
+    have h₁ := hsnd ⟨0, 1⟩
+    have h₂ := congrArg QuaternionAlgebra.re h₁
+    simpa using h₂
+  ext y
+  have hyz := h (y + ⟨0, 1⟩)
+  rw [map_add, hfz, add_zero, smul_add] at hyz
+  have hy := h y
+  have key : f y • (⟨0, 1⟩ : CayleyDickson ℍ[R]) =
+      (c (y + ⟨0, 1⟩) - c y) • (1 : CayleyDickson ℍ[R]) := by
+    linear_combination (norm := module) hyz - hy
+  have h₃ := congrArg (fun z => z.snd.re) key
+  simpa using h₃
 
 end CommRing
 

@@ -16,8 +16,11 @@ Over any commutative ring `R`, a derivation `D` of `CayleyDickson ℍ[R]` has im
 (`trace (D x) = 0`), commutes with conjugation, and is skew-adjoint for the norm bilinear form:
 `trace (D x * star y) = -trace (x * star (D y))`.
 
-Adapted from `TauCeti.Algebra.Octonion.Derivation`, which proves the same chain for the split
-octonions using the Zorn-matrix idempotent `⟨1, 0, 0, 0⟩`.
+The argument and proofs are adapted from `TauCeti.Algebra.Octonion.Derivation`, which proves the
+same chain for the split octonions (see `TauCeti.Octonion.trace_derivation_apply_eq_zero` and
+`TauCeti.Octonion.eq_zero_of_forall_smul_self_eq_smul_one`).  Only the final coordinate
+extraction changes: the compact double uses the second Cayley–Dickson component of `⟨0, 1⟩`,
+where the split model uses the diagonal idempotent `⟨1, 0, 0, 0⟩`.
 
 ### Strategy
 
@@ -49,10 +52,24 @@ infinitesimally.  Polarizing once more gives the **bilinear skewness**
 * `TauCeti.CayleyDickson.trace_derivation_apply_mul_star_eq_neg`:
   `trace (D x * star y) = −trace (x * star (D y))`.
 
+## Relation to the imaginary form
+
+The norm polar form `trace (x * star y)` equals `N(x + y) − N(x) − N(y)` by
+`trace_mul_star_eq_normSq_polar` from `TauCeti.Algebra.CayleyDickson.Quaternion`.  On imaginary
+octonions, `star v = −v`, so `trace (v * star w) = 2 · imaginaryForm v w` where `imaginaryForm`
+is the bilinear form `g(x, y) = −Re(x * y)` defined in
+`TauCeti.Algebra.CayleyDickson.Imaginary`.
+
+The polarized skewness `trace (D x * star y) = −trace (x * star (D y))` therefore says that
+derivations are skew-adjoint for `imaginaryForm` when restricted to `Im A`.  This embeds
+`Der(A) ⊂ 𝔰𝔬(imaginaryForm)`, and the resulting Lie algebra is the compact real form of `G₂`.
+
 ## References
 
-* R. D. Schafer, *An Introduction to Nonassociative Algebras*, Ch. III, Lemma 3.4.
-* T. A. Springer and F. D. Veldkamp, *Octonions, Jordan Algebras and Exceptional Groups*, §1.8.
+* R. D. Schafer, *An Introduction to Nonassociative Algebras*, Ch. III, §8, pp. 79–80
+  (derivations of a composition algebra are skew for its norm form).
+* T. A. Springer and F. D. Veldkamp, *Octonions, Jordan Algebras and Exceptional Groups*,
+  §1.8 (norm form and trace), §2 (derivation algebra of a composition algebra).
 * `TauCeti.Algebra.Octonion.Derivation` for the split-octonion counterpart.
 -/
 
@@ -67,49 +84,6 @@ open scoped Quaternion
 attribute [local instance 100] LieRing.ofAssociativeRing
 
 variable {R : Type*} [CommRing R]
-
-/-! ### Auxiliary lemmas
-
-The algebra `CayleyDickson ℍ[R]` is a faithful `R`-module: `r • 1 = 0 → r = 0`, since
-`algebraMap R ℍ[R]` is injective (a quaternion algebra is free of rank `4`).  The key vanishing
-lemma shows that a linear functional `f` with `f y • y ∈ R • 1` for all `y` must be zero.  The
-argument evaluates at `⟨0, 1⟩` — an element whose second Cayley–Dickson component is nonzero,
-while that of `1 = ⟨1, 0⟩` is zero — to get `f ⟨0, 1⟩ = 0`, then polarizes at `y + ⟨0, 1⟩`.
--/
-
-/-- The algebra `CayleyDickson ℍ[R]` is faithful over `R`: `r • 1 = 0 → r = 0`.
-Follows from the injectivity of `algebraMap R ℍ[R]` applied to the first component. -/
-private theorem eq_zero_of_smul_one_eq_zero {r : R}
-    (h : r • (1 : CayleyDickson ℍ[R]) = 0) : r = 0 := by
-  have := congr_arg CayleyDickson.fst h
-  simp only [smul_fst, one_fst, zero_fst] at this
-  exact Quaternion.algebraMap_injective (by rwa [Algebra.algebraMap_eq_smul_one, map_zero])
-
-/-- A linear functional `f` with `f y • y = c y • 1` for all `y` vanishes on
-`CayleyDickson ℍ[R]`.  The proof evaluates at `⟨0, 1⟩` to get `f ⟨0, 1⟩ = 0` (using that
-`1.snd = 0` while `⟨0, 1⟩.snd = 1`), then polarizes at `y + ⟨0, 1⟩` to extend to all `y`. -/
-private theorem eq_zero_of_forall_smul_self_eq_smul_one
-    {f : CayleyDickson ℍ[R] →ₗ[R] R} {c : CayleyDickson ℍ[R] → R}
-    (h : ∀ y, f y • y = c y • (1 : CayleyDickson ℍ[R])) : f = 0 := by
-  -- Step 1: for all y, the second component gives f(y) • y.snd = 0 (since 1.snd = 0).
-  have hsnd : ∀ y : CayleyDickson ℍ[R], f y • y.snd = 0 := fun y => by
-    have := congrArg CayleyDickson.snd (h y)
-    simp only [smul_snd, one_snd, smul_zero] at this; exact this
-  -- Step 2: evaluate at ⟨0, 1⟩ whose .snd = 1; then f(⟨0,1⟩) • 1 = 0 so f(⟨0,1⟩) = 0.
-  have hfz : f ⟨0, 1⟩ = 0 := by
-    have h₁ := hsnd ⟨0, 1⟩
-    have h₂ := congrArg QuaternionAlgebra.re h₁
-    simpa using h₂
-  -- Step 3: polarize at y + ⟨0, 1⟩ and use f(⟨0,1⟩) = 0.
-  ext y
-  have hyz := h (y + ⟨0, 1⟩)
-  rw [map_add, hfz, add_zero, smul_add] at hyz
-  have hy := h y
-  have key : f y • (⟨0, 1⟩ : CayleyDickson ℍ[R]) =
-      (c (y + ⟨0, 1⟩) - c y) • (1 : CayleyDickson ℍ[R]) := by
-    linear_combination (norm := module) hyz - hy
-  have h₃ := congrArg (fun z => z.snd.re) key
-  simpa using h₃
 
 /-! ### The key identity
 
@@ -137,8 +111,7 @@ to `derivation_apply_star`: `D (star x) = star (D x)`. -/
 theorem derivation_apply_star_eq_neg (x : CayleyDickson ℍ[R]) :
     (D : Module.End R (CayleyDickson ℍ[R])) (star x) =
       -(D : Module.End R (CayleyDickson ℍ[R])) x := by
-  rw [star_eq_trace_smul_one_sub, map_sub, _root_.map_smul,
-    derivationLieAlgebra.apply_one_eq_zero, smul_zero, zero_sub]
+  simp [star_eq_trace_smul_one_sub, derivationLieAlgebra.apply_one_eq_zero]
 
 /-- **The key identity**: `trace (D x) • x = trace (x * star (D x)) • 1`.
 
@@ -153,7 +126,7 @@ private theorem trace_derivation_apply_smul_eq_smul_one (x : CayleyDickson ℍ[R
   -- From D(x²) = D(trace x • x − normSq x • 1) = trace x • Dx.
   have h₁ : d * x + x * d = trace x • d := by
     have h := derivationLieAlgebra.leibniz D x x
-    rw [mul_self, map_sub, _root_.map_smul, _root_.map_smul,
+    simp only [mul_self, map_sub, _root_.map_smul,
       derivationLieAlgebra.apply_one_eq_zero, smul_zero, sub_zero, ← hd] at h
     exact h.symm
   -- From mul_star_add_mul_star at (x, d), expanding star via trace.
