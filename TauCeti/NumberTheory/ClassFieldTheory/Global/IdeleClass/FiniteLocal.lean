@@ -23,13 +23,11 @@ that of `K_v`.
 
 On a finite Galois layer `L/K` this is local–global compatibility, `globalArtinMap_local`, read
 through the inversion in the definition of `Art_K`. Since the finite abelian layers separate the
-points of `G_K^ab` (`eq_of_forall_decompositionRestrict_eq`), the layerwise statements give the
-statement in `G_K^ab`.
+points of `G_K^ab` (`TauCeti.ClassFieldTheory.eq_of_forall_decompositionRestrict_eq`), the
+layerwise statements give the statement in `G_K^ab`.
 
 ## Main results
 
-* `TauCeti.ClassFieldTheory.eq_of_forall_decompositionRestrict_eq`: two elements of `G_K^ab` with
-  the same restriction to every finite abelian extension of `K` are equal.
 * `TauCeti.ClassFieldTheory.decompositionRestrict_finiteIdeleArtinMap_unitsOfAdicCompletion`: on a
   finite Galois extension `L/K`, the restriction of `Art_K(ι_v(x))` is the inverse of the local
   Artin symbol `localArtinAt K L v x`.
@@ -60,28 +58,12 @@ namespace TauCeti.ClassFieldTheory
 
 variable {K : Type} [Field K] [NumberField K]
 
-/-- **The finite abelian layers separate the points of `G_K^ab`.** Two elements of the
-abelianized absolute Galois group of a number field `K` are equal if their restrictions to the
-abelianized Galois group of every finite abelian extension of `K` agree. -/
-theorem eq_of_forall_decompositionRestrict_eq {a b : Field.absoluteGaloisGroupAbelianization K}
-    (h : ∀ (L : Type) [Field L] [NumberField L] [Algebra K L] [IsAbelianGalois K L],
-      decompositionRestrict K K L a = decompositionRestrict K K L b) :
-    a = b := by
-  apply (absoluteGaloisGroupRestrictEquiv K).topologicalAbelianizationCongr.injective
-  refine Additive.ofMul.injective
-    (NormalLayer.eq_of_forall_isAbelianClassFieldLayer_abelianizationRestrict_eq fun V hV ↦ ?_)
-  let ι := (classField K V).val
-  let _ : IsAbelianGalois K (classField K V) := isAbelianGalois_classField_iff.mpr hV
-  rw [← fixingOpenNormalSubgroup_classField V]
-  apply (MulEquiv.toAdditive (layerGalEquiv ι).abelianizationCongr).injective
-  rw [← decompositionRestrict_ofMul ι, ← decompositionRestrict_ofMul ι]
-  exact congrArg Additive.ofMul (h (classField K V))
-
 /-- **The global Artin map at one place, on a finite layer.** For a finite Galois extension `L/K`
 of number fields and a finite place `v` of `K`, the restriction to `Gal(L/K)^ab` of the global
 Artin symbol of the finite idele concentrated at `v` with component `x ∈ K_vˣ` is the inverse of
 the local Artin symbol of `x` at `v` (the inverse being the geometric normalisation of
 `finiteIdeleArtinMap`). -/
+@[simp]
 theorem decompositionRestrict_finiteIdeleArtinMap_unitsOfAdicCompletion (L : Type) [Field L]
     [NumberField L] [Algebra K L] [IsGalois K L] (v : HeightOneSpectrum (𝓞 K))
     (x : (v.adicCompletion K)ˣ) :
