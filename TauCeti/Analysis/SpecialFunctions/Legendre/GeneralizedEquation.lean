@@ -38,8 +38,8 @@ not used here. With equal orders `μ₁ = μ₂ = μ` the equation is the associ
   hypergeometric equation with the parameters above at `(1 − z)/2`, then
   `(1 − z)^{−μ₁/2} (1 + z)^{−μ₂/2} u((1 − z)/2)` solves 14.29.1 at `z`.
 * `Complex.generalizedLegendre_solution_of_norm_lt_two`,
-  `Complex.generalizedLegendre_solution_neg_of_norm_lt_two`: the two solutions built from
-  `regularizedGaussHGFun` (DLMF 14.29.1).
+  `Complex.generalizedLegendre_solution_neg_of_norm_lt_two`: the solutions built from
+  `regularizedGaussHGFun` with `μ₁` and with `−μ₁` (DLMF 14.29.1).
 * `TauCeti.generalizedLegendreEquation_self_iff`: with equal orders, 14.29.1 is the associated
   Legendre equation.
 
@@ -148,10 +148,12 @@ theorem generalizedLegendre_solution_of_norm_lt_two (ν μ₁ μ₂ : ℂ) {z : 
   exact TauCeti.generalizedLegendreEquation_of_hypergeometricEquation hz₁ hz₂
     (analyticAt_regularizedGaussHGFun _ _ _ ht) (regularizedGaussHGFun_ode _ _ _ ht)
 
-/-- **The second solution of the generalized associated Legendre equation** (DLMF 14.29.1). Since
-the equation depends on `μ₁` only through `μ₁²`, the function with `μ₁` replaced by `−μ₁`,
-`(1 − z)^{μ₁/2} (1 + z)^{−μ₂/2} 𝐅(ν + 1 − ½(μ₂ − μ₁), −ν − ½(μ₂ − μ₁); 1 + μ₁; (1 − z)/2)`, also
-solves it where `1 − z ∈ slitPlane` and `‖1 − z‖ < 2`; here `𝐅 = regularizedGaussHGFun`. -/
+/-- **The solution of the generalized associated Legendre equation with `μ₁` replaced by `−μ₁`**
+(DLMF 14.29.1). Since the equation depends on `μ₁` only through `μ₁²`, the function
+`(1 − z)^{μ₁/2} (1 + z)^{−μ₂/2} 𝐅(ν + 1 − ½(μ₂ − μ₁), −ν − ½(μ₂ − μ₁); 1 + μ₁; (1 − z)/2)` also
+solves it where `1 − z ∈ slitPlane` and `‖1 − z‖ < 2`; here `𝐅 = regularizedGaussHGFun`. It need
+not be linearly independent of `generalizedLegendre_solution_of_norm_lt_two`: for `μ₁ ∈ ℤ` the
+two are linearly dependent, and for `μ₁ = 0` they coincide. -/
 theorem generalizedLegendre_solution_neg_of_norm_lt_two (ν μ₁ μ₂ : ℂ) {z : ℂ}
     (hz₁ : 1 - z ∈ slitPlane) (hz : ‖1 - z‖ < 2) :
     let w : ℂ → ℂ := fun z => (1 - z) ^ (μ₁ / 2) * (1 + z) ^ (-μ₂ / 2) *
