@@ -24,6 +24,8 @@ its inner products.
 
 * `Matrix.designCol_apply`, `Matrix.norm_designCol_sq`, `Matrix.inner_designCol`: entries, squared
   norm and inner products of a column; `⟪X_j, ε⟫` is the `j`-th coordinate of `Xᵀε`.
+* `Matrix.toEuclideanLin_single_one`, `Matrix.inner_toEuclideanLin`: `X eⱼ = X_j`, and
+  `⟪Xz, r⟫ = ∑_l z_l ⟪X_l, r⟫`.
 -/
 
 public section
@@ -60,5 +62,23 @@ theorem norm_designCol_sq (X : Matrix m ι ℝ) (j : ι) : ‖X.designCol j‖ ^
 theorem inner_designCol [DecidableEq m] (X : Matrix m ι ℝ) (j : ι) (ε : EuclideanSpace ℝ m) :
     ⟪X.designCol j, ε⟫ = toEuclideanLin Xᵀ ε j := by
   simp [PiLp.inner_apply, mulVec, dotProduct, mul_comm]
+
+variable [Fintype ι] [DecidableEq ι]
+
+omit [Fintype m] in
+/-- The image of the `j`-th standard basis vector under `X` is the `j`-th column of `X`. -/
+@[simp]
+theorem toEuclideanLin_single_one (X : Matrix m ι ℝ) (j : ι) :
+    toEuclideanLin X (EuclideanSpace.single j 1) = X.designCol j := by
+  ext i
+  simp [mulVec_single]
+
+/-- `⟪Xz, r⟫ = ∑_l z_l ⟪X_l, r⟫`: the inner product of `Xz` with `r` expands over the columns. -/
+theorem inner_toEuclideanLin (X : Matrix m ι ℝ) (z : EuclideanSpace ℝ ι)
+    (r : EuclideanSpace ℝ m) : ⟪toEuclideanLin X z, r⟫ = ∑ l, z l * ⟪X.designCol l, r⟫ := by
+  simp only [PiLp.inner_apply, ofLp_toLpLin, mulVec, dotProduct, RCLike.inner_apply, map_sum,
+    conj_trivial, Finset.mul_sum, designCol_apply]
+  rw [Finset.sum_comm]
+  exact Finset.sum_congr rfl fun _ _ ↦ Finset.sum_congr rfl fun _ _ ↦ by ring
 
 end Matrix
