@@ -50,6 +50,8 @@ the metric that a manifold with a geometric structure receives through its chart
   with injective manifold derivative and its identity/composition laws.
 * `Bundle.ContMDiffRiemannianMetric.contMDiffAt_pullback`: the special case of a `C^n` Riemannian
   metric.
+* `ContMDiff.isContMDiffRiemannianBundle_of_inner_mfderiv`: a map preserving tangent inner
+  products transfers metric regularity from its target to its source.
 * `Bundle.ContMDiffRiemannianMetric.pullback` and
   `Bundle.ContMDiffRiemannianMetric.orthonormal_pullback_iff`: the `C^n` Riemannian metric obtained
   from an immersion by pulling back the target metric (built on `Bundle.RiemannianMetric.pullback`),
@@ -647,5 +649,28 @@ theorem conformalClass_pullback {f' : N → M} (hf' : ContMDiff J I n f')
 
 
 end ContMDiffRiemannianMetric
+
+open scoped InnerProductSpace
+
+/-- The metric of `M` is `C^n` when a `C^(n+1)` map from `M` into a manifold with a `C^n`
+Riemannian metric preserves the inner products of the tangent spaces: it is the pullback of the
+metric of the target. The regularity witness is supplied by
+`Bundle.ContMDiffRiemannianMetric.contMDiffAt_pullback`. -/
+theorem _root_.ContMDiff.isContMDiffRiemannianBundle_of_inner_mfderiv
+    [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+    [RiemannianBundle (fun y : N ↦ TangentSpace J y)]
+    [IsContMDiffRiemannianBundle J n F (fun y : N ↦ TangentSpace J y)]
+    {f : M → N} (hf : ContMDiff I J (n + 1) f)
+    (hiso : ∀ (x : M) (v w : TangentSpace I x),
+      ⟪mfderiv I J f x v, mfderiv I J f x w⟫_ℝ = ⟪v, w⟫_ℝ) :
+    IsContMDiffRiemannianBundle I n E (fun x : M ↦ TangentSpace I x) :=
+  ⟨_, fun x ↦ (ContMDiffRiemannianMetric.ofIsContMDiffRiemannianBundle (IB := J) (n := n)
+    (F := F) (V := fun y : N ↦ TangentSpace J y)).contMDiffAt_pullback (hf x),
+    fun x v w ↦ by
+      simpa only [ContinuousLinearMap.precomp_apply, ContinuousLinearMap.comp_apply] using
+        (hiso x v w).symm.trans
+          (ContMDiffRiemannianMetric.ofIsContMDiffRiemannianBundle_inner (IB := J) (n := n) (F := F)
+            (V := fun y : N ↦ TangentSpace J y) (f x)
+            (mfderiv I J f x v) (mfderiv I J f x w)).symm⟩
 
 end Bundle
