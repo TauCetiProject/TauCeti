@@ -13,7 +13,8 @@ public import TauCeti.Algebra.TypeAHeckeAlgebra.JucysMurphy.Reverse
 
 The path idempotents belong to the additive Jucys–Murphy algebra, on which word reversal
 is the identity. Thus inversion of permutation indices turns their left regular action
-into their right regular action, without changing the tableau label.
+into their right regular action, without changing the tableau label. The central shape
+idempotents, as sums of path idempotents, are fixed as well.
 
 ## References
 
@@ -36,5 +37,12 @@ theorem reverse_seminormalPathIdempotent
   apply reverse_eq_self_of_mem_adjoin_additiveJucysMurphy
   rw [← seminormalDiagonal_range hn, seminormalPathIdempotent_def]
   exact AlgHom.mem_range_self _ _
+
+/-- Reversal fixes each central shape idempotent. -/
+@[simp]
+theorem reverse_seminormalCentralIdempotent (μ : n.Partition) :
+    reverse q (seminormalCentralIdempotent hn μ) = seminormalCentralIdempotent hn μ := by
+  rw [← sum_seminormalPathIdempotent_eq_seminormalCentralIdempotent, map_sum]
+  simp only [reverse_seminormalPathIdempotent]
 
 end TauCeti.TypeAHeckeAlgebra

@@ -627,6 +627,14 @@ theorem sum_seminormalCentralIdempotent
     ∑ μ, seminormalCentralIdempotent hn μ = 1 :=
   (completeOrthogonalIdempotents_seminormalCentralIdempotent hn).complete
 
+/-- The central shape idempotent is the sum of the path idempotents ending at that shape. -/
+theorem sum_seminormalPathIdempotent_eq_seminormalCentralIdempotent
+    (hn : ∀ d : ℕ, 0 < d → d ≤ n → additiveContent ((q : K) ^ 2) d ≠ 0) (μ : n.Partition) :
+    ∑ t, seminormalPathIdempotent hn ⟨μ, t⟩ = seminormalCentralIdempotent hn μ :=
+  (seminormalPiEquiv hn).injective (by
+    rw [seminormalPiEquiv_sum_seminormalPathIdempotent,
+      seminormalPiEquiv_seminormalCentralIdempotent])
+
 open Classical in
 /-- A central shape idempotent acts as the identity on that shape and as zero on other shapes.
 The cast permits a Young diagram whose cardinality is given separately. -/
