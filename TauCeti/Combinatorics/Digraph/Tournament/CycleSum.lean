@@ -35,7 +35,7 @@ variable {V R : Type*} [Fintype V] [DecidableEq V] [Nonempty V]
 open Classical in
 /-- The column-replacement sum over transitive permutations of a tournament's dominance
 matrix is one in characteristic two. The identity on a singleton contributes one. -/
-theorem sum_sum_isCycleOn_prod_updateCol_eq_one (hT : T.IsTournament) :
+theorem sum_sum_isCycleOn_univ_prod_updateCol_eq_one (hT : T.IsTournament) :
     (∑ k, ∑ σ : Perm V with σ.IsCycleOn Set.univ,
       ∏ x, ((T.adjMatrix R).updateCol k (fun _ => 1)) (σ x) x) = 1 := by
   classical
@@ -45,7 +45,7 @@ theorem sum_sum_isCycleOn_prod_updateCol_eq_one (hT : T.IsTournament) :
         ((T.adjMatrix R).updateCol k (fun _ => 1)).principalMinor s *
           ((T.adjMatrix R).updateCol k (fun _ => 1)).principalMinor sᶜ := by
       exact sum_congr rfl fun k _ =>
-        (sum_filter_mem_principalMinor_mul_compl_eq_sum_isCycleOn _ v).symm
+        (sum_filter_mem_principalMinor_mul_compl_eq_sum_isCycleOn_univ _ v).symm
     _ = 1 := hT.sum_sum_principalMinor_updateCol_mul_compl_eq_one v
 
 end Digraph.IsTournament

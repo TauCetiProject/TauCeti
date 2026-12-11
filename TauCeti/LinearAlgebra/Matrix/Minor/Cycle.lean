@@ -56,16 +56,16 @@ open Classical in
 /-- **Complementary principal-minor cycle expansion.** In characteristic two, the sum
 over subsets containing a distinguished vertex retains exactly the transitive permutations.
 No zero-diagonal assumption is required, and on a singleton the identity contributes. -/
-theorem sum_filter_mem_principalMinor_mul_compl_eq_sum_isCycleOn (A : Matrix V V R) (v : V) :
+theorem sum_filter_mem_principalMinor_mul_compl_eq_sum_isCycleOn_univ (A : Matrix V V R) (v : V) :
     (∑ s : Finset V with v ∈ s, A.principalMinor s * A.principalMinor sᶜ) =
       ∑ σ : Perm V with σ.IsCycleOn Set.univ, ∏ x, A (σ x) x := by
   classical
-  simp_rw [principalMinor_mul_compl_eq_sum_perm_preserving, sum_filter, ite_sum_zero]
-  rw [sum_comm]
-  refine sum_congr rfl fun σ _ => ?_
-  simp_rw [← ite_and]
-  rw [← sum_filter, sum_const, nsmul_eq_mul,
-    σ.natCast_card_filter_mem_and_invariant_eq_ite_isCycleOn (R := R) v]
-  split_ifs <;> simp
+  simp_rw [principalMinor_mul_compl_eq_sum_perm_preserving]
+  rw [Finset.sum_comm' (t' := univ)
+    (s' := fun σ : Perm V => univ.filter (fun s => v ∈ s ∧ ∀ x, σ x ∈ s ↔ x ∈ s))
+    (by intro s σ; simp)]
+  simp_rw [sum_const, nsmul_eq_mul,
+    Equiv.Perm.natCast_card_filter_mem_and_invariant_eq_ite_isCycleOn_univ (R := R)]
+  simp [sum_filter]
 
 end Matrix

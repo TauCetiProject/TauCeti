@@ -36,7 +36,7 @@ open Classical in
 /-- In characteristic two, the number of invariant subsets containing a distinguished point
 is one for a transitive permutation and zero for every other permutation.
 The identity on a singleton is transitive in the sense of `IsCycleOn`. -/
-theorem natCast_card_filter_mem_and_invariant_eq_ite_isCycleOn (σ : Perm V) (v : V) :
+theorem natCast_card_filter_mem_and_invariant_eq_ite_isCycleOn_univ (σ : Perm V) (v : V) :
     (#{s : Finset V | v ∈ s ∧ ∀ x, σ x ∈ s ↔ x ∈ s} : R) =
       if σ.IsCycleOn _root_.Set.univ then 1 else 0 := by
   classical
