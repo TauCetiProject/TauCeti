@@ -9,7 +9,6 @@ public import Mathlib.NumberTheory.Padics.Complex
 public import TauCeti.NumberTheory.LocalField.AlgebraicExtension.Basic
 public import TauCeti.NumberTheory.LocalField.Padic
 
-import Mathlib.Algebra.AlgebraicCard
 import Mathlib.Analysis.Normed.Ring.WithAbs
 import TauCeti.Analysis.Normed.Field.Dense
 
@@ -21,10 +20,7 @@ norms: the restriction of the spectral norm of `PadicAlgCl p`, and the norm
 `algebraicExtensionNormedField ℚ_[p] L` that `L` has as an algebraic extension of `ℚ_[p]`. Both
 extend the norm of `ℚ_[p]`, so uniqueness of such extensions makes them equal.
 
-The finite intermediate fields are countably many: by Krasner's lemma each is `ℚ_[p]⟮y⟯` for some
-`y` algebraic over the dense subfield `ℚ`
-(`IntermediateField.exists_isSeparable_eq_adjoin_simple_of_denseRange`), and the elements of
-`PadicAlgCl p` algebraic over `ℚ` are countably many.
+The intermediate fields finite over `ℚ_[p]` are countably many.
 
 ## Main results
 
@@ -57,16 +53,13 @@ end IntermediateField
 
 namespace PadicAlgCl
 
-open IntermediateField
+/-- `PadicAlgCl p` has countably many intermediate fields finite over `ℚ_[p]`.
 
-/-- `PadicAlgCl p` has countably many intermediate fields finite over `ℚ_[p]`: each is generated
-over `ℚ_[p]` by an element algebraic over `ℚ`. -/
+Ports `PadicAlgCl.countable_finiteDimensional` from TauCetiProject/TauCeti#43004 by chrisflav. -/
 theorem countable_setOf_finiteDimensional (p : ℕ) [Fact p.Prime] :
-    {E : IntermediateField ℚ_[p] (PadicAlgCl p) | FiniteDimensional ℚ_[p] E}.Countable := by
-  refine ((Algebraic.countable ℚ (PadicAlgCl p)).image fun y ↦ ℚ_[p]⟮y⟯).mono fun E hE ↦ ?_
-  have : FiniteDimensional ℚ_[p] E := hE
-  obtain ⟨y, hy, rfl⟩ := exists_isSeparable_eq_adjoin_simple_of_denseRange
-    (Ω := PadicAlgCl p) (Padic.denseRange_ratCast p) E
-  exact ⟨y, hy.isIntegral.isAlgebraic, rfl⟩
+    {E : IntermediateField ℚ_[p] (PadicAlgCl p) | FiniteDimensional ℚ_[p] E}.Countable :=
+  (IntermediateField.countable_setOf_finiteDimensional_of_denseRange
+    (Ω := PadicAlgCl p) (Padic.denseRange_ratCast p)).mono fun E (h : FiniteDimensional _ _) ↦
+    show FiniteDimensional ℚ_[p] E ∧ Algebra.IsSeparable ℚ_[p] E from ⟨h, inferInstance⟩
 
 end PadicAlgCl
