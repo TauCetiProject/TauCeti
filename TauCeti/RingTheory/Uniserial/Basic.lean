@@ -16,8 +16,8 @@ A module is uniserial when its submodules are totally ordered. We express this b
 
 ## Main results
 
-* `Submodule.submodule_le_total_of_total` shows that submodules of uniserial modules are uniserial.
-  Applying `LinearMap.submodule_le_total_of_surjective` to a quotient map gives the quotient case.
+* Submodules and quotients of uniserial modules inherit totality of the submodule order
+  by typeclass inference.
 * `Submodule.le_jacobson_of_ne_top_of_total` places every proper submodule of a uniserial module
   inside its Jacobson radical.
 * `TauCeti.isSimpleModule_quotient_jacobson_of_total` and
@@ -55,13 +55,17 @@ end LinearMap
 namespace Submodule
 
 /-- Every submodule of a uniserial module is uniserial. -/
-theorem submodule_le_total_of_total {R M : Type*} [Semiring R] [AddCommMonoid M] [Module R M]
+instance instTotalSubmodule {R M : Type*} [Semiring R] [AddCommMonoid M] [Module R M]
     [Std.Total (α := Submodule R M) (· ≤ ·)]
     (U : Submodule R M) : Std.Total (α := Submodule R U) (· ≤ ·) :=
   U.subtype.submodule_le_total_of_injective U.subtype_injective
 
 variable {R M : Type*} [Ring R] [AddCommGroup M] [Module R M]
   [Std.Total (α := Submodule R M) (· ≤ ·)]
+
+/-- Every quotient of a uniserial module is uniserial. -/
+instance instTotalQuotient (U : Submodule R M) : Std.Total (α := Submodule R (M ⧸ U)) (· ≤ ·) :=
+  U.mkQ.submodule_le_total_of_surjective U.mkQ_surjective
 
 /-- Every proper submodule of a uniserial module lies in its Jacobson radical. -/
 theorem le_jacobson_of_ne_top_of_total (U : Submodule R M) (hU : U ≠ ⊤) :

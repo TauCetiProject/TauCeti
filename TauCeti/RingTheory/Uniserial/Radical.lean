@@ -51,6 +51,12 @@ theorem isSimpleModule_radicalPower_layer (hn : radicalPower R M n ≠ ⊥) :
   let := Submodule.nontrivial_iff_ne_bot.mpr hn
   exact isSimpleModule_quotient_jacobson_of_total R _
 
+/-- The Jacobson quotient of a nonzero uniserial radical term has length one when its
+submodule lattice is coatomic. Finite length of the term suffices for coatomicity. -/
+theorem length_radicalPower_layer (hn : radicalPower R M n ≠ ⊥) :
+    Module.length R (radicalPower R M n ⧸ Module.jacobson R (radicalPower R M n)) = 1 :=
+  Module.length_eq_one_iff.mpr (isSimpleModule_radicalPower_layer R M hn)
+
 /-- A nonzero uniserial radical term with a coatomic submodule lattice covers its successor.
 Finite length of the term suffices for coatomicity. -/
 theorem radicalPower_succ_covBy (hn : radicalPower R M n ≠ ⊥) :
@@ -87,7 +93,6 @@ theorem compositionSeries_apply_eq_radicalPower (s : CompositionSeries (Submodul
     simp only [Fin.rev_succ, Fin.val_castSucc] at ih
     simp only [Fin.rev_castSucc, Fin.val_succ]
     rw [radicalPower_succ, ← ih]
-    let := (s i.succ).submodule_le_total_of_total
     have hc : s i.castSucc ⋖ s i.succ := s.step i
     have hco := isSimpleModule_iff_isCoatom.mp ((covBy_iff_quot_is_simple hc.le).mp hc)
     have hrad : Module.jacobson R (s i.succ) = (s i.castSucc).comap (s i.succ).subtype :=
@@ -127,13 +132,11 @@ theorem length_radicalPower (n : ℕ) :
       rw [hs, hn, Module.length_bot, zero_tsub]
     · let U := radicalPower R M n
       let J := Module.jacobson R U
-      let := U.submodule_le_total_of_total
-      have hsimple := Module.length_eq_one_iff.mpr (isSimpleModule_radicalPower_layer R M hn)
       have e := J.equivMapOfInjective U.subtype U.subtype_injective
       have hstep : Module.length R U = Module.length R (radicalPower R M (n + 1)) + 1 := by
         rw [radicalPower_succ]
-        exact (length_eq_length_submodule_add_length_quotient J).trans
-          (congrArg₂ (· + ·) e.length_eq hsimple)
+        exact J.length_eq_length_add_length_quotient.trans
+          (congrArg₂ (· + ·) e.length_eq (length_radicalPower_layer R M hn))
       exact ((ENat.addLECancellable_of_ne_top ENat.one_ne_top).tsub_eq_of_eq_add hstep).symm
 
 /-- A radical power vanishes exactly when its index reaches the ambient length. -/
@@ -154,13 +157,11 @@ theorem length_quotient_radicalPower (n : ℕ) :
       have hs : radicalPower R M (n + 1) = radicalPower R M n :=
         le_antisymm (radicalPower_succ_le R M n) (hn ▸ bot_le)
       rw [hs, ih, Nat.cast_succ, min_eq_right hlength, min_eq_right hsucc]
-    · let := (radicalPower R M n).submodule_le_total_of_total
-      have hlength := lt_of_not_ge (mt (radicalPower_eq_bot_iff R M n).mpr hn)
+    · have hlength := lt_of_not_ge (mt (radicalPower_eq_bot_iff R M n).mpr hn)
       have hsucc := ENat.natCast_add_one_le_iff.mpr hlength
-      have hsimple := Module.length_eq_one_iff.mpr (isSimpleModule_radicalPower_layer R M hn)
       rw [length_quotient_eq_length_quotient_comap_subtype_add (radicalPower_succ_le R M n),
-        comap_radicalPower_succ, hsimple, ih, Nat.cast_succ, min_eq_left hlength.le,
-        min_eq_left hsucc, add_comm]
+        comap_radicalPower_succ, length_radicalPower_layer R M hn, ih, Nat.cast_succ,
+        min_eq_left hlength.le, min_eq_left hsucc, add_comm]
 
 /-- Cap both indices at the ambient length, then subtract the capped `i` from the capped
 `j` using truncated subtraction. Reversed indices give a subquotient of length zero. -/
@@ -208,7 +209,7 @@ noncomputable def radicalPowerOrderIso :
     (Fin ((Module.length R M).toNat + 1))ᵒᵈ ≃o Submodule R M where
   toFun i := radicalPower R M (OrderDual.ofDual i).val
   invFun U := OrderDual.toDual ⟨(Module.length R (M ⧸ U)).toNat, by
-    have h := length_toNat_add_quotient R M U
+    have h := U.length_toNat_eq_length_toNat_add_length_quotient_toNat
     omega⟩
   left_inv i := by
     have hi : (OrderDual.ofDual i).val ≤ (Module.length R M).toNat :=
@@ -240,7 +241,7 @@ theorem radicalPower_length_sub_one_eq_socle :
   have hs := Module.length_eq_one_iff.mpr (isSimpleModule_socle_of_total R M)
   have h := radicalPower_length_quotient R M (socle R M)
     (Module.length_ne_top_iff.mp Module.length_ne_top)
-  have hadd := length_toNat_add_quotient R M (socle R M)
+  have hadd := (socle R M).length_toNat_eq_length_toNat_add_length_quotient_toNat
   rw [hs, ENat.toNat_one] at hadd
   have hindex : (Module.length R (M ⧸ socle R M)).toNat =
       (Module.length R M).toNat - 1 := by omega
@@ -258,7 +259,6 @@ private theorem radicalCompositionSeries_step (i : Fin (Module.length R M).toNat
   have hadj : (Module.length R M).toNat - i.val =
       ((Module.length R M).toNat - (i.val + 1)) + 1 := by omega
   rw [hadj]
-  let := (radicalPower R M ((Module.length R M).toNat - (i.val + 1))).submodule_le_total_of_total
   apply radicalPower_succ_covBy
   intro h
   have hle := ENat.toNat_le_of_le_natCast ((radicalPower_eq_bot_iff R M _).mp h)

@@ -90,6 +90,15 @@ namespace LinearMap
 
 open TauCeti
 
+/-- The map from a submodule to its image agrees with the original semilinear map after
+including the submodule and its image into their ambient modules. -/
+theorem subtype_comp_submoduleMap {R S M N : Type*} [Semiring R] [Semiring S]
+    [AddCommMonoid M] [AddCommMonoid N] [Module R M] [Module S N]
+    {σ : R →+* S} [RingHomSurjective σ] (f : M →ₛₗ[σ] N) (p : Submodule R M) :
+    (p.map f).subtype.comp (f.submoduleMap p) = f.comp p.subtype := by
+  ext x
+  simp only [LinearMap.comp_apply, Submodule.subtype_apply, LinearMap.submoduleMap_coe_apply]
+
 variable {R S M N : Type*} [Ring R] [Ring S] [AddCommGroup M] [AddCommGroup N]
   [Module R M] [Module S N] {σ : R →+* S} [RingHomSurjective σ]
 
@@ -101,10 +110,9 @@ theorem map_radicalPower_le (f : M →ₛₗ[σ] N) (n : ℕ) :
     rw [radicalPower_zero]
     exact le_top
   | succ n ih =>
-    let g := (Submodule.inclusion ih).comp (f.submoduleMap (radicalPower R M n))
-    rw [radicalPower_succ, radicalPower_succ, ← Submodule.map_comp]
-    change (Module.jacobson R _).map ((radicalPower S N n).subtype.comp g) ≤ _
-    rw [Submodule.map_comp]
-    exact Submodule.map_mono (Module.map_jacobson_le g)
+    rw [radicalPower_succ, radicalPower_succ, ← Submodule.map_comp,
+      ← f.subtype_comp_submoduleMap, ← Submodule.subtype_comp_inclusion _ _ ih,
+      LinearMap.comp_assoc, Submodule.map_comp]
+    exact Submodule.map_mono (Module.map_jacobson_le _)
 
 end LinearMap

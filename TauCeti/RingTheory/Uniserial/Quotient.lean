@@ -52,14 +52,11 @@ simplifier can discharge it for quotient maps. -/
   | zero => simp [hf]
   | succ n ih =>
     let U := radicalPower R M n
-    let := U.submodule_le_total_of_total
-    have hcomp : (U.map f).subtype.comp (f.submoduleMap U) = f.comp U.subtype := by
-      ext x
-      simp only [LinearMap.comp_apply, Submodule.subtype_apply, LinearMap.submoduleMap_coe_apply]
     calc
       (radicalPower R M (n + 1)).map f =
           ((Module.jacobson R U).map (f.submoduleMap U)).map (U.map f).subtype := by
-        rw [radicalPower_succ, ← Submodule.map_comp, ← hcomp, Submodule.map_comp]
+        rw [radicalPower_succ, ← Submodule.map_comp, ← f.subtype_comp_submoduleMap,
+          Submodule.map_comp]
       _ = radicalPower S N (n + 1) := by
         rw [(f.submoduleMap U).map_jacobson_of_surjective_of_total (f.submoduleMap_surjective U),
           radicalPower_succ]
