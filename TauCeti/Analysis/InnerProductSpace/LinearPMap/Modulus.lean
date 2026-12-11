@@ -32,6 +32,10 @@ its adjoint product. -/
 noncomputable def modulus : H →ₗ.[ℂ] H :=
   T.adjointComp.sqrtPosPart (T.isSelfAdjoint_adjointComp hc hd)
 
+/-- The modulus is the spectral square root of the adjoint product. -/
+theorem modulus_def : T.modulus hc hd =
+    T.adjointComp.sqrtPosPart (T.isSelfAdjoint_adjointComp hc hd) := (rfl)
+
 variable {T}
 
 /-- The modulus is self-adjoint. -/
