@@ -136,6 +136,18 @@ section GaussianElimination
 
 variable {P Q X : C} (c : BinaryBicone P Q) (hc : c.fst ≫ c.inl + c.snd ≫ c.inr = 𝟙 c.pt)
 
+include hc in
+private theorem comp_inl_eq_of_inl_comp_eq_id (k : c.pt ⟶ P) (hk : c.inl ≫ k = 𝟙 P) :
+    k ≫ c.inl = c.fst ≫ c.inl + c.snd ≫ c.inr ≫ k ≫ c.inl := by
+  calc k ≫ c.inl = (c.fst ≫ c.inl + c.snd ≫ c.inr) ≫ k ≫ c.inl := by rw [hc, Category.id_comp]
+    _ = _ := by simp [Preadditive.add_comp, reassoc_of% hk]
+
+include hc in
+private theorem snd_comp_eq_of_comp_snd_eq_id (k : Q ⟶ c.pt) (hk : k ≫ c.snd = 𝟙 Q) :
+    c.snd ≫ k = c.snd ≫ k ≫ c.fst ≫ c.inl + c.snd ≫ c.inr := by
+  calc c.snd ≫ k = c.snd ≫ k ≫ (c.fst ≫ c.inl + c.snd ≫ c.inr) := by rw [hc, Category.comp_id]
+    _ = _ := by simp [Preadditive.comp_add, reassoc_of% hk]
+
 /-- **Gaussian elimination on the source.** Let `c` exhibit `c.pt` as a biproduct of `P` and `Q`,
 and let `φ : c.pt ⟶ X` restrict to an isomorphism `c.inl ≫ φ` on `P`. Then `φ` is a split
 epimorphism, with section `inv (c.inl ≫ φ) ≫ c.inl`, and its kernel is `Q`, included by `c.inr`
@@ -149,11 +161,9 @@ noncomputable def ofIsIsoInlComp (φ : c.pt ⟶ X) [IsIso (c.inl ≫ φ)] :
   s_g := by simp
   id := by
     dsimp only
-    have h : (c.fst ≫ c.inl + c.snd ≫ c.inr) ≫ φ ≫ inv (c.inl ≫ φ) ≫ c.inl =
-        φ ≫ inv (c.inl ≫ φ) ≫ c.inl := by rw [hc, Category.id_comp]
-    rw [Preadditive.add_comp, Category.assoc, ← Category.assoc c.inl φ,
-      IsIso.hom_inv_id_assoc, Category.assoc] at h
-    rw [Preadditive.comp_sub, ← hc, eq_sub_of_add_eq h]
+    have h := comp_inl_eq_of_inl_comp_eq_id c hc (φ ≫ inv (c.inl ≫ φ))
+      (by rw [← Category.assoc, IsIso.hom_inv_id])
+    simp only [Preadditive.comp_sub, ← hc, ← sub_eq_iff_eq_add.mpr h, Category.assoc]
     abel
 
 /-- The retraction of `ofIsIsoInlComp` is the projection onto `Q`. -/
@@ -184,12 +194,9 @@ noncomputable def ofIsIsoCompSnd (φ : X ⟶ c.pt) [IsIso (φ ≫ c.snd)] :
   s_g := by simp
   id := by
     dsimp only
-    have h : c.snd ≫ inv (φ ≫ c.snd) ≫ φ ≫ (c.fst ≫ c.inl + c.snd ≫ c.inr) =
-        c.snd ≫ inv (φ ≫ c.snd) ≫ φ := by rw [hc, Category.comp_id]
-    rw [Preadditive.comp_add, Preadditive.comp_add, Preadditive.comp_add,
-      ← Category.assoc φ c.snd, IsIso.inv_hom_id_assoc] at h
-    rw [← hc, Preadditive.sub_comp, Category.assoc, ← h]
-    simp only [Category.assoc]
+    have h := snd_comp_eq_of_comp_snd_eq_id c hc (inv (φ ≫ c.snd) ≫ φ)
+      (by rw [Category.assoc, IsIso.inv_hom_id])
+    simp only [Preadditive.sub_comp, ← hc, ← sub_eq_iff_eq_add'.mpr h, Category.assoc]
     abel
 
 /-- The retraction of `ofIsIsoCompSnd` is the projection onto `Q` followed by the inverse of
