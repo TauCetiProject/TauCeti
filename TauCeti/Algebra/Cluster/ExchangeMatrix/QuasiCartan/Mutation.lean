@@ -31,6 +31,8 @@ oriented, chordless cycles through the mutated vertex remain coherently oriented
 
 * `Matrix.IsQuasiCartanCompanion.posDef_quasiCartanMutation`: mutation preserves positive
   definiteness of the symmetrization.
+* `Matrix.IsQuasiCartanCompanion.det_quasiCartanMutation`: mutation preserves the determinant of
+  a quasi-Cartan companion.
 * `Matrix.IsQuasiCartanCompanion.matrixMutation`: mutation produces a quasi-Cartan companion of
   the mutated exchange matrix when the symmetrization is positive definite and the original
   chordless 3-cycles are coherently oriented.
@@ -262,6 +264,43 @@ theorem IsQuasiCartanCompanion.posDef_quasiCartanMutation [Finite K] {B : Matrix
     have h1 := congrArg Rq.mulVec hxy
     simpa only [Matrix.mulVec_mulVec, hRq_mul, Matrix.one_mulVec] using h1
   exact hpd.conjTranspose_mul_mul_same hRq_inj
+
+/-- Mutation of a quasi-Cartan companion preserves its determinant. -/
+theorem IsQuasiCartanCompanion.det_quasiCartanMutation [Fintype K] {B : Matrix K K ℤ}
+    {s : K → ℤ} {A : Matrix K K ℤ} (h : B.IsSkewSymmetrizer s)
+    (hA : B.IsQuasiCartanCompanion s A) (k : K) :
+    (quasiCartanMutation B A k).det = A.det := by
+  let Rq : Matrix K K ℚ := (quasiCartanCongruence B A k).map (Int.cast : ℤ → ℚ)
+  have hRq_mul : Rq * Rq = 1 := by
+    have hRq' : Rq = (Int.castRingHom ℚ).mapMatrix (quasiCartanCongruence B A k) := by
+      simp only [Rq, RingHom.mapMatrix_apply, Int.coe_castRingHom]
+    rw [hRq', ← map_mul, quasiCartanCongruence_mul_self B A k, map_one]
+  have hRq_det : Rq.det * Rq.det = 1 := by
+    simpa only [Matrix.det_mul, Matrix.det_one] using congrArg Matrix.det hRq_mul
+  have hsymm_det (M : Matrix K K ℤ) :
+      (Matrix.of fun i j ↦ (s i : ℚ) * (M i j : ℚ)).det =
+        (∏ i : K, (s i : ℚ)) * (M.det : ℚ) := by
+    have heq : (Matrix.of fun i j ↦ (s i : ℚ) * (M i j : ℚ)) =
+        Matrix.diagonal (fun i ↦ (s i : ℚ)) * (Int.castRingHom ℚ).mapMatrix M := by
+      ext i j
+      simp [Matrix.diagonal_mul]
+    rw [heq, Matrix.det_mul, Matrix.det_diagonal, ← RingHom.map_det, Int.coe_castRingHom]
+  have hdet := congrArg Matrix.det (symmetrization_quasiCartanMutation_eq_conj h hA k)
+  have hRqH : Rqᴴ.det = Rq.det := by
+    have : Rqᴴ = Rqᵀ := by ext i j; simp
+    rw [this, Matrix.det_transpose]
+  rw [hsymm_det, Matrix.det_mul, Matrix.det_mul, hRqH, hsymm_det] at hdet
+  have hdetQ : ((quasiCartanMutation B A k).det : ℚ) = (A.det : ℚ) := by
+    have hs_ne : (∏ i : K, (s i : ℚ)) ≠ 0 :=
+      Finset.prod_ne_zero_iff.mpr fun i _ ↦ Int.cast_ne_zero.mpr (h.pos i).ne'
+    have h1 : (∏ i : K, (s i : ℚ)) * ((quasiCartanMutation B A k).det : ℚ) =
+        (∏ i : K, (s i : ℚ)) * (A.det : ℚ) := by
+      calc (∏ i : K, (s i : ℚ)) * ((quasiCartanMutation B A k).det : ℚ)
+          = Rq.det * ((∏ i : K, (s i : ℚ)) * (A.det : ℚ)) * Rq.det := hdet
+        _ = (Rq.det * Rq.det) * ((∏ i : K, (s i : ℚ)) * (A.det : ℚ)) := by ring
+        _ = (∏ i : K, (s i : ℚ)) * (A.det : ℚ) := by rw [hRq_det, one_mul]
+    exact mul_left_cancel₀ hs_ne h1
+  exact Int.cast_injective hdetQ
 
 private theorem opposite_sign_of_oriented_triangle {K' : Type*} {B : Matrix K' K' ℤ}
     {s : K' → ℤ} (h : B.IsSkewSymmetrizer s)
