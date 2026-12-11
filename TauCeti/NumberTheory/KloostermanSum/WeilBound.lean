@@ -102,6 +102,13 @@ theorem norm_sum_kloostermanSum_one_mulShift_liftTrace_le {F : Type*} [Field F] 
   rw [eq_sub_of_add_eq' hcount.symm, Nat.cast_sub hQ]
   exact_mod_cast hbound
 
+/-- Every pair `(s, p)` of complex numbers is the sum and product of two complex numbers, the
+roots of `X ^ 2 - s X + p`. -/
+private theorem exists_add_eq_and_mul_eq (s p : ℂ) : ∃ x y : ℂ, x + y = s ∧ x * y = p := by
+  obtain ⟨x, hx⟩ := exists_quadratic_eq_zero one_ne_zero (IsAlgClosed.isSquare (discrim 1 (-s) p))
+  obtain ⟨y, -, h⟩ := vieta_formula_quadratic (b := s) (c := p) (x := x) (by linear_combination hx)
+  exact ⟨x, y, h⟩
+
 open scoped Classical in
 /-- If `r t` is a pair of reciprocal roots of the `L`-polynomial of `K(1, ψ_t; a, b)` for each
 `t ≠ 0` and `r 0 = 0`, then the sum of the `n`-th powers of all these roots is `O(q ^ (n / 2))`:
@@ -139,9 +146,11 @@ private theorem norm_sum_pow_add_pow_le {F : Type*} [Field F] [Fintype F] [NeZer
     exact h (by simp [hr0, zero_pow hn])
   rw [hsum, norm_neg]
   refine (norm_sum_kloostermanSum_one_mulShift_liftTrace_le hψ ha hb E).trans_eq ?_
-  rw [FiniteField.natCard_extension, Nat.cast_pow,
-    ← Real.sqrt_sq (pow_nonneg (Real.sqrt_nonneg (Nat.card F : ℝ)) n), ← pow_mul, mul_comm n 2,
-    pow_mul, Real.sq_sqrt (Nat.cast_nonneg _)]
+  -- `√(q ^ n) = √q ^ n`, since `√q ^ n * √q ^ n = q ^ n`.
+  have hsqrt : √((Nat.card F : ℝ) ^ n) = √(Nat.card F : ℝ) ^ n :=
+    (Real.sqrt_eq_iff_mul_self_eq (by positivity) (by positivity)).2
+      (by rw [← mul_pow, Real.mul_self_sqrt (Nat.cast_nonneg _)])
+  rw [FiniteField.natCard_extension, Nat.cast_pow, hsqrt]
 
 /-- **The reciprocal roots of the Kloosterman `L`-polynomial.** Let `F` be a finite field of
 characteristic different from two with `q` elements, `ψ` a nontrivial additive character and
@@ -164,11 +173,8 @@ theorem norm_eq_sqrt_card_of_add_eq_neg_kloostermanSum_one {F : Type*} [Field F]
     · subst ht1
       exact ⟨(ω₁, ω₂), fun h ↦ absurd h one_ne_zero, fun _ ↦ rfl, fun _ ↦
         ⟨by rw [AddChar.mulShift_one]; exact hadd, hmul⟩⟩
-    obtain ⟨δ, hδ⟩ := IsAlgClosed.isSquare
-      ((kloostermanSum 1 (ψ.mulShift t) a b) ^ 2 - 4 * q)
-    refine ⟨((-kloostermanSum 1 (ψ.mulShift t) a b + δ) / 2,
-      (-kloostermanSum 1 (ψ.mulShift t) a b - δ) / 2), fun h ↦ absurd h ht0,
-      fun h ↦ absurd h ht1, fun _ ↦ ⟨by ring, by linear_combination hδ / 4⟩⟩
+    obtain ⟨x, y, hxy⟩ := exists_add_eq_and_mul_eq (-kloostermanSum 1 (ψ.mulShift t) a b) q
+    exact ⟨(x, y), fun h ↦ absurd h ht0, fun h ↦ absurd h ht1, fun _ ↦ hxy⟩
   choose r hr0 hr1 hr using hroots
   -- The power-sum lemma bounds every root, and `‖ω₁‖ ‖ω₂‖ = q` forces equality.
   have hle (i : F ⊕ F) : ‖Sum.elim (fun t ↦ (r t).1) (fun t ↦ (r t).2) i‖ ≤ √q := by
@@ -206,11 +212,7 @@ theorem norm_kloostermanSum_one_le {F : Type*} [Field F] [Finite F] {ψ : AddCha
   · rw [hb, kloostermanSum_one_zero_right hψ ha]
     simpa using h1
   -- Otherwise the sum is minus the sum of two reciprocal roots of absolute value `√q`.
-  obtain ⟨δ, hδ⟩ := IsAlgClosed.isSquare ((kloostermanSum 1 ψ a b) ^ 2 - 4 * Nat.card F)
-  have hadd : (-kloostermanSum 1 ψ a b + δ) / 2 + (-kloostermanSum 1 ψ a b - δ) / 2 =
-      -kloostermanSum 1 ψ a b := by ring
-  have hmul : (-kloostermanSum 1 ψ a b + δ) / 2 * ((-kloostermanSum 1 ψ a b - δ) / 2) =
-      Nat.card F := by linear_combination hδ / 4
+  obtain ⟨ω₁, ω₂, hadd, hmul⟩ := exists_add_eq_and_mul_eq (-kloostermanSum 1 ψ a b) (Nat.card F)
   have h₁ := norm_eq_sqrt_card_of_add_eq_neg_kloostermanSum_one hψ ha hb hadd hmul
   have h₂ := norm_eq_sqrt_card_of_add_eq_neg_kloostermanSum_one hψ ha hb
     ((add_comm _ _).trans hadd) ((mul_comm _ _).trans hmul)

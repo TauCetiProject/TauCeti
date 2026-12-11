@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Real.Sqrt
 public import TauCeti.FieldTheory.Separable.Comp
 import Mathlib.Algebra.QuadraticDiscriminant
+import TauCeti.Algebra.Polynomial.Squarefree
 import TauCeti.FieldTheory.Finite.Stepanov.Kummer
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.LinearCombination
@@ -97,7 +98,7 @@ def unitMulAddDivEquivSqEqSqSubMul {Y : Type*} (a b : Fˣ) (h : Y → F) :
     (p : {p : Y × F // p.2 ^ 2 = (h p.1) ^ 2 - 4 * (a : F) * b}) :
     ((unitMulAddDivEquivSqEqSqSubMul a b h).symm p).val.2 = p.val.1 := (rfl)
 
-open Polynomial
+open _root_.Polynomial
 
 /-- The discriminant of the Artin–Schreier double cover is separable in characteristic
 different from two when `q` vanishes in the field and both pole coefficients are nonzero. -/
@@ -142,15 +143,8 @@ theorem abs_natCard_pow_sub_eq_mul_add_div_sub_le {E : Type*} [Field E] [Finite 
     rw [hf, natDegree_sub_C, natDegree_pow, natDegree_X_pow_sub_X hq1]
   -- `f` is separable, hence not a scalar multiple of a proper power.
   have hsep : f.Separable := separable_X_pow_sub_X_sq_sub_C (Units.mk0 a ha) (Units.mk0 b hb) hq
-  have hpow (c : E) (h : E[X]) (ℓ : ℕ) (hℓ : 1 < ℓ) (_ : ℓ ∣ (Nat.card E - 1).gcd 2) :
-      f ≠ C c * h ^ ℓ := by
-    intro hfc
-    have hh : IsUnit h := hsep.squarefree h <| hfc ▸
-      dvd_mul_of_dvd_right ((sq h).symm ▸ pow_dvd_pow h hℓ) _
-    have : f.natDegree ≤ 0 := hfc ▸ (natDegree_C_mul_le _ _).trans
-      ((natDegree_pow_le).trans (by rw [natDegree_eq_zero_of_isUnit hh, mul_zero]))
-    omega
-  have hkummer := abs_card_filter_pow_eq_eval_sub_le two_ne_zero hpow
+  have hkummer := abs_card_filter_pow_eq_eval_sub_le two_ne_zero fun c h ℓ hℓ _ ↦
+    hsep.squarefree.ne_C_mul_pow (by omega) c h hℓ
   -- Completing the square identifies the curve with the double cover `w² = f(y)`.
   have hcount : Nat.card {p : Eˣ × E // p.2 ^ q - p.2 = a * p.1 + b / p.1} =
       #{z : E × E | z.2 ^ 2 = f.eval z.1} := by
