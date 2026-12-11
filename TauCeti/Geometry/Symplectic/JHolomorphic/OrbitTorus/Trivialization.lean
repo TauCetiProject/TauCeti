@@ -17,6 +17,7 @@ import TauCeti.Analysis.Calculus.Bilinear
 import TauCeti.Analysis.Calculus.PeriodicDeriv
 import TauCeti.Analysis.Complex.Inner
 import TauCeti.Analysis.InnerProductSpace.SkewSymmetric.Basic
+import TauCeti.Analysis.Normed.Operator.Exponential
 import TauCeti.Analysis.SpecialFunctions.Exponential.BilinForm
 import TauCeti.Geometry.Symplectic.AlmostComplex.Frame
 import TauCeti.Geometry.Symplectic.AlmostComplex.Topology
@@ -714,24 +715,17 @@ theorem exists_unitary_frame [FiniteDimensional ℝ V] [FiniteDimensional ℝ W]
     (J.norm_map_of_commute (C := C) hCJ' (by simpa [J] using hCω)) hCJ'
   simp only [J, AlmostComplexStructure.ofContinuousLinearMap_apply] at hLJ
   -- Correct the monodromy by `R(t) = exp (-(t / d) L)`, isometries commuting with `J₀`.
-  let +nondep : NormedAlgebra ℚ (W →L[ℝ] W) := .restrictScalars ℚ ℝ _
   have hR (t : ℝ) : NormedSpace.exp ((-d⁻¹ * t) • L) ∘L J₀ =
       J₀ ∘L NormedSpace.exp ((-d⁻¹ * t) • L) :=
     (Commute.smul_left (ContinuousLinearMap.ext hLJ) _).exp_left.eq
   have hCR (t : ℝ) : C ∘L NormedSpace.exp ((-d⁻¹ * (t + d)) • L) =
       NormedSpace.exp ((-d⁻¹ * t) • L) := by
-    rw [← hexp, ← mul_def, ← NormedSpace.exp_add_of_commute ((Commute.refl L).smul_right _)]
-    congr 1
-    match_scalars
-    field_simp
-    ring
+    have hs : -d⁻¹ * t = 1 + -d⁻¹ * (t + d) := by field_simp; ring
+    rw [hs, exp_add_smul, one_smul, hexp]
   refine ⟨fun t => Φ₁ t ∘L NormedSpace.exp ((-d⁻¹ * t) • L), hΦ₁2.clm_comp
     ((NormedSpace.contDiff_exp ℝ).comp ((contDiff_const.mul contDiff_id).smul contDiff_const)),
     fun t => ?_, fun t => ?_, fun t x y => ?_, fun t => ?_⟩
-  · refine (hΦ₁ t).comp (IsInvertible.of_inverse (g := NormedSpace.exp ((d⁻¹ * t) • L)) ?_ ?_) <;>
-    · rw [← mul_def, ← NormedSpace.exp_add_of_commute
-        (((Commute.refl L).smul_left _).smul_right _), ← add_smul]
-      simp [one_def]
+  · exact (hΦ₁ t).comp ⟨((-d⁻¹ * t) • L).expEquiv, coe_expEquiv _⟩
   · rw [comp_assoc, hR t, ← comp_assoc, hK₁, comp_assoc]
   · simp only [coe_comp, Function.comp_apply, hσ₁]
     have hskew : (innerₗ W).IsSkewAdjoint ⇑((-d⁻¹ * t) • L) := fun v w ↦ by simp [hL]

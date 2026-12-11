@@ -69,8 +69,8 @@ theorem norm_map_of_commute (J : AlmostComplexStructure V) {C : V → V}
     (hCJ : ∀ v, C (J v) = J (C v)) (hCω : ∀ v w, ⟪J (C v), C w⟫ = ⟪J v, w⟫) (v : V) :
     ‖C v‖ = ‖v‖ := by
   have h := hCω (J v) v
-  rw [hCJ, apply_apply, apply_apply, inner_neg_left, inner_neg_left, neg_inj] at h
-  rw [norm_eq_sqrt_real_inner, h, ← norm_eq_sqrt_real_inner]
+  simp only [hCJ, apply_apply, inner_neg_left, neg_inj] at h
+  simpa [real_inner_self_eq_norm_sq] using h
 
 /-- For an orthogonal almost complex structure, `(v, w) ↦ ⟪J v, w⟫` is antisymmetric:
 `⟪J v, w⟫ = -⟪J w, v⟫`. -/

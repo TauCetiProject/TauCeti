@@ -394,14 +394,10 @@ theorem orthonormal_adaptedFourFrame {K : V →L[ℝ] V} (hK : ∀ v w, ⟪K v, 
   have hJ : ∀ v w, ⟪J v, J w⟫ = ⟪v, w⟫ := fun v w ↦ by simpa [J] using hK v w
   have haK : ⟪a, K a⟫ = 0 := by simpa [J] using J.inner_self_apply hJ a
   have hKa : ‖K a‖ = 1 := by simpa [J] using (J.norm_apply hJ a).trans ha
-  rw [adaptedFourFrame_def, ← TauCeti.AlmostComplexStructure.ofContinuousLinearMap_apply K hK₂ a,
-    ← TauCeti.AlmostComplexStructure.ofContinuousLinearMap_apply K hK₂
-      (‖K.complexLineResidual a c‖⁻¹ • _)]
-  exact TauCeti.AlmostComplexStructure.orthonormal_of_norm_eq_one_of_inner_eq_zero hJ ha
+  convert TauCeti.AlmostComplexStructure.orthonormal_of_norm_eq_one_of_inner_eq_zero hJ ha
     (norm_smul_inv_norm hr) (by rw [inner_smul_right, inner_complexLineResidual ha haK, mul_zero])
-    (by
-      rw [inner_smul_right, TauCeti.AlmostComplexStructure.ofContinuousLinearMap_apply]
-      exact mul_eq_zero_of_right _ (inner_apply_complexLineResidual hKa haK c))
+    (by simp [J, inner_smul_right, inner_apply_complexLineResidual hKa haK c]) using 1
+  simp [J, adaptedFourFrame_def]
 
 variable [Fact (finrank ℝ V = 4)]
 
