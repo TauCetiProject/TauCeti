@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Statistics.Spatial.Kriging.Universal
+import TauCeti.LinearAlgebra.Matrix.Symmetric
 
 /-!
 # Universal and ordinary kriging in closed form
@@ -28,6 +29,11 @@ explicit solution, given through the generalized least-squares estimate of `β`.
 * `TauCeti.transpose_mul_inv_mul_glsMatrix`, `TauCeti.transpose_mulVec_inv_mulVec_gls_residual`:
   the GLS matrix satisfies the normal equations, and its residual is orthogonal to the design
   matrix with respect to `𝐊⁻¹`.
+* `Matrix.PosDef.isUnit_det_transpose_mul_inv_mul`, `TauCeti.glsMatrix_mul_eq_one_of_posDef`:
+  for positive definite `𝐊` and `𝐅` of full column rank, `𝐅ᵀ𝐊⁻¹𝐅` is nonsingular and
+  `glsMatrix K F * F = 1`.
+* `Matrix.IsSymm.inv_transpose_mul_mul`, `TauCeti.transpose_glsMatrix`: for symmetric `𝐊⁻¹`,
+  `(𝐅ᵀ𝐊⁻¹𝐅)⁻¹` is symmetric and `(glsMatrix K F)ᵀ = 𝐊⁻¹𝐅(𝐅ᵀ𝐊⁻¹𝐅)⁻¹`.
 * `TauCeti.isBLUP_universalKriging`: for nonsingular `𝐊` and `𝐅` of full column rank, the weights
   `𝐊⁻¹𝐤 + 𝐊⁻¹𝐅(𝐅ᵀ𝐊⁻¹𝐅)⁻¹g`, with `g = f(x₀) − 𝐅ᵀ𝐊⁻¹𝐤`, give the best linear unbiased predictor;
   it equals `f(x₀)ᵀ𝐛 + 𝐤ᵀ𝐊⁻¹(𝐙 − 𝐅𝐛)`, and its mean squared error is
@@ -98,6 +104,34 @@ theorem transpose_mulVec_inv_mulVec_gls_residual {K : Matrix ι ι R} {F : Matri
   simp only [mulVec_sub, mulVec_mulVec, ← Matrix.mul_assoc,
     transpose_mul_inv_mul_glsMatrix h, sub_self]
 
+omit [DecidableEq ι] in
+/-- If `𝐀` is symmetric, then so is `(𝐅ᵀ𝐀𝐅)⁻¹`. -/
+theorem _root_.Matrix.IsSymm.inv_transpose_mul_mul {A : Matrix ι ι R} (hA : A.IsSymm)
+    (F : Matrix ι κ R) : ((Fᵀ * A * F)⁻¹).IsSymm := by
+  simpa only [transpose_transpose] using (hA.mul_mul_transpose Fᵀ).inv
+
+/-- For a symmetric `𝐊⁻¹`, the transpose of the generalized least-squares matrix is
+`𝐊⁻¹𝐅(𝐅ᵀ𝐊⁻¹𝐅)⁻¹`. -/
+theorem transpose_glsMatrix {K : Matrix ι ι R} (hK : K⁻¹.IsSymm) (F : Matrix ι κ R) :
+    (glsMatrix K F)ᵀ = K⁻¹ * F * (Fᵀ * K⁻¹ * F)⁻¹ := by
+  rw [glsMatrix_def, transpose_mul, transpose_mul, transpose_transpose, hK.eq,
+    (hK.inv_transpose_mul_mul F).eq]
+  simp only [Matrix.mul_assoc]
+
+/-- `𝐅ᵀ𝐊⁻¹𝐅` is nonsingular for a real positive definite `𝐊` and a matrix `𝐅` of full column
+rank. -/
+theorem _root_.Matrix.PosDef.isUnit_det_transpose_mul_inv_mul {K : Matrix ι ι ℝ} (hK : K.PosDef)
+    {F : Matrix ι κ ℝ} (hF : Function.Injective F.mulVec) : IsUnit (Fᵀ * K⁻¹ * F).det :=
+  (isUnit_iff_isUnit_det _).1 (by
+    simpa only [conjTranspose_eq_transpose_of_trivial] using
+      (hK.inv.conjTranspose_mul_mul_same hF).isUnit)
+
+/-- For a real positive definite `𝐊` and a matrix `𝐅` of full column rank, the generalized
+least-squares matrix is a left inverse of `𝐅`. -/
+theorem glsMatrix_mul_eq_one_of_posDef {K : Matrix ι ι ℝ} (hK : K.PosDef) {F : Matrix ι κ ℝ}
+    (hF : Function.Injective F.mulVec) : glsMatrix K F * F = 1 :=
+  glsMatrix_mul_eq_one (hK.isUnit_det_transpose_mul_inv_mul hF)
+
 end GLS
 
 variable {Ω T ι : Type*} [MeasurableSpace Ω] [Fintype ι] [DecidableEq ι] {p : ℕ}
@@ -124,14 +158,8 @@ theorem isBLUP_universalKriging (hε : IsSecondOrderField ε P) (hc : ∀ t, P[�
   intro K F k g w
   have hK' : IsUnit K.det := hK
   have hKpos : K.PosDef := posDef_obsCov_of_isUnit_det hε x hK
-  -- `𝐅ᵀ𝐊⁻¹𝐅` is positive definite, hence invertible
-  have hB : IsUnit (Fᵀ * K⁻¹ * F).det := (isUnit_iff_isUnit_det _).1 (by
-    simpa only [conjTranspose_eq_transpose_of_trivial] using
-      (hKpos.inv.conjTranspose_mul_mul_same hF).isUnit)
+  have hB : IsUnit (Fᵀ * K⁻¹ * F).det := hKpos.isUnit_det_transpose_mul_inv_mul hF
   have hKs : K⁻¹.IsSymm := hKpos.inv.isHermitian.isSymm
-  have hBt : ((Fᵀ * K⁻¹ * F)⁻¹)ᵀ = (Fᵀ * K⁻¹ * F)⁻¹ := by
-    rw [transpose_nonsing_inv, transpose_mul, transpose_mul, transpose_transpose, hKs.eq,
-      Matrix.mul_assoc]
   -- `w` solves the kriging system with the multiplier `−(𝐅ᵀ𝐊⁻¹𝐅)⁻¹g`
   have hKw : K *ᵥ w + F *ᵥ (-((Fᵀ * K⁻¹ * F)⁻¹ *ᵥ g)) = k := by
     simp only [w, mulVec_add, mulVec_mulVec, ← Matrix.mul_assoc, mul_nonsing_inv _ hK',
@@ -142,20 +170,15 @@ theorem isBLUP_universalKriging (hε : IsSecondOrderField ε P) (hc : ∀ t, P[�
       one_mulVec, g]
     abel
   refine ⟨isBLUP_of_krigingSystem x x₀ hε hc hKw hw, fun z ↦ ?_, fun β ↦ ?_⟩
-  · -- Express the weights using the transpose of the GLS matrix.
-    have hG : (glsMatrix K F)ᵀ = K⁻¹ * F * (Fᵀ * K⁻¹ * F)⁻¹ := by
-      rw [glsMatrix_def, transpose_mul, transpose_mul, hKs.eq, hBt, transpose_transpose]
-      exact (Matrix.mul_assoc _ _ _).symm
-    have hwG : w = (glsMatrix K F)ᵀ *ᵥ f x₀ +
-        (K⁻¹ - (glsMatrix K F)ᵀ * Fᵀ * K⁻¹) *ᵥ k := by
-      simp only [hG, w, g, mulVec_sub, sub_mulVec, mulVec_mulVec, Matrix.mul_assoc]
+  · -- `w = Gᵀ f(x₀) + (𝐊⁻¹(1 − 𝐅G))ᵀ 𝐤` with `G = glsMatrix K F`
+    have hwG : w = (glsMatrix K F)ᵀ *ᵥ f x₀ + (K⁻¹ * (1 - F * glsMatrix K F))ᵀ *ᵥ k := by
+      simp only [transpose_mul, transpose_sub, transpose_one, hKs.eq, transpose_glsMatrix hKs,
+        w, g, Matrix.sub_mul, Matrix.one_mul, mulVec_sub, sub_mulVec, mulVec_mulVec,
+        Matrix.mul_assoc]
       abel
-    rw [dotProduct_comm w, hwG]
-    simp only [dotProduct_add, sub_mulVec, dotProduct_sub, mulVec_mulVec,
-      dotProduct_transpose_mulVec, mulVec_sub]
-    rw [hKs.dotProduct_mulVec_comm,
-      ← dotProduct_transpose_mulVec (K⁻¹ * (F * glsMatrix K F)) z k]
-    simp only [transpose_mul, hKs.eq, Matrix.mul_assoc]
+    rw [dotProduct_comm w, hwG, dotProduct_add, dotProduct_transpose_mulVec,
+      dotProduct_transpose_mulVec]
+    simp only [← mulVec_mulVec, sub_mulVec, one_mulVec]
   · -- `wᵀ𝐤 = 𝐤ᵀ𝐊⁻¹𝐤 + qᵀ𝐅ᵀ𝐊⁻¹𝐤` with `q = (𝐅ᵀ𝐊⁻¹𝐅)⁻¹g`
     have hwk : w ⬝ᵥ k = k ⬝ᵥ (K⁻¹ *ᵥ k) +
         ((Fᵀ * K⁻¹ * F)⁻¹ *ᵥ g) ⬝ᵥ (Fᵀ *ᵥ (K⁻¹ *ᵥ k)) := by
@@ -199,12 +222,16 @@ theorem isBLUP_ordinaryKriging [Nonempty ι] (hε : IsSecondOrderField ε P)
     simp only [w, mulVec_add, mulVec_smul, mulVec_mulVec, mul_nonsing_inv _ hK', one_mulVec,
       designMatrix_mulVec]
     ext i
-    simp [one, dotProduct]
+    simp only [dotProduct, one_mul, Finset.univ_unique, Fin.default_eq_zero, Fin.isValue, mul_neg,
+      Finset.sum_neg_distrib, Finset.sum_const, Finset.card_singleton, one_smul, Pi.add_apply,
+      Pi.smul_apply, smul_eq_mul, mul_one, add_neg_cancel_right, one]
+  -- `one` is the constant vector `1`, so `one ⬝ᵥ w` is the sum of the weights
+  have hsum' : ∑ i, w i = 1 := (one_dotProduct w).symm.trans hsum
   have hw : (designMatrix (fun (_ : T) (_ : Fin 1) ↦ (1 : ℝ)) x)ᵀ *ᵥ w = fun _ ↦ 1 := by
+    rw [transpose_designMatrix_mulVec]
     ext j
-    simpa [mulVec, dotProduct, one] using hsum
-  refine ⟨isBLUP_of_krigingSystem x x₀ hε hc hKw hw, by simpa [dotProduct, one] using hsum,
-    fun β ↦ ?_⟩
+    simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, mul_one, hsum']
+  refine ⟨isBLUP_of_krigingSystem x x₀ hε hc hKw hw, hsum', fun β ↦ ?_⟩
   -- `wᵀ𝐤 = 𝐤ᵀ𝐊⁻¹𝐤 + a 𝐞ᵀ𝐊⁻¹𝐤` with `a = (1 − 𝐞ᵀ𝐊⁻¹𝐤)/(𝐞ᵀ𝐊⁻¹𝐞)`
   have hwk : w ⬝ᵥ k = k ⬝ᵥ (K⁻¹ *ᵥ k) + (1 - one ⬝ᵥ (K⁻¹ *ᵥ k)) /
       (one ⬝ᵥ (K⁻¹ *ᵥ one)) * (one ⬝ᵥ (K⁻¹ *ᵥ k)) := by
@@ -212,7 +239,8 @@ theorem isBLUP_ordinaryKriging [Nonempty ι] (hε : IsSecondOrderField ε P)
       hKs.dotProduct_mulVec_comm (x := k) (y := one)]
   have hμ : (fun _ : Fin 1 ↦ -((1 - one ⬝ᵥ (K⁻¹ *ᵥ k)) / (one ⬝ᵥ (K⁻¹ *ᵥ one)))) ⬝ᵥ
       (fun _ ↦ (1 : ℝ)) = -((1 - one ⬝ᵥ (K⁻¹ *ᵥ k)) / (one ⬝ᵥ (K⁻¹ *ᵥ one))) := by
-    simp [dotProduct]
+    simp only [dotProduct, Finset.univ_unique, Fin.default_eq_zero, Fin.isValue, mul_one,
+      Finset.sum_neg_distrib, Finset.sum_const, Finset.card_singleton, one_smul]
   rw [ukMSE_eq_of_krigingSystem x x₀ hε hc hKw hw β, hwk, hμ]
   field_simp
   ring

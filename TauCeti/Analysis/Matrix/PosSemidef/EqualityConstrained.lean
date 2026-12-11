@@ -129,9 +129,10 @@ theorem det_borderedMatrix_ne_zero_iff [DecidableEq ι] [DecidableEq κ] (hK : K
     (F : Matrix ι κ ℝ) :
     (fromBlocks K F Fᵀ 0).det ≠ 0 ↔
       Function.Injective F.mulVec ∧ ∀ v, K *ᵥ v = 0 → Fᵀ *ᵥ v = 0 → v = 0 := by
-  rw [← isUnit_iff_ne_zero, ← isUnit_iff_isUnit_det, ← mulVec_injective_iff_isUnit,
-    ← coe_mulVecLin, ← coe_mulVecLin, ← LinearMap.ker_eq_bot, ← LinearMap.ker_eq_bot,
-    ker_mulVecLin_eq_bot_iff, ker_mulVecLin_eq_bot_iff]
+  rw [← isUnit_iff_ne_zero, ← isUnit_iff_isUnit_det, ← mulVec_injective_iff_isUnit]
+  -- injectivity of `mulVec` is a trivial kernel of the linear map `mulVecLin`
+  simp only [← coe_mulVecLin, injective_iff_map_eq_zero]
+  simp only [coe_mulVecLin]
   constructor
   · intro h
     refine ⟨fun m hm ↦ ?_, fun u hu hFu ↦ ?_⟩

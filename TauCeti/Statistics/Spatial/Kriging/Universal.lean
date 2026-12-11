@@ -37,6 +37,7 @@ covariances with `ε(x₀)`.
   `𝐅ᵀw = f(x₀)`; `TauCeti.isUnbiasedPredictor_iff_of_integrable` is the same statement for an
   integrable centred residual field, and `TauCeti.exists_isUnbiasedPredictor_iff` says that an
   unbiased predictor exists if and only if `f(x₀)` lies in the column space of `𝐅ᵀ`.
+* `TauCeti.transpose_designMatrix_mulVec`: `𝐅ᵀw = ∑ wᵢ f(xᵢ)`.
 * `TauCeti.ukMSE_eq_affineMSE_of_transpose_designMatrix_mulVec_eq`: for weights with
   `𝐅ᵀw = f(x₀)` the mean squared error does not depend on `β`.
 * `TauCeti.isBLUP_iff`: `w` gives a best linear unbiased predictor if and only if the bordered
@@ -108,6 +109,14 @@ theorem transpose_designMatrix_mulVec_dotProduct [Fintype ι] (f : T → Fin p �
     (w : ι → ℝ) (β : Fin p → ℝ) :
     ((designMatrix f x)ᵀ *ᵥ w) ⬝ᵥ β = ∑ i, w i * (f (x i) ⬝ᵥ β) := by
   rw [dotProduct_comm, dotProduct_transpose_mulVec, designMatrix_mulVec, dotProduct]
+
+/-- `𝐅ᵀw = ∑ wᵢ f(xᵢ)`: the transposed design matrix sends weights to the weighted sum of the
+regressor values at the sites. -/
+theorem transpose_designMatrix_mulVec [Fintype ι] (f : T → Fin p → ℝ) (x : ι → T) (w : ι → ℝ) :
+    (designMatrix f x)ᵀ *ᵥ w = ∑ i, w i • f (x i) := by
+  rw [mulVec_transpose]
+  ext j
+  simp only [vecMul, dotProduct, designMatrix_apply, Finset.sum_apply, Pi.smul_apply, smul_eq_mul]
 
 end Design
 
