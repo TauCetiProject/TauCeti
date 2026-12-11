@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Symplectic.Hamiltonian.EquivariantMomentMap.Pullback
 public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.LinearNormalForm
 public import TauCeti.Geometry.Symplectic.Manifold.RelativeMoser.Orbit
-import TauCeti.Geometry.Lie.Representation
 import TauCeti.Geometry.Manifold.GroupAction.EquivariantSlice
 import TauCeti.Topology.Algebra.ConstMulAction
 
@@ -39,9 +38,8 @@ over the faces of the moment polytope of a symplectic toric manifold. The proof 
   (`TauCeti.SmoothTwoForm.exists_equivariant_partialDiffeomorph_mfderiv_eq`), built from a linear
   slice at `x₁` as in the tubular comparison of orbits. Here `K` is a compact Lie group by Cartan's
   closed-subgroup theorem, and the linear slice is a `K`-invariant complement `V` of the orbit
-  tangent space (`TauCeti.exists_isCompl_orbitTangent_contRepresentation_of_isCompact_stabilizer`),
-  on which `K` acts smoothly since continuous representations of Lie groups are smooth
-  (`ContRepresentation.contMDiff_apply`).
+  tangent space, on which `K` acts smoothly by the tangent representation
+  (`TauCeti.exists_contMDiffSMul_isCompl_orbitTangent_of_isCompact_stabilizer`).
 * **Matching the moment maps.** `μ₂ ∘ Φ` and `μ₁` are equivariant moment maps of the same action
   for `σ₁` which agree at `x₁`, so `Φ` restricts to an invariant neighbourhood of the orbit of
   `x₁` on which they agree
@@ -132,12 +130,10 @@ theorem exists_partialDiffeomorph_apply_eq_of_symplecticSlice
   have : ContMDiffSMul 𝓘(ℝ, (Lie.lieSubalgebraOfSubgroup (I := I) K).toSubmodule) I ∞ K G :=
     d.contMDiffSMul
   -- The linear slice: a `K`-invariant complement `V` of the orbit tangent space, on which `K` acts
-  -- smoothly and linearly by the restricted tangent representation `ρV`.
-  obtain ⟨V, ρV, hρV, hVc, hρVk⟩ :=
-    exists_isCompl_orbitTangent_contRepresentation_of_isCompact_stabilizer (I' := I₁) I hx
-  let _ : DistribMulAction K V := DistribMulAction.compHom V ρV.toMonoidHom
-  have : ContMDiffSMul 𝓘(ℝ, (Lie.lieSubalgebraOfSubgroup (I := I) K).toSubmodule) 𝓘(ℝ, V) ∞
-      K V := ⟨ρV.contMDiff_apply hρV⟩
+  -- smoothly and linearly by the restricted tangent representation.
+  obtain ⟨V, _, _, hVc, hVK⟩ :=
+    exists_contMDiffSMul_isCompl_orbitTangent_of_isCompact_stabilizer (I' := I₁) I hx
+      (F := (Lie.lieSubalgebraOfSubgroup (I := I) K).toSubmodule)
   -- The linear comparison of the tangent spaces.
   obtain ⟨A, hA, hAG, hAK⟩ := hσ₁.exists_continuousLinearEquiv_of_symplecticSlice
     (fun g _ ↦ hG₁ g) (hμ₁.momentCocycle_eq_zero x₁) hx hσ₂ (fun g _ ↦ hG₂ g)
@@ -147,7 +143,7 @@ theorem exists_partialDiffeomorph_apply_eq_of_symplecticSlice
   obtain ⟨Ψ, hΨx, hΨx₁, hΨG, hΨσ, -⟩ := exists_equivariant_partialDiffeomorph_mfderiv_eq
     (F := (Lie.lieSubalgebraOfSubgroup (I := I) K).toSubmodule) hσ₁c hσ₂c hG₁ hG₂
     (hσ₁.nondegenerate_bilinFormAt x₁) rfl (congrArg _ hstab) V.subtypeL
-    Subtype.val_injective ((Submodule.range_subtype V).symm ▸ hVc) (fun k z ↦ hρVk k z) A
+    Subtype.val_injective hVc hVK A
     (fun k v ↦ hAK k k.property v) hAG hA
   -- Restrict to where the moment maps agree.
   obtain ⟨Φ, hΦ0, hΦ, hΦs, hΦG, hΦμ⟩ :=
