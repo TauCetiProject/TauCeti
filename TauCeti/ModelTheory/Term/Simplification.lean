@@ -104,11 +104,8 @@ theorem eq_or_rel_of_embeds_toPlaneTree [IsTrans (L.Term α) r] (hmono : IsMonot
           PlaneTree.children_node] at hl hc
         obtain ⟨rfl, hg⟩ := hl
         cases eq_of_heq hg
-        obtain ⟨l, hl, hsl⟩ := List.sublistForall₂_iff.1 hc
-        obtain ⟨us, hus, rfl⟩ := List.forall₂_ofFn_left_iff.1 hl
-        have hut := List.ofFn_injective (hsl.eq_of_length (by simp))
-        subst hut
-        exact hmono.func_eq_or_rel _ fun i => ih i (hus i)
+        have hf := (List.forall₂_iff_get.1 (hc.forall₂_of_length_le (by simp))).2
+        exact hmono.func_eq_or_rel _ fun i => ih i (by simpa using hf i (by simp) (by simp))
 
 /-- **Dershowitz's theorem.** Over finitely many function symbols and finitely many variables, a
 strict order on terms that is monotone and has the subterm property is well-founded. -/
