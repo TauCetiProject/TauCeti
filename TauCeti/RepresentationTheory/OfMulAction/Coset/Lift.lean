@@ -11,6 +11,7 @@ public import Mathlib.RepresentationTheory.Invariants
 public import Mathlib.RepresentationTheory.Stabilizer
 public import TauCeti.RepresentationTheory.WeightSpace
 import TauCeti.Algebra.MonoidAlgebra.Basis
+import TauCeti.RepresentationTheory.OfMulAction
 import TauCeti.RepresentationTheory.Stabilizer
 
 /-!
@@ -29,8 +30,6 @@ a vector `v` of a representation `ρ` fixed by `U`, there is a unique intertwini
 * `Representation.ofMulActionQuotientMapEquiv ρ U`: over a commutative ring, the linear
   equivalence between intertwining maps `A[G ⧸ U] → V` and the `U`-invariant vectors of `V`,
   given by evaluation at the coset `U` and inverted by `Representation.cosetLift`.
-* `Representation.invariantsSingleOne A U`: over a commutative ring, the basis vector of the coset
-  `U` in `A[G ⧸ U]` as a `U`-invariant vector.
 
 ## Main results
 
@@ -40,9 +39,8 @@ a vector `v` of a representation `ρ` fixed by `U`, there is a unique intertwini
   `A[G ⧸ U]` is fixed by `U`.
 * `Representation.single_one_mem_weightSpace_ofMulAction`: over a commutative semiring, the basis
   vector of the coset `U` in `A[G ⧸ U]` lies in the `U`-fixed vectors.
-* `MonoidAlgebra.coeff_asAlgebraHom_ofMulAction_single`: `a ∈ A[G]` sends the basis vector of `x`
-  in `A[X]` to `∑_g a(g) [g • x]`; at the coset `U` in `A[G ⧸ U]` this is the coset function of `a`
-  (`MonoidAlgebra.coeff_asAlgebraHom_ofMulAction_single_one`).
+* `MonoidAlgebra.coeff_asAlgebraHom_ofMulAction_single_one`: `a ∈ A[G]` sends the basis vector of
+  the coset `U` in `A[G ⧸ U]` to the coset function `∑_g a(g) [g U]` of `a`.
 * `Representation.IntertwiningMap.eq_cosetLift`: every intertwining map out of `A[G ⧸ U]` is a
   `cosetLift`.
 -/
@@ -53,30 +51,13 @@ open scoped MonoidAlgebra
 
 namespace Representation
 
-section MulAction
-
-variable {A G X : Type*} [CommSemiring A] [Monoid G] [MulAction G X]
-
-/-- On the permutation representation of `G` on `A[X]`, `a = ∑_g a(g) g ∈ A[G]` sends the basis
-vector of `x` to `∑_g a(g) [g • x]`. -/
-theorem _root_.MonoidAlgebra.coeff_asAlgebraHom_ofMulAction_single (a : MonoidAlgebra A G)
-    (x : X) :
-    ((ofMulAction A G X).asAlgebraHom a (MonoidAlgebra.single x 1)).coeff =
-      Finsupp.mapDomain (· • x) a.coeff := by
-  induction a using MonoidAlgebra.induction_linear with
-  | zero => simp
-  | add a b ha hb => simp [ha, hb, Finsupp.mapDomain_add]
-  | single g c => simp [asAlgebraHom_single, Finsupp.mapDomain_single, ofMulAction_single]
-
-end MulAction
-
 /-- On the permutation representation of `G` on `A[G ⧸ U]`, `a ∈ A[G]` sends the basis vector of
 the coset `U` to its coset function `∑_g a(g) [g U]`. -/
 theorem _root_.MonoidAlgebra.coeff_asAlgebraHom_ofMulAction_single_one {A G : Type*}
-    [CommSemiring A] [Group G] (U : Subgroup G) (a : MonoidAlgebra A G) :
+    [CommSemiring A] [Group G] (a : MonoidAlgebra A G) (U : Subgroup G) :
     ((ofMulAction A G (G ⧸ U)).asAlgebraHom a (MonoidAlgebra.single ((1 : G) : G ⧸ U) 1)).coeff =
       Finsupp.mapDomain (QuotientGroup.mk : G → G ⧸ U) a.coeff := by
-  rw [MonoidAlgebra.coeff_asAlgebraHom_ofMulAction_single]
+  rw [MonoidAlgebra.coeff_asAlgebraHom_ofMulAction_single, one_smul]
   congr 1
   funext g
   simp [MulAction.Quotient.smul_mk]
@@ -159,20 +140,6 @@ end CommSemiring
 section CommRing
 
 variable {A G V : Type*} [CommRing A] [Group G] [AddCommGroup V] [Module A V]
-
-variable (A) in
-/-- The basis vector of the coset `U` in `A[G ⧸ U]`, as a `U`-invariant vector. -/
-noncomputable def invariantsSingleOne (U : Subgroup G) :
-    invariants ((ofMulAction A G (G ⧸ U)).comp U.subtype) :=
-  ⟨MonoidAlgebra.single ((1 : G) : G ⧸ U) 1,
-    fun u ↦ le_stabilizer_ofMulAction_single_one A U u.property⟩
-
-variable (A) in
-@[simp]
-theorem coe_invariantsSingleOne (U : Subgroup G) :
-    (invariantsSingleOne A U : MonoidAlgebra A (G ⧸ U)) =
-      MonoidAlgebra.single ((1 : G) : G ⧸ U) 1 :=
-  (rfl)
 
 variable (ρ : Representation A G V) (U : Subgroup G)
 

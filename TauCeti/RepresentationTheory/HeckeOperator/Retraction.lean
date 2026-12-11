@@ -9,7 +9,6 @@ public import Mathlib.Algebra.MonoidAlgebra.Basic
 public import TauCeti.RepresentationTheory.FunLeft
 public import TauCeti.RepresentationTheory.HeckeOperator
 import TauCeti.GroupTheory.Coset.Basic
-import TauCeti.RepresentationTheory.Coset
 
 /-!
 # Group-algebra realization and retraction stability of Hecke operators
