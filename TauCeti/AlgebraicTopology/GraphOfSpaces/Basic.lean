@@ -78,17 +78,18 @@ theorem ω_rev_edgeCast (e : Γ.E) (p : X.edgeSpace (Γ.toGeomEdge e)) :
       cast (congrArg X.vertexSpace (Γ.tgt_rev e).symm) (X.α e p) := by
   rw [X.α_apply, cast_cast, cast_eq]
 
+private theorem dependent_apply_heq {ι : Sort*} {F G : ι → Sort*} (f : ∀ i, F i → G i)
+    {i j : ι} (h : i = j) {p : F i} {q : F j} (hpq : p ≍ q) : f i p ≍ f j q := by
+  subst h
+  rw [eq_of_heq hpq]
+
 /-- The source attaching map of a reversed dart is the terminal attaching map of the dart,
 with the edge spaces identified by reversal. -/
 @[simp] theorem α_rev_edgeCast (e : Γ.E) (p : X.edgeSpace (Γ.toGeomEdge e)) :
     X.α (Γ.rev e) (X.edgeCast e p) = X.ω e p := by
-  have transport (d : Γ.E) (h : d = e) (q : X.edgeSpace (Γ.toGeomEdge d))
-      (hq : q ≍ p) : X.ω d q ≍ X.ω e p := by
-    subst h
-    rw [eq_of_heq hq]
   simp only [α_apply, edgeCast_apply, cast_cast]
   exact eq_of_heq ((cast_heq _ _).trans
-    (transport _ (Γ.rev_rev e) _ (cast_heq _ _)))
+    (dependent_apply_heq (fun d q => X.ω d q) (Γ.rev_rev e) (cast_heq _ _)))
 
 variable {X} {Y : GraphOfSpaces.{u, v, w', x'} Γ} {Z : GraphOfSpaces.{u, v, w'', x''} Γ}
 
@@ -109,23 +110,15 @@ namespace Hom
 /-- A morphism commutes with the identification of the edge space under reversal. -/
 theorem map_edgeCast (f : Hom X Y) (e : Γ.E) (p : X.edgeSpace (Γ.toGeomEdge e)) :
     f.edgeMap _ (X.edgeCast e p) = Y.edgeCast e (f.edgeMap _ p) := by
-  have transport {i j : Γ.GeomEdge} (h : i = j) (q : X.edgeSpace i) :
-      f.edgeMap j (cast (congrArg X.edgeSpace h) q) =
-        cast (congrArg Y.edgeSpace h) (f.edgeMap i q) := by
-    subst h
-    rfl
-  simpa only [edgeCast_apply] using transport (Γ.toGeomEdge_rev e).symm p
+  simp only [edgeCast_apply, eq_cast_iff_heq]
+  exact dependent_apply_heq (fun y q => f.edgeMap y q) (Γ.toGeomEdge_rev e) (cast_heq _ _)
 
 /-- A morphism also commutes with the source attaching maps. -/
 theorem map_α (f : Hom X Y) (e : Γ.E) (p : X.edgeSpace (Γ.toGeomEdge e)) :
     f.vertexMap (Γ.src e) (X.α e p) = Y.α e (f.edgeMap (Γ.toGeomEdge e) p) := by
-  have transport {i j : Γ.V} (h : i = j) (q : X.vertexSpace i) :
-      f.vertexMap j (cast (congrArg X.vertexSpace h) q) =
-        cast (congrArg Y.vertexSpace h) (f.vertexMap i q) := by
-    subst h
-    rfl
   rw [X.α_apply, Y.α_apply, ← f.map_edgeCast, ← f.map_ω]
-  exact transport (Γ.tgt_rev e) _
+  exact eq_cast_iff_heq.mpr
+    (dependent_apply_heq (fun v q => f.vertexMap v q) (Γ.tgt_rev e).symm (cast_heq _ _))
 
 /-- The identity morphism of a graph of spaces. -/
 def id (X : GraphOfSpaces.{u, v, w, x} Γ) : Hom X X where
@@ -182,10 +175,11 @@ indexed by its image in the original graph. -/
     (p : (X.restrict S hS).edgeSpace ((Γ.restrict S hS).toGeomEdge e)) :
     (X.restrict S hS).α e p = X.α e.val (Homeomorph.cast X.edgeSpace
       (SerreGraph.GeomEdge.lift_toGeomEdge _ _ _ e) p) := by
-  rw [α_apply, edgeCast_apply, restrict_ω_apply, Homeomorph.cast_apply,
-    α_apply, edgeCast_apply, Homeomorph.cast_apply, cast_cast, cast_cast]
-  -- The transports on both sides compare the same fibers after forgetting the dart subtype.
-  rfl
+  simp only [α_apply, edgeCast_apply, restrict_ω_apply, Homeomorph.cast_apply, cast_cast]
+  apply congrArg (cast (congrArg X.vertexSpace (Γ.tgt_rev e.val)))
+  apply congrArg (X.ω (Γ.rev e.val))
+  rewrite [edgeCast_apply, cast_cast]
+  exact eq_of_heq ((cast_heq _ _).trans (cast_heq _ _).symm)
 
 /-- The graph with a one-point space at every vertex and geometric edge. -/
 @[expose, instance_reducible] def points (Γ : SerreGraph.{u, v}) :
@@ -228,13 +222,18 @@ variable (f : C(C₀, A)) (g : C(C₀, B))
 
 @[simp] theorem segment_ω_true : (segment f g).ω true = f := (rfl)
 
+/-- Reversing a segment dart acts trivially on the common edge space. -/
+@[simp] theorem segment_edgeCast_apply (e : SerreGraph.segment.E) (p : C₀) :
+    (segment f g).edgeCast e p = p := by
+  rw [edgeCast_apply, cast_eq]
+
 @[simp] theorem segment_α_false : (segment f g).α false = f := by
-  exact ContinuousMap.ext fun p => ((segment f g).α_apply false p).trans
-    (congrArg f ((segment f g).edgeCast_apply false p))
+  refine ContinuousMap.ext fun p => ((segment f g).α_apply false p).trans ?_
+  exact (cast_eq _ _).trans (congrArg f (segment_edgeCast_apply f g false p))
 
 @[simp] theorem segment_α_true : (segment f g).α true = g := by
-  exact ContinuousMap.ext fun p => ((segment f g).α_apply true p).trans
-    (congrArg g ((segment f g).edgeCast_apply true p))
+  refine ContinuousMap.ext fun p => ((segment f g).α_apply true p).trans ?_
+  exact (cast_eq _ _).trans (congrArg g (segment_edgeCast_apply f g true p))
 
 /-- The one-loop graph whose positive dart `((), true)` attaches by `f` at zero and `g` at one. -/
 @[expose, instance_reducible] def loop (f g : C(C₀, A)) :
@@ -251,13 +250,18 @@ variable (g' : C(C₀, A))
 
 @[simp] theorem loop_ω_false : (loop f g').ω ((), false) = f := (rfl)
 
+/-- Reversing a loop dart acts trivially on the common edge space. -/
+@[simp] theorem loop_edgeCast_apply (e : (SerreGraph.rose Unit).E) (p : C₀) :
+    (loop f g').edgeCast e p = p := by
+  rw [edgeCast_apply, cast_eq]
+
 @[simp] theorem loop_α_true : (loop f g').α ((), true) = f := by
-  exact ContinuousMap.ext fun p => ((loop f g').α_apply ((), true) p).trans
-    (congrArg f ((loop f g').edgeCast_apply ((), true) p))
+  refine ContinuousMap.ext fun p => ((loop f g').α_apply ((), true) p).trans ?_
+  exact (cast_eq _ _).trans (congrArg f (loop_edgeCast_apply f g' ((), true) p))
 
 @[simp] theorem loop_α_false : (loop f g').α ((), false) = g' := by
-  exact ContinuousMap.ext fun p => ((loop f g').α_apply ((), false) p).trans
-    (congrArg g' ((loop f g').edgeCast_apply ((), false) p))
+  refine ContinuousMap.ext fun p => ((loop f g').α_apply ((), false) p).trans ?_
+  exact (cast_eq _ _).trans (congrArg g' (loop_edgeCast_apply f g' ((), false) p))
 
 end OneEdge
 

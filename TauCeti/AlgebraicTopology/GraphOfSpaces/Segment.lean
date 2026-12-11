@@ -31,6 +31,23 @@ variable {A B : Type u} {C₀ : Type v}
   [TopologicalSpace A] [TopologicalSpace B] [TopologicalSpace C₀]
   (f : C(C₀, A)) (g : C(C₀, B))
 
+@[simp] theorem segment_cylinder_false_zero (p : C₀) :
+    (segment f g).cylinder false (p, 0) = (segment f g).vertexIncl false (f p) :=
+  ((segment f g).cylinder_zero false p).trans
+    (congrArg ((segment f g).vertexIncl false) (DFunLike.congr_fun (segment_α_false f g) p))
+
+@[simp] theorem segment_cylinder_false_one (p : C₀) :
+    (segment f g).cylinder false (p, 1) = (segment f g).vertexIncl true (g p) :=
+  ((segment f g).cylinder_one false p).trans
+    (congrArg ((segment f g).vertexIncl true) (DFunLike.congr_fun (segment_ω_false f g) p))
+
+/-- The reverse cylinder is the forward cylinder with its interval parameter reversed. -/
+@[simp] theorem segment_cylinder_true (p : C₀ × I) :
+    (segment f g).cylinder true p = (segment f g).cylinder false (p.1, σ p.2) := by
+  have h := (segment f g).cylinder_rev true p.1 p.2
+  exact h.symm.trans (congrArg ((segment f g).cylinder false)
+    (congrArg (fun q => (q, σ p.2)) (segment_edgeCast_apply f g true p.1)))
+
 /-- The map from the mapping cylinder of `g` into the total space, carrying the free end
 to its image under `f` in the first vertex space. -/
 noncomputable def segmentMappingCylinderMap : C(MappingCylinder g, (segment f g).TotalSpace) :=
@@ -58,24 +75,22 @@ def segmentSpanLeft : TopCat.of (ULift.{u} C₀) ⟶ TopCat.of (ULift.{v} A) :=
   TopCat.ofHom (Homeomorph.ulift.symm.toContinuousMap.comp
     (f.comp Homeomorph.ulift.toContinuousMap))
 
+@[simp↓] theorem segmentSpanLeft_apply (p : C₀) :
+    segmentSpanLeft f (ULift.up p) = ULift.up (f p) := (rfl)
+
 /-- The free-end inclusion into the mapping cylinder in the segment span, with domain lifted
 to the universe of the cylinder. -/
 noncomputable def segmentSpanRight : TopCat.of (ULift.{u} C₀) ⟶ TopCat.of (MappingCylinder g) :=
   TopCat.ofHom ((MappingCylinder.incl g).comp Homeomorph.ulift.toContinuousMap)
 
-private theorem segment_edgeCast_apply (e : SerreGraph.segment.E) (p : C₀) :
-    (segment f g).edgeCast e p = p :=
-  (segment f g).edgeCast_apply e p
-
-private theorem segment_cylinder_true (p : C₀ × I) :
-    (segment f g).cylinder true p = (segment f g).cylinder false (p.1, σ p.2) := by
-  have h := (segment f g).cylinder_rev true p.1 p.2
-  exact h.symm.trans (congrArg ((segment f g).cylinder false)
-    (congrArg (fun q => (q, σ p.2)) (segment_edgeCast_apply f g true p.1)))
+@[simp↓] theorem segmentSpanRight_apply (p : C₀) :
+    segmentSpanRight g (ULift.up p) = MappingCylinder.incl g p := (rfl)
 
 variable {D : Type w} [TopologicalSpace D]
 
-private def segmentLift (a : C(A, D)) (b : C(B, D)) (k : C(C₀ × I, D))
+/-- A continuous map out of the double mapping cylinder determined by maps on the two
+vertex spaces and a cylinder map agreeing with them at both endpoints. -/
+def segmentLift (a : C(A, D)) (b : C(B, D)) (k : C(C₀ × I, D))
     (h₀ : ∀ p, k (p, 0) = a (f p)) (h₁ : ∀ p, k (p, 1) = b (g p)) :
     C((segment f g).TotalSpace, D) := by
   let vertices : ∀ v, C((segment f g).vertexSpace v, D)
@@ -101,20 +116,26 @@ private def segmentLift (a : C(A, D)) (b : C(B, D)) (k : C(C₀ × I, D))
     · exact congrArg k (Prod.ext (segment_edgeCast_apply f g false p) (symm_symm t))
     · exact congrArg k (Prod.ext (segment_edgeCast_apply f g true p) rfl)
 
-private theorem segmentLift_vertex_false (a : C(A, D)) (b : C(B, D)) (k : C(C₀ × I, D))
+@[simp] theorem segmentLift_vertex_false (a : C(A, D)) (b : C(B, D)) (k : C(C₀ × I, D))
     (h₀ : ∀ p, k (p, 0) = a (f p)) (h₁ : ∀ p, k (p, 1) = b (g p)) (p : A) :
     segmentLift f g a b k h₀ h₁ ((segment f g).vertexIncl false p) = a p :=
   TotalSpace.lift_vertexIncl ..
 
-private theorem segmentLift_vertex_true (a : C(A, D)) (b : C(B, D)) (k : C(C₀ × I, D))
+@[simp] theorem segmentLift_vertex_true (a : C(A, D)) (b : C(B, D)) (k : C(C₀ × I, D))
     (h₀ : ∀ p, k (p, 0) = a (f p)) (h₁ : ∀ p, k (p, 1) = b (g p)) (p : B) :
     segmentLift f g a b k h₀ h₁ ((segment f g).vertexIncl true p) = b p :=
   TotalSpace.lift_vertexIncl ..
 
-private theorem segmentLift_cylinder_false (a : C(A, D)) (b : C(B, D)) (k : C(C₀ × I, D))
+@[simp] theorem segmentLift_cylinder_false (a : C(A, D)) (b : C(B, D)) (k : C(C₀ × I, D))
     (h₀ : ∀ p, k (p, 0) = a (f p)) (h₁ : ∀ p, k (p, 1) = b (g p)) (p : C₀ × I) :
     segmentLift f g a b k h₀ h₁ ((segment f g).cylinder false p) = k p :=
   TotalSpace.lift_cylinder ..
+
+@[simp↓] theorem segmentLift_cylinder_true (a : C(A, D)) (b : C(B, D)) (k : C(C₀ × I, D))
+    (h₀ : ∀ p, k (p, 0) = a (f p)) (h₁ : ∀ p, k (p, 1) = b (g p)) (p : C₀ × I) :
+    segmentLift f g a b k h₀ h₁ ((segment f g).cylinder true p) = k (p.1, σ p.2) :=
+  (congrArg (segmentLift f g a b k h₀ h₁) (segment_cylinder_true f g p)).trans
+    (segmentLift_cylinder_false f g a b k h₀ h₁ _)
 
 private noncomputable def segmentDesc
     (s : PushoutCocone (segmentSpanLeft f) (segmentSpanRight g)) :

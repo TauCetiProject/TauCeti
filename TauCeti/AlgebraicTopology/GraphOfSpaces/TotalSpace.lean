@@ -109,23 +109,6 @@ theorem cylinder_rev (e : Γ.E) (p : X.edgeSpace (Γ.toGeomEdge e)) (t : I) :
     X.cylinder (Γ.rev e) (X.edgeCast e p, σ t) = X.cylinder e (p, t) :=
   (Quot.sound (.rev e p t)).symm
 
-section Segment
-
-variable {A B : Type w} {C₀ : Type x} [TopologicalSpace A] [TopologicalSpace B]
-  [TopologicalSpace C₀] (f : C(C₀, A)) (g : C(C₀, B))
-
-@[simp] theorem segment_cylinder_false_zero (p : C₀) :
-    (segment f g).cylinder false (p, 0) = (segment f g).vertexIncl false (f p) :=
-  ((segment f g).cylinder_zero false p).trans
-    (congrArg ((segment f g).vertexIncl false) (DFunLike.congr_fun (segment_α_false f g) p))
-
-@[simp] theorem segment_cylinder_false_one (p : C₀) :
-    (segment f g).cylinder false (p, 1) = (segment f g).vertexIncl true (g p) :=
-  ((segment f g).cylinder_one false p).trans
-    (congrArg ((segment f g).vertexIncl true) (DFunLike.congr_fun (segment_ω_false f g) p))
-
-end Segment
-
 section Identifications
 
 /-- The parameter of a dart cylinder in the direction of the chosen dart of its edge. -/
@@ -155,8 +138,7 @@ private theorem normalize_rev (e : Γ.E) (p : X.edgeSpace (Γ.toGeomEdge e)) (t 
   by_cases h₁ : t = 1
   · subst t
     simp only [normalize, symm_one, one_ne_zero, ite_false, ite_true, X.α_rev_edgeCast]
-    -- The target of a dart is defined as the source of its reverse.
-    rfl
+    exact congrArg Sum.inl (Sigma.ext (Γ.src_rev e) HEq.rfl)
   have hσ₀ : σ t ≠ 0 := by simpa using (symm_bijective.injective.ne h₁)
   have hσ₁ : σ t ≠ 1 := by simpa using (symm_bijective.injective.ne h₀)
   have ht : orientedTime (Γ.rev e) (σ t) = orientedTime e t := by
@@ -165,12 +147,10 @@ private theorem normalize_rev (e : Γ.E) (p : X.edgeSpace (Γ.toGeomEdge e)) (t 
     · simp [orientedTime, h, Γ.rev_ne e]
   simp only [normalize, h₀, h₁, hσ₀, hσ₁, ite_false, ht]
   apply congrArg Sum.inr
-  apply Sigma.ext (Γ.toGeomEdge_rev e)
-  have transport {i j : Γ.GeomEdge} (h : i = j) (q : X.edgeSpace i) (s : I) :
-      (cast (congrArg X.edgeSpace h) q, s) ≍ (q, s) := by
-    subst h
-    rfl
-  exact X.edgeCast_apply e p ▸ transport (Γ.toGeomEdge_rev e).symm p (orientedTime e t)
+  have hp : (⟨_, X.edgeCast e p⟩ : Σ y, X.edgeSpace y) = ⟨_, p⟩ :=
+    Sigma.ext (Γ.toGeomEdge_rev e) (X.edgeCast_apply e p ▸ cast_heq _ _)
+  exact congrArg (Sigma.map (β₂ := fun y => X.edgeSpace y × I) id
+    (fun _ q => (q, orientedTime e t))) hp
 
 private theorem normalize_eq_of_quotientMap_eq {a b : X.TotalPre}
     (h : TotalSpace.quotientMap X a = TotalSpace.quotientMap X b) :
