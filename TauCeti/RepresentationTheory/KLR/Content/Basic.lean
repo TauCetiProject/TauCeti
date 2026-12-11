@@ -8,6 +8,7 @@ module
 public import TauCeti.RepresentationTheory.KLR.Relabel.Basic
 public import TauCeti.RingTheory.Idempotents.Combination
 public import TauCeti.RingTheory.Idempotents.Corner.Basic
+public import TauCeti.Data.Finsupp.EmbDomain
 public import Mathlib.Data.Finsupp.Multiset
 public import Mathlib.Data.Finsupp.Weight
 
@@ -123,9 +124,7 @@ theorem exists_comp_eq_of_content_eq_embDomain (f : J ↪ I) {i : Fin n → I} {
     have hmem : i r ∈ (ν.embDomain f).support := by
       rw [← h, support_content]
       exact Finset.mem_image_of_mem i (Finset.mem_univ r)
-    rw [Finsupp.support_embDomain, Finset.mem_map] at hmem
-    obtain ⟨a, -, ha⟩ := hmem
-    exact ⟨a, ha⟩
+    exact Finsupp.exists_eq_of_mem_support_embDomain hmem
   choose j hj using hr
   have hfj : f ∘ j = i := funext hj
   refine ⟨j, hfj, Finsupp.embDomain_injective f ?_⟩
