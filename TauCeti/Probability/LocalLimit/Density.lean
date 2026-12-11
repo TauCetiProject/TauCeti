@@ -148,12 +148,13 @@ private theorem integrable_pow_comp_div {χ : ℝ → ℂ} (hχ : Continuous χ)
 real, and let `|φ|^ν` be integrable for the characteristic function `φ` of `X 0`. Then for every
 `m` and every `n ≥ ν` the law of `(√n)⁻¹ (X 0 + ⋯ + X (n - 1) - n m)` is `volume.withDensity` of
 its inversion density `charFunDensity`. -/
-theorem localLimit_density_eq_withDensity [IsProbabilityMeasure P] (X : ℕ → Ω → ℝ)
+theorem localLimit_density_eq_withDensity (X : ℕ → Ω → ℝ)
     (hindep : iIndepFun X P) (hident : ∀ i, IdentDistrib (X i) (X 0) P P) {ν : ℕ}
     (hν : Integrable fun t ↦ ‖charFun (P.map (X 0)) t‖ ^ ν) (m : ℝ) {n : ℕ} (hn : ν ≤ n) :
     P.map (fun ω ↦ (√(n : ℝ))⁻¹ * (∑ i ∈ Finset.range n, X i ω - n * m)) =
       volume.withDensity fun x ↦ ENNReal.ofReal (Measure.charFunDensity
         (P.map fun ω ↦ (√(n : ℝ))⁻¹ * (∑ i ∈ Finset.range n, X i ω - n * m)) x) := by
+  have := hindep.isProbabilityMeasure
   obtain ⟨hc, h1, hint⟩ := charFun_map_sub_const_props (hident 0).aemeasurable_fst hν m
   refine Measure.eq_withDensity_charFunDensity ?_
   rw [funext (charFun_map_inv_sqrt_mul_sum_sub hindep hident m n)]
@@ -162,11 +163,12 @@ theorem localLimit_density_eq_withDensity [IsProbabilityMeasure P] (X : ℕ → 
 /-- **Cramér's condition for the centred summand.** Under the smoothing condition, for every
 `δ > 0` there is `0 < η < 1` with `‖χ v‖ ≤ η` on `δ ≤ |v|`, where `χ` is the characteristic
 function of `X 0 - m`. -/
-private theorem exists_forall_norm_charFun_sub_le [IsProbabilityMeasure P] {X : ℕ → Ω → ℝ}
+private theorem exists_forall_norm_charFun_sub_le {X : ℕ → Ω → ℝ}
     (hindep : iIndepFun X P) (hident : ∀ i, IdentDistrib (X i) (X 0) P P) {ν : ℕ}
     (hν : Integrable fun t ↦ ‖charFun (P.map (X 0)) t‖ ^ ν) (m : ℝ) {δ : ℝ} (hδ : 0 < δ) :
     ∃ η, 0 < η ∧ η < 1 ∧
       ∀ v, δ ≤ |v| → ‖charFun (P.map fun ω ↦ X 0 ω - m) v‖ ≤ η := by
+  have := hindep.isProbabilityMeasure
   have hν0 := pos_of_integrable_norm_pow hν
   have hsν : 0 < √(ν : ℝ) := Real.sqrt_pos.2 (by exact_mod_cast hν0)
   -- The law of `Z_ν` has a density, so it satisfies Cramér's condition.
@@ -190,10 +192,11 @@ private theorem exists_forall_norm_charFun_sub_le [IsProbabilityMeasure P] {X : 
     _ ≤ η₁ ^ ((ν : ℝ)⁻¹) := Real.rpow_le_rpow (by positivity) h1 (by positivity)
 
 /-- Under the smoothing condition the law of `X 0` is not a lattice law. -/
-private theorem not_isLatticeLaw_map [IsProbabilityMeasure P] {X : ℕ → Ω → ℝ}
+private theorem not_isLatticeLaw_map {X : ℕ → Ω → ℝ}
     (hindep : iIndepFun X P) (hident : ∀ i, IdentDistrib (X i) (X 0) P P) {ν : ℕ}
     (hν : Integrable fun t ↦ ‖charFun (P.map (X 0)) t‖ ^ ν) :
     ¬ (P.map (X 0)).IsLatticeLaw := by
+  have := hindep.isProbabilityMeasure
   rw [Measure.isLatticeLaw_iff_exists_norm_charFun_eq_one]
   rintro ⟨t, ht, h1⟩
   obtain ⟨η, -, hη, hfar⟩ := exists_forall_norm_charFun_sub_le hindep hident hν 0 (abs_pos.2 ht)
@@ -362,13 +365,14 @@ independent, identically distributed, real and square integrable, with mean `m` 
 `σ²`, and let `|φ|^ν` be integrable for the characteristic function `φ` of `X 0`. Then the
 inversion densities of the laws of `(X 0 + ⋯ + X (n - 1) - n m) / √n` converge to the normal
 density with mean `0` and variance `σ²` uniformly on `ℝ`. -/
-theorem localLimit_density_of_memLp [IsProbabilityMeasure P] (X : ℕ → Ω → ℝ)
+theorem localLimit_density_of_memLp (X : ℕ → Ω → ℝ)
     (hindep : iIndepFun X P) (hident : ∀ i, IdentDistrib (X i) (X 0) P P) {ν : ℕ}
     (hν : Integrable fun t ↦ ‖charFun (P.map (X 0)) t‖ ^ ν) (hX : MemLp (X 0) 2 P) :
     ∀ ε > 0, ∀ᶠ n : ℕ in atTop, ∀ x : ℝ,
       |Measure.charFunDensity
           (P.map fun ω ↦ (√(n : ℝ))⁻¹ * (∑ i ∈ Finset.range n, X i ω - n * P[X 0])) x -
         gaussianPDFReal 0 (Var[X 0; P]).toNNReal x| ≤ ε := by
+  have := hindep.isProbabilityMeasure
   intro ε hε
   set V := Var[X 0; P]
   set m := P[X 0]
@@ -414,12 +418,13 @@ theorem localLimit_density_of_memLp [IsProbabilityMeasure P] (X : ℕ → Ω →
 `|φ|^ν` be integrable for the characteristic function `φ` of `X 0`. Then for every `m` the
 inversion densities of the laws of `(X 0 + ⋯ + X (n - 1) - n m) / √n` converge to `0` uniformly
 on `ℝ`. -/
-theorem localLimit_density_of_not_memLp [IsProbabilityMeasure P] (X : ℕ → Ω → ℝ)
+theorem localLimit_density_of_not_memLp (X : ℕ → Ω → ℝ)
     (hindep : iIndepFun X P) (hident : ∀ i, IdentDistrib (X i) (X 0) P P) {ν : ℕ}
     (hν : Integrable fun t ↦ ‖charFun (P.map (X 0)) t‖ ^ ν) (hX : ¬MemLp (X 0) 2 P) (m : ℝ) :
     ∀ ε > 0, ∀ᶠ n : ℕ in atTop, ∀ x : ℝ,
       Measure.charFunDensity
           (P.map fun ω ↦ (√(n : ℝ))⁻¹ * (∑ i ∈ Finset.range n, X i ω - n * m)) x ≤ ε := by
+  have := hindep.isProbabilityMeasure
   intro ε hε
   have hX0 := (hident 0).aemeasurable_fst
   obtain ⟨χ, hχdef⟩ : ∃ χ : ℝ → ℂ, χ = charFun (P.map fun ω ↦ X 0 ω - m) := ⟨_, rfl⟩
@@ -475,7 +480,7 @@ for the characteristic function `φ` of `X 0`. Then for `n ≥ ν` the law of
 densities converge to the normal density with mean `0` and variance `σ²` uniformly on `ℝ`. No
 moment is assumed: if `X 0` is not square integrable, then `σ² = 0` by Mathlib's convention and
 the densities converge to `0` uniformly. -/
-theorem localLimit_density [IsProbabilityMeasure P] (X : ℕ → Ω → ℝ) (hindep : iIndepFun X P)
+theorem localLimit_density (X : ℕ → Ω → ℝ) (hindep : iIndepFun X P)
     (hident : ∀ i, IdentDistrib (X i) (X 0) P P) (ν : ℕ)
     (hν : Integrable (fun t ↦ ‖charFun (P.map (X 0)) t‖ ^ ν)) :
     (∀ n : ℕ, ν ≤ n →
@@ -487,6 +492,7 @@ theorem localLimit_density [IsProbabilityMeasure P] (X : ℕ → Ω → ℝ) (hi
           (P.map (fun ω ↦ (√(n : ℝ))⁻¹ * (∑ i ∈ Finset.range n, X i ω - n * P[X 0]))) x -
         gaussianPDFReal 0 (Var[X 0; P]).toNNReal x| ≤ ε := by
   refine ⟨fun n hn ↦ localLimit_density_eq_withDensity X hindep hident hν _ hn, ?_⟩
+  have := hindep.isProbabilityMeasure
   by_cases hX : MemLp (X 0) 2 P
   · exact localLimit_density_of_memLp X hindep hident hν hX
   intro ε hε
