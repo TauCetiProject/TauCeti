@@ -36,9 +36,6 @@ namespace TauCeti.KLR
 
 variable {I : Type*} (A : SymmetrizableDatum I)
 
-/-- The filtered lower parameters of weight strictly smaller than the leading weight. -/
-abbrev StrictLowerIndex := {a : FilteredLowerIndex A // ¬a.val.IsHomogeneous}
-
 namespace HomogeneousCoefficients
 
 private def polynomialToFiltered :
@@ -92,17 +89,22 @@ def mvPolynomialEquiv :
     left_inv := RingHom.congr_fun (filteredToPolynomial_comp_polynomialToFiltered A)
     right_inv := RingHom.congr_fun (polynomialToFiltered_comp_filteredToPolynomial A) }
 
+private theorem mvPolynomialEquiv_apply
+    (p : MvPolynomial (StrictLowerIndex A) (HomogeneousCoefficients A)) :
+    mvPolynomialEquiv A p =
+      MvPolynomial.aeval (fun a => FilteredCoefficients.lowerVar A a.val) p := (rfl)
+
 /-- Constants in the polynomial presentation are the embedded homogeneous coefficients. -/
 @[simp]
 theorem mvPolynomialEquiv_C (x : HomogeneousCoefficients A) :
-    mvPolynomialEquiv A (MvPolynomial.C x) = embed A x :=
-  MvPolynomial.aeval_C _ x
+    mvPolynomialEquiv A (MvPolynomial.C x) = embed A x := by
+  rw [MvPolynomial.C_eq_algebraMap, AlgEquiv.commutes, algebraMap_eq_embed]
 
 /-- Each polynomial variable is its corresponding strictly lower-weight parameter. -/
 @[simp]
 theorem mvPolynomialEquiv_X (a : StrictLowerIndex A) :
-    mvPolynomialEquiv A (MvPolynomial.X a) = FilteredCoefficients.lowerVar A a.val :=
-  MvPolynomial.aeval_X _ a
+    mvPolynomialEquiv A (MvPolynomial.X a) = FilteredCoefficients.lowerVar A a.val := by
+  rw [mvPolynomialEquiv_apply, MvPolynomial.aeval_X]
 
 /-- The inverse presentation sends included homogeneous coefficients to constants. -/
 @[simp]
@@ -127,25 +129,28 @@ theorem mvPolynomialEquiv_symm_lowerVar_of_isHomogeneous {a : FilteredLowerIndex
 
 /-- The inverse presentation sends every strictly lower-weight parameter to its variable. -/
 @[simp]
-theorem mvPolynomialEquiv_symm_lowerVar {a : FilteredLowerIndex A}
+theorem mvPolynomialEquiv_symm_lowerVar_of_not_isHomogeneous {a : FilteredLowerIndex A}
     (h : ¬a.val.IsHomogeneous) :
     (mvPolynomialEquiv A).symm (FilteredCoefficients.lowerVar A a) =
       MvPolynomial.X ⟨a, h⟩ := by
   rw [AlgEquiv.symm_apply_eq, mvPolynomialEquiv_X]
+
+/-- Homogeneous reduction corresponds to the constant-coefficient ring homomorphism. -/
+theorem project_comp_mvPolynomialEquiv :
+    (project A).comp (mvPolynomialEquiv A).toRingHom = MvPolynomial.constantCoeff := by
+  apply MvPolynomial.ringHom_ext
+  · intro x
+    simp
+  · intro a
+    simp [a.property]
 
 /-- Homogeneous reduction is evaluation at zero in the strictly lower parameters. -/
 @[simp]
 theorem project_mvPolynomialEquiv
     (p : MvPolynomial (StrictLowerIndex A) (HomogeneousCoefficients A)) :
     project A (mvPolynomialEquiv A p) = MvPolynomial.eval (fun _ => 0) p := by
-  have h : (project A).comp (mvPolynomialEquiv A).toRingHom =
-      MvPolynomial.eval (fun _ : StrictLowerIndex A => 0) := by
-    apply MvPolynomial.ringHom_ext
-    · intro x
-      simp
-    · intro a
-      simp [a.property]
-  exact RingHom.congr_fun h p
+  rw [MvPolynomial.eval_zero']
+  exact RingHom.congr_fun (project_comp_mvPolynomialEquiv A) p
 
 /-- Monomials in the strictly lower parameters form a basis of filtered coefficients over
 homogeneous coefficients. -/
@@ -159,8 +164,14 @@ def monomialBasis : Module.Basis (StrictLowerIndex A →₀ ℕ)
 theorem monomialBasis_apply (d : StrictLowerIndex A →₀ ℕ) :
     monomialBasis A d = d.prod (fun a m => FilteredCoefficients.lowerVar A a.val ^ m) := by
   rw [monomialBasis, Module.Basis.map_apply, MvPolynomial.coe_basisMonomials]
-  simp only [MvPolynomial.monomial_eq, map_one, one_mul, Finsupp.prod,
-    AlgEquiv.toLinearEquiv_apply, map_prod, map_pow, mvPolynomialEquiv_X]
+  simp only [AlgEquiv.toLinearEquiv_apply, mvPolynomialEquiv_apply,
+    MvPolynomial.aeval_monomial, map_one, one_mul]
+
+/-- Monomial coordinates are the coefficients in the polynomial presentation. -/
+@[simp]
+theorem monomialBasis_repr (x : FilteredCoefficients A) (d : StrictLowerIndex A →₀ ℕ) :
+    (monomialBasis A).repr x d = ((mvPolynomialEquiv A).symm x).coeff d := by
+  rfl
 
 /-- Filtered coefficients are free over homogeneous coefficients. -/
 instance : Module.Free (HomogeneousCoefficients A) (FilteredCoefficients A) :=

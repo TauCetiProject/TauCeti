@@ -69,6 +69,10 @@ end LowerIndex
 abbrev HomogeneousLowerIndex (A : SymmetrizableDatum I) :=
   {a : FilteredLowerIndex A // a.val.IsHomogeneous}
 
+/-- The filtered lower parameters of weight strictly smaller than the leading weight. -/
+abbrev StrictLowerIndex (A : SymmetrizableDatum I) :=
+  {a : FilteredLowerIndex A // ¬a.val.IsHomogeneous}
+
 /-- The integer Laurent polynomial ring in the leading units and homogeneous lower parameters. -/
 abbrev HomogeneousCoefficients (A : SymmetrizableDatum I) :=
   AddMonoidAlgebra (MvPolynomial (HomogeneousLowerIndex A) ℤ) (LeadingIndex A →₀ ℤ)
