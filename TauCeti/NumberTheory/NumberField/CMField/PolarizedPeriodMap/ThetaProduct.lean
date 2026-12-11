@@ -79,14 +79,6 @@ theorem thetaProduct_def (ϑ : V → ℂ) (a b : K → 𝓞 E) (μ : K → D.dua
 
 variable {x}
 
-/-- Multiplication by `c ∈ 𝓞_E` maps `Λ_{T[r]}` into itself, as `T[r]` is an `𝓞_E`-submodule. -/
-theorem scalarAction_mem_latticeOver_rTorsion (c : 𝓞 E) {u : V}
-    (hu : u ∈ x.latticeOver D.rTorsion) :
-    x.scalarAction (algebraMap (𝓞 E) E c) u ∈ x.latticeOver D.rTorsion := by
-  refine x.scalarAction_mem_latticeOver c (fun s hs ↦ ?_) hu
-  rw [D.rTorsion_eq_ker_nsmulAddMonoidHom, AddMonoidHom.mem_ker, nsmulAddMonoidHom_apply] at hs ⊢
-  rw [smul_comm, hs, smul_zero]
-
 /-- **The Riemann tuples of a theta torus.** If `Σ_k conj (a_k) a_k = r` and
 `Σ_k conj (a_k) b_k = 0` in `𝓞_E`, then multiplication by the `a_k` and the vectors `b_k w` form a
 Riemann tuple from `B` to `r B`. The theta-torus condition supplies the adjointness of the
@@ -98,10 +90,11 @@ theorem IsThetaTorus.isRiemannTuple (hx : x.IsThetaTorus) {a b : K → 𝓞 E}
       (fun k ↦ x.scalarAction (algebraMap (𝓞 E) E (a k)))
       (fun k ↦ x.scalarAction (algebraMap (𝓞 E) E (b k)) w) := by
   let : Star (𝓞 E) := ⟨IsCMField.ringOfIntegersComplexConj E⟩
-  exact IsRiemannTuple.of_sum_star_mul (F := x.scalarAction.comp (algebraMap (𝓞 E) E))
-    (fun c u v ↦ (hx.form_scalarAction c u v).trans
-      (by rw [IsCMField.star_eq_complexConj, ← RingOfIntegers.coe_eq_algebraMap,
-        ← IsCMField.coe_ringOfIntegersComplexConj]; rfl)) ha hb w
+  have hs (c : 𝓞 E) : star c = IsCMField.ringOfIntegersComplexConj E c := rfl -- the local star
+  refine .of_sum_star_mul (F := x.scalarAction.comp (algebraMap (𝓞 E) E))
+    (fun c u v ↦ (hx.form_scalarAction c u v).trans ?_) ha hb w
+  simp only [RingHom.comp_apply, hs, ← RingOfIntegers.coe_eq_algebraMap,
+    IsCMField.coe_ringOfIntegersComplexConj, IsCMField.star_eq_complexConj]
 
 /-- **Theta products are theta functions.** Let `x` be a theta torus, `ϑ` a theta function of
 `(B, χ_D)` for `Λ_{T[r]}`, `a, b : K → 𝓞_E` with `Σ_k conj (a_k) a_k = r` and
