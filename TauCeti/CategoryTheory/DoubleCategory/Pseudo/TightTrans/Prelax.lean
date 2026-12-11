@@ -35,6 +35,11 @@ transformation (`PrelaxTightTrans.isIso_toLooseArrowNatTrans_iff`).
   `TauCeti.PrelaxTightTrans.mapLooseArrowFunctor`: the induced natural transformation between
   `F.mapLooseArrow` and `G.mapLooseArrow` and the bundled tight and loose-arrow projection
   functors.
+* `TauCeti.PrelaxTightTrans.toComposablePairNatTrans`,
+  `TauCeti.PrelaxTightTrans.toComposableTripleNatTrans`,
+  `TauCeti.PrelaxTightTrans.mapComposablePairFunctor`, and
+  `TauCeti.PrelaxTightTrans.mapComposableTripleFunctor`: the induced natural transformations and
+  projection functors on composable pairs and triples of loose arrows.
 * `TauCeti.PrelaxTightTrans.isIso_iff` and `TauCeti.PrelaxTightTrans.isoOfComponents`: a prelax
   tight transformation is an isomorphism iff all tight components are isomorphisms and all loose
   component cells are invertible.
@@ -483,6 +488,89 @@ theorem toLooseArrowNatTrans_whiskerRight_srcTgt {F G : PrelaxDoubleFunctor D E}
         (NatTrans.prod τ.toNatTrans τ.toNatTrans) :=
   (rfl)
 
+/-! ### Induced natural transformations on composable pairs and triples -/
+
+private theorem naturality_cell_heq {F G : PrelaxDoubleFunctor D E} (τ : F ⟶ G)
+    {a b c d : D} {m : Loose a b} {n : Loose c d} {f : a ⟶ c} {g : b ⟶ d} (α : Cell m n f g) :
+    vcomp (F.mapCell α) (τ.appLoose n) rfl rfl ≍ vcomp (τ.appLoose m) (G.mapCell α) rfl rfl :=
+  congr_arg_heq LooseArrow.Hom.cell
+    (τ.toLooseArrowNatTrans.naturality (⟨f, g, α⟩ : (⟨a, b, m⟩ : LooseArrow D) ⟶ ⟨c, d, n⟩))
+
+/-- The natural transformation `F.mapComposablePair ⟶ G.mapComposablePair` induced by a prelax
+tight transformation. -/
+def toComposablePairNatTrans {F G : PrelaxDoubleFunctor D E} (τ : F ⟶ G) :
+    F.mapComposablePair ⟶ G.mapComposablePair where
+  app X := ⟨τ.app X.left, τ.app X.mid, τ.app X.right,
+    τ.appLoose X.fstLoose, τ.appLoose X.sndLoose⟩
+  naturality {_ _} φ := LooseArrow.ComposablePair.Hom.ext'
+    (τ.naturality φ.left) (τ.naturality φ.mid) (τ.naturality φ.right)
+    (by
+      rw [PrelaxDoubleFunctor.mapComposablePair_map, LooseArrow.ComposablePair.comp_fstCell,
+        LooseArrow.ComposablePair.comp_fstCell]
+      exact naturality_cell_heq τ φ.fstCell)
+    (by
+      rw [PrelaxDoubleFunctor.mapComposablePair_map, LooseArrow.ComposablePair.comp_sndCell,
+        LooseArrow.ComposablePair.comp_sndCell]
+      exact naturality_cell_heq τ φ.sndCell)
+
+@[simp]
+theorem toComposablePairNatTrans_app {F G : PrelaxDoubleFunctor D E} (τ : F ⟶ G)
+    (X : LooseArrow.ComposablePair.{u₁, v₁, w₁, x₁} D) :
+    τ.toComposablePairNatTrans.app X =
+      ⟨τ.app X.left, τ.app X.mid, τ.app X.right, τ.appLoose X.fstLoose, τ.appLoose X.sndLoose⟩ :=
+  (rfl)
+
+@[simp]
+theorem toComposablePairNatTrans_id (F : PrelaxDoubleFunctor D E) :
+    (𝟙 F : F ⟶ F).toComposablePairNatTrans = 𝟙 F.mapComposablePair :=
+  (rfl)
+
+@[simp]
+theorem toComposablePairNatTrans_comp {F G H : PrelaxDoubleFunctor D E} (τ : F ⟶ G) (σ : G ⟶ H) :
+    (τ ≫ σ).toComposablePairNatTrans = τ.toComposablePairNatTrans ≫ σ.toComposablePairNatTrans :=
+  (rfl)
+
+/-- The natural transformation `F.mapComposableTriple ⟶ G.mapComposableTriple` induced by a
+prelax tight transformation. -/
+def toComposableTripleNatTrans {F G : PrelaxDoubleFunctor D E} (τ : F ⟶ G) :
+    F.mapComposableTriple ⟶ G.mapComposableTriple where
+  app X := ⟨τ.app X.obj₀, τ.app X.obj₁, τ.app X.obj₂, τ.app X.obj₃,
+    τ.appLoose X.fstLoose, τ.appLoose X.sndLoose, τ.appLoose X.thdLoose⟩
+  naturality {_ _} φ := LooseArrow.ComposableTriple.Hom.ext'
+    (τ.naturality φ.f₀) (τ.naturality φ.f₁) (τ.naturality φ.f₂) (τ.naturality φ.f₃)
+    (by
+      rw [PrelaxDoubleFunctor.mapComposableTriple_map, LooseArrow.ComposableTriple.comp_fstCell,
+        LooseArrow.ComposableTriple.comp_fstCell]
+      exact naturality_cell_heq τ φ.fstCell)
+    (by
+      rw [PrelaxDoubleFunctor.mapComposableTriple_map, LooseArrow.ComposableTriple.comp_sndCell,
+        LooseArrow.ComposableTriple.comp_sndCell]
+      exact naturality_cell_heq τ φ.sndCell)
+    (by
+      rw [PrelaxDoubleFunctor.mapComposableTriple_map, LooseArrow.ComposableTriple.comp_thdCell,
+        LooseArrow.ComposableTriple.comp_thdCell]
+      exact naturality_cell_heq τ φ.thdCell)
+
+@[simp]
+theorem toComposableTripleNatTrans_app {F G : PrelaxDoubleFunctor D E} (τ : F ⟶ G)
+    (X : LooseArrow.ComposableTriple.{u₁, v₁, w₁, x₁} D) :
+    τ.toComposableTripleNatTrans.app X =
+      ⟨τ.app X.obj₀, τ.app X.obj₁, τ.app X.obj₂, τ.app X.obj₃,
+        τ.appLoose X.fstLoose, τ.appLoose X.sndLoose, τ.appLoose X.thdLoose⟩ :=
+  (rfl)
+
+@[simp]
+theorem toComposableTripleNatTrans_id (F : PrelaxDoubleFunctor D E) :
+    (𝟙 F : F ⟶ F).toComposableTripleNatTrans = 𝟙 F.mapComposableTriple :=
+  (rfl)
+
+@[simp]
+theorem toComposableTripleNatTrans_comp {F G H : PrelaxDoubleFunctor D E}
+    (τ : F ⟶ G) (σ : G ⟶ H) :
+    (τ ≫ σ).toComposableTripleNatTrans =
+      τ.toComposableTripleNatTrans ≫ σ.toComposableTripleNatTrans :=
+  (rfl)
+
 /-! ### Isomorphisms -/
 
 variable (D E) in
@@ -558,6 +646,68 @@ instance isIso_toLooseArrowNatTrans {F G : PrelaxDoubleFunctor D E} (τ : F ⟶ 
 theorem inv_toLooseArrowNatTrans {F G : PrelaxDoubleFunctor D E} (τ : F ⟶ G) [IsIso τ] :
     (inv τ).toLooseArrowNatTrans = inv τ.toLooseArrowNatTrans :=
   (mapLooseArrowFunctor D E).map_inv τ
+
+variable (D E) in
+/-- The functor projecting prelax double functors and tight transformations to their induced
+functors and natural transformations on composable pairs. -/
+@[expose] def mapComposablePairFunctor :
+    PrelaxDoubleFunctor.{u₁, v₁, w₁, x₁, u₂, v₂, w₂, x₂} D E ⥤
+      (LooseArrow.ComposablePair.{u₁, v₁, w₁, x₁} D ⥤
+        LooseArrow.ComposablePair.{u₂, v₂, w₂, x₂} E) where
+  obj F := F.mapComposablePair
+  map τ := τ.toComposablePairNatTrans
+  map_id _ := toComposablePairNatTrans_id _
+  map_comp _ _ := toComposablePairNatTrans_comp _ _
+
+@[simp]
+theorem mapComposablePairFunctor_obj (F : PrelaxDoubleFunctor D E) :
+    (mapComposablePairFunctor D E).obj F = F.mapComposablePair :=
+  (rfl)
+
+@[simp]
+theorem mapComposablePairFunctor_map {F G : PrelaxDoubleFunctor D E} (τ : F ⟶ G) :
+    (mapComposablePairFunctor D E).map τ = τ.toComposablePairNatTrans :=
+  (rfl)
+
+instance isIso_toComposablePairNatTrans {F G : PrelaxDoubleFunctor D E} (τ : F ⟶ G) [IsIso τ] :
+    IsIso τ.toComposablePairNatTrans :=
+  (mapComposablePairFunctor D E).map_isIso τ
+
+@[simp]
+theorem inv_toComposablePairNatTrans {F G : PrelaxDoubleFunctor D E} (τ : F ⟶ G) [IsIso τ] :
+    (inv τ).toComposablePairNatTrans = inv τ.toComposablePairNatTrans :=
+  (mapComposablePairFunctor D E).map_inv τ
+
+variable (D E) in
+/-- The functor projecting prelax double functors and tight transformations to their induced
+functors and natural transformations on composable triples. -/
+@[expose] def mapComposableTripleFunctor :
+    PrelaxDoubleFunctor.{u₁, v₁, w₁, x₁, u₂, v₂, w₂, x₂} D E ⥤
+      (LooseArrow.ComposableTriple.{u₁, v₁, w₁, x₁} D ⥤
+        LooseArrow.ComposableTriple.{u₂, v₂, w₂, x₂} E) where
+  obj F := F.mapComposableTriple
+  map τ := τ.toComposableTripleNatTrans
+  map_id _ := toComposableTripleNatTrans_id _
+  map_comp _ _ := toComposableTripleNatTrans_comp _ _
+
+@[simp]
+theorem mapComposableTripleFunctor_obj (F : PrelaxDoubleFunctor D E) :
+    (mapComposableTripleFunctor D E).obj F = F.mapComposableTriple :=
+  (rfl)
+
+@[simp]
+theorem mapComposableTripleFunctor_map {F G : PrelaxDoubleFunctor D E} (τ : F ⟶ G) :
+    (mapComposableTripleFunctor D E).map τ = τ.toComposableTripleNatTrans :=
+  (rfl)
+
+instance isIso_toComposableTripleNatTrans {F G : PrelaxDoubleFunctor D E} (τ : F ⟶ G) [IsIso τ] :
+    IsIso τ.toComposableTripleNatTrans :=
+  (mapComposableTripleFunctor D E).map_isIso τ
+
+@[simp]
+theorem inv_toComposableTripleNatTrans {F G : PrelaxDoubleFunctor D E} (τ : F ⟶ G) [IsIso τ] :
+    (inv τ).toComposableTripleNatTrans = inv τ.toComposableTripleNatTrans :=
+  (mapComposableTripleFunctor D E).map_inv τ
 
 instance isIsoCell_appLoose {F G : PrelaxDoubleFunctor D E} (τ : F ⟶ G) [IsIso τ]
     {a b : D} (m : Loose a b) : IsIsoCell (τ.appLoose m) :=
@@ -658,6 +808,52 @@ theorem isIso_toLooseArrowNatTrans_iff {F G : PrelaxDoubleFunctor D E} (τ : F �
       exact ((LooseArrow.isIso_iff _).mp ha).1
     · have hm := (NatTrans.isIso_iff_isIso_app τ.toLooseArrowNatTrans).mp h ⟨a, b, m⟩
       exact ((LooseArrow.isIso_iff _).mp hm).2.2
+  · intro _
+    infer_instance
+
+/-- A prelax tight transformation is an isomorphism iff its induced natural transformation on
+composable-pair categories is an isomorphism. -/
+theorem isIso_toComposablePairNatTrans_iff {F G : PrelaxDoubleFunctor D E} (τ : F ⟶ G) :
+    IsIso τ.toComposablePairNatTrans ↔ IsIso τ := by
+  constructor
+  · intro h
+    rw [← isIso_toLooseArrowNatTrans_iff, NatTrans.isIso_iff_isIso_app]
+    intro X
+    have hpair := (NatTrans.isIso_iff_isIso_app τ.toComposablePairNatTrans).mp h
+      ((PseudoDoubleCategory.rightUnitorPair D).obj X)
+    have hproj : (LooseArrow.ComposablePair.fst E).map
+        (τ.toComposablePairNatTrans.app ((rightUnitorPair D).obj X)) =
+          τ.toLooseArrowNatTrans.app X := by
+      rw [toComposablePairNatTrans_app, LooseArrow.ComposablePair.fst_map,
+        toLooseArrowNatTrans_app]
+      -- The first arrow of the right-unitor pair is the original loose arrow.
+      rfl
+    rw [← hproj]
+    exact (LooseArrow.ComposablePair.fst E).map_isIso
+      (τ.toComposablePairNatTrans.app ((rightUnitorPair D).obj X))
+  · intro _
+    infer_instance
+
+/-- A prelax tight transformation is an isomorphism iff its induced natural transformation on
+composable-triple categories is an isomorphism. -/
+theorem isIso_toComposableTripleNatTrans_iff {F G : PrelaxDoubleFunctor D E} (τ : F ⟶ G) :
+    IsIso τ.toComposableTripleNatTrans ↔ IsIso τ := by
+  constructor
+  · intro h
+    rw [← isIso_toLooseArrowNatTrans_iff, NatTrans.isIso_iff_isIso_app]
+    intro X
+    let T : LooseArrow.ComposableTriple D :=
+      ⟨X.src, X.tgt, X.tgt, X.tgt, X.loose, looseId X.tgt, looseId X.tgt⟩
+    have htriple := (NatTrans.isIso_iff_isIso_app τ.toComposableTripleNatTrans).mp h T
+    have hproj : (pairRight E ⋙ LooseArrow.ComposablePair.fst E).map
+        (τ.toComposableTripleNatTrans.app T) = τ.toLooseArrowNatTrans.app X := by
+      rw [Functor.comp_map, toComposableTripleNatTrans_app, pairRight_map,
+        LooseArrow.ComposablePair.fst_map, toLooseArrowNatTrans_app]
+      -- The first arrow of T is X; the two added loose identities are discarded.
+      rfl
+    rw [← hproj]
+    exact (PseudoDoubleCategory.pairRight E ⋙ LooseArrow.ComposablePair.fst E).map_isIso
+      (τ.toComposableTripleNatTrans.app T)
   · intro _
     infer_instance
 
