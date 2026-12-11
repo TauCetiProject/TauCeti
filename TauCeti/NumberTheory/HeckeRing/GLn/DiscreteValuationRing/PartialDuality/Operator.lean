@@ -9,6 +9,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InverseTranspose
 public import TauCeti.NumberTheory.HeckeRing.GLn.DiscreteValuationRing.PartialCosets
 public import TauCeti.RepresentationTheory.HeckeOperator
 
+import TauCeti.NumberTheory.HeckeRing.GLn.DiscreteValuationRing.InverseTranspose
 import TauCeti.NumberTheory.HeckeRing.GLn.DiscreteValuationRing.PartialDuality
 import TauCeti.NumberTheory.HeckeRing.GLn.FractionRing
 import TauCeti.RepresentationTheory.HeckeOperator.Pullback
@@ -46,6 +47,8 @@ duality for `partialMinusculeOperator`:
 
 ## Main results
 
+* `HeckeRing.GLn.partialMinusculeCosets_indicator_mul_right`: right `GL_n(R)`-invariance of the
+  partial minuscule coset indicator.
 * `HeckeRing.GLn.partialMinusculeOperator_zero_left`: `T_{0, j} = [K₀ η_j K₀]`.
 * `HeckeRing.GLn.partialMinusculeOperator_zero_right`: `T_{r, 0} v = v` on `K₀`-invariant vectors.
 * `HeckeRing.GLn.partialMinusculeOperator_eq_zero_of_le`: `T_{r, j} = 0` for `0 < n ≤ r`, `0 < j`.
@@ -92,36 +95,31 @@ theorem partialMinusculeOperator_def (ρ : Representation A (GL (Fin n) K) W) (�
       ρ.heckeOperator (integralGL R K (Fin n)) ((partialMinusculeCosets R π n r j).indicator 1) :=
   (rfl)
 
+/-- The indicator of `partialMinusculeCosets` is right-invariant under `integralGL R K (Fin n)`. -/
+theorem partialMinusculeCosets_indicator_mul_right (π : Kˣ) (r j : ℕ) {g k : GL (Fin n) K}
+    (hk : k ∈ integralGL R K (Fin n)) :
+    (partialMinusculeCosets R π n r j).indicator (1 : GL (Fin n) K → A) (g * k) =
+      (partialMinusculeCosets R π n r j).indicator 1 g := by
+  classical
+  simp [Set.indicator_apply, mul_mem_partialMinusculeCosets_iff_right hk]
+
 /-- At `r = 0`, `partialMinusculeOperator` is the full minuscule double coset operator
 `[K₀ η_j K₀]`. -/
+@[simp]
 theorem partialMinusculeOperator_zero_left (ρ : Representation A (GL (Fin n) K) W) (π : Kˣ)
     (j : ℕ) :
     partialMinusculeOperator R ρ π 0 j =
       ρ.doubleCosetOperator (integralGL R K (Fin n)) (minusculeDiag π n j) := by
-  rw [partialMinusculeOperator_def, Representation.doubleCosetOperator_def,
-    partialMinusculeCosets_zero_left]
+  rw [partialMinusculeOperator_def, partialMinusculeCosets_zero_left,
+    Representation.doubleCosetOperator_def]
 
 /-- At `j = 0`, `partialMinusculeOperator` fixes every `GL_n(R)`-invariant vector. -/
 theorem partialMinusculeOperator_zero_right (ρ : Representation A (GL (Fin n) K) W) (π : Kˣ)
     (r : ℕ) {v : W}
     (hv : v ∈ Representation.weightSpace (ρ.comp (integralGL R K (Fin n)).subtype) 1) :
     partialMinusculeOperator R ρ π r 0 v = v := by
-  classical
   rw [partialMinusculeOperator_def, partialMinusculeCosets_zero_right]
-  have h := Representation.heckeOperator_apply_eq_sum (ρ := ρ) (K := integralGL R K (Fin n))
-    (f := (integralGL R K (Fin n) : Set (GL (Fin n) K)).indicator (1 : GL (Fin n) K → A))
-    (fun g k hk ↦ by
-      rw [Set.indicator_apply, Set.indicator_apply, Pi.one_apply, Pi.one_apply]
-      simp only [SetLike.mem_coe, mul_mem_cancel_right hk])
-    hv (s := {()}) (r := fun _ : Unit ↦ 1) (by simp)
-    (fun g hg ↦ by
-      refine ⟨(), Finset.mem_singleton_self (), ?_⟩
-      have hmem : g ∈ integralGL R K (Fin n) := by
-        by_contra hnot
-        exact hg (Set.indicator_of_notMem hnot _)
-      exact QuotientGroup.eq.mpr (by simpa using hmem))
-  rw [Finset.sum_singleton, Set.indicator_of_mem (one_mem (integralGL R K (Fin n)))] at h
-  simpa using h
+  exact ρ.heckeOperator_indicator_self_apply hv
 
 end Basic
 
@@ -157,13 +155,9 @@ theorem partialMinusculeOperator_apply_mem_weightSpace_parahoric (hϖ : Irreduci
   simp only [MonoidHom.comp_apply, Subgroup.coe_subtype, MonoidHom.one_apply, one_smul]
   rw [partialMinusculeOperator_def,
     ← Representation.heckeOperator_apply_comp_inv_mul
-      (fun g l hl ↦ by
-        rw [Set.indicator_apply, Set.indicator_apply, Pi.one_apply, Pi.one_apply]
-        simp only [mul_mem_partialMinusculeCosets_iff_right hl])
-      hv]
+      (fun _ _ hl ↦ partialMinusculeCosets_indicator_mul_right R π r j hl) hv]
   refine congrArg (fun f ↦ ρ.heckeOperator (integralGL R K (Fin n)) f v) (funext fun g ↦ ?_)
-  rw [Set.indicator_apply, Set.indicator_apply, Pi.one_apply, Pi.one_apply, ← map_inv]
-  simp only [mul_mem_partialMinusculeCosets_iff_left hϖ hπ (inv_mem hk)]
+  simp [Set.indicator_apply, ← map_inv, mul_mem_partialMinusculeCosets_iff_left hϖ hπ (inv_mem hk)]
 
 /-- **Inverse-transpose duality of partial minuscule Hecke operators.** Let `R` be a discrete
 valuation ring with uniformizer `ϖ` mapping to `π ∈ Kˣ`, and let `r + i + j = n`. On any
@@ -176,7 +170,6 @@ theorem partialMinusculeOperator_comp_inverseTranspose (hϖ : Irreducible ϖ)
     partialMinusculeOperator R (ρ.comp GeneralLinearGroup.inverseTranspose.toMonoidHom) π r j v =
       ρ (diagGL fun a : Fin n ↦ if (a : ℕ) < r then 1 else π⁻¹)
         (partialMinusculeOperator R ρ π r i v) := by
-  classical
   let c : GL (Fin n) K := diagGL fun a : Fin n ↦ if (a : ℕ) < r then 1 else π⁻¹
   have hc_inv : c⁻¹ = diagGL fun a : Fin n ↦ if (a : ℕ) < r then 1 else π := by
     dsimp only [c]
@@ -184,29 +177,12 @@ theorem partialMinusculeOperator_comp_inverseTranspose (hϖ : Irreducible ϖ)
     congr 1
     ext a
     by_cases ha : (a : ℕ) < r <;> simp [ha]
-  have hcomap : (integralGL R K (Fin n)).comap GeneralLinearGroup.inverseTranspose.toMonoidHom =
-      integralGL R K (Fin n) := by
-    ext g
-    exact inverseTranspose_mem_integralGL_iff
-  have hfun : (fun g : GL (Fin n) K ↦
-      (partialMinusculeCosets R π n r i).indicator (1 : GL (Fin n) K → A)
-        (c⁻¹ * GeneralLinearGroup.inverseTranspose.toMonoidHom g)) =
-      (partialMinusculeCosets R π n r j).indicator 1 := by
-    ext g
-    rw [hc_inv, MulEquiv.coe_toMonoidHom, Set.indicator_apply, Set.indicator_apply,
-      Pi.one_apply, Pi.one_apply]
-    simp only [diagGL_mul_inverseTranspose_mem_partialMinusculeCosets_iff hϖ hπ hrij g]
   rw [partialMinusculeOperator_def, partialMinusculeOperator_def]
-  have h := Representation.heckeOperator_comp_apply_inv_mul (ρ := ρ)
-    (K := integralGL R K (Fin n))
-    (f := (partialMinusculeCosets R π n r i).indicator (1 : GL (Fin n) K → A))
-    GeneralLinearGroup.inverseTranspose.toMonoidHom
-    (QuotientGroup.mk_surjective.comp GeneralLinearGroup.inverseTranspose.surjective)
-    (fun g k hk ↦ by
-      rw [Set.indicator_apply, Set.indicator_apply, Pi.one_apply, Pi.one_apply]
-      simp only [mul_mem_partialMinusculeCosets_iff_right hk])
-    hv c
-  rwa [hcomap, hfun] at h
+  exact heckeOperator_comp_inverseTranspose_indicator ρ
+    (fun _ _ hk ↦ mul_mem_partialMinusculeCosets_iff_right hk) c
+    (fun g ↦ by
+      rw [hc_inv]
+      exact diagGL_mul_inverseTranspose_mem_partialMinusculeCosets_iff hϖ hπ hrij g) hv
 
 end DiscreteValuationRing
 

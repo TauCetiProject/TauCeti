@@ -334,4 +334,20 @@ theorem doubleCosetOperator_apply_mem_weightSpace [TopologicalSpace G] [IsTopolo
   exact heckeOperator_apply_mem_weightSpace h_right
     (QuotientGroup.finite_support_indicator_doubleCoset hK_open hK g) h_left hv
 
+/-- On a `K`-invariant vector, the Hecke operator of the indicator of `K` acts as the identity. -/
+theorem heckeOperator_indicator_self_apply (hv : v ∈ weightSpace (ρ.comp K.subtype) 1) :
+    ρ.heckeOperator K ((K : Set G).indicator 1) v = v := by
+  classical
+  have h := ρ.heckeOperator_apply_eq_sum (K := K) (f := (K : Set G).indicator (1 : G → A))
+    (fun g k hk ↦ by simp [Set.indicator_apply, mul_mem_cancel_right hk]) hv
+    (s := ({()} : Finset Unit)) (r := fun _ ↦ (1 : G))
+    (fun _ _ _ _ _ ↦ rfl) (fun g hg ↦ by
+      refine ⟨(), Finset.mem_singleton_self (), ?_⟩
+      have hmem : g ∈ K := by
+        by_contra hnot
+        exact hg (Set.indicator_of_notMem hnot _)
+      exact QuotientGroup.eq.mpr (by simpa using hmem))
+  rw [Finset.sum_singleton, Set.indicator_of_mem K.one_mem] at h
+  simpa using h
+
 end Representation
