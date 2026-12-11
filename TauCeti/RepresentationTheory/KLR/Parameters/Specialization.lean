@@ -173,15 +173,6 @@ theorem leadingCoeff_prod_eval₂_Q :
     (MvPolynomial.eval₂ (C.comp f) ![X, C (v r)] (P.Q (a r) (b r))).leadingCoeff)]
   exact Finset.prod_congr rfl fun r _ => P.leadingCoeff_eval₂_Q (hne r r.property) f (v r)
 
-/-- A finite parameter product whose indexed colour pairs are distinct has unit leading
-coefficient after arbitrary specialization. -/
-theorem isUnit_leadingCoeff_prod_eval₂_Q :
-    IsUnit (∏ r ∈ s, MvPolynomial.eval₂ (C.comp f) ![X, C (v r)]
-      (P.Q (a r) (b r))).leadingCoeff := by
-  classical
-  rw [P.leadingCoeff_prod_eval₂_Q s a b hne f v]
-  exact IsUnit.prod_iff.mpr fun r _ => (P.t (a r) (b r) (hne r r.property)).isUnit.map f
-
 /-- Over a nontrivial target ring, the natural degree of a finite parameter product is
 the sum of the first-variable degrees of its factors, provided every indexed colour pair
 is distinct. -/
