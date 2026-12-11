@@ -47,13 +47,7 @@ open scoped NNReal
 
 namespace TauCeti.MDP
 
-variable {S A : Type*} [Fintype A]
-
-/-- Each row of a policy is a point of the probability simplex. -/
-theorem IsPolicy.mem_simplex {π : S → A → ℝ} (hπ : IsPolicy π) (s : S) : π s ∈ simplex A :=
-  mem_simplex_iff.2 ⟨hπ.nonneg s, hπ.sum_eq_one s⟩
-
-variable [Fintype S] [DecidableEq S] (M : MDP S A)
+variable {S A : Type*} [Fintype A] [Fintype S] [DecidableEq S] (M : MDP S A)
 
 /-- The multiplicative-weights step `π' s a = π s a * exp (η * A^π s a / (1 - γ)) / Z s` of a
 weight table `π`, with the normalizer `Z s = ∑ b, π s b * exp (η * A^π s b / (1 - γ))`. -/
