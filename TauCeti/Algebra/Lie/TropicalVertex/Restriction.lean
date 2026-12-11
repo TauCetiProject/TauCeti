@@ -225,7 +225,7 @@ variable {d ρ U} in
 /-- Induction on fields of the restricted subalgebra: a property holding for zero and for each
 restricted single field, and preserved by addition, holds for every field. -/
 @[elab_as_elim]
-theorem characterSubalgebra_induction {motive : characterSubalgebra d ρ U → Prop}
+theorem characterSubalgebra_induction_on {motive : characterSubalgebra d ρ U → Prop}
     (x : characterSubalgebra d ρ U) (zero : motive 0)
     (add : ∀ x y, motive x → motive y → motive (x + y))
     (single : ∀ n m, motive (restrictedSingle d ρ U n m)) : motive x := by

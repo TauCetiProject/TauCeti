@@ -117,11 +117,11 @@ def gradedLieHom [DecidableEq Γ] :
       map_lie' := by
         intro x y
         simp only [LinearMap.toFun_eq_coe]
-        induction x using characterSubalgebra_induction with
+        induction x using characterSubalgebra_induction_on with
         | zero => simp
         | add x x' hx hx' => simp [add_lie, hx, hx']
         | single n m =>
-          induction y using characterSubalgebra_induction with
+          induction y using characterSubalgebra_induction_on with
           | zero => simp
           | add y y' hy hy' => simp [lie_add, hy, hy']
           | single j a => exact P.mapLinear_lie_restrictedSingle n j m a }
