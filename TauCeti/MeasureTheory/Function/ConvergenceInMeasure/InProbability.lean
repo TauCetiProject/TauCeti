@@ -1,0 +1,237 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
+
+/-!
+# Boundedness in probability along a filter, and the algebra of convergence in probability
+
+`TauCeti.TendstoInProbability μ X l c` says that the maps `X i : Ω i → E`, on measure spaces
+`(Ω i, μ i)` that vary with the index, converge in probability to the constant `c` along the
+filter `l`. This file adds the companion notion of boundedness in probability,
+`TauCeti.IsBoundedInProbabilityAlong μ X l`, and the algebra of the two notions. No
+measurability of the maps `X i` is assumed: all sets are measured by the outer measure.
+
+## Main definitions
+
+* `TauCeti.IsBoundedInProbabilityAlong μ X l`: for every `ε > 0` there is `C > 0` with
+  `μ i {ω | C < ‖X i ω‖} ≤ ε` eventually along `l`. The measure of the set is read by
+  `Measure.real`, so the condition says nothing where that measure is infinite.
+
+## Main results
+
+* `TauCeti.TendstoInProbability.continuousAt_comp`: continuous mapping at a constant.
+* `TauCeti.TendstoInProbability.prodMk`, `TauCeti.TendstoInProbability.add`,
+  `TauCeti.TendstoInProbability.const_smul`: pairs, sums and constant multiples.
+* `TauCeti.isBoundedInProbabilityAlong_of_norm_le`,
+  `TauCeti.TendstoInProbability.isBoundedInProbabilityAlong`: families with one bound on their
+  norms, and families that converge in probability, are bounded in probability.
+* `TauCeti.IsBoundedInProbabilityAlong.add`, `TauCeti.IsBoundedInProbabilityAlong.const_smul`:
+  for finite measures, sums and constant scalar multiples preserve boundedness in probability.
+* `TauCeti.IsBoundedInProbabilityAlong.smul_tendstoInProbability_zero`: for finite measures, a
+  family bounded in probability times a family tending to `0` in probability tends to `0` in
+  probability.
+
+## References
+
+* A. W. van der Vaart, *Asymptotic Statistics*, Cambridge University Press, 1998: §2.2,
+  pp. 12–13.
+-/
+
+public section
+
+open Filter MeasureTheory
+open scoped Topology ENNReal
+
+namespace TauCeti
+
+variable {ι : Type*} {Ω : ι → Type*} [∀ i, MeasurableSpace (Ω i)] {μ : ∀ i, Measure (Ω i)}
+  {l : Filter ι}
+
+section TendstoInProbability
+
+variable {E F : Type*} [PseudoMetricSpace E] [PseudoMetricSpace F]
+
+/-- **Continuous mapping at a constant.** If `X i → c` in probability and `g` is continuous at
+`c`, then `g (X i) → g c` in probability. -/
+theorem TendstoInProbability.continuousAt_comp {X : ∀ i, Ω i → E} {c : E} {g : E → F}
+    (h : TendstoInProbability μ X l c) (hg : ContinuousAt g c) :
+    TendstoInProbability μ (fun i ω ↦ g (X i ω)) l (g c) := by
+  refine tendstoInProbability_iff_dist.2 fun ε hε ↦ ?_
+  obtain ⟨δ, hδ, hgδ⟩ := Metric.continuousAt_iff.1 hg ε hε
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
+    (tendstoInProbability_iff_dist.1 h δ hδ) (fun _ ↦ bot_le)
+    fun i ↦ measure_mono fun ω hω ↦ ?_
+  simp only [Set.mem_ofPred_eq] at hω ⊢
+  exact le_of_not_gt fun hlt ↦ absurd (hgδ hlt) (not_lt.2 hω)
+
+/-- If `X i → a` and `Y i → b` in probability, then `(X i, Y i) → (a, b)` in probability. -/
+theorem TendstoInProbability.prodMk {X : ∀ i, Ω i → E} {Y : ∀ i, Ω i → F} {a : E} {b : F}
+    (hX : TendstoInProbability μ X l a) (hY : TendstoInProbability μ Y l b) :
+    TendstoInProbability μ (fun i ω ↦ (X i ω, Y i ω)) l (a, b) := by
+  refine tendstoInProbability_iff_dist.2 fun ε hε ↦ ?_
+  have h := (tendstoInProbability_iff_dist.1 hX ε hε).add (tendstoInProbability_iff_dist.1 hY ε hε)
+  rw [add_zero] at h
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds h (fun _ ↦ bot_le)
+    fun i ↦ (measure_mono fun ω hω ↦ ?_).trans (measure_union_le _ _)
+  simp only [Set.mem_ofPred_eq, Prod.dist_eq, le_max_iff] at hω
+  exact hω
+
+end TendstoInProbability
+
+/-- If `X i → a` and `Y i → b` in probability, then `X i + Y i → a + b` in probability. -/
+theorem TendstoInProbability.add {E : Type*} [PseudoMetricSpace E] [Add E] [ContinuousAdd E]
+    {X Y : ∀ i, Ω i → E}
+    {a b : E} (hX : TendstoInProbability μ X l a) (hY : TendstoInProbability μ Y l b) :
+    TendstoInProbability μ (fun i ω ↦ X i ω + Y i ω) l (a + b) :=
+  (hX.prodMk hY).continuousAt_comp (g := fun p : E × E ↦ p.1 + p.2) continuous_add.continuousAt
+
+/-- If `X i → a` in probability, then `c • X i → c • a` in probability. -/
+theorem TendstoInProbability.const_smul {𝕜 E : Type*} [PseudoMetricSpace E] [SMul 𝕜 E]
+    [ContinuousConstSMul 𝕜 E] {X : ∀ i, Ω i → E} {a : E} (hX : TendstoInProbability μ X l a)
+    (c : 𝕜) : TendstoInProbability μ (fun i ω ↦ c • X i ω) l (c • a) :=
+  hX.continuousAt_comp (continuous_const_smul c).continuousAt
+
+/-- Boundedness in probability along a filter, on measure spaces that vary with the index: for
+every `ε > 0` there is a bound `C > 0` such that `μ i {ω | C < ‖X i ω‖} ≤ ε` eventually along
+`l`. The sets are measured by the outer measure, so no measurability of `X i` is required; the
+measure is read by `Measure.real`, which is `0` where it is infinite. -/
+def IsBoundedInProbabilityAlong (μ : ∀ i, Measure (Ω i)) {E : Type*} [SeminormedAddCommGroup E]
+    (X : ∀ i, Ω i → E) (l : Filter ι) : Prop :=
+  ∀ ε > 0, ∃ C > 0, ∀ᶠ i in l, (μ i).real {ω | C < ‖X i ω‖} ≤ ε
+
+/-- Unfolding `IsBoundedInProbabilityAlong`. -/
+theorem isBoundedInProbabilityAlong_iff {E : Type*} [SeminormedAddCommGroup E] {X : ∀ i, Ω i → E} :
+    IsBoundedInProbabilityAlong μ X l ↔
+      ∀ ε > 0, ∃ C > 0, ∀ᶠ i in l, (μ i).real {ω | C < ‖X i ω‖} ≤ ε :=
+  Iff.rfl
+
+/-- Boundedness in probability along a filter passes to every finer filter. -/
+theorem IsBoundedInProbabilityAlong.mono_left {E : Type*} [SeminormedAddCommGroup E]
+    {X : ∀ i, Ω i → E} {l' : Filter ι} (h : IsBoundedInProbabilityAlong μ X l) (hl : l' ≤ l) :
+    IsBoundedInProbabilityAlong μ X l' := fun ε hε ↦
+  let ⟨C, hC, hev⟩ := h ε hε
+  ⟨C, hC, hev.filter_mono hl⟩
+
+/-- For finite measures, boundedness in probability passes to a family whose norms are
+eventually almost everywhere bounded by those of the original family. -/
+theorem IsBoundedInProbabilityAlong.mono {E F : Type*}
+    [SeminormedAddCommGroup E] [SeminormedAddCommGroup F] [∀ i, IsFiniteMeasure (μ i)]
+    {X : ∀ i, Ω i → E} {Y : ∀ i, Ω i → F} (h : IsBoundedInProbabilityAlong μ X l)
+    (hle : ∀ᶠ i in l, ∀ᵐ ω ∂μ i, ‖Y i ω‖ ≤ ‖X i ω‖) :
+    IsBoundedInProbabilityAlong μ Y l := by
+  intro ε hε
+  obtain ⟨C, hC, hev⟩ := h ε hε
+  refine ⟨C, hC, ?_⟩
+  filter_upwards [hev, hle] with i hi hle
+  apply le_trans ?_ hi
+  simp only [measureReal_def]
+  apply ENNReal.toReal_mono (measure_ne_top (μ i) _)
+  exact measure_mono_ae (hle.mono fun ω hω htail ↦ htail.trans_le hω)
+
+/-- For finite measures, the sum of two families bounded in probability is bounded in
+probability. -/
+theorem IsBoundedInProbabilityAlong.add {E : Type*} [SeminormedAddCommGroup E]
+    [∀ i, IsFiniteMeasure (μ i)] {X Y : ∀ i, Ω i → E}
+    (hX : IsBoundedInProbabilityAlong μ X l) (hY : IsBoundedInProbabilityAlong μ Y l) :
+    IsBoundedInProbabilityAlong μ (fun i ω ↦ X i ω + Y i ω) l := by
+  intro ε hε
+  obtain ⟨C₁, hC₁, hX⟩ := hX (ε / 2) (half_pos hε)
+  obtain ⟨C₂, hC₂, hY⟩ := hY (ε / 2) (half_pos hε)
+  refine ⟨C₁ + C₂, add_pos hC₁ hC₂, ?_⟩
+  filter_upwards [hX, hY] with i hiX hiY
+  have hsub : {ω | C₁ + C₂ < ‖X i ω + Y i ω‖} ⊆
+      {ω | C₁ < ‖X i ω‖} ∪ {ω | C₂ < ‖Y i ω‖} := by
+    intro ω hω
+    simp only [Set.mem_union, Set.mem_ofPred_eq] at hω ⊢
+    by_contra! hcon
+    linarith [norm_add_le (X i ω) (Y i ω)]
+  exact (measureReal_mono hsub).trans ((measureReal_union_le _ _).trans (by linarith))
+
+/-- For finite measures, a constant scalar multiple of a family bounded in probability is
+bounded in probability. -/
+theorem IsBoundedInProbabilityAlong.const_smul {𝕜 E : Type*} [SeminormedAddGroup 𝕜]
+    [SeminormedAddCommGroup E] [SMulZeroClass 𝕜 E] [IsBoundedSMul 𝕜 E]
+    [∀ i, IsFiniteMeasure (μ i)] {X : ∀ i, Ω i → E}
+    (hX : IsBoundedInProbabilityAlong μ X l) (c : 𝕜) :
+    IsBoundedInProbabilityAlong μ (fun i ω ↦ c • X i ω) l := by
+  intro ε hε
+  obtain ⟨C, hC, hev⟩ := hX ε hε
+  refine ⟨(‖c‖ + 1) * C, mul_pos (by positivity) hC, ?_⟩
+  filter_upwards [hev] with i hi
+  refine (measureReal_mono ?_).trans hi
+  intro ω hω
+  simp only [Set.mem_ofPred_eq] at hω ⊢
+  by_contra! hcon
+  have hle := (norm_smul_le c (X i ω)).trans
+    (mul_le_mul_of_nonneg_left hcon (norm_nonneg c))
+  nlinarith
+
+/-- A family whose norms are eventually almost everywhere bounded by one constant is bounded
+in probability. -/
+theorem isBoundedInProbabilityAlong_of_norm_le {E : Type*} [SeminormedAddCommGroup E]
+    {X : ∀ i, Ω i → E} {C : ℝ}
+    (h : ∀ᶠ i in l, ∀ᵐ ω ∂μ i, ‖X i ω‖ ≤ C) : IsBoundedInProbabilityAlong μ X l := by
+  intro ε hε
+  refine ⟨|C| + 1, by positivity, ?_⟩
+  filter_upwards [h] with i hi
+  have hzero : μ i {ω | |C| + 1 < ‖X i ω‖} = 0 := by
+    apply measure_eq_zero_iff_ae_notMem.2
+    filter_upwards [hi] with ω hω
+    exact not_lt_of_ge (hω.trans (by linarith [le_abs_self C]))
+  rw [measureReal_def, hzero, ENNReal.toReal_zero]
+  exact hε.le
+
+/-- A family that converges in probability to a constant is bounded in probability. -/
+theorem TendstoInProbability.isBoundedInProbabilityAlong {E : Type*} [SeminormedAddCommGroup E]
+    {X : ∀ i, Ω i → E} {c : E} (h : TendstoInProbability μ X l c) :
+    IsBoundedInProbabilityAlong μ X l := by
+  intro ε hε
+  refine ⟨‖c‖ + 1, by positivity, ?_⟩
+  filter_upwards [(tendstoInProbability_iff_dist.1 h 1 one_pos).eventually_le_const
+    (ENNReal.ofReal_pos.2 hε)] with i hi
+  rw [measureReal_def]
+  refine ENNReal.toReal_le_of_le_ofReal hε.le ((measure_mono fun ω hω ↦ ?_).trans hi)
+  simp only [Set.mem_ofPred_eq] at hω ⊢
+  linarith [norm_le_norm_add_norm_sub' (X i ω) c, dist_eq_norm (X i ω) c]
+
+/-- **`O_P(1) · o_P(1) = o_P(1)`.** For finite measures, if `X i` is bounded in probability and
+`Y i → 0` in probability, then `X i • Y i → 0` in probability. -/
+theorem IsBoundedInProbabilityAlong.smul_tendstoInProbability_zero {𝕜 E : Type*}
+    [SeminormedAddCommGroup 𝕜] [SeminormedAddGroup E] [SMulZeroClass 𝕜 E] [IsBoundedSMul 𝕜 E]
+    [∀ i, IsFiniteMeasure (μ i)]
+    {X : ∀ i, Ω i → 𝕜} {Y : ∀ i, Ω i → E} (hX : IsBoundedInProbabilityAlong μ X l)
+    (hY : TendstoInProbability μ Y l 0) :
+    TendstoInProbability μ (fun i ω ↦ X i ω • Y i ω) l 0 := by
+  refine tendstoInProbability_iff_dist.2 fun ε hε ↦ ENNReal.tendsto_nhds_zero.2 fun δ hδ ↦ ?_
+  rcases eq_or_ne δ ∞ with rfl | hδtop
+  · exact .of_forall fun _ ↦ le_top
+  have hη : 0 < δ.toReal / 2 := half_pos (ENNReal.toReal_pos hδ.ne' hδtop)
+  obtain ⟨C, hC, hXC⟩ := hX _ hη
+  filter_upwards [hXC, (tendstoInProbability_iff_dist.1 hY (ε / C)
+    (div_pos hε hC)).eventually_le_const (ENNReal.ofReal_pos.2 hη)] with i hXi hYi
+  have hsub : {ω | ε ≤ dist (X i ω • Y i ω) 0} ⊆
+      {ω | C < ‖X i ω‖} ∪ {ω | ε / C ≤ dist (Y i ω) 0} := fun ω hω ↦ by
+    simp only [Set.mem_union, Set.mem_ofPred_eq, dist_zero_right] at hω ⊢
+    by_contra! hcon
+    have h1 : ‖X i ω • Y i ω‖ ≤ C * ‖Y i ω‖ :=
+      (norm_smul_le _ _).trans (mul_le_mul_of_nonneg_right hcon.1 (norm_nonneg _))
+    have h2 : C * ‖Y i ω‖ < ε := by
+      rw [lt_div_iff₀' hC] at hcon
+      exact hcon.2
+    linarith
+  calc μ i {ω | ε ≤ dist (X i ω • Y i ω) 0}
+      ≤ μ i {ω | C < ‖X i ω‖} + μ i {ω | ε / C ≤ dist (Y i ω) 0} :=
+        (measure_mono hsub).trans (measure_union_le _ _)
+    _ ≤ ENNReal.ofReal (δ.toReal / 2) + ENNReal.ofReal (δ.toReal / 2) := by
+        gcongr
+        rw [← ofReal_measureReal]
+        exact ENNReal.ofReal_le_ofReal hXi
+    _ = δ := by
+        rw [← ENNReal.ofReal_add hη.le hη.le, add_halves, ENNReal.ofReal_toReal hδtop]
+
+end TauCeti

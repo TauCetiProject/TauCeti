@@ -12,6 +12,8 @@ public import Mathlib.NumberTheory.Real.Irrational
 public import TauCeti.Algebra.Module.ZLattice.Basic
 public import TauCeti.Analysis.InnerProductSpace.Nondegenerate
 import TauCeti.LinearAlgebra.Basis.RestrictScalars
+import TauCeti.Topology.Algebra.Module.DiscreteSubgroup
+import TauCeti.Topology.Algebra.Module.Submodule
 
 /-!
 # The dual lattice in a real inner product space
@@ -502,8 +504,7 @@ theorem exists_mem_dual_inner_ne_zero {x : E} (hx : x ≠ 0) : ∃ y ∈ dual L,
   have hmem (r : ℝ) : r • x ∈ L := by
     rw [← dual_dual L, mem_dual]
     exact fun y hy ↦ ⟨0, by rw [real_inner_smul_left, real_inner_comm, h y hy]; simp⟩
-  have hc : Continuous fun r : ℝ ↦ (⟨r • x, hmem r⟩ : L) := by fun_prop
-  exact hx (by simpa using congrArg Subtype.val (hc.isConst_of_preconnectedSpace 1 0))
+  exact hx (L.toAddSubgroup.eq_zero_of_forall_smul_mem fun r ↦ L.mem_toAddSubgroup.2 (hmem r))
 
 end FiniteDimensional
 

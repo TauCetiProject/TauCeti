@@ -9,7 +9,6 @@ public import TauCeti.Algebra.Cluster.Seed.Basic
 public import TauCeti.Algebra.Cluster.BasedChart.Subalgebra
 public import TauCeti.Algebra.Cluster.OneExchange.Independence
 public import TauCeti.Algebra.Cluster.ExchangePolynomial.Polynomial
-import Mathlib.Algebra.Group.Submonoid.Units
 import Mathlib.Algebra.Polynomial.BigOperators
 import Mathlib.RingTheory.Adjoin.Polynomial.Basic
 import Mathlib.Tactic.Ring
@@ -249,6 +248,14 @@ theorem exchangePowerMonomial_eq_mul_monomial (n : ℕ) :
   rw [exchangePowerMonomial_def, s.chart.monomial_pow s.isAlt, s.chart.monomial_pow s.isAlt,
     s.chart.monomial_mul, ← nsmul_add]
 
+/-- The power of the exchanged coordinate followed by the power of the original coordinate
+factors into the exchange polynomial factor and the exchange power monomial. -/
+theorem exchangeElement_pow_mul_coordinate_pow (n : ℕ) :
+    s.exchangeElement k ^ n * (s.chart.monomial (Finsupp.single (row k) 1) : B) ^ n =
+      s.exchangePowerFactor k n * (s.exchangePowerMonomial k n : B) := by
+  rw [s.exchangeElement_pow_eq_exchangePowerFactor_mul k n, exchangePowerMonomial_def,
+    Units.val_mul, Units.val_pow_eq_pow_val, Units.val_pow_eq_pow_val, mul_assoc]
+
 /-- The ordered numerator product splits into the polynomial factor and the exchange power
 monomial. The exchange product uses the right numerator, the new coordinate times the old
 one. -/
@@ -256,9 +263,8 @@ theorem exchangeProduct_eq_exchangePowerFactor_mul (h : IsUnit (s.exchangeElemen
     (↑(exchangeProduct (s.chart.monomial (Finsupp.single (row k) 1))
       (h.unit * s.chart.monomial (Finsupp.single (row k) 1)) n) : B) =
       s.exchangePowerFactor k n * (s.exchangePowerMonomial k n : B) := by
-  simp only [exchangeProduct_def, exchangePowerMonomial_def, Units.val_mul,
-    Units.val_pow_eq_pow_val, IsUnit.unit_spec, mul_assoc, Units.mul_inv, mul_one,
-    s.exchangeElement_pow_eq_exchangePowerFactor_mul k n]
+  simpa only [exchangeProduct_def, Units.val_mul, Units.val_pow_eq_pow_val, IsUnit.unit_spec,
+    mul_assoc, Units.mul_inv, mul_one] using s.exchangeElement_pow_mul_coordinate_pow k n
 
 /-- The exchange power monomial is a unit of the coefficient subalgebra of `N` whenever `N`
 contains the constant-term exponent with the mutated row removed. -/
@@ -267,12 +273,7 @@ theorem exchangePowerMonomial_mem_units {S : Type*} [SetLike S (I →₀ ℤ)]
     (hα : α + Finsupp.single (row k) 1 ∈ N) :
     s.exchangePowerMonomial k n ∈ (s.chart.subalgebra N).toSubmonoid.units := by
   rw [exchangePowerMonomial_eq_mul_monomial]
-  apply mul_mem
-  · rw [Submonoid.mem_units_iff, ← map_inv, Units.coe_map, Units.coe_map]
-    exact ⟨(s.chart.subalgebra N).algebraMap_mem _, (s.chart.subalgebra N).algebraMap_mem _⟩
-  · rw [Submonoid.mem_units_iff, s.chart.monomial_inv s.isAlt]
-    exact ⟨s.chart.monomial_mem_subalgebra (nsmul_mem hα n),
-      s.chart.monomial_mem_subalgebra (neg_mem (nsmul_mem hα n))⟩
+  exact s.chart.algebraMap_mul_monomial_mem_subalgebra_units _ (nsmul_mem hα n)
 
 /-- The exchange power monomial is a unit of the coordinate subalgebra on `S` if `S`
 contains the support of the divided column. -/
