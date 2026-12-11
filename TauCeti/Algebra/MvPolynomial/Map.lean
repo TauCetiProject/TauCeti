@@ -41,8 +41,8 @@ theorem mapSemilinear_apply (f : R →+* S) (p : MvPolynomial σ R) :
     mapSemilinear σ f p = map f p :=
   (rfl)
 
-/-- **A polynomial with natural-number coefficients is a sum of monomials with coefficient `1`**,
-in which the monomial `xᵉ` occurs as often as its coefficient says. -/
+/-- **A polynomial with natural-number coefficients is a sum of monomials with coefficient
+`1`**. -/
 theorem exists_eq_sum_monomial_one_of_mem_range_map {p : MvPolynomial σ R}
     (hp : p ∈ Set.range (map (Nat.castRingHom R))) :
     ∃ (k : ℕ) (s : Fin k → σ →₀ ℕ), p = ∑ i, monomial (s i) 1 := by

@@ -17,8 +17,12 @@ For symmetric functions `f` and `g` over `ℤ`, the plethysm `f[g]` is the evalu
 `ev_g : Λ_ℤ → Λ_ℤ` with `ev_g(eₙ) = λⁿ(g)` for the λ-operations
 `TauCeti.PreLambdaStructure.symmetricFunction` on `Λ_ℤ`. These are computed in finite alphabets,
 so the plethysm is too: the specialization of `f[g]` to `d` variables is `f[P]`, where
-`P = g(x₀, …, x_(d-1))` is an integral combination of monomials in the `xᵢ`, read as an alphabet
-in which each monomial occurs as often as its coefficient says.
+`P = g(x₀, …, x_(d-1)) = ∑ cₛ xˢ` is an integral combination of monomials in the `xᵢ`, in which
+the monomial `xˢ` has the integer multiplicity `cₛ`, possibly negative. When every `cₛ` is
+nonnegative, `P` reads as an alphabet in which the letter `xˢ` occurs `cₛ` times.
+
+Here the outer function `f` is over `ℤ` as well. The case of `f` over a general commutative
+ring `A` needs the λ-structure on `Λ_A` to define `f[g]`, and is not treated here.
 
 When the monomial coordinates of `g` are nonnegative, every such `P` is a sum of monomials
 `xˢ⁽¹⁾ + ⋯ + xˢ⁽ᵏ⁾` with coefficient `1`, and `f[P]` is the value `f(xˢ⁽¹⁾, …, xˢ⁽ᵏ⁾)`. If the
