@@ -20,6 +20,8 @@ values `f (Finsupp.single i 1) j` are the matrix coefficients of `f`. For a line
 
 * `LinearMap.apply_eq_finsuppSum_smul`:
   `f z = z.sum fun i a ↦ σ a • f (Finsupp.single i 1)`.
+* `LinearMap.apply_eq_sum_smul`: for a finite type `ι`,
+  `f z = ∑ i, σ (z i) • f (Finsupp.single i 1)`.
 * `LinearMap.apply_apply_eq_finsuppSum_mul`: the `j`-th coordinate of `f z` is
   `z.sum fun i a ↦ σ a * f (Finsupp.single i 1) j`.
 * `LinearMap.apply_single_apply_eq_mul`: the `j`-th coordinate of `f (Finsupp.single i r)` is
@@ -42,6 +44,12 @@ weighted by the images under `σ` of the coordinates. -/
 theorem apply_eq_finsuppSum_smul (f : (ι →₀ R) →ₛₗ[σ] M) (z : ι →₀ R) :
     f z = z.sum fun i a ↦ σ a • f (Finsupp.single i 1) := by
   simp [← map_smulₛₗ, ← map_finsuppSum]
+
+/-- A semilinear map out of the free module on a finite type is the sum over the points `i` of its
+values on the basis vectors, weighted by the images under `σ` of the coordinates. -/
+theorem apply_eq_sum_smul [Fintype ι] (f : (ι →₀ R) →ₛₗ[σ] M) (z : ι →₀ R) :
+    f z = ∑ i, σ (z i) • f (Finsupp.single i 1) := by
+  rw [f.apply_eq_finsuppSum_smul z, Finsupp.sum_fintype _ _ fun _ ↦ by simp]
 
 /-- A semilinear map between free modules is determined by its matrix coefficients: the `j`-th
 coordinate of `f z` is `∑ i, σ (z i) * (f (Finsupp.single i 1)) j`. -/

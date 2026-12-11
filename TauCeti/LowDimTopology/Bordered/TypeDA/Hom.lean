@@ -101,8 +101,9 @@ are the subject of `TauCeti.LowDimTopology.Bordered.TypeDA.Equivalence`.
 
 * `TauCeti.TypeDAStructure.morphismDifferential_apply_inr`: the differential of morphisms into a
   block bimodule, on its second block of columns.
-* `TauCeti.TypeDAStructure.morphismDifferential_apply_inl_inr`: the differential of morphisms
-  between block bimodules, at a vanishing corner.
+* `TauCeti.TypeDAStructure.morphismDifferential_apply_inl_inr` and
+  `TauCeti.TypeDAStructure.morphismDifferential_apply_inl_inr_of_corner_eq_zero`: the differential
+  of morphisms between block bimodules, at any corner and at a vanishing corner.
 * `TauCeti.TypeDAHom.morphismDifferential_boxMorphism_eq_zero`: `f ⊠ N` is a homomorphism of type
   `D` structures from `P ⊠ N` to `P' ⊠ N`.
 * `TauCeti.TypeDAHom.Homotopy.morphismDifferential_boxMorphism_eq_add`:
@@ -234,16 +235,10 @@ theorem morphismDifferential_apply_inr {Y'' I : Type*} [Fintype Y''] [Fintype I]
           U.coeff (n - k) (fun l => a ⟨k + l, lt_tsub_iff_left.mp l.isLt⟩) (e (.inl y'))
             (e (.inr y'')) := by
   have hsum (g : I → B) : ∑ i, g i = ∑ s, g (e s) := (e.sum_comp g).symm
-  have hmul : ungradedStasheffMul (fun k => (Matrix.submatrixLinearMap R id
-      (e ∘ .inr)).compMultilinearMap (φ k)) n a y y'' =
-      ungradedStasheffMul φ n a y (e (.inr y'')) := by
-    cases n with
-    | zero => simp
-    | succ n => simp [ungradedStasheffMul_succ, Matrix.sum_apply]
   simp only [morphismDifferential_def, Matrix.add_apply, Matrix.sum_apply, Matrix.mul_apply, hsum,
-    Fintype.sum_sum_type, h₂₂, hmul, Matrix.map_apply, ungradedStasheffDiff_def,
-    LinearMap.compMultilinearMap_apply, Matrix.submatrixLinearMap_apply, Matrix.submatrix_apply,
-    Function.comp_apply, id_eq, sum_add_distrib]
+    Fintype.sum_sum_type, h₂₂, ungradedStasheffMul_compMultilinearMap, Matrix.map_apply,
+    ungradedStasheffDiff_def, LinearMap.compMultilinearMap_apply, Matrix.submatrixLinearMap_apply,
+    Matrix.submatrix_apply, Function.comp_apply, id_eq, sum_add_distrib]
   abel
 
 omit [Fintype Y] in
@@ -253,9 +248,9 @@ and `e₂`, and let `φ` be a family from `U₁` to `U₂` whose coefficients fr
 Then the coefficient of `∂φ` from `e₁ (inl y)` to `e₂ (inr y''')` is the sum of the composites of
 the coefficients of `U₁` from `Y` to `Y'` with those of `φ` from `Y'` to `Y'''`, and of the
 coefficients of `φ` from `Y` to `Y''` with those of `U₂` from `Y''` to `Y'''`. -/
-theorem morphismDifferential_apply_inl_inr {Y'' Y''' I₁ I₂ : Type*} [Fintype Y''] [Fintype I₁]
-    [Fintype I₂] (U₁ : TypeDAStructure dA dB ιB I₁) (U₂ : TypeDAStructure dA dB ιB I₂)
-    (e₁ : Y ⊕ Y' ≃ I₁) (e₂ : Y'' ⊕ Y''' ≃ I₂)
+theorem morphismDifferential_apply_inl_inr_of_corner_eq_zero {Y'' Y''' I₁ I₂ : Type*}
+    [Fintype Y''] [Fintype I₁] [Fintype I₂] (U₁ : TypeDAStructure dA dB ιB I₁)
+    (U₂ : TypeDAStructure dA dB ιB I₂) (e₁ : Y ⊕ Y' ≃ I₁) (e₂ : Y'' ⊕ Y''' ≃ I₂)
     (φ : (n : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin n => A) (Matrix I₁ I₂ B))
     (hφ : ∀ n a y y''', φ n a (e₁ (.inl y)) (e₂ (.inr y''')) = 0) (n : ℕ) (a : Fin n → A) (y : Y)
     (y''' : Y''') :
@@ -280,6 +275,46 @@ theorem morphismDifferential_apply_inl_inr {Y'' Y''' I₁ I₂ : Type*} [Fintype
   simp only [morphismDifferential_def, Matrix.add_apply, Matrix.sum_apply, Matrix.mul_apply,
     hsum₁, hsum₂, Fintype.sum_sum_type, hφ, mul_zero, zero_mul, sum_const_zero, zero_add,
     add_zero, hmul, Matrix.map_apply, map_zero, ungradedStasheffDiff_def, sum_add_distrib]
+
+/-- **The differential of morphisms between block bimodules, at the corner.** Let `U₁` and `U₂` be
+type `DA` bimodules whose generators are identified with `Y ⊕ Y'` and `Y'' ⊕ Y'''` by `e₁` and
+`e₂`, with the coefficient matrices of `P` in the first diagonal block of `U₁` and those of `P'''`
+in the second diagonal block of `U₂`. For a family `φ` from `U₁` to `U₂`, the coefficient of `∂φ`
+from `e₁ (inl y)` to `e₂ (inr y''')` is the differential of morphisms from `P` to `P'''` of the
+corner of `φ`, plus the composites of the corner of `U₁` with the second diagonal block of `φ`, and
+of the first diagonal block of `φ` with the corner of `U₂`. When the corner of `φ` vanishes this is
+`TauCeti.TypeDAStructure.morphismDifferential_apply_inl_inr_of_corner_eq_zero`. -/
+theorem morphismDifferential_apply_inl_inr {Y'' Y''' I₁ I₂ : Type*} [Fintype Y'']
+    [Fintype Y'''] [Fintype I₁] [Fintype I₂] (U₁ : TypeDAStructure dA dB ιB I₁)
+    (U₂ : TypeDAStructure dA dB ιB I₂) (P''' : TypeDAStructure dA dB ιB Y''')
+    (e₁ : Y ⊕ Y' ≃ I₁) (e₂ : Y'' ⊕ Y''' ≃ I₂)
+    (h₁₁ : ∀ n a y y₁, U₁.coeff n a (e₁ (.inl y)) (e₁ (.inl y₁)) = P.coeff n a y y₁)
+    (h₂₂ : ∀ n a y y₁, U₂.coeff n a (e₂ (.inr y)) (e₂ (.inr y₁)) = P'''.coeff n a y y₁)
+    (φ : (n : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin n => A) (Matrix I₁ I₂ B)) (n : ℕ)
+    (a : Fin n → A) (y : Y) (y''' : Y''') :
+    U₁.morphismDifferential U₂ φ n a (e₁ (.inl y)) (e₂ (.inr y''')) =
+      P.morphismDifferential P'''
+          (fun k => (Matrix.submatrixLinearMap R (e₁ ∘ .inl) (e₂ ∘ .inr)).compMultilinearMap
+            (φ k)) n a y y''' +
+        ∑ k : Fin (n + 1), ∑ y', U₁.coeff k (fun l => a ⟨l, l.isLt.trans_le k.is_le⟩)
+          (e₁ (.inl y)) (e₁ (.inr y')) * φ (n - k) (fun l => a ⟨k + l, lt_tsub_iff_left.mp l.isLt⟩)
+            (e₁ (.inr y')) (e₂ (.inr y''')) +
+        ∑ k : Fin (n + 1), ∑ y'', φ k (fun l => a ⟨l, l.isLt.trans_le k.is_le⟩) (e₁ (.inl y))
+          (e₂ (.inl y'')) * U₂.coeff (n - k) (fun l => a ⟨k + l, lt_tsub_iff_left.mp l.isLt⟩)
+            (e₂ (.inl y'')) (e₂ (.inr y''')) := by
+  have hsum₁ (g : I₁ → B) : ∑ i, g i = ∑ s, g (e₁ s) := (e₁.sum_comp g).symm
+  have hsum₂ (g : I₂ → B) : ∑ i, g i = ∑ s, g (e₂ s) := (e₂.sum_comp g).symm
+  have hmul : ungradedStasheffMul (fun k => (Matrix.submatrixLinearMap R (e₁ ∘ .inl)
+      (e₂ ∘ .inr)).compMultilinearMap (φ k)) n a y y''' =
+      ungradedStasheffMul φ n a (e₁ (.inl y)) (e₂ (.inr y''')) := by
+    cases n with
+    | zero => simp
+    | succ n => simp [ungradedStasheffMul_succ, Matrix.sum_apply]
+  simp only [morphismDifferential_def, Matrix.add_apply, Matrix.sum_apply, Matrix.mul_apply,
+    hsum₁, hsum₂, Fintype.sum_sum_type, h₁₁, h₂₂, hmul, Matrix.map_apply,
+    ungradedStasheffDiff_def, LinearMap.compMultilinearMap_apply, Matrix.submatrixLinearMap_apply,
+    Matrix.submatrix_apply, Function.comp_apply, sum_add_distrib]
+  abel
 
 end MorphismDifferential
 
@@ -435,19 +470,14 @@ noncomputable def ofCorner (hidem₁ : ∀ y, U.idem (e (.inl y)) = P.idem y)
     ext y y'
     have h := congrFun (congrFun (U.stasheff n a) (e (.inl y))) (e (.inr y'))
     have hsum (g : I → B) : ∑ i, g i = ∑ s, g (e s) := (e.sum_comp g).symm
-    have hmul : ungradedStasheffMul (fun k => (Matrix.submatrixLinearMap R (e ∘ .inl)
-        (e ∘ .inr)).compMultilinearMap (U.coeff k)) n a y y' =
-        ungradedStasheffMul U.coeff n a (e (.inl y)) (e (.inr y')) := by
-      cases n with
-      | zero => simp
-      | succ n => simp [ungradedStasheffMul_succ, Matrix.sum_apply]
     simp only [typeDAComp_def, Matrix.add_apply, Matrix.sum_apply, Matrix.mul_apply, hsum,
       Fintype.sum_sum_type, h₁₁, h₂₂, Matrix.map_apply, ungradedStasheffDiff_def,
       Matrix.zero_apply] at h
     rw [Matrix.zero_apply, ← h, TypeDAStructure.morphismDifferential_def]
-    simp only [Matrix.add_apply, Matrix.sum_apply, Matrix.mul_apply, hmul, Matrix.map_apply,
-      ungradedStasheffDiff_def, LinearMap.compMultilinearMap_apply,
-      Matrix.submatrixLinearMap_apply, Matrix.submatrix_apply, Function.comp_apply]
+    simp only [Matrix.add_apply, Matrix.sum_apply, Matrix.mul_apply,
+      ungradedStasheffMul_compMultilinearMap, Matrix.map_apply, ungradedStasheffDiff_def,
+      LinearMap.compMultilinearMap_apply, Matrix.submatrixLinearMap_apply, Matrix.submatrix_apply,
+      Function.comp_apply]
 
 @[simp]
 theorem ofCorner_coeff_apply (hidem₁ : ∀ y, U.idem (e (.inl y)) = P.idem y)
@@ -751,6 +781,14 @@ theorem id_coeff_apply (n : ℕ) (a : Fin n → A) :
 
 theorem id_coeff_eq_zero {n : ℕ} (hn : n ≠ 0) : (id P hι hdι).coeff n = 0 :=
   MultilinearMap.ext fun a => by simp [id_coeff_apply, hn]
+
+/-- The off-diagonal coefficients of the identity vanish. -/
+theorem id_coeff_apply_eq_zero_of_ne (n : ℕ) (a : Fin n → A) {y y' : Y} (h : y ≠ y') :
+    (id P hι hdι).coeff n a y y' = 0 := by
+  rw [id_coeff_apply]
+  split_ifs
+  · exact Matrix.diagonal_apply_ne _ h
+  · rfl
 
 /-- The coefficients of the identity vanish from arity `1` on. -/
 theorem exists_forall_ge_id_coeff_eq_zero : ∃ K, ∀ k, K ≤ k → (id P hι hdι).coeff k = 0 :=

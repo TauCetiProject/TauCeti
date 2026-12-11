@@ -73,12 +73,19 @@ dyadic constituent of type II between constituents of type II
 
 * `LinearMap.BilinForm.IsJordanSplitting`: a family `N : ℕ → Submodule R M` is a Jordan splitting
   of `B` with respect to `π`.
+* `LinearMap.BilinForm.IsJordanSplitting.ranks`: the finitely supported ranks of the
+  constituents of a Jordan splitting.
+* `LinearMap.BilinForm.IsJordanSplitting.constituentForm`: the unimodular rescaling of a
+  constituent, unique when `π` is a non-zero-divisor
+  (`LinearMap.BilinForm.IsJordanSplitting.eq_constituentForm_iff`).
 
 ## Main results
 
 * `LinearMap.BilinForm.IsJordanSplitting.hasFiniteSupport`,
   `LinearMap.BilinForm.IsJordanSplitting.finite_support_finrank`: a finitely generated module has
   only finitely many nonzero Jordan constituents, hence only finitely many of nonzero rank.
+* `LinearMap.BilinForm.IsModular.ranks_isJordanSplitting`: a `π ^ i`-modular form, split as a
+  single constituent, has all its rank at scale `π ^ i`.
 * `LinearMap.BilinForm.IsSymm.exists_isJordanSplitting`: Jordan splittings exist.
 * `LinearMap.BilinForm.IsJordanSplitting.finite_of_finrank_eq`: equal constituent ranks transfer
   finite generation to a splitting with finite free constituents.
@@ -187,14 +194,15 @@ theorem IsJordanSplitting.map_isometryEquiv {M' : Type*} [AddCommMonoid M'] [Mod
 `π ^ i`. -/
 theorem IsJordanSplitting.pow_dvd_apply {π : R} {N : ℕ → Submodule R M}
     (h : B.IsJordanSplitting π N) {i : ℕ} {x : M} (hx : x ∈ N i) (y : M) : π ^ i ∣ B x y := by
-  refine Submodule.iSup_induction N (motive := fun y ↦ π ^ i ∣ B x y)
-    (h.isInternal.submodule_iSup_eq_top ▸ Submodule.mem_top) (fun k y hy ↦ ?_) (by simp)
-    fun y z hy hz ↦ by simpa only [map_add] using dvd_add hy hz
-  by_cases hik : i = k
-  · subst hik
-    simpa using (h.isModular i).dvd ⟨x, hx⟩ ⟨y, hy⟩
-  · rw [h.apply_eq_zero i k hik x hx y hy]
-    exact dvd_zero _
+  induction y using h.isInternal.induction with
+  | zero => simp
+  | add y z hy hz => simpa only [map_add] using dvd_add hy hz
+  | mem k y hy =>
+    by_cases hik : i = k
+    · subst hik
+      simpa using (h.isModular i).dvd ⟨x, hx⟩ ⟨y, hy⟩
+    · rw [h.apply_eq_zero i k hik x hx y hy]
+      exact dvd_zero _
 
 /-- The vectors of the constituents of index at least `j` of a Jordan splitting pair into
 `π ^ j R`. -/
@@ -233,11 +241,51 @@ theorem IsJordanSplitting.finite_support_finrank [Nontrivial R] [Module.Finite R
     rw [Function.mem_support, hbot, finrank_bot] at hi
     exact hi rfl
 
+/-- **The ranks of the constituents of a Jordan splitting**, as a finitely supported function:
+its value at `i` is the rank of the constituent `N i` of scale `π ^ i`. -/
+noncomputable def IsJordanSplitting.ranks [Nontrivial R] [Module.Finite R M] {π : R}
+    {N : ℕ → Submodule R M} (h : B.IsJordanSplitting π N) : ℕ →₀ ℕ :=
+  Finsupp.ofSupportFinite (fun i ↦ finrank R (N i)) h.finite_support_finrank
+
+/-- The rank of the constituent of scale `π ^ i` is the value of the ranks at `i`. -/
+@[simp]
+theorem IsJordanSplitting.ranks_apply [Nontrivial R] [Module.Finite R M] {π : R}
+    {N : ℕ → Submodule R M} (h : B.IsJordanSplitting π N) (i : ℕ) :
+    h.ranks i = finrank R (N i) := by
+  rw [ranks, Finsupp.ofSupportFinite_coe]
+
+/-- The **unimodular rescaling** of the `i`-th constituent of a Jordan splitting: a perfect
+pairing `h.constituentForm i` with `π ^ i • h.constituentForm i = B.restrict (N i)`. It is the
+unique such form when `π` is a non-zero-divisor
+(`LinearMap.BilinForm.IsJordanSplitting.eq_constituentForm_iff`). -/
+noncomputable def IsJordanSplitting.constituentForm {π : R} {N : ℕ → Submodule R M}
+    (h : B.IsJordanSplitting π N) (i : ℕ) : BilinForm R (N i) :=
+  (isModular_def.mp (h.isModular i)).choose
+
+/-- The `i`-th constituent form rescales by `π ^ i` to `B.restrict (N i)`. -/
+theorem IsJordanSplitting.pow_smul_constituentForm {π : R} {N : ℕ → Submodule R M}
+    (h : B.IsJordanSplitting π N) (i : ℕ) : π ^ i • h.constituentForm i = B.restrict (N i) :=
+  (isModular_def.mp (h.isModular i)).choose_spec.1
+
+/-- The constituent form of a Jordan splitting is a perfect pairing. -/
+theorem IsJordanSplitting.isPerfPair_constituentForm {π : R} {N : ℕ → Submodule R M}
+    (h : B.IsJordanSplitting π N) (i : ℕ) : (h.constituentForm i).IsPerfPair :=
+  (isModular_def.mp (h.isModular i)).choose_spec.2
+
 end Basic
 
 section Modular
 
 variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M] {B : BilinForm R M}
+
+/-- When `π` is a non-zero-divisor, the constituent form is the only rescaling: `C` equals
+`h.constituentForm i` if and only if `π ^ i • C = B.restrict (N i)`. -/
+theorem IsJordanSplitting.eq_constituentForm_iff {π : R} {N : ℕ → Submodule R M}
+    (h : B.IsJordanSplitting π N) (hπ : π ∈ nonZeroDivisors R) {i : ℕ}
+    {C : BilinForm R (N i)} : π ^ i • C = B.restrict (N i) ↔ C = h.constituentForm i :=
+  ⟨fun hC ↦ eq_of_smul_eq (isRegular_iff_mem_nonZeroDivisors.mpr (pow_mem hπ i)).left hC
+      (h.pow_smul_constituentForm i),
+    fun hC ↦ hC ▸ h.pow_smul_constituentForm i⟩
 
 /-- **A modular form is its own Jordan splitting.** A `π ^ i`-modular form has the Jordan
 splitting whose constituent of index `i` is the whole module and whose other constituents are
@@ -276,6 +324,17 @@ theorem IsModular.isJordanSplitting {π : R} {i : ℕ} (h : B.IsModular (π ^ i)
         rw [ite_eq_right hj]
         infer_instance
       exact isModular_of_subsingleton
+
+/-- A `π ^ i`-modular form, split as a single constituent
+(`LinearMap.BilinForm.IsModular.isJordanSplitting`), has all its rank at scale `π ^ i`. -/
+@[simp]
+theorem IsModular.ranks_isJordanSplitting [Nontrivial R] [Module.Finite R M] {π : R} {i : ℕ}
+    (h : B.IsModular (π ^ i)) : h.isJordanSplitting.ranks = Finsupp.single i (finrank R M) := by
+  ext j
+  rw [IsJordanSplitting.ranks_apply]
+  by_cases hj : j = i
+  · rw [ite_eq_left hj, finrank_top, hj, Finsupp.single_eq_same]
+  · rw [ite_eq_right hj, finrank_bot, Finsupp.single_apply, ite_eq_right (Ne.symm hj)]
 
 /-- **Reversing a Jordan splitting.** Let `N` be an internal direct sum decomposition of `M` with
 `N i = ⊥` for `i > m`, and let `D` be a form for which the `N i` are orthogonal and `N (m - k)` is

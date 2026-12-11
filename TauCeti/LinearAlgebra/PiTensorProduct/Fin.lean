@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.PiTensorProduct.Basic
+public import Mathlib.LinearAlgebra.TensorProduct.Associator
 
 /-!
 # Prepending and appending on `Fin`-indexed tensor products
@@ -25,6 +26,8 @@ supplies the inductive step for tensor products indexed by ordered lists.
 Symmetrically, `PiTensorProduct.finSnocEquiv` appends a final factor `M (Fin.last n)` along
 `Fin.snoc` and `Fin.init`, `(⨂ᵢ M i.castSucc) ⊗ M (Fin.last n) ≃ ⨂ᵢ Mᵢ`, with curried bilinear map
 `PiTensorProduct.finSnoc` sending `x` and `⨂ₜ mᵢ` to `⨂ₜ (Fin.snoc m x)ᵢ`.
+With a further left factor `V`, `PiTensorProduct.lTensorFinSnocEquiv` appends the final factor to
+`V ⊗ ⨂ᵢ M i.castSucc`, `(V ⊗ ⨂ᵢ M i.castSucc) ⊗ M (Fin.last n) ≃ V ⊗ ⨂ᵢ Mᵢ`.
 
 ## Main definitions
 
@@ -32,14 +35,20 @@ Symmetrically, `PiTensorProduct.finSnocEquiv` appends a final factor `M (Fin.las
   to obtain one indexed by `Fin (n + 1)`.
 * `PiTensorProduct.finSnocEquiv`, `PiTensorProduct.finSnoc`: appending a factor at `Fin.last n` to
   a tensor product indexed by `Fin n` to obtain one indexed by `Fin (n + 1)`.
+* `PiTensorProduct.lTensorFinSnocEquiv`: the same, with a further left factor `V`.
 
 ## Main results
 
 * `PiTensorProduct.finConsEquiv_tmul` and `PiTensorProduct.finConsEquiv_symm_tprod`: the formula on
   pure tensors in both directions.
 * `PiTensorProduct.finSnocEquiv_tmul`, `PiTensorProduct.finSnocEquiv_symm_tprod`,
-  `PiTensorProduct.finSnoc_apply`, `PiTensorProduct.finSnoc_tprod`, and
-  `PiTensorProduct.map_finSnoc`: pure-tensor formulas and naturality for appending at `Fin.last n`.
+  `PiTensorProduct.finSnoc_apply`, `PiTensorProduct.finSnoc_tprod`,
+  `PiTensorProduct.map_finSnoc`, and `PiTensorProduct.map_finSnocEquiv`: pure-tensor formulas
+  and naturality for appending at `Fin.last n`.
+* `PiTensorProduct.lTensorFinSnocEquiv_tmul_tprod_tmul`,
+  `PiTensorProduct.lTensorFinSnocEquiv_symm_tmul_tprod` and
+  `PiTensorProduct.lTensorFinSnocEquiv_comp_rTensor_rTensor`: the formula on pure tensors in both
+  directions, and naturality in `V`.
 
 ## Provenance
 
@@ -164,5 +173,57 @@ theorem map_finSnoc {M : Fin (n + 1) → Type v} {N : Fin (n + 1) → Type*}
     ext i
     refine Fin.lastCases ?_ (fun k ↦ ?_) i <;> simp
   exact LinearMap.congr_fun h z
+
+/-- `PiTensorProduct.map` commutes with `finSnocEquiv`. -/
+@[simp]
+theorem map_finSnocEquiv {M : Fin (n + 1) → Type v} {N : Fin (n + 1) → Type*}
+    [∀ i, AddCommMonoid (M i)] [∀ i, Module R (M i)]
+    [∀ i, AddCommMonoid (N i)] [∀ i, Module R (N i)]
+    (f : ∀ i : Fin (n + 1), M i →ₗ[R] N i)
+    (z : (⨂[R] i : Fin n, M i.castSucc) ⊗[R] M (Fin.last n)) :
+    map f (finSnocEquiv R M z) =
+      finSnocEquiv R N
+        (TensorProduct.map (map fun i : Fin n ↦ f i.castSucc) (f (Fin.last n)) z) := by
+  induction z using TensorProduct.inductionOn with
+  | tmul y x =>
+    simpa only [← finSnoc_apply, TensorProduct.map_tmul] using map_finSnoc R f x y
+  | add x y hx hy => simp only [map_add, hx, hy]
+
+/-- Appending a final factor `M (Fin.last n)` to `V ⊗ ⨂ᵢ M i.castSucc`: the identification
+`(V ⊗ ⨂ᵢ M i.castSucc) ⊗ M (Fin.last n) ≃ V ⊗ ⨂ᵢ Mᵢ` by reassociation and `finSnocEquiv`. -/
+noncomputable def lTensorFinSnocEquiv (V : Type*) [AddCommMonoid V] [Module R V]
+    (M : Fin (n + 1) → Type v) [∀ i, AddCommMonoid (M i)] [∀ i, Module R (M i)] :
+    (V ⊗[R] (⨂[R] i : Fin n, M i.castSucc)) ⊗[R] M (Fin.last n) ≃ₗ[R] V ⊗[R] (⨂[R] i, M i) :=
+  (TensorProduct.assoc R _ _ _).trans ((finSnocEquiv R M).lTensor V)
+
+/-- Appending a factor at `Fin.last n` to `v ⊗ₜ ⨂ₜ mᵢ`. -/
+@[simp]
+theorem lTensorFinSnocEquiv_tmul_tprod_tmul {V : Type*} [AddCommMonoid V] [Module R V]
+    (M : Fin (n + 1) → Type v) [∀ i, AddCommMonoid (M i)] [∀ i, Module R (M i)] (v : V)
+    (m : ∀ i : Fin n, M i.castSucc) (x : M (Fin.last n)) :
+    lTensorFinSnocEquiv R V M ((v ⊗ₜ[R] tprod R m) ⊗ₜ[R] x) = v ⊗ₜ[R] tprod R (Fin.snoc m x) := by
+  simp [lTensorFinSnocEquiv]
+
+/-- Splitting off the final factor of `v ⊗ₜ ⨂ₜ mᵢ`. -/
+@[simp]
+theorem lTensorFinSnocEquiv_symm_tmul_tprod {V : Type*} [AddCommMonoid V] [Module R V]
+    (M : Fin (n + 1) → Type v) [∀ i, AddCommMonoid (M i)] [∀ i, Module R (M i)] (v : V)
+    (m : ∀ i, M i) :
+    (lTensorFinSnocEquiv R V M).symm (v ⊗ₜ[R] tprod R m) =
+      (v ⊗ₜ[R] tprod R (Fin.init m)) ⊗ₜ[R] m (Fin.last n) := by
+  rw [lTensorFinSnocEquiv, LinearEquiv.trans_symm, LinearEquiv.trans_apply,
+    LinearEquiv.symm_lTensor, LinearEquiv.lTensor_tmul, finSnocEquiv_symm_tprod,
+    TensorProduct.assoc_symm_tmul]
+
+/-- `lTensorFinSnocEquiv` is natural in `V`. -/
+theorem lTensorFinSnocEquiv_comp_rTensor_rTensor {V V' : Type*} [AddCommMonoid V] [Module R V]
+    [AddCommMonoid V'] [Module R V'] (M : Fin (n + 1) → Type v) [∀ i, AddCommMonoid (M i)]
+    [∀ i, Module R (M i)] (f : V →ₗ[R] V') :
+    (lTensorFinSnocEquiv R V' M).toLinearMap ∘ₗ
+        (f.rTensor (⨂[R] i : Fin n, M i.castSucc)).rTensor (M (Fin.last n)) =
+      f.rTensor (⨂[R] i, M i) ∘ₗ (lTensorFinSnocEquiv R V M).toLinearMap := by
+  refine TensorProduct.ext (TensorProduct.ext (LinearMap.ext fun v => ?_))
+  refine PiTensorProduct.ext (MultilinearMap.ext fun m => LinearMap.ext fun x => ?_)
+  simp
 
 end PiTensorProduct

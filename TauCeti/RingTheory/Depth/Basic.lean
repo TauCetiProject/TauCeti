@@ -23,6 +23,7 @@ import TauCeti.Data.ENat.Basic
 import TauCeti.RingTheory.Finiteness.Nakayama.Basic
 import TauCeti.RingTheory.KrullDimension.Regular
 import TauCeti.RingTheory.Localization.Module
+import TauCeti.RingTheory.QuotSMulTop
 
 /-!
 # Basic depth of modules
@@ -95,20 +96,25 @@ The regular-sequence transfer lemmas for linear maps live in
 * `IsLocalRing.depth_le_ringKrullDim_quotient_of_isAssociatedPrime`: the depth of a finite module
   is at most `dim (R ⧸ p)` for every associated prime `p` of the module (Matsumura, Theorem 17.2).
 * `IsLocalRing.depth_eq_zero_iff_nontrivial_linearMap` and
-  `IsLocalRing.depth_eq_zero_iff_maximalIdeal_mem_associatedPrimes`: the depth vanishes exactly
-  when the residue field maps nontrivially to the module, that is, when the maximal ideal is an
-  associated prime.
+  `Ideal.FG.depth_eq_zero_iff_maximalIdeal_mem_associatedPrimes`: the depth vanishes exactly when
+  the residue field maps nontrivially to the module, that is, when the maximal ideal is an
+  associated prime (for the latter, the maximal ideal is assumed finitely generated).
 * `IsLocalRing.exists_isSMulRegular_of_depth_ne_zero`: over a Noetherian local ring, a finite
   module of nonzero depth has a regular element in the maximal ideal.
 * `Ideal.depth_localizedModule_self`: the module localization `LocalizedModule p.primeCompl R`
   has the depth of the local ring `R_p`.
-* `TauCeti.depth_localizedModule_eq_zero_iff`: `M_p` has depth zero exactly when `p` is an
-  associated prime of `M`, and `TauCeti.one_le_depth_localizedModule_iff` is its negation. This
-  combines the depth-zero criterion with
+* `Ideal.FG.depth_localizedModule_eq_zero_iff` and `Ideal.FG.one_le_depth_localizedModule_iff`:
+  for a finitely generated prime `p`, `M_p` has depth zero exactly when `p` is an associated prime
+  of `M`, and `M_p` has depth at least one exactly when `p` is not an associated prime of `M`.
+  This combines `Ideal.FG.depth_eq_zero_iff_maximalIdeal_mem_associatedPrimes` with
   `LinearMap.maximalIdeal_mem_associatedPrimes_iff_of_isLocalizedModule` from
   `TauCeti.RingTheory.Ideal.AssociatedPrime.Localization`.
 * `TauCeti.depth_localizedModule_quotSMulTop_add_one`: dividing a module by an `M`-regular
   element of a prime `p` lowers the depth of the localization at `p` by exactly one.
+* `Ideal.depth_le_depth_localizedModule_add_ringKrullDim_quotient`: localization at a
+  prime `p` lowers depth by at most the dimension of `R ⧸ p`.
+* `Ideal.depth_le_depth_add_ringKrullDim_quotient_of_isLocalizedModule`: the same bound
+  for any presentation of the localized ring and module.
 
 The two quotient-depth results, together with Mathlib's
 `Module.supportDim_add_length_eq_supportDim_of_isRegular`, make Cohen–Macaulayness stable under
@@ -539,27 +545,21 @@ theorem depth_le_ringKrullDim_quotient_of_isAssociatedPrime [IsNoetherianRing R]
   rintro _ ⟨rs, reg, -, rfl⟩
   exact WithBot.coe_le_coe.1 (hd ▸ length_le_ringKrullDim_quotient_of_isRegular reg hp)
 
-/-- The depth of a module over a Noetherian local ring is zero exactly when the maximal ideal is
-an associated prime of the module, that is, when some nonzero element is killed by the maximal
-ideal. -/
-theorem depth_eq_zero_iff_maximalIdeal_mem_associatedPrimes [IsNoetherianRing R] :
+/-- The depth of a module over a local ring with finitely generated maximal ideal (for instance a
+Noetherian local ring) is zero exactly when the maximal ideal is an associated prime of the module,
+that is, when some nonzero element is killed by the maximal ideal. -/
+theorem _root_.Ideal.FG.depth_eq_zero_iff_maximalIdeal_mem_associatedPrimes
+    (h𝔪 : (maximalIdeal R).FG) :
     depth (ModuleCat.of R M) = 0 ↔ maximalIdeal R ∈ associatedPrimes R M := by
-  have : IsSimpleModule R (R ⧸ maximalIdeal R) :=
-    isSimpleModule_iff_quot_maximal.2 ⟨_, inferInstance, ⟨LinearEquiv.refl _ _⟩⟩
   rw [depth_eq_zero_iff_nontrivial_linearMap, AssociatedPrimes.mem_iff,
-    isAssociatedPrime_iff_exists_injective_linearMap,
-    and_iff_right (maximalIdeal.isMaximal R).isPrime]
-  -- A nonzero linear map out of the simple module `R ⧸ 𝔪` is injective.
-  refine ⟨fun ⟨f, g, hfg⟩ ↦ ⟨f - g, ?_⟩, fun ⟨f, hf⟩ ↦ ⟨f, 0, fun h ↦ ?_⟩⟩
-  · exact (f - g).injective_or_eq_zero.resolve_right (sub_ne_zero.2 hfg)
-  · exact zero_ne_one (hf (by simp [h]) : (0 : R ⧸ maximalIdeal R) = 1)
+    h𝔪.isAssociatedPrime_iff_nontrivial_linearMap]
 
 /-- Over a Noetherian local ring, a finite module of nonzero depth has a regular element in the
 maximal ideal. -/
 theorem exists_isSMulRegular_of_depth_ne_zero [IsNoetherianRing R] [Module.Finite R M]
     (h : depth (ModuleCat.of R M) ≠ 0) : ∃ a ∈ maximalIdeal R, IsSMulRegular M a := by
   refine (maximalIdeal R).exists_mem_isSMulRegular_iff.2 fun p hp hle ↦ h ?_
-  rw [depth_eq_zero_iff_maximalIdeal_mem_associatedPrimes,
+  rw [Ideal.FG.depth_eq_zero_iff_maximalIdeal_mem_associatedPrimes (IsNoetherian.noetherian _),
     (maximalIdeal.isMaximal R).eq_of_le hp.isPrime.ne_top hle]
   exact hp
 
@@ -714,6 +714,19 @@ theorem depth_eq_depth_of_bijective {T : Type*} [CommRing T] [IsLocalRing T] [Al
       (k.symm.trans (Shrink.linearEquiv.{v} R (R ⧸ maximalIdeal R)).symm))
     (LinearEquiv.refl R M)
 
+omit [Small.{v} R] in
+/-- Dividing a Noetherian local ring `R` by an `R`-regular element `x` of its maximal ideal lowers
+its depth by exactly one: `depth (R ⧸ (x)) + 1 = depth R`, the depth of `R ⧸ (x)` being taken over
+itself. -/
+theorem depth_quotient_span_singleton_add_one_eq_depth [IsNoetherianRing R] {x : R}
+    (reg : IsSMulRegular R x) (hx : x ∈ maximalIdeal R) [IsLocalRing (R ⧸ Ideal.span {x})] :
+    depth (ModuleCat.of (R ⧸ Ideal.span {x}) (R ⧸ Ideal.span {x})) + 1 =
+      depth (ModuleCat.of R R) := by
+  have := isNoetherianRing_of_surjective R _ _ (Ideal.Quotient.mk_surjective (I := Ideal.span {x}))
+  rw [← depth_eq_depth_of_surjective (R := R) Ideal.Quotient.mk_surjective,
+    ← depth_eq_of_linearEquiv (QuotSMulTop.equivQuotSpanSingleton x)]
+  exact depth_quotSMulTop_succ_eq_depth reg hx
+
 end LocalDepth
 
 /-- In a local ring `R` of depth at least two, the maximal ideal is not an associated prime
@@ -841,30 +854,40 @@ theorem depth_localizedModule_self {R : Type u} [CommRing R] (p : Ideal R) [p.Is
 
 end Ideal
 
-namespace TauCeti
+namespace Ideal.FG
 
-variable {R : Type u} [CommRing R] [IsNoetherianRing R] {M : Type v} [AddCommGroup M] [Module R M]
+variable {R : Type u} [CommRing R] {M : Type v} [AddCommGroup M] [Module R M]
 
 open _root_.Module
 
-/-- For a module `M` over a Noetherian ring `R` and a prime `p`, the localization `M_p` has depth
-zero over `R_p` exactly when `p` is an associated prime of `M`. -/
-theorem depth_localizedModule_eq_zero_iff {p : Ideal R} [p.IsPrime] :
-    depth (ModuleCat.of (Localization.AtPrime p) (LocalizedModule p.primeCompl M)) = 0 ↔
+/-- For a module `M` over a commutative ring `R` and a finitely generated prime `p` (any prime of
+a Noetherian ring), the localization `M_p` has depth zero over `R_p` exactly when `p` is an
+associated prime of `M`. -/
+theorem depth_localizedModule_eq_zero_iff {p : Ideal R} [p.IsPrime] (hp : p.FG) :
+    IsLocalRing.depth (ModuleCat.of (Localization.AtPrime p) (LocalizedModule p.primeCompl M)) = 0 ↔
       p ∈ associatedPrimes R M :=
-  depth_eq_zero_iff_maximalIdeal_mem_associatedPrimes.trans <|
+  (depth_eq_zero_iff_maximalIdeal_mem_associatedPrimes <|
+      Localization.AtPrime.map_eq_maximalIdeal (I := p) ▸ hp.map _).trans <|
     LinearMap.maximalIdeal_mem_associatedPrimes_iff_of_isLocalizedModule
-      (LocalizedModule.mkLinearMap p.primeCompl M) (IsNoetherian.noetherian p)
+      (LocalizedModule.mkLinearMap p.primeCompl M) hp
 
-/-- For a module `M` over a Noetherian ring `R` and a prime `p`, the localization `M_p` has depth
-at least one over `R_p` exactly when `p` is not an associated prime of `M`. -/
-theorem one_le_depth_localizedModule_iff {p : Ideal R} [p.IsPrime] :
-    1 ≤ depth (ModuleCat.of (Localization.AtPrime p) (LocalizedModule p.primeCompl M)) ↔
+/-- For a module `M` over a commutative ring `R` and a finitely generated prime `p` (any prime of
+a Noetherian ring), the localization `M_p` has depth at least one over `R_p` exactly when `p` is
+not an associated prime of `M`. -/
+theorem one_le_depth_localizedModule_iff {p : Ideal R} [p.IsPrime] (hp : p.FG) :
+    1 ≤ IsLocalRing.depth
+        (ModuleCat.of (Localization.AtPrime p) (LocalizedModule p.primeCompl M)) ↔
       p ∉ associatedPrimes R M := by
-  rw [Order.one_le_iff_ne_zero, Ne, depth_localizedModule_eq_zero_iff]
+  rw [Order.one_le_iff_ne_zero, Ne, hp.depth_localizedModule_eq_zero_iff]
 
+end Ideal.FG
 
-omit [IsNoetherianRing R] in
+namespace TauCeti
+
+variable {R : Type u} [CommRing R] {M : Type v} [AddCommGroup M] [Module R M]
+
+open _root_.Module
+
 /-- Let `a` be an `M`-regular element of a prime `p`. Dividing by `a` lowers the depth of the
 localization at `p` by exactly one:
 `depth (M ⧸ a M)_p + 1 = depth M_p`. -/
@@ -881,3 +904,57 @@ theorem depth_localizedModule_quotSMulTop_add_one {a : R}
     (LocalizedModule.mkLinearMap p.primeCompl M)) hmax
 
 end TauCeti
+
+namespace Ideal
+
+variable {R : Type u} [CommRing R] [IsLocalRing R] [IsNoetherianRing R]
+  {M : Type v} [AddCommGroup M] [Module R M] [Small.{v} R] [Module.Finite R M]
+
+/-- Over a Noetherian local ring, localization of a finite module at a prime `p` lowers
+depth by at most the Krull dimension of `R ⧸ p`. A zero localized module has infinite
+depth, so the bound also applies when `p` is outside the support of `M`.
+See [Stacks Project, Tag 0FCC](https://stacks.math.columbia.edu/tag/0FCC) and the corresponding
+[AxiomMath/Stacks formalization](
+https://github.com/AxiomMath/Stacks/blob/ea58435651f8d008abd1b5ec5e534e75a56957bb/StacksFrontier/RingTheory/Depth/Localization.lean#L540-L603).
+-/
+theorem depth_le_depth_localizedModule_add_ringKrullDim_quotient (p : Ideal R) [p.IsPrime] :
+    (IsLocalRing.depth (ModuleCat.of R M) : WithBot ℕ∞) ≤
+      (IsLocalRing.depth (ModuleCat.of (Localization.AtPrime p)
+        (LocalizedModule p.primeCompl M)) : WithBot ℕ∞) + ringKrullDim (R ⧸ p) := by
+  let P : PrimeSpectrum R := ⟨p, inferInstance⟩
+  rw [← P.coheight_eq_ringKrullDim_quotient, ← WithBot.coe_add, WithBot.coe_le_coe,
+    ← ENat.forall_natCast_le_iff_le]
+  intro n hn
+  induction n generalizing M with
+  | zero => simp
+  | succ n ih =>
+    by_cases hdim : ((n + 1 : ℕ) : ℕ∞) ≤ Order.coheight P
+    · exact hdim.trans (le_add_of_nonneg_left zero_le)
+    -- An associated prime containing p would bound the depth by the coheight of p.
+    obtain ⟨x, hxp, hreg⟩ := (p.exists_mem_isSMulRegular_iff (M := M)).2 fun q hq hpq ↦ by
+      let Q : PrimeSpectrum R := ⟨q, hq.isPrime⟩
+      have hQ : IsLocalRing.depth (ModuleCat.of R M) ≤ Order.coheight Q := by
+        apply WithBot.coe_le_coe.mp
+        rw [Q.coheight_eq_ringKrullDim_quotient]
+        exact depth_le_ringKrullDim_quotient_of_isAssociatedPrime hq
+      have hPQ : P ≤ Q := (PrimeSpectrum.asIdeal_le_asIdeal P Q).1 hpq
+      exact hdim (hn.trans (hQ.trans (Order.coheight_anti hPQ)))
+    -- Quotient by x on both sides. Each depth is the corresponding quotient depth plus one.
+    have hquot := depth_quotSMulTop_succ_eq_depth hreg (le_maximalIdeal_of_isPrime p hxp)
+    rw [← hquot, Nat.cast_succ, ENat.add_le_add_iff_right ENat.one_ne_top] at hn
+    have hloc := TauCeti.depth_localizedModule_quotSMulTop_add_one hreg p hxp
+    rw [Nat.cast_succ, ← hloc, add_right_comm _ 1, ENat.add_le_add_iff_right ENat.one_ne_top]
+    exact ih hn
+
+/-- The depth bound under localization holds for any choice of localized ring `B` and
+localized module `N` presented by the map `f`. -/
+theorem depth_le_depth_add_ringKrullDim_quotient_of_isLocalizedModule (p : Ideal R) [p.IsPrime]
+    (B : Type*) [CommRing B] [IsLocalRing B] [Algebra R B] [IsLocalization.AtPrime B p]
+    {N : Type w} [AddCommGroup N] [Module R N] [Module B N] [IsScalarTower R B N] [Small.{w} B]
+    (f : M →ₗ[R] N) [IsLocalizedModule p.primeCompl f] :
+    (IsLocalRing.depth (ModuleCat.of R M) : WithBot ℕ∞) ≤
+      (IsLocalRing.depth (ModuleCat.of B N) : WithBot ℕ∞) + ringKrullDim (R ⧸ p) := by
+  rw [depth_eq_of_isLocalizedModule p B f]
+  exact depth_le_depth_localizedModule_add_ringKrullDim_quotient (M := M) p
+
+end Ideal

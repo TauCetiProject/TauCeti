@@ -41,6 +41,8 @@ the length of `M` itself, which over a field `A ⧸ I` is its rank.
   of the `M i ⧸ p i`.
 * `TauCeti.length_pi_quotient_smul_top`: the length of `(∀ i, M i) ⧸ I • ⊤` is the sum of the
   lengths of the `M i ⧸ I • ⊤`.
+* `Ideal.length_quotient_quotient_smul_top`: the quotient of `R ⧸ I` by `J • ⊤` has the length of
+  `R ⧸ (I ⊔ J)`.
 * `Ideal.length_quotient_pow_succ_smul_top`: the length of the next adic truncation is the sum of
   the current truncation length and the graded-piece length.
 * `Ideal.isFiniteLength_smul_top_quotient_smul_top` and
@@ -147,6 +149,17 @@ theorem LinearMap.length_quotient_smul_top_le_card {R M ι : Type*} [CommRing R]
 namespace Ideal
 
 variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
+
+/-- For ideals `I` and `J`, the quotient of `R ⧸ I` by `J` times itself is `R ⧸ (I ⊔ J)`, so the two
+have the same length. -/
+theorem length_quotient_quotient_smul_top (I J : Ideal R) :
+    Module.length R ((R ⧸ I) ⧸ (J • ⊤ : Submodule R (R ⧸ I))) = Module.length R (R ⧸ I ⊔ J) := by
+  -- `J` times `R ⧸ I` is the image of `J`.
+  have hmap : (J • ⊤ : Submodule R (R ⧸ I)) = Submodule.map I.mkQ J := by
+    rw [← Submodule.range_mkQ, ← Submodule.map_top, ← Submodule.map_smul'', Ideal.smul_eq_mul,
+      Ideal.mul_top]
+  rw [(Submodule.quotEquivOfEq _ _ hmap).length_eq,
+    (Submodule.quotientQuotientEquivQuotientSup I J).length_eq]
 
 /-- If `M / IM` has finite length and `J` is finitely generated, then `JM / I(JM)` has finite
 length. In particular this applies to `J = I ^ n` when `I` is finitely generated. -/

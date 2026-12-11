@@ -52,6 +52,8 @@ calculus `cfc f A`; since the spectrum of a matrix is finite, every `f` is conti
   and `f` is operator monotone on `J`, then `f ∘ g` is operator monotone on `I`.
 * `TauCeti.isOperatorMonotoneOn_of_tendsto`: a pointwise limit on `I`, along any nontrivial
   filter, of operator monotone functions on `I` is operator monotone on `I`.
+* `TauCeti.isOperatorConvexOn_sq_and_not_isMatrixMonotoneOn`: squaring is operator convex on
+  `ℝ` but fails matrix monotonicity of order two on `[0, ∞)`.
 
 ## References
 
@@ -253,16 +255,14 @@ theorem cfc_le_cfc_of_card_le {ι : Type*} [Fintype ι] [DecidableEq ι]
     (hf : IsMatrixMonotoneOn n f I) (hι : Fintype.card ι ≤ n) {A B : Matrix ι ι ℂ}
     (hAI : spectrum ℝ A ⊆ I) (hBI : spectrum ℝ B ⊆ I) (hAB : A ≤ B) :
     cfc f A ≤ cfc f B := by
-  -- `B - A` is positive semidefinite, hence Hermitian.
-  have hBA := (le_iff.1 hAB).isHermitian
   by_cases hA : A.IsHermitian
-  · -- `B = A + (B - A)` is Hermitian.
-    exact (hf.of_le hι).cfc_le_cfc_of_card_eq rfl hA
-      (add_sub_cancel A B ▸ hA.add hBA) hAI hBI hAB
+  · exact (hf.of_le hι).cfc_le_cfc_of_card_eq rfl hA (isHermitian_iff_isSelfAdjoint.mpr
+      ((IsSelfAdjoint.iff_of_le hAB).mp hA.isSelfAdjoint)) hAI hBI hAB
   · -- `A = B - (B - A)`, so `B` is not Hermitian either, and both sides are `0`.
-    have hB : ¬ B.IsHermitian := fun hB ↦ hA (sub_sub_cancel B A ▸ hB.sub hBA)
+    have hB : ¬ IsSelfAdjoint B :=
+      mt (IsSelfAdjoint.iff_of_le hAB).mpr (mt isHermitian_iff_isSelfAdjoint.mpr hA)
     rw [cfc_apply_of_not_predicate A (mt isHermitian_iff_isSelfAdjoint.2 hA),
-      cfc_apply_of_not_predicate B (mt isHermitian_iff_isSelfAdjoint.2 hB)]
+      cfc_apply_of_not_predicate B hB]
 
 /-- A matrix monotone function of order `n` preserves the Loewner order between `n × n` matrices
 with spectra in `I`. -/
@@ -695,5 +695,43 @@ theorem isOperatorConcaveOn_id (I : Set ℝ) : IsOperatorConcaveOn id I :=
   isOperatorConcaveOn_iff_forall_le_cfc.2 fun _ A B hA hB _ _ t _ ↦ by
     rw [cfc_id ℝ _ ((hA.smul (.all (1 - t))).add (hB.smul (.all t))).isSelfAdjoint,
       cfc_id ℝ A hA.isSelfAdjoint, cfc_id ℝ B hB.isSelfAdjoint]
+
+/-- The function `x ↦ x ^ 2` is operator convex on `ℝ`, but is not matrix monotone
+of order two on `[0, ∞)`. The convexity gap is a nonnegative multiple of `(A - B) ^ 2`;
+for monotonicity, the matrices `A = !![1, 1; 1, 1]` and `B = !![2, 1; 1, 1]` satisfy `A ≤ B`
+but `B ^ 2 - A ^ 2` has determinant `-1`. See Bhatia, *Matrix Analysis*, Examples V.1.2 and V.1.3.
+-/
+theorem isOperatorConvexOn_sq_and_not_isMatrixMonotoneOn :
+    IsOperatorConvexOn (fun x : ℝ ↦ x ^ 2) univ ∧
+      ¬ IsMatrixMonotoneOn 2 (fun x : ℝ ↦ x ^ 2) (Ici 0) := by
+  constructor
+  · intro n A B hA hB _ _ t ht
+    have hAB : ((1 - t) • A + t • B).IsHermitian :=
+      (hA.smul (.all (1 - t))).add (hB.smul (.all t))
+    have hgap : (1 - t) • A ^ 2 + t • B ^ 2 - ((1 - t) • A + t • B) ^ 2 =
+        (t * (1 - t)) • (A - B) ^ 2 := by
+      simp only [pow_two, add_mul, mul_add, sub_mul, mul_sub, smul_mul_assoc, mul_smul_comm]
+      module
+    have hsq : 0 ≤ (A - B) ^ 2 := (hA.sub hB).isSelfAdjoint.sq_nonneg
+    rw [cfc_pow_id _ _ hAB.isSelfAdjoint, cfc_pow_id _ _ hA.isSelfAdjoint,
+      cfc_pow_id _ _ hB.isSelfAdjoint, ← sub_nonneg, hgap]
+    exact smul_nonneg (mul_nonneg ht.1 (sub_nonneg.mpr ht.2)) hsq
+  · intro hf
+    let A : Matrix (Fin 2) (Fin 2) ℂ := vecMulVec 1 1
+    let D : Matrix (Fin 2) (Fin 2) ℂ := diagonal ![1, 0]
+    have hA : A.PosSemidef := by
+      simpa only [star_one] using posSemidef_vecMulVec_star_self (1 : Fin 2 → ℂ)
+    have hD : D.PosSemidef := by simp [D, Fin.forall_fin_two]
+    have hB : (A + D).PosSemidef := hA.add hD
+    have hsq : A ^ 2 ≤ (A + D) ^ 2 := by
+      simpa only [cfc_pow_id _ _ hA.isHermitian.isSelfAdjoint,
+        cfc_pow_id _ _ hB.isHermitian.isSelfAdjoint] using
+        hf hA.isHermitian hB.isHermitian (fun _ hx ↦ spectrum_nonneg_of_nonneg hA.nonneg hx)
+          (fun _ hx ↦ spectrum_nonneg_of_nonneg hB.nonneg hx) (le_add_of_nonneg_right hD.nonneg)
+    have hvalue : ((A + D) ^ 2 - A ^ 2).det = -1 := by
+      norm_num [A, D, pow_two, Matrix.det_fin_two, Matrix.mul_apply, Fin.sum_univ_two,
+        Matrix.diagonal_apply, Matrix.vecMulVec_apply]
+    have hdet : 0 ≤ (-1 : ℂ) := hvalue ▸ (Matrix.le_iff.mp hsq).det_nonneg
+    exact (not_le_of_gt (neg_lt_zero.mpr zero_lt_one)) hdet
 
 end TauCeti

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.Polydisc.Basic
-public import TauCeti.RingTheory.PowerSeries.GaussNorm
+public import TauCeti.RingTheory.PowerSeries.GaussNorm.Valuation
 public import TauCeti.RingTheory.Huber.Restricted.OneVariable
 
 import TauCeti.Analysis.Normed.Field.Basic

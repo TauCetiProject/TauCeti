@@ -13,7 +13,7 @@ import Mathlib.LinearAlgebra.Matrix.Adjugate
 import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 import TauCeti.LinearAlgebra.Matrix.HermiteNormalForm.Valuation
 import TauCeti.LinearAlgebra.Matrix.SmithNormalForm.ResidueBounds
-import TauCeti.LinearAlgebra.Matrix.Submatrix
+import TauCeti.LinearAlgebra.Matrix.Submatrix.Basic
 import TauCeti.NumberTheory.ThetaLift.FrobeniusCycle.HalfwayLattice
 
 /-!

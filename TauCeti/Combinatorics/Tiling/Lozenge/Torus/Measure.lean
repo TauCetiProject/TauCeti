@@ -119,6 +119,12 @@ theorem torusHeightMeasure_def (n₁ n₂ a b : ℕ) :
     torusHeightMeasure n₁ n₂ a b = uniformOn (torusConfigurations n₁ n₂ a b) :=
   (rfl)
 
+/-- `μ^{(a,b)}_{n₁,n₂}` is a probability measure or zero; in particular it is finite. -/
+instance instIsZeroOrProbabilityMeasureTorusHeightMeasure (n₁ n₂ a b : ℕ) :
+    IsZeroOrProbabilityMeasure (torusHeightMeasure n₁ n₂ a b) := by
+  rw [torusHeightMeasure_def]
+  infer_instance
+
 /-- **`μ^{(a,b)}_{n₁,n₂}` is a probability measure** for `n₁, n₂ ≥ 1` and
 `n₂ a + n₁ b ≤ n₁ n₂`. -/
 theorem isProbabilityMeasure_torusHeightMeasure (hn₁ : 0 < n₁) (hn₂ : 0 < n₂)

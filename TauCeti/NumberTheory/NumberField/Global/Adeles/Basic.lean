@@ -22,10 +22,11 @@ discrete subgroups and separation of quotients apply to the adele ring.  Likewis
 does not find the nontriviality of the adele ring of a number field, inherited from its infinite
 factor, so it is recorded as an instance (`TauCeti.GlobalNumberFields.nontrivial_adeleRing`).
 For the same reason `Prod.fst_mul` does not apply to adeles, so the file also records that the
-components of sums, products, differences, and negatives of adeles are the corresponding sums,
-products, differences, and negatives of components (`NumberField.AdeleRing.fst_mul`,
-`NumberField.AdeleRing.snd_mul`,
-`NumberField.AdeleRing.fst_add`, `NumberField.AdeleRing.snd_add`, `NumberField.AdeleRing.fst_sub`,
+components of sums, finite sums, products, differences, and negatives of adeles are the
+corresponding sums, finite sums, products, differences, and negatives of components
+(`NumberField.AdeleRing.fst_mul`, `NumberField.AdeleRing.snd_mul`,
+`NumberField.AdeleRing.fst_add`, `NumberField.AdeleRing.snd_add`, `NumberField.AdeleRing.fst_sum`,
+`NumberField.AdeleRing.snd_sum`, `NumberField.AdeleRing.fst_sub`,
 `NumberField.AdeleRing.snd_sub`, `NumberField.AdeleRing.fst_neg`, `NumberField.AdeleRing.snd_neg`),
 and that the embeddings of a completion at an infinite place into the infinite adele ring and into
 the adele ring are continuous (`NumberField.InfiniteAdeleRing.continuous_ofCompletion`,
@@ -67,9 +68,10 @@ places. -/
 instance InfiniteAdeleRing.instT2Space : T2Space (InfiniteAdeleRing K) :=
   inferInstanceAs <| T2Space ((v : InfinitePlace K) → v.Completion)
 
-/-- The infinite adele ring has open units with continuous inversion, as a finite product of the
-completions at the infinite places, which are fields. -/
-instance InfiniteAdeleRing.instIsOpenUnits [NumberField K] : IsOpenUnits (InfiniteAdeleRing K) :=
+/-- When there are finitely many infinite places, the infinite adele ring has open units with
+continuous inversion, as a finite product of fields. -/
+instance InfiniteAdeleRing.instIsOpenUnits [Finite (InfinitePlace K)] :
+    IsOpenUnits (InfiniteAdeleRing K) :=
   inferInstanceAs <| IsOpenUnits ((v : InfinitePlace K) → v.Completion)
 
 open scoped Classical in
@@ -330,6 +332,20 @@ variable {R K} in
 @[simp]
 theorem AdeleRing.snd_add (a b : AdeleRing R K) : (a + b).2 = a.2 + b.2 :=
   rfl
+
+variable {R K} in
+/-- The infinite component of a finite sum of adeles is the sum of their infinite components. -/
+@[simp]
+theorem AdeleRing.fst_sum {ι : Type*} (s : Finset ι) (a : ι → AdeleRing R K) :
+    (∑ i ∈ s, a i).1 = ∑ i ∈ s, (a i).1 :=
+  Prod.fst_sum ..
+
+variable {R K} in
+/-- The finite component of a finite sum of adeles is the sum of their finite components. -/
+@[simp]
+theorem AdeleRing.snd_sum {ι : Type*} (s : Finset ι) (a : ι → AdeleRing R K) :
+    (∑ i ∈ s, a i).2 = ∑ i ∈ s, (a i).2 :=
+  Prod.snd_sum ..
 
 /-- The embedding of the completion at an infinite place into the infinite adele ring is
 continuous: it is the coordinate inclusion `Pi.mulSingle w`. -/

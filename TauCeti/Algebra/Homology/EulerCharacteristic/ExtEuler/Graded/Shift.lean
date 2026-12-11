@@ -38,6 +38,14 @@ with the composites `e ^ j ∘ e` and `e ∘ e ^ j` is
 Every identity below takes a single admissibility witness, for the unshifted pair: the shifted
 witness it needs is the one this file constructs from it.
 
+Iterating the source identity moves any source shift into the internal degree:
+`Extⁿ(X{j}, Y) ≅ Extⁿ(X, Y{-j})` for every `j : ℤ`.  Hence the graded `Ext` dimension, defined in
+the target-shift convention, also has the reindexed source-shift form
+
+```text
+qdim Extⁿ(X, Y) = ∑ j, q⁻ʲ dim_k Extⁿ(X, Y{j}) = ∑ j, qʲ dim_k Extⁿ(X{j}, Y).
+```
+
 ## Main definitions
 
 * `TauCeti.shiftSourceObjIso`: the comparison `(Y{j-1}){1} ≅ Y{j}` through which a source shift
@@ -67,6 +75,13 @@ witness it needs is the one this file constructs from it.
 * `TauCeti.gradedExtEuler_shiftSource`: `χ_q(X{1}, Y) = q⁻¹ · χ_q(X, Y)`.
 * `TauCeti.gradedExtEuler_shiftTargetInverse` and
   `TauCeti.gradedExtEuler_shiftSourceInverse`: the two identities for the inverse shift `{-1}`.
+* `TauCeti.nonempty_linearEquiv_ext_pow_gradedExt`: `Extⁿ(X{i}, Y) ≃ₗ[k] Extⁿ(X, Y{-i})` for
+  every `i : ℤ`.
+* `TauCeti.gradedExtDimension_eq_gradedDimension_extPowSource` and
+  `TauCeti.coeff_gradedExtDimension_eq_finrank_ext_pow`: the reindexed source-shift form
+  `qdim Extⁿ(X, Y) = ∑ j, qʲ dim_k Extⁿ(X{j}, Y)`, with
+  `TauCeti.gradedExtDimension_eq_gradedDimension_extShiftObjSource` its form for graded modules
+  and their explicit internal shifts.
 
 ## References
 
@@ -296,6 +311,25 @@ theorem gradedExtShiftSourceInverseEquiv_apply (X Y : C) (n : ℕ) (j : ℤ)
           (Ext.mk₀ ((e.powSuccRightIso j).app Y).inv) (add_zero n)) (zero_add n) := by
   simp [gradedExtShiftSourceInverseEquiv]
 
+/-- **A source shift by `{i}` is a target shift by `{-i}`**: for every `i : ℤ` there is a
+`k`-linear equivalence `Extⁿ(X{i}, Y) ≃ₗ[k] Ext^{n,-i}(X, Y) = Extⁿ(X, Y{-i})`. -/
+theorem nonempty_linearEquiv_ext_pow_gradedExt (X Y : C) (n : ℕ) (i : ℤ) :
+    Nonempty (Ext.{w} ((e ^ i).functor.obj X) Y n ≃ₗ[k] GradedExt.{w} e X Y n (-i)) := by
+  induction i generalizing X with
+  | zero => exact ⟨extLinearEquivOfIso k (eqToIso (by simp)) (eqToIso (by simp)) n⟩
+  | succ i ih =>
+    -- `X{i+1} ≅ (X{1}){i}`, and the source shift `{1}` lowers the internal degree by one.
+    obtain ⟨φ⟩ := ih (e.functor.obj X)
+    rw [show -((i : ℤ) + 1) = -i - 1 by ring]
+    exact ⟨(extLinearEquivOfIso k ((e.powSuccIso i).app X) (Iso.refl Y) n).trans
+      (φ.trans (gradedExtShiftSourceEquiv k e X Y n (-i)))⟩
+  | pred i ih =>
+    -- `X{-i-1} ≅ (X{-1}){-i}`, and the source shift `{-1}` raises the internal degree by one.
+    obtain ⟨φ⟩ := ih (e.inverse.obj X)
+    rw [show -(-(i : ℤ) - 1) = -(-i) + 1 by ring]
+    exact ⟨(extLinearEquivOfIso k ((e.powPredIso (-i)).app X).symm (Iso.refl Y) n).trans
+      (φ.trans (gradedExtShiftSourceInverseEquiv k e X Y n (-(-i))))⟩
+
 end CommRingSource
 
 section FieldSource
@@ -422,6 +456,34 @@ theorem gradedExtEuler_shiftSourceInverse (h : IsGradedEulerAdmissible.{w} k e X
   rw [hcounit, gradedExtEuler_shiftSource h.shiftSourceInverse, ← mul_assoc, ← T_add]
   simp
 
+/-! ### The reindexed source-shift form of the graded `Ext` dimension -/
+
+/-- Finite Laurent support of the bigraded `Ext` groups in one cohomological degree gives finite
+Laurent support of the family `j ↦ Extⁿ(X{j}, Y)` of `Ext` groups out of the shifted sources. -/
+theorem HasFiniteLaurentSupport.extPowSource {n : ℕ}
+    (h : HasFiniteLaurentSupport k (GradedExt.{w} e X Y n)) :
+    HasFiniteLaurentSupport k (fun j : ℤ => Ext.{w} ((e ^ j).functor.obj X) Y n) :=
+  h.reindex_neg.of_equiv fun j => (nonempty_linearEquiv_ext_pow_gradedExt k e X Y n j).some.symm
+
+/-- **The reindexed source-shift form of the graded `Ext` dimension**:
+`qdim Extⁿ(X, Y) = ∑ j, qʲ dim_k Extⁿ(X{j}, Y)`.  The graded `Ext` dimension, defined in the
+target-shift convention `∑ j, q⁻ʲ dim_k Extⁿ(X, Y{j})`, is the graded dimension of the family of
+`Ext` groups out of the shifted sources. -/
+theorem gradedExtDimension_eq_gradedDimension_extPowSource {n : ℕ}
+    (h : HasFiniteLaurentSupport k (GradedExt.{w} e X Y n)) :
+    gradedExtDimension k e h =
+      gradedDimension k (fun j : ℤ => Ext.{w} ((e ^ j).functor.obj X) Y n) h.extPowSource := by
+  rw [gradedExtDimension_eq_targetShiftGradedDimension, ← gradedDimension_reindex_neg h]
+  exact gradedDimension_equiv h.reindex_neg fun j =>
+    (nonempty_linearEquiv_ext_pow_gradedExt k e X Y n j).some.symm
+
+/-- The coefficient of `qʲ` in the graded `Ext` dimension is `dim_k Extⁿ(X{j}, Y)`. -/
+theorem coeff_gradedExtDimension_eq_finrank_ext_pow {n : ℕ}
+    (h : HasFiniteLaurentSupport k (GradedExt.{w} e X Y n)) (j : ℤ) :
+    (gradedExtDimension k e h).coeff j =
+      Module.finrank k (Ext.{w} ((e ^ j).functor.obj X) Y n) := by
+  rw [gradedExtDimension_eq_gradedDimension_extPowSource, coeff_gradedDimension]
+
 end FieldSource
 
 section GradedModules
@@ -501,6 +563,26 @@ theorem IsSlicewiseEulerAdmissible.shiftObjTarget {X Y : GradedModuleCat.{v} �
   Y.shiftObj_induction (fun M ↦ IsSlicewiseEulerAdmissible.{w} k (GradedModuleCat.shift 𝒜) X M)
     (fun _ _ hM j ↦ hM.of_iso (Iso.refl X) j)
     (fun _ hM ↦ hM.shiftTarget) (fun _ hM ↦ hM.shiftTargetInverse) h d
+
+/-- For graded modules, finite Laurent support of the bigraded `Ext` groups in one cohomological
+degree gives finite Laurent support of `j ↦ Extⁿ(X{j}, Y)` for the explicit internal shifts
+`X{j}`. -/
+theorem HasFiniteLaurentSupport.extShiftObjSource {X Y : GradedModuleCat.{v} 𝒜} {n : ℕ}
+    (h : HasFiniteLaurentSupport k (GradedExt.{w} (GradedModuleCat.shift 𝒜) X Y n)) :
+    HasFiniteLaurentSupport k (fun j : ℤ => Ext.{w} (X.shiftObj j) Y n) :=
+  h.extPowSource.of_equiv fun j =>
+    extLinearEquivOfIso k ((GradedModuleCat.shiftPowIso 𝒜 j).app X) (Iso.refl Y) n
+
+/-- **The reindexed source-shift form for graded modules**:
+`qdim Extⁿ(X, Y) = ∑ j, qʲ dim_k Extⁿ(X{j}, Y)`, with the explicit internal shifts `X{j}`. -/
+theorem gradedExtDimension_eq_gradedDimension_extShiftObjSource
+    {X Y : GradedModuleCat.{v} 𝒜} {n : ℕ}
+    (h : HasFiniteLaurentSupport k (GradedExt.{w} (GradedModuleCat.shift 𝒜) X Y n)) :
+    gradedExtDimension k (GradedModuleCat.shift 𝒜) h =
+      gradedDimension k (fun j : ℤ => Ext.{w} (X.shiftObj j) Y n) h.extShiftObjSource := by
+  rw [gradedExtDimension_eq_gradedDimension_extPowSource]
+  exact gradedDimension_equiv h.extPowSource fun j =>
+    extLinearEquivOfIso k ((GradedModuleCat.shiftPowIso 𝒜 j).app X) (Iso.refl Y) n
 
 end GradedModules
 

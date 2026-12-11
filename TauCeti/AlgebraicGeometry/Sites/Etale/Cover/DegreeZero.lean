@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Sites.Etale.Cover.Map
+public import TauCeti.AlgebraicGeometry.Sites.Etale.Cover.Representation
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.Pullback
 
 /-!
@@ -20,6 +21,10 @@ restriction of sections along `h`, the unit `p⁻¹ F ⟶ h_* h⁻¹ p⁻¹ F` o
 `e_h : h⁻¹ p⁻¹ F ≅ p'⁻¹ g⁻¹ F` (`AlgebraicGeometry.Scheme.Hom.equiv₀_smallEtaleCoverMap`). For an
 endomorphism `a` of `Y` over `X` the action `a^♮` on `H⁰` is likewise restriction of sections along
 `a` followed by `a⁻¹ p⁻¹ F ≅ p⁻¹ F` (`AlgebraicGeometry.Scheme.Hom.equiv₀_smallEtaleCoverAction`).
+For a group `G` acting on `Y` over `X` through `ρ`, the element `g` acts on `H⁰(Y, p⁻¹ F)` by
+restriction of sections along the inverse of `ρ g`
+(`AlgebraicGeometry.Scheme.Hom.equiv₀_smallEtaleCoverRepresentation`); this is the action of a
+finite Galois group on the sections of `p⁻¹ F` over a Galois cover.
 
 The input is the compatibility of the coefficient comparison with the identifications of inverse
 images of constant sheaves
@@ -32,6 +37,8 @@ along a morphism of sites, `CategoryTheory.Sheaf.H.equiv₀_pullback_sheafPullba
 
 * `AlgebraicGeometry.Scheme.Hom.equiv₀_smallEtaleCoverMap`: `h^♯` in degree zero.
 * `AlgebraicGeometry.Scheme.Hom.equiv₀_smallEtaleCoverAction`: `a^♮` in degree zero.
+* `AlgebraicGeometry.Scheme.Hom.equiv₀_smallEtaleCoverRepresentation`: the action of a group
+  acting on the cover, in degree zero.
 
 ## References
 
@@ -115,6 +122,27 @@ theorem equiv₀_smallEtaleCoverAction (a : Y ⟶ Y) (ha : a ≫ p = p) {T : Y.E
   rw [key, ← Sheaf.H.equiv₀_naturality, equiv₀_smallEtaleCoverMap p p (𝟙 X) a hw hT hT', ← hiso,
     ObjectProperty.FullSubcategory.comp_hom, NatTrans.comp_app]
   exact (ConcreteCategory.comp_apply _ _ _).symm
+
+omit [HasExt.{w} (Sheaf (smallEtaleTopology Y') AddCommGrpCat.{u})] in
+/-- **A group acting on a cover, in degree zero.** Let a group `G` act on `Y` over `X` through
+`ρ : G →* Aut (Over.mk p)`, and let `a : Y ⟶ Y` be the inverse of the automorphism `ρ g`. Under
+`Sheaf.H.equiv₀` at terminal objects `T` and `a⁻¹(T)` of the small étale site of `Y`, the
+element `g` acts on `H⁰(Y, p⁻¹ F)` by restriction of global sections along `a`, followed by the
+identification `a⁻¹ p⁻¹ F ≅ p⁻¹ F` of `smallEtalePullbackOverIso`. -/
+theorem equiv₀_smallEtaleCoverRepresentation {G : Type*} [Group G] (ρ : G →* Aut (Over.mk p))
+    (g : G) (a : Y ⟶ Y) (ha : a ≫ p = p) (hg : (ρ g).asIso.inv.left = a) {T : Y.Etale}
+    (hT : IsTerminal T) (hT' : IsTerminal (a.smallEtaleBaseChange.obj T))
+    (F : Sheaf (smallEtaleTopology X) AddCommGrpCat.{u})
+    (x : Sheaf.H ((p.smallEtalePullback AddCommGrpCat.{u}).obj F) 0) :
+    Sheaf.H.equiv₀ _ hT' (p.smallEtaleCoverRepresentation F ρ 0 g x) =
+      ((p.smallEtalePullbackOverIso a ha AddCommGrpCat.{u}).hom.app F).hom.app
+          (op (a.smallEtaleBaseChange.obj T))
+        (((a.smallEtaleAdjunction AddCommGrpCat.{u}).unit.app
+          ((p.smallEtalePullback AddCommGrpCat.{u}).obj F)).hom.app (op T)
+            (Sheaf.H.equiv₀ _ hT x)) := by
+  subst hg
+  rw [smallEtaleCoverRepresentation_apply]
+  exact equiv₀_smallEtaleCoverAction p _ _ hT hT' F x
 
 end DegreeZero
 

@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Cohomology
 public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Factorial
 public import TauCeti.AlgebraicGeometry.IntersectionNumber.Basic
+public import TauCeti.AlgebraicGeometry.IntersectionNumber.Cycle
 public import TauCeti.AlgebraicGeometry.SpecialFiber.Decomposition
 public import TauCeti.AlgebraicGeometry.SpecialFiber.Dimension
 import TauCeti.AlgebraicGeometry.Curves.Normalization
@@ -51,10 +52,24 @@ additivity `(a · V(I * J)) = (a · V(I)) + (a · V(J))` when moreover `V(I)` is
 curve over `κ`, which supplies the hypotheses on `V(I)`
 (`Scheme.Hom.intersectionNumber_subschemeι_mul_of_isIntegral_of_ker_specialFiberι_le`).
 
+Vertical one-cycles are the algebraic one-cycles on the special fibre. When that fibre is proper
+over the residue field, the pairing
+`AlgebraicGeometry.Scheme.Hom.verticalCycleIntersectionNumber` extends intersection with prime
+vertical curves to arbitrary integer coefficients, additively in both arguments. Its value on a
+prime cycle is the degree on the reduced closure in the total space
+(`AlgebraicGeometry.Scheme.Hom.verticalCycleIntersectionNumber_single`). It satisfies the projection
+formula for compatible morphisms of special fibres
+(`AlgebraicGeometry.Scheme.Hom.verticalCycleIntersectionNumber_cyclesMap`). No structure over the
+residue field is required on the total space.
+
 ## References
 
 * Q. Liu, *Algebraic Geometry and Arithmetic Curves*, Section 9.1, on intersection numbers of
-  divisors with vertical divisors `Σᵢ nᵢ Cᵢ` on arithmetic surfaces and their additivity.
+  divisors with vertical divisors `Σᵢ nᵢ Cᵢ` on arithmetic surfaces and their additivity, and
+  Section 9.2 for the projection formula.
+* The vertical-cycle pairing is adapted from the Tau Ceti contributors' formalization in
+  [TauCeti PR 12299](https://git.taucetiproject.org/TauCetiProject/TauCeti/pulls/12299)
+  (Apache-2.0).
 * [The Stacks Project, Section 33.44, Tag 0AYQ](https://stacks.math.columbia.edu/tag/0AYQ):
   degrees of invertible modules on proper curves, and their expression through the irreducible
   components with multiplicities.
@@ -415,5 +430,86 @@ theorem intersectionNumber_subschemeι_ker_specialFiberι_eq_sum [IsProper toBas
       (Finset.prod_coe_sort S _).symm) le_rfl).2
 
 end Prod
+
+section Cycle
+
+open Chow
+open LineBundleClass (cycleIntersectionNumber pullback)
+
+variable [IsProper ((specialFiber R toBase).left ↘ Spec (.of (ResidueField R)))]
+
+/-- The bilinear intersection pairing of line-bundle classes with vertical one-cycles when the
+special fibre is proper over the residue field. In particular this applies to proper models over
+a local ring. -/
+def verticalCycleIntersectionNumber :
+    Additive (LineBundleClass X) →+ (cyclesOfDimension (specialFiber R toBase).left 1 →+ ℤ) :=
+  (cycleIntersectionNumber (ResidueField R) (specialFiber R toBase).left).comp
+    (LineBundleClass.pullbackHom (specialFiberι R toBase)).toAdditive
+
+/-- The vertical-cycle pairing is the cycle pairing on the special fibre after restricting
+the line-bundle class. -/
+theorem verticalCycleIntersectionNumber_apply (a : LineBundleClass X)
+    (α : cyclesOfDimension (specialFiber R toBase).left 1) :
+    toBase.verticalCycleIntersectionNumber (Additive.ofMul a) α =
+      cycleIntersectionNumber (ResidueField R) (specialFiber R toBase).left
+        (Additive.ofMul (pullback (specialFiberι R toBase) a)) α := by
+  rw [verticalCycleIntersectionNumber, AddMonoidHom.comp_apply, MonoidHom.toAdditive_apply_apply,
+    toMul_ofMul, LineBundleClass.pullbackHom_apply]
+
+/-- A prime vertical cycle with any integer multiplicity pairs with a line-bundle class by that
+multiplicity times its degree on the reduced closure of the prime's image in the total space. -/
+theorem verticalCycleIntersectionNumber_single [DecidableEq (specialFiber R toBase).left]
+    (a : LineBundleClass X) (x : pointsOfDimension (specialFiber R toBase).left 1) (n : ℤ) :
+    letI := subschemeOverResidueField
+      (toBase.ker_specialFiberι_le_vanishingIdeal_closure_singleton
+        (toBase.base_specialFiberι_eq_closedPoint x))
+    toBase.verticalCycleIntersectionNumber (Additive.ofMul a)
+        ⟨Function.locallyFinsuppWithin.single (x : (specialFiber R toBase).left) n,
+          single_mem_cyclesOfDimension x.property n⟩ =
+      n * intersectionNumber (ResidueField R)
+        (vanishingIdeal ⟨closure {specialFiberι R toBase x}, isClosed_closure⟩).subschemeι a := by
+  let : CompactSpace (specialFiber R toBase).left :=
+    QuasiCompact.compactSpace_of_compactSpace
+      ((specialFiber R toBase).left ↘ Spec (.of (ResidueField R)))
+  have hI := toBase.ker_specialFiberι_le_vanishingIdeal_closure_singleton
+    (toBase.base_specialFiberι_eq_closedPoint x)
+  let := subschemeOverResidueField hI
+  have := isClosedImmersion_subschemeToSpecialFiber hI
+  have := isClosedImmersion_specialFiberι R toBase
+  have : (subschemeToSpecialFiber hI).IsOver (Spec (.of (ResidueField R))) :=
+    ⟨by rw [OverClass.fromOver_over, subschemeOverResidueField_over]⟩
+  -- The generic point of the reduced closure in the total space lies above the given prime.
+  have hgen : subschemeToSpecialFiber hI (genericPoint
+      (vanishingIdeal ⟨closure {specialFiberι R toBase x}, isClosed_closure⟩).subscheme) = x := by
+    apply (specialFiberι R toBase).isClosedEmbedding.injective
+    rw [← Scheme.Hom.comp_apply, subschemeToSpecialFiber_specialFiberι,
+      Scheme.IdealSheafData.subschemeι_genericPoint_vanishingIdeal_closure_singleton]
+  have h := LineBundleClass.cycleIntersectionNumber_basis_of_isClosedImmersion
+    (ResidueField R) _ (subschemeToSpecialFiber hI) x hgen
+    (pullback (specialFiberι R toBase) a)
+  rw [LineBundleClass.cycleIntersectionNumber_basis] at h
+  rw [verticalCycleIntersectionNumber_apply, LineBundleClass.cycleIntersectionNumber_single, h,
+    LineBundleClass.intersectionNumber_pullback, subschemeToSpecialFiber_specialFiberι]
+
+/-- The projection formula for vertical one-cycles: for a morphism of schemes over a local ring
+with proper special fibres and a compatible morphism `g` of those fibres,
+`(a · g_* α) = (f^* a · α)`.
+The pushforward includes the residue degree of each noncontracted prime curve and kills the
+contracted ones. -/
+theorem verticalCycleIntersectionNumber_cyclesMap {Y : Scheme.{u}} (toBase' : Y ⟶ Spec (.of R))
+    [IsProper ((specialFiber R toBase').left ↘ Spec (.of (ResidueField R)))] (f : Y ⟶ X)
+    (g : (specialFiber R toBase').left ⟶ (specialFiber R toBase).left)
+    [g.IsOver (Spec (.of (ResidueField R)))]
+    (hg : g ≫ specialFiberι R toBase = specialFiberι R toBase' ≫ f) (a : LineBundleClass X)
+    (α : cyclesOfDimension (specialFiber R toBase').left 1) :
+    letI : IsProper g := g.isProper_of_isOver (Spec (.of (ResidueField R)))
+    toBase.verticalCycleIntersectionNumber (Additive.ofMul a)
+        (cyclesMap (ResidueField R) g α) =
+      toBase'.verticalCycleIntersectionNumber (Additive.ofMul (pullback f a)) α := by
+  rw [verticalCycleIntersectionNumber_apply, verticalCycleIntersectionNumber_apply,
+    LineBundleClass.cycleIntersectionNumber_cyclesMap, LineBundleClass.pullback_comp,
+    LineBundleClass.pullback_comp, hg]
+
+end Cycle
 
 end AlgebraicGeometry.Scheme.Hom

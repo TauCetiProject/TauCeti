@@ -333,14 +333,9 @@ theorem final_cylinderShearDiffeotopy_notMem_compactHamiltonianGroup (g : C^∞�
       SmoothForm.diffeomorphStabilizer (cylinderAreaClosedForm p).val := by
     rw [coe_cylinderAreaClosedForm]
     exact timeSlice_cylinderShearDiffeotopy_mem_diffeomorphStabilizer p g
-  have hker := compactHamiltonianGroup_subgroupOf_le_ker_compactEndpointFlux
-    (cylinderAreaClosedForm p) (x := ⟨_, SmoothForm.final_mem_compactIsotopyStabilizer hK hΦK hΦ⟩)
-    (Subgroup.mem_subgroupOf.2 h)
-  rw [MonoidHom.mem_ker, compactEndpointFlux_apply _ hK hΦK hΦ rfl
-      (fluxForm_cylinderShearDiffeotopy_mem_compactlySupportedForms p g hgc),
-    ofAdd_eq_one, QuotientAddGroup.eq_zero_iff, compactFluxGroup_cylinderAreaClosedForm_eq_bot,
-    AddSubgroup.mem_bot, compactFlux_cylinderShearDiffeotopy_eq_zero_iff p g hgc] at hker
-  exact hg hker
+  exact hg ((compactFlux_cylinderShearDiffeotopy_eq_zero_iff p g hgc).1
+    (Diffeotopy.compactFlux_eq_zero_of_final_mem_compactHamiltonianGroup
+      ((coe_cylinderAreaClosedForm p).symm ▸ cylinderAreaForm_mem_exactForms p) hK hΦK hΦ h _ _))
 
 end Hamiltonian
 

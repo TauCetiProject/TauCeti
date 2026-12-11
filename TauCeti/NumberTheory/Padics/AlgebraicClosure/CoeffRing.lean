@@ -24,7 +24,7 @@ import TauCeti.FieldTheory.IsAlgClosed.AlgebraicClosure
 import TauCeti.NumberTheory.Padics.AlgebraicClosure.ResidueField
 import TauCeti.NumberTheory.Padics.Module
 import TauCeti.NumberTheory.Padics.NormedAlgebra
-import TauCeti.NumberTheory.Padics.PadicIntegers
+import TauCeti.NumberTheory.Padics.PadicInt.Basic
 import TauCeti.Topology.Algebra.Valued.Integer
 
 /-!
@@ -230,6 +230,13 @@ theorem norm_pos_of_ne_zero {O : CoeffRing p} {x : O.val} (hx : x ≠ 0) :
 theorem norm_lt_one_of_not_isUnit {O : CoeffRing p} {x : O.val} (hx : ¬IsUnit x) :
     ‖(x : PadicAlgCl p)‖ < 1 :=
   lt_of_le_of_ne (norm_le_one x) fun h ↦ hx (isUnit_iff_norm_eq_one.2 h)
+
+/-- Any element `x` of a coefficient ring `O` with `‖x‖ < 1` satisfies `p ∣ x ^ e` for some
+`e : ℕ`. -/
+theorem exists_dvd_pow_of_norm_lt_one {O : CoeffRing p} {x : O.val}
+    (h : ‖(x : PadicAlgCl p)‖ < 1) : ∃ e : ℕ, (p : O.val) ∣ x ^ e := by
+  obtain ⟨e, he⟩ := exists_pow_lt_of_lt_one (norm_pos_of_ne_zero (NeZero.ne (p : O.val))) h
+  exact ⟨e, dvd_iff_norm_le.2 (by simpa [norm_pow] using he.le)⟩
 
 /-- Any natural number `m` not divisible by `p` is a unit in every coefficient ring `O`. -/
 theorem isUnit_natCast_of_not_dvd (O : CoeffRing p) {m : ℕ} (hm : ¬ p ∣ m) :

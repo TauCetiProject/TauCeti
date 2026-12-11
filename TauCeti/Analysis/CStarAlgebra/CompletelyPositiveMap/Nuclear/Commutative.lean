@@ -15,6 +15,7 @@ import Mathlib.Topology.ContinuousMap.StarOrdered
 import TauCeti.Analysis.CStarAlgebra.Basic
 import TauCeti.Analysis.CStarAlgebra.CompletelyPositiveMap.Nuclear.Unitization
 import TauCeti.Analysis.CStarAlgebra.CStarMatrix
+import TauCeti.Analysis.CStarAlgebra.Matrix.Order
 
 /-!
 # Commutative C⋆-algebras are nuclear

@@ -113,6 +113,9 @@ let alone a holomorphic map.
   closure of a subset exactly where it meets that subset's frontier.
 * `TauCeti.closure_subset_interior_of_subset_of_disjoint_frontier` — the closure of a subset
   lies in the larger set's interior when the two frontiers are disjoint.
+* `IsClosed.forall_mem_of_forall_mem_closure_interior` — a property holds on a closed set once
+  it holds on its frontier and follows, on the closure of its interior, from holding on the
+  frontier of its interior.
 * `TauCeti.frontier_image_subset_of_closure_subset` — for an open map whose image closure adds at
   most a set `t`, the frontier of an image lies on the image of the frontier, together with `t`.
 * `IsOpenMap.isClosed_preimage_iff_disjoint_frontier` — the preimage of an open set under a
@@ -273,6 +276,19 @@ theorem closure_subset_interior_of_subset_of_disjoint_frontier {B C : Set X}
     rw [← frontier_inter_closure_eq_frontier_inter_frontier hsubset]
     exact ⟨hxC, hx⟩
   exact Set.disjoint_left.mp hdisjoint hxBC.2 hxBC.1
+
+/-- **A boundary-value statement on a closed set reduces to its interior.** A property holds at
+every point of a closed set `K` if it holds on `frontier K` and if, on the closure of the open set
+`interior K`, it follows from holding on `frontier (interior K)`. Both pieces fit since
+`frontier (interior K) ⊆ frontier K` and `K = interior K ∪ frontier K`. -/
+theorem _root_.IsClosed.forall_mem_of_forall_mem_closure_interior {K : Set X} (hK : IsClosed K)
+    {p : X → Prop}
+    (hint : (∀ ⦃x⦄, x ∈ frontier (interior K) → p x) → ∀ ⦃x⦄, x ∈ closure (interior K) → p x)
+    (hbdry : ∀ ⦃x⦄, x ∈ frontier K → p x) : ∀ ⦃x⦄, x ∈ K → p x := by
+  intro x hx
+  rw [← hK.closure_eq, closure_eq_interior_union_frontier] at hx
+  exact hx.elim (fun hx ↦ hint (fun _ hy ↦ hbdry (frontier_interior_subset hy)) (subset_closure hx))
+    fun hx ↦ hbdry hx
 
 end Inside
 
