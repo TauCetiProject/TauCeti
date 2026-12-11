@@ -9,12 +9,12 @@ public import Mathlib.Analysis.Calculus.BumpFunction.InnerProduct
 public import Mathlib.MeasureTheory.Function.LpSpace.Indicator
 public import TauCeti.Analysis.Calculus.BumpFunction.Normed
 public import TauCeti.Analysis.Calculus.IteratedFDeriv.IntegrationByParts
+public import TauCeti.Analysis.Calculus.Taylor.Pairing.Basic
 public import TauCeti.Analysis.Calculus.Taylor.Polynomial
 public import TauCeti.MeasureTheory.Function.LocallyIntegrable
 public import TauCeti.MeasureTheory.Function.Lp.Restriction
 import Mathlib.Analysis.Calculus.FDeriv.WithLp
 import Mathlib.MeasureTheory.Function.Holder
-import TauCeti.Analysis.Calculus.Taylor.Pairing.Basic
 import TauCeti.LinearAlgebra.Multilinear.Basis
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.MeasureTheory.Integral.OddSymmetric
@@ -90,6 +90,8 @@ whenever `∫ y, φ y ∂μ = 1` (in particular for `(ballBump 0 hρ).normed μ`
   `TauCeti.averagedTaylorPolynomial_toLp_eq_self`,
   `TauCeti.averagedTaylorPolynomialLp_toLp_eq_self`:
   Haar-measure integration by parts and polynomial reproduction.
+* `TauCeti.sub_setIntegral_smul_taylorPolynomial_eq_setIntegral_smul_sub`: the error of averaging
+  Taylor polynomials against a weight of integral one is the average of the Taylor remainders.
 * `TauCeti.averagedTaylorPolynomial_sq_one_of_even`,
   `TauCeti.averagedTaylorPolynomial_normed_ballBump_sq_one_ne_self`,
   `TauCeti.averagedTaylorPolynomial_zero_halfBall_eq_half`: coordinate-quadratic and half-ball
@@ -841,6 +843,23 @@ theorem averagedTaylorPolynomialLp_restrict_eq_sum_setIntegral_iteratedFDeriv
             y (EuclideanSpace.basisFun ι ℝ ∘ I) * f y ∂μ :=
   averagedTaylorPolynomialLp_eq_sum_integral_iteratedFDeriv (μ.restrict Ω) p m φ hφ hsupp f x
 
+/-- The averaged Taylor polynomial of `f ∈ Lᵖ(μ.restrict Ω)`, evaluated at `x`, as the sum over the
+orders `r ≤ m` of the pairings of `f` with the Taylor kernel summands `TauCeti.taylorKernelTerm`,
+when the cutoff `φ` is supported in `Ω`. -/
+theorem averagedTaylorPolynomialLp_restrict_apply_eq_sum
+    {μ : Measure (EuclideanSpace ℝ ι)} [IsFiniteMeasureOnCompacts μ]
+    (p : ℝ≥0∞) [Fact (1 ≤ p)] {Ω : Set (EuclideanSpace ℝ ι)} {m : ℕ}
+    {φ : EuclideanSpace ℝ ι → ℝ} (hφ : ContDiff ℝ m φ) (hsupp : HasCompactSupport φ)
+    (hφs : tsupport φ ⊆ Ω) (f : Lp ℝ p (μ.restrict Ω)) (x : EuclideanSpace ℝ ι) :
+    (averagedTaylorPolynomialLp (μ.restrict Ω) p m φ hφ hsupp f : EuclideanSpace ℝ ι → ℝ) x =
+      ∑ r ∈ Finset.range (m + 1), ∫ y in Ω,
+        taylorKernelTerm (EuclideanSpace.basisFun ι ℝ) φ r x y * f y ∂μ := by
+  rw [averagedTaylorPolynomialLp_restrict_eq_sum_setIntegral_iteratedFDeriv]
+  refine Finset.sum_congr rfl fun r hr => ?_
+  exact (setIntegral_taylorKernelTerm_mul_eq _
+    (hφ.of_le (by exact_mod_cast Nat.lt_succ_iff.mp (Finset.mem_range.mp hr))) hsupp hφs
+    (Lp.locallyIntegrableOn f Fact.out) x).symm
+
 /-- **Integration-by-parts identity for `averagedTaylorPolynomialLp` on `Lᵖ(μ)`.** On an additive
 Haar measure `μ`, if `φ` is `C^m` with compact support, `u` is ambient `C^m` at every point of
 `tsupport φ`, and `f =ᵐ[μ] u`, then `averagedTaylorPolynomialLp μ p m φ hφ hsupp f` evaluates to
@@ -898,6 +917,30 @@ theorem averagedTaylorPolynomialLp_toLp_eq_self
 end LpDomain
 
 end Operator
+
+section AveragingError
+
+variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E]
+  [OpensMeasurableSpace E] [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F]
+  {μ : Measure E} [IsFiniteMeasureOnCompacts μ] {Ω S : Set E} {u : E → F} {x : E}
+
+/-- **The averaged Taylor error is the average of the Taylor remainders.** For a compact set `S`
+of centres inside an open domain where `u` is `C^m`, and a weight `ψ` continuous on `S` with
+`∫ y in S, ψ y ∂μ = 1`, the error at `x` of averaging the degree-`m` Taylor polynomials against
+`ψ` is the `ψ`-weighted average of the Taylor remainders. -/
+theorem sub_setIntegral_smul_taylorPolynomial_eq_setIntegral_smul_sub {m : ℕ} {ψ : E → ℝ}
+    (hΩ : IsOpen Ω) (hu : ContDiffOn ℝ m u Ω) (hS : IsCompact S) (hSΩ : S ⊆ Ω)
+    (hψ : ContinuousOn ψ S) (hψ1 : ∫ y in S, ψ y ∂μ = 1) :
+    u x - ∫ y in S, ψ y • taylorPolynomial m u y x ∂μ =
+      ∫ y in S, ψ y • (u x - taylorPolynomial m u y x) ∂μ := by
+  have hi : IntegrableOn (fun y ↦ ψ y • taylorPolynomial m u y x) S μ :=
+    (hψ.smul ((continuousOn_taylorPolynomial_center hΩ hu x).mono hSΩ)).integrableOn_compact hS
+  have hc : IntegrableOn (fun y ↦ ψ y • u x) S μ :=
+    (hψ.smul (continuousOn_const (c := u x))).integrableOn_compact hS
+  simp_rw [smul_sub]
+  rw [integral_sub hc hi, integral_smul_const, hψ1, one_smul]
+
+end AveragingError
 
 section Examples
 

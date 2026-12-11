@@ -73,6 +73,8 @@ single connected component of the complement of the image
   bicollared map between preconnected spaces has at most two components, those of the two sides.
 * `TauCeti.IsBicollar.isPreconnected_compl_range_iff`: that complement is preconnected exactly when
   the two sides lie in the same component.
+* `TauCeti.IsBicollar.not_isPreconnected_compl_range_of_disjoint`: disjoint components at the ends
+  of one transverse segment imply that the complement is disconnected.
 * `TauCeti.IsBicollar.closure_connectedComponentIn_compl_range_apply`: the closure of the component
   containing a side is that component together with the image.
 
@@ -518,6 +520,17 @@ theorem compl_range_eq_union_connectedComponentIn [PreconnectedSpace M] [Preconn
   · exact .inl (hpos ▸ mem_connectedComponentIn hy)
   · exact .inr (hneg ▸ mem_connectedComponentIn hy)
 
+/-- If the ends of a transverse segment lie in disjoint complementary components, the
+complement is not preconnected. -/
+theorem not_isPreconnected_compl_range_of_disjoint (h : IsBicollar f b) (x : N)
+    (hd : Disjoint (connectedComponentIn (range f)ᶜ (b (x, 1)))
+      (connectedComponentIn (range f)ᶜ (b (x, -1)))) : ¬ IsPreconnected (range f)ᶜ := by
+  intro hc
+  have hm := h.apply_mem_compl_range x (neg_ne_zero.2 one_ne_zero)
+  exact disjoint_left.1 hd
+    (hc.subset_connectedComponentIn (h.apply_mem_compl_range x one_ne_zero) subset_rfl hm)
+    (mem_connectedComponentIn hm)
+
 /-- Under the hypotheses of `connectedComponentIn_compl_range_eq_or_eq`, the complement of the
 image of a bicollared map is preconnected exactly when the two sides of the bicollar lie in the
 same component of it. -/
@@ -549,6 +562,39 @@ theorem closure_connectedComponentIn_compl_range_apply [PreconnectedSpace N] (h 
         hneg) (h.apply_mem_closure_image (by simp) x)
     · exact closure_mono (h.image_subset_connectedComponentIn isPreconnected_Ioi (lt_irrefl 0) a
         hpos) (h.apply_mem_closure_image (by simp) x)
+
+/-- The two components of a disconnected bicollared complement contain the two collar sides.
+Each is open and connected, and its closure also contains exactly the image of the zero slice. -/
+theorem components_of_not_isPreconnected_compl [PreconnectedSpace M] [PreconnectedSpace N]
+    (h : IsBicollar f b) (hclosed : IsClosed (range f)) (a : N)
+    (hsep : ¬ IsPreconnected (range f)ᶜ) :
+    let A := connectedComponentIn (range f)ᶜ (b (a, 1))
+    let B := connectedComponentIn (range f)ᶜ (b (a, -1))
+    IsOpen A ∧ IsOpen B ∧ IsConnected A ∧ IsConnected B ∧ Disjoint A B ∧
+      A ∪ B = (range f)ᶜ ∧ b '' (univ ×ˢ Ioi 0) ⊆ A ∧ b '' (univ ×ˢ Iio 0) ⊆ B ∧
+      closure A = A ∪ range f ∧ closure B = B ∪ range f := by
+  have hp : b (a, 1) ∈ (range f)ᶜ := h.apply_mem_compl_range a one_ne_zero
+  have hm : b (a, -1) ∈ (range f)ᶜ := h.apply_mem_compl_range a (neg_ne_zero.2 one_ne_zero)
+  have hd := disjoint_left.2 fun _ hxA hxB ↦ hsep
+    ((h.isPreconnected_compl_range_iff a).2
+      ((connectedComponentIn_eq hxA).trans (connectedComponentIn_eq hxB).symm))
+  have hu := (h.compl_range_eq_union_connectedComponentIn a).symm
+  have hcA := h.closure_connectedComponentIn_compl_range_apply a one_ne_zero
+  have hcB := h.closure_connectedComponentIn_compl_range_apply a (t := -1) (by norm_num)
+  -- Each component is the complement of the closure of the other in the open set `(range f)ᶜ`.
+  have hopen {C D : Set M} (hCD : Disjoint C D) (hCDu : C ∪ D = (range f)ᶜ)
+      (hD : closure D = D ∪ range f) : IsOpen C := by
+    convert hclosed.isOpen_compl.inter isClosed_closure.isOpen_compl using 1
+    rw [hD, compl_union, ← hCDu]
+    ext x
+    simp only [mem_inter_iff, mem_compl_iff, mem_union]
+    exact ⟨fun hx ↦ ⟨Or.inl hx, disjoint_left.1 hCD hx, Or.inl hx⟩,
+      fun ⟨hx, hxD, _⟩ ↦ hx.resolve_right hxD⟩
+  exact ⟨hopen hd hu hcB, hopen hd.symm (union_comm _ _ ▸ hu) hcA,
+    isConnected_connectedComponentIn_iff.2 hp, isConnected_connectedComponentIn_iff.2 hm, hd, hu,
+    h.image_subset_connectedComponentIn isPreconnected_Ioi (lt_irrefl 0) a (mem_Ioi.2 one_pos),
+    h.image_subset_connectedComponentIn isPreconnected_Iio (lt_irrefl 0) a
+      (mem_Iio.2 (by norm_num)), hcA, hcB⟩
 
 end IsBicollar
 

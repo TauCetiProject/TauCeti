@@ -161,6 +161,11 @@ theorem proj_succ (x : TateModule p A) (n : ℕ) :
 theorem ext {x y : TateModule p A} (h : ∀ n, proj n x = proj n y) : x = y :=
   Subtype.ext (funext h)
 
+/-- The level-`0` component of a Tate-module point is `0`, since `A[p ^ 0] = A[1]` is trivial. -/
+@[simp]
+theorem coe_proj_zero (x : TateModule p A) : (proj 0 x : A) = 0 := by
+  simpa using AddSubgroup.torsionBy.nsmul_iff.mp (proj 0 x).property
+
 /-- The Tate-module point with prescribed compatible components. -/
 def mk (x : ∀ n, TateModuleLevel p A n)
     (hx : ∀ n, tateModuleTransition p A n (x (n + 1)) = x n) : TateModule p A :=
@@ -878,7 +883,7 @@ theorem eq_one_of_isOfFinOrder_of_forall_proj_eq [hp : Fact p.Prime]
       exact ⟨y, by rw [hy, _root_.natCast_apply_eq_smul]⟩
     refine ⟨(LinearEquiv.ofInjective g hg).symm.toLinearMap ∘ₗ (φ - 1).codRestrict _ hrange,
       LinearMap.ext fun t ↦ ?_⟩
-    rw [← Nat.cast_pow, _root_.mul_apply_eq_comp, LinearMap.comp_apply, LinearEquiv.coe_coe,
+    rw [← Nat.cast_pow, _root_.mul_apply_eq_comp, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
       ← LinearEquiv.ofInjective_apply (f := g) (h := hg), LinearEquiv.apply_symm_apply,
       LinearMap.codRestrict_apply]
 

@@ -303,11 +303,7 @@ def typeD : TypeDStructure (matchedSummandDifferential R genusOne.pair 1)
   map_coeff_add_coeff_mul_coeff := by
     -- The torus algebra has no differential, and the only nonzero products of chords are
     -- `ρ₁ ρ₂ = ρ₁₂`, `ρ₂ ρ₃ = ρ₂₃` and `ρ₁ ρ₂₃ = ρ₁₂ ρ₃ = ρ₁₂₃`, whose coefficient matrices vanish.
-    have hd (M : Matrix (C.Gen n) (C.Gen n) (matchedSummand R genusOne.pair 1)) :
-        M.map (matchedSummandDifferential R genusOne.pair 1) = 0 := by
-      ext
-      simp
-    rw [hd, zero_add]
+    rw [Matrix.map_matchedSummandDifferential_of_le_one _ le_rfl, zero_add]
     simp (disch := decide) only [Matrix.add_mul, Matrix.mul_add, Matrix.map_smul_mul_map_smul,
       oneStrandChord_mul_oneStrandChord, oneStrandChord_mul_oneStrandChord_of_ne, mat₁_mul_mat₂,
       mat₁_mul_mat₂₃, mat₁₂_mul_mat₃, mat₂_mul_mat₃]

@@ -37,7 +37,8 @@ simple roots of a base, so that it also applies to a family known to span before
 * `RootPairing.eq_bot_of_forall_root_not_mem`: a submodule invariant under the simple
   reflections and containing no simple root is trivial.
 * `TauCeti.DynkinType.connected_diagramGraph_cartanMatrix`: every valid standard Dynkin diagram is
-  connected.
+  connected; so is the graph of nonzero Cartan entries
+  (`TauCeti.DynkinType.connected_fromRel_cartanMatrix`).
 * `TauCeti.HasCartanType.isIrreducible`: a root system of valid Cartan type is irreducible.
 -/
 
@@ -71,17 +72,16 @@ end SimpleGraph
 
 namespace DynkinType
 
-private theorem adj_succ_D {n : ℕ} (hn : 4 ≤ n) (i : Fin n)
-    (hi : (i : ℕ) + 1 < n - 1) :
-    (diagramGraph (CartanMatrix.D n)).Adj i ⟨(i : ℕ) + 1, by omega⟩ := by
+private theorem adj_succ_D {n : ℕ} (hn : 4 ≤ n) (i : Fin n) (hi : 2 ≤ (i : ℕ))
+    (hi' : (i : ℕ) + 1 < n) :
+    (diagramGraph (CartanMatrix.D n)).Adj i ⟨(i : ℕ) + 1, hi'⟩ := by
   rw [diagramGraph_adj]
   simp [CartanMatrix.D]
   simp only [Fin.ext_iff]
   omega
 
-private theorem adj_fork_D {n : ℕ} (hn : 4 ≤ n) (i : Fin n)
-    (hi : (i : ℕ) = n - 1) :
-    (diagramGraph (CartanMatrix.D n)).Adj ⟨n - 3, by omega⟩ i := by
+private theorem adj_fork_D {n : ℕ} (hn : 4 ≤ n) (i : Fin n) (hi : (i : ℕ) < 2) :
+    (diagramGraph (CartanMatrix.D n)).Adj ⟨2, by omega⟩ i := by
   rw [diagramGraph_adj]
   simp [CartanMatrix.D]
   simp only [Fin.ext_iff]
@@ -111,18 +111,24 @@ theorem connected_diagramGraph_cartanMatrix {t : DynkinType} (ht : t.Valid) :
   | D n =>
       have hn := valid_D.mp ht
       have hconn : (diagramGraph (CartanMatrix.D n)).Connected := by
-        refine SimpleGraph.connected_of_exists_adj_lt ⟨0, by omega⟩ fun i hi ↦ ?_
-        replace hi : (i : ℕ) ≠ 0 := fun h ↦ hi (Fin.ext h)
-        by_cases hlast : (i : ℕ) = n - 1
-        · let j : Fin n := ⟨n - 3, by omega⟩
-          have hji : j = ⟨n - 3, by omega⟩ := rfl
-          exact ⟨j, Fin.mk_lt_of_lt_val (by omega), hji ▸ adj_fork_D hn i hlast⟩
-        · let j : Fin n := ⟨(i : ℕ) - 1, by omega⟩
-          have hji : (⟨(j : ℕ) + 1, by simp [j]; omega⟩ : Fin n) = i := by
-            apply Fin.ext
-            simp [j]
-            omega
-          exact ⟨j, Fin.mk_lt_of_lt_val (by omega), hji ▸ adj_succ_D hn j (by simp [j]; omega)⟩
+        -- The long arm `2, …, n - 1` is reached from the branch node `2` by successor edges,
+        -- and the two leaves `0` and `1` hang off it.
+        have harm : ∀ (k : ℕ) (hk : k + 2 < n),
+            (diagramGraph (CartanMatrix.D n)).Reachable ⟨2, by omega⟩ ⟨k + 2, hk⟩ := by
+          intro k
+          induction k with
+          | zero => intro _; rfl
+          | succ k ih =>
+            intro hk
+            exact (ih (by omega)).trans
+              (adj_succ_D hn ⟨k + 2, by omega⟩ (by simp) (by simp; omega)).reachable
+        refine (SimpleGraph.connected_iff_exists_forall_reachable _).2
+          ⟨⟨2, by omega⟩, fun i ↦ ?_⟩
+        by_cases hi : 2 ≤ (i : ℕ)
+        · have hi' : i = ⟨(i : ℕ) - 2 + 2, by omega⟩ := Fin.ext (by simp; omega)
+          rw [hi']
+          exact harm _ _
+        · exact (adj_fork_D hn i (by omega)).reachable
       simpa only [rank_D, cartanMatrix_D] using hconn
   | E6 => simpa only [rank_E6, cartanMatrix_E6] using
       (SimpleGraph.connected_iff_exists_forall_reachable
@@ -139,6 +145,14 @@ theorem connected_diagramGraph_cartanMatrix {t : DynkinType} (ht : t.Valid) :
   | G2 => simpa only [rank_G2, cartanMatrix_G2] using
       (SimpleGraph.connected_of_exists_adj_lt 0 (by decide) :
         (diagramGraph CartanMatrix.G₂.transpose).Connected)
+
+/-- The graph joining two distinct nodes of a valid standard Dynkin type whenever their Cartan
+matrix entry is nonzero is connected, since it contains the connected Dynkin diagram. -/
+theorem connected_fromRel_cartanMatrix {t : DynkinType} (ht : t.Valid) :
+    (SimpleGraph.fromRel fun i j ↦ t.cartanMatrix i j ≠ 0).Connected :=
+  (connected_diagramGraph_cartanMatrix ht).mono fun i j hij ↦ by
+    rw [diagramGraph_adj] at hij
+    exact (SimpleGraph.fromRel_adj _ i j).mpr ⟨hij.1, Or.inl hij.2.1⟩
 
 end DynkinType
 

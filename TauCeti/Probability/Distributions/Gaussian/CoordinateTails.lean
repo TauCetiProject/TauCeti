@@ -32,8 +32,8 @@ coordinate has second moment equal to the one-dimensional Gaussian tail second m
 * `ContinuousLinearMap.memLp_comp_coordIndicator`, `ContinuousLinearMap.memLp_comp_truncVec`,
   `ContinuousLinearMap.memLp_comp_tailVec`: finite `Lᵖ` membership of bounded linear images of
   coordinate masks under `stdGaussian`.
-* `TauCeti.Probability.truncVec_signFlip`, `TauCeti.Probability.tailVec_signFlip`: coordinatewise
-  truncation and tail masking commute with `TauCeti.Probability.signFlip`.
+* `TauCeti.Probability.truncVec_sign`, `TauCeti.Probability.tailVec_sign`: coordinatewise
+  truncation and tail masking commute with `PiLp.sign`.
 * `TauCeti.Probability.integrable_tailVec_mul`: integrability of pairwise products of tail
   coordinates.
 * `TauCeti.Probability.integral_tailVec_mul_of_ne`: distinct tail coordinates are uncorrelated.
@@ -112,16 +112,16 @@ namespace TauCeti.Probability
 
 variable {ι : Type*} [Fintype ι]
 
-/-- Coordinatewise truncation commutes with `TauCeti.Probability.signFlip`. -/
-theorem truncVec_signFlip (t : ℝ) (ε : ι → ℤˣ) (g : EuclideanSpace ℝ ι) (i : ι) :
-    EuclideanSpace.truncVec t (signFlip ε g) i = ε i • EuclideanSpace.truncVec t g i := by
-  simp only [EuclideanSpace.truncVec_apply, signFlip_apply, ← Real.norm_eq_abs, norm_units_zsmul]
+/-- Coordinatewise truncation commutes with `PiLp.sign`. -/
+theorem truncVec_sign (t : ℝ) (ε : ι → ℤˣ) (g : EuclideanSpace ℝ ι) (i : ι) :
+    EuclideanSpace.truncVec t (PiLp.sign (𝕜 := ℝ) ε g) i = ε i • EuclideanSpace.truncVec t g i := by
+  simp only [EuclideanSpace.truncVec_apply, PiLp.sign_apply, ← Real.norm_eq_abs, norm_units_zsmul]
   split_ifs <;> simp
 
-/-- Coordinatewise tail masking commutes with `TauCeti.Probability.signFlip`. -/
-theorem tailVec_signFlip (t : ℝ) (ε : ι → ℤˣ) (g : EuclideanSpace ℝ ι) (i : ι) :
-    EuclideanSpace.tailVec t (signFlip ε g) i = ε i • EuclideanSpace.tailVec t g i := by
-  simp only [EuclideanSpace.tailVec_apply, signFlip_apply, ← Real.norm_eq_abs, norm_units_zsmul]
+/-- Coordinatewise tail masking commutes with `PiLp.sign`. -/
+theorem tailVec_sign (t : ℝ) (ε : ι → ℤˣ) (g : EuclideanSpace ℝ ι) (i : ι) :
+    EuclideanSpace.tailVec t (PiLp.sign (𝕜 := ℝ) ε g) i = ε i • EuclideanSpace.tailVec t g i := by
+  simp only [EuclideanSpace.tailVec_apply, PiLp.sign_apply, ← Real.norm_eq_abs, norm_units_zsmul]
   split_ifs <;> simp
 
 /-- The product of two coordinates of the Gaussian tail vector `EuclideanSpace.tailVec` is
@@ -148,10 +148,10 @@ theorem integral_tailVec_mul_of_ne (t : ℝ) {i j : ι} (hij : i ≠ j) :
           ∂stdGaussian (EuclideanSpace ℝ ι)) := by
     rw [← integral_neg]
     conv_lhs =>
-      rw [← (signFlip ε).integral_comp_stdGaussian]
+      rw [← (PiLp.sign (𝕜 := ℝ) ε).integral_comp_stdGaussian]
     refine integral_congr_ae (Filter.Eventually.of_forall fun g ↦ ?_)
     dsimp only
-    rw [tailVec_signFlip, tailVec_signFlip]
+    rw [tailVec_sign, tailVec_sign]
     simp only [ε, Pi.mulSingle_eq_same, Pi.mulSingle_eq_of_ne hij.symm, Units.smul_def,
       Units.val_neg, Units.val_one, neg_smul, one_smul, neg_mul]
   linarith

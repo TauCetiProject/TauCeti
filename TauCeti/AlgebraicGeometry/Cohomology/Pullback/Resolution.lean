@@ -62,6 +62,9 @@ theorem cohomologyOnPullback_resolutionClass {n : ℕ} (U : X.Opens)
   let pb := (Opens.map g.base).sheafPullback AddCommGrpCat.{u}
     (Opens.grothendieckTopology X) (Opens.grothendieckTopology Y)
   have : Mono (pb.map ((toSheaf X).map (P.ι.f 0))) := Functor.map_mono _ _
+  -- Recorded once, so that the instances `∀ j, (toSheaf X ⋙ pb).PreservesLeftHomologyOf _` needed
+  -- by `CochainComplex.map_exactAt_succ` below stay within the size limit of instance synthesis.
+  have : (toSheaf X ⋙ pb).PreservesHomology := inferInstance
   refine (cohomologyOnPullback_apply g M n U _).trans ?_
   -- The resolution `pb (toSheaf X P)` appears as `(toSheaf X ⋙ pb)` applied to `P` in the
   -- hypotheses supplied by `InjectiveResolution` and as nested `mapHomologicalComplex` in the
@@ -103,11 +106,8 @@ theorem cohomologyOnPullback_resolutionClass {n : ℕ} (U : X.Opens)
         ((((Opens.map g.base).sheafAdjunctionContinuous AddCommGrpCat.{u} _ _).unit.app
           ((toSheaf X).obj (P.cocomplex.X n))).hom.app (op U) s)) =
       g.pullbackSections (P.cocomplex.X n) U s := by
-    have e := ConcreteCategory.congr_hom (congrArg (fun φ ↦ φ.hom.app (op U))
-      (g.toSheafPullbackComparison_unit (P.cocomplex.X n))) s
-    refine Eq.trans ?_ (g.pullbackSections_apply (P.cocomplex.X n) U s).symm
     rw [op_id, CategoryTheory.Functor.map_id]
-    exact e.symm
+    exact g.toSheafPullbackComparison_unit_apply (P.cocomplex.X n) U s
   congr 1
 
 end AlgebraicGeometry.Scheme.Hom

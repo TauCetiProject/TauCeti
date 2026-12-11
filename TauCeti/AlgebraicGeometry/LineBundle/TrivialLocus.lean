@@ -1,0 +1,212 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.AlgebraicGeometry.Cohomology.Proper.Basic
+public import TauCeti.AlgebraicGeometry.Cohomology.Semicontinuity
+public import TauCeti.AlgebraicGeometry.Geometrically.GlobalSections
+public import TauCeti.AlgebraicGeometry.LineBundle.Dual
+public import TauCeti.AlgebraicGeometry.LineBundle.Functoriality
+public import TauCeti.AlgebraicGeometry.LineBundle.NonvanishingLocus
+public import TauCeti.AlgebraicGeometry.Modules.BaseStalk
+public import Mathlib.AlgebraicGeometry.Geometrically.Integral
+public import Mathlib.AlgebraicGeometry.Morphisms.Flat
+public import Mathlib.AlgebraicGeometry.Morphisms.Proper
+import Mathlib.Topology.Semicontinuity.Basic
+import TauCeti.AlgebraicGeometry.LineBundle.FieldExtension
+import TauCeti.AlgebraicGeometry.ResidueField
+
+/-!
+# The locus where a line bundle is trivial on the fibres
+
+Let `R` be a Noetherian ring and `X` a scheme proper over `Spec R` whose fibres
+`X_p = X ×_R κ(p)` are integral, and let `L` be a line bundle on `X` that is flat over `R`, as
+every line bundle is when `X` is flat over `R`. The set of primes `p` of `R` at which the
+restriction of `L` to the fibre `X_p` is trivial is closed in `Spec R`
+(`TauCeti.AlgebraicGeometry.isClosed_setOf_pullback_mk_eq_one`). This is the first half of the
+seesaw theorem.
+
+The proof combines two facts. On an integral scheme proper over a field, a line bundle is
+trivial exactly when both it and its dual have a nonzero global section
+(`TauCeti.AlgebraicGeometry.InvertibleSheaf.mk_eq_one_iff_exists_ne_zero_of_isField`): the
+product of the two sections is a nonzero, hence invertible, constant. So the locus is the
+intersection of the loci where `H⁰(X_p, L_p)` and `H⁰(X_p, L_p^∨)` are nonzero, and both are
+closed by the semicontinuity theorem
+(`TauCeti.AlgebraicGeometry.upperSemicontinuous_finrank_cohomology_fiber`).
+
+For a geometrically integral morphism every fibre is integral, which gives the form
+`TauCeti.AlgebraicGeometry.isClosed_setOf_pullback_mk_eq_one_of_geometricallyIntegral`.
+
+Over an arbitrary locally Noetherian base `S`, let `f : X ⟶ S` be proper and flat with
+geometrically integral fibres. The set of points `s ∈ S` such that `L` is trivial on the fibre
+`X_s` is closed
+(`TauCeti.AlgebraicGeometry.LineBundleClass.isClosed_setOf_pullback_fiberι_eq_one`). Since
+fibrewise triviality is compatible with restriction to an open subscheme of the base
+(`TauCeti.AlgebraicGeometry.LineBundleClass.pullback_fiberι_pullback_eq_one_iff`), this follows
+from the affine case. It is the closedness input in the proof of the theorem of the cube, where
+the locus of points `w` of a connected base `W` over which a line bundle on `U × V × W`
+restricts trivially is shown to be both closed and open.
+
+## Main results
+
+* `TauCeti.AlgebraicGeometry.isClosed_setOf_pullback_mk_eq_one`: the trivial locus of a line
+  bundle on the fibres of a proper family with integral fibres is closed;
+* `TauCeti.AlgebraicGeometry.isClosed_setOf_pullback_mk_eq_one_of_geometricallyIntegral`: the
+  same for a geometrically integral family;
+* `TauCeti.AlgebraicGeometry.LineBundleClass.isClosed_setOf_pullback_fiberι_eq_one`: the
+  trivial locus of a line-bundle class on the fibres of a proper flat morphism with
+  geometrically integral fibres over a locally Noetherian scheme is closed.
+
+## References
+
+* D. Mumford, *Abelian Varieties*, §5, Corollary 6 (the seesaw theorem).
+* J. S. Milne, *Abelian Varieties* (2008), I, §5, the seesaw principle.
+* R. Hartshorne, *Algebraic Geometry*, GTM 52, Springer, 1977, Theorem III.12.8.
+-/
+
+public section
+
+open CategoryTheory Limits AlgebraicGeometry Module
+open AlgebraicGeometry.Scheme.Modules
+
+universe u
+
+namespace TauCeti.AlgebraicGeometry
+
+variable {R : Type u} [CommRing R] {X : Scheme.{u}} [X.Over (Spec (.of R))]
+
+/-- **The trivial locus is closed.** Let `R` be a Noetherian ring and `X` a scheme proper over
+`Spec R` whose fibres `X_p = X ×_R κ(p)` are integral. For a line bundle `L` on `X` flat over
+`R`, the set of primes `p` such that the restriction of `L` to `X_p` is trivial is closed in
+`Spec R`. -/
+theorem isClosed_setOf_pullback_mk_eq_one [IsNoetherianRing R] [IsProper (X ↘ Spec (.of R))]
+    (hX : ∀ p : PrimeSpectrum R, IsIntegral (pullback (X ↘ Spec (.of R))
+      (Spec.map (CommRingCat.ofHom (algebraMap R p.asIdeal.ResidueField)))))
+    (L : InvertibleSheaf X) (hL : ∀ x : X, Module.Flat R (L.obj.presheaf.stalk x)) :
+    IsClosed {p : PrimeSpectrum R | LineBundleClass.pullback (pullback.fst (X ↘ Spec (.of R))
+      (Spec.map (CommRingCat.ofHom (algebraMap R p.asIdeal.ResidueField))))
+        (LineBundleClass.mk L) = 1} := by
+  have : CompactSpace X := QuasiCompact.compactSpace_of_compactSpace (X ↘ Spec (.of R))
+  have : IsSeparated (terminal.from X) := by
+    rw [← terminal.comp_from (X ↘ Spec (.of R))]
+    infer_instance
+  have hdual (x : X) : Module.Flat R ((InvertibleSheaf.dual L).obj.presheaf.stalk x) :=
+    have := hL x
+    flat_base_stalk_of_isInvertible_of_flat L.obj x _
+  -- The loci where `H⁰` of `L` and of its dual are nonzero on the fibre are closed.
+  have h₁ := upperSemicontinuous_finrank_cohomology_fiber L.obj hL
+    (finite_cohomology_of_isProper R L.obj) 0
+  have h₂ := upperSemicontinuous_finrank_cohomology_fiber (InvertibleSheaf.dual L).obj hdual
+    (finite_cohomology_of_isProper R _) 0
+  convert (UpperSemicontinuous.isClosed_preimage h₁ 1).inter
+    (UpperSemicontinuous.isClosed_preimage h₂ 1) using 1
+  -- On each fibre, triviality is the nonvanishing of both spaces of sections.
+  ext p
+  let K := p.asIdeal.ResidueField
+  let g := pullback.fst (X ↘ Spec (.of R)) (Spec.map (CommRingCat.ofHom (algebraMap R K)))
+  have := hX p
+  have : IsProper (pullback (X ↘ Spec (.of R)) (Spec.map (CommRingCat.ofHom (algebraMap R K)))
+      ↘ Spec (.of K)) := inferInstanceAs (IsProper (pullback.snd _ _))
+  have hK := Scheme.isField_globalSections_of_isReduced_of_connectedSpace
+    (pullback (X ↘ Spec (.of R)) (Spec.map (CommRingCat.ofHom (algebraMap R K)))) K
+  have hinv : LineBundleClass.mk ((InvertibleSheaf.pullback g).obj L) *
+      LineBundleClass.mk ((InvertibleSheaf.pullback g).obj (InvertibleSheaf.dual L)) = 1 := by
+    rw [← LineBundleClass.pullback_mk, ← LineBundleClass.pullback_mk,
+      ← LineBundleClass.pullback_mul, ← LineBundleClass.inv_mk, mul_inv_cancel,
+      LineBundleClass.pullback_one]
+  simp only [Set.mem_ofPred_eq, LineBundleClass.pullback_mk, Set.mem_inter_iff,
+    Set.mem_preimage, Set.mem_Ici, Nat.one_le_iff_ne_zero, ← Nat.pos_iff_ne_zero]
+  exact (InvertibleSheaf.mk_eq_one_iff_exists_ne_zero_of_isField hK hinv).trans
+    (and_congr (finrank_cohomology_zero_pos_iff_of_isProper K _).symm
+      (finrank_cohomology_zero_pos_iff_of_isProper K _).symm)
+
+/-- **The trivial locus is closed, geometrically integral form.** For a scheme `X` proper and
+geometrically integral over the spectrum of a Noetherian ring `R` and a line bundle `L` on `X`
+flat over `R`, the set of primes `p` such that the restriction of `L` to the fibre
+`X ×_R κ(p)` is trivial is closed in `Spec R`. -/
+theorem isClosed_setOf_pullback_mk_eq_one_of_geometricallyIntegral [IsNoetherianRing R]
+    [IsProper (X ↘ Spec (.of R))] [GeometricallyIntegral (X ↘ Spec (.of R))]
+    (L : InvertibleSheaf X) (hL : ∀ x : X, Module.Flat R (L.obj.presheaf.stalk x)) :
+    IsClosed {p : PrimeSpectrum R | LineBundleClass.pullback (pullback.fst (X ↘ Spec (.of R))
+      (Spec.map (CommRingCat.ofHom (algebraMap R p.asIdeal.ResidueField))))
+        (LineBundleClass.mk L) = 1} :=
+  isClosed_setOf_pullback_mk_eq_one
+    (fun _ ↦ GeometricallyIntegral.geometrically_isIntegral _ _ _ (.of_hasPullback _ _)) L hL
+
+namespace LineBundleClass
+
+section Affine
+
+variable [IsNoetherianRing R] [IsProper (X ↘ Spec (.of R))] [Flat (X ↘ Spec (.of R))]
+  [GeometricallyIntegral (X ↘ Spec (.of R))]
+
+/-- Over a Noetherian affine base, the locus of fibres `(X ↘ Spec R).fiberι p` on which a
+line-bundle class is trivial is closed: this is
+`TauCeti.AlgebraicGeometry.isClosed_setOf_pullback_mk_eq_one_of_geometricallyIntegral`, with the
+fibre over `p` identified with the base change along `Spec κ(p) ⟶ Spec R`. -/
+private theorem isClosed_setOf_pullback_fiberι_eq_one_of_affine (c : LineBundleClass X) :
+    IsClosed {p : Spec (.of R) | pullback ((X ↘ Spec (.of R)).fiberι p) c = 1} := by
+  obtain ⟨L, rfl⟩ := mk_surjective c
+  let r (p : PrimeSpectrum R) : Spec (.of p.asIdeal.ResidueField) ⟶ Spec (.of R) :=
+    Spec.map (CommRingCat.ofHom (algebraMap R p.asIdeal.ResidueField))
+  -- The points of `Spec (.of R)` are by definition the elements of `PrimeSpectrum R`, and the
+  -- closedness result `isClosed_setOf_pullback_mk_eq_one_of_geometricallyIntegral` is stated for
+  -- a set of `PrimeSpectrum R`, so both sides are read as sets of prime ideals of `R`.
+  suffices hs : {p : Spec (.of R) | pullback ((X ↘ Spec (.of R)).fiberι p) (mk L) = 1} =
+      {p : PrimeSpectrum R | pullback (Limits.pullback.fst (X ↘ Spec (.of R)) (r p)) (mk L) = 1} by
+    rw [hs]
+    exact isClosed_setOf_pullback_mk_eq_one_of_geometricallyIntegral L
+      (fun x ↦ L.obj.flat_stalk_over_base R x)
+  refine Set.ext fun (p : PrimeSpectrum R) ↦ ?_
+  have hp : r p (IsLocalRing.closedPoint _) = p := Spec.map_algebraMap_residueField_closedPoint p
+  have key := (mk L).pullback_eq_one_iff_pullback_fiberι_eq_one (X ↘ Spec (.of R))
+    (IsPullback.of_hasPullback (X ↘ Spec (.of R)) (r p))
+  rw [hp] at key
+  exact key.symm
+
+end Affine
+
+variable {S : Scheme.{u}} [IsLocallyNoetherian S]
+
+/-- **The triviality locus is closed.** Let `f : X ⟶ S` be a proper flat morphism with
+geometrically integral fibres over a locally Noetherian scheme. For a line-bundle class `c` on `X`,
+the set of points `s ∈ S` such that `c` is trivial on the fibre `X_s` is closed. -/
+theorem isClosed_setOf_pullback_fiberι_eq_one {X : Scheme.{u}} (c : LineBundleClass X)
+    (f : X ⟶ S) [IsProper f] [Flat f] [GeometricallyIntegral f] :
+    IsClosed {s : S | pullback (f.fiberι s) c = 1} := by
+  refine (TopologicalSpace.IsOpenCover.mk (iSup_affineOpens_eq_top S)).isClosed_iff_coe_preimage
+    |>.mpr fun U ↦ ?_
+  -- Over the affine open `U ≅ Spec Γ(S, U)`, compare with the affine case through the restriction
+  -- of `f` to `f⁻¹ U`, which is the base change of `f` along `Spec Γ(S, U) ≅ U ⊆ S`.
+  let e := U.property.isoSpec
+  let g : (f ⁻¹ᵁ U.val).toScheme ⟶ Spec (.of Γ(S, U.val)) := f ∣_ U.val ≫ e.hom
+  have H : IsPullback (f ⁻¹ᵁ U.val).ι g f U.property.fromSpec := by
+    have H := (isPullback_morphismRestrict f U.val).flip.paste_vert
+      (IsPullback.of_vert_isIso (fst := U.val.ι) (snd := e.hom) (f := 𝟙 S)
+        (g := U.property.fromSpec) ⟨by simp [e, U.property.isoSpec_hom_fromSpec]⟩)
+    rwa [Category.comp_id] at H
+  have : IsNoetherianRing Γ(S, U.val) := IsLocallyNoetherian.component_noetherian U
+  let : (f ⁻¹ᵁ U.val).toScheme.Over (Spec (.of Γ(S, U.val))) := ⟨g⟩
+  have : IsProper ((f ⁻¹ᵁ U.val).toScheme ↘ Spec (.of Γ(S, U.val))) :=
+    MorphismProperty.of_isPullback H inferInstance
+  have : Flat ((f ⁻¹ᵁ U.val).toScheme ↘ Spec (.of Γ(S, U.val))) :=
+    MorphismProperty.of_isPullback H inferInstance
+  have : GeometricallyIntegral ((f ⁻¹ᵁ U.val).toScheme ↘ Spec (.of Γ(S, U.val))) :=
+    MorphismProperty.of_isPullback H inferInstance
+  have hA := isClosed_setOf_pullback_fiberι_eq_one_of_affine (R := Γ(S, U.val))
+    (pullback (f ⁻¹ᵁ U.val).ι c)
+  have hc : IsClosed ((fun x : U.val ↦ e.hom x) ⁻¹' _) := hA.preimage e.hom.continuous
+  convert hc using 2
+  refine Set.ext fun x ↦ ?_
+  -- View `x` as a point of the scheme `U`, on which `e` is defined.
+  let y : U.val.toScheme := x
+  have key := c.pullback_fiberι_pullback_eq_one_iff f H (e.hom y)
+  rw [← Scheme.Hom.comp_apply, U.property.isoSpec_hom_fromSpec] at key
+  exact key.symm
+
+end LineBundleClass
+
+end TauCeti.AlgebraicGeometry

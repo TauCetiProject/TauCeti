@@ -16,7 +16,7 @@ import TauCeti.NumberTheory.LegendreSymbol.JacobiSymbol
 # Parameters of the one-sided prime sum bound
 
 The one-sided bound for the prime sums of the imaginary quadratic field `K = ℚ(√-d)` works with
-fixed *parameters* `(q₀, d)`: a natural number `q₀` divisible by `18480 = 16 · 3 · 5 · 7 · 11`
+fixed *parameters* `(q₀, d)`: a natural number `q₀` divisible by `1680 = 16 · 3 · 5 · 7`
 and a prime `d` with `q₀ ∣ 2 (d + 1)` and `q₀ ∤ d + 1`, that is `d ≡ q₀ / 2 - 1 (mod q₀)`
 (`TauCeti.OneSidedBound.Parameters.modEq_div_two_sub_one`, and `Parameters.ofModEq` for the
 converse). The character `χ_K = (· / d)` is written `legendreSym P.d`. An
@@ -31,8 +31,9 @@ exponent `s : ℕ` then determines the numbers
 This file proves the elementary facts about them: `d ≡ 7 (mod 8)` and `d > 64`; the bounds
 `27 s < l₀ s ≤ 81 s`; every prime `p` of `q₁ s` divides `q₀`, divides `(d + 1) / 4` and has
 `(p / d) = 1` (by reciprocity for the Jacobi symbol, since `d ≡ -1 (mod 4p)`), so a prime with
-`(p / d) ≠ 1` is at least `13`; `q₁ s` is prime to `d` and `q₁ s · d ∣ q₂ s`; and no power of
-`d` is `-1` modulo `q₀`, since `d ^ 2 ≡ 1` but `d ≢ -1`.
+`(p / d) ≠ 1` is at least `11`; `q₁ s` is prime to `d` and `q₁ s · d ∣ q₂ s`;
+`2 ^ (s + 6) ≤ q₂ s`, so `8 · 2 ^ e < q₂ s` for `e ≤ s + 2`; and no power of `d` is `-1`
+modulo `q₀`, since `d ^ 2 ≡ 1` but `d ≢ -1`.
 
 ## Main definitions
 
@@ -42,8 +43,6 @@ This file proves the elementary facts about them: `d ≡ 7 (mod 8)` and `d > 64`
 
 ## Main results
 
-* `coprime_div_two_sub_one_of_dvd`, `div_two_sub_one_modEq_seven`: the designated residue
-  class at every positive multiple of `18480` is reduced and is `7` modulo `8`.
 * `TauCeti.OneSidedBound.Parameters.modEq_div_two_sub_one`, `Parameters.ofModEq`.
 * `Parameters.q₀_pos`, `Parameters.d_mod_eight`, `Parameters.sixty_four_lt_d`.
 * `TauCeti.OneSidedBound.towerDeg_eq`: `towerDeg s = 3 ^ (⌊log₃ s⌋ + 5) · 2 ^ s`.
@@ -51,11 +50,14 @@ This file proves the elementary facts about them: `d ≡ 7 (mod 8)` and `d > 64`
 * `TauCeti.OneSidedBound.lt_l₀`, `TauCeti.OneSidedBound.l₀_le`, and the zero-inclusive
   upper bound `TauCeti.OneSidedBound.l₀_le_mul_max`.
 * `Parameters.two_pow_succ_dvd_q₁`.
+* `Parameters.five_thousand_forty_dvd_q₁`: the host order is divisible by `5040`.
 * `Parameters.dvd_q₀_of_dvd_q₁`, `Parameters.primeFactors_q₁`,
   `Parameters.primeFactors_towerDeg_subset`, `Parameters.four_mul_dvd_d_add_one`,
   `Parameters.dvd_d_add_one_div_four`, `Parameters.q₁_dvd_norm_pow`,
-  `Parameters.legendreSym_eq_one_of_dvd_q₁`, `Parameters.thirteen_le_of_legendreSym_ne_one`.
-* `Parameters.coprime_q₁_d`, `Parameters.q₁_mul_d_dvd_q₂`.
+  `Parameters.legendreSym_eq_one_of_dvd_q₁`, `Parameters.eleven_le_of_legendreSym_ne_one`.
+* `Parameters.coprime_q₁_d`, `Parameters.q₁_mul_d_dvd_q₂`, `Parameters.q₂_pos`.
+* `Parameters.two_pow_add_six_le_q₂`, `Parameters.eight_mul_two_pow_lt_q₂`: `2 ^ (s + 6) ≤ q₂ s`,
+  so `8 · 2 ^ e < q₂ s` for `e ≤ s + 2`.
 * `Parameters.d_pow_ne_neg_one`.
 
 ## References
@@ -68,6 +70,8 @@ This file proves the elementary facts about them: `d ≡ 7 (mod 8)` and `d > 64`
   `New.Parameters.chiK_eq_one_of_dvd`, `New.Parameters.thirteen_le_of_chiK_ne_one`,
   `New.Parameters.coprime_q₁_d`, `New.Parameters.q₁_mul_d_dvd_q₂`,
   `New.Parameters.d_pow_ne_neg_one` and `New.dvd_two_mul_succ_and_not_dvd_succ`.
+  There `q₀` is a multiple of `18480`; the factor `11` only serves to make a prime with
+  `(p / d) ≠ 1` at least `13`, so here a multiple of `1680` suffices.
 -/
 
 public section
@@ -121,7 +125,7 @@ theorem two_pow_le_towerDeg (s : ℕ) : 2 ^ s ≤ towerDeg s := by
   rw [towerDeg_def]
   exact Nat.le_mul_of_pos_left _ (Nat.mul_pos (by decide) (by simp [l₀_def]))
 
-/-- **Parameters** `(q₀, d)`: a natural number `q₀` divisible by `18480 = 16 · 3 · 5 · 7 · 11`
+/-- **Parameters** `(q₀, d)`: a natural number `q₀` divisible by `1680 = 16 · 3 · 5 · 7`
 and a prime `d` with `q₀ ∣ 2 (d + 1)` and `q₀ ∤ d + 1`, that is `d ≡ q₀ / 2 - 1 (mod q₀)`
 (`Parameters.modEq_div_two_sub_one`). The character `χ_K = (· / d)` is `legendreSym P.d`.
 Two parameters are equal when their `q₀` and `d` are (`Parameters.ext`). -/
@@ -131,25 +135,14 @@ structure Parameters where
   q₀ : ℕ
   /-- The prime. -/
   d : ℕ
-  /-- `18480 = 16 · 3 · 5 · 7 · 11` divides `q₀`. -/
-  dvd_q₀ : 18480 ∣ q₀
+  /-- `1680 = 16 · 3 · 5 · 7` divides `q₀`. -/
+  dvd_q₀ : 1680 ∣ q₀
   /-- `d` is prime. -/
   prime_d : d.Prime
   /-- `q₀ ∣ 2 (d + 1)`: with `not_q₀_dvd_d_add_one`, the congruence `d ≡ q₀ / 2 - 1`. -/
   q₀_dvd_two_mul_d_add_one : q₀ ∣ 2 * (d + 1)
   /-- `q₀ ∤ d + 1`: with `q₀_dvd_two_mul_d_add_one`, the congruence `d ≡ q₀ / 2 - 1`. -/
   not_q₀_dvd_d_add_one : ¬ q₀ ∣ d + 1
-
-/-- The residue `q₀ / 2 - 1` is prime to `q₀` at every positive multiple of `18480`. -/
-theorem coprime_div_two_sub_one_of_dvd {q₀ : ℕ} (hq₀ : q₀ ≠ 0) (hq : 18480 ∣ q₀) :
-    (q₀ / 2 - 1).Coprime q₀ :=
-  (Nat.coprime_div_two_sub_one_iff (even_iff_two_dvd.mpr ((by norm_num : 2 ∣ 18480).trans hq))
-    hq₀).mpr ((by norm_num : 4 ∣ 18480).trans hq)
-
-/-- The residue `q₀ / 2 - 1` is `7` modulo `8` at every positive multiple of `18480`. -/
-theorem div_two_sub_one_modEq_seven {q₀ : ℕ} (hq₀ : q₀ ≠ 0) (hq : 18480 ∣ q₀) :
-    q₀ / 2 - 1 ≡ 7 [MOD 8] :=
-  Nat.div_two_sub_one_modEq_of_mul_dvd hq₀ ((by decide : 2 * 8 ∣ 18480).trans hq)
 
 namespace Parameters
 
@@ -180,14 +173,24 @@ theorem q₀_ne_zero : P.q₀ ≠ 0 := P.q₀_pos.ne'
 /-- `q₀ ≠ 0`, as an instance, for `ZMod P.q₀`. -/
 instance neZero_q₀ : NeZero P.q₀ := ⟨P.q₀_ne_zero⟩
 
-/-- `18480 ≤ q₀`. -/
-theorem le_q₀ : 18480 ≤ P.q₀ := Nat.le_of_dvd P.q₀_pos P.dvd_q₀
+/-- `1680 ≤ q₀`. -/
+theorem le_q₀ : 1680 ≤ P.q₀ := Nat.le_of_dvd P.q₀_pos P.dvd_q₀
+
+/-- The negative unit is distinct from the identity at the base level. -/
+theorem units_q₀_neg_one_ne_one : (-1 : (ZMod P.q₀)ˣ) ≠ 1 := by
+  let : Fact (2 < P.q₀) := ⟨(by decide : 2 < 1680).trans_le P.le_q₀⟩
+  intro h
+  apply ZMod.neg_one_ne_one (n := P.q₀)
+  simpa only [Units.val_neg, Units.val_one] using congrArg Units.val h
 
 /-- `2 ∣ q₀`. -/
-theorem two_dvd_q₀ : 2 ∣ P.q₀ := (by norm_num : 2 ∣ 18480).trans P.dvd_q₀
+theorem two_dvd_q₀ : 2 ∣ P.q₀ := (by norm_num : 2 ∣ 1680).trans P.dvd_q₀
+
+/-- `4` divides the base modulus `q₀`. -/
+theorem four_dvd_q₀ : 4 ∣ P.q₀ := (by decide : 4 ∣ 1680).trans P.dvd_q₀
 
 /-- `3 ∣ q₀`. -/
-theorem three_dvd_q₀ : 3 ∣ P.q₀ := (by norm_num : 3 ∣ 18480).trans P.dvd_q₀
+theorem three_dvd_q₀ : 3 ∣ P.q₀ := (by norm_num : 3 ∣ 1680).trans P.dvd_q₀
 
 /-- `q₁ s > 0`. -/
 theorem q₁_pos (s : ℕ) : 0 < P.q₁ s := Nat.mul_pos P.q₀_pos (towerDeg_pos s)
@@ -201,26 +204,26 @@ theorem modEq_div_two_sub_one : P.d ≡ P.q₀ / 2 - 1 [MOD P.q₀] :=
     ⟨P.q₀_dvd_two_mul_d_add_one, P.not_q₀_dvd_d_add_one⟩
 
 /-- Parameters from the congruence `d ≡ q₀ / 2 - 1 (mod q₀)`. -/
-def ofModEq {q₀ d : ℕ} (hq₀ : 18480 ∣ q₀) (hd : d.Prime) (h : d ≡ q₀ / 2 - 1 [MOD q₀]) :
+def ofModEq {q₀ d : ℕ} (hq₀ : 1680 ∣ q₀) (hd : d.Prime) (h : d ≡ q₀ / 2 - 1 [MOD q₀]) :
     Parameters :=
   have hq₀' : q₀ ≠ 0 := by
     rintro rfl
     exact hd.ne_zero (by simpa [Nat.ModEq] using h)
   have h' := (Nat.modEq_div_two_sub_one_iff
-    (even_iff_two_dvd.2 ((by norm_num : 2 ∣ 18480).trans hq₀)) hq₀').1 h
+    (even_iff_two_dvd.2 ((by norm_num : 2 ∣ 1680).trans hq₀)) hq₀').1 h
   ⟨q₀, d, hq₀, hd, h'.1, h'.2⟩
 
 /-- The modulus of `ofModEq hq₀ hd h` is `q₀`. -/
-@[simp] theorem ofModEq_q₀ {q₀ d : ℕ} (hq₀ : 18480 ∣ q₀) (hd : d.Prime)
+@[simp] theorem ofModEq_q₀ {q₀ d : ℕ} (hq₀ : 1680 ∣ q₀) (hd : d.Prime)
     (h : d ≡ q₀ / 2 - 1 [MOD q₀]) : (ofModEq hq₀ hd h).q₀ = q₀ := (rfl)
 
 /-- The prime of `ofModEq hq₀ hd h` is `d`. -/
-@[simp] theorem ofModEq_d {q₀ d : ℕ} (hq₀ : 18480 ∣ q₀) (hd : d.Prime)
+@[simp] theorem ofModEq_d {q₀ d : ℕ} (hq₀ : 1680 ∣ q₀) (hd : d.Prime)
     (h : d ≡ q₀ / 2 - 1 [MOD q₀]) : (ofModEq hq₀ hd h).d = d := (rfl)
 
 /-- `8 ∣ d + 1`, since `16 ∣ q₀ ∣ 2 (d + 1)`. -/
 theorem eight_dvd_d_add_one : 8 ∣ P.d + 1 := by
-  have := ((by norm_num : 16 ∣ 18480).trans P.dvd_q₀).trans P.q₀_dvd_two_mul_d_add_one
+  have := ((by norm_num : 16 ∣ 1680).trans P.dvd_q₀).trans P.q₀_dvd_two_mul_d_add_one
   omega
 
 /-- `4 ∣ d + 1`. -/
@@ -228,14 +231,16 @@ theorem four_dvd_d_add_one : 4 ∣ P.d + 1 := (by norm_num : 4 ∣ 8).trans P.ei
 
 /-- `d ≡ 7 (mod 8)`. -/
 theorem d_mod_eight : P.d % 8 = 7 := by
-  have hd := P.modEq_div_two_sub_one.of_dvd ((by decide : 8 ∣ 18480).trans P.dvd_q₀)
-  have h₇ := div_two_sub_one_modEq_seven P.q₀_ne_zero P.dvd_q₀
+  have hd := P.modEq_div_two_sub_one.of_dvd ((by decide : 8 ∣ 1680).trans P.dvd_q₀)
+  have h₁₆ : 16 ∣ P.q₀ := (by norm_num : 16 ∣ 1680).trans P.dvd_q₀
+  have h₇ := (Nat.sub_one_modEq_sub_one_iff_dvd (n := P.q₀ / 2) (m := 8)
+    (by have := P.q₀_ne_zero; omega) (by norm_num)).2 (by omega)
   simp_all [Nat.ModEq]
 
 /-- `d` is odd. -/
 theorem odd_d : Odd P.d := Nat.odd_iff.2 (by have := P.d_mod_eight; omega)
 
-/-- `d > 64`: indeed `18480 ≤ q₀ ≤ 2 (d + 1)`. -/
+/-- `d > 64`: indeed `1680 ≤ q₀ ≤ 2 (d + 1)`. -/
 theorem sixty_four_lt_d : 64 < P.d := by
   have h₁ := P.le_q₀
   have h₂ := Nat.le_of_dvd (by omega) P.q₀_dvd_two_mul_d_add_one
@@ -248,6 +253,13 @@ theorem two_pow_succ_dvd_q₁ (s : ℕ) : 2 ^ (s + 1) ∣ P.q₁ s := by
 
 /-- `q₀ ∣ q₁ s`. -/
 theorem q₀_dvd_q₁ (s : ℕ) : P.q₀ ∣ P.q₁ s := dvd_mul_right _ _
+
+/-- The order `q₁(s)` is a multiple of `5040`. A primitive `q₁(s)`-th root therefore gives a
+primitive `5040`-th root by taking the `q₁(s) / 5040`-th power. -/
+theorem five_thousand_forty_dvd_q₁ (s : ℕ) : 5040 ∣ P.q₁ s := by
+  rw [q₁_def, towerDeg_def, mul_assoc 3]
+  exact (by decide : 5040 ∣ 1680 * 3).trans
+    (Nat.mul_dvd_mul P.dvd_q₀ (dvd_mul_right 3 _))
 
 /-- Every prime factor of `q₁ s` divides `q₀`. -/
 theorem dvd_q₀_of_dvd_q₁ {p s : ℕ} (hp : p.Prime) (h : p ∣ P.q₁ s) : p ∣ P.q₀ := by
@@ -309,12 +321,19 @@ theorem legendreSym_eq_one_of_dvd_q₁ {n s : ℕ} (h : n ∣ P.q₁ s) : legend
     rw [Nat.cast_mul, legendreSym.mul, ha (dvd_of_mul_right_dvd h),
       hb (dvd_of_mul_left_dvd h), one_mul]
 
-/-- A prime `p` with `(p / d) ≠ 1` is at least `13`: the primes below `13` divide `q₀`. -/
-theorem thirteen_le_of_legendreSym_ne_one {p : ℕ} (hp : p.Prime) (h : legendreSym P.d p ≠ 1) :
-    13 ≤ p := by
+/-- A prime that does not split is a unit modulo the base level: every prime dividing the
+base level has Legendre symbol `1`. -/
+theorem isUnit_natCast_of_legendreSym_ne_one (P : Parameters) {p : ℕ} (hp : p.Prime)
+    (hχ : legendreSym P.d p ≠ 1) : IsUnit (p : ZMod P.q₀) :=
+  ZMod.isUnit_prime_of_not_dvd hp
+    (fun h ↦ hχ (P.legendreSym_eq_one_of_dvd_q₁ (s := 0) (h.trans (P.q₀_dvd_q₁ 0))))
+
+/-- A prime `p` with `(p / d) ≠ 1` is at least `11`: the primes below `11` divide `q₀`. -/
+theorem eleven_le_of_legendreSym_ne_one {p : ℕ} (hp : p.Prime) (h : legendreSym P.d p ≠ 1) :
+    11 ≤ p := by
   by_contra! hlt
-  -- the primes below `13` are `2, 3, 5, 7, 11`, all factors of `18480`
-  have h₁ : p ∣ 18480 := by
+  -- the primes below `11` are `2, 3, 5, 7`, all factors of `1680`
+  have h₁ : p ∣ 1680 := by
     revert hp
     interval_cases p <;> norm_num
   exact h (P.legendreSym_eq_one_of_dvd_q₁ (s := 0) ((h₁.trans P.dvd_q₀).trans (P.q₀_dvd_q₁ 0)))
@@ -342,6 +361,24 @@ theorem q₁_mul_d_dvd_q₂ (s : ℕ) : P.q₁ s * P.d ∣ P.q₂ s := by
   -- regroup `q₂ s` as `q₀ · q₀ ^ (s + 5) · d ^ (s + 6)`, matching `q₀ · towerDeg s · d` factorwise
   rw [q₁_def, q₂_def, show (P.q₀ * P.d) ^ (s + 6) = P.q₀ * P.q₀ ^ (s + 5) * P.d ^ (s + 6) by ring]
   exact mul_dvd_mul (mul_dvd_mul_left _ hT) (dvd_pow_self _ (by omega))
+
+/-- `2 ^ (s + 6) ≤ q₂ s`, since `q₀ d ≥ 2`. -/
+theorem two_pow_add_six_le_q₂ (s : ℕ) : 2 ^ (s + 6) ≤ P.q₂ s := by
+  have hbase : 2 ≤ P.q₀ * P.d :=
+    ((by decide : 2 ≤ 1680).trans P.le_q₀).trans (Nat.le_mul_of_pos_right _ P.prime_d.pos)
+  rw [q₂_def]
+  exact Nat.pow_le_pow_left hbase _
+
+/-- The progression modulus `q₂ s` is positive. -/
+theorem q₂_pos (s : ℕ) : 0 < P.q₂ s :=
+  (pow_pos (by decide : 0 < (2 : ℕ)) _).trans_le (P.two_pow_add_six_le_q₂ s)
+
+/-- `8 · 2 ^ e < q₂ s` whenever `e ≤ s + 2`. -/
+theorem eight_mul_two_pow_lt_q₂ {e s : ℕ} (h : e ≤ s + 2) : 8 * 2 ^ e < P.q₂ s :=
+  calc
+    8 * 2 ^ e = 2 ^ (e + 3) := by rw [pow_add]; norm_num [mul_comm]
+    _ < 2 ^ (s + 6) := Nat.pow_lt_pow_right (by norm_num) (by omega)
+    _ ≤ P.q₂ s := P.two_pow_add_six_le_q₂ s
 
 /-- No power of `d` is `-1` modulo `q₀`: `d ^ 2 = 1` in `ZMod q₀`, so every power of `d` is `1`
 or `d`, and neither is `-1` since `q₀ ∤ 2` and `q₀ ∤ d + 1`. -/

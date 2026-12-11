@@ -5,10 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.Determinant
 public import Mathlib.RingTheory.Derivation.DifferentialRing
 public import Mathlib.RingTheory.LocalRing.MaximalIdeal.Basic
 public import Mathlib.RingTheory.Jacobson.Ideal
+public import TauCeti.LinearAlgebra.CyclicVector
 import TauCeti.RingTheory.Derivation.Basic
 import TauCeti.LinearAlgebra.Matrix.Polynomial
 import TauCeti.LinearAlgebra.PolynomialFamily
@@ -40,7 +40,6 @@ at most `n (n - 1)`, which depends only on `D` and `e`.
 
 ## Main definitions
 
-* `TauCeti.IsCyclicVector R D n v`: the vectors `v, D v, …, D^(n-1) v` form a basis.
 * `TauCeti.katzJetCoeff D e i j`: the vectors `c(i, j)`.
 * `TauCeti.katzCandidate D e x`: Katz's candidate `c(e, x)`.
 * `TauCeti.katzPolynomial D b`: the polynomial `P` whose value at `x` is the determinant of the
@@ -79,48 +78,6 @@ open scoped Differential Nat Ring
 namespace TauCeti
 
 variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
-
-/-! ## Cyclic vectors -/
-
-section IsCyclicVector
-
-variable {D : AddMonoid.End M} {n : ℕ} {v : M}
-
-variable (R) in
-/-- A *cyclic vector* of rank `n` for an additive endomorphism `D` of an `R`-module `M`: a vector
-`v` such that `v, D v, …, D^(n-1) v` form a basis of `M`. -/
-def IsCyclicVector (D : AddMonoid.End M) (n : ℕ) (v : M) : Prop :=
-  LinearIndependent R (fun i : Fin n ↦ (D ^ (i : ℕ)) v) ∧
-    Submodule.span R (Set.range fun i : Fin n ↦ (D ^ (i : ℕ)) v) = ⊤
-
-/-- Unfolds `IsCyclicVector`: the first `n` iterates are linearly independent and span `M`. -/
-theorem isCyclicVector_iff : IsCyclicVector R D n v ↔
-    LinearIndependent R (fun i : Fin n ↦ (D ^ (i : ℕ)) v) ∧
-      Submodule.span R (Set.range fun i : Fin n ↦ (D ^ (i : ℕ)) v) = ⊤ :=
-  Iff.rfl
-
-/-- A vector whose first `n` iterates form a basis is cyclic of rank `n`. -/
-theorem IsCyclicVector.of_basis (b : Basis (Fin n) R M) (hb : ∀ i, b i = (D ^ (i : ℕ)) v) :
-    IsCyclicVector R D n v := by
-  have : ⇑b = fun i : Fin n ↦ (D ^ (i : ℕ)) v := funext hb
-  exact ⟨this ▸ b.linearIndependent, this ▸ b.span_eq⟩
-
-/-- A vector is cyclic of rank `n` if and only if the determinant of its first `n` iterates in a
-basis indexed by `Fin n` is a unit. -/
-theorem isCyclicVector_iff_isUnit_det (b : Basis (Fin n) R M) :
-    IsCyclicVector R D n v ↔ IsUnit (b.det fun i ↦ (D ^ (i : ℕ)) v) :=
-  b.is_basis_iff_det
-
-/-- The basis `v, D v, …, D^(n-1) v` given by a cyclic vector `v`. -/
-def IsCyclicVector.basis (h : IsCyclicVector R D n v) : Basis (Fin n) R M :=
-  Basis.mk h.1 h.2.ge
-
-@[simp]
-theorem IsCyclicVector.coe_basis (h : IsCyclicVector R D n v) :
-    ⇑h.basis = fun i : Fin n ↦ (D ^ (i : ℕ)) v :=
-  Basis.coe_mk _ _
-
-end IsCyclicVector
 
 /-! ## Katz's candidate -/
 

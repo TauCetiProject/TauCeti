@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.TotallyReal.Trivialization
 public import TauCeti.Topology.VectorBundle.RealForm
 public import TauCeti.Topology.Algebra.Module.ComplexSmulI
+import TauCeti.Geometry.Manifold.Boundary.Collar.Deformation
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 
 /-!
@@ -58,15 +59,22 @@ private theorem exists_uniformDepth {N : Type*} [TopologicalSpace N] [CompactSpa
     (hzero : ∀ y, (y, normalIioOpensZero zero_lt_one) ∈ U) :
     ∃ ε : ℝ, 0 < ε ∧ ε < 1 ∧ ∀ y (t : normalIioOpens 1),
       t.val.val 0 < ε → (y, t) ∈ U := by
-  have htube : U ∈ (𝓝ˢ (univ : Set N)) ×ˢ 𝓝 (normalIioOpensZero zero_lt_one) :=
-    isCompact_univ.mem_nhdsSet_prod_of_forall fun y _ ↦ by
-      rw [← nhds_prod_eq]
-      exact hU.mem_nhds (hzero y)
-  obtain ⟨W, hW, V, hV, hWV⟩ := Filter.mem_prod_iff.mp htube
-  obtain ⟨O, hOV, hOo, h0O⟩ := mem_nhds_iff.mp hV
-  obtain ⟨δ, hδ, hδ1, hδO⟩ := exists_forall_mem_of_normalIioOpensZero_mem zero_lt_one hOo h0O
-  refine ⟨δ, hδ, hδ1, fun y t ht ↦ ?_⟩
-  exact hWV ⟨subset_of_mem_nhdsSet hW (mem_univ y), hOV (hδO t ht)⟩
+  let e := homeomorphNormalIioOpens 1
+  let g : N × Ico (0 : ℝ) 1 → N × normalIioOpens 1 := Prod.map id e.symm
+  have hg : Continuous g := continuous_id.prodMap e.symm.continuous
+  have hzero' : range (fun y : N => (y, (0 : Ico (0 : ℝ) 1))) ⊆ g ⁻¹' U := by
+    rintro _ ⟨y, rfl⟩
+    simpa [g, e] using hzero y
+  obtain ⟨ε, hε, hε1, hεU⟩ :=
+    (TauCeti.isCollar_prodMkLeft (N := N)).exists_collarPart_subset
+      (hU.preimage hg) hzero'
+  refine ⟨ε / 2, half_pos hε, (half_lt_self hε).trans_le hε1, ?_⟩
+  intro y t ht
+  have htε : (e t : ℝ) < ε := by
+    simpa only [e, coe_homeomorphNormalIioOpens] using
+      ht.trans (half_lt_self hε)
+  have hp : g (y, e t) ∈ U := hεU (TauCeti.mem_collarPart_iff.mpr ⟨(y, e t), htε, rfl⟩)
+  simpa [g] using hp
 
 
 
@@ -598,7 +606,7 @@ theorem BundleComparison.exists_adaptedTrivialization [Finite ι]
       (β.equiv b (Equiv.refl ι)).toLinearMap := by
     apply β.ext
     intro i
-    simp only [LinearEquiv.coe_coe]
+    simp only [LinearEquiv.coe_toLinearMap]
     rw [Basis.equiv_apply, Equiv.refl_apply]
     have hβ : β i = σ i p.1 := congrFun (hX.coe_complexBasis (x := p.1) hp (hL p.1 hp)) i
     rw [hβ]

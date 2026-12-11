@@ -8,7 +8,7 @@ module
 public import TauCeti.CategoryTheory.Abelian.Projective.Resolution
 public import TauCeti.Algebra.Homology.ChainComplex.Exact
 public import TauCeti.Algebra.Category.GradedModuleCat.Projective
-public import TauCeti.Algebra.Homology.Ext.ProjectiveResolution
+public import TauCeti.Algebra.Homology.Ext.Projective.Resolution
 public import TauCeti.Algebra.Module.GradedModule.Resolution
 
 /-!

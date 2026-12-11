@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
+import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 
 /-!
 # Interval integrals of indicator functions
@@ -16,6 +17,10 @@ case `1_s` as `TauCeti.intervalIntegrable_indicator_one`), and for `a ≤ b` the
 over `a..b` is the measure of `s ∩ (a, b]` (`TauCeti.intervalIntegral.integral_indicator_one`).
 For Lebesgue measure, the integral of a constant restricted to `(-∞, c)` is the difference
 of the endpoints clipped at `c`, acting on that constant by scalar multiplication.
+Restricting the integrand to `Ici p` raises the lower limit to `max a p` when both lower bounds
+are at most the upper limit and the cutoff is at or below the lower limit or has measure zero.
+For Lebesgue measure, `TauCeti.intervalIntegral.integral_indicator_Ici_sub_pow_div_factorial_of_le`
+uses this restriction and `integral_pow` to integrate factorial-normalized powers on a half-line.
 -/
 
 public section
@@ -50,6 +55,44 @@ theorem integral_indicator_one (hs : NullMeasurableSet s μ) {a b : ℝ} (hab : 
   have h : NullMeasurableSet s (μ.restrict (Ioc a b)) := hs.mono Measure.restrict_le_self
   simp [_root_.intervalIntegral.integral_of_le hab, integral_indicator₀ h,
     measureReal_restrict_apply₀ h]
+
+/-- An indicator of `Ici p` raises the lower limit of an interval integral to `max a p`
+when `a` and `p` are both at most `b` and either `p ≤ a` or `μ {p} = 0`. -/
+theorem integral_indicator_Ici_eq_integral_max {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {f : ℝ → E} {a b p : ℝ}
+    (hab : a ≤ b) (hpb : p ≤ b) (hp : p ≤ a ∨ μ {p} = 0) :
+    (∫ t in a..b, (Ici p).indicator f t ∂μ) = ∫ t in max a p..b, f t ∂μ := by
+  rw [_root_.intervalIntegral.integral_of_le hab, setIntegral_indicator measurableSet_Ici,
+    _root_.intervalIntegral.integral_of_le (max_le hab hpb)]
+  rcases hp with hpa | hp
+  · have hset : Ioc a b ⊆ Ici p := fun _ ht ↦ hpa.trans ht.1.le
+    rw [inter_eq_left.mpr hset, max_eq_left hpa]
+  · have hset : Ioc a b ∩ Ici p =ᵐ[μ] Ioc a b ∩ Ioi p :=
+      Filter.EventuallyEqSet.rfl.inter (Ioi_ae_eq_Ici' hp).symm
+    rw [setIntegral_congr_set hset, Ioc_inter_Ioi]
+
+/-- Integrating the truncated monomial `(t - n)^j / j!` from `a ≤ n` raises its order
+by one, with the same cutoff `n`. -/
+theorem integral_indicator_Ici_sub_pow_div_factorial_of_le
+    {a n : ℝ} (han : a ≤ n) (j : ℕ) (x : ℝ) :
+    (∫ t in a..x, (Ici n).indicator (fun t ↦ (t - n) ^ j / (j.factorial : ℝ)) t) =
+    (Ici n).indicator (fun t ↦ (t - n) ^ (j + 1) / ((j + 1).factorial : ℝ)) x := by
+  by_cases hx : n ≤ x
+  · rw [indicator_of_mem hx,
+      integral_indicator_Ici_eq_integral_max (han.trans hx) hx
+        (.inr (measure_singleton _)), max_eq_right han]
+    -- Shift the lower endpoint to zero before integrating the monomial.
+    rw [_root_.intervalIntegral.integral_div,
+      _root_.intervalIntegral.integral_comp_sub_right (fun t : ℝ ↦ t ^ j), sub_self, integral_pow]
+    simp only [zero_pow (Nat.succ_ne_zero j), sub_zero, Nat.factorial_succ, Nat.cast_mul,
+      Nat.cast_succ, div_div, mul_comm ((j : ℝ) + 1)]
+  · have hzero : (uIoo a x).EqOn
+        ((Ici n).indicator (fun t ↦ (t - n) ^ j / (j.factorial : ℝ))) (fun _ ↦ 0) := by
+      intro t ht
+      have ht' : t < max a x := ht.2
+      exact indicator_of_notMem (not_le_of_gt (ht'.trans_le (max_le han (le_of_not_ge hx)))) _
+    rw [indicator_of_notMem hx, _root_.intervalIntegral.integral_congr_uIoo hzero]
+    exact _root_.intervalIntegral.integral_zero
 
 open _root_.intervalIntegral in
 /-- The interval integral of a constant on `(-∞, c)` is the oriented difference of the

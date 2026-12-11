@@ -155,7 +155,8 @@ private theorem setLIntegral_spectralPatch_eq_prod
   have hj : Measurable j :=
     (continuous_abs_det_spectralAngularFDeriv (𝕜 := 𝕜)).measurable.ennreal_ofReal
   have hw : Measurable w :=
-    ((continuous_abs_det_vandermonde_pow _).measurable.ennreal_ofReal).mul hg
+    ((by fun_prop : Continuous fun d : Fin n → ℝ ↦
+      |(vandermonde d).det| ^ Module.finrank ℝ 𝕜).measurable.ennreal_ofReal).mul hg
   have hs : MeasurableSet (chamber ×ˢ B) := isOpen_setOf_strictAnti.measurableSet.prod hB
   rw [lintegral_image_spectralMatrix volume 1 hs.nullMeasurableSet hinj
     (fun A : Herm ↦ g (orderedEigenvalues A)), hc, setLIntegral_smul_measure]
@@ -262,7 +263,8 @@ private theorem lintegral_map_spectral {f : Herm → ℝ≥0∞}
     hf.comp_quasiMeasurePreserving ⟨hF.aemeasurable, AbsolutelyContinuous.rfl⟩
   rw [lintegral_map' hf hF.aemeasurable, lintegral_prod _ htest,
     lintegral_withDensity_eq_lintegral_mul₀'
-      (continuous_abs_det_vandermonde_pow _).measurable.ennreal_ofReal.aemeasurable
+      (by fun_prop : Continuous fun d : Fin n → ℝ ↦
+        |(vandermonde d).det| ^ Module.finrank ℝ 𝕜).measurable.ennreal_ofReal.aemeasurable
       htest.lintegral_prod_right']
   rfl
 

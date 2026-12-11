@@ -6,13 +6,16 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Geometry.Manifold.Instances.Sphere
+public import TauCeti.Analysis.Normed.Module.Ball.Opens
 public import TauCeti.Analysis.Normed.Module.Ball.Radial.Equiv
+public import TauCeti.Geometry.Manifold.Cone
 public import TauCeti.Geometry.Manifold.Orientation.Pullback
 public import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
 
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import TauCeti.Geometry.Manifold.ContMDiff.Subtype
+import TauCeti.Geometry.Manifold.Diffeomorph.OpenSubset
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
 import TauCeti.Geometry.Manifold.MFDeriv.IsInvertible
 import TauCeti.Geometry.Manifold.MFDeriv.Prod
@@ -39,11 +42,14 @@ charts of the sphere directly.
 
 ## Main definitions
 
-* `TauCeti.puncturedSpace V`: the punctured space `V ∖ {0}`, as an open subset of `V`. A group
-  acting linearly on `V` acts on it (`TauCeti.coe_smul_puncturedSpace`), smoothly when it acts
-  smoothly on `V`.
+* A group acting linearly on `V` acts on the punctured space
+  (`TauCeti.coe_smul_puncturedSpace`), smoothly when its action on `V` is smooth.
 * `TauCeti.sphereProdRealDiffeomorph`: polar coordinates, the diffeomorphism
   `Sⁿ × ℝ ≃ V ∖ {0}`, `(u, t) ↦ exp t • u`.
+* `TauCeti.radialPolarDiffeomorph`: positive-radius coordinates, the diffeomorphism
+  `(0, ∞) × Sⁿ ≃ V ∖ {0}`, `(r, u) ↦ r • u`.
+* `TauCeti.radialCylinderEndDiffeomorph`: for `0 ≤ R`, the cylinder end with radius greater
+  than `R` is diffeomorphic to the exterior of the closed ball of radius `R`.
 
 ## Main results
 
@@ -70,22 +76,6 @@ open Set TopologicalSpace Manifold Metric Module
 open scoped Manifold ContDiff InnerProductSpace
 
 namespace TauCeti
-
-section Punctured
-
-variable (V : Type*) [TopologicalSpace V] [T1Space V] [Zero V]
-
-/-- The punctured space `V ∖ {0}`, as an open subset of `V`. -/
-def puncturedSpace : Opens V :=
-  ⟨{0}ᶜ, isOpen_compl_singleton⟩
-
-variable {V}
-
-@[simp]
-theorem mem_puncturedSpace {v : V} : v ∈ puncturedSpace V ↔ v ≠ 0 :=
-  Iff.rfl
-
-end Punctured
 
 /-! ### Linear group actions on the punctured space -/
 
@@ -164,10 +154,10 @@ def sphereProdRealDiffeomorph :
     refine ContMDiff.prodMk ?_ ?_
     · refine ContMDiff.codRestrict_sphere (f := fun v : puncturedSpace V => ‖(v : V)‖⁻¹ • (v : V))
         (fun v => (contMDiffAt_subtype_iff (f := fun x : V => ‖x‖⁻¹ • x)).2 ?_) _
-      have hv : (v : V) ≠ 0 := v.property
+      have hv : (v : V) ≠ 0 := mem_puncturedSpace.mp v.property
       exact (((contDiffAt_norm ℝ hv).inv (norm_ne_zero_iff.2 hv)).smul contDiffAt_id).contMDiffAt
     · refine fun v => (contMDiffAt_subtype_iff (f := fun x : V => Real.log ‖x‖)).2 ?_
-      have hv : (v : V) ≠ 0 := v.property
+      have hv : (v : V) ≠ 0 := mem_puncturedSpace.mp v.property
       exact ((contDiffAt_norm ℝ hv).log (norm_ne_zero_iff.2 hv)).contMDiffAt
 
 @[simp]
@@ -184,6 +174,102 @@ theorem coe_sphereProdRealDiffeomorph_symm_apply_fst (v : puncturedSpace V) :
 theorem sphereProdRealDiffeomorph_symm_apply_snd (v : puncturedSpace V) :
     (sphereProdRealDiffeomorph (n := n) |>.symm v).2 = Real.log ‖(v : V)‖ :=
   (rfl)
+
+section Exterior
+
+open Manifold.Cone (radiusDomain coe_radiusDomain_pos radiusLogDiffeomorph
+  radiusLogDiffeomorph_apply coe_radiusLogDiffeomorph_symm_apply)
+
+variable (V)
+
+/-- The part of the positive-radius cylinder whose axial coordinate is greater than `R`. -/
+def radialCylinderEnd (R : ℝ) : Opens (radiusDomain × sphere (0 : V) 1) :=
+  ⟨{p | R < (p.1 : ℝ)},
+    isOpen_lt continuous_const (continuous_subtypeVal.comp continuous_fst)⟩
+
+omit [InnerProductSpace ℝ V] in
+/-- Membership in the cylinder end is the strict lower bound on the axial coordinate. -/
+@[simp]
+theorem mem_radialCylinderEnd {R : ℝ} (p : radiusDomain × sphere (0 : V) 1) :
+    p ∈ radialCylinderEnd V R ↔ R < (p.1 : ℝ) :=
+  Iff.rfl
+
+variable {V}
+
+/-- The full radial cylinder, with its positive radius coordinate, parametrizes punctured space. -/
+def radialPolarDiffeomorph :
+    (radiusDomain × sphere (0 : V) 1) ≃ₘ⟮𝓘(ℝ).prod (𝓡 n), 𝓘(ℝ, V)⟯ puncturedSpace V :=
+  ((radiusLogDiffeomorph.prodCongr (Diffeomorph.refl (𝓡 n) (sphere (0 : V) 1) ∞)).trans
+    (Diffeomorph.prodComm 𝓘(ℝ) (𝓡 n) ℝ (sphere (0 : V) 1) ∞)).trans sphereProdRealDiffeomorph
+
+/-- The radial polar chart multiplies the radius by the unit direction. -/
+@[simp]
+theorem coe_radialPolarDiffeomorph_apply (p : radiusDomain × sphere (0 : V) 1) :
+    (radialPolarDiffeomorph (n := n) p : V) = (p.1 : ℝ) • (p.2 : V) := by
+  simp only [radialPolarDiffeomorph, Diffeomorph.coe_trans, Function.comp_apply,
+    Diffeomorph.coe_prodCongr, Diffeomorph.coe_prodComm, Prod.map_apply', Prod.swap,
+    Diffeomorph.coe_refl, id_eq, coe_sphereProdRealDiffeomorph_apply,
+    radiusLogDiffeomorph_apply, Real.exp_log (coe_radiusDomain_pos p.1)]
+
+/-- The inverse polar chart reads the norm as the radius. -/
+@[simp]
+theorem coe_radialPolarDiffeomorph_symm_apply_fst (x : puncturedSpace V) :
+    (((radialPolarDiffeomorph (n := n)).symm x).1 : ℝ) = ‖(x : V)‖ := by
+  have hx := norm_pos_iff.mpr (mem_puncturedSpace.mp x.property)
+  simp only [radialPolarDiffeomorph, Diffeomorph.symm_trans', Diffeomorph.coe_trans,
+    Function.comp_apply, Diffeomorph.prodCongr_symm, Diffeomorph.prodComm_symm,
+    Diffeomorph.coe_prodCongr, Diffeomorph.coe_prodComm, Prod.map_apply', Prod.swap,
+    coe_radiusLogDiffeomorph_symm_apply, sphereProdRealDiffeomorph_symm_apply_snd, Real.exp_log hx]
+
+/-- The inverse polar chart reads the normalized direction on the unit sphere. -/
+@[simp]
+theorem coe_radialPolarDiffeomorph_symm_apply_snd (x : puncturedSpace V) :
+    (((radialPolarDiffeomorph (n := n)).symm x).2 : V) = ‖(x : V)‖⁻¹ • (x : V) := by
+  simp only [radialPolarDiffeomorph, Diffeomorph.symm_trans', Diffeomorph.coe_trans,
+    Function.comp_apply, Diffeomorph.prodCongr_symm, Diffeomorph.prodComm_symm,
+    Diffeomorph.coe_prodCongr, Diffeomorph.coe_prodComm, Prod.map_apply', Prod.swap,
+    Diffeomorph.symm_refl, Diffeomorph.coe_refl, id_eq,
+    coe_sphereProdRealDiffeomorph_symm_apply_fst]
+
+/-- Radius and unit direction identify the cylinder end beyond a nonnegative cutoff with the
+exterior of the corresponding closed ball. -/
+def radialCylinderEndDiffeomorph {R : ℝ} (hR : 0 ≤ R) :
+    radialCylinderEnd V R ≃ₘ⟮𝓘(ℝ).prod (𝓡 n), 𝓘(ℝ, V)⟯ normExterior V R :=
+  (radialPolarDiffeomorph.subtype (fun p ↦ by
+    rw [mem_radialCylinderEnd, Opens.mem_comap, ContinuousMap.coe_mk]
+    rw [mem_normExterior, coe_radialPolarDiffeomorph_apply,
+      ← Manifold.Cone.parametrization_def ((↑) : sphere (0 : V) 1 → V) p,
+      Manifold.Cone.norm_parametrization_coe_sphere])).trans
+    (Diffeomorph.nestedOpen (normExterior_le_puncturedSpace hR))
+
+/-- The exterior coordinate map sends an axial coordinate and unit direction to their product. -/
+@[simp]
+theorem coe_radialCylinderEndDiffeomorph_apply {R : ℝ} (hR : 0 ≤ R)
+    (p : radialCylinderEnd V R) :
+    (radialCylinderEndDiffeomorph (n := n) hR p : V) = (p.val.1 : ℝ) • (p.val.2 : V) := by
+  simp only [radialCylinderEndDiffeomorph, Diffeomorph.coe_trans, Function.comp_apply,
+    Diffeomorph.nestedOpen_apply, Diffeomorph.subtype_apply_coe, coe_radialPolarDiffeomorph_apply]
+
+/-- The inverse exterior chart reads the norm as the axial coordinate. -/
+@[simp]
+theorem coe_radialCylinderEndDiffeomorph_symm_apply_fst {R : ℝ}
+    (hR : 0 ≤ R) (x : normExterior V R) :
+    (((radialCylinderEndDiffeomorph (n := n) hR).symm x).val.1 : ℝ) = ‖(x : V)‖ := by
+  simp only [radialCylinderEndDiffeomorph, Diffeomorph.symm_trans', Diffeomorph.coe_trans,
+    Function.comp_apply, Diffeomorph.subtype_symm_apply_coe, Diffeomorph.nestedOpen_symm_apply,
+    coe_radialPolarDiffeomorph_symm_apply_fst]
+
+/-- The inverse exterior chart reads the normalized direction as the sphere coordinate. -/
+@[simp]
+theorem coe_radialCylinderEndDiffeomorph_symm_apply_snd {R : ℝ}
+    (hR : 0 ≤ R) (x : normExterior V R) :
+    (((radialCylinderEndDiffeomorph (n := n) hR).symm x).val.2 : V) =
+      ‖(x : V)‖⁻¹ • (x : V) := by
+  simp only [radialCylinderEndDiffeomorph, Diffeomorph.symm_trans', Diffeomorph.coe_trans,
+    Function.comp_apply, Diffeomorph.subtype_symm_apply_coe, Diffeomorph.nestedOpen_symm_apply,
+    coe_radialPolarDiffeomorph_symm_apply_snd]
+
+end Exterior
 
 /-- Exponential polar coordinates are polar coordinates followed by the dilation by `exp (-1)`. -/
 theorem polar_eq_exp_neg_one_smul_sphereProdRealDiffeomorph (p : sphere (0 : V) 1 × ℝ) :

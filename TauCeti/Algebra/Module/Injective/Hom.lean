@@ -130,7 +130,7 @@ theorem exists_linearMap_apply_eq_iff_forall_smul_eq_zero {S : Type u} [Ring S]
     {a : M} {x : Q} :
     (∃ f : M →ₗ[S] Q, f a = x) ↔ ∀ s : S, s • a = 0 → s • x = 0 := by
   simpa only [LinearMap.comp_toSpanSingleton,
-    (LinearMap.toSpanSingleton_injective S Q).eq_iff, IsConcreteLE.le_iff,
+    (LinearMap.toSpanSingleton_injective S Q).eq_iff, IsMemLE.le_iff_mem_imp_mem,
     LinearMap.mem_ker, LinearMap.toSpanSingleton_apply] using
     (LinearMap.exists_comp_eq_iff_ker_le
       (LinearMap.toSpanSingleton S M a) (LinearMap.toSpanSingleton S Q x))

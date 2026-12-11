@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Coalgebra.Subcoalgebra.Basic
 public import Mathlib.RingTheory.Flat.Basic
+public import Mathlib.RingTheory.Coalgebra.Hom
 import Mathlib.RingTheory.Coalgebra.CoassocSimps
 
 /-!
@@ -49,7 +50,7 @@ noncomputable def comulLinearMap : D.toSubmodule →ₗ[R] D.toSubmodule ⊗[R] 
 theorem map_subtype_comulLinearMap (x : D.toSubmodule) :
     TensorProduct.map D.toSubmodule.subtype D.toSubmodule.subtype (D.comulLinearMap x) =
       Coalgebra.comul (R := R) (x : C) := by
-  simp only [comulLinearMap, LinearMap.comp_apply, LinearEquiv.coe_coe,
+  simp only [comulLinearMap, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     LinearEquiv.ofInjective_symm_apply]
   rfl
 
@@ -76,7 +77,7 @@ private theorem coassoc_comulLinearMap :
   apply TensorProduct.map_injective_of_flat_flat D.toSubmodule.subtype
     (TensorProduct.map D.toSubmodule.subtype D.toSubmodule.subtype) Subtype.val_injective
     (TensorProduct.map_injective_of_flat_flat _ _ Subtype.val_injective Subtype.val_injective)
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe]
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
   rw [hleft, hright, map_subtype_comulLinearMap, Coalgebra.coassoc_apply]
 
 private theorem rTensor_counit_comulLinearMap :
@@ -94,7 +95,7 @@ private theorem rTensor_counit_comulLinearMap :
     change ι (TensorProduct.lid R D₀ (((ε ∘ₗ ι).rTensor D₀) t)) =
       TensorProduct.lid R C (ε.rTensor C (TensorProduct.map ι ι t))
     simpa only [LinearMap.rTensor, TensorProduct.map_map, LinearMap.id_comp,
-      LinearMap.comp_apply, LinearEquiv.coe_coe] using
+      LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] using
       (LinearMap.congr_fun (CoassocSimps.lid_comp_map (ε ∘ₗ ι) ι) t).symm
   ext x
   apply (TensorProduct.lid R D₀).injective
@@ -116,7 +117,7 @@ private theorem lTensor_counit_comulLinearMap :
     change ι (TensorProduct.rid R D₀ (((ε ∘ₗ ι).lTensor D₀) t)) =
       TensorProduct.rid R C (ε.lTensor C (TensorProduct.map ι ι t))
     simpa only [LinearMap.lTensor, TensorProduct.map_map, LinearMap.id_comp,
-      LinearMap.comp_apply, LinearEquiv.coe_coe] using
+      LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] using
       (LinearMap.congr_fun (CoassocSimps.rid_comp_map ι (ε ∘ₗ ι)) t).symm
   ext x
   apply (TensorProduct.rid R D₀).injective
@@ -146,5 +147,20 @@ theorem counit_apply (x : D.toSubmodule) :
     letI : Coalgebra R D.toSubmodule := D.coalgebra
     Coalgebra.counit (R := R) x = Coalgebra.counit (R := R) (x : C) :=
   (rfl)
+
+/-- The inclusion of a flat subcoalgebra, as a coalgebra homomorphism. -/
+noncomputable def subtypeCoalgHom :
+    letI := D.coalgebra
+    D.toSubmodule →ₗc[R] C := by
+  letI := D.coalgebra
+  exact
+    { D.toSubmodule.subtype with
+      counit_comp := rfl
+      map_comp_comul := LinearMap.ext D.map_subtype_comulLinearMap }
+
+/-- The subcoalgebra inclusion is the underlying subtype inclusion. -/
+@[simp]
+theorem subtypeCoalgHom_apply (x : D.toSubmodule) :
+    D.subtypeCoalgHom x = (x : C) := (rfl)
 
 end TauCeti.Subcoalgebra

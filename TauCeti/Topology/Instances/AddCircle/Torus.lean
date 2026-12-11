@@ -16,7 +16,7 @@ import TauCeti.Algebra.Ring.Commute
 import TauCeti.GroupTheory.QuotientGroup.KerEquiv
 import TauCeti.LinearAlgebra.FreeModule.Int
 import TauCeti.LinearAlgebra.Matrix.Determinant.Basic
-import TauCeti.LinearAlgebra.Matrix.MulVec
+import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
 
 /-!
 # Integer matrices acting on tori, and straight loops
@@ -39,7 +39,8 @@ intertwines `Matrix.smulVecHom A` with multiplication of vectors by `A`
 `A t` has its coordinates in `pℤ` (`Matrix.coe_mem_ker_smulVecHom_iff`). The kernel is stated for
 the coercion of `Matrix.smulVecHom A` to an additive monoid homomorphism, the simp-normal form of
 `(Matrix.smulVecHom A).toAddMonoidHom`. For a square matrix `A`, the points of period `n` of the
-map induced by `A` form the kernel of the map induced by `1 - Aⁿ`; the map induced by `A`
+map induced by `A` form the kernel of the map induced by `1 - Aⁿ`
+(`Matrix.fixedPoints_smulVecHom`, `Matrix.fixedPoints_iterate_smulVecHom`); the map induced by `A`
 preserves them (`Matrix.smulVecHom_mem_ker_one_sub_pow`), and they have period `n k` as well
 (`Matrix.ker_smulVecHom_one_sub_pow_le_mul`). Over a topological field `K` of characteristic
 zero, such as `ℝ`, and for `p ≠ 0`, the kernel of a square integer matrix `A` acting on the torus
@@ -53,7 +54,9 @@ is finite exactly when `det A ≠ 0`
 `1 - A`, it counts the fixed points of the toral automorphism induced by `A`
 (`AddCircle.nat_card_fixedPoints_generalLinearGroup_smul`). When `det A ≠ 0` the map of the torus
 induced by `A` is moreover surjective, `[t]` being the image of `[A⁻¹ t]`
-(`Matrix.smulVecHom_addCircle_surjective`).
+(`Matrix.smulVecHom_addCircle_surjective`), and only then
+(`Matrix.smulVecHom_addCircle_surjective_iff`): when `det A = 0`, a nonzero integer vector `w` with
+`w A = 0` gives a character of the torus vanishing on the image of `A`.
 -/
 
 public section
@@ -115,6 +118,21 @@ section PeriodicPoints
 variable {ι K : Type*} [Fintype ι] [DecidableEq ι] [Ring K] [TopologicalSpace K]
   [IsTopologicalAddGroup K] {p : K}
 
+/-- The fixed points of the map of the torus induced by a square integer matrix `A` are the kernel
+of the map induced by `1 - A`. -/
+theorem fixedPoints_smulVecHom (A : Matrix ι ι ℤ) :
+    Function.fixedPoints (A.smulVecHom (AddCircle p)) =
+      ((1 - A).smulVecHom (AddCircle p) : (ι → AddCircle p) →+ (ι → AddCircle p)).ker := by
+  ext x
+  simp [Function.IsFixedPt, smulVecHom_sub_apply, sub_eq_zero, eq_comm (a := x)]
+
+/-- The fixed points of the `n`-th iterate of the map of the torus induced by a square integer
+matrix `A` are the kernel of the map induced by `1 - Aⁿ`. -/
+theorem fixedPoints_iterate_smulVecHom (A : Matrix ι ι ℤ) (n : ℕ) :
+    Function.fixedPoints (⇑(A.smulVecHom (AddCircle p)))^[n] =
+      ((1 - A ^ n).smulVecHom (AddCircle p) : (ι → AddCircle p) →+ (ι → AddCircle p)).ker := by
+  rw [iterate_smulVecHom, fixedPoints_smulVecHom]
+
 /-- The map of the torus induced by a square integer matrix `A` preserves the points of period `n`,
 the kernel of the map induced by `1 - Aⁿ`. -/
 theorem smulVecHom_mem_ker_one_sub_pow (A : Matrix ι ι ℤ) (n : ℕ) {x : ι → AddCircle p}
@@ -148,7 +166,7 @@ variable {ι κ : Type*} [Fintype ι] (A : Matrix κ ι ℤ) (p : ℝ)
 
 /-- An integer matrix sends the straight loop of `n` to the straight loop of `A *ᵥ n`. -/
 theorem smulVecHom_comp_torusLoop (n : ι → ℤ) :
-    (A.smulVecHom (AddCircle p) : C(ι → AddCircle p, κ → AddCircle p)).comp
+    (ContinuousMap.ofClass (A.smulVecHom (AddCircle p))).comp
         (TauCeti.torusLoop (fun _ ↦ p) n).toContinuousMap =
       (TauCeti.torusLoop (fun _ ↦ p) (A *ᵥ n)).toContinuousMap := by
   ext t k
@@ -332,5 +350,24 @@ theorem smulVecHom_addCircle_surjective {A : Matrix ι ι ℤ} (hA : A.det ≠ 0
   obtain ⟨t, rfl⟩ := AddCircle.exists_pi_coe_eq y
   refine ⟨fun i ↦ (((A.map ((↑) : ℤ → K))⁻¹ *ᵥ t) i : AddCircle p), ?_⟩
   rw [smulVecHom_coe_pi, mulVec_mulVec, mul_nonsing_inv _ (isUnit_det_map_intCast hA), one_mulVec]
+
+/-- **Surjectivity of an integer matrix acting on a torus.** A square integer matrix `A` induces a
+surjective map of the torus `ι → AddCircle p` exactly when `det A ≠ 0`. When `det A = 0`, a nonzero
+integer vector `w` with `w A = 0` gives a character `x ↦ ∑ i, w i • x i` of the torus which vanishes
+on the image of `A` but not on the whole torus. -/
+theorem smulVecHom_addCircle_surjective_iff (A : Matrix ι ι ℤ) :
+    Function.Surjective (A.smulVecHom (AddCircle p)) ↔ A.det ≠ 0 := by
+  refine ⟨fun hs hA ↦ ?_, smulVecHom_addCircle_surjective p⟩
+  obtain ⟨w, hw, hwA⟩ := exists_vecMul_eq_zero_iff.2 hA
+  obtain ⟨j, hj⟩ : ∃ j, w j ≠ 0 := Function.ne_iff.1 hw
+  -- A point `[s]` of the circle which is not `0`; the circle is infinite.
+  obtain ⟨y, hy⟩ := exists_ne (0 : AddCircle p)
+  obtain ⟨s, rfl⟩ := QuotientAddGroup.mk_surjective y
+  -- The character `x ↦ ∑ i, w i • x i` vanishes on the image of `A`, since `w A = 0`, but it
+  -- sends the point `(0, …, [s / w j], …, 0)` to `[s] ≠ 0`.
+  obtain ⟨x, hx⟩ := hs (Pi.single j ((s / (w j : K) : K) : AddCircle p))
+  have h := sum_smul_smulVecHom_apply A (AddCircle p) w x
+  rw [hx, hwA] at h
+  exact hy (by simpa [Pi.single_apply, ← AddCircle.intCast_div_mul_eq_zsmul, hj] using h)
 
 end Matrix

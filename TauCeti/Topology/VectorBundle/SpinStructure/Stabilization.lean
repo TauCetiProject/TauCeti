@@ -8,6 +8,7 @@ module
 public import TauCeti.Topology.Algebra.CliffordAlgebra.Spin.SpinC.Inclusion
 public import TauCeti.Topology.VectorBundle.OrthonormalFrame.Stabilization
 public import TauCeti.Topology.VectorBundle.SpinStructure.Basic
+import TauCeti.Topology.VectorBundle.OrthonormalFrame.Extension.Pullback
 
 /-!
 # Stabilizing a `Spinᶜ` structure by a unit section
@@ -24,11 +25,16 @@ put first, `(r, v) ↦ r T + ι (φ v)`
 
 For `X = S¹ × Y` with `T = ∂ₛ` and `ι` the inclusion of the pulled-back tangent bundle of `Y`, this
 stabilizes a `Spinᶜ` structure on the pulled-back tangent bundle of `Y` (for instance the pullback
-of one on `Y`), with the line `ℝ ∂ₛ` first. The identification of the result with a `Spinᶜ`
-structure pulled back from `Y` is not made here.
+of one on `Y`), with the line `ℝ ∂ₛ` first.
 
 Equivalences of `Spinᶜ` structures stabilize as well
-(`TauCeti.OrthonormalFrameLift.Equiv.stabilizeSpinC`).
+(`TauCeti.OrthonormalFrameLift.Equiv.stabilizeSpinC`), and stabilization commutes with pullback:
+for a continuous map `f : Y → X`, the stabilization of `f^* s` by the pulled-back data `T ∘ f` and
+`ι ∘ f` is equivalent to the pullback of the stabilization of `s`, by `[p, h] ↦ [p, h]`
+(`TauCeti.SpinCStructure.stabilizePullbackEquiv`). So when the rank-`(n + 1)` bundle with its unit
+section is itself pulled back from `Y`, as `ℝ ⊕ TY` is along the projection `S¹ × Y → Y`, the
+stabilization of a `Spinᶜ` structure pulled back from `Y` is a `Spinᶜ` structure pulled back from
+`Y`.
 
 ## Main definitions
 
@@ -36,11 +42,15 @@ Equivalences of `Spinᶜ` structures stabilize as well
   `E'`.
 * `TauCeti.OrthonormalFrameLift.Equiv.stabilizeSpinC`: the stabilization of an equivalence of
   `Spinᶜ` structures.
+* `TauCeti.SpinCStructure.stabilizePullbackEquiv`: the stabilization of a pulled-back `Spinᶜ`
+  structure is the pullback of the stabilization.
 
 ## Main results
 
 * `TauCeti.SpinCStructure.toFrame_stabilize_inl`: the frame of `[p, 1]` is the stabilization of the
   frame of `p`.
+* `TauCeti.SpinCStructure.stabilizePullbackEquiv_toEquiv_inl`: the comparison with the pullback
+  sends `[p, 1]` to `[p, 1]`.
 
 ## References
 
@@ -157,5 +167,56 @@ theorem Equiv.stabilizeSpinC_trans {s t u : SpinCStructure F E n} (φ : s.Equiv 
     (Equiv.extend_trans _ _ _ _ _ _ _)
 
 end OrthonormalFrameLift
+
+namespace SpinCStructure
+
+variable {Y : Type*} [TopologicalSpace Y] {K : Type*} [FunLike K Y X] [ContinuousMapClass K Y X]
+
+/-- **Stabilization of `Spinᶜ` structures commutes with pullback.** For a continuous map
+`f : Y → X`, the stabilization of the pullback `f^* s` by the pulled-back unit section `T ∘ f` and
+isometries `ι ∘ f` is equivalent to the pullback of the stabilization of `s`. Over `y`, both
+principal bundles are `P_{f y} ×_{Spinᶜ(n)} Spinᶜ(n + 1)`, and the equivalence is
+`[p, h] ↦ [p, h]`. -/
+noncomputable def stabilizePullbackEquiv (s : SpinCStructure F E n) (f : K) :
+    (SpinCStructure.stabilize (E := (f : Y → X) *ᵖ E) (E' := (f : Y → X) *ᵖ E')
+        (T := fun y ↦ T (f y)) (ι := fun y ↦ ι (f y)) (fun y ↦ hT₁ (f y))
+        (fun y v ↦ hTι (f y) v) hF' (Bundle.Pullback.continuous_section_comp hT (map_continuous f))
+        (Bundle.Pullback.continuous_fiberwise (Φ := fun x ↦ ι x) hι f) (s.pullback f)).Equiv
+      ((s.stabilize hT₁ hTι hF' hT hι).pullback f) :=
+  ((OrthonormalFrameLift.stabilizePullbackEquiv hT₁ hTι hF'
+      (ρ := (QuadraticMap.specialOrthogonalGroup (realCliffordForm n 0)).subtype.comp
+        (spinCGroup.toSpecialOrthogonal (realCliffordForm n 0) _))
+      (ρ' := ((QuadraticMap.specialOrthogonalGroup (realCliffordForm (n + 1) 0)).subtype.comp
+        (spinCGroup.toSpecialOrthogonal (realCliffordForm (n + 1) 0) _)).comp
+          (realCliffordSpinCFirstInclusion n))
+      (fun g r v ↦ by simp) hT hι s f).extend (realCliffordSpinCFirstInclusion n)
+      (continuous_realCliffordSpinCFirstInclusion n)
+      (ρ' := (QuadraticMap.specialOrthogonalGroup (realCliffordForm (n + 1) 0)).subtype.comp
+        (spinCGroup.toSpecialOrthogonal (realCliffordForm (n + 1) 0) _))
+      rfl spinCGroup.norm_toLp_toSpecialOrthogonal_apply
+      spinCGroup.continuous_toSpecialOrthogonal_apply).trans
+    (OrthonormalFrameLift.extendPullbackEquiv _ (realCliffordSpinCFirstInclusion n)
+      (continuous_realCliffordSpinCFirstInclusion n)
+      (ρ' := (QuadraticMap.specialOrthogonalGroup (realCliffordForm (n + 1) 0)).subtype.comp
+        (spinCGroup.toSpecialOrthogonal (realCliffordForm (n + 1) 0) _))
+      rfl spinCGroup.norm_toLp_toSpecialOrthogonal_apply
+      spinCGroup.continuous_toSpecialOrthogonal_apply f)
+
+/-- The equivalence `stabilizePullbackEquiv` sends `[p, 1]` to `[p, 1]`. -/
+-- Not `@[simp]`: `OrthonormalFrameLift.pullback_P` rewrites the left-hand side.
+theorem stabilizePullbackEquiv_toEquiv_inl (s : SpinCStructure F E n) (f : K) (y : Y)
+    (p : s.P (f y)) :
+    (s.stabilizePullbackEquiv hT₁ hTι hF' hT hι f).toEquiv y
+        (PrincipalBundle.Extend.inl (P := (f : Y → X) *ᵖ s.P) (realCliffordSpinCFirstInclusion n)
+          (continuous_realCliffordSpinCFirstInclusion n) p) =
+      PrincipalBundle.Extend.inl (P := s.P) (realCliffordSpinCFirstInclusion n)
+        (continuous_realCliffordSpinCFirstInclusion n) p :=
+  OrthonormalFrameLift.Equiv.trans_toEquiv_apply_of_eq _ _
+    ((OrthonormalFrameLift.Equiv.extend_toEquiv_inl ..).trans
+      (congrArg (PrincipalBundle.Extend.inl _ _)
+        (OrthonormalFrameLift.stabilizePullbackEquiv_toEquiv_apply ..)))
+    (OrthonormalFrameLift.extendPullbackEquiv_toEquiv_inl ..)
+
+end SpinCStructure
 
 end TauCeti

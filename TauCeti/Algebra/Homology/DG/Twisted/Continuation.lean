@@ -42,11 +42,14 @@ theorems take the degree and continuation equations as hypotheses, and the bundl
 
 ## Main results
 
-* `TauCeti.continuationMap_mem_twistedTotalGrading`: the continuation map has total degree zero.
+* `TauCeti.continuationMap_mem_twistedTotalGrading`: the continuation map has total degree zero,
+  and `TauCeti.continuationMap_mem_twistedTotalGrading_add`: entries of degree
+  `indQ y - ind x + c` shift the total degree by `c`.
 * `TauCeti.continuationMap_twistedDifferential`: the continuation map is a chain map,
   `Ψ ∘ D_P = D_Q ∘ Ψ`, for a differential graded right module.
 * `TauCeti.continuationMap_kronecker`, `TauCeti.continuationMap_matMul`: the Kronecker matrix
   induces the identity and the matrix product induces the composite.
+* `TauCeti.continuationMap_diagonal`: a diagonal matrix `v` induces `α ⊗ x ↦ (α · v x) ⊗ x`.
 * `TauCeti.continuation_kronecker`, `TauCeti.continuation_matMul`: the Kronecker matrix and the
   matrix product satisfy the continuation equation.
 * `TauCeti.continuation_iff_map`: the continuation equation in matrix form,
@@ -177,6 +180,14 @@ theorem continuationMap_kronecker [DecidableEq P] :
   simp only [Matrix.one_apply, apply_ite op, op_one, op_zero, ite_smul, one_smul, zero_smul,
     Finset.sum_ite_eq', Finset.mem_univ, ite_true]
 
+/-- A diagonal matrix acts on each generator separately: `α ⊗ x ↦ (α · v x) ⊗ x`. -/
+@[simp]
+theorem continuationMap_diagonal [DecidableEq P] (v : P → A) (f : P → M) (y : P) :
+    continuationMap R M (Matrix.diagonal v) f y = op (v y) • f y := by
+  refine (continuationMap_apply _ f y).trans ?_
+  simp only [Matrix.diagonal_apply, apply_ite op, op_zero, ite_smul, zero_smul,
+    Finset.sum_ite_eq', Finset.mem_univ, ite_true]
+
 /-- The matrix product induces the composite of the continuation maps. -/
 theorem continuationMap_matMul (F : Matrix P Q A) (G : Matrix Q S A) :
     continuationMap R M (F * G) = (continuationMap R M G).comp (continuationMap R M F) := by
@@ -217,11 +228,12 @@ variable [Algebra R A] {𝒜 : ℤ → Submodule R A} [GradedAlgebra 𝒜]
   {ℳ : ℤ → Submodule R M}
   [SetLike.GradedSMul (InternalGrading.ofDecomposition 𝒜).opposite.piece ℳ]
 
-/-- The continuation map of a matrix with homogeneous entries of degree `indQ y - ind x`
-preserves the total degree. -/
-theorem continuationMap_mem_twistedTotalGrading (hν : ∀ x y, ν x y ∈ 𝒜 (indQ y - ind x))
-    {n : ℤ} {f : P → M} (hf : f ∈ twistedTotalGrading ℳ ind n) :
-    continuationMap R M ν f ∈ twistedTotalGrading ℳ indQ n := by
+/-- The continuation map of a matrix with homogeneous entries of degree `indQ y - ind x + c`
+shifts the total degree by `c`. -/
+theorem continuationMap_mem_twistedTotalGrading_add {c : ℤ}
+    (hν : ∀ x y, ν x y ∈ 𝒜 (indQ y - ind x + c)) {n : ℤ} {f : P → M}
+    (hf : f ∈ twistedTotalGrading ℳ ind n) :
+    continuationMap R M ν f ∈ twistedTotalGrading ℳ indQ (n + c) := by
   rw [mem_twistedTotalGrading_iff] at hf ⊢
   intro y
   rw [continuationMap_apply]
@@ -229,6 +241,13 @@ theorem continuationMap_mem_twistedTotalGrading (hν : ∀ x y, ν x y ∈ 𝒜 
   have := op_smul_mem_of_mem_graded (hν x y) (hf x)
   convert this using 2
   ring
+
+/-- The continuation map of a matrix with homogeneous entries of degree `indQ y - ind x`
+preserves the total degree. -/
+theorem continuationMap_mem_twistedTotalGrading (hν : ∀ x y, ν x y ∈ 𝒜 (indQ y - ind x))
+    {n : ℤ} {f : P → M} (hf : f ∈ twistedTotalGrading ℳ ind n) :
+    continuationMap R M ν f ∈ twistedTotalGrading ℳ indQ n := by
+  simpa using continuationMap_mem_twistedTotalGrading_add ν (c := 0) (by simpa using hν) hf
 
 end Semiring
 
@@ -465,6 +484,17 @@ theorem ext {ν₁ ν₂ : ContinuationCocycle mP mQ} (h : ∀ x y, ν₁.ν x y
   obtain ⟨ν₂, _, _⟩ := ν₂
   obtain rfl : ν₁ = ν₂ := funext fun x ↦ funext fun y ↦ h x y
   rfl
+
+/-- The zero matrix is a continuation cocycle between any two twisting cocycles. -/
+instance : Zero (ContinuationCocycle mP mQ) where
+  zero :=
+    { ν := 0
+      mem_graded := fun _ _ ↦ zero_mem _
+      continuation := fun _ _ ↦ by simp }
+
+@[simp]
+theorem zero_ν : (0 : ContinuationCocycle mP mQ).ν = 0 :=
+  (rfl)
 
 /-- Over an algebra concentrated in cohomological degrees `≤ 0`, a continuation cocycle has no
 entries strictly increasing the index: `ν x y` has degree `indQ y - ind x`. -/

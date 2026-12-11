@@ -55,8 +55,8 @@ theorem isEffectiveCartier_comap_toSpecCoeff_mul_left {R : Type u} [CommRing R]
     (I J : Ideal R) :
     ((ofIdealTop (I.map (Scheme.ΓSpecIso (.of R)).inv.hom)).comap
       (Proj.toSpecCoeff (grade (I * J)))).IsEffectiveCartier := by
-  have h := isEffectiveCartier_comap_toSpecZero_reesAlgebra (I * J)
-  rw [← toSpecCoeff_reesAlgebra, Ideal.map_mul, ofIdealTop_mul, comap_mul] at h
+  have h := isEffectiveCartier_affineBlowupExceptionalIdeal (I * J)
+  rw [affineBlowupExceptionalIdeal_def, Ideal.map_mul, ofIdealTop_mul, comap_mul] at h
   exact h.of_mul_left
 
 end Ideal

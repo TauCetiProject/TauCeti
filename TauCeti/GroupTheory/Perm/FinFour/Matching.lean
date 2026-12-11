@@ -94,6 +94,11 @@ theorem symmetricGroupFourMatching_sq (m : Fin 3) : symmetricGroupFourMatching m
   revert m
   decide
 
+/-- The double transposition of each matching is an involutive function on `Fin 4`. -/
+theorem symmetricGroupFourMatching_involutive (m : Fin 3) :
+    Function.Involutive (symmetricGroupFourMatching m) := fun i ↦ by
+  rw [← Perm.mul_apply, ← sq, symmetricGroupFourMatching_sq, Perm.one_apply]
+
 /-- The double transposition of each matching is not the identity. -/
 @[simp]
 theorem symmetricGroupFourMatching_ne_one (m : Fin 3) : symmetricGroupFourMatching m ≠ 1 := by

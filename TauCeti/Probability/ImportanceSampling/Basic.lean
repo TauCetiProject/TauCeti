@@ -1,0 +1,364 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Probability.HasLaw
+public import Mathlib.Probability.Moments.Variance
+public import Mathlib.MeasureTheory.Measure.Decomposition.RadonNikodym
+import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
+import TauCeti.MeasureTheory.Measure.Decomposition.RNDeriv
+import TauCeti.MeasureTheory.Measure.Decomposition.SingularPart
+import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Convex
+import TauCeti.Probability.Moments.Sample.Mean
+
+/-!
+# Importance sampling: the weight, the estimate, its mean and its variance
+
+A Monte Carlo method estimates `μ = ∫ f dp` by averaging `f` over random points. Importance
+sampling draws the points from a proposal law `q` instead of the target `p` and corrects by the
+importance weight `w = dp/dq`, read in `ℝ` (`TauCeti.isWeight`). The estimate built from `n`
+samples `X i` of law `q` is the average `(1/n) ∑_{i<n} f(X i) w(X i)` (`TauCeti.isEstimator`).
+
+When `p` is not absolutely continuous with respect to `q`, the weight only sees the absolutely
+continuous part of `p`, and `∫ f w dq` misses exactly the integral of `f` against the singular
+part of `p` with respect to `q` (`TauCeti.integral_mul_isWeight`). That integral vanishes under
+the support condition of importance sampling, that every `q`-null set is `|f| p`-null,
+written `p.withDensity (‖f ·‖ₑ) ≪ q`. It is weaker than `p ≪ q`. Under it:
+
+* `TauCeti.integrable_mul_isWeight_iff`: `f w ∈ L¹(q)` if and only if `f ∈ L¹(p)`;
+* `TauCeti.integral_mul_isWeight_of_withDensity_absolutelyContinuous`: `∫ f w dq = ∫ f dp`;
+* `TauCeti.integral_isEstimator`: the estimate from `n ≥ 1` samples of law `q` has mean
+  `∫ f dp`, without any independence;
+* `TauCeti.integral_mul_isWeight_sq`: `∫ (f w)² dq = ∫ f² w dp`;
+* `TauCeti.variance_isEstimator`: for pairwise independent samples and `f w ∈ L²(q)`, the
+  estimate has variance `(∫ f² w dp - (∫ f dp)²) / n`.
+
+Without any support condition, the estimate is additive in `f` (`TauCeti.isEstimator_add`) and
+has mean absolute value at most `∫ |f| dp` (`TauCeti.integral_abs_isEstimator_le`).
+
+`TauCeti.variance_mul_isWeight_le_of_le` bounds the variance of the weighted integrand in terms
+of an upper bound on the weight. A defensive mixture dominates a positive multiple of
+the target, so `TauCeti.isWeight_le_inv_of_smul_le` bounds the weight by the reciprocal of the
+target fraction and `TauCeti.variance_mul_isWeight_defensive_le` needs no support condition.
+
+## References
+
+* Art B. Owen, *Monte Carlo theory, methods and examples*, chapter 9 (Importance sampling),
+  §9.1, Theorem 9.1 and equations (9.2) and (9.4); equation (9.23), p. 28 (defensive mixtures).
+* T. Hesterberg, *Weighted average importance sampling and defensive mixture distributions*,
+  Technometrics 37 (1995), 185–194.
+-/
+
+public section
+
+open MeasureTheory ProbabilityTheory Finset
+namespace TauCeti
+
+variable {α Ω : Type*} [MeasurableSpace α] {mΩ : MeasurableSpace Ω} {p q : Measure α}
+  {f : α → ℝ}
+
+/-- The importance weight `dp/dq` of a target measure `p` against a proposal measure `q`: the
+Radon–Nikodym derivative `p.rnDeriv q`, read in `ℝ`. When `p` has a Lebesgue decomposition with
+respect to `q` (for instance when both are σ-finite) and `p.rnDeriv q < ∞` almost everywhere for
+`q` (for instance when `p` is σ-finite), it is a density with respect to `q` of the part of `p` that
+is absolutely continuous with respect to `q`, so a density of `p` itself when moreover `p ≪ q`.
+Without a Lebesgue decomposition, Mathlib's `p.rnDeriv q` is `0`. -/
+noncomputable def isWeight (p q : Measure α) (x : α) : ℝ := (p.rnDeriv q x).toReal
+
+theorem isWeight_def (p q : Measure α) (x : α) : isWeight p q x = (p.rnDeriv q x).toReal := (rfl)
+
+theorem isWeight_nonneg (p q : Measure α) (x : α) : 0 ≤ isWeight p q x :=
+  ENNReal.toReal_nonneg
+
+/-- If the σ-finite proposal `q` dominates `a • p` for a positive real coefficient `a`,
+the importance weight is at most `a⁻¹` almost everywhere for `q`. -/
+theorem isWeight_le_inv_of_smul_le [SigmaFinite q] {a : ℝ} (ha : 0 < a)
+    (h : ENNReal.ofReal a • p ≤ q) : ∀ᵐ x ∂q, isWeight p q x ≤ a⁻¹ := by
+  have hc : ENNReal.ofReal a ≠ 0 := (ENNReal.ofReal_pos.mpr ha).ne'
+  have hcoe := ENNReal.ofReal_eq_coe_nnreal ha.le
+  rw [hcoe] at h
+  filter_upwards [Measure.rnDeriv_le_inv_of_smul_le h] with x hx
+  rw [← hcoe] at hx
+  simpa only [isWeight_def, ENNReal.toReal_inv, ENNReal.toReal_ofReal ha.le] using
+    ENNReal.toReal_mono (ENNReal.inv_ne_top.mpr hc) hx
+
+@[fun_prop]
+theorem measurable_isWeight (p q : Measure α) : Measurable (isWeight p q) :=
+  (Measure.measurable_rnDeriv p q).ennreal_toReal
+
+/-- For σ-finite `p`, the importance weight read back in `ℝ≥0∞` is `p.rnDeriv q`, almost
+everywhere for `q`: `MeasureTheory.Measure.ofReal_toReal_rnDeriv` stated for `TauCeti.isWeight`. -/
+theorem ofReal_isWeight_ae_eq [SigmaFinite p] :
+    (fun x ↦ ENNReal.ofReal (isWeight p q x)) =ᵐ[q] p.rnDeriv q :=
+  Measure.ofReal_toReal_rnDeriv p q
+
+/-- For σ-finite `p`, the extended norm of the importance weight is `p.rnDeriv q`, almost
+everywhere for `q`. -/
+theorem eNorm_isWeight_ae_eq [SigmaFinite p] :
+    (fun x ↦ ‖isWeight p q x‖ₑ) =ᵐ[q] p.rnDeriv q := by
+  simp_rw [Real.eNorm_eq_ofReal (isWeight_nonneg p q _)]
+  exact ofReal_isWeight_ae_eq
+
+/-- The importance sampling estimate of `∫ f dp` from the first `n` samples `X i` drawn from the
+proposal `q`: the average `(1/n) ∑_{i<n} f(X i) w(X i)` of the weighted values, with `w` the
+importance weight `TauCeti.isWeight p q`. It is `0` for `n = 0`. -/
+noncomputable def isEstimator (p q : Measure α) (f : α → ℝ) (X : ℕ → Ω → α) (n : ℕ) (ω : Ω) :
+    ℝ :=
+  (n : ℝ)⁻¹ * ∑ i ∈ range n, f (X i ω) * isWeight p q (X i ω)
+
+theorem isEstimator_def (p q : Measure α) (f : α → ℝ) (X : ℕ → Ω → α) (n : ℕ) (ω : Ω) :
+    isEstimator p q f X n ω = (n : ℝ)⁻¹ * ∑ i ∈ range n, f (X i ω) * isWeight p q (X i ω) :=
+  (rfl)
+
+@[simp]
+theorem isEstimator_zero (p q : Measure α) (f : α → ℝ) (X : ℕ → Ω → α) :
+    isEstimator p q f X 0 = 0 := by
+  ext ω
+  simp [isEstimator_def]
+
+/-- The importance sampling estimate is additive in the integrand. -/
+theorem isEstimator_add (p q : Measure α) (f g : α → ℝ) (X : ℕ → Ω → α) (n : ℕ) (ω : Ω) :
+    isEstimator p q (f + g) X n ω = isEstimator p q f X n ω + isEstimator p q g X n ω := by
+  simp only [isEstimator_def, Pi.add_apply, add_mul, sum_add_distrib, mul_add]
+
+/-- The importance sampling estimate is measurable when `f` and the samples are. -/
+@[fun_prop]
+theorem measurable_isEstimator (hf : Measurable f) {X : ℕ → Ω → α} (hX : ∀ i, Measurable (X i))
+    (n : ℕ) : Measurable (isEstimator p q f X n) := by
+  unfold isEstimator
+  fun_prop
+
+/-- For σ-finite `p`, `f` is integrable against the part `q.withDensity (p.rnDeriv q)` of `p` that
+is absolutely continuous with respect to `q` exactly when `f w` is integrable against `q`. -/
+theorem integrable_withDensity_rnDeriv_iff_integrable_mul_isWeight [SigmaFinite p] :
+    Integrable f (q.withDensity (p.rnDeriv q)) ↔ Integrable (fun x ↦ f x * isWeight p q x) q := by
+  rw [integrable_withDensity_iff_integrable_smul' (Measure.measurable_rnDeriv p q)
+    (Measure.rnDeriv_lt_top p q)]
+  simp_rw [smul_eq_mul, isWeight_def, mul_comm (f _)]
+
+/-- For σ-finite `p`, the integral of `f` against the part `q.withDensity (p.rnDeriv q)` of `p`
+that is absolutely continuous with respect to `q` is the integral of `f w` against `q`. -/
+theorem integral_withDensity_rnDeriv_eq_integral_mul_isWeight [SigmaFinite p] :
+    ∫ x, f x ∂q.withDensity (p.rnDeriv q) = ∫ x, f x * isWeight p q x ∂q := by
+  rw [integral_withDensity_eq_integral_toReal_smul (Measure.measurable_rnDeriv p q)
+    (Measure.rnDeriv_lt_top p q)]
+  simp_rw [smul_eq_mul, isWeight_def, mul_comm (f _)]
+
+/-- If `f` is integrable for the target `p`, the weighted integrand `f w` is integrable for the
+proposal `q`. No support condition is needed. -/
+theorem integrable_mul_isWeight [SigmaFinite p] (hf : Integrable f p) :
+    Integrable (fun x ↦ f x * isWeight p q x) q :=
+  integrable_withDensity_rnDeriv_iff_integrable_mul_isWeight.1
+    (hf.mono_measure (Measure.withDensity_rnDeriv_le p q))
+
+/-- For a finite target `p`, the importance weight is integrable for the proposal `q`. -/
+@[fun_prop]
+theorem integrable_isWeight (p q : Measure α) [IsFiniteMeasure p] :
+    Integrable (isWeight p q) q := by
+  simpa using integrable_mul_isWeight (q := q) (integrable_const (1 : ℝ) (μ := p))
+
+/-- For σ-finite `p`, the integral of the importance weight over a set `s` with `p s < ∞` is at
+most `p s`. -/
+theorem setIntegral_isWeight_le [SigmaFinite p] {s : Set α} (hs : p s ≠ ⊤) :
+    ∫ x in s, isWeight p q x ∂q ≤ p.real s :=
+  Measure.setIntegral_toReal_rnDeriv_le hs
+
+/-- If `f` is integrable for the target `p`, the importance sampling estimate from samples of law
+`q` is integrable. -/
+theorem integrable_isEstimator [SigmaFinite p] {P : Measure Ω} {X : ℕ → Ω → α}
+    (hX : ∀ i, HasLaw (X i) q P) (hf : Integrable f p) (n : ℕ) :
+    Integrable (isEstimator p q f X n) P := by
+  have hfw := integrable_mul_isWeight (q := q) hf
+  unfold isEstimator
+  exact (integrable_finsetSum _ fun i _ ↦ (hX i).integrable_fun_comp hfw).const_mul _
+
+/-- If `f` is integrable for the target `p`, the importance sampling estimate from samples of law
+`q` has mean absolute value at most `∫ |f| dp`. Neither independence nor a support condition is
+needed. -/
+theorem integral_abs_isEstimator_le [SigmaFinite p] {P : Measure Ω} {X : ℕ → Ω → α}
+    (hX : ∀ i, HasLaw (X i) q P) (hf : Integrable f p) (n : ℕ) :
+    ∫ ω, |isEstimator p q f X n ω| ∂P ≤ ∫ x, |f x| ∂p := by
+  have hfw := (integrable_mul_isWeight (q := q) hf).abs
+  calc ∫ ω, |isEstimator p q f X n ω| ∂P
+      ≤ ∫ ω, (n : ℝ)⁻¹ * ∑ i ∈ range n, |f (X i ω) * isWeight p q (X i ω)| ∂P := by
+        refine integral_mono_of_nonneg (ae_of_all _ fun ω ↦ abs_nonneg _)
+          ((integrable_finsetSum _ fun i _ ↦ (hX i).integrable_fun_comp hfw).const_mul _)
+          (ae_of_all _ fun ω ↦ ?_)
+        dsimp only
+        rw [isEstimator_def, abs_mul, abs_of_nonneg (by positivity)]
+        gcongr
+        exact abs_sum_le_sum_abs _ _
+    _ ≤ ∫ x, |f x * isWeight p q x| ∂q :=
+        integral_inv_mul_sum_comp_le hX hfw (integral_nonneg fun x ↦ abs_nonneg _) n
+    _ = ∫ x, |f x| ∂q.withDensity (p.rnDeriv q) := by
+        rw [integral_withDensity_rnDeriv_eq_integral_mul_isWeight]
+        simp_rw [abs_mul, abs_of_nonneg (isWeight_nonneg p q _)]
+    _ ≤ ∫ x, |f x| ∂p := integral_mono_measure (Measure.withDensity_rnDeriv_le p q)
+        (ae_of_all _ fun x ↦ abs_nonneg _) hf.abs
+
+/-- The integral of `f w` against the proposal `q` is the integral of `f` against the target `p`,
+minus its integral against the singular part of `p` with respect to `q`: importance sampling
+misses exactly the part of `p` that `q` cannot see. Only a Lebesgue decomposition and integrability
+of `f` for `p` are needed; the density need not be finite almost everywhere. -/
+theorem integral_mul_isWeight [p.HaveLebesgueDecomposition q] (hf : Integrable f p) :
+    ∫ x, f x * isWeight p q x ∂q = ∫ x, f x ∂p - ∫ x, f x ∂p.singularPart q := by
+  have hd : Integrable f (q.withDensity (p.rnDeriv q)) :=
+    hf.mono_measure (Measure.withDensity_rnDeriv_le p q)
+  have hw : (∫ x, f x ∂q.withDensity (p.rnDeriv q)) = ∫ x, f x * isWeight p q x ∂q := by
+    rw [hd.integral_withDensity_eq_integral_toReal_smul (p.measurable_rnDeriv q).aemeasurable]
+    simp only [smul_eq_mul, isWeight_def, mul_comm (f _)]
+  have hs : (∫ x, f x ∂p) =
+      (∫ x, f x ∂q.withDensity (p.rnDeriv q)) + ∫ x, f x ∂p.singularPart q := by
+    have h := integral_add_measure hd (hf.mono_measure (Measure.singularPart_le p q))
+    rwa [p.rnDeriv_add_singularPart q] at h
+  rw [hs, hw, add_sub_cancel_right]
+
+/-- Under the support condition `p.withDensity (‖f ·‖ₑ) ≪ q`, the weighted integrand `f w` is
+integrable for the proposal `q` exactly when `f` is integrable for the target `p`. -/
+theorem integrable_mul_isWeight_iff [SigmaFinite p] [p.HaveLebesgueDecomposition q]
+    (hf : AEStronglyMeasurable f p) (hfq : p.withDensity (‖f ·‖ₑ) ≪ q) :
+    Integrable (fun x ↦ f x * isWeight p q x) q ↔ Integrable f p := by
+  refine ⟨fun h ↦ ?_, integrable_mul_isWeight⟩
+  rw [← Measure.rnDeriv_add_singularPart p q, integrable_add_measure]
+  constructor
+  · exact integrable_withDensity_rnDeriv_iff_integrable_mul_isWeight.2 h
+  · exact integrable_singularPart_of_withDensity_eNorm
+      (hf.mono_measure (Measure.singularPart_le p q)) hfq
+
+/-- Under the support condition `p.withDensity (‖f ·‖ₑ) ≪ q`, that every `q`-null set is
+`|f| p`-null, the integral of `f w` against the proposal `q` is the integral of `f` against the
+target `p`. The condition is weaker than `p ≪ q`. -/
+theorem integral_mul_isWeight_of_withDensity_absolutelyContinuous
+    [p.HaveLebesgueDecomposition q] (hf : Integrable f p) (hfq : p.withDensity (‖f ·‖ₑ) ≪ q) :
+    ∫ x, f x * isWeight p q x ∂q = ∫ x, f x ∂p := by
+  rw [integral_mul_isWeight hf, integral_singularPart_eq_zero hfq, sub_zero]
+
+/-- **Unbiasedness of importance sampling.** Under the support condition, the importance sampling
+estimate from `n ≥ 1` samples of law `q` has mean `∫ f dp`. The samples need not be
+independent. -/
+theorem integral_isEstimator [SigmaFinite p] [p.HaveLebesgueDecomposition q] {P : Measure Ω}
+    {X : ℕ → Ω → α} (hX : ∀ i, HasLaw (X i) q P) (hf : Integrable f p)
+    (hfq : p.withDensity (‖f ·‖ₑ) ≪ q) {n : ℕ} (hn : n ≠ 0) :
+    ∫ ω, isEstimator p q f X n ω ∂P = ∫ x, f x ∂p := by
+  calc ∫ ω, isEstimator p q f X n ω ∂P = (n : ℝ)⁻¹ * n * ∫ x, f x * isWeight p q x ∂q :=
+        integral_inv_mul_sum_comp hX (integrable_mul_isWeight hf) n
+    _ = ∫ x, f x ∂p := by
+        rw [inv_mul_cancel₀ (Nat.cast_ne_zero.2 hn), one_mul,
+          integral_mul_isWeight_of_withDensity_absolutelyContinuous hf hfq]
+
+/-- Under the support condition, the second moment of the weighted integrand `f w` under the
+proposal `q` is the integral of `f² w` against the target `p`. -/
+theorem integral_mul_isWeight_sq [SigmaFinite p] [p.HaveLebesgueDecomposition q]
+    (hf : AEStronglyMeasurable f p) (hfq : p.withDensity (‖f ·‖ₑ) ≪ q)
+    (hfw : MemLp (fun x ↦ f x * isWeight p q x) 2 q) :
+    ∫ x, (f x * isWeight p q x) ^ 2 ∂q = ∫ x, f x ^ 2 * isWeight p q x ∂p := by
+  have hg : AEStronglyMeasurable (fun x ↦ f x ^ 2 * isWeight p q x) p :=
+    (hf.pow 2).mul (measurable_isWeight p q).aestronglyMeasurable
+  have hgq : p.withDensity (fun x ↦ ‖f x ^ 2 * isWeight p q x‖ₑ) ≪ q := by
+    rw [Measure.withDensity_absolutelyContinuous_iff_ae_singularPart_eq_zero hg.eNorm]
+    filter_upwards [Measure.ae_singularPart_eq_zero_of_withDensity_eNorm
+      (hf.mono_measure (Measure.singularPart_le p q)) hfq] with x hx
+    simp [hx]
+  have hgw : Integrable (fun x ↦ f x ^ 2 * isWeight p q x * isWeight p q x) q := by
+    refine hfw.integrable_sq.congr (ae_of_all _ fun x ↦ ?_)
+    ring
+  rw [← integral_mul_isWeight_of_withDensity_absolutelyContinuous
+    ((integrable_mul_isWeight_iff hg hgq).1 hgw) hgq]
+  congr 1 with x
+  ring
+
+/-- **The variance of importance sampling.** Under the support condition, for `f w ∈ L²(q)` and
+pairwise independent samples of law `q`, the importance sampling estimate from `n` samples has
+variance `(∫ f² w dp - (∫ f dp)²) / n`. For `n = 0` both sides are `0`. -/
+theorem variance_isEstimator [SigmaFinite p] [IsProbabilityMeasure q] {P : Measure Ω}
+    {X : ℕ → Ω → α} (hX : ∀ i, HasLaw (X i) q P) (hindep : Pairwise fun i j ↦ X i ⟂ᵢ[P] X j)
+    (hf : AEStronglyMeasurable f p) (hfq : p.withDensity (‖f ·‖ₑ) ≪ q)
+    (hfw : MemLp (fun x ↦ f x * isWeight p q x) 2 q) (n : ℕ) :
+    Var[isEstimator p q f X n; P] = (∫ x, f x ^ 2 * isWeight p q x ∂p - (∫ x, f x ∂p) ^ 2) / n := by
+  set g : α → ℝ := fun x ↦ f x * isWeight p q x
+  have hint : Integrable f p :=
+    (integrable_mul_isWeight_iff hf hfq).1 (hfw.integrable one_le_two)
+  have hvar_g : Var[g; q] = ∫ x, f x ^ 2 * isWeight p q x ∂p - (∫ x, f x ∂p) ^ 2 := by
+    rw [variance_eq_sub hfw, ← integral_mul_isWeight_sq hf hfq hfw,
+      ← integral_mul_isWeight_of_withDensity_absolutelyContinuous hint hfq]
+    simp only [g, Pi.pow_apply]
+  have hgm (i : ℕ) : AEMeasurable g (P.map (X i)) := by
+    rw [(hX i).map_eq]
+    exact hfw.aemeasurable
+  have hterm (i : ℕ) : Var[fun ω ↦ g (X i ω); P] = Var[g; q] := by
+    rw [← (hX i).map_eq, variance_map (hgm i) (hX i).aemeasurable, Function.comp_def]
+  have hmem (i : ℕ) : MemLp (fun ω ↦ g (X i ω)) 2 P := (hX i).memLp_comp hfw
+  have hpair : Set.Pairwise ↑(range n) fun i j ↦ (fun ω ↦ g (X i ω)) ⟂ᵢ[P] fun ω ↦ g (X j ω) :=
+    fun i _ j _ hij ↦ (hindep hij).comp₀ (φ := g) (ψ := g) (hX i).aemeasurable (hX j).aemeasurable
+      (hgm i) (hgm j)
+  have hsum : (fun ω ↦ ∑ i ∈ range n, g (X i ω)) = ∑ i ∈ range n, fun ω ↦ g (X i ω) := by
+    ext ω
+    simp
+  have hest : isEstimator p q f X n = fun ω ↦ (n : ℝ)⁻¹ * ∑ i ∈ range n, g (X i ω) := by
+    ext ω
+    rw [isEstimator_def]
+  rw [hest, variance_const_mul, hsum, IndepFun.variance_sum (fun i _ ↦ hmem i) hpair]
+  simp_rw [hterm, sum_const, card_range, nsmul_eq_mul, ← hvar_g]
+  rcases eq_or_ne n 0 with rfl | hn
+  · simp
+  · field_simp
+
+/-- If the importance weight is bounded by `c` almost everywhere for the proposal `q` and every
+`q`-null set is `|f| p`-null, the variance of the weighted integrand is at most
+`c Var_p(f) + (c - 1) (∫ f dp)²`. -/
+theorem variance_mul_isWeight_le_of_le [IsProbabilityMeasure p] [IsProbabilityMeasure q]
+    (hf : MemLp f 2 p) (hsupport : p.withDensity (‖f ·‖ₑ) ≪ q) {c : ℝ}
+    (hw : ∀ᵐ x ∂q, isWeight p q x ≤ c) :
+    Var[fun x ↦ f x * isWeight p q x; q] ≤ c * Var[f; p] + (c - 1) * (∫ x, f x ∂p) ^ 2 := by
+  have hw' : ∀ᵐ x ∂p, ‖f x‖ₑ ≠ 0 → isWeight p q x ≤ c :=
+    (ae_withDensity_iff' hf.aestronglyMeasurable.eNorm).1 (hsupport.ae_le hw)
+  have hsq_le : ∀ᵐ x ∂p, f x ^ 2 * isWeight p q x ≤ c * f x ^ 2 := by
+    filter_upwards [hw'] with x hx
+    by_cases h : f x = 0
+    · simp [h]
+    · rw [mul_comm c]
+      exact mul_le_mul_of_nonneg_left (hx (by simpa using h)) (sq_nonneg _)
+  have hbound : Integrable (fun x ↦ c * f x ^ 2) p := hf.integrable_sq.const_mul _
+  have hsq : Integrable (fun x ↦ f x ^ 2 * isWeight p q x) p :=
+    hbound.mono_nonneg ((hf.aestronglyMeasurable.pow 2).mul
+      (measurable_isWeight p q).aestronglyMeasurable)
+      (ae_of_all _ fun x ↦ mul_nonneg (sq_nonneg _) (isWeight_nonneg p q x)) hsq_le
+  have hfw : MemLp (fun x ↦ f x * isWeight p q x) 2 q := by
+    refine (memLp_two_iff_integrable_sq
+      (integrable_mul_isWeight (q := q) (hf.integrable one_le_two)).aestronglyMeasurable).2 ?_
+    refine (integrable_mul_isWeight (q := q) hsq).congr (ae_of_all _ fun x ↦ ?_)
+    ring
+  have hsecond : (∫ x, f x ^ 2 * isWeight p q x ∂p) ≤ c * (∫ x, f x ^ 2 ∂p) := by
+    simpa only [integral_const_mul] using integral_mono_ae hsq hbound hsq_le
+  rw [variance_eq_sub hfw, variance_eq_sub hf]
+  simp only [Pi.pow_apply]
+  rw [integral_mul_isWeight_sq hf.aestronglyMeasurable hsupport hfw,
+    integral_mul_isWeight_of_withDensity_absolutelyContinuous (hf.integrable one_le_two) hsupport]
+  linarith only [hsecond]
+
+
+/-- For the defensive mixture `a p + (1 - a) q` with `0 < a ≤ 1`, the variance of the weighted
+integrand is at most `(Var_p(f) + (1 - a) (∫ f dp)²) / a`. Neither absolute continuity of `p`
+with respect to `q` nor a support condition on `f` is needed (Owen, chapter 9, equation (9.23),
+after Hesterberg). -/
+theorem variance_mul_isWeight_defensive_le [IsProbabilityMeasure p] [IsProbabilityMeasure q]
+    (hf : MemLp f 2 p) {a : ℝ} (ha0 : 0 < a) (ha1 : a ≤ 1) :
+    Var[fun x ↦ f x * isWeight p (ENNReal.ofReal a • p + ENNReal.ofReal (1 - a) • q) x;
+        ENNReal.ofReal a • p + ENNReal.ofReal (1 - a) • q] ≤
+      (Var[f; p] + (1 - a) * (∫ x, f x ∂p) ^ 2) / a := by
+  have hab : ENNReal.ofReal a + ENNReal.ofReal (1 - a) = 1 := by
+    rw [← ENNReal.ofReal_add ha0.le (sub_nonneg.mpr ha1), add_sub_cancel, ENNReal.ofReal_one]
+  have := TauCeti.MeasureTheory.isProbabilityMeasure_smul_add_smul hab p q
+  have hac : p ≪ ENNReal.ofReal a • p + ENNReal.ofReal (1 - a) • q :=
+    (Measure.absolutelyContinuous_smul (ENNReal.ofReal_pos.mpr ha0).ne').add_right _
+  have hle : ENNReal.ofReal a • p ≤ ENNReal.ofReal a • p + ENNReal.ofReal (1 - a) • q :=
+    Measure.le_add_right le_rfl
+  have hw := isWeight_le_inv_of_smul_le ha0 hle
+  refine (variance_mul_isWeight_le_of_le hf
+    ((withDensity_absolutelyContinuous _ _).trans hac) hw).trans_eq ?_
+  field_simp
+
+end TauCeti

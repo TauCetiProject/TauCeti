@@ -78,12 +78,8 @@ theorem single_mul_groupAlgebraSubgroupAverage (P : Subgroup G) [Fintype P] (x :
 base field the average is `0`, since `0⁻¹ = 0`. -/
 theorem isIdempotentElem_groupAlgebraSubgroupAverage (P : Subgroup G) [Fintype P] :
     IsIdempotentElem (groupAlgebraSubgroupAverage k P) := by
-  by_cases hP : (Fintype.card P : k) = 0
-  · rw [groupAlgebraSubgroupAverage, hP, inv_zero, zero_smul]
-    exact IsIdempotentElem.zero
-  rw [IsIdempotentElem, groupAlgebraSubgroupAverage, smul_mul_smul,
-    subgroupCharSum_mul_self, Nat.card_eq_fintype_card, ← Nat.cast_smul_eq_nsmul k, smul_smul]
-  simp [hP]
+  simpa only [groupAlgebraSubgroupAverage, Nat.card_eq_fintype_card] using
+    isIdempotentElem_inv_natCard_smul_subgroupCharSum (1 : G →* k) P
 
 /-- A finite subgroup average is nonzero when the subgroup cardinality is nonzero in the base
 field. -/

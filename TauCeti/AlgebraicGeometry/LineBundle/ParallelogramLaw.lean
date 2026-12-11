@@ -179,10 +179,8 @@ additively `(n x)^*c = n²·x^*c`. -/
 lemma pullback_zpow_point_of_subsingleton (hc : ParallelogramLaw c) {T : Over S} (x : T ⟶ G)
     (n : ℤ) : pullback (x ^ n).left c = pullback x.left c ^ (n ^ 2) := by
   -- The unit point factors through the base, whose Picard group is trivial.
-  have he : pullback (1 : T ⟶ G).left c = 1 := by
-    have h : pullback η[G].left c = 1 := Subsingleton.elim (α := LineBundleClass S) _ _
-    rw [Hom.one_def, Over.comp_left, Over.toUnit_left, ← pullback_comp, h, pullback_one]
-  rw [hc.pullback_zpow_point, he, one_zpow, _root_.mul_one]
+  rw [hc.pullback_zpow_point, pullback_one_point (Subsingleton.elim (α := LineBundleClass S) _ _),
+    one_zpow, _root_.mul_one]
 
 /-- Over a base with trivial Picard group, such as the spectrum of a local ring, pullback along a
 natural power of a point is the power with the squared exponent: `(xⁿ)^*c = (x^*c)^{n²}`,

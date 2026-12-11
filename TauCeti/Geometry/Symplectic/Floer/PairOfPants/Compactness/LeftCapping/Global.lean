@@ -121,29 +121,30 @@ variable {E G M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDim
   [NormedSpace ℝ F] {ω : SmoothTwoForm I M} {H : Puncture → ℝ → M → ℝ} {L : ℝ} {e : M → F}
 
 omit [I.Boundaryless] in
-/-- Over a compact window of parameters and a compact part of the capped domain, the pushforwards
-through `e` of the Hamiltonian vector fields of the components of the family are bounded. -/
-private theorem exists_forall_norm_mvfderiv_hamiltonianVectorField_cappedExchange_le
+/-- Over a compact set of pairs `(c, z)` of a parameter and a point of the capped domain, the
+pushforwards through `e` of the Hamiltonian vector fields of the components of the family are
+bounded. -/
+theorem exists_forall_norm_mvfderiv_hamiltonianVectorField_cappedExchange_le
     (hω : ω.IsNondegenerate) (hH : ∀ q, Periodic (H q) 1)
     (hHs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 3 (uncurry (H q))) (hL : 4 < L)
-    {C : Set ℝ} {D : Set (ℝ × ℝ)} (hC : IsCompact C) (hD : IsCompact D)
-    (hD₁ : ∀ z ∈ D, equivRealProdCLM.symm z ≠ 1) (he : ContMDiff I 𝓘(ℝ, F) 1 e) :
-    ∃ L', ∀ c ∈ C, ∀ z ∈ D, ∀ x,
+    {D : Set (ℝ × (ℝ × ℝ))} (hD : IsCompact D) (hD₁ : ∀ q ∈ D, equivRealProdCLM.symm q.2 ≠ 1)
+    (he : ContMDiff I 𝓘(ℝ, F) 1 e) :
+    ∃ L', ∀ q ∈ D, ∀ x,
       ‖mvfderiv I e x (ω.hamiltonianVectorField
-        (fun y ↦ cappedExchangePerturbation H L c (equivRealProdCLM.symm z) y 1) x)‖ ≤ L' ∧
+        (fun y ↦ cappedExchangePerturbation H L q.1 (equivRealProdCLM.symm q.2) y 1) x)‖ ≤ L' ∧
       ‖mvfderiv I e x (ω.hamiltonianVectorField
-        (fun y ↦ cappedExchangePerturbation H L c (equivRealProdCLM.symm z) y Complex.I) x)‖ ≤
-        L' := by
-  have hL' (w : ℂ) := hω.exists_forall_norm_mvfderiv_hamiltonianVectorField_le_of_isCompact
-    (hC.prod hD) he (f := fun (p : ℝ × (ℝ × ℝ)) y ↦
+        (fun y ↦ cappedExchangePerturbation H L q.1 (equivRealProdCLM.symm q.2) y Complex.I)
+          x)‖ ≤ L' := by
+  have hL' (w : ℂ) := hω.exists_forall_norm_mvfderiv_hamiltonianVectorField_le_of_isCompact hD he
+    (f := fun (p : ℝ × (ℝ × ℝ)) y ↦
       cappedExchangePerturbation H L p.1 (equivRealProdCLM.symm p.2) y w)
     fun p hp x ↦
-      (contMDiffAt_uncurry_cappedExchangePerturbation_apply hH hHs hL w (hD₁ _ hp.2) x).of_le
+      (contMDiffAt_uncurry_cappedExchangePerturbation_apply hH hHs hL w (hD₁ _ hp) x).of_le
         (by norm_num)
   obtain ⟨Ls, hLs⟩ := hL' 1
   obtain ⟨Lt, hLt⟩ := hL' Complex.I
-  exact ⟨max Ls Lt, fun c hc z hz x ↦ ⟨(hLs (c, z) ⟨hc, hz⟩ x).trans (le_max_left _ _),
-    (hLt (c, z) ⟨hc, hz⟩ x).trans (le_max_right _ _)⟩⟩
+  exact ⟨max Ls Lt, fun q hq x ↦ ⟨(hLs q hq x).trans (le_max_left _ _),
+    (hLt q hq x).trans (le_max_right _ _)⟩⟩
 
 /-- **On the pair of pants.** With the Hamiltonian of the capped end set to `0`, the family is
 cylindrical on the three ends of `S = ℂ ∖ {0, 1}`, its output end recentred at the parameter, so
@@ -214,8 +215,9 @@ private theorem exists_pos_forall_subseq_off_finset_thricePuncturedSphereReal_ca
       1 α).mono (prod_mono hWS₁ subset_rfl))
     (fun α ↦ (contDiffOn_hamiltonianVectorFieldInChartAt_cappedExchangePerturbation hω hH hHs hL
       Complex.I α).mono (prod_mono hWS₁ subset_rfl))
-    hJt hJc (fun D hD hDS ↦ exists_forall_norm_mvfderiv_hamiltonianVectorField_cappedExchange_le
-      hω hH hHs hL hC hD (fun z hz ↦ hS₁ z (hDS hz)) he) (a := id) continuousOn_id
+    hJt hJc (fun D hD hDS ↦ (exists_forall_norm_mvfderiv_hamiltonianVectorField_cappedExchange_le
+      hω hH hHs hL (hC.prod hD) (fun q hq ↦ hS₁ q.2 (hDS hq.2)) he).imp
+        fun _ h c hc z hz x ↦ h (c, z) ⟨hc, hz⟩ x) (a := id) continuousOn_id
     (T₀ := max T₀ L)
     (fun c hc q hq w x hw ↦ cappedExchangePerturbation_eq_smul_endAngularForm (by linarith)
       (hC₀₁ hc).1 (hC₀₁ hc).2 hq ((le_max_right _ _).trans hw) x)
@@ -243,9 +245,10 @@ the Whitney embedding, and over every compact `D ⊆ S₁` let the structures `J
 uniformly tame with respect to `e`. There is a threshold `δ > 0` with the following property. Let
 `uₖ` be `C³` maps from `S₁` to `M` solving the Floer equation `(du - X_{K_{cₖ}})^{0,1} = 0` there
 for the structures `J_{cₖ}(z, u)`, with `cₖ ∈ C`, whose loops along the input end at `1` and along
-the output end recentred at `cₖ` converge pointwise to loops `x₁ₖ` and `x_∞ₖ`, whose Floer energy
-and symplectic area densities are integrable over `S`, and whose topological energy
-`∫_S uₖ^*ω + ∫₀¹ H_1(t, x₁ₖ(t)) dt - ∫₀¹ H_∞(t, x_∞ₖ(t)) dt` is at most `A`. Then there are a
+the output end recentred at `cₖ` converge pointwise to loops `x₁ₖ` and `x_∞ₖ`, whose symplectic
+area densities are integrable over `S`, and whose topological energy
+`∫_S uₖ^*ω + ∫₀¹ H_1(t, x₁ₖ(t)) dt - ∫₀¹ H_∞(t, x_∞ₖ(t)) dt` is at most `A`; their Floer energy
+densities are then integrable over `S`. Then there are a
 subsequence `φ`, a limit `c₀ ∈ C` of the parameters `c_{φ n}`, a finite set `Z ⊆ S₁` with
 `#Z * δ ≤ A + (B_0 + (B_0 + B_1 + B_∞))` and a map `v : S₁ \ Z → M`, continuous, such that along
 `φ` every disc about a point of `Z` eventually carries energy at least `δ`, the energy densities
@@ -283,10 +286,6 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_off_finset_cappedExchange_ne
         (one.cylindricalEndLift (↑R + ↑t * Complex.I)))) atTop (𝓝 (x₁ k t))) →
       (∀ k (t : ℝ), Tendsto (fun R : ℝ ↦ u k (equivRealProdCLM
         (↑(c k) + inf.cylindricalEndLift (↑(-R) + ↑t * Complex.I)))) atTop (𝓝 (xinf k t))) →
-      (∀ k, IntegrableOn (ω.floerEnergyDensity
-        (fun z x ↦ cappedExchangePerturbation H L (c k) (equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ cappedExchangePerturbation H L (c k) (equivRealProdCLM.symm z) x Complex.I)
-        (u k)) thricePuncturedSphereReal) →
       (∀ k, IntegrableOn (fun z ↦ (SmoothBundleForm.eval₂ ω (u k z)
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineReal)
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ)) thricePuncturedSphereReal) →
@@ -320,14 +319,21 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_off_finset_cappedExchange_ne
       hW hC hC₀₁ ((prod_mono subset_rfl hSS₁).trans hCW) hJ (fun c hc z hz ↦ hJt c hc z (hSS₁ hz))
       (fun D hD hDS ↦ hJc D hD fun z hz ↦ hSS₁ (hDS hz)) hJe hJe' he he_inj
   obtain ⟨κ, hκ, hκD⟩ := hJc _ hD₀ hD₀₁
-  obtain ⟨L', hL'⟩ :=
-    exists_forall_norm_mvfderiv_hamiltonianVectorField_cappedExchange_le hω hH hHs hL hC hD₀ hD₀₁ he
+  obtain ⟨L', hL'⟩ := exists_forall_norm_mvfderiv_hamiltonianVectorField_cappedExchange_le hω hH hHs
+    hL (hC.prod hD₀) (fun _ hq ↦ hD₀₁ hq.2) he
   obtain ⟨δ₂, hδ₂, hdisc⟩ :=
     hω.exists_pos_forall_tendsto_tendstoLocallyUniformlyOn_comp_subseq_off_finset_cappedExchange
       hH hHs hB hL hW hC hC₀₁ hD₀ hD₀₁ ((prod_mono subset_rfl hD₀₁).trans hCW)
       hJ hJt (fun x ↦ (he x).mdifferentiableAt one_ne_zero) he_inj hκ hκD
-      (fun c hc z hz x ↦ (hL' c hc z hz x).1) fun c hc z hz x ↦ (hL' c hc z hz x).2
-  refine ⟨min δ₁ δ₂, lt_min hδ₁ hδ₂, fun c u x₁ xinf A hcC hu hfl hx₁ hxinf hint harea htop ↦ ?_⟩
+      (fun c hc z hz x ↦ (hL' (c, z) ⟨hc, hz⟩ x).1)
+      fun c hc z hz x ↦ (hL' (c, z) ⟨hc, hz⟩ x).2
+  refine ⟨min δ₁ δ₂, lt_min hδ₁ hδ₂, fun c u x₁ xinf A hcC hu hfl hx₁ hxinf harea htop ↦ ?_⟩
+  -- The energy densities are integrable over `S`, since the end loops converge.
+  have hint (k : ℕ) :=
+    hω.integrableOn_floerEnergyDensity_cappedExchangePerturbation_of_tendsto_endLoop hH
+      (fun q ↦ (hHs q).of_le (by norm_num)) hB hL (hC₀₁ (hcC k)).1 (hC₀₁ (hcC k)).2
+      (((hu k).of_le (by norm_num)).mono hSS₁) (hx₁ k) (hxinf k) (harea k)
+      (fun z hz ↦ hJt _ (hcC k) z (hSS₁ hz) _) (fun z hz ↦ hfl k z (hSS₁ hz))
   -- The Floer energy over every part of `S₁` is at most `A + (B_0 + (B_0 + B_1 + B_∞))`.
   have hE (k : ℕ) := hω.setIntegral_floerEnergyDensity_cappedExchangePerturbation_le hH
     (fun q ↦ (hHs q).of_le (by norm_num)) hB hL (hC₀₁ (hcC k)).1 (hC₀₁ (hcC k)).2
@@ -349,8 +355,8 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_off_finset_cappedExchange_ne
         · -- On the disc about the capped puncture, bounds on compact sets are local bounds.
           obtain ⟨φ, hφ, -, -, -, Z, -, -, hconc, hbd, v, -, hconv, -⟩ :=
             hdisc hD (preimage_mono ball_subset_closedBall) (fun k ↦ hcC (ψ (ψ' k)))
-              (fun k ↦ hu _) (fun k ↦ hfl _) (fun k ↦ hx₁ _) (fun k ↦ hxinf _) (fun k ↦ hint _)
-              (fun k ↦ harea _) fun k ↦ htop _
+              (fun k ↦ hu _) (fun k ↦ hfl _) (fun k ↦ hx₁ _) (fun k ↦ hxinf _) (fun k ↦ harea _)
+              fun k ↦ htop _
           exact ⟨φ, hφ, Z, fun z hz ε hε ↦ (hconc z hz ε hε).mono fun n hn ↦
             (min_le_right _ _).trans hn, forall_exists_mem_nhds_eventually_forall_le_of_isCompact
               (hD.sdiff Z.finite_toSet.isClosed) fun K hK hKZ ↦

@@ -6,13 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.MetricSpace.Bounded
+public import TauCeti.Topology.EMetricSpace.Bounded
 
 /-!
-# Balls in metric spaces: diameters and balls far away
-
-A closed ball of radius `r` has extended diameter at most `2 r`
-(`Metric.ediam_closedBall_le`). This is the extended-diameter counterpart of Mathlib's
-`Metric.diam_closedBall`, stated for every real radius: a ball of negative radius is empty.
+# Bounded sets in metric spaces: diameters and balls far away
 
 Any two points of a bounded set are within its diameter (`Metric.edist_le_diam_of_mem`), and in
 a bounded space any two points are within the diameter of the whole space
@@ -26,12 +23,18 @@ estimates on balls, such as mean-value inequalities, are applied near infinity. 
 property holding near infinity holds on a neighbourhood of each point near infinity
 (`Metric.eventually_cobounded_eventually_nhds`).
 
+A nonempty compact set attains its diameter at some pair of its points
+(`IsCompact.exists_mem_diam_eq_dist`), the real form of `IsCompact.exists_mem_ediam_eq_edist`.
+
 In a proper space the frontier of a bounded set is compact
 (`Bornology.IsBounded.isCompact_frontier`), as a closed subset of its compact closure.
 
 In a proper pseudometric space, closed balls are compact and hence totally bounded, so any
 function whose distance from a base point is uniformly bounded has totally bounded range
 (`Metric.totallyBounded_range_of_dist_le`).
+
+Finitely many points converging to a common limit have diameter tending to `0`
+(`Metric.tendsto_diam_image_finset_of_tendsto`).
 -/
 
 public section
@@ -41,12 +44,6 @@ open scoped Topology
 namespace Metric
 
 variable {X : Type*} [PseudoMetricSpace X]
-
-/-- A closed ball of radius `r` has extended diameter at most `2 r`. -/
-theorem ediam_closedBall_le (x : X) (r : ℝ) :
-    ediam (closedBall x r) ≤ ENNReal.ofReal (2 * r) :=
-  ediam_le_of_forall_dist_le fun y hy z hz => (dist_triangle_right y z x).trans <| by
-    linarith [mem_closedBall.1 hy, mem_closedBall.1 hz]
 
 /-- Any two points of a bounded set are within its diameter. -/
 theorem edist_le_diam_of_mem {s : Set X} (hs : Bornology.IsBounded s) {x y : X} (hx : x ∈ s)
@@ -90,7 +87,27 @@ theorem totallyBounded_range_of_dist_le [ProperSpace X] {ι : Type*} {f : ι →
   (isCompact_closedBall c M).totallyBounded.subset
     (Set.range_subset_iff.2 fun i ↦ mem_closedBall.2 (hM i))
 
+/-- Finitely many points converging to a common limit have diameter tending to `0`. -/
+theorem tendsto_diam_image_finset_of_tendsto {ι β : Type*} {l : Filter β} {z : ι → β → X}
+    {T : Finset ι} {z₀ : X} (hz : ∀ k ∈ T, Filter.Tendsto (z k) l (𝓝 z₀)) :
+    Filter.Tendsto (fun n ↦ diam ((z · n) '' T)) l (𝓝 0) := by
+  refine Metric.tendsto_nhds.2 fun ε hε ↦ ?_
+  filter_upwards [(Filter.eventually_all_finset T).2 fun k hk ↦
+    hz k hk (closedBall_mem_nhds z₀ (by positivity : 0 < ε / 3))] with n hn
+  rw [Real.dist_0_eq_abs, abs_of_nonneg diam_nonneg]
+  refine (diam_le_of_subset_closedBall (x := z₀) (r := ε / 3) (by positivity) ?_).trans_lt
+    (by linarith)
+  rintro _ ⟨k, hk, rfl⟩
+  exact hn k hk
+
 end Metric
+
+/-- A nonempty compact set in a pseudometric space attains its diameter at some pair of its
+points. -/
+theorem IsCompact.exists_mem_diam_eq_dist {X : Type*} [PseudoMetricSpace X] {s : Set X}
+    (hs : IsCompact s) (hne : s.Nonempty) : ∃ x ∈ s, ∃ y ∈ s, Metric.diam s = dist x y := by
+  obtain ⟨x, hx, y, hy, h⟩ := hs.exists_mem_ediam_eq_edist hne
+  exact ⟨x, hx, y, hy, by rw [Metric.diam, h, dist_edist]⟩
 
 /-- In a proper space the frontier of a bounded set is compact. -/
 theorem Bornology.IsBounded.isCompact_frontier {X : Type*} [PseudoMetricSpace X] [ProperSpace X]

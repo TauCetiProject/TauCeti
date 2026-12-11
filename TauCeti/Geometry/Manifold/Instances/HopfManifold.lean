@@ -9,8 +9,8 @@ public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.Topology.Connected.Basic
 public import Mathlib.Topology.Instances.AddCircle.Defs
+public import TauCeti.Algebra.Module.Torsion.Free.Basic
 public import TauCeti.Analysis.Normed.Module.Connected
-public import TauCeti.GroupTheory.GroupAction.SubMulAction
 public import TauCeti.Geometry.Manifold.Instances.NonzeroVectors
 public import TauCeti.Geometry.Manifold.Instances.Quotient
 public import TauCeti.Topology.Algebra.ConstMulAction

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 import TauCeti.AlgebraicTopology.Cellular.EulerCharacteristic.Sphere
+import TauCeti.Geometry.Manifold.Morse.Perfect
 import TauCeti.Geometry.Manifold.Morse.Projectivization
 import TauCeti.Geometry.Manifold.Morse.Reeb
 import TauCeti.Geometry.Manifold.Morse.Sphere.Degenerate
@@ -21,7 +22,10 @@ functions on `S²`, the unit sphere of `EuclideanSpace ℝ (Fin 3)`, and one on 
 * **The height.** The height `h = ⟪·, v⟫` (`TauCeti.sphereHeight`) has exactly two critical
   points, the poles, of indices `0` and `2`, both nondegenerate. So Reeb's theorem for Morse
   functions (`TauCeti.IsMorse.nonempty_homeomorph_sphere_of_totalCriticalCount_eq_two`) applies to
-  it.
+  it. Its Morse polynomial `c₀ + c₁ t + c₂ t²` is `1 + t²`, which over every division ring is
+  also the Betti polynomial of `S²`. So the height is a perfect Morse function and the polynomial
+  `Q` of the Morse polynomial identity `∑ cⱼ tʲ = ∑ bⱼ tʲ + (1 + t) Q(t)`
+  (`TauCeti.morse_inequalities`) is `0`.
 * **A degenerate function with two critical points.** The function `h - h³ / 3` still has only the
   poles as critical points, but both critical Hessians vanish, so it is not a Morse function and
   Reeb's theorem does not apply. The sphere theorem for smooth functions with two possibly
@@ -44,7 +48,8 @@ functions on `S²`, the unit sphere of `EuclideanSpace ℝ (Fin 3)`, and one on 
 -/
 
 open Metric Module Set Projectivization
-open scoped Manifold RealInnerProductSpace
+open Polynomial (X coeff_one coeff_X_pow)
+open scoped Manifold Polynomial RealInnerProductSpace
 
 namespace TauCeti
 
@@ -73,6 +78,26 @@ example (v : sphere (0 : EuclideanSpace ℝ (Fin 3)) 1) :
   (isMorse_sphereHeight v).nonempty_homeomorph_sphere_of_totalCriticalCount_eq_two <| by
     rw [totalCriticalCount_def, criticalPoints_sphereHeight,
       encard_pair (ne_neg_of_mem_unit_sphere ℝ v)]
+
+-- The height on `S²` has one critical point of index `0` and one of index `2`: its Morse
+-- polynomial is `1 + t²`.
+example (v : sphere (0 : EuclideanSpace ℝ (Fin 3)) 1) (j : ℕ) :
+    criticalCount (𝓡 2) (sphereHeight v) j = ((1 + X ^ 2 : ℕ[X]).coeff j : ℕ∞) := by
+  rw [criticalCount_sphereHeight]
+  rcases j with _ | _ | _ | j <;> simp [coeff_one, coeff_X_pow]
+
+-- Over every division ring the Betti polynomial of `S²` is `1 + t²` too.
+example (k : Type) [DivisionRing k] (j : ℕ) :
+    bettiNumber k (sphere (0 : EuclideanSpace ℝ (Fin 3)) 1) j = (1 + X ^ 2 : ℕ[X]).coeff j := by
+  rw [bettiNumber_sphere k (n := 2) (by simp)]
+  rcases j with _ | _ | _ | j <;> simp [coeff_one, coeff_X_pow]
+
+-- So the height on `S²` is perfect over every division ring: its polynomial `Q` is `0`.
+example (v : sphere (0 : EuclideanSpace ℝ (Fin 3)) 1) (k : Type) [DivisionRing k] {Q : ℕ[X]} :
+    (∀ j : ℕ, criticalCount (𝓡 2) (sphereHeight v) j =
+      ((bettiNumber k (sphere (0 : EuclideanSpace ℝ (Fin 3)) 1) j + ((1 + X) * Q).coeff j : ℕ) :
+        ℕ∞)) ↔ Q = 0 :=
+  (isPerfectMorse_sphereHeight v k).forall_criticalCount_eq_bettiNumber_add_coeff_iff_eq_zero
 
 /-! ### The degenerate function `h - h³ / 3` on `S²` -/
 

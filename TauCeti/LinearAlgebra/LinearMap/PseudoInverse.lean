@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.SimpleModule.Basic
+import Mathlib.LinearAlgebra.Isomorphisms
 
 /-!
 # Pseudo-inverses of linear maps of semisimple modules
@@ -23,6 +24,10 @@ sequences; in particular, extension of scalars carries this splitting along.
 The first splitting alone lifts any linear map `ι : V → N` through a linear map `f : M → N` whose
 kernel has a complement, such as any linear map out of a semisimple module, on the subspace of the
 vectors that `ι` sends into the range of `f` (`LinearMap.exists_comp_eq_comp_subtype_comap_range`).
+
+The second splitting alone factors a linear map `g : M → P` through a linear map `f : M → N` into
+a semisimple module as soon as `g` vanishes on the kernel of `f`
+(`LinearMap.exists_comp_eq_iff_ker_le_of_isSemisimpleModule`).
 -/
 
 public section
@@ -88,7 +93,25 @@ theorem LinearMap.exists_comp_eq_comp_subtype_comap_range {R M N V : Type*} [Sem
   have he (c : C) : (e c : N) = f c := by simp [e]
   -- The lift is `e⁻¹` after the corestriction `ι.submoduleComap (range f)` of `ι` to `range f`.
   refine ⟨C.subtype ∘ₗ e.symm.toLinearMap ∘ₗ ι.submoduleComap (range f), ext fun φ ↦ ?_⟩
-  simp only [comp_apply, LinearEquiv.coe_coe, Submodule.subtype_apply]
+  simp only [comp_apply, LinearEquiv.coe_toLinearMap, Submodule.subtype_apply]
   calc f (e.symm (ι.submoduleComap (range f) φ))
       = (e (e.symm (ι.submoduleComap (range f) φ)) : N) := (he _).symm
     _ = ι φ := by rw [e.apply_symm_apply, submoduleComap_apply_coe]
+
+/-- A linear map `g : M → P` factors through a linear map `f : M → N` into a semisimple module, as
+`g = g' ∘ f`, exactly when it vanishes on the kernel of `f`: then `g` induces a linear map on the
+range of `f`, which extends to `N` because the range has a complement. This applies to all linear
+maps of vector spaces over a division ring. Nothing is asked of `M` or of `P`; the version
+`LinearMap.exists_comp_eq_iff_ker_le` asks instead that `P` be an injective module. -/
+theorem LinearMap.exists_comp_eq_iff_ker_le_of_isSemisimpleModule {R M N P : Type*} [Ring R]
+    [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N] [AddCommGroup P] [Module R P]
+    [IsSemisimpleModule R N] (f : M →ₗ[R] N) (g : M →ₗ[R] P) :
+    (∃ g' : N →ₗ[R] P, g' ∘ₗ f = g) ↔ ker f ≤ ker g := by
+  refine ⟨?_, fun h ↦ ?_⟩
+  · rintro ⟨g', rfl⟩
+    exact ker_le_ker_comp f g'
+  · obtain ⟨g', hg'⟩ := IsSemisimpleModule.extension_property f.range.subtype
+      f.range.injective_subtype
+      (f.rangeRestrict.liftOfSurjective f.surjective_rangeRestrict ⟨g, by rwa [ker_rangeRestrict]⟩)
+    refine ⟨g', LinearMap.ext fun x ↦ ?_⟩
+    simpa using LinearMap.congr_fun hg' (f.rangeRestrict x)

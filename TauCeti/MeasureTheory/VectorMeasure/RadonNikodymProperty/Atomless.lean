@@ -7,8 +7,10 @@ module
 
 public import TauCeti.MeasureTheory.Measure.AtomlessStandardBorel
 public import TauCeti.MeasureTheory.VectorMeasure.RadonNikodymProperty.Basic
+public import Mathlib.MeasureTheory.Measure.Typeclasses.NoAtoms
 import Mathlib.MeasureTheory.Measure.WithDensityFinite
 import TauCeti.MeasureTheory.MeasurableSpace.CountablyGenerated
+import TauCeti.MeasureTheory.Measure.Atom
 import TauCeti.MeasureTheory.Measure.Typeclasses.NullSingletonClass
 
 /-!

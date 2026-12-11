@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.NumberTheory.Harmonic.Defs
+import Mathlib.Algebra.BigOperators.Field
 import Mathlib.Algebra.Order.Floor.Semiring
 
 /-!
@@ -14,6 +15,7 @@ import Mathlib.Algebra.Order.Floor.Semiring
 
 Split each absolute-height band into positive and negative ordinates. An upper bound on the
 mass in each band bounds the sum weighted by `min 1 ‖ρ‖⁻¹` in terms of a harmonic number.
+Conversely, in a strip of bounded height the weighted sum controls the total mass.
 -/
 
 public section
@@ -37,6 +39,26 @@ private theorem min_one_inv_norm_le_two_div_floor_add_one (ρ : ℂ) :
       rw [inv_eq_one_div, div_le_div_iff₀ hk' (by positivity)]
       have : (1 : ℝ) ≤ k := by exact_mod_cast hp
       linarith
+
+/-- For points of the open strip `0 < re ρ < 1` with `|im ρ| ≤ T`, the total mass is at most
+`T + 1` times the mass weighted by `min 1 ‖ρ‖⁻¹`. -/
+theorem sum_le_mul_of_sum_mul_min_inv_norm_le (m : ℂ → ℝ) {S : Finset ℂ} {T B : ℝ}
+    (hT : 0 ≤ T) (hm : ∀ ρ ∈ S, 0 ≤ m ρ)
+    (hS : ∀ ρ ∈ S, ρ.re ∈ Set.Ioo 0 1 ∧ |ρ.im| ≤ T)
+    (hcount : ∑ ρ ∈ S, m ρ * min 1 ‖ρ‖⁻¹ ≤ B) :
+    ∑ ρ ∈ S, m ρ ≤ (T + 1) * B := by
+  rw [← div_le_iff₀' (by positivity : 0 < T + 1), Finset.sum_div]
+  refine (Finset.sum_le_sum fun ρ hρ ↦ ?_).trans hcount
+  rw [div_eq_mul_inv]
+  have := hm ρ hρ
+  gcongr
+  obtain ⟨hr, hi⟩ := hS ρ hρ
+  apply le_min (inv_le_one_of_one_le₀ (by linarith))
+  rcases eq_or_ne ρ 0 with rfl | hn
+  · simp at hr
+  exact inv_anti₀ (norm_pos_iff.mpr hn) ((norm_le_abs_re_add_abs_im _).trans (by
+    rw [abs_of_pos hr.1]
+    linarith [hr.2]))
 
 /-- A uniform mass bound `B` on each of the first `K` absolute-height bands gives a
 `2 * B * harmonic K` bound on the sum with capped reciprocal norm weights. -/

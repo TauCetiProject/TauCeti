@@ -16,7 +16,10 @@ public import Mathlib.Topology.Connected.LocallyPathConnected
 
 A topological monoid `M` has open units (`IsOpenUnits M`) when `Units.val : Mˣ → M` is an open
 embedding: the units are open and inversion is continuous on them for the subspace topology.
-In a monoid with zero with open units, `Ring.inverse` is therefore continuous at every unit.
+In a monoid with zero with open units, `Ring.inverse` is therefore continuous at every unit, but
+it jumps to `0` at the boundary of the open set of units. When the nonunits also form an open set,
+as in a complete discretely valued ring such as `ℤ_p`, there is no such boundary and
+`Ring.inverse` is continuous everywhere.
 The property passes along embeddings: a monoid embedded in one with open units has open units as
 soon as its own units form an open subset.
 
@@ -30,8 +33,12 @@ governs the limit of a stationary iteration `x ↦ G x + c`.
 
 * `IsOpenUnits.continuousAt_ringInverse`: `Ring.inverse` is continuous at every unit of a ring
   with open units.
+* `IsOpenUnits.continuous_ringInverse_of_isOpen_nonunits`: `Ring.inverse` is continuous when
+  moreover the nonunits form an open set.
 * `IsOpenUnits.of_isEmbedding`: a monoid embedding into a monoid with open units whose units
   form an open subset has open units.
+* `DenseRange.units_map`: a dense homomorphism from a group with zero to a monoid with zero
+  and open units has dense image on units.
 * `Units.instLocallyPathConnectedSpace`: the units of a locally path-connected monoid with open
   units are locally path connected; for instance the units of a real Banach algebra.
 * `IsTopologicallyNilpotent.isUnit_one_sub_of_isOpenUnits`: if `x ^ n → 0`, then `1 - x` is a
@@ -59,6 +66,29 @@ theorem IsOpenUnits.of_isEmbedding {M N : Type*} [Monoid M] [TopologicalSpace M]
       exact IsOpenUnits.isOpenEmbedding_unitsVal.isEmbedding.comp hf.units_map
     exact this.of_comp Units.continuous_val hf.continuous
 
+/-- A homomorphism from a group with zero to a monoid with zero and open units has dense image
+on units if it has dense image on the underlying monoids. -/
+theorem DenseRange.units_map {G M : Type*} [GroupWithZero G] [MonoidWithZero M]
+    [TopologicalSpace M] [IsOpenUnits M] {f : G →*₀ M} (hf : DenseRange f) :
+    DenseRange (Units.map f.toMonoidHom) := by
+  cases subsingleton_or_nontrivial M with
+  | inl hM =>
+    let _ := hM
+    have hs : Function.Surjective (Units.map f.toMonoidHom) := fun u ↦ ⟨1, Subsingleton.elim _ u⟩
+    exact hs.denseRange
+  | inr hM =>
+    let _ := hM
+    apply dense_iff_inter_open.mpr
+    intro U hU hne
+    have he : IsOpenEmbedding (Units.val : Mˣ → M) := IsOpenUnits.isOpenEmbedding_unitsVal
+    obtain ⟨a, u, hu, heq⟩ := hf.exists_mem_open (he.isOpenMap U hU) (hne.image Units.val)
+    have ha : a ≠ 0 := by
+      rintro rfl
+      exact u.ne_zero (heq.trans (map_zero f))
+    refine ⟨u, hu, ⟨Units.mk0 a ha, Units.ext ?_⟩⟩
+    rw [Units.coe_map, Units.val_mk0]
+    exact heq.symm
+
 /-- The units of a locally path-connected topological monoid with open units are locally path
 connected, being an open subspace. For instance, the units of a real Banach algebra. -/
 instance Units.instLocallyPathConnectedSpace {M : Type*} [Monoid M] [TopologicalSpace M]
@@ -76,6 +106,18 @@ theorem IsOpenUnits.continuousAt_ringInverse (u : Rˣ) : ContinuousAt Ring.inver
     exact Ring.inverse_unit v
   rw [this]
   exact Units.continuous_coe_inv.continuousAt
+
+/-- If the nonunits of a monoid with zero with open units form an open set, then `Ring.inverse` is
+continuous: it is continuous at every unit, and locally zero at every nonunit. -/
+theorem IsOpenUnits.continuous_ringInverse_of_isOpen_nonunits (h : IsOpen {x : R | ¬IsUnit x}) :
+    Continuous (Ring.inverse : R → R) := by
+  refine continuous_iff_continuousAt.mpr fun x ↦ ?_
+  by_cases hx : IsUnit x
+  · obtain ⟨u, rfl⟩ := hx
+    exact continuousAt_ringInverse u
+  · have hx' : Ring.inverse =ᶠ[𝓝 x] fun _ ↦ (0 : R) :=
+      mem_of_superset (h.mem_nhds hx) fun y hy ↦ Ring.inverse_non_unit y hy
+    exact continuousAt_const.congr hx'.symm
 
 section Ring
 

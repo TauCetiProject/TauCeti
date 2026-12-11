@@ -49,7 +49,8 @@ variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} {B : ℝ≥0 �
 theorem memLp_quadraticSum (hB : IsPreBrownianReal B P) (t : Fin (n + 1) → ℝ≥0) :
     MemLp (quadraticSum B t) 2 P := by
   rw [quadraticSum_def]
-  exact memLp_finsetSum _ fun i _ ↦ hB.memLp_sq_sub (t i.succ) (t i.castSucc)
+  exact memLp_finsetSum _ fun i _ ↦
+    hB.memLp_pow_sub (t i.castSucc) (t i.succ) 2 ENNReal.ofNat_ne_top
 
 /-- A Brownian quadratic sum has expectation equal to the elapsed time. -/
 theorem integral_quadraticSum (hB : IsPreBrownianReal B P) (ht : Monotone t) :
@@ -62,7 +63,7 @@ theorem integral_quadraticSum (hB : IsPreBrownianReal B P) (ht : Monotone t) :
         exact hB.integral_sq_sub_of_le (ht (Fin.castSucc_le_succ i))
       _ = _ := Fin.sum_univ_succ_sub_castSucc (fun i ↦ (t i : ℝ))
   · intro i _
-    exact (hB.memLp_sq_sub (t i.succ) (t i.castSucc)).integrable one_le_two
+    exact hB.integrable_pow_sub (t i.castSucc) (t i.succ) 2
 
 /-- On a nondecreasing grid, the variance of a Brownian quadratic sum is twice the sum
 of the squared interval lengths. -/
@@ -70,7 +71,7 @@ theorem variance_quadraticSum (hB : IsPreBrownianReal B P) (ht : Monotone t) :
     Var[quadraticSum B t; P] =
       2 * ∑ i : Fin n, ((t i.succ : ℝ) - t i.castSucc) ^ 2 := by
   have : IsProbabilityMeasure P := (hB.hasLaw_eval 0).isProbabilityMeasure
-  have hL (i : Fin n) := hB.memLp_sq_sub (t i.succ) (t i.castSucc)
+  have hL (i : Fin n) := hB.memLp_pow_sub (t i.castSucc) (t i.succ) 2 (p := 2) ENNReal.ofNat_ne_top
   have hind := (hB.hasIndepIncrements n t ht).comp (fun (_ : Fin n) (x : ℝ) ↦ x ^ 2) (by fun_prop)
   have hv := IndepFun.variance_sum (s := univ) (fun i _ ↦ hL i)
     (fun i _ j _ hij ↦ hind.indepFun hij)
@@ -82,7 +83,7 @@ theorem variance_quadraticSum (hB : IsPreBrownianReal B P) (ht : Monotone t) :
   rw [variance_eq_sub (hL i)]
   simp only [Pi.pow_def, ← pow_mul, Nat.reduceMul]
   rw [hB.integral_sq_sub_of_le (ht (Fin.castSucc_le_succ i)),
-    hB.integral_pow_four_sub_of_le (ht (Fin.castSucc_le_succ i))]
+    hB.integral_pow_four_sub (t i.castSucc) (t i.succ)]
   ring
 
 /-- The mean squared error of the Brownian quadratic sum is twice the sum of squared

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.Compactification.OnePoint.CrossRatio.Scalar
+public import TauCeti.LinearAlgebra.Projectivization.BaseChange
 public import TauCeti.LinearAlgebra.Projectivization.MultipleTransitivity
 import TauCeti.LinearAlgebra.Projectivization.Basic
 
@@ -42,6 +43,10 @@ is a junk value.
 
 * `Projectivization.crossRatio_mk`: the determinant formula.
 * `Projectivization.crossRatio_smul`: invariance under `GL(2, K)`.
+* `Projectivization.crossRatio_mapProjective`: a field embedding applied to the homogeneous
+  coordinates of the four points is applied to their cross-ratio.
+* `Projectivization.crossRatio_mk_one`: the cross-ratio of four finite points in column
+  coordinates.
 * `Projectivization.crossRatio_zero_infty_one`: the normalization `crossRatio 0 ∞ 1 x = x`.
 * `Projectivization.crossRatio_swap_first_second`, `Projectivization.crossRatio_swap_third_fourth`:
   exchanging the first two or the last two points inverts the cross-ratio.
@@ -166,6 +171,23 @@ theorem crossRatio_mem_compl (s : Fin 4 ↪ ℙ K (Fin 2 → K)) :
   exact ⟨crossRatio_ne_zero_of_injective s.injective,
     crossRatio_ne_one (s.injective.ne (by decide)) (s.injective.ne (by decide))⟩
 
+/-- **Change of field for the cross-ratio.** Applying a field embedding `f` to the homogeneous
+coordinates of four points applies `f` to their cross-ratio. -/
+@[simp]
+theorem crossRatio_mapProjective {L : Type*} [Field L] (f : K →+* L) (a b c d : ℙ K (Fin 2 → K)) :
+    crossRatio (f.mapProjective a) (f.mapProjective b) (f.mapProjective c) (f.mapProjective d) =
+      f (crossRatio a b c d) := by
+  classical
+  induction a using Projectivization.ind with | h v₀ hv₀ =>
+  induction b using Projectivization.ind with | h v₁ hv₁ =>
+  induction c using Projectivization.ind with | h v₂ hv₂ =>
+  induction d using Projectivization.ind with | h v₃ hv₃ =>
+  -- each point is `∞` or finite, the same for the point and its image, and `crossRatioSphere` is
+  -- given in each of the sixteen cases by a rational formula or the junk value `0`
+  simp only [RingHom.mapProjective_mk, crossRatio_def, OnePoint.equivProjectivization_symm_apply_mk,
+    Function.comp_apply, map_eq_zero]
+  split_ifs <;> simp [TauCeti.crossRatio_def]
+
 /-! ### Column coordinates -/
 
 /-- **Normalization of the cross-ratio**: in column coordinates `crossRatio 0 ∞ 1 x = x`, where
@@ -178,6 +200,15 @@ theorem crossRatio_zero_infty_one (x : K) :
   rcases eq_or_ne x 0 with rfl | hx
   · simp [crossRatio_def]
   · simp [crossRatio_def, hx]
+
+/-- In column coordinates, the cross-ratio of four finite points `[1 : a]`, `[1 : b]`, `[1 : c]`,
+`[1 : d]` with `a ≠ b` and `c ≠ d` is `(a - d) (b - c) / ((b - d) (a - c))`. -/
+theorem crossRatio_mk_one {a b c d : K} (hab : a ≠ b) (hcd : c ≠ d) :
+    crossRatio (mk K ![1, a] (by simp)) (mk K ![1, b] (by simp)) (mk K ![1, c] (by simp))
+      (mk K ![1, d] (by simp)) = (a - d) * (b - c) / ((b - d) * (a - c)) := by
+  rw [crossRatio_mk _ _ _ _ (mk_one_eq_mk_one_iff.not.mpr hab)
+    (mk_one_eq_mk_one_iff.not.mpr hcd)]
+  simp [det_fin_two]
 
 /-- The face `(∞, 1, x, y)` of `(0, ∞, 1, x, y)` has cross-ratio `(1 - x) / (1 - y)`. -/
 theorem crossRatio_infty_one {x y : K} (hxy : x ≠ y) :
@@ -288,7 +319,7 @@ noncomputable def crossRatioEquiv :
       (MulAction.mem_orbit_iff.mp hst)).symm
   invFun x := Quotient.mk'' (zeroInftyOneEmbedding x)
   left_inv q := by
-    induction q using Quotient.inductionOn' with | h s =>
+    induction q using Quotient.inductionOn with | h s =>
     refine Quotient.sound' (MulAction.mem_orbit_iff.mpr ((crossRatio_eq_crossRatio_iff s _).mp ?_))
     simp
   right_inv x := Subtype.ext (by simp)

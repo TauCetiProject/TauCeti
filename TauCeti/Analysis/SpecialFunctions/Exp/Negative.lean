@@ -82,6 +82,18 @@ theorem monotone_one_sub_expNeg : Monotone fun x => 1 - (expNeg x : ℝ≥0∞) 
   | zero => simp
   | succ n hn => simp [Nat.cast_add, mul_add, hn, pow_succ]
 
+/-- Multiplying `e^r` by the negative exponential of a finite `b` gives `e^{r - b}`. -/
+theorem ofReal_exp_mul_expNeg (r : ℝ) {b : ℝ≥0∞} (hb : b ≠ ∞) :
+    ENNReal.ofReal (Real.exp r) * expNeg b = ENNReal.ofReal (Real.exp (r - b.toReal)) := by
+  lift b to ℝ≥0 using hb
+  rw [expNeg_coe, ofNNReal_toNNReal, coe_toReal, ← ofReal_mul (Real.exp_nonneg _), ← Real.exp_add,
+    sub_eq_add_neg]
+
+/-- At a finite argument, the negative exponential is the inverse of `e^a`. -/
+theorem ofReal_exp_toReal_mul_expNeg_self {a : ℝ≥0∞} (ha : a ≠ ∞) :
+    ENNReal.ofReal (Real.exp a.toReal) * expNeg a = 1 := by
+  rw [ofReal_exp_mul_expNeg _ ha, sub_self, Real.exp_zero, ofReal_one]
+
 /-- Continuity includes convergence to zero when the argument tends to infinity. -/
 @[fun_prop] theorem continuous_expNeg : Continuous expNeg := by
   apply continuous_iff_continuousAt.mpr

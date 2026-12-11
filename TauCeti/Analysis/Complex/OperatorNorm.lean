@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Complex.OperatorNorm
+import TauCeti.Analysis.RCLike.OperatorNorm
 import TauCeti.LinearAlgebra.Complex.Module
 
 /-!
@@ -16,8 +17,10 @@ The values on `1` and `I` determine a continuous real-linear map on every comple
 somewhere is nonzero at `I` (`ContinuousLinearMap.apply_I_ne_zero_of_apply_one_eq_zero`).
 A real-linear map is the sum of its values at `1` and `I` weighted by the real and imaginary
 parts (`ContinuousLinearMap.eq_reCLM_smulRight_add_imCLM_smulRight`, and for families
-`ContinuousLinearMap.fun_eq_smulRightL_reCLM_add_smulRightL_imCLM`). A complex antilinear one is
-determined by its value at `1`: it is `w ↦ conj w • L 1`, the image of `L 1` under
+`ContinuousLinearMap.fun_eq_smulRightL_reCLM_add_smulRightL_imCLM`), so the coefficients of a
+continuous family `x ↦ re ⬝ P x + im ⬝ Q x` are continuous
+(`Continuous.continuous_coeffs_of_eq_reCLM_smulRight_add_imCLM_smulRight`). A complex antilinear
+one is determined by its value at `1`: it is `w ↦ conj w • L 1`, the image of `L 1` under
 `ContinuousLinearMap.antilinearOfOneL`
 (`ContinuousLinearMap.antilinearOfOneL_apply_eq_of_antilinear`).
 For a real bilinear map `B` on `ℂ` with `B 1 I = B I 1`, the trace `B a a + B (I a) (I a)` over the
@@ -26,7 +29,10 @@ orthogonal pair `a, I a` is `‖a‖²` times the trace over `1, I`
 
 Multiplication by `c : ℂ` is a similarity of ratio `‖c‖`, so precomposing a real-linear map with
 it multiplies the operator norm by `‖c‖`
-(`ContinuousLinearMap.norm_comp_restrictScalars_smulRight_one`).
+(`ContinuousLinearMap.norm_comp_restrictScalars_smulRight_one`). Conversely, if `L I = A (L 1)`
+for an endomorphism `A` with `A² = -1` and `‖A‖ ≤ M`, then `L` is complex linear for `A`, and its
+value at any `a` controls its value at `1`: `‖a‖ * ‖L 1‖ ≤ (1 + M) * ‖L a‖`
+(`ContinuousLinearMap.norm_mul_norm_apply_one_le_of_apply_I_eq`).
 
 The norm bounds in terms of the values on `1` and `I` hold over any `RCLike` field and live in
 `TauCeti.Analysis.RCLike.OperatorNorm`.
@@ -93,14 +99,9 @@ out of `ℂ` is the antilinear map with its value at `1`: `L w = conj w • L 1`
 theorem antilinearOfOneL_apply_eq_of_antilinear {V : Type*} [SeminormedAddCommGroup V]
     [NormedSpace ℝ V] [NormedSpace ℂ V] [IsScalarTower ℝ ℂ V] (L : ℂ →L[ℝ] V)
     (hL : ∀ v, L (Complex.I • v) = -(Complex.I • L v)) : antilinearOfOneL V (L 1) = L := by
-  -- `L w = re w • L 1 + im w • L i` and `L i = -(i • L 1)`.
-  have hI : L Complex.I = -(Complex.I • L 1) := by simpa using hL 1
+  -- `L` is conjugate linear, so `L w = L (w • 1) = conj w • L 1`.
   ext w
-  -- `conj w = re w - im w * i`, with real scalars acting through `ℂ`.
-  have hw : starRingEnd ℂ w = (w.re : ℂ) - w.im * Complex.I := by
-    apply Complex.ext <;> simp
-  rw [antilinearOfOneL_apply_apply, L.apply_eq_re_smul_one_add_im_smul_I w, hI, hw]
-  module
+  simpa using (L.toLinearMap.map_smul_eq_conj_smul_of_map_I_smul hL w 1).symm
 
 /-- A family of real-linear maps out of `ℂ` splits through its values at `1` and `I`, written
 with the continuous linear maps `smulRightL` so that it can be postcomposed in families. -/
@@ -112,6 +113,17 @@ theorem fun_eq_smulRightL_reCLM_add_smulRightL_imCLM {X V : Type*} [SeminormedAd
   conv_lhs => rw [(D x).eq_reCLM_smulRight_add_imCLM_smulRight]
   ext z
   simp
+
+/-- **The coefficients of a continuous family `P dx + Q dy` are continuous.** If a continuous
+family of real-linear maps out of `ℂ` is `x ↦ re ⬝ P x + im ⬝ Q x`, then `P` and `Q` are
+continuous: they are its values at `1` and `I`. -/
+theorem _root_.Continuous.continuous_coeffs_of_eq_reCLM_smulRight_add_imCLM_smulRight
+    {X V : Type*} [TopologicalSpace X] [SeminormedAddCommGroup V] [NormedSpace ℝ V]
+    {D : X → ℂ →L[ℝ] V} (hD : Continuous D) {P Q : X → V}
+    (h : ∀ x, D x = Complex.reCLM.smulRight (P x) + Complex.imCLM.smulRight (Q x)) :
+    Continuous P ∧ Continuous Q :=
+  ⟨((apply ℝ V (1 : ℂ)).continuous.comp hD).congr fun x ↦ by simp [h x],
+    ((apply ℝ V Complex.I).continuous.comp hD).congr fun x ↦ by simp [h x]⟩
 
 /-- For a real bilinear map `B` on `ℂ` with `B 1 I = B I 1`, the trace over the orthogonal pair
 `a, I a` is `‖a‖²` times the trace over `1, I`. -/
@@ -148,6 +160,26 @@ theorem norm_comp_restrictScalars_smulRight_one {V : Type*} [SeminormedAddCommGr
   calc ‖L‖ = ‖(L.comp ((smulRight (1 : ℂ →L[ℂ] ℂ) c).restrictScalars ℝ)).comp
         ((smulRight (1 : ℂ →L[ℂ] ℂ) c⁻¹).restrictScalars ℝ)‖ := congrArg norm hL
     _ ≤ _ := opNorm_comp_le _ _
+
+/-- **Inverse Cauchy--Riemann bound.** If a real-linear map out of the complex plane sends `I` to
+`A (L 1)`, where `A² = -1` and `‖A‖ ≤ M`, then its value at any `a` controls its value at `1`:
+`‖a‖ * ‖L 1‖ ≤ (1 + M) * ‖L a‖`. -/
+theorem norm_mul_norm_apply_one_le_of_apply_I_eq {V : Type*} [SeminormedAddCommGroup V]
+    [NormedSpace ℝ V] {L : ℂ →L[ℝ] V} {A : V →L[ℝ] V} {M : ℝ} (hL : L Complex.I = A (L 1))
+    (hA : ∀ v, A (A v) = -v) (hAM : ‖A‖ ≤ M) (a : ℂ) : ‖a‖ * ‖L 1‖ ≤ (1 + M) * ‖L a‖ := by
+  rcases eq_or_ne a 0 with rfl | ha
+  · simp
+  -- The composite `b ↦ L (b * a)` satisfies the same Cauchy--Riemann equation and takes the
+  -- value `L 1` at `a⁻¹`.
+  set L' := L.comp ((smulRight (1 : ℂ →L[ℂ] ℂ) a).restrictScalars ℝ)
+  have hL' : L' Complex.I = A (L' 1) := by
+    simpa [L', mul_comm] using
+      L.toLinearMap.apply_mul_I_eq_of_apply_I_eq (A := A.toLinearMap) hL hA a
+  have h := norm_apply_le_of_apply_I_eq hL' hAM a⁻¹
+  simp only [L', comp_apply, coe_restrictScalars', smulRight_apply, one_apply_eq_self,
+    smul_eq_mul, inv_mul_cancel₀ ha, one_mul, norm_inv] at h
+  calc ‖a‖ * ‖L 1‖ ≤ ‖a‖ * ((1 + M) * ‖L a‖ * ‖a‖⁻¹) := by gcongr
+    _ = (1 + M) * ‖L a‖ := by field_simp
 
 end ContinuousLinearMap
 

@@ -23,13 +23,24 @@ which the coordinate isomorphisms have norm at most one. For a second derivative
 norm of the Hessian by the sum of the absolute values of its matrix entries.
 The linear case, `‖L‖ ≤ ∑ i, ‖L (b i)‖`, is
 `ContinuousLinearMap.opNorm_le_sum_norm_apply_orthonormalBasis`; for a first derivative it bounds
-the norm of the gradient by the sum of the absolute values of the partial derivatives. Its square
-form `‖L‖² ≤ ∑ i, ‖L (b i)‖²`
+the norm of the gradient by the sum of the absolute values of the partial derivatives. If `G` also
+has an orthonormal basis `c`, then `‖L‖ ≤ ∑ i, ∑ j, ‖⟪c j, L (b i)⟫‖`, the sum of the norms of the
+matrix entries (`ContinuousLinearMap.opNorm_le_sum_sum_norm_inner_orthonormalBasis`). The square
+form `‖L‖² ≤ ∑ i, ‖L (b i)‖²` of the linear case
 (`ContinuousLinearMap.opNorm_sq_le_sum_norm_apply_sq_orthonormalBasis`) bounds the squared operator
 norm by the sum of the squared norms of the values on the basis (the squared Hilbert–Schmidt norm
 when `G` is an inner product space), and hence the norm of a matrix by its columns in square mean,
 `‖L‖² ≤ (card ι) ∑ i, ‖L (b i)‖²`
-(`ContinuousLinearMap.opNorm_sq_le_card_mul_sum_norm_apply_sq_orthonormalBasis`).
+(`ContinuousLinearMap.opNorm_sq_le_card_mul_sum_norm_apply_sq_orthonormalBasis`). For a bilinear
+map `B`, the square form in each slot bounds `‖B v w‖` by `‖v‖ ‖w‖` times the Hilbert–Schmidt norm
+`(∑ i, ∑ j, ‖B (b i) (b' j)‖²)^(1/2)`
+(`LinearMap.norm_apply_apply_le_mul_mul_sqrt_sum_sum_sq_orthonormalBasis`), and on a vector of an
+orthonormal basis a continuous bilinear map is bounded by its norm
+(`ContinuousLinearMap.norm_apply_orthonormalBasis_apply_le`).
+In the last slot alone: a multilinear map `M` that reads its last argument through the orthogonal
+projection onto a subspace `K` is bounded by the sum of the norms of the maps it induces with the
+vectors of an orthonormal basis of `K` in that slot
+(`ContinuousMultilinearMap.opNorm_le_sum_of_apply_snoc_orthonormalBasis`).
 
 Conversely, the entries `H ![b i, b j]` of a bilinear map on an orthonormal basis are bounded by
 the operator norm (`ContinuousMultilinearMap.norm_apply_orthonormalBasis_le`). For a bilinear map
@@ -61,6 +72,17 @@ theorem opNorm_le_sum_norm_apply_orthonormalBasis (L : E →L[𝕜] G) (b : Orth
   gcongr
   exact (PiLp.norm_apply_le (b.repr x) i).trans_eq (b.repr.norm_map x)
 
+/-- The operator norm of a continuous linear map between inner product spaces is at most the sum
+of the norms of its matrix entries in orthonormal bases. -/
+theorem opNorm_le_sum_sum_norm_inner_orthonormalBasis {F κ : Type*} [NormedAddCommGroup F]
+    [InnerProductSpace 𝕜 F] [Fintype κ] (L : E →L[𝕜] F) (b : OrthonormalBasis ι 𝕜 E)
+    (c : OrthonormalBasis κ 𝕜 F) : ‖L‖ ≤ ∑ i, ∑ j, ‖inner 𝕜 (c j) (L (b i))‖ := by
+  refine (L.opNorm_le_sum_norm_apply_orthonormalBasis b).trans (Finset.sum_le_sum fun i _ => ?_)
+  rw [← innerSL_apply_norm 𝕜]
+  refine ((innerSL 𝕜 (L (b i))).opNorm_le_sum_norm_apply_orthonormalBasis c).trans_eq
+    (Finset.sum_congr rfl fun j _ => ?_)
+  rw [innerSL_apply_apply, norm_inner_symm]
+
 /-- The squared operator norm of a continuous linear map on an inner product space is at most the
 sum of the squared norms of its values on the vectors of an orthonormal basis. When the codomain
 is an inner product space, this sum is the squared Hilbert–Schmidt norm. -/
@@ -91,7 +113,54 @@ theorem opNorm_sq_le_card_mul_sum_norm_apply_sq_orthonormalBasis (L : E →L[�
   · exact le_mul_of_one_le_left (Finset.sum_nonneg fun _ _ => sq_nonneg _)
       (by exact_mod_cast Fintype.card_pos)
 
+/-- On a vector of an orthonormal basis, a bilinear map is bounded by its norm:
+`‖L (b i) w‖ ≤ ‖L‖ ‖w‖`. -/
+theorem norm_apply_orthonormalBasis_apply_le {G' : Type*} [SeminormedAddCommGroup G']
+    [NormedSpace 𝕜 G'] (L : E →L[𝕜] G →L[𝕜] G') (b : OrthonormalBasis ι 𝕜 E) (i : ι) (w : G) :
+    ‖L (b i) w‖ ≤ ‖L‖ * ‖w‖ := by
+  simpa only [b.orthonormal.1 i, mul_one] using L.le_opNorm₂ (b i) w
+
 end ContinuousLinearMap
+
+namespace LinearMap
+
+variable {𝕜 E E' G ι κ : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
+  [NormedAddCommGroup E'] [InnerProductSpace 𝕜 E'] [SeminormedAddCommGroup G] [NormedSpace 𝕜 G]
+  [Fintype ι] [Fintype κ]
+
+/-- **The Hilbert–Schmidt bound for a bilinear map.** For orthonormal bases `b` and `b'`, the value
+of a bilinear map `B` at `(v, w)` is at most `‖v‖ ‖w‖` times the Hilbert–Schmidt norm
+`(∑ i, ∑ j, ‖B (b i) (b' j)‖²)^(1/2)` of `B` in these bases. -/
+theorem norm_apply_apply_le_mul_mul_sqrt_sum_sum_sq_orthonormalBasis
+    (B : E →ₗ[𝕜] E' →ₗ[𝕜] G) (b : OrthonormalBasis ι 𝕜 E) (b' : OrthonormalBasis κ 𝕜 E')
+    (v : E) (w : E') :
+    ‖B v w‖ ≤ ‖v‖ * ‖w‖ * √(∑ i, ∑ j, ‖B (b i) (b' j)‖ ^ 2) := by
+  have : FiniteDimensional 𝕜 E := Module.Finite.of_basis b.toBasis
+  have : FiniteDimensional 𝕜 E' := Module.Finite.of_basis b'.toBasis
+  -- In the second slot, `‖B (b i) w‖² ≤ ‖w‖² ∑ⱼ ‖B (b i) (b' j)‖²`.
+  have hi (i : ι) : ‖B (b i) w‖ ^ 2 ≤ ‖w‖ ^ 2 * ∑ j, ‖B (b i) (b' j)‖ ^ 2 := by
+    set K := LinearMap.toContinuousLinearMap (B (b i))
+    have hK : ‖K‖ ^ 2 ≤ ∑ j, ‖B (b i) (b' j)‖ ^ 2 := by
+      simpa [K] using K.opNorm_sq_le_sum_norm_apply_sq_orthonormalBasis b'
+    calc ‖B (b i) w‖ ^ 2 = ‖K w‖ ^ 2 := by simp [K]
+      _ ≤ (‖K‖ * ‖w‖) ^ 2 := by gcongr; exact K.le_opNorm w
+      _ = ‖w‖ ^ 2 * ‖K‖ ^ 2 := by ring
+      _ ≤ _ := by gcongr
+  -- In the first slot, `‖B v w‖ ≤ ‖v‖ (∑ᵢ ‖B (b i) w‖²)^(1/2)`.
+  set L := LinearMap.toContinuousLinearMap (B.flip w)
+  have hL : ‖L‖ ^ 2 ≤ ∑ i, ‖B (b i) w‖ ^ 2 := by
+    simpa [L] using L.opNorm_sq_le_sum_norm_apply_sq_orthonormalBasis b
+  replace hL : ‖L‖ ^ 2 ≤ ‖w‖ ^ 2 * ∑ i, ∑ j, ‖B (b i) (b' j)‖ ^ 2 := by
+    rw [Finset.mul_sum]
+    exact hL.trans (Finset.sum_le_sum fun i _ ↦ hi i)
+  calc ‖B v w‖ = ‖L v‖ := by simp [L]
+    _ ≤ ‖L‖ * ‖v‖ := L.le_opNorm v
+    _ ≤ √(‖w‖ ^ 2 * ∑ i, ∑ j, ‖B (b i) (b' j)‖ ^ 2) * ‖v‖ := by
+        gcongr
+        exact Real.le_sqrt_of_sq_le hL
+    _ = _ := by rw [Real.sqrt_mul (sq_nonneg _), Real.sqrt_sq (norm_nonneg _)]; ring
+
+end LinearMap
 
 namespace ContinuousMultilinearMap
 
@@ -114,6 +183,42 @@ theorem opNorm_le_sum_norm_apply_orthonormalBasis
   rw [one_mul]
   refine (pi_norm_le_iff_of_nonneg (norm_nonneg x)).2 fun i => ?_
   simpa using (PiLp.norm_apply_le ((b j).repr x) i).trans_eq ((b j).repr.norm_map x)
+
+/-- A continuous multilinear map `M` that reads its last argument through the orthogonal
+projection onto a subspace `K`, `M m = M (init m, P_K (m last))`, is bounded by the maps `N i` it
+induces with the vectors of an orthonormal basis `b` of `K` in the last slot: if
+`M (p, b i) = N i p` for all `i` and `p`, then `‖M‖ ≤ ∑ i, ‖N i‖`. This extends
+`ContinuousLinearMap.opNorm_le_sum_norm_apply_orthonormalBasis` to the last slot of a multilinear
+map. -/
+theorem opNorm_le_sum_of_apply_snoc_orthonormalBasis {F ι : Type*} [NormedAddCommGroup F]
+    [InnerProductSpace 𝕜 F] [Fintype ι] {n : ℕ}
+    (M : ContinuousMultilinearMap 𝕜 (fun _ : Fin (n + 1) ↦ F) G) (K : Submodule 𝕜 F)
+    [K.HasOrthogonalProjection] (b : OrthonormalBasis ι 𝕜 K)
+    (hM : ∀ m, M m = M (Fin.snoc (Fin.init m) (K.starProjection (m (Fin.last n)))))
+    (N : ι → ContinuousMultilinearMap 𝕜 (fun _ : Fin n ↦ F) G)
+    (hN : ∀ i p, M (Fin.snoc p (b i : F)) = N i p) :
+    ‖M‖ ≤ ∑ i, ‖N i‖ := by
+  refine M.opNorm_le_bound (Finset.sum_nonneg fun _ _ ↦ norm_nonneg _) fun m ↦ ?_
+  set p := Fin.init m
+  set y := m (Fin.last n)
+  -- The linear map `z ↦ M (p, z)` on `K`.
+  set ℓ : K →L[𝕜] G := (M.toContinuousLinearMap (Fin.snoc p 0) (Fin.last n)).comp K.subtypeL
+  have hℓ (z : K) : ℓ z = M (Fin.snoc p (z : F)) := by simp [ℓ, Fin.update_snoc_last]
+  have hMm : M m = ℓ (K.orthogonalProjectionOnto y) := by
+    rw [hM, hℓ, Submodule.starProjection_apply]
+  calc ‖M m‖ ≤ ‖ℓ‖ * ‖y‖ := by
+        rw [hMm]
+        exact ℓ.le_opNorm_of_le (K.norm_orthogonalProjectionOnto_apply_le y)
+    _ ≤ (∑ i, ‖N i‖ * ∏ k, ‖p k‖) * ‖y‖ := by
+        gcongr
+        refine (ℓ.opNorm_le_sum_norm_apply_orthonormalBasis b).trans
+          (Finset.sum_le_sum fun i _ ↦ ?_)
+        rw [hℓ, hN]
+        exact (N i).le_opNorm p
+    _ = (∑ i, ‖N i‖) * ∏ k, ‖m k‖ := by
+        rw [Fin.prod_univ_castSucc, ← Finset.sum_mul]
+        simp only [p, y, Fin.init]
+        ring
 
 end ContinuousMultilinearMap
 

@@ -249,6 +249,14 @@ theorem Equivalent.unitValueSet_eq
   rw [mem_unitValueSet, mem_unitValueSet]
   exact e.represents_iff a
 
+/-- A quadratic map that represents `1` represents each of its similarity factors: if
+`c • Q ≅ Q`, then `Q` represents `c`. -/
+theorem represents_of_smul_equivalent {Q : QuadraticMap R M R} (h₁ : Represents Q 1) {c : R}
+    (h : (c • Q).Equivalent Q) : Represents Q c := by
+  obtain ⟨e⟩ := h
+  obtain ⟨v, hv⟩ := h₁
+  exact (e.represents_iff c).mp ⟨v, by simp [hv]⟩
+
 /-- The sum of a value represented by the first factor and a value represented by the second is
 represented by their orthogonal sum. -/
 theorem Represents.prod

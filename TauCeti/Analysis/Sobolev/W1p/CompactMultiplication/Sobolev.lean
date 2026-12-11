@@ -148,7 +148,8 @@ theorem W1p.exists_isCompactOperator_value_smul_of_wkp_of_isLipschitzDomainWith
   have h := ENNReal.inv_le_inv_mul_add_and_inv_mul_le_inv hnr
   rw [hr] at h
   obtain ⟨T, hT⟩ :=
-    Wkp.exists_w1pEmbeddingL_of_isLipschitzDomainWith m ENNReal.coe_ne_top h.1 h.2 hΩ hb
+    Wkp.exists_w1pEmbeddingL_of_isLipschitzDomain (mu := volume) m ENNReal.coe_ne_top h.1 h.2
+      hΩ.isLipschitzDomain hb
   have hnr' : (finrank ℝ (WithLp 2 (ℝ × E)) : ℝ≥0∞) ≤
       (((m + 1 : ℕ) * p.toNNReal : ℝ≥0) : ℝ≥0∞) := by
     exact_mod_cast hnr

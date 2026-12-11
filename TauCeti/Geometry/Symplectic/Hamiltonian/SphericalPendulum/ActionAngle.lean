@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Liouville.Period.GlobalActionAngle
 public import TauCeti.Geometry.Symplectic.Hamiltonian.SphericalPendulum.WindingNumber
+import Mathlib.Algebra.Group.Subgroup.Finsupp
+import Mathlib.LinearAlgebra.Matrix.Dual
 import TauCeti.Geometry.Manifold.MFDeriv.Opens
 
 /-!
@@ -26,6 +28,15 @@ actions are functions `a` of the values of `F`. This is Duistermaat's conclusion
 nontrivial Hamiltonian monodromy of the pendulum. Every circle `(1 + r cos t, r sin t)` about
 `(1, 0)` is such a loop, which gives the statements for an open set containing a circle
 (`TauCeti.not_exists_actionAngle_sphericalPendulumEnergyMomentumVec_of_circle`).
+
+The same holds on any open set `W` of states containing the preimage under `F` of such a loop
+(`TauCeti.not_exists_actionAngle_sphericalPendulumEnergyMomentumVec_of_preimage_subset`), or of
+such a circle of regular values
+(`TauCeti.not_exists_actionAngle_sphericalPendulumEnergyMomentumVec_of_preimage_circle_subset`),
+where now `W` need not be a union of fibres of `F` and the actions are a function of the values of
+`F` on `W`. Since `F` is proper, it is a closed map, so `W` contains the full preimage of an open
+set `U` of regular values containing the loop, and the coordinates on `W` restrict to global
+action–angle coordinates over `U`.
 
 Global action–angle coordinates would make the period lattice at every `b ∈ U` the lattice spanned
 by the covectors `p • daⱼ(b)` (`periodLattice_eq_closure_of_actionAngle`, in the namespace
@@ -52,6 +63,10 @@ when `ℓ` is null-homotopic in `B`, that is when its winding number vanishes
 * `TauCeti.not_forall_periodLattice_eq_closure_sphericalPendulum_of_circle`,
   `TauCeti.not_exists_actionAngle_sphericalPendulumEnergyMomentumVec_of_circle`: the same over an
   open set of regular values containing a circle about `(1, 0)`.
+* `TauCeti.not_exists_actionAngle_sphericalPendulumEnergyMomentumVec_of_preimage_subset`,
+  `TauCeti.not_exists_actionAngle_sphericalPendulumEnergyMomentumVec_of_preimage_circle_subset`:
+  there are no global action–angle coordinates on any neighbourhood of the preimage of a loop of
+  nonzero winding number around `(1, 0)`, or of a circle of regular values about `(1, 0)`.
 
 ## References
 
@@ -65,7 +80,7 @@ public section
 
 open Function Set Real TopologicalSpace
 open TauCeti.SmoothTwoForm.IsNondegenerate.IsLagrangianTorusFibration
-open scoped Manifold ContDiff
+open scoped Manifold ContDiff Topology
 
 namespace TauCeti
 
@@ -231,5 +246,124 @@ theorem not_exists_actionAngle_sphericalPendulumEnergyMomentumVec_of_circle
           a ⟨sphericalPendulumEnergyMomentumVec y, y.property⟩ := by
   obtain ⟨x₀, ℓ, hℓU, hℓ⟩ := exists_path_degree_eq_one_of_circle hU hγU
   exact not_exists_actionAngle_sphericalPendulumEnergyMomentumVec hU ℓ hℓU (by simp [hℓ]) p
+
+/-! ### Neighbourhoods of the preimage of a loop -/
+
+/-- A neighbourhood `W` of the preimage under `![H, J]` of a set `S` of regular values contains the
+full preimage of an open set of regular values containing `S`, since `![H, J]` is proper. -/
+private theorem exists_le_and_subset_and_comap_le {W : Opens sphericalPendulumPhaseSpace}
+    {S : Set (Fin 2 → ℝ)} (hS : S ⊆ sphericalPendulumRegularValues)
+    (hSW : sphericalPendulumEnergyMomentumVec ⁻¹' S ⊆ W) :
+    ∃ U : Opens (Fin 2 → ℝ), U ≤ sphericalPendulumRegularValues ∧ S ⊆ U ∧
+      U.comap ⟨_, isIntegrableSystem_sphericalPendulumEnergyMomentumVec.contMDiff.continuous⟩ ≤
+        W := by
+  have hF := isIntegrableSystem_sphericalPendulumEnergyMomentumVec.contMDiff.continuous
+  -- A closed map pulls the neighbourhoods of `S` back to those of its preimage.
+  have hW : (W : Set sphericalPendulumPhaseSpace) ∈
+      Filter.comap sphericalPendulumEnergyMomentumVec (𝓝ˢ S) := by
+    rw [isProperMap_sphericalPendulumEnergyMomentumVec.isClosedMap.comap_nhdsSet_eq hF]
+    exact W.isOpen.mem_nhdsSet.2 hSW
+  obtain ⟨V, hV, hVW⟩ := Filter.mem_comap.1 hW
+  obtain ⟨V', hV'o, hSV', hV'V⟩ := mem_nhdsSet_iff_exists.1 hV
+  exact ⟨⟨V', hV'o⟩ ⊓ sphericalPendulumRegularValues, inf_le_right,
+    subset_inter hSV' hS, fun y hy ↦ hVW (hV'V hy.1)⟩
+
+/-- Global action–angle coordinates on an open set `W` of states restrict to the states over an
+open set `U` of values whose full preimage lies in `W`. -/
+private theorem exists_actionAngle_comap_of_le {W : Opens sphericalPendulumPhaseSpace}
+    {U : Opens (Fin 2 → ℝ)}
+    (hUW : U.comap ⟨_, isIntegrableSystem_sphericalPendulumEnergyMomentumVec.contMDiff.continuous⟩
+      ≤ W)
+    {ι : Type*} [Fintype ι] [DecidableEq ι] (p : ℝ) [Fact (0 < p)]
+    (h : ∃ (a : (Fin 2 → ℝ) → ι → ℝ) (Φ : W →
+          CotangentBundle (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)) (ι → AddCircle p))
+        (hΦ : IsLocalDiffeomorph 𝓘(ℝ, Fin 4 → ℝ)
+          ((ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)).prod 𝓘(ℝ, (ι → ℝ) →L[ℝ] ℝ)) ∞ Φ),
+        Injective Φ ∧
+          SmoothForm.mpullback Φ hΦ.contMDiff
+              (CotangentBundle.symplecticForm (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ))
+                (ι → AddCircle p)) =
+            SmoothForm.mpullback Subtype.val contMDiff_subtypeVal sphericalPendulumSymplecticForm ∧
+          ∀ y, CotangentBundle.torusActions p (Φ y) = a (sphericalPendulumEnergyMomentumVec y)) :
+    ∃ (a : U → ι → ℝ) (Φ : U.comap
+        ⟨_, isIntegrableSystem_sphericalPendulumEnergyMomentumVec.contMDiff.continuous⟩ →
+          CotangentBundle (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)) (ι → AddCircle p))
+      (hΦ : IsLocalDiffeomorph 𝓘(ℝ, Fin 4 → ℝ)
+        ((ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)).prod 𝓘(ℝ, (ι → ℝ) →L[ℝ] ℝ)) ∞ Φ),
+      Injective Φ ∧
+        SmoothForm.mpullback Φ hΦ.contMDiff
+            (CotangentBundle.symplecticForm (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ))
+              (ι → AddCircle p)) =
+          SmoothForm.mpullback Subtype.val contMDiff_subtypeVal sphericalPendulumSymplecticForm ∧
+        ∀ y, CotangentBundle.torusActions p (Φ y) =
+          a ⟨sphericalPendulumEnergyMomentumVec y, y.property⟩ := by
+  obtain ⟨a, Φ, hΦ, hΦi, hΦσ, hΦa⟩ := h
+  have hi : IsLocalDiffeomorph 𝓘(ℝ, Fin 4 → ℝ) 𝓘(ℝ, Fin 4 → ℝ) ∞ (Opens.inclusion hUW) :=
+    isLocalDiffeomorph_inclusion hUW
+  refine ⟨fun b ↦ a b, Φ ∘ Opens.inclusion hUW,
+    fun y ↦ IsLocalDiffeomorphAt.comp (hf := hi y) (hg := hΦ _),
+    hΦi.comp (Set.inclusion_injective hUW), ?_, fun y ↦ hΦa _⟩
+  -- Restrict both sides of `hΦσ` from `W` to the preimage of `U`.
+  rw [← SmoothForm.mpullback_mpullback _ _ hi.contMDiff hΦ.contMDiff, hΦσ,
+    SmoothForm.mpullback_mpullback]
+  exact SmoothForm.mpullback_congr _ contMDiff_subtypeVal (Set.val_comp_inclusion hUW) _
+
+/-- **No global action–angle coordinates on a neighbourhood of the preimage of a loop.** Let `ℓ` be
+a loop of regular values of the energy–momentum map `![H, J]` of the spherical pendulum whose
+winding number around the focus–focus value `(1, 0)`, the degree of its direction
+`TauCeti.sphericalPendulumDirection`, is not zero, and let `W` be an open set of states containing
+every state whose value lies on `ℓ`. Then for no period `p > 0` and no finite index type `ι` is
+there an injective local diffeomorphism `Φ` from `W` into the cotangent bundle of the torus
+`(ℝ/pℤ)^ι` which pulls the canonical symplectic form back to the symplectic form of the pendulum
+and whose actions are a function `a` of the values of `![H, J]`. Unlike
+`TauCeti.not_exists_actionAngle_sphericalPendulumEnergyMomentumVec`, the set `W` need not be a
+union of fibres of `![H, J]`. -/
+theorem not_exists_actionAngle_sphericalPendulumEnergyMomentumVec_of_preimage_subset
+    {W : Opens sphericalPendulumPhaseSpace} {x₀ : sphericalPendulumRegularValues}
+    (ℓ : Path x₀ x₀)
+    (hℓW : sphericalPendulumEnergyMomentumVec ⁻¹' range (fun s ↦ (ℓ s : Fin 2 → ℝ)) ⊆ W)
+    (hℓ : Circle.degree (ℓ.map sphericalPendulumDirection.continuous) ≠ 0)
+    {ι : Type*} [Fintype ι] [DecidableEq ι] (p : ℝ) [Fact (0 < p)] :
+    ¬ ∃ (a : (Fin 2 → ℝ) → ι → ℝ) (Φ : W →
+          CotangentBundle (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)) (ι → AddCircle p))
+        (hΦ : IsLocalDiffeomorph 𝓘(ℝ, Fin 4 → ℝ)
+          ((ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)).prod 𝓘(ℝ, (ι → ℝ) →L[ℝ] ℝ)) ∞ Φ),
+        Injective Φ ∧
+          SmoothForm.mpullback Φ hΦ.contMDiff
+              (CotangentBundle.symplecticForm (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ))
+                (ι → AddCircle p)) =
+            SmoothForm.mpullback Subtype.val contMDiff_subtypeVal sphericalPendulumSymplecticForm ∧
+          ∀ y, CotangentBundle.torusActions p (Φ y) = a (sphericalPendulumEnergyMomentumVec y) := by
+  intro h
+  obtain ⟨U, hU, hℓU, hUW⟩ := exists_le_and_subset_and_comap_le
+    (range_subset_iff.2 fun s ↦ (ℓ s).property) hℓW
+  exact not_exists_actionAngle_sphericalPendulumEnergyMomentumVec hU ℓ
+    (fun s ↦ hℓU (mem_range_self s)) hℓ p (exists_actionAngle_comap_of_le hUW p h)
+
+/-- **No global action–angle coordinates on a neighbourhood of the preimage of a circle about the
+focus–focus value.** Let the circle `γ(t) = (1 + r cos t, r sin t)` about the focus–focus value
+`(1, 0)` consist of regular values of the energy–momentum map `![H, J]` of the spherical pendulum,
+and let `W` be an open set of states containing every state whose value lies on `γ`. Then there are
+no global action–angle coordinates on `W`, in the sense of
+`TauCeti.not_exists_actionAngle_sphericalPendulumEnergyMomentumVec_of_preimage_subset`. -/
+theorem not_exists_actionAngle_sphericalPendulumEnergyMomentumVec_of_preimage_circle_subset
+    {W : Opens sphericalPendulumPhaseSpace}
+    (hγ : ∀ t, ![1 + r * cos t, r * sin t] ∈ sphericalPendulumRegularValues)
+    (hγW : sphericalPendulumEnergyMomentumVec ⁻¹' range (fun t ↦ ![1 + r * cos t, r * sin t]) ⊆ W)
+    {ι : Type*} [Fintype ι] [DecidableEq ι] (p : ℝ) [Fact (0 < p)] :
+    ¬ ∃ (a : (Fin 2 → ℝ) → ι → ℝ) (Φ : W →
+          CotangentBundle (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)) (ι → AddCircle p))
+        (hΦ : IsLocalDiffeomorph 𝓘(ℝ, Fin 4 → ℝ)
+          ((ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)).prod 𝓘(ℝ, (ι → ℝ) →L[ℝ] ℝ)) ∞ Φ),
+        Injective Φ ∧
+          SmoothForm.mpullback Φ hΦ.contMDiff
+              (CotangentBundle.symplecticForm (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ))
+                (ι → AddCircle p)) =
+            SmoothForm.mpullback Subtype.val contMDiff_subtypeVal sphericalPendulumSymplecticForm ∧
+          ∀ y, CotangentBundle.torusActions p (Φ y) = a (sphericalPendulumEnergyMomentumVec y) := by
+  intro h
+  obtain ⟨U, hU, hγU, hUW⟩ := exists_le_and_subset_and_comap_le (range_subset_iff.2 hγ) hγW
+  exact not_exists_actionAngle_sphericalPendulumEnergyMomentumVec_of_circle hU
+    (fun t ↦ hγU (mem_range_self t)) p (exists_actionAngle_comap_of_le hUW p h)
 
 end TauCeti

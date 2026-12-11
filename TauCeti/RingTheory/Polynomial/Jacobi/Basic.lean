@@ -13,6 +13,7 @@ public import Mathlib.Basic.Real.Basic
 public import Mathlib.RingTheory.Binomial
 
 import Mathlib.Algebra.Module.Torsion.Field
+import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.ComputeDegree
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.Algebra.NatCast
@@ -53,9 +54,12 @@ orthogonality theory consumes.
   by the Chu–Vandermonde identity `Ring.descPochhammer_smeval_add`.
 * `Polynomial.degree_jacobi`: `Pₙ^{(α,β)}` has degree `n` as soon as `(n + α + β + 1)_n ≠ 0`, and
   `Polynomial.degree_jacobi_real`: over `ℝ` this holds for all `n` when `-2 < α + β`, which
-  covers the orthogonality range `-1 < α`, `-1 < β`.
+  covers the orthogonality range `-1 < α`, `-1 < β`, because then `(n + α + β + 1)_n ≠ 0`
+  (`Polynomial.ascPochhammer_smeval_ne_zero_of_neg_two_lt_add`).
 * `Polynomial.jacobi_comp_neg_X`: the reflection symmetry `Pₙ^{(α,β)}(-X) = (-1)ⁿ Pₙ^{(β,α)}(X)`.
 * `Polynomial.eval_one_jacobi`, `Polynomial.eval_neg_one_jacobi`: the values at `±1`.
+* `Polynomial.eval_one_add_two_mul_jacobi`: the expansion about `1`,
+  `Pₙ^{(α,β)}(1 + 2u) = ∑ i ≤ n, jacobiCoeff α β i (n - i) uⁱ (1 + u)ⁿ⁻ⁱ`.
 
 ## References
 
@@ -67,6 +71,7 @@ orthogonality theory consumes.
 public section
 
 open Finset
+open scoped Nat
 
 namespace Polynomial
 
@@ -87,6 +92,26 @@ theorem jacobiCoeff_def (α β : R) (i k : ℕ) :
     jacobiCoeff α β i k = ((1 : ℚ) / (i.factorial * k.factorial)) •
       ((ascPochhammer R i).smeval (β + k + 1) * (ascPochhammer R k).smeval (α + i + 1)) := by
   rw [jacobiCoeff]
+
+/-- At natural parameters the coefficients of the Jacobi polynomial are products of binomial
+coefficients: `(b + k + 1)_i (a + i + 1)_k / (i! k!) = C(b + k + i, i) C(a + i + k, k)`. -/
+theorem jacobiCoeff_natCast (a b i k : ℕ) :
+    jacobiCoeff (a : R) (b : R) i k = ((b + k + i).choose i * (a + i + k).choose k : ℕ) := by
+  -- Identify the arguments as natural casts before evaluating the rising factorials.
+  have hb : (b : R) + k + 1 = ((b + k + 1 : ℕ) : R) := by push_cast; ring
+  have ha : (a : R) + i + 1 = ((a + i + 1 : ℕ) : R) := by push_cast; ring
+  rw [jacobiCoeff_def, ← eval_eq_smeval, ← eval_eq_smeval, hb, ha,
+    ascPochhammer_nat_eq_natCast_ascFactorial, ascPochhammer_nat_eq_natCast_ascFactorial,
+    Nat.ascFactorial_eq_factorial_mul_choose, Nat.ascFactorial_eq_factorial_mul_choose]
+  -- The factorials cancel in `ℚ`, which acts on `R` through `algebraMap`.
+  have hq : (1 : ℚ) / (i ! * k !) * ((i ! * (b + k + i).choose i : ℕ) *
+      (k ! * (a + i + k).choose k : ℕ)) = ((b + k + i).choose i * (a + i + k).choose k : ℕ) := by
+    have hi : (i ! : ℚ) ≠ 0 := Nat.cast_ne_zero.2 i.factorial_ne_zero
+    have hk : (k ! : ℚ) ≠ 0 := Nat.cast_ne_zero.2 k.factorial_ne_zero
+    push_cast
+    field_simp
+  rw [Algebra.smul_def]
+  simpa only [map_mul, map_natCast] using congrArg (algebraMap ℚ R) hq
 
 /-- Exchanging the two parameters of `Polynomial.jacobiCoeff` exchanges its two indices. This is
 the coefficient form of the reflection `Polynomial.jacobi_comp_neg_X`, which exchanges `X - 1` and
@@ -206,7 +231,8 @@ theorem coeff_jacobi_self (α β : R) (n : ℕ) :
 theorem degree_jacobi_le (α β : R) (n : ℕ) : (jacobi α β n).degree ≤ n :=
   degree_le_of_natDegree_le (natDegree_jacobi_le α β n)
 
-private lemma coeff_jacobi_self_ne_zero {α β : R} {n : ℕ}
+/-- The coefficient of `X^n` in `Pₙ^{(α,β)}` is nonzero as soon as `(n + α + β + 1)_n ≠ 0`. -/
+theorem coeff_jacobi_self_ne_zero {α β : R} {n : ℕ}
     (h : (ascPochhammer R n).smeval (n + α + β + 1) ≠ 0) : (jacobi α β n).coeff n ≠ 0 := by
   rw [coeff_jacobi_self]
   exact smul_ne_zero (by positivity) h
@@ -232,15 +258,20 @@ theorem leadingCoeff_jacobi (α β : R) (n : ℕ)
       ((1 : ℚ) / (2 ^ n * n.factorial)) • (ascPochhammer R n).smeval (n + α + β + 1) := by
   rw [leadingCoeff, natDegree_jacobi α β n h, coeff_jacobi_self]
 
-/-- Over `ℝ`, the Jacobi polynomial `Pₙ^{(α,β)}` has degree `n` for every `n` as soon as
-`-2 < α + β`, in particular on the orthogonality range `-1 < α`, `-1 < β`. -/
-theorem degree_jacobi_real {α β : ℝ} (h : -2 < α + β) (n : ℕ) :
-    (jacobi α β n).degree = n := by
-  refine degree_jacobi α β n ?_
+/-- Over `ℝ`, the rising factorial `(n + α + β + 1)_n`, the nondegeneracy hypothesis of
+`degree_jacobi`, is nonzero for every `n` as soon as `-2 < α + β`. -/
+theorem ascPochhammer_smeval_ne_zero_of_neg_two_lt_add {α β : ℝ} (h : -2 < α + β) (n : ℕ) :
+    (ascPochhammer ℝ n).smeval (n + α + β + 1 : ℝ) ≠ 0 := by
   rw [← eval_eq_smeval]
   rcases n with _ | n
   · simp
   · exact (ascPochhammer_pos _ _ (by push_cast; linarith)).ne'
+
+/-- Over `ℝ`, the Jacobi polynomial `Pₙ^{(α,β)}` has degree `n` for every `n` as soon as
+`-2 < α + β`, in particular on the orthogonality range `-1 < α`, `-1 < β`. -/
+theorem degree_jacobi_real {α β : ℝ} (h : -2 < α + β) (n : ℕ) :
+    (jacobi α β n).degree = n :=
+  degree_jacobi α β n (ascPochhammer_smeval_ne_zero_of_neg_two_lt_add h n)
 
 /-- The Jacobi polynomial of degree `0` is `1`. -/
 @[simp]
@@ -306,5 +337,25 @@ theorem eval_neg_one_jacobi (α β : R) (n : ℕ) :
     (jacobi α β n).eval (-1) =
       (-1) ^ n * ((1 : ℚ) / n.factorial) • (ascPochhammer R n).smeval (β + 1) := by
   simpa [eval_comp, eval_smul] using congrArg (eval 1) (jacobi_comp_neg_X α β n)
+
+/-- The expansion of `Pₙ^{(α,β)}` about `1`: with `u = (x - 1) / 2`, so that `(x + 1) / 2 = 1 + u`,
+`Pₙ^{(α,β)}(1 + 2u) = ∑ i ≤ n, ((β + n - i + 1)_i (α + i + 1)_{n-i} / (i! (n-i)!)) uⁱ (1 + u)ⁿ⁻ⁱ`,
+with the coefficients `Polynomial.jacobiCoeff α β i (n - i)`. -/
+theorem eval_one_add_two_mul_jacobi (α β u : R) (n : ℕ) :
+    (jacobi α β n).eval (1 + 2 * u) =
+      ∑ i ∈ Finset.range (n + 1), jacobiCoeff α β i (n - i) * (u ^ i * (1 + u) ^ (n - i)) := by
+  have h2 : algebraMap ℚ R (1 / 2 ^ n) * 2 ^ n = 1 := by
+    rw [← map_ofNat (algebraMap ℚ R) 2, ← map_pow, ← map_mul, one_div,
+      inv_mul_cancel₀ (pow_ne_zero n two_ne_zero), map_one]
+  rw [jacobi_def, eval_smul, eval_finsetSum, Algebra.smul_def, mul_sum, ← sum_range_reflect]
+  refine sum_congr rfl fun i hi => ?_
+  have hi' : i ≤ n := Nat.lt_succ_iff.1 (mem_range.1 hi)
+  have e1 : 1 + 2 * u - 1 = 2 * u := by ring
+  have e2 : 1 + 2 * u + 1 = 2 * (1 + u) := by ring
+  have hpow : (2 : R) ^ n = 2 ^ i * 2 ^ (n - i) := by rw [← pow_add, Nat.add_sub_cancel' hi']
+  simp only [Nat.add_sub_cancel, Nat.sub_sub_self hi', eval_smul, eval_mul, eval_pow, eval_sub,
+    eval_add, eval_X, eval_one, smul_eq_mul, e1, e2, mul_pow]
+  rw [hpow] at h2
+  linear_combination (jacobiCoeff α β i (n - i) * (u ^ i * (1 + u) ^ (n - i))) * h2
 
 end Polynomial

@@ -5,10 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Basic
+public import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Embedding
 import TauCeti.Analysis.Distribution.SchwartzSpace.Basic
+import TauCeti.Analysis.Distribution.SchwartzSpace.Cutoff
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 import TauCeti.Analysis.Normed.Lp.Reindex
+import TauCeti.Analysis.Normed.Operator.Dense
+import TauCeti.Analysis.Sobolev.BesselPotential.Besov
+import TauCeti.MeasureTheory.Function.Lp.Norm
 
 /-!
 # The low-frequency cut-offs of a Besov space element
@@ -21,7 +25,8 @@ finitely many of its own blocks are nonzero. As a tempered distribution it is th
 sum `TauCeti.BesovSpace.partialSumCLM`, through which it lies in every Besov space built on `Lᵖ`.
 If the blocks of `u` are `Lᵖ` limits of Schwartz functions, so is `S_m u`. The size of `S_m u`
 itself is bounded uniformly in `m` when `u` is an `Lᵖ` function (in particular for `s > 0`, where
-`S_m u → toLpCLM u`), and geometrically in `m` when `s < 0` (with an `ℓ^q`-weighted bound).
+`S_m u → toLpCLM u`), with `S_m u → u` in `Lᵖ` if `p < ∞`, and geometrically in `m` when `s < 0`
+(with an `ℓ^q`-weighted bound).
 
 ## Main declarations
 
@@ -36,10 +41,13 @@ itself is bounded uniformly in `m` when `u` is an `Lᵖ` function (in particular
 * `TauCeti.BesovSpace.lowPass_mem_closure_range_toLp`: if the blocks of `u` are `Lᵖ` limits of
   Schwartz functions, so is `S_m u`.
 * `TauCeti.BesovSpace.norm_lowPass_le_of_toDistr_eq`, `TauCeti.BesovSpace.norm_lowPass_le_of_pos`,
-  `TauCeti.BesovSpace.tendsto_lowPass`, `TauCeti.BesovSpace.norm_lowPass_le_of_neg`,
+  `TauCeti.BesovSpace.tendsto_lowPass`, `TauCeti.BesovSpace.tendsto_lowPass_of_toDistr_eq`,
+  `TauCeti.BesovSpace.norm_lowPass_le_of_neg`,
   `TauCeti.BesovSpace.exists_lp_lowPass_le_of_neg`, and
   `TauCeti.BesovSpace.exists_lp_lowPass_sub_le_of_neg`: the size and convergence of the
   low-frequency cut-offs.
+* `TauCeti.BesovSpace.exists_lipschitzWith_lowPass_ofLpCLM`: the low-frequency cut-offs of a
+  bounded `K`-Lipschitz function are Lipschitz, with a constant `A K` independent of the cut-off.
 
 ## References
 
@@ -52,7 +60,7 @@ public section
 noncomputable section
 
 open MeasureTheory Metric Filter Distribution FourierTransform TemperedDistribution
-open scoped ENNReal SchwartzMap Topology
+open scoped ENNReal NNReal SchwartzMap Topology
 
 variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] [NormedAddCommGroup F] [NormedSpace ℂ F] [CompleteSpace F]
@@ -190,6 +198,45 @@ theorem norm_lowPass_le_of_toDistr_eq (u : BesovSpace F φ s p q)
       rw [coe_lowPass, hf, hg]
   rwa [h]
 
+/-- **The low-frequency cut-offs of a Lipschitz function are uniformly Lipschitz.** There is `A`,
+depending only on `φ`, such that for every bounded `K`-Lipschitz function `f` every cut-off `S_m f`
+is almost everywhere equal to an `A K`-Lipschitz function. -/
+theorem exists_lipschitzWith_lowPass_ofLpCLM (φ : ContDiffBump (0 : E)) :
+    ∃ A : ℝ≥0, ∀ {f : Lp F ∞ (volume : Measure E)} {a : E → F} {K : ℝ≥0},
+      LipschitzWith K a → f =ᵐ[volume] a → ∀ m : ℕ, ∃ b : E → F, LipschitzWith (A * K) b ∧
+        (ofLpCLM F φ ∞ f).lowPass m =ᵐ[volume] b := by
+  set κ : E → ℂ := 𝓕⁻ fun ξ ↦ (φ ξ : ℂ)
+  have hκ : Integrable κ := φ.integrable_fourierInv
+  refine ⟨⟨∫ x, ‖κ x‖, integral_nonneg fun x ↦ norm_nonneg _⟩,
+    fun {f a K} ha hfa m ↦ ?_⟩
+  rcases m with _ | m
+  · refine ⟨0, LipschitzWith.const' 0, ?_⟩
+    rw [lowPass_zero_right]
+    exact Lp.coeFn_zero _ _ _
+  have hg : littlewoodPaleyLowPass F φ (m + 1) (f : 𝓢'(E, F)) =
+      (ofLpCLM F φ ∞ f).lowPass (m + 1) := by
+    rw [coe_lowPass, toDistr_ofLpCLM]
+  set c : ℝ := ((2 : ℝ) ^ m)⁻¹
+  have hbdd (x : E) : ‖a x‖ ≤ ‖f‖ :=
+    Lp.norm_le_norm_top_of_ae_eq_of_continuousAt hfa ha.continuous.continuousAt
+  have hint (x : E) : Integrable fun y ↦ κ y • a (x - c • y) :=
+    hκ.smul_bdd ‖f‖ (ha.continuous.comp (by fun_prop)).aestronglyMeasurable
+      (.of_forall fun y ↦ hbdd _)
+  refine ⟨fun x ↦ ∫ y, κ y • a (x - c • y), LipschitzWith.of_dist_le_mul fun x x' ↦ ?_, ?_⟩
+  · rw [dist_eq_norm, dist_eq_norm, ← integral_sub (hint x) (hint x')]
+    calc ‖∫ y, (κ y • a (x - c • y) - κ y • a (x' - c • y))‖
+        ≤ ∫ y, ‖κ y‖ * (K * ‖x - x'‖) := by
+          refine norm_integral_le_of_norm_le (hκ.norm.mul_const _) (.of_forall fun y ↦ ?_)
+          rw [← smul_sub, norm_smul]
+          gcongr
+          simpa [dist_eq_norm] using ha.dist_le_mul (x - c • y) (x' - c • y)
+      _ = (∫ y, ‖κ y‖) * K * ‖x - x'‖ := by rw [integral_mul_const, mul_assoc]
+  · refine (ae_eq_integral_of_littlewoodPaleyLowPass_succ_eq φ m hg).trans (.of_forall fun x ↦ ?_)
+    have hqmp : QuasiMeasurePreserving (fun y : E ↦ x - c • y) volume volume :=
+      (quasiMeasurePreserving_sub_left_of_right_invariant volume x).comp
+        (Measure.quasiMeasurePreserving_smul volume (by positivity : c ≠ 0))
+    exact integral_congr_ae ((hqmp.ae hfa).mono fun y hy ↦ by dsimp only; rw [hy])
+
 /-- **The low-frequency cut-offs at negative regularity.** If `u ∈ B^s_{p,q}` with `s < 0`, then
 `‖S_m u‖_p ≤ 2^{-s m} ‖u‖ / (2^{-s} - 1)`. -/
 theorem norm_lowPass_le_of_neg [Fact (1 ≤ q)] (hs : s < 0) (u : BesovSpace F φ s p q) (m : ℕ) :
@@ -200,6 +247,31 @@ theorem norm_lowPass_le_of_neg [Fact (1 ≤ q)] (hs : s < 0) (u : BesovSpace F �
 theorem tendsto_lowPass [Fact (1 ≤ q)] (hs : 0 < s) (u : BesovSpace F φ s p q) :
     Tendsto u.lowPass atTop (𝓝 (toLpCLM F φ p q hs u)) :=
   (hasSum_block hs u).tendsto_sum_nat.congr fun m ↦ (u.lowPass_eq_sum m).symm
+
+/-- **The low-frequency cut-offs of an `Lᵖ` function converge to it.** Let `p < ∞`. If the tempered
+distribution of `u` is an `Lᵖ` function `f`, then `S_m u → f` in `Lᵖ`. Compare
+`TauCeti.BesovSpace.tendsto_lowPass`, which needs `s > 0` but not `p < ∞`. -/
+theorem tendsto_lowPass_of_toDistr_eq (hp : p ≠ ∞) {u : BesovSpace F φ s p q}
+    {f : Lp F p (volume : Measure E)} (hf : u.toDistr = f) : Tendsto u.lowPass atTop (𝓝 f) := by
+  -- The cut-offs are uniformly bounded operators on `Lᵖ`, so it is enough to consider Schwartz
+  -- functions. These lie in `B^1_{p,1}`.
+  let T (m : ℕ) : Lp F p (volume : Measure E) →L[ℂ] Lp F p (volume : Measure E) :=
+    (lowPassₗ F φ 0 p ∞ m ∘ₗ (ofLpCLM F φ p).toLinearMap).mkContinuous _ fun g ↦
+      norm_lowPass_le_of_toDistr_eq _ (toDistr_ofLpCLM g) m
+  have h := ContinuousLinearMap.tendsto_apply_of_dense (l := atTop) (f := T)
+    (g := .id ℂ (Lp F p (volume : Measure E))) (SchwartzMap.denseRange_toLpCLM hp)
+    (.of_forall fun m ↦ LinearMap.mkContinuous_norm_le _
+      (MeasureTheory.integral_nonneg fun _ ↦ norm_nonneg _) _) ?_ f
+  · refine h.congr fun m ↦ ?_
+    exact lowPass_eq_of_toDistr_eq ((toDistr_ofLpCLM f).trans hf.symm) m
+  rintro _ ⟨g, rfl⟩
+  set v := SchwartzMap.toBesovSpaceCLM F φ 1 p 1 g
+  have hv : toLpCLM F φ p 1 one_pos v = g.toLp p := Lp.toTemperedDistribution_injective <| by
+    simp [v]
+  have hg := tendsto_lowPass one_pos v
+  rw [hv] at hg
+  refine hg.congr fun m ↦ (lowPass_eq_of_toDistr_eq ?_ m).symm
+  simp [v]
 
 /-- For `s > 0`, the low-frequency cut-offs `S_m u` are bounded in `Lᵖ` uniformly in `m`. -/
 theorem norm_lowPass_le_of_pos [Fact (1 ≤ q)] (hs : 0 < s) (u : BesovSpace F φ s p q) (m : ℕ) :

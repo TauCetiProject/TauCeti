@@ -99,6 +99,13 @@ Curves*, V.1.2).
 Both take values in a torsion-free group — `ℝ` and `ℤ` respectively — so both satisfy the
 hypothesis below with room to spare. Stated for a general abelian group so that neither carries
 its own copy.
+
+## Provenance
+
+`TauCeti.QuadraticMap.polar_add_add_polar_sub_of_parallelogram`,
+`polar_nsmul_left_of_parallelogram` and the doubling-free `polar_zsmul_left_of_parallelogram` are
+adapted from [Tau Ceti PR #50491](https://github.com/TauCetiProject/TauCeti/pull/50491) by
+@righi, at commit `b1e5eb414b97dbb97f7504de32a1d9aea49718da`.
 -/
 
 public section
@@ -278,7 +285,8 @@ theorem polar_add_left_of_parallelogram (x x' y : M) :
   polar_add_left_iff.mpr <| map_add_add_add_map_of_parallelogram htwo hf x x' y
 
 -- Built with `QuadraticMap.ofPolar`, which asks for exactly the three facts above and assembles
--- the companion bilinear map itself, so no bilinear map is defined here.
+-- the companion bilinear map itself, so no bilinear map is defined here. Additivity on the right
+-- is not stated separately: it is `QuadraticMap.polar_add_right` of `ofParallelogram`.
 /-- **A function satisfying the parallelogram law is a quadratic form.** Its companion bilinear
 map is `QuadraticMap.polarBilin` of it, which is the polarisation. -/
 def ofParallelogram : _root_.QuadraticMap ℤ M N :=

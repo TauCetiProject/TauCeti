@@ -39,6 +39,11 @@ coefficients.
 
 ## Main results
 
+* `TauCeti.latticePoint_single`: the lattice point of `m eᵢ` is `m eᵢ`.
+* `TauCeti.tendsto_inv_smul_latticePoint_floor`: as `R → ∞`, the lower corners `R⁻¹ ⌊R x⌋` of
+  the cells of side `R⁻¹` containing `x` tend to `x`.
+* `TauCeti.injective_of_norm_latticePoint_eq_two_pow`: integer points whose lattice points have
+  the norms `2^j` are distinct.
 * `TauCeti.norm_le_norm_latticePoint` and `TauCeti.norm_latticePoint_le`: the supremum norm of
   `j : ι → ℤ` is at most the Euclidean norm of its lattice point, which is at most `card ι` times
   the supremum norm.
@@ -78,6 +83,22 @@ theorem latticePoint_neg {ι : Type*} (j : ι → ℤ) : latticePoint (-j) = -la
   ext i
   simp
 
+/-- The lattice point of the integer vector `m eᵢ` is the vector `m eᵢ` of `EuclideanSpace ℝ ι`. -/
+@[simp]
+theorem latticePoint_single {ι : Type*} [DecidableEq ι] (i : ι) (m : ℤ) :
+    latticePoint (Pi.single i m) = EuclideanSpace.single i (m : ℝ) := by
+  ext k
+  by_cases h : k = i
+  · subst h
+    simp
+  · simp [h]
+
+/-- Integer points `ν j` whose lattice points have norms `‖latticePoint (ν j)‖ = 2^j` are distinct,
+since their norms are. -/
+theorem injective_of_norm_latticePoint_eq_two_pow {ι : Type*} [Fintype ι] {ν : ℕ → ι → ℤ}
+    (hν : ∀ j, ‖latticePoint (ν j)‖ = 2 ^ j) : Function.Injective ν := fun j k h ↦
+  Nat.pow_right_injective le_rfl (by exact_mod_cast (hν j).symm.trans (h ▸ hν k))
+
 /-- The lattice point with coordinates `j` is the integer combination `∑ i, j i • eᵢ` of the
 standard basis vectors. -/
 theorem latticePoint_eq_sum {ι : Type*} [Fintype ι] (j : ι → ℤ) :
@@ -85,6 +106,30 @@ theorem latticePoint_eq_sum {ι : Type*} [Fintype ι] (j : ι → ℤ) :
   classical
   ext k
   simp [EuclideanSpace.basisFun_apply, Pi.single_apply]
+
+open Filter Topology in
+/-- As `R → ∞`, the lower corners `R⁻¹ ⌊R x⌋` of the cells `∏ᵢ [nᵢ / R, (nᵢ + 1) / R)` containing
+`x` tend to `x`. -/
+theorem tendsto_inv_smul_latticePoint_floor {ι α : Type*} {l : Filter α} {R : α → ℝ}
+    (hR : Tendsto R l atTop) (x : EuclideanSpace ℝ ι) :
+    Tendsto (fun k ↦ (R k)⁻¹ • latticePoint fun i ↦ ⌊R k * x i⌋) l (𝓝 x) := by
+  have hcoord (y : ℝ) : Tendsto (fun k ↦ (R k)⁻¹ * ⌊R k * y⌋) l (𝓝 y) := by
+    have hinv : Tendsto (fun k ↦ y - (R k)⁻¹) l (𝓝 y) := by
+      simpa using tendsto_const_nhds.sub (tendsto_inv_atTop_zero.comp hR)
+    refine tendsto_of_tendsto_of_tendsto_of_le_of_le' hinv tendsto_const_nhds ?_ ?_ <;>
+      filter_upwards [hR.eventually_gt_atTop 0] with k hk
+    · have hy : y - (R k)⁻¹ = (R k)⁻¹ * (R k * y - 1) := by field_simp
+      rw [hy]
+      exact mul_le_mul_of_nonneg_left (by linarith [Int.lt_floor_add_one (R k * y)])
+        (inv_nonneg.2 hk.le)
+    · have hy : y = (R k)⁻¹ * (R k * y) := by field_simp
+      conv_rhs => rw [hy]
+      exact mul_le_mul_of_nonneg_left (Int.floor_le _) (inv_nonneg.2 hk.le)
+  have h := ((PiLp.continuous_toLp 2 _).tendsto (WithLp.ofLp x)).comp
+    (tendsto_pi_nhds.2 fun i ↦ hcoord (x i))
+  convert h using 2 with k
+  ext i
+  simp [latticePoint_apply]
 
 variable {ι : Type*} [Fintype ι]
 

@@ -12,6 +12,7 @@ public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Laplace
 import Mathlib.Analysis.Calculus.DSlope
 import TauCeti.Analysis.Contour.Residue.Germ
 import TauCeti.Analysis.LaplaceTransform.Meromorphic
+import TauCeti.Analysis.Meromorphic.Basic
 import TauCeti.NumberTheory.ArithmeticDirichletSeries.Riesz.FiniteSum
 
 /-!
@@ -27,6 +28,8 @@ The residue is the difference of the total untwisted and twisted zero multiplici
 the residue at a positive real pole is strictly positive. These are the pole and sign
 conditions used in the one-sided Landau argument below: a one-sided bound and nonvanishing
 of the twists on the relevant real interval give absolute convergence past `Re s = 1`.
+At a nonzero point the transform is analytic exactly when the two total multiplicities agree,
+and a two-sided bound gives analyticity and absolute convergence with no condition on the twists.
 
 The normalization and signed multiplicities follow `New.isPolar_primeRemainder` in
 `New/Reduction/Zeros/PrimeError` of lsernau/grh-lean at commit
@@ -180,8 +183,10 @@ theorem residue_primeRemainderTransform {s : ℂ} (h₀ : s ≠ 0) :
   have hinv : AnalyticAt ℂ (fun z : ℂ ↦ z⁻¹) s := analyticAt_id.inv h₀
   rw [Contour.residue_congr_nhdsNE
       (primeRemainderTransform_eventuallyEq_rieszRemainderMellin d q s),
-    Contour.residue_const_smul, Contour.residue_add ((hm U).sub (hm T)) hinv.meromorphicAt,
-    Contour.residue_sub (hm U) (hm T), Contour.residue_eq_zero_of_analyticAt hinv,
+    Contour.residue_const_smul, Contour.residue_add ((hm U).sub (hm T)).eventually_differentiableAt
+      hinv.meromorphicAt.eventually_differentiableAt,
+    Contour.residue_sub (hm U).eventually_differentiableAt (hm T).eventually_differentiableAt,
+    Contour.residue_eq_zero_of_analyticAt hinv,
     add_zero, hsum U hu, hsum T ht, ← sub_div, ← Finset.sum_sub_distrib, smul_eq_mul]
   simp only [U, T, div_eq_mul_inv, mul_inv]
   ring
@@ -196,25 +201,43 @@ private theorem residue_eq_sum_order_of_twists_ne_zero {s : ℂ} (h₀ : s ≠ 0
   have hψ := not_not.mp (mt apply_eq_zero_of_analyticOrderNatAt_ne_zero (ht ψ))
   simp only [hψ, Nat.cast_zero, sub_zero]
 
+/-- At a nonzero point `s`, the transform is analytic if and only if the entire functions `E_ψ`
+and `E_{ψχ_K}`, `ψ` running over the Dirichlet characters modulo `q`, have the same total order
+of vanishing at `s`, that is, if and only if its residue there vanishes. At `s = 1` both sides
+hold. -/
+theorem analyticAt_primeRemainderTransform_iff {s : ℂ} (h₀ : s ≠ 0) :
+    AnalyticAt ℂ (primeRemainderTransform d q) s ↔
+      ∑ ψ : DirichletCharacter ℂ q, analyticOrderNatAt ψ.entireLFunction s =
+        ∑ ψ : DirichletCharacter ℂ q,
+          analyticOrderNatAt (quadraticTwist d ψ).entireLFunction s := by
+  rcases eq_or_ne s 1 with rfl | h₁
+  · exact iff_of_true (analyticAt_primeRemainderTransform_of_one_le_re d q (by simp)) (by simp)
+  have hF := meromorphicNFOn_primeRemainderTransform d q (mem_univ s)
+  have hden : (q.totient : ℂ) * s * (1 - s) ≠ 0 :=
+    mul_ne_zero (mul_ne_zero (Nat.cast_ne_zero.mpr (NeZero.ne _)) h₀) (sub_ne_zero.mpr h₁.symm)
+  -- Analytic means order `≥ 0`, which for order `≥ -1` means zero residue.
+  rw [← hF.meromorphicOrderAt_nonneg_iff_analyticAt,
+    ← Contour.residue_eq_zero_iff_of_neg_one_le hF.meromorphicAt
+      (neg_one_le_meromorphicOrderAt_primeRemainderTransform d q h₀),
+    residue_primeRemainderTransform d q h₀, div_eq_zero_iff, or_iff_left hden,
+    Finset.sum_sub_distrib, sub_eq_zero]
+  norm_cast
+
 /-- At a nonzero point where none of the twisted entire functions vanish, a pole of the
     transform detects a zero of an untwisted entire function, and conversely. -/
 theorem meromorphicOrderAt_primeRemainderTransform_neg_iff {s : ℂ} (h₀ : s ≠ 0)
     (ht : ∀ ψ : DirichletCharacter ℂ q, (quadraticTwist d ψ).entireLFunction s ≠ 0) :
     meromorphicOrderAt (primeRemainderTransform d q) s < 0 ↔
       ∃ ψ : DirichletCharacter ℂ q, ψ.entireLFunction s = 0 := by
-  rcases eq_or_ne s 1 with rfl | h₁
-  · have h := analyticAt_primeRemainderTransform_of_one_le_re d q (s := 1) (by simp)
-    exact iff_of_false (not_lt.mpr h.meromorphicOrderAt_nonneg) fun ⟨ψ, hψ⟩ ↦
-      ψ.entireLFunction_ne_zero_of_one_le_re (by simp) hψ
-  have hφ : (q.totient : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (NeZero.ne _)
-  rw [Contour.meromorphicOrderAt_lt_zero_iff_residue_ne_zero
-    (meromorphicNFOn_primeRemainderTransform d q (mem_univ s)).meromorphicAt
-    (neg_one_le_meromorphicOrderAt_primeRemainderTransform d q h₀),
-    residue_eq_sum_order_of_twists_ne_zero d q h₀ ht,
-    div_ne_zero_iff, and_iff_left (mul_ne_zero (mul_ne_zero hφ h₀) (sub_ne_zero.mpr h₁.symm)),
-    Nat.cast_ne_zero]
-  simp only [ne_eq, Finset.sum_eq_zero_iff_of_nonneg (fun _ _ ↦ Nat.zero_le _), Finset.mem_univ,
-    true_implies, not_forall]
+  have htw : ∑ ψ : DirichletCharacter ℂ q,
+      analyticOrderNatAt (quadraticTwist d ψ).entireLFunction s = 0 :=
+    Finset.sum_eq_zero fun ψ _ ↦ by
+      rw [analyticOrderNatAt, ((quadraticTwist d ψ).analyticAt_entireLFunction s)
+        |>.analyticOrderAt_eq_zero.mpr (ht ψ), ENat.toNat_zero]
+  rw [← not_le, (meromorphicNFOn_primeRemainderTransform d q (mem_univ s))
+    |>.meromorphicOrderAt_nonneg_iff_analyticAt, analyticAt_primeRemainderTransform_iff d q h₀,
+    htw, Finset.sum_eq_zero_iff_of_nonneg (fun _ _ ↦ Nat.zero_le _)]
+  simp only [Finset.mem_univ, true_implies, not_forall]
   refine exists_congr fun ψ ↦ ?_
   rw [analyticOrderNatAt, ENat.toNat_eq_zero,
     or_iff_left (ψ.analyticOrderAt_entireLFunction_ne_top s),
@@ -247,6 +270,47 @@ theorem re_residue_primeRemainderTransform_pos {σ : ℝ} (hσ : 0 < σ)
       push_cast
       rfl
 
+/-- The last step of the one-sided and two-sided transform theorems below: the conclusions of
+Landau's theorem for `u ↦ exp u * R_q(exp u)` on `Re z > β`, the transform being already in
+normal form, give analyticity at `s` and the Laplace integral of `u ↦ R_q(exp u)` at `s - 1`. -/
+private theorem analyticAt_and_hasLaplace_of_toMeromorphicNFOn {β : ℝ} {s : ℂ} (hs : β < s.re)
+    (hord : ∀ z : ℂ, β < z.re → 0 ≤ meromorphicOrderAt (primeRemainderTransform d q) z)
+    (hLap : ∀ z : ℂ, β < z.re →
+      HasLaplace (fun u : ℝ ↦ ((Real.exp u * primeRemainder d q (Real.exp u) : ℝ) : ℂ)) z
+        (toMeromorphicNFOn (primeRemainderTransform d q) {z | β < z.re} z)) :
+    AnalyticAt ℂ (primeRemainderTransform d q) s ∧
+      HasLaplace (fun u : ℝ ↦ (primeRemainder d q (Real.exp u) : ℂ)) (s - 1)
+        (primeRemainderTransform d q s) := by
+  have hF : MeromorphicNFOn (primeRemainderTransform d q) {z | β < z.re} :=
+    fun z _ ↦ meromorphicNFOn_primeRemainderTransform d q (mem_univ z)
+  rw [toMeromorphicNFOn_eq_self.mpr hF] at hLap
+  exact ⟨(hF hs).meromorphicOrderAt_nonneg_iff_analyticAt.mp (hord s hs),
+    hasLaplace_ofReal_exp_mul_iff.mp (hLap s hs)⟩
+
+/-- If `|R_q(x)| ≤ C x^(β - 1)` for all large `x`, for an odd prime `d` coprime to `q`, the
+continued transform of `R_q` is analytic at every `s` with `Re s > β`, and there it is the Laplace
+transform of `u ↦ R_q(exp u)` at `s - 1`. No condition on the twisted L-functions is needed. -/
+theorem analyticAt_and_hasLaplace_primeRemainderTransform_of_eventually_abs_le
+    (hd : d ≠ 2) (hc : q.Coprime d) {β C : ℝ}
+    (hR : ∀ᶠ x : ℝ in atTop, |primeRemainder d q x| ≤ C * x ^ (β - 1)) {s : ℂ} (hs : β < s.re) :
+    AnalyticAt ℂ (primeRemainderTransform d q) s ∧
+      HasLaplace (fun u : ℝ ↦ (primeRemainder d q (Real.exp u) : ℂ)) (s - 1)
+        (primeRemainderTransform d q s) := by
+  let F := primeRemainderTransform d q
+  -- The bound on `|R_q|` gives one on `|exp u * R_q(exp u)| = exp u * |R_q(exp u)|`.
+  obtain ⟨u₀, hbound⟩ :=
+    exists_ae_exp_mul_comp_exp_le_of_eventually_le_rpow (f := fun x ↦ |primeRemainder d q x|) hR
+  have hg : ∀ᵐ u ∂MeasureTheory.volume.restrict (Ioi u₀),
+      |Real.exp u * primeRemainder d q (Real.exp u)| ≤ C * Real.exp (β * u) :=
+    hbound.mono fun u hu ↦ by rwa [abs_mul, abs_of_pos (Real.exp_pos u)]
+  have hF : MeromorphicNFOn F {z | β < z.re} :=
+    fun z _ ↦ meromorphicNFOn_primeRemainderTransform d q (mem_univ z)
+  have hL (z : ℂ) (hz : 1 < z.re) :=
+    (hasLaplace_ofReal_exp_mul_iff (g := fun u ↦ primeRemainder d q (Real.exp u))).mpr
+      (hasLaplace_primeRemainderTransform d q hd hc hz)
+  obtain ⟨hord, hLap⟩ := hasLaplace_toMeromorphicNFOn_of_ae_abs_le_exp hg hF.meromorphicOn hL
+  exact analyticAt_and_hasLaplace_of_toMeromorphicNFOn d q hs hord hLap
+
 /-- An eventual bound `R_q(x) ≤ C * x ^ (β - 1)` and nonvanishing of the twisted
 L-functions on the real interval `(β, 1)` ensure that the continued transform is analytic
 on `Re s > β` and represented there by the absolutely convergent Laplace integral. -/
@@ -259,26 +323,12 @@ theorem analyticAt_and_hasLaplace_primeRemainderTransform_of_eventually_le
       HasLaplace (fun u : ℝ ↦ (primeRemainder d q (Real.exp u) : ℂ)) (s - 1)
         (primeRemainderTransform d q s) := by
   let F := primeRemainderTransform d q
-  let g := fun u : ℝ ↦ Real.exp u * primeRemainder d q (Real.exp u)
-  obtain ⟨u₀, hbound⟩ := exists_ae_le_exp_of_eventually_le_rpow hR
-  have hg : ∀ᵐ u ∂MeasureTheory.volume.restrict (Ioi u₀), g u ≤ C * Real.exp (β * u) := by
-    filter_upwards [hbound] with u hu
-    calc
-      g u ≤ Real.exp u * (C * Real.exp ((β - 1) * u)) :=
-        mul_le_mul_of_nonneg_left hu (Real.exp_nonneg u)
-      _ = C * Real.exp (β * u) := by
-        rw [mul_left_comm, ← Real.exp_add]
-        congr 2
-        ring
+  obtain ⟨u₀, hg⟩ := exists_ae_exp_mul_comp_exp_le_of_eventually_le_rpow hR
   have hF : MeromorphicNFOn F {z | β < z.re} :=
     fun z _ ↦ meromorphicNFOn_primeRemainderTransform d q (mem_univ z)
-  have hshift (z : ℂ) : HasLaplace (fun u ↦ (g u : ℂ)) z (F z) ↔
-      HasLaplace (fun u ↦ (primeRemainder d q (Real.exp u) : ℂ)) (z - 1) (F z) := by
-    simpa only [g, one_mul, ofReal_mul, ofReal_exp, smul_eq_mul] using
-      (hasLaplace_cexp_mul_smul_iff (s := z) (w := 1) (z := F z)
-        (f := fun u ↦ (primeRemainder d q (Real.exp u) : ℂ)))
   have hL (z : ℂ) (hz : 1 < z.re) :=
-    (hshift z).mpr (hasLaplace_primeRemainderTransform d q hd hc hz)
+    (hasLaplace_ofReal_exp_mul_iff (g := fun u ↦ primeRemainder d q (Real.exp u))).mpr
+      (hasLaplace_primeRemainderTransform d q hd hc hz)
   have hsign (b : ℝ) (hb : b ∈ Ioc β 1) (hp : meromorphicOrderAt F (b : ℂ) < 0) :
       0 ≤ (meromorphicTrailingCoeffAt F (b : ℂ)).re := by
     have hb₁ : b < 1 := by
@@ -299,7 +349,6 @@ theorem analyticAt_and_hasLaplace_primeRemainderTransform_of_eventually_le
       simpa only [quadraticTwist_eq_legendreTwist, entireLFunction_legendreTwist _ d hd hc]
         using htwist b ⟨hb.1, hb₁⟩ ψ) hp).le
   obtain ⟨hord, hLap⟩ := hasLaplace_toMeromorphicNFOn_of_ae_le_exp hg hF.meromorphicOn hL hsign
-  rw [toMeromorphicNFOn_eq_self.mpr hF] at hLap
-  exact ⟨(hF hs).meromorphicOrderAt_nonneg_iff_analyticAt.mp (hord s hs), (hshift s).mp (hLap s hs)⟩
+  exact analyticAt_and_hasLaplace_of_toMeromorphicNFOn d q hs hord hLap
 
 end TauCeti.OneSidedBound

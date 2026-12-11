@@ -199,7 +199,7 @@ noncomputable def comapOfIso (T : SplitMaximalTorus R L r) (e : H ≅ L) :
     let ek : FiniteTypeCommHopfAlgCat.of k (CommHopfAlgCat.baseChange (K := k) H) ≅
         FiniteTypeCommHopfAlgCat.of k (CommHopfAlgCat.baseChange (K := k) L) :=
       ObjectProperty.isoMk _ ((CommHopfAlgCat.baseChangeFunctor (K := k)).mapIso e)
-    rw [hker, CommHopfAlgCat.baseChangeHopfIdeal_comapOfIso]
+    rw [hker, CommHopfAlgCat.baseChangeHopfIdeal_comapOfSurjective]
     exact (T.isMaximalTorus_geometricFiber k).comapOfIso ek
 
 /-- The transported torus has coordinate map `e.hom ≫ T.coordinateMap`. -/
@@ -212,7 +212,7 @@ theorem comapOfIso_coordinateMap (T : SplitMaximalTorus R L r) (e : H ≅ L) :
 underlying the isomorphism. -/
 theorem hom_comapOfIso_coordinateMap (T : SplitMaximalTorus R L r) (e : H ≅ L) :
     (T.comapOfIso e).coordinateMap.hom =
-      T.coordinateMap.hom.comp (CommHopfAlgCat.ofIso e : H →ₐc[R] L) := by
+      T.coordinateMap.hom.comp (CommHopfAlgCat.ofIso e).toBialgHom := by
   rw [comapOfIso_coordinateMap, CommHopfAlgCat.hom_comp, CommHopfAlgCat.coe_ofIso]
 
 /-- The defining ideal of the transported torus is the pullback of the original defining ideal

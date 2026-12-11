@@ -25,7 +25,10 @@ Finally, it chooses a dyadic scale `2ᵏ` comparable to a given length: for `ρ,
 an integer `k` with `4 · 2ᵏ n ≤ ρ < 8 · 2ᵏ n`. Covering arguments with dyadic cubes use it to fit
 a cube of side `2ᵏ` and diameter `2ᵏ √d` into a ball of radius `ρ`, with `n = √d`. A bound
 `a ^ (2 ^ j) ≤ m * R ^ (2 ^ j)` for every `j` forces `a ≤ R`, since the constant `m` is eventually
-dominated by the powers of `a / R`.
+dominated by the powers of `a / R`. Likewise, for `r > 1` a nonnegative `u` whose multiples
+`r ^ n * u` stay bounded is `0`. For `0 < a < 1` the half-open intervals `[a ^ (n + 1), a ^ n)`
+partition `(0, 1)`; for `a = 1 / 2` this splits integrals over `(0, 1)` into dyadic pieces.
+Similarly, for `s > 1` the intervals `(t / s ^ (k + 1), t / s ^ k]` cover `(0, t]`.
 
 In an Archimedean linearly ordered commutative ring, a quotient `a / b` is determined by how the
 integer multiples of `a` and `b` compare, which identifies two quotients from such comparisons
@@ -43,6 +46,8 @@ lines, and that the inverse of a positive twist lift twists negatively.
   threshold exceeds it by at most `q`.
 * `TauCeti.exists_pos_nat_mul_inv_lt`: for `0 < c` there is `n > 0` with `L * n⁻¹ < c`.
 * `TauCeti.exists_div_pow_lt`: for `1 < r` and `0 < ε` there is `m` with `w / r ^ m < ε`.
+* `TauCeti.eq_zero_of_forall_pow_mul_le`: for `1 < r`, a nonnegative `u` with `r ^ n * u`
+  bounded above for every `n` is `0`.
 * `TauCeti.exists_div_pow_lt_and_forall_mul_pow_lt_one`: for `1 < r`, `s < r` and `0 < p`
   there is `M > 0` with `s / r ^ M < p` and `s / r ^ M * r ^ k < 1` for all `k < M`.
 * `TauCeti.exists_nat_ge_and_div_le`: for `0 < δ` and `n₀ : ℕ` there are `n ≥ n₀` and `N > 0`
@@ -51,6 +56,10 @@ lines, and that the inverse of a positive twist lift twists negatively.
   `4 · 2ᵏ n ≤ ρ < 8 · 2ᵏ n`.
 * `TauCeti.le_of_forall_pow_two_pow_le`: if `a ^ (2 ^ j) ≤ m * R ^ (2 ^ j)` for every `j` and
   `0 < R`, then `a ≤ R`.
+* `TauCeti.iUnion_Ico_pow_succ_pow`: for `0 < a < 1` the intervals `[a ^ (n + 1), a ^ n)`
+  partition `(0, 1)`.
+* `TauCeti.iUnion_Ioc_div_pow_succ_div_pow`: for `s > 1` the intervals
+  `(t / s ^ (k + 1), t / s ^ k]` cover `(0, t]`.
 * `TauCeti.mul_eq_mul_of_forall_intCast_mul_le_iff`: if `p * a ≤ q * b ↔ p * c ≤ q * d` for all
   integers `p` and `q`, then `c * b = d * a`.
 * `TauCeti.exists_lt_zsmul`: in an Archimedean linearly ordered additive group, the integer
@@ -113,6 +122,14 @@ theorem exists_div_pow_lt [ExistsAddOfLE K] (w : K) {r ε : K} (hr : 1 < r) (hε
   rw [div_lt_iff₀ (pow_pos (zero_lt_one.trans hr) m), ← div_lt_iff₀' hε]
   exact hm
 
+/-- A nonnegative `u` whose multiples `r ^ n * u` by the powers of some `r > 1` are bounded above
+is `0`. -/
+theorem eq_zero_of_forall_pow_mul_le [ExistsAddOfLE K] {r u δ : K} (hr : 1 < r) (hu : 0 ≤ u)
+    (h : ∀ n : ℕ, r ^ n * u ≤ δ) : u = 0 := by
+  by_contra hu'
+  obtain ⟨n, hn⟩ := pow_unbounded_of_one_lt (δ / u) hr
+  exact (h n).not_gt ((div_lt_iff₀ (hu.lt_of_ne (Ne.symm hu'))).1 hn)
+
 /-- For any `L` and `c > 0` there is a positive integer `n` with `L * n⁻¹ < c`. -/
 theorem exists_pos_nat_mul_inv_lt (L : K) {c : K} (hc : 0 < c) :
     ∃ n : ℕ, 0 < n ∧ L * (n : K)⁻¹ < c := by
@@ -156,6 +173,43 @@ theorem le_of_forall_pow_two_pow_le {a R m : L} (hR : 0 < R)
   have := h n
   rw [← div_le_iff₀ (pow_pos hR _), ← div_pow] at this
   linarith
+
+/-- For `0 < a < 1`, the half-open intervals `[a ^ (n + 1), a ^ n)`, `n ∈ ℕ`, cover `(0, 1)`
+exactly. -/
+theorem iUnion_Ico_pow_succ_pow {a : L} (ha₀ : 0 < a) (ha₁ : a < 1) :
+    ⋃ n : ℕ, Set.Ico (a ^ (n + 1)) (a ^ n) = Set.Ioo 0 1 := by
+  ext t
+  simp only [Set.mem_iUnion, Set.mem_Ico, Set.mem_Ioo]
+  constructor
+  · rintro ⟨n, hn₁, hn₂⟩
+    exact ⟨(pow_pos ha₀ _).trans_le hn₁, hn₂.trans_le (pow_le_one₀ ha₀.le ha₁.le)⟩
+  · rintro ⟨ht₀, ht₁⟩
+    obtain ⟨n, hn₁, hn₂⟩ := exists_nat_pow_near_of_lt_one ht₀ ht₁.le ha₀ ha₁
+    rcases hn₂.lt_or_eq with hn₂ | rfl
+    · exact ⟨n, hn₁.le, hn₂⟩
+    · -- `t = a ^ n` with `n ≠ 0` lies at the left end of the `(n - 1)`-th interval
+      obtain ⟨m, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero (n := n) (by rintro rfl; simp at ht₁)
+      exact ⟨m, le_rfl, pow_lt_pow_right_of_lt_one₀ ha₀ ha₁ m.lt_succ_self⟩
+
+/-- For `s > 1`, the half-open intervals `(t / s ^ (k + 1), t / s ^ k]`, `k ∈ ℕ`, cover `(0, t]`
+exactly. For `t ≤ 0` both sides are empty. -/
+theorem iUnion_Ioc_div_pow_succ_div_pow {s : L} (hs : 1 < s) (t : L) :
+    ⋃ k : ℕ, Set.Ioc (t / s ^ (k + 1)) (t / s ^ k) = Set.Ioc 0 t := by
+  have hs₀ : 0 < s := zero_lt_one.trans hs
+  refine Set.Subset.antisymm (Set.iUnion_subset fun k u ⟨hu, hu'⟩ ↦ ?_) fun u ⟨hu, hut⟩ ↦ ?_
+  · -- A nonempty interval forces `0 < t`, since `t / s ^ (k + 1) ≥ t / s ^ k` when `t ≤ 0`.
+    have ht : 0 < t := by
+      by_contra! ht
+      have hneg : t / s ^ k ≤ 0 := div_nonpos_of_nonpos_of_nonneg ht (pow_pos hs₀ k).le
+      have hle : t / s ^ k ≤ t / s ^ (k + 1) := by
+        rw [pow_succ, ← div_div, le_div_iff₀ hs₀]
+        nlinarith
+      exact (hu.trans_le hu').not_ge hle
+    exact ⟨(div_pos ht (pow_pos hs₀ _)).trans hu, hu'.trans (div_le_self ht.le (one_le_pow₀ hs.le))⟩
+  · obtain ⟨k, hk, hk'⟩ := exists_nat_pow_near ((one_le_div hu).2 hut) hs
+    refine Set.mem_iUnion.2 ⟨k, ?_, ?_⟩
+    · rwa [div_lt_iff₀ (pow_pos hs₀ _), ← div_lt_iff₀' hu]
+    · rwa [le_div_iff₀ (pow_pos hs₀ _), ← le_div_iff₀' hu]
 
 end Field
 

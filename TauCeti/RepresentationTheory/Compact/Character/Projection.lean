@@ -154,13 +154,15 @@ theorem integratedOperator_star_character_eq_zero
   refine SeparatingDual.eq_zero_of_forall_dual_eq_zero (R := 𝕜) fun ℓ ↦ ?_
   have hterm (i : Fin (Module.finrank 𝕜 V)) :
       ∫ g, matrixCoeff π' hπ' (b i) (b i) g * ℓ (ρ g v) ∂haarProb G = 0 := by
-    have hzero : averageOperator ρ hρ π' hπ' (ℓ.smulRight (b i)) v = 0 := by
+    have hρs : ∀ w, Continuous fun g ↦ ρ g w := fun _ ↦ hρ.clm_apply continuous_const
+    have hπs' : ∀ v, Continuous fun g ↦ π' g v := fun _ ↦ hπ'.clm_apply continuous_const
+    have hzero : averageOperator ρ hρs π' hπs' (ℓ.smulRight (b i)) v = 0 := by
       have h := congr($(hdistinct (((π.congrEquiv f).symm.toContIntertwiningMap).comp
-        (averageIntertwiner ρ hρ π' hπ' (ℓ.smulRight (b i))))) v)
+        (averageIntertwiner ρ hρs π' hπs' (ℓ.smulRight (b i))))) v)
       simpa using h
     have h := congrArg (fun x ↦ ⟪b i, x⟫_𝕜) hzero
     simp only [inner_zero_right] at h
-    rw [inner_averageOperator_of_isUnitary ρ hρ π' hπ' hunitary _ v (b i)] at h
+    rw [inner_averageOperator_of_isUnitary ρ hρs π' hπs' hunitary _ v (b i)] at h
     refine Eq.trans (integral_congr_ae (Filter.Eventually.of_forall fun g ↦ ?_)) h
     -- `integral_congr_ae` leaves the two integrands applied but unreduced.
     beta_reduce

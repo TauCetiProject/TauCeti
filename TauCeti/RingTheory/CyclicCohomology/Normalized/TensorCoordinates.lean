@@ -107,7 +107,7 @@ private theorem fromCoordinates_tmul {n : ℕ} (a : A) (m : Fin n → A) :
       (a ⊗ₜ[R] tprod R (fun i ↦ (Submodule.span R {(1 : A)}).mkQ (m i))) =
       tensor R A n (Fin.cons a m) := by
   simp only [fromCoordinates, TensorProduct.lift.tmul, LinearMap.comp_apply,
-    LinearEquiv.coe_coe, PiTensorProduct.lift.tprod, quotientTensor_mkQ]
+    LinearEquiv.coe_toLinearMap, PiTensorProduct.lift.tprod, quotientTensor_mkQ]
 
 /-- Normalized Hochschild chains are tensors with the noninitial factors divided by the
 span of the unit. The zeroth factor is not divided out. -/

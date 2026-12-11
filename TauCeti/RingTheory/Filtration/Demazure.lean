@@ -16,7 +16,7 @@ public import TauCeti.RingTheory.Grassmannian.SMulTop
 import Mathlib.Data.Nat.Count
 import Mathlib.RingTheory.Ideal.Colon
 import TauCeti.Algebra.Module.DiscreteValuationRing.ElementaryDivisors
-import TauCeti.Algebra.Module.Submodule.Quotient
+import TauCeti.Algebra.Module.Submodule.Quotient.Basic
 import TauCeti.Algebra.Order.BigOperators.Sum.Min
 import TauCeti.Combinatorics.Enumerative.GaleRyser
 import TauCeti.Combinatorics.Enumerative.Partition.Conjugate
@@ -673,8 +673,7 @@ length of `M`. -/
 theorem sum_eq (F : (maximalIdeal A).DemazureFiltration μ M)
     (f : M ≃ₗ[A] ∀ l, A ⧸ maximalIdeal A ^ ν l) : ∑ j, μ j = ∑ l, ν l := by
   have h := F.length_eq_sum
-  rw [f.length_eq, Module.length_pi_of_fintype] at h
-  simp only [_root_.IsDiscreteValuationRing.length_quotient_pow_maximalIdeal] at h
+  rw [f.length_eq, TauCeti.IsDiscreteValuationRing.length_pi_quotient_pow_maximalIdeal] at h
   exact_mod_cast h.symm
 
 /-- For `M ≃ ∏ l, A ⧸ 𝔪 ^ ν l` and finite sets `S l ⊆ ℕ`, the `𝔪`-filtration of `M` whose

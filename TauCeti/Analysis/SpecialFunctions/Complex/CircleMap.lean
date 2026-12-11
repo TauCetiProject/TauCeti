@@ -9,6 +9,7 @@ public import Mathlib.Analysis.SpecialFunctions.Complex.CircleMap
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
+import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.MeasureTheory.Integral.CircleIntegral
 
 /-!
@@ -17,6 +18,7 @@ import Mathlib.MeasureTheory.Integral.CircleIntegral
 ## Main results
 
 * `TauCeti.circleMap_zero_one`: the unit circle about `0` is `θ ↦ e^{iθ}`.
+* `TauCeti.circleMap_neg_pi`: a circle takes the same value at the angles `-π` and `π`.
 * `TauCeti.norm_circleMap_sub_center`: the circle of radius `R ≥ 0` about `c` has distance `R`
   from `c`.
 * `TauCeti.one_sub_mul_circleMap_ne_zero`: a scaled circle subtracted from `1` avoids zero
@@ -25,6 +27,7 @@ import Mathlib.MeasureTheory.Integral.CircleIntegral
   `c`, so every point `w` is `circleMap c ‖w - c‖ (arg (w - c))`.
 * `TauCeti.hasDerivAt_circleMap_radius`: along the ray at angle `θ`, the radius derivative of
   `circleMap c R θ` is `e^{iθ}`.
+* `TauCeti.deriv_deriv_circleMap`: the second derivative of `circleMap c R` is `θ ↦ -R e^{iθ}`.
 * `TauCeti.circleMap_mem_setOf_le_norm_sub_le`: a circle of radius `r ∈ [a, b]`, `0 ≤ a`, about
   `z₀` lies in the closed annulus `a ≤ |z - z₀| ≤ b`.
 * `TauCeti.circleMap_mem_closedBall_diff_ball`: the same inclusion, with the annulus written as
@@ -46,8 +49,14 @@ import Mathlib.MeasureTheory.Integral.CircleIntegral
 * `TauCeti.hasDerivAt_circleMap_div`: the circle of radius `R` parametrized by arclength,
   `s ↦ c + R e^{i s / R}`, has unit velocity `e^{i s / R} i`.
 * `TauCeti.contDiff_circleMap_zpow`: the integer powers `θ ↦ (R e^{iθ}) ^ k` are smooth.
+* `AnalyticOnNhd.contDiff_comp_circleMap`: a function complex analytic near a circle is smooth along
+  its angle parametrization.
 * `ContinuousOn.continuous_uncurry_circleMap`: a function jointly continuous on a product of two
   circles pulls back along the two angle parametrizations to a continuous function on `ℝ × ℝ`.
+* `TauCeti.norm_circleMap_sub_mul_norm_circleMap_sub_conj`: the distances from `e^{iθ}` to
+  `e^{iφ}` and to `e^{-iφ}` multiply to `2 |cos φ - cos θ|`.
+* `Real.log_abs_cos_sub_cos_eq`: hence, off the angles with `cos θ = cos φ`, `log |cos φ - cos θ|`
+  is a sum of logarithmic distances on the unit circle, minus `log 2`.
 -/
 
 public section
@@ -60,6 +69,10 @@ open scoped Real
 /-- The unit circle about `0` is `θ ↦ e^{iθ}`. -/
 theorem circleMap_zero_one (θ : ℝ) : circleMap 0 1 θ = exp (θ * I) := by
   rw [circleMap_zero, ofReal_one, one_mul]
+
+/-- A circle takes the same value at the angles `-π` and `π`, so it closes up over `[-π, π]`. -/
+theorem circleMap_neg_pi (c : ℂ) (R : ℝ) : circleMap c R (-π) = circleMap c R π := by
+  rw [← periodic_circleMap c R (-π), show -π + 2 * π = π by ring]
 
 /-- The circle of radius `R ≥ 0` about `c` has distance `R` from `c`. -/
 theorem norm_circleMap_sub_center (c : ℂ) {R : ℝ} (hR : 0 ≤ R) (θ : ℝ) :
@@ -94,6 +107,15 @@ theorem hasDerivAt_circleMap_radius (c : ℂ) (R θ : ℝ) :
   rw [hfun]
   simpa only [ofReal_one, one_mul] using
     ((hasDerivAt_id' R).ofReal_comp.mul_const (exp (θ * I))).const_add c
+
+/-- The second derivative of `circleMap c R` is `θ ↦ -R e^{iθ}`. -/
+@[simp]
+theorem deriv_deriv_circleMap (c : ℂ) (R : ℝ) :
+    deriv (deriv (circleMap c R)) = fun θ ↦ -circleMap 0 R θ := by
+  have h : deriv (circleMap c R) = fun θ ↦ circleMap 0 R θ * I := funext (deriv_circleMap c R)
+  funext θ
+  rw [h, deriv_mul_const (differentiable_circleMap 0 R θ), deriv_circleMap, mul_assoc, I_mul_I,
+    mul_neg_one]
 
 /-- A circle of radius `r ∈ [a, b]` about `z₀`, with `0 ≤ a`, lies in the closed annulus
 `a ≤ |z - z₀| ≤ b`. -/
@@ -189,6 +211,21 @@ theorem contDiff_circleMap_zpow (R : ℝ) (k : ℤ) {n : WithTop ℕ∞} :
 
 end TauCeti
 
+namespace AnalyticOnNhd
+
+open Metric
+
+/-- A function complex analytic on a neighbourhood of the circle `|z - c| = |R|` is smooth along
+its angle parametrization `θ ↦ c + R e^{iθ}`. -/
+theorem contDiff_comp_circleMap {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
+    [CompleteSpace E] {k : ℂ → E} {c : ℂ} {R : ℝ} (hk : AnalyticOnNhd ℂ k (sphere c |R|))
+    {n : WithTop ℕ∞} : ContDiff ℝ n (k ∘ circleMap c R) :=
+  contDiff_iff_contDiffAt.2 fun θ ↦
+    ((hk _ (circleMap_mem_sphere' c R θ)).contDiffAt.restrict_scalars ℝ).comp θ
+      (contDiff_circleMap c R).contDiffAt
+
+end AnalyticOnNhd
+
 namespace ContinuousOn
 
 open Metric
@@ -203,3 +240,51 @@ theorem continuous_uncurry_circleMap {X : Type*} [TopologicalSpace X] {F : ℂ �
     (by fun_prop) fun p ↦ ⟨circleMap_mem_sphere' c R p.1, circleMap_mem_sphere' c' R' p.2⟩
 
 end ContinuousOn
+
+namespace TauCeti
+
+open ComplexConjugate
+
+/-- **The chord product of a conjugate pair.** The distances from `e^{iθ}` to `e^{iφ}` and to
+`e^{-iφ}` multiply to `2 |cos φ - cos θ|`. -/
+theorem norm_circleMap_sub_mul_norm_circleMap_sub_conj (θ φ : ℝ) :
+    ‖circleMap 0 1 θ - circleMap 0 1 φ‖ * ‖circleMap 0 1 θ - conj (circleMap 0 1 φ)‖ =
+      2 * |Real.cos φ - Real.cos θ| := by
+  -- Compare squares: by the law of cosines `norm_circleMap_sub_circleMap_sq`, the squared
+  -- product is `(2 - 2 cos (θ - φ)) (2 - 2 cos (θ + φ))`; expand it in `cos θ` and `cos φ`.
+  refine (sq_eq_sq₀ (by positivity) (by positivity)).1 ?_
+  calc (‖circleMap 0 1 θ - circleMap 0 1 φ‖ * ‖circleMap 0 1 θ - conj (circleMap 0 1 φ)‖) ^ 2
+      = (2 - 2 * Real.cos (θ - φ)) * (2 - 2 * Real.cos (θ + φ)) := by
+        rw [conj_circleMap_zero, mul_pow, norm_circleMap_sub_circleMap_sq,
+          norm_circleMap_sub_circleMap_sq, sub_neg_eq_add]
+        ring
+    _ = 4 * ((1 - Real.cos θ * Real.cos φ) ^ 2 - Real.sin θ ^ 2 * Real.sin φ ^ 2) := by
+        rw [Real.cos_sub, Real.cos_add]
+        ring
+    _ = (2 * |Real.cos φ - Real.cos θ|) ^ 2 := by
+        rw [Real.sin_sq, Real.sin_sq, mul_pow, sq_abs]
+        ring
+
+end TauCeti
+
+namespace Real
+
+open ComplexConjugate
+
+/-- Off the angles with the same cosine, `log |cos φ - cos θ|` is the sum of the logarithmic
+distances from `e^{iθ}` to `e^{iφ}` and to `e^{-iφ}`, minus `log 2`: the logarithm of
+`TauCeti.norm_circleMap_sub_mul_norm_circleMap_sub_conj`. -/
+theorem log_abs_cos_sub_cos_eq {φ θ : ℝ} (h : cos θ ≠ cos φ) :
+    log |cos φ - cos θ| =
+      log ‖circleMap 0 1 θ - circleMap 0 1 φ‖ +
+        log ‖circleMap 0 1 θ - conj (circleMap 0 1 φ)‖ - log 2 := by
+  have hpq := TauCeti.norm_circleMap_sub_mul_norm_circleMap_sub_conj θ φ
+  have hpq0 : ‖circleMap 0 1 θ - circleMap 0 1 φ‖ *
+      ‖circleMap 0 1 θ - conj (circleMap 0 1 φ)‖ ≠ 0 := by
+    rw [hpq]
+    exact mul_ne_zero two_ne_zero (abs_ne_zero.2 (sub_ne_zero.2 h.symm))
+  rw [← log_mul (left_ne_zero_of_mul hpq0) (right_ne_zero_of_mul hpq0), hpq,
+    log_mul two_ne_zero (abs_ne_zero.2 (sub_ne_zero.2 h.symm))]
+  ring
+
+end Real

@@ -39,9 +39,11 @@ itself a quotient covering map for any group.
   `H ≤ π₁(X, x₀)` is a covering space of `X`.
 * `TauCeti.UniversalCover.instT2SpaceSubgroupQuotient`: a subgroup cover of a Hausdorff base
   is Hausdorff.
+* `TauCeti.UniversalCover.monodromy_subgroupQuotientProj_mk`: monodromy along a path class `γ`
+  sends the class of `[q]` to the class of `[q · γ]`.
 * `TauCeti.UniversalCover.subgroupCover`: the same cover, bundled as a connected covering space.
 * `TauCeti.UniversalCover.subgroupCoverBasepointFiber`: its distinguished fibre point.
-* `TauCeti.UniversalCover.subgroupQuotientTopHomeomorph`: the cover associated to the whole
+* `TauCeti.UniversalCover.subgroupQuotientHomeomorphOfEqTop`: the cover associated to the whole
   fundamental group is `X` itself.
 
 ## References
@@ -189,16 +191,42 @@ theorem subgroupCoverFiberEquivSubgroupQuotient_apply_monodromy
   have hmonodromy := IsCoveringMap.fiberMap_monodromy
     (subgroupCover x₀ H).isCoveringMap_proj
     (isCoveringMap_subgroupQuotientProj x₀ H)
-    (subgroupCoverTotalSpaceHomeomorph x₀ H)
+    (subgroupCoverTotalSpaceHomeomorph x₀ H).toContinuousMap
     (funext (subgroupQuotientProj_subgroupCoverTotalSpaceHomeomorph x₀ H)) g.toPath e
   have hfiberMap (e' : ⇑(subgroupCover x₀ H).proj ⁻¹' {x₀}) :
-      Function.fiberMap (subgroupCoverTotalSpaceHomeomorph x₀ H : C(_, _))
+      Function.fiberMap (subgroupCoverTotalSpaceHomeomorph x₀ H).toContinuousMap
           (funext (subgroupQuotientProj_subgroupCoverTotalSpaceHomeomorph x₀ H)) x₀ e' =
         subgroupCoverFiberEquivSubgroupQuotient x₀ H e' := by
     apply Subtype.ext
     rw [Function.fiberMap_apply_coe]
     exact (subgroupCoverFiberEquivSubgroupQuotient_apply_coe x₀ H e').symm
   simpa only [hfiberMap] using hmonodromy
+
+/-- **Monodromy of the cover attached to a subgroup.** Transporting the class of `[q]`, for a path
+class `q` from `x₀` to `x`, along a path class `γ` from `x` to `y` gives the class of the
+concatenation `[q · γ]`. -/
+theorem monodromy_subgroupQuotientProj_mk [LocallyPathConnectedSpace X]
+    [SemilocallySimplyConnectedSpace X] (x₀ : X) (H : Subgroup (FundamentalGroup X x₀)) {x y : X}
+    (q : Path.Homotopic.Quotient x₀ x) (γ : Path.Homotopic.Quotient x y) :
+    ((isCoveringMap_subgroupQuotientProj x₀ H).monodromy γ
+        ⟨Quotient.mk'' (mk x q), subgroupQuotientProj_mk x₀ H _⟩ : SubgroupQuotient x₀ H) =
+      Quotient.mk'' (mk y (q.trans γ)) := by
+  -- The quotient map from the universal cover is a map of covers over `X`.
+  let f : C(UniversalCover x₀, SubgroupQuotient x₀ H) :=
+    ⟨subgroupQuotientMap x₀ H,
+      (isQuotientCoveringMap_subgroupQuotientMap x₀ H).isCoveringMap.continuous⟩
+  have hf : subgroupQuotientProj x₀ H ∘ f = proj :=
+    subgroupQuotientProj_comp_subgroupQuotientMap x₀ H
+  -- So it intertwines their monodromies.
+  have h := IsCoveringMap.fiberMap_monodromy (isCoveringMap x₀)
+    (isCoveringMap_subgroupQuotientProj x₀ H) f hf γ ⟨mk x q, rfl⟩
+  have hx : Function.fiberMap f hf x ⟨mk x q, rfl⟩ =
+      ⟨(Quotient.mk'' (mk x q) : SubgroupQuotient x₀ H), subgroupQuotientProj_mk x₀ H _⟩ :=
+    Subtype.ext ((Function.fiberMap_apply_coe _ _ x _).trans (subgroupQuotientMap_apply x₀ H _))
+  rw [hx] at h
+  -- On the universal cover, monodromy appends the path.
+  rw [← h, Function.fiberMap_apply_coe, monodromy_mk]
+  exact subgroupQuotientMap_apply x₀ H _
 
 /-- The distinguished point in the fibre over `x₀` of the cover associated to `H`. -/
 def subgroupCoverBasepointFiber [LocallyPathConnectedSpace X]
@@ -218,20 +246,20 @@ theorem subgroupCoverFiberEquivSubgroupQuotient_apply_basepoint
   Equiv.apply_symm_apply _ _
 
 /-- **The cover associated to the whole fundamental group is `X` itself.** The comparison is the
-descended endpoint projection, so this cover is the trivial one-sheeted cover. -/
-def subgroupQuotientTopHomeomorph [LocallyPathConnectedSpace X] [PathConnectedSpace X]
-    [SemilocallySimplyConnectedSpace X] (x₀ : X) :
-    SubgroupQuotient x₀ (⊤ : Subgroup (FundamentalGroup X x₀)) ≃ₜ X :=
-  (Equiv.ofBijective (subgroupQuotientProj x₀ ⊤) ⟨subgroupQuotientProj_top_injective x₀,
-    subgroupQuotientProj_surjective x₀ ⊤⟩).toHomeomorphOfContinuousOpen
-      (continuous_subgroupQuotientProj x₀ ⊤)
-      (isCoveringMap_subgroupQuotientProj x₀ ⊤).isLocalHomeomorph.isOpenMap
+descended endpoint projection, so the cover associated to a subgroup equal to `⊤` is the trivial
+one-sheeted cover. -/
+def subgroupQuotientHomeomorphOfEqTop [LocallyPathConnectedSpace X] [PathConnectedSpace X]
+    [SemilocallySimplyConnectedSpace X] (x₀ : X) {H : Subgroup (FundamentalGroup X x₀)}
+    (hH : H = ⊤) : SubgroupQuotient x₀ H ≃ₜ X :=
+  (Equiv.ofBijective (subgroupQuotientProj x₀ H)
+    (subgroupQuotientProj_bijective_of_eq_top x₀ hH)).toHomeomorphOfContinuousOpen
+      (continuous_subgroupQuotientProj x₀ H)
+      (isCoveringMap_subgroupQuotientProj x₀ H).isLocalHomeomorph.isOpenMap
 
 @[simp]
-theorem coe_subgroupQuotientTopHomeomorph [LocallyPathConnectedSpace X] [PathConnectedSpace X]
-    [SemilocallySimplyConnectedSpace X] (x₀ : X) :
-    ⇑(subgroupQuotientTopHomeomorph x₀) =
-      subgroupQuotientProj x₀ (⊤ : Subgroup (FundamentalGroup X x₀)) :=
+theorem coe_subgroupQuotientHomeomorphOfEqTop [LocallyPathConnectedSpace X] [PathConnectedSpace X]
+    [SemilocallySimplyConnectedSpace X] (x₀ : X) {H : Subgroup (FundamentalGroup X x₀)}
+    (hH : H = ⊤) : ⇑(subgroupQuotientHomeomorphOfEqTop x₀ hH) = subgroupQuotientProj x₀ H :=
   (rfl)
 
 end TauCeti.UniversalCover

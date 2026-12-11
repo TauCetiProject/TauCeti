@@ -8,7 +8,9 @@ module
 public import Mathlib.Analysis.Fourier.ZMod
 public import Mathlib.NumberTheory.ZetaValues
 public import Mathlib.Analysis.SpecialFunctions.Complex.CircleAddChar
+public import Mathlib.NumberTheory.LSeries.ZMod
 import TauCeti.Analysis.Fourier.ZMod
+import TauCeti.NumberTheory.LSeries.HurwitzZeta.Values
 import TauCeti.NumberTheory.ZetaValues
 
 /-!
@@ -31,9 +33,16 @@ and sums each against `n⁻ᵏ` by the Fourier series of the periodized Bernoull
 Mathlib's `hasSum_one_div_pow_mul_fourier_mul_bernoulliFun`, as in the special case of Dirichlet
 characters, `DirichletCharacter.gaussSum_mul_tsum_inv_pow_eq_generalizedBernoulli`.
 
+The same values are values of `L`-functions at the negative integer `1 - k`: with
+`Ψ(j) = 𝓕Φ(-j) = ∑_{r mod N} Φ(r) e^{2πi r j / N}`,
+`∑_{n ∈ ℤ} Φ(n) n⁻ᵏ = (-2πi)ᵏ / ((k-1)! Nᵏ) L(Ψ, 1 - k)`. This is the form in which the constant
+terms of Eisenstein series are partial zeta values `L(δ_a, 1 - k) = ∑_{n ≡ a mod N} n^(k-1)`
+(continued analytically), where `δ_a` is the indicator function of `a`.
+
 ## Main results
 
 * `ZMod.hasSum_mul_zpow_neg_bernoulli`: the value of `∑_{n ∈ ℤ} Φ(n) n⁻ᵏ`.
+* `ZMod.hasSum_mul_zpow_neg_LFunction`: the same value as an `L`-value at `1 - k`.
 * `ZMod.exists_natCast_mul_tsum_div_mem`: the bounded denominators of these values.
 
 ## References
@@ -45,6 +54,22 @@ public section
 
 open Complex
 open scoped Real
+
+namespace TauCeti
+
+/-- The normalizing factor `(-1)ᵏ (k-1)! Nᵏ / (2πi)ᵏ` cancels the factor
+`(-2πi)ᵏ / ((k-1)! Nᵏ)` of `ZMod.hasSum_mul_zpow_neg_LFunction`. -/
+lemma neg_one_pow_mul_factorial_mul_pow_div_mul_eq_one {N : ℕ} [NeZero N] (k : ℕ) :
+    (-1) ^ k * (k - 1).factorial * (N : ℂ) ^ k / (2 * π * I) ^ k *
+      ((-2 * π * I) ^ k / ((k - 1).factorial * N ^ k)) = 1 := by
+  have hN : (N : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (NeZero.ne N)
+  have hπ : (2 * π * I : ℂ) ≠ 0 := by simp [Real.pi_ne_zero, I_ne_zero]
+  have hs : ((-1 : ℂ) ^ k) ^ 2 = 1 := by rw [← pow_mul, pow_mul', neg_one_sq, one_pow]
+  rw [show (-2 * π * I : ℂ) = -(2 * π * I) by ring, neg_pow (2 * π * I : ℂ)]
+  field_simp
+  rw [hs, one_mul, div_self (Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero _))]
+
+end TauCeti
 
 namespace ZMod
 
@@ -83,6 +108,57 @@ theorem hasSum_mul_zpow_neg_bernoulli (Φ : ZMod N → ℂ) {k : ℕ} (hk : 2 �
     refine Finset.sum_congr rfl fun j _ ↦ ?_
     rw [hB]
     field_simp
+
+/-- The `L`-function of `ZMod N`-periodic functions is linear in the function: scalars pull
+out. -/
+lemma LFunction_const_mul (c : ℂ) (Φ : ZMod N → ℂ) (s : ℂ) :
+    LFunction (fun j ↦ c * Φ j) s = c * LFunction Φ s := by
+  simp only [LFunction, Finset.mul_sum]
+  congr with j
+  ring
+
+/-- The Bernoulli polynomial at `r(-j) / N`, where `r(-j) ∈ {1, …, N}` is the representative of
+`-j` used by `LFunction_neg_nat`, is `(-1)ᵏ Bₖ(j / N)` with `0 ≤ j < N`, by
+`Bₖ(1 - x) = (-1)ᵏ Bₖ(x)`. -/
+private lemma bernoulli_eval_rep_neg (k : ℕ) (j : ZMod N) :
+    ((Polynomial.bernoulli k).map (algebraMap ℚ ℂ)).eval
+      (((if -j = 0 then N else (-j).val : ℕ) : ℂ) / N) =
+        (-1) ^ k * (((Polynomial.bernoulli k).eval ((j.val : ℚ) / N) : ℚ) : ℂ) := by
+  have hNq : (N : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (NeZero.ne N)
+  have h : ((if -j = 0 then N else (-j).val : ℕ) : ℚ) / N = 1 - j.val / N := by
+    rcases eq_or_ne j 0 with rfl | hj
+    · simp [hNq]
+    · simp only [neg_eq_zero, hj, ↓reduceIte, ZMod.neg_val, Nat.cast_sub (ZMod.val_lt j).le]
+      field_simp
+  have h' : (((if -j = 0 then N else (-j).val : ℕ) : ℂ) / N) =
+      algebraMap ℚ ℂ (((if -j = 0 then N else (-j).val : ℕ) : ℚ) / N) := by
+    simp only [eq_ratCast, Rat.cast_div, Rat.cast_natCast]
+  rw [h', Polynomial.eval_map, Polynomial.eval₂_at_apply, h, Polynomial.bernoulli_eval_one_sub]
+  simp
+
+/-- **The series of a periodic function against `n⁻ᵏ` as an `L`-value at `1 - k`.** For
+`Φ : ZMod N → ℂ` and `k ≥ 2`,
+`∑_{n ∈ ℤ} Φ(n) n⁻ᵏ = (-2πi)ᵏ / ((k-1)! Nᵏ) L(Ψ, 1 - k)`, where
+`Ψ(j) = 𝓕Φ(-j) = ∑_{r mod N} Φ(r) e^{2πi r j / N}` and `L(Ψ, s)` is the continuation of
+`∑_{n ≥ 1} Ψ(n) n⁻ˢ`. At `N = 1`, `Φ = 1` and `k = 4` this is `2 ζ(4) = (2π)⁴ / 6 · ζ(-3)`. -/
+theorem hasSum_mul_zpow_neg_LFunction (Φ : ZMod N → ℂ) {k : ℕ} (hk : 2 ≤ k) :
+    HasSum (fun n : ℤ ↦ Φ n * (n : ℂ) ^ (-(k : ℤ)))
+      ((-2 * π * I) ^ k / ((k - 1).factorial * N ^ k) *
+        LFunction (fun j ↦ 𝓕 Φ (-j)) (1 - k)) := by
+  rw [eq_inv_of_mul_eq_one_right (TauCeti.neg_one_pow_mul_factorial_mul_pow_div_mul_eq_one k)]
+  convert hasSum_mul_zpow_neg_bernoulli Φ hk using 1
+  obtain ⟨m, rfl⟩ : ∃ m, k = m + 1 := ⟨k - 1, by omega⟩
+  have hN : (N : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (NeZero.ne N)
+  have hπ : (2 * π * I : ℂ) ≠ 0 := by simp [Real.pi_ne_zero, I_ne_zero]
+  rw [show (1 : ℂ) - ((m + 1 : ℕ) : ℂ) = -(m : ℂ) by push_cast; ring, LFunction_neg_nat,
+    ← Equiv.sum_comp (Equiv.neg (ZMod N))]
+  simp only [Equiv.neg_apply, neg_neg, bernoulli_eval_rep_neg]
+  rw [Finset.mul_sum, Finset.mul_sum, Finset.mul_sum]
+  refine Finset.sum_congr rfl fun j _ ↦ ?_
+  rw [Nat.add_sub_cancel, Nat.factorial_succ]
+  push_cast
+  field_simp
+  ring
 
 /-- **Bounded denominators.** If a subring `R ⊆ ℂ` contains the `N`-th roots of unity, then for
 `k ≥ 2` there is a positive integer `D`, depending only on `N` and `k`, such that

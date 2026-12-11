@@ -105,9 +105,9 @@ theorem aeval_eq_zero_of_mem_aroots_of_aeval_eq_zero (g : End R M)
   let gS := Matrix.toLinAlgEquiv' A
   have hzS : gS.charpoly.IsRoot z := by
     have hr := (mem_roots ((g.charpoly_monic).map _).ne_zero).1 hz
-    have hgS : gS = Matrix.toLin' A := LinearMap.ext fun v ↦ by
-      simp only [gS, Matrix.toLinAlgEquiv'_apply, Matrix.toLin'_apply]
-    simpa only [hgS, Matrix.charpoly_toLin', A,
+    have hgS : gS = A.mulVecLin := LinearMap.ext fun v ↦ by
+      simp only [gS, Matrix.toLinAlgEquiv'_apply, Matrix.mulVecLin_apply]
+    simpa only [hgS, Matrix.charpoly_mulVecLin, A,
       Matrix.charpoly_map, charpoly_toMatrix] using hr
   have he := (End.hasEigenvalue_iff_isRoot_charpoly gS z).2 hzS
   obtain ⟨v, hv⟩ := he.exists_hasEigenvector

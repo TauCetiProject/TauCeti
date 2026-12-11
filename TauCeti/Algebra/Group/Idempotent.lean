@@ -11,14 +11,18 @@ public import Mathlib.Data.Set.Finite.Basic
 /-!
 # Idempotents
 
-An injective multiplicative map reflects idempotents (`IsIdempotentElem.map_iff`).
+An injective multiplicative map reflects idempotents (`IsIdempotentElem.map_iff`), and a pair of
+idempotents is an idempotent of the product (`IsIdempotentElem.prodMk`).
 
 If `b * a = 1` in a monoid, then `a * e * b` is idempotent whenever `e` is. In particular,
 conjugating an idempotent by a unit gives an idempotent, as does conjugating by a one-sided
 inverse pair such as `1 + N` and `1 - N` for a square-zero element `N` of a ring.
 
 In a semigroup, an element `s` commuting with an idempotent `p` gives the element `s * p` of the
-corner `p * M * p` (`IsIdempotentElem.mul_mul_mul_of_commute`).
+corner `p * M * p` (`IsIdempotentElem.mul_mul_mul_of_commute`), and `p * (s * p) = s * p`
+(`IsIdempotentElem.mul_mul_eq_mul_of_commute`). If `m * v = u`, `u * v = v` and `u` commutes with
+`v`, then `u` is idempotent (`IsIdempotentElem.of_mul_eq_of_mul_eq`); in a commutative semigroup,
+`u` and `v` are then determined by `m` and `u * m = m` (`TauCeti.eq_and_eq_of_mul_eq_of_mul_eq`).
 
 If the families `f` and `g` differ from a family of idempotents `e` at finitely many places, so does
 their product `f * g` (`Set.Finite.mul_ne_of_isIdempotentElem`).
@@ -37,6 +41,17 @@ theorem mul_mul_mul_of_commute (hp : IsIdempotentElem p) (hsp : Commute s p) :
     p * (s * p) * p = s * p := by
   simp only [mul_assoc, hsp.symm.left_comm, hp.eq]
 
+/-- If `s` commutes with an idempotent `p`, then `p * (s * p) = s * p`. -/
+theorem mul_mul_eq_mul_of_commute (hp : IsIdempotentElem p) (hsp : Commute s p) :
+    p * (s * p) = s * p := by
+  rw [← mul_assoc, ← hsp.eq, mul_assoc, hp.eq]
+
+/-- If `m * v = u`, `u * v = v` and `u` commutes with `v`, then `u` is idempotent. -/
+theorem of_mul_eq_of_mul_eq {m u v : M} (hmv : m * v = u) (huv : u * v = v) (h : Commute u v) :
+    IsIdempotentElem u := by
+  calc u * u = m * (v * u) := by rw [← mul_assoc, hmv]
+    _ = u := by rw [← h.eq, huv, hmv]
+
 end Semigroup
 
 variable {M : Type*} [Monoid M] {e a b : M}
@@ -52,6 +67,11 @@ theorem map_iff {M N F : Type*} [Mul M] [Mul N] [FunLike F M N] [MulHomClass F M
     (hf : Function.Injective f) {e : M} : IsIdempotentElem (f e) ↔ IsIdempotentElem e :=
   ⟨fun h ↦ hf (by rw [map_mul]; exact h.eq), fun h ↦ h.map f⟩
 
+/-- A pair of idempotents is an idempotent of the product. -/
+theorem prodMk {M N : Type*} [Mul M] [Mul N] {a : M} {b : N} (ha : IsIdempotentElem a)
+    (hb : IsIdempotentElem b) : IsIdempotentElem (a, b) :=
+  Prod.ext ha.eq hb.eq
+
 end IsIdempotentElem
 
 /-- If `f` and `g` differ from a family `e` of idempotents at finitely many places, so does
@@ -63,3 +83,27 @@ theorem Set.Finite.mul_ne_of_isIdempotentElem {ι : Type*} {A : ι → Type*} [�
     by_contra h
     simp only [Set.mem_union, Set.mem_ofPred_eq, not_or, not_not] at h
     exact hi (by rw [Pi.mul_apply, h.1, h.2, (he i).eq])
+
+namespace TauCeti
+
+section CommSemigroup
+
+variable {M : Type*} [CommSemigroup M] {m u v u' v' : M}
+
+/-- In a commutative semigroup, the elements `u` and `v` with `m * v = u`, `u * v = v` and
+`u * m = m` are determined by `m`: two such `u` absorb each other, and then
+`v = m * v' * v = m * v * v' = v'`. -/
+theorem eq_and_eq_of_mul_eq_of_mul_eq (hmv : m * v = u) (huv : u * v = v) (hum : u * m = m)
+    (hmv' : m * v' = u') (huv' : u' * v' = v') (hum' : u' * m = m) : u = u' ∧ v = v' := by
+  have h (u u' v' : M) (hmv' : m * v' = u') (hum : u * m = m) : u * u' = u' := by
+    rw [← hmv', ← mul_assoc, hum]
+  have hu : u = u' := by rw [← h u' u v hmv hum', mul_comm, h u u' v' hmv' hum]
+  subst hu
+  refine ⟨rfl, ?_⟩
+  calc v = m * v' * v := by rw [hmv', huv]
+    _ = m * v * v' := mul_right_comm _ _ _
+    _ = v' := by rw [hmv, huv']
+
+end CommSemigroup
+
+end TauCeti

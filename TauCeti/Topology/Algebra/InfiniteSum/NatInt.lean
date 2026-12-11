@@ -10,6 +10,9 @@ public import Mathlib.Data.ZMod.Basic
 public import Mathlib.Logic.Equiv.Fin.Basic
 public import Mathlib.Topology.Algebra.InfiniteSum.Ring
 public import TauCeti.Topology.Algebra.InfiniteSum.Constructions
+import Mathlib.Algebra.BigOperators.Group.Finset.Interval
+import Mathlib.Order.Filter.AtTopBot.Interval
+import TauCeti.Algebra.BigOperators.Finset.Range
 import TauCeti.Algebra.BigOperators.Intervals
 import TauCeti.Data.ZMod.FinEquiv
 
@@ -30,6 +33,9 @@ the two-sided partial sums `∑_{a < j ≤ b} f j`.
 * `TauCeti.hasSum_int_iff_natCast_sub`: reindex a family supported in `[-k, ∞)` by `n ↦ n - k`.
 * `TauCeti.hasSum_mul_zpow_natCast_sub_iff`: move an integer-power shift between the summands and
   their sum.
+* `TauCeti.hasSum_conditional_nat_iff`, `TauCeti.summable_conditional_nat_iff`: a sequence is
+  summable for `SummationFilter.conditional ℕ` exactly when its partial sums `∑_{n < N} f n`
+  converge, and its conditional sum is their limit.
 * `TauCeti.tsum_Ioi_eq_tsum_nat_add`: the tail `∑_{m > n} f m` is the sum of the family shifted
   by `n + 1`.
 * `Summable.tsum_Ioi_eq_add`: the tail `∑_{m > n} f m` splits off its first term `f (n + 1)`,
@@ -50,6 +56,13 @@ the two-sided partial sums `∑_{a < j ≤ b} f j`.
 * `Filter.Tendsto.sum_Ioc_prod_atBot_atTop`: if the partial sums `∑_{a < j ≤ 0} f j` and
   `∑_{0 < j ≤ b} f j` converge, then so do the two-sided partial sums `∑_{a < j ≤ b} f j`, as
   `a → -∞` and `b → ∞`, to the sum of the two limits.
+* `HasSum.tendsto_sum_nat_of_even_add_odd_of_tendsto_zero`: if the paired terms
+  `f (2 n) + f (2 n + 1)` sum to `a` and `f n → 0`, then the partial sums `∑_{k < N} f k` tend
+  to `a`; this is how a conditionally convergent series such as an alternating one is summed from
+  its pairs. It is adapted from `tendsto_of_tendsto_even_odd` in `DLMF/Gamma/RationalSeries.lean`
+  of B. Braams, `lean-DLMF`, <https://github.com/bjbraams/lean-DLMF>.
+* `Summable.hasSum_int_sub_sub_one`: a summable family of differences `g j - g (j - 1)` over `ℤ`
+  telescopes to the difference of the limits of `g` at `+∞` and `-∞`.
 -/
 
 public section
@@ -112,6 +125,21 @@ theorem _root_.Summable.tsum_int_eq_sum_zmod_tsum {E : Type*} [AddCommGroup E] [
   refine Finset.sum_congr rfl fun r _ ↦ ?_
   have hr : (ZMod.finEquiv M).toEquiv r = (r.val : ZMod M) := ZMod.finEquiv_apply r
   simp only [hr, ZMod.val_natCast_of_lt r.isLt]
+
+/-- A sequence has conditional sum `a` exactly when its partial sums `∑_{n < N} f n` tend to
+`a`. -/
+theorem hasSum_conditional_nat_iff {α : Type*} [AddCommMonoid α] [TopologicalSpace α]
+    {f : ℕ → α} {a : α} : HasSum f a (SummationFilter.conditional ℕ) ↔
+      Filter.Tendsto (fun N ↦ ∑ n ∈ Finset.range N, f n) Filter.atTop (nhds a) := by
+  rw [HasSum, SummationFilter.conditional_filter_eq_map_range, Filter.tendsto_map'_iff,
+    Function.comp_def]
+
+/-- A sequence is conditionally summable exactly when its partial sums `∑_{n < N} f n`
+converge. -/
+theorem summable_conditional_nat_iff {α : Type*} [AddCommMonoid α] [TopologicalSpace α]
+    {f : ℕ → α} : Summable f (SummationFilter.conditional ℕ) ↔
+      ∃ a, Filter.Tendsto (fun N ↦ ∑ n ∈ Finset.range N, f n) Filter.atTop (nhds a) :=
+  exists_congr fun _ ↦ hasSum_conditional_nat_iff
 
 /-- A sum over the natural numbers greater than `n` is the sum of the family shifted by
 `n + 1`. -/
@@ -222,3 +250,72 @@ theorem Filter.Tendsto.sum_Ioc_prod_atBot_atTop [ContinuousAdd M] {v w : M}
     (Finset.Ioc_disjoint_Ioc_of_le le_rfl), Finset.Ioc_union_Ioc_eq_Ioc ha hb]
 
 end PartialSums
+
+section PairedPartialSums
+
+open Filter Topology
+
+variable {M : Type*} [AddCommMonoid M] [TopologicalSpace M] [ContinuousAdd M] {f : ℕ → M}
+
+/-- **Partial sums from paired terms.** If the sums `f (2 n) + f (2 n + 1)` of consecutive pairs
+of terms have the sum `a` and the terms tend to `0`, then the partial sums `∑_{k < N} f k` tend
+to `a`. The family `f` itself need not be summable, as for an alternating series.
+
+Adapted from `tendsto_of_tendsto_even_odd` in `DLMF/Gamma/RationalSeries.lean` of B. Braams,
+`lean-DLMF`, <https://github.com/bjbraams/lean-DLMF>. -/
+theorem HasSum.tendsto_sum_nat_of_even_add_odd_of_tendsto_zero {a : M}
+    (h : HasSum (fun n ↦ f (2 * n) + f (2 * n + 1)) a) (hf : Tendsto f atTop (𝓝 0)) :
+    Tendsto (fun N ↦ ∑ k ∈ Finset.range N, f k) atTop (𝓝 a) := by
+  have heven (n : ℕ) : ∑ k ∈ Finset.range (2 * n), f k =
+      ∑ m ∈ Finset.range n, (f (2 * m) + f (2 * m + 1)) := by
+    rw [Finset.sum_range_two_mul, Finset.sum_add_distrib]
+  have h0 : Tendsto (fun n ↦ ∑ k ∈ Finset.range (2 * n), f k) atTop (𝓝 a) := by
+    simpa only [heven] using h.tendsto_sum_nat
+  have h1 : Tendsto (fun n ↦ ∑ k ∈ Finset.range (2 * n + 1), f k) atTop (𝓝 a) := by
+    have h2 : Tendsto (fun n : ℕ ↦ 2 * n) atTop atTop :=
+      tendsto_atTop_mono (fun n ↦ by simp only [id]; omega) tendsto_id
+    simpa only [Finset.sum_range_succ, Function.comp_apply, add_zero] using h0.add (hf.comp h2)
+  rw [tendsto_atTop'] at h0 h1 ⊢
+  intro s hs
+  obtain ⟨N₀, hN₀⟩ := h0 s hs
+  obtain ⟨N₁, hN₁⟩ := h1 s hs
+  refine ⟨2 * (N₀ + N₁), fun n hn ↦ ?_⟩
+  obtain ⟨k, rfl | rfl⟩ := Nat.even_or_odd' n
+  · exact hN₀ k (by omega)
+  · exact hN₁ k (by omega)
+
+end PairedPartialSums
+
+section Telescoping
+
+open Filter Topology
+
+/-- **A telescoping sum over the integers.** If the differences `g j - g (j - 1)` of a family
+`g` indexed by `ℤ` are summable, and `g` tends to `a` at `+∞` and to `b` at `-∞`, then they sum
+to `a - b`. Summability of the differences is needed: the symmetric partial sums of
+`g j = (-1) ^ j / (|j| + 1)` telescope, while the differences are not summable. -/
+theorem Summable.hasSum_int_sub_sub_one {G : Type*} [AddCommGroup G] [TopologicalSpace G]
+    [IsTopologicalAddGroup G] {g : ℤ → G} {a b : G}
+    (hg : Summable fun j ↦ g j - g (j - 1)) (ha : Tendsto g atTop (𝓝 a))
+    (hb : Tendsto g atBot (𝓝 b)) : HasSum (fun j ↦ g j - g (j - 1)) (a - b) := by
+  have hsum (N : ℕ) : ∑ j ∈ Finset.Ico (-N : ℤ) N, (g j - g (j - 1)) =
+      g (N - 1) - g (-N - 1) := by
+    simpa only [neg_sub_neg, add_sub_cancel_right] using
+      Finset.sum_Ico_int_sub N (fun j ↦ -g (j - 1))
+  have h₁ : Tendsto (fun N : ℕ ↦ g (N - 1) - g (-N - 1)) atTop
+      (𝓝 (∑' j, (g j - g (j - 1)))) :=
+    (hg.hasSum.comp Finset.tendsto_Ico_neg).congr hsum
+  have hp : Tendsto (fun N : ℕ ↦ (N : ℤ) - 1) atTop atTop :=
+    tendsto_atTop_add_const_right _ (-1) tendsto_natCast_atTop_atTop
+  have hm : Tendsto (fun N : ℕ ↦ -(N : ℤ) - 1) atTop atBot :=
+    tendsto_atBot_add_const_right _ (-1)
+      (tendsto_neg_atTop_atBot.comp tendsto_natCast_atTop_atTop)
+  have h₂ : Tendsto (fun N : ℕ ↦ g (N - 1) - g (-N - 1)) atTop (𝓝 (a - b)) :=
+    (ha.comp hp).sub (hb.comp hm)
+  -- The two limits of the symmetric partial sums are inseparable, so they have the same
+  -- neighbourhoods; `HasSum` is convergence of the finite partial sums to the given point.
+  have h := tendsto_nhds_unique_inseparable h₁ h₂
+  have hs := hg.hasSum
+  rwa [HasSum, h.nhds_eq] at hs
+
+end Telescoping

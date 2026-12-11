@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.UniversalCover.Classification.ActionCover.Basic
+public import TauCeti.AlgebraicTopology.UniversalCover.Classification.Bijection
 public import TauCeti.Topology.Homotopy.Monodromy.Basic
 
 /-!
@@ -15,6 +16,12 @@ The associated cover of a fundamental-group set has path-connected total space e
 the action on its labels is transitive and the label set is nonempty. The general criterion for
 a covering map reduces connectedness to transitivity of monodromy on one fibre; the canonical
 fibre equivalence identifies that monodromy with the given action.
+
+Pointed at a label `a`, the cover recovers the stabilizer of `a`
+(`TauCeti.UniversalCover.range_mapOfEq_actionCoverProj`). So for a transitive action the cover
+is, over `X`, the quotient of the universal cover by that stabilizer
+(`TauCeti.UniversalCover.exists_homeomorph_subgroupQuotient_of_stabilizer_eq`); applied to the
+labels of one orbit, this identifies each component of a general action cover.
 -/
 
 public section
@@ -70,5 +77,32 @@ theorem pathConnectedSpace_actionCover_iff :
         monodromy_actionCoverFiberEquiv x₀ A g a
       _ = actionCoverFiberEquiv x₀ A b := congrArg (actionCoverFiberEquiv x₀ A) hg
       _ = e' := he'.symm
+
+/-- **The cover attached to `A`, pointed at a label, recovers its stabilizer**: the loop classes
+of `X` that lift to loops of the cover at the point labelled `a` are those fixing `a`. -/
+theorem range_mapOfEq_actionCoverProj (a : A) :
+    (FundamentalGroup.mapOfEq ⟨actionCoverProj x₀ A, continuous_actionCoverProj x₀ A⟩
+        (actionCoverFiberEquiv x₀ A a).property).range =
+      MulAction.stabilizer (FundamentalGroup X x₀) a := by
+  ext g
+  rw [← (isCoveringMap_actionCoverProj x₀ A).monodromy_eq_self_iff_mem_range,
+    monodromy_actionCoverFiberEquiv, (actionCoverFiberEquiv x₀ A).injective.eq_iff,
+    MulAction.mem_stabilizer_iff]
+
+/-- **A transitive action cover is the cover of a stabilizer.** If `π₁(X, x₀)` acts transitively
+on `A` and the stabilizer of the label `a` is `H`, the cover attached to `A` is homeomorphic over
+`X` to the quotient of the universal cover by `H`, by a homeomorphism carrying the point labelled
+`a` to the distinguished point. -/
+theorem exists_homeomorph_subgroupQuotient_of_stabilizer_eq
+    [MulAction.IsPretransitive (FundamentalGroup X x₀) A] {a : A}
+    {H : Subgroup (FundamentalGroup X x₀)}
+    (hH : MulAction.stabilizer (FundamentalGroup X x₀) a = H) :
+    ∃ h : ActionCover x₀ A ≃ₜ SubgroupQuotient x₀ H,
+      h (actionCoverFiberEquiv x₀ A a) = SubgroupQuotient.basepoint x₀ H ∧
+        subgroupQuotientProj x₀ H ∘ h = actionCoverProj x₀ A := by
+  have : PathConnectedSpace (ActionCover x₀ A) :=
+    (pathConnectedSpace_actionCover_iff x₀ A).2 ⟨⟨a⟩, inferInstance⟩
+  exact exists_homeomorph_subgroupQuotient_of_range_eq x₀ (isCoveringMap_actionCoverProj x₀ A)
+    (actionCoverFiberEquiv x₀ A a).property H ((range_mapOfEq_actionCoverProj x₀ A a).trans hH)
 
 end TauCeti.UniversalCover

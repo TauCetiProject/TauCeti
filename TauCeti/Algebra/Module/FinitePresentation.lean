@@ -6,15 +6,20 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Module.FinitePresentation
+public import Mathlib.LinearAlgebra.TensorProduct.Pi
+public import Mathlib.LinearAlgebra.TensorProduct.RightExactness
 
 /-!
-# Kernels, quotients, and scalar restriction for finitely presented modules
+# Constructions preserving finitely presented modules
 
 Over any ring `R`, factoring a linear map `f : M →ₗ[R] N` from a finitely generated module `M`
 through `LinearMap.range f` shows that `LinearMap.ker f` is finitely generated whenever
 `LinearMap.range f` is finitely presented (`Module.FinitePresentation.fg_ker_of_range`), and
 presenting `M ⧸ N` by `Submodule.mkQ` shows that the quotient of a finitely presented module by a
 finitely generated submodule is finitely presented (`Module.FinitePresentation.quotient`).
+Finite presentation is stable under extensions (`Module.FinitePresentation.of_exact`) and, over a
+commutative ring, under tensor products (`Module.FinitePresentation.tensorProduct`): tensoring a
+presentation of `N` with `M` presents `M ⊗ N`, by right exactness of the tensor product.
 
 If an `S`-module `P` is finitely presented as an `R`-module along a ring extension where `S` is
 finite as a left `R`-module, then `P` is also finitely presented over `S`: `P` is finite over `S`,
@@ -29,6 +34,10 @@ presented over `S` if and only if it is finitely presented over `R`.
   is finitely presented, then `LinearMap.ker f` is finitely generated.
 * `Module.FinitePresentation.quotient`: the quotient `M ⧸ N` of a finitely presented module by a
   finitely generated submodule `N` is finitely presented.
+* `Module.FinitePresentation.of_exact`: if `0 → M → N → P → 0` is exact with `M` and `P` finitely
+  presented, then `N` is finitely presented.
+* `Module.FinitePresentation.tensorProduct`: the tensor product of two finitely presented modules
+  over a commutative ring is finitely presented.
 * `Module.FinitePresentation.restrictScalars_of_ringEquiv`: restricting scalars along a ring
   equivalence preserves finite presentation.
 * `Module.FinitePresentation.of_restrictScalars_finitePresentation`: if `S` is finite as a left
@@ -43,6 +52,8 @@ presented over `S` if and only if it is finitely presented over `R`.
 -/
 
 public section
+
+open scoped TensorProduct
 
 /-- If the range of a linear map from a finitely generated module is finitely presented, then its
 kernel is finitely generated. -/
@@ -59,6 +70,37 @@ theorem Module.FinitePresentation.quotient {R M : Type*} [Ring R] [AddCommGroup 
     [Module.FinitePresentation R M] {N : Submodule R M} (hN : N.FG) :
     Module.FinitePresentation R (M ⧸ N) :=
   Module.finitePresentation_of_surjective N.mkQ N.mkQ_surjective (by rwa [Submodule.ker_mkQ])
+
+/-- **Extensions of finitely presented modules are finitely presented.** If `0 → M → N → P → 0` is
+exact with `M` and `P` finitely presented, then `N` is finitely presented. -/
+@[stacks 0519 "(2)"]
+theorem Module.FinitePresentation.of_exact {R M N P : Type*} [Ring R] [AddCommGroup M]
+    [Module R M] [AddCommGroup N] [Module R N] [AddCommGroup P] [Module R P]
+    [Module.FinitePresentation R M] [Module.FinitePresentation R P] {f : M →ₗ[R] N}
+    {g : N →ₗ[R] P} (hf : Function.Injective f) (hfg : Function.Exact f g)
+    (hg : Function.Surjective g) : Module.FinitePresentation R N := by
+  have : Module.FinitePresentation R (LinearMap.ker g) :=
+    .of_equiv ((LinearEquiv.ofInjective f hf).trans
+      (LinearEquiv.ofEq _ _ hfg.linearMap_ker_eq.symm))
+  exact Module.finitePresentation_of_ker g hg
+
+/-- The tensor product of two finitely presented modules over a commutative ring is finitely
+presented. -/
+instance Module.FinitePresentation.tensorProduct {R M N : Type*} [CommRing R] [AddCommGroup M]
+    [Module R M] [AddCommGroup N] [Module R N] [Module.FinitePresentation R M]
+    [Module.FinitePresentation R N] : Module.FinitePresentation R (M ⊗[R] N) := by
+  -- Tensor a presentation `0 → K → R^n → N → 0` of `N`, with `K` finitely generated, with `M`.
+  obtain ⟨n, K, e, hK⟩ := Module.FinitePresentation.exists_fin R N
+  have : Module.Finite R K := .of_fg hK
+  have : Module.FinitePresentation R (M ⊗[R] (Fin n → R)) :=
+    .of_equiv (TensorProduct.piScalarRight R R M (Fin n)).symm
+  let π : (Fin n → R) →ₗ[R] N := e.symm.toLinearMap ∘ₗ K.mkQ
+  have hπ : Function.Surjective π := e.symm.surjective.comp K.mkQ_surjective
+  have hKπ : Function.Exact K.subtype π :=
+    LinearEquiv.postcomp_exact_iff_exact.mpr (LinearMap.exact_subtype_mkQ K)
+  refine Module.finitePresentation_of_surjective (π.lTensor M) (π.lTensor_surjective M hπ) ?_
+  rw [(lTensor_exact M hKπ hπ).linearMap_ker_eq]
+  exact Submodule.fg_range _
 
 /-- Restricting scalars along a ring equivalence preserves finite presentation. -/
 theorem Module.FinitePresentation.restrictScalars_of_ringEquiv
@@ -78,7 +120,7 @@ theorem Module.FinitePresentation.restrictScalars_of_ringEquiv
   have hexact : Function.Exact g' f' := by
     intro x
     simp only [f', g', LinearMap.coe_comp, LinearMap.coe_restrictScalars,
-      LinearEquiv.coe_coe, Function.comp_apply]
+      LinearEquiv.coe_toLinearMap, Function.comp_apply]
     rw [hfg (E n x), Set.range_comp, (E m).surjective.range_comp,
       (E n).image_symm_eq_preimage, Set.mem_preimage]
   exact Module.finitePresentation_of_free_of_surjective f' (hf.comp (E n).surjective)

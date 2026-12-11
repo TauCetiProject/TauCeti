@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Derivative
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Orientation.Chart
+public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Orientation.Local
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Orientation.OpenEmbedding
 public import TauCeti.Geometry.Manifold.Orientation.Basic
 import TauCeti.Analysis.Calculus.FDeriv.Equiv
@@ -393,7 +394,7 @@ end Transport
 section ChartChange
 
 variable {M N : Type w} [TopologicalSpace M] [T1Space M] [TopologicalSpace N] [T1Space N]
-  {E : Type w} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] {n : ℕ}
+  {E : Type w} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {n : ℕ}
   (ω : Orientation ℝ E (Fin (n + 1))) (hE : finrank ℝ E = n + 1)
 
 /-- **Oriented charts and maps with invertible derivative.** Let `f : M → N` be continuous, `φ` a
@@ -414,6 +415,7 @@ theorem _root_.OpenPartialHomeomorph.localHomologyMap_restrict_localOrientationO
         ((hUo.isOpenEmbedding_subtypeVal.localOrientationEquiv ⟨a, haU⟩ (n + 1)).symm
           (φ.localOrientationOfOrientedChart haφ ω hE)).val =
       (SignType.sign f'.det : ℤ) • (χ.localOrientationOfOrientedChart haχ ω hE).val := by
+  have : FiniteDimensional ℝ E := Module.finite_of_finrank_eq_succ hE
   set Z := ModuleCat.of ℤ (ULift.{w} ℤ)
   set s : ℤ := (SignType.sign f'.det : ℤ)
   have hs : s * s = 1 := coe_sign_mul_coe_sign_of_ne_zero hdet
@@ -968,25 +970,10 @@ private theorem localOrientationTransport_chartAt {H : Type v} [TopologicalSpace
     rw [hzc, hzd]
     exact localOrientationTransport_localOrientationOfNormedChart hE (φ b) _
       (convex_closedBall _ _) (isCompact_closedBall _ _) (hrφ b) γ hγK hc hd
-  -- The path classes along which transport carries `z` to `z` form a subgroupoid.
-  let S : Subgroupoid (FundamentalGroupoid M) :=
-    { arrows c d := {g | localOrientationTransport M E (n + 1) g (z c.as) = z d.as}
-      inv {c d g} hg := by
-        rw [Set.mem_ofPred_eq, ← hg, ← Equiv.trans_apply, ← localOrientationTransport_comp]
-        simp
-      mul {c d e g} hg {g'} hg' := by
-        rw [Set.mem_ofPred_eq, localOrientationTransport_comp, Equiv.trans_apply, hg, hg'] }
-  -- It contains the classes of paths in the sets `U b`, so it is everything.
-  have hS : S = ⊤ := by
-    rw [eq_top_iff, ← FundamentalGroupoid.iSup_im_map_subtypeVal_eq_top (U := U)
-      fun b ↦ ⟨b, hU b⟩]
-    refine iSup_le fun b ↦ ?_
-    rw [Subgroupoid.im, Subgroupoid.map_le_iff_le_comap]
-    rintro ⟨⟨c⟩, ⟨d⟩, g⟩ -
-    induction g using Path.Homotopic.Quotient.ind with | mk γ =>
-    exact hpath b (γ.map continuous_subtypeVal) fun t ↦ (γ t).property
-  have hf : f ∈ S.arrows x y := hS ▸ trivial
-  exact hf
+  -- Transport is locally invariant, so `z` is the family of a homological orientation.
+  have h := HomologicalOrientation.localOrientationTransport_apply
+    (HomologicalOrientation.ofLocal z fun b ↦ ⟨U b, hU b, hpath b⟩) f
+  rwa [HomologicalOrientation.ofLocal_apply, HomologicalOrientation.ofLocal_apply] at h
 
 end ManifoldTransport
 

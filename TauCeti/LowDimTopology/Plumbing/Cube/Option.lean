@@ -32,6 +32,12 @@ def dropNone (C : PlumbingCube (Option V)) : PlumbingCube V where
   base w := C.base (some w)
   directions := C.directions.eraseNone
 
+/-- The projection of a cube given by its base point and directions. -/
+@[simp]
+theorem dropNone_mk (x : Option V → ℤ) (S : Finset (Option V)) :
+    dropNone ⟨x, S⟩ = ⟨fun w => x (some w), S.eraseNone⟩ :=
+  (rfl)
+
 @[simp]
 theorem dropNone_base (C : PlumbingCube (Option V)) (w : V) :
     C.dropNone.base w = C.base (some w) :=

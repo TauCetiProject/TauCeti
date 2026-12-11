@@ -34,7 +34,8 @@ between its source in `TotalSpace F E` and its target `e.baseSet ×ˢ univ` in `
 `C^n` local diffeomorphism in both directions. A trivialization over the whole base which is
 `C^n` with `C^n` partial inverse is a `C^n` diffeomorphism of the total space onto `B × F`.
 Read back through such a trivialization, a `C^n` family of vectors of the model fibre is a `C^n`
-section.
+section. The matrix of a fibre map in two trivializations is that map conjugated by the frames of
+the trivializations.
 
 ## Main results
 
@@ -78,6 +79,9 @@ section.
   continuous map that are `C^n` in the frames are continuous in the frames.
 * `TauCeti.exists_mem_maximalAtlas_source_subset_baseSet`: a chart of the maximal atlas at a
   point over which two fibre bundles are trivial.
+* `Bundle.Trivialization.arrowCongr_eq_comp_continuousLinearEquivAt_trans`: the matrix of a fibre
+  map in two trivializations, read through identifications of the model fibres, is the map
+  conjugated by the frames `L ∘ tₓ` and `L' ∘ t'ₓ`.
 -/
 
 public noncomputable section
@@ -401,12 +405,21 @@ variable {𝕜 B F : Type*} {E : B → Type*} [NontriviallyNormedField 𝕜]
   (e : Trivialization F (π F E)) [MemTrivializationAtlas e]
 
 /-- **A `C^n` family of vectors of the model fibre, read through a trivialization, is a `C^n`
-section.** Over an open subset `U` of the base set of an atlas trivialization `e`, the section
+section.** Over any subset `U` of the base set of an atlas trivialization `e`, the section
 `x ↦ e.symm x (u x)` is `C^n` when `u` is. -/
-theorem contMDiffOn_section_symm {U : Set B} (hU : IsOpen U) (hUe : U ⊆ e.baseSet) {u : B → F}
+theorem contMDiffOn_section_symm {U : Set B} (hUe : U ⊆ e.baseSet) {u : B → F}
     (hu : ContMDiffOn IB 𝓘(𝕜, F) n u U) :
     ContMDiffOn IB (IB.prod 𝓘(𝕜, F)) n (fun x ↦ TotalSpace.mk' F x (e.symm x (u x))) U :=
-  (e.contMDiffOn_section_iff hU hUe).mpr (hu.congr fun x hx ↦ by simp [e.apply_mk_symm (hUe hx)])
+  (e.contMDiffOn_iff (fun _ hx ↦ e.mem_source.mpr (hUe hx))).mpr
+    ⟨contMDiffOn_id, hu.congr fun x hx ↦ by rw [e.apply_mk_symm (hUe hx)]⟩
+
+/-- A `C^n` family of model-fibre vectors, read through the linear inverse of an atlas
+trivialization, is a `C^n` section on any subset of its base set. -/
+theorem contMDiffOn_section_symmL {U : Set B} (hUe : U ⊆ e.baseSet)
+    {u : B → F} (hu : ContMDiffOn IB 𝓘(𝕜, F) n u U) :
+    ContMDiffOn IB (IB.prod 𝓘(𝕜, F)) n (fun x ↦ TotalSpace.mk' F x (e.symmL 𝕜 x (u x))) U :=
+  (e.contMDiffOn_section_symm hUe hu).congr fun x hx ↦ by
+    rw [e.symmL_apply (hUe hx)]
 
 /-- **A `C^n` family of vectors of the model fibre supported in the base set of a trivialization is
 a global `C^n` section.** If the topological support of `u` lies in the base set of an atlas
@@ -418,9 +431,7 @@ theorem contMDiff_section_symmL {u : B → F} (hu : ContMDiff IB 𝓘(𝕜, F) n
   refine contMDiff_of_locally_contMDiffOn fun x ↦ ?_
   by_cases hx : x ∈ e.baseSet
   · refine ⟨e.baseSet, e.open_baseSet, hx, ?_⟩
-    refine (e.contMDiffOn_section_symm e.open_baseSet subset_rfl hu.contMDiffOn).congr
-      fun y hy ↦ ?_
-    rw [e.symmL_apply hy]
+    exact e.contMDiffOn_section_symmL subset_rfl hu.contMDiffOn
   · -- Off the support of `u` the section is the zero section.
     refine ⟨(tsupport u)ᶜ, (isClosed_tsupport u).isOpen_compl, fun h ↦ hx (hue h), ?_⟩
     refine (Bundle.contMDiff_zeroSection 𝕜 E).contMDiffOn.congr fun y hy ↦ ?_
@@ -569,6 +580,33 @@ theorem contMDiffOn_scalarCoordChange {n : ℕ∞ω}
   exact h.congr fun x _ ↦ by
     simpa only [Function.comp_apply, ContinuousLinearEquiv.coe_coe] using
       e.scalarCoordChange_def e' q q' x
+
+end Bundle.Trivialization
+
+namespace Bundle.Trivialization
+
+variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] {B : Type*} [TopologicalSpace B]
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+  {E : B → Type*} [TopologicalSpace (TotalSpace F E)] [∀ x, NormedAddCommGroup (E x)]
+  [∀ x, NormedSpace 𝕜 (E x)] [FiberBundle F E] [VectorBundle 𝕜 F E]
+
+/-- **A fibre map read in two frames.** At a point `x` of the base sets of trivializations `t` of
+`E` and `t'` of `E'`, let `A v = t'ₓ (a (tₓ⁻¹ v))` be the matrix of a map `a : E_x → E'_x`. Read
+through identifications `L`, `L'` of the model fibres, it is `a` conjugated by the frames
+`T = L ∘ tₓ` and `T' = L' ∘ t'ₓ`: `L' A L⁻¹ = T' a T⁻¹`. -/
+theorem arrowCongr_eq_comp_continuousLinearEquivAt_trans (t : Trivialization F (π F E))
+    [MemTrivializationAtlas t] {F' : Type*} [NormedAddCommGroup F'] [NormedSpace 𝕜 F']
+    {E' : B → Type*} [TopologicalSpace (TotalSpace F' E')] [∀ x, NormedAddCommGroup (E' x)]
+    [∀ x, NormedSpace 𝕜 (E' x)] [FiberBundle F' E'] [VectorBundle 𝕜 F' E']
+    (t' : Trivialization F' (π F' E')) [MemTrivializationAtlas t'] {x : B} (hx : x ∈ t.baseSet)
+    (hx' : x ∈ t'.baseSet) {G G' : Type*} [NormedAddCommGroup G] [NormedSpace 𝕜 G]
+    [NormedAddCommGroup G'] [NormedSpace 𝕜 G'] (L : F ≃L[𝕜] G) (L' : F' ≃L[𝕜] G')
+    {A : F →L[𝕜] F'} {a : E x →L[𝕜] E' x}
+    (hA : ∀ v, A v = t'.continuousLinearMapAt 𝕜 x (a (t.symm x v))) :
+    L.arrowCongr L' A = ((t'.continuousLinearEquivAt 𝕜 x hx').trans L' : E' x →L[𝕜] G') ∘L a ∘L
+      (((t.continuousLinearEquivAt 𝕜 x hx).trans L).symm : G →L[𝕜] E x) := by
+  ext1 w
+  simp [ContinuousLinearEquiv.arrowCongr_apply, hA, Trivialization.coe_linearMapAt_of_mem t' hx']
 
 end Bundle.Trivialization
 

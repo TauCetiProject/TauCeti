@@ -26,6 +26,12 @@ namespace CategoryTheory.Limits
 
 variable {C : Type u} [Category.{v} C]
 
+/-- Equal morphisms have equal images, whatever the `HasImage` instances. -/
+theorem imageSubobject_congr {X Y : C} {f g : X ⟶ Y} [HasImage f] [HasImage g] (h : f = g) :
+    imageSubobject f = imageSubobject g := by
+  subst h
+  rfl
+
 /-- The kernel subobject of `f` is `⊤` if and only if `f = 0`. -/
 @[simp]
 theorem kernelSubobject_eq_top_iff [HasZeroMorphisms C] {X Y : C} (f : X ⟶ Y) [HasKernel f] :
@@ -84,6 +90,12 @@ theorem factors_of_exists_le [HasImages C] {X Y : C} {f : X ⟶ Y}
   factors_of_le _ h ((Subobject.imageFactorisation f S).F.fac ▸
     factors_comp_arrow (Subobject.imageFactorisation f S).F.e)
 
+/-- If `S.arrow ≫ f` factors through `T`, then `(Subobject.exists f).obj S ≤ T`. -/
+theorem exists_le_of_factors [HasImages C] {X Y : C} {f : X ⟶ Y}
+    {S : Subobject X} {T : Subobject Y} (h : T.Factors (S.arrow ≫ f)) :
+    (Subobject.exists f).obj S ≤ T :=
+  exists_le_of_comm f (T.factorThru _ h) (factorThru_arrow _ _ _)
+
 /-- When every `(S i).arrow` is a normal monomorphism having a cokernel, the kernel subobject of
 `A ⟶ ∏ᵢ cokernel (S i).arrow` is the greatest lower bound of `S : ι → Subobject A`. -/
 theorem isGLB_kernelSubobject_piLift [HasZeroMorphisms C] {A : C} {ι : Type*}
@@ -116,13 +128,36 @@ theorem isGLB_kernelSubobject_piLift_of_isNormalMonoCategory [HasZeroMorphisms C
   let := fun i ↦ normalMonoOfMono (S i).arrow
   isGLB_kernelSubobject_piLift S
 
+/-- The image of a map from a coproduct is the least upper bound of the images of its
+composites with the coproduct inclusions. -/
+theorem isLUB_imageSubobject_cofan {A : C} {ι : Type*} {B : ι → C} {c : Cofan B}
+    (hc : IsColimit c) (p : c.pt ⟶ A) [HasImage p] [∀ i, HasImage (c.inj i ≫ p)] :
+    IsLUB (Set.range fun i ↦ imageSubobject (c.inj i ≫ p)) (imageSubobject p) := by
+  refine ⟨?_, fun T hT ↦ ?_⟩
+  · rintro _ ⟨i, rfl⟩
+    exact imageSubobject_comp_le (c.inj i) p
+  · have h i : T.Factors (c.inj i ≫ p) :=
+      (imageSubobject_le_iff_factors _ _).1 (hT (Set.mem_range_self i))
+    refine imageSubobject_le p (Cofan.IsColimit.desc hc fun i ↦ T.factorThru _ (h i)) ?_
+    apply Cofan.IsColimit.hom_ext hc
+    intro i
+    rw [Cofan.IsColimit.fac_assoc]
+    exact T.factorThru_arrow _ (h i)
+
 /-- The image subobject of `∐ᵢ (S i : C) ⟶ A` is the least upper bound of `S : ι → Subobject A`. -/
 theorem isLUB_imageSubobject_sigmaDesc {A : C} {ι : Type*} (S : ι → Subobject A)
     [HasCoproduct fun i ↦ (S i : C)] [HasImage (Sigma.desc fun i ↦ (S i).arrow)] :
-    IsLUB (Set.range S) (imageSubobject (Sigma.desc fun i ↦ (S i).arrow)) :=
-  ⟨fun _ ⟨i, hi⟩ ↦ hi ▸ le_of_comm
-      (Sigma.ι (fun j ↦ (S j : C)) i ≫ factorThruImageSubobject _) (by simp),
-   fun T hT ↦ imageSubobject_le _ (Sigma.desc fun i ↦ ofLE (S i) T (hT (Set.mem_range_self i)))
-      (by ext i; simp)⟩
+    IsLUB (Set.range S) (imageSubobject (Sigma.desc fun i ↦ (S i).arrow)) := by
+  let B := fun i ↦ (S i : C)
+  let p := Sigma.desc fun i ↦ (S i).arrow
+  let c : Cofan B := colimit.cocone (Discrete.functor B)
+  have h (i : ι) : c.inj i ≫ p = (S i).arrow := Sigma.ι_comp_desc _ i
+  have (i : ι) : Mono (c.inj i ≫ p) := h i ▸ inferInstanceAs (Mono (S i).arrow)
+  have hS (i : ι) : imageSubobject (c.inj i ≫ p) = S i := by
+    rw [imageSubobject_mono]
+    exact mk_eq_of_comm _ (Iso.refl _) (by
+      simpa only [Iso.refl_hom, Category.id_comp] using (h i).symm)
+  have hc : IsColimit c := colimit.isColimit _
+  simpa only [hS] using isLUB_imageSubobject_cofan hc p
 
 end CategoryTheory.Subobject

@@ -95,6 +95,16 @@ theorem iteratedPartitionLabel_succ (T : X → X) (a : X → ι) (n : ℕ) (x : 
   · simp
   · simp [Function.iterate_succ_apply]
 
+/-- The atom of the length-`(n + 1)` itinerary containing `x` is the atom of `a` containing `x`
+intersected with the preimage under `T` of the atom of the length-`n` itinerary of `T x`. -/
+theorem iteratedPartitionLabel_succ_preimage_singleton (T : X → X) (a : X → ι) (n : ℕ)
+    (x : X) : iteratedPartitionLabel T a (n + 1) ⁻¹' {iteratedPartitionLabel T a (n + 1) x} =
+      a ⁻¹' {a x} ∩ (fun y ↦ iteratedPartitionLabel T a n (T y)) ⁻¹'
+        {iteratedPartitionLabel T a n (T x)} := by
+  ext y
+  simp only [Set.mem_preimage, Set.mem_singleton_iff, Set.mem_inter_iff,
+    iteratedPartitionLabel_succ, Fin.cons_inj]
+
 /-- Under the identity every itinerary repeats the label. -/
 theorem iteratedPartitionLabel_id (a : X → ι) (n : ℕ) :
     iteratedPartitionLabel id a n = Function.const (Fin n) ∘ a :=

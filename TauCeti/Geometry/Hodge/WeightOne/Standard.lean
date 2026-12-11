@@ -149,11 +149,14 @@ private theorem isBaseChange_latticeToReal :
     IsBaseChange ℝ ((Algebra.linearMap ℤ ℝ).compLeft (l ⊕ l)) :=
   IsBaseChange.finitePow _ (IsBaseChange.linearMap ℤ ℝ)
 
-/-- Coordinates on the realification of the standard lattice. -/
-private noncomputable def realCoord : Realification (Lattice l) ≃ₗ[ℝ] (l ⊕ l → ℝ) :=
+/-- Coordinates on the realification of the standard lattice: the real-linear identification of
+`ℝ ⊗[ℤ] ℤ^{l ⊕ l}` with `ℝ^{l ⊕ l}`. -/
+noncomputable def realCoord : Realification (Lattice l) ≃ₗ[ℝ] (l ⊕ l → ℝ) :=
   (isBaseChange_latticeToReal l).equiv
 
-private theorem realCoord_one_tmul (x : Lattice l) :
+/-- The real coordinates of a lattice vector are its integer coordinates. -/
+@[simp]
+theorem realCoord_one_tmul (x : Lattice l) :
     realCoord l (1 ⊗ₜ[ℤ] x) = fun i ↦ (x i : ℝ) := by
   rw [realCoord, IsBaseChange.equiv_tmul, one_smul]
   rfl
@@ -175,12 +178,13 @@ private theorem J_mulVec_comp_cast {R : Type*} [CommRing R] (x : Lattice l) :
 /-- The standard complex structure on the realification `ℝ ⊗[ℤ] ℤ^{l ⊕ l}`: in coordinates it is
 the matrix `J = !![0, -1; 1, 0]`, sending `(x, y)` to `(-y, x)`. -/
 noncomputable def almostComplexStructure : AlmostComplexStructure (Realification (Lattice l)) where
-  toLinearMap := (realCoord l).symm.conj (toLin' (J l ℝ))
+  toLinearMap := (realCoord l).symm.conj ((J l ℝ).mulVecLin)
   square_neg := by
-    rw [← LinearEquiv.conj_comp, ← toLin'_mul, J_squared, map_neg, toLin'_one, map_neg,
-      LinearEquiv.conj_id]
+    rw [← LinearEquiv.conj_comp, ← mulVecLin_mul, J_squared, ← Matrix.toLin'_apply', map_neg,
+      Matrix.toLin'_apply', mulVecLin_one, map_neg, LinearEquiv.conj_id]
 
-private theorem realCoord_almostComplexStructure (x : Realification (Lattice l)) :
+/-- In real coordinates, the standard complex structure is the matrix `J`. -/
+theorem realCoord_almostComplexStructure (x : Realification (Lattice l)) :
     realCoord l (almostComplexStructure l x) = J l ℝ *ᵥ realCoord l x := by
   simp [almostComplexStructure, LinearEquiv.conj_apply_apply]
 
@@ -211,7 +215,7 @@ theorem riemannForm_apply (x y : Lattice l) :
   ring
 
 /-- The real scalar extension of the standard symplectic form, in coordinates. -/
-private theorem baseChange_riemannForm_apply (x y : Realification (Lattice l)) :
+theorem baseChange_riemannForm_apply (x y : Realification (Lattice l)) :
     (riemannForm l).baseChange ℝ x y = toBilin' (J l ℝ) (realCoord l x) (realCoord l y) := by
   have h := TensorProduct.isBaseChange ℤ (Lattice l) ℝ
   suffices (riemannForm l).baseChange ℝ =
@@ -231,9 +235,9 @@ theorem isRiemannForm_riemannForm :
     exact Finset.sum_eq_zero fun i _ ↦ by ring
   invariant x y := by
     rw [baseChange_riemannForm_apply, baseChange_riemannForm_apply,
-      realCoord_almostComplexStructure, realCoord_almostComplexStructure, ← toLin'_apply,
-      ← toLin'_apply, ← LinearMap.BilinForm.comp_apply, toBilin'_comp, J_transpose, Matrix.neg_mul,
-      J_squared, neg_neg, Matrix.one_mul]
+      realCoord_almostComplexStructure, realCoord_almostComplexStructure, ← mulVecLin_apply,
+      ← mulVecLin_apply, ← LinearMap.BilinForm.comp_apply, toBilin'_comp, J_transpose,
+      Matrix.neg_mul, J_squared, neg_neg, Matrix.one_mul]
   positive x hx := by
     -- `E_ℝ (J x) x = (J x) ⬝ᵥ (J x)`, a sum of squares, and `J x ≠ 0` since `J` is invertible.
     rw [baseChange_riemannForm_apply, realCoord_almostComplexStructure, toBilin'_apply']
@@ -257,13 +261,13 @@ noncomputable def hodgeStructure : HodgeStructure (isBaseChange_latticeToComplex
 @[simp]
 theorem latticeComplexification_almostComplexStructure :
     (almostComplexStructure l).latticeComplexification (isBaseChange_latticeToComplex l) =
-      toLin' (J l ℂ) := by
+      (J l ℂ).mulVecLin := by
   refine (isBaseChange_latticeToComplex l).algHom_ext _ _ fun x ↦ ?_
   conv_lhs => rw [← realificationComplexEquiv_one_tmul_realificationMap
     (isBaseChange_latticeToComplex l)]
   rw [AlmostComplexStructure.latticeComplexification_realificationComplexEquiv_one_tmul,
     realificationMap_apply, almostComplexStructure_one_tmul, ← realificationMap_apply,
-    realificationComplexEquiv_one_tmul_realificationMap, toLin'_apply]
+    realificationComplexEquiv_one_tmul_realificationMap, mulVecLin_apply]
   exact (J_mulVec_comp_cast l (R := ℂ) x).symm
 
 /-- The filtration is top in nonpositive degrees, the `i`-eigenspace of `J` in degree one, and
@@ -271,7 +275,7 @@ bottom above degree one. -/
 @[simp]
 theorem hodgeStructure_F (p : ℤ) :
     (hodgeStructure l).F p = if p ≤ 0 then ⊤ else if p = 1 then
-      Module.End.eigenspace (toLin' (J l ℂ)) Complex.I else ⊥ := by
+      Module.End.eigenspace ((J l ℂ).mulVecLin) Complex.I else ⊥ := by
   rw [hodgeStructure, AlmostComplexStructure.latticeHodgeStructure_F,
     latticeComplexification_almostComplexStructure]
 
@@ -282,14 +286,14 @@ theorem isEffective_hodgeStructure : (hodgeStructure l).IsEffective :=
 /-- The `H^{1,0}` component is the `i`-eigenspace of `J`. -/
 @[simp]
 theorem hodgeStructure_piece_one :
-    (hodgeStructure l).piece 1 = Module.End.eigenspace (toLin' (J l ℂ)) Complex.I := by
+    (hodgeStructure l).piece 1 = Module.End.eigenspace ((J l ℂ).mulVecLin) Complex.I := by
   rw [hodgeStructure, AlmostComplexStructure.latticeHodgeStructure_piece_one,
     latticeComplexification_almostComplexStructure]
 
 /-- The `H^{0,1}` component is the `-i`-eigenspace of `J`. -/
 @[simp]
 theorem hodgeStructure_piece_zero :
-    (hodgeStructure l).piece 0 = Module.End.eigenspace (toLin' (J l ℂ)) (-Complex.I) := by
+    (hodgeStructure l).piece 0 = Module.End.eigenspace ((J l ℂ).mulVecLin) (-Complex.I) := by
   rw [hodgeStructure, AlmostComplexStructure.latticeHodgeStructure_piece_zero,
     latticeComplexification_almostComplexStructure]
 
@@ -300,7 +304,7 @@ theorem hodgeStructure_piece_eq_bot {p : ℤ} (hpzero : p ≠ 0) (hpone : p ≠ 
 
 /-- The Weil operator of the standard weight-one Hodge structure is the matrix `J`. -/
 @[simp]
-theorem hodgeStructure_weilOperator : (hodgeStructure l).weilOperator = toLin' (J l ℂ) := by
+theorem hodgeStructure_weilOperator : (hodgeStructure l).weilOperator = (J l ℂ).mulVecLin := by
   rw [hodgeStructure, AlmostComplexStructure.latticeHodgeStructure_weilOperator,
     latticeComplexification_almostComplexStructure]
 
@@ -353,6 +357,25 @@ theorem isPerfPair_riemannForm : (riemannForm l).IsPerfPair := by
       dotProduct_single, mul_one]
   rw [h]
   exact (Pi.basisFun ℤ _).toDualEquiv.bijective.comp hJ
+
+/-- The negative of the standard symplectic form is also unimodular: it is the transpose of the
+standard form, which is alternating. -/
+theorem isPerfPair_neg_riemannForm : (-riemannForm l).IsPerfPair := by
+  have h : -riemannForm l = (riemannForm l).flip := by
+    refine LinearMap.ext₂ fun x y ↦ ?_
+    exact (isRiemannForm_riemannForm l).isAlt.neg_eq x y
+  rw [h]
+  exact (isPerfPair_riemannForm l).flip
+
+/-- **Symplectic matrices preserve the standard symplectic form**: for `A ∈ Sp(ℤ^{l ⊕ l})`,
+`Q(A x, A y) = Q(x, y)`. -/
+theorem riemannForm_mulVec_mulVec {A : Matrix (l ⊕ l) (l ⊕ l) ℤ}
+    (hA : A ∈ symplecticGroup l ℤ) (x y : Lattice l) :
+    riemannForm l (A *ᵥ x) (A *ᵥ y) = riemannForm l x y := by
+  calc riemannForm l (A *ᵥ x) (A *ᵥ y) = toBilin' (Aᵀ * J l ℤ * A) x y := by
+        rw [← toBilin'_comp]
+        simp [riemannForm_def]
+    _ = riemannForm l x y := by rw [SymplecticGroup.mem_iff'.mp hA, riemannForm_def]
 
 /-- The standard polarized weight-one Hodge structure as a point of the period domain of
 `(ℤ^{l ⊕ l}, Matrix.J)` at its own Hodge type. -/

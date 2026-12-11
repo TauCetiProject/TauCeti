@@ -1,0 +1,171 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Analysis.Complex.Circle
+public import TauCeti.NumberTheory.NumberField.CMType.IdeleWeight
+public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Residue
+import TauCeti.Analysis.Complex.Circle.Basic
+import TauCeti.Analysis.Complex.Circle.BigOperators
+import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Residue.Level
+import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Topology
+import TauCeti.Topology.Algebra.Group.CharacterExtension
+
+/-!
+# Characters of the CM norm-one torus with given weight and tame part
+
+Let `E` be a CM field with CM type `Φ`, and `U` the ideles of `E` whose norm to the maximal real
+subfield is one. A character `χ : U → S¹` has *weight* `e` and *tame part* `ψ`, a family of
+characters of the residue-field units at the places of a finite set `Q`, if on every `x ∈ U` with
+integral finite part
+`χ(x) = ∏_w Φ_w(x_w)^{e(w)} · ∏_{v ∈ Q} ψ_v(x mod v)`.
+
+A character of weight `e` and tame part `ψ`, trivial on the rational points of `U`, exists as
+soon as the right-hand side is `1` at the integers `u` of `E` with `u ū = 1`; these are the
+rational points of `U` with integral finite part. Weights add and tame parts multiply under
+products of characters. The critical pairs of `TauCeti.CriticalPair` are stated with this
+predicate.
+
+## Main definitions
+
+* `TauCeti.CMType.HasWeightTamePart`: `χ` has weight `e` and tame part `ψ`.
+
+## Main results
+
+* `TauCeti.CMType.hasWeightTamePart_iff`: the defining formula of `HasWeightTamePart`.
+* `TauCeti.CMType.exists_hasWeightTamePart`: existence of an automorphic character of given
+  weight and tame part.
+* `TauCeti.CMType.HasWeightTamePart.mul`: the product rule for weights and tame parts.
+
+## References
+
+* Ported from `New.AutChar.HasWeight`, `New.AutChar.HasWeight.mul` and
+  `New.AutChar.exists_hasWeight_of_prod_eq_one` in `src/Lib/ClassField/HeckeCharacter/Basic.lean`
+  of [leanprover-community/riemann-hypothesis](https://github.com/leanprover-community/riemann-hypothesis)
+  at `bc0e48a9c6` (Apache 2.0), which descends from lsernau/grh-lean.
+* A. Raghuram, *Notes on the Arithmetic of Hecke L-Functions*, arXiv:2207.03399, §4.
+-/
+
+public section
+
+open NumberField IsDedekindDomain
+open IsDedekindDomain.FiniteAdeleRing (integralUnits)
+open TauCeti.GlobalNumberFields
+
+namespace TauCeti.CMType
+
+variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {Q : Finset (HeightOneSpectrum (𝓞 E))}
+
+local notation "U" => MonoidHom.ker
+  (ContinuousMonoidHom.toMonoidHom (ideleNormMap (maximalRealSubfield E) E))
+
+/-- The character `χ` of the norm-one ideles has weight `e` and tame part `ψ` (read in the CM type
+`Φ`): on every norm-one idele `x` with integral finite part, `χ(x)` is the weight character of `e`
+at `x` times the product over `v ∈ Q` of `ψ_v(x mod v)`. -/
+def HasWeightTamePart (Φ : CMType E) (e : InfinitePlace E → ℤ)
+    (ψ : (v : Q) → (IsLocalRing.ResidueField (v.val.adicCompletionIntegers E))ˣ →* Circle)
+    (χ : U →ₜ* Circle) : Prop :=
+  ∀ (x : U) (hx : IdeleGroup.toFiniteIdele (𝓞 E) E x.val ∈ integralUnits (𝓞 E) E),
+    χ x = Φ.normOneWeightCharacter e x *
+      ∏ v : Q, ψ v (v.val.integralUnitsReduction ⟨IdeleGroup.toFiniteIdele (𝓞 E) E x.val, hx⟩)
+
+variable {Φ : CMType E} {e e' : InfinitePlace E → ℤ}
+  {ψ ψ' : (v : Q) → (IsLocalRing.ResidueField (v.val.adicCompletionIntegers E))ˣ →* Circle}
+
+/-- `χ` has weight `e` and tame part `ψ` exactly when it is given by the weight character of `e`
+times the tame characters `ψ_v` at every norm-one idele with integral finite part. -/
+theorem hasWeightTamePart_iff {χ : U →ₜ* Circle} : Φ.HasWeightTamePart e ψ χ ↔
+    ∀ (x : U) (hx : IdeleGroup.toFiniteIdele (𝓞 E) E x.val ∈ integralUnits (𝓞 E) E),
+      χ x = Φ.normOneWeightCharacter e x *
+        ∏ v : Q, ψ v (v.val.integralUnitsReduction ⟨IdeleGroup.toFiniteIdele (𝓞 E) E x.val, hx⟩) :=
+  .rfl
+
+/-- A character of weight `e` and tame part `ψ` is the weight character of `e` times the tame
+characters `ψ_v` at a norm-one idele with integral finite part. -/
+theorem HasWeightTamePart.apply {χ : U →ₜ* Circle} (h : Φ.HasWeightTamePart e ψ χ) (x : U)
+    (hx : IdeleGroup.toFiniteIdele (𝓞 E) E x.val ∈ integralUnits (𝓞 E) E) :
+    χ x = Φ.normOneWeightCharacter e x *
+      ∏ v : Q, ψ v (v.val.integralUnitsReduction ⟨IdeleGroup.toFiniteIdele (𝓞 E) E x.val, hx⟩) :=
+  h x hx
+
+/-- The trivial character has weight `0` and trivial tame part. -/
+theorem hasWeightTamePart_one : Φ.HasWeightTamePart (Q := Q) 0 1 1 := by
+  intro x hx
+  simp
+
+/-- The product of characters of weights `e`, `e'` and tame parts `ψ`, `ψ'` has weight `e + e'`
+and tame part `ψ ψ'`. -/
+theorem HasWeightTamePart.mul {χ χ' : U →ₜ* Circle} (h : Φ.HasWeightTamePart e ψ χ)
+    (h' : Φ.HasWeightTamePart e' ψ' χ') : Φ.HasWeightTamePart (e + e') (ψ * ψ') (χ * χ') := by
+  intro x hx
+  rw [ContinuousMonoidHom.mul_apply, h x hx, h' x hx, normOneWeightCharacter_add,
+    ContinuousMonoidHom.mul_apply]
+  simp only [Pi.mul_apply, MonoidHom.mul_apply, Finset.prod_mul_distrib]
+  exact mul_mul_mul_comm _ _ _ _
+
+/-- The inverse of a character of weight `e` and tame part `ψ` has weight `-e` and tame part
+`ψ⁻¹`. -/
+theorem HasWeightTamePart.inv {χ : U →ₜ* Circle} (h : Φ.HasWeightTamePart e ψ χ) :
+    Φ.HasWeightTamePart (-e) ψ⁻¹ χ⁻¹ := by
+  intro x hx
+  rw [ContinuousMonoidHom.inv_apply, h x hx, normOneWeightCharacter_neg,
+    ContinuousMonoidHom.inv_apply]
+  simp only [Pi.inv_apply, MonoidHom.inv_apply, Finset.prod_inv_distrib, mul_inv]
+
+/-- **Existence of a character of given weight and tame part.** Suppose that
+`∏_w Φ_w(u)^{e(w)} · ∏_{v ∈ Q} ψ_v(u mod v) = 1` for every integer `u` of `E` with `u ū = 1`,
+that is, for every `u ∈ Eˣ` whose principal idele has norm one and integral finite part. Then some
+continuous character of the norm-one ideles, trivial on the principal ones, has weight `e` and
+tame part `ψ`. -/
+theorem exists_hasWeightTamePart (Φ : CMType E) (e : InfinitePlace E → ℤ)
+    (ψ : (v : Q) → (IsLocalRing.ResidueField (v.val.adicCompletionIntegers E))ˣ →* Circle)
+    (h : ∀ (u : Eˣ), IdeleGroup.unitEmbedding (𝓞 E) E u ∈ U →
+      ∀ hu : FiniteAdeleRing.unitEmbedding (𝓞 E) E u ∈ integralUnits (𝓞 E) E,
+        (∏ w, Φ.embedding w u ^ e w) *
+          ∏ v : Q, (ψ v (v.val.integralUnitsReduction ⟨_, hu⟩) : ℂ) = 1) :
+    ∃ χ : U →ₜ* Circle,
+      (∀ x : U, x.val ∈ IdeleGroup.principalSubgroup (𝓞 E) E → χ x = 1) ∧
+        Φ.HasWeightTamePart e ψ χ := by
+  -- The norm-one ideles with integral finite part form an open subgroup `H`, on which the
+  -- prescribed formula defines a continuous character `χ₀`.
+  let toFin : U →* (FiniteAdeleRing (𝓞 E) E)ˣ :=
+    (IdeleGroup.toFiniteIdele (𝓞 E) E).comp (Subgroup.subtype _)
+  let H : Subgroup U := (integralUnits (𝓞 E) E).comap toFin
+  have hH : IsOpen (H : Set U) := (isOpen_integralUnits (𝓞 E) E).preimage
+    ((IdeleGroup.continuous_toFiniteIdele (𝓞 E) E).comp continuous_subtypeVal)
+  let g : H →* integralUnits (𝓞 E) E := (toFin.comp H.subtype).codRestrict _ fun x ↦ x.property
+  have hg : Continuous g := ((IdeleGroup.continuous_toFiniteIdele (𝓞 E) E).comp
+    (continuous_subtypeVal.comp continuous_subtypeVal)).subtype_mk _
+  let χ₀ : H →* Circle := (Φ.normOneWeightCharacter e).toMonoidHom.comp H.subtype *
+    ∏ v : Q, ((ψ v).comp v.val.integralUnitsReduction).comp g
+  have hχ₀ (x : H) : χ₀ x = Φ.normOneWeightCharacter e x *
+      ∏ v : Q, ψ v (v.val.integralUnitsReduction (g x)) := by
+    simp [χ₀]
+  have hc : Continuous χ₀ := by
+    refine Continuous.congr ?_ fun x ↦ (hχ₀ x).symm
+    exact ((Φ.normOneWeightCharacter e).continuous.comp continuous_subtypeVal).mul
+      (continuous_finsetProd _ fun v _ ↦
+        (v.val.continuous_comp_integralUnitsReduction (ψ v)).comp hg)
+  -- By hypothesis `χ₀` kills the principal ideles in `H`, so it extends to all of `U`.
+  let P : Subgroup U := (IdeleGroup.principalSubgroup (𝓞 E) E).comap (Subgroup.subtype _)
+  have hP : P.subgroupOf H ≤ χ₀.ker := by
+    rintro ⟨⟨x, hxU⟩, hxH⟩ hxP
+    obtain ⟨u, rfl⟩ := MonoidHom.mem_range.mp (Subgroup.mem_subgroupOf.mp hxP)
+    -- Membership in `H` says that the finite idele `toFin x` is integral.
+    have hgx : g ⟨⟨_, hxU⟩, hxH⟩ = ⟨FiniteAdeleRing.unitEmbedding (𝓞 E) E u,
+        IdeleGroup.toFiniteIdele_unitEmbedding (𝓞 E) E u ▸ hxH⟩ :=
+      Subtype.ext (IdeleGroup.toFiniteIdele_unitEmbedding (𝓞 E) E u)
+    rw [MonoidHom.mem_ker, hχ₀, hgx, ← Circle.coe_eq_one, Circle.coe_mul,
+      coe_normOneWeightCharacter_unitEmbedding, Circle.coe_prod]
+    exact h u hxU _
+  obtain ⟨χ, hχc, hχH, hχP⟩ :=
+    (MonoidHom.exists_continuous_domRestrict_eq_iff_of_isOpen (N := P) χ₀ hH).mpr ⟨hc, hP⟩
+  refine ⟨⟨χ, hχc⟩, fun x hx ↦ hχP hx, fun x hx ↦ ?_⟩
+  -- On `H` the extension is `χ₀`; `χ.domRestrict H` and `g` evaluate definitionally to `χ x`
+  -- and to the finite idele of `x`.
+  exact (DFunLike.congr_fun hχH ⟨x, hx⟩).trans (hχ₀ ⟨x, hx⟩)
+
+end TauCeti.CMType

@@ -19,7 +19,16 @@ Mathlib computes the determinant of a block triangular matrix `[[A, B], [0, D]]`
 `[[A, 0], [C, D]]` (`Matrix.det_fromBlocks_zero₂₁`, `Matrix.det_fromBlocks_zero₁₂`). This file adds
 the antidiagonal case: with square blocks of size `n`, `det [[0, B], [C, 0]] = (-1)ⁿ det B det C`.
 It follows by factoring `[[0, B], [C, 0]] = [[B, 0], [0, C]] * J * [[1, 0], [0, -1]]`, where the
-standard symplectic matrix `J` has determinant `1`.
+standard symplectic matrix `J` has determinant `1`. A block matrix `[[A, B], [B, A]]` is conjugate
+by the unipotent `[[1, 0], [1, 1]]` to `[[A + B, B], [0, A - B]]`, so its determinant is
+`det (A + B) * det (A - B)`; this computes the spectra of 2-lifts of graphs.
+
+Schur's formula for commuting blocks: if `A * C = C * A`, then
+`det [[A, B], [C, D]] = det (A * D - C * B)`, with no invertible block. Block multiplication gives
+`[[1, 0], [-C, A]] * [[A, B], [C, D]] = [[A, B], [0, A * D - C * B]]`, so
+`det A * det [[A, B], [C, D]] = det A * det (A * D - C * B)`. To cancel `det A`, replace `A` by
+`X • 1 + A` over `R[X]`: it still commutes with `C`, and its determinant is monic, so it is not a
+zero divisor. The evaluation at `X = 0` then gives the formula for `A`.
 
 It also computes two block determinants in which one pair of opposite blocks has a single nonzero
 entry. If the off-diagonal blocks of `[[Z, C], [C', W]]` have the single entries `c` and `c'` at
@@ -33,6 +42,11 @@ principal minors of order `n`.
 
 * `Matrix.det_fromBlocks_zero₁₁_zero₂₂`: the determinant of an antidiagonal block matrix
   `[[0, B], [C, 0]]` with square blocks of size `n` is `(-1)ⁿ det B det C`.
+* `Matrix.det_fromBlocks_eq_det_add_mul_det_sub`: `det [[A, B], [B, A]] = det (A + B) det (A - B)`.
+* `Matrix.det_mul_det_fromBlocks_of_commute`: `det A * det [[A, B], [C, D]]` equals
+  `det A * det (A * D - C * B)` if `A` and `C` commute.
+* `Matrix.det_fromBlocks_of_commute`: `det [[A, B], [C, D]] = det (A * D - C * B)` if `A` and `C`
+  commute.
 * `Matrix.det_fromBlocks_single₁₂_single₂₁`: the determinant of a block matrix whose off-diagonal
   blocks each have a single entry on the diagonal.
 * `Matrix.det_fromBlocks_single₁₁_single₂₂`: the determinant of a block matrix whose diagonal blocks
@@ -42,6 +56,16 @@ principal minors of order `n`.
   the block sum of `ψ c` and the diagonal matrix of the `η t c`, then the determinant of the block
   matrix `(χ (M i j))_{i,j}` is that of `(ψ (M i j))_{i,j}` times the determinants of the
   `(η t (M i j))_{i,j}`.
+* `Matrix.det_eq_prod_mul_det_submatrix_inr_inr`: a matrix on `l ⊕ m ⊕ n` whose rows on `l` are
+  multiples `d i • eᵢ` of unit rows, whose `m × m` block is the identity and whose `n × m` block
+  vanishes has determinant `∏ i, d i` times the determinant of its `n × n` block.
+
+## References
+
+* G. P. H. Styan, *Schur complements and linear statistical models*, in Proceedings of the
+  First International Tampere Seminar on Linear Statistical Models and their Applications
+  (1983), Department of Mathematical Sciences, University of Tampere (1985), 37-75, (1.6),
+  pp. 39-40.
 
 ## Provenance
 
@@ -51,6 +75,9 @@ principal minors of order `n`.
 `Matrix.det_comp_map_of_eq_reindex_fromBlocks_diagonal` follows
 `New.Selmer.det_comp_map_eq_mul_prod` in grh-lean, file
 `src/New/Congruences/FirstOrder/RibetMethod.lean`.
+`Matrix.det_eq_prod_mul_det_submatrix_inr_inr` follows `New.Selmer.exists_rows_det_eq_pow_mul_det`
+in grh-lean (at commit `72fead102f663d5c7a407964a13dc0cf9d977207`), file
+`src/New/Congruences/FirstOrder/FittingBlock.lean`.
 -/
 
 public section
@@ -70,6 +97,57 @@ theorem det_fromBlocks_zero₁₁_zero₂₂ (B C : Matrix l l R) :
   rw [h]
   simp [det_J, det_fromBlocks_zero₂₁, det_neg]
   ring
+
+/-- The determinant of a block matrix `[[A, B], [B, A]]` with square blocks is
+`det (A + B) * det (A - B)`. -/
+theorem det_fromBlocks_eq_det_add_mul_det_sub (A B : Matrix l l R) :
+    (fromBlocks A B B A).det = (A + B).det * (A - B).det := by
+  -- `[[A, B], [B, A]] = [[1, 0], [1, 1]] * [[A + B, B], [0, A - B]] * [[1, 0], [-1, 1]]`.
+  have h : fromBlocks A B B A =
+      fromBlocks 1 0 1 1 * fromBlocks (A + B) B 0 (A - B) * fromBlocks 1 0 (-1) 1 := by
+    simp only [fromBlocks_multiply, fromBlocks_inj, one_mul, zero_mul, add_zero, mul_one,
+      mul_zero, mul_neg]
+    refine ⟨?_, ?_, ?_, ?_⟩ <;> abel
+  rw [h, det_mul, det_mul, det_fromBlocks_zero₁₂, det_fromBlocks_zero₂₁, det_fromBlocks_zero₁₂]
+  simp
+
+/-- If the square blocks `A` and `C` commute, then
+`det A * det [[A, B], [C, D]] = det A * det (A * D - C * B)`. This gives Schur's formula directly
+when `det A` is regular. -/
+theorem det_mul_det_fromBlocks_of_commute {A B C D : Matrix l l R} (hAC : Commute A C) :
+    A.det * (fromBlocks A B C D).det = A.det * (A * D - C * B).det := by
+  -- `[[1, 0], [-C, A]] * [[A, B], [C, D]] = [[A, B], [0, A * D - C * B]]`.
+  have hM : fromBlocks 1 0 (-C) A * fromBlocks A B C D = fromBlocks A B 0 (A * D - C * B) := by
+    rw [fromBlocks_multiply]
+    congr 1 <;> simp [hAC.eq, neg_add_eq_sub]
+  have hdet := congrArg det hM
+  rwa [det_mul, det_fromBlocks_zero₁₂, det_fromBlocks_zero₂₁, det_one, one_mul] at hdet
+
+/-- **Schur's determinant formula for commuting blocks.** Over a commutative ring, if the square
+blocks `A` and `C` commute, then `det [[A, B], [C, D]] = det (A * D - C * B)`. No block needs to
+be invertible. -/
+theorem det_fromBlocks_of_commute {A B C D : Matrix l l R} (hAC : Commute A C) :
+    (fromBlocks A B C D).det = (A * D - C * B).det := by
+  -- Over `R[X]`, `X • 1 + A` commutes with `C` and has a monic determinant, so it cancels.
+  have hcomm : Commute
+      ((Polynomial.X : Polynomial R) • (1 : Matrix l l (Polynomial R)) + A.map Polynomial.C)
+      (C.map Polynomial.C) :=
+    ((Commute.one_left _).smul_left _).add_left (hAC.map Polynomial.C.mapMatrix)
+  have hreg := (Polynomial.Monic.def.2 (Polynomial.leadingCoeff_det_X_one_add_C A)).isRegular
+  have hpoly := hreg.left
+    (det_mul_det_fromBlocks_of_commute (B := B.map Polynomial.C) (D := D.map Polynomial.C) hcomm)
+  -- Evaluate at `X = 0`.
+  have hA :
+      ((Polynomial.X : Polynomial R) • (1 : Matrix l l (Polynomial R)) + A.map Polynomial.C).map
+        (Polynomial.evalRingHom 0) = A := by
+    ext i j
+    by_cases h : i = j <;> simp [h]
+  have hmap (M : Matrix l l R) : (M.map Polynomial.C).map (Polynomial.evalRingHom 0) = M := by
+    ext i j
+    simp
+  have heval := congrArg (Polynomial.evalRingHom 0) hpoly
+  rw [RingHom.map_det, RingHom.map_det, map_sub, map_mul, map_mul] at heval
+  simpa only [RingHom.mapMatrix_apply, fromBlocks_map, hA, hmap] using heval
 
 /-! ### Block matrices with single-entry blocks -/
 
@@ -157,5 +235,28 @@ theorem det_comp_map_of_eq_reindex_fromBlocks_diagonal {ι r T σ A : Type*} [Fi
       fromBlocks (comp ι ι r r R (M.map ψ)) 0 0 (blockDiagonal fun t ↦ M.map (η t)) := by
     ext1 (a | a) (b | b) <;> simp [e', hχ, blockDiagonal, diagonal]
   rw [← det_submatrix_equiv_self e', h, det_fromBlocks_zero₂₁, det_blockDiagonal]
+
+/-- **A block triangular determinant.** Let `P` be a square matrix on `l ⊕ m ⊕ n` whose rows on
+`l` are the multiples `d i • eᵢ` of the unit rows, whose `m × m` block is the identity and whose
+`n × m` block is zero. Then `det P` is `∏ i, d i` times the determinant of the `n × n` block. -/
+theorem det_eq_prod_mul_det_submatrix_inr_inr {m n : Type*} [Fintype m] [DecidableEq m]
+    [Fintype n] [DecidableEq n] (P : Matrix (l ⊕ m ⊕ n) (l ⊕ m ⊕ n) R) (d : l → R)
+    (hl : ∀ i, P (.inl i) = Pi.single (.inl i) (d i))
+    (hm : ∀ i j, P (.inr (.inl i)) (.inr (.inl j)) = (1 : Matrix m m R) i j)
+    (hnm : ∀ k j, P (.inr (.inr k)) (.inr (.inl j)) = 0) :
+    P.det = (∏ i, d i) * (P.submatrix (Sum.inr ∘ Sum.inr) (Sum.inr ∘ Sum.inr)).det := by
+  have h : P = fromBlocks (diagonal d) 0 P.toBlocks₂₁ (fromBlocks 1 P.toBlocks₂₂.toBlocks₁₂ 0
+      (P.submatrix (Sum.inr ∘ Sum.inr) (Sum.inr ∘ Sum.inr))) := by
+    ext (v | i | k) (v' | j | k')
+    · simp [hl, diagonal_apply, Pi.single_apply, eq_comm]
+    · simp [hl]
+    · simp [hl]
+    · simp [toBlocks₂₁]
+    · simp [hm]
+    · simp [toBlocks₁₂, toBlocks₂₂]
+    · simp [toBlocks₂₁]
+    · simp [hnm]
+    · simp
+  rw [congrArg det h, det_fromBlocks_zero₁₂, det_fromBlocks_zero₂₁, det_diagonal, det_one, one_mul]
 
 end Matrix

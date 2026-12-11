@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Ricci.Derivative
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.BilinearTensor.Divergence
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.DifferentiatedSymmetries
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Derivative.Basic
@@ -63,8 +64,6 @@ trace of `derivCurvatureTensor`.
 
 * `CovariantDerivative.exists_frame_sum_derivCurvatureTensor`: contracting `(∇_v R)(·, B) C`
   against the output gives `(∇_v Ric)(B, C)`.
-* `CovariantDerivative.derivRicciTensor`: the covariant derivative of Ricci curvature, with
-  its direction of differentiation last.
 * `CovariantDerivative.derivRicciTensor_eq_trace`: covariant differentiation commutes with
   the Ricci trace, without a metric assumption.
 * `CovariantDerivative.trace_derivCurvatureTensor_eq_sub`: the metric-free first contracted
@@ -256,29 +255,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   (cov : CovariantDerivative I E (TangentSpace I : M → Type _))
   [ContMDiffCovariantDerivative cov ∞]
 
-/-- The covariant derivative of Ricci curvature, with the direction of differentiation last:
-`derivRicciTensor x u v w = (∇_w Ric)(u, v)`. -/
-def derivRicciTensor (x : M) :
-    TangentSpace I x →L[ℝ] TangentSpace I x →L[ℝ] TangentSpace I x →L[ℝ] ℝ :=
-  cov.derivBilinearTensor (fun y ↦ (cov.ricciTensor y).toContinuousBilinearMap) x
-
-/-- The covariant derivative of Ricci curvature uses the native bilinear-tensor derivative. -/
-theorem derivRicciTensor_def (x : M) :
-    cov.derivRicciTensor x =
-      cov.derivBilinearTensor (fun y ↦ (cov.ricciTensor y).toContinuousBilinearMap) x :=
-  (rfl)
-
-/-- On vector fields differentiable at `x`, the derivative of Ricci curvature is the
-directional derivative of its evaluation minus the two connection corrections. -/
-theorem derivRicciTensor_apply {σ τ : Π y : M, TangentSpace I y} {x : M}
-    (hσ : MDiffAt (T% σ) x) (hτ : MDiffAt (T% τ) x) (v : TangentSpace I x) :
-    cov.derivRicciTensor x (σ x) (τ x) v =
-      mvfderiv I (fun y ↦ cov.ricciTensor y (σ y) (τ y)) x v -
-        cov.ricciTensor x (cov σ x v) (τ x) - cov.ricciTensor x (σ x) (cov τ x v) := by
-  rw [derivRicciTensor_def]
-  exact cov.derivBilinearTensor_apply
-    (fun _ _ h₁ h₂ ↦ cov.mdifferentiableAt_ricciTensor_apply h₁ h₂) hσ hτ v
-
 /-- Covariant differentiation commutes with the trace defining Ricci curvature:
 `(∇_v Ric)(u, w) = tr (z ↦ (∇_v R)(z, u) w)`. No metric is needed. -/
 theorem derivRicciTensor_eq_trace (x : M) (u w v : TangentSpace I x) :
@@ -388,15 +364,10 @@ theorem IsMetricCompatible.sum_derivRicciTensor_self_eq_mvfderiv_scalarCurvature
       (V := fun y : M ↦ TangentSpace I y) cov)
     (x : M) (b : OrthonormalBasis ι ℝ (TangentSpace I x)) (v : TangentSpace I x) :
     ∑ i, cov.derivRicciTensor x (b i) (b i) v = mvfderiv I cov.scalarCurvature x v := by
-  have hRic (y : M) :
-      ContinuousLinearMap.toLinearMap₁₂ (cov.ricciTensor y).toContinuousBilinearMap =
-        cov.ricciTensor y := by
-    simpa only [ContinuousLinearMap.toBilinForm] using
-      LinearMap.BilinForm.toBilinForm_toContinuousBilinearMap (cov.ricciTensor y)
   have hScal : cov.scalarCurvature = fun y ↦ LinearMap.BilinMap.metricTrace
       (ContinuousLinearMap.toLinearMap₁₂ (cov.ricciTensor y).toContinuousBilinearMap) := by
     funext y
-    rw [hRic, scalarCurvature_apply]
+    rw [scalarCurvature_apply, LinearMap.BilinForm.toLinearMap₁₂_toContinuousBilinearMap]
   simp only [derivRicciTensor_def]
   rw [hScal, hcov.mvfderiv_metricTrace_apply_eq_sum (fun _ _ h₁ h₂ ↦ by
     simpa only [LinearMap.toContinuousBilinearMap_apply] using

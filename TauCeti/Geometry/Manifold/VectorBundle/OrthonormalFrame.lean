@@ -9,6 +9,8 @@ public import TauCeti.Geometry.Manifold.FiberBundle.Principal
 public import TauCeti.Geometry.Manifold.Instances.Unitary
 public import TauCeti.Geometry.Manifold.VectorBundle.Associated.Metric
 public import TauCeti.Topology.VectorBundle.OrthonormalFrame.Associated
+import TauCeti.Analysis.InnerProductSpace.Orthonormal.Coordinates
+public import TauCeti.Topology.VectorBundle.OrthonormalFrame.Lift.Fiber
 import TauCeti.Geometry.Manifold.ContMDiff.FiniteDimension
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.Equivariant
 import TauCeti.Geometry.Manifold.VectorBundle.GramSchmidt
@@ -71,6 +73,9 @@ instance via `IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle`.
 * `TauCeti.contMDiff_totalSpaceMk_apply_iff_orthonormalFrame`: a family of continuous linear
   endomorphisms of `E` is `C^n` on `TotalSpace F E` if and only if its matrix representations in
   local Gram–Schmidt orthonormal frames are `C^n`.
+* `TauCeti.OrthonormalFrameLift.contMDiff_fiberwiseMap_frameFiber_iff`: the frame map of a lift
+  of the orthonormal frame bundle (`TauCeti.OrthonormalFrameLift.frameFiber`) is `C^n` exactly when
+  its evaluations on fixed vectors are.
 * `TauCeti.OrthonormalFrameBundle.contMDiff_fiberwiseMap_map` and
   `TauCeti.OrthonormalFrameBundle.contMDiff_fiberwiseMap_map_iff`: the induced map on charted
   orthonormal frame bundles is `C^n` if and only if the underlying bundle isometry is `C^n` on
@@ -462,11 +467,8 @@ theorem ContMDiffWithinAt.frame_symm_apply
     ContMDiffWithinAt IM 𝓘(ℝ, V) n (fun x ↦ (p x).snd.frame.symm (w x)) s x₀ := by
   let b_mod := stdOrthonormalBasis ℝ V
   have hsum_eq (x : M) :
-      (p x).snd.frame.symm (w x) = ∑ i, ⟪(p x).snd.frame (b_mod i), w x⟫_ℝ • b_mod i := by
-    conv_lhs => rw [← b_mod.sum_repr' ((p x).snd.frame.symm (w x))]
-    refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [← (p x).snd.frame.inner_map_map (b_mod i) ((p x).snd.frame.symm (w x)),
-      LinearIsometryEquiv.apply_symm_apply]
+      (p x).snd.frame.symm (w x) = ∑ i, ⟪(p x).snd.frame (b_mod i), w x⟫_ℝ • b_mod i :=
+    (p x).snd.frame.symm_apply_eq_sum_inner b_mod (w x)
   exact (ContMDiffWithinAt.sum (t := Finset.univ) fun i _ ↦
     ((OrthonormalFrameBundle.contMDiffWithinAt_totalSpace_iff.1 hp (b_mod i)).inner_bundle
       hw).smul (contMDiffWithinAt_const (c := b_mod i))).congr (fun x _ ↦ hsum_eq x) (hsum_eq x₀)
@@ -789,6 +791,38 @@ theorem manifoldTotalSpaceMapDiffeomorph_smul (Φ : ∀ b, E b ≃ₗᵢ[ℝ] E'
 end Naturality
 
 end TauCeti.OrthonormalFrameBundle
+
+/-! ### Smoothness of the frame map of a lift -/
+
+namespace TauCeti.OrthonormalFrameLift
+
+variable {m : ℕ} {K : Type*} [Group K] [TopologicalSpace K]
+  {ρ : K →* (Fin m → ℝ) ≃ₗ[ℝ] (Fin m → ℝ)}
+  {EK : Type*} [NormedAddCommGroup EK] [NormedSpace ℝ EK]
+  {HK : Type*} [TopologicalSpace HK] {IK : ModelWithCorners ℝ EK HK} [ChartedSpace HK K]
+  [Fact (Module.finrank ℝ (EuclideanSpace ℝ (Fin m)) = Module.finrank ℝ F)]
+
+/-- **Smoothness of the frame map.** The frame map of a lift `s` of the orthonormal frame bundle
+is `C^n` on charted total spaces exactly when, for every vector `v` of `ℝᵐ`, the map
+`p ↦ (frame of p) v` from the total space of the principal bundle of `s` to the total space of `E`
+is `C^n`. -/
+theorem contMDiff_fiberwiseMap_frameFiber_iff (s : OrthonormalFrameLift F E m K ρ) :
+    ContMDiff (IB.prod IK)
+        (IB.prod (Unitary.model (EuclideanSpace ℝ (Fin m) →L[ℝ] EuclideanSpace ℝ (Fin m)))) n
+        (ManifoldTotalSpace.fiberwiseMap (F := K)
+          (F' := unitary (EuclideanSpace ℝ (Fin m) →L[ℝ] EuclideanSpace ℝ (Fin m)))
+          s.frameFiber) ↔
+      ∀ v : EuclideanSpace ℝ (Fin m), ContMDiff (IB.prod IK) (IB.prod 𝓘(ℝ, F)) n
+        fun p : ManifoldTotalSpace K s.P ↦ (⟨(s.toFrame ((ManifoldTotalSpace.homeomorph K s.P).symm
+          p)).proj, (s.toFrame ((ManifoldTotalSpace.homeomorph K s.P).symm p)).frame v⟩ :
+            TotalSpace F E) := by
+  rw [ManifoldTotalSpace.fiberwiseMap_eq, OrthonormalFrameBundle.contMDiff_totalSpace_iff]
+  refine forall_congr' fun v ↦ Iff.of_eq (congrArg _ (funext fun p ↦ ?_))
+  obtain ⟨⟨b, q⟩, rfl⟩ := (ManifoldTotalSpace.homeomorph K s.P).surjective p
+  rw [Homeomorph.symm_apply_apply, s.toFrame_mk]
+  simp only [frame_frameFiber]
+
+end TauCeti.OrthonormalFrameLift
 
 end PrincipalBundle
 

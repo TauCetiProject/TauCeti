@@ -34,12 +34,17 @@ coefficients.
   triangle and product bounds.
 * `Polynomial.norm_eval_le_l1Norm_mul`: the evaluation bound, and
   `Polynomial.norm_eval_le_add_one_mul_supNorm_mul`: its form in terms of the sup norm.
+* `Polynomial.norm_eval_le_add_one_mul_mul_pow`: the evaluation bound `(n + 1) c Aⁿ` on the disc
+  of radius `A` under the homogeneous coefficient bounds `‖cᵢ‖ ≤ c Aⁿ⁻ⁱ`.
 * `Polynomial.l1Norm_comp_le` and `Polynomial.l1Norm_comp_X_add_C_le`: the composition and
   translation bounds.
 * `Polynomial.l1Norm_hasseDeriv_le` and `Polynomial.l1Norm_hasseDeriv_le_pow`: Hasse derivative
   bounds in terms of the degree and coefficient length.
 * `Polynomial.l1Norm_expand`, `Polynomial.l1Norm_mul_X_pow` and `Polynomial.l1Norm_map`:
   invariance under expansion, shifts and norm-preserving coefficient maps.
+* `Polynomial.l1Norm_divX` and `Polynomial.norm_coeff_zero_le_norm_mul_l1Norm_divX`: the
+  l¹-norm of `P.divX`, and the bound `‖P.coeff 0‖ ≤ ‖z‖ ‖P.divX‖₁` at a root `z` in the closed
+  unit ball.
 * `Polynomial.norm_coeff_divByMonic_X_sub_C_le_l1Norm`: the quotient coefficient bound from
   Mathlib's synthetic-division formula.
 * `Polynomial.norm_eval_le_l1Norm_mul_of_mul_X_sub_C_pow_eq`: the values near `a` of the
@@ -272,6 +277,30 @@ theorem norm_eval_le_l1Norm_mul (P : R[X]) (z : R) :
         (pow_le_pow_left₀ (norm_nonneg z) (le_max_right 1 ‖z‖) i).trans
           (pow_le_pow_right₀ (le_max_left 1 ‖z‖) (le_natDegree_of_mem_supp i hi))
 
+/-- The coefficient l¹-norm of `P.divX` is the sum of the norms of the coefficients of `P` of
+positive index. -/
+theorem l1Norm_divX (P : R[X]) :
+    P.divX.l1Norm = ∑ i ∈ Finset.Ioc 0 P.natDegree, ‖P.coeff i‖ := by
+  rw [l1Norm_eq_sum_of_support_subset (s := Finset.range P.natDegree)]
+  · simp only [coeff_divX]
+    rw [Finset.range_eq_Ico, Finset.sum_Ico_add' (fun i ↦ ‖P.coeff i‖),
+      Finset.Ico_add_one_add_one_eq_Ioc]
+  · intro i hi
+    rw [mem_support_iff, coeff_divX] at hi
+    exact Finset.mem_range.2 (Nat.lt_of_succ_le (le_natDegree_of_ne_zero hi))
+
+/-- At a root `z` of `P` with `‖z‖ ≤ 1`, the constant coefficient satisfies
+`‖P.coeff 0‖ ≤ ‖z‖ * ‖P.divX‖₁`, since `P.coeff 0 = -(P.divX.eval z * z)`. -/
+theorem norm_coeff_zero_le_norm_mul_l1Norm_divX {P : R[X]} {z : R} (hz : P.IsRoot z)
+    (hz1 : ‖z‖ ≤ 1) : ‖P.coeff 0‖ ≤ ‖z‖ * P.divX.l1Norm := by
+  have h : P.divX.eval z * z + P.coeff 0 = 0 := by
+    simpa [X_mul, hz.eq_zero] using congrArg (eval z) (X_mul_divX_add P)
+  have hq : ‖P.divX.eval z‖ ≤ P.divX.l1Norm := by
+    simpa [max_eq_left hz1] using P.divX.norm_eval_le_l1Norm_mul z
+  calc ‖P.coeff 0‖ = ‖P.divX.eval z * z‖ := by rw [eq_neg_of_add_eq_zero_right h, norm_neg]
+    _ ≤ ‖P.divX.eval z‖ * ‖z‖ := norm_mul_le _ _
+    _ ≤ ‖z‖ * P.divX.l1Norm := by rw [mul_comm]; gcongr
+
 /-- Evaluation is controlled by the coefficient sup norm: for `P` of degree at most `n`,
 `‖P(z)‖ ≤ (n + 1) ‖P‖_∞ max(1, ‖z‖) ^ n`. -/
 theorem norm_eval_le_add_one_mul_supNorm_mul {P : R[X]} {n : ℕ}
@@ -282,6 +311,32 @@ theorem norm_eval_le_add_one_mul_supNorm_mul {P : R[X]} {n : ℕ}
   gcongr
   · exact P.l1Norm_le_natDegree_add_one_mul_supNorm.trans (by gcongr)
   · exact le_max_left _ _
+
+/-- **Evaluation on a disc under homogeneous coefficient bounds.** If `P` has degree at most `n`
+and its coefficient of `Xⁱ` has norm at most `c Aⁿ⁻ⁱ` for every `i ≤ n`, then
+`‖P(z)‖ ≤ (n + 1) c Aⁿ` whenever `‖z‖ ≤ A`. This is the bound for the coefficients of a monic
+polynomial whose roots lie in a disc of radius proportional to `A`. -/
+theorem norm_eval_le_add_one_mul_mul_pow {P : R[X]} {n : ℕ} (hP : P.natDegree ≤ n) {c A : ℝ}
+    (hc : ∀ i ≤ n, ‖P.coeff i‖ ≤ c * A ^ (n - i)) {z : R} (hz : ‖z‖ ≤ A) :
+    ‖P.eval z‖ ≤ (n + 1) * c * A ^ n := by
+  rw [eval_eq_sum_range' (Nat.lt_succ_of_le hP)]
+  calc
+    ‖∑ i ∈ Finset.range (n + 1), P.coeff i * z ^ i‖ ≤
+        ∑ i ∈ Finset.range (n + 1), ‖P.coeff i * z ^ i‖ := norm_sum_le _ _
+    _ ≤ ∑ _i ∈ Finset.range (n + 1), c * A ^ n := by
+      refine Finset.sum_le_sum fun i hi ↦ ?_
+      have hi : i ≤ n := Nat.lt_succ_iff.1 (Finset.mem_range.1 hi)
+      have hle : ‖P.coeff i * z ^ i‖ ≤ ‖P.coeff i‖ * ‖z‖ ^ i := by
+        rcases i.eq_zero_or_pos with rfl | hi₀
+        · simp
+        · exact (norm_mul_le _ _).trans (by gcongr; exact norm_pow_le' z hi₀)
+      calc
+        ‖P.coeff i * z ^ i‖ ≤ c * A ^ (n - i) * A ^ i :=
+          hle.trans (mul_le_mul (hc i hi) (pow_le_pow_left₀ (norm_nonneg z) hz i)
+            (pow_nonneg (norm_nonneg z) i) ((norm_nonneg _).trans (hc i hi)))
+        _ = c * A ^ n := by rw [mul_assoc, ← pow_add, Nat.sub_add_cancel hi]
+    _ = (n + 1) * c * A ^ n := by
+      rw [Finset.sum_const, Finset.card_range, nsmul_eq_mul, Nat.cast_succ, mul_assoc]
 
 /-- Taking a positive power raises the coefficient l¹-norm by at most the same power. -/
 theorem l1Norm_pow_le_of_ne_zero (P : R[X]) {n : ℕ} (hn : n ≠ 0) :

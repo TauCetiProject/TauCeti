@@ -10,6 +10,8 @@ public import Mathlib.CategoryTheory.SmallObject.TransfiniteCompositionLifting
 public import Mathlib.Topology.Category.TopCat.Limits.Basic
 public import Mathlib.Topology.Separation.Regular
 public import TauCeti.Topology.Homotopy.Extension.Basic
+import TauCeti.Topology.Category.TopCat.ClosedEmbedding
+import TauCeti.Topology.Category.TopCat.Pushout
 
 /-!
 # Extending disjoint open sets along maps of `TopCat`
@@ -37,8 +39,10 @@ separated after a map which extends disjoint open sets.
 * `TauCeti.TopCat.t2Space_of_isPushout`: attaching a regular Hausdorff space `B` to a Hausdorff
   space along a map `m : A ⟶ B` with closed range which extends disjoint open sets gives a
   Hausdorff space.
+* `TauCeti.TopCat.t2Space_of_isPushout_of_isClosedEmbedding`: gluing two Hausdorff spaces along
+  closed embeddings of a common subspace gives a Hausdorff space, with no regularity assumption.
 
-Both rest on the description of the open sets of a colimit in `TopCat` through their preimages:
+All three rest on the description of the open sets of a colimit in `TopCat` through their preimages:
 in a pushout square, two compatible pairs of disjoint open sets of the two sides glue to a pair of
 disjoint open sets of the corner (`TauCeti.TopCat.exists_disjoint_isOpen_of_isPushout`).
 
@@ -315,6 +319,67 @@ theorem t2Space_of_isPushout (sq : IsPushout g m f g₂) [T2Space X] [T2Space B]
       (by ext a; simp) (by ext a; simp)
     exact ⟨W, W', hW, hW', (Set.ext_iff.1 hg₂W b).2 ⟨hbU, hb⟩,
       (Set.ext_iff.1 hg₂W' b').2 ⟨hbU', hb'⟩, hWW'⟩
+
+/-- An open set `U` of `X` with the image of the complement of an open set `S` of `A` removed, for
+a closed embedding `g : A ⟶ X`, is open. -/
+private lemma isOpen_diff_image_compl (hg : IsClosedEmbedding g) {U : Set X} (hU : IsOpen U)
+    {S : Set A} (hS : IsOpen S) : IsOpen (U \ g '' Sᶜ) :=
+  hU.sdiff (hg.isClosedMap _ hS.isClosed_compl)
+
+/-- Removing from `U` the image of the complement of `S ⊆ g ⁻¹' U` under an injective map `g`
+leaves a set whose preimage is `S`. -/
+private lemma preimage_diff_image_compl (hg : Function.Injective g) {U : Set X} {S : Set A}
+    (hSU : S ⊆ g ⁻¹' U) : g ⁻¹' (U \ g '' Sᶜ) = S := by
+  rw [Set.preimage_sdiff, hg.preimage_image, Set.sdiff_compl, Set.inter_eq_right.2 hSU]
+
+/-- In a pushout square in `TopCat`, a point `p` lies in an open set `W` of the corner whose
+preimages are `U` and `U'` with the images of the complement of `g ⁻¹' U ∩ m ⁻¹' U'` removed, as
+soon as all preimages of `p` lie in `U` and `U'`. -/
+private lemma mem_of_preimage_eq_diff_image_compl (sq : IsPushout g m f g₂) {U : Set X}
+    {U' : Set B} {W : Set P} (hW : f ⁻¹' W = U \ g '' (g ⁻¹' U ∩ m ⁻¹' U')ᶜ)
+    (hW' : g₂ ⁻¹' W = U' \ m '' (g ⁻¹' U ∩ m ⁻¹' U')ᶜ) {p : P} (hp : f ⁻¹' {p} ⊆ U)
+    (hp' : g₂ ⁻¹' {p} ⊆ U') : p ∈ W := by
+  obtain ⟨x, rfl⟩ | ⟨b, rfl⟩ := (range_union_range_of_isPushout sq).symm ▸ Set.mem_univ p
+  · rw [← Set.mem_preimage, hW]
+    refine ⟨hp rfl, ?_⟩
+    rintro ⟨a, ha, rfl⟩
+    exact ha ⟨hp rfl, hp' (sq.w_apply a).symm⟩
+  · rw [← Set.mem_preimage, hW']
+    refine ⟨hp' rfl, ?_⟩
+    rintro ⟨a, ha, rfl⟩
+    exact ha ⟨hp (sq.w_apply a), hp' rfl⟩
+
+/-- Gluing two Hausdorff spaces along closed embeddings of a common subspace gives a Hausdorff
+space: in a pushout square in `TopCat` whose two legs `g : A ⟶ X` and `m : A ⟶ B` are closed
+embeddings, the corner `P` is Hausdorff. Unlike `TauCeti.TopCat.t2Space_of_isPushout`, no
+regularity is needed. -/
+theorem t2Space_of_isPushout_of_isClosedEmbedding (sq : IsPushout g m f g₂) [T2Space X]
+    [T2Space B] (hg : IsClosedEmbedding g) (hm : IsClosedEmbedding m) : T2Space P := by
+  have hf := injective_of_isPushout sq hm.injective
+  have hg₂ := injective_of_isPushout sq.flip hg.injective
+  -- The preimages of two distinct points of `P` are disjoint and have at most one point each, so
+  -- they are separated on each side.
+  have hsep {Y : Type u} [TopologicalSpace Y] [T2Space Y] {h : Y → P} (hh : Function.Injective h)
+      {p q : P} (hpq : p ≠ q) : SeparatedNhds (h ⁻¹' {p}) (h ⁻¹' {q}) :=
+    .of_isCompact_isCompact (Set.subsingleton_singleton.preimage hh).isCompact
+      (Set.subsingleton_singleton.preimage hh).isCompact
+      ((Set.disjoint_singleton.2 hpq).preimage h)
+  refine ⟨fun p q hpq ↦ ?_⟩
+  obtain ⟨U, V, hU, hV, hpU, hqV, hUV⟩ := hsep hf hpq
+  obtain ⟨U', V', hU', hV', hpU', hqV', hUV'⟩ := hsep hg₂ hpq
+  -- Shrink the four sets so that the two sides of each pair agree along `A`.
+  have hS := (hU.preimage g.hom.continuous).inter (hU'.preimage m.hom.continuous)
+  have hT := (hV.preimage g.hom.continuous).inter (hV'.preimage m.hom.continuous)
+  obtain ⟨W, W', hW, hW', hWW', hfW, hfW', hg₂W, hg₂W'⟩ := exists_disjoint_isOpen_of_isPushout sq
+    (isOpen_diff_image_compl hg hU hS) (isOpen_diff_image_compl hg hV hT)
+    (hUV.mono Set.sdiff_subset Set.sdiff_subset) (isOpen_diff_image_compl hm hU' hS)
+    (isOpen_diff_image_compl hm hV' hT) (hUV'.mono Set.sdiff_subset Set.sdiff_subset)
+    (by rw [preimage_diff_image_compl hg.injective Set.inter_subset_left,
+      preimage_diff_image_compl hm.injective Set.inter_subset_right])
+    (by rw [preimage_diff_image_compl hg.injective Set.inter_subset_left,
+      preimage_diff_image_compl hm.injective Set.inter_subset_right])
+  exact ⟨W, W', hW, hW', mem_of_preimage_eq_diff_image_compl sq hfW hg₂W hpU hpU',
+    mem_of_preimage_eq_diff_image_compl sq hfW' hg₂W' hqV hqV', hWW'⟩
 
 end Pushout
 
