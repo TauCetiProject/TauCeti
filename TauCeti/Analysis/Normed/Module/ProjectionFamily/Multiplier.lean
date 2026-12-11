@@ -14,7 +14,7 @@ public import Mathlib.Analysis.Normed.Lp.lpSpace
 
 On a real or complex Banach space, every bounded scalar family defines a bounded multiplier
 of an unconditional projection family:
-the vector `x` is sent to the unconditional sum of `a i • D.proj i x`. The construction is
+the vector `x` is sent to the unconditional sum of `a i • D.component i x`. The construction is
 continuous and bilinear in the coefficients and vector. Its components are the original
 components multiplied by their coefficients, and composition corresponds to multiplication
 of coefficient families.
@@ -50,7 +50,7 @@ variable {ι 𝕜 E : Type*} [RCLike 𝕜] [SeminormedAddCommGroup E] [NormedSpa
 theorem norm_sum_smul_le_of_partialSum_bound {C : ℝ}
     (hC : ∀ s : Finset ι, ‖D.partialSum s‖ ≤ C) (s : Finset ι) {a : ι → 𝕜} {M : ℝ}
     (hM : 0 ≤ M) (ha : ∀ i ∈ s, ‖a i‖ ≤ M) (x : E) :
-    ‖∑ i ∈ s, a i • D.proj i x‖ ≤ 4 * C * M * ‖x‖ := by
+    ‖∑ i ∈ s, a i • D.component i x‖ ≤ 4 * C * M * ‖x‖ := by
   have h := norm_sum_smul_le_four_mul
     (fun t _ ↦ by simpa using (D.partialSum t).le_of_opNorm_le (hC t) x) hM ha
   exact h.trans_eq (by ring)
@@ -59,14 +59,14 @@ theorem norm_sum_smul_le_of_partialSum_bound {C : ℝ}
 completeness. The denominator is the norm of the unweighted sum over the same finite set. -/
 theorem unconditional_of_dense_of_coefficient_bound (hd : Dense D.finiteSumsOfRanges) {C : ℝ≥0}
     (hC : ∀ (s : Finset ι) (x : E) (a : ι → 𝕜), (∀ i, ‖a i‖ ≤ 1) →
-      ‖∑ i ∈ s, a i • D.proj i x‖ ≤ C * ‖D.partialSum s x‖) : D.Unconditional :=
+      ‖∑ i ∈ s, a i • D.component i x‖ ≤ C * ‖D.partialSum s x‖) : D.Unconditional :=
   D.unconditional_of_dense_of_bound hd (D.norm_partialSum_le_of_coefficient_bound hd hC)
 
 /-- Density and a finite real-sign bound imply unconditionality over real or complex scalars,
 without completeness. -/
 theorem unconditional_of_dense_of_sign_bound (hd : Dense D.finiteSumsOfRanges) {C : ℝ≥0}
     (hC : ∀ (s : Finset ι) (x : E) (ε : ι → ℝ), (∀ i, |ε i| = 1) →
-      ‖∑ i ∈ s, (ε i : 𝕜) • D.proj i x‖ ≤ C * ‖D.partialSum s x‖) : D.Unconditional := by
+      ‖∑ i ∈ s, (ε i : 𝕜) • D.component i x‖ ≤ C * ‖D.partialSum s x‖) : D.Unconditional := by
   refine D.unconditional_of_dense_of_coefficient_bound hd (C := 2 * C) fun s x a ha ↦ ?_
   have h := norm_sum_smul_le_two_mul_of_forall_abs_eq_one (hC s x) zero_le_one
     (fun i _ ↦ ha i)
@@ -75,7 +75,7 @@ theorem unconditional_of_dense_of_sign_bound (hd : Dense D.finiteSumsOfRanges) {
 /-- Density and a finite scalar-phase bound imply unconditionality without completeness. -/
 theorem unconditional_of_dense_of_phase_bound (hd : Dense D.finiteSumsOfRanges) {C : ℝ≥0}
     (hC : ∀ (s : Finset ι) (x : E) (ε : ι → 𝕜), (∀ i, ‖ε i‖ = 1) →
-      ‖∑ i ∈ s, ε i • D.proj i x‖ ≤ C * ‖D.partialSum s x‖) : D.Unconditional := by
+      ‖∑ i ∈ s, ε i • D.component i x‖ ≤ C * ‖D.partialSum s x‖) : D.Unconditional := by
   refine D.unconditional_of_dense_of_coefficient_bound hd (C := C) fun s x a ha ↦ ?_
   simpa only [one_mul] using norm_sum_smul_le_of_forall_norm_eq_one (hC s x)
     zero_le_one (fun i _ ↦ ha i)
@@ -85,7 +85,7 @@ denominator is the norm of the unweighted sum over the same finite set. -/
 theorem unconditional_iff_dense_and_coefficient_bound [CompleteSpace E] :
     D.Unconditional ↔ Dense D.finiteSumsOfRanges ∧ ∃ C : ℝ≥0,
       ∀ (s : Finset ι) (x : E) (a : ι → 𝕜), (∀ i, ‖a i‖ ≤ 1) →
-        ‖∑ i ∈ s, a i • D.proj i x‖ ≤ C * ‖D.partialSum s x‖ := by
+        ‖∑ i ∈ s, a i • D.component i x‖ ≤ C * ‖D.partialSum s x‖ := by
   classical
   constructor
   · intro hD
@@ -93,11 +93,11 @@ theorem unconditional_iff_dense_and_coefficient_bound [CompleteSpace E] :
     have hC0 : 0 ≤ C := by simpa using hC ∅
     let K : ℝ≥0 := (4 * C).toNNReal
     refine ⟨hD.dense, K, fun s x a ha ↦ ?_⟩
-    have heq : (∑ i ∈ s, a i • D.proj i (D.partialSum s x)) =
-        ∑ i ∈ s, a i • D.proj i x := by
+    have heq : (∑ i ∈ s, a i • D.component i (D.partialSum s x)) =
+        ∑ i ∈ s, a i • D.component i x := by
       apply Finset.sum_congr rfl
       intro i hi
-      rw [D.proj_partialSum]
+      rw [D.component_partialSum]
       simp [hi]
     simpa [heq, K, max_eq_left (mul_nonneg (by positivity : 0 ≤ (4 : ℝ)) hC0)] using
       D.norm_sum_smul_le_of_partialSum_bound hC s zero_le_one (fun i _ ↦ ha i)
@@ -110,7 +110,7 @@ unconditional decompositions over both real and complex scalars. -/
 theorem unconditional_iff_dense_and_sign_bound [CompleteSpace E] :
     D.Unconditional ↔ Dense D.finiteSumsOfRanges ∧ ∃ C : ℝ≥0,
       ∀ (s : Finset ι) (x : E) (ε : ι → ℝ), (∀ i, |ε i| = 1) →
-        ‖∑ i ∈ s, (ε i : 𝕜) • D.proj i x‖ ≤ C * ‖D.partialSum s x‖ := by
+        ‖∑ i ∈ s, (ε i : 𝕜) • D.component i x‖ ≤ C * ‖D.partialSum s x‖ := by
   constructor
   · intro hD
     obtain ⟨hd, C, hC⟩ := D.unconditional_iff_dense_and_coefficient_bound.1 hD
@@ -125,7 +125,7 @@ see `norm_sum_smul_le_of_forall_norm_eq_one` and
 theorem unconditional_iff_dense_and_phase_bound [CompleteSpace E] :
     D.Unconditional ↔ Dense D.finiteSumsOfRanges ∧ ∃ C : ℝ≥0,
       ∀ (s : Finset ι) (x : E) (ε : ι → 𝕜), (∀ i, ‖ε i‖ = 1) →
-        ‖∑ i ∈ s, ε i • D.proj i x‖ ≤ C * ‖D.partialSum s x‖ := by
+        ‖∑ i ∈ s, ε i • D.component i x‖ ≤ C * ‖D.partialSum s x‖ := by
   constructor
   · intro hD
     obtain ⟨hd, C, hC⟩ := D.unconditional_iff_dense_and_coefficient_bound.1 hD
@@ -143,13 +143,13 @@ include hD
 /-- In a complete space, bounded coefficients preserve unconditional convergence of a
 projection decomposition. -/
 theorem summable_smul (a : ℓ^∞(ι, 𝕜)) (x : E) :
-    Summable fun i ↦ a i • D.proj i x := by
+    Summable fun i ↦ a i • D.component i x := by
   classical
   obtain ⟨C, hC⟩ := hD.exists_norm_partialSum_le
   have hC0 : 0 ≤ C := by simpa using hC ∅
-  have hclosed : IsClosed {y : E | Summable fun i ↦ a i • D.proj i y} := by
+  have hclosed : IsClosed {y : E | Summable fun i ↦ a i • D.component i y} := by
     apply ContinuousLinearMap.isClosed_setOf_summable_apply
-      (T := fun i ↦ a i • D.proj i) (A := 4 * C * ‖a‖)
+      (T := fun i ↦ a i • D.component i) (A := 4 * C * ‖a‖)
     intro s
     refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun y ↦ ?_
     simpa [mul_assoc] using D.norm_sum_smul_le_of_partialSum_bound hC s (norm_nonneg a)
@@ -162,8 +162,8 @@ theorem summable_smul (a : ℓ^∞(ι, 𝕜)) (x : E) :
 
 /-- Every uniform bound on the finite multiplied sums also bounds their unconditional sum. -/
 theorem norm_tsum_smul_le (a : ℓ^∞(ι, 𝕜)) {M : ℝ}
-    (hM : ∀ (s : Finset ι) (x : E), ‖∑ i ∈ s, a i • D.proj i x‖ ≤ M * ‖x‖) (x : E) :
-    ‖∑' i, a i • D.proj i x‖ ≤ M * ‖x‖ :=
+    (hM : ∀ (s : Finset ι) (x : E), ‖∑ i ∈ s, a i • D.component i x‖ ≤ M * ‖x‖) (x : E) :
+    ‖∑' i, a i • D.component i x‖ ≤ M * ‖x‖ :=
   le_of_tendsto' (hD.summable_smul a x).hasSum.norm fun s ↦ hM s x
 
 /-- The multiplier of an unconditional projection family on a real or complex Banach space,
@@ -172,7 +172,7 @@ def multiplier : ℓ^∞(ι, 𝕜) →L[𝕜] E →L[𝕜] E :=
   let C := hD.exists_norm_partialSum_le.choose
   have hC := hD.exists_norm_partialSum_le.choose_spec
   LinearMap.mkContinuous₂
-    (LinearMap.mk₂ 𝕜 (fun a x ↦ ∑' i, a i • D.proj i x)
+    (LinearMap.mk₂ 𝕜 (fun a x ↦ ∑' i, a i • D.component i x)
       (fun a b x ↦ by
         simp only [lp.coeFn_add, Pi.add_apply, add_smul]
         exact (hD.summable_smul a x).tsum_add (hD.summable_smul b x))
@@ -191,16 +191,16 @@ def multiplier : ℓ^∞(ι, 𝕜) →L[𝕜] E →L[𝕜] E :=
 
 /-- The multiplier acts by the unconditional sum of its multiplied components. -/
 theorem multiplier_apply (a : ℓ^∞(ι, 𝕜)) (x : E) :
-    hD.multiplier a x = ∑' i, a i • D.proj i x := (rfl)
+    hD.multiplier a x = ∑' i, a i • D.component i x := (rfl)
 
 /-- The finite multiplied sums converge to the multiplier. -/
 theorem hasSum_multiplier (a : ℓ^∞(ι, 𝕜)) (x : E) :
-    HasSum (fun i ↦ a i • D.proj i x) (hD.multiplier a x) :=
+    HasSum (fun i ↦ a i • D.component i x) (hD.multiplier a x) :=
   (hD.summable_smul a x).hasSum
 
 /-- The multiplier inherits a uniform estimate on its finite partial sums with the same constant. -/
 theorem norm_multiplier_le_of_forall_sum_le (a : ℓ^∞(ι, 𝕜)) {M : ℝ} (hM0 : 0 ≤ M)
-    (hM : ∀ (s : Finset ι) (x : E), ‖∑ i ∈ s, a i • D.proj i x‖ ≤ M * ‖x‖) :
+    (hM : ∀ (s : Finset ι) (x : E), ‖∑ i ∈ s, a i • D.component i x‖ ≤ M * ‖x‖) :
     ‖hD.multiplier a‖ ≤ M :=
   (hD.multiplier a).opNorm_le_bound hM0 fun x ↦ hD.norm_tsum_smul_le a hM x
 
@@ -217,7 +217,7 @@ theorem norm_multiplier_le_of_partialSum_bound {C : ℝ}
 multipliers with exactly the same constant. This includes suppression of components. -/
 theorem norm_multiplier_le_of_phase_bound {C : ℝ≥0}
     (hC : ∀ (s : Finset ι) (x : E) (ε : ι → 𝕜), (∀ i, ‖ε i‖ = 1) →
-      ‖∑ i ∈ s, ε i • D.proj i x‖ ≤ C * ‖D.partialSum s x‖) (a : ℓ^∞(ι, 𝕜)) :
+      ‖∑ i ∈ s, ε i • D.component i x‖ ≤ C * ‖D.partialSum s x‖) (a : ℓ^∞(ι, 𝕜)) :
     ‖hD.multiplier a‖ ≤ C * ‖a‖ := by
   refine (hD.multiplier a).opNorm_le_bound (by positivity) fun x ↦ ?_
   refine le_of_tendsto_of_tendsto' (hD.hasSum_multiplier a x).norm
@@ -228,32 +228,32 @@ theorem norm_multiplier_le_of_phase_bound {C : ℝ≥0}
 
 /-- A component of the multiplier is the original component times its coefficient. -/
 @[simp]
-theorem proj_multiplier (a : ℓ^∞(ι, 𝕜)) (i : ι) (x : E) :
-    D.proj i (hD.multiplier a x) = a i • D.proj i x := by
+theorem component_multiplier (a : ℓ^∞(ι, 𝕜)) (i : ι) (x : E) :
+    D.component i (hD.multiplier a x) = a i • D.component i x := by
   classical
-  rw [hD.multiplier_apply, (D.proj i).map_tsum (hD.summable_smul a x),
-    tsum_eq_single i fun j hj ↦ by simp [D.proj_proj, hj.symm]]
+  rw [hD.multiplier_apply, (D.component i).map_tsum (hD.summable_smul a x),
+    tsum_eq_single i fun j hj ↦ by simp [D.component_component, hj.symm]]
   simp
 
 /-- On the range of an individual projection the multiplier is scalar multiplication. -/
 @[simp]
-theorem multiplier_proj (a : ℓ^∞(ι, 𝕜)) (i : ι) (x : E) :
-    hD.multiplier a (D.proj i x) = a i • D.proj i x := by
+theorem multiplier_component (a : ℓ^∞(ι, 𝕜)) (i : ι) (x : E) :
+    hD.multiplier a (D.component i x) = a i • D.component i x := by
   classical
-  rw [hD.multiplier_apply, tsum_eq_single i fun j hj ↦ by simp [D.proj_proj, hj]]
+  rw [hD.multiplier_apply, tsum_eq_single i fun j hj ↦ by simp [D.component_component, hj]]
   simp
 
 /-- The multiplier is uniquely determined by its action on the component ranges. -/
 theorem multiplier_eq_iff {a : ℓ^∞(ι, 𝕜)} {T : E →L[𝕜] E} :
-    hD.multiplier a = T ↔ ∀ i x, T (D.proj i x) = a i • D.proj i x := by
-  exact ⟨fun h i x ↦ h ▸ hD.multiplier_proj a i x,
-    fun h ↦ D.ext_of_dense hD.dense fun i x ↦ (hD.multiplier_proj a i x).trans (h i x).symm⟩
+    hD.multiplier a = T ↔ ∀ i x, T (D.component i x) = a i • D.component i x := by
+  exact ⟨fun h i x ↦ h ▸ hD.multiplier_component a i x,
+    fun h ↦ D.ext_of_dense hD.dense fun i x ↦ (hD.multiplier_component a i x).trans (h i x).symm⟩
 
 /-- Coefficients equal to the indicator of a finite set give its finite projection. -/
 theorem multiplier_eq_partialSum [DecidableEq ι] (a : ℓ^∞(ι, 𝕜)) (s : Finset ι)
     (ha : ∀ i, a i = if i ∈ s then 1 else 0) : hD.multiplier a = D.partialSum s := by
   refine hD.multiplier_eq_iff.2 fun i x ↦ ?_
-  rw [D.partialSum_proj, ha]
+  rw [D.partialSum_component, ha]
   split_ifs <;> simp
 
 /-- On a real or complex Banach space, the bilinear multiplier norm has exactly the same
@@ -261,7 +261,7 @@ admissible bounds as the finite scalar-phase test relative to the unweighted sum
 theorem norm_multiplier_le_iff_phase_bound {C : ℝ≥0} :
     ‖hD.multiplier‖ ≤ C ↔
       ∀ (s : Finset ι) (x : E) (ε : ι → 𝕜), (∀ i, ‖ε i‖ = 1) →
-        ‖∑ i ∈ s, ε i • D.proj i x‖ ≤ C * ‖D.partialSum s x‖ := by
+        ‖∑ i ∈ s, ε i • D.component i x‖ ≤ C * ‖D.partialSum s x‖ := by
   constructor
   · intro hn s x ε hε
     let a : ℓ^∞(ι, 𝕜) := ⟨ε, memℓp_infty ⟨1, by
@@ -273,7 +273,7 @@ theorem norm_multiplier_le_iff_phase_bound {C : ℝ≥0} :
       _ ≤ C * 1 := by gcongr
       _ = C := mul_one _
     have h := (hD.multiplier a).le_of_opNorm_le hnorm (D.partialSum s x)
-    simpa only [partialSum_apply, map_sum, hD.multiplier_proj] using h
+    simpa only [partialSum_apply, map_sum, hD.multiplier_component] using h
   · intro hC
     exact hD.multiplier.opNorm_le_bound C.coe_nonneg (hD.norm_multiplier_le_of_phase_bound hC)
 
@@ -286,7 +286,7 @@ theorem multiplier_one : hD.multiplier 1 = ContinuousLinearMap.id 𝕜 E :=
 theorem multiplier_mul (a b : ℓ^∞(ι, 𝕜)) :
     hD.multiplier (a * b) = (hD.multiplier a).comp (hD.multiplier b) :=
   hD.multiplier_eq_iff.2 fun i x ↦ by
-    simp only [ContinuousLinearMap.comp_apply, hD.multiplier_proj, map_smul,
+    simp only [ContinuousLinearMap.comp_apply, hD.multiplier_component, map_smul,
       lp.infty_coeFn_mul, Pi.mul_apply, mul_smul]
     exact smul_comm _ _ _
 

@@ -67,7 +67,7 @@ variable {β γ 𝕜 X : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGro
 
 /-- The rank-one projection family associated to a generalized Schauder basis. -/
 def toProjectionFamily : TauCeti.ProjectionFamily β 𝕜 X where
-  proj i := b.proj {i}
+  component i := b.proj {i}
   orthogonal := by
     classical
     constructor
@@ -80,8 +80,8 @@ def toProjectionFamily : TauCeti.ProjectionFamily β 𝕜 X where
 
 /-- The components of the associated projection family are coordinate projections. -/
 @[simp]
-theorem toProjectionFamily_proj_apply (i : β) (x : X) :
-    b.toProjectionFamily.proj i x = b.coord i x • b i := by
+theorem toProjectionFamily_component_apply (i : β) (x : X) :
+    b.toProjectionFamily.component i x = b.coord i x • b i := by
   simp [toProjectionFamily]
 
 /-- Finite sums in the associated projection family are the finite coordinate projections. -/
@@ -106,7 +106,7 @@ variable {β γ 𝕜 X : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGro
 theorem unconditional_toProjectionFamily : b.toProjectionFamily.Unconditional := by
   rw [TauCeti.ProjectionFamily.unconditional_iff]
   intro x
-  simpa only [b.toProjectionFamily_proj_apply] using b.expansion x
+  simpa only [b.toProjectionFamily_component_apply] using b.expansion x
 
 /-- The rearrangement of an unconditional basis along an equivalence of index types. -/
 protected def reindex (e : β ≃ γ) : UnconditionalSchauderBasis γ 𝕜 X where
@@ -167,7 +167,7 @@ with scalar coefficients of norm at most `t` has norm at most `4 * t * C`. -/
 theorem norm_sum_smul_coord_smul_le {C : ℝ} (hC : ∀ A : Finset β, ‖b.proj A‖ ≤ C)
     (A : Finset β) {a : β → 𝕜} {t : ℝ} (ht : 0 ≤ t) (ha : ∀ i ∈ A, ‖a i‖ ≤ t) (x : X) :
     ‖∑ i ∈ A, a i • b.coord i x • b i‖ ≤ 4 * t * C * ‖x‖ := by
-  simpa only [b.toProjectionFamily_proj_apply, smul_smul, mul_assoc, mul_comm t C] using
+  simpa only [b.toProjectionFamily_component_apply, smul_smul, mul_assoc, mul_comm t C] using
     b.toProjectionFamily.norm_sum_smul_le_of_partialSum_bound
       (by simpa only [b.toProjectionFamily_partialSum] using hC) A ht ha x
 
@@ -329,16 +329,16 @@ theorem norm_multiplier_le' :
 @[simp]
 theorem coord_multiplier (a : ℓ^∞(β, 𝕜)) (i : β) (x : X) :
     b.coord i (b.unconditional_toProjectionFamily.multiplier a x) = a i * b.coord i x := by
-  have h := b.unconditional_toProjectionFamily.proj_multiplier a i x
-  simp only [b.toProjectionFamily_proj_apply, smul_smul] at h
+  have h := b.unconditional_toProjectionFamily.component_multiplier a i x
+  simp only [b.toProjectionFamily_component_apply, smul_smul] at h
   exact (smul_left_injective 𝕜 (b.linearIndependent.ne_zero i)) h
 
 /-- The coordinate multiplier acts on a basis vector by its coefficient. -/
 @[simp]
 theorem multiplier_apply_basis (a : ℓ^∞(β, 𝕜)) (i : β) :
     b.unconditional_toProjectionFamily.multiplier a (b i) = a i • b i := by
-  simpa only [b.toProjectionFamily_proj_apply, b.ortho, Pi.single_eq_same, one_smul] using
-    b.unconditional_toProjectionFamily.multiplier_proj a i (b i)
+  simpa only [b.toProjectionFamily_component_apply, b.ortho, Pi.single_eq_same, one_smul] using
+    b.unconditional_toProjectionFamily.multiplier_component a i (b i)
 
 /-- A bounded operator is the coordinate multiplier of `a` exactly when it acts on each basis
 vector by the corresponding coefficient. -/
@@ -347,7 +347,7 @@ theorem multiplier_eq_iff {a : ℓ^∞(β, 𝕜)} {T : X →L[𝕜] X} :
   refine ⟨fun h i ↦ h ▸ b.multiplier_apply_basis a i, fun h ↦ ?_⟩
   apply b.unconditional_toProjectionFamily.multiplier_eq_iff.2
   intro i x
-  simp only [b.toProjectionFamily_proj_apply, map_smul, h, smul_smul, mul_comm]
+  simp only [b.toProjectionFamily_component_apply, map_smul, h, smul_smul, mul_comm]
 
 end Multiplier
 
@@ -368,7 +368,7 @@ theorem norm_multiplier_le_of_forall_range_abs_eq_one
   apply b.unconditional_toProjectionFamily.norm_multiplier_le_of_forall_sum_le a
     (mul_nonneg hC0 (norm_nonneg a))
   intro A x
-  simp only [b.toProjectionFamily_proj_apply, smul_smul]
+  simp only [b.toProjectionFamily_component_apply, smul_smul]
   have h := TauCeti.norm_sum_ofReal_smul_le_of_forall_range_abs_eq_one (𝕜 := ℝ)
     (v := fun n ↦ b.coord n x • b n) (fun N ε hε ↦ by simpa using hC N ε hε x) A
     (norm_nonneg a) fun n _ ↦ by simpa using lp.norm_apply_le_norm ENNReal.top_ne_zero a n
@@ -388,7 +388,7 @@ theorem norm_multiplier_le_two_mul_of_forall_range_abs_eq_one
   have := b.nonneg_of_forall_range_abs_eq_one hC
   apply b.unconditional_toProjectionFamily.norm_multiplier_le_of_forall_sum_le a (by positivity)
   intro A x
-  simp only [b.toProjectionFamily_proj_apply, smul_smul]
+  simp only [b.toProjectionFamily_component_apply, smul_smul]
   have heq : 2 * ‖a‖ * (C * ‖x‖) = 2 * C * ‖a‖ * ‖x‖ := by ring
   simpa only [smul_smul] using
     (TauCeti.norm_sum_smul_le_two_mul_of_forall_range_abs_eq_one (v := fun n ↦ b.coord n x • b n)

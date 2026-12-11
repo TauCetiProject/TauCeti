@@ -42,9 +42,9 @@ namespace TauCeti
 structure ProjectionFamily (ι 𝕜 E : Type*) [NontriviallyNormedField 𝕜]
     [SeminormedAddCommGroup E] [NormedSpace 𝕜 E] where
   /-- The individual projections. -/
-  proj : ι → E →L[𝕜] E
+  component : ι → E →L[𝕜] E
   /-- The projections are orthogonal idempotents in the endomorphism algebra. -/
-  orthogonal : OrthogonalIdempotents proj
+  orthogonal : OrthogonalIdempotents component
 
 namespace ProjectionFamily
 
@@ -52,29 +52,29 @@ variable {ι 𝕜 E : Type*} [NontriviallyNormedField 𝕜] [SeminormedAddCommGr
   [NormedSpace 𝕜 E] (D : ProjectionFamily ι 𝕜 E)
 
 /-- The projection onto a finite set of components. -/
-def partialSum (s : Finset ι) : E →L[𝕜] E := ∑ i ∈ s, D.proj i
+def partialSum (s : Finset ι) : E →L[𝕜] E := ∑ i ∈ s, D.component i
 
 /-- A finite projection acts by summing its components. -/
 @[simp]
 theorem partialSum_apply (s : Finset ι) (x : E) :
-    D.partialSum s x = ∑ i ∈ s, D.proj i x := by simp [partialSum]
+    D.partialSum s x = ∑ i ∈ s, D.component i x := by simp [partialSum]
 
 @[simp]
 theorem partialSum_empty : D.partialSum ∅ = 0 := by simp [partialSum]
 
 @[simp]
-theorem partialSum_singleton (i : ι) : D.partialSum {i} = D.proj i := by simp [partialSum]
+theorem partialSum_singleton (i : ι) : D.partialSum {i} = D.component i := by simp [partialSum]
 
 /-- The diagonal composition fixes the component and the off-diagonal compositions vanish. -/
 @[simp]
-theorem proj_proj [DecidableEq ι] (i j : ι) (x : E) :
-    D.proj i (D.proj j x) = if i = j then D.proj i x else 0 := by
+theorem component_component [DecidableEq ι] (i j : ι) (x : E) :
+    D.component i (D.component j x) = if i = j then D.component i x else 0 := by
   rw [← mul_apply_eq_comp, D.orthogonal.mul_eq]
   split_ifs <;> rfl
 
 /-- A component of a finite projection is retained exactly when its index is present. -/
-theorem proj_partialSum [DecidableEq ι] (s : Finset ι) (i : ι) (x : E) :
-    D.proj i (D.partialSum s x) = if i ∈ s then D.proj i x else 0 := by
+theorem component_partialSum [DecidableEq ι] (s : Finset ι) (i : ι) (x : E) :
+    D.component i (D.partialSum s x) = if i ∈ s then D.component i x else 0 := by
   split_ifs with hi
   · exact congrArg (fun T : E →L[𝕜] E ↦ T x) (D.orthogonal.mul_sum_of_mem hi)
   · exact congrArg (fun T : E →L[𝕜] E ↦ T x) (D.orthogonal.mul_sum_of_notMem hi)
@@ -84,12 +84,12 @@ theorem partialSum_comp [DecidableEq ι] (s t : Finset ι) :
     (D.partialSum s).comp (D.partialSum t) = D.partialSum (s ∩ t) := by
   ext x
   rw [ContinuousLinearMap.comp_apply, partialSum_apply]
-  simp only [D.proj_partialSum]
+  simp only [D.component_partialSum]
   rw [partialSum_apply, Finset.sum_ite_mem]
 
 /-- A finite projection retains an individual component exactly when its index is present. -/
-theorem partialSum_proj [DecidableEq ι] (s : Finset ι) (i : ι) (x : E) :
-    D.partialSum s (D.proj i x) = if i ∈ s then D.proj i x else 0 := by
+theorem partialSum_component [DecidableEq ι] (s : Finset ι) (i : ι) (x : E) :
+    D.partialSum s (D.component i x) = if i ∈ s then D.component i x else 0 := by
   have h := congrArg (fun T : E →L[𝕜] E ↦ T x) (D.partialSum_comp s {i})
   by_cases hi : i ∈ s
   · simpa only [Finset.inter_singleton, ite_eq_left hi, partialSum_singleton,
@@ -110,7 +110,8 @@ theorem partialSum_mem_finiteSumsOfRanges (s : Finset ι) (x : E) :
     D.partialSum s x ∈ D.finiteSumsOfRanges := ⟨s, x, rfl⟩
 
 /-- Every individual component belongs to the finite sums of ranges. -/
-theorem proj_mem_finiteSumsOfRanges (i : ι) (x : E) : D.proj i x ∈ D.finiteSumsOfRanges := by
+theorem component_mem_finiteSumsOfRanges (i : ι) (x : E) :
+    D.component i x ∈ D.finiteSumsOfRanges := by
   simpa only [D.partialSum_singleton] using D.partialSum_mem_finiteSumsOfRanges {i} x
 
 /-- Finite projections eventually fix every finite sum of components. -/
@@ -124,7 +125,7 @@ theorem eventually_partialSum_eq {x : E} (hx : x ∈ D.finiteSumsOfRanges) :
 
 /-- The finite sums of component ranges are precisely the algebraic supremum of those ranges. -/
 theorem finiteSumsOfRanges_eq_iSup_range :
-    D.finiteSumsOfRanges = (⨆ i, LinearMap.range (D.proj i).toLinearMap : Submodule 𝕜 E) := by
+    D.finiteSumsOfRanges = (⨆ i, LinearMap.range (D.component i).toLinearMap : Submodule 𝕜 E) := by
   classical
   ext x
   constructor
@@ -132,10 +133,10 @@ theorem finiteSumsOfRanges_eq_iSup_range :
     rw [partialSum_apply]
     exact Submodule.sum_mem _ fun i _ ↦ Submodule.mem_iSup_of_mem i ⟨y, rfl⟩
   · intro hx
-    refine Submodule.iSup_induction (fun i ↦ LinearMap.range (D.proj i).toLinearMap)
+    refine Submodule.iSup_induction (fun i ↦ LinearMap.range (D.component i).toLinearMap)
       (motive := fun y ↦ y ∈ D.finiteSumsOfRanges) hx ?_ ?_ ?_
     · rintro i y ⟨z, rfl⟩
-      exact D.proj_mem_finiteSumsOfRanges i z
+      exact D.component_mem_finiteSumsOfRanges i z
     · exact ⟨∅, 0, by simp⟩
     · intro x y hx hy
       obtain ⟨s, hsx, hsy⟩ := ((D.eventually_partialSum_eq hx).and
@@ -143,17 +144,17 @@ theorem finiteSumsOfRanges_eq_iSup_range :
       exact ⟨s, x + y, by rw [map_add, hsx, hsy]⟩
 
 /-- Every vector is the unconditional sum of its components. -/
-def Unconditional : Prop := ∀ x, HasSum (fun i ↦ D.proj i x) x
+def Unconditional : Prop := ∀ x, HasSum (fun i ↦ D.component i x) x
 
 /-- The defining expansion property of an unconditional projection family. -/
-theorem unconditional_iff : D.Unconditional ↔ ∀ x, HasSum (fun i ↦ D.proj i x) x := Iff.rfl
+theorem unconditional_iff : D.Unconditional ↔ ∀ x, HasSum (fun i ↦ D.component i x) x := Iff.rfl
 
 namespace Unconditional
 
 variable {D}
 
 /-- The component series of an unconditional family converges to the given vector. -/
-theorem hasSum (hD : D.Unconditional) (x : E) : HasSum (fun i ↦ D.proj i x) x := hD x
+theorem hasSum (hD : D.Unconditional) (x : E) : HasSum (fun i ↦ D.component i x) x := hD x
 
 /-- The finite sums of ranges of an unconditional family are dense. -/
 theorem dense (hD : D.Unconditional) : Dense D.finiteSumsOfRanges := by
@@ -166,7 +167,7 @@ theorem exists_norm_partialSum_le [CompleteSpace E] (hD : D.Unconditional) :
     ∃ C : ℝ, ∀ s : Finset ι, ‖D.partialSum s‖ ≤ C := by
   apply banach_steinhaus
   intro x
-  have hx : CauchySeq (fun s : Finset ι ↦ ∑ i ∈ s, D.proj i x) :=
+  have hx : CauchySeq (fun s : Finset ι ↦ ∑ i ∈ s, D.component i x) :=
     summable_iff_cauchySeq_finset.1 (hD x).summable
   simpa using hx.exists_norm_sum_le
 
@@ -188,7 +189,7 @@ theorem unconditional_of_dense_of_bound (hd : Dense D.finiteSumsOfRanges) {C : �
 the finite projections. -/
 theorem norm_partialSum_le_of_coefficient_bound (hd : Dense D.finiteSumsOfRanges) {C : ℝ≥0}
     (hC : ∀ (s : Finset ι) (x : E) (a : ι → 𝕜), (∀ i, ‖a i‖ ≤ 1) →
-      ‖∑ i ∈ s, a i • D.proj i x‖ ≤ C * ‖D.partialSum s x‖) (s : Finset ι) :
+      ‖∑ i ∈ s, a i • D.component i x‖ ≤ C * ‖D.partialSum s x‖) (s : Finset ι) :
     ‖D.partialSum s‖ ≤ C := by
   classical
   refine (D.partialSum s).opNorm_le_bound C.coe_nonneg fun x ↦ ?_
@@ -198,7 +199,7 @@ theorem norm_partialSum_le_of_coefficient_bound (hd : Dense D.finiteSumsOfRanges
   obtain ⟨t, z, rfl⟩ := (D.mem_finiteSumsOfRanges_iff y).1 hy
   have h := hC t z (fun i ↦ if i ∈ s then 1 else 0) (by intro i; split_ifs <;> simp)
   have heq : D.partialSum s (D.partialSum t z) =
-      ∑ i ∈ t, (if i ∈ s then (1 : 𝕜) else 0) • D.proj i z := by
+      ∑ i ∈ t, (if i ∈ s then (1 : 𝕜) else 0) • D.component i z := by
     rw [← ContinuousLinearMap.comp_apply, D.partialSum_comp, partialSum_apply]
     simp only [ite_smul, one_smul, zero_smul, Finset.sum_ite_mem, Finset.inter_comm]
   simpa only [Set.mem_ofPred_eq, Pi.mul_apply, heq] using h
@@ -215,7 +216,7 @@ theorem unconditional_iff_dense_and_bounded [CompleteSpace E] :
 ranges are dense. No convergence assumption is needed. -/
 theorem ext_of_dense (hd : Dense D.finiteSumsOfRanges)
     {F : Type*} [AddCommGroup F] [Module 𝕜 F] [TopologicalSpace F] [T2Space F]
-    {T S : E →L[𝕜] F} (h : ∀ i x, T (D.proj i x) = S (D.proj i x)) : T = S := by
+    {T S : E →L[𝕜] F} (h : ∀ i x, T (D.component i x) = S (D.component i x)) : T = S := by
   have heq : (T : E → F) = S := Continuous.ext_on hd T.continuous S.continuous (by
     rintro _ ⟨s, x, rfl⟩
     simp only [partialSum_apply, map_sum, h])
