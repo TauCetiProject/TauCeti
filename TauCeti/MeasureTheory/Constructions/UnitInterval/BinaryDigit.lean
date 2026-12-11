@@ -7,7 +7,7 @@ module
 
 public import TauCeti.MeasureTheory.Constructions.UnitInterval.Dyadic
 public import TauCeti.Probability.Martingale.BinaryModel
-public import TauCeti.Probability.Martingale.PaleyWalsh
+public import TauCeti.Probability.Martingale.PaleyWalsh.Basic
 
 /-!
 # Binary digits of the unit interval
@@ -36,6 +36,8 @@ digits of `x`, so conditioning on that step averages over these prefix cells.
 * `TauCeti.unitInterval.volume_bitPrefix_binaryDigit_preimage_singleton` and
   `TauCeti.unitInterval.map_bitPrefix_binaryDigit`: these cells have volume `2⁻¹ ^ j`, so the first
   `j` digits are uniformly distributed on the sign cube.
+* `TauCeti.unitInterval.memLp_comp_bitPrefix_binaryDigit`: a function of the first `j` digits lies
+  in every `Lᵖ`.
 * `TauCeti.unitInterval.dyadicCell_dyadicAtom_two_pow`: the atom of `dyadicFiltration (2 ^ j)`
   containing `x` is the set of points with the same first `j` digits.
 * `TauCeti.unitInterval.condExp_dyadicFiltration_two_pow_ae_eq`: conditioning on
@@ -80,10 +82,8 @@ theorem binaryDigit_one (i : ℕ) : binaryDigit i 1 = true := by
 /-- The binary digits are measurable. -/
 @[fun_prop]
 theorem measurable_binaryDigit (i : ℕ) : Measurable (binaryDigit i) :=
-  measurable_to_countable' fun b ↦ by
-    have : binaryDigit i ⁻¹' {b} = cellIdx (2 ^ (i + 1)) ⁻¹' {n | decide (n % 2 = 1) = b} := rfl
-    rw [this]
-    exact measurable_cellIdx trivial
+  -- The digit is the parity of the measurable cell index, and every map out of `ℕ` is measurable.
+  (measurable_from_nat (f := fun n ↦ decide (n % 2 = 1))).comp measurable_cellIdx
 
 /-- **Prefix cells are dyadic cells.** The points of the unit interval whose first `j` binary
 digits are the word `e` form the dyadic cell `cellIdx (2 ^ j) ⁻¹' {c}` of level `j` for some
@@ -122,6 +122,16 @@ theorem map_bitPrefix_binaryDigit (j : ℕ) :
     volume.map (bitPrefix binaryDigit j) = uniformOn Set.univ :=
   map_bitPrefix_eq_uniformOn_of_measure_preimage_singleton measurable_binaryDigit
     (volume_bitPrefix_binaryDigit_preimage_singleton j)
+
+/-- A function of the first `j` binary digits of a point of the unit interval lies in every
+`Lᵖ`. -/
+theorem memLp_comp_bitPrefix_binaryDigit {E : Type*} [NormedAddCommGroup E] (j : ℕ)
+    (F : (Fin j → Bool) → E) (q : ℝ≥0∞) :
+    MemLp (fun x ↦ F (bitPrefix binaryDigit j x)) q volume := by
+  refine (memLp_map_measure_iff StronglyMeasurable.of_discrete.aestronglyMeasurable
+    (measurable_bitPrefix measurable_binaryDigit j).aemeasurable).1 ?_
+  rw [map_bitPrefix_binaryDigit]
+  exact .of_discrete
 
 /-- The points sharing the first `j` binary digits of `x` are those in the dyadic cell of level `j`
 containing `x`. -/
@@ -171,8 +181,8 @@ theorem MeasureTheory.Martingale.binaryModel_two_pow {X : Type*} [NormedAddCommG
   refine (binaryModel_setAverage MeasurableSet.univ (by simp) (measure_lt_top _ _)
     measurable_binaryDigit (fun j _ e ↦ ?_) (hg.integrable (2 ^ N)).integrableOn).congr
     fun j hj ↦ ?_
-  · rw [univ_inter, ← bitPrefix_preimage_singleton,
-      volume_bitPrefix_binaryDigit_preimage_singleton, measure_univ, one_div, ENNReal.inv_pow]
+  · simp [← bitPrefix_preimage_singleton, volume_bitPrefix_binaryDigit_preimage_singleton,
+      ENNReal.inv_pow]
   · filter_upwards [condExp_dyadicFiltration_two_pow_ae_eq j (hg.integrable (2 ^ N)),
       hg.condExp_ae_eq (Nat.pow_le_pow_right two_pos hj)] with x hx hx'
     simp [← hx', hx, bitPrefix_preimage_singleton]

@@ -116,8 +116,7 @@ private theorem BinaryModel.exists_martingale_dyadicFiltration {𝕜 : Type*} [N
   -- The first `N` bits are uniformly distributed.
   have hmap : μ.map (bitPrefix b N) = uniformOn univ :=
     map_bitPrefix_eq_uniformOn_of_measure_preimage_singleton hb fun e ↦ by
-      rw [bitPrefix_preimage_singleton, ← univ_inter {ω | _}, hmass N le_rfl e, measure_univ,
-        one_div, ENNReal.inv_pow]
+      simpa [ENNReal.inv_pow, bitPrefix_preimage_singleton] using hmass N le_rfl e
   have hav' (j : ℕ) (hj : j ≤ N) :
       g j =ᵐ[μ] fun ω ↦ ⨍ x in bitPrefix b j ⁻¹' {bitPrefix b j ω}, g N x ∂μ := by
     filter_upwards [hav j hj] with ω hω
@@ -133,12 +132,8 @@ private theorem BinaryModel.exists_martingale_dyadicFiltration {𝕜 : Type*} [N
     rw [hω, average_congr (ae_restrict_of_ae hA),
       setAverage_bitPrefix_preimage_singleton_comp hb hj, hmap]
   -- On the unit interval, condition `A` of the first `N` binary digits on the dyadic filtration.
-  have hβI := measurable_bitPrefix measurable_binaryDigit N
-  have hG : Integrable (fun x ↦ A (bitPrefix binaryDigit N x)) volume := by
-    refine (integrable_map_measure (g := A) StronglyMeasurable.of_discrete.aestronglyMeasurable
-      hβI.aemeasurable).1 ?_
-    rw [map_bitPrefix_binaryDigit]
-    exact .of_finite
+  have hG : Integrable (fun x ↦ A (bitPrefix binaryDigit N x)) volume :=
+    memLp_one_iff_integrable.1 (memLp_comp_bitPrefix_binaryDigit N A 1)
   have hΨI (j : ℕ) (hj : j ≤ N) :
       volume[fun x ↦ A (bitPrefix binaryDigit N x) | dyadicFiltration (2 ^ j)] =ᵐ[volume]
         fun x ↦ Ψ j (bitPrefix binaryDigit N x) := by
@@ -218,17 +213,13 @@ theorem RMFBound.binaryRMFBound (h : RMFBound 𝕜 X p C) (hp : 1 ≤ p) :
   -- The full binary generations form a martingale for the filtration they are adapted to.
   have hf' := hf.comp (τ := fun j ↦ 2 ^ j) fun _ _ h ↦ Nat.pow_le_pow_right two_pos h
   refine h.eLpNorm_le_of_martingaleOnCover hp hf'.martingaleOnCover fun j _ ↦ ?_
-  -- Each `f (2 ^ j)` is a function of the first `j` binary digits, so it is bounded.
+  -- Each `f (2 ^ j)` is a function of the first `j` binary digits, so it lies in every `Lᵖ`.
   have hj : f (2 ^ j) =ᵐ[volume] fun x ↦
       ⨍ y in bitPrefix binaryDigit j ⁻¹' {bitPrefix binaryDigit j x}, f (2 ^ j) y :=
     (hf.condExp_ae_eq le_rfl).symm.trans
       (condExp_dyadicFiltration_two_pow_ae_eq j (hf.integrable (2 ^ j)))
-  set F : (Fin j → Bool) → X := fun e ↦ ⨍ y in bitPrefix binaryDigit j ⁻¹' {e}, f (2 ^ j) y
-  refine MemLp.ae_eq hj.symm ((memLp_map_measure_iff (g := F)
-    StronglyMeasurable.of_discrete.aestronglyMeasurable
-    (measurable_bitPrefix measurable_binaryDigit j).aemeasurable).1 ?_)
-  rw [map_bitPrefix_binaryDigit]
-  exact .of_discrete
+  exact (memLp_comp_bitPrefix_binaryDigit j
+    (fun e ↦ ⨍ y in bitPrefix binaryDigit j ⁻¹' {e}, f (2 ^ j) y) _).ae_eq hj.symm
 
 end BinaryRMF
 
