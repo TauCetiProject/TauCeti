@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Field.Defs
 public import Mathlib.Algebra.GroupWithZero.Units.Lemmas
 public import Mathlib.GroupTheory.FreeAbelianGroup
+public import Mathlib.GroupTheory.OrderOfElement
 public import Mathlib.GroupTheory.QuotientGroup.Defs
 import Mathlib.Algebra.Field.ZMod
 import Mathlib.Algebra.Ring.Int.Units
@@ -54,10 +55,10 @@ homomorphism of fields, it sends every symbol `[x]` to `[f x]`
 Finally, `P(A)` has the *reduced presentation* on the free abelian group on the exceptional
 units, subject to the five-term relations alone (`preBlochEquivReduced`). Its quotient map
 `preBloch.reducedMk` has the subgroup of five-term relations as kernel (`preBloch.ker_reducedMk`),
-and lifts the maps induced by ring homomorphisms to the maps `[x] ↦ [f x]` of free abelian groups
-(`preBlochReducedMap`). When `A` has no admissible pair, `P(A)` is therefore free abelian on the
-exceptional units (`preBlochEquivFreeAddCommGroup`): `P(ℤ) = 0`, while `P(𝔽₃)` is infinite cyclic
-on `[-1]`.
+and the map `preBloch.map f` induced by a ring homomorphism `f` lifts along it to the map
+`[x] ↦ [f x]` of free abelian groups (`preBlochReducedMap`). When `A` has no admissible pair,
+`P(A)` is therefore free abelian on the exceptional units (`preBlochEquivFreeAddCommGroup`):
+`P(ℤ) = 0`, while `P(𝔽₃)` is infinite cyclic on `[-1]`.
 
 ## Main definitions
 
@@ -629,6 +630,18 @@ theorem preBlochReducedRawSymbol_of_notMem {x : A} (hx : x ∉ exceptionalUnits 
     preBlochReducedRawSymbol x = 0 := by
   simp [preBlochReducedRawSymbol, hx]
 
+/-- A nonzero multiple of the generator `[x]` of an exceptional unit `x` has infinite order: the
+homomorphism to `ℤ` sending every generator to `1` sends `m • n • [x]` to `m * n`. -/
+theorem addOrderOf_nsmul_preBlochReducedRawSymbol {x : A} (hx : x ∈ exceptionalUnits A) {n : ℕ}
+    (hn : n ≠ 0) : addOrderOf (n • preBlochReducedRawSymbol x) = 0 := by
+  rw [addOrderOf_eq_zero_iff']
+  intro m hm h
+  have h1 := congrArg (FreeAddCommGroup.lift fun _ => (1 : ℤ)) h
+  rw [smul_smul, map_nsmul, preBlochReducedRawSymbol_of_mem hx, FreeAddCommGroup.lift_apply_of,
+    map_zero] at h1
+  simp at h1
+  omega
+
 /-- The five-term element `[x] - [y] + [y/x] - [(1 - x⁻¹)/(1 - y⁻¹)] + [(1 - x)/(1 - y)]` in the
 free abelian group on the exceptional units. -/
 noncomputable def preBlochReducedFiveTerm (x y : A) : FreeAddCommGroup (exceptionalUnits A) :=
@@ -794,6 +807,7 @@ theorem reducedMk_eq_zero_iff {α : FreeAddCommGroup (exceptionalUnits A)} :
   rw [reducedMk, AddMonoidHom.comp_apply, AddEquiv.coe_toAddMonoidHom,
     AddEquiv.map_eq_zero_iff, QuotientAddGroup.mk'_apply, QuotientAddGroup.eq_zero_iff]
 
+@[simp]
 theorem ker_reducedMk : (reducedMk A).ker = preBlochReducedRelations A :=
   AddSubgroup.ext fun _ => reducedMk_eq_zero_iff
 
@@ -816,13 +830,12 @@ theorem preBlochReducedMap_preBlochReducedRawSymbol (f : A →+* B) {x : A}
 @[simp]
 theorem preBlochReducedMap_id :
     preBlochReducedMap (RingHom.id A) = AddMonoidHom.id (FreeAddCommGroup (exceptionalUnits A)) :=
-  FreeAddCommGroup.lift_ext _ _ fun _ => FreeAddCommGroup.map_of_apply _
+  FreeAddCommGroup.map_id
 
 theorem preBlochReducedMap_comp (g : B →+* C) (f : A →+* B) :
-    preBlochReducedMap (g.comp f) = (preBlochReducedMap g).comp (preBlochReducedMap f) :=
-  FreeAddCommGroup.lift_ext _ _ fun _ => by
-    simp only [preBlochReducedMap, AddMonoidHom.comp_apply, FreeAddCommGroup.map_of_apply,
-      RingHom.comp_apply]
+    preBlochReducedMap (g.comp f) = (preBlochReducedMap g).comp (preBlochReducedMap f) := by
+  rw [preBlochReducedMap, preBlochReducedMap, preBlochReducedMap, ← FreeAddCommGroup.map_comp]
+  rfl
 
 /-- The quotient maps of the reduced presentations commute with the maps induced by a ring
 homomorphism. -/

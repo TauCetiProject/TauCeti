@@ -204,9 +204,7 @@ where `q` is the quotient map of the reduced presentation of `P(A)`, `λ` the le
 theorem preBloch.boundary_comp_reducedMk :
     (boundary A).comp (reducedMk A) =
       -((Submodule.mkQ _).toAddMonoidHom.comp (lectureBoundary A)) :=
-  AddMonoidHom.ext fun α => by
-    rw [AddMonoidHom.comp_apply, boundary_reducedMk, AddMonoidHom.neg_apply,
-      AddMonoidHom.comp_apply, LinearMap.toAddMonoidHom_coe, Submodule.mkQ_apply]
+  AddMonoidHom.ext fun α => by simp [boundary_reducedMk]
 
 /-- The class in `P(A)` of a lecture cycle lies in the Bloch group. -/
 theorem preBloch.reducedMk_mem_blochGroup {α : FreeAddCommGroup (exceptionalUnits A)}
@@ -249,12 +247,14 @@ five-term relations. It is the kernel of `μ : B_raw(A) → B(A)`
 noncomputable def relations : AddSubgroup (lectureKernel A) :=
   (preBlochReducedRelations A).addSubgroupOf (lectureKernel A)
 
+@[simp]
 theorem mem_relations {α : lectureKernel A} :
     α ∈ relations A ↔ (α : FreeAddCommGroup (exceptionalUnits A)) ∈ preBlochReducedRelations A :=
   AddSubgroup.mem_addSubgroupOf
 
 variable (A) in
 /-- The kernel of `μ : B_raw(A) → B(A)` is `K_raw = R₅ ∩ B_raw(A)`. -/
+@[simp]
 theorem ker_toBlochGroup : (toBlochGroup A).ker = relations A :=
   AddSubgroup.ext fun _ => by rw [AddMonoidHom.mem_ker, toBlochGroup_eq_zero_iff, mem_relations]
 
@@ -268,11 +268,9 @@ theorem quotientToBlochGroup_mk (α : lectureKernel A) :
     quotientToBlochGroup A (α : lectureKernel A ⧸ relations A) = toBlochGroup A α :=
   QuotientAddGroup.lift_mk _ _ _
 
-theorem quotientToBlochGroup_injective : Function.Injective (quotientToBlochGroup A) := by
-  refine (injective_iff_map_eq_zero _).2 fun x hx => ?_
-  obtain ⟨α, rfl⟩ := QuotientAddGroup.mk_surjective x
-  rw [quotientToBlochGroup_mk, ← AddMonoidHom.mem_ker, ker_toBlochGroup] at hx
-  exact (QuotientAddGroup.eq_zero_iff α).2 hx
+/-- The map `B_raw(A)/K_raw → B(A)` induced by `μ` is injective. -/
+theorem quotientToBlochGroup_injective : Function.Injective (quotientToBlochGroup A) :=
+  (QuotientAddGroup.injective_lift_iff _ _ _).2 (ker_toBlochGroup A).symm
 
 /-- The image of `B_raw(A)/K_raw → B(A)` is the image of `μ`. -/
 theorem range_quotientToBlochGroup :
@@ -288,9 +286,7 @@ theorem range_quotientToBlochGroup :
 /-- `B_raw(A)/K_raw → B(A)` is the only homomorphism through which `μ` factors. -/
 theorem eq_quotientToBlochGroup {g : lectureKernel A ⧸ relations A →+ blochGroup A}
     (hg : ∀ α : lectureKernel A, g α = toBlochGroup A α) : g = quotientToBlochGroup A :=
-  QuotientAddGroup.addMonoidHom_ext _ <| AddMonoidHom.ext fun α => by
-    rw [AddMonoidHom.comp_apply, AddMonoidHom.comp_apply, QuotientAddGroup.mk'_apply, hg,
-      quotientToBlochGroup_mk]
+  QuotientAddGroup.addMonoidHom_ext _ <| AddMonoidHom.ext fun α => by simp [hg]
 
 end lectureKernel
 
