@@ -165,4 +165,15 @@ theorem primeSum_le_log_bound (P : Parameters) {vacuumBound : ℝ≥0} {x : ℕ}
     D.x_le_x₁_and_x₁_le_b.1 D.x₁_dvd_mul_b hy hyA'
   simpa only [primeSum_def, placePrimeSum_eq_sum_Ioc, D.cutoffWeight_def] using hbound.2
 
+/-- Cutoff separation bounds the prime-sum loss by the order times `log b` throughout
+the admissible order interval. -/
+theorem primeSum_le_mul_log_b (P : Parameters) {vacuumBound : ℝ≥0} {x : ℕ}
+    (D : AdmissibleData P vacuumBound x) {y : ℝ} (τ : (ZMod (P.q₁ (22 * D.e)))ˣ)
+    (hy : 0 ≤ y) (hyA : y ≤ (x : ℝ) * D.b) :
+    P.primeSum D y τ ≤ y * Real.log D.b := by
+  calc
+    _ ≤ 4 * y * Real.log D.x₁ := P.primeSum_le_log_bound D τ hy hyA
+    _ = y * (4 * Real.log D.x₁) := by ring
+    _ ≤ _ := mul_le_mul_of_nonneg_left D.four_mul_log_x₁_le_log_b hy
+
 end TauCeti.OneSidedBound.Parameters
