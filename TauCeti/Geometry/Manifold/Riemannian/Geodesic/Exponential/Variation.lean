@@ -5,12 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Geometry.Manifold.Riemannian.Basic
 public import TauCeti.Geometry.Manifold.MFDeriv.Variation
 public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Exponential
 public import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongCurve.Piecewise
 import TauCeti.Analysis.Calculus.FDeriv.InitialPositivity
 import TauCeti.Geometry.Manifold.ContMDiff.Curve
+import TauCeti.Geometry.Manifold.ContMDiff.Prod
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.EndpointVariation
+import TauCeti.Geometry.Manifold.Riemannian.Distance
 
 /-!
 # Exponential variations of a curve
@@ -63,6 +66,8 @@ only the interval values of the section; any endpoint where the section vanishes
   geodesics leaving the curve with the velocities given by the field.
 * `TauCeti.Manifold.acceleration_exponentialVariation_zero`: its transverse curves have zero
   covariant acceleration at `s = 0`.
+* `TauCeti.Manifold.isLocalMin_pathELength_exponentialVariation_of_eq_edist`: a length-minimizing
+  curve is a local minimum along fixed-endpoint exponential variations.
 * `TauCeti.Manifold.isFixedEndpointVariation_exponentialVariation`: when `V` has a `ContMDiffAt`
   lift at every point of `uIcc a b` (including both endpoints) and vanishes at `a` and `b`, the
   exponential variation is a fixed-endpoint variation.
@@ -206,6 +211,35 @@ theorem isFixedEndpointVariation_exponentialVariation {n : ℕ∞} {a b : ℝ}
     simp only [exponentialVariation_apply, ha, smul_zero, riemannianExp_zero]
   eventually_apply_right := Eventually.of_forall fun s ↦ by
     simp only [exponentialVariation_apply, hb, smul_zero, riemannianExp_zero]
+
+/-- A length-minimizing curve is a local minimum of length under an exponential
+variation whose field vanishes at the endpoints. -/
+theorem isLocalMin_pathELength_exponentialVariation_of_eq_edist
+    {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+    [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+    [PseudoEMetricSpace M] [T2Space M] [ChartedSpace H M] [IsManifold I ∞ M] [I.Boundaryless]
+    [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+    [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
+    [IsRiemannianManifold I M] {γ : ℝ → M} {a b : ℝ} (hab : a ≤ b)
+    {V : ∀ t, TangentSpace I (γ t)}
+    (hV : ∀ t ∈ uIcc a b, ContMDiffAt 𝓘(ℝ) I.tangent 1
+      (fun r ↦ TotalSpace.mk' E (γ r) (V r)) t)
+    (ha : V a = 0) (hb : V b = 0)
+    (hmin : Manifold.pathELength I γ a b = edist (γ a) (γ b)) :
+    IsLocalMin (fun s ↦ Manifold.pathELength I (exponentialVariation I γ V s) a b) 0 := by
+  let F := exponentialVariation I γ V
+  have hF := isFixedEndpointVariation_exponentialVariation (I := I) (γ := γ) (V := V)
+    hV ha hb
+  obtain ⟨U, V', hU, _, h0, hV', hsm⟩ :=
+    TauCeti.exists_isOpen_prod_contMDiffOn isCompact_uIcc (by simp) hF.contMDiffAt
+  filter_upwards [hU.mem_nhds h0, hF.eventually_apply_left,
+    hF.eventually_apply_right] with s hs hsa hsb
+  have hcurve : ContMDiffOn 𝓘(ℝ) I 1 (F s) (Icc a b) :=
+    hsm.comp (contDiff_prodMk_right s).contMDiff.contMDiffOn
+      (fun t ht ↦ ⟨hs, hV' (Icc_subset_uIcc ht)⟩)
+  have hdist := TauCeti.IsRiemannianManifold.edist_le_pathELength hcurve hab
+  rw [exponentialVariation_zero, hmin]
+  simpa only [F, hsa, hsb, exponentialVariation_zero] using hdist
 
 omit [T2Space M] in
 /-- A `C^k` (`k : ℕ`) section lift `(γ, V)` on `uIcc a b` agrees on `uIcc a b` with a pair
