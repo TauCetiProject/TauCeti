@@ -13,10 +13,11 @@ public import Mathlib.Algebra.Polynomial.Laurent
 # The Hecke bar involution
 
 The bar involution inverts the Laurent parameter and each normalized Hecke generator.
-We first construct it over a commutative ring with a coefficient involution sending the
-quadratic parameter to its negative. Inverting the generators preserves the braid relations;
-this makes the construction independent of reduced expressions. Specializing the coefficient
-involution to Laurent polynomial inversion gives the usual Kazhdan–Lusztig bar.
+We first construct a ring homomorphism over a commutative ring with a coefficient endomorphism
+sending the quadratic parameter to its negative. The inverse generators satisfy the braid
+relations and the coefficient-twisted quadratic relation, so the Hecke presentation supplies
+this homomorphism. If the coefficient map is involutive, the resulting homomorphism is an
+involution. Specializing to Laurent polynomial inversion gives the usual Kazhdan–Lusztig bar.
 
 The Hecke presentation used here acts faithfully by the regular left Hecke operators
 (`CoxeterMatrix.HeckeAlgebra.regularRep_injective`). Thus the involution also describes
@@ -62,36 +63,48 @@ theorem inv_unitT_mul_self (i : B) :
 
 variable (σ : R →+* R) (hc : σ c = -c)
 
-/-- The coefficient-twisted Hecke homomorphism sending each generator to its inverse.
-When `σ` is involutive, so is this map. -/
-def barHom : M.HeckeAlgebra c →+* M.HeckeAlgebra c := by
+private def barLift :
+    letI := Algebra.compHom (M.HeckeAlgebra c) σ
+    @AlgHom R (M.HeckeAlgebra c) (M.HeckeAlgebra c) _ _ _
+      (M.instAlgebraHeckeAlgebra c) inferInstance := by
   have hself := inv_unitT_mul_self M c
   simp only [Algebra.smul_def] at hself
   let := Algebra.compHom (M.HeckeAlgebra c) σ
-  -- Keep the source algebra canonical while twisting only the target scalar action.
-  exact @AlgHom.toRingHom R _ _ _ _ _ (M.instAlgebraHeckeAlgebra c) this
-    (lift (fun i => (↑(unitT M c i)⁻¹ : M.HeckeAlgebra c))
+  exact lift (M := M) (c := c) (fun i => (↑(unitT M c i)⁻¹ : M.HeckeAlgebra c))
     (fun i => by
       simpa only [Algebra.smul_def, Algebra.compHom_algebraMap_apply, hc] using
         hself i)
     (fun i j => by
       simpa only [val_prod_map_inv_unitT, val_inv_unitT] using
         congrArg (fun u : (M.HeckeAlgebra c)ˣ => (u : M.HeckeAlgebra c))
-          (prod_map_inv_unitT_braidWord M c i j)))
+          (prod_map_inv_unitT_braidWord M c i j))
+
+/-- The coefficient-twisted Hecke homomorphism sending each generator to its inverse.
+When `σ` is involutive, so is this map. -/
+def barHom : M.HeckeAlgebra c →+* M.HeckeAlgebra c := by
+  let := Algebra.compHom (M.HeckeAlgebra c) σ
+  exact @AlgHom.toRingHom R _ _ _ _ _ (M.instAlgebraHeckeAlgebra c) this
+    (barLift M c σ hc)
 
 /-- Bar sends a normalized generator to its inverse. -/
 @[simp]
 theorem barHom_T (i : B) : barHom M c σ hc (T M c i) = T M c i - algebraMap R _ c := by
   let := Algebra.compHom (M.HeckeAlgebra c) σ
-  exact (lift_T ..).trans (val_inv_unitT M c i)
+  -- Only the target scalar action is twisted; the source algebra remains canonical.
+  change barLift M c σ hc (T M c i) = _
+  rw [barLift, lift_T]
+  exact val_inv_unitT M c i
 
 /-- Bar acts on coefficients by `σ`. -/
 @[simp]
 theorem barHom_algebraMap (r : R) :
     barHom M c σ hc (algebraMap R (M.HeckeAlgebra c) r) = algebraMap R _ (σ r) := by
   let := Algebra.compHom (M.HeckeAlgebra c) σ
-  -- The source and target have the same carrier but different scalar actions.
-  exact @AlgHom.commutes R _ _ _ _ _ (M.instAlgebraHeckeAlgebra c) this (lift _ _ _) r
+  -- Keep the coefficient embedding in the source canonical despite the local target action.
+  simpa only [barHom, AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom,
+    Algebra.compHom_algebraMap_apply] using
+    @AlgHom.commutes R _ _ _ _ _ (M.instAlgebraHeckeAlgebra c) this
+      (barLift M c σ hc) r
 
 /-- Bar is semilinear for the coefficient homomorphism. -/
 @[simp]
@@ -102,13 +115,16 @@ theorem barHom_smul (r : R) (x : M.HeckeAlgebra c) :
 /-- An involutive coefficient homomorphism makes Hecke bar involutive. -/
 theorem barHom_involutive (hσ : Function.Involutive σ) :
     Function.Involutive (barHom M c σ hc) := by
-  intro x
-  obtain ⟨x, rfl⟩ := mkAlgHom_surjective M c x
-  induction x using FreeAlgebra.induction with
-  | grade0 r => simp [hσ r]
-  | grade1 i => simp [hc]
-  | mul a b ha hb => simpa only [map_mul] using congrArg₂ (· * ·) ha hb
-  | add a b ha hb => simpa only [map_add] using congrArg₂ (· + ·) ha hb
+  let F : M.HeckeAlgebra c →ₐ[R] M.HeckeAlgebra c :=
+    { (barHom M c σ hc).comp (barHom M c σ hc) with
+      commutes' := fun r => by simp [hσ r] }
+  have hF : F = AlgHom.id R (M.HeckeAlgebra c) := by
+    apply hom_ext
+    intro i
+    -- Expose the local composite bundled above, then use the public computation lemmas.
+    change barHom M c σ hc (barHom M c σ hc (T M c i)) = T M c i
+    simp [hc]
+  exact fun x => DFunLike.congr_fun hF x
 
 /-- Applying the general bar twice fixes every element. -/
 @[simp]
@@ -152,12 +168,21 @@ theorem barHom_Tw_mul_Tw_inv {W : Type*} [Group W] (cs : CoxeterSystem M W) (w :
 /-- The standard-basis inverse characterization with the factors in the other order. -/
 theorem Tw_inv_mul_barHom_Tw {W : Type*} [Group W] (cs : CoxeterSystem M W) (w : W) :
     Tw c cs w⁻¹ * barHom M c σ hc (Tw c cs w) = 1 := by
-  apply (isUnit_Tw c cs w⁻¹).mul_left_injective
-  simp only [mul_assoc, barHom_Tw_mul_Tw_inv, mul_one, one_mul]
+  exact IsRightRegular.mul_eq_one_symm (isUnit_Tw c cs w⁻¹).mul_left_injective
+    (barHom_Tw_mul_Tw_inv M c σ hc cs w)
 
 section Laurent
 
 open LaurentPolynomial hiding T
+
+/-- Laurent inversion negates the normalized quadratic parameter. -/
+theorem invert_heckeParameter :
+    (invert (R := ℤ)).toAlgHom.toRingHom
+      (LaurentPolynomial.T 1 - LaurentPolynomial.T (-1)) =
+        -(LaurentPolynomial.T 1 - LaurentPolynomial.T (-1)) := by
+  simp only [AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom, AlgEquiv.coe_toAlgHom,
+    map_sub, invert_T, neg_neg]
+  abel
 
 /-- The Kazhdan–Lusztig bar involution over integer Laurent polynomials, with normalized
 quadratic parameter `v - v⁻¹`. It inverts both `v` and the Hecke generators. -/
@@ -165,10 +190,7 @@ noncomputable def bar :
     M.HeckeAlgebra (LaurentPolynomial.T 1 - LaurentPolynomial.T (-1) : ℤ[T;T⁻¹]) ≃+*
     M.HeckeAlgebra (LaurentPolynomial.T 1 - LaurentPolynomial.T (-1) : ℤ[T;T⁻¹]) :=
   barEquiv M _ (invert (R := ℤ)).toAlgHom.toRingHom
-    (by
-      simp only [AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom, AlgEquiv.coe_toAlgHom,
-        map_sub, invert_T, neg_neg]
-      abel)
+    invert_heckeParameter
     involutive_invert
 
 /-- The Laurent bar is the general coefficient-twisted bar. -/
@@ -176,54 +198,60 @@ theorem bar_apply
     (x : M.HeckeAlgebra (LaurentPolynomial.T 1 - LaurentPolynomial.T (-1) : ℤ[T;T⁻¹])) :
     bar M x = barHom M (LaurentPolynomial.T 1 - LaurentPolynomial.T (-1) : ℤ[T;T⁻¹])
       (invert (R := ℤ)).toAlgHom.toRingHom
-      (by
-        simp only [AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom, AlgEquiv.coe_toAlgHom,
-          map_sub, invert_T, neg_neg]
-        abel) x := (rfl)
+      invert_heckeParameter x := by
+  unfold bar
+  exact barEquiv_apply ..
 
 /-- The Laurent bar equivalence is its own inverse. -/
 @[simp]
-theorem bar_symm : (bar M).symm = bar M :=
-  barEquiv_symm ..
+theorem bar_symm : (bar M).symm = bar M := by
+  unfold bar
+  exact barEquiv_symm ..
 
 /-- Bar inverts the normalized generators. -/
 @[simp]
 theorem bar_T (i : B) :
     bar M (HeckeAlgebra.T M (LaurentPolynomial.T 1 - LaurentPolynomial.T (-1) : ℤ[T;T⁻¹]) i) =
       HeckeAlgebra.T M (LaurentPolynomial.T 1 - LaurentPolynomial.T (-1) : ℤ[T;T⁻¹]) i -
-        algebraMap ℤ[T;T⁻¹] _ (LaurentPolynomial.T 1 - LaurentPolynomial.T (-1)) :=
-  barHom_T ..
+        algebraMap ℤ[T;T⁻¹] _ (LaurentPolynomial.T 1 - LaurentPolynomial.T (-1)) := by
+  simp only [bar_apply]
+  exact barHom_T ..
 
 /-- Bar substitutes `v⁻¹` for `v` in every scalar Laurent polynomial. -/
 @[simp]
 theorem bar_algebraMap (p : ℤ[T;T⁻¹]) :
-    bar M (algebraMap ℤ[T;T⁻¹] _ p) = algebraMap ℤ[T;T⁻¹] _ (invert p) :=
-  barHom_algebraMap ..
+    bar M (algebraMap ℤ[T;T⁻¹] _ p) = algebraMap ℤ[T;T⁻¹] _ (invert p) := by
+  simp only [bar_apply]
+  exact barHom_algebraMap ..
 
 /-- The Laurent Hecke bar squares to the identity. -/
 @[simp]
 theorem bar_bar (x : M.HeckeAlgebra (LaurentPolynomial.T 1 - LaurentPolynomial.T (-1) : ℤ[T;T⁻¹])) :
-    bar M (bar M x) = x :=
-  barHom_involutive M _ _ _ involutive_invert x
+    bar M (bar M x) = x := by
+  simp only [bar_apply]
+  exact barHom_involutive M _ _ _ involutive_invert x
 
 /-- Bar is semilinear with respect to inversion of the Laurent variable. -/
 @[simp]
 theorem bar_smul (p : ℤ[T;T⁻¹])
     (x : M.HeckeAlgebra (LaurentPolynomial.T 1 - LaurentPolynomial.T (-1) : ℤ[T;T⁻¹])) :
-    bar M (p • x) = invert p • bar M x :=
-  barHom_smul ..
+    bar M (p • x) = invert p • bar M x := by
+  simp only [bar_apply]
+  exact barHom_smul ..
 
 /-- The standard-basis characterization of the Laurent Hecke bar. -/
 theorem bar_Tw_mul_Tw_inv {W : Type*} [Group W] (cs : CoxeterSystem M W) (w : W) :
     bar M (Tw (LaurentPolynomial.T 1 - LaurentPolynomial.T (-1) : ℤ[T;T⁻¹]) cs w) *
-      Tw (LaurentPolynomial.T 1 - LaurentPolynomial.T (-1) : ℤ[T;T⁻¹]) cs w⁻¹ = 1 :=
-  barHom_Tw_mul_Tw_inv ..
+      Tw (LaurentPolynomial.T 1 - LaurentPolynomial.T (-1) : ℤ[T;T⁻¹]) cs w⁻¹ = 1 := by
+  simp only [bar_apply]
+  exact barHom_Tw_mul_Tw_inv ..
 
 /-- The Laurent standard-basis inverse identity with the factors in the other order. -/
 theorem Tw_inv_mul_bar_Tw {W : Type*} [Group W] (cs : CoxeterSystem M W) (w : W) :
     Tw (LaurentPolynomial.T 1 - LaurentPolynomial.T (-1) : ℤ[T;T⁻¹]) cs w⁻¹ *
-      bar M (Tw (LaurentPolynomial.T 1 - LaurentPolynomial.T (-1) : ℤ[T;T⁻¹]) cs w) = 1 :=
-  Tw_inv_mul_barHom_Tw ..
+      bar M (Tw (LaurentPolynomial.T 1 - LaurentPolynomial.T (-1) : ℤ[T;T⁻¹]) cs w) = 1 := by
+  simp only [bar_apply]
+  exact Tw_inv_mul_barHom_Tw ..
 
 end Laurent
 

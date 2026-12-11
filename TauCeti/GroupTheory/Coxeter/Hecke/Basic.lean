@@ -202,6 +202,20 @@ theorem hom_ext {F G : M.HeckeAlgebra c →ₐ[R] A} (h : ∀ i, F (T M c i) = G
 
 end Lift
 
+/-- Two ring homomorphisms out of the Hecke algebra are equal if they agree on
+the generators and on coefficients. -/
+theorem ringHom_ext {A : Type*} [Semiring A] {F G : M.HeckeAlgebra c →+* A}
+    (hT : ∀ i, F (T M c i) = G (T M c i))
+    (hR : ∀ r, F (algebraMap R (M.HeckeAlgebra c) r) =
+      G (algebraMap R (M.HeckeAlgebra c) r)) : F = G := by
+  ext x
+  obtain ⟨x, rfl⟩ := mkAlgHom_surjective M c x
+  induction x using FreeAlgebra.induction with
+  | grade0 r => simpa only [AlgHom.commutes] using hR r
+  | grade1 i => exact hT i
+  | mul a b ha hb => simpa only [map_mul] using congrArg₂ (· * ·) ha hb
+  | add a b ha hb => simpa only [map_add] using congrArg₂ (· + ·) ha hb
+
 /-- The generators generate the Hecke algebra as an `R`-algebra. -/
 theorem adjoin_range_T : Algebra.adjoin R (Set.range (T M c)) = ⊤ := by
   have hrange : Set.range (T M c) = mkAlgHom M c '' Set.range (FreeAlgebra.ι R (X := B)) := by
