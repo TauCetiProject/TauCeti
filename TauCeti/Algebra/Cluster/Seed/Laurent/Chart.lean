@@ -115,7 +115,6 @@ theorem exchangeElement_mul_coordinate {A : Type*} [CommSemiring A] [Algebra R A
         (fun i : {i : I // i ≠ row k} ↦ s.chart.monomial (Finsupp.single i.val 1))
         (s.state.exchangeNumerator c k) := by
   rw [exchangeElement_mul_coordinate_eq_laurentChart, s.laurentChart_eq_aeval,
-    LaurentRing.aeval_rename]
-  rfl
+    LaurentRing.aeval_rename, Function.comp_def]
 
 end TauCeti.Seed

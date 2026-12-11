@@ -574,8 +574,7 @@ theorem untwistedEquiv_apply_single (h : ∀ a b, u ^ (Λ a b) = 1)
 /-- The monomials of an untwisted chart commute in any ambient algebra. -/
 theorem monomial_commute_of_untwisted (M : BasedChart u Λ B)
     (h : ∀ a b, u ^ (Λ a b) = 1) (a b : L) : Commute (M.monomial a) (M.monomial b) := by
-  change M.monomial a * M.monomial b = M.monomial b * M.monomial a
-  simp only [monomial_mul, h, map_one, one_mul, add_comm a b]
+  simp only [Commute, SemiconjBy, monomial_mul, h, map_one, one_mul, add_comm a b]
 
 /-- An untwisted based monomial is the product of coordinate powers over any finite set
 containing its support. The factors commute even in a noncommutative ambient algebra. -/

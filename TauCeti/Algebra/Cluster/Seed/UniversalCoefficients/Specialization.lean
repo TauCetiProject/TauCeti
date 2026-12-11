@@ -237,19 +237,16 @@ noncomputable def specializeClusterAlgebra
         (s.clusterAlgebra S).algebraMap_mem (specialize s.state.polynomial hdeg a)
     · obtain ⟨w, hw⟩ := Seed.reachable_iff_exists_isMutationWord.mp ht'
       obtain ⟨t, ht⟩ := hwords w
-      change specializeClusterAlgebraAmbient s r hdeg S
-        ⟨_, Seed.mutable_coordinate_mem_clusterAlgebra ht' S k⟩ ∈ s.clusterAlgebra S
+      simp only [f, AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom, Subalgebra.mem_toSubsemiring]
       rw [specializeClusterAlgebraAmbient_apply, specializeChart_apply, Subalgebra.inclusion_mk,
         laurentChartExpansion_coordinate_of_isMutationWord s.state.exchange r _ _ hw S (row k),
         ht.laurentChart_mapRingHom_laurentCoordOf r hdeg (row k)]
       exact Seed.mutable_coordinate_mem_clusterAlgebra ht.reachable S k
-    · change specializeClusterAlgebraAmbient s r hdeg S
-        ⟨_, s₀.frozen_coordinate_mem_clusterAlgebra S j⟩ ∈ s.clusterAlgebra S
+    · simp only [f, AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom, Subalgebra.mem_toSubsemiring]
       rw [specializeClusterAlgebraAmbient_apply, specializeChart_apply, Subalgebra.inclusion_mk,
         s₀.laurentChartExpansion_coordinate, LaurentRing.mapRingHom_X, s.laurentChart_X]
       exact s.frozen_coordinate_mem_clusterAlgebra S j
-    · change specializeClusterAlgebraAmbient s r hdeg S
-        ⟨_, s₀.inv_frozen_mem_clusterAlgebra S hj⟩ ∈ s.clusterAlgebra S
+    · simp only [f, AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom, Subalgebra.mem_toSubsemiring]
       rw [specializeClusterAlgebraAmbient_apply, Subalgebra.inclusion_mk,
         specializeChart_inv_frozen]
       exact s.inv_frozen_mem_clusterAlgebra S hj
@@ -456,9 +453,8 @@ theorem baseChangeSpecializeClusterAlgebraExpansion_mem_partiallyLaurent
     exact Subalgebra.smul_mem _ (mapRingHom_mem_partiallyLaurent _
       ((seedOf d r hdeg).laurentChartExpansion_mem_partiallyLaurent S _)) _
   | add x y hx hy =>
-    let Φ := (baseChangeSpecializeClusterAlgebraExpansion d r hdeg S).toLinearMap
-    change Φ (x + y) ∈ _
-    rw [Φ.map_add]
+    rw [← AlgHom.coe_toLinearMap (baseChangeSpecializeClusterAlgebraExpansion d r hdeg S),
+      LinearMap.map_add, AlgHom.coe_toLinearMap]
     exact Subalgebra.add_mem _ hx hy
 
 /-- For a target admitting all mutation words, the coefficientwise Laurent lift agrees
