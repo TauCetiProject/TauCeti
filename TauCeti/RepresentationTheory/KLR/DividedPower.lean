@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.KLR.SingleColour
+public import TauCeti.RepresentationTheory.KLR.SingleColour.Basic
 public import TauCeti.Algebra.NilHecke.DividedPower
 public import TauCeti.RingTheory.Idempotents.DirectPower
 public import TauCeti.RingTheory.MvPolynomial.OrderedEval
