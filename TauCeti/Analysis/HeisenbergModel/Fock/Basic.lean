@@ -147,9 +147,9 @@ theorem isUnit_signMatrix : IsUnit (signMatrix ε) :=
 instance : LocallyCompactSpace (unitaryGroup ε) :=
   (unitaryGroupOf.isClosedEmbedding_val isUnit_signMatrix).locallyCompactSpace
 
-theorem signMatrix_mem_unitary : signMatrix ε ∈ unitary (Matrix ι ι ℂ) :=
-  -- `signMatrix ε` unfolds to the diagonal matrix of `ε`
-  diagonal_intCast_units_mem_unitary ε
+theorem signMatrix_mem_unitary : signMatrix ε ∈ unitary (Matrix ι ι ℂ) := by
+  rw [signMatrix_eq_diagonal]
+  exact diagonal_intCast_units_mem_unitary ε
 
 theorem inv_signMatrix : (signMatrix ε)⁻¹ = signMatrix ε :=
   inv_eq_left_inv signMatrix_mul_signMatrix
