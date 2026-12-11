@@ -6,10 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.CoordinateRing.LaurentExpansion
+public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Eval
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Projective.Chart.Affine
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Chart
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.FormalPoint
-import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Eval
+public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.FunctionField
 
 /-!
 # The tautological point of the projective Weierstrass model
@@ -20,6 +21,8 @@ in the affine coordinate ring `R[W] = R[x, y] ⧸ (W(x, y))` (`WeierstrassCurve.
 The chart `D₊(Z)` of the projective model factors through it, and through the Laurent expansion
 `R[W] → R⸨z⸩` at the point at infinity (`WeierstrassCurve.laurentExpansion`) it becomes the formal
 point `[z : -1 : w(z)]` along the zero section, with values in the power series ring `R⟦z⟧`.
+Every point `[x : y : 1]` with values in `R` factors through it, by evaluation of `R[W]` at
+`(x, y)`, and over a domain so does the generic point, through the fraction field of `R[W]`.
 
 ## Main definitions
 
@@ -31,6 +34,10 @@ point `[z : -1 : w(z)]` along the zero section, with values in the power series 
 * `WeierstrassCurve.tautologicalPoint_eq_SpecMap_chartι`: the tautological point is the chart
   `D₊(Z)` after the canonical affine coordinate-ring comparison.
 * `WeierstrassCurve.opensRange_tautologicalPoint`: its image is exactly `D₊(Z)`.
+* `WeierstrassCurve.SpecMap_evalAlgHom_tautologicalPoint`: the point `[x : y : 1]` with values in
+  `R` is the tautological point composed with evaluation at `(x, y)`.
+* `WeierstrassCurve.SpecMap_algebraMap_tautologicalPoint`: over a domain, the tautological point
+  composed with the inclusion of `R[W]` in its fraction field is the generic point.
 * `WeierstrassCurve.SpecMap_laurentExpansion_tautologicalPoint`: expanded at the point at
   infinity, the tautological point is the formal point.
 
@@ -114,6 +121,34 @@ theorem opensRange_tautologicalPoint : W.tautologicalPoint.opensRange =
     (Scheme.Hom.opensRange_comp_of_isIso
       (Spec.map W.toProjective.chartRingTwoEquivCoordinateRing.toRingEquiv.toCommRingCatIso.hom)
       (W.chartι 2)).trans (W.opensRange_chartι 2)
+
+/-- **A point of the chart `D₊(Z)` factors through the tautological point.** For a solution
+`(x, y)` of the affine Weierstrass equation over `R`, the point `[x : y : 1]` with values in `R` is
+`Spec` of evaluation `R[W] → R` at `(x, y)`, followed by the tautological point. -/
+theorem SpecMap_evalAlgHom_tautologicalPoint {x y : R} (h : W.toAffine.Equation x y) :
+    Spec.map (CommRingCat.ofHom (Affine.CoordinateRing.evalAlgHom (W := W.toAffine) (A := R)
+        (x := x) (y := y)
+        (by rw [show Affine.baseChange W.toAffine R = W.toAffine from map_id _]; exact h) :
+          W.toAffine.CoordinateRing →+* R)) ≫ W.tautologicalPoint =
+      W.projModelAffinePoint h := by
+  rw [tautologicalPoint_def, SpecMap_projModelPoint, projModelAffinePoint_def,
+    projModelPoint_eq_projModelPoint_iff_of_apply_eq (by simp)]
+  refine ⟨RingHom.ext fun r ↦ ?_, funext fun k ↦ ?_⟩
+  · simp
+  · fin_cases k <;> simp
+
+/-- **The tautological point at the generic point.** Over a domain, the tautological
+point composed with `Spec` of the inclusion of `R[W]` in its fraction field `R(W)` is the generic
+point of the projective model, read through `projModelFunctionFieldEquiv`. -/
+theorem SpecMap_algebraMap_tautologicalPoint [IsDomain R] :
+    Spec.map (CommRingCat.ofHom
+        (algebraMap W.toAffine.CoordinateRing W.toAffine.FunctionField)) ≫ W.tautologicalPoint =
+      Spec.map (CommRingCat.ofHom (W.projModelFunctionFieldEquiv : W.projModel.functionField →+*
+        W.toAffine.FunctionField)) ≫ W.projModel.fromSpecStalk (genericPoint W.projModel) := by
+  rw [SpecMap_projModelFunctionFieldEquiv_fromSpecStalk, tautologicalPoint_def,
+    SpecMap_projModelPoint, projModelPoint_eq_projModelPoint_iff_of_apply_eq (by simp)]
+  refine ⟨(IsScalarTower.algebraMap_eq _ _ _).symm, funext fun k ↦ ?_⟩
+  fin_cases k <;> simp [Affine.genericX_def, Affine.genericY_def, Affine.CoordinateRing.mk]
 
 /-- **The tautological point at infinity.** Expanded in Laurent series at the point at infinity,
 the tautological point `[x : y : 1]` is the formal point `[z : -1 : w(z)]`: its coordinates are
