@@ -47,8 +47,7 @@ Schwartz–Bruhat above `S`.
 * `TauCeti.isLocallyConstant_integralBoxResidueLift` and
   `TauCeti.isSchwartzBruhatAbove_integralBoxResidueLift`: for `N ≠ 0`, the lift is locally
   constant, and it is Schwartz–Bruhat above `S` when the local integer rings at `S` are compact.
-* `TauCeti.integralBoxResidueIndicator_eq_integralBoxResidueLift` and
-  `TauCeti.integralBoxResidueLift_single`: the residue indicator of `a` is the lift of the
+* `TauCeti.integralBoxResidueLift_single`: the residue indicator of `a` is the lift of the
   indicator of `a`, the point mass at `a`.
 * `TauCeti.integralBoxResidueLift_one`, `TauCeti.integralBoxResidueLift_mul` and
   `TauCeti.integralBoxResidueLift_star`: the lift of `1` is the box indicator, and the lift is
@@ -299,18 +298,18 @@ theorem integralBoxResidueIndicator_eq_zero_of_notMem_integralBox (S : Set (Heig
   rw [integralBoxResidueIndicator_def]
   exact Set.indicator_of_notMem (by rintro ⟨h, -⟩; exact hx h) _
 
-open Classical in
-/-- The residue indicator of `a` is the lift of the indicator of `a`. -/
-theorem integralBoxResidueIndicator_eq_integralBoxResidueLift (S : Set (HeightOneSpectrum R))
-    (N : Ideal R) (a : ι → integralAdeles R K ⧸ completedIdeal K N) :
-    integralBoxResidueIndicator (K := K) S N a =
-      integralBoxResidueLift S N fun b ↦ if b = a then 1 else 0 := by
+/-- The lift of the point mass at `a` is the residue indicator of `a`. -/
+@[simp]
+theorem integralBoxResidueLift_single (S : Set (HeightOneSpectrum R)) (N : Ideal R)
+    [DecidableEq (ι → integralAdeles R K ⧸ completedIdeal K N)]
+    (a : ι → integralAdeles R K ⧸ completedIdeal K N) :
+    integralBoxResidueLift S N (Pi.single a 1) = integralBoxResidueIndicator (K := K) S N a := by
   funext x
   by_cases hx : x ∈ integralBox S
-  · rw [integralBoxResidueLift_of_mem S N _ hx]
+  · rw [integralBoxResidueLift_of_mem S N _ hx, Pi.single_apply]
     split_ifs with h
-    · exact integralBoxResidueIndicator_of_integralBoxResidue_eq S N a hx h
-    · exact integralBoxResidueIndicator_of_integralBoxResidue_ne S N a hx h
+    · exact (integralBoxResidueIndicator_of_integralBoxResidue_eq S N a hx h).symm
+    · exact (integralBoxResidueIndicator_of_integralBoxResidue_ne S N a hx h).symm
   · rw [integralBoxResidueLift_of_notMem S N _ hx,
       integralBoxResidueIndicator_eq_zero_of_notMem_integralBox S N a hx]
 
@@ -355,7 +354,8 @@ theorem integralBoxResidueIndicator_congr (S : Set (HeightOneSpectrum R)) (N : I
     (h : ∀ (hx : x ∈ integralBox S) (hy : y ∈ integralBox S),
       integralBoxResidue S N ⟨x, hx⟩ = integralBoxResidue S N ⟨y, hy⟩) :
     integralBoxResidueIndicator S N a x = integralBoxResidueIndicator S N a y := by
-  rw [integralBoxResidueIndicator_eq_integralBoxResidueLift]
+  classical
+  rw [← integralBoxResidueLift_single]
   exact integralBoxResidueLift_congr S N _ hB h
 
 /-- The residue indicator only depends on the coordinates at `S`. -/
@@ -364,7 +364,8 @@ theorem integralBoxResidueIndicator_projectPlaces (S : Set (HeightOneSpectrum R)
     (a : ι → integralAdeles R K ⧸ completedIdeal K N) (x : ι → FiniteAdeleRing R K) :
     integralBoxResidueIndicator S N a (projectPlaces S x) =
       integralBoxResidueIndicator S N a x := by
-  rw [integralBoxResidueIndicator_eq_integralBoxResidueLift]
+  classical
+  rw [← integralBoxResidueLift_single]
   exact integralBoxResidueLift_projectPlaces S N _ x
 
 /-- For nonzero `r` and a vector `y` of the box `B_S`, the indicator of the residue class of `y`
@@ -391,7 +392,8 @@ theorem integralBoxResidueIndicator_eq_of_sub_mem_scaledIntegralBox
     {r : R} (hrN : r ∈ N) (hr : algebraMap R K r ≠ 0) {x y : ι → FiniteAdeleRing R K}
     (h : y - x ∈ scaledIntegralBox (K := K) (ι := ι) S (unitEmbedding R K (Units.mk0 _ hr))) :
     integralBoxResidueIndicator S N a y = integralBoxResidueIndicator S N a x := by
-  rw [integralBoxResidueIndicator_eq_integralBoxResidueLift]
+  classical
+  rw [← integralBoxResidueLift_single]
   exact integralBoxResidueLift_eq_of_sub_mem_scaledIntegralBox S _ hrN hr h
 
 /-- For a nonzero ideal `N`, the residue indicators modulo `N Ô` are locally constant: they are
@@ -399,7 +401,8 @@ constant on the cosets of the open subgroup `r B_S` for any nonzero `r ∈ N`. -
 theorem isLocallyConstant_integralBoxResidueIndicator (S : Set (HeightOneSpectrum R))
     {N : Ideal R} (hN : N ≠ ⊥) (a : ι → integralAdeles R K ⧸ completedIdeal K N) :
     IsLocallyConstant (integralBoxResidueIndicator (K := K) (ι := ι) S N a) := by
-  rw [integralBoxResidueIndicator_eq_integralBoxResidueLift]
+  classical
+  rw [← integralBoxResidueLift_single]
   exact isLocallyConstant_integralBoxResidueLift S hN _
 
 /-- For a nonzero ideal `N`, the residue indicators modulo `N Ô` are Schwartz–Bruhat above `S`,
@@ -408,7 +411,8 @@ theorem isSchwartzBruhatAbove_integralBoxResidueIndicator (S : Set (HeightOneSpe
     [∀ v : S, CompactSpace (v.val.adicCompletionIntegers K)] {N : Ideal R} (hN : N ≠ ⊥)
     (a : ι → integralAdeles R K ⧸ completedIdeal K N) :
     IsSchwartzBruhatAbove S (integralBoxResidueIndicator (K := K) (ι := ι) S N a) := by
-  rw [integralBoxResidueIndicator_eq_integralBoxResidueLift]
+  classical
+  rw [← integralBoxResidueLift_single]
   exact isSchwartzBruhatAbove_integralBoxResidueLift S hN _
 
 /-! ### Algebra and translation of lifts -/
@@ -479,21 +483,6 @@ theorem integralBoxResidueLift_star (S : Set (HeightOneSpectrum R)) (N : Ideal R
   funext x
   by_cases hx : x ∈ integralBox (K := K) (ι := ι) S <;> simp [hx]
 
-/-- The lift of the point mass at `a` is the residue indicator of `a`. -/
-@[simp]
-theorem integralBoxResidueLift_single (S : Set (HeightOneSpectrum R)) (N : Ideal R)
-    [DecidableEq (ι → integralAdeles R K ⧸ completedIdeal K N)]
-    (a : ι → integralAdeles R K ⧸ completedIdeal K N) :
-    integralBoxResidueLift S N (Pi.single a 1) = integralBoxResidueIndicator (K := K) S N a := by
-  funext x
-  by_cases hx : x ∈ integralBox S
-  · rw [integralBoxResidueLift_of_mem S N _ hx, Pi.single_apply]
-    split_ifs with h
-    · exact (integralBoxResidueIndicator_of_integralBoxResidue_eq S N a hx h).symm
-    · exact (integralBoxResidueIndicator_of_integralBoxResidue_ne S N a hx h).symm
-  · rw [integralBoxResidueLift_of_notMem S N _ hx,
-      integralBoxResidueIndicator_eq_zero_of_notMem_integralBox S N a hx]
-
 /-- Translating `Ψ` by the residue of a vector `z` of the box translates its lift by `z`. -/
 theorem integralBoxResidueLift_integralBoxResidue_add (S : Set (HeightOneSpectrum R))
     (N : Ideal R) (Ψ : (ι → integralAdeles R K ⧸ completedIdeal K N) → ℂ)
@@ -506,11 +495,6 @@ theorem integralBoxResidueLift_integralBoxResidue_add (S : Set (HeightOneSpectru
     exact congrArg (fun y ↦ Ψ (integralBoxResidue S N y)) (Subtype.ext rfl)
   · rw [integralBoxResidueLift_of_notMem S N _ hx, integralBoxResidueLift_of_notMem S N Ψ
       fun h ↦ hx (by simpa using sub_mem h z.property)]
-
-/-- A vector of integral adeles lies in the box `B_S`. -/
-theorem coe_mem_integralBox (S : Set (HeightOneSpectrum R)) (z : ι → integralAdeles R K) :
-    (fun i ↦ (z i : FiniteAdeleRing R K)) ∈ integralBox S :=
-  (mem_integralBox_iff_forall_mem _ _).2 fun i v _ ↦ mem_integralAdeles.1 (z i).property v
 
 /-- If every place dividing `N` lies in `S`, the residue of an integral vector `z` is its
 reduction modulo `N Ô`. -/
