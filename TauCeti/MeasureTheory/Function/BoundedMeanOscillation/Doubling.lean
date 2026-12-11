@@ -26,9 +26,9 @@ for every almost everywhere strongly measurable `f` and every `r`
 through the modulus at a fixed multiple of the radius, such as the small-radius commutator
 estimate, can be stated through `η_f(r)` itself.
 
-The basic comparison is `TauCeti.enorm_setAverage_ball_sub_setAverage_ball_le_of_subset`: if
-`B(x, R) ⊆ B(c, ρ)` with `ρ ≤ k R`, the averages of `f` over the two balls differ by at most
-`kⁿ η_f(ρ)`, in dimension `n`.
+The basic comparison is `TauCeti.enorm_setAverage_ball_sub_setAverage_ball_le_of_subset`, in
+`TauCeti.MeasureTheory.Function.BoundedMeanOscillation`: if `B(x, R) ⊆ B(c, ρ)` with `ρ ≤ k R`,
+the averages of `f` over the two balls differ by at most `kⁿ η_f(ρ)`, in dimension `n`.
 
 The proof covers a ball `B(c, 2 ρ)` by a bounded number of balls `B(cᵢ, ρ)` with centres in
 the closed ball of radius `2 ρ` about `c`: the number is that of a cover of the closed ball of
@@ -57,27 +57,6 @@ open scoped ENNReal NNReal
 variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E] [BorelSpace E]
   [FiniteDimensional ℝ E] {μ : Measure E} [μ.IsAddHaarMeasure] [NormedAddCommGroup F]
   [NormedSpace ℝ F] [CompleteSpace F] {f : E → F}
-
-/-- **Averages over nested balls of comparable radii.** If `B(x, R) ⊆ B(c, ρ)` with `ρ ≤ k R`,
-the averages of `f` over the two balls differ by at most `kⁿ η_f(ρ)`, in dimension `n`. -/
-theorem enorm_setAverage_ball_sub_setAverage_ball_le_of_subset (hf : AEStronglyMeasurable f μ)
-    {c x : E} {ρ R k : ℝ} (hR : 0 < R) (hsub : ball x R ⊆ ball c ρ) (hρ : ρ ≤ k * R) :
-    ‖(⨍ y in ball c ρ, f y ∂μ) - ⨍ y in ball x R, f y ∂μ‖ₑ ≤
-      ENNReal.ofReal k ^ finrank ℝ E * vmoModulus f μ ρ := by
-  have hk : 0 < k := by
-    have := pos_of_mem_ball (hsub (mem_ball_self hR))
-    nlinarith
-  rw [eNorm_sub_rev]
-  refine (enorm_setAverage_sub_le_of_subset hsub (measure_ball_pos μ x hR).ne'
-    measure_ball_lt_top.ne hf.restrict _).trans ?_
-  have hmeas : μ (ball c ρ) ≤ ENNReal.ofReal k ^ finrank ℝ E * μ (ball x R) := by
-    calc μ (ball c ρ) ≤ μ (ball x (k * R)) := by
-          rw [μ.addHaar_ball_center c, μ.addHaar_ball_center x]
-          exact measure_mono (ball_subset_ball hρ)
-      _ = ENNReal.ofReal k ^ finrank ℝ E * μ (ball x R) := by
-          rw [μ.addHaar_ball_mul_of_pos x hk, ← μ.addHaar_ball_center x, ENNReal.ofReal_pow hk.le]
-  exact mul_le_mul' (ENNReal.div_le_of_le_mul hmeas)
-    (setLAverage_enorm_sub_setAverage_le_vmoModulus f μ c le_rfl)
 
 /-- The averages of `f` over two balls of radius `r` whose centres are at distance at most `r`
 differ by at most `2 · 2ⁿ η_f(r)`: both lie within `2ⁿ η_f(r)` of the average over the ball of

@@ -81,6 +81,9 @@ easy half of Sarason's characterization.
 * `UniformContinuous.memVMO`, `Continuous.memVMO_of_hasCompactSupport`: uniformly continuous
   functions of bounded mean oscillation, and continuous functions with compact support, have
   vanishing mean oscillation.
+* `TauCeti.enorm_setAverage_ball_sub_setAverage_ball_le_of_subset`: for an additive Haar measure,
+  if `B(x, R) ⊆ B(c, ρ)` with `ρ ≤ k R`, the averages over the two balls differ by at most
+  `kⁿ η_f(ρ)`.
 * `TauCeti.enorm_setAverage_ball_sub_setAverage_ball_le_vmoModulus` and
   `TauCeti.enorm_setAverage_ball_sub_setAverage_ball_le`: for an additive Haar measure, the
   averages over the concentric balls `B(c, 2ʲ r)` drift by at most `2ⁿ η_f(2ʲ r)`, hence by at most
@@ -736,13 +739,35 @@ theorem _root_.ContinuousLinearMap.not_memBMO {E : Type*} [NormedAddCommGroup E]
 
 end Invariance
 
-/-! ### Averages over concentric balls -/
+/-! ### Averages over nested and concentric balls -/
 
 section ConcentricBalls
 
 variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E] [BorelSpace E]
   [FiniteDimensional ℝ E] {μ : Measure E} [μ.IsAddHaarMeasure] [NormedAddCommGroup F]
   [NormedSpace ℝ F] [CompleteSpace F]
+
+/-- **Averages over nested balls of comparable radii.** If `B(x, R) ⊆ B(c, ρ)` with `ρ ≤ k R`,
+the averages of `f` over the two balls differ by at most `kⁿ η_f(ρ)`, in dimension `n`. -/
+theorem enorm_setAverage_ball_sub_setAverage_ball_le_of_subset {f : E → F}
+    (hf : AEStronglyMeasurable f μ) {c x : E} {ρ R k : ℝ} (hR : 0 < R)
+    (hsub : ball x R ⊆ ball c ρ) (hρ : ρ ≤ k * R) :
+    ‖(⨍ y in ball c ρ, f y ∂μ) - ⨍ y in ball x R, f y ∂μ‖ₑ ≤
+      ENNReal.ofReal k ^ Module.finrank ℝ E * vmoModulus f μ ρ := by
+  have hk : 0 < k := by
+    have := pos_of_mem_ball (hsub (mem_ball_self hR))
+    nlinarith
+  rw [eNorm_sub_rev]
+  refine (enorm_setAverage_sub_le_of_subset hsub (measure_ball_pos μ x hR).ne'
+    measure_ball_lt_top.ne hf.restrict _).trans ?_
+  have hmeas : μ (ball c ρ) ≤ ENNReal.ofReal k ^ Module.finrank ℝ E * μ (ball x R) := by
+    calc μ (ball c ρ) ≤ μ (ball x (k * R)) := by
+          rw [μ.addHaar_ball_center c, μ.addHaar_ball_center x]
+          exact measure_mono (ball_subset_ball hρ)
+      _ = ENNReal.ofReal k ^ Module.finrank ℝ E * μ (ball x R) := by
+          rw [μ.addHaar_ball_mul_of_pos x hk, ← μ.addHaar_ball_center x, ENNReal.ofReal_pow hk.le]
+  exact mul_le_mul' (ENNReal.div_le_of_le_mul hmeas)
+    (setLAverage_enorm_sub_setAverage_le_vmoModulus f μ c le_rfl)
 
 /-- **Averages over concentric dyadic balls, at bounded scale.** For an additive Haar measure on a
 real normed space of finite dimension `n`, the averages of `b` over the balls `B(c, r)` and
@@ -756,15 +781,9 @@ theorem enorm_setAverage_ball_sub_setAverage_ball_le_vmoModulus {b : E → F}
   have hstep : ∀ ρ : ℝ, 0 < ρ →
       ‖(⨍ y in ball c ρ, b y ∂μ) - ⨍ y in ball c (2 * ρ), b y ∂μ‖ₑ ≤
         2 ^ n * vmoModulus b μ (2 * ρ) := fun ρ hρ => by
-    have h0 : μ (ball c ρ) ≠ 0 := (measure_ball_pos μ c hρ).ne'
-    have htop : μ (ball c ρ) ≠ ∞ := measure_ball_lt_top.ne
-    refine (enorm_setAverage_sub_le_of_subset (ball_subset_ball (by linarith : ρ ≤ 2 * ρ)) h0
-      measure_ball_lt_top.ne hb.restrict _).trans ?_
-    rw [μ.addHaar_ball_mul_of_pos c two_pos, μ.addHaar_ball_center c,
-      ENNReal.ofReal_pow zero_le_two, ENNReal.ofReal_ofNat, ← μ.addHaar_ball_center c,
-      ENNReal.mul_div_cancel_right h0 htop]
-    gcongr
-    exact setLAverage_enorm_sub_setAverage_le_vmoModulus b μ c le_rfl
+    rw [eNorm_sub_rev]
+    exact (enorm_setAverage_ball_sub_setAverage_ball_le_of_subset hb hρ
+      (ball_subset_ball (by linarith)) (le_refl (2 * ρ))).trans_eq (by rw [ENNReal.ofReal_ofNat])
   induction j with
   | zero => simp
   | succ j ih =>
