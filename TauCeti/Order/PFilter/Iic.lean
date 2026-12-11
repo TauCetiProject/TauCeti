@@ -115,7 +115,8 @@ of `Set.Iic p`: a filter `F` containing `p` goes to its members below `p`, and a
 `Set.Iic p` goes to its upward closure in `P`. -/
 def orderIsoIic (p : P) : {F : PFilter P // p ∈ F} ≃o PFilter (Iic p) where
   toFun F := (isPFilter_preimage_val F.property).toPFilter
-  invFun G := ⟨(isPFilter_upperClosure_image_val G).toPFilter, ⊤, G.top_mem, le_rfl⟩
+  invFun G := ⟨(isPFilter_upperClosure_image_val G).toPFilter, ⊤, G.top_mem,
+    (Set.Iic.coe_top p).le⟩
   left_inv F := Subtype.ext <| SetLike.ext fun q ↦ by
     simp only [IsPFilter.mem_toPFilter, mem_ofPred_eq, mem_preimage, SetLike.mem_coe]
     refine ⟨fun ⟨r, hr, hrq⟩ ↦ F.val.mem_of_le hrq hr, fun hq ↦ ?_⟩
@@ -132,7 +133,7 @@ def orderIsoIic (p : P) : {F : PFilter P // p ∈ F} ≃o PFilter (Iic p) where
     -- A member `q` of `F` lies above a member `c` of `F` below `p`, which the hypothesis puts
     -- into `F'`.
     obtain ⟨c, hc, hcq, hcp⟩ := F.val.directed q hq p F.property
-    exact F'.val.mem_of_le hcq (h (a := ⟨c, hcp⟩) hc)
+    exact F'.val.mem_of_le hcq (@h ⟨c, hcp⟩ hc)
 
 variable {F : {F : PFilter P // p ∈ F}} {G : PFilter (Iic p)}
 
