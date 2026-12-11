@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.PDE.FundamentalSolution.Euclidean.Basic
 public import Mathlib.MeasureTheory.Constructions.HaarToSphere
-import TauCeti.Analysis.InnerProductSpace.CompleteSquare
 import TauCeti.Analysis.InnerProductSpace.Harmonic.MeanValue.Basic
 import TauCeti.Analysis.Normed.Module.Ball
 import TauCeti.Analysis.Normed.MulAction
@@ -47,9 +46,6 @@ the limit of the values at `t x` as `t` decreases to `1`.
 
 ## Main declarations
 
-* `TauCeti.monotoneOn_norm_smul_sub`: the distance `‖t • a - b‖` increases for `t ≥ 1` when
-  `‖b‖ ≤ ‖a‖`.
-* `TauCeti.newtonianKernel_nonneg`: for `n ≥ 3` the kernel is nonnegative.
 * `TauCeti.integral_toSphere_newtonianKernel_sub_smul_of_lt_norm`,
   `TauCeti.integral_toSphere_newtonianKernel_sub_smul_of_norm_lt`,
   `TauCeti.integral_toSphere_newtonianKernel_sub_smul_of_norm_eq`: Newton's theorems for a
@@ -76,32 +72,7 @@ namespace TauCeti
 
 open InnerProductSpace MeasureTheory Metric Set Filter Topology
 
-/-- Along the ray `t ↦ t • a`, the distance `‖t • a - b‖` to a point `b` with `‖b‖ ≤ ‖a‖`
-increases for `t ≥ 1`. -/
-theorem monotoneOn_norm_smul_sub {F : Type*} [SeminormedAddCommGroup F] [InnerProductSpace ℝ F]
-    {a b : F} (hab : ‖b‖ ≤ ‖a‖) :
-    MonotoneOn (fun t : ℝ ↦ ‖t • a - b‖) (Ici 1) := by
-  have hab' : inner ℝ a b ≤ ‖a‖ ^ 2 :=
-    (real_inner_le_norm a b).trans (by nlinarith [norm_nonneg a, norm_nonneg b])
-  have hout : 0 ≤ inner ℝ (a - b) a := by
-    rw [inner_sub_left, real_inner_self_eq_norm_sq, real_inner_comm]
-    linarith
-  have hray : ∀ t : ℝ, t • a - b = (a - b) + (t - 1) • a := fun t ↦ by
-    rw [sub_smul, one_smul]
-    abel
-  intro u hu v hv huv
-  simp only [hray]
-  exact monotoneOn_norm_add_smul_of_inner_nonneg hout (sub_nonneg.2 hu) (sub_nonneg.2 hv)
-    (by linarith)
-
 variable {n : ℕ}
-
-/-- For `n ≥ 3` the Newtonian kernel is nonnegative. -/
-theorem newtonianKernel_nonneg (hn : 3 ≤ n) (y : EuclideanSpace ℝ (Fin n)) :
-    0 ≤ newtonianKernel n y := by
-  rcases eq_or_ne y 0 with rfl | hy
-  · simp
-  · exact (newtonianKernel_pos n hn hy).le
 
 /-- For `n ≤ 2` the exponent `2 - n` is nonnegative, so the Newtonian kernel is continuous. -/
 private theorem continuous_newtonianKernel_of_le_two (hn : n ≤ 2) :
@@ -110,18 +81,6 @@ private theorem continuous_newtonianKernel_of_le_two (hn : n ≤ 2) :
   have hexp : (0 : ℝ) ≤ 2 - n := by linarith
   exact (continuous_const.mul (continuous_norm.rpow_const fun _ ↦ Or.inr hexp)).congr
     fun y ↦ (newtonianKernel_def n y).symm
-
-/-- Along the ray `u ↦ u • a`, `u ≥ 1`, the kernel with a pole `b` of norm at most `‖a‖`
-decreases: `‖u • a - b‖` increases with `u`. The displacement `u • a - b` at the smaller
-parameter must not be zero, because the kernel is `0` at the pole. -/
-private theorem newtonianKernel_smul_sub_le {a b : EuclideanSpace ℝ (Fin n)}
-    (hab : ‖b‖ ≤ ‖a‖) {u v : ℝ} (hu : 1 ≤ u) (huv : u ≤ v) (hne : u • a - b ≠ 0) :
-    newtonianKernel n (v • a - b) ≤ newtonianKernel n (u • a - b) := by
-  rcases eq_or_ne n 2 with rfl | hn
-  · simp
-  rcases (monotoneOn_norm_smul_sub hab hu (hu.trans huv) huv).lt_or_eq with h | h
-  · exact (newtonianKernel_lt_newtonianKernel_of_norm_lt n hn hne h).le
-  · exact (newtonianKernel_eq_of_norm_eq n h.symm).le
 
 section Shell
 
@@ -237,7 +196,7 @@ private theorem integral_toSphere_newtonianKernel_sub_smul_of_norm_eq_of_three_l
     (hcont k).integrable_of_hasCompactSupport (.of_compactSpace _)
   have hlim := lintegral_tendsto_of_tendsto_of_monotone
     (fun k ↦ ((measurable_newtonianKernel n).comp (by fun_prop)).ennreal_ofReal.aemeasurable)
-    (ae_of_all _ fun θ k m hkm ↦ ENNReal.ofReal_le_ofReal (newtonianKernel_smul_sub_le
+    (ae_of_all _ fun θ k m hkm ↦ ENNReal.ofReal_le_ofReal (newtonianKernel_smul_sub_le n
       ((hθ θ).trans hxs.symm).le (ht m).le (hanti.antitone hkm) (hne m θ)))
     ((ae_tendsto_newtonianKernel_smul_sub_smul (μ := μ) (by omega) hs hxs htlim).mono fun _ h ↦
       (ENNReal.continuous_ofReal.tendsto _).comp h)
@@ -246,7 +205,7 @@ private theorem integral_toSphere_newtonianKernel_sub_smul_of_norm_eq_of_three_l
       ENNReal.ofReal (t k ^ (2 - (n : ℝ)) * (μ.toSphere.real univ * newtonianKernel n x)) :=
     fun k ↦ by
       rw [← ofReal_integral_eq_lintegral_ofReal (hint k)
-        (ae_of_all _ fun _ ↦ newtonianKernel_nonneg hn _),
+        (ae_of_all _ fun _ ↦ newtonianKernel_nonneg n hn _),
         integral_toSphere_newtonianKernel_smul_sub_smul hs.le (ht0 k) (htx k)]
   have hlim' : Tendsto (fun k ↦ ENNReal.ofReal (t k ^ (2 - (n : ℝ)) *
       (μ.toSphere.real univ * newtonianKernel n x))) atTop
@@ -254,10 +213,10 @@ private theorem integral_toSphere_newtonianKernel_sub_smul_of_norm_eq_of_three_l
     (ENNReal.continuous_ofReal.tendsto _).comp <| by
       simpa using (htlim.rpow_const (Or.inl one_ne_zero)).mul_const
         (μ.toSphere.real univ * newtonianKernel n x)
-  rw [integral_eq_lintegral_of_nonneg_ae (ae_of_all _ fun _ ↦ newtonianKernel_nonneg hn _)
+  rw [integral_eq_lintegral_of_nonneg_ae (ae_of_all _ fun _ ↦ newtonianKernel_nonneg n hn _)
       ((measurable_newtonianKernel n).comp (by fun_prop)).aestronglyMeasurable,
     tendsto_nhds_unique (hlim.congr hval) hlim',
-    ENNReal.toReal_ofReal (mul_nonneg measureReal_nonneg (newtonianKernel_nonneg hn x))]
+    ENNReal.toReal_ofReal (mul_nonneg measureReal_nonneg (newtonianKernel_nonneg n hn x))]
 
 /-- Newton's theorem on a spherical shell of radius `s > 0` for `n ≤ 2`: the kernel is
 continuous, so the potential of the shell is continuous in `t` along the ray `t ↦ t x`, and its

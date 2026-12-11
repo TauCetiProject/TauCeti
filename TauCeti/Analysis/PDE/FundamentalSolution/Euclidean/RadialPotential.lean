@@ -78,15 +78,6 @@ private theorem integral_toSphere_newtonianKernel_sub_smul_mul (hn : 0 < n)
     ← toSphere_real_univ_mul_inv_measureReal_ball_mul (n := n) (by omega)]
   ring
 
-/-- For `n ≥ 3` the normalizing coefficient `(n (n - 2) ωₙ)⁻¹` of the Newtonian kernel is
-positive. -/
-private theorem inv_mul_measureReal_ball_pos (hn : 3 ≤ n) :
-    0 < ((n : ℝ) * ((n : ℝ) - 2) * volume.real (ball (0 : EuclideanSpace ℝ (Fin n)) 1))⁻¹ := by
-  have hn3 : (3 : ℝ) ≤ n := by exact_mod_cast hn
-  have hn0 : (0 : ℝ) < n := by linarith
-  have hn2 : (0 : ℝ) < n - 2 := by linarith
-  exact inv_pos.2 (mul_pos (mul_pos hn0 hn2) (volume_real_unitBall_pos n))
-
 /-- For `x ≠ 0` the truncated kernel `(n (n - 2) ωₙ)⁻¹ max(‖x‖, ‖y‖)^(2 - n)` is bounded by
 `(n (n - 2) ωₙ)⁻¹ ‖x‖^(2 - n)`, so its product with an integrable radial density is integrable. -/
 theorem integrable_max_rpow_mul_radial (hn : 3 ≤ n) {g : ℝ → ℝ}
@@ -95,7 +86,7 @@ theorem integrable_max_rpow_mul_radial (hn : 3 ≤ n) {g : ℝ → ℝ}
     Integrable fun y : EuclideanSpace ℝ (Fin n) ↦
       ((n : ℝ) * ((n : ℝ) - 2) * volume.real (ball (0 : EuclideanSpace ℝ (Fin n)) 1))⁻¹ *
         max ‖x‖ ‖y‖ ^ (2 - (n : ℝ)) * g ‖y‖ := by
-  have hc := (inv_mul_measureReal_ball_pos hn).le
+  have hc := (inv_mul_measureReal_ball_pos n hn).le
   have hx' : 0 < ‖x‖ := norm_pos_iff.2 hx
   have hn3 : (3 : ℝ) ≤ n := by exact_mod_cast hn
   have hexp : 2 - (n : ℝ) ≤ 0 := by linarith
@@ -118,7 +109,7 @@ theorem integrable_newtonianKernel_sub_mul_radial (hn : 3 ≤ n) {g : ℝ → �
       ((n : ℝ) * ((n : ℝ) - 2) * volume.real (ball (0 : EuclideanSpace ℝ (Fin n)) 1))⁻¹ *
         max ‖x‖ ‖y‖ ^ (2 - (n : ℝ)) * g ‖y‖) :
     Integrable fun y : EuclideanSpace ℝ (Fin n) ↦ newtonianKernel n (x - y) * g ‖y‖ := by
-  have hc := inv_mul_measureReal_ball_pos hn
+  have hc := inv_mul_measureReal_ball_pos n hn
   have hx' : 0 < ‖x‖ := norm_pos_iff.2 hx
   have hw : ∀ y : EuclideanSpace ℝ (Fin n),
       ((n : ℝ) * ((n : ℝ) - 2) * volume.real (ball (0 : EuclideanSpace ℝ (Fin n)) 1))⁻¹ *
@@ -143,7 +134,7 @@ theorem integrable_newtonianKernel_sub_mul_radial (hn : 3 ≤ n) {g : ℝ → �
     rw [mul_assoc, inv_mul_cancel_left₀ (hw _)]
   · simp_rw [norm_smul_of_mem_sphere r.property.le]
     exact (integrable_toSphere_newtonianKernel_sub_smul (by omega) x r.property.le).mul_const _
-  · simp only [norm_mul, Real.norm_eq_abs, abs_of_nonneg (newtonianKernel_nonneg hn _),
+  · simp only [norm_mul, Real.norm_eq_abs, abs_of_nonneg (newtonianKernel_nonneg n hn _),
       abs_of_nonneg hc.le, abs_of_nonneg (Real.rpow_nonneg (le_max_of_le_left (norm_nonneg x)) _)]
     exact (integral_toSphere_newtonianKernel_sub_smul_mul (by omega) x (fun t ↦ |g t|)
       r.property.le).symm
