@@ -12,9 +12,7 @@ public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.UnitaryTransvection
 public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Isometry.Basic
 import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Basic
 import Mathlib.Tactic.LinearCombination
-import TauCeti.LinearAlgebra.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugation
-import TauCeti.LinearAlgebra.Matrix.SesquilinearForm
 
 /-!
 # The indefinite unitary group `U(p, q)`
@@ -75,8 +73,7 @@ The basic structure of these groups is recorded here.
 
 ## Main results
 
-* `Matrix.mem_unitaryGroupOf_iff_forall_dotProduct`: membership as preservation of the
-  form; `Matrix.dotProduct_mulVec_inv_mulVec_of_mulVec_eq`: an isometry fixing `v` fixes
+* `Matrix.dotProduct_mulVec_inv_mulVec_of_mulVec_eq`: an isometry of the form fixing `v` fixes
   `⟨v, ·⟩` along its inverse.
 * `Matrix.specialIsometryGroup_starRingEnd_eq_comap_unitaryGroupOf`: the determinant-one elements
   of `unitaryGroupOf A` are the special isometry group of the form.
@@ -123,17 +120,6 @@ variable {n : Type*} [Fintype n] [DecidableEq n]
 section CommRing
 
 variable {R : Type*} [CommRing R] [StarRing R] {A : Matrix n n R}
-
-/-- **`unitaryGroupOf A` is the group of isometries of the form**: `g ∈ unitaryGroupOf A` exactly
-when `⟨g x, g y⟩ = ⟨x, y⟩` for all `x` and `y`, where `⟨x, y⟩ = star x ⬝ᵥ A *ᵥ y`. -/
-theorem mem_unitaryGroupOf_iff_forall_dotProduct {g : GL n R} :
-    g ∈ unitaryGroupOf A ↔ ∀ x y : n → R,
-      star ((g : Matrix n n R) *ᵥ x) ⬝ᵥ A *ᵥ (g *ᵥ y) = star x ⬝ᵥ A *ᵥ y := by
-  refine ⟨fun h => comp_mulVec_dotProduct_mulVec_mulVec (σ := starRingEnd R)
-    (mem_unitaryGroupOf_iff.1 h), fun h => mem_unitaryGroupOf_iff.2 ?_⟩
-  simp only [← star_dotProduct_conjTranspose_mul_mul_mulVec, ← star_eq_conjTranspose] at h
-  ext i j
-  simpa [mulVec_single_one, Pi.star_single] using h (Pi.single i 1) (Pi.single j 1)
 
 /-- An isometry `g` of the form that fixes `v` leaves `⟨v, ·⟩` unchanged along `g⁻¹`:
 `⟨v, g⁻¹ w⟩ = ⟨v, w⟩`, where `⟨x, y⟩ = star x ⬝ᵥ A *ᵥ y`. -/

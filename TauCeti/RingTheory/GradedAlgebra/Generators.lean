@@ -43,7 +43,8 @@ algebra is graded as soon as it sends each generator into the piece of the gener
 
 * `TauCeti.GradedAlgebra.wordSpan`: the `R`-submodule spanned by generator words of a given total
   degree, with `wordSpan_gradedMonoid`, `iSup_wordSpan`, `map_mem_of_mem_wordSpan`, and
-  `algHom_apply_of_mem_wordSpan`.
+  `algHom_apply_of_mem_wordSpan`; `unop_map_mem_of_mem_wordSpan` is the version for algebra
+  anti-homomorphisms, which reverse words.
 * `AlgHom.apply_eq_smul_of_mem_wordSpan`: a generator scaling given by a character of the degrees
   acts on each word span by the character of its total degree.
 * `TauCeti.GradedAlgebra.isInternal_wordSpan_of_algHom`: the word spans form an internal direct sum
@@ -107,6 +108,17 @@ theorem wordSpan_le_iff {e : S → A} {deg : S → Γ} (n : Γ) (p : Submodule R
   rw [wordSpan_def, Submodule.span_le]
   exact ⟨fun h l hl => h ⟨l, hl, rfl⟩, by rintro h _ ⟨l, hl, rfl⟩; exact h l hl⟩
 
+/-- An algebra homomorphism that kills the generators kills every word span of nonzero degree. -/
+theorem _root_.AlgHom.eq_zero_of_mem_wordSpan {B : Type*} [Semiring B] [Algebra R B]
+    (f : A →ₐ[R] B) {e : S → A} (hf : ∀ i, f (e i) = 0)
+    {deg : S → Γ} {n : Γ} (hn : n ≠ 0) {x : A} (hx : x ∈ wordSpan R e deg n) : f x = 0 := by
+  refine (wordSpan_le_iff n (LinearMap.ker f.toLinearMap)).mpr ?_ hx
+  intro w hw
+  rw [LinearMap.mem_ker, AlgHom.toLinearMap_apply]
+  cases w with
+  | nil => exact (hn (by simpa using hw.symm)).elim
+  | cons i w => simp [hf]
+
 /-- A word in `e` lies in the `wordSpan` piece indexed by its total `deg`-degree. -/
 theorem prod_mem_wordSpan (e : S → A) (deg : S → Γ) (l : List S) :
     (l.map e).prod ∈ wordSpan R e deg (l.map deg).sum :=
@@ -133,6 +145,20 @@ theorem wordSpan_induction {e : S → A} {deg : S → Γ} {n : Γ} {x : A}
 theorem mem_wordSpan_self (e : S → A) (deg : S → Γ) (s : S) :
     e s ∈ wordSpan R e deg (deg s) := by
   simpa using prod_mem_wordSpan e deg [s]
+
+/-- The image of a word span under an algebra homomorphism is the word span of the images
+of its generators, with the same degrees. -/
+theorem _root_.AlgHom.map_wordSpan {B : Type*} [Semiring B] [Algebra R B]
+    (f : A →ₐ[R] B) (e : S → A) (deg : S → Γ) (n : Γ) :
+    (wordSpan R e deg n).map f.toLinearMap = wordSpan R (f ∘ e) deg n := by
+  rw [wordSpan_def, Submodule.map_span, wordSpan_def]
+  congr 1
+  ext b
+  constructor
+  · rintro ⟨_, ⟨l, hl, rfl⟩, rfl⟩
+    exact ⟨l, hl, by simp only [AlgHom.toLinearMap_apply, map_list_prod, List.map_map]⟩
+  · rintro ⟨l, hl, rfl⟩
+    exact ⟨_, ⟨l, hl, rfl⟩, by simp only [AlgHom.toLinearMap_apply, map_list_prod, List.map_map]⟩
 
 /-- If an algebra endomorphism scales each generator by the character of its degree, it acts
 on each word span by the character of the total degree. -/
@@ -194,6 +220,29 @@ theorem map_mem_of_mem_wordSpan {B S' Γ' F : Type*} [Semiring B] [Algebra R B]
   | zero => simp [zero_mem]
   | add _ _ _ _ ha hb => simpa only [map_add] using add_mem ha hb
   | smul r _ _ ha => simpa only [map_smul] using SMulMemClass.smul_mem r ha
+
+/-- An `R`-algebra anti-homomorphism, written as a homomorphism `f` into the opposite algebra,
+carrying each generator `e s` into `ℬ (σ (deg s))` carries `wordSpan R e deg c` into
+`ℬ (σ c)`. The degree monoid of `ℬ` is commutative, since `f` reverses the order of the
+generators in each word. -/
+theorem unop_map_mem_of_mem_wordSpan {B S' Γ' F : Type*} [Semiring B] [Algebra R B]
+    [AddCommMonoid Γ'] [SetLike S' B] [AddSubmonoidClass S' B] [SMulMemClass S' R B]
+    {ℬ : Γ' → S'} [SetLike.GradedMonoid ℬ] [FunLike F A Bᵐᵒᵖ] [AlgHomClass F R A Bᵐᵒᵖ]
+    (f : F) (σ : Γ →+ Γ') {e : S → A} {deg : S → Γ}
+    (hf : ∀ s, MulOpposite.unop (f (e s)) ∈ ℬ (σ (deg s))) {c : Γ} {x : A}
+    (hx : x ∈ wordSpan R e deg c) : MulOpposite.unop (f x) ∈ ℬ (σ c) := by
+  induction hx using wordSpan_induction with
+  | word l hl =>
+    have hprod := SetLike.list_prod_map_mem_graded l.reverse (fun s => σ (deg s))
+      (fun s => MulOpposite.unop (f (e s))) fun s _ => hf s
+    have hsum : (l.map fun s => σ (deg s)).reverse.sum = σ c := by
+      simpa only [List.sum_reverse, List.map_map, Function.comp_def, map_list_sum] using
+        congrArg σ hl
+    simpa only [unop_map_list_prod, List.map_map, Function.comp_def,
+      List.map_reverse, hsum] using hprod
+  | zero => simp [zero_mem]
+  | add _ _ _ _ ha hb => simpa only [map_add, MulOpposite.unop_add] using add_mem ha hb
+  | smul r _ _ ha => simpa only [map_smul, MulOpposite.unop_smul] using SMulMemClass.smul_mem r ha
 
 /-- An `R`-algebra homomorphism to `⨁ n, wordSpan R e deg n` with `DirectSum.coeAlgHom` as a left
 inverse that places each generator `e s` in its `(deg s)`-th summand sends every element of

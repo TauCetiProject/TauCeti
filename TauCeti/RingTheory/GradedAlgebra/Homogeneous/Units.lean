@@ -12,6 +12,8 @@ public import TauCeti.Algebra.Module.LinearMap.End
 public import TauCeti.Data.ZMod.Quotient.Group
 public import TauCeti.RingTheory.GradedAlgebra.Basic
 
+import TauCeti.Algebra.Group.Units.Basic
+
 /-!
 # Homogeneous units of a graded ring and shift classes
 
@@ -77,6 +79,19 @@ theorem Units.val_inv_mem_graded (u : Aˣ) {d : ι} (hu : (u : A) ∈ 𝒜 d) :
   TauCeti.GradedAlgebra.mem_of_mul_mul_eq_self 𝒜 (add_neg_cancel d) hu
     (by rw [Units.mul_inv]; exact SetLike.one_mem_graded 𝒜)
     (by rw [Units.inv_mul]; exact SetLike.one_mem_graded 𝒜) (by rw [Units.inv_mul, one_mul])
+
+/-- If a unit lifts homogeneously along an injective monoid homomorphism, its inverse
+lifts in the opposite degree whenever the inverse lies in the range. -/
+theorem Units.exists_mem_graded_inv_of_mem_range {B F : Type*} [Monoid B] [FunLike F A B]
+    [MonoidHomClass F A B] (u : Bˣ) (f : F) (hf : Function.Injective f) {d : ι}
+    (hu : ∃ a ∈ 𝒜 d, f a = (u : B)) (hinv : ((u⁻¹ : Bˣ) : B) ∈ Set.range f) :
+    ∃ a ∈ 𝒜 (-d), f a = ((u⁻¹ : Bˣ) : B) := by
+  obtain ⟨a, ha, hau⟩ := hu
+  obtain ⟨v, hv⟩ := TauCeti.exists_units_map_eq_of_mem_range hf ⟨a, hau⟩ hinv
+  have hval : f (v : A) = (u : B) := congrArg Units.val hv
+  have hvinv : f ((v⁻¹ : Aˣ) : A) = ((u⁻¹ : Bˣ) : B) := by
+    rw [← hv, ← map_inv, Units.coe_map, MonoidHom.coe_ofClass]
+  exact ⟨_, v.val_inv_mem_graded (hf (hval.trans hau.symm) ▸ ha), hvinv⟩
 
 end Inverse
 

@@ -11,6 +11,7 @@ import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Analysis.Normed.Group.InfiniteSum
 import Mathlib.Data.Fin.Tuple.Basic
 import Mathlib.Data.Nat.Choose.Sum
+import Mathlib.Topology.Order.MonotoneConvergence
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.Basic.ENNReal.Real
 import TauCeti.Data.ENNReal.Inv
@@ -51,6 +52,11 @@ weights `Mᵏ` absorbs the sequence into the left side:
 `∑ₖ Mᵏ aₖ ≤ (1 - q M)⁻¹ (a₀ + q M ∑ₖ Mᵏ bₖ)`. This is how a decay of level sets becomes an `Lᵖ`
 bound in the Caffarelli–Peral approach to `W^{1,p}` estimates.
 
+The increments of a monotone sequence `a : ℤ → ℝ≥0∞` telescope over the whole past: if `a`
+tends to `L` at `-∞`, then `L + ∑_{j ≤ n} (a j - a (j - 1)) = a n`, with no finiteness
+assumption. Applied to running maxima, this writes a running maximum as its value at `-∞`
+plus the sum of its increments.
+
 ## Main declarations
 
 * `HasSum.toReal`: a series in `ℝ≥0∞` with finite sum has the termwise `toReal` sum.
@@ -80,6 +86,8 @@ bound in the Caffarelli–Peral approach to `W^{1,p}` estimates.
   `∑' i, v i ≤ ∑' y, w y * (c y) ^ 2`.
 * `ENNReal.tsum_pow_mul_le_of_le_mul_add`: summing a decay `aₖ₊₁ ≤ q (aₖ + bₖ)` against the
   weights `Mᵏ`, with `q M < 1`.
+* `ENNReal.add_tsum_sub_eq_of_monotone`: the increments of a monotone sequence `a : ℤ → ℝ≥0∞`
+  up to time `n`, together with its limit `L` at `-∞`, add up to `a n`.
 
 ## Provenance
 
@@ -94,7 +102,7 @@ bounds `c : Y → ℝ≥0∞`.
 public section
 
 open Filter
-open scoped ENNReal NNReal
+open scoped ENNReal NNReal Topology
 
 /-- Applying `ENNReal.toReal` termwise preserves a series with finite sum. -/
 theorem HasSum.toReal {ι : Type*} {f : ι → ℝ≥0∞} {s : ℝ≥0∞}
@@ -449,3 +457,37 @@ theorem ENNReal.tsum_pow_mul_le_of_le_mul_add {a b : ℕ → ℝ≥0∞} {q M : 
         gcongr
     _ = a 0 + q * M * ∑' k, M ^ k * b k + q * M * ∑ k ∈ Finset.range (K + 1), M ^ k * a k := by
         ring
+
+/-- **Telescoping over the past.** If `a : ℤ → ℝ≥0∞` is monotone and tends to `L` at `-∞`, then
+`L` together with the increments `a j - a (j - 1)` for `j ≤ n` add up to `a n`. No term needs to be
+finite. -/
+theorem ENNReal.add_tsum_sub_eq_of_monotone {a : ℤ → ℝ≥0∞} (ha : Monotone a) {L : ℝ≥0∞}
+    (hL : Tendsto a atBot (𝓝 L)) (n : ℤ) :
+    L + ∑' j : {k : ℤ // k ≤ n}, (a j - a (j - 1)) = a n := by
+  -- Count backwards from `n`: `k ↦ n - k` identifies `ℕ` with the integers up to `n`.
+  let e : ℕ ≃ {k : ℤ // k ≤ n} :=
+    { toFun k := ⟨n - k, by omega⟩
+      invFun j := (n - j).toNat
+      left_inv k := by simp
+      right_inv j := Subtype.ext (by have := j.property; simp; omega) }
+  set b : ℕ → ℝ≥0∞ := fun k ↦ a (n - k) with hb
+  have hb_anti : Antitone b := fun k l hkl ↦ ha (by omega)
+  have hsum (N : ℕ) : ∑ k ∈ Finset.range N, (b k - b (k + 1)) = b 0 - b N := by
+    induction N with
+    | zero => simp
+    | succ N ih =>
+      rw [Finset.sum_range_succ, ih,
+        tsub_add_tsub_cancel (hb_anti (Nat.zero_le N)) (hb_anti N.le_succ)]
+  have hinf : ⨅ k, b k = L :=
+    tendsto_nhds_unique (tendsto_atTop_iInf hb_anti)
+      (hL.comp (tendsto_atBot.2 fun c ↦ (eventually_ge_atTop (n - c).toNat).mono
+        fun k hk ↦ by omega))
+  rw [← e.tsum_eq]
+  have hterm (k : ℕ) : a (e k) - a (e k - 1) = b k - b (k + 1) := by
+    simp only [e, Equiv.coe_fn_mk, hb]
+    congr 2
+    push_cast
+    ring
+  simp_rw [hterm, ENNReal.tsum_eq_iSup_nat, hsum, ← ENNReal.sub_iInf, hinf]
+  rw [add_tsub_cancel_of_le (hinf ▸ iInf_le b 0)]
+  simp [hb]

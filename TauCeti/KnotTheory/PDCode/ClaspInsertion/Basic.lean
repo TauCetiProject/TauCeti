@@ -129,10 +129,6 @@ private def claspFun (e : Perm α) (p q : α) : (α ⊕ Fin 4) ⊕ Fin 4 → (α
   | .inr i => ![.inl (.inr 3), .inl (.inr 2), .inl (.inl (e q)), .inl (.inl (e p))] i
 
 omit [DecidableEq α] in
-private theorem apply_ne_self_of_ne (he : IsPerfectMatching e) (hqe : q ≠ e p) : e q ≠ p := fun h =>
-  hqe (by rw [← h, he.apply_apply])
-
-omit [DecidableEq α] in
 private theorem apply_ne_apply_of_ne (hqp : q ≠ p) : e q ≠ e p := fun h =>
   hqp (e.injective h)
 
@@ -149,7 +145,7 @@ private theorem claspFun_right (hqp : q ≠ p) (hqe : q ≠ e p) :
 
 private theorem claspFun_apply_right (he : IsPerfectMatching e) (hqp : q ≠ p) (hqe : q ≠ e p) :
     claspFun e p q (.inl (.inl (e q))) = .inr 2 := by
-  simp [claspFun, apply_ne_self_of_ne he hqe, apply_ne_apply_of_ne hqp, he.apply_ne q]
+  simp [claspFun, he.apply_ne_of_ne_apply hqe, apply_ne_apply_of_ne hqp, he.apply_ne q]
 
 private theorem claspFun_of_ne {x : α} (hxp : x ≠ p) (hxe : x ≠ e p) (hxq : x ≠ q)
     (hxe' : x ≠ e q) : claspFun e p q (.inl (.inl x)) = .inl (.inl (e x)) := by
@@ -169,9 +165,9 @@ private theorem claspFun_involutive (he : IsPerfectMatching e) (hqp : q ≠ p) (
     by_cases hxe' : x = e q
     · subst hxe'; rw [hvals.2]; rfl
     rw [claspFun_of_ne hxp hxe hxq hxe', claspFun_of_ne, he.apply_apply]
-    · exact fun h => hxe (by rw [← h, he.apply_apply])
+    · exact he.apply_ne_of_ne_apply hxe
     · exact fun h => hxp (e.injective h)
-    · exact fun h => hxe' (by rw [← h, he.apply_apply])
+    · exact he.apply_ne_of_ne_apply hxe'
     · exact fun h => hxq (e.injective h)
   · fin_cases i
     · exact claspFun_self
@@ -258,7 +254,7 @@ private theorem sumCongr_false_false_mul_claspMatching (T : Perm α) :
         swap (.inl (.inl (e q))) (.inl (.inr 1)) * swap (.inl (.inl (e q))) (.inr 1) := by
   have hinv := he.apply_apply
   have hne := he.apply_ne
-  have h₁ := apply_ne_self_of_ne he hqe
+  have h₁ := he.apply_ne_of_ne_apply hqe
   have h₂ := apply_ne_apply_of_ne (e := e) hqp
   refine clasp_ext (e := e) (p := p) (q := q) ?_ ?_ ?_ ?_ (fun x hxp hxe hxq hxe' => ?_)
     (fun i => ?_) (fun i => ?_)
@@ -277,7 +273,7 @@ private theorem sumCongr_opposite_mul_claspMatching (T : Perm α) :
   rw [oppositeCrossingSlot_eq_swap_mul_swap]
   have hinv := he.apply_apply
   have hne := he.apply_ne
-  have h₁ := apply_ne_self_of_ne he hqe
+  have h₁ := he.apply_ne_of_ne_apply hqe
   have h₂ := apply_ne_apply_of_ne (e := e) hqp
   refine clasp_ext (e := e) (p := p) (q := q) ?_ ?_ ?_ ?_ (fun x hxp hxe hxq hxe' => ?_)
     (fun i => ?_) (fun i => ?_)
@@ -297,7 +293,7 @@ private theorem sumCongr_true_false_mul_claspMatching (T : Perm α) :
         swap (.inl (.inl (e q))) (.inr 3) * swap (.inl (.inl (e q))) (.inl (.inr 3)) *
         swap (.inl (.inl (e q))) (.inr 1) := by
   have hne := he.apply_ne
-  have h₁ := apply_ne_self_of_ne he hqe
+  have h₁ := he.apply_ne_of_ne_apply hqe
   have h₂ := apply_ne_apply_of_ne (e := e) hqp
   have hinv := he.apply_apply
   have r₁ := PerfectMatching.reconnect_val_val_self (D := .mk e hinv hne) hqp
@@ -321,7 +317,7 @@ private theorem sumCongr_false_true_mul_claspMatching (T : Perm α) :
         swap (.inl (.inl q)) (.inl (.inr 2)) *
         swap (.inl (.inl (e p))) (.inr 2) * swap (.inl (.inl (e q))) (.inr 3) := by
   have hne := he.apply_ne
-  have h₁ := apply_ne_self_of_ne he hqe
+  have h₁ := he.apply_ne_of_ne_apply hqe
   have h₂ := apply_ne_apply_of_ne (e := e) hqp
   have hinv := he.apply_apply
   have r₁ := PerfectMatching.reconnect_val_val_self (D := .mk e hinv hne) hqp
@@ -343,7 +339,7 @@ private theorem sumCongr_true_true_mul_claspMatching (T : Perm α) :
         swap (.inl (.inl (e p))) (.inr 2) * swap (.inl (.inl (e q))) (.inr 3) *
         swap (.inl (.inr 2)) (.inr 0) * swap (.inl (.inr 3)) (.inr 1) := by
   have hne := he.apply_ne
-  have h₁ := apply_ne_self_of_ne he hqe
+  have h₁ := he.apply_ne_of_ne_apply hqe
   have h₂ := apply_ne_apply_of_ne (e := e) hqp
   have hinv := he.apply_apply
   have r₁ := PerfectMatching.reconnect_val_val_self (D := .mk e hinv hne) hqp
@@ -428,7 +424,7 @@ private theorem sumCongr_finRotate_mul_claspMatching (T : Perm α) :
         swap (.inl (.inr 3)) (.inr 1) := by
   have hinv := he.apply_apply
   have hne := he.apply_ne
-  have h₁ := apply_ne_self_of_ne he hqe
+  have h₁ := he.apply_ne_of_ne_apply hqe
   have h₂ := apply_ne_apply_of_ne (e := e) hqp
   refine clasp_ext (e := e) (p := p) (q := q) ?_ ?_ ?_ ?_ (fun x hxp hxe hxq hxe' => ?_)
     (fun i => ?_) (fun i => ?_)
@@ -451,7 +447,7 @@ private theorem orbitCount_finRotate_mul_claspMatching [Finite α] (T : Perm α)
     orbitCount_mul_swap_eq_sub_one]
   · have hcount := orbitCount_sumCongr_sumCongr_one (T * e)
     have hpq : (.inl (.inl p) : (α ⊕ Fin 4) ⊕ Fin 4) ≠ .inl (.inl (e q)) := by
-      simpa using (apply_ne_self_of_ne he hqe).symm
+      simpa using (he.apply_ne_of_ne_apply hqe).symm
     split_ifs with h
     · rw [orbitCount_mul_swap_of_sameCycle hpq
         (Perm.sameCycle_sumCongr_inl.mpr (Perm.sameCycle_sumCongr_inl.mpr h))]

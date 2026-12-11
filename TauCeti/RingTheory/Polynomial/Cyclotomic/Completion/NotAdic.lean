@@ -80,7 +80,8 @@ theorem not_isAdic {K : Type*} [CommRing K] [IsDomain K] [Algebra R K]
   -- The kernel of the projection to `R[q]/(Φ_m)` contains a power of `J`.
   obtain ⟨n, -, hn⟩ := hJ.hasBasis_nhds_zero.mem_iff.1 ((hasBasis_nhds_zero R S).mem_of_mem
     (i := ⟨cyclotomic m R, cyclotomic_mem_cycloIndex hm⟩) trivial)
-  refine ⟨n, (fromPoly_mem_ker_proj_iff ⟨cyclotomic m R, cyclotomic_mem_cycloIndex hm⟩).1 ?_⟩
+  refine ⟨n, (fromPoly_mem_ker_proj_iff (g := fun f : cycloIndex R S ↦ (f : R[X]))
+    ⟨cyclotomic m R, cyclotomic_mem_cycloIndex hm⟩).1 ?_⟩
   rw [map_pow]
   exact hn (Ideal.pow_mem_pow hfJ n)
 
@@ -104,7 +105,8 @@ theorem adicTopology_ne_induced_fromPoly {K : Type*} [CommRing K] [IsDomain K] [
   obtain ⟨n, -, hn⟩ := I.hasBasis_nhds_zero_adic.mem_iff.1 (hnhds ▸ preimage_mem_comap
     ((hasBasis_nhds_zero R S).mem_of_mem
       (i := (⟨cyclotomic m R, cyclotomic_mem_cycloIndex hm⟩ : cycloIndex R S)) trivial))
-  exact ⟨n, (fromPoly_mem_ker_proj_iff _).1 (hn (Ideal.pow_mem_pow hfI n))⟩
+  exact ⟨n, (fromPoly_mem_ker_proj_iff (g := fun f : cycloIndex R S ↦ (f : R[X])) _).1
+    (hn (Ideal.pow_mem_pow hfI n))⟩
 
 /-- Over a nonzero ring the full Habiro ring `R[q]^{n > 0}` is adic for no ideal. -/
 theorem not_isAdic_setOf_pos [Nontrivial R] (J : Ideal (CycloCompletion R {n | 0 < n})) :

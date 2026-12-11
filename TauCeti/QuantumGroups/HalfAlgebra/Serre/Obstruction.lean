@@ -9,6 +9,7 @@ public import TauCeti.QuantumGroups.HalfAlgebra.Serre.Grading
 import TauCeti.QuantumGroups.HalfAlgebra.Serre.RankOne
 import TauCeti.QuantumGroups.HalfAlgebra.Serre.Strings
 import TauCeti.Algebra.Ring.GeomSum
+import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
 import TauCeti.LinearAlgebra.SesquilinearForm.AdjointPair
 import TauCeti.RingTheory.GradedAlgebra.Basic
 
@@ -60,7 +61,7 @@ private theorem serreForm_rescale (φ : AddChar (I →₀ ℕ) K) (x y : H) :
   simp only [← GradedAlgHom.coe_toAlgHom, rescale_halfSerreGradedPiece, serreForm,
     LinearMap.BilinForm.comp_apply, AlgHom.toLinearMap_apply, halfSerreScale_halfSerreMk,
     halfSerreToHalf_halfSerreMk, halfPairing_halfMk]
-  exact freePairing_freeHalfScale_left _ _ _ _
+  exact freePairing_diagScale_left _ _ _ _
 
 private theorem serreForm_eq_zero_of_degree_ne (hq : IsGenericQuantumParameter q)
     {ν μ : I →₀ ℕ} (hne : ν ≠ μ) {x y : H} (hx : x ∈ G ν) (hy : y ∈ G μ) :
@@ -79,18 +80,6 @@ private theorem serreForm_eq_zero_of_degree_ne (hq : IsGenericQuantumParameter q
     (Module.End.eigenspace_le_genEigenspace (k := 1) zero_lt_one (heigen hx))
     (Module.End.eigenspace_le_genEigenspace (k := 1) zero_lt_one (heigen hy))
 
-private theorem serreForm_proj_left (hq : IsGenericQuantumParameter q)
-    {ν : I →₀ ℕ} (x : H) {y : H} (hy : y ∈ G ν) :
-    serreForm hfac (π ν x) y = serreForm hfac x y := by
-  induction x using DirectSum.Decomposition.inductionOn G with
-  | zero => simp
-  | add x z hx hz => simp only [map_add, LinearMap.add_apply, hx, hz]
-  | @homogeneous μ x =>
-    rcases eq_or_ne μ ν with rfl | hne
-    · rw [GradedAlgebra.proj_of_mem_same x.property]
-    · rw [GradedAlgebra.proj_of_mem_ne x.property hne, map_zero, LinearMap.zero_apply,
-        serreForm_eq_zero_of_degree_ne hfac hq hne x.property hy]
-
 /-- At a generic parameter the kernel of the comparison to Lusztig's half is homogeneous. -/
 theorem isHomogeneous_ker_halfSerreToHalf (hq : IsGenericQuantumParameter q) :
     SetLike.IsHomogeneous G (LinearMap.ker (p).toLinearMap) := by
@@ -100,16 +89,11 @@ theorem isHomogeneous_ker_halfSerreToHalf (hq : IsGenericQuantumParameter q) :
   apply (halfPairing_nondegenerate _ _).1
   intro z
   obtain ⟨y, rfl⟩ := halfSerreToHalf_surjective D q hfac z
-  -- It suffices to test against homogeneous vectors in the Serre presentation.
   suffices serreForm hfac (π ν x) y = 0 from this
-  induction y using DirectSum.Decomposition.inductionOn G with
-  | zero => simp
-  | add y z hy hz => rw [map_add, hy, hz, add_zero]
-  | @homogeneous μ y =>
-    rcases eq_or_ne ν μ with rfl | hne
-    · rw [serreForm_proj_left hfac hq x y.property]
-      simp [serreForm, hx₀]
-    · exact serreForm_eq_zero_of_degree_ne hfac hq hne (GradedAlgebra.proj_mem G ν x) y.property
+  rw [_root_.GradedAlgebra.proj_apply,
+    (serreForm hfac).apply_decompose_left_eq_apply_decompose_right G
+      (fun _ _ h _ ha _ hb ↦ serreForm_eq_zero_of_degree_ne hfac hq h ha hb) ν x y]
+  simp [serreForm, hx₀]
 
 private theorem degree_add_one_of_skew_proj_ne_zero (hq : IsGenericQuantumParameter q)
     (i : I) (f : H →ₗ[K] H)
