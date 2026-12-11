@@ -167,6 +167,10 @@ instance : Decidable (Satisfies τ C) :=
 
 theorem satisfies_of_mem (hl : l ∈ C) (h : τ l.1 = l.2) : Satisfies τ C := ⟨l, hl, h⟩
 
+/-- An assignment makes the negation of `l` true exactly when it makes `l` false. -/
+theorem apply_negate_fst_eq_negate_snd_iff : τ l.negate.1 = l.negate.2 ↔ τ l.1 ≠ l.2 := by
+  rw [Literal.negate_fst, Literal.negate_snd, Bool.eq_not_iff]
+
 /-- The empty clause is satisfied by no assignment. -/
 @[simp]
 theorem not_satisfies_empty : ¬Satisfies τ ∅ := by

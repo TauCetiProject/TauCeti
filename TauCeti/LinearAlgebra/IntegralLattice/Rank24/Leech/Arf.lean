@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.IntegralLattice.Isometry.ModTwo
 public import TauCeti.LinearAlgebra.IntegralLattice.Rank24.Leech.MinimalVectors
+public import TauCeti.LinearAlgebra.IntegralLattice.Rank24.Leech.ModTwo
 public import TauCeti.LinearAlgebra.QuadraticForm.Arf.Classification
 
 /-!
@@ -27,7 +28,9 @@ subspace has dimension `12`, half of `24`. Such a subspace exists exactly when t
 vanishes (`QuadraticMap.arf_eq_zero_iff_exists_isTotallyIsotropic_two_mul_finrank_eq`).
 
 Consequently `Q₂` vanishes at `2 ^ 23 + 2 ^ 11 = 8390656` classes and is `1` at the other
-`2 ^ 23 - 2 ^ 11 = 8386560`.
+`2 ^ 23 - 2 ^ 11 = 8386560`. The zero class, the `98280` classes of the minimal vectors and the
+classes of the vectors of norm `8` are pairwise distinct zeros of `Q₂`, so at most
+`8390656 - 1 - 98280 = 8292375` classes contain a vector of norm `8`.
 
 The quadratic space `Λ / 2Λ` is the one on which the first Conway group acts, and the squaring map
 of the extraspecial group `2 ^ (1 + 24)` in the centralizer of an involution of the Monster is
@@ -43,6 +46,8 @@ of the extraspecial group `2 ^ (1 + 24)` in the centralizer of an involution of 
 * `TauCeti.natCard_subtype_reduceModTwo_quadraticForm_leechLattice_apply_eq_zero` and
   `TauCeti.natCard_subtype_reduceModTwo_quadraticForm_leechLattice_apply_eq_one`: it vanishes at
   `8390656` classes and takes the value `1` at `8386560`.
+* `TauCeti.ncard_normClassesModTwo_eight_leechLattice_le`: at most `8292375` classes of `Λ / 2Λ`
+  contain a vector of norm `8`.
 
 ## References
 
@@ -243,5 +248,36 @@ theorem natCard_subtype_reduceModTwo_quadraticForm_leechLattice_apply_eq_one :
     (m := 12) (by decide) finrank_quotSMulTop_two_leechLattice
     arf_reduceModTwo_quadraticForm_leechLattice]
   norm_num
+
+/-! ### The classes of the vectors of norm eight -/
+
+/-- **At most `8292375` classes of `Λ / 2Λ` contain a vector of norm `8`.** These classes, the
+`98280` classes of the minimal vectors and the zero class are pairwise distinct, and the quadratic
+form `B(x, x) / 2` modulo two vanishes at all of them, which it does at `8390656` classes. -/
+theorem ncard_normClassesModTwo_eight_leechLattice_le :
+    (leechLattice.normClassesModTwo 8).ncard ≤ 8292375 := by
+  have hzero : (0 : QuotSMulTop (2 : ℤ) leechLattice) ∈ leechLattice.normClassesModTwo 0 :=
+    leechLattice.mk_mem_normClassesModTwo (x := 0) (mem_vectorsOfNorm.mpr (by simp))
+  have h0 : (0 : QuotSMulTop (2 : ℤ) leechLattice) ∉
+      leechLattice.normClassesModTwo 4 ∪ leechLattice.normClassesModTwo 8 := by
+    rintro (h | h) <;>
+      exact (disjoint_normClassesModTwo_leechLattice (by norm_num) (by norm_num)).le_bot ⟨hzero, h⟩
+  have hsub : insert 0 (leechLattice.normClassesModTwo 4 ∪ leechLattice.normClassesModTwo 8) ⊆
+      {c | (leechLattice.quadraticForm isEven_leechLattice).reduceModTwo c = 0} := by
+    rintro c (rfl | hc | hc)
+    · exact map_zero _
+    · exact (reduceModTwo_quadraticForm_of_mem_normClassesModTwo isEven_leechLattice (t := 4)
+        (by exact_mod_cast hc)).trans (by decide)
+    · exact (reduceModTwo_quadraticForm_of_mem_normClassesModTwo isEven_leechLattice (t := 8)
+        (by exact_mod_cast hc)).trans (by decide)
+  have hcard : {c | (leechLattice.quadraticForm isEven_leechLattice).reduceModTwo c = 0}.ncard =
+      8390656 := by
+    rw [← Nat.card_coe_set_eq, Set.coe_ofPred,
+      natCard_subtype_reduceModTwo_quadraticForm_leechLattice_apply_eq_zero]
+  have hle := Set.ncard_le_ncard hsub (Set.toFinite _)
+  rw [Set.ncard_insert_of_notMem h0, Set.ncard_union_eq
+      (disjoint_normClassesModTwo_leechLattice (by norm_num) (by norm_num)),
+    ncard_normClassesModTwo_four_leechLattice, hcard] at hle
+  omega
 
 end TauCeti

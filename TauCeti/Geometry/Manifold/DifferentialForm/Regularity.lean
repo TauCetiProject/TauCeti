@@ -15,6 +15,7 @@ import TauCeti.Analysis.Calculus.ContDiff.ContinuousAlternatingMap
 import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Chart
 import TauCeti.Geometry.Manifold.ContMDiffMap.Basic
 import TauCeti.Geometry.Manifold.ExtChartAt
+public import TauCeti.Geometry.Manifold.IsManifold.Basic
 
 /-!
 # Regularity of differential forms in charts

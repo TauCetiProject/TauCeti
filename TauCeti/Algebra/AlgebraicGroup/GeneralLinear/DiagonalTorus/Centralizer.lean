@@ -24,10 +24,14 @@ The generic quotient of the normalizer of a diagonalizable subgroup by its centr
 `TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.Quotient`, is therefore the
 quotient of the normalizer of the diagonal torus of `GL_n` by the torus itself.
 
-## Main declaration
+## Main declarations
 
 * `TauCeti.GeneralLinear.centralizerHopfIdeal_diagonalTorusCoordinateMap`: **the centralizer of
   the diagonal torus of `GL_n` is the diagonal torus.**
+* `TauCeti.GeneralLinear.centralizerPointsSubgroup_diagonalTorusCoordinateMap`: the same
+  statement for the subgroups of points over every value algebra.
+* `TauCeti.GeneralLinear.normal_quotientPointsSubgroup_diagonalTorusDefiningIdeal_subgroupOf`:
+  the rational points of the torus are normal in the rational points of its normalizer.
 
 ## References
 
@@ -92,5 +96,26 @@ theorem centralizerHopfIdeal_diagonalTorusCoordinateMap :
     (CommHopfAlgCat.mem_quotientPointsSubgroup_iff _ _ (CommAlgCat.of R A) g).mp hmem x hx
   rw [ofConv_toConv, Ideal.Quotient.mkₐ_eq_mk, Ideal.Quotient.eq_zero_iff_mem] at hx0
   exact HopfIdeal.mem_toIdeal.mp hx0
+
+/-- **The points of the centralizer of the diagonal torus of `GL_n` are the points of the
+torus**, over every value algebra. -/
+theorem centralizerPointsSubgroup_diagonalTorusCoordinateMap (A : CommAlgCat.{w} R) :
+    BialgHom.centralizerPointsSubgroup (diagonalTorusCoordinateMap (R := R) (N := n)).hom A =
+      CommHopfAlgCat.quotientPointsSubgroup (coordinateHopfAlgebra R n)
+        (diagonalTorusDefiningIdeal R n) A :=
+  congrArg (CommHopfAlgCat.quotientPointsSubgroup (coordinateHopfAlgebra R n) · A)
+    centralizerHopfIdeal_diagonalTorusCoordinateMap
+
+/-- The rational points of the diagonal torus of `GL_n` form a normal subgroup of the group of
+rational points normalizing the torus scheme-theoretically, over every commutative ring. -/
+instance normal_quotientPointsSubgroup_diagonalTorusDefiningIdeal_subgroupOf :
+    ((CommHopfAlgCat.quotientPointsSubgroup (coordinateHopfAlgebra R n)
+        (diagonalTorusDefiningIdeal R n) (CommAlgCat.of R R)).subgroupOf
+      (BialgHom.normalizerPoints (diagonalTorusCoordinateMap (R := R) (N := n)).hom
+        (diagonalTorusCoordinateMap_surjective R n))).Normal :=
+  Subgroup.normal_subgroupOf_of_le_normalizer fun g hg ↦
+    HopfIdeal.mem_normalizer_quotientPointsSubgroup_of_conjugate_eq_self _ g <| by
+      rw [diagonalTorusDefiningIdeal_eq_ker]
+      exact (BialgHom.mem_normalizerPoints _ _ g).mp hg
 
 end TauCeti.GeneralLinear

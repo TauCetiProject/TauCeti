@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Cluster.Seed.UpperBound
+public import TauCeti.Algebra.Cluster.Seed.UpperBound.Basic
 public import TauCeti.AlgebraicGeometry.Modules.CoherentHartogs.Intersection
 import TauCeti.RingTheory.Localization.Away.AdjoinInv
 import TauCeti.RingTheory.Localization.Normal

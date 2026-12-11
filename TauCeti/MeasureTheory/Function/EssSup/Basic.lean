@@ -21,7 +21,9 @@ spaces, without a finiteness assumption on the measure.
 
 This identifies essential bounds on continuous observables, such as distance from a fixed
 point, with geometric bounds on the support. Lower semicontinuity is important: an upward
-change at a single null point need not affect the essential supremum.
+change at a single null point need not affect the essential supremum. Without any assumption on
+the support, a function lower semicontinuous at a point of the support is at most its essential
+supremum there (`TauCeti.le_essSup_of_lowerSemicontinuousAt`).
 
 An almost everywhere bound on the absolute value of a real function, with respect to a measure
 whose almost-everywhere filter is nontrivial, is nonnegative (`TauCeti.nonneg_of_ae_abs_le`), and
@@ -59,6 +61,19 @@ theorem essSup_eq_iSup_support {β : Type*} [CompleteLinearOrder β] [Topologica
   refine le_antisymm (essSup_le_of_ae_le _ ?_) (iSup₂_le fun x hx ↦ ?_)
   · filter_upwards [hμ] with x hx using le_iSup₂_of_le x hx le_rfl
   · exact μ.support_subset_of_isClosed (hf.isClosed_preimage (essSup f μ)) ae_le_essSup hx
+
+/-- A function with values in a complete linear order with a first-countable order topology, such
+as `ℝ≥0∞`, that is lower semicontinuous at a point of the support of `μ` is at most its essential
+supremum there. -/
+theorem le_essSup_of_lowerSemicontinuousAt {β : Type*} [CompleteLinearOrder β]
+    [TopologicalSpace β] [FirstCountableTopology β] [OrderTopology β] {f : X → β} {x : X}
+    (hf : LowerSemicontinuousAt f x) (hx : x ∈ μ.support) : f x ≤ essSup f μ := by
+  by_contra h
+  -- Near `x`, `f` exceeds its essential supremum, on a set that has positive measure.
+  have hpos := (μ.mem_support_iff_forall x).1 hx _ (hf _ (not_le.1 h))
+  have hnull : μ {y | essSup f μ < f y} = 0 := by
+    simpa only [ae_iff, not_le] using ae_le_essSup (f := f) (μ := μ)
+  exact hpos.ne' hnull
 
 section Oscillation
 

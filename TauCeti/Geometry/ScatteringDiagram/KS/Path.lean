@@ -60,6 +60,14 @@ theorem pathProduct_def (p : AdmissiblePLPath x y) :
     D.pathProduct p = FreeGroup.lift D.label (p.crossingWord fun P => s.normal (D.degree P)) :=
   (rfl)
 
+/-- The product along a single admissible segment evaluates its crossing letters in reverse
+time order. -/
+theorem pathProduct_toPath (e : x ⟶ y) :
+    D.pathProduct e.toPath = ((C.orderedCrossings e).reverse.map fun a =>
+      FreeGroup.lift D.label (C.crossingLetter (fun P => s.normal (D.degree P)) x y a.1)).prod := by
+  simp only [pathProduct_def, Quiver.Path.crossingWord_toPath, C.segmentCrossingWord_def,
+    map_list_prod, List.map_map, Function.comp_def]
+
 /-- Constant paths have trivial product. -/
 @[simp]
 theorem pathProduct_nil : D.pathProduct (Quiver.Path.nil : AdmissiblePLPath x x) = 1 := by
