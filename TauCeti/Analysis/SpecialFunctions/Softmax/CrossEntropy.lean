@@ -39,6 +39,8 @@ cross-entropy is not convex.
   cross-entropy.
 * `TauCeti.hasFDerivAt_crossEntropy`, `TauCeti.fderiv_crossEntropy_apply`: the gradient of the
   cross-entropy in the scores is `(∑ j, y j) • softmax z - y`.
+* `TauCeti.fderiv_crossEntropy_single`: its `i`-th partial derivative is
+  `(∑ j, y j) * softmax z i - y i`.
 * `TauCeti.convexOn_crossEntropy`: the cross-entropy is convex in the scores when
   `∑ j, y j ≥ 0`.
 * `TauCeti.not_convexOn_crossEntropy`: it is not convex when `∑ j, y j < 0` and there are at
@@ -119,6 +121,14 @@ theorem hasFDerivAt_crossEntropy (y z : ι → ℝ) :
 theorem fderiv_crossEntropy_apply (y z v : ι → ℝ) :
     fderiv ℝ (crossEntropy y) z v = ((∑ j, y j) • softmax z - y) ⬝ᵥ v := by
   rw [(hasFDerivAt_crossEntropy y z).fderiv, dotProductCLM_apply]
+
+/-- The partial derivative of the cross-entropy in the `i`-th score is
+`(∑ j, y j) * softmax z i - y i`. -/
+@[simp]
+theorem fderiv_crossEntropy_single [DecidableEq ι] (y z : ι → ℝ) (i : ι) :
+    fderiv ℝ (crossEntropy y) z (Pi.single i 1) = (∑ j, y j) * softmax z i - y i := by
+  rw [fderiv_crossEntropy_apply, dotProduct_single, mul_one, Pi.sub_apply, Pi.smul_apply,
+    smul_eq_mul]
 
 /-- The cross-entropy is differentiable in the scores. -/
 theorem differentiable_crossEntropy (y : ι → ℝ) : Differentiable ℝ (crossEntropy y) :=
