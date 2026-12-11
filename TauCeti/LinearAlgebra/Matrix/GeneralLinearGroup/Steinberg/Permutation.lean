@@ -20,6 +20,12 @@ modulo `H_ι(R)` only depends on the permutation `σ`. In particular **an elemen
 image in `GL ι R` is diagonal lies in `H_ι(R)`**, so the monomial kernel
 `C_ι(R) = W_ι(R) ∩ ker (St_ι(R) → GL ι R)` lies in `H_ι(R)` (Milnor, §9).
 
+Over a nontrivial ring the permutation `σ` is unique, and `g ↦ σ` is a surjective homomorphism
+`W_ι(R) → Equiv.Perm ι` with kernel `H_ι(R)`. So **`W_ι(R) / H_ι(R)` is the symmetric group**. The
+inverse isomorphism sends the transposition of `a` and `b` to the class of `w_{ab}(1)`, and for
+`ι = Fin n` it sends a word `s_{i₁} ⋯ s_{iₖ}` in the adjacent transpositions to the class of the
+product of the adjacent Weyl elements `w_{i,i+1}(1)`.
+
 Passing to the stable Steinberg group `St(R)`, every element of `K₂(R)` lying in the stable
 monomial subgroup lies in the stable diagonal subgroup, and hence, when the units of `R` commute,
 it is a product of Steinberg symbols
@@ -44,11 +50,25 @@ induction over the generators of `W_ι(R)` shows that the class of every element
 `P_σ diag(v)` is `θ σ`. A diagonal image has `σ = 1` over a nontrivial ring, so the class is
 trivial. A general finite index type is reduced to `Fin n` by reindexing.
 
+## Main definitions
+
+* `TauCeti.IndexedSteinbergGroup.monomialSubgroupPerm`: over a nontrivial ring, the homomorphism
+  sending an element of `W_ι(R)` to the permutation of its monomial image.
+* `TauCeti.IndexedSteinbergGroup.monomialSubgroupQuotientMulEquivPerm`: the isomorphism
+  `W_ι(R) / H_ι(R) ≃ Equiv.Perm ι`.
+
 ## Main results
 
 * `TauCeti.IndexedSteinbergGroup.mem_diagonalSubgroup_iff`: an element of `St_ι(R)` lies in
   `H_ι(R)` exactly when it lies in `W_ι(R)` and has diagonal image in `GL ι R`.
 * `TauCeti.IndexedSteinbergGroup.monomialKernel_le_diagonalSubgroup`: `C_ι(R) ≤ H_ι(R)`.
+* `TauCeti.IndexedSteinbergGroup.ker_monomialSubgroupPerm`,
+  `TauCeti.IndexedSteinbergGroup.monomialSubgroupPerm_surjective`: the permutation map is
+  surjective with kernel `H_ι(R)`.
+* `TauCeti.IndexedSteinbergGroup.monomialSubgroupQuotientMulEquivPerm_symm_swap`,
+  `TauCeti.IndexedSteinbergGroup.monomialSubgroupQuotientMulEquivPerm_symm_wordProd`: the inverse
+  isomorphism sends `(a b)` to the class of `w_{ab}(1)`, and a word in the simple reflections of
+  `TauCeti.permCoxeterSystem` to the class of the product of the adjacent Weyl elements.
 * `TauCeti.AlgebraicK2.mem_diagonalSubgroup_of_mem_monomialSubgroup`: an element of `K₂(R)` in the
   stable monomial subgroup lies in the stable diagonal subgroup.
 * `TauCeti.AlgebraicK2.mem_symbolSubgroup_of_mem_monomialSubgroup`: if moreover the units of `R`
@@ -342,6 +362,150 @@ theorem monomialKernel_le_diagonalSubgroup (hι : 3 ≤ Fintype.card ι) :
   exact mem_diagonalSubgroup_of_toGL_eq_diagGL hι hg.1 (v := 1) (by rw [hg.2, map_one])
 
 end FiniteIndex
+
+/-! ### The monomial subgroup modulo the diagonal subgroup is the symmetric group -/
+
+section Quotient
+
+variable [Fintype ι] [DecidableEq ι]
+
+omit [DecidableEq ι] in
+/-- When `ι` has at least three elements, the diagonal subgroup `H_ι(R)` is normal in the monomial
+subgroup `W_ι(R)`. -/
+theorem diagonalSubgroup_subgroupOf_monomialSubgroup_normal (hι : 3 ≤ Fintype.card ι) :
+    ((diagonalSubgroup ι R).subgroupOf (monomialSubgroup ι R)).Normal :=
+  (Subgroup.normal_subgroupOf_iff_le_normalizer diagonalSubgroup_le_monomialSubgroup).2
+    (monomialSubgroup_le_normalizer_diagonalSubgroup hι)
+
+omit [DecidableEq ι] in
+instance [Fact (3 ≤ Fintype.card ι)] :
+    ((diagonalSubgroup ι R).subgroupOf (monomialSubgroup ι R)).Normal :=
+  diagonalSubgroup_subgroupOf_monomialSubgroup_normal Fact.out
+
+/-- A choice of the permutation of the monomial image of an element of the monomial subgroup. -/
+private noncomputable def monomialSubgroupPermFun (g : monomialSubgroup ι R) : Equiv.Perm ι :=
+  (exists_toGL_eq_permutationGL_mul_diagGL g.property).choose
+
+private theorem exists_toGL_eq_monomialSubgroupPermFun (g : monomialSubgroup ι R) :
+    ∃ v : ι → Rˣ, toGL (g : IndexedSteinbergGroup ι R) =
+      permutationGL (monomialSubgroupPermFun g) * diagGL v :=
+  (exists_toGL_eq_permutationGL_mul_diagGL g.property).choose_spec
+
+variable [Nontrivial R]
+
+/-- Over a nontrivial ring the permutation of a monomial image is determined by the image. -/
+private theorem monomialSubgroupPermFun_eq {g : monomialSubgroup ι R} {σ : Equiv.Perm ι}
+    {v : ι → Rˣ} (hgσ : toGL (g : IndexedSteinbergGroup ι R) = permutationGL σ * diagGL v) :
+    monomialSubgroupPermFun g = σ := by
+  obtain ⟨v', hv'⟩ := exists_toGL_eq_monomialSubgroupPermFun g
+  exact (permutationGL_mul_diagGL_inj.1 (hv'.symm.trans hgσ)).1
+
+variable (ι R) in
+/-- **The permutation of a monomial element.** Over a nontrivial ring, an element `g` of the
+monomial subgroup `W_ι(R)` maps to a monomial matrix `P_σ diag(v)` in `GL ι R` whose permutation
+`σ` is unique; this is the homomorphism `g ↦ σ`. -/
+noncomputable def monomialSubgroupPerm : monomialSubgroup ι R →* Equiv.Perm ι where
+  toFun := monomialSubgroupPermFun
+  map_one' := monomialSubgroupPermFun_eq (v := 1) (by simp)
+  map_mul' g k := by
+    obtain ⟨v, hv⟩ := exists_toGL_eq_monomialSubgroupPermFun g
+    obtain ⟨u, hu⟩ := exists_toGL_eq_monomialSubgroupPermFun k
+    refine monomialSubgroupPermFun_eq (v := (v ∘ monomialSubgroupPermFun k) * u) ?_
+    rw [Subgroup.coe_mul, map_mul, hv, hu, mul_assoc, ← mul_assoc (diagGL v),
+      diagGL_mul_permutationGL]
+    simp only [map_mul, mul_assoc, Function.comp_def]
+
+/-- `monomialSubgroupPerm` sends `g` to `σ` exactly when the image of `g` in `GL ι R` is
+`P_σ diag(v)` for some units `v`. -/
+theorem monomialSubgroupPerm_eq_iff {g : monomialSubgroup ι R} {σ : Equiv.Perm ι} :
+    monomialSubgroupPerm ι R g = σ ↔
+      ∃ v : ι → Rˣ, toGL (g : IndexedSteinbergGroup ι R) = permutationGL σ * diagGL v := by
+  refine ⟨?_, fun ⟨_, hv⟩ ↦ monomialSubgroupPermFun_eq hv⟩
+  rintro rfl
+  exact exists_toGL_eq_monomialSubgroupPermFun g
+
+/-- The permutation of the Weyl element `w_{ij}(u)` is the transposition of `i` and `j`. -/
+@[simp]
+theorem monomialSubgroupPerm_w {i j : ι} (hij : i ≠ j) (u : Rˣ) :
+    monomialSubgroupPerm ι R ⟨w hij u, w_mem_monomialSubgroup hij u⟩ = Equiv.swap i j :=
+  monomialSubgroupPerm_eq_iff.2 ⟨_, toGL_w hij u⟩
+
+/-- Every permutation is the permutation of a monomial element, since the transpositions, the
+permutations of the Weyl elements `w_{ij}(1)`, generate the symmetric group. -/
+theorem monomialSubgroupPerm_surjective : Function.Surjective (monomialSubgroupPerm ι R) := by
+  rw [← MonoidHom.range_eq_top, eq_top_iff, ← Equiv.Perm.closure_isSwap, Subgroup.closure_le]
+  rintro _ ⟨i, j, hij, rfl⟩
+  exact ⟨_, monomialSubgroupPerm_w hij 1⟩
+
+/-- **The kernel of the permutation map is the diagonal subgroup** (Milnor, §9): when `ι` has at
+least three elements, an element of `W_ι(R)` has trivial permutation exactly when it lies in
+`H_ι(R)`. -/
+theorem ker_monomialSubgroupPerm (hι : 3 ≤ Fintype.card ι) :
+    (monomialSubgroupPerm ι R).ker = (diagonalSubgroup ι R).subgroupOf (monomialSubgroup ι R) := by
+  ext g
+  rw [MonoidHom.mem_ker, monomialSubgroupPerm_eq_iff, Subgroup.mem_subgroupOf,
+    mem_diagonalSubgroup_iff hι]
+  simp [g.property]
+
+variable [Fact (3 ≤ Fintype.card ι)]
+
+variable (ι R) in
+/-- **The monomial subgroup modulo the diagonal subgroup is the symmetric group** (Milnor, §9).
+Over a nontrivial ring and when `ι` has at least three elements, the permutation map induces
+`W_ι(R) / H_ι(R) ≃ Equiv.Perm ι`: the class of an element with image `P_σ diag(v)` goes to `σ`,
+and the transposition of `i` and `j` comes back to the class of `w_{ij}(1)`. -/
+noncomputable def monomialSubgroupQuotientMulEquivPerm :
+    monomialSubgroup ι R ⧸ (diagonalSubgroup ι R).subgroupOf (monomialSubgroup ι R) ≃*
+      Equiv.Perm ι :=
+  (QuotientGroup.quotientMulEquivOfEq (ker_monomialSubgroupPerm Fact.out).symm).trans
+    (QuotientGroup.quotientKerEquivOfSurjective _ monomialSubgroupPerm_surjective)
+
+/-- The isomorphism `W_ι(R) / H_ι(R) ≃ Equiv.Perm ι` sends the class of `g` to its permutation. -/
+@[simp]
+theorem monomialSubgroupQuotientMulEquivPerm_mk (g : monomialSubgroup ι R) :
+    monomialSubgroupQuotientMulEquivPerm ι R g = monomialSubgroupPerm ι R g :=
+  (rfl)
+
+/-- The inverse of the isomorphism `W_ι(R) / H_ι(R) ≃ Equiv.Perm ι` sends the transposition of `i`
+and `j` to the class of the Weyl element `w_{ij}(1)`. -/
+@[simp]
+theorem monomialSubgroupQuotientMulEquivPerm_symm_swap {i j : ι} (hij : i ≠ j) :
+    (monomialSubgroupQuotientMulEquivPerm ι R).symm (Equiv.swap i j) =
+      (⟨w hij 1, w_mem_monomialSubgroup hij 1⟩ : monomialSubgroup ι R) := by
+  rw [MulEquiv.symm_apply_eq, monomialSubgroupQuotientMulEquivPerm_mk, monomialSubgroupPerm_w]
+
+end Quotient
+
+section Adjacent
+
+open BraidGroup
+
+variable {n : ℕ} [Nontrivial R] [Fact (3 ≤ Fintype.card (Fin n))]
+
+/-- The inverse of the isomorphism `W_n(R) / H_n(R) ≃ Equiv.Perm (Fin n)` sends the simple
+reflection `s_i` of type `A`, the transposition of `i` and `i + 1`, to the class of the adjacent
+Weyl element `w_{i,i+1}(1)`. -/
+theorem monomialSubgroupQuotientMulEquivPerm_symm_simple (i : Fin (n - 1)) :
+    (monomialSubgroupQuotientMulEquivPerm (Fin n) R).symm ((permCoxeterSystem n).simple i) =
+      (⟨w (strand_ne_strandSucc i) 1, w_mem_monomialSubgroup _ 1⟩ :
+        monomialSubgroup (Fin n) R) := by
+  rw [permCoxeterSystem_simple, transposition_eq_swap,
+    monomialSubgroupQuotientMulEquivPerm_symm_swap]
+
+/-- **The adjacent-word inverse.** The inverse of the isomorphism
+`W_n(R) / H_n(R) ≃ Equiv.Perm (Fin n)` sends the permutation `s_{i₁} ⋯ s_{iₖ}` spelled by a word in
+the simple reflections of type `A` to the class of the product `w_{i₁,i₁+1}(1) ⋯ w_{iₖ,iₖ+1}(1)` of
+adjacent Weyl elements. -/
+theorem monomialSubgroupQuotientMulEquivPerm_symm_wordProd (ω : List (Fin (n - 1))) :
+    (monomialSubgroupQuotientMulEquivPerm (Fin n) R).symm ((permCoxeterSystem n).wordProd ω) =
+      (ω.map fun i ↦ ((⟨w (strand_ne_strandSucc i) 1, w_mem_monomialSubgroup _ 1⟩ :
+        monomialSubgroup (Fin n) R) :
+          monomialSubgroup (Fin n) R ⧸
+            (diagonalSubgroup (Fin n) R).subgroupOf (monomialSubgroup (Fin n) R))).prod := by
+  rw [CoxeterSystem.wordProd, map_list_prod, List.map_map]
+  simp only [Function.comp_def, monomialSubgroupQuotientMulEquivPerm_symm_simple]
+
+end Adjacent
 
 end IndexedSteinbergGroup
 
