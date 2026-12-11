@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.SetTheory.ZFC.Basic
+public import Mathlib.SetTheory.ZFC.Rank
 public import TauCeti.SetTheory.Forcing.BName
 
 /-!
@@ -43,7 +43,8 @@ set it represents, so every set is denoted by a name.
 * `TauCeti.Forcing.BName.eqVal_toBName_eq_or_disjoint`: the Boolean equalities of a name with the
   canonical names of two pre-sets are equal or disjoint, according to whether the pre-sets are
   equivalent.
-* `TauCeti.Forcing.BName.val`: the valuation of a name at a set of truth values.
+* `TauCeti.Forcing.BName.val`: the valuation of a name at a set of truth values, and
+  `TauCeti.Forcing.BName.rank_val_le`: its rank is at most the rank of the name.
 * `PSet.toBName_val_equiv`: the valuation of `x.toBName` at a set containing `⊤` is equivalent
   to `x`.
 * `TauCeti.Forcing.BName.eqVal_iff_val_equiv`, `TauCeti.Forcing.BName.memVal_iff_val_mem`:
@@ -271,6 +272,16 @@ theorem val_subset_iff {x : BName.{v, w} B} {U : Set B} {z : PSet.{w}} :
     x.val U ⊆ z ↔ ∀ i, x.weight i ∈ U → (x.child i).val U ∈ z := by
   simp only [PSet.subset_iff, mem_val_iff]
   exact ⟨fun h i hi ↦ h ⟨i, hi, .refl _⟩, fun h _ ⟨i, hi, hw⟩ ↦ (PSet.Mem.congr_left hw).2 (h i hi)⟩
+
+/-- **Rank bound for valuations.** The valuation of a name at any set of truth values has rank at
+most the rank of the name: it keeps some of the children, valued recursively. -/
+theorem rank_val_le (x : BName.{v, w} B) (U : Set B) : (x.val U).rank ≤ x.rank := by
+  induction x with
+  | mk ι c wt ih =>
+    refine PSet.rank_le_iff.2 fun z hz ↦ ?_
+    obtain ⟨i, -, hz⟩ := mem_val_iff.1 hz
+    rw [PSet.rank_congr hz]
+    exact (ih i).trans_lt (rank_child_lt (mk ι c wt) i)
 
 end TauCeti.Forcing.BName
 

@@ -31,6 +31,7 @@ The file develops:
 * the children of a name, the immediate-subname relation, which is well-founded, and the closure
   of a family of names under subnames; the valuations of the members of a subname-closed family
   form a transitive family of pre-sets;
+* the ordinal rank of a name, which bounds the rank of its valuation at any set of conditions;
 * the valuation of a name at a set of conditions;
 * the canonical name `x.toPName` of a pre-set `x` (the check name of the literature), whose
   children carry the weakest condition `⊤`, and whose valuation at any set of conditions
@@ -48,8 +49,11 @@ The file develops:
   immediate-subname relation and its well-foundedness.
 * `TauCeti.Forcing.PName.SubnameClosed`, `TauCeti.Forcing.PName.subnameClosure`: families of
   names closed under subnames, and the least such family containing a given one.
+* `TauCeti.Forcing.PName.rank`: the ordinal rank of a name, preserved by relabelling
+  (`TauCeti.Forcing.PName.rank_relabel`).
 * `TauCeti.Forcing.PName.val`: the valuation of a name at a set of conditions, characterised by
-  `TauCeti.Forcing.PName.mem_val_iff`.
+  `TauCeti.Forcing.PName.mem_val_iff`; by `TauCeti.Forcing.PName.rank_val_le` its rank is at most
+  the rank of the name.
 * `TauCeti.Forcing.PName.SubnameClosed.exists_mem_equiv_val_of_mem_val`,
   `TauCeti.Forcing.PName.SubnameClosed.exists_mem_eq_mk_val_of_mem_mk_val`: the valuations of a
   subname-closed family form a transitive family of pre-sets, and of sets.
@@ -208,6 +212,32 @@ theorem subnameClosure_eq_self_iff : subnameClosure N = N ↔ SubnameClosed N :=
 
 theorem subnameClosure_mono (h : N ⊆ M) : subnameClosure N ⊆ subnameClosure M :=
   subnameClosed_subnameClosure.subnameClosure_subset (h.trans subset_subnameClosure)
+
+/-! ### Rank -/
+
+/-- The ordinal rank of a name: the least ordinal strictly above the ranks of its children. -/
+noncomputable def rank : PName.{u, w} P → Ordinal.{w}
+  | mk _ c _ => ⨆ i, Order.succ (rank (c i))
+
+theorem rank_mk (ι : Type w) (c : ι → PName.{u, w} P) (p : ι → P) :
+    rank (mk ι c p) = ⨆ i, Order.succ (rank (c i)) := by
+  rw [rank]
+
+theorem rank_def (τ : PName.{u, w} P) : rank τ = ⨆ i, Order.succ (rank (τ.child i)) := by
+  cases τ
+  exact rank_mk _ _ _
+
+/-- The rank strictly decreases from a name to each of its children. -/
+theorem rank_child_lt (τ : PName.{u, w} P) (i : τ.Index) : rank (τ.child i) < rank τ := by
+  rw [rank_def τ, ← Order.succ_le_iff]
+  exact Ordinal.le_iSup (fun i ↦ Order.succ (rank (τ.child i))) i
+
+theorem rank_le_iff {o : Ordinal.{w}} : rank τ ≤ o ↔ ∀ i, rank (τ.child i) < o := by
+  rw [rank_def τ, Ordinal.iSup_le_iff]
+  simp only [Order.succ_le_iff]
+
+theorem lt_rank_iff {o : Ordinal.{w}} : o < rank τ ↔ ∃ i, o ≤ rank (τ.child i) := by
+  simpa only [not_le, not_forall, not_lt] using rank_le_iff.not
 
 /-! ### Valuations -/
 
@@ -420,5 +450,19 @@ theorem SubnameClosed.child_mem_image_relabel {N : Set (PName.{u, w} P)} (hN : S
   -- The child of `(mk ι c p).relabel f` at `i` is `(c i).relabel f` (`relabel_mk`), and
   -- `c i = (mk ι c p).child i` lies in `N`; both identities hold by unfolding the accessors.
   exact ⟨c i, hN.child_mem hτ i, rfl⟩
+
+/-- Relabelling preserves the rank of a name: it keeps the children and changes only their
+labels. -/
+@[simp]
+theorem rank_relabel (f : P → B) (τ : PName.{u, w} P) : (τ.relabel f).rank = τ.rank := by
+  induction τ with
+  | mk ι c p ih => simp only [relabel_mk, BName.rank_mk, rank_mk, ih]
+
+/-- **Rank bound for valuations.** The valuation of a name at any set of conditions has rank at
+most the rank of the name. -/
+theorem rank_val_le (τ : PName.{u, w} P) (G : Set P) : (τ.val G).rank ≤ τ.rank := by
+  -- Relabelling along the identity is rank-preserving and does not change the valuation.
+  have h := (τ.relabel id).rank_val_le G
+  rwa [val_relabel, Set.preimage_id, rank_relabel] at h
 
 end TauCeti.Forcing.PName

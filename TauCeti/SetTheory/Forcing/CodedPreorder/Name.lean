@@ -5,10 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.SetTheory.ZFC.Rank
 public import TauCeti.SetTheory.Forcing.CodedPreorder
 public import TauCeti.SetTheory.Forcing.PName
-public import TauCeti.SetTheory.ZFC.Basic
+public import TauCeti.SetTheory.ZFC.Rank
 
 /-!
 # Names coded in a ground model
@@ -56,6 +55,15 @@ Both are name codes as soon as `o` is a condition. Whether they are elements of 
 codes of ground names, is a closure property of `M` under these recursions, which this file does
 not address.
 
+Decoding does not increase rank (`TauCeti.Forcing.CodedPreorder.rank_decodeName_le`), and neither
+does valuation, so the valuation at any set of conditions of the name coded by `x` has rank at most
+the rank of `x`. Hence the valuations of the ground names, the sets of the generic extension, all
+have rank smaller than the rank of `M` (`TauCeti.Forcing.CodedPreorder.rank_mk_val_lt_rank`). In
+particular the ordinals of the extension are smaller than the rank of `M`
+(`TauCeti.Forcing.CodedPreorder.mk_val_mem_toZFSet_rank`). This is the inclusion of the ordinals of
+the extension in those of the ground once the ordinals of the ground are known to be exactly the
+ordinals smaller than its rank, as they are for a transitive model of ZF.
+
 ## Main declarations
 
 * `TauCeti.Forcing.CodedPreorder.IsNameCode`: name codes, characterized by
@@ -67,6 +75,10 @@ not address.
   under subnames.
 * `TauCeti.Forcing.CodedPreorder.mem_val_decodeName_iff`,
   `TauCeti.Forcing.CodedPreorder.mem_mk_val_decodeName_iff`: valuations of decoded names.
+* `TauCeti.Forcing.CodedPreorder.rank_mk_val_decodeName_le`,
+  `TauCeti.Forcing.CodedPreorder.rank_mk_val_lt_rank`,
+  `TauCeti.Forcing.CodedPreorder.mk_val_mem_toZFSet_rank`: rank bounds for valuations of decoded
+  names and of ground names, and the ordinals of the extension.
 * `TauCeti.Forcing.checkCode`, `TauCeti.Forcing.CodedPreorder.mk_val_decodeName_checkCode`: check
   codes and their valuations.
 * `TauCeti.Forcing.CodedPreorder.genericCode`,
@@ -172,11 +184,10 @@ noncomputable def decodeName (x : ZFSet.{u}) : PName.{u + 1, u} P.Cond :=
     (fun i ↦ ⟨i.property.choose_spec.choose, i.property.choose_spec.choose_spec.1⟩)
 termination_by x.rank
 decreasing_by
-  -- The first entry `σ` of the pair `⟨σ, p⟩ ∈ x` lies in `{σ} ∈ ⟨σ, p⟩ ∈ x`.
+  -- The first entry `σ` of the pair `⟨σ, p⟩ ∈ x` has rank smaller than the pair.
   have hmem := mk_func_out_mem x i.val
   rw [i.property.choose_spec.choose_spec.2] at hmem
-  exact (rank_lt_of_mem (mem_singleton.2 rfl)).trans <|
-    (rank_lt_of_mem (singleton_mem_pair _ _)).trans (rank_lt_of_mem hmem)
+  exact (rank_lt_rank_pair_left _ _).trans (rank_lt_of_mem hmem)
 
 /-- **The children of a decoded name.** The name coded by `x` has a child `τ` carrying the
 condition `q` exactly when `x` contains the pair `⟨σ, q⟩` for some `σ` coding `τ`. -/
@@ -268,6 +279,41 @@ theorem subnameClosed_groundNames (hM : M.IsTransitive) : PName.SubnameClosed P.
   have hσM : σ ∈ M := hM.mem_trans (mem_singleton.2 rfl) <|
     hM.mem_trans (singleton_mem_pair σ _) (hM.mem_trans hσ hxM)
   exact he ▸ decodeName_mem_groundNames hσM (hx.of_pair_mem hσ).1
+
+/-! ### Rank bounds -/
+
+/-- The name coded by a set `x` has rank at most the rank of `x`: its children are coded by the
+first entries of pairs in `x`. -/
+theorem rank_decodeName_le (x : ZFSet.{u}) : (P.decodeName x).rank ≤ rank x := by
+  refine PName.rank_le_iff.2 fun i ↦ ?_
+  obtain ⟨σ, hσ, he⟩ := exists_pair_mem_of_decodeName i
+  have hlt : rank σ < rank x := (rank_lt_rank_pair_left _ _).trans (rank_lt_of_mem hσ)
+  rw [← he]
+  exact (rank_decodeName_le σ).trans_lt hlt
+termination_by rank x
+
+/-- **Rank bound for valuations of decoded names.** At any set of conditions, the valuation of the
+name coded by `x` has rank at most the rank of `x`. -/
+theorem rank_mk_val_decodeName_le (x : ZFSet.{u}) (G : Set P.Cond) :
+    rank (ZFSet.mk ((P.decodeName x).val G)) ≤ rank x := by
+  rw [rank_mk]
+  exact ((P.decodeName x).rank_val_le G).trans (rank_decodeName_le x)
+
+/-- **The extension adds no sets of new rank.** At any set of conditions, in particular at a
+generic filter, the valuation of a ground name has rank smaller than the rank of `M`: every
+element of the extension has the rank of some element of `M`, or a smaller one. -/
+theorem rank_mk_val_lt_rank {τ : PName.{u + 1, u} P.Cond} (hτ : τ ∈ P.groundNames)
+    (G : Set P.Cond) : rank (ZFSet.mk (τ.val G)) < rank M := by
+  obtain ⟨x, hxM, -, rfl⟩ := mem_groundNames_iff.1 hτ
+  exact (rank_mk_val_decodeName_le x G).trans_lt (rank_lt_of_mem hxM)
+
+/-- **The ordinals of the extension lie below the rank of the ground.** An ordinal that is the
+valuation of a ground name, at any set of conditions, is smaller than the rank of `M`. -/
+theorem mk_val_mem_toZFSet_rank {τ : PName.{u + 1, u} P.Cond} (hτ : τ ∈ P.groundNames)
+    {G : Set P.Cond} (ho : (ZFSet.mk (τ.val G)).IsOrdinal) :
+    ZFSet.mk (τ.val G) ∈ (rank M).toZFSet := by
+  rw [← ho.toZFSet_rank_eq]
+  exact Ordinal.toZFSet_mem_toZFSet_iff.2 (rank_mk_val_lt_rank hτ G)
 
 /-! ### Canonical names -/
 
