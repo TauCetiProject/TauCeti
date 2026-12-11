@@ -187,45 +187,43 @@ theorem raisingMatrix_mul_loweringMatrix :
     raisingMatrix d * loweringMatrix d =
       Matrix.diagonal fun k : Fin (d + 1) ↦ ((k : ℕ) * (d - k + 1 : ℕ) : ℂ) := by
   ext ⟨k, hk⟩ j
-  rw [Matrix.mul_apply, Matrix.diagonal_apply]
+  simp only [Matrix.mul_apply, raisingMatrix_apply, loweringMatrix_apply, Matrix.diagonal_apply]
   rcases k with _ | k
-  · rw [Finset.sum_eq_zero fun μ _ ↦ by rw [raisingMatrix_apply, ite_eq_right (by simp), zero_mul]]
-    split_ifs <;> simp
-  · rw [Finset.sum_eq_single ⟨k, by omega⟩]
-    · simp only [raisingMatrix_apply, loweringMatrix_apply, ite_true]
-      by_cases hj : k + 1 = j
-      · rw [ite_eq_left hj, ite_eq_left (Fin.ext hj), ← hj, ← ofReal_mul,
-          sqrt_mul_sqrt_ladder .., show d - (k + 1) + 1 = d - k by omega]
-        push_cast
-        ring
-      · rw [ite_eq_right hj, mul_zero, ite_eq_right fun h ↦ hj (congrArg Fin.val h)]
-    · intro μ _ hμ
-      rw [raisingMatrix_apply, ite_eq_right fun h ↦ hμ (Fin.ext (by simpa using h.symm)), zero_mul]
-    · exact fun h ↦ absurd (Finset.mem_univ _) h
+  · simp
+  · have hk₀ : k < d + 1 := by omega
+    have hμ (μ : Fin (d + 1)) : k + 1 = (μ : ℕ) + 1 ↔ μ = ⟨k, hk₀⟩ := by
+      simp [Fin.ext_iff, eq_comm]
+    simp only [hμ, ite_mul, zero_mul, Finset.sum_ite_eq', Finset.mem_univ, ite_true]
+    by_cases hj : (⟨k + 1, hk⟩ : Fin (d + 1)) = j
+    · subst j
+      simp only [ite_true, ← ofReal_mul, sqrt_mul_sqrt_ladder]
+      rw [show d - (k + 1) + 1 = d - k by omega]
+      push_cast
+      ring
+    · simp only [Fin.ext_iff] at hj
+      simp [hj, Fin.ext_iff]
 
 /-- `J₋ J₊` is diagonal, with entries `(k + 1) (d - k) = (j - m) (j + m + 1)`. -/
 theorem loweringMatrix_mul_raisingMatrix :
     loweringMatrix d * raisingMatrix d =
       Matrix.diagonal fun k : Fin (d + 1) ↦ (((k : ℕ) + 1) * (d - k : ℕ) : ℂ) := by
-  ext ⟨k, hk⟩ j
-  rw [Matrix.mul_apply, Matrix.diagonal_apply]
-  rcases Nat.eq_or_lt_of_le (Nat.le_of_lt_succ hk) with rfl | hkd
-  · rw [Finset.sum_eq_zero fun μ _ ↦ by
-      rw [loweringMatrix_apply, ite_eq_right (by have := μ.isLt; rw [Fin.val_mk]; omega), zero_mul]]
-    split_ifs <;> simp
-  · rw [Finset.sum_eq_single ⟨k + 1, by omega⟩]
-    · simp only [raisingMatrix_apply, loweringMatrix_apply, ite_true]
-      by_cases hj : k = j
-      · rw [ite_eq_left (congrArg (· + 1) hj), ite_eq_left (Fin.ext hj), ← hj, ← ofReal_mul,
-          mul_comm, sqrt_mul_sqrt_ladder ..]
-        push_cast
-        ring
-      · rw [ite_eq_right fun h ↦ hj (Nat.succ_injective h), mul_zero,
-          ite_eq_right fun h ↦ hj (congrArg Fin.val h)]
-    · intro μ _ hμ
-      rw [loweringMatrix_apply, ite_eq_right fun h ↦ hμ (Fin.ext (by simpa using h.symm)),
-        zero_mul]
-    · exact fun h ↦ absurd (Finset.mem_univ _) h
+  ext k j
+  simp only [Matrix.mul_apply, loweringMatrix_apply, raisingMatrix_apply, Matrix.diagonal_apply]
+  by_cases hk : (k : ℕ) < d
+  · have hk₁ : (k : ℕ) + 1 < d + 1 := by omega
+    have hμ (μ : Fin (d + 1)) : (k : ℕ) + 1 = μ ↔ μ = ⟨(k : ℕ) + 1, hk₁⟩ := by
+      simp [Fin.ext_iff, eq_comm]
+    simp only [hμ, ite_mul, zero_mul, Finset.sum_ite_eq', Finset.mem_univ, ite_true]
+    by_cases hj : k = j
+    · subst j
+      simp only [ite_true, ← ofReal_mul]
+      rw [mul_comm, sqrt_mul_sqrt_ladder]
+      push_cast
+      ring
+    · simp only [Fin.ext_iff] at hj
+      simp [hj, Fin.ext_iff]
+  · have hμ (μ : Fin (d + 1)) : (k : ℕ) + 1 ≠ μ := by have := μ.isLt; omega
+    simp [hμ, Nat.sub_eq_zero_of_le (by omega : d ≤ (k : ℕ))]
 
 /-- `[i J_z, J₊] = i J₊`: the raising operator raises the weight by one. -/
 theorem commutator_lieMatrixZ_raisingMatrix :
@@ -261,14 +259,17 @@ theorem commutator_lieMatrixX_lieMatrixY :
     rw [lieMatrixX_eq, lieMatrixY_eq]
     simp only [Matrix.smul_mul, Matrix.mul_smul, mul_add, add_mul, mul_sub, sub_mul]
     module
-  rw [h, loweringMatrix_mul_raisingMatrix, raisingMatrix_mul_loweringMatrix, lieMatrixZ_def,
-    Matrix.diagonal_sub, ← Matrix.diagonal_smul, Matrix.diagonal_neg]
-  congr 1
-  funext k
-  have hk : (k : ℕ) ≤ d := Nat.le_of_lt_succ k.isLt
-  simp only [Pi.smul_apply, smul_eq_mul, magneticWeight_def]
-  push_cast [Nat.cast_sub hk]
-  ring
+  rw [h, loweringMatrix_mul_raisingMatrix, raisingMatrix_mul_loweringMatrix]
+  ext k j
+  simp only [lieMatrixZ_def, Matrix.smul_apply, Matrix.sub_apply, Matrix.neg_apply,
+    Matrix.diagonal_apply, smul_eq_mul]
+  by_cases hkj : k = j
+  · subst j
+    have hk : (k : ℕ) ≤ d := Nat.le_of_lt_succ k.isLt
+    simp only [ite_true, magneticWeight_def]
+    push_cast [Nat.cast_sub hk]
+    ring
+  · simp [hkj]
 
 /-- **The commutation relation** `[i J_y, i J_z] = -i J_x`. -/
 theorem commutator_lieMatrixY_lieMatrixZ :
@@ -310,16 +311,17 @@ theorem casimir_lieMatrix :
       Matrix.smul_mul, Matrix.mul_smul, smul_smul]
     simp only [mul_add, add_mul, mul_sub, sub_mul]
     module
-  rw [h, loweringMatrix_mul_raisingMatrix, raisingMatrix_mul_loweringMatrix, lieMatrixZ_def,
-    Matrix.diagonal_mul_diagonal, Matrix.diagonal_add, ← Matrix.diagonal_smul,
-    Matrix.diagonal_neg, Matrix.diagonal_add, ← Matrix.diagonal_one, ← Matrix.diagonal_smul]
-  congr 1
-  funext k
-  have hk : (k : ℕ) ≤ d := Nat.le_of_lt_succ k.isLt
-  have hI2 : I * I = -1 := I_mul_I
-  simp only [Pi.smul_apply, smul_eq_mul, magneticWeight_def]
-  push_cast [Nat.cast_sub hk]
-  linear_combination ((k : ℂ) - d / 2) ^ 2 * hI2
+  rw [h, loweringMatrix_mul_raisingMatrix, raisingMatrix_mul_loweringMatrix]
+  ext k j
+  simp only [lieMatrixZ_def, Matrix.diagonal_mul_diagonal, Matrix.add_apply, Matrix.neg_apply,
+    Matrix.smul_apply, Matrix.diagonal_apply, smul_eq_mul, Matrix.one_apply]
+  by_cases hkj : k = j
+  · subst j
+    have hk : (k : ℕ) ≤ d := Nat.le_of_lt_succ k.isLt
+    simp only [ite_true, mul_one, magneticWeight_def]
+    push_cast [Nat.cast_sub hk]
+    linear_combination ((k : ℂ) - d / 2) ^ 2 * I_mul_I
+  · simp [hkj]
 
 /-! ### The infinitesimal operators -/
 

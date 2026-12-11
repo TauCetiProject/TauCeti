@@ -49,7 +49,7 @@ private theorem hasDerivAt_wignerSmallD_zero_sum {d i k : ℕ} (hi : i ≤ d) (h
     rw [wignerSmallD_def, ite_eq_left ⟨hi, hk⟩]
   rw [hf]
   refine (HasDerivAt.fun_sum fun s _ ↦ ?_).const_mul _
-  simpa only [mul_assoc] using (hasDerivAt_cos_half_pow_mul_sin_half_pow (2 * s + i + k - d)
+  simpa only [mul_assoc] using (hasDerivAt_cos_half_pow_mul_sin_half_pow_zero (2 * s + i + k - d)
     (2 * d - i - k - 2 * s)).const_mul (((k.choose (d - i - s) * (d - k).choose s : ℕ) : ℝ) *
       (-1) ^ (d - i - s))
 

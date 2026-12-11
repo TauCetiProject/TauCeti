@@ -61,9 +61,19 @@ imaginary parts (`TauCeti.norm_sum_smul_le_norm_sum_re_add_norm_sum_im`). These 
 estimates by which the coordinate projections and signed multipliers of an unconditional basis
 control its bounded coordinate multipliers.
 
+Bounded termwise scalar multiplication preserves Cauchy finite partial sums without completeness
+(`CauchySeq.finset_sum_smul_of_norm_bounded`). In complete real or complex seminormed spaces,
+unconditionally summable families stay summable under bounded termwise scalar multiplication
+(`Summable.smul_of_norm_bounded`). A family is unconditionally summable exactly when its termwise
+products are summable for every family of scalars whose norms are at most one
+(`TauCeti.summable_iff_forall_summable_smul_of_norm_le_one`). These results allow arbitrary
+index sets.
+
 ## References
 
 * F. Albiac and N. J. Kalton, *Topics in Banach Space Theory*, Section 3.1.
+* T. Hytönen, J. van Neerven, M. Veraar and L. Weis, *Analysis in Banach Spaces I*,
+  Section 4.1, pp. 269–272.
 -/
 
 public section
@@ -363,5 +373,47 @@ theorem norm_tsum_smul_le_of_forall_norm_sum_le {x : ι → E} {C M : ℝ}
     positivity
 
 end FiniteSubsums
+
+end TauCeti
+
+/-- Bounded termwise scalar multiplication preserves Cauchy finite partial sums in a real or
+complex seminormed space. No completeness is needed. -/
+theorem CauchySeq.finset_sum_smul_of_norm_bounded {ι 𝕜 E : Type*} [RCLike 𝕜]
+    [SeminormedAddCommGroup E] [NormedSpace 𝕜 E] {v : ι → E}
+    (hv : CauchySeq fun s : Finset ι ↦ ∑ i ∈ s, v i) {a : ι → 𝕜} {M : ℝ}
+    (ha : ∀ i, ‖a i‖ ≤ M) : CauchySeq fun s : Finset ι ↦ ∑ i ∈ s, a i • v i := by
+  refine cauchySeq_finset_iff_vanishing_norm.2 fun ε hε ↦ ?_
+  obtain ⟨s, hs⟩ := cauchySeq_finset_iff_vanishing_norm.1 hv
+    (ε / (4 * (|M| + 1))) (by positivity)
+  refine ⟨s, fun t ht ↦ ?_⟩
+  calc
+    ‖∑ i ∈ t, a i • v i‖ ≤ 4 * |M| * (ε / (4 * (|M| + 1))) :=
+      TauCeti.norm_sum_smul_le_four_mul (fun u hu ↦ (hs u (ht.mono_left hu)).le)
+        (abs_nonneg M) fun i _ ↦ (ha i).trans (le_abs_self M)
+    _ = ε * (|M| / (|M| + 1)) := by field_simp
+    _ < ε * 1 := by
+      gcongr
+      exact (div_lt_one (by positivity)).2 (lt_add_one _)
+    _ = ε := mul_one ε
+
+/-- Bounded termwise scalar multiplication preserves unconditional summability in a complete
+real or complex seminormed space. -/
+theorem Summable.smul_of_norm_bounded {ι 𝕜 E : Type*} [RCLike 𝕜]
+    [SeminormedAddCommGroup E] [NormedSpace 𝕜 E] [CompleteSpace E]
+    {v : ι → E} (hv : Summable v) {a : ι → 𝕜} {M : ℝ}
+    (ha : ∀ i, ‖a i‖ ≤ M) : Summable fun i ↦ a i • v i :=
+  summable_iff_cauchySeq_finset.2
+    ((summable_iff_cauchySeq_finset.1 hv).finset_sum_smul_of_norm_bounded ha)
+
+namespace TauCeti
+
+/-- A family in a complete real or complex seminormed space is unconditionally summable
+exactly when its termwise products are summable for every family of scalars whose norms
+are at most one. -/
+theorem summable_iff_forall_summable_smul_of_norm_le_one {ι 𝕜 E : Type*} [RCLike 𝕜]
+    [SeminormedAddCommGroup E] [NormedSpace 𝕜 E] [CompleteSpace E] {v : ι → E} :
+    Summable v ↔ ∀ a : ι → 𝕜, (∀ i, ‖a i‖ ≤ 1) → Summable (fun i ↦ a i • v i) := by
+  refine ⟨fun hv _ ha ↦ hv.smul_of_norm_bounded ha, fun h ↦ ?_⟩
+  simpa only [one_smul] using h (fun _ ↦ 1) (fun _ ↦ norm_one.le)
 
 end TauCeti

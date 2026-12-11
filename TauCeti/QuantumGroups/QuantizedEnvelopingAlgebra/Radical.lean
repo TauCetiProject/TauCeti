@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.QuantumGroups.HalfAlgebra.Serre
+public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Basic
 
 /-!
 # The radical presentation of the quantum enveloping algebra
@@ -118,6 +119,10 @@ theorem negativeHalf_generator (i : ι) :
 /-- The map from the group algebra of the full toral lattice. -/
 def torusAlgHom : AddMonoidAlgebra K Y →ₐ[K] RadicalQuotient D q :=
   (ofWithoutSerre D q).comp (WithoutSerre.torusAlgHom D q)
+
+/-- The toral map is the image of the toral map before imposing the radical relations. -/
+theorem torusAlgHom_apply (a : AddMonoidAlgebra K Y) :
+    torusAlgHom D q a = ofWithoutSerre D q (WithoutSerre.torusAlgHom D q a) := (rfl)
 
 @[simp] theorem torusAlgHom_single (y : Y) (c : K) :
     torusAlgHom D q (AddMonoidAlgebra.single y c) = c • k D q y := by
