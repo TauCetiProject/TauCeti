@@ -7,7 +7,6 @@ module
 
 public import TauCeti.NumberTheory.NumberField.CMField.FinitePlace
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.TameModulus
-public import TauCeti.RingTheory.DedekindDomain.Ideal.Squarefree
 
 /-!
 # Split tame characters of the CM norm-one torus
@@ -21,7 +20,8 @@ component of `e` is positive. So `ν` is tame at the places of `S` and unramifie
 places of `S` are split (`TauCeti.CMType.IsSplitTame.conjPlace_ne`).
 
 A split tame character is tame for the modulus `∏_{v ∈ S} v`, with the character
-`x ↦ ∏_{v ∈ S} ψ_v(x mod v)` of `(𝓞_E ⧸ ∏_{v ∈ S} v)ˣ` (`TauCeti.CMType.IsSplitTame.isTameFor`).
+`x ↦ ∏_{v ∈ S} ψ_v(x mod v)` of `(𝓞_E ⧸ ∏_{v ∈ S} v)ˣ` (`TauCeti.CMType.IsSplitTame.isTameFor`,
+from `TauCeti.CMType.HasWeightTamePart.isTameFor_prod_asIdeal`).
 
 ## Main definitions
 
@@ -90,16 +90,11 @@ theorem conjPlace_ne (h : Φ.IsSplitTame e ψ ν) {v : HeightOneSpectrum (𝓞 E
   fun heq ↦ h.conjPlace_notMem v hv (by rwa [heq])
 
 /-- A split tame character with tame part `ψ` on `S` is tame for the modulus `∏_{v ∈ S} v`, with
-the character `x ↦ ∏_{v ∈ S} ψ_v(x mod v)`: the primes dividing `∏_{v ∈ S} v` are the places of
-`S`. -/
+the character `x ↦ ∏_{v ∈ S} ψ_v(x mod v)`. -/
 theorem isTameFor (h : Φ.IsSplitTame e ψ ν) :
     Φ.IsTameFor (∏ v ∈ S, v.asIdeal) ν e (tamePartCharacter _
-      (fun _ hv ↦ Ideal.dvd_iff_le.1 (HeightOneSpectrum.asIdeal_dvd_prod_asIdeal_iff.2 hv)) ψ) := by
-  have hQ (v : HeightOneSpectrum (𝓞 E)) : v ∈ S ↔ ∏ w ∈ S, w.asIdeal ≤ v.asIdeal :=
-    HeightOneSpectrum.asIdeal_dvd_prod_asIdeal_iff.symm.trans Ideal.dvd_iff_le
-  obtain ⟨v, hv⟩ := h.nonempty
-  exact h.hasWeightTamePart.isTameFor h.ne_one hQ
-    fun htop ↦ v.isPrime.ne_top (top_le_iff.1 (htop ▸ (hQ v).1 hv))
+      (fun _ hv ↦ HeightOneSpectrum.prod_asIdeal_le_asIdeal_iff.2 hv) ψ) :=
+  h.hasWeightTamePart.isTameFor_prod_asIdeal h.ne_one h.nonempty
 
 end IsSplitTame
 
