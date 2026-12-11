@@ -290,6 +290,16 @@ theorem hochschildDifferential_succ_tmul (n : ℕ) (x : hochschildCochains R H M
   simp only [← TensorProduct.smul_tmul']
   module
 
+/-- The Hochschild differential of `x ⊗ 1` is `d x ⊗ 1 - (-1)ⁿ⁺¹ (x ⊗ 1 ⊗ 1)`. -/
+theorem hochschildDifferential_succ_tmul_one (n : ℕ) (x : hochschildCochains R H M n) :
+    hochschildDifferential R H M (n + 1) (x ⊗ₜ[R] (1 : H)) =
+      (hochschildDifferential R H M n x ⊗ₜ[R] (1 : H) : hochschildCochains R H M (n + 2)) -
+        (-1 : R) ^ (n + 1) • (((x ⊗ₜ[R] (1 : H)) ⊗ₜ[R] (1 : H) :
+          hochschildCochains R H M (n + 2))) := by
+  rw [hochschildDifferential_succ_tmul, Bialgebra.comul_one, Algebra.TensorProduct.one_def,
+    TensorProduct.assoc_symm_tmul]
+  module
+
 /-- The Hochschild complex is exact in degree `n + 1` if and only if every cocycle in that
 degree is the differential of a cochain in degree `n`. -/
 theorem exactAt_hochschildComplex_succ_iff (n : ℕ) :

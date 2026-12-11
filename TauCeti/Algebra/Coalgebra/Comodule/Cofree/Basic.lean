@@ -193,6 +193,13 @@ private theorem cofree_coact_eq_cofreeCoact :
     coact (R := R) (C := C) (M := M ⊗[R] C) = cofreeCoact R C M :=
   rfl
 
+/-- Coassociativity of the cofree coaction, expressed using cofree coactions on both sides. -/
+theorem cofreeCoact_rTensor_comp_cofreeCoact :
+    (cofreeCoact R C M).rTensor C ∘ₗ cofreeCoact R C M =
+      cofreeCoact R C (M ⊗[R] C) ∘ₗ cofreeCoact R C M := by
+  simpa only [cofree_coact_eq_cofreeCoact, cofreeCoact_def, LinearMap.comp_assoc] using
+    (coact_coassoc_symm (R := R) (C := C) (M := M ⊗[R] C)).symm
+
 /-- The coaction of the cofree comodule on a simple tensor: `m ⊗ c ↦ ∑ (m ⊗ c₁) ⊗ c₂`. -/
 @[simp]
 theorem cofree_coact_tmul (m : M) (c : C) :

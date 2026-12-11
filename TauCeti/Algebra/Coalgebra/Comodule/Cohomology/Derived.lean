@@ -41,7 +41,6 @@ and where the Hochschild cohomology functors are defined.
 
 ## Main definitions and results
 
-* `TauCeti.ComoduleCat.fixedFunctor`: the invariants `M ↦ Mᴴ`, as an additive functor.
 * `TauCeti.Comodule.Cohomology.hochschildComplexIsoFixedCobarResolution`: the invariants of the
   cobar resolution are the Hochschild complex.
 * `TauCeti.Comodule.Cohomology.isZero_cohomology_succ_of_injective`: injective comodules have no
@@ -64,33 +63,6 @@ universe u v w
 
 variable (R : Type u) [CommRing R] (H : Type v) [Semiring H] [Bialgebra R H]
 
-/-- The invariants `M ↦ Mᴴ = {m | ρ m = m ⊗ 1}` of right `H`-comodules, as a functor to
-`R`-modules. A comodule morphism acts by restriction. -/
--- Exposed so that its value on a comodule unfolds to the module of invariants in the statements of
--- downstream files.
-@[expose, simps obj]
-noncomputable def fixedFunctor : ComoduleCat.{u, v, w} R H ⥤ ModuleCat.{w} R where
-  obj M := ModuleCat.of R (Comodule.fixedSubcomodule R H M)
-  map f := ModuleCat.ofHom (Comodule.Hom.fixedMap f)
-  map_id _ := ModuleCat.hom_ext (Comodule.Hom.fixedMap_id)
-  map_comp f g := ModuleCat.hom_ext (Comodule.Hom.fixedMap_comp g f)
-
-/-- On invariant vectors, the functor of invariants acts by the original morphism. -/
-@[simp]
-theorem coe_fixedFunctor_map_hom_apply {M N : ComoduleCat.{u, v, w} R H} (f : M ⟶ N)
-    (m : (fixedFunctor R H).obj M) :
-    Subtype.val (((fixedFunctor R H).map f).hom m) = f (Subtype.val m) :=
-  -- `(fixedFunctor R H).map f` is `ModuleCat.ofHom f.fixedMap` by definition.
-  Comodule.Hom.fixedMap_apply f m
-
-/-- The functor of invariants is additive. -/
-instance : (fixedFunctor.{u, v, w} R H).Additive where
-  map_add {_ _ f g} := ModuleCat.hom_ext (LinearMap.ext fun x ↦ Subtype.ext (by
-    rw [coe_fixedFunctor_map_hom_apply, ModuleCat.hom_add, LinearMap.add_apply]
-    -- Addition of invariant vectors is addition in the comodule.
-    exact (ComoduleCat.add_apply R H f g x.val).trans (congrArg₂ (· + ·)
-      (coe_fixedFunctor_map_hom_apply R H f x).symm (coe_fixedFunctor_map_hom_apply R H g x).symm)))
-
 /-- The invariants of the cofree comodule `N ⊗ H` are `N`, embedded as `n ↦ n ⊗ 1`
 (`TauCeti.Comodule.cofreeFixedEquiv`). -/
 noncomputable def fixedFunctorObjCofreeIso (N : Type (max v w)) [AddCommGroup N] [Module R N] :
@@ -99,11 +71,21 @@ noncomputable def fixedFunctorObjCofreeIso (N : Type (max v w)) [AddCommGroup N]
     (Comodule.cofreeFixedEquiv R H N : N ≃ₗ[R] (fixedFunctor R H).obj (cofree R H N))
 
 /-- The identification of the invariants of a cofree comodule sends `n` to `n ⊗ 1`. -/
+@[simp]
 theorem coe_fixedFunctorObjCofreeIso_hom_apply (N : Type (max v w)) [AddCommGroup N]
     [Module R N] (n : N) :
     Subtype.val ((fixedFunctorObjCofreeIso R H N).hom.hom n) = n ⊗ₜ[R] (1 : H) :=
   -- The isomorphism is `ModuleCat.ofHom` of `cofreeFixedEquiv` by definition.
   Comodule.cofreeFixedEquiv_apply n
+
+/-- The inverse identification applies the counit to the last factor. -/
+@[simp]
+theorem fixedFunctorObjCofreeIso_inv_apply (N : Type (max v w)) [AddCommGroup N]
+    [Module R N] (z : (fixedFunctor R H).obj (cofree R H N)) :
+    (fixedFunctorObjCofreeIso R H N).inv.hom z =
+      TensorProduct.rid R N (LinearMap.lTensor N (Coalgebra.counit (R := R))
+        (z.val : N ⊗[R] H)) :=
+  Comodule.cofreeFixedEquiv_symm_apply z
 
 end TauCeti.ComoduleCat
 
@@ -118,6 +100,8 @@ variable (R : Type u) [CommRing R] (H : Type v) [Ring H] [Bialgebra R H]
 /-! ### The invariants of the cobar resolution -/
 
 section CobarResolution
+
+attribute [local instance] cofree
 
 variable (M : Type (max v w)) [AddCommGroup M] [Module R M] [Comodule R H M]
 
@@ -140,12 +124,23 @@ noncomputable def hochschildComplexIsoFixedCobarResolution :
       refine (congrArg _ (ComoduleCat.coe_fixedFunctorObjCofreeIso_hom_apply R H _ x)).trans
         (Eq.trans ?_ (ComoduleCat.coe_fixedFunctorObjCofreeIso_hom_apply R H _ _).symm)
       rw [cobarResolution_d, hochschildComplex_d]
-      erw [ComoduleCat.hom_ofHom, cobarHom_apply]
-      change cobarDifferential R H M (n + 1) (x ⊗ₜ[R] (1 : H)) =
-        (hochschildDifferential R H M n x ⊗ₜ[R] (1 : H) : hochschildCochains R H M (n + 2))
+      -- Rewriting the differentials leaves applications typed over the complex objects.
+      -- Identify those objects with the cochain modules before using the application lemmas.
+      change ComoduleCat.ofHom (R := R) (C := H) (cobarHom R H M n)
+          (x ⊗ₜ[R] (1 : H)) =
+        (hochschildDifferential R H M n x ⊗ₜ[R] (1 : H) :
+          hochschildCochains R H M (n + 2))
+      rw [ComoduleCat.ofHom_apply, cobarHom_apply]
       rw [cobarDifferential_succ_tmul, hochschildDifferential_apply_eq_cobarDifferential_add,
         Bialgebra.comul_one, Algebra.TensorProduct.one_def, TensorProduct.assoc_symm_tmul,
         TensorProduct.add_tmul, TensorProduct.smul_tmul'])
+
+/-- The comparison in degree `n` is the cofree-invariants identification. -/
+@[simp]
+theorem hochschildComplexIsoFixedCobarResolution_hom_f (n : ℕ) :
+    (hochschildComplexIsoFixedCobarResolution R H M).hom.f n =
+      (ComoduleCat.fixedFunctorObjCofreeIso R H (hochschildCochains R H M n)).hom :=
+  (rfl)
 
 end CobarResolution
 
@@ -219,7 +214,7 @@ theorem shortExact_map_fixedFunctor (S : ShortComplex (ComoduleCat.{u, v, v} R H
       refine Subtype.ext ?_
       rw [ShortComplex.map_g, ShortComplex.map_f, ComoduleCat.coe_fixedFunctor_map_hom_apply,
         ComoduleCat.coe_fixedFunctor_map_hom_apply, ← ComoduleCat.comp_apply, S.zero]
-      rfl
+      exact ComoduleCat.zero_apply R H _
   · -- The obstruction to lifting an invariant of `M₃` lies in `H¹(H, M₁) = 0`.
     intro z
     have : Subsingleton (cohomology R H S.X₁ 1) := ModuleCat.isZero_iff_subsingleton.1 h₁
