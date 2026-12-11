@@ -44,6 +44,8 @@ completed element by `f` once its image modulo `f` vanishes.
   `R[q]^S / (f) ≃ₐ[R] R[q]/(f)`.
 * `TauCeti.CycloCompletion.quotientSpanXSubOneAlgEquiv`: when `1 ∈ S`, the evaluation isomorphism
   `R[q]^S / (q - 1) ≃ₐ[R] R`.
+* `TauCeti.CycloCompletion.universalValues`: for `T ⊆ S`, the residues
+  `R[q]^S → ∏_{n ∈ T} R[q]/(Φ_n)` modulo the cyclotomic polynomials of the orders in `T`.
 
 ## Main results
 
@@ -446,6 +448,21 @@ theorem quotientSpanXSubOneAlgEquiv_symm_apply (h1 : 1 ∈ S) (r : R) :
     (quotientSpanXSubOneAlgEquiv (R := R) h1).symm r =
       algebraMap R (CycloCompletion R S ⧸ Ideal.span {fromPoly R S (X - 1)}) r :=
   (quotientSpanXSubOneAlgEquiv (R := R) h1).symm.commutes r
+
+variable (R) in
+/-- The **universal values** of `R[q]^S` at a set of orders `T ⊆ S`: the residues modulo the
+cyclotomic polynomials `Φ_n`, `n ∈ T`, in the universal root algebras `R[q]/(Φ_n)`. -/
+noncomputable def universalValues {T : Set ℕ} (hTS : T ⊆ S) :
+    CycloCompletion R S →ₐ[R] ∀ n : T, AdjoinRoot (cyclotomic (n : ℕ) R) :=
+  AlgHom.pi fun n ↦
+    proj (⟨cyclotomic n R, cyclotomic_mem_cycloIndex (hTS n.property)⟩ : cycloIndex R S)
+
+/-- The universal value at an order `n ∈ T` is the residue modulo `Φ_n`. -/
+@[simp]
+theorem universalValues_apply {T : Set ℕ} (hTS : T ⊆ S) (x : CycloCompletion R S) (n : T) :
+    universalValues R hTS x n =
+      proj (⟨cyclotomic n R, cyclotomic_mem_cycloIndex (hTS n.property)⟩ : cycloIndex R S) x := by
+  rw [universalValues, AlgHom.pi_apply]
 
 end CycloCompletion
 

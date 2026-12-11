@@ -5,8 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import Mathlib.RingTheory.Localization.Away.Basic
 import TauCeti.Examples.RingTheory.Polynomial.Cyclotomic.Comaximal
 import TauCeti.Examples.RingTheory.Polynomial.Cyclotomic.Completion.FiniteSubset
+import TauCeti.RingTheory.Idempotents.Product
+import TauCeti.RingTheory.Polynomial.Cyclotomic.Comaximal
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Comaximal
 
 /-!
@@ -20,6 +23,17 @@ element restricting to `1` at order one and to `0` at order six is an idempotent
 restrictions do not give the product: no element of `ℤ[q]^{1, 2}` restricts to `1` at order one and
 to `0` at order two. Finally, for an indexed union of parts with coprime cyclotomic polynomials
 across parts, which may overlap, the restrictions to the parts decompose the completion.
+
+Over `ℚ` every positive order is a unit, so `ℚ[q]^{1, 2} ≃ ℚ[q]^{1} × ℚ[q]^{2}` by the
+restrictions to the single orders. This keeps every polynomial, such as `q` and `q ^ 2`, in each
+factor, and its inverse glues `1 - q` at both orders into `1 - q`. A single order gives one
+factor, and the empty set of orders the zero ring. The elements restricting to `1` at one order
+and to `0` at the other are nonzero orthogonal idempotents, and `ℚ[q]^{1, 2}` is not a domain;
+nor is `ℤ[1/2][q]^{1, 2}`, as `2` is a unit of `ℤ[1/2]`. The universal value of `q` at an order
+`n` is the universal root of `Φ_n`. Every pair of residues modulo `Φ₁` and `Φ₂` is the pair of
+universal values of an element of `ℚ[q]^{1, 2}`, but the universal values do not determine the
+element: `(q - 1) e₁`, for the idempotent `e₁` at order one, is nonzero with universal values
+`0`.
 -/
 
 open Polynomial
@@ -100,5 +114,80 @@ example (R : Type*) [CommRing R] {I : Type*} (C : I → Set ℕ)
     comaximalEquiv_apply hcoprime (Set.subset_iUnion C) subset_rfl,
     (comaximalEquiv hcoprime (Set.subset_iUnion C) subset_rfl).continuous,
     (comaximalEquiv hcoprime (Set.subset_iUnion C) subset_rfl).symm.continuous⟩
+
+/-! ### Unit orders -/
+
+/-- The decomposition `ℚ[q]^{1, 2} ≃ ℚ[q]^{1} × ℚ[q]^{2}` into the single orders keeps every
+polynomial in each factor: `q` is `q` at both orders, and `q ^ 2` keeps its whole jet at order
+two. -/
+example (p : ℚ[X]) (n : ({1, 2} : Set ℕ)) :
+    piSingletonEquiv pairwise_isCoprime_cyclotomic_one_two_rat (fromPoly ℚ _ p) n =
+      fromPoly ℚ _ p := by
+  rw [piSingletonEquiv_apply, restrict_fromPoly]
+
+/-- The inverse of the decomposition of `ℚ[q]^{1, 2}` glues `1 - q` at both orders into
+`1 - q`. -/
+example : (piSingletonEquiv pairwise_isCoprime_cyclotomic_one_two_rat).symm
+    (fun _ ↦ fromPoly ℚ _ (1 - X)) = fromPoly ℚ {1, 2} (1 - X) := by
+  rw [ContinuousAlgEquiv.symm_apply_eq]
+  ext n : 1
+  rw [piSingletonEquiv_apply, restrict_fromPoly]
+
+/-- A single order gives one factor, on which the decomposition is the identity. -/
+example (n : ℕ) (x : CycloCompletion ℚ {n}) :
+    Nat.card ({n} : Set ℕ) = 1 ∧ piSingletonEquiv (Set.pairwise_singleton n _) x ⟨n, rfl⟩ = x := by
+  simp
+
+/-- The empty set of orders gives the empty product, the zero ring. -/
+example : Subsingleton (∀ n : (∅ : Set ℕ), CycloCompletion ℚ {(n : ℕ)}) := inferInstance
+
+/-- The elements of `ℚ[q]^{1, 2}` restricting to `1` at one order and to `0` at the other are
+nonzero orthogonal idempotents, hence zero divisors. -/
+example : OrthogonalIdempotents (fun n : ({1, 2} : Set ℕ) ↦
+      (piSingletonEquiv pairwise_isCoprime_cyclotomic_one_two_rat).symm (Pi.single n 1)) ∧
+    ∀ n : ({1, 2} : Set ℕ),
+      (piSingletonEquiv pairwise_isCoprime_cyclotomic_one_two_rat).symm (Pi.single n 1) ≠ 0 := by
+  refine ⟨(OrthogonalIdempotents.single fun n : ({1, 2} : Set ℕ) ↦
+    CycloCompletion ℚ {(n : ℕ)}).map
+      ((piSingletonEquiv pairwise_isCoprime_cyclotomic_one_two_rat).symm :
+        (∀ n : ({1, 2} : Set ℕ), CycloCompletion ℚ {(n : ℕ)}) →+* CycloCompletion ℚ {1, 2}),
+    fun n ↦ ?_⟩
+  have := nontrivial_of_pos (R := ℚ) (Set.mem_singleton (n : ℕ)) (by
+    have h := n.property
+    simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at h
+    omega)
+  simp
+
+/-- Over `ℚ` the orders `1` and `2` are units, so `ℚ[q]^{1, 2}` is not a domain. -/
+example : ¬IsDomain (CycloCompletion ℚ {1, 2}) :=
+  not_isDomain_of_forall_isUnit
+    (fun n hn ↦ isUnit_iff_ne_zero.2 (by rcases hn with rfl | rfl <;> norm_num))
+    ⟨1, by simp, 2, by simp, by norm_num⟩
+
+/-- Over `ℤ[1/2]` the orders `1` and `2` are units as well, so `ℤ[1/2][q]^{1, 2}` is not a
+domain. -/
+example : ¬IsDomain (CycloCompletion (Localization.Away (2 : ℤ)) {1, 2}) :=
+  not_isDomain_of_forall_isUnit (fun n hn ↦ by
+      rcases hn with rfl | rfl
+      · simp
+      · simpa using IsLocalization.Away.algebraMap_isUnit (S := Localization.Away (2 : ℤ)) (2 : ℤ))
+    ⟨1, by simp, 2, by simp, by norm_num⟩
+
+/-- The universal value of `q` at an order `n` is the universal root of `Φ_n`. -/
+example (S : Set ℕ) (n : S) :
+    universalValues ℤ (Set.Subset.refl S) (fromPoly ℤ S X) n =
+      AdjoinRoot.root (cyclotomic (n : ℕ) ℤ) := by
+  rw [universalValues_apply, proj_fromPoly, AdjoinRoot.mk_X]
+
+/-- Every pair of residues modulo `Φ₁` and `Φ₂` is the pair of universal values of an element of
+`ℚ[q]^{1, 2}`. -/
+example : Function.Surjective (universalValues ℚ (Set.Subset.refl ({1, 2} : Set ℕ))) :=
+  universalValues_surjective pairwise_isCoprime_cyclotomic_one_two_rat
+
+/-- The universal values do not determine the elements of `ℚ[q]^{1, 2}`: `(q - 1) e₁`, for the
+idempotent `e₁` at order one, is nonzero with universal values `0`. -/
+example : ¬Function.Injective (universalValues ℚ (Set.Subset.refl ({1, 2} : Set ℕ))) :=
+  universalValues_not_injective pairwise_isCoprime_cyclotomic_one_two_rat (n := 1) (by simp)
+    one_pos
 
 end TauCeti.Examples
