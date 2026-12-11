@@ -29,9 +29,10 @@ open scoped Topology
 namespace TauCeti
 
 /-- For positive integers `k i`, the point `(k i / ∑ j, k j)ᵢ` lies in the open simplex. -/
-theorem natCast_div_sum_mem_openStdSimplex {ι : Type*} [Fintype ι] [Nonempty ι] {k : ι → ℕ}
-    (hk : ∀ i, 0 < k i) : (fun i ↦ (k i : ℝ) / (∑ j, k j : ℕ)) ∈ openStdSimplex ℝ ι := by
-  have hN : (0 : ℝ) < (∑ j, k j : ℕ) :=
+theorem natCast_div_sum_mem_openStdSimplex {R ι : Type*} [Semifield R] [LinearOrder R]
+    [IsStrictOrderedRing R] [Fintype ι] [Nonempty ι] {k : ι → ℕ} (hk : ∀ i, 0 < k i) :
+    (fun i ↦ (k i : R) / (∑ j, k j : ℕ)) ∈ openStdSimplex R ι := by
+  have hN : (0 : R) < (∑ j, k j : ℕ) :=
     Nat.cast_pos.2 (sum_pos (fun i _ ↦ hk i) univ_nonempty)
   refine mem_openStdSimplex_iff_sum_eq_one.2 ⟨fun i ↦ div_pos (Nat.cast_pos.2 (hk i)) hN, ?_⟩
   rw [← sum_div, ← Nat.cast_sum, div_self hN.ne']
