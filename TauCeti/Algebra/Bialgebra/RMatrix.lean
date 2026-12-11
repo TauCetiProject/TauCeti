@@ -38,7 +38,8 @@ The identity for `Δ ⊗ id` lives in `(H ⊗[k] H) ⊗[k] H` and uses these leg
 * `TauCeti.RMatrix.comm_comul_eq`: `Δᵒᵖ(h) = R Δ(h) R⁻¹`.
 * `TauCeti.RMatrix.includeLeft_mul_map_comul`: `R₁₂ (Δ ⊗ id)(y) = (Δᵒᵖ ⊗ id)(y) R₁₂`.
 * `TauCeti.RMatrix.projectRight_R` and `TauCeti.RMatrix.projectLeft_R`: the counit identities
-  `(ε ⊗ id) R = 1` and `(id ⊗ ε) R = 1`.
+  `(ε ⊗ id) R = 1` and `(id ⊗ ε) R = 1`. The same identities hold for `R⁻¹`.
+* `TauCeti.RMatrix.comul_right_inv`: `(id ⊗ Δ) R⁻¹ = R₁₂⁻¹ R₁₃⁻¹`.
 * `TauCeti.RMatrix.yang_baxter`: the Yang-Baxter equation `R₁₂ R₁₃ R₂₃ = R₂₃ R₁₃ R₁₂`.
 
 ## References
@@ -91,6 +92,7 @@ theorem comm_comul_eq (r : RMatrix k H) (h : H) :
   rw [← r.comm_comul_mul, mul_assoc, Units.mul_inv, mul_one]
 
 /-- The counit identity `(ε ⊗ id) R = 1`. -/
+@[simp]
 theorem projectRight_R (r : RMatrix k H) :
     Bialgebra.TensorProduct.projectRight (r.R : H ⊗[k] H) = 1 := by
   let ψ : H ⊗[k] H →ₐ[k] H :=
@@ -118,6 +120,7 @@ theorem projectRight_R (r : RMatrix k H) :
   simpa [ψ] using congrArg ψ h₁
 
 /-- The counit identity `(id ⊗ ε) R = 1`. -/
+@[simp]
 theorem projectLeft_R (r : RMatrix k H) :
     Bialgebra.TensorProduct.projectLeft (r.R : H ⊗[k] H) = 1 := by
   let φ : H ⊗[k] H →ₐ[k] H :=
@@ -144,6 +147,36 @@ theorem projectLeft_R (r : RMatrix k H) :
   have h₁ : (includeLeft : H →ₐ[k] H ⊗[k] H) (φ r.R) = (1 : H ⊗[k] H) :=
     r.R.isUnit.mul_eq_right.1 h.symm
   simpa [φ] using congrArg φ h₁
+
+/-- The counit identity `(ε ⊗ id) R⁻¹ = 1`. -/
+@[simp]
+theorem projectRight_R_inv (r : RMatrix k H) :
+    Bialgebra.TensorProduct.projectRight (↑r.R⁻¹ : H ⊗[k] H) = 1 := by
+  have h := congrArg Bialgebra.TensorProduct.projectRight r.R.inv_mul
+  rwa [map_mul, r.projectRight_R, mul_one, map_one] at h
+
+/-- The counit identity `(id ⊗ ε) R⁻¹ = 1`. -/
+@[simp]
+theorem projectLeft_R_inv (r : RMatrix k H) :
+    Bialgebra.TensorProduct.projectLeft (↑r.R⁻¹ : H ⊗[k] H) = 1 := by
+  have h := congrArg Bialgebra.TensorProduct.projectLeft r.R.inv_mul
+  rwa [map_mul, r.projectLeft_R, mul_one, map_one] at h
+
+/-- `(id ⊗ Δ) R⁻¹ = R₁₂⁻¹ R₁₃⁻¹` in `H ⊗[k] (H ⊗[k] H)`. -/
+theorem comul_right_inv (r : RMatrix k H) :
+    map (AlgHom.id k H) (Bialgebra.comulAlgHom k H) (↑r.R⁻¹ : H ⊗[k] H) =
+      map (AlgHom.id k H) (includeLeft : H →ₐ[k] H ⊗[k] H) (↑r.R⁻¹ : H ⊗[k] H) *
+        map (AlgHom.id k H) (includeRight : H →ₐ[k] H ⊗[k] H) (↑r.R⁻¹ : H ⊗[k] H) := by
+  let F := map (AlgHom.id k H) (Bialgebra.comulAlgHom k H)
+  let A := map (AlgHom.id k H) (includeRight : H →ₐ[k] H ⊗[k] H)
+  let B := map (AlgHom.id k H) (includeLeft : H →ₐ[k] H ⊗[k] H)
+  -- Both sides are left inverses of `F R = R₁₃ R₁₂`.
+  have h₁ : F ↑r.R⁻¹ * F r.R = 1 := by rw [← map_mul, Units.inv_mul, map_one]
+  have hF : F r.R = A r.R * B r.R := r.comul_right
+  have h₂ : B ↑r.R⁻¹ * A ↑r.R⁻¹ * F r.R = 1 := by
+    rw [hF, mul_assoc, ← mul_assoc (A _),
+      ← map_mul A, Units.inv_mul, map_one, one_mul, ← map_mul, Units.inv_mul, map_one]
+  exact (r.R.isUnit.map F).mul_left_inj.1 (h₁.trans h₂.symm)
 
 /-- Conjugation by `R₁₂` turns `Δ ⊗ id` into `Δᵒᵖ ⊗ id` on `H ⊗[k] H`. -/
 theorem includeLeft_mul_map_comul (r : RMatrix k H) (y : H ⊗[k] H) :
