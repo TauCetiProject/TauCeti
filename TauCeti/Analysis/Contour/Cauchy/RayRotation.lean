@@ -11,6 +11,7 @@ public import Mathlib.MeasureTheory.Integral.Bochner.Set
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 import Mathlib.Analysis.Complex.CauchyIntegral
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
+import TauCeti.Analysis.SpecialFunctions.Complex.Ray
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
 
 /-!
@@ -122,10 +123,9 @@ theorem integral_Ioi_eq_exp_smul_integral_Ioi_rotate {f : ℂ → E} {g : ℝ �
   -- integrability along each ray of the sector
   have hray (y : ℝ) (hy : y ∈ [[0, α]]) :
       IntegrableOn (fun r : ℝ => f (r * exp (y * I))) (Ioi 0) := by
-    refine hg.mono' (ContinuousOn.aestronglyMeasurable (fun r hr => ?_) measurableSet_Ioi)
+    exact hg.mono' (ContinuousOn.aestronglyMeasurable
+      (continuousOn_ray_of_differentiableAt fun r hr => hd r hr y hy) measurableSet_Ioi)
       (ae_restrict_of_forall_mem measurableSet_Ioi fun r hr => hfg r hr y hy)
-    exact ((hd r hr y hy).continuousAt.comp (f := fun r : ℝ => (r : ℂ) * exp (y * I))
-      (by fun_prop)).continuousWithinAt
   obtain ⟨hi0, hI0⟩ := integrable_and_integral_line (hray 0 left_mem_uIcc)
   obtain ⟨hiα, hIα⟩ := integrable_and_integral_line (hray α right_mem_uIcc)
   simp only [ofReal_zero, zero_mul, exp_zero, mul_one, one_smul, add_zero] at hi0 hI0

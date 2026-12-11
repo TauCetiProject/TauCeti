@@ -7,11 +7,11 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 public import TauCeti.Analysis.Asymptotics.Expansion.Basic
-import Mathlib.Analysis.Convex.SpecificFunctions.Deriv
 import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
 import TauCeti.Analysis.Contour.Cauchy.RayRotation
 import TauCeti.Analysis.LaplaceTransform.Basic
 import TauCeti.Analysis.LaplaceTransform.Watson.Basic
+import TauCeti.Analysis.SpecialFunctions.Complex.Ray
 import TauCeti.Analysis.SpecialFunctions.Gamma.IntegralComplexRate
 import TauCeti.MeasureTheory.Integral.Exp.Complex
 
@@ -50,7 +50,7 @@ at different points of the `ζ`-plane.
   coordinates: `J_θ(ζ) ∼ ∑ Γ(α_s) c_s e^{-α_s ζ}` as `Re ζ → ∞` with `|Im ζ + θ| ≤ π/2 - δ`, for
   every `δ > 0` (DLMF 2.4.1 continued).
 * `Asymptotics.rayLaplace_cpow_sub_one`: for `q(t) = t^{α - 1}` with `Re α > 0`,
-  `J_θ(ζ) = Γ(α) e^{-αζ}` for every `θ ∈ (-π, π]`.
+  `J_θ(ζ) = Γ(α) e^{-αζ}` for every `θ ∈ (-π, π]` and `|Im ζ + θ| < π/2`.
 
 The holomorphy is that of a Laplace transform in its half-plane of convergence
 (`TauCeti.differentiableOn_of_hasLaplace_re_gt`); the gluing is the rotation of the ray of
@@ -96,7 +96,8 @@ theorem rayLaplace_def (q : ℂ → ℂ) (θ : ℝ) (ζ : ℂ) :
 
 /-- The strip `S_θ = {ζ | |Im ζ + θ| < π/2, Re e^{ζ + iθ} > σ}` of logarithmic coordinates on
 which `rayLaplace q θ` is used: the ray `arg t = θ` lies in the half-plane `Re (e^{ζ} t) > 0`, and
-the exponential kernel decays faster than `e^{σ|t|}` along it. -/
+the exponential kernel decays faster than `e^{-σ|t|}` along it, so it beats growth
+`O(e^{σ|t|})`. -/
 def rayLaplaceDomain (σ θ : ℝ) : Set ℂ :=
   {ζ | |ζ.im + θ| < π / 2 ∧ σ < (cexp (ζ + θ * I)).re}
 
@@ -119,35 +120,32 @@ private theorem re_cexp_add_mul_I (ζ : ℂ) (u : ℝ) :
     (cexp (ζ + u * I)).re = Real.exp ζ.re * Real.cos (ζ.im + u) := by
   simp [exp_re]
 
-/-- For `σ ≤ 0` the strip is the whole strip `|Im ζ + θ| < π/2`, so it does not change when `σ`
-is replaced by `max σ 0`. -/
-private theorem rayLaplaceDomain_subset_max (σ θ : ℝ) :
-    rayLaplaceDomain σ θ ⊆ rayLaplaceDomain (max σ 0) θ := fun ζ hζ => by
+/-- The convergence strip shrinks as the exponential growth bound increases. -/
+theorem rayLaplaceDomain_antitone (θ : ℝ) : Antitone (fun σ => rayLaplaceDomain σ θ) := by
+  intro σ σ' hσ ζ hζ
   rw [mem_rayLaplaceDomain] at hζ ⊢
-  refine ⟨hζ.1, max_lt hζ.2 ?_⟩
+  exact ⟨hζ.1, hσ.trans_lt hζ.2⟩
+
+/-- For a nonpositive growth exponent, the convergence domain is the whole angular strip. -/
+theorem rayLaplaceDomain_of_nonpos {σ : ℝ} (hσ : σ ≤ 0) (θ : ℝ) :
+    rayLaplaceDomain σ θ = {ζ : ℂ | |ζ.im + θ| < π / 2} := by
+  ext ζ
+  rw [mem_rayLaplaceDomain, Set.mem_ofPred_eq]
+  refine ⟨And.left, fun hζ => ⟨hζ, hσ.trans_lt ?_⟩⟩
   rw [re_cexp_add_mul_I]
-  exact mul_pos (Real.exp_pos _) (Real.cos_pos_of_mem_Ioo (abs_lt.mp hζ.1))
+  exact mul_pos (Real.exp_pos _) (Real.cos_pos_of_mem_Ioo (abs_lt.mp hζ))
+
+/-- Replacing the growth exponent by its nonnegative part preserves the convergence strip. -/
+private theorem rayLaplaceDomain_subset_max (σ θ : ℝ) :
+    rayLaplaceDomain σ θ ⊆ rayLaplaceDomain (max σ 0) θ := by
+  rcases le_total σ 0 with hσ | hσ
+  · rw [max_eq_right hσ, rayLaplaceDomain_of_nonpos hσ, rayLaplaceDomain_of_nonpos le_rfl]
+  · rw [max_eq_left hσ]
 
 /-- The norm of `r e^{iy}` is `r` for `r > 0`. -/
 private theorem norm_ofReal_mul_cexp {r : ℝ} (hr : 0 < r) (y : ℝ) :
     ‖(r : ℂ) * cexp (y * I)‖ = r := by
   rw [norm_mul, norm_exp_ofReal_mul_I, mul_one, norm_real, Real.norm_of_nonneg hr.le]
-
-/-- A point `r e^{iy}` with `r > 0` and `y ∈ (α₁, α₂)` lies in the sector `α₁ < arg t < α₂`, which
-is a neighbourhood of it when `-π ≤ α₁` and `α₂ ≤ π`. -/
-private theorem sector_mem_nhds {α₁ α₂ r y : ℝ} (hα₁ : -π ≤ α₁) (hα₂ : α₂ ≤ π) (hr : 0 < r)
-    (hy : y ∈ Ioo α₁ α₂) :
-    {t : ℂ | t ≠ 0 ∧ α₁ < arg t ∧ arg t < α₂} ∈ 𝓝 ((r : ℂ) * cexp (y * I)) := by
-  have harg : arg ((r : ℂ) * cexp (y * I)) = y := by
-    rw [exp_mul_I]
-    exact arg_mul_cos_add_sin_mul_I hr ⟨by linarith [hy.1], by linarith [hy.2]⟩
-  have hne : (r : ℂ) * cexp (y * I) ≠ 0 := mul_ne_zero (ofReal_ne_zero.mpr hr.ne') (exp_ne_zero _)
-  have hc := continuousAt_arg (mem_slitPlane_iff_arg.mpr ⟨by linarith [hy.2], hne⟩)
-  have hI : Ioo α₁ α₂ ∈ 𝓝 (arg ((r : ℂ) * cexp (y * I))) := by
-    rw [harg]
-    exact Ioo_mem_nhds hy.1 hy.2
-  filter_upwards [isOpen_ne.mem_nhds hne, hc.eventually hI] with t ht ht'
-  exact ⟨ht, ht'⟩
 
 /-- A bound `O(e^{σ|t|})` gives the bound `O(e^{max σ 0 |t|})`. -/
 private theorem isBigO_exp_max {l : Filter ℂ} {q : ℂ → ℂ} {σ : ℝ}
@@ -171,8 +169,8 @@ private theorem exists_norm_le_of_isBigO {q : ℂ → ℂ} {α₁ α₂ σ ρ δ
   have hmem (y : ℝ) (hy : y ∈ [[a, b]]) : α₁ + δ ≤ y ∧ y ≤ α₂ - δ :=
     ⟨ha.trans hy.1, hy.2.trans hb⟩
   have harg (r y : ℝ) (hr : 0 < r) (hy : y ∈ [[a, b]]) : arg ((r : ℂ) * cexp (y * I)) = y := by
-    rw [exp_mul_I]
-    exact arg_mul_cos_add_sin_mul_I hr ⟨by linarith [(hmem y hy).1], by linarith [(hmem y hy).2]⟩
+    rw [arg_ofReal_mul hr, arg_exp_mul_I, toIocMod_eq_self]
+    exact ⟨by linarith [(hmem y hy).1], by linarith [(hmem y hy).2]⟩
   have hne (r y : ℝ) (hr : 0 < r) : (r : ℂ) * cexp (y * I) ≠ 0 :=
     mul_ne_zero (ofReal_ne_zero.mpr hr.ne') (exp_ne_zero _)
   -- the bounds near `0` and near `∞`
@@ -265,23 +263,6 @@ private theorem differentiableOn_rayLaplace_of_norm_le {q : ℂ → ℂ} {σ ρ 
   refine ((hL.comp (by fun_prop) hmap).const_mul (cexp (θ * I))).congr fun ζ _ => ?_
   simp only [rayLaplace_def, Function.comp_apply, neg_mul, smul_eq_mul, Q]
 
-/-- For `ζ` in the strips `S_θ` and `S_θ'`, the real part of `e^{ζ + iu}` for `u` between `θ` and
-`θ'` is at least the smaller of its values at `θ` and at `θ'`, by concavity of the cosine. -/
-private theorem min_re_cexp_le {ζ : ℂ} {θ θ' u : ℝ} (hθ : |ζ.im + θ| < π / 2)
-    (hθ' : |ζ.im + θ'| < π / 2) (hu : u ∈ [[θ, θ']]) :
-    min (cexp (ζ + θ * I)).re (cexp (ζ + θ' * I)).re ≤ (cexp (ζ + u * I)).re := by
-  have hmem (v : ℝ) (hv : |ζ.im + v| < π / 2) : ζ.im + v ∈ Icc (-(π / 2)) (π / 2) :=
-    ⟨(abs_lt.mp hv).1.le, (abs_lt.mp hv).2.le⟩
-  have hseg : ζ.im + u ∈ segment ℝ (ζ.im + θ) (ζ.im + θ') := by
-    rw [segment_eq_uIcc, Set.mem_uIcc]
-    rcases Set.mem_uIcc.mp hu with h | h
-    · exact Or.inl ⟨by linarith [h.1], by linarith [h.2]⟩
-    · exact Or.inr ⟨by linarith [h.1], by linarith [h.2]⟩
-  have h := strictConcaveOn_cos_Icc.concaveOn.min_le_of_mem_segment (hmem θ hθ) (hmem θ' hθ') hseg
-  rw [re_cexp_add_mul_I, re_cexp_add_mul_I, re_cexp_add_mul_I, ← mul_min_of_nonneg _ _
-    (Real.exp_pos _).le]
-  exact mul_le_mul_of_nonneg_left h (Real.exp_pos _).le
-
 /-- Gluing of `rayLaplace q θ` and `rayLaplace q θ'` on `S_θ ∩ S_θ'`, under holomorphy of `q` and
 the bound `C (r^{ρ-1} + e^{σ⁺r})`, `σ⁺ = max σ 0`, on the rays between `θ` and `θ'`. -/
 private theorem rayLaplace_eq_of_norm_le {q : ℂ → ℂ} {σ ρ θ θ' C : ℝ} (hρ : 0 < ρ)
@@ -322,7 +303,7 @@ private theorem rayLaplace_eq_of_norm_le {q : ℂ → ℂ} {σ ρ θ θ' C : ℝ
       rw [hre]
       refine mul_le_mul (Real.exp_le_exp.mpr ?_) (hb r hr _ (hangle y hy)) (norm_nonneg _)
         (Real.exp_pos _).le
-      nlinarith [min_re_cexp_le hζ.1 hζ'.1 (hangle y hy)])
+      nlinarith [min_re_exp_add_mul_I_le hζ.1 hζ'.1 (hangle y hy)])
     (integrableOn_majorant hρ (le_max_right σ 0) (lt_min hζ.2 hζ'.2))
   simp only [hf, add_sub_cancel] at hrot
   rw [rayLaplace_def, rayLaplace_def, hrot, smul_eq_mul, ← mul_assoc, ← exp_add]
@@ -363,10 +344,9 @@ theorem rayLaplace_differentiableOn_and_eqOn {q : ℂ → ℂ} {α₁ α₂ σ �
       (hgrowth _ hδ)
   refine ⟨?_, fun ζ hζ => ?_⟩
   · obtain ⟨C, hC⟩ := hbound hθ hθ
-    refine differentiableOn_rayLaplace_of_norm_le hρ (fun r hr => ?_)
+    exact differentiableOn_rayLaplace_of_norm_le hρ
+      (continuousOn_ray_of_differentiableAt fun r hr => hd r hr θ hθ)
       fun r hr => hC r hr θ (by simp)
-    exact ((hd r hr θ hθ).continuousAt.comp (f := fun r : ℝ => (r : ℂ) * cexp (θ * I))
-      (by fun_prop)).continuousWithinAt
   · obtain ⟨C, hC⟩ := hbound hθ hθ'
     exact rayLaplace_eq_of_norm_le hρ (fun r hr y hy => hd r hr y (hsub hθ hθ' hy)) hC hζ.1 hζ.2
 
@@ -457,8 +437,8 @@ private theorem isBigO_ray_sub_sum {q : ℂ → ℂ} {α c : ℕ → ℂ} {a b �
     · simpa using ((continuous_ofReal.mul continuous_const).tendsto (0 : ℝ)
         (f := fun t : ℝ => (t : ℂ) * cexp (θ * I))).mono_left nhdsWithin_le_nhds
     · have harg : arg ((t : ℂ) * cexp (θ * I)) = θ := by
-        rw [exp_mul_I]
-        exact arg_mul_cos_add_sin_mul_I ht hθπ
+        rw [arg_ofReal_mul ht, arg_exp_mul_I, toIocMod_eq_self]
+        exact ⟨hθπ.1, by linarith [hθπ.2]⟩
       exact ⟨mul_ne_zero (ofReal_ne_zero.mpr (ne_of_gt ht)) (exp_ne_zero _), harg.symm ▸ ha,
         harg.symm ▸ hb⟩
   refine ((hexp.comp_tendsto htend).const_mul_left (cexp (θ * I))).congr' ?_ ?_
@@ -466,38 +446,13 @@ private theorem isBigO_ray_sub_sum {q : ℂ → ℂ} {α c : ℕ → ℂ} {a b �
     simp only [Function.comp_apply, mul_sub, Finset.mul_sum]
     congr 1
     refine sum_congr rfl fun s _ => ?_
-    rw [ofReal_mul_cpow (le_of_lt ht), cpow_def_of_ne_zero (exp_ne_zero _),
-      log_exp (by simpa using hθπ.1) (by simpa using hθπ.2)]
+    rw [ofReal_mul_exp_cpow ht.le hθπ]
     have he : cexp (θ * I) * cexp (θ * I * (α s - 1)) = cexp (θ * I * α s) := by
       rw [← exp_add]
       ring_nf
     linear_combination (c s * (t : ℂ) ^ (α s - 1)) * he
   · filter_upwards [self_mem_nhdsWithin] with t ht
     simp only [Function.comp_apply, norm_ofReal_mul_cexp ht]
-
-/-- On the closed strip `|Im ζ + θ| ≤ π/2 - δ` with `δ > -π/2`, `Im (ζ + iθ) ∈ (-π, π]`. -/
-private theorem eventually_im_mem {θ δ : ℝ} (hδ : -(π / 2) < δ) :
-    ∀ᶠ ζ in comap Complex.re atTop ⊓ 𝓟 {ζ : ℂ | |ζ.im + θ| ≤ π / 2 - δ},
-      -π < (ζ + θ * I).im ∧ (ζ + θ * I).im ≤ π := by
-  filter_upwards [mem_inf_of_right (mem_principal_self _)] with ζ hζ
-  have := abs_le.mp (show |ζ.im + θ| ≤ π / 2 - δ from hζ)
-  simp only [add_im, ofReal_im, mul_im, ofReal_re, I_re, I_im, mul_zero, mul_one]
-  constructor <;> linarith [Real.pi_pos]
-
-/-- The map `ζ ↦ e^{ζ + iθ}` sends `Re ζ → ∞` in the strip `|Im ζ + θ| ≤ π/2 - δ` to `w → ∞` in
-the sector `|arg w| ≤ π/2 - δ`. -/
-private theorem tendsto_cexp_add_mul_I (θ δ : ℝ) :
-    Tendsto (fun ζ => cexp (ζ + θ * I))
-      (comap Complex.re atTop ⊓ 𝓟 {ζ : ℂ | |ζ.im + θ| ≤ π / 2 - δ})
-      (Bornology.cobounded ℂ ⊓ 𝓟 {w | |arg w| ≤ π / 2 - δ}) := by
-  refine tendsto_inf.2 ⟨tendsto_norm_atTop_iff_cobounded.1 ?_, tendsto_principal.2 ?_⟩
-  · simpa [norm_exp] using tendsto_comap.mono_left inf_le_left
-  rcases le_or_gt δ (-(π / 2)) with hδ | hδ
-  · exact Eventually.of_forall fun ζ =>
-      show _ ≤ _ from (abs_arg_le_pi (cexp (ζ + θ * I))).trans (by linarith)
-  filter_upwards [eventually_im_mem hδ, mem_inf_of_right (mem_principal_self _)] with ζ hζ hζ'
-  rw [← log_im, log_exp hζ.1 hζ.2]
-  simpa using hζ'
 
 /-- **Watson's lemma along a rotated ray**, in logarithmic coordinates (DLMF 2.4.1 and §2.4(i)).
 Let `q` be complex differentiable in the sector `α₁ < arg t < α₂`, with `-π ≤ α₁` and `α₂ ≤ π`, and
@@ -532,9 +487,8 @@ theorem hasAsymptoticExpansion_rayLaplace {q : ℂ → ℂ} {α₁ α₂ σ θ �
   obtain ⟨C, hC⟩ := exists_norm_le_of_isBigO (a := θ) (b := θ) hα₁ hα₂ hδ₀
     (by simp only [min_self]; linarith) (by simp only [max_self]; linarith) hq hzero
     (hgrowth δ₀ hδ₀)
-  have hcont : ContinuousOn (fun r : ℝ => q (r * cexp (θ * I))) (Ioi 0) := fun r hr =>
-    ((hq.differentiableAt (sector_mem_nhds hα₁ hα₂ hr hθ)).continuousAt.comp
-      (f := fun r : ℝ => (r : ℂ) * cexp (θ * I)) (by fun_prop)).continuousWithinAt
+  have hcont := continuousOn_ray_of_differentiableAt fun r hr =>
+    hq.differentiableAt (sector_mem_nhds hα₁ hα₂ hr hθ)
   set Q : ℝ → ℂ := fun t => cexp (θ * I) * q (t * cexp (θ * I))
   have hint : IntegrableOn (fun t => Real.exp (-(max σ 0 + 1) * t) • Q t) (Ioi 0) := by
     refine IntegrableOn.congr_fun ((integrableOn_exp_smul_ray (hα 0) (le_max_right σ 0)
@@ -546,8 +500,8 @@ theorem hasAsymptoticExpansion_rayLaplace {q : ℂ → ℂ} {α₁ α₂ σ θ �
     (hexp δ₀ hδ₀ N)
   -- Watson's lemma in a sector, pulled back along `ζ ↦ e^{ζ + iθ}`
   have hW := hasAsymptoticExpansion_laplace_sector_of_re_pos hα hδ hint hray
-  have hL := eventually_im_mem (θ := θ) (by linarith [Real.pi_pos] : -(π / 2) < δ)
-  have htend := tendsto_cexp_add_mul_I θ δ
+  have hL := eventually_im_add_mul_I_mem_Ioc (θ := θ) (by linarith [Real.pi_pos] : -(π / 2) < δ)
+  have htend := tendsto_exp_add_mul_I θ δ
   refine ((hW.comp_tendsto htend).smul_scale (ψ := fun s ζ => cexp (-(α s * ζ)))
     (κ := fun s => cexp (-(α s * (θ * I)))) fun s => ?_).congr_coeff (fun s => ?_) |>.congr' ?_
   · filter_upwards [hL] with ζ hζ
@@ -581,8 +535,7 @@ theorem rayLaplace_cpow_sub_one {α ζ : ℂ} {θ : ℝ} (hα : 0 < α.re) (hθ 
         Gamma α * cexp (ζ + θ * I) ^ (-α) * cexp (θ * I * (α - 1)) := by
     rw [← integral_cpow_mul_exp_neg_mul_Ioi_of_re_pos hα hw, ← integral_mul_const]
     refine setIntegral_congr_fun measurableSet_Ioi fun r hr => ?_
-    rw [ofReal_mul_cpow (le_of_lt hr), cpow_def_of_ne_zero (exp_ne_zero _),
-      log_exp (by simpa using hθ.1) (by simpa using hθ.2)]
+    rw [ofReal_mul_exp_cpow hr.le hθ]
     ring
   have he : cexp (θ * I) * (cexp ((ζ + θ * I) * -α) * cexp (θ * I * (α - 1))) =
       cexp (-(α * ζ)) := by
