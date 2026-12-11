@@ -132,7 +132,8 @@ theorem IsDGStep.sq_inner_sub_le (hc : IsDGStep A k g x c)
       rw [uIcc_of_le zero_le_one] at ht
       simp only [heq t ht]
       ring)
-  simpa [coe_degreeLTEquiv_symm_apply, eval_finsetSum, eval_monomial, inner_sum] using h
+  rw [eval_eq_sum_degreeLTEquiv (Subtype.prop _), LinearEquiv.apply_symm_apply] at h
+  simpa only [one_pow, mul_one, dgPoly_apply_one, inner_sum] using h
 
 end ModeError
 

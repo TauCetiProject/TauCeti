@@ -344,13 +344,14 @@ theorem IsDGStep.dgHeatForm_inner (hc : IsDGStep A k g U₀ c) {ψ : S} {lam : �
     simpa only [Fin.val_mk, pow_zero, mul_one, real_inner_comm ψ] using hg ⟨0, hq⟩ ψ
   let P : degreeLT ℝ q := (degreeLTEquiv ℝ q).symm (fun i ↦ ⟪ψ, c i⟫_ℝ)
   have hEval (t : ℝ) : (P : ℝ[X]).eval t = ⟪ψ, dgPoly c t⟫_ℝ := by
-    simp only [P, coe_degreeLTEquiv_symm_apply, eval_finsetSum, eval_monomial,
-      dgPoly_apply, inner_sum, real_inner_smul_right]
+    rw [eval_eq_sum_degreeLTEquiv P.property, Subtype.eta]
+    simp only [P, LinearEquiv.apply_symm_apply, dgPoly_apply, inner_sum, real_inner_smul_right]
     exact Finset.sum_congr rfl fun _ _ ↦ mul_comm _ _
   have hDeriv (t : ℝ) : (P : ℝ[X]).derivative.eval t = ⟪ψ, dgPolyDeriv c t⟫_ℝ := by
-    simp only [P, coe_degreeLTEquiv_symm_apply, derivative_sum, derivative_monomial,
-      eval_finsetSum, eval_monomial, dgPolyDeriv_apply, inner_sum, real_inner_smul_right]
-    exact Finset.sum_congr rfl fun _ _ ↦ by ring
+    have hd := (P : ℝ[X]).hasDerivAt t
+    rw [funext hEval] at hd
+    simpa only [Function.comp_def, innerSL_apply_apply] using
+      hd.unique ((innerSL ℝ ψ).hasFDerivAt.comp_hasDerivAt t (hasDerivAt_dgPoly c t))
   let B : ℝ[X] →ₗ[ℝ] ℝ := dgHeatForm (k * lam) P -
     k • intervalIntegralMulEval hload - ⟪ψ, U₀⟫_ℝ • leval 0
   have hB := (LinearMap.forall_mem_degreeLT_map_eq_zero_iff B).2 (fun i hi ↦ by
