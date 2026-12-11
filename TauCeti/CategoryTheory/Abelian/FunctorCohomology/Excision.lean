@@ -35,10 +35,11 @@ formalization of these statements is by weiwensangsang
 (https://github.com/TauCetiProject/TauCeti/pull/53079).
 
 `CategoryTheory.isExtEquivFor_relFreeMap_of_isZariskiLocallyTop` in
-`TauCeti.CategoryTheory.Abelian.FunctorCohomology.Zariski.Excision` is a variant for coefficients
-with Zariski descent: `u` need not be a monomorphism, and density is replaced by Zariski-local
-conditions on `range u ⊔ U` and on the same-class locus of `u`. Here `u` is injective off
-`u⁻¹ U` and the hypothesis is density for an arbitrary coefficient functor.
+`TauCeti.CategoryTheory.Abelian.FunctorCohomology.Zariski.Excision` is a variant for the same map
+(`CategoryTheory.Subfunctor.relativeFreeMap_preimage_eq_relFreeMap`) and coefficients with Zariski
+descent: `u` need not be a monomorphism, and density is replaced by Zariski-local conditions on
+`range u ⊔ U` and on the same-class locus of `u`. Here `u` is injective off `u⁻¹ U` and the
+hypothesis is density for an arbitrary coefficient functor.
 -/
 
 public section
@@ -46,6 +47,12 @@ public section
 open CategoryTheory Limits Abelian
 
 universe t w v u
+
+/-- `relativeFreeMap` along the restriction `u⁻¹ U ⟶ U` of `u` is `Subfunctor.relFreeMap u U`. -/
+theorem CategoryTheory.Subfunctor.relativeFreeMap_preimage_eq_relFreeMap {C : Type u}
+    [Category.{v} C] {V' V : C ⥤ Type w} (U : Subfunctor V) (u : V' ⟶ V) :
+    (U.preimage u).relativeFreeMap U u le_rfl = relFreeMap u U :=
+  (cancel_epi (cokernel.π _)).1 (by simp)
 
 namespace CategoryTheory.Subfunctor.IsDenseFor
 
@@ -70,7 +77,8 @@ theorem isExtEquivFor_relativeFreeMap_id {V : C ⥤ Type (max u v w)} {U' U : Su
 
 /-- **Excision.** Let `U` be a subfunctor of `V` and `u : V' ⟶ V` injective off `u⁻¹ U` (e.g. a
 monomorphism) such that `range u ⊔ U` is dense in `V` for `F`. Then
-`ℤ[V'] / ℤ[u⁻¹ U] ⟶ ℤ[V] / ℤ[U]` is an equivalence for `F`. -/
+`ℤ[V'] / ℤ[u⁻¹ U] ⟶ ℤ[V] / ℤ[U]`, which is `Subfunctor.relFreeMap u U`
+(`Subfunctor.relativeFreeMap_preimage_eq_relFreeMap`), is an equivalence for `F`. -/
 theorem isExtEquivFor_relativeFreeMap {V' V : C ⥤ Type (max u v w)} {U : Subfunctor V}
     {u : V' ⟶ V} (hu : ∀ c, Set.InjOn (u.app c) ((U.preimage u).obj c)ᶜ)
     (hd : (range u ⊔ U).IsDenseFor.{t} F) :

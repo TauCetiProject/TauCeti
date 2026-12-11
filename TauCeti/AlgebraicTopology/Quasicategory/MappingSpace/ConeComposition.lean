@@ -154,10 +154,7 @@ theorem isPullback_src :
     (Subcomplex.eqToIso (postcompSpace_eq_preimage q y c)).symm
     (Iso.refl _) (rightMappingSpace.sliceFiberIso y _) (Iso.refl _) ?_ ?_ ?_ ?_
   -- the first two goals compare `Subfunctor.preimage` with `Subcomplex.preimage`
-  · rfl
-  · rfl
-  · simp
-  · simp [← Category.assoc]
+  exacts [rfl, rfl, by simp, by simp [← Category.assoc]]
 
 /-- On underlying simplices the source projection composes the slice simplex with
 `q`, through the standard-simplex join isomorphism. -/
@@ -372,10 +369,7 @@ theorem isPullback_src :
     (Subcomplex.eqToIso (precompSpace_eq_preimage q c y)).symm
     (Iso.refl _) (leftMappingSpace.cosliceFiberIso _ y) (Iso.refl _) ?_ ?_ ?_ ?_
   -- the first two goals compare `Subfunctor.preimage` with `Subcomplex.preimage`
-  · rfl
-  · rfl
-  · simp
-  · simp [← Category.assoc]
+  exacts [rfl, rfl, by simp, by simp [← Category.assoc]]
 
 /-- On underlying simplices the source projection composes the coslice simplex with
 `q`, through the standard-simplex join isomorphism. -/
