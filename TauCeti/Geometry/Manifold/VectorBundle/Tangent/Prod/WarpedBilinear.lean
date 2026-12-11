@@ -26,7 +26,8 @@ on the tangent spaces of `M × N` which pairs `(v₁, v₂)` and `(w₁, w₂)` 
 
 It is the pairing of a warped product metric, of any signature, and with `f = 1` that of the
 orthogonal product metric. This file proves that the warped sum is a `C^n` section when `b₁`,
-`b₂` and `f` are `C^n`, and computes its pointwise algebra when `f` does not vanish: it is
+`b₂` and `f` are `C^n`, including when the second field depends jointly on both base points.
+Where `f` does not vanish, it is
 symmetric, nondegenerate or invertible as a map into the continuous dual when both factors are,
 and in finite dimensions its inertia indices are the sums of those of the factors.
 
@@ -36,6 +37,8 @@ and in finite dimensions its inertia indices are the sums of those of the factor
   bilinear forms.
 * `TauCeti.Manifold.contMDiff_warpedProdTangentSpaceBilinear`: the warped sum of `C^n` fields with
   a `C^n` warping function is a `C^n` section.
+* `TauCeti.Manifold.contMDiff_warpedProdTangentSpaceBilinear_of_family`: the same regularity holds
+  for a jointly `C^n` second field that also depends on the first base point.
 * `TauCeti.Manifold.toBilinForm_warpedProdTangentSpaceBilinear`: at a point, the warped sum is the
   product form `LinearMap.BilinForm.prod` of the first factor and the rescaled second factor.
 * `TauCeti.Manifold.nondegenerate_warpedProdTangentSpaceBilinear`,
@@ -92,29 +95,32 @@ theorem warpedProdTangentSpaceBilinear_apply (p : M × N) (v w : TangentSpace (I
         f p.1 ^ 2 * b₂ p.2 (tangentSpaceProdEquiv p v).2 (tangentSpaceProdEquiv p w).2 :=
   (rfl)
 
-/-- The warped sum of `C^n` fields of tangent bilinear forms with a `C^n` warping function is a
-`C^n` section of the bundle of tangent bilinear forms of `M × N`. No nonvanishing hypothesis on
-the warping function is needed. -/
-theorem contMDiff_warpedProdTangentSpaceBilinear [IsManifold I 1 M] [IsManifold J 1 N] {n : ℕ∞ω}
+/-- The warped sum is jointly `C^n` when the second field of bilinear forms depends smoothly
+on the first factor as a parameter. -/
+theorem contMDiff_warpedProdTangentSpaceBilinear_of_family
+    [IsManifold I 1 M] [IsManifold J 1 N] {n : ℕ∞ω}
+    {b : M → (y : N) → TangentSpace J y →L[ℝ] TangentSpace J y →L[ℝ] ℝ}
     (hb₁ : ContMDiff I (I.prod 𝓘(ℝ, E →L[ℝ] E →L[ℝ] ℝ)) n
       fun x ↦ TotalSpace.mk' (E →L[ℝ] E →L[ℝ] ℝ) x (b₁ x))
     (hf : ContMDiff I 𝓘(ℝ) n f)
-    (hb₂ : ContMDiff J (J.prod 𝓘(ℝ, F →L[ℝ] F →L[ℝ] ℝ)) n
-      fun y ↦ TotalSpace.mk' (F →L[ℝ] F →L[ℝ] ℝ) y (b₂ y)) :
+    (hb₂ : ContMDiff (I.prod J) (J.prod 𝓘(ℝ, F →L[ℝ] F →L[ℝ] ℝ)) n
+      fun p : M × N ↦ TotalSpace.mk' (F →L[ℝ] F →L[ℝ] ℝ)
+        (E := fun y ↦ TangentSpace J y →L[ℝ] TangentSpace J y →L[ℝ] ℝ) p.2 (b p.1 p.2)) :
     ContMDiff (I.prod J) ((I.prod J).prod 𝓘(ℝ, E × F →L[ℝ] E × F →L[ℝ] ℝ)) n
       fun p ↦
-        TotalSpace.mk' (E × F →L[ℝ] E × F →L[ℝ] ℝ) p (warpedProdTangentSpaceBilinear b₁ f b₂ p) :=
+        TotalSpace.mk' (E × F →L[ℝ] E × F →L[ℝ] ℝ) p
+          (warpedProdTangentSpaceBilinear b₁ f (b p.1) p) :=
   fun p₀ ↦ by
     rw [contMDiffAt_section_iff]
     have h₁ := hb₁ p₀.1
-    have h₂ := hb₂ p₀.2
-    rw [contMDiffAt_section_iff] at h₁ h₂
+    have h₂ := (contMDiffAt_totalSpace_iff.mp (hb₂ p₀)).2
+    rw [contMDiffAt_section_iff] at h₁
     have hf₂ : ContMDiffAt (I.prod J) 𝓘(ℝ) n (fun q : M × N ↦ f q.1 ^ 2) p₀ :=
       ((hf p₀.1).comp p₀ contMDiffAt_fst).pow 2
     have h := contMDiffAt_const (c := (ContinuousLinearMap.coprodEquivL ℝ :
         ((E →L[ℝ] ℝ) × (F →L[ℝ] ℝ)) ≃L[ℝ] (E × F →L[ℝ] ℝ)).toContinuousLinearMap)
       |>.clm_comp ((h₁.comp p₀ contMDiffAt_fst).clm_prodMap
-        (hf₂.smul (h₂.comp p₀ contMDiffAt_snd)))
+        (hf₂.smul h₂))
     apply h.congr_of_eventuallyEq
     filter_upwards [(trivializationAt (E × F) (TangentSpace (I.prod J) : M × N → Type _)
       p₀).open_baseSet.mem_nhds (mem_baseSet_trivializationAt (E × F)
@@ -140,6 +146,26 @@ theorem contMDiff_warpedProdTangentSpaceBilinear [IsManifold I 1 M] [IsManifold 
     have hq' : q ∈ (chartAt (ModelProd H G) p₀).source := by simpa using hq
     rw [tangentSpaceProdEquiv_symmL_trivializationAt hq',
       tangentSpaceProdEquiv_symmL_trivializationAt hq']
+
+/-- The warped sum of `C^n` fields of tangent bilinear forms with a `C^n` warping function is a
+`C^n` section of the bundle of tangent bilinear forms of `M × N`. No nonvanishing hypothesis on
+the warping function is needed. -/
+theorem contMDiff_warpedProdTangentSpaceBilinear [IsManifold I 1 M] [IsManifold J 1 N] {n : ℕ∞ω}
+    (hb₁ : ContMDiff I (I.prod 𝓘(ℝ, E →L[ℝ] E →L[ℝ] ℝ)) n
+      fun x ↦ TotalSpace.mk' (E →L[ℝ] E →L[ℝ] ℝ) x (b₁ x))
+    (hf : ContMDiff I 𝓘(ℝ) n f)
+    (hb₂ : ContMDiff J (J.prod 𝓘(ℝ, F →L[ℝ] F →L[ℝ] ℝ)) n
+      fun y ↦ TotalSpace.mk' (F →L[ℝ] F →L[ℝ] ℝ) y (b₂ y)) :
+    ContMDiff (I.prod J) ((I.prod J).prod 𝓘(ℝ, E × F →L[ℝ] E × F →L[ℝ] ℝ)) n
+      fun p ↦
+        TotalSpace.mk' (E × F →L[ℝ] E × F →L[ℝ] ℝ) p
+          (warpedProdTangentSpaceBilinear b₁ f b₂ p) := by
+  have h : ContMDiff (I.prod J) (J.prod 𝓘(ℝ, F →L[ℝ] F →L[ℝ] ℝ)) n
+      (fun p : M × N ↦ TotalSpace.mk' (F →L[ℝ] F →L[ℝ] ℝ)
+        (E := fun y ↦ TangentSpace J y →L[ℝ] TangentSpace J y →L[ℝ] ℝ) p.2 (b₂ p.2)) :=
+    hb₂.comp contMDiff_snd
+  exact contMDiff_warpedProdTangentSpaceBilinear_of_family
+    (b₁ := b₁) (f := f) (b := fun _ ↦ b₂) hb₁ hf h
 
 /-! ### Pointwise algebra -/
 
