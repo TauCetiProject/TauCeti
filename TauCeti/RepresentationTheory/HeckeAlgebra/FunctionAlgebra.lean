@@ -7,7 +7,6 @@ module
 
 public import TauCeti.RepresentationTheory.HeckeAlgebra.GelfandTrick
 public import TauCeti.RepresentationTheory.OfMulAction.Coset.Lift
-import TauCeti.GroupTheory.Coset.Basic
 
 /-!
 # The algebra of Hecke functions
@@ -30,11 +29,6 @@ of left cosets.
 * `Representation.coeff_heckeOp_ofMulAction_single_mk_one`: on the representation of `G` by left
   translations on `A[G ⧸ K]`, the Hecke operator of `f` sends the basis vector of the coset `K` to
   the element with coefficients `q ↦ f q.out`; so a Hecke function is recovered from its operator.
-* `Representation.forall_heckeOperator_mapsTo_weightSpace_iff`: for `f` right `K`-invariant and
-  supported on finitely many left cosets, a subgroup `K'` and a character `χ' : K' →* A`, the Hecke
-  operator of `f` maps `K`-fixed vectors to vectors on which `K'` acts by `χ'`, in every
-  representation, if and only if `χ'(k) f(k g) = f(g)` for `k ∈ K'`; already in `A[G ⧸ K]` alone
-  (`Representation.heckeOperator_ofMulAction_mapsTo_weightSpace_iff`).
 * `Subgroup.HeckeFunctionAlgebra.commute_iff_heckeOp_ofMulAction_comm`,
   `Subgroup.HeckeFunctionAlgebra.commute_iff_forall_heckeOp_comm`: two Hecke functions commute if
   and only if their Hecke operators commute on the `K`-fixed vectors of every representation, and if
@@ -47,12 +41,6 @@ of left cosets.
 * J. Tits, *Reductive groups over local fields*, Automorphic Forms, Representations and
   L-Functions, Proc. Sympos. Pure Math. 33 (1979), §3.3.3.
 * G. Shimura, *Introduction to the Arithmetic Theory of Automorphic Functions*, Ch. 3, §3.1.
-
-The "only if" direction of `Representation.heckeOperator_ofMulAction_mapsTo_weightSpace_iff` is
-adapted from grh-lean (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic
-PBC), `New.Variety.heckeCosetFn_conjAtSplit_mul` in
-`grh/src/Lib/Shimura/TraceFormula/MarkedDefiniteSums.lean` at commit
-`72fead102f663d5c7a407964a13dc0cf9d977207`.
 -/
 
 public section
@@ -106,49 +94,6 @@ theorem Representation.eq_of_heckeOp_ofMulAction_single_mk_one_eq {f f' : G → 
   obtain ⟨⟨k, hk⟩, hx⟩ := QuotientGroup.mk_out_eq_mul K x
   rw [← hf_right x k hk, ← hf'_right x k hk, ← hx,
     ← coeff_heckeOp_ofMulAction_single_mk_one hf, ← coeff_heckeOp_ofMulAction_single_mk_one hf', h]
-
-/-- On the representation of `G` by left translations on `A[G ⧸ K]`, the Hecke operator of a right
-`K`-invariant `f` supported on finitely many left cosets maps `K`-fixed vectors to vectors on
-which `K'` acts by `χ' : K' →* A` if and only if `χ'(k) f(k g) = f(g)` for `k ∈ K'`. The "if"
-direction is `Representation.heckeOperator_apply_mem_weightSpace`; for the "only if" direction it
-suffices to look at the basis vector of the coset `K`, which determines `f`. -/
-theorem Representation.heckeOperator_ofMulAction_mapsTo_weightSpace_iff {f : G → A}
-    (hf : ∀ g : G, ∀ k ∈ K, f (g * k) = f g)
-    (hf_fin : (Function.support fun q : G ⧸ K ↦ f q.out).Finite) {K' : Subgroup G}
-    {χ' : K' →* A} :
-    Set.MapsTo ((Representation.ofMulAction A G (G ⧸ K)).heckeOperator K f)
-      (weightSpace ((Representation.ofMulAction A G (G ⧸ K)).comp K.subtype) 1)
-      (weightSpace ((Representation.ofMulAction A G (G ⧸ K)).comp K'.subtype) χ') ↔
-      ∀ (k : K') g, χ' k * f (k * g) = f g := by
-  refine ⟨fun h k g ↦ ?_, fun h _ hv ↦ heckeOperator_apply_mem_weightSpace hf hf_fin h hv⟩
-  have he := single_one_mem_weightSpace_ofMulAction A K
-  have hfk := QuotientGroup.finite_support_comp_inv_mul hf hf_fin (k : G)
-  -- `π k` sends `π(f) e` both to `π(f (k⁻¹ ·)) e` and to `π(χ'(k) • f) e`
-  have h_eq := mem_weightSpace.mp (h he) k
-  rw [MonoidHom.comp_apply, Subgroup.coe_subtype, ← heckeOperator_apply_comp_inv_mul hf he,
-    heckeOperator_apply_eq_heckeOp _ hfk, heckeOperator_apply_eq_heckeOp _ hf_fin,
-    ← heckeOp_smul_left _ hf_fin] at h_eq
-  -- so `f (k⁻¹ ·) = χ'(k) • f`, since the image of `e` determines a right `K`-invariant function
-  have h_fun := eq_of_heckeOp_ofMulAction_single_mk_one_eq (f' := χ' k • f) hfk
-    (fun x l hl ↦ by rw [← mul_assoc, hf _ l hl])
-    (hf_fin.subset fun q hq h0 ↦ hq (smul_eq_zero_of_right (χ' k) h0))
-    (fun x l hl ↦ by rw [Pi.smul_apply, Pi.smul_apply, hf x l hl]) h_eq
-  simpa using (congrFun h_fun (k * g)).symm
-
-/-- **Hecke operators with values in a level space.** The Hecke operator of a right `K`-invariant
-`f` supported on finitely many left cosets maps `K`-fixed vectors to vectors on which `K'` acts by
-`χ' : K' →* A`, in every representation of `G`, if and only if `χ'(k) f(k g) = f(g)` for
-`k ∈ K'`. The universe of the representations is the one of `A[G ⧸ K]`. -/
-theorem Representation.forall_heckeOperator_mapsTo_weightSpace_iff {f : G → A}
-    (hf : ∀ g : G, ∀ k ∈ K, f (g * k) = f g)
-    (hf_fin : (Function.support fun q : G ⧸ K ↦ f q.out).Finite) {K' : Subgroup G}
-    {χ' : K' →* A} :
-    (∀ (W : Type (max u v)) [AddCommMonoid W] [Module A W] (ρ : Representation A G W),
-      Set.MapsTo (ρ.heckeOperator K f) (weightSpace (ρ.comp K.subtype) 1)
-        (weightSpace (ρ.comp K'.subtype) χ')) ↔
-      ∀ (k : K') g, χ' k * f (k * g) = f g :=
-  ⟨fun h ↦ (heckeOperator_ofMulAction_mapsTo_weightSpace_iff hf hf_fin).mp (h _ _),
-    fun h _ _ _ _ _ hv ↦ heckeOperator_apply_mem_weightSpace hf hf_fin h hv⟩
 
 end Translation
 
