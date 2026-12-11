@@ -8,6 +8,7 @@ module
 public import TauCeti.InformationTheory.Hellinger.Basic
 public import TauCeti.Statistics.Bayes.Posterior
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
+import TauCeti.Analysis.SpecialFunctions.Exp.Half
 
 /-!
 # Hellinger stability of the posterior in the data
@@ -56,11 +57,8 @@ theorem bayesPosterior_eq_withDensity_sq {μ₀ : Measure X} {Φ : X → Y → �
     (hm : Measurable fun u ↦ Φ u y) :
     bayesPosterior μ₀ Φ y = μ₀.withDensity fun u ↦ ENNReal.ofReal
       (Real.exp (-Φ u y / 2) ^ 2 / ∫ u, Real.exp (-Φ u y / 2) ^ 2 ∂μ₀) := by
-  have h (u : X) : Real.exp (-Φ u y / 2) ^ 2 = Real.exp (-Φ u y) := by
-    rw [sq, ← Real.exp_add, add_halves]
-  simp only [h]
-  rw [bayesPosterior_eq_tilted hm]
-  rfl
+  simp only [sq, Real.exp_half_mul_exp_half]
+  rw [bayesPosterior_eq_tilted hm, Measure.tilted]
 
 end Density
 
@@ -68,11 +66,13 @@ variable {X Y : Type*} [NormedAddCommGroup X] [MeasurableSpace X] [SeminormedAdd
 
 /-- Under a lower bound `Φ(u; y) ≥ M - (α / 3) ‖u‖²` and the data-Lipschitz bound with constant
 `exp((α / 3) ‖u‖² + K)` on the ball of radius `r > 0`, the evidence `∫ exp(-Φ(u; y)) dμ₀` is
-bounded below on the ball by a positive constant. -/
+bounded below on the ball by a positive constant, given that `exp(-Φ(·; y))` is integrable for
+`y` in the ball. -/
 private theorem exists_pos_le_integral_exp_neg [OpensMeasurableSpace X] {μ₀ : Measure X}
     [NeZero μ₀] {α : ℝ} (hα : 0 < α) (hg : Integrable (fun u ↦ Real.exp (α * ‖u‖ ^ 2)) μ₀)
     {Φ : X → Y → ℝ} (hm : ∀ y, Measurable fun u ↦ Φ u y) {r M K : ℝ} (hr : 0 < r)
     (hM : ∀ u y, ‖y‖ < r → M - α / 3 * ‖u‖ ^ 2 ≤ Φ u y)
+    (hint : ∀ y, ‖y‖ < r → Integrable (fun u ↦ Real.exp (-Φ u y)) μ₀)
     (hK : ∀ u y₁ y₂, ‖y₁‖ < r → ‖y₂‖ < r →
       |Φ u y₁ - Φ u y₂| ≤ Real.exp (α / 3 * ‖u‖ ^ 2 + K) * ‖y₁ - y₂‖) :
     ∃ L > 0, ∀ y, ‖y‖ < r → L ≤ ∫ u, Real.exp (-Φ u y) ∂μ₀ := by
@@ -85,7 +85,7 @@ private theorem exists_pos_le_integral_exp_neg [OpensMeasurableSpace X] {μ₀ :
     have h := (le_abs_self _).trans (hK u y 0 hy h0)
     rw [sub_zero] at h
     nlinarith [Real.exp_pos (α / 3 * ‖u‖ ^ 2 + K)]
-  have hint : Integrable
+  have hint₀ : Integrable
       (fun u ↦ Real.exp (-(Φ u 0 + r * Real.exp (α / 3 * ‖u‖ ^ 2 + K)))) μ₀ := by
     refine (hg.const_mul (Real.exp (-M))).mono'
       (((hm 0).add (hmeas.exp.const_mul r)).neg.exp).aestronglyMeasurable
@@ -93,12 +93,8 @@ private theorem exists_pos_le_integral_exp_neg [OpensMeasurableSpace X] {μ₀ :
     rw [Real.norm_eq_abs, Real.abs_exp, ← Real.exp_add]
     refine Real.exp_le_exp.2 ?_
     nlinarith [hM u 0 h0, Real.exp_pos (α / 3 * ‖u‖ ^ 2 + K), sq_nonneg ‖u‖]
-  refine ⟨_, integral_exp_pos hint, fun y hy ↦ integral_mono hint ?_ fun u ↦ ?_⟩
-  · refine (hg.const_mul (Real.exp (-M))).mono' ((hm y).neg.exp.aestronglyMeasurable)
-      (ae_of_all _ fun u ↦ ?_)
-    rw [Real.norm_eq_abs, Real.abs_exp, ← Real.exp_add]
-    exact Real.exp_le_exp.2 (by nlinarith [hM u y hy, sq_nonneg ‖u‖])
-  · exact Real.exp_le_exp.2 (neg_le_neg (hcmp u hy))
+  exact ⟨_, integral_exp_pos hint₀, fun y hy ↦ integral_mono hint₀ (hint y hy) fun u ↦
+    Real.exp_le_exp.2 (neg_le_neg (hcmp u hy))⟩
 
 /-- Under a lower bound `Φ(u; y) ≥ M - (α / 3) ‖u‖²` and the data-Lipschitz bound with constant
 `exp((α / 3) ‖u‖² + K)` on the ball of radius `r`, the half-likelihoods `a_y = exp(-Φ(·; y) / 2)`
@@ -163,18 +159,18 @@ theorem sqHellinger_bayesPosterior_le [OpensMeasurableSpace X] (μ₀ : Measure 
   -- The prior is finite, since `exp(α ‖u‖²) ≥ 1`.
   have : IsFiniteMeasure μ₀ := ⟨(lintegral_one (μ := μ₀) ▸ lintegral_mono fun u ↦
     ENNReal.one_le_ofReal.2 (Real.one_le_exp (by positivity))).trans_lt hfin.lt_top⟩
-  obtain ⟨L, hL, hLle⟩ := exists_pos_le_integral_exp_neg hα hg hm hr hM hK
+  -- On the ball the evidence is finite, so `exp(-Φ(·; y))` is integrable.
+  have hint (y : Y) (hy : ‖y‖ < r) : Integrable (fun u ↦ Real.exp (-Φ u y)) μ₀ :=
+    (integrable_exp_neg_iff_evidence_ne_top (hm y)).2
+      (bayesPosterior_isProbabilityMeasure μ₀ ⟨α, hα, hfin⟩ Φ y (hm y)
+        fun ε hε ↦ (hlow ε hε r hr).imp fun _ h u ↦ h u y hy).2.1
+  obtain ⟨L, hL, hLle⟩ := exists_pos_le_integral_exp_neg hα hg hm hr hM hint hK
   have hsq (y : Y) (u : X) : Real.exp (-Φ u y / 2) ^ 2 = Real.exp (-Φ u y) := by
-    rw [sq, ← Real.exp_add, add_halves]
+    rw [sq, Real.exp_half_mul_exp_half]
   -- `a_y = exp(-Φ(·; y) / 2)` is square integrable on the ball.
-  have hmem (y : Y) (hy : ‖y‖ < r) : MemLp (fun u ↦ Real.exp (-Φ u y / 2)) 2 μ₀ := by
-    have h : Integrable (fun u ↦ Real.exp (-Φ u y)) μ₀ := by
-      refine (hg.const_mul (Real.exp (-M))).mono' ((hm y).neg.exp.aestronglyMeasurable)
-        (ae_of_all _ fun u ↦ ?_)
-      rw [Real.norm_eq_abs, Real.abs_exp, ← Real.exp_add]
-      exact Real.exp_le_exp.2 (by nlinarith [hM u y hy, sq_nonneg ‖u‖])
-    exact (memLp_two_iff_integrable_sq (f := fun u ↦ Real.exp (-Φ u y / 2))
-      ((hm y).neg.div_const 2).exp.aestronglyMeasurable).2 (by simpa only [hsq] using h)
+  have hmem (y : Y) (hy : ‖y‖ < r) : MemLp (fun u ↦ Real.exp (-Φ u y / 2)) 2 μ₀ :=
+    (memLp_two_iff_integrable_sq (f := fun u ↦ Real.exp (-Φ u y / 2))
+      ((hm y).neg.div_const 2).exp.aestronglyMeasurable).2 (by simpa only [hsq] using hint y hy)
   have hA (y : Y) (hy : ‖y‖ < r) : L ≤ ∫ u, Real.exp (-Φ u y / 2) ^ 2 ∂μ₀ := by
     simpa only [hsq] using hLle y hy
   refine ⟨Real.exp (-M + 2 * K) / 4 * (∫ u, Real.exp (α * ‖u‖ ^ 2) ∂μ₀) / L,
