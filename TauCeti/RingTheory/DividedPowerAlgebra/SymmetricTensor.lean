@@ -111,7 +111,7 @@ theorem coe_symmetricTensorMap_apply (d : ℕ) (x : homogeneousSubmodule (R := R
 theorem symmetricTensorMap_dp (d : ℕ) (x : M) :
     symmetricTensorMap R M d ⟨dp R d x, dp_mem_homogeneousSubmodule d x⟩ =
       ⟨PiTensorProduct.tprod R (fun _ ↦ x), TensorPower.tprod_const_mem_symmetricTensors x⟩ :=
-  Subtype.ext (toTensorPower_dp d x)
+  Subtype.ext (by simpa only [coe_symmetricTensorMap_apply] using toTensorPower_dp d x)
 
 /-- The comparison with symmetric tensors is natural: it intertwines the map induced by a linear
 map `f` on homogeneous divided powers with the map `f` induces on symmetric tensors. -/
