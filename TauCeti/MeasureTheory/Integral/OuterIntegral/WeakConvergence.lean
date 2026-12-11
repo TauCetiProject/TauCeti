@@ -7,7 +7,10 @@ module
 
 public import Mathlib.MeasureTheory.Function.ConvergenceInDistribution
 public import Mathlib.MeasureTheory.Measure.Tight
+public import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
 public import TauCeti.MeasureTheory.Integral.OuterIntegral.Basic
+
+import TauCeti.MeasureTheory.Integral.Bochner.Finset
 
 /-!
 # Weak convergence of arbitrary maps
@@ -24,6 +27,11 @@ in distribution `MeasureTheory.TendstoInDistribution X l id μ L`; the continuou
 holds without any measurability of the maps `X i`; and a continuous image that happens to be
 measurable converges in distribution in Mathlib's sense. This is how a limit theorem for a
 non-measurable process yields the limit law of a measurable statistic of it.
+
+The portmanteau theorem characterizes weak convergence to a Borel probability measure by closed
+sets with outer probabilities, by open sets with inner probabilities, and by bounded Lipschitz
+test functions. The Lipschitz form gives Slutsky's lemma: a perturbation that is small in outer
+probability does not change the weak limit.
 
 ## Main definitions
 
@@ -45,6 +53,12 @@ non-measurable process yields the limit law of a measurable statistic of it.
   convergent maps are asymptotically measurable.
 * `TauCeti.TendstoInOuterDistribution.limsup_measure_preimage_le`: the closed-set half of the
   portmanteau theorem, with outer probabilities.
+* `TauCeti.tendstoInOuterDistribution_iff_limsup_le`,
+  `TauCeti.tendstoInOuterDistribution_iff_le_liminf` and
+  `TauCeti.tendstoInOuterDistribution_iff_forall_lipschitz`: the portmanteau theorem, by closed
+  sets with outer probabilities, by open sets with inner probabilities, and by bounded Lipschitz
+  functions.
+* `TauCeti.TendstoInOuterDistribution.of_tendstoInProbability_dist`: Slutsky's lemma.
 * `TauCeti.TendstoInOuterDistribution.isAsymptoticallyTight`: a sequence converging weakly to a
   tight limit is asymptotically tight.
 
@@ -53,7 +67,8 @@ non-measurable process yields the limit law of a measurable statistic of it.
 * A. W. van der Vaart and J. A. Wellner, *Weak Convergence and Empirical Processes*, 2nd edition,
   Springer, 2023, §1.3: Definition 1.3.3, Theorems 1.3.4 and 1.3.6, Definition 1.3.7 and
   Lemma 1.3.8.
-* A. W. van der Vaart, *Asymptotic Statistics*, Cambridge University Press, 1998, §18.2.
+* A. W. van der Vaart, *Asymptotic Statistics*, Cambridge University Press, 1998, §18.2:
+  Lemma 18.9 and Theorem 18.10(iv).
 -/
 
 public section
@@ -165,6 +180,37 @@ theorem TendstoInOuterDistribution.tendsto_outerIntegral_sub_innerIntegral
       innerIntegral (μ i) (fun ω ↦ f (X i ω))) l (𝓝 0) := by
   simpa only [sub_self] using (h f).sub (h.tendsto_innerIntegral f)
 
+/-- Closed-set bound from approximating functions: if bounded continuous `gₙ` with
+`1_F ≤ gₙ ≤ 1` have `∫⁻ gₙ dL → L F`, and the outer integrals of each `gₙ ∘ X i` converge to
+`∫ gₙ dL`, then the limit superior of the outer probabilities of `X i ∈ F` is at most `L F`. -/
+private theorem limsup_measure_preimage_le_of_tendsto_outerIntegral [OpensMeasurableSpace E]
+    [∀ i, IsFiniteMeasure (μ i)] [IsFiniteMeasure L] {F : Set E} (g : ℕ → E →ᵇ NNReal)
+    (hFg : ∀ n, F.indicator 1 ≤ ⇑(g n)) (hg1 : ∀ n x, g n x ≤ 1)
+    (hgL : Tendsto (fun n ↦ ∫⁻ x, g n x ∂L) atTop (𝓝 (L F)))
+    (hX : ∀ n, Tendsto (fun i ↦ outerIntegral (μ i) (fun ω ↦ (g n (X i ω) : ℝ))) l
+      (𝓝 (∫ x, (g n x : ℝ) ∂L))) :
+    limsup (fun i ↦ μ i (X i ⁻¹' F)) l ≤ L F := by
+  rcases l.eq_or_neBot with rfl | hl
+  · simp
+  refine ge_of_tendsto hgL (.of_forall fun n ↦ ?_)
+  have hle (i : ι) : μ i (X i ⁻¹' F) ≤
+      ENNReal.ofReal (outerIntegral (μ i) (fun ω ↦ (g n (X i ω) : ℝ))) := by
+    rw [← ofReal_measureReal, ← outerIntegral_indicator_one]
+    refine ENNReal.ofReal_le_ofReal (outerIntegral_mono (fun ω ↦ ?_)
+      ⟨fun _ ↦ 1, measurable_const, integrable_const 1, fun ω ↦ ?_⟩
+      ⟨0, integrable_zero _ _ _, .of_forall fun ω ↦ indicator_nonneg (fun _ _ ↦ zero_le_one) ω⟩)
+    · simpa only [NNReal.coe_indicator, NNReal.coe_one, ← indicator_comp_right,
+        Function.comp_def, Pi.one_def] using NNReal.coe_le_coe.mpr (hFg n (X i ω))
+    · simpa using hg1 n (X i ω)
+  calc limsup (fun i ↦ μ i (X i ⁻¹' F)) l
+      ≤ limsup (fun i ↦ ENNReal.ofReal (outerIntegral (μ i) (fun ω ↦ (g n (X i ω) : ℝ)))) l :=
+        limsup_le_limsup (.of_forall hle)
+    _ = ENNReal.ofReal (∫ x, (g n x : ℝ) ∂L) :=
+        ((ENNReal.continuous_ofReal.tendsto _).comp (hX n)).limsup_eq
+    _ = ∫⁻ x, g n x ∂L := by
+        rw [← BoundedContinuousFunction.toReal_lintegral_coe_eq_integral,
+          ENNReal.ofReal_toReal (BoundedContinuousFunction.lintegral_lt_top_of_nnreal L _).ne]
+
 /-- **Portmanteau theorem, closed sets**: if `X i` converges weakly to `L`, then the limit
 superior of the outer probabilities that `X i` lies in a closed set `F` is at most `L F`.
 The proof adapts Mathlib's `MeasureTheory.FiniteMeasure.limsup_measure_closed_le_of_tendsto`,
@@ -189,30 +235,186 @@ theorem TendstoInOuterDistribution.limsup_measure_preimage_le [HasOuterApproxClo
           limsup_le_limsup (.of_forall fun i ↦ measure_mono (subset_univ _))
       _ = 0 := h2.limsup_eq
       _ ≤ L F := zero_le
-  refine ge_of_tendsto (HasOuterApproxClosed.tendsto_lintegral_apprSeq hF L)
-    (.of_forall fun n ↦ ?_)
-  -- The `n`-th continuous approximation of the indicator of `F`, as a real function.
-  let g : E →ᵇ ℝ := (hF.apprSeq n).comp _ NNReal.isometry_coe.lipschitzWith
-  have hg (x : E) : g x = hF.apprSeq n x := rfl
-  have hle (i : ι) :
-      μ i (X i ⁻¹' F) ≤ ENNReal.ofReal (outerIntegral (μ i) (fun ω ↦ g (X i ω))) := by
-    rw [← ofReal_measureReal, ← outerIntegral_indicator_one]
-    refine ENNReal.ofReal_le_ofReal (outerIntegral_mono (fun ω ↦ ?_)
-      ⟨fun _ ↦ 1, measurable_const, integrable_const 1, fun ω ↦ ?_⟩
-      ⟨0, integrable_zero _ _ _, .of_forall fun ω ↦ indicator_nonneg (fun _ _ ↦ zero_le_one) ω⟩)
-    · simpa only [hg, NNReal.coe_indicator, NNReal.coe_one, ← indicator_comp_right,
-        Function.comp_def, Pi.one_def] using
-        (NNReal.coe_le_coe.mpr (HasOuterApproxClosed.indicator_le_apprSeq hF n (X i ω)))
-    · simpa [hg] using HasOuterApproxClosed.apprSeq_apply_le_one hF n (X i ω)
-  have hlim := (ENNReal.continuous_ofReal.tendsto _).comp (h g)
-  calc limsup (fun i ↦ μ i (X i ⁻¹' F)) l
-      ≤ limsup (fun i ↦ ENNReal.ofReal (outerIntegral (μ i) (fun ω ↦ g (X i ω)))) l :=
-        limsup_le_limsup (.of_forall hle)
-    _ = ENNReal.ofReal (∫ x, g x ∂L) := hlim.limsup_eq
-    _ = ∫⁻ x, hF.apprSeq n x ∂L := by
-        simp_rw [hg]
-        rw [← BoundedContinuousFunction.toReal_lintegral_coe_eq_integral,
-          ENNReal.ofReal_toReal (BoundedContinuousFunction.lintegral_lt_top_of_nnreal L _).ne]
+  exact limsup_measure_preimage_le_of_tendsto_outerIntegral
+    (fun n ↦ hF.apprSeq n) (fun n ↦ HasOuterApproxClosed.indicator_le_apprSeq hF n)
+    (fun n x ↦ HasOuterApproxClosed.apprSeq_apply_le_one hF n x)
+    (HasOuterApproxClosed.tendsto_lintegral_apprSeq hF L)
+    fun n ↦ h ((hF.apprSeq n).comp _ NNReal.isometry_coe.lipschitzWith)
+
+private theorem sum_range_succ_mul_indicator_preimage_Ici {β : Type*} (g : β → ℝ) (x : β) (h a : ℝ)
+    (k : ℕ) :
+    ∑ j ∈ Finset.range (k + 1), h * (g ⁻¹' Ici (a + (j + 1) * h)).indicator 1 x =
+      ∑ j ∈ Finset.range k, h * (g ⁻¹' Ici (a + h + (j + 1) * h)).indicator 1 x +
+        h * (g ⁻¹' Ici (a + h)).indicator 1 x := by
+  rw [Finset.sum_range_succ']
+  congr 1
+  · refine Finset.sum_congr rfl fun j _ ↦ ?_
+    rw [show a + (((j + 1 : ℕ) : ℝ) + 1) * h = a + h + (j + 1) * h by push_cast; ring]
+  · simp
+
+/-- Upper layer-cake bound: below `a + (k + 1) h`, a value `g x` lies strictly below the step
+function `a + h + ∑_{j < k} h 1{a + (j + 1) h ≤ g x}`. -/
+private theorem lt_add_sum_mul_indicator_preimage_Ici {β : Type*} (g : β → ℝ) (x : β) {h : ℝ}
+    (hh : 0 < h) : ∀ (k : ℕ) (a : ℝ), g x < a + (k + 1) * h →
+      g x < a + h + ∑ j ∈ Finset.range k, h * (g ⁻¹' Ici (a + (j + 1) * h)).indicator 1 x
+  | 0, a, hv => by simpa using hv
+  | k + 1, a, hv => by
+    rw [sum_range_succ_mul_indicator_preimage_Ici]
+    by_cases hav : a + h ≤ g x
+    · have := lt_add_sum_mul_indicator_preimage_Ici g x hh k (a + h)
+        (by push_cast at hv; linarith)
+      rw [indicator_of_mem (mem_preimage.2 (mem_Ici.2 hav)), Pi.one_apply, mul_one]
+      linarith
+    · have : 0 ≤ ∑ j ∈ Finset.range k, h * (g ⁻¹' Ici (a + h + (j + 1) * h)).indicator 1 x :=
+        Finset.sum_nonneg fun j _ ↦ mul_nonneg hh.le (indicator_nonneg (fun _ _ ↦ zero_le_one) _)
+      rw [indicator_of_notMem (fun hv' ↦ hav (mem_Ici.1 (mem_preimage.1 hv'))), mul_zero]
+      linarith
+
+/-- Lower layer-cake bound: the step function `a + ∑_{j < k} h 1{a + (j + 1) h ≤ g x}` is at most
+`max (g x) a`. -/
+private theorem add_sum_mul_indicator_preimage_Ici_le {β : Type*} (g : β → ℝ) (x : β) {h : ℝ}
+    (hh : 0 < h) : ∀ (k : ℕ) (a : ℝ),
+      a + ∑ j ∈ Finset.range k, h * (g ⁻¹' Ici (a + (j + 1) * h)).indicator 1 x ≤ max (g x) a
+  | 0, a => by simp
+  | k + 1, a => by
+    have := add_sum_mul_indicator_preimage_Ici_le g x hh k (a + h)
+    rw [sum_range_succ_mul_indicator_preimage_Ici]
+    by_cases hav : a + h ≤ g x
+    · rw [indicator_of_mem (mem_preimage.2 (mem_Ici.2 hav)), Pi.one_apply, mul_one]
+      rw [max_eq_left hav] at this
+      rw [max_eq_left (by linarith)]
+      linarith
+    · rw [indicator_of_notMem (fun hv' ↦ hav (mem_Ici.1 (mem_preimage.1 hv'))), mul_zero]
+      rw [max_eq_right (by linarith)] at this
+      linarith [le_max_right (g x) a]
+
+/-- The lower step function of a bounded continuous `f` below its superlevel sets at the levels
+`-‖f‖ + (j + 1) h` integrates to at most `∫ f dL`. -/
+private theorem add_sum_mul_measureReal_le_integral [OpensMeasurableSpace E] (L : Measure E)
+    [IsProbabilityMeasure L] (f : E →ᵇ ℝ) {h : ℝ} (hh : 0 < h) (k : ℕ) :
+    -‖f‖ + ∑ j ∈ Finset.range k, h * L.real (f ⁻¹' Ici (-‖f‖ + (j + 1) * h)) ≤
+      ∫ x, f x ∂L := by
+  have hF (j : ℕ) : MeasurableSet (f ⁻¹' Ici (-‖f‖ + (j + 1) * h)) :=
+    (isClosed_Ici.preimage f.continuous).measurableSet
+  have := integral_const_add_sum_mul_indicator L (-‖f‖) (Finset.range k) (fun _ ↦ h)
+    (fun j _ ↦ hF j)
+  rw [probReal_univ, mul_one] at this
+  rw [← this]
+  refine integral_mono ((integrable_const _).add (integrable_finsetSum (Finset.range k) fun j _ ↦
+    ((integrable_const (1 : ℝ)).indicator (hF j)).const_mul h)) (f.integrable L) fun x ↦ ?_
+  have := add_sum_mul_indicator_preimage_Ici_le f x hh k (-‖f‖)
+  rwa [max_eq_left (f.neg_norm_le_apply x)] at this
+
+/-- The upper half of the converse portmanteau theorem: if the outer probabilities of closed sets
+satisfy `limsup μ i (X i ⁻¹' F) ≤ L F`, then for every bounded continuous `f` the outer integrals of
+`f ∘ X i` are eventually below `∫ f dL + ε`. -/
+private theorem eventually_outerIntegral_lt_of_forall_limsup_le [OpensMeasurableSpace E]
+    [∀ i, IsProbabilityMeasure (μ i)] [IsProbabilityMeasure L]
+    (hX : ∀ F : Set E, IsClosed F → limsup (fun i ↦ μ i (X i ⁻¹' F)) l ≤ L F) (f : E →ᵇ ℝ)
+    {ε : ℝ} (hε : 0 < ε) :
+    ∀ᶠ i in l, outerIntegral (μ i) (fun ω ↦ f (X i ω)) < ∫ x, f x ∂L + ε := by
+  -- Cut `[-‖f‖, ‖f‖ + 1)` into `k + 1` intervals of length `h < ε / 2`, at the levels
+  -- `-‖f‖ + (j + 1) h`, `j < k`, and compare `f` with the step functions of its superlevel sets.
+  set M : ℝ := 2 * ‖f‖ + 1
+  have hMpos : 0 < M := by positivity
+  obtain ⟨k, hk⟩ := exists_nat_gt (2 * M / ε)
+  set h : ℝ := M / (k + 1) with hh_def
+  have hh : 0 < h := by positivity
+  have hkh : (k + 1) * h = M := by rw [hh_def]; field_simp
+  have hhε : h < ε / 2 := by
+    rw [div_lt_iff₀ hε] at hk
+    nlinarith
+  set δ : ℝ := ε / (2 * M) with hδ_def
+  have hδ : 0 < δ := by positivity
+  set F : ℕ → Set E := fun j ↦ f ⁻¹' Ici (-‖f‖ + (j + 1) * h) with hF_def
+  have hF (j : ℕ) : IsClosed (F j) := isClosed_Ici.preimage f.continuous
+  have hev : ∀ᶠ i in l, ∀ j ∈ Finset.range k, μ i (X i ⁻¹' F j) < L (F j) + ENNReal.ofReal δ :=
+    (Filter.eventually_all_finset _).2 fun j _ ↦ eventually_lt_of_limsup_lt
+      ((hX _ (hF j)).trans_lt (ENNReal.lt_add_right (measure_ne_top L _) (by simp [hδ])))
+  have hlow := add_sum_mul_measureReal_le_integral L f hh k
+  filter_upwards [hev] with i hi
+  have hreal (j : ℕ) (hj : j ∈ Finset.range k) :
+      (μ i).real (X i ⁻¹' F j) ≤ L.real (F j) + δ := by
+    rw [measureReal_def, measureReal_def, ← ENNReal.toReal_ofReal hδ.le,
+      ← ENNReal.toReal_add (measure_ne_top _ _) ENNReal.ofReal_ne_top]
+    exact ENNReal.toReal_mono (by finiteness) (hi j hj).le
+  -- The upper step function, with outer probabilities.
+  have hup : outerIntegral (μ i) (fun ω ↦ f (X i ω)) ≤
+      -‖f‖ + h + ∑ j ∈ Finset.range k, h * (μ i).real (X i ⁻¹' F j) := by
+    have := outerIntegral_le_of_le_add_sum_indicator (μ := μ i) (f := fun ω ↦ f (X i ω))
+      ⟨fun _ ↦ -‖f‖, integrable_const _, ae_of_all _ fun ω ↦ f.neg_norm_le_apply _⟩
+      (-‖f‖ + h) (Finset.range k) (fun _ _ ↦ hh.le) (fun j ↦ X i ⁻¹' F j) fun ω ↦ by
+        simp only [hF_def, preimage_preimage]
+        exact (lt_add_sum_mul_indicator_preimage_Ici (fun ω ↦ f (X i ω)) ω hh k (-‖f‖)
+          (by linarith [f.apply_le_norm (X i ω)])).le
+    rwa [probReal_univ, mul_one] at this
+  have hsum : ∑ j ∈ Finset.range k, h * (μ i).real (X i ⁻¹' F j) ≤
+      ∑ j ∈ Finset.range k, h * L.real (F j) + k * h * δ := by
+    calc ∑ j ∈ Finset.range k, h * (μ i).real (X i ⁻¹' F j)
+        ≤ ∑ j ∈ Finset.range k, h * (L.real (F j) + δ) :=
+          Finset.sum_le_sum fun j hj ↦ mul_le_mul_of_nonneg_left (hreal j hj) hh.le
+      _ = ∑ j ∈ Finset.range k, h * L.real (F j) + k * h * δ := by
+          simp [mul_add, Finset.sum_add_distrib, mul_assoc]
+  have hkhδ : k * h * δ ≤ ε / 2 := by
+    have : k * h ≤ M := by nlinarith
+    calc k * h * δ ≤ M * δ := mul_le_mul_of_nonneg_right this hδ.le
+      _ = ε / 2 := by rw [hδ_def]; field_simp
+  linarith
+
+/-- **Portmanteau theorem, converse**: if for every closed set `F` the limit superior of the outer
+probabilities that `X i` lies in `F` is at most `L F`, then `X i` converges weakly to `L`. No
+measurability of the maps `X i` is needed. -/
+theorem tendstoInOuterDistribution_of_forall_limsup_le [OpensMeasurableSpace E]
+    [∀ i, IsProbabilityMeasure (μ i)] [IsProbabilityMeasure L]
+    (hX : ∀ F : Set E, IsClosed F → limsup (fun i ↦ μ i (X i ⁻¹' F)) l ≤ L F) :
+    TendstoInOuterDistribution X l L μ := by
+  intro f
+  refine tendsto_order.2 ⟨fun b hb ↦ ?_, fun b hb ↦ ?_⟩
+  · -- Apply the upper bound to `-f`: the inner integrals of `f ∘ X i` are eventually above `b`.
+    filter_upwards [eventually_outerIntegral_lt_of_forall_limsup_le hX (-f) (sub_pos.2 hb)]
+      with i hi
+    have hinner : b < innerIntegral (μ i) (fun ω ↦ f (X i ω)) := by
+      rw [innerIntegral_def, Pi.neg_def]
+      simp only [FunLike.coe_neg, Pi.neg_apply, integral_neg] at hi
+      linarith
+    exact hinner.trans_le (innerIntegral_le_outerIntegral
+      ⟨fun _ ↦ ‖f‖, measurable_const, integrable_const _, fun ω ↦ f.apply_le_norm _⟩
+      ⟨fun _ ↦ -‖f‖, measurable_const, integrable_const _, fun ω ↦ f.neg_norm_le_apply _⟩)
+  · simpa using eventually_outerIntegral_lt_of_forall_limsup_le hX f (sub_pos.2 hb)
+
+/-- **Portmanteau theorem, closed sets**: weak convergence in the sense of Hoffmann-Jørgensen is
+equivalent to `limsup μ i (X i ⁻¹' F) ≤ L F` for every closed set `F`, with outer probabilities. -/
+theorem tendstoInOuterDistribution_iff_limsup_le [HasOuterApproxClosed E] [OpensMeasurableSpace E]
+    [∀ i, IsProbabilityMeasure (μ i)] [IsProbabilityMeasure L] :
+    TendstoInOuterDistribution X l L μ ↔
+      ∀ F : Set E, IsClosed F → limsup (fun i ↦ μ i (X i ⁻¹' F)) l ≤ L F :=
+  ⟨fun h _ hF ↦ h.limsup_measure_preimage_le hF, tendstoInOuterDistribution_of_forall_limsup_le⟩
+
+/-- **Portmanteau theorem, open sets**: weak convergence in the sense of Hoffmann-Jørgensen is
+equivalent to `L G ≤ liminf (1 - μ i (X i ⁻¹' Gᶜ))` for every open set `G`, with the inner
+probabilities `1 - μ i (X i ⁻¹' Gᶜ)`. -/
+theorem tendstoInOuterDistribution_iff_le_liminf [HasOuterApproxClosed E] [OpensMeasurableSpace E]
+    [∀ i, IsProbabilityMeasure (μ i)] [IsProbabilityMeasure L] :
+    TendstoInOuterDistribution X l L μ ↔
+      ∀ G : Set E, IsOpen G → L G ≤ liminf (fun i ↦ 1 - μ i (X i ⁻¹' Gᶜ)) l := by
+  rw [tendstoInOuterDistribution_iff_limsup_le]
+  rcases l.eq_or_neBot with rfl | hl
+  · simp
+  -- For a closed `F = Gᶜ`, both conditions say `limsup μ i (X i ⁻¹' F) + L G ≤ 1`.
+  have key (F : Set E) (hF : IsClosed F) :
+      limsup (fun i ↦ μ i (X i ⁻¹' F)) l ≤ L F ↔
+        L Fᶜ ≤ liminf (fun i ↦ 1 - μ i (X i ⁻¹' F)) l := by
+    have hle : limsup (fun i ↦ μ i (X i ⁻¹' F)) l ≤ 1 :=
+      limsup_le_of_le (by isBoundedDefault) (.of_forall fun i ↦ prob_le_one)
+    rw [ENNReal.liminf_const_sub _ _ ENNReal.one_ne_top, prob_compl_eq_one_sub hF.measurableSet,
+      ENNReal.le_sub_iff_add_le_right (hle.trans_lt ENNReal.one_lt_top).ne hle,
+      add_comm, ← ENNReal.le_sub_iff_add_le_right (by finiteness) tsub_le_self,
+      ENNReal.sub_sub_cancel ENNReal.one_ne_top prob_le_one]
+  constructor
+  · intro h G hG
+    simpa using (key Gᶜ hG.isClosed_compl).1 (h _ hG.isClosed_compl)
+  · intro h F hF
+    exact (key F hF).2 (by simpa using h Fᶜ hF.isOpen_compl)
 
 end Topological
 
@@ -238,5 +440,59 @@ theorem TendstoInOuterDistribution.isAsymptoticallyTight [PseudoMetricSpace E] [
       ((ENNReal.ofReal_lt_ofReal_iff hε).2 (half_lt_self hε))
   filter_upwards [eventually_lt_of_limsup_lt hlt] with i hi
   exact ENNReal.toReal_le_of_le_ofReal hε.le hi.le
+
+section PseudoEMetric
+
+variable [MeasurableSpace E] {X : ∀ i, Ω i → E} {l : Filter ι} {L : Measure E}
+  {μ : ∀ i, Measure (Ω i)}
+
+/-- **Portmanteau theorem, Lipschitz functions**: weak convergence in the sense of
+Hoffmann-Jørgensen is equivalent to convergence of the outer integrals of `f ∘ X i` to `∫ f dL` for
+every bounded Lipschitz `f`. -/
+theorem tendstoInOuterDistribution_iff_forall_lipschitz [PseudoEMetricSpace E]
+    [OpensMeasurableSpace E] [∀ i, IsProbabilityMeasure (μ i)] [IsProbabilityMeasure L] :
+    TendstoInOuterDistribution X l L μ ↔ ∀ f : E →ᵇ ℝ, (∃ K, LipschitzWith K f) →
+      Tendsto (fun i ↦ outerIntegral (μ i) (fun ω ↦ f (X i ω))) l (𝓝 (∫ x, f x ∂L)) := by
+  refine ⟨fun h f _ ↦ h f, fun h ↦ tendstoInOuterDistribution_of_forall_limsup_le fun F hF ↦ ?_⟩
+  -- Approximate the indicator of `F` from above by thickened indicators, which are Lipschitz, as
+  -- in Mathlib's `MeasureTheory.tendsto_iff_forall_lipschitz_integral_tendsto`.
+  have hδ (n : ℕ) : (0 : ℝ) < 1 / (n + 1) := Nat.one_div_pos_of_nat
+  refine limsup_measure_preimage_le_of_tendsto_outerIntegral
+    (fun n ↦ thickenedIndicator (hδ n) F)
+    (fun n ↦ by simpa only [Pi.one_def] using indicator_le_thickenedIndicator (hδ n) F)
+    (fun n x ↦ thickenedIndicator_le_one (hδ n) F x)
+    (tendsto_lintegral_thickenedIndicator_of_isClosed L hF hδ
+      tendsto_one_div_add_atTop_nhds_zero_nat) fun n ↦ ?_
+  exact h ((thickenedIndicator (hδ n) F).comp _ NNReal.isometry_coe.lipschitzWith)
+    ⟨_, NNReal.isometry_coe.lipschitzWith.comp (lipschitzWith_thickenedIndicator (hδ n) F)⟩
+
+/-- **Slutsky's lemma** for weak convergence in the sense of Hoffmann-Jørgensen: if `X i`
+converges weakly to `L` and `dist (Y i) (X i)` tends to `0` in outer probability, then `Y i`
+converges weakly to `L`. Neither the maps nor their distances need be measurable. -/
+theorem TendstoInOuterDistribution.of_tendstoInProbability_dist [PseudoMetricSpace E]
+    [OpensMeasurableSpace E] [∀ i, IsProbabilityMeasure (μ i)] [IsProbabilityMeasure L]
+    {Y : ∀ i, Ω i → E} (h : TendstoInOuterDistribution X l L μ)
+    (hXY : TendstoInProbability μ (fun i ω ↦ dist (Y i ω) (X i ω)) l 0) :
+    TendstoInOuterDistribution Y l L μ := by
+  refine tendstoInOuterDistribution_iff_forall_lipschitz.2 fun f ⟨K, hK⟩ ↦
+    (h f).congr_dist (Metric.tendsto_nhds.2 fun ε hε ↦ ?_)
+  set η : ℝ := ε / (2 * (K + 1)) with hη_def
+  have hη : 0 < η := by positivity
+  have hKη : K * η < ε / 2 := by
+    rw [hη_def, mul_div_assoc', div_lt_div_iff₀ (by positivity) two_pos]
+    nlinarith
+  have htail : Tendsto (fun i ↦ 2 * ‖f‖ * (μ i).real {ω | η ≤ dist (Y i ω) (X i ω)}) l
+      (𝓝 0) := by
+    have := (ENNReal.tendsto_toReal ENNReal.zero_ne_top).comp
+      (tendstoInProbability_iff_dist.1 hXY η hη)
+    simpa [Function.comp_def, measureReal_def] using this.const_mul (2 * ‖f‖)
+  filter_upwards [htail.eventually (gt_mem_nhds (half_pos hε))] with i hi
+  rw [Real.dist_0_eq_abs, abs_dist, dist_comm, Real.dist_eq]
+  calc _ ≤ K * η + 2 * ‖f‖ * (μ i).real {ω | η ≤ dist (Y i ω) (X i ω)} :=
+        abs_outerIntegral_sub_outerIntegral_le_of_lipschitzWith f hK (X i) (Y i) hη.le
+    _ < ε / 2 + ε / 2 := add_lt_add hKη hi
+    _ = ε := add_halves ε
+
+end PseudoEMetric
 
 end TauCeti

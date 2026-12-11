@@ -8,12 +8,16 @@ module
 public import Mathlib.Data.Matrix.Mul
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 
+import Mathlib.MeasureTheory.Integral.Bochner.Set
+
 /-!
 # Bochner integrals of finite sums
 
 Opposite integrals of integrable functions remain opposite after taking finite sums, and the
 integral of a real linear combination `∑ wᵢ Yᵢ` is the dot product of `w` with the vector of
 integrals, as is the mean of the affine error `ψ − c − ∑ wᵢ Yᵢ` under a probability measure.
+The step function `c + ∑ aⱼ 1_{Sⱼ}` on measurable sets `Sⱼ` integrates to
+`c μ(univ) + ∑ aⱼ μ(Sⱼ)` under a finite measure.
 -/
 
 public section
@@ -52,5 +56,20 @@ theorem integral_sub_sub_sum_mul {Ω ι : Type*} [MeasurableSpace Ω] [Fintype �
       (integrable_finsetSum _ fun i _ ↦ (hY i).const_mul (w i)),
     integral_sub hψ (integrable_const c), integral_sum_mul hY]
   simp
+
+/-- Under a finite measure, the step function `c + ∑ aⱼ 1_{Sⱼ}` on measurable sets `Sⱼ`
+integrates to `c μ(univ) + ∑ aⱼ μ(Sⱼ)`. -/
+theorem integral_const_add_sum_mul_indicator {Ω ι : Type*} [MeasurableSpace Ω] (μ : Measure Ω)
+    [IsFiniteMeasure μ] (c : ℝ) (s : Finset ι) (a : ι → ℝ) {S : ι → Set Ω}
+    (hS : ∀ j ∈ s, MeasurableSet (S j)) :
+    ∫ ω, (c + ∑ j ∈ s, a j * (S j).indicator 1 ω) ∂μ =
+      c * μ.real Set.univ + ∑ j ∈ s, a j * μ.real (S j) := by
+  have hint : ∀ j ∈ s, Integrable (fun ω ↦ a j * (S j).indicator (1 : Ω → ℝ) ω) μ := fun j hj ↦
+    ((integrable_const (1 : ℝ)).indicator (hS j hj)).const_mul (a j)
+  rw [integral_add (integrable_const c) (integrable_finsetSum s hint), integral_const,
+    integral_finsetSum s hint, smul_eq_mul, mul_comm]
+  congr 1
+  refine Finset.sum_congr rfl fun j hj ↦ ?_
+  rw [integral_const_mul, integral_indicator_one (hS j hj)]
 
 end MeasureTheory
