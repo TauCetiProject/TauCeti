@@ -12,12 +12,12 @@ public import Mathlib.LinearAlgebra.UnitaryGroup
 public import TauCeti.LinearAlgebra.Matrix.IdealEntries
 
 -- Non-public: `noncomm_ring` normalises the conjugation identities below, `Nondegenerate` proves
--- `nondegenerate_toBilin'_J`, `ToLinearEquiv` proves `det_mul_J_add_J_mul_ne_zero`, and
+-- `nondegenerate_toBilin'_J`, `Gram.Basic` supplies `det_one_add_mul_transpose_ne_zero`, and
 -- `Matrix.Symmetric` supplies `subTransposeEqEquiv` and
 -- `isSymm_mul_nonsing_inv_of_transpose_mul_eq`, none of which appear in any statement.
 import Mathlib.LinearAlgebra.Matrix.Nondegenerate
-import Mathlib.LinearAlgebra.Matrix.ToLinearEquiv
 import Mathlib.Tactic.NoncommRing
+import TauCeti.LinearAlgebra.Matrix.Gram.Basic
 import TauCeti.LinearAlgebra.Matrix.Symmetric
 
 /-!
@@ -107,10 +107,9 @@ upper-left block is invertible, the symplectic defect modulo an ideal, the symme
   (`Matrix.dotProduct_transpose_mul_J_sub_J_mul_mulVec`).
 * `Matrix.IsSymm.transpose_mul_mul_add_transpose_mul_J_mul`: if `S` is symmetric and
   `G'ᵀ * J * G + Gᵀ * J * G' = 0`, then `Gᵀ * S * G + Gᵀ * J * G'` is symmetric.
-* `Matrix.symplecticShear`: where `N = 1 - b • (J * (Ψ - 1))` is invertible, the shear is
-  symplectic with `Ψ` (`Matrix.symplecticShear_mem_symplecticGroup`), its fixed-vector space is the
-  image under `N` of that of `Ψ` (`Matrix.eigenspace_symplecticShear`,
-  `Matrix.finrank_eigenspace_symplecticShear`), and congruence by `N` takes its matrix
+* `Matrix.symplecticShear` preserves symplecticity (`Matrix.symplecticShear_mem_symplecticGroup`).
+  Where `N = 1 - b • (J * (Ψ - 1))` is invertible, the shear has the same fixed vectors as `Ψ`
+  (`Matrix.eigenspace_symplecticShear`), and congruence by `N` takes its matrix
   `Φᵀ * J - J * Φ` to `Ψᵀ * J - J * Ψ + (2 * b) • ((Ψ - 1)ᵀ * (Ψ - 1))`
   (`Matrix.transpose_mul_transpose_mul_J_sub_J_mul_symplecticShear_mul`).
 * `SymplecticGroup.nonsing_inv_mem_iff`: a matrix is symplectic if and only if its matrix inverse
@@ -366,8 +365,7 @@ theorem J_mul_transpose_single_mul_J (a b : l ⊕ l) (r : R) :
   · subst hx
     by_cases hy : y = a.swap
     · subst hy
-      simp
-      ring
+      simp [mul_comm, mul_left_comm]
     · simp [hy, Ne.symm hy]
   · have hxb : b ≠ x.swap := fun h => hx (by rw [h, Sum.swap_swap])
     simp [hxb, Ne.symm hx]
@@ -530,8 +528,8 @@ theorem det_transpose_mul_J_sub_J_mul_add_smul {Ψ : Matrix (l ⊕ l) (l ⊕ l) 
     (hΨ : Ψ ∈ symplecticGroup l R) (c : R) :
     (Ψᵀ * J l R - J l R * Ψ + c • ((Ψ - 1)ᵀ * (Ψ - 1))).det =
       (Ψ + 1 - c • (J l R * (Ψ - 1))).det * (Ψ - 1).det := by
-  rw [transpose_mul_J_sub_J_mul_add_smul_eq_transpose_mul_neg_J_mul hΨ, det_mul, det_transpose,
-    det_neg, det_mul, det_J, one_mul, Fintype.card_sum, (Even.add_self _).neg_one_pow, one_mul]
+  rw [transpose_mul_J_sub_J_mul_add_smul_eq_transpose_mul_neg_J_mul hΨ, det_mul, det_transpose]
+  simp [det_neg, Fintype.card_sum, (Even.add_self _).neg_one_pow]
 
 /-- **The kernel of `Ψᵀ * J - J * Ψ + c • ((Ψ - 1)ᵀ * (Ψ - 1))`.** For a symplectic matrix `Ψ`
 such that `det (Ψ + 1 - c • (J * (Ψ - 1)))` is a non-zero-divisor, the kernel of this symmetric
@@ -593,9 +591,9 @@ theorem IsSymm.transpose_mul_mul_add_transpose_mul_J_mul {S G G' : Matrix (l ⊕
 /-! ### The symplectic shear -/
 
 /-- The **symplectic shear** `1 + (Ψ - 1) * (1 - b • (J * (Ψ - 1)))⁻¹` of a matrix `Ψ` by a
-scalar `b`. Where `N = 1 - b • (J * (Ψ - 1))` is invertible, it is symplectic with `Ψ`
-(`Matrix.symplecticShear_mem_symplecticGroup`), its fixed vectors are the images under `N` of
-those of `Ψ` (`Matrix.eigenspace_symplecticShear`, `Matrix.finrank_eigenspace_symplecticShear`),
+scalar `b`. It preserves symplecticity (`Matrix.symplecticShear_mem_symplecticGroup`). When
+`N = 1 - b • (J * (Ψ - 1))` is singular, the shear is the identity matrix. When `N` is invertible,
+its fixed vectors are exactly those of `Ψ` (`Matrix.eigenspace_symplecticShear`),
 `(symplecticShear b Ψ + 1) * N` is `Ψ + 1 - (2 * b) • (J * (Ψ - 1))`
 (`Matrix.symplecticShear_add_one_mul`), and congruence by `N` takes its matrix `Φᵀ * J - J * Φ` to
 `Ψᵀ * J - J * Ψ + (2 * b) • ((Ψ - 1)ᵀ * (Ψ - 1))`
@@ -654,11 +652,14 @@ private theorem symplecticShear_mul_eq_sub_one_add (h : IsUnit (1 - b • (J l R
   rw [symplecticShear_mul h]
   abel
 
-/-- **The shear of a symplectic matrix is symplectic.** With `N = 1 - b • (J * (Ψ - 1))`, the
-congruence by `N` of `Φᵀ * J * Φ`, `Φ = symplecticShear b Ψ`, is `Ψᵀ * J * Ψ - J + Nᵀ * J * N`. -/
-theorem symplecticShear_mem_symplecticGroup (hΨ : Ψ ∈ symplecticGroup l R)
-    (h : IsUnit (1 - b • (J l R * (Ψ - 1))).det) : symplecticShear b Ψ ∈ symplecticGroup l R := by
+/-- The shear of a symplectic matrix is symplectic for every scalar `b`. -/
+theorem symplecticShear_mem_symplecticGroup (hΨ : Ψ ∈ symplecticGroup l R) (b : R) :
+    symplecticShear b Ψ ∈ symplecticGroup l R := by
   set N := 1 - b • (J l R * (Ψ - 1)) with hN
+  by_cases h : IsUnit N.det
+  swap
+  · rw [symplecticShear, ← hN, nonsing_inv_apply_not_isUnit N h, Matrix.mul_zero, add_zero]
+    exact one_mem _
   have hX : symplecticShear b Ψ * N = Ψ - 1 + N := symplecticShear_mul_eq_sub_one_add h
   rw [SymplecticGroup.mem_iff'] at hΨ ⊢
   have hcong : Nᵀ * ((symplecticShear b Ψ)ᵀ * J l R * symplecticShear b Ψ) * N =
@@ -698,34 +699,29 @@ theorem transpose_mul_transpose_mul_J_sub_J_mul_symplecticShear_mul
           Matrix.mul_one, two_mul, add_smul]
         abel
 
-/-- The fixed-vector space of the shear `symplecticShear b Ψ` is the image under
-`N = 1 - b • (J * (Ψ - 1))` of the fixed-vector space of `Ψ`. -/
+/-- When `1 - b • (J * (Ψ - 1))` is invertible, the shear has exactly the same fixed vectors as
+`Ψ`. -/
 theorem eigenspace_symplecticShear (h : IsUnit (1 - b • (J l R * (Ψ - 1))).det) :
     Module.End.eigenspace (toLin' (symplecticShear b Ψ)) 1 =
-      (Module.End.eigenspace (toLin' Ψ) 1).map (toLin' (1 - b • (J l R * (Ψ - 1)))) := by
+      Module.End.eigenspace (toLin' Ψ) 1 := by
   set N := 1 - b • (J l R * (Ψ - 1)) with hN
+  -- On the kernel of Ψ - 1, the change of coordinates N acts as the identity.
+  have hfix (v : l ⊕ l → R) (hv : (Ψ - 1) *ᵥ v = 0) : N *ᵥ v = v := by
+    rw [hN, sub_mulVec, one_mulVec, smul_mulVec, ← mulVec_mulVec, hv, mulVec_zero, smul_zero,
+      sub_zero]
   ext w
-  simp only [Module.End.mem_eigenspace_iff, Submodule.mem_map, toLin'_apply', mulVecLin_apply,
-    one_smul]
+  simp only [Module.End.mem_eigenspace_iff, toLin'_apply', mulVecLin_apply, one_smul]
+  have hker : Ψ *ᵥ w = w ↔ (Ψ - 1) *ᵥ w = 0 := by rw [sub_mulVec, one_mulVec, sub_eq_zero]
+  rw [hker, symplecticShear, ← hN, add_mulVec, one_mulVec, add_eq_left, ← mulVec_mulVec]
   constructor
   · intro hw
-    refine ⟨N⁻¹ *ᵥ w, ?_, by rw [mulVec_mulVec, mul_nonsing_inv N h, one_mulVec]⟩
-    rw [symplecticShear, ← hN, add_mulVec, one_mulVec, ← mulVec_mulVec, add_eq_left, sub_mulVec,
-      one_mulVec, sub_eq_zero] at hw
-    exact hw
-  · rintro ⟨v, hv, rfl⟩
-    have hv' : (Ψ - 1) *ᵥ v = 0 := by rw [sub_mulVec, one_mulVec, hv, sub_self]
-    rw [symplecticShear, ← hN, add_mulVec, one_mulVec, mulVec_mulVec, Matrix.mul_assoc,
-      nonsing_inv_mul N h, Matrix.mul_one, hv', add_zero]
-
-/-- The fixed vectors of the shear are the images under `N = 1 - b • (J * (Ψ - 1))` of those of
-`Ψ`, so the eigenvalue `1` has the same geometric multiplicity for both. -/
-theorem finrank_eigenspace_symplecticShear (h : IsUnit (1 - b • (J l R * (Ψ - 1))).det) :
-    Module.finrank R (Module.End.eigenspace (toLin' (symplecticShear b Ψ)) 1) =
-      Module.finrank R (Module.End.eigenspace (toLin' Ψ) 1) := by
-  have hN : Invertible (1 - b • (J l R * (Ψ - 1))) := invertibleOfIsUnitDet _ h
-  rw [eigenspace_symplecticShear h]
-  exact LinearEquiv.finrank_map_eq (toLinearEquiv' _ hN) _
+    have heq := hfix _ hw
+    rw [mulVec_mulVec, mul_nonsing_inv N h, one_mulVec] at heq
+    rwa [heq]
+  · intro hw
+    have heq : N⁻¹ *ᵥ w = w := by
+      rw [← hfix w hw, mulVec_mulVec, nonsing_inv_mul N h, one_mulVec, hfix w hw]
+    rwa [heq]
 
 end SymplecticShear
 
@@ -737,10 +733,7 @@ namespace SymplecticGroup
 
 variable {l : Type*} [DecidableEq l] [Fintype l] {R : Type*} [CommRing R]
 
-/-- **A matrix is symplectic if and only if its matrix inverse `Matrix.nonsing_inv` is symplectic.**
-Mathlib's `SymplecticGroup.coe_inv'` identifies `A⁻¹` with the group inverse in
-`symplecticGroup l R`; when `A` is singular, `A⁻¹ = 0`, which is symplectic only in the trivial
-case where `J = 0` (so `1 = 0`). -/
+/-- The matrix inverse `A⁻¹` is symplectic if and only if `A` is symplectic. -/
 @[simp]
 theorem nonsing_inv_mem_iff {A : Matrix (l ⊕ l) (l ⊕ l) R} :
     A⁻¹ ∈ symplecticGroup l R ↔ A ∈ symplecticGroup l R := by
@@ -749,14 +742,8 @@ theorem nonsing_inv_mem_iff {A : Matrix (l ⊕ l) (l ⊕ l) R} :
     rw [← coe_inv' ⟨B, hB⟩]
     exact (⟨B, hB⟩⁻¹ : symplecticGroup l R).property
   refine ⟨fun h ↦ ?_, hfwd⟩
-  by_cases hA : IsUnit A.det
-  · simpa [nonsing_inv_nonsing_inv A hA] using hfwd h
-  · rw [nonsing_inv_apply_not_isUnit A hA, mem_iff, Matrix.zero_mul, Matrix.zero_mul] at h
-    have h10 : (1 : Matrix (l ⊕ l) (l ⊕ l) R) = 0 := by
-      rw [← J_mul_neg_J l R, ← h, Matrix.zero_mul]
-    have : Subsingleton (Matrix (l ⊕ l) (l ⊕ l) R) := subsingleton_of_zero_eq_one h10.symm
-    rw [Subsingleton.elim A 1]
-    exact one_mem _
+  have hA : IsUnit A.det := isUnit_nonsing_inv_det_iff.mp (symplectic_det h)
+  simpa only [nonsing_inv_nonsing_inv A hA] using hfwd h
 
 /-- **The transpose of a symplectic matrix is the `J`-conjugate of its inverse.** Mathlib's
 `SymplecticGroup.inv_eq_symplectic_inv` computes the inverse as `-J * Aᵀ * J`; cancelling the
@@ -868,6 +855,8 @@ theorem isSymm_toBlocks₂₁_mul {M : Matrix (l ⊕ l) (l ⊕ l) R} (hM : M ∈
 theorem isSymm_mul_toBlocks₁₂ {M : Matrix (l ⊕ l) (l ⊕ l) R} (hM : M ∈ symplecticGroup l R)
     {Ainv : Matrix l l R} (hright : M.toBlocks₁₁ * Ainv = 1) :
     (Ainv * M.toBlocks₁₂).IsSymm := by
+  -- Transpose and block extraction are defined entrywise, so the two index swaps below
+  -- hold by definition.
   have h11 : Mᵀ.toBlocks₁₁ = M.toBlocks₁₁ᵀ := rfl
   have h21 : Mᵀ.toBlocks₂₁ = M.toBlocks₁₂ᵀ := rfl
   have hright' : Mᵀ.toBlocks₁₁ * Ainvᵀ = 1 := by
@@ -894,34 +883,16 @@ theorem toBlocks₂₂_eq_add_transpose {M : Matrix (l ⊕ l) (l ⊕ l) R}
 
 /-! ### Invertibility of `A J + J A` over ordered rings and fields -/
 
-/-- **For a symplectic matrix `A` over a linearly ordered commutative ring, `det (A J + J A) ≠ 0`**:
-`(A J + J A) Aᵀ = J (1 + A Aᵀ)`, and `v ⬝ᵥ (1 + A Aᵀ) *ᵥ v = v ⬝ᵥ v + (Aᵀ *ᵥ v) ⬝ᵥ (Aᵀ *ᵥ v) > 0`
-for every nonzero vector `v`. -/
+/-- For symplectic `A` over a linearly ordered commutative ring, `A J + J A` has nonzero
+determinant. -/
 theorem det_mul_J_add_J_mul_ne_zero [LinearOrder R] [IsStrictOrderedRing R]
     {A : Matrix (l ⊕ l) (l ⊕ l) R} (hA : A ∈ symplecticGroup l R) :
     (A * J l R + J l R * A).det ≠ 0 := by
   have hkey : (A * J l R + J l R * A) * Aᵀ = J l R * (1 + A * Aᵀ) := by
     rw [Matrix.add_mul, mem_iff.1 hA, Matrix.mul_add, Matrix.mul_one, Matrix.mul_assoc]
-  have hdet : (1 + A * Aᵀ).det ≠ 0 := by
-    intro h0
-    obtain ⟨v, hv, hMv⟩ := exists_mulVec_eq_zero_iff.2 h0
-    have hpos : 0 < v ⬝ᵥ v := by
-      obtain ⟨i, hi⟩ := Function.ne_iff.1 hv
-      exact Finset.sum_pos' (fun j _ ↦ mul_self_nonneg (v j))
-        ⟨i, Finset.mem_univ i, mul_self_pos.2 hi⟩
-    have hnonneg : 0 ≤ (Aᵀ *ᵥ v) ⬝ᵥ (Aᵀ *ᵥ v) :=
-      Finset.sum_nonneg fun j _ ↦ mul_self_nonneg _
-    have hquad : v ⬝ᵥ (1 + A * Aᵀ) *ᵥ v = v ⬝ᵥ v + (Aᵀ *ᵥ v) ⬝ᵥ (Aᵀ *ᵥ v) := by
-      rw [add_mulVec, one_mulVec, dotProduct_add, ← mulVec_mulVec, dotProduct_mulVec,
-        ← mulVec_transpose]
-    have hgt : 0 < v ⬝ᵥ (1 + A * Aᵀ) *ᵥ v := by
-      rw [hquad]
-      exact add_pos_of_pos_of_nonneg hpos hnonneg
-    rw [hMv, dotProduct_zero] at hgt
-    exact lt_irrefl 0 hgt
-  have h := congrArg Matrix.det hkey
-  rw [det_mul, det_mul, det_J, one_mul] at h
-  exact left_ne_zero_of_mul (h.symm ▸ hdet)
+  apply left_ne_zero_of_mul (b := Aᵀ.det)
+  rw [← det_mul, hkey, det_mul, det_J, one_mul]
+  exact det_one_add_mul_transpose_ne_zero A
 
 /-- **For a symplectic matrix `A` over a linearly ordered field, `A J + J A` is invertible.** -/
 theorem isUnit_det_mul_J_add_J_mul {K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K]

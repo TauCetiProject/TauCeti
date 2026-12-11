@@ -77,11 +77,9 @@ theorem exists_gaussian_decomposition_of_isUnit_toBlocks₁₁
   let B := M.toBlocks₁₂
   let C := M.toBlocks₂₁
   let D := M.toBlocks₂₂
-  have hM : M ∈ Matrix.symplecticGroup (Fin m) R := by
-    simpa only [M] using GLSymplectic.mem_iff_mem_symplecticGroup.mp
-      (mulEquivGLSymplectic m R g).property
-  have hMblocks : Matrix.fromBlocks A B C D = M := by
-    simpa only [A, B, C, D] using M.fromBlocks_toBlocks
+  have hM : M ∈ Matrix.symplecticGroup (Fin m) R :=
+    GLSymplectic.mem_iff_mem_symplecticGroup.mp (mulEquivGLSymplectic m R g).property
+  have hMblocks : Matrix.fromBlocks A B C D = M := M.fromBlocks_toBlocks
   let P : GL (Fin m) R := Matrix.GeneralLinearGroup.mk'' A
     ((Matrix.isUnit_iff_isUnit_det A).mp hunit)
   set Ainv : Matrix (Fin m) (Fin m) R :=
@@ -96,7 +94,7 @@ theorem exists_gaussian_decomposition_of_isUnit_toBlocks₁₁
   have hAT : A * T = B := by rw [T_def, ← mul_assoc, hright, one_mul]
   have hSA : S * A = C := by rw [S_def, mul_assoc, hleft, mul_one]
   have hD : D = S * A * T + Ainvᵀ := by
-    rw [hSA, T_def, ← Matrix.mul_assoc]
+    rw [Matrix.mul_assoc, hAT]
     exact SymplecticGroup.toBlocks₂₂_eq_add_transpose hM hright
   have hfactor : g = lowerUnipotent S hS * leviHom P * upperUnipotent T hT := by
     apply (mulEquivGLSymplectic m R).injective

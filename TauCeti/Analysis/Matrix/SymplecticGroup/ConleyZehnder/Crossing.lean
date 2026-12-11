@@ -64,8 +64,8 @@ determinant of the straightened graph frame of `Ψ`, and so does not vanish iden
 (`TauCeti.exists_mem_Ioo_isUnit_det_add_one_sub_smul`).
 
 To compute the index from `K_c`, the path is sheared. With `N = 1 - (c / 2) J (Ψ - 1)`, the
-shear `Φ = 1 + (Ψ - 1) N⁻¹` (`Matrix.symplecticShear`) is symplectic, its fixed vectors are the
-images under `N` of those of `Ψ`, `(Φ + 1) N = Ψ + 1 - c J (Ψ - 1)`, and `Nᵀ (Φᵀ J - J Φ) N = K_c`.
+shear `Φ = 1 + (Ψ - 1) N⁻¹` (`Matrix.symplecticShear`) is symplectic and has the same fixed
+vectors as `Ψ`. Also `(Φ + 1) N = Ψ + 1 - c J (Ψ - 1)` and `Nᵀ (Φᵀ J - J Φ) N = K_c`.
 For `|c|` small, the shears by `s c / 2`, `s ∈ [0, 1]`, are a homotopy from `Ψ` to `Φ` along which
 the eigenvalue `1` keeps its multiplicity at the endpoints, so `Ψ` and `Φ` have the same index
 (`TauCeti.GLSymplectic.conleyZehnderIndex_eq_of_homotopy_of_finrank_eigenspace_eq`). The path `Φ`
@@ -133,17 +133,17 @@ private theorem isSymm_crossingMatrix (c : R) (Ψ : Matrix (n ⊕ n) (n ⊕ n) R
     (crossingMatrix c Ψ).IsSymm :=
   IsSymm.add (transpose_transpose_mul_J_sub_J_mul Ψ) ((isSymm_transpose_mul_self (Ψ - 1)).smul c)
 
-/-- Where `Ψ + 1 - c • (J * (Ψ - 1))` is invertible, the crossing form of `crossingMatrix c` at `Ψ`
-with derivative `crossingMatrixDeriv c Ψ Ψ'` is isometric to twice the crossing form of `Ψ` with
-derivative `Ψ'`: the two forms live on the same space of fixed vectors of `Ψ`, and there the
-correction `c • (Ψ'ᵀ (Ψ - 1) + (Ψ - 1)ᵀ Ψ')` vanishes. -/
+/-- When `det (Ψ + 1 - c • (J * (Ψ - 1)))` is a non-zero-divisor, the crossing form of
+`crossingMatrix c` at `Ψ` with derivative `crossingMatrixDeriv c Ψ Ψ'` is isometric to twice the
+crossing form of `Ψ` with derivative `Ψ'`. -/
 private noncomputable def crossingFormIsometryEquivSymplectic {Ψ : Matrix (n ⊕ n) (n ⊕ n) R}
-    (hΨ : Ψ ∈ symplecticGroup n R) {c : R} (h : IsUnit (Ψ + 1 - c • (J n R * (Ψ - 1))).det)
+    (hΨ : Ψ ∈ symplecticGroup n R) {c : R}
+    (h : (Ψ + 1 - c • (J n R * (Ψ - 1))).det ∈ nonZeroDivisors R)
     (Ψ' : Matrix (n ⊕ n) (n ⊕ n) R) :
     (crossingForm (crossingMatrix c Ψ) (crossingMatrixDeriv c Ψ Ψ')).IsometryEquiv
       ((2 : R) • crossingForm (Ψ - 1) (-(J n R * Ψ'))) :=
   have hker : LinearMap.ker (crossingMatrix c Ψ).mulVecLin = LinearMap.ker (Ψ - 1).mulVecLin :=
-    ker_mulVecLin_transpose_mul_J_sub_J_mul_add_smul hΨ h.mem_nonZeroDivisors
+    ker_mulVecLin_transpose_mul_J_sub_J_mul_add_smul hΨ h
   ⟨LinearEquiv.ofEq _ _ hker, fun v ↦ by
     have hv : (Ψ - 1) *ᵥ (v : n ⊕ n → R) = 0 := LinearMap.mem_ker.1 (hker.le v.property)
     have hextra : (v : n ⊕ n → R) ⬝ᵥ (Ψ'ᵀ * (Ψ - 1) + (Ψ - 1)ᵀ * Ψ') *ᵥ v = 0 := by
@@ -184,8 +184,7 @@ private theorem exists_path_shear_and_conleyZehnderIndex_eq {A B : GLSymplectic 
   have hinv : Continuous fun p : I × I ↦ (1 - ((p.1 : ℝ) * b) • (J n ℝ * (m p.2 - 1)))⁻¹ :=
     continuous_iff_continuousAt.2 fun p ↦ hNc.continuousAt.matrix_inv (hN p.1 p.2).ne_zero
   let G : I × I → symplecticGroup n ℝ := fun p ↦ ⟨symplecticShear ((p.1 : ℝ) * b) (m p.2),
-    symplecticShear_mem_symplecticGroup (mem_iff_mem_symplecticGroup.1 (γ p.2).property)
-      (hN p.1 p.2)⟩
+    symplecticShear_mem_symplecticGroup (mem_iff_mem_symplecticGroup.1 (γ p.2).property) _⟩
   have hS : Continuous fun p : I × I ↦ symplecticShear ((p.1 : ℝ) * b) (m p.2) := by
     simp only [symplecticShear_def]
     exact continuous_const.add (((hm.comp continuous_snd).sub continuous_const).matrix_mul hinv)
@@ -202,8 +201,8 @@ private theorem exists_path_shear_and_conleyZehnderIndex_eq {A B : GLSymplectic 
   exact conleyZehnderIndex_eq_of_homotopy_of_finrank_eigenspace_eq γ _ F
     (fun t ↦ Subtype.ext (Units.ext (by
       rw [hF, Set.Icc.coe_zero, zero_mul, symplecticShear_zero])))
-    (fun t ↦ rfl) (fun s ↦ by rw [hF, finrank_eigenspace_symplecticShear (hN s 0)])
-    fun s ↦ by rw [hF, finrank_eigenspace_symplecticShear (hN s 1)]
+    (fun t ↦ rfl) (fun s ↦ by rw [hF, eigenspace_symplecticShear (hN s 0)])
+    fun s ↦ by rw [hF, eigenspace_symplecticShear (hN s 1)]
 
 /-- **The Conley–Zehnder index through a complement `c`.** Let `γ` be a path of symplectic
 matrices `Ψ t` such that `Ψ t + 1 - c • (J (Ψ t - 1))` is invertible for every `t`, and such that
@@ -303,7 +302,8 @@ private theorem sigPos_sub_sigNeg_crossingForm_crossingMatrix
         sigNeg (crossingForm (crossingMatrix c Ψ) (crossingMatrixDeriv c Ψ Ψ')) =
       (sigPos (crossingForm (Ψ - 1) (-(J n ℝ * Ψ'))) : ℤ) -
         sigNeg (crossingForm (Ψ - 1) (-(J n ℝ * Ψ'))) := by
-  have e : QuadraticMap.Equivalent _ _ := ⟨crossingFormIsometryEquivSymplectic hΨ h Ψ'⟩
+  have e : QuadraticMap.Equivalent _ _ :=
+    ⟨crossingFormIsometryEquivSymplectic hΨ h.mem_nonZeroDivisors Ψ'⟩
   rw [e.sigPos_eq, e.sigNeg_eq, QuadraticForm.sigPos_smul_of_pos _ two_pos,
     QuadraticForm.sigNeg_smul_of_pos _ two_pos]
 
@@ -314,7 +314,7 @@ private theorem nondegenerate_crossingForm_crossingMatrix
     (h : IsUnit (Ψ + 1 - c • (J n ℝ * (Ψ - 1))).det)
     (hreg : (crossingForm (Ψ - 1) (-(J n ℝ * Ψ'))).Nondegenerate) :
     (crossingForm (crossingMatrix c Ψ) (crossingMatrixDeriv c Ψ Ψ')).Nondegenerate :=
-  (crossingFormIsometryEquivSymplectic hΨ h Ψ').nondegenerate_iff.2
+  (crossingFormIsometryEquivSymplectic hΨ h.mem_nonZeroDivisors Ψ').nondegenerate_iff.2
     ((QuadraticMap.nondegenerate_smul_iff (isUnit_iff_ne_zero.2 two_ne_zero) _).2 hreg)
 
 /-- The matrix `crossingMatrix c (Ψ t)` is continuous where `Ψ` is. -/
@@ -375,18 +375,15 @@ private theorem signature_crossingMatrix_sub_signature {a b : ℝ} (hab : a < b)
     hKsymm hKd hKreg, hcross a (left_mem_Icc.2 hab.le), hcross b (right_mem_Icc.2 hab.le),
     finsum_mem_congr rfl fun t ht ↦ hcross t (Ioo_subset_Icc_self ht)]
 
-/-- **Regular crossings are isolated.** At a regular crossing `t ∈ [0, 1]`, choose `c` with
-`Ψ t + 1 - c • (J (Ψ t - 1))` invertible. Then `Ψ s` does not have the eigenvalue `1` at the
-parameters `s ≠ t` of `[0, 1]` close to `t`: near `t` the crossings of `Ψ` are those of the
-symmetric matrices `crossingMatrix c Ψ`, and regular crossings of a path of symmetric matrices are
-isolated. -/
+/-- A regular crossing at `t` is isolated among the parameters of `[0, 1]` where `Ψ` has a nonzero
+fixed vector. -/
 private theorem eventually_nhdsWithin_Icc_diff_det_sub_one_ne_zero
-    {Ψ Ψ' : ℝ → Matrix (n ⊕ n) (n ⊕ n) ℝ} (hΨc : ContinuousOn Ψ (Icc 0 1))
+    {Ψ Ψ' : ℝ → Matrix (n ⊕ n) (n ⊕ n) ℝ}
     (hmem : ∀ t ∈ Icc (0 : ℝ) 1, Ψ t ∈ symplecticGroup n ℝ) {t : ℝ} (ht : t ∈ Icc (0 : ℝ) 1)
-    {c : ℝ} (hunit : IsUnit (Ψ t + 1 - c • (J n ℝ * (Ψ t - 1))).det)
     (hd : ∀ i j, HasDerivWithinAt (fun r ↦ Ψ r i j) (Ψ' t i j) (Icc 0 1) t)
     (hreg : (crossingForm (Ψ t - 1) (-(J n ℝ * Ψ' t))).Nondegenerate) :
     ∀ᶠ s in 𝓝[Icc 0 1 \ {t}] t, (Ψ s - 1).det ≠ 0 := by
+  obtain ⟨c, -, hunit⟩ := exists_mem_Ioo_isUnit_det_add_one_sub_smul (hmem t ht) one_pos
   -- The crossings of the path of symmetric matrices `crossingMatrix c Ψ` are isolated.
   obtain ⟨V, hV⟩ : ∃ V : ℝ → (n ⊕ n → ℝ) →L[ℝ] (n ⊕ n → ℝ) →L[ℝ] ℝ,
       V = fun s ↦ (crossingMatrix c (Ψ s)).toContinuousLinearMap₂' :=
@@ -406,16 +403,11 @@ private theorem eventually_nhdsWithin_Icc_diff_det_sub_one_ne_zero
   have hK :=
     ContinuousLinearMap.eventually_nhdsWithin_Icc_diff_nondegenerate_of_crossingForm_nondegenerate
       ht (fun s _ ↦ hsymm s) hVd hΓ
-  -- Near `t` in `[0, 1]` the matrix `Ψ + 1 - c • (J (Ψ - 1))` stays invertible, so those are the
-  -- crossings of `Ψ`.
-  have hnear : ∀ᶠ s in 𝓝[Icc 0 1 \ {t}] t, (Ψ s + 1 - c • (J n ℝ * (Ψ s - 1))).det ≠ 0 :=
-    nhdsWithin_mono _ Set.sdiff_subset
-      (((continuous_det_add_one_sub_smul c).comp_continuousOn hΨc t ht).eventually
-        (isOpen_ne.mem_nhds hunit.ne_zero))
-  filter_upwards [hK, hnear, self_mem_nhdsWithin] with s hs hs' hsI
-  rw [hV, nondegenerate_toBilinForm_toContinuousLinearMap₂'_iff_det_ne_zero] at hs
-  exact fun h ↦ hs ((det_transpose_mul_J_sub_J_mul_add_smul_eq_zero_iff (hmem s hsI.1)
-    (mem_nonZeroDivisors_of_ne_zero hs')).2 h)
+  -- A nonzero product forces the second determinant to be nonzero.
+  filter_upwards [hK, self_mem_nhdsWithin] with s hs hsI
+  rw [hV, nondegenerate_toBilinForm_toContinuousLinearMap₂'_iff_det_ne_zero, crossingMatrix,
+    det_transpose_mul_J_sub_J_mul_add_smul (hmem s hsI.1)] at hs
+  exact right_ne_zero_of_mul hs
 
 /-- **Regular crossings are finite in number.** If every crossing `t ∈ [0, 1]` is regular, there
 are finitely many crossings: they form a closed subset of `[0, 1]` whose points are isolated. -/
@@ -433,9 +425,8 @@ private theorem finite_setOf_det_sub_one_eq_zero {Ψ Ψ' : ℝ → Matrix (n ⊕
   refine (isCompact_Icc.of_isClosed_subset hclosed fun t ht ↦ ht.1).finite
     (isDiscrete_iff_nhdsNE.2 fun t ht ↦ ?_)
   rw [inf_principal_eq_bot]
-  obtain ⟨c, -, hc⟩ := exists_mem_Ioo_isUnit_det_add_one_sub_smul (hmem t ht.1) one_pos
-  have h := eventually_nhdsWithin_iff.1 (eventually_nhdsWithin_Icc_diff_det_sub_one_ne_zero hΨc
-    hmem ht.1 hc (hd t ht.1 ht.2) (hreg t ht.1 ht.2))
+  have h := eventually_nhdsWithin_iff.1 (eventually_nhdsWithin_Icc_diff_det_sub_one_ne_zero
+    hmem ht.1 (hd t ht.1 ht.2) (hreg t ht.1 ht.2))
   filter_upwards [nhdsWithin_le_nhds h, self_mem_nhdsWithin] with s hs hne hsC
   exact hs ⟨hsC.1, hne⟩ hsC.2
 
