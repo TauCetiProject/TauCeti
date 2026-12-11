@@ -696,6 +696,18 @@ private theorem coe_mk_smul_stablePsum (c : ℕ → R) :
     rw [coeff_mk, PowerSeries.coeff_mk]
     split_ifs <;> simp [DirectSum.of_smul]
 
+/-- Change of coefficients keeps an element substitutable. -/
+theorem hasSubst_map {S : Type*} [CommRing S] (f : R →+* S) {g : CompletedSymmetricFunction R}
+    (hg : PowerSeries.HasSubst (g : PowerSeries (SymmetricFunction R))) :
+    PowerSeries.HasSubst (map f g : PowerSeries (SymmetricFunction S)) :=
+  GradedRingHom.hasSubst_mapGradedCompletion _ hg
+
+/-- The involution `ω` keeps an element substitutable. -/
+theorem hasSubst_omega {g : CompletedSymmetricFunction R}
+    (hg : PowerSeries.HasSubst (g : PowerSeries (SymmetricFunction R))) :
+    PowerSeries.HasSubst (omega R g : PowerSeries (SymmetricFunction R)) :=
+  GradedRingHom.hasSubst_mapGradedCompletion _ hg
+
 variable [Algebra ℚ R]
 
 /-- **Change of coefficients commutes with the exponential.** -/
@@ -703,24 +715,14 @@ variable [Algebra ℚ R]
 theorem map_exp {S : Type*} [CommRing S] [Algebra ℚ S] (f : R →+* S)
     (g : CompletedSymmetricFunction R)
     (hg : PowerSeries.HasSubst (g : PowerSeries (SymmetricFunction R))) :
-    map f (gradedCompletion.exp g hg) =
-      gradedCompletion.exp (map f g) (by
-        change IsNilpotent (PowerSeries.constantCoeff _)
-        rw [← PowerSeries.coeff_zero_eq_constantCoeff_apply, coeff_map,
-          PowerSeries.coeff_zero_eq_constantCoeff_apply]
-        exact hg.map (SymmetricFunction.map f)) :=
+    map f (gradedCompletion.exp g hg) = gradedCompletion.exp (map f g) (hasSubst_map f hg) :=
   GradedRingHom.mapGradedCompletion_exp _ g hg
 
 /-- **The involution `ω` commutes with the exponential.** -/
 @[simp]
 theorem omega_exp (g : CompletedSymmetricFunction R)
     (hg : PowerSeries.HasSubst (g : PowerSeries (SymmetricFunction R))) :
-    omega R (gradedCompletion.exp g hg) =
-      gradedCompletion.exp (omega R g) (by
-        change IsNilpotent (PowerSeries.constantCoeff _)
-        rw [← PowerSeries.coeff_zero_eq_constantCoeff_apply, coeff_omega,
-          PowerSeries.coeff_zero_eq_constantCoeff_apply]
-        exact hg.map (SymmetricFunction.omega R)) :=
+    omega R (gradedCompletion.exp g hg) = gradedCompletion.exp (omega R g) (hasSubst_omega hg) :=
   GradedRingHom.mapGradedCompletion_exp _ g hg
 
 /-- **`Ω = exp (Σ_(k ≥ 1) pₖ / k)`** in the completion over a `ℚ`-algebra. -/

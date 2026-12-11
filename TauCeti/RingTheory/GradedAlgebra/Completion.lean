@@ -364,24 +364,31 @@ theorem mapGradedCompletion_toGradedCompletion [GradedAlgebra 𝒜] [GradedAlgeb
 section Exp
 
 variable {R S A B : Type*} [CommRing R] [CommRing S] [CommRing A] [CommRing B] [Algebra R A]
-  [Algebra S B] [Algebra ℚ R] [Algebra ℚ S] {𝒜 : ℕ → Submodule R A} {ℬ : ℕ → Submodule S B}
+  [Algebra S B] {𝒜 : ℕ → Submodule R A} {ℬ : ℕ → Submodule S B}
   [SetLike.GradedMonoid 𝒜] [SetLike.GradedMonoid ℬ]
+
+/-- The map of completions keeps an element substitutable. -/
+theorem hasSubst_mapGradedCompletion (f : 𝒜 →+*ᵍ ℬ) {g : gradedCompletion 𝒜}
+    (hg : HasSubst (g : A⟦X⟧)) : HasSubst (f.mapGradedCompletion g : B⟦X⟧) := by
+  rw [coe_mapGradedCompletion_apply]
+  exact hg.map (f : A →+* B)
+
+variable [Algebra ℚ R] [Algebra ℚ S]
 
 /-- **The map of completions commutes with the exponential.** -/
 @[simp]
 theorem mapGradedCompletion_exp (f : 𝒜 →+*ᵍ ℬ) (g : gradedCompletion 𝒜)
     (hg : HasSubst (g : A⟦X⟧)) :
     f.mapGradedCompletion (gradedCompletion.exp g hg) =
-      gradedCompletion.exp (f.mapGradedCompletion g)
-        (by rw [coe_mapGradedCompletion_apply]; exact hg.map (f : A →+* B)) :=
+      gradedCompletion.exp (f.mapGradedCompletion g) (hasSubst_mapGradedCompletion f hg) :=
   Subtype.ext <| by
     let : Algebra ℚ B := ((algebraMap S B).comp (algebraMap ℚ S)).toAlgebra
-    change map (f : A →+* B) ((PowerSeries.exp R).subst (g : A⟦X⟧)) =
-      (PowerSeries.exp S).subst (map (f : A →+* B) (g : A⟦X⟧))
-    rw [← subst_map_algebraMap hg,
+    rw [coe_mapGradedCompletion_apply, gradedCompletion.coe_exp, gradedCompletion.coe_exp,
+      coe_mapGradedCompletion_apply, ← subst_map_algebraMap hg,
       ← subst_map_algebraMap (a := map (f : A →+* B) (g : A⟦X⟧)) (hg.map (f : A →+* B))]
     refine (PowerSeries.map_subst hg _).trans ?_
     rw [← RingHom.comp_apply, ← map_comp, map_exp, map_exp]
+    -- `map_subst` writes the map of `g` as `MvPowerSeries.map`, which is `PowerSeries.map`.
     rfl
 
 end Exp
