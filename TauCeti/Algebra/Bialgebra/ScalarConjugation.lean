@@ -47,6 +47,13 @@ noncomputable def scalarConj (σ : K ≃ₐ[k] K) (f : K ⊗[k] A →ₐc[K] K �
         coe_toAlgHom, coe_toLinearMap, TensorProduct.map_tmul, semilinearMap_apply]
     | add x y hx hy => simp only [TensorProduct.tmul_add, map_add, hx, hy])
 
+/-- Scalar conjugation commutes with forgetting to algebra homomorphisms. -/
+@[simp]
+theorem scalarConj_toAlgHom (σ : K ≃ₐ[k] K) (f : K ⊗[k] A →ₐc[K] K ⊗[k] B) :
+    (f.scalarConj σ).toAlgHom = f.toAlgHom.scalarConj σ := by
+  unfold scalarConj
+  rfl
+
 /-- Scalar conjugation applies the inverse automorphism on the input and the automorphism
 on the output. -/
 theorem scalarConj_apply (σ : K ≃ₐ[k] K) (f : K ⊗[k] A →ₐc[K] K ⊗[k] B) (x : K ⊗[k] A) :

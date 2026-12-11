@@ -62,24 +62,27 @@ noncomputable instance instTopologicalSpaceGeometricCharacterGroup :
 instance instDiscreteTopologyGeometricCharacterGroup :
     DiscreteTopology (geometricCharacterGroup H) := ⟨rfl⟩
 
+private theorem isOpen_comap_toAlgEquiv_tensorStabilizer {A : Type v} [AddCommMonoid A]
+    [Module k A] (x : AlgebraicClosure k ⊗[k] A) :
+    IsOpen ((MulAction.stabilizer (AlgebraicClosure k ≃ₐ[k] AlgebraicClosure k) x).comap
+      Field.absoluteGaloisGroup.toAlgEquiv.toMonoidHom : Set (Field.absoluteGaloisGroup k)) := by
+  -- The absolute Galois group inherits the Krull topology of these automorphisms.
+  have hcont : Continuous (Field.absoluteGaloisGroup.toAlgEquiv (k := k)) := continuous_id
+  exact (ScalarAut.stabilizer_isOpen_of_isIntegral x).preimage hcont
+
 /-- The stabilizer of every group-like element after scalar extension is open. -/
 theorem stabilizer_groupLike_isOpen {A : Type v} [Semiring A] [Bialgebra k A]
     (x : _root_.GroupLike (AlgebraicClosure k) (AlgebraicClosure k ⊗[k] A)) :
     IsOpen (MulAction.stabilizer (Field.absoluteGaloisGroup k) x :
       Set (Field.absoluteGaloisGroup k)) := by
   apply Subgroup.isOpen_mono
-    (H₁ := MulAction.stabilizer (Field.absoluteGaloisGroup k) x.val)
-    (H₂ := MulAction.stabilizer (Field.absoluteGaloisGroup k) x)
-    ?_ (by
-      -- The wrapper's topology and scalar action are those of the underlying automorphisms.
-      exact ScalarAut.stabilizer_isOpen_of_isIntegral x.val)
+    ?_ (isOpen_comap_toAlgEquiv_tensorStabilizer x.val)
   intro σ hσ
-  rw [MulAction.mem_stabilizer_iff] at hσ ⊢
+  rw [Subgroup.mem_comap, MulEquiv.coe_toMonoidHom, MulAction.mem_stabilizer_iff] at hσ
+  rw [MulAction.mem_stabilizer_iff]
   apply _root_.GroupLike.val_injective
-  rw [val_smul]
-  -- `val_smul` exposes the algebra equivalence underlying the opaque Galois wrapper.
-  change (show AlgebraicClosure k ≃ₐ[k] AlgebraicClosure k from σ) • x.val = x.val at hσ
-  exact hσ
+  rw [← Field.absoluteGaloisGroup.toAlgEquiv.symm_apply_apply σ,
+    AlgEquiv.absoluteGaloisGroup_toAlgEquiv_symm_smul_groupLike, ScalarAut.val_smul, hσ]
 
 /-- The absolute-Galois action on scalar-extended group-like elements is continuous whenever
 they carry the discrete topology. -/

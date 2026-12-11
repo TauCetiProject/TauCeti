@@ -103,18 +103,23 @@ private theorem scalarConjClass_ofHom (σ : K ≃ₐ[k] K) (μ : baseChange (K :
     scalarConjClass σ (ofHom μ) = ofHom (scalarConjCocharacter σ μ) := by
   rw [ofHom_eq_mk μ, scalarConjClass, Quotient.lift_mk]
 
--- The action laws reduce the structure field to the private quotient action.
+private theorem scalarConjClass_one (X : CocharacterClass (baseChange (K := K) H)) :
+    scalarConjClass 1 X = X :=
+  CocharacterClass.induction_on X fun μ ↦ by
+    rw [scalarConjClass_ofHom, scalarConjCocharacter_one]
+
+private theorem scalarConjClass_mul (σ τ : K ≃ₐ[k] K)
+    (X : CocharacterClass (baseChange (K := K) H)) :
+    scalarConjClass (σ * τ) X = scalarConjClass σ (scalarConjClass τ X) :=
+  CocharacterClass.induction_on X fun μ ↦ by
+    simp only [scalarConjClass_ofHom, scalarConjCocharacter_mul]
+
 /-- Scalar-ring automorphisms act on classes by transporting their cocharacters. -/
 @[no_expose] noncomputable instance instMulActionScalarAut : MulAction (K ≃ₐ[k] K)
     (CocharacterClass (baseChange (K := K) H)) where
   smul := scalarConjClass
-  one_smul X := CocharacterClass.induction_on X fun μ ↦ by
-    change scalarConjClass 1 (ofHom μ) = ofHom μ
-    rw [scalarConjClass_ofHom, scalarConjCocharacter_one]
-  mul_smul σ τ X := CocharacterClass.induction_on X fun μ ↦ by
-    change scalarConjClass (σ * τ) (ofHom μ) = scalarConjClass σ (scalarConjClass τ (ofHom μ))
-    rw [scalarConjClass_ofHom, scalarConjClass_ofHom, scalarConjClass_ofHom,
-      scalarConjCocharacter_mul]
+  one_smul := scalarConjClass_one
+  mul_smul := scalarConjClass_mul
 
 /-- The action on a class represented by a cocharacter is represented by its scalar conjugate. -/
 @[simp]
