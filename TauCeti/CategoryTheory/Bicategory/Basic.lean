@@ -344,6 +344,27 @@ theorem cast_comp_of_heq {C : Type*} [Bicategory C] {a₁ a₂ b₁ b₂ : C}
     cast h₃ (α' ≫ β') = cast h₁ α' ≫ cast h₂ β' := by
   subst ha hb; cases hf; cases hg; cases hk; rfl
 
+/-- Composition of `1`-morphisms respects heterogeneous equality of their boundaries
+and factors. This applies without strict associativity of the bicategory. -/
+theorem comp_heq {C : Type*} [Bicategory C] {X Y Z X' Y' Z' : C}
+    {f : X ⟶ Y} {g : Y ⟶ Z} {f' : X' ⟶ Y'} {g' : Y' ⟶ Z'}
+    (hX : X = X') (hY : Y = Y') (hZ : Z = Z')
+    (hf : HEq f f') (hg : HEq g g') : HEq (f ≫ g) (f' ≫ g') := by
+  subst hX hY hZ
+  cases eq_of_heq hf
+  cases eq_of_heq hg
+  rfl
+
+/-- Flanking isomorphisms with unitors respects heterogeneous equality at either endpoint. -/
+theorem rightUnitor_trans_iso_trans_leftUnitor_symm_congr_heq
+    {C : Type*} [Bicategory C] {a b : C} {S₁ S₂ T₁ T₂ : a ⟶ b}
+    (hS : S₁ = S₂) (hT : T₁ = T₂) {σ₁ : S₁ ≅ T₁} {σ₂ : S₂ ≅ T₂}
+    (hσ : HEq σ₁ σ₂) :
+    HEq (ρ_ S₁ ≪≫ σ₁ ≪≫ (λ_ T₁).symm) (ρ_ S₂ ≪≫ σ₂ ≪≫ (λ_ T₂).symm) := by
+  subst hS hT
+  cases eq_of_heq hσ
+  rfl
+
 end CategoryTheory.Bicategory
 
 namespace CategoryTheory.Iso

@@ -9,6 +9,7 @@ public import TauCeti.LinearAlgebra.IntegralLattice.Isometry.ModTwo
 public import TauCeti.LinearAlgebra.IntegralLattice.Rank24.Leech.MinimalVectors
 public import TauCeti.LinearAlgebra.IntegralLattice.Rank24.Leech.ModTwo
 public import TauCeti.LinearAlgebra.QuadraticForm.Arf.Classification
+import TauCeti.LinearAlgebra.IntegralLattice.Rank24.Leech.NormEightVectors.Count
 
 /-!
 # The Leech lattice modulo two as a quadratic space
@@ -30,7 +31,11 @@ vanishes (`QuadraticMap.arf_eq_zero_iff_exists_isTotallyIsotropic_two_mul_finran
 Consequently `Q₂` vanishes at `2 ^ 23 + 2 ^ 11 = 8390656` classes and is `1` at the other
 `2 ^ 23 - 2 ^ 11 = 8386560`. The zero class, the `98280` classes of the minimal vectors and the
 classes of the vectors of norm `8` are pairwise distinct zeros of `Q₂`, so at most
-`8390656 - 1 - 98280 = 8292375` classes contain a vector of norm `8`.
+`8390656 - 1 - 98280 = 8292375` classes contain a vector of norm `8`. On the other hand the
+minimum of `Λ` is `4`, so a class contains at most `48` vectors of norm `8`, pairwise opposite or
+orthogonal (`TauCeti.IntegralLattice.ncard_vectorsOfNorm_le_mul_ncard_normClassesModTwo`), and
+there are `398034000 = 48 · 8292375` such vectors. So exactly `8292375` classes contain a vector
+of norm `8`.
 
 The quadratic space `Λ / 2Λ` is the one on which the first Conway group acts, and the squaring map
 of the extraspecial group `2 ^ (1 + 24)` in the centralizer of an involution of the Monster is
@@ -46,7 +51,7 @@ of the extraspecial group `2 ^ (1 + 24)` in the centralizer of an involution of 
 * `TauCeti.natCard_subtype_reduceModTwo_quadraticForm_leechLattice_apply_eq_zero` and
   `TauCeti.natCard_subtype_reduceModTwo_quadraticForm_leechLattice_apply_eq_one`: it vanishes at
   `8390656` classes and takes the value `1` at `8386560`.
-* `TauCeti.ncard_normClassesModTwo_eight_leechLattice_le`: at most `8292375` classes of `Λ / 2Λ`
+* `TauCeti.ncard_normClassesModTwo_eight_leechLattice`: exactly `8292375` classes of `Λ / 2Λ`
   contain a vector of norm `8`.
 
 ## References
@@ -249,7 +254,7 @@ theorem natCard_subtype_reduceModTwo_quadraticForm_leechLattice_apply_eq_one :
 /-- **At most `8292375` classes of `Λ / 2Λ` contain a vector of norm `8`.** These classes, the
 `98280` classes of the minimal vectors and the zero class are pairwise distinct, and the quadratic
 form `B(x, x) / 2` modulo two vanishes at all of them, which it does at `8390656` classes. -/
-theorem ncard_normClassesModTwo_eight_leechLattice_le :
+private theorem ncard_normClassesModTwo_eight_leechLattice_le :
     (leechLattice.normClassesModTwo 8).ncard ≤ 8292375 := by
   have hzero : (0 : QuotSMulTop (2 : ℤ) leechLattice) ∈ leechLattice.normClassesModTwo 0 :=
     leechLattice.mk_mem_normClassesModTwo (x := 0) (mem_vectorsOfNorm.mpr (by simp))
@@ -273,6 +278,19 @@ theorem ncard_normClassesModTwo_eight_leechLattice_le :
   rw [Set.ncard_insert_of_notMem h0, Set.ncard_union_eq
       (disjoint_normClassesModTwo_leechLattice (by norm_num) (by norm_num)),
     ncard_normClassesModTwo_four_leechLattice, hcard] at hle
+  omega
+
+/-- **Exactly `8292375` classes of `Λ / 2Λ` contain a vector of norm `8`.** The Leech lattice `Λ`
+has `398034000` vectors of norm `8`, and a class modulo `2Λ` contains at most `48` of them,
+because `Λ` has rank `24` and minimum `4`; so they represent at least `398034000 / 48 = 8292375`
+classes. Counting the zeros of the quadratic form `B(x, x) / 2` modulo two shows that there are
+no more. -/
+theorem ncard_normClassesModTwo_eight_leechLattice :
+    (leechLattice.normClassesModTwo 8).ncard = 8292375 := by
+  have h := leechLattice.ncard_vectorsOfNorm_le_mul_ncard_normClassesModTwo (n := 8) (by norm_num)
+    fun z hz ↦ by linarith [four_le_norm_leechLattice z.property fun h0 ↦ hz (Subtype.ext h0)]
+  rw [ncard_vectorsOfNorm_eight_leechLattice, finrank_leechLattice] at h
+  have h' := ncard_normClassesModTwo_eight_leechLattice_le
   omega
 
 end TauCeti

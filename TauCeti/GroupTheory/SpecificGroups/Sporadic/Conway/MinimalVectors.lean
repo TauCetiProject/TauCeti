@@ -82,12 +82,8 @@ private theorem sextetIsometry_mul_coordPermHom_inv_apply_zero
     (sextetIsometry isSextet_standardSextet 0 * coordPermHom σ⁻¹) x 0 =
       (-x ((σ : Equiv.Perm (Fin 24)) 0) + x ((σ : Equiv.Perm (Fin 24)) 1) +
         x ((σ : Equiv.Perm (Fin 24)) 2) + x ((σ : Equiv.Perm (Fin 24)) 3)) / 2 := by
-  have h0 : standardSextet 0 = 0 := by
-    rw [standardSextet_def]
-    decide
-  rw [Isometry.mul_apply, sextetIsometry_standardSextet_apply_of_eq_zero h0]
+  rw [Isometry.mul_apply, sextetIsometry_standardSextet_apply_zero]
   simp only [coordPermHom_apply, InvMemClass.coe_inv, Equiv.Perm.inv_def, Equiv.symm_symm]
-  ring
 
 /-! ### The three shapes of minimal vectors -/
 
@@ -158,18 +154,12 @@ private theorem exists_apply_zero_eq_odd_div_two {K : Subgroup Co0}
     have hq₃ : q ≠ p₃ := fun h ↦ hp₃ (h ▸ hq)
     intro i i' h
     fin_cases i <;> fin_cases i' <;> simp_all
-  have : IsMultiplyPretransitive (AdditiveCode.permutationAut BinaryGolay.code.toAddSubgroup)
-      (Fin 24) 4 := isMultiplyPretransitive_of_le (n := 5) (by norm_num) (by simp)
-  obtain ⟨σ, hσ⟩ := exists_smul_eq (AdditiveCode.permutationAut BinaryGolay.code.toAddSubgroup)
-    (⟨![0, 1, 2, 3], by decide⟩ : Fin 4 ↪ Fin 24) ⟨![q, p₁, p₂, p₃], hinj⟩
-  have hσi : ∀ i : Fin 4, (σ : Equiv.Perm (Fin 24)) (![0, 1, 2, 3] i) = ![q, p₁, p₂, p₃] i := by
-    intro i
-    have h := DFunLike.congr_fun hσ i
-    rwa [smul_apply, Subgroup.smul_def, Equiv.Perm.smul_def] at h
-  have h0 : (σ : Equiv.Perm (Fin 24)) 0 = q := hσi 0
-  have h1 : (σ : Equiv.Perm (Fin 24)) 1 = p₁ := hσi 1
-  have h2 : (σ : Equiv.Perm (Fin 24)) 2 = p₂ := hσi 2
-  have h3 : (σ : Equiv.Perm (Fin 24)) 3 = p₃ := hσi 3
+  obtain ⟨σ, hσ⟩ := exists_permutationAut_apply_eq (n := 4) (by norm_num)
+    ⟨![0, 1, 2, 3], by decide⟩ ⟨![q, p₁, p₂, p₃], hinj⟩
+  have h0 : (σ : Equiv.Perm (Fin 24)) 0 = q := hσ 0
+  have h1 : (σ : Equiv.Perm (Fin 24)) 1 = p₁ := hσ 1
+  have h2 : (σ : Equiv.Perm (Fin 24)) 2 = p₂ := hσ 2
+  have h3 : (σ : Equiv.Perm (Fin 24)) 3 = p₃ := hσ 3
   refine ⟨_, K.mul_mem hξ (hN (coordPermHom_mem_monomialSubgroup σ⁻¹)),
     (1 - 2 * (d p₁).val) + (1 - 2 * (d p₂).val) + (1 - 2 * (d p₃).val),
     ⟨1 - (d p₁).val - (d p₂).val - (d p₃).val, by ring⟩, ?_⟩
@@ -188,11 +178,10 @@ private theorem exists_apply_zero_eq_units {K : Subgroup Co0}
     ∃ g ∈ K, ∃ s : ℤˣ, g (fun i ↦ (a i : ℚ) / 2) 0 = ((2 * (s : ℤ) : ℤ) : ℚ) / 2 := by
   obtain ⟨i, j, hij, s, t, rfl⟩ := mem_leechPairVectors.mp ha
   -- A Golay automorphism `σ` with `σ 0 = i` and `σ 4 = j`.
-  have : IsMultiplyPretransitive (AdditiveCode.permutationAut BinaryGolay.code.toAddSubgroup)
-      (Fin 24) 2 := isMultiplyPretransitive_of_le (n := 5) (by norm_num) (by simp)
-  obtain ⟨σ, hσ0, hσ4⟩ := is_two_pretransitive_iff.mp this
-    (show (0 : Fin 24) ≠ 4 by decide) hij.ne
-  rw [Subgroup.smul_def, Equiv.Perm.smul_def] at hσ0 hσ4
+  obtain ⟨σ, hσ⟩ := exists_permutationAut_apply_eq (n := 2) (by norm_num)
+    ⟨![0, 4], by decide⟩ ⟨![i, j], List.nodup_ofFn.mp (by simpa using hij.ne)⟩
+  have hσ0 : (σ : Equiv.Perm (Fin 24)) 0 = i := hσ 0
+  have hσ4 : (σ : Equiv.Perm (Fin 24)) 4 = j := hσ 1
   have hne : ∀ k : Fin 24, k ≠ 0 → k ≠ 4 →
       (σ : Equiv.Perm (Fin 24)) k ≠ i ∧ (σ : Equiv.Perm (Fin 24)) k ≠ j := fun k hk0 hk4 ↦
     ⟨fun h ↦ hk0 ((σ : Equiv.Perm (Fin 24)).injective (h.trans hσ0.symm)),
