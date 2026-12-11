@@ -34,6 +34,8 @@ of a module be read off from the finite sets of maps into simple modules.
   `R ⧸ I` is a semisimple ring.
 * `TauCeti.isSemisimpleModule_quotient_jacobson_smul_top`: the radical quotient of any module over
   a semiprimary ring is a semisimple module.
+* `TauCeti.jacobson_eq_jacobson_smul_top`: over a semilocal ring, the module Jacobson radical
+  is the product of the ring Jacobson radical with the module.
 * `TauCeti.radicalPower_eq_jacobson_pow_smul_top`: over a semilocal ring the module radical
   filtration is given by powers of the ring Jacobson radical.
 * `TauCeti.IsSimpleModule.finite_of_finite_quotient_jacobson`: a simple module over a ring with
@@ -64,21 +66,30 @@ theorem isSemisimpleModule_quotient_jacobson_smul_top (M : Type v) [AddCommGroup
     IsSemisimpleModule R (M ⧸ Ring.jacobson R • (⊤ : Submodule R M)) :=
   isSemisimpleModule_quotient_smul_top R (Ring.jacobson R) M
 
+/-- If the quotient by the ring Jacobson radical is semisimple, the module Jacobson radical
+is the product of the ring Jacobson radical with the module. -/
+theorem jacobson_eq_jacobson_smul_top (M : Type v) [AddCommGroup M] [Module R M]
+    [IsSemisimpleRing (R ⧸ Ring.jacobson R)] :
+    Module.jacobson R M = Ring.jacobson R • (⊤ : Submodule R M) := by
+  let := isSemisimpleModule_quotient_smul_top R (Ring.jacobson R) M
+  exact le_antisymm (Module.jacobson_le_of_eq_bot (IsSemisimpleModule.jacobson_eq_bot R _))
+    (Ring.jacobson_smul_top_le R M)
+
+private theorem map_jacobson_subtype {M : Type v} [AddCommGroup M] [Module R M]
+    [IsSemisimpleRing (R ⧸ Ring.jacobson R)] (U : Submodule R M) :
+    (Module.jacobson R U).map U.subtype = Ring.jacobson R • U := by
+  rw [jacobson_eq_jacobson_smul_top, Submodule.map_smul'', Submodule.map_top,
+    Submodule.range_subtype]
+
 /-- If the quotient by the ring Jacobson radical is semisimple, as for a semiprimary ring,
 iterating the module radical agrees with multiplication by powers of the ring radical. -/
 theorem radicalPower_eq_jacobson_pow_smul_top (M : Type v) [AddCommGroup M] [Module R M]
     [IsSemisimpleRing (R ⧸ Ring.jacobson R)] (n : ℕ) :
     radicalPower R M n = (Ring.jacobson R) ^ n • (⊤ : Submodule R M) := by
-  have hrad (N : Type v) [AddCommGroup N] [Module R N] :
-      Module.jacobson R N = Ring.jacobson R • (⊤ : Submodule R N) := by
-    let := isSemisimpleModule_quotient_smul_top R (Ring.jacobson R) N
-    exact le_antisymm (Module.jacobson_le_of_eq_bot (IsSemisimpleModule.jacobson_eq_bot R _))
-      (Ring.jacobson_smul_top_le R N)
   induction n with
   | zero => rw [radicalPower_zero, Submodule.pow_zero, Ideal.one_eq_top, Submodule.top_smul]
   | succ n ih =>
-    rw [radicalPower_succ, hrad, Submodule.map_smul'', Submodule.map_top,
-      Submodule.range_subtype, ih, Ideal.IsTwoSided.pow_succ, Submodule.mul_smul]
+    rw [radicalPower_succ, map_jacobson_subtype, ih, Ideal.IsTwoSided.pow_succ, Submodule.mul_smul]
 
 variable {R}
 

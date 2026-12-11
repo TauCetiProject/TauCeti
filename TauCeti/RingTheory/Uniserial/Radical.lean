@@ -45,26 +45,37 @@ variable {n : ℕ} [hchain : Std.Total (α := Submodule R (radicalPower R M n)) 
 include hchain hco
 
 /-- A nonzero uniserial radical term with a coatomic submodule lattice has simple quotient by
-its successor. Finite length of the term suffices for coatomicity. -/
+its Jacobson radical. Finite length of the term suffices for coatomicity. -/
 theorem isSimpleModule_radicalPower_layer (hn : radicalPower R M n ≠ ⊥) :
-    IsSimpleModule R (radicalPower R M n ⧸
-      (radicalPower R M (n + 1)).comap (radicalPower R M n).subtype) := by
+    IsSimpleModule R (radicalPower R M n ⧸ Module.jacobson R (radicalPower R M n)) := by
   let := Submodule.nontrivial_iff_ne_bot.mpr hn
-  rw [comap_radicalPower_succ]
   exact isSimpleModule_quotient_jacobson_of_total R _
 
 /-- A nonzero uniserial radical term with a coatomic submodule lattice covers its successor.
 Finite length of the term suffices for coatomicity. -/
 theorem radicalPower_succ_covBy (hn : radicalPower R M n ≠ ⊥) :
-    radicalPower R M (n + 1) ⋖ radicalPower R M n :=
-  (covBy_iff_quot_is_simple (radicalPower_succ_le R M n)).mpr
-    (isSimpleModule_radicalPower_layer R M hn)
+    radicalPower R M (n + 1) ⋖ radicalPower R M n := by
+  rw [covBy_iff_quot_is_simple (radicalPower_succ_le R M n), comap_radicalPower_succ]
+  exact isSimpleModule_radicalPower_layer R M hn
 
 end Layers
 
 variable [hchain : Std.Total (α := Submodule R M) (· ≤ ·)]
 
 include hchain
+
+/-- In a uniserial module, the lengths compare in the same order as the submodules when at
+least one of the two lengths is finite. -/
+theorem submodule_le_iff_length_le_of_total
+    {U V : Submodule R M} (hfin : Module.length R U ≠ ⊤ ∨ Module.length R V ≠ ⊤) :
+    U ≤ V ↔ Module.length R U ≤ Module.length R V := by
+  simp only [Module.length_submodule] at hfin ⊢
+  refine ⟨fun h ↦ Order.height_mono h, fun h ↦ ?_⟩
+  by_contra hUV
+  have hVU := (total_of (· ≤ ·) U V).resolve_left hUV
+  have hV := hfin.elim (fun hU ↦ (Order.height_mono hVU).trans_lt hU.lt_top)
+    (fun hV ↦ hV.lt_top)
+  exact h.not_gt (Order.height_strictMono (lt_of_le_not_ge hVU hUV) hV)
 
 /-- A saturated finite series ending at the whole uniserial module follows the radical
 filtration back from the top. The starting term and the module length are unrestricted. -/
@@ -92,10 +103,11 @@ quotient. The ambient uniserial module may have infinite length. -/
     s.map ⟨Submodule.comap U.mkQ, Submodule.comap_covBy_of_surjective U.mkQ_surjective⟩
   have ht₀ : t.head = U := by simp [t, hs₀]
   have ht₁ : t.last = ⊤ := by simp [t, hs₁]
-  have hd := congrArg ENat.toNat (Module.length_compositionSeries s hs₀ hs₁)
-  rw [ENat.toNat_natCast] at hd
-  simpa only [RelSeries.apply_zero, ht₀, Fin.val_rev_zero, Nat.pred_succ, t, RelSeries.map_length,
-    hd] using (compositionSeries_apply_eq_radicalPower R M t ht₁ 0).symm
+  have ht : t.length = (Module.length R (M ⧸ U)).toNat := by
+    simpa only [t, RelSeries.map_length, ENat.toNat_natCast] using
+      congrArg ENat.toNat (Module.length_compositionSeries s hs₀ hs₁)
+  simpa only [RelSeries.apply_zero, ht₀, Fin.val_rev_zero, Nat.pred_succ, ht] using
+    (compositionSeries_apply_eq_radicalPower R M t ht₁ 0).symm
 
 section Ranked
 
@@ -116,14 +128,12 @@ theorem length_radicalPower (n : ℕ) :
     · let U := radicalPower R M n
       let J := Module.jacobson R U
       let := U.submodule_le_total_of_total
-      have h := J.mkQ.length_eq_length_ker_add_length_range
-      rw [Submodule.ker_mkQ, Submodule.range_mkQ, Module.length_top] at h
       have hsimple := Module.length_eq_one_iff.mpr (isSimpleModule_radicalPower_layer R M hn)
-      rw [comap_radicalPower_succ] at hsimple
       have e := J.equivMapOfInjective U.subtype U.subtype_injective
       have hstep : Module.length R U = Module.length R (radicalPower R M (n + 1)) + 1 := by
         rw [radicalPower_succ]
-        exact h.trans (congrArg₂ (· + ·) e.length_eq hsimple)
+        exact (length_eq_length_submodule_add_length_quotient J).trans
+          (congrArg₂ (· + ·) e.length_eq hsimple)
       exact ((ENat.addLECancellable_of_ne_top ENat.one_ne_top).tsub_eq_of_eq_add hstep).symm
 
 /-- A radical power vanishes exactly when its index reaches the ambient length. -/
@@ -149,7 +159,8 @@ theorem length_quotient_radicalPower (n : ℕ) :
       have hsucc := ENat.natCast_add_one_le_iff.mpr hlength
       have hsimple := Module.length_eq_one_iff.mpr (isSimpleModule_radicalPower_layer R M hn)
       rw [length_quotient_eq_length_quotient_comap_subtype_add (radicalPower_succ_le R M n),
-        hsimple, ih, Nat.cast_succ, min_eq_left hlength.le, min_eq_left hsucc, add_comm]
+        comap_radicalPower_succ, hsimple, ih, Nat.cast_succ, min_eq_left hlength.le,
+        min_eq_left hsucc, add_comm]
 
 /-- Cap both indices at the ambient length, then subtract the capped `i` from the capped
 `j` using truncated subtraction. Reversed indices give a subquotient of length zero. -/

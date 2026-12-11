@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Order.Radical
-public import TauCeti.RingTheory.Jacobson.Module.Filtration
+public import Mathlib.RingTheory.Jacobson.Radical
 
 /-!
 # The radical of a module is the radical of its submodule lattice

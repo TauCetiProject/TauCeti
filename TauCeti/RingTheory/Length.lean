@@ -219,29 +219,20 @@ section Ring
 
 variable {A M : Type*} [Ring A] [AddCommGroup M] [Module A M]
 
+/-- The length of a module is the sum of the lengths of a submodule and its quotient. -/
+theorem length_eq_length_submodule_add_length_quotient (U : Submodule A M) :
+    Module.length A M = Module.length A U + Module.length A (M ⧸ U) :=
+  Module.length_eq_add_of_exact U.subtype U.mkQ U.injective_subtype U.mkQ_surjective
+    (LinearMap.exact_subtype_mkQ U)
+
 variable (R M : Type*) [Ring R] [AddCommGroup M] [Module R M] in
 /-- The natural-number lengths of a submodule and its quotient add to the length
 of a finite-length module. -/
 theorem length_toNat_add_quotient [IsNoetherian R M] [IsArtinian R M] (U : Submodule R M) :
     (Module.length R M).toNat =
       (Module.length R U).toNat + (Module.length R (M ⧸ U)).toNat := by
-  have h := U.mkQ.length_eq_length_ker_add_length_range
-  rw [Submodule.ker_mkQ, Submodule.range_mkQ, Module.length_top] at h
-  rw [h, ENat.toNat_add Module.length_ne_top Module.length_ne_top]
-
-variable (R M : Type*) [Ring R] [AddCommGroup M] [Module R M] in
-/-- In a uniserial module, the lengths compare in the same order as the submodules when at
-least one of the two lengths is finite. -/
-theorem submodule_le_iff_length_le_of_total [Std.Total (α := Submodule R M) (· ≤ ·)]
-    {U V : Submodule R M} (hfin : Module.length R U ≠ ⊤ ∨ Module.length R V ≠ ⊤) :
-    U ≤ V ↔ Module.length R U ≤ Module.length R V := by
-  simp only [Module.length_submodule] at hfin ⊢
-  refine ⟨fun h ↦ Order.height_mono h, fun h ↦ ?_⟩
-  by_contra hUV
-  have hVU := (total_of (· ≤ ·) U V).resolve_left hUV
-  have hV := hfin.elim (fun hU ↦ (Order.height_mono hVU).trans_lt hU.lt_top)
-    (fun hV ↦ hV.lt_top)
-  exact h.not_gt (Order.height_strictMono (lt_of_le_not_ge hVU hUV) hV)
+  rw [length_eq_length_submodule_add_length_quotient U,
+    ENat.toNat_add Module.length_ne_top Module.length_ne_top]
 
 /-- Quotienting by a larger submodule cannot increase length. -/
 theorem length_quotient_anti {P Q : Submodule A M} (h : P ≤ Q) :

@@ -16,6 +16,11 @@ into the ambient module. The construction works for modules over arbitrary rings
 ## Main definition
 
 * `TauCeti.radicalPower`: the iterated module Jacobson radical in the ambient module.
+
+## Main result
+
+* `LinearMap.map_radicalPower_le`: semilinear maps over a surjective scalar homomorphism
+  preserve the filtration.
 -/
 
 public section
@@ -80,3 +85,26 @@ theorem radicalPower_antitone : Antitone (radicalPower R M) :=
   exact Module.map_jacobson_of_bijective Submodule.topEquiv.bijective
 
 end TauCeti
+
+namespace LinearMap
+
+open TauCeti
+
+variable {R S M N : Type*} [Ring R] [Ring S] [AddCommGroup M] [AddCommGroup N]
+  [Module R M] [Module S N] {σ : R →+* S} [RingHomSurjective σ]
+
+/-- A semilinear map over a surjective scalar homomorphism preserves the radical filtration. -/
+theorem map_radicalPower_le (f : M →ₛₗ[σ] N) (n : ℕ) :
+    (radicalPower R M n).map f ≤ radicalPower S N n := by
+  induction n with
+  | zero =>
+    rw [radicalPower_zero]
+    exact le_top
+  | succ n ih =>
+    let g := (Submodule.inclusion ih).comp (f.submoduleMap (radicalPower R M n))
+    rw [radicalPower_succ, radicalPower_succ, ← Submodule.map_comp]
+    change (Module.jacobson R _).map ((radicalPower S N n).subtype.comp g) ≤ _
+    rw [Submodule.map_comp]
+    exact Submodule.map_mono (Module.map_jacobson_le g)
+
+end LinearMap
