@@ -52,8 +52,10 @@ These are used to count the principal minors of an adjacency matrix.
 * `SimpleGraph.cliqueNum_congr`, `SimpleGraph.indepNum_congr`: isomorphic graphs have the same
   clique number and the same independence number.
 * `SimpleGraph.indepNum_pos`: a nonempty finite graph has positive independence number.
-* `SimpleGraph.Copy.cliqueNum_le`: a copy of a graph in a finite graph does not lower the clique
-  number.
+* `SimpleGraph.Hom.injOn_of_isClique`, `SimpleGraph.Hom.isClique_image`: a graph homomorphism is
+  injective on each clique and maps it to a clique.
+* `SimpleGraph.Hom.cliqueNum_le`: a graph homomorphism to a graph with bounded cliques does not
+  lower the clique number.
 * `SimpleGraph.IsIndepSet.encard_le_indepNum`: on a finite vertex type, the extended cardinality
   of an independent set is at most the independence number.
 * `SimpleGraph.IsIndepSet.card_add_one_le_indepNum`: an independent finset of vertices, together
@@ -108,14 +110,36 @@ theorem cliqueFree_three_iff :
   obtain ⟨a, b, c, hab, hac, hbc, -⟩ := is3Clique_iff.1 hs
   exact h a b hab c hac hbc
 
+/-- A graph homomorphism is injective on each clique. -/
+theorem Hom.injOn_of_isClique (f : G →g G') {s : Set V} (hs : G.IsClique s) : Set.InjOn f s :=
+  fun _ hu _ hv huv ↦ by_contra fun h ↦ (f.map_adj (hs hu hv h)).ne huv
+
+/-- A graph homomorphism maps a clique to a clique. -/
+theorem Hom.isClique_image (f : G →g G') {s : Set V} (hs : G.IsClique s) :
+    G'.IsClique (f '' s) :=
+  Set.Pairwise.image fun _ hu _ hv huv ↦ f.map_adj (hs hu hv huv)
+
+/-- A graph homomorphism into a graph with bounded cliques does not lower the clique number: it
+maps a maximum clique to a clique of the same size. A finite graph on `n` vertices has no clique
+with `n + 1` vertices (`SimpleGraph.cliqueFree_of_card_lt`). -/
+theorem Hom.cliqueNum_le (f : G →g G') (h : ∃ n, G'.CliqueFree n) :
+    G.cliqueNum ≤ G'.cliqueNum := by
+  classical
+  obtain ⟨n, hn⟩ := h
+  obtain ⟨s, hs⟩ := G.exists_isNClique_cliqueNum
+  have hc : G'.IsClique (s.image f : Set W) := by
+    rw [Finset.coe_image]
+    exact f.isClique_image hs.isClique
+  rw [← hs.card_eq, ← Finset.card_image_of_injOn (f.injOn_of_isClique hs.isClique)]
+  exact le_csSup ⟨n, fun m ⟨t, ht⟩ ↦ le_of_not_gt fun hlt ↦ hn.mono hlt.le t ht⟩ ⟨_, hc, rfl⟩
+
 /-- A copy of `G` in `G'`, that is an injective graph homomorphism, maps `n`-cliques to
 `n`-cliques. -/
 theorem IsNClique.map_copy {n : ℕ} {s : Finset V} (hs : G.IsNClique n s) (f : Copy G G') :
     G'.IsNClique n (s.map f.toEmbedding) := by
   refine ⟨?_, by simp [hs.card_eq]⟩
   rw [Finset.coe_map]
-  rintro _ ⟨a, ha, rfl⟩ _ ⟨b, hb, rfl⟩ hab
-  exact f.toHom.map_adj (hs.isClique ha hb (ne_of_apply_ne _ hab))
+  exact f.toHom.isClique_image hs.isClique
 
 /-- A graph homomorphism pulls cocliques back to cocliques. -/
 theorem Hom.isIndepSet_preimage (f : G →g G') {s : Set W} (hs : G'.IsIndepSet s) :
@@ -143,13 +167,6 @@ theorem cliqueNum_congr (ψ : G ≃g G') : G.cliqueNum = G'.cliqueNum := by
   congr 1
   ext n
   exact ⟨fun ⟨_, hs⟩ ↦ ⟨_, hs.map_copy ψ.toCopy⟩, fun ⟨_, hs⟩ ↦ ⟨_, hs.map_copy ψ.symm.toCopy⟩⟩
-
-/-- A copy of `G` in a finite graph `G'` does not lower the clique number: it maps a maximum
-clique of `G` to a clique of `G'` of the same size. -/
-theorem Copy.cliqueNum_le [Finite W] (f : Copy G G') : G.cliqueNum ≤ G'.cliqueNum := by
-  obtain ⟨s, hs⟩ := G.exists_isNClique_cliqueNum
-  have hs' := hs.map_copy f
-  exact hs'.card_eq ▸ hs'.isClique.card_le_cliqueNum
 
 /-- Isomorphic graphs have the same independence number: an isomorphism of graphs is also one of
 their complements, whose clique numbers are the independence numbers. -/

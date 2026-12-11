@@ -8,6 +8,7 @@ module
 public import TauCeti.Combinatorics.SimpleGraph.Perfect.Basic
 
 import TauCeti.Combinatorics.SimpleGraph.Clique.Basic
+import TauCeti.Combinatorics.SimpleGraph.Coloring.Constructions
 
 /-!
 # The replication lemma
@@ -43,6 +44,10 @@ replication `G'` of a vertex `x` of a finite perfect graph `G` with `ω(G')` col
   graph.
 * `SimpleGraph.Embedding.replicate`: an embedding of graphs extends to an embedding of the graphs
   obtained by replicating a vertex and its image.
+* `SimpleGraph.replicateIsoComplComapCompl`: if `f a = f b` for distinct `a` and `b`, then the
+  graph `(Gᶜ.comap f)ᶜ` is the replication of `a` in the same graph on the vertices other than `b`.
+* `SimpleGraph.IsPerfect.compl_comap_compl`: replacing the vertices of a perfect graph by cliques
+  gives a perfect graph.
 
 ## References
 
@@ -116,6 +121,32 @@ theorem Embedding.range_replicate (f : H ↪g G) (y : W) :
   ext a
   cases a <;> simp [eq_comm]
 
+/-- Away from the pair formed by `x` and the new vertex, adjacency in `G.replicate x` is adjacency
+in `G` after sending the new vertex to `x`. -/
+private theorem replicate_adj_iff_adj_getD {a b : Option V} (ha : a = none → b ≠ some x)
+    (hb : b = none → a ≠ some x) : (G.replicate x).Adj a b ↔ G.Adj (a.getD x) (b.getD x) := by
+  cases a <;> cases b <;> simp_all [adj_comm]
+
+/-- A set of vertices of `G.replicate x` that does not contain both `x` and the new vertex spans a
+copy of a subgraph of `G` induced on a set of vertices, through the map sending the new vertex to
+`x`. -/
+private def induceEmbeddingGetD {s : Set (Option V)} (h : ¬(none ∈ s ∧ some x ∈ s)) :
+    (G.replicate x).induce s ↪g G where
+  toFun a := a.val.getD x
+  inj' := by
+    rintro ⟨_ | a, ha⟩ ⟨_ | b, hb⟩ hab
+    · rfl
+    · -- the new vertex and `some b` both go to `x = b`, so `s` contains the new vertex and `x`
+      obtain rfl : x = b := hab
+      exact (h ⟨ha, hb⟩).elim
+    · obtain rfl : a = x := hab
+      exact (h ⟨hb, ha⟩).elim
+    · obtain rfl : a = b := hab
+      rfl
+  map_rel_iff' {a b} :=
+    (replicate_adj_iff_adj_getD (fun ha hb ↦ h ⟨ha ▸ a.property, hb ▸ b.property⟩)
+      fun hb ha ↦ h ⟨hb ▸ b.property, ha ▸ a.property⟩).symm
+
 /-- If `x` lies in a maximum clique of a finite perfect graph `G`, then `G.replicate x` can be
 coloured with as many colours as its clique number. -/
 private theorem IsPerfect.colorable_cliqueNum_replicate_of_mem [Finite V] (hG : G.IsPerfect)
@@ -138,12 +169,13 @@ private theorem IsPerfect.colorable_cliqueNum_replicate_of_mem [Finite V] (hG : 
         · exact .inr (hs.isClique hx hv (Ne.symm hvx))
     have := hc.card_le_cliqueNum
     rwa [Finset.card_insert_of_notMem (by simp [e]), Finset.card_map, hs.card_eq] at this
-  -- a colouring of `G` with `ω(G)` colours extends by a new colour for the new vertex
-  obtain ⟨c⟩ := hG.colorable_cliqueNum
-  let c' : (G.replicate x).Coloring (Option (Fin G.cliqueNum)) :=
-    Coloring.mk (Option.map c) fun {a b} hab ↦ by
-      cases a <;> cases b <;> simp_all [c.valid]
-  exact c'.colorable.mono (by simpa using hω)
+  -- a colouring of `G` with `ω(G)` colours colours the old vertices; the new vertex takes a new
+  -- colour
+  have hcol : ((G.replicate x).induce ({none} : Set (Option V))ᶜ).Colorable G.cliqueNum :=
+    hG.colorable_cliqueNum.of_hom (induceEmbeddingGetD (s := ({none} : Set (Option V))ᶜ)
+      (by simp)).toHom
+  exact ((show (G.replicate x).IsIndepSet {none} from Set.pairwise_singleton _ _).colorable_succ
+    hcol).mono hω
 
 /-- If `x` lies in no maximum clique of a finite perfect graph `G`, then `G.replicate x` can be
 coloured with as many colours as its clique number. -/
@@ -173,32 +205,34 @@ private theorem IsPerfect.colorable_cliqueNum_replicate_of_notMem [Finite V] (hG
   have hω : G.cliqueNum ≠ 0 := G.cliqueNum_ne_zero_of_finite
   -- colour `G - D` with `ω(G) - 1` colours, and `D` and the new vertex with one more colour
   have hd : (G.induce Dᶜ).cliqueNum ≤ G.cliqueNum - 1 := Nat.le_sub_one_of_lt hfree.cliqueNum_lt
-  obtain ⟨d⟩ := (hG.induce Dᶜ).colorable_cliqueNum.mono hd
-  let f : V → Option (Fin (G.cliqueNum - 1)) := fun v ↦ if h : v ∈ D then none else some (d ⟨v, h⟩)
-  have hnone {v : V} (hv : (G.replicate x).Adj none (some v)) : none ≠ f v := by
-    simp only [f]
-    split_ifs with h
-    · exact fun _ ↦ (replicate_adj_none_some.1 hv).elim h.2 fun hxv ↦ c.valid hxv h.1.symm
-    · exact (Option.some_ne_none _).symm
-  let c' : (G.replicate x).Coloring (Option (Fin (G.cliqueNum - 1))) :=
-    Coloring.mk (fun a ↦ a.bind f) fun {a b} hab ↦ by
-      cases a with
-      | none => cases b with
-        | none => exact absurd hab (G.replicate x).irrefl
-        | some v => exact hnone hab
-      | some u => cases b with
-        | none => exact (hnone hab.symm).symm
-        | some v =>
-          rw [replicate_adj_some_some] at hab
-          simp only [Option.bind_some, f]
-          split_ifs with hu hv hv
-          · exact absurd (hu.1.trans hv.1.symm) (c.valid hab)
-          · exact (Option.some_ne_none _).symm
-          · exact Option.some_ne_none _
-          · exact fun h ↦ d.valid (by simpa using hab) (Option.some.inj h)
-  exact c'.colorable.mono (by
-    rw [Fintype.card_option, Fintype.card_fin, Nat.sub_add_cancel (Nat.one_le_iff_ne_zero.2 hω)]
-    exact (Embedding.replicateSome G x).toCopy.cliqueNum_le)
+  -- `D` and the new vertex form an independent set of `G.replicate x`
+  let S : Set (Option V) := insert none (some '' D)
+  have hmem {v : V} (hv : some v ∈ S) : v ∈ D := by simpa [S] using hv
+  have hnone {v : V} (hv : v ∈ D) : ¬(G.replicate x).Adj none (some v) := fun h ↦
+    (replicate_adj_none_some.1 h).elim hv.2 fun hxv ↦ c.valid hxv hv.1.symm
+  have hS : (G.replicate x).IsIndepSet S := by
+    rintro (_ | u) hu (_ | v) hv huv h
+    · exact huv rfl
+    · exact hnone (hmem hv) h
+    · exact hnone (hmem hu) h.symm
+    · exact c.valid (replicate_adj_some_some.1 h) ((hmem hu).1.trans (hmem hv).1.symm)
+  -- the other vertices are old vertices outside `D`, coloured as in `G - D`
+  let g : (G.replicate x).induce Sᶜ →g G.induce Dᶜ :=
+    { toFun a := ⟨a.val.getD x, by
+        obtain ⟨_ | v, hv⟩ := a
+        · exact absurd (Set.mem_insert _ _) hv
+        · exact Set.mem_compl fun hD ↦
+            absurd (Set.mem_insert_of_mem none (Set.mem_image_of_mem some hD)) hv⟩
+      map_rel' {a b} hab := by
+        obtain ⟨_ | u, hu⟩ := a
+        · exact absurd (Set.mem_insert _ _) hu
+        obtain ⟨_ | v, hv⟩ := b
+        · exact absurd (Set.mem_insert _ _) hv
+        simpa using hab }
+  refine (hS.colorable_succ (((hG.induce Dᶜ).colorable_cliqueNum.mono hd).of_hom g)).mono ?_
+  rw [Nat.sub_add_cancel (Nat.one_le_iff_ne_zero.2 hω)]
+  exact Hom.cliqueNum_le (Embedding.replicateSome G x).toHom
+    ⟨Fintype.card (Option V) + 1, cliqueFree_of_card_lt (Nat.lt_succ_self _)⟩
 
 /-- Replicating a vertex of a finite perfect graph gives a graph that can be coloured with as many
 colours as its clique number. -/
@@ -209,32 +243,6 @@ private theorem IsPerfect.colorable_cliqueNum_replicate [Finite V] (hG : G.IsPer
     exact hG.colorable_cliqueNum_replicate_of_mem hs hx
   · push Not at h
     exact hG.colorable_cliqueNum_replicate_of_notMem h
-
-/-- Away from the pair formed by `x` and the new vertex, adjacency in `G.replicate x` is adjacency
-in `G` after sending the new vertex to `x`. -/
-private theorem replicate_adj_iff_adj_getD {a b : Option V} (ha : a = none → b ≠ some x)
-    (hb : b = none → a ≠ some x) : (G.replicate x).Adj a b ↔ G.Adj (a.getD x) (b.getD x) := by
-  cases a <;> cases b <;> simp_all [adj_comm]
-
-/-- A set of vertices of `G.replicate x` that does not contain both `x` and the new vertex spans a
-copy of a subgraph of `G` induced on a set of vertices, through the map sending the new vertex to
-`x`. -/
-private def induceEmbeddingGetD {s : Set (Option V)} (h : ¬(none ∈ s ∧ some x ∈ s)) :
-    (G.replicate x).induce s ↪g G where
-  toFun a := a.val.getD x
-  inj' := by
-    rintro ⟨_ | a, ha⟩ ⟨_ | b, hb⟩ hab
-    · rfl
-    · -- the new vertex and `some b` both go to `x = b`, so `s` contains the new vertex and `x`
-      obtain rfl : x = b := hab
-      exact (h ⟨ha, hb⟩).elim
-    · obtain rfl : a = x := hab
-      exact (h ⟨hb, ha⟩).elim
-    · obtain rfl : a = b := hab
-      rfl
-  map_rel_iff' {a b} :=
-    (replicate_adj_iff_adj_getD (fun ha hb ↦ h ⟨ha ▸ a.property, hb ▸ b.property⟩)
-      fun hb ha ↦ h ⟨hb ▸ b.property, ha ▸ a.property⟩).symm
 
 /-- *Lovász's replication lemma*: replicating a vertex of a perfect graph gives a perfect graph. -/
 theorem IsPerfect.replicate (hG : G.IsPerfect) (x : V) : (G.replicate x).IsPerfect := by
@@ -259,5 +267,92 @@ theorem IsPerfect.replicate (hG : G.IsPerfect) (x : V) : (G.replicate x).IsPerfe
     rwa [hfx] at key'
   · -- otherwise `s` spans a copy of an induced subgraph of `G`
     exact (hG.of_isIndContained (induceEmbeddingGetD h).isIndContained).colorable_cliqueNum
+
+/-! ### Replacing the vertices of a graph by cliques -/
+
+section ComplComapCompl
+
+/-- If `f a = f b` for distinct `a` and `b`, then `(Gᶜ.comap f)ᶜ` is obtained by replicating the
+vertex `a` of the same graph on the vertices other than `b`; the new vertex is `b`. -/
+@[expose]
+def replicateIsoComplComapCompl [DecidableEq W] {f : W → V} {a b : W} (hab : a ≠ b)
+    (hf : f a = f b) :
+    (Gᶜ.comap (f ∘ Subtype.val : {w // w ≠ b} → V))ᶜ.replicate ⟨a, hab⟩ ≃g (Gᶜ.comap f)ᶜ where
+  toEquiv := Equiv.optionSubtypeNe b
+  map_rel_iff' {p q} := by
+    -- the case of `none` and `some v`; the case of `some v` and `none` follows by symmetry
+    have key (v : {w // w ≠ b}) : (Gᶜ.comap f)ᶜ.Adj b v ↔
+        ((Gᶜ.comap (f ∘ Subtype.val))ᶜ.replicate ⟨a, hab⟩).Adj none (some v) := by
+      simp only [compl_comap_compl_adj, replicate_adj_none_some, Function.comp_apply, ← hf]
+      by_cases h : v = ⟨a, hab⟩
+      · subst h
+        simp [hab.symm]
+      · simp [h, Ne.symm h, v.property.symm]
+    cases p with
+    | none => cases q with
+      | none => simp
+      | some v => exact key v
+    | some u => cases q with
+      | none => exact (adj_comm ..).trans ((key u).trans (adj_comm ..))
+      | some v =>
+        simp only [Equiv.optionSubtypeNe_some, compl_comap_compl_adj, replicate_adj_some_some,
+          Function.comp_apply, ne_eq, Subtype.ext_iff]
+
+/-- The underlying equivalence of `SimpleGraph.replicateIsoComplComapCompl` is
+`Equiv.optionSubtypeNe b`. -/
+@[simp]
+theorem replicateIsoComplComapCompl_toEquiv [DecidableEq W] {f : W → V} {a b : W} (hab : a ≠ b)
+    (hf : f a = f b) :
+    (replicateIsoComplComapCompl (G := G) hab hf).toEquiv = Equiv.optionSubtypeNe b :=
+  rfl
+
+/-- `SimpleGraph.replicateIsoComplComapCompl` sends the new vertex to `b`. -/
+@[simp]
+theorem replicateIsoComplComapCompl_apply_none [DecidableEq W] {f : W → V} {a b : W}
+    (hab : a ≠ b) (hf : f a = f b) : replicateIsoComplComapCompl (G := G) hab hf none = b :=
+  rfl
+
+/-- `SimpleGraph.replicateIsoComplComapCompl` sends each old vertex to itself. -/
+@[simp]
+theorem replicateIsoComplComapCompl_apply_some [DecidableEq W] {f : W → V} {a b : W}
+    (hab : a ≠ b) (hf : f a = f b) (v : {w // w ≠ b}) :
+    replicateIsoComplComapCompl (G := G) hab hf (some v) = v :=
+  rfl
+
+/-- Pulling a perfect graph back along an injective map gives a perfect graph; in this case
+`(Gᶜ.comap f)ᶜ` is `G.comap f`. -/
+private theorem IsPerfect.compl_comap_compl_of_injective (hG : G.IsPerfect) {f : W → V}
+    (hf : f.Injective) : (Gᶜ.comap f)ᶜ.IsPerfect := by
+  rw [comap_compl _ hf, compl_compl]
+  exact hG.of_isIndContained (Embedding.comap ⟨f, hf⟩ G).isIndContained
+
+/-- Replacing the vertices of a perfect graph by cliques along a map from a finite type gives a
+perfect graph. -/
+private theorem IsPerfect.compl_comap_compl_of_finite [Finite W] (hG : G.IsPerfect) (f : W → V) :
+    (Gᶜ.comap f)ᶜ.IsPerfect := by
+  classical
+  refine Finite.induction_subsingleton_or_nontrivial
+    (P := fun W ↦ ∀ f : W → V, (Gᶜ.comap f)ᶜ.IsPerfect) W
+    (fun _ _ _ f ↦ hG.compl_comap_compl_of_injective (Function.injective_of_subsingleton f))
+    (fun W _ _ ih f ↦ ?_) f
+  by_cases hf : f.Injective
+  · exact hG.compl_comap_compl_of_injective hf
+  -- two vertices `a ≠ b` with the same image: `b` is a replica of `a`
+  obtain ⟨a, b, hfab, hab⟩ := Function.not_injective_iff.mp hf
+  exact (replicateIsoComplComapCompl hab hfab).isPerfect_iff.1
+    ((ih _ (Finite.card_subtype_lt (p := fun w ↦ w ≠ b) (not_not_intro rfl))
+      (f ∘ Subtype.val)).replicate _)
+
+/-- Replacing the vertices of a perfect graph by cliques gives a perfect graph: for every map
+`f : W → V`, the graph `(Gᶜ.comap f)ᶜ` is perfect. -/
+theorem IsPerfect.compl_comap_compl (hG : G.IsPerfect) (f : W → V) :
+    (Gᶜ.comap f)ᶜ.IsPerfect := by
+  refine isPerfect_def.2 fun s ↦ ?_
+  -- the subgraph induced on `s` is the same construction along the restriction of `f`, since
+  -- `comap` along `Subtype.val` after `comap` along `f` is `comap` along `f ∘ Subtype.val`
+  rw [induce_compl]
+  exact (hG.compl_comap_compl_of_finite (f ∘ Subtype.val)).chromaticNumber_eq_cliqueNum
+
+end ComplComapCompl
 
 end SimpleGraph
