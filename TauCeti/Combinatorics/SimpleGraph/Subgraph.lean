@@ -23,8 +23,9 @@ This file collects general lemmas for `SimpleGraph.Subgraph` extending Mathlib's
   injective on its support preserves its edge-set extended cardinality `Set.encard` in `ℕ∞`, and
   `SimpleGraph.Subgraph.ncard_edgeSet_map`: it also preserves its `Set.ncard`.
 * `SimpleGraph.subgraphInduceEquiv`: subgraphs of the induced graph `G.induce s` are the subgraphs
-  of `G` whose vertices lie in `s`, and `SimpleGraph.ncard_edgeSet_subgraphInduceEquiv`: this
-  preserves their numbers of edges.
+  of `G` whose vertices lie in `s`. The equivalence preserves `Set.encard` and `Set.ncard` of
+  their edge sets. A restriction by `Subgraph.comap` corresponds to inducing on the intersection
+  of the subgraph's vertices with `s` (`SimpleGraph.subgraphInduceEquiv_comap`).
 * `SimpleGraph.subgraphEquivOfLE`: for `G₁ ≤ G₂`, subgraphs of `G₁` are the subgraphs of `G₂` all
   of whose edges are edges of `G₁`.
 * `SimpleGraph.Subgraph.symmDiffEdges M N`: the *edge symmetric difference* of two subgraphs,
@@ -62,6 +63,24 @@ theorem ncard_edgeSet_map {G : SimpleGraph V} {H : SimpleGraph W} (f : G →g H)
     (M : G.Subgraph) (hf : Set.InjOn f M.support) :
     (M.map f).edgeSet.ncard = M.edgeSet.ncard := by
   rw [Set.ncard_def, Set.ncard_def, encard_edgeSet_map f M hf]
+
+/-- Pulling a subgraph back along an embedding and mapping it forward again keeps precisely the
+vertices and edges of the subgraph in the range of the embedding. -/
+theorem map_comap_eq_induce {G : SimpleGraph V} {H : SimpleGraph W}
+    (M : H.Subgraph) (f : G ↪g H) :
+    (M.comap f.toHom).map f.toHom = M.induce (M.verts ∩ Set.range f) := by
+  ext u v
+  · rw [map_verts, comap_verts, induce_verts, Set.image_preimage_eq_inter_range]
+    rfl
+  · rw [map_adj, induce_adj]
+    constructor
+    · rintro ⟨x, y, hxy, rfl, rfl⟩
+      rw [comap_adj] at hxy
+      exact ⟨⟨hxy.2.fst_mem, ⟨x, rfl⟩⟩, ⟨hxy.2.snd_mem, ⟨y, rfl⟩⟩, hxy.2⟩
+    · rintro ⟨⟨-, x, rfl⟩, ⟨-, y, rfl⟩, hxy⟩
+      refine ⟨x, y, ?_, rfl, rfl⟩
+      rw [comap_adj]
+      exact ⟨f.map_adj_iff.mp hxy.adj_sub, hxy⟩
 
 /-! ### The edge symmetric difference -/
 
@@ -149,20 +168,31 @@ def subgraphInduceEquiv (G : SimpleGraph V) (s : Set V) :
     · simp
     · simpa [Relation.Map] using fun h ↦ M.adj_sub h
   right_inv M := by
-    ext v w
-    · simpa using fun h ↦ M.property h
-    · simp only [Subgraph.map_adj, Subgraph.comap_adj, Relation.Map]
-      refine ⟨?_, fun h ↦ ⟨⟨v, M.property (M.val.edge_vert h)⟩,
-        ⟨w, M.property (M.val.edge_vert h.symm)⟩, ⟨M.val.adj_sub h, h⟩, rfl, rfl⟩⟩
-      rintro ⟨_, _, ⟨-, h⟩, rfl, rfl⟩
-      exact h
+    apply Subtype.ext
+    change (M.val.comap (Embedding.induce s).toHom).map (Embedding.induce s).toHom = M.val
+    rw [M.val.map_comap_eq_induce, show Set.range (Embedding.induce (G := G) s) = s from
+      Subtype.range_coe, Set.inter_eq_left.mpr M.property, Subgraph.induce_self_verts]
+
+/-- Restriction to `G.induce s` by `Subgraph.comap` corresponds to the ambient subgraph induced
+on the vertices of `M` that lie in `s`. -/
+theorem subgraphInduceEquiv_comap {G : SimpleGraph V} {s : Set V} (M : G.Subgraph) :
+    (G.subgraphInduceEquiv s (M.comap (Embedding.induce s).toHom)).val =
+      M.induce (M.verts ∩ s) := by
+  rw [subgraphInduceEquiv_apply_coe, M.map_comap_eq_induce]
+  exact congrArg (fun t ↦ M.induce (M.verts ∩ t)) Subtype.range_coe
+
+/-- The induced-subgraph equivalence preserves the extended cardinality of the edge set. -/
+theorem encard_edgeSet_subgraphInduceEquiv {G : SimpleGraph V} {s : Set V}
+    (M : (G.induce s).Subgraph) :
+    (G.subgraphInduceEquiv s M).val.edgeSet.encard = M.edgeSet.encard := by
+  rw [subgraphInduceEquiv_apply_coe]
+  exact M.encard_edgeSet_map _ (Embedding.induce (G := G) s).injective.injOn
 
 /-- The subgraph of `G` corresponding to a subgraph `M` of `G.induce s` has as many edges as `M`. -/
 theorem ncard_edgeSet_subgraphInduceEquiv {G : SimpleGraph V} {s : Set V}
     (M : (G.induce s).Subgraph) :
     (G.subgraphInduceEquiv s M).val.edgeSet.ncard = M.edgeSet.ncard := by
-  rw [subgraphInduceEquiv_apply_coe]
-  exact Subgraph.ncard_edgeSet_map _ M (Embedding.induce (G := G) s).injective.injOn
+  simp only [Set.ncard_def, encard_edgeSet_subgraphInduceEquiv]
 
 /-- Subgraphs of a graph `G₁ ≤ G₂` correspond to the subgraphs of `G₂` all of whose edges are edges
 of `G₁`, by mapping along the identity homomorphism `G₁ →g G₂`. -/

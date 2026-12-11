@@ -68,6 +68,8 @@ Mathlib's `SimpleGraph.vertexCoverNum`:
 
 * `SimpleGraph.Subgraph.maximal_isMatching_iff`: a matching is maximal precisely when its vertex
   set is a vertex cover of `G`.
+* `SimpleGraph.Subgraph.IsMatching.induce`: a subset of matched vertices closed under matching
+  edges inherits a matching.
 * `SimpleGraph.Subgraph.IsMatching.encard_edgeSet_le_encard_of_isVertexCover`: weak duality between
   matchings and vertex covers.
 * `SimpleGraph.Subgraph.IsMatching.encard_verts_inter_left`,
@@ -83,6 +85,9 @@ Mathlib's `SimpleGraph.vertexCoverNum`:
 * `SimpleGraph.exists_isMaximumMatching`: every simple graph with finite matching number admits a
   maximum matching.
 * `SimpleGraph.Subgraph.IsMaximumMatching.maximal`: every finite maximum matching is maximal.
+* `SimpleGraph.Subgraph.IsMaximumMatching.comap`: pull back a maximum matching along an
+  embedding whose range is closed under matching edges and excludes finitely many matched
+  vertices. Use `SimpleGraph.Embedding.induce` to restrict to an induced graph.
 * `SimpleGraph.Subgraph.IsPerfectMatching.isMaximumMatching`: every perfect matching is maximum.
 * `SimpleGraph.Iso.isMaximumMatching_map`: graph isomorphisms preserve maximum matchings.
 * `SimpleGraph.Subgraph.isMaximumMatching_iff_ncard_edgeSet_le`: when `G.matchingNum ≠ ⊤`,
@@ -224,15 +229,26 @@ theorem IsMatching.ncard_verts (hM : M.IsMatching) :
   have hb : Nat.card Bool = 2 := by simp
   rw [hb, mul_comm]
 
+/-- Inducing a matching on a subset of its vertices closed under matching edges gives a matching.
+This generalizes Mathlib's `SimpleGraph.Subgraph.IsMatching.induce_connectedComponent`
+(revision `9a422c5b432b4aff2bbb4f8c6a3dd49f0c778e52`) by using closure under the matching
+adjacency in place of membership in an ambient connected component. -/
+theorem IsMatching.induce (hM : M.IsMatching) {s : Set V} (hs : s ⊆ M.verts)
+    (hclosed : ∀ ⦃u v⦄, u ∈ s → M.Adj u v → v ∈ s) : (M.induce s).IsMatching := by
+  intro u hu
+  rw [induce_verts] at hu
+  obtain ⟨v, huv, huniq⟩ := hM (hs hu)
+  refine ⟨v, ?_, fun w hw ↦ ?_⟩
+  · simpa only [induce_adj] using And.intro hu (And.intro (hclosed hu huv) huv)
+  · simp only [induce_adj] at hw
+    exact huniq w hw.2.2
+
 /-- A set of vertices of a matching `M` that contains the `M`-partner of each of its vertices has
 even `Set.ncard`: it is the vertex set of the matching `M.induce T`. When `T` is infinite its
 `Set.ncard` is zero. -/
 theorem IsMatching.even_ncard_of_forall_adj_mem (hM : M.IsMatching) {T : Set V}
     (hT : T ⊆ M.verts) (hcl : ∀ ⦃a b⦄, a ∈ T → M.Adj a b → b ∈ T) : Even T.ncard := by
-  have hMT : (M.induce T).IsMatching := fun a ha ↦ by
-    obtain ⟨b, hab, huniq⟩ := hM (hT ha)
-    exact ⟨b, ⟨ha, hcl ha hab, hab⟩, fun c hc ↦ huniq c hc.2.2⟩
-  have h := hMT.ncard_verts
+  have h := (hM.induce hT hcl).ncard_verts
   rw [induce_verts] at h
   exact ⟨_, h.trans (two_mul _)⟩
 
@@ -852,6 +868,39 @@ theorem IsMaximumMatching.isMatching (hM : M.IsMaximumMatching) : M.IsMatching :
 theorem IsMaximumMatching.le_encard_edgeSet (hM : M.IsMaximumMatching) (hM' : M'.IsMatching) :
     M'.edgeSet.encard ≤ M.edgeSet.encard :=
   (isMaximumMatching_def.mp hM).2 hM'
+
+/-- The restriction `Subgraph.comap` of a maximum matching along a graph embedding is maximum
+if no matching edge crosses the range and only finitely many matched vertices lie outside it. -/
+protected theorem IsMaximumMatching.comap (f : G ↪g H) {M : H.Subgraph}
+    (hM : M.IsMaximumMatching) (hclosed : ∀ v w, M.Adj (f v) w → w ∈ range f)
+    (hfin : (M.verts \ range f).Finite) : (M.comap f.toHom).IsMaximumMatching := by
+  have hL := hM.isMatching.comap f hclosed
+  rw [isMaximumMatching_def]
+  refine ⟨hL, fun P hP ↦ ?_⟩
+  let R := M.induce (M.verts \ range f)
+  have hR : R.IsMatching :=
+    hM.isMatching.induce sdiff_subset fun _ _ hu huv ↦
+      ⟨huv.snd_mem, fun ⟨x, hx⟩ ↦ hu.2 (hclosed x _ (hx ▸ huv.symm))⟩
+  let P' := P.map f.toHom
+  have hP' : P'.IsMatching := hP.map f.toHom f.injective
+  have hRv : R.verts = M.verts \ range f := induce_verts _ _
+  have hdisj : Disjoint R.verts P'.verts := by
+    rw [hRv, show P'.verts = f '' P.verts from map_verts _ _]
+    exact disjoint_of_subset_right (image_subset_range _ _) disjoint_sdiff_left
+  -- Replace the part inside the range by P', keeping the matching outside.
+  have hjoin := hR.sup hP' (by rwa [hR.support_eq_verts, hP'.support_eq_verts])
+  have hle : (R ⊔ P').verts.encard ≤ M.verts.encard := by
+    rw [hjoin.encard_verts, hM.isMatching.encard_verts]
+    exact mul_le_mul_right (hM.le_encard_edgeSet hjoin) 2
+  rw [verts_sup, encard_union_eq hdisj, hRv,
+    ← M.verts.encard_sdiff_add_encard_inter (range f)] at hle
+  have hverts := (ENat.add_le_add_iff_left hfin.encard_lt_top.ne).mp hle
+  rw [← P.encard_edgeSet_map f.toHom f.injective.injOn,
+    ← (M.comap f.toHom).encard_edgeSet_map f.toHom f.injective.injOn]
+  apply (ENat.mul_le_mul_left_iff (a := 2) (by decide) (by decide)).mp
+  rw [← hP'.encard_verts, ← (hL.map f.toHom f.injective).encard_verts,
+    M.map_comap_eq_induce, induce_verts]
+  exact hverts
 
 /-- A matching is maximum if and only if its edge-set `Set.encard` equals the matching number. -/
 theorem isMaximumMatching_iff_encard_edgeSet_eq :

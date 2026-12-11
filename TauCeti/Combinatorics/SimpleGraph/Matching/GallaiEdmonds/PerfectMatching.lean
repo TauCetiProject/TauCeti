@@ -41,33 +41,26 @@ private lemma exists_isMatching_verts_eq_gallaiEdmondsC_of_eq_empty
     (hfin : G.matchingNum ≠ ⊤) (hA : G.gallaiEdmondsA = ∅) :
     ∃ M : G.Subgraph, M.IsMatching ∧ M.verts = G.gallaiEdmondsC := by
   obtain ⟨M, hM⟩ := G.exists_isMaximumMatching hfin
-  refine ⟨M.induce G.gallaiEdmondsC, ?_, Subgraph.induce_verts ..⟩
-  intro v hvC
-  simp only [Subgraph.induce_verts] at hvC
-  have hvD := (mem_gallaiEdmondsC_iff.mp hvC).1
-  obtain ⟨w, hvw, hw⟩ := hM.isMatching (hM.mem_verts_of_notMem_gallaiEdmondsD hvD)
-  have hwC : w ∈ G.gallaiEdmondsC := by
+  refine ⟨M.induce G.gallaiEdmondsC, hM.isMatching.induce ?_ ?_, Subgraph.induce_verts ..⟩
+  · exact fun _ hvC ↦ hM.mem_verts_of_notMem_gallaiEdmondsD (mem_gallaiEdmondsC_iff.mp hvC).1
+  · intro v w hvC hvw
     refine mem_gallaiEdmondsC_iff.mpr ⟨?_, by simp [hA]⟩
     exact fun hwD ↦ not_adj_of_mem_gallaiEdmondsC_of_mem_gallaiEdmondsD hvC hwD hvw.adj_sub
-  exact ⟨w, ⟨hvC, hwC, hvw⟩, fun z hz ↦ hw z hz.2.2⟩
 
 /-- The Gallai–Edmonds set `C(G)` of a finite graph is the vertex set of a matching of `G`.
 Thus all vertices in `C(G)` can be matched internally, even when `G` has no perfect matching. -/
 theorem exists_isMatching_verts_eq_gallaiEdmondsC [Finite V] (G : SimpleGraph V) :
     ∃ M : G.Subgraph, M.IsMatching ∧ M.verts = G.gallaiEdmondsC := by
-  classical
-  induction hn : G.gallaiEdmondsA.ncard using Nat.strong_induction_on generalizing G with
-  | ind n ih =>
-    obtain hA | ⟨a, ha⟩ := G.gallaiEdmondsA.eq_empty_or_nonempty
-    · exact exists_isMatching_verts_eq_gallaiEdmondsC_of_eq_empty matchingNum_ne_top_of_finite hA
-    · have hlt : (G.deleteIncidenceSet a).gallaiEdmondsA.ncard < n := by
-        rw [gallaiEdmondsA_deleteIncidenceSet ha, ← hn]
-        exact ncard_sdiff_singleton_lt_of_mem ha
-      obtain ⟨M, hM, hMv⟩ := ih _ hlt (G.deleteIncidenceSet a) rfl
-      refine ⟨M.map (Hom.ofLE (G.deleteIncidenceSet_le a)),
-        hM.map_ofLE (G.deleteIncidenceSet_le a), ?_⟩
-      simpa only [Subgraph.map_verts, Hom.coe_ofLE, image_id, hMv] using
-        gallaiEdmondsC_deleteIncidenceSet ha
+  refine G.gallaiEdmondsA_induction
+    (P := fun H ↦ ∃ M : H.Subgraph, M.IsMatching ∧ M.verts = H.gallaiEdmondsC) ?_ ?_
+  · exact fun _ hA ↦
+      exists_isMatching_verts_eq_gallaiEdmondsC_of_eq_empty matchingNum_ne_top_of_finite hA
+  · intro H a ha
+    rintro ⟨M, hM, hMv⟩
+    refine ⟨M.map (Hom.ofLE (H.deleteIncidenceSet_le a)),
+      hM.map_ofLE (H.deleteIncidenceSet_le a), ?_⟩
+    simpa only [Subgraph.map_verts, Hom.coe_ofLE, image_id, hMv] using
+      gallaiEdmondsC_deleteIncidenceSet ha
 
 /-- The subgraph induced on the Gallai–Edmonds set `C(G)` of a finite graph has a perfect
 matching. The empty set `C(G)` is allowed. -/
