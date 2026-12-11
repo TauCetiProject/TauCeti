@@ -35,6 +35,7 @@ divides `x`. So for `Δ ≠ 0` the primes inverted in `ℤ[1/Δ]` are the prime 
   away from a regular element associated to a finite product of primes.
 * `IsLocalization.Away.algebraMap_isUnit_iff_dvd_of_prime`: a prime becomes a unit in the
   localization away from `x` exactly when it divides `x`.
+* `TauCeti.isUnit_natCast_localizationAway_self`: `Δ` is a unit of `ℤ[1/Δ]`.
 * `TauCeti.isUnit_natCast_localizationAway_iff`: for `Δ ≠ 0`, the primes inverted in `ℤ[1/Δ]` are
   the prime factors of `Δ`.
 * `IsLocalization.Away.exists_unit_mul_zpow_of_prime` and
@@ -100,6 +101,12 @@ theorem algebraMap_isUnit_iff_dvd_of_prime (x : R) [IsLocalization.Away x S] {p 
 end IsLocalization.Away
 
 namespace TauCeti
+
+/-- A natural number `Δ` is a unit of `ℤ[1/Δ]`. -/
+theorem isUnit_natCast_localizationAway_self (Δ : ℕ) :
+    IsUnit (Δ : Localization.Away (Δ : ℤ)) := by
+  rw [← map_natCast (algebraMap ℤ (Localization.Away (Δ : ℤ)))]
+  exact IsLocalization.Away.algebraMap_isUnit _
 
 /-- For `Δ ≠ 0`, a prime `p` is a unit of `ℤ[1/Δ]` exactly when it is a prime factor of `Δ`: the
 prime factors of `Δ` are the primes inverted in `ℤ[1/Δ]`. -/
