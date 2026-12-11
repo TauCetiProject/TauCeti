@@ -1,0 +1,118 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Probability.CentralLimitTheorem
+import Mathlib.Probability.StrongLaw
+
+/-!
+# Central limit theorem for a ratio of sample sums
+
+The Gaussian fluctuation of a ratio is the centered numerator fluctuation divided by the
+limiting average weight. Its variance is the variance of the centered numerator divided by the
+square of that average weight. Only the centered numerator requires a second moment. Sample
+denominators may vanish at finite sample sizes. This includes self-normalized importance
+sampling with an unnormalized target measure.
+
+## References
+
+* Art B. Owen, *Monte Carlo theory, methods and examples*, Chapter 9, equation (9.8).
+-/
+
+public section
+
+open MeasureTheory Measure ProbabilityTheory Filter Real
+open scoped Topology Function
+
+namespace TauCeti
+
+variable {α Ω Ω' : Type*} [MeasurableSpace α] [MeasurableSpace Ω] [MeasurableSpace Ω']
+  {q : Measure α} {P : Measure Ω} {P' : Measure Ω'} {X : ℕ → Ω → α} {Y : Ω' → ℝ}
+
+private theorem ratio_eq_of_den_ne_zero (n : ℕ) {μ A B : ℝ} (hn : 0 < n) (hB : B ≠ 0) :
+    √n * (A / B - μ) = (√n)⁻¹ * (A - μ * B) * (B / n)⁻¹ := by
+  have hn' : 0 < (n : ℝ) := by exact_mod_cast hn
+  have hs := Real.sq_sqrt hn'.le
+  field_simp [Real.sqrt_ne_zero'.2 hn', hB]
+  nlinarith [congrArg (fun x : ℝ ↦ x * (A - μ * B)) hs]
+
+/-- If the sample denominator divided by the sample size tends almost surely to a nonzero mass,
+the limiting centered numerator is divided by that mass. This includes zero denominators at finite
+sample sizes. -/
+theorem tendstoInDistribution_sqrt_mul_ratio_sub_of_tendsto
+    [IsProbabilityMeasure P] [IsProbabilityMeasure P']
+    {A B : ℕ → Ω → ℝ} {μ m : ℝ} (hmass : m ≠ 0) (hA : ∀ n, AEMeasurable (A n) P)
+    (hB : ∀ n, AEMeasurable (B n) P)
+    (hden : ∀ᵐ ω ∂P, Tendsto (fun n : ℕ ↦ B n ω / n) atTop (𝓝 m))
+    (hnum : TendstoInDistribution (fun (n : ℕ) ω ↦ (√n)⁻¹ * (A n ω - μ * B n ω))
+      atTop Y (fun _ ↦ P) P') :
+    TendstoInDistribution (fun (n : ℕ) ω ↦ √n * (A n ω / B n ω - μ)) atTop
+      (fun ω ↦ Y ω / m) (fun _ ↦ P) P' := by
+  let D := fun (n : ℕ) ω ↦ (B n ω / n)⁻¹
+  have hmD (n) : AEMeasurable (D n) P := ((hB n).div_const _).inv
+  have hD : TendstoInMeasure P D atTop (fun _ ↦ m⁻¹) := by
+    apply tendstoInMeasure_of_tendsto_ae (fun n ↦ (hmD n).aestronglyMeasurable)
+    filter_upwards [hden] with ω hω
+    exact hω.inv₀ hmass
+  have hprod := hnum.continuous_comp_prodMk_of_tendstoInMeasure_const
+    (g := fun z : ℝ × ℝ ↦ z.1 * z.2) (by fun_prop) hD hmD
+  simp only [← div_eq_mul_inv] at hprod
+  have hm (n : ℕ) : AEMeasurable (fun ω ↦ √n * (A n ω / B n ω - μ)) P :=
+    (((hA n).div (hB n)).sub_const _).const_mul _
+  refine tendstoInDistribution_of_tendstoInMeasure_sub _ _ hprod ?_ hm
+  apply tendstoInMeasure_of_tendsto_ae
+    (fun n ↦ ((hm n).sub (hprod.forall_aemeasurable n)).aestronglyMeasurable)
+  filter_upwards [hden] with ω hω
+  apply tendsto_const_nhds.congr'
+  filter_upwards [eventually_gt_atTop 0, hω.eventually_ne hmass] with n hn hne
+  have hb : B n ω ≠ 0 := fun h ↦ hne (by simp [h])
+  exact (sub_eq_zero.mpr (ratio_eq_of_den_ne_zero n (μ := μ) (A := A n ω) hn hb)).symm
+
+/-- For i.i.d. inputs, the ratio of sums has a Gaussian limit when the centered numerator has
+a second moment and the denominator has a nonzero first moment. The two functions of each input
+may be dependent. -/
+theorem tendstoInDistribution_ratio_of_hasLaw [IsProbabilityMeasure P] [IsProbabilityMeasure P']
+    {a b : α → ℝ} {μ : ℝ} (hb : Integrable b q) (hb0 : (∫ x, b x ∂q) ≠ 0)
+    (hg : MemLp (fun x ↦ a x - μ * b x) 2 q) (hc : (∫ x, a x - μ * b x ∂q) = 0)
+    (hX : ∀ i, HasLaw (X i) q P) (hind : iIndepFun X P)
+    (hY : HasLaw Y (gaussianReal 0 (variance (fun x ↦ a x - μ * b x) q).toNNReal) P') :
+    TendstoInDistribution (fun (n : ℕ) ω ↦ √n *
+      ((∑ i ∈ Finset.range n, a (X i ω)) / (∑ i ∈ Finset.range n, b (X i ω)) - μ))
+      atTop (fun ω ↦ Y ω / (∫ x, b x ∂q)) (fun _ ↦ P) P' := by
+  let g := fun x ↦ a x - μ * b x
+  let A := fun (n : ℕ) ω ↦ ∑ i ∈ Finset.range n, a (X i ω)
+  let B := fun (n : ℕ) ω ↦ ∑ i ∈ Finset.range n, b (X i ω)
+  have he (n : ℕ) (ω : Ω) : A n ω - μ * B n ω = ∑ i ∈ Finset.range n, g (X i ω) := by
+    simp [A, B, g, Finset.mul_sum, Finset.sum_sub_distrib]
+  have hgm (i : ℕ) : AEMeasurable g (P.map (X i)) := by
+    rw [(hX i).map_eq]
+    exact hg.aemeasurable
+  have hB (n : ℕ) : AEMeasurable (B n) P :=
+    Finset.aemeasurable_fun_sum _ fun i _ ↦ ((hX i).integrable_comp hb).aemeasurable
+  have hA (n : ℕ) : AEMeasurable (A n) P := by
+    have e : A n = fun ω ↦ (∑ i ∈ Finset.range n, g (X i ω)) + μ * B n ω :=
+      funext fun ω ↦ sub_eq_iff_eq_add.mp (he n ω)
+    rw [e]
+    exact (Finset.aemeasurable_fun_sum _ fun i _ ↦ ((hX i).memLp_comp hg).aemeasurable).add
+      ((hB n).const_mul _)
+  have hy : HasLaw Y (gaussianReal 0 (variance (g ∘ X 0) P).toNNReal) P' := by
+    rwa [← variance_map (hgm 0) (hX 0).aemeasurable, (hX 0).map_eq]
+  have h := tendstoInDistribution_inv_sqrt_mul_sum_sub (X := fun i ↦ g ∘ X i) hy
+    ((hX 0).memLp_comp hg) (hind.comp₀ (fun _ ↦ g) (fun i ↦ (hX i).aemeasurable) hgm)
+    (fun i ↦ ((hX i).identDistrib (hX 0)).comp_of_aemeasurable (hgm i))
+  have hm : (∫ ω, g (X 0 ω) ∂P) = 0 := ((hX 0).integral_comp hg.aestronglyMeasurable).trans hc
+  have hbm (i : ℕ) : AEMeasurable b (P.map (X i)) := by
+    rw [(hX i).map_eq]
+    exact hb.aemeasurable
+  have hden := strong_law_ae_real (fun i ↦ b ∘ X i) ((hX 0).integrable_comp hb)
+    (fun i j hij ↦ (hind.indepFun hij).comp₀ (hX i).aemeasurable (hX j).aemeasurable (hbm i)
+      (hbm j)) (fun i ↦ ((hX i).identDistrib (hX 0)).comp_of_aemeasurable (hbm i))
+  change ∀ᵐ ω ∂P, Tendsto (fun n : ℕ ↦ B n ω / n) atTop (𝓝 (∫ ω, (b ∘ X 0) ω ∂P)) at hden
+  rw [(hX 0).integral_comp hb.aestronglyMeasurable] at hden
+  apply tendstoInDistribution_sqrt_mul_ratio_sub_of_tendsto hb0 hA hB hden
+  simpa only [he, Function.comp_apply, hm, mul_zero, sub_zero] using h
+
+end TauCeti
