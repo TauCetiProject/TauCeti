@@ -17,16 +17,19 @@ Let `x = (β_Y, Q, B)` be a polarized period map for PEL data `D` (`TauCeti.Pola
 with Riemann form `E_B`, lattices `Λ_S` over subgroups `S ⊆ T_n`, the subgroups `Λ ⊆ T` of `D`,
 the padded norm `r` of `D` and the `r`-torsion `T[r]` of `T`. As `Λ` contains every class killed
 by `r`, the lattice `Λ_{T[r]}` is `{u : r u ∈ Λ_0}`, and it lies in `Λ_Λ`. The **datum of degree
-`r`** is `r (B, χ_D)` for `Λ_{T[r]}` (`TauCeti.PolarizedPeriodMap.paddedAppellHumbertData`), the
-datum of products of `r` theta functions of `(B, χ_D)`. Then:
+`r`** is `r (B, χ_D)` for `Λ_{T[r]}` (`TauCeti.PolarizedPeriodMap.paddedAppellHumbertData`). Its
+theta functions include the products of `r` theta functions of `(B, χ_D)` for `Λ_{T[r]}`, the
+special case of trivial twist and no shift. Then:
 
 * the dual of `Λ_{T[r]}` for the Riemann form `r E_B` is `Λ_T`, the dual of `Λ_0` for `E_B`;
 * for every unitary character `ψ` of `Λ_{T[r]}`, the theta functions of the twist of the datum by
   `ψ` have dimension `√[T : T[r]]`, by Frobenius' formula;
 * adding a vector of `Λ_T` permutes the points `a_t`, `t ∈ T`, modulo `Λ_{T[r]}`.
 
-These are the inputs of Riemann's theta relation for products of theta coordinates
-(`TauCeti.AppellHumbertData.IsPositive.finrank_mul_sum_prod_twistedTranslate_mul_prod`).
+For Riemann's theta relation for theta coordinates
+(`TauCeti.AppellHumbertData.IsPositive.finrank_mul_sum_prod_twistedTranslate_mul_prod`), `r` is
+the weighted degree of the products of theta coordinates. These results supply its lattice and
+dimension inputs; they do not show that such products lie in a common twisted theta space.
 
 ## Main definitions and results
 
@@ -83,6 +86,16 @@ theorem riemannForm_paddedAppellHumbertData :
   rw [AppellHumbertData.riemannForm_eq_form_riemannForm, form_paddedAppellHumbertData,
     ContinuousLinearMap.riemannForm_nsmul]
 
+/-- The semicharacter of the datum of degree `r` is `χ_D ^ r`, where
+`χ_D (l) = exp (πi E_B (β₁ l, l))`. -/
+@[simp]
+theorem semichar_paddedAppellHumbertData_apply (l : x.latticeOver D.rTorsion) :
+    x.paddedAppellHumbertData.semichar l = Circle.exp
+      (Real.pi * x.form.riemannForm (x.scalarAction (algebraMap (𝓞 E) E D.rescaledBeta) l) l) ^
+        D.paddedNorm := by
+  rw [paddedAppellHumbertData_def, AppellHumbertData.semichar_nsmul, Pi.pow_apply,
+    semichar_appellHumbertData_apply]
+
 /-- The datum of degree `r` is positive. -/
 theorem isPositive_paddedAppellHumbertData : x.paddedAppellHumbertData.IsPositive :=
   (x.isPositive_appellHumbertData _).nsmul D.paddedNorm_ne_zero
@@ -92,11 +105,8 @@ theorem dualSubmodule_riemannForm_paddedAppellHumbertData :
     x.paddedAppellHumbertData.riemannForm.dualSubmodule (x.latticeOver D.rTorsion) =
       x.latticeOver D.dualTorsion := by
   rw [riemannForm_paddedAppellHumbertData, ← x.dualSubmodule_periodLattice]
-  refine le_antisymm (LinearMap.BilinForm.dualSubmodule_le_of_nsmul_mem _
-    (Nat.cast_ne_zero.mpr D.paddedNorm_ne_zero) fun u hu ↦ mem_latticeOver_rTorsion_iff.mpr hu) ?_
-  -- `r E_B (u, l) = E_B (u, r l)` and `r l ∈ Λ_0`
-  intro u hu l hl
-  simpa only [LinearMap.smul_apply, map_nsmul] using hu _ (mem_latticeOver_rTorsion_iff.mp hl)
+  exact LinearMap.BilinForm.dualSubmodule_nsmul_eq _ (Nat.cast_ne_zero.mpr D.paddedNorm_ne_zero)
+    fun _ ↦ mem_latticeOver_rTorsion_iff
 
 /-- **The dimension of the theta functions of degree `r`.** For every unitary character `ψ` of
 `Λ_{T[r]}`, the square of the dimension of the theta functions of the datum of degree `r` twisted

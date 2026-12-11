@@ -94,7 +94,9 @@ functions for the self-dual lattice `Λ_Λ` form a line.
   `TauCeti.PolarizedPeriodMap.isZLattice_latticeOver`: for `S ⊆ T`, `Λ_S` is a full lattice.
 * `TauCeti.PolarizedPeriodMap.natCard_nsmul_mem_periodLattice`: `#S · Λ_S ⊆ Λ_0`; in particular
   `#T · Λ_T ⊆ Λ_0`.
-* `TauCeti.PolarizedPeriodMap.mem_latticeOver_rTorsion_iff`: `u ∈ Λ_{T[r]} ↔ r u ∈ Λ_0`.
+* `TauCeti.PolarizedPeriodMap.mem_latticeOver_ker_nsmulAddMonoidHom_iff`: for `m ≠ 0`, `u` lies
+  over the `m`-torsion iff `m u ∈ Λ_0`; in particular
+  `TauCeti.PolarizedPeriodMap.mem_latticeOver_rTorsion_iff`: `u ∈ Λ_{T[r]} ↔ r u ∈ Λ_0`.
 * `TauCeti.PolarizedPeriodMap.riemannForm_scalarAction_left`: `E_B (c u, w) = E_B (u, conj c w)`.
 * `TauCeti.PolarizedPeriodMap.riemannForm_scalarAction_rescaledBeta_add_eq_self`:
   `E_B (β₁ u, w) + E_B (u, β₁ w) = E_B (u, w)`.
@@ -440,6 +442,25 @@ theorem natCard_nsmul_mem_periodLattice {u : V} (hu : u ∈ x.latticeOver S) :
   exact AddSubgroup.nsmul_relIndex_mem _ hu
 
 variable (x) in
+/-- For `m ≠ 0`, the lattice over the `m`-torsion of `(E/𝓞)ⁿ` is the set of `u` with
+`m u ∈ Λ_0`: if `m u = Q y` with `[y]_g = 0`, then `u = Q (m⁻¹ y)`. -/
+theorem mem_latticeOver_ker_nsmulAddMonoidHom_iff {m : ℕ} (hm : m ≠ 0) {u : V} :
+    u ∈ x.latticeOver (nsmulAddMonoidHom (α := n → AdeleQuotient (𝓞 E) E) m).ker ↔
+      m • u ∈ x.periodLattice := by
+  have key (y : n → E) : m • x.periodPoint y ∈ x.periodLattice ↔ m • g.torsionClass y = 0 := by
+    rw [← map_nsmul, periodPoint_mem_latticeOver, map_nsmul, AddSubgroup.mem_bot]
+  refine ⟨fun hu ↦ ?_, fun hu ↦ ?_⟩
+  · obtain ⟨y, hy, rfl⟩ := mem_latticeOver.mp hu
+    exact (key y).mpr hy
+  obtain ⟨y, -, hyu⟩ := mem_latticeOver.mp hu
+  have hmy : m • ((m : E)⁻¹ • y) = y := by
+    rw [← Nat.cast_smul_eq_nsmul E, smul_inv_smul₀ (Nat.cast_ne_zero.mpr hm)]
+  obtain rfl : u = x.periodPoint ((m : E)⁻¹ • y) := by
+    refine smul_right_injective V (Nat.cast_ne_zero.mpr hm : (m : ℝ) ≠ 0) ?_
+    simp only [Nat.cast_smul_eq_nsmul, ← map_nsmul, hmy, hyu]
+  exact periodPoint_mem_latticeOver.mpr ((key _).mp hu)
+
+variable (x) in
 /-- `u ∈ Λ_Λ` whenever `r u ∈ Λ_0`, as `Λ` contains the classes killed by `r`. -/
 theorem mem_latticeOver_lagrangian_of_nsmul_mem {u : V}
     (hu : D.paddedNorm • u ∈ x.periodLattice) : u ∈ x.latticeOver D.lagrangian := by
@@ -459,14 +480,10 @@ theorem mem_latticeOver_lagrangian_of_nsmul_mem {u : V}
 `r`. -/
 theorem mem_latticeOver_rTorsion_iff {u : V} :
     u ∈ x.latticeOver D.rTorsion ↔ D.paddedNorm • u ∈ x.periodLattice := by
-  refine ⟨fun hu ↦ ?_, fun hu ↦ ?_⟩
-  · obtain ⟨y, hy, rfl⟩ := mem_latticeOver.mp hu
-    rw [← map_nsmul, periodPoint_mem_latticeOver, map_nsmul, AddSubgroup.mem_bot]
-    exact (D.mem_rTorsion_iff.mp hy).2
-  · obtain ⟨y, hy, rfl⟩ := mem_latticeOver.mp (x.mem_latticeOver_lagrangian_of_nsmul_mem hu)
-    rw [← map_nsmul, periodPoint_mem_latticeOver, map_nsmul, AddSubgroup.mem_bot] at hu
-    exact periodPoint_mem_latticeOver.mpr
-      (D.mem_rTorsion_iff.mpr ⟨D.lagrangian_le_dualTorsion hy, hu⟩)
+  have hT : D.rTorsion = (nsmulAddMonoidHom (α := n → AdeleQuotient (𝓞 E) E) D.paddedNorm).ker :=
+    le_antisymm (fun _ hs ↦ (D.mem_rTorsion_iff.mp hs).2) fun _ hs ↦ D.mem_rTorsion_iff.mpr
+      ⟨D.lagrangian_le_dualTorsion (D.mem_lagrangian_of_nsmul_eq_zero _ hs), hs⟩
+  rw [hT, x.mem_latticeOver_ker_nsmulAddMonoidHom_iff D.paddedNorm_ne_zero]
 
 /-! ### Multiplication by elements of `E` -/
 
