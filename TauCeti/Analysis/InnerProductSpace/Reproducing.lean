@@ -8,6 +8,8 @@ module
 public import Mathlib.Analysis.InnerProductSpace.Reproducing
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Analysis.InnerProductSpace.l2Space
+public import Mathlib.MeasureTheory.Integral.Bochner.Basic
+import Mathlib.MeasureTheory.Function.L2Space
 
 /-!
 # Scalar reproducing kernels
@@ -18,6 +20,11 @@ vector `RKHS.kerFun H x 1` (`RKHS.kernel_self_one_eq_norm_sq`), and it is the su
 evaluations of any finite orthonormal basis, conjugating the second factor
 (`OrthonormalBasis.sum_apply_mul_conj_apply`), and more generally of any Hilbert basis, as an
 unconditionally convergent sum (`HilbertBasis.hasSum_apply_mul_conj_apply`).
+
+For a real RKHS on a measure space whose kernel vectors `x ↦ RKHS.kerFun H x 1` are Bochner
+integrable, every function of the space is integrable (`RKHS.integrable_apply`), its integral is
+its inner product with the integral of the kernel vectors (`RKHS.inner_integral_kerFun`), and that
+integral is the function `y ↦ ∫ K(y, x) dx` (`RKHS.integral_kerFun_apply`).
 -/
 
 public section
@@ -72,3 +79,37 @@ theorem hasSum_apply_mul_conj_apply {𝕜 H X ι : Type*} [RCLike 𝕜] [NormedA
   rw [RKHS.inner_kerFun, RCLike.inner_apply, one_mul, mul_comm]
 
 end HilbertBasis
+
+namespace RKHS
+
+section Integral
+
+open MeasureTheory
+
+variable {H X : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H]
+  [RKHS ℝ H X ℝ] [MeasurableSpace X] {μ : Measure X}
+
+/-- If the kernel vectors of a real RKHS are Bochner integrable, so is every function of the
+space. -/
+theorem integrable_apply (hint : Integrable (fun x ↦ kerFun H x 1) μ) (f : H) :
+    Integrable (fun x ↦ f x) μ :=
+  (hint.const_inner f).congr (.of_forall fun x ↦ by simp)
+
+/-- **The integral as an inner product.** If the kernel vectors of a real RKHS are Bochner
+integrable, the integral of every function `f` of the space is its inner product with the integral
+of the kernel vectors. -/
+theorem inner_integral_kerFun (hint : Integrable (fun x ↦ kerFun H x 1) μ) (f : H) :
+    ⟪∫ x, kerFun H x 1 ∂μ, f⟫_ℝ = ∫ x, f x ∂μ := by
+  rw [real_inner_comm, ← integral_inner hint f]
+  simp
+
+/-- If the kernel vectors of a real RKHS are Bochner integrable, their integral is the function
+`y ↦ ∫ K(y, x) dx` of the space. -/
+theorem integral_kerFun_apply (hint : Integrable (fun x ↦ kerFun H x 1) μ) (y : X) :
+    (∫ x, kerFun H x 1 ∂μ) y = ∫ x, kernel H y x 1 ∂μ := by
+  rw [← eval_apply, ← (eval H y).integral_comp_comm hint]
+  simp only [eval_apply, kerFun_apply]
+
+end Integral
+
+end RKHS
