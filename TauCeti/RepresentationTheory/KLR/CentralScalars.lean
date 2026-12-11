@@ -107,8 +107,8 @@ theorem colorPolynomialProduct_comp [Fintype σ] (F : I → MvPolynomial (Fin 2)
     congr 1
     · ext a
       simp
-    · simp only [Matrix.vecCons, Fin.comp_cons, Matrix.empty_eq]
-      simp
+    · funext j
+      fin_cases j <;> simp
   simp only [colorPolynomialProduct, Polynomial.map_prod, hr]
   exact Fintype.prod_equiv w.symm _ _ (fun r => by simp)
 

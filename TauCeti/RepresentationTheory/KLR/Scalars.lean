@@ -301,20 +301,6 @@ theorem coeff_centralColorPolynomial_mem_center (F : I → MvPolynomial (Fin 2) 
   exact polynomialFamilyMap_mem_center
     (coeff_colorPolynomialProduct_mem_invariantPolynomialFamilies F m)
 
-/-- Evaluation at the commuting dots has the ordered dot evaluation as its normal form. -/
-@[simp]
-theorem aevalOfCommute_y (p : MvPolynomial (Fin n) k) :
-    aevalOfCommute (y (P := P)) commute_y p = orderedProdEval y p :=
-  (orderedProdEval_eq_aevalOfCommute y commute_y p).symm
-
-/-- Sequence projections determine a polynomial over the quiver Hecke algebra. -/
-theorem eq_of_forall_mul_C_e_eq {p q : Polynomial (QuiverHeckeAlgebra P n)}
-    (h : ∀ i, p * Polynomial.C (e i) = q * Polynomial.C (e i)) : p = q := by
-  ext m
-  apply eq_of_forall_mul_e_eq
-  intro i
-  simpa only [Polynomial.coeff_mul_C] using congrArg (fun p => p.coeff m) (h i)
-
 /-- Projecting a colour polynomial to a sequence evaluates its whole strandwise product. -/
 @[simp]
 theorem centralColorPolynomial_mul_C_e (F : I → MvPolynomial (Fin 2) k) (i : Fin n → I) :
