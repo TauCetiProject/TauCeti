@@ -184,7 +184,7 @@ theorem gridSign_eq_mul_sign (htg : t < 2 * g) (hk : k ≤ k / 2 + κ + 2 * g) (
     rw [gridSign_inl, gridEntry_inl, CenterSystem.sign_eq_neg_one_pow_card
       (({l : Fin m | (l : ℕ) < n + 1 - k ∧ ¬(o ≤ (l : ℕ) ∧ (l : ℕ) < o + j)} :
         Finset (Fin m)).map Function.Embedding.inr), card_map,
-      Fin.card_filter_val_lt_and_not_mem_Ico o j ha, ← pow_add]
+      Fin.card_filter_val_lt_and_notMem_Ico o j ha, ← pow_add]
     · -- `o + (a - min (a - o) j)` and `o + a + min (a - o) j` have the same parity
       split_ifs with h
       · exact (Odd.neg_one_pow (Nat.odd_iff.2 (by have := Nat.odd_iff.1 h; omega))).symm

@@ -33,7 +33,7 @@ tuple doing as well is monotone.
 * `Finset.card_filter_val_lt_eq_add`: it grows by exactly `m - j` when `S` contains every index
   with value from `j` to `m`.
 * `Fin.card_filter_le_val_lt`: `min n b - a` indices of `Fin n` have value in `[a, b)`.
-* `Fin.card_filter_val_lt_and_not_mem_Ico`: `a - min (a - o) j` indices of `Fin n` lie below `a`
+* `Fin.card_filter_val_lt_and_notMem_Ico`: `a - min (a - o) j` indices of `Fin n` lie below `a`
   and outside `[o, o + j)`.
 * `Fin.monotone_of_card_filter_val_lt_le`: a boolean tuple with at least as many `true` entries as
   a monotone one, and at most as many below every bound, is monotone.
@@ -142,7 +142,7 @@ theorem card_filter_le_val_lt (n a b : ℕ) :
 
 /-- The number of `l < a` in `Fin n` outside the interval `[o, o + j)`, for `a ≤ n`, is
 `a - min (a - o) j`. -/
-theorem card_filter_val_lt_and_not_mem_Ico {n a : ℕ} (o j : ℕ) (ha : a ≤ n) :
+theorem card_filter_val_lt_and_notMem_Ico {n a : ℕ} (o j : ℕ) (ha : a ≤ n) :
     #{l : Fin n | (l : ℕ) < a ∧ ¬(o ≤ (l : ℕ) ∧ (l : ℕ) < o + j)} = a - min (a - o) j := by
   have h : ({l : Fin n | (l : ℕ) < a ∧ ¬(o ≤ (l : ℕ) ∧ (l : ℕ) < o + j)} :
       Finset (Fin n)).map Fin.valEmbedding = range a \ Ico o (o + j) := by
