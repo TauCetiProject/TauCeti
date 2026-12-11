@@ -59,10 +59,8 @@ theorem norm_mgradient_sq_eq_of_surface_soliton_critical (hn : Module.finrank �
     {p : M} (hp : mvfderiv I f p = 0) (x : M) :
     ‖mgradient I f x‖ ^ 2 = 2 * ρ * (f x - f p) -
       ∇.scalarCurvature p * (Real.exp (f x - f p) - 1) := by
-  have h := hsol.hamilton_eq hf x p
-  rw [scalarCurvature_eq_mul_exp_sub_of_surface_soliton hn hf hsol p x,
-    mgradient_eq_zero_iff.mpr hp, norm_zero, zero_pow (by decide), add_zero] at h
-  linarith
+  simpa only [mgradient_eq_zero_iff.mpr hp, norm_zero, zero_pow (by decide : 2 ≠ 0), zero_add]
+    using norm_mgradient_sq_eq_of_surface_soliton hn hf hsol p x
 
 /-- At a critical point with scalar curvature at most `2 * ρ`, the potential attains a
 global minimum. -/

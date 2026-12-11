@@ -10,6 +10,7 @@ public import TauCeti.RingTheory.Polynomial.Cyclotomic.Comaximal
 public import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Map
 import TauCeti.RingTheory.AdjoinRoot.Basic
 import TauCeti.RingTheory.Idempotents.Product
+import TauCeti.RingTheory.Polynomial.Cyclotomic.Comaximal
 
 /-!
 # Comaximal decomposition of cyclotomic completions
@@ -324,9 +325,7 @@ restrictions, as topological `R`-algebras. -/
 noncomputable def comaximalProdEquiv {T : Set ℕ}
     (hST : ∀ m ∈ S, ∀ n ∈ T, IsCoprime (cyclotomic m R) (cyclotomic n R)) :
     CycloCompletion R (S ∪ T) ≃A[R] CycloCompletion R S × CycloCompletion R T :=
-  (comaximalEquiv (C := ![S, T])
-    (Fin.forall_fin_two.2 ⟨Fin.forall_fin_two.2 ⟨fun h ↦ (h rfl).elim, fun _ ↦ hST⟩,
-      Fin.forall_fin_two.2 ⟨fun _ m hm n hn ↦ (hST n hn m hm).symm, fun h ↦ (h rfl).elim⟩⟩)
+  (comaximalEquiv (C := ![S, T]) (pairwise_isCoprime_cyclotomic_fin_two hST)
     (Fin.forall_fin_two.2 ⟨Set.subset_union_left, Set.subset_union_right⟩)
     (Set.union_subset (Set.subset_iUnion _ 0) (Set.subset_iUnion _ 1))).trans
   { toAlgEquiv := AlgEquiv.ofCommutes (RingEquiv.piFinTwo fun i ↦ CycloCompletion R (![S, T] i))

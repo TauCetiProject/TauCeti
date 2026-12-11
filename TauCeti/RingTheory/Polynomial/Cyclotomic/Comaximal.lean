@@ -69,6 +69,9 @@ while `{1}` and `{6}` are the two classes of `{1, 6}`.
   when `p` is a unit.
 * `TauCeti.isCoprime_cyclotomic_iff_isUnit_cycloAdjIndex`: `Φ_m` and `Φ_n` are coprime exactly
   when the adjacency index is a unit.
+* `TauCeti.pairwise_isCoprime_cyclotomic_fin_two`: two sets of orders with coprime cyclotomic
+  polynomials across them, as a family of two parts with coprime cyclotomic polynomials across
+  parts.
 * `TauCeti.cycloComaximalSetoid`, `TauCeti.cycloComaximalClass`: the comaximal component relation
   on a set of orders, and its classes.
 * `TauCeti.pairwise_isCoprime_cyclotomic_cycloComaximalClass`: orders in different classes have
@@ -287,6 +290,15 @@ theorem isCoprime_cyclotomic_iff_isUnit_cycloAdjIndex {m n : ℕ} (h : m ≠ 0 �
       rw [isCoprime_comm, isCoprime_cyclotomic_mul_prime_pow_iff hn0 hp ha.ne']
     · have hm0 : m ≠ 0 := by rintro rfl; simp at hmn
       rw [isCoprime_cyclotomic_mul_prime_pow_iff hm0 hp ha.ne']
+
+/-- If every cyclotomic polynomial of an order in `S` is coprime to every one of an order in `T`,
+then the two parts `![S, T]` have coprime cyclotomic polynomials across parts. -/
+theorem pairwise_isCoprime_cyclotomic_fin_two {S T : Set ℕ}
+    (hST : ∀ m ∈ S, ∀ n ∈ T, IsCoprime (cyclotomic m R) (cyclotomic n R)) :
+    ∀ i j : Fin 2, i ≠ j → ∀ m ∈ ![S, T] i, ∀ n ∈ ![S, T] j,
+      IsCoprime (cyclotomic m R) (cyclotomic n R) :=
+  Fin.forall_fin_two.2 ⟨Fin.forall_fin_two.2 ⟨fun h ↦ (h rfl).elim, fun _ ↦ hST⟩,
+    Fin.forall_fin_two.2 ⟨fun _ m hm n hn ↦ (hST n hn m hm).symm, fun h ↦ (h rfl).elim⟩⟩
 
 /-! ### Comaximal components -/
 

@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Solvable.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Torus.Basic
-import TauCeti.Algebra.AlgebraicGroup.Reductive.AlgebraicallyClosed
+import TauCeti.Algebra.AlgebraicGroup.Reductive.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Representation.JordanDecomposition.Radical
 import TauCeti.Algebra.AlgebraicGroup.Solvable.Reductive
 import TauCeti.Algebra.AlgebraicGroup.Torus.AlgebraicallyClosed
@@ -62,7 +62,7 @@ private theorem isSemisimplePoint_geometricFiber_of_geometricallySolvable
     HopfAlgebra.IsSemisimplePoint g := by
   let K := AlgebraicClosure k
   let G := FiniteTypeCommHopfAlgCat.baseChange (K := K) H
-  have hG := hH.algebraicClosureBaseChange
+  have hG := hH.baseChange (K := AlgebraicClosure k)
   let _ : Algebra.Smooth K G := hG.smooth
   let _ : IsReduced G := isReduced_of_smooth K G
   let _ : _root_.Coalgebra.IsCocomm k H := hH.isCocomm_of_geometricallySolvable hsolv
@@ -85,7 +85,7 @@ theorem torus_of_geometricallySolvable
     torusCommHopfAlgProperty k H := by
   let K := AlgebraicClosure k
   let G := FiniteTypeCommHopfAlgCat.baseChange (K := K) H
-  have hG := hH.algebraicClosureBaseChange
+  have hG := hH.baseChange (K := AlgebraicClosure k)
   let _ : Algebra.Smooth K G := hG.smooth
   let _ : IsReduced G := isReduced_of_smooth K G
   let _ : ConnectedSpace (PrimeSpectrum G) :=
