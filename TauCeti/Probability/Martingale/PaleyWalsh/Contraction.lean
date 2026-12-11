@@ -1,0 +1,85 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Probability.Martingale.PaleyWalsh.Basic
+public import TauCeti.MeasureTheory.Function.LpSeminorm.PhaseContraction
+
+/-!
+# Contraction of Paley–Walsh transforms
+
+For `1 ≤ p ≤ ∞`, a bound for all deterministic phase transforms of a finite Paley–Walsh
+path is also a bound for every deterministic transform with coefficients in the closed
+scalar unit disk. The bound is unchanged, over both real and complex scalars. In particular
+one may suppress arbitrary differences. Combining the bound equivalence with the independent
+first-sign reduction also covers transforms of the initial value.
+
+The bits only need to be measurable on a finite measure space; their independence and
+fairness are unnecessary for contraction. The proof uses the phase contraction theorem
+for finite families in `Lᵖ`.
+
+## References
+
+* T. Hytönen, J. van Neerven, M. Veraar and L. Weis, *Analysis in Banach Spaces I*,
+  §4.2, pp. 281–285.
+-/
+
+public section
+
+open MeasureTheory
+open scoped ENNReal
+
+namespace TauCeti
+
+variable {Ω 𝕂 E : Type*} [MeasurableSpace Ω] [RCLike 𝕂]
+  [NormedAddCommGroup E] [NormedSpace 𝕂 E] {μ : Measure Ω} [IsFiniteMeasure μ]
+  {r : ℕ → Ω → Bool}
+
+/-- A common bound for phase transforms of a fixed finite zero-start Paley–Walsh path also
+bounds every transform with coefficients in the closed unit disk, with no change in constant.
+No independence or fairness assumption on the measurable bits is needed. -/
+theorem eLpNorm_paleyWalshProcess_le_of_forall_norm_eq_one
+    (hr : ∀ i, Measurable (r i)) {p : ℝ≥0∞} (hp : 1 ≤ p)
+    (v : (k : ℕ) → (Fin k → Bool) → E) (n : ℕ) {B : ℝ≥0∞}
+    (hB : ∀ c : ℕ → 𝕂, (∀ k, ‖c k‖ = 1) →
+      eLpNorm (paleyWalshProcess r 0 (fun k e ↦ c k • v k e) n) p μ ≤ B)
+    {a : ℕ → 𝕂} (ha : ∀ k < n, ‖a k‖ ≤ 1) :
+    eLpNorm (paleyWalshProcess r 0 (fun k e ↦ a k • v k e) n) p μ ≤ B := by
+  rw [paleyWalshProcess_zero_smul_eq_sum]
+  have hmem (i : Fin n) : MemLp (paleyWalshIncrement r v i) p μ := by
+    rw [paleyWalshIncrement_eq_comp_bitPrefix]
+    exact MemLp.of_discrete.comp_of_map (measurable_bitPrefix hr _).aemeasurable
+  apply eLpNorm_sum_const_smul_le_of_forall_norm_eq_one hp hmem
+  · intro ε hε
+    let c (k : ℕ) : 𝕂 := if h : k < n then ε ⟨k, h⟩ else 1
+    have hc (k : ℕ) : ‖c k‖ = 1 := by
+      dsimp [c]
+      split <;> simp [hε]
+    have h := hB c hc
+    rw [paleyWalshProcess_zero_smul_eq_sum] at h
+    simpa [c] using h
+  · exact fun i ↦ ha i i.isLt
+
+/-- Testing deterministic phase coefficients or deterministic coefficients in the closed
+unit disk gives the same bound on all finite zero-start Paley–Walsh paths. -/
+theorem paleyWalshProcess_transform_bound_unitSphere_iff_unitBall
+    (hr : ∀ i, Measurable (r i)) {p : ℝ≥0∞} (hp : 1 ≤ p) (C : ℝ≥0∞) :
+    (∀ (n : ℕ) (v : (k : ℕ) → (Fin k → Bool) → E) (c : ℕ → 𝕂),
+      (∀ k, ‖c k‖ = 1) →
+      eLpNorm (paleyWalshProcess r 0 (fun k e ↦ c k • v k e) n) p μ ≤
+        C * eLpNorm (paleyWalshProcess r 0 v n) p μ) ↔
+    (∀ (n : ℕ) (v : (k : ℕ) → (Fin k → Bool) → E) (c : ℕ → 𝕂),
+      (∀ k, ‖c k‖ ≤ 1) →
+      eLpNorm (paleyWalshProcess r 0 (fun k e ↦ c k • v k e) n) p μ ≤
+        C * eLpNorm (paleyWalshProcess r 0 v n) p μ) := by
+  constructor
+  · intro h n v c hc
+    exact eLpNorm_paleyWalshProcess_le_of_forall_norm_eq_one hr hp v n (h n v)
+      (fun k _ ↦ hc k)
+  · intro h n v c hc
+    exact h n v c (fun k ↦ (hc k).le)
+
+end TauCeti
