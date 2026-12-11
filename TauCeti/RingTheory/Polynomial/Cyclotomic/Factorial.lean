@@ -91,6 +91,8 @@ deeper digits of the factors do not enter.
 * `Polynomial.factorialDigit_eq_of_dvd_sub`: the first `N` digits depend only on the class modulo
   `P_N`.
 * `Polynomial.factorialDigit_sum_mul_factorialPoly`: digit extraction after reconstruction.
+* `Polynomial.factorialDigit_mul_factorialPoly`: the digits of `a P_n` with `deg a ≤ n` are `a` at
+  `n` and `0` elsewhere.
 * `Polynomial.factorialDigit_add`, `Polynomial.factorialDigit_smul`,
   `Polynomial.factorialDigit_neg`, `Polynomial.factorialDigit_sub`,
   `Polynomial.factorialDigit_map`: digits are `R`-linear and commute with coefficient change.
@@ -620,17 +622,21 @@ theorem factorialDigit_sum_mul_factorialPoly {a : ℕ → R[X]} {N : ℕ}
   · exact factorialDigit_eq_zero_of_factorialResidual_eq_zero
       (factorialResidual_eq_of_sum_add_eq ha h) (not_lt.mp hn)
 
+/-- The factorial digits of `a P_N` with `deg a ≤ N` are `a` at `N` and `0` elsewhere. -/
+theorem factorialDigit_mul_factorialPoly {a : R[X]} {N : ℕ} (ha : a.degree ≤ N) (n : ℕ) :
+    (a * factorialPoly R N).factorialDigit n = if n = N then a else 0 := by
+  have h := factorialDigit_sum_mul_factorialPoly (N := N + 1)
+    (a := fun i ↦ if i = N then a else 0) (fun i _ ↦ by split_ifs with h <;> simp [h, ha]) n
+  simp only [ite_mul, zero_mul, sum_ite_eq', self_mem_range_succ, ↓reduceIte] at h
+  rw [h]
+  by_cases hn : n = N <;> simp [hn]
+
 /-- The factorial digits of `P_N` are `1` at `N` and `0` elsewhere. -/
 @[simp]
 theorem factorialDigit_factorialPoly (N n : ℕ) :
     (factorialPoly R N).factorialDigit n = if n = N then 1 else 0 := by
-  have h := factorialDigit_sum_mul_factorialPoly (R := R) (a := fun i ↦ if i = N then 1 else 0)
-    (N := N + 1) (fun i _ ↦ by
-      split_ifs
-      exacts [degree_one_le.trans (WithBot.coe_le_coe.2 (Nat.zero_le i)), by simp]) n
-  simp only [ite_mul, one_mul, zero_mul, sum_ite_eq', mem_range, Nat.lt_add_one, ite_true] at h
-  rw [h]
-  by_cases hn : n = N <;> simp [hn]
+  simpa using factorialDigit_mul_factorialPoly (R := R) (N := N)
+    (degree_one_le.trans Nat.WithBot.coe_nonneg) n
 
 /-- The zeroth factorial digit is the value at `q = 1`. -/
 theorem factorialDigit_zero_eq_C_eval_one (g : R[X]) : g.factorialDigit 0 = C (g.eval 1) := by
