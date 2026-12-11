@@ -37,6 +37,13 @@ exchange. On the input `(1, 0, 0)`, which has repeated values and two inversions
 network `(0, 1), (1, 2)` makes two exchanges. The bound
 `TauCeti.ComparatorNetwork.IsPrimitive.choose_two_le_length` needs the network to be primitive:
 the sorting network above on four wires has `5` comparators, fewer than `Nat.choose 4 2 = 6`.
+
+De Bruijn's criterion `TauCeti.ComparatorNetwork.IsPrimitive.sorts_iff_monotone_apply_rev`: the
+primitive network `(0, 1), (1, 2), (0, 1)` on three wires sends the decreasing input `(2, 1, 0)` to
+`(0, 1, 2)`, so it sorts `Bool`. The primitive network `(0, 1), (1, 2)` sends `(2, 1, 0)` to
+`(1, 0, 2)`, so it does not, and indeed it sends the input `(1, 1, 0)` of zeros and ones to
+`(1, 0, 1)`. The criterion needs the network to be primitive: the comparator `(0, 2)` sorts the
+decreasing input `(2, 1, 0)` but not the input `(1, 0, 1)` of zeros and ones.
 -/
 
 namespace TauCeti.Examples.ComparatorNetwork
@@ -150,5 +157,30 @@ example : (Finset.univ.inversions ![(1 : ℕ), 0, 0]).card = 2 := by
 example : ¬IsPrimitive ([(0, 1), (2, 3), (0, 2), (1, 3), (1, 2)] : ComparatorNetwork 4) ∧
     ([(0, 1), (2, 3), (0, 2), (1, 3), (1, 2)] : ComparatorNetwork 4).length < Nat.choose 4 2 := by
   simp [isPrimitive_iff_val, Nat.choose]
+
+/-- By de Bruijn's criterion, the primitive network `(0, 1), (1, 2), (0, 1)` sorts `Bool`: it
+sorts the decreasing input. -/
+example : ComparatorNetwork.Sorts ([(0, 1), (1, 2), (0, 1)] : ComparatorNetwork 3) Bool := by
+  have hc : IsPrimitive ([(0, 1), (1, 2), (0, 1)] : ComparatorNetwork 3) := by
+    simp [isPrimitive_iff_val]
+  have h : ComparatorNetwork.apply ([(0, 1), (1, 2), (0, 1)] : ComparatorNetwork 3) Fin.rev =
+      id := by
+    funext k
+    fin_cases k <;> simp [comparator_apply]
+  rw [hc.sorts_iff_monotone_apply_rev, h]
+  exact monotone_id
+
+/-- By de Bruijn's criterion, the primitive network `(0, 1), (1, 2)` does not sort `Bool`: its
+output on the decreasing input `(2, 1, 0)` is `(1, 0, 2)`. -/
+example : ¬ComparatorNetwork.Sorts ([(0, 1), (1, 2)] : ComparatorNetwork 3) Bool := by
+  rw [IsPrimitive.sorts_iff_monotone_apply_rev (by simp [isPrimitive_iff_val])]
+  intro h
+  have := h (by decide : (0 : Fin 3) ≤ 1)
+  simp [comparator_apply] at this
+
+example : ComparatorNetwork.apply ([(0, 1), (1, 2)] : ComparatorNetwork 3) ![true, true, false] =
+    ![true, false, true] := by
+  funext k
+  fin_cases k <;> simp [comparator_apply]
 
 end TauCeti.Examples.ComparatorNetwork

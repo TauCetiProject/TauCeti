@@ -51,7 +51,9 @@ for every `r`,
 
 (`TauCeti.mul_eval₂_sphereAreaForm_sphereRotationAction`). Since the rotations span every tangent
 plane, this determines `r σ`: it is the KKS form of the sphere of radius `r`, transported to `S²`
-along `x ↦ r x`. Since the unit sphere has area `4π`
+along `x ↦ r x`. The sign is forced: for `r ≠ 0`, `x ↦ ν_{r x}` is a moment map for `r σ` but
+not for the form `-(r σ)` of the opposite sign convention
+(`TauCeti.not_isMomentMap_neg_smul_sphereAreaForm`). Since the unit sphere has area `4π`
 (`Orientation.integralTopForm_sphereOrientation_sphereVolumeForm`), the integral of `r σ` over `S²`
 with its outward-normal orientation is `4π r` (`TauCeti.integralTopForm_smul_sphereAreaForm`). For
 `r > 0` this is the KKS area of the coadjoint sphere of radius `r`, not its Euclidean area `4π r²`:
@@ -83,6 +85,8 @@ The unsigned total Liouville measure `4π |r|` of `r σ` is computed in
 * `TauCeti.range_soThreeDualEquiv_smul_sphere`: `x ↦ ν_(r x)` maps `S²` onto a coadjoint orbit
   of `SO(3)`.
 * `TauCeti.mul_eval₂_sphereAreaForm_sphereRotationAction`: `r σ` is the KKS form on generators.
+* `TauCeti.not_isMomentMap_neg_smul_sphereAreaForm`: for `r ≠ 0`, `x ↦ ν_(r x)` is not a moment
+  map for `-(r σ)`.
 * `TauCeti.integralTopForm_smul_sphereAreaForm`: `r σ` integrates to `4π r` over `S²`, the KKS area
   of the coadjoint sphere of radius `r > 0`.
 * `TauCeti.integralTopForm_orientation_smul_sphereAreaForm`: for `r ≠ 0`, `r σ` integrates to
@@ -279,6 +283,30 @@ theorem orbitTangent_sphereRotationAction (x : S²) : sphereRotationAction.orbit
   rw [mvfderiv_sphereRotationAction_apply, coe_soThreeEquiv, crossProductMatrix_mulVec,
     cross_cross_eq_smul_sub_smul, hxv]
   simp [EuclideanSpace.dotProduct_ofLp_self_eq_one_of_mem_sphere x.property]
+
+/-- **The opposite sign of the KKS form breaks the moment map equation.** For `r ≠ 0`, the
+parametrization `x ↦ ν_(r x)` of the coadjoint sphere is a moment map of the rotations for `r σ`,
+the KKS form, but not for `-(r σ)`, the form `ν([ξ, η])` with the opposite sign (which
+integrates to `-4π r`, by `TauCeti.integralTopForm_smul_sphereAreaForm`). For the nondegenerate
+form `r σ`, the negative of a moment map is a moment map only of the zero action, while the
+rotations fill every tangent plane. -/
+theorem not_isMomentMap_neg_smul_sphereAreaForm {r : ℝ} (hr : r ≠ 0) :
+    ¬ (-(r • sphereAreaForm)).IsMomentMap sphereRotationAction
+      fun x : S² ↦ soThreeDualEquiv ℝ (r • ofLp (x : ℝ³)) := by
+  have h : (r • sphereAreaForm).IsMomentMap sphereRotationAction
+      fun x : S² ↦ soThreeDualEquiv ℝ (r • ofLp (x : ℝ³)) := by
+    simpa only [map_smul] using isMomentMap_sphereRotationAction.smul r
+  rw [SmoothTwoForm.isMomentMap_neg_iff,
+    h.isMomentMap_neg_iff_forall_eq_zero (isSymplectic_sphereAreaForm.isNondegenerate.smul r hr)]
+  intro h0
+  obtain ⟨x⟩ : Nonempty S² := (NormedSpace.sphere_nonempty.2 zero_le_one).to_subtype
+  -- A nonzero tangent vector at `x` is a rotation `A x`, which would vanish.
+  have : Nontrivial (TangentSpace (𝓡 2) x) :=
+    inferInstanceAs (Nontrivial (EuclideanSpace ℝ (Fin 2)))
+  obtain ⟨v, hv⟩ := exists_ne (0 : TangentSpace (𝓡 2) x)
+  obtain ⟨A, hA⟩ := (sphereRotationAction.mem_orbitTangent_iff (x := x) (v := v)).1
+    (orbitTangent_sphereRotationAction x ▸ Submodule.mem_top)
+  exact hv (hA ▸ h0 A x)
 
 /-- **The scaled sphere is a coadjoint orbit of `SO(3)`.** For every `r` and every `x₀ ∈ S²`, the
 functionals `ν_(r x)` for `x ∈ S²` are exactly the coadjoint orbit of `SO(3)` through

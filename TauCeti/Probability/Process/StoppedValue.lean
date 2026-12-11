@@ -50,6 +50,19 @@ second-countable metrizable ordered Borel time domain, evaluating `stoppedValue`
 random time yields a strongly measurable map
 (`MeasureTheory.stronglyMeasurable_stoppedValue_of_continuous`), with no filtration, stopping-time,
 or Borel state-space assumption.
+
+For a random time with countable time set and measurable level sets, the integral of a stopped
+value over the part of a measurable set `A` where the time is finite is the sum of the integrals
+over the pieces `A ∩ {τ = j}` (`MeasureTheory.setLIntegral_stoppedValue_eq_tsum`), and Markov's
+inequality holds for stopped values of processes that are only a.e. measurable
+(`MeasureTheory.mul_measure_inter_le_setLIntegral_stoppedValue`).
+
+For integer time, a stopping time `τ ≥ k` on an `ℱₖ`-measurable set `A` is finite on `A` exactly
+on the disjoint `ℱ_{k+i}`-measurable sets `A ∩ {τ = k + i}`, `i : ℕ`
+(`MeasureTheory.inter_setOf_ne_top_eq_iUnion_inter_setOf_eq_add`,
+`MeasureTheory.pairwise_disjoint_inter_setOf_eq_add`,
+`MeasureTheory.IsStoppingTime.measurableSet_inter_eq_add`), and the integral decomposition is
+indexed by these pieces (`MeasureTheory.setLIntegral_stoppedValue_eq_tsum_add`).
 -/
 
 public section
@@ -134,6 +147,11 @@ theorem stoppedValue_preimage_eq (t : Set β) :
   cases h : τ ω with
   | top => simp
   | coe i => simp
+
+omit [Nonempty ι] in
+/-- A random time that never takes the value `⊤` is covered by its finite level sets. -/
+theorem iUnion_setOf_eq_coe_eq_univ (hτ : ∀ ω, τ ω ≠ ⊤) : ⋃ i : ι, {ω | τ ω = i} = Set.univ :=
+  Set.iUnion_eq_univ_iff.2 fun ω ↦ (WithTop.ne_top_iff_exists.1 (hτ ω)).imp fun _ ↦ Eq.symm
 
 /-- The level-set partition used to glue stopped values. -/
 private noncomputable def stoppedValuePartition (τ : Ω → WithTop ι) :
@@ -306,7 +324,8 @@ theorem StronglyAdapted.stoppedProcess_of_countable_range
     StronglyAdapted ℱ (MeasureTheory.stoppedProcess X τ) := by
   rw [stoppedProcess_eq_stoppedValue]
   intro t
-  have hct := ((Set.countable_singleton (t : WithTop ι)).mono Set.range_const_subset).range_min hc
+  have hct := ((Set.countable_singleton (t : WithTop ι)).mono Set.range_const_subset).range_comp₂
+    hc min
   exact (hX.stronglyMeasurable_stoppedValue_of_countable_range
     ((isStoppingTime_const ℱ t).min hτ) hct).mono
       (((isStoppingTime_const ℱ t).min hτ).measurableSpace_le_of_le_const
@@ -324,5 +343,105 @@ theorem stronglyMeasurable_stoppedValue_of_continuous {ι Ω E : Type*}
     StronglyMeasurable (stoppedValue X τ) :=
   (stronglyMeasurable_uncurry_of_continuous_of_stronglyMeasurable hc hX).comp_measurable
     (hτ.untopA.prodMk measurable_id)
+
+section CountableTimeLIntegral
+
+open scoped ENNReal
+
+variable [Countable ι] {μ : Measure Ω} {A : Set Ω} {τ : Ω → WithTop ι}
+
+/-- For a random time `τ` with countable time set and measurable level sets, the integral of the
+stopped value `g_τ` over the part of a measurable set `A` where `τ` is finite is the sum of the
+integrals of `g_j` over the sets `A ∩ {τ = j}`. -/
+theorem setLIntegral_stoppedValue_eq_tsum (hτ : ∀ j : ι, MeasurableSet {ω | τ ω = j})
+    (hA : MeasurableSet A) (g : ι → Ω → ℝ≥0∞) :
+    ∫⁻ ω in A ∩ {ω | τ ω ≠ ⊤}, stoppedValue g τ ω ∂μ =
+      ∑' j : ι, ∫⁻ ω in A ∩ {ω | τ ω = j}, g j ω ∂μ := by
+  have hU : A ∩ {ω | τ ω ≠ ⊤} = ⋃ j : ι, A ∩ {ω | τ ω = j} := by
+    ext ω
+    simp [WithTop.ne_top_iff_exists, eq_comm]
+  rw [hU, lintegral_iUnion (fun j ↦ hA.inter (hτ j)) fun i j hij ↦
+    Set.disjoint_left.2 fun ω hi hj ↦ hij (WithTop.coe_injective (hi.2.symm.trans hj.2))]
+  exact tsum_congr fun j ↦ setLIntegral_congr_fun (hA.inter (hτ j))
+    fun ω hω ↦ stoppedValue_of_eq hω.2
+
+/-- **Markov's inequality for stopped values.** Let `τ` be a random time with countable time set
+and measurable level sets, `A` a measurable set, and each `g j` a.e. measurable. Then the part of
+`A` where `τ` is finite and `a ≤ g_τ` has `a` times its measure bounded by the integral of `g_τ`
+over the part of `A` where `τ` is finite. -/
+theorem mul_measure_inter_le_setLIntegral_stoppedValue
+    (hτ : ∀ j : ι, MeasurableSet {ω | τ ω = j}) (hA : MeasurableSet A) {g : ι → Ω → ℝ≥0∞}
+    (hg : ∀ j, AEMeasurable (g j) μ) (a : ℝ≥0∞) :
+    a * μ (A ∩ {ω | ∃ j : ι, τ ω = j ∧ a ≤ g j ω}) ≤
+      ∫⁻ ω in A ∩ {ω | τ ω ≠ ⊤}, stoppedValue g τ ω ∂μ := by
+  have hsub : A ∩ {ω | ∃ j : ι, τ ω = j ∧ a ≤ g j ω} ⊆
+      ⋃ j : ι, A ∩ {ω | τ ω = j} ∩ {ω | a ≤ g j ω} := by
+    rintro ω ⟨hω, j, hj, hle⟩
+    exact Set.mem_iUnion.2 ⟨j, ⟨hω, hj⟩, hle⟩
+  rw [setLIntegral_stoppedValue_eq_tsum hτ hA]
+  calc a * μ (A ∩ {ω | ∃ j : ι, τ ω = j ∧ a ≤ g j ω})
+      ≤ a * ∑' j : ι, μ (A ∩ {ω | τ ω = j} ∩ {ω | a ≤ g j ω}) := by
+        gcongr
+        exact (measure_mono hsub).trans (measure_iUnion_le _)
+    _ = ∑' j : ι, a * μ (A ∩ {ω | τ ω = j} ∩ {ω | a ≤ g j ω}) := ENNReal.tsum_mul_left.symm
+    _ ≤ ∑' j : ι, ∫⁻ ω in A ∩ {ω | τ ω = j}, g j ω ∂μ := by
+        refine tsum_le_tsum fun j ↦ ?_
+        rw [Set.inter_comm, ← Measure.restrict_apply' (hA.inter (hτ j))]
+        exact mul_meas_ge_le_lintegral₀ (hg j).restrict a
+
+end CountableTimeLIntegral
+
+section IntegerTime
+
+open scoped ENNReal
+
+variable {A : Set Ω} {k : ℤ}
+
+/-- If `τ ≥ k` on `A`, then `τ` is finite on `A` exactly on the sets `A ∩ {τ = k + i}`,
+`i : ℕ`. -/
+theorem inter_setOf_ne_top_eq_iUnion_inter_setOf_eq_add {τ : Ω → WithTop ℤ}
+    (hk : ∀ ω ∈ A, (k : WithTop ℤ) ≤ τ ω) :
+    A ∩ {ω | τ ω ≠ ⊤} = ⋃ i : ℕ, A ∩ {ω | τ ω = ↑(k + i)} := by
+  ext ω
+  simp only [Set.mem_inter_iff, Set.mem_ofPred_eq, Set.mem_iUnion]
+  refine ⟨fun ⟨hω, hne⟩ ↦ ?_, fun ⟨i, hω, hi⟩ ↦ ⟨hω, by simp [hi]⟩⟩
+  obtain ⟨j, hj⟩ := WithTop.ne_top_iff_exists.1 hne
+  have hkj : k ≤ j := by simpa [← hj] using hk ω hω
+  exact ⟨(j - k).toNat, hω, by rw [← hj]; congr 1; omega⟩
+
+/-- The sets `A ∩ {τ = k + i}`, `i : ℕ`, are pairwise disjoint. -/
+theorem pairwise_disjoint_inter_setOf_eq_add (A : Set Ω) (τ : Ω → WithTop ℤ) (k : ℤ) :
+    Pairwise (Function.onFun Disjoint fun i : ℕ ↦ A ∩ {ω | τ ω = ↑(k + i)}) := by
+  intro i j hij
+  refine Set.disjoint_left.2 fun ω hi hj ↦ hij ?_
+  have := hi.2.symm.trans hj.2
+  rw [WithTop.coe_inj] at this
+  omega
+
+/-- For a stopping time `τ` and an `ℱₖ`-measurable set `A`, the set `A ∩ {τ = k + i}` is
+`ℱ_{k+i}`-measurable. -/
+theorem IsStoppingTime.measurableSet_inter_eq_add {F : Filtration ℤ m} {τ : Ω → WithTop ℤ}
+    (hτ : IsStoppingTime F τ) (hA : MeasurableSet[F k] A) (i : ℕ) :
+    MeasurableSet[F (k + i)] (A ∩ {ω | τ ω = ↑(k + i)}) :=
+  (F.mono (by omega) _ hA).inter (hτ.measurableSet_eq _)
+
+/-- If `τ ≥ k` on a measurable set `A` and `τ` has measurable level sets, the integral of the
+stopped value `g_τ` over the part of `A` where `τ` is finite is the sum of the integrals of
+`g_{k+i}` over the sets `A ∩ {τ = k + i}`, `i : ℕ`. -/
+theorem setLIntegral_stoppedValue_eq_tsum_add {μ : Measure Ω} {τ : Ω → WithTop ℤ}
+    (hτ : ∀ j : ℤ, MeasurableSet {ω | τ ω = j}) (hA : MeasurableSet A)
+    (hk : ∀ ω ∈ A, (k : WithTop ℤ) ≤ τ ω) (g : ℤ → Ω → ℝ≥0∞) :
+    ∫⁻ ω in A ∩ {ω | τ ω ≠ ⊤}, stoppedValue g τ ω ∂μ =
+      ∑' i : ℕ, ∫⁻ ω in A ∩ {ω | τ ω = ↑(k + i)}, g (k + i) ω ∂μ := by
+  rw [setLIntegral_stoppedValue_eq_tsum hτ hA]
+  -- Only the times `j ≥ k` contribute, and these are exactly the times `k + i`, `i : ℕ`.
+  refine (Function.Injective.tsum_eq (α := ℝ≥0∞) ((add_right_injective k).comp Nat.cast_injective)
+    fun j hj ↦ ?_).symm
+  obtain ⟨ω, hω, hτω : τ ω = j⟩ : (A ∩ {ω | τ ω = j}).Nonempty :=
+    Set.ne_empty_iff_nonempty.1 fun h ↦ hj (by simp [h])
+  have hkj : k ≤ j := by simpa [hτω] using hk ω hω
+  exact ⟨(j - k).toNat, by simp; omega⟩
+
+end IntegerTime
 
 end MeasureTheory

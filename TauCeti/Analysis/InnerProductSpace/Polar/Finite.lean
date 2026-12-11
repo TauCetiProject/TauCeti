@@ -40,6 +40,13 @@ The modulus and the polar factor are natural for isometries: `|W A| = |A|` and t
 equivalence conjugates `|A|` and `U`. When an endomorphism `A` commutes with `|A|`, for example
 when `A` is normal, its polar factor commutes with both `|A|` and `A`.
 
+Functions of the modulus compose with the polar factor: for a real function `f` with `f 0 = 0`,
+the map `Y = U f(|A|)` has source Gram operator `Y† Y = f²(|A|)`
+(`LinearMap.adjoint_comp_self_polarFactor_comp_cfc`), because the projection `U† U` onto
+`(ker A)ᗮ` fixes `f(|A|)`. Hence its modulus is `|f|(|A|)`
+(`LinearMap.operatorAbs_polarFactor_comp_cfc`), and its polar factor is again `U` when `f` is
+positive at the nonzero eigenvalues of `|A|` (`LinearMap.polarFactor_polarFactor_comp_cfc`).
+
 ## References
 
 * R. A. Horn and C. R. Johnson, *Matrix Analysis*, second edition, Cambridge University Press,
@@ -496,5 +503,73 @@ theorem exists_linearIsometry_eqOn_polarFactor (A : E →ₗ[𝕜] F)
     simp [A.norm_polarFactor_apply hv, hj, add_comm]
   · have h0 : (⟨0, A.ker.zero_mem⟩ : A.ker) = 0 := by simp
     simpa [h0] using hW₀ A.ker.zero_mem hx
+
+/-! ### The polar factor and functions of the modulus -/
+
+section FunctionOfModulus
+
+open Module.End
+
+variable (X : E →ₗ[𝕜] F) {f : ℝ → ℝ}
+
+/-- The projection `U† U` onto `(ker X)ᗮ` fixes every function `f(|X|)` of the modulus with
+`f 0 = 0`, whose range lies in `(ker X)ᗮ`. -/
+theorem adjoint_polarFactor_comp_polarFactor_comp_cfc (hf : f 0 = 0) :
+    X.polarFactor.adjoint ∘ₗ X.polarFactor ∘ₗ X.isSymmetric_operatorAbs.cfc f =
+      X.isSymmetric_operatorAbs.cfc f := by
+  rw [X.isSymmetric_operatorAbs.cfc_eq_comp_cfc_div hf, ← comp_assoc _ X.operatorAbs X.polarFactor,
+    polarFactor_comp_operatorAbs, ← comp_assoc, adjoint_polarFactor_comp]
+
+/-- The source Gram operator of `U f(|X|)` is `f²(|X|)` when `f 0 = 0`. -/
+theorem adjoint_comp_self_polarFactor_comp_cfc (hf : f 0 = 0) :
+    (X.polarFactor ∘ₗ X.isSymmetric_operatorAbs.cfc f).adjoint ∘ₗ
+        (X.polarFactor ∘ₗ X.isSymmetric_operatorAbs.cfc f) =
+      X.isSymmetric_operatorAbs.cfc (f ^ 2) := by
+  rw [adjoint_comp, (X.isSymmetric_operatorAbs.isSymmetric_cfc f).adjoint_eq, comp_assoc,
+    X.adjoint_polarFactor_comp_polarFactor_comp_cfc hf, ← mul_eq_comp, ← IsSymmetric.cfc_mul,
+    sq]
+
+/-- The modulus of `U f(|X|)` is `|f|(|X|)` when `f 0 = 0`. -/
+theorem operatorAbs_polarFactor_comp_cfc (hf : f 0 = 0) :
+    (X.polarFactor ∘ₗ X.isSymmetric_operatorAbs.cfc f).operatorAbs =
+      X.isSymmetric_operatorAbs.cfc (fun t ↦ |f t|) := by
+  refine (IsPositive.eq_operatorAbs
+    (X.isSymmetric_operatorAbs.isPositive_cfc_iff.mpr fun _ _ ↦ abs_nonneg _) ?_).symm
+  rw [X.adjoint_comp_self_polarFactor_comp_cfc hf, ← mul_eq_comp, ← IsSymmetric.cfc_mul]
+  congr 1
+  funext t
+  simp [sq]
+
+/-- If `f 0 = 0` and `f` is positive at every nonzero eigenvalue of `|X|`, then `U f(|X|)` has
+the same canonical polar factor `U` as `X`. -/
+theorem polarFactor_polarFactor_comp_cfc (hf : f 0 = 0)
+    (hpos : ∀ μ : ℝ, HasEigenvalue X.operatorAbs (μ : 𝕜) → μ ≠ 0 → 0 < f μ) :
+    (X.polarFactor ∘ₗ X.isSymmetric_operatorAbs.cfc f).polarFactor = X.polarFactor := by
+  have habs : X.isSymmetric_operatorAbs.cfc (fun t ↦ |f t|) =
+      X.isSymmetric_operatorAbs.cfc f := by
+    refine X.isSymmetric_operatorAbs.cfc_congr fun μ hμ ↦ ?_
+    rcases eq_or_ne μ 0 with rfl | hμ0
+    · simp [hf]
+    · exact abs_of_pos (hpos μ hμ hμ0)
+  -- `|X| = g(|X|) f(|X|)` for `g t = t / f t`, so `f(|X|) x = 0` forces `X x = 0`.
+  have hmod : X.isSymmetric_operatorAbs.cfc (fun t ↦ t / f t) ∘ₗ
+      X.isSymmetric_operatorAbs.cfc f = X.operatorAbs := by
+    rw [← mul_eq_comp, ← IsSymmetric.cfc_mul]
+    refine (X.isSymmetric_operatorAbs.cfc_congr fun μ hμ ↦ ?_).trans
+      X.isSymmetric_operatorAbs.cfc_id'
+    rcases eq_or_ne μ 0 with rfl | hμ0
+    · simp
+    · exact div_mul_cancel₀ μ (hpos μ hμ hμ0).ne'
+  refine (eq_polarFactor _ ?_ fun x hx ↦ ?_).symm
+  · rw [X.operatorAbs_polarFactor_comp_cfc hf, habs]
+  · have hfx : X.isSymmetric_operatorAbs.cfc f x = 0 := by
+      have h := congr($(X.adjoint_polarFactor_comp_polarFactor_comp_cfc hf) x)
+      rw [mem_ker, comp_apply] at hx
+      rw [comp_apply, comp_apply] at h
+      rw [← h, hx, map_zero]
+    refine X.polarFactor_apply_of_mem_ker ?_
+    rw [← ker_operatorAbs, mem_ker, ← hmod, comp_apply, hfx, map_zero]
+
+end FunctionOfModulus
 
 end LinearMap

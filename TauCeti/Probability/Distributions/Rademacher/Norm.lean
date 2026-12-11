@@ -21,7 +21,8 @@ each `‖v j‖` is bounded by the expected norm of `∑ i, ε i ω • v i`, an
 `p (v j) ≤ ∫ ω, p (∑ i, ε i ω • v i) ∂P` for any real seminorm `p` on a real vector space.
 Thus the same expectation bounds the maximum of the vector norms or seminorms. This estimate
 compares random signed sums with their largest summand, as needed in lower bounds for mean norms
-of finite-dimensional spaces.
+of finite-dimensional spaces. The norm of a finite Rademacher sum, and each of its powers, is
+integrable, since it is almost surely bounded by the sum of the norms of the vectors.
 
 Only pairwise independence is needed: passing to the separation quotient of the seminorm, testing
 the signed sum against a Hahn–Banach norming functional, and multiplying by `ε j` recovers `p (v j)`
@@ -157,6 +158,20 @@ theorem integrable_norm_sum_smul_rademacher (s : Finset ι) (v : ι → E)
     (hε : ∀ i ∈ s, HasLaw (ε i) rademacherMeasure P) :
     Integrable (fun ω ↦ ‖∑ i ∈ s, ε i ω • v i‖) P :=
   (normSeminorm ℝ E).integrable_seminorm_sum_smul_rademacher s v hε
+
+/-- Every power of the norm of a finite Rademacher sum of fixed vectors is integrable: the norm
+is almost surely bounded by `∑ i ∈ s, ‖v i‖`. -/
+theorem integrable_norm_sum_smul_rademacher_pow [IsFiniteMeasure P] (s : Finset ι) (v : ι → E)
+    (hε : ∀ i ∈ s, HasLaw (ε i) rademacherMeasure P) (n : ℕ) :
+    Integrable (fun ω ↦ ‖∑ i ∈ s, ε i ω • v i‖ ^ n) P := by
+  refine Integrable.of_bound (C := (∑ i ∈ s, ‖v i‖) ^ n)
+    ((s.integrable_norm_sum_smul_rademacher v hε).aestronglyMeasurable.pow n) ?_
+  filter_upwards [(Filter.eventually_all_finset s).2 fun i hi ↦
+    (hε i hi).ae_norm_eq_one_of_rademacherMeasure] with ω hω
+  rw [norm_pow, norm_norm]
+  gcongr
+  refine (norm_sum_le _ _).trans (le_of_eq (sum_congr rfl fun i hi ↦ ?_))
+  rw [norm_smul, hω i hi, one_mul]
 
 /-- **Rademacher convexity inequality.** Every summand's norm is bounded by the expected
 norm of the signed sum. Pairwise independence of the Rademacher signs suffices. -/

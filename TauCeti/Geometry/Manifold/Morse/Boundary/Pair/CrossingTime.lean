@@ -386,10 +386,7 @@ theorem eventually_eventually_mul_lt_iff_of_mem_morseSourceBrokenPairSet {g : M 
   -- Along the orbits below the level `c₀` in `W^u_{X₀}(p)`, `f₀` decreases and crosses `c₀`.
   filter_upwards [self_mem_nhdsWithin,
     nhdsWithin_le_nhds ((hcont₀.tendsto w.2.1).eventually (gt_mem_nhds hwc))] with y hyS hyc
-  obtain ⟨a, hpa, hya⟩ := hX₀.exists_mem_unstableSet_inter_stableSet_of_mem_unstableSet hyS.1
-    (ne_of_apply_ne f₀ (hyc.trans hc₀).ne)
-  exact ⟨hX₀.strictAnti_flow_of_mem_unstableSet_inter_stableSet hpa hya,
-    hX₀.exists_flow_eq_of_mem_unstableSet hyS.1 hc₀ hyc⟩
+  exact hX₀.strictAnti_flow_and_exists_flow_eq_of_mem_unstableSet hyS.1 hc₀ hyc
 
 include h h₁ hf₀ hf₁ hind hc₁ hgap₁ in
 /-- **Near a configuration broken at the target, the crossing time orders the arcs.** Let `g z` be
@@ -423,10 +420,7 @@ theorem eventually_eventually_mul_lt_iff_of_mem_morseTargetBrokenPairSet {g : M 
   -- Along the orbits above the level `c₁` in `W^s_{X₁}(r)`, `f₁` decreases and crosses `c₁`.
   filter_upwards [self_mem_nhdsWithin,
     nhdsWithin_le_nhds ((hcont₁.tendsto w.2.1).eventually (lt_mem_nhds hwc))] with y hyS hyc
-  obtain ⟨b, hbr, hyb⟩ := hX₁.exists_mem_unstableSet_inter_stableSet_of_mem_stableSet hyS.2
-    (ne_of_apply_ne f₁ (hc₁.trans hyc).ne')
-  exact ⟨hX₁.strictAnti_flow_of_mem_unstableSet_inter_stableSet hbr hyb,
-    hX₁.exists_flow_eq_of_mem_stableSet hyS.2 hc₁ hyc⟩
+  exact hX₁.strictAnti_flow_and_exists_flow_eq_of_mem_stableSet hyS.2 hc₁ hyc
 
 end Ends
 

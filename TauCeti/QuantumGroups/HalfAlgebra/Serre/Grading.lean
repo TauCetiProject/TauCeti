@@ -7,9 +7,10 @@ module
 
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
-public import TauCeti.QuantumGroups.HalfAlgebra.Presentation
+public import TauCeti.QuantumGroups.HalfAlgebra.Serre.Kernel
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Grading
 public import TauCeti.RingTheory.GradedAlgebra.Generators
+public import TauCeti.RingTheory.GradedAlgebra.Rescale
 
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 
@@ -91,6 +92,17 @@ theorem halfSerreGradedPiece_zero : halfSerreGradedPiece D q 0 = K ∙ 1 :=
 theorem finrank_halfSerreGradedPiece_zero : Module.finrank K (halfSerreGradedPiece D q 0) = 1 := by
   rw [halfSerreGradedPiece_zero, finrank_span_singleton one_ne_zero]
 
+/-- The augmentation kills every homogeneous element of nonzero multidegree. -/
+theorem halfSerreAugmentation_eq_zero_of_mem {ν : I →₀ ℕ} (hν : ν ≠ 0) {x : HalfSerre D q}
+    (hx : x ∈ halfSerreGradedPiece D q ν) : halfSerreAugmentation D q x = 0 := by
+  have hker : halfSerreGradedPiece D q ν ≤ LinearMap.ker (halfSerreAugmentation D q).toLinearMap :=
+    (GradedAlgebra.wordSpan_le_iff ν _).2 fun l hl => by
+      rw [LinearMap.mem_ker, AlgHom.toLinearMap_apply]
+      cases l with
+      | nil => exact (hν (by simpa using hl.symm)).elim
+      | cons i l => simp
+  exact hker hx
+
 /-! ### The pieces form a direct sum -/
 
 section DirectSum
@@ -123,6 +135,16 @@ theorem isInternal_halfSerreGradedPiece : IsInternal (halfSerreGradedPiece D q) 
 /-- `T / I_S` is graded by `Q⁺ = I →₀ ℕ`. -/
 instance : GradedAlgebra (halfSerreGradedPiece D q) :=
   (isInternal_halfSerreGradedPiece D q).gradedAlgebra
+
+/-- Rescaling by a character of the multidegree acts on the simple generators by the
+values of the character on their degrees. -/
+theorem rescale_halfSerreGradedPiece (φ : AddChar (I →₀ ℕ) K) :
+    (GradedAlgebra.rescale (halfSerreGradedPiece D q) φ).toAlgHom =
+      halfSerreScale D q (fun i => φ (Finsupp.single i 1)) := by
+  apply halfSerre_algHom_ext
+  intro i
+  rw [halfSerreScale_generator, GradedAlgHom.coe_toAlgHom,
+    GradedAlgebra.rescale_of_mem _ _ (halfSerreGenerator_mem_halfSerreGradedPiece D q i)]
 
 end DirectSum
 

@@ -16,7 +16,7 @@ public import TauCeti.RingTheory.Grassmannian.SMulTop
 import Mathlib.Data.Nat.Count
 import Mathlib.RingTheory.Ideal.Colon
 import TauCeti.Algebra.Module.DiscreteValuationRing.ElementaryDivisors
-import TauCeti.Algebra.Module.Submodule.Quotient
+import TauCeti.Algebra.Module.Submodule.Quotient.Basic
 import TauCeti.Algebra.Order.BigOperators.Sum.Min
 import TauCeti.Combinatorics.Enumerative.GaleRyser
 import TauCeti.Combinatorics.Enumerative.Partition.Conjugate

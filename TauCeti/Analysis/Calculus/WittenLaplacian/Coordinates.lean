@@ -59,8 +59,8 @@ coordinate form of `ω` (`OrthonormalBasis.sum_euclideanWittenLaplacian_alternat
 This is the pointwise identification through which the estimates proved for the coordinate
 operators, such as the harmonic-oscillator gap of `TauCeti.Analysis.Calculus.WittenLaplacian.Gap`
 and the low-energy dimension bound of `TauCeti.Analysis.Calculus.WittenLaplacian.LowEnergy`, are
-read on forms on `V`; integrating it also needs the change of variables along the linear
-coordinates, which is not done here.
+read on forms on `V`. Its integrated form, through the change of variables along the linear
+coordinates, is in `TauCeti.Geometry.Manifold.Riemannian.WittenLaplacian.HarmonicOscillator`.
 
 ## References
 

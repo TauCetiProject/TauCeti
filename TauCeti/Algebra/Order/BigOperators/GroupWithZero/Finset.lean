@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Order.BigOperators.GroupWithZero.Finset
 public import Mathlib.Algebra.Order.Ring.Nat
+import Mathlib.Algebra.BigOperators.GroupWithZero.Finset
 
 /-!
 # Comparing exponents in finite products
@@ -25,6 +26,12 @@ holds for every index set, the empty case being `1 ≤ 1`.
 if `1 ≤ C * f k` for every `k ∈ B \ t`, dropping these factors costs at most `C ^ #(B \ t)`.
 `Finset.prod_eq_prod_iff_of_le₀` is the equality case of `Finset.prod_le_prod₀` for positive
 factors: if `0 < f i ≤ g i` on `s`, the two products agree exactly when `f = g` on `s`.
+
+`Finset.exists_mul_le_mul_of_prod_le_prod` compares consecutive factors along a self-map `σ` that
+maps a nonempty finset `s` injectively into itself: if `f` and `g` are nonnegative on `s` and
+`∏ i ∈ s, f i ≤ ∏ i ∈ s, g i`, then `f i * f (σ i) ≤ g i * g (σ i)` for some `i ∈ s`, because
+the products over `s` of `f i * f (σ i)` and of `g i * g (σ i)` are the squares of the two
+products.
 -/
 
 public section
@@ -104,5 +111,36 @@ theorem prod_eq_prod_iff_of_le₀ (hf : ∀ i ∈ s, 0 < f i) (hfg : ∀ i ∈ s
   exact (prod_lt_prod₀ hf hfg ⟨i, hi, (hfg i hi).lt_of_ne hfgi⟩).ne h
 
 end PosMulStrictMono
+
+section LinearOrder
+
+variable [LinearOrder R] [ZeroLEOneClass R] [PosMulStrictMono R]
+
+/-- Let `σ` map a nonempty finset `s` injectively into itself, and let `f` and `g` be nonnegative
+on `s`. If `∏ i ∈ s, f i ≤ ∏ i ∈ s, g i`, then `f i * f (σ i) ≤ g i * g (σ i)` for some
+`i ∈ s`. -/
+theorem exists_mul_le_mul_of_prod_le_prod {σ : ι → ι} (hσ : Set.MapsTo σ s s)
+    (hσi : Set.InjOn σ s) (hs : s.Nonempty) (hf : ∀ i ∈ s, 0 ≤ f i) (hg : ∀ i ∈ s, 0 ≤ g i)
+    (h : ∏ i ∈ s, f i ≤ ∏ i ∈ s, g i) : ∃ i ∈ s, f i * f (σ i) ≤ g i * g (σ i) := by
+  rcases subsingleton_or_nontrivial R with hR | hR
+  · obtain ⟨i, hi⟩ := hs
+    exact ⟨i, hi, (Subsingleton.elim _ _).le⟩
+  have := PosMulMono.toMulPosMono (α := R)
+  -- `σ` restricts to a bijection of `s`, so it reindexes each product over `s`
+  have hcomp (u : ι → R) : ∏ i ∈ s, u (σ i) = ∏ i ∈ s, u i :=
+    prod_nbij σ hσ hσi (surjOn_of_injOn_of_card_le σ hσ hσi le_rfl) fun _ _ ↦ rfl
+  have hle : ∏ i ∈ s, f i * f (σ i) ≤ ∏ i ∈ s, g i * g (σ i) := by
+    rw [prod_mul_distrib, prod_mul_distrib, hcomp f, hcomp g]
+    exact mul_self_le_mul_self (prod_nonneg hf) h
+  have hg₂ (i : ι) (hi : i ∈ s) : 0 ≤ g i * g (σ i) := mul_nonneg (hg i hi) (hg _ (hσ hi))
+  by_contra! hlt
+  by_cases hpos : ∀ i ∈ s, 0 < g i * g (σ i)
+  · exact (prod_lt_prod_of_nonempty₀ hpos hlt hs).not_ge hle
+  · push Not at hpos
+    obtain ⟨i, hi, hgi⟩ := hpos
+    have h0 : ∏ i ∈ s, g i * g (σ i) = 0 := prod_eq_zero hi (le_antisymm hgi (hg₂ i hi))
+    exact (h0 ▸ hle).not_gt (prod_pos fun j hj ↦ (hg₂ j hj).trans_lt (hlt j hj))
+
+end LinearOrder
 
 end Finset

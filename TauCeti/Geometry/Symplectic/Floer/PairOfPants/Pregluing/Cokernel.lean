@@ -22,7 +22,10 @@ If `u` and `v` are regular in the sense that the formal adjoints `D^*_u` and `D^
 injectivity estimates, the formal adjoint along `w_R` satisfies an injectivity estimate whose
 constant does not depend on `R`
 (`eventually_sum_setIntegral_add_setIntegral_le_floerLinearizationAdjoint_preglueEnd_of_estimates`
-in the namespace `TauCeti.SymplecticForm`). This file draws the consequence for the realization
+in the namespace `TauCeti.SymplecticForm`), with the energy of covector fields read in a family of
+end charts which is the positive end chart on the end `q` and reaches out along the other ends,
+such as the positive end charts themselves or, for the input-exchange family, the recentred chart
+of the output end. This file draws the consequence for the realization
 `D_{w_R} : W^{1,2}_0(S, V) → L²(S, V)` of the linearized Floer operator along `w_R` for the
 cylindrical weight: for every large `R` at which its coefficient field is essentially bounded, the
 orthogonal complement of its range is zero
@@ -69,10 +72,12 @@ cylinder for `J_q(t)` and `H'_q(t) dt`, of period one in `t`. Suppose that `u �
 `x` in `C¹` at the exponential rate `κ > 0` as `s → ∞`, and `v` as `s → -∞`, and that
 
 * `D^*_u` satisfies the injectivity estimate `E_u(η) ≤ C₀ ∫ ρ⁻¹ ‖D^*_u η‖²` for every `C²`
-  covector field `η` with compact support in `S`, where `E_u(η)` is the energy of `η` read in the
-  positive end charts `φ'_p` beyond the height `T ≥ 0` as the `(0, 1)`-forms
-  `η'_p = η (φ'_p ·) ∘ (a' + b' J)`, plus the energy of `η` on the truncation `S_T`, and `ρ` is
-  the cylindrical weight;
+  covector field `η` with compact support in `S`, where `E_u(η)` is the energy of `η` read in a
+  family `φ` of `C²` end charts beyond the height `T ≥ 0` as the `(0, 1)`-forms
+  `η'_p = η (φ p ·) ∘ (a' + b' J)`, plus the energy of `η` on the truncation `S_T`, and `ρ` is
+  the cylindrical weight; here `φ q` is the positive end chart `φ'_q`, and every chart `φ p`
+  reaches, at `ζ` with `ζ.1 > 0`, at least the height `ζ.1` of the end `p`, as do the positive end
+  charts;
 * `D^*_v` satisfies the injectivity estimate `‖η‖²_{W^{1,2}} ≤ Cv ‖D^*_v η‖²_{L²}` on `C²`
   covector fields of period one in `t` vanishing outside a strip.
 
@@ -82,7 +87,10 @@ orthogonal complement of the range of the realization `D_{w_R} : W^{1,2}_0(S, V)
 zero. -/
 theorem eventually_orthogonal_range_floerConformalSobolevOperator_preglueEnd_eq_bot
     (ω : SymplecticForm V) {H : Puncture → ℝ → V → ℝ} (hH : ∀ q, Periodic (H q) 1)
-    (hHs : ∀ q, ContDiff ℝ 3 (uncurry (H q))) (q : Puncture)
+    (hHs : ∀ q, ContDiff ℝ 3 (uncurry (H q))) (q : Puncture) {φ : Puncture → ℝ × ℝ → ℝ × ℝ}
+    (hφ : ∀ p, ContDiff ℝ 2 (φ p))
+    (hφe : ∀ p, ∀ ζ : ℝ × ℝ, 0 < ζ.1 → ζ.1 ≤ (positiveEndCoord p (φ p ζ)).1)
+    (hφq : φ q = positiveEndChart q)
     {J : ℝ × ℝ → V → AlmostComplexStructure V} {Je : ℝ → V → AlmostComplexStructure V} {R₁ : ℝ}
     (hJ : ∀ z ∈ thricePuncturedSphereReal, ∀ y, ContDiffAt ℝ 3
       (fun p : (ℝ × ℝ) × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap) (z, y))
@@ -119,7 +127,7 @@ theorem eventually_orthogonal_range_floerConformalSobolevOperator_preglueEnd_eq_
     {T C₀ Cv : ℝ} (hT : 0 ≤ T) (hC₀ : 0 ≤ C₀) (hCv : 0 ≤ Cv)
     (hest : ∀ ⦃η : ℝ × ℝ → V →L[ℝ] ℝ⦄, ContDiff ℝ 2 η → HasCompactSupport η →
       tsupport η ⊆ thricePuncturedSphereReal →
-      (∑ p, ∫ ζ in Ioi T ×ˢ Icc (0 : ℝ) 1, sobolevDensity (covectorPullback (positiveEndChart p)
+      (∑ p, ∫ ζ in Ioi T ×ˢ Icc (0 : ℝ) 1, sobolevDensity (covectorPullback (φ p)
           (fun w y ↦ (J w y).toLinearMap.toContinuousLinearMap) u η) ζ) +
         ∫ z in Complex.equivRealProdCLM.symm ⁻¹' truncation T, sobolevDensity η z ≤
       C₀ * ∫ z, (cylindricalWeight z)⁻¹ * ‖ω.floerLinearizationAdjoint
@@ -149,7 +157,7 @@ theorem eventually_orthogonal_range_floerConformalSobolevOperator_preglueEnd_eq_
   -- The uniform injectivity estimate of the formal adjoint along `w_R`.
   have hunif :=
     eventually_sum_setIntegral_add_setIntegral_le_floerLinearizationAdjoint_preglueEnd_of_estimates
-    ω hH (fun p ↦ (hHs p).of_le (by norm_num)) q (R₁ := max R₁ 1)
+    ω hH (fun p ↦ (hHs p).of_le (by norm_num)) q hφ hφe hφq (R₁ := max R₁ 1)
     (fun z hz y ↦ (hJ z hz y).of_le (by norm_num)) hJe (fun ζ hζ ↦ hJeq ζ (hR₁ ζ hζ))
     (fun z hz y ↦ (hKs z hz y).of_le (by norm_num)) (fun z hz y ↦ (hKt z hz y).of_le (by norm_num))
     (fun z hz hzR ↦ hK z hz ((le_max_left _ _).trans hzR)) hx hxp (hu.of_le (by norm_num)) hu₂

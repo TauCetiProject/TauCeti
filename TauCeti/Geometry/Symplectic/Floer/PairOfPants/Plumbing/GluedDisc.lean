@@ -11,7 +11,6 @@ public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Annulus
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Plumbing.Clamp
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Pullback
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Truncation
-import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Output
 import TauCeti.MeasureTheory.Function.Jacobian.Plane
 
 /-!
@@ -25,7 +24,7 @@ other input `r` of `S`, and whose output is that of `S`; these domains are the b
 `(x₁ x₂) x₃` and `x₁ (x₂ x₃)` of the pair-of-pants product. For a map `u` of `Σ_L` into a manifold,
 this file glues caps of the loops of `u` along the inputs, carried along `u`, to a cap of its loop
 along the output, and writes the area of `u` through these caps, as
-`TauCeti.Geometry.Symplectic.Floer.PairOfPants.CoreChart` and
+`TauCeti.Geometry.Symplectic.Floer.PairOfPants.CoreChart.GluedDisc` and
 `TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.CappedOrbit` do for one pair of pants. This is
 the form in which the area term of the energy identity of a plumbed sphere enters capped Floer
 theory (`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Plumbing.CappedOrbit`).
@@ -247,7 +246,7 @@ private theorem comp_plumbedOuterClamp_endChart_zero (hq : q ≠ inf) (hL : 4 < 
     (u ∘ plumbedOuterClamp q L) (endChart p (0, t)) =
       u (realChart (q.plumbingMap L) (endChart p (0, t))) :=
   comp_plumbedOuterClamp_apply hq hL u (endChart_mem_thricePuncturedSphereReal (by simp))
-    ((fst_positiveEndCoord_inf_endChart_zero_nonpos p t).trans (by linarith))
+    ((fst_positiveEndCoord_endChart_zero_nonpos inf p t).trans (by linarith))
 
 omit [TopologicalSpace M] in
 /-- The inner clamp does not change `u` on the circles at height `0` of the ends. -/
@@ -278,8 +277,8 @@ private theorem plumbedNeckCap_pieces (hq : q ≠ inf) (hL : 4 < L) {u : ℝ × 
   have hL2 : (0 : ℝ) ≤ L / 2 := by linarith
   have hv := contMDiffOn_comp_plumbedOuterClamp hq hL hu
   have hG := contMDiff_pairOfPantsGluedDisc hv hD₀ hD₁ h₀₁ h₁₀
-    (fun t ↦ (h₀ t).trans (comp_plumbedOuterClamp_endChart_zero hq hL u _ t).symm)
-    (fun t ↦ (h₁ t).trans (comp_plumbedOuterClamp_endChart_zero hq hL u _ t).symm)
+    (fun t _ ↦ (h₀ t).trans (comp_plumbedOuterClamp_endChart_zero hq hL u _ t).symm)
+    (fun t _ ↦ (h₁ t).trans (comp_plumbedOuterClamp_endChart_zero hq hL u _ t).symm)
   rw [pairOfPantsGluedDisc_comp_plumbedOuterClamp hq hL] at hG
   have hA := contMDiff_comp_endAnnulusChart hv inf le_rfl hL2
   rw [comp_assoc, comp_plumbedOuterClamp_comp_endAnnulusChart hq hL u] at hA
@@ -358,8 +357,8 @@ theorem rectangleIntegral_plumbedNeckCap [IsManifold I 1 M] {φ : RoughForm I M 
     comp_plumbedInnerClamp_eventuallyEq hq hL u h.1 (h.2 q)
   -- The disc glued from `D₀` and `D₁` along `u ∘ ψ`.
   have hGD := rectangleIntegral_pairOfPantsGluedDisc hφ hv hD₀ hD₁ h₀₁ h₁₀
-    (fun t ↦ (h₀ t).trans (comp_plumbedOuterClamp_endChart_zero hq hL u _ t).symm)
-    (fun t ↦ (h₁ t).trans (comp_plumbedOuterClamp_endChart_zero hq hL u _ t).symm)
+    (fun t _ ↦ (h₀ t).trans (comp_plumbedOuterClamp_endChart_zero hq hL u _ t).symm)
+    (fun t _ ↦ (h₁ t).trans (comp_plumbedOuterClamp_endChart_zero hq hL u _ t).symm)
   rw [pairOfPantsGluedDisc_comp_plumbedOuterClamp hq hL, hcore] at hGD
   -- That disc followed by `u ∘ ψ` along the neck annulus of the inserted pair of pants.
   have hGA := rectangleIntegral_rectangleTrans_comp_endAnnulusChart hφ hv inf hG
@@ -437,7 +436,7 @@ theorem contMDiff_plumbedGluedDisc (hq : q ≠ inf) {r : Puncture} (hrq : r ≠ 
     plumbedGluedDisc_pieces hq hrq hr hL hu hD₀ hD₁ hD h₀₁ h₁₀ h₀ h₁ hDr hs₀ hs₁
   rw [plumbedGluedDisc_def, ← pairOfPantsGluedDisc_comp_plumbedInnerClamp hq hL]
   exact contMDiff_pairOfPantsGluedDisc (contMDiffOn_comp_plumbedInnerClamp hq hL hu) hA hB hAB hBA
-    hAe hBe
+    (fun t _ ↦ hAe t) (fun t _ ↦ hBe t)
 
 /-- **The area of the cap of the output.** Let `D` be a `C¹` map ending at the loop of `u` along the
 circle at height `0` of the other input `r` of the receiving pair of pants, sharing its seam with
@@ -472,7 +471,7 @@ theorem rectangleIntegral_plumbedGluedDisc [IsManifold I 1 M] {φ : RoughForm I 
       comp_plumbedInnerClamp_eventuallyEq hq hL u h.1 ((h.2 q).trans hL2)
   rw [plumbedGluedDisc_def, ← pairOfPantsGluedDisc_comp_plumbedInnerClamp hq hL,
     rectangleIntegral_pairOfPantsGluedDisc hφ (contMDiffOn_comp_plumbedInnerClamp hq hL hu) hA hB
-      hAB hBA hAe hBe, hcore]
+      hAB hBA (fun t _ ↦ hAe t) (fun t _ ↦ hBe t), hcore]
   split_ifs <;> abel
 
 /-- **The area over the inserted piece.** The area of `u` over the image under `ψ` of the part of

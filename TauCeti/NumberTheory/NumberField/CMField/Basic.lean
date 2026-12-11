@@ -6,11 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.FieldTheory.Galois.IsGaloisGroup
+public import Mathlib.LinearAlgebra.UnitaryGroup
 public import Mathlib.NumberTheory.NumberField.CMField
 public import TauCeti.Analysis.Complex.Basic
 public import TauCeti.FieldTheory.Galois.Hilbert90
 public import TauCeti.RingTheory.Norm.Quadratic
 import TauCeti.FieldTheory.Galois.Restriction
+import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Basic
 import TauCeti.NumberTheory.NumberField.AutomorphismAction
 import TauCeti.RingTheory.Ideal.Pointwise
 
@@ -91,6 +93,8 @@ Hilbert's Theorem 90, and then `x / bⁿ` is fixed by complex conjugation.
   integer of a CM number field.
 * `NumberField.IsCMField.finrank_maximalRealSubfield_eq_one_of_finrank_eq_two`: the maximal real
   subfield of a degree-`2` CM field has degree `1` over `ℚ`.
+* `NumberField.IsCMField.map_mem_unitaryGroup`: a matrix with `γᴴ * γ = 1` over a CM field is
+  unitary at every complex embedding.
 
 ## References
 
@@ -453,3 +457,26 @@ theorem AlgEquiv.exists_restrictScalars_eq_or_complexConj_mul_eq
       (AlgEquiv.mem_range_restrictScalarsHom_iff_restrictNormal_eq_one ℚ K E (c * σ)).2 hfix
     rw [AlgEquiv.restrictScalarsHom_apply] at hτ
     exact ⟨τ, Or.inr (by rw [hτ, ← mul_assoc, hc, one_mul])⟩
+
+open Matrix in
+/-- Over a CM field `E`, a matrix `γ` with `γᴴ * γ = 1` is unitary at every complex embedding,
+since complex embeddings commute with complex conjugation. -/
+theorem NumberField.IsCMField.map_mem_unitaryGroup {E : Type*} [Field E] [CharZero E]
+    [IsCMField E] [Algebra.IsIntegral ℚ E] {n : Type*} [Fintype n] [DecidableEq n]
+    {γ : Matrix n n E} (hγ : γᴴ * γ = 1) (φ : E →+* ℂ) :
+    γ.map φ ∈ Matrix.unitaryGroup n ℂ :=
+  Matrix.map_mem_unitary φ (fun x ↦ complexEmbedding_complexConj E φ x)
+    (Matrix.mem_unitaryGroup_iff'.mpr (by simpa only [Matrix.star_eq_conjTranspose] using hγ))
+
+namespace NumberField.InfinitePlace
+
+open _root_.NumberField.IsCMField
+
+/-- At an infinite place of a CM field, an element `u` with `u * conj u = 1` has size one. -/
+theorem apply_eq_one_of_mul_complexConj_eq_one {E : Type*} [Field E] [CharZero E] [IsCMField E]
+    [Algebra.IsIntegral ℚ E] (v : InfinitePlace E) {u : E} (hu : u * complexConj E u = 1) :
+    v u = 1 := by
+  have hu' : v u * v u = 1 := by simpa using congrArg v hu
+  exact (sq_eq_sq₀ (apply_nonneg v u) zero_le_one).mp (by simpa [sq] using hu')
+
+end NumberField.InfinitePlace

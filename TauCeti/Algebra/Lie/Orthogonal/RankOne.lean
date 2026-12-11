@@ -194,7 +194,8 @@ private theorem apply_of_lie_eq_smul {c : ℝ} {X : so' Unit (Option r) ℝ}
     fun j ↦ by simpa using h (.inr none) (.inr (some j)), ?_, fun i j ↦ by
       simpa using (h (.inr (some i)) (.inr (some j))).symm⟩
   have := h (.inl ()) (.inr none)
-  simp only [↓reduceIte, reduceCtorEq, add_zero, apply_self_of_mem_so' X.property] at this
+  simp only [↓reduceIte, reduceCtorEq, add_zero,
+    apply_self_of_mem_so' X.property (IsRegular.of_ne_zero two_ne_zero)] at this
   linarith
 
 /-- **An eigenvector of `ad H` with nonzero eigenvalue `c`** is `∑ⱼ X_(0, j) (P_j + cQ_j)`. -/
@@ -213,12 +214,12 @@ theorem eq_sum_smul_rankOneRootVector {c : ℝ} (hc : c ≠ 0) {X : so' Unit (Op
   simp only [AddSubmonoidClass.coe_finsetSum, SetLike.val_smul, Matrix.sum_apply,
     Matrix.smul_apply, coe_rankOneRootVector_apply, smul_eq_mul]
   rcases a with ⟨⟩ | (_ | i) <;> rcases b with ⟨⟩ | (_ | j)
-  · simp [apply_self_of_mem_so' hM]
+  · simp [apply_self_of_mem_so' hM (IsRegular.of_ne_zero two_ne_zero)]
   · simp [h3']
   · simp
   · rw [apply_inr_inl_of_mem_so' hM]
     simp [h3']
-  · simp [apply_self_of_mem_so' hM]
+  · simp [apply_self_of_mem_so' hM (IsRegular.of_ne_zero two_ne_zero)]
   · simp [h1, mul_comm]
   · rw [apply_inr_inl_of_mem_so' hM]
     simp

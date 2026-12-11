@@ -34,6 +34,10 @@ of `l`.
   isomorphic exactly when they have the same invariant factors.
 * `TauCeti.AddCommGroup.card_torsionBy_eq_prod_map_gcd`: the number of elements killed by `m` is
   `∏ gcd m dᵢ`.
+* `TauCeti.AddCommGroup.nonempty_addEquiv_iff_card_torsionBy_eq`: the numbers of elements
+  killed by each integer determine the group up to isomorphism.
+* `TauCeti.AddCommGroup.nonempty_torsionBy_addEquiv_pi_zmod_iff`: counts for the divisors of
+  `n` characterize when the `n`-torsion is a product of `r` copies of `ZMod n`.
 * `TauCeti.AddCommGroup.prod_invariantFactors` and `getLast_invariantFactors`: the invariant
   factors multiply to the order, and the last one is the exponent.
 * `TauCeti.AddCommGroup.invariantFactors_zmod`, `invariantFactors_zmod_prod`: the invariant factors
@@ -318,6 +322,53 @@ theorem card_torsionBy_eq_prod_map_gcd (m : ℕ) :
   obtain ⟨e⟩ := nonempty_addEquiv_invariantFactors A
   rw [Nat.card_congr (AddEquiv.torsionByCongr e m).toEquiv]
   exact card_torsionBy_zmodPi _ (fun _ hd ↦ (one_lt_of_mem_invariantFactors hd).ne_bot) m
+
+omit [Finite B] in
+/-- An abelian group is isomorphic to a finite abelian group exactly when they have equal
+torsion counts at every natural number. -/
+theorem nonempty_addEquiv_iff_card_torsionBy_eq :
+    Nonempty (A ≃+ B) ↔
+      ∀ m : ℕ, Nat.card (AddSubgroup.torsionBy A (m : ℤ)) =
+        Nat.card (AddSubgroup.torsionBy B (m : ℤ)) := by
+  refine ⟨fun ⟨e⟩ m ↦ Nat.card_congr (AddEquiv.torsionByCongr e m).toEquiv, fun h ↦ ?_⟩
+  have hcard : Nat.card A = Nat.card B := by
+    simpa only [Nat.cast_zero, AddSubgroup.torsionBy_zero, AddSubgroup.card_top] using h 0
+  have : Finite B := Nat.finite_of_card_ne_zero (hcard ▸ Nat.card_pos.ne')
+  apply nonempty_addEquiv_iff_invariantFactors_eq.mpr
+  refine eq_of_prod_map_gcd_eq pairwise_dvd_invariantFactors pairwise_dvd_invariantFactors
+    (fun _ ↦ one_lt_of_mem_invariantFactors) (fun _ ↦ one_lt_of_mem_invariantFactors) ?_
+  intro m
+  simpa only [card_torsionBy_eq_prod_map_gcd] using h m
+
+section TorsionRank
+
+variable {G : Type*} [AddCommGroup G]
+
+/-- For a nonzero natural number `n`, the subgroup killed by `n` is a product of `r` cyclic
+groups of order `n` exactly when every divisor `d` of `n` kills exactly `d ^ r` elements.
+The ambient group can be infinite. -/
+theorem nonempty_torsionBy_addEquiv_pi_zmod_iff {n r : ℕ} (hn : n ≠ 0) :
+    Nonempty (AddSubgroup.torsionBy G (n : ℤ) ≃+ (Fin r → ZMod n)) ↔
+      ∀ d : ℕ, d ∣ n → Nat.card (AddSubgroup.torsionBy G (d : ℤ)) = d ^ r := by
+  let H := AddSubgroup.torsionBy G (n : ℤ)
+  have : NeZero n := ⟨hn⟩
+  have card_nested (d : ℕ) (hd : d ∣ n) :
+      Nat.card (AddSubgroup.torsionBy H (d : ℤ)) =
+        Nat.card (AddSubgroup.torsionBy G (d : ℤ)) :=
+    Nat.card_congr (AddSubgroup.torsionByTorsionByEquiv (by exact_mod_cast hd)).toEquiv
+  refine ⟨fun ⟨e⟩ d hd ↦ ?_, fun h ↦ ?_⟩
+  · rw [← card_nested d hd, Nat.card_congr (AddEquiv.torsionByCongr e d).toEquiv,
+      ZMod.card_torsionBy_pi, Nat.gcd_eq_left hd]
+  · have : Finite H := Nat.finite_of_card_ne_zero (by
+      rw [h n dvd_rfl]
+      exact pow_ne_zero _ hn)
+    apply nonempty_addEquiv_iff_card_torsionBy_eq.mpr
+    intro m
+    rw [AddSubgroup.torsionBy_eq_torsionBy_gcd m n AddSubgroup.torsionBy.nsmul,
+      card_nested _ (Nat.gcd_dvd_right m n), h _ (Nat.gcd_dvd_right m n),
+      ZMod.card_torsionBy_pi]
+
+end TorsionRank
 
 /-- The invariant factors multiply to the order of the group. -/
 @[simp]
