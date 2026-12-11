@@ -161,9 +161,10 @@ is `a • (a⁻¹ k a) • x`, and `a⁻¹ k a ∈ K` fixes `x`. This generalize
 theorem smul_mem_fixedPoints_of_mem_normalizer {a : G} (ha : a ∈ Subgroup.normalizer (K : Set G))
     {x : α} (hx : x ∈ fixedPoints K α) : a • x ∈ fixedPoints K α := fun k ↦ by
   have hk : a⁻¹ * k * a ∈ K := (Subgroup.mem_normalizer_iff''.1 ha k).1 k.property
+  -- `K` acts on `α` through the action of `G`.
+  have hfix : (a⁻¹ * k * a) • x = x := by simpa only [Subgroup.smul_def] using hx ⟨_, hk⟩
   rw [Subgroup.smul_def, smul_smul, show (k : G) * a = a * (a⁻¹ * k * a) by
-    rw [mul_assoc, mul_inv_cancel_left], mul_smul,
-    show (a⁻¹ * k * a) • x = x from hx ⟨_, hk⟩]
+    rw [mul_assoc, mul_inv_cancel_left], mul_smul, hfix]
 
 end FixedPoints
 

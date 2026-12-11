@@ -11,8 +11,6 @@ public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Level
 public import TauCeti.Geometry.Symplectic.Manifold.Descent
 
 import TauCeti.Geometry.Lie.Adjoint.Representation.Coadjoint.Stabilizer
-import TauCeti.GroupTheory.GroupAction.Stabilizer.Basic
-import TauCeti.GroupTheory.GroupAction.SubMulAction
 import TauCeti.Geometry.Lie.FundamentalVectorField.FixedTangentSubspace
 import TauCeti.Geometry.Symplectic.Hamiltonian.EquivariantMomentMap.LevelAction
 import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.OrbitType.Level
@@ -29,9 +27,11 @@ level with stabilizer `K` (and fixed tangent spaces of a given dimension) form a
 `μ⁻¹(c) ∩ M_K` with tangent spaces `ker dμ ∩ (T M)^K`
 (`exists_isSmoothEmbedding_setOf_stabilizer_eq_apply_eq`, in the namespace
 `TauCeti.SmoothTwoForm.IsEquivariantMomentMap`). The group `N_{G_c}(K) = N_G(K) ∩ G_c` acts on
-that piece, and the stratum of type `K` of the reduced space is its quotient by `N_{G_c}(K) / K`.
-This file proves that every such stratum carries a reduced symplectic form, and supplies the
-action of `N_{G_c}(K)` on the piece.
+that piece (`IsEquivariantMomentMap.orbitTypeLevelSubMulAction`, in
+`TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.OrbitType.Normalizer`), and the stratum of type
+`K` of the reduced space is its quotient by `N_{G_c}(K) / K`. This file proves that the form
+`j^* σ` on such a piece descends to a unique symplectic form on any quotient `p : N → Q` whose
+vertical directions are the null directions below; it does not construct the quotient itself.
 
 **The reduced form.** As for the regular reduced space
 (`TauCeti.SmoothTwoForm.IsMomentMap.existsUnique_isSymplectic_mpullback_eq_mpullback`), the
@@ -56,17 +56,6 @@ orbit directions `(𝔤_c ∩ 𝔤^K) · x` of the part of `𝔤_c` fixed by the
 These are the orbit directions at `x` of `N_{G_c}(K)`
 (`IsEquivariantMomentMap.mem_ker_differential_inf_invariants_inf_orthogonal_iff`).
 
-**The symmetry of the piece.** The orbit-type piece `{y | G_y = K} ∩ M^K_d ∩ μ⁻¹(c)` of the level
-is preserved by `N_{G_c}(K)`: an element normalizing `K` conjugates the stabilizer `K` of `y` to
-itself and preserves the parts `M^K_d` of the fixed set
-(`TauCeti.smul_mem_fixedPointsOfFinrank_iff`), and an element of `G_c` preserves the level
-(`IsEquivariantMomentMap.orbitTypeLevelSubMulAction`). In `N_{G_c}(K)` every point of the piece
-has stabilizer exactly `K` (`IsEquivariantMomentMap.stabilizer_orbitTypeLevelSubMulAction`), so
-`N_{G_c}(K) / K` acts freely on the piece: this is the free action whose quotient is the stratum.
-For a `G`-invariant subset, the points with stabilizer `K` form the `N(K)`-space
-`SubMulAction.stabilizerEq`; the level is only `G_c`-invariant, and the smooth structure of the
-piece needs the condition `M^K_d` as well, so the piece here is an `N_{G_c}(K)`-space of its own.
-
 Unless stated otherwise, the names above are in the namespace `TauCeti.SmoothTwoForm`.
 
 ## Main results
@@ -75,10 +64,6 @@ Unless stated otherwise, the names above are in the namespace `TauCeti.SmoothTwo
   reduced symplectic form on a stratum, for stratum data of a moment map.
 * `IsEquivariantMomentMap.existsUnique_isSymplectic_mpullback_eq_mpullback_of_fixedTangentSubspace`:
   the reduced symplectic form on a stratum of a group-level moment map.
-* `IsEquivariantMomentMap.orbitTypeLevelSubMulAction`: the orbit-type piece of a level as an
-  `N_{G_c}(K)`-space.
-* `IsEquivariantMomentMap.stabilizer_orbitTypeLevelSubMulAction`: its stabilizers in
-  `N_{G_c}(K)` are `K`.
 
 ## References
 
@@ -205,55 +190,6 @@ theorem existsUnique_isSymplectic_mpullback_eq_mpullback_of_fixedTangentSubspace
   · -- `j ∘ (l • ·) = (φ l • ·) ∘ j`, and `φ l` preserves `σ`.
     rw [SmoothForm.mpullback_mpullback_of_comp_eq (hL l) hj hj
       (ContMDiffSMul.contMDiff_const_smul (I := I) (φ l)) (funext (hφ l)), hG]
-
-/-! ### The symmetry of an orbit-type piece of a level -/
-
-variable (h : σ.IsEquivariantMomentMap μ)
-
-variable (K : Subgroup G) (d : ℕ) (c : Dual ℝ (GroupLieAlgebra I G)) in
-/-- **The orbit-type piece of a level as an `N_{G_c}(K)`-space.** The points of the level
-`μ⁻¹(c)` with stabilizer exactly `K` and with `K`-fixed tangent spaces of dimension `d`, as a
-`SubMulAction` of `N_{G_c}(K) = N_G(K) ∩ G_c`, which acts on it by restricting the action on `M`.
-Its points are characterized by
-`TauCeti.SmoothTwoForm.IsEquivariantMomentMap.mem_orbitTypeLevelSubMulAction`. -/
-def orbitTypeLevelSubMulAction :
-    SubMulAction ↥(Subgroup.normalizer (K : Set G) ⊓
-      (Lie.coadjointRepresentation ℝ I G).stabilizer c) M where
-  carrier := {y | stabilizer G y = K} ∩ fixedPointsOfFinrank I' K M d ∩ μ ⁻¹' {c}
-  smul_mem' g y hy := by
-    obtain ⟨⟨hyK, hyd⟩, hyc⟩ := hy
-    obtain ⟨hgN, hgc⟩ := Subgroup.mem_inf.1 g.property
-    refine ⟨⟨?_, ?_⟩, h.apply_smul_eq_of_mem_stabilizer hgc hyc⟩
-    · exact (stabilizer_smul_eq_iff_mem_normalizer hyK).2 hgN
-    · -- `ContMDiffConstSMul` is not an instance from `ContMDiffSMul`, which depends on `I`.
-      have := ContMDiffSMul.contMDiffConstSMul I (I' := I') (n := ∞) (G := G) (M := M)
-      exact (smul_mem_fixedPointsOfFinrank_iff (n := ∞) (by simp) hgN).2 hyd
-
-variable {K : Subgroup G} {d : ℕ} {c : Dual ℝ (GroupLieAlgebra I G)}
-
-/-- A point lies in the orbit-type piece of the level `μ⁻¹(c)` exactly when its stabilizer is
-`K`, it lies in the part `M^K_d` of the fixed set of `K`, and `μ` takes the value `c` there. -/
-@[simp]
-theorem mem_orbitTypeLevelSubMulAction {y : M} :
-    y ∈ h.orbitTypeLevelSubMulAction K d c ↔
-      stabilizer G y = K ∧ y ∈ fixedPointsOfFinrank I' K M d ∧ μ y = c :=
-  and_assoc
-
-/-- The underlying set of the orbit-type piece of the level `μ⁻¹(c)`. -/
-@[simp]
-theorem coe_orbitTypeLevelSubMulAction :
-    (h.orbitTypeLevelSubMulAction K d c : Set M) =
-      {y | stabilizer G y = K} ∩ fixedPointsOfFinrank I' K M d ∩ μ ⁻¹' {c} :=
-  (rfl)
-
-/-- **`N_{G_c}(K) / K` acts freely on the orbit-type piece of a level.** The stabilizer in
-`N_{G_c}(K)` of every point of the orbit-type piece of the level `μ⁻¹(c)` is `K`. -/
-theorem stabilizer_orbitTypeLevelSubMulAction (y : h.orbitTypeLevelSubMulAction K d c) :
-    stabilizer ↥(Subgroup.normalizer (K : Set G) ⊓
-        (Lie.coadjointRepresentation ℝ I G).stabilizer c) y =
-      K.subgroupOf (Subgroup.normalizer (K : Set G) ⊓
-        (Lie.coadjointRepresentation ℝ I G).stabilizer c) := by
-  rw [SubMulAction.stabilizer_eq_subgroupOf, ((h.mem_orbitTypeLevelSubMulAction).1 y.property).1]
 
 end SmoothTwoForm.IsEquivariantMomentMap
 

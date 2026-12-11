@@ -62,9 +62,9 @@ the fixed set, its parts `M^K_d` and the connected components of the fixed set o
 `Homeomorph.image_connectedComponentIn_fixedPoints`). No smoothness of the actions is used in
 these diffeomorphism results: where `k •` is not differentiable, the chain rule through a
 diffeomorphism still holds with both sides zero. For a group acting smoothly on `M` and a subgroup
-`K`, the diffeomorphism `a •` of an element `a` of the normalizer of `K` is not equivariant, but
-it intertwines the action of `a⁻¹ k a` with that of `k`. Its differential still carries the fixed
-tangent subspace at `x` onto that at `a • x`
+`K`, the diffeomorphism `a •` of an element `a` of the normalizer of `K` need not be equivariant,
+but it intertwines the action of `a⁻¹ k a` with that of `k`. Its differential still carries the
+fixed tangent subspace at `x` onto that at `a • x`
 (`TauCeti.map_mfderiv_smul_fixedTangentSubspace`), so every element of the normalizer of `K`, in
 particular of its centralizer, maps each part `M^K_d` onto itself
 (`TauCeti.smul_mem_fixedPointsOfFinrank_iff`).
@@ -533,7 +533,9 @@ theorem map_mfderiv_smul_fixedTangentSubspace (hn : n ≠ 0) {a : G}
     have hcomp : (a • · : M → M) ∘ ((a⁻¹ * k * a) • ·) = (k • ·) ∘ (a • ·) := funext fun y ↦ by
       simp only [Function.comp_apply, smul_smul]
       group
-    exact (congrArg (· v) (mfderiv_comp_mfderiv_of_comp_eq hcomp (hx ⟨_, hk⟩) (hd _ x)
+    -- `K` acts on `M` through the action of `G`.
+    have hfix : (a⁻¹ * k * a) • x = x := by simpa only [Subgroup.smul_def] using hx ⟨_, hk⟩
+    exact (congrArg (· v) (mfderiv_comp_mfderiv_of_comp_eq hcomp hfix (hd _ x)
       (hd k (a • x)))).symm
   have hax := smul_mem_fixedPoints_of_mem_normalizer ha hx
   ext w
@@ -542,17 +544,17 @@ theorem map_mfderiv_smul_fixedTangentSubspace (hn : n ≠ 0) {a : G}
     mem_fixedTangentSubspace_iff_of_mem_fixedPoints hax, Subgroup.smul_def]
   constructor
   · rintro ⟨v, hv, rfl⟩ k
-    rw [key k ((Subgroup.mem_normalizer_iff''.1 ha k).1 k.property),
-      hv ⟨_, (Subgroup.mem_normalizer_iff''.1 ha k).1 k.property⟩]
+    have hk : a⁻¹ * k * a ∈ K := (Subgroup.mem_normalizer_iff''.1 ha k).1 k.property
+    rw [key k hk, hv ⟨_, hk⟩]
   · intro hw
     obtain ⟨v, rfl⟩ : ∃ v, mfderiv I I (a • ·) x v = w :=
       ⟨_, ContMDiffConstSMul.mfderiv_smul_mfderiv_inv_smul hn a x rfl w⟩
     refine ⟨v, fun k ↦ ContMDiffConstSMul.injective_mfderiv_const_smul hn a x ?_, rfl⟩
     -- `k = a⁻¹ (a k a⁻¹) a` with `a k a⁻¹ ∈ K`.
     have hk : a * k * a⁻¹ ∈ K := (Subgroup.mem_normalizer_iff.1 ha k).1 k.property
-    have := key (a * k * a⁻¹) (by simpa only [show a⁻¹ * (a * k * a⁻¹) * a = k by group]
-      using k.property) v
-    rw [show a⁻¹ * (a * k * a⁻¹) * a = k by group] at this
+    have hconj : a⁻¹ * (a * k * a⁻¹) * a = k := by group
+    have := key (a * k * a⁻¹) (hconj.symm ▸ k.property) v
+    rw [hconj] at this
     rw [← this, hw ⟨_, hk⟩]
 
 /-- **The normalizer of a subgroup preserves the parts of its fixed set.** If `a` normalizes the
