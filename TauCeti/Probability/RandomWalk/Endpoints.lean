@@ -33,6 +33,12 @@ namespace TauCeti.Probability
 
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {ξ : ℕ → Ω → ℤ}
 
+/-- Each position of a simple random walk is almost everywhere measurable. -/
+theorem IsSimpleRandomWalk.aemeasurable_partialSum (h : IsSimpleRandomWalk P ξ) (n : ℕ) :
+    AEMeasurable (partialSum ξ n) P :=
+  (aestronglyMeasurable_partialSum fun i _ ↦
+    (h.hasLaw i).aemeasurable.aestronglyMeasurable).aemeasurable
+
 /-- Every finite path event has the uniform sign-counting probability. The predicate may depend
 on the whole vector of the first `n` steps, rather than just their sum. -/
 theorem IsSimpleRandomWalk.measure_steps_mem_eq_card (h : IsSimpleRandomWalk P ξ) (n : ℕ)

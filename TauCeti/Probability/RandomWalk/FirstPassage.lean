@@ -16,8 +16,8 @@ import TauCeti.Probability.Process.HittingTime
 Let `S n = partialSum ξ n` be the position of a simple random walk and let
 `τ = hittingAfter (partialSum ξ) {1} 0` be the first time at which the walk is at `1`.
 
-* `IsSimpleRandomWalk.aemeasurable_partialSum`, `IsSimpleRandomWalk.aemeasurable_hittingAfter`:
-  the position `S n` and the hitting times of the walk are almost everywhere measurable.
+* `IsSimpleRandomWalk.aemeasurable_hittingAfter`: the hitting times of the walk are almost
+  everywhere measurable.
 * `IsSimpleRandomWalk.measure_partialSum_eq_eq_zero_of_odd_add`: `S n = x` has probability `0`
   when `n + x` is odd.
 * `IsSimpleRandomWalk.ae_hittingAfter_ne_top`: the walk reaches `1` almost surely.
@@ -59,12 +59,6 @@ private theorem exists_partialSum_eq_one {ω : Ω} (hξ : ∀ i, ξ i ω ≤ 1) 
       exact ⟨j, by omega, hj'⟩
     · rw [partialSum_succ] at hk
       exact ⟨k + 1, le_rfl, by rw [partialSum_succ]; linarith [hξ k]⟩
-
-/-- The position of the simple random walk at each time is almost everywhere measurable. -/
-theorem IsSimpleRandomWalk.aemeasurable_partialSum (h : IsSimpleRandomWalk P ξ) (k : ℕ) :
-    AEMeasurable (partialSum ξ k) P :=
-  (aestronglyMeasurable_partialSum fun i _ ↦
-    (h.hasLaw i).aemeasurable.aestronglyMeasurable).aemeasurable
 
 /-- The hitting times of the simple random walk are almost everywhere measurable. -/
 theorem IsSimpleRandomWalk.aemeasurable_hittingAfter (h : IsSimpleRandomWalk P ξ) (s : Set ℤ)
