@@ -51,6 +51,17 @@ namespace TauCeti
 
 open Finset
 
+/-- Exchange of the two outer and the two inner indices of a fourfold sum. -/
+private lemma sum_comm₄ {α β γ δ M : Type*} [Fintype α] [Fintype β] [Fintype γ] [Fintype δ]
+    [AddCommMonoid M] (f : α → β → γ → δ → M) :
+    ∑ a, ∑ b, ∑ c, ∑ d, f a b c d = ∑ c, ∑ d, ∑ a, ∑ b, f a b c d :=
+  calc ∑ a, ∑ b, ∑ c, ∑ d, f a b c d = ∑ a, ∑ c, ∑ b, ∑ d, f a b c d :=
+        sum_congr rfl fun _ _ ↦ sum_comm
+    _ = ∑ c, ∑ a, ∑ b, ∑ d, f a b c d := sum_comm
+    _ = ∑ c, ∑ a, ∑ d, ∑ b, f a b c d :=
+        sum_congr rfl fun _ _ ↦ sum_congr rfl fun _ _ ↦ sum_comm
+    _ = ∑ c, ∑ d, ∑ a, ∑ b, f a b c d := sum_congr rfl fun _ _ ↦ sum_comm
+
 variable {F : Type*} [Field F] [Fintype F] [DecidableEq F]
 
 /-- The duplication formula with values in an integral domain, by the Jacobi sum identity
@@ -93,17 +104,6 @@ private theorem hasseDavenport_two_of_isDomain {R : Type*} [CommRing R] [IsDomai
 private def dupCoeff (t s : F) : ℤ :=
   ∑ x : F, ∑ y : F, ((if x ^ 2 = t ∧ x + y = s then quadraticChar F y else 0) -
     if 4 * x * y = t ∧ x + y = s then quadraticChar F y else 0)
-
-/-- Exchange of the two outer and the two inner indices of a fourfold sum. -/
-private lemma sum_comm₄ {α β γ δ M : Type*} [Fintype α] [Fintype β] [Fintype γ] [Fintype δ]
-    [AddCommMonoid M] (f : α → β → γ → δ → M) :
-    ∑ a, ∑ b, ∑ c, ∑ d, f a b c d = ∑ c, ∑ d, ∑ a, ∑ b, f a b c d :=
-  calc ∑ a, ∑ b, ∑ c, ∑ d, f a b c d = ∑ a, ∑ c, ∑ b, ∑ d, f a b c d :=
-        sum_congr rfl fun _ _ ↦ sum_comm
-    _ = ∑ c, ∑ a, ∑ b, ∑ d, f a b c d := sum_comm
-    _ = ∑ c, ∑ a, ∑ d, ∑ b, f a b c d :=
-        sum_congr rfl fun _ _ ↦ sum_congr rfl fun _ _ ↦ sum_comm
-    _ = ∑ c, ∑ d, ∑ a, ∑ b, f a b c d := sum_congr rfl fun _ _ ↦ sum_comm
 
 /-- A double sum of `w x y χ(T x y) ψ(S x y)` is the double sum over `(t, s)` of the integer
 coefficient of `χ(t) ψ(s)`. -/
