@@ -9,6 +9,7 @@ public import Mathlib.Data.Finset.Sort
 public import TauCeti.Data.Nat.LetterCode
 public import TauCeti.NumberTheory.ModularForms.Newforms.Label
 public import TauCeti.NumberTheory.ModularForms.Newforms.TraceForm
+public import TauCeti.NumberTheory.ModularForms.SturmBound
 
 import TauCeti.GroupTheory.GroupAction.Orbit.Finsum
 
@@ -43,12 +44,12 @@ the newspace `S_k^new(N, [χ])`; it is not identified with it here.
 
 ## Main definitions
 
-* `TauCeti.sturmBound N k`: the Sturm bound `B = ⌊k [SL(2, ℤ) : Γ₁(N)] / 12⌋`.
-* `HeckeRing.GL2.Newform.traceVector f`: the trace vector `(a₁, …, a_B)` of `f`, as integers,
-  compared lexicographically.
+* `HeckeRing.GL2.Newform.traceVector f`: the trace vector `(a₁, …, a_B)` of `f`, the integers
+  `HeckeRing.GL2.Newform.traceCoeff f n` for `1 ≤ n ≤ B`, compared lexicographically.
 * `TauCeti.NewformLabelPrefix.newforms N k p`: the newforms of level `N` and weight `k` with label
   prefix `p`, permuted by the automorphisms of `ℂ`. Their span is
-  `TauCeti.NewformLabelPrefix.newformSpan N k p`, and their trace vectors are
+  `TauCeti.NewformLabelPrefix.newformSpan N k p`, the least subspace containing them
+  (`TauCeti.NewformLabelPrefix.newformSpan_le_iff`), and their trace vectors are
   `TauCeti.NewformLabelPrefix.traceVectors N k p`.
 * `HeckeRing.GL2.Newform.orbitIndex f`: the position of the Galois orbit of `f` among the orbits
   of the newforms with its label prefix, counted from `0`.
@@ -115,17 +116,6 @@ theorem NewformLabel.toString_eq (l : NewformLabel) :
       s!"{l.level}.{l.weight}.{l.charOrbit.letterCode}.{l.orbit.letterCode}" :=
   (rfl)
 
-/-- The **Sturm bound** `B = ⌊k [SL(2, ℤ) : Γ₁(N)] / 12⌋` in level `N` and weight `k`: cusp forms
-for `Γ₁(N)` of weight `k` whose `q`-expansions agree in `a₁, …, a_B` are equal
-(`CuspForm.eq_of_sturm_bound_SL2Z`). -/
-def sturmBound (N : ℕ) (k : ℤ) : ℕ :=
-  (k * (CongruenceSubgroup.Gamma1 N).index).toNat / 12
-
-/-- The Sturm bound as `⌊k [SL(2, ℤ) : Γ₁(N)] / 12⌋`. -/
-theorem sturmBound_def (N : ℕ) (k : ℤ) :
-    sturmBound N k = (k * (CongruenceSubgroup.Gamma1 N).index).toNat / 12 :=
-  (rfl)
-
 end TauCeti
 
 namespace HeckeRing.GL2.Newform
@@ -135,36 +125,6 @@ open TauCeti Module CongruenceSubgroup UpperHalfPlane Matrix.SpecialLinearGroup
 variable {N : ℕ} [NeZero N] {k : ℤ}
 
 /-! ### Trace vectors -/
-
-/-- The coefficient `aₙ` of the trace form of `f`, an integer
-(`exists_intCast_eq_qExpansion_coeff_traceForm`). -/
-def traceCoeff (f : Newform N k) (n : ℕ) : ℤ :=
-  (f.exists_intCast_eq_qExpansion_coeff_traceForm n).choose
-
-/-- The integer `traceCoeff f n` is the coefficient `aₙ` of the trace form of `f`. -/
-@[simp]
-theorem intCast_traceCoeff (f : Newform N k) (n : ℕ) :
-    (f.traceCoeff n : ℂ) = (qExpansion 1 f.traceForm).coeff n :=
-  (f.exists_intCast_eq_qExpansion_coeff_traceForm n).choose_spec
-
-/-- The first coefficient of the trace form is the degree `[K_f : ℚ]`. -/
-@[simp]
-theorem traceCoeff_one (f : Newform N k) : f.traceCoeff 1 = finrank ℚ (CoefficientField f) :=
-  Int.cast_injective (α := ℂ) (by simp)
-
-/-- The coefficients of the trace form are the same for Galois conjugate newforms. -/
-@[simp]
-theorem traceCoeff_smul (σ : ℂ ≃ₐ[ℚ] ℂ) (f : Newform N k) (n : ℕ) :
-    (σ • f).traceCoeff n = f.traceCoeff n :=
-  Int.cast_injective (α := ℂ) (by simp)
-
-/-- **The Sturm bound is positive when there is a newform**: below it the cusp forms vanish
-(`CuspForm.eq_zero_of_mul_index_lt_twelve`), while a newform has `a₁ = 1`. -/
-theorem sturmBound_pos (f : Newform N k) : 0 < sturmBound N k := by
-  by_contra hB
-  rw [sturmBound_def] at hB
-  have h0 := CuspForm.eq_zero_of_mul_index_lt_twelve (by omega) f.toCuspForm
-  simpa [h0, qExpansion_zero] using f.qExpansion_coeff_one
 
 /-- The **trace vector** `(a₁, …, a_B)` of `f`: the coefficients of its trace form up to the
 Sturm bound `B` (`sturmBound`), as integers, compared lexicographically. -/
@@ -189,7 +149,7 @@ theorem traceVector_lt_traceVector_of_traceCoeff_one_lt {f g : Newform N k}
     (h : g.traceCoeff 1 < f.traceCoeff 1) : g.traceVector < f.traceVector :=
   -- `<` on `Lex (Fin B → ℤ)` is `Pi.Lex (· < ·) (· < ·)`: the vectors agree at the entries before
   -- an index, here the first one `0`, and compare at that index (`traceVector_apply`)
-  ⟨⟨0, f.sturmBound_pos⟩, fun _ hj ↦ (Nat.not_lt_zero _ hj).elim, by simpa using h⟩
+  ⟨⟨0, sturmBound_pos f.ne_zero⟩, fun _ hj ↦ (Nat.not_lt_zero _ hj).elim, by simpa using h⟩
 
 /-- **The trace vector separates the Galois orbits**: two newforms of level `N` and weight `k`
 have the same trace vector exactly when they are Galois conjugate. By the Sturm bound, newforms
@@ -205,16 +165,6 @@ theorem traceVector_eq_traceVector_iff {f g : Newform N k} :
       rw [← intCast_traceCoeff, ← intCast_traceCoeff, hi]
   rw [orbit_eq_range_galoisConjugate]
   exact Set.mem_range_self φ
-
-/-- **Galois conjugates have the same label prefix**: `σ • f` has the label prefix of `f`, since
-its nebentypus `σ ∘ χ` is Galois conjugate to the nebentypus `χ` of `f`. -/
-@[simp]
-theorem labelPrefix_smul (σ : ℂ ≃ₐ[ℚ] ℂ) (f : Newform N k) :
-    (σ • f).labelPrefix = f.labelPrefix := by
-  have h : (σ • f).dirichletLift = f.dirichletLift.ringHomComp (σ : ℂ →+* ℂ) :=
-    MulChar.ext fun u ↦ by simp [dirichletLift_def]
-  exact labelPrefix_eq_labelPrefix_iff.mpr
-    ⟨rfl, h ▸ f.dirichletLift.ringHomComp_mem_galoisOrbit (σ : ℂ →+* ℂ).injective⟩
 
 end HeckeRing.GL2.Newform
 
@@ -250,6 +200,14 @@ def newformSpan (p : NewformLabelPrefix) : Submodule ℂ (CuspForm ((Gamma1 N).m
 theorem toCuspForm_mem_newformSpan {p : NewformLabelPrefix} {g : Newform N k}
     (hg : g.labelPrefix = p) : g.toCuspForm ∈ p.newformSpan N k :=
   Submodule.subset_span ⟨g, mem_newforms.mpr hg, rfl⟩
+
+/-- **The span of the newforms with label prefix `p` is the least subspace containing them**: it
+lies in a subspace `S` exactly when every newform with prefix `p` does. -/
+theorem newformSpan_le_iff {p : NewformLabelPrefix}
+    {S : Submodule ℂ (CuspForm ((Gamma1 N).map (mapGL ℝ)) k)} :
+    p.newformSpan N k ≤ S ↔ ∀ g : Newform N k, g.labelPrefix = p → g.toCuspForm ∈ S := by
+  rw [newformSpan, Submodule.span_le, Set.image_subset_iff]
+  exact Iff.rfl
 
 /-- **The span of the newforms with a label prefix has their number as its dimension**, since
 newforms are linearly independent (`HeckeRing.GL2.Newform.linearIndependent_toCuspForm`). -/

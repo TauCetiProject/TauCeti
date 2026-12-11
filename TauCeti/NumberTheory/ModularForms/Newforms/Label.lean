@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.DirichletCharacter.Galois.OrbitLabel
 public import TauCeti.NumberTheory.ModularForms.Newforms.Conjugate
+public import TauCeti.NumberTheory.ModularForms.Newforms.Galois.Orbit
 
 /-!
 # The prefix `N.k.a` of the label of a newform
@@ -36,7 +37,8 @@ newform ends in `a` exactly when its nebentypus is trivial.
 
 * `HeckeRing.GL2.Newform.labelPrefix_eq_labelPrefix_iff`: two newforms of the same level have the
   same prefix exactly when they have the same weight and Galois conjugate nebentypus.
-* `HeckeRing.GL2.Newform.labelPrefix_conj`: the conjugate newform has the same prefix.
+* `HeckeRing.GL2.Newform.labelPrefix_conj`, `HeckeRing.GL2.Newform.labelPrefix_smul`: the
+  conjugate newform and the Galois conjugates `σ • f` have the same prefix.
 * `HeckeRing.GL2.Newform.labelPrefix_charOrbit_eq_zero_iff`: the character component is `a`
   exactly for trivial nebentypus.
 
@@ -107,6 +109,16 @@ Galois conjugate to `χ`. -/
 theorem labelPrefix_conj (f : Newform N k) : f.conj.labelPrefix = f.labelPrefix :=
   labelPrefix_eq_labelPrefix_iff.mpr
     ⟨rfl, dirichletLift_conj f ▸ MulChar.inv_mem_galoisOrbit f.dirichletLift⟩
+
+/-- **Galois conjugates have the same label prefix**: `σ • f` has the label prefix of `f`, since
+its nebentypus `σ ∘ χ` is Galois conjugate to the nebentypus `χ` of `f`. -/
+@[simp]
+theorem labelPrefix_smul (σ : ℂ ≃ₐ[ℚ] ℂ) (f : Newform N k) :
+    (σ • f).labelPrefix = f.labelPrefix := by
+  have h : (σ • f).dirichletLift = f.dirichletLift.ringHomComp (σ : ℂ →+* ℂ) :=
+    MulChar.ext fun u ↦ by simp [dirichletLift_def]
+  exact labelPrefix_eq_labelPrefix_iff.mpr
+    ⟨rfl, h ▸ f.dirichletLift.ringHomComp_mem_galoisOrbit (σ : ℂ →+* ℂ).injective⟩
 
 /-- The character component of the label prefix of a newform is `a`, the index `0`, exactly when
 its nebentypus is trivial. -/

@@ -40,6 +40,8 @@ vanishing of `f` at `∞` to the norm.
   (`ModularForm.sturmCoeffsₗ_injective`).
 * `TauCeti.finiteDimensional_modularForm_finiteIndex`: `ModularForm 𝒢 k` is
   finite-dimensional over `ℂ`.
+* `TauCeti.sturmBound N k`: the Sturm bound `⌊k [SL(2, ℤ) : Γ₁(N)] / 12⌋` of `Γ₁(N)`, positive
+  when there is a nonzero cusp form of weight `k` for `Γ₁(N)` (`TauCeti.sturmBound_pos`).
 
 ## References
 
@@ -231,6 +233,26 @@ instance finiteDimensional_cuspForm_finiteIndex
     [DiscreteTopology 𝒢.strictPeriods] {k : ℤ} :
     Module.Finite ℂ (CuspForm 𝒢 k) :=
   Module.Finite.of_injective CuspForm.toModularFormₗ CuspForm.toModularFormₗ_injective
+
+/-- The **Sturm bound** `B = ⌊k [SL(2, ℤ) : Γ₁(N)] / 12⌋` in level `N` and weight `k`: cusp forms
+for `Γ₁(N)` of weight `k` whose `q`-expansions agree in `a₁, …, a_B` are equal
+(`CuspForm.eq_of_sturm_bound_SL2Z`). -/
+def sturmBound (N : ℕ) (k : ℤ) : ℕ :=
+  (k * (CongruenceSubgroup.Gamma1 N).index).toNat / 12
+
+/-- The Sturm bound as `⌊k [SL(2, ℤ) : Γ₁(N)] / 12⌋`. -/
+theorem sturmBound_def (N : ℕ) (k : ℤ) :
+    sturmBound N k = (k * (CongruenceSubgroup.Gamma1 N).index).toNat / 12 :=
+  (rfl)
+
+/-- **The Sturm bound is positive when there is a nonzero cusp form**: if it is `0`, every cusp
+form of weight `k` for `Γ₁(N)` vanishes (`CuspForm.eq_zero_of_mul_index_lt_twelve`). -/
+theorem sturmBound_pos {N : ℕ} [NeZero N] {k : ℤ}
+    {f : CuspForm ((CongruenceSubgroup.Gamma1 N).map (Matrix.SpecialLinearGroup.mapGL ℝ)) k}
+    (hf : f ≠ 0) : 0 < sturmBound N k := by
+  by_contra hB
+  rw [sturmBound_def] at hB
+  exact hf (CuspForm.eq_zero_of_mul_index_lt_twelve (by omega) f)
 
 end TauCeti
 

@@ -49,6 +49,8 @@ two finite sets of newforms, such as unions of Galois orbits
 
 * `HeckeRing.GL2.Newform.traceForm f`: the trace form `∑_φ f^φ` of `f`
   (`HeckeRing.GL2.Newform.traceForm_eq_sum`).
+* `HeckeRing.GL2.Newform.traceCoeff f n`: the coefficient `aₙ` of the trace form of `f`, as an
+  integer.
 * `HeckeRing.GL2.Newform.orbitTraceForm O`: the trace form `∑_{g ∈ O} g` of a Galois orbit `O`.
 
 ## Main results
@@ -229,6 +231,30 @@ theorem traceForm_eq_traceForm_iff {f g : Newform N k} :
   obtain ⟨φ, rfl⟩ := exists_galoisConjugate_eq_of_traceForm_eq h
   rw [orbit_eq_range_galoisConjugate]
   exact Set.mem_range_self φ
+
+/-! ### The integer coefficients of the trace form -/
+
+/-- The coefficient `aₙ` of the trace form of `f`, an integer
+(`exists_intCast_eq_qExpansion_coeff_traceForm`). -/
+def traceCoeff (f : Newform N k) (n : ℕ) : ℤ :=
+  (f.exists_intCast_eq_qExpansion_coeff_traceForm n).choose
+
+/-- The integer `traceCoeff f n` is the coefficient `aₙ` of the trace form of `f`. -/
+@[simp]
+theorem intCast_traceCoeff (f : Newform N k) (n : ℕ) :
+    (f.traceCoeff n : ℂ) = (qExpansion 1 f.traceForm).coeff n :=
+  (f.exists_intCast_eq_qExpansion_coeff_traceForm n).choose_spec
+
+/-- The first coefficient of the trace form is the degree `[K_f : ℚ]`. -/
+@[simp]
+theorem traceCoeff_one (f : Newform N k) : f.traceCoeff 1 = finrank ℚ (CoefficientField f) :=
+  Int.cast_injective (α := ℂ) (by simp)
+
+/-- The coefficients of the trace form are the same for Galois conjugate newforms. -/
+@[simp]
+theorem traceCoeff_smul (σ : ℂ ≃ₐ[ℚ] ℂ) (f : Newform N k) (n : ℕ) :
+    (σ • f).traceCoeff n = f.traceCoeff n :=
+  Int.cast_injective (α := ℂ) (by simp)
 
 /-! ### Trace forms of Galois orbits -/
 
