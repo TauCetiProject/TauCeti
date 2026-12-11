@@ -24,8 +24,8 @@ Supplementary lemmas for Mathlib's multiplicative (`Quiver.Path.weight`) and add
 * extensionality in the arrow weight (`Quiver.Path.weight_congr`, `Quiver.Path.addWeight_congr`),
 * pointwise products and sums of arrow weights in a commutative monoid
   (`Quiver.Path.weight_mul`, `Quiver.Path.addWeight_add`), and pointwise quotients and
-  differences in a commutative group (`Quiver.Path.weight_div`, `Quiver.Path.weightOfEPs_div`,
-  `Quiver.Path.addWeight_sub`, `Quiver.Path.addWeightOfEPs_sub`),
+  differences in a division commutative monoid (`Quiver.Path.weight_div`,
+  `Quiver.Path.weightOfEPs_div`, `Quiver.Path.addWeight_sub`, `Quiver.Path.addWeightOfEPs_sub`),
 * endpoint weights read off from vertex images, which depend only on the image of the vertex list
   (`Quiver.Path.weightOfEPs_eq_of_map_vertices_eq`,
   `Quiver.Path.weightOfEPs_eq_mul_mul_of_map_vertices_eq` and their additive versions),
@@ -178,9 +178,9 @@ theorem map_weight {N P F : Type*} [Monoid N] [Monoid P] [FunLike F N P] [Monoid
 
 end Hom
 
-section CommGroup
+section DivisionCommMonoid
 
-variable {G : Type*} [CommGroup G]
+variable {G : Type*} [DivisionCommMonoid G]
 
 /-- The weight under a pointwise quotient of arrow weights is the quotient of the weights. -/
 @[to_additive addWeight_sub
@@ -201,7 +201,7 @@ theorem weightOfEPs_div (f g : V → V → G) {a b : V} (p : Quiver.Path a b) :
     p.weightOfEPs (fun u v => f u v / g u v) = p.weightOfEPs f / p.weightOfEPs g :=
   weight_div _ _ p
 
-end CommGroup
+end DivisionCommMonoid
 
 section Group
 
