@@ -11,7 +11,6 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import Mathlib.Algebra.Order.Ring.Abs
 import Mathlib.Data.Nat.Sqrt
 import TauCeti.Analysis.Polynomial.CircleAverageCoeff
-import TauCeti.Analysis.SpecialFunctions.Trigonometric.JordanCosineSum
 
 /-!
 # The arithmetic progressions in an interval
@@ -168,8 +167,6 @@ private theorem sq_div_four_mul_le {n L : ℕ} (f : Fin n → ℝ) (hf : ∀ v, 
       c ^ 2 * ∑ i ∈ range (4 * L - 1), ((n + (L - 1) * (i + 1) : ℕ) : ℝ) := by
   set F : ℂ[X] := ∑ y ∈ range n, C ((extendFin f y : ℝ) : ℂ) * X ^ y with hF
   set G : ℕ → ℂ[X] := fun d ↦ ∑ k ∈ range L, X ^ (k * d) with hG
-  have hint : ∀ g : ℂ → ℝ, Continuous g → CircleIntegrable g 0 1 :=
-    fun g hg ↦ hg.continuousOn.circleIntegrable'
   have hFc : ∀ y, F.coeff y = extendFin f y := by
     intro y
     rw [hF, finsetSum_coeff]
@@ -211,25 +208,8 @@ private theorem sq_div_four_mul_le {n L : ℕ} (f : Fin n → ℝ) (hf : ∀ v, 
             rw [hFc, Complex.norm_real, Real.norm_eq_abs, extendFin_of_lt f (mem_range.1 hy),
               hf, one_pow]
       _ = n := by simp
-  have hlower : (L : ℝ) ^ 2 / 4 * n ≤ ∑ i ∈ range (4 * L - 1),
-      Real.circleAverage (fun z ↦ ‖(F * G (i + 1)).eval z‖ ^ 2) 0 1 := by
-    rw [← Real.circleAverage_fun_sum (f := fun i z ↦ ‖(F * G (i + 1)).eval z‖ ^ 2)
-      fun i _ ↦ hint _ ((F * G (i + 1)).continuous.norm.pow 2),
-      ← hF2, ← smul_eq_mul, ← Real.circleAverage_fun_smul]
-    refine Real.circleAverage_mono (hint _ (by have := F.continuous; fun_prop))
-      (hint _ (continuous_finsetSum _ fun i _ ↦ ((F * G (i + 1)).continuous.norm.pow 2)))
-      fun z hz ↦ ?_
-    have hz' : ‖z‖ = 1 := by simpa using hz
-    obtain ⟨d, hd0, hd4, hdz⟩ := Complex.exists_div_two_le_norm_sum_range_pow_mul hz' hL
-    have hGd : (L : ℝ) ^ 2 / 4 ≤ ‖(G d).eval z‖ ^ 2 := by
-      simp only [hG, eval_finsetSum, eval_pow, eval_X]
-      calc (L : ℝ) ^ 2 / 4 = (L / 2) ^ 2 := by ring
-        _ ≤ _ := pow_le_pow_left₀ (by positivity) hdz 2
-    calc ((L : ℝ) ^ 2 / 4) • ‖F.eval z‖ ^ 2 ≤ ‖(F * G (d - 1 + 1)).eval z‖ ^ 2 := by
-          rw [Nat.sub_add_cancel hd0, eval_mul, norm_mul, mul_pow, smul_eq_mul, mul_comm]
-          gcongr
-      _ ≤ _ := single_le_sum (f := fun i ↦ ‖(F * G (i + 1)).eval z‖ ^ 2)
-          (fun i _ ↦ by positivity) (mem_range.2 (by omega))
+  have hlower := sq_div_four_mul_circleAverage_le_sum_circleAverage F hL
+  rw [hF2] at hlower
   refine hlower.trans ((sum_le_sum hupper).trans_eq ?_)
   rw [mul_sum]
 
