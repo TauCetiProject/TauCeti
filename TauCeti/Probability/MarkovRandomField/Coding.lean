@@ -7,6 +7,7 @@ module
 
 public import TauCeti.MeasureTheory.Integral.Pi
 public import TauCeti.Probability.MarkovRandomField.Block
+import TauCeti.Data.Finset.Update
 
 /-!
 # Coding sets and the pseudolikelihood of a Markov random field
@@ -24,7 +25,7 @@ coding set, Besag's coding likelihood, is the conditional density of `x_C` given
 
 The proof uses the Markov property one site at a time instead of a clique factorization: for
 `i ∈ C`, changing the coordinates in `C ∖ {i}` does not change the full conditional at `i`, so
-`π(z on C, x off C) π(x)^{|C| - 1} = ∏_{i ∈ C} π(x with x_i := z_i)`; the block normalizer then
+`π(z on C, x off C) π(x)^{|C|} = π(x) ∏_{i ∈ C} π(x with x_i := z_i)`; the block normalizer then
 factors into site normalizers by Tonelli's theorem. The set of sites may be infinite, and the
 reference measures need not be assumed σ-finite: the site normalizers of a positive measurable
 density are finite, which makes them σ-finite.
@@ -88,34 +89,6 @@ theorem pseudoLikelihood_singleton (ρ : ∀ i, Measure (E i)) (π : (∀ i, E i
     (x : ∀ i, E i) : pseudoLikelihood ρ π {i} x = fullConditional ρ π i x (x i) :=
   prod_singleton _ _
 
-/-- A reference measure `ρ i` is σ-finite as soon as some fibre of a positive measurable density
-through it has a finite site normalizer. -/
-theorem sigmaFinite_of_siteNormalizer_ne_top (hπm : Measurable π) {i : S} {x : ∀ i, E i}
-    (hπ : ∀ a, π (Function.update x i a) ≠ 0) (htop : siteNormalizer ρ π i x ≠ ∞) :
-    SigmaFinite (ρ i) := by
-  set f : E i → ℝ≥0∞ := fun a ↦ π (Function.update x i a)
-  have hf : Measurable f := (hπm.comp (measurable_update x)).coe_nnreal_ennreal
-  have : IsFiniteMeasure ((ρ i).withDensity f) :=
-    isFiniteMeasure_withDensity (by rwa [siteNormalizer_def] at htop)
-  have : SigmaFinite (((ρ i).withDensity f).withDensity fun a ↦ (f a)⁻¹) :=
-    SigmaFinite.withDensity_of_ne_top' fun a ↦ ENNReal.inv_ne_top.2 (by simpa [f] using hπ a)
-  rwa [withDensity_inv_same hf (ae_of_all _ fun a ↦ by simpa [f] using hπ a)
-    (ae_of_all _ fun _ ↦ ENNReal.coe_ne_top)] at this
-
-/-- **One-site Markov exchange.** For a Markov random field with nonzero finite site
-normalizers, if `u` and `x` agree at the neighbours of `i`, then
-`π(u with u_i := a) π(x) = π(x with x_i := a) π(u with u_i := x_i)`. -/
-theorem IsMarkovRandomField.apply_update_mul_apply (hG : IsMarkovRandomField ρ G π)
-    (hZ : ∀ i x, siteNormalizer ρ π i x ≠ 0 ∧ siteNormalizer ρ π i x ≠ ∞)
-    {i : S} {u x : ∀ i, E i} (h : ∀ j, G.Adj i j → u j = x j) (a : E i) :
-    π (Function.update u i a) * π x =
-      π (Function.update x i a) * π (Function.update u i (x i)) := by
-  have hfc : fullConditional ρ π i x =
-      fullConditional ρ (fun w ↦ π (Function.update u i (w i))) i x := by
-    rw [← isMarkovRandomField_iff.1 hG i u x h (hZ i u).1 (hZ i u).2 (hZ i x).1 (hZ i x).2]
-    exact fullConditional_congr fun y ↦ by simp
-  simpa using mul_eq_mul_of_fullConditional_eq (hZ i x).1 (hZ i x).2 hfc a
-
 /-- **The product identity on a coding set.** For a Markov random field with nonzero
 finite site normalizers and a finite set `C` of pairwise non-adjacent sites,
 `π(z on C, x off C) π(x)^{|C|} = π(x) ∏_{i ∈ C} π(x with x_i := z_i)`. -/
@@ -129,22 +102,24 @@ theorem apply_mul_pow_card_eq_of_isIndepSet (hG : IsMarkovRandomField ρ G π)
   | insert i C hi ih =>
     have hC' : G.IsIndepSet (C : Set S) := hC.mono (by simp)
     set y : ∀ i, E i := fun j ↦ if j ∈ C then z j else x j
-    have hy : (fun j ↦ if j ∈ insert i C then z j else x j) = Function.update y i (z i) := by
-      funext j
-      by_cases hj : j = i
-      · subst hj; simp
-      · simp [y, hj]
+    have hy : (fun j ↦ if j ∈ insert i C then z j else x j) = Function.update y i (z i) :=
+      C.piecewise_insert z x i
     have hnb : ∀ j, G.Adj i j → y j = x j := fun j hij ↦ by
       have hjC : j ∉ C := fun hjC ↦ hC (by simp) (by simp [hjC]) hij.ne hij
       simp [y, hjC]
-    have hyi : Function.update y i (x i) = y := by
-      rw [Function.update_eq_iff]
-      simp [y, hi]
-    have key := hG.apply_update_mul_apply hZ hnb (z i)
+    have hyi : Function.update y i (x i) = y :=
+      C.update_piecewise_self_of_notMem z x hi
+    have key := hG.apply_update_mul_apply hnb (hZ i y) (hZ i x) (z i)
     rw [hyi] at key
-    rw [hy, card_insert_of_notMem hi, prod_insert hi, pow_succ, ← mul_assoc, mul_right_comm,
-      key, mul_assoc, ih hC']
-    ring
+    rw [hy, card_insert_of_notMem hi, prod_insert hi, pow_succ]
+    calc
+      π (Function.update y i (z i)) * (π x ^ C.card * π x) =
+          (π (Function.update y i (z i)) * π x) * π x ^ C.card := by ring
+      _ = π (Function.update x i (z i)) * (π y * π x ^ C.card) := by rw [key]; ring
+      _ = π (Function.update x i (z i)) *
+          (π x * ∏ j ∈ C, π (Function.update x j (z j))) := by rw [ih hC']
+      _ = π x * (π (Function.update x i (z i)) *
+          ∏ j ∈ C, π (Function.update x j (z j))) := by ring
 
 /-- **Coding sets.** For a measurable everywhere positive Markov random field with nonzero
 finite site normalizers and a finite set `C` of pairwise non-adjacent sites, the conditional
@@ -161,7 +136,8 @@ theorem setConditional_eq_prod_of_isIndepSet (ρ : ∀ i, Measure (E i)) (G : Si
   have hset (x z : ∀ i, E i) :
       setConditional ρ π C x z = ∏ i ∈ C, fullConditional ρ π i x (z i) := by
     have : ∀ i, SigmaFinite (ρ i) := fun i ↦
-      sigmaFinite_of_siteNormalizer_ne_top hπm (fun _ ↦ hπ _) (hZ i x).2
+      sigmaFinite_of_siteNormalizer_ne_top (hπm.comp (measurable_update x))
+        (fun _ ↦ hπ _) (hZ i x).2
     have hp0 : (π x : ℝ≥0∞) ^ C.card ≠ 0 := pow_ne_zero _ (ENNReal.coe_ne_zero.2 (hπ x))
     have hptop : (π x : ℝ≥0∞) ^ C.card ≠ ∞ := ENNReal.pow_ne_top ENNReal.coe_ne_top
     have hprod (z : ∀ i, E i) := congrArg ((↑) : ℝ≥0 → ℝ≥0∞)
@@ -183,10 +159,20 @@ theorem setConditional_eq_prod_of_isIndepSet (ρ : ∀ i, Measure (E i)) (G : Si
       rw [lintegral_const_mul' _ _ ENNReal.coe_ne_top]
       exact congrArg _ (lintegral_fintype_prod_eq_prod _ fun i ↦
         (hπm.comp (measurable_update x)).coe_nnreal_ennreal)
-    rw [setConditional_def, ← ENNReal.mul_div_mul_right _ _ hp0 hptop, hprod z, hN,
-      ENNReal.mul_div_mul_left _ _ (ENNReal.coe_ne_zero.2 (hπ x)) ENNReal.coe_ne_top,
-      ← ENNReal.prod_div_distrib_of_ne_top fun i _ ↦ (hZ i x).2]
-    simp only [fullConditional_def]
+    rw [setConditional_def]
+    calc
+      (π (fun j ↦ if j ∈ C then z j else x j) : ℝ≥0∞) / blockNormalizer ρ π C x =
+          ((π (fun j ↦ if j ∈ C then z j else x j) : ℝ≥0∞) * (π x : ℝ≥0∞) ^ C.card) /
+            (blockNormalizer ρ π C x * (π x : ℝ≥0∞) ^ C.card) :=
+        (ENNReal.mul_div_mul_right _ _ hp0 hptop).symm
+      _ = ((π x : ℝ≥0∞) * ∏ i ∈ C, (π (Function.update x i (z i)) : ℝ≥0∞)) /
+          ((π x : ℝ≥0∞) * ∏ i ∈ C, siteNormalizer ρ π i x) := by rw [hprod z, hN]
+      _ = (∏ i ∈ C, (π (Function.update x i (z i)) : ℝ≥0∞)) /
+          ∏ i ∈ C, siteNormalizer ρ π i x :=
+        ENNReal.mul_div_mul_left _ _ (ENNReal.coe_ne_zero.2 (hπ x)) ENNReal.coe_ne_top
+      _ = ∏ i ∈ C, (π (Function.update x i (z i)) : ℝ≥0∞) / siteNormalizer ρ π i x :=
+        (ENNReal.prod_div_distrib_of_ne_top fun i _ ↦ (hZ i x).2).symm
+      _ = ∏ i ∈ C, fullConditional ρ π i x (z i) := by simp only [fullConditional_def]
   exact ⟨hset, fun x ↦ (hset x x).symm⟩
 
 end TauCeti
