@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Group.Convolution
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
+public import TauCeti.MeasureTheory.Measure.Lebesgue.Basic
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
@@ -40,23 +41,19 @@ noncomputable section
 open Filter Set Topology
 open scoped ENNReal
 
-/-- The uniform law on `[0, 1]` is a probability measure. -/
-instance Real.isProbabilityMeasure_volume_restrict_Icc_zero_one :
-    MeasureTheory.IsProbabilityMeasure (MeasureTheory.volume.restrict (Icc (0 : ℝ) 1)) :=
-  ⟨by simp⟩
-
 namespace MeasureTheory.ProbabilityMeasure
 
 /-- The uniform smoothing of `μ` at scale `ε`: the convolution of `μ` with the uniform law on
 `[0, 1]` scaled by `ε`, that is the law of `X + ε U` for independent `X ∼ μ` and `U` uniform on
 `[0, 1]`. -/
-@[expose] def uniformSmoothing (μ : ProbabilityMeasure ℝ) (ε : ℝ) : ProbabilityMeasure ℝ :=
+def uniformSmoothing (μ : ProbabilityMeasure ℝ) (ε : ℝ) : ProbabilityMeasure ℝ :=
   ⟨(μ : Measure ℝ) ∗ (volume.restrict (Icc (0 : ℝ) 1)).map (ε * ·), inferInstance⟩
 
+@[simp]
 theorem coe_uniformSmoothing (μ : ProbabilityMeasure ℝ) (ε : ℝ) :
     (μ.uniformSmoothing ε : Measure ℝ) =
       (μ : Measure ℝ) ∗ (volume.restrict (Icc (0 : ℝ) 1)).map (ε * ·) :=
-  rfl
+  (rfl)
 
 /-- The uniform smoothing is the image of `μ ⊗ U[0, 1]` under `(x, u) ↦ x + ε u`. -/
 theorem coe_uniformSmoothing_eq_map (μ : ProbabilityMeasure ℝ) (ε : ℝ) :
@@ -67,7 +64,7 @@ theorem coe_uniformSmoothing_eq_map (μ : ProbabilityMeasure ℝ) (ε : ℝ) :
     rw [← Measure.map_prod_map _ _ measurable_id (measurable_const_mul ε), Measure.map_id]
   rw [coe_uniformSmoothing, Measure.conv, hprod,
     Measure.map_map measurable_add (measurable_id.prodMap (measurable_const_mul ε))]
-  rfl
+  simp only [Function.comp_def, Prod.map_fst, Prod.map_snd, id_eq]
 
 /-- The uniform smoothing at a scale `ε > 0` has density at most `ε⁻¹`. -/
 theorem coe_uniformSmoothing_le (μ : ProbabilityMeasure ℝ) {ε : ℝ} (hε : 0 < ε) :

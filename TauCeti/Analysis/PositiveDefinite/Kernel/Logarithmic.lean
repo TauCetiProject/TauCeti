@@ -14,6 +14,7 @@ import TauCeti.Analysis.SpecialFunctions.Integrability.Log
 import TauCeti.Analysis.SpecialFunctions.Integrals.FrullaniExp
 import TauCeti.Analysis.SpecialFunctions.Log.PosLog
 import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
+import TauCeti.MeasureTheory.Group.Convolution.LIntegral
 import TauCeti.MeasureTheory.Integral.Prod.Swap
 import TauCeti.MeasureTheory.Measure.Prod.Diagonal
 import TauCeti.MeasureTheory.Measure.Typeclasses.NullSingletonClass
@@ -576,9 +577,7 @@ theorem integral_log_abs_sub_prod_le_conv [IsFiniteMeasure μ] (ρ : Measure ℝ
     exact mul_le_of_le_one_right (sq_nonneg _)
       (pow_le_one₀ (norm_nonneg _) (norm_charFun_le_one t))
   have hmass : ((μ ∗ ρ).prod (μ ∗ ρ)).real univ = (μ.prod μ).real univ := by
-    have : (μ ∗ ρ) univ = μ univ := by
-      rw [Measure.conv, Measure.map_apply measurable_add MeasurableSet.univ, preimage_univ,
-        ← univ_prod_univ, Measure.prod_prod, measure_univ (μ := ρ), mul_one]
+    have : (μ ∗ ρ) univ = μ univ := by rw [Measure.conv_apply_univ, measure_univ (μ := ρ), mul_one]
     simp only [measureReal_def, ← univ_prod_univ, Measure.prod_prod, this]
   have h₁ := integral_Ioi_inv_mul_integral_exp_neg_mul_sq_sub
     (Measure.ae_fst_ne_snd_prod μ μ) hμ
