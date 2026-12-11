@@ -35,7 +35,7 @@ Applying the construction to the transposed functor gives the vertical statement
 
 public section
 
-universe s₁ s₂ u₁ u₂ h₁ h₂ v₁ v₂
+universe s₁ s₂ u₁ u₂ u₃ h₁ h₂ v₁ v₂ v₃ w₃
 
 namespace TauCeti
 
@@ -74,29 +74,33 @@ private theorem repPseudofunctor_naturality_mapId_inv (a : D₁.HorizontalBicate
         R₂.repPseudofunctor).toLax.mapId a) := by
   have hL :
       (R₁.repPseudofunctor.comp hF.generatorPseudofunctor.toPseudofunctor).toLax.mapId a =
-        eqToHom (C := D₂.HorizontalGenerator (F.obj a.obj) (F.obj a.obj))
-          (hF.map_unit a.obj).symm := by
-    have h1 :
-        (R₁.repPseudofunctor.comp hF.generatorPseudofunctor.toPseudofunctor).toLax.mapId a =
-          (hF.generatorPseudofunctor.toPseudofunctor.mapId (R₁.repPseudofunctor.obj a)).inv ≫
-            hF.generatorPseudofunctor.map₂ (R₁.repPseudofunctor.mapId a).inv :=
-      rfl
-    have h2 :
-        hF.generatorPseudofunctor.map₂ (R₁.repPseudofunctor.mapId a).inv =
-          𝟙 (hF.generatorPseudofunctor.map (R₁.repPseudofunctor.map (𝟙 a))) :=
-      hF.generatorPseudofunctor.map₂_id _
-    rw [h1, StrictlyUnitaryPseudofunctor.mapId_eq_eqToIso, eqToIso.inv]
-    exact (congrArg (_ ≫ ·) h2).trans (Category.comp_id _)
+        eqToHom (hF.generatorPseudofunctor.map_id (R₁.repPseudofunctor.obj a)).symm := by
+    rw [Pseudofunctor.toLax_mapId, Pseudofunctor.comp_mapId]
+    have hinv :
+        (hF.generatorPseudofunctor.toPseudofunctor.map₂Iso (R₁.repPseudofunctor.mapId a) ≪≫
+          hF.generatorPseudofunctor.toPseudofunctor.mapId (R₁.repPseudofunctor.obj a)).inv =
+        eqToHom (hF.generatorPseudofunctor.map_id (R₁.repPseudofunctor.obj a)).symm := by
+      rw [Iso.trans_inv, PrelaxFunctor.map₂Iso_inv,
+        StrictlyUnitaryPseudofunctor.mapId_eq_eqToIso, eqToIso.inv]
+      exact (congrArg (_ ≫ ·) (hF.generatorPseudofunctor.map₂_id _)).trans (Category.comp_id _)
+    exact hinv
   have hR :
       (F.toStrictDoubleFunctor.mapHorizontalBicategory.toPseudofunctor.comp
         R₂.repPseudofunctor).toLax.mapId a =
-        eqToHom (C := D₂.HorizontalGenerator (F.obj a.obj) (F.obj a.obj))
-          ((congrArg R₂.rep (F.hMap_id a.obj)).trans (R₂.rep_nil (F.obj a.obj))).symm := by
-    dsimp +instances only [Pseudofunctor.toLax, Pseudofunctor.comp, PrelaxFunctor.comp,
-      PrelaxFunctorStruct.comp, Prefunctor.comp, Iso.trans_inv]
-    rw [R₂.repPseudofunctor_mapId, StrictlyUnitaryPseudofunctor.mapId_eq_eqToIso,
-      PrelaxFunctor.map₂Iso_eqToIso, eqToIso.inv, Iso.refl_inv]
-    exact Category.id_comp _
+        eqToHom (congrArg R₂.repPseudofunctor.map
+          (F.toStrictDoubleFunctor.mapHorizontalBicategory.map_id a)).symm := by
+    rw [Pseudofunctor.toLax_mapId, Pseudofunctor.comp_mapId]
+    have hinv :
+        (R₂.repPseudofunctor.map₂Iso
+            (F.toStrictDoubleFunctor.mapHorizontalBicategory.toPseudofunctor.mapId a) ≪≫
+          R₂.repPseudofunctor.mapId
+            (F.toStrictDoubleFunctor.mapHorizontalBicategory.obj a)).inv =
+        eqToHom (congrArg R₂.repPseudofunctor.map
+          (F.toStrictDoubleFunctor.mapHorizontalBicategory.map_id a)).symm := by
+      rw [Iso.trans_inv, R₂.repPseudofunctor_mapId, StrictlyUnitaryPseudofunctor.mapId_eq_eqToIso,
+        PrelaxFunctor.map₂Iso_eqToIso, eqToIso.inv, Iso.refl_inv]
+      exact Category.id_comp _
+    exact hinv
   rw [hL, hR]
   exact (eqToHom_heq_id_dom _ _ _).trans (eqToHom_heq_id_dom _ _ _).symm
 
@@ -115,25 +119,43 @@ private theorem repPseudofunctor_naturality_mapComp_inv {a b c : D₁.Horizontal
         R₂.repPseudofunctor).toLax.mapComp p q) := by
   have hL :
       (R₁.repPseudofunctor.comp hF.generatorPseudofunctor.toPseudofunctor).toLax.mapComp p q =
-        eqToHom (C := D₂.HorizontalGenerator (F.obj a.obj) (F.obj c.obj))
-            (hF.map_mul (R₁.rep p.edge) (R₁.rep q.edge)).symm ≫
+        eqToHom (hF.generatorPseudofunctor.map_comp
+            (R₁.repPseudofunctor.map p) (R₁.repPseudofunctor.map q)).symm ≫
           hF.generatorPseudofunctor.map₂ (R₁.repPseudofunctor.mapComp p q).inv := by
-    dsimp +instances only [Pseudofunctor.toLax, Pseudofunctor.comp, PrelaxFunctor.comp,
-      PrelaxFunctorStruct.comp, Prefunctor.comp, Iso.trans_inv, PrelaxFunctor.map₂Iso_inv]
-    rw [StrictPseudofunctor.mapComp_eq_eqToIso, eqToIso.inv]
-    rfl
+    rw [Pseudofunctor.toLax_mapComp, Pseudofunctor.comp_mapComp]
+    have hinv :
+        (hF.generatorPseudofunctor.toPseudofunctor.map₂Iso (R₁.repPseudofunctor.mapComp p q) ≪≫
+          hF.generatorPseudofunctor.toPseudofunctor.mapComp
+            (R₁.repPseudofunctor.map p) (R₁.repPseudofunctor.map q)).inv =
+        eqToHom (hF.generatorPseudofunctor.map_comp
+            (R₁.repPseudofunctor.map p) (R₁.repPseudofunctor.map q)).symm ≫
+          hF.generatorPseudofunctor.map₂ (R₁.repPseudofunctor.mapComp p q).inv := by
+      simp only [Iso.trans_inv, PrelaxFunctor.map₂Iso_inv,
+        StrictPseudofunctor.mapComp_eq_eqToIso, eqToIso.inv]
+    exact hinv
   have hR :
       (F.toStrictDoubleFunctor.mapHorizontalBicategory.toPseudofunctor.comp
         R₂.repPseudofunctor).toLax.mapComp p q =
         (R₂.repPseudofunctor.mapComp
             (F.toStrictDoubleFunctor.mapHorizontalBicategory.map p)
             (F.toStrictDoubleFunctor.mapHorizontalBicategory.map q)).inv ≫
-          eqToHom (C := D₂.HorizontalGenerator (F.obj a.obj) (F.obj c.obj))
-            (congrArg R₂.rep (F.hMap_comp p.edge q.edge)).symm := by
-    dsimp +instances only [Pseudofunctor.toLax, Pseudofunctor.comp, PrelaxFunctor.comp,
-      PrelaxFunctorStruct.comp, Prefunctor.comp, Iso.trans_inv]
-    rw [StrictPseudofunctor.mapComp_eq_eqToIso, PrelaxFunctor.map₂Iso_eqToIso, eqToIso.inv]
-    rfl
+          eqToHom (congrArg R₂.repPseudofunctor.map
+            (F.toStrictDoubleFunctor.mapHorizontalBicategory.map_comp p q)).symm := by
+    rw [Pseudofunctor.toLax_mapComp, Pseudofunctor.comp_mapComp]
+    have hinv :
+        (R₂.repPseudofunctor.map₂Iso
+            (F.toStrictDoubleFunctor.mapHorizontalBicategory.toPseudofunctor.mapComp p q) ≪≫
+          R₂.repPseudofunctor.mapComp
+            (F.toStrictDoubleFunctor.mapHorizontalBicategory.map p)
+            (F.toStrictDoubleFunctor.mapHorizontalBicategory.map q)).inv =
+        (R₂.repPseudofunctor.mapComp
+            (F.toStrictDoubleFunctor.mapHorizontalBicategory.map p)
+            (F.toStrictDoubleFunctor.mapHorizontalBicategory.map q)).inv ≫
+          eqToHom (congrArg R₂.repPseudofunctor.map
+            (F.toStrictDoubleFunctor.mapHorizontalBicategory.map_comp p q)).symm := by
+      simp only [Iso.trans_inv, StrictPseudofunctor.mapComp_eq_eqToIso,
+        PrelaxFunctor.map₂Iso_eqToIso, eqToIso.inv]
+    exact hinv
   rw [hL, hR]
   refine (eqToHom_comp_heq _ _).trans (HEq.trans ?_ (comp_eqToHom_heq _ _).symm)
   apply horizontalGenerator_hom_heq_of_cell_heq
@@ -156,9 +178,22 @@ theorem repPseudofunctor_naturality :
     hF.repPseudofunctor_naturality_mapId_inv hF.repPseudofunctor_naturality_mapComp_inv)
 
 include hF in
+/-- Post-composing recursive path reduction with a pseudofunctor factoring through
+`hF.generatorPseudofunctor` commutes with mapping along the double functor, as an equality of
+complete pseudofunctors. -/
+theorem repPseudofunctor_comp_of_comp_eq
+    {C : Type u₃} [Bicategory.{w₃, v₃} C]
+    {E₁ : R₁.GeneratorBicategory ⥤ᵖ C} {E₂ : R₂.GeneratorBicategory ⥤ᵖ C}
+    (h : hF.generatorPseudofunctor.toPseudofunctor.comp E₂ = E₁) :
+    R₁.repPseudofunctor.comp E₁ =
+      F.toStrictDoubleFunctor.mapHorizontalBicategory.toPseudofunctor.comp
+        (R₂.repPseudofunctor.comp E₂) := by
+  rw [← h, ← Pseudofunctor.comp_assoc, hF.repPseudofunctor_naturality, Pseudofunctor.comp_assoc]
+
+include hF in
 /-- Reducing an adjunction between arbitrary paths commutes with mapping along a
 representation-preserving double functor, including the full specified unit and counit. -/
-theorem repAdjunctionEquiv_mapAdjunction_heq
+theorem mapAdjunction_repAdjunctionEquiv_heq
     {a b : D₁.HorizontalBicategory} {p : a ⟶ b} {q : b ⟶ a} (adj : p ⊣ q) :
     HEq (hF.generatorPseudofunctor.mapAdjunction (R₁.repAdjunctionEquiv adj))
       (R₂.repAdjunctionEquiv
@@ -185,7 +220,7 @@ theorem mapAdjunction_repAdjunctionEquiv_symm
         (R₁.repAdjunctionEquiv.symm adj₁) =
       R₂.repAdjunctionEquiv.symm adj₂ := by
   rw [R₁.repAdjunctionEquiv_symm_apply, R₂.repAdjunctionEquiv_symm_apply]
-  exact Pseudofunctor.mapAdjunction_liftAdjunction_eq
+  exact Pseudofunctor.mapAdjunction_liftAdjunction_of_comp_eq
     R₁.repPseudofunctor R₂.repPseudofunctor
     F.toStrictDoubleFunctor.mapHorizontalBicategory.toPseudofunctor
     hF.generatorPseudofunctor.toPseudofunctor

@@ -10,7 +10,6 @@ public import TauCeti.CategoryTheory.DoubleCategory.Adjunction.Left.Bicategory
 public import TauCeti.CategoryTheory.DoubleCategory.Implicit.RepresentedFunctor.Bicategory
 public import TauCeti.CategoryTheory.DoubleCategory.Representation.Path.Pseudofunctor
 import TauCeti.CategoryTheory.DoubleCategory.Implicit.RepresentedFunctor.Reduction
-import TauCeti.CategoryTheory.Bicategory.Functor.Pseudofunctor
 
 /-!
 # The horizontal bicategory of right-adjoint squares
@@ -157,21 +156,9 @@ theorem mates_horizontal_repPseudofunctor_comp_generatorEvaluation :
         (leftAdjointDoubleCategory.generatorEvaluation B).toPseudofunctor =
       (matesDoubleIso B).hom.mapHorizontalBicategory.toPseudofunctor.comp
         ((horizontalRepresentation B).repPseudofunctor.comp
-          (generatorEvaluation B).toPseudofunctor) := by
-  have h1 :
-      (leftAdjointDoubleCategory.horizontalRepresentation B).repPseudofunctor.comp
-          (leftAdjointDoubleCategory.generatorEvaluation B).toPseudofunctor =
-        (leftAdjointDoubleCategory.horizontalRepresentation B).repPseudofunctor.comp
-          ((representedMatesDoubleIso B).hom.horizontalGeneratorPseudofunctor.toPseudofunctor.comp
-            (generatorEvaluation B).toPseudofunctor) :=
-    congrArg ((leftAdjointDoubleCategory.horizontalRepresentation B).repPseudofunctor.comp ·)
-      (congrArg (fun K : StrictPseudofunctor
-          (leftAdjointDoubleCategory.horizontalRepresentation B).GeneratorBicategory B ↦
-        K.toPseudofunctor) (mates_generatorEvaluation B).symm)
-  exact h1.trans ((Pseudofunctor.comp_assoc _ _ _).symm.trans
-    ((congrArg (·.comp (generatorEvaluation B).toPseudofunctor)
-      (representedMatesDoubleIso B).hom.horizontal_repPseudofunctor_naturality).trans
-      (Pseudofunctor.comp_assoc _ _ _)))
+          (generatorEvaluation B).toPseudofunctor) :=
+  (representedMatesDoubleIso B).hom.horizontal.repPseudofunctor_comp_of_comp_eq
+    (congrArg (·.toPseudofunctor) (mates_generatorEvaluation B))
 
 /-- The cell map of `generatorEvaluation` is horizontal globular evaluation on singleton
 paths. -/

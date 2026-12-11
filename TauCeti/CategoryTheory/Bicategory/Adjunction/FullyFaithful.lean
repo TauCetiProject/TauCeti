@@ -22,9 +22,10 @@ When a locally fully faithful pseudofunctor `F` has a left inverse `G` (`F.comp 
 lifted adjunction along `F` agrees heterogeneously with `G.mapAdjunction`
 (`CategoryTheory.Pseudofunctor.liftAdjunction_heq_mapAdjunction`); the strict `2`-functor case
 is `CategoryTheory.StrictPseudofunctor.liftAdjunction_heq_mapAdjunction`. In a strictly
-commuting square of pseudofunctors with locally fully faithful horizontal legs, mapping a lifted
-adjunction along one vertical leg agrees with lifting the mapped adjunction along the other
-(`CategoryTheory.Pseudofunctor.mapAdjunction_liftAdjunction_eq`).
+commuting square of pseudofunctors `F₁.comp H = G.comp F₂` with locally fully faithful horizontal
+legs `F₁` and `F₂`, mapping an adjunction lifted along `F₁` by the vertical leg `G` agrees with
+lifting along `F₂` its image under the other vertical leg `H`
+(`CategoryTheory.Pseudofunctor.mapAdjunction_liftAdjunction_of_comp_eq`).
 -/
 
 public section
@@ -140,9 +141,9 @@ end CategoryTheory.Pseudofunctor
 namespace CategoryTheory.Pseudofunctor
 
 /-- In a strictly commuting square of pseudofunctors `F₁.comp H = G.comp F₂` whose horizontal
-legs `F₁` and `F₂` are locally fully faithful, mapping a lifted adjunction along `G` agrees
-with lifting any heterogeneously equal mapped adjunction along `F₂`. -/
-theorem mapAdjunction_liftAdjunction_eq
+legs `F₁` and `F₂` are locally fully faithful, mapping an adjunction lifted along `F₁` by `G`
+agrees with lifting along `F₂` any adjunction heterogeneously equal to its image under `H`. -/
+theorem mapAdjunction_liftAdjunction_of_comp_eq
     {B₁ : Type u₁} [Bicategory.{w₁, v₁} B₁] {C₁ : Type u₂} [Bicategory.{w₂, v₂} C₁]
     {B₂ : Type u₃} [Bicategory.{w₃, v₃} B₂] {C₂ : Type u₄} [Bicategory.{w₄, v₄} C₂]
     (F₁ : B₁ ⥤ᵖ C₁) (F₂ : B₂ ⥤ᵖ C₂) (G : B₁ ⥤ᵖ B₂) (H : C₁ ⥤ᵖ C₂)

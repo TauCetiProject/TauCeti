@@ -10,7 +10,6 @@ public import TauCeti.CategoryTheory.DoubleCategory.Adjunction.Vertical.Bicatego
 public import TauCeti.CategoryTheory.DoubleCategory.Implicit.RepresentedFunctor.Bicategory
 public import TauCeti.CategoryTheory.DoubleCategory.Representation.Path.Pseudofunctor
 import TauCeti.CategoryTheory.DoubleCategory.Implicit.RepresentedFunctor.Reduction
-import TauCeti.CategoryTheory.Bicategory.Functor.Pseudofunctor
 
 /-!
 # The vertical bicategory of right-adjoint squares
@@ -167,21 +166,9 @@ theorem mates_vertical_repPseudofunctor_comp_verticalGeneratorEvaluation :
         (leftAdjointDoubleCategory.verticalGeneratorEvaluation B).toPseudofunctor =
       (matesDoubleIso B).hom.transpose.mapHorizontalBicategory.toPseudofunctor.comp
         ((verticalRepresentation B).repPseudofunctor.comp
-          (verticalGeneratorEvaluation B).toPseudofunctor) := by
-  have h1 :
-      (leftAdjointDoubleCategory.verticalRepresentation B).repPseudofunctor.comp
-          (leftAdjointDoubleCategory.verticalGeneratorEvaluation B).toPseudofunctor =
-        (leftAdjointDoubleCategory.verticalRepresentation B).repPseudofunctor.comp
-          ((representedMatesDoubleIso B).hom.verticalGeneratorPseudofunctor.toPseudofunctor.comp
-            (verticalGeneratorEvaluation B).toPseudofunctor) :=
-    congrArg ((leftAdjointDoubleCategory.verticalRepresentation B).repPseudofunctor.comp ·)
-      (congrArg (fun K : StrictPseudofunctor
-          (leftAdjointDoubleCategory.verticalRepresentation B).GeneratorBicategory (Co (Adj B)) ↦
-        K.toPseudofunctor) (mates_verticalGeneratorEvaluation B).symm)
-  exact h1.trans ((Pseudofunctor.comp_assoc _ _ _).symm.trans
-    ((congrArg (·.comp (verticalGeneratorEvaluation B).toPseudofunctor)
-      (representedMatesDoubleIso B).hom.vertical_repPseudofunctor_naturality).trans
-      (Pseudofunctor.comp_assoc _ _ _)))
+          (verticalGeneratorEvaluation B).toPseudofunctor) :=
+  (representedMatesDoubleIso B).hom.vertical.repPseudofunctor_comp_of_comp_eq
+    (congrArg (·.toPseudofunctor) (mates_verticalGeneratorEvaluation B))
 
 /-- Inserting a reversed conjugate pair into `rightAdjointDoubleCategory` wraps its right
 component in the right and inverse left unitors. -/
