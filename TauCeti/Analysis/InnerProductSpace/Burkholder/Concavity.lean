@@ -98,15 +98,15 @@ theorem concaveOn_burkholderU_norm_add_smul {p : ℝ} (hp : 1 < p)
 
 end
 
-/-- For `1 < p`, the radial Burkholder function on a real or complex inner product
-space is zigzag-concave. Thus its affine phase slices satisfy finite mean-zero Jensen
-inequalities through `ZigzagConcave.sum_le`, using the canonical restricted real action. -/
-theorem zigzagConcave_burkholderU_norm (𝕜 : Type*) [RCLike 𝕜] {H : Type*}
-    [NormedAddCommGroup H] [InnerProductSpace 𝕜 H] {p : ℝ} (hp : 1 < p) :
-    letI := NormedSpace.restrictScalars ℝ 𝕜 H
+/-- For `1 < p`, the radial Burkholder function on a real inner product space with a
+commuting normed scalar action is zigzag-concave. Thus its affine phase slices satisfy
+finite mean-zero Jensen inequalities through `ZigzagConcave.sum_le`, using the given
+real action. For a complex inner product space, the real inner product structure can
+be supplied by `InnerProductSpace.complexToReal`. -/
+theorem zigzagConcave_burkholderU_norm (𝕜 : Type*) [NormedField 𝕜] {H : Type*}
+    [NormedAddCommGroup H] [InnerProductSpace ℝ H] [NormedSpace 𝕜 H]
+    [SMulCommClass ℝ 𝕜 H] {p : ℝ} (hp : 1 < p) :
     ZigzagConcave 𝕜 (fun x y : H ↦ burkholderU p ‖x‖ ‖y‖) := by
-  let : InnerProductSpace ℝ H := InnerProductSpace.rclikeToReal 𝕜 H
-  let := IsScalarTower.restrictScalars ℝ 𝕜 H
   rw [zigzagConcave_iff]
   intro x y c hc
   refine ⟨convex_univ, fun z₁ _ z₂ _ a b ha hb hab ↦ ?_⟩
