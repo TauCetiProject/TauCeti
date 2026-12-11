@@ -117,13 +117,22 @@ theorem pointTwistGlobalCoefficient_eq_apply (hD : D x = -1)
     pointTwistGlobalCoefficient D x f = (divisorSheafSectionsEquiv _ ⊤ f).val ⟨x, trivial⟩ :=
   divisorSections.pointTwistCoefficient_eq_apply (x := ⟨x, trivial⟩) hD _
 
-/-- The constant function `c` as a global section of `𝒪(-[x] + [x])`. It is a right inverse of the
-newly permitted coefficient at `x` (`pointTwistGlobalCoefficient_pointTwistConstSection`). -/
+/-- The constant function `c` as a global section of `𝒪(-[x] + [x])`
+(`coe_divisorSheafSectionsEquiv_pointTwistConstSection`). It is a right inverse of the newly
+permitted coefficient at `x` (`pointTwistGlobalCoefficient_pointTwistConstSection`). -/
 def pointTwistConstSection (c : ℂ) :
     (divisorSheaf (-WeilDivisor.ofPoint x + WeilDivisor.ofPoint x)).obj.obj (op ⊤) :=
   (divisorSheafSectionsEquiv _ ⊤).symm ⟨(fun _ : X ↦ c) ∘ Subtype.val,
     comp_val_mem_divisorSections fun _ _ ↦
       (isDivisorSectionAt_iff_of_eq_zero (by simp)).2 contMDiffAt_const⟩
+
+/-- The constant section `c` of `𝒪(-[x] + [x])` is the constant function `c` on `X`. -/
+@[simp]
+theorem coe_divisorSheafSectionsEquiv_pointTwistConstSection (c : ℂ) :
+    (divisorSheafSectionsEquiv _ ⊤ (pointTwistConstSection x c) : (⊤ : Opens X) → ℂ) =
+      fun _ ↦ c := by
+  rw [pointTwistConstSection, LinearEquiv.apply_symm_apply]
+  rfl
 
 /-- The newly permitted coefficient at `x` of the constant section `c` of `𝒪(-[x] + [x])` is `c`:
 `pointTwistConstSection x` is a right inverse of `pointTwistGlobalCoefficient (-[x]) x`. -/
@@ -131,9 +140,8 @@ def pointTwistConstSection (c : ℂ) :
 theorem pointTwistGlobalCoefficient_pointTwistConstSection (c : ℂ) :
     pointTwistGlobalCoefficient (-WeilDivisor.ofPoint x) x (pointTwistConstSection x c) = c := by
   have h₁ : (WeilDivisor.ofPoint x) x = 1 := WeilDivisor.coeff_ofPoint_self x
-  rw [pointTwistConstSection, pointTwistGlobalCoefficient_eq_apply (by simp [h₁]),
-    LinearEquiv.apply_symm_apply]
-  rfl
+  rw [pointTwistGlobalCoefficient_eq_apply (by simp [h₁]),
+    coe_divisorSheafSectionsEquiv_pointTwistConstSection]
 
 /-- At a twist of `-[x]`, every scalar is the newly permitted coefficient of a global section of
 `𝒪(-[x] + [x])`, namely of the constant section (`pointTwistConstSection`). -/
