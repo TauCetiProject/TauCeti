@@ -8,7 +8,7 @@ module
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.Auxiliary.Level
 public import TauCeti.NumberTheory.ModularForms.ThetaLift.LastLevel.Basic
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.FreeLevel.Residue
-import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.AuxiliaryLevelNorm
+public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.Auxiliary.Nonempty
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.SplitPrimes
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.RamificationBudget
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Compact
@@ -23,7 +23,7 @@ host. On a definite framed space, trivial reduction at any one chosen place ther
 all class stabilizers trivial. This remains true when the level conditions at other places are
 changed, as in enlarging a source level by a scalar translation supported away from that place.
 
-There is at least one auxiliary place (`auxiliaryPrimePlaces_nonempty`). Hence on a definite
+Since there is an auxiliary place (`auxiliaryPrimePlaces_nonempty`), on a definite
 framed space every subgroup of a last level `ThetaLift.lastLevel C Q b` whose chosen places `C`
 include an auxiliary place has trivial class stabilizers, whatever the twist places `Q`
 (`mackeySubgroup_eq_bot_of_le_lastLevel`). In particular this holds for the last levels with the
@@ -80,24 +80,6 @@ theorem mackeySubgroup_eq_bot_of_le_residueLevel_of_mem_auxiliaryPrimePlaces
   · exact freeAt D.p₀ D.prime_p₀ D.p₀_mem.1 D.p₀_modEq_one_q₂
   · exact freeAt D.p₁ D.prime_p₁ D.p₁_mem.1 D.p₁_modEq_one_q₂
 
-/-- There is an auxiliary place: the auxiliary level factor is not a unit of the host. -/
-theorem auxiliaryPrimePlaces_nonempty : D.auxiliaryPrimePlaces.Nonempty := by
-  have h0 := D.prime_p₀.two_le
-  have h1 := D.prime_p₁.two_le
-  have hp : (2 * 1) ^ 2 < D.p₀ * D.p₁ := by
-    rcases (show 3 ≤ D.p₀ ∨ 3 ≤ D.p₁ by have := D.p₀_ne_p₁; omega) with h | h
-    · exact lt_of_lt_of_le (by norm_num) (Nat.mul_le_mul h h1)
-    · exact lt_of_lt_of_le (by norm_num) (Nat.mul_le_mul h0 h)
-  have hlt := (D.pow_lt_absNorm_auxiliaryLevel_iff 1).2 hp
-  rw [← D.auxiliaryLevelFactor_def] at hlt
-  have hne : span {D.auxiliaryLevelFactor} ≠ ⊤ := fun h ↦ by
-    rw [h, absNorm_top] at hlt
-    exact hlt.not_ge (Nat.one_le_pow _ _ (by norm_num))
-  obtain ⟨M, hM, hle⟩ := exists_le_maximal _ hne
-  have hmem : D.auxiliaryLevelFactor ∈ M := hle (mem_span_singleton_self _)
-  exact ⟨⟨M, hM.isPrime, fun h ↦ D.auxiliaryLevelFactor_ne_zero (by rwa [h] at hmem)⟩,
-    D.mem_auxiliaryPrimePlaces_iff.2 hmem⟩
-
 /-- A subgroup of a last level `ThetaLift.lastLevel C Q b` whose chosen places `C` contain an
 auxiliary place has trivial class stabilizers on a definite framed space: its residues are
 trivial at that place. -/
@@ -113,7 +95,7 @@ theorem mackeySubgroup_eq_bot_of_le_lastLevel {ι β : Type*} [Fintype ι] [Deci
 
 /-- The last levels with the auxiliary places as chosen places have trivial class stabilizers
 on a definite framed space, for every set `Q` of twist places. -/
-theorem mackeySubgroup_lastLevel_eq_bot {ι β : Type*} [Fintype ι] [DecidableEq ι]
+@[simp] theorem mackeySubgroup_lastLevel_eq_bot {ι β : Type*} [Fintype ι] [DecidableEq ι]
     [LinearOrder β] (V : FramedHermitianSpace E (1 : ι → ℤˣ))
     (Q : Finset (HeightOneSpectrum (𝓞 E))) (b : ι → β) (g : finiteAdelicUnitaryGroup E ι) :
     mackeySubgroup g (ThetaLift.lastLevel D.auxiliaryPrimePlaces Q b) V.finiteRationalPoints =
