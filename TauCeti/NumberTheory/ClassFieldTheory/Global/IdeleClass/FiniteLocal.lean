@@ -89,6 +89,7 @@ theorem finiteIdeleArtinMap_unitsOfAdicCompletion_eq_of_mk_eq_geometricArtinMap
         (absoluteGaloisGroupMap τ (absoluteGaloisGroupRestrictEquiv (v.adicCompletion K) σ)) :
         Field.absoluteGaloisGroupAbelianization K) := by
   refine eq_of_forall_decompositionRestrict_eq fun L _ _ _ _ ↦ ?_
+  have := NumberField.of_module_finite K L
   rw [decompositionRestrict_finiteIdeleArtinMap_unitsOfAdicCompletion,
     decompositionRestrict_mk_eq_restrictNormalHom_separableClosure IsSepClosed.lift,
     ContinuousMulEquiv.apply_symm_apply,
