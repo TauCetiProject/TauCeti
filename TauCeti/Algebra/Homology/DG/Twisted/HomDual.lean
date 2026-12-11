@@ -50,10 +50,9 @@ differential with the transpose signs `-(-1) ^ (k choose 2)` of `mᵀ`.
   `TauCeti.TwistingCocycle.homCochainsEquiv_symm_apply`: the two directions of the equivalence.
 * `TauCeti.TwistingCocycle.homCochainsEquiv_differential`: the equivalence carries the Hom-complex
   differential to the twisted differential of `mᵀ`.
-* `TauCeti.TwistingCocycle.dgRightModuleHomComplexIso_hom_f_apply`: the isomorphism of complexes
-  in each degree.
-* `TauCeti.TwistingCocycle.isDGLeftModule_twistedDifferential_ofDecomposition`: `K_m` is a
-  differential graded left module for its total grading read as an internal grading.
+* `TauCeti.TwistingCocycle.dgRightModuleHomComplexIso_hom_f_apply`,
+  `TauCeti.TwistingCocycle.dgRightModuleHomComplexIso_inv_f_apply`: the isomorphism of complexes
+  and its inverse in each degree.
 
 ## Implementation notes
 
@@ -62,8 +61,10 @@ grading and the one of its graded-algebra structure `TauCeti.GradedOpposite.inst
 They are equal, but not reducibly, and Hom complexes and twisted complexes over the graded opposite
 use the second. `TauCeti.GradedOpposite.leftToRight_gradedSMul_gradedRing` and
 `TauCeti.IsDGLeftModule.gradedOppositeRight_gradedRing` state the graded action and the right
-module structure of a left module for that decomposition, so that the statements here elaborate
-with a single instance throughout.
+module structure of a left module for that decomposition, and
+`TauCeti.TwistingCocycle.isDGLeftModule_twistedDifferential_ofDecomposition` reads `K_m` through
+`TauCeti.InternalGrading.ofDecomposition`, so that the statements here elaborate with a single
+instance throughout.
 
 ## References
 
@@ -78,44 +79,6 @@ namespace TauCeti
 
 universe uR uA uP uM
 
-namespace GradedOpposite
-
-open InternalGrading
-
-/-- `TauCeti.GradedOpposite.leftToRight_gradedSMul` for the decomposition of the graded opposite
-carried by its graded-algebra structure `TauCeti.GradedOpposite.instGradedAlgebra`, which is the
-one used by Hom complexes and twisted complexes over the graded opposite. The two decompositions
-agree, but not reducibly, so instance search does not identify them. -/
-theorem leftToRight_gradedSMul_gradedRing {R : Type uR} {A : Type uA} {M : Type uM} [CommRing R]
-    [Ring A] [Algebra R A] [AddCommGroup M] [Module R M] [Module A M] (G : InternalGrading R A ℤ)
-    [GradedAlgebra G.piece] (H : InternalGrading R M ℤ) [SetLike.GradedSMul G.piece H.piece] :
-    letI := leftToRightModule G H
-    SetLike.GradedSMul (@ofDecomposition R (GradedOpposite G) _ _ _ ℤ _ (grading G).piece
-      GradedRing.toDecomposition).opposite.piece H.piece :=
-  leftToRight_gradedSMul G H
-
-end GradedOpposite
-
-namespace IsDGLeftModule
-
-open GradedOpposite
-
-/-- `TauCeti.IsDGLeftModule.gradedOppositeRight`, with the graded action of the graded opposite
-stated for its graded-algebra decomposition, as in
-`TauCeti.GradedOpposite.leftToRight_gradedSMul_gradedRing`. -/
-theorem gradedOppositeRight_gradedRing {R : Type uR} {A : Type uA} {M : Type uM} [CommRing R]
-    [Ring A] [Algebra R A] [AddCommGroup M] [Module R M] [Module A M] [IsScalarTower R A M]
-    {G : InternalGrading R A ℤ} [GradedAlgebra G.piece] {H : InternalGrading R M ℤ}
-    [SetLike.GradedSMul G.piece H.piece] {d : A →ₗ[R] A} {hA : IsDGAlgebra G.piece d}
-    {dM : M →ₗ[R] M} (hM : IsDGLeftModule hA H.piece dM) :
-    letI := leftToRightModule G H
-    haveI := leftToRight_isScalarTower G H
-    haveI := leftToRight_gradedSMul_gradedRing G H
-    IsDGRightModule hA.gradedOpposite H.piece dM :=
-  hM.gradedOppositeRight
-
-end IsDGLeftModule
-
 namespace TwistingCocycle
 
 open GradedOpposite InternalGrading
@@ -123,34 +86,6 @@ open GradedOpposite InternalGrading
 variable {R : Type uR} {A : Type uA} [CommRing R] [Ring A] [Algebra R A]
   {G : InternalGrading R A ℤ} [GradedAlgebra G.piece] {d : A →ₗ[R] A} {hA : IsDGAlgebra G.piece d}
   {P : Type uP} [DecidableEq P] {ind : P → ℤ}
-
--- The characteristic piece equation transports the pointwise action through `ofDecomposition`.
-local instance [Finite P] : SetLike.GradedSMul G.piece
-    (ofDecomposition (twistedTotalGrading G.piece ind)).piece := by
-  rw [ofDecomposition_piece]
-  infer_instance
-
-omit [DecidableEq P] in
-/-- **`K_m` is a differential graded left module** for the internal grading of `P → A` by total
-degree: this is `TauCeti.TwistingCocycle.isDGLeftModule_twistedDifferential`, read through
-`TauCeti.InternalGrading.ofDecomposition`, the form in which `K_m` is a right module over the
-graded opposite. -/
-theorem isDGLeftModule_twistedDifferential_ofDecomposition [Fintype P]
-    (m : TwistingCocycle G.piece d P ind) :
-    IsDGLeftModule hA (ofDecomposition (twistedTotalGrading G.piece ind)).piece
-      (twistedDifferential m.m G.piece d) where
-  -- The two decompositions of `G.piece` in scope, from the internal grading and from the graded
-  -- algebra, are equal since decompositions are unique.
-  isHomogeneous := by
-    rw [ofDecomposition_piece]
-    convert (m.isDGLeftModule_twistedDifferential (h := hA)).isHomogeneous
-    exact Subsingleton.elim _ _
-  sq_zero x := by
-    convert (m.isDGLeftModule_twistedDifferential (h := hA)).sq_zero x
-    all_goals exact Subsingleton.elim _ _
-  leibniz ha x := by
-    convert (m.isDGLeftModule_twistedDifferential (h := hA)).leibniz ha x
-    all_goals exact Subsingleton.elim _ _
 
 section Equiv
 
@@ -251,20 +186,23 @@ private theorem toCochainLinearMap_smul (n : ℤ) {f : P → M}
       LinearMap.pi_ext_of_decomposition G.piece fun x q b hb ↦ by
         have hfx : f x ∈ H.piece (n + -ind x) := mem_twistedTotalGrading_iff.1 hf x
         have hbf : b • f x ∈ H.piece (q + (n + -ind x)) := SetLike.GradedSMul.smul_mem hb hfx
-        have hu (u : ℤˣ) (c : A) (y : M) : (u • c) • y = u • (c • y) := by
-          rw [Units.smul_def, Units.smul_def, smul_assoc]
         simp only [LinearMap.comp_apply, DistribSMul.toLinearMap_apply]
         have hxb : Pi.single x b ∈
             (ofDecomposition (twistedTotalGrading G.piece ind)).piece (q + -ind x) := by
           rw [← mul_one b, ← smul_eq_mul, Pi.single_smul']
           exact SetLike.GradedSMul.smul_mem hb (single_one_mem_ofDecomposition x)
+        -- `op a` sends the elementary tensor `b ⊗ x` to the signed tensor `(a * b) ⊗ x`.
         rw [← one_smul ℤˣ (op G a), leftToRight_units_smul_smul_of_mem G _ _ ha hxb,
-          ← Pi.single_smul', smul_eq_mul,
-          map_zsmul_unit, toCochainLinearMap_single, toCochainLinearMap_single,
+          ← Pi.single_smul', smul_eq_mul, map_zsmul_unit]
+        -- Evaluate both sides on elementary tensors, writing the Koszul twists as signs.
+        rw [toCochainLinearMap_single, toCochainLinearMap_single,
           G.koszulTwist_eq_negOnePow_smul (SetLike.GradedMul.mul_mem ha hb) n,
-          G.koszulTwist_eq_negOnePow_smul hb n, hu, hu, smul_comm (MulOpposite.op _)
-            (quadraticExponent (ind x)).negOnePow, smul_comm (MulOpposite.op _) (n * q).negOnePow,
-          leftToRight_units_smul_smul_of_mem G H _ ha hbf, mul_smul]
+          G.koszulTwist_eq_negOnePow_smul hb n, smul_assoc, smul_assoc]
+        -- Move `op a` past the signs on the right, where it acts by `a` with a Koszul sign.
+        rw [smul_comm (MulOpposite.op _) (quadraticExponent (ind x)).negOnePow,
+          smul_comm (MulOpposite.op _) (n * q).negOnePow,
+          leftToRight_units_smul_smul_of_mem G H _ ha hbf]
+        -- Both sides are now `a • b • f x` up to a sign; compare the signs.
         simp only [smul_smul, one_mul, ← Int.negOnePow_add]
         congr 2
         ring
@@ -292,14 +230,13 @@ private noncomputable def toCochain (n : ℤ) (f : twistedTotalGrading H.piece (
       rw [vadd_eq_add]
       ring⟩
 
-omit [DecidableEq P] in
-private theorem toCochain_apply (n : ℤ) (f : twistedTotalGrading H.piece (fun x ↦ -ind x) n)
-    (k : P → A) :
+private theorem toCochain_single (n : ℤ) (f : twistedTotalGrading H.piece (fun x ↦ -ind x) n)
+    (x : P) (a : A) :
     letI := leftToRightModule G (ofDecomposition (twistedTotalGrading G.piece ind))
     letI := leftToRightModule G H
-    (toCochain (G := G) (ind := ind) n f).val k =
-      ∑ x, (quadraticExponent (ind x)).negOnePow • (G.koszulTwist n (k x) • (f : P → M) x) :=
-  (rfl)
+    (toCochain (G := G) (ind := ind) n f).val (Pi.single x a) =
+      (quadraticExponent (ind x)).negOnePow • (G.koszulTwist n a • (f : P → M) x) :=
+  toCochainLinearMap_single n (f : P → M) x a
 
 /-- **Cochains out of `K_m` are the transposed twisted complex, degreewise.** A degree-`n`
 cochain `φ : K_m → M` of left modules, read as a map of right modules over the graded opposite,
@@ -331,21 +268,14 @@ noncomputable def homCochainsEquiv (n : ℤ) :
     left_inv φ := Subtype.ext <| LinearMap.restrictScalars_injective R <|
       LinearMap.pi_ext_of_decomposition G.piece fun x p a ha ↦ by
         simp only [LinearMap.restrictScalars_apply]
-        rw [toCochain_apply, Finset.sum_eq_single x (fun y _ hy ↦ by
-            rw [Pi.single_eq_of_ne hy, map_zero, zero_smul, smul_zero]) (by simp),
-          Pi.single_eq_same, map_single_of_mem n φ x ha, G.koszulTwist_eq_negOnePow_smul ha n]
-        have hu (u : ℤˣ) (c : A) (y : M) : (u • c) • y = u • (c • y) := by
-          rw [Units.smul_def, Units.smul_def, smul_assoc]
-        have hc (u : ℤˣ) (y : M) : a • (u • y) = u • (a • y) := by
-          rw [Units.smul_def, Units.smul_def, smul_comm]
+        rw [toCochain_single, map_single_of_mem n φ x ha, G.koszulTwist_eq_negOnePow_smul ha n]
         dsimp only
-        rw [hu, hc, smul_smul, smul_smul, mul_comm _ (quadraticExponent (ind x)).negOnePow,
-          ← mul_assoc, Int.units_mul_self, one_mul, mul_comm n p]
+        rw [smul_assoc, smul_comm a, smul_smul, smul_smul,
+          mul_comm _ (quadraticExponent (ind x)).negOnePow, ← mul_assoc, Int.units_mul_self,
+          one_mul, mul_comm n p]
     right_inv f := Subtype.ext <| funext fun x ↦ by
-      simp only [toCochain_apply]
-      rw [Finset.sum_eq_single x (fun y _ hy ↦ by
-          rw [Pi.single_eq_of_ne hy, map_zero, zero_smul, smul_zero]) (by simp),
-        Pi.single_eq_same, koszulTwist_apply_of_mem_zero G SetLike.GradedOne.one_mem, one_smul,
+      dsimp only
+      rw [toCochain_single, koszulTwist_apply_of_mem_zero G SetLike.GradedOne.one_mem, one_smul,
         smul_smul, Int.units_mul_self, one_smul] }
 
 /-- `TauCeti.TwistingCocycle.homCochainsEquiv` evaluates a cochain on the generators, with the
@@ -494,6 +424,7 @@ noncomputable def dgRightModuleHomComplexIso (m : TwistingCocycle G.piece d P in
 
 /-- The isomorphism `TauCeti.TwistingCocycle.dgRightModuleHomComplexIso` sends a degree-`n`
 cochain `φ` to the function `x ↦ (-1) ^ (ind x choose 2) • φ(x)`. -/
+@[simp↓]
 theorem dgRightModuleHomComplexIso_hom_f_apply (m : TwistingCocycle G.piece d P ind)
     {dM : M →ₗ[R] M} (hM : IsDGLeftModule hA H.piece dM) (n : ℤ)
     (φ : letI := leftToRightModule G (ofDecomposition (twistedTotalGrading G.piece ind))
@@ -519,13 +450,46 @@ theorem dgRightModuleHomComplexIso_hom_f_apply (m : TwistingCocycle G.piece d P 
   have _ := leftToRight_isScalarTower G H
   have _ := leftToRight_gradedSMul_gradedRing G (ofDecomposition (twistedTotalGrading G.piece ind))
   have _ := leftToRight_gradedSMul_gradedRing G H
-  -- The component of the isomorphism in degree `n` is, by construction, `homCochainsEquiv n`
-  -- followed by the inverse of the identification of the terms of the twisted complex.
+  -- The component of the isomorphism in degree `n` is `homCochainsEquiv n` followed by the inverse
+  -- of the identification of the terms of the twisted complex. `isoOfComponents_hom_f` does not
+  -- rewrite here: the components are typed by the cochain modules, which are the terms of the Hom
+  -- complex only after unfolding `CochainComplex.of`, so the rewrite motive is not type-correct.
   change (twistedCochainComplexXEquiv m.transpose.mem_graded m.transpose.twisting
       hM.gradedOppositeRight_gradedRing n ((twistedCochainComplexXEquiv m.transpose.mem_graded
         m.transpose.twisting hM.gradedOppositeRight_gradedRing n).symm
           (homCochainsEquiv n φ)) : P → M) x = _
   rw [LinearEquiv.apply_symm_apply, homCochainsEquiv_apply]
+
+/-- The inverse of the isomorphism `TauCeti.TwistingCocycle.dgRightModuleHomComplexIso` sends a
+function `f` of total degree `n` to the cochain `k ↦ Σ_x (-1) ^ (ind x choose 2) • κ_n(k x) • f x`,
+where the Koszul twist `κ_n` multiplies the degree-`p` part of `A` by `(-1) ^ (n * p)`. -/
+@[simp↓]
+theorem dgRightModuleHomComplexIso_inv_f_apply (m : TwistingCocycle G.piece d P ind)
+    {dM : M →ₗ[R] M} (hM : IsDGLeftModule hA H.piece dM) (n : ℤ)
+    (f : twistedTotalGrading H.piece (fun x ↦ -ind x) n) (k : P → A) :
+    letI := leftToRightModule G (ofDecomposition (twistedTotalGrading G.piece ind))
+    letI := leftToRightModule G H
+    haveI := leftToRight_isScalarTower G (ofDecomposition (twistedTotalGrading G.piece ind))
+    haveI := leftToRight_isScalarTower G H
+    haveI := leftToRight_gradedSMul_gradedRing G (ofDecomposition (twistedTotalGrading G.piece ind))
+    haveI := leftToRight_gradedSMul_gradedRing G H
+    (((dgRightModuleHomComplexIso m hM).inv.f n).hom
+        ((twistedCochainComplexXEquiv m.transpose.mem_graded m.transpose.twisting
+          hM.gradedOppositeRight_gradedRing n).symm f)).val k =
+      ∑ x, (quadraticExponent (ind x)).negOnePow • (G.koszulTwist n (k x) • (f : P → M) x) := by
+  let _ := leftToRightModule G (ofDecomposition (twistedTotalGrading G.piece ind))
+  let _ := leftToRightModule G H
+  have _ := leftToRight_isScalarTower G (ofDecomposition (twistedTotalGrading G.piece ind))
+  have _ := leftToRight_isScalarTower G H
+  have _ := leftToRight_gradedSMul_gradedRing G (ofDecomposition (twistedTotalGrading G.piece ind))
+  have _ := leftToRight_gradedSMul_gradedRing G H
+  -- As for `TauCeti.TwistingCocycle.dgRightModuleHomComplexIso_hom_f_apply`, the component of the
+  -- inverse is unfolded by `change`, since `isoOfComponents_inv_f` does not rewrite here.
+  change ((homCochainsEquiv (G := G) (ind := ind) n).symm (twistedCochainComplexXEquiv
+      m.transpose.mem_graded m.transpose.twisting hM.gradedOppositeRight_gradedRing n
+        ((twistedCochainComplexXEquiv m.transpose.mem_graded m.transpose.twisting
+          hM.gradedOppositeRight_gradedRing n).symm f))).val k = _
+  rw [LinearEquiv.apply_symm_apply, homCochainsEquiv_symm_apply]
 
 end Iso
 

@@ -70,8 +70,6 @@ variable {R : Type uR} {A : Type uA} {M : Type uM} {P : Type uP}
 
 namespace BalancedTensorProduct
 
-attribute [local instance] tensorGradedRight tensorGradedLeft
-
 local notation "coefficientGrading" => grading (𝒜 := 𝒜) (InternalGrading.ofDecomposition ℳ)
   (InternalGrading.ofDecomposition (rowFiniteTotalGrading 𝒜 ind))
 
