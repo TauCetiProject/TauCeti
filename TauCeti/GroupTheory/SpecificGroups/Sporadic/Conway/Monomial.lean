@@ -255,6 +255,7 @@ theorem signChangeHom_apply (c : Multiplicative BinaryGolay.code.toAddSubgroup)
   signChange_apply _ x i
 
 /-- The sign change `ε_c` multiplies the coordinate vector `a eⱼ` by the sign of `c` at `j`. -/
+@[simp]
 theorem signChangeHom_single (c : Multiplicative BinaryGolay.code.toAddSubgroup) (j : Fin 24)
     (a : ℚ) :
     signChangeHom c (Pi.single j a) =
@@ -286,6 +287,7 @@ theorem coordPermHom_apply (σ : AdditiveCode.permutationAut BinaryGolay.code.to
   simp [coordPermHom, ofSignedEquiv_apply, signedEquiv_apply]
 
 /-- The coordinate permutation `π_σ` carries the coordinate vector `a eⱼ` to `a e_{σ j}`. -/
+@[simp]
 theorem coordPermHom_single (σ : AdditiveCode.permutationAut BinaryGolay.code.toAddSubgroup)
     (j : Fin 24) (a : ℚ) :
     coordPermHom σ (Pi.single j a) = Pi.single ((σ : Equiv.Perm (Fin 24)) j) a := by
