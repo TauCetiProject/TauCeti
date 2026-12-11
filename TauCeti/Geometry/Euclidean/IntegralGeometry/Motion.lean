@@ -30,6 +30,7 @@ have motion measure `volume A`.
 
 * `TauCeti.motion_motion`, `TauCeti.motion_inv_neg_motion`: composition and inversion of motions
   in the parameters.
+* `TauCeti.motion_ofLinearIsometryEquiv`: every affine isometry of `ℝ^d` is a rigid motion.
 * `TauCeti.measurePreserving_motionMeasure_mul_left`,
   `TauCeti.measurePreserving_motionMeasure_mul_right`,
   `TauCeti.measurePreserving_motionMeasure_inv`: invariance of the motion measure under
@@ -239,5 +240,14 @@ theorem motionMeasure_spec (h : Matrix.orthogonalGroup (Fin d) ℝ)
     measurePreserving_motionMeasure_mul_right h s, measurePreserving_motionMeasure_inv, ?_⟩
   rw [motionMeasure_setOf_motion_mem, volume_closedBall_eq_unitBallVolume_mul _ zero_le_one,
     ENNReal.ofReal_one, one_pow, mul_one, finrank_euclideanSpace_fin]
+
+/-- Every affine isometry `f` of `ℝ^d` is a rigid motion: its rotation is the orthogonal matrix
+of the linear part of `f`, and its translation is `f 0`. -/
+theorem motion_ofLinearIsometryEquiv
+    (f : EuclideanSpace ℝ (Fin d) ≃ᵃⁱ[ℝ] EuclideanSpace ℝ (Fin d)) :
+    motion (Matrix.UnitaryGroup.ofLinearIsometryEquiv f.linearIsometryEquiv) (f 0) = f := by
+  ext1 x
+  rw [motion_def, Matrix.UnitaryGroup.toLinearIsometryEquiv_ofLinearIsometryEquiv, ← vadd_eq_add,
+    ← f.map_vadd, vadd_eq_add, add_zero]
 
 end TauCeti
