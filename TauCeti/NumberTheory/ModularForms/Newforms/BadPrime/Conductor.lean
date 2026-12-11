@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.ModularForms.Newforms.BadPrime.Primes
 public import TauCeti.NumberTheory.ModularForms.Newforms.Conductor
 import Mathlib.Tactic.Simproc.Factors
+import TauCeti.NumberTheory.ModularForms.LevelOne.Newform
 
 /-!
 # The bad primes of an eigenform away from the level
@@ -86,5 +87,50 @@ example (g : Newform 11 k) (d : ℕ) [NeZero d] (h : d * 11 ∣ 22) :
   simp only [EigenformAwayFromLevel.badPrimes_eq_primeFactors,
     EigenformAwayFromLevel.conductor_levelRaise, Newform.conductor_toEigenformAwayFromLevel,
     Nat.prime_eleven.primeFactors, Finset.coe_singleton]
+
+open CongruenceSubgroup Matrix.SpecialLinearGroup UpperHalfPlane TauCeti in
+/-- Viewed at level two, `Δ(z) + c Δ(2z) = V₁Δ + c V₂Δ` is a good Hecke eigenform with `a₁ = 1` for
+every `c`, of conductor `1` and primitive associate `Δ`. Its `a₂` is `-24 + c`, so the good
+eigenvalues do not determine the coefficient at the bad prime `2`. -/
+example (c : ℂ) (h₁ : 1 * 1 ∣ 2) (h₂ : 2 * 1 ∣ 2) {F : CuspForm ((Gamma1 2).map (mapGL ℝ)) 12}
+    (hF : F = CuspForm.levelRaise 1 (Gamma1_map_le_conjAct_scaleGL_of_dvd h₁)
+      discriminantNewform.toCuspForm + c • CuspForm.levelRaise 2
+        (Gamma1_map_le_conjAct_scaleGL_of_dvd h₂) discriminantNewform.toCuspForm) :
+    ∃ f : EigenformAwayFromLevel 2 12, f.toCuspForm = F ∧ (qExpansion 1 F).coeff 1 = 1 ∧
+      f.conductor = 1 ∧ ⇑f.primitiveAssociate.toCuspForm = ModularForm.discriminant ∧
+      (qExpansion 1 F).coeff 2 = -24 + c := by
+  have hcoeff (n : ℕ) : (qExpansion 1 F).coeff n = (qExpansion 1 ModularForm.discriminant).coeff n +
+      c * if 2 ∣ n then (qExpansion 1 ModularForm.discriminant).coeff (n / 2) else 0 := by
+    have hlin := map_add
+      (CuspForm.qExpansionCoeffₗ one_pos (one_mem_strictPeriods_Gamma1_map 2) 12 n)
+      (CuspForm.levelRaise 1 (Gamma1_map_le_conjAct_scaleGL_of_dvd h₁)
+        discriminantNewform.toCuspForm)
+      (c • CuspForm.levelRaise 2 (Gamma1_map_le_conjAct_scaleGL_of_dvd h₂)
+        discriminantNewform.toCuspForm)
+    rwa [← hF, _root_.map_smul, smul_eq_mul, CuspForm.qExpansionCoeffₗ_apply,
+      CuspForm.qExpansionCoeffₗ_apply, CuspForm.qExpansionCoeffₗ_apply,
+      CuspForm.qExpansion_levelRaise_one,
+      CuspForm.qExpansion_levelRaise_coeff (one_mem_strictPeriods_Gamma1_map 1),
+      coe_discriminantNewform] at hlin
+  have hc₁ : (qExpansion 1 F).coeff 1 = 1 := by
+    simp [hcoeff, ModularForm.discriminant_qExpansion_coeff_one]
+  have hF0 : F ≠ 0 := fun h0 ↦ zero_ne_one <| by
+    rwa [← CuspForm.qExpansionCoeffₗ_apply one_pos (one_mem_strictPeriods_Gamma1_map 2), h0,
+      map_zero] at hc₁
+  have hmem : F ∈ Submodule.span ℂ {G : CuspForm ((Gamma1 2).map (mapGL ℝ)) 12 |
+      ∃ (d : ℕ) (_ : NeZero d) (h : d * 1 ∣ 2),
+        CuspForm.levelRaise d (Gamma1_map_le_conjAct_scaleGL_of_dvd h)
+          discriminantNewform.toCuspForm = G} := by
+    rw [hF]
+    exact add_mem (Submodule.subset_span ⟨1, inferInstance, h₁, rfl⟩)
+      (Submodule.smul_mem _ c (Submodule.subset_span ⟨2, inferInstance, h₂, rfl⟩))
+  refine ⟨discriminantNewform.toEigenformAwayFromLevel.ofMemSpanLevelRaise (one_dvd 2) hmem hF0,
+    by simp, hc₁, ?_, ?_, ?_⟩
+  · rw [EigenformAwayFromLevel.conductor_ofMemSpanLevelRaise,
+      Newform.conductor_toEigenformAwayFromLevel]
+  · rw [EigenformAwayFromLevel.coe_primitiveAssociate_ofMemSpanLevelRaise,
+      Newform.coe_primitiveAssociate_toEigenformAwayFromLevel, coe_discriminantNewform]
+  · simp [hcoeff, ModularForm.discriminant_qExpansion_coeff_two,
+      ModularForm.discriminant_qExpansion_coeff_one]
 
 end HeckeRing.GL2

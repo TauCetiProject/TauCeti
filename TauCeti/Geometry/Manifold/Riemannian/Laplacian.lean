@@ -21,7 +21,6 @@ import TauCeti.Analysis.Calculus.FDeriv.ContinuousLinearMap
 import TauCeti.Analysis.InnerProductSpace.BilinearForm.End
 import TauCeti.Analysis.InnerProductSpace.LinearMap
 import TauCeti.Analysis.InnerProductSpace.Projection.Basic
-import Mathlib.Algebra.Order.Chebyshev
 import TauCeti.Analysis.InnerProductSpace.SquaredDistance
 import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.InnerProductSpace.Calculus
@@ -911,6 +910,17 @@ theorem laplaceBeltrami_sub {f g : M → ℝ} (hf : ContMDiff I 𝓘(ℝ) 2 f)
     ((hg x).eventually_mdifferentiableAt two_ne_zero) (mdifferentiableAt_mgradient (hf x))
     (mdifferentiableAt_mgradient (hg x))
 
+/-- Divergence of the gradient of `f` weighted by `w ∘ f`. The weight `w` is differentiable
+at `f x`, and `f` and its gradient section are manifold-differentiable at `x`. -/
+theorem divergence_comp_smul_mgradient {w : ℝ → ℝ} {f : M → ℝ} {x : M}
+    (hw : DifferentiableAt ℝ w (f x)) (hf : MDifferentiableAt I 𝓘(ℝ) f x)
+    (hg : MDifferentiableAt I I.tangent (fun y ↦ (⟨y, mgradient I f y⟩ : TangentBundle I M)) x) :
+    divergence I ((w ∘ f) • mgradient I f) x =
+      w (f x) * laplaceBeltrami I f x + deriv w (f x) * ‖mgradient I f x‖ ^ 2 := by
+  rw [divergence_smul_function I _ _ x (hw.comp_mdifferentiableAt hf) hg,
+    ← laplaceBeltrami_def, ← inner_mgradient, mgradient_comp_deriv hw hf,
+    real_inner_smul_left, real_inner_self_eq_norm_sq, Function.comp_apply]
+
 /-- **Chain rule for the Laplace--Beltrami operator.** If `h` is `C²` on an open set of real
 numbers containing all values of a `C²` function `f`, then
 `Δ (h ∘ f) = h'(f) Δ f + h''(f) |grad f|²`. -/
@@ -928,10 +938,8 @@ theorem laplaceBeltrami_comp {h : ℝ → ℝ} {s : Set ℝ} (hs : IsOpen s) (hh
       (hs.mem_nhds (hfs y))) (hfd y)
   have hd : DifferentiableAt ℝ (deriv h) (f x) :=
     (hh'.differentiableOn one_ne_zero _ (hfs x)).differentiableAt (hs.mem_nhds (hfs x))
-  rw [laplaceBeltrami, hgrad, divergence_smul_function I _ _ x
-      (hd.comp_mdifferentiableAt (hfd x)) (mdifferentiable_mgradient (I := I) hf x),
-    ← laplaceBeltrami_def, ← inner_mgradient, mgradient_comp_deriv hd (hfd x),
-    real_inner_smul_left, real_inner_self_eq_norm_sq, Function.comp_apply]
+  rw [laplaceBeltrami_def, hgrad, divergence_comp_smul_mgradient I hd (hfd x)
+    (mdifferentiable_mgradient (I := I) hf x)]
 
 /-- The Laplace--Beltrami operator of the logarithm of a nowhere-vanishing `C²` function:
 `Δ (log f) = Δ f / f - |grad f|² / f²`. -/
@@ -1032,16 +1040,11 @@ theorem laplaceBeltrami_sq_le_finrank_mul_sum_hessian_sq
     (b : OrthonormalBasis ι ℝ (TangentSpace I x)) :
     laplaceBeltrami I f x ^ 2 ≤ (Module.finrank ℝ E : ℝ) *
       ∑ i, ∑ j, hessian I f x (b i) (b j) ^ 2 := by
-  classical
-  have hcard : Fintype.card ι = Module.finrank ℝ E := by
-    rw [← Module.finrank_eq_card_basis b.toBasis, finrank_tangentSpace]
-  have hcs := sq_sum_le_card_mul_sum_sq (s := Finset.univ)
-    (f := fun i ↦ hessian I f x (b i) (b i))
-  rw [Finset.card_univ, hcard] at hcs
-  rw [laplaceBeltrami_eq_sum_hessian I f x b]
-  refine hcs.trans (mul_le_mul_of_nonneg_left ?_ (Nat.cast_nonneg _))
-  exact Finset.sum_le_sum fun i _ ↦ Finset.single_le_sum
-    (f := fun j ↦ hessian I f x (b i) (b j) ^ 2) (fun j _ ↦ sq_nonneg _) (Finset.mem_univ i)
+  rw [I.laplaceBeltrami_eq_metricTrace_hessianForm]
+  simpa only [finrank_tangentSpace, ContinuousLinearMap.toLinearMap₁₂_apply_apply_apply,
+    I.hessianForm_apply] using
+    LinearMap.BilinMap.metricTrace_sq_le_finrank_mul_sum_sq
+      (I.hessianForm f x).toLinearMap₁₂ b
 
 /-- If the Hessian of `f` at `x` is `c` times the metric, then `Δ f x = n c`, where `n` is the
 dimension. -/
