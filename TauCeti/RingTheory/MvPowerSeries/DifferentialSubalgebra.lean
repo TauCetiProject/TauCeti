@@ -20,7 +20,8 @@ In particular, if `Y' = G(Y)` with `G` over the base ring, then the series in th
 parameters `Y(L_j)` with coefficients in that ring are stable under partial
 differentiation whenever the linear forms `L_j` have coefficients in the base
 ring (`MvPowerSeries.mapsTo_pderiv_range_substAlgHom_of_derivative_eq_subst`).
-This uses `MvPowerSeries.pderiv_substAlgHom` and `PowerSeries.pderiv_subst`.
+This uses `MvPowerSeries.pderiv_substAlgHom`, `PowerSeries.pderiv_subst` and
+`MvPowerSeries.powerSeries_subst_mem_range_substAlgHom`.
 
 The application to integral series in the formal parameter of a CM elliptic curve
 follows `New.CMLattice.pderiv_mem_multiSeriesRing` in
@@ -82,10 +83,8 @@ theorem mapsTo_pderiv_range_substAlgHom_of_derivative_eq_subst [Finite σ]
       simp only [a, PowerSeries.coe_substAlgHom]
     rw [hj, PowerSeries.pderiv_subst (hb j), hyg,
       PowerSeries.subst_comp_subst_apply hy (hb j), hc j]
-  rw [hderiv, ← subst_X (R := R) ha j,
-    ← subst_powerSeriesSubst ha (PowerSeries.HasSubst.X (S := R) j) g,
-    ← substAlgHom_apply (R := R) ha]
-  exact Subalgebra.mul_mem _ ((substAlgHom ha).mem_range_self _)
+  rw [hderiv]
+  exact mul_mem (powerSeries_subst_mem_range_substAlgHom ha j g)
     ((substAlgHom ha).range.algebraMap_mem (c j))
 
 end

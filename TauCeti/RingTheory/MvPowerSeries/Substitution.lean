@@ -71,6 +71,10 @@ uniformities are shadowed, so the evaluation the statement is about is never re-
   are finitely many rows and columns, by `Matrix.toMvPolynomial_constantCoeff`.
 * `MvPowerSeries.constantCoeff_subst_of_constantCoeff_zero` : substituting a family of series
   without constant term preserves the constant coefficient.
+* `MvPowerSeries.constantCoeff_subst_mem` : the constant coefficients of substitutions of series
+  over `R` lie in an `R`-subalgebra containing the constant coefficients of the substituted family.
+* `MvPowerSeries.powerSeries_subst_mem_range_substAlgHom` : a one-variable series over `R`
+  composed with one of the substituted series lies in the image of `substAlgHom`.
 * `MvPowerSeries.hasSubst_finTwo` : two substitutable series form a substitution family `![x, y]`
   for the two variables indexed by `Fin 2`.
 * `MvPowerSeries.eval₂_subst_finTwo` : evaluating `G(x, y)` is evaluating `G` at the values of
@@ -356,6 +360,28 @@ theorem constantCoeff_subst_of_constantCoeff_zero {O O' : Type*} [CommRing O] [C
       exact Finset.prod_eq_zero (Finsupp.mem_support_iff.mpr hi) (by
         rw [map_pow, ha', zero_pow hi])
     rw [this, smul_zero]
+
+/-- If the constant coefficients of the substituted series lie in an `R`-subalgebra `A` of `S`,
+then so does the constant coefficient of any substitution `H(a)` of a series `H` over `R`. -/
+theorem constantCoeff_subst_mem {R S : Type*} [CommRing R] [CommRing S] [Algebra R S]
+    {σ' τ' : Type*} {a : σ' → MvPowerSeries τ' S} (ha : HasSubst a) {A : Subalgebra R S}
+    (ha₀ : ∀ j, constantCoeff (a j) ∈ A) (H : MvPowerSeries σ' R) :
+    constantCoeff (subst a H) ∈ A := by
+  have hfin := coeff_subst_finite ha H (0 : τ' →₀ ℕ)
+  simp only [coeff_zero_eq_constantCoeff_apply] at hfin
+  rw [constantCoeff_subst ha, finsum_eq_sum _ hfin]
+  refine A.sum_mem fun e _ ↦ ?_
+  rw [Algebra.smul_def, map_finsuppProd]
+  exact mul_mem (A.algebraMap_mem _) (A.prod_mem fun j _ ↦ by
+    simpa only [map_pow] using pow_mem (ha₀ j) (e j))
+
+/-- The composite `G(a j)` of a one-variable series `G` over `R` with one of the substituted
+series lies in the image of substitution: it is the substitution of `G(X j)`. -/
+theorem powerSeries_subst_mem_range_substAlgHom {R S : Type*} [CommRing R] [CommRing S]
+    [Algebra R S] {σ' τ' : Type*} {a : σ' → MvPowerSeries τ' S} (ha : HasSubst a) (j : σ')
+    (G : PowerSeries R) : PowerSeries.subst (a j) G ∈ (substAlgHom (R := R) ha).range :=
+  (AlgHom.mem_range _).mpr ⟨PowerSeries.subst (X j) G, by
+    rw [substAlgHom_apply, subst_powerSeriesSubst ha (PowerSeries.HasSubst.X j), subst_X ha]⟩
 
 section FinTwo
 
