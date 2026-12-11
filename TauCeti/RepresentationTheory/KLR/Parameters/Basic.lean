@@ -104,7 +104,7 @@ theorem coefficientDegree_eq_mul_sub (A : SymmetrizableDatum I) (i j : I) (p q :
 
 /-- The missing degree is also the difference of the doubled weights, the form produced by
 weighted homogenization. -/
-theorem coefficientDegree_eq (A : SymmetrizableDatum I) (i j : I) (p q : ℕ) :
+theorem coefficientDegree_eq_sub (A : SymmetrizableDatum I) (i j : I) (p q : ℕ) :
     coefficientDegree A i j p q =
       2 * (A.symmetrizer i * edgeDegree A i j) -
         (p * (2 * A.symmetrizer i) + q * (2 * A.symmetrizer j)) := by
@@ -117,11 +117,19 @@ theorem coefficientDegree_symm (A : SymmetrizableDatum I) (i j : I) (p q : ℕ) 
     coefficientDegree A j i q p = coefficientDegree A i j p q := by
   rw [coefficientDegree_def, coefficientDegree_def, symmetrizer_mul_edgeDegree A j i, add_comm]
 
+/-- The missing degree vanishes exactly when the monomial reaches or exceeds the leading
+weight, including positions above the filtered bound. -/
+theorem coefficientDegree_eq_zero_iff (A : SymmetrizableDatum I) (i j : I) (p q : ℕ) :
+    coefficientDegree A i j p q = 0 ↔
+      A.symmetrizer i * edgeDegree A i j ≤ A.symmetrizer i * p + A.symmetrizer j * q := by
+  rw [coefficientDegree_def]
+  omega
+
 /-- The leading monomial has the full doubled leading weight, so it misses no degree. -/
 @[simp]
 theorem coefficientDegree_edgeDegree_zero (A : SymmetrizableDatum I) (i j : I) :
     coefficientDegree A i j (edgeDegree A i j) 0 = 0 := by
-  simp [coefficientDegree_def, mul_comm]
+  simp [coefficientDegree_eq_zero_iff]
 
 /-- Ungraded Rouquier-style parameters for a fixed Cartan datum: off-diagonal units and bounded
 lower coefficients, symmetric under simultaneous exchange of colours and exponents.

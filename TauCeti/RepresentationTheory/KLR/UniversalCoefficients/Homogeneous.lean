@@ -69,7 +69,7 @@ theorem IsFiltered.coefficientDegree_eq_zero_iff {a : LowerIndex A} (h : a.IsFil
     a.coefficientDegree = 0 ↔ a.IsHomogeneous := by
   obtain ⟨a, rfl⟩ := lowerIndex_surjective A a
   rw [isFiltered_lowerIndex] at h
-  rw [coefficientDegree_lowerIndex, coefficientDegree_def, isHomogeneous_lowerIndex]
+  rw [coefficientDegree_lowerIndex, KLR.coefficientDegree_eq_zero_iff, isHomogeneous_lowerIndex]
   omega
 
 end LowerIndex

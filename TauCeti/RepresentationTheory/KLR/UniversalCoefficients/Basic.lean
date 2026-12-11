@@ -9,7 +9,8 @@ public import Mathlib.Algebra.FreeAbelianGroup.Finsupp
 public import Mathlib.Algebra.MonoidAlgebra.NoZeroDivisors
 public import Mathlib.Algebra.MonoidAlgebra.Basic
 public import Mathlib.Algebra.MvPolynomial.CommRing
-public import TauCeti.LinearAlgebra.Matrix.Cartan.Symmetrizable
+public import TauCeti.RepresentationTheory.KLR.Parameters.Basic
+public import TauCeti.Algebra.MonoidAlgebra.Units
 
 /-!
 # Universal coefficients for quiver Hecke algebras
@@ -126,6 +127,30 @@ def leadingIndex (i j : I) (h : i ≠ j) : LeadingIndex D :=
 /-- The lower-coefficient index attached to an oriented exponent position. -/
 def lowerIndex (a : LowerSlot D) : LowerIndex D := Quotient.mk _ a
 
+namespace LowerIndex
+
+variable {D}
+
+/-- Twice the missing symmetrizer weight of a lower parameter. For filtered indices the
+subtraction is exact; on unrestricted indices above the weight bound it is truncated. -/
+def coefficientDegree (a : LowerIndex D) : ℕ :=
+  Quotient.lift (fun b : LowerSlot D =>
+    KLR.coefficientDegree D b.left b.right b.leftPower b.rightPower) (by
+    intro a b h
+    rcases h with rfl | rfl
+    · rfl
+    · simp only [LowerSlot.swap_left, LowerSlot.swap_right, LowerSlot.swap_leftPower,
+        LowerSlot.swap_rightPower]
+      exact (coefficientDegree_symm D a.left a.right a.leftPower a.rightPower).symm) a
+
+/-- The degree formula on an oriented lower-coefficient position. -/
+@[simp]
+theorem coefficientDegree_lowerIndex (a : LowerSlot D) :
+    (lowerIndex D a).coefficientDegree =
+      KLR.coefficientDegree D a.left a.right a.leftPower a.rightPower := (rfl)
+
+end LowerIndex
+
 /-- Every leading index is represented by an ordered pair of distinct colours. -/
 theorem leadingIndex_surjective :
     Function.Surjective (fun ij : {ij : I × I // ij.1 ≠ ij.2} ↦
@@ -179,21 +204,13 @@ noncomputable section
 
 /-- The universal invertible leading coefficient at a variable index. -/
 def unit (a : LeadingIndex D) : (UniversalCoefficients D)ˣ :=
-  (AddMonoidAlgebra.of (MvPolynomial (LowerIndex D) ℤ) (LeadingIndex D →₀ ℤ)).toHomUnits
-    (.ofAdd (Finsupp.single a 1))
+  groupAlgebraUnit (MvPolynomial (LowerIndex D) ℤ) (Finsupp.single a 1)
 
 /-- The leading unit is the monomial with exponent one at its index. -/
 -- An explicit rewrite preserves `unit` arguments for the evaluation simp lemmas.
 theorem coe_unit (a : LeadingIndex D) :
     (unit D a : UniversalCoefficients D) = AddMonoidAlgebra.single (Finsupp.single a 1) 1 := by
   simp [unit]
-
-/-- The inverse leading unit is the monomial with exponent negative one at its index. -/
-theorem coe_unit_inv (a : LeadingIndex D) :
-    (↑((unit D a)⁻¹) : UniversalCoefficients D) =
-      AddMonoidAlgebra.single (Finsupp.single a (-1)) 1 := by
-  rw [unit, ← MonoidHom.map_inv, MonoidHom.coe_toHomUnits]
-  simp
 
 /-- The universal lower generator at a variable index. -/
 def lowerVar (a : LowerIndex D) : UniversalCoefficients D :=

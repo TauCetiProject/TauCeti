@@ -60,24 +60,6 @@ theorem isFiltered_lowerIndex (a : LowerSlot A) :
       A.symmetrizer a.left * (a.leftPower : ℕ) + A.symmetrizer a.right * (a.rightPower : ℕ) ≤
         A.symmetrizer a.left * edgeDegree A a.left a.right := Iff.rfl
 
-/-- Twice the missing symmetrizer weight of a lower parameter. For filtered indices the
-subtraction is exact; on unrestricted indices above the weight bound it is truncated. -/
-def coefficientDegree (a : LowerIndex A) : ℕ :=
-  Quotient.lift (fun b : LowerSlot A =>
-    KLR.coefficientDegree A b.left b.right b.leftPower b.rightPower) (by
-    intro a b h
-    rcases h with rfl | rfl
-    · rfl
-    · simp only [LowerSlot.swap_left, LowerSlot.swap_right, LowerSlot.swap_leftPower,
-        LowerSlot.swap_rightPower]
-      exact (coefficientDegree_symm A a.left a.right a.leftPower a.rightPower).symm) a
-
-/-- The degree formula on an oriented lower-coefficient position. -/
-@[simp]
-theorem coefficientDegree_lowerIndex (a : LowerSlot A) :
-    (lowerIndex A a).coefficientDegree =
-      KLR.coefficientDegree A a.left a.right a.leftPower a.rightPower := (rfl)
-
 end LowerIndex
 
 /-- The independent lower variables that occur in filtered parameter families. -/
@@ -122,12 +104,6 @@ def unit (a : LeadingIndex A) : (FilteredCoefficients A)ˣ :=
 theorem coe_unit (a : LeadingIndex A) :
     (unit A a : FilteredCoefficients A) = AddMonoidAlgebra.single (Finsupp.single a 1) 1 := by
   simp [unit, project, UniversalCoefficients.coe_unit]
-
-/-- The inverse leading unit is the Laurent monomial with exponent negative one. -/
-theorem coe_unit_inv (a : LeadingIndex A) :
-    (↑((unit A a)⁻¹) : FilteredCoefficients A) =
-      AddMonoidAlgebra.single (Finsupp.single a (-1)) 1 := by
-  simp [unit, Units.coe_map_inv, UniversalCoefficients.coe_unit_inv, project]
 
 /-- The universal lower coefficient at a permitted variable index. -/
 def lowerVar (a : FilteredLowerIndex A) : FilteredCoefficients A :=

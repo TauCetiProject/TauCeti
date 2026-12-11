@@ -95,16 +95,20 @@ theorem IsFiltered.rees_map_eval_zero {P : Parameters A k} (hP : P.IsFiltered) :
       Polynomial.eval_C, Polynomial.eval_X, homogeneousPart_s]
     by_cases hw : (p : ℕ) * A.symmetrizer i + (q : ℕ) * A.symmetrizer j =
         A.symmetrizer i * edgeDegree A i j
-    · simp [hw, coefficientDegree_eq_mul_sub]
+    · have hd : coefficientDegree A i j p q = 0 :=
+        (KLR.coefficientDegree_eq_zero_iff A i j p q).mpr (by
+          simpa only [mul_comm] using hw.ge)
+      simp [hw, hd]
     · by_cases hs : P.s i j h p q = 0
       · simp [hs, hw]
       · have hb := (P.isFiltered_iff.mp hP) i j h p q hs
         have hlt : (p : ℕ) * A.symmetrizer i + (q : ℕ) * A.symmetrizer j <
             A.symmetrizer i * edgeDegree A i j :=
           lt_of_le_of_ne (by simpa only [mul_comm] using hb) hw
-        have hd : A.symmetrizer i * edgeDegree A i j -
-            ((p : ℕ) * A.symmetrizer i + (q : ℕ) * A.symmetrizer j) ≠ 0 := by omega
-        simp [hw, hd, coefficientDegree_eq_mul_sub]
+        have hd : coefficientDegree A i j p q ≠ 0 := by
+          rw [ne_eq, KLR.coefficientDegree_eq_zero_iff]
+          simpa only [mul_comm] using not_le.mpr hlt
+        simp [hw, hd]
 
 /-- A homogeneous parameter family has constant deformation coefficients. -/
 @[simp]
@@ -117,7 +121,10 @@ theorem IsHomogeneous.rees_eq_map_C {P : Parameters A k} (hP : P.IsHomogeneous) 
     rw [rees_s, map_s]
     by_cases hw : (p : ℕ) * A.symmetrizer i + (q : ℕ) * A.symmetrizer j =
         A.symmetrizer i * edgeDegree A i j
-    · simp [hw, coefficientDegree_eq_mul_sub]
+    · have hd : coefficientDegree A i j p q = 0 :=
+        (KLR.coefficientDegree_eq_zero_iff A i j p q).mpr (by
+          simpa only [mul_comm] using hw.ge)
+      simp [hd]
     · simp [hP.s_eq_zero i j h p q hw]
 
 /-- The deformation preserves the filteredness condition, even before assigning a grading
@@ -152,7 +159,7 @@ theorem Q_rees (i j : I) :
       simp only [Finsupp.weight_single, Matrix.cons_val_zero, smul_eq_mul]
       have hd : 2 * (A.symmetrizer i * edgeDegree A i j) -
           edgeDegree A i j * (2 * A.symmetrizer i) = 0 := by
-        simpa only [coefficientDegree_eq, zero_mul, add_zero] using
+        simpa only [coefficientDegree_eq_sub, zero_mul, add_zero] using
           coefficientDegree_edgeDegree_zero A i j
       simp [hd, ← map_pow, ← map_mul, C_mul_X_pow_eq_monomial]
     · apply Finset.sum_congr rfl
@@ -164,7 +171,7 @@ theorem Q_rees (i j : I) :
       simp only [rees_s, ← mul_assoc, C_mul_X_pow_eq_monomial, ← monomial_add_single]
       simp [coe_eval₂Hom, Finsupp.prod, ← map_pow, ← map_prod,
         Polynomial.C_mul_X_pow_eq_monomial, Polynomial.monomial_mul_C,
-        monomial_eq, Finsupp.weight_single, mul_assoc, coefficientDegree_eq]
+        monomial_eq, Finsupp.weight_single, mul_assoc, coefficientDegree_eq_sub]
   · conv_rhs => rw [C_mul_X_pow_eq_monomial, weightHomogenization_monomial]
     have hd : edgeDegree A j i * (2 * A.symmetrizer j) =
         2 * (A.symmetrizer i * edgeDegree A i j) := by

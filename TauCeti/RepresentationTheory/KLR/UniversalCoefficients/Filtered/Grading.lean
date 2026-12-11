@@ -13,7 +13,6 @@ import TauCeti.Algebra.DirectSum.Internal
 import TauCeti.Data.Finsupp.Weight
 import TauCeti.Algebra.MonoidAlgebra.Basic
 
-import all TauCeti.RepresentationTheory.KLR.UniversalCoefficients.Basic
 import all TauCeti.RepresentationTheory.KLR.UniversalCoefficients.Filtered.Basic
 
 /-!
@@ -142,12 +141,6 @@ theorem unit_mem_grading (a : LeadingIndex A) :
     (unit A a : FilteredCoefficients A) ∈ grading A 0 := by
   simpa [coe_unit] using
     single_monomial_mem_grading A (Finsupp.single a 1) 0 1
-
-/-- Inverses of leading units have degree zero. -/
-theorem unit_inv_mem_grading (a : LeadingIndex A) :
-    (↑((unit A a)⁻¹) : FilteredCoefficients A) ∈ grading A 0 := by
-  simpa [coe_unit_inv] using
-    single_monomial_mem_grading A (Finsupp.single a (-1)) 0 1
 
 /-- Lower parameters have twice their missing weight as degree. -/
 theorem lowerVar_mem_grading (a : FilteredLowerIndex A) :
