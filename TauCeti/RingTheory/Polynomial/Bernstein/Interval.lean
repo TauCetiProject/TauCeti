@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.Polynomial.Bernstein
 public import TauCeti.Algebra.Polynomial.Coeff.IntervalSignVariations
+public import TauCeti.Algebra.Polynomial.LinearFactor
 
 /-!
 # The Bernstein basis of an interval
@@ -58,10 +59,6 @@ namespace TauCeti.Polynomial
 
 variable {K : Type*} [Field K]
 
-/-- The affine factor `b - X` of the Bernstein polynomials has degree at most one. -/
-private theorem natDegree_C_sub_X_le (b : K) : (C b - X : K[X]).natDegree ≤ 1 :=
-  (natDegree_sub_le _ _).trans (by simp)
-
 /-- The *Bernstein polynomial* of degree `n` and index `i` for the interval `[a, b]`:
 `C(n, i) (X - a) ^ i (b - X) ^ (n - i) / (b - a) ^ n`. It is zero for `i > n`, and also for
 `a = b` and `n ≥ 1`, by the convention `x / 0 = 0`. -/
@@ -87,7 +84,7 @@ theorem natDegree_bernsteinBasis_le (n : ℕ) (a b : K) (i : ℕ) :
   · simp [bernsteinBasis_eq_zero_of_lt h]
   · unfold bernsteinBasis
     grw [natDegree_mul_le, natDegree_C_mul_le, natDegree_pow_le, natDegree_pow_le,
-      natDegree_X_sub_C_le, natDegree_C_sub_X_le]
+      natDegree_X_sub_C_le, (natDegree_C_sub_X b).le]
     omega
 
 /-- For `a ≠ b`, the Bernstein polynomial for `[a, b]` is Mathlib's `bernsteinPolynomial`
@@ -132,7 +129,7 @@ theorem homogSubst_bernsteinBasis (n : ℕ) {a b : K} (hab : a ≠ b) (i : ℕ) 
   have h2 : (C b - X).homogSubst 1 !![b, a; 1, 1] = C (b - a) := by
     rw [← neg_sub, neg_homogSubst, X_sub_C_homogSubst]
     simp [C_sub]
-  have hdeg := natDegree_C_sub_X_le b
+  have hdeg := (natDegree_C_sub_X b).le
   have key := mul_homogSubst ((X - C a) ^ i) ((C b - X) ^ j)
     (natDegree_pow_le.trans (Nat.mul_le_mul_left i (natDegree_X_sub_C_le a)))
     (natDegree_pow_le.trans (Nat.mul_le_mul_left j hdeg)) !![b, a; 1, 1]
@@ -163,7 +160,7 @@ theorem existsUnique_eq_sum_bernsteinBasis {a b : K} (hab : a ≠ b) (n : ℕ) {
     (hf : f.natDegree ≤ n) :
     ∃! c : Fin (n + 1) → K, f = ∑ i : Fin (n + 1), C (c i) * bernsteinBasis n a b i := by
   set M : Matrix (Fin 2) (Fin 2) K := !![b, a; 1, 1] with hM
-  have hdet : M.det ≠ 0 := det_intervalMatrix_ne_zero hab
+  have hdet : M.det ≠ 0 := Matrix.det_fin_two_of_one_one_ne_zero hab
   have hchoose (i : Fin (n + 1)) : (n.choose i : K) ≠ 0 :=
     Nat.cast_ne_zero.mpr (Nat.choose_pos (Nat.lt_succ_iff.mp i.isLt)).ne'
   have hdeg (c : Fin (n + 1) → K) :

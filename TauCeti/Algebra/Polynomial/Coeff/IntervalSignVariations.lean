@@ -45,6 +45,16 @@ Bernstein coefficients of `f` on `[a, b]` is
 
 public section
 
+namespace Matrix
+
+/-- For `a ≠ b` the matrix `!![b, a; 1, 1]` of the transform has nonzero determinant `b - a`, so
+the transform is injective on polynomials of bounded degree. -/
+theorem det_fin_two_of_one_one_ne_zero {R : Type*} [CommRing R] {a b : R} (hab : a ≠ b) :
+    (!![b, a; 1, 1] : Matrix (Fin 2) (Fin 2) R).det ≠ 0 := by
+  simpa [Matrix.det_fin_two_of] using sub_ne_zero.mpr hab.symm
+
+end Matrix
+
 namespace Polynomial
 
 section CommSemiring
@@ -75,12 +85,6 @@ theorem intervalSignVariations_map {S : Type*} [CommSemiring S] [LinearOrder S] 
     natDegree_map_eq_of_injective hφ.injective, ← hM, ← map_homogSubst, signVariations_map hφ]
 
 end CommSemiring
-
-/-- For `a ≠ b` the matrix `!![b, a; 1, 1]` of the transform has nonzero determinant `b - a`, so
-the transform is injective on polynomials of bounded degree. -/
-theorem det_intervalMatrix_ne_zero {R : Type*} [CommRing R] {a b : R} (hab : a ≠ b) :
-    (!![b, a; 1, 1] : Matrix (Fin 2) (Fin 2) R).det ≠ 0 := by
-  simpa [Matrix.det_fin_two_of] using sub_ne_zero.mpr hab.symm
 
 /-- Removing a linear factor `X - r` removes the affine factor `(b - r) X + (a - r)` from the
 transform along `!![b, a; 1, 1]`. -/
@@ -149,7 +153,7 @@ theorem countP_pos_roots_homogSubst (f : K[X]) {a b : K} (hab : a ≤ b) :
   swap
   · rw [countP_pos_roots_homogSubst_self, eq_comm]
     exact Multiset.countP_eq_zero.mpr fun x _ h => lt_asymm h.1 h.2
-  have hdet := det_intervalMatrix_ne_zero hab.ne
+  have hdet := Matrix.det_fin_two_of_one_one_ne_zero hab.ne
   -- Induction on the degree, splitting off one root of `f` in `K` at a time.
   induction hn : f.natDegree using Nat.strong_induction_on generalizing f with
   | _ n ih =>
