@@ -46,7 +46,7 @@ theorem terms_prime {p : ℕ} (hp : p.Prime) :
       ![2, -2] := by
   simp only [moebius_mul_moebius_apply_prime_pow hp, sigma_zero_apply_prime_pow hp]
   ext i
-  fin_cases i <;> rfl
+  fin_cases i <;> simp
 
 /-- At `p ^ 2` the terms `β(p ^ i) σ₀(p ^ (2 - i))` are `1 * 3`, `-2 * 2` and `1 * 1`. -/
 theorem terms_prime_sq {p : ℕ} (hp : p.Prime) :
@@ -54,7 +54,7 @@ theorem terms_prime_sq {p : ℕ} (hp : p.Prime) :
       ![3, -4, 1] := by
   simp only [moebius_mul_moebius_apply_prime_pow hp, sigma_zero_apply_prime_pow hp]
   ext i
-  fin_cases i <;> rfl
+  fin_cases i <;> simp
 
 /-- At `p ^ 3` the terms `β(p ^ i) σ₀(p ^ (3 - i))` are `1 * 4`, `-2 * 3`, `1 * 2` and `0 * 1`: the
 last vanishes because `β(p ^ 3) = 0`. -/
@@ -63,7 +63,7 @@ theorem terms_prime_pow_three {p : ℕ} (hp : p.Prime) :
       ![4, -6, 2, 0] := by
   simp only [moebius_mul_moebius_apply_prime_pow hp, sigma_zero_apply_prime_pow hp]
   ext i
-  fin_cases i <;> rfl
+  fin_cases i <;> simp
 
 -- With these terms, the convolution at `p`, `p ^ 2` and `p ^ 3` is `2 - 2`, `3 - 4 + 1` and
 -- `4 - 6 + 2 + 0`.
@@ -80,10 +80,10 @@ example {p : ℕ} (hp : p.Prime) :
     simp only [natCoe_apply]
   refine ⟨?_, ?_, ?_⟩
   · rw [← pow_one p, h, terms_prime hp]
-    rfl
+    simp [Fin.sum_univ_two]
   · rw [h, terms_prime_sq hp]
-    rfl
+    simp [Fin.sum_univ_three]
   · rw [h, terms_prime_pow_three hp]
-    rfl
+    simp [Fin.sum_univ_four]
 
 end TauCeti.Examples.MoebiusMulMoebius
