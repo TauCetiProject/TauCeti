@@ -19,8 +19,11 @@ for closed balls with `ε ≥ 0` (`TauCeti.add_smul_mem_closedBall`); it maps th
 into a ball about `z₀` once `c` is close to `z₀` (`TauCeti.add_smul_mem_ball_of_mem_ball`,
 `TauCeti.add_smul_mem_closedBall_of_mem_closedBall`).
 It maps the ball of radius `r` about `z` onto the ball of radius `ε r` about `c + ε • z`
-(`TauCeti.image_add_smul_ball`), and along scales `ε → 0` and centres `c → z₀` these balls
-eventually lie in any given ball about `z₀` (`TauCeti.eventually_ball_add_smul_subset_ball`). Along
+(`TauCeti.image_add_smul_ball`), so it carries a cover of the ball of radius `R` about `0` by balls
+of radius `r` to a cover of the ball of radius `ε R` about `c` by balls of radius `ε r`
+(`TauCeti.ball_mul_subset_biUnion_ball_add_smul`). Along scales `ε → 0` and centres `c → z₀` the
+balls of radius `ε r` about `c + ε • w` eventually lie in any given ball about `z₀`
+(`TauCeti.eventually_ball_add_smul_subset_ball`). Along
 scales `ε` that merely converge and centres `x → z₀` in any pseudometric space, the balls of
 radius `ε r` about `x` eventually do for some small `r`
 (`TauCeti.exists_mem_Ioc_eventually_ball_mul_subset_ball`).
@@ -96,6 +99,19 @@ theorem image_add_smul_ball (hε : 0 < ε) (z : E) (r : ℝ) :
   rw [h, image_comp, image_smul, smul_ball hε.ne', Real.norm_of_nonneg hε.le,
     IsometryEquiv.image_ball]
   rfl
+
+/-- The rescaling `w ↦ c + ε • w`, `ε > 0`, carries a cover of the ball of radius `R` about `0` by
+the balls of radius `r` about the points of `t` to a cover of the ball of radius `ε R` about `c` by
+the balls of radius `ε r` about the points `c + ε • s`, `s ∈ t`. -/
+theorem ball_mul_subset_biUnion_ball_add_smul {t : Set E} {R : ℝ}
+    (hcover : ball (0 : E) R ⊆ ⋃ s ∈ t, ball s r) (hε : 0 < ε) :
+    ball c (ε * R) ⊆ ⋃ s ∈ t, ball (c + ε • s) (ε * r) := by
+  have h := image_add_smul_ball (c := c) hε (0 : E) R
+  rw [smul_zero, add_zero] at h
+  rw [← h]
+  refine (image_mono hcover).trans ?_
+  rw [image_iUnion₂]
+  exact iUnion₂_mono fun s _ ↦ (image_add_smul_ball hε s r).le
 
 /-- Along scales `ε → 0` and centres `c → z₀`, the ball of radius `ε r` about `c + ε • w`
 eventually lies in the ball of radius `δ > 0` about `z₀`, for any `w` and `r`. -/

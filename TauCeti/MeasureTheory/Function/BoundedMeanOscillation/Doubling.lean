@@ -8,6 +8,7 @@ module
 public import TauCeti.MeasureTheory.Function.BoundedMeanOscillation
 import Mathlib.Analysis.Normed.Affine.AddTorsor
 import TauCeti.Analysis.Normed.Group.Basic
+import TauCeti.Analysis.Normed.Module.Ball.Rescale
 import TauCeti.MeasureTheory.Integral.Average.Oscillation
 
 /-!
@@ -32,8 +33,8 @@ The basic comparison is `TauCeti.enorm_setAverage_ball_sub_setAverage_ball_le_of
 The proof covers a ball `B(c, 2 ρ)` by a bounded number of balls `B(cᵢ, ρ)` with centres in
 the closed ball of radius `2 ρ` about `c`: the number is that of a cover of the closed ball of
 radius `2` about `0` by unit balls, which is finite by compactness, and translation and dilation
-carry such a cover to every ball. The averages of `f`
-over two balls of radius `ρ` whose centres are at distance at most `ρ` both lie within
+carry such a cover to every ball (`TauCeti.ball_mul_subset_biUnion_ball_add_smul`). The averages
+of `f` over two balls of radius `ρ` whose centres are at distance at most `ρ` both lie within
 `2ⁿ η_f(ρ)` of the average over the ball of radius `ρ / 2` about the midpoint of the centres, so
 the average over each `B(cᵢ, ρ)` lies within `4 · 2ⁿ η_f(ρ)` of the average over `B(c, ρ)`.
 Comparing `f` with this last average on each `B(cᵢ, ρ)` then bounds the mean oscillation of `f`
@@ -131,24 +132,6 @@ private theorem enorm_setAverage_ball_sub_setAverage_ball_le_of_dist_le_two_mul
           (enorm_setAverage_ball_sub_setAverage_ball_le_of_dist_le hf hr hmz)
     _ = 4 * 2 ^ finrank ℝ E * vmoModulus f μ r := by ring
 
-omit [MeasurableSpace E] [BorelSpace E] [FiniteDimensional ℝ E] in
-/-- If the unit balls about the points of `t` cover `closedBall 0 2`, then the balls
-`B(c + ρ s, ρ)`, `s ∈ t`, cover `B(c, 2 ρ)`. -/
-private theorem ball_two_mul_subset_iUnion_ball {t : Finset E}
-    (hcover : closedBall (0 : E) 2 ⊆ ⋃ s ∈ t, ball s 1) (c : E) {ρ : ℝ} (hρ : 0 < ρ) :
-    ball c (2 * ρ) ⊆ ⋃ s ∈ t, ball (c + ρ • s) ρ := fun p hp => by
-  have hq : ρ⁻¹ • (p - c) ∈ closedBall (0 : E) 2 := by
-    have hpc : ‖p - c‖ < 2 * ρ := by simpa [dist_eq_norm] using hp
-    simp [norm_smul, abs_of_pos hρ, inv_mul_le_iff₀ hρ]
-    linarith
-  obtain ⟨s, hs, hqs⟩ := mem_iUnion₂.1 (hcover hq)
-  refine mem_iUnion₂.2 ⟨s, hs, ?_⟩
-  rw [mem_ball, dist_eq_norm] at hqs ⊢
-  have : p - (c + ρ • s) = ρ • (ρ⁻¹ • (p - c) - s) := by
-    rw [smul_sub, smul_inv_smul₀ hρ.ne']
-    abel
-  simpa [this, norm_smul, abs_of_pos hρ] using mul_lt_of_lt_one_right hρ hqs
-
 /-- On a ball of radius `ρ` whose centre is within `2 ρ` of `c`, the mean distance of `f` from its
 average over `B(c, ρ)` is at most `(1 + 4 · 2ⁿ) η_f(ρ)`. -/
 private theorem setLIntegral_enorm_sub_setAverage_ball_le (hf : AEStronglyMeasurable f μ)
@@ -188,14 +171,16 @@ private theorem setLAverage_enorm_sub_setAverage_ball_two_mul_le (hf : AEStrongl
   calc ∫⁻ x in B, ‖f x - ⨍ y in B, f y ∂μ‖ₑ ∂μ
       ≤ 2 * ∫⁻ x in B, ‖f x - a‖ₑ ∂μ :=
         setLIntegral_enorm_sub_setAverage_le_two_mul measure_ball_lt_top.ne hf.restrict a
-    _ ≤ 2 * ∫⁻ x in ⋃ s ∈ t, ball (c + ρ • s) ρ, ‖f x - a‖ₑ ∂μ := by
+    _ ≤ 2 * ∫⁻ x in ⋃ s : t, ball (c + ρ • (s : E)) ρ, ‖f x - a‖ₑ ∂μ := by
         gcongr
-        exact ball_two_mul_subset_iUnion_ball hcover c hρ
+        have h := ball_mul_subset_biUnion_ball_add_smul (c := c) (r := 1)
+          (ball_subset_closedBall.trans hcover) hρ
+        rw [mul_one, mul_comm ρ 2] at h
+        rwa [iUnion_subtype]
     _ ≤ 2 * ∑ s ∈ t, ∫⁻ x in ball (c + ρ • s) ρ, ‖f x - a‖ₑ ∂μ := by
         gcongr
-        rw [← Finset.set_biUnion_coe, ← Finset.tsum_subtype]
-        exact (lintegral_mono' (Measure.restrict_biUnion_le t.countable_toSet) le_rfl).trans_eq
-          (lintegral_sum_measure _ _)
+        exact (lintegral_iUnion_le _ _).trans_eq
+          (Finset.tsum_subtype t fun s => ∫⁻ x in ball (c + ρ • s) ρ, ‖f x - a‖ₑ ∂μ)
     _ ≤ 2 * ∑ _s ∈ t, μ B * (K * vmoModulus f μ ρ) := by
         gcongr with s hs
         refine (setLIntegral_enorm_sub_setAverage_ball_le hf hρ ?_).trans (by gcongr)
