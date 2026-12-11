@@ -15,7 +15,9 @@ import TauCeti.RingTheory.Ideal.Norm.AbsNorm
 Let `E` be a CM field, `K₀ ⊆ E` a CM subfield (an imaginary quadratic field in the applications),
 `𝔑` an ideal of `𝓞 E` and `β₀ ∈ 𝓞 K₀`. A finite place `w` of `E` is **safe** for `𝔑` and `β₀`
 (`TauCeti.IsSafePlace`) if the place `u` of `K₀` below `w` contains `β₀ - b` for some `b ∈ ℤ` with
-`β₀ - b` coprime to its conjugate, `𝔑 ⊄ w`, and `𝔑` lies in no place above `conj u`.
+`β₀ - b` coprime to its conjugate, `𝔑 ⊄ w`, and `𝔑` lies in no place above `conj u`. Following
+grh-lean (`IsSplitPrimeToDisc`), we say that `u` is **split prime to the discriminant** when it
+satisfies the first condition, which is the field `TauCeti.IsSafePlace.exists_sub_intCast_mem`.
 
 Since `β₀ - b` and its conjugate are coprime, they do not both lie in `u`, so `u ≠ conj u`. Hence
 a safe place `w` is split, `conj w ≠ w`, and `𝔑 ⊄ conj w` as `conj w` lies over `conj u`. These
@@ -38,8 +40,10 @@ absolute norm are safe.
 * `TauCeti.IsSafePlace.conjPlace_under_ne`: the place of `K₀` below a safe place is split.
 * `TauCeti.IsSafePlace.conjPlace_ne`, `TauCeti.IsSafePlace.not_le_conjPlace`: a safe place is
   split, and `𝔑 ⊄ conj w`.
-* `TauCeti.exists_sub_intCast_mem_of_prime_absNorm`, `TauCeti.IsSafePlace.of_prime_absNorm`: a
-  place of prime norm not containing `d` lies over a place split prime to the discriminant.
+* `TauCeti.exists_sub_intCast_mem_of_prime_absNorm`: a place of prime norm not containing `d`
+  lies over a place split prime to the discriminant, the first field of `TauCeti.IsSafePlace`.
+* `TauCeti.IsSafePlace.of_prime_absNorm`: such a place `w` is safe once `𝔑 ⊄ w` and `𝔑` lies in
+  no place above the conjugate of the place of `K₀` below `w`.
 * `TauCeti.finite_prime_absNorm_and_not_isSafePlace`: all but finitely many places of prime norm
   are safe.
 
