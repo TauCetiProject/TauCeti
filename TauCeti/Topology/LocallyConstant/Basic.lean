@@ -15,6 +15,8 @@ For a discrete codomain, locally constant functions are exactly continuous maps:
 is finite is locally constant (`IsLocallyConstant.of_continuous_of_finite_range`), since its range
 is then a finite, hence discrete, subspace. A function on a subset that near each of its points
 agrees with its value there is locally constant (`IsLocallyConstant.of_eventually_subtype`).
+Extension by zero along an open embedding with closed range preserves local constancy
+(`IsLocallyConstant.extend_zero`).
 -/
 
 public section
@@ -85,5 +87,19 @@ theorem of_eventually_subtype {X Y : Type*} [TopologicalSpace X] {s : Set X} {g 
   (iff_eventually_eq g).2 fun x ↦ by
     rw [nhds_subtype]
     exact ((h x).comap Subtype.val).mono fun y hy ↦ hy y.property
+
+/-- Extension by zero along an open embedding with closed range preserves local constancy. -/
+theorem extend_zero {X Y C : Type*} [TopologicalSpace X] [TopologicalSpace Y] [Zero C]
+    {e : X → Y} {g : X → C} (hg : IsLocallyConstant g) (he : Topology.IsOpenEmbedding e)
+    (hc : IsClosed (Set.range e)) : IsLocallyConstant (Function.extend e g 0) := by
+  refine (iff_eventually_eq _).mpr fun x ↦ ?_
+  by_cases hx : x ∈ Set.range e
+  · obtain ⟨y, rfl⟩ := hx
+    obtain ⟨U, hU, hyU, hconst⟩ := (iff_exists_open g).mp hg y
+    filter_upwards [(he.isOpenMap U hU).mem_nhds (Set.mem_image_of_mem e hyU)]
+    rintro _ ⟨z, hz, rfl⟩
+    rw [he.injective.extend_apply, he.injective.extend_apply, hconst z hz]
+  · filter_upwards [hc.isOpen_compl.mem_nhds hx] with z hz
+    simp only [Function.extend_apply' _ _ _ hz, Function.extend_apply' _ _ _ hx, Pi.zero_apply]
 
 end IsLocallyConstant
