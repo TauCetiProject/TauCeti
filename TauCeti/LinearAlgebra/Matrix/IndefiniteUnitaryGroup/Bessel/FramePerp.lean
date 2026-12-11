@@ -102,15 +102,7 @@ theorem besselFramePerp_eq_ker (N : K) (γ : Matrix (BesselIndex ϱ κ) (BesselI
         splitGram ϱ (middleGram (κ := κ) N)) *ᵥ y = 0 := by
   simp only [besselFramePerp_eq_ker, LinearMap.mem_ker, Matrix.mulVecLin_apply,
     besselFramePairMatrix_def, conjTranspose_fromCols_eq_fromRows_conjTranspose, fromRows_mul,
-    fromRows_mulVec]
-  constructor
-  · intro h
-    exact ⟨funext fun i ↦ congr_fun h (.inl i), funext fun i ↦ congr_fun h (.inr i)⟩
-  · rintro ⟨h, h'⟩
-    funext i
-    cases i with
-    | inl i => exact congr_fun h i
-    | inr i => exact congr_fun h' i
+    fromRows_mulVec, ← Sum.elim_zero_zero, Sum.elim_eq_iff]
 
 /-- The discriminant of the pair of Bessel frames, given by the full frame-product determinant
 and its leading minor. The scalar `N` is the negative of the norm of the last frame vector. -/
@@ -180,7 +172,7 @@ theorem splitGram_mulVec_apply_besselFrame_eq_zero {N : K}
     Pi.zero_apply] using congr_fun h j
 
 /-- Vectors orthogonal to both frames have zero coordinates along `e*`. -/
-theorem besselFramePerp_apply_eStar_eq_zero {N : K}
+theorem apply_eStar_eq_zero_of_mem_besselFramePerp {N : K}
     {γ : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) K} {y : BesselIndex ϱ κ → K}
     (hy : y ∈ besselFramePerp N γ) (i : Fin ϱ) : y (.inr (.inr i)) = 0 := by
   simpa only [besselFrame_castSucc, splitGram_mulVec_apply_inl] using
@@ -253,7 +245,7 @@ theorem besselFramePerpToMiddle_injective {N : K}
     · simpa only [besselFrameMatrix_mulVec, Sum.elim_inr, Sum.elim_inl, Pi.zero_apply,
         besselFramePerpToMiddle_apply] using (congr_fun hy i).symm
     · simp [a, BesselIndex.z]
-    · simp [besselFramePerp_apply_eStar_eq_zero y.property i]
+    · simp [apply_eStar_eq_zero_of_mem_besselFramePerp y.property i]
   have hC : C *ᵥ Sum.elim a 0 = y.val := by
     dsimp only [C]
     rw [besselFramePairMatrix_def, fromCols_mulVec_sumElim, mulVec_zero, add_zero, hFa]
