@@ -39,8 +39,9 @@ vector `Z`, interval arithmetic encloses this image in the box of `Z + C X` when
 * `TauCeti.spectralRadius_lt_one_of_intervalMulVec`: the same interval-data bound for matrices
   indexed by `Fin n`.
 
-For an empty index type, each spectral theorem applies to the unique empty matrix, whose spectral
-radius is zero, and its hypothesis quantifies over the unique empty box.
+For an empty index type, the space of vectors is a single point and every box is the whole space,
+so the hypotheses of the spectral theorems hold automatically. The unique empty matrix has spectral
+radius zero.
 
 ## References
 
@@ -94,7 +95,8 @@ theorem spectralRadius_lt_one_of_mapsTo_interior_of_fintype {ι : Type*} [Fintyp
 
 /-- **Interior inclusion bounds the spectral radius.** If the affine map `x ↦ z + C x` sends
 `box X` into its interior, then the spectral radius of `C`, viewed as a complex matrix, is less
-than one. -/
+than one. This is the specialization of
+`spectralRadius_lt_one_of_mapsTo_interior_of_fintype` to `Fin n`. -/
 theorem spectralRadius_lt_one_of_mapsTo_interior {n : ℕ} (C : Matrix (Fin n) (Fin n) ℝ)
     (z : Fin n → ℝ) (X : Fin n → NonemptyInterval ℝ)
     (h : ∀ x ∈ box X, z + C *ᵥ x ∈ interior (box X)) :
@@ -118,13 +120,14 @@ theorem spectralRadius_lt_one_of_intervalMulVec_of_fintype {ι : Type*} [Fintype
   apply h
   refine mem_box.mpr fun i ↦ ?_
   rw [Pi.add_apply, ← SetLike.mem_coe, NonemptyInterval.coe_add]
-  exact Set.mem_image2_of_mem
+  exact Set.add_mem_add
     (SetLike.mem_coe.mpr (NonemptyInterval.mem_def.mpr ⟨le_rfl, (Z i).fst_le_snd⟩))
     (SetLike.mem_coe.mpr (mulVec_apply_mem_intervalMulVec hC₀ (mem_box.mp hx) i))
 
 /-- **Interior inclusion for interval data.** If the box of the interval-arithmetic enclosure
 `Z + C X` is contained in the interior of `box X`, then every real matrix `C₀ ∈ matrixBox C`,
-viewed as a complex matrix, has spectral radius less than one. -/
+viewed as a complex matrix, has spectral radius less than one. This is the specialization of
+`spectralRadius_lt_one_of_intervalMulVec_of_fintype` to `Fin n`. -/
 theorem spectralRadius_lt_one_of_intervalMulVec {n : ℕ}
     (C : Fin n → Fin n → NonemptyInterval ℝ) (Z X : Fin n → NonemptyInterval ℝ)
     (h : box (fun i ↦ Z i + intervalMulVec C X i) ⊆ interior (box X)) :

@@ -23,9 +23,6 @@ itself.
 
 * `Matrix.norm_smul_le_mulVec_norm_of_norm_le`: `‖μ‖ ‖z‖ ≤ B ‖z‖` entrywise for an eigenvector `z`
   of a matrix `A` with `‖A i j‖ ≤ B i j`.
-* `Matrix.norm_map_ofReal_apply_of_nonneg`: a nonnegative entry of a real matrix is the norm of
-  the corresponding complex entry, so an entrywise nonnegative real matrix dominates itself viewed
-  as a complex matrix.
 * `Matrix.norm_smul_le_mulVec_norm`: `‖μ‖ ‖z‖ ≤ A ‖z‖` entrywise for a complex eigenvector `z` of
   an entrywise nonnegative real matrix `A`.
 -/
@@ -52,17 +49,11 @@ theorem norm_smul_le_mulVec_norm_of_norm_le {𝕜 : Type*} [NormedField 𝕜] {A
       gcongr with j
       exact hAB i j
 
-/-- A nonnegative entry of a real matrix is the norm of the corresponding entry of the matrix viewed
-as a complex matrix. -/
-theorem norm_map_ofReal_apply_of_nonneg {ι κ : Type*} (A : Matrix ι κ ℝ) {i : ι} {j : κ}
-    (h : 0 ≤ A i j) : ‖A.map ((↑) : ℝ → ℂ) i j‖ = A i j := by
-  rw [map_apply, Complex.norm_of_nonneg h]
-
 /-- For an entrywise nonnegative real matrix `A` and a complex eigenvector `z` for `μ`, the moduli
 of the entries of `z` satisfy `‖μ‖ ‖z‖ ≤ A ‖z‖`, by the triangle inequality. -/
 theorem norm_smul_le_mulVec_norm {A : Matrix n n ℝ} (hA : ∀ i j, 0 ≤ A i j) {μ : ℂ} {z : n → ℂ}
     (hAz : A.map (↑) *ᵥ z = μ • z) : ‖μ‖ • (fun i => ‖z i‖) ≤ A *ᵥ fun i => ‖z i‖ :=
-  norm_smul_le_mulVec_norm_of_norm_le (fun _ _ => (A.norm_map_ofReal_apply_of_nonneg (hA _ _)).le)
-    hAz
+  norm_smul_le_mulVec_norm_of_norm_le
+    (fun i j => by rw [map_apply, Complex.norm_of_nonneg (hA i j)]) hAz
 
 end Matrix

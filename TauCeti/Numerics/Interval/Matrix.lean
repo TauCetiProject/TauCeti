@@ -41,6 +41,8 @@ zero interval. Degenerate intervals with equal endpoints require no separate hyp
 
 * `TauCeti.mem_matrixBox`: membership in `TauCeti.matrixBox J` is equivalent to `M i j ∈ J i j`
   for every entry.
+* `TauCeti.matrixBox_mono`: if `J i j ≤ J' i j` for every entry, then
+  `TauCeti.matrixBox J ⊆ TauCeti.matrixBox J'`.
 * `TauCeti.matrixBox_def`: over a partial order, `TauCeti.matrixBox J` is the preimage under
   `Matrix.of.symm` of the product over rows and columns of the entry intervals.
 * `TauCeti.intervalMulVec_apply`: each coordinate of an interval matrix-vector product is the sum
@@ -56,6 +58,9 @@ zero interval. Degenerate intervals with equal endpoints require no separate hyp
 * `TauCeti.mulVec_mem_box_intervalMulVec_of_fintype`: under the same scalar hypotheses, for any row
   type and finite column type, if `M ∈ TauCeti.matrixBox C` and `x ∈ TauCeti.box X`, then
   `M *ᵥ x ∈ TauCeti.box (TauCeti.intervalMulVec C X)`.
+* `TauCeti.intervalMulVec_mono`: under the same scalar hypotheses, if `C i j ≤ C' i j` and
+  `X j ≤ X' j` for all `i` and `j`, then `intervalMulVec C X i ≤ intervalMulVec C' X' i` for every
+  `i`.
 * `TauCeti.mulVec_mem_box_intervalMulVec`: the same box inclusion for real matrices indexed by
   `Fin m` and `Fin k`.
 
@@ -90,6 +95,16 @@ condition. -/
 theorem mem_matrixBox {J : ι → κ → NonemptyInterval α} {M : Matrix ι κ α} :
     M ∈ matrixBox J ↔ ∀ i j, M i j ∈ J i j :=
   Iff.rfl
+
+/-- Containment of the entry intervals gives containment of the sets of matrices with entries in
+them. -/
+theorem matrixBox_mono {J J' : ι → κ → NonemptyInterval α} (hJ : ∀ i j, J i j ≤ J' i j) :
+    matrixBox J ⊆ matrixBox J' := by
+  intro M hM
+  refine mem_matrixBox.mpr fun i j ↦ NonemptyInterval.mem_def.mpr ?_
+  obtain ⟨hfst, hsnd⟩ := NonemptyInterval.le_def.mp (hJ i j)
+  obtain ⟨h₁, h₂⟩ := NonemptyInterval.mem_def.mp (mem_matrixBox.mp hM i j)
+  exact ⟨hfst.trans h₁, h₂.trans hsnd⟩
 
 end Preorder
 
@@ -188,10 +203,23 @@ theorem mulVec_mem_box_intervalMulVec_of_fintype (hM : M ∈ matrixBox C) (hx : 
     M *ᵥ x ∈ box (intervalMulVec C X) :=
   mem_box.mpr (mulVec_apply_mem_intervalMulVec hM (mem_box.mp hx))
 
+/-- **Monotonicity of the interval matrix-vector product**, coordinatewise. In a nonunital
+nonassociative ring with a linear order, ordered addition and `PosMulMono`, if `C i j ≤ C' i j` for
+all `i` and `j` and `X j ≤ X' j` for every `j`, then the interval `intervalMulVec C X i` is
+contained in `intervalMulVec C' X' i` for every `i`. -/
+theorem intervalMulVec_mono {C' : ι → κ → NonemptyInterval α} {X' : κ → NonemptyInterval α}
+    (hC : ∀ i j, C i j ≤ C' i j) (hX : ∀ j, X j ≤ X' j) (i : ι) :
+    intervalMulVec C X i ≤ intervalMulVec C' X' i := by
+  have h (j : κ) := NonemptyInterval.le_def.mp (cornerHull_mul_mono (hC i j) (hX j))
+  rw [intervalMulVec_apply, intervalMulVec_apply, NonemptyInterval.le_def]
+  simp only [NonemptyInterval.fst_sum, NonemptyInterval.snd_sum]
+  exact ⟨Finset.sum_le_sum fun j _ ↦ (h j).1, Finset.sum_le_sum fun j _ ↦ (h j).2⟩
+
 end Inclusion
 
 /-- **Inclusion for matrix-vector products.** If `M ∈ matrixBox C` and `x ∈ box X`, then
-`M *ᵥ x ∈ box (intervalMulVec C X)`. -/
+`M *ᵥ x ∈ box (intervalMulVec C X)`. This is the specialization of
+`mulVec_mem_box_intervalMulVec_of_fintype` to real matrices indexed by `Fin m` and `Fin k`. -/
 theorem mulVec_mem_box_intervalMulVec {m k : ℕ} {C : Fin m → Fin k → NonemptyInterval ℝ}
     {X : Fin k → NonemptyInterval ℝ} {M : Matrix (Fin m) (Fin k) ℝ}
     (hM : M ∈ matrixBox C) {x : Fin k → ℝ} (hx : x ∈ box X) :

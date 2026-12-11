@@ -112,7 +112,7 @@ theorem norm_le_of_mulVec_le_smul {A : Matrix n n ℝ} (hA : ∀ i j, 0 ≤ A i 
     (hv : ∀ i, 0 < v i) (hAv : A *ᵥ v ≤ r • v) {μ : ℂ} {z : n → ℂ} (hz : z ≠ 0)
     (hAz : A.map (↑) *ᵥ z = μ • z) : ‖μ‖ ≤ r :=
   norm_le_of_norm_le_of_mulVec_le_smul _
-    (fun _ _ => (A.norm_map_ofReal_apply_of_nonneg (hA _ _)).le) hv hAv hz hAz
+    (fun i j => by rw [map_apply, Complex.norm_of_nonneg (hA i j)]) hv hAv hz hAz
 
 /-- **Weighted row-sum bound on the spectral radius.** If positive weights `w` satisfy
 `∑ j, ‖A i j‖ * w j ≤ r * w i` for every row `i` of a square matrix `A` over a normed field `𝕜`,

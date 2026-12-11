@@ -35,6 +35,8 @@ antitone. Outside fields the inclusion can be strict: over `ℤ`, the corner hul
 * `TauCeti.mul_mem_cornerHull`: in a nonunital nonassociative ring with a linear order, ordered
   addition and `PosMulMono`, if `a ∈ X` and `b ∈ Y`, then `a * b` lies in the interval product of
   `X` and `Y`.
+* `TauCeti.cornerHull_mul_mono`: under the same hypotheses on the ring, if `X ≤ X'` and `Y ≤ Y'`,
+  then the interval product of `X` and `Y` is contained in that of `X'` and `Y'`.
 * `NonemptyInterval.coe_cornerHull_mul`: in a linearly ordered field, the interval product is the
   set of products.
 * `NonemptyInterval.coe_cornerHull_div`: if `0 ∉ Y`, the interval quotient is the set of
@@ -78,6 +80,22 @@ theorem mul_mem_cornerHull {α : Type*} [NonUnitalNonAssocRing α] [LinearOrder 
   exact SetLike.mem_coe.mp <| image2_subset_cornerHull _ X Y (fun y _ ↦ hmap (hright y) X)
     (hmap (hleft X.fst) Y) (hmap (hleft X.snd) Y)
     (mem_image2_of_mem (SetLike.mem_coe.mpr ha) (SetLike.mem_coe.mpr hb))
+
+/-- In a nonunital nonassociative ring with a linear order in which addition is ordered and left
+multiplication by a nonnegative element is monotone, the interval product is monotone: if `X` is
+contained in `X'` and `Y` in `Y'`, then the interval product of `X` and `Y` is contained in that of
+`X'` and `Y'`. -/
+theorem cornerHull_mul_mono {α : Type*} [NonUnitalNonAssocRing α] [LinearOrder α]
+    [IsOrderedAddMonoid α] [PosMulMono α] {X X' Y Y' : NonemptyInterval α}
+    (hX : X ≤ X') (hY : Y ≤ Y') : cornerHull (· * ·) X Y ≤ cornerHull (· * ·) X' Y' := by
+  have hmem {Z Z' : NonemptyInterval α} (h : Z ≤ Z') : Z.fst ∈ Z' ∧ Z.snd ∈ Z' := by
+    obtain ⟨hfst, hsnd⟩ := NonemptyInterval.le_def.mp h
+    exact ⟨NonemptyInterval.mem_def.mpr ⟨hfst, Z.fst_le_snd.trans hsnd⟩,
+      NonemptyInterval.mem_def.mpr ⟨hfst.trans Z.fst_le_snd, hsnd⟩⟩
+  obtain ⟨hX₁, hX₂⟩ := hmem hX
+  obtain ⟨hY₁, hY₂⟩ := hmem hY
+  exact (cornerHull_le_iff _ _ _).mpr ⟨mul_mem_cornerHull hX₁ hY₁, mul_mem_cornerHull hX₂ hY₁,
+    mul_mem_cornerHull hX₂ hY₂, mul_mem_cornerHull hX₁ hY₂⟩
 
 end TauCeti
 
