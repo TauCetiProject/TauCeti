@@ -210,38 +210,23 @@ theorem _root_.MeasureTheory.Measure.measure_rank_eq_perm (P : Measure α) [Sigm
   set X : Set (Fin n → α) := {x | (fun i ↦ x (Tuple.sort x i)) ∈ A}
   let C : Equiv.Perm (Fin n) → Set (Fin n → α) := fun τ ↦ {x | StrictMono (x ∘ τ)}
   have hinj : ∀ᵐ x ∂ρ, Injective x := Probability.ae_injective_pi fun _ ↦ P
-  -- A coordinate permutation preserves `ρ` and the sorted sample, and moves the chambers, so
-  -- every chamber meets `X` in the same mass.
-  have hcell (τ : Equiv.Perm (Fin n)) : ρ (X ∩ C τ) = ρ (X ∩ C 1) := by
-    let e := MeasurableEquiv.piCongrLeft (fun _ : Fin n ↦ α) τ.symm
-    have he (x : Fin n → α) : e x = x ∘ τ := by
-      funext i
-      simp [e, MeasurableEquiv.coe_piCongrLeft, Equiv.piCongrLeft_apply]
-    have hpre : e ⁻¹' (X ∩ C 1) = X ∩ C τ := by
-      ext x
-      simp only [mem_preimage, he, X, C, mem_inter_iff, mem_ofPred_eq, Equiv.Perm.coe_one,
-        comp_id]
-      refine and_congr_left' (iff_of_eq (congrArg (· ∈ A) (funext fun i ↦ ?_)))
-      simpa only [orderStatistic_def] using orderStatistic_comp_perm i x τ
-    rw [← hpre, (measurePreserving_piCongrLeft (fun _ : Fin n ↦ P) τ.symm).measure_preimage_equiv]
-  -- Splitting `ρ` along the strictly increasing chambers gives `n!` copies of one chamber.
-  have hsplit : ρ X = n.factorial * ρ (X ∩ C 1) := by
-    calc ρ X = (Measure.sum fun τ : Equiv.Perm (Fin n) ↦ ρ.restrict (C τ)) X :=
-          congrArg (· X) (Probability.eq_sum_restrict_setOf_strictMono_comp hinj)
-      _ = ∑ τ, ρ (X ∩ C τ) := by
-          rw [Measure.sum_apply_of_countable, tsum_fintype]
-          exact Finset.sum_congr rfl fun τ _ ↦
-            Measure.restrict_apply' (Probability.measurableSet_setOf_strictMono_comp τ)
-      _ = n.factorial * ρ (X ∩ C 1) := by
-          simp only [hcell, Finset.sum_const, Finset.card_univ, Fintype.card_perm,
-            Fintype.card_fin, nsmul_eq_mul]
+  -- A coordinate permutation preserves `ρ` and the sorted sample, so `X` has `n!` times the mass
+  -- of its intersection with any one chamber.
+  have hρ (τ : Equiv.Perm (Fin n)) : MeasurePreserving (fun x : Fin n → α ↦ x ∘ τ) ρ ρ := by
+    convert measurePreserving_piCongrLeft (fun _ : Fin n ↦ P) τ.symm using 1
+    funext x i
+    simp [MeasurableEquiv.coe_piCongrLeft, Equiv.piCongrLeft_apply]
+  have hXτ (τ : Equiv.Perm (Fin n)) (x : Fin n → α) : x ∘ τ ∈ X ↔ x ∈ X := by
+    refine iff_of_eq (congrArg (· ∈ A) (funext fun i ↦ ?_))
+    simpa only [orderStatistic_def] using orderStatistic_comp_perm i x τ
   -- The rank event is the cell of the chamber `σ.symm`, up to ties.
   have hset : {x : Fin n → α | (∀ i, rank x i = (σ i : ℕ) + 1) ∧
       (fun i ↦ x (Tuple.sort x i)) ∈ A} =ᵐ[ρ] X ∩ C σ.symm := by
     filter_upwards [hinj] with x hx
     simp only [X, C, mem_ofPred_eq, mem_inter_iff, forall_rank_eq_iff_sort_eq_symm hx,
       Tuple.strictMono_comp_perm_iff_sort_eq hx, and_comm]
-  rw [measure_congr hset, hsplit, hcell, ← mul_assoc,
+  rw [measure_congr hset, Probability.measure_eq_factorial_mul_measure_inter_setOf_strictMono_comp
+    hρ hinj hXτ σ.symm, ← mul_assoc,
     ENNReal.inv_mul_cancel (by positivity) (ENNReal.natCast_ne_top _), one_mul]
 
 /-- A real function of the rank vector of a tuple is integrable against every finite measure,

@@ -13,6 +13,7 @@ import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
 import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 import Mathlib.MeasureTheory.Integral.Pi
 import TauCeti.MeasureTheory.Measure.WithDensity
+import TauCeti.Probability.Distributions.OrderStatistic.Joint
 
 /-!
 # The Hermite beta ensemble
@@ -58,6 +59,10 @@ ensemble is the centred Gaussian of variance `2 / β`.
 * `TauCeti.Probability.integral_hermiteBetaEnsemble_eq_integral_smul`: integrals against the
   ensemble are integrals against its real density.
 * `TauCeti.Probability.measurePreserving_comp_perm_hermiteBetaEnsemble`: permutation invariance.
+* `TauCeti.Probability.hermiteBetaEnsemble_setOf_strictAnti`,
+  `TauCeti.Probability.map_nsmul_restrict_setOf_strictAnti_hermiteBetaEnsemble`: the strictly
+  decreasing chamber has mass `1 / n!`, and `n!` times the ensemble on it gives every
+  permutation-invariant statistic the same law as the whole ensemble.
 * `TauCeti.Probability.hermiteBetaEnsemble_one_map_eval_zero`: for `n = 1` the ensemble is
   `gaussianReal 0 (2 / β)`.
 
@@ -291,6 +296,35 @@ theorem measurePreserving_comp_perm_hermiteBetaEnsemble (β : ℝ) (n : ℕ)
     MeasurePreserving (fun x : Fin n → ℝ ↦ x ∘ σ) (hermiteBetaEnsemble β n)
       (hermiteBetaEnsemble β n) :=
   measurePreserving_comp_perm_betaGasMeasure n β _ σ
+
+/-- The particles of the Hermite beta ensemble are almost everywhere at distinct positions. -/
+theorem ae_injective_hermiteBetaEnsemble (β : ℝ) (n : ℕ) :
+    ∀ᵐ x ∂hermiteBetaEnsemble β n, Function.Injective x := by
+  rw [← betaGasMeasure_quadratic_eq_hermite]
+  exact ae_injective_betaGasMeasure n β _
+
+/-- The Hermite beta ensemble gives mass `1 / n!` to the strictly decreasing chamber: it is
+invariant under the `n!` permutations of the coordinates, which permute the chambers, and the
+particles are almost everywhere distinct. -/
+theorem hermiteBetaEnsemble_setOf_strictAnti (hβ : 0 < β) (n : ℕ) :
+    hermiteBetaEnsemble β n {x | StrictAnti x} = (n.factorial : ℝ≥0∞)⁻¹ := by
+  have := isProbabilityMeasure_hermiteBetaEnsemble hβ n
+  have h := measure_eq_factorial_mul_measure_inter_setOf_strictMono_comp
+    (measurePreserving_comp_perm_hermiteBetaEnsemble β n) (ae_injective_hermiteBetaEnsemble β n)
+    (S := Set.univ) (fun _ _ ↦ Iff.rfl) Fin.revPerm
+  rw [measure_univ, Set.univ_inter, setOf_strictMono_comp_revPerm] at h
+  exact ENNReal.eq_inv_of_mul_eq_one_left (by rw [mul_comm]; exact h.symm)
+
+/-- A permutation-invariant statistic has the same law under the Hermite beta ensemble as under
+`n!` times its restriction to the strictly decreasing chamber. -/
+theorem map_nsmul_restrict_setOf_strictAnti_hermiteBetaEnsemble (β : ℝ) {X : Type*}
+    [MeasurableSpace X] {F : (Fin n → ℝ) → X} (hF : Measurable F)
+    (hFσ : ∀ (σ : Equiv.Perm (Fin n)) (x : Fin n → ℝ), F (x ∘ σ) = F x) :
+    ((n.factorial : ℝ≥0∞) • (hermiteBetaEnsemble β n).restrict {x | StrictAnti x}).map F =
+      (hermiteBetaEnsemble β n).map F := by
+  rw [Measure.map_smul _ hF.aemeasurable, map_eq_nsmul_map_restrict_setOf_strictMono_comp
+    (measurePreserving_comp_perm_hermiteBetaEnsemble β n) (ae_injective_hermiteBetaEnsemble β n)
+    hF hFσ Fin.revPerm, setOf_strictMono_comp_revPerm, Nat.cast_smul_eq_nsmul]
 
 /-- **The one-point Hermite beta ensemble is Gaussian**: for `β > 0` and `n = 1` the ensemble is
 the centred Gaussian of variance `2 / β`, whose density is proportional to `exp (-β x² / 4)`. -/

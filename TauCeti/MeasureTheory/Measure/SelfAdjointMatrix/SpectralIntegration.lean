@@ -251,6 +251,14 @@ private theorem measurable_vandermonde_weight :
   (by fun_prop : Continuous fun d : Fin n → ℝ ↦
     |(vandermonde d).det| ^ Module.finrank ℝ 𝕜).measurable.ennreal_ofReal
 
+/-- The map `(d, U) ↦ U diag(d) U⋆` from real tuples and unitary frames to self-adjoint matrices
+is measurable. -/
+theorem measurable_selfAdjointConj_selfAdjointDiagonal :
+    Measurable fun p : (Fin n → ℝ) × Frames ↦
+      selfAdjointConj p.2 (selfAdjointDiagonal (𝕜 := 𝕜) p.1) :=
+  continuous_selfAdjointConj.measurable.comp
+    ((selfAdjointDiagonal.continuous.measurable.comp measurable_fst).prodMk measurable_snd)
+
 private theorem lintegral_map_spectral {w : (Fin n → ℝ) → ℝ≥0∞} (hw : Measurable w)
     {f : Herm → ℝ≥0∞}
     (hf : AEMeasurable f ((((volume.restrict chamber).withDensity w).prod (haarProb Frames)).map
@@ -261,8 +269,7 @@ private theorem lintegral_map_spectral {w : (Fin n → ℝ) → ℝ≥0∞} (hw 
         ∫⁻ U : Frames, f (selfAdjointConj U (selfAdjointDiagonal d)) ∂haarProb Frames := by
   let ρ : Measure (Fin n → ℝ) := (volume.restrict chamber).withDensity w
   let F (p : (Fin n → ℝ) × Frames) := selfAdjointConj p.2 (selfAdjointDiagonal p.1)
-  have hF : Measurable F := continuous_selfAdjointConj.measurable.comp
-    ((selfAdjointDiagonal.continuous.measurable.comp measurable_fst).prodMk measurable_snd)
+  have hF : Measurable F := measurable_selfAdjointConj_selfAdjointDiagonal
   have htest : AEMeasurable (fun p ↦ f (F p)) (ρ.prod (haarProb Frames)) :=
     hf.comp_quasiMeasurePreserving ⟨hF.aemeasurable, AbsolutelyContinuous.rfl⟩
   rw [lintegral_map' hf hF.aemeasurable, lintegral_prod _ htest,
@@ -308,11 +315,8 @@ theorem map_orderedEigenvalues_map_selfAdjointConj_diagonal {M : Measure (Fin n 
     (hM : ∀ᵐ d ∂M, Antitone d) :
     (((M.prod (haarProb Frames)).map fun p ↦ selfAdjointConj p.2 (selfAdjointDiagonal p.1)).map
       orderedEigenvalues) = M := by
-  have hF : Measurable fun p : (Fin n → ℝ) × Frames ↦
-      selfAdjointConj p.2 (selfAdjointDiagonal (𝕜 := 𝕜) p.1) :=
-    continuous_selfAdjointConj.measurable.comp
-      ((selfAdjointDiagonal.continuous.measurable.comp measurable_fst).prodMk measurable_snd)
-  rw [Measure.map_map continuous_orderedEigenvalues.measurable hF]
+  rw [Measure.map_map continuous_orderedEigenvalues.measurable
+    measurable_selfAdjointConj_selfAdjointDiagonal]
   have hfst : ∀ᵐ p ∂M.prod (haarProb Frames), Antitone p.1 :=
     Measure.quasiMeasurePreserving_fst.ae hM
   rw [Measure.map_congr (g := Prod.fst) (hfst.mono fun p hp ↦ by

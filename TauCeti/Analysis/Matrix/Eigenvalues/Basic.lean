@@ -822,6 +822,26 @@ theorem IsHermitian.abs_card_eigenvalues₀_le_sub_card_le_rank (hA : A.IsHermit
   rw [abs_le]
   constructor <;> omega
 
+/-- Mathlib's eigenvalue family of a Hermitian matrix indexed by `Fin n` is a reindexing of its
+decreasing eigenvalues by a permutation of `Fin n`. -/
+theorem IsHermitian.exists_perm_eigenvalues_eq {n : ℕ} {A : Matrix (Fin n) (Fin n) 𝕜}
+    (hA : A.IsHermitian) : ∃ σ : Equiv.Perm (Fin n),
+      hA.eigenvalues = (hA.eigenvalues₀ ∘ Fin.cast (Fintype.card_fin n).symm) ∘ ⇑σ := by
+  let e : Fin (Fintype.card (Fin n)) ≃ Fin n := Fintype.equivOfCardEq (Fintype.card_fin _)
+  refine ⟨e.symm.trans (finCongr (Fintype.card_fin n).symm).symm, ?_⟩
+  funext i
+  simp [IsHermitian.eigenvalues, e]
+
+/-- A statistic of the eigenvalues that does not depend on their order takes the same value on
+Mathlib's eigenvalue family of a Hermitian matrix indexed by `Fin n` and on its decreasing
+eigenvalues. -/
+theorem IsHermitian.apply_eigenvalues_eq {n : ℕ} {X : Type*} {F : (Fin n → ℝ) → X}
+    (hFσ : ∀ (σ : Equiv.Perm (Fin n)) (x : Fin n → ℝ), F (x ∘ σ) = F x)
+    {A : Matrix (Fin n) (Fin n) 𝕜} (hA : A.IsHermitian) :
+    F hA.eigenvalues = F (hA.eigenvalues₀ ∘ Fin.cast (Fintype.card_fin n).symm) := by
+  obtain ⟨σ, hσ⟩ := hA.exists_perm_eigenvalues_eq
+  rw [hσ, hFσ]
+
 end Matrix
 
 namespace selfAdjoint

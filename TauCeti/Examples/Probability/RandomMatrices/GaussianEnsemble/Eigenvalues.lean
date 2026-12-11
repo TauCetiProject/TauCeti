@@ -40,11 +40,16 @@ example : (goeMeasure 1).map (fun H ↦ orderedEigenvalues H 0) = gaussianReal 0
 
 /-- For `n = 2` and `β = 2` the Gaussian Selberg integral is `π`. -/
 example : hermiteBetaPartition 2 2 = π := by
-  rw [hermiteBetaPartition_two]
-  have hπ : √π * √π = π := Real.mul_self_sqrt pi_pos.le
-  norm_num [Nat.superFactorial, pow_succ, Real.mul_self_sqrt, mul_pow]
-  rw [div_eq_iff (by positivity)]
-  linear_combination (2 * √2 * √2) * hπ
+  have h2π : √(2 * π) ^ 2 = 2 * π := sq_sqrt (by positivity)
+  have h2 : √(2 : ℝ) ^ 4 = 4 := by
+    rw [show 4 = 2 * 2 from rfl, pow_mul, sq_sqrt zero_le_two]
+    norm_num
+  calc hermiteBetaPartition 2 2 = 2 * √(2 * π) ^ 2 / √(2 : ℝ) ^ 4 := by
+        rw [hermiteBetaPartition_two]
+        norm_num [Nat.superFactorial]
+    _ = π := by
+        rw [h2π, h2]
+        ring
 
 /-- Without the factor `n!`, the Hermite ensemble at `β = 2` gives the strictly decreasing
 chamber of `ℝ²` mass `1 / 2`. -/

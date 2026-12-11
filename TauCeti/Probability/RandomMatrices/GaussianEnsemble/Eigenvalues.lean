@@ -9,7 +9,6 @@ public import TauCeti.Analysis.Matrix.SpectralMeasure.Basic
 public import TauCeti.MeasureTheory.Measure.SelfAdjointMatrix.SpectralIntegration
 public import TauCeti.Probability.RandomMatrices.BetaEnsemble.Determinantal
 public import TauCeti.Probability.RandomMatrices.GaussianEnsemble.Density
-import TauCeti.Probability.Distributions.OrderStatistic.Joint
 import TauCeti.Topology.Order.FiniteFamily
 
 /-!
@@ -78,33 +77,6 @@ namespace TauCeti.Probability
 
 variable {n : ℕ}
 
-/-! ### The Hermite ensemble on the decreasing chamber -/
-
-/-- The Hermite beta ensemble gives mass `1 / n!` to the strictly decreasing chamber: it is
-invariant under the `n!` permutations of the coordinates, which permute the chambers, and the
-particles are almost everywhere distinct. -/
-theorem hermiteBetaEnsemble_setOf_strictAnti {β : ℝ} (hβ : 0 < β) (n : ℕ) :
-    hermiteBetaEnsemble β n {x | StrictAnti x} = (n ! : ℝ≥0∞)⁻¹ := by
-  have := isProbabilityMeasure_hermiteBetaEnsemble hβ n
-  have h := measure_eq_factorial_mul_measure_inter_setOf_strictMono_comp
-    (measurePreserving_comp_perm_hermiteBetaEnsemble β n)
-    (betaGasMeasure_quadratic_eq_hermite n β ▸ ae_injective_betaGasMeasure n β _)
-    MeasurableSet.univ (fun _ _ ↦ Iff.rfl) Fin.revPerm
-  rw [measure_univ, univ_inter, setOf_strictMono_comp_revPerm] at h
-  exact ENNReal.eq_inv_of_mul_eq_one_left (by rw [mul_comm]; exact h.symm)
-
-/-- A permutation-invariant statistic has the same law under the Hermite beta ensemble as under
-`n!` times its restriction to the strictly decreasing chamber. -/
-private theorem map_nsmul_restrict_setOf_strictAnti_hermiteBetaEnsemble (β : ℝ) {X : Type*}
-    [MeasurableSpace X] {F : (Fin n → ℝ) → X} (hF : Measurable F)
-    (hFσ : ∀ (σ : Equiv.Perm (Fin n)) (x : Fin n → ℝ), F (x ∘ σ) = F x) :
-    ((n ! : ℝ≥0∞) • (hermiteBetaEnsemble β n).restrict {x | StrictAnti x}).map F =
-      (hermiteBetaEnsemble β n).map F := by
-  rw [Measure.map_smul _ hF.aemeasurable, map_eq_nsmul_map_restrict_setOf_strictMono_comp
-    (measurePreserving_comp_perm_hermiteBetaEnsemble β n)
-    (betaGasMeasure_quadratic_eq_hermite n β ▸ ae_injective_betaGasMeasure n β _) hF hFσ
-    Fin.revPerm, setOf_strictMono_comp_revPerm, Nat.cast_smul_eq_nsmul]
-
 /-! ### Gaussian laws on self-adjoint matrices -/
 
 section Gaussian
@@ -129,8 +101,7 @@ private theorem eq_map_prod_haarProb_of_eq_withDensity
   let Φ (p : (Fin n → ℝ) × unitaryGroup (Fin n) 𝕜) :
       selfAdjoint.submodule ℝ (Matrix (Fin n) (Fin n) 𝕜) :=
     selfAdjointConj p.2 (selfAdjointDiagonal p.1)
-  have hΦ : Measurable Φ := continuous_selfAdjointConj.measurable.comp
-    ((selfAdjointDiagonal.continuous.measurable.comp measurable_fst).prodMk measurable_snd)
+  have hΦ : Measurable Φ := measurable_selfAdjointConj_selfAdjointDiagonal
   -- The density is a function of the ordered eigenvalues.
   let h (d : Fin n → ℝ) : ℝ≥0∞ := ENNReal.ofReal (K * rexp (-(β * n / 4) * ∑ i, d i ^ 2))
   have hh : Measurable h := by fun_prop
@@ -286,19 +257,6 @@ theorem map_comp_orderedEigenvalues_goeMeasure {X : Type*} [MeasurableSpace X]
 
 /-! ### The matrices built from Gaussian coordinates -/
 
-/-- A statistic of the eigenvalues that does not depend on their order takes the same value on
-Mathlib's eigenvalue family of a Hermitian matrix and on its decreasing eigenvalues. -/
-private theorem apply_eigenvalues_eq {𝕜 : Type*} [RCLike 𝕜] {X : Type*} {F : (Fin n → ℝ) → X}
-    (hFσ : ∀ (σ : Equiv.Perm (Fin n)) (x : Fin n → ℝ), F (x ∘ σ) = F x)
-    {A : Matrix (Fin n) (Fin n) 𝕜} (hA : A.IsHermitian) :
-    F hA.eigenvalues = F (hA.eigenvalues₀ ∘ Fin.cast (Fintype.card_fin n).symm) := by
-  let e : Fin (Fintype.card (Fin n)) ≃ Fin n := Fintype.equivOfCardEq (Fintype.card_fin _)
-  have h : hA.eigenvalues = (hA.eigenvalues₀ ∘ Fin.cast (Fintype.card_fin n).symm) ∘
-      ⇑(e.symm.trans (finCongr (Fintype.card_fin n).symm).symm) := by
-    funext i
-    simp [IsHermitian.eigenvalues, e]
-  rw [h, hFσ]
-
 /-- **Symmetric statistics of the Gaussian ensembles.** For `β = 1` (GOE) and `β = 2` (GUE), a
 statistic of the eigenvalues of `TauCeti.Probability.gaussianEnsemble β n g` that does not depend
 on their order has, for independent standard Gaussian coordinates `g`, the law of the same
@@ -313,7 +271,8 @@ theorem map_comp_eigenvalues_gaussianEnsemble {β : ℕ} (hβ : β = 1 ∨ β = 
   · have h : (fun g ↦ F (isHermitian_gaussianEnsemble 1 n g).eigenvalues) =
         (F ∘ orderedEigenvalues) ∘ goeMatrix n := by
       funext g
-      rw [apply_eigenvalues_eq hFσ, Function.comp_apply, Function.comp_apply, orderedEigenvalues]
+      rw [IsHermitian.apply_eigenvalues_eq hFσ, Function.comp_apply, Function.comp_apply,
+        orderedEigenvalues]
       congr 2
       refine ((isHermitian_gaussianEnsemble 1 n g).eigenvalues₀_congr
         (map_ofReal_coe_goeMatrix n g).symm ?_).trans ?_
@@ -325,7 +284,8 @@ theorem map_comp_eigenvalues_gaussianEnsemble {β : ℕ} (hβ : β = 1 ∨ β = 
   · have h : (fun g ↦ F (isHermitian_gaussianEnsemble 2 n g).eigenvalues) =
         (F ∘ orderedEigenvalues) ∘ gueMatrix n := by
       funext g
-      rw [apply_eigenvalues_eq hFσ, Function.comp_apply, Function.comp_apply, orderedEigenvalues]
+      rw [IsHermitian.apply_eigenvalues_eq hFσ, Function.comp_apply, Function.comp_apply,
+        orderedEigenvalues]
       congr 2
       exact (isHermitian_gaussianEnsemble 2 n g).eigenvalues₀_congr (coe_gueMatrix n g).symm _
     rw [h, ← Measure.map_map (hF.comp continuous_orderedEigenvalues.measurable)
