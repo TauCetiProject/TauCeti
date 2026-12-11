@@ -39,6 +39,14 @@ these double cross products represent the three meets of opposite sides
 
 * R. Schultz, *Essential Concepts of Projective Geometry*, Theorem VII.24 (Pascal) and
   Theorem VII.26 (the converse), pp. 169-171, for a nonsingular conic over a field with `2 ≠ 0`.
+* J. Bald, *Pascal's hexagon theorem over an arbitrary field, formalised in Lean 4*, preprint,
+  Zenodo, 2026, doi:10.5281/zenodo.23020861. Its proof rests on the same identity as
+  `TauCeti.det_cross_cross_eq_det_conicMatrix`: the triple product of the three Pascal points
+  is, up to sign, the `6 × 6` determinant of the quadratic monomials at the six vertices. It
+  proves the direction of `Projectivization.exists_quadraticForm_iff_isCollinear` from six points
+  on a conic to collinear Pascal points, and assumes that consecutive vertices are distinct and
+  that opposite sides are distinct. This file assumes that consecutive vertices are distinct and
+  that no four vertices of a pair of opposite sides are collinear.
 -/
 public section
 
