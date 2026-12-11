@@ -87,6 +87,17 @@ theorem shamirPoly_def (s : R) (a : Fin t → R) :
     shamirPoly s a = C s + ∑ j : Fin t, C (a j) * X ^ ((j : ℕ) + 1) :=
   (rfl)
 
+/-- The constant coefficient of Shamir's polynomial is the secret. -/
+@[simp]
+theorem coeff_shamirPoly_zero (s : R) (a : Fin t → R) : (shamirPoly s a).coeff 0 = s := by
+  simp [shamirPoly_def]
+
+/-- The coefficient of `X ^ (j + 1)` in Shamir's polynomial is `a j`. -/
+@[simp]
+theorem coeff_shamirPoly_succ (s : R) (a : Fin t → R) (j : Fin t) :
+    (shamirPoly s a).coeff ((j : ℕ) + 1) = a j := by
+  simp [shamirPoly_def, Fin.val_inj]
+
 /-- Shamir's polynomial is `C s + X * q`, where `q` is the polynomial of degree less than `t`
 with coefficients `a`. -/
 theorem shamirPoly_eq_C_add_X_mul (s : R) (a : Fin t → R) :
