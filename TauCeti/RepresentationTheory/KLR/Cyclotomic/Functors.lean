@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.KLR.Cyclotomic.Content.Concatenation
 public import TauCeti.RingTheory.Morita.Corner.Exact
+public import Mathlib.Algebra.Category.ModuleCat.ChangeOfRingsExact
 
 /-!
 # Cyclotomic restriction of modules
@@ -68,6 +69,31 @@ def restrictionInclusion : (restriction P Λ β ν).obj M →+ M where
 theorem restrictionInclusion_injective : Function.Injective (restrictionInclusion P Λ β ν M) :=
   Subtype.val_injective
 
+/-- Elements of the restricted module are determined by their inclusion. -/
+@[ext]
+theorem restriction_ext {x y : (restriction P Λ β ν).obj M}
+    (h : restrictionInclusion P Λ β ν M x = restrictionInclusion P Λ β ν M y) : x = y :=
+  restrictionInclusion_injective P Λ β ν M h
+
+/-- Construct an element of restriction from a vector fixed by the block idempotent. -/
+def restrictionMk (x : M)
+    (hx : (isIdempotentElem_mkAlgHom_contentIdempotent
+      (P := P) (n := β.degree + ν.degree) (Λ := Λ) (β + ν)).compressAlgHom k
+      (isMulCentral_mkAlgHom_contentIdempotent (β + ν))
+      (concatIdempotent P Λ β.degree ν.degree β ν) • x = x) :
+    (restriction P Λ β ν).obj M := by
+  -- Restricting scalars preserves the carrier; the corner carrier is the idempotent image
+  -- in the module inflated along compression. Its membership condition is being fixed.
+  exact ⟨x, (IsIdempotentElem.mem_smul_top_iff_smul_eq_self
+    (isIdempotentElem_concatIdempotent P Λ β.degree ν.degree β ν)
+    (S := ℤ)).mpr hx⟩
+
+/-- Including a constructed element recovers the original vector. -/
+@[simp]
+theorem restrictionInclusion_restrictionMk (x : M) (hx) :
+    restrictionInclusion P Λ β ν M (restrictionMk P Λ β ν M x hx) = x := by
+  rfl
+
 /-- The restricted module is exactly the fixed part of the block idempotent.
 The compression regards that idempotent as an element of the total-content algebra. -/
 @[simp]
@@ -83,11 +109,13 @@ theorem exists_restrictionInclusion_eq_iff (x : M) :
   have h := IsIdempotentElem.mem_smul_top_iff_smul_eq_self
     (isIdempotentElem_concatIdempotent P Λ β.degree ν.degree β ν)
     (S := ℤ) (M := M') (x := x)
+  -- The scalar restrictions preserve carriers, so a restricted element is definitionally
+  -- a vector in the idempotent image of M', with the same underlying value.
   constructor
   · rintro ⟨z, rfl⟩
     exact h.mp z.property
   · intro hx
-    exact ⟨⟨x, h.mpr hx⟩, rfl⟩
+    exact ⟨restrictionMk P Λ β ν M x hx, restrictionInclusion_restrictionMk P Λ β ν M x hx⟩
 
 /-- Initial-block scalars act through the existing corner map and total-content compression. -/
 @[simp]
@@ -100,7 +128,10 @@ theorem restrictionInclusion_smul
         (P := P) (n := β.degree + ν.degree) (Λ := Λ) (β + ν)).compressAlgHom k
         (isMulCentral_mkAlgHom_contentIdempotent (β + ν))
         (contentInitialBlockMap P Λ β.degree ν.degree β ν a).val •
-          restrictionInclusion P Λ β ν M x := (rfl)
+          restrictionInclusion P Λ β ν M x := by
+  -- Both restrictScalars actions are defined by applying their ring maps; corner smul
+  -- applies the underlying corner element, and inclusion takes the subtype value.
+  rfl
 
 /-- Restriction acts on a homomorphism by restricting the same underlying additive map. -/
 @[simp]
@@ -110,6 +141,8 @@ theorem restrictionInclusion_map
     (f : M ⟶ N) (x : (restriction P Λ β ν).obj M) :
     restrictionInclusion P Λ β ν N ((restriction P Λ β ν).map f x) =
       f (restrictionInclusion P Λ β ν M x) := by
+  -- Both scalar restrictions preserve underlying maps; only the corner map restricts
+  -- the carrier, so its coercion lemma applies definitionally.
   exact IsIdempotentElem.coe_cornerFunctor_map_hom_apply
     (isIdempotentElem_concatIdempotent P Λ β.degree ν.degree β ν) _ x
 

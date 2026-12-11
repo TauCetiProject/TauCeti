@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Morita.Corner.Basic
-public import Mathlib.Algebra.Category.ModuleCat.ChangeOfRingsExact
+public import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
+public import Mathlib.Algebra.Homology.ShortComplex.ExactFunctor
 
 /-!
 # Exactness of the corner functor
@@ -28,13 +29,6 @@ namespace IsIdempotentElem
 
 variable {A : Type u} [Ring A] {e : A} (he : IsIdempotentElem e)
 
-/-- The corner functor is additive on module homomorphisms. -/
-instance : he.cornerFunctor.{v}.Additive where
-  map_add {_ _ f g} := ModuleCat.hom_ext (LinearMap.ext fun x ↦ Subtype.ext <|
-    (he.coe_cornerFunctor_map_hom_apply (f + g) x).trans
-      ((congrArg₂ (· + ·) (he.coe_cornerFunctor_map_hom_apply f x)
-        (he.coe_cornerFunctor_map_hom_apply g x)).symm))
-
 /-- Taking the piece cut out by an idempotent preserves exact sequences of modules. -/
 theorem cornerFunctor_map_exact (S : ShortComplex (ModuleCat.{v} A)) (hS : S.Exact) :
     (S.map he.cornerFunctor).Exact := by
@@ -50,16 +44,17 @@ theorem cornerFunctor_map_exact (S : ShortComplex (ModuleCat.{v} A)) (hS : S.Exa
     S.f.hom.map_smul, hy]
   exact he.smul_eq_self_of_mem_smul_top x.property
 
+private theorem cornerFunctor_preservesFiniteLimitsAndColimits :
+    Limits.PreservesFiniteLimits he.cornerFunctor.{v} ∧
+      Limits.PreservesFiniteColimits he.cornerFunctor.{v} :=
+  ((Functor.exact_tfae he.cornerFunctor.{v}).out 2 4).mp he.cornerFunctor_map_exact
+
 /-- The corner functor is left exact for every idempotent. -/
-instance : Limits.PreservesFiniteLimits he.cornerFunctor.{v} := by
-  have h := ((Functor.exact_tfae he.cornerFunctor.{v}).out 2 4).mp
-    (he.cornerFunctor_map_exact)
-  exact h.1
+instance : Limits.PreservesFiniteLimits he.cornerFunctor.{v} :=
+  he.cornerFunctor_preservesFiniteLimitsAndColimits.1
 
 /-- The corner functor is right exact for every idempotent. -/
-instance : Limits.PreservesFiniteColimits he.cornerFunctor.{v} := by
-  have h := ((Functor.exact_tfae he.cornerFunctor.{v}).out 2 4).mp
-    (he.cornerFunctor_map_exact)
-  exact h.2
+instance : Limits.PreservesFiniteColimits he.cornerFunctor.{v} :=
+  he.cornerFunctor_preservesFiniteLimitsAndColimits.2
 
 end IsIdempotentElem
