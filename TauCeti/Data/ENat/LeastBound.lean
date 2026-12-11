@@ -24,6 +24,8 @@ recovers the predicate from the invariant.
 
 * `TauCeti.leastENatBound`: the infimum in `ℕ∞` of the natural numbers satisfying a predicate.
 * `TauCeti.leastENatBound_le_iff`: `leastENatBound P ≤ n ↔ ∃ m ≤ n, P m`.
+* `TauCeti.leastENatBound_eq_natCast_iff`: the value is `n` exactly when `n` is the least natural
+  number satisfying the predicate.
 * `TauCeti.leastENatBound_le_iff_of_monotone`: for a monotone predicate,
   `leastENatBound P ≤ n ↔ P n`.
 * `TauCeti.leastENatBound_eq_top_iff`: the value is `⊤` exactly when the predicate never holds.
@@ -77,6 +79,17 @@ theorem leastENatBound_le_iff {n : ℕ} : leastENatBound P ≤ n ↔ ∃ m ≤ n
   · rw [leastENatBound_eq_find h, ENat.natCast_le_natCast] at hle
     exact ⟨_, hle, Nat.find_spec h⟩
   · simp [leastENatBound_eq_top_iff.2 (not_exists.1 h)] at hle
+
+/-- The least bound is the natural number `n` exactly when `n` satisfies the predicate and no
+smaller natural number does. -/
+theorem leastENatBound_eq_natCast_iff {n : ℕ} : leastENatBound P = n ↔ P n ∧ ∀ m < n, ¬P m := by
+  refine ⟨fun h => ?_, fun ⟨hn, hlt⟩ => le_antisymm (leastENatBound_le hn)
+    (le_leastENatBound_iff.2 fun k hk => ?_)⟩
+  · have hge := le_leastENatBound_iff.1 h.ge
+    obtain ⟨m, hmn, hm⟩ := leastENatBound_le_iff.1 h.le
+    obtain rfl : m = n := le_antisymm hmn (by exact_mod_cast hge m hm)
+    exact ⟨hm, fun k hk hPk => (ENat.natCast_lt_natCast.2 hk).not_ge (hge k hPk)⟩
+  · exact_mod_cast not_lt.1 fun hkn => hlt k hkn hk
 
 /-- For a monotone predicate, the least bound is at most `n` exactly when `n` satisfies the
 predicate. -/

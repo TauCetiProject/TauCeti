@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.MarkovChain.CouplingFromThePast.Composition
-public import TauCeti.Data.ENat.LeastBound
 public import Mathlib.Probability.Kernel.Invariance
+import TauCeti.Data.ENat.LeastBound
 import TauCeti.MeasureTheory.MeasurableSpace.LeastENatBound
 import TauCeti.Probability.Kernel.Composition.Power
 import TauCeti.Probability.ProductMeasure
@@ -212,7 +212,7 @@ theorem lt_backwardCoalescenceTime_of_add_lt {s t : ℕ}
 variable (f) in
 /-- On the event `T ≤ t`, the value `F_T x` is `F_t y`. So `F_T x ∈ A` implies `F_t y ∈ A` or
 `t < T`. -/
-private theorem setOf_backwardMap_toNat_mem_subset (A : Set S) (t : ℕ)
+private theorem setOfPred_backwardMap_toNat_mem_subset (A : Set S) (t : ℕ)
     (x y : S) :
     {u | backwardMap f u (backwardCoalescenceTime f u).toNat x ∈ A} ⊆
       {u | backwardMap f u t y ∈ A} ∪ {u | (t : ℕ∞) < backwardCoalescenceTime f u} := by
@@ -320,7 +320,7 @@ theorem hasLaw_backwardMap_backwardCoalescenceTime [Countable S] [MeasurableSing
       ((measurable_pi_apply y).comp (measurable_backwardMap hf t)).comp_aemeasurable hU
     rw [← map_backwardMap_apply hf hindep hlaw hrep t y, Measure.map_apply_of_aemeasurable hFt hA]
     refine (measure_mono (Set.preimage_mono (f := fun ω i => U i ω)
-      (setOf_backwardMap_toNat_mem_subset f A t x y))).trans ?_
+      (setOfPred_backwardMap_toNat_mem_subset f A t x y))).trans ?_
     rw [Set.preimage_union]
     exact measure_union_le _ _
   calc _ = ∫⁻ _, P ((fun ω => backwardMap f (fun i => U i ω)
