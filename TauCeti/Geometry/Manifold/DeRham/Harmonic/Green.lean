@@ -37,13 +37,11 @@ time-dependent vector field.
 `TauCeti.hodgeLaplacianSection` and the codifferential `TauCeti.codifferentialSection` are, the
 Green operator and the primitive selector are `TauCeti.greenOperatorSection` and
 `TauCeti.primitiveSelectorSection`. There `G` commutes with `Δ`, and `Δ G Δ = Δ` and `G Δ G = G`,
-so `G` is the group inverse `Δ^#` of `Δ` (`TauCeti.groupInverse_hodgeLaplacianSection`). This is
-the form in which `G` and `S` enter the calculus of pseudodifferential operators, where `S` has
-order `-1`
+so `G` is the group inverse `Δ^#` of `Δ` (`TauCeti.groupInverse_hodgeLaplacianSection`). In this
+form the complexification `S_ℂ` of `S` is a classical pseudodifferential operator of order `-1`
 (`complexifyLinearMap_primitiveSelectorSection_mem_sectionClassicalPseudodifferentialOperators`
 in the namespace `TauCeti`, in
-`TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Elliptic.DeRham.Hodge`): that is the
-source of the Sobolev estimates of `S` which Moser's argument for smooth families needs.
+`TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Elliptic.DeRham.Hodge`).
 
 ## Main definitions
 
@@ -389,21 +387,20 @@ theorem ofContMDiffSection_primitiveSelectorSection
       primitiveSelector o hkl hkl' (SmoothBundleForm.ofContMDiffSection s) := by
   simp [primitiveSelectorSection, primitiveSelector_apply]
 
-/-- **The Green operator commutes with the Hodge Laplacian** on sections: both `Δ G` and `G Δ` are
-`1 - H`. -/
+/-- **The Green operator commutes with the Hodge Laplacian** on sections. -/
 theorem commute_hodgeLaplacianSection_greenOperatorSection :
     Commute (hodgeLaplacianSection o hkl') (greenOperatorSection o hkl hkl') :=
   LinearMap.ext fun s ↦ SmoothBundleForm.ofContMDiffSection_injective <| by
     simp [ofContMDiffSection_hodgeLaplacianSection, greenOperator_hodgeLaplacian]
 
-/-- **`Δ G Δ = Δ`** on sections, since `Δ` kills the harmonic projection. -/
+/-- **`Δ G Δ = Δ`** on sections. -/
 theorem hodgeLaplacianSection_comp_greenOperatorSection_comp_hodgeLaplacianSection :
     hodgeLaplacianSection o hkl' ∘ₗ greenOperatorSection o hkl hkl' ∘ₗ
       hodgeLaplacianSection o hkl' = hodgeLaplacianSection o hkl' :=
   LinearMap.ext fun s ↦ SmoothBundleForm.ofContMDiffSection_injective <| by
     simp [ofContMDiffSection_hodgeLaplacianSection, hodgeLaplacian_harmonicProjection]
 
-/-- **`G Δ G = G`** on sections, since `G` kills the harmonic projection. -/
+/-- **`G Δ G = G`** on sections. -/
 theorem greenOperatorSection_comp_hodgeLaplacianSection_comp_greenOperatorSection :
     greenOperatorSection o hkl hkl' ∘ₗ hodgeLaplacianSection o hkl' ∘ₗ
       greenOperatorSection o hkl hkl' = greenOperatorSection o hkl hkl' :=
@@ -411,7 +408,7 @@ theorem greenOperatorSection_comp_hodgeLaplacianSection_comp_greenOperatorSectio
     simp [ofContMDiffSection_hodgeLaplacianSection]
 
 /-- The range and the kernel of the Hodge Laplacian on the smooth sections of `Λᵏ⁺¹ T*M` are
-complementary, as the Green operator shows. -/
+complementary. -/
 theorem isCompl_range_ker_hodgeLaplacianSection :
     IsCompl (LinearMap.range (hodgeLaplacianSection o hkl'))
       (LinearMap.ker (hodgeLaplacianSection o hkl')) := by

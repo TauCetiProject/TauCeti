@@ -246,8 +246,7 @@ section Recognition
 variable {g : M →ₗ[R] M}
 
 /-- **Range and kernel are complementary** as soon as some `g` commuting with `f` satisfies
-`f g f = f`: every `x` is `f (g x) + (x - f (g x))`, with `f (x - f (g x)) = f x - f (g (f x)) = 0`,
-and an element `f y` of the range killed by `f` is `f (g (f y)) = g (f (f y)) = 0`. -/
+`f g f = f`. -/
 theorem isCompl_range_ker_of_commute (hfg : Commute f g) (hfgf : f ∘ₗ g ∘ₗ f = f) :
     IsCompl (range f) (ker f) := by
   have hfgf' (x : M) : f (g (f x)) = f x := LinearMap.congr_fun hfgf x

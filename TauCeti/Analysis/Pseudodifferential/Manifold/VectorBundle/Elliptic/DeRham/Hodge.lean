@@ -117,8 +117,7 @@ of order `-2`, hence so is `G_ℂ`
 in the namespace `TauCeti`), and composing with the codifferential, of order `1`, the
 complexified primitive selector `S_ℂ = d*_ℂ G_ℂ` (`TauCeti.primitiveSelectorSection`) has order `-1`
 (`complexifyLinearMap_primitiveSelectorSection_mem_sectionClassicalPseudodifferentialOperators`, in
-the namespace `TauCeti`). So `S` gains one derivative in the Sobolev scales of the form bundles, the
-input to the estimates that make the primitives chosen by `S` depend smoothly on a parameter.
+the namespace `TauCeti`).
 
 ## Main results
 
@@ -857,15 +856,6 @@ section Green
 variable [MeasurableSpace M] [BorelSpace M] [SecondCountableTopology M]
   (hkl : k + 1 + 1 + l = m) (hkl' : k + 1 + (l + 1) = m)
 
-/-- The complexified Green operator commutes with the complexified Hodge Laplacian. -/
-private theorem commute_complexifyLinearMap_hodgeLaplacianSection_greenOperatorSection :
-    Commute (complexifyLinearMap (hodgeLaplacianSection o hkl'))
-      (complexifyLinearMap (greenOperatorSection o hkl hkl')) := by
-  rw [commute_iff_eq, Module.End.mul_eq_comp, Module.End.mul_eq_comp,
-    ← complexifyLinearMap_comp, ← complexifyLinearMap_comp,
-    ← Module.End.mul_eq_comp, ← Module.End.mul_eq_comp,
-    (commute_hodgeLaplacianSection_greenOperatorSection o hkl hkl').eq]
-
 /-- `Δ_ℂ G_ℂ Δ_ℂ = Δ_ℂ` for the complexified Green operator. -/
 private theorem complexifyLinearMap_hodgeLaplacianSection_comp_greenOperatorSection_comp :
     complexifyLinearMap (hodgeLaplacianSection o hkl') ∘ₗ
@@ -876,14 +866,13 @@ private theorem complexifyLinearMap_hodgeLaplacianSection_comp_greenOperatorSect
     hodgeLaplacianSection_comp_greenOperatorSection_comp_hodgeLaplacianSection]
 
 /-- The range and the kernel of the complexified Hodge Laplacian on `ℂ ⊗ Λᵏ⁺¹ T*M` are
-complementary, in an intermediate degree `0 < k + 1 < m`: the complexified Green operator commutes
-with `Δ_ℂ` and satisfies `Δ_ℂ G_ℂ Δ_ℂ = Δ_ℂ`. -/
+complementary, in an intermediate degree `0 < k + 1 < m`. -/
 theorem isCompl_range_ker_complexifyLinearMap_hodgeLaplacianSection :
     IsCompl (LinearMap.range (complexifyLinearMap (hodgeLaplacianSection o hkl')))
       (LinearMap.ker (complexifyLinearMap (hodgeLaplacianSection o hkl'))) := by
   have hkl : k + 1 + 1 + l = m := by omega
   exact LinearMap.isCompl_range_ker_of_commute
-    (commute_complexifyLinearMap_hodgeLaplacianSection_greenOperatorSection o hkl hkl')
+    (commute_hodgeLaplacianSection_greenOperatorSection o hkl hkl').complexifyLinearMap
     (complexifyLinearMap_hodgeLaplacianSection_comp_greenOperatorSection_comp o hkl hkl')
 
 /-- **The complexified Green operator is the group inverse of the complexified Hodge Laplacian.**
@@ -898,7 +887,7 @@ theorem groupInverse_complexifyLinearMap_hodgeLaplacianSection
     (complexifyLinearMap (hodgeLaplacianSection o hkl')).groupInverse h =
       complexifyLinearMap (greenOperatorSection o hkl hkl') := by
   refine LinearMap.groupInverse_eq_of_commute h
-    (commute_complexifyLinearMap_hodgeLaplacianSection_greenOperatorSection o hkl hkl')
+    (commute_hodgeLaplacianSection_greenOperatorSection o hkl hkl').complexifyLinearMap
     (complexifyLinearMap_hodgeLaplacianSection_comp_greenOperatorSection_comp o hkl hkl') ?_
   rw [← complexifyLinearMap_comp, ← complexifyLinearMap_comp,
     greenOperatorSection_comp_hodgeLaplacianSection_comp_greenOperatorSection]
@@ -906,8 +895,7 @@ theorem groupInverse_complexifyLinearMap_hodgeLaplacianSection
 /-- **The complexified Green operator is pseudodifferential of order `-2`.** On a compact oriented
 Riemannian manifold of positive dimension `m`, in a degree `k + 1` with `0 < k + 1 < m`, the
 complexification of the Green operator of smooth `(k + 1)`-forms is a classical
-pseudodifferential operator of order `-2` on the sections of `ℂ ⊗ Λᵏ⁺¹ T*M`, as the group inverse
-of the complexified Hodge Laplacian, which is elliptic of order `2`. -/
+pseudodifferential operator of order `-2` on the sections of `ℂ ⊗ Λᵏ⁺¹ T*M`. -/
 theorem complexifyLinearMap_greenOperatorSection_mem_sectionClassicalPseudodifferentialOperators
     [NeZero n] :
     complexifyLinearMap (greenOperatorSection o hkl hkl') ∈
@@ -936,8 +924,7 @@ theorem complexifyLinearMap_greenOperatorSection_mem_sectionClassicalPseudodiffe
 oriented Riemannian manifold of positive dimension `m`, in a degree `k + 1` with `0 < k + 1 < m`,
 the complexification of the primitive selector `S = d* ∘ G` from smooth `(k + 1)`-forms to
 `k`-forms is a classical pseudodifferential operator of order `-1`, from the sections of
-`ℂ ⊗ Λᵏ⁺¹ T*M` to those of `ℂ ⊗ Λᵏ T*M`: the codifferential has order `1` and the Green operator
-order `-2`. -/
+`ℂ ⊗ Λᵏ⁺¹ T*M` to those of `ℂ ⊗ Λᵏ T*M`. -/
 theorem
   complexifyLinearMap_primitiveSelectorSection_mem_sectionClassicalPseudodifferentialOperators
     [NeZero n] :
