@@ -176,20 +176,8 @@ theorem IsTopologicallyEssSurj.comp [IsGroupoid E] [TauCeti.IsTopologicalGroupoi
   refine ⟨fun z' ↦ c₁ (c₂ z'),
     fun z' ↦ if h : (u z').right = (α₂ z').left then (u z').comp (α₂ z') h else α₂ z',
     hc₁.comp hc₂, ?_, ?_⟩
-  · -- On the neighbourhood `K` of `z` where the two arrows are composable, the chosen arrow is
-    -- their composite, which depends continuously on `z'` because composition is continuous.
-    let K : Set E := {z' | (u z').right = (α₂ z').left}
-    have hz : (u z).right = (α₂ z).left := hK.self_of_nhds
-    have hu' : Tendsto (fun z' : K ↦ u z') (𝓝 ⟨z, hz⟩) (𝓝 (u z)) :=
-      hu.tendsto.comp continuousAt_subtypeVal
-    have hα₂' : Tendsto (fun z' : K ↦ α₂ z') (𝓝 ⟨z, hz⟩) (𝓝 (α₂ z)) :=
-      hα₂.tendsto.comp continuousAt_subtypeVal
-    rw [ContinuousAt, ← nhdsWithin_eq_nhds.2 hK, tendsto_nhdsWithin_iff_subtype hz,
-      dite_eq_left_of_eq_true (eq_true hz)]
-    convert hu'.totalComp hα₂' (fun z' ↦ z'.property) hz using 1
-    funext z'
-    have hz' : (u z').right = (α₂ z').left := z'.property
-    exact dite_eq_left_of_eq_true (eq_true hz')
+  · -- Near `z` the chosen arrow is the composite, continuous because composition is.
+    exact hu.dite_totalComp hα₂ hK
   · filter_upwards [hK, h₁', h₂] with z' hz' h₁z' h₂z'
     rw [dite_eq_left_of_eq_true (eq_true hz'), Quiver.Total.comp_left, Quiver.Total.comp_right,
       Prefunctor.mapTotal_left, h₁z'.1, h₂z'.2, Functor.toPrefunctor_obj, Functor.comp_obj]

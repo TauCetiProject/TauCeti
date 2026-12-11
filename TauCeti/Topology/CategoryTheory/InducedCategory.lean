@@ -306,9 +306,13 @@ theorem isTopologicallyFull_inducedFunctor (hf : Continuous f) :
     (inducedFunctor f).IsTopologicallyFull where
   full := inferInstance
   continuous_obj := hf
-  isInducing := (⟨rfl⟩ : IsInducing (Subtype.val :
-    (fun a : Quiver.Total D ↦ (a.left, a.right)).Pullback (Prod.map f f) → _)).comp
-      (totalHomeomorph f).isInducing
+  isInducing := by
+    -- Followed by the subtype inclusion, `totalHomeomorph f` is `a ↦ (F a, a.left, a.right)`.
+    have h := (IsEmbedding.subtypeVal : IsEmbedding (Subtype.val :
+      (fun a : Quiver.Total D ↦ (a.left, a.right)).Pullback (Prod.map f f) → _)).isInducing.comp
+        (totalHomeomorph f).isInducing
+    simp only [Function.comp_def, totalHomeomorph_apply] at h
+    exact h
 
 variable {f}
 

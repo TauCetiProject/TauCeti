@@ -69,8 +69,8 @@ topological essential equivalences to the same groupoid `G ⋉ M`. A refinement 
 the pullback of its presentation along a local homeomorphism `φ : Y → X` such that every orbit
 still meets the image of `σ ∘ φ`, is also a topological essential equivalence onto it (in the
 namespace `CategoryTheory.InducedCategory`,
-`isTopologicalEssentialEquivalence_inducedFunctor_of_isLocalHomeomorph_of_smul`), so the
-refined presentation maps to `G ⋉ M` by a topological essential equivalence as well
+`isTopologicalEssentialEquivalence_inducedFunctor_of_isLocalHomeomorph_smul_of_isLocalHomeomorph`),
+so the refined presentation maps to `G ⋉ M` by a topological essential equivalence as well
 (`CategoryTheory.Functor.IsTopologicalEssentialEquivalence.comp`).
 
 ## Main results
@@ -89,9 +89,10 @@ refined presentation maps to `G ⋉ M` by a topological essential equivalence as
 * `isTopologicalEssentialEquivalence_inducedFunctor_of_isLocalHomeomorph_smul`, in the namespace
   `CategoryTheory.InducedCategory`: then the pullback is topologically essentially equivalent to
   `G ⋉ M`.
-* `isTopologicalEssentialEquivalence_inducedFunctor_of_isLocalHomeomorph_of_smul`, in the
-  namespace `CategoryTheory.InducedCategory`: refining the slices along a local homeomorphism whose
-  image still meets every orbit gives a topological essential equivalence of presentations.
+* `isTopologicalEssentialEquivalence_inducedFunctor_of_isLocalHomeomorph_smul_of_isLocalHomeomorph`,
+  in the namespace `CategoryTheory.InducedCategory`: refining the slices along a local
+  homeomorphism whose image still meets every orbit gives a topological essential equivalence of
+  presentations.
 
 ## References
 
@@ -368,7 +369,8 @@ let `φ : Y → X` be a local homeomorphism such that every orbit meets the imag
 pullback along `φ` of the presentation of `M ⧸ G` by `σ` maps to it by a topological essential
 equivalence. For instance `φ` can be the inclusion of a subfamily of the slices that still meets
 every orbit, or the disjoint union of an open cover of the slices. -/
-theorem isTopologicalEssentialEquivalence_inducedFunctor_of_isLocalHomeomorph_of_smul
+theorem
+    isTopologicalEssentialEquivalence_inducedFunctor_of_isLocalHomeomorph_smul_of_isLocalHomeomorph
     [IsTopologicalGroup G] [ContinuousSMul G M] {Y : Type*} [TopologicalSpace Y]
     (hΦ : IsLocalHomeomorph fun p : G × X ↦ p.1 • σ p.2) {φ : Y → X} (hφ : IsLocalHomeomorph φ)
     (hsurj : ∀ y : M, ∃ g : G, ∃ z : Y, g • σ (φ z) = y) :
