@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.Localization.Away.Basic
 public import TauCeti.Algebra.MonoidAlgebra.Units
 
 import TauCeti.Algebra.MonoidAlgebra.Basic
+import TauCeti.Algebra.MonoidAlgebra.Localization
 
 /-!
 # Localized torus mutation
@@ -153,19 +154,11 @@ private theorem torusMutationHom_exchangeUnit_zpow (w : L →+ ℤ) (hv : w v = 
     (congrArg (fun u : Tˣ ↦ u ^ n) (torusMutationHom_unit w hv))
   exact congrArg Units.val h
 
-private theorem torusMutationAlgHom_ext {B : Type*} [Semiring B] [Algebra R B]
-    (v : L) [IsLocalization.Away (torusExchangeFactor R v) S]
-    {f g : S →ₐ[R] B}
-    (h : ∀ a : L, f (algebraMap R[L] S (single a 1)) = g (algebraMap R[L] S (single a 1))) :
-    f = g :=
-  IsLocalization.algHom_ext (Submonoid.powers (torusExchangeFactor R v))
-    (AddMonoidAlgebra.algHom_ext h (Subsingleton.elim _ _))
-
 private theorem torusMutationHom_comp (w w' : L →+ ℤ) (hv : w v = 0) (hv' : w' v = 0) :
     (torusMutationHom (R := R) (S := T) (T := U) w' hv').comp
         (torusMutationHom (R := R) (S := S) w hv) =
       torusMutationHom (R := R) (v := v) (w' + w) (by simp [hv, hv']) := by
-  apply torusMutationAlgHom_ext v
+  apply AddMonoidAlgebra.localization_algHom_ext (Submonoid.powers (torusExchangeFactor R v))
   intro a
   simp only [AlgHom.comp_apply, torusMutationHom_single, map_mul, AddMonoidHom.add_apply,
     zpow_add, Units.val_mul]
@@ -174,7 +167,7 @@ private theorem torusMutationHom_comp (w w' : L →+ ℤ) (hv : w v = 0) (hv' : 
 private theorem torusMutationHom_eq_id {w : L →+ ℤ} (hv : w v = 0) (hw : w = 0) :
     torusMutationHom (R := R) (S := S) (T := S) w hv = AlgHom.id R S := by
   subst w
-  apply torusMutationAlgHom_ext v
+  apply AddMonoidAlgebra.localization_algHom_ext (Submonoid.powers (torusExchangeFactor R v))
   intro a
   simp [torusMutationHom_single]
 
@@ -186,26 +179,52 @@ noncomputable def torusMutationEquiv (w : L →+ ℤ) (hv : w v = 0) : S ≃ₐ[
     (by rw [torusMutationHom_comp]; exact torusMutationHom_eq_id _ (add_neg_cancel w))
     (by rw [torusMutationHom_comp]; exact torusMutationHom_eq_id _ (neg_add_cancel w))
 
+private theorem torusMutationEquiv_toAlgHom (w : L →+ ℤ) (hv : w v = 0) :
+    (torusMutationEquiv (R := R) (S := S) (T := T) w hv).toAlgHom = torusMutationHom w hv := by
+  rw [torusMutationEquiv, AlgEquiv.toAlgHom_ofAlgHom]
+
 /-- The character formula for localized torus mutation. -/
 @[simp]
 theorem torusMutationEquiv_single (w : L →+ ℤ) (hv : w v = 0) (a : L) :
     torusMutationEquiv (R := R) (T := T) w hv (algebraMap R[L] S (single a 1)) =
-      algebraMap R[L] T (single a 1) * (↑(torusExchangeUnit (R := R) (S := T) v ^ w a) : T) :=
-  torusMutationHom_single w hv a
+      algebraMap R[L] T (single a 1) * (↑(torusExchangeUnit (R := R) (S := T) v ^ w a) : T) := by
+  rw [← AlgEquiv.coe_toAlgHom, torusMutationEquiv_toAlgHom, torusMutationHom_single]
 
 /-- Negating the weight gives the inverse on the same pair of localizations. -/
 theorem torusMutationEquiv_symm (w : L →+ ℤ) (hv : w v = 0) :
     (torusMutationEquiv (R := R) (S := S) (T := T) w hv).symm =
-      torusMutationEquiv (R := R) (-w) (v := v) (by simp [hv]) :=
-  AlgEquiv.ext fun _ ↦ rfl
+      torusMutationEquiv (R := R) (-w) (v := v) (by simp [hv]) := by
+  rw [torusMutationEquiv, AlgEquiv.ofAlgHom_symm]
+  apply AlgEquiv.coe_toAlgHom_injective
+  rw [AlgEquiv.toAlgHom_ofAlgHom, torusMutationEquiv_toAlgHom]
 
 variable [IsScalarTower R R[L] U] in
 /-- Composing mutations with the same exchange exponent adds their weights. -/
 theorem torusMutationEquiv_trans (w w' : L →+ ℤ) (hv : w v = 0) (hv' : w' v = 0) :
     (torusMutationEquiv (R := R) (S := S) (T := T) w hv).trans
         (torusMutationEquiv (R := R) (T := U) w' hv') =
-      torusMutationEquiv (R := R) (v := v) (w' + w) (by simp [hv, hv']) :=
-  AlgEquiv.ext fun a ↦ DFunLike.congr_fun (torusMutationHom_comp w w' hv hv') a
+      torusMutationEquiv (R := R) (v := v) (w' + w) (by simp [hv, hv']) := by
+  ext a
+  simp only [AlgEquiv.trans_apply, ← AlgEquiv.coe_toAlgHom, torusMutationEquiv_toAlgHom,
+    ← AlgHom.comp_apply, torusMutationHom_comp]
+
+/-- Zero weight gives the canonical equivalence between the two localizations. -/
+theorem torusMutationEquiv_zero :
+    torusMutationEquiv (R := R) (S := S) (T := T) (v := v) (0 : L →+ ℤ) (by simp) =
+      (IsLocalization.algEquiv (Submonoid.powers (torusExchangeFactor R v)) S T).restrictScalars
+        R := by
+  apply AlgEquiv.coe_toAlgHom_injective
+  apply AddMonoidAlgebra.localization_algHom_ext (Submonoid.powers (torusExchangeFactor R v))
+  intro a
+  simp [torusMutationEquiv_single]
+
+/-- Zero weight acts as the identity on a fixed localization. -/
+@[simp]
+theorem torusMutationEquiv_zero_refl :
+    torusMutationEquiv (R := R) (S := S) (T := S) (v := v) (0 : L →+ ℤ) (by simp) =
+      AlgEquiv.refl := by
+  apply AlgEquiv.coe_toAlgHom_injective
+  rw [torusMutationEquiv_toAlgHom, torusMutationHom_eq_id _ rfl, AlgEquiv.refl_toAlgHom]
 
 variable (R) in
 /-- The negative-exponent localization also inverts the positive-exponent exchange binomial. -/
