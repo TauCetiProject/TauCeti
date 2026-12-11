@@ -899,23 +899,19 @@ theorem clusterMonomials_reindex (s : Seed c row u B)
     (reindex eI eK hr s).clusterMonomials S' =
       s.clusterMonomials (frozenEquiv eI eK hr ⁻¹' S') := by
   ext v
-  simp only [mem_clusterMonomials_iff, mem_chartExponents]
+  simp only [mem_clusterMonomials_iff]
   constructor
   · rintro ⟨t', ht', a', hmut', hfrozen', rfl⟩
     obtain ⟨t, rfl⟩ := (reindex eI eK hr).surjective t'
-    refine ⟨t, (reachable_reindex_iff eI eK hr).mp ht', Finsupp.domLCongr (R := ℤ) eI.symm a',
-      fun k ↦ ?_, fun i hi hS ↦ ?_, by simp only [reindex_monomial]⟩
-    · simpa [hr] using hmut' (eK k)
-    · let j' := frozenEquiv eI eK hr ⟨i, hi⟩
-      simpa [j'] using hfrozen' j'.val j'.property hS
+    obtain ⟨a, rfl⟩ := (Finsupp.domLCongr (R := ℤ) eI).surjective a'
+    refine ⟨t, (reachable_reindex_iff eI eK hr).mp ht', a, fun k ↦ ?_,
+      (domLCongr_mem_chartExponents_iff eI eK hr S').mp hfrozen', ?_⟩
+    · simpa [← hr] using hmut' (eK k)
+    · simp only [reindex_monomial, ← Finsupp.domLCongr_symm, LinearEquiv.symm_apply_apply]
   · rintro ⟨t, ht, a, hmut, hfrozen, rfl⟩
     refine ⟨reindex eI eK hr t, ht.reindex eI eK hr, Finsupp.domLCongr (R := ℤ) eI a,
-      fun k' ↦ ?_, fun i' hi' hS' ↦ ?_, ?_⟩
+      fun k' ↦ ?_, (domLCongr_mem_chartExponents_iff eI eK hr S').mpr hfrozen, ?_⟩
     · simpa [symm_apply_row eI eK hr] using hmut (eK.symm k')
-    · let j := (frozenEquiv eI eK hr).symm ⟨i', hi'⟩
-      have hS : j ∉ frozenEquiv eI eK hr ⁻¹' S' := by
-        simpa only [j, Set.mem_preimage, Equiv.apply_symm_apply] using hS'
-      simpa [j] using hfrozen j.val j.property hS
     · simp only [reindex_monomial, ← Finsupp.domLCongr_symm, LinearEquiv.symm_apply_apply]
 
 /-- Simultaneous relabelling preserves the cluster monomials when the frozen inverse set is

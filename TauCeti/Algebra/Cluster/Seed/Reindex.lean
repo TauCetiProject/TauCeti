@@ -87,6 +87,25 @@ theorem frozenEquiv_frozenEquiv {I'' K'' : Type*} {row'' : K'' ↪ I''}
       frozenEquiv (eI.trans fI) (eK.trans fK) (fun k ↦ by simp [hr, hf]) j :=
   (rfl)
 
+/-- Relabelling an exponent vector pulls back the frozen inverse set of `chartExponents` along
+`frozenEquiv`. -/
+theorem domLCongr_mem_chartExponents_iff (S' : Set {i : I' // i ∉ Set.range row'})
+    {a : I →₀ ℤ} :
+    Finsupp.domLCongr (R := ℤ) eI a ∈ chartExponents row' S' ↔
+      a ∈ chartExponents row (frozenEquiv eI eK hr ⁻¹' S') := by
+  have happ (i : I) : Finsupp.domLCongr (R := ℤ) eI a (eI i) = a i := by
+    rw [Finsupp.domLCongr_apply, Finsupp.domCongr_apply, Finsupp.equivMapDomain_apply,
+      Equiv.symm_apply_apply]
+  rw [mem_chartExponents, mem_chartExponents]
+  constructor
+  · intro h i hi hS
+    rw [← happ]
+    exact h (eI i) (frozenEquiv eI eK hr ⟨i, hi⟩).property hS
+  · intro h i' hi' hS'
+    obtain ⟨i, rfl⟩ := eI.surjective i'
+    rw [happ]
+    exact h i ((apply_mem_range_row_iff eI eK hr i).not.mp hi') hS'
+
 variable {𝕂 R B : Type*} [CommMonoidWithZero 𝕂] [CommSemiring R] [Semiring B] [Algebra R B]
   [Fintype I] [Fintype I'] [DecidableEq I] [DecidableEq I']
   {c : CoefficientSystem 𝕂 R} {u : Rˣ}
