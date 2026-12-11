@@ -53,6 +53,9 @@ The geometric weights `(1 - q) qᵏ` sum to `1` and have mean `q / (1 - q)`, so 
 field they average an affine function `c k + B` of `k` to `c q / (1 - q) + B`. For `‖d‖ > 1` the
 shifted series `∑ₘ C d⁻⁽ᵐ⁺¹⁾` sums to `C / (d - 1)`, the bound behind Tate's limit.
 
+A quadratic exponent outgrows the factorial: `aⁿ γ^{n (n - 1) / 2} / n! → ∞` for `a > 0` and
+`γ > 1` (`TauCeti.tendsto_pow_mul_pow_choose_two_div_factorial_atTop`).
+
 Dirichlet's test `Filter.Tendsto.cauchySeq_series_smul_of_summable_norm_sub` is adapted from the
 lean-DLMF project (<https://github.com/bjbraams/lean-DLMF>), file
 `DLMF/Hypergeometric/AnalyticProperties.lean`, where it is
@@ -509,6 +512,32 @@ theorem hasSum_lambert_div_pow_three {q w : K} (hq : ‖q‖ < 1) (hw : ‖q * w
   · funext k
     ring
   · simp [div_eq_mul_inv]
+
+open Filter Topology in
+/-- For `a > 0` and `γ > 1`, `aⁿ γ^{n (n - 1) / 2} / n! → ∞`: the quadratic exponent outgrows
+the factorial. -/
+theorem tendsto_pow_mul_pow_choose_two_div_factorial_atTop {a γ : ℝ} (ha : 0 < a)
+    (hγ : 1 < γ) :
+    Tendsto (fun n : ℕ => a ^ n * γ ^ n.choose 2 / n.factorial) atTop atTop := by
+  -- The ratio of consecutive terms is `a γⁿ / (n + 1)`.
+  have hstep (n : ℕ) : a ^ (n + 1) * γ ^ (n + 1).choose 2 / (n + 1).factorial =
+      a ^ n * γ ^ n.choose 2 / n.factorial * (a * γ ^ n / (n + 1)) := by
+    rw [Nat.choose_succ_succ', Nat.choose_one_right, pow_add, pow_succ, Nat.factorial_succ,
+      Nat.cast_mul, Nat.cast_succ]
+    field_simp
+    ring
+  have hlim : Tendsto (fun n : ℕ => ((n : ℝ) + 1) / γ ^ n) atTop (𝓝 0) := by
+    simpa only [pow_one, pow_zero, ← add_div, add_zero] using
+      (tendsto_pow_const_div_const_pow_of_one_lt 1 hγ).add
+        (tendsto_pow_const_div_const_pow_of_one_lt 0 hγ)
+  refine tendsto_atTop_of_eventually_geom_le one_lt_two ?_
+    (Eventually.frequently (Eventually.of_forall fun n => by positivity))
+  filter_upwards [hlim.eventually (gt_mem_nhds (half_pos ha))] with n hn
+  rw [hstep, mul_comm 2]
+  refine mul_le_mul_of_nonneg_left ?_ (by positivity)
+  rw [div_lt_iff₀ (by positivity)] at hn
+  rw [le_div_iff₀ (by positivity)]
+  linarith
 
 end TauCeti
 
