@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Cluster.Seed.Classical
+public import TauCeti.Algebra.Cluster.Seed.Expansion
 public import TauCeti.Algebra.MvPolynomial.Laurent.Denominator
 
 import TauCeti.Algebra.Order.Ring.PosPart.Int
@@ -13,12 +14,12 @@ import TauCeti.Algebra.Order.Ring.PosPart.Int
 /-!
 # Denominator vectors of classical cluster seeds
 
-At unit parameter one, the Laurent chart `s.laurentChart` of a seed `s` identifies
-`LaurentRing R I` with the full-inversion chart algebra `s.chartAlgebra Set.univ`
-(`TauCeti.Seed.laurentChartEquiv`). Pulling back `LaurentRing.denominatorVector` and
-`LaurentRing.reducedNumerator` along this isomorphism defines the denominator vector
-`s.denominatorVector` and reduced numerator `s.reducedNumerator` of any element in the initial
-chart algebra.
+At unit parameter one, every element `x` of the full-inversion chart algebra
+`s.chartAlgebra Set.univ` of a seed `s` has a unique Laurent expansion
+`s.laurentChartExpansion Set.univ x` in `LaurentRing R I`. Applying
+`LaurentRing.denominatorVector` and `LaurentRing.reducedNumerator` to this expansion defines the
+denominator vector `s.denominatorVector` and reduced numerator `s.reducedNumerator` of any element
+in the initial chart algebra.
 
 In particular, when `s.state.polynomial k` has degree one and `s.exchangeElement k ≠ 0`, the
 denominator vector of `s.exchangeElement k` at the mutable indices is the standard basis vector
@@ -38,7 +39,7 @@ open AddMonoidAlgebra
 
 namespace TauCeti.Seed
 
-section ChartEquiv
+section ChartExpansion
 
 variable {𝕂 R I K B C : Type*} [CommMonoidWithZero 𝕂] [CommSemiring R] [Fintype I]
   [DecidableEq I] {c : CoefficientSystem 𝕂 R} {row : K ↪ I} [Semiring B] [Algebra R B]
@@ -47,22 +48,24 @@ variable {𝕂 R I K B C : Type*} [CommMonoidWithZero 𝕂] [CommSemiring R] [Fi
 /-- The denominator vector of an element of the full-inversion chart algebra of a seed at unit
 parameter one. -/
 def denominatorVector (s : Seed c row 1 B) (x : s.chartAlgebra Set.univ) : I →₀ ℤ :=
-  LaurentRing.denominatorVector (s.laurentChartEquiv.symm x)
+  LaurentRing.denominatorVector (s.laurentChartExpansion Set.univ x)
 
 /-- The reduced polynomial numerator of an element of the full-inversion chart algebra of a seed
 at unit parameter one. -/
 def reducedNumerator (s : Seed c row 1 B) (x : s.chartAlgebra Set.univ) : MvPolynomial I R :=
-  LaurentRing.reducedNumerator (s.laurentChartEquiv.symm x)
+  LaurentRing.reducedNumerator (s.laurentChartExpansion Set.univ x)
 
 @[simp]
-theorem denominatorVector_laurentChart (s : Seed c row 1 B) (p : LaurentRing R I) :
-    s.denominatorVector (s.laurentChartEquiv p) = LaurentRing.denominatorVector p := by
-  rw [denominatorVector, AlgEquiv.symm_apply_apply]
+theorem denominatorVector_laurentChart (s : Seed c row 1 B) {p : LaurentRing R I}
+    (hp : s.laurentChart p ∈ s.chartAlgebra Set.univ) :
+    s.denominatorVector ⟨s.laurentChart p, hp⟩ = LaurentRing.denominatorVector p := by
+  rw [denominatorVector, laurentChartExpansion_laurentChart]
 
 @[simp]
-theorem reducedNumerator_laurentChart (s : Seed c row 1 B) (p : LaurentRing R I) :
-    s.reducedNumerator (s.laurentChartEquiv p) = LaurentRing.reducedNumerator p := by
-  rw [reducedNumerator, AlgEquiv.symm_apply_apply]
+theorem reducedNumerator_laurentChart (s : Seed c row 1 B) {p : LaurentRing R I}
+    (hp : s.laurentChart p ∈ s.chartAlgebra Set.univ) :
+    s.reducedNumerator ⟨s.laurentChart p, hp⟩ = LaurentRing.reducedNumerator p := by
+  rw [reducedNumerator, laurentChartExpansion_laurentChart]
 
 @[simp]
 theorem denominatorVector_zero (s : Seed c row 1 B) :
@@ -74,23 +77,14 @@ theorem denominatorVector_coordinate [Nontrivial R] (s : Seed c row 1 B) (i : I)
     s.denominatorVector
         ⟨s.chart.monomial (Finsupp.single i 1), s.coordinate_mem_chartAlgebra Set.univ i⟩ =
       -Finsupp.single i 1 := by
-  rw [denominatorVector, (s.laurentChartEquiv_symm_eq_iff).mpr (s.laurentChart_X i),
-    LaurentRing.denominatorVector_X]
+  rw [denominatorVector, laurentChartExpansion_coordinate, LaurentRing.denominatorVector_X]
 
 /-- Transporting a seed along an injective ambient algebra map preserves denominator vectors. -/
 theorem denominatorVector_map (s : Seed c row 1 B) (f : B →ₐ[R] C)
     (hf : Function.Injective f) (x : s.chartAlgebra Set.univ) :
     (s.map f hf).denominatorVector ⟨f x, s.map_mem_chartAlgebra f hf x.property⟩ =
       s.denominatorVector x := by
-  have heq : (s.map f hf).laurentChartEquiv.symm ⟨f x, s.map_mem_chartAlgebra f hf x.property⟩ =
-      s.laurentChartEquiv.symm x := by
-    rw [laurentChartEquiv_symm_eq_iff]
-    have hcomp : (s.map f hf).laurentChart = f.comp s.laurentChart := by
-      apply LaurentRing.algHom_ext
-      intro i
-      simp
-    simp [hcomp]
-  rw [denominatorVector, denominatorVector, heq]
+  rw [denominatorVector, denominatorVector, laurentChartExpansion_map]
 
 omit [Fintype I] [DecidableEq I] in
 private theorem isUnit_ne_zero_of_add_single_ne_zero {r₀ r₁ : R} {e₀ e₁ : I →₀ ℤ}
@@ -119,7 +113,7 @@ theorem denominatorVector_exchangeElement_apply_row [DecidableEq K] (s : Seed c 
   have hh1 : h1 ≠ 0 := isUnit_ne_zero_of_add_single_ne_zero
     (by dsimp only [h1]; rw [← hdeg]; exact H.isUnit_coeff_degree.map c.toScalar)
     (by rwa [add_comm])
-  rw [denominatorVector, (s.laurentChartEquiv_symm_eq_iff).mpr hp_eq]
+  rw [denominatorVector, (s.laurentChartExpansion_eq_iff Set.univ).mpr hp_eq]
   by_cases he : e0 = e1
   · have hp' : p = single e0 (h0 + h1) := by simp only [p, he, ← single_add]
     have hsum : h0 + h1 ≠ 0 := fun hz ↦ hp0 (by simp [hp', hz])
@@ -147,7 +141,7 @@ theorem denominatorVector_exchangeElement_apply_row [DecidableEq K] (s : Seed c 
         rw [he0, he1]; simp only [posPart_def, negPart_def]; omega
       simp [hmin, hjk]
 
-end ChartEquiv
+end ChartExpansion
 
 section ClassicalExpansion
 
@@ -162,7 +156,7 @@ theorem denominatorVector_classicalLaurentExpansion (s : Seed c row 1 D) {t : Se
     s.denominatorVector
         ⟨t.chart.monomial (Finsupp.single i 1), ht.coordinate_mem_chartAlgebra i⟩ =
       LaurentRing.denominatorVector (s.classicalLaurentExpansion ht i) := by
-  rw [denominatorVector, (s.laurentChartEquiv_symm_eq_iff).mpr
+  rw [denominatorVector, (s.laurentChartExpansion_eq_iff Set.univ).mpr
     (s.laurentChart_classicalLaurentExpansion ht i)]
 
 end ClassicalExpansion

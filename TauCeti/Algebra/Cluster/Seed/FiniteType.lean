@@ -8,13 +8,13 @@ module
 public import TauCeti.Algebra.Cluster.ExchangeMatrix.Diagram.Basic
 public import TauCeti.Algebra.Cluster.Seed.Denominator
 public import TauCeti.Algebra.Cluster.Seed.Normalized
+public import TauCeti.Algebra.LinearRecurrence.Alternating
 
 import Mathlib.Algebra.Ring.Hom.InjSurj
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.Ring
 import TauCeti.Algebra.Cluster.ExchangeMatrix.RankTwo.Basic
-import TauCeti.Algebra.LinearRecurrence.Monotone
 import TauCeti.Logic.Equiv.Sum
 
 /-!
@@ -33,7 +33,6 @@ its entire mutation class.
 
 ## Main results
 
-* `TauCeti.Seed.rankTwoDenom`: the alternating rank-two denominator recurrence.
 * `TauCeti.Seed.denominatorVector_and_isUnit_constantCoeff_of_rankTwoRecurrence`: exact
   denominator vectors and unit numerator constant terms for two-variable Laurent recurrences with
   `4 ≤ b * c`.
@@ -58,110 +57,6 @@ noncomputable section
 open AddMonoidAlgebra
 
 namespace TauCeti.Seed
-
-/-! ### Alternating rank-two denominator recurrence -/
-
-section RankTwoRecurrence
-
-/-- The integer recurrence `d_{n+2} = (if Even n then b else c) * d_{n+1} - d_n` governing the
-denominator vectors along alternating mutations in two directions. -/
-def rankTwoDenom (b c x₀ x₁ : ℤ) : ℕ → ℤ
-  | 0 => x₀
-  | 1 => x₁
-  | n + 2 =>
-    (if Even n then b else c) * rankTwoDenom b c x₀ x₁ (n + 1) - rankTwoDenom b c x₀ x₁ n
-
-@[simp]
-theorem rankTwoDenom_zero (b c x₀ x₁ : ℤ) : rankTwoDenom b c x₀ x₁ 0 = x₀ :=
-  (rfl)
-
-@[simp]
-theorem rankTwoDenom_one (b c x₀ x₁ : ℤ) : rankTwoDenom b c x₀ x₁ 1 = x₁ :=
-  (rfl)
-
-@[simp]
-theorem rankTwoDenom_add_two (b c x₀ x₁ : ℤ) (n : ℕ) :
-    rankTwoDenom b c x₀ x₁ (n + 2) =
-      (if Even n then b else c) * rankTwoDenom b c x₀ x₁ (n + 1) - rankTwoDenom b c x₀ x₁ n :=
-  (rfl)
-
-/-- Stepping by four turns the alternating recurrence into a constant-coefficient linear
-recurrence with multiplier `b * c - 2`. -/
-theorem rankTwoDenom_add_four (b c x₀ x₁ : ℤ) (n : ℕ) :
-    rankTwoDenom b c x₀ x₁ (n + 4) =
-      (b * c - 2) * rankTwoDenom b c x₀ x₁ (n + 2) - rankTwoDenom b c x₀ x₁ n := by
-  by_cases h : Even n <;> simp [rankTwoDenom_add_two, Nat.even_add_one, h] <;> ring
-
-private theorem rankTwoDenom_even_step (b c x₀ x₁ : ℤ) (m : ℕ) :
-    rankTwoDenom b c x₀ x₁ (2 * (m + 2)) =
-      (b * c - 2) * rankTwoDenom b c x₀ x₁ (2 * (m + 1)) - rankTwoDenom b c x₀ x₁ (2 * m) :=
-  rankTwoDenom_add_four b c x₀ x₁ (2 * m)
-
-private theorem rankTwoDenom_odd_step (b c x₀ x₁ : ℤ) (m : ℕ) :
-    rankTwoDenom b c x₀ x₁ (2 * (m + 2) + 1) =
-      (b * c - 2) * rankTwoDenom b c x₀ x₁ (2 * (m + 1) + 1) -
-        rankTwoDenom b c x₀ x₁ (2 * m + 1) :=
-  rankTwoDenom_add_four b c x₀ x₁ (2 * m + 1)
-
-/-- When `1 ≤ c` and `4 ≤ b * c`, the first coordinate of the rank-two denominator
-recurrence stays strictly positive. -/
-theorem rankTwoDenom_first_pos {b c : ℤ} (hc : 1 ≤ c) (hbc : 4 ≤ b * c) (n : ℕ) :
-    0 < rankTwoDenom b c 1 c n := by
-  have _hb : 1 ≤ b := by nlinarith
-  have h2 : rankTwoDenom b c 1 c 2 = b * c - 1 := by
-    simp [rankTwoDenom]
-  have h3 : rankTwoDenom b c 1 c 3 = c * (b * c - 1) - c := by
-    simp [rankTwoDenom, Nat.not_even_one]
-  have heven : ∀ m, 0 ≤ rankTwoDenom b c 1 c (2 * m) ∧
-      rankTwoDenom b c 1 c (2 * m) ≤ rankTwoDenom b c 1 c (2 * (m + 1)) :=
-    nonneg_and_le_succ_of_linearRec₂ (by omega) zero_le_one
-      (by simp only [mul_zero, mul_one, rankTwoDenom_zero, h2]; nlinarith)
-      (rankTwoDenom_even_step b c 1 c)
-  have hodd : ∀ m, 0 ≤ rankTwoDenom b c 1 c (2 * m + 1) ∧
-      rankTwoDenom b c 1 c (2 * m + 1) ≤ rankTwoDenom b c 1 c (2 * (m + 1) + 1) :=
-    nonneg_and_le_succ_of_linearRec₂ (by omega) (by simp; omega)
-      (by simp only [mul_zero, zero_add, mul_one, rankTwoDenom_one, h3]; nlinarith)
-      (rankTwoDenom_odd_step b c 1 c)
-  rcases Nat.even_or_odd' n with ⟨m, rfl | rfl⟩
-  · induction m with
-    | zero => simp
-    | succ m ih => exact ih.trans_le (heven m).2
-  · induction m with
-    | zero => simp; omega
-    | succ m ih => exact ih.trans_le (hodd m).2
-
-/-- When `1 ≤ b` and `4 ≤ b * c`, the second coordinate of the rank-two denominator
-recurrence stays nonnegative. -/
-theorem rankTwoDenom_second_nonneg {b c : ℤ} (hb : 1 ≤ b) (hbc : 4 ≤ b * c)
-    (n : ℕ) : 0 ≤ rankTwoDenom b c 0 1 n := by
-  have h2 : rankTwoDenom b c 0 1 2 = b := by
-    simp [rankTwoDenom]
-  have h3 : rankTwoDenom b c 0 1 3 = c * b - 1 := by
-    simp [rankTwoDenom, Nat.not_even_one]
-  rcases Nat.even_or_odd' n with ⟨m, rfl | rfl⟩
-  · exact (nonneg_and_le_succ_of_linearRec₂ (f := fun m ↦ rankTwoDenom b c 0 1 (2 * m))
-      (k := b * c - 2) (by omega) (by simp)
-      (by simp only [mul_zero, mul_one, rankTwoDenom_zero, h2]; omega)
-      (rankTwoDenom_even_step b c 0 1) m).1
-  · exact (nonneg_and_lt_succ_of_linearRec₂ (f := fun m ↦ rankTwoDenom b c 0 1 (2 * m + 1))
-      (k := b * c - 2) (by omega) (by simp)
-      (by simp only [mul_zero, zero_add, mul_one, rankTwoDenom_one, h3]; linarith)
-      (rankTwoDenom_odd_step b c 0 1) m).1
-
-/-- When `4 ≤ b * c`, the odd subsequence of the second denominator coordinate is strictly
-increasing. -/
-theorem strictMono_rankTwoDenom_second_odd {b c : ℤ} (hbc : 4 ≤ b * c) :
-    StrictMono fun m ↦ rankTwoDenom b c 0 1 (2 * m + 1) := by
-  have h3 : rankTwoDenom b c 0 1 3 = c * b - 1 := by
-    simp [rankTwoDenom, Nat.not_even_one]
-  have hstep := nonneg_and_lt_succ_of_linearRec₂
-    (f := fun m ↦ rankTwoDenom b c 0 1 (2 * m + 1))
-    (k := b * c - 2) (by omega) (by simp)
-    (by simp only [mul_zero, zero_add, mul_one, rankTwoDenom_one, h3]; linarith)
-    (rankTwoDenom_odd_step b c 0 1)
-  exact strictMono_nat_of_lt_succ fun m ↦ (hstep m).2
-
-end RankTwoRecurrence
 
 /-! ### Two-variable Laurent recurrence -/
 
@@ -708,38 +603,6 @@ private theorem altCoord_exchange_eq (t : Seed c row 1 F) {i j : K} (hij : i ≠
   rw [hmon_a0, hmon e₀ he0_ij.1 he0_ij.2, hmon a₁ ha1_ij.1 ha1_ij.2, ← smul_mul_assoc,
     ← Seed.laurentChart_single, ← Seed.laurentChart_single]
 
-private theorem rename_sumAlgEquiv_single_zero {R I : Type*} [CommRing R] [Nontrivial R]
-    [DecidableEq I] {a b : I} (hab : a ≠ b) (v : I →₀ ℤ) (r : Rˣ)
-    (ha : v a = 0) (hb : v b = 0) :
-    ∃ u : (LaurentRing R {l : I // l ≠ a ∧ l ≠ b})ˣ,
-      ((LaurentRing.renameEquiv R (Equiv.finTwoSumSubtypeNe hab)).trans
-          (LaurentRing.sumAlgEquiv R (Fin 2) {l : I // l ≠ a ∧ l ≠ b}))
-        (single v (r : R)) =
-      (u : LaurentRing R {l : I // l ≠ a ∧ l ≠ b}) • 1 := by
-  classical
-  let e := Equiv.finTwoSumSubtypeNe hab
-  let J' := {l : I // l ≠ a ∧ l ≠ b}
-  let p := Finsupp.sumFinsuppAddEquivProdFinsupp (v.mapDomain e)
-  have hp1 : p.1 = 0 := by
-    ext k
-    rw [Finsupp.fst_sumFinsuppAddEquivProdFinsupp, Finsupp.zero_apply]
-    fin_cases k
-    · dsimp only [Fin.zero_eta, Fin.isValue]
-      rw [← Equiv.finTwoSumSubtypeNe_apply_left hab,
-        Finsupp.mapDomain_apply_of_injective e.injective, ha]
-    · dsimp only [Fin.mk_one, Fin.isValue]
-      rw [← Equiv.finTwoSumSubtypeNe_apply_right hab,
-        Finsupp.mapDomain_apply_of_injective e.injective, hb]
-  have hu : IsUnit (single p.2 (r : R) : LaurentRing R J') :=
-    (AddMonoidAlgebra.isUnit_single_iff p.2 (r : R)).mpr
-      ⟨⟨⟨p.2, -p.2, add_neg_cancel _, neg_add_cancel _⟩, rfl⟩, r.isUnit⟩
-  refine ⟨hu.unit, ?_⟩
-  simp only [AlgEquiv.trans_apply, LaurentRing.renameEquiv_apply, LaurentRing.rename_single,
-    LaurentRing.sumAlgEquiv_single, IsUnit.unit_spec]
-  have hfst : (Finsupp.sumFinsuppAddEquivProdFinsupp (v.mapDomain e)).1 = 0 := hp1
-  have h1 : (1 : LaurentRing (LaurentRing R J') (Fin 2)) = single 0 1 := one_def
-  rw [hfst, h1, smul_single, smul_eq_mul, mul_one]
-
 private theorem rankTwo_laurent_rec (t : Seed c row 1 F) {i j : K} (hij : i ≠ j)
     (hdi : (t.state.polynomial i).degree = 1) (hdj : (t.state.polynomial j).degree = 1)
     {b cVal : ℕ} (hb : 1 ≤ b) (hc : 1 ≤ cVal)
@@ -759,8 +622,24 @@ private theorem rankTwo_laurent_rec (t : Seed c row 1 F) {i j : K} (hij : i ≠ 
     (LaurentRing.sumAlgEquiv R (Fin 2) {l : I // l ≠ row i ∧ l ≠ row j})
   obtain ⟨e₀, e₁, h₀, h₁, he0i, he0j, he1i, he1j, hm⟩ :=
     altCoord_exchange_eq t hij hdi hdj hb hc hpos hneg m
-  obtain ⟨u, hu⟩ := rename_sumAlgEquiv_single_zero (row.injective.ne hij) e₀ h₀ he0i he0j
-  obtain ⟨v, hv⟩ := rename_sumAlgEquiv_single_zero (row.injective.ne hij) e₁ h₁ he1i he1j
+  -- A monomial free of the two exchanged variables regroups to a unit constant.
+  have hconst (w : I →₀ ℤ) (r : Rˣ) (hwi : w (row i) = 0) (hwj : w (row j) = 0) :
+      ∃ u : (LaurentRing R {l : I // l ≠ row i ∧ l ≠ row j})ˣ,
+        φ (single w (r : R)) = (u : LaurentRing R {l : I // l ≠ row i ∧ l ≠ row j}) • 1 := by
+    have hw : ∀ k : Fin 2,
+        (w.mapDomain (Equiv.finTwoSumSubtypeNe (row.injective.ne hij))) (Sum.inl k) = 0 := by
+      refine Fin.forall_fin_two.mpr ⟨?_, ?_⟩
+      · rw [← Equiv.finTwoSumSubtypeNe_apply_left (row.injective.ne hij),
+          Finsupp.mapDomain_apply_of_injective (Equiv.injective _), hwi]
+      · rw [← Equiv.finTwoSumSubtypeNe_apply_right (row.injective.ne hij),
+          Finsupp.mapDomain_apply_of_injective (Equiv.injective _), hwj]
+    dsimp only [φ]
+    rw [AlgEquiv.trans_apply, LaurentRing.renameEquiv_apply, LaurentRing.rename_single,
+      LaurentRing.sumAlgEquiv_single_of_forall_inl_eq_zero hw, Algebra.algebraMap_eq_smul_one]
+    exact ⟨((AddMonoidAlgebra.isUnit_single_iff _ (r : R)).mpr
+      ⟨⟨toAddUnits _, rfl⟩, r.isUnit⟩).unit, rfl⟩
+  obtain ⟨u, hu⟩ := hconst e₀ h₀ he0i he0j
+  obtain ⟨v, hv⟩ := hconst e₁ h₁ he1i he1j
   refine ⟨u, v, ?_⟩
   have hpull : φ.symm (X m) * φ.symm (X (m + 2)) =
       single e₀ (h₀ : R) * φ.symm (X (m + 1)) ^ (if Even m then b else cVal) +
