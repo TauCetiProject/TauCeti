@@ -8,7 +8,6 @@ module
 public import Mathlib.Algebra.Star.MonoidHom
 public import Mathlib.Algebra.Star.Orthogonal
 import TauCeti.Algebra.Group.Idempotent
-import TauCeti.Algebra.Star.Orthogonal
 
 /-!
 # Restricting star multiplicative equivalences to projections
@@ -22,8 +21,11 @@ public section
 
 namespace TauCeti
 
-variable {F A B : Type*} [Mul A] [Star A] [Mul B] [Star B]
-  [EquivLike F A B] [MulEquivClass F A B] [StarHomClass F A B]
+variable {A B C : Type*} [Mul A] [Star A] [Mul B] [Star B] [Mul C] [Star C]
+
+section EquivLike
+
+variable {F : Type*} [EquivLike F A B] [MulEquivClass F A B] [StarHomClass F A B]
 
 /-- Restrict a star multiplicative equivalence to the star projections. -/
 def starProjectionCongr (e : F) :
@@ -39,13 +41,7 @@ theorem starProjectionCongr_apply (e : F) (p : {p : A // IsStarProjection p}) :
     (starProjectionCongr e p).val = e p.val := by
   simp [starProjectionCongr]
 
-end TauCeti
-
-open TauCeti
-
-namespace StarMulEquiv
-
-variable {A B C : Type*} [Mul A] [Star A] [Mul B] [Star B] [Mul C] [Star C]
+end EquivLike
 
 /-- Restricting the identity gives the identity on projections. -/
 @[simp]
@@ -81,28 +77,7 @@ def starProjectionCongrUnop (e : A ≃⋆* Bᵐᵒᵖ) :
 /-- The restricted anti-isomorphism acts by applying the equivalence and removing the opposite. -/
 @[simp]
 theorem starProjectionCongrUnop_apply (e : A ≃⋆* Bᵐᵒᵖ) (p : {p : A // IsStarProjection p}) :
-    (e.starProjectionCongrUnop p).val = (e p.val).unop := by
+    (starProjectionCongrUnop e p).val = (e p.val).unop := by
   simp [starProjectionCongrUnop, starProjectionCongr_apply]
 
-end StarMulEquiv
-
-/-- The restriction of a star multiplicative equivalence preserves and reflects orthogonality
-of projections. -/
-@[simp↓]
-theorem TauCeti.isStarOrtho_starProjectionCongr_iff {F A B : Type*}
-    [NonUnitalSemiring A] [StarRing A] [NonUnitalSemiring B] [StarRing B]
-    [EquivLike F A B] [MulEquivClass F A B] [StarHomClass F A B]
-    (e : F) (p q : {x : A // IsStarProjection x}) :
-    IsStarOrtho (starProjectionCongr e p).val (starProjectionCongr e q).val ↔
-      IsStarOrtho p.val q.val := by
-  simpa only [starProjectionCongr_apply] using isStarOrtho_map_iff e p.val q.val
-
-/-- Restricting a star anti-isomorphism to projections preserves and reflects orthogonality. -/
-@[simp↓]
-theorem StarMulEquiv.isStarOrtho_starProjectionCongrUnop_iff {A B : Type*}
-    [NonUnitalSemiring A] [StarRing A] [NonUnitalSemiring B] [StarRing B]
-    (e : A ≃⋆* Bᵐᵒᵖ) (p q : {x : A // IsStarProjection x}) :
-    IsStarOrtho (e.starProjectionCongrUnop p).val (e.starProjectionCongrUnop q).val ↔
-      IsStarOrtho p.val q.val := by
-  rw [starProjectionCongrUnop_apply, starProjectionCongrUnop_apply, IsStarOrtho.unop_iff,
-    isStarOrtho_map_iff]
+end TauCeti

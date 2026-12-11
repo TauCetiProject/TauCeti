@@ -17,7 +17,7 @@ import TauCeti.Analysis.Matrix.FunctionalCalculus
 import TauCeti.Analysis.Matrix.Order
 import TauCeti.LinearAlgebra.Matrix.Block.Congruence
 import TauCeti.LinearAlgebra.Matrix.Block.Spectrum
-import TauCeti.LinearAlgebra.Matrix.StarProjection
+import TauCeti.LinearAlgebra.Matrix.StarProjection.Basic
 
 /-!
 # Operator Jensen and Davis isometry compression

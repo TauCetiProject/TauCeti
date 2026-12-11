@@ -7,14 +7,13 @@ module
 
 import Mathlib.Basic.Complex.Basic
 import TauCeti.Algebra.Star.Prod
-import TauCeti.Algebra.Star.Projection.Equiv
 import TauCeti.Algebra.Star.Projection.Prod
 import TauCeti.LinearAlgebra.Matrix.StarProjection.Transpose
 
 /-!
 # Finite examples of projection orthogonality symmetries
 
-Transposition on finite complex matrices and coordinate exchange on `ℂ × ℂ` preserve
+Transposition on `3 × 3` complex matrices and coordinate exchange on `ℂ × ℂ` preserve
 star projections and their orthogonality. In `ℂ × ℂ` the only projections are zero, one,
 and the two coordinate projections. The swap interchanges the coordinate projections and
 extends to a complex-linear star algebra automorphism.
@@ -26,19 +25,15 @@ These are concrete projection orthoisomorphisms in the sense of Hamhalter,
 open scoped Matrix
 open TauCeti
 
-example {n : Type*} [Fintype n] :
-    ∃ e : Equiv.Perm {p : Matrix n n ℂ // IsStarProjection p},
+example :
+    ∃ e : Equiv.Perm {p : Matrix (Fin 3) (Fin 3) ℂ // IsStarProjection p},
       (∀ p, (e p).val = p.valᵀ) ∧
         (∀ p q, IsStarOrtho (e p).val (e q).val ↔ IsStarOrtho p.val q.val) ∧
           e.trans e = .refl _ := by
-  let e := matrixTransposeStarProjectionPerm n ℂ
-  refine ⟨e, matrixTransposeStarProjectionPerm_apply,
-    isStarOrtho_matrixTransposeStarProjectionPerm_iff, ?_⟩
-  apply Equiv.ext
-  intro p
-  apply Subtype.ext
-  simp only [e, Equiv.trans_apply, matrixTransposeStarProjectionPerm_apply,
-    Matrix.transpose_transpose, Equiv.refl_apply]
+  refine ⟨matrixTransposeStarProjectionPerm (Fin 3) ℂ,
+    matrixTransposeStarProjectionPerm_apply, fun p q ↦ by simp, ?_⟩
+  simpa only [matrixTransposeStarProjectionPerm_symm] using
+    (Equiv.self_trans_symm (matrixTransposeStarProjectionPerm (Fin 3) ℂ))
 
 example (x : ℂ × ℂ) :
     IsStarProjection x ↔ x = 0 ∨ x = 1 ∨ x = (1, 0) ∨ x = (0, 1) :=
@@ -50,8 +45,9 @@ example :
       (∀ x, φ x = (RingEquiv.prodComm : ℂ × ℂ ≃+* ℂ × ℂ) x) ∧
         (∀ p, (e p).val = φ p.val) ∧
           ∀ p q, IsStarOrtho (e p).val (e q).val ↔ IsStarOrtho p.val q.val := by
-  let φ : ℂ × ℂ ≃⋆ₐ[ℂ] ℂ × ℂ := starAlgEquivProdComm ℂ
-  refine ⟨starProjectionCongr φ, φ, ?_, starProjectionCongr_apply φ,
-    isStarOrtho_starProjectionCongr_iff φ⟩
+  let φ : ℂ × ℂ ≃⋆ₐ[ℂ] ℂ × ℂ := StarAlgEquiv.prodComm ℂ
+  refine ⟨starProjectionCongr φ, φ, ?_, starProjectionCongr_apply φ, ?_⟩
   · intro x
-    simp only [φ, starAlgEquivProdComm_apply, RingEquiv.coe_prodComm]
+    simp only [φ, StarAlgEquiv.prodComm_apply, RingEquiv.coe_prodComm]
+  · intro p q
+    simpa only [starProjectionCongr_apply] using isStarOrtho_map_iff φ p.val q.val

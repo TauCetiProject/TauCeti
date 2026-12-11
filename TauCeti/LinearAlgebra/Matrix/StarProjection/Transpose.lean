@@ -13,11 +13,23 @@ public import TauCeti.LinearAlgebra.Matrix.ConjTranspose
 
 Over commutative coefficients, transposition induces an involutive permutation of the
 star projections. For a commutative star semiring, it preserves projection orthogonality.
+
+* `Matrix.isStarProjection_transpose_iff`: transposition preserves and reflects matrix
+  projections over commutative coefficients.
 -/
 
 public section
 
 open scoped Matrix
+
+/-- Over commutative coefficients, a square matrix is a star projection exactly when its
+transpose is a star projection. -/
+@[simp]
+theorem Matrix.isStarProjection_transpose_iff {n R : Type*} [Fintype n] [AddCommMonoid R]
+    [CommMagma R] [Star R] (p : Matrix n n R) :
+    IsStarProjection pᵀ ↔ IsStarProjection p := by
+  simp only [isStarProjection_iff, isIdempotentElem_iff, ← Matrix.transpose_mul,
+    Matrix.transpose_inj, ← Matrix.isHermitian_iff_isSelfAdjoint, Matrix.isHermitian_transpose_iff]
 
 namespace TauCeti
 
@@ -26,7 +38,7 @@ coefficients. -/
 def matrixTransposeStarProjectionPerm (n R : Type*)
     [Fintype n] [AddCommMonoid R] [CommMagma R] [Star R] :
     Equiv.Perm {p : Matrix n n R // IsStarProjection p} :=
-  (Matrix.transposeStarMulEquiv n R).starProjectionCongrUnop
+  starProjectionCongrUnop (Matrix.transposeStarMulEquiv n R)
 
 /-- The permutation of star projections acts by matrix transpose. -/
 @[simp]
@@ -34,16 +46,23 @@ theorem matrixTransposeStarProjectionPerm_apply {n R : Type*}
     [Fintype n] [AddCommMonoid R] [CommMagma R] [Star R]
     (p : {p : Matrix n n R // IsStarProjection p}) :
     (matrixTransposeStarProjectionPerm n R p).val = p.valᵀ := by
-  simp only [matrixTransposeStarProjectionPerm, StarMulEquiv.starProjectionCongrUnop_apply,
+  simp only [matrixTransposeStarProjectionPerm, starProjectionCongrUnop_apply,
     Matrix.transposeStarMulEquiv_apply, MulOpposite.unop_op]
 
-/-- The transposition permutation preserves and reflects orthogonality of star projections. -/
-@[simp↓]
-theorem isStarOrtho_matrixTransposeStarProjectionPerm_iff {n R : Type*} [Fintype n]
-    [NonUnitalCommSemiring R] [StarRing R] (p q : {x : Matrix n n R // IsStarProjection x}) :
-    IsStarOrtho (matrixTransposeStarProjectionPerm n R p).val
-      (matrixTransposeStarProjectionPerm n R q).val ↔
-      IsStarOrtho p.val q.val :=
-  (Matrix.transposeStarMulEquiv n R).isStarOrtho_starProjectionCongrUnop_iff p q
+/-- Transposing a star projection twice gives back the original projection. -/
+theorem matrixTransposeStarProjectionPerm_involutive (n R : Type*)
+    [Fintype n] [AddCommMonoid R] [CommMagma R] [Star R] :
+    Function.Involutive (matrixTransposeStarProjectionPerm n R) := by
+  intro p
+  apply Subtype.ext
+  simp
+
+/-- The inverse of the transpose permutation is the transpose permutation. -/
+@[simp]
+theorem matrixTransposeStarProjectionPerm_symm (n R : Type*)
+    [Fintype n] [AddCommMonoid R] [CommMagma R] [Star R] :
+    (matrixTransposeStarProjectionPerm n R).symm = matrixTransposeStarProjectionPerm n R :=
+  Function.Involutive.symm_eq_self_of_involutive _
+    (matrixTransposeStarProjectionPerm_involutive n R)
 
 end TauCeti

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Star.OrthogonalCoprod
+public import TauCeti.Algebra.Star.Orthogonal.Coprod
 public import TauCeti.Analysis.CStarAlgebra.Projection.KZero.Countable
 public import TauCeti.Analysis.CStarAlgebra.Projection.KZero.Prod
 

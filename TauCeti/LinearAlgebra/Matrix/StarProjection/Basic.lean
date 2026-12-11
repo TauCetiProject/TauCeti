@@ -32,8 +32,6 @@ projection and the reflection `2 • (v * vᴴ) - 1` fixes `v` by left multiplic
 
 * `IsStarProjection.matrix_map`: the entrywise image of a matrix projection under a star ring
   homomorphism is a matrix projection.
-* `Matrix.isStarProjection_transpose_iff`: transposition preserves and reflects matrix
-  projections over commutative coefficients.
 * `IsStarProjection.exists_isStarProjection_matrix_map_eq`: along an injective star ring
   homomorphism, a matrix projection with entries in its range is the image of a matrix projection.
 * `Matrix.isStarProjection_comp_iff`: flattening preserves and reflects matrix projections.
@@ -84,14 +82,6 @@ theorem _root_.IsStarProjection.matrix_map {S F : Type*} [NonUnitalNonAssocSemir
   ⟨by rw [IsIdempotentElem, ← Matrix.map_mul, hp.isIdempotentElem.eq],
     (IsHermitian.map hp.isSelfAdjoint f fun _ ↦ map_star f _).isSelfAdjoint⟩
 
-/-- Over commutative coefficients, a square matrix is a star projection exactly when its
-transpose is a star projection. -/
-@[simp]
-theorem isStarProjection_transpose_iff [AddCommMonoid R]
-    [CommMagma R] [Star R] (p : Matrix n n R) :
-    IsStarProjection pᵀ ↔ IsStarProjection p := by
-  simp only [isStarProjection_iff, isIdempotentElem_iff, ← Matrix.transpose_mul,
-    Matrix.transpose_inj, ← Matrix.isHermitian_iff_isSelfAdjoint, Matrix.isHermitian_transpose_iff]
 /-- Along an injective star ring homomorphism `f`, a matrix projection whose entries lie in the
 range of `f` is the entrywise image of a matrix projection. -/
 theorem _root_.IsStarProjection.exists_isStarProjection_matrix_map_eq {S F : Type*}

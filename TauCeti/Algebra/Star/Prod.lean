@@ -16,14 +16,14 @@ The swap of the factors of a product preserves its star algebra operations.
 
 public section
 
-namespace TauCeti
+namespace StarAlgEquiv
 
 variable (R : Type*) {A B : Type*} [Add A] [Mul A] [Star A] [SMul R A]
   [Add B] [Mul B] [Star B] [SMul R B]
 
 /-- Swapping the coordinates of a product preserves addition, multiplication, star, and the
 scalar action. -/
-def starAlgEquivProdComm : A × B ≃⋆ₐ[R] B × A where
+def prodComm : A × B ≃⋆ₐ[R] B × A where
   __ := Equiv.prodComm A B
   map_add' x y := by simpa only [Equiv.toFun_as_coe, Equiv.coe_prodComm] using Prod.swap_add x y
   map_mul' x y := by simpa only [Equiv.toFun_as_coe, Equiv.coe_prodComm] using Prod.swap_mul x y
@@ -33,18 +33,18 @@ def starAlgEquivProdComm : A × B ≃⋆ₐ[R] B × A where
 
 /-- The star algebra equivalence of the two product orders swaps the coordinates. -/
 @[simp]
-theorem starAlgEquivProdComm_apply (x : A × B) :
-    (starAlgEquivProdComm R : A × B ≃⋆ₐ[R] B × A) x = x.swap :=
+theorem prodComm_apply (x : A × B) :
+    (prodComm R : A × B ≃⋆ₐ[R] B × A) x = x.swap :=
   -- The underlying function is definitionally `Prod.swap`.
   (rfl)
 
 /-- The inverse swaps the coordinates in the reverse product order. -/
 @[simp]
-theorem starAlgEquivProdComm_symm :
-    (starAlgEquivProdComm R : A × B ≃⋆ₐ[R] B × A).symm = starAlgEquivProdComm R := by
+theorem prodComm_symm :
+    (prodComm R : A × B ≃⋆ₐ[R] B × A).symm = prodComm R := by
   apply StarAlgEquiv.ext
   intro x
   rw [StarAlgEquiv.symm_apply_eq]
   simp
 
-end TauCeti
+end StarAlgEquiv

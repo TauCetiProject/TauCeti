@@ -9,7 +9,7 @@ public import Mathlib.LinearAlgebra.Matrix.ConjTranspose
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.LinearAlgebra.Matrix.Hermitian
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
-public import TauCeti.Algebra.Star.Orthogonal
+public import TauCeti.Algebra.Star.Orthogonal.Basic
 import TauCeti.Algebra.Star.Basic
 
 /-!
