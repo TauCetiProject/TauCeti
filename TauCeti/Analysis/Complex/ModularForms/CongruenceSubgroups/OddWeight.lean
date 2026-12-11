@@ -23,7 +23,8 @@ which `c_reg` are regular and `c_irr` irregular (`Subgroup.CuspOrbit.IsRegular`)
 reference section of odd weight `k` identifies the modular forms of weight `k` on `H` with the
 global sections of `𝒪(D_k)`, and the cusp forms with the global sections of `𝒪(D_k - C_reg)`
 (`Subgroup.CompactifiedQuotient.IsMeromorphicReference.cuspFormEquivDivisorSections`). Since
-`-1 ∉ H`, no conjugate of `S` lies in `H`, as its square is `-1`, so `ε₂ = 0`, and
+`-1 ∉ H`, no conjugate of `S` lies in `H`, as its square is `-1`, so `ε₂ = 0`
+(`Subgroup.card_orderTwoElliptic_map_eq_zero_of_neg_one_notMem`), and
 `2 deg D_k = 2 k (g - 1) + (k - 1) ε∞ + c_reg + 2 ⌊k / 3⌋ ε₃`. For `k ≥ 3` the genus formula
 `12 g + 4 ε₃ + 6 ε∞ = 12 + d` shows that Riemann–Roch computes both dimensions, with halves read in
 `ℚ` (Diamond–Shurman, Theorem 3.6.1, with the author errata for pp. 74–75 and 90):
@@ -87,14 +88,6 @@ end CompactifiedQuotient.IsMeromorphicReference
 
 /-! ### The invariants of `X(H)` without `-1` -/
 
-/-- **No elliptic points of order `2` without `-1`**: if `-1 ∉ H`, then `ε₂ = 0`, since no
-conjugate of `S` lies in `H`: its square is `-1`. -/
-theorem card_cardStabilizerOnOrbit_eq_two_eq_zero (hH : -1 ∉ H) :
-    Nat.card {q : orbitRel.Quotient (H.map sl2zToPSL2R) ℍ // cardStabilizerOnOrbit q = 2} = 0 :=
-  H.card_orderTwoElliptic_map_eq_zero fun γ h ↦ hH <| by
-    have h2 := pow_mem h 2
-    rwa [conj_pow, sq, ModularGroup.S_mul_S_eq, mul_neg_one, neg_mul, mul_inv_cancel] at h2
-
 variable [H.FiniteIndex]
 
 /-- The divisor of odd weight `n` on `X(H)`, for `-1 ∉ H`: a divisor `D` with
@@ -126,7 +119,7 @@ private theorem exists_referenceDivisor (hH : -1 ∉ H) {n : ℕ} (hn : Odd n) :
   refine ⟨hr.referenceDivisor ω hΓ hω hω₀, ?_, ?_, ?_, ?_⟩
   · rw [hr.two_mul_degree_referenceDivisor ω hΓ hω hω₀ hn, analyticGenus_eq_genus,
       H.finsum_mem_ellipticOrbits_map_sl2zToPSL2R_comp (fun e ↦ ((n * (e - 1) : ℕ) : ℤ) / e / 2),
-      H.card_cardStabilizerOnOrbit_eq_two_eq_zero hH]
+      H.card_orderTwoElliptic_map_eq_zero_of_neg_one_notMem hH]
     have h3 : ((n * (3 - 1) : ℕ) : ℤ) / ((3 : ℕ) : ℤ) / 2 = ((n / 3 : ℕ) : ℤ) := by omega
     rw [h3, zero_nsmul, zero_add, nsmul_eq_mul]
     ring
@@ -147,7 +140,7 @@ private theorem twelve_mul_genus_add_of_neg_one_notMem (hH : -1 ∉ H) :
         6 * Nat.card (H.map sl2zToPSL2R).CuspOrbit = 12 + H.withCenter.index ∧
       1 ≤ H.withCenter.index := by
   have h := H.twelve_mul_genus_compactifiedQuotient_map_sl2zToPSL2R_add
-  rw [H.card_cardStabilizerOnOrbit_eq_two_eq_zero hH, mul_zero, add_zero] at h
+  rw [H.card_orderTwoElliptic_map_eq_zero_of_neg_one_notMem hH, mul_zero, add_zero] at h
   refine ⟨by exact_mod_cast h, ?_⟩
   rw [Nat.one_le_iff_ne_zero, ← H.relIndex_map_sl2zToPSL2R]
   exact relIndex_ne_zero
@@ -194,6 +187,11 @@ private theorem two_mul_genus_sub_two_lt_degree_sub (hH : -1 ∉ H) {n : ℕ} (h
   have hng := congrArg ((n - 2 : ℤ) * ·) hg
   nlinarith
 
+/-- The `ℤ`-quotient of a natural number by `3` is the cast of its `ℕ`-quotient: the floor
+`⌊k / 3⌋` in the dimension formulas, for `k = n`, is the `⌊n / 3⌋` of the reference divisor. -/
+private theorem natCast_div_three (n : ℕ) : (n : ℤ) / 3 = ((n / 3 : ℕ) : ℤ) := by
+  omega
+
 /-- **The dimension of the modular forms of odd weight** (Diamond–Shurman, Theorem 3.6.1). For
 `-1 ∉ H` and odd `k ≥ 3`,
 `dim M_k(H) = (k - 1) (g - 1) + ⌊k / 3⌋ ε₃ + (k / 2) c_reg + ((k - 1) / 2) c_irr` in `ℚ`, where `g`
@@ -218,7 +216,7 @@ theorem finrank_modularForm_map_mapGL_of_odd (hH : -1 ∉ H) {k : ℤ} (hk : Odd
     exact (H.two_mul_genus_sub_two_lt_degree_sub hH (by omega) hD).trans_le
       (sub_le_self _ (Nat.cast_nonneg _))
   rw [analyticGenus_eq_genus] at hRR
-  rw [hM, show (n : ℤ) / 3 = ((n / 3 : ℕ) : ℤ) by omega]
+  rw [hM, natCast_div_three]
   have hR := congrArg (Int.cast : ℤ → ℚ) hRR
   have hD' := congrArg (Int.cast : ℤ → ℚ) hD
   have hc' := congrArg (Nat.cast : ℕ → ℚ) hc
@@ -254,7 +252,7 @@ theorem finrank_cuspForm_map_mapGL_of_odd (hH : -1 ∉ H) {k : ℤ} (hk : Odd k)
     rw [analyticGenus_eq_genus, hsub]
     exact H.two_mul_genus_sub_two_lt_degree_sub hH (by omega) hD
   rw [analyticGenus_eq_genus, hsub] at hRR
-  rw [hS, show (n : ℤ) / 3 = ((n / 3 : ℕ) : ℤ) by omega]
+  rw [hS, natCast_div_three]
   have hR := congrArg (Int.cast : ℤ → ℚ) hRR
   have hD' := congrArg (Int.cast : ℤ → ℚ) hD
   have hc' := congrArg (Nat.cast : ℕ → ℚ) hc

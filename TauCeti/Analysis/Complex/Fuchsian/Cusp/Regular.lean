@@ -24,8 +24,8 @@ powers of `q` at a regular cusp and in odd powers of `q ^ (1 / 2)` at an irregul
 ## Main definitions
 
 * `Subgroup.CuspOrbit.IsRegular`: a cusp orbit is regular for `Γ'` if, for every cusp datum of
-  it, the generator has a lift to `Γ'` of trace `2`. When `-1 ∈ Γ'` every cusp is regular, as in
-  Mathlib's `Subgroup.IsRegularAtInfty`.
+  it, the generator has a lift to `Γ'` of trace `2` (`Subgroup.CuspOrbit.isRegular_iff`). When
+  `-1 ∈ Γ'` every cusp is regular, as in Mathlib's `Subgroup.IsRegularAtInfty`.
 
 ## Main results
 
@@ -93,13 +93,20 @@ def IsRegular (Γ' : _root_.Subgroup SL(2, ℝ)) (C : Γ.CuspOrbit) : Prop :=
 
 variable {Γ' : _root_.Subgroup SL(2, ℝ)} {C : Γ.CuspOrbit} {D : Γ.CuspDatum} {s : SL(2, ℝ)}
 
+/-- A cusp orbit `C` is regular for `Γ'` exactly when, for every cusp datum of `C`, the generator
+has a lift to `Γ'` of trace `2`. -/
+theorem isRegular_iff :
+    C.IsRegular Γ' ↔ ∀ D : Γ.CuspDatum, D.cuspOrbit = C →
+      ∃ g ∈ Γ', (g : PSL(2, ℝ)) = D.generator ∧ trace (g : Matrix (Fin 2) (Fin 2) ℝ) = 2 :=
+  Iff.rfl
+
 /-- **At a regular cusp some conjugated lift is a translation matrix.** If `C` is regular, then for
 every cusp datum of `C` and every lift `s` of its scaling, some lift `g ∈ Γ'` of the generator has
 lower-right entry `1` in `s * g * s⁻¹`: the lift of trace `2`. -/
 theorem IsRegular.exists_conj_eq_one (hC : C.IsRegular Γ') (hD : D.cuspOrbit = C)
     (hs : (s : PSL(2, ℝ)) = D.scaling) :
     ∃ g ∈ Γ', (g : PSL(2, ℝ)) = D.generator ∧ (s * g * s⁻¹) 1 1 = 1 := by
-  obtain ⟨g, hgΓ, hg, htr⟩ := hC D hD
+  obtain ⟨g, hgΓ, hg, htr⟩ := isRegular_iff.mp hC D hD
   refine ⟨g, hgΓ, hg, ?_⟩
   rw [CuspDatum.trace_eq_two_mul_conj hs hg] at htr
   linarith
@@ -110,7 +117,7 @@ of the scaling, the lower-right entry of `s * g * s⁻¹` is `-1`. -/
 theorem exists_conj_eq_neg_one (hC : ¬C.IsRegular Γ') :
     ∃ D : Γ.CuspDatum, D.cuspOrbit = C ∧ ∀ s g : SL(2, ℝ), (s : PSL(2, ℝ)) = D.scaling →
       (g : PSL(2, ℝ)) = D.generator → g ∈ Γ' → (s * g * s⁻¹) 1 1 = -1 := by
-  simp only [IsRegular, not_forall, not_exists, not_and] at hC
+  simp only [isRegular_iff, not_forall, not_exists, not_and] at hC
   obtain ⟨D, hD, hno⟩ := hC
   refine ⟨D, hD, fun s g hs hg hgΓ ↦ ?_⟩
   refine (TauCeti.Subgroup.CuspDatum.conj_eq_one_or_eq_neg_one hs hg).resolve_left
@@ -123,7 +130,7 @@ theorem isRegular_of_forall_trace_ne_neg_two
     (hΓ : Γ'.map (QuotientGroup.mk' (_root_.Subgroup.center SL(2, ℝ))) = Γ)
     (htr : ∀ g ∈ Γ', trace (g : Matrix (Fin 2) (Fin 2) ℝ) ≠ -2) (C : Γ.CuspOrbit) :
     C.IsRegular Γ' := by
-  intro D _
+  refine isRegular_iff.mpr fun D _ ↦ ?_
   obtain ⟨g, hgΓ, hg⟩ := _root_.Subgroup.mem_map.mp
     ((SetLike.ext_iff.mp hΓ _).mpr D.generator.property)
   obtain ⟨s, hs⟩ := QuotientGroup.mk_surjective D.scaling
@@ -138,7 +145,7 @@ in `Γ'` of the generator, of traces `±2`, one has trace `2`. -/
 theorem isRegular_of_neg_one_mem
     (hΓ : Γ'.map (QuotientGroup.mk' (_root_.Subgroup.center SL(2, ℝ))) = Γ) (hΓ' : -1 ∈ Γ')
     (C : Γ.CuspOrbit) : C.IsRegular Γ' := by
-  intro D _
+  refine isRegular_iff.mpr fun D _ ↦ ?_
   obtain ⟨g, hgΓ, hg⟩ := _root_.Subgroup.mem_map.mp
     ((SetLike.ext_iff.mp hΓ _).mpr D.generator.property)
   obtain ⟨s, hs⟩ := QuotientGroup.mk_surjective D.scaling

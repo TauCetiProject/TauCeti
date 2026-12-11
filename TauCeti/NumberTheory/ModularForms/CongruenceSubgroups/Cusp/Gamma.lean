@@ -158,7 +158,7 @@ theorem isRegular_cuspOrbit_Gamma (C : ((Gamma N).map sl2zToPSL2R).CuspOrbit) :
       eq_intCast] at htr ⊢
     exact_mod_cast htr
   have h4 := sq_dvd_two_sub_trace_of_mem_Gamma hγ
-  rw [htr', show (2 : ℤ) - -2 = 2 ^ 2 by norm_num] at h4
+  rw [htr', sub_neg_eq_add, ← two_mul, ← sq] at h4
   exact Int.natCast_dvd_natCast.mp ((Int.pow_dvd_pow_iff two_ne_zero).mp h4)
 
 /-- **All cusps of `Γ(N)` are regular**: `c_reg = ε∞`. -/
