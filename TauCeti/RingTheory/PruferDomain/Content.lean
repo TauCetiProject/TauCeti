@@ -80,13 +80,18 @@ private theorem span_pair_mul_self_le_span_sq
   have hfg : (C c * X + C d) * (C c * X + C (-d)) = C (c ^ 2) * X ^ 2 + C (-d ^ 2) := by
     simp only [map_neg, map_pow]
     ring
+  -- The two terms of the product have disjoint supports `{2}` and `{0}`.
+  have hdisj : Disjoint (C (c ^ 2) * X ^ 2).support (C (-d ^ 2)).support := by
+    rw [C_mul_X_pow_eq_monomial]
+    exact Finset.disjoint_of_subset_left (support_monomial_subset 2 _)
+      (Finset.disjoint_of_subset_right (support_C_subset _) (by simp))
+  refine le_of_eq ?_
   calc span {c, d} * span {c, d}
       = ((C c * X + C d) * (C c * X + C (-d))).contentIdeal := by
         rw [h, contentIdeal_C_mul_X_add_C, contentIdeal_C_mul_X_add_C, span_pair_neg]
-    _ ≤ span {c ^ 2, d ^ 2} := by
-        rw [hfg]
-        refine (contentIdeal_add_le _ _).trans_eq ?_
-        rw [contentIdeal_C_mul_X_pow, contentIdeal_C, span_singleton_neg, ← span_insert]
+    _ = span {c ^ 2, d ^ 2} := by
+        rw [hfg, contentIdeal_add_of_disjoint_support hdisj, contentIdeal_C_mul_X_pow,
+          contentIdeal_C, ← span_insert, span_pair_neg]
 
 /-- If the content ideal is multiplicative, then `(c, d) ^ 2 ≤ (c * d, c ^ 2 + d ^ 2)`. -/
 private theorem span_pair_mul_self_le_span_mul_add
@@ -103,8 +108,8 @@ private theorem span_pair_mul_self_le_span_mul_add
         rw [hfg]
         refine ((contentIdeal_add_le _ _).trans
           (sup_le_sup_right (contentIdeal_add_le _ _) _)).trans_eq ?_
-        rw [contentIdeal_C_mul_X_pow, contentIdeal_C_mul_X, contentIdeal_C, sup_right_comm,
-          sup_idem, ← span_insert]
+        rw [contentIdeal_C_mul_X_pow, contentIdeal_C_mul_X, contentIdeal_C]
+        simp [span_insert]
 
 /-- If the content ideal is multiplicative, then `(a, b)` divides `((a * b) ^ 2)`. -/
 private theorem exists_mul_eq_span_singleton
