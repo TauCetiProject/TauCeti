@@ -9,7 +9,7 @@ public import TauCeti.RingTheory.Valuation.PValuation.Basic
 import TauCeti.Algebra.CharP.Frobenius.Fixed
 import TauCeti.Algebra.CharP.LocalRing
 import TauCeti.FieldTheory.Finite.Card
-import TauCeti.RingTheory.Ideal.FiniteQuotient
+import TauCeti.RingTheory.LocalRing.ResidueField.Quotient
 import TauCeti.RingTheory.Valuation.QuotientCard
 
 /-!
@@ -70,28 +70,52 @@ namespace TauCeti
 
 variable {K : Type*} [Field K] {p d e f : ℕ} {V : ValuationSubring K}
 
+/-! The counting lemmas of `TauCeti.RingTheory.Valuation.QuotientCard` concern the valuation
+subring of a valuation `v` and the set `Set.range v ∩ Set.Ico (v a) 1`. The following private
+forms restate them for `V` itself and the interval `Set.Ico (V.valuation n) 1`, using that `V` is
+the valuation subring of `V.valuation` and that `V.valuation` is surjective. -/
+
+/-- `Valuation.finite_range_inter_Ico_of_finite_quotient` for `V` and `a = n`. -/
+private theorem finite_Ico_of_finite_quotient (n : ℕ) (h : Finite (V ⧸ Ideal.span {(n : V)})) :
+    (Set.Ico (V.valuation n) 1).Finite := by
+  rw [← V.valuationSubring_valuation] at h
+  simpa [V.valuation_surjective.range_eq] using
+    V.valuation.finite_range_inter_Ico_of_finite_quotient (a := n)
+
+/-- `Valuation.natCard_quotient_span_singleton` for `V` and `a = n`. -/
+private theorem natCard_quotient_span_natCast_eq_pow_ncard_Ico {n : ℕ} (hn : (n : K) ≠ 0)
+    (hS : (Set.Ico (V.valuation n) 1).Finite) :
+    Nat.card (V ⧸ Ideal.span {(n : V)}) =
+      Nat.card (ResidueField V) ^ (Set.Ico (V.valuation n) 1).ncard := by
+  have hc := V.valuation.natCard_quotient_span_singleton (a := n)
+    (fun h0 ↦ hn (by simpa using congrArg Subtype.val h0))
+    (by simpa [V.valuation_surjective.range_eq] using hS)
+  rw [V.valuationSubring_valuation] at hc
+  simpa [V.valuation_surjective.range_eq] using hc
+
+/-- `Valuation.ncard_range_inter_Ico_mul_eq_of_natCard_quotient_eq_pow` for `V` and `a = n`. -/
+private theorem ncard_Ico_mul_eq_of_natCard_quotient_eq_pow {n q : ℕ} (hn : (n : K) ≠ 0)
+    (hq : 1 < q) (hd : Nat.card (V ⧸ Ideal.span {(n : V)}) = q ^ d)
+    (hf : Nat.card (ResidueField V) = q ^ f) : (Set.Ico (V.valuation n) 1).ncard * f = d := by
+  rw [← V.valuationSubring_valuation] at hd hf
+  simpa [V.valuation_surjective.range_eq] using
+    V.valuation.ncard_range_inter_Ico_mul_eq_of_natCard_quotient_eq_pow
+      (a := n) (fun h0 ↦ hn (by simpa using congrArg Subtype.val h0)) hq hd hf
+
 namespace IsPValuation
 
 /-- A p-valuation has only finitely many values in `[|p|, 1)`: its ramification index is
 finite. -/
-theorem finite_Ico (h : IsPValuation p d V) : (Set.Ico (V.valuation p) 1).Finite := by
-  have := h.finite_quotient
-  -- Transport to the valuation subring of `V.valuation`, which equals `V`.
-  rw [← V.valuationSubring_valuation] at this
-  simpa [V.valuation_surjective.range_eq] using
-    V.valuation.finite_range_inter_Ico_of_finite_quotient (a := p)
+theorem finite_Ico (h : IsPValuation p d V) : (Set.Ico (V.valuation p) 1).Finite :=
+  finite_Ico_of_finite_quotient p h.finite_quotient
 
 /-- **`d = e · f`.** If `V` is a p-valuation of p-rank `d` whose residue field has `p ^ f`
 elements, then `e * f = d`, where `e` is the number of values of `V` in `[|p|, 1)`. -/
 theorem ncard_Ico_mul_eq (h : IsPValuation p d V) (hf : Nat.card (ResidueField V) = p ^ f) :
     (Set.Ico (V.valuation p) 1).ncard * f = d := by
   have := h.charZero
-  have hd := h.card_quotient
-  -- Transport to the valuation subring of `V.valuation`, which equals `V`.
-  rw [← V.valuationSubring_valuation] at hd hf
-  simpa [V.valuation_surjective.range_eq] using
-    V.valuation.ncard_range_inter_Ico_mul_eq_of_natCard_quotient_eq_pow
-      (a := p) (by simpa using h.prime.ne_zero) h.prime.one_lt hd hf
+  exact ncard_Ico_mul_eq_of_natCard_quotient_eq_pow (Nat.cast_ne_zero.mpr h.prime.ne_zero)
+    h.prime.one_lt h.card_quotient hf
 
 /-- A p-valuation of p-rank `1` has ramification index `1`: exactly one value of `V` lies in
 `[|p|, 1)`, namely `|p|`. -/
@@ -117,19 +141,18 @@ theorem isPValuation_ncard_Ico_mul [CharZero K] (hp : p.Prime)
   have hf0 : f ≠ 0 := by
     rintro rfl
     exact Finite.one_lt_card.ne' (hf.trans (pow_zero p))
-  -- A finite residue field with `p ^ f` elements forces `p ∈ 𝔪`, so `|p| < 1`.
+  -- The cast of `Nat.card (ResidueField V) = p ^ f` lies in the prime ideal `𝔪`, so `p ∈ 𝔪` and
+  -- `|p| < 1`.
   have hp1 : V.valuation p < 1 := by
-    have : Finite (V ⧸ maximalIdeal V) := ‹Finite (ResidueField V)›
+    have hmem := natCard_residueField_mem_maximalIdeal (R := V)
+    rw [hf, Nat.cast_pow] at hmem
     simpa using (V.valuation_lt_one_iff _).mp
-      (Ideal.natCast_mem_of_card_quotient_eq_pow (𝔪 := maximalIdeal V) hf)
+      ((maximalIdeal.isMaximal V).isPrime.mem_of_pow_mem _ hmem)
   have he : (Set.Ico (V.valuation p) 1).ncard ≠ 0 :=
     ((Set.ncard_pos hS).mpr ⟨_, le_rfl, hp1⟩).ne'
   refine ⟨hp, ‹_›, Nat.pos_of_ne_zero (mul_ne_zero he hf0), ?_⟩
-  have hc := V.valuation.natCard_quotient_span_singleton (a := p)
-    (by simpa using hp.ne_zero) (by simpa [V.valuation_surjective.range_eq] using hS)
-  -- Transport back from the valuation subring of `V.valuation`, which equals `V`.
-  rw [V.valuationSubring_valuation] at hc
-  simpa [V.valuation_surjective.range_eq, hf, ← pow_mul, mul_comm] using hc
+  rw [natCard_quotient_span_natCast_eq_pow_ncard_Ico (Nat.cast_ne_zero.mpr hp.ne_zero) hS, hf,
+    ← pow_mul, mul_comm]
 
 /-- **p-valuations among valuation subrings.** Let `K` have characteristic `0`. Then `V` is a
 p-valuation of some p-rank exactly when its residue field is finite of characteristic `p` and `V`
