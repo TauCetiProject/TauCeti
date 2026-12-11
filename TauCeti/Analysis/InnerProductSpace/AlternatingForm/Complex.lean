@@ -58,8 +58,10 @@ component of the formal adjoint of `d` of the right type.
   parts.
 * `TauCeti.complexAlternatingFormInner_conj`, `TauCeti.complexAlternatingFormInner_self`,
   `TauCeti.complexAlternatingFormInner_self_eq_zero`: it is Hermitian and positive definite.
-* `TauCeti.isOfType_complexAlternatingFormEquiv_iff`: for skew-adjoint `J`, the identification
-  sends the complexified `k`-vectors of type `(q,p)` to the forms of type `(p,q)`.
+* `TauCeti.isOfType_complexAlternatingFormEquiv_iff`,
+  `TauCeti.isOfType_iff_complexAlternatingFormEquiv_symm_mem_typeSubmodule`: for skew-adjoint `J`,
+  the identification sends the complexified `k`-vectors of type `(q,p)` to the forms of type
+  `(p,q)`.
 * `ContinuousAlternatingMap.IsOfType.complexAlternatingFormInner_eq_zero`: forms of distinct
   types are orthogonal.
 * `TauCeti.complexAlternatingFormInner_eq_sum_typeProjection`,
@@ -84,6 +86,38 @@ variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDim
 
 namespace TauCeti
 
+/-! ### Real and imaginary parts of complex-valued alternating maps -/
+
+section ReIm
+
+variable {M ι : Type*} [TopologicalSpace M] [AddCommGroup M] [Module ℝ M]
+
+/-- The real part of a real-valued alternating map, viewed as complex-valued, is itself. -/
+@[simp]
+theorem reCLM_compContinuousAlternatingMap_ofRealCLM (c : M [⋀^ι]→L[ℝ] ℝ) :
+    reCLM.compContinuousAlternatingMap (ofRealCLM.compContinuousAlternatingMap c) = c := by
+  ext v
+  simp
+
+/-- The imaginary part of a real-valued alternating map, viewed as complex-valued, is zero. -/
+@[simp]
+theorem imCLM_compContinuousAlternatingMap_ofRealCLM (c : M [⋀^ι]→L[ℝ] ℝ) :
+    imCLM.compContinuousAlternatingMap (ofRealCLM.compContinuousAlternatingMap c) = 0 := by
+  ext v
+  simp
+
+/-- A complex-valued alternating map is zero exactly when its real and imaginary parts are. -/
+theorem reCLM_imCLM_compContinuousAlternatingMap_eq_zero_iff {α : M [⋀^ι]→L[ℝ] ℂ} :
+    reCLM.compContinuousAlternatingMap α = 0 ∧ imCLM.compContinuousAlternatingMap α = 0 ↔
+      α = 0 := by
+  refine ⟨fun ⟨hre, him⟩ ↦ ?_, fun h ↦ ⟨by ext; simp [h], by ext; simp [h]⟩⟩
+  ext v
+  apply Complex.ext
+  · simpa using congrArg (fun a : M [⋀^ι]→L[ℝ] ℝ ↦ a v) hre
+  · simpa using congrArg (fun a : M [⋀^ι]→L[ℝ] ℝ ↦ a v) him
+
+end ReIm
+
 /-! ### Complex-valued forms as complexified `k`-vectors -/
 
 variable (V k) in
@@ -101,12 +135,14 @@ private theorem ofRealAlternatingForm_apply (x : ⋀[ℝ]^k V) (v : Fin k → V)
     ofRealAlternatingForm V k x v = (⟪x, ιMulti ℝ k v⟫ : ℂ) := by
   simp [ofRealAlternatingForm]
 
-/-- A real `k`-vector whose form vanishes is zero. -/
-private theorem eq_zero_of_forall_inner_ιMulti_eq_zero {x : ⋀[ℝ]^k V}
-    (h : ∀ v : Fin k → V, ⟪x, ιMulti ℝ k v⟫ = 0) : x = 0 := by
-  apply (alternatingFormEquiv V k).injective
+/-- The form of `1 ⊗ a + I ⊗ b` is `α` when `a` and `b` represent the real and imaginary parts of
+`α`. -/
+private theorem liftBaseChange_ofRealAlternatingForm_re_add_im (α : V [⋀^Fin k]→L[ℝ] ℂ) :
+    (ofRealAlternatingForm V k).liftBaseChange ℂ
+        (1 ⊗ₜ (alternatingFormEquiv V k).symm (reCLM.compContinuousAlternatingMap α) +
+          I ⊗ₜ (alternatingFormEquiv V k).symm (imCLM.compContinuousAlternatingMap α)) = α := by
   ext v
-  simp [h]
+  simp [ofRealAlternatingForm_apply, mul_comm I, Complex.re_add_im]
 
 private theorem liftBaseChange_ofRealAlternatingForm_bijective :
     Function.Bijective ((ofRealAlternatingForm V k).liftBaseChange ℂ) := by
@@ -119,16 +155,10 @@ private theorem liftBaseChange_ofRealAlternatingForm_bijective :
     have hv (v : Fin k → V) : (⟪a, ιMulti ℝ k v⟫ : ℂ) + I * ⟪b, ιMulti ℝ k v⟫ = 0 := by
       have := congrArg (fun α : V [⋀^Fin k]→L[ℝ] ℂ ↦ α v) hu
       simpa [ofRealAlternatingForm_apply] using this
-    have ha : a = 0 := eq_zero_of_forall_inner_ιMulti_eq_zero fun v ↦ by
-      simpa using congrArg Complex.re (hv v)
-    have hb : b = 0 := eq_zero_of_forall_inner_ιMulti_eq_zero fun v ↦ by
-      simpa using congrArg Complex.im (hv v)
+    have ha : a = 0 := ext_inner_ιMulti fun v ↦ by simpa using congrArg Complex.re (hv v)
+    have hb : b = 0 := ext_inner_ιMulti fun v ↦ by simpa using congrArg Complex.im (hv v)
     simp [ha, hb]
-  · intro α
-    refine ⟨1 ⊗ₜ (alternatingFormEquiv V k).symm (reCLM.compContinuousAlternatingMap α) +
-      I ⊗ₜ (alternatingFormEquiv V k).symm (imCLM.compContinuousAlternatingMap α), ?_⟩
-    ext v
-    simp [ofRealAlternatingForm_apply, mul_comm I, Complex.re_add_im]
+  · exact fun α ↦ ⟨_, liftBaseChange_ofRealAlternatingForm_re_add_im α⟩
 
 variable (V k) in
 /-- **Complex-valued forms are complexified `k`-vectors.** The complex-linear equivalence
@@ -158,8 +188,7 @@ theorem complexAlternatingFormEquiv_symm_apply (α : V [⋀^Fin k]→L[ℝ] ℂ)
       1 ⊗ₜ (alternatingFormEquiv V k).symm (reCLM.compContinuousAlternatingMap α) +
         I ⊗ₜ (alternatingFormEquiv V k).symm (imCLM.compContinuousAlternatingMap α) := by
   rw [LinearEquiv.symm_apply_eq]
-  ext v
-  simp [mul_comm I, Complex.re_add_im]
+  exact (liftBaseChange_ofRealAlternatingForm_re_add_im α).symm
 
 /-! ### Types under the identification -/
 
@@ -190,14 +219,21 @@ theorem isOfType_complexAlternatingFormEquiv_iff {J : V →L[ℝ] V}
     (hJ : ∀ u v, ⟪J u, v⟫ = -⟪u, J v⟫) {p q : ℕ} (hpq : p + q = k) {x : ℂ ⊗[ℝ] ⋀[ℝ]^k V} :
     (complexAlternatingFormEquiv V k x).IsOfType J p q ↔
       x ∈ typeSubmodule k (J : V →ₗ[ℝ] V) q p := by
-  have hc : (((q : ℂ) - p) * I) • complexAlternatingFormEquiv V k x =
-      -((((p : ℂ) - q) * I) • complexAlternatingFormEquiv V k x) := by
-    ext v
-    simp only [smul_apply, FunLike.coe_neg, Pi.neg_apply, smul_eq_mul]
-    ring
   rw [ContinuousAlternatingMap.isOfType_iff, mem_typeSubmodule (by omega),
-    alternatingDerivation_complexAlternatingFormEquiv hJ, and_iff_right hpq, neg_eq_iff_eq_neg,
-    ← (complexAlternatingFormEquiv V k).injective.eq_iff, map_smul, hc]
+    alternatingDerivation_complexAlternatingFormEquiv hJ, and_iff_right hpq]
+  -- The form of `-J • x` is `(p - q) i` times the form of `x` exactly when
+  -- `J • x = (q - p) i • x`, by injectivity of the identification.
+  rw [neg_eq_iff_eq_neg, ← map_smul, ← map_neg, (complexAlternatingFormEquiv V k).injective.eq_iff,
+    ← neg_smul, ← neg_mul, neg_sub]
+
+/-- **The identification exchanges the types**, read from the forms: for a skew-adjoint
+endomorphism `J` of `V` and `p + q = k`, a complex-valued `k`-form has type `(p,q)` exactly when
+the complexified `k`-vector representing it has type `(q,p)`. -/
+theorem isOfType_iff_complexAlternatingFormEquiv_symm_mem_typeSubmodule {J : V →L[ℝ] V}
+    (hJ : ∀ u v, ⟪J u, v⟫ = -⟪u, J v⟫) {p q : ℕ} (hpq : p + q = k) {α : V [⋀^Fin k]→L[ℝ] ℂ} :
+    α.IsOfType J p q ↔
+      (complexAlternatingFormEquiv V k).symm α ∈ typeSubmodule k (J : V →ₗ[ℝ] V) q p := by
+  rw [← isOfType_complexAlternatingFormEquiv_iff hJ hpq, LinearEquiv.apply_symm_apply]
 
 /-! ### The Hermitian Gram product -/
 
@@ -254,15 +290,7 @@ theorem complexAlternatingFormInner_ofRealCLM (a b : V [⋀^Fin k]→L[ℝ] ℝ)
     complexAlternatingFormInner V k (ofRealCLM.compContinuousAlternatingMap a)
         (ofRealCLM.compContinuousAlternatingMap b) =
       alternatingFormInner V k a b := by
-  have hre (c : V [⋀^Fin k]→L[ℝ] ℝ) :
-      reCLM.compContinuousAlternatingMap (ofRealCLM.compContinuousAlternatingMap c) = c := by
-    ext v
-    simp
-  have him (c : V [⋀^Fin k]→L[ℝ] ℝ) :
-      imCLM.compContinuousAlternatingMap (ofRealCLM.compContinuousAlternatingMap c) = 0 := by
-    ext v
-    simp
-  simp [complexAlternatingFormInner_eq, hre, him]
+  simp [complexAlternatingFormInner_eq]
 
 /-- **The Hermitian Gram product is Hermitian**: `conj h(α, β) = h(β, α)`. -/
 theorem complexAlternatingFormInner_conj (α β : V [⋀^Fin k]→L[ℝ] ℂ) :
@@ -297,12 +325,8 @@ theorem complexAlternatingFormInner_self_eq_zero {α : V [⋀^Fin k]→L[ℝ] �
   rw [complexAlternatingFormInner_self, ofReal_eq_zero,
     add_eq_zero_iff_of_nonneg (alternatingFormInner_self_nonneg _)
       (alternatingFormInner_self_nonneg _),
-    alternatingFormInner_self_eq_zero, alternatingFormInner_self_eq_zero]
-  refine ⟨fun ⟨hre, him⟩ ↦ ?_, fun h ↦ ⟨by ext; simp [h], by ext; simp [h]⟩⟩
-  ext v
-  apply Complex.ext
-  · simpa using congrArg (fun a : V [⋀^Fin k]→L[ℝ] ℝ ↦ a v) hre
-  · simpa using congrArg (fun a : V [⋀^Fin k]→L[ℝ] ℝ ↦ a v) him
+    alternatingFormInner_self_eq_zero, alternatingFormInner_self_eq_zero,
+    reCLM_imCLM_compContinuousAlternatingMap_eq_zero_iff]
 
 end TauCeti
 
@@ -321,10 +345,8 @@ theorem ContinuousAlternatingMap.IsOfType.complexAlternatingFormInner_eq_zero {J
   refine sesqComplexification_eq_zero_of_mem_typeSubmodule (J := (J : V →ₗ[ℝ] V)) hJ
     (p := q) (q := p) (r := s) (s := r)
     (fun h ↦ hne (Prod.ext (congrArg Prod.snd h) (congrArg Prod.fst h))) ?_ ?_
-  · rw [← isOfType_complexAlternatingFormEquiv_iff hJ hα.add_eq, LinearEquiv.apply_symm_apply]
-    exact hα
-  · rw [← isOfType_complexAlternatingFormEquiv_iff hJ hβ.add_eq, LinearEquiv.apply_symm_apply]
-    exact hβ
+  · exact (isOfType_iff_complexAlternatingFormEquiv_symm_mem_typeSubmodule hJ hα.add_eq).1 hα
+  · exact (isOfType_iff_complexAlternatingFormEquiv_symm_mem_typeSubmodule hJ hβ.add_eq).1 hβ
 
 namespace TauCeti
 
