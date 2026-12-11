@@ -10,7 +10,7 @@ public import TauCeti.RepresentationTheory.Continuous.ContinuousRep.Operations
 import TauCeti.Analysis.Normed.Ring.CompactMonoid
 import TauCeti.Analysis.Polynomial.SupNorm.Basic
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Smul
-import TauCeti.RepresentationTheory.Character.Twist
+import TauCeti.RepresentationTheory.Semisimple.CharacterTwist
 
 /-!
 # Twisting attached Galois representations by continuous characters
@@ -30,8 +30,6 @@ the norm-free version `TauCeti.ContinuousRep.IsAttached.twist_of_scaleRoots_eq_o
 
 ## Main results
 
-* `Representation.isSemisimpleRepresentation_charTwist_iff`: twisting a representation by a linear
-  character preserves and reflects semisimplicity.
 * `TauCeti.ContinuousRep.IsAttached.twist_of_scaleRoots_eq`: twisting an attached representation by
   a continuous character whose values at most Frobenii have norm at most `1` and match `z` produces
   a representation attached to `w ↦ (Q w).scaleRoots (z w)`.
@@ -50,16 +48,6 @@ public section
 
 open Filter Topology NumberField IsDedekindDomain Polynomial
 open scoped Polynomial
-
-namespace Representation
-
-/-- Twisting a representation by a linear character preserves and reflects semisimplicity. -/
-theorem isSemisimpleRepresentation_charTwist_iff {k G V : Type*} [Field k] [Monoid G]
-    [AddCommGroup V] [Module k V] (χ : G →* kˣ) (ρ : Representation k G V) :
-    (charTwist χ ρ).IsSemisimpleRepresentation ↔ ρ.IsSemisimpleRepresentation :=
-  (subrepresentationCharTwistOrderIso χ ρ).complementedLattice_iff
-
-end Representation
 
 namespace TauCeti.ContinuousRep
 
@@ -100,11 +88,7 @@ theorem twist_of_scaleRoots_eq (hρ : ρ.IsAttached Q j) (χ : H →ₜ* Kˣ)
     LinearMap.charpoly_natDegree, hQ_deg, ← sub_mul, norm_mul, norm_pow]
   have hpow : ‖(χ x : K)‖ ^ (Module.finrank K M - i) ≤ 1 :=
     pow_le_one₀ (norm_nonneg _) hχ_norm
-  calc ‖(ρ x).charpoly.coeff i - (Q y.place).coeff i‖ * ‖(χ x : K)‖ ^ (Module.finrank K M - i)
-      ≤ ‖(ρ x).charpoly.coeff i - (Q y.place).coeff i‖ * 1 :=
-        mul_le_mul_of_nonneg_left hpow (norm_nonneg _)
-    _ = ‖(ρ x).charpoly.coeff i - (Q y.place).coeff i‖ := mul_one _
-    _ ≤ η := hcoeff
+  exact (mul_le_of_le_one_right (norm_nonneg _) hpow).trans hcoeff
 
 /-- If `H` is compact, `ρ` is attached to `Q` through `j`, and `χ : H →ₜ* Kˣ` is a continuous
 character whose values along `mostFrobenii F` match `z` with
