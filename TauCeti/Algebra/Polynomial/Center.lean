@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Polynomial.AlgebraMap
+public import TauCeti.RingTheory.PowerSeries.Center
 
 /-!
 # Central polynomials
@@ -30,10 +30,10 @@ theorem mem_center_iff_coeff {R A : Type*} [CommSemiring R] [Semiring A] [Algebr
     simpa only [coeff_C_mul, coeff_mul_C] using
       congrArg (fun q : Polynomial A => q.coeff m) (h (C a))
   · intro h q
-    ext m
-    rw [coeff_mul, ← Finset.Nat.sum_antidiagonal_swap, coeff_mul]
-    apply Finset.sum_congr rfl
-    intro ij _
-    exact h ij.1 (q.coeff ij.2)
+    have hp : (p : PowerSeries A) ∈ Subalgebra.center R (PowerSeries A) :=
+      PowerSeries.mem_center_iff.mpr fun m => by
+        simpa only [coeff_coe] using Subalgebra.mem_center_iff.mpr (h m)
+    apply coe_injective
+    simpa only [coe_mul] using Subalgebra.mem_center_iff.mp hp (q : PowerSeries A)
 
 end Polynomial
