@@ -42,6 +42,9 @@ expands the square of a sum.
 * `Finset.prod_offDiag_eq_prod_product`: a function equal to `1` on the diagonal has the same
   product over the off-diagonal pairs as over `s ×ˢ s` (`Finset.sum_offDiag_eq_sum_product`
   additively).
+* `Finset.prod_offDiag_insert`: the product over the off-diagonal pairs of `insert a s`, for
+  `a ∉ s`, is the product over those of `s` times `∏ b ∈ s, f (a, b) * f (b, a)`
+  (`Finset.sum_offDiag_insert` additively).
 * `Finset.prod_offDiag_fst`, `Finset.prod_offDiag_snd`: a function of one coordinate has product
   `(∏ i ∈ s, f i) ^ (#s - 1)` over the off-diagonal pairs (`Finset.sum_offDiag_fst`,
   `Finset.sum_offDiag_snd` additively).
@@ -131,6 +134,27 @@ theorem prod_offDiag_eq_prod_product {ι M : Type*} [CommMonoid M] (s : Finset �
     obtain ⟨a, b⟩ := p
     obtain ⟨ha, rfl : a = b⟩ := hp
     exact hf a ha
+
+/-- The product over the off-diagonal pairs of `insert a s`, for `a ∉ s`: the pairs of `s`
+contribute as before, and each `b ∈ s` contributes the two new pairs `(a, b)` and `(b, a)`. -/
+@[to_additive /-- The sum over the off-diagonal pairs of `insert a s`, for `a ∉ s`: the pairs of
+`s` contribute as before, and each `b ∈ s` contributes the two new pairs `(a, b)` and
+`(b, a)`. -/]
+theorem prod_offDiag_insert {ι M : Type*} [DecidableEq ι] [CommMonoid M] {s : Finset ι} {a : ι}
+    (ha : a ∉ s) (f : ι × ι → M) :
+    ∏ p ∈ (insert a s).offDiag, f p = (∏ p ∈ s.offDiag, f p) * ∏ b ∈ s, f (a, b) * f (b, a) := by
+  have h₁ : Disjoint (s.offDiag ∪ {a} ×ˢ s) (s ×ˢ {a}) := by
+    refine disjoint_left.2 fun p hp hp' ↦ ?_
+    obtain ⟨hp₁, hp₂⟩ := mem_product.1 hp'
+    rw [mem_singleton] at hp₂
+    rcases mem_union.1 hp with h | h
+    · exact ha (hp₂ ▸ (mem_offDiag.1 h).2.1)
+    · exact ha (mem_singleton.1 (mem_product.1 h).1 ▸ hp₁)
+  have h₂ : Disjoint s.offDiag ({a} ×ˢ s) :=
+    disjoint_left.2 fun p hp hp' ↦
+      ha (mem_singleton.1 (mem_product.1 hp').1 ▸ (mem_offDiag.1 hp).1)
+  rw [offDiag_insert ha, prod_union h₁, prod_union h₂, prod_product, prod_product_right,
+    prod_singleton, prod_singleton, mul_assoc, ← prod_mul_distrib]
 
 /-- The product over the off-diagonal pairs of `s` of a function of the first coordinate: each
 element of `s` is the first coordinate of `#s - 1` such pairs. -/
