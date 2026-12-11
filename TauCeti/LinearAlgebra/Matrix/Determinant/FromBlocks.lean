@@ -43,6 +43,8 @@ principal minors of order `n`.
 * `Matrix.det_fromBlocks_zero₁₁_zero₂₂`: the determinant of an antidiagonal block matrix
   `[[0, B], [C, 0]]` with square blocks of size `n` is `(-1)ⁿ det B det C`.
 * `Matrix.det_fromBlocks_eq_det_add_mul_det_sub`: `det [[A, B], [B, A]] = det (A + B) det (A - B)`.
+* `Matrix.det_mul_det_fromBlocks_of_commute`: `det A * det [[A, B], [C, D]]` equals
+  `det A * det (A * D - C * B)` if `A` and `C` commute.
 * `Matrix.det_fromBlocks_of_commute`: `det [[A, B], [C, D]] = det (A * D - C * B)` if `A` and `C`
   commute.
 * `Matrix.det_fromBlocks_single₁₂_single₂₁`: the determinant of a block matrix whose off-diagonal
@@ -109,26 +111,31 @@ theorem det_fromBlocks_eq_det_add_mul_det_sub (A B : Matrix l l R) :
   rw [h, det_mul, det_mul, det_fromBlocks_zero₁₂, det_fromBlocks_zero₂₁, det_fromBlocks_zero₁₂]
   simp
 
+/-- If the square blocks `A` and `C` commute, then
+`det A * det [[A, B], [C, D]] = det A * det (A * D - C * B)`. This gives Schur's formula directly
+when `det A` is regular. -/
+theorem det_mul_det_fromBlocks_of_commute {A B C D : Matrix l l R} (hAC : Commute A C) :
+    A.det * (fromBlocks A B C D).det = A.det * (A * D - C * B).det := by
+  -- `[[1, 0], [-C, A]] * [[A, B], [C, D]] = [[A, B], [0, A * D - C * B]]`.
+  have hM : fromBlocks 1 0 (-C) A * fromBlocks A B C D = fromBlocks A B 0 (A * D - C * B) := by
+    rw [fromBlocks_multiply]
+    congr 1 <;> simp [hAC.eq, neg_add_eq_sub]
+  have hdet := congrArg det hM
+  rwa [det_mul, det_fromBlocks_zero₁₂, det_fromBlocks_zero₂₁, det_one, one_mul] at hdet
+
 /-- **Schur's determinant formula for commuting blocks.** Over a commutative ring, if the square
 blocks `A` and `C` commute, then `det [[A, B], [C, D]] = det (A * D - C * B)`. No block needs to
 be invertible. -/
 theorem det_fromBlocks_of_commute {A B C D : Matrix l l R} (hAC : Commute A C) :
     (fromBlocks A B C D).det = (A * D - C * B).det := by
-  -- If `A` and `C` commute, `[[1, 0], [-C, A]] * [[A, B], [C, D]] = [[A, B], [0, A * D - C * B]]`.
-  have key {A B C D : Matrix l l (Polynomial R)} (h : Commute A C) :
-      A.det * (fromBlocks A B C D).det = A.det * (A * D - C * B).det := by
-    have hM : fromBlocks 1 0 (-C) A * fromBlocks A B C D = fromBlocks A B 0 (A * D - C * B) := by
-      rw [fromBlocks_multiply]
-      congr 1 <;> simp [h.eq, neg_add_eq_sub]
-    have hdet := congrArg det hM
-    rwa [det_mul, det_fromBlocks_zero₁₂, det_fromBlocks_zero₂₁, det_one, one_mul] at hdet
   -- Over `R[X]`, `X • 1 + A` commutes with `C` and has a monic determinant, so it cancels.
   have hcomm : Commute
       ((Polynomial.X : Polynomial R) • (1 : Matrix l l (Polynomial R)) + A.map Polynomial.C)
       (C.map Polynomial.C) :=
     ((Commute.one_left _).smul_left _).add_left (hAC.map Polynomial.C.mapMatrix)
   have hreg := (Polynomial.Monic.def.2 (Polynomial.leadingCoeff_det_X_one_add_C A)).isRegular
-  have hpoly := hreg.left (key (B := B.map Polynomial.C) (D := D.map Polynomial.C) hcomm)
+  have hpoly := hreg.left
+    (det_mul_det_fromBlocks_of_commute (B := B.map Polynomial.C) (D := D.map Polynomial.C) hcomm)
   -- Evaluate at `X = 0`.
   have hA :
       ((Polynomial.X : Polynomial R) • (1 : Matrix l l (Polynomial R)) + A.map Polynomial.C).map
