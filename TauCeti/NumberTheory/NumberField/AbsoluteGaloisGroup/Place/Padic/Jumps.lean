@@ -1,0 +1,194 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Basic.Complex.Basic
+public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Padic.Decomposition
+public import TauCeti.NumberTheory.Padics.Complex.HodgeTate.Jump
+import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
+import TauCeti.NumberTheory.Cyclotomic.CyclotomicCharacter
+
+/-!
+# Hodge–Tate jumps of a Galois representation at a place of `Ω`
+
+Let `K` be a field, `Ω` an algebraically closed normal extension of `K`, `A` a place of `Ω`
+(a valuation subring) and `ρ` a representation of `Gal(Ω/K)` over `ℚ_ℓᵃˡᵍ = PadicAlgCl ℓ`. A
+*local datum* at `A` (`TauCeti.GaloisRep.PadicPlaceEmbedding ℓ A`) is an embedding
+`e : Ω →+* ℚ_ℓᵃˡᵍ` under which the valuation ring of `ℚ_ℓᵃˡᵍ` pulls back to `A`. Along it the
+decomposition group `D_A` maps to `Gal(ℚ_ℓᵃˡᵍ/ℚ_ℓ)` by `j = decompositionSubgroupEquiv K e`, with
+`j(g)(e x) = e(g x)`, so the restriction `ρ|_{D_A}` (`TauCeti.GaloisRep.decompRep`) has
+Hodge–Tate jumps `PadicComplex.hodgeTateJump j ρ|_{D_A} γ u` at each coefficient embedding
+`γ : ℚ_ℓᵃˡᵍ →+* ℂ_ℓ`. The map `j` matches Frobenius elements and inertia groups
+(`TauCeti.PadicAlgCl.isFrob_decompositionSubgroupEquiv_iff`,
+`TauCeti.PadicAlgCl.decompositionSubgroupEquiv_mem_inertiaGroup_iff`).
+
+Fix `ι : ℂ ≃+* ℚ_ℓᵃˡᵍ` and multisets `J σ` of integers, one for each `σ : K →+* ℂ`. For a relation
+`R` on multiplicities, `TauCeti.GaloisRep.JumpsRelAt ρ A ι R J` asks that for every local datum
+`e`, every `g ∈ Gal(ℚ_ℓᵃˡᵍ/ℚ_ℓ)` and every `u`, the multiplicity of `u` in `J (ι⁻¹ ∘ g⁻¹ ∘ e|_K)`
+is related by `R` to the jump of `ρ|_{D_A}` in weight `u` at the coefficient embedding `g`.
+For `R = Eq` the jumps are exactly `J` (`TauCeti.GaloisRep.HasJumpsAt`); for
+`R = TauCeti.GaloisRep.OccursIn` every member of `J` occurs among the jumps. Both hold vacuously
+when there is no local datum, that is when `A` does not lie above `ℓ`.
+
+## Main definitions
+
+* `TauCeti.GaloisRep.PadicPlaceEmbedding ℓ A`: an embedding of `Ω` in `ℚ_ℓᵃˡᵍ` inducing `A`.
+* `TauCeti.GaloisRep.PadicPlaceEmbedding.toGal K L`: the map `j : D_A →* Gal(ℚ_ℓᵃˡᵍ/ℚ_ℓ)`.
+* `TauCeti.GaloisRep.decompRep ρ A`: the restriction of `ρ` to `D_A`.
+* `TauCeti.GaloisRep.JumpsRelAt`, `TauCeti.GaloisRep.HasJumpsAt`, `TauCeti.GaloisRep.OccursIn`.
+
+## Main results
+
+* `TauCeti.GaloisRep.PadicPlaceEmbedding.toGal_apply_apply`: `j(g)(e x) = e(g x)`.
+* `TauCeti.GaloisRep.PadicPlaceEmbedding.isOpenEmbedding_toGal`: for a number field, `j` is an
+  open embedding.
+* `TauCeti.GaloisRep.PadicPlaceEmbedding.cyclotomicCharacter_toGal`: `j` preserves the cyclotomic
+  character.
+* `TauCeti.GaloisRep.hasJumpsAt_iff`: `HasJumpsAt` is `PadicComplex.HasHodgeTateJumps` at each `g`.
+* `TauCeti.GaloisRep.HasJumpsAt.occursIn`: exact jumps imply that every member occurs.
+
+## Provenance
+
+The definitions follow `New.GaloisRep.PadicPlaceEmbedding`, `New.GaloisRep.decompRep`,
+`New.GaloisRep.JumpsRelAt`, `New.GaloisRep.HasJumpsAt`, `New.GaloisRep.OccursIn` and
+`New.GaloisRep.PadicPlaceEmbedding.cyclotomicGp_eq_cyclotomicChar` of grh-lean at commit
+72fead102f663d5c7a407964a13dc0cf9d977207 (`grh/src/Lib/GaloisRep/Main/LocalConditions.lean`),
+Apache 2.0, Copyright 2026 Anthropic, PBC. Here the map `j` is not data but Tau Ceti's
+`TauCeti.PadicAlgCl.decompositionSubgroupEquiv`, the isomorphism `ι` is an argument rather than an
+instance, `ρ` is any representation rather than a matrix-valued homomorphism, and the jumps are
+taken at the coefficient embedding `g : ℚ_ℓᵃˡᵍ → ℂ_ℓ` itself rather than at every ring map agreeing
+with it.
+-/
+
+public section
+
+open PadicAlgCl TauCeti.PadicAlgCl
+
+namespace TauCeti.GaloisRep
+
+variable (ℓ : ℕ) [Fact ℓ.Prime] {Ω : Type*} [Field Ω]
+
+/-- A *local datum* at a place `A` of `Ω`: an embedding `e : Ω →+* ℚ_ℓᵃˡᵍ` under which the
+valuation ring of `ℚ_ℓᵃˡᵍ` pulls back to `A`. It exists only if `A` lies above `ℓ`. -/
+structure PadicPlaceEmbedding (A : ValuationSubring Ω) where
+  /-- The embedding of `Ω` in `ℚ_ℓᵃˡᵍ`. -/
+  e : Ω →+* PadicAlgCl ℓ
+  /-- The embedding induces the place `A`. -/
+  comap_eq : (integerValuationSubring ℓ).comap e = A
+
+variable {ℓ} (K : Type*) [Field K] [Algebra K Ω] {A : ValuationSubring Ω}
+
+namespace PadicPlaceEmbedding
+
+/-- The complex embedding `ι⁻¹ ∘ g⁻¹ ∘ e|_K` of `K` given by a local datum `L` and an element
+`g ∈ Gal(ℚ_ℓᵃˡᵍ/ℚ_ℓ)`, for a fixed isomorphism `ι : ℂ ≃+* ℚ_ℓᵃˡᵍ`. -/
+noncomputable def complexEmbedding (L : PadicPlaceEmbedding ℓ A) (ι : ℂ ≃+* PadicAlgCl ℓ)
+    (g : PadicAlgCl ℓ ≃ₐ[ℚ_[ℓ]] PadicAlgCl ℓ) : K →+* ℂ :=
+  (ι.symm : PadicAlgCl ℓ →+* ℂ).comp <|
+    (g.symm : PadicAlgCl ℓ →+* PadicAlgCl ℓ).comp (L.e.comp (algebraMap K Ω))
+
+end PadicPlaceEmbedding
+
+variable {V : Type*} [AddCommMonoid V] [Module (PadicAlgCl ℓ) V]
+  (ρ : Representation (PadicAlgCl ℓ) (Ω ≃ₐ[K] Ω) V)
+
+/-- The restriction `ρ|_{D_A}` of a representation of `Gal(Ω/K)` to the decomposition group of
+the place `A`. -/
+noncomputable abbrev decompRep (A : ValuationSubring Ω) :
+    Representation (PadicAlgCl ℓ) (A.decompositionSubgroup K) V :=
+  ρ.comp (A.decompositionSubgroup K).subtype
+
+variable [Normal K Ω] [IsAlgClosed Ω]
+
+namespace PadicPlaceEmbedding
+
+/-- The map `j : D_A →* Gal(ℚ_ℓᵃˡᵍ/ℚ_ℓ)` of a local datum `L` at `A`: the decomposition group of
+`A` is that of the place induced by `L.e`, which `TauCeti.PadicAlgCl.decompositionSubgroupEquiv`
+identifies with the automorphisms of `ℚ_ℓᵃˡᵍ` fixing the image of `K`. -/
+noncomputable def toGal (L : PadicPlaceEmbedding ℓ A) :
+    A.decompositionSubgroup K →* (PadicAlgCl ℓ ≃ₐ[ℚ_[ℓ]] PadicAlgCl ℓ) :=
+  (Subgroup.subtype _).comp <| (decompositionSubgroupEquiv K L.e).toMonoidHom.comp
+    (MulEquiv.subgroupCongr (congrArg (ValuationSubring.decompositionSubgroup K)
+      L.comap_eq.symm)).toMonoidHom
+
+/-- The map `j` of a local datum is intertwined with the action on `Ω` by `e`:
+`j(g)(e x) = e(g x)`. -/
+@[simp]
+theorem toGal_apply_apply (L : PadicPlaceEmbedding ℓ A) (g : A.decompositionSubgroup K) (x : Ω) :
+    L.toGal K g (L.e x) = L.e ((g : Ω ≃ₐ[K] Ω) x) :=
+  decompositionSubgroupEquiv_apply_apply K L.e _ x
+
+/-- For a number field `K`, the map `j` of a local datum is an open embedding of `D_A` in
+`Gal(ℚ_ℓᵃˡᵍ/ℚ_ℓ)`. -/
+theorem isOpenEmbedding_toGal [NumberField K] (L : PadicPlaceEmbedding ℓ A) :
+    Topology.IsOpenEmbedding (L.toGal K) := by
+  obtain ⟨e, rfl⟩ := L
+  exact isOpenEmbedding_decompositionSubgroupEquiv K e
+
+/-- The map `j` of a local datum preserves the `ℓ`-adic cyclotomic character: that of `j g` on
+`ℚ_ℓᵃˡᵍ` equals that of `g` on `Ω`. -/
+theorem cyclotomicCharacter_toGal (L : PadicPlaceEmbedding ℓ A) (g : A.decompositionSubgroup K) :
+    cyclotomicCharacter (PadicAlgCl ℓ) ℓ (L.toGal K g).toRingEquiv =
+      cyclotomicCharacter Ω ℓ (g : Ω ≃ₐ[K] Ω).toRingEquiv := by
+  refine cyclotomicCharacter_eq_of_injective ℓ L.e.injective
+    (fun _ x _ ↦ toGal_apply_apply K L g x) fun _ i ↦ ?_
+  -- `ℓ ^ i` is nonzero in `ℚ_ℓᵃˡᵍ`, hence in `Ω`, which is algebraically closed
+  have : NeZero ((ℓ ^ i : ℕ) : Ω) := .of_map L.e (neZero := by rw [map_natCast]; infer_instance)
+  exact HasEnoughRootsOfUnity.exists_isPrimitiveRoot Ω _
+
+end PadicPlaceEmbedding
+
+/-- Comparison of the Hodge–Tate jumps of `ρ` at the place `A` with multisets `J σ`, one for each
+complex embedding `σ` of `K`. For every local datum `L` at `A`, every `g ∈ Gal(ℚ_ℓᵃˡᵍ/ℚ_ℓ)` and
+every `u : ℤ`, the relation `R` holds between the multiplicity of `u` in `J (ι⁻¹ ∘ g⁻¹ ∘ e|_K)` and
+the jump of `ρ|_{D_A}` in weight `u` at the coefficient embedding `g : ℚ_ℓᵃˡᵍ → ℂ_ℓ`, read along
+`j = L.toGal K`. It holds vacuously when there is no local datum at `A`. -/
+def JumpsRelAt (A : ValuationSubring Ω) (ι : ℂ ≃+* PadicAlgCl ℓ) (R : ℕ → ℕ → Prop)
+    (J : (K →+* ℂ) → Multiset ℤ) : Prop :=
+  ∀ (L : PadicPlaceEmbedding ℓ A) (g : PadicAlgCl ℓ ≃ₐ[ℚ_[ℓ]] PadicAlgCl ℓ) (u : ℤ),
+    R ((J (L.complexEmbedding K ι g)).count u)
+      (PadicComplex.hodgeTateJump (L.toGal K) (decompRep K ρ A)
+        ((algebraMap (PadicAlgCl ℓ) ℂ_[ℓ]).comp g) u)
+
+/-- `ρ` *has the jumps* `J` at `A`: along every local datum `L` and every `g` in
+`Gal(ℚ_ℓᵃˡᵍ/ℚ_ℓ)`, the Hodge–Tate jumps of `ρ|_{D_A}` at `g`, with multiplicity, are
+`J (ι⁻¹ ∘ g⁻¹ ∘ e|_K)`. -/
+abbrev HasJumpsAt (A : ValuationSubring Ω) (ι : ℂ ≃+* PadicAlgCl ℓ)
+    (J : (K →+* ℂ) → Multiset ℤ) : Prop :=
+  JumpsRelAt K ρ A ι Eq J
+
+/-- Occurrence, as a relation between multiplicities: if `m` is nonzero, so is `n`. With
+`TauCeti.GaloisRep.JumpsRelAt`, every member of `J` occurs among the jumps. -/
+abbrev OccursIn (m n : ℕ) : Prop := m ≠ 0 → n ≠ 0
+
+variable {K ρ} {ι : ℂ ≃+* PadicAlgCl ℓ} {J : (K →+* ℂ) → Multiset ℤ}
+
+/-- **Exact jumps are Hodge–Tate jumps.** `ρ` has the jumps `J` at `A` exactly when, for every
+local datum `L` and every `g`, `J (ι⁻¹ ∘ g⁻¹ ∘ e|_K)` is the multiset of Hodge–Tate jumps of
+`ρ|_{D_A}` at the coefficient embedding `g : ℚ_ℓᵃˡᵍ → ℂ_ℓ`. -/
+theorem hasJumpsAt_iff :
+    HasJumpsAt K ρ A ι J ↔ ∀ (L : PadicPlaceEmbedding ℓ A)
+      (g : PadicAlgCl ℓ ≃ₐ[ℚ_[ℓ]] PadicAlgCl ℓ),
+      PadicComplex.HasHodgeTateJumps (L.toGal K) (decompRep K ρ A)
+        ((algebraMap (PadicAlgCl ℓ) ℂ_[ℓ]).comp g) (J (L.complexEmbedding K ι g)) := by
+  simp only [HasJumpsAt, JumpsRelAt, PadicComplex.hasHodgeTateJumps_iff, eq_comm]
+
+/-- A comparison of jumps by `R` gives one by any weaker relation `R'`. -/
+theorem JumpsRelAt.mono {R R' : ℕ → ℕ → Prop} (h : JumpsRelAt K ρ A ι R J)
+    (hR : ∀ m n, R m n → R' m n) : JumpsRelAt K ρ A ι R' J :=
+  fun L g u ↦ hR _ _ (h L g u)
+
+/-- If the jumps of `ρ` at `A` are exactly `J`, then every member of `J` occurs among them. -/
+theorem HasJumpsAt.occursIn (h : HasJumpsAt K ρ A ι J) : JumpsRelAt K ρ A ι OccursIn J :=
+  h.mono fun _ _ hmn hm ↦ hmn ▸ hm
+
+/-- With no local datum at `A`, for instance when `A` does not lie above `ℓ`, every comparison of
+jumps holds. -/
+theorem jumpsRelAt_of_isEmpty [IsEmpty (PadicPlaceEmbedding ℓ A)] {R : ℕ → ℕ → Prop} :
+    JumpsRelAt K ρ A ι R J :=
+  fun L ↦ isEmptyElim L
+
+end TauCeti.GaloisRep
