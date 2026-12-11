@@ -598,6 +598,16 @@ lemma lie_single_neg_one_eq_lie_single_zero (x y : L) :
         (HahnSeries.single 0 1 ⊗ₜ y : currentAlgebra R L)⁆ := by
   simp [_root_.LieAlgebra.ExtendScalars.bracket_tmul, HahnSeries.single_mul_single]
 
+variable {R L} in
+/-- For a central element `z` of `L`, every current `f ⊗ z` is central. -/
+theorem tmul_mem_center (f : R⸨X⸩) {z : L} (hz : z ∈ _root_.LieAlgebra.center R L) :
+    (f ⊗ₜ z : currentAlgebra R L) ∈ _root_.LieAlgebra.center R (currentAlgebra R L) := by
+  rw [_root_.LieModule.mem_maxTrivSubmodule] at hz ⊢
+  intro v
+  induction v using TensorProduct.inductionOn with
+  | tmul g x => rw [_root_.LieAlgebra.ExtendScalars.bracket_tmul, hz, TensorProduct.tmul_zero]
+  | add v₁ v₂ hv₁ hv₂ => rw [add_lie, hv₁, hv₂, add_zero]
+
 end Lie
 
 end CurrentAlgebra

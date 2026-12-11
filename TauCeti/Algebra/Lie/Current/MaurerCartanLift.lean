@@ -49,13 +49,13 @@ identity and `θ` form a Maurer–Cartan pair exactly when `θ` is central
 (`TauCeti.CurrentAlgebra.isMaurerCartanPair_one_iff`). This is the case of the loop `t^z` of a
 central element `z`, for instance a cocharacter of a torus acting on its Cartan subalgebra, with
 `dlog t^z = z t⁻¹`: its lift fixes the currents up to the central shift
-`1 ⊗ y ↦ 1 ⊗ y - Φ(z, y) K` (`TauCeti.CurrentAlgebra.maurerCartanLiftEquiv_one_tmul`).
+`1 ⊗ y ↦ 1 ⊗ y - Φ(z, y) K`
+(`TauCeti.CurrentAlgebra.maurerCartanLiftEquiv_ofProd_one_tmul_of_mem_center`).
 
 Nothing here needs `R` to be a field, `L` to be finite-dimensional or `Φ` to be nondegenerate.
 
 ## Main definitions
 
-* `TauCeti.CurrentAlgebra.residueProductPairing`: the pairing `Res(f g dt) Φ(x, y)` on currents.
 * `TauCeti.CurrentAlgebra.IsMaurerCartanPair`: `φ` preserves the residue product pairing and
   `θ` measures its failure to commute with `d/dt`.
 * `TauCeti.CurrentAlgebra.maurerCartanLiftEquiv`: the lift of a Maurer–Cartan pair to the residue
@@ -98,40 +98,6 @@ variable {R L : Type*} [CommRing R]
 local notation "C" => currentAlgebra R L
 local notation "Z" => TrivialLieModule R C R
 
-/-! ### The residue product pairing -/
-
-section Module
-
-variable [AddCommGroup L] [Module R L]
-
-variable (R L) in
-/-- The residue product pairing `(f ⊗ x, g ⊗ y) ↦ Res(f g dt) Φ(x, y)` on formal currents. -/
-def residueProductPairing (Φ : LinearMap.BilinForm R L) : LinearMap.BilinForm R C :=
-  (LaurentSeries.residueProductPairing R).tmul Φ
-
-variable (Φ : LinearMap.BilinForm R L)
-
-/-- The residue product pairing on pure tensors. -/
-@[simp]
-theorem residueProductPairing_tmul (f g : R⸨X⸩) (x y : L) :
-    residueProductPairing R L Φ (f ⊗ₜ x) (g ⊗ₜ y) =
-      LaurentSeries.residueProductPairing R f g * Φ x y := by
-  rw [residueProductPairing, LinearMap.BilinForm.tensorDistrib_tmul, smul_eq_mul, mul_comm]
-
-/-- The residue product pairing of a symmetric form is symmetric. -/
-theorem isSymm_residueProductPairing (hΦs : Φ.IsSymm) : (residueProductPairing R L Φ).IsSymm := by
-  refine ⟨fun u v ↦ ?_⟩
-  induction u using TensorProduct.inductionOn with
-  | add u₁ u₂ hu₁ hu₂ => simp only [map_add, LinearMap.add_apply, hu₁, hu₂]
-  | tmul f x =>
-    induction v using TensorProduct.inductionOn with
-    | add v₁ v₂ hv₁ hv₂ => simp only [map_add, LinearMap.add_apply, hv₁, hv₂]
-    | tmul g y =>
-      simp only [residueProductPairing_tmul, LaurentSeries.residueProductPairing_apply, mul_comm f,
-        hΦs.eq x y]
-
-end Module
-
 variable [LieRing L] [LieAlgebra R L]
 
 section Pairing
@@ -151,23 +117,6 @@ theorem residuePairing_eq_residueProductPairing (u v : C) :
       rw [vectorFieldDerivation_tmul, one_mul, residuePairing_tmul, residueProductPairing_tmul,
         LaurentSeries.residuePairing_eq_residueProductPairing]
 
-/-- The residue product pairing of an invariant form is invariant. -/
-theorem lieInvariant_residueProductPairing (hΦ : Φ.lieInvariant L) :
-    (residueProductPairing R L Φ).lieInvariant C := by
-  intro u v w
-  induction u using TensorProduct.inductionOn with
-  | add u₁ u₂ hu₁ hu₂ => simp only [add_lie, map_add, LinearMap.add_apply, hu₁, hu₂, neg_add]
-  | tmul f x =>
-  induction v using TensorProduct.inductionOn with
-  | add v₁ v₂ hv₁ hv₂ => simp only [lie_add, map_add, LinearMap.add_apply, hv₁, hv₂, neg_add]
-  | tmul g y =>
-  induction w using TensorProduct.inductionOn with
-  | add w₁ w₂ hw₁ hw₂ => simp only [lie_add, map_add, hw₁, hw₂, neg_add]
-  | tmul h z =>
-  simp only [LieAlgebra.ExtendScalars.bracket_tmul, residueProductPairing_tmul,
-    LaurentSeries.residueProductPairing_apply, hΦ x y z]
-  rw [show g * (f * h) = f * g * h by ring, mul_neg]
-
 end Pairing
 
 /-! ### Maurer–Cartan pairs -/
@@ -185,7 +134,7 @@ the motivating example: these are the properties of `(Ad g, dlog g)` from which 
 on the residue central extension is built. -/
 structure IsMaurerCartanPair (φ : C ≃ₗ⁅R⁆ C) (θ : C) : Prop where
   /-- `φ` preserves the residue product pairing. -/
-  residueProductPairing_apply_apply : ∀ u v,
+  residueProductPairing_map_map : ∀ u v,
     residueProductPairing R L Φ (φ u) (φ v) = residueProductPairing R L Φ u v
   /-- The derivative of `φ v` is `φ (d/dt v) + ⁅θ, φ v⁆`. -/
   vectorFieldDerivation_one_apply : ∀ v,
@@ -197,16 +146,16 @@ variable {Φ}
 
 /-- The identity with the zero current is a Maurer–Cartan pair. -/
 theorem one : IsMaurerCartanPair Φ 1 (0 : C) where
-  residueProductPairing_apply_apply _ _ := (rfl)
+  residueProductPairing_map_map _ _ := by simp only [one_apply_eq_self]
   vectorFieldDerivation_one_apply _ := by simp [LieEquiv.one_eq_refl]
 
 /-- Maurer–Cartan pairs are closed under the crossed-homomorphism product
 `(φ₁, θ₁) (φ₂, θ₂) = (φ₁ φ₂, θ₁ + φ₁ θ₂)`, the law `dlog (g h) = dlog g + Ad g (dlog h)`. -/
 theorem mul {φ₁ φ₂ : C ≃ₗ⁅R⁆ C} {θ₁ θ₂ : C} (h₁ : IsMaurerCartanPair Φ φ₁ θ₁)
     (h₂ : IsMaurerCartanPair Φ φ₂ θ₂) : IsMaurerCartanPair Φ (φ₁ * φ₂) (θ₁ + φ₁ θ₂) where
-  residueProductPairing_apply_apply u v := by
-    simp only [mul_apply_eq_comp, h₁.residueProductPairing_apply_apply,
-      h₂.residueProductPairing_apply_apply]
+  residueProductPairing_map_map u v := by
+    simp only [mul_apply_eq_comp, h₁.residueProductPairing_map_map,
+      h₂.residueProductPairing_map_map]
   vectorFieldDerivation_one_apply v := by
     simp only [mul_apply_eq_comp, h₁.vectorFieldDerivation_one_apply,
       h₂.vectorFieldDerivation_one_apply, map_add, LieEquiv.map_lie, add_lie]
@@ -215,8 +164,8 @@ theorem mul {φ₁ φ₂ : C ≃ₗ⁅R⁆ C} {θ₁ θ₂ : C} (h₁ : IsMaurer
 /-- The inverse of a Maurer–Cartan pair `(φ, θ)` is `(φ⁻¹, -φ⁻¹ θ)`. -/
 theorem inv {φ : C ≃ₗ⁅R⁆ C} {θ : C} (h : IsMaurerCartanPair Φ φ θ) :
     IsMaurerCartanPair Φ φ⁻¹ (-φ⁻¹ θ) where
-  residueProductPairing_apply_apply u v := by
-    rw [← h.residueProductPairing_apply_apply]
+  residueProductPairing_map_map u v := by
+    rw [← h.residueProductPairing_map_map]
     simp
   vectorFieldDerivation_one_apply v := by
     have hv := congrArg φ.symm (h.vectorFieldDerivation_one_apply (φ.symm v))
@@ -227,22 +176,13 @@ theorem inv {φ : C ≃ₗ⁅R⁆ C} {θ : C} (h : IsMaurerCartanPair Φ φ θ) 
 
 end IsMaurerCartanPair
 
-/-- For a central element `z` of `L`, the current `z t⁻¹` is central. -/
-theorem single_neg_one_tmul_mem_center {z : L} (hz : z ∈ LieAlgebra.center R L) :
-    (HahnSeries.single (-1) 1 ⊗ₜ z : C) ∈ LieAlgebra.center R C := by
-  rw [LieModule.mem_maxTrivSubmodule] at hz ⊢
-  intro v
-  induction v using TensorProduct.inductionOn with
-  | tmul f x => rw [LieAlgebra.ExtendScalars.bracket_tmul, hz, TensorProduct.tmul_zero]
-  | add v₁ v₂ hv₁ hv₂ => rw [add_lie, hv₁, hv₂, add_zero]
-
 /-- The identity and a current `θ` form a Maurer–Cartan pair exactly when `θ` is central. For an
 abelian Lie algebra, such as the Cartan subalgebra of a torus, every current is central: the loop
 `t^λ` of a cocharacter `λ` acts trivially on the currents, with `dlog t^λ = λ t⁻¹`. -/
 theorem isMaurerCartanPair_one_iff {θ : C} :
     IsMaurerCartanPair Φ 1 θ ↔ θ ∈ LieAlgebra.center R C := by
   rw [LieModule.mem_maxTrivSubmodule]
-  refine ⟨fun h v ↦ ?_, fun h ↦ ⟨fun _ _ ↦ (rfl), fun v ↦ ?_⟩⟩
+  refine ⟨fun h v ↦ ?_, fun h ↦ ⟨fun _ _ ↦ by simp only [one_apply_eq_self], fun v ↦ ?_⟩⟩
   · have hv := h.vectorFieldDerivation_one_apply v
     simp only [one_apply_eq_self, left_eq_add] at hv
     rw [← lie_skew, hv, neg_zero]
@@ -258,7 +198,7 @@ invariant form `Φ`, then the residue pairing `c(u, v) = Res(f dg) Φ(x, y)` sat
 theorem residuePairing_map_map {φ : C ≃ₗ⁅R⁆ C} {θ : C} (h : IsMaurerCartanPair Φ φ θ) (u v : C) :
     residuePairing R L Φ (φ u) (φ v) =
       residuePairing R L Φ u v - residueProductPairing R L Φ θ (φ ⁅u, v⁆) := by
-  have hB := lieInvariant_residueProductPairing Φ hΦ
+  have hB := lieInvariant_residueProductPairing _ _ hΦ
   -- Invariance moves `θ` out: `B(φ u, ⁅θ, φ v⁆) = -B(⁅θ, φ u⁆, φ v) = -B(θ, ⁅φ u, φ v⁆)`.
   have hθ : residueProductPairing R L Φ (φ u) ⁅θ, φ v⁆ =
       -residueProductPairing R L Φ θ ⁅φ u, φ v⁆ := by
@@ -266,7 +206,7 @@ theorem residuePairing_map_map {φ : C ≃ₗ⁅R⁆ C} {θ : C} (h : IsMaurerCa
     rw [← lie_skew, map_neg, LinearMap.neg_apply] at h₁
     linear_combination h₁ + hB (φ u) θ (φ v)
   rw [residuePairing_eq_residueProductPairing, residuePairing_eq_residueProductPairing,
-    h.vectorFieldDerivation_one_apply, map_add, h.residueProductPairing_apply_apply, hθ,
+    h.vectorFieldDerivation_one_apply, map_add, h.residueProductPairing_map_map, hθ,
     LieEquiv.map_lie, sub_eq_add_neg]
 
 variable (hΦs : Φ.IsSymm)
@@ -349,7 +289,7 @@ theorem maurerCartanLiftEquiv_mul {φ₁ φ₂ : C ≃ₗ⁅R⁆ C} {θ₁ θ₂
       maurerCartanLiftEquiv hΦ hΦs h₁ * maurerCartanLiftEquiv hΦ hΦs h₂ := by
   refine LieEquiv.ext fun v ↦ (ofProd cΦ).symm.injective ?_
   -- The central corrections add up because `φ₁` preserves the residue product pairing.
-  have hB := h₁.residueProductPairing_apply_apply θ₂ (φ₂ ((ofProd cΦ).symm v).1)
+  have hB := h₁.residueProductPairing_map_map θ₂ (φ₂ ((ofProd cΦ).symm v).1)
   simp only [ofProd_symm_maurerCartanLiftEquiv, mul_apply_eq_comp, map_add,
     LinearMap.add_apply, hB, neg_add, add_assoc, Prod.mk.injEq, true_and]
   rw [add_comm (TrivialLieModule.equiv R C R |>.symm _)]
@@ -365,9 +305,10 @@ theorem maurerCartanLiftEquiv_inv :
 its Cartan subalgebra, the current `z t⁻¹` is central, and the lift of the pair `(1, z t⁻¹)` shifts
 the constant current `1 ⊗ y` by `-Φ(z, y) K`. For the level `κ = -Φ` this is the action
 `y ↦ y + κ(z, y) K` of the loop `t^z`, whose logarithmic derivative is `z t⁻¹`. -/
-theorem maurerCartanLiftEquiv_one_tmul {z : L} (hz : z ∈ LieAlgebra.center R L) (y : L) :
+theorem maurerCartanLiftEquiv_ofProd_one_tmul_of_mem_center {z : L}
+    (hz : z ∈ LieAlgebra.center R L) (y : L) :
     maurerCartanLiftEquiv hΦ hΦs
-        ((isMaurerCartanPair_one_iff Φ).2 (single_neg_one_tmul_mem_center hz))
+        ((isMaurerCartanPair_one_iff Φ).2 (tmul_mem_center (HahnSeries.single (-1) 1) hz))
         (ofProd cΦ (1 ⊗ₜ y, 0)) =
       ofProd cΦ (1 ⊗ₜ y, 0) - Φ z y • centralElement cΦ := by
   rw [maurerCartanLiftEquiv_ofProd_zero, one_apply_eq_self, residueProductPairing_tmul,
