@@ -71,15 +71,6 @@ open SchemePointTopology WeierstrassCurve.UniversalTate
 
 variable {N : ℕ}
 
--- The value at a point `z` of the pull-back of `c ∈ A` along `g : X ⟶ Spec A` is the image of `c`
--- under the ring homomorphism of `z ≫ g`.
-private theorem sectionValue_app_ΓSpecIso_inv {R A : CommRingCat.{0}} {X : Scheme.{0}}
-    (z : Spec R ⟶ X) (g : X ⟶ Spec A) (c : A) :
-    z.sectionValue (g.app ⊤ ((Scheme.ΓSpecIso A).inv c)) = (Spec.preimage (z ≫ g)).hom c := by
-  obtain ⟨φ, hφ⟩ := Spec.map_surjective (z ≫ g)
-  rw [← Scheme.Hom.sectionValue_comp, ← hφ, Scheme.Hom.sectionValue_specMap, Iso.inv_hom_id_apply,
-    Spec.preimage_map]
-
 -- A tangent vector `y` of `Spec ℂ × Y₁(N)` over `Spec ℂ` on which some regular function `t` has
 -- nonzero differential has nonzero differential on the pull-back of `A` or of `B`: a tangent vector
 -- on which both vanish is zero, since `yOneι N` is a monomorphism.
@@ -104,7 +95,7 @@ private theorem exists_tateCoordinate_snd_ne_zero
     have htop {R : CommRingCat.{0}} (z : Spec R ⟶ Spec (.of ℂ) ⨯ yOne.{0} N) :
         z ⁻¹ᵁ ((prod.snd ≫ yOneι N) ⁻¹ᵁ ⊤) = ⊤ := by
       simp
-    rw [← sectionValue_app_ΓSpecIso_inv, ← sectionValue_app_ΓSpecIso_inv,
+    rw [← Scheme.Hom.sectionValue_app_ΓSpecIso_inv, ← Scheme.Hom.sectionValue_app_ΓSpecIso_inv,
       mapAlgHom_val (inlAlgHom ℂ ℂ ℂ), Scheme.Hom.sectionValue_specMap_comp _ _ (htop _),
       mapAlgHom_val, Scheme.Hom.sectionValue_specMap_comp _ _ (htop _)]
     ext
@@ -158,8 +149,9 @@ theorem exists_openPartialHomeomorph_tateCoordinate [NeZero N]
     fun z hz ↦ ?_, fun w hw ↦ ?_⟩
   · rw [Homeomorph.transOpenPartialHomeomorph_apply, Function.comp_apply,
       he ((pointsBaseChangeHomeomorph hP).symm z) hz,
-      sectionValue_app_ΓSpecIso_inv, ← Category.assoc, ← pointsBaseChangeEquiv_apply_val hP,
-      ← coe_pointsBaseChangeHomeomorph, Homeomorph.apply_symm_apply]
+      Scheme.Hom.sectionValue_app_ΓSpecIso_inv, ← Category.assoc,
+      ← pointsBaseChangeEquiv_apply_val hP, ← coe_pointsBaseChangeHomeomorph,
+      Homeomorph.apply_symm_apply]
   · rw [Homeomorph.transOpenPartialHomeomorph_symm_apply, Homeomorph.symm_symm,
       coe_pointsBaseChangeHomeomorph]
     exact (han w hw).pointsBaseChangeEquiv hP
@@ -195,7 +187,7 @@ private theorem exists_eq_sectionValue_of_mem_atlas [NeZero N] {e : OpenPartialH
     ∃ s : Γ(yOne.{0} N, yOneι N ⁻¹ᵁ ⊤), ∀ z ∈ e.source, e z = z.val.sectionValue s := by
   obtain ⟨c, -, hc, -⟩ := mem_atlas_yOnePoints_iff.mp he
   exact ⟨(yOneι N).app ⊤ ((Scheme.ΓSpecIso _).inv c), fun z hz ↦ by
-    rw [hc z hz, sectionValue_app_ΓSpecIso_inv]⟩
+    rw [hc z hz, Scheme.Hom.sectionValue_app_ΓSpecIso_inv]⟩
 
 /-- **`Y₁(N)(ℂ)` is a Riemann surface.** The transition maps between the Tate charts are
 holomorphic: a Tate coordinate is a regular function, whose values along the analytic inverse of a
