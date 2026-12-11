@@ -339,11 +339,8 @@ variable [SheafOfModules.isInvertible X M]
 /-- The point `φ z` lies in the locus where the section `s i` does not vanish exactly when the
 theta coordinate `θ_i` does not vanish at `z`. -/
 theorem preimage_nonvanishingLocus_eq_top_iff (h : HasThetaCoordinates M s φ D θ) (z : V) (i : ι) :
-    φ z ⁻¹ᵁ M.nonvanishingLocus (s i) = ⊤ ↔ θ z i ≠ 0 := by
-  rw [(h.isHomogeneousCoordinates z).preimage_nonvanishingLocus i]
-  refine ⟨fun h1 h0 ↦ ?_, fun h0 ↦ Scheme.basicOpen_of_isUnit _ ((IsUnit.mk0 _ h0).map _)⟩
-  rw [h0, map_zero, Scheme.basicOpen_zero] at h1
-  exact bot_ne_top h1
+    φ z ⁻¹ᵁ M.nonvanishingLocus (s i) = ⊤ ↔ θ z i ≠ 0 :=
+  (h.isHomogeneousCoordinates z).preimage_nonvanishingLocus_eq_top_iff i
 
 /-- **Theta coordinates of sections without common zero have no common zero.** -/
 theorem exists_ne_zero (h : HasThetaCoordinates M s φ D θ)
