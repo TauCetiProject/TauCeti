@@ -849,6 +849,13 @@ section Norms
 variable {B S T : Type*} [NormedAddCommGroup B] [NormedSpace ℝ B] [NormedAddCommGroup S]
   [NormedSpace ℝ S] [NormedAddCommGroup T] [NormedSpace ℝ T]
 
+/-- A continuous bilinear map applied pointwise to a compactly supported first factor is
+compactly supported. -/
+private theorem hasCompactSupport_apply_apply_of_left {X : Type*} [TopologicalSpace X]
+    (L : B →L[ℝ] S →L[ℝ] T) {f : X → B} (hf : HasCompactSupport f) (g : X → S) :
+    HasCompactSupport fun x ↦ L (f x) (g x) :=
+  hf.mono fun x hx hfx ↦ hx (by simp [hfx])
+
 /-- `h² (h ‖b‖_{k,h} + ‖ζ‖_{k,h}) ≤ 3 √(k + 1) ‖(b, ζ)‖_(E_(r,k))` on the four-space. -/
 private theorem sq_mul_add_semiclassicalSobolevNorm_le (k : ℕ) (hh : 0 < h) (b : V → B)
     (ζ : V → S) :
@@ -949,7 +956,7 @@ private theorem semiclassicalSobolevNorm_cliffordMulL_smul_le {k : ℕ} {C₀ : 
       C₀ * (h * lpNorm β ∞ volume * semiclassicalSobolevNorm k h φ +
         h * semiclassicalSobolevNorm k h β * lpNorm φ ∞ volume) := by
   have h₁ := hT h hh.le (h • β) φ (hβ.const_smul h)
-    (hβc.mono fun x hx hβx ↦ hx (by simp [hβx])) hφ hφc
+    (hβc.smul_left (f := fun _ ↦ h)) hφ hφc
   rwa [semiclassicalSobolevNorm_const_smul, abs_of_pos hh, lpNorm_const_smul, coe_nnNorm,
     Real.norm_of_nonneg hh.le] at h₁
 
@@ -1048,8 +1055,7 @@ theorem exists_sqrt_rescaledTargetNormSq_flatDirac_const_sub_flatDirac_const_le_
   -- estimate bounds each term.
   have hc₁ := contDiff_cliffordMulL ((hb₁.sub hb₂).const_smul h) hζ₁
   have hc₁c : HasCompactSupport fun x ↦ cliffordMulL o ρ ((h • (b₁ - b₂)) x) (ζ₁ x) :=
-    (((hb₁c.sub hb₂c).mono fun x hx hbx ↦ hx (by simp [hbx]) :
-      HasCompactSupport (h • (b₁ - b₂))).mono fun x hx hbx ↦ hx (by beta_reduce; rw [hbx]; simp))
+    hasCompactSupport_apply_apply_of_left _ ((hb₁c.sub hb₂c).smul_left (f := fun _ ↦ h)) ζ₁
   rw [flatDirac_const_sub_flatDirac_const_eq]
   refine (semiclassicalSobolevNorm_add_le hc₁ (contDiff_cliffordMulL (hb₂.const_smul h)
     (hζ₁.sub hζ₂)) (fun i hi ↦ hc₁.memLp_iteratedFDeriv_of_hasCompactSupport
@@ -1140,14 +1146,13 @@ theorem exists_sqrt_rescaledTargetNormSq_flatPhysicalSection_sub_flatDeformation
         (2⁻¹ : ℝ) • (quadraticTwoForm o ρ hkl (ζ₂ x) : ⋀[ℝ]^2 V)) 2 := by
     have hq' : HasCompactSupport
         fun x ↦ quadraticTwoFormPolarL o ρ hkl ((ζ₁ - ζ₂) x) ((ζ₁ + ζ₂) x) :=
-      (hζ₁c.sub hζ₂c).mono fun x hx hζx ↦ hx (by simp [hζx])
+      hasCompactSupport_apply_apply_of_left _ (hζ₁c.sub hζ₂c) (ζ₁ + ζ₂)
     have hq'' : ContDiff ℝ k ((4⁻¹ : ℝ) •
         fun x ↦ quadraticTwoFormPolarL o ρ hkl ((ζ₁ - ζ₂) x) ((ζ₁ + ζ₂) x)) :=
       (contDiff_quadraticTwoFormPolarL hkl (hζ₁.sub hζ₂) (hζ₁.add hζ₂)).const_smul (4⁻¹ : ℝ)
     rw [two_inv_smul_quadraticTwoForm_sub_eq hkl]
     exact fun i hi ↦ hq''.memLp_iteratedFDeriv_of_hasCompactSupport (by exact_mod_cast hi)
-      (hq'.mono fun x hx hqx ↦ hx <| by
-        rw [Pi.smul_apply]; exact (congrArg _ hqx).trans (smul_zero _))
+      (hq'.smul_left (f := fun _ ↦ (4⁻¹ : ℝ)))
   -- The triangle inequality over the curvature and Dirac rows adds their estimates; in the
   -- curvature estimate the sup norms of the spinors are at most the sup sizes of the increments.
   refine (sqrt_rescaledTargetNormSq_curvature_dirac_le hh
@@ -1212,10 +1217,9 @@ theorem exists_sqrt_rescaledTargetNormSq_flatPhysicalSectionDeriv_add_sub_le_tam
   refine (sqrt_rescaledTargetNormSq_rows_le hh hA hD₁
     (contDiff_cliffordMulL (hv.const_smul h) hδζ)
     (fun i hi ↦ hA.memLp_iteratedFDeriv_of_hasCompactSupport (by exact_mod_cast hi)
-      (hδζc.mono fun x hx hζx ↦ hx (by simp [hζx])))
+      (hasCompactSupport_apply_apply_of_left _ hδζc w))
     (fun i hi ↦ hD₁.memLp_iteratedFDeriv_of_hasCompactSupport (by exact_mod_cast hi)
-      ((hδbc.mono fun x hx hbx ↦ hx (by simp [hbx]) : HasCompactSupport (h • δb)).mono
-        fun x hx hbx ↦ hx (by simp only [Pi.smul_apply] at hbx ⊢; rw [hbx]; simp)))).trans ?_
+      (hasCompactSupport_apply_apply_of_left _ (hδbc.smul_left (f := fun _ ↦ h)) w))).trans ?_
   -- Each row by the tame product estimate: a sup size times a norm of order `k`.
   have hsδb := mul_nonneg hh.le (semiclassicalSobolevNorm_nonneg k hh.le δb)
   have hsv := mul_nonneg hh.le (semiclassicalSobolevNorm_nonneg k hh.le v)
