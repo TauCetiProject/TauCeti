@@ -71,6 +71,14 @@ theorem sum_conj_mul_apply_gen_pow [CommRing E] [Algebra K E] (pb : PowerBasis K
       inv_pow, hσ, ← map_pow, hζ, map_one]
     simp
 
+/-- For a root of unity `ζ` generating a power basis, each complex embedding sends `ζ⁻ⁱ` to the
+complex conjugate of the image of `ζⁱ`. -/
+theorem apply_gen_inv_pow_eq_conj [Field E] [Algebra K E] (pb : PowerBasis K E) (hn : n ≠ 0)
+    (hζ : pb.gen ^ n = 1) (σ : E →ₐ[K] ℂ) (i : ℕ) :
+    σ (pb.gen⁻¹ ^ i) = conj (σ (pb.gen ^ i)) := by
+  have hσ : (σ pb.gen) ^ n = 1 := by rw [← map_pow, hζ, map_one]
+  simp only [map_pow, map_inv₀, Complex.inv_eq_conj (Complex.norm_eq_one_of_pow_eq_one hσ hn)]
+
 open Classical in
 /-- The inverse powers of a root generating a power basis satisfy the same orthogonality
 relation as its powers. -/
@@ -81,11 +89,7 @@ theorem sum_conj_mul_apply_gen_inv_pow [Field E] [Algebra K E] (pb : PowerBasis 
   by_cases hn : n = 0
   · subst n
     simp
-  have hc (ρ : E →ₐ[K] ℂ) (i : Fin n) :
-      ρ (pb.gen⁻¹ ^ (i : ℕ)) = conj (ρ (pb.gen ^ (i : ℕ))) := by
-    have hρ : (ρ pb.gen) ^ n = 1 := by rw [← map_pow, hζ, map_one]
-    simp only [map_pow, map_inv₀, Complex.inv_eq_conj (Complex.norm_eq_one_of_pow_eq_one hρ hn)]
-  simp only [hc, Complex.conj_conj]
+  simp only [pb.apply_gen_inv_pow_eq_conj hn hζ, Complex.conj_conj]
   rw [eq_comm (a := σ)]
   exact (Finset.sum_congr rfl fun i _ ↦ mul_comm _ _).trans
     (pb.sum_conj_mul_apply_gen_pow hζ τ σ)
