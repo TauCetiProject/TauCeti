@@ -18,8 +18,9 @@ The normalized Chebyshev modes and their orthonormality live in
 `TauCeti.Analysis.SpecialFunctions.Trigonometric.Chebyshev.Measure`. The lemmas here are the
 un-normalized consumer forms used by the Chebyshev Hilbert basis
 (`TauCeti.Analysis.SpecialFunctions.Trigonometric.Chebyshev.HilbertBasis`): every real polynomial
-moment is finite, every real polynomial evaluation is integrable and square integrable, and these
-statements are available after casting real-valued functions to any `[RCLike 𝕜]` scalar field.
+moment is finite, every real polynomial evaluation is integrable and square integrable,
+integrability is also stated after casting to any `[RCLike 𝕜]` scalar field, and the cast
+evaluations are packaged as elements of `L²` (`TauCeti.polynomialEvalChebyshevLp`).
 -/
 
 public section
