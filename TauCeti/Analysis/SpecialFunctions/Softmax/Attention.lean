@@ -48,6 +48,8 @@ weights are uniform.
   queries and keys obtained by right multiplication by matrices are the values of a bilinear form.
 * `TauCeti.hasFDerivAt_attention`: attention has derivative `TauCeti.attentionDerivCLM` at every
   `(Q, K, V)`; `TauCeti.differentiable_attention` and `TauCeti.fderiv_attention_apply` follow.
+* `TauCeti.attentionDeriv_eq_sum_smul_sub_attention`: the derivative of attention with the values
+  centred at the output row.
 * `TauCeti.sum_attentionDeriv_dotProduct`: the backward maps are the transpose of the derivative.
 
 ## References
@@ -196,6 +198,18 @@ theorem attentionDeriv_def (dQ : n → d → ℝ) (dK : m → d → ℝ) (dV : m
           ∑ l, attentionProbs Q K i l * (attentionScores dQ K i l + attentionScores Q dK i l))) •
         V j := by
   rw [attentionDeriv.eq_def]
+
+/-- Row `i` of the derivative of attention in centred form:
+`Σ_j P_ij dV_j + Σ_j P_ij dS_ij (V_j - attention Q K V i)`, the values being centred at row `i`
+of attention. -/
+theorem attentionDeriv_eq_sum_smul_sub_attention (dQ : n → d → ℝ) (dK : m → d → ℝ)
+    (dV : m → e → ℝ) :
+    attentionDeriv Q K V dQ dK dV i = ∑ j, attentionProbs Q K i j • dV j +
+      ∑ j, (attentionProbs Q K i j * (attentionScores dQ K i j + attentionScores Q dK i j)) •
+        (V j - attention Q K V i) := by
+  classical
+  rw [attentionDeriv_def, attention_def, ← sum_softmaxJacobian_mulVec_smul]
+  simp only [softmaxJacobian_mulVec, dotProduct]
 
 variable [Fintype e]
 

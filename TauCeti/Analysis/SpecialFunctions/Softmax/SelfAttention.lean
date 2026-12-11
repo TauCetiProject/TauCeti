@@ -42,7 +42,7 @@ Theorem 3.1).
 ## Main results
 
 * `TauCeti.attention_vecMul_eq_selfAttention`: attention with query, key and value weights is
-  self-attention.
+  self-attention; `TauCeti.attentionProbs_vecMul_eq_selfAttentionProbs`: so are its weights.
 * `TauCeti.selfAttention_eq_attention`, `TauCeti.attentionMean_eq_attention`: self-attention and
   the weighted mean are scaled dot-product attention.
 * `TauCeti.attentionCovariance_eq_sum_smul_vecMulVec_sub_vecMulVec`: the covariance is
@@ -146,9 +146,14 @@ theorem selfAttention_def (B : Matrix d e ℝ) :
   rw [selfAttention.eq_def]
 
 /-- Row `i` of self-attention is `Σ_j P_ij x_jᵀ B`. -/
-theorem selfAttention_apply (B : Matrix d e ℝ) :
+theorem selfAttention_eq_sum_smul_vecMul (B : Matrix d e ℝ) :
     selfAttention A B X i = ∑ j, selfAttentionProbs A X i j • (X j ᵥ* B) := by
   simp only [selfAttention_def, attentionMean_def, sum_vecMul, smul_vecMul]
+
+/-- The entries of self-attention: `selfAttention A B X i c = Σ_j P_ij (x_jᵀ B)_c`. -/
+theorem selfAttention_apply (B : Matrix d e ℝ) (c : e) :
+    selfAttention A B X i c = ∑ j, selfAttentionProbs A X i j * (X j ᵥ* B) c := by
+  simp [selfAttention_eq_sum_smul_vecMul, Finset.sum_apply]
 
 /-- With the identity as value matrix, self-attention is the weighted mean of the tokens. -/
 @[simp]
@@ -171,25 +176,28 @@ theorem attentionCovariance_def :
       vecMulVec (X j - attentionMean A X i) (X j - attentionMean A X i) := by
   rw [attentionCovariance.eq_def]
 
+/-- The covariance matrix applied to a row vector `u`:
+`uᵀ Cov_i = Σ_j P_ij (uᵀ x_j) (x_j - μ_i)ᵀ`. -/
+theorem vecMul_attentionCovariance (u : d → ℝ) :
+    u ᵥ* attentionCovariance A X i =
+      ∑ j, (selfAttentionProbs A X i j * (u ⬝ᵥ X j)) • (X j - attentionMean A X i) := by
+  simp only [attentionCovariance_def, vecMul_sum, vecMul_smul, vecMul_vecMulVec, smul_smul]
+  -- Replacing the centre `μ_i` of `uᵀ (x_j - μ_i)` by `0` changes nothing, since the weights
+  -- sum to one.
+  simpa [attentionMean_def] using (sum_mul_map_sub_smul_sub_sum_smul
+    (sum_selfAttentionProbs A X i) X (dotProductBilin ℝ ℝ u) 0).symm
+
 /-- The entries of the covariance matrix: `Cov_i a b = Σ_j P_ij x_ja x_jb - μ_ia μ_ib`. -/
 @[simp]
 theorem attentionCovariance_apply (a b : d) :
     attentionCovariance A X i a b = ∑ j, selfAttentionProbs A X i j * X j a * X j b -
       attentionMean A X i a * attentionMean A X i b := by
-  simp only [attentionCovariance_def, Matrix.sum_apply, Matrix.smul_apply, vecMulVec_apply,
-    Pi.sub_apply, smul_eq_mul]
-  rw [attentionMean_apply A X i a, attentionMean_apply A X i b]
-  set ma := ∑ j, selfAttentionProbs A X i j * X j a
-  set mb := ∑ j, selfAttentionProbs A X i j * X j b
-  -- Expand each centred product. Summed over `j`, the cross terms give `-mb ma` and `-ma mb`,
-  -- and the last term gives `ma mb Σ_j P_ij = ma mb`.
-  have h (j : n) : selfAttentionProbs A X i j * ((X j a - ma) * (X j b - mb)) =
-      selfAttentionProbs A X i j * X j a * X j b - mb * (selfAttentionProbs A X i j * X j a) -
-        ma * (selfAttentionProbs A X i j * X j b) + ma * mb * selfAttentionProbs A X i j := by
-    ring
-  simp only [h, Finset.sum_add_distrib, Finset.sum_sub_distrib, ← Finset.mul_sum,
-    sum_selfAttentionProbs]
-  ring
+  classical
+  -- Row `a` of the covariance matrix is `(e_a)ᵀ Cov_i = Σ_j P_ij x_ja (x_j - μ_i)ᵀ`.
+  have h := congrFun (vecMul_attentionCovariance A X i (Pi.single a 1)) b
+  rw [single_one_vecMul, row_apply] at h
+  simp only [h, Finset.sum_apply, Pi.smul_apply, Pi.sub_apply, smul_eq_mul, mul_sub,
+    Finset.sum_sub_distrib, ← Finset.sum_mul, single_one_dotProduct, attentionMean_apply]
 
 /-- The covariance matrix of the tokens is `Σ_j P_ij x_j x_jᵀ - μ_i μ_iᵀ`. -/
 theorem attentionCovariance_eq_sum_smul_vecMulVec_sub_vecMulVec :
@@ -205,17 +213,6 @@ theorem posSemidef_attentionCovariance : (attentionCovariance A X i).PosSemidef 
   refine posSemidef_sum _ fun j _ ↦ PosSemidef.smul ?_ (selfAttentionProbs_pos A X i j).le
   simpa using posSemidef_vecMulVec_self_star (X j - attentionMean A X i)
 
-/-- The covariance matrix applied to a row vector `u`:
-`uᵀ Cov_i = Σ_j P_ij (uᵀ x_j) (x_j - μ_i)ᵀ`. -/
-theorem vecMul_attentionCovariance (u : d → ℝ) :
-    u ᵥ* attentionCovariance A X i =
-      ∑ j, (selfAttentionProbs A X i j * (u ⬝ᵥ X j)) • (X j - attentionMean A X i) := by
-  simp only [attentionCovariance_def, vecMul_sum, vecMul_smul, vecMul_vecMulVec, smul_smul]
-  -- Replacing the centre `μ_i` of `uᵀ (x_j - μ_i)` by `0` changes nothing, since the weights
-  -- sum to one.
-  simpa [attentionMean_def] using (sum_mul_map_sub_smul_sub_sum_smul
-    (sum_selfAttentionProbs A X i) X (dotProductBilin ℝ ℝ u) 0).symm
-
 end Covariance
 
 /-! ### Self-attention as scaled dot-product attention -/
@@ -228,7 +225,7 @@ theorem selfAttention_eq_attention (A : Matrix d d ℝ) (B : Matrix d e ℝ) (X 
     selfAttention A B X =
       attention (fun i ↦ X i ᵥ* (√(Fintype.card d : ℝ) • A)) X fun j ↦ X j ᵥ* B := by
   funext i
-  rw [selfAttention_apply, attention_def, selfAttentionProbs_eq_attentionProbs]
+  rw [selfAttention_eq_sum_smul_vecMul, attention_def, selfAttentionProbs_eq_attentionProbs]
 
 /-- The weighted mean of the tokens is scaled dot-product attention with queries
 `x_iᵀ (√(card d) A)`, and with the tokens `x_j` as keys and values. -/
@@ -239,6 +236,15 @@ theorem attentionMean_eq_attention (A : Matrix d d ℝ) (X : n → d → ℝ) :
 
 variable {k : Type*} [Fintype k]
 
+/-- The weights of scaled dot-product attention with queries `X W_Q` and keys `X W_K` are the
+self-attention weights of the bilinear form `(√(card k))⁻¹ W_Q W_Kᵀ`. -/
+theorem attentionProbs_vecMul_eq_selfAttentionProbs (WQ WK : Matrix d k ℝ) (X : n → d → ℝ)
+    (i : n) :
+    attentionProbs (fun i ↦ X i ᵥ* WQ) (fun j ↦ X j ᵥ* WK) i =
+      selfAttentionProbs ((√(Fintype.card k : ℝ))⁻¹ • (WQ * WKᵀ)) X i := by
+  rw [attentionProbs_def, selfAttentionProbs_def]
+  exact congrArg softmax (funext fun j ↦ attentionScores_vecMul WQ WK X X i j)
+
 /-- **Self-attention with query, key and value weights.** Scaled dot-product attention with
 queries `X W_Q`, keys `X W_K` and values `X B` is self-attention with the bilinear form
 `(√(card k))⁻¹ W_Q W_Kᵀ` and value matrix `B`. -/
@@ -246,12 +252,8 @@ theorem attention_vecMul_eq_selfAttention (WQ WK : Matrix d k ℝ) (B : Matrix d
     (X : n → d → ℝ) :
     attention (fun i ↦ X i ᵥ* WQ) (fun j ↦ X j ᵥ* WK) (fun j ↦ X j ᵥ* B) =
       selfAttention ((√(Fintype.card k : ℝ))⁻¹ • (WQ * WKᵀ)) B X := by
-  have hP (i : n) : attentionProbs (fun i ↦ X i ᵥ* WQ) (fun j ↦ X j ᵥ* WK) i =
-      selfAttentionProbs ((√(Fintype.card k : ℝ))⁻¹ • (WQ * WKᵀ)) X i := by
-    rw [attentionProbs_def, selfAttentionProbs_def]
-    exact congrArg softmax (funext fun j ↦ attentionScores_vecMul WQ WK X X i j)
   funext i
-  rw [attention_def, selfAttention_apply, hP]
+  rw [attention_def, selfAttention_eq_sum_smul_vecMul, attentionProbs_vecMul_eq_selfAttentionProbs]
 
 end Attention
 
@@ -303,19 +305,10 @@ theorem fderiv_attentionMean_apply (A : Matrix d d ℝ) (X H : n → d → ℝ) 
       H i ᵥ* A ᵥ* attentionCovariance A X i +
       ∑ j, (selfAttentionProbs A X i j * X i ⬝ᵥ A *ᵥ H j) • (X j - attentionMean A X i) := by
   rw [(hasFDerivAt_attentionMean A X).fderiv, ContinuousLinearMap.comp_apply,
-    attentionMeanInputs_apply, attentionDerivCLM_apply, attentionDeriv_def,
-    ← selfAttentionProbs_eq_attentionProbs]
-  simp only [attentionScores_vecMul_sqrt_smul]
-  -- The centring identity for the softmax Jacobian applied to the derivative
-  -- `h_iᵀ A x_j + x_iᵀ A h_j` of the scores.
-  have hJ (w : n → ℝ) :
-      ∑ j, (selfAttentionProbs A X i j * (w j - ∑ l, selfAttentionProbs A X i l * w l)) • X j =
-        ∑ j, (selfAttentionProbs A X i j * w j) • (X j - attentionMean A X i) := by
-    classical
-    rw [attentionMean_def, ← sum_softmaxJacobian_mulVec_smul]
-    simp only [softmaxJacobian_mulVec, dotProduct]
-  rw [hJ, vecMul_attentionCovariance]
-  simp only [mul_add, add_smul, Finset.sum_add_distrib, dotProduct_mulVec, add_assoc]
+    attentionMeanInputs_apply, attentionDerivCLM_apply, attentionDeriv_eq_sum_smul_sub_attention,
+    ← attentionMean_eq_attention, ← selfAttentionProbs_eq_attentionProbs]
+  simp only [attentionScores_vecMul_sqrt_smul, mul_add, add_smul, Finset.sum_add_distrib,
+    dotProduct_mulVec, ← vecMul_attentionCovariance, add_assoc]
 
 /-- Self-attention is the weighted mean followed by right multiplication of every row by `B`. -/
 private theorem hasFDerivAt_selfAttention (A : Matrix d d ℝ) (B : Matrix d e ℝ)
