@@ -24,6 +24,8 @@ of its meromorphic function field. The action extends rescaling on rational func
 The fixed functions are precisely those constant on the multiplicative orbits of the
 shift, the invariance condition for descent to the elliptic quotient when `‖q‖ < 1`.
 Inverting the punctured-plane coordinate conjugates rescaling by `q` to rescaling by `q⁻¹`.
+The field of meromorphic functions on the punctured plane has characteristic zero
+(`TauCeti.RiemannSurface.MeromorphicFunction.instCharZeroUnits`).
 -/
 
 public noncomputable section
@@ -31,6 +33,13 @@ public noncomputable section
 open scoped Manifold
 
 namespace TauCeti.RiemannSurface.MeromorphicFunction
+
+-- Stated for `ℂˣ` only: a global `CharZero (MeromorphicFunction X)` instance changes how
+-- `map_smul` elaborates for algebra maps between other meromorphic function fields.
+/-- Meromorphic functions on `ℂˣ` have characteristic zero, since the constants `ℂ` embed into
+them. This provides the rational algebra structure used by finite matrix `exp` and `log`. -/
+instance instCharZeroUnits : CharZero (MeromorphicFunction ℂˣ) :=
+  charZero_of_injective_algebraMap (algebraMap ℂ (MeromorphicFunction ℂˣ)).injective
 
 /-- Pullback along multiplication on the punctured complex plane, as a multiplicative family
 of automorphisms of its meromorphic function field. -/

@@ -8,6 +8,8 @@ module
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.LinearAlgebra.Eigenspace.Basic
 public import Mathlib.LinearAlgebra.Semisimple
+public import TauCeti.LinearAlgebra.GeneralLinearGroup.Prod
+public import TauCeti.LinearAlgebra.GeneralLinearGroup.TensorProduct
 public import TauCeti.LinearAlgebra.JordanChevalley.Multiplicative
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Elementary
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InverseTranspose
@@ -16,6 +18,7 @@ public import TauCeti.RingTheory.Nilpotent.Log
 import Mathlib.LinearAlgebra.Eigenspace.Semisimple
 import Mathlib.LinearAlgebra.Eigenspace.Triangularizable
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Minpoly
+import Mathlib.LinearAlgebra.TensorProduct.Matrix
 import TauCeti.LinearAlgebra.JordanChevalley.Functoriality
 import TauCeti.LinearAlgebra.JordanChevalley.TensorProduct
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InnerAut
@@ -49,6 +52,9 @@ nilpotent.
   `semisimplePart_kroneckerHom`, `semisimplePart_inverseTranspose` and their unipotent
   counterparts: compatibility with conjugation, block-diagonal sums, Kronecker products and
   inverse transposes.
+* `Matrix.GeneralLinearGroup.toLin_fromBlocksGL`, `Matrix.GeneralLinearGroup.toLin_kroneckerHom`,
+  `Matrix.GeneralLinearGroup.isSemisimple_inverseTranspose`: the transport of block-diagonal
+  sums and Kronecker products to automorphisms, and semisimplicity of inverse transposes.
 -/
 
 public section
@@ -283,7 +289,9 @@ theorem maxGenEigenspace_semisimplePart [IsAlgClosed K] (C : GL n K) (μ : K) :
 /-! ### Block-diagonal sums -/
 
 omit [PerfectField K] in
-private theorem toLin_fromBlocksGL (g : GL n K) (h : GL m K) :
+/-- Under `Matrix.GeneralLinearGroup.toLin`, a block-diagonal invertible matrix is the product
+automorphism of the blocks, transported along `(m ⊕ n → K) ≃ (m → K) × (n → K)`. -/
+theorem toLin_fromBlocksGL (g : GL n K) (h : GL m K) :
     toLin (TauCeti.fromBlocksGL (g, h)) =
       LinearMap.GeneralLinearGroup.congrLinearEquiv
         (LinearEquiv.sumArrowLequivProdArrow n m K K).symm
@@ -317,7 +325,10 @@ theorem unipotentPart_fromBlocksGL (g : GL n K) (h : GL m K) :
 /-! ### Kronecker products -/
 
 omit [PerfectField K] in
-private theorem toLin_kroneckerHom (g : GL n K) (h : GL m K) :
+/-- Under `Matrix.GeneralLinearGroup.toLin`, a Kronecker product of invertible matrices is the
+tensor product automorphism, transported along the identification of the tensor product of the
+standard bases with the standard basis of `n × m → K`. -/
+theorem toLin_kroneckerHom (g : GL n K) (h : GL m K) :
     toLin (kroneckerHom (g, h)) =
       LinearMap.GeneralLinearGroup.congrLinearEquiv
         (((Pi.basisFun K n).tensorProduct (Pi.basisFun K m)).equiv (Pi.basisFun K (n × m))
@@ -329,21 +340,15 @@ private theorem toLin_kroneckerHom (g : GL n K) (h : GL m K) :
   have he (A : Matrix n n K) (B : Matrix m m K) :
       e.toLinearMap ∘ₗ TensorProduct.map A.mulVecLin B.mulVecLin =
         (A ⊗ₖ B).mulVecLin ∘ₗ e.toLinearMap := by
-    refine (b₁.tensorProduct b₂).ext fun ⟨i, j⟩ ↦ ?_
-    have hA : A *ᵥ b₁ i = ∑ a, A a i • b₁ a := by
-      ext a; simp [b₁, Matrix.mulVec_single, Finset.sum_apply, Pi.single_apply]
-    have hB : B *ᵥ b₂ j = ∑ b, B b j • b₂ b := by
-      ext b; simp [b₂, Matrix.mulVec_single, Finset.sum_apply, Pi.single_apply]
-    rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-      Module.Basis.tensorProduct_apply, TensorProduct.map_tmul, mulVecLin_apply, mulVecLin_apply,
-      hA, hB]
-    simp only [TensorProduct.sum_tmul, TensorProduct.tmul_sum, TensorProduct.smul_tmul,
-      TensorProduct.tmul_smul, map_sum, map_smul, ← Module.Basis.tensorProduct_apply, e,
+    refine (b₁.tensorProduct b₂).ext fun p ↦ ?_
+    have hpi (M : Matrix (n × m) (n × m) K) :
+        M.mulVecLin = Matrix.toLin (Pi.basisFun K _) (Pi.basisFun K _) M := by
+      rw [Matrix.toLin_eq_toLin', toLin'_apply']
+    have hA : A.mulVecLin = Matrix.toLin b₁ b₁ A := by rw [Matrix.toLin_eq_toLin', toLin'_apply']
+    have hB : B.mulVecLin = Matrix.toLin b₂ b₂ B := by rw [Matrix.toLin_eq_toLin', toLin'_apply']
+    rw [LinearMap.comp_apply, LinearMap.comp_apply, hA, hB, ← Matrix.toLin_kronecker, hpi]
+    simp only [Matrix.toLin_self, map_sum, map_smul, e, LinearEquiv.coe_toLinearMap,
       Module.Basis.equiv_apply, Equiv.refl_apply]
-    ext ⟨a, b⟩
-    have hinner : ∀ x, (∑ x₁, if a = x₁ ∧ b = x then A x₁ i else 0) =
-        if b = x then A a i else 0 := fun x ↦ by by_cases hx : b = x <;> simp [hx]
-    simp [Matrix.mulVec_single, Finset.sum_apply, Pi.single_apply, hinner, mul_comm]
   apply Units.ext
   refine LinearMap.ext fun v ↦ ?_
   have hv := LinearMap.congr_fun (he (g : Matrix n n K) (h : Matrix m m K)) (e.symm v)
@@ -374,7 +379,8 @@ theorem unipotentPart_kroneckerHom (g : GL n K) (h : GL m K) :
 /-! ### Inverse transposes -/
 
 omit [PerfectField K] in
-private theorem isSemisimple_inverseTranspose {s : GL n K}
+/-- The inverse transpose of a semisimple invertible matrix is semisimple. -/
+theorem isSemisimple_inverseTranspose {s : GL n K}
     (hs : Module.End.IsSemisimple (s : Matrix n n K).mulVecLin) :
     Module.End.IsSemisimple (inverseTranspose s : Matrix n n K).mulVecLin := by
   have hs_inv : Module.End.IsSemisimple ((s⁻¹ : GL n K) : Matrix n n K).mulVecLin := by

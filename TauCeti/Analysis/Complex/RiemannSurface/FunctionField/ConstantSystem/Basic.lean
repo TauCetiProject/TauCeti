@@ -62,11 +62,6 @@ namespace TauCeti.RiemannSurface.MeromorphicFunction
 local notation "𝓜" => MeromorphicFunction ℂˣ
 local notation "ι" => algebraMap ℂ 𝓜
 
-/-- Meromorphic functions on `ℂˣ` have characteristic zero, since the constants `ℂ` embed into
-them. This provides the rational algebra structure used by the finite matrix `exp` and `log`. -/
-instance instCharZeroUnits : CharZero 𝓜 :=
-  charZero_of_injective_algebraMap (algebraMap ℂ 𝓜).injective
-
 /-! ### Construction of `E_C = E_{Cₛ} E_{Cᵤ}` -/
 
 section Core
@@ -181,7 +176,7 @@ theorem commute_semisimpleFundamental_unipotentFundamental :
   have hcomm_log : Commute ((C : Matrix n n ℂ).scalarOn (qCharOrOne q hq))
       ((IsNilpotent.log (unipotentPart C : Matrix n n ℂ)).map ι) := by
     rw [← Matrix.scalarOn_semisimplePart]
-    exact (Matrix.commute_map_scalarOn (Module.End.iSup_maxGenEigenspace_eq_top _)
+    exact (Matrix.commute_map_scalarOn
       (GeneralLinearGroup.commute_semisimplePart_log_unipotentPart C).symm (qCharOrOne q hq)).symm
   have hcomm_sc : Commute ((C : Matrix n n ℂ).scalarOn (qCharOrOne q hq))
       (Matrix.scalar n (qLogFun q hq)) :=
@@ -211,8 +206,7 @@ theorem map_rescale_semisimpleFundamental :
         (by simpa [Matrix.GeneralLinearGroup.coe_toLin] using hv))
     rw [Function.comp_apply, AlgEquiv.coe_toAlgHom, Pi.mul_apply, qCharOrOne_of_ne_zero q hq hμ0,
       rescale_qCharFun, Units.val_mk0]
-  rw [hcongr, Matrix.scalarOn_mul (A := (semisimplePart C : Matrix n n ℂ))
-      (Module.End.iSup_maxGenEigenspace_eq_top _) (ι : ℂ → 𝓜) (qCharOrOne q hq),
+  rw [hcongr, Matrix.scalarOn_mul (semisimplePart C : Matrix n n ℂ) (ι : ℂ → 𝓜) (qCharOrOne q hq),
     Matrix.scalarOn_algebraMap_of_isSemisimple (Module.End.iSup_maxGenEigenspace_eq_top _)
       (GeneralLinearGroup.isSemisimple_semisimplePart C)]
 
@@ -247,19 +241,11 @@ theorem map_rescale_unipotentFundamental :
     Commute.mul_right (Matrix.scalar_commute (qLogFun q hq) (fun _ ↦ Commute.all _ _) L).symm
       (Commute.refl L)
   have hCu : (unipotentPart C : Matrix n n ℂ).map ι = IsNilpotent.exp L := by
-    obtain ⟨k, hk⟩ :=
-      IsNilpotent.isNilpotent_log (GeneralLinearGroup.isNilpotent_unipotentPart_sub_one C)
-    have hLpow (x : ℕ) : L ^ x =
-        (IsNilpotent.log (unipotentPart C : Matrix n n ℂ) ^ x).map ι := by
-      -- Unfold the local abbreviation `L`.
-      change ((IsNilpotent.log (unipotentPart C : Matrix n n ℂ)).map ι) ^ x = _
-      rw [← RingHom.mapMatrix_apply, ← map_pow, RingHom.mapMatrix_apply]
-    have hLk : L ^ k = 0 := by rw [hLpow, hk, Matrix.map_zero (f := ι) (map_zero ι)]
-    rw [IsNilpotent.exp_eq_sum hLk,
-      ← IsNilpotent.exp_log (GeneralLinearGroup.isNilpotent_unipotentPart_sub_one C),
-      IsNilpotent.exp_eq_sum hk]
-    refine Matrix.ext fun i j ↦ ?_
-    simp [hLpow, Rat.smul_def, map_sum, map_mul, map_inv₀, map_natCast]
+    have hu := GeneralLinearGroup.isNilpotent_unipotentPart_sub_one C
+    rw [← IsNilpotent.exp_log hu, ← RingHom.mapMatrix_apply,
+      IsNilpotent.map_exp (IsNilpotent.isNilpotent_log hu) (algebraMap ℂ 𝓜).mapMatrix]
+    -- Fold the logarithm into the local abbreviation `L`.
+    rfl
   rw [← RingHom.mapMatrix_apply]
   -- Fold the exponent into the local abbreviation `L`.
   change (rescale q).toRingHom.mapMatrix (IsNilpotent.exp (Matrix.scalar n (qLogFun q hq) * L)) =
@@ -279,8 +265,7 @@ theorem map_rescale_constantFundamental :
       GeneralLinearGroup.val_map_apply, ← Matrix.scalarOn_semisimplePart]
     have hc : Commute (unipotentPart C : Matrix n n ℂ) (semisimplePart C : Matrix n n ℂ) :=
       (GeneralLinearGroup.commute_semisimplePart_unipotentPart C).symm.map (Units.coeHom _)
-    exact (Matrix.commute_map_scalarOn (Module.End.iSup_maxGenEigenspace_eq_top _)
-      hc (qCharOrOne q hq)).symm
+    exact (Matrix.commute_map_scalarOn hc (qCharOrOne q hq)).symm
   rw [constantFundamental_def, map_mul, map_rescale_semisimpleFundamental,
     map_rescale_unipotentFundamental, mul_assoc, ← mul_assoc (semisimpleFundamental q hq C),
     hcomm.eq, mul_assoc, ← mul_assoc (Matrix.GeneralLinearGroup.map ι _), ← map_mul,

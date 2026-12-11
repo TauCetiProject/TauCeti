@@ -421,7 +421,7 @@ theorem constantFundamentalDualFactor_mulVec (C : GL n ℂ) {μ : ℂ} (hμ : μ
     rw [hCT_eq]
     exact Matrix.scalarOn_inv (Matrix.GeneralLinearGroup.inverseTranspose C) hT_top φInv
   have hμ_inv : Units.mk0 μ⁻¹ (inv_ne_zero hμ) = (Units.mk0 μ hμ)⁻¹ := by ext; simp
-  rw [hT, hinvT, ← Matrix.scalarOn_mul hT_top,
+  rw [hT, hinvT, ← Matrix.scalarOn_mul,
     Matrix.scalarOn_mulVec_of_mem_maxGenEigenspace hT_top _ hv, Pi.mul_apply]
   rw [hφInv]
   beta_reduce
