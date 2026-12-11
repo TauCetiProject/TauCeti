@@ -96,6 +96,26 @@ theorem betaGasWeight_pos (n : ℕ) (β : ℝ) (V : ℝ → ℝ) {x : Fin n → 
   have hne : i ≠ j := ne_of_lt (Finset.mem_Ioi.mp hj)
   exact Real.rpow_pos_of_pos (abs_pos.mpr (sub_ne_zero.mpr (fun h => hne (hx h)))) β
 
+/-- Away from collisions, the logarithm of the beta-gas weight is the potential term plus `β`
+times the sum of the pair logarithms. -/
+theorem log_betaGasWeight_of_injective (n : ℕ) (β : ℝ) (V : ℝ → ℝ) {x : Fin n → ℝ}
+    (hx : Function.Injective x) :
+    Real.log (betaGasWeight n β V x) =
+      -(β * (n : ℝ) / 2) * ∑ i, V (x i) +
+        β * ∑ i : Fin n, ∑ j ∈ Finset.Ioi i, Real.log |x i - x j| := by
+  have hpos (i j : Fin n) (hj : j ∈ Finset.Ioi i) : 0 < |x i - x j| :=
+    abs_pos.mpr (sub_ne_zero.mpr fun h ↦ (Finset.mem_Ioi.mp hj).ne (hx h))
+  have hne (i : Fin n) : ∀ j ∈ Finset.Ioi i, |x i - x j| ^ β ≠ 0 :=
+    fun j hj ↦ (rpow_pos_of_pos (hpos i j hj) β).ne'
+  rw [betaGasWeight_def, Real.log_mul (exp_ne_zero _)
+      (Finset.prod_ne_zero_iff.mpr fun i _ ↦ Finset.prod_ne_zero_iff.mpr (hne i)),
+    Real.log_exp, Real.log_prod fun i _ ↦ Finset.prod_ne_zero_iff.mpr (hne i)]
+  refine congrArg (fun t ↦ -(β * (n : ℝ) / 2) * ∑ i, V (x i) + t) ?_
+  rw [Finset.mul_sum]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [Real.log_prod (hne i), Finset.mul_sum]
+  exact Finset.sum_congr rfl fun j hj ↦ Real.log_rpow (hpos i j hj) β
+
 /-- For nonzero inverse temperature, the weight vanishes exactly at collisions. -/
 theorem betaGasWeight_eq_zero_iff (n : ℕ) {β : ℝ} (hβ : β ≠ 0) (V : ℝ → ℝ)
     {x : Fin n → ℝ} : betaGasWeight n β V x = 0 ↔ ¬Function.Injective x := by
@@ -169,6 +189,14 @@ theorem betaGasPartitionFunction_pos_of_integrable (n : ℕ) (β : ℝ) (V : ℝ
   exact lt_of_lt_of_le
     ((volume : Measure (Fin n → ℝ)).measure_pos_of_mem_nhds
       (TauCeti.isOpen_setOf_injective.mem_nhds hx₀)) (measure_mono hsupport)
+
+/-- For an integrable weight, the partition function is the lower integral of the weight. -/
+theorem ofReal_betaGasPartitionFunction (n : ℕ) (β : ℝ) (V : ℝ → ℝ)
+    (hint : Integrable (betaGasWeight n β V) (volume : Measure (Fin n → ℝ))) :
+    ENNReal.ofReal (betaGasPartitionFunction n β V) =
+      ∫⁻ x, ENNReal.ofReal (betaGasWeight n β V x) := by
+  rw [betaGasPartitionFunction_def,
+    ofReal_integral_eq_lintegral_ofReal hint (.of_forall (betaGasWeight_nonneg n β V))]
 
 /-- The partition function is positive exactly when the weight is integrable. -/
 theorem betaGasPartitionFunction_pos_iff (n : ℕ) (β : ℝ) (V : ℝ → ℝ) :

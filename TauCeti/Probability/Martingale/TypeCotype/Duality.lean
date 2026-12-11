@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Martingale.TypeCotype
+import Mathlib.Analysis.Normed.Module.RCLike.Extend
 import TauCeti.MeasureTheory.Function.ConditionalExpectation
 import TauCeti.MeasureTheory.Function.ConditionalExpectation.Relative
 import TauCeti.MeasureTheory.Function.Holder
@@ -19,10 +20,16 @@ import TauCeti.Probability.Martingale.Difference.Series
 /-!
 # Duality between martingale type and cotype
 
-For a Hölder conjugate pair `(t, t')`, a real Banach space `X` has martingale type `t` exactly when
-its dual `X⋆ = StrongDual ℝ X` has martingale cotype `t'`, both with equal inner and outer
-exponents.
+For a Hölder conjugate pair `(t, t')`, a Banach space `X` over `𝕜 = ℝ` or `ℂ` has martingale
+type `t` exactly when its dual `X⋆ = StrongDual 𝕜 X` has martingale cotype `t'`, both with equal
+inner and outer exponents.
 The best constants satisfy `τ_{t, X} ≤ c_{t', X⋆} ≤ 2 τ_{t, X}`.
+
+Martingale type and cotype only see the real structure. For complex `X`, the real-linear isometry
+`StrongDual.extendRCLikeₗᵢ` identifies the real dual `StrongDual ℝ X` with the complex dual, and
+martingale cotype bounds are invariant under linear isometric equivalences
+(`LinearIsometryEquiv.martingaleCotypeBound_iff`). The proofs therefore work with the real dual,
+which the following sketch also denotes `X⋆`.
 
 Both directions rest on pairing an `X`-valued martingale `f` with an `X⋆`-valued martingale `G`
 for the same filtration. The pairing at time `n` splits along the differences
@@ -50,12 +57,13 @@ and in `Lʳ` bounds it by the jump norms of the two martingales
 
 * `TauCeti.MartingaleTypeBound.eLpNorm_condExp_add_sum_condExp_sub_le`: a type bound controls the
   synthesis of conditional differences in `Lʳ(ℓᵗ)`, `1 ≤ t ≤ r`.
-* `TauCeti.martingaleTypeBound_of_martingaleCotypeBound_strongDual`: cotype `t'` of `X⋆` with
-  outer exponent `r'` gives type `t` of `X` with outer exponent `r` and the same constant.
+* `TauCeti.martingaleTypeBound_of_martingaleCotypeBound_strongDual`: cotype `t'` of
+  `StrongDual 𝕜 X` with outer exponent `r'` gives type `t` of `X` with outer exponent `r` and the
+  same constant.
 * `TauCeti.MartingaleTypeBound.martingaleCotypeBound_strongDual`: type `t` of `X` gives cotype
-  `t'` of `X⋆` with twice the constant.
+  `t'` of `StrongDual 𝕜 X` with twice the constant.
 * `TauCeti.exists_martingaleTypeBound_iff_exists_martingaleCotypeBound_strongDual`: `X` has
-  martingale type `t` if and only if `X⋆` has martingale cotype `t'`.
+  martingale type `t` if and only if `StrongDual 𝕜 X` has martingale cotype `t'`.
 
 ## References
 
@@ -196,12 +204,17 @@ private theorem ofReal_integral_apply_synthesis_le {t t' : ℝ} {C : ℝ≥0}
   refine (h.eLpNorm_condExp_add_sum_condExp_sub_le ht.lt.le le_rfl hv n).trans_eq ?_
   rw [ENNReal.div_self (by simpa using ht.pos) ENNReal.ofReal_ne_top, ENNReal.one_rpow, mul_one]
 
-/-- **Cotype of the dual gives type.** If the dual `X⋆` has martingale cotype `t'` with outer
-exponent `r'` and constant `C`, then `X` has martingale type `t` with outer exponent `r` and the
-same constant, where `(t, t')` and `(r, r')` are Hölder conjugate pairs. -/
+variable {𝕜 : Type*} [RCLike 𝕜] [NormedSpace 𝕜 X] [IsScalarTower ℝ 𝕜 X]
+
+/-- **Cotype of the dual gives type.** Let `X` be a Banach space over `𝕜 = ℝ` or `ℂ`. If its
+dual `X⋆ = StrongDual 𝕜 X` has martingale cotype `t'` with outer exponent `r'` and constant `C`,
+then `X` has martingale type `t` with outer exponent `r` and the same constant, where `(t, t')`
+and `(r, r')` are Hölder conjugate pairs. -/
 theorem martingaleTypeBound_of_martingaleCotypeBound_strongDual {t t' r r' : ℝ} {C : ℝ≥0}
     (ht : t.HolderConjugate t') (hr : r.HolderConjugate r')
-    (h : MartingaleCotypeBound (StrongDual ℝ X) t' r' C) : MartingaleTypeBound X t r C := by
+    (h : MartingaleCotypeBound (StrongDual 𝕜 X) t' r' C) : MartingaleTypeBound X t r C := by
+  -- The real and the `𝕜`-dual are isometric as real Banach spaces.
+  rw [← StrongDual.extendRCLikeₗᵢ.martingaleCotypeBound_iff] at h
   rw [martingaleTypeBound_iff]
   intro S _ a ν _ F f hf n
   have : (ENNReal.ofReal r).HolderConjugate (ENNReal.ofReal r') := hr.ennrealOfReal
@@ -239,13 +252,16 @@ theorem martingaleTypeBound_of_martingaleCotypeBound_strongDual {t t' r r' : ℝ
         exact eLpNorm_condExp_le_eLpNorm _ (ENNReal.one_le_ofReal.2 hr.symm.lt.le)
     _ = C * eLpNorm (jumpNorm f n t) (.ofReal r) ν * eLpNorm g (.ofReal r') ν := by ring
 
-/-- **Type gives cotype of the dual.** If `X` has martingale type `t` with outer exponent `t` and
-constant `C`, then the dual `X⋆` has martingale cotype `t'` with outer exponent `t'` and constant
-`2 C`, where `(t, t')` is a Hölder conjugate pair. -/
+variable (𝕜) in
+/-- **Type gives cotype of the dual.** Let `X` be a Banach space over `𝕜 = ℝ` or `ℂ`. If `X` has
+martingale type `t` with outer exponent `t` and constant `C`, then its dual
+`X⋆ = StrongDual 𝕜 X` has martingale cotype `t'` with outer exponent `t'` and constant `2 C`,
+where `(t, t')` is a Hölder conjugate pair. -/
 theorem MartingaleTypeBound.martingaleCotypeBound_strongDual {t t' : ℝ} {C : ℝ≥0}
     (h : MartingaleTypeBound X t t C) (ht : t.HolderConjugate t') :
-    MartingaleCotypeBound (StrongDual ℝ X) t' t' (2 * C) := by
-  rw [martingaleCotypeBound_iff]
+    MartingaleCotypeBound (StrongDual 𝕜 X) t' t' (2 * C) := by
+  -- The real and the `𝕜`-dual are isometric as real Banach spaces.
+  rw [← StrongDual.extendRCLikeₗᵢ.martingaleCotypeBound_iff, martingaleCotypeBound_iff]
   intro S _ a ν _ F G hG n
   have hGm (k : ℕ) : StronglyMeasurable (G k) := (hG.stronglyMeasurable k).mono (F.le k)
   have ht'₁ : 1 < t' := ht.symm.lt
@@ -292,15 +308,17 @@ theorem MartingaleTypeBound.martingaleCotypeBound_strongDual {t t' : ℝ} {C : �
       (ENNReal.rpow_ne_top_of_nonneg (by linarith) hB)] at key
   simpa using key
 
+variable (𝕜) in
 /-- **Duality of martingale type and cotype.** For a Hölder conjugate pair `(t, t')`, a Banach
-space `X` has martingale type `t` (with outer exponent `t`) if and only if its dual `X⋆` has
-martingale cotype `t'` (with outer exponent `t'`). The best constants `τ` and `c` satisfy
-`τ ≤ c ≤ 2 τ` (`TauCeti.martingaleTypeBound_of_martingaleCotypeBound_strongDual`,
+space `X` over `𝕜 = ℝ` or `ℂ` has martingale type `t` (with outer exponent `t`) if and only if
+its dual `X⋆ = StrongDual 𝕜 X` has martingale cotype `t'` (with outer exponent `t'`). The best
+constants `τ` and `c` satisfy `τ ≤ c ≤ 2 τ`
+(`TauCeti.martingaleTypeBound_of_martingaleCotypeBound_strongDual`,
 `TauCeti.MartingaleTypeBound.martingaleCotypeBound_strongDual`). -/
 theorem exists_martingaleTypeBound_iff_exists_martingaleCotypeBound_strongDual {t t' : ℝ}
     (ht : t.HolderConjugate t') :
-    (∃ C, MartingaleTypeBound X t t C) ↔ ∃ C, MartingaleCotypeBound (StrongDual ℝ X) t' t' C :=
-  ⟨fun ⟨C, hC⟩ ↦ ⟨2 * C, hC.martingaleCotypeBound_strongDual ht⟩,
+    (∃ C, MartingaleTypeBound X t t C) ↔ ∃ C, MartingaleCotypeBound (StrongDual 𝕜 X) t' t' C :=
+  ⟨fun ⟨C, hC⟩ ↦ ⟨2 * C, hC.martingaleCotypeBound_strongDual 𝕜 ht⟩,
     fun ⟨C, hC⟩ ↦ ⟨C, martingaleTypeBound_of_martingaleCotypeBound_strongDual ht ht hC⟩⟩
 
 end Duality

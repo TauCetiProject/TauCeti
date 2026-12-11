@@ -11,6 +11,7 @@ public import TauCeti.Algebra.Coalgebra.Comodule.Induced.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.Inverse
 public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Comul
 public import TauCeti.Algebra.Coalgebra.Comodule.Trivial
+import TauCeti.Algebra.Coalgebra.Basic
 
 /-!
 # Induction of a character
@@ -50,6 +51,8 @@ monoid of matrices. For Hopf algebras the antipode turns these functions into th
   the regular comodule.
 * `GroupLike.matrixCoefficient_mem_leftWeightSubcomodule`: the matrix coefficients of a linear
   functional that is semi-invariant of weight `χ` are functions with `F(b g) = χ(b) F(g)`.
+* `GroupLike.apply_eq_counit_smul_of_mem_leftWeightSubcomodule`: such a function restricts along
+  `f` to `F(1) χ`.
 * `TauCeti.Comodule.mem_induced_groupLike_iff`: the cotensor equalizer for a module on which `D`
   coacts through `χ`.
 * `TauCeti.Comodule.inducedGroupLikeHom` and `TauCeti.Comodule.inducedGroupLikeInv`: the mutually
@@ -124,6 +127,15 @@ theorem matrixCoefficient_mem_leftWeightSubcomodule {M : Type x} [AddCommMonoid 
   induction coact (R := R) (C := C) m with
   | tmul x c => simp [TensorProduct.smul_tmul]
   | add x y hx hy => simp only [map_add, hx, hy, TensorProduct.tmul_add]
+
+/-- **The restriction of a function of left weight `χ`.** A function `F` with
+`F(b g) = χ(b) F(g)` restricts along `f` to `F(1) χ`: in terms of coalgebras, `f c = ε(c) • χ`. -/
+theorem apply_eq_counit_smul_of_mem_leftWeightSubcomodule {χ : GroupLike R D} {f : C →ₗc[R] D}
+    {c : C} (hc : c ∈ χ.leftWeightSubcomodule f) :
+    f c = Coalgebra.counit (R := R) c • (χ : D) := by
+  -- Apply `id ⊗ ε` to the weight equation `(f ⊗ id) (Δ c) = χ ⊗ c`.
+  simpa using Coalgebra.apply_eq_counit_smul_of_rTensor_comul_eq_tmul
+    (mem_leftWeightSubcomodule.mp hc)
 
 end Coalgebra
 

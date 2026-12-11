@@ -47,6 +47,11 @@ theorem principalDegree_nil :
       (fromCols (1 : Matrix K K ℤ) (-B.matrix)) := by
   rw [principalDegree, degreeMutationWord_nil]
 
+/-- Transporting the initial principal degree along a mutation word gives its principal degree. -/
+theorem degreeMutationWord_principalDegree_nil (w : List K) :
+    B.principalExtension.degreeMutationWord (B.principalDegree []) w = B.principalDegree w := by
+  rw [B.principalDegree_nil, principalDegree]
+
 /-- Adjoining a direction to a word transports the grading through that last mutation. -/
 theorem principalDegree_append_singleton (w : List K) (k : K) :
     B.principalDegree (w ++ [k]) =
