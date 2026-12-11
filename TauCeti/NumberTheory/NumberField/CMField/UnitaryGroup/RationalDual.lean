@@ -223,7 +223,7 @@ theorem discr_sq_mul_relIndex_gramDual_pos (V : FramedHermitianSpace E (1 : ι �
   mul_pos (pow_pos (Nat.cast_pos.mpr (Int.natAbs_pos.mpr (discr_ne_zero E))) _)
     (Nat.cast_pos.mpr (V.relIndex_gramDual_ne_zero L).bot_lt)
 
-/-- If an integer submodule `L` contains its Hermitian dual `Lᵛ`, then
+/-- If an `𝓞 E`-submodule `L` contains its Hermitian dual `Lᵛ`, then
 `(|disc E|² * [Lᵛ : L ∩ Lᵛ]) ^ (1 / [E : ℚ])` is `rd(E)²`, since the index is `1`. -/
 theorem discr_sq_mul_relIndex_gramDual_rpow_eq_rootDiscr_sq {s : ι → ℤˣ}
     (V : FramedHermitianSpace E s) (L : Submodule (𝓞 E) (ι → E))
@@ -235,8 +235,8 @@ theorem discr_sq_mul_relIndex_gramDual_rpow_eq_rootDiscr_sq {s : ι → ℤˣ}
     using (Real.rpow_pow_comm (Nat.cast_nonneg (α := ℝ) (discr E).natAbs)
       ((Module.finrank ℚ E : ℝ)⁻¹) 2).symm
 
-/-- The Hermitian dual of a full lattice lies between the trace dual and its multiple by the
-field discriminant, and hence is itself a full lattice. -/
+/-- For any frame signs, the Hermitian dual of a full lattice is a full lattice, even if the
+original lattice is not integral. -/
 theorem isFullLattice_gramDual {s : ι → ℤˣ} (V : FramedHermitianSpace E s)
     (L : Submodule (𝓞 E) (ι → E)) [(L.restrictScalars ℤ).IsFullLattice ℚ] :
     ((V.gramDual L).restrictScalars ℤ).IsFullLattice ℚ := by

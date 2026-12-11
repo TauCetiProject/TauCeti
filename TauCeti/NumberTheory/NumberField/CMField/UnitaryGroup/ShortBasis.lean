@@ -107,7 +107,7 @@ theorem exists_basis_traceCoords_sq_le_rootDiscr_of_gramDual_le
 /-- **Short vectors of the dual of an integral lattice.** In a Hermitian space over a CM field
 `E` with a definite adelic frame, let `L` be a full lattice with `L ⊆ Lᵛ`. Its Hermitian dual
 `Lᵛ` contains a basis over `E` with each squared trace length at most `[E : ℚ] * k² * rd(E)²`,
-where `k` is the Hermitian rank. The dual `Lᵛ` is a full lattice containing `Lᵛᵛ`. -/
+where `k` is the Hermitian rank. -/
 theorem exists_basis_mem_gramDual_traceCoords_sq_le_rootDiscr
     (V : FramedHermitianSpace E (1 : ι → ℤˣ)) (L : Submodule (𝓞 E) (ι → E))
     [(L.restrictScalars ℤ).IsFullLattice ℚ] (hint : L ≤ V.gramDual L) :
