@@ -207,8 +207,9 @@ theorem pi_mul_ofReal_exp_le_pow_mul_setLIntegral_betaGasWeight {c : ℝ≥0∞}
   have hP : P ≤ c ^ n • volume := by
     lift c to ℝ≥0 using hc
     rw [← ENNReal.smul_def] at hμ
-    have h := Measure.pi_le_prod_smul_pi fun _ : Fin n ↦ hμ
-    rw [Finset.prod_const, Finset.card_univ, Fintype.card_fin, ← volume_pi] at h
+    have h := Measure.pi_mono fun _ : Fin n ↦ hμ
+    rw [Measure.pi_smul (fun _ ↦ c) (fun _ ↦ volume), Finset.prod_const, Finset.card_univ,
+      Fintype.card_fin, ← volume_pi] at h
     simpa only [ENNReal.smul_def, ENNReal.coe_pow] using h
   calc P A * ENNReal.ofReal (exp ((P A).toReal⁻¹ *
         ∫ x in A, Real.log (betaGasWeight n β V x) ∂P))
