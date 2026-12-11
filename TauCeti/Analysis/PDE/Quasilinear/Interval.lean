@@ -498,14 +498,12 @@ theorem exists_contDiff_eq_intervalRepresentativeL_and_holderOnWith_deriv_quasil
     hw.contDiffOn.exists_lipschitzOnWith one_ne_zero (convex_Icc x₀ x₁) isCompact_Icc
   -- On the bounded interval every exponent can be lowered to `min α 1`, and then the frozen
   -- coefficient, a Lipschitz function of a Lipschitz function, is `min α 1`-Hölder.
-  have hD : ∀ y ∈ Icc x₀ x₁, ∀ z ∈ Icc x₀ x₁, edist y z ≤ (x₁ - x₀).toNNReal :=
-    fun y hy z hz => (Metric.edist_le_ediam_of_mem hy hz).trans_eq (Real.ediam_Icc x₀ x₁)
   have hwR : MapsTo w (Icc x₀ x₁) (Icc (-R) R) := fun t ht => by
     rw [← hwū ⟨t, ht⟩]
     exact hūR _
   have haH := HolderOnWith.superposition (A := A)
-    ((holderOnWith_one.2 hKw).of_le hD (min_le_right α 1)) hwR
-    (fun y hy => (hKx y hy).of_le hD (min_le_left α 1)) hL
+    ((holderOnWith_one.2 hKw).of_le_Icc (min_le_right α 1)) hwR
+    (fun y hy => (hKx y hy).of_le_Icc (min_le_left α 1)) hL
   have hβ1 : β ≤ 1 := by
     have : (β : ℝ) ≤ 1 := hβq.trans (sub_le_self _ (by positivity))
     exact_mod_cast this
@@ -514,7 +512,7 @@ theorem exists_contDiff_eq_intervalRepresentativeL_and_holderOnWith_deriv_quasil
     (haH.congr fun t ht => by
       simp only [a, projIcc_of_mem hx.le ht]
       exact congrArg (A t) (hwū ⟨t, ht⟩).symm) ha0
-    (hF.of_le hD (min_le_left α 1)) hf hu
+    (hF.of_le_Icc (min_le_left α 1)) hf hu
 
 /-- **The second derivative is Hölder.** If `w` is `C¹` with `w' = G / A(·, w)` on `[x₀, x₁]`,
 where `A` and `G` are `C¹` and `A(·, w)` does not vanish there, then the expression
