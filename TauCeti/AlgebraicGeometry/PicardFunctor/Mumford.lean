@@ -351,8 +351,9 @@ theorem rigidifiedPicardFunctor_map_mumfordPicardHom {L : InvertibleSheaf G.left
     (hc : LineBundleClass.cubeClass (LineBundleClass.mk L) = 1) {T T' : Over S} (g : T' ⟶ T)
     (a : T ⟶ G) :
     (rigidifiedPicardFunctor G.hom η[G].left (η[G].w.trans Over.tensorUnit_hom)).map g.op
-      (mumfordPicardHom hc T a) = mumfordPicardHom hc T' (g ≫ a) :=
-  (congrArg (fun f ↦ f ⟨a⟩) ((mumfordPicardMap L).naturality g.op)).symm
+      (mumfordPicardHom hc T a) = mumfordPicardHom hc T' (g ≫ a) := by
+  simp only [mumfordPicardHom_apply]
+  exact (types_congr_hom ((mumfordPicardMap L).naturality g.op) ⟨a⟩).symm
 
 /-- **Translation invariance of the Mumford family**, `φ_{t_a^*L} = φ_L`: for a line bundle with
 trivial cube class and an `S`-point `a` of `G`, the left translate of `L` by `a`, its pullback

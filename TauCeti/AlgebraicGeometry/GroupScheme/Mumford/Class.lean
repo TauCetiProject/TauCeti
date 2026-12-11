@@ -160,7 +160,8 @@ theorem mumfordClass_pullback_mulLeft_of_cubeClass_eq_one (G : Over S) [MonObj G
     rw [pullback_comp, ← Over.comp_left, MonObj.comp_mulLeft]
   -- The theorem of the square for `w`, `fst` and `snd` relates the two pairings.
   have hsq := pullback_mul_mul_mul_pullback_of_cubeClass_eq_one h w (fst G G) (snd G G)
-  rw [mumfordClass_eq_pairing, mumfordClass_eq_pairing, ← div_eq_one, ← div_eq_one.mpr hsq]
+  rw [mumfordClass_eq_pairing, mumfordClass_eq_pairing, ← div_eq_one]
+  refine Eq.trans ?_ (div_eq_one.mpr hsq)
   apply Additive.ofMul.injective
   simp only [pairing_def, ht, mul_one, ← mul_assoc, ofMul_div, ofMul_mul, ofMul_inv]
   abel
