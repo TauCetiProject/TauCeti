@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.HeckeRing.GLn.Basic
+public import TauCeti.NumberTheory.HeckeRing.GLn.Diagonal.Basic
 -- `Matrix.map_mul_intCast`: the entrywise integer cast is multiplicative on matrices.
 public import Mathlib.LinearAlgebra.Matrix.Integer
 
@@ -36,7 +37,16 @@ needed here.
 * `HeckeRing.GLn.coe_ofIntMatrix`, `HeckeRing.GLn.ofIntMatrix_of_det_eq_zero`: the two cases of
   the definition.
 * `HeckeRing.GLn.ofIntMatrix_mul`: the map is multiplicative on nonsingular matrices.
+* `HeckeRing.GLn.ofIntMatrix_diagonal_natCast`, `HeckeRing.GLn.ofIntMatrix_natCast_smul_one`: the
+  diagonal matrix of a tuple of naturals is sent to `HeckeRing.GLn.natDiagGL`, and the scalar
+  matrix `d • 1` to the constant diagonal.
 * `HeckeRing.GLn.ofIntMatrix_coe_SL`: on `SL_n(ℤ)` it is `mapGL ℚ`.
+* `HeckeRing.GLn.ofIntMatrix_coe_SL_mul`, `HeckeRing.GLn.ofIntMatrix_mul_coe_SL`,
+  `HeckeRing.GLn.ofIntMatrix_eq_mapGL_mul_iff`: multiplication by `SL_n(ℤ)` on either side of a
+  nonsingular matrix is multiplication by its image under `mapGL ℚ`, and an identity
+  `ofIntMatrix n B = mapGL ℚ σ * ofIntMatrix n A` holds exactly when `B = σ A`.
+* `HeckeRing.GLn.ofIntMatrix_mem_posDetInt_iff`: the image lies in Shimura's `Δ` exactly when
+  `det A ≥ 0` (a singular `A` is sent to `1`).
 * `HeckeRing.GLn.intMatrix_ofIntMatrix`, `HeckeRing.GLn.ofIntMatrix_intMatrix`: it is inverse to
   `HeckeRing.GLn.intMatrix n` on nonsingular matrices.
 -/
@@ -89,6 +99,24 @@ theorem ofIntMatrix_mul {A B : Matrix (Fin n) (Fin n) ℤ} (hA : A.det ≠ 0) (h
   rw [coe_ofIntMatrix (by simpa [det_mul] using mul_ne_zero hA hB), Units.val_mul,
     coe_ofIntMatrix hA, coe_ofIntMatrix hB, Matrix.map_mul_intCast]
 
+/-- The integral diagonal matrix with entries `a i` is sent to `natDiagGL n a`. No positivity is
+needed: when some `a i` vanishes, both sides are `1`. -/
+theorem ofIntMatrix_diagonal_natCast (a : Fin n → ℕ) :
+    ofIntMatrix n (diagonal fun i ↦ (a i : ℤ)) = natDiagGL n a := by
+  by_cases ha : ∀ i, 0 < a i
+  · ext : 1
+    rw [coe_ofIntMatrix (by simp [Finset.prod_ne_zero_iff, fun i ↦ (ha i).ne']),
+      natDiagGL_coe_eq_map_intCast n a ha]
+  · obtain ⟨i, hi⟩ := not_forall.mp ha
+    rw [natDiagGL_of_not_pos n ha, ofIntMatrix_of_det_eq_zero]
+    simpa [Finset.prod_eq_zero_iff] using ⟨i, by omega⟩
+
+/-- The scalar matrix `d • 1` is sent to the constant diagonal `natDiagGL n (fun _ ↦ d)`, for
+every `d`. -/
+theorem ofIntMatrix_natCast_smul_one (d : ℕ) :
+    ofIntMatrix n ((d : ℤ) • 1) = natDiagGL n fun _ ↦ d := by
+  rw [smul_one_eq_diagonal, ofIntMatrix_diagonal_natCast]
+
 /-- `ofIntMatrix n` is injective on nonsingular matrices. -/
 theorem ofIntMatrix_injOn :
     Set.InjOn (ofIntMatrix n) {A : Matrix (Fin n) (Fin n) ℤ | A.det ≠ 0} := fun A hA B hB h ↦
@@ -103,6 +131,28 @@ theorem ofIntMatrix_coe_SL (σ : SpecialLinearGroup (Fin n) ℤ) :
   rw [coe_ofIntMatrix (by simp)]
   simp [mapGL_coe_matrix, algebraMap_int_eq]
 
+/-- Left multiplication of a nonsingular matrix by `σ ∈ SL_n(ℤ)` is left multiplication by
+`mapGL ℚ σ`. -/
+theorem ofIntMatrix_coe_SL_mul (σ : SpecialLinearGroup (Fin n) ℤ)
+    {A : Matrix (Fin n) (Fin n) ℤ} (hA : A.det ≠ 0) :
+    ofIntMatrix n (σ * A) = mapGL ℚ σ * ofIntMatrix n A := by
+  rw [ofIntMatrix_mul σ.det_ne_zero hA, ofIntMatrix_coe_SL]
+
+/-- Right multiplication of a nonsingular matrix by `σ ∈ SL_n(ℤ)` is right multiplication by
+`mapGL ℚ σ`. -/
+theorem ofIntMatrix_mul_coe_SL (σ : SpecialLinearGroup (Fin n) ℤ)
+    {A : Matrix (Fin n) (Fin n) ℤ} (hA : A.det ≠ 0) :
+    ofIntMatrix n (A * σ) = ofIntMatrix n A * mapGL ℚ σ := by
+  rw [ofIntMatrix_mul hA σ.det_ne_zero, ofIntMatrix_coe_SL]
+
+/-- On nonsingular matrices, `ofIntMatrix n` reads left multiplication by `SL_n(ℤ)` faithfully:
+`ofIntMatrix n B = mapGL ℚ σ * ofIntMatrix n A` exactly when `B = σ A`. -/
+theorem ofIntMatrix_eq_mapGL_mul_iff (σ : SpecialLinearGroup (Fin n) ℤ)
+    {A B : Matrix (Fin n) (Fin n) ℤ} (hA : A.det ≠ 0) (hB : B.det ≠ 0) :
+    ofIntMatrix n B = mapGL ℚ σ * ofIntMatrix n A ↔ B = σ * A := by
+  rw [← ofIntMatrix_coe_SL_mul σ hA]
+  exact ofIntMatrix_injOn.eq_iff hB (by simpa [det_mul] using hA)
+
 /-- Every value of `ofIntMatrix n` has integer entries, including the value `1` at singular
 matrices. -/
 theorem ofIntMatrix_mem_intEntries (A : Matrix (Fin n) (Fin n) ℤ) :
@@ -111,6 +161,15 @@ theorem ofIntMatrix_mem_intEntries (A : Matrix (Fin n) (Fin n) ℤ) :
   · rw [ofIntMatrix_of_det_eq_zero hA]
     exact (intEntries n).one_mem
   · exact (mem_intEntries n).mpr ((hasIntEntries_iff n).mpr ⟨A, coe_ofIntMatrix hA⟩)
+
+/-- `ofIntMatrix n A` lies in Shimura's `Δ = posDetInt n` exactly when `det A ≥ 0`: for
+`det A > 0` it is the cast of `A`, and a singular `A` is sent to `1`. -/
+theorem ofIntMatrix_mem_posDetInt_iff {A : Matrix (Fin n) (Fin n) ℤ} :
+    ofIntMatrix n A ∈ posDetInt n ↔ 0 ≤ A.det := by
+  rcases eq_or_ne A.det 0 with hA | hA
+  · simp [hA]
+  · rw [mem_posDetInt_iff, det_ofIntMatrix hA, Int.cast_pos, hA.symm.le_iff_lt]
+    exact and_iff_right ((mem_intEntries n).mp (ofIntMatrix_mem_intEntries A))
 
 /-- **`intMatrix` undoes `ofIntMatrix` on nonsingular matrices.** -/
 theorem intMatrix_ofIntMatrix {A : Matrix (Fin n) (Fin n) ℤ} (hA : A.det ≠ 0) :

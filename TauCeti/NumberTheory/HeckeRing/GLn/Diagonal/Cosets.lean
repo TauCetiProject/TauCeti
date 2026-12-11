@@ -71,6 +71,10 @@ lemma hasIntEntries_natDiagGL (a : Fin n → ℕ) : HasIntEntries n (natDiagGL n
   · rw [natDiagGL_of_not_pos n h]
     exact hasIntEntries_one n
 
+/-- Membership in the monoid `intEntries n` of integral matrices, unconditionally. -/
+lemma natDiagGL_mem_intEntries (a : Fin n → ℕ) : natDiagGL n a ∈ intEntries n :=
+  (mem_intEntries n).mpr (hasIntEntries_natDiagGL n a)
+
 /-- Membership in Shimura's `Δ` is unconditional: the junk value is the identity. -/
 lemma natDiagGL_mem_posDetInt (a : Fin n → ℕ) : natDiagGL n a ∈ posDetInt n := by
   exact (mem_posDetInt_iff n).mpr ⟨hasIntEntries_natDiagGL n a, natDiagGL_det_pos n a⟩
