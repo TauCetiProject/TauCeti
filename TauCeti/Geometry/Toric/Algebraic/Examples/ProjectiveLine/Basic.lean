@@ -26,7 +26,8 @@ Likewise the graded cone of that divisor consists of the pairs `(u, j)` with
 weights of the sections of `O(j)`.
 
 Two invariant divisors have the same class exactly when they have the same degree `a₊ + a₋`, so the
-class group of the fan is `ℤ`, of rank `2 - 1 = 1`.
+class group of the fan is `ℤ` (`TauCeti.Toric.projectiveLineFanClassGroupAddEquivInt`), of rank
+`2 - 1 = 1`.
 
 ## References
 
@@ -347,5 +348,31 @@ theorem finrank_classGroup_projectiveLineFan :
   have h := isComplete_projectiveLineFan.finrank_classGroup_add_finrank
   rw [hcard, Module.finrank_fin_fun] at h
   omega
+
+/-- The class group of the projective-line fan is isomorphic to `ℤ` via the degree `a₊ + a₋` of an
+invariant divisor. -/
+noncomputable def projectiveLineFanClassGroupAddEquivInt : projectiveLineFan.ClassGroup ≃+ ℤ :=
+  AddEquiv.ofBijective
+    (Fan.ClassGroup.lift
+      (LinearMap.proj (R := ℤ) (φ := fun _ ↦ ℤ) projectiveLinePositiveRay +
+        LinearMap.proj (R := ℤ) (φ := fun _ ↦ ℤ) projectiveLineNegativeRay) fun u ↦ by
+      simp [Fan.characterDivisor_apply, primitiveGenerator_projectiveLinePositiveRay,
+        primitiveGenerator_projectiveLineNegativeRay]).toAddMonoidHom
+    ⟨(injective_iff_map_eq_zero _).2 fun x hx ↦ by
+      obtain ⟨a, rfl⟩ := Fan.divisorClass_surjective x
+      rw [← map_zero projectiveLineFan.divisorClass, divisorClass_projectiveLineFan_eq_iff]
+      simpa [Fan.ClassGroup.lift_divisorClass] using hx,
+    fun d ↦ ⟨projectiveLineFan.divisorClass (Pi.single projectiveLinePositiveRay d), by
+      simp [Fan.ClassGroup.lift_divisorClass, projectiveLinePositiveRay_ne_negativeRay.symm]⟩⟩
+
+/-- `projectiveLineFanClassGroupAddEquivInt` sends the class of an invariant divisor to its degree
+`a₊ + a₋`. -/
+@[simp]
+theorem projectiveLineFanClassGroupAddEquivInt_divisorClass (a : projectiveLineFan.Ray → ℤ) :
+    projectiveLineFanClassGroupAddEquivInt (projectiveLineFan.divisorClass a) =
+      a projectiveLinePositiveRay + a projectiveLineNegativeRay :=
+  Fan.ClassGroup.lift_divisorClass
+    (LinearMap.proj (R := ℤ) (φ := fun _ ↦ ℤ) projectiveLinePositiveRay +
+      LinearMap.proj (R := ℤ) (φ := fun _ ↦ ℤ) projectiveLineNegativeRay) _ a
 
 end TauCeti.Toric

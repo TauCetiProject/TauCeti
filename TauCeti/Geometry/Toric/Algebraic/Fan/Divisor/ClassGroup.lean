@@ -48,6 +48,8 @@ character map `ℤ → 0` is not injective, and the regular fan with the two sep
 * `TauCeti.Toric.Fan.divisorClass`: the class of an invariant divisor, with
   `TauCeti.Toric.Fan.divisorClass_eq_zero_iff`, `TauCeti.Toric.Fan.divisorClass_eq_divisorClass_iff`
   and the exactness `TauCeti.Toric.Fan.exact_characterDivisor_divisorClass`.
+* `TauCeti.Toric.Fan.subsingleton_classGroup_of_isEmpty_ray`: a fan without rays has trivial
+  class group.
 * `TauCeti.Toric.Fan.ClassGroup.lift` and `TauCeti.Toric.Fan.ClassGroup.hom_ext`: the universal
   property of the class group as the cokernel of the character map.
 * `TauCeti.Toric.Fan.IsComplete.characterDivisor_injective` and
@@ -100,6 +102,10 @@ variable {Phi}
 /-- Every element of the class group is the class of an invariant divisor. -/
 theorem divisorClass_surjective : Function.Surjective Phi.divisorClass :=
   Submodule.mkQ_surjective _
+
+/-- A fan without rays, such as the fan of the zero cone, has trivial class group. -/
+instance subsingleton_classGroup_of_isEmpty_ray [IsEmpty Phi.Ray] : Subsingleton Phi.ClassGroup :=
+  divisorClass_surjective.subsingleton
 
 /-- An invariant divisor has zero class exactly when its coefficients are those of the divisor of
 a character. -/

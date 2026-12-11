@@ -43,10 +43,10 @@ contains the dense zero-cone chart. -/
 instance isDominant_affineChartι (σ : Φ.cones) : IsDominant (Φ.affineChartι R σ) := by
   have h₀ : (⊥ : PointedCone ℝ V) ∈ Φ.cones := Φ.bot_mem σ.property
   have hface := (Φ.isToricCone σ.property).salient.bot_isFaceOf
-  refine ⟨(Φ.denseRange_affineChartι_bot R h₀).mono ?_⟩
-  rw [← Φ.faceAffineChartMap_comp_affineChartι R (τ := ⟨⊥, h₀⟩) (σ := σ) hface]
-  rintro _ ⟨z, rfl⟩
-  exact ⟨_, (Scheme.Hom.comp_apply _ _ z).symm⟩
+  have : IsDominant (faceAffineChartMap R Φ.lattice hface ≫ Φ.affineChartι R σ) := by
+    rw [Φ.faceAffineChartMap_comp_affineChartι R (τ := ⟨⊥, h₀⟩) (σ := σ) hface]
+    exact ⟨Φ.denseRange_affineChartι_bot R h₀⟩
+  exact IsDominant.of_comp (faceAffineChartMap R Φ.lattice hface) _
 
 /-- A nonempty finite fan over a domain defines an integral scheme. -/
 instance isIntegral_finiteFanScheme [IsDomain R] [hΦ : Nonempty Φ.cones] :
