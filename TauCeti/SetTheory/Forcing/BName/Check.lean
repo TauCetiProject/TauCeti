@@ -45,6 +45,8 @@ set it represents, so every set is denoted by a name.
   equivalent.
 * `TauCeti.Forcing.BName.val`: the valuation of a name at a set of truth values, and
   `TauCeti.Forcing.BName.rank_val_le`: its rank is at most the rank of the name.
+* `TauCeti.Forcing.BName.rank_toBName`: the canonical name of a pre-set has the rank of the
+  pre-set.
 * `PSet.toBName_val_equiv`: the valuation of `x.toBName` at a set containing `⊤` is equivalent
   to `x`.
 * `TauCeti.Forcing.BName.eqVal_iff_val_equiv`, `TauCeti.Forcing.BName.memVal_iff_val_mem`:
@@ -65,6 +67,9 @@ set it represents, so every set is denoted by a name.
   equality and membership values).
 * Thomas Jech, *Set Theory*, third millennium edition, Springer (2003), Chapter 14 (canonical
   names in the Boolean-valued model `V^B`).
+* Kenneth Kunen, *Set Theory: An Introduction to Independence Proofs*, North-Holland (1980),
+  Chapter VII, §2 (the bound on the rank of the valuation of a name by the rank of the name,
+  adapted in `TauCeti.Forcing.BName.rank_val_le`).
 * Jesse Michael Han and Floris van Doorn, *A formal proof of the independence of the continuum
   hypothesis*, CPP 2020: the Flypitch project formalizes canonical names of pre-sets in Lean 3 as
   `bSet.check`.
@@ -274,7 +279,9 @@ theorem val_subset_iff {x : BName.{v, w} B} {U : Set B} {z : PSet.{w}} :
   exact ⟨fun h i hi ↦ h ⟨i, hi, .refl _⟩, fun h _ ⟨i, hi, hw⟩ ↦ (PSet.Mem.congr_left hw).2 (h i hi)⟩
 
 /-- **Rank bound for valuations.** The valuation of a name at any set of truth values has rank at
-most the rank of the name: it keeps some of the children, valued recursively. -/
+most the rank of the name: it keeps some of the children, valued recursively. This is the rank
+estimate for the valuations of `P`-names in Kunen (1980), Chapter VII, §2, transposed to
+Boolean-weighted names. -/
 theorem rank_val_le (x : BName.{v, w} B) (U : Set B) : (x.val U).rank ≤ x.rank := by
   induction x with
   | mk ι c wt ih =>
@@ -282,6 +289,13 @@ theorem rank_val_le (x : BName.{v, w} B) (U : Set B) : (x.val U).rank ≤ x.rank
     obtain ⟨i, -, hz⟩ := mem_val_iff.1 hz
     rw [PSet.rank_congr hz]
     exact (ih i).trans_lt (rank_child_lt (mk ι c wt) i)
+
+/-- The canonical name of a pre-set has the rank of the pre-set: its children are the canonical
+names of the members. -/
+@[simp]
+theorem rank_toBName [Top B] (x : PSet.{w}) : (x.toBName : BName.{v, w} B).rank = x.rank := by
+  induction x with
+  | mk α A ih => simp only [PSet.toBName_mk, rank_mk, ih, PSet.rank]
 
 end TauCeti.Forcing.BName
 

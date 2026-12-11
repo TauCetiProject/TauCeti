@@ -282,6 +282,7 @@ theorem subnameClosed_groundNames (hM : M.IsTransitive) : PName.SubnameClosed P.
 
 /-! ### Rank bounds -/
 
+variable (P) in
 /-- The name coded by a set `x` has rank at most the rank of `x`: its children are coded by the
 first entries of pairs in `x`. -/
 theorem rank_decodeName_le (x : ZFSet.{u}) : (P.decodeName x).rank ≤ rank x := by
@@ -292,20 +293,20 @@ theorem rank_decodeName_le (x : ZFSet.{u}) : (P.decodeName x).rank ≤ rank x :=
   exact (rank_decodeName_le σ).trans_lt hlt
 termination_by rank x
 
+variable (P) in
 /-- **Rank bound for valuations of decoded names.** At any set of conditions, the valuation of the
 name coded by `x` has rank at most the rank of `x`. -/
 theorem rank_mk_val_decodeName_le (x : ZFSet.{u}) (G : Set P.Cond) :
     rank (ZFSet.mk ((P.decodeName x).val G)) ≤ rank x := by
   rw [rank_mk]
-  exact ((P.decodeName x).rank_val_le G).trans (rank_decodeName_le x)
+  exact ((P.decodeName x).rank_val_le G).trans (P.rank_decodeName_le x)
 
-/-- **The extension adds no sets of new rank.** At any set of conditions, in particular at a
-generic filter, the valuation of a ground name has rank smaller than the rank of `M`: every
-element of the extension has the rank of some element of `M`, or a smaller one. -/
+/-- **Ranks of the sets of the extension.** At any set of conditions, in particular at a generic
+filter, the valuation of a ground name has rank strictly smaller than the rank of `M`. -/
 theorem rank_mk_val_lt_rank {τ : PName.{u + 1, u} P.Cond} (hτ : τ ∈ P.groundNames)
     (G : Set P.Cond) : rank (ZFSet.mk (τ.val G)) < rank M := by
   obtain ⟨x, hxM, -, rfl⟩ := mem_groundNames_iff.1 hτ
-  exact (rank_mk_val_decodeName_le x G).trans_lt (rank_lt_of_mem hxM)
+  exact (P.rank_mk_val_decodeName_le x G).trans_lt (rank_lt_of_mem hxM)
 
 /-- **The ordinals of the extension lie below the rank of the ground.** An ordinal that is the
 valuation of a ground name, at any set of conditions, is smaller than the rank of `M`. -/
