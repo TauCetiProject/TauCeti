@@ -17,6 +17,7 @@ public import Mathlib.Topology.Algebra.Order.Floor
 public import Mathlib.Topology.UniformSpace.Real
 import Mathlib.Algebra.BigOperators.Group.Finset.Indicator
 import Mathlib.Data.Int.Interval
+import Mathlib.Topology.Algebra.Order.Field
 
 /-!
 # Finite real-cutoff carriers for Northcott functions
@@ -256,6 +257,27 @@ theorem eventually_summatory_sub_eq {M : Type*} [AddCommGroup M] (w₁ w₂ : ι
     mem_normLE N |>.mpr <| le_trans (by exact_mod_cast Finset.le_sup (f := N) hi) hx
   rw [summatory, summatory, ← Finset.sum_sub_distrib]
   exact (Finset.sum_subset hsub fun i _ hi ↦ by rw [h i hi, sub_self]).symm
+
+/-- Finitely many weight changes preserve the normalized summatory limit when the denominator
+tends to infinity. The change in the numerator is eventually constant by
+`eventually_summatory_sub_eq`. -/
+theorem tendsto_summatory_div_of_eventuallyEq {c d : ι → ℝ} {D : ℝ → ℝ} {C : ℝ}
+    (hD : Tendsto D atTop atTop) (hcd : c =ᶠ[cofinite] d)
+    (hc : Tendsto (fun X ↦ summatory N c X / D X) atTop (𝓝 C)) :
+    Tendsto (fun X ↦ summatory N d X / D X) atTop (𝓝 C) := by
+  classical
+  have hfinite : {i | c i ≠ d i}.Finite := mem_cofinite.mp hcd
+  let u := hfinite.toFinset
+  let K := ∑ i ∈ u, (d i - c i)
+  have he : ∀ᶠ X in atTop, summatory N d X - summatory N c X = K :=
+    eventually_summatory_sub_eq N d c u fun i hi ↦
+      (not_not.mp fun h ↦ hi (hfinite.mem_toFinset.mpr h)).symm
+  have hK : Tendsto (fun X ↦ K / D X) atTop (𝓝 0) := tendsto_const_nhds.div_atTop hD
+  have hlim : Tendsto (fun X ↦ summatory N c X / D X + K / D X) atTop (𝓝 C) := by
+    simpa only [add_zero] using hc.add hK
+  apply hlim.congr'
+  filter_upwards [he] with X hX
+  rw [← add_div, ← hX, add_comm, sub_add_cancel]
 
 /-- A weight vanishing outside a finite set has eventually constant summatory function, equal to
 its total sum. -/
