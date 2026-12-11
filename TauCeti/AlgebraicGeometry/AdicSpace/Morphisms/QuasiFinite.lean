@@ -72,15 +72,15 @@ namespace AdicSpace
 
 open PreAdicSpace
 
-variable {X Y : AdicSpace.{u}}
-
 /-! ### Locally quasi-finite morphisms -/
 
 /-- **Locally quasi-finite morphisms** (Huber 1996, Definition 1.5.1): a morphism `f : X ⟶ Y` of
 adic spaces is *locally quasi-finite* when it is locally of weakly finite type and every fibre
 `f⁻¹(y)` is discrete in the subspace topology of `X`. -/
-def LocallyQuasiFinite (f : X ⟶ Y) : Prop :=
+def LocallyQuasiFinite : MorphismProperty AdicSpace.{u} := fun _ Y f ↦
   LocallyOfWeaklyFiniteType f ∧ ∀ y : Y.obj, IsDiscrete (f.hom.base ⁻¹' {y})
+
+variable {X Y : AdicSpace.{u}}
 
 /-- Unfolding lemma for `TauCeti.AdicSpace.LocallyQuasiFinite`. -/
 theorem locallyQuasiFinite_iff (f : X ⟶ Y) :
@@ -116,12 +116,12 @@ theorem LocallyQuasiFinite.of_isOpenImmersion (f : X ⟶ Y)
 
 /-- **Identities are locally quasi-finite.** -/
 instance LocallyQuasiFinite.containsIdentities :
-    MorphismProperty.ContainsIdentities @LocallyQuasiFinite.{u} where
+    LocallyQuasiFinite.{u}.ContainsIdentities where
   id_mem X := of_isOpenImmersion (𝟙 X)
 
 /-- **Being locally quasi-finite is invariant under isomorphisms** of the source and of the
 target: an isomorphism carries fibres homeomorphically onto fibres. -/
-instance LocallyQuasiFinite.respectsIso : MorphismProperty.RespectsIso @LocallyQuasiFinite.{u} := by
+instance LocallyQuasiFinite.respectsIso : LocallyQuasiFinite.{u}.RespectsIso := by
   refine .mk _ (fun e f hf ↦ ⟨?_, fun y ↦ ?_⟩) fun e f hf ↦ ⟨?_, fun z ↦ ?_⟩
   · exact MorphismProperty.RespectsIso.precomp _ e.hom f hf.locallyOfWeaklyFiniteType
   · -- the fibre of `e ≫ f` over `y` is the preimage under `e` of the fibre of `f`
@@ -140,7 +140,7 @@ instance LocallyQuasiFinite.respectsIso : MorphismProperty.RespectsIso @LocallyQ
 
 /-- **Quasi-finite morphisms** (Huber 1996, Definition 1.5.1): a morphism of adic spaces is
 *quasi-finite* when it is locally quasi-finite and quasi-compact. -/
-def QuasiFinite (f : X ⟶ Y) : Prop :=
+def QuasiFinite : MorphismProperty AdicSpace.{u} := fun _ _ f ↦
   LocallyQuasiFinite f ∧ QuasiCompact f
 
 /-- Unfolding lemma for `TauCeti.AdicSpace.QuasiFinite`. -/
@@ -163,12 +163,12 @@ theorem QuasiFinite.isWeaklyFiniteType {f : X ⟶ Y} (hf : QuasiFinite f) :
 
 /-- **Identities are quasi-finite**, including the identity of an adic space that is not
 quasi-compact. -/
-instance QuasiFinite.containsIdentities : MorphismProperty.ContainsIdentities @QuasiFinite.{u} where
+instance QuasiFinite.containsIdentities : QuasiFinite.{u}.ContainsIdentities where
   id_mem X := ⟨LocallyQuasiFinite.of_isOpenImmersion (𝟙 X), QuasiCompact.id_mem X⟩
 
 /-- **Being quasi-finite is invariant under isomorphisms** of the source and of the target. -/
-instance QuasiFinite.respectsIso : MorphismProperty.RespectsIso @QuasiFinite.{u} :=
-  MorphismProperty.RespectsIso.inf @LocallyQuasiFinite QuasiCompact
+instance QuasiFinite.respectsIso : QuasiFinite.{u}.RespectsIso :=
+  MorphismProperty.RespectsIso.inf LocallyQuasiFinite QuasiCompact
 
 /-- **An open immersion with quasi-compact source into a quasi-separated adic space is
 quasi-finite.** -/
