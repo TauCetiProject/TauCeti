@@ -119,19 +119,6 @@ theorem iteratedPointTwistDiv_succ_apply (x : X) (n : ℕ) (z : X) (w : F) :
 
 variable {F E}
 
-/-- Away from `x`, in the charts at `x`, a vector of the point twist reads as the centred chart
-coordinate times its image under `TauCeti.pointTwistDiv`: reading a vector of `E(x)` as a vector of
-`E` divides its coordinate by the centred chart coordinate. -/
-theorem pointTwistCoord_smul_trivializationAt_pointTwistDiv {x z : X}
-    (hz : z ∈ (trivializationAt F E x).baseSet) (hzx : z ≠ x) (w : F) :
-    pointTwistCoord x z • (trivializationAt F E x ⟨z, pointTwistDiv F E x z w⟩).2 =
-      (trivializationAt F (pointTwistCore F E x).Fiber x ⟨z, w⟩).2 := by
-  classical
-  rw [signedPointTwistCore_trivializationAt_self, signedPointTwistCore_localTriv_apply,
-    decide_eq_false hzx, signedPointTwistFactor_true, pointTwistFactor_false_true,
-    Trivialization.coordChangeL_apply _ _ ⟨mem_baseSet_trivializationAt F E z, hz⟩,
-    pointTwistDiv_apply_of_ne hzx]
-
 /-- Off `x`, reading a vector of `E((n + 1) x)` as a vector of `E` is injective. -/
 theorem iteratedPointTwistDiv_injective {x z : X} (h : z ≠ x) (n : ℕ) :
     Function.Injective (iteratedPointTwistDiv F E x n z) := by

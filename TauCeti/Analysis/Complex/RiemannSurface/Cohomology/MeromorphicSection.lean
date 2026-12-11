@@ -49,7 +49,7 @@ namespace TauCeti.RiemannSurface
 
 open holomorphicSectionSheaf
 
-variable {X : Type} [TopologicalSpace X] [ChartedSpace ℂ X]
+variable {X : Type} [TopologicalSpace X] [ChartedSpace ℂ X] [IsManifold 𝓘(ℂ) 1 X]
   {F : Type} [NormedAddCommGroup F] [NormedSpace ℂ F]
   {V : X → Type} [TopologicalSpace (TotalSpace F V)] [∀ x, TopologicalSpace (V x)]
   [FiberBundle F V] [∀ x, AddCommGroup (V x)] [∀ x, Module ℂ (V x)] [VectorBundle ℂ F V]
@@ -64,16 +64,9 @@ theorem meromorphicAt_trivializationAt_iteratedPointTwistDiv {p : X} {n : ℕ}
       (fun z ↦ (trivializationAt F (iteratedPointTwistCore F V p n).Fiber p ⟨z, τ z⟩).2) p) :
     MeromorphicAt
       (fun z ↦ (trivializationAt F V p ⟨z, iteratedPointTwistDiv F V p n z (τ z)⟩).2) p := by
-  -- read in the chart at `p`, the power of the centred chart coordinate is a power of `w - w₀`
-  have hcoord :
-      MeromorphicAt (fun z ↦ (chartAt ℂ p z - chartAt ℂ p p) ^ (-((n + 1 : ℕ) : ℤ))) p := by
-    rw [meromorphicAt_def]
-    refine (_root_.MeromorphicAt.zpow (f := fun w : ℂ ↦ w - chartAt ℂ p p) (by fun_prop)
-      (-((n + 1 : ℕ) : ℤ))).congr ?_
-    filter_upwards [nhdsWithin_le_nhds
-      ((chartAt ℂ p).open_target.mem_nhds (mem_chart_target ℂ p))] with w hw
-    simp only [Function.comp_apply, (chartAt ℂ p).right_inv hw]
-    rfl
+  have hcoord := OpenPartialHomeomorph.meromorphicAt_coordinate_zpow (chartAt ℂ p)
+    (IsManifold.chart_mem_maximalAtlas p) (chartAt ℂ p p) (-((n + 1 : ℕ) : ℤ))
+    (mem_chart_source ℂ p)
   refine (hcoord.smul hτ).congr ?_
   filter_upwards [nhdsWithin_le_nhds
     ((trivializationAt F (iteratedPointTwistCore F V p n).Fiber p).open_baseSet.mem_nhds
@@ -87,7 +80,7 @@ theorem meromorphicAt_trivializationAt_iteratedPointTwistDiv {p : X} {n : ℕ}
   exact (congrArg (· • _) hpow).trans ((eq_inv_smul_iff₀ hc).2
     (pointTwistCoord_pow_smul_trivializationAt_iteratedPointTwistDiv hz hzp (τ z))).symm
 
-variable [IsManifold 𝓘(ℂ) 1 X] [CompactSpace X] [T2Space X] [ContMDiffVectorBundle ω F V 𝓘(ℂ)]
+variable [CompactSpace X] [T2Space X] [ContMDiffVectorBundle ω F V 𝓘(ℂ)]
 
 /-- **A holomorphic vector bundle has a nonzero meromorphic section.** On a compact Hausdorff
 Riemann surface, every nonzero holomorphic vector bundle `V` of finite rank with finite-dimensional

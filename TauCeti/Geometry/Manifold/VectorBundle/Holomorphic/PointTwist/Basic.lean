@@ -584,6 +584,19 @@ theorem mem_chart_source_of_mem_signedPointTwistCore_trivializationAt_baseSet {x
   rw [signedPointTwistCore_trivializationAt_self] at hz
   exact hz.2
 
+/-- Away from `x`, in the charts at `x`, a vector of the point twist reads as the centred chart
+coordinate times its image under `TauCeti.pointTwistDiv`: reading a vector of `E(x)` as a vector of
+`E` divides its coordinate by the centred chart coordinate. -/
+theorem pointTwistCoord_smul_trivializationAt_pointTwistDiv {x z : X}
+    (hz : z ∈ (trivializationAt F E x).baseSet) (hzx : z ≠ x) (w : F) :
+    pointTwistCoord x z • (trivializationAt F E x ⟨z, pointTwistDiv F E x z w⟩).2 =
+      (trivializationAt F (pointTwistCore F E x).Fiber x ⟨z, w⟩).2 := by
+  classical
+  rw [signedPointTwistCore_trivializationAt_self, signedPointTwistCore_localTriv_apply,
+    decide_eq_false hzx, signedPointTwistFactor_true, pointTwistFactor_false_true,
+    Trivialization.coordChangeL_apply _ _ ⟨mem_baseSet_trivializationAt F E z, hz⟩,
+    pointTwistDiv_apply_of_ne hzx]
+
 /-- Away from `x`, the twisted vector vanishes exactly when the vector does. -/
 theorem pointTwistMul_eq_zero_iff_of_ne {x z : X} (h : z ≠ x) (v : E z) :
     pointTwistMul F E x z v = 0 ↔ v = 0 := by

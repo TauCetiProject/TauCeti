@@ -485,18 +485,14 @@ theorem trivializationAt_extendSectionByZero_eq_automorphyCoeff
     (trivializationAt ℂ (automorphyBundleCore hΓ hk).Fiber y ⟨z, extendSectionByZero ⇑s z⟩).2 =
       automorphyCoeff hΓ hk
         (mem_automorphySections_iff.mp (automorphyBundleSectionsEquiv hΓ hk U s).property) y z := by
-  refine (automorphyBundleCore_trivializationAt_apply_snd hΓ hk y z _).trans ?_
+  obtain ⟨G, rfl⟩ := (automorphyBundleSectionsEquiv hΓ hk U).symm.surjective s
+  rw [automorphyBundleCore_trivializationAt_apply_snd, LinearEquiv.apply_symm_apply]
   by_cases hz : z ∈ U
-  · -- the value of `s` at `z` is the coefficient of its form in the frame chosen about `z`
-    have hs := congrArg (fun s ↦ s ⟨z, hz⟩)
-      ((automorphyBundleSectionsEquiv hΓ hk U).symm_apply_apply s)
-    exact (congrArg (fun v : ℂ ↦ automorphyTransition hΓ hk z y z * v)
-      ((TauCeti.extendSectionByZero_of_mem (⇑s) hz).trans (hs.symm.trans
-        (automorphyBundleSectionsEquiv_symm_apply hΓ hk _ ⟨z, hz⟩)))).trans
-          (automorphyTransition_mul_automorphyCoeff hΓ hk _ (mem_automorphyFrameDomain hΓ hk z))
-  · exact ((congrArg (fun v : ℂ ↦ automorphyTransition hΓ hk z y z * v)
-      (TauCeti.extendSectionByZero_of_notMem (⇑s) hz)).trans (mul_zero _)).trans
-        (automorphyCoeff_of_notMem hΓ hk _ fun h ↦ hz h.1).symm
+  · -- at `z` the section is the coefficient of `G` in the frame chosen about `z`
+    rw [TauCeti.extendSectionByZero_of_mem _ hz, automorphyBundleSectionsEquiv_symm_apply]
+    exact automorphyTransition_mul_automorphyCoeff hΓ hk _ (mem_automorphyFrameDomain hΓ hk z)
+  · rw [TauCeti.extendSectionByZero_of_notMem _ hz]
+    exact (mul_zero _).trans (automorphyCoeff_of_notMem hΓ hk _ fun h ↦ hz h.1).symm
 
 /-- **Restriction.** The local automorphic form of the restriction of a holomorphic section over
 `U` to an open `W ≤ U` is the local automorphic form of the section times the indicator function of
