@@ -334,15 +334,10 @@ theorem TwistingCocycle.exists_twistedDifferential_eq_of_map_loopChainToGroupAlg
   set φ := loopChainToGroupAlgebraDGAlgHom B b R
   set E := Finsupp.linearEquivFunOnFinite R (loopChainAlgebra B b R) P
   set E' := Finsupp.linearEquivFunOnFinite R (MonoidAlgebra R (FundamentalGroup B b)) P
-  -- The truncation is a quasi-isomorphism, since the group ring has the zero differential.
-  have hφ := (DGAlgHom.isQuasiIso_toRestrictScalars_iff φ).2 fun c w hc hcw ↦ by
-    obtain ⟨c', hc', hTc'⟩ := φ.exists_d_eq_and_apply_eq
-      (fun a ↦ (loopChainToGroupAlgebra_surjective a).imp fun _ ↦
-        (loopChainToGroupAlgebraDGAlgHom_apply _).trans)
-      (bijective_cohomologyMap_loopChainToGroupAlgebraDGAlgHom R hB) hc hcw.symm
-    exact ⟨c', 0, hc', by rw [hTc', map_zero, add_zero]⟩
-  -- Its injectivity on the cohomology of the free modules, written as finitely supported
-  -- functions, gives the boundary.
+  -- The truncation is a quasi-isomorphism, so it is injective on the cohomology of the free
+  -- modules, written as finitely supported functions; this gives the boundary.
+  have hφ := φ.isQuasiIso_toRestrictScalars_of_bijective_cohomologyMap
+    (bijective_cohomologyMap_loopChainToGroupAlgebraDGAlgHom R hB)
   obtain ⟨u', -, hu', -⟩ := m.toRowFinite.exists_rowFiniteTwistedDifferential_eq_and_mapRange_add_eq
     m.wellFounded_mem_support_toRowFinite φ hφ (u := E.symm u) (w := E'.symm v)
     (E.injective (by

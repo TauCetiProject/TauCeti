@@ -1146,8 +1146,9 @@ theorem linearEquivFunOnFinite_rowFiniteTwistedDifferential_toRowFinite
     [DirectSum.Decomposition 𝒜] (m : TwistingCocycle 𝒜 d P ind) (g : P →₀ A) :
     Finsupp.linearEquivFunOnFinite R A P
         (rowFiniteTwistedDifferential (𝒜 := 𝒜) (d := d) m.toRowFinite.m g) =
-      twistedDifferential m.m 𝒜 d (Finsupp.linearEquivFunOnFinite R A P g) :=
-  linearEquivFunOnFinite_rowFiniteTwistedDifferential m.toRowFinite.m g
+      twistedDifferential m.m 𝒜 d (Finsupp.linearEquivFunOnFinite R A P g) := by
+  rw [linearEquivFunOnFinite_rowFiniteTwistedDifferential]
+  simp only [toRowFinite_m]
 
 /-- **A finite twisting cocycle is semi-free**: it is one-sided and its indices are bounded below,
 so the row relation `y ∈ (m x).support` of its finite-support rows is well-founded. -/
