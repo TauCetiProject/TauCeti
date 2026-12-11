@@ -16,7 +16,6 @@ import TauCeti.Algebra.Group.Even
 import TauCeti.LinearAlgebra.BilinearForm.Dual.Basis
 import TauCeti.LinearAlgebra.BilinearForm.LinearIndependent
 import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
-import TauCeti.LinearAlgebra.Determinant.Prod
 import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
 import TauCeti.LinearAlgebra.Matrix.Symmetric
 import TauCeti.LinearAlgebra.Matrix.ToLin
@@ -46,8 +45,8 @@ Gram matrix has a non-zero-divisor determinant is a basis of its span, so the Gr
 any finite basis of its span differs from that determinant by a unit square. An isometry
 `Matrix.toBilin' G ≅ Matrix.toBilin' G'` turns a family with Gram matrix `G` into one with Gram
 matrix `G'` and the same span. Exchanging a block orthogonal to a common submodule `T` scales the
-Gram determinant of the sum by the ratio of the block determinants up to a unit square, without
-assuming `T` is free.
+Gram determinant of the sum by the ratio of the block determinants up to a unit square. More
+precisely, both Gram determinants factor through a common scalar, even when `T` is not free.
 
 Gram determinants transform by the square of the coordinate-map determinant, and reindexing a
 basis does not change them. Consequently, the Gram determinants of equivalent bilinear forms, in
@@ -97,7 +96,7 @@ by a Gram matrix.
   vector in a basis are its pairings with the basis, contracted against the inverse Gram matrix.
 * `LinearMap.BilinForm.separatingLeft_of_toMatrix_mul_eq_smul` and
   `LinearMap.BilinForm.nondegenerate_of_toMatrix_mul_eq_smul`: a form whose Gram matrix has a right
-  inverse up to a left-regular scalar is left-separating over any commutative semiring, and
+  inverse up to a non-zero-divisor is left-separating over any commutative semiring, and
   nondegenerate over any commutative ring.
 * `LinearMap.BilinForm.nondegenerate_iff_det_toMatrix'_ne_zero`: over a domain, a form on `n → R`
   is nondegenerate exactly when the determinant of its Gram matrix is nonzero.
@@ -137,10 +136,9 @@ by a Gram matrix.
 * `LinearMap.BilinForm.exists_det_toMatrix_eq_unit_sq_mul_det_of_eq_span`: the Gram determinant
   of the span of a family whose Gram matrix has a non-zero-divisor determinant differs from that
   determinant by a unit square.
-* `LinearMap.BilinForm.exists_det_toMatrix_mul_eq_unit_sq_mul_det_toMatrix_of_eq_sup` and
+* `LinearMap.BilinForm.exists_det_toMatrix_eq_unit_sq_mul_det_mul_of_eq_sup` and
   `LinearMap.BilinForm.isSquare_mul_det_mul_det_of_eq_span`: exchanging a block orthogonal to a
-  common submodule scales the Gram determinant by the ratio of the block determinants up to a unit
-  square.
+  common submodule gives Gram determinants with a common factor up to unit squares.
 -/
 
 public section
@@ -403,11 +401,11 @@ theorem Nondegenerate.repr_eq_sum_inv_toMatrix₂_mul_apply {K V ι : Type*} [Fi
   LinearMap.repr_eq_sum_inv_toMatrix₂_mul_apply b b
     (isUnit_iff_ne_zero.2 ((LinearMap.nondegenerate_iff_det_ne_zero b).1 hB)) v k
 
-/-- A bilinear form whose Gram matrix in some finite basis has a right inverse up to a left-regular
-scalar `c` is left-separating, over any commutative semiring. -/
+/-- A bilinear form whose Gram matrix in some finite basis has a right inverse up to a
+non-zero-divisor `c` is left-separating, over any commutative semiring. -/
 theorem separatingLeft_of_toMatrix_mul_eq_smul {R M n : Type*} [CommSemiring R] [AddCommMonoid M]
     [Module R M] [Fintype n] [DecidableEq n] {B : LinearMap.BilinForm R M} (b : Basis n R M)
-    {H : Matrix n n R} {c : R} (hc : IsLeftRegular c) (hH : B.toMatrix b * H = c • 1) :
+    {H : Matrix n n R} {c : R} (hc : c ∈ nonZeroDivisors R) (hH : B.toMatrix b * H = c • 1) :
     B.SeparatingLeft := by
   intro x hx
   apply b.repr.injective
@@ -421,22 +419,19 @@ theorem separatingLeft_of_toMatrix_mul_eq_smul {R M n : Type*} [CommSemiring R] 
   have h1 : (b.repr x) ᵥ* (B.toMatrix b * H) = 0 := by
     rw [← Matrix.vecMul_vecMul, h0, Matrix.zero_vecMul]
   rw [hH, Matrix.vecMul_smul, Matrix.vecMul_one] at h1
-  exact hc (by simpa using congrFun h1 i)
+  simpa using mem_nonZeroDivisors_iff_left.mp hc (b.repr x i) (congrFun h1 i)
 
-/-- A bilinear form whose Gram matrix in some finite basis has a right inverse up to a left-regular
-scalar `c` is nondegenerate, over any commutative ring. -/
+/-- A bilinear form whose Gram matrix in some finite basis has a right inverse up to a
+non-zero-divisor `c` is nondegenerate, over any commutative ring. -/
 theorem nondegenerate_of_toMatrix_mul_eq_smul {R M n : Type*} [CommRing R] [AddCommMonoid M]
     [Module R M] [Fintype n] [DecidableEq n] {B : LinearMap.BilinForm R M} (b : Basis n R M)
-    {H : Matrix n n R} {c : R} (hc : IsLeftRegular c) (hH : B.toMatrix b * H = c • 1) :
+    {H : Matrix n n R} {c : R} (hc : c ∈ nonZeroDivisors R) (hH : B.toMatrix b * H = c • 1) :
     B.Nondegenerate := by
-  refine ⟨separatingLeft_of_toMatrix_mul_eq_smul b hc hH, ?_⟩
-  have hc' : c ∈ nonZeroDivisors R :=
-    isRegular_iff_mem_nonZeroDivisors.mp ⟨hc, fun _ _ h ↦ hc (by simpa [mul_comm] using h)⟩
-  have hH' : (B.flip.toMatrix b) * Hᵀ = c • 1 := by
-    have hcomm : H * B.toMatrix b = c • 1 := (Matrix.mul_eq_smul_one_comm hc').mp hH
-    have hflip : B.flip.toMatrix b = (B.toMatrix b)ᵀ := by ext i j; simp [toMatrix_apply]
-    rw [hflip, ← Matrix.transpose_mul, hcomm, Matrix.transpose_smul, Matrix.transpose_one]
-  exact separatingLeft_of_toMatrix_mul_eq_smul (B := B.flip) b hc hH'
+  -- For a finite square matrix over a commutative ring, left separation implies right separation.
+  let := Module.addCommMonoidToAddCommGroup R (M := M)
+  rw [← nondegenerate_toMatrix_iff b, Matrix.nondegenerate_iff_separatingLeft,
+    separatingLeft_toMatrix_iff]
+  exact separatingLeft_of_toMatrix_mul_eq_smul b hc hH
 
 /-- A bilinear form on `n → R` over a domain is nondegenerate if and only if the determinant of its
 Gram matrix is nonzero. -/
@@ -520,7 +515,7 @@ theorem exists_basis_toMatrix_mul_toMatrix_eq_smul_of_isInternal {M : Type*} {o 
 restrictions of the forms to the supremum of finitely many members `N i`, `i ∈ s`, of an
 independent family of submodules. -/
 theorem exists_basis_restrict_biSup_toMatrix_mul_toMatrix_eq_smul {R M : Type*} {o : Type u}
-    [CommRing R] [AddCommGroup M] [Module R M] {B D : BilinForm R M} {N : o → Submodule R M}
+    [CommRing R] [AddCommMonoid M] [Module R M] {B D : BilinForm R M} {N : o → Submodule R M}
     {s : Set o} (hs : s.Finite) (hN : iSupIndep fun i : s ↦ N i)
     (hB : ∀ i ∈ s, ∀ i' ∈ s, i ≠ i' → ∀ x ∈ N i, ∀ y ∈ N i', B x y = 0)
     (hD : ∀ i ∈ s, ∀ i' ∈ s, i ≠ i' → ∀ x ∈ N i, ∀ y ∈ N i', D x y = 0) {c : R}
@@ -543,6 +538,8 @@ theorem exists_basis_restrict_biSup_toMatrix_mul_toMatrix_eq_smul {R M : Type*} 
     ext a a'
     simp only [toMatrix_apply, restrict_apply, LinearMap.domRestrict_apply, d', Basis.map_apply,
       Submodule.comapSubtypeEquivOfLe_symm_apply]
+  -- Over a ring the module structure supplies additive inverses for the direct-sum criterion.
+  let := Module.addCommMonoidToAddCommGroup R (M := M)
   have hP := DirectSum.isInternal_biSup_submodule_of_iSupIndep s hN
   refine ⟨_, inferInstance, inferInstance, hP.collectedBasis d',
     toMatrix_collectedBasis_mul_toMatrix_collectedBasis hP ?_ ?_ d' fun i ↦ ?_⟩
@@ -815,262 +812,88 @@ theorem exists_det_toMatrix_eq_unit_sq_mul_det_of_eq_span {ι ν : Type*} [Finty
     (hGd : G.det ∈ nonZeroDivisors R) {P : Submodule R M} (hP : P = Submodule.span R (Set.range v))
     (d : Basis ν R P) :
     ∃ u : Rˣ, ((B.restrict P).toMatrix d).det = (u : R) ^ 2 * G.det := by
-  cases subsingleton_or_nontrivial R
-  · exact ⟨1, Subsingleton.elim _ _⟩
   have hli : LinearIndependent R v := B.linearIndependent_of_det_mem_nonZeroDivisors hG hGd
   let b : Basis ι R P := (Basis.span hli).map (LinearEquiv.ofEq _ _ hP.symm)
   have hb : (B.restrict P).toMatrix b = G := by
     ext i j
     simp [toMatrix_apply, b, Basis.span_apply, hG]
-  let e : ι ≃ ν := b.indexEquiv d
-  have hunit : IsUnit ((b.reindex e).toMatrix d).det :=
-    Matrix.isUnit_det_of_left_inverse (d.toMatrix_mul_toMatrix_flip (b.reindex e))
-  refine ⟨hunit.unit, ?_⟩
-  rw [det_toMatrix_eq_det_sq_mul_det (b.reindex e) d, IsUnit.unit_spec, det_toMatrix_reindex, hb]
+  rw [← hb]
+  exact (Equivalent.refl (B.restrict P)).exists_det_eq_unit_sq_mul_det d b
 
-/-- If `v` has Gram matrix `G` of non-zero-divisor determinant and is left-orthogonal to a
-submodule `T`, then the addition map from `span v × T` to `P = span v ⊔ T` is bijective. -/
-private theorem bijective_add_of_sup_ortho {ι : Type*} [Fintype ι] [DecidableEq ι] {v : ι → M}
-    {G : Matrix ι ι R} (hG : ∀ i j, B (v i) (v j) = G i j) (hGd : G.det ∈ nonZeroDivisors R)
-    {T P : Submodule R M} (hvt : ∀ i, ∀ x ∈ T, B (v i) x = 0)
-    (hP : P = Submodule.span R (Set.range v) ⊔ T) :
-    Function.Bijective (fun (p : ↥(Submodule.span R (Set.range v)) × ↥T) ↦
-      (⟨p.1.val + p.2.val, hP ▸ Submodule.add_mem_sup p.1.property p.2.property⟩ : P)) := by
-  have hli : LinearIndependent R v := B.linearIndependent_of_det_mem_nonZeroDivisors hG hGd
-  let bv : Basis ι R (Submodule.span R (Set.range v)) := Basis.span hli
-  refine ⟨?_, fun z ↦ ?_⟩
-  · rintro ⟨x₁, t₁⟩ ⟨x₂, t₂⟩ h
-    have heq : (x₁.val + t₁.val : M) = x₂.val + t₂.val := congrArg Subtype.val h
-    have hGeq : G *ᵥ bv.repr x₁ = G *ᵥ bv.repr x₂ := by
-      ext i
-      have hxi (x : Submodule.span R (Set.range v)) :
-          (G *ᵥ bv.repr x) i = B (v i) x.val := by
-        have hx : x.val = ∑ j, bv.repr x j • v j := by
-          simpa [bv, Basis.span_apply] using congrArg Subtype.val (bv.sum_repr x).symm
-        rw [hx]
-        simp [Matrix.mulVec, dotProduct, map_sum, map_smul, hG, mul_comm]
-      rw [hxi x₁, hxi x₂]
-      simpa [map_add, hvt i _ t₁.property, hvt i _ t₂.property] using congrArg (B (v i)) heq
-    have hx : x₁ = x₂ := bv.repr.injective <| DFunLike.coe_injective <|
-      Matrix.mulVec_injective_of_det_mem_nonZeroDivisors hGd hGeq
-    subst hx
-    -- Over a ring `R`, an `R`-module has a canonical `AddCommGroup` structure with the same
-    -- addition (`Module.addCommMonoidToAddCommGroup`), so left addition cancels.
-    have ht : t₁ = t₂ := by
-      let := Module.addCommMonoidToAddCommGroup R (M := M)
-      exact Subtype.ext (add_left_cancel heq)
-    exact Prod.ext rfl ht
-  · have hz : z.val ∈ Submodule.span R (Set.range v) ⊔ T := hP ▸ z.property
-    obtain ⟨x, hx, t, ht, hxt⟩ := Submodule.mem_sup.mp hz
-    exact ⟨(⟨x, hx⟩, ⟨t, ht⟩), Subtype.ext hxt⟩
+section Stabilization
 
-/-- If `v` has Gram matrix `G` of non-zero-divisor determinant and is left-orthogonal to a
-submodule `T`, then `Submodule.span R (Set.range v) ⊔ T` splits internally as their product. -/
-private noncomputable def prodEquivOfSupOrtho {ι : Type*} [Fintype ι] [DecidableEq ι] {v : ι → M}
-    {G : Matrix ι ι R} (hG : ∀ i j, B (v i) (v j) = G i j) (hGd : G.det ∈ nonZeroDivisors R)
-    {T P : Submodule R M} (hvt : ∀ i, ∀ x ∈ T, B (v i) x = 0)
-    (hP : P = Submodule.span R (Set.range v) ⊔ T) :
-    (↥(Submodule.span R (Set.range v)) × ↥T) ≃ₗ[R] ↥P :=
-  LinearEquiv.ofBijective
-    ({ toFun := fun (p : ↥(Submodule.span R (Set.range v)) × ↥T) ↦
-          ⟨p.1.val + p.2.val, hP ▸ Submodule.add_mem_sup p.1.property p.2.property⟩
-       map_add' := fun _ _ ↦ Subtype.ext (add_add_add_comm _ _ _ _)
-       map_smul' := fun _ _ ↦ Subtype.ext (smul_add _ _ _).symm } :
-      ↥(Submodule.span R (Set.range v)) × ↥T →ₗ[R] ↥P)
-    (bijective_add_of_sup_ortho hG hGd hvt hP)
+variable {ι ν : Type*} [Fintype ι] [DecidableEq ι] [Fintype ν] [DecidableEq ν]
+  {v : ι → M} {G : Matrix ι ι R} {T P : Submodule R M}
 
-private theorem prodEquivOfSupOrtho_apply_val {ι : Type*} [Fintype ι] [DecidableEq ι] {v : ι → M}
-    {G : Matrix ι ι R} (hG : ∀ i j, B (v i) (v j) = G i j) (hGd : G.det ∈ nonZeroDivisors R)
-    {T P : Submodule R M} (hvt : ∀ i, ∀ x ∈ T, B (v i) x = 0)
-    (hP : P = Submodule.span R (Set.range v) ⊔ T) (p : ↥(Submodule.span R (Set.range v)) × ↥T) :
-    (prodEquivOfSupOrtho hG hGd hvt hP p).val = p.1.val + p.2.val :=
-  (rfl)
+/-- Coordinates along `v` and the remainder in `T` give a direct sum decomposition of `P`. -/
+private theorem exists_equiv_of_sup_ortho
+    (hG : ∀ i j, B (v i) (v j) = G i j) (hGd : G.det ∈ nonZeroDivisors R)
+    (hvt : ∀ i, ∀ x ∈ T, B (v i) x = 0) (hP : P = Submodule.span R (Set.range v) ⊔ T) :
+    ∃ e : ((ι → R) × ↥T) ≃ₗ[R] ↥P,
+      ∀ z, (e z).val = Fintype.linearCombination R v z.1 + z.2.val := by
+  let f := Fintype.linearCombination R v
+  have hf : LinearMap.range f = Submodule.span R (Set.range v) := Fintype.range_linearCombination ..
+  let g := (f.coprod T.subtype).codRestrict P fun z ↦ by
+    rw [hP, ← hf]
+    exact Submodule.add_mem_sup (LinearMap.mem_range_self f z.1) z.2.property
+  refine ⟨LinearEquiv.ofBijective g ⟨?_, ?_⟩, fun _ ↦ rfl⟩
+  · rintro ⟨x, t⟩ ⟨y, s⟩ h
+    have he : f x + t.val = f y + s.val := congrArg Subtype.val h
+    have hpair (i : ι) (w : ι → R) : B (v i) (f w) = (G *ᵥ w) i := by
+      simp [f, Fintype.linearCombination_apply, map_sum, map_smul, hG, mulVec, dotProduct, mul_comm]
+    have hxy : x = y := Matrix.mulVec_injective_of_det_mem_nonZeroDivisors hGd <| funext fun i ↦ by
+      simpa [map_add, hvt i _ t.property, hvt i _ s.property, hpair] using congrArg (B (v i)) he
+    subst y
+    -- A module over a ring has additive cancellation even with only an additive monoid instance.
+    let := Module.addCommMonoidToAddCommGroup R (M := M)
+    exact Prod.ext rfl (Subtype.ext (add_left_cancel he))
+  · intro p
+    have hp : p.val ∈ Submodule.span R (Set.range v) ⊔ T := hP ▸ p.property
+    rw [← hf] at hp
+    obtain ⟨_, ⟨x, rfl⟩, t, ht, he⟩ := Submodule.mem_sup.mp hp
+    exact ⟨(x, ⟨t, ht⟩), Subtype.ext he⟩
 
-/-- Left-cancellation shear on `span w × T`: sends `t ∈ T` to
-`-∑ k, (∑ l, B t (w l) * adj X l k) • w k`, so that `B (S t + (c * det X) • t) y = 0` for every
-`y ∈ span w`. -/
-private noncomputable def orthoShear {ι : Type*} [Fintype ι] [DecidableEq ι] {w : ι → M}
-    {X : Matrix ι ι R} (bw : Basis ι R (Submodule.span R (Set.range w))) (T : Submodule R M) :
-    ↥T →ₗ[R] ↥(Submodule.span R (Set.range w)) where
-  toFun t := ∑ k, (-(∑ l, B t.val (w l) * X.adjugate l k)) • bw k
-  map_add' t₁ t₂ := by
-    simp only [Submodule.coe_add, map_add, LinearMap.add_apply, add_mul, Finset.sum_add_distrib,
-      neg_add, add_smul, Finset.sum_add_distrib]
-  map_smul' r t := by
-    simp only [SetLike.val_smul, map_smul, LinearMap.smul_apply, smul_eq_mul, mul_assoc,
-      ← Finset.mul_sum, mul_neg, RingHom.id_apply, Finset.smul_sum, smul_smul]
+/-- Adjoining the standard form on `ι → R` leaves the determinant unchanged. Regrouping the
+summands then splits off the Gram determinant of `v`, up to a unit square. -/
+private theorem exists_det_toMatrix_eq_of_stabilization
+    (hG : ∀ i j, B (v i) (v j) = G i j) (hvt : ∀ i, ∀ x ∈ T, B (v i) x = 0)
+    (e : ((ι → R) × ↥T) ≃ₗ[R] ↥P)
+    (he : ∀ z, (e z).val = Fintype.linearCombination R v z.1 + z.2.val)
+    (d : Basis ν R P) {κ : Type*} [Fintype κ] [DecidableEq κ] (b : Basis κ R (↥T × (ι → R))) :
+    ∃ u : Rˣ, ((B.restrict P).toMatrix d).det = (u : R) ^ 2 * (G.det *
+      (Matrix.of fun i j ↦ B (b i).1.val (b j).1.val + (b i).2 ⬝ᵥ (b j).2).det) := by
+  let a := Pi.basisFun R ι
+  let f := LinearMap.fst R (↥P) (ι → R)
+  let g := LinearMap.snd R (↥P) (ι → R)
+  let C := ((B.restrict P).comp f f) + (Matrix.toBilin' (1 : Matrix ι ι R)).comp g g
+  have hC (x y) : C x y = B x.1.val y.1.val + x.2 ⬝ᵥ y.2 := by
+    simp [C, f, g, comp_apply, Matrix.toBilin'_apply']
+  have h₁ : C.toMatrix (d.prod a) = Matrix.fromBlocks ((B.restrict P).toMatrix d) 0 0
+      (1 : Matrix ι ι R) := by
+    ext (i | i) (j | j) <;> simp [toMatrix_apply, hC, a, Matrix.one_apply, Pi.single_apply, eq_comm]
+  -- Regroup the summands as `(ι → R) × (T × (ι → R))` to use the given basis of the last two.
+  let E := (LinearEquiv.prodAssoc R (ι → R) (↥T) (ι → R)).symm.trans
+    (e.prodCongr (.refl R (ι → R)))
+  have hE (z) : E z = (e (z.1, z.2.1), z.2.2) := rfl
+  have hort (i : ι) (j : κ) := hvt i _ (b j).1.property
+  have h₂ : C.toMatrix ((a.prod b).map E) = Matrix.fromBlocks G 0
+      (Matrix.of fun i j ↦ B (b i).1.val (v j))
+      (Matrix.of fun i j ↦ B (b i).1.val (b j).1.val + (b i).2 ⬝ᵥ (b j).2) := by
+    ext (i | i) (j | j) <;> simp [toMatrix_apply, hC, a, hE, he, hG, hort]
+  obtain ⟨u, hu⟩ := (Equivalent.refl C).exists_det_eq_unit_sq_mul_det (d.prod a) ((a.prod b).map E)
+  rw [h₁, h₂, Matrix.det_fromBlocks_zero₁₂, Matrix.det_one, mul_one,
+    Matrix.det_fromBlocks_zero₁₂] at hu
+  exact ⟨u, hu⟩
 
-private theorem apply_orthoShear_add_smul {ι : Type*} [Fintype ι] [DecidableEq ι] {c : R}
-    {w : ι → M} {X : Matrix ι ι R} (hw : ∀ i j, B (w i) (w j) = c * X i j)
-    (hli : LinearIndependent R w) {T : Submodule R M} (t : T) (j : ι) :
-    B ((orthoShear (B := B) (X := X) (Basis.span hli) T t).val + (c * X.det) • t.val) (w j) =
-      0 := by
-  have h1 : B (orthoShear (B := B) (X := X) (Basis.span hli) T t).val (w j) =
-      -(c * X.det * B t.val (w j)) := by
-    simp only [orthoShear, LinearMap.coe_mk, AddHom.coe_mk, Submodule.coe_sum, SetLike.val_smul,
-      Basis.span_apply, map_sum, map_smul, LinearMap.sum_apply, LinearMap.smul_apply, smul_eq_mul,
-      hw, neg_mul, Finset.sum_neg_distrib]
-    congr 1
-    calc ∑ k, (∑ l, B t.val (w l) * X.adjugate l k) * (c * X k j)
-        = c * ∑ l, B t.val (w l) * ∑ k, X.adjugate l k * X k j := by
-            rw [Finset.mul_sum]
-            simp only [Finset.sum_mul, Finset.mul_sum]
-            rw [Finset.sum_comm]
-            refine Finset.sum_congr rfl fun l _ ↦ Finset.sum_congr rfl fun k _ ↦ by ring
-      _ = c * ∑ l, B t.val (w l) * (if l = j then X.det else 0) := by
-            refine congrArg (c * ·) (Finset.sum_congr rfl fun l _ ↦ ?_)
-            have h := congrFun (congrFun (Matrix.adjugate_mul X) l) j
-            simpa [Matrix.mul_apply, Matrix.smul_apply, Matrix.one_apply] using
-              congrArg (B t.val (w l) * ·) h
-      _ = c * X.det * B t.val (w j) := by simp; ring
-  rw [map_add, LinearMap.add_apply, map_smul, LinearMap.smul_apply, smul_eq_mul, h1, neg_add_cancel]
+end Stabilization
 
-/-- The left-cancellation shear conjugated onto `P` via `eP`, sending
-`eP (x, t)` to `eP (x + orthoShear bw T t, (c * det X) • t)`. -/
-private noncomputable def orthoShearEndo {ι : Type*} [Fintype ι] [DecidableEq ι] {w : ι → M}
-    {T P : Submodule R M} (eP : (↥(Submodule.span R (Set.range w)) × ↥T) ≃ₗ[R] ↥P)
-    (bw : Basis ι R (Submodule.span R (Set.range w))) (c : R) (X : Matrix ι ι R) :
-    Module.End R P :=
-  eP.conj (Module.End.blockTriangular LinearMap.id ((c * X.det) • LinearMap.id)
-    (orthoShear (B := B) (X := X) bw T))
-
-private theorem orthoShearEndo_apply_val {ι : Type*} [Fintype ι] [DecidableEq ι] {w : ι → M}
-    {T P : Submodule R M} {eP : (↥(Submodule.span R (Set.range w)) × ↥T) ≃ₗ[R] ↥P}
-    (heP : ∀ p, (eP p).val = p.1.val + p.2.val)
-    (bw : Basis ι R (Submodule.span R (Set.range w))) (c : R) (X : Matrix ι ι R)
-    (x : Submodule.span R (Set.range w)) (t : T) :
-    (orthoShearEndo (B := B) eP bw c X (eP (x, t))).val =
-      x.val + ((orthoShear (B := B) (X := X) bw T t).val + (c * X.det) • t.val) := by
-  simp [orthoShearEndo, LinearEquiv.conj_apply, heP, add_assoc]
-
-/-- The block-diagonal adjugate endomorphism conjugated onto `P` via `eP`, sending
-`eP (x, t)` to `eP (toLin bv bv (adj A * A') x, det A' • t)`. -/
-private noncomputable def adjBlockEndo {ι : Type*} [Fintype ι] [DecidableEq ι] {v : ι → M}
-    {T P : Submodule R M} (eP : (↥(Submodule.span R (Set.range v)) × ↥T) ≃ₗ[R] ↥P)
-    (bv : Basis ι R (Submodule.span R (Set.range v))) (A A' : Matrix ι ι R) :
-    Module.End R P :=
-  eP.conj (Module.End.blockTriangular (Matrix.toLin bv bv (A.adjugate * A'))
-    (A'.det • LinearMap.id) 0)
-
-private theorem adjBlockEndo_apply_val {ι : Type*} [Fintype ι] [DecidableEq ι] {v : ι → M}
-    {T P : Submodule R M} {eP : (↥(Submodule.span R (Set.range v)) × ↥T) ≃ₗ[R] ↥P}
-    (heP : ∀ p, (eP p).val = p.1.val + p.2.val)
-    (bv : Basis ι R (Submodule.span R (Set.range v))) (A A' : Matrix ι ι R)
-    (x : Submodule.span R (Set.range v)) (t : T) :
-    (adjBlockEndo eP bv A A' (eP (x, t))).val =
-      (Matrix.toLin bv bv (A.adjugate * A') x).val + A'.det • t.val := by
-  simp [adjBlockEndo, LinearEquiv.conj_apply, heP]
-
-/-- The linear equivalence `P ≃ₗ[R] P'` identifying `span v` with `span v'` along their bases
-and fixing `T`. -/
-private noncomputable def supBlockEquiv {ι : Type*} {v v' : ι → M} {T P P' : Submodule R M}
-    (eP : (↥(Submodule.span R (Set.range v)) × ↥T) ≃ₗ[R] ↥P)
-    (eP' : (↥(Submodule.span R (Set.range v')) × ↥T) ≃ₗ[R] ↥P')
-    (bv : Basis ι R (Submodule.span R (Set.range v)))
-    (bv' : Basis ι R (Submodule.span R (Set.range v'))) : P ≃ₗ[R] P' :=
-  eP.symm.trans (((bv.equiv bv' (Equiv.refl ι)).prodCongr (.refl R T)).trans eP')
-
-private theorem supBlockEquiv_apply {ι : Type*} {v v' : ι → M} {T P P' : Submodule R M}
-    (eP : (↥(Submodule.span R (Set.range v)) × ↥T) ≃ₗ[R] ↥P)
-    (eP' : (↥(Submodule.span R (Set.range v')) × ↥T) ≃ₗ[R] ↥P')
-    (bv : Basis ι R (Submodule.span R (Set.range v)))
-    (bv' : Basis ι R (Submodule.span R (Set.range v')))
-    (x : Submodule.span R (Set.range v)) (t : T) :
-    supBlockEquiv eP eP' bv bv' (eP (x, t)) = eP' (bv.equiv bv' (Equiv.refl ι) x, t) := by
-  simp [supBlockEquiv]
-
-/-- Helper for `exists_det_toMatrix_mul_eq_unit_sq_mul_det_toMatrix_of_eq_sup`: after applying the
-left-cancellation shears `orthoShearEndo`, the right-action `adjBlockEndo` intertwines `B|_P` with
-`A.det` times the pullback of `B|_P'` along `supBlockEquiv`. -/
-private theorem comp_orthoShear_eq_smul_comp {c : R} {ι : Type*} [Fintype ι] [DecidableEq ι]
-    {v v' : ι → M} {A A' : Matrix ι ι R} (hA : ∀ i j, B (v i) (v j) = c * A i j)
-    (hA' : ∀ i j, B (v' i) (v' j) = c * A' i j) (hli : LinearIndependent R v)
-    (hli' : LinearIndependent R v') {T P P' : Submodule R M}
-    (hvt : ∀ i, ∀ x ∈ T, B (v i) x = 0) (hv't : ∀ i, ∀ x ∈ T, B (v' i) x = 0)
-    (eP : (↥(Submodule.span R (Set.range v)) × ↥T) ≃ₗ[R] ↥P)
-    (heP : ∀ p, (eP p).val = p.1.val + p.2.val)
-    (eP' : (↥(Submodule.span R (Set.range v')) × ↥T) ≃ₗ[R] ↥P')
-    (heP' : ∀ p, (eP' p).val = p.1.val + p.2.val) :
-    (B.restrict P).comp (orthoShearEndo (B := B) eP (Basis.span hli) c A)
-        (adjBlockEndo eP (Basis.span hli) A A') =
-      A.det • ((B.restrict P').comp (orthoShearEndo (B := B) eP' (Basis.span hli') c A')
-        LinearMap.id).comp
-        (supBlockEquiv eP eP' (Basis.span hli) (Basis.span hli')).toLinearMap
-        (supBlockEquiv eP eP' (Basis.span hli) (Basis.span hli')).toLinearMap := by
-  let bv := Basis.span hli; let bv' := Basis.span hli'
-  let eV := bv.equiv bv' (Equiv.refl ι)
-  let F := Matrix.toLin bv bv (A.adjugate * A')
-  have hV : (B.restrict _).compRight F =
-      A.det • (B.restrict _).comp eV.toLinearMap eV.toLinearMap := by
-    refine (toMatrix bv).injective ?_
-    have heV : LinearMap.toMatrix bv bv' eV.toLinearMap = 1 := by
-      ext; simp [LinearMap.toMatrix_apply, eV, Finsupp.single_apply, Matrix.one_apply, eq_comm]
-    have hbv : (B.restrict _).toMatrix bv = c • A := by ext; simp [bv, Basis.span_apply, hA]
-    have hbv' : (B.restrict _).toMatrix bv' = c • A' := by ext; simp [bv', Basis.span_apply, hA']
-    rw [map_smul, toMatrix_compRight, toMatrix_comp bv', LinearMap.toMatrix_toLin, heV,
-      Matrix.transpose_one, Matrix.one_mul, Matrix.mul_one, hbv, hbv', Matrix.smul_mul,
-      ← Matrix.mul_assoc, Matrix.mul_adjugate, Matrix.smul_mul, Matrix.one_mul, smul_comm]
-  have hspan_ortho {w : ι → M} (hwt : ∀ i, ∀ x ∈ T, B (w i) x = 0)
-      (a : Submodule.span R (Set.range w)) (t : T) : B a.val t.val = 0 :=
-    B.apply_eq_zero_of_mem_span (by rintro _ ⟨i, rfl⟩ _ rfl; exact hwt i _ t.property)
-      a.property (Submodule.mem_span_singleton_self _)
-  have hshear_ortho {w : ι → M} {X : Matrix ι ι R} (hw : ∀ i j, B (w i) (w j) = c * X i j)
-      (hliw : LinearIndependent R w) (t : T) (y : Submodule.span R (Set.range w)) :
-      B ((orthoShear (B := B) (X := X) (Basis.span hliw) T t).val + (c * X.det) • t.val) y.val =
-        0 :=
-    B.apply_eq_zero_of_mem_span
-      (by rintro _ rfl _ ⟨j, rfl⟩; exact apply_orthoShear_add_smul hw hliw t j)
-      (Submodule.mem_span_singleton_self _) y.property
-  refine LinearMap.ext fun x ↦ LinearMap.ext fun y ↦ ?_
-  obtain ⟨⟨x₁, t₁⟩, rfl⟩ := eP.surjective x
-  obtain ⟨⟨x₂, t₂⟩, rfl⟩ := eP.surjective y
-  have hVxy : B x₁.val (F x₂).val = A.det * B (eV x₁).val (eV x₂).val := by
-    simpa [compRight_apply, comp_apply, restrict_apply, smul_eq_mul] using
-      LinearMap.congr_fun₂ hV x₁ x₂
-  have hL := hshear_ortho hA hli t₁ (F x₂)
-  have hR := hshear_ortho hA' hli' t₁ (eV x₂)
-  dsimp only [F, eV, bv, bv'] at hVxy hL hR
-  simp only [comp_apply, restrict_apply, LinearMap.domRestrict_apply, LinearMap.smul_apply,
-    LinearEquiv.coe_toLinearMap, LinearMap.id_apply, supBlockEquiv_apply,
-    orthoShearEndo_apply_val heP, orthoShearEndo_apply_val heP', adjBlockEndo_apply_val heP, heP']
-  -- Expand both sides into the four block pairings; the off-diagonal terms vanish by orthogonality.
-  have hbil (a b c d : M) : B (a + b) (c + d) = B a c + B b c + (B a d + B b d) := by
-    simp [map_add]
-  rw [hbil, hbil, hL, hR]
-  simp only [map_add, LinearMap.add_apply, map_smul, LinearMap.smul_apply, smul_eq_mul,
-    hspan_ortho hvt, hspan_ortho hv't, hVxy, zero_add, add_zero, mul_zero]
-  ring
-
-/-- Algebraic elimination for `exists_det_toMatrix_mul_eq_unit_sq_mul_det_toMatrix_of_eq_sup`:
-substituting the block-upper determinant identities `hL₁`, `hL₂`, `hψ`, and `hadj` into the
-intertwining identity `hdet` after scaling by `(c * a * b) ^ (n + k)` cancels the non-zero-divisor
-factor and yields `p * b = u ^ 2 * a * p'`. -/
-private theorem cancel_blockUpper_det {c a b d₁ d₂ dψ u p p' q : R} {k n : ℕ}
-    (hc : c ∈ nonZeroDivisors R) (ha : a ∈ nonZeroDivisors R) (hb : b ∈ nonZeroDivisors R)
-    (hdet : d₁ * p * dψ = a ^ n * (u ^ 2 * (d₂ * p')))
-    (hL₁ : d₁ * (c * a) ^ k = (c * a) ^ n) (hL₂ : d₂ * (c * b) ^ k = (c * b) ^ n)
-    (hψ : dψ * b ^ k = b ^ n * q) (hadj : a * q = a ^ k * b) :
-    p * b = u ^ 2 * a * p' := by
-  refine (mul_cancel_left_mem_nonZeroDivisors
-    (mul_mem (mul_mem (pow_mem hc (n + k)) (pow_mem ha (n + k))) (pow_mem hb (n + k)))).mp ?_
-  calc c ^ (n + k) * a ^ (n + k) * b ^ (n + k) * (p * b)
-      = (c * a) ^ n * (c * b) ^ k * b ^ n * (a ^ k * b) * p := by
-          simp only [pow_add, mul_pow]; ring
-    _ = (c * a) ^ n * (c * b) ^ k * (a * (b ^ n * q)) * p := by rw [← hadj]; ring
-    _ = (d₁ * (c * a) ^ k) * (c * b) ^ k * (a * (dψ * b ^ k)) * p := by rw [← hL₁, ← hψ]
-    _ = a * (c * a) ^ k * (c * b) ^ k * b ^ k * (d₁ * p * dψ) := by ring
-    _ = a * (c * a) ^ k * b ^ k * a ^ n * u ^ 2 * p' * (d₂ * (c * b) ^ k) := by rw [hdet]; ring
-    _ = a * (c * a) ^ k * b ^ k * a ^ n * u ^ 2 * p' * (c * b) ^ n := by rw [hL₂]
-    _ = c ^ (n + k) * a ^ (n + k) * b ^ (n + k) * (u ^ 2 * a * p') := by
-          simp only [pow_add, mul_pow]; ring
-
-/-- **Exchanging a block orthogonal to a common submodule.** Let `v` and `v'` be families with Gram
-matrices `c • A` and `c • A'` (for non-zero-divisors `c`, `det A`, and `det A'`), both
-left-orthogonal to a submodule `T`. Then in any finite bases `d` of `P = span v ⊔ T` and `d'` of
-`P' = span v' ⊔ T`, the Gram determinants satisfy
-`det(B|_P, d) * det A' = u ^ 2 * det A * det(B|_P', d')` for a unit `u`. No symmetry or
-reflexivity of `B` is required, and `T` need not be free. -/
-theorem exists_det_toMatrix_mul_eq_unit_sq_mul_det_toMatrix_of_eq_sup {c : R}
+/-- **Exchanging a block orthogonal to a common submodule.** Let `v` and `v'` have Gram matrices
+`c • A` and `c • A'`, where `c`, `det A` and `det A'` are non-zero-divisors. Suppose both families
+are left-orthogonal to `T`. In arbitrary finite bases of `P = span v ⊔ T` and `P' = span v' ⊔ T`,
+the Gram determinants are `q * det A` and `q * det A'` up to unit squares, with the same `q`.
+In particular, multiplying each by the other block's determinant gives equal results up to a
+unit square. No symmetry of `B` or freeness of `T` is required. -/
+theorem exists_det_toMatrix_eq_unit_sq_mul_det_mul_of_eq_sup {c : R}
     (hc : c ∈ nonZeroDivisors R) {ι ν ν' : Type*} [Fintype ι] [DecidableEq ι] [Fintype ν]
     [DecidableEq ν] [Fintype ν'] [DecidableEq ν'] {v v' : ι → M} {A A' : Matrix ι ι R}
     (hA : ∀ i j, B (v i) (v j) = c * A i j) (hA' : ∀ i j, B (v' i) (v' j) = c * A' i j)
@@ -1078,63 +901,37 @@ theorem exists_det_toMatrix_mul_eq_unit_sq_mul_det_toMatrix_of_eq_sup {c : R}
     (hvt : ∀ i, ∀ x ∈ T, B (v i) x = 0) (hv't : ∀ i, ∀ x ∈ T, B (v' i) x = 0)
     {P P' : Submodule R M} (hP : P = Submodule.span R (Set.range v) ⊔ T)
     (hP' : P' = Submodule.span R (Set.range v') ⊔ T) (d : Basis ν R P) (d' : Basis ν' R P') :
-    ∃ u : Rˣ, ((B.restrict P).toMatrix d).det * A'.det =
-      (u : R) ^ 2 * A.det * ((B.restrict P').toMatrix d').det := by
-  cases subsingleton_or_nontrivial R
-  · exact ⟨1, Subsingleton.elim _ _⟩
-  -- 1. Split `P = span v ⊔ T` and `P' = span v' ⊔ T` internally and identify them via `φ`.
-  have hcmem {X : Matrix ι ι R} (hX : X.det ∈ nonZeroDivisors R) :
+    ∃ (q : R) (r s : Rˣ), ((B.restrict P).toMatrix d).det = (r : R) ^ 2 * (q * A.det) ∧
+      ((B.restrict P').toMatrix d').det = (s : R) ^ 2 * (q * A'.det) := by
+  have hG : ∀ i j, B (v i) (v j) = (c • A) i j := hA
+  have hG' : ∀ i j, B (v' i) (v' j) = (c • A') i j := hA'
+  have hreg {X : Matrix ι ι R} (hX : X.det ∈ nonZeroDivisors R) :
       (c • X).det ∈ nonZeroDivisors R := by
-    rw [Matrix.det_smul]; exact mul_mem (pow_mem hc _) hX
-  have hcA := hcmem hAd; have hcA' := hcmem hA'd
-  have hliv : LinearIndependent R v := B.linearIndependent_of_det_mem_nonZeroDivisors (G := c • A)
-    (fun i j ↦ by simp [hA]) hcA
-  have hliv' : LinearIndependent R v' := B.linearIndependent_of_det_mem_nonZeroDivisors
-    (G := c • A') (fun i j ↦ by simp [hA']) hcA'
-  let bv := Basis.span hliv; let bv' := Basis.span hliv'
-  let eP := prodEquivOfSupOrtho (B := B) (G := c • A) (fun i j ↦ by simp [hA]) hcA hvt hP
-  let eP' := prodEquivOfSupOrtho (B := B) (G := c • A') (fun i j ↦ by simp [hA']) hcA' hv't hP'
-  let φ : P ≃ₗ[R] P' := supBlockEquiv eP eP' bv bv'
-  let d'' := d'.reindex (d'.indexEquiv (d.map φ))
-  have hunit : IsUnit (LinearMap.toMatrix d d'' φ.toLinearMap).det :=
-    (LinearMap.isUnit_det_toMatrix_iff_bijective d d'' φ.toLinearMap).mpr φ.bijective
-  -- 2. Shear `T` to kill `B(T, span v)` and compare `B|_P` with the pullback of `B|_P'` along `φ`.
-  have hd'' : ((B.restrict P').toMatrix d'').det = ((B.restrict P').toMatrix d').det :=
-    det_toMatrix_reindex _ _ _
-  have hdet := congrArg (fun C ↦ (C.toMatrix d).det)
-    (comp_orthoShear_eq_smul_comp hA hA' hliv hliv' hvt hv't
-      eP (fun _ ↦ prodEquivOfSupOrtho_apply_val ..)
-      eP' (fun _ ↦ prodEquivOfSupOrtho_apply_val ..))
-  simp only [toMatrix_comp d d, Matrix.det_mul, Matrix.det_transpose, map_smul, Matrix.det_smul,
-    det_toMatrix_comp d d'', toMatrix_comp d'' d'', LinearMap.toMatrix_id, mul_one, hd''] at hdet
-  -- 3. Compute the determinants of the block-upper shears and adjugate endomorphism.
-  have hL₁ := LinearMap.det_toMatrix_conj_blockUpper_mul_pow eP bv d LinearMap.id
-    (orthoShear (B := B) (X := A) bv T) (c * A.det)
-  have hL₂ := LinearMap.det_toMatrix_conj_blockUpper_mul_pow eP' bv' d'' LinearMap.id
-    (orthoShear (B := B) (X := A') bv' T) (c * A'.det)
-  have hψ := LinearMap.det_toMatrix_conj_blockUpper_mul_pow eP bv d
-    (Matrix.toLin bv bv (A.adjugate * A')) 0 A'.det
-  simp only [LinearMap.toMatrix_id, LinearMap.toMatrix_toLin, Matrix.det_one, mul_one] at hL₁ hL₂ hψ
-  have hadj : A.det * (A.adjugate * A').det = A.det ^ Fintype.card ι * A'.det := by
-    rw [← Matrix.det_mul, ← Matrix.mul_assoc, Matrix.mul_adjugate, Matrix.smul_mul, Matrix.one_mul,
-      Matrix.det_smul]
-  -- 4. Eliminate the shear/adjugate determinants and cancel `(c * det A * det A') ^ (|ν| + |ι|)`.
-  exact ⟨hunit.unit, by
-    rw [IsUnit.unit_spec]
-    exact cancel_blockUpper_det hc hAd hA'd hdet hL₁ hL₂ hψ hadj⟩
+    rw [Matrix.det_smul]
+    exact mul_mem (pow_mem hc _) hX
+  obtain ⟨e, he⟩ := exists_equiv_of_sup_ortho hG (hreg hAd) hvt hP
+  obtain ⟨e', he'⟩ := exists_equiv_of_sup_ortho hG' (hreg hA'd) hv't hP'
+  -- Although `T` need not be free, `T × (ι → R)` is isomorphic to `P`. Use the same basis twice.
+  let b := d.map (e.symm.trans (LinearEquiv.prodComm R _ _))
+  obtain ⟨r, hr⟩ := exists_det_toMatrix_eq_of_stabilization hG hvt e he d b
+  obtain ⟨s, hs⟩ := exists_det_toMatrix_eq_of_stabilization hG' hv't e' he' d' b
+  refine ⟨c ^ Fintype.card ι *
+    (Matrix.of fun i j ↦ B (b i).1.val (b j).1.val + (b i).2 ⬝ᵥ (b j).2).det, r, s, ?_, ?_⟩
+  · rw [hr, Matrix.det_smul, mul_right_comm (c ^ Fintype.card ι)]
+  · rw [hs, Matrix.det_smul, mul_right_comm (c ^ Fintype.card ι)]
 
 /-- **Exchanging a block of an orthogonal sum.** Let `v` and `v'` be families with Gram matrices
-`c * A` and `c * A'`, both left-orthogonal to a family `t`, where `c` is a non-zero-divisor, `A` has
-unit determinant, and `A'` has non-zero-divisor determinant. If `u * det A * det A'` is a square,
-then so is `u` times the Gram determinants of the spans `P` of `v` and `t` and `P'` of `v'` and
-`t`, in any finite bases. -/
+`c • A` and `c • A'`, both left-orthogonal to a family `t`, where `c`, `det A` and `det A'` are
+non-zero-divisors. If `u * det A * det A'` is a square, then so is `u` times the product of the
+Gram determinants of the spans `P` of `v` and `t` and `P'` of `v'` and `t`, in any finite bases. -/
 theorem isSquare_mul_det_mul_det_of_eq_span {c u : R}
     (hc : c ∈ nonZeroDivisors R) {ι κ ν ν' : Type*} [Fintype ι] [DecidableEq ι]
     [Fintype ν] [DecidableEq ν] [Fintype ν'] [DecidableEq ν']
     {v v' : ι → M} {t : κ → M} {A A' : Matrix ι ι R}
     (hA : ∀ i j, B (v i) (v j) = c * A i j) (hA' : ∀ i j, B (v' i) (v' j) = c * A' i j)
     (hvt : ∀ i j, B (v i) (t j) = 0) (hv't : ∀ i j, B (v' i) (t j) = 0)
-    (hAu : IsUnit A.det) (hA'd : A'.det ∈ nonZeroDivisors R) (hu : IsSquare (u * A.det * A'.det))
+    (hAd : A.det ∈ nonZeroDivisors R) (hA'd : A'.det ∈ nonZeroDivisors R)
+    (hu : IsSquare (u * A.det * A'.det))
     {P P' : Submodule R M} (hP : P = Submodule.span R (Set.range (Sum.elim v t)))
     (hP' : P' = Submodule.span R (Set.range (Sum.elim v' t)))
     (d : Basis ν R P) (d' : Basis ν' R P') :
@@ -1144,25 +941,12 @@ theorem isSquare_mul_det_mul_det_of_eq_span {c u : R}
     B.apply_eq_zero_of_mem_span (by rintro _ rfl _ ⟨j, rfl⟩; exact hwt i j)
       (Submodule.mem_span_singleton_self _) hx
   rw [Set.Sum.elim_range, Submodule.span_union] at hP hP'
-  obtain ⟨r, hr⟩ := exists_det_toMatrix_mul_eq_unit_sq_mul_det_toMatrix_of_eq_sup hc hA hA'
-    hAu.mem_nonZeroDivisors hA'd (horth v hvt) (horth v' hv't) hP hP' d d'
-  obtain ⟨s, hs⟩ := hu
-  let w : Rˣ := r * hAu.unit
-  refine ⟨(w⁻¹ : Rˣ) * ((B.restrict P).toMatrix d).det * s, (w.isUnit.pow 2).mul_left_cancel ?_⟩
-  have hL : (w : R) ^ 2 * (u * ((B.restrict P).toMatrix d).det *
-      ((B.restrict P').toMatrix d').det) = ((B.restrict P).toMatrix d).det ^ 2 * (s * s) := by
-    have hw : (w : R) = (r : R) * A.det := by simp [w]
-    rw [hw]
-    linear_combination u * ((B.restrict P).toMatrix d).det * A.det * hr.symm +
-      ((B.restrict P).toMatrix d).det ^ 2 * hs
-  have hR : (w : R) ^ 2 * (((w⁻¹ : Rˣ) : R) * ((B.restrict P).toMatrix d).det * s *
-      (((w⁻¹ : Rˣ) : R) * ((B.restrict P).toMatrix d).det * s)) =
-      ((B.restrict P).toMatrix d).det ^ 2 * (s * s) := by
-    calc (w : R) ^ 2 * (((w⁻¹ : Rˣ) : R) * ((B.restrict P).toMatrix d).det * s *
-          (((w⁻¹ : Rˣ) : R) * ((B.restrict P).toMatrix d).det * s))
-        = ((w : R) * (w⁻¹ : Rˣ)) ^ 2 * (((B.restrict P).toMatrix d).det ^ 2 * (s * s)) := by ring
-      _ = ((B.restrict P).toMatrix d).det ^ 2 * (s * s) := by simp
-  exact hL.trans hR.symm
+  obtain ⟨q, r, s, hr, hs⟩ := exists_det_toMatrix_eq_unit_sq_mul_det_mul_of_eq_sup hc hA hA'
+    hAd hA'd (horth v hvt) (horth v' hv't) hP hP' d d'
+  obtain ⟨x, hx⟩ := hu
+  refine ⟨(r : R) * s * q * x, ?_⟩
+  rw [hr, hs]
+  linear_combination ((r : R) * s * q) ^ 2 * hx
 
 end GramFamily
 

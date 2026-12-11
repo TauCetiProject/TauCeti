@@ -999,11 +999,6 @@ theorem DirectSum.isInternal_ne_bot_iff' {R ι M : Type*} [Semiring R] [AddCommM
   have hcomp : DirectSum.coeLinearMap (fun i : {i // A i ≠ ⊥} ↦ A i) =
       DirectSum.coeLinearMap A ∘ₗ f :=
     DirectSum.linearMap_ext R fun i ↦ LinearMap.ext fun x ↦ by simp [f]
-  have hcoe : (DirectSum.coeAddMonoidHom fun i : {i // A i ≠ ⊥} ↦ A i : _ → M) =
-      DirectSum.coeAddMonoidHom A ∘ f := funext fun x ↦ by
-    rw [Function.comp_apply, DirectSum.coeAddMonoidHom_eq_dfinsuppSum,
-      DirectSum.coeAddMonoidHom_eq_dfinsuppSum, ← DirectSum.coeLinearMap_eq_dfinsuppSum,
-      ← DirectSum.coeLinearMap_eq_dfinsuppSum]
-    exact LinearMap.congr_fun hcomp x
-  rw [DirectSum.IsInternal, DirectSum.IsInternal, hcoe]
-  exact Function.Bijective.of_comp_iff _ hf
+  rw [TauCeti.DirectSum.isInternal_iff_bijective_coeLinearMap,
+    TauCeti.DirectSum.isInternal_iff_bijective_coeLinearMap, hcomp]
+  exact Function.Bijective.of_comp_iff (DirectSum.coeLinearMap A) hf
