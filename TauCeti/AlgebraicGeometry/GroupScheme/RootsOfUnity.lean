@@ -19,27 +19,36 @@ induced by multiplication by `a` on the character group `ℤ/Nℤ` (`TauCeti.Gro
 `[1]` is the identity and `[ab] = [a] ≫ [b]`, so `[a]` is an automorphism when `a` is a unit.
 
 A morphism `f : S' ⟶ S` induces the morphism `μ_{N,S'} ⟶ μ_{N,S}`
-(`TauCeti.GroupScheme.muBaseChangeMap`): the identification of `μ_{N,S'}` with the base change of
-`μ_{N,S}` along `f` (`TauCeti.GroupScheme.diagonalizableBaseChangeIso`), followed by the projection.
-It exhibits `μ_{N,S'}` as the base change of `μ_{N,S}`, is compatible with the group laws, is
-functorial in `f` and commutes with the power maps. These are the facts used to pull back
-homomorphisms `μ_{N,S} ⟶ E[N]` along base change.
+(`TauCeti.GroupScheme.muBaseChangeMap`): the identification `TauCeti.GroupScheme.muToPullback` of
+`μ_{N,S'}` with the base change of `μ_{N,S}` along `f`, the inverse of
+`TauCeti.GroupScheme.diagonalizableBaseChangeIso`, followed by the projection. It exhibits
+`μ_{N,S'}` as the base change of `μ_{N,S}`, is compatible with the group laws, is the identity on
+the factor `μ_{N,ℤ}` of `μ_{N,S} = μ_{N,ℤ} ×_{Spec ℤ} S`, is functorial in `f` and commutes with the
+power maps. These are the facts used to pull back homomorphisms `μ_{N,S} ⟶ E[N]` along base change.
 
 ## Main declarations
 
-* `TauCeti.GroupScheme.mu S N`: the group scheme `μ_{N,S}`.
-* `TauCeti.GroupScheme.muPow S N a`: the power map `[a]` of `μ_{N,S}`, with `muPow_one`,
-  `muPow_mul` and, for a unit `a`, the automorphism `muPowIso` (`muPowIso_hom`, `muPowIso_inv`).
+* `TauCeti.GroupScheme.mu S N`: the group scheme `μ_{N,S}`, with the projection `muFst S N` to
+  `μ_{N,ℤ}` and the extensionality lemma `mu_hom_ext`.
+* `TauCeti.GroupScheme.muPow S N a`: the power map `[a]` of `μ_{N,S}`, with `muPow_def`,
+  `muPow_one`, `muPow_mul` and, for a unit `a`, the automorphism `muPowIso` (`muPowIso_hom`,
+  `muPowIso_inv`).
+* `TauCeti.GroupScheme.muToPullback N f`: the isomorphism of `μ_{N,S'}` with `μ_{N,S} ×_S S'`, with
+  `muToPullback_fst` and `muToPullback_snd`.
 * `TauCeti.GroupScheme.muBaseChangeMap N f`: the morphism `μ_{N,S'} ⟶ μ_{N,S}` over
-  `f : S' ⟶ S`, with `isPullback_muBaseChangeMap`, `mul_left_muBaseChangeMap`,
-  `one_left_muBaseChangeMap`, `muBaseChangeMap_id`, `muBaseChangeMap_comp` and
-  `muPow_left_muBaseChangeMap`.
+  `f : S' ⟶ S`, with `muBaseChangeMap_hom`, `isPullback_muBaseChangeMap`, `muBaseChangeMap_muFst`,
+  `mul_left_muBaseChangeMap`, `one_left_muBaseChangeMap`, `muBaseChangeMap_id`,
+  `muBaseChangeMap_comp` and `muPow_left_muBaseChangeMap`.
 
 ## Implementation notes
 
 The base change `(Over.pullback f).mapGrp.obj (mu S N)` agrees with `pullback (mu S N).X.hom f`
-only at default transparency, since `Functor.mapGrp` is not reducible. So `rw` and `simp` cannot
-rewrite the unfolded `muBaseChangeMap`, and its basic lemmas are proved by unification instead.
+only at default transparency, since `Functor.mapGrp` is not reducible, and likewise
+`(mu S N).X.left` agrees with the fibre product `μ_{N,ℤ} ×_{Spec ℤ} S` only at default
+transparency. So `rw` and `simp` cannot rewrite composites that pass between the two forms.
+`muToPullback` and `muFst` are therefore stated with their domains and codomains written out, and
+the facts about `diagonalizableBaseChangeIso` are restated through `muToPullback` once, with
+`change`.
 -/
 
 public section
@@ -62,6 +71,11 @@ noncomputable abbrev mu : Grp (Over S) :=
 multiplication by `a` on the character group `ℤ/Nℤ`. -/
 noncomputable def muPow (a : ZMod N) : mu S N ⟶ mu S N :=
   diagonalizableMap S (AddMonoidHom.mulLeft (ULift.up a))
+
+/-- The power map `[a]` is `diagonalizableMap` of multiplication by `a` on `ℤ/Nℤ`. -/
+theorem muPow_def (a : ZMod N) :
+    muPow S N a = diagonalizableMap S (AddMonoidHom.mulLeft (ULift.up a)) :=
+  (rfl)
 
 /-- The power map `[1]` is the identity. -/
 @[simp]
@@ -99,43 +113,76 @@ theorem muPowIso_inv (a : (ZMod N)ˣ) : (muPowIso S N a).inv = muPow S N ↑a⁻
 instance isIso_muPow_left (a : (ZMod N)ˣ) : IsIso (muPow S N a).hom.hom.left :=
   inferInstanceAs <| IsIso ((Grp.forget _ ⋙ Over.forget _).map (muPowIso S N a).hom)
 
+/-- The projection `μ_{N,S} ⟶ μ_{N,ℤ}` of `μ_{N,S} = μ_{N,ℤ} ×_{Spec ℤ} S` to the group scheme of
+`N`-th roots of unity over `Spec ℤ`. -/
+noncomputable def muFst : (mu S N).X.left ⟶ (DiagonalizableGroup.groupScheme (ULift.{u} ℤ)
+    (FGCommGrpCat.of (Multiplicative (ULift.{u} (ZMod N))))).X.left :=
+  pullback.fst _ _
+
+/-- Morphisms into `μ_{N,S} = μ_{N,ℤ} ×_{Spec ℤ} S` are determined by their components in
+`μ_{N,ℤ}` and in `S`. -/
+theorem mu_hom_ext {T : Scheme.{u}} {k l : T ⟶ (mu S N).X.left}
+    (h₁ : k ≫ muFst S N = l ≫ muFst S N) (h₂ : k ≫ (mu S N).X.hom = l ≫ (mu S N).X.hom) :
+    k = l :=
+  pullback.hom_ext h₁ h₂
+
 section BaseChange
 
 variable {S} {S' S'' : Scheme.{u}}
 
-/-- The morphism `μ_{N,S'} ⟶ μ_{N,S}` induced by `f : S' ⟶ S`: the identification of `μ_{N,S'}`
-with the base change of `μ_{N,S}` along `f` (`diagonalizableBaseChangeIso`), followed by the
+/-- The identification of `μ_{N,S'}` with the base change `μ_{N,S} ×_S S'` of `μ_{N,S}` along
+`f : S' ⟶ S`: the inverse of `diagonalizableBaseChangeIso` on underlying schemes. -/
+noncomputable def muToPullback (f : S' ⟶ S) : (mu S' N).X.left ⟶ pullback (mu S N).X.hom f :=
+  (diagonalizableBaseChangeIso _ f).inv.hom.hom.left
+
+/-- `muToPullback` is an isomorphism: it underlies the inverse of `diagonalizableBaseChangeIso`. -/
+instance isIso_muToPullback (f : S' ⟶ S) : IsIso (muToPullback N f) :=
+  inferInstanceAs <|
+    IsIso ((Grp.forget _ ⋙ Over.forget _).map (diagonalizableBaseChangeIso _ f).inv)
+
+/-- The morphism `μ_{N,S'} ⟶ μ_{N,S}` induced by `f : S' ⟶ S`: the identification
+`muToPullback` of `μ_{N,S'}` with the base change of `μ_{N,S}` along `f`, followed by the
 projection to `μ_{N,S}`. -/
 noncomputable def muBaseChangeMap (f : S' ⟶ S) : (mu S' N).X.left ⟶ (mu S N).X.left :=
-  (diagonalizableBaseChangeIso _ f).inv.hom.hom.left ≫ pullback.fst _ _
+  muToPullback N f ≫ pullback.fst _ _
+
+/-- `muToPullback` followed by the projection to `μ_{N,S}` is `muBaseChangeMap`. -/
+@[reassoc (attr := simp)]
+theorem muToPullback_fst (f : S' ⟶ S) :
+    muToPullback N f ≫ pullback.fst _ _ = muBaseChangeMap N f :=
+  (rfl)
+
+/-- `muToPullback` lies over `S'`. -/
+@[reassoc (attr := simp)]
+theorem muToPullback_snd (f : S' ⟶ S) :
+    muToPullback N f ≫ pullback.snd _ _ = (mu S' N).X.hom :=
+  Over.w (diagonalizableBaseChangeIso _ f).inv.hom.hom
 
 /-- The morphism `μ_{N,S'} ⟶ μ_{N,S}` lies over `f`. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 theorem muBaseChangeMap_hom (f : S' ⟶ S) :
-    muBaseChangeMap N f ≫ (mu S N).X.hom = (mu S' N).X.hom ≫ f :=
-  (Category.assoc _ _ _).trans <| (congrArg (_ ≫ ·) pullback.condition).trans <|
-    Over.w_assoc (diagonalizableBaseChangeIso _ f).inv.hom.hom f
+    muBaseChangeMap N f ≫ (mu S N).X.hom = (mu S' N).X.hom ≫ f := by
+  rw [← muToPullback_fst, Category.assoc, pullback.condition, muToPullback_snd_assoc]
 
 /-- **`μ_{N,S'}` is the base change of `μ_{N,S}` along `f : S' ⟶ S`.** -/
 theorem isPullback_muBaseChangeMap (f : S' ⟶ S) :
     IsPullback (muBaseChangeMap N f) (mu S' N).X.hom (mu S N).X.hom f :=
-  .of_iso_pullback ⟨muBaseChangeMap_hom N f⟩
-    ((Grp.forget _ ⋙ Over.forget _).mapIso (diagonalizableBaseChangeIso _ f).symm) rfl
-    (Over.w (diagonalizableBaseChangeIso _ f).inv.hom.hom)
+  .of_iso_pullback ⟨muBaseChangeMap_hom N f⟩ (asIso (muToPullback N f)) (muToPullback_fst N f)
+    (muToPullback_snd N f)
 
-/-- The morphism `μ_{N,S'} ⟶ μ_{N,S}` is the identity on the factor `μ_N` of
-`μ_{N,S'} = μ_N ×_{Spec ℤ} S'` and `μ_{N,S} = μ_N ×_{Spec ℤ} S`. -/
-private theorem muBaseChangeMap_fst (f : S' ⟶ S) :
-    muBaseChangeMap N f ≫ pullback.fst _ (specULiftZIsTerminal.from S) =
-      pullback.fst _ (specULiftZIsTerminal.from S') := by
+/-- The morphism `μ_{N,S'} ⟶ μ_{N,S}` is the identity on the factor `μ_{N,ℤ}` of
+`μ_{N,S'} = μ_{N,ℤ} ×_{Spec ℤ} S'` and `μ_{N,S} = μ_{N,ℤ} ×_{Spec ℤ} S`. -/
+@[reassoc (attr := simp)]
+theorem muBaseChangeMap_muFst (f : S' ⟶ S) : muBaseChangeMap N f ≫ muFst S N = muFst S' N := by
+  -- `muToPullback` is a component of `Over.pullbackCompIsoOfEq`
   have h : (diagonalizableBaseChangeIso (ULift.{u} (ZMod N)) f).inv.hom.hom =
       (Over.pullbackCompIsoOfEq (specULiftZIsTerminal.hom_ext (f ≫ specULiftZIsTerminal.from S)
         (specULiftZIsTerminal.from S'))).inv.app _ := by
     rw [Over.pullbackCompIsoOfEq_inv_app]
     exact Over.mapGrpPullbackCompOfEq_inv_app_hom_hom _ _ _
-  exact (Category.assoc _ _ _).trans <|
-    (congrArg (fun φ ↦ φ.left ≫ pullback.fst (mu S N).X.hom f ≫ pullback.fst _ _) h).trans <|
-      Over.pullbackCompIsoOfEq_inv_app_left_fst_fst _ _
+  have h' : muToPullback N f = _ := congrArg (fun φ ↦ φ.left) h
+  rw [← muToPullback_fst, Category.assoc, h']
+  exact Over.pullbackCompIsoOfEq_inv_app_left_fst_fst _ _
 
 /-- The morphism `μ_{N,S'} ⟶ μ_{N,S}` carries the multiplication of `μ_{N,S'}` to that of
 `μ_{N,S}`. -/
@@ -151,10 +198,11 @@ theorem mul_left_muBaseChangeMap (f : S' ⟶ S) :
     (CartesianMonoidalCategory.snd (mu S' N).X (mu S' N).X ≫
       (diagonalizableBaseChangeIso _ f).inv.hom.hom)
   rw [← MonObj.mul_comp, ← MonObj.mul_eq_mul] at h
-  refine (Category.assoc _ _ _).symm.trans (h.trans (congrArg (· ≫ _) ?_))
-  exact pullback.hom_ext
-    ((pullback.lift_fst _ _ _).trans ((Category.assoc _ _ _).trans (pullback.lift_fst _ _ _).symm))
-    ((pullback.lift_snd _ _ _).trans ((Category.assoc _ _ _).trans (pullback.lift_snd _ _ _).symm))
+  change (μ[(mu S' N).X].left ≫ muToPullback N f) ≫ pullback.fst _ _ =
+    pullback.lift ((pullback.fst (mu S' N).X.hom (mu S' N).X.hom ≫ muToPullback N f) ≫
+        pullback.fst _ _) ((pullback.snd (mu S' N).X.hom (mu S' N).X.hom ≫ muToPullback N f) ≫
+        pullback.fst _ _) _ ≫ μ[(mu S N).X].left at h
+  simpa using h
 
 open MonoidalCategory in
 /-- The morphism `μ_{N,S'} ⟶ μ_{N,S}` carries the identity of `μ_{N,S'}` to that of `μ_{N,S}`. -/
@@ -164,35 +212,34 @@ theorem one_left_muBaseChangeMap (f : S' ⟶ S) :
   have h := pullback_mapGrp_one_left_fst f (mu S N) (𝟙_ (Over S'))
   rw [← MonObj.one_comp (diagonalizableBaseChangeIso _ f).inv.hom.hom, ← MonObj.one_eq_one,
     Over.tensorUnit_hom] at h
-  exact (Category.assoc _ _ _).symm.trans (h.trans (Category.id_comp _))
+  change (η[(mu S' N).X].left ≫ muToPullback N f) ≫ pullback.fst _ _ =
+    𝟙 S' ≫ f ≫ η[(mu S N).X].left at h
+  simpa using h
 
 /-- The morphism induced by the identity of `S` is the identity. -/
 @[simp]
 theorem muBaseChangeMap_id : muBaseChangeMap N (𝟙 S) = 𝟙 _ :=
-  pullback.hom_ext ((muBaseChangeMap_fst N (𝟙 S)).trans (Category.id_comp _).symm)
-    ((muBaseChangeMap_hom N (𝟙 S)).trans ((Category.comp_id _).trans (Category.id_comp _).symm))
+  mu_hom_ext _ N (by simp) (by simp)
 
 /-- The morphism induced by a composite is the composite of the induced morphisms. -/
 @[reassoc]
 theorem muBaseChangeMap_comp (f' : S'' ⟶ S') (f : S' ⟶ S) :
-    muBaseChangeMap N (f' ≫ f) = muBaseChangeMap N f' ≫ muBaseChangeMap N f := by
-  have h : muBaseChangeMap N (f' ≫ f) ≫ (mu S N).X.hom =
-      (muBaseChangeMap N f' ≫ muBaseChangeMap N f) ≫ (mu S N).X.hom := by
-    simp [muBaseChangeMap_hom, muBaseChangeMap_hom_assoc]
-  exact pullback.hom_ext ((muBaseChangeMap_fst N (f' ≫ f)).trans <|
-    (muBaseChangeMap_fst N f').symm.trans <|
-      (congrArg (_ ≫ ·) (muBaseChangeMap_fst N f)).symm.trans (Category.assoc _ _ _).symm) h
+    muBaseChangeMap N (f' ≫ f) = muBaseChangeMap N f' ≫ muBaseChangeMap N f :=
+  mu_hom_ext _ N (by simp) (by simp)
 
 /-- The morphisms `μ_{N,S'} ⟶ μ_{N,S}` commute with the power maps. -/
 @[reassoc]
 theorem muPow_left_muBaseChangeMap (a : ZMod N) (f : S' ⟶ S) :
     (muPow S' N a).hom.hom.left ≫ muBaseChangeMap N f =
       muBaseChangeMap N f ≫ (muPow S N a).hom.hom.left := by
+  -- the naturality of `diagonalizableBaseChangeIso`, conjugated by the isomorphism
   have h := diagonalizableBaseChangeIso_hom_naturality f (AddMonoidHom.mulLeft (ULift.up.{u} a))
   rw [← Iso.eq_comp_inv, Category.assoc, ← Iso.inv_comp_eq] at h
-  have h' := congrArg (fun φ ↦ φ.hom.hom.left ≫ pullback.fst (mu S N).X.hom f) h
-  exact (Category.assoc _ _ _).symm.trans <| h'.symm.trans <| (Category.assoc _ _ _).trans <|
-    (congrArg (_ ≫ ·) (pullback.lift_fst _ _ _)).trans (Category.assoc _ _ _).symm
+  have h' : muToPullback N f ≫ pullback.lift (pullback.fst _ _ ≫ (muPow S N a).hom.hom.left)
+      (pullback.snd _ _) (by simp [pullback.condition]) =
+      (muPow S' N a).hom.hom.left ≫ muToPullback N f :=
+    congrArg (fun φ ↦ φ.hom.hom.left) h
+  rw [← muToPullback_fst, ← reassoc_of% h', pullback.lift_fst, Category.assoc]
 
 end BaseChange
 
