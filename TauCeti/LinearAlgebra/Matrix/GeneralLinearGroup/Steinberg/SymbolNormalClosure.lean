@@ -122,28 +122,40 @@ theorem commute_mk_h_mk_h {i j k : ι} (hij : i ≠ j) (hik : i ≠ k) (hjk : j 
   rwa [← QuotientGroup.mk'_apply, map_commutatorElement, QuotientGroup.mk'_apply,
     QuotientGroup.mk'_apply, commutatorElement_eq_one_iff_commute] at h₁
 
+/-- `TauCeti.IndexedSteinbergGroup.mk_h_mul` for a given third index `k`. -/
+private theorem mk_h_mul' {i j k : ι} (hij : i ≠ j) (hik : i ≠ k) (hjk : j ≠ k) (u v : Rˣ) :
+    (h hij (v * u) : IndexedSteinbergGroup ι R ⧸ symbolNormalClosure ι R) = h hij u * h hij v := by
+  rw [h_mul hij hik hjk, QuotientGroup.mk_mul, QuotientGroup.mk_mul, QuotientGroup.mk_inv,
+    (QuotientGroup.eq_one_iff _).2 (commutatorElement_h_h_mem_symbolNormalClosure hij hik hjk u v),
+    inv_one, one_mul]
+
 /-- Modulo the symbol normal closure, `h_{ij}` is multiplicative up to the order of the factors:
 `h_{ij}(v u) ≡ h_{ij}(u) h_{ij}(v)`. -/
 theorem mk_h_mul (hι : 3 ≤ ENat.card ι) {i j : ι} (hij : i ≠ j) (u v : Rˣ) :
     (h hij (v * u) : IndexedSteinbergGroup ι R ⧸ symbolNormalClosure ι R) = h hij u * h hij v := by
   obtain ⟨k, hki, hkj⟩ := ENat.exists_ne_ne_of_three_le hι i j
-  rw [h_mul hij hki.symm hkj.symm, QuotientGroup.mk_mul, QuotientGroup.mk_mul, QuotientGroup.mk_inv,
-    (QuotientGroup.eq_one_iff _).2
-      (commutatorElement_h_h_mem_symbolNormalClosure hij hki.symm hkj.symm u v),
-    inv_one, one_mul]
+  exact mk_h_mul' hij hki.symm hkj.symm u v
+
+/-- `TauCeti.IndexedSteinbergGroup.mk_h_inv` for a given third index `k`. -/
+private theorem mk_h_inv' {i j k : ι} (hij : i ≠ j) (hik : i ≠ k) (hjk : j ≠ k) (u : Rˣ) :
+    (h hij u⁻¹ : IndexedSteinbergGroup ι R ⧸ symbolNormalClosure ι R) =
+      (h hij u : IndexedSteinbergGroup ι R ⧸ symbolNormalClosure ι R)⁻¹ := by
+  rw [eq_inv_iff_mul_eq_one, ← mk_h_mul' hij hik hjk, mul_inv_cancel, h_one, QuotientGroup.mk_one]
 
 /-- Modulo the symbol normal closure, `h_{ij}(u⁻¹) ≡ h_{ij}(u)⁻¹`. -/
 theorem mk_h_inv (hι : 3 ≤ ENat.card ι) {i j : ι} (hij : i ≠ j) (u : Rˣ) :
     (h hij u⁻¹ : IndexedSteinbergGroup ι R ⧸ symbolNormalClosure ι R) =
       (h hij u : IndexedSteinbergGroup ι R ⧸ symbolNormalClosure ι R)⁻¹ := by
-  rw [eq_inv_iff_mul_eq_one, ← mk_h_mul hι, mul_inv_cancel, h_one, QuotientGroup.mk_one]
+  obtain ⟨k, hki, hkj⟩ := ENat.exists_ne_ne_of_three_le hι i j
+  exact mk_h_inv' hij hki.symm hkj.symm u
 
-/-- Modulo the symbol normal closure, `h_{ij}(-u) h_{ij}(-1)⁻¹ ≡ h_{ij}(u)`. -/
-private theorem mk_h_neg_mul_h_neg_one_inv (hι : 3 ≤ ENat.card ι) {i j : ι} (hij : i ≠ j)
+/-- Modulo the symbol normal closure, `h_{ij}(-u) h_{ij}(-1)⁻¹ ≡ h_{ij}(u)`, given a third index
+`k`. -/
+private theorem mk_h_neg_mul_h_neg_one_inv {i j k : ι} (hij : i ≠ j) (hik : i ≠ k) (hjk : j ≠ k)
     (u : Rˣ) :
     ((h hij (-u) * (h hij (-1))⁻¹ : IndexedSteinbergGroup ι R) :
       IndexedSteinbergGroup ι R ⧸ symbolNormalClosure ι R) = h hij u := by
-  rw [QuotientGroup.mk_mul, QuotientGroup.mk_inv, ← neg_one_mul u, mk_h_mul hι,
+  rw [QuotientGroup.mk_mul, QuotientGroup.mk_inv, ← neg_one_mul u, mk_h_mul' hij hik hjk,
     mul_inv_cancel_right]
 
 /-- Modulo the symbol normal closure, `h_{ji}(u) ≡ h_{ij}(u⁻¹)`, since `w_{ji}(u) = w_{ij}(-u⁻¹)`
@@ -155,16 +167,15 @@ theorem mk_h_symm (hι : 3 ≤ ENat.card ι) {i j : ι} (hij : i ≠ j) (u : Rˣ
     rw [← w_symm_neg_inv hij hki.symm hkj.symm (-u⁻¹), inv_neg, inv_inv, neg_neg]
   have hw₁ : w hij.symm (-1 : Rˣ) = w hij 1 := by
     rw [← w_symm_neg_inv hij hki.symm hkj.symm (1 : Rˣ), inv_one]
-  rw [h_def, hw, hw₁, w_mul_w, mk_h_neg_mul_h_neg_one_inv hι]
+  rw [h_def, hw, hw₁, w_mul_w, mk_h_neg_mul_h_neg_one_inv hij hki.symm hkj.symm]
 
 /-- Modulo the symbol normal closure, `h_{mb}(u) ≡ h_{ab}(u) h_{ma}(u)` for pairwise distinct
 `m, a, b`: conjugating `h_{ma}(u)` by the Weyl element `w_{ab}(1)` gives
 `h_{mb}(-u) h_{mb}(-1)⁻¹ = h_{ab}(u⁻¹)⁻¹ h_{ma}(u)`. -/
-theorem mk_h_eq_mul (hι : 3 ≤ ENat.card ι) {a b m : ι} (hab : a ≠ b) (hma : m ≠ a) (hmb : m ≠ b)
-    (u : Rˣ) :
+theorem mk_h_eq_mul {a b m : ι} (hab : a ≠ b) (hma : m ≠ a) (hmb : m ≠ b) (u : Rˣ) :
     (h hmb u : IndexedSteinbergGroup ι R ⧸ symbolNormalClosure ι R) = h hab u * h hma u := by
-  rw [← mk_h_neg_mul_h_neg_one_inv hι, h_neg_mul_h_neg_one_inv hma hmb hab u,
-    QuotientGroup.mk_mul, QuotientGroup.mk_inv, mk_h_inv hι, inv_inv]
+  rw [← mk_h_neg_mul_h_neg_one_inv hmb hma hab.symm, h_neg_mul_h_neg_one_inv hma hmb hab u,
+    QuotientGroup.mk_mul, QuotientGroup.mk_inv, mk_h_inv' hab hma.symm hmb.symm, inv_inv]
 
 /-! ### Pivot products -/
 
@@ -217,7 +228,7 @@ theorem mk_h_eq_pivotHom_mul (hι : 3 ≤ ENat.card ι) (k₀ : ι) {i j : ι} (
   rcases eq_or_ne j k₀ with rfl | hj
   · rw [pivotHom_self, MonoidHom.one_apply, mul_one, pivotHom_apply_of_ne hι hi]
   rw [(commute_pivotHom hι k₀ hij u u⁻¹).eq, pivotHom_apply_of_ne hι hi, pivotHom_apply_of_ne hι hj,
-    mk_h_inv hι, mk_h_eq_mul hι hj hij hi u, inv_mul_cancel_left]
+    mk_h_inv hι, mk_h_eq_mul hj hij hi u, inv_mul_cancel_left]
 
 variable {κ : Type*} [Fintype κ] [DecidableEq κ]
 
