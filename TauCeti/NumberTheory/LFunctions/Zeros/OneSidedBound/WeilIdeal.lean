@@ -32,12 +32,12 @@ open scoped nonZeroDivisors
 
 namespace TauCeti.OneSidedBound
 
-/-- Split a conjugation-invariant ideal containing the cyclotomic level by a `β` of norm
-`(d+1)/4` coprime to its conjugate (in particular, the trace-one integer of `ℚ(√−d)`). The
-factor `I` has precisely the primes of `J` containing `β`, and its product with its conjugate
-is `J`. The fractional ideal `I⁻¹` contains the integers, and multiplication by the level makes
-it integral. If the absolute different is `(δ)J`, multiplication of `I⁻¹` and its conjugate by
-`δ⁻¹` gives its inverse. -/
+/-- Split a conjugation-invariant ideal containing the cyclotomic level by a `β` with
+`β · conj(β) = (d+1)/4`, coprime to its conjugate (in particular, the trace-one integer of
+`ℚ(√−d)`). The factor `I` has precisely the primes of `J` containing `β`, and its product with
+its conjugate is `J`. The fractional ideal `I⁻¹` contains the integers, and multiplication by the
+level makes it integral. If the absolute different is `(δ)J`, the product of `I⁻¹` and its
+conjugate, scaled once by `δ⁻¹`, is the inverse of the absolute different. -/
 theorem Parameters.exists_weilIdeal (P : Parameters) (s : ℕ) {E : Type*}
     [Field E] [NumberField E] [IsCMField E] (J : Ideal (𝓞 E)) {β δ : 𝓞 E}
     (hJ : J.map (ringOfIntegersComplexConj E).toRingHom = J) (hq : (P.q₁ s : 𝓞 E) ∈ J)
