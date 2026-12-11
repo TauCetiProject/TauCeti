@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.BaseChange
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.Splitting.Basic
+import TauCeti.NumberTheory.NumberField.CMType.RelativeNorm
 import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.CM
 
 /-!
@@ -32,8 +33,6 @@ idele classes commutes with complex conjugation
 
 ## Main results
 
-* `TauCeti.CMType.completionEmbedding_norm_induced`: in the CM coordinates, the local norm at an
-  infinite place is the identity.
 * `TauCeti.CMType.idelePhase_ideleNormMap`: the phase of `N_{L/E}(x)` for `Φ` is the phase of `x`
   for the induced CM type.
 * `TauCeti.GlobalNumberFields.HeckeCharacter.IsSplitting.baseChange_apply_of_mem_integralUnits`:
@@ -60,28 +59,6 @@ attribute [local instance] AbsoluteValue.Completion.algebraOfLiesOver
 namespace TauCeti.CMType
 
 variable {E L : Type*} [Field E] [Field L] [Algebra E L] (Φ : CMType E)
-
-/-- **The local norm at an infinite place, in CM coordinates.** For `w` over `v`, the local norm
-`N_{L_w/E_v}` read through `Φ_v` is the coordinate `Ψ_w` of the induced CM type `Ψ`: both places
-are complex, so `L_w = E_v`, and `Ψ_w` restricts to `Φ_v` on `E`. -/
-theorem completionEmbedding_norm_induced {v : InfinitePlace E} {w : InfinitePlace L}
-    [w.LiesOver v] (z : w.Completion) :
-    Φ.completionEmbedding v (Algebra.norm v.Completion z) =
-      (Φ.induced (algebraMap E L)).completionEmbedding w z := by
-  have := nonempty_iff_isTotallyComplex.mp ⟨Φ⟩
-  have hw : w.IsUnramified E := isUnramified_iff.mpr (Or.inr (IsTotallyComplex.isComplex _))
-  obtain ⟨a, rfl⟩ :=
-    (Module.Free.bijective_algebraMap_of_finrank_eq_one (hw.finrank_eq_one v)).surjective z
-  rw [Algebra.norm_algebraMap, hw.finrank_eq_one v, pow_one]
-  -- `Ψ_w ∘ (E_v → L_w)` is a continuous extension of `Φ_v`, hence `Φ.completionEmbedding v`
-  have h := Φ.eq_completionEmbedding (w := v)
-    (f := ((Φ.induced (algebraMap E L)).completionEmbedding w).comp
-      (algebraMap v.Completion w.Completion))
-    ((continuous_completionEmbedding _ w).comp (continuous_algebraMap _ _)) fun x ↦ by
-      rw [RingHom.comp_apply, ← IsScalarTower.algebraMap_apply,
-        IsScalarTower.algebraMap_apply E L w.Completion, completionEmbedding_algebraMap,
-        ← RingHom.comp_apply, embedding_induced_comp, LiesOver.comap_eq w v]
-  exact (DFunLike.congr_fun h a).symm
 
 variable [NumberField E] [NumberField L]
 

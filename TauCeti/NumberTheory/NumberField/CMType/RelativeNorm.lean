@@ -6,6 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.CMType.Basic
+public import TauCeti.NumberTheory.NumberField.CMType.InfinitePlace
+public import TauCeti.NumberTheory.NumberField.InfinitePlace.Completion.Basic
+import Mathlib.NumberTheory.NumberField.Completion.Ramification
 import TauCeti.Algebra.BigOperators.Finprod
 import TauCeti.NumberTheory.NumberField.CMType.Induced
 import TauCeti.NumberTheory.NumberField.ComplexEmbedding.Extension
@@ -17,6 +20,8 @@ The representatives in an induced CM type over a fixed base place are exactly th
 extensions of the representative selected at that place. Their product evaluates the
 relative norm. Multiplying over all base places gives the norm formula for an induced
 CM type, in the infinite-place coordinates used in archimedean character factors.
+At a single place over a CM type, the local norm of completions read in the CM
+coordinates is the identity (`TauCeti.CMType.completionEmbedding_norm_induced`).
 
 The one-place formula is `New.Parameters.prod_phi_eq_norm` in
 `New/Reduction/Data/FieldsAndPlaces.lean` of [lsernau/grh-lean][short-proof].
@@ -27,6 +32,7 @@ The one-place formula is `New.Parameters.prod_phi_eq_norm` in
 public section
 
 open NumberField InfinitePlace
+attribute [local instance] AbsoluteValue.Completion.algebraOfLiesOver
 
 namespace TauCeti.CMType
 
@@ -91,5 +97,27 @@ theorem finprod_embedding_induced_eq_norm_of_subsingleton [Subsingleton (Infinit
   simp_rw [Φ.embedding_induced hσ]
   exact ComplexEmbedding.Extension.prod_equivInfinitePlace_symm_apply
     (Φ.ringHom_star_ne_self σ) x
+
+/-- **The local norm at an infinite place, in CM coordinates.** For `w` over `v`, the local norm
+`N_{L_w/K_v}` read through `Φ_v` is the coordinate `Ψ_w` of the induced CM type `Ψ`: both places
+are complex, so `L_w = K_v`, and `Ψ_w` restricts to `Φ_v` on `K`. -/
+theorem completionEmbedding_norm_induced (Φ : CMType K) {v : InfinitePlace K}
+    {w : InfinitePlace L} [w.LiesOver v] (z : w.Completion) :
+    Φ.completionEmbedding v (Algebra.norm v.Completion z) =
+      (Φ.induced (algebraMap K L)).completionEmbedding w z := by
+  have := nonempty_iff_isTotallyComplex.mp ⟨Φ⟩
+  have hw : w.IsUnramified K := isUnramified_iff.mpr (Or.inr (IsTotallyComplex.isComplex _))
+  obtain ⟨a, rfl⟩ :=
+    (Module.Free.bijective_algebraMap_of_finrank_eq_one (hw.finrank_eq_one v)).surjective z
+  rw [Algebra.norm_algebraMap, hw.finrank_eq_one v, pow_one]
+  -- `Ψ_w ∘ (K_v → L_w)` is a continuous extension of `Φ_v`, hence `Φ.completionEmbedding v`
+  have h := Φ.eq_completionEmbedding (w := v)
+    (f := ((Φ.induced (algebraMap K L)).completionEmbedding w).comp
+      (algebraMap v.Completion w.Completion))
+    ((continuous_completionEmbedding _ w).comp (continuous_algebraMap _ _)) fun x ↦ by
+      rw [RingHom.comp_apply, ← IsScalarTower.algebraMap_apply,
+        IsScalarTower.algebraMap_apply K L w.Completion, completionEmbedding_algebraMap,
+        ← RingHom.comp_apply, embedding_induced_comp, LiesOver.comap_eq w v]
+  exact (DFunLike.congr_fun h a).symm
 
 end TauCeti.CMType
