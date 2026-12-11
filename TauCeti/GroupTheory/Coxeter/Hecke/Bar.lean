@@ -62,8 +62,8 @@ theorem inv_unitT_mul_self (i : B) :
     _ = (↑(unitT M c i)⁻¹ : M.HeckeAlgebra c) *
         (T M c i - algebraMap R _ c) := by rw [val_inv_unitT]
     _ = 1 - c • (↑(unitT M c i)⁻¹ : M.HeckeAlgebra c) := by
-      rw [mul_sub, ← val_unitT M c i, Units.inv_mul, ← Algebra.commutes,
-        ← Algebra.smul_def]
+      have hcancel := Units.inv_mul_of_eq (val_unitT M c i)
+      simp only [mul_sub, hcancel, Algebra.smul_def, ← Algebra.commutes]
     _ = _ := by simp [sub_eq_add_neg, add_comm]
 
 variable (σ : R →+* R) (hc : σ c = -c)
@@ -72,10 +72,8 @@ private theorem barLift_mul_self (hc : σ c = -c) (i : B) :
     letI := Algebra.compHom (M.HeckeAlgebra c) σ
     (↑(unitT M c i)⁻¹ : M.HeckeAlgebra c) * ↑(unitT M c i)⁻¹ =
       c • (↑(unitT M c i)⁻¹ : M.HeckeAlgebra c) + 1 := by
-  have hself := inv_unitT_mul_self M c i
-  simp only [Algebra.smul_def] at hself
-  let := Algebra.compHom (M.HeckeAlgebra c) σ
-  simpa only [Algebra.smul_def, Algebra.compHom_algebraMap_apply, hc] using hself
+  rw [Algebra.compHom_smul_def, hc]
+  exact inv_unitT_mul_self M c i
 
 private theorem barLift_braid (i j : B) :
     ((braidWord M i j).map (fun k => (↑(unitT M c k)⁻¹ : M.HeckeAlgebra c))).prod =

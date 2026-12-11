@@ -164,13 +164,11 @@ along the two sides of a braid relation: the reversed braid relation is again a 
 theorem prod_map_T_reverse_braidWord (i j : B) :
     ((braidWord M i j).reverse.map (T M c)).prod =
       ((braidWord M j i).reverse.map (T M c)).prod := by
-  rw [braidWord, braidWord, TauCeti.reverse_alternatingWord, TauCeti.reverse_alternatingWord,
-    M.symmetric j i]
-  have h := prod_map_T_braidWord M c j i
-  rw [braidWord, braidWord, M.symmetric j i] at h
-  split_ifs
-  · exact h
-  · exact h.symm
+  by_cases h : Even (M i j)
+  · simpa only [braidWord, TauCeti.reverse_alternatingWord, M.symmetric j i,
+      ite_eq_left h] using prod_map_T_braidWord M c j i
+  · simpa only [braidWord, TauCeti.reverse_alternatingWord, M.symmetric j i,
+      ite_eq_right h] using prod_map_T_braidWord M c i j
 
 section Lift
 
