@@ -16,6 +16,7 @@ public import Mathlib.RingTheory.MvPolynomial.WeightedHomogeneous
 public import TauCeti.Combinatorics.Young.ColumnStrictFilling
 public import TauCeti.Combinatorics.Young.Sum
 public import TauCeti.LinearAlgebra.Matrix.MvPolynomial.MulLeft
+import TauCeti.Algebra.MvPolynomial.AevalConstX
 import TauCeti.Data.Matrix.Basis
 import TauCeti.LinearAlgebra.Quotient.Basic
 import TauCeti.RingTheory.MvPolynomial.DeterminantalIdeal
@@ -195,10 +196,8 @@ theorem mem_dualWeylModule_of_forall_aeval_mul_of_isUpperTriangular
   classical
   let A := Polynomial (MvPolynomial (Fin N × Fin n) R)
   let Y : Matrix (Fin N) (Fin n) A := fun i j => Polynomial.C (X (i, j))
-  have hC : aeval (fun p : Fin N × Fin n => Y p.1 p.2) f = Polynomial.C f := by
-    simpa only [aeval_X_left_apply, Polynomial.CAlgHom_apply] using
-      (comp_aeval_apply (f := X) (Polynomial.CAlgHom (R := R)
-        (A := MvPolynomial (Fin N × Fin n) R)) f).symm
+  have hC : aeval (fun p : Fin N × Fin n => Y p.1 p.2) f = Polynomial.C f :=
+    aeval_C_X f
   rw [mem_dualWeylModule]
   constructor
   · intro m hm t
