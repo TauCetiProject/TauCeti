@@ -1,0 +1,155 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Analysis.ODE.PeriodicAveraging.Mean
+public import Mathlib.Analysis.Calculus.MeanValue
+public import Mathlib.Analysis.Calculus.ParametricIntervalIntegral
+
+/-!
+# The averaged vector field
+
+For a time-dependent field `f : ℝ → X → F`, `PeriodicAveraging.averagedField P f` is the field
+`x ↦ mean P (fun t => f t x)` obtained by averaging `f` in time over one period. First-order
+averaging compares solutions of the fast equation `x′ = f (t / ε) x` with solutions of the
+autonomous averaged equation `z′ = averagedField P f z`.
+
+This file proves the bounds that make the averaged equation well posed and comparable with the
+original one:
+
+* `PeriodicAveraging.norm_averagedField_le`: a uniform bound `‖f t x‖ ≤ M` bounds the averaged
+  field by `M`;
+* `PeriodicAveraging.lipschitzWith_averagedField`: if every `f t` is `K`-Lipschitz, so is the
+  averaged field, and `PeriodicAveraging.lipschitzWith_averagedField_of_hasFDerivAt` derives the
+  same conclusion from a bound `‖Df t x‖ ≤ L` on the state derivative;
+* `PeriodicAveraging.hasFDerivAt_averagedField`: differentiation under the mean, so the state
+  derivative of the averaged field is the averaged state derivative `averagedField P Df`;
+* `PeriodicAveraging.continuous_averagedField`: averaging preserves joint continuity, which
+  applied to `Df` gives continuity of the averaged state derivative, and
+  `PeriodicAveraging.contDiff_averagedField` concludes that the averaged field is `C¹` when the
+  state derivative is jointly continuous.
+
+The Lipschitz bound is what `TauCeti.flowOfLipschitz` needs to build the global flow of the
+averaged field. None of these results uses periodicity of `f`.
+
+## References
+
+* J. A. Sanders, F. Verhulst and J. Murdock, *Averaging Methods in Nonlinear Dynamical Systems*,
+  second edition, Springer, 2007, §2.8.
+-/
+
+public section
+
+open MeasureTheory Filter Set
+open scoped NNReal Topology Interval
+
+namespace TauCeti.PeriodicAveraging
+
+variable {X E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+  [NormedAddCommGroup F] [NormedSpace ℝ F]
+
+/-- The averaged field of a time-dependent field `f`: its value at `x` is the mean over one
+period `P` of `t ↦ f t x`. Neither periodicity of `f` nor positivity of `P` is required. -/
+noncomputable def averagedField (P : ℝ) (f : ℝ → X → F) (x : X) : F :=
+  mean P fun t => f t x
+
+/-- The averaged field at `x` is the period mean of `t ↦ f t x`. -/
+theorem averagedField_def (P : ℝ) (f : ℝ → X → F) (x : X) :
+    averagedField P f x = mean P fun t => f t x := by
+  rfl
+
+/-- The averaged field at `x` is the oriented integral of `t ↦ f t x` over one period, scaled by
+`P⁻¹`. -/
+theorem averagedField_eq_smul_integral (P : ℝ) (f : ℝ → X → F) (x : X) :
+    averagedField P f x = P⁻¹ • ∫ t in 0..P, f t x := by
+  rw [averagedField_def, mean_eq_smul_integral]
+
+/-- Averaging a time-independent field over a nonzero period returns the field. -/
+@[simp]
+theorem averagedField_const [CompleteSpace F] {P : ℝ} (hP : P ≠ 0) (g : X → F) :
+    averagedField P (fun _ => g) = g := by
+  funext x
+  rw [averagedField_def, mean_const hP]
+
+/-- A uniform bound `M` on `‖f t x‖` over time bounds the averaged field at `x` by `M`. -/
+theorem norm_averagedField_le {P M : ℝ} {f : ℝ → X → F} {x : X} (hM : ∀ t, ‖f t x‖ ≤ M) :
+    ‖averagedField P f x‖ ≤ M := by
+  rw [averagedField_def]
+  exact norm_mean_le_of_forall_norm_le hM
+
+/-- If `f t` is `K`-Lipschitz for every time `t` and each `t ↦ f t x` is integrable over the
+period interval, then the averaged field is `K`-Lipschitz. -/
+theorem lipschitzWith_averagedField [PseudoMetricSpace X] {P : ℝ} {K : ℝ≥0} {f : ℝ → X → F}
+    (hf : ∀ t, LipschitzWith K (f t))
+    (hint : ∀ x, IntervalIntegrable (fun t => f t x) volume 0 P) :
+    LipschitzWith K (averagedField P f) :=
+  lipschitzWith_mean hf hint
+
+/-- If each `f t` has state derivative `Df t x` everywhere with `‖Df t x‖ ≤ L`, and each
+`t ↦ f t x` is integrable over the period interval, then the averaged field is `L`-Lipschitz. -/
+theorem lipschitzWith_averagedField_of_hasFDerivAt {P : ℝ} {L : ℝ≥0} {f : ℝ → E → F}
+    {Df : ℝ → E → E →L[ℝ] F} (hint : ∀ x, IntervalIntegrable (fun t => f t x) volume 0 P)
+    (hderiv : ∀ t x, HasFDerivAt (f t) (Df t x) x) (hbound : ∀ t x, ‖Df t x‖ ≤ L) :
+    LipschitzWith L (averagedField P f) := by
+  refine lipschitzWith_averagedField (fun t => ?_) hint
+  rw [← lipschitzOnWith_univ]
+  exact convex_univ.lipschitzOnWith_of_nnNorm_hasFDerivWithin_le
+    (fun x _ => (hderiv t x).hasFDerivWithinAt) fun x _ => mod_cast hbound t x
+
+/-- Differentiation under the period mean. Suppose that each `t ↦ f t y` is integrable over the
+period interval, that `t ↦ Df t x` is too, and that on a neighbourhood `s` of `x`, for times `t`
+in the period interval, `f t` has state derivative `Df t y` at `y` with `‖Df t y‖ ≤ C`. Then the
+averaged field has derivative `averagedField P Df x` at `x`: the state derivative of the averaged
+field is the averaged state derivative. -/
+theorem hasFDerivAt_averagedField {P C : ℝ} {f : ℝ → E → F} {Df : ℝ → E → E →L[ℝ] F} {x : E}
+    {s : Set E} (hs : s ∈ 𝓝 x) (hint : ∀ y, IntervalIntegrable (fun t => f t y) volume 0 P)
+    (hDf : IntervalIntegrable (fun t => Df t x) volume 0 P)
+    (hderiv : ∀ t ∈ Ι 0 P, ∀ y ∈ s, HasFDerivAt (f t) (Df t y) y)
+    (hbound : ∀ t ∈ Ι 0 P, ∀ y ∈ s, ‖Df t y‖ ≤ C) :
+    HasFDerivAt (averagedField P f) (averagedField P Df x) x := by
+  have h := intervalIntegral.hasFDerivAt_integral_of_dominated_of_fderiv_le
+    (F := fun y t => f t y) (F' := fun y t => Df t y) (bound := fun _ => C) hs
+    (Eventually.of_forall fun y => (hint y).aestronglyMeasurable_restrict_uIoc) (hint x)
+    hDf.aestronglyMeasurable_restrict_uIoc (Eventually.of_forall hbound)
+    intervalIntegrable_const (Eventually.of_forall hderiv)
+  rw [averagedField_eq_smul_integral]
+  convert h.const_smul P⁻¹ using 1
+  exact funext fun y => averagedField_eq_smul_integral P f y
+
+/-- Averaging preserves joint continuity: if `f` is jointly continuous in time and state, then
+the averaged field is continuous. Applied to a jointly continuous state derivative `Df`, this is
+the continuity of the averaged state derivative `averagedField P Df`. -/
+theorem continuous_averagedField [TopologicalSpace X] {P : ℝ} {f : ℝ → X → F}
+    (hf : Continuous (Function.uncurry f)) : Continuous (averagedField P f) := by
+  have h : Continuous fun x => ∫ t in 0..P, f t x :=
+    intervalIntegral.continuous_parametric_intervalIntegral_of_continuous'
+      (f := fun x t => f t x) (hf.comp continuous_swap) 0 P
+  convert h.const_smul P⁻¹ using 1
+  exact funext fun x => averagedField_eq_smul_integral P f x
+
+/-- If each `t ↦ f t x` is integrable over the period interval and `f t` has state derivative
+`Df t x` everywhere, with `Df` jointly continuous in time and state, then the averaged field is
+continuously differentiable, with derivative `averagedField P Df` by
+`PeriodicAveraging.hasFDerivAt_averagedField`. No bound on `Df` is required. -/
+theorem contDiff_averagedField {P : ℝ} {f : ℝ → E → F} {Df : ℝ → E → E →L[ℝ] F}
+    (hint : ∀ x, IntervalIntegrable (fun t => f t x) volume 0 P)
+    (hderiv : ∀ t x, HasFDerivAt (f t) (Df t x) x) (hDf : Continuous (Function.uncurry Df)) :
+    ContDiff ℝ 1 (averagedField P f) := by
+  refine contDiff_one_iff_hasFDerivAt.2
+    ⟨averagedField P Df, continuous_averagedField hDf, fun x => ?_⟩
+  -- `Df` is bounded on `[[0, P]] × {x}` by compactness, hence by `C + 1` on `[[0, P]] × s` for a
+  -- neighbourhood `s` of `x`, by the tube lemma.
+  obtain ⟨C, hC⟩ := isCompact_uIcc.exists_bound_of_continuousOn
+    (hDf.uncurry_right x).continuousOn (s := [[0, P]])
+  have hs : ∀ᶠ y in 𝓝 x, ∀ t ∈ [[0, P]], ‖Df t y‖ ≤ C + 1 := by
+    refine isCompact_uIcc.eventually_forall_of_forall_eventually fun t ht => ?_
+    have hcont : Continuous fun z : E × ℝ => ‖Df z.2 z.1‖ := (hDf.comp continuous_swap).norm
+    exact hcont.continuousAt.eventually
+      (eventually_le_nhds ((hC t ht).trans_lt (lt_add_one C)))
+  exact hasFDerivAt_averagedField hs hint ((hDf.uncurry_right x).intervalIntegrable 0 P)
+    (fun t _ y _ => hderiv t y) fun t ht y hy => hy t (uIoc_subset_uIcc ht)
+
+end TauCeti.PeriodicAveraging
