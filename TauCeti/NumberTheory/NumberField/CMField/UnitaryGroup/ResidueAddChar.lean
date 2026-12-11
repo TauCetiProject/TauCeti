@@ -20,7 +20,8 @@ defines a primitive additive character of `Ô / N Ô`
 ## Main declarations
 
 * `TauCeti.WeilData.residueAddChar`: the character `ψ_N` of `Ô / N Ô`, with its formula
-  `residueAddChar_mk` and primitivity `isPrimitive_residueAddChar`.
+  `residueAddChar_mk`, primitivity `isPrimitive_residueAddChar` and uniqueness
+  `eq_residueAddChar`.
 -/
 
 public section
@@ -51,5 +52,12 @@ theorem residueAddChar_mk (x : integralAdeles (𝓞 E) E) :
 `a`, the character `x ↦ ψ_N(a x)` is nontrivial. -/
 theorem isPrimitive_residueAddChar : (W.residueAddChar hN ht).IsPrimitive :=
   isPrimitive_completedIdealAddChar _ _ hN ht
+
+/-- Any character of `Ô / N Ô` with the defining formula of `residueAddChar` equals it. -/
+theorem eq_residueAddChar {φ : AddChar (integralAdeles (𝓞 E) E ⧸ completedIdeal E N) Circle}
+    (hφ : ∀ x : integralAdeles (𝓞 E) E,
+      φ (Ideal.Quotient.mk _ x) = W.selfDualAddChar ((t⁻¹ : (FiniteAdeleRing (𝓞 E) E)ˣ) * x)) :
+    φ = W.residueAddChar hN ht :=
+  eq_completedIdealAddChar _ _ hN ht hφ
 
 end TauCeti.WeilData
