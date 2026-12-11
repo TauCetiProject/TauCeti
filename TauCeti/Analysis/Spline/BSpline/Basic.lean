@@ -44,6 +44,12 @@ For a nondecreasing knot sequence `t`:
 * `TauCeti.sum_bSpline_eq_one`: the partition of unity `∑_{i < n} N_{i,k}(x) = 1` for
   `x ∈ [t k, t n)`.
 
+For an arbitrary knot sequence:
+
+* `TauCeti.bSplinePoly_eq_zero`: the polynomial piece of `bSpline t k i` on a knot interval
+  outside `[t i, t (i + k + 1))` is zero.
+* `TauCeti.bSpline_comp_add_right`: shifting the knot sequence shifts the index.
+
 ## References
 
 * L. L. Schumaker, *Spline Functions: Basic Theory*, 3rd ed., Cambridge University Press, 2007,
@@ -120,6 +126,17 @@ theorem natDegree_bSplinePoly_le (t : ℕ → ℝ) (k i l : ℕ) : (bSplinePoly 
         (Nat.add_comm 1 k).le
       exact (natDegree_sub_le_of_le (natDegree_C _).le natDegree_X_le).trans (by simp)
 
+/-- The polynomial piece `bSplinePoly t k i l` vanishes when the knot interval
+`[t l, t (l + 1))` lies outside the knot indices `i, …, i + k + 1` of the B-spline. -/
+theorem bSplinePoly_eq_zero (t : ℕ → ℝ) {k i l : ℕ} (h : l < i ∨ i + k < l) :
+    bSplinePoly t k i l = 0 := by
+  induction k generalizing i with
+  | zero =>
+    rw [bSplinePoly_zero, ite_eq_right_iff]
+    exact fun h => absurd h (by omega)
+  | succ k ih =>
+    rw [bSplinePoly_succ, ih (by omega), ih (by omega), mul_zero, mul_zero, add_zero]
+
 /-- On the knot interval `[t l, t (l + 1))` of a nondecreasing knot sequence, the B-spline
 `bSpline t k i` is the polynomial `bSplinePoly t k i l`. -/
 theorem bSpline_eq_eval_bSplinePoly {t : ℕ → ℝ} (ht : Monotone t) (k i l : ℕ) {x : ℝ}
@@ -137,6 +154,14 @@ theorem bSpline_eq_eval_bSplinePoly {t : ℕ → ℝ} (ht : Monotone t) (k i l :
     rw [bSpline_succ, bSplinePoly_succ, ih i, ih (i + 1)]
     simp only [eval_add, eval_mul, eval_sub, eval_C, eval_X]
     ring
+
+/-- Shifting the knot sequence by `s` shifts the index of the B-spline by `s`. -/
+theorem bSpline_comp_add_right (t : ℕ → ℝ) (s k i : ℕ) (x : ℝ) :
+    bSpline (fun m => t (m + s)) k i x = bSpline t k (i + s) x := by
+  induction k generalizing i with
+  | zero => simp only [bSpline_zero, Nat.add_right_comm]
+  | succ k ih =>
+    simp only [bSpline_succ, ih, Nat.add_right_comm _ s]
 
 /-- A B-spline with nondecreasing knots vanishes outside the half-open interval
 `[t i, t (i + k + 1))` between its first and last knots. -/
