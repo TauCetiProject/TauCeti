@@ -26,15 +26,12 @@ and `m` plus the sum weighted by the forward differences `f(j) - f(j + 1)`, prov
 step behind summation-by-parts bounds and asymptotic expansions for oscillatory and alternating
 partial sums.
 
-The file also evaluates the weighted geometric sum `∑_(i ≤ n) i x ^ i`, the derivative form of the
-geometric sum, and telescopes the centred geometric sum `∑_{j=-n}^{n} z^j` over a symmetric integer
+The file also telescopes the centred geometric sum `∑_{j=-n}^{n} z^j` over a symmetric integer
 interval, the form in which a root string `∑_{j=-n}^{n} e^{j α}` is evaluated at a character.
 
 ## Main results
 
 * `TauCeti.one_sub_mul_sum_Icc_zpow`: `(1 - z) ∑_{j=-n}^{n} z^j = z^{-n} - z^{n+1}` for `z ≠ 0`.
-* `TauCeti.one_sub_sq_mul_sum_range_mul_pow`: the weighted geometric sum
-  `(1 - x) ^ 2 ∑_(i ≤ n) i x ^ i = x - (n + 1) x ^ (n + 1) + n x ^ (n + 2)` in a commutative ring.
 * `TauCeti.sum_Ico_smul_pow_eq`: for `z ≠ 1` and `m ≤ n`,
   `∑ j ∈ Ico m n, f j • z ^ j = f n • (z ^ n / (z - 1)) - f m • (z ^ m / (z - 1))
     + ∑ j ∈ Ico m n, (f j - f (j + 1)) • (z ^ (j + 1) / (z - 1))`.
@@ -97,18 +94,5 @@ theorem one_sub_mul_sum_Icc_zpow {𝕜 : Type*} [DivisionRing 𝕜] {z : 𝕜} (
         congr 2
         push_cast
         ring
-
-/-- The weighted geometric sum `∑_(i ≤ n) i x ^ i` in closed form, without division:
-`(1 - x) ^ 2 ∑_(i ≤ n) i x ^ i = x - (n + 1) x ^ (n + 1) + n x ^ (n + 2)` in any commutative
-ring. -/
-theorem one_sub_sq_mul_sum_range_mul_pow {R : Type*} [CommRing R] (x : R) (n : ℕ) :
-    (1 - x) ^ 2 * ∑ i ∈ range (n + 1), (i : R) * x ^ i =
-      x - (n + 1) * x ^ (n + 1) + n * x ^ (n + 2) := by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    rw [sum_range_succ, mul_add, ih]
-    push_cast
-    ring
 
 end TauCeti

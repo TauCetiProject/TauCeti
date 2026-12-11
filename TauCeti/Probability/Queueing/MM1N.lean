@@ -8,7 +8,7 @@ module
 public import Mathlib.Probability.Distributions.Geometric
 public import TauCeti.LinearAlgebra.Matrix.BirthDeath
 import Mathlib.Analysis.SpecificLimits.Normed
-import TauCeti.Algebra.Field.GeomSum
+import TauCeti.Algebra.Ring.GeomSum
 
 /-!
 # The single-server queue with a finite waiting room

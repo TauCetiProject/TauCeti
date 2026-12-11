@@ -29,7 +29,9 @@ In a ring without zero divisors and for `x ≠ 1`, the `x`-integer `[n]_x = ∑_
 exactly when `x ^ n = 1`, because `[n]_x * (x - 1) = x ^ n - 1`. Hence a product of `x`-integers,
 such as the split-semisimplicity product `∏_{d=1}^{n} [d]_x` of a Hecke algebra, is nonzero
 exactly when `x ^ d ≠ 1` for each of its indices `d`. In any commutative ring, a product of
-factors `1 - x ^ dᵢ` is `(1 - x) ^ #s` times the product of the `x`-integers `[dᵢ]_x`.
+factors `1 - x ^ dᵢ` is `(1 - x) ^ #s` times the product of the `x`-integers `[dᵢ]_x`, and the
+weighted geometric sum `∑_(i ≤ n) i x ^ i`, the derivative form of the geometric sum, has a closed
+form without division.
 
 ## Main results
 
@@ -51,6 +53,8 @@ factors `1 - x ^ dᵢ` is `(1 - x) ^ #s` times the product of the `x`-integers `
   `d` has `x ^ d = 1`.
 * `TauCeti.prod_one_sub_pow`: `∏_{i ∈ s} (1 - x ^ dᵢ) = (1 - x) ^ #s ∏_{i ∈ s} [dᵢ]_x` in any
   commutative ring.
+* `TauCeti.one_sub_sq_mul_sum_range_mul_pow`: the weighted geometric sum
+  `(1 - x) ^ 2 ∑_(i ≤ n) i x ^ i = x - (n + 1) x ^ (n + 1) + n x ^ (n + 2)` in a commutative ring.
 * `TauCeti.geom_sum_range_mul`: `[m n]_x = [m]_x [n]_{x ^ m}` in any semiring.
 * `TauCeti.geom_sum_eq_one_add_mul_of_pow_eq_zero`: if `x ^ n = 0`, then `S = 1 + x S` for
   `S = ∑_{i < n} x ^ i`, in any semiring.
@@ -209,6 +213,19 @@ theorem prod_one_sub_pow {R ι : Type*} [CommRing R] (x : R) (s : Finset ι) (d 
     ∏ i ∈ s, (1 - x ^ d i) = (1 - x) ^ #s * ∏ i ∈ s, ∑ j ∈ range (d i), x ^ j := by
   simp_rw [← mul_neg_geom_sum]
   exact pow_card_mul_prod.symm
+
+/-- The weighted geometric sum `∑_(i ≤ n) i x ^ i` in closed form, without division:
+`(1 - x) ^ 2 ∑_(i ≤ n) i x ^ i = x - (n + 1) x ^ (n + 1) + n x ^ (n + 2)` in any commutative
+ring. -/
+theorem one_sub_sq_mul_sum_range_mul_pow {R : Type*} [CommRing R] (x : R) (n : ℕ) :
+    (1 - x) ^ 2 * ∑ i ∈ range (n + 1), (i : R) * x ^ i =
+      x - (n + 1) * x ^ (n + 1) + n * x ^ (n + 2) := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [sum_range_succ, mul_add, ih]
+    push_cast
+    ring
 
 /-- The `x`-integer of a product factors as `[m n]_x = [m]_x [n]_{x ^ m}`, in any semiring:
 `∑_{i < m n} x ^ i = (∑_{i < m} x ^ i) (∑_{j < n} (x ^ m) ^ j)`. -/
