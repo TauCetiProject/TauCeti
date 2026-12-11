@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Complex.UpperHalfPlane.FunctionsBoundedAtInfty
 public import Mathlib.Analysis.SpecialFunctions.Exp
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
+import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 
 /-!
 # Growth bounds on the upper half-plane
@@ -19,7 +20,9 @@ the closure properties of exponential growth conditions such as that defining we
 
 At `i∞` the constant `1` is `O(Im z)` (`TauCeti.UpperHalfPlane.isBigO_one_im`), and so is `z`
 itself on a vertical strip `a ≤ Re z ≤ b` (`TauCeti.UpperHalfPlane.isBigO_coe_im_strip`). So a
-polynomial of degree `w` in `z` is `O((Im z)ʷ)` on such a strip.
+polynomial of degree `w` in `z` is `O((Im z)ʷ)` on such a strip, and a function that is
+`O(exp (-c Im z))` at `i∞`, with `0 < c`, times one that is `O((Im z)ⁿ)` tends to `0`
+(`TauCeti.UpperHalfPlane.tendsto_mul_of_isBigO_exp`).
 
 -/
 
@@ -69,5 +72,19 @@ theorem isBigO_coe_im_strip (a b : ℝ) :
     _ ≤ (max |a| |b| + 1) * z.im := by
       have hM : 0 ≤ max |a| |b| := le_max_of_le_left (abs_nonneg a)
       nlinarith [mul_le_mul_of_nonneg_left him hM]
+
+open Topology in
+/-- Exponential decay at `i∞` beats polynomial growth in the imaginary part: if `u = O(e^{-c Im z})`
+at `i∞` with `0 < c` and `v = O((Im z)ⁿ)` along a filter `l ≤ atImInfty`, then `u v` tends to `0`
+along `l`. -/
+theorem tendsto_mul_of_isBigO_exp {R : Type*} [NormedRing R] {l : Filter ℍ}
+    (hl : l ≤ atImInfty) {c : ℝ} (hc : 0 < c) {n : ℕ} {u v : ℍ → R}
+    (hu : u =O[atImInfty] fun z ↦ Real.exp (-c * z.im)) (hv : v =O[l] fun z ↦ z.im ^ n) :
+    Tendsto (fun z ↦ u z * v z) l (𝓝 0) := by
+  have hO : (fun z ↦ u z * v z) =O[l] fun z ↦ z.im ^ n / Real.exp (c * z.im) :=
+    ((hu.mono hl).mul hv).congr_right fun z ↦ by
+      rw [neg_mul, Real.exp_neg, div_eq_mul_inv, mul_comm]
+  exact hO.trans_tendsto ((isLittleO_pow_exp_pos_mul_atTop n hc).tendsto_div_nhds_zero.comp
+    (tendsto_comap.mono_left hl))
 
 end TauCeti.UpperHalfPlane

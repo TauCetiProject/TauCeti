@@ -374,19 +374,6 @@ theorem integrableOn_periodIntegrand_ray [Γ.IsArithmetic] [CuspFormClass F Γ k
   exact CuspFormClass.integrableOn_ray_smul_eichlerIntegrand f Γ.strictWidthInfty_pos
     Γ.strictWidthInfty_mem_strictPeriods l τ _
 
-/-- Exponential decay at `i∞` beats polynomial growth in the imaginary part: if `u = O(e^{-c Im τ})`
-at `i∞` with `0 < c` and `v = O((Im τ)ⁿ)` along a filter `l ≤ atImInfty`, then `u v` tends to `0`
-along `l`. -/
-private theorem tendsto_mul_of_isBigO_exp {l : Filter ℍ} (hl : l ≤ atImInfty) {c : ℝ} (hc : 0 < c)
-    {n : ℕ} {u v : ℍ → ℂ} (hu : u =O[atImInfty] fun τ ↦ Real.exp (-c * τ.im))
-    (hv : v =O[l] fun τ ↦ τ.im ^ n) :
-    Tendsto (fun τ ↦ u τ * v τ) l (𝓝 0) := by
-  have hO : (fun τ ↦ u τ * v τ) =O[l] fun τ ↦ τ.im ^ n / Real.exp (c * τ.im) :=
-    ((hu.mono hl).mul hv).congr_right fun τ ↦ by
-      rw [neg_mul, Real.exp_neg, div_eq_mul_inv, mul_comm]
-  exact hO.trans_tendsto ((isLittleO_pow_exp_pos_mul_atTop n hc).tendsto_div_nhds_zero.comp
-    (tendsto_comap.mono_left hl))
-
 /-- **Decay on vertical strips**: for a cusp form `f` of weight `w + 2` on an arithmetic
 subgroup, a binary form `P` of degree `w`, and a rational matrix `g` of positive determinant, the
 slashed integrand `(f(z) P(z, 1)) ∣[2] g` tends to `0` at `i∞` uniformly on every vertical strip:
@@ -412,7 +399,7 @@ theorem tendsto_periodIntegrand_slash [Γ.IsArithmetic] [CuspFormClass F Γ k] (
     · simpa [num] using haffine (g' 0 0 : ℂ) (g' 0 1 : ℂ)
     · simpa [denom] using haffine (g' 1 0 : ℂ) (g' 1 1 : ℂ)
   obtain ⟨c, hc, hdecay⟩ := exists_isBigO_rat_slash_exp f g
-  refine (tendsto_mul_of_isBigO_exp inf_le_left hc (hdecay.const_mul_left
+  refine (UpperHalfPlane.tendsto_mul_of_isBigO_exp inf_le_left hc (hdecay.const_mul_left
     (((g : Matrix (Fin 2) (Fin 2) ℚ).det : ℂ) ^ (-(w : ℤ)))) hpoly).congr fun τ ↦ ?_
   rw [periodIntegrand_slash_apply hk f P hg, ← hg']
 
@@ -435,7 +422,7 @@ theorem tendsto_periodIntegrand [Γ.IsArithmetic] [CuspFormClass F Γ k] (f : F)
     · exact (isBigO_const_const (1 : ℂ) one_ne_zero l).trans hone
   obtain ⟨c, hc, hdecay⟩ := exists_isBigO_rat_slash_exp f 1
   rw [SlashAction.slash_one] at hdecay
-  exact (tendsto_mul_of_isBigO_exp inf_le_left hc hdecay hpoly).congr fun τ ↦ by
+  exact (UpperHalfPlane.tendsto_mul_of_isBigO_exp inf_le_left hc hdecay hpoly).congr fun τ ↦ by
     rw [periodIntegrand_apply]
 
 /-- **The periods are additive**: for a cusp form `f` of weight `w + 2` on an arithmetic subgroup
