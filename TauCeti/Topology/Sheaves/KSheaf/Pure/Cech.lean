@@ -12,6 +12,7 @@ public import TauCeti.Topology.Sheaves.KSheaf.Pure.Basic
 import Mathlib.Algebra.Category.ModuleCat.AB
 import Mathlib.Algebra.Homology.Embedding.TruncGEHomology
 import Mathlib.Algebra.Homology.Embedding.TruncLEHomology
+import TauCeti.Algebra.Homology.Functor.QuasiIso
 import TauCeti.Algebra.Homology.HomologicalComplex.ZeroDifferential
 import TauCeti.Topology.Sheaves.KSheaf.Cech.Stalk
 import TauCeti.Topology.Sheaves.KSheaf.Kernel
@@ -168,33 +169,21 @@ private lemma quasiIso_ιTruncLEZero_app (hF : F.IsPure) (K : (Compacts X)ᵒᵖ
   exact (((truncGEZero F).obj K).isLE_iff 0).2 fun i hi ↦
     (exactAt_iff_of_quasiIsoAt ((πTruncGEZero F).app K) i).1 (hK i hi)
 
-/-- A morphism of K-presheaves of complexes that is a quasi-isomorphism in degree `0` on every
-compact set induces an isomorphism of their cohomology in degree `0`. -/
-private def homologyZeroIsoOfQuasiIsoAt {G H : KPresheaf (CochainComplex (ModuleCat.{u} R) ℤ) X}
-    (α : G ⟶ H) (hα : ∀ K, QuasiIsoAt (α.app K) 0) :
-    G ⋙ homologyFunctor _ _ 0 ≅ H ⋙ homologyFunctor _ _ 0 :=
-  have (K : (Compacts X)ᵒᵖ) : IsIso ((Functor.whiskerRight α
-      (homologyFunctor (ModuleCat.{u} R) (ComplexShape.up ℤ) 0)).app K) := by
-    have := hα K
-    rw [Functor.whiskerRight_app, homologyFunctor_map]
-    infer_instance
-  have := NatIso.isIso_of_isIso_app (Functor.whiskerRight α
-    (homologyFunctor (ModuleCat.{u} R) (ComplexShape.up ℤ) 0))
-  asIso (Functor.whiskerRight α _)
-
 /-- The cohomology of `τ^{≤0} τ^{≥0} F` in degree `0` is that of `τ^{≥0} F`. -/
 private def homologyTruncLEZeroIso :
     truncLEZero F ⋙ homologyFunctor _ _ 0 ≅ truncGEZero F ⋙ homologyFunctor _ _ 0 :=
-  homologyZeroIsoOfQuasiIsoAt (ιTruncLEZero F) fun K ↦ by
+  have := ((ιTruncLEZero F).isIso_whiskerRight_homologyFunctor_iff 0).2 fun K ↦ by
     rw [ιTruncLEZero_app]
     exact HomologicalComplex.quasiIsoAt_ιTruncLE _ _ (j := 0) (j' := 0) (by simp)
+  asIso (Functor.whiskerRight (ιTruncLEZero F) _)
 
 /-- The cohomology of `F` in degree `0` is that of `τ^{≥0} F`. -/
 private def homologyTruncGEZeroIso :
     F ⋙ homologyFunctor _ _ 0 ≅ truncGEZero F ⋙ homologyFunctor _ _ 0 :=
-  homologyZeroIsoOfQuasiIsoAt (πTruncGEZero F) fun K ↦ by
+  have := ((πTruncGEZero F).isIso_whiskerRight_homologyFunctor_iff 0).2 fun K ↦ by
     rw [πTruncGEZero_app]
     exact HomologicalComplex.quasiIsoAt_πTruncGE _ _ (j := 0) (j' := 0) (by simp)
+  asIso (Functor.whiskerRight (πTruncGEZero F) _)
 
 /-- The degree `0` term of `τ^{≤0} τ^{≥0} F` is its cohomology in degree `0`, the complex being
 concentrated in degree `0`. -/
