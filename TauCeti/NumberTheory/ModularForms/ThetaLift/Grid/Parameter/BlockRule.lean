@@ -18,12 +18,12 @@ satisfy the block rule `TauCeti.DiscreteSeries.IsBlockRule` for every gap `gap �
 of every node (`TauCeti.ThetaLift.hasGap_gridSign_gridParam`). Throughout, `t` and `k - 1 + m`
 are odd, `t < 2 g`, `0 < k` and `k ≤ k / 2 + κ + 2 g`:
 
-* the step `(i, j) → (i, j + 1)` with offset `o`, for `i ≤ m`, `o + j < m` and `o = 0` or
+* the step `(i, j) → (i, j + 1)` with offset `o`, for `i ≤ m`, `o + j < m` and `o` even or
   `i = 0`, inserts the down centre `-κ_{o+j+1}`, and `g(i, j)`, `g(i, j + 1)` satisfy it for
   the weights `⌊N/2⌋ - κ_{o+j+1}`
   (`TauCeti.ThetaLift.isBlockRule_gridParam_succ_right`);
-* the step `(i, j) → (i + 1, j)` with offset `0`, for `i < m` and `j ≤ m`, inserts the up centre
-  `κ_{i+1}`, and `-g(i, j)`, `-g(i + 1, j)` satisfy it for the weights `⌈N/2⌉ - κ_{i+1}`
+* the step `(i, j) → (i + 1, j)` with even offset `o`, for `i < m` and `o + j ≤ m`, inserts the
+  up centre `κ_{i+1}`, and `-g(i, j)`, `-g(i + 1, j)` satisfy it for the weights `⌈N/2⌉ - κ_{i+1}`
   (`TauCeti.ThetaLift.isBlockRule_neg_gridParam_succ_left`).
 
 Here `N` is the rank of each node and `κ_a = κ + (2 a + 1) g`. For `enlarged = true`, under
@@ -55,13 +55,13 @@ namespace TauCeti.ThetaLift
 variable {enlarged : Bool} {k κ g m t o i j gap : ℕ}
 
 /-- **The block rule along a step `(i, j) → (i, j + 1)`.** For odd `t` and `k - 1 + m`,
-`t < 2 g`, `0 < k`, `k ≤ k / 2 + κ + 2 g`, `i ≤ m`, `o + j < m`, and `o = 0` or `i = 0`, the
+`t < 2 g`, `0 < k`, `k ≤ k / 2 + κ + 2 g`, `i ≤ m`, `o + j < m`, and `o` even or `i = 0`, the
 doubled parameters of the nodes `(i, j)` and `(i, j + 1)` with offset `o` satisfy the block rule
 with the grid signatures, every gap `gap ≤ 2 g`, and the weights `⌊N/2⌋ - κ_{o+j+1}` of the two
 nodes. -/
 theorem isBlockRule_gridParam_succ_right (ht : Odd t) (htg : t < 2 * g)
     (hk : k ≤ k / 2 + κ + 2 * g) (hk₀ : 0 < k) (hr : Odd (k - 1 + m)) (hi : i ≤ m)
-    (hj : o + j < m) (hoi : o = 0 ∨ i = 0) (hgap : gap ≤ 2 * g) :
+    (hj : o + j < m) (hoi : Even o ∨ i = 0) (hgap : gap ≤ 2 * g) :
     IsBlockRule gap (gridSign k o) (gridSign k o)
       (-((κ : ℤ) + (2 * ((o + j : ℕ) : ℤ) + 3) * g) +
         (Fintype.card (GridIndex enlarged (k - 1 + m) t i j) / 2 : ℕ))
@@ -82,22 +82,22 @@ theorem isBlockRule_gridParam_succ_right (ht : Odd t) (htg : t < 2 * g)
       (hl'.hasGap_thetaGridCenterSystem ht htg hr hk).mono hgap⟩ }
 
 /-- **The block rule along a step `(i, j) → (i + 1, j)`.** For odd `t` and `k - 1 + m`,
-`t < 2 g`, `0 < k`, `k ≤ k / 2 + κ + 2 g`, `i < m` and `j ≤ m`, the negated doubled parameters
-of the nodes `(i, j)` and `(i + 1, j)` with offset `0` satisfy the block rule with the grid
-signatures, every gap `gap ≤ 2 g`, and the weights `⌈N/2⌉ - κ_{i+1}` of the two nodes. -/
+`t < 2 g`, `0 < k`, `k ≤ k / 2 + κ + 2 g`, `i < m`, `o` even and `o + j ≤ m`, the negated doubled
+parameters of the nodes `(i, j)` and `(i + 1, j)` with offset `o` satisfy the block rule with the
+grid signatures, every gap `gap ≤ 2 g`, and the weights `⌈N/2⌉ - κ_{i+1}` of the two nodes. -/
 theorem isBlockRule_neg_gridParam_succ_left (ht : Odd t) (htg : t < 2 * g)
     (hk : k ≤ k / 2 + κ + 2 * g) (hk₀ : 0 < k) (hr : Odd (k - 1 + m)) (hi : i < m)
-    (hj : j ≤ m) (hgap : gap ≤ 2 * g) :
-    IsBlockRule gap (gridSign k 0) (gridSign k 0)
+    (ho : Even o) (hj : o + j ≤ m) (hgap : gap ≤ 2 * g) :
+    IsBlockRule gap (gridSign k o) (gridSign k o)
       (-((κ : ℤ) + (2 * (i : ℤ) + 3) * g) +
         ((Fintype.card (GridIndex enlarged (k - 1 + m) t i j) + 1) / 2 : ℕ))
       (-((κ : ℤ) + (2 * (i : ℤ) + 3) * g) +
         ((Fintype.card (GridIndex enlarged (k - 1 + m) t (i + 1) j) + 1) / 2 : ℕ))
-      (-gridParam enlarged k κ g m t 0 i j) (-gridParam enlarged k κ g m t 0 (i + 1) j) := by
-  have hl := isParam_gridSign_gridParam (enlarged := enlarged) (o := 0) (j := j) htg hk hk₀
-    (fun _ ↦ hr) hi.le (by omega) (.inl rfl)
-  have hl' := isParam_gridSign_gridParam (enlarged := enlarged) (o := 0) (j := j) htg hk hk₀
-    (fun _ ↦ hr) hi (by omega) (.inl rfl)
+      (-gridParam enlarged k κ g m t o i j) (-gridParam enlarged k κ g m t o (i + 1) j) := by
+  have hl := isParam_gridSign_gridParam (enlarged := enlarged) (o := o) (j := j) htg hk hk₀
+    (fun _ ↦ hr) hi.le hj (.inl ho)
+  have hl' := isParam_gridSign_gridParam (enlarged := enlarged) (o := o) (j := j) htg hk hk₀
+    (fun _ ↦ hr) hi hj (.inl ho)
   rw [gridBlocks_succ_left hi] at hl'
   have h := hl.isBlockRule_neg_insert (isSeparated_thetaGridCenterSystem ht htg hr hk)
     (by simp) (thetaGridCenterSystem_kind_inl _) le_rfl hl'
