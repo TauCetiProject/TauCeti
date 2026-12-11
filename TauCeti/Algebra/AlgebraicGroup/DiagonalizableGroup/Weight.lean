@@ -60,6 +60,7 @@ specialization to the adjoint representation.
   `x`-weight submodule.
 * `TauCeti.DiagonalizableGroup.mem_weightSpace_iff_endOfPoint`: the universal point detects
   membership in a weight space.
+* `TauCeti.DiagonalizableGroup.map_mem_weightSpace`: a comodule morphism preserves weight vectors.
 * `TauCeti.DiagonalizableGroup.weightSpace_eq_comap_of_injective`: an injective comodule morphism
   pulls the weight submodules of its target back to those of its source; for a subcomodule this is
   `TauCeti.DiagonalizableGroup.weightSpace_subcomodule`.
@@ -341,6 +342,22 @@ variable {C : Type*} [AddCommMonoid C] [Module R C] [Coalgebra R C]
 variable {X : Type*}
 variable {V W : Type*} [AddCommMonoid V] [Module R V] [Comodule R C V]
   [AddCommMonoid W] [Module R W] [Comodule R C W]
+
+/-- A comodule morphism sends the `x`-weight submodule of its source into the `x`-weight submodule
+of its target. -/
+theorem map_mem_weightSpace (π : C →ₗc[R] MonoidAlgebra R X) (f : Comodule.Hom R C V W) {x : X}
+    {v : V} (hv : v ∈ weightSpace V π x) : f v ∈ weightSpace W π x := by
+  let : Comodule R (MonoidAlgebra R X) V := Comodule.Corestrict (M := V) π
+  let : Comodule R (MonoidAlgebra R X) W := Comodule.Corestrict (M := W) π
+  rw [weightSpace_eq_comoduleWeightSpace] at hv ⊢
+  exact (Comodule.corestrictHom π f).map_mem_weightSpace hv
+
+/-- A comodule morphism maps the `x`-weight submodule of its source into the `x`-weight submodule
+of its target. -/
+theorem map_weightSpace_le (π : C →ₗc[R] MonoidAlgebra R X) (f : Comodule.Hom R C V W) (x : X) :
+    (weightSpace V π x).map f.toLinearMap ≤ weightSpace W π x := by
+  rintro _ ⟨v, hv, rfl⟩
+  exact map_mem_weightSpace π f hv
 
 /-- **An injective comodule morphism identifies the weight submodules of its source with the
 preimages of those of its target.** Corestricted along `π`, the morphism commutes with the weight

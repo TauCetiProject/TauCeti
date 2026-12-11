@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.Moments.Covariance
+public import TauCeti.Probability.Moments.Covariance.Basic
 import TauCeti.Analysis.Matrix.EuclideanLin.Transpose
 
 /-!

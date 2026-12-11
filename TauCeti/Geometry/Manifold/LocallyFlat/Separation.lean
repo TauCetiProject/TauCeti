@@ -73,6 +73,8 @@ single connected component of the complement of the image
   bicollared map between preconnected spaces has at most two components, those of the two sides.
 * `TauCeti.IsBicollar.isPreconnected_compl_range_iff`: that complement is preconnected exactly when
   the two sides lie in the same component.
+* `TauCeti.IsBicollar.not_isPreconnected_compl_range_of_disjoint`: disjoint components at the ends
+  of one transverse segment imply that the complement is disconnected.
 * `TauCeti.IsBicollar.closure_connectedComponentIn_compl_range_apply`: the closure of the component
   containing a side is that component together with the image.
 
@@ -517,6 +519,17 @@ theorem compl_range_eq_union_connectedComponentIn [PreconnectedSpace M] [Preconn
   rcases h.connectedComponentIn_compl_range_eq_or_eq hy a with hpos | hneg
   · exact .inl (hpos ▸ mem_connectedComponentIn hy)
   · exact .inr (hneg ▸ mem_connectedComponentIn hy)
+
+/-- If the ends of a transverse segment lie in disjoint complementary components, the
+complement is not preconnected. -/
+theorem not_isPreconnected_compl_range_of_disjoint (h : IsBicollar f b) (x : N)
+    (hd : Disjoint (connectedComponentIn (range f)ᶜ (b (x, 1)))
+      (connectedComponentIn (range f)ᶜ (b (x, -1)))) : ¬ IsPreconnected (range f)ᶜ := by
+  intro hc
+  have hm := h.apply_mem_compl_range x (neg_ne_zero.2 one_ne_zero)
+  exact disjoint_left.1 hd
+    (hc.subset_connectedComponentIn (h.apply_mem_compl_range x one_ne_zero) subset_rfl hm)
+    (mem_connectedComponentIn hm)
 
 /-- Under the hypotheses of `connectedComponentIn_compl_range_eq_or_eq`, the complement of the
 image of a bicollared map is preconnected exactly when the two sides of the bicollar lie in the

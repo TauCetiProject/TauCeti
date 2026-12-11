@@ -48,11 +48,11 @@ private lemma analyticOrderAt_extend_comp_symm_ne_top (hx : x ∈ e.source)
     {f : (holomorphicStructureSheaf 𝓘(ℂ) X).presheaf.stalk x} (hf : f ≠ 0) {U : Opens X}
     (hxU : x ∈ U) (s : (holomorphicStructureSheaf 𝓘(ℂ) X).presheaf.obj (op U))
     (hs : (holomorphicStructureSheaf 𝓘(ℂ) X).presheaf.germ U x hxU s = f) :
-    analyticOrderAt (Function.extend Subtype.val s (fun _ => 0) ∘ e.symm) (e x) ≠ ⊤ := by
+    analyticOrderAt (holomorphicStructureSheaf.extend s ∘ e.symm) (e x) ≠ ⊤ := by
   classical
   let S := (holomorphicStructureSheaf 𝓘(ℂ) X).presheaf
-  let F : X → ℂ := Function.extend Subtype.val s (fun _ => 0)
-  have hF (y : U) : F y = s y := Subtype.val_injective.extend_apply _ _ y
+  let F : X → ℂ := holomorphicStructureSheaf.extend s
+  have hF (y : U) : F y = s y := extend_apply s y
   intro htop
   have hzero : ∀ᶠ y in 𝓝 x, F y = 0 := by
     filter_upwards [(e.continuousAt hx).eventually (analyticOrderAt_eq_top.mp htop),
@@ -77,7 +77,7 @@ theorem exists_not_dvd_holomorphicCoordinateGerm_pow (hx : x ∈ e.source)
   classical
   let S := (holomorphicStructureSheaf 𝓘(ℂ) X).presheaf
   obtain ⟨U, hxU, s, hs⟩ := S.exists_germ_eq f
-  let F : X → ℂ := Function.extend Subtype.val s (fun _ => 0)
+  let F : X → ℂ := holomorphicStructureSheaf.extend s
   let A : ℂ → ℂ := F ∘ e.symm
   have hA : AnalyticAt ℂ A (e x) :=
     e.analyticAt_holomorphicSection_extend_comp_symm he x hx U hxU s
@@ -94,7 +94,7 @@ theorem exists_not_dvd_holomorphicCoordinateGerm_pow (hx : x ∈ e.source)
     simp only [b, map_mul, map_pow, S.germ_res_apply, ht]
     simpa only [holomorphicCoordinateGerm_def] using hq.symm
   obtain ⟨W, hxW, iU, iV, hW⟩ := S.germ_eq x hxU hxV s b (hs.trans hb.symm)
-  let Q : ℂ → ℂ := (Function.extend Subtype.val t (fun _ => 0)) ∘ e.symm
+  let Q : ℂ → ℂ := holomorphicStructureSheaf.extend t ∘ e.symm
   have hQ : AnalyticAt ℂ Q (e x) :=
     e.analyticAt_holomorphicSection_extend_comp_symm he x hx V hxV t
   have heq : A =ᶠ[𝓝 (e x)] fun z => (z - e x) ^ (n + 1) * Q z := by
@@ -107,8 +107,8 @@ theorem exists_not_dvd_holomorphicCoordinateGerm_pow (hx : x ∈ e.source)
     rw [holomorphicStructureSheaf.mul_apply, holomorphicStructureSheaf.pow_apply, map_apply,
       holomorphicCoordinateSection_apply e he (e x), e.right_inv hz] at hsz
     simpa only [A, Q, F, Function.comp_apply,
-      Subtype.val_injective.extend_apply _ _ ⟨e.symm z, (leOfHom iU) hzW⟩,
-      Subtype.val_injective.extend_apply _ _ ⟨e.symm z, (leOfHom iV) hzW⟩] using hsz
+      extend_apply s ⟨e.symm z, (leOfHom iU) hzW⟩,
+      extend_apply t ⟨e.symm z, (leOfHom iV) hzW⟩] using hsz
   have hbound : ((n + 1 : ℕ) : ℕ∞) ≤ analyticOrderAt A (e x) :=
     (natCast_le_analyticOrderAt hA).mpr ⟨Q, hQ, heq⟩
   rw [← hn] at hbound

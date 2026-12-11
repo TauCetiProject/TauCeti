@@ -175,6 +175,12 @@ theorem star_mem_integralAdeles_iff {a : 𝔸ᶠ[E]} :
   rw [← coe_finiteAdeleConj, finiteAdeleConj_def]
   exact finiteAdeleEquiv_mem_integralAdeles_iff _
 
+/-- Complex conjugation preserves the image of the integral finite adeles in the scalar module. -/
+theorem star_algebraMap_integralAdeles_mem_one (r : FiniteAdeleRing.integralAdeles (𝓞 E) E) :
+    star (algebraMap (FiniteAdeleRing.integralAdeles (𝓞 E) E) 𝔸ᶠ[E] r) ∈
+      (1 : Submodule (FiniteAdeleRing.integralAdeles (𝓞 E) E) 𝔸ᶠ[E]) :=
+  Submodule.mem_one.mpr ⟨⟨_, star_mem_integralAdeles_iff.mpr r.property⟩, rfl⟩
+
 /-- If `q` clears a finite idele `u` and `a` clears its inverse, then `a * q` clears
 `star u / u`. -/
 theorem _root_.Units.natCast_mul_star_div_mem_integralAdeles (u : 𝔸ᶠ[E]ˣ) {a q : ℕ}
@@ -242,6 +248,18 @@ theorem star_mem_integralUnits_iff {a : (𝔸ᶠ[E])ˣ} :
     star a ∈ integralUnits (𝓞 E) E ↔ a ∈ integralUnits (𝓞 E) E := by
   simp only [mem_integralUnits_iff_val_mem_and_inv_mem, Units.coe_star, Units.coe_star_inv,
     star_mem_integralAdeles_iff]
+
+/-- Complex conjugation restricts to the subgroup of integral finite ideles. -/
+instance instStarMulIntegralUnits : StarMul (integralUnits (𝓞 E) E) where
+  star a := ⟨star a.val, star_mem_integralUnits_iff.mpr a.property⟩
+  star_involutive a := Subtype.ext (star_star a.val)
+  star_mul a b := Subtype.ext (star_mul a.val b.val)
+
+/-- The inclusion of integral finite ideles commutes with conjugation. -/
+@[simp, norm_cast]
+theorem coe_star_integralUnits (a : integralUnits (𝓞 E) E) :
+    ((star a : integralUnits (𝓞 E) E) : (𝔸ᶠ[E])ˣ) = star (a : (𝔸ᶠ[E])ˣ) := by
+  rfl
 
 open scoped nonZeroDivisors in
 /-- Conjugating a field element and a finite idele preserves membership in the idele's fractional
@@ -344,11 +362,8 @@ conjugation of `TauCeti.GlobalNumberFields.finiteAdeleEquiv_indicatorOne`. -/
 theorem star_indicatorOne (S : Set (HeightOneSpectrum (𝓞 E))) :
     star (indicatorOne (K := E) S) = indicatorOne (HeightOneSpectrum.conjPlace ⁻¹' S) := by
   -- The bijection of places induced by complex conjugation is `conjPlace`, an involution.
-  have h : ⇑(HeightOneSpectrum.equivOfRingEquiv
-      (RingOfIntegers.mapRingEquiv (complexConj E).toRingEquiv)) = HeightOneSpectrum.conjPlace :=
-    funext fun w ↦ HeightOneSpectrum.eq_conjPlace_iff.2
-      ((complexConj E).toRingEquiv.valuation_equivOfRingEquiv w)
-  rw [← finiteAdeleConj_apply, finiteAdeleConj_def, finiteAdeleEquiv_indicatorOne, h,
+  rw [← finiteAdeleConj_apply, finiteAdeleConj_def, finiteAdeleEquiv_indicatorOne,
+    HeightOneSpectrum.coe_equivOfRingEquiv_complexConj,
     Function.Involutive.image_eq_preimage_symm HeightOneSpectrum.conjPlace_conjPlace]
 
 end IsDedekindDomain.FiniteAdeleRing

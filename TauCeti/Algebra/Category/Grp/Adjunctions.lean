@@ -24,7 +24,10 @@ out of `AddCommGrpCat.free.obj X`, mirroring `ModuleCat.freeMk`, `ModuleCat.free
   agree on every generator `freeMk x`.
 * `AddCommGrpCat.freeDesc`, `AddCommGrpCat.freeDesc_apply`: the morphism
   `AddCommGrpCat.free.obj X ⟶ A` induced by a function `X → A`.
-* `AddCommGrpCat.free_map_apply`: `AddCommGrpCat.free.map f (freeMk x) = freeMk (f x)`.
+* `AddCommGrpCat.free_map_apply`: `AddCommGrpCat.free.map f (freeMk x) = freeMk (f x)`; on
+  functors to types, `AddCommGrpCat.whiskerRight_free_app_of` and `AddCommGrpCat.comp_free_map_of`
+  give the same on generators `FreeAddCommGroup.of x`, and `AddCommGrpCat.free_comp_apply`
+  evaluates a composite out of `AddCommGrpCat.free.obj X` on a generator.
 * `AddCommGrpCat.free_map_comp_freeDesc`, `AddCommGrpCat.freeDesc_comp`,
   `AddCommGrpCat.freeDesc_naturality`, `AddCommGrpCat.free_natTrans_ext`: composition, naturality,
   and natural-transformation extensionality laws for `freeDesc`.
@@ -100,6 +103,29 @@ theorem free_natTrans_ext {C : Type v} [Category.{w} C] {F : C ⥤ Type u}
     {H : C ⥤ AddCommGrpCat.{u}} {α β : F ⋙ free ⟶ H}
     (h : ∀ (c : C) (x : F.obj c), α.app c (freeMk x) = β.app c (freeMk x)) : α = β :=
   NatTrans.ext (funext fun c ↦ free_hom_ext (h c))
+
+/-- A composite out of `AddCommGrpCat.free.obj α`, applied to a generator `FreeAddCommGroup.of x`.
+This specializes `ConcreteCategory.comp_apply`, which `rw` and `simp` do not match when the source
+is written as `(F ⋙ AddCommGrpCat.free).obj c`. -/
+theorem free_comp_apply {α : Type u} {M N : AddCommGrpCat.{u}} (f : free.obj α ⟶ M) (g : M ⟶ N)
+    (x : α) : (f ≫ g) (FreeAddCommGroup.of x) = g (f (FreeAddCommGroup.of x)) :=
+  ConcreteCategory.comp_apply f g (FreeAddCommGroup.of x)
+
+/-- Whiskering a natural transformation of functors to types by `AddCommGrpCat.free` acts on
+generators by the natural transformation. Stated with `FreeAddCommGroup.of`, the generators of
+Mathlib's `FreeAddCommGroup` and tensor-product API; `AddCommGrpCat.freeMk_eq_of` converts to the
+`freeMk` form. -/
+theorem whiskerRight_free_app_of {C : Type v} [Category.{w} C] {X Y : C ⥤ Type u} (f : X ⟶ Y)
+    (c : C) (x : X.obj c) :
+    (Functor.whiskerRight f free).app c (FreeAddCommGroup.of x) =
+      FreeAddCommGroup.of (f.app c x) :=
+  FreeAddCommGroup.map_of_apply x
+
+/-- The composite `X ⋙ AddCommGrpCat.free` acts on generators `FreeAddCommGroup.of x` by `X`. -/
+theorem comp_free_map_of {C : Type v} [Category.{w} C] (X : C ⥤ Type u) {c c' : C} (f : c ⟶ c')
+    (x : X.obj c) :
+    ((X ⋙ free).map f) (FreeAddCommGroup.of x) = FreeAddCommGroup.of (X.map f x) :=
+  FreeAddCommGroup.map_of_apply x
 
 end AddCommGrpCat
 

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Function.LpSpace.Complete
+public import TauCeti.MeasureTheory.Function.Lp.ContinuousLinearEquiv
 public import TauCeti.MeasureTheory.Function.Lp.ExtendByZero
 public import TauCeti.MeasureTheory.Function.StronglyMeasurable.FiniteLimit
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.FiniteSupport
@@ -33,6 +34,9 @@ preserve the space, with the native norm bounds `norm_Lp_toLp_restrict_le` and
 classes of σ-finite restrictions of the measure
 (`TauCeti.mem_linftySigma_iff_exists_eq_extendByZeroLpₗᵢ`); this is how statements proved for
 σ-finite measures, where the space is all of native `L∞`, are localized to arbitrary measures.
+Bounded postcomposition preserves the space (`ContinuousLinearMap.compLp_mem_linftySigma`), so
+postcomposition with a continuous linear equivalence carries it onto the space for the new
+fibre (`ContinuousLinearEquiv.map_compLpL_linftySigma`).
 
 ## References
 
@@ -188,3 +192,33 @@ theorem ContinuousLinearMap.compLp_mem_linftySigma {α 𝕜 E F : Type*} [Measur
         hs (fun x hx ↦ by simp [hz x hx]) hσ
   refine hL.aefinStronglyMeasurable.congr ?_
   exact ((L.coeFn_compLp' f).trans (hf.ae_eq_mk.fun_comp L)).symm
+
+/-- Postcomposition with a continuous linear equivalence preserves and reflects membership in
+the support-restricted infinity space. It is a pre-simp lemma (`simp↓`) because the simp lemma
+`ContinuousLinearEquiv.compLpL_apply` would otherwise rewrite the application first. -/
+@[simp↓]
+theorem ContinuousLinearEquiv.compLpL_mem_linftySigma_iff {α 𝕜 E F : Type*}
+    [MeasurableSpace α] [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+    [NormedAddCommGroup F] [NormedSpace 𝕜 F] (e : E ≃L[𝕜] F) {μ : Measure α}
+    {f : Lp E ∞ μ} :
+    e.compLpL ∞ μ f ∈ TauCeti.linftySigma 𝕜 F μ ↔ f ∈ TauCeti.linftySigma 𝕜 E μ := by
+  refine ⟨fun hf ↦ ?_, fun hf ↦ ?_⟩
+  · have h : (e.compLpL ∞ μ).symm (e.compLpL ∞ μ f) ∈ TauCeti.linftySigma 𝕜 E μ := by
+      simpa only [ContinuousLinearEquiv.symm_compLpL, ContinuousLinearEquiv.compLpL_apply,
+        ContinuousLinearMap.compLpL_apply] using (e.symm : F →L[𝕜] E).compLp_mem_linftySigma hf
+    rwa [ContinuousLinearEquiv.symm_apply_apply] at h
+  · rw [ContinuousLinearEquiv.compLpL_apply, ContinuousLinearMap.compLpL_apply]
+    exact (e : E →L[𝕜] F).compLp_mem_linftySigma hf
+
+/-- Postcomposition with a continuous linear equivalence `e : E ≃L[𝕜] F` carries the
+support-restricted infinity space for `E` onto the one for `F`. -/
+@[simp]
+theorem ContinuousLinearEquiv.map_compLpL_linftySigma {α 𝕜 E F : Type*}
+    [MeasurableSpace α] [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+    [NormedAddCommGroup F] [NormedSpace 𝕜 F] (e : E ≃L[𝕜] F) (μ : Measure α) :
+    (TauCeti.linftySigma 𝕜 E μ).map
+        ((e.compLpL ∞ μ).toLinearEquiv : Lp E ∞ μ →ₗ[𝕜] Lp F ∞ μ) =
+      TauCeti.linftySigma 𝕜 F μ :=
+  Submodule.ext fun g ↦ by
+    rw [Submodule.mem_map_equiv, ContinuousLinearEquiv.coe_symm_toLinearEquiv,
+      ← e.compLpL_mem_linftySigma_iff, ContinuousLinearEquiv.apply_symm_apply]

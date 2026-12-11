@@ -399,7 +399,7 @@ private theorem memLp_floerConformalJetCoeff_model (ha : ∀ i, a i ≠ 0)
       sliceDefect (fun _ ↦ (imInnerSymplecticForm F).hamiltonianVectorField
         fun y ↦ k * ‖y‖ ^ 2) ((fun _ ↦ (0 : F)) ∘ φ) ζ = 0 := by
     simp [sliceDefect_def, Function.comp_def]
-  refine memLp_floerConformalJetCoeff_of_movingEnds (imInnerSymplecticForm F)
+  refine memLp_floerConformalJetCoeff_of_movingEnds (imInnerSymplecticForm F) (R₁ := 2)
     (H := fun i _ y ↦ b i / 2 * ‖y‖ ^ 2) (Hout := fun _ y ↦ bout / 2 * ‖y‖ ^ 2)
     (fun _ _ ↦ rfl) hHs (fun _ ↦ rfl) hHouts ha hsep hout (x := fun _ _ ↦ 0)
     (fun _ ↦ continuousOn_const) (Je := fun _ _ _ ↦ AlmostComplexStructure.ofComplexModule F)

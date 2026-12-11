@@ -26,6 +26,7 @@ exactly one minimum and one maximum. Reeb's theorem then gives a sphere homeomor
 ## References
 
 * J. Morgan and G. Tian, *Ricci Flow and the Poincaré Conjecture*, Corollary 9.50.
+* J. Milnor, *Morse Theory*, Theorem 4.1 (Reeb's sphere theorem).
 * [Lean evaluation submissions](https://github.com/frenzymath/lean-eval-submissions)
 * [Poincaré Conjecture](https://github.com/frenzymath/PoincareConjecture)
 -/

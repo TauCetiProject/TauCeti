@@ -66,6 +66,9 @@ products of the frame with its image under `γ`.
   `TauCeti.le_splitLevel_of_forall_inl`: the other basis vectors have large level.
 * `TauCeti.exists_eq_eStar_of_lt_splitLevel`: the basis vectors of level above `ϱ` are the `e*_a`.
 * `TauCeti.splitLevel_eq_of_le_besselFloor`: the basis vectors of floor at least `ϱ` have level `ϱ`.
+* `TauCeti.splitLevel_le_of_mem_range_besselFrame`,
+  `TauCeti.le_splitLevel_of_notMem_range_besselFrame`: the frame vectors have level at most `ϱ`,
+  the other basis vectors level at least `ϱ`.
 * `TauCeti.mem_range_besselSubframe_iff`, `TauCeti.range_besselSubframe`: the frame indices in the
   subframe `e₀, …, e_{i-1}, z` are those of the `e_b` with `b < i` and that of `z`.
 * `TauCeti.apply_inl_of_mem_frameFixingSubgroup`, `TauCeti.apply_z_of_mem_frameFixingSubgroup`,
@@ -293,6 +296,22 @@ theorem splitLevel_eq_of_le_besselFloor {i : BesselIndex ϱ κ} (hi : ϱ ≤ bes
 @[simp]
 theorem splitLevel_besselFrame (b : Fin (ϱ + 1)) : splitLevel (besselFrame (κ := κ) b) = b := by
   induction b using Fin.lastCases <;> simp
+
+/-- The frame vectors `e_b`, `z` have level at most `ϱ`. -/
+theorem splitLevel_le_of_mem_range_besselFrame {j : BesselIndex ϱ κ}
+    (hj : j ∈ Set.range besselFrame) : splitLevel j ≤ ϱ := by
+  obtain ⟨b, rfl⟩ := hj
+  rw [splitLevel_besselFrame]
+  exact Nat.lt_succ_iff.1 b.isLt
+
+/-- The basis vectors off the frame, the `x_i` and the `e*_a`, have level at least `ϱ`. -/
+theorem le_splitLevel_of_notMem_range_besselFrame {j : BesselIndex ϱ κ}
+    (hj : j ∉ Set.range besselFrame) : ϱ ≤ splitLevel j := by
+  rcases j with b | (i | ⟨⟩) | b
+  · exact absurd ⟨b.castSucc, besselFrame_castSucc b⟩ hj
+  · exact (splitLevel_middle _).ge
+  · exact absurd ⟨Fin.last ϱ, besselFrame_last⟩ hj
+  · exact (lt_splitLevel_eStar b).le
 
 /-- The frame vector `f_b` has floor `b`. -/
 @[simp]

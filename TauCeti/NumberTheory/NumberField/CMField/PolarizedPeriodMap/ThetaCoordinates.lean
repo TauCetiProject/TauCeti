@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.NumberField.CMField.PolarizedPeriodMap
 import TauCeti.Algebra.Group.AddChar.Order
+import TauCeti.Analysis.Complex.AppellHumbert.SelfDual
 
 /-!
 # Theta coordinates of a polarized period map and the theta law
@@ -47,7 +48,9 @@ Heisenberg law `N_u N_v = exp (2πi E_B (v, b u)) N_{u + v}` and the integrality
 * if `ϑ` is a theta function for `Λ_Λ`, then `θ_s = ϑ = θ_0` for `s ∈ Λ`;
 * (*theta law*) for `y ∈ Eⁿ` with `[y]_g = s ∈ T` and `u = Q y`,
   `N_u θ_t = c_u (t) θ_{s + t}`, that is `T_u θ_t = exp (πi E_B (u, b u)) c_u (t) θ_{s + t}`.
-  On `Λ_Λ` the factor `exp (πi E_B (u, b u))` is the multiplier `χ_D (u)`.
+  On `Λ_Λ` the factor `exp (πi E_B (u, b u))` is the multiplier `χ_D (u)`;
+* if `ϑ` is a theta function for `Λ_Λ`, then `θ_t (-z) = ε θ_{-t} (z)` for a sign `ε` that only
+  depends on `x`, as `χ_D² = 1` and the theta functions for the self-dual lattice `Λ_Λ` form a line.
 
 ## Main definitions
 
@@ -64,14 +67,19 @@ Heisenberg law `N_u N_v = exp (2πi E_B (v, b u)) N_{u + v}` and the integrality
 * `TauCeti.PolarizedPeriodMap.bicharacter_apply_pow_natCard_eq_one`,
   `TauCeti.PolarizedPeriodMap.circleExp_pi_mul_riemannForm_pow_eq_one`: the factors of the theta
   law are roots of unity.
+* `TauCeti.PolarizedPeriodMap.thetaCoord_smul`: `θ_t` is linear in `ϑ`.
 * `TauCeti.PolarizedPeriodMap.thetaCoord_eq_normalizedTranslate`: `θ_t = N_{Q y} ϑ` for every
   representative `y` of `t`; `TauCeti.PolarizedPeriodMap.thetaCoord_zero`: `θ_0 = ϑ`.
 * `TauCeti.PolarizedPeriodMap.thetaCoord_mem_thetaSpace`,
   `TauCeti.PolarizedPeriodMap.thetaCoord_ne_zero`: `θ_t` is a theta function for `Λ_0`, nonzero
   if `ϑ` is.
+* `TauCeti.PolarizedPeriodMap.span_thetaCoord_eq_thetaSpace`: if `ϑ ≠ 0`, the `θ_t` span the theta
+  functions for `Λ_0`.
 * `TauCeti.PolarizedPeriodMap.thetaCoord_eq_self_of_mem_lagrangian`: `θ_s = ϑ` for `s ∈ Λ`.
 * `TauCeti.PolarizedPeriodMap.normalizedTranslate_thetaCoord`,
   `TauCeti.PolarizedPeriodMap.twistedTranslate_thetaCoord`: the theta law.
+* `TauCeti.PolarizedPeriodMap.exists_sq_eq_one_and_forall_thetaCoord_apply_neg`: a sign `ε` with
+  `θ_t (-z) = ε θ_{-t} (z)` for every theta function `ϑ` for `Λ_Λ`.
 
 ## References
 
@@ -83,7 +91,8 @@ Heisenberg law `N_u N_v = exp (2πi E_B (v, b u)) N_{u + v}` and the integrality
   `New.ThetaTori.PeriodMap.thetaCoord_eq_of_mem_lagrangian`,
   `New.ThetaTori.PeriodMap.thetaCoord_eq_normalizedShift`,
   `New.ThetaTori.PeriodMap.thetaShift_thetaCoord`,
-  `New.ThetaTori.PeriodMap.valuation_multiplier_mul_bicharacter_eq_one`. Here the theta
+  `New.ThetaTori.PeriodMap.valuation_multiplier_mul_bicharacter_eq_one`,
+  `New.ThetaTori.PeriodMap.exists_thetaCoord_sign_smul`. Here the theta
   coordinates are attached to any theta function `ϑ` for `Λ_0` rather than to a chosen generator
   of the line for `Λ_Λ`, and the roots of unity are stated by their orders.
 -/
@@ -261,6 +270,12 @@ theorem thetaCoord_def (ϑ : V → ℂ) (t : D.dualTorsion) :
   -- the definition of `thetaCoord`
   (rfl)
 
+/-- The theta coordinates are linear in `ϑ`: `θ_t (c ϑ) = c θ_t (ϑ)`. -/
+@[simp]
+theorem thetaCoord_smul (c : ℂ) (ϑ : V → ℂ) (t : D.dualTorsion) :
+    x.thetaCoord (c • ϑ) t = c • x.thetaCoord ϑ t := by
+  simp only [thetaCoord_def, map_smul]
+
 variable {x} {ϑ : V → ℂ}
 
 /-- **Independence of the representative**: if `ϑ` is a theta function of `(B, χ_D)` for `Λ_0`,
@@ -308,6 +323,29 @@ injective. -/
 theorem thetaCoord_ne_zero (hϑ : ϑ ≠ 0) (t : D.dualTorsion) : x.thetaCoord ϑ t ≠ 0 :=
   fun h ↦ hϑ (AppellHumbertData.normalizedTranslate_injective _ _ (h.trans (map_zero _).symm))
 
+/-- **The theta coordinates span**: if `ϑ ≠ 0` is a theta function of `(B, χ_D)` for `Λ_0`, the
+`θ_t`, `t ∈ T`, span the theta functions of `(B, χ_D)` for `Λ_0` over `ℂ`. -/
+theorem span_thetaCoord_eq_thetaSpace
+    (hϑ : ϑ ∈ (x.appellHumbertData x.periodLattice (x.latticeOver_mono bot_le)).thetaSpace)
+    (hϑ0 : ϑ ≠ 0) :
+    Submodule.span ℂ (Set.range (x.thetaCoord ϑ)) =
+      (x.appellHumbertData x.periodLattice (x.latticeOver_mono bot_le)).thetaSpace := by
+  have := x.finiteDimensional
+  have := x.discreteTopology_latticeOver bot_le
+  have := x.isZLattice_latticeOver bot_le
+  refine le_antisymm (Submodule.span_le.mpr (Set.range_subset_iff.mpr
+    (thetaCoord_mem_thetaSpace hϑ))) ((x.isPositive_appellHumbertData
+      (x.latticeOver_mono bot_le)).thetaSpace_le_of_twistedTranslate_mem hϑ hϑ0 _ fun a ha ↦ ?_)
+  -- by irreducibility it suffices that the translate of `ϑ` by `a = Q y ∈ Λ_T` is a multiple of
+  -- `θ_{[y]_g} = N_a ϑ`
+  rw [riemannForm_appellHumbertData, x.dualSubmodule_periodLattice] at ha
+  obtain ⟨y, hy, rfl⟩ := mem_latticeOver.mp ha
+  have h := thetaCoord_eq_normalizedTranslate hϑ (t := ⟨_, hy⟩) rfl
+  rw [AppellHumbertData.normalizedTranslate_apply, riemannForm_appellHumbertData] at h
+  rw [eq_inv_smul_iff₀ (Circle.coe_ne_zero _)] at h
+  rw [← h]
+  exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨_, rfl⟩)
+
 /-- If `ϑ` is a theta function of `(B, χ_D)` for `Λ_Λ`, then `θ_s = ϑ` for `s ∈ Λ`, as `a_s ∈ Λ_Λ`;
 in particular `θ_s = θ_0`. -/
 theorem thetaCoord_eq_self_of_mem_lagrangian
@@ -354,5 +392,32 @@ theorem twistedTranslate_thetaCoord
   have h := normalizedTranslate_thetaCoord hϑ hy t
   rw [AppellHumbertData.normalizedTranslate_apply, riemannForm_appellHumbertData] at h
   rw [mul_smul, ← h, smul_smul, mul_inv_cancel₀ (Circle.coe_ne_zero _), one_smul]
+
+/-! ### Symmetry -/
+
+variable (x) in
+/-- **The theta coordinates under `z ↦ -z`.** There is a sign `ε` such that the theta coordinates
+of every theta function `ϑ` of `(B, χ_D)` for `Λ_Λ` satisfy `θ_t (-z) = ε θ_{-t} (z)`. -/
+theorem exists_sq_eq_one_and_forall_thetaCoord_apply_neg :
+    ∃ ε : ℂ, ε ^ 2 = 1 ∧
+      ∀ ϑ ∈ (x.appellHumbertData (x.latticeOver D.lagrangian) le_rfl).thetaSpace,
+        ∀ (t : D.dualTorsion) (z : V), x.thetaCoord ϑ t (-z) = ε * x.thetaCoord ϑ (-t) z := by
+  have := x.finiteDimensional
+  have := x.discreteTopology_latticeOver D.lagrangian_le_dualTorsion
+  have := x.isZLattice_latticeOver D.lagrangian_le_dualTorsion
+  -- the sign of the self-dual lattice `Λ_Λ`
+  have hD := x.isPositive_appellHumbertData (le_refl (x.latticeOver D.lagrangian))
+  obtain ⟨ε, hε, h⟩ := hD.exists_sq_eq_one_and_forall_normalizedTranslate_apply_neg
+      (by rw [riemannForm_appellHumbertData, x.dualSubmodule_latticeOver_lagrangian])
+      (x.semichar_appellHumbertData_apply_sq_eq_one le_rfl)
+  refine ⟨ε, hε, fun ϑ hϑ t z ↦ ?_⟩
+  -- `θ_t = N_{a_t} ϑ` and `θ_{-t} = N_{-a_t} ϑ`, with `a_t = Q y`, and `-y` represents `-t`
+  obtain ⟨y, hy, hya⟩ := x.exists_periodPoint_eq_liftPoint t
+  rw [thetaCoord_eq_normalizedTranslate
+    (x.thetaSpace_appellHumbertData_le le_rfl (x.latticeOver_mono bot_le) hϑ) (y := -y)
+    (t := -t) (by rw [map_neg, hy, AddSubgroup.coe_neg]), map_neg, hya, thetaCoord_def,
+    x.normalizedTranslate_appellHumbertData_of_le le_rfl (x.latticeOver_mono bot_le),
+    x.normalizedTranslate_appellHumbertData_of_le le_rfl (x.latticeOver_mono bot_le)]
+  exact h ϑ hϑ _ _ z
 
 end TauCeti.PolarizedPeriodMap
