@@ -35,10 +35,10 @@ The density-restriction identity identifies the conditional density on a sub-sig
 It allows weighted integral identities to be used before any integrability or cancellation
 argument, as needed for changes of probability measure.
 Testing against conditional expectations is symmetric: `∫ E[Y | m] Z = ∫ Y E[Z | m]`
-(`TauCeti.MeasureTheory.lintegral_condLExp_mul`). Splitting a function `φ` along the first
-maximizers of `E[h | ℱ i]`, `i ∈ s`, turns `∫ φ ⨆ i ∈ s, E[h | ℱ i]` into such a pairing
-(`TauCeti.MeasureTheory.exists_sum_eq_lintegral_sum_condLExp_mul_eq`), as in duality arguments for
-maximal inequalities.
+(`TauCeti.MeasureTheory.lintegral_condLExp_mul`). Splitting a function `φ` among the
+maximizers of `E[h | ℱ i]`, `i ∈ s` (ties broken arbitrarily), turns `∫ φ ⨆ i ∈ s, E[h | ℱ i]`
+into such a pairing (`TauCeti.MeasureTheory.exists_sum_eq_lintegral_sum_condLExp_mul_eq`), as in
+duality arguments for maximal inequalities.
 
 The construction uses Mathlib's `condLExp`, `ae_eq_condLExp` and `Measure.withDensity`.
 For the classical measure-change formula, see Karatzas and Shreve,
@@ -125,10 +125,10 @@ theorem lintegral_condLExp_mul (hm : m ≤ m₀) [SigmaFinite (P.trim hm)] {Y : 
   exact lintegral_mul_condLExp hm hY (measurable_condLExp m P Z)
 
 /-- **Linearizing a maximum of conditional expectations.** For finitely many sub-σ-algebras
-`ℱ i`, `i ∈ s`, on which the measure is σ-finite, and `φ ≥ 0`, let `gᵢ` be `φ` on the set where `i`
-is the first index of `s` at which `E[h | ℱ i]` attains `M = ⨆ i ∈ s, E[h | ℱ i]`, and `0`
-elsewhere (`TauCeti.firstMaxSet`). Then `∑ᵢ gᵢ = φ` and `∫ (∑ᵢ E[gᵢ | ℱ i]) h = ∫ φ M`. The
-`ℱ i` need not be nested. -/
+`ℱ i`, `i ∈ s`, on which the measure is σ-finite, and measurable `φ ≥ 0`, there are measurable
+`gᵢ` with `∑ᵢ∈s gᵢ = φ` and `∫ (∑ᵢ E[gᵢ | ℱ i]) h = ∫ φ M`, where `M = ⨆ i ∈ s, E[h | ℱ i]`.
+The proof splits `φ` among the indices at which `E[h | ℱ i]` attains `M`, with ties broken by an
+arbitrary ranking of `s` (`TauCeti.firstMaxSet`). The `ℱ i` need not be nested. -/
 theorem exists_sum_eq_lintegral_sum_condLExp_mul_eq {ι : Type*} {ℱ : ι → MeasurableSpace Ω}
     {s : Finset ι} (hℱ : ∀ i ∈ s, ℱ i ≤ m₀) (hσ : ∀ i (hi : i ∈ s), SigmaFinite (P.trim (hℱ i hi)))
     (hs : s.Nonempty) {h : Ω → ℝ≥0∞} (hh : AEMeasurable[m₀] h P) {φ : Ω → ℝ≥0∞}

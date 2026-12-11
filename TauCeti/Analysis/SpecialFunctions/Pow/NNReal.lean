@@ -157,6 +157,8 @@ finite average (`ENNReal.ofReal_sum_range_div_rpow`).
   `m` and `p < 1`.
 * `ENNReal.rpow_mul_le_rpow_of_mul_le_mul_rpow`: `x a ≤ c a ^ θ` gives
   `x ^ (1 - θ)⁻¹ a ≤ c ^ (1 - θ)⁻¹` for a finite `a` and `θ < 1`.
+* `ENNReal.le_rpow_of_le_mul_rpow_one_sub_inv`: `m ≤ K m ^ (1 - 1/a)` gives `m ≤ K ^ a` for a
+  finite `m` and `0 < a`.
 * `ENNReal.rpow_le_of_le_rpow_mul_rpow`: `X ≤ (Z X ^ a) ^ s` gives `X ^ b ≤ Z` for a finite `X`
   when `s⁻¹ = b + a` and `b, s > 0`.
 * `ENNReal.rpow_mul_rpow_one_sub`: `x ^ p * x ^ (1 - p) = x` for `p ∈ [0, 1]`.
@@ -390,6 +392,15 @@ theorem rpow_mul_le_rpow_of_mul_le_mul_rpow {x a c : ℝ≥0∞} {θ : ℝ} (hθ
         rw [mul_rpow_of_nonneg _ _ hr.le, ← rpow_mul, mul_inv_cancel₀ (sub_pos.2 hθ1).ne',
           rpow_one]
     _ ≤ c ^ (1 - θ)⁻¹ := rpow_le_rpow h' hr.le
+
+/-- If `m ≤ K * m ^ (1 - a⁻¹)` for a finite `m` and `0 < a`, then `m ≤ K ^ a`: the factor
+`m ^ (1 - a⁻¹)` cancels and the remaining `m ^ a⁻¹ ≤ K` is raised to the power `a`. -/
+theorem le_rpow_of_le_mul_rpow_one_sub_inv {m K : ℝ≥0∞} {a : ℝ} (ha : 0 < a) (hm : m ≠ ∞)
+    (h : m ≤ K * m ^ (1 - a⁻¹)) : m ≤ K ^ a := by
+  have h' := rpow_one_sub_le_of_le_mul_rpow (by linarith [inv_pos.2 ha]) hm h
+  rw [_root_.sub_sub_cancel] at h'
+  calc m = (m ^ a⁻¹) ^ a := (rpow_inv_rpow ha.ne' m).symm
+    _ ≤ K ^ a := rpow_le_rpow h' ha.le
 
 /-- From `X ≤ (Z X^a)^s` with `X` finite and `s⁻¹ = b + a`, `b > 0`, cancelling `X^a` gives
 `X^b ≤ Z`. -/

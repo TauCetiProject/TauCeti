@@ -52,9 +52,10 @@ The proof is by duality with the dual Doob inequality in mixed norms
 `Nₖ = ⨆ᵢ E[gₖ | ℱ i]`, `N = (∑ₖ Nₖ ^ q) ^ (1 / q)` and `G = (∑ₖ gₖ ^ q) ^ (1 / q)`. If `‖G‖ₚ` is
 infinite there is nothing to prove. Otherwise scalar Doob in each coordinate makes `‖N‖ₚ` finite,
 so `N` is finite almost everywhere, and the following identities hold almost everywhere.
-Splitting a test function `φₖ` along the first times at which the maximum `Nₖ` is attained
-linearizes the maximum, and self-adjointness of `E[· | ℱ i]` moves the conditional expectations
-onto the pieces `aₖᵢ` of `φₖ`: `∫ ∑ₖ φₖ Nₖ = ∫ ∑ₖ gₖ ∑ᵢ E[aₖᵢ | ℱ i]`. This is the scalar
+Splitting a test function `φₖ` among the times at which the maximum `Nₖ` is attained (ties
+broken by an arbitrary ranking) linearizes the maximum, and self-adjointness of `E[· | ℱ i]`
+moves the conditional expectations onto the pieces `aₖᵢ` of `φₖ`:
+`∫ ∑ₖ φₖ Nₖ = ∫ ∑ₖ gₖ ∑ᵢ E[aₖᵢ | ℱ i]`. This is the scalar
 pairing `TauCeti.MeasureTheory.exists_sum_eq_lintegral_sum_condLExp_mul_eq`, built on
 `TauCeti.firstMaxSet` and used in the same way in the sharpness proof
 `TauCeti.exists_mul_eLpNorm_sum_lt_eLpNorm_sum_condLExp`, applied in each coordinate. The test
@@ -115,7 +116,7 @@ private theorem eLpNorm_sum_iSup_condLExp_rpow_rpow_inv_ne_top {t : Finset κ}
     (inv_le_one_of_one_le₀ hq)).trans_eq (Finset.sum_congr rfl fun k _ ↦ ?_)
   exact ENNReal.rpow_rpow_inv hq0.ne' _
 
-/-- Linearizing the maxima at the first times they are attained and moving the conditional
+/-- Linearizing the maxima at maximizing times (ties broken arbitrarily) and moving the conditional
 expectations onto the test functions: for measurable `ψ k` there are measurable `a k i` with
 `∑ᵢ a k i = ψ k` and `∫ ∑ₖ ψ k ⨆ᵢ E[g k | ℱ i] = ∫ ∑ₖ g k ∑ᵢ E[a k i | ℱ i]`. This is the
 scalar pairing `TauCeti.MeasureTheory.exists_sum_eq_lintegral_sum_condLExp_mul_eq` in each
@@ -307,11 +308,9 @@ private theorem lintegral_rpow_sum_iSup_condLExp_rpow_le {t : Finset κ}
     simp only [htop, ENNReal.top_rpow_of_pos (inv_pos.2 hq0), ENNReal.top_rpow_of_pos hp0,
       lt_self_iff_false] at hω
   -- Cancel the finite factor `I ^ (1 - 1 / p)`.
-  have h := ENNReal.rpow_mul_le_rpow_of_mul_le_mul_rpow (x := 1)
-    (by linarith [inv_pos.2 hp0] : 1 - p⁻¹ < 1) hI
-    ((one_mul I).trans_le (lintegral_rpow_sum_iSup_condLExp_rpow_le_mul hs hg hp hpq hfin))
-  rwa [sub_sub_cancel, inv_inv, ENNReal.one_rpow, one_mul, ENNReal.mul_rpow_of_nonneg _ _ hp0.le,
-    ENNReal.rpow_inv_rpow hp0.ne'] at h
+  refine (ENNReal.le_rpow_of_le_mul_rpow_one_sub_inv hp0 hI
+    (lintegral_rpow_sum_iSup_condLExp_rpow_le_mul hs hg hp hpq hfin)).trans_eq ?_
+  rw [ENNReal.mul_rpow_of_nonneg _ _ hp0.le, ENNReal.rpow_inv_rpow hp0.ne']
 
 /-- **Doob's inequality in mixed norms `Lᵖ(ℓ^q)` below the diagonal, over finite sets.** For
 `1 < p ≤ q < ∞` and finitely many nonnegative functions `g k`, the `Lᵖ` seminorm of the `ℓ^q` norm

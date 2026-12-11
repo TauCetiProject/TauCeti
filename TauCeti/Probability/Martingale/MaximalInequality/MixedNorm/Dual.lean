@@ -90,7 +90,7 @@ private theorem setLIntegral_mul_iSup_condLExp_indicator_rpow_le (s : Finset ι)
     simp only [ENNReal.ofReal_one, one_mul, inv_one, ENNReal.rpow_one, sub_self, zero_div,
       ENNReal.rpow_zero, mul_one]
     refine lintegral_mono fun ω ↦ mul_le_of_le_one_right zero_le (iSup₂_le fun i _ ↦ ?_)
-    rw [show (fun _ : Ω ↦ (1 : ℝ≥0∞)) = 1 from rfl, condLExp_one (ℱ.le i) μ]
+    rw [← Pi.one_def, condLExp_one (ℱ.le i) μ]
     exact le_rfl
   have hpq : r.HolderConjugate (r / (r - 1)) := (Real.holderConjugate_iff_eq_conjExponent hr1).2 rfl
   have hM : Measurable M :=
@@ -217,10 +217,8 @@ private theorem setLIntegral_sum_min_rpow_rpow_le {t : Finset κ} {s : Finset ι
             (div_nonneg (by linarith) hr0.le), ENNReal.ofReal_mul hq0.le]
           ring
   -- Cancel the finite factor `I ^ (1 - 1 / (q r))`.
-  have h := ENNReal.rpow_mul_le_rpow_of_mul_le_mul_rpow (x := 1)
-    (by linarith [inv_pos.2 hqr] : 1 - (q * r)⁻¹ < 1) hI ((one_mul I).trans_le hkey)
-  rwa [sub_sub_cancel, inv_inv, ENNReal.one_rpow, one_mul, ENNReal.mul_rpow_of_nonneg _ _ hqr.le,
-    ENNReal.rpow_inv_rpow hqr.ne'] at h
+  refine (ENNReal.le_rpow_of_le_mul_rpow_one_sub_inv hqr hI hkey).trans_eq ?_
+  rw [ENNReal.mul_rpow_of_nonneg _ _ hqr.le, ENNReal.rpow_inv_rpow hqr.ne']
 
 /-- **The dual Doob inequality in mixed norms, integrated form.** For `1 ≤ q` and `1 ≤ r` and
 nonnegative functions `g k i` indexed by finitely many coordinates `k` and times `i`,
