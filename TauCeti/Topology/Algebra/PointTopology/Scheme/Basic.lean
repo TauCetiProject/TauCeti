@@ -197,6 +197,29 @@ theorem overHomEquiv_specOverMap_comp {X : Over (Spec (.of k))} (ψ : R →ₐ[k
     rw [mapAlgHom_val, overHomEquiv_apply_val, overHomEquiv_apply_val, Over.comp_left,
       AlgebraicGeometry.specOverMap_left])
 
+/-- A point `x` with values in `R'`, as a morphism over `Spec k` from `Spec R'` whose structure
+morphism is written through `Spec R` along a homomorphism `ψ : R →ₐ[k] R'`. This is the form in
+which a point with values in `R'` is read over a point `Spec R ⟶ Spec k`, for instance in the
+definition of Lie charts (`TauCeti.GroupScheme.IsLieChart`). -/
+noncomputable def overHomOfAlgHom {X : Over (Spec (.of k))} (ψ : R →ₐ[k] R')
+    (x : Points (R := R') X.hom) :
+    Over.mk (Spec.map (CommRingCat.ofHom ψ.toRingHom) ≫ Spec.algebraMap k R) ⟶ X :=
+  Over.homMk x.val (x.property.trans (Spec.map_algHom_comp_map_algebraMap ψ).symm)
+
+/-- The underlying morphism of `overHomOfAlgHom ψ x` is that of `x`. -/
+@[simp]
+theorem overHomOfAlgHom_left {X : Over (Spec (.of k))} (ψ : R →ₐ[k] R')
+    (x : Points (R := R') X.hom) : (overHomOfAlgHom ψ x).left = x.val :=
+  (rfl)
+
+/-- The action of a morphism over `Spec k` on points is composition with it, in the form
+`overHomOfAlgHom`. -/
+theorem overHomOfAlgHom_map {X Y : Over (Spec (.of k))} (ψ : R →ₐ[k] R') (g : X ⟶ Y)
+    (x : Points (R := R') X.hom) :
+    overHomOfAlgHom ψ (map g.left (Over.w g) x) = overHomOfAlgHom ψ x ≫ g :=
+  Over.OverMorphism.ext (by
+    rw [Over.comp_left, overHomOfAlgHom_left, overHomOfAlgHom_left, map_val])
+
 end OverHom
 
 /-- The value at a point over `k` of the pull-back of a function on the base `Spec k` is its
