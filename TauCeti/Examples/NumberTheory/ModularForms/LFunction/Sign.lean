@@ -7,10 +7,14 @@ module
 
 public import TauCeti.NumberTheory.ModularForms.DedekindEta.Nebentypus
 public import TauCeti.NumberTheory.ModularForms.LFunction.Sign
+public import TauCeti.NumberTheory.ModularForms.Newforms.Newform
+import TauCeti.Examples.Analysis.Complex.ModularForms.CongruenceSubgroups.Dimension
 import TauCeti.NumberTheory.LegendreSymbol.KroneckerSymbol
 import TauCeti.NumberTheory.ModularForms.AtkinLehner.Normalizer
 import TauCeti.NumberTheory.ModularForms.DedekindEta.Basic
 import TauCeti.NumberTheory.ModularForms.Fricke.Operator
+import TauCeti.NumberTheory.ModularForms.LevelOne.Newform
+import TauCeti.NumberTheory.ModularForms.Newforms.BadPrime.AtkinLehner
 
 /-!
 # Checks for the sign of the functional equation
@@ -21,6 +25,16 @@ the normalized Fricke operator `W₁₁`, an involution in even weight. The func
 `Λ(f, k - s) = i^k ε Λ(f, s)` of an eigenform with eigenvalue `ε`
 (`TauCeti.CuspForm.frickeCompletedL_sub_eq_of_normalizedFrickeOperatorCusp_eq_smul`) then has
 sign `i² (-1) = +1`.
+
+As `S₂(11, 1) ≅ S₂(Γ₀(11))` has dimension `1`, a newform of level `11` and weight `2` with trivial
+character is a multiple of `f`. So its Fricke sign is `-1`, and its coefficient at the bad prime
+`11` is `a₁₁ = -(-1) = 1`
+(`HeckeRing.GL2.Newform.qExpansion_coeff_prime_eq_neg_atkinLehnerSign_mul`).
+
+At level one the Fricke matrix `!![0, -1; 1, 0]` is `S ∈ SL(2, ℤ)` and the normalizer is `1`, so
+the normalized Fricke operator `𝒲₁` fixes every form: `𝒲₁ Δ = Δ`. In weight `12` it squares to
+`(-1)¹² = 1`, so `𝒲₁ (𝒲₁ Δ)` is `Δ`, not `-Δ`. With Fricke eigenvalue `+1` the functional
+equation `Λ(Δ, 12 - s) = i¹² Λ(Δ, s)` has sign `i¹² · 1 = +1`.
 -/
 
 public section
@@ -109,5 +123,85 @@ example (s : ℂ) :
       CuspForm.frickeCompletedL etaEleven (Nat.toPNat 11 (NeZero.pos 11)) s := by
   simpa using CuspForm.frickeCompletedL_sub_eq_of_normalizedFrickeOperatorCusp_eq_smul etaEleven
     normalizedFrickeOperatorCusp_etaEleven s
+
+/-- `η(z)² η(11z)²` is not zero: an eta quotient does not vanish on the upper half-plane. -/
+theorem etaEleven_ne_zero : etaEleven ≠ 0 := fun h ↦
+  etaQuotient_ne_zero 11 (fun _ ↦ 2) UpperHalfPlane.I.im_pos <| by
+    simpa [etaEleven] using DFunLike.congr_fun h UpperHalfPlane.I
+
+section LevelEleven
+
+open HeckeRing.GL2
+
+/-- A newform of level `11` and weight `2` with trivial character is a multiple of
+`η(z)² η(11z)²`, as `S₂(11, 1) ≅ S₂(Γ₀(11))` has dimension `1`. So its Fricke sign is `-1`, and
+`a₁₁ = 1`. -/
+theorem qExpansion_coeff_eleven_eq_one_of_χ_eq_one (g : Newform 11 2) (hχ : g.χ = 1) :
+    (UpperHalfPlane.qExpansion 1 g.toCuspForm).coeff 11 = 1 := by
+  have hdim : Module.finrank ℂ (cuspFormCharSpace (N := 11) 2 1) = 1 := by
+    rw [(cuspFormCharSpaceOneEquiv 11 2).finrank_eq]
+    exact Examples.Dimension.finrank_cuspForm_Gamma0_eleven_two
+  obtain ⟨c, hc⟩ := (finrank_eq_one_iff_of_ne_zero'
+    (⟨etaEleven, etaEleven_mem_cuspFormCharSpace⟩ : cuspFormCharSpace (N := 11) 2 1)
+    (by simpa using etaEleven_ne_zero)).mp hdim ⟨g.toCuspForm, hχ ▸ g.mem_charSpace⟩
+  have hg : c • etaEleven = g.toCuspForm := congr_arg Subtype.val hc
+  have hW : normalizedFrickeOperatorCusp 2 g.toCuspForm = (-1 : ℂ) • g.toCuspForm := by
+    rw [← hg, map_smul, normalizedFrickeOperatorCusp_etaEleven, smul_comm]
+  have ha := g.qExpansion_coeff_prime_eq_neg_atkinLehnerSign_mul hχ Nat.prime_eleven dvd_rfl
+    (by norm_num)
+  rw [g.atkinLehnerSign_self hχ,
+    g.frickeSign_eq_of_normalizedFrickeOperatorCusp_eq_smul hχ hW] at ha
+  simpa using ha
+
+end LevelEleven
+
+section LevelOne
+
+open HeckeRing.GL2
+
+/-- At level one the normalized Fricke operator `𝒲₁` fixes every cusp form. -/
+theorem normalizedFrickeOperatorCusp_level_one {k : ℤ}
+    (f : CuspForm ((Gamma1 1).map (mapGL ℝ)) k) :
+    normalizedFrickeOperatorCusp (N := 1) k f = f := by
+  have hW : frickeGL ℝ 1 = mapGL ℝ ModularGroup.S := by
+    ext i j
+    fin_cases i <;> fin_cases j <;> simp [ModularGroup.S]
+  apply DFunLike.coe_injective
+  rw [coe_normalizedFrickeOperatorCusp, atkinLehnerNormalizer_one, one_smul, hW,
+    SlashInvariantFormClass.slash_action_eq _ _ (Subgroup.mem_map_of_mem _ ((Gamma1_mem 1 _).mpr
+      ⟨Subsingleton.elim _ _, Subsingleton.elim _ _, Subsingleton.elim _ _⟩))]
+
+/-- At full level one `𝒲₁ Δ = Δ`. In weight `12`, `𝒲₁` is an involution, so `𝒲₁ (𝒲₁ Δ) ≠ -Δ`. -/
+example : normalizedFrickeOperatorCusp (N := 1) 12 discriminantNewform.toCuspForm =
+      discriminantNewform.toCuspForm ∧
+    Function.Involutive (normalizedFrickeOperatorCusp (N := 1) 12) ∧
+    normalizedFrickeOperatorCusp (N := 1) 12
+      (normalizedFrickeOperatorCusp (N := 1) 12 discriminantNewform.toCuspForm) ≠
+        -discriminantNewform.toCuspForm := by
+  have hinv := normalizedFrickeOperatorCusp_involutive (N := 1) (k := 12) (by decide)
+  refine ⟨normalizedFrickeOperatorCusp_level_one _, hinv, ?_⟩
+  rw [hinv]
+  intro h
+  have h₁ := discriminantNewform.qExpansion_coeff_one
+  have h₂ : (UpperHalfPlane.qExpansion 1 ⇑(-discriminantNewform.toCuspForm)).coeff 1 = -1 := by
+    rw [FunLike.coe_neg, ModularForm.qExpansion_neg one_pos (one_mem_strictPeriods_Gamma1_map 1),
+      map_neg, h₁]
+  rw [← h, h₁] at h₂
+  norm_num at h₂
+
+/-- For `Δ`, weight `12` and Fricke eigenvalue `+1` give the sign `i¹² · 1 = +1`:
+`Λ(Δ, 12 - s) = Λ(Δ, s)`. -/
+example (s : ℂ) :
+    CuspForm.frickeCompletedL discriminantNewform.toCuspForm (Nat.toPNat 1 (NeZero.pos 1))
+        (12 - s) =
+      CuspForm.frickeCompletedL discriminantNewform.toCuspForm (Nat.toPNat 1 (NeZero.pos 1)) s := by
+  have h := CuspForm.frickeCompletedL_sub_eq_of_normalizedFrickeOperatorCusp_eq_smul
+    discriminantNewform.toCuspForm (ε := 1)
+    (by rw [one_smul, normalizedFrickeOperatorCusp_level_one]) s
+  have hI : I ^ (12 : ℤ) = 1 := by
+    rw [show (12 : ℤ) = ((4 * 3 : ℕ) : ℤ) by norm_num, zpow_natCast, pow_mul, I_pow_four, one_pow]
+  simpa [hI] using h
+
+end LevelOne
 
 end TauCeti.Examples.FrickeSign
