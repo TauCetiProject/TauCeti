@@ -13,7 +13,9 @@ public import Mathlib.LinearAlgebra.Matrix.PosDef
 
 Mathlib's `Matrix.PosDef.star_dotProduct_mulVec_mul_le` is the Cauchy-Schwarz inequality
 `star (x* A y) * (x* A y) ≤ (x* A x) * (y* A y)` for a positive definite matrix `A`. This file
-proves that the inequality is strict when `x` and `y` are linearly independent.
+proves that the inequality is strict when `x` and `y` are linearly independent. The proof is the
+proof of the Mathlib lemma, with strict positivity of the quadratic form at the vector
+`(y* A y) • x - star (x* A y) • y`, which is not zero by the linear independence.
 
 ## Main statements
 
