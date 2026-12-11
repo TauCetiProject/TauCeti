@@ -25,16 +25,14 @@ measurable set `Z` and reals `ε`, `L`, it follows that `(ε * L)⁺ * μ Z` is 
 the positive part of `ε * L * μ.rnDeriv ν`
 (`MeasureTheory.Measure.toENNReal_mul_measure_eq_setLIntegral_ofReal_mul_rnDeriv`).
 
+For an integrable vector-valued observable, weighting by the real derivative recovers the
+target integral minus its singular contribution.
+
 For a vector field `η` of norm one `μ`-almost everywhere and σ-finite `μ`, the first fact gives
 `‖(dμ/dν).toReal • η‖ₑ = dμ/dν` `ν`-almost everywhere
 (`MeasureTheory.Measure.ae_enorm_toReal_rnDeriv_smul_eq_rnDeriv`), so the Lebesgue decomposition
 reads `μ = ‖(dμ/dν).toReal • η‖ₑ ν + μ.singularPart ν`
 (`MeasureTheory.Measure.withDensity_enorm_toReal_rnDeriv_smul_add_singularPart`).
-
-Integrating a function weighted by the real Radon–Nikodym derivative against the proposal
-recovers its target integral minus its integral on the singular part. If the proposal dominates
-the target weighted by the norm of the function, the function vanishes almost everywhere on
-the singular part and the weighted integral recovers the full target integral.
 
 The Radon–Nikodym derivative `μ.rnDeriv ν` is a fixed representative of an almost-everywhere
 defined density, so in general its value at a single point carries no information. At a point
@@ -238,35 +236,5 @@ theorem integral_rnDeriv_smul_eq_sub_integral_singularPart {p q : Measure α}
   apply eq_sub_of_add_eq
   rw [← integral_add_measure (hf.mono_measure (withDensity_rnDeriv_le p q))
     (hf.mono_measure (singularPart_le p q)), rnDeriv_add_singularPart]
-
-omit [NormedSpace ℝ E] in
-/-- Domination of the norm-weighted measure forces the observable to vanish on the singular part. -/
-theorem ae_eq_zero_singularPart_of_withDensity_enorm_absolutelyContinuous {p q : Measure α}
-    [p.HaveLebesgueDecomposition q]
-    {f : α → E} (hf : AEStronglyMeasurable f p) (hs : p.withDensity (fun x ↦ ‖f x‖ₑ) ≪ q) :
-    f =ᵐ[p.singularPart q] 0 := by
-  let d := fun x ↦ ‖f x‖ₑ
-  have hle : (p.singularPart q).withDensity d ≤ p.withDensity d := by
-    conv_rhs => rw [← rnDeriv_add_singularPart p q, withDensity_add_measure]
-    exact fun _ ↦ le_add_self
-  have hz := eq_zero_of_absolutelyContinuous_of_mutuallySingular (hle.absolutelyContinuous.trans hs)
-    (mutuallySingular_singularPart p q).withDensity
-  have hm := (hf.mono_measure (singularPart_le p q)).eNorm
-  filter_upwards [(withDensity_eq_zero_iff hm).1 hz] with x hx
-  simpa [d] using hx
-
-/-- Derivative weights recover the integral when the observable vanishes on the singular part. -/
-theorem integral_rnDeriv_smul_eq_integral_of_ae_zero_singularPart {p q : Measure α}
-    [SigmaFinite p] [p.HaveLebesgueDecomposition q] {f : α → E} (hz : f =ᵐ[p.singularPart q] 0)
-    (hg : Integrable (fun x ↦ (p.rnDeriv q x).toReal • f x) q) :
-    (∫ x, (p.rnDeriv q x).toReal • f x ∂q) = ∫ x, f x ∂p := by
-  have ha := (integrable_withDensity_iff_integrable_smul'
-    (measurable_rnDeriv p q) (rnDeriv_lt_top p q)).2 hg
-  have hb : Integrable f (p.singularPart q) := (integrable_zero _ _ _).congr hz.symm
-  have hf : Integrable f p := by
-    conv_rhs => rw [← rnDeriv_add_singularPart p q]
-    exact ha.add_measure hb
-  rw [integral_rnDeriv_smul_eq_sub_integral_singularPart hf, integral_congr_ae hz]
-  simp
 
 end MeasureTheory.Measure

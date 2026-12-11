@@ -9,17 +9,16 @@ public import TauCeti.Probability.ImportanceSampling.Estimator
 import Mathlib.Tactic.NormNum
 
 /-!
-# Importance sampling with singular and identical proposals
+# Importance sampling with a singular proposal
 
 A point-mass proposal cannot sample the other atom of a uniform target. The estimate for the
 constant one misses half of its target integral, whereas the same sample is exact for the
-indicator of the observed atom. Taking the target itself as proposal gives the ordinary Monte
-Carlo variance `variance f q / n`.
+indicator of the observed atom. For a pair of atom indicators the estimate is the vector (1/2, 0).
 -/
 
 public section
 
-open MeasureTheory Measure ProbabilityTheory TauCeti.Probability
+open MeasureTheory Measure ProbabilityTheory TauCeti
 open scoped ENNReal Function
 
 namespace TauCeti.Examples
@@ -52,7 +51,7 @@ theorem isEstimator_two_atom_singular (n : ℕ) (hn : n ≠ 0) :
     rw [isEstimator_def]
     have hw : isWeight p (dirac false) false = 1 / 2 := by
       simpa only [isWeight_def, p, target] using weight_false
-    simp only [X, smul_eq_mul, hw, hg]
+    simp only [X, hw, hg, one_mul]
     simp [hn, field]
   refine ⟨h _ rfl, ?_, h f rfl, ?_⟩
   · rw [integral_smul_measure, integral_add_measure (integrable_dirac (by simp))
@@ -62,19 +61,15 @@ theorem isEstimator_two_atom_singular (n : ℕ) (hn : n ≠ 0) :
       (integrable_dirac (by simp))]
     norm_num [f]
 
--- Using the target itself as proposal recovers the usual variance of a sample mean at every size.
-example {α Ω : Type*} [MeasurableSpace α] [MeasurableSpace Ω] {q : Measure α}
-    [IsProbabilityMeasure q] {P : Measure Ω} [IsProbabilityMeasure P] {X : ℕ → Ω → α}
-    (hX : ∀ i, HasLaw (X i) q P) (hind : Pairwise ((· ⟂ᵢ[P] ·) on X))
-    {f : α → ℝ} (hf : MemLp f 2 q) (n : ℕ) :
-    variance (isEstimator q q f X n) P = variance f q / n := by
-  have he (g : α → ℝ) : (fun x ↦ g x * isWeight q q x) =ᵐ[q] g := by
-    filter_upwards [rnDeriv_self q] with x hx
-    simp [isWeight_def, show q.rnDeriv q x = 1 from hx]
-  rw [variance_isEstimator n (fun i _ ↦ hX i) (fun _ _ _ _ hij ↦ hind hij)
-    hf.aestronglyMeasurable (withDensity_absolutelyContinuous _ _)
-    ((memLp_congr_ae (he f)).2 hf), variance_eq_sub hf]
-  rw [integral_congr_ae (he (fun x ↦ f x ^ 2))]
-  simp only [Pi.pow_apply]
+/-- The two coordinates of the observation are unit indicators of the two atoms. The proposal
+sees only the first coordinate, so averaging any positive number of draws gives (1/2, 0). -/
+theorem vectorIsEstimator_two_atom_singular (n : ℕ) (hn : n ≠ 0) :
+    let p : Measure Bool := (2 : ℝ≥0∞)⁻¹ • (dirac false + dirac true)
+    let f := fun b : Bool ↦ if b then ((0, 1) : ℝ × ℝ) else (1, 0)
+    vectorIsEstimator p (dirac false) f (fun _ (_ : Unit) ↦ false) n () = (1 / 2, 0) := by
+  intro p f
+  change vectorIsEstimator target (dirac false) f _ n () = _
+  simp [vectorIsEstimator_def, f, isWeight_def, weight_false, hn, ← Nat.cast_smul_eq_nsmul ℝ,
+    Prod.smul_mk, smul_eq_mul, field]
 
 end TauCeti.Examples
