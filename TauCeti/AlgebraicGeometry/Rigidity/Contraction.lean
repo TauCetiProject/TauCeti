@@ -5,12 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.AlgebraicGeometry.Morphisms.QuasiFinite
+public import Mathlib.AlgebraicGeometry.Fiber
 public import TauCeti.AlgebraicGeometry.Morphisms.Contraction
 import TauCeti.AlgebraicGeometry.Curves.Lift
-import TauCeti.AlgebraicGeometry.Fibers.Composition
+import TauCeti.AlgebraicGeometry.Fibers.MorphismProperties
 import TauCeti.AlgebraicGeometry.Morphisms.Finite.ContractedCurve
-import TauCeti.AlgebraicGeometry.Scheme.ClosedPoint
+import TauCeti.AlgebraicGeometry.Morphisms.Proper
 
 /-!
 # Rigidity of contractions
@@ -67,26 +67,6 @@ namespace AlgebraicGeometry
 
 variable {X Y Z S : Scheme.{u}}
 
-namespace Scheme.Hom
-
-/-- For `p : Y ⟶ S` locally of finite type, `q : Z ⟶ S` and a closed point `y` of `Y`, the
-fibre over `y` of the projection `Y ×_S Z ⟶ Y` is locally quasi-finite over `Z`. It is the base
-change along `q` of `Spec κ(y) ⟶ S`, which is locally quasi-finite since `κ(y)` is finite over
-the residue field of `p y`. -/
-theorem locallyQuasiFinite_fiberι_comp_pullbackSnd (p : Y ⟶ S) (q : Z ⟶ S)
-    [LocallyOfFiniteType p] {y : Y} (hy : IsClosed ({y} : Set Y)) :
-    LocallyQuasiFinite ((pullback.fst p q).fiberι y ≫ pullback.snd p q) := by
-  have : IsFinite (Spec.map (p.residueFieldMap y)) :=
-    (IsFinite.SpecMap_iff _).mpr (p.finite_residueFieldMap_of_isClosed hy)
-  have : LocallyQuasiFinite (Y.fromSpecResidueField y ≫ p) := by
-    rw [← p.SpecMap_residueFieldMap_fromSpecResidueField y]
-    infer_instance
-  exact MorphismProperty.of_isPullback
-    ((IsPullback.of_hasPullback (pullback.fst p q) (Y.fromSpecResidueField y)).paste_horiz
-      (IsPullback.of_hasPullback p q).flip).flip this
-
-end Scheme.Hom
-
 /-- A nontrivial irreducible scheme embedded in the fibre of `Y ×_S Z ⟶ Y` over a closed point is
 not mapped to a single point of `Z`. -/
 private theorem not_subsingleton_range_comp_snd {p : Y ⟶ S} {q : Z ⟶ S} [LocallyOfFiniteType p]
@@ -107,33 +87,7 @@ private theorem not_subsingleton_range_comp_snd {p : Y ⟶ S} {q : Z ⟶ S} [Loc
   obtain ⟨a, b, hab⟩ := exists_pair_ne C
   exact hab (he (hrange ⟨a, rfl⟩ ⟨b, rfl⟩))
 
-/-- Over a field `k`, a proper surjection `a` onto a scheme containing a proper integral curve
-`C` lifts `C`: some integral curve in the source of `a` maps onto `C`. -/
-private theorem exists_curve_lift {k : Type u} [Field k] {F F' C : Scheme.{u}}
-    [F.Over (Spec (.of k))] (a : F' ⟶ F) [IsProper a] [Surjective a] (c : C ⟶ F)
-    [IsClosedImmersion c] [IsIntegral C] [IsProper (c ≫ F ↘ Spec (.of k))]
-    (hdim : topologicalKrullDim C = 1) :
-    ∃ (C' : Scheme.{u}) (i : C' ⟶ F') (w : C' ⟶ C), IsClosedImmersion i ∧ IsIntegral C' ∧
-      topologicalKrullDim C' = 1 ∧ Surjective w ∧ i ≫ a = w ≫ c := by
-  let : C.Over (Spec (.of k)) := ⟨c ≫ F ↘ Spec (.of k)⟩
-  have : C.IsCurveOver k := Scheme.isCurveOver_iff.mpr ⟨inferInstance, ‹_›, hdim⟩
-  let : (pullback a c).Over (Spec (.of k)) := ⟨pullback.snd a c ≫ C ↘ Spec (.of k)⟩
-  have : (pullback.snd a c).IsOver (Spec (.of k)) := ⟨rfl⟩
-  obtain ⟨I, hI, hIdom⟩ := Scheme.Hom.exists_isCurveOver_subscheme_of_surjective (k := k)
-    (pullback.snd a c)
-  have : IsDominant (I.subschemeι ≫ pullback.snd a c) := hIdom
-  exact ⟨I.subscheme, I.subschemeι ≫ pullback.fst a c, I.subschemeι ≫ pullback.snd a c,
-    inferInstance, inferInstance, hI.topologicalKrullDim_eq_one, inferInstance,
-    by simp [pullback.condition]⟩
-
 variable (f : X ⟶ Y) (p : Y ⟶ S) (q : Z ⟶ S) (g : X ⟶ Z)
-
-/-- The graph morphism `(f, g) : X ⟶ Y ×_S Z` is proper when `f` is proper and `Z` is separated
-over `S`. -/
-private theorem isProper_pullbackLift [IsProper f] [IsSeparated q] (hg : f ≫ p = g ≫ q) :
-    IsProper (pullback.lift f g hg) := by
-  have : IsProper (pullback.lift f g hg ≫ pullback.fst p q) := by simpa
-  exact .of_comp _ (pullback.fst p q)
 
 /-- The projection to `Y` of the scheme-theoretic image of `(f, g) : X ⟶ Y ×_S Z` is finite when
 `g` contracts the curves in the fibres of `f` over closed points. -/
@@ -147,7 +101,7 @@ private theorem isFinite_imageι_lift_comp_fst [IsProper f] [LocallyOfFiniteType
   set π := φ.imageι ≫ pullback.fst p q
   have hφ : φ.toImage ≫ π = f := by simp [π, φ]
   rw [← hφ] at H
-  have := isProper_pullbackLift f p q g hg
+  have := IsProper.pullback_lift hg
   have : IsProper φ.toImage := by
     have : IsProper (φ.toImage ≫ φ.imageι) := by simpa
     exact .of_comp φ.toImage φ.imageι
@@ -155,7 +109,6 @@ private theorem isFinite_imageι_lift_comp_fst [IsProper f] [LocallyOfFiniteType
   -- An infinite fibre of `π` over a closed point `y` contains a curve `C`.
   obtain ⟨y, hy, C, c, hc, hC, hdim⟩ := π.exists_curve_in_fiber_of_not_isFinite hfin
   let := π.fiberOverSpecResidueField y
-  have : IsProper (π.fiberToSpecResidueField y) := inferInstanceAs (IsProper (pullback.snd _ _))
   have : IsProper (c ≫ π.fiber y ↘ Spec (.of (Y.residueField y))) :=
     inferInstanceAs (IsProper (c ≫ π.fiberToSpecResidueField y))
   -- Some curve `C'` of the fibre `X_y` maps onto `C`; by hypothesis `g` contracts it.
@@ -164,7 +117,8 @@ private theorem isFinite_imageι_lift_comp_fst [IsProper f] [LocallyOfFiniteType
     (φ.toImage.isPullback_fiberCompMap π y).flip inferInstance
   have : Surjective a := MorphismProperty.of_isPullback
     (φ.toImage.isPullback_fiberCompMap π y).flip inferInstance
-  obtain ⟨C', i, w, hi, hC', hdim', hw, hiw⟩ := exists_curve_lift (k := Y.residueField y) a c hdim
+  obtain ⟨C', i, w, hi, hC', hdim', hw, hiw⟩ :=
+    a.exists_curve_lift_of_surjective (k := Y.residueField y) c hdim
   have hsub := H y hy C' i hi hC' hdim'
   -- So `C` maps to a single point of `Z`, although it lies in a fibre of `Y ×_S Z ⟶ Y`.
   have : IsClosedImmersion (φ.imageι.fiberCompMap (pullback.fst p q) y) :=
@@ -179,16 +133,15 @@ private theorem isFinite_imageι_lift_comp_fst [IsProper f] [LocallyOfFiniteType
       (pullback.fst p q).fiberι y ≫ pullback.snd p q = i ≫ (φ.toImage ≫ π).fiberι y ≫ g := by
     simp only [π, a, Category.assoc, Scheme.Hom.fiberCompMap_fiberι_assoc] at hiw ⊢
     rw [reassoc_of% hiw.symm, Scheme.Hom.fiberCompMap_fiberι_assoc, hg']
-  rwa [← hcomp, Scheme.Hom.comp_base, TopCat.coe_comp, Set.range_comp,
-    hw.surj.range_eq, Set.image_univ] at hsub
+  rw [← hcomp] at hsub
+  simpa [Set.range_comp, hw.surj.range_eq] using hsub
 
 namespace Scheme.Hom
 
 /-- **Rigidity of contractions.** Let `f : X ⟶ Y` be a contraction and `g : X ⟶ Z` a morphism,
 both over a base `S`, with `Y` quasi-compact and locally of finite type over `S` and `Z` proper
 over `S`. If `g` maps every integral curve contained in a fibre of `f` over a closed point of `Y`
-to a single point of `Z`, then `g` factors uniquely through `f`. The factorization lies over `S`,
-since `f` is an epimorphism. -/
+to a single point of `Z`, then `g` factors uniquely through `f`. -/
 theorem existsUnique_comp_eq_of_isContraction [IsContraction f] [LocallyOfFiniteType p]
     [IsProper q] [CompactSpace Y] (hg : f ≫ p = g ≫ q)
     (H : ∀ y : Y, IsClosed ({y} : Set Y) → ∀ (C : Scheme.{u}) (i : C ⟶ f.fiber y),
@@ -199,7 +152,7 @@ theorem existsUnique_comp_eq_of_isContraction [IsContraction f] [LocallyOfFinite
   set π := φ.imageι ≫ pullback.fst p q
   have hφ : φ.toImage ≫ π = f := by simp [π, φ]
   have : IsFinite π := isFinite_imageι_lift_comp_fst f p q g hg H
-  have := isProper_pullbackLift f p q g hg
+  have := IsProper.pullback_lift hg
   -- `X ⟶ Γ` is injective on sections, and `X ⟶ Γ ⟶ Y` is the contraction `f`, so `π` is a
   -- contraction.
   have hinj (V : φ.image.Opens) : Function.Injective (φ.toImage.app V) :=

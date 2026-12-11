@@ -11,6 +11,7 @@ public import Mathlib.AlgebraicGeometry.Morphisms.QuasiFinite
 public import TauCeti.AlgebraicGeometry.Fibers.Composition
 import Mathlib.AlgebraicGeometry.ZariskisMainTheorem
 import TauCeti.AlgebraicGeometry.Morphisms.FormallyUnramified
+import TauCeti.AlgebraicGeometry.Scheme.ClosedPoint
 import TauCeti.CategoryTheory.Comma.Over
 
 /-!
@@ -23,6 +24,12 @@ detected on the fibres over `Y` is detected by the maps `fₛ`. In particular, t
 detect surjectivity, local quasi-finiteness and, for proper `f`, finiteness. For `f` locally of
 finite type they detect formal unramifiedness, and for flat `f` locally of finite presentation
 they detect étaleness. For finite flat `f`, they also determine its rank at every point of `Y`.
+
+For `p : Y ⟶ S` locally of finite type and a closed point `y` of `Y`, the map `Spec κ(y) ⟶ S` is
+locally quasi-finite
+(`AlgebraicGeometry.Scheme.Hom.locallyQuasiFinite_fromSpecResidueField_comp_of_isClosed`), so the
+fibre over `y` of a base change `Y ×_S Z ⟶ Y` is locally quasi-finite over `Z`
+(`AlgebraicGeometry.Scheme.Hom.locallyQuasiFinite_fiberι_comp_pullbackSnd`).
 
 ## References
 
@@ -128,3 +135,32 @@ theorem etale_left_iff_forall_pullback_fromSpecResidueField (f : X ⟶ Y) [Flat 
   exact Etale.of_formallyUnramified_of_flat f.left
 
 end CategoryTheory.Over.Hom
+
+namespace AlgebraicGeometry.Scheme.Hom
+
+variable {Y Z S : Scheme.{u}}
+
+/-- For `p : Y ⟶ S` locally of finite type and a closed point `y` of `Y`, the composite
+`Spec κ(y) ⟶ Y ⟶ S` is locally quasi-finite, since `κ(y)` is finite over the residue field of
+`p y`. -/
+theorem locallyQuasiFinite_fromSpecResidueField_comp_of_isClosed (p : Y ⟶ S)
+    [LocallyOfFiniteType p] {y : Y} (hy : IsClosed ({y} : Set Y)) :
+    LocallyQuasiFinite (Y.fromSpecResidueField y ≫ p) := by
+  have : IsFinite (Spec.map (p.residueFieldMap y)) :=
+    (IsFinite.SpecMap_iff _).mpr (p.finite_residueFieldMap_of_isClosed hy)
+  rw [← p.SpecMap_residueFieldMap_fromSpecResidueField y]
+  infer_instance
+
+/-- For `p : Y ⟶ S` locally of finite type, `q : Z ⟶ S` and a closed point `y` of `Y`, the
+fibre over `y` of the projection `Y ×_S Z ⟶ Y` is locally quasi-finite over `Z`. It is the base
+change along `q` of `Spec κ(y) ⟶ S`, which is locally quasi-finite since `κ(y)` is finite over
+the residue field of `p y`. -/
+theorem locallyQuasiFinite_fiberι_comp_pullbackSnd (p : Y ⟶ S) (q : Z ⟶ S)
+    [LocallyOfFiniteType p] {y : Y} (hy : IsClosed ({y} : Set Y)) :
+    LocallyQuasiFinite ((pullback.fst p q).fiberι y ≫ pullback.snd p q) := by
+  have := p.locallyQuasiFinite_fromSpecResidueField_comp_of_isClosed hy
+  exact MorphismProperty.of_isPullback
+    ((IsPullback.of_hasPullback (pullback.fst p q) (Y.fromSpecResidueField y)).paste_horiz
+      (IsPullback.of_hasPullback p q).flip).flip this
+
+end AlgebraicGeometry.Scheme.Hom
