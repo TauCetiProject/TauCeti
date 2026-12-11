@@ -90,7 +90,7 @@ restricted structure. -/
 def comapHom : X.comapOfIsOpenImmersion f ⟶ X :=
   Hom.mkOfApp f fun U ↦ by
     let V := f ⁻¹ᵁ U
-    let i : (f ''ᵁ V) ⟶ U := homOfLE (Set.image_preimage_subset _ _)
+    let i : (f ''ᵁ V) ⟶ U := homOfLE (f.image_preimage_le U)
     have h : X.scheme.presheaf.map i.op ≫ (f.appIso V).hom = f.app U :=
       (Iso.eq_comp_inv _).mp (f.app_appIso_inv U).symm
     rw [← h, CommRingCat.hom_comp]
@@ -110,8 +110,7 @@ def comapLift {Y : DividedPowerScheme.{u}} (g : Y ⟶ X) (l : Y.scheme ⟶ T)
     (hl : l ≫ f = g.hom) : Y ⟶ X.comapOfIsOpenImmersion f :=
   Hom.mkOfApp l fun U ↦ by
     have hle : l ⁻¹ᵁ U ≤ (l ≫ f) ⁻¹ᵁ (f ''ᵁ U) := by
-      intro x hx
-      exact ⟨l x, hx, rfl⟩
+      rw [Scheme.Hom.comp_preimage, f.preimage_image_eq U]
     have he : (f.appIso U).hom ≫ l.app U =
         g.hom.appLE (f ''ᵁ U) (l ⁻¹ᵁ U) (hl ▸ hle) := by
       rw [f.appIso_hom', l.app_eq_appLE, Scheme.Hom.appLE_comp_appLE]

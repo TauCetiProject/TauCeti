@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.DividedPowers.DPMorphism
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Module
 public import TauCeti.AlgebraicGeometry.Morphisms.Thickening
+public import TauCeti.RingTheory.DividedPowers.DPMorphism
 import TauCeti.RingTheory.DividedPowers.Extension
 
 /-!
@@ -181,8 +181,9 @@ theorem dpow_mk'_basicOpen (X : DividedPowerScheme.{u}) {U : X.scheme.Opens}
   let := hU.isLocalization_basicOpen f
   let V := X.scheme.basicOpen f
   let i : V ⟶ U := homOfLE (X.scheme.basicOpen_le f)
-  -- The algebra map into the basic-open sections is restriction along `i`.
-  have hmap : algebraMap Γ(X.scheme, U) Γ(X.scheme, V) = (X.scheme.presheaf.map i.op).hom := rfl
+  -- `Scheme.algebra_section_section_basicOpen` uses `RingHom.toAlgebra` on this restriction.
+  have hmap : algebraMap Γ(X.scheme, U) Γ(X.scheme, V) = (X.scheme.presheaf.map i.op).hom :=
+    RingHom.algebraMap_toAlgebra _
   exact DividedPowers.IsDPMorphism.dpow_mk' (hmap.symm ▸ X.isDPMorphism_res i) n hx s
 
 /-- Divided power schemes are determined by their ambient scheme, ideal sheaf, and divided
@@ -273,21 +274,18 @@ theorem isDPThickening_iff (X : DividedPowerScheme.{u}) :
   rw [AlgebraicGeometry.isThickening_iff_ker_le_nilradical, ker_subschemeι]
 
 /-- Equip ordinary schemes with the zero divided power ideal. -/
-@[expose, implicit_reducible] def trivial : Scheme.{u} ⥤ DividedPowerScheme.{u} :=
-  have isDPMorphism {T T' : Scheme.{u}} {U : T.Opens} {V : T'.Opens}
-      {hU : DividedPowers ((⊥ : T.IdealSheafData).sections U)}
-      {hV : DividedPowers ((⊥ : T'.IdealSheafData).sections V)}
-      (f : Γ(T, U) →+* Γ(T', V)) : DividedPowers.IsDPMorphism hU hV f := by
-    apply DividedPowers.IsDPMorphism.on_span (S := ∅) <;> simp [sections_bot]
-  { obj T :=
-      { scheme := T
-        ideal := ⊥
-        dividedPowers U := DividedPowers.ofRingEquiv (e := RingEquiv.refl _)
-          (by rw [Ideal.map_bot, sections_bot]) (dividedPowersBot Γ(T, U))
-        isDPMorphism_res i := isDPMorphism (T.presheaf.map i.op).hom }
-    map f := Hom.mkOfApp f fun U ↦ isDPMorphism (f.app U).hom
-    map_id _ := Hom.ext (by simp only [Hom.mkOfApp_hom, Hom.id_hom])
-    map_comp _ _ := Hom.ext (by simp only [Hom.mkOfApp_hom, Hom.comp_hom]) }
+@[expose, implicit_reducible] def trivial : Scheme.{u} ⥤ DividedPowerScheme.{u} where
+  obj T :=
+    { scheme := T
+      ideal := ⊥
+      dividedPowers U := DividedPowers.ofRingEquiv (e := RingEquiv.refl _)
+        (by rw [Ideal.map_bot, sections_bot]) (dividedPowersBot Γ(T, U))
+      isDPMorphism_res _ := DividedPowers.IsDPMorphism.of_le_ker (by
+        simp only [sections_bot, bot_le]) }
+  map f := Hom.mkOfApp f fun _ ↦ DividedPowers.IsDPMorphism.of_le_ker (by
+    simp only [sections_bot, bot_le])
+  map_id _ := Hom.ext (by simp only [Hom.mkOfApp_hom, Hom.id_hom])
+  map_comp _ _ := Hom.ext (by simp only [Hom.mkOfApp_hom, Hom.comp_hom])
 
 /-- The ambient scheme of a trivial divided power scheme is the original scheme. -/
 @[simp]
@@ -307,12 +305,8 @@ target ideal on sections. -/
 def Hom.fromTrivial {T : Scheme.{u}} (f : T ⟶ X.scheme)
     (hf : ∀ (U : X.scheme.Opens) (x : Γ(X.scheme, U)), x ∈ X.ideal.sections U →
       f.app U x = 0) : trivial.obj T ⟶ X :=
-  Hom.mkOfApp f fun U ↦ by
-    refine (DividedPowers.isDPMorphism_iff _ _ _).mpr ⟨?_, fun n hn x hx ↦ ?_⟩
-    · refine Ideal.map_le_iff_le_comap.mpr fun x hx ↦ ?_
-      exact (sections_bot (f ⁻¹ᵁ U)).symm ▸ (Ideal.mem_bot.mpr (hf U x hx))
-    · rw [hf U x hx, DividedPowers.dpow_eval_zero _ hn]
-      exact (hf U _ ((X.dividedPowers U).dpow_mem hn hx)).symm
+  Hom.mkOfApp f fun U ↦
+    DividedPowers.IsDPMorphism.of_le_ker fun x hx ↦ RingHom.mem_ker.mpr (hf U x hx)
 
 /-- The morphism from a zero-ideal scheme has the specified ambient map. -/
 @[simp]
