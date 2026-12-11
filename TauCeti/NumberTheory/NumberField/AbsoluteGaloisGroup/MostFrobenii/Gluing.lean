@@ -94,24 +94,19 @@ theorem exists_conj_on_inf_of_mostFrobenii_approx {K n : Type*} [Field K]
       ρ₀ (Subgroup.inclusion inf_le_left g) = Q * ρ₁ (Subgroup.inclusion inf_le_right g) * Q⁻¹ := by
   let ι₀ : ↥(N₀ ⊓ N₁) →* N₀ := Subgroup.inclusion inf_le_left
   let ι₁ : ↥(N₀ ⊓ N₁) →* N₁ := Subgroup.inclusion inf_le_right
+  have : ((N₀ ⊓ N₁).subgroupOf N₀).Normal := Subgroup.normal_subgroupOf
+  have : ((N₀ ⊓ N₁).subgroupOf N₁).Normal := Subgroup.normal_subgroupOf
   have h_ss₀ : (Representation.ofGL (ρ₀.comp ι₀)).IsSemisimpleRepresentation := by
-    have heq : Representation.ofGL (ρ₀.comp ι₀) = (Representation.ofGL ρ₀).comp ι₀ := by
-      ext g; simp [Representation.ofGL_apply]
-    rw [heq]
-    exact Representation.isSemisimpleRepresentation_comp_inclusion inf_le_left
-      (Representation.ofGL ρ₀)
+    rw [Representation.ofGL_comp]
+    exact Representation.isSemisimpleRepresentation_comp_inclusion inf_le_left _
   have h_ss₁ : (Representation.ofGL (ρ₁.comp ι₁)).IsSemisimpleRepresentation := by
-    have heq : Representation.ofGL (ρ₁.comp ι₁) = (Representation.ofGL ρ₁).comp ι₁ := by
-      ext g; simp [Representation.ofGL_apply]
-    rw [heq]
-    exact Representation.isSemisimpleRepresentation_comp_inclusion inf_le_right
-      (Representation.ofGL ρ₁)
+    rw [Representation.ofGL_comp]
+    exact Representation.isSemisimpleRepresentation_comp_inclusion inf_le_right _
   have h_cp (g : ↥(N₀ ⊓ N₁)) :
       (Representation.ofGL (ρ₀.comp ι₀) g).charpoly =
         (Representation.ofGL (ρ₁.comp ι₁) g).charpoly := by
-    rw [Representation.ofGL_apply, Representation.ofGL_apply, MonoidHom.comp_apply,
-      MonoidHom.comp_apply, Matrix.toLin'_apply', Matrix.toLin'_apply',
-      Matrix.charpoly_mulVecLin, Matrix.charpoly_mulVecLin]
+    simp only [Representation.ofGL_apply, MonoidHom.comp_apply, Matrix.toLin'_apply',
+      Matrix.charpoly_mulVecLin]
     exact charpoly_eq_of_mostFrobeniiAt_approx
       (fun s hs ↦ hN₀.isOpenMap_subtypeVal.image_mem_nhds hs)
       (fun s hs ↦ hN₁.isOpenMap_subtypeVal.image_mem_nhds hs)
@@ -236,9 +231,7 @@ theorem exists_glued_of_open_subgroups {K n ι : Type*} [Field K]
       h_sup fun k hk ↦ by
         simp [Representation.ofGL_apply, MonoidHom.mem_ker.mp (hR_ker hk),
           Module.End.one_eq_id]).mpr ?_
-    have heq : (Representation.ofGL R).comp N₀.subtype = Representation.ofGL ρ₀ := by
-      ext g; simp [Representation.ofGL_apply, ← DFunLike.congr_fun hR_comp g]
-    rw [heq]
+    rw [← Representation.ofGL_comp, hR_comp]
     exact hρ₀_ss
   have hR_conj (t : ι) (g : N t) : R g = Q t * ρ t g * (Q t)⁻¹ := by
     have hg : (g : Field.absoluteGaloisGroup F) ∈ N₀ ⊔ L := h_sup ▸ Subgroup.mem_top _

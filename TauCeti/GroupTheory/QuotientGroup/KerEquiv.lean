@@ -64,9 +64,9 @@ evaluation rules are `Subgroup.quotientSubgroupOfMulEquivOfSupEqTop_apply_mk` an
 `Subgroup.quotientSubgroupOfMulEquivOfSupEqTop_symm_apply_mk`.
 
 As consequences, when `H ⊔ N = ⊤` the restriction of `QuotientGroup.mk' N` to `H` is surjective
-(`QuotientGroup.mk'_comp_subtype_surjective_of_sup_eq_top`), and a homomorphism on `H` vanishing
-on `H ⊓ N` extends uniquely to a homomorphism on `G` killing `N`
-(`TauCeti.MonoidHom.existsUnique_extend_of_sup_eq_top`).
+(`TauCeti.QuotientGroup.mk'_comp_subtype_surjective_of_sup_eq_top`), and a homomorphism on `H`
+vanishing on `H ⊓ N` extends uniquely to a homomorphism on `G` killing `N`
+(`MonoidHom.existsUnique_extend_of_sup_eq_top`).
 -/
 
 public section
@@ -140,6 +140,15 @@ theorem le_ker_of_forall_eq {M : Type*} [MulOneClass M] {N : Subgroup G} [N.Norm
     {φ : G →* M} {ψ : G ⧸ N →* M} (h : ∀ g : G, ψ g = φ g) : N ≤ φ.ker := fun n hn ↦ by
   rw [MonoidHom.mem_ker, ← h, (QuotientGroup.eq_one_iff n).mpr hn, map_one]
 
+/-- If `U ⊔ V = ⊤` with `V` normal, the restriction of `QuotientGroup.mk' V` to `U` is
+surjective. -/
+theorem mk'_comp_subtype_surjective_of_sup_eq_top {G : Type*} [Group G] {U V : Subgroup G}
+    [V.Normal] (h : U ⊔ V = ⊤) :
+    Function.Surjective ((QuotientGroup.mk' V).comp U.subtype) :=
+  MonoidHom.range_eq_top.mp <| by
+    rw [MonoidHom.range_comp, Subgroup.range_subtype, QuotientGroup.map_mk'_eq_top, sup_comm]
+    exact h
+
 end QuotientGroup
 
 end TauCeti
@@ -189,19 +198,6 @@ theorem quotientSubgroupOfMulEquivOfSupEqTop_symm_apply_mk {G : Type*} [Group G]
   (MulEquiv.symm_apply_eq _).2 (quotientSubgroupOfMulEquivOfSupEqTop_apply_mk U V h u).symm
 
 end Subgroup
-
-namespace QuotientGroup
-
-/-- If `U ⊔ V = ⊤` with `V` normal, the restriction of `QuotientGroup.mk' V` to `U` is
-surjective. -/
-theorem mk'_comp_subtype_surjective_of_sup_eq_top {G : Type*} [Group G] {U V : Subgroup G}
-    [V.Normal] (h : U ⊔ V = ⊤) :
-    Function.Surjective ((QuotientGroup.mk' V).comp U.subtype) :=
-  MonoidHom.range_eq_top.mp <| by
-    rw [MonoidHom.range_comp, Subgroup.range_subtype, QuotientGroup.map_mk'_eq_top, sup_comm]
-    exact h
-
-end QuotientGroup
 
 namespace MonoidHom
 

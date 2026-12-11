@@ -37,6 +37,7 @@ linear representation `Representation.ofGL ρ` of `Γ` on `n → A`, in which `g
   `T * ρ (f g) = σ (k g) * T` for every `g`.
 * `TauCeti.leftMulRepresentation u`: the representation on `∏_x M_n(A)` by left multiplication by
   `(u_x(g))_x`, for a family of homomorphisms `u_x : Γ →* GL_n(A)`.
+* `Representation.ofGL_comp`: `Representation.ofGL` commutes with precomposition.
 * `Representation.Equiv.exists_conj_ofGL`: an equivalence between `Representation.ofGL ρ₀` and
   `Representation.ofGL ρ₁` yields a conjugating matrix `Q : GL n A`.
 * `TauCeti.adRepresentation ρ`: the adjoint representation `g ↦ (X ↦ ρ(g) X ρ(g)⁻¹)` of a
@@ -65,6 +66,12 @@ def ofGL (ρ : Γ →* GL n A) : Representation A Γ (n → A) :=
 @[simp]
 theorem ofGL_apply (ρ : Γ →* GL n A) (g : Γ) : ofGL ρ g = Matrix.toLin' (ρ g : Matrix n n A) :=
   (rfl)
+
+/-- Precomposing with a homomorphism `f` commutes with `Representation.ofGL`. -/
+theorem ofGL_comp {Γ' : Type*} [Monoid Γ'] (ρ : Γ →* GL n A) (f : Γ' →* Γ) :
+    ofGL (ρ.comp f) = (ofGL ρ).comp f :=
+  -- both sides send `g` to `Matrix.toLin' (ρ (f g))`
+  MonoidHom.ext fun _ ↦ (rfl)
 
 /-- For a group `G`, the representation of a homomorphism `f : G →* Matrix n n A`, whose values
 are invertible, is `f` read through `Matrix.toLinAlgEquiv'`. -/
@@ -115,28 +122,16 @@ a conjugating matrix `Q : GL n R` with `ρ₀ g = Q * ρ₁ g * Q⁻¹` for all 
 theorem Equiv.exists_conj_ofGL {R : Type*} [CommRing R] {ρ₀ ρ₁ : Γ →* GL n R}
     (e : Representation.Equiv (ofGL ρ₀) (ofGL ρ₁)) :
     ∃ Q : GL n R, ∀ g : Γ, ρ₀ g = Q * ρ₁ g * Q⁻¹ := by
-  let Q : GL n R := Matrix.GeneralLinearGroup.toLin.symm
-    (LinearMap.GeneralLinearGroup.ofLinearEquiv e.toLinearEquiv.symm)
-  refine ⟨Q, fun g ↦ Matrix.GeneralLinearGroup.toLin.injective
-    (Units.ext (LinearMap.ext fun v ↦ ?_))⟩
-  have hQ : Matrix.GeneralLinearGroup.toLin Q =
-      LinearMap.GeneralLinearGroup.ofLinearEquiv e.toLinearEquiv.symm :=
-    Matrix.GeneralLinearGroup.toLin.apply_symm_apply _
-  have hQ_inv : Matrix.GeneralLinearGroup.toLin Q⁻¹ =
-      LinearMap.GeneralLinearGroup.ofLinearEquiv e.toLinearEquiv := by
-    have h1 : Matrix.GeneralLinearGroup.toLin Q *
-        LinearMap.GeneralLinearGroup.ofLinearEquiv e.toLinearEquiv = 1 := by
-      rw [hQ]
-      ext v
-      exact congrFun (e.left_inv (Pi.single v 1)) _
-    rw [map_inv]
-    exact (eq_inv_of_mul_eq_one_right h1).symm
-  have hinter : e (Matrix.toLin' (ρ₀ g : Matrix n n R) v) =
-      Matrix.toLin' (ρ₁ g : Matrix n n R) (e v) :=
-    Representation.IntertwiningMap.isIntertwining _ _ e.toIntertwiningMap g v
-  rw [map_mul, map_mul, hQ, hQ_inv, Units.val_mul, Units.val_mul,
-    mul_apply_eq_comp, mul_apply_eq_comp]
-  exact (e.toLinearEquiv.symm_apply_apply _).symm.trans (congrArg e.toLinearEquiv.symm hinter)
+  -- the linear equivalence `e`, read as a matrix, conjugates `ρ₀` into `ρ₁`
+  obtain ⟨P, hP⟩ : ∃ P : GL n R, ∀ g : Γ, ρ₁ g = P * ρ₀ g * P⁻¹ := by
+    refine ⟨Matrix.GeneralLinearGroup.toLin.symm
+      (LinearMap.GeneralLinearGroup.ofLinearEquiv e.toLinearEquiv), fun g ↦ ?_⟩
+    rw [eq_mul_inv_iff_mul_eq]
+    apply Matrix.GeneralLinearGroup.toLin.injective
+    refine Units.ext (LinearMap.ext fun v ↦ ?_)
+    simpa using
+      (IntertwiningMap.isIntertwining _ _ e.toIntertwiningMap g v).symm
+  exact ⟨P⁻¹, fun g ↦ by simp [hP g, mul_assoc]⟩
 
 end Representation
 

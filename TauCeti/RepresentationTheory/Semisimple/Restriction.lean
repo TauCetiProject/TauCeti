@@ -93,13 +93,14 @@ theorem isSemisimpleRepresentation_comp_subtype_of_normal_le (ρ : Representatio
   exact isSemisimpleRepresentation_of_comp_subtype _ (N.subgroupOf H)
 
 /-- **Restriction along an inclusion of a normal subgroup preserves semisimplicity.** If `H ≤ M`
-with `H` normal in `G`, then restricting a finite-dimensional semisimple representation of `M`
-along `Subgroup.inclusion hHM : H →* M` yields a semisimple representation of `H`. -/
-theorem isSemisimpleRepresentation_comp_inclusion {H M : Subgroup G} [H.Normal] (hHM : H ≤ M)
-    (ρ : Representation k M V) [FiniteDimensional k V] [ρ.IsSemisimpleRepresentation] :
+with `H` normal in `M` (`(H.subgroupOf M).Normal`), then restricting a finite-dimensional
+semisimple representation of `M` along `Subgroup.inclusion hHM : H →* M` yields a semisimple
+representation of `H`. -/
+theorem isSemisimpleRepresentation_comp_inclusion {H M : Subgroup G} (hHM : H ≤ M)
+    [(H.subgroupOf M).Normal] (ρ : Representation k M V) [FiniteDimensional k V]
+    [ρ.IsSemisimpleRepresentation] :
     IsSemisimpleRepresentation (ρ.comp (Subgroup.inclusion hHM)) := by
   let S : Subgroup M := H.subgroupOf M
-  have : S.Normal := Subgroup.normal_subgroupOf
   -- `S.subtype ((Subgroup.subgroupOfEquivOfLe hHM).symm g)` and `Subgroup.inclusion hHM g` are
   -- both `⟨(g : G), hHM g.2⟩` in `M`.
   have e : ρ.comp (Subgroup.inclusion hHM) =
@@ -123,6 +124,6 @@ theorem isSemisimpleRepresentation_iff_comp_subtype_of_sup_eq_top (ρ : Represen
   rw [← h_eq₀, ← h_eq,
     MonoidHom.isSemisimpleRepresentation_comp_surjective_iff _ (QuotientGroup.mk'_surjective K),
     MonoidHom.isSemisimpleRepresentation_comp_surjective_iff _
-      (QuotientGroup.mk'_comp_subtype_surjective_of_sup_eq_top h_sup)]
+      (TauCeti.QuotientGroup.mk'_comp_subtype_surjective_of_sup_eq_top h_sup)]
 
 end Representation
