@@ -12,12 +12,13 @@ public import Mathlib.Algebra.Ring.NegOnePow
 
 Let `q` be a power of an odd prime `p` and `X` a separated regular scheme of finite type over
 `ℤ[1/p]`. Thomason's descent spectral sequence
-`E₂^{s,t} = H^{-s}(X, ℤ/q(t/2)) ⇒ K^β_{s+t}(X; ℤ/q)` of Bott-inverted K-theory has its terms
-`Hᶜ(X, ℤ/q(w))` indexed by a cohomological degree `c` and a twist `w`, and such a term contributes
-to the degree `2w - c`. We call the pair `(c, w)` a *slot* (`TauCeti.BottSlot`) and `2w - c` its
+`E₂^{s,t} = H^{-s}(X, ℤ/q(t/2)) ⇒ K^β_{s+t}(X; ℤ/q)` of Bott-inverted K-theory has its `E₂` terms
+`Hᶜ(X, ℤ/q(w))` indexed by a cohomological degree `c` and a twist `w`, and such a term lies in
+total degree `2w - c`. We call the pair `(c, w)` a *slot* (`TauCeti.BottSlot`) and `2w - c` its
 total degree (`TauCeti.BottSlot.totalDegree`). When the `p`-cohomological dimension of `X` is at
 most two, as for the spectrum of a ring of `S`-integers of a number field with `p` inverted, the
-degree `2j` receives exactly the slots `(0, j)` and `(2, j + 1)`. The Adams operation `ψ^{-1}`,
+`E₂` terms in total degree `2j` are exactly those of the slots `(0, j)` and `(2, j + 1)`. The Adams
+operation `ψ^{-1}`,
 which comes from dualization, acts on the terms of twist `w` by `(-1)^w`: by `(-1)^j` on
 `H⁰(X, ℤ/q(j))` and by `(-1)^(j + 1)` on `H²(X, ℤ/q(j + 1))`.
 
@@ -36,16 +37,18 @@ of the two cohomology groups is meant. All degrees are integers, so negative deg
 
 ## Main results
 
-* `TauCeti.adamsSignSlot_of_eq`, `TauCeti.adamsSignSlot_of_ne`: the two branches.
+* `TauCeti.adamsSignSlot_def`: the definition as a case distinction on whether `ε = (-1)^j`;
+  `TauCeti.adamsSignSlot_of_eq` and `TauCeti.adamsSignSlot_of_ne` are its two branches.
 * `TauCeti.totalDegree_adamsSignSlot`: the Adams-sign slot has total degree `2j`.
 * `TauCeti.negOnePow_twist_adamsSignSlot`: its twist `w` satisfies `(-1)^w = ε`.
+* `TauCeti.cohomologicalDegree_adamsSignSlot_eq_zero_or_two`: its cohomological degree is `0`
+  or `2`.
 * `TauCeti.adamsSignSlot_eq_iff`: it is the only slot in cohomological degree `0` or `2` with
-  these two properties.
-* `TauCeti.adamsSignSlot_neg_of_eq`, `TauCeti.adamsSignSlot_neg_of_ne`: changing the sign
-  exchanges the two branches.
-* `TauCeti.adamsSignSlot_add_of_even`: shifting `j` by an even integer `k` keeps the
-  cohomological degree and adds `k` to the twist; `TauCeti.twist_adamsSignSlot_add_two` and
-  `TauCeti.cohomologicalDegree_adamsSignSlot_add_two` are the case `k = 2`.
+  total degree `2j` and twist of sign `ε`.
+* `TauCeti.adamsSignSlot_neg`: changing the sign exchanges the two slots `(0, j)` and
+  `(2, j + 1)`, sending `(c, w)` to `(2 - c, 2j + 1 - w)`.
+* `TauCeti.adamsSignSlot_add_of_even`: shifting `j` by an even integer `k`, for instance `k = 2`,
+  keeps the cohomological degree and adds `k` to the twist.
 
 ## References
 
@@ -71,8 +74,8 @@ structure BottSlot where
 
 namespace BottSlot
 
-/-- The total degree `2w - c` of a slot `(c, w)`: the degree of Bott-inverted K-theory to which
-the term `Hᶜ(X, ℤ/q(w))` contributes. -/
+/-- The total degree `2w - c` of a slot `(c, w)`: the total degree in which the `E₂` term
+`Hᶜ(X, ℤ/q(w))` of the descent spectral sequence lies. -/
 def totalDegree (s : BottSlot) : ℤ := 2 * s.twist - s.cohomologicalDegree
 
 /-- The total degree of `s` is `2 * s.twist - s.cohomologicalDegree`. -/
@@ -88,11 +91,18 @@ end BottSlot
 
 /-- The **Adams-sign slot** of the degree `2j` and the sign `ε`: the slot `(0, j)` if
 `ε = (-1)^j`, and `(2, j + 1)` otherwise. It is the only slot in cohomological degree `0` or `2`
-of total degree `2j` whose twist `w` has `(-1)^w = ε` (`TauCeti.adamsSignSlot_eq_iff`). As the
-Adams operation `ψ^{-1}` acts on the terms of twist `w` by `(-1)^w`, it names the one of the two
-terms `H⁰(X, ℤ/q(j))` and `H²(X, ℤ/q(j + 1))` of degree `2j` on which `ψ^{-1}` acts by `ε`. -/
+of total degree `2j` whose twist `w` has `(-1)^w = ε` (`TauCeti.adamsSignSlot_eq_iff`). Under the
+hypotheses of the module docstring, when the `p`-cohomological dimension of `X` is at most two,
+the two possible `E₂` slots of total degree `2j` are those of `H⁰(X, ℤ/q(j))` and
+`H²(X, ℤ/q(j + 1))`. As the Adams operation `ψ^{-1}` acts on the terms of twist `w` by `(-1)^w`,
+the Adams-sign slot names the one of the two on which `ψ^{-1}` acts by `ε`. -/
 def adamsSignSlot (j : ℤ) (ε : ℤˣ) : BottSlot :=
   if ε = j.negOnePow then ⟨0, j⟩ else ⟨2, j + 1⟩
+
+/-- The Adams-sign slot of `j` and `ε`, as a case distinction on whether `ε = (-1)^j`. -/
+theorem adamsSignSlot_def (j : ℤ) (ε : ℤˣ) :
+    adamsSignSlot j ε = if ε = j.negOnePow then ⟨0, j⟩ else ⟨2, j + 1⟩ := by
+  rw [adamsSignSlot]
 
 /-- If `ε = (-1)^j`, the Adams-sign slot of `j` and `ε` is `(0, j)`. -/
 @[simp]
@@ -123,6 +133,14 @@ theorem negOnePow_twist_adamsSignSlot (j : ℤ) (ε : ℤˣ) :
   · rw [adamsSignSlot_of_eq h, h]
   · simp [Int.negOnePow_succ, Int.units_ne_iff_eq_neg.mp h]
 
+/-- **Cohomological degree.** The Adams-sign slot lies in cohomological degree `0` or `2`. -/
+theorem cohomologicalDegree_adamsSignSlot_eq_zero_or_two (j : ℤ) (ε : ℤˣ) :
+    (adamsSignSlot j ε).cohomologicalDegree = 0 ∨
+      (adamsSignSlot j ε).cohomologicalDegree = 2 := by
+  by_cases h : ε = j.negOnePow
+  · simp [adamsSignSlot_of_eq h]
+  · simp [adamsSignSlot_of_ne h]
+
 /-- The Adams-sign slot of `j` and `ε` is the only slot in cohomological degree `0` or `2` that
 has total degree `2j` and a twist `w` with `(-1)^w = ε`. -/
 theorem adamsSignSlot_eq_iff {j : ℤ} {ε : ℤˣ} {s : BottSlot} :
@@ -130,10 +148,8 @@ theorem adamsSignSlot_eq_iff {j : ℤ} {ε : ℤˣ} {s : BottSlot} :
       s.totalDegree = 2 * j ∧ s.twist.negOnePow = ε := by
   constructor
   · rintro rfl
-    refine ⟨?_, totalDegree_adamsSignSlot j ε, negOnePow_twist_adamsSignSlot j ε⟩
-    by_cases h : ε = j.negOnePow
-    · simp [adamsSignSlot_of_eq h]
-    · simp [adamsSignSlot_of_ne h]
+    exact ⟨cohomologicalDegree_adamsSignSlot_eq_zero_or_two j ε, totalDegree_adamsSignSlot j ε,
+      negOnePow_twist_adamsSignSlot j ε⟩
   · obtain ⟨c, w⟩ := s
     simp only [BottSlot.totalDegree_mk]
     rintro ⟨rfl | rfl, hdeg, rfl⟩
@@ -144,15 +160,20 @@ theorem adamsSignSlot_eq_iff {j : ℤ} {ε : ℤˣ} {s : BottSlot} :
       rw [Int.negOnePow_succ]
       exact Int.units_ne_iff_eq_neg.mpr rfl
 
-/-- **Sign switch.** If `ε = (-1)^j`, the Adams-sign slot of `-ε` is `(2, j + 1)`. -/
-theorem adamsSignSlot_neg_of_eq {j : ℤ} {ε : ℤˣ} (h : ε = j.negOnePow) :
-    adamsSignSlot j (-ε) = ⟨2, j + 1⟩ :=
-  adamsSignSlot_of_ne (Int.units_ne_iff_eq_neg.mpr (by rw [h]))
-
-/-- **Sign switch.** If `ε ≠ (-1)^j`, the Adams-sign slot of `-ε` is `(0, j)`. -/
-theorem adamsSignSlot_neg_of_ne {j : ℤ} {ε : ℤˣ} (h : ε ≠ j.negOnePow) :
-    adamsSignSlot j (-ε) = ⟨0, j⟩ :=
-  adamsSignSlot_of_eq (by rw [Int.units_ne_iff_eq_neg.mp h, neg_neg])
+/-- **Sign switch.** Changing the sign exchanges the two slots `(0, j)` and `(2, j + 1)` of total
+degree `2j`: if the Adams-sign slot of `ε` is `(c, w)`, that of `-ε` is `(2 - c, 2j + 1 - w)`. -/
+theorem adamsSignSlot_neg (j : ℤ) (ε : ℤˣ) :
+    adamsSignSlot j (-ε) =
+      ⟨2 - (adamsSignSlot j ε).cohomologicalDegree, 2 * j + 1 - (adamsSignSlot j ε).twist⟩ := by
+  by_cases h : ε = j.negOnePow
+  · rw [adamsSignSlot_of_ne (ε := -ε) (Int.units_ne_iff_eq_neg.mpr (by rw [h])),
+      adamsSignSlot_of_eq h]
+    simp only [BottSlot.mk.injEq]
+    omega
+  · rw [adamsSignSlot_of_eq (ε := -ε) (by rw [Int.units_ne_iff_eq_neg.mp h, neg_neg]),
+      adamsSignSlot_of_ne h]
+    simp only [BottSlot.mk.injEq]
+    omega
 
 /-- **Even shifts.** Shifting `j` by an even integer `k` keeps the cohomological degree of the
 Adams-sign slot and adds `k` to its twist. -/
@@ -166,17 +187,5 @@ theorem adamsSignSlot_add_of_even {k : ℤ} (hk : Even k) (j : ℤ) (ε : ℤˣ)
   · have h' : ε ≠ (j + k).negOnePow := by rwa [hsign]
     simp only [adamsSignSlot_of_ne h', adamsSignSlot_of_ne h, BottSlot.mk.injEq, true_and]
     omega
-
-/-- Adding two to `j` keeps the cohomological degree of the Adams-sign slot. -/
-@[simp]
-theorem cohomologicalDegree_adamsSignSlot_add_two (j : ℤ) (ε : ℤˣ) :
-    (adamsSignSlot (j + 2) ε).cohomologicalDegree = (adamsSignSlot j ε).cohomologicalDegree := by
-  rw [adamsSignSlot_add_of_even even_two]
-
-/-- Adding two to `j` adds two to the twist of the Adams-sign slot. -/
-@[simp]
-theorem twist_adamsSignSlot_add_two (j : ℤ) (ε : ℤˣ) :
-    (adamsSignSlot (j + 2) ε).twist = (adamsSignSlot j ε).twist + 2 := by
-  rw [adamsSignSlot_add_of_even even_two]
 
 end TauCeti

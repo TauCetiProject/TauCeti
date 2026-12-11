@@ -20,6 +20,7 @@ The sign `1` is called positive and `-1` negative.
   truncated to `0`.
 * At `j = 1`, the positive slot is `(2, 2)`, so the positive sign does not always select
   cohomological degree `0`.
+* Adding two to `j` keeps the cohomological degree and adds two to the twist.
 -/
 
 namespace TauCeti.Examples.AdamsSignSlot
@@ -51,5 +52,12 @@ example : adamsSignSlot 1 1 = ⟨2, 2⟩ := by simp
 /-- The positive sign does not always select cohomological degree `0`. -/
 example : ¬∀ j : ℤ, (adamsSignSlot j 1).cohomologicalDegree = 0 := fun h ↦ by
   simpa using h 1
+
+/-- Adding two to `j` keeps the cohomological degree of the Adams-sign slot and adds two to its
+twist: the case `k = 2` of `adamsSignSlot_add_of_even`. -/
+example (j : ℤ) (ε : ℤˣ) :
+    (adamsSignSlot (j + 2) ε).cohomologicalDegree = (adamsSignSlot j ε).cohomologicalDegree ∧
+      (adamsSignSlot (j + 2) ε).twist = (adamsSignSlot j ε).twist + 2 := by
+  simp [adamsSignSlot_add_of_even even_two]
 
 end TauCeti.Examples.AdamsSignSlot
