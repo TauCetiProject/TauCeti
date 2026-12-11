@@ -319,33 +319,38 @@ theorem windingNumber_parallelogramPolygon_eq_zero_of_notMem_closure {a z : ℂ}
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
 
-/-- The two pairs of opposite edges of the period parallelogram: for `s₀ ∈ {0, 1}` and
-`t ∈ [0, 1]`, the points `a + t ω₁ + s₀ ω₂` and `a + t ω₂ + s₀ ω₁` lie on its frontier. -/
-private theorem add_ofReal_mul_add_ofReal_mul_mem_frontier_periodParallelogram {a : ℂ} (s₀ : ℝ)
-    (hs₀ : s₀ = 0 ∨ s₀ = 1) (t : ℝ) (ht : t ∈ Icc (0 : ℝ) 1) :
-    a + t * L.ω₁ + s₀ * L.ω₂ ∈ frontier (L.periodParallelogram a) ∧
-      a + t * L.ω₂ + s₀ * L.ω₁ ∈ frontier (L.periodParallelogram a) := by
-  have hs : s₀ ∈ Icc (0 : ℝ) 1 := by rcases hs₀ with rfl | rfl <;> simp
-  have hs' : s₀ ∉ Ioo (0 : ℝ) 1 := by rcases hs₀ with rfl | rfl <;> simp
-  constructor
-  · convert (add_mem_frontier_periodParallelogram_iff (s := t) (t := s₀)).2
-      ⟨⟨ht, hs⟩, fun h ↦ hs' h.2⟩ using 1
+/-- The two pairs of opposite edges of the period parallelogram: for `t ∈ [0, 1]`, the points
+`a + t ω₁`, `a + t ω₂`, `a + t ω₁ + ω₂` and `a + t ω₂ + ω₁` lie on its frontier, since they lie
+on the edges of the parallelogram polygon. -/
+private theorem add_ofReal_mul_mem_frontier_periodParallelogram {a : ℂ} {t : ℝ}
+    (ht : t ∈ Icc (0 : ℝ) 1) :
+    (a + t * L.ω₁ ∈ frontier (L.periodParallelogram a) ∧
+      a + t * L.ω₂ ∈ frontier (L.periodParallelogram a)) ∧
+    (a + t * L.ω₁ + L.ω₂ ∈ frontier (L.periodParallelogram a) ∧
+      a + t * L.ω₂ + L.ω₁ ∈ frontier (L.periodParallelogram a)) := by
+  have hedge (k : Fin 4) {r : ℝ} (hr : r ∈ Icc (0 : ℝ) 1) (z : ℂ)
+      (hz : (L.parallelogramPolygon a).edgePath ℝ k r = z) :
+      z ∈ frontier (L.periodParallelogram a) :=
+    boundary_parallelogramPolygon_subset a (Polygon.mem_boundary_iff.2 ⟨k, r, hr, hz⟩)
+  have hrev : 1 - t ∈ Icc (0 : ℝ) 1 := ⟨by linarith [ht.2], by linarith [ht.1]⟩
+  refine ⟨⟨hedge 0 ht _ ?_, hedge 3 hrev _ ?_⟩, hedge 2 hrev _ ?_, hedge 1 ht _ ?_⟩
+  · simp [Polygon.edgePath_apply, real_smul]
+  · simp [Polygon.edgePath_apply, real_smul]
     ring
-  · convert (add_mem_frontier_periodParallelogram_iff (s := s₀) (t := t)).2
-      ⟨⟨hs, ht⟩, fun h ↦ hs' h.1⟩ using 1
+  · simp [Polygon.edgePath_apply, real_smul]
+    ring
+  · simp [Polygon.edgePath_apply, real_smul]
     ring
 
 /-- The edge `t ↦ a + t ω₁`, `t ∈ [0, 1]`, of the period parallelogram lies on its frontier. -/
 theorem add_ofReal_mul_ω₁_mem_frontier_periodParallelogram (a : ℂ) {t : ℝ}
-    (ht : t ∈ Icc (0 : ℝ) 1) : a + t * L.ω₁ ∈ frontier (L.periodParallelogram a) := by
-  simpa using (add_ofReal_mul_add_ofReal_mul_mem_frontier_periodParallelogram 0 (.inl rfl) t
-    ht).1
+    (ht : t ∈ Icc (0 : ℝ) 1) : a + t * L.ω₁ ∈ frontier (L.periodParallelogram a) :=
+  (add_ofReal_mul_mem_frontier_periodParallelogram ht).1.1
 
 /-- The edge `t ↦ a + t ω₂`, `t ∈ [0, 1]`, of the period parallelogram lies on its frontier. -/
 theorem add_ofReal_mul_ω₂_mem_frontier_periodParallelogram (a : ℂ) {t : ℝ}
-    (ht : t ∈ Icc (0 : ℝ) 1) : a + t * L.ω₂ ∈ frontier (L.periodParallelogram a) := by
-  simpa using (add_ofReal_mul_add_ofReal_mul_mem_frontier_periodParallelogram 0 (.inl rfl) t
-    ht).2
+    (ht : t ∈ Icc (0 : ℝ) 1) : a + t * L.ω₂ ∈ frontier (L.periodParallelogram a) :=
+  (add_ofReal_mul_mem_frontier_periodParallelogram ht).1.2
 
 omit [NormedSpace ℂ E] in
 /-- A function continuous on the frontier of the period parallelogram is interval integrable along
@@ -392,15 +397,14 @@ theorem integral_parallelogramPolygon_eq_sub {g : ℂ → E} {a : ℂ}
       ∫ t in (0 : ℝ)..1, g (a + t * L.ω₂) := by
     simpa using hrev L.ω₂ (a + L.ω₂) 0 fun t ↦ by push_cast; ring
   -- The four edge integrands are interval integrable.
-  have hmem := add_ofReal_mul_add_ofReal_mul_mem_frontier_periodParallelogram (L := L) (a := a)
   have i₁ := intervalIntegrable_comp_edge hg (p := a) (v := L.ω₁) (c := 0) fun t ht ↦ by
     simpa using add_ofReal_mul_ω₁_mem_frontier_periodParallelogram a ht
   have i₂ := intervalIntegrable_comp_edge hg (p := a) (v := L.ω₂) (c := 0) fun t ht ↦ by
     simpa using add_ofReal_mul_ω₂_mem_frontier_periodParallelogram a ht
-  have i₃ := intervalIntegrable_comp_edge hg (p := a) (v := L.ω₁) (c := L.ω₂) fun t ht ↦ by
-    simpa using (hmem 1 (.inr rfl) t ht).1
-  have i₄ := intervalIntegrable_comp_edge hg (p := a) (v := L.ω₂) (c := L.ω₁) fun t ht ↦ by
-    simpa using (hmem 1 (.inr rfl) t ht).2
+  have i₃ := intervalIntegrable_comp_edge hg (p := a) (v := L.ω₁) (c := L.ω₂) fun _ ht ↦
+    (add_ofReal_mul_mem_frontier_periodParallelogram ht).2.1
+  have i₄ := intervalIntegrable_comp_edge hg (p := a) (v := L.ω₂) (c := L.ω₁) fun _ ht ↦
+    (add_ofReal_mul_mem_frontier_periodParallelogram ht).2.2
   simp only [add_zero] at i₁ i₂
   rw [e₁, e₂, e₃, intervalIntegral.integral_sub i₄ i₂,
     intervalIntegral.integral_sub i₃ i₁, smul_sub, smul_sub, neg_smul, neg_smul]
