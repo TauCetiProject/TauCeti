@@ -1,0 +1,220 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.LinearAlgebra.Matrix.Kronecker.Basic
+public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Kronecker
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame
+import TauCeti.LinearAlgebra.Matrix.Diagonal
+
+/-!
+# The space of maps between two hermitian spaces with an adelic frame
+
+Let `E` be a CM field, `S = (J_S, x_S)` a hermitian space with an adelic frame of signs `s` on a
+finite index set `n` and `T = (J_T, x_T)` one of signs `s′` on `n′`
+(`TauCeti.FramedHermitianSpace`). The maps from `S` to `T` are the `n′ × n` matrices, read as
+vectors indexed by the pairs `(i, j)` (row, column). They form a hermitian space `Hom(S, T)` with
+an adelic frame on `n′ × n`: its Gram matrix is `J_T ⊗ (J_S⁻¹)ᵀ`, its frame is `x_T ⊗ (x_S⁻¹)ᵀ`,
+componentwise at the infinite and at the finite places, and its signs are `(i, j) ↦ s′_i s_j`
+(`TauCeti.pairSigns s' s`), the row index `i ∈ n′` being a coordinate of the target and the column
+index `j ∈ n` a coordinate of the source.
+The frame equations of `Hom(S, T)` are the Kronecker products of those of `T` with the inverse
+transposes of those of `S`.
+
+The pair `G(s) × G(s′)` of adelic unitary groups acts on `Hom(S, T)` by `x ↦ h x g⁻¹`, which in
+the coordinates of `n′ × n` is the Kronecker product `h ⊗ (g⁻¹)ᵀ`; it preserves the form of signs
+`(i, j) ↦ s′_i s_j`, giving a homomorphism `G(s) × G(s′) → G((i, j) ↦ s′_i s_j)`.
+
+## Main definitions
+
+* `TauCeti.FramedHermitianSpace.hom S T`: the space `Hom(S, T)`.
+* `TauCeti.adelicUnitaryGroup.onHom`: the homomorphism `G(s) × G(s′) →* G(pairSigns s′ s)`,
+  `(g, h) ↦ h ⊗ (g⁻¹)ᵀ`, that is `x ↦ h x g⁻¹`.
+
+## Main results
+
+* `TauCeti.adelicUnitaryGroup.coe_onHom_fst`, `TauCeti.adelicUnitaryGroup.coe_onHom_snd`: the
+  components of `onHom (g, h)` are `h_∞ ⊗ (g_∞⁻¹)ᵀ` and `h_f ⊗ (g_f⁻¹)ᵀ`.
+* `TauCeti.adelicUnitaryGroup.mul_mul_inv_apply_eq_sum_onHom_fst`,
+  `TauCeti.adelicUnitaryGroup.mul_mul_inv_apply_eq_sum_onHom_snd`: on matrices read as vectors
+  indexed by `n′ × n`, these components act as `X ↦ h X g⁻¹`.
+
+## Attribution
+
+Adapted from `New.homSigns`, `New.stdForm_homSigns`, `New.G.onHom` and `New.Space.hom` in
+`grh/src/Lib/Weil/DualPair/Defs.lean` of grh-lean
+(https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/Lib/Weil/DualPair/Defs.lean,
+Apache 2.0, Copyright 2026 Anthropic, PBC), expressed over TauCeti's
+`TauCeti.FramedHermitianSpace`, `TauCeti.adelicUnitaryGroup` and
+`Matrix.kroneckerHom_mem_unitaryGroupOf`.
+-/
+
+public section
+noncomputable section
+
+open IsDedekindDomain Matrix NumberField NumberField.IsCMField
+open scoped Kronecker NumberField.AdeleRing
+
+namespace TauCeti
+
+/-! ### The space of maps -/
+
+namespace FramedHermitianSpace
+
+variable {E : Type*} [Field E] [NumberField E] [IsCMField E]
+  {n n' : Type*} [Fintype n] [DecidableEq n] [Fintype n'] [DecidableEq n']
+  {s : n → ℤˣ} {s' : n' → ℤˣ}
+
+/-- Over any ring receiving `E`, the image of the Gram matrix of a space times the image of its
+inverse is `1`. -/
+private theorem map_gram_mul_map_inv {R : Type*} [CommRing R] (f : E →+* R)
+    (S : FramedHermitianSpace E s) : S.gram.map f * S.gram⁻¹.map f = 1 := by
+  rw [← Matrix.map_mul, Matrix.mul_nonsing_inv _ ((isUnit_iff_isUnit_det _).1 S.isUnit_gram),
+    Matrix.map_one _ (map_zero f) (map_one f)]
+
+/-- The **space of maps** `Hom(S, T)` from a space `S` of signs `s` on `n` to a space `T` of signs
+`s′` on `n′`: the `n′ × n` matrices, indexed by the pairs `(i, j)`, with Gram matrix
+`J_T ⊗ (J_S⁻¹)ᵀ`, frame `x_T ⊗ (x_S⁻¹)ᵀ` at the infinite and at the finite places, and signs
+`(i, j) ↦ s′_i s_j`. -/
+def hom (S : FramedHermitianSpace E s) (T : FramedHermitianSpace E s') :
+    FramedHermitianSpace E (pairSigns s' s) where
+  gram := T.gram ⊗ₖ S.gram⁻¹ᵀ
+  frame := (GeneralLinearGroup.kroneckerHom
+      (T.frame.1, GeneralLinearGroup.inverseTranspose S.frame.1),
+    GeneralLinearGroup.kroneckerHom (T.frame.2, GeneralLinearGroup.inverseTranspose S.frame.2))
+  star_mul_gram_mul_fst := by
+    simp only [GeneralLinearGroup.coe_kroneckerHom]
+    rw [map_kronecker, transpose_map,
+      star_kronecker_mul_kronecker_mul_kronecker, T.star_mul_gram_mul_fst,
+      GeneralLinearGroup.star_inverseTranspose_mul_transpose_mul_eq _ (map_gram_mul_map_inv _ S)
+        (diagonal_intCast_units_mul_self s) S.star_mul_gram_mul_fst, diagonal_transpose,
+      diagonal_pairSigns]
+  star_mul_gram_mul_snd := by
+    simp only [GeneralLinearGroup.coe_kroneckerHom]
+    rw [map_kronecker, transpose_map,
+      star_kronecker_mul_kronecker_mul_kronecker, T.star_mul_gram_mul_snd,
+      GeneralLinearGroup.star_inverseTranspose_mul_transpose_mul_eq _ (map_gram_mul_map_inv _ S)
+        (Matrix.mul_one 1) S.star_mul_gram_mul_snd, transpose_one, one_kronecker_one]
+
+variable (S : FramedHermitianSpace E s) (T : FramedHermitianSpace E s')
+
+/-- The Gram matrix of `Hom(S, T)` is `J_T ⊗ (J_S⁻¹)ᵀ`. -/
+@[simp]
+theorem gram_hom : (S.hom T).gram = T.gram ⊗ₖ S.gram⁻¹ᵀ :=
+  (rfl)
+
+/-- The infinite component of the frame of `Hom(S, T)` is `x_{T,∞} ⊗ (x_{S,∞}⁻¹)ᵀ`. -/
+@[simp]
+theorem coe_frame_fst_hom :
+    ((S.hom T).frame.1 : Matrix (n' × n) (n' × n) (InfiniteAdeleRing E)) =
+      (T.frame.1 : Matrix n' n' (InfiniteAdeleRing E)) ⊗ₖ
+        ((S.frame.1⁻¹ : GL n (InfiniteAdeleRing E)) : Matrix n n (InfiniteAdeleRing E))ᵀ := by
+  rw [hom, GeneralLinearGroup.coe_kroneckerHom, GeneralLinearGroup.coe_inverseTranspose]
+
+/-- The finite component of the frame of `Hom(S, T)` is `x_{T,f} ⊗ (x_{S,f}⁻¹)ᵀ`. -/
+@[simp]
+theorem coe_frame_snd_hom :
+    ((S.hom T).frame.2 : Matrix (n' × n) (n' × n) 𝔸ᶠ[E]) =
+      (T.frame.2 : Matrix n' n' 𝔸ᶠ[E]) ⊗ₖ ((S.frame.2⁻¹ : GL n 𝔸ᶠ[E]) : Matrix n n 𝔸ᶠ[E])ᵀ := by
+  rw [hom, GeneralLinearGroup.coe_kroneckerHom, GeneralLinearGroup.coe_inverseTranspose]
+
+end FramedHermitianSpace
+
+/-! ### The action of a pair of adelic unitary groups on the space of maps -/
+
+namespace adelicUnitaryGroup
+
+variable (E : Type*) [Field E] [NumberField E] [IsCMField E]
+  {n n' : Type*} [Fintype n] [DecidableEq n] [Fintype n'] [DecidableEq n']
+  (s : n → ℤˣ) (s' : n' → ℤˣ)
+
+/-- The pair `((g_∞, g_f), (h_∞, h_f)) ↦ (h_∞ ⊗ (g_∞⁻¹)ᵀ, h_f ⊗ (g_f⁻¹)ᵀ)` of Kronecker products,
+on pairs of adelic matrices. -/
+private def onHomGL :
+    (GL n (InfiniteAdeleRing E) × GL n 𝔸ᶠ[E]) × (GL n' (InfiniteAdeleRing E) × GL n' 𝔸ᶠ[E]) →*
+      GL (n' × n) (InfiniteAdeleRing E) × GL (n' × n) 𝔸ᶠ[E] where
+  toFun p := (GeneralLinearGroup.kroneckerHom (p.2.1, GeneralLinearGroup.inverseTranspose p.1.1),
+    GeneralLinearGroup.kroneckerHom (p.2.2, GeneralLinearGroup.inverseTranspose p.1.2))
+  map_one' := by simp only [Prod.fst_one, Prod.snd_one, map_one, Prod.mk_one_one]
+  map_mul' p q := by
+    simp only [Prod.fst_mul, Prod.snd_mul, map_mul, ← Prod.mk_mul_mk]
+
+/-- The **action of `G(s) × G(s′)` on the space of maps**: the homomorphism
+`G(s) × G(s′) →* G(pairSigns s′ s)` sending `(g, h)` to `h ⊗ (g⁻¹)ᵀ`, componentwise at the
+infinite and at the finite places, which in the coordinates of `n′ × n` matrices is
+`x ↦ h x g⁻¹`. -/
+def onHom : adelicUnitaryGroup E s × adelicUnitaryGroup E s' →*
+    adelicUnitaryGroup E (pairSigns s' s) :=
+  ((onHomGL E).comp ((adelicUnitaryGroup E s).subtype.prodMap
+    (adelicUnitaryGroup E s').subtype)).codRestrict _ fun p ↦ by
+    refine ⟨?_, ?_⟩
+    · have h := kroneckerHom_mem_unitaryGroupOf p.2.property.1
+        (inverseTranspose_mem_unitaryGroupOf
+          (diagonal_intCast_units_mul_self (R := InfiniteAdeleRing E) s) p.1.property.1)
+      rwa [diagonal_transpose, ← diagonal_pairSigns] at h
+    · have h := kroneckerHom_mem_unitaryGroupOf (unitaryGroupOf_one.ge p.2.property.2)
+        (inverseTranspose_mem_unitaryGroupOf (Matrix.mul_one 1)
+          (unitaryGroupOf_one.ge p.1.property.2))
+      rw [transpose_one, one_kronecker_one, unitaryGroupOf_one] at h
+      exact h
+
+variable {E s s'}
+
+/-- The value of `onHom` at `(g, h)` is `(h_∞ ⊗ (g_∞⁻¹)ᵀ, h_f ⊗ (g_f⁻¹)ᵀ)`, as Kronecker products of
+invertible matrices. -/
+theorem coe_onHom (p : adelicUnitaryGroup E s × adelicUnitaryGroup E s') :
+    (onHom E s s' p : GL (n' × n) (InfiniteAdeleRing E) × GL (n' × n) 𝔸ᶠ[E]) =
+      (GeneralLinearGroup.kroneckerHom ((p.2 : GL n' (InfiniteAdeleRing E) × GL n' 𝔸ᶠ[E]).1,
+          GeneralLinearGroup.inverseTranspose (p.1 : GL n (InfiniteAdeleRing E) × GL n 𝔸ᶠ[E]).1),
+        GeneralLinearGroup.kroneckerHom ((p.2 : GL n' (InfiniteAdeleRing E) × GL n' 𝔸ᶠ[E]).2,
+          GeneralLinearGroup.inverseTranspose (p.1 : GL n (InfiniteAdeleRing E) × GL n 𝔸ᶠ[E]).2)) :=
+  (rfl)
+
+/-- The infinite component of `onHom (g, h)` is the matrix `h_∞ ⊗ (g_∞⁻¹)ᵀ`. -/
+@[simp]
+theorem coe_onHom_fst (p : adelicUnitaryGroup E s × adelicUnitaryGroup E s') :
+    (((onHom E s s' p : GL (n' × n) (InfiniteAdeleRing E) × GL (n' × n) 𝔸ᶠ[E]).1 :
+        GL (n' × n) (InfiniteAdeleRing E)) : Matrix (n' × n) (n' × n) (InfiniteAdeleRing E)) =
+      ((p.2 : GL n' (InfiniteAdeleRing E) × GL n' 𝔸ᶠ[E]).1 : Matrix n' n' _) ⊗ₖ
+        (((p.1 : GL n (InfiniteAdeleRing E) × GL n 𝔸ᶠ[E]).1⁻¹ : GL n _) : Matrix n n _)ᵀ := by
+  rw [coe_onHom, GeneralLinearGroup.coe_kroneckerHom, GeneralLinearGroup.coe_inverseTranspose]
+
+/-- The finite component of `onHom (g, h)` is the matrix `h_f ⊗ (g_f⁻¹)ᵀ`. -/
+@[simp]
+theorem coe_onHom_snd (p : adelicUnitaryGroup E s × adelicUnitaryGroup E s') :
+    (((onHom E s s' p : GL (n' × n) (InfiniteAdeleRing E) × GL (n' × n) 𝔸ᶠ[E]).2 :
+        GL (n' × n) 𝔸ᶠ[E]) : Matrix (n' × n) (n' × n) 𝔸ᶠ[E]) =
+      ((p.2 : GL n' (InfiniteAdeleRing E) × GL n' 𝔸ᶠ[E]).2 : Matrix n' n' _) ⊗ₖ
+        (((p.1 : GL n (InfiniteAdeleRing E) × GL n 𝔸ᶠ[E]).2⁻¹ : GL n _) : Matrix n n _)ᵀ := by
+  rw [coe_onHom, GeneralLinearGroup.coe_kroneckerHom, GeneralLinearGroup.coe_inverseTranspose]
+
+/-- At the infinite places, `onHom (g, h)` acts on an `n′ × n` matrix `X`, read as the vector
+`(i, j) ↦ X i j`, as `X ↦ h_∞ X g_∞⁻¹`. -/
+theorem mul_mul_inv_apply_eq_sum_onHom_fst (p : adelicUnitaryGroup E s × adelicUnitaryGroup E s')
+    (X : Matrix n' n (InfiniteAdeleRing E)) (i : n') (j : n) :
+    ((((p.2 : GL n' (InfiniteAdeleRing E) × GL n' 𝔸ᶠ[E]).1 : Matrix n' n' _) * X *
+        (((p.1 : GL n (InfiniteAdeleRing E) × GL n 𝔸ᶠ[E]).1⁻¹ : GL n _) : Matrix n n _) :
+          Matrix n' n (InfiniteAdeleRing E))) i j =
+      ∑ k : n' × n,
+        ((onHom E s s' p : GL (n' × n) (InfiniteAdeleRing E) × GL (n' × n) 𝔸ᶠ[E]).1 :
+          Matrix (n' × n) (n' × n) _) (i, j) k * X k.1 k.2 := by
+  rw [coe_onHom_fst, mul_mul_apply_eq_sum_kronecker_transpose]
+
+/-- At the finite places, `onHom (g, h)` acts on an `n′ × n` matrix `X`, read as the vector
+`(i, j) ↦ X i j`, as `X ↦ h_f X g_f⁻¹`. -/
+theorem mul_mul_inv_apply_eq_sum_onHom_snd (p : adelicUnitaryGroup E s × adelicUnitaryGroup E s')
+    (X : Matrix n' n 𝔸ᶠ[E]) (i : n') (j : n) :
+    ((((p.2 : GL n' (InfiniteAdeleRing E) × GL n' 𝔸ᶠ[E]).2 : Matrix n' n' _) * X *
+        (((p.1 : GL n (InfiniteAdeleRing E) × GL n 𝔸ᶠ[E]).2⁻¹ : GL n _) : Matrix n n _) :
+          Matrix n' n 𝔸ᶠ[E])) i j =
+      ∑ k : n' × n,
+        ((onHom E s s' p : GL (n' × n) (InfiniteAdeleRing E) × GL (n' × n) 𝔸ᶠ[E]).2 :
+          Matrix (n' × n) (n' × n) _) (i, j) k * X k.1 k.2 := by
+  rw [coe_onHom_snd, mul_mul_apply_eq_sum_kronecker_transpose]
+
+end adelicUnitaryGroup
+
+end TauCeti
