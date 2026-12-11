@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Convex.PolyhedralComplex.Chamber
 public import TauCeti.Geometry.ScatteringDiagram.Path.Crossing.Germ
 import TauCeti.Geometry.ScatteringDiagram.Path.Crossing.Word
 import TauCeti.Geometry.ScatteringDiagram.Path.Meridian
+import Mathlib.Algebra.Module.LinearMap.DivisionRing
 
 /-!
 # Paths in polyhedral complexes
@@ -79,5 +80,26 @@ theorem eventually_exists_positive_crossing {P : C.walls} {p v : V}
     exact mul_pos ha0 hv
   · ext a
     rw [← C.mem_orderedCrossings e a, hcross, List.mem_singleton, Set.mem_singleton_iff]
+
+/-- Every wall admits a segment crossing only that wall, with positive velocity under
+a functional normal to the wall. -/
+theorem exists_positive_single_crossing (Q : C.walls) {ν : V →ₗ[ℝ] ℝ}
+    (hν : ν.ker = (affineSpan ℝ (Q : Set V)).direction) :
+    ∃ (x y : WallComplement (fun Q : C.walls => (Q : Set V))) (_ : x ⟶ y) (t : ℝ),
+      WallComplement.crossings x y = {(Q, t)} ∧ 0 < ν (y.val - x.val) := by
+  let := h.finiteDimensional
+  have hQc := (mem_cellsOfCodimension.mp Q.property).1
+  obtain ⟨p, hp⟩ := (C.nonempty _ hQc).intrinsicInterior (C.isConvexPolyhedron hQc).convex
+  have hne : ν ≠ 0 := by
+    intro he
+    have hd := (mem_cellsOfCodimension.mp Q.property).2
+    rw [← hν, he, LinearMap.ker_zero, finrank_top] at hd
+    omega
+  obtain ⟨v, hv⟩ := (LinearMap.surjective_iff_ne_zero.mpr hne) 1
+  obtain ⟨_, x, y, e, -, -, hx, hy, ht⟩ :=
+    (C.eventually_exists_positive_crossing hp hν (hv ▸ zero_lt_one)).exists
+  refine ⟨x, y, e, 1 / 2, ht, ?_⟩
+  rw [map_sub] at hx hy ⊢
+  linarith
 
 end TauCeti.FinitePolyhedralComplex

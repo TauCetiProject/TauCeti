@@ -25,6 +25,9 @@ Frobenius multiplies the period by `p`: the continuous extension of Witt Frobeni
 completed envelope sends `t = log[ε]` to `p t`
 (`TauCeti.Perfectoid.wittFrobenius_cyclotomicLogarithm`), because `φ([ε]) = [ε]^p` and the
 logarithm turns `p`-th powers into multiples by `p`.
+Its image `bCrisPlusPeriod p ε` in `B⁺_cris = D̂[1/p]`, where `D̂` is the completed envelope,
+therefore satisfies `φ(t) = p t` there, so `φ(t)` becomes a unit once `t` is inverted
+(`TauCeti.Perfectoid.isUnit_algebraMap_frobenius_bCrisPlusPeriod`).
 Nonvanishing of the period, its Galois identity, and comparison with the de Rham logarithm
 are not asserted here.
 
@@ -140,5 +143,37 @@ theorem wittFrobenius_cyclotomicLogarithm :
     (xi p ε) _ (periodPDEnvelope.isDPMorphism_wittFrobenius p S (xi p ε)), ← nsmul_eq_mul]
   refine periodPDEnvelopeCompletion.logOneAdd_eq_nsmul p W (xi p ε) ?_
   simp [mu_eq]
+
+/-- The cyclotomic period `t = log[ε]` in `B⁺_cris = D̂[1/p]`: the image of
+`cyclotomicLogarithm p ε` in the localization of `D̂` away from `p`. -/
+def bCrisPlusPeriod : Localization.Away (p : Dhat) :=
+  algebraMap Dhat _ (cyclotomicLogarithm p ε)
+
+/-- Defining equation of `bCrisPlusPeriod`. -/
+theorem bCrisPlusPeriod_def :
+    bCrisPlusPeriod p ε =
+      algebraMap Dhat (Localization.Away (p : Dhat)) (cyclotomicLogarithm p ε) :=
+  (rfl)
+
+/-- Frobenius multiplies the period `t` of `B⁺_cris = D̂[1/p]` by `p`. -/
+@[simp]
+theorem awayNatCastMap_wittFrobenius_bCrisPlusPeriod :
+    Localization.awayNatCastMap p (periodPDEnvelopeCompletion.wittFrobenius p S (xi p ε))
+      (bCrisPlusPeriod p ε) = p * bCrisPlusPeriod p ε := by
+  simp [bCrisPlusPeriod_def, Localization.awayNatCastMap_algebraMap]
+
+/-- The Frobenius image of `t` becomes a unit in `B⁺_cris[1/t]`, since it is `p t` and `p` is a
+unit of `B⁺_cris = D̂[1/p]`. -/
+theorem isUnit_algebraMap_frobenius_bCrisPlusPeriod :
+    IsUnit (algebraMap (Localization.Away (p : Dhat)) (Localization.Away (bCrisPlusPeriod p ε))
+      (Localization.awayNatCastMap p (periodPDEnvelopeCompletion.wittFrobenius p S (xi p ε))
+        (bCrisPlusPeriod p ε))) := by
+  have hp : IsUnit (p : Localization.Away (p : Dhat)) := by
+    simpa only [map_natCast] using
+      IsLocalization.Away.algebraMap_isUnit (S := Localization.Away (p : Dhat)) (p : Dhat)
+  rw [awayNatCastMap_wittFrobenius_bCrisPlusPeriod, map_mul]
+  refine IsUnit.mul ?_ (IsLocalization.Away.algebraMap_isUnit _)
+  simpa only [map_natCast] using
+    hp.map (algebraMap (Localization.Away (p : Dhat)) (Localization.Away (bCrisPlusPeriod p ε)))
 
 end TauCeti.Perfectoid

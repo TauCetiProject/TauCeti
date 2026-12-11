@@ -21,7 +21,9 @@ the real chart density is the lifted density divided by the period `T`. Composin
 map with the chart `[b, b + T)` shows that reduction modulo `T` into `[b, b + T)` sends Lebesgue
 measure on any interval `(a, a + T]` to Lebesgue measure on `[b, b + T)`
 (`TauCeti.measurePreserving_toIcoMod_restrict_Ioc`); for `T = 1` and `b = 0` this is the
-fractional part (`TauCeti.measurePreserving_fract_restrict_Ioc`).
+fractional part (`TauCeti.measurePreserving_fract_restrict_Ioc`). In particular rotation of the
+circle `ℝ / ℤ`, read in the chart `[0, 1)`, preserves Lebesgue measure on `[0, 1)`
+(`TauCeti.measurePreserving_fract_add_restrict_Ico`).
 
 These identities allow cdfs and quantiles of circular laws to be computed in a fixed
 angle chart, with an explicit choice at the seam. Covering `ℝ` by translates of one chart also
@@ -129,6 +131,17 @@ theorem _root_.TauCeti.measurePreserving_fract_restrict_Ioc (a : ℝ) :
   have : Fact ((0 : ℝ) < 1) := ⟨one_pos⟩
   have h := TauCeti.measurePreserving_toIcoMod_restrict_Ioc (T := 1) a 0
   rwa [zero_add, funext (toIcoMod_zero_one (α := ℝ))] at h
+
+/-- **Rotation of `[0, 1)` is measure preserving**: rotation of the circle `ℝ / ℤ`, read in the
+chart `[0, 1)`, by any real `s`, `t ↦ fract (t + s)`, preserves Lebesgue measure on `[0, 1)`. -/
+theorem _root_.TauCeti.measurePreserving_fract_add_restrict_Ico (s : ℝ) :
+    MeasurePreserving (fun t ↦ Int.fract (t + s)) (volume.restrict (Ico (0 : ℝ) 1))
+      (volume.restrict (Ico (0 : ℝ) 1)) := by
+  have h := (measurePreserving_add_right volume s).restrict_preimage
+    (measurableSet_Ioc (a := s) (b := s + 1))
+  rw [preimage_add_const_Ioc, sub_self, add_sub_cancel_left,
+    ← Measure.restrict_congr_set Ico_ae_eq_Ioc] at h
+  exact (TauCeti.measurePreserving_fract_restrict_Ioc s).comp h
 
 /-- A set of the additive circle is null exactly when its preimage in `ℝ` is null. -/
 theorem volume_preimage_coe_eq_zero_iff {s : Set (AddCircle T)} :
