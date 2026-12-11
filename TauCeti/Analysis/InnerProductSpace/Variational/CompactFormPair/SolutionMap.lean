@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.Variational.CompactFormPair.Basic
 public import TauCeti.Analysis.InnerProductSpace.Variational.Spectrum
-public import TauCeti.Analysis.Normed.Operator.Compact.HilbertAdjoint
+import TauCeti.Analysis.Normed.Operator.Compact.HilbertAdjoint
 import Mathlib.Analysis.Normed.Operator.Bilinear
 
 /-!

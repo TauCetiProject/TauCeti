@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.InnerProductSpace.Variational.CompactFormPair.SolutionMap
-public import TauCeti.NumericalAnalysis.Galerkin.QuasiOptimality
+import TauCeti.NumericalAnalysis.Galerkin.QuasiOptimality
 import TauCeti.Analysis.Normed.Operator.Compact.StrongConvergence
 import TauCeti.Analysis.Normed.Operator.Dense
 
