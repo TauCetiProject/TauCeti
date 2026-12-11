@@ -23,7 +23,11 @@ summatory function in applications of Landau's theorem to signed coefficients. W
 the same formula gives the one-sided Laplace transform of the summatory function in the log
 variable. The function `TauCeti.logSummatory` uses the finite cutoff from `TauCeti.summatory`.
 For complex coefficients, `TauCeti.hasLaplace_logSummatory` expresses its transform in terms of
-`LSeriesHasSum`, and `TauCeti.hasLaplace_logSummatory_ofReal` treats real coefficients.
+`LSeriesHasSum`. For real coefficients whose Dirichlet series sums to `z` at `s` with
+positive real part, `TauCeti.hasLaplace_logSummatory_ofReal` gives the ordinary Laplace
+transform `z / s`. For Tauberian arguments, `TauCeti.logSummatory_nonneg` and
+`TauCeti.logSummatory_mono` provide the order hypotheses from nonnegativity at positive indices,
+and `TauCeti.logSummatory_apply_zero` gives the initial value `c 1`.
 
 Unlike Mathlib's `LSeries_eq_mul_integral`, which uses a partial-sum growth bound, the proof here
 integrates the contribution of each index on its own ray and sums the resulting integrals.
@@ -297,8 +301,9 @@ theorem hasLaplace_logSummatory {a : ℕ → ℂ} {s F : ℂ}
   rw [h, ← hF.LSeries_eq]
   exact hF.LSeriesSummable.hasLaplace_summatory_comp_exp hs
 
-/-- For real coefficients, the Laplace transform of the complex-valued coercion of
-`logSummatory c` is the Dirichlet series sum divided by `s` when `0 < s.re`. -/
+/-- If the Dirichlet series of the real coefficients `c` sums to `F` at `s` with `0 < s.re`,
+the ordinary Laplace transform of the complex-valued coercion of `logSummatory c` at `s`
+is `F / s`. -/
 theorem hasLaplace_logSummatory_ofReal {c : ℕ → ℝ} {s F : ℂ}
     (hs : 0 < s.re) (hF : LSeriesHasSum (fun n ↦ (c n : ℂ)) s F) :
     HasLaplace (fun t ↦ Complex.ofReal (logSummatory c t)) s (F / s) := by
