@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.ModularForms.EisensteinSeries.QExpansion
+public import Mathlib.RingTheory.Polynomial.Dickson
 public import TauCeti.LinearAlgebra.Eigenspace.DiagonalBasis
 public import TauCeti.LinearAlgebra.Trace.Submodule
 public import TauCeti.NumberTheory.ArithmeticFunction.Sigma.Basic
@@ -40,7 +41,8 @@ comparison we obtain:
   formula `Tr(Tₙ | S_k) = ∑_{f ∈ Newform 1 k} aₙ(f)`;
 * the identities `T₁ = 1` and `T_{p^{r+2}} = Tₚ T_{p^{r+1}} - p^{k-1} T_{p^r}` between the operators
   `heckeTCuspLevelOne`, read off on this basis from the normalization `a₁ = 1` and the prime-power
-  recurrence of the coefficients of a newform;
+  recurrence of the coefficients of a newform, and the solution `T_{p^j} = E_j(Tₚ, p^{k-1})` of
+  that recurrence, with `E_j = Polynomial.dickson 2 a j` the Dickson polynomial of the second kind;
 * separation of coordinates in any subspace of `CuspForm 𝒮ℒ k` stable under `Tₚ` for every prime
   `p` (`levelOneNewformBasis_mem_of_forall_prime`), combining multiplicity one at level one with
   `Module.Basis.self_mem_of_repr_ne_zero_of_forall`, and the resulting prime-Hecke injectivity
@@ -72,8 +74,10 @@ comparison we obtain:
   `TauCeti.injective_of_heckeTCuspLevelOne_mem_ker`: the weight bound `12 ≤ k` on level-one
   newforms, eigenbasis action, trace, prime-Hecke invariant-subspace coordinate extraction, and
   injectivity criterion on `CuspForm 𝒮ℒ k`.
-* `TauCeti.heckeTCuspLevelOne_one`, `TauCeti.heckeTCuspLevelOne_prime_pow_add_two`: `T₁ = 1` and
-  the recurrence `T_{p^{r+2}} = Tₚ T_{p^{r+1}} - p^{k-1} T_{p^r}` on `CuspForm 𝒮ℒ k`.
+* `TauCeti.heckeTCuspLevelOne_one`, `TauCeti.heckeTCuspLevelOne_prime_pow_add_two`,
+  `TauCeti.heckeTCuspLevelOne_prime_pow_eq_aeval_dickson`: `T₁ = 1`, the recurrence
+  `T_{p^{r+2}} = Tₚ T_{p^{r+1}} - p^{k-1} T_{p^r}` on `CuspForm 𝒮ℒ k`, and its solution
+  `T_{p^j} = E_j(Tₚ, p^{k-1})`.
 * `TauCeti.heckeTLevelOne_E`, `TauCeti.isCompl_cuspFormSubmodule_span_E`,
   `TauCeti.trace_heckeTLevelOne`: the Hecke action `Tₙ E_k = σ_{k-1}(n) • E_k` on the
   Eisenstein series (weight `k ≥ 3`; an eigenvalue equation for even `k`, trivial for odd `k`
@@ -330,6 +334,21 @@ theorem heckeTCuspLevelOne_prime_pow_add_two (k : ℤ) (p : ℕ) [Fact p.Prime] 
     simp only [PNat.mk_coe, Subsingleton.elim (ZMod.unitOfCoprime _ _) 1, map_one, Units.val_one,
       one_mul] at h
     simp [heckeTCuspLevelOne_levelOneNewformBasis, h, smul_smul, sub_smul, mul_comm]
+
+/-- **`T_{p^j}` is a Dickson polynomial in `Tₚ`**: `T_{p^j} = E_j(Tₚ, p^{k-1})` on `S_k(SL(2, ℤ))`
+for a prime `p`, where `E_j = Polynomial.dickson 2 a j` is the Dickson polynomial of the second
+kind, `E₀ = 1`, `E₁ = X` and `E_{j+2} = X E_{j+1} - a E_j`. This solves the recurrence
+`heckeTCuspLevelOne_prime_pow_add_two`. -/
+theorem heckeTCuspLevelOne_prime_pow_eq_aeval_dickson (k : ℤ) (p : ℕ) [Fact p.Prime] (j : ℕ) :
+    heckeTCuspLevelOne k (p ^ j) =
+      Polynomial.aeval (heckeTCuspLevelOne k p) (Polynomial.dickson 2 ((p : ℂ) ^ (k - 1)) j) := by
+  induction j using Nat.twoStepInduction with
+  | zero => norm_num [heckeTCuspLevelOne_one]
+  | one => simp
+  | more j ih₀ ih₁ =>
+    rw [heckeTCuspLevelOne_prime_pow_add_two, ih₀, ih₁, Polynomial.dickson_add_two, map_sub,
+      map_mul, map_mul, Polynomial.aeval_X, Polynomial.aeval_C, Algebra.algebraMap_eq_smul_one,
+      smul_mul_assoc, one_mul]
 
 /-- **The trace of `Tₙ` on `S_k(SL(2, ℤ))` is the sum of the `n`-th Fourier coefficients of the
 level-one newforms.** -/
