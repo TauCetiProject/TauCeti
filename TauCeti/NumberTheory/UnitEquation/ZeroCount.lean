@@ -6,11 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
-public import TauCeti.Algebra.LinearRecurrence.Nondegenerate
 public import TauCeti.NumberTheory.UnitEquation.RecurrenceZeros
 public import TauCeti.NumberTheory.UnitEquation.SolutionCount
 
-import TauCeti.Algebra.LinearRecurrence.ClosedForm
 import TauCeti.GroupTheory.Subgroup.AdditiveRank
 
 /-!
@@ -21,8 +19,7 @@ vanishing subsums. Each block contributes a unit equation in a cyclic group, wit
 unknown than terms. Applying the rank-one case of the Evertse–Schlickewei–Schmidt bound to each
 block gives at most `exp ((6n)^(3n))` residue classes for a nonempty sum of `n` nonzero terms.
 For nonzero nondegenerate sums the same expression bounds the number of zeros, even if some
-coefficients vanish. For solutions of simple nondegenerate recurrences, the recurrence order
-bounds the number of terms in `LinearRecurrence.IsSolution.exists_eq_sum_mul_zpow`.
+coefficients vanish.
 
 The results assume the explicit unit-equation subspace cover over the algebraic closure of
 `ℚ`. The arithmetic input is `IsUnitEquationCoverBound` with the constants of the unperturbed
@@ -34,7 +31,6 @@ input to the coefficient field.
 
 * J.-H. Evertse, H. P. Schlickewei, and W. M. Schmidt, *Linear equations in variables which lie
   in a multiplicative group*, Ann. of Math. 155 (2002), 807–836, Theorem 1.2 and §5.
-* J.-H. Evertse, *Diophantine Approximation* (2019), §8.4, for the recurrence reduction.
 -/
 
 public section
@@ -187,47 +183,3 @@ theorem encard_setOf_sum_mul_zpow_eq_zero_le_floor_exp_of_subspaceCover
       (Nat.cast_le.mpr (monotone_floor_exp_zero_bound (Fintype.card_subtype_le _))))
 
 end TauCeti
-
-namespace LinearRecurrence
-
-/-- Given the explicit unit-equation subspace cover over the algebraic closure of `ℚ`, a nonzero
-solution of a nondegenerate recurrence of order `n` with separable characteristic polynomial
-has at most `⌊exp ((6n)^(3n))⌋₊` natural-number zeros. The characteristic roots may lie in
-an extension of the coefficient field. -/
-theorem IsNondegenerate.encard_setOf_eq_zero_le_floor_exp_of_subspaceCover
-    {K : Type*} [Field K] [CharZero K] {E : LinearRecurrence K} (hnd : E.IsNondegenerate)
-    (hcover : TauCeti.IsUnitEquationCoverBound (AlgebraicClosure ℚ)
-      fun m s ↦ ⌊exp ((5 * m : ℝ) ^ (3 * m) * (s + 1))⌋₊)
-    (hsep : E.charPoly.Separable)
-    {u : ℕ → K} (hu : E.IsSolution u) (hu0 : u ≠ 0) :
-    {m : ℕ | u m = 0}.encard ≤ ⌊exp ((6 * E.order : ℝ) ^ (3 * E.order))⌋₊ := by
-  classical
-  let L := AlgebraicClosure K
-  let s := E.charPoly.rootSet L
-  obtain ⟨a, α, hval, hsum⟩ := hu.exists_eq_sum_mul_zpow (L := L) (IsAlgClosed.splits _) hsep
-    hnd.coeff_zero_ne_zero
-  have ha : a ≠ 0 := by
-    rintro rfl
-    apply hu0
-    funext n
-    apply (algebraMap K L).injective
-    simpa using hsum n
-  have hα (i j : s) (hij : i ≠ j) : ¬IsOfFinOrder (α i / α j) := by
-    intro h
-    apply hnd.not_isOfFinOrder_div i.property j.property (Subtype.val_injective.ne hij)
-    simpa only [Units.coeHom_apply, Units.val_div_eq_div_val, hval] using
-      (Units.coeHom L).isOfFinOrder h
-  have hs : Fintype.card s ≤ E.order := by
-    rw [Set.fintypeCard_eq_ncard]
-    exact (E.charPoly.ncard_rootSet_le L).trans_eq (Polynomial.natDegree_eq_of_degree_eq_some <|
-      E.charPoly_degree_eq_order)
-  have hcast : Set.MapsTo (fun m : ℕ ↦ (m : ℤ)) {m | u m = 0}
-      {m | ∑ i, a i * (α i : L) ^ m = 0} := by
-    intro m hm
-    simpa only [Set.mem_ofPred_eq, ← hsum, map_eq_zero] using hm
-  have hz := TauCeti.encard_setOf_sum_mul_zpow_eq_zero_le_floor_exp_of_subspaceCover hcover ha
-    (fun i j _ _ ↦ hα i j)
-  exact (Set.encard_le_encard_of_injOn hcast (Nat.cast_injective (R := ℤ)).injOn).trans
-    (hz.trans (Nat.cast_le.mpr (TauCeti.monotone_floor_exp_zero_bound hs)))
-
-end LinearRecurrence
