@@ -56,11 +56,11 @@ Adapted from `New.exists_wedderburn`
 (`src/Lib/GaloisRep/Pseudocharacter/SemisimpleRepresentations.lean`),
 `New.diagonal_mem_span_range_blockDiagonal` and the algebraic part of
 `New.GaloisRep.exists_rep_span_diagonal` (`src/Lib/GaloisRep/Main/CuspidalTypes.lean`) in grh-lean
-(https://github.com/lsernau/grh-lean, commit `72fead102f663d5c7a407964a13dc0cf9d977207`,
-Apache 2.0, Copyright 2026 Anthropic, PBC). There they are stated for Galois representations over
-`ℚ̄_ℓ`; here for an arbitrary monoid over a field, given a split Wedderburn presentation of the
-image algebra (which exists for semisimple representations over an algebraically closed field),
-through Tau Ceti's split Wedderburn presentations.
+(https://github.com/lsernau/grh-lean, commit `72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0,
+Copyright 2026 Anthropic, PBC). There they are stated for Galois representations over an algebraic
+closure of `ℚ_ℓ`; here for an arbitrary monoid over a field, given a split Wedderburn presentation
+of the image algebra (which exists for semisimple representations over an algebraically closed
+field), through Tau Ceti's split Wedderburn presentations.
 -/
 
 public section
