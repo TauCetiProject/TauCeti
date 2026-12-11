@@ -37,6 +37,8 @@ structure of that derivative.
   `p = softmax z`.
 * `TauCeti.sum_abs_softmaxJacobian_apply`: for a probability vector `p`, row `i` of
   `softmaxJacobian p` has absolute sum `2 p_i (1 - p_i)`.
+* `TauCeti.softmaxJacobian_mulVec_dotProduct`: the quadratic form of `softmaxJacobian p` is
+  `∑ i, p_i v_i ^ 2 - (p ⬝ᵥ v) ^ 2`, the variance of `v` under a probability vector `p`.
 * `TauCeti.ker_toLin'_softmaxJacobian_softmax`,
   `TauCeti.mem_range_toLin'_softmaxJacobian_softmax_iff`,
   `TauCeti.rank_softmaxJacobian_softmax`: the Jacobian has kernel the constant vectors, range the
@@ -152,6 +154,15 @@ theorem softmaxJacobian_mulVec (p v : ι → ℝ) :
   simp only [softmaxJacobian_def, sub_mulVec, mulVec_diagonal, vecMulVec_mulVec, Pi.sub_apply,
     Pi.smul_apply, op_smul_eq_mul]
   ring
+
+/-- The quadratic form of the softmax Jacobian is `∑ i, p_i v_i ^ 2 - (p ⬝ᵥ v) ^ 2`; when `p` is
+a probability vector, this is the variance of `v` under `p`. -/
+theorem softmaxJacobian_mulVec_dotProduct (p v : ι → ℝ) :
+    softmaxJacobian p *ᵥ v ⬝ᵥ v = ∑ i, p i * v i ^ 2 - (p ⬝ᵥ v) ^ 2 := by
+  rw [softmaxJacobian_mulVec]
+  simp only [dotProduct]
+  rw [pow_two (∑ i, p i * v i), Finset.sum_mul, ← Finset.sum_sub_distrib]
+  exact Finset.sum_congr rfl fun i _ ↦ by ring
 
 /-- **The softmax Jacobian.** The derivative of the softmax map at `z` is the matrix
 `diagonal p - vecMulVec p p` with `p = softmax z`. -/

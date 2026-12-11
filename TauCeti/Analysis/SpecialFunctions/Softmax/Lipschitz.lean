@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.SpecialFunctions.Softmax.Basic
 public import TauCeti.Analysis.SpecialFunctions.Sigmoid
 public import Mathlib.Analysis.InnerProductSpace.PiL2
+import Mathlib.Algebra.Order.Star.Real
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.CStarAlgebra.Matrix
 import Mathlib.Analysis.Matrix.PosDef
@@ -16,7 +17,9 @@ import TauCeti.Analysis.Matrix.EntrywiseOpNorm
 import TauCeti.Analysis.Matrix.Eigenvalues.OperatorNorm
 import TauCeti.Analysis.Matrix.Normed
 import TauCeti.Analysis.Normed.Group.Pi
+import TauCeti.Combinatorics.WeightedGraph.Laplacian.Spectrum
 import TauCeti.LinearAlgebra.Eigenspace.Matrix
+import TauCeti.LinearAlgebra.Matrix.Symmetric
 
 /-!
 # Lipschitz bounds for softmax
@@ -51,7 +54,9 @@ the extremes: for the Euclidean norm the derivative has norm `1/2` only in dimen
 points with equal coordinates. The Jacobian is positive semidefinite, its quadratic form being the
 variance `∑ i, p_i v_i ^ 2 - (∑ i, p_i v_i) ^ 2`, so its Euclidean operator norm is its largest
 eigenvalue. For the equality case, the identity
-`2 ∑ i, p_i (1 - p_i) v_i ^ 2 - Var_p v = (1/2) ∑_{i ≠ j} p_i p_j (v_i + v_j) ^ 2` shows that an
+`2 ∑ i, p_i (1 - p_i) v_i ^ 2 - Var_p v = (1/2) ∑_{i ≠ j} p_i p_j (v_i + v_j) ^ 2`, the quadratic
+form `vᵀ (D + W) v` of the weighted graph `W` of the off-diagonal products `p_i p_j`
+(`TauCeti.WeightedGraph.dotProduct_diagonal_degree_add_mulVec_self`), shows that an
 eigenvector for the eigenvalue `1/2` forces two coordinates and `p = (1/2, 1/2)`. In dimension at
 least three the bound `1/2` is approached but never attained: at the points with two equal large
 coordinates `a`, `b`, the vector `Pi.single a 1 - Pi.single b 1` is an eigenvector with eigenvalue
@@ -279,14 +284,6 @@ variable [DecidableEq ι]
 
 open scoped Matrix.Norms.L2Operator
 
-/-- The quadratic form of `softmaxJacobian p` is the variance `∑ i, p_i v_i ^ 2 - (p ⬝ᵥ v) ^ 2`. -/
-private theorem softmaxJacobian_mulVec_dotProduct (p v : ι → ℝ) :
-    softmaxJacobian p *ᵥ v ⬝ᵥ v = ∑ i, p i * v i ^ 2 - (p ⬝ᵥ v) ^ 2 := by
-  rw [softmaxJacobian_mulVec]
-  simp only [dotProduct]
-  rw [pow_two (∑ i, p i * v i), Finset.sum_mul, ← Finset.sum_sub_distrib]
-  exact Finset.sum_congr rfl fun i _ ↦ by ring
-
 /-- For a probability vector `p` the matrix `softmaxJacobian p` is positive semidefinite: by the
 Cauchy–Schwarz inequality its quadratic form, the variance, is nonnegative. -/
 private theorem posSemidef_softmaxJacobian {p : ι → ℝ} (hp : ∀ i, 0 ≤ p i)
@@ -298,63 +295,76 @@ private theorem posSemidef_softmaxJacobian {p : ι → ℝ} (hp : ∀ i, 0 ≤ p
     (fun i _ ↦ mul_nonneg (hp i) (sq_nonneg _)) (fun i _ ↦ le_of_eq (by ring))
   rwa [hp1, one_mul] at h
 
-omit [Fintype ι] [DecidableEq ι] in
-/-- The off-diagonal terms `p_i p_j (v_i + v_j) ^ 2` are nonnegative. -/
-private theorem offDiag_term_nonneg {p : ι → ℝ} (hp : ∀ i, 0 ≤ p i) (v : ι → ℝ) (i j : ι) :
-    0 ≤ p i * p j * (v i + v j) ^ 2 :=
-  mul_nonneg (mul_nonneg (hp i) (hp j)) (sq_nonneg _)
-
-/-- The gap between `2 ∑ i, p_i (1 - p_i) v_i ^ 2` and the quadratic form of `softmaxJacobian p`
-is `(1/2) ∑_{i ≠ j} p_i p_j (v_i + v_j) ^ 2`. -/
+/-- For a probability vector `p`, the gap between `2 ∑ i, p_i (1 - p_i) v_i ^ 2` and the quadratic
+form of `softmaxJacobian p` is the quadratic form of `D + W`, where `W = vecMulVec p p - diagonal
+(p ^ 2)` is the weighted graph of the off-diagonal products `p_i p_j` and `D` is the diagonal
+matrix of its degrees `p_i (1 - p_i)`. -/
 private theorem two_mul_sum_sub_softmaxJacobian_mulVec_dotProduct {p : ι → ℝ}
     (hp1 : ∑ i, p i = 1) (v : ι → ℝ) :
     2 * ∑ i, p i * (1 - p i) * v i ^ 2 - softmaxJacobian p *ᵥ v ⬝ᵥ v =
-      (∑ i, ∑ j ∈ Finset.univ.erase i, p i * p j * (v i + v j) ^ 2) / 2 := by
-  have hS : ∑ i, ∑ j, p i * p j * (v i + v j) ^ 2 =
-      2 * (∑ i, p i * v i ^ 2) * ∑ j, p j + 2 * (p ⬝ᵥ v) ^ 2 := by
-    have h : ∀ i j, p i * p j * (v i + v j) ^ 2 =
-        p i * v i ^ 2 * p j + 2 * (p i * v i) * (p j * v j) + p i * (p j * v j ^ 2) :=
-      fun i j ↦ by ring
-    simp only [h, Finset.sum_add_distrib, ← Finset.mul_sum, ← Finset.sum_mul, dotProduct]
+      v ⬝ᵥ ((diagonal (WeightedGraph.degree (vecMulVec p p - diagonal fun i ↦ p i ^ 2)) +
+        (vecMulVec p p - diagonal fun i ↦ p i ^ 2)) *ᵥ v) := by
+  have hdeg : WeightedGraph.degree (vecMulVec p p - diagonal fun i ↦ p i ^ 2) =
+      fun i ↦ p i * (1 - p i) := by
+    funext i
+    rw [WeightedGraph.degree_def]
+    simp only [Matrix.sub_apply, Matrix.vecMulVec_apply, Matrix.diagonal_apply,
+      Finset.sum_sub_distrib, ← Finset.mul_sum, hp1, Finset.sum_ite_eq, Finset.mem_univ, ite_true]
     ring
-  have h1 : ∑ i, p i * (1 - p i) * v i ^ 2 = ∑ i, p i * v i ^ 2 - ∑ i, p i ^ 2 * v i ^ 2 := by
-    rw [← Finset.sum_sub_distrib]
-    exact Finset.sum_congr rfl fun i _ ↦ by ring
-  have h2 : ∑ i, p i * p i * (v i + v i) ^ 2 = 4 * ∑ i, p i ^ 2 * v i ^ 2 := by
-    rw [Finset.mul_sum]
-    exact Finset.sum_congr rfl fun i _ ↦ by ring
-  simp only [Finset.sum_erase_eq_sub (Finset.mem_univ _), Finset.sum_sub_distrib, hS, h1, h2,
-    hp1, softmaxJacobian_mulVec_dotProduct]
-  ring
+  have hM : diagonal (WeightedGraph.degree (vecMulVec p p - diagonal fun i ↦ p i ^ 2)) +
+      (vecMulVec p p - diagonal fun i ↦ p i ^ 2) =
+      diagonal (fun i ↦ 2 * (p i * (1 - p i))) - softmaxJacobian p := by
+    ext i j
+    rw [hdeg]
+    by_cases hij : i = j
+    · subst hij
+      simp only [Matrix.add_apply, Matrix.sub_apply, diagonal_apply_eq, softmaxJacobian_apply,
+        vecMulVec_apply, ↓reduceIte]
+      ring
+    · simp [softmaxJacobian_apply, vecMulVec_apply, hij]
+  rw [hM, sub_mulVec, dotProduct_sub, dotProduct_comm v (softmaxJacobian p *ᵥ v)]
+  congr 1
+  simp only [dotProduct, mulVec_diagonal, Finset.mul_sum]
+  exact Finset.sum_congr rfl fun i _ ↦ by ring
 
 /-- If the quadratic form of `softmaxJacobian p` equals `‖v‖ ^ 2 / 2` for a probability vector
 `p` with positive coordinates, then `v_i + v_j = 0` whenever `i ≠ j`, and `p_i = 1/2` wherever
 `v_i ≠ 0`: both nonnegative parts of the gap
-`‖v‖ ^ 2 / 2 - 2 ∑ i, p_i (1 - p_i) v_i ^ 2 + (1/2) ∑_{i ≠ j} p_i p_j (v_i + v_j) ^ 2` vanish. -/
+`‖v‖ ^ 2 / 2 - 2 ∑ i, p_i (1 - p_i) v_i ^ 2 + vᵀ (D + W) v` vanish, where `D + W` is the
+positive semidefinite matrix of `two_mul_sum_sub_softmaxJacobian_mulVec_dotProduct`. -/
 private theorem add_eq_zero_and_eq_half_of_softmaxJacobian_mulVec_dotProduct_eq {p : ι → ℝ}
     (hp : ∀ i, 0 < p i) (hp1 : ∑ i, p i = 1) {v : ι → ℝ}
     (h : softmaxJacobian p *ᵥ v ⬝ᵥ v = (∑ i, v i ^ 2) / 2) :
     (∀ i j, i ≠ j → v i + v j = 0) ∧ ∀ i, v i ≠ 0 → p i = 2⁻¹ := by
   have hgap := two_mul_sum_sub_softmaxJacobian_mulVec_dotProduct hp1 v
+  set W : Matrix ι ι ℝ := vecMulVec p p - diagonal fun i ↦ p i ^ 2
+  have hWapply (i j : ι) : W i j = if i = j then 0 else p i * p j := by
+    by_cases hij : i = j
+    · subst hij
+      simp [W, vecMulVec_apply, sq]
+    · simp [W, vecMulVec_apply, hij]
+  have hW : IsWeightedGraph W :=
+    ⟨(isSymm_vecMulVec_self p).sub (isSymm_diagonal _), fun i j ↦ by
+      rw [hWapply]
+      split_ifs
+      exacts [le_rfl, (mul_pos (hp i) (hp j)).le]⟩
+  have hPSD := WeightedGraph.posSemidef_diagonal_degree_add hW
   have hdiag : (∑ i, v i ^ 2) / 2 - 2 * ∑ i, p i * (1 - p i) * v i ^ 2 =
       ∑ i, (2 * p i - 1) ^ 2 * v i ^ 2 / 2 := by
     rw [Finset.mul_sum, Finset.sum_div, ← Finset.sum_sub_distrib]
     exact Finset.sum_congr rfl fun i _ ↦ by ring
-  have hoff_nonneg : ∀ i, 0 ≤ ∑ j ∈ Finset.univ.erase i, p i * p j * (v i + v j) ^ 2 :=
-    fun i ↦ Finset.sum_nonneg fun j _ ↦ offDiag_term_nonneg (fun i ↦ (hp i).le) v i j
+  have hoff_nonneg := hPSD.dotProduct_mulVec_nonneg v
+  rw [star_trivial] at hoff_nonneg
   have hdiag_nonneg : ∀ i, 0 ≤ (2 * p i - 1) ^ 2 * v i ^ 2 / 2 := fun i ↦ by positivity
-  have hoff_sum := Finset.sum_nonneg fun i (_ : i ∈ Finset.univ) ↦ hoff_nonneg i
   have hdiag_sum := Finset.sum_nonneg fun i (_ : i ∈ Finset.univ) ↦ hdiag_nonneg i
-  have hoff0 : ∑ i, ∑ j ∈ Finset.univ.erase i, p i * p j * (v i + v j) ^ 2 = 0 := by linarith
+  have hoff0 : v ⬝ᵥ ((diagonal (WeightedGraph.degree W) + W) *ᵥ v) = 0 := by linarith
   have hdiag0 : ∑ i, (2 * p i - 1) ^ 2 * v i ^ 2 / 2 = 0 := by linarith
   refine ⟨fun i j hij ↦ ?_, fun i hi ↦ ?_⟩
-  · have hi := (Finset.sum_eq_zero_iff_of_nonneg fun i _ ↦ hoff_nonneg i).1 hoff0 i
-      (Finset.mem_univ i)
-    have hij' := (Finset.sum_eq_zero_iff_of_nonneg fun j _ ↦
-      offDiag_term_nonneg (fun i ↦ (hp i).le) v i j).1 hi j
-      (Finset.mem_erase.2 ⟨hij.symm, Finset.mem_univ j⟩)
-    exact pow_eq_zero_iff two_ne_zero |>.1 <|
-      (mul_eq_zero.1 hij').resolve_left (mul_pos (hp i) (hp j)).ne'
+  · -- `(D + W) v = 0`, so `v` adds to zero along every edge of the complete graph `W`
+    have hker := (WeightedGraph.diagonal_degree_add_mulVec_eq_zero_iff hW
+      (fun i ↦ by simp [hWapply]) v).1 (hPSD.dotProduct_mulVec_zero_iff.1 (by rwa [star_trivial]))
+    refine hker ((WeightedGraph.positiveGraph_adj_of_isSymm hW.symm).2 ⟨hij, ?_⟩)
+    simpa [hWapply, hij] using mul_pos (hp i) (hp j)
   · have h0 := (Finset.sum_eq_zero_iff_of_nonneg fun i _ ↦ hdiag_nonneg i).1 hdiag0 i
       (Finset.mem_univ i)
     have h0' : (2 * p i - 1) ^ 2 * v i ^ 2 = 0 := by linarith
@@ -581,12 +591,14 @@ theorem inv_two_le_of_lipschitzWith_softmaxL2 (hι : 2 ≤ Fintype.card ι) {K :
   -- at the point equal to `T` at `a` and `b` and to `0` elsewhere, the derivative has norm at
   -- least `(2 + (card ι - 2) e^{-T})⁻¹`, which tends to `1/2`
   have hle : ∀ T : ℝ, (2 + ((Fintype.card ι : ℝ) - 2) * Real.exp (-T))⁻¹ ≤ K := fun T ↦ by
-    set x : EuclideanSpace ℝ ι := WithLp.toLp 2 (Pi.single a T + Pi.single b T)
+    obtain ⟨x, hofLp⟩ : ∃ x : EuclideanSpace ℝ ι,
+        WithLp.ofLp x = Pi.single a T + Pi.single b T :=
+      ⟨WithLp.toLp 2 _, WithLp.ofLp_toLp _ _⟩
     have hx : softmax (WithLp.ofLp x) a = softmax (WithLp.ofLp x) b := by
-      simp only [x, softmax_apply, Pi.add_apply, Pi.single_eq_same,
+      simp only [hofLp, softmax_apply, Pi.add_apply, Pi.single_eq_same,
         Pi.single_eq_of_ne' hab, Pi.single_eq_of_ne hab, add_zero, zero_add]
-    rw [← softmax_single_add_single hab T]
-    calc softmax (Pi.single a T + Pi.single b T) a
+    rw [← softmax_single_add_single hab T, ← hofLp]
+    calc softmax (WithLp.ofLp x) a
         ≤ ‖fderiv ℝ softmaxL2 x‖ := by
           rw [fderiv_softmaxL2]
           exact le_norm_toContinuousLinearMap_toEuclideanLin_softmaxJacobian hab hx
