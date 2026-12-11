@@ -37,6 +37,7 @@ functions over a commutative ring. In finitely many variables this is Mathlib's
 
 * `TauCeti.stableSchur_ones`, `TauCeti.stableSchur_indiscrete`: `s_{(1ⁿ)} = e_n` and
   `s_{(n)} = h_n`.
+* `TauCeti.stablePsum_one_eq_stableEsymm`: `p₁ = e₁`.
 * `TauCeti.aeval_snoc_zero_esymm`: setting the last variable to `0` turns `e_d` in `n + 1`
   variables into `e_d` in `n` variables.
 * `TauCeti.SymmetricFunction.of_stablePsumPart`: `p_μ = p_(μ₁) p_(μ₂) ⋯` in `Λ_R`.
@@ -135,6 +136,10 @@ noncomputable def stablePsum {n : ℕ} (hn : n ≠ 0) : stableSymmetricSubmodule
 theorem coe_stableSymmetricProj_stablePsum {n : ℕ} (hn : n ≠ 0) (d : ℕ) :
     (stableSymmetricProj R n d (stablePsum R hn) : MvPolynomial (Fin d) R) = psum (Fin d) R n := by
   rw [stablePsum, stableSymmetricProj_mk]
+
+/-- **`p₁ = e₁`**: both are the sum of the variables. -/
+theorem stablePsum_one_eq_stableEsymm : stablePsum R one_ne_zero = stableEsymm R 1 :=
+  stableSymmetricSubmodule_ext fun _ => Subtype.ext <| by simp [psum_one, esymm_one]
 
 /-- **The power-sum product symmetric function** `p_μ = p_(μ₁) p_(μ₂) ⋯` of a partition `μ` of
 `n`: the compatible family of the power-sum products `MvPolynomial.psumPart`. Unlike the zeroth

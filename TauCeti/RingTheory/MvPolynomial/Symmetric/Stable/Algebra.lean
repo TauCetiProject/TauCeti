@@ -446,6 +446,13 @@ theorem schurBasis_repr_apply (x : SymmetricFunction R) (μ : Σ n : ℕ, n.Part
     (schurBasis R).repr x μ = (stableSchurBasis R μ.1).repr (x μ.1) μ.2 :=
   DFinsupp.basis_repr _ x μ
 
+/-- **Division by a nonzero natural number is unique in `Λ_R`** when it is in `R`, since `Λ_R` is a
+free `R`-module. For instance `Λ_ℤ` is torsion-free. -/
+instance [HasUniqueDiv R] : HasUniqueDiv (SymmetricFunction R) where
+  nsmul_right_injective _ hn x y h :=
+    (schurBasis R).repr.injective <| nsmul_right_injective hn <| by
+      simpa only [map_nsmul] using congrArg (schurBasis R).repr h
+
 end SymmetricFunction
 
 end CommRing

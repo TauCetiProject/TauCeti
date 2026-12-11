@@ -24,13 +24,16 @@ function.
 
 It is the only pre-λ structure on `Λ` for which every specialization to finitely many variables
 commutes with the λ-operations. In it `λⁿ e₁ = eₙ`, and its Adams operations are the operations
-`ψ_n` of substituting `xᵢⁿ` for `xᵢ`.
+`ψ_n` of substituting `xᵢⁿ` for `xᵢ`. These commute with the λ-operations, since in every finite
+alphabet the substitution sends monomials to monomials.
 
 ## Main definitions
 
 * `TauCeti.PreLambdaStructure.symmetricFunction`: the pre-λ structure on `Λ` over `ℤ`.
 * `TauCeti.PreLambdaStructure.symmetricFunctionSpecialization d`: the specialization to `d`
   variables, as a morphism of pre-λ structures.
+* `TauCeti.PreLambdaStructure.symmetricFunctionAdams n`: the operation `ψ_n`, as a morphism of
+  pre-λ structures.
 
 ## Main results
 
@@ -131,6 +134,23 @@ theorem symmetricFunction_adams_apply (n : ℕ) [NeZero n] (f : SymmetricFunctio
     rw [← coe_symmetricFunctionSpecialization, PreLambdaHom.map_adams,
       coe_symmetricFunctionSpecialization, specialization_adams,
       mvPolynomial_adams_apply (NeZero.ne n)]
+
+/-- **The operation `ψ_n` commutes with the λ-operations** on the symmetric functions over `ℤ`, for
+`n ≥ 1`: in every finite alphabet it is the substitution `xᵢ ↦ xᵢⁿ`, which sends monomials to
+monomials. -/
+def symmetricFunctionAdams (n : ℕ) [NeZero n] :
+    PreLambdaHom symmetricFunction symmetricFunction where
+  __ := (SymmetricFunction.adams ℤ n).toRingHom
+  map_lambda' k f := ext_specialization fun d => by
+    have h := (mvPolynomialExpand (σ := Fin d) n).map_lambda k (specialization ℤ d f)
+    rw [coe_mvPolynomialExpand, ← specialization_symmetricFunction_lambda, ← specialization_adams,
+      ← specialization_adams, ← specialization_symmetricFunction_lambda] at h
+    exact h
+
+@[simp]
+theorem coe_symmetricFunctionAdams (n : ℕ) [NeZero n] :
+    ⇑(symmetricFunctionAdams n) = SymmetricFunction.adams ℤ n :=
+  (rfl)
 
 end PreLambdaStructure
 
