@@ -60,6 +60,9 @@ So the reading is a homeomorphism near `a ⋆ b` onto a half-ball, by the genera
 
 In the namespace `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale`:
 
+* `exists_isOpen_forall_morseLevelPoint_mem`: near a trajectory broken exactly once, at `x`, every
+  trajectory is unbroken or broken exactly at `x`, and its points on two levels around `f x` lie on
+  the corresponding trajectories.
 * `exists_homeomorph_Ico_prod_ball_morseBrokenTrajectorySpace`: near a trajectory broken exactly
   once, the trajectory space is a half-ball, with the broken trajectories on its face.
 * `exists_isCollar_of_mem_morseBrokenTrajectorySpaceFaceInterior`: the once-broken trajectories
@@ -312,7 +315,7 @@ unbroken trajectories, whose points on a level `a₁` between `f x` and `f p` li
 from `p` to `r`, and of trajectories broken exactly at `x`, whose points on `a₁` lie on
 trajectories from `p` to `x` and whose points on a level `a₂` between `f r` and `f x` lie on
 trajectories from `x` to `r`. -/
-private theorem exists_isOpen_forall_morseLevelPoint_mem (h : hX.IsMorseSmale) [Countable ι]
+theorem exists_isOpen_forall_morseLevelPoint_mem (h : hX.IsMorseSmale) [Countable ι]
     {a : hX.morseBrokenTrajectorySpace c p x} {b : hX.morseBrokenTrajectorySpace c x r}
     (ha : a ∉ hX.morseBrokenTrajectorySpaceBoundary c p x)
     (hb : b ∉ hX.morseBrokenTrajectorySpaceBoundary c x r) {a₁ a₂ : ℝ}
