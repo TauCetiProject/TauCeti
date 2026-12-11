@@ -293,14 +293,21 @@ theorem contDiff_timeDependentFlow (n : ℕ)
   funext p
   simp [globalSolution_timeDependentSuspension]
 
+/-- A time-dependent field which is jointly `C^r` has a time-dependent flow which is `C^r` jointly
+in the initial time, the final time and the initial point, for every `r : ℕ∞`. -/
+theorem contDiff_timeDependentFlow_jointly {r : ℕ∞}
+    (hvs : ContDiff ℝ r fun p : ℝ × E ↦ v p.1 p.2) :
+    ContDiff ℝ r fun p : (ℝ × ℝ) × E ↦ timeDependentFlow v hv p.1.1 p.1.2 p.2 := by
+  refine contDiff_iff_forall_nat_le.2 fun m hm ↦ ?_
+  cases m with
+  | zero => exact contDiff_zero.2 (continuous_timeDependentFlow v hv)
+  | succ m => exact contDiff_timeDependentFlow hv m (hvs.of_le (by exact_mod_cast hm))
+
 /-- A time-dependent field which is jointly `C^r` has `C^r` time maps, for every `r : ℕ∞`. -/
 theorem contDiff_timeDependentFlow_apply {r : ℕ∞} (hvs : ContDiff ℝ r fun p : ℝ × E ↦ v p.1 p.2)
-    (s t : ℝ) : ContDiff ℝ r (timeDependentFlow v hv s t) := by
-  refine contDiff_iff_forall_nat_le.2 fun m hm ↦ ?_
-  have hι : ContDiff ℝ m fun x : E ↦ ((s, t), x) := contDiff_const.prodMk contDiff_id
-  cases m with
-  | zero => exact contDiff_zero.2 ((continuous_timeDependentFlow v hv).comp hι.continuous)
-  | succ m => exact (contDiff_timeDependentFlow hv m (hvs.of_le (by exact_mod_cast hm))).comp hι
+    (s t : ℝ) : ContDiff ℝ r (timeDependentFlow v hv s t) :=
+  (contDiff_timeDependentFlow_jointly hv hvs).comp
+    (contDiff_const.prodMk contDiff_id : ContDiff ℝ r fun x : E ↦ ((s, t), x))
 
 /-- **The second derivative of the time maps is bounded on compact sets.** For a jointly `C²`
 field, an initial time `s`, a compact set `T` of final times and a compact set `B` of points, the
