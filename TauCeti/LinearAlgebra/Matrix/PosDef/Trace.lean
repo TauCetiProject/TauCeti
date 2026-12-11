@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.LinearAlgebra.Matrix.PosDef
-import Mathlib.Algebra.QuadraticDiscriminant
+import Mathlib.Analysis.Matrix.Order
 
 /-!
 # Trace normalization of positive definite matrices
@@ -17,9 +17,14 @@ positive real trace, as does `G⁻¹`. Rescaling `G` by `√(Tr G⁻¹ / Tr G)` 
 positive definite scalar multiple `c • G` satisfying `(c • G).trace = (c • G)⁻¹.trace`. This is the
 normalization that fixes the Woronowicz matrix in weighted Schur orthogonality.
 
+If `X` and `Y` are invertible and `Y - X = δ I`, the resolvent identity reads
+`X⁻¹ - Y⁻¹ = δ Y⁻¹ X⁻¹` (`Matrix.inv_sub_inv_of_sub_eq_smul_one`); multiplying by `K` and taking
+traces gives `tr (X⁻¹ K) - tr (Y⁻¹ K) = δ tr (Y⁻¹ X⁻¹ K)`
+(`Matrix.trace_inv_mul_sub_trace_inv_mul_of_sub_eq_smul_one`).
+
 Over `ℝ`, shifting a positive definite matrix `X` by `δ I` with `δ > 0` strictly lowers the trace
 of its inverse (`Matrix.PosDef.trace_inv_add_smul_one_lt`): `X⁻¹ - (X + δ I)⁻¹` is
-`δ ((X + δ I) X)⁻¹`, and `(X + δ I) X = X² + δ X` is positive definite. In eigenvalues this is
+`δ (X (X + δ I))⁻¹`, and `X (X + δ I) = X² + δ X` is positive definite. In eigenvalues this is
 `∑ᵢ 1 / (λᵢ + δ) < ∑ᵢ 1 / λᵢ`.
 
 A real positive semidefinite `P` defines the semi-inner product `(X, Y) ↦ tr (Xᴴ P Y)` on square
@@ -35,6 +40,27 @@ matrices, and its Cauchy–Schwarz inequality at `X = 1` reads `tr (P N)² ≤ t
 public section
 
 open scoped ComplexOrder
+
+namespace Matrix
+
+variable {n R : Type*} [Fintype n] [DecidableEq n] [CommRing R]
+
+/-- **The resolvent identity for a scalar shift.** If `X` and `Y` are invertible and
+`Y - X = δ I`, then `X⁻¹ - Y⁻¹ = δ Y⁻¹ X⁻¹`. -/
+theorem inv_sub_inv_of_sub_eq_smul_one {X Y : Matrix n n R} {δ : R} (hX : IsUnit X)
+    (hY : IsUnit Y) (h : Y - X = δ • 1) : X⁻¹ - Y⁻¹ = δ • (Y⁻¹ * X⁻¹) := by
+  rw [← neg_sub, inv_sub_inv (iff_of_true hY hX), ← neg_sub Y X, h]
+  simp
+
+/-- The trace form of the resolvent identity: if `X` and `Y` are invertible and `Y - X = δ I`,
+then `tr (X⁻¹ K) - tr (Y⁻¹ K) = δ tr (Y⁻¹ X⁻¹ K)` for every square matrix `K`. -/
+theorem trace_inv_mul_sub_trace_inv_mul_of_sub_eq_smul_one {X Y : Matrix n n R} {δ : R}
+    (hX : IsUnit X) (hY : IsUnit Y) (h : Y - X = δ • 1) (K : Matrix n n R) :
+    (X⁻¹ * K).trace - (Y⁻¹ * K).trace = δ * (Y⁻¹ * X⁻¹ * K).trace := by
+  rw [← trace_sub, ← Matrix.sub_mul, inv_sub_inv_of_sub_eq_smul_one hX hY h, Matrix.smul_mul,
+    trace_smul, smul_eq_mul]
+
+end Matrix
 
 namespace Matrix.PosDef
 
@@ -72,12 +98,11 @@ theorem trace_inv_add_smul_one_lt {n : Type*} [Fintype n] [DecidableEq n] [Nonem
     {X : Matrix n n ℝ} (hX : X.PosDef) {δ : ℝ} (hδ : 0 < δ) :
     (X + δ • 1)⁻¹.trace < X⁻¹.trace := by
   have hY : (X + δ • 1).PosDef := hX.add (PosDef.one.smul hδ)
-  -- `X⁻¹ - (X + δ I)⁻¹ = δ ((X + δ I) X)⁻¹`, and `(X + δ I) X = X² + δ X` is positive definite.
-  have hdiff : X⁻¹ - (X + δ • 1)⁻¹ = δ • ((X + δ • 1) * X)⁻¹ := by
-    rw [inv_sub_inv (iff_of_true hX.isUnit hY.isUnit)]
-    simp [mul_inv_rev]
-  have hprod : ((X + δ • 1) * X).PosDef := by
-    rw [add_mul, Matrix.smul_mul, Matrix.one_mul, ← sq]
+  -- `X⁻¹ - (X + δ I)⁻¹ = δ (X (X + δ I))⁻¹`, and `X (X + δ I) = X² + δ X` is positive definite.
+  have hdiff : X⁻¹ - (X + δ • 1)⁻¹ = δ • (X * (X + δ • 1))⁻¹ := by
+    rw [inv_sub_inv_of_sub_eq_smul_one hX.isUnit hY.isUnit (add_sub_cancel_left X _), mul_inv_rev]
+  have hprod : (X * (X + δ • 1)).PosDef := by
+    rw [mul_add, Matrix.mul_smul, Matrix.mul_one, ← sq]
     exact ((hX.posSemidef.pow 2).posDef_iff_isUnit.mpr (hX.isUnit.pow 2)).add (hX.smul hδ)
   have hpos : 0 < (X⁻¹ - (X + δ • 1)⁻¹).trace := by
     rw [hdiff]
@@ -94,26 +119,16 @@ positive semidefinite `P` and every real square matrix `N`, `tr (P N)² ≤ tr P
 theorem sq_trace_mul_le {n : Type*} [Fintype n] {P : Matrix n n ℝ} (hP : P.PosSemidef)
     (N : Matrix n n ℝ) : (P * N).trace ^ 2 ≤ P.trace * (Nᴴ * P * N).trace := by
   classical
+  let := P.toMatrixSeminormedAddCommGroup n hP
+  let := P.toMatrixInnerProductSpace n hP
+  -- Cauchy–Schwarz for the inner product `⟪X, Y⟫ = tr (Y P Xᴴ)` at `X = 1` and `Y = Nᴴ`.
+  have h := real_inner_mul_inner_self_le (1 : Matrix n n ℝ) Nᴴ
+  change (Nᴴ * P * 1ᴴ).trace * (Nᴴ * P * 1ᴴ).trace ≤
+    (1 * P * 1ᴴ).trace * (Nᴴ * P * Nᴴᴴ).trace at h
   have hcomm : (Nᴴ * P).trace = (P * N).trace := by
-    have h : (Nᴴ * P)ᴴ = P * N := by
-      rw [conjTranspose_mul, hP.isHermitian.eq, conjTranspose_conjTranspose]
-    rw [← h, trace_conjTranspose, star_trivial]
-  -- `tr ((1 + s N)ᴴ P (1 + s N))` is a nonnegative quadratic in `s`; its discriminant is `≤ 0`.
-  have hq : ∀ s : ℝ, 0 ≤ (Nᴴ * P * N).trace * (s * s) + 2 * (P * N).trace * s + P.trace := by
-    intro s
-    have h := (hP.conjTranspose_mul_mul_same (1 + s • N)).trace_nonneg
-    have hexp : (1 + s • N)ᴴ * P * (1 + s • N) =
-        P + s • (Nᴴ * P) + s • (P * N) + (s * s) • (Nᴴ * P * N) := by
-      simp only [conjTranspose_add, conjTranspose_one, conjTranspose_smul, star_trivial,
-        Matrix.add_mul, Matrix.mul_add, Matrix.one_mul, Matrix.mul_one, Matrix.smul_mul,
-        Matrix.mul_smul]
-      rw [smul_add, smul_smul]
-      abel
-    rw [hexp] at h
-    simp only [trace_add, trace_smul, smul_eq_mul, hcomm] at h
-    linarith
-  have h := discrim_le_zero hq
-  rw [discrim] at h
-  nlinarith
+    rw [← star_trivial (Nᴴ * P).trace, ← trace_conjTranspose, conjTranspose_mul,
+      hP.isHermitian.eq, conjTranspose_conjTranspose]
+  rwa [conjTranspose_one, Matrix.mul_one, Matrix.mul_one, Matrix.one_mul,
+    conjTranspose_conjTranspose, hcomm, ← sq] at h
 
 end Matrix.PosSemidef

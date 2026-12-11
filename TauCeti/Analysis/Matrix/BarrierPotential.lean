@@ -140,6 +140,14 @@ theorem lowerPotential_lt_lowerPotential [Nonempty n] {l l' : ℝ} (hl' : (A - l
   have h := hl'.trace_inv_add_smul_one_lt (sub_pos.mpr hll')
   rwa [show A - l' • 1 + (l' - l) • 1 = A - l • 1 by rw [sub_smul]; abel] at h
 
+omit [Fintype n] in
+/-- Raising the upper barrier keeps it above the spectrum: if `u I - A` is positive definite and
+`δ ≥ 0`, then `(u + δ) I - A` is positive definite. -/
+theorem posDef_add_smul_one_sub {u δ : ℝ} (hu : (u • 1 - A).PosDef) (hδ : 0 ≤ δ) :
+    ((u + δ) • 1 - A).PosDef := by
+  have h := hu.add_posSemidef (PosSemidef.one.smul hδ)
+  rwa [sub_add_eq_add_sub, ← add_smul] at h
+
 /-- **A bounded lower potential keeps the spectrum away from the barrier.** If `A - l I` is
 positive definite and `Φ_l(A) ≤ 1 / δ`, then `A - (l + δ) I` is positive semidefinite: every
 eigenvalue of `A` is at least `l + δ`. -/
@@ -171,9 +179,7 @@ theorem upperPotential_add_le {u δ : ℝ} (hu : (u • 1 - A).PosDef) (hδ : 0 
     ((u + δ) • 1 - (A + t • vecMulVec v v)).PosDef ∧
       (A + t • vecMulVec v v).upperPotential (u + δ) ≤ A.upperPotential u := by
   set M := (u + δ) • (1 : Matrix n n ℝ) - A
-  have hM : M.PosDef := by
-    have h := hu.add (PosDef.one.smul hδ)
-    rwa [sub_add_eq_add_sub, ← add_smul] at h
+  have hM : M.PosDef := posDef_add_smul_one_sub hu hδ.le
   have hB : (u + δ) • 1 - (A + t • vecMulVec v v) = M - t • vecMulVec v v :=
     sub_add_eq_sub_sub _ _ _
   set q := v ⬝ᵥ (M⁻¹ *ᵥ v)
@@ -266,9 +272,7 @@ theorem upperBarrierCost_pos {u δ : ℝ} (hu : (u • 1 - A).PosDef) (hδ : 0 <
     (hv : v ≠ 0) : 0 < A.upperBarrierCost u δ v := by
   obtain ⟨i, -⟩ := Function.ne_iff.mp hv
   have : Nonempty n := ⟨i⟩
-  have hM : ((u + δ) • (1 : Matrix n n ℝ) - A).PosDef := by
-    have h := hu.add (PosDef.one.smul hδ)
-    rwa [sub_add_eq_add_sub, ← add_smul] at h
+  have hM : ((u + δ) • (1 : Matrix n n ℝ) - A).PosDef := posDef_add_smul_one_sub hu hδ.le
   have hD : 0 < A.upperPotential u - A.upperPotential (u + δ) :=
     sub_pos.mpr (upperPotential_lt_upperPotential hu (lt_add_of_pos_right u hδ))
   have hs : 0 ≤ v ⬝ᵥ (((u + δ) • 1 - A)⁻¹ ^ 2 *ᵥ v) := by
@@ -287,34 +291,28 @@ theorem sum_upperBarrierCost_le {m : Type*} [Fintype m] {v : m → n → ℝ}
   set M := ((u + δ) • (1 : Matrix n n ℝ) - A)⁻¹
   set R := (u • (1 : Matrix n n ℝ) - A)⁻¹
   set D := A.upperPotential u - A.upperPotential (u + δ) with hDdef
-  have htr (X : Matrix n n ℝ) : ∑ i, v i ⬝ᵥ (X *ᵥ v i) = X.trace := by
-    simp_rw [dotProduct_mulVec_eq_trace_vecMulVec_mul, ← trace_sum, ← Finset.sum_mul, hv,
-      Matrix.one_mul]
   -- By isotropy, `∑ᵢ U_A(vᵢ) = tr M² / D + tr M`.
   have hsum : ∑ i, A.upperBarrierCost u δ (v i) = (M ^ 2).trace / D + M.trace := by
-    simp only [upperBarrierCost_def, Finset.sum_add_distrib, ← Finset.sum_div, htr, M, D]
+    simp only [upperBarrierCost_def, Finset.sum_add_distrib, ← Finset.sum_div,
+      sum_dotProduct_mulVec_eq_trace hv, M, D]
   rcases isEmpty_or_nonempty n with hn | hn
   · rw [hsum]
     simp [trace, upperPotential_def, hδ.le]
-  have hM : ((u + δ) • (1 : Matrix n n ℝ) - A).PosDef := by
-    have h := hu.add (PosDef.one.smul hδ)
-    rwa [sub_add_eq_add_sub, ← add_smul] at h
-  -- The resolvent identity `R - M = δ R M`, so `D = δ tr (R M)`.
-  have hres : R - M = δ • (R * M) := by
-    rw [inv_sub_inv (iff_of_true hu.isUnit hM.isUnit),
-      show (u + δ) • (1 : Matrix n n ℝ) - A - (u • 1 - A) = δ • 1 by rw [add_smul]; abel]
-    simp [R, M]
-  have hD : D = δ * (R * M).trace := by
-    rw [show D = R.trace - M.trace by rw [hDdef, upperPotential_def, upperPotential_def],
-      ← trace_sub,
-      hres, trace_smul, smul_eq_mul]
+  have hM : ((u + δ) • (1 : Matrix n n ℝ) - A).PosDef := posDef_add_smul_one_sub hu hδ.le
+  have hsub : (u + δ) • (1 : Matrix n n ℝ) - A - (u • 1 - A) = δ • 1 := by
+    rw [add_smul]
+    abel
+  -- The resolvent identity `R - M = δ M R`, so `D = δ tr (M R)`.
+  have hD : D = δ * (M * R).trace := by
+    rw [hDdef, upperPotential_def, upperPotential_def, ← trace_sub,
+      inv_sub_inv_of_sub_eq_smul_one hu.isUnit hM.isUnit hsub, trace_smul, smul_eq_mul]
   have hDpos : 0 < D :=
     sub_pos.mpr (upperPotential_lt_upperPotential hu (lt_add_of_pos_right u hδ))
-  -- `tr (R M) - tr M² = δ tr (M R M) ≥ 0`.
-  have hsq : (M ^ 2).trace ≤ (R * M).trace := by
-    have h1 : (R * M).trace - (M ^ 2).trace = δ * (M * R * M).trace := by
-      rw [sq, ← trace_sub, ← Matrix.sub_mul, hres, Matrix.smul_mul, trace_smul, smul_eq_mul,
-        trace_mul_comm, Matrix.mul_assoc]
+  -- `tr (M R) - tr M² = δ tr (M R M) ≥ 0`.
+  have hsq : (M ^ 2).trace ≤ (M * R).trace := by
+    have h1 : (M * R).trace - (M ^ 2).trace = δ * (M * R * M).trace := by
+      rw [trace_mul_comm, sq]
+      exact trace_inv_mul_sub_trace_inv_mul_of_sub_eq_smul_one hu.isUnit hM.isUnit hsub M
     have h2 : 0 ≤ (M * R * M).trace := by
       have h := (hu.inv.posSemidef.conjTranspose_mul_mul_same M).trace_nonneg
       rwa [hM.inv.isHermitian.eq] at h
@@ -344,9 +342,7 @@ theorem posDef_sub_add_smul_one_of_lowerPotential_lt {l δ : ℝ} (hl : (A - l �
       smul_mulVec, one_mulVec, zero_add]
   have h1 := hl.dotProduct_self_le_dotProduct_mulVec_mul_trace_inv x
   rw [hAx, dotProduct_smul, smul_eq_mul, ← lowerPotential_def] at h1
-  have hxx : 0 < x ⬝ᵥ x :=
-    lt_of_le_of_ne (Finset.sum_nonneg fun i _ => mul_self_nonneg (x i))
-      (Ne.symm (dotProduct_self_eq_zero.not.mpr hx))
+  have hxx : 0 < x ⬝ᵥ x := by simpa using (dotProduct_star_self_pos_iff (v := x)).mpr hx
   rw [lt_div_iff₀ hδ] at hΦ
   nlinarith
 
@@ -361,25 +357,24 @@ private theorem one_div_sub_lowerPotential_le [Nonempty n] {l δ : ℝ} (hl : (A
   set N := (A - (l + δ) • (1 : Matrix n n ℝ))⁻¹
   set P := (A - l • (1 : Matrix n n ℝ))⁻¹
   rw [lowerPotential_def A (l + δ), lowerPotential_def A l] at *
+  have hsub : A - l • 1 - (A - (l + δ) • (1 : Matrix n n ℝ)) = δ • 1 := by
+    rw [add_smul]
+    abel
   -- The resolvent identity `N - P = δ P N`, so `Φ_{l+δ}(A) - Φ_l(A) = δ tr (P N)`.
-  have hres : N - P = δ • (P * N) := by
-    have h := inv_sub_inv (iff_of_true hl.isUnit hX.isUnit)
-    rw [show A - (l + δ) • 1 - (A - l • 1) = -δ • (1 : Matrix n n ℝ) by
-      rw [add_smul, neg_smul]; abel] at h
-    rw [← neg_sub, h]
-    simp [P, N]
   set a := (P * N).trace
   set b := (N * P * N).trace
-  have hD : N.trace - P.trace = δ * a := by rw [← trace_sub, hres, trace_smul, smul_eq_mul]
+  have hD : N.trace - P.trace = δ * a := by
+    rw [← trace_sub, inv_sub_inv_of_sub_eq_smul_one hX.isUnit hl.isUnit hsub, trace_smul,
+      smul_eq_mul]
   have ha : 0 < a := by
     have h := lowerPotential_lt_lowerPotential hX (lt_add_of_pos_right l hδ)
     rw [lowerPotential_def, lowerPotential_def] at h
     exact pos_of_mul_pos_right (hD ▸ sub_pos.mpr h) hδ.le
   -- `tr N² - tr (P N) = δ tr (N P N)`.
   have hNsq : (N ^ 2).trace = a + δ * b := by
-    have h : (N ^ 2).trace - a = δ * b := by
-      rw [sq, ← trace_sub, ← Matrix.sub_mul, hres, Matrix.smul_mul, trace_smul, smul_eq_mul,
-        trace_mul_comm, ← Matrix.mul_assoc]
+    have h := trace_inv_mul_sub_trace_inv_mul_of_sub_eq_smul_one hX.isUnit hl.isUnit hsub N
+    rw [trace_mul_comm (P * N) N, ← Matrix.mul_assoc] at h
+    rw [sq]
     linarith
   -- Cauchy–Schwarz: `tr (P N)² ≤ tr P · tr (N P N)`, and `δ tr P ≤ 1`, so `δ a² ≤ b`.
   have hCS : a ^ 2 ≤ P.trace * b := by
@@ -403,12 +398,10 @@ theorem le_sum_lowerBarrierCost [Nonempty n] {m : Type*} [Fintype m] {v : m → 
     (hv : ∑ i, vecMulVec (v i) (v i) = 1) {l δ : ℝ} (hl : (A - l • 1).PosDef)
     (hΦ : A.lowerPotential l ≤ 1 / δ) :
     1 / δ - A.lowerPotential l ≤ ∑ i, A.lowerBarrierCost l δ (v i) := by
-  have htr (Y : Matrix n n ℝ) : ∑ i, v i ⬝ᵥ (Y *ᵥ v i) = Y.trace := by
-    simp_rw [dotProduct_mulVec_eq_trace_vecMulVec_mul, ← trace_sum, ← Finset.sum_mul, hv,
-      Matrix.one_mul]
   -- By isotropy, `∑ᵢ L_A(vᵢ) = tr N² / (Φ_{l+δ}(A) - Φ_l(A)) - tr N` with
   -- `N = (A - (l + δ) I)⁻¹`.
-  simp only [lowerBarrierCost_def, Finset.sum_sub_distrib, ← Finset.sum_div, htr]
+  simp only [lowerBarrierCost_def, Finset.sum_sub_distrib, ← Finset.sum_div,
+    sum_dotProduct_mulVec_eq_trace hv]
   have hδ : 0 < δ := one_div_pos.mp ((lowerPotential_pos hl).trans_le hΦ)
   by_cases hX : IsUnit (A - (l + δ) • (1 : Matrix n n ℝ))
   · refine one_div_sub_lowerPotential_le hl
