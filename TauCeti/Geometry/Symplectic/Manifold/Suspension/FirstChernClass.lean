@@ -353,13 +353,6 @@ private def verticalWedgeEquiv (hG : finrank ℂ G = 2) (hE : finrank ℝ E = 2)
     continuous_toFun := LinearMap.continuous_of_finiteDimensional e.toLinearMap
     continuous_invFun := IsModuleTopology.continuous_of_linearMap e.symm.toLinearMap }
 
-private theorem verticalWedgeEquiv_apply (hG : finrank ℂ G = 2) (hE : finrank ℝ E = 2)
-    (x : UnitAddCircle × SmoothMappingTorus φ)
-    (v : (mfderiv (𝓘(ℝ).prod I) 𝓘(ℝ) (proj φ) x.2).ker) :
-    verticalWedgeEquiv (hK := hK) (hs := hs) (ht := ht) G hG hE x v =
-      verticalWedge hK hs ht G hG x v :=
-  rfl
-
 omit [FiniteDimensional ℂ G] in
 /-- The model fibre of the complex tangent bundle of `(ℝ / ℤ) × Y_φ` is a complex plane. -/
 private theorem finrank_eq_two (hE : finrank ℝ E = 2) : finrank ℂ G = 2 := by

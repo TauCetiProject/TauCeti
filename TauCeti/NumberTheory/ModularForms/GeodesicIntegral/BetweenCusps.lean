@@ -55,6 +55,9 @@ cusp form transforms under `SL(2, ℤ)` up to periods.
 * `TauCeti.cuspIntegral_same`, `TauCeti.cuspIntegral_symm`: `∫_a^a = 0` and `∫_b^a = -∫_a^b`.
 * `TauCeti.cuspIntegral_slash`: the substitution `z ↦ γ • z`,
   `∫_a^b (F ∣[2] γ)(z) dz = ∫_{γ • a}^{γ • b} F(z) dz`.
+* `TauCeti.cuspIntegral_slash_of_det_neg`: the substitution `z ↦ D • z` for `det D < 0`,
+  `∫_a^b (F ∣[2] D)(z) dz = -conj (∫_{D • a}^{D • b} F(z) dz)`; for the reflection
+  `J = diag(-1, 1)`, `τ ↦ -conj τ`, the cusps `J • a`, `J • b` are `-a`, `-b`.
 * `TauCeti.cuspIntegral_zero`, `TauCeti.cuspIntegral_smul`: the integral of `0` vanishes, and the
   integral is homogeneous under scalar multiplication of the integrand.
 * `TauCeti.cuspIntegral_add`, `TauCeti.cuspIntegral_sum`: additivity in the integrand, for
@@ -369,6 +372,32 @@ theorem cuspIntegral_slash (F : ℍ → ℂ) {γ : GL (Fin 2) ℚ}
   rw [← mul_smul, ← mul_smul, cuspIntegral_smul_zero_smul_infty _ hg,
     cuspIntegral_smul_zero_smul_infty _ hγg, geodesicIntegral_mul]
 
+/-- **The substitution `z ↦ D • z` for a matrix of negative determinant**: for `D ∈ GL(2, ℚ)` with
+`det D < 0` and all cusps `a`, `b`,
+`∫_a^b (F ∣[2] D)(z) dz = -conj (∫_{D • a}^{D • b} F(z) dz)`.
+For the reflection `J = diag(-1, 1)` (`TauCeti.UpperHalfPlane.ratJ`), which acts on `ℍ` by
+`z ↦ w = -conj z` and on the cusps by `x ↦ -x`, the geodesic from `a` to `b` is carried to the
+geodesic from `J • a` to `J • b`, run through in the same order. The slash
+`(F ∣[2] J)(z) = conj (F (-conj z))` conjugates the integrand, and the minus sign comes from
+`dw = -conj (dz)`. A general `D` is `(D J) J` with `0 < det (D J)`, which reduces it to `J` and
+`TauCeti.cuspIntegral_slash`. No integrability is needed: both sides vanish together. -/
+theorem cuspIntegral_slash_of_det_neg (F : ℍ → ℂ) {D : GL (Fin 2) ℚ}
+    (hD : (D : Matrix (Fin 2) (Fin 2) ℚ).det < 0) (a b : OnePoint ℚ) :
+    cuspIntegral (F ∣[(2 : ℤ)] D) a b = -conj (cuspIntegral F (D • a) (D • b)) := by
+  rcases eq_or_ne a b with rfl | hab
+  · simp
+  obtain ⟨g, hg, rfl, rfl⟩ := OnePoint.exists_smul_zero_infty_eq hab
+  replace hg : 0 < (g : Matrix (Fin 2) (Fin 2) ℚ).det := hg ▸ one_pos
+  -- `D g J` has positive determinant and the cusps of `D g`, and `D g = (D g J) J`
+  have hdet : 0 < ((D * g * UpperHalfPlane.ratJ : GL (Fin 2) ℚ) :
+      Matrix (Fin 2) (Fin 2) ℚ).det := by
+    simpa [Matrix.det_mul] using mul_neg_of_neg_of_pos hD hg
+  have hDg : D * g = D * g * UpperHalfPlane.ratJ * UpperHalfPlane.ratJ := by
+    rw [mul_assoc (D * g), UpperHalfPlane.ratJ_mul_ratJ, mul_one]
+  rw [cuspIntegral_smul_zero_smul_infty _ hg, ← geodesicIntegral_mul, hDg,
+    geodesicIntegral_mul_ratJ, ← cuspIntegral_smul_zero_smul_infty _ hdet]
+  simp [mul_smul]
+
 /-- The integral between cusps is homogeneous under scalar multiplication of the integrand:
 `∫_a^b c F(z) dz = c ∫_a^b F(z) dz`. Additivity in the integrand needs integrability, and holds
 under the hypotheses of `TauCeti.cuspIntegral_add`. -/
@@ -397,24 +426,14 @@ private lemma exists_pos_det (g : GL (Fin 2) ℚ) :
         IntegrableOn (resToImagAxis (F ∣[(2 : ℤ)] g')) (Ioi 0) := by
   by_cases hg : 0 < (g : Matrix (Fin 2) (Fin 2) ℚ).det
   · exact ⟨g, hg, rfl, rfl, fun _ h ↦ h⟩
-  let D : GL (Fin 2) ℚ := .mkOfDetNeZero !![-1, 0; 0, 1] (by simp)
-  have hD : (D : Matrix (Fin 2) (Fin 2) ℚ) = !![-1, 0; 0, 1] := rfl
-  have hD0 : D • ((0 : ℚ) : OnePoint ℚ) = ((0 : ℚ) : OnePoint ℚ) := by
-    rw [OnePoint.smul_some_eq_ite]
-    simp [hD]
-  have hDinf : D • (∞ : OnePoint ℚ) = ∞ := by
-    rw [OnePoint.smul_infty_eq_self_iff]
-    simp [hD]
-  refine ⟨g * D, ?_, by rw [mul_smul, hD0], by rw [mul_smul, hDinf], fun F hF ↦ ?_⟩
+  refine ⟨g * UpperHalfPlane.ratJ, ?_, by simp [mul_smul], by simp [mul_smul], fun F hF ↦ ?_⟩
   · have hne : (g : Matrix (Fin 2) (Fin 2) ℚ).det ≠ 0 := by
       simpa using g.det.ne_zero
-    rw [Units.val_mul, Matrix.det_mul, hD]
-    simp only [det_fin_two_of, mul_one, mul_zero, sub_zero, mul_neg, Left.neg_pos_iff]
-    exact lt_of_le_of_ne (not_lt.mp hg) hne
-  · have h : resToImagAxis (F ∣[(2 : ℤ)] (g * D)) =
+    simpa [Matrix.det_mul] using lt_of_le_of_ne (not_lt.mp hg) hne
+  · have h : resToImagAxis (F ∣[(2 : ℤ)] (g * UpperHalfPlane.ratJ)) =
         fun t ↦ conj (resToImagAxis (F ∣[(2 : ℤ)] g) t) := by
       funext t
-      rw [SlashAction.slash_mul, resToImagAxis_slash_of_map_eq_J _ _ hD]
+      rw [SlashAction.slash_mul, UpperHalfPlane.slash_ratJ, resToImagAxis_slash_J]
     rw [h]
     exact (Complex.conjCLE.integrable_comp_iff).2 hF
 

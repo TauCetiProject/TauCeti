@@ -15,8 +15,8 @@ public import TauCeti.Algebra.Cluster.Seed.Quantum
 
 In a division ring containing a seed, the canonical skew-field bar restricts to
 `s.clusterAlgebra S` when the scalar automorphism is bar-compatible and fixes the realized
-exchange coefficients along every mutation path. The restricted bar fixes every normalized
-cluster monomial and is involutive when the scalar automorphism is involutive.
+exchange coefficients along every mutation path. The restricted bar fixes every cluster
+monomial relative to `S` and is involutive when the scalar automorphism is involutive.
 The realization homomorphism intertwines a supplied bar fixing the cluster algebra generators
 with a compatible anti-homomorphism fixing the initial coordinate preimages, under reachable
 coefficient fixedness. The upper cluster algebra and cluster algebra bars specialize to
@@ -437,12 +437,12 @@ theorem clusterAlgebraBarRingEquiv_symm_apply (x : (s.clusterAlgebra S)ᵐᵒᵖ
 
 end ClusterAlgebraBarEquiv
 
-/-- Every normalized cluster monomial is fixed by `s.clusterAlgebraBar`. -/
+/-- Every cluster monomial relative to `S` is fixed by the bar on `s.clusterAlgebra S`. -/
 theorem val_clusterAlgebraBar_of_mem_clusterMonomials [DecidableEq K] (s : Seed c row u D)
     (S : Set {i : I // i ∉ Set.range row}) (σ : R ≃+* R)
     (hσu : QuantumTorus.BarCondition σ u s.form)
     (hfix : ∀ t, s.Reachable t → t.HasBarFixedScalarCoefficients σ.toRingHom)
-    {v : D} (hv : v ∈ s.clusterMonomials) :
+    {v : D} (hv : v ∈ s.clusterMonomials S) :
     ((s.clusterAlgebraBar S σ hσu hfix
         ⟨v, s.clusterMonomials_subset_clusterAlgebra S hv⟩ : s.clusterAlgebra S) : D) = v := by
   obtain ⟨t, ht, a, _, _, rfl⟩ := (s.mem_clusterMonomials_iff).mp hv
@@ -538,7 +538,7 @@ noncomputable def IsOrdinaryQuantum.upperClusterAlgebraBarRingEquiv [DecidableEq
     (fun _ ht ↦ hs.reachable_hasBarFixedScalarCoefficients ht)
 
 /-- In a division ring `B`, an ordinary quantum seed carries a canonical involutive bar
-anti-automorphism on `s.clusterAlgebra S` fixing every normalized cluster monomial. -/
+anti-automorphism on `s.clusterAlgebra S` fixing every cluster monomial relative to `S`. -/
 noncomputable def IsOrdinaryQuantum.clusterAlgebraBarRingEquiv [DecidableEq K] {B : Type*}
     [DivisionRing B] [Algebra (LaurentPolynomial ℤ) B]
     {s : Seed (CoefficientSystem.trivial (LaurentPolynomial ℤ)) row

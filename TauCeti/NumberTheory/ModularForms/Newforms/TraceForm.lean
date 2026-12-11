@@ -5,9 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.ModularForms.Newforms.Embedding.Realization
+public import TauCeti.NumberTheory.ModularForms.Newforms.Galois.Orbit
 public import TauCeti.NumberTheory.ModularForms.Newforms.NumberField
 import Mathlib.Analysis.Complex.Polynomial.Basic
+import Mathlib.NumberTheory.Real.Irrational
+import Mathlib.RingTheory.Trace.Basic
+import TauCeti.GroupTheory.GroupAction.Orbit.Finsum
 import TauCeti.NumberTheory.ModularForms.Newforms.OrthogonalBasis
 import TauCeti.NumberTheory.ModularForms.QExpansion.Sum
 
@@ -23,11 +26,13 @@ The **trace form** of `f` is the cusp form `∑_φ f^φ`, the sum over the `[K_f
 (`HeckeRing.GL2.Newform.traceForm_eq_sum`), whose conjugates `f^φ` are distinct
 (`HeckeRing.GL2.Newform.galoisConjugate_injective`). Its `n`-th coefficient is
 `∑_φ φ(aₙ(f)) = Tr_{K_f/ℚ}(aₙ(f))`. As `aₙ(f)` is an algebraic integer, this is a rational
-integer, fixed by every automorphism of `ℂ`; the first coefficient is `[K_f : ℚ]`. A conjugate
-`f^φ` has the same trace form as `f` (`HeckeRing.GL2.Newform.traceForm_galoisConjugate`).
-Classically, the newforms `f^φ` make up the Galois orbit of `f`, so the trace form is the sum of
-the members of that orbit (Diamond–Shurman §6.5). That description is background here: the
-definition and the arguments below use the sum over the embeddings, `traceForm_eq_sum`.
+integer, fixed by every automorphism of `ℂ`; the first coefficient is `[K_f : ℚ]`. The newforms
+`f^φ` make up the Galois orbit of `f`, each once, so the trace form is the sum `∑_{g ∈ O} g` of the
+members of the Galois orbit `O` of `f` (Diamond–Shurman §6.5;
+`HeckeRing.GL2.Newform.traceForm_eq_finsum_orbit`). So it depends only on the orbit: conjugate
+newforms have the same trace form (`HeckeRing.GL2.Newform.traceForm_galoisConjugate`), the trace
+form `orbitTraceForm O` of an orbit is that of each of its members, and the sum of the members of
+a union of distinct orbits is the sum of their trace forms.
 
 Since the newforms are linearly independent, a sum of newforms determines the multiset of its
 summands (`HeckeRing.GL2.Newform.injective_multiset_sum_toCuspForm`), so the trace form of `f`
@@ -35,13 +40,16 @@ determines the conjugates of `f`: newforms with the same trace form are Galois c
 Sturm bound (`CuspForm.eq_of_sturm_bound_SL2Z`), a cusp form of weight `k` on `Γ₁(N)` is
 determined by its coefficients `a₁, …, a_B`, where `B = ⌊k [SL(2, ℤ) : Γ₁(N)] / 12⌋`. Hence
 newforms whose trace forms agree in `a₁, …, a_B` are Galois conjugate: distinct Galois orbits
-have distinct trace vectors `(a₁, …, a_B)`. The same holds for any two finite sets of newforms,
-such as unions of Galois orbits (`HeckeRing.GL2.Newform.eq_of_forall_qExpansion_coeff_sum_eq`).
+have distinct trace vectors `(a₁, …, a_B)`
+(`HeckeRing.GL2.Newform.eq_of_forall_qExpansion_coeff_orbitTraceForm_eq`). The same holds for any
+two finite sets of newforms, such as unions of Galois orbits
+(`HeckeRing.GL2.Newform.eq_of_forall_qExpansion_coeff_sum_eq`).
 
 ## Main definitions
 
 * `HeckeRing.GL2.Newform.traceForm f`: the trace form `∑_φ f^φ` of `f`
   (`HeckeRing.GL2.Newform.traceForm_eq_sum`).
+* `HeckeRing.GL2.Newform.orbitTraceForm O`: the trace form `∑_{g ∈ O} g` of a Galois orbit `O`.
 
 ## Main results
 
@@ -56,6 +64,16 @@ such as unions of Galois orbits (`HeckeRing.GL2.Newform.eq_of_forall_qExpansion_
 * `HeckeRing.GL2.Newform.exists_galoisConjugate_eq_of_forall_qExpansion_coeff_traceForm_eq`:
   **orbit separation**: if the trace forms of `f` and `g` agree in `a₁, …, a_B`, then `g` is a
   Galois conjugate of `f`.
+* `HeckeRing.GL2.Newform.traceForm_eq_finsum_orbit`: the trace form of `f` is the sum over the
+  Galois orbit of `f`.
+* `HeckeRing.GL2.Newform.traceForm_smul`, `HeckeRing.GL2.Newform.traceForm_eq_traceForm_iff`:
+  conjugate newforms have the same trace form, and only they do.
+* `HeckeRing.GL2.Newform.orbitTraceForm_mk`: **independence of the representative**, the trace
+  form of the orbit of `f` is the trace form of `f`.
+* `HeckeRing.GL2.Newform.finsum_mem_biUnion_orbit`: **additivity**, the sum of the members of a
+  union of distinct orbits is the sum of their trace forms.
+* `HeckeRing.GL2.Newform.eq_of_forall_qExpansion_coeff_orbitTraceForm_eq`: distinct Galois orbits
+  have distinct trace vectors `(a₁, …, a_B)`.
 
 ## References
 
@@ -188,20 +206,134 @@ theorem exists_galoisConjugate_eq_of_forall_qExpansion_coeff_traceForm_eq {f g :
   exists_galoisConjugate_eq_of_traceForm_eq
     (CuspForm.eq_of_sturm_bound_SL2Z (by rwa [strictWidthInfty_Gamma1]))
 
+/-! ### Galois orbits -/
+
+/-- **The trace form is the sum over the Galois orbit** (Diamond–Shurman §6.5): the conjugates
+`f^φ` are the members of the Galois orbit of `f`, each once (`orbit_eq_range_galoisConjugate`,
+`galoisConjugate_injective`). -/
+theorem traceForm_eq_finsum_orbit (f : Newform N k) :
+    f.traceForm = ∑ᶠ g ∈ MulAction.orbit (ℂ ≃ₐ[ℚ] ℂ) f, g.toCuspForm := by
+  rw [orbit_eq_range_galoisConjugate, finsum_mem_range f.galoisConjugate_injective,
+    finsum_eq_sum_of_fintype, traceForm_eq_sum]
+
+/-- **Galois invariance**: conjugate newforms have the same trace form. -/
+@[simp]
+theorem traceForm_smul (σ : ℂ ≃ₐ[ℚ] ℂ) (f : Newform N k) : (σ • f).traceForm = f.traceForm := by
+  rw [traceForm_eq_finsum_orbit, traceForm_eq_finsum_orbit, MulAction.orbit_smul]
+
+/-- **Trace forms detect Galois orbits**: two newforms have the same trace form exactly when they
+are Galois conjugate. -/
+theorem traceForm_eq_traceForm_iff {f g : Newform N k} :
+    f.traceForm = g.traceForm ↔ g ∈ MulAction.orbit (ℂ ≃ₐ[ℚ] ℂ) f := by
+  refine ⟨fun h ↦ ?_, fun ⟨σ, hσ⟩ ↦ by rw [← hσ, traceForm_smul]⟩
+  obtain ⟨φ, rfl⟩ := exists_galoisConjugate_eq_of_traceForm_eq h
+  rw [orbit_eq_range_galoisConjugate]
+  exact Set.mem_range_self φ
+
+/-! ### Trace forms of Galois orbits -/
+
+/-- The **trace form of a Galois orbit** `O` of newforms of level `N` and weight `k`: the sum
+`∑_{g ∈ O} g` of its members. It is the trace form of each member (`orbitTraceForm_mk`). -/
+def orbitTraceForm (O : MulAction.orbitRel.Quotient (ℂ ≃ₐ[ℚ] ℂ) (Newform N k)) :
+    CuspForm ((Gamma1 N).map (mapGL ℝ)) k :=
+  ∑ᶠ g ∈ O.orbit, g.toCuspForm
+
+/-- The trace form of a Galois orbit is the sum of its members. -/
+theorem orbitTraceForm_eq_finsum (O : MulAction.orbitRel.Quotient (ℂ ≃ₐ[ℚ] ℂ) (Newform N k)) :
+    orbitTraceForm O = ∑ᶠ g ∈ O.orbit, g.toCuspForm :=
+  (rfl)
+
+/-- **Independence of the representative**: the trace form of the Galois orbit of `f` is the trace
+form of `f`, for each member `f` of the orbit. -/
+@[simp]
+theorem orbitTraceForm_mk (f : Newform N k) : orbitTraceForm ⟦f⟧ = f.traceForm :=
+  (orbitTraceForm_eq_finsum _).trans (traceForm_eq_finsum_orbit f).symm
+
+/-- **Distinct Galois orbits have distinct trace forms.** -/
+theorem orbitTraceForm_injective : Function.Injective (orbitTraceForm (N := N) (k := k)) := by
+  intro O₁ O₂ h
+  obtain ⟨f, rfl⟩ := O₁.exists_rep
+  obtain ⟨g, rfl⟩ := O₂.exists_rep
+  rw [orbitTraceForm_mk, orbitTraceForm_mk, traceForm_eq_traceForm_iff] at h
+  exact (Quotient.sound h).symm
+
+/-- **Additivity over unions of orbits**: the sum of the members of a union of distinct Galois
+orbits is the sum of the trace forms of the orbits, which are disjoint
+(`MulAction.finsum_mem_biUnion_orbit`). -/
+theorem finsum_mem_biUnion_orbit
+    (S : Finset (MulAction.orbitRel.Quotient (ℂ ≃ₐ[ℚ] ℂ) (Newform N k))) :
+    ∑ᶠ g ∈ ⋃ O ∈ S, O.orbit, g.toCuspForm = ∑ O ∈ S, orbitTraceForm O :=
+  MulAction.finsum_mem_biUnion_orbit S (fun g ↦ g.toCuspForm) fun _ _ ↦ Set.toFinite _
+
+/-- **Orbit separation**: distinct Galois orbits of newforms of level `N` and weight `k` have
+distinct trace vectors `(a₁, …, a_B)`, `B = ⌊k [SL(2, ℤ) : Γ₁(N)] / 12⌋`. -/
+theorem eq_of_forall_qExpansion_coeff_orbitTraceForm_eq
+    {O₁ O₂ : MulAction.orbitRel.Quotient (ℂ ≃ₐ[ℚ] ℂ) (Newform N k)}
+    (h : ∀ n, 0 < n → n ≤ (k * (Gamma1 N).index).toNat / 12 →
+      (qExpansion 1 (orbitTraceForm O₁)).coeff n = (qExpansion 1 (orbitTraceForm O₂)).coeff n) :
+    O₁ = O₂ :=
+  orbitTraceForm_injective (CuspForm.eq_of_sturm_bound_SL2Z (by rwa [strictWidthInfty_Gamma1]))
+
 /-! ### Checks -/
 
 /-- The empty union of orbits has trace form `0`. -/
-example : ∑ g ∈ (∅ : Finset (Newform N k)), g.toCuspForm = 0 :=
-  Finset.sum_empty
+example : ∑ᶠ g ∈ ⋃ O ∈ (∅ : Finset (MulAction.orbitRel.Quotient (ℂ ≃ₐ[ℚ] ℂ) (Newform N k))),
+    O.orbit, g.toCuspForm = 0 := by
+  simp
+
+/-- The union of two distinct rational orbits has first trace coefficient `2 = 1 + 1`, not `1`. -/
+example [DecidableEq (MulAction.orbitRel.Quotient (ℂ ≃ₐ[ℚ] ℂ) (Newform N k))] {f g : Newform N k}
+    (hf : finrank ℚ (CoefficientField f) = 1) (hg : finrank ℚ (CoefficientField g) = 1)
+    (hfg : (⟦f⟧ : MulAction.orbitRel.Quotient (ℂ ≃ₐ[ℚ] ℂ) (Newform N k)) ≠ ⟦g⟧) :
+    (qExpansion 1 ⇑(∑ᶠ h ∈ ⋃ O ∈ ({⟦f⟧, ⟦g⟧} : Finset (MulAction.orbitRel.Quotient (ℂ ≃ₐ[ℚ] ℂ) _)),
+      O.orbit, h.toCuspForm)).coeff 1 = 2 := by
+  rw [finsum_mem_biUnion_orbit, CuspForm.qExpansion_coeff_sum one_pos
+    (one_mem_strictPeriods_Gamma1_map N), Finset.sum_pair hfg, orbitTraceForm_mk,
+    orbitTraceForm_mk, qExpansion_coeff_one_traceForm, qExpansion_coeff_one_traceForm, hf, hg]
+  norm_num
+
+/-- A one-dimensional new subspace, as at level `11` and weight `2` (the orbit `11.2.a.a`), is a
+single rational orbit: its newform has first trace coefficient `1`, and its orbit is the only one.
+-/
+example [Fintype (MulAction.orbitRel.Quotient (ℂ ≃ₐ[ℚ] ℂ) (Newform N k))]
+    (h : finrank ℂ (cuspFormsNew N k) = 1) (f : Newform N k) :
+    (qExpansion 1 f.traceForm).coeff 1 = 1 ∧
+      ({⟦f⟧} : Finset (MulAction.orbitRel.Quotient (ℂ ≃ₐ[ℚ] ℂ) _)) = Finset.univ := by
+  have hf : finrank ℚ (CoefficientField f) = 1 := by
+    refine le_antisymm ?_ Module.finrank_pos
+    rw [← natCard_orbit, ← h, ← sum_natCard_orbit_eq_finrank_cuspFormsNew]
+    exact Finset.single_le_sum (f := fun ω : MulAction.orbitRel.Quotient (ℂ ≃ₐ[ℚ] ℂ) (Newform N k) ↦
+      Nat.card ω.orbit) (fun _ _ ↦ Nat.zero_le _) (Finset.mem_univ ⟦f⟧)
+  refine ⟨by rw [qExpansion_coeff_one_traceForm, hf, Nat.cast_one],
+    eq_univ_of_sum_natCard_orbit_eq ?_⟩
+  rw [Finset.sum_singleton, h]
+  exact (natCard_orbit f).trans hf
+
+/-- Trace forms agreeing in `a₁, …, a_B` are equal, by the Sturm bound. -/
+example {f g : Newform N k} (h : ∀ n, 0 < n → n ≤ (k * (Gamma1 N).index).toNat / 12 →
+    (qExpansion 1 f.traceForm).coeff n = (qExpansion 1 g.traceForm).coeff n) :
+    f.traceForm = g.traceForm :=
+  CuspForm.eq_of_sturm_bound_SL2Z (by rwa [strictWidthInfty_Gamma1])
 
 /-- The sum of two distinct newforms has first coefficient `2`. -/
 example [DecidableEq (Newform N k)] {f g : Newform N k} (hfg : f ≠ g) :
     (qExpansion 1 ⇑(∑ h ∈ {f, g}, h.toCuspForm)).coeff 1 = 2 := by
   rw [qExpansion_coeff_one_sum_toCuspForm, Finset.card_pair hfg, Nat.cast_ofNat]
 
-/-- A quadratic orbit has first trace coefficient `2`. -/
-example (f : Newform N k) (h : finrank ℚ (CoefficientField f) = 2) :
-    (qExpansion 1 f.traceForm).coeff 1 = 2 := by
-  rw [qExpansion_coeff_one_traceForm, h, Nat.cast_ofNat]
+open Polynomial in
+/-- A quadratic orbit with `a₂ = √2` has first two trace coefficients `(2, 0)`, while its member
+`f` has `(1, √2)`: the trace form is not the form of one representative. -/
+example (f : Newform N k) (h : finrank ℚ (CoefficientField f) = 2)
+    (h₂ : (qExpansion 1 f.toCuspForm).coeff 2 = (√2 : ℝ)) :
+    (qExpansion 1 f.traceForm).coeff 1 = 2 ∧ (qExpansion 1 f.traceForm).coeff 2 = 0 := by
+  refine ⟨by rw [qExpansion_coeff_one_traceForm, h, Nat.cast_ofNat], ?_⟩
+  have hirr : Irreducible (X ^ 2 - C 2 : ℚ[X]) := irreducible_X_pow_sub_C_of_prime Nat.prime_two
+    fun b hb ↦ irrational_sqrt_two ⟨|b|, by
+      rw [Rat.cast_abs, ← Real.sqrt_sq_eq_abs, ← Rat.cast_pow, hb, Rat.cast_ofNat]⟩
+  have hmin : minpoly ℚ ((√2 : ℝ) : ℂ) = X ^ 2 - C 2 := (minpoly.eq_of_irreducible_of_monic hirr
+    (by simp [← Complex.ofReal_pow]) (monic_X_pow_sub_C 2 two_ne_zero)).symm
+  refine (qExpansion_coeff_traceForm f 2).trans ?_
+  rw [trace_eq_finrank_mul_minpoly_nextCoeff, IntermediateField.minpoly_eq]
+  simp [h₂, hmin, nextCoeff_of_natDegree_pos]
 
 end HeckeRing.GL2.Newform

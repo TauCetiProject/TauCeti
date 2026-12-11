@@ -26,6 +26,8 @@ homomorphism exactly when it is one on `T`-valued points for every `S`-scheme `T
 * `CategoryTheory.isMonHom_iff_forall_one_comp_mul_comp`: `IsMonHom f` holds exactly when
   postcomposition with `f` preserves the unit and multiplication of all point monoids. Its
   additive form is `CategoryTheory.isAddMonHom_iff_forall_zero_comp_add_comp`.
+* `CategoryTheory.homMulEquivToProd`: the points of a product `M ⊗ N` of monoid objects are the
+  pairs of points of `M` and `N`, as monoids.
 -/
 
 public section
@@ -54,5 +56,31 @@ theorem isMonHom_iff_forall_one_comp_mul_comp {M N : C} [MonObj M] [MonObj N] (f
   · -- The multiplication is the product of the two universal points `fst` and `snd`.
     simpa [Hom.mul_def, lift_fst_snd, lift_fst_comp_snd_comp] using
       (h (M ⊗ M)).2 (fst M M) (snd M M)
+
+/-- **The points of a product of monoid objects are the pairs of points**, as monoids: the
+bijection `homEquivToProd` between `X ⟶ M ⊗ N` and `(X ⟶ M) × (X ⟶ N)` given by the two
+projections preserves the pointwise multiplication. -/
+def homMulEquivToProd [BraidedCategory C] (X M N : C) [MonObj M] [MonObj N] :
+    (X ⟶ M ⊗ N) ≃* (X ⟶ M) × (X ⟶ N) where
+  toEquiv := homEquivToProd
+  map_mul' f g := Prod.ext (MonObj.mul_comp f g (fst M N)) (MonObj.mul_comp f g (snd M N))
+
+section
+
+variable [BraidedCategory C] {X M N : C} [MonObj M] [MonObj N]
+
+/-- A point of `M ⊗ N` corresponds to its two projections. -/
+@[simp]
+theorem homMulEquivToProd_apply (f : X ⟶ M ⊗ N) :
+    homMulEquivToProd X M N f = (f ≫ fst M N, f ≫ snd M N) :=
+  (rfl)
+
+/-- A pair of points corresponds to the point `lift` of `M ⊗ N`. -/
+@[simp]
+theorem homMulEquivToProd_symm_apply (p : (X ⟶ M) × (X ⟶ N)) :
+    (homMulEquivToProd X M N).symm p = lift p.1 p.2 :=
+  (rfl)
+
+end
 
 end CategoryTheory

@@ -1,0 +1,136 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.Basic
+import TauCeti.Topology.Algebra.ContinuousMonoidHom.Descent
+
+/-!
+# Base change from the CM norm-one torus
+
+Let `E` be a CM field with maximal real subfield `E⁺`. A Hecke character `ξ` of `E` is a base
+change `y ↦ ν(y / conj y)` of an automorphic character `ν` of the norm-one torus `U(1)` of `E / E⁺`
+exactly when `ξ` is trivial on the ideles fixed by conjugation. The character descends along the
+division map `ideleDivConj`, which is a quotient map (`isQuotientMap_ideleDivConj`); the
+descended character kills the principal norm-one ideles by Hilbert's Theorem 90
+(`exists_ideleDivConj_unitEmbedding_eq`).
+
+## Main definitions
+
+* `TauCeti.GlobalNumberFields.HeckeCharacter.normOneAutomorphicCharacters`: the subgroup of
+  continuous characters of the norm-one ideles trivial on the principal ones.
+* `TauCeti.GlobalNumberFields.HeckeCharacter.ofNormOneHom`: `ofNormOne` as an injective
+  homomorphism from that subgroup to the Hecke characters.
+
+## Main results
+
+* `TauCeti.GlobalNumberFields.HeckeCharacter.exists_ofNormOne_eq_iff`: a Hecke character is a
+  base change from `U(1)` iff it is trivial on the ideles fixed by conjugation.
+* `TauCeti.GlobalNumberFields.HeckeCharacter.mem_range_ofNormOneHom_iff`: the same for the bundled
+  map `ofNormOneHom`.
+
+## Provenance
+
+Adapted from `grh-lean` (https://github.com/lsernau/grh-lean, commit `72fead1`, Apache 2.0,
+Copyright 2026 Anthropic, PBC), `grh/src/Lib/ClassField/HeckeCharacter/SplittingCharacters.lean`:
+`New.HeckeChar.exists_baseChange_eq` and `New.HeckeChar.exists_baseChange_iff`.
+
+## References
+
+* M. Harris, S. S. Kudla and W. J. Sweet, *Theta dichotomy for unitary groups*, J. Amer. Math. Soc.
+  9 (1996), §1.
+-/
+
+public noncomputable section
+
+open IsDedekindDomain NumberField NumberField.IsCMField
+open scoped AdeleGaloisAction
+
+namespace TauCeti.GlobalNumberFields
+
+variable {E : Type} [Field E] [NumberField E] [IsCMField E]
+
+namespace HeckeCharacter
+
+variable (E) in
+/-- The automorphic characters of the CM norm-one torus `U(1)`: continuous characters of the
+norm-one ideles that are trivial on the principal norm-one ideles. -/
+def normOneAutomorphicCharacters :
+    Subgroup (normOneIdeles (maximalRealSubfield E) E →ₜ* ℂˣ) where
+  carrier := {ν | ∀ x : normOneIdeles (maximalRealSubfield E) E,
+    x.val ∈ IdeleGroup.principalSubgroup (𝓞 E) E → ν x = 1}
+  mul_mem' {ν ν'} hν hν' x hx := by
+    rw [ContinuousMonoidHom.mul_apply, hν x hx, hν' x hx, mul_one]
+  one_mem' _ _ := rfl
+  inv_mem' {ν} hν x hx := by simp [hν x hx]
+
+omit [IsCMField E] in
+/-- Membership in the automorphic characters of `U(1)` is triviality on principal ideles. -/
+@[simp] theorem mem_normOneAutomorphicCharacters_iff
+    {ν : normOneIdeles (maximalRealSubfield E) E →ₜ* ℂˣ} :
+    ν ∈ normOneAutomorphicCharacters E ↔ ∀ x : normOneIdeles (maximalRealSubfield E) E,
+      x.val ∈ IdeleGroup.principalSubgroup (𝓞 E) E → ν x = 1 :=
+  Iff.rfl
+
+/-- Base change from `U(1)`, `ν ↦ ν(· / conj ·)`, as a homomorphism from the automorphic
+characters of the norm-one torus to the Hecke characters. -/
+def ofNormOneHom : normOneAutomorphicCharacters E →* HeckeCharacter E where
+  toFun ν := ofNormOne ν.val (mem_normOneAutomorphicCharacters_iff.mp ν.property)
+  map_one' := ContinuousMonoidHom.ext fun c ↦ QuotientGroup.induction_on c fun x ↦ by simp
+  map_mul' ν ν' := ContinuousMonoidHom.ext fun c ↦ QuotientGroup.induction_on c fun x ↦ by simp
+
+/-- `ofNormOneHom ν` is `ofNormOne` of the underlying character of `ν`. -/
+theorem ofNormOneHom_apply (ν : normOneAutomorphicCharacters E) :
+    ofNormOneHom ν = ofNormOne ν.val (mem_normOneAutomorphicCharacters_iff.mp ν.property) :=
+  (rfl)
+
+/-- On an idele representative, `ofNormOneHom ν` evaluates `ν` at the quotient by the
+conjugate. -/
+@[simp] theorem ofNormOneHom_apply_mk (ν : normOneAutomorphicCharacters E)
+    (x : IdeleGroup (𝓞 E) E) :
+    ofNormOneHom ν (QuotientGroup.mk x) = ν.val (ideleDivConj x) :=
+  ofNormOne_apply_mk _ _ x
+
+/-- Base change from `U(1)` is injective, since `ideleDivConj` is onto the norm-one ideles. -/
+theorem ofNormOneHom_injective : Function.Injective (ofNormOneHom (E := E)) := by
+  intro ν ν' h
+  refine Subtype.ext (injective_comp_ideleDivConj (ContinuousMonoidHom.ext fun x ↦ ?_))
+  simp only [ContinuousMonoidHom.coe_comp, Function.comp_apply]
+  rw [← ofNormOneHom_apply_mk, ← ofNormOneHom_apply_mk, h]
+
+/-- **Base change from `U(1)`.** A Hecke character `ξ` of a CM field is of the form
+`y ↦ ν(y / conj y)` for an automorphic character `ν` of the norm-one torus if and only if `ξ` is
+trivial on the ideles fixed by conjugation. -/
+theorem exists_ofNormOne_eq_iff {ξ : HeckeCharacter E} :
+    (∃ ν hν, ofNormOne ν hν = ξ) ↔
+      ∀ x : IdeleGroup (𝓞 E) E, complexConj E • x = x → ξ (QuotientGroup.mk x) = 1 := by
+  have hdiv {x : IdeleGroup (𝓞 E) E} : ideleDivConj x = 1 ↔ complexConj E • x = x := by
+    rw [← Subtype.coe_inj, coe_ideleDivConj_apply, OneMemClass.coe_one, div_eq_one, eq_comm]
+  refine ⟨?_, fun h ↦ ?_⟩
+  · rintro ⟨ν, hν, rfl⟩ x hx
+    rw [ofNormOne_apply_mk, hdiv.mpr hx, map_one]
+  let q : IdeleGroup (𝓞 E) E →ₜ* IdeleClassGroup (𝓞 E) E :=
+    ⟨QuotientGroup.mk' _, QuotientGroup.continuous_mk⟩
+  let ν := ContinuousMonoidHom.liftOfIsQuotientMap ideleDivConj isQuotientMap_ideleDivConj
+    (ξ.comp q) fun x hx ↦ h x (hdiv.mp hx)
+  have hν (x : IdeleGroup (𝓞 E) E) : ν (ideleDivConj x) = ξ (QuotientGroup.mk x) :=
+    ContinuousMonoidHom.liftOfIsQuotientMap_comp_apply _ _ _ _ x
+  refine ⟨ν, fun u hu ↦ ?_, ContinuousMonoidHom.ext fun c ↦ QuotientGroup.induction_on c fun x ↦
+    (ofNormOne_apply_mk _ _ x).trans (hν x)⟩
+  obtain ⟨b, rfl⟩ := exists_ideleDivConj_unitEmbedding_eq u hu
+  rw [hν, (QuotientGroup.eq_one_iff (N := IdeleGroup.principalSubgroup (𝓞 E) E) _).mpr
+    ⟨b, rfl⟩, map_one]
+
+/-- **Base change from `U(1)`**, for the bundled map: a Hecke character of a CM field lies in the
+range of `ofNormOneHom` if and only if it is trivial on the ideles fixed by conjugation. -/
+theorem mem_range_ofNormOneHom_iff {ξ : HeckeCharacter E} :
+    ξ ∈ Set.range ofNormOneHom ↔
+      ∀ x : IdeleGroup (𝓞 E) E, complexConj E • x = x → ξ (QuotientGroup.mk x) = 1 :=
+  Iff.trans ⟨fun ⟨ν, hν⟩ ↦ ⟨ν.val, _, hν⟩, fun ⟨ν, hν, h⟩ ↦ ⟨⟨ν, hν⟩, h⟩⟩ exists_ofNormOne_eq_iff
+
+end HeckeCharacter
+
+end TauCeti.GlobalNumberFields
