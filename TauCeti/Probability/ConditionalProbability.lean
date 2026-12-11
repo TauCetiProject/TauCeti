@@ -615,25 +615,25 @@ open scoped ENNReal
 variable {α ι : Type*} [MeasurableSpace α] {Q : Measure α}
 
 /-- Conditioning on an event preserves finite seminorm for every exponent. -/
-theorem memLp_cond_of_memLp {E : Type*} [NormedAddCommGroup E] {p : ℝ≥0∞}
+theorem _root_.MeasureTheory.MemLp.cond {E : Type*} [NormedAddCommGroup E] {p : ℝ≥0∞}
     {A : Set α} {f : α → E} (hf : MemLp f p Q) : MemLp f p (cond Q A) := by
   by_cases h : Q A = 0
   · simp [cond_eq_zero_of_meas_eq_zero h]
   · exact (hf.restrict A).smul_measure (ENNReal.inv_ne_top.mpr h)
 
 /-- An integrable function remains integrable under conditioning on an event. -/
-theorem integrable_cond_of_integrable {E : Type*} [NormedAddCommGroup E]
+theorem _root_.MeasureTheory.Integrable.cond {E : Type*} [NormedAddCommGroup E]
     {A : Set α} {f : α → E} (hf : Integrable f Q) : Integrable f (cond Q A) :=
-  memLp_one_iff_integrable.mp (memLp_cond_of_memLp (memLp_one_iff_integrable.mpr hf))
+  memLp_one_iff_integrable.mp (memLp_one_iff_integrable.mpr hf).cond
 
-variable [Fintype ι] {s : α → ι} {f : α → ℝ}
+variable [Fintype ι] {s : α → ι} {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {f : α → F}
 
 /-- Summing conditional integrals with their fiber masses recovers the original integral. -/
 theorem sum_integral_cond_fiber [IsFiniteMeasure Q]
     [MeasurableSpace ι] [DiscreteMeasurableSpace ι] (hs : Measurable s) (hf : Integrable f Q) :
-    ∑ h, Q.real (s ⁻¹' {h}) * ∫ x, f x ∂cond Q (s ⁻¹' {h}) = ∫ x, f x ∂Q := by
+    ∑ h, Q.real (s ⁻¹' {h}) • ∫ x, f x ∂cond Q (s ⁻¹' {h}) = ∫ x, f x ∂Q := by
   have he (h : ι) : Integrable f (Q (s ⁻¹' {h}) • cond Q (s ⁻¹' {h})) :=
-    (integrable_cond_of_integrable hf).smul_measure (measure_ne_top _ _)
+    hf.cond.smul_measure (measure_ne_top _ _)
   conv_rhs => rw [← sum_meas_smul_cond_fiber hs Q, integral_finsetSum_measure (fun h _ ↦ he h)]
   simp [integral_smul_measure, measureReal_def]
 

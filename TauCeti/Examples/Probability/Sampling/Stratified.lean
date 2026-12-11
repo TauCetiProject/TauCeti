@@ -11,7 +11,8 @@ public import TauCeti.Probability.Sampling.Stratified
 # Stratifying a two-point population
 
 Each singleton stratum is sampled once. The estimate recovers the exact target mean for every
-observable. Omitting the second stratum biases the estimate for its indicator.
+observable. Omitting the second stratum biases the estimate for its indicator. Omitting a
+zero-mass stratum still gives the exact integral.
 -/
 
 public section
@@ -21,39 +22,41 @@ open scoped ENNReal
 
 namespace TauCeti.Examples
 
-private noncomputable def target : Measure Bool := (2 : ℝ≥0∞)⁻¹ • (dirac false + dirac true)
+open TauCeti.Probability
 
-private theorem atom (b : Bool) : target.real {b} = 1 / 2 := by
-  cases b <;> norm_num [measureReal_def, target, smul_apply, add_apply]
+/-- The uniform two-atom target used in the stratified sampling examples. -/
+noncomputable def stratifiedTwoAtomTarget : Measure Bool :=
+  (2 : ℝ≥0∞)⁻¹ • (dirac false + dirac true)
+
+private theorem atom (b : Bool) : stratifiedTwoAtomTarget.real {b} = 1 / 2 := by
+  cases b <;> norm_num [measureReal_def, stratifiedTwoAtomTarget, smul_apply, add_apply]
+
+private theorem integral_target (f : Bool → ℝ) :
+    ∫ b, f b ∂stratifiedTwoAtomTarget = (f false + f true) / 2 := by
+  rw [stratifiedTwoAtomTarget, integral_smul_measure, integral_add_measure
+    (integrable_dirac (by simp)) (integrable_dirac (by simp))]
+  simp [smul_eq_mul, div_eq_inv_mul]
 
 /-- Sampling one value from each singleton stratum gives the exact answer for any observable. -/
 theorem stratifiedEstimator_two_atoms (f : Bool → ℝ) :
-    let Q : Measure Bool := (2 : ℝ≥0∞)⁻¹ • (dirac false + dirac true)
-    stratifiedEstimator Q id (fun _ ↦ 1) (fun i (_ : Unit) ↦ i.1) f () =
-      ∫ x, f x ∂Q := by
-  intro Q
-  have mass (b : Bool) : Q.real {b} = 1 / 2 := by simpa only [Q, target] using atom b
+    stratifiedEstimator stratifiedTwoAtomTarget id (fun _ ↦ 1) (fun i (_ : Unit) ↦ i.1) f () =
+      ∫ x, f x ∂stratifiedTwoAtomTarget := by
   simp only [stratifiedEstimator_apply, Fintype.sum_sigma]
   simp only [Set.preimage_id_eq, Nat.cast_one, div_one, Fin.sum_univ_one, Fintype.sum_bool]
-  rw [integral_smul_measure, integral_add_measure (integrable_dirac (by simp))
-      (integrable_dirac (by simp))]
-  simp only [id_eq, ENNReal.toReal_inv, ENNReal.toReal_ofNat, integral_dirac, smul_eq_mul]
-  rw [mass true, mass false]
+  simp only [id_eq, atom, integral_target]
   ring
 
 /-- Leaving out the true stratum gives zero for its indicator, whose population mean is one half. -/
 theorem stratifiedEstimator_missing_stratum :
-    let Q : Measure Bool := (2 : ℝ≥0∞)⁻¹ • (dirac false + dirac true)
     let f := fun b : Bool ↦ if b then (1 : ℝ) else 0
-    stratifiedEstimator Q id (fun b ↦ if b then 0 else 1) (fun i (_ : Unit) ↦ i.1) f () = 0 ∧
-      (∫ x, f x ∂Q) = 1 / 2 := by
-  intro Q f
+    stratifiedEstimator stratifiedTwoAtomTarget id (fun b ↦ if b then 0 else 1)
+      (fun i (_ : Unit) ↦ i.1) f () = 0 ∧
+      (∫ x, f x ∂stratifiedTwoAtomTarget) = 1 / 2 := by
+  intro f
   constructor
   · simp only [stratifiedEstimator_apply, Fintype.sum_sigma, Fintype.sum_bool]
     simp [f]
-  · rw [integral_smul_measure, integral_add_measure (integrable_dirac (by simp))
-      (integrable_dirac (by simp))]
-    norm_num [f, smul_eq_mul]
+  · norm_num [integral_target, f]
 
 /-- A zero-draw stratum of zero mass does not affect the integral of any observable. -/
 theorem stratifiedEstimator_omits_null_atom (f : Bool → ℝ) :

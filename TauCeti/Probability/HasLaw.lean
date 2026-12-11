@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Probability.HasLaw
+public import Mathlib.Probability.Moments.Variance
 public import Mathlib.Probability.IdentDistrib
 public import Mathlib.Probability.ConditionalProbability
 public import Mathlib.Probability.CDF
@@ -118,6 +119,15 @@ is what `dirac_source` records in their names.
 -/
 
 public section
+
+open MeasureTheory in
+/-- Composing a real observable with a random variable of prescribed law preserves its variance. -/
+theorem ProbabilityTheory.HasLaw.variance_comp {Ω α : Type*} [MeasurableSpace Ω] [MeasurableSpace α]
+    {P : Measure Ω} {Q : Measure α} {X : Ω → α} (hX : HasLaw X Q P)
+    {f : α → ℝ} (hf : AEMeasurable f Q) : variance (f ∘ X) P = variance f Q := by
+  rw [← hX.map_eq] at hf ⊢
+  exact (variance_map hf hX.aemeasurable).symm
+
 
 open MeasureTheory ProbabilityTheory
 open scoped NNReal
