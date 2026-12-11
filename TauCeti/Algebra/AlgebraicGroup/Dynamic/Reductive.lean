@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.LeviDecomposition.Coordinate
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Smooth
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Tangent.Smooth
+public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Tangent.Unipotent
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Unipotent.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Unipotent.Connected
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Order
@@ -35,9 +36,14 @@ adjoint weights. For a reductive group the two conditions on the subgroups agree
 conditions on the weights: the adjoint weights of a cocharacter of a reductive group are never all
 of one sign. Replacing `λ` by its opposite gives the same statement for the positive weights.
 
+The subgroup `U(λ)` is trivial exactly when `λ` has no positive adjoint weights, for every affine
+group `G` of finite type over a field. So for a reductive group the triviality of `U(λ)` is a third
+equivalent condition: `U(λ)` is trivial exactly when `P(λ) = G`, and exactly when `λ` is central.
+
 For a cocharacter `ψ` of a diagonalizable subgroup `D(X) → G`, for instance a split maximal torus,
 this reads: if `⟨χ, ψ⟩ ≥ 0` for every nontrivial adjoint weight `χ` of `D(X)`, then `⟨χ, ψ⟩ = 0` for
-all of them. Thus no cocharacter is positive on some root without being negative on another.
+all of them. Thus no cocharacter is positive on some root without being negative on another, and
+`U(λ)` is trivial exactly when `⟨χ, ψ⟩ = 0` for every nontrivial adjoint weight `χ`.
 
 ## Main declarations
 
@@ -53,6 +59,13 @@ all of them. Thus no cocharacter is positive on some root without being negative
   `TauCeti.reductiveCommHopfAlgProperty.nontrivialAdjointWeights_eq_empty_iff_forall_pos`: a
   cocharacter of a reductive group has no nontrivial adjoint weights if and only if it has no
   negative ones, and if and only if it has no positive ones.
+* `TauCeti.reductiveCommHopfAlgProperty.unipotentDefiningHopfIdeal_eq_augmentation_iff`: in a
+  reductive group, `U(λ)` is trivial if and only if `P(λ) = G`.
+* `unipotentDefiningHopfIdeal_eq_augmentation_iff_leviDefiningHopfIdeal_eq_bot`, in the same
+  namespace: in a reductive group, `U(λ)` is trivial if and only if `Z(λ) = G`.
+* `TauCeti.reductiveCommHopfAlgProperty.unipotentDefiningHopfIdeal_cocharacter_eq_augmentation_iff`:
+  for a cocharacter `ψ` of a diagonalizable subgroup of a reductive group, `U(λ)` is trivial if
+  and only if `ψ` pairs to zero with every nontrivial adjoint weight of that subgroup.
 * `TauCeti.reductiveCommHopfAlgProperty.exists_neg_adjointWeightSpace_ne_bot_iff_exists_pos`: a
   cocharacter of a reductive group has a negative adjoint weight if and only if it has a positive
   one.
@@ -194,6 +207,27 @@ theorem nontrivialAdjointWeights_eq_empty_iff_forall_pos (hH : reductiveCommHopf
   exact ⟨fun h n hn ↦ by simpa only [neg_neg] using h (-n) (neg_neg_of_pos hn),
     fun h n hn ↦ h (-n) (neg_pos.mpr hn)⟩
 
+/-- **A cocharacter of a reductive group has trivial dynamic unipotent subgroup exactly when its
+dynamic parabolic is the whole group.** The implication from the parabolic to the unipotent
+subgroup is `unipotentDefiningHopfIdeal_eq_augmentation`; the converse holds because a cocharacter
+with no positive adjoint weights has no nontrivial ones. -/
+theorem unipotentDefiningHopfIdeal_eq_augmentation_iff (hH : reductiveCommHopfAlgProperty k H)
+    (l : H →ₐc[k] LaurentPolynomial k) :
+    l.unipotentDefiningHopfIdeal = HopfIdeal.augmentation k H ↔
+      parabolicDefiningHopfIdeal l = ⊥ := by
+  rw [l.unipotentDefiningHopfIdeal_eq_augmentation_iff_forall_pos_adjointWeightSpace_eq_bot,
+    ← hH.nontrivialAdjointWeights_eq_empty_iff_forall_pos,
+    hH.nontrivialAdjointWeights_eq_empty_iff]
+
+/-- **A cocharacter of a reductive group is central exactly when its dynamic unipotent subgroup
+is trivial**: `U(λ)` is trivial if and only if the dynamic Levi subgroup `Z(λ)` is the whole
+group. -/
+theorem unipotentDefiningHopfIdeal_eq_augmentation_iff_leviDefiningHopfIdeal_eq_bot
+    (hH : reductiveCommHopfAlgProperty k H) (l : H →ₐc[k] LaurentPolynomial k) :
+    l.unipotentDefiningHopfIdeal = HopfIdeal.augmentation k H ↔ leviDefiningHopfIdeal l = ⊥ :=
+  (hH.unipotentDefiningHopfIdeal_eq_augmentation_iff l).trans
+    (hH.leviDefiningHopfIdeal_eq_bot_iff l).symm
+
 /-- **The adjoint weights of a cocharacter of a reductive group are never all of one sign**: it
 has a negative adjoint weight exactly when it has a positive one. -/
 theorem exists_neg_adjointWeightSpace_ne_bot_iff_exists_pos
@@ -223,6 +257,19 @@ theorem forall_pairing_nonneg_iff_forall_pairing_eq_zero (hH : reductiveCommHopf
   rw [← BialgHom.parabolicDefiningHopfIdeal_cocharacter_eq_bot_iff hH.geometricallyConnected,
     ← BialgHom.leviDefiningHopfIdeal_cocharacter_eq_bot_iff hH.geometricallyConnected,
     hH.leviDefiningHopfIdeal_eq_bot_iff]
+
+/-- **In a reductive group, the dynamic unipotent subgroup of a cocharacter of a diagonalizable
+subgroup `D(X)` is trivial exactly when the cocharacter pairs to zero with every nontrivial adjoint
+weight of `D(X)`.** For a split maximal torus this says that `U(λ)` is trivial exactly when `λ`
+is orthogonal to every root. -/
+theorem unipotentDefiningHopfIdeal_cocharacter_eq_augmentation_iff
+    (hH : reductiveCommHopfAlgProperty k H) (π : H →ₐc[k] MonoidAlgebra k X)
+    (ψ : X →* Multiplicative ℤ) :
+    (π.cocharacter ψ).unipotentDefiningHopfIdeal = HopfIdeal.augmentation k H ↔
+      ∀ χ ∈ Derivation.nontrivialAdjointWeights π, DiagonalizableGroup.pairing χ ψ = 0 := by
+  have := hH.smooth
+  rw [hH.unipotentDefiningHopfIdeal_eq_augmentation_iff_leviDefiningHopfIdeal_eq_bot,
+    BialgHom.leviDefiningHopfIdeal_cocharacter_eq_bot_iff hH.geometricallyConnected]
 
 /-- **In a reductive group, a cocharacter of a diagonalizable subgroup `D(X)` is negative on some
 nontrivial adjoint weight of `D(X)` exactly when it is positive on some nontrivial adjoint
