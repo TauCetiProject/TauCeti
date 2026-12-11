@@ -20,7 +20,9 @@ pullback of `L` is identified with its pullback along the composite
 (`TauCeti.LocalCoefficientSystem.twistedLocalHomologyMap_comp`), are natural in the coefficients
 (`TauCeti.LocalCoefficientSystem.twistedLocalHomologyMap_naturality`), and the identity induces the
 restriction maps of local homology
-(`TauCeti.LocalCoefficientSystem.twistedHomologyCoefficientMap_comp_twistedLocalHomologyMap_id`).
+(`TauCeti.LocalCoefficientSystem.twistedHomologyCoefficientMap_comp_twistedLocalHomologyMap_id`),
+which commute with them
+(`TauCeti.LocalCoefficientSystem.twistedHomologyComplRestriction_comp_twistedLocalHomologyMap`).
 
 If `j` is an open embedding, `T` is closed and lies in the image of `j`, and `S = j ⁻¹' T`, this map
 is an isomorphism (`TauCeti.LocalCoefficientSystem.isIso_twistedLocalHomologyMap`): by excision with
@@ -156,6 +158,35 @@ theorem twistedHomologyCoefficientMap_comp_twistedLocalHomologyMap_id
   -- `MapsTo`, so they agree by definition (`twistedLocalHomologyMap_def`) but not syntactically.
   rfl
 
+/-- **Restricting before the map of twisted local homology.** For `S ⊆ S'`, the restriction
+`Hₖ(M, M ∖ S'; j*L) ⟶ Hₖ(M, M ∖ S; j*L)` followed by the map induced by `j` is the map induced by
+`j` from the larger set. This is the twisted counterpart of
+`TauCeti.localHomologyRestriction_comp_localHomologyMap`. -/
+@[reassoc]
+theorem twistedHomologyComplRestriction_comp_twistedLocalHomologyMap (j : M ⟶ N) {S S' : Set M}
+    {T : Set N} (hS : S ⊆ S') (h : j ⁻¹' T ⊆ S) (k : ℕ) :
+    ((pullback j.hom).obj L).twistedHomologyComplRestriction hS k ≫
+        L.twistedLocalHomologyMap j h k =
+      L.twistedLocalHomologyMap j (h.trans hS) k := by
+  have hw : complPairMap (𝟙 M) hS ≫ complPairMap j h = complPairMap j (h.trans hS) := by
+    ext x : 3 <;> rfl
+  rw [twistedHomologyComplRestriction_def, twistedLocalHomologyMap, twistedLocalHomologyMap]
+  refine (Category.assoc _ _ _).trans
+    ((_ ≫= TopPair.twistedHomologyMap_comp_of_comp_eq _ _ L hw k).trans ?_)
+  -- What is left is a composite of coefficient maps, which is the identity of `j*L`.
+  refine (TopPair.twistedHomologyCoefficientMap_comp_assoc _ _ _ _ _ _).symm.trans
+    ((?_ =≫ _).trans (Category.id_comp _))
+  refine (congrArg (fun φ ↦ (TopPair.ofSubset S'ᶜ).twistedHomologyCoefficientMap φ k) ?_).trans
+    (TopPair.twistedHomologyCoefficientMap_id _ _ k)
+  ext x : 2
+  -- The ambient space of `TopPair.ofSubset S'ᶜ` is `M` only up to unfolding, so the components are
+  -- identified by unification rather than by rewriting.
+  refine (NatTrans.comp_app _ _ x).trans ((pullbackIdIso_inv_app_app M _ x =≫ _).trans
+    ((Category.id_comp _).trans ((NatTrans.comp_app _ _ x).trans
+      (((TopPair.fstPullbackCompIso_inv_app (complPairMap (𝟙 M) hS) (complPairMap j h) L x =≫
+        _).trans (Category.id_comp _)).trans ?_))))
+  exact (eqToHom_app _ x).trans (eqToHom_refl _ _)
+
 end Map
 
 section OpenEmbedding
@@ -213,6 +244,7 @@ lemma twistedLocalHomologyIsoOfIsOpenEmbedding_hom {j : M ⟶ N} (hj : IsOpenEmb
 `j' : N ⟶ P`, the isomorphism of `j` at `x` followed by that of `j'` at `j x` is the isomorphism of
 `j ≫ j'` at `x`, once the iterated pullback of the coefficients is identified with the pullback
 along the composite. -/
+@[reassoc]
 theorem twistedLocalHomologyIsoOfIsOpenEmbedding_hom_comp_hom [T1Space P]
     (K : LocalCoefficientSystem.{u, v, max v w} R P) {j : M ⟶ N} {j' : N ⟶ P}
     (hj : IsOpenEmbedding j) (hj' : IsOpenEmbedding j') (x : M) (k : ℕ) :

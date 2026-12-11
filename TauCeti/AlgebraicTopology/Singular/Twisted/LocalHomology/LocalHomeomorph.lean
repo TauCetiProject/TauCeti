@@ -292,18 +292,18 @@ theorem
   exact twistedLocalHomologyMap_comp_isoOfOpen_hom L (Classical.choose (hπ (j w))).open_source _ hj
     hπj _ k
 
-/-- The forward map of the isomorphism of `π`, after a map with identified coefficients induced by
-an open embedding `j` with `j ≫ π` an open embedding. -/
+/-- The forward map of the isomorphism of `π` at `y = j w`, after a map with identified coefficients
+induced by an open embedding `j` with `j ≫ π` an open embedding. -/
 @[reassoc]
 private lemma mapOfEq_comp_twistedLocalHomologyIsoOfIsLocalHomeomorph_hom {W : TopCat.{v}}
     (hπ : IsLocalHomeomorph π) {K : LocalCoefficientSystem.{u, v, max v w} R W} {j : W ⟶ M}
     (hj : IsOpenEmbedding j) (hπj : IsOpenEmbedding (j ≫ π))
-    (e : K = (pullback j.hom).obj ((pullback π.hom).obj L)) (w : W) (k : ℕ) :
-    mapOfEq j e (Function.Injective.preimage_singleton hj.injective w).subset k ≫
-        (L.twistedLocalHomologyIsoOfIsLocalHomeomorph hπ (j w) k).hom =
-      mapOfEq (j ≫ π) (e.trans (pullback_obj_comp j.hom π.hom L).symm)
-        (Function.Injective.preimage_singleton hπj.injective w).subset k :=
-  (Category.assoc _ _ _).trans ((_ ≫= twistedLocalHomologyMap_comp_isoOfOpen_hom L
+    (e : K = (pullback j.hom).obj ((pullback π.hom).obj L)) {w : W} {y : M} (hy : j w = y)
+    (h : j ⁻¹' {y} ⊆ {w}) (h' : (j ≫ π) ⁻¹' {π y} ⊆ {w}) (k : ℕ) :
+    mapOfEq j e h k ≫ (L.twistedLocalHomologyIsoOfIsLocalHomeomorph hπ y k).hom =
+      mapOfEq (j ≫ π) (e.trans (pullback_obj_comp j.hom π.hom L).symm) h' k := by
+  subst hy
+  exact (Category.assoc _ _ _).trans ((_ ≫= twistedLocalHomologyMap_comp_isoOfOpen_hom L
     (Classical.choose (hπ (j w))).open_source _ hj hπj _ k).trans
       (twistedHomologyCoefficientMap_eqToHom_comp_mapOfEq _ _ _ _ k))
 
@@ -354,8 +354,8 @@ theorem twistedLocalHomologyIsoOfIsLocalHomeomorph_eq_twistedLocalHomologyIsoOfI
           (L.twistedLocalHomologyIsoOfIsLocalHomeomorph hπ x k).hom :=
         twistedHomologyComplRestriction_eq_mapOfEq _ _ k =≫ _
       _ = mapOfEq (𝟙 M ≫ π) _ (Function.Injective.preimage_singleton hπ'.injective x).subset k :=
-        mapOfEq_comp_twistedLocalHomologyIsoOfIsLocalHomeomorph_hom L hπ IsOpenEmbedding.id hπ' _ x
-          k
+        mapOfEq_comp_twistedLocalHomologyIsoOfIsLocalHomeomorph_hom L hπ IsOpenEmbedding.id hπ' _
+          rfl _ _ k
       _ = mapOfEq π rfl (Function.Injective.preimage_singleton hπ'.injective x).subset k :=
         mapOfEq_congr (Category.id_comp π) _ _ k
       _ = (L.twistedLocalHomologyIsoOfIsOpenEmbedding hπ' x k).hom :=
@@ -400,13 +400,15 @@ private lemma twistedLocalHomologyMap_comp_twistedLocalHomologyIsoOfIsLocalHomeo
     twistedLocalHomologyMap_incl_comp_twistedLocalHomologyMap _ hsq _ _ (C := {⟨a x, hx₂⟩}) hb
       (Function.Injective.preimage_singleton (f := incl e₂.source) Subtype.val_injective
         ⟨a x, hx₂⟩).subset,
-    Category.assoc, ← mapOfEq_rfl, ← mapOfEq_rfl]
-  -- The isomorphisms are taken at `a x` and `x`, which are the images of the points of the charts
-  -- only up to unfolding the inclusions, so these two rewrites are `erw`.
-  erw [mapOfEq_comp_twistedLocalHomologyIsoOfIsLocalHomeomorph_hom L' hπ' hι' hπι' _ ⟨a x, hx₂⟩]
-  rw [mapOfEq_comp, mapOfEq_comp_twistedHomologyCoefficientMap_eqToHom_assoc]
-  erw [mapOfEq_comp_twistedLocalHomologyIsoOfIsLocalHomeomorph_hom_assoc K hπ hι hπι _ ⟨x, hx₀⟩]
-  rw [mapOfEq_comp]
+    Category.assoc, ← mapOfEq_rfl, ← mapOfEq_rfl,
+    mapOfEq_comp_twistedLocalHomologyIsoOfIsLocalHomeomorph_hom L' hπ' hι' hπι' _
+      (w := ⟨a x, hx₂⟩) (y := a x) rfl _
+      (Function.Injective.preimage_singleton hπι'.injective ⟨a x, hx₂⟩).subset,
+    mapOfEq_comp, mapOfEq_comp_twistedHomologyCoefficientMap_eqToHom_assoc,
+    mapOfEq_comp_twistedLocalHomologyIsoOfIsLocalHomeomorph_hom_assoc K hπ hι hπι _
+      (w := ⟨x, hx₀⟩) (y := x) rfl _
+      (Function.Injective.preimage_singleton hπι.injective ⟨x, hx₀⟩).subset,
+    mapOfEq_comp]
   exact mapOfEq_congr hw _ _ k
 
 /-- **Naturality of the local homology isomorphisms of local homeomorphisms, with local
