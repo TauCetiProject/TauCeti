@@ -6,27 +6,28 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Huber.Henselian.Basic
+public import TauCeti.RingTheory.Huber.RingOfDefinition
 public import TauCeti.Topology.Algebra.Ring.MaximalIdeals
+import TauCeti.RingTheory.Jacobson.Basic
 
 /-!
-# The unit group of a henselian Huber ring is open, and maximal ideals are closed
+# The unit group of a henselian Huber ring is open, and proper ideals stay proper
 
-Let `A` be a Huber ring whose pair `(A°, A°°)` is henselian. This holds for every complete Hausdorff
-Huber ring (`TauCeti.Huber.henselianRing_topologicallyNilpotentIdeal`, found by instance search),
-but also for henselian rings that are not complete, such as the field of `p`-adic numbers algebraic
-over `ℚ`. This file proves the first half of Wedhorn's Proposition 7.51 in that generality:
-`1 + A°°` consists of units, the unit group of `A` is open, and every maximal ideal of `A` is
-closed. The second half, that a proper ideal lies in the support of a point of the adic spectrum,
-is carried out in `TauCeti/AlgebraicGeometry/AdicSpace/Spa/Support.lean`, which consumes the
-openness of the unit group below.
+This is the first half of Wedhorn's Proposition 7.51, whose statement is "*then `𝔪` is closed
+and there exists `v ∈ Spa A` with `supp v = 𝔪`*". Only the closedness conjunct is proved here;
+the existence conjunct needs nonemptiness of the adic spectrum (Wedhorn Proposition 7.49) and is
+carried out in `TauCeti/AlgebraicGeometry/AdicSpace/Spa/Support.lean`, which consumes the openness
+of the unit group below.
 
-The argument is Wedhorn's. The ideal `A°°` of a henselian pair `(A°, A°°)` lies in the Jacobson
-radical of `A°`, so `1 + a` is a unit of `A°`, hence of `A`, for every topologically nilpotent `a`.
-The topologically nilpotent elements of a Huber ring form an open set
-(`TauCeti.Huber.isOpen_setOf_isTopologicallyNilpotent`). Around a unit `u` the set of `x` with
-`u⁻¹x - 1` topologically nilpotent is then an open neighbourhood of `u` made of units, so the unit
-group is open. This step uses only that `1 + A°°` consists of units, and is stated in that form.
-Closedness of maximal ideals is then immediate from
+Wedhorn assumes `A` complete; following Kedlaya–Liu, Lemma 2.2.2, it is enough that `A` is
+henselian (`TauCeti.Huber.IsHenselian`), which complete Hausdorff Huber rings are
+(`TauCeti.Huber.isHenselian_of_completeSpace`). Henselianity puts `A°°` in the Jacobson radical
+of `A°`, so `1 + A°°` consists of units
+(`IsTopologicallyNilpotent.isUnit_one_add_of_isHenselian`). The topologically nilpotent elements
+of a Huber ring form an open set (`TauCeti.Huber.isOpen_setOf_isTopologicallyNilpotent`). Around a
+unit `u` the set of `x` with `u⁻¹x - 1` topologically nilpotent is then an open neighbourhood of
+`u` made of units, so the unit group is open. This step uses only that `1 + A°°` consists of units,
+and is stated in that form. Closedness of maximal ideals is then immediate from
 `Ideal.isClosed_of_isMaximal_of_isOpen_isUnit`, which holds over any topological ring, and so is
 the fact that the closure of a proper ideal is proper (`Ideal.closure_ne_top_of_isOpen_isUnit`).
 
@@ -39,15 +40,15 @@ ideals. That is not incidental. An open ideal of a Tate ring is the whole ring
 and the results in that file are adic-only; over `ℚ_p`, `IsTopologicallyNilpotent.mem_of_isMaximal`
 would otherwise put `p` in the zero ideal.
 
-Closedness carries no such hypothesis, so it is available for every henselian Huber ring, Tate ones
-included. Getting there does take a different argument from the linear-topology one — see the
-Provenance section — but the resulting statements are free of topological side conditions, which is
-what makes this the form of Proposition 7.51 that survives the Tate case.
+Closedness carries no such hypothesis, so it is available for every henselian Huber ring, Tate
+ones included. Getting there does take a different argument from the linear-topology one — see the
+Provenance section — but the resulting statements are hypothesis-free, which is what makes this the
+form of Proposition 7.51 that survives the Tate case.
 
 ## Main results
 
-* `TauCeti.Huber.isUnit_one_add_of_isTopologicallyNilpotent` : if `(A°, A°°)` is henselian, then
-  `1 + a` is a unit for every topologically nilpotent `a`.
+* `IsTopologicallyNilpotent.isUnit_one_add_of_isHenselian` : in a henselian ring `1 + A°°`
+  consists of units.
 * `TauCeti.Huber.isOpen_setOf_isUnit_of_forall_isUnit_one_add` : the unit group of a Huber ring is
   open as soon as `1 + A°°` consists of units.
 * `TauCeti.Huber.isOpen_setOf_isUnit` : the unit group of a henselian Huber ring is open.
@@ -69,18 +70,17 @@ and `ℚ_p` is a counterexample, with `p` topologically nilpotent but `p⁻² * 
 hypothesis is load bearing for that route, not an oversight.
 
 The proof here covers `u` by the *multiplicative* neighbourhood `{x : u⁻¹x - 1 ∈ A°°}` instead. That
-needs only continuity of `x ↦ u⁻¹x - 1` and the invertibility of `1 + A°°`, never that `A°°` absorbs
-multiplication, so it holds with no linear-topology hypothesis at all and therefore applies to Tate
-rings. Separately, this repository already has
+needs only continuity of `x ↦ u⁻¹x - 1` and the fact that `1 + A°°` consists of units, which
+henselianity supplies (`IsTopologicallyNilpotent.isUnit_one_add_of_isHenselian`), never that `A°°`
+absorbs multiplication, so it holds with no linear-topology hypothesis at all and therefore applies
+to Tate rings. Separately, this repository already has
 `TauCeti.Huber.isOpen_setOf_isTopologicallyNilpotent`, so AINTLIB's `A°°`-openness hypothesis is
-discharged rather than carried. AINTLIB assumes completeness; here henselianity of `(A°, A°°)`
-replaces it, as in Wedhorn's and Kedlaya–Liu's treatment.
+discharged rather than carried, and the Huber-level statements need no side conditions.
 
 ## References
 
 * [T. Wedhorn, *Adic Spaces*][wedhorn_adic] (arXiv:1910.05934v1), Propositions 5.38, 7.51.
-* K. Kedlaya, R. Liu, *Relative p-adic Hodge theory: Foundations*, Lemma 2.2.2.
-* R. Huber, *Étale cohomology of rigid analytic varieties and adic spaces*, §3.1.
+* K. Kedlaya, R. Liu, *Relative p-adic Hodge theory: Foundations*, §2.2, Lemma 2.2.2.
 * [C. Birkbeck, *AINTLIB*](https://github.com/CBirkbeck/AINTLIB), branch `dev/adic-spaces`,
   commit `37bbdaeb`, `projects/AdicSpaces/Adic spaces/AdicSpectrum.lean`.
 -/
@@ -89,24 +89,20 @@ public section
 
 open Topology
 
+open TauCeti.Huber in
+/-- **In a henselian ring `1 + A°°` consists of units**: henselianity puts `A°°` in the Jacobson
+radical of `A°`. Completeness is not needed; compare `IsTopologicallyNilpotent.isUnit_one_add`. -/
+theorem IsTopologicallyNilpotent.isUnit_one_add_of_isHenselian {A : Type*} [CommRing A]
+    [TopologicalSpace A] [NonarchimedeanRing A] [IsHenselian A] {a : A}
+    (ha : IsTopologicallyNilpotent a) : IsUnit (1 + a) := by
+  let a₀ : powerBoundedSubring A :=
+    ⟨a, mem_powerBoundedSubring.mpr (IsPowerBounded.of_isTopologicallyNilpotent ha)⟩
+  have h : a₀ ∈ Ring.jacobson (powerBoundedSubring A) :=
+    HenselianRing.jac (I := topologicallyNilpotentIdeal A) (mem_topologicallyNilpotentIdeal.mpr ha)
+  exact ((TauCeti.Ring.isUnit_add_iff_of_mem_jacobson h).mpr isUnit_one).map
+    (powerBoundedSubring A).subtype
+
 namespace TauCeti.Huber
-
-section Henselian
-
-variable {A : Type*} [CommRing A] [TopologicalSpace A] [NonarchimedeanAddGroup A]
-  [ContinuousMul A] [HenselianRing (powerBoundedSubring A) (topologicallyNilpotentIdeal A)]
-
-/-- **`1 + A°°` consists of units.** If `(A°, A°°)` is a henselian pair, then `1 + a` is a unit of
-`A` for every topologically nilpotent `a`, because `A°°` lies in the Jacobson radical of `A°`. -/
-theorem isUnit_one_add_of_isTopologicallyNilpotent {a : A} (ha : IsTopologicallyNilpotent a) :
-    IsUnit (1 + a) := by
-  have h : (⟨a, mem_powerBoundedSubring.mpr (.of_isTopologicallyNilpotent ha)⟩ :
-      powerBoundedSubring A) ∈ Ring.jacobson _ :=
-    HenselianRing.jac (I := topologicallyNilpotentIdeal A)
-      (mem_topologicallyNilpotentIdeal.mpr ha)
-  simpa [add_comm] using (Ring.mem_jacobson_iff.mp h 1).map (powerBoundedSubring A).subtype
-
-end Henselian
 
 variable {A : Type*} [CommRing A] [TopologicalSpace A] [IsTopologicalRing A] [IsHuberRing A]
 
@@ -127,16 +123,17 @@ theorem isOpen_setOf_isUnit_of_forall_isUnit_one_add
   · simp only [Set.mem_preimage, Set.mem_ofPred_eq, u.inv_mul, sub_self]
     exact IsTopologicallyNilpotent.zero
 
-variable [HenselianRing (powerBoundedSubring A) (topologicallyNilpotentIdeal A)]
+variable [IsHenselian A]
 
-/-- **The unit group of a henselian Huber ring is open.** This applies in particular to every
-complete Hausdorff Huber ring. -/
+/-- **The unit group of a henselian Huber ring is open**, for instance of a complete Hausdorff
+one. -/
 theorem isOpen_setOf_isUnit : IsOpen {a : A | IsUnit a} :=
-  isOpen_setOf_isUnit_of_forall_isUnit_one_add fun _ ↦ isUnit_one_add_of_isTopologicallyNilpotent
+  isOpen_setOf_isUnit_of_forall_isUnit_one_add fun _ ↦
+    IsTopologicallyNilpotent.isUnit_one_add_of_isHenselian
 
 /-- **Wedhorn Proposition 7.51, closedness half**: every maximal ideal of a henselian Huber ring,
-for instance of a complete Hausdorff one, is closed. Wedhorn states it for a complete affinoid ring;
-the affinoid `A⁺` plays no part in the argument, so the plus subring is absent here. -/
+for instance of a complete Hausdorff one, is closed. Wedhorn states it for a complete affinoid
+ring; the affinoid `A⁺` plays no part in the argument, so the plus subring is absent here. -/
 theorem isClosed_of_isMaximal (𝔪 : Ideal A) [𝔪.IsMaximal] : IsClosed (𝔪 : Set A) :=
   Ideal.isClosed_of_isMaximal_of_isOpen_isUnit isOpen_setOf_isUnit 𝔪
 

@@ -195,6 +195,23 @@ theorem RaisesDegree.inv [CommRing A] [Fintype η] [DecidableEq η] {X : Matrix 
   · rw [nonsing_inv_apply_not_isUnit X h]
     exact BlockTriangular.zero
 
+/-- Adding a strictly degree-raising matrix to a scalar matrix does not change its determinant. -/
+theorem RaisesDegree.det_smul_one_add [CommRing A] [Fintype η] [DecidableEq η]
+    {X : Matrix η η A} (hX : RaisesDegree deg d X) (hd : 0 < d) (a : A) :
+    (a • (1 : Matrix η η A) + X).det = a ^ Fintype.card η := by
+  have hscalar : RaisesDegree deg 0 (a • (1 : Matrix η η A)) :=
+    (raisesDegree_one deg le_rfl).smul a
+  calc
+    _ = (a • (1 : Matrix η η A)).det := by
+      rw [(raisesDegree_zero_iff_blockTriangular.mp (hscalar.add (hX.mono hd.le))).det,
+        (raisesDegree_zero_iff_blockTriangular.mp hscalar).det]
+      refine Finset.prod_congr rfl fun _ _ ↦ congrArg det ?_
+      ext ⟨i, hi⟩ ⟨j, hj⟩
+      have hij := OrderDual.toDual_inj.mp (hi.trans hj.symm)
+      simp only [toBlock_apply, Matrix.add_apply,
+        hX.apply_eq_zero (r := i) (s := j) (by omega), add_zero]
+    _ = _ := by simp
+
 /-- A matrix that raises the degree by a positive amount is nilpotent. -/
 theorem RaisesDegree.isNilpotent [Semiring A] [Fintype η] [DecidableEq η] {X : Matrix η η A}
     (hX : RaisesDegree deg d X) (hd : 0 < d) : IsNilpotent X :=
