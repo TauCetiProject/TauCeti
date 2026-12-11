@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.ComplexStructure.Contractible
+import TauCeti.Topology.Homotopy.DeformationRetract
 
 /-!
 # Relative Cayley homotopies of complex structures on a symplectic vector bundle
@@ -42,8 +43,10 @@ for instance a neighbourhood of a closed region on which structures are prescrib
 complex structures compatible with `σ` that agree with `J₁` over `A` form a contractible space,
 and so do the tame ones agreeing with `J₁` over `A`
 (`TauCeti.Bundle.contractibleSpace_compatibleComplexStructures_eqOn`,
-`TauCeti.Bundle.contractibleSpace_tameComplexStructures_eqOn`): the homotopy from the constant
-family at `J₁` to the identity family deforms the space onto `J₁` inside it.
+`TauCeti.Bundle.contractibleSpace_tameComplexStructures_eqOn`): the Cayley contraction onto `J₁`
+(`TauCeti.Bundle.tameCayleyContraction`) keeps the values over `A` of the structures agreeing with
+`J₁` there (`TauCeti.Bundle.tameCayleyContraction_apply_of_eq`), so it restricts to a contraction
+of this space.
 
 ## Main definitions
 
@@ -60,6 +63,8 @@ family at `J₁` to the identity family deforms the space onto `J₁` inside it.
 * `TauCeti.Bundle.tameCayleyHomotopy_apply_of_eq`,
   `TauCeti.Bundle.compatibleCayleyHomotopy_apply_of_eq`: where `f p` and `g p` agree at a point of
   the base, the homotopy keeps their common value there.
+* `TauCeti.Bundle.tameCayleyHomotopy_mem_compatibleComplexStructures`: when `g p` is compatible,
+  so is the homotopy at `p`.
 * `TauCeti.Bundle.contractibleSpace_compatibleComplexStructures_eqOn`,
   `TauCeti.Bundle.contractibleSpace_tameComplexStructures_eqOn`: the compatible, respectively tame,
   `C^n` complex structures agreeing with a given compatible one over a set form a contractible
@@ -119,18 +124,6 @@ private theorem pathSection_apply_eq (S₀ : compatibleComplexStructures IB F n 
   obtain rfl := tameComplexStructures.complexStructure_eq
     (Set.inclusion compatibleComplexStructures_subset_tameComplexStructures S₀) hS₀
   exact cayleyPathSection_apply_eq _ _ S₁ h₁ hS₁ t b
-
-/-- Between compatible structures, the Cayley path section stays compatible. -/
-private theorem pathSection_mem_compatibleComplexStructures
-    (S₀ : compatibleComplexStructures IB F n σ) (S₁ : tameComplexStructures IB F n σ)
-    (hS₁ : (S₁ : Cₛ^n⟮IB; F →L[ℝ] F, fun b ↦ V b →L[ℝ] V b⟯) ∈
-      compatibleComplexStructures IB F n σ) (t : ℝ) :
-    pathSection S₀ S₁ t ∈ compatibleComplexStructures IB F n σ := by
-  obtain ⟨J₀, hS₀J, hJ₀⟩ := mem_compatibleComplexStructures_iff.1 S₀.property
-  obtain ⟨J₁, hS₁J, hJ₁⟩ := mem_compatibleComplexStructures_iff.1 hS₁
-  exact mem_compatibleComplexStructures
-    (pathSection_apply_eq S₀ S₁ hJ₀ (fun b ↦ (hJ₁ b).tames) hS₀J hS₁J t)
-    (ContinuousComplexStructure.compatible_cayleyPath hJ₀ hJ₁ t)
 
 variable [IsManifold IB ∞ B] [LocallyCompactSpace EB] [ContMDiffVectorBundle ∞ F V IB]
   {ι : Type*}
@@ -224,6 +217,22 @@ theorem tameCayleyHomotopy_apply_of_eq (hcover : ∀ b, ∃ i, b ∈ U i) :
   intro _ f g t p b hb
   exact cayleyPathSection_apply_of_eq _ _ _ hb.symm _
 
+/-- **The tame Cayley homotopy keeps compatible structures compatible.** If `g p` is compatible
+with `σ`, then at every time the homotopy `tameCayleyHomotopy` is compatible with `σ` at `p`. -/
+theorem tameCayleyHomotopy_mem_compatibleComplexStructures (hcover : ∀ b, ∃ i, b ∈ U i) :
+    let _ := ContMDiffSection.frameTopology (I := IB) (n := n) e U hU
+    ∀ (f : C(X, compatibleComplexStructures IB F n σ)) (g : C(X, tameComplexStructures IB F n σ))
+      (x : unitInterval × X),
+      (g x.2 : Cₛ^n⟮IB; F →L[ℝ] F, fun b ↦ V b →L[ℝ] V b⟯) ∈ compatibleComplexStructures IB F n σ →
+      (tameCayleyHomotopy e U hU hcover f g x : Cₛ^n⟮IB; F →L[ℝ] F, fun b ↦ V b →L[ℝ] V b⟯) ∈
+        compatibleComplexStructures IB F n σ := by
+  intro _ f g x hg
+  obtain ⟨J₀, hJ₀, h₀⟩ := mem_compatibleComplexStructures_iff.1 (f x.2).property
+  obtain ⟨J₁, hJ₁, h₁⟩ := mem_compatibleComplexStructures_iff.1 hg
+  exact mem_compatibleComplexStructures
+    (coe_tameCayleyHomotopy_apply e U hU hcover f g x.1 x.2 h₀ (fun b ↦ (h₁ b).tames) hJ₀ hJ₁)
+    (ContinuousComplexStructure.compatible_cayleyPath h₀ h₁ _)
+
 /-- **The Cayley homotopy between families of compatible complex structures.** Let `f` and `g`
 be continuous families over `X` of `C^n` complex structures on `V` compatible with `σ`. The Cayley
 homotopy `tameCayleyHomotopy` from `f` to `g` consists of compatible structures, so it is, for the
@@ -235,16 +244,15 @@ def compatibleCayleyHomotopy (hcover : ∀ b, ∃ i, b ∈ U i) :
       f.HomotopyRel g {p | (f p : Cₛ^n⟮IB; F →L[ℝ] F, fun b ↦ V b →L[ℝ] V b⟯) = g p} :=
   let _ := ContMDiffSection.frameTopology (I := IB) (n := n) e U hU
   fun f g ↦
-  { toFun := fun x ↦ ⟨pathSection (f x.2)
-      (Set.inclusion compatibleComplexStructures_subset_tameComplexStructures (g x.2)) x.1,
-      pathSection_mem_compatibleComplexStructures _ _ (g x.2).property _⟩
-    continuous_toFun := (continuous_pathSection e U hU hcover f.continuous
-      ((continuous_inclusion compatibleComplexStructures_subset_tameComplexStructures).comp
-        g.continuous)).subtype_mk _
-    map_zero_left _ := Subtype.ext (cayleyPathSection_zero _ _ _)
-    map_one_left _ := Subtype.ext (cayleyPathSection_one _ _ _)
-    prop' t _ hp := Subtype.ext <| ContMDiffSection.ext fun b ↦
-      cayleyPathSection_apply_of_eq _ _ _ (congrArg (fun S ↦ S b) hp).symm t }
+  -- Restrict the codomain of the tame Cayley homotopy to the compatible structures.
+  let H := tameCayleyHomotopy e U hU hcover f
+    ((ContinuousMap.inclusion compatibleComplexStructures_subset_tameComplexStructures).comp g)
+  { toFun := fun x ↦ ⟨H x,
+      tameCayleyHomotopy_mem_compatibleComplexStructures e U hU hcover _ _ x (g x.2).property⟩
+    continuous_toFun := (continuous_subtypeVal.comp H.continuous).subtype_mk _
+    map_zero_left p := Subtype.ext congr(Subtype.val $(H.apply_zero p))
+    map_one_left p := Subtype.ext congr(Subtype.val $(H.apply_one p))
+    prop' t _ hp := Subtype.ext congr(Subtype.val $(H.eq_fst t hp)) }
 
 /-- The homotopy `compatibleCayleyHomotopy` is `tameCayleyHomotopy` on compatible families. -/
 @[simp]
@@ -257,6 +265,7 @@ theorem coe_compatibleCayleyHomotopy_apply (hcover : ∀ b, ∃ i, b ∈ U i) :
           ((ContinuousMap.inclusion compatibleComplexStructures_subset_tameComplexStructures).comp
             g) x := by
   intro _ f g x
+  -- `compatibleCayleyHomotopy` is defined as `tameCayleyHomotopy` with a restricted codomain.
   rfl
 
 /-- **The compatible Cayley homotopy is relative to regions of the base.** At a point `b` where
@@ -271,7 +280,8 @@ theorem compatibleCayleyHomotopy_apply_of_eq (hcover : ∀ b, ∃ i, b ∈ U i) 
           Cₛ^n⟮IB; F →L[ℝ] F, fun b ↦ V b →L[ℝ] V b⟯) b =
         (f p : Cₛ^n⟮IB; F →L[ℝ] F, fun b ↦ V b →L[ℝ] V b⟯) b := by
   intro _ f g t p b hb
-  exact cayleyPathSection_apply_of_eq _ _ _ hb.symm _
+  rw [coe_compatibleCayleyHomotopy_apply]
+  exact tameCayleyHomotopy_apply_of_eq e U hU hcover f _ t p hb
 
 end Homotopy
 
@@ -295,18 +305,19 @@ theorem contractibleSpace_compatibleComplexStructures_eqOn (hcover : ∀ b, ∃ 
     ContractibleSpace {S ∈ compatibleComplexStructures IB F n σ |
       ∀ b ∈ A, S b = (J₁ : Cₛ^n⟮IB; F →L[ℝ] F, fun b ↦ V b →L[ℝ] V b⟯) b} := by
   intro _
-  -- The Cayley homotopy from the constant family at `J₁` to the identity family stays in the
-  -- space, since over `A` both endpoints are `J₁`.
-  let H := compatibleCayleyHomotopy e U hU hcover (ContinuousMap.const _ J₁)
-    (ContinuousMap.inclusion (Set.sep_subset (compatibleComplexStructures IB F n σ)
-      fun S ↦ ∀ b ∈ A, S b = (J₁ : Cₛ^n⟮IB; F →L[ℝ] F, fun b ↦ V b →L[ℝ] V b⟯) b))
-  refine (contractible_iff_id_nullhomotopic _).2 ⟨⟨J₁, J₁.property, fun _ _ ↦ rfl⟩, ⟨?_⟩⟩
-  exact
-    { toFun := fun x ↦ ⟨H.symm x, (H.symm x).property, fun b hb ↦
-        compatibleCayleyHomotopy_apply_of_eq e U hU hcover _ _ _ _ (x.2.property.2 b hb).symm⟩
-      continuous_toFun := (continuous_subtypeVal.comp H.symm.continuous).subtype_mk _
-      map_zero_left S := Subtype.ext congr(Subtype.val $(H.symm.apply_zero S))
-      map_one_left S := Subtype.ext congr(Subtype.val $(H.symm.apply_one S)) }
+  let J₁' := Set.inclusion compatibleComplexStructures_subset_tameComplexStructures J₁
+  -- The Cayley contraction onto `J₁` keeps over `A` the value of the structures agreeing with
+  -- `J₁` there, so it restricts to the space.
+  let H := compatibleCayleyContraction (J₁ : Cₛ^n⟮IB; F →L[ℝ] F, fun b ↦ V b →L[ℝ] V b⟯)
+    (tameComplexStructures.apply_eq J₁') (tameComplexStructures.compatible_of_mem J₁' J₁.property)
+    e U hU hcover
+  refine (contractible_iff_id_nullhomotopic _).2 ⟨_, ⟨(ContinuousMap.HomotopyRel.restrictSubtype
+    (Q := fun S ↦ S ∈ compatibleComplexStructures IB F n σ ∧
+      ∀ b ∈ A, S b = (J₁ : Cₛ^n⟮IB; F →L[ℝ] F, fun b ↦ V b →L[ℝ] V b⟯) b)
+    (fun _ hS ↦ hS.1) ⟨J₁.property, fun _ _ ↦ rfl⟩ H
+    fun t S hS ↦ ⟨(H _).property, fun b hb ↦ ?_⟩).toHomotopy⟩⟩
+  rw [coe_compatibleCayleyContraction_apply]
+  exact tameCayleyContraction_apply_of_eq _ _ e U hU hcover t _ (hS.2 b hb)
 
 /-- **Tame complex structures with prescribed values form a contractible space.** For a
 compatible `C^n` complex structure `J₁` on `V` and a set `A ⊆ B`, the `C^n` complex structures
@@ -318,20 +329,17 @@ theorem contractibleSpace_tameComplexStructures_eqOn (hcover : ∀ b, ∃ i, b �
     ContractibleSpace {S ∈ tameComplexStructures IB F n σ |
       ∀ b ∈ A, S b = (J₁ : Cₛ^n⟮IB; F →L[ℝ] F, fun b ↦ V b →L[ℝ] V b⟯) b} := by
   intro _
-  -- The Cayley homotopy from the constant family at `J₁` to the identity family stays in the
-  -- space, since over `A` both endpoints are `J₁`.
-  let H := tameCayleyHomotopy e U hU hcover (ContinuousMap.const _ J₁)
-    (ContinuousMap.inclusion (Set.sep_subset (tameComplexStructures IB F n σ)
-      fun S ↦ ∀ b ∈ A, S b = (J₁ : Cₛ^n⟮IB; F →L[ℝ] F, fun b ↦ V b →L[ℝ] V b⟯) b))
-  refine (contractible_iff_id_nullhomotopic _).2
-    ⟨⟨J₁, compatibleComplexStructures_subset_tameComplexStructures J₁.property, fun _ _ ↦ rfl⟩,
-      ⟨?_⟩⟩
-  exact
-    { toFun := fun x ↦ ⟨H.symm x, (H.symm x).property, fun b hb ↦
-        tameCayleyHomotopy_apply_of_eq e U hU hcover _ _ _ _ (x.2.property.2 b hb).symm⟩
-      continuous_toFun := (continuous_subtypeVal.comp H.symm.continuous).subtype_mk _
-      map_zero_left S := Subtype.ext congr(Subtype.val $(H.symm.apply_zero S))
-      map_one_left S := Subtype.ext congr(Subtype.val $(H.symm.apply_one S)) }
+  let J₁' := Set.inclusion compatibleComplexStructures_subset_tameComplexStructures J₁
+  -- The Cayley contraction onto `J₁` keeps over `A` the value of the structures agreeing with
+  -- `J₁` there, so it restricts to the space.
+  let H := tameCayleyContraction (J₁ : Cₛ^n⟮IB; F →L[ℝ] F, fun b ↦ V b →L[ℝ] V b⟯)
+    (tameComplexStructures.apply_eq J₁') (tameComplexStructures.compatible_of_mem J₁' J₁.property)
+    e U hU hcover
+  exact (contractible_iff_id_nullhomotopic _).2 ⟨_, ⟨(ContinuousMap.HomotopyRel.restrictSubtype
+    (Q := fun S ↦ S ∈ tameComplexStructures IB F n σ ∧
+      ∀ b ∈ A, S b = (J₁ : Cₛ^n⟮IB; F →L[ℝ] F, fun b ↦ V b →L[ℝ] V b⟯) b)
+    (fun _ hS ↦ hS.1) ⟨J₁'.property, fun _ _ ↦ rfl⟩ H fun t S hS ↦ ⟨(H _).property, fun b hb ↦
+      tameCayleyContraction_apply_of_eq _ _ e U hU hcover t _ (hS.2 b hb)⟩).toHomotopy⟩⟩
 
 end Contractible
 

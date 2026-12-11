@@ -23,9 +23,9 @@ file proves the relative forms of this statement, for prescriptions on closed re
 and on closed faces of a parameter space.
 
 Two block structures agree at a point of `X_φ` exactly when their vertical parts do
-(`TauCeti.SmoothMappingTorus.blockSection_apply_inj`), and taking block structures is an embedding
-for the `C^n` topologies
-(`TauCeti.SmoothMappingTorus.isEmbedding_blockOfCompatible_frameTopology`). So the Cayley
+(`TauCeti.SmoothMappingTorus.blockOfCompatible_apply_inj`), and taking block structures is a
+homeomorphism onto the block structures for the `C^n` topologies
+(`TauCeti.SmoothMappingTorus.blockOfCompatibleHomeomorph`). So the Cayley
 homotopies of complex structures on `V` relative to parameters and to regions of the base
 (`TauCeti.Bundle.compatibleCayleyHomotopy`) carry over to block structures:
 
@@ -92,24 +92,6 @@ variable {κ : Type*}
   (U' : κ → TopologicalSpace.Opens (UnitAddCircle × SmoothMappingTorus φ))
   (hU' : ∀ j, (U' j : Set (UnitAddCircle × SmoothMappingTorus φ)) ⊆ (e' j).baseSet)
 
-/-- The block structures of two `ω_v`-compatible complex structures on `V` agree at a point of
-`X_φ` exactly when the complex structures do. -/
-private theorem blockOfCompatible_apply_inj {hσn : σ.IsNondegenerate}
-    {S S' : Bundle.compatibleComplexStructures (𝓘(ℝ).prod (𝓘(ℝ).prod I))
-      (Fin (finrank ℝ E) → ℝ) n (fun q ↦ SmoothTwoForm.restrictSymplecticForm
-        (SmoothForm.mpullback Prod.snd contMDiff_snd (fiberForm φ σ hσ)) q _
-        (nondegenerate_restrict_bilinFormAt_mpullback_snd_fiberForm hσn q))}
-    {q : UnitAddCircle × SmoothMappingTorus φ} :
-    blockOfCompatible φ hσn S q = blockOfCompatible φ hσn S' q ↔
-      (S : Cₛ^n⟮𝓘(ℝ).prod (𝓘(ℝ).prod I); (Fin (finrank ℝ E) → ℝ) →L[ℝ] (Fin (finrank ℝ E) → ℝ),
-        fun q : UnitAddCircle × SmoothMappingTorus φ ↦
-          suspensionVerticalSubspace φ q →L[ℝ] suspensionVerticalSubspace φ q⟯) q =
-        (S' : Cₛ^n⟮𝓘(ℝ).prod (𝓘(ℝ).prod I);
-          (Fin (finrank ℝ E) → ℝ) →L[ℝ] (Fin (finrank ℝ E) → ℝ),
-          fun q : UnitAddCircle × SmoothMappingTorus φ ↦
-            suspensionVerticalSubspace φ q →L[ℝ] suspensionVerticalSubspace φ q⟯) q := by
-  simp only [blockOfCompatible_toEndomorphism, DFunLike.coe_fn_eq, blockSection_apply_inj]
-
 /-- **Block structures with prescribed values form a contractible space.** Let `σ` be a
 nondegenerate two-form preserved by `φ`, let `n ≤ ∞`, and let `J₁` be a block `C^n` almost complex
 structure on `X_φ` with `ω_v`-compatible vertical part. For every set `C ⊆ X_φ`, the block `C^n`
@@ -131,39 +113,45 @@ theorem contractibleSpace_compatibleBlockStructures_eqOn (hσn : σ.IsNondegener
     (fun q : UnitAddCircle × SmoothMappingTorus φ ↦
       suspensionVerticalSubspace φ q →L[ℝ] suspensionVerticalSubspace φ q)
   let _ := ContMDiffSection.frameTopology (I := 𝓘(ℝ).prod (𝓘(ℝ).prod I)) (n := n) e₀ U₀ hU₀
-  obtain ⟨S₁, hS₁⟩ : (J₁ : ContMDiffAlmostComplexStructure (𝓘(ℝ).prod (𝓘(ℝ).prod I)) n
-      (UnitAddCircle × SmoothMappingTorus φ)) ∈ range (blockOfCompatible φ hσn) := by
-    rw [range_blockOfCompatible hσn]
-    exact J₁.property
-  -- The vertical structures agreeing with `S₁` on `C` form a contractible space, and taking
-  -- block structures identifies it with the given space.
-  have := Bundle.contractibleSpace_compatibleComplexStructures_eqOn e₀ U₀ hU₀ hcover S₁ C
+  let Φ := blockOfCompatibleHomeomorph (hσ := hσ) (n := n) e₀ U₀ hU₀ e' U' hU' hσn hcover hcover'
+  -- The vertical structures agreeing with the vertical part of `J₁` on `C` form a contractible
+  -- space, and taking block structures identifies it with the given space.
+  have := Bundle.contractibleSpace_compatibleComplexStructures_eqOn e₀ U₀ hU₀ hcover (Φ.symm J₁) C
+  have hΦ (S) : (Φ S : ContMDiffAlmostComplexStructure (𝓘(ℝ).prod (𝓘(ℝ).prod I)) n
+      (UnitAddCircle × SmoothMappingTorus φ)) = blockOfCompatible φ hσn S :=
+    coe_blockOfCompatibleHomeomorph_apply e₀ U₀ hU₀ e' U' hU' hσn hcover hcover' S
+  have hJ₁ : (J₁ : ContMDiffAlmostComplexStructure (𝓘(ℝ).prod (𝓘(ℝ).prod I)) n
+      (UnitAddCircle × SmoothMappingTorus φ)) = blockOfCompatible φ hσn (Φ.symm J₁) := by
+    rw [← hΦ, Φ.apply_symm_apply]
   let g := fun S : {S ∈ Bundle.compatibleComplexStructures (𝓘(ℝ).prod (𝓘(ℝ).prod I))
       (Fin (finrank ℝ E) → ℝ) n (fun q ↦ SmoothTwoForm.restrictSymplecticForm
         (SmoothForm.mpullback Prod.snd contMDiff_snd (fiberForm φ σ hσ)) q _
         (nondegenerate_restrict_bilinFormAt_mpullback_snd_fiberForm hσn q)) |
-      ∀ q ∈ C, S q = (S₁ : Cₛ^n⟮𝓘(ℝ).prod (𝓘(ℝ).prod I);
+      ∀ q ∈ C, S q = (Φ.symm J₁ : Cₛ^n⟮𝓘(ℝ).prod (𝓘(ℝ).prod I);
         (Fin (finrank ℝ E) → ℝ) →L[ℝ] (Fin (finrank ℝ E) → ℝ),
         fun q : UnitAddCircle × SmoothMappingTorus φ ↦
           suspensionVerticalSubspace φ q →L[ℝ] suspensionVerticalSubspace φ q⟯) q} ↦
-    blockOfCompatible φ hσn (Set.inclusion (Set.sep_subset _ _) S)
-  have hg : Topology.IsEmbedding g :=
-    (isEmbedding_blockOfCompatible_frameTopology e₀ U₀ hU₀ e' U' hU' hσn hcover
-      hcover').comp (Topology.IsEmbedding.inclusion (Set.sep_subset _ _))
+    (Φ (Set.inclusion (Set.sep_subset _ _) S) : ContMDiffAlmostComplexStructure
+      (𝓘(ℝ).prod (𝓘(ℝ).prod I)) n (UnitAddCircle × SmoothMappingTorus φ))
+  have hg : Topology.IsEmbedding g := Topology.IsEmbedding.subtypeVal.comp
+    (Φ.isEmbedding.comp (Topology.IsEmbedding.inclusion (Set.sep_subset _ _)))
   have hrange : range g = {J ∈ compatibleBlockStructures (hσ := hσ) φ n hσn |
       ∀ q ∈ C, J q = (J₁ : ContMDiffAlmostComplexStructure (𝓘(ℝ).prod (𝓘(ℝ).prod I)) n
         (UnitAddCircle × SmoothMappingTorus φ)) q} := by
     ext J
     constructor
     · rintro ⟨S, rfl⟩
-      refine ⟨range_blockOfCompatible hσn ▸ mem_range_self _, fun q hq ↦ ?_⟩
-      rw [← hS₁]
+      refine ⟨(Φ _).property, fun q hq ↦ ?_⟩
+      dsimp only [g]
+      rw [hΦ, hJ₁]
       exact blockOfCompatible_apply_inj.2 (S.property.2 q hq)
     · rintro ⟨hJ, hJC⟩
-      rw [← range_blockOfCompatible hσn] at hJ
-      obtain ⟨S, rfl⟩ := hJ
-      exact ⟨⟨S, S.property, fun q hq ↦
-        blockOfCompatible_apply_inj.1 ((hJC q hq).trans (by rw [← hS₁]))⟩, rfl⟩
+      have hS (q) (hq : q ∈ C) : blockOfCompatible φ hσn (Φ.symm ⟨J, hJ⟩) q =
+          blockOfCompatible φ hσn (Φ.symm J₁) q := by
+        rw [← hΦ, ← hJ₁, Φ.apply_symm_apply]
+        exact hJC q hq
+      exact ⟨⟨Φ.symm ⟨J, hJ⟩, (Φ.symm ⟨J, hJ⟩).property, fun q hq ↦
+        blockOfCompatible_apply_inj.1 (hS q hq)⟩, congrArg Subtype.val (Φ.apply_symm_apply ⟨J, hJ⟩)⟩
   rw [← hrange]
   exact hg.toHomeomorph.symm.contractibleSpace
 
@@ -198,35 +186,39 @@ theorem exists_homotopyRel_compatibleBlockStructures (hσn : σ.IsNondegenerate)
       suspensionVerticalSubspace φ q →L[ℝ] suspensionVerticalSubspace φ q)
   let _ := ContMDiffSection.frameTopology (I := 𝓘(ℝ).prod (𝓘(ℝ).prod I)) (n := n) e₀ U₀ hU₀
   -- Taking block structures identifies the compatible structures on `V` with the block structures;
-  -- run the Cayley homotopy between the vertical parts of the two families.
-  let Φ := (isEmbedding_blockOfCompatible_frameTopology (n := n) (hσ := hσ) e₀ U₀ hU₀ e' U' hU'
-    hσn hcover hcover').toHomeomorph.trans
-      (Homeomorph.setCongr (range_blockOfCompatible (n := n) (hσ := hσ) hσn))
+  -- run the Cayley homotopy between the vertical parts of the two families and carry it back.
+  let Φ := blockOfCompatibleHomeomorph (hσ := hσ) (n := n) e₀ U₀ hU₀ e' U' hU' hσn hcover hcover'
   have hΦ (S) : (Φ S : ContMDiffAlmostComplexStructure (𝓘(ℝ).prod (𝓘(ℝ).prod I)) n
-      (UnitAddCircle × SmoothMappingTorus φ)) = blockOfCompatible φ hσn S := rfl
+      (UnitAddCircle × SmoothMappingTorus φ)) = blockOfCompatible φ hσn S :=
+    coe_blockOfCompatibleHomeomorph_apply e₀ U₀ hU₀ e' U' hU' hσn hcover hcover' S
   let H := Bundle.compatibleCayleyHomotopy e₀ U₀ hU₀ hcover
     (Φ.symm.toContinuousMap.comp f) (Φ.symm.toContinuousMap.comp g)
-  have hf (p : X) : (f p : ContMDiffAlmostComplexStructure (𝓘(ℝ).prod (𝓘(ℝ).prod I)) n
-      (UnitAddCircle × SmoothMappingTorus φ)) = blockOfCompatible φ hσn (Φ.symm (f p)) := by
-    rw [← hΦ, Φ.apply_symm_apply]
-  have hg (p : X) : (g p : ContMDiffAlmostComplexStructure (𝓘(ℝ).prod (𝓘(ℝ).prod I)) n
-      (UnitAddCircle × SmoothMappingTorus φ)) = blockOfCompatible φ hσn (Φ.symm (g p)) := by
-    rw [← hΦ, Φ.apply_symm_apply]
-  refine ⟨
-    { toFun := fun x ↦ Φ (H x)
-      continuous_toFun := Φ.continuous.comp H.continuous
-      map_zero_left p := (congrArg Φ (H.apply_zero p)).trans (Φ.apply_symm_apply (f p))
-      map_one_left p := (congrArg Φ (H.apply_one p)).trans (Φ.apply_symm_apply (g p))
-      prop' t p hp := (congrArg Φ (H.eq_fst t (by
-        rw [Set.mem_ofPred_eq] at hp ⊢
-        simp [hp]))).trans (Φ.apply_symm_apply (f p)) }, fun t p q hpq ↦ ?_⟩
+  have hset : {p | ((Φ.symm.toContinuousMap.comp f) p : Cₛ^n⟮𝓘(ℝ).prod (𝓘(ℝ).prod I);
+      (Fin (finrank ℝ E) → ℝ) →L[ℝ] (Fin (finrank ℝ E) → ℝ),
+      fun q : UnitAddCircle × SmoothMappingTorus φ ↦
+        suspensionVerticalSubspace φ q →L[ℝ] suspensionVerticalSubspace φ q⟯) =
+      (Φ.symm.toContinuousMap.comp g) p} = {p | f p = g p} := by
+    ext p
+    exact Subtype.val_inj.trans Φ.symm.injective.eq_iff
+  rw [← hset]
+  let H' := (H.compContinuousMap Φ.toContinuousMap).cast
+    (ContinuousMap.ext fun p ↦ Φ.apply_symm_apply (f p))
+    (ContinuousMap.ext fun p ↦ Φ.apply_symm_apply (g p))
+  have hH' (x) : H' x = Φ (H x) :=
+    (ContinuousMap.HomotopyRel.cast_apply _ _ _ x).trans
+      (ContinuousMap.HomotopyRel.compContinuousMap_apply _ _ x)
+  refine ⟨H', fun t p q hpq ↦ ?_⟩
   -- At a point where `f p` and `g p` agree, so do their vertical parts, and the Cayley homotopy
   -- keeps that common value.
+  have hf : (f p : ContMDiffAlmostComplexStructure (𝓘(ℝ).prod (𝓘(ℝ).prod I)) n
+      (UnitAddCircle × SmoothMappingTorus φ)) = blockOfCompatible φ hσn (Φ.symm (f p)) := by
+    rw [← hΦ, Φ.apply_symm_apply]
+  have hg : (g p : ContMDiffAlmostComplexStructure (𝓘(ℝ).prod (𝓘(ℝ).prod I)) n
+      (UnitAddCircle × SmoothMappingTorus φ)) = blockOfCompatible φ hσn (Φ.symm (g p)) := by
+    rw [← hΦ, Φ.apply_symm_apply]
   rw [hf, hg, blockOfCompatible_apply_inj] at hpq
-  have h := (blockOfCompatible_apply_inj (hσn := hσn)).2
-    (Bundle.compatibleCayleyHomotopy_apply_of_eq e₀ U₀ hU₀ hcover
-      (Φ.symm.toContinuousMap.comp f) (Φ.symm.toContinuousMap.comp g) t p hpq)
-  rw [hf p]
-  exact h
+  rw [hH', hΦ, hf]
+  exact blockOfCompatible_apply_inj.2 (Bundle.compatibleCayleyHomotopy_apply_of_eq e₀ U₀ hU₀
+    hcover (Φ.symm.toContinuousMap.comp f) (Φ.symm.toContinuousMap.comp g) t p hpq)
 
 end TauCeti.SmoothMappingTorus

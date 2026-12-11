@@ -58,6 +58,8 @@ which are not tangent bundles, such as the vertical bundle of a symplectic mappi
 
 * `TauCeti.Bundle.coe_tameCayleyContraction_apply`: at time `t` the deformation is the Cayley path
   from `J₀` to `J` at time `1 - t`.
+* `TauCeti.Bundle.tameCayleyContraction_apply_of_eq`: at a point where `J` agrees with `J₀`, the
+  deformation keeps the value of `J₀`.
 * `TauCeti.Bundle.contractibleSpace_tameComplexStructures_frameTopology`,
   `TauCeti.Bundle.contractibleSpace_compatibleComplexStructures_frameTopology`: the spaces of tame
   and of compatible `C^n` complex structures on a smooth symplectic vector bundle over a Hausdorff
@@ -332,6 +334,20 @@ theorem tameCayleyContraction_mem_compatibleComplexStructures (hcover : ∀ b, �
   exact mem_compatibleComplexStructures
     (coe_tameCayleyContraction_apply hS₀ h₀ e U hU hcover t S (fun b ↦ (hJ b).tames) hSJ)
     (ContinuousComplexStructure.compatible_cayleyPath h₀ hJ _)
+
+/-- **The Cayley contraction is relative to regions of the base.** At a point `b` where `J` agrees
+with `J₀`, the deformation `tameCayleyContraction` keeps the value of `J₀` at every time. -/
+theorem tameCayleyContraction_apply_of_eq (hcover : ∀ b, ∃ i, b ∈ U i) (t : unitInterval)
+    (S : tameComplexStructures IB F n σ) {b : B}
+    (hb : (S : Cₛ^n⟮IB; F →L[ℝ] F, fun b ↦ V b →L[ℝ] V b⟯) b = S₀ b) :
+    let _ := ContMDiffSection.frameTopology (I := IB) (n := n) e U hU
+    (tameCayleyContraction S₀ hS₀ h₀ e U hU hcover (t, S) :
+        Cₛ^n⟮IB; F →L[ℝ] F, fun b ↦ V b →L[ℝ] V b⟯) b = S₀ b := by
+  intro _
+  rw [coe_tameCayleyContraction_apply hS₀ h₀ e U hU hcover t S (tameComplexStructures.tames S)
+      (tameComplexStructures.apply_eq S),
+    ContinuousComplexStructure.cayleyPath_apply_of_eq _ _
+      (by rw [← tameComplexStructures.apply_eq S b, hb, hS₀ b]), hS₀ b]
 
 variable (S₀) in
 /-- **The Cayley contraction of compatible complex structures on a symplectic vector bundle.** Let

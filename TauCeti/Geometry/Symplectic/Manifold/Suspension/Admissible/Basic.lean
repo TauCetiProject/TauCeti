@@ -729,6 +729,8 @@ theorem blockSection_apply_inj
     exact h₁.symm
   · -- Both block sections are linear at `q` and agree on `V`, on `∂_s` and on `T`.
     obtain ⟨v, hv, a, b, rfl⟩ := exists_mem_suspensionVerticalSubspace_eq_add_smul_add_smul q ξ
+    -- `simp` cannot use `map_smul` here: the scalar action on the tangent space is not reducibly
+    -- the one of its model, so the four scalar multiplications are rewritten one by one.
     rw [map_add, map_add, map_add, map_add, map_smul, map_smul, map_smul, map_smul]
     simp only [Manifold.tangentSpaceProdEquiv_symm_apply, blockSection_apply_one_zero,
       blockSection_apply_zero_timeVectorField, blockSection_apply_of_mem _ q hv, h]
