@@ -231,6 +231,14 @@ theorem eq_of_forall_mul_e_eq {a b : QuiverHeckeAlgebra P n} (h : ∀ i, a * e i
   rw [← mul_one a, ← mul_one b, ← sum_e, Finset.mul_sum, Finset.mul_sum]
   exact Finset.sum_congr rfl fun i _ => h i
 
+/-- Sequence projections determine a polynomial over the quiver Hecke algebra. -/
+theorem eq_of_forall_mul_C_e_eq {p q : Polynomial (QuiverHeckeAlgebra P n)}
+    (h : ∀ i, p * Polynomial.C (e i) = q * Polynomial.C (e i)) : p = q := by
+  ext m
+  apply eq_of_forall_mul_e_eq
+  intro i
+  simpa only [Polynomial.coeff_mul_C] using congrArg (fun p => p.coeff m) (h i)
+
 /-- Dots commute with sequence idempotents. -/
 theorem commute_y_e (r : Fin n) (i : Fin n → I) :
     Commute (y (P := P) r) (e i) := by
@@ -276,6 +284,12 @@ theorem commute_y (r s : Fin n) :
     Commute (y (P := P) r) (y s) := by
   simpa [commute_iff_eq]
     using mkAlgHom_rel (Rel.dots (P := P) r s)
+
+/-- Evaluation at the commuting dots has the ordered dot evaluation as its normal form. -/
+@[simp]
+theorem aevalOfCommute_y (p : MvPolynomial (Fin n) k) :
+    aevalOfCommute (y (P := P)) commute_y p = orderedProdEval y p :=
+  (orderedProdEval_eq_aevalOfCommute y commute_y p).symm
 
 /-- Evaluation of polynomials at the dots is multiplicative, since the dots commute. -/
 theorem orderedProdEval_y_mul (p q : MvPolynomial (Fin n) k) :
