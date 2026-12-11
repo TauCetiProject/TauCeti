@@ -30,10 +30,10 @@ of left cosets.
 * `Representation.coeff_heckeOp_ofMulAction_single_mk_one`: on the representation of `G` by left
   translations on `A[G ⧸ K]`, the Hecke operator of `f` sends the basis vector of the coset `K` to
   the element with coefficients `q ↦ f q.out`; so a Hecke function is recovered from its operator.
-* `Representation.heckeOperator_mapsTo_weightSpace_iff`: for `f` right `K`-invariant and supported
-  on finitely many left cosets, a subgroup `K'` and a character `χ' : K' →* A`, the Hecke operator
-  of `f` maps `K`-fixed vectors to vectors on which `K'` acts by `χ'`, in every representation, if
-  and only if `χ'(k) f(k g) = f(g)` for `k ∈ K'`; already in `A[G ⧸ K]` alone
+* `Representation.forall_heckeOperator_mapsTo_weightSpace_iff`: for `f` right `K`-invariant and
+  supported on finitely many left cosets, a subgroup `K'` and a character `χ' : K' →* A`, the Hecke
+  operator of `f` maps `K`-fixed vectors to vectors on which `K'` acts by `χ'`, in every
+  representation, if and only if `χ'(k) f(k g) = f(g)` for `k ∈ K'`; already in `A[G ⧸ K]` alone
   (`Representation.heckeOperator_ofMulAction_mapsTo_weightSpace_iff`).
 * `Subgroup.HeckeFunctionAlgebra.commute_iff_heckeOp_ofMulAction_comm`,
   `Subgroup.HeckeFunctionAlgebra.commute_iff_forall_heckeOp_comm`: two Hecke functions commute if
@@ -139,7 +139,7 @@ theorem Representation.heckeOperator_ofMulAction_mapsTo_weightSpace_iff {f : G �
 `f` supported on finitely many left cosets maps `K`-fixed vectors to vectors on which `K'` acts by
 `χ' : K' →* A`, in every representation of `G`, if and only if `χ'(k) f(k g) = f(g)` for
 `k ∈ K'`. The universe of the representations is the one of `A[G ⧸ K]`. -/
-theorem Representation.heckeOperator_mapsTo_weightSpace_iff {f : G → A}
+theorem Representation.forall_heckeOperator_mapsTo_weightSpace_iff {f : G → A}
     (hf : ∀ g : G, ∀ k ∈ K, f (g * k) = f g)
     (hf_fin : (Function.support fun q : G ⧸ K ↦ f q.out).Finite) {K' : Subgroup G}
     {χ' : K' →* A} :
