@@ -21,16 +21,16 @@ schemes over `S` whose underlying morphism of schemes is a closed immersion.
 Let `g : E' ⟶ E` be a morphism of elliptic curves which lies over `f : S' ⟶ S`, forms a pullback
 square with the structure morphisms and carries zero to zero. Then `E'[N]` is the base change of
 `E[N]` (`EllipticCurveGeom.isPullback_torsionMap`) and `μ_{N,S'}` is the base change of `μ_{N,S}`
-(`GroupScheme.isPullback_muBaseChangeMap`), so a morphism `α : μ_{N,S} ⟶ E[N]` over `S` has a base
-change `μ_{N,S'} ⟶ E'[N]` over `S'` (`EllipticCurveGeom.muHomPullback`). It is characterised by its
-composite with `E'[N] ⟶ E' ⟶ E` (`EllipticCurveGeom.eq_muHomPullback_iff`), and it is a pullback
-of `α` along `E'[N] ⟶ E[N]` (`EllipticCurveGeom.isPullback_muHomPullback`). Both group laws
-are compatible with base change (`EllipticCurveGeom.mul_left_torsionMap` and
-`GroupScheme.mul_left_muBaseChangeMap`), so the base change of a homomorphism is a homomorphism, and
-the base change of a closed immersion is a closed immersion. Base change is functorial, so the
-multiplicative level structures form a moduli problem over `Ell/B` for every `N ≥ 1`
-(`ModuliProblem.multiplicativeLevel`): isomorphisms carry the immersion to the immersion, and
-pull-back is base change.
+(`GroupScheme.isPullback_diagonalizableBaseChangeMap`), so a morphism `α : μ_{N,S} ⟶ E[N]` over
+`S` has a base change `μ_{N,S'} ⟶ E'[N]` over `S'` (`EllipticCurveGeom.muHomPullback`). It is
+characterised by its composite with `E'[N] ⟶ E' ⟶ E` (`EllipticCurveGeom.eq_muHomPullback_iff`),
+and it is a pullback of `α` along `E'[N] ⟶ E[N]` (`EllipticCurveGeom.isPullback_muHomPullback`).
+Both group laws are compatible with base change (`EllipticCurveGeom.mul_left_torsionMap` and
+`GroupScheme.mul_left_diagonalizableBaseChangeMap`), so the base change of a homomorphism is a
+homomorphism, and the base change of a closed immersion is a closed immersion. Base change is
+functorial, so the multiplicative level structures form a moduli problem over `Ell/B` for every
+`N ≥ 1` (`ModuliProblem.multiplicativeLevel`): isomorphisms carry the immersion to the immersion,
+and pull-back is base change.
 
 For a unit `a` of `ℤ/Nℤ`, precomposition with the power map `[a] : ζ ↦ ζ^a` of `μ_N` gives the
 diamond operator `⟨a⟩(E, α) = (E, α ∘ [a])`; these form an action of `(ℤ/Nℤ)ˣ` on the problem by
@@ -89,8 +89,10 @@ morphism `α : μ_{N,S} ⟶ E[N]` over `S` is the morphism `μ_{N,S'} ⟶ E'[N]`
 with `E'[N] ⟶ E[N]` is `μ_{N,S'} ⟶ μ_{N,S}` followed by `α` (`muHomPullback_left_torsionMap`). -/
 noncomputable def muHomPullback (α : (GroupScheme.mu S N).X ⟶ (E.torsion N).X) :
     (GroupScheme.mu S' N).X ⟶ (E'.torsion N).X :=
-  Over.homMk ((isPullback_torsionMap N hg h0).lift (GroupScheme.muBaseChangeMap N f ≫ α.left)
-      (GroupScheme.mu S' N).X.hom (by rw [Category.assoc, Over.w, GroupScheme.muBaseChangeMap_hom]))
+  Over.homMk ((isPullback_torsionMap N hg h0).lift
+      (GroupScheme.diagonalizableBaseChangeMap (ULift (ZMod N)) f ≫ α.left)
+      (GroupScheme.mu S' N).X.hom
+      (by rw [Category.assoc, Over.w, GroupScheme.diagonalizableBaseChangeMap_hom]))
     ((isPullback_torsionMap N hg h0).lift_snd _ _ _)
 
 variable (α : (GroupScheme.mu S N).X ⟶ (E.torsion N).X)
@@ -100,7 +102,7 @@ variable (α : (GroupScheme.mu S N).X ⟶ (E.torsion N).X)
 @[reassoc (attr := simp)]
 theorem muHomPullback_left_torsionMap :
     (muHomPullback N hg h0 α).left ≫ torsionMap N hg h0 =
-      GroupScheme.muBaseChangeMap N f ≫ α.left :=
+      GroupScheme.diagonalizableBaseChangeMap (ULift (ZMod N)) f ≫ α.left :=
   (isPullback_torsionMap N hg h0).lift_fst _ _ _
 
 /-- The base change of `α`, followed by `E'[N] ⟶ E' ⟶ E`, is `μ_{N,S'} ⟶ μ_{N,S}` followed by
@@ -108,7 +110,8 @@ theorem muHomPullback_left_torsionMap :
 @[reassoc (attr := simp)]
 theorem muHomPullback_left_torsionι :
     (muHomPullback N hg h0 α).left ≫ (E'.torsionι N).left ≫ g =
-      GroupScheme.muBaseChangeMap N f ≫ α.left ≫ (E.torsionι N).left := by
+      GroupScheme.diagonalizableBaseChangeMap (ULift (ZMod N)) f ≫ α.left ≫
+        (E.torsionι N).left := by
   rw [← torsionMap_torsionι N hg h0, muHomPullback_left_torsionMap_assoc]
 
 /-- **Characterisation of the base change.** A morphism `β : μ_{N,S'} ⟶ E'[N]` over `S'` is the
@@ -117,7 +120,8 @@ followed by `α` and `E[N] ⟶ E`. -/
 theorem eq_muHomPullback_iff (β : (GroupScheme.mu S' N).X ⟶ (E'.torsion N).X) :
     β = muHomPullback N hg h0 α ↔
       β.left ≫ (E'.torsionι N).left ≫ g =
-        GroupScheme.muBaseChangeMap N f ≫ α.left ≫ (E.torsionι N).left := by
+        GroupScheme.diagonalizableBaseChangeMap (ULift (ZMod N)) f ≫ α.left ≫
+          (E.torsionι N).left := by
   refine ⟨fun h ↦ h ▸ muHomPullback_left_torsionι N hg h0 α, fun h ↦ ?_⟩
   rw [← muHomPullback_left_torsionι N hg h0 α, ← torsionMap_torsionι N hg h0] at h
   ext1
@@ -128,9 +132,9 @@ theorem eq_muHomPullback_iff (β : (GroupScheme.mu S' N).X ⟶ (E'.torsion N).X)
 /-- **The base change of `α` is a pullback of `α`**: the square formed by `μ_{N,S'} ⟶ μ_{N,S}`, the
 base change of `α`, `α` and `E'[N] ⟶ E[N]` is a pullback square. -/
 theorem isPullback_muHomPullback :
-    IsPullback (GroupScheme.muBaseChangeMap N f) (muHomPullback N hg h0 α).left α.left
-      (torsionMap N hg h0) :=
-  .of_bot (by rw [Over.w, Over.w]; exact GroupScheme.isPullback_muBaseChangeMap N f)
+    IsPullback (GroupScheme.diagonalizableBaseChangeMap (ULift (ZMod N)) f)
+      (muHomPullback N hg h0 α).left α.left (torsionMap N hg h0) :=
+  .of_bot (by rw [Over.w, Over.w]; exact GroupScheme.isPullback_diagonalizableBaseChangeMap _ f)
     (muHomPullback_left_torsionMap N hg h0 α).symm (isPullback_torsionMap N hg h0)
 
 /-- The base change of a closed immersion `μ_{N,S} ⟶ E[N]` is a closed immersion. -/
@@ -144,12 +148,13 @@ instance isMonHom_muHomPullback [IsMonHom α] : IsMonHom (muHomPullback N hg h0 
   one_hom := by
     ext1
     refine (isPullback_torsionMap N hg h0).hom_ext ?_ ((Over.w _).trans (Over.w _).symm)
-    simp [GroupScheme.one_left_muBaseChangeMap_assoc,
+    simp [GroupScheme.one_left_diagonalizableBaseChangeMap_assoc,
       Over.one_left_comp_of_mul_left_comp (torsionMap_hom N hg h0) (mul_left_torsionMap N hg h0)]
   mul_hom := by
     ext1
     refine (isPullback_torsionMap N hg h0).hom_ext ?_ ((Over.w _).trans (Over.w _).symm)
-    simp [GroupScheme.mul_left_muBaseChangeMap_assoc, Over.mul_hom_left, Over.tensorHom_left,
+    simp [GroupScheme.mul_left_diagonalizableBaseChangeMap_assoc, Over.mul_hom_left,
+      Over.tensorHom_left,
       mul_left_torsionMap, pullback.map_comp_assoc]
 
 /-- Base change commutes with precomposition by the power maps of `μ_N`. -/
@@ -157,7 +162,8 @@ theorem muHomPullback_muPow (a : ZMod N) :
     muHomPullback N hg h0 ((GroupScheme.muPow S N a).hom.hom ≫ α) =
       (GroupScheme.muPow S' N a).hom.hom ≫ muHomPullback N hg h0 α :=
   ((eq_muHomPullback_iff N hg h0 _ _).mpr (by
-    simp [GroupScheme.muPow_left_muBaseChangeMap_assoc])).symm
+    simp [GroupScheme.muPow_def,
+      GroupScheme.diagonalizableMap_left_diagonalizableBaseChangeMap_assoc])).symm
 
 end Mu
 
@@ -187,7 +193,7 @@ noncomputable def multiplicativeLevel : ModuliProblem B where
   map_comp φ ψ := by
     ext α
     exact congrArg Over.Hom.left ((EllipticCurveGeom.eq_muHomPullback_iff _ _ _ _ _).mpr
-      (by simp [GroupScheme.muBaseChangeMap_comp])).symm
+      (by simp [GroupScheme.diagonalizableBaseChangeMap_comp])).symm
 
 variable {B N}
 
