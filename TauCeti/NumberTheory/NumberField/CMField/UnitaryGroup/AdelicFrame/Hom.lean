@@ -5,10 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.Matrix.Kronecker.Basic
 public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Kronecker
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame
 import TauCeti.LinearAlgebra.Matrix.Diagonal
-import TauCeti.LinearAlgebra.Matrix.Kronecker.Basic
 
 /-!
 # The space of maps between two hermitian spaces with an adelic frame
@@ -18,7 +18,9 @@ finite index set `n` and `T = (J_T, x_T)` one of signs `s′` on `n′`
 (`TauCeti.FramedHermitianSpace`). The maps from `S` to `T` are the `n′ × n` matrices, read as
 vectors indexed by the pairs `(i, j)` (row, column). They form a hermitian space `Hom(S, T)` with
 an adelic frame on `n′ × n`: its Gram matrix is `J_T ⊗ (J_S⁻¹)ᵀ`, its frame is `x_T ⊗ (x_S⁻¹)ᵀ`,
-componentwise at the infinite and at the finite places, and its signs are `(i, j) ↦ s′_i s_j`.
+componentwise at the infinite and at the finite places, and its signs are `(i, j) ↦ s′_i s_j`
+(`TauCeti.pairSigns s' s`), the row index `i ∈ n′` being a coordinate of the target and the column
+index `j ∈ n` a coordinate of the source.
 The frame equations of `Hom(S, T)` are the Kronecker products of those of `T` with the inverse
 transposes of those of `S`.
 
@@ -28,14 +30,12 @@ the coordinates of `n′ × n` is the Kronecker product `h ⊗ (g⁻¹)ᵀ`; it 
 
 ## Main definitions
 
-* `TauCeti.homSigns s s'`: the signs `(i, j) ↦ s′_i s_j` on `n′ × n`.
 * `TauCeti.FramedHermitianSpace.hom S T`: the space `Hom(S, T)`.
-* `TauCeti.adelicUnitaryGroup.onHom`: the homomorphism `G(s) × G(s′) →* G(homSigns s s′)`,
+* `TauCeti.adelicUnitaryGroup.onHom`: the homomorphism `G(s) × G(s′) →* G(pairSigns s′ s)`,
   `(g, h) ↦ h ⊗ (g⁻¹)ᵀ`, that is `x ↦ h x g⁻¹`.
 
 ## Main results
 
-* `TauCeti.diagonal_homSigns`: `diag(homSigns s s′) = diag(s′) ⊗ diag(s)`.
 * `TauCeti.adelicUnitaryGroup.coe_onHom_fst`, `TauCeti.adelicUnitaryGroup.coe_onHom_snd`: the
   components of `onHom (g, h)` are `h_∞ ⊗ (g_∞⁻¹)ᵀ` and `h_f ⊗ (g_f⁻¹)ᵀ`.
 * `TauCeti.adelicUnitaryGroup.mul_mul_inv_apply_eq_sum_onHom_fst`,
@@ -60,38 +60,6 @@ open scoped Kronecker NumberField.AdeleRing
 
 namespace TauCeti
 
-/-! ### The signs of the space of maps -/
-
-section Signs
-
-variable {n n' : Type*}
-
-/-- For sign vectors `s` on `n` and `s′` on `n′`, the sign vector `(i, j) ↦ s′_i s_j` on
-`n′ × n`, the signs of the space of maps from a space of signs `s` to one of signs `s′`. A map is
-an `n′ × n` matrix: the row index `i ∈ n′` is a coordinate of the target and the column index
-`j ∈ n` a coordinate of the source. -/
-def homSigns (s : n → ℤˣ) (s' : n' → ℤˣ) : n' × n → ℤˣ :=
-  fun p ↦ s' p.1 * s p.2
-
-/-- The sign of `homSigns s s'` at `(i, j)` is `s′_i s_j`. -/
-@[simp]
-theorem homSigns_apply (s : n → ℤˣ) (s' : n' → ℤˣ) (i : n') (j : n) :
-    homSigns s s' (i, j) = s' i * s j :=
-  (rfl)
-
-/-- The diagonal matrix of the signs `homSigns s s'` is the Kronecker product of the diagonal
-matrices of `s′` and of `s`. -/
-theorem diagonal_homSigns {R : Type*} [Ring R] [DecidableEq n] [DecidableEq n']
-    (s : n → ℤˣ) (s' : n' → ℤˣ) :
-    diagonal (fun p ↦ ((homSigns s s' p : ℤ) : R)) =
-      diagonal (fun i ↦ ((s' i : ℤ) : R)) ⊗ₖ diagonal (fun j ↦ ((s j : ℤ) : R)) := by
-  rw [diagonal_kronecker_diagonal]
-  congr 1
-  ext ⟨i, j⟩
-  rw [homSigns_apply, Units.val_mul, Int.cast_mul]
-
-end Signs
-
 /-! ### The space of maps -/
 
 namespace FramedHermitianSpace
@@ -112,7 +80,7 @@ private theorem map_gram_mul_map_inv {R : Type*} [CommRing R] (f : E →+* R)
 `J_T ⊗ (J_S⁻¹)ᵀ`, frame `x_T ⊗ (x_S⁻¹)ᵀ` at the infinite and at the finite places, and signs
 `(i, j) ↦ s′_i s_j`. -/
 def hom (S : FramedHermitianSpace E s) (T : FramedHermitianSpace E s') :
-    FramedHermitianSpace E (homSigns s s') where
+    FramedHermitianSpace E (pairSigns s' s) where
   gram := T.gram ⊗ₖ S.gram⁻¹ᵀ
   frame := (GeneralLinearGroup.kroneckerHom
       (T.frame.1, GeneralLinearGroup.inverseTranspose S.frame.1),
@@ -121,15 +89,15 @@ def hom (S : FramedHermitianSpace E s) (T : FramedHermitianSpace E s') :
     simp only [GeneralLinearGroup.coe_kroneckerHom]
     rw [map_kronecker, transpose_map,
       star_kronecker_mul_kronecker_mul_kronecker, T.star_mul_gram_mul_fst,
-      star_inverseTranspose_mul_transpose_mul_eq _ (map_gram_mul_map_inv _ S)
+      GeneralLinearGroup.star_inverseTranspose_mul_transpose_mul_eq _ (map_gram_mul_map_inv _ S)
         (diagonal_intCast_units_mul_self s) S.star_mul_gram_mul_fst, diagonal_transpose,
-      diagonal_homSigns]
+      diagonal_pairSigns]
   star_mul_gram_mul_snd := by
     simp only [GeneralLinearGroup.coe_kroneckerHom]
     rw [map_kronecker, transpose_map,
       star_kronecker_mul_kronecker_mul_kronecker, T.star_mul_gram_mul_snd,
-      star_inverseTranspose_mul_transpose_mul_eq _ (map_gram_mul_map_inv _ S) (Matrix.mul_one 1)
-        S.star_mul_gram_mul_snd, transpose_one, one_kronecker_one]
+      GeneralLinearGroup.star_inverseTranspose_mul_transpose_mul_eq _ (map_gram_mul_map_inv _ S)
+        (Matrix.mul_one 1) S.star_mul_gram_mul_snd, transpose_one, one_kronecker_one]
 
 variable (S : FramedHermitianSpace E s) (T : FramedHermitianSpace E s')
 
@@ -175,17 +143,18 @@ private def onHomGL :
     simp only [Prod.fst_mul, Prod.snd_mul, map_mul, ← Prod.mk_mul_mk]
 
 /-- The **action of `G(s) × G(s′)` on the space of maps**: the homomorphism
-`G(s) × G(s′) →* G(homSigns s s′)` sending `(g, h)` to `h ⊗ (g⁻¹)ᵀ`, componentwise at the infinite
-and at the finite places, which in the coordinates of `n′ × n` matrices is `x ↦ h x g⁻¹`. -/
+`G(s) × G(s′) →* G(pairSigns s′ s)` sending `(g, h)` to `h ⊗ (g⁻¹)ᵀ`, componentwise at the
+infinite and at the finite places, which in the coordinates of `n′ × n` matrices is
+`x ↦ h x g⁻¹`. -/
 def onHom : adelicUnitaryGroup E s × adelicUnitaryGroup E s' →*
-    adelicUnitaryGroup E (homSigns s s') :=
+    adelicUnitaryGroup E (pairSigns s' s) :=
   ((onHomGL E).comp ((adelicUnitaryGroup E s).subtype.prodMap
     (adelicUnitaryGroup E s').subtype)).codRestrict _ fun p ↦ by
     refine ⟨?_, ?_⟩
     · have h := kroneckerHom_mem_unitaryGroupOf p.2.property.1
         (inverseTranspose_mem_unitaryGroupOf
           (diagonal_intCast_units_mul_self (R := InfiniteAdeleRing E) s) p.1.property.1)
-      rwa [diagonal_transpose, ← diagonal_homSigns] at h
+      rwa [diagonal_transpose, ← diagonal_pairSigns] at h
     · have h := kroneckerHom_mem_unitaryGroupOf (unitaryGroupOf_one.ge p.2.property.2)
         (inverseTranspose_mem_unitaryGroupOf (Matrix.mul_one 1)
           (unitaryGroupOf_one.ge p.1.property.2))

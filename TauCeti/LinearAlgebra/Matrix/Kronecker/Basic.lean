@@ -35,6 +35,12 @@ pairing factors as the product of the two factor pairings.
 * `Matrix.list_prod_ofFn_single_kronecker`: the product of the block matrices along a chain.
 * `Matrix.mul_dotProduct_kronecker_mulVec_mul`: the dot product of `A ⊗ₖ B` on pure coordinate
   tensors `p ↦ a p.fst * b p.snd` factors.
+* `TauCeti.diagonal_pairSigns`: the diagonal matrix of the product signs `(r, c) ↦ ε r * ε' c` is
+  the Kronecker product of the diagonal matrices of `ε` and `ε'`.
+
+## Main definitions
+
+* `TauCeti.pairSigns ε ε'`: the signs `(r, c) ↦ ε r * ε' c` on the entries of `R × C` matrices.
 -/
 
 public section
@@ -129,3 +135,34 @@ theorem mul_dotProduct_kronecker_mulVec_mul {R l m n p : Type*} [CommSemiring R]
   exact mul_mul_mul_comm ..
 
 end Matrix
+
+namespace TauCeti
+
+open Matrix
+
+variable {R C : Type*}
+
+/-- For sign vectors `ε` on `R` and `ε'` on `C`, the signs `(r, c) ↦ ε r * ε' c` on the entries of
+`R × C` matrices: the signs of the hermitian form on maps from a space of signs `ε'` to a space of
+signs `ε`, the row index `r ∈ R` being a coordinate of the target and the column index `c ∈ C` a
+coordinate of the source. -/
+def pairSigns (ε : R → ℤˣ) (ε' : C → ℤˣ) (i : R × C) : ℤˣ := ε i.1 * ε' i.2
+
+/-- The sign of `pairSigns ε ε'` at `(r, c)` is `ε r * ε' c`. -/
+@[simp]
+theorem pairSigns_apply (ε : R → ℤˣ) (ε' : C → ℤˣ) (r : R) (c : C) :
+    pairSigns ε ε' (r, c) = ε r * ε' c :=
+  (rfl)
+
+/-- The diagonal matrix of the signs `pairSigns ε ε'` is the Kronecker product of the diagonal
+matrices of `ε` and of `ε'`. -/
+theorem diagonal_pairSigns {A : Type*} [NonAssocRing A] [DecidableEq R] [DecidableEq C]
+    (ε : R → ℤˣ) (ε' : C → ℤˣ) :
+    diagonal (fun i ↦ ((pairSigns ε ε' i : ℤ) : A)) =
+      diagonal (fun r ↦ ((ε r : ℤ) : A)) ⊗ₖ diagonal (fun c ↦ ((ε' c : ℤ) : A)) := by
+  rw [diagonal_kronecker_diagonal]
+  congr 1
+  ext ⟨r, c⟩
+  rw [pairSigns_apply, Units.val_mul, Int.cast_mul]
+
+end TauCeti

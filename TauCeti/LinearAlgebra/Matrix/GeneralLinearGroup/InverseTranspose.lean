@@ -47,8 +47,8 @@ part of the pinned type-`A` graph automorphism.
 * `TauCeti.inverseTranspose_transvectionUnit`: action on elementary transvections.
 * `TauCeti.mem_unitarySubgroup_GL_iff_inverseTranspose_eq`: over a commutative star ring, an
   invertible matrix is unitary exactly when its inverse transpose is its entrywise star.
-* `Matrix.star_inverseTranspose_mul_transpose_mul_eq`: if `x* B x = D`, `B K = 1` and
-  `D D′ = 1`, then `y = (x⁻¹)ᵀ` satisfies `y* Kᵀ y = D′ᵀ`.
+* `Matrix.GeneralLinearGroup.star_inverseTranspose_mul_transpose_mul_eq`: if `x* B x = D`,
+  `B K = 1` and `D D′ = 1`, then `y = (x⁻¹)ᵀ` satisfies `y* Kᵀ y = D′ᵀ`.
 * `Matrix.inverseTranspose_mem_unitaryGroupOf`: for `S * K = 1`, `g ∈ unitaryGroupOf S` implies
   `inverseTranspose g ∈ unitaryGroupOf Kᵀ`.
 
@@ -87,6 +87,19 @@ theorem coe_inverseTranspose (g : GL n A) :
     (inverseTranspose g : Matrix n n A) = ((g⁻¹ : GL n A) : Matrix n n A).transpose := by
   simp [inverseTranspose, MulEquiv.inv', Units.mapEquiv, Units.opEquiv,
     Matrix.transposeRingEquiv]
+
+/-- **Frame equations under inverse transpose.** If `x* B x = D` with `B K = 1` and `D D′ = 1`,
+then the inverse transpose `y = (x⁻¹)ᵀ` of `x` satisfies `y* Kᵀ y = D′ᵀ`. -/
+theorem star_inverseTranspose_mul_transpose_mul_eq [StarRing A] (x : GL n A)
+    {B K D D' : Matrix n n A} (hBK : B * K = 1) (hDD' : D * D' = 1)
+    (h : star (x : Matrix n n A) * B * x = D) :
+    star (inverseTranspose x : Matrix n n A) * Kᵀ * (inverseTranspose x : Matrix n n A) = D'ᵀ := by
+  have hX : D * ((x⁻¹ : GL n A) * K * star ((x⁻¹ : GL n A) : Matrix n n A)) = 1 := by
+    simp only [← h, Matrix.mul_assoc, Units.mul_inv_cancel_left, ← Matrix.mul_assoc B K, hBK,
+      Matrix.one_mul, ← star_mul, Units.inv_mul, star_one]
+  rw [← (left_inv_eq_right_inv (mul_eq_one_comm.mp hDD') hX).symm]
+  simp [Matrix.transpose_mul, Matrix.mul_assoc, star_eq_conjTranspose,
+    conjTranspose_transpose_eq_transpose_conjTranspose]
 
 /-- Inverse transpose is an involution. -/
 @[simp]
@@ -221,31 +234,13 @@ namespace Matrix
 
 variable {R n : Type*} [CommSemiring R] [StarRing R] [Fintype n] [DecidableEq n]
 
-/-- **Frame equations under inverse transpose.** If `x* B x = D` with `B K = 1` and `D D′ = 1`,
-then the inverse transpose `y = (x⁻¹)ᵀ` of `x` satisfies `y* Kᵀ y = D′ᵀ`. -/
-theorem star_inverseTranspose_mul_transpose_mul_eq (x : GL n R) {B K D D' : Matrix n n R}
-    (hBK : B * K = 1) (hDD' : D * D' = 1) (h : star (x : Matrix n n R) * B * x = D) :
-    star (GeneralLinearGroup.inverseTranspose x : Matrix n n R) * Kᵀ *
-        (GeneralLinearGroup.inverseTranspose x : Matrix n n R) = D'ᵀ := by
-  have hX : D * ((x⁻¹ : GL n R) * K * star ((x⁻¹ : GL n R) : Matrix n n R)) = 1 := by
-    rw [← h]
-    simp only [Matrix.mul_assoc]
-    rw [← Matrix.mul_assoc (x : Matrix n n R), Units.mul_inv, Matrix.one_mul,
-      ← Matrix.mul_assoc B K, hBK, Matrix.one_mul, ← star_mul, Units.inv_mul, star_one]
-  have hX' : ((x⁻¹ : GL n R) : Matrix n n R) * K * star ((x⁻¹ : GL n R) : Matrix n n R) = D' := by
-    calc _ = D' * D * ((x⁻¹ : GL n R) * K * star ((x⁻¹ : GL n R) : Matrix n n R)) := by
-          rw [mul_eq_one_comm.mp hDD', Matrix.one_mul]
-      _ = D' := by rw [Matrix.mul_assoc, hX, Matrix.mul_one]
-  rw [← hX', GeneralLinearGroup.coe_inverseTranspose, transpose_mul, transpose_mul,
-    star_eq_conjTranspose, conjTranspose_transpose_eq_transpose_conjTranspose,
-    ← star_eq_conjTranspose, Matrix.mul_assoc]
-
 /-- If `S * K = 1` over a commutative star semiring, then the inverse-transpose automorphism maps
 `unitaryGroupOf S` into `unitaryGroupOf Kᵀ`. -/
 theorem inverseTranspose_mem_unitaryGroupOf {S K : Matrix n n R} (hSK : S * K = 1)
     {g : GL n R} (hg : g ∈ unitaryGroupOf S) :
     GeneralLinearGroup.inverseTranspose g ∈ unitaryGroupOf Kᵀ :=
   mem_unitaryGroupOf_iff.mpr
-    (star_inverseTranspose_mul_transpose_mul_eq g hSK hSK (mem_unitaryGroupOf_iff.mp hg))
+    (GeneralLinearGroup.star_inverseTranspose_mul_transpose_mul_eq g hSK hSK
+      (mem_unitaryGroupOf_iff.mp hg))
 
 end Matrix
