@@ -25,9 +25,8 @@ every `δ < log ρ` (`TauCeti.norm_fourierCoeff_le_of_differentiableOn_strip`); 
 
 ## Main statements
 
-* `TauCeti.intervalIntegral_fourier_smul_eq_two_smul_of_symm`: against a function symmetric
-  about `π`, the integral over `[0, 2π]` of a Fourier monomial is twice the cosine integral over
-  `[0, π]`.
+* `TauCeti.chebyshevCoeff_eq_smul_fourierCoeff`: the Chebyshev coefficient `a_k` of `f` is
+  `c_k` times the `k`-th Fourier coefficient of `θ ↦ f (cos θ)` on the circle of length `2π`.
 * `TauCeti.norm_chebyshevCoeff_le_of_differentiableOn_strip`: the coefficient bound
   `c_k M e^{-k δ}` from a bound on the closed strip `|Im z| ≤ δ`.
 * `TauCeti.norm_chebyshevCoeff_le_of_analyticOnEllipse`: geometric decay of the Chebyshev
@@ -50,45 +49,25 @@ open Real Filter Topology Set MeasureTheory
 
 namespace TauCeti
 
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
+local instance chebyshevAnalyticTwoPiPos : Fact (0 < 2 * π) := ⟨Real.two_pi_pos⟩
 
-/-- **Fourier monomials against a function symmetric about `π`.** If `h (2π - t) = h t` for every
-`t` and `h` is interval integrable on `[0, π]`, then the integral of `h` against the Fourier
-monomial `e_n` of period `2π` is `∫₀^{2π} e_n(t) h(t) dt = 2 ∫₀^π cos(n t) h(t) dt`. -/
-theorem intervalIntegral_fourier_smul_eq_two_smul_of_symm {h : ℝ → E}
-    (hh : ∀ t, h (2 * π - t) = h t) (hi : IntervalIntegrable h volume 0 π) (n : ℤ) :
-    ∫ t in (0 : ℝ)..2 * π, AddCircle.fourier n (t : AddCircle (2 * π)) • h t =
-      (2 : ℝ) • ∫ t in (0 : ℝ)..π, Real.cos (n * t) • h t := by
-  set F : ℝ → E := fun t ↦ AddCircle.fourier n (t : AddCircle (2 * π)) • h t with hFdef
-  -- The reflection `t ↦ 2π - t` carries `[0, π]` onto `[π, 2π]`.
-  have hi' : IntervalIntegrable h volume π (2 * π) := by
-    have := (hi.comp_sub_left (2 * π)).symm
-    simp only [sub_zero, show 2 * π - π = π by ring, hh] at this
-    exact this
-  have hrefl : ∫ t in π..2 * π, F t = ∫ t in (0 : ℝ)..π, F (2 * π - t) := by
-    rw [intervalIntegral.integral_comp_sub_left, sub_zero, show 2 * π - π = π by ring]
-  -- `e_n(t) + e_n(2π - t) = 2 cos (n t)`.
-  have hsum (t : ℝ) : F t + F (2 * π - t) = (2 * Real.cos (n * t)) • h t := by
-    simp only [hFdef, hh, ← add_smul, AddCircle.fourier_coe_apply]
-    rw [← Complex.coe_smul]
-    congr 1
-    have hexp : Complex.exp (2 * π * Complex.I * n * ((2 * π - t : ℝ) : ℂ) / (2 * π : ℝ)) =
-        Complex.exp (-(n * t * Complex.I)) := by
-      rw [show 2 * π * Complex.I * n * ((2 * π - t : ℝ) : ℂ) / (2 * π : ℝ) =
-          -(n * t * Complex.I) + n * (2 * π * Complex.I) by push_cast; field_simp; ring,
-        Complex.exp_add, Complex.exp_int_mul_two_pi_mul_I, mul_one]
-    rw [hexp, show 2 * π * Complex.I * n * (t : ℂ) / (2 * π : ℝ) = n * t * Complex.I by
-      push_cast; field_simp]
-    rw [Complex.ofReal_mul, Complex.ofReal_ofNat, Complex.ofReal_cos, Complex.cos]
-    push_cast
-    ring_nf
-  have hF' : IntervalIntegrable (fun t ↦ F (2 * π - t)) volume 0 π := by
-    have := ((hi'.fourier_smul (2 * π) n).comp_sub_left (2 * π)).symm
-    simpa only [sub_self, show 2 * π - π = π by ring] using this
-  rw [← intervalIntegral.integral_add_adjacent_intervals (hi.fourier_smul _ n)
-    (hi'.fourier_smul _ n), hrefl, ← intervalIntegral.integral_add (hi.fourier_smul _ n) hF',
-    ← intervalIntegral.integral_smul]
-  exact intervalIntegral.integral_congr fun t _ ↦ by simpa only [smul_smul] using hsum t
+/-- **Chebyshev coefficients as Fourier coefficients.** If `F` is the function
+`θ ↦ f (cos θ)` on the circle of length `2π` and this composition is interval integrable on
+`[0, π]`, then the Chebyshev coefficient `a_k` of `f` is `c_k` times the `k`-th Fourier
+coefficient of `F`, with `c₀ = 1` and `c_k = 2` for `k ≥ 1`. -/
+theorem chebyshevCoeff_eq_smul_fourierCoeff {f : ℝ → ℂ} {F : AddCircle (2 * π) → ℂ}
+    (hF : ∀ x : ℝ, F x = f (Real.cos x))
+    (hi : IntervalIntegrable (fun θ ↦ f (Real.cos θ)) volume 0 π) (k : ℕ) :
+    chebyshevCoeff f k = (if k = 0 then (1 : ℝ) else 2) • AddCircle.fourierCoeff F k := by
+  have hsymm (t : ℝ) : f (Real.cos (2 * π - t)) = f (Real.cos t) := by
+    rw [Real.cos_two_pi_sub]
+  rw [AddCircle.fourierCoeff_eq_intervalIntegral _ _ 0, zero_add]
+  simp_rw [hF]
+  rw [intervalIntegral_fourier_smul_eq_two_smul_of_symm hsymm hi, Int.cast_neg, Int.cast_natCast]
+  simp_rw [neg_mul, Real.cos_neg]
+  rw [chebyshevCoeff_def, smul_smul, smul_smul]
+  congr 1
+  field_simp
 
 /-- The Chebyshev coefficient `a_k` of a function `f` holomorphic and bounded by `M` on the strip
 image: if `f ∘ cos` is holomorphic on the closed strip `|Im z| ≤ δ` and bounded there by `M`,
@@ -98,7 +77,6 @@ theorem norm_chebyshevCoeff_le_of_differentiableOn_strip {f : ℂ → ℂ} {δ M
     (hM : ∀ z : ℂ, |z.im| ≤ δ → ‖f (Complex.cos z)‖ ≤ M) (k : ℕ) :
     ‖chebyshevCoeff (fun x : ℝ ↦ f x) k‖ ≤
       (if k = 0 then 1 else 2) * (M * Real.exp (-(k * δ))) := by
-  have : Fact (0 < 2 * π) := ⟨Real.two_pi_pos⟩
   set g : ℂ → ℂ := fun z ↦ f (Complex.cos z)
   have hper : Function.Periodic (fun t : ℝ ↦ g t) (2 * π) := fun t ↦ by
     simp only [g, Complex.ofReal_add, Complex.ofReal_mul, Complex.ofReal_ofNat,
@@ -109,28 +87,17 @@ theorem norm_chebyshevCoeff_le_of_differentiableOn_strip {f : ℂ → ℂ} {δ M
   have hb := norm_fourierCoeff_le_of_differentiableOn_strip hδ hFg
     (fun z _ ↦ by simp only [g, Complex.ofReal_mul, Complex.ofReal_ofNat, Complex.cos_add_two_pi])
     hf hM (k : ℤ)
-  -- The integrand `θ ↦ f (cos θ)` is continuous and symmetric about `π`.
+  -- The integrand `θ ↦ f (cos θ)` is continuous.
   have hcont : Continuous fun t : ℝ ↦ f (Real.cos t) := by
     have := hf.continuousOn.comp_continuous Complex.continuous_ofReal fun t ↦ by simpa using hδ
     simpa only [g, Function.comp_def, Complex.ofReal_cos] using this
-  have hsymm (t : ℝ) : f (Real.cos (2 * π - t)) = f (Real.cos t) := by
-    rw [Real.cos_two_pi_sub]
-  -- The Fourier coefficient is `π⁻¹ ∫₀^π cos (k θ) f (cos θ) dθ`.
-  have hcoeff : AddCircle.fourierCoeff F k =
-      π⁻¹ • ∫ θ in (0 : ℝ)..π, Real.cos (k * θ) • f (Real.cos θ) := by
-    rw [AddCircle.fourierCoeff_eq_intervalIntegral _ _ 0, zero_add]
-    simp_rw [hFg, g, ← Complex.ofReal_cos]
-    rw [intervalIntegral_fourier_smul_eq_two_smul_of_symm hsymm (hcont.intervalIntegrable _ _),
-      Int.cast_neg, Int.cast_natCast]
-    simp_rw [neg_mul, Real.cos_neg]
-    rw [smul_smul]
-    congr 1
-    field_simp
   have hexp : 2 * π * |((k : ℤ) : ℝ)| * δ / (2 * π) = k * δ := by
     rw [Int.cast_natCast, abs_of_nonneg (Nat.cast_nonneg k)]
     field_simp
   rw [hexp] at hb
-  rw [chebyshevCoeff_def, div_eq_mul_inv, ← smul_smul, ← hcoeff, norm_smul]
+  rw [chebyshevCoeff_eq_smul_fourierCoeff (f := fun x : ℝ ↦ f x)
+    (fun x ↦ (hFg x).trans (by simp only [g, Complex.ofReal_cos])) (hcont.intervalIntegrable _ _),
+    norm_smul]
   gcongr
   split_ifs <;> simp
 

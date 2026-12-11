@@ -49,6 +49,10 @@ restricted to the circle and read on `AddCircle (2 * π)`, has the Fourier coeff
 `θ ↦ φ(e^{iθ})` is (`TauCeti.continuous_comp_toCircle`). For a complex function `φ : ℂ → ℂ` whose
 coefficients `c n` are summable, the Fourier series `∑ c n w ^ n` sums to `φ w` at every point `w`
 of the unit circle (`TauCeti.hasSum_fourierCoeffOn_circleMap_mul_zpow`).
+
+Against a function `h` symmetric about `π`, the integral over `[0, 2π]` of a Fourier monomial of
+period `2π` is twice the cosine integral over `[0, π]`
+(`TauCeti.intervalIntegral_fourier_smul_eq_two_smul_of_symm`).
 -/
 
 public section
@@ -336,5 +340,49 @@ theorem hasSum_fourierCoeffOn_circleMap_mul_zpow {φ : ℂ → ℂ}
     fourier_apply_eq_coe_toCircle_zpow, toCircle_arg_of_mem_sphere hw, smul_eq_mul] using this
 
 end UnitCircle
+
+section Reflection
+
+open scoped Real
+
+/-- **Fourier monomials against a function symmetric about `π`.** If `h (2π - t) = h t` for every
+`t` and `h` is interval integrable on `[0, π]`, then the integral of `h` against the Fourier
+monomial `e_n` of period `2π` is `∫₀^{2π} e_n(t) h(t) dt = 2 ∫₀^π cos(n t) h(t) dt`. -/
+theorem intervalIntegral_fourier_smul_eq_two_smul_of_symm {h : ℝ → E}
+    (hh : ∀ t, h (2 * π - t) = h t) (hi : IntervalIntegrable h volume 0 π) (n : ℤ) :
+    ∫ t in (0 : ℝ)..2 * π, AddCircle.fourier n (t : AddCircle (2 * π)) • h t =
+      (2 : ℝ) • ∫ t in (0 : ℝ)..π, Real.cos (n * t) • h t := by
+  set F : ℝ → E := fun t ↦ AddCircle.fourier n (t : AddCircle (2 * π)) • h t with hFdef
+  -- The reflection `t ↦ 2π - t` carries `[0, π]` onto `[π, 2π]`.
+  have hi' : IntervalIntegrable h volume π (2 * π) := by
+    have := (hi.comp_sub_left (2 * π)).symm
+    simp only [sub_zero, show 2 * π - π = π by ring, hh] at this
+    exact this
+  have hrefl : ∫ t in π..2 * π, F t = ∫ t in (0 : ℝ)..π, F (2 * π - t) := by
+    rw [intervalIntegral.integral_comp_sub_left, sub_zero, show 2 * π - π = π by ring]
+  -- `e_n(t) + e_n(2π - t) = 2 cos (n t)`.
+  have hsum (t : ℝ) : F t + F (2 * π - t) = (2 * Real.cos (n * t)) • h t := by
+    simp only [hFdef, hh, ← add_smul, AddCircle.fourier_coe_apply]
+    rw [← Complex.coe_smul]
+    congr 1
+    have hexp : Complex.exp (2 * π * Complex.I * n * ((2 * π - t : ℝ) : ℂ) / (2 * π : ℝ)) =
+        Complex.exp (-(n * t * Complex.I)) := by
+      rw [show 2 * π * Complex.I * n * ((2 * π - t : ℝ) : ℂ) / (2 * π : ℝ) =
+          -(n * t * Complex.I) + n * (2 * π * Complex.I) by push_cast; field_simp; ring,
+        Complex.exp_add, Complex.exp_int_mul_two_pi_mul_I, mul_one]
+    rw [hexp, show 2 * π * Complex.I * n * (t : ℂ) / (2 * π : ℝ) = n * t * Complex.I by
+      push_cast; field_simp]
+    rw [Complex.ofReal_mul, Complex.ofReal_ofNat, Complex.ofReal_cos, Complex.cos]
+    push_cast
+    ring_nf
+  have hF' : IntervalIntegrable (fun t ↦ F (2 * π - t)) volume 0 π := by
+    have := ((hi'.fourier_smul (2 * π) n).comp_sub_left (2 * π)).symm
+    simpa only [sub_self, show 2 * π - π = π by ring] using this
+  rw [← intervalIntegral.integral_add_adjacent_intervals (hi.fourier_smul _ n)
+    (hi'.fourier_smul _ n), hrefl, ← intervalIntegral.integral_add (hi.fourier_smul _ n) hF',
+    ← intervalIntegral.integral_smul]
+  exact intervalIntegral.integral_congr fun t _ ↦ by simpa only [smul_smul] using hsum t
+
+end Reflection
 
 end TauCeti
