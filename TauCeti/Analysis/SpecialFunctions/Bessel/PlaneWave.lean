@@ -47,12 +47,7 @@ theorem integral_exp_inner_fourier (R : ℂ) (r : ℝ) (φ : AddCircle (2 * π))
     ofReal_mul, fourier_apply_add, ← mul_assoc]
   rw [integral_mul_const, AddCircle.integral_haarAddCircle,
     ← AddCircle.intervalIntegral_preimage _ 0, zero_add]
-  have hχ (θ : ℝ) : AddCircle.fourier n (θ : AddCircle (2 * π)) = exp (n * θ * I) := by
-    rw [AddCircle.fourier_coe_apply]
-    congr 1
-    push_cast
-    field_simp
-  simp only [Function.Periodic.lift_coe, hχ, mul_assoc I R (r : ℂ)]
+  simp only [Function.Periodic.lift_coe, AddCircle.fourier_coe_two_pi, mul_assoc I R (r : ℂ)]
   rw [integral_zero_two_pi_exp_I_mul_cos_mul_exp, real_smul]
   push_cast
   field_simp
