@@ -41,7 +41,8 @@ We prove the basic theory:
 * the antiperiods `2K` of `sn` and `cn`, hence their period `4K`, the period `2K` of `dn`, and the
   values at `u = K`;
 * the points where `sn = 1`, and hence that `4K` is the least positive period of `sn`; `sn` maps
-  the principal interval `(-K, K)` into `(-1, 1)`;
+  the principal interval `(-K, K)` into `(-1, 1)` and is strictly increasing on `[-K, K]`, `sn²` is
+  strictly increasing on `[0, K]`, `sn` is positive on `(0, 2K)` and `cn` is positive on `(-K, K)`;
 * the degeneration at modulus `0`: `am = id`, `sn = sin`, `cn = cos`, `dn = 1`.
 
 Here `K = legendreK k` is the complete integral of the first kind.
@@ -408,6 +409,41 @@ theorem mapsTo_jacobiSn_Ioo {k : ℝ} (hk : k ^ 2 < 1) :
   have h := (strictMono_jacobiAm k).mapsTo_Ioo (a := -legendreK k) (b := legendreK k)
   rw [jacobiAm_neg, jacobiAm_legendreK hk] at h
   exact fun u hu ↦ (jacobiSn_def k u).symm ▸ mapsTo_sin_Ioo (h hu)
+
+/-- For `k ^ 2 < 1`, `sn` is strictly increasing on the closed principal interval `[-K, K]`. -/
+theorem strictMonoOn_jacobiSn {k : ℝ} (hk : k ^ 2 < 1) :
+    StrictMonoOn (jacobiSn k) (Icc (-legendreK k) (legendreK k)) := by
+  have h := (strictMono_jacobiAm k).monotone.mapsTo_Icc (a := -legendreK k) (b := legendreK k)
+  rw [jacobiAm_neg, jacobiAm_legendreK hk] at h
+  intro x hx y hy hxy
+  simpa only [jacobiSn_def] using strictMonoOn_sin (h hx) (h hy) (strictMono_jacobiAm k hxy)
+
+/-- For `k ^ 2 < 1`, `sn²` is strictly increasing on `[0, K]`. -/
+theorem strictMonoOn_jacobiSn_sq {k : ℝ} (hk : k ^ 2 < 1) :
+    StrictMonoOn (fun u ↦ jacobiSn k u ^ 2) (Icc 0 (legendreK k)) := by
+  have hsub : Icc 0 (legendreK k) ⊆ Icc (-legendreK k) (legendreK k) :=
+    Icc_subset_Icc_left (by linarith [legendreK_pos hk])
+  have h0 : (0 : ℝ) ∈ Icc (-legendreK k) (legendreK k) :=
+    hsub (left_mem_Icc.2 (legendreK_pos hk).le)
+  intro x hx y hy hxy
+  refine pow_lt_pow_left₀ (strictMonoOn_jacobiSn hk (hsub hx) (hsub hy) hxy) ?_ two_ne_zero
+  simpa using (strictMonoOn_jacobiSn hk).monotoneOn h0 (hsub hx) hx.1
+
+/-- For `k ^ 2 < 1`, `sn` is positive on `(0, 2K)`. -/
+theorem jacobiSn_pos {k : ℝ} (hk : k ^ 2 < 1) {u : ℝ} (hu : u ∈ Ioo 0 (2 * legendreK k)) :
+    0 < jacobiSn k u := by
+  have h2K : jacobiAm k (2 * legendreK k) = π := by
+    simpa using jacobiAm_add_two_mul_legendreK hk 0
+  rw [jacobiSn_def]
+  exact sin_pos_of_pos_of_lt_pi (jacobiAm_zero k ▸ strictMono_jacobiAm k hu.1)
+    (h2K ▸ strictMono_jacobiAm k hu.2)
+
+/-- For `k ^ 2 < 1`, `cn` is positive on the principal interval `(-K, K)`. -/
+theorem jacobiCn_pos {k : ℝ} (hk : k ^ 2 < 1) {u : ℝ}
+    (hu : u ∈ Ioo (-legendreK k) (legendreK k)) : 0 < jacobiCn k u := by
+  have h := (strictMono_jacobiAm k).mapsTo_Ioo (a := -legendreK k) (b := legendreK k)
+  rw [jacobiAm_neg, jacobiAm_legendreK hk] at h
+  exact (jacobiCn_def k u).symm ▸ cos_pos_of_mem_Ioo (h hu)
 
 /-- `sn` attains the value `1` exactly at the points `K + 4 n K`, `n ∈ ℤ`. -/
 theorem jacobiSn_eq_one_iff {k : ℝ} (hk : k ^ 2 < 1) {u : ℝ} :
