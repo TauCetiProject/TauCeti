@@ -33,7 +33,7 @@ complex variables for holomorphic convexity and the Stein property:
   the unit sphere around `p`, preventing that hull from being compact in `E \ {p}`.
 * In complex dimension one, the compact Riemann sphere `OnePoint ℂ` is not a Stein manifold
   (`TauCeti.not_isSteinManifold_onePoint_complex`), as a compact infinite complex manifold without
-  boundary (`TauCeti.not_isSteinManifold_of_compactSpace_of_infinite`).
+  boundary (`TauCeti.IsSteinManifold.finite_of_compactSpace`).
 
 ## Main declarations
 
@@ -228,8 +228,9 @@ theorem not_isSteinManifold_compl_singleton {E : Type*} [NormedAddCommGroup E] [
 /-! ### The Riemann sphere -/
 
 /-- The Riemann sphere `OnePoint ℂ` is not a Stein manifold. -/
-theorem not_isSteinManifold_onePoint_complex : ¬ IsSteinManifold 𝓘(ℂ) (OnePoint ℂ) := by
+theorem not_isSteinManifold_onePoint_complex : ¬ IsSteinManifold 𝓘(ℂ) (OnePoint ℂ) := fun _ ↦ by
   have : IsManifold 𝓘(ℂ) 1 (OnePoint ℂ) := .of_le (n := ω) (by simp)
-  exact not_isSteinManifold_of_compactSpace_of_infinite
+  have := IsSteinManifold.finite_of_compactSpace (M := OnePoint ℂ) 𝓘(ℂ)
+  exact _root_.not_finite (α := OnePoint ℂ)
 
 end TauCeti

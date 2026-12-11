@@ -12,7 +12,6 @@ import Mathlib.Analysis.Normed.Module.HahnBanach
 import Mathlib.Geometry.Manifold.MFDeriv.SpecificFunctions
 import Mathlib.Topology.Algebra.Module.FiniteDimension
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
-import TauCeti.Geometry.Manifold.MFDeriv.Prod
 import TauCeti.Topology.ContinuousMap.Separation
 
 /-!
@@ -45,8 +44,6 @@ The separation axiom also forces every Stein manifold to be Hausdorff.
   `IsCompact.mem_mholomorphicHull_iff` characterizing it on compact sets by suprema.
 * `TauCeti.mholomorphicHull_eq_holomorphicHull_univ`: on `ℂ` it is the planar holomorphic hull
   `TauCeti.holomorphicHull Set.univ`.
-* `TauCeti.mholomorphicHull_prod_subset`: the holomorphic hull on a product lies in the product of
-  the hulls of the two projections.
 * `TauCeti.exists_mdifferentiable_norm_lt_one_lt_of_notMem_mholomorphicHull`: a point outside
   the hull of `K` is separated from `K` by a global holomorphic function of modulus less than one
   on `K` and greater than one at the point.
@@ -58,15 +55,13 @@ The separation axiom also forces every Stein manifold to be Hausdorff.
 * `TauCeti.IsSteinManifold`: the class of Stein manifolds.
 * `TauCeti.IsSteinManifold.self`: a complex normed space with compact closed balls is Stein.
 * `TauCeti.IsSteinManifold.of_subsingleton`: a complex manifold of dimension zero is Stein.
-* `TauCeti.IsSteinManifold.prod`: the product of two Stein manifolds is Stein.
 * `TauCeti.IsSteinManifold.exists_fin_mdifferentiable_injective_mfderiv` and
   `TauCeti.isSteinManifold_iff_exists_fin_mdifferentiable_injective_mfderiv`: on a
   finite-dimensional model, injective differentials into the model space are equivalent to finite
   families of global holomorphic functions with jointly injective differential.
 * `TauCeti.IsSteinManifold.t2Space`: a Stein manifold is Hausdorff.
-* `TauCeti.IsSteinManifold.finite_of_compactSpace` and
-  `TauCeti.not_isSteinManifold_of_compactSpace_of_infinite`: a compact Stein manifold without
-  boundary is finite, so no compact infinite complex manifold without boundary is Stein.
+* `TauCeti.IsSteinManifold.finite_of_compactSpace`: a compact Stein manifold without boundary is
+  finite.
 
 ## References
 
@@ -166,21 +161,6 @@ theorem mholomorphicHull_eq_self_of_subsingleton [Subsingleton E] (K : Set M) :
       have hyx : y ≠ x := fun h ↦ hxK (h ▸ hy)
       simp [hyx]
   norm_num at this
-
-/-- On a product of complex manifolds, the holomorphic hull of `K ⊆ M × N` lies in the product of
-the holomorphic hulls of its two projections. -/
-theorem mholomorphicHull_prod_subset {E' H' N : Type*} [NormedAddCommGroup E'] [NormedSpace ℂ E']
-    [TopologicalSpace H'] {J : ModelWithCorners ℂ E' H'} [TopologicalSpace N] [ChartedSpace H' N]
-    (K : Set (M × N)) :
-    mholomorphicHull (I.prod J) K ⊆
-      mholomorphicHull I (Prod.fst '' K) ×ˢ mholomorphicHull J (Prod.snd '' K) :=
-  fun _ hp ↦
-    ⟨mem_mholomorphicHull_iff.2 fun _ hf _ hB ↦
-        norm_le_of_mem_mholomorphicHull hp (hf.comp mdifferentiable_fst) fun q hq ↦
-          hB q.1 (mem_image_of_mem _ hq),
-      mem_mholomorphicHull_iff.2 fun _ hg _ hB ↦
-        norm_le_of_mem_mholomorphicHull hp (hg.comp mdifferentiable_snd) fun q hq ↦
-          hB q.2 (mem_image_of_mem _ hq)⟩
 
 /-! ### Holomorphic separators -/
 
@@ -322,38 +302,6 @@ instance (priority := 100) of_subsingleton [Subsingleton E] : IsSteinManifold I 
     let : Subsingleton (TangentSpace I x) := inferInstanceAs (Subsingleton E)
     ⟨fun _ ↦ 0, mdifferentiable_const, injective_of_subsingleton _⟩
 
-/-- The product of two Stein manifolds is a Stein manifold. -/
-instance prod {E' H' N : Type*} [NormedAddCommGroup E'] [NormedSpace ℂ E'] [TopologicalSpace H']
-    {J : ModelWithCorners ℂ E' H'} [TopologicalSpace N] [ChartedSpace H' N]
-    [IsSteinManifold I M] [IsSteinManifold J N] :
-    IsSteinManifold (I.prod J) (M × N) where
-  isCompact_mholomorphicHull {K} hK :=
-    ((isCompact_mholomorphicHull (hK.image continuous_fst)).prod
-      (isCompact_mholomorphicHull (hK.image continuous_snd))).of_isClosed_subset
-      isClosed_mholomorphicHull (mholomorphicHull_prod_subset K)
-  exists_mdifferentiable_apply_ne {p q} hpq := by
-    rcases not_and_or.1 (Prod.ext_iff.not.1 hpq) with h₁ | h₂
-    · obtain ⟨f, hf, hne⟩ := exists_mdifferentiable_apply_ne (I := I) h₁
-      exact ⟨f ∘ Prod.fst, hf.comp mdifferentiable_fst, hne⟩
-    · obtain ⟨g, hg, hne⟩ := exists_mdifferentiable_apply_ne (I := J) h₂
-      exact ⟨g ∘ Prod.snd, hg.comp mdifferentiable_snd, hne⟩
-  exists_mdifferentiable_injective_mfderiv p := by
-    obtain ⟨F₁, hF₁, hF₁_inj⟩ := exists_mdifferentiable_injective_mfderiv (I := I) p.1
-    obtain ⟨F₂, hF₂, hF₂_inj⟩ := exists_mdifferentiable_injective_mfderiv (I := J) p.2
-    refine ⟨Prod.map F₁ F₂,
-      (hF₁.comp mdifferentiable_fst).prodMk_space (hF₂.comp mdifferentiable_snd), ?_⟩
-    rw [← injective_mvfderiv_iff] at hF₁_inj hF₂_inj ⊢
-    intro v w hvw
-    have hv := ((hF₁ p.1).comp p mdifferentiableAt_fst).mvfderiv_prodMk_apply
-      ((hF₂ p.2).comp p mdifferentiableAt_snd) v
-    have hw := ((hF₁ p.1).comp p mdifferentiableAt_fst).mvfderiv_prodMk_apply
-      ((hF₂ p.2).comp p mdifferentiableAt_snd) w
-    rw [mvfderiv_comp_fst_apply, mvfderiv_comp_snd_apply] at hv hw
-    have heq : (mvfderiv I F₁ p.1 v.1, mvfderiv J F₂ p.2 v.2) =
-        (mvfderiv I F₁ p.1 w.1, mvfderiv J F₂ p.2 w.2) :=
-      hv.symm.trans (hvw.trans hw)
-    exact Prod.ext (hF₁_inj (Prod.mk.inj heq).1) (hF₂_inj (Prod.mk.inj heq).2)
-
 /-- On a Stein manifold modelled on a finite-dimensional complex normed space, at every point
 finitely many global holomorphic functions have jointly injective differential. -/
 theorem exists_fin_mdifferentiable_injective_mfderiv [FiniteDimensional ℂ E] [IsSteinManifold I M]
@@ -450,11 +398,5 @@ theorem isSteinManifold_iff_exists_fin_mdifferentiable_injective_mfderiv [Finite
     IsSteinManifold.exists_fin_mdifferentiable_injective_mfderiv⟩,
     fun ⟨hconv, hsep, hdiff⟩ ↦
       IsSteinManifold.of_exists_fin_mdifferentiable_injective_mfderiv hconv hsep hdiff⟩
-
-/-- A compact infinite complex manifold without boundary is not a Stein manifold. -/
-theorem not_isSteinManifold_of_compactSpace_of_infinite [I.Boundaryless] [IsManifold I 1 M]
-    [CompactSpace M] [Infinite M] : ¬ IsSteinManifold I M := fun _ ↦ by
-  have := IsSteinManifold.finite_of_compactSpace (M := M) I
-  exact _root_.not_finite (α := M)
 
 end TauCeti
