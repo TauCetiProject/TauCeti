@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Chow.ClosedImmersion
-public import TauCeti.AlgebraicGeometry.Limits.Coproduct
+public import TauCeti.AlgebraicGeometry.Limits.Coproduct.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.Basic
 import TauCeti.Topology.LocallyFinite.Sigma
 import TauCeti.Topology.LocallyFinsupp.Comap
