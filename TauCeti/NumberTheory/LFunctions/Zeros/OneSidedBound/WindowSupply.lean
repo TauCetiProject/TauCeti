@@ -49,9 +49,7 @@ theorem eventually_exists_prime_log_mem_Icc_modEq_one (P : Parameters) {ε : ℝ
   have hx' : (1 : ℝ) ≤ x := by exact_mod_cast hx
   have hW : (1 : ℝ) ≤ (x : ℝ) ^ (ε / 6) := one_le_rpow hx' hε₆.le
   have hq₂ := (sq_le_window_pow hx hA' hs).trans (pow_le_pow_right₀ hW (le_max_left A B))
-  have : NeZero (P.q₂ s ^ 2) := by
-    rw [q₂_def]
-    exact ⟨pow_ne_zero _ (pow_ne_zero _ (Nat.mul_pos P.q₀_pos P.prime_d.pos).ne')⟩
+  have : NeZero (P.q₂ s ^ 2) := ⟨pow_ne_zero _ (P.q₂_pos s).ne'⟩
   obtain ⟨p, hp, hc, hpI⟩ := hwin (q := P.q₂ s ^ 2) (by simpa only [Nat.cast_pow] using hq₂)
     U ⟨hU.1, hU.2.trans (pow_le_pow_right₀ hW (le_max_right A B))⟩ 1
   exact ⟨p, hp, (ZMod.natCast_eq_natCast_iff p 1 _).mp (by simpa using hc), hpI⟩

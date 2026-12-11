@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.Gibbs.Existence
 import TauCeti.Algebra.Order.BigOperators.Sum.TotalVariation
+import TauCeti.MeasureTheory.Constructions.Cylinder.Events
 
 /-!
 # Dobrushin's uniqueness theorem
@@ -25,6 +26,8 @@ alphabet with `sup_i ∑_j c_{ij} < 1` has exactly one Gibbs probability measure
 
 ## Main results
 
+* `Specification.dobrushinCoeff_self`: the diagonal coefficient `c_{ii}` is zero for every
+  specification.
 * `Specification.siteOscillation_integral_kernel_singleton_le`: integrating against the
   single-site kernel at `i` moves oscillation from `i` to the other sites with weights `c_{ij}`.
 * `ofReal_abs_sub_le_tsum_siteOscillation` and
@@ -224,6 +227,26 @@ theorem dobrushinCoeff_le_one {κ : Finset I → X → Measure X}
 end Coefficient
 
 namespace Specification
+
+/-- The diagonal Dobrushin coefficient of any specification on a subshift is zero:
+the kernel at `i` depends only on the boundary off `i`. -/
+@[simp]
+theorem dobrushinCoeff_self {X : Subshift Γ I S} (γ : Specification X) (i : I) :
+    dobrushinCoeff (fun Λ ↦ ⇑(γ.kernel Λ)) i i = 0 := by
+  refine le_antisymm (dobrushinCoeff_le fun ω ω' h A hA ↦ ?_) bot_le
+  have hC : MeasurableSet {x : X | x.val i ∈ A} :=
+    hA.preimage ((measurable_pi_apply i).comp measurable_subtypeVal)
+  -- Name the event mass before rewriting the source σ-algebra of its measurability proof.
+  let F : X → ℝ≥0∞ := fun x ↦ γ.kernel {i} x {y | y.val i ∈ A}
+  have hm : Measurable[X.exterior ({i} : Finset I)] F :=
+    (γ.kernel {i}).measurable_coe hC
+  rw [Subshift.exterior_def, TauCeti.MeasureTheory.cylinderEvents_eq_comap_domRestrict,
+    MeasurableSpace.comap_comp] at hm
+  have heq := hm.factorsThrough (a := ω) (b := ω') (funext fun k ↦
+    h k (by simpa using k.property))
+  dsimp only [F] at heq
+  rw [heq]
+  simp
 
 section SingleSite
 

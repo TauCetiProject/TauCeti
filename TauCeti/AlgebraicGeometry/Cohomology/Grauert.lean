@@ -8,9 +8,6 @@ module
 public import TauCeti.Algebra.Homology.ModuleCat.Grauert
 public import TauCeti.AlgebraicGeometry.Cohomology.Cech.FiniteProjective
 public import TauCeti.AlgebraicGeometry.Cohomology.FlatBaseChange
-import Mathlib.Algebra.Homology.Embedding.ExtendHomotopy
-import TauCeti.Algebra.Homology.HomologicalComplex.QuasiIso
-import TauCeti.CategoryTheory.Limits.Shapes.Kernels
 
 /-!
 # Grauert's theorem
@@ -273,40 +270,13 @@ private lemma isIso_kernelComparison_cech_of_isLocallyConstant
       (ModuleCat.extendScalars (algebraMap R R'))) := by
   obtain ⟨K, ψ, hK, -, hP, hψ, hψ', hPY⟩ :=
     exists_finite_projective_complex_cohomology_pullback U M hU hcover hM hfin
-  let F := ModuleCat.extendScalars (algebraMap R R')
   have hP₀ := isLocallyConstant_finrank_homology_extendScalars M K hPY h
   have := (hP 0).1
   have := (hP 1).1
   have := (hP 1).2
   have := HomologicalComplex.isIso_kernelComparison_d_zero_one_of_isLocallyConstant (S := R') K hP₀
   have := hψ' R' (algebraMap R R')
-  have := CochainComplex.isIso_kernelComparison_d_zero_one_of_quasiIsoAt_zero F ψ
-  let P := (sectionsBasePresheafFunctor R).obj M
-  let C := (cechComplexFunctor U).obj P
-  let C' := C.extend embeddingUpNat
-  let E := strictMonoCechComplexHomotopyEquiv U P
-  let θ : orderedCechComplex R U M ⟶ C' := HomologicalComplex.extendMap E.inv embeddingUpNat
-  have hθ : HomologicalComplex.homotopyEquivalences (ModuleCat R) (.up ℤ) θ :=
-    (HomologicalComplex.homotopyEquivalences_extendMap_iff E.inv embeddingUpNat).2
-      ⟨E.symm, rfl⟩
-  have : QuasiIso θ := homotopyEquivalences_le_quasiIso _ _ _ hθ
-  have : QuasiIso ((F.mapHomologicalComplex (.up ℤ)).map θ) :=
-    homotopyEquivalences_le_quasiIso _ _ _
-      (F.homotopyEquivalences_mapHomologicalComplex_map θ hθ)
-  have := CochainComplex.isIso_kernelComparison_d_zero_one_of_quasiIsoAt_zero F θ
-  let e₀ := C.extendXIso embeddingUpNat (embeddingUpNat_f 0)
-  let e₁ := C.extendXIso embeddingUpNat (embeddingUpNat_f 1)
-  have he : C'.d 0 1 ≫ e₁.hom = e₀.hom ≫ C.d 0 1 := by
-    have hd : C'.d 0 1 = e₀.hom ≫ C.d 0 1 ≫ e₁.inv :=
-      HomologicalComplex.extend_d_eq C _ (embeddingUpNat_f 0) (embeddingUpNat_f 1)
-    rw [hd, Category.assoc, Category.assoc, e₁.inv_hom_id, Category.comp_id]
-  have he' : F.map (C'.d 0 1) ≫ (F.mapIso e₁).hom = (F.mapIso e₀).hom ≫ F.map (C.d 0 1) := by
-    simpa only [Functor.mapIso_hom, ← F.map_comp] using F.congr_map he
-  have : IsIso (kernel.map _ _ _ _ he) := (kernel.mapIso _ _ e₀ e₁ he).isIso_hom
-  have : IsIso (kernel.map _ _ _ _ he') :=
-    (kernel.mapIso _ _ (F.mapIso e₀) (F.mapIso e₁) he').isIso_hom
-  -- Return from the extended complex to its original degree-zero differential.
-  exact isIso_kernelComparison_of_isIso_kernel_map F (C'.d 0 1) (C.d 0 1) e₀.hom e₁.hom he
+  exact isIso_kernelComparison_cech_of_isIso_kernelComparison_ordered U M K ψ
 
 /-- **Grauert's theorem in degree zero, with the canonical map.** Let `X` be quasi-compact
 with affine diagonal over a reduced Noetherian ring `R`. For a quasi-coherent sheaf with

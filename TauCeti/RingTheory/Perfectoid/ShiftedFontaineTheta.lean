@@ -52,6 +52,8 @@ Breuil–Kisin charts and Kisin modules.
   `θ_0 = θ`, `θ_1(x) = θ(φ⁻¹ x)`, `θ_{n+1}(x) = θ_n(φ⁻¹ x)`, `θ_{n+1}(φ x) = θ_n(x)`,
   `θ_{n+m}(φᵐ x) = θ_n(x)`, and `θ_n(φⁿ x) = θ(x)`.
 * `TauCeti.WittVector.fontaineThetaShifted_teichmuller`: `θ_n([a]) = (φ⁻ⁿ(a))♯`.
+* `TauCeti.WittVector.fontaineTheta_iterate_frobeniusEquiv_teichmuller`:
+  `θ(φʲ([a])) = (a♯) ^ (p ^ j)`.
 * `TauCeti.WittVector.surjective_fontaineThetaShifted_iff`:
   `θ_n` is surjective if and only if `θ` is surjective.
 * `TauCeti.WittVector.mk_fontaineThetaShifted_eq_coeff`:
@@ -171,6 +173,12 @@ theorem fontaineThetaShifted_teichmuller (n : ℕ) (a : A♭) :
   | succ n ih =>
     rw [fontaineThetaShifted_succ_apply, frobeniusEquiv_symm_teichmuller, ih, pow_succ,
       RingAut.mul_apply]
+
+/-- `θ ∘ φʲ` sends a Teichmüller lift `[a]` to `(a♯) ^ (p ^ j)`. -/
+theorem fontaineTheta_iterate_frobeniusEquiv_teichmuller (j : ℕ) (a : A♭) :
+    fontaineTheta A p ((frobeniusEquiv p A♭)^[j] (teichmuller p a)) = a.untilt ^ p ^ j := by
+  rw [_root_.WittVector.frobeniusEquiv_apply, iterate_frobenius_teichmuller, map_pow,
+    fontaineTheta_teichmuller]
 
 /-- `θ_n` is surjective if and only if `θ` is surjective. -/
 theorem surjective_fontaineThetaShifted_iff (n : ℕ) :

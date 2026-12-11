@@ -139,6 +139,14 @@ theorem mem_crossings (x y : WallComplement W) (i : ι) (t : ℝ) :
     (i, t) ∈ crossings x y ↔
       t ∈ Icc (0 : ℝ) 1 ∧ AffineMap.lineMap x.val y.val t ∈ W i := Iff.rfl
 
+/-- A segment with both endpoints in a convex set disjoint from a wall does not cross it. -/
+theorem notMem_crossings_of_disjoint {x y : WallComplement W} {i : ι} {t : ℝ}
+    {U : Set V} (hU : Convex ℝ U) (hx : x.val ∈ U) (hy : y.val ∈ U)
+    (hi : Disjoint U (W i)) : (i, t) ∉ crossings x y := by
+  intro ht
+  obtain ⟨htI, htW⟩ := (mem_crossings x y i t).mp ht
+  exact disjoint_left.mp hi (hU.lineMap_mem hx hy htI) htW
+
 /-- A segment between off-wall vertices crosses walls only at strictly interior parameters. -/
 theorem mem_Ioo_of_mem_crossings {x y : WallComplement W} {i : ι} {t : ℝ}
     (h : (i, t) ∈ crossings x y) : t ∈ Ioo (0 : ℝ) 1 := by
@@ -315,15 +323,39 @@ theorem apply_eq_of_crossings_eq_empty {Y : Type*} {F : V → Y}
     simp [he] at hr
   simpa using hf.apply_eq_of_preconnectedSpace 0 1
 
+variable {κ : Type*} {W' : κ → Set V} in
+/-- Keep the same points and segments when every target wall point lies on a source wall
+whose direction contains the target direction, and target singular points are
+already singular for the source family. -/
+-- Keep the ambient endpoint values reducible for restriction and path realization.
+abbrev coarsenPrefunctor (hsingular : singularSupport W ⊆ singularSupport W')
+    (hcover : ∀ j x, x ∈ W j → ∃ a, x ∈ W' a ∧
+      (affineSpan ℝ (W j)).direction ≤ (affineSpan ℝ (W' a)).direction) :
+    WallComplement W' ⥤q WallComplement W where
+  obj x := ⟨x.val, fun j hx => by
+    obtain ⟨a, ha, _⟩ := hcover j x.val hx
+    exact x.notMem a ha⟩
+  map e := ⟨{
+    transverse := by
+      rintro j ⟨t, ht, hj⟩
+      obtain ⟨a, ha, hdir⟩ := hcover j _ hj
+      exact fun hv => e.down.transverse a ⟨t, ht, ha⟩ (hdir hv)
+    regular := fun t ht hs => e.down.regular t ht (hsingular hs) }⟩
+
+/-- Coarsening leaves every vertex at the same ambient point. -/
+@[simp]
+theorem coarsenPrefunctor_obj_val {κ : Type*} {W' : κ → Set V}
+    (hsingular : singularSupport W ⊆ singularSupport W')
+    (hcover : ∀ j x, x ∈ W j → ∃ a, x ∈ W' a ∧
+      (affineSpan ℝ (W j)).direction ≤ (affineSpan ℝ (W' a)).direction)
+    (x : WallComplement W') : ((coarsenPrefunctor hsingular hcover).obj x).val = x.val := (rfl)
+
 /-- Forget walls along an index map, keeping the same vertices and affine segments.
 Mathlib's `Prefunctor.mapPath` extends this operation to polygonal paths. -/
 -- Objects must compute when comparing the same path in nested wall families.
 abbrev restrictPrefunctor {κ : Type*} (W : ι → Set V) (f : κ → ι) :
-    WallComplement W ⥤q WallComplement (W ∘ f) where
-  obj x := ⟨x.val, fun j => x.notMem (f j)⟩
-  map e := ⟨{
-    transverse j hj := e.down.transverse (f j) hj
-    regular t ht := fun hs => e.down.regular t ht (singularSupport_comp_subset W f hs) }⟩
+    WallComplement W ⥤q WallComplement (W ∘ f) :=
+  coarsenPrefunctor (singularSupport_comp_subset W f) (fun j _ hx => ⟨f j, hx, le_rfl⟩)
 
 /-- Forgetting walls leaves every vertex at the same ambient point. -/
 @[simp]
@@ -349,6 +381,13 @@ theorem vertices_restrictPrefunctor {κ : Type*} (W : ι → Set V) (f : κ → 
 instance : Quiver.HasInvolutiveReverse (WallComplement W) where
   reverse' e := ⟨e.down.symm⟩
   inv' _ := Subsingleton.elim _ _
+
+instance {κ : Type*} {W' : κ → Set V}
+    (hsingular : singularSupport W ⊆ singularSupport W')
+    (hcover : ∀ j x, x ∈ W j → ∃ a, x ∈ W' a ∧
+      (affineSpan ℝ (W j)).direction ≤ (affineSpan ℝ (W' a)).direction) :
+    (coarsenPrefunctor hsingular hcover).MapReverse where
+  map_reverse' _ := Subsingleton.elim _ _
 
 end WallComplement
 
@@ -382,15 +421,26 @@ theorem toContinuousPath_nil :
 theorem toContinuousPath_cons (p : AdmissiblePLPath x y) (e : y ⟶ z) :
     toContinuousPath (p.cons e) = (toContinuousPath p).trans (Path.segment y.val z.val) := (rfl)
 
+variable {κ : Type*} {W' : κ → Set V} in
+/-- Coarsening preserves the continuous realization of a path. -/
+theorem toContinuousPath_coarsenPrefunctor
+    (hsingular : singularSupport W' ⊆ singularSupport W)
+    (hcover : ∀ j x, x ∈ W' j → ∃ a, x ∈ W a ∧
+      (affineSpan ℝ (W' j)).direction ≤ (affineSpan ℝ (W a)).direction)
+    (p : AdmissiblePLPath x y) :
+    toContinuousPath ((WallComplement.coarsenPrefunctor hsingular hcover).mapPath p) =
+      toContinuousPath p := by
+  induction p with
+  | nil => rfl
+  | cons p e ih => simp only [Prefunctor.mapPath_cons, toContinuousPath_cons, ih]
+
 /-- Forgetting walls preserves the continuous realization of a path. -/
 @[simp]
 theorem toContinuousPath_restrictPrefunctor {κ : Type*} (f : κ → ι)
     (p : AdmissiblePLPath x y) :
     toContinuousPath ((WallComplement.restrictPrefunctor W f).mapPath p) =
-      toContinuousPath p := by
-  induction p with
-  | nil => rfl
-  | cons p e ih => simp only [Prefunctor.mapPath_cons, toContinuousPath_cons, ih]
+      toContinuousPath p :=
+  toContinuousPath_coarsenPrefunctor _ _ p
 
 /-- Realizing concatenation agrees with continuous path concatenation up to
 the usual homotopies of reparametrization. -/

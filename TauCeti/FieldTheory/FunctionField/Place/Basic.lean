@@ -470,9 +470,8 @@ theorem exists_isUniformizer : ∃ t : F, P.valuation.IsUniformizer t :=
 
 /-- A uniformizer of a place is irreducible in its valuation ring. -/
 theorem irreducible_of_isUniformizer {t : P.integers}
-    (ht : P.valuation.IsUniformizer (t : F)) : Irreducible t := by
-  rw [IsDiscreteValuationRing.irreducible_iff_uniformizer]
-  exact ht.is_generator
+    (ht : P.valuation.IsUniformizer (t : F)) : Irreducible t :=
+  (P.valuation.irreducible_iff_isUniformizer t).2 ht
 
 theorem isUnit_iff_valuation_eq_one {x : P.integers} : IsUnit x ↔ P.valuation (x : F) = 1 :=
   Valuation.Integers.isUnit_iff_valuation_eq_one (Valuation.valuationSubring.integers P.valuation)
