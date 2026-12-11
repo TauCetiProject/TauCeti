@@ -89,9 +89,8 @@ theorem map_universalHomogeneous_embed (A : SymmetrizableDatum I) :
   · funext i j h p q
     rw [map_s, universalHomogeneous_s, homogeneousPart_s]
     by_cases hw : A.symmetrizer i * (p : ℕ) + A.symmetrizer j * (q : ℕ) =
-        A.symmetrizer i * edgeDegree A i j
-    · simp [hw, mul_comm (p : ℕ), mul_comm (q : ℕ), universalFiltered_s]
-    · simp [hw, mul_comm (p : ℕ), mul_comm (q : ℕ)]
+        A.symmetrizer i * edgeDegree A i j <;>
+      simp [hw, mul_comm (p : ℕ), mul_comm (q : ℕ), universalFiltered_s]
 
 variable (P : Parameters A k)
 
@@ -128,25 +127,30 @@ theorem map_universalHomogeneous_homogeneousSpecialization :
   · funext i j h p q
     rw [map_s, universalHomogeneous_s, homogeneousPart_s]
     by_cases hw : A.symmetrizer i * (p : ℕ) + A.symmetrizer j * (q : ℕ) =
-        A.symmetrizer i * edgeDegree A i j
-    · simp [hw, mul_comm (p : ℕ), mul_comm (q : ℕ)]
-    · simp [hw, mul_comm (p : ℕ), mul_comm (q : ℕ)]
+        A.symmetrizer i * edgeDegree A i j <;>
+      simp [hw, mul_comm (p : ℕ), mul_comm (q : ℕ)]
+
+/-- Specializing the universal homogeneous family at a homogeneous family recovers it. -/
+theorem map_universalHomogeneous_homogeneousSpecialization_of_isHomogeneous
+    (hP : P.IsHomogeneous) :
+    (universalHomogeneous A).map P.homogeneousSpecialization = P := by
+  rw [map_universalHomogeneous_homogeneousSpecialization,
+    (homogeneousPart_eq_self_iff P).mpr hP]
 
 /-- For a homogeneous family, specialization factors through homogeneous reduction. -/
 theorem homogeneousSpecialization_comp_project (hP : P.IsHomogeneous) :
     P.homogeneousSpecialization.comp (HomogeneousCoefficients.project A) =
       P.filteredSpecialization :=
   ((filteredSpecialization_eq_iff P hP.isFiltered _).mpr (by
-    rw [← map_map, ← universalHomogeneous, map_universalHomogeneous_homogeneousSpecialization,
-      (homogeneousPart_eq_self_iff P).mpr hP])).symm
+    rw [← map_map, ← universalHomogeneous,
+      map_universalHomogeneous_homogeneousSpecialization_of_isHomogeneous P hP])).symm
 
 /-- Homogeneous specialization is characterized by the homogeneous parameter family it produces. -/
 theorem homogeneousSpecialization_eq_iff (hP : P.IsHomogeneous)
     (f : HomogeneousCoefficients A →+* k) :
     P.homogeneousSpecialization = f ↔ (universalHomogeneous A).map f = P := by
   refine ⟨fun h => ?_, fun h => ?_⟩
-  · rw [← h, map_universalHomogeneous_homogeneousSpecialization,
-      (homogeneousPart_eq_self_iff P).mpr hP]
+  · rw [← h, map_universalHomogeneous_homogeneousSpecialization_of_isHomogeneous P hP]
   · apply (RingHom.cancel_right (HomogeneousCoefficients.project_surjective A)).mp
     rw [homogeneousSpecialization_comp_project P hP]
     apply (filteredSpecialization_eq_iff P hP.isFiltered _).mpr
@@ -187,15 +191,14 @@ theorem homogeneousSpecialization_universalHomogeneous (A : SymmetrizableDatum I
 @[simp]
 theorem map_Q_universalHomogeneous (hP : P.IsHomogeneous) (i j : I) :
     MvPolynomial.map P.homogeneousSpecialization ((universalHomogeneous A).Q i j) = P.Q i j := by
-  rw [← Q_map, map_universalHomogeneous_homogeneousSpecialization,
-    (homogeneousPart_eq_self_iff P).mpr hP]
+  rw [← Q_map, map_universalHomogeneous_homogeneousSpecialization_of_isHomogeneous P hP]
 
 /-- The braid defect polynomials specialize along the universal homogeneous family. -/
 @[simp]
 theorem map_braidPolynomial_universalHomogeneous (hP : P.IsHomogeneous) (i j : I) :
     MvPolynomial.map P.homogeneousSpecialization ((universalHomogeneous A).braidPolynomial i j) =
       P.braidPolynomial i j := by
-  rw [← braidPolynomial_map, map_universalHomogeneous_homogeneousSpecialization,
-    (homogeneousPart_eq_self_iff P).mpr hP]
+  rw [← braidPolynomial_map,
+    map_universalHomogeneous_homogeneousSpecialization_of_isHomogeneous P hP]
 
 end TauCeti.KLR.Parameters

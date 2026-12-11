@@ -53,11 +53,11 @@ spanned by those variables. -/
 @[to_additive (dont_translate := R)
 /-- The kernel of coefficientwise discarding of the variables outside the range of `f` is
 spanned by those variables. -/]
-theorem ker_mapRingHom_killCompl [CommMonoid M] (hf : Function.Injective f) :
+theorem ker_mapRingHom_killCompl [Monoid M] (hf : Function.Injective f) :
     RingHom.ker (mapRingHom M (killCompl (R := R) hf : MvPolynomial σ R →+* MvPolynomial τ R)) =
       Ideal.span ((fun a => single 1 (X a)) '' (Set.range f)ᶜ) := by
   rw [ker_mapRingHom, ← AlgHom.ker_coe, ker_killCompl, Ideal.map_span,
     Set.image_image]
-  rfl
+  simp only [coe_algebraMap, Algebra.algebraMap_self, Function.comp_def, RingHom.id_apply]
 
 end MonoidAlgebra
