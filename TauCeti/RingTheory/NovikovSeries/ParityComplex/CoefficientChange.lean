@@ -6,10 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.NovikovSeries.CoefficientChange
-public import TauCeti.RingTheory.NovikovSeries.ParityComplex.Torsion
+public import TauCeti.RingTheory.NovikovSeries.ParityComplex.SignRefined
 
 /-!
-# The parity torsion under a change of coefficients
+# The parity torsions under a change of coefficients
 
 Let `D` be an index-graded matrix of Novikov series on the deck group `H`, for an even index
 character `ψ : H →+ ℤ` and a deck transformation `g` whose index divides every index, with
@@ -55,6 +55,19 @@ the zero components of the integral and of the rational parity torsion correspon
 the parity torsion may be read in the whole rational total quotient, with its mixed zero and
 nonzero components.
 
+The torsion whose product with the zeta function of the closed orbits is unchanged at the death
+and birth of a pair of generators is the sign-refined parity torsion
+(`TauCeti.NovikovSeries.signRefinedParityComplexTorsion`), which differs from the parity torsion by
+a sign in each field component. It is natural in the same way
+(`TauCeti.NovikovSeries.map_signRefinedParityComplexTorsion_of_parityMatrix_eq`), so every
+statement above holds for it as well: a compatible map sends the sign-refined parity torsion of `D`,
+and its class, to those of `P_ρ D`
+(`TauCeti.NovikovSeries.map_signRefinedParityComplexTorsion_map_mapRingHom`,
+`TauCeti.NovikovSeries.map_signRefinedParityComplexTorsionClass_map_mapRingHom`), and in the total
+rings of fractions the rational sign-refined parity torsion vanishes, is a unit, or lies in a prime
+exactly when the integral one does, or lies in its preimage. The rational value of `τ'` is
+therefore the image of the integral one, signs included, in every field component.
+
 ## Main results
 
 * `TauCeti.NovikovSeries.map_parityComplexTorsion_map_mapRingHom`,
@@ -67,6 +80,14 @@ nonzero components.
   fractions, for an injective change of coefficients into a domain, the parity torsion with changed
   coefficients vanishes, is a unit, or lies in a prime exactly when the original one does, or lies
   in its preimage.
+* `TauCeti.NovikovSeries.map_signRefinedParityComplexTorsion_map_mapRingHom`,
+  `TauCeti.NovikovSeries.map_signRefinedParityComplexTorsionClass_map_mapRingHom`,
+  `TauCeti.NovikovSeries.map_mapRingHom_signRefinedParityComplexTorsion`: the same for the
+  sign-refined parity torsion and its class.
+* `TauCeti.NovikovSeries.signRefinedParityComplexTorsion_map_mapRingHom_eq_zero_iff`,
+  `TauCeti.NovikovSeries.isUnit_signRefinedParityComplexTorsion_map_mapRingHom_iff`,
+  `TauCeti.NovikovSeries.signRefinedParityComplexTorsion_map_mapRingHom_mem_iff`: vanishing, units
+  and component compatibility for the sign-refined parity torsion.
 
 ## References
 
@@ -192,6 +213,103 @@ theorem parityComplexTorsion_map_mapRingHom_mem_iff (m' : PrimeSpectrum Q') :
     map_mapRingHom_parityComplexTorsion ψ hg hψ hD hDD hρ]
 
 end FractionRing
+
+/-! ### The sign-refined parity torsion -/
+
+section SignRefined
+
+/-- **The sign-refined parity torsion under a change of coefficients.** A ring homomorphism
+`φ : Q →+* Q'` between reduced Artinian algebras over `Nov(R, K, N|K)` and `Nov(S, K, N|K)`,
+compatible with applying `ρ` to the coefficients, sends the sign-refined parity torsion of `D` to
+the sign-refined parity torsion of `D` with `ρ` applied to its coefficients. -/
+theorem map_signRefinedParityComplexTorsion_map_mapRingHom (φ : Q →+* Q')
+    (hφ : φ.comp (algebraMap (NovikovSeries R ψ.ker (N.comp ψ.ker.subtype)) Q) =
+      (algebraMap (NovikovSeries S ψ.ker (N.comp ψ.ker.subtype)) Q').comp
+        (mapRingHom ρ (AddMonoidHom.id ψ.ker) exists_period_rescale_id)) :
+    φ (signRefinedParityComplexTorsion ψ g deg D hg hψ hD hDD Q) =
+      signRefinedParityComplexTorsion ψ g deg (D.map (mapRingHom ρ (AddMonoidHom.id H)
+        exists_period_rescale_id)) hg hψ hD' hDD' Q' :=
+  map_signRefinedParityComplexTorsion_of_parityMatrix_eq ψ hg hψ hD hDD _
+    (parityMatrix_map_mapRingHom ψ g deg D ρ) φ hφ
+
+/-- **The sign-refined parity torsion class under a change of coefficients.** A ring homomorphism
+`φ : Q →+* Q'` between reduced Artinian algebras over `Nov(R, K, N|K)` and `Nov(S, K, N|K)`,
+compatible with applying `ρ` to the coefficients, sends the sign-refined parity torsion class of
+`D` to the sign-refined parity torsion class of `D` with `ρ` applied to its coefficients. -/
+theorem map_signRefinedParityComplexTorsionClass_map_mapRingHom (φ : Q →+* Q')
+    (hφ : φ.comp (algebraMap (NovikovSeries R ψ.ker (N.comp ψ.ker.subtype)) Q) =
+      (algebraMap (NovikovSeries S ψ.ker (N.comp ψ.ker.subtype)) Q').comp
+        (mapRingHom ρ (AddMonoidHom.id ψ.ker) exists_period_rescale_id)) :
+    TauCeti.TorsionClass.map φ (units_map_deckUnitsHom_of_comp_mapRingHom hφ)
+        (signRefinedParityComplexTorsionClass ψ g deg D hg hψ hD hDD Q) =
+      signRefinedParityComplexTorsionClass ψ g deg (D.map (mapRingHom ρ (AddMonoidHom.id H)
+        exists_period_rescale_id)) hg hψ hD' hDD' Q' := by
+  rw [signRefinedParityComplexTorsionClass_def, signRefinedParityComplexTorsionClass_def,
+    TauCeti.TorsionClass.map_mk, map_signRefinedParityComplexTorsion_map_mapRingHom ψ ρ hg hψ hD hDD
+      φ hφ]
+
+section FractionRing
+
+/-! ### The total rings of fractions -/
+
+variable [IsDomain S] [AddGroup.FG H] {ρ} (hρ : Function.Injective ρ)
+  [IsFractionRing (NovikovSeries R ψ.ker (N.comp ψ.ker.subtype)) Q]
+  [IsFractionRing (NovikovSeries S ψ.ker (N.comp ψ.ker.subtype)) Q']
+
+/-- **From integral to rational sign-refined parity torsion.** For an injective change of
+coefficients `ρ` into a domain, such as `ℤ →+* ℚ`, the map of total rings of fractions induced by
+changing coefficients sends the sign-refined parity torsion of `D` to the sign-refined parity
+torsion of `D` with `ρ` applied to its coefficients. -/
+theorem map_mapRingHom_signRefinedParityComplexTorsion :
+    (IsLocalization.map Q' (mapRingHom (N := N.comp ψ.ker.subtype) (N' := N.comp ψ.ker.subtype) ρ
+        (AddMonoidHom.id ψ.ker) exists_period_rescale_id)
+        (nonZeroDivisors_le_comap_mapRingHom hρ) : Q →+* Q')
+        (signRefinedParityComplexTorsion ψ g deg D hg hψ hD hDD Q) =
+      signRefinedParityComplexTorsion ψ g deg (D.map (mapRingHom ρ (AddMonoidHom.id H)
+        exists_period_rescale_id)) hg hψ hD' hDD' Q' :=
+  map_signRefinedParityComplexTorsion_map_mapRingHom ψ ρ hg hψ hD hDD _
+    (IsLocalization.map_comp _)
+
+include hρ in
+/-- For an injective change of coefficients `ρ` into a domain, such as `ℤ →+* ℚ`, the sign-refined
+parity torsion with changed coefficients, in the total ring of fractions, vanishes exactly when the
+original sign-refined parity torsion does. -/
+theorem signRefinedParityComplexTorsion_map_mapRingHom_eq_zero_iff :
+    signRefinedParityComplexTorsion ψ g deg (D.map (mapRingHom ρ (AddMonoidHom.id H)
+        exists_period_rescale_id)) hg hψ hD' hDD' Q' = 0 ↔
+      signRefinedParityComplexTorsion ψ g deg D hg hψ hD hDD Q = 0 := by
+  rw [← map_mapRingHom_signRefinedParityComplexTorsion ψ hg hψ hD hDD hρ (Q := Q),
+    map_eq_zero_iff _ (map_mapRingHom_injective Q Q' hρ)]
+
+include hρ in
+/-- For an injective change of coefficients `ρ` into a domain, such as `ℤ →+* ℚ`, the sign-refined
+parity torsion with changed coefficients, in the total ring of fractions, is a unit exactly when the
+original sign-refined parity torsion is. -/
+theorem isUnit_signRefinedParityComplexTorsion_map_mapRingHom_iff :
+    IsUnit (signRefinedParityComplexTorsion ψ g deg (D.map (mapRingHom ρ (AddMonoidHom.id H)
+        exists_period_rescale_id)) hg hψ hD' hDD' Q') ↔
+      IsUnit (signRefinedParityComplexTorsion ψ g deg D hg hψ hD hDD Q) := by
+  rw [← map_mapRingHom_signRefinedParityComplexTorsion ψ hg hψ hD hDD hρ (Q := Q)]
+  exact isUnit_map_mapRingHom_iff Q Q' hρ
+
+/-- **Component compatibility.** For an injective change of coefficients `ρ` into a domain, such
+as `ℤ →+* ℚ`, the sign-refined parity torsion with changed coefficients lies in a prime `m'` of the
+total ring of fractions of `Nov(S, K, N|K)` exactly when the original sign-refined parity torsion
+lies in the preimage of `m'`: its component in the field of `m'` vanishes exactly when the
+component of the original one in the field of the preimage does. -/
+theorem signRefinedParityComplexTorsion_map_mapRingHom_mem_iff (m' : PrimeSpectrum Q') :
+    signRefinedParityComplexTorsion ψ g deg (D.map (mapRingHom ρ (AddMonoidHom.id H)
+        exists_period_rescale_id)) hg hψ hD' hDD' Q' ∈ m'.asIdeal ↔
+      signRefinedParityComplexTorsion ψ g deg D hg hψ hD hDD Q ∈
+        (PrimeSpectrum.comap (IsLocalization.map Q' (mapRingHom (N := N.comp ψ.ker.subtype)
+          (N' := N.comp ψ.ker.subtype) ρ (AddMonoidHom.id ψ.ker) exists_period_rescale_id)
+          (nonZeroDivisors_le_comap_mapRingHom hρ) : Q →+* Q') m').asIdeal := by
+  rw [PrimeSpectrum.comap_asIdeal, Ideal.mem_comap,
+    map_mapRingHom_signRefinedParityComplexTorsion ψ hg hψ hD hDD hρ]
+
+end FractionRing
+
+end SignRefined
 
 end ParityComplex
 
