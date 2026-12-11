@@ -27,6 +27,8 @@ Weber's equation and its oscillatory form.
   `exp (±π i / 3) = 1/2 ± (√3/2) i`;
 * `Complex.exp_pi_mul_I_div_six`, `Complex.exp_neg_pi_mul_I_div_six`:
   `exp (±π i / 6) = √3/2 ± i/2`;
+* `Complex.exp_pi_mul_I_div_six_eq_I_mul_exp_neg_pi_mul_I_div_three`:
+  `exp (π i / 6) = i exp (-π i / 3)`;
 * `Complex.neg_exp_two_pi_mul_I_div_three`, `Complex.neg_exp_neg_two_pi_mul_I_div_three`:
   `-exp (±2 π i / 3) = exp (∓π i / 3)`;
 * `Complex.exp_two_pi_mul_I_div_three_pow_three`,
@@ -102,6 +104,12 @@ theorem exp_neg_pi_mul_I_div_six : cexp (-(π * I / 6)) = √3 / 2 - 1 / 2 * I :
   have h := exp_ofReal_mul_I (-(π / 6))
   rw [Real.cos_neg, Real.sin_neg, Real.cos_pi_div_six, Real.sin_pi_div_six] at h
   convert h using 2 <;> push_cast <;> ring
+
+/-- `e^{πi/6} = i e^{−πi/3}`. -/
+theorem exp_pi_mul_I_div_six_eq_I_mul_exp_neg_pi_mul_I_div_three :
+    cexp (π * I / 6) = I * cexp (-(π * I / 3)) := by
+  rw [exp_pi_mul_I_div_six, exp_neg_pi_mul_I_div_three]
+  linear_combination ((√3 : ℂ) / 2) * I_sq
 
 /-- `−e^{2πi/3} = e^{−πi/3}`. -/
 theorem neg_exp_two_pi_mul_I_div_three : -cexp (2 * π * I / 3) = cexp (-(π * I / 3)) := by

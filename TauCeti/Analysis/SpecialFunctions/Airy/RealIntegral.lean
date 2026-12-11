@@ -9,7 +9,6 @@ public import TauCeti.Analysis.SpecialFunctions.Airy.Real
 public import Mathlib.Topology.UniformSpace.LocallyUniformConvergence
 import Mathlib.Analysis.Complex.HasPrimitives
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
-import TauCeti.Analysis.Complex.Sqrt
 import TauCeti.Analysis.SpecialFunctions.Airy.RayIntegral
 
 /-!
@@ -67,11 +66,6 @@ namespace TauCeti
 
 /-! ### The rotation onto the ray `arg t = π/6` -/
 
-/-- `e^{πi/6} = i e^{−πi/3}`. -/
-private theorem exp_pi_mul_I_div_six_eq : cexp (π * I / 6) = I * cexp (-(π * I / 3)) := by
-  rw [exp_pi_mul_I_div_six, exp_neg_pi_mul_I_div_three]
-  linear_combination ((√3 : ℂ) / 2) * I_sq
-
 /-- The integral of `exp(i(t³/3 + x t))` over `[0, R]` is the integral along the segment
 `[0, R e^{πi/6}]` minus the integral along the arc `|t| = R`, `0 ≤ arg t ≤ π/6`, since the
 integrand is entire. -/
@@ -125,7 +119,7 @@ private theorem ray_integrand_eq (x r : ℝ) :
       I * (cexp (-(π * I / 3)) * cexp (((r : ℂ) * cexp (-(π * I / 3))) ^ 3 / 3 -
         x * ((r : ℂ) * cexp (-(π * I / 3))))) := by
   have hc := exp_neg_pi_mul_I_div_three_pow_three
-  rw [exp_pi_mul_I_div_six_eq]
+  rw [exp_pi_mul_I_div_six_eq_I_mul_exp_neg_pi_mul_I_div_three]
   have he : I * (((r : ℂ) * (I * cexp (-(π * I / 3)))) ^ 3 / 3 +
       x * ((r : ℂ) * (I * cexp (-(π * I / 3))))) =
       ((r : ℂ) * cexp (-(π * I / 3))) ^ 3 / 3 - x * ((r : ℂ) * cexp (-(π * I / 3))) := by
@@ -165,22 +159,6 @@ private theorem norm_arc_integrand (x R y : ℝ) :
     exp_ofReal_mul_I_re, exp_ofReal_mul_I_im, zero_mul, one_mul, add_re, div_ofNat_re]
   ring
 
-/-- `∫₀^b e^{−ay} dy ≤ 1/a` for `a > 0`. -/
-private theorem integral_exp_neg_mul_le {a : ℝ} (ha : 0 < a) (b : ℝ) :
-    ∫ y in (0 : ℝ)..b, Real.exp (-(a * y)) ≤ 1 / a := by
-  have hd (y : ℝ) (_ : y ∈ uIcc 0 b) :
-      HasDerivAt (fun y => -Real.exp (-(a * y)) / a) (Real.exp (-(a * y))) y := by
-    have h1 : HasDerivAt (fun y : ℝ => -(a * y)) (-(a * 1)) y :=
-      ((hasDerivAt_id' y).const_mul a).neg
-    refine ((h1.exp.neg).div_const a).congr_deriv ?_
-    field_simp
-  rw [intervalIntegral.integral_eq_sub_of_hasDerivAt hd
-    (Continuous.intervalIntegrable (by fun_prop) _ _)]
-  have := Real.exp_pos (-(a * b))
-  simp only [mul_zero, neg_zero, Real.exp_zero]
-  rw [div_sub_div_same, div_le_div_iff_of_pos_right ha]
-  linarith
-
 /-- **Jordan-type bound** for the arc `|t| = R`, `0 ≤ arg t ≤ π/6`: its contribution is at most
 `π/R²` once `R > 0` and `R² ≥ 6|x|`. -/
 private theorem norm_integral_arc_le (x : ℝ) {R : ℝ} (hR0 : 0 < R) (hRx : 6 * |x| ≤ R ^ 2) :
@@ -219,7 +197,13 @@ private theorem norm_integral_arc_le (x : ℝ) {R : ℝ} (hR0 : 0 < R) (hRx : 6 
           (Eventually.of_forall hbound) (Continuous.intervalIntegrable (by fun_prop) _ _)
     _ = R * ∫ y in (0 : ℝ)..(π / 6), Real.exp (-(R ^ 3 / π * y)) :=
         intervalIntegral.integral_const_mul _ _
-    _ ≤ R * (1 / (R ^ 3 / π)) := by gcongr; exact integral_exp_neg_mul_le ha0 _
+    _ ≤ R * (1 / (R ^ 3 / π)) := by
+        gcongr
+        -- Mathlib's exact value `∫₀^b e^{cy} dy = c⁻¹ (e^{cb} - 1)`, with `c = -R³/π`.
+        simp_rw [← neg_mul]
+        rw [intervalIntegral.integral_comp_mul_left (f := Real.exp) (neg_ne_zero.2 ha0.ne'),
+          integral_exp, mul_zero, Real.exp_zero, smul_eq_mul, inv_neg, ← one_div]
+        nlinarith [mul_pos (one_div_pos.2 ha0) (Real.exp_pos (-(R ^ 3 / π) * (π / 6)))]
     _ = π / R ^ 2 := by field_simp
 
 /-- `t ↦ exp(−t³/3 + a t)` is integrable on `(0, ∞)`. -/
