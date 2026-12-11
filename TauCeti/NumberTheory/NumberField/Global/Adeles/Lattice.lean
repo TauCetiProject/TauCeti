@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Submodule.Zeta
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.GeneralizedIndex
+public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.EulerProduct
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.PiIntegralAdeles
 
 import TauCeti.Algebra.Algebra.Subalgebra.Matrix
@@ -16,6 +17,7 @@ import TauCeti.LinearAlgebra.Matrix.SubalgebraEntries
 import TauCeti.LinearAlgebra.Matrix.VanishingForms
 import TauCeti.LinearAlgebra.Pi.Map
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
+import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.EulerProduct.Bound
 import TauCeti.RingTheory.Ideal.Norm.AbsNorm
 import TauCeti.Topology.Algebra.Matrix.SpanCol
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.FiniteIndex
@@ -44,6 +46,14 @@ An `Ô`-submodule `L` of `𝔸_f^κ` is a *lattice of rank `r`* if it is the `Ô
   (`NumberField.FiniteAdeleRing.IsLatticeOfRank.submoduleZeta_le`). This follows from
   `Module.submoduleZeta_pi_le` together with
   `IsDedekindDomain.FiniteAdeleRing.isPrincipal_of_cardQuot_ne_zero`.
+* **Sums over sublattices by the count of sublattices.** The coordinates in a basis identify `L`
+  with `Ô^r` (`NumberField.FiniteAdeleRing.IsLatticeOfRank.nonempty_linearEquiv`), so
+  `∑_{M ⊂ L} [L : M]^(-s)` is the Euler product over the finite places `v` of `E` of the sums over
+  the submodules of finite index of `𝒪_v^r`
+  (`NumberField.FiniteAdeleRing.IsLatticeOfRank.submoduleZeta_eq_iSup_prod`). Over the discrete
+  valuation ring `𝒪_v` there are at most `N(v)^(e r)` submodules of colength `e` in `𝒪_v^r`, which
+  bounds the Euler factors and gives `∑_{M ⊂ L} [L : M]^(-(r+μ)) ≤ ζ_Ô(μ)`
+  (`NumberField.FiniteAdeleRing.IsLatticeOfRank.submoduleZeta_add_le`).
 * **Forms vanishing on a sublattice.** If `det A` and `d` are units of `𝔸_f`, at most
   `[det A]·[d]^l` integral forms, pairwise incongruent modulo `d`, vanish modulo `d` on a
   sublattice with basis `m A` of a direct summand of corank `l` with basis `m`
@@ -68,6 +78,12 @@ The discriminant of a lattice, for a CM field, is in
 * `NumberField.FiniteAdeleRing.IsLatticeOfRank.of_le`: sublattices of finite index.
 * `NumberField.FiniteAdeleRing.IsLatticeOfRank.submoduleZeta_le`: the bound on sums over
   sublattices.
+* `NumberField.FiniteAdeleRing.IsLatticeOfRank.submoduleZeta_add_le`: the sharper bound
+  `∑_{M ⊂ L} [L : M]^(-(r+μ)) ≤ ζ_Ô(μ)`.
+* `NumberField.FiniteAdeleRing.IsLatticeOfRank.nonempty_linearEquiv`: a lattice of rank `r` is
+  isomorphic to `Ô^r`.
+* `NumberField.FiniteAdeleRing.IsLatticeOfRank.submoduleZeta_eq_iSup_prod`: the Euler product of
+  the sums over sublattices.
 * `NumberField.FiniteAdeleRing.exists_span_col_mul_eq_of_gl`: the submodules of finite index of
   the `Ô`-span of the columns of `w ∈ GL_n(𝔸_f)` are spanned by the columns of `w a`, with
   `[det a]` the index.
@@ -284,6 +300,19 @@ theorem exists_span_col_mul_eq {B : Matrix κ (Fin r) 𝔸ᶠ[E]}
   refine ⟨A.map (algebraMap (integralAdeles (𝓞 E) E) 𝔸ᶠ[E]), hA_unit, ?_, by rw [hA_index, h_comap]⟩
   rw [← map_colMap_span_col, hA_range, Submodule.map_comap_eq_self (range_colMap B ▸ hM)]
 
+/-- `Ô^r` maps onto the `Ô`-span of the columns of `B`, so the sums over the submodules of finite
+index of that span are at most those of `Ô^r`. -/
+private theorem submoduleZeta_span_col_le (B : Matrix κ (Fin r) 𝔸ᶠ[E]) (s : ℕ) :
+    Module.submoduleZeta (integralAdeles (𝓞 E) E)
+        (Submodule.span (integralAdeles (𝓞 E) E) (Set.range B.col)) s ≤
+      Module.submoduleZeta (integralAdeles (𝓞 E) E) (Fin r → integralAdeles (𝓞 E) E) s := by
+  have h_surj : Function.Surjective ((colMap B).codRestrict _ fun c ↦
+      range_colMap B ▸ LinearMap.mem_range_self (colMap B) c) := by
+    rintro ⟨y, hy⟩
+    obtain ⟨c, rfl⟩ := (range_colMap B ▸ hy : y ∈ LinearMap.range (colMap B))
+    exact ⟨c, rfl⟩
+  exact Module.submoduleZeta_le_of_surjective h_surj s
+
 /-- An `Ô`-submodule `L` of `𝔸_f^κ` is a **lattice of rank `r`** if it is the `Ô`-span of the
 columns of `x a`, where `x` is a `κ × r` matrix over the number field `E` with independent columns
 (of rank `r`) and `a ∈ GL_r(𝔸_f)`. -/
@@ -344,15 +373,67 @@ theorem IsLatticeOfRank.submoduleZeta_le {L : Submodule (integralAdeles (𝓞 E)
     Module.submoduleZeta (integralAdeles (𝓞 E) E) L (r + μ) ≤
       Module.submoduleZeta (integralAdeles (𝓞 E) E) (integralAdeles (𝓞 E) E) μ ^ r := by
   obtain ⟨x, a, -, rfl⟩ := isLatticeOfRank_iff.1 hL
-  set B := x.map (algebraMap E 𝔸ᶠ[E]) * (a : Matrix (Fin r) (Fin r) 𝔸ᶠ[E])
-  -- `Ô^r` maps onto `L` by the coordinates of `B`.
-  have h_surj : Function.Surjective ((colMap B).codRestrict _ fun c ↦
-      range_colMap B ▸ LinearMap.mem_range_self (colMap B) c) := by
-    rintro ⟨y, hy⟩
-    obtain ⟨c, rfl⟩ := (range_colMap B ▸ hy : y ∈ LinearMap.range (colMap B))
-    exact ⟨c, rfl⟩
-  exact (Module.submoduleZeta_le_of_surjective h_surj _).trans
+  exact (submoduleZeta_span_col_le _ _).trans
     (Module.submoduleZeta_pi_le (fun I hI ↦ isPrincipal_of_cardQuot_ne_zero hI) r μ)
+
+/-- **Sums over sublattices, by the count of sublattices.** For a lattice `L` of rank `r` and
+every `μ ∈ ℕ`, `∑_{M ⊂ L} [L : M]^(-(r+μ)) ≤ ζ_Ô(μ)`, the sum running over the submodules of
+finite index of `L` and `ζ_Ô(μ) = ∑_I [Ô : I]^(-μ)` over the ideals of finite index of `Ô`. For
+`r ≥ 1` this is sharper than `NumberField.FiniteAdeleRing.IsLatticeOfRank.submoduleZeta_le`, as
+`ζ_Ô(μ) ≥ 1`. -/
+theorem IsLatticeOfRank.submoduleZeta_add_le
+    {L : Submodule (integralAdeles (𝓞 E) E) (κ → 𝔸ᶠ[E])} (hL : IsLatticeOfRank r L) (μ : ℕ) :
+    Module.submoduleZeta (integralAdeles (𝓞 E) E) L (r + μ) ≤
+      Module.submoduleZeta (integralAdeles (𝓞 E) E) (integralAdeles (𝓞 E) E) μ := by
+  obtain ⟨x, a, -, rfl⟩ := isLatticeOfRank_iff.1 hL
+  have h := submoduleZeta_pi_integralAdeles_card_add_le (R := 𝓞 E) E (Fin r) μ
+  rw [Fintype.card_fin] at h
+  exact (submoduleZeta_span_col_le _ _).trans h
+
+/-- **A lattice of rank `r` is free of rank `r`.** A lattice `L` of rank `r` in `𝔸_f^κ` is
+isomorphic to `Ô^r` as an `Ô`-module. -/
+theorem IsLatticeOfRank.nonempty_linearEquiv
+    {L : Submodule (integralAdeles (𝓞 E) E) (κ → 𝔸ᶠ[E])} (hL : IsLatticeOfRank r L) :
+    Nonempty (L ≃ₗ[integralAdeles (𝓞 E) E] (Fin r → integralAdeles (𝓞 E) E)) := by
+  classical
+  obtain ⟨x, a, hx, rfl⟩ := isLatticeOfRank_iff.1 hL
+  -- Finitely many rows `T` of `x` already have linearly independent columns.
+  let f (k : κ) : Submodule E (Fin r → E) :=
+    LinearMap.ker ((LinearMap.proj (R := E) (φ := fun _ : κ ↦ E) k).comp x.mulVecLin)
+  obtain ⟨T, hT⟩ := Finset.exists_inf_eq_iInf f
+  have hxT : LinearIndependent E (x.submatrix ((↑) : T → κ) id).col := by
+    refine Matrix.mulVec_injective_iff.1 fun v w hvw ↦ Matrix.mulVec_injective_iff.2 hx ?_
+    have h : v - w ∈ T.inf f := Submodule.mem_finsetInf.2 fun k hk ↦ by
+      simp only [f, LinearMap.mem_ker, LinearMap.comp_apply, Matrix.mulVecLin_apply,
+        Matrix.mulVec_sub, LinearMap.proj_apply, Pi.sub_apply, sub_eq_zero]
+      exact congrFun hvw ⟨k, hk⟩
+    rw [hT, Submodule.mem_iInf] at h
+    exact funext fun k ↦ by simpa [f, Matrix.mulVec_sub, sub_eq_zero] using h k
+  -- A left inverse `l` of the rows `T` of `B` recovers the coordinates in the columns of `B`.
+  obtain ⟨l, hl⟩ := Matrix.exists_mul_map_mul_eq_one_of_linearIndependent_col hxT a
+  set B := x.map (algebraMap E 𝔸ᶠ[E]) * (a : Matrix (Fin r) (Fin r) 𝔸ᶠ[E])
+  replace hl : l * B.submatrix ((↑) : T → κ) id = 1 := hl
+  have h_inj : Function.Injective (colMap B) := by
+    refine (injective_iff_map_eq_zero _).2 fun c hc ↦ funext fun j ↦ Subtype.val_injective ?_
+    rw [Matrix.linearCombination_col_eq_mulVec] at hc
+    have hcT : B.submatrix ((↑) : T → κ) id *ᵥ (fun i ↦ (c i : 𝔸ᶠ[E])) = 0 :=
+      funext fun k ↦ congrFun hc k
+    simpa [Matrix.mulVec_mulVec, hl] using congrFun (congrArg (l *ᵥ ·) hcT) j
+  exact ⟨((LinearEquiv.ofInjective _ h_inj).trans (LinearEquiv.ofEq _ _ (range_colMap B))).symm⟩
+
+/-- **The Euler product of the sums over sublattices.** For a lattice `L` of rank `r` in `𝔸_f^κ`
+and every `s`, `∑_{M ⊂ L} [L : M]^(-s)`, over the submodules of finite index of `L`,
+is the supremum over the finite sets `S` of finite places `v` of `E` of
+`∏_{v ∈ S} ∑_{M_v} [𝒪_v^r : M_v]^(-s)`, the inner sums running over the submodules of finite
+index of `𝒪_v^r`. -/
+theorem IsLatticeOfRank.submoduleZeta_eq_iSup_prod
+    {L : Submodule (integralAdeles (𝓞 E) E) (κ → 𝔸ᶠ[E])} (hL : IsLatticeOfRank r L) (s : ℕ) :
+    Module.submoduleZeta (integralAdeles (𝓞 E) E) L s =
+      ⨆ S : Finset (HeightOneSpectrum (𝓞 E)), ∏ v ∈ S,
+        Module.submoduleZeta (v.adicCompletionIntegers E) (Fin r → v.adicCompletionIntegers E)
+          s := by
+  obtain ⟨e⟩ := hL.nonempty_linearEquiv
+  rw [Module.submoduleZeta_congr e, submoduleZeta_pi_integralAdeles_eq_iSup_prod]
 
 /-- **Few forms vanish on a sublattice.** Let `U ∈ GL_κ(Ô)`, let `e : Fin r ⊕ Fin l ≃ κ` split its
 columns, and let `A` be an `r × r` matrix over `Ô` with `det A` a unit of `𝔸_f`, so that the
