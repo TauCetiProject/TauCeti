@@ -603,6 +603,52 @@ theorem restrictPseudofunctorLift_map_map {S T : LocallyDiscrete (D × D)ᵒᵖ}
     ((restrictPseudofunctorLift D).map f).toFunctor.map α =
       ⟨(restrictFunctor f.as.unop.1 f.as.unop.2).map α.down⟩ := (rfl)
 
+/-- The identity comparison of lifted restriction is the lift of `restrictIdIso.hom`. -/
+@[simp]
+theorem restrictPseudofunctorLift_mapId_hom_toNatTrans_app (p : LocallyDiscrete (D × D)ᵒᵖ)
+    (n : ULiftHom.{v} (ULift.{u} (LooseHom p.as.unop.1 p.as.unop.2))) :
+    ((restrictPseudofunctorLift D).mapId p).hom.toNatTrans.app n =
+      ⟨(restrictIdIso p.as.unop.1 p.as.unop.2).hom.app
+        (ULift.down (ULiftHom.objDown.{max u w, v} n))⟩ := (rfl)
+
+/-- The inverse identity comparison of lifted restriction lifts `restrictIdIso.inv`. -/
+@[simp]
+theorem restrictPseudofunctorLift_mapId_inv_toNatTrans_app (p : LocallyDiscrete (D × D)ᵒᵖ)
+    (n : ULiftHom.{v} (ULift.{u} (LooseHom p.as.unop.1 p.as.unop.2))) :
+    ((restrictPseudofunctorLift D).mapId p).inv.toNatTrans.app n =
+      ⟨(restrictIdIso p.as.unop.1 p.as.unop.2).inv.app
+        (ULift.down (ULiftHom.objDown.{max u w, v} n))⟩ := (rfl)
+
+/-- The composition comparison of lifted restriction lifts `restrictCompNatIso.hom`. -/
+@[simp]
+theorem restrictPseudofunctorLift_mapComp'_hom_toNatTrans_app
+    {p q r : LocallyDiscrete (D × D)ᵒᵖ}
+    (u : p ⟶ q) (v : q ⟶ r) (uv : p ⟶ r) (h : u ≫ v = uv)
+    (n : ULiftHom.{v} (ULift.{u} (LooseHom p.as.unop.1 p.as.unop.2))) :
+    ((restrictPseudofunctorLift D).mapComp' u v uv h).hom.toNatTrans.app n =
+      ⟨(restrictCompNatIso v.as.unop.1 u.as.unop.1 v.as.unop.2 u.as.unop.2
+        uv.as.unop.1 (congrArg (fun k ↦ k.as.unop.1) h)
+        uv.as.unop.2 (congrArg (fun k ↦ k.as.unop.2) h)).hom.app
+          (ULift.down (ULiftHom.objDown.{max u w, v} n))⟩ := by
+  subst h
+  rw [Pseudofunctor.mapComp'_eq_mapComp]
+  rfl
+
+/-- The inverse composition comparison of lifted restriction lifts `restrictCompNatIso.inv`. -/
+@[simp]
+theorem restrictPseudofunctorLift_mapComp'_inv_toNatTrans_app
+    {p q r : LocallyDiscrete (D × D)ᵒᵖ}
+    (u : p ⟶ q) (v : q ⟶ r) (uv : p ⟶ r) (h : u ≫ v = uv)
+    (n : ULiftHom.{v} (ULift.{u} (LooseHom p.as.unop.1 p.as.unop.2))) :
+    ((restrictPseudofunctorLift D).mapComp' u v uv h).inv.toNatTrans.app n =
+      ⟨(restrictCompNatIso v.as.unop.1 u.as.unop.1 v.as.unop.2 u.as.unop.2
+        uv.as.unop.1 (congrArg (fun k ↦ k.as.unop.1) h)
+        uv.as.unop.2 (congrArg (fun k ↦ k.as.unop.2) h)).inv.app
+          (ULift.down (ULiftHom.objDown.{max u w, v} n))⟩ := by
+  subst h
+  rw [Pseudofunctor.mapComp'_eq_mapComp]
+  rfl
+
 private noncomputable def cleavagePullbackIsoLift
     {a b c d : D} (f : a ⟶ c) (g : b ⟶ d) :
     (cleavage D).pullback (CategoryTheory.Prod.mkHom f g) ⋙ LooseArrow.fiberToLooseHom a b ⋙

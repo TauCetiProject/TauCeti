@@ -542,6 +542,14 @@ theorem restrictPseudofunctor_mapId_hom_toNatTrans_app (p : LocallyDiscrete (D �
       (restrictIdIso p.as.unop.1 p.as.unop.2).hom.app n :=
   (rfl)
 
+/-- The inverse identity comparison of restriction is the inverse of `restrictIdIso`. -/
+@[simp]
+theorem restrictPseudofunctor_mapId_inv_toNatTrans_app (p : LocallyDiscrete (D × D)ᵒᵖ)
+    (n : LooseHom p.as.unop.1 p.as.unop.2) :
+    ((restrictPseudofunctor D).mapId p).inv.toNatTrans.app n =
+      (restrictIdIso p.as.unop.1 p.as.unop.2).inv.app n :=
+  (rfl)
+
 @[simp]
 theorem restrictPseudofunctor_mapComp'_hom_toNatTrans_app {p q r : LocallyDiscrete (D × D)ᵒᵖ}
     (u : p ⟶ q) (v : q ⟶ r) (uv : p ⟶ r) (h : u ≫ v = uv)
@@ -772,6 +780,14 @@ theorem extendPseudofunctor_mapId_hom_toNatTrans_app (p : LocallyDiscrete (D × 
     (m : LooseHom p.as.1 p.as.2) :
     ((extendPseudofunctor D).mapId p).hom.toNatTrans.app m =
       (extendIdIso p.as.1 p.as.2).hom.app m :=
+  (rfl)
+
+/-- The inverse identity comparison of extension is the inverse of `extendIdIso`. -/
+@[simp]
+theorem extendPseudofunctor_mapId_inv_toNatTrans_app (p : LocallyDiscrete (D × D))
+    (m : LooseHom p.as.1 p.as.2) :
+    ((extendPseudofunctor D).mapId p).inv.toNatTrans.app m =
+      (extendIdIso p.as.1 p.as.2).inv.app m :=
   (rfl)
 
 @[simp]
