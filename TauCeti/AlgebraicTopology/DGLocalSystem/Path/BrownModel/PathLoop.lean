@@ -86,8 +86,8 @@ local notation "aug" u => cubicalChainModuleAugmentation (MoorePathFrom B b) H R
 /-- The augmentation of a vector of nonzero total degree vanishes. -/
 private theorem augmentation_eq_zero {q : ℤ} (hq : q ≠ 0) {u : P →₀ loopChainAlgebra B b R}
     (hu : u ∈ 𝒢 q) : (aug u) = 0 :=
-  ((mem_trivialGrading_iff R R).1 (cubicalChainModuleAugmentation_mem
-    (linearCombination_mem_of_mem_rowFiniteTotalGrading M.comparison_mem hu))).resolve_left hq
+  cubicalChainModuleAugmentation_eq_zero_of_mem hq
+    (linearCombination_mem_of_mem_rowFiniteTotalGrading M.comparison_mem hu)
 
 /-- The augmentation of the image of `u` in `C_*(P_b B; R)`, read in the bimodule `{}_ε R`. -/
 private theorem linearCombination_pathFromChainAugmentationHom (u : P →₀ loopChainAlgebra B b R) :

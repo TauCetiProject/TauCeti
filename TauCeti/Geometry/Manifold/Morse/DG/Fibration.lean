@@ -283,7 +283,8 @@ private theorem cubicalChainModuleAugmentation_evaluatedChain_eq_zero_of_lt
   rcases hmem x with hx | hx
   · -- If `ind x = 0`, then `ind q < 0`, the augmentation at `q` vanishes, and the ring is trivial
     -- since it is a unit.
-    have hq := (hmem q).resolve_left (by omega)
+    have hq := cubicalChainModuleAugmentation_eq_zero_of_mem (by omega) (Γ.evaluatedChain_mem
+      (e := hX.morseCellEvaluation h hf hc hdense hθ) (K := K) q)
     rw [CellChainSystem.cubicalChainModuleAugmentation_evaluatedChain] at hq
     rw [hq, isUnit_zero_iff] at hΓ
     have : Subsingleton R := subsingleton_of_zero_eq_one hΓ
