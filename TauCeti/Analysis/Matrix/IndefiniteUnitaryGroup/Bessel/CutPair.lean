@@ -14,8 +14,10 @@ public import TauCeti.MeasureTheory.Group.DecayMajorant
 
 Let `G` be the unitary group of the split form of `diag(1_κ, -N)` with `ϱ` hyperbolic planes,
 `S` its Bessel subgroup, `U` its unipotent Bessel group, `n = ϱ + 1` the size of the frame
-and `r = #(BesselIndex ϱ κ)` the size of the matrices. Write `ℓ = TauCeti.splitBesselLength` and
-`ℓ_b = TauCeti.splitScaledBesselLength`.
+and `r = #(BesselIndex ϱ κ)` the size of the matrices. Write `ℓ` for the coset length
+`(besselS ϱ (middleGram N)).cosetLength` and `ℓ_b` for the scaled length
+`(besselS ϱ (middleGram N)).scaledCosetLength n` (`Subgroup.cosetLength`,
+`Subgroup.scaledCosetLength`).
 
 A **cut pair** of type `π` with parameters `(b, f)` for a measure `μq` (standing for the measure
 of `U \ G`) is a pair of Bessel functions of type `π`, the full function `W` and its cut `Wc`
@@ -59,8 +61,9 @@ namespace TauCeti
 variable {ϱ : ℕ} {κ : Type*} [Fintype κ] [DecidableEq κ] {N : ℂ}
 
 private theorem one_le_weight (y : unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) N))) (b : ℝ)
-    (m : ℕ) : 1 ≤ ENNReal.ofReal (splitScaledBesselLength y b ^ m) :=
-  ENNReal.one_le_ofReal.mpr (one_le_pow₀ (one_le_splitScaledBesselLength y b))
+    (m : ℕ) : 1 ≤ ENNReal.ofReal
+      ((besselS ϱ (middleGram (κ := κ) N)).scaledCosetLength (ϱ + 1) y b ^ m) :=
+  ENNReal.one_le_ofReal.mpr (one_le_pow₀ (Subgroup.one_le_scaledCosetLength _ _ y b))
 
 variable [MeasurableSpace (unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) N)))]
   {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
@@ -68,7 +71,7 @@ variable [MeasurableSpace (unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) N
 variable (ϱ N) in
 /-- `(W, Wc)` is a **cut pair** of type `π` with parameters `(b, f)` for the measure `μq`: `W` is
 the full function and `Wc` its cut, `W♭` in the source. Here `n = ϱ + 1`,
-`r = #(BesselIndex ϱ κ)` and `ℓ = TauCeti.splitBesselLength`. -/
+`r = #(BesselIndex ϱ κ)` and `ℓ = (besselS ϱ (middleGram N)).cosetLength`. -/
 structure IsCutPair (μq : Measure (unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) N))))
     (π : unitaryGroup κ ℂ →* (E ≃ₗᵢ[ℂ] E)) (b : ℝ) (f : ℕ)
     (W Wc : unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) N)) → E) : Prop where
@@ -84,19 +87,19 @@ structure IsCutPair (μq : Measure (unitaryGroupOf (splitGram ϱ (middleGram (κ
   lintegral_sq_cut_le : ∫⁻ y, ‖Wc y‖ₑ ^ 2 ∂μq ≤ Module.finrank ℂ E
   /-- The cut vanishes where the length exceeds `b ^ (6 n + 2)`. -/
   apply_cut_eq_zero (y : unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) N))) :
-    b ^ (6 * (ϱ + 1) + 2) < splitBesselLength y → Wc y = 0
+    b ^ (6 * (ϱ + 1) + 2) < (besselS ϱ (middleGram (κ := κ) N)).cosetLength y → Wc y = 0
   /-- The squared `L²` distance of the cut from the full function is at most
   `b ^ (-2 r³ f) · dim E`. -/
   lintegral_sq_sub_le : ∫⁻ y, ‖Wc y - W y‖ₑ ^ 2 ∂μq ≤
     ENNReal.ofReal (b⁻¹ ^ (Fintype.card (BesselIndex ϱ κ) ^ 3 * f)) ^ 2 * Module.finrank ℂ E
   /-- The cut agrees with the full function where the length is at most `b ^ (6 n + 2) / 2`. -/
   apply_cut_eq (y : unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) N))) :
-    splitBesselLength y ≤ b ^ (6 * (ϱ + 1) + 2) / 2 → Wc y = W y
+    (besselS ϱ (middleGram (κ := κ) N)).cosetLength y ≤ b ^ (6 * (ϱ + 1) + 2) / 2 → Wc y = W y
   /-- The two functions have a common decay majorant for the weight `ℓ_b ^ (3 r³ f)`. -/
   exists_isDecayMajorant : ∃ (A : unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) N)) → ℝ≥0∞)
     (a : ℝ≥0∞), IsDecayMajorant (besselS ϱ (middleGram N)).subtype μq
-      (fun y ↦ ENNReal.ofReal
-        (splitScaledBesselLength y b ^ (3 * Fintype.card (BesselIndex ϱ κ) ^ 3 * f)))
+      (fun y ↦ ENNReal.ofReal ((besselS ϱ (middleGram (κ := κ) N)).scaledCosetLength (ϱ + 1) y b ^
+        (3 * Fintype.card (BesselIndex ϱ κ) ^ 3 * f)))
       (ENNReal.ofReal (b ^ (400 * Fintype.card (BesselIndex ϱ κ) ^ 2)) * Module.finrank ℂ E)
       ![W, Wc] A a
 
@@ -109,8 +112,8 @@ variable {μq : Measure (unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) N))
 /-- **The weighted `L²` bound.** The full function and the cut, weighted by `ℓ_b ^ (3 r³ f)`,
 have squared `L²` norm at most `b ^ (400 r²) · dim E`. -/
 theorem lintegral_sq_weighted_le (h : IsCutPair ϱ N μq π b f W Wc) (t : Fin 2) :
-    ∫⁻ y, (ENNReal.ofReal
-        (splitScaledBesselLength y b ^ (3 * Fintype.card (BesselIndex ϱ κ) ^ 3 * f)) *
+    ∫⁻ y, (ENNReal.ofReal ((besselS ϱ (middleGram (κ := κ) N)).scaledCosetLength (ϱ + 1) y b ^
+        (3 * Fintype.card (BesselIndex ϱ κ) ^ 3 * f)) *
       ‖![W, Wc] t y‖ₑ) ^ 2 ∂μq ≤
       ENNReal.ofReal (b ^ (400 * Fintype.card (BesselIndex ϱ κ) ^ 2)) * Module.finrank ℂ E := by
   obtain ⟨A, a, hA⟩ := h.exists_isDecayMajorant
@@ -145,7 +148,7 @@ theorem mono (h : IsCutPair ϱ N μq π b f W Wc) (hb : 1 ≤ b) {f' : ℕ} (hf 
   exists_isDecayMajorant := by
     obtain ⟨A, a, hA⟩ := h.exists_isDecayMajorant
     exact ⟨A, a, hA.mono_weight fun y ↦ ENNReal.ofReal_le_ofReal
-      (pow_le_pow_right₀ (one_le_splitScaledBesselLength y b) (by gcongr))⟩
+      (pow_le_pow_right₀ (Subgroup.one_le_scaledCosetLength _ _ y b) (by gcongr))⟩
 
 end IsCutPair
 

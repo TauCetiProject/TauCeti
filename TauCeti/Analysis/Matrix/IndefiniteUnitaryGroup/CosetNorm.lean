@@ -15,6 +15,10 @@ import Mathlib.Topology.Algebra.Group.Units
 The infimum of the matrix operator norm over a right coset `H g` varies continuously with `g`.
 When the form is nonsingular and the subgroup is closed, the infimum is attained. These facts
 allow norm cutoffs on a group of isometries to be imposed on cosets without choosing a section.
+
+The coset length `Subgroup.cosetLength` adds `1` to the coset norm, and
+`Subgroup.scaledCosetLength` rescales it by `b ^ (6 m)` for a frame of size `m` and clips it
+below at `1`; these are the Bessel lengths for a Bessel subgroup `H`.
 -/
 
 public section
@@ -117,5 +121,65 @@ theorem exists_norm_eq_rightCosetOpNorm (hJ : IsUnit J) (hH : IsClosed (H : Set 
   · have hmem : u.val * g ∈ S := ⟨Set.mem_ofPred.mpr hu, by simp⟩
     simpa only [A, Subgroup.coe_mul] using hle hmem
   · simpa only [A, Subgroup.coe_mul] using (hle hgS).trans (le_of_not_ge hu)
+
+/-- The coset length of `g`: `1` plus the least operator norm in the right coset `H g`. -/
+noncomputable def cosetLength (g : unitaryGroupOf J) : ℝ :=
+  H.rightCosetOpNorm g + 1
+
+/-- Read the coset length as a translated coset norm. -/
+theorem cosetLength_def (g : unitaryGroupOf J) : H.cosetLength g = H.rightCosetOpNorm g + 1 :=
+  (rfl)
+
+/-- The coset length does not change under left translation by the subgroup. -/
+@[simp] theorem cosetLength_mul_left (g : unitaryGroupOf J) (h : H) :
+    H.cosetLength (h.val * g) = H.cosetLength g := by
+  simp [cosetLength_def]
+
+/-- The coset length is continuous. -/
+theorem continuous_cosetLength : Continuous H.cosetLength :=
+  H.continuous_rightCosetOpNorm.add continuous_const
+
+/-- The coset length is at least one. -/
+theorem one_le_cosetLength (g : unitaryGroupOf J) : 1 ≤ H.cosetLength g := by
+  rw [cosetLength_def, le_add_iff_nonneg_left]
+  exact H.le_rightCosetOpNorm_iff.mpr fun _ ↦ norm_nonneg _
+
+/-- The coset length divided by `b ^ (6 m)` and clipped below at `1`, for a frame of size `m`. -/
+noncomputable def scaledCosetLength (m : ℕ) (g : unitaryGroupOf J) (b : ℝ) : ℝ :=
+  max 1 (H.cosetLength g / b ^ (6 * m))
+
+/-- The scaled length is the rescaled coset length clipped below at `1`. -/
+theorem scaledCosetLength_def (m : ℕ) (g : unitaryGroupOf J) (b : ℝ) :
+    H.scaledCosetLength m g b = max 1 (H.cosetLength g / b ^ (6 * m)) := (rfl)
+
+/-- The scaled coset length is at least one. -/
+theorem one_le_scaledCosetLength (m : ℕ) (g : unitaryGroupOf J) (b : ℝ) :
+    1 ≤ H.scaledCosetLength m g b :=
+  le_max_left _ _
+
+/-- The scaled coset length is continuous in the group variable at every fixed scale. -/
+theorem continuous_scaledCosetLength (m : ℕ) (b : ℝ) :
+    Continuous fun g ↦ H.scaledCosetLength m g b := by
+  simp only [scaledCosetLength_def, div_eq_mul_inv]
+  exact continuous_const.max (H.continuous_cosetLength.mul continuous_const)
+
+/-- The scaled coset length does not change under left translation by the subgroup. -/
+@[simp] theorem scaledCosetLength_mul_left (m : ℕ) (g : unitaryGroupOf J) (h : H) (b : ℝ) :
+    H.scaledCosetLength m (h.val * g) b = H.scaledCosetLength m g b := by
+  simp [scaledCosetLength_def]
+
+/-- The threshold for the scaled length gives a cutoff for the coset length. -/
+theorem scaledCosetLength_le_iff (m : ℕ) (g : unitaryGroupOf J) {b L : ℝ} (hb : 0 < b) :
+    H.scaledCosetLength m g b ≤ L ↔ 1 ≤ L ∧ H.cosetLength g ≤ L * b ^ (6 * m) := by
+  rw [scaledCosetLength_def, max_le_iff, div_le_iff₀ (pow_pos hb _)]
+
+/-- If `2 ≤ b` and the coset length exceeds `b ^ (6 m + 2) / 2`, the scaled length is at least
+`b`. -/
+theorem le_scaledCosetLength {m : ℕ} {g : unitaryGroupOf J} {b : ℝ} (hb : 2 ≤ b)
+    (hg : b ^ (6 * m + 2) / 2 < H.cosetLength g) : b ≤ H.scaledCosetLength m g b := by
+  refine le_max_of_le_right ((le_div_iff₀ (by positivity)).mpr (le_trans ?_ hg.le))
+  calc b * b ^ (6 * m) = b * b ^ (6 * m) * 2 / 2 := by ring
+    _ ≤ b * b ^ (6 * m) * b / 2 := by gcongr
+    _ = b ^ (6 * m + 2) / 2 := by ring
 
 end Subgroup
