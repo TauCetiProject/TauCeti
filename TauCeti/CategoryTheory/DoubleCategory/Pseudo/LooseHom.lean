@@ -38,6 +38,79 @@ open scoped PseudoDoubleCategoryStruct
 
 variable {D : Type u} [Category.{v} D] [PseudoDoubleCategory.{u, v, w, x} D]
 
+/-- Transport the globular hom-category along equalities of its two endpoints. -/
+-- Exposed so reflexive endpoint transport has the original morphism types.
+@[expose]
+def castFunctor {a b a' b' : D} (ha : a = a') (hb : b = b') :
+    LooseHom a b ⥤ LooseHom a' b' := by
+  subst ha hb
+  exact 𝟭 _
+
+@[simp]
+theorem castFunctor_rfl (a b : D) : castFunctor (rfl : a = a) (rfl : b = b) = 𝟭 _ :=
+  (rfl)
+
+@[simp]
+theorem castFunctor_obj {a b a' b' : D} (ha : a = a') (hb : b = b')
+    (m : LooseHom a b) : (castFunctor ha hb).obj m = m.cast ha hb := by
+  subst ha hb
+  rfl
+
+/-- Endpoint transport does not change the underlying cell, up to heterogeneous equality. -/
+theorem castFunctor_map_heq {a b a' b' : D} (ha : a = a') (hb : b = b')
+    {m n : LooseHom a b} (α : m ⟶ n) : (castFunctor ha hb).map α ≍ α := by
+  subst ha hb
+  rfl
+
+/-- Consecutive endpoint transports compose to transport along the composite equalities. -/
+@[simp]
+theorem castFunctor_comp {a b a' b' a'' b'' : D}
+    (ha : a = a') (hb : b = b') (ha' : a' = a'') (hb' : b' = b'') :
+    castFunctor ha hb ⋙ castFunctor ha' hb' = castFunctor (ha.trans ha') (hb.trans hb') := by
+  subst ha hb ha' hb'
+  exact Functor.id_comp _
+
+/-- Regard a cell with equality frames as a globular cell by transporting its lower edge. -/
+def globularOfEqToHom {a b c d : D} (ha : a = c) (hb : b = d)
+    {m : LooseHom a b} {n : LooseHom c d} (α : Cell m n (eqToHom ha) (eqToHom hb)) :
+    m ⟶ (castFunctor ha.symm hb.symm).obj n := by
+  subst ha hb
+  exact α
+
+@[simp]
+theorem globularOfEqToHom_rfl {a b : D} {m n : LooseHom a b} (α : m ⟶ n) :
+    globularOfEqToHom rfl rfl α = α := (rfl)
+
+/-- The globular cell obtained from equality frames retains the original cell. -/
+theorem globularOfEqToHom_heq {a b c d : D} (ha : a = c) (hb : b = d)
+    {m : LooseHom a b} {n : LooseHom c d} (α : Cell m n (eqToHom ha) (eqToHom hb)) :
+    globularOfEqToHom ha hb α ≍ α := by
+  subst ha hb
+  rfl
+
+/-- Equality-frame transport detects equality of cells. -/
+@[simp]
+theorem globularOfEqToHom_inj {a b c d : D} (ha : a = c) (hb : b = d)
+    {m : LooseHom a b} {n : LooseHom c d}
+    {α β : Cell m n (eqToHom ha) (eqToHom hb)} :
+    globularOfEqToHom ha hb α = globularOfEqToHom ha hb β ↔ α = β := by
+  subst ha hb
+  rfl
+
+/-- A commuting square with equality frames gives a naturality square in a hom-category. -/
+theorem globularOfEqToHom_naturality {a b c d : D} (ha : a = c) (hb : b = d)
+    {m m' : LooseHom a b} {n n' : LooseHom c d}
+    (α : m ⟶ m') (β : n ⟶ n')
+    (η : Cell m n (eqToHom ha) (eqToHom hb))
+    (θ : Cell m' n' (eqToHom ha) (eqToHom hb))
+    (h : vcomp α θ (Category.id_comp _) (Category.id_comp _) =
+      vcomp η β (Category.comp_id _) (Category.comp_id _)) :
+    α ≫ globularOfEqToHom ha hb θ =
+      globularOfEqToHom ha hb η ≫ (castFunctor ha.symm hb.symm).map β := by
+  subst ha hb
+  dsimp only [globularOfEqToHom, castFunctor, Functor.id_map]
+  exact (LooseHom.comp_def α θ).trans (h.trans (LooseHom.comp_def η β).symm)
+
 /-- Loose composition as a functor on globular hom-categories, acting on morphisms
 by horizontal composition of cells. -/
 @[expose]
