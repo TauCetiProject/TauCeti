@@ -34,8 +34,8 @@ when `S` generates the group. Every statement has its additive counterpart for `
 
 * `TauCeti.mulCayley_adj_iff_of_inv_eq`: for `S⁻¹ = S` and `1 ∉ S`, `x` and `y` are adjacent
   exactly when `x⁻¹ * y ∈ S`.
-* `TauCeti.exists_list_prod_of_walk_mulCayley`: a walk of length `n` for symmetric `S`
-  multiplies its starting point by a product of `n` elements of `S`.
+* `TauCeti.exists_list_prod_of_walk_mulCayley`: a walk of length `n` multiplies its starting
+  point by a product of `n` elements of `S ∪ S⁻¹`.
 * `TauCeti.degree_mulCayley_le`: the degrees for finite `S` are at most `|S ∪ S⁻¹|`.
 * `TauCeti.neighborSet_mulCayley`, `TauCeti.encard_neighborSet_mulCayley`: for every `S`,
   the neighbours of `x` are the `x * s` with `1 ≠ s ∈ S ∪ S⁻¹`, so every vertex has degree
@@ -84,21 +84,21 @@ theorem mulCayley_adj_iff_of_inv_eq {S : Set Γ} (hS : S⁻¹ = S) (h1 : (1 : Γ
   rintro rfl
   exact h1 (by simpa using h)
 
-/-- A walk in the Cayley graph of a symmetric set `S` multiplies its starting point by one
-element of `S` at every step. -/
-@[to_additive /-- A walk in the additive Cayley graph of a symmetric set `S` adds one element of
-`S` to its starting point at every step. -/]
-theorem exists_list_prod_of_walk_mulCayley {S : Set Γ} (hS : S⁻¹ = S) {u v : Γ}
+/-- A walk in the Cayley graph of a set `S` multiplies its starting point by one element of
+`S ∪ S⁻¹` at every step. -/
+@[to_additive /-- A walk in the additive Cayley graph of a set `S` adds one element of `S ∪ -S`
+to its starting point at every step. -/]
+theorem exists_list_prod_of_walk_mulCayley {S : Set Γ} {u v : Γ}
     (p : (mulCayley S).Walk u v) :
-    ∃ l : List Γ, (∀ s ∈ l, s ∈ S) ∧ l.length = p.length ∧ v = u * l.prod := by
+    ∃ l : List Γ, (∀ s ∈ l, s ∈ S ∪ S⁻¹) ∧ l.length = p.length ∧ v = u * l.prod := by
   induction p with
   | nil => exact ⟨[], by simp⟩
   | @cons u w v h p ih =>
     obtain ⟨m, hm, hc, rfl⟩ := ih
-    have hs : u⁻¹ * w ∈ S := ((mulCayley_adj S u w).1 h).2.elim id fun h' ↦ by
-      rw [← hS, Set.mem_inv]
-      simpa using h'
-    exact ⟨(u⁻¹ * w) :: m, by simpa [hs] using hm, by simp [hc], by simp [mul_assoc]⟩
+    have hs : u⁻¹ * w ∈ S ∪ S⁻¹ := ((mulCayley_adj S u w).1 h).2.elim
+      Or.inl fun h' ↦ Or.inr (by simpa using h')
+    exact ⟨(u⁻¹ * w) :: m, by simpa only [List.forall_mem_cons] using And.intro hs hm,
+      by simp [hc], by simp [mul_assoc]⟩
 
 /-- **The neighbours in a Cayley graph.** In the Cayley graph of any set `S`, the neighbours of
 `x` are the translates `x * s` of the elements `s ≠ 1` of `S ∪ S⁻¹`. -/

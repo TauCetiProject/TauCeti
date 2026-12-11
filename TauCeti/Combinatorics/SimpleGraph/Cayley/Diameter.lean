@@ -60,9 +60,9 @@ theorem card_le_diam_mulCayley_add_one_pow {S : Finset G} (hS : S⁻¹ = S)
     obtain ⟨p, hp⟩ := hc.exists_walk_length_eq_dist 1 x
     obtain ⟨m, hm, hmc, rfl⟩ : ∃ m : Multiset G, (∀ s ∈ m, s ∈ S) ∧ m.card = p.length ∧
         x = 1 * m.prod := by
-      obtain ⟨l, hl, hlc, h⟩ := exists_list_prod_of_walk_mulCayley
-        (S := (S : Set G)) (by rw [← Finset.coe_inv, hS]) p
-      exact ⟨l, by simpa using hl, by simpa using hlc, by simpa using h⟩
+      obtain ⟨l, hl, hlc, h⟩ := exists_list_prod_of_walk_mulCayley p
+      exact ⟨l, by simpa [← Finset.coe_inv, hS] using hl, by simpa using hlc,
+        by simpa using h⟩
     have hle (s : G) : m.count s < (mulCayley (S : Set G)).diam + 1 :=
       Nat.lt_succ_of_le <| (Multiset.count_le_card s m).trans <| by
         rw [hmc, hp]

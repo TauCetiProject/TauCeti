@@ -221,15 +221,9 @@ namespace Real
 identity. -/
 theorem eventually_mul_log_add_one_pow_lt (a : ℝ) (m : ℕ) :
     ∀ᶠ x : ℝ in atTop, (a * Real.log x + 1) ^ m < x := by
-  have hc : (0 : ℝ) < 1 / (2 * (|a| + 1) ^ m) := by positivity
-  have h := (Real.isLittleO_pow_log_id_atTop (n := m)).def hc
-  filter_upwards [h, eventually_ge_atTop (Real.exp 1), eventually_gt_atTop 0] with n h1 h2 h3
+  filter_upwards [TauCeti.Real.eventually_const_mul_log_pow_le 2 (|a| + 1) m,
+    eventually_ge_atTop (Real.exp 1), eventually_gt_atTop 0] with n h1 h2 h3
   have hlog : 1 ≤ Real.log n := (Real.le_log_iff_exp_le h3).2 h2
-  have hbound : Real.log n ^ m * (2 * (|a| + 1) ^ m) ≤ n := by
-    apply (le_div_iff₀ (by positivity)).1
-    simpa [Real.norm_of_nonneg h3.le,
-      Real.norm_of_nonneg (by positivity : 0 ≤ Real.log n ^ m), div_eq_mul_inv,
-      mul_comm, mul_left_comm, mul_assoc] using h1
   have habs : |a * Real.log n + 1| ≤ (|a| + 1) * Real.log n := by
     refine (abs_add_le _ _).trans ?_
     rw [abs_mul, abs_one, abs_of_nonneg (zero_le_one.trans hlog)]
@@ -238,8 +232,9 @@ theorem eventually_mul_log_add_one_pow_lt (a : ℝ) (m : ℕ) :
         rw [← abs_pow]
         exact le_abs_self _
     _ ≤ ((|a| + 1) * Real.log n) ^ m := pow_le_pow_left₀ (abs_nonneg _) habs m
-    _ = Real.log n ^ m * (|a| + 1) ^ m := by rw [mul_pow, mul_comm]
-    _ < n := by nlinarith [pow_pos (by positivity : 0 < |a| + 1) m]
+    _ < 2 * ((|a| + 1) * Real.log n) ^ m := by
+      linarith [pow_pos (by positivity : 0 < (|a| + 1) * Real.log n) m]
+    _ ≤ n := h1
 
 end Real
 
