@@ -50,27 +50,20 @@ theorem sum_principalMinor_updateCol_eq_sum_ssubset (hT : T.IsTournament) (s : F
     exact sum_congr rfl fun k _ => principalMinor_updateCol_of_mem _ _ k.property _
   refine hleft.trans (h.trans ?_)
   let e : s ↪ V := Function.Embedding.subtype (· ∈ s)
+  have hmap : (univ : Finset s).map e = s := by
+    rw [univ_eq_attach, attach_map_val]
   refine sum_nbij' (fun u => u.map e) (fun t => t.subtype (· ∈ s)) ?_ ?_ ?_ ?_ ?_
   · intro u hu
-    have hsub : u.map e ⊆ s := fun _ hx => property_of_mem_map_subtype u hx
     simp only [mem_filter, mem_univ, true_and] at hu ⊢
-    refine Finset.ssubset_iff_subset_ne.2 ⟨hsub, ?_⟩
-    intro heq
-    apply hu
-    apply eq_univ_of_forall
-    intro x
-    have hx : (x : V) ∈ u.map e := heq.symm ▸ x.property
-    simpa [e] using hx
+    calc
+      u.map e ⊂ (univ : Finset s).map e := map_ssubset_map.mpr (ssubset_univ_iff.mpr hu)
+      _ = s := hmap
   · intro t ht
     simp only [mem_filter, mem_univ, true_and] at ht ⊢
-    intro heq
-    apply ht.ne
-    ext x
-    constructor
-    · exact fun hx => ht.subset hx
-    · intro hx
-      have hmem : (⟨x, hx⟩ : s) ∈ t.subtype (· ∈ s) := heq ▸ mem_univ _
-      simpa using hmem
+    apply ssubset_univ_iff.mp
+    apply (map_ssubset_map (f := e)).mp
+    rw [subtype_map_of_mem (fun _ hx => ht.subset hx), hmap]
+    exact ht
   · intro u _
     ext x
     simp [e]
