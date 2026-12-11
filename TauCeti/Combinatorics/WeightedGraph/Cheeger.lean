@@ -200,8 +200,7 @@ theorem le_cheegerConstant [Nontrivial V] {W : Matrix V V ℝ} {c : ℝ}
   obtain ⟨S, hS, hSu, hc⟩ := exists_conductance_eq_cheegerConstant W
   exact hc ▸ h S hS hSu
 
-/-- For nonnegative weights the Cheeger constant is at most `1`: of a nonempty proper set and
-its complement, the one of smaller volume has conductance at most `1`. -/
+/-- For nonnegative weights the Cheeger constant is at most `1`. -/
 theorem cheegerConstant_le_one {W : Matrix V V ℝ} (hW : ∀ i j, 0 ≤ W i j) :
     cheegerConstant W ≤ 1 := by
   cases subsingleton_or_nontrivial V
@@ -217,8 +216,7 @@ theorem cheegerConstant_le_one {W : Matrix V V ℝ} (hW : ∀ i j, 0 ≤ W i j) 
     exact (cheegerConstant_le_conductance W hSc ((compl_ne_univ_iff_nonempty S).2 hS)).trans
       (key Sᶜ (by rwa [compl_compl]))
 
-/-- For nonnegative weights, a vertex of degree `0` makes the Cheeger constant `0`: with at
-least two vertices, the vertex alone is a nonempty proper set of conductance `0`. -/
+/-- For nonnegative weights, a vertex of degree `0` makes the Cheeger constant `0`. -/
 theorem cheegerConstant_eq_zero_of_degree_eq_zero {W : Matrix V V ℝ} (hW : ∀ i j, 0 ≤ W i j)
     {i : V} (hi : degree W i = 0) : cheegerConstant W = 0 := by
   cases subsingleton_or_nontrivial V
@@ -310,12 +308,12 @@ private theorem sum_degree_mul_eq_add (W : Matrix V V ℝ) (a : V → ℝ) (m : 
 /-- **The discrete co-area inequality.** For nonnegative weights with Cheeger constant `h`, a
 function `a` whose positivity set has at most half of the total volume satisfies
 `2 h ∑ᵢ dᵢ aᵢ ≤ ∑ᵢⱼ Wᵢⱼ |aᵢ - aⱼ|` (Grigor'yan, *Introduction to Analysis on Graphs*,
-Lemma 3.4, p. 54). The proof peels off the smallest positive value of `a`, by induction on the
-size of the positivity set. -/
+Lemma 3.4, p. 54). -/
 theorem two_mul_cheegerConstant_mul_sum_le_sum_sum_mul_abs_sub {W : Matrix V V ℝ}
     (hW : ∀ i j, 0 ≤ W i j)
     (a : V → ℝ) (ha : 2 * graphVolume W {i | 0 < a i} ≤ ∑ i, degree W i) :
     2 * (cheegerConstant W * ∑ i, degree W i * a i) ≤ ∑ i, ∑ j, W i j * |a i - a j| := by
+  -- Induction on the size of the positivity set of `a`.
   induction hk : #({i | 0 < a i} : Finset V) using Nat.strong_induction_on generalizing a with
   | _ k ih =>
   set S : Finset V := {i | 0 < a i}
