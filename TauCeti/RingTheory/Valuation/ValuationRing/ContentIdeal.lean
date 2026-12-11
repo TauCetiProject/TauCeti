@@ -13,15 +13,21 @@ import TauCeti.RingTheory.Valuation.ValuationRing.Polynomial
 /-!
 # The content ideal over a valuation ring
 
-Over a valuation ring `A` the content ideal is multiplicative: `c(f * g) = c(f) * c(g)` for all
-`f g : A[X]`. Write `f = C a * f₁` and `g = C b * g₁`, where `f₁` and `g₁` have a coefficient
-equal to `1`. Then `c(f₁) = c(g₁) = A`, so `c(f₁ * g₁) = A` by Gauss's lemma
-`Polynomial.contentIdeal_mul_eq_top_of_contentIdeal_eq_top`, and both sides are `(a * b)`.
+Let `A` be a commutative ring in which any two elements are comparable for divisibility
+(`PreValuationRing A`), for example a valuation ring. Then the content ideal is multiplicative:
+`c(f * g) = c(f) * c(g)` for all `f g : A[X]`. This is the local case of the content formula for
+Prufer domains: there the formula holds after localization at each maximal ideal, where the ring
+becomes a valuation ring.
+
+Write `f = C a * f₁` and `g = C b * g₁`, where `f₁` and `g₁` have a coefficient equal to `1`
+(`ValuationRing.exists_coeff_eq_one_and_eq_C_mul`). Then `c(f₁) = c(g₁) = A`, so
+`c(f₁ * g₁) = A` by Gauss's lemma `Polynomial.contentIdeal_mul_eq_top_of_contentIdeal_eq_top`,
+and both sides are `(a * b)`.
 
 ## Main statements
 
-* `ValuationRing.contentIdeal_mul`: over a valuation ring, the content ideal of a product is the
-  product of the content ideals.
+* `Polynomial.contentIdeal_mul_of_preValuationRing`: over such a ring, the content ideal of a
+  product is the product of the content ideals.
 
 ## References
 
@@ -32,29 +38,29 @@ equal to `1`. Then `c(f₁) = c(g₁) = A`, so `c(f₁ * g₁) = A` by Gauss's l
 
 public section
 
-open Polynomial Ideal
+open Ideal
 
-namespace ValuationRing
+namespace Polynomial
 
-variable {A : Type*} [CommRing A] [IsDomain A] [ValuationRing A]
+variable {A : Type*} [CommRing A] [PreValuationRing A]
 
-/-- Over a valuation ring, the content ideal of `f * g` is the product of the content ideals of
-`f` and `g`. -/
-theorem contentIdeal_mul (f g : A[X]) :
+/-- If any two elements of `A` are comparable for divisibility, for example if `A` is a valuation
+ring, then the content ideal of `f * g` is the product of the content ideals of `f` and `g`. -/
+@[simp]
+theorem contentIdeal_mul_of_preValuationRing (f g : A[X]) :
     (f * g).contentIdeal = f.contentIdeal * g.contentIdeal := by
   rcases eq_or_ne f 0 with rfl | hf
   · simp
   rcases eq_or_ne g 0 with rfl | hg
   · simp
-  obtain ⟨a, -, f₁, ⟨i, hi⟩, rfl⟩ := exists_coeff_eq_one_and_eq_C_mul hf
-  obtain ⟨b, -, g₁, ⟨j, hj⟩, rfl⟩ := exists_coeff_eq_one_and_eq_C_mul hg
   -- A coefficient equal to `1` makes the content ideal the whole ring.
-  have hf₁ : f₁.contentIdeal = ⊤ :=
-    eq_top_of_isUnit_mem _ (coeff_mem_contentIdeal f₁ i) (by rw [hi]; exact isUnit_one)
-  have hg₁ : g₁.contentIdeal = ⊤ :=
-    eq_top_of_isUnit_mem _ (coeff_mem_contentIdeal g₁ j) (by rw [hj]; exact isUnit_one)
-  rw [mul_mul_mul_comm, ← C_mul, contentIdeal_C_mul, contentIdeal_C_mul, contentIdeal_C_mul,
-    contentIdeal_mul_eq_top_of_contentIdeal_eq_top hf₁ hg₁, hf₁, hg₁, mul_top, mul_top, mul_top,
-    span_singleton_mul_span_singleton]
+  have htop {q : A[X]} : (∃ i, q.coeff i = 1) → q.contentIdeal = ⊤ := fun ⟨i, hi⟩ =>
+    eq_top_of_isUnit_mem _ (coeff_mem_contentIdeal q i) (hi ▸ isUnit_one)
+  obtain ⟨a, -, f₁, hf₁, rfl⟩ := ValuationRing.exists_coeff_eq_one_and_eq_C_mul hf
+  obtain ⟨b, -, g₁, hg₁, rfl⟩ := ValuationRing.exists_coeff_eq_one_and_eq_C_mul hg
+  have hfg₁ : (f₁ * g₁).contentIdeal = ⊤ :=
+    contentIdeal_mul_eq_top_of_contentIdeal_eq_top (htop hf₁) (htop hg₁)
+  rw [mul_mul_mul_comm, ← C_mul, contentIdeal_C_mul, hfg₁]
+  simp [htop hf₁, htop hg₁, span_singleton_mul_span_singleton]
 
-end ValuationRing
+end Polynomial
