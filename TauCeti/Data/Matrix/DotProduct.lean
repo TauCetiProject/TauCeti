@@ -394,12 +394,16 @@ theorem sum_mul_dotProduct_sub_eq {ι k R : Type*} [Fintype ι] [Fintype k] [Com
       ∑ j, p j * ((y j - ∑ l, p l • y l) ⬝ᵥ (y j - ∑ l, p l • y l)) +
         (∑ l, p l • y l - a) ⬝ᵥ (∑ l, p l • y l - a) := by
   have hμ (r : k) : (∑ l, p l • y l) r = ∑ l, p l * y l r := by simp [Finset.sum_apply]
-  have hsq (u v : R) : (u - v) * (u - v) = (v - u) ^ 2 := by ring
-  simp only [dotProduct, Pi.sub_apply, hμ, hsq, Finset.mul_sum]
-  rw [Finset.sum_comm, Finset.sum_comm (s := Finset.univ) (t := Finset.univ)
-    (f := fun j r ↦ p j * (∑ l, p l * y l r - y j r) ^ 2), ← Finset.sum_add_distrib]
+  -- Swapping the sums over points and coordinates writes a second moment coordinatewise.
+  have hswap (b : k → R) :
+      ∑ j, p j * ((y j - b) ⬝ᵥ (y j - b)) = ∑ r, ∑ j, p j * (b r - y j r) ^ 2 := by
+    simp only [dotProduct, Pi.sub_apply, Finset.mul_sum]
+    rw [Finset.sum_comm]
+    exact Finset.sum_congr rfl fun r _ ↦ Finset.sum_congr rfl fun j _ ↦ by ring
+  rw [hswap, hswap, dotProduct, ← Finset.sum_add_distrib]
   refine Finset.sum_congr rfl fun r _ ↦ ?_
-  rw [Finset.sum_mul_sub_sq_eq Finset.univ hp (a r) (fun j ↦ y j r), add_comm]
+  rw [Finset.sum_mul_sub_sq_eq Finset.univ hp (a r) (fun j ↦ y j r), Pi.sub_apply, hμ]
+  ring
 
 /-- **The variance is the least second moment.** For weights `p` summing to `1`, the second moment
 about the mean `μ = ∑_j p_j y_j` is at most the second moment about any point `a`. -/

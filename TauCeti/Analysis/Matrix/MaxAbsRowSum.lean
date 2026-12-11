@@ -6,8 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Matrix.Normed
-public import Mathlib.Analysis.SpecialFunctions.Sqrt
+public import Mathlib.Analysis.Real.Sqrt
 public import TauCeti.Analysis.Matrix.PosSemidef.Basic
+import TauCeti.Algebra.BigOperators.Finset.WeightedCauchySchwarz
 import TauCeti.Data.Matrix.DotProduct
 
 /-!
@@ -242,14 +243,16 @@ theorem maxAbsRowSum_vecMulVec_le (u : m → ℝ) (v : n → ℝ) :
   -- The sup norm of `u` is at most its Euclidean length.
   have hu : ‖u‖ ≤ √(u ⬝ᵥ u) := by
     refine (pi_norm_le_iff_of_nonneg (Real.sqrt_nonneg _)).2 fun i ↦ ?_
-    rw [Real.norm_eq_abs, ← Real.sqrt_sq_eq_abs]
-    refine Real.sqrt_le_sqrt ?_
-    simpa [dotProduct, sq] using
-      single_le_sum (f := fun j ↦ u j * u j) (fun j _ ↦ mul_self_nonneg (u j)) (mem_univ i)
+    rw [Real.norm_eq_abs, ← Real.sqrt_mul_self_eq_abs, dotProduct]
+    exact Real.sqrt_le_sqrt
+      (single_le_sum (f := fun j ↦ u j * u j) (fun j _ ↦ mul_self_nonneg (u j)) (mem_univ i))
   -- Cauchy–Schwarz: the `ℓ¹` norm of `v` is at most `√k` times its Euclidean length.
   have hv : ∑ j, |v j| ≤ √(Fintype.card n) * √(v ⬝ᵥ v) := by
-    simpa [dotProduct, ← sq, Real.sqrt_sq_eq_abs] using Real.sum_sqrt_mul_sqrt_le univ
-      (f := fun _ ↦ (1 : ℝ)) (g := fun j ↦ v j ^ 2) (fun _ ↦ zero_le_one) (fun j ↦ sq_nonneg (v j))
+    have h := Real.sum_sqrt_mul_sqrt_le univ (f := fun _ ↦ (1 : ℝ)) (g := fun j ↦ v j * v j)
+      (fun _ ↦ zero_le_one) (fun j ↦ mul_self_nonneg (v j))
+    rw [dotProduct]
+    simpa only [Real.sqrt_one, one_mul, Real.sqrt_mul_self_eq_abs, sum_const, card_univ,
+      nsmul_eq_mul, mul_one] using h
   rw [maxAbsRowSum_vecMulVec, NNReal.coe_mul, coe_nnNorm, NNReal.coe_sum]
   simp only [coe_nnNorm, Real.norm_eq_abs]
   calc ‖u‖ * ∑ j, |v j| ≤ √(u ⬝ᵥ u) * (√(Fintype.card n) * √(v ⬝ᵥ v)) := by gcongr
@@ -276,7 +279,12 @@ theorem maxAbsRowSum_sum_smul_vecMulVec_sub_le (hp : ∀ j, 0 ≤ p j) (b : k �
     simpa using posSemidef_vecMulVec_self_star (y j - b)
   have hpsd : (∑ j, p j • vecMulVec (y j - b) (y j - b)).PosSemidef :=
     posSemidef_sum _ fun j _ ↦ (hrank j).smul (hp j)
-  simpa [trace_sum] using PosSemidef.maxAbsRowSum_le_sqrt_card_mul_re_trace hpsd
+  have htr : RCLike.re (∑ j, p j • vecMulVec (y j - b) (y j - b)).trace =
+      ∑ j, p j * ((y j - b) ⬝ᵥ (y j - b)) := by
+    rw [RCLike.re_to_real, trace_sum]
+    simp only [trace_smul, trace_vecMulVec, smul_eq_mul]
+  rw [← htr]
+  exact PosSemidef.maxAbsRowSum_le_sqrt_card_mul_re_trace hpsd
 
 /-- **The sup-norm covariance bound.** For weights `p ≥ 0` summing to `1`, the covariance matrix
 `∑_j p_j (y_j - μ)(y_j - μ)ᵀ` of points `y_j ∈ ℝ^k` about their mean `μ = ∑_j p_j y_j` has
@@ -306,24 +314,17 @@ theorem sum_mul_maxAbsRowSum_vecMulVec_sub_sum_smul_le (hp : ∀ j, 0 ≤ p j) (
     simpa only [hneg] using maxAbsRowSum_vecMulVec_le (y j - μ) (a - y j)
   -- Weighted Cauchy–Schwarz, then the variance is at most the second moment about `a`.
   calc ∑ j, p j * (maxAbsRowSum (vecMulVec (y j - μ) (a - y j)) : ℝ)
-      ≤ √(Fintype.card k) * ∑ j, √(p j * ((y j - μ) ⬝ᵥ (y j - μ))) *
-          √(p j * ((y j - a) ⬝ᵥ (y j - a))) := by
+      ≤ ∑ j, p j * (√(Fintype.card k) *
+          (√((y j - μ) ⬝ᵥ (y j - μ)) * √((y j - a) ⬝ᵥ (y j - a)))) :=
+        sum_le_sum fun j _ ↦ mul_le_mul_of_nonneg_left (hterm j) (hp j)
+    _ = √(Fintype.card k) *
+          ∑ j, p j * (√((y j - μ) ⬝ᵥ (y j - μ)) * √((y j - a) ⬝ᵥ (y j - a))) := by
         rw [mul_sum]
-        refine sum_le_sum fun j _ ↦ ?_
-        rw [Real.sqrt_mul (hp j), Real.sqrt_mul (hp j)]
-        calc p j * (maxAbsRowSum (vecMulVec (y j - μ) (a - y j)) : ℝ)
-            ≤ p j * (√(Fintype.card k) *
-                (√((y j - μ) ⬝ᵥ (y j - μ)) * √((y j - a) ⬝ᵥ (y j - a)))) :=
-              mul_le_mul_of_nonneg_left (hterm j) (hp j)
-          _ = _ := by
-            linear_combination (-(√(Fintype.card k) *
-              (√((y j - μ) ⬝ᵥ (y j - μ)) * √((y j - a) ⬝ᵥ (y j - a))))) *
-              Real.mul_self_sqrt (hp j)
+        exact sum_congr rfl fun j _ ↦ mul_left_comm _ _ _
     _ ≤ √(Fintype.card k) * (√(∑ j, p j * ((y j - μ) ⬝ᵥ (y j - μ))) * √V) := by
         gcongr
-        exact Real.sum_sqrt_mul_sqrt_le univ
-          (fun j ↦ mul_nonneg (hp j) (dotProduct_self_star_nonneg _))
-          (fun j ↦ mul_nonneg (hp j) (dotProduct_self_star_nonneg _))
+        exact sum_mul_sqrt_mul_sqrt_le univ (fun j _ ↦ hp j)
+          (fun j _ ↦ dotProduct_self_star_nonneg _) (fun j _ ↦ dotProduct_self_star_nonneg _)
     _ ≤ √(Fintype.card k) * (√V * √V) := by
         gcongr
         exact sum_mul_dotProduct_sub_sum_smul_le p y hp1 a
