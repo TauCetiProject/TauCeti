@@ -226,12 +226,16 @@ theorem isoInduceRange_apply {G : SimpleGraph V} {H : SimpleGraph W} (f : G ↪g
     f.isoInduceRange v = ⟨f v, ⟨v, rfl⟩⟩ :=
   Equiv.ofInjective_apply f f.injective v
 
+/-- The inclusion of an induced graph sends each vertex to its underlying vertex. -/
+theorem coe_induce {G : SimpleGraph V} {s : Set V} :
+    ⇑(Embedding.induce (G := G) s) = Subtype.val :=
+  (rfl)
+
 /-- The range of the inclusion of an induced graph is its defining set. -/
 @[simp]
 theorem range_induce {G : SimpleGraph V} {s : Set V} :
     Set.range (Embedding.induce (G := G) s) = s := by
-  -- The induced embedding has underlying function `Subtype.val`.
-  exact Subtype.range_coe
+  rw [coe_induce, Subtype.range_coe]
 
 /-- A graph embedding identifies the graph induced on a set with the graph induced on its image.
 The target vertex type is the subtype of the set image `f '' s`. -/
@@ -250,9 +254,9 @@ theorem isoInduceImage_apply_val {G : SimpleGraph V} {H : SimpleGraph W} (f : G 
   unfold isoInduceImage
   exact congrArg Subtype.val (Equiv.Set.image_apply f s f.injective v)
 
-/-- The inverse induced image isomorphism recovers the preimage vertex under the embedding. -/
+/-- Applying the embedding to the inverse image of a vertex recovers that vertex. -/
 @[simp]
-theorem isoInduceImage_symm_apply_val {G : SimpleGraph V} {H : SimpleGraph W} (f : G ↪g H)
+theorem apply_isoInduceImage_symm {G : SimpleGraph V} {H : SimpleGraph W} (f : G ↪g H)
     {s : Set V} (w : f '' s) : f ((f.isoInduceImage s).symm w).val = w.val := by
   rw [← isoInduceImage_apply_val, RelIso.apply_symm_apply]
 

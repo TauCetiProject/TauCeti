@@ -254,8 +254,7 @@ theorem IsMatching.induce (hM : M.IsMatching) {s : Set V} (hs : s ⊆ M.verts)
   let f := Embedding.induce (G := G) s
   have hrestricted := hM.comap f (fun u v huv ↦ by
     simp only [f, Embedding.range_induce]
-    exact hclosed u.property (by simpa only [f, Embedding.comap_apply,
-      Function.Embedding.subtype_apply] using huv))
+    exact hclosed u.property (by simpa only [f, Embedding.coe_induce] using huv))
   simpa only [f, map_comap_eq_induce, Embedding.range_induce, Set.inter_eq_right.mpr hs] using
     hrestricted.map f.toHom f.injective
 

@@ -54,7 +54,7 @@ private theorem isFactorCriticalOn_of_subset_gallaiEdmondsD [Finite V]
     obtain ⟨M, hM, hv⟩ := mem_gallaiEdmondsD_iff.mp (hS v.property)
     let f := Embedding.induce (G := H) S
     have hclosedM (u : S) (w : V) (huw : M.Adj (f u) w) : w ∈ range f := by
-      simp only [f, Embedding.comap_apply, Function.Embedding.subtype_apply] at huw
+      simp only [f, Embedding.coe_induce] at huw
       simp only [f, Embedding.range_induce]
       refine hclosed u.property ?_ huw.adj_sub
       by_contra hw
@@ -62,7 +62,7 @@ private theorem isFactorCriticalOn_of_subset_gallaiEdmondsD [Finite V]
       simp [hA] at hwA
     exact ⟨M.comap f.toHom, hM.comap f hclosedM (toFinite _), by
       simpa only [Subgraph.comap_verts, mem_preimage, Embedding.coe_toHom, f,
-        Embedding.comap_apply, Function.Embedding.subtype_apply] using hv⟩
+        Embedding.coe_induce] using hv⟩
   · intro H a ha ih hS hconn hclosed
     have haS : a ∉ S := fun haS ↦ (mem_gallaiEdmondsA_iff.mp ha).1 (hS haS)
     have hind := H.induce_deleteIncidenceSet_of_notMem haS
@@ -86,8 +86,10 @@ theorem ConnectedComponent.isFactorCriticalOn_image_val_supp_gallaiEdmondsD [Fin
     (c : (G.induce G.gallaiEdmondsD).ConnectedComponent) :
     G.IsFactorCriticalOn (Subtype.val '' c.supp) :=
   isFactorCriticalOn_of_subset_gallaiEdmondsD (Subtype.coe_image_subset _ c.supp)
-    (((Embedding.induce G.gallaiEdmondsD).isoInduceImage c.supp).connected_iff.mp
-      c.connected_toSimpleGraph)
+    (by
+      rw [← Embedding.coe_induce (G := G) (s := G.gallaiEdmondsD)]
+      exact ((Embedding.induce G.gallaiEdmondsD).isoInduceImage c.supp).connected_iff.mp
+        c.connected_toSimpleGraph)
     (fun _ _ hu hv huv ↦ ConnectedComponent.mem_image_val_supp_of_adj hu huv hv)
 
 end SimpleGraph
