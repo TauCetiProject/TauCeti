@@ -8,7 +8,7 @@ module
 public import TauCeti.LowDimTopology.Heegaard.AddBasepoint.Iterate
 public import TauCeti.LowDimTopology.Heegaard.Twisted.AddBasepoint
 public import TauCeti.LowDimTopology.Heegaard.Twisted.LensSpace
-import TauCeti.LinearAlgebra.Pi
+import TauCeti.Algebra.MonoidAlgebra.Exactness.Pi
 
 /-!
 # The twisted hat homology after adding several basepoints
@@ -23,6 +23,10 @@ This file computes the twisted hat homology of `D_k`, with coefficients in the g
 `R = 𝔽₂[Π]`. It iterates the comparison for a single added basepoint
 (`TauCeti.HeegaardRegionSystem.addBasepointTwistedHomologyEquiv`), by which each added basepoint
 tensors the twisted complex with the Koszul complex of `1 + tᵢ`.
+This file adapts `TauCeti/LowDimTopology/Heegaard/Twisted/ConnectedSum/Iterate.lean`, the
+iterated connected sum with `S¹ × S²`
+(`TauCeti.HeegaardRegionSystem.iterateSumCircleTimesSphereTwistedHomologyEquiv`), with the
+added-basepoint step in place of the connected-sum step.
 
 **The hypothesis on domains.** The comparison for one added basepoint assumes that the zero domain
 is the only nonnegative domain of Maslov index zero between two generators avoiding the
@@ -80,8 +84,6 @@ disks is not formalized here.
 
 ## Main definitions
 
-* `TauCeti.HeegaardRegionSystem.iterateAddBasepointPeriodicDomainsEquiv`: the periodic domains of
-  the diagram with `k` added basepoints are `Π × ℤᵏ`.
 * `TauCeti.HeegaardRegionSystem.iterateAddBasepointTwistedRetraction`: the ring map
   `ε_k : R_k → R` forgetting the sphere classes.
 * `TauCeti.HeegaardRegionSystem.iterateAddBasepointTwistedRingHom`: the ring map `ι_k : R → R_k`
@@ -120,141 +122,6 @@ universe u v w
 
 variable {n : ℕ} {Point : Type u} {Region : Type v} {Basepoint : Type w}
   (H : HeegaardRegionSystem n Point Region Basepoint)
-
-section Domain
-
-variable [Fintype Point] [DecidableEq Region] [Fintype Region] {χ : Region → ℤ} {r₀ : Region}
-
-/-- **Adding a basepoint keeps nonnegative domains of nonpositive index trivial.** Suppose that
-`r₀` contains a basepoint and that the zero domain is the only nonnegative domain of nonpositive
-Maslov index between two generators avoiding the basepoints. Then the same holds in the diagram
-with a basepoint added in `r₀`. The restriction of such a domain to the old regions has Maslov
-index at most that of the domain, so it vanishes; the domain then has the Maslov index
-`D(C_α) + D(C_β)` of its crescents, which must therefore vanish, and it vanishes on the remainder
-of `r₀` and on the lens, which contain basepoints. -/
-theorem eq_zero_of_isDomainBetween_of_maslovIndex_nonpos_addBasepoint
-    (hr₀ : r₀ ∈ Set.range H.basepoint)
-    (h : ∀ x y E, H.IsDomainBetween x y E → (∀ z, E (H.basepoint z) = 0) → 0 ≤ E →
-      H.maslovIndex χ x y E ≤ 0 → E = 0) :
-    ∀ x y D, (H.addBasepoint r₀).IsDomainBetween x y D →
-      (∀ z, D ((H.addBasepoint r₀).basepoint z) = 0) → 0 ≤ D →
-        (H.addBasepoint r₀).maslovIndex (addBasepointEuler χ r₀) x y D ≤ 0 → D = 0 := by
-  intro g g' D hD hz hD0 hμ
-  obtain ⟨⟨x, i⟩, rfl⟩ := H.addBasepointGenerator_surjective r₀ g
-  obtain ⟨⟨y, j⟩, rfl⟩ := H.addBasepointGenerator_surjective r₀ g'
-  obtain ⟨z₀, rfl⟩ := hr₀
-  rw [isDomainBetween_addBasepoint_iff] at hD
-  rw [maslovIndex_addBasepoint] at hμ
-  have hzold (z : Basepoint) : D (Sum.inl (H.basepoint z)) = 0 := by
-    simpa using hz (Sum.inl z)
-  have hL : D (Sum.inr 2) = 0 := by simpa using hz (Sum.inr ())
-  have h0 : 0 ≤ D (Sum.inr 0) := hD0 _
-  have h1 : 0 ≤ D (Sum.inr 1) := hD0 _
-  -- The restriction to the old regions has nonpositive Maslov index, so it vanishes.
-  have hold : D ∘ Sum.inl = 0 := by
-    refine h x y _ hD.1 hzold (fun s => hD0 (Sum.inl s)) ?_
-    rw [hL, hzold z₀] at hμ
-    have h0' : (0 : ℚ) ≤ D (Sum.inr 0) := by exact_mod_cast h0
-    have h1' : (0 : ℚ) ≤ D (Sum.inr 1) := by exact_mod_cast h1
-    push_cast at hμ
-    linarith
-  -- The crescents then carry the whole Maslov index, so they vanish as well.
-  rw [hold, map_zero, hL, hzold z₀] at hμ
-  have hcres : D (Sum.inr 0) + D (Sum.inr 1) ≤ 0 := by
-    have : ((D (Sum.inr 0) + D (Sum.inr 1) : ℤ) : ℚ) ≤ 0 := by push_cast at hμ ⊢; linarith
-    exact_mod_cast this
-  have h0' : D (Sum.inr 0) = 0 := by omega
-  have h1' : D (Sum.inr 1) = 0 := by omega
-  funext s
-  rcases s with s | m
-  · exact congrFun hold s
-  · fin_cases m <;> simp [h0', h1', hL]
-
-/-- **Adding several basepoints keeps nonnegative domains of nonpositive index trivial.** If `r₀`
-contains a basepoint and the zero domain is the only nonnegative domain of nonpositive Maslov index
-between two generators avoiding the basepoints, then the same holds in the diagram with `k` added
-basepoints. -/
-theorem eq_zero_of_isDomainBetween_of_maslovIndex_nonpos_iterateAddBasepoint
-    (hr₀ : r₀ ∈ Set.range H.basepoint)
-    (h : ∀ x y E, H.IsDomainBetween x y E → (∀ z, E (H.basepoint z) = 0) → 0 ≤ E →
-      H.maslovIndex χ x y E ≤ 0 → E = 0) :
-    ∀ k x y D, (H.iterateAddBasepoint r₀ k).IsDomainBetween x y D →
-      (∀ z, D ((H.iterateAddBasepoint r₀ k).basepoint z) = 0) → 0 ≤ D →
-        (H.iterateAddBasepoint r₀ k).maslovIndex (iterateAddBasepointEuler χ r₀ k) x y D ≤ 0 →
-          D = 0
-  | 0 => by
-    rw [iterateAddBasepointEuler_zero]
-    exact h
-  | k + 1 => by
-    rw [iterateAddBasepointEuler_succ]
-    exact (H.iterateAddBasepoint r₀ k).eq_zero_of_isDomainBetween_of_maslovIndex_nonpos_addBasepoint
-      (H.inl_mem_range_basepoint_iterateAddBasepoint hr₀ k)
-      (eq_zero_of_isDomainBetween_of_maslovIndex_nonpos_iterateAddBasepoint hr₀ h k)
-
-end Domain
-
-section PeriodicDomain
-
-variable (r₀ : Region)
-
-/-- The periodic domains of the diagram with `k` added basepoints in `r₀` are those of the original
-diagram times `ℤᵏ`: the pair `(Q, a)` goes to the extension of `Q` over the new regions of all the
-added basepoints, plus `aᵢ` times the sphere class `C_α - C_β` of the `i`-th added basepoint. It
-iterates `TauCeti.HeegaardRegionSystem.addBasepointPeriodicDomainsEquiv`, the last coordinate of
-`ℤᵏ⁺¹` belonging to the last added basepoint. -/
-noncomputable def iterateAddBasepointPeriodicDomainsEquiv :
-    ∀ k, H.periodicDomains × (Fin k → ℤ) ≃+ (H.iterateAddBasepoint r₀ k).periodicDomains
-  | 0 => AddEquiv.prodUnique
-  | k + 1 => ((AddEquiv.prodCongr (AddEquiv.refl _)
-      (LinearEquiv.piFinSnoc ℤ fun _ => ℤ).toAddEquiv).trans AddEquiv.prodAssoc.symm).trans
-      ((AddEquiv.prodCongr (iterateAddBasepointPeriodicDomainsEquiv k)
-        (AddEquiv.refl ℤ)).trans
-        ((H.iterateAddBasepoint r₀ k).addBasepointPeriodicDomainsEquiv (IteratedSum.inl r₀ k)))
-
-/-- The periodic domains of the diagram with no added basepoint are those of the original
-diagram. -/
-@[simp]
-theorem iterateAddBasepointPeriodicDomainsEquiv_zero_apply
-    (c : H.periodicDomains × (Fin 0 → ℤ)) :
-    H.iterateAddBasepointPeriodicDomainsEquiv r₀ 0 c = c.1 :=
-  AddEquiv.prodUnique_apply c
-
-/-- The periodic domain of the diagram with `k + 1` added basepoints attached to `(Q, a)` is that
-of the diagram with one basepoint added to the one with `k`, attached to the periodic domain given
-by `(Q, Fin.init a)` and to the last coordinate of `a`. -/
-theorem iterateAddBasepointPeriodicDomainsEquiv_succ_apply (k : ℕ)
-    (c : H.periodicDomains × (Fin (k + 1) → ℤ)) :
-    H.iterateAddBasepointPeriodicDomainsEquiv r₀ (k + 1) c =
-      (H.iterateAddBasepoint r₀ k).addBasepointPeriodicDomainsEquiv (IteratedSum.inl r₀ k)
-        (H.iterateAddBasepointPeriodicDomainsEquiv r₀ k (c.1, Fin.init c.2),
-          c.2 (Fin.last k)) := by
-  -- Unfold one step of the recursion; the result lands in the periodic domains of the diagram with
-  -- one basepoint added to the one with `k`, which are those of the diagram with `k + 1` added
-  -- basepoints only up to unfolding.
-  have h : H.iterateAddBasepointPeriodicDomainsEquiv r₀ (k + 1) c =
-      (H.iterateAddBasepoint r₀ k).addBasepointPeriodicDomainsEquiv (IteratedSum.inl r₀ k)
-        (AddEquiv.prodCongr (H.iterateAddBasepointPeriodicDomainsEquiv r₀ k)
-          (AddEquiv.refl ℤ) (AddEquiv.prodAssoc.symm (AddEquiv.prodCongr (AddEquiv.refl _)
-            (LinearEquiv.piFinSnoc ℤ fun _ => ℤ).toAddEquiv c))) :=
-    (rfl)
-  rw [h]
-  congr 1
-  simp [AddEquiv.prodCongr]
-
-/-- The periodic domain of the original diagram underlying a periodic domain `P` of the diagram
-with `k + 1` added basepoints is that underlying the periodic domain of the diagram with `k` added
-basepoints obtained by splitting off the multiple of the sphere class of the last one. -/
-theorem iterateAddBasepointPeriodicDomainsEquiv_succ_symm_apply_fst (k : ℕ)
-    (P : (H.iterateAddBasepoint r₀ (k + 1)).periodicDomains) :
-    ((H.iterateAddBasepointPeriodicDomainsEquiv r₀ (k + 1)).symm P).1 =
-      ((H.iterateAddBasepointPeriodicDomainsEquiv r₀ k).symm
-        (((H.iterateAddBasepoint r₀ k).addBasepointPeriodicDomainsEquiv
-          (IteratedSum.inl r₀ k)).symm P).1).1 := by
-  obtain ⟨c, rfl⟩ := (H.iterateAddBasepointPeriodicDomainsEquiv r₀ (k + 1)).surjective P
-  rw [AddEquiv.symm_apply_apply, iterateAddBasepointPeriodicDomainsEquiv_succ_apply,
-    AddEquiv.symm_apply_apply, AddEquiv.symm_apply_apply]
-
-end PeriodicDomain
 
 section Retraction
 
@@ -397,80 +264,26 @@ theorem iterateAddBasepointTwistedRetraction_iterateAddBasepointTwistedRingHom :
       addBasepointTwistedRetraction_addBasepointTwistedRingHom,
       iterateAddBasepointTwistedRetraction_iterateAddBasepointTwistedRingHom k]
 
-/-- The generators `1 + tᵢ` of the kernel for `k + 1` added basepoints are the images of those for
-`k` under the map of group rings of the last added basepoint, together with the generator `1 + t`
-of the last added basepoint. -/
-private theorem range_one_add_single_iterateAddBasepoint_succ (k : ℕ) :
-    (Set.range fun i : Fin (k + 1) => 1 + single (Multiplicative.ofAdd
-        (H.iterateAddBasepointPeriodicDomainsEquiv r₀ (k + 1) (0, Pi.single i 1)))
-          (1 : ZMod 2)) =
-      insert (1 + single (Multiplicative.ofAdd
-          ((H.iterateAddBasepoint r₀ k).addBasepointPeriodicDomainsEquiv
-            (IteratedSum.inl r₀ k) (0, 1))) (1 : ZMod 2))
-        ((H.iterateAddBasepoint r₀ k).addBasepointTwistedRingHom (IteratedSum.inl r₀ k) ''
-          Set.range fun i : Fin k => 1 + single (Multiplicative.ofAdd
-            (H.iterateAddBasepointPeriodicDomainsEquiv r₀ k (0, Pi.single i 1)))
-              (1 : ZMod 2)) := by
-  rw [← Set.range_comp, ← Fin.range_snoc]
-  refine congrArg Set.range (funext fun i => Fin.lastCases ?_ (fun i => ?_) i)
-  · -- The last basis vector restricts to `0` on the first `k` added basepoints.
-    have hinit : Fin.init (Pi.single (Fin.last k) 1 : Fin (k + 1) → ℤ) = 0 :=
-      funext fun j => Pi.single_eq_of_ne (Fin.castSucc_ne_last j) _
-    rw [Fin.snoc_last, iterateAddBasepointPeriodicDomainsEquiv_succ_apply, hinit]
-    dsimp only
-    rw [Pi.single_eq_same, Prod.mk_zero_zero, map_zero]
-    -- Both sides are `1 + t` for the sphere class of the last added basepoint, read in the group
-    -- rings of the periodic domains of the diagram with `k + 1` added basepoints and of the
-    -- diagram with one basepoint added to the one with `k`, which are the same by definition.
-    rfl
-  · -- The `i`-th basis vector of `ℤᵏ⁺¹` restricts to that of `ℤᵏ` and vanishes on the last one.
-    have hinit : Fin.init (Pi.single i.castSucc 1 : Fin (k + 1) → ℤ) = Pi.single i 1 :=
-      funext fun j => by simp only [Fin.init, Pi.single_apply, Fin.castSucc_inj]
-    rw [Fin.snoc_castSucc, comp_apply, map_add, map_one, addBasepointTwistedRingHom_single,
-      iterateAddBasepointPeriodicDomainsEquiv_succ_apply, hinit]
-    dsimp only
-    rw [Pi.single_eq_of_ne (Fin.castSucc_ne_last i).symm]
-    -- The two sides agree up to unfolding the diagram with `k + 1` added basepoints, as in the
-    -- last case.
-    rfl
-
 /-- **The kernel of the retraction is generated by the `1 + tᵢ`**, where `tᵢ` is the monomial of
 the sphere class of the `i`-th added basepoint. Setting every `tᵢ = 1` identifies the group ring of
 the periodic domains of the diagram with `k` added basepoints, modulo the `1 + tᵢ`, with the group
 ring of the periodic domains of the original diagram. -/
-theorem ker_iterateAddBasepointTwistedRetraction :
-    ∀ k, RingHom.ker (H.iterateAddBasepointTwistedRetraction r₀ k) =
+theorem ker_iterateAddBasepointTwistedRetraction (k : ℕ) :
+    RingHom.ker (H.iterateAddBasepointTwistedRetraction r₀ k) =
       Ideal.span (Set.range fun i : Fin k => 1 + single (Multiplicative.ofAdd
-        (H.iterateAddBasepointPeriodicDomainsEquiv r₀ k (0, Pi.single i 1))) (1 : ZMod 2))
-  | 0 => by
-    rw [Set.range_eq_empty, Ideal.span_empty, iterateAddBasepointTwistedRetraction_zero]
-    exact (RingHom.injective_iff_ker_eq_bot _).mp injective_id
-  | k + 1 => by
-    -- The retraction for `k + 1` added basepoints is `ε_k ∘ ε` for the retraction `ε` of the last
-    -- one, which is surjective with section `ι`. So its kernel is the preimage under `ε` of the
-    -- kernel of `ε_k`, which is generated by `ι` of the generators of the kernel of `ε_k` and by
-    -- the generator `1 + t` of the kernel of `ε`.
-    set ε := (H.iterateAddBasepoint r₀ k).addBasepointTwistedRetraction (IteratedSum.inl r₀ k)
-    set ι := (H.iterateAddBasepoint r₀ k).addBasepointTwistedRingHom (IteratedSum.inl r₀ k)
-    have hει : ε.comp ι = RingHom.id _ := RingHom.ext fun a =>
-      addBasepointTwistedRetraction_addBasepointTwistedRingHom _ _ a
-    have hε : Surjective ε := fun a => ⟨ι a, RingHom.congr_fun hει a⟩
-    set S := Set.range fun i : Fin k => 1 + single (Multiplicative.ofAdd
-      (H.iterateAddBasepointPeriodicDomainsEquiv r₀ k (0, Pi.single i 1))) (1 : ZMod 2)
-    have hS : Ideal.span S = ((Ideal.span S).map ι).map ε := by
-      rw [Ideal.map_map, hει, Ideal.map_id]
-    set x := 1 + single (Multiplicative.ofAdd
-      ((H.iterateAddBasepoint r₀ k).addBasepointPeriodicDomainsEquiv
-        (IteratedSum.inl r₀ k) (0, 1))) (1 : ZMod 2)
-    have hker : RingHom.ker ((H.iterateAddBasepointTwistedRetraction r₀ k).comp ε) =
-        Ideal.span (insert x (ι '' S)) := by
-      rw [← RingHom.comap_ker, ker_iterateAddBasepointTwistedRetraction k, hS,
-        Ideal.comap_map_of_surjective _ hε, ← RingHom.ker_eq_comap_bot,
-        ker_addBasepointTwistedRetraction, Ideal.map_span, ← Ideal.span_union,
-        Set.union_singleton]
-    rw [range_one_add_single_iterateAddBasepoint_succ]
-    -- The retraction for `k + 1` added basepoints is `ε_k ∘ ε` by definition.
-    exact hker
+        (H.iterateAddBasepointPeriodicDomainsEquiv r₀ k (0, Pi.single i 1))) (1 : ZMod 2)) := by
+  -- The retraction is induced by the projection `(Q, a) ↦ Q` along the identification of the
+  -- periodic domains with `Π × ℤᵏ`, whose kernel is generated by the `tᵢ - 1 = 1 + tᵢ`.
+  have h : H.iterateAddBasepointTwistedRetraction r₀ k = mapDomainRingHom (ZMod 2)
+      (AddMonoidHom.toMultiplicative ((AddMonoidHom.fst _ _).comp
+        (H.iterateAddBasepointPeriodicDomainsEquiv r₀ k).symm.toAddMonoidHom)) := by
+    refine MonoidAlgebra.ringHom_ext (fun a => ?_) (fun P => ?_)
+    · rw [← ofAdd_zero, iterateAddBasepointTwistedRetraction_single]
+      simp
+    · obtain ⟨P, rfl⟩ := Multiplicative.ofAdd.surjective P
+      simp [iterateAddBasepointTwistedRetraction_single]
+  rw [h, TauCeti.MonoidAlgebra.ker_mapDomainRingHom_fst_comp_symm_pi]
+  simp only [ZModModule.sub_eq_add, add_comm (single _ _)]
 
 end Retraction
 
