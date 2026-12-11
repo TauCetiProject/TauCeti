@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Measure.FiniteMeasureProd
 public import TauCeti.Probability.LargeDeviations.Basic
 public import TauCeti.Probability.Process.EmpiricalMeasure
+import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
 import Mathlib.Analysis.SpecialFunctions.Log.ENNRealLogExp
 import Mathlib.MeasureTheory.Group.Integral
 import Mathlib.MeasureTheory.Integral.Bochner.SumMeasure
@@ -38,6 +39,8 @@ the positive part of the kernel. The facts proved for every potential, such as t
 being `-∞`, concern this clipped quantity; they describe the signed energy only for a kernel
 bounded below by a real constant, for instance under a real floor on the confinement term.
 A kernel bounded below together with an integrable `exp (-(β / 2) V)` forces `β > 0`.
+For the quadratic potential `x ^ 2 / 2` of the Gaussian beta gas the confinement term tends to
+infinity, the kernel is bounded below, and `exp (-(β / 2) V)` is integrable for every `β > 0`.
 
 The confinement estimate comes from bounding the distance between two points by
 `(1 + |x|) (1 + |y|)`. When `V x / 2 - log (1 + |x|)` tends to infinity outside compact sets,
@@ -265,6 +268,30 @@ theorem bddBelow_range_logarithmicConfinement {V : ℝ → ℝ} (hV : LowerSemic
   by_cases hy : y ∈ K
   · exact hx (mem_insert_of_mem 0 hy)
   · exact (hx (mem_insert 0 K)).trans (hle hy)
+
+/-- The quadratic potential `x ^ 2 / 2` of the Gaussian beta gas is lower semicontinuous. -/
+theorem lowerSemicontinuous_sq_div_two : LowerSemicontinuous fun x : ℝ ↦ x ^ 2 / 2 :=
+  ((continuous_pow 2).div_const 2).lowerSemicontinuous
+
+/-- The confinement term of the quadratic potential `x ^ 2 / 2` is bounded below. -/
+theorem exists_le_logarithmicConfinement_sq_div_two :
+    ∃ b : ℝ, ∀ x, b ≤ logarithmicConfinement (fun x : ℝ ↦ x ^ 2 / 2) x := by
+  obtain ⟨b, hb⟩ := bddBelow_range_logarithmicConfinement lowerSemicontinuous_sq_div_two
+    tendsto_logarithmicConfinement_sq_div_two
+  exact ⟨b, fun x ↦ hb (mem_range_self x)⟩
+
+/-- The energy kernel of the quadratic potential `x ^ 2 / 2` is bounded below. -/
+theorem exists_le_logarithmicEnergyKernel_sq_div_two :
+    ∃ a : ℝ, ∀ z, (a : EReal) ≤ logarithmicEnergyKernel (fun x : ℝ ↦ x ^ 2 / 2) z := by
+  obtain ⟨b, hb⟩ := exists_le_logarithmicConfinement_sq_div_two
+  exact ⟨_, coe_two_mul_le_logarithmicEnergyKernel hb⟩
+
+/-- For `0 < β`, the weight `exp (-(β / 2) (y ^ 2 / 2))` of the quadratic potential `x ^ 2 / 2`
+of the Gaussian beta gas is integrable. -/
+theorem integrable_exp_neg_mul_sq_div_two {β : ℝ} (hβ : 0 < β) :
+    Integrable fun y : ℝ ↦ Real.exp (-(β / 2) * (y ^ 2 / 2)) :=
+  (integrable_exp_neg_mul_sq (b := β / 4) (by positivity)).congr
+    (.of_forall fun y ↦ by ring_nf)
 
 /-- Weighted logarithmic energy. For a kernel bounded below by a real constant, the energy
 is its extended integral against the square of `μ`. The kernel is shifted by its infimum
