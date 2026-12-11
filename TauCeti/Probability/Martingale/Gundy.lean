@@ -331,7 +331,7 @@ private theorem martingale_badPart (hf : Martingale f ℱ μ) [SigmaFiniteFiltra
   have hS := (hf.stronglyAdapted 0).norm.measurable (measurableSet_Ici (a := (a : ℝ)))
   exact (martingale_const_fun ℱ μ ((hf.stronglyAdapted 0).indicator hS)
     ((hf.integrable 0).indicator (ℱ.le 0 _ hS))).add
-    (hf.martingale_sum_range_indicator_sub fun k ↦
+    (hf.sum_indicator_sub fun k ↦
       (measurableSet_runSet (μ := μ) (a := a) hf.stronglyAdapted k).compl)
 
 private theorem martingale_goodPart (hf : Martingale f ℱ μ) [SigmaFiniteFiltration μ ℱ] :
@@ -347,7 +347,7 @@ private theorem martingale_goodPart (hf : Martingale f ℱ μ) [SigmaFiniteFiltr
   rw [h]
   exact ((martingale_const_fun ℱ μ ((hf.stronglyAdapted 0).indicator hS)
     ((hf.integrable 0).indicator (ℱ.le 0 _ hS))).add
-    (hf.martingale_sum_range_indicator_sub (measurableSet_runSet hf.stronglyAdapted))).sub
+    (hf.sum_indicator_sub (measurableSet_runSet hf.stronglyAdapted))).sub
     (martingale_jumpPart hf)
 
 /-! ### The decomposition -/

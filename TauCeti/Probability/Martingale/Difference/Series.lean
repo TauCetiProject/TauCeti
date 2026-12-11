@@ -29,8 +29,8 @@ theorem shows that the series `∑ Y s` converges almost everywhere.
 
 * `TauCeti.MeasureTheory.martingale_sum_range`: the partial sums of martingale differences form
   a martingale.
-* `MeasureTheory.Martingale.martingale_sum_range_indicator_sub`: the martingale transform of a
-  martingale by predictable events, `∑_{k < n} 1_{A k} (f_{k+1} - f_k)`, is a martingale.
+* `MeasureTheory.Martingale.sum_indicator_sub`: the martingale transform of a martingale by
+  predictable events, `∑_{k < n} 1_{A k} (f_{k+1} - f_k)`, is a martingale.
 * `TauCeti.MeasureTheory.martingale_condExp_add_sum_condExp_sub`: the synthesis
   `E₀ v₀ + ∑_{s < k} (E_{s + 1} - E_s) v_{s + 1}` of the conditional differences of any sequence
   `v` is a martingale.
@@ -169,7 +169,7 @@ variable {Ω E : Type*} {m₀ : MeasurableSpace Ω} {μ : Measure Ω} {ℱ : Fil
 the sums `∑_{k < n} 1_{A k} (f_{k+1} - f_k)` of the increments of a martingale `f` over these
 events form a martingale. The filtration only needs to be σ-finite, so the measure may be
 infinite. -/
-theorem Martingale.martingale_sum_range_indicator_sub [SigmaFiniteFiltration μ ℱ]
+theorem Martingale.sum_indicator_sub [SigmaFiniteFiltration μ ℱ]
     {f : ℕ → Ω → E} (hf : Martingale f ℱ μ) {A : ℕ → Set Ω}
     (hA : ∀ k, MeasurableSet[ℱ k] (A k)) :
     Martingale (fun n ω ↦ ∑ k ∈ range n, (A k).indicator (f (k + 1) - f k) ω) ℱ μ :=
