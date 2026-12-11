@@ -11,7 +11,6 @@ public import TauCeti.Algebra.Homology.Ext.Basic
 public import TauCeti.CategoryTheory.Exact.ExtensionClosed
 public import TauCeti.CategoryTheory.Exact.FullSubcategory
 public import TauCeti.CategoryTheory.ObjectProperty.Extensions
-import Mathlib.Order.Rel.GaloisConnection
 
 /-!
 # Ext-orthogonal subcategories of an abelian category
@@ -172,21 +171,19 @@ theorem positiveExtRightOrthogonal_iff {Y : C} :
 every positive degree. -/
 theorem le_extLeftOrthogonal_positiveExtRightOrthogonal (n : ℕ) :
     P ≤ P.positiveExtRightOrthogonal.extLeftOrthogonal (n + 1) := by
-  -- The degreewise Ext orthogonals are the duals of the Ext vanishing relation.
-  let R : SetRel C C := {p | ∀ x : Ext.{w} p.1 p.2 (n + 1), x = 0}
-  refine (R.gc_leftDual_rightDual
-    (Set.ofPred P) (OrderDual.toDual (Set.ofPred P.positiveExtRightOrthogonal))).1 ?_
-  exact iInf_le (fun m : ℕ ↦ P.extRightOrthogonal (m + 1)) n
+  intro X hX
+  refine extLeftOrthogonal_iff.2 ?_
+  intro Y hY x
+  exact extRightOrthogonal_iff.1 (positiveExtRightOrthogonal_iff.1 hY n) hX x
 
 /-- Objects satisfying `P` are right orthogonal to its positive `Ext`-left-orthogonal in
 every positive degree. -/
 theorem le_extRightOrthogonal_positiveExtLeftOrthogonal (n : ℕ) :
     P ≤ P.positiveExtLeftOrthogonal.extRightOrthogonal (n + 1) := by
-  -- The reverse direction of the adjunction gives the dual inclusion.
-  let R : SetRel C C := {p | ∀ x : Ext.{w} p.1 p.2 (n + 1), x = 0}
-  refine (R.gc_leftDual_rightDual
-    (Set.ofPred P.positiveExtLeftOrthogonal) (OrderDual.toDual (Set.ofPred P))).2 ?_
-  exact iInf_le (fun m : ℕ ↦ P.extLeftOrthogonal (m + 1)) n
+  intro Y hY
+  refine extRightOrthogonal_iff.2 ?_
+  intro X hX x
+  exact extLeftOrthogonal_iff.1 (positiveExtLeftOrthogonal_iff.1 hX n) hY x
 
 /-- An object property is contained in the positive `Ext`-left-orthogonal of its positive
 `Ext`-right-orthogonal. -/
