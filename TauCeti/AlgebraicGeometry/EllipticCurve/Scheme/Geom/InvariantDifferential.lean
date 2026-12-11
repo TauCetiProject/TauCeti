@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.Basic
 public import TauCeti.AlgebraicGeometry.LineBundle.Cocycle
-import TauCeti.AlgebraicGeometry.AffineScheme.GammaSpec
+import TauCeti.AlgebraicGeometry.AffineScheme.Factorization
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.VariableChange.OverScheme
 
 /-!
@@ -80,7 +80,7 @@ atlas. Under the twist, the generator of the line of `c₁` is `u` times that of
 
 public section
 
-open CategoryTheory Limits AlgebraicGeometry WeierstrassCurve Opposite
+open CategoryTheory Limits AlgebraicGeometry WeierstrassCurve
 
 universe u
 
@@ -100,32 +100,20 @@ variable (c : PointedWeierstrassChart π zero) {Y P : Scheme.{u}} {a : P ⟶ X} 
 -- The ring map `c.ring ⟶ Γ(Y, ⊤)` adjoint to `f ≫ c.baseIso.hom : Y ⟶ Spec c.ring` under the
 -- Γ–Spec adjunction.
 private noncomputable def coeffRingHom (f : Y ⟶ c.base) : c.ring →+* Γ(Y, ⊤) :=
-  ((ΓSpec.adjunction.homEquiv Y (op c.ring)).symm (f ≫ c.baseIso.hom)).unop.hom
+  ((Scheme.ΓSpecIso c.ring).inv ≫ (f ≫ c.baseIso.hom).appTop).hom
 
 private theorem toSpecΓ_specMap_coeffRingHom (f : Y ⟶ c.base) :
     Y.toSpecΓ ≫ Spec.map (CommRingCat.ofHom (c.coeffRingHom f)) = f ≫ c.baseIso.hom := by
-  have h := (ΓSpec.adjunction.homEquiv Y (op c.ring)).apply_symm_apply (f ≫ c.baseIso.hom)
-  rw [Adjunction.homEquiv_unit] at h
-  exact h
-
--- `coeffRingHom f` is the only ring map whose `Spec` lies under `f ≫ c.baseIso.hom`.
-private theorem eq_coeffRingHom {φ : c.ring →+* Γ(Y, ⊤)}
-    (hφ : Y.toSpecΓ ≫ Spec.map (CommRingCat.ofHom φ) = f ≫ c.baseIso.hom) :
-    φ = c.coeffRingHom f := by
-  have h : ΓSpec.adjunction.homEquiv Y (op c.ring) (CommRingCat.ofHom φ).op =
-      f ≫ c.baseIso.hom :=
-    (ΓSpec.adjunction.homEquiv_unit _ _ _).trans hφ
-  have h' := (ΓSpec.adjunction.homEquiv Y (op c.ring)).symm_apply_apply (CommRingCat.ofHom φ).op
-  rw [h] at h'
-  exact congrArg (fun ψ ↦ ψ.unop.hom) h'.symm
+  apply (Scheme.toSpecΓ_SpecMap_eq_iff (R := c.ring)).mpr
+  exact CommRingCat.ofHom_hom ((Scheme.ΓSpecIso c.ring).inv ≫ (f ≫ c.baseIso.hom).appTop)
 
 -- Coefficient extension of `c.coeffRingHom f` along `g : Y' ⟶ Y` lies under `g ≫ f`.
 private theorem toSpecΓ_specMap_comp_coeffRingHom {Y' : Scheme.{u}} (g : Y' ⟶ Y)
     (f : Y ⟶ c.base) :
     Y'.toSpecΓ ≫ Spec.map (CommRingCat.ofHom (g.appTop.hom.comp (c.coeffRingHom f))) =
       (g ≫ f) ≫ c.baseIso.hom := by
-  rw [CommRingCat.ofHom_comp, CommRingCat.ofHom_hom g.appTop, Scheme.toSpecΓ_SpecMap_comp_appTop,
-    toSpecΓ_specMap_coeffRingHom, Category.assoc]
+  rw [CommRingCat.ofHom_comp, CommRingCat.ofHom_hom g.appTop, Spec.map_comp,
+    ← Scheme.toSpecΓ_naturality_assoc, toSpecΓ_specMap_coeffRingHom, Category.assoc]
 
 -- The morphism from a base change `P` of `X` along `f ≫ c.baseMap` to the restriction of `X` to
 -- the base of `c`, lying over `f`.
@@ -351,8 +339,8 @@ theorem variableChange_spec :
     ∃ hC : variableChange c₁ c₂ h • c₂.equation.map φ₂ = c₁.equation.map φ₁,
       c₂.toProjModel hP₂ φ₂ hφ₂ = c₁.toProjModel hP₁ φ₁ hφ₁ ≫ eqToHom (congrArg projModel hC.symm) ≫
         ((c₂.equation.map φ₂).projModelVariableChangeIso (variableChange c₁ c₂ h)).hom := by
-  obtain rfl := c₁.eq_coeffRingHom hφ₁
-  obtain rfl := c₂.eq_coeffRingHom hφ₂
+  rw [Scheme.toSpecΓ_SpecMap_eq_iff, CommRingCat.hom_ext_iff, CommRingCat.hom_ofHom] at hφ₁ hφ₂
+  subst φ₁ φ₂
   have hP₀ := IsPullback.of_hasPullback π (f₁ ≫ c₁.baseMap)
   have hP₀' := isPullback_of_eq c₁ c₂ h
   obtain ⟨hC, hm⟩ := (existsUnique_variableChange_of_charts c₁ c₂ hP₀ hP₀'
