@@ -122,7 +122,8 @@ theorem Command.length_execute_le (cs : List Command) (m : Memory) {N : ℕ}
     cases c with
     | emit b | ticks =>
       have ht := ih ⟨k, held⟩ h'
-      simp [execute, Nat.succ_mul]
+      simp only [execute, List.length_cons, List.length_append, List.length_replicate,
+        Nat.succ_mul]
       omega
     | bump =>
       apply Nat.le_trans (ih ⟨k + 1, held⟩ (by dsimp; omega))
@@ -132,7 +133,7 @@ theorem Command.length_execute_le (cs : List Command) (m : Memory) {N : ℕ}
       simp [Nat.succ_mul]
     | flush =>
       have ht := ih ⟨k, []⟩ (by dsimp; omega)
-      simp [execute, Nat.succ_mul]
+      simp only [execute, List.length_append, List.length_reverse, List.length_cons, Nat.succ_mul]
       omega
 
 /-- A control table with an initial state and an acceptance test at end of input. -/

@@ -9,9 +9,11 @@ public import Mathlib.Computability.Language
 public import TauCeti.Computability.SAT.Encoding
 
 /-!
-# The language of satisfiable CNF formulas
+# SAT and its bounded-width languages
 
 A word belongs to SAT when it encodes a list of clauses with a common satisfying assignment.
+`kSatLang k` also requires at most `k` distinct literals per clause. These languages increase
+with `k` and are contained in SAT. At width zero the sole member is the code of the empty formula.
 -/
 
 public section
@@ -62,7 +64,7 @@ theorem kSatLang_mono {k l : ℕ} (h : k ≤ l) : kSatLang k ≤ kSatLang l := b
   exact mem_kSatLang_iff.mpr ⟨F, hf, fun C hc => (hw C hc).trans h, hs⟩
 
 /-- Every satisfiable bounded-width formula is an instance of SAT. -/
-theorem kSatLang_subset_satLang (k : ℕ) : kSatLang k ≤ satLang := by
+theorem kSatLang_le_satLang (k : ℕ) : kSatLang k ≤ satLang := by
   intro x hx
   obtain ⟨F, hf, _, hs⟩ := mem_kSatLang_iff.mp hx
   exact mem_satLang_iff.mpr ⟨F, hf, hs⟩

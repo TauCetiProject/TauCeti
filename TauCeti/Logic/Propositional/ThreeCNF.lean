@@ -132,9 +132,11 @@ private theorem satisfies_of_splitTail (σ : W → Bool) (k : ℕ) (a b : Litera
     | cons d C =>
       simp only [splitTail_cons_cons, cnfOfLists_cons, Finset.coe_insert, models_insert] at h
       have rest := ih (k + 1) (aux k, false) (Prod.map orig id c) h.2
-      have head := h.1
-      simp at head rest ⊢
-      grind
+      cases haux : σ (aux k) with
+      | false =>
+        have head : σ a.1 = a.2 ∨ σ b.1 = b.2 := by simpa [haux] using h.1
+        exact head.elim Or.inl (fun hb => Or.inr (Or.inl hb))
+      | true => exact Or.inr (Or.inr (by simpa [haux] using rest))
 
 private theorem models_of_splitFormula (σ : W → Bool) (k : ℕ) (F : List (List (Literal V)))
     (h : Models σ (cnfOfLists (splitFormula orig aux k F) : Set (Clause W))) :
@@ -180,8 +182,9 @@ private theorem models_splitTail (σ : W → Bool) (k : ℕ) (a b : Literal W) (
       · apply ih (k + 1) (aux k, false) (Prod.map orig id c)
         · intro i hi
           simpa [Nat.add_assoc, Nat.add_comm 1 i] using ha (i + 1) (by simpa using hi)
-        · simp [hk]
-          grind
+        · by_cases hs : Satisfies (σ ∘ orig) (c :: d :: C).toFinset
+          · exact Or.inr (by simpa using hs)
+          · exact Or.inl (hk.trans (decide_eq_false hs))
 
 private theorem models_splitFormula (σ : W → Bool) (k : ℕ) (F : List (List (Literal V)))
     (ha : ∀ i, σ (aux (k + i)) = flagValue (σ ∘ orig) F i)
@@ -202,7 +205,9 @@ private theorem models_splitFormula (σ : W → Bool) (k : ℕ) (F : List (List 
         | cons b C =>
           apply models_splitTail orig aux σ k (Prod.map orig id a) (Prod.map orig id b) C
           · intro i hi
-            have hlt : i < (a :: b :: C).length - 3 := by simp; omega
+            have hlt : i < (a :: b :: C).length - 3 := by
+              simp only [List.length_cons]
+              omega
             simpa only [flagValue, ite_eq_left hlt, List.drop_succ_cons] using ha i
           · simpa using hC
     · apply ih _ _ hF.2

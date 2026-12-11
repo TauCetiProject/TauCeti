@@ -18,6 +18,8 @@ import Mathlib.Tactic.DeriveFintype
 The input to SAT is a binary code for a list of lists of literals. A literal is encoded by its sign
 and the delimited binary numeral of its variable. The same list delimiters mark the boundaries of
 literals and clauses, so both empty formulas and empty clauses have unambiguous encodings.
+A finite-state scanner recognizes canonical CNF codes. Any scan following its transitions from
+`clause` to `done` reads `encodeCNF F` for some presentation `F`.
 -/
 
 public section
@@ -138,13 +140,26 @@ to attach their own finite control data to each input step.
 
 /-- Position of a left-to-right scan of a CNF code. -/
 inductive CNFParseState where
-  | clause | literal | sign | numeral (canonical : Bool) | digit | done | invalid
+  /-- Expect the tag for another clause or the end of the formula. -/
+  | clause
+  /-- Expect the tag for another literal or the end of the current clause. -/
+  | literal
+  /-- Expect the polarity bit of a literal. -/
+  | sign
+  /-- Expect a numeral tag. The flag is true if the digits are empty or the last digit was one. -/
+  | numeral (canonical : Bool)
+  /-- Expect the next binary digit after a numeral continuation tag. -/
+  | digit
+  /-- The formula has ended; only an empty suffix is valid. -/
+  | done
+  /-- A malformed prefix has been read; no suffix can complete the code. -/
+  | invalid
   deriving DecidableEq, Fintype
 
 namespace CNFParseState
 
 /-- Consume one bit of the formula. -/
-@[expose] def next : CNFParseState → Bool → CNFParseState
+def next : CNFParseState → Bool → CNFParseState
   | .clause, b => if b then .literal else .done
   | .literal, b => if b then .sign else .clause
   | .sign, _ => .numeral true
@@ -152,10 +167,37 @@ namespace CNFParseState
   | .digit, b => .numeral b
   | .done, _ | .invalid, _ => .invalid
 
+@[simp]
+theorem next_clause (b : Bool) :
+    next .clause b = (if b then .literal else .done) := (rfl)
+
+@[simp]
+theorem next_literal (b : Bool) :
+    next .literal b = (if b then .sign else .clause) := (rfl)
+
+@[simp] theorem next_sign (b : Bool) : next .sign b = .numeral true := (rfl)
+
+@[simp]
+theorem next_numeral (canonical b : Bool) :
+    next (.numeral canonical) b =
+      (if b then .digit else if canonical then .literal else .invalid) :=
+  (rfl)
+
+@[simp] theorem next_digit (b : Bool) : next .digit b = .numeral b := (rfl)
+
+@[simp] theorem next_done (b : Bool) : next .done b = .invalid := (rfl)
+
+@[simp] theorem next_invalid (b : Bool) : next .invalid b = .invalid := (rfl)
+
 /-- Advance the common syntax state and update the caller's payload on the same input bit. -/
-@[expose] def withPayload {α : Type*} (update : CNFParseState → α → Bool → α)
+def withPayload {α : Type*} (update : CNFParseState → α → Bool → α)
     (s : CNFParseState × α) (b : Bool) : CNFParseState × α :=
   (s.1.next b, update s.1 s.2 b)
+
+@[simp]
+theorem withPayload_apply {α : Type*} (update : CNFParseState → α → Bool → α)
+    (s : CNFParseState × α) (b : Bool) :
+    withPayload update s b = (s.1.next b, update s.1 s.2 b) := (rfl)
 
 /-- The possible input suffixes from a position in a successful parse. -/
 private def Suffix : CNFParseState → List Bool → Prop

@@ -80,7 +80,6 @@ section
 variable {w ds : List Bool} {sat all positive canonical b : Bool}
 
 attribute [local simp] advance closesLiteral readingDigit nextControl nextPosition
-  CNFParseState.withPayload CNFParseState.next
 
 private theorem advance_clause_true :
     advance w ⟨⟨(.clause, false), sat, all⟩, ds⟩ true =
@@ -191,8 +190,8 @@ private theorem exists_encodeCNF_of_check {bits w : List Bool} (h : check bits w
   apply CNFParseState.mem_range_encodeCNF_of_done (fun s : Scan => s.ctrl.pos.1)
     (advance w) ?_ start rfl bits ?_
   · intro s b
-    simp only [advance]
-    split <;> first | rfl | (split <;> rfl)
+    unfold advance
+    split_ifs <;> simp only [nextControl, nextPosition, CNFParseState.withPayload_apply]
   · exact of_decide_eq_true (Bool.and_eq_true_iff.mp h).1
 
 /-- The formula field is accepted exactly when it is canonical and satisfied by the assignment

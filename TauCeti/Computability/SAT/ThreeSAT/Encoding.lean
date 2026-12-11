@@ -43,6 +43,9 @@ private def next : Position → Bool → Position :=
     | .numeral _ => if b then i else i.after
     | .digit | .sign => i
 
+private theorem next_literal_true (i : Slot) : next (.literal, i) true = (.sign, i) := by
+  simp [next]
+
 open Computability.CountedTransducer
 
 private def Slot.buffered : Slot → Bool
@@ -85,7 +88,7 @@ theorem splitBits_of_notMem_range {bits : List Bool} (h : bits ∉ Set.range enc
   cases hrun : splitter.runFrom splitter.initial ⟨0, []⟩ bits with
   | none => rfl
   | some w =>
-    apply (h (CNFParseState.mem_range_encodeCNF_of_done Prod.fst next (fun _ _ => rfl)
+    apply (h (CNFParseState.mem_range_encodeCNF_of_done Prod.fst next (by simp [next])
       splitter.initial rfl bits ?_)).elim
     exact beq_iff_eq.mp (splitter.accept_foldl_of_runFrom hrun)
 
@@ -152,13 +155,15 @@ private theorem writes_delim (i : Slot) (ds : List Bool) (c : Bool)
   | nil =>
     have : c = true := hc
     subst c
-    simpa [next, CNFParseState.withPayload, CNFParseState.next] using
+    simpa [next] using
       writes_bit i.buffered (.numeral true, i) false [false] rfl
   | cons b ds ih =>
     have hc' : ds.getLast?.getD b = true := by
       cases ds <;> simpa [List.getLast?_cons] using hc
     have h₁ := writes_bit i.buffered (.numeral c, i) true [true] rfl
     have h₂ := writes_bit i.buffered (.digit, i) b [b] rfl
+    simp only [next, CNFParseState.withPayload_apply, CNFParseState.next_numeral,
+      CNFParseState.next_digit, ite_true] at h₁ h₂
     simpa only [BitString.delim_cons, List.singleton_append] using
       h₁.append (h₂.append (ih b hc'))
 
@@ -166,6 +171,7 @@ private theorem writes_lit (i : Slot) (l : Literal ℕ) :
     Writes i.buffered (.sign, i) (encodeLit l) (.literal, i.after)
       (encodeLit (Prod.map originalNumber id l)) := by
   have h₁ := writes_bit i.buffered (.sign, i) l.2 [l.2, true, true] rfl
+  simp only [next, CNFParseState.withPayload_apply, CNFParseState.next_sign] at h₁
   simpa [encodeLit_def, Prod.map] using
     h₁.append (writes_delim i _ true (Computability.getLast?_encodeNat_getD l.1))
 
@@ -177,7 +183,9 @@ private theorem writes_entry {i : Slot} (hi : i ≠ .full) (l : Literal ℕ) :
     Writes i.buffered (.literal, i) (entry l) (.literal, i.after) (originalEntry l) := by
   have hm : commands (.literal, i) true = [true].map (write i.buffered) := by
     cases i <;> simp_all [commands]
-  exact (writes_bit _ _ _ _ hm).append (writes_lit i l)
+  have h := writes_bit _ _ _ _ hm
+  rw [next_literal_true] at h
+  exact h.append (writes_lit i l)
 
 private theorem aux_delim (k : ℕ) :
     BitString.delim (Computability.encodeNat (auxNumber k)) =
@@ -193,8 +201,7 @@ private theorem execute_boundary (k : ℕ) (held : List Bool) (tail : List Comma
       let rest := Command.execute tail ⟨k + 1, []⟩
       (rest.1, boundaryBits k ++ held.reverse ++ rest.2) := by
   simp only [boundaryBits, entry, encodeLit_def, aux_delim]
-  simp [boundary, auxDigits, List.append_assoc]
-  simp only [List.replicate_add, List.append_assoc]
+  simp [boundary, auxDigits, List.append_assoc, -List.replicate_append_replicate]
 
 private theorem reads_split_entry (k : ℕ) (pending : List Bool) (l : Literal ℕ) :
     Reads (.literal, .full) ⟨k, pending.reverse⟩ (entry l) (.literal, .full)
@@ -203,9 +210,10 @@ private theorem reads_split_entry (k : ℕ) (pending : List Bool) (l : Literal �
       (⟨k + 1, [true]⟩, boundaryBits k ++ pending) := by
     simpa only [commands, Command.execute_hold, Command.execute_nil,
       List.reverse_reverse, List.append_nil] using execute_boundary k pending.reverse [.hold true]
-  have h := (reads_bit _ _ _ _ _ hm).append (writes_lit .full l _)
-  simpa [entry, next, CNFParseState.withPayload, CNFParseState.next, Slot.after, Slot.buffered,
-    store, sent, List.reverse_cons] using h
+  have head := reads_bit _ _ _ _ _ hm
+  rw [next_literal_true] at head
+  have h := head.append (writes_lit .full l _)
+  simpa [entry, Slot.after, Slot.buffered, store, sent, List.reverse_cons] using h
 
 private def finishTail : ℕ → List Bool → List (Literal ℕ) → List Bool
   | _, pending, [] => pending ++ [false]
@@ -214,8 +222,9 @@ private def finishTail : ℕ → List Bool → List (Literal ℕ) → List Bool
 
 private theorem reads_close (i : Slot) (k : ℕ) (pending : List Bool) :
     Reads (.literal, i) ⟨k, pending.reverse⟩ [false]
-      (.clause, .first) ⟨k, []⟩ (pending ++ [false]) :=
-  reads_bit _ _ _ _ _ (by simp [commands])
+      (.clause, .first) ⟨k, []⟩ (pending ++ [false]) := by
+  simpa [next] using reads_bit (.literal, i) ⟨k, pending.reverse⟩ false ⟨k, []⟩
+    (pending ++ [false]) (by simp [commands])
 
 private theorem reads_full (k : ℕ) (pending : List Bool) (C : List (Literal ℕ)) :
     Reads (.literal, .full) ⟨k, pending.reverse⟩ (encodeClause C) (.clause, .first)
@@ -241,8 +250,8 @@ private theorem reads_clause (k : ℕ) (C : List (Literal ℕ)) :
     Reads (.clause, .first) ⟨k, []⟩ (true :: encodeClause C)
       (.clause, .first) ⟨k + (C.length - 3), []⟩
       ((splitClause originalNumber auxNumber k C).flatMap (fun D => true :: encodeClause D)) := by
-  have startClause : Reads (.clause, .first) ⟨k, []⟩ [true] (.literal, .first) ⟨k, []⟩ [true] :=
-    reads_bit _ _ _ _ _ (by simp [commands])
+  have startClause : Reads (.clause, .first) ⟨k, []⟩ [true] (.literal, .first) ⟨k, []⟩ [true] := by
+    simpa [next] using reads_bit (.clause, .first) ⟨k, []⟩ true ⟨k, []⟩ [true] (by simp [commands])
   cases C with
   | nil =>
     simpa using startClause.append (reads_close .first k [])
@@ -270,8 +279,7 @@ private theorem run_formula (k : ℕ) (F : List (List (Literal ℕ))) :
     splitter.runFrom (.clause, .first) ⟨k, []⟩ (encodeCNF F) =
       some (encodeCNF (splitFormula originalNumber auxNumber k F)) := by
   induction F generalizing k with
-  | nil => simp [Machine.runFrom_cons, splitter, commands, next,
-      CNFParseState.withPayload, CNFParseState.next]
+  | nil => simp [Machine.runFrom_cons, splitter, commands, next]
   | cons C F ih =>
     have h := reads_clause k C _ _ (ih _)
     rw [splitFormula_cons, encodeCNF_cons]
