@@ -100,6 +100,16 @@ theorem radical_eq_self_iff {f : k[X]} : radical f = f ↔ f.Monic ∧ Squarefre
   refine ⟨fun h ↦ h ▸ ⟨monic_radical f, squarefree_radical⟩, fun ⟨hm, hf⟩ ↦ ?_⟩
   exact eq_of_monic_of_associated (monic_radical f) hm (radical_associated hf.isRadical hm.ne_zero)
 
+/-- Over a field, the radical of `X - C a` is `X - C a`. -/
+@[simp]
+theorem radical_X_sub_C (a : k) : radical (X - C a) = X - C a := by
+  rw [radical_of_prime (prime_X_sub_C a), (monic_X_sub_C a).normalize_eq_self]
+
+/-- Over a field, the radical of `X` is `X`. -/
+@[simp]
+theorem radical_X : radical (X : k[X]) = X := by
+  simpa using radical_X_sub_C (0 : k)
+
 /-- Over a field, the radical of a positive power of `X - C a` is `X - C a`. -/
 @[simp]
 theorem radical_X_sub_C_pow (a : k) {n : ℕ} (hn : n ≠ 0) : radical ((X - C a) ^ n) = X - C a := by

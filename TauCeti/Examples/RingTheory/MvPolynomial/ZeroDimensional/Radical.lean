@@ -70,10 +70,9 @@ theorem minpoly_mk_X_span_X_pow {n : ℕ} (hn : n ≠ 0) :
   have h := minpoly.eq_X_sub_C_pow (K := k) (n := n) (a := 0)
     (x := Ideal.Quotient.mk (Ideal.span {(X () ^ n : MvPolynomial Unit k)}) (X ())) ?_ ?_
   · simpa using h
-  · rw [map_zero, sub_zero, ← map_pow, Ideal.Quotient.eq_zero_iff_mem]
-    exact Ideal.mem_span_singleton_self _
-  · rw [map_zero, sub_zero, ← map_pow, Ne, Ideal.Quotient.eq_zero_iff_mem,
-      Ideal.mem_span_singleton]
+  · simp [← map_pow]
+  · suffices ¬ (X () ^ n : MvPolynomial Unit k) ∣ X () ^ (n - 1) by
+      simpa [← map_pow, Ideal.Quotient.eq_zero_iff_mem, Ideal.mem_span_singleton] using this
     intro hdvd
     have := Polynomial.natDegree_le_of_dvd
       (map_dvd (aeval fun _ : Unit ↦ (Polynomial.X : Polynomial k)) hdvd) (by simp)
@@ -158,8 +157,9 @@ theorem minpoly_mk_X_zero_span_X_zero_sq_X_one :
     (x := Ideal.Quotient.mk (Ideal.span {X 0 ^ 2, X 1} : Ideal (MvPolynomial (Fin 2) k)) (X 0))
     ?_ ?_
   · simpa using h
-  · rw [map_zero, sub_zero, ← map_pow, Ideal.Quotient.eq_zero_iff_mem]
-    exact Ideal.subset_span (Set.mem_insert _ _)
+  · simpa [← map_pow, Ideal.Quotient.eq_zero_iff_mem] using
+      (Ideal.subset_span (Set.mem_insert _ _) :
+        X 0 ^ 2 ∈ (Ideal.span {X 0 ^ 2, X 1} : Ideal (MvPolynomial (Fin 2) k)))
   · simpa using mk_X_zero_span_X_zero_sq_X_one_ne_zero
 
 /-- In `k[x, y] ⧸ (x², y)` the minimal polynomial of the class of `y` is `T`. -/
@@ -170,8 +170,9 @@ theorem minpoly_mk_X_one_span_X_zero_sq_X_one :
     (x := Ideal.Quotient.mk (Ideal.span {X 0 ^ 2, X 1} : Ideal (MvPolynomial (Fin 2) k)) (X 1))
     ?_ ?_
   · simpa using h
-  · rw [map_zero, sub_zero, pow_one, Ideal.Quotient.eq_zero_iff_mem]
-    exact Ideal.subset_span (Set.mem_insert_of_mem _ rfl)
+  · simpa [← map_pow, Ideal.Quotient.eq_zero_iff_mem] using
+      (Ideal.subset_span (Set.mem_insert_of_mem _ rfl) :
+        X 1 ∈ (Ideal.span {X 0 ^ 2, X 1} : Ideal (MvPolynomial (Fin 2) k)))
   · have := nontrivial_of_ne _ _ (mk_X_zero_span_X_zero_sq_X_one_ne_zero (k := k))
     simp
 
@@ -184,8 +185,6 @@ theorem span_X_zero_sq_X_one_sup_span_aeval_radical_minpoly [DecidableEq k] :
           (radical (minpoly k (Ideal.Quotient.mk
             (Ideal.span {X 0 ^ 2, X 1} : Ideal (MvPolynomial (Fin 2) k)) (X i))))) =
       Ideal.span {X 0, X 1} := by
-  have hX : radical (Polynomial.X : Polynomial k) = Polynomial.X := by
-    simpa using Polynomial.radical_X_pow (k := k) one_ne_zero
   have hrange : (Set.range fun i ↦ Polynomial.aeval (X i : MvPolynomial (Fin 2) k)
       (radical (minpoly k (Ideal.Quotient.mk
         (Ideal.span {X 0 ^ 2, X 1} : Ideal (MvPolynomial (Fin 2) k)) (X i))))) = {X 0, X 1} := by
@@ -194,7 +193,7 @@ theorem span_X_zero_sq_X_one_sup_span_aeval_radical_minpoly [DecidableEq k] :
     ext i
     fin_cases i
     · simp [minpoly_mk_X_zero_span_X_zero_sq_X_one]
-    · simp [minpoly_mk_X_one_span_X_zero_sq_X_one, hX]
+    · simp [minpoly_mk_X_one_span_X_zero_sq_X_one]
   rw [hrange, sup_eq_right, Ideal.span_le, Set.insert_subset_iff, Set.singleton_subset_iff]
   exact ⟨Ideal.pow_mem_of_mem _ (Ideal.subset_span (Set.mem_insert _ _)) 2 two_pos,
     Ideal.subset_span (Set.mem_insert_of_mem _ rfl)⟩
@@ -316,6 +315,25 @@ private theorem eliminant_eq_X_mul :
       X * (X ^ 7 + C (6 / 25) * X ^ 5 + C (17 / 625) * X ^ 3 + C (8 / 15625) * X) := by
   ring
 
+/-- The derivative of Sturmfels's eliminant, with its common factor `X` visible. -/
+private theorem derivative_eliminant :
+    derivative (X ^ 8 + C (6 / 25) * X ^ 6 + C (17 / 625) * X ^ 4 +
+      C (8 / 15625) * X ^ 2 : k[X]) =
+      X * (8 * X ^ 6 + C (6 / 25) * 6 * X ^ 4 + C (17 / 625) * 4 * X ^ 2 +
+        C (8 / 15625) * 2) := by
+  simp only [derivative_X_pow_succ, Nat.cast_ofNat, map_add, map_one, map_ofNat, derivative_mul,
+    derivative_C, zero_mul, zero_add, Nat.cast_one, pow_one]
+  ring
+
+/-- The derivative of Sturmfels's eliminant divided by `X`. -/
+private theorem derivative_eliminant_div_X :
+    derivative (X ^ 7 + C (6 / 25) * X ^ 5 + C (17 / 625) * X ^ 3 +
+      C (8 / 15625) * X : k[X]) =
+      7 * X ^ 6 + C (6 / 25) * 5 * X ^ 4 + C (17 / 625) * 3 * X ^ 2 + C (8 / 15625) := by
+  simp only [derivative_X_pow_succ, Nat.cast_ofNat, map_add, map_one, map_ofNat, derivative_mul,
+    derivative_C, zero_mul, zero_add, derivative_X, mul_one]
+  ring
+
 variable [CharZero k]
 
 /-- `x⁷ + (6/25) x⁵ + (17/625) x³ + (8/15625) x` is separable in characteristic `0`, by an explicit
@@ -326,9 +344,8 @@ private theorem separable_eliminant_div_X :
     C (15625 / 8) + C (21796875 / 128) * X ^ 2 + C (201171875 / 128) * X ^ 4 +
       C (439453125 / 64) * X ^ 6,
     Polynomial.funext fun x ↦ by
-      simp only [derivative_X_pow_succ, Nat.cast_ofNat, map_add, map_one,
-        derivative_mul, derivative_C, zero_mul, zero_add, derivative_X, mul_one, eval_add, eval_mul,
-        eval_C, eval_X, eval_pow, eval_one]
+      rw [derivative_eliminant_div_X]
+      simp only [eval_add, eval_mul, eval_C, eval_X, eval_pow, eval_one, eval_ofNat]
       ring⟩
 
 /-- **Sturmfels's eliminant: its radical.** The radical of
@@ -353,6 +370,11 @@ theorem eliminant_div_normalize_gcd_derivative [DecidableEq k] :
             C (8 / 15625) * X ^ 2))) =
       X ^ 7 + C (6 / 25) * X ^ 5 + C (17 / 625) * X ^ 3 + C (8 / 15625) * X := by
   set p : k[X] := X ^ 8 + C (6 / 25) * X ^ 6 + C (17 / 625) * X ^ 4 + C (8 / 15625) * X ^ 2
+    with hp
+  have hderiv : derivative p =
+      X * (8 * X ^ 6 + C (6 / 25) * 6 * X ^ 4 + C (17 / 625) * 4 * X ^ 2 +
+        C (8 / 15625) * 2) := by
+    rw [hp, derivative_eliminant]
   -- `x` divides `p` and `p′`, and an explicit Bézout identity writes `x` as a combination of them.
   have hgcd : normalize (EuclideanDomain.gcd p (derivative p)) = X := by
     refine (normalize_eq_normalize ?_ ?_).trans monic_X.normalize_eq_self
@@ -360,19 +382,13 @@ theorem eliminant_div_normalize_gcd_derivative [DecidableEq k] :
           C (-634765625 / 16) * X ^ 5) * p + (C (15625 / 16) + C (7578125 / 64) * X ^ 2 +
           C (142578125 / 128) * X ^ 4 + C (634765625 / 128) * X ^ 6) * derivative p :=
         Polynomial.funext fun x ↦ by
-          simp only [eval_X, derivative_X_pow_succ, Nat.cast_ofNat, map_add,
-            map_one, derivative_mul, derivative_C, zero_mul, zero_add, Nat.cast_one, pow_one,
-            eval_add, eval_mul, eval_C, eval_pow, eval_one, p]
+          rw [hderiv, hp]
+          simp only [eval_add, eval_mul, eval_C, eval_X, eval_pow, eval_ofNat]
           ring
       exact hX ▸ dvd_add (dvd_mul_of_dvd_right (EuclideanDomain.gcd_dvd_left _ _) _)
         (dvd_mul_of_dvd_right (EuclideanDomain.gcd_dvd_right _ _) _)
-    · refine EuclideanDomain.dvd_gcd ⟨_, eliminant_eq_X_mul⟩ ⟨8 * X ^ 6 + C (36 / 25) * X ^ 4 +
-        C (68 / 625) * X ^ 2 + C (16 / 15625), Polynomial.funext fun x ↦ ?_⟩
-      simp only [derivative_X_pow_succ, Nat.cast_ofNat, map_add, map_one,
-        derivative_mul, derivative_C, zero_mul, zero_add, Nat.cast_one, pow_one, eval_add, eval_mul,
-        eval_C, eval_one, eval_pow, eval_X, eval_ofNat, p]
-      ring
-  rw [hgcd, show p = _ from eliminant_eq_X_mul]
+    · exact EuclideanDomain.dvd_gcd ⟨_, by rw [hp, eliminant_eq_X_mul]⟩ ⟨_, hderiv⟩
+  rw [hgcd, hp, eliminant_eq_X_mul]
   exact mul_div_cancel_left₀ _ X_ne_zero
 
 end Eliminant
