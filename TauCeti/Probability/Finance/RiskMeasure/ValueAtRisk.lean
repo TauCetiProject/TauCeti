@@ -89,6 +89,17 @@ theorem lt_valueAtRisk_iff (μ : Measure ℝ) [IsProbabilityMeasure μ] {t : ℝ
     (h1 : t < 1) {m : ℝ} : m < valueAtRisk μ t ↔ t < μ.real (Iio (-m)) := by
   rw [valueAtRisk_def, lt_neg, Measure.upperQuantile_lt_iff μ h0 h1]
 
+/-- Value at Risk is antitone in the level on `(0, 1)`. -/
+theorem antitoneOn_valueAtRisk (μ : Measure ℝ) : AntitoneOn (valueAtRisk μ) (Ioo 0 1) := by
+  rw [funext (valueAtRisk_def μ)]
+  exact (Measure.monotoneOn_upperQuantile μ).neg
+
+/-- Value at Risk is measurable as a function of the level. -/
+@[fun_prop]
+theorem measurable_valueAtRisk (μ : Measure ℝ) : Measurable (valueAtRisk μ) := by
+  rw [funext (valueAtRisk_def μ)]
+  exact (Measure.measurable_upperQuantile μ).neg
+
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {t : ℝ} {X Y : Ω → ℝ}
 
 /-- Value at Risk is antitone for almost sure order: if `X ≤ Y` almost surely, then
