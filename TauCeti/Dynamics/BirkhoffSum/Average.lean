@@ -63,8 +63,7 @@ theorem _root_.Function.IsPeriodicPt.birkhoffAverage_mul {R α M : Type*} [Divis
     [AddCommMonoid M] [Module R M] {f : α → α} {m : ℕ} {x : α} (hx : Function.IsPeriodicPt f m x)
     (g : α → M) {n : ℕ} (hn : (n : R) ≠ 0) :
     birkhoffAverage R f g (m * n) x = birkhoffAverage R f g m x := by
-  rw [birkhoffAverage, ← birkhoffSum_iterate_birkhoffSum, Function.IsFixedPt.birkhoffSum_eq hx,
-    ← Nat.cast_smul_eq_nsmul R, mul_comm, Nat.cast_mul, mul_inv_rev, mul_smul,
-    inv_smul_smul₀ hn, birkhoffAverage]
+  rw [birkhoffAverage, ← birkhoffSum_iterate_birkhoffSum, hx.birkhoffSum_eq, Nat.mul_comm m n]
+  simp [birkhoffAverage, ← Nat.cast_smul_eq_nsmul R, mul_smul, hn]
 
 end TauCeti
