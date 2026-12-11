@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.GroupTheory.SpecificGroups.Braid.Basic
 public import TauCeti.RepresentationTheory.KLR.Presentation
 public import Mathlib.Algebra.Polynomial.AlgebraMap
 import TauCeti.Algebra.NilHecke.DotConjugation
@@ -39,7 +38,7 @@ noncomputable section
 
 namespace TauCeti.KLR.QuiverHeckeAlgebra
 
-open Polynomial BraidGroup
+open Polynomial
 
 variable {I k : Type*} [Fintype I] [DecidableEq I] [CommRing k]
   {A : SymmetrizableDatum I} {P : Parameters A k} {n : ℕ}
@@ -121,23 +120,24 @@ theorem reflection_mul_y_swap {r : Fin (n - 1)} {i : Fin n → I}
         (((commute_y _ _).sub_left (commute_y _ _)).mul_left hd)).mul_left
           (commute_y_e _ i).symm).eq
 
-/-- An equal-colour crossing followed by the reflection changes sign. -/
+/-- On an equal-colour sequence, the crossing followed by the reflection is the negative of
+the crossing times the sequence idempotent, `ψᵣ (1 + (yᵣ - yᵣ₊₁) ψᵣ) e(i) = -ψᵣ e(i)`. -/
 @[simp]
 theorem psi_mul_reflection {r : Fin (n - 1)} {i : Fin n → I}
-    (h : i (strand r) = i (strandSucc r)) :
+    (h : i ⟨r, by omega⟩ = i ⟨r + 1, by omega⟩) :
     psi (P := P) r * reflection r i = -(psi r * e i) := by
-  simp only [← mk_eq_strand r (by omega), ← mk_eq_strandSucc r (by omega)] at h
   rw [reflection_def]
   simp only [mul_add, mul_sub, add_mul, sub_mul, mul_one, ← mul_assoc]
   rw [psi_mul_y_mul_psi_mul_e_of_eq r h, psi_mul_y_succ_mul_psi_mul_e_of_eq r h]
   abel
 
-/-- On equal colours the crossing times the dot difference is the identity plus reflection. -/
+/-- On an equal-colour sequence, the crossing times the dot difference, cut by the sequence
+idempotent, is the sequence idempotent plus the reflection:
+`ψᵣ (yᵣ₊₁ - yᵣ) e(i) = e(i) + (1 + (yᵣ - yᵣ₊₁) ψᵣ) e(i)`. -/
 theorem psi_mul_y_sub_mul_e {r : Fin (n - 1)} {i : Fin n → I}
-    (h : i (strand r) = i (strandSucc r)) :
-    psi (P := P) r * (y (strandSucc r) - y (strand r)) * e i =
+    (h : i ⟨r, by omega⟩ = i ⟨r + 1, by omega⟩) :
+    psi (P := P) r * (y ⟨r + 1, by omega⟩ - y ⟨r, by omega⟩) * e i =
       e i + reflection r i := by
-  simp only [← mk_eq_strand r (by omega), ← mk_eq_strandSucc r (by omega)] at h ⊢
   have h₁ := psi_mul_y (P := P) r i
   have h₂ := y_mul_psi (P := P) r i
   simp only [h, ↓reduceIte, add_mul, one_mul] at h₁ h₂
