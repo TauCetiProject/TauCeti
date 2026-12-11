@@ -51,6 +51,8 @@ fields:
 * `Matrix.exists_ne_zero_mulVec_eq_zero_height2_le_of_card_lt`,
   `TauCeti.exists_ne_zero_height2_le`: Evertse and Ferretti's fixed-field Siegel lemma (Lemma 13.1)
   without row-independence or coordinate-order hypotheses.
+* `TauCeti.exists_ne_zero_height2_le_of_two_mul_card_le`: the uniform row-height bound when there
+  are at least twice as many variables as equations.
 
 ## References
 
@@ -338,6 +340,45 @@ theorem exists_ne_zero_height2_le {K m ι : Type*} [Field K] [NumberField K] [Fi
     Matrix.exists_ne_zero_mulVec_eq_zero_height2_le_of_card_lt (A := Matrix.of L) hL hm
   refine ⟨fun j ↦ (z j : K), mt RingOfIntegers.coe_tuple_eq_zero_iff.1 hz0, fun i ↦ ?_, hle⟩
   simpa [Matrix.mulVec, dotProduct] using congrFun hLz i
+
+/-- If a family of linear forms has at most half as many members as variables and each form has
+Euclidean height at most `B ≥ 1`, their common kernel contains a nonzero vector of Euclidean
+height at most `√(#ι) * |discr K| ^ (1 / (2 * [K : ℚ])) * B`. Zero forms are allowed. -/
+theorem exists_ne_zero_height2_le_of_two_mul_card_le
+    {K m ι : Type*} [Field K] [NumberField K] [Fintype m] [Fintype ι] [Nonempty ι]
+    {L : m → ι → K} {B : ℝ} (hB : 1 ≤ B) (hL : ∀ i, height2 (L i) ≤ B)
+    (hm : 2 * Fintype.card m ≤ Fintype.card ι) :
+    ∃ x : ι → K, x ≠ 0 ∧ (∀ i, ∑ j, L i j * x j = 0) ∧
+      height2 x ≤ √(Fintype.card ι : ℝ) * |(discr K : ℝ)| ^ (2 * finrank ℚ K : ℝ)⁻¹ * B := by
+  classical
+  let I := {i // L i ≠ 0}
+  have hI : 2 * Fintype.card I ≤ Fintype.card ι :=
+    (Nat.mul_le_mul_left 2 (Fintype.card_subtype_le _)).trans hm
+  have hι := Fintype.card_pos (α := ι)
+  obtain ⟨x, hx, hker, hh⟩ := exists_ne_zero_height2_le
+    (L := fun i : I ↦ L i.val) (fun i ↦ i.property) (by omega)
+  refine ⟨x, hx, fun i ↦ ?_, hh.trans ?_⟩
+  · by_cases hi : L i = 0
+    · simp [hi]
+    · exact hker ⟨i, hi⟩
+  · have hratio : (Fintype.card I : ℝ) ≤ Fintype.card ι - Fintype.card I := by
+      have h := Nat.cast_le (α := ℝ).mpr hI
+      push_cast at h
+      linarith
+    have hden : 0 < (Fintype.card ι : ℝ) - Fintype.card I := by
+      have : (0 : ℝ) < Fintype.card ι := Nat.cast_pos.mpr hι
+      linarith
+    refine mul_le_mul_of_nonneg_left ?_ (by positivity)
+    calc
+      _ ≤ (∏ _ : I, B) ^ ((Fintype.card ι : ℝ) - Fintype.card I)⁻¹ :=
+        Real.rpow_le_rpow (Finset.prod_nonneg fun _ _ ↦ height2_nonneg _)
+          (Finset.prod_le_prod₀ (fun _ _ ↦ height2_nonneg _) fun i _ ↦ hL i.val)
+          (inv_nonneg.mpr hden.le)
+      _ ≤ B := by
+        rw [Finset.prod_const, Finset.card_univ, ← Real.rpow_natCast_mul (zero_le_one.trans hB)]
+        have hfrac := div_le_one_of_le₀ hratio hden.le
+        rw [div_eq_mul_inv] at hfrac
+        exact (Real.rpow_le_rpow_of_exponent_le hB hfrac).trans_eq (Real.rpow_one _)
 
 end TauCeti
 
