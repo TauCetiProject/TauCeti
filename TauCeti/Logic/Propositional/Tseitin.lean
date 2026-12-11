@@ -110,6 +110,25 @@ theorem defClauses_false_or (φ ψ : PropForm V) :
     (or φ ψ).defClauses false = insert {(or φ ψ, true), (φ, false)}
       (insert {(or φ ψ, true), (ψ, false)} (φ.defClauses false ∪ ψ.defClauses false)) := (rfl)
 
+/-- At either polarity each connective or constant contributes at most two clauses. -/
+theorem card_defClauses_le (b : Bool) (φ : PropForm V) :
+    (φ.defClauses b).card ≤ 2 * φ.size := by
+  induction φ generalizing b with
+  | var => simp
+  | tru | fls => cases b <;> simp
+  | neg φ ih =>
+    cases b <;> simp only [defClauses_true_neg, defClauses_false_neg, size_neg] <;>
+      refine (Finset.card_insert_le _ _).trans ?_ <;>
+      have := ih true <;> have := ih false <;> omega
+  | and φ ψ ihφ ihψ | or φ ψ ihφ ihψ =>
+    have h (b : Bool) : (φ.defClauses b ∪ ψ.defClauses b).card ≤ 2 * φ.size + 2 * ψ.size :=
+      (Finset.card_union_le _ _).trans (Nat.add_le_add (ihφ b) (ihψ b))
+    cases b <;> simp only [defClauses_true_and, defClauses_false_and, defClauses_true_or,
+      defClauses_false_or, size_and, size_or] <;>
+      refine (Finset.card_insert_le _ _).trans ?_ <;>
+      try refine (Nat.add_le_add_right (Finset.card_insert_le _ _) 1).trans ?_
+    all_goals have := h true; have := h false; omega
+
 /-- Unfold the full transformation into its root assertion and both definition polarities. -/
 theorem tseitin_def (φ : PropForm V) :
     φ.tseitin = insert {(φ, true)} (φ.defClauses true ∪ φ.defClauses false) := (rfl)
