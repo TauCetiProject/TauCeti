@@ -104,8 +104,8 @@ containing `A` and `t⁻¹`. -/
 theorem away_le_iff (ht : t ≠ 0) {B : ValuationSubring K} :
     A.away t ≤ B ↔ A ≤ B ∧ (t : K)⁻¹ ∈ B := by
   refine ⟨fun h ↦ ⟨(le_away t).trans h, h (inv_mem_away ht)⟩, fun ⟨hAB, ht'⟩ x ⟨n, hx⟩ ↦ ?_⟩
-  have hx' : x = (t : K)⁻¹ ^ n * ((t : K) ^ n * x) := by
-    rw [← mul_assoc, ← mul_pow, inv_mul_cancel₀ (Subtype.coe_ne_coe.mpr ht), one_pow, one_mul]
+  have ht0 : (t : K) ≠ 0 := Subtype.coe_ne_coe.mpr ht
+  have hx' : x = (t : K)⁻¹ ^ n * ((t : K) ^ n * x) := by simp [ht0]
   exact hx' ▸ B.mul_mem _ _ (pow_mem ht' n) (hAB hx)
 
 /-- Inverting `0` gives the trivial valuation subring. -/
@@ -156,19 +156,17 @@ theorem convexKerMapOfLE_away (ht : t ≠ 0) :
   have ht' : (t : K) ≠ 0 := Subtype.coe_ne_coe.mpr ht
   set τ : A.ValueGroupˣ := Units.mk0 (A.valuation t) (by simpa using ht)
   refine le_antisymm (fun γ hγ ↦ ?_) (ConvexSubgroup.closure_le.mpr ?_)
-  · obtain ⟨x, hx⟩ := A.valuation_surjective γ
-    have hx0 : x ≠ 0 := (Valuation.ne_zero_iff _).mp (hx ▸ γ.ne_zero)
-    rw [← (Units.ext hx : Units.mk0 _ ((Valuation.ne_zero_iff _).mpr hx0) = γ),
-      mk0_valuation_mem_convexKerMapOfLE_iff hx0] at hγ
+  · obtain ⟨x, hx0, hγx⟩ := exists_mk0_valuation_eq γ
+    rw [← hγx, mk0_valuation_mem_convexKerMapOfLE_iff hx0] at hγ
     obtain ⟨⟨n, hn⟩, ⟨m, hm⟩⟩ := hγ
-    rw [← A.valuation_le_one_iff, map_mul, map_pow, hx] at hn
-    rw [← A.valuation_le_one_iff, map_mul, map_pow, map_inv₀, hx] at hm
+    rw [← A.valuation_le_one_iff, map_mul, map_pow] at hn
+    rw [← A.valuation_le_one_iff, map_mul, map_pow, map_inv₀] at hm
     have hn' : τ ^ n * γ ≤ 1 := by
       rw [← Units.val_le_val]
-      simpa [τ] using hn
+      simpa [τ, ← hγx] using hn
     have hm' : τ ^ m * γ⁻¹ ≤ 1 := by
       rw [← Units.val_le_val]
-      simpa [τ] using hm
+      simpa [τ, ← hγx] using hm
     exact (ConvexSubgroup.closure {τ}).convex
       (pow_mem (ConvexSubgroup.subset_closure _ rfl) m)
       (inv_mem (pow_mem (ConvexSubgroup.subset_closure _ rfl) n))
@@ -200,9 +198,9 @@ theorem charZero_residueField_away_natCast [CharZero K] (p : ℕ) [CharP (Residu
       exact (CharP.cast_eq_zero_iff _ p m).not.mpr hpm
     have hmA := Submonoid.inv_mem_of_isUnit hmu
     refine ⟨k, ?_⟩
-    have hpk : (p : K) ^ k ≠ 0 := pow_ne_zero _ (by exact_mod_cast hp)
-    simp only [SubringClass.coe_natCast] at hmA ⊢
-    rwa [Nat.cast_mul, Nat.cast_pow, mul_inv, ← mul_assoc, mul_inv_cancel₀ hpk, one_mul]
+    push_cast
+    field_simp
+    simpa using hmA
   refine charZero_of_inj_zero fun n hn ↦ by_contra fun hn0 ↦ ?_
   have hu : IsUnit (n : A.away (p : A)) :=
     (Submonoid.isUnit_iff_of_ne_zero (by simpa using hn0)).mpr (by simpa using hinv n hn0)

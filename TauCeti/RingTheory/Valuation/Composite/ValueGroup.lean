@@ -54,6 +54,12 @@ namespace ValuationSubring
 
 variable {K : Type*} [Field K]
 
+/-- Every unit of the value group of `R` is the valuation `|x|` of some nonzero `x`. -/
+theorem exists_mk0_valuation_eq {R : ValuationSubring K} (γ : R.ValueGroupˣ) :
+    ∃ x : K, ∃ hx : x ≠ 0, Units.mk0 (R.valuation x) (by simpa using hx) = γ := by
+  obtain ⟨x, hx⟩ := R.valuation_surjective γ
+  exact ⟨x, (Valuation.ne_zero_iff _).mp (hx ▸ γ.ne_zero), Units.ext hx⟩
+
 section MapOfLE
 
 variable (R S : ValuationSubring K) (h : R ≤ S)
@@ -72,10 +78,8 @@ theorem coe_unitsMapOfLE_apply (γ : R.ValueGroupˣ) :
 /-- Every element of `Γ_S` is the image of an element of `Γ_R` along a coarsening `R ≤ S`. -/
 theorem unitsMapOfLE_surjective : Function.Surjective (unitsMapOfLE R S h) := by
   intro γ
-  obtain ⟨x, hx⟩ := S.valuation_surjective γ
-  have hx0 : x ≠ 0 := (Valuation.ne_zero_iff _).mp (hx ▸ γ.ne_zero)
-  refine ⟨Units.mk0 (R.valuation x) (by simpa using hx0), Units.ext ?_⟩
-  simp [hx]
+  obtain ⟨x, hx0, rfl⟩ := exists_mk0_valuation_eq γ
+  exact ⟨Units.mk0 (R.valuation x) (by simpa using hx0), Units.ext (by simp)⟩
 
 /-- The kernel of the map `Γ_R → Γ_S` of groups of units of value groups along a coarsening
 `R ≤ S`, as a convex subgroup of `Γ_R`. -/
@@ -106,9 +110,8 @@ theorem convexKerMapOfLE_eq_bot_iff : convexKerMapOfLE R S h = ⊥ ↔ R = S := 
     have hγ : Units.mk0 (R.valuation x) (by simpa using hx) ∈ convexKerMapOfLE R S h :=
       (mk0_valuation_mem_convexKerMapOfLE_iff hx).mpr
         ⟨hxS, h ((R.mem_or_inv_mem x).resolve_left hxR)⟩
-    rw [hker, ConvexSubgroup.mem_bot, Units.ext_iff, Units.val_mk0, Units.val_one,
-      R.valuation_eq_one_iff_mem_and_inv_mem hx] at hγ
-    exact hxR hγ.1
+    simp [hker, ConvexSubgroup.mem_bot, Units.ext_iff,
+      R.valuation_eq_one_iff_mem_and_inv_mem hx, hxR] at hγ
   · rintro rfl
     ext γ
     obtain ⟨x, hx⟩ := R.valuation_surjective γ
@@ -126,9 +129,7 @@ theorem convexKerMapOfLE_eq_top_iff : convexKerMapOfLE R S h = ⊤ ↔ S = ⊤ :
     exact ((mk0_valuation_mem_convexKerMapOfLE_iff hx).mp hγ).1
   · rintro rfl
     ext γ
-    obtain ⟨x, hx⟩ := R.valuation_surjective γ
-    have hx0 : x ≠ 0 := (Valuation.ne_zero_iff _).mp (hx ▸ γ.ne_zero)
-    obtain rfl : Units.mk0 _ ((Valuation.ne_zero_iff _).mpr hx0) = γ := Units.ext hx
+    obtain ⟨x, hx0, rfl⟩ := exists_mk0_valuation_eq γ
     simp [mk0_valuation_mem_convexKerMapOfLE_iff hx0]
 
 end MapOfLE
