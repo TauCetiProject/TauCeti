@@ -1164,17 +1164,6 @@ theorem comp_eqToHom_cell_heq {a b c d : D} {m : Loose a b} {n' : Loose c d}
   subst h
   rw [eqToHom_refl, Category.comp_id]
 
-private theorem fiber_ind {a b : D}
-    {motive : Functor.Fiber (PseudoDoubleCategory.srcTgt.{u, v, w, x} D) (a, b) → Prop}
-    (mk : ∀ m : Loose a b, motive ⟨⟨a, b, m⟩, rfl⟩)
-    (X : Functor.Fiber (PseudoDoubleCategory.srcTgt.{u, v, w, x} D) (a, b)) :
-    motive X := by
-  rcases X with ⟨⟨sx, tx, mx⟩, hx⟩
-  obtain ⟨hsx, htx⟩ := Prod.mk.inj hx
-  dsimp at hsx htx
-  subst sx tx
-  exact mk mx
-
 /-- The inclusion of loose arrows with fixed endpoints into the category of all loose arrows. -/
 @[expose]
 def looseHomInclusion (a b : D) : LooseHom a b ⥤ LooseArrow.{u, v, w, x} D where
@@ -1202,14 +1191,22 @@ def looseHomToFiber (a b : D) :
     LooseHom a b ⥤ Functor.Fiber (PseudoDoubleCategory.srcTgt.{u, v, w, x} D) (a, b) :=
   Functor.Fiber.inducedFunctor (F := looseHomInclusion a b) rfl
 
+@[simp]
+theorem looseHomToFiber_obj {a b : D} (m : LooseHom a b) :
+    (looseHomToFiber a b).obj m = ⟨⟨a, b, m⟩, rfl⟩ := (rfl)
+
 /-- To prove a property of a fiber of `srcTgt D`, it suffices to consider canonical loose arrows
 with reflexive endpoint identification. -/
 theorem fiber_induction {a b : D}
     {motive : Functor.Fiber (PseudoDoubleCategory.srcTgt.{u, v, w, x} D) (a, b) → Prop}
     (mk : ∀ m : LooseHom a b, motive ((looseHomToFiber a b).obj m))
     (X : Functor.Fiber (PseudoDoubleCategory.srcTgt.{u, v, w, x} D) (a, b)) :
-    motive X :=
-  fiber_ind mk X
+    motive X := by
+  rcases X with ⟨⟨sx, tx, mx⟩, hx⟩
+  obtain ⟨hsx, htx⟩ := Prod.mk.inj hx
+  dsimp at hsx htx
+  subst sx tx
+  exact mk mx
 
 /-- A morphism in the fiber between loose arrows with fixed endpoints has identity frames. -/
 theorem fiber_hom_left_right {a b : D} {m n : LooseHom a b}
@@ -1221,8 +1218,8 @@ theorem fiber_hom_left_right {a b : D} {m n : LooseHom a b}
 theorem fiber_hom_frames {a b : D}
     {X Y : Functor.Fiber (PseudoDoubleCategory.srcTgt.{u, v, w, x} D) (a, b)} (φ : X ⟶ Y) :
     φ.val.left ≍ 𝟙 a ∧ φ.val.right ≍ 𝟙 b := by
-  induction X using fiber_ind with | mk mx =>
-  induction Y using fiber_ind with | mk my =>
+  induction X using fiber_induction with | mk mx =>
+  induction Y using fiber_induction with | mk my =>
   have h := fiber_hom_left_right φ
   exact ⟨heq_of_eq h.1, heq_of_eq h.2⟩
 
@@ -1235,15 +1232,20 @@ def fiberToLooseHom (a b : D) :
     (congrArg Prod.fst Y.property) (congrArg Prod.snd Y.property)
     (fiber_hom_frames φ).1 (fiber_hom_frames φ).2
   map_id X := by
-    induction X using fiber_ind with | mk mx =>
+    induction X using fiber_induction with | mk mx =>
+    rw [looseHomToFiber_obj]
     apply eq_of_heq
     refine (Cell.castEndpoints_heq _ _ _ _ _ _ _).trans ?_
     rw [LooseHom.id_def, Loose.cast_rfl]
     rfl
   map_comp {X Y Z} φ ψ := by
-    induction X using fiber_ind with | mk mx =>
-    induction Y using fiber_ind with | mk my =>
-    induction Z using fiber_ind with | mk mz =>
+    induction X using fiber_induction with | mk mx =>
+    induction Y using fiber_induction with | mk my =>
+    induction Z using fiber_induction with | mk mz =>
+    -- Revert the dependent morphisms so all three endpoint objects can be rewritten together.
+    revert φ ψ
+    rw [looseHomToFiber_obj, looseHomToFiber_obj, looseHomToFiber_obj]
+    intro φ ψ
     have hφ' := fiber_hom_left_right φ
     have hψ' := fiber_hom_left_right ψ
     rcases φ with ⟨⟨φl, φr, φc⟩, hφ⟩
@@ -1257,10 +1259,6 @@ def fiberToLooseHom (a b : D) :
     exact (PseudoDoubleCategory.vcomp_heq_vcomp φc ψc rfl rfl
       (Category.id_comp _) (Category.id_comp _)).trans
       (heq_of_eq (Globular.comp_def φc ψc).symm)
-
-@[simp]
-theorem looseHomToFiber_obj {a b : D} (m : LooseHom a b) :
-    (looseHomToFiber a b).obj m = ⟨⟨a, b, m⟩, rfl⟩ := (rfl)
 
 @[simp]
 theorem looseHomToFiber_map {a b : D} {m n : LooseHom a b} (α : m ⟶ n) :
@@ -1335,8 +1333,8 @@ theorem fiberToLooseHom_comp_looseHomToFiber (a b : D) :
   · apply Subtype.ext
     exact ext (congrArg Prod.fst X.property).symm (congrArg Prod.snd X.property).symm
       ((Loose.cast_eq_iff_heq _ _ _ _).mpr (Loose.cast_heq _ _ _))
-  · induction X using fiber_ind with | mk mx =>
-    induction Y using fiber_ind with | mk my =>
+  · induction X using fiber_induction with | mk mx =>
+    induction Y using fiber_induction with | mk my =>
     have hfg := fiber_hom_frames φ
     -- Canonical fiber objects have reflexive endpoint transport.
     exact fiber_hom_hext
