@@ -28,11 +28,11 @@ open _root_.Quiver
 
 universe u v
 
-variable {V : Type u} [_root_.Quiver.{v} V] {α : Type*} [Preorder α]
+variable {V : Type u} [_root_.Quiver.{v} V] {α : Type*} [Preorder α] {f : V → α}
 
 /-- A quiver with a function on its vertices, with values in a preorder, that decreases strictly
 along every arrow is acyclic. -/
-theorem isAcyclic_of_forall_hom_lt (f : V → α) (hf : ∀ ⦃a b : V⦄, (a ⟶ b) → f b < f a) :
+theorem isAcyclic_of_forall_hom_lt (hf : ∀ ⦃a b : V⦄, (a ⟶ b) → f b < f a) :
     IsAcyclic V := by
   -- Along a path, `f` does not increase.
   have hle {a b : V} (p : Path a b) : f b ≤ f a := by

@@ -26,7 +26,7 @@ times decrease strictly along the reachability order of the components.
 * `TauCeti.IsDFSForest.exists_mk_eq_forall_isAncestor`: every strongly connected component has
   a vertex that is an ancestor of all its vertices.
 * `TauCeti.IsDFSForest.existsUnique_parent_notMem`: every strongly connected component contains
-  exactly one vertex whose parent is not in the component.
+  exactly one vertex with no parent in the component.
 * `TauCeti.IsDFSForest.exists_forall_post_lt`: if the component of `u` is strictly below that of
   `v`, some vertex of the component of `u` finishes after every vertex of the component of `v`.
 
@@ -62,7 +62,7 @@ strictly along every arrow. -/
 theorem isAcyclic_iff (h : IsDFSForest (fun a b : V ↦ Nonempty (a ⟶ b)) pre post parent) :
     TauCeti.Quiver.IsAcyclic V ↔ ∀ u v : V, Nonempty (u ⟶ v) → post v < post u := by
   refine ⟨fun hV u v ⟨e⟩ ↦ ?_,
-    fun hpost ↦ TauCeti.Quiver.isAcyclic_of_forall_hom_lt post fun a b e ↦ hpost a b ⟨e⟩⟩
+    fun hpost ↦ TauCeti.Quiver.isAcyclic_of_forall_hom_lt (f := post) fun a b e ↦ hpost a b ⟨e⟩⟩
   -- A back arc, a loop included, closes a cycle.
   have hvu : ¬IsAncestor parent v u := fun hvu ↦
     (StronglyConnectedComponent.mk_le_mk.1 (h.mk_le_mk_of_isAncestor hvu)).elim
@@ -120,8 +120,9 @@ theorem exists_mk_eq_forall_isAncestor
       pre x ≤ pre w := fun w hw ↦ (le_total (pre x) (pre w)).elim id (hmin (hw.trans hx))
   exact ⟨x, hx, fun w hw ↦ h.isAncestor_of_mk_eq hxC (hw.trans hx.symm)⟩
 
-/-- Every strongly connected component contains exactly one vertex whose parent is not in the
-component (Erickson, Lemma 6.2). -/
+/-- Every strongly connected component contains exactly one vertex with no parent in the
+component: either the vertex is a root or its parent lies in another component (Erickson,
+Lemma 6.2). -/
 theorem existsUnique_parent_notMem
     (h : IsDFSForest (fun a b : V ↦ Nonempty (a ⟶ b)) pre post parent)
     (C : StronglyConnectedComponent V) :
