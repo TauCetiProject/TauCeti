@@ -27,11 +27,6 @@ measurable set `B` its count is the count of `ξ` on `B ∩ A`.
   `δ_x` if `x ∈ A` and `0` otherwise.
 * `TauCeti.PointMeasure.IsSimple.restrict`: the restriction of a simple point measure is simple.
 * `TauCeti.PointMeasure.measurable_restrict`: restriction to a measurable set is measurable.
-
-## References
-
-* Günter Last and Mathew Penrose, *Lectures on the Poisson Process*, Cambridge University
-  Press, 2018, (4.4), p. 28.
 -/
 
 public section
@@ -57,6 +52,7 @@ theorem toMeasure_restrict (ξ : PointMeasure S) (A : Set S) :
 
 /-- The count of the restriction of `ξ` to `A` on a measurable set `B` is the count of `ξ` on
 `B ∩ A`. -/
+@[simp]
 theorem count_restrict (ξ : PointMeasure S) (A : Set S) {B : Set S} (hB : MeasurableSet B) :
     (ξ.restrict A).count B = ξ.count (B ∩ A) := by
   rw [count_def, count_def, toMeasure_restrict, Measure.restrict_apply hB]
@@ -85,7 +81,7 @@ theorem restrict_empty (ξ : PointMeasure S) : ξ.restrict ∅ = 0 :=
 
 /-- The restriction of the zero point measure is zero. -/
 @[simp]
-theorem zero_restrict (A : Set S) : (0 : PointMeasure S).restrict A = 0 :=
+theorem restrict_zero (A : Set S) : (0 : PointMeasure S).restrict A = 0 :=
   ext (by simp)
 
 /-- Restriction commutes with superposition. -/
@@ -94,7 +90,22 @@ theorem restrict_add (ξ η : PointMeasure S) (A : Set S) :
     (ξ + η).restrict A = ξ.restrict A + η.restrict A :=
   ext (by simp)
 
+/-- Restriction commutes with natural-number scalar multiplication. -/
+@[simp]
+theorem restrict_nsmul (n : ℕ) (ξ : PointMeasure S) (A : Set S) :
+    (n • ξ).restrict A = n • ξ.restrict A :=
+  ext (by simp)
+
+/-- Restriction commutes with finite superposition. -/
+@[simp]
+theorem restrict_finsetSum {ι : Type*} (s : Finset ι) (ξ : ι → PointMeasure S) (A : Set S) :
+    (∑ i ∈ s, ξ i).restrict A = ∑ i ∈ s, (ξ i).restrict A := by
+  ext1
+  simp only [toMeasure_restrict, toMeasure_finsetSum]
+  exact map_sum (Measure.restrictₗ A) (fun i ↦ (ξ i : Measure S)) s
+
 /-- Restricting twice, the second time to a measurable set, restricts to the intersection. -/
+@[simp]
 theorem restrict_restrict (ξ : PointMeasure S) {A : Set S} (hA : MeasurableSet A) (B : Set S) :
     (ξ.restrict B).restrict A = ξ.restrict (A ∩ B) :=
   ext (by simp [Measure.restrict_restrict hA])
