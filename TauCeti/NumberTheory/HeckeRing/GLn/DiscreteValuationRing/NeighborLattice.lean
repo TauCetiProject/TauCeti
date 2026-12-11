@@ -98,6 +98,14 @@ noncomputable local instance residueSubmoduleAction : MulAction (GL (Fin k) R)
     (Submodule (ResidueField R) (Fin k → ResidueField R)) :=
   MulAction.compHom _ (Matrix.GeneralLinearGroup.map (residue R))
 
+private theorem residue_smul_eq_map (g : GL (Fin k) R)
+    (P : Submodule (ResidueField R) (Fin k → ResidueField R)) :
+    g • P = P.map (g.val.map (residue R)).mulVecLin := by
+  rw [MulAction.compHom_smul_def]
+  ext v
+  simp only [Submodule.mem_smul_pointwise_iff_exists, Submodule.mem_map, Units.smul_def,
+    Matrix.smul_eq_mulVec, Matrix.GeneralLinearGroup.val_map_apply, Matrix.mulVecLin_apply]
+
 private theorem mem_stabilizer_zeroPrefixSubspace_residue_iff (g : GL (Fin k) R) :
     g ∈ stabilizer (GL (Fin k) R) (zeroPrefixSubspace (ResidueField R) k r) ↔
       g ∈ parahoricSubgroup (twoBlockLabel r) (maximalIdeal R) := by
@@ -161,8 +169,7 @@ theorem coe_parahoricQuotientEquivNeighborLattices_mk (hr : r ≤ k) (g : GL (Fi
   rw [parahoricQuotientEquivNeighborLattices, Equiv.trans_apply, Subgroup.quotientEquivOfEq_mk,
     Equiv.trans_apply, coe_residueOrbitEquivNeighborLattices_apply,
     orbitEquivQuotientStabilizer_symm_apply]
-  rw [MulAction.compHom_smul_def, standardParahoricLattice_def]
-  -- The reduced matrix's pointwise action is definitionally `map` by its `mulVecLin`.
+  rw [residue_smul_eq_map, standardParahoricLattice_def]
   exact g.comap_residuePi_map_mulVecLin _
 
 end TauCeti.GeneralLinear
