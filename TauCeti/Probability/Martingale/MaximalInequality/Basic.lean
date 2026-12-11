@@ -70,9 +70,9 @@ this is how the running maximum of an exponential martingale is shown to be inte
   submartingale, using Mathlib's conditional Jensen inequality `norm_condExp_le`.
 * `MeasureTheory.Submartingale.sum_setIntegral_le_integral`,
   `MeasureTheory.Submartingale.mul_measure_exists_le_le_le`: the submartingale inequality summed
-  over disjoint adapted events and the weak maximal inequality for a nonnegative submartingale
-  indexed by `ℕ` on a filtration with σ-finite levels, split along the first-crossing events
-  `MeasureTheory.firstCrossingSet`.
+  over disjoint adapted events and the weak maximal inequality for a submartingale indexed by `ℕ`
+  with almost everywhere nonnegative terminal value, on a filtration with σ-finite levels, split
+  along the first-crossing events `MeasureTheory.firstCrossingSet`.
 * `MeasureTheory.Martingale.sum_setIntegral_firstCrossingSet_norm_le`: Jensen's inequality on the
   first-crossing events of the norm of a martingale indexed by `ℕ`.
 * `MeasureTheory.Martingale.mul_measure_exists_le_norm_le_le`: the weak maximal inequality for
@@ -470,15 +470,19 @@ theorem Submartingale.sum_setIntegral_le_integral {μ : Measure Ω} {ℱ : Filtr
           (fun _ _ _ _ hij ↦ hdisj hij) fun _ _ ↦ (hf.integrable n).integrableOn).symm
     _ ≤ ∫ ω, f n ω ∂μ := setIntegral_le_integral (hf.integrable n) hnonneg
 
-/-- **Doob's weak maximal inequality for a nonnegative submartingale indexed by `ℕ`** on a
-filtration with σ-finite levels: `ε μ(∃ j ≤ n, ε ≤ f_j) ≤ E[f_n]`. The measure need not be
-finite. -/
+/-- **Doob's weak maximal inequality for a submartingale indexed by `ℕ`** on a filtration with
+σ-finite levels: if `f_n ≥ 0` almost everywhere, then `ε μ(∃ j ≤ n, ε ≤ f_j) ≤ E[f_n]`. The
+measure need not be finite. -/
 theorem Submartingale.mul_measure_exists_le_le_le {μ : Measure Ω} {ℱ : Filtration ℕ mΩ}
-    [SigmaFiniteFiltration μ ℱ] {f : ℕ → Ω → ℝ} (hf : Submartingale f ℱ μ) (hnonneg : 0 ≤ f)
-    (ε : ℝ≥0) (n : ℕ) :
+    [SigmaFiniteFiltration μ ℱ] {f : ℕ → Ω → ℝ} (hf : Submartingale f ℱ μ) (ε : ℝ≥0) (n : ℕ)
+    (hnonneg : 0 ≤ᵐ[μ] f n) :
     ε * μ {ω | ∃ j ≤ n, (ε : ℝ) ≤ f j ω} ≤ ENNReal.ofReal (∫ ω, f n ω ∂μ) := by
   -- Split the event according to the first time at which `f` reaches `ε`.
   have hC := hf.stronglyAdapted.adapted.measurableSet_firstCrossingSet (ε : ℝ)
+  -- On its own crossing event, `f j ≥ ε ≥ 0`.
+  have hnonneg_on (j : ℕ) : 0 ≤ᵐ[μ.restrict (firstCrossingSet f ε j)] f j :=
+    (ae_restrict_iff' (ℱ.le j _ (hC j))).2 <|
+      ae_of_all _ fun _ hω ↦ ε.coe_nonneg.trans (mem_firstCrossingSet.1 hω).1
   calc (ε : ℝ≥0∞) * μ {ω | ∃ j ≤ n, (ε : ℝ) ≤ f j ω}
       ≤ ∑ j ∈ Finset.range (n + 1), (ε : ℝ≥0∞) * μ (firstCrossingSet f ε j) := by
         rw [← biUnion_firstCrossingSet, ← Finset.mul_sum]
@@ -488,15 +492,16 @@ theorem Submartingale.mul_measure_exists_le_le_le {μ : Measure Ω} {ℱ : Filtr
           ENNReal.ofReal (∫ ω in firstCrossingSet f ε j, f j ω ∂μ) := by
         refine Finset.sum_le_sum fun j _ ↦ ?_
         rw [ofReal_integral_eq_lintegral_ofReal (hf.integrable j).integrableOn
-          (ae_of_all _ (hnonneg j)), ← setLIntegral_const]
+          (hnonneg_on j), ← setLIntegral_const]
         refine setLIntegral_mono' (ℱ.le j _ (hC j)) fun ω hω ↦ ?_
         rw [← ENNReal.ofReal_coe_nnreal]
         exact ENNReal.ofReal_le_ofReal (mem_firstCrossingSet.1 hω).1
     _ = ENNReal.ofReal
           (∑ j ∈ Finset.range (n + 1), ∫ ω in firstCrossingSet f ε j, f j ω ∂μ) :=
-        (ENNReal.ofReal_sum_of_nonneg fun j _ ↦ integral_nonneg (hnonneg j)).symm
+        (ENNReal.ofReal_sum_of_nonneg fun j _ ↦ setIntegral_nonneg_ae (ℱ.le j _ (hC j))
+          (ae_of_all _ fun _ hω ↦ ε.coe_nonneg.trans (mem_firstCrossingSet.1 hω).1)).symm
     _ ≤ ENNReal.ofReal (∫ ω, f n ω ∂μ) :=
-        ENNReal.ofReal_le_ofReal <| hf.sum_setIntegral_le_integral (ae_of_all _ (hnonneg n)) hC
+        ENNReal.ofReal_le_ofReal <| hf.sum_setIntegral_le_integral hnonneg hC
           (pairwise_disjoint_firstCrossingSet f ε)
 
 end FirstCrossing
@@ -542,7 +547,7 @@ with σ-finite levels: `ε μ(∃ j ≤ n, ε ≤ ‖M_j‖) ≤ E[‖M_n‖]`. 
 theorem mul_measure_exists_le_norm_le_le {ℱ : Filtration ℕ mΩ} [SigmaFiniteFiltration μ ℱ]
     {M : ℕ → Ω → E} (hM : Martingale M ℱ μ) (ε : ℝ≥0) (n : ℕ) :
     ε * μ {ω | ∃ j ≤ n, (ε : ℝ) ≤ ‖M j ω‖} ≤ ENNReal.ofReal (∫ ω, ‖M n ω‖ ∂μ) :=
-  hM.submartingale_norm.mul_measure_exists_le_le_le (fun _ _ ↦ norm_nonneg _) ε n
+  hM.submartingale_norm.mul_measure_exists_le_le_le ε n (ae_of_all _ fun _ ↦ norm_nonneg _)
 
 variable [LinearOrder ι] [TopologicalSpace ι] [OrderTopology ι] [SecondCountableTopology ι]
   [IsFiniteMeasure μ] {ℱ : Filtration ι mΩ} {M : ι → Ω → E}

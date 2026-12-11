@@ -65,6 +65,14 @@ crossing events bounds their total `L¹` norm by `2‖fₙ‖₁`. The same even
   2016, Theorem 3.4.1.
 * M. Kemppainen, *On the Rademacher maximal function*, Studia Math. 203 (2011), 1–31,
   Theorem 6.2.
+
+## Provenance
+
+The construction in this module and its supporting declarations elsewhere (the first-crossing
+events, the σ-finite weak maximal inequality, the transform by predictable events and the
+stopped-value norm bound) are adapted from the formalization by jmamvanneerven in Tau Ceti
+pull request 56237, <https://github.com/TauCetiProject/TauCeti/pull/56237>, branch head
+`d4c1d7c`.
 -/
 
 public section
