@@ -255,6 +255,12 @@ theorem tensorCompound_transpose (g : Matrix (Fin N') (Fin N) R) :
   ext T S
   simp only [transpose_apply, tensorCompound_apply, ← compound_transpose g]
 
+/-- The tensor action commutes with conjugate transposition. -/
+@[simp]
+theorem tensorCompound_conjTranspose [StarRing R] (g : Matrix (Fin N') (Fin N) R) :
+    (tensorCompound μ g)ᴴ = tensorCompound μ gᴴ := by
+  simp only [tensorCompound_eq_kroneckerPi, conjTranspose_kroneckerPi, compound_conjTranspose]
+
 /-- **Substitution in the bideterminant of a column-strict filling.** For the `N × n` matrix of
 variables `y`, `n ≥ μ.colLen 0`: `Π_S(g * y) = ∑ T, Λ(g) S T • Π_T(y)`, by the Cauchy–Binet
 formula in each column. -/

@@ -30,6 +30,8 @@ on an arbitrary vertex type; the degree and the Laplacians require `[Fintype V]`
 * `TauCeti.WeightedGraph.randomWalkLaplacian W = D⁻¹ L`, again with `0⁻¹ = 0`.
 * `TauCeti.WeightedGraph.positiveGraph W`: the simple graph with an edge between distinct `i` and
   `j` when `0 < W i j` or `0 < W j i`; loops are dropped.
+* `TauCeti.WeightedGraph.offDiagVecMulVec p = vecMulVec p p - diagonal (p ^ 2)`, the weight
+  matrix of the off-diagonal products `p_i p_j` of a vector `p`.
 
 ## Main results
 
@@ -54,6 +56,9 @@ on an arbitrary vertex type; the degree and the Laplacians require `[Fintype V]`
   of `G` is a weighted graph, whose weighted degrees are the degrees of `G`.
 * `SimpleGraph.positiveGraph_adjMatrix`: the graph of positive weights of the adjacency matrix of
   `G` is `G`.
+* `TauCeti.WeightedGraph.isWeightedGraph_offDiagVecMulVec`,
+  `TauCeti.WeightedGraph.degree_offDiagVecMulVec`: `offDiagVecMulVec p` is a weighted graph
+  when `p` is nonnegative, and its vertex `i` has degree `p_i (∑ j, p_j - p_i)`.
 
 ## Implementation notes
 
@@ -331,6 +336,43 @@ theorem positiveGraph_adj_of_isSymm {W : Matrix V V ℝ} (hW : W.IsSymm) {i j : 
 @[simp] theorem positiveGraph_zero : positiveGraph (0 : Matrix V V ℝ) = ⊥ := by
   ext i j
   simp
+
+section OffDiagVecMulVec
+
+variable [DecidableEq V]
+
+/-- The weight matrix of the off-diagonal products `p_i p_j` of a vector `p`: the off-diagonal
+part `vecMulVec p p - diagonal (p ^ 2)` of the outer product of `p` with itself. For a nonnegative
+`p` it is a weighted graph on the complete graph of the vertices where `p` is positive. -/
+def offDiagVecMulVec (p : V → ℝ) : Matrix V V ℝ :=
+  vecMulVec p p - diagonal fun i ↦ p i ^ 2
+
+/-- The entries of `offDiagVecMulVec p` are `0` on the diagonal and `p_i p_j` off it. -/
+theorem offDiagVecMulVec_apply (p : V → ℝ) (i j : V) :
+    offDiagVecMulVec p i j = if i = j then 0 else p i * p j := by
+  by_cases hij : i = j
+  · subst hij
+    simp [offDiagVecMulVec, vecMulVec_apply, sq]
+  · simp [offDiagVecMulVec, vecMulVec_apply, hij]
+
+/-- For a nonnegative vector `p`, `offDiagVecMulVec p` is a weighted graph. -/
+theorem isWeightedGraph_offDiagVecMulVec {p : V → ℝ} (hp : ∀ i, 0 ≤ p i) :
+    IsWeightedGraph (offDiagVecMulVec p) :=
+  ⟨(IsSymm.ext fun i j ↦ by rw [vecMulVec_apply, vecMulVec_apply, mul_comm]).sub
+      (isSymm_diagonal _), fun i j ↦ by
+    rw [offDiagVecMulVec_apply]
+    split_ifs
+    exacts [le_rfl, mul_nonneg (hp i) (hp j)]⟩
+
+/-- Vertex `i` of `offDiagVecMulVec p` has degree `p_i (∑ j, p_j - p_i)`; for a probability
+vector `p` this is `p_i (1 - p_i)`. -/
+theorem degree_offDiagVecMulVec [Fintype V] (p : V → ℝ) (i : V) :
+    degree (offDiagVecMulVec p) i = p i * (∑ j, p j - p i) := by
+  simp only [degree_def, offDiagVecMulVec, Matrix.sub_apply, vecMulVec_apply, diagonal_apply,
+    sum_sub_distrib, ← mul_sum, sum_ite_eq, mem_univ, ite_true]
+  ring
+
+end OffDiagVecMulVec
 
 end WeightedGraph
 

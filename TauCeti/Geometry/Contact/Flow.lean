@@ -264,12 +264,6 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
   [TopologicalSpace M] [ChartedSpace H M] [T2Space M] [IsManifold I ∞ M]
   {α : SmoothForm I M ℝ 1}
 
-omit [I.Boundaryless] [T2Space M] in
-/-- The Reeb vector field of a contact form is `C¹`. -/
-private theorem contMDiff_one_reebVectorField (hα : α.IsContactForm) :
-    ContMDiff I I.tangent 1 (fun x ↦ (⟨x, α.reebVectorField x⟩ : TangentBundle I M)) :=
-  hα.contMDiff_reebVectorField.of_le (by simp)
-
 /-- Wherever the local Reeb flow is defined, its differential preserves `α` pointwise. -/
 @[simp]
 theorem IsContactForm.apply_mfderiv_flowOf_reebVectorField (hα : α.IsContactForm) {t : ℝ}

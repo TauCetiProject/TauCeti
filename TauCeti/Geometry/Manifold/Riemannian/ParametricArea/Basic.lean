@@ -19,6 +19,8 @@ of the Riemannian Jacobian. Its Dirichlet energy density is half the squared Fro
 norm of its manifold derivative. In dimension two area is at most energy. Area only depends on
 the germs of the map at almost every point of the carrier, vanishes for constant maps, and is
 invariant under linear changes of parameters.
+The estimate `parametricAreaOn_le_mul_volume_of_directional_bound` bounds area in domain
+dimension `n + 1` by a directional bound times a uniform bound to the power `n` times volume.
 
 ## References
 
@@ -223,7 +225,7 @@ theorem parametricAreaOn_comp_smul {c : ℝ} (hc : c ≠ 0) (f : F → M) (s : S
 area by the directional bound times the full bound to the power of the remaining
 dimension, multiplied by the volume of the parameter set. -/
 theorem parametricAreaOn_le_mul_volume_of_directional_bound
-    {n : ℕ} (hdim : Module.finrank ℝ F = n + 1) (f : F → M) {s : Set F} (hs : MeasurableSet s)
+    {n : ℕ} (hdim : Module.finrank ℝ F = n + 1) (f : F → M) {s : Set F}
     {A B : ℝ≥0} (hf : ∀ x ∈ s, ∃ v : F, ‖v‖ = 1 ∧
       ‖mfderiv 𝓘(ℝ, F) I f x v‖ ≤ (A : ℝ) ∧
       ∀ w : F, ‖w‖ = 1 → ‖mfderiv 𝓘(ℝ, F) I f x w‖ ≤ (B : ℝ)) :
@@ -232,7 +234,7 @@ theorem parametricAreaOn_le_mul_volume_of_directional_bound
   simp only [parametricAreaOn_eq_lintegral b, riemannianJacobian_eq_normDet]
   calc
     _ ≤ ∫⁻ _ in s, (A : ℝ≥0∞) * (B : ℝ≥0∞) ^ n := by
-      refine setLIntegral_mono' hs fun x hx ↦ ?_
+      refine setLIntegral_mono measurable_const fun x hx ↦ ?_
       obtain ⟨v, hv, hA, hB⟩ := hf x hx
       let D : F →ₗ[ℝ] TangentSpace I (f x) := (mfderiv 𝓘(ℝ, F) I f x).toLinearMap
       have hD : D.normDet ≤ (A : ℝ) * (B : ℝ) ^ n :=

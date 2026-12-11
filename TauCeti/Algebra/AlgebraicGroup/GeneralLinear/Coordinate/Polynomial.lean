@@ -19,6 +19,9 @@ This bundles `TauCeti.GeneralLinear.coordinateRingMap` using the matrix-multipli
 bialgebra of `TauCeti.MatrixMonoid.coordinateBialgebra`. See J. A. Green,
 *Polynomial Representations of GLₙ*, §1, for the coefficient-algebra viewpoint.
 
+Conversely, every coordinate function on `GLₙ` becomes polynomial after multiplication by a power
+of the determinant (`TauCeti.GeneralLinear.exists_mul_det_genericMatrix_pow_eq`).
+
 For this inclusion the bundled coordinate algebra of `GLₙ` is an algebra over the bundled
 polynomial coordinates (`TauCeti.GeneralLinear.polynomialCoordinateAlgebra`), and it is their
 localization away from the determinant
@@ -104,6 +107,25 @@ theorem polynomialCoordinateBialgHom_injective :
   rw [polynomialCoordinateBialgHom_apply, polynomialCoordinateBialgHom_apply] at h
   exact congrArg (MatrixMonoid.coordinateBialgebraAlgEquiv R (Fin n))
     (coordinateRingMap_injective R n ((coordinateHopfAlgebraAlgEquiv R n).injective h))
+
+/-- **Every coordinate function on `GLₙ` is polynomial up to a power of the determinant.**
+Multiplying an element of the coordinate Hopf algebra by a suitable power of the generic
+determinant lands in the polynomial matrix coordinates. -/
+theorem exists_mul_det_genericMatrix_pow_eq (f : coordinateHopfAlgebra R n) :
+    ∃ (m : ℕ) (p : MatrixMonoid.CoordinateRing R (Fin n)),
+      f * (genericMatrix R n).det ^ m =
+        coordinateHopfAlgebraAlgEquiv R n (coordinateRingMap R n p) := by
+  obtain ⟨m, p, hmp⟩ := IsLocalization.Away.surj
+    (Matrix.det (Matrix.mvPolynomialX (Fin n) (Fin n) R))
+    ((coordinateHopfAlgebraAlgEquiv R n).symm f)
+  have hgen : genericMatrix R n =
+      ((coordinateHopfAlgebraAlgEquiv R n).toAlgHom.comp (coordinateRingMap R n)).mapMatrix
+        (Matrix.mvPolynomialX (Fin n) (Fin n) R) := by
+    ext i j
+    simp [genericMatrix_apply]
+  refine ⟨m, p, ?_⟩
+  rw [hgen, ← AlgHom.map_det]
+  simpa using congr(coordinateHopfAlgebraAlgEquiv R n $hmp)
 
 /-! ### The coordinate algebra of `GLₙ` as an algebra over the polynomial coordinates -/
 

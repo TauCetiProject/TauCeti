@@ -62,20 +62,14 @@ theorem rotateStripMap_apply (a : ℝ) (z : ℝ × ℝ) :
     rotateStripMap a z = (z.1, Int.fract (z.2 + a)) :=
   (rfl)
 
-/-- The rotation of the cylinder preserves the strip measure: on `t`, `t ↦ t + a` carries
-Lebesgue measure on `(0, 1]` to that on `(a, a + 1]`, which the fractional part carries to
-Lebesgue measure on `[0, 1)`. -/
+/-- The rotation of the cylinder preserves the strip measure: on `t` it is the rotation
+`t ↦ fract (t + a)` of `[0, 1)`, which preserves Lebesgue measure on `[0, 1)`. -/
 theorem measurePreserving_rotateStripMap (a : ℝ) :
     MeasurePreserving (rotateStripMap a) stripMeasure stripMeasure := by
-  have h₁ : MeasurePreserving (· + a) (volume.restrict (Ioc 0 1))
-      (volume.restrict (Ioc a (a + 1))) := by
-    have h := (measurePreserving_add_right (volume : Measure ℝ) a).restrict_preimage
-      (measurableSet_Ioc (a := a) (b := a + 1))
-    rwa [preimage_add_const_Ioc, sub_self, add_sub_cancel_left] at h
-  have h₂ := (TauCeti.measurePreserving_fract_restrict_Ioc a).comp h₁
-  rw [Measure.restrict_congr_set Ioc_ae_eq_Icc, Measure.restrict_congr_set Ico_ae_eq_Icc] at h₂
+  have h := TauCeti.measurePreserving_fract_add_restrict_Ico a
+  rw [Measure.restrict_congr_set Ico_ae_eq_Icc] at h
   rw [stripMeasure_eq_prod]
-  exact (MeasurePreserving.id volume).prod h₂
+  exact (MeasurePreserving.id volume).prod h
 
 /-- Rotating by `b`, then by `a`, is rotating by `b + a`. -/
 theorem rotateStripMap_rotateStripMap (a b : ℝ) (z : ℝ × ℝ) :
