@@ -438,6 +438,13 @@ theorem restrictCorner_compressAlgHom (hc : IsMulCentral e) (φ : A →ₐ[R] B)
     (x : A) : he.restrictCorner φ hφ (he.compressAlgHom R hc x) = φ x := by
   rw [restrictCorner_apply, val_compressAlgHom, map_mul, hφ, one_mul]
 
+/-- Injectivity of the restriction to a corner gives injectivity on its underlying subset. -/
+theorem injOn_corner_of_injective_restrictCorner (φ : A →ₐ[R] B) (hφ : φ e = 1)
+    (hinj : Function.Injective (he.restrictCorner φ hφ)) :
+    Set.InjOn φ (Subsemigroup.corner e) := by
+  intro x hx y hy hxy
+  exact congrArg Subtype.val (hinj (a₁ := ⟨x, hx⟩) (a₂ := ⟨y, hy⟩) hxy)
+
 /-- If the restriction of `φ` to the corner `eAe` is surjective, then so is `φ`. -/
 theorem surjective_of_surjective_restrictCorner (φ : A →ₐ[R] B) (hφ : φ e = 1)
     (hsurj : Function.Surjective (he.restrictCorner φ hφ)) : Function.Surjective φ :=

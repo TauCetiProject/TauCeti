@@ -120,8 +120,8 @@ def algEquivOfEmbedding :
     ContentCyclotomicQuiverHeckeAlgebra P Λ ν ≃ₐ[k]
       (isIdempotentElem_mkAlgHom_contentIdempotent (P := P') (n := ν.degree) (Λ := Λ') μ).Corner :=
   (CyclotomicQuiverHeckeAlgebra.contentRestrictColorsEquiv
-    (Finsupp.supportEmbeddingOfEmbDomain hμ) (fun c c' => by simp [← hQ])
-    (fun c => by simp [← hΛ])
+    (Finsupp.supportEmbeddingOfEmbDomain hμ) (Parameters.Q_supportEmbeddingOfEmbDomain f hQ hμ)
+    (Finsupp.apply_supportEmbeddingOfEmbDomain_of_comp_eq hμ hΛ)
     (Finsupp.embDomain_subtypeDomain_supportEmbeddingOfEmbDomain hμ)).symm
 
 /-- The inverse comparison is cyclotomic colour restriction on the underlying elements. -/
@@ -130,8 +130,9 @@ theorem val_algEquivOfEmbedding_symm_apply
     (x : (isIdempotentElem_mkAlgHom_contentIdempotent
       (P := P') (n := ν.degree) (Λ := Λ') μ).Corner) :
     ((algEquivOfEmbedding f hQ hΛ hμ).symm x).val =
-      restrictColors (Finsupp.supportEmbeddingOfEmbDomain hμ) (fun c c' => by simp [← hQ])
-        (fun c => by simp [← hΛ]) x.val := by
+      restrictColors (Finsupp.supportEmbeddingOfEmbDomain hμ)
+        (Parameters.Q_supportEmbeddingOfEmbDomain f hQ hμ)
+        (Finsupp.apply_supportEmbeddingOfEmbDomain_of_comp_eq hμ hΛ) x.val := by
   rw [algEquivOfEmbedding, AlgEquiv.symm_symm,
     CyclotomicQuiverHeckeAlgebra.val_contentRestrictColorsEquiv_apply]
 
@@ -143,8 +144,7 @@ theorem algEquivOfEmbedding_compress_mkAlgHom_e (i : Fin ν.degree → ν.suppor
           (CyclotomicQuiverHeckeAlgebra.mkAlgHom (e i))) =
       (isIdempotentElem_mkAlgHom_contentIdempotent μ).compress
         (CyclotomicQuiverHeckeAlgebra.mkAlgHom (e j)) := by
-  have hj : Finsupp.supportEmbeddingOfEmbDomain hμ ∘ i = j := funext fun r => f.injective <| by
-    simpa using (congrFun hij r).symm
+  have hj := Finsupp.supportEmbeddingOfEmbDomain_comp_eq_of_comp_eq hμ hij
   rw [algEquivOfEmbedding, AlgEquiv.symm_apply_eq,
     CyclotomicQuiverHeckeAlgebra.contentRestrictColorsEquiv_compress, ← hj,
     restrictColors_mkAlgHom, QuiverHeckeAlgebra.restrictColors_e_comp]

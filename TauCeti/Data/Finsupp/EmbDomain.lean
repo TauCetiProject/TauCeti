@@ -46,6 +46,21 @@ theorem apply_supportEmbeddingOfEmbDomain (h : v.embDomain f = w) (b : w.support
     f (supportEmbeddingOfEmbDomain h b) = b :=
   Equiv.apply_ofInjective_symm f.injective _
 
+/-- Functions agreeing along `f` also agree along its inverse on the support. -/
+theorem apply_supportEmbeddingOfEmbDomain_of_comp_eq {γ : Type*}
+    (h : v.embDomain f = w) {g : β → γ} {g' : α → γ}
+    (hg : ∀ a, g (f a) = g' a) (b : w.support) :
+    g' (supportEmbeddingOfEmbDomain h b) = g b := by
+  rw [← hg, apply_supportEmbeddingOfEmbDomain]
+
+/-- A lift of a function into the support agrees with the inverse support embedding. -/
+theorem supportEmbeddingOfEmbDomain_comp_eq_of_comp_eq {ι : Type*}
+    (h : v.embDomain f = w) {i : ι → w.support} {j : ι → α}
+    (hij : f ∘ j = Subtype.val ∘ i) : supportEmbeddingOfEmbDomain h ∘ i = j := by
+  funext r
+  apply f.injective
+  simpa using (congrFun hij r).symm
+
 /-- Pushing the restriction of `w = v.embDomain f` to its support forward along
 `supportEmbeddingOfEmbDomain` recovers `v`. -/
 theorem embDomain_subtypeDomain_supportEmbeddingOfEmbDomain (h : v.embDomain f = w) :

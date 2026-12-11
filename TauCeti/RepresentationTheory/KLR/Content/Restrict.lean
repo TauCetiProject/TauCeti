@@ -144,6 +144,18 @@ abbrev ContentQuiverHeckeAlgebra (P : Parameters A k) (ν : I →₀ ℕ) : Type
     (P := P.restrict (Function.Embedding.subtype (· ∈ ν.support))) (n := ν.degree)
     (ν.subtypeDomain (· ∈ ν.support))).Corner
 
+omit [DecidableEq I] in
+/-- Matching relation polynomials remain compatible when pulling back the support of a content. -/
+theorem Parameters.Q_supportEmbeddingOfEmbDomain {J : Type*} {A' : SymmetrizableDatum J}
+    {P : Parameters A k} {P' : Parameters A' k} {ν : I →₀ ℕ} {μ : J →₀ ℕ}
+    (f : J ↪ I) (hQ : ∀ i j, P.Q (f i) (f j) = P'.Q i j) (hμ : μ.embDomain f = ν)
+    (i j : ν.support) :
+    P'.Q (Finsupp.supportEmbeddingOfEmbDomain hμ i)
+        (Finsupp.supportEmbeddingOfEmbDomain hμ j) =
+      (P.restrict (Function.Embedding.subtype (· ∈ ν.support))).Q i j := by
+  classical
+  simp [← hQ]
+
 namespace ContentQuiverHeckeAlgebra
 
 variable {J : Type*} [Fintype J] [DecidableEq J] {A' : SymmetrizableDatum J}
@@ -159,7 +171,7 @@ def algEquivOfEmbedding :
     ContentQuiverHeckeAlgebra P ν ≃ₐ[k]
       (isIdempotentElem_contentIdempotent (P := P') (n := ν.degree) μ).Corner :=
   (contentRestrictColorsEquiv (Finsupp.supportEmbeddingOfEmbDomain hμ)
-    (fun c c' => by simp [← hQ])
+    (Parameters.Q_supportEmbeddingOfEmbDomain f hQ hμ)
     (Finsupp.embDomain_subtypeDomain_supportEmbeddingOfEmbDomain hμ)).symm
 
 /-- The inverse of `algEquivOfEmbedding` is colour restriction along the inverse of `f` on the
@@ -168,7 +180,8 @@ colours of `ν`. -/
 theorem val_algEquivOfEmbedding_symm_apply
     (x : (isIdempotentElem_contentIdempotent (P := P') (n := ν.degree) μ).Corner) :
     ((algEquivOfEmbedding f hQ hμ).symm x).val =
-      restrictColors (Finsupp.supportEmbeddingOfEmbDomain hμ) (fun c c' => by simp [← hQ])
+      restrictColors (Finsupp.supportEmbeddingOfEmbDomain hμ)
+        (Parameters.Q_supportEmbeddingOfEmbDomain f hQ hμ)
         x.val := by
   rw [algEquivOfEmbedding, AlgEquiv.symm_symm, val_contentRestrictColorsEquiv_apply]
 
@@ -177,8 +190,7 @@ theorem algEquivOfEmbedding_compress_e (i : Fin ν.degree → ν.support) (j : F
     (hij : f ∘ j = Subtype.val ∘ i) :
     algEquivOfEmbedding f hQ hμ ((isIdempotentElem_contentIdempotent _).compress (e i)) =
       (isIdempotentElem_contentIdempotent μ).compress (e j) := by
-  have hj : Finsupp.supportEmbeddingOfEmbDomain hμ ∘ i = j := funext fun r => f.injective <| by
-    simpa using (congrFun hij r).symm
+  have hj := Finsupp.supportEmbeddingOfEmbDomain_comp_eq_of_comp_eq hμ hij
   rw [algEquivOfEmbedding, AlgEquiv.symm_apply_eq, contentRestrictColorsEquiv_compress, ← hj,
     restrictColors_e_comp]
 
