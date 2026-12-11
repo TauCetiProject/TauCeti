@@ -46,10 +46,9 @@ theorem expect_mul_mul_add_eq_sum (f g h : (ι → ZMod 2) → ℝ) :
   refine Fintype.expect_equiv (Equiv.addLeft x) _ _ fun y ↦ ?_
   simp
 
-open scoped Classical in
 /-- The linearity test rejection probability is half the deficit of the sum of cubes
 of the Walsh coefficients from one. -/
-theorem dens_linearityTest_reject {f : (ι → ZMod 2) → ℝ} (hf : ∀ x, f x = 1 ∨ f x = -1) :
+theorem dens_mul_ne_add_eq {f : (ι → ZMod 2) → ℝ} (hf : ∀ x, f x = 1 ∨ f x = -1) :
     (({p | f p.1 * f p.2 ≠ f (p.1 + p.2)} :
         Finset ((ι → ZMod 2) × (ι → ZMod 2))).dens : ℝ) =
       (1 - ∑ S, walshCoeff f S ^ 3) / 2 := by
@@ -62,9 +61,8 @@ theorem dens_linearityTest_reject {f : (ι → ZMod 2) → ℝ} (hf : ∀ x, f x
   simp only [← sq, ← pow_succ, Nat.reduceAdd] at h
   linarith
 
-open scoped Classical in
 /-- Acceptance probability of the Blum–Luby–Rubinfeld linearity test. -/
-theorem dens_linearityTest_accept {f : (ι → ZMod 2) → ℝ} (hf : ∀ x, f x = 1 ∨ f x = -1) :
+theorem dens_mul_eq_add_eq {f : (ι → ZMod 2) → ℝ} (hf : ∀ x, f x = 1 ∨ f x = -1) :
     (({p | f p.1 * f p.2 = f (p.1 + p.2)} :
         Finset ((ι → ZMod 2) × (ι → ZMod 2))).dens : ℝ) =
       (1 + ∑ S, walshCoeff f S ^ 3) / 2 := by
@@ -73,9 +71,8 @@ theorem dens_linearityTest_accept {f : (ι → ZMod 2) → ℝ} (hf : ∀ x, f x
   rw [dens_univ] at h
   have he := congrArg (fun d : ℚ≥0 ↦ (d : ℝ)) h
   simp only [NNRat.cast_add, NNRat.cast_one] at he
-  linarith [dens_linearityTest_reject hf]
+  linarith [dens_mul_ne_add_eq hf]
 
-open scoped Classical in
 /-- **BLR soundness**. Some Walsh character disagrees with a sign-valued function on
 at most the fraction of pairs rejected by the linearity test. -/
 theorem exists_walsh_dens_ne_le {f : (ι → ZMod 2) → ℝ} (hf : ∀ x, f x = 1 ∨ f x = -1) :
@@ -92,7 +89,7 @@ theorem exists_walsh_dens_ne_le {f : (ι → ZMod 2) → ℝ} (hf : ∀ x, f x =
   have h := expect_mul_eq_one_sub_two_mul_dens_ne hf (walsh_eq_one_or_eq_neg_one S)
   rw [← walshCoeff_def] at h
   refine ⟨S, ?_⟩
-  rw [← NNRat.cast_le (K := ℝ), dens_linearityTest_reject hf]
+  rw [← NNRat.cast_le (K := ℝ), dens_mul_ne_add_eq hf]
   linarith
 
 end TauCeti

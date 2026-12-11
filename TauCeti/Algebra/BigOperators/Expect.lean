@@ -69,24 +69,20 @@ theorem prod_expect {α : Type*} {κ : α → Type*} {N : Type*}
     Nat.cast_prod, Finset.prod_inv_distrib]
 
 open Finset in
-open scoped Classical in
 /-- The correlation of two sign-valued functions measures their disagreement. -/
 theorem expect_mul_eq_one_sub_two_mul_dens_ne {α K : Type*} [Field K] [CharZero K]
-    [Fintype α] [Nonempty α] {f g : α → K}
+    [DecidableEq K] [Fintype α] [Nonempty α] {f g : α → K}
     (hf : ∀ x, f x = 1 ∨ f x = -1) (hg : ∀ x, g x = 1 ∨ g x = -1) :
     𝔼 x, f x * g x = 1 - 2 * ({x | f x ≠ g x} : Finset α).dens := by
-  classical
-  let s : Finset α := {x | f x ≠ g x}
+  set s : Finset α := {x | f x ≠ g x}
   have h (x : α) : f x * g x = 1 - 2 * Set.indicator (s : Set α) 1 x := by
     by_cases he : f x = g x
     · rw [he]
       rcases hg x with b | b <;> simp [s, he, b]
     · have hne : f x * g x = -1 := by
         rcases hf x with a | a <;> rcases hg x with b | b <;> simp_all
-      have h₂ : (1 : K) - 2 = -1 := by
-        rw [← one_add_one_eq_two, ← sub_sub, sub_self, zero_sub]
+      have h₂ : (1 : K) - 2 = -1 := by grind
       simp [s, he, hne, h₂]
   simp_rw [h, expect_sub_distrib, ← mul_expect, Fintype.expect_const, expect_indicator_one]
-  rfl
 
 end TauCeti
