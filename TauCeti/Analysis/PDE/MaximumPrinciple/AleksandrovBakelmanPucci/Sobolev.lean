@@ -349,49 +349,6 @@ private theorem tendsto_setLIntegral_hessianOperator_smoothField_sub
     Wkp.fderiv_gradient_smoothField_value u (φ k) (hball k y hy),
     Pi.sub_apply]
 
-/-- The mollifications of a field `f ∈ Lᵖ(Ω)` with a representative `ū` continuous on the compact
-set `closure Ω` converge to `ū` uniformly on the points whose bump ball lies in `Ω`, as the bump
-radii tend to zero. -/
-private theorem eventually_abs_smoothField_sub_le {p : ℝ≥0∞}
-    (hΩb : Bornology.IsBounded (Ω : Set E)) (hcont : ContinuousOn ū (closure Ω))
-    {f : Lp ℝ p (μ.restrict Ω)} (hū : (f : E → ℝ) =ᵐ[μ.restrict Ω] ū)
-    {φ : ℕ → ContDiffBump (0 : E)} (hφ : Tendsto (fun k => (φ k).rOut) atTop (𝓝 0)) {ε : ℝ}
-    (hε : 0 < ε) :
-    ∀ᶠ k in atTop, ∀ y, closedBall y (φ k).rOut ⊆ Ω → |Wkp.smoothField (φ k) f y - ū y| ≤ ε := by
-  obtain ⟨ρ, hρ, h⟩ := Metric.uniformContinuousOn_iff.1
-    (hΩb.isCompact_closure.uniformContinuousOn_of_continuous hcont) ε hε
-  filter_upwards [hφ.eventually (gt_mem_nhds hρ)] with k hk y hy
-  have hyΩ : y ∈ (Ω : Set E) := hy (mem_closedBall_self (φ k).rOut_pos.le)
-  rw [← Real.dist_eq]
-  exact Wkp.dist_smoothField_le (φ k) hū (ball_subset_closedBall.trans hy) fun z hz =>
-    (h z (subset_closure (hy (ball_subset_closedBall hz))) y (subset_closure hyΩ)
-      (hz.trans hk)).le
-
-/-- Along a subsequence, the gradients of the mollifications of `u ∈ W^{2,p}(Ω)`, `p < ∞`, with
-bump radii tending to zero converge to the weak gradient almost everywhere on `Ω`: they are the
-mollified weak gradients near each point of `Ω`, which converge to it in `Lᵖ(Ω)`. -/
-private theorem exists_strictMono_ae_tendsto_gradient_smoothField {p : ℝ≥0∞} [Fact (1 ≤ p)]
-    (hp : p ≠ ⊤) (u : Wkp μ Ω p 2) {φ : ℕ → ContDiffBump (0 : E)}
-    (hφ : Tendsto (fun k => (φ k).rOut) atTop (𝓝 0)) :
-    ∃ ψ : ℕ → ℕ, StrictMono ψ ∧ ∀ᵐ y ∂μ, y ∈ Ω →
-      Tendsto (fun j => ∇ (Wkp.smoothField (φ (ψ j)) (Wkp.value 2 u)) y) atTop
-        (𝓝 (Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u) y)) := by
-  obtain ⟨ψ, hψm, hψ⟩ := (tendstoInMeasure_of_tendsto_eLpNorm
-    (zero_lt_one.trans_le (Fact.out : (1 : ℝ≥0∞) ≤ p)).ne'
-    (Wkp.tendsto_eLpNorm_smoothField_sub hp hφ
-      (Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u)))).exists_seq_tendsto_ae
-  refine ⟨ψ, hψm, ?_⟩
-  filter_upwards [(ae_restrict_iff' Ω.isOpen.measurableSet).1 hψ] with y hy hyΩ
-  -- Near `y` the bump balls eventually lie in `Ω`, where the gradient of the mollified value is
-  -- the mollified weak gradient.
-  obtain ⟨ρ, hρ, hρΩ⟩ := Metric.isOpen_iff.1 Ω.isOpen y hyΩ
-  refine (hy hyΩ).congr' (((hφ.comp hψm.tendsto_atTop).eventually (gt_mem_nhds hρ)).mono
-    fun j hj => ?_)
-  have h := Wkp.gradient_smoothField (Wkp.lowerOrder 1 u) (φ (ψ j)) y
-    ((closedBall_subset_ball hj).trans hρΩ)
-  rw [← Wkp.value_succ] at h
-  exact h.symm
-
 /-- **The Aleksandrov measure estimate for `W^{2,n}` functions and bounded slopes.** Let `Ω` be
 a bounded open subset of a real inner product space of dimension `n ≥ 1`, let `u ∈ W^{2,n}(Ω)`
 have a representative `ū` continuous on `closure Ω`, and let `m` bound `ū` on `frontier Ω`. Then
@@ -432,7 +389,7 @@ theorem addHaar_ball_le_lintegral_abs_det_iteratedGradient_of_le {p : ℝ≥0∞
   -- Uniform convergence of the mollifications, and their values on the frontier of `U k`,
   -- where `dist(·, Ωᶜ) = δ k`.
   have hclose : ∀ ε > 0, ∀ᶠ k in atTop, ∀ y, closedBall y (φ k).rOut ⊆ Ω → |v k y - ū y| ≤ ε :=
-    fun ε hε => eventually_abs_smoothField_sub_le hΩb hcont hū hφ0 hε
+    fun _ => by simpa only [Real.dist_eq] using Wkp.eventually_dist_smoothField_le hΩb hū hcont hφ0
   have hvm : ∀ ε > 0, ∀ᶠ k in atTop, ∀ z ∈ frontier (U k), v k z ≤ m + ε := by
     intro ε hε
     obtain ⟨d, hd, hdm⟩ := Ω.isOpen.exists_pos_forall_lt_add_of_infDist_lt hΩb
@@ -449,8 +406,9 @@ theorem addHaar_ball_le_lintegral_abs_det_iteratedGradient_of_le {p : ℝ≥0∞
     exact ENNReal.pow_ne_top (Lp.eLpNorm_lt_top _).ne
   -- Along a subsequence `ψ`, the gradients of the mollifications converge to the weak gradient
   -- almost everywhere on `Ω`.
-  obtain ⟨ψ, hψm, hvDu⟩ :=
-    exists_strictMono_ae_tendsto_gradient_smoothField (ENNReal.natCast_ne_top _) u hφ0
+  obtain ⟨ψ, hψm, hvDu⟩ := Wkp.exists_strictMono_ae_tendsto_gradient_smoothField
+    (ENNReal.natCast_ne_top _) (Wkp.lowerOrder 1 u) hφ0
+  rw [← Wkp.value_succ] at hvDu
   have hψt := hψm.tendsto_atTop
   obtain ⟨C, hC⟩ := hΩb.isCompact_closure.exists_bound_of_continuousOn hcont
   exact addHaar_ball_le_of_tendsto μ hΩb Ω.isOpen
