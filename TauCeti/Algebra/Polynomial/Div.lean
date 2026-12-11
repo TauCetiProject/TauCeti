@@ -28,6 +28,9 @@ coefficients of `p` in degrees `< n` and has no others. Over a commutative ring 
 coefficients of an element of the truncated polynomial ring `R[X] ⧸ (X ^ n)` off any
 representative, in degrees `< n`.
 
+Over a commutative ring, `a` divides `p(a)` exactly when it divides the constant coefficient of
+`p`, because `a` divides `p(a) - p(0)`.
+
 ## Main results
 
 * `Polynomial.Monic.exists_leftInverse_mul`: multiplication by a monic polynomial commuting
@@ -42,6 +45,7 @@ representative, in degrees `< n`.
   modulo `t` with `Φ` monic, then `t` is a unit or `deg Φ ≤ deg f`.
 * `Polynomial.coeff_modByMonic_X_pow`, `Polynomial.coeff_modByMonic_X_pow_of_le`: the
   coefficients of the remainder of `p` modulo `X ^ n`.
+* `Polynomial.dvd_eval_self_iff`: `a ∣ p(a)` if and only if `a ∣ p(0)`.
 -/
 
 public section
@@ -135,6 +139,13 @@ end Ring
 section CommRing
 
 variable {R : Type*} [CommRing R]
+
+/-- **An element divides the value of `p` at itself exactly when it divides the constant
+coefficient of `p`**, since `a ∣ p(a) - p(0)`. -/
+theorem dvd_eval_self_iff {a : R} {p : R[X]} : a ∣ p.eval a ↔ a ∣ p.coeff 0 := by
+  have h := sub_dvd_eval_sub a 0 p
+  rw [sub_zero, ← coeff_zero_eq_eval_zero] at h
+  exact dvd_iff_dvd_of_dvd_sub h
 
 /-- If `q ≡ Φ a` modulo `t`, the remainder of `q` modulo the monic `Φ` is divisible by `t`. -/
 theorem C_dvd_modByMonic_of_dvd_sub_mul {q Φ a : R[X]} {t : R} (hΦ : Φ.Monic)
