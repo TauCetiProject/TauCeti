@@ -25,10 +25,10 @@ basis ordering agrees with `Module.Basis.complexToReal` reindexed by
 (`TauCeti.map_complexEuclideanRealLinearIsometryEquiv_complexOrientation`). The resulting isometry
 can transport real manifold models and orientations without changing their chart carriers.
 
-`TauCeti.complexEuclideanEquivRealProd` instead keeps the real and imaginary parts in separate
-blocks: it is the continuous real-linear equivalence `z ↦ (Re z, Im z)` of `EuclideanSpace ℂ ι`
-with the doubled real space `EuclideanSpace ℝ ι × EuclideanSpace ℝ ι`, whose inverse
-`(x, y) ↦ x + i y` carries the sum of the real inner products of the two factors to
+`TauCeti.complexEuclideanEquivRealProd` keeps the real and imaginary parts in separate blocks.
+For any index type `ι`, the map `z ↦ (Re z, Im z)` is a continuous real-linear equivalence
+from `EuclideanSpace ℂ ι` to `EuclideanSpace ℝ ι × EuclideanSpace ℝ ι` in the product topology.
+When `ι` is finite, its inverse `(x, y) ↦ x + i y` carries the sum of the real inner products to
 `Re ⟪·, ·⟫_ℂ` (`TauCeti.real_inner_complexEuclideanEquivRealProd_symm`), and in particular
 `‖x‖² + ‖y‖²` to `‖x + i y‖²` (`TauCeti.norm_complexEuclideanEquivRealProd_symm_sq`).
 
@@ -267,13 +267,13 @@ noncomputable def ofRealCLM : EuclideanSpace ℝ ι →L[ℝ] EuclideanSpace ℂ
 
 /-- The coordinates of `EuclideanSpace.reCLM z` are the real parts of those of `z`. -/
 @[simp]
-theorem reCLM_apply (z : EuclideanSpace ℂ ι) (i : ι) : reCLM z i = (z i).re :=
-  (rfl)
+theorem reCLM_apply (z : EuclideanSpace ℂ ι) (i : ι) : reCLM z i = (z i).re := by
+  simp [reCLM]
 
 /-- The coordinates of `EuclideanSpace.imCLM z` are the imaginary parts of those of `z`. -/
 @[simp]
-theorem imCLM_apply (z : EuclideanSpace ℂ ι) (i : ι) : imCLM z i = (z i).im :=
-  (rfl)
+theorem imCLM_apply (z : EuclideanSpace ℂ ι) (i : ι) : imCLM z i = (z i).im := by
+  simp [imCLM]
 
 /-- The coordinates of `EuclideanSpace.ofRealCLM x` are those of `x`, read as complex numbers. -/
 @[simp]
