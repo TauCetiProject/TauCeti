@@ -153,16 +153,14 @@ def monomialBasis : Module.Basis (StrictLowerIndex A →₀ ℕ)
 @[simp]
 theorem monomialBasis_apply (d : StrictLowerIndex A →₀ ℕ) :
     monomialBasis A d = d.prod (fun a m => lowerVar A a.val ^ m) := by
-  rw [monomialBasis, Module.Basis.map_apply, MvPolynomial.coe_basisMonomials,
-    AlgEquiv.toLinearEquiv_apply, mvPolynomialEquiv_apply, MvPolynomial.aeval_monomial,
-    map_one, one_mul]
+  simp [monomialBasis, mvPolynomialEquiv_apply, MvPolynomial.aeval_monomial]
 
 /-- Monomial coordinates are the coefficients in the polynomial presentation. -/
 @[simp]
 theorem monomialBasis_repr (x : FilteredCoefficients A) (d : StrictLowerIndex A →₀ ℕ) :
     (monomialBasis A).repr x d = ((mvPolynomialEquiv A).symm x).coeff d := by
-  rw [monomialBasis, Module.Basis.map_repr, LinearEquiv.trans_apply,
-    AlgEquiv.coe_symm_toLinearEquiv, MvPolynomial.basisMonomials_repr_apply]
+  simp [monomialBasis, Module.Basis.map_repr, AlgEquiv.coe_symm_toLinearEquiv,
+    MvPolynomial.basisMonomials_repr_apply]
 
 /-- Filtered coefficients are free over homogeneous coefficients. -/
 instance : Module.Free (HomogeneousCoefficients A) (FilteredCoefficients A) :=
@@ -175,6 +173,7 @@ namespace HomogeneousCoefficients
 open FilteredCoefficients (mvPolynomialEquiv mvPolynomialEquiv_X)
 
 /-- Homogeneous reduction is evaluation at zero in the strictly lower parameters. -/
+@[simp]
 theorem projectAlgHom_comp_mvPolynomialEquiv :
     (projectAlgHom A).comp (mvPolynomialEquiv A).toAlgHom = MvPolynomial.aeval 0 := by
   apply MvPolynomial.algHom_ext
@@ -186,8 +185,9 @@ theorem projectAlgHom_comp_mvPolynomialEquiv :
 theorem project_mvPolynomialEquiv
     (p : MvPolynomial (StrictLowerIndex A) (HomogeneousCoefficients A)) :
     project A (mvPolynomialEquiv A p) = MvPolynomial.eval 0 p := by
-  rw [← MvPolynomial.coe_aeval_eq_eval, ← projectAlgHom_comp_mvPolynomialEquiv, ← coe_projectAlgHom]
-  rfl
+  simpa only [AlgHom.comp_apply, AlgEquiv.toAlgHom_apply, coe_projectAlgHom,
+    MvPolynomial.aeval_eq_eval] using
+    AlgHom.congr_fun (projectAlgHom_comp_mvPolynomialEquiv A) p
 
 end HomogeneousCoefficients
 

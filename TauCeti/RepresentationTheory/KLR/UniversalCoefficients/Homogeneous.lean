@@ -122,6 +122,11 @@ def projectAlgHom :
     FilteredCoefficients A →ₐ[HomogeneousCoefficients A] HomogeneousCoefficients A :=
   { project A with commutes' := project_embed A }
 
+/-- Forgetting scalar compatibility recovers homogeneous reduction. -/
+@[simp]
+theorem projectAlgHom_toRingHom :
+    (projectAlgHom A : FilteredCoefficients A →+* HomogeneousCoefficients A) = project A := (rfl)
+
 @[simp]
 theorem coe_projectAlgHom : ⇑(projectAlgHom A) = project A := (rfl)
 
