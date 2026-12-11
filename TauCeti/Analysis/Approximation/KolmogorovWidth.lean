@@ -42,6 +42,7 @@ unbounded real supremum may enter.
   `γ ≤ 1`.
 * `TauCeti.greedyError_spec`: for compact `K` and any sequence `g`, the greedy errors are
   nonincreasing, `σ_0 = d_0(K)`, and `d_n(K) ≤ σ_n`.
+* `TauCeti.IsWeakGreedy.greedyError_eq_zero`: for `γ > 1` every weak greedy error vanishes.
 
 ## References
 
@@ -293,5 +294,20 @@ theorem exists_isWeakGreedy {K : Set V} (hK : IsCompact K) (hne : K.Nonempty) {�
     exact ciSup_le fun v ↦ hnext (W n) v.prop
   rw [hW]
   exact (mul_le_of_le_one_left (greedyError_nonneg _ _ n) hγ1).trans hσ
+
+/-- A weak greedy sequence with constant `γ > 1` has vanishing errors: the greedy element `g n` lies
+in `K`, so its distance to the greedy space is at most `σ_n`. (Where those distances are unbounded,
+`σ_n` is the junk value `0` of an unbounded real supremum.) -/
+theorem IsWeakGreedy.greedyError_eq_zero {K : Set V} {γ : ℝ} (hγ : 1 < γ) {g : ℕ → V}
+    (hg : IsWeakGreedy K γ g) (n : ℕ) : greedyError K g n = 0 := by
+  rw [greedyError_def]
+  by_cases hb : BddAbove (range fun f : K ↦ infDist (f : V) (greedySpace g n : Set V))
+  · have h := isWeakGreedy_iff.1 hg n
+    rw [greedyError_def] at h
+    have h1 := h.2.trans (le_ciSup hb ⟨g n, h.1⟩)
+    have h0 := Real.iSup_nonneg fun f : K ↦ infDist_nonneg (x := (f : V))
+      (s := (greedySpace g n : Set V))
+    nlinarith
+  · exact Real.iSup_of_not_bddAbove hb
 
 end TauCeti
