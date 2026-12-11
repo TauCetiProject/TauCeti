@@ -230,6 +230,14 @@ theorem gaussReduced_apply_eq_zero (A : Matrix (Fin n) (Fin n) K) {m : ℕ} {i j
     gaussStep_apply_of_lt_of_le _ hji le_rfl, ← gaussPivot_def]
   simp [div_mul_cancel₀ _ hp]
 
+/-- If the pivots of the stages `j` with `j + 1 < m` are nonzero, then the rows `j < m` of the
+final matrix vanish left of the diagonal. -/
+theorem gaussReduced_apply_eq_zero_of_gaussPivot_ne_zero (A : Matrix (Fin n) (Fin n) K) {m : ℕ}
+    (h : ∀ j : Fin n, (j : ℕ) + 1 < m → gaussPivot A j ≠ 0) :
+    ∀ j c : Fin n, c < j → (j : ℕ) < m → gaussReduced A n j c = 0 :=
+  fun _ c hcj hj ↦
+    gaussReduced_apply_eq_zero A hcj c.isLt (h c (by rw [Fin.lt_def] at hcj; omega))
+
 /-! ### Elimination computes the LU factorization -/
 
 /-- One stage in the accumulated form: below row `m`, stage `m` subtracts the multiplier of row
@@ -302,8 +310,9 @@ theorem leadingBlock_eq_gaussLower_mul_gaussReduced (A : Matrix (Fin n) (Fin n) 
   ext a c
   simp only [leadingBlock_apply]
   exact apply_eq_gaussLower_mul_gaussReduced_apply A (fun j c hcj hj ↦
-    gaussReduced_apply_eq_zero A hcj c.isLt (h c (by
-      have := a.isLt; rw [Fin.lt_def] at hcj hj; simp only [Fin.val_castLE] at hj; omega))) _
+    gaussReduced_apply_eq_zero_of_gaussPivot_ne_zero A (m := a)
+      (fun j' hj' ↦ h j' (by have := a.isLt; omega)) j c hcj
+      (by simpa only [Fin.lt_def, Fin.val_castLE] using hj)) _
 
 /-- If the pivots of the stages `j` with `j + 1 < k` are nonzero, then the leading principal block
 of order `k` of `gaussReduced A n` is upper triangular. -/
@@ -408,9 +417,7 @@ theorem gaussReduced_eq_schurComplement (A : Matrix (Fin n) (Fin n) K) (k : ℕ)
     gaussPivot_ne_zero_of_det_leadingBlock_ne_zero A fun j' _ hj'k ↦ h j' hj'k
   have hH : ∀ c : Fin n, (c : ℕ) + 1 < k → gaussPivot A c ≠ 0 := fun c hc ↦ hp c (by omega)
   -- the rows `j < k` of the final matrix vanish left of the diagonal
-  have hU : ∀ j c : Fin n, c < j → (j : ℕ) < k → gaussReduced A n j c = 0 :=
-    fun j c hcj hj ↦
-      gaussReduced_apply_eq_zero A hcj c.isLt (hH c (by rw [Fin.lt_def] at hcj; omega))
+  have hU := gaussReduced_apply_eq_zero_of_gaussPivot_ne_zero A hH
   set L := (gaussLower A).leadingBlock k hk
   set U := (gaussReduced A n).leadingBlock k hk
   have hLU := isLU_leadingBlock_gaussLower_gaussReduced A k hk hH

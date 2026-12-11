@@ -16,7 +16,7 @@ ring, such as `ℝ` or `ℂ`. Stage `k` first interchanges row `k` with a row `p
 in column `k` has the largest modulus on or below the diagonal, and then performs the elimination
 stage `Matrix.gaussStep` at `k`. A run is recorded by the pivot rows `p` and the matrices
 `B 0 = A, B 1, …, B n`, where `B k` is the matrix before stage `k`
-(`Matrix.IsPartialPivotRun`). Ties may be broken in any way; `Matrix.IsSmallestPivotIndex` is
+(`Matrix.IsPartialPivotRun`). Ties may be broken in any way; `TauCeti.IsSmallestPivotIndex` is
 the rule that takes the smallest row index among the candidates.
 
 Let `s_k` be the transposition of `k` and `p k`, and `pivotPerm p k = s_k s_(k+1) ⋯ s_(n-1)`.
@@ -32,8 +32,8 @@ below it, so that stage changes nothing and the result stays upper triangular. T
 ## Main definitions
 
 * `Matrix.IsPartialPivotRun A p B`: `p` and `B` form a run of partial pivoting on `A`.
-* `Matrix.IsSmallestPivotIndex p B`: the run breaks ties by taking the smallest row index.
-* `Matrix.pivotPerm p k`: the product of the interchanges of the stages from `k` on.
+* `TauCeti.IsSmallestPivotIndex p B`: the run breaks ties by taking the smallest row index.
+* `TauCeti.pivotPerm p k`: the product of the interchanges of the stages from `k` on.
 
 ## Main results
 
@@ -63,7 +63,7 @@ below it, so that stage changes nothing and the result stays upper triangular. T
 
 public section
 
-namespace Matrix
+namespace TauCeti
 
 /-! ### The permutation of the rows -/
 
@@ -124,6 +124,35 @@ theorem pivotPerm_apply_self (k : Fin n) (hp : ∀ j : Fin n, (k : ℕ) ≤ j �
 
 end PivotPerm
 
+/-! ### The smallest-index tie rule -/
+
+section IsSmallestPivotIndex
+
+variable {𝕜 : Type*} [NormedDivisionRing 𝕜] {n : ℕ}
+
+/-- The tie rule of partial pivoting that takes the smallest row index among the candidates of
+largest modulus: every row on or below the diagonal and above the pivot row has an entry of
+strictly smaller modulus. In particular the run keeps the current row when it is a candidate. -/
+def IsSmallestPivotIndex (p : Fin n → Fin n) (B : Fin (n + 1) → Matrix (Fin n) (Fin n) 𝕜) :
+    Prop :=
+  ∀ k i, k ≤ i → i < p k → ‖B k.castSucc i k‖ < ‖B k.castSucc (p k) k‖
+
+/-- The defining property of `IsSmallestPivotIndex`. -/
+theorem isSmallestPivotIndex_iff {p : Fin n → Fin n}
+    {B : Fin (n + 1) → Matrix (Fin n) (Fin n) 𝕜} :
+    IsSmallestPivotIndex p B ↔
+      ∀ k i, k ≤ i → i < p k → ‖B k.castSucc i k‖ < ‖B k.castSucc (p k) k‖ :=
+  Iff.rfl
+
+end IsSmallestPivotIndex
+
+end TauCeti
+
+namespace Matrix
+
+open TauCeti (pivotPerm pivotPerm_of_le pivotPerm_eq_swap_mul pivotPerm_apply_of_lt
+  pivotPerm_apply_lt_iff pivotPerm_apply_self IsSmallestPivotIndex)
+
 /-! ### Runs of partial pivoting -/
 
 section NormedDivisionRing
@@ -156,20 +185,6 @@ theorem isPartialPivotRun_iff {A : Matrix (Fin n) (Fin n) 𝕜} {p : Fin n → F
   ⟨fun h ↦ ⟨h.apply_zero, h.le_pivot, h.norm_le_norm_pivot, h.apply_succ⟩,
     fun ⟨h₁, h₂, h₃, h₄⟩ ↦ ⟨h₁, h₂, h₃, h₄⟩⟩
 
-/-- The tie rule of partial pivoting that takes the smallest row index among the candidates of
-largest modulus: every row on or below the diagonal and above the pivot row has an entry of
-strictly smaller modulus. In particular the run keeps the current row when it is a candidate. -/
-def IsSmallestPivotIndex (p : Fin n → Fin n) (B : Fin (n + 1) → Matrix (Fin n) (Fin n) 𝕜) :
-    Prop :=
-  ∀ k i, k ≤ i → i < p k → ‖B k.castSucc i k‖ < ‖B k.castSucc (p k) k‖
-
-/-- The defining property of `IsSmallestPivotIndex`. -/
-theorem isSmallestPivotIndex_iff {p : Fin n → Fin n}
-    {B : Fin (n + 1) → Matrix (Fin n) (Fin n) 𝕜} :
-    IsSmallestPivotIndex p B ↔
-      ∀ k i, k ≤ i → i < p k → ‖B k.castSucc i k‖ < ‖B k.castSucc (p k) k‖ :=
-  Iff.rfl
-
 /-- **Runs exist.** Every square matrix has a run of partial pivoting, with the tie rule that
 takes the smallest row index. -/
 theorem exists_isPartialPivotRun (A : Matrix (Fin n) (Fin n) 𝕜) :
@@ -192,11 +207,13 @@ theorem exists_isPartialPivotRun (A : Matrix (Fin n) (Fin n) 𝕜) :
   let R : ℕ → Matrix (Fin n) (Fin n) 𝕜 := fun m ↦ Nat.rec A (fun k C ↦
     if hk : k < n then gaussStep (C.submatrix (Equiv.swap ⟨k, hk⟩ (q C ⟨k, hk⟩)) id) ⟨k, hk⟩
     else C) m
+  have hR₀ : R 0 = A := by simp only [R, Nat.rec_zero]
+  -- `simp` unfolds one step of `Nat.rec` at `k + 1`, and a stage `k < n` takes the first branch
   have hR (k : Fin n) :
-      R (k + 1) = gaussStep ((R k).submatrix (Equiv.swap k (q (R k) k)) id) k :=
-    dite_eq_left k.isLt
+      R (k + 1) = gaussStep ((R k).submatrix (Equiv.swap k (q (R k) k)) id) k := by
+    simp only [R, dite_eq_left k.isLt, Fin.eta]
   exact ⟨fun k ↦ q (R k) k, fun k ↦ R k,
-    ⟨rfl, fun k ↦ (hq _ k).1, fun k ↦ (hq _ k).2.1, hR⟩, fun k ↦ (hq _ k).2.2⟩
+    ⟨hR₀, fun k ↦ (hq _ k).1, fun k ↦ (hq _ k).2.1, hR⟩, fun k ↦ (hq _ k).2.2⟩
 
 variable {A : Matrix (Fin n) (Fin n) 𝕜} {p : Fin n → Fin n}
   {B : Fin (n + 1) → Matrix (Fin n) (Fin n) 𝕜}
