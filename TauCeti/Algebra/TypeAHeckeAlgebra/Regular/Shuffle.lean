@@ -353,21 +353,6 @@ theorem commute_regularShuffleYoungProjector_regularShuffleRestProjector (Q : �
   rw [regularShuffleYoungProjector_eq_regularShuffleRep hq]
   exact (commute_regularShuffleRestProjector_regularShuffleRep hq t _).symm
 
-/-- The PBW coordinates of a central shape idempotent are the identity column of the regular
-Young projection. -/
-private theorem basisTw_repr_seminormalCentralIdempotent {q : ℝˣ} (hq : 0 < (q : ℝ))
-    (Λ : (k + (n + 1)).Partition) (w : Equiv.Perm (Fin (k + (n + 1)))) :
-    (basisTw q (permCoxeterSystem (k + (n + 1)))).repr (seminormalCentralIdempotent
-        (fun _ hd _ => additiveContent_natCast_ne_zero_of_pos (sq_pos_of_pos hq) hd) Λ) w =
-      regularYoungProjector (n := k + n) ((q : ℝ) ^ 2) Λ w 1 := by
-  rw [regularYoungProjector_def]
-  simp only [regularPathProjector_eq_leftMulMatrix q hq
-    (fun _ hd _ => additiveContent_natCast_ne_zero_of_pos (sq_pos_of_pos hq) hd)]
-  rw [← map_sum, sum_seminormalPathIdempotent_eq_seminormalCentralIdempotent,
-    Algebra.leftMulMatrix_eq_repr_mul, coe_basisTw, Tw_one, mul_one]
-  -- `k + n + 1` and `k + (n + 1)` are definitionally equal strand counts.
-  rfl
-
 /-- The central Young projections are continuous on the whole positive half-line, including
 at `Q = 1`. -/
 @[fun_prop]
@@ -395,8 +380,8 @@ theorem continuousOn_regularShuffleYoungProjector (Λ : (k + (n + 1)).Partition)
       (seminormalCentralIdempotent _ Λ)]
     rw [map_sum]
     refine Finset.sum_congr rfl fun w _ => ?_
-    rw [map_smul, basisTw_repr_seminormalCentralIdempotent hq, coe_basisTw, Real.sqrt_sq hq.le]
-    congr 1
+    rw [map_smul, coe_basisTw, Real.sqrt_sq hq.le]
+    refine congrArg₂ (· • ·) (basisTw_repr_seminormalCentralIdempotent (n := k + n) hq Λ w) ?_
     conv_lhs => rw [(hω w).2]
     rw [Tw_wordProd _ (hω w).1, map_list_prod, List.map_map]
     congr 1

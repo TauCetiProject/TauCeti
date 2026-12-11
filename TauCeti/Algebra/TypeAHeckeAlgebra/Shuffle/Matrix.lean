@@ -59,11 +59,11 @@ namespace TauCeti.TypeAHeckeAlgebra
 open Matrix
 open scoped Kronecker
 
-variable {R : Type*} [CommRing R] {k l : ℕ} {ι : Type*}
+variable {R : Type*} {k l : ℕ} {ι : Type*}
 
 section Basis
 
-variable {U : Type*} [AddCommGroup U] [Module R U]
+variable [Semiring R] {U : Type*} [AddCommMonoid U] [Module R U]
 
 variable (k l) in
 /-- The product basis of the shuffle carrier `ShuffleMask k l → U`: the vector `b u` placed at
@@ -91,6 +91,8 @@ theorem shuffleBasis_repr_apply (b : Module.Basis ι R U) (f : ShuffleMask k l �
   simp [shuffleBasis, Pi.basis_repr]
 
 end Basis
+
+variable [CommRing R]
 
 section Matrix
 

@@ -314,6 +314,19 @@ theorem regularYoungProjector_def (Q : ℝ) (μ : (n + 1).Partition) :
     regularYoungProjector Q μ = ∑ t, regularPathProjector Q ⟨μ, t⟩ :=
   (rfl)
 
+/-- The PBW coordinates of a central shape idempotent are the identity column of the regular
+Young projection. -/
+theorem basisTw_repr_seminormalCentralIdempotent {q : ℝˣ} (hq : 0 < (q : ℝ))
+    (Λ : (n + 1).Partition) (w : Equiv.Perm (Fin (n + 1))) :
+    (basisTw q (permCoxeterSystem (n + 1))).repr (seminormalCentralIdempotent
+        (fun _ hd _ => additiveContent_natCast_ne_zero_of_pos (sq_pos_of_pos hq) hd) Λ) w =
+      regularYoungProjector (n := n) ((q : ℝ) ^ 2) Λ w 1 := by
+  rw [regularYoungProjector_def]
+  simp only [regularPathProjector_eq_leftMulMatrix q hq
+    (fun _ hd _ => additiveContent_natCast_ne_zero_of_pos (sq_pos_of_pos hq) hd)]
+  rw [← map_sum, sum_seminormalPathIdempotent_eq_seminormalCentralIdempotent,
+    Algebra.leftMulMatrix_eq_repr_mul, coe_basisTw, Tw_one, mul_one]
+
 /-- Young projections commute with every right regular generator. -/
 theorem commute_regularYoungProjector_heckeRightMatrix (Q : ℝ) (μ : (n + 1).Partition)
     (j : Fin n) :
