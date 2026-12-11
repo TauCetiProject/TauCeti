@@ -35,6 +35,9 @@ complete.
 
 ## Main results
 
+* `TauCeti.norm_apply_sub_sub_le_of_affineCovariant`: the remainder estimate
+  `‖A (f(x⋆) - f(x) - f'(x) (x⋆ - x))‖ ≤ (ω / 2) ‖x⋆ - x‖²` under the affine-covariant condition
+  for an arbitrary continuous linear map `A`.
 * `TauCeti.norm_newtonMap_sub_le_of_affineCovariant`: the one-step estimate
   `‖newtonMap f x - x⋆‖ ≤ (ω / 2) ‖x - x⋆‖²`.
 * `TauCeti.newtonSeq_mem_and_norm_sub_le_of_affineCovariant`: the iterates stay in `D` and
@@ -63,17 +66,15 @@ namespace TauCeti
 variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F]
   [NormedSpace ℝ F]
 
-/-- **One affine-covariant Newton step.** Let the segment `[x, x⋆]` lie in `D`, `f` have
-derivative `f' y` at every `y ∈ D`, `f' x` be invertible, and
-`‖f'(x)⁻¹ (f'(y) - f'(x)) (y - x)‖ ≤ ω ‖y - x‖²` for `y ∈ D`. If `x⋆` is a zero of `f`, then
-`‖newtonMap f x - x⋆‖ ≤ (ω / 2) ‖x - x⋆‖²`. -/
-theorem norm_newtonMap_sub_le_of_affineCovariant {f : E → F} {f' : E → E →L[ℝ] F} {D : Set E}
-    {ω : ℝ} {x xStar : E} (hS : segment ℝ x xStar ⊆ D) (hf : ∀ y ∈ D, HasFDerivAt f (f' y) y)
-    (hinv : (f' x).IsInvertible)
-    (hcov : ∀ y ∈ D, ‖(f' x).inverse ((f' y - f' x) (y - x))‖ ≤ ω * ‖y - x‖ ^ 2)
-    (hzero : f xStar = 0) :
-    ‖newtonMap f x - xStar‖ ≤ ω / 2 * ‖x - xStar‖ ^ 2 := by
-  set A := (f' x).inverse
+/-- **The affine-covariant remainder estimate.** Let the segment `[x, x⋆]` lie in `D`, `f` have
+derivative `f' y` at every `y ∈ D`, and let `A : F →L[ℝ] G` satisfy
+`‖A ((f'(y) - f'(x)) (y - x))‖ ≤ ω ‖y - x‖²` for `y ∈ D`. Then the first-order Taylor remainder
+satisfies `‖A (f(x⋆) - f(x) - f'(x) (x⋆ - x))‖ ≤ (ω / 2) ‖x⋆ - x‖²`. -/
+theorem norm_apply_sub_sub_le_of_affineCovariant {G : Type*} [NormedAddCommGroup G]
+    [NormedSpace ℝ G] {f : E → F} {f' : E → E →L[ℝ] F} {D : Set E} {ω : ℝ} {x xStar : E}
+    (A : F →L[ℝ] G) (hS : segment ℝ x xStar ⊆ D) (hf : ∀ y ∈ D, HasFDerivAt f (f' y) y)
+    (hcov : ∀ y ∈ D, ‖A ((f' y - f' x) (y - x))‖ ≤ ω * ‖y - x‖ ^ 2) :
+    ‖A (f xStar - f x - f' x (xStar - x))‖ ≤ ω / 2 * ‖xStar - x‖ ^ 2 := by
   set h := xStar - x
   have hseg (t : ℝ) (ht : t ∈ Icc (0 : ℝ) 1) : x + t • h ∈ D :=
     hS (by rw [segment_eq_image']; exact ⟨t, ht, rfl⟩)
@@ -97,15 +98,26 @@ theorem norm_newtonMap_sub_le_of_affineCovariant {f : E → F} {f' : E → E →
     (fun t ht ↦ (hg t ht).continuousAt.continuousWithinAt)
     (fun t ht ↦ (hg t (Ico_subset_Icc_self ht)).hasDerivWithinAt) (by simp) hB hbound
     (right_mem_Icc.2 zero_le_one)
-  have hfx : fderiv ℝ f x = f' x := (hf x (hS (left_mem_segment ℝ x xStar))).fderiv
-  have h1 : A (f (x + (1 : ℝ) • h) - f x - (1 : ℝ) • f' x h) = newtonMap f x - xStar := by
-    rw [newtonMap_def, hfx]
-    simp only [one_smul, add_sub_cancel, hzero, zero_sub, map_sub, map_neg,
-      hinv.inverse_apply_self, A, h]
-    abel
-  rw [h1] at key
-  rw [norm_sub_rev x]
+  simp only [one_smul, add_sub_cancel, one_pow, mul_one, h] at key ⊢
   linarith
+
+/-- **One affine-covariant Newton step.** Let the segment `[x, x⋆]` lie in `D`, `f` have
+derivative `f' y` at every `y ∈ D`, `f' x` be invertible, and
+`‖f'(x)⁻¹ (f'(y) - f'(x)) (y - x)‖ ≤ ω ‖y - x‖²` for `y ∈ D`. If `x⋆` is a zero of `f`, then
+`‖newtonMap f x - x⋆‖ ≤ (ω / 2) ‖x - x⋆‖²`. -/
+theorem norm_newtonMap_sub_le_of_affineCovariant {f : E → F} {f' : E → E →L[ℝ] F} {D : Set E}
+    {ω : ℝ} {x xStar : E} (hS : segment ℝ x xStar ⊆ D) (hf : ∀ y ∈ D, HasFDerivAt f (f' y) y)
+    (hinv : (f' x).IsInvertible)
+    (hcov : ∀ y ∈ D, ‖(f' x).inverse ((f' y - f' x) (y - x))‖ ≤ ω * ‖y - x‖ ^ 2)
+    (hzero : f xStar = 0) :
+    ‖newtonMap f x - xStar‖ ≤ ω / 2 * ‖x - xStar‖ ^ 2 := by
+  have key := norm_apply_sub_sub_le_of_affineCovariant _ hS hf hcov
+  have hfx : fderiv ℝ f x = f' x := (hf x (hS (left_mem_segment ℝ x xStar))).fderiv
+  have h1 : (f' x).inverse (f xStar - f x - f' x (xStar - x)) = newtonMap f x - xStar := by
+    rw [newtonMap_def, hfx]
+    simp only [hzero, zero_sub, map_sub, map_neg, hinv.inverse_apply_self]
+    abel
+  rwa [h1, norm_sub_rev xStar] at key
 
 /-- The rate `q = (ω / 2) ρ` of the affine-covariant Newton iteration from `ρ < 2 / ω`. -/
 private lemma affineCovariant_rate {ω ρ : ℝ} (hρ0 : 0 ≤ ρ) (hρ : ρ < 2 / ω) :

@@ -9,11 +9,8 @@ public import Mathlib.Analysis.Calculus.FDeriv.Defs
 public import Mathlib.Analysis.Convex.Basic
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import TauCeti.Analysis.InnerProductSpace.MoorePenrose
-import Mathlib.Analysis.Calculus.Deriv.Comp
-import Mathlib.Analysis.Calculus.Deriv.Mul
-import Mathlib.Analysis.Calculus.Deriv.Pow
-import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.SpecificLimits.Basic
+import TauCeti.Analysis.NonlinearEquations.AffineCovariant
 import Mathlib.Topology.Algebra.Module.FiniteDimension
 
 /-!
@@ -33,9 +30,9 @@ contract towards `x⋆` with the factor `(ω / 2) ρ + κ < 1`, and `x⋆` is th
 `D ∩ B(x⋆, 2 (1 - κ) / ω)`. For a compatible problem, `f(x⋆) = 0`, one may take `κ = 0` and the
 convergence is quadratic; for `f(x⋆) ≠ 0` it is in general only linear.
 
-The one-step estimate applies the mean value inequality to
-`g(t) = f'(x)⁺ (f(x + t h) - f(x) - t f'(x) h)` with `h = x⋆ - x`, as in
-`TauCeti.norm_newtonMap_sub_le_of_affineCovariant`, using `f'(x)⁺ f'(x) = 1` for injective `f'(x)`.
+The one-step estimate applies the remainder estimate
+`TauCeti.norm_apply_sub_sub_le_of_affineCovariant` with `A = f'(x)⁺`, using `f'(x)⁺ f'(x) = 1`
+for injective `f'(x)`.
 
 ## Main definitions
 
@@ -106,13 +103,9 @@ has derivative `f'x`, the Gauss–Newton map fixes `x` if and only if the normal
 theorem gaussNewtonMap_eq_self_iff {f : E → F} {f'x : E →L[ℝ] F} {x : E}
     (hf : HasFDerivAt f f'x x) :
     gaussNewtonMap f x = x ↔ ContinuousLinearMap.adjoint f'x (f x) = 0 := by
-  rw [gaussNewtonMap_def, hf.fderiv, sub_eq_self,
-    (LinearMap.isMoorePenroseInverse_moorePenroseInverse _).apply_eq_zero_iff]
-  refine ⟨fun h ↦ ext_inner_left ℝ fun v ↦ ?_, fun h v ↦ ?_⟩
-  · rw [ContinuousLinearMap.adjoint_inner_right, inner_zero_right]
-    exact h v
-  · rw [ContinuousLinearMap.coe_coe, ← ContinuousLinearMap.adjoint_inner_right, h,
-      inner_zero_right]
+  rw [gaussNewtonMap_def, hf.fderiv, sub_eq_self, LinearMap.moorePenroseInverse_apply_eq_zero_iff,
+    LinearMap.adjoint_eq_toCLM_adjoint]
+  rfl
 
 /-- **The one-step estimate of Gauss–Newton** (Deuflhard–Hohmann, (4.15) in the proof of
 Theorem 4.14). Let `D` be convex, `f` have injective derivative `f' x` at every `x ∈ D`, with
@@ -131,46 +124,19 @@ theorem norm_gaussNewtonMap_sub_le {f : E → F} {f' : E → E →L[ℝ] F} {D :
     ‖gaussNewtonMap f x - xStar‖ ≤ ω / 2 * ‖x - xStar‖ ^ 2 + κ * ‖x - xStar‖ := by
   set P := LinearMap.toContinuousLinearMap
     ((f' x : E →L[ℝ] F) : E →ₗ[ℝ] F).moorePenroseInverse
-  set h := xStar - x
   have hP (v : E) : P (f' x v) = v :=
     LinearMap.congr_fun (LinearMap.moorePenroseInverse_comp_of_injective _ (hinj x hx)) v
-  have hseg (t : ℝ) (ht : t ∈ Icc (0 : ℝ) 1) : x + t • h ∈ D := by
-    have := hDc.add_smul_sub_mem hx hxStar ht
-    simpa [h] using this
-  have hg (t : ℝ) (ht : t ∈ Icc (0 : ℝ) 1) : HasDerivAt
-      (fun t : ℝ ↦ P (f (x + t • h) - f x - t • f' x h)) (P ((f' (x + t • h) - f' x) h)) t := by
-    have hp : HasDerivAt (fun t : ℝ ↦ x + t • h) ((1 : ℝ) • h) t :=
-      ((hasDerivAt_id t).smul_const h).const_add x
-    refine (P.hasFDerivAt.comp_hasDerivAt t ((((hf _ (hseg t ht)).comp_hasDerivAt t hp).sub_const
-      (f x)).sub ((hasDerivAt_id t).smul_const (f' x h)))).congr_deriv ?_
-    simp
-  have hbound (t : ℝ) (ht : t ∈ Ico (0 : ℝ) 1) :
-      ‖P ((f' (x + t • h) - f' x) h)‖ ≤ ω * ‖h‖ ^ 2 * t := by
-    rcases ht.1.eq_or_lt with rfl | ht0
-    · simp
-    have hc := hcov x hx _ (hseg t (Ico_subset_Icc_self ht))
-    simp only [add_sub_cancel_left, map_smul, norm_smul, Real.norm_of_nonneg ht0.le,
-      mul_pow] at hc
-    have : t * ‖P ((f' (x + t • h) - f' x) h)‖ ≤ t * (ω * ‖h‖ ^ 2 * t) := by
-      simpa [P, mul_comm, mul_left_comm, mul_assoc, sq] using hc
-    exact le_of_mul_le_mul_left this ht0
-  have hB (t : ℝ) : HasDerivAt (fun t : ℝ ↦ ω * ‖h‖ ^ 2 / 2 * t ^ 2) (ω * ‖h‖ ^ 2 * t) t :=
-    ((hasDerivAt_pow 2 t).const_mul _).congr_deriv (by ring)
-  have key := image_norm_le_of_norm_deriv_right_le_deriv_boundary
-    (fun t ht ↦ (hg t ht).continuousAt.continuousWithinAt)
-    (fun t ht ↦ (hg t (Ico_subset_Icc_self ht)).hasDerivWithinAt) (by simp) hB hbound
-    (right_mem_Icc.2 zero_le_one)
-  -- `x₊ - x⋆ = P (f x⋆ - f x - f'(x) h) - P (f x⋆)`
-  have h1 : gaussNewtonMap f x - xStar =
-      P (f (x + (1 : ℝ) • h) - f x - (1 : ℝ) • f' x h) - P (f xStar) := by
+  have key := norm_apply_sub_sub_le_of_affineCovariant P (hDc.segment_subset hx hxStar) hf
+    (fun y hy ↦ hcov x hx y hy)
+  -- `x₊ - x⋆ = P (f x⋆ - f x - f'(x) (x⋆ - x)) - P (f x⋆)`
+  have h1 : gaussNewtonMap f x - xStar = P (f xStar - f x - f' x (xStar - x)) - P (f xStar) := by
     rw [gaussNewtonMap_def, (hf x hx).fderiv]
-    simp only [one_smul, add_sub_cancel, map_sub, hP, h]
+    simp only [map_sub, hP]
     simp only [P, LinearMap.coe_toContinuousLinearMap']
     abel
-  have hh : ‖h‖ = ‖x - xStar‖ := norm_sub_rev _ _
+  rw [norm_sub_rev xStar] at key
   rw [h1]
-  refine (norm_sub_le _ _).trans (add_le_add (key.trans_eq (by rw [hh]; ring)) ?_)
-  simpa [P] using hκ x hx
+  exact (norm_sub_le _ _).trans (add_le_add key (hκ x hx))
 
 /-- With a negative constant `ω`, the affine-covariant condition forces any two points of `D` to
 coincide. -/
@@ -183,14 +149,6 @@ private theorem eq_of_affineCovariant_of_neg {f' : E → E →L[ℝ] F} {D : Set
   have : ‖y - x‖ ^ 2 ≤ 0 := by nlinarith [sq_nonneg ‖y - x‖]
   exact (sub_eq_zero.1 (norm_eq_zero.1 (pow_eq_zero_iff two_ne_zero |>.1
     (le_antisymm this (sq_nonneg _))))).symm
-
-/-- The Gauss–Newton iterates from a fixed point `x₀ = x⋆` are constant. -/
-private theorem gaussNewtonSeq_eq_of_gaussNewtonMap_eq_self (f : E → F) {xStar x₀ : E}
-    (hfix : gaussNewtonMap f xStar = xStar) (h0 : x₀ = xStar) (k : ℕ) :
-    gaussNewtonSeq f x₀ k = xStar := by
-  induction k with
-  | zero => exact h0
-  | succ k ih => rw [gaussNewtonSeq_succ, ih, hfix]
 
 /-- **Local convergence of Gauss–Newton** (Deuflhard–Hohmann, Theorem 4.14). Under the
 hypotheses of `TauCeti.norm_gaussNewtonMap_sub_le`, let `x₀ ∈ D` with
@@ -214,8 +172,9 @@ theorem gaussNewtonSeq_tendsto {f : E → F} {f' : E → E →L[ℝ] F} {D : Set
   rcases lt_trichotomy ω 0 with hω | rfl | hω
   · -- `D` is a single point, fixed by the Gauss–Newton map
     have h0 : x₀ = xStar := eq_of_affineCovariant_of_neg hcov hω hx₀ hxStar
-    have hseq := gaussNewtonSeq_eq_of_gaussNewtonMap_eq_self f
-      (by simpa [sub_eq_zero] using hone xStar hxStar) h0
+    have hfix : gaussNewtonMap f xStar = xStar := by simpa [sub_eq_zero] using hone xStar hxStar
+    have hseq (k : ℕ) : gaussNewtonSeq f x₀ k = xStar :=
+      h0 ▸ (gaussNewtonSeq_def f xStar k).trans (Function.iterate_fixed hfix k)
     refine ⟨fun k ↦ (hseq k).symm ▸ hxStar, fun h ↦ absurd h0 h, ?_⟩
     rw [show gaussNewtonSeq f x₀ = fun _ ↦ xStar from funext hseq]
     exact tendsto_const_nhds

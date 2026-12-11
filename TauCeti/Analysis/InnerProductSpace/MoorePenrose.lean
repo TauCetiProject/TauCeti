@@ -180,9 +180,11 @@ theorem unique (hB : IsMoorePenroseInverse A B) (hC : IsMoorePenroseInverse A C)
   exact (LinearMap.congr_fun hBA (B y)).trans (congrArg C (LinearMap.congr_fun hAB y))
 
 /-- The kernel of a Moore–Penrose inverse `B` of `A` is the orthogonal complement of the range
-of `A`: `B y = 0` if and only if `y` is orthogonal to every `A x`. -/
+of `A`. -/
 theorem apply_eq_zero_iff (h : IsMoorePenroseInverse A B) {y : F} :
-    B y = 0 ↔ ∀ x, ⟪A x, y⟫ = 0 := by
+    B y = 0 ↔ y ∈ (LinearMap.range A)ᗮ := by
+  simp only [Submodule.mem_orthogonal, LinearMap.mem_range, forall_exists_index,
+    forall_apply_eq_imp_iff]
   refine ⟨fun hy x ↦ ?_, fun hy ↦ ?_⟩
   · rw [← h.apply_apply_apply x]
     simpa [hy] using h.isSymmetric_comp (A x) y
@@ -288,10 +290,8 @@ theorem isMoorePenroseInverse_iff_eq_moorePenroseInverse {B : F →ₗ[𝕜] E} 
 /-- The kernel of `A⁺` is the kernel of `A†`. -/
 theorem moorePenroseInverse_apply_eq_zero_iff {y : F} :
     A.moorePenroseInverse y = 0 ↔ A.adjoint y = 0 := by
-  rw [A.isMoorePenroseInverse_moorePenroseInverse.apply_eq_zero_iff]
-  refine ⟨fun h ↦ ext_inner_left 𝕜 fun x ↦ ?_, fun h x ↦ ?_⟩
-  · rw [adjoint_inner_right, h, inner_zero_right]
-  · rw [← adjoint_inner_right, h, inner_zero_right]
+  rw [A.isMoorePenroseInverse_moorePenroseInverse.apply_eq_zero_iff, LinearMap.orthogonal_range,
+    LinearMap.mem_ker]
 
 /-- The Moore–Penrose inverse of an injective map is a left inverse. -/
 theorem moorePenroseInverse_comp_of_injective (hA : Function.Injective A) :
