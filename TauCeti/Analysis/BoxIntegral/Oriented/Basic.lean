@@ -408,6 +408,19 @@ theorem HenstockIntervalIntegrable.mono_set (h : HenstockIntervalIntegrable f a 
   obtain ⟨y, hy⟩ := h
   exact hy.henstockIntervalIntegrable_of_subset hcd
 
+/-- An integrable function has a primitive on `[a, b]`: some `F` such that `F x` is the integral
+of `f` from `a` to `x` for every `x ∈ [a, b]` (a vacuous condition when `b < a`). -/
+theorem HenstockIntervalIntegrable.exists_primitive (h : HenstockIntervalIntegrable f a b) :
+    ∃ F : ℝ → E, ∀ x ∈ Icc a b, HasHenstockIntervalIntegral f a x (F x) := by
+  have hF (x : ℝ) : ∃ y, x ∈ Icc a b → HasHenstockIntervalIntegral f a x y := by
+    by_cases hx : x ∈ Icc a b
+    · obtain ⟨y, hy⟩ := henstockIntervalIntegrable_iff.1
+        (h.mono_set (uIcc_subset_uIcc_left (Icc_subset_uIcc hx)))
+      exact ⟨y, fun _ ↦ hy⟩
+    · exact ⟨0, fun h ↦ (hx h).elim⟩
+  choose F hF using hF
+  exact ⟨F, hF⟩
+
 private theorem integral_intervalBox_split (hac : a < c) (hcb : c < b)
     (h : Integrable (intervalBox a b (hac.trans hcb)) IntegrationParams.Henstock
       (fun x ↦ f (x 0)) BoxAdditiveMap.volume) :
