@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Huber.TensorProduct.Pair
+import TauCeti.RingTheory.IntegralClosure.IsIntegral.Basic
 
 /-!
 # Checks for the completed tensor product of Huber pairs
@@ -47,10 +48,8 @@ example {x : CompletedTensor A B C} (hx : IsNilpotent x) :
 example {e : CompletedTensor A B C} (he : IsIdempotentElem e) :
     e ∈ (S.completedTensor A T).plus := by
   have hint := (S.completedTensor A T).isRingOfIntegralElements.isIntegrallyClosedIn
-  refine Subring.isIntegrallyClosedIn_iff.mp hint
-    ⟨Polynomial.X ^ 2 - Polynomial.X,
-      Polynomial.monic_X_pow_sub (Polynomial.degree_X_le.trans_lt (by norm_num)), ?_⟩
-  simp [Polynomial.eval₂_sub, sq, he.eq]
+  exact Subring.isIntegrallyClosedIn_iff.mp hint
+    (TauCeti.isIntegral_of_pow_eq_self (n := 2) (by norm_num) (by rw [sq, he.eq]))
 
 -- With a zero right factor the plus ring is the whole completed tensor ring.
 example [Subsingleton C] : (S.completedTensor A T).plus = ⊤ := by
