@@ -26,6 +26,8 @@ Both follow from the probability `exp(−γ ∫ λ_d(K − C) dQ)` that `Ξ` mis
 
 ## Main results
 
+* `TauCeti.IsBooleanModel.toReal_lintegral_volume_sub_pair`: the mean volume identity for two
+  translates and their overlap.
 * `TauCeti.IsBooleanModel.covariance`: the covariance of the Boolean model.
 * `TauCeti.IsBooleanModel.contactDistribution`: the contact distribution of the Boolean model.
 
@@ -57,6 +59,31 @@ variable {Ω : Type*} [MeasurableSpace Ω] {d : ℕ} {P : Measure Ω} [IsProbabi
   {G : Ω → ℕ → NonemptyCompacts (EuclideanSpace ℝ (Fin d))} {γ : ℝ}
   {Q : Measure (NonemptyCompacts (EuclideanSpace ℝ (Fin d)))}
 
+/-- The mean volume of the grain translated by either of two negative displacements equals twice
+its mean volume minus the mean overlap volume. -/
+theorem toReal_lintegral_volume_sub_pair (h : IsBooleanModel P κ X G γ Q)
+    (x y : EuclideanSpace ℝ (Fin d)) :
+    (∫⁻ K, volume ((K : Set (EuclideanSpace ℝ (Fin d))) - {x, y}) ∂Q).toReal =
+      2 * (∫⁻ K, volume (K : Set (EuclideanSpace ℝ (Fin d))) ∂Q).toReal -
+        (∫⁻ K, volume ((K : Set (EuclideanSpace ℝ (Fin d))) ∩
+          ((x - y) +ᵥ (K : Set (EuclideanSpace ℝ (Fin d))))) ∂Q).toReal := by
+  have := h.isProbabilityMeasure_grain
+  -- Integrate inclusion–exclusion for the two translates, then use finiteness to take real parts.
+  have hfin := h.meanVolume_lt_top {0} isCompact_singleton
+  simp only [add_singleton, add_zero, image_id'] at hfin
+  have hsum := lintegral_add_left (μ := Q) (Measure.measurable_measure_coe_sub volume
+    (measurableSet_setOf_vadd_inter_nonempty ((isCompact_singleton (x := y)).insert x).isClosed))
+    fun K ↦ volume ((K : Set (EuclideanSpace ℝ (Fin d))) ∩
+      ((x - y) +ᵥ (K : Set (EuclideanSpace ℝ (Fin d)))))
+  rw [lintegral_congr fun K ↦ Measure.measure_sub_pair_add_measure_inter_vadd volume
+    K.isCompact.measurableSet x y, lintegral_const_mul' _ _ (by simp)] at hsum
+  have hne := (ENNReal.mul_lt_top (ENNReal.ofNat_lt_top (n := 2)) hfin).ne
+  rw [hsum] at hne
+  have hreal := congrArg ENNReal.toReal hsum.symm
+  rw [ENNReal.toReal_add (ENNReal.add_ne_top.1 hne).1 (ENNReal.add_ne_top.1 hne).2,
+    ENNReal.toReal_mul, ENNReal.toReal_ofNat] at hreal
+  exact eq_sub_of_add_eq hreal
+
 /-- **Covariance of a Boolean model.** With `p = 1 − exp(−γ ∫ λ_d(K) dQ)` the volume fraction,
 two points `x` and `y` both lie in the closed union set with probability
 `2p − 1 + (1 − p)² exp(γ ∫ λ_d(K ∩ (K + x − y)) dQ)`. -/
@@ -68,7 +95,6 @@ theorem covariance (h : IsBooleanModel P κ X G γ Q) (x y : EuclideanSpace ℝ 
         Real.exp (-(γ * (∫⁻ K, volume (K : Set (EuclideanSpace ℝ (Fin d))) ∂Q).toReal)) ^ 2 *
           Real.exp (γ * (∫⁻ K, volume ((K : Set (EuclideanSpace ℝ (Fin d))) ∩
             ((x - y) +ᵥ (K : Set (EuclideanSpace ℝ (Fin d))))) ∂Q).toReal) := by
-  have := h.isProbabilityMeasure_grain
   set A := {ω | x ∈ (booleanClosed κ X G ω : Set (EuclideanSpace ℝ (Fin d)))}
   set B := {ω | y ∈ (booleanClosed κ X G ω : Set (EuclideanSpace ℝ (Fin d)))}
   have hB : NullMeasurableSet B P := h.nullMeasurableSet_setOf_mem y
@@ -83,19 +109,6 @@ theorem covariance (h : IsBooleanModel P κ X G γ Q) (x y : EuclideanSpace ℝ 
     rw [← h.measureReal_setOf_disjoint hxy, ← hAB, probReal_compl_eq_one_sub₀ (by
         rw [← NullMeasurableSet.compl_iff, hAB]
         exact h.nullMeasurableSet_setOf_disjoint hxy.isClosed), sub_sub_cancel]
-  have hfin := h.meanVolume_lt_top {0} isCompact_singleton
-  simp only [add_singleton, add_zero, image_id'] at hfin
-  have hsum := lintegral_add_left (μ := Q) (Measure.measurable_measure_coe_sub volume
-    (measurableSet_setOf_vadd_inter_nonempty ((isCompact_singleton (x := y)).insert x).isClosed))
-    fun K ↦ volume ((K : Set (EuclideanSpace ℝ (Fin d))) ∩
-      ((x - y) +ᵥ (K : Set (EuclideanSpace ℝ (Fin d)))))
-  rw [lintegral_congr fun K ↦ Measure.measure_sub_pair_add_measure_inter_vadd volume
-    K.isCompact.measurableSet x y, lintegral_const_mul' _ _ (by simp)] at hsum
-  have hne := (ENNReal.mul_lt_top (ENNReal.ofNat_lt_top (n := 2)) hfin).ne
-  rw [hsum] at hne
-  have hreal := congrArg ENNReal.toReal hsum.symm
-  rw [ENNReal.toReal_add (ENNReal.add_ne_top.1 hne).1 (ENNReal.add_ne_top.1 hne).2,
-    ENNReal.toReal_mul, ENNReal.toReal_ofNat] at hreal
   have hsplit := measureReal_union_add_inter₀ (s := A) hB (measure_ne_top P A) (measure_ne_top P B)
   have hA' := h.volumeFraction x
   have hB' := h.volumeFraction y
@@ -106,8 +119,9 @@ theorem covariance (h : IsBooleanModel P κ X G γ Q) (x y : EuclideanSpace ℝ 
       Real.exp (-(γ * (∫⁻ K, volume (K : Set (EuclideanSpace ℝ (Fin d))) ∂Q).toReal)) ^ 2 *
         Real.exp (γ * (∫⁻ K, volume ((K : Set (EuclideanSpace ℝ (Fin d))) ∩
           ((x - y) +ᵥ (K : Set (EuclideanSpace ℝ (Fin d))))) ∂Q).toReal) := by
-    rw [sq, ← Real.exp_add, ← Real.exp_add, eq_sub_of_add_eq hreal]
-    ring_nf
+    rw [sq, ← Real.exp_add, ← Real.exp_add, h.toReal_lintegral_volume_sub_pair x y]
+    congr 1
+    ring
   rw [← measureReal_def, ofPred_and]
   linarith
 
