@@ -587,8 +587,8 @@ end OfMeromorphicOperations
 
 At a point where the operands are finite, the operations on meromorphic functions are computed
 pointwise. Each operation has two forms: one for operands known to be finite, in terms of their
-finite parts, and one (`_of_eq_coe`) for operands with known finite values. At a pole of `f`, its
-inverse vanishes. -/
+finite parts, and one (`_of_eq_coe`) for operands with known finite values; division has only the
+second. At a pole of `f`, its inverse vanishes. -/
 
 /-- At a point where `f` and `g` are finite, `f + g` takes the sum of their values. -/
 theorem add_apply (hf : f x ≠ ∞) (hg : g x ≠ ∞) :
@@ -640,6 +640,12 @@ theorem inv_apply (hf : f x ≠ ∞) (hf0 : f x ≠ ((0 : ℂ) : OnePoint ℂ)) 
 /-- If `f` takes a nonzero value `a` at `x`, then `f⁻¹` takes the value `a⁻¹`. -/
 theorem inv_apply_of_eq_coe {a : ℂ} (hf : f x = a) (ha : a ≠ 0) : f⁻¹ x = ↑a⁻¹ := by
   rw [inv_apply (by simp [hf]) (by simpa [hf] using ha), finitePart_of_eq_coe hf]
+
+/-- If `f` and `g` take the values `a` and `b ≠ 0` at `x`, then `f / g` takes the value
+`a / b`. -/
+theorem div_apply_of_eq_coe {a b : ℂ} (hf : f x = a) (hg : g x = b) (hb : b ≠ 0) :
+    (f / g) x = ↑(a / b) := by
+  rw [div_eq_mul_inv, mul_apply_of_eq_coe hf (inv_apply_of_eq_coe hg hb), div_eq_mul_inv]
 
 /-- If `f` takes the value `a` at `x`, then `f ^ n` takes the value `a ^ n`. -/
 theorem pow_apply_of_eq_coe {a : ℂ} (hf : f x = a) (n : ℕ) : (f ^ n) x = ↑(a ^ n) := by

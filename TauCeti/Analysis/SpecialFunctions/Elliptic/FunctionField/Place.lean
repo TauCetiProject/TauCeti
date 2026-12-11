@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.FunctionField.PointPlace
 public import TauCeti.Analysis.Complex.RiemannSurface.FunctionField.Place
+public import TauCeti.Analysis.SpecialFunctions.Elliptic.AdditionTheorem
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.FunctionField.Basic
 import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.FunctionField.GenericPoint.Basic
 import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.Place
@@ -24,9 +25,12 @@ field `ℂ(E_L)` (`WeierstrassCurve.Affine.pointEquivDegreeOnePlace`). The point
 the order `ord_x` (`TauCeti.RiemannSurface.MeromorphicFunction.place`). This file shows that the
 isomorphism `PeriodPair.functionFieldEquiv : ℂ(E_L) ≃ₐ[ℂ] M(ℂ / L)` matches the two: it carries
 the place of `P(z)` to the place at the class of `z`
-(`PeriodPair.map_pointEquivDegreeOnePlace_weierstrassPoint`). So the order of a rational function
-on `E_L` at `P(z)` is the analytic order at the class of `z` of the corresponding elliptic
-function (`PeriodPair.ord_pointEquivDegreeOnePlace_weierstrassPoint`).
+(`PeriodPair.map_pointEquivDegreeOnePlace_weierstrassPoint`). Through the uniformization
+`ℂ / L ≃+ E_L(ℂ)` (`PeriodPair.weierstrassPointEquiv`), it carries the place of the point of
+`x ∈ ℂ / L` to the place at `x`
+(`PeriodPair.map_pointEquivDegreeOnePlace_weierstrassPointEquiv`). So the order of a rational
+function on `E_L` at `P(z)` is the analytic order at the class of `z` of the corresponding
+elliptic function (`PeriodPair.ord_pointEquivDegreeOnePlace_weierstrassPoint`).
 
 A place of `ℂ(E_L)` is determined by the coordinates: it is the place at infinity if `x` has a
 pole there, and otherwise the place of the point `(a, b)` at which `x - a` and `y - b` vanish.
@@ -38,6 +42,8 @@ of `z`.
 
 * `PeriodPair.map_pointEquivDegreeOnePlace_weierstrassPoint`: `PeriodPair.functionFieldEquiv`
   carries the place of `P(z)` to the place at the class of `z`.
+* `PeriodPair.map_pointEquivDegreeOnePlace_weierstrassPointEquiv`: it carries the place of the
+  point of `x ∈ ℂ / L` under the uniformization `ℂ / L ≃+ E_L(ℂ)` to the place at `x`.
 * `PeriodPair.valuation_pointEquivDegreeOnePlace_weierstrassPoint_le_one_iff`,
   `PeriodPair.valuation_pointEquivDegreeOnePlace_weierstrassPoint_lt_one_iff`: a rational function
   on `E_L` is regular, or vanishes, at `P(z)` exactly when the corresponding meromorphic function on
@@ -80,12 +86,9 @@ private theorem valuation_map_place_X_le_one_iff (z : ℂ) :
 private theorem derivWeierstrassPMeromorphicFunction_div_two_apply_mk {z : ℂ}
     (hz : z ∉ L.lattice) :
     (L.derivWeierstrassPMeromorphicFunction / 2) (mk z) = ((℘'[L] z / 2 : ℂ) : OnePoint ℂ) := by
-  have h2 : (2 : MeromorphicFunction (AddAction.orbitRel.Quotient L.lattice ℂ)) (mk z) =
-      ((2 : ℂ) : OnePoint ℂ) := by
-    rw [← map_ofNat (algebraMap ℂ (MeromorphicFunction _)) 2, MeromorphicFunction.coe_algebraMap]
-  rw [div_eq_mul_inv, div_eq_mul_inv]
-  exact MeromorphicFunction.mul_apply_of_eq_coe (L.derivWeierstrassPMeromorphicFunction_apply_mk hz)
-    (MeromorphicFunction.inv_apply_of_eq_coe h2 two_ne_zero)
+  refine MeromorphicFunction.div_apply_of_eq_coe
+    (L.derivWeierstrassPMeromorphicFunction_apply_mk hz) ?_ two_ne_zero
+  rw [← map_ofNat (algebraMap ℂ (MeromorphicFunction _)) 2, MeromorphicFunction.coe_algebraMap]
 
 /-- If the prime `𝔭` of the coordinate ring of `E_L` gives the place at the class of `z`, then `𝔭`
 contains every `a` that is `u - c` in the function field, for a rational function `u` whose
@@ -129,6 +132,18 @@ theorem map_pointEquivDegreeOnePlace_weierstrassPoint (z : ℂ) :
     L.mem_asIdeal_of_functionFieldEquiv_apply_eq (h𝔭.trans hQ) (algebraMap_YClass _ _) <| by
       rw [functionFieldEquiv_genericY, L.derivWeierstrassPMeromorphicFunction_div_two_apply_mk hz]
   rw [← h𝔭, CoordinateRing.eq_pointPlace_of_mem_asIdeal (L.nonsingular_weierstrassP hz).left hX hY]
+
+/-- **The isomorphism `ℂ(E_L) ≃ₐ[ℂ] M(ℂ / L)` matches points with places, at every point of the
+torus**: it carries the place of the point of `E_L` that corresponds to `x ∈ ℂ / L` under the
+uniformization `ℂ / L ≃+ E_L(ℂ)` to the place at `x`. -/
+theorem map_pointEquivDegreeOnePlace_weierstrassPointEquiv
+    (x : AddAction.orbitRel.Quotient L.lattice ℂ) :
+    (L.weierstrassCurve.toAffine.pointEquivDegreeOnePlace
+        (L.weierstrassPointEquiv (L.lattice.orbitRelQuotientAddEquiv x))).val.map
+      L.functionFieldEquiv = MeromorphicFunction.place x := by
+  obtain ⟨z, rfl⟩ := Quotient.mk_surjective x
+  rw [Submodule.orbitRelQuotientAddEquiv_mk, ← Submodule.Quotient.quotientAddGroupMk_eq_mk,
+    weierstrassPointEquiv_mk, map_pointEquivDegreeOnePlace_weierstrassPoint]
 
 /-- The valuation of a rational function on `E_L` at the place of `P(z)` is the valuation at the
 class of `z` of the corresponding meromorphic function on `ℂ / L`. -/

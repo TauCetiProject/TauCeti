@@ -10,7 +10,8 @@ public import TauCeti.Analysis.Complex.RiemannSurface.Meromorphic
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.Function
 public import TauCeti.Geometry.Manifold.Instances.Quotient
 public import TauCeti.Topology.Algebra.Group.DiscontinuousSubgroup
-import TauCeti.Analysis.SpecialFunctions.Elliptic.Period.Pair
+import TauCeti.Geometry.Manifold.Algebra.SMul
+import TauCeti.Topology.IsLocalHomeomorph.PuncturedNhds
 
 /-!
 # Functions on a complex torus and their pullbacks to `ℂ`
@@ -18,18 +19,22 @@ import TauCeti.Analysis.SpecialFunctions.Elliptic.Period.Pair
 Let `L` be a period pair and `X = ℂ / L` the complex torus, the orbit space
 `AddAction.orbitRel.Quotient L.lattice ℂ` with its quotient complex structure. A function `h` on
 `X` pulls back to a function `h ∘ mk` on `ℂ` with every vector of the lattice as a period
-(`PeriodPair.periodic_comp_mk`). In the chart at the class of `z`, the function `h` reads as its
-pullback near a representative of the class, which differs from `z` by a period of the pullback.
-So `h` is meromorphic at the class of `z` exactly when its pullback is meromorphic at `z`
-(`PeriodPair.meromorphicAt_mk_iff`), and its order there is the order of the pullback at `z`
-(`PeriodPair.meromorphicOrderAt_mk`). An elliptic function for `L` is invariant under the lattice,
-so it descends to `X` (`TauCeti.AddAction.orbitRelQuotientLift`), where it is meromorphic
-(`PeriodPair.IsEllipticFunction.meromorphicAt_orbitRelQuotientLift`).
+(`PeriodPair.periodic_comp_mk`). The projection `mk : ℂ → X` is a local biholomorphism
+(`PeriodPair.isLocalDiffeomorph_mk`), so `h` is meromorphic at the class of `z` exactly when its
+pullback is meromorphic at `z` (`PeriodPair.meromorphicAt_mk_iff`), with the same order there
+(`PeriodPair.meromorphicOrderAt_mk`), and `mk` maps punctured neighbourhoods into punctured
+neighbourhoods (`PeriodPair.tendsto_mk_nhdsNE`). These are the general rules for a local
+biholomorphism (`TauCeti.RiemannSurface.meromorphicAt_comp_iff_of_isLocalDiffeomorphAt`,
+`TauCeti.RiemannSurface.meromorphicOrderAt_comp_of_isLocalDiffeomorphAt`) and for a local
+homeomorphism (`IsLocalHomeomorph.map_nhdsNE_eq`). An elliptic function for `L` is invariant
+under the lattice, so it descends to `X` (`TauCeti.AddAction.orbitRelQuotientLift`), where it is
+meromorphic (`PeriodPair.IsEllipticFunction.meromorphicAt_orbitRelQuotientLift`).
 
 ## Main declarations
 
 * `PeriodPair.periodic_comp_mk`: the pullback of a function on the torus `ℂ / L` has every vector
   of the lattice as a period.
+* `PeriodPair.isLocalDiffeomorph_mk`: the projection `ℂ → ℂ / L` is a local biholomorphism.
 * `PeriodPair.meromorphicAt_mk_iff`, `PeriodPair.meromorphicOrderAt_mk`: a function on the torus
   is meromorphic at the class of `z` exactly when its pullback to `ℂ` is meromorphic at `z`, and
   it has the same order there.
@@ -42,6 +47,8 @@ so it descends to `X` (`TauCeti.AddAction.orbitRelQuotientLift`), where it is me
 public section
 
 open Filter Function Topology TauCeti.RiemannSurface
+
+open scoped Manifold
 
 namespace PeriodPair
 
@@ -58,48 +65,30 @@ theorem periodic_comp_mk {α : Type*} (h : AddAction.orbitRel.Quotient L.lattice
     (hl : l ∈ L.lattice) : Periodic (h ∘ mk) l := fun z ↦
   congrArg h (L.lattice.orbitRelQuotient_mk_eq_mk_iff.2 (by simpa using hl))
 
-/-- The pullback of a function on the torus does not change under translation by the period from
-`z` to the coordinate of the class of `z` in its chart. -/
-private theorem comp_mk_comp_add_chartAt_sub (h : AddAction.orbitRel.Quotient L.lattice ℂ → ℂ)
-    (z : ℂ) : (h ∘ mk) ∘ (· + (chartAt ℂ (mk z) (mk z) - z)) = h ∘ mk :=
-  (periodic_comp_mk h <|
-    L.lattice.orbitRelQuotient_mk_eq_mk_iff.1 (TauCeti.addQuotientMk_chartAt_self (mk z))).funext
+variable (L) in
+/-- **The projection `ℂ → ℂ / L` is a local biholomorphism**, as the orbit projection of the free,
+properly discontinuous action of the lattice by translations. -/
+theorem isLocalDiffeomorph_mk : IsLocalDiffeomorph 𝓘(ℂ) 𝓘(ℂ) 1 mk :=
+  TauCeti.isLocalDiffeomorph_addQuotientMk
 
 /-- **Meromorphy on the torus is meromorphy of the pullback**: a function on the torus `ℂ / L` is
 meromorphic at the class of `z` exactly when its pullback to `ℂ` is meromorphic at `z`. -/
 theorem meromorphicAt_mk_iff {h : AddAction.orbitRel.Quotient L.lattice ℂ → ℂ} {z : ℂ} :
     MeromorphicAt h (mk z) ↔ _root_.MeromorphicAt (h ∘ mk) z := by
-  -- in the chart at the class of `z`, `h` reads as its pullback near the coordinate of the class,
-  -- which differs from `z` by a period of the pullback
-  rw [meromorphicAt_def, MeromorphicAt.meromorphicAt_congr
-      ((TauCeti.comp_chartAt_addQuotient_symm_eventuallyEq h (mk z)).filter_mono
-        nhdsWithin_le_nhds),
-    ← add_sub_cancel z (chartAt ℂ (mk z) (mk z)), ← meromorphicAt_comp_add_const_iff_meromorphicAt,
-    comp_mk_comp_add_chartAt_sub]
+  rw [← meromorphicAt_comp_iff_of_isLocalDiffeomorphAt (L.isLocalDiffeomorph_mk z),
+    meromorphicAt_iff_meromorphicAt]
 
 /-- **Orders on the torus are orders of the pullback**: the order at the class of `z` of a function
 on the torus `ℂ / L` is the order at `z` of its pullback to `ℂ`. -/
 theorem meromorphicOrderAt_mk (h : AddAction.orbitRel.Quotient L.lattice ℂ → ℂ) (z : ℂ) :
     meromorphicOrderAt h (mk z) = _root_.meromorphicOrderAt (h ∘ mk) z := by
-  -- in the chart at the class of `z`, `h` reads as its pullback near the coordinate of the class,
-  -- which differs from `z` by a period of the pullback
-  rw [meromorphicOrderAt_def, _root_.meromorphicOrderAt_congr
-      ((TauCeti.comp_chartAt_addQuotient_symm_eventuallyEq h (mk z)).filter_mono
-        nhdsWithin_le_nhds),
-    ← add_sub_cancel z (chartAt ℂ (mk z) (mk z)),
-    ← meromorphicOrderAt_comp_add_const_eq_meromorphicOrderAt, comp_mk_comp_add_chartAt_sub]
+  rw [← meromorphicOrderAt_comp_of_isLocalDiffeomorphAt (L.isLocalDiffeomorph_mk z),
+    meromorphicOrderAt_eq_meromorphicOrderAt]
 
 /-- The projection `ℂ → ℂ / L` maps punctured neighbourhoods of `z` into punctured neighbourhoods
-of the class of `z`: near `z`, no other point differs from `z` by a period. -/
-theorem tendsto_mk_nhdsNE (z : ℂ) : Tendsto mk (𝓝[≠] z) (𝓝[≠] (mk z)) := by
-  refine tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within _
-    ((AddAction.isOpenQuotientMap_quotientMk.continuous.tendsto z).mono_left
-      nhdsWithin_le_nhds) ?_
-  have ht : Tendsto (· - z) (𝓝[≠] z) (𝓝[≠] (z - z)) :=
-    ((Homeomorph.subRight z).map_punctured_nhds_eq z).le
-  rw [sub_self] at ht
-  filter_upwards [ht.eventually (L.eventually_notMem_lattice 0)] with u hu
-  exact mt L.lattice.orbitRelQuotient_mk_eq_mk_iff.1 hu
+of the class of `z`. -/
+theorem tendsto_mk_nhdsNE (z : ℂ) : Tendsto mk (𝓝[≠] z) (𝓝[≠] (mk z)) :=
+  (L.isLocalDiffeomorph_mk.isLocalHomeomorph.map_nhdsNE_eq z).le
 
 /-! ### Elliptic functions on the torus -/
 
