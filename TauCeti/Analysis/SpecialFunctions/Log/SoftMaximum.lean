@@ -25,6 +25,10 @@ give a nonnegative contraction under the entry condition in
 log-sum-exp shift identities bound its error as an approximation to the coordinate maximum.
 The normalized exponential weights `TauCeti.softWeight` are the softmax of the scaled coordinates
 (`TauCeti.softWeight_eq_softmax`).
+
+The file also gives the gradient of `z ↦ log (∑ j ∈ s, exp (z j))` on `ι → ℝ` for a finite set
+`s`, with no finiteness assumption on `ι` (`Finset.hasFDerivAt_log_sum_exp`); for `s = univ` its
+weights are `TauCeti.softmax z`.
 -/
 
 public section
@@ -365,13 +369,13 @@ variable {ι : Type*}
 /-- **The gradient of log-sum-exp.** The derivative of `z ↦ log (∑ j ∈ s, exp (z j))` on
 `ι → ℝ` weights the coordinate projection of each `i ∈ s` by `exp (z i) / ∑ j ∈ s, exp (z j)`;
 for `s = univ` these weights are `TauCeti.softmax z`. For empty `s` the sum is `0`, so under
-Lean's convention `Real.log 0 = 0` the function is constantly zero and so is its derivative.
-This is `TauCeti.hasFDerivAt_softMaximum` at scale one, read through the restriction of
-`ι → ℝ` to the coordinates in `s`. -/
+Lean's convention `Real.log 0 = 0` the function is constantly zero and so is its derivative. -/
 theorem hasFDerivAt_log_sum_exp (s : Finset ι) (z : ι → ℝ) :
     HasFDerivAt (fun z : ι → ℝ ↦ Real.log (∑ j ∈ s, Real.exp (z j)))
       (∑ i ∈ s, (Real.exp (z i) / ∑ j ∈ s, Real.exp (z j)) •
         (ContinuousLinearMap.proj i : (ι → ℝ) →L[ℝ] ℝ)) z := by
+  -- `TauCeti.hasFDerivAt_softMaximum` at scale one, read through the restriction `L` of
+  -- `ι → ℝ` to the coordinates in `s`.
   let L : (ι → ℝ) →L[ℝ] EuclideanSpace ℝ s :=
     (PiLp.continuousLinearEquiv 2 ℝ (fun _ : s ↦ ℝ)).symm.toContinuousLinearMap.comp
       (Pi.compRightL ℝ (fun _ : ι ↦ ℝ) (Subtype.val : s → ι))
