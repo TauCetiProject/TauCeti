@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.Gamma1.TateNormalForm
 public import TauCeti.NumberTheory.ModularForms.WeakForm
-import TauCeti.Analysis.SpecialFunctions.Elliptic.Uniformization.WeakForm
+import TauCeti.Analysis.Complex.UpperHalfPlane.PeriodPair.WeakForm
 import TauCeti.NumberTheory.ModularForms.EisensteinSeries.DivisionValues.WeakForm
 
 /-!

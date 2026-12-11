@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.TateNormalForm
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.Gamma1.Moduli
+import TauCeti.Analysis.Complex.UpperHalfPlane.PeriodPair.Invariants
 import TauCeti.Analysis.SpecialFunctions.Elliptic.Torsion
 import TauCeti.AlgebraicGeometry.EllipticCurve.DivisionPolynomial.Basic
 import TauCeti.NumberTheory.ModularForms.EisensteinSeries.DivisionValues

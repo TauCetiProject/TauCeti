@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Complex.Fuchsian.Arithmetic.Meromorphic
 public import TauCeti.NumberTheory.ModularForms.WeakForm
-import TauCeti.NumberTheory.ModularForms.QExpansion.FunctionField
+import TauCeti.Analysis.Complex.Fuchsian.Compactification.FunctionField
 
 /-!
 # Weight-zero weak forms as meromorphic functions on `X_H`
@@ -22,7 +22,8 @@ Conversely, the pullback to `ℍ` of a meromorphic function `Ψ` on `X_H` withou
 of `ℍ` is a weak form of weight `0` on `H` (`TauCeti.isWeakForm_finitePart_ofQuotient_mk`). At the
 cusp of `γ • ∞`, read in a cusp datum with scaling `γ⁻¹`, the function `τ ↦ Ψ (γ τ)` is periodic
 and its cusp function is meromorphic at `q = 0`, so it grows at most exponentially as
-`Im τ → ∞`.
+`Im τ → ∞`. Extending this weak form to `X_H` gives back `Ψ`
+(`TauCeti.meromorphicFunction_isWeakForm_finitePart_ofQuotient_mk`).
 
 ## Main declarations
 
@@ -31,6 +32,8 @@ and its cusp function is meromorphic at `q = 0`, so it grows at most exponential
   (`TauCeti.IsWeakForm.meromorphicFunction_ofQuotient_mk`).
 * `TauCeti.isWeakForm_finitePart_ofQuotient_mk`: a function on `X_H` without poles on the image
   of `ℍ` pulls back to a weight-zero weak form on `H`.
+* `TauCeti.meromorphicFunction_isWeakForm_finitePart_ofQuotient_mk`: extending that weak form to
+  `X_H` gives back the function.
 -/
 
 public noncomputable section
@@ -82,14 +85,24 @@ theorem isWeakForm_finitePart_ofQuotient_mk
     rw [ModularForm.SL_slash_zero]
     funext τ
     rw [← UpperHalfPlane.sl2zToPSL2R_smul]
-    exact congrArg (fun p ↦ Ψ.finitePart (ofQuotient p)) (Quotient.sound
-      (MulAction.orbitRel_apply.mpr (MulAction.mem_orbit τ
-        (⟨_, Subgroup.mem_map_of_mem _ hγ⟩ : H.map sl2zToPSL2R))))
+    exact apply_smul_of_forall_eq (F := Ψ.finitePart) (fun _ ↦ rfl)
+      ⟨_, Subgroup.mem_map_of_mem _ hγ⟩ τ
   exists_isBigO_exp γ := by
     obtain ⟨D, -, hσ⟩ := (H.isCuspPoint_map_sl2zToPSL2R_smul_infty γ).exists_cuspDatum
       (σ := (sl2zToPSL2R γ)⁻¹) (inv_smul_smul _ _)
     simpa only [ModularForm.SL_slash_zero, hσ, inv_inv, UpperHalfPlane.sl2zToPSL2R_smul] using
       UpperHalfPlane.exists_isBigO_exp_of_meromorphicAt_cuspFunction D.width_pos
         (periodic_finitePart D Ψ) (meromorphicAt_cuspFunction_finitePart D Ψ)
+
+/-- Extending to `X_H` the weak form pulled back from a meromorphic function `Ψ` on `X_H` without
+poles on the image of `ℍ` gives back `Ψ`. -/
+@[simp]
+theorem meromorphicFunction_isWeakForm_finitePart_ofQuotient_mk
+    {Ψ : MeromorphicFunction (H.map sl2zToPSL2R).CompactifiedQuotient}
+    (hΨ : ∀ τ : ℍ, Ψ (ofQuotient (Quotient.mk _ τ)) ≠ ∞) :
+    (isWeakForm_finitePart_ofQuotient_mk hΨ).meromorphicFunction = Ψ :=
+  meromorphicFunction_ext fun τ ↦
+    ((isWeakForm_finitePart_ofQuotient_mk hΨ).meromorphicFunction_ofQuotient_mk τ).trans
+      (coe_finitePart (hΨ τ))
 
 end TauCeti

@@ -45,13 +45,6 @@ namespace TauCeti
 
 variable {f : ℍ → ℂ}
 
-/-- An `H`-invariant function is invariant under the effective image of `H`. -/
-private theorem apply_smul_of_mem_map {H : Subgroup SL(2, ℤ)}
-    (hinv : ∀ γ ∈ H, ∀ τ : ℍ, f (γ • τ) = f τ) {g : PSL(2, ℝ)}
-    (hg : g ∈ H.map sl2zToPSL2R) (τ : ℍ) : f (g • τ) = f τ := by
-  obtain ⟨γ, hγ, rfl⟩ := hg
-  rw [UpperHalfPlane.sl2zToPSL2R_smul, hinv γ hγ]
-
 variable (H : Subgroup SL(2, ℤ)) [H.FiniteIndex]
 
 /-- The descent of `f` to `X_H` is meromorphic. At the cusp of `γ • ∞` it is read in a cusp datum
@@ -63,7 +56,7 @@ private theorem meromorphicAt_descend (hf : MDiff f)
     (x : (H.map sl2zToPSL2R).CompactifiedQuotient) :
     RiemannSurface.MeromorphicAt (descend f) x := by
   refine Fuchsian.meromorphicAt_of_forall_isBigO
-    (descend_ofQuotient_mk fun _ hg ↦ apply_smul_of_mem_map hinv hg)
+    (descend_ofQuotient_mk (H.forall_mem_map_sl2zToPSL2R_apply_smul_eq_iff.2 hinv))
     (fun τ ↦ meromorphicAt_of_eventually_mdifferentiableAt (.of_forall hf)) (fun C ↦ ?_) x
   obtain ⟨γ, rfl⟩ := H.cuspOrbitOfSL2Z_surjective C
   obtain ⟨D, hD, hσ⟩ := (H.isCuspPoint_map_sl2zToPSL2R_smul_infty γ).exists_cuspDatum
@@ -93,8 +86,7 @@ theorem meromorphicFunctionOfInvariant_ofQuotient_mk (hf : MDiff f)
     (hgrowth : ∀ γ : SL(2, ℤ), ∃ c : ℝ,
       (fun τ : ℍ ↦ f (γ • τ)) =O[atImInfty] fun τ ↦ Real.exp (c * τ.im)) (τ : ℍ) :
     meromorphicFunctionOfInvariant H f hf hinv hgrowth (ofQuotient (Quotient.mk _ τ)) = f τ := by
-  have hinv' : ∀ g ∈ H.map sl2zToPSL2R, ∀ τ : ℍ, f (g • τ) = f τ :=
-    fun _ hg ↦ apply_smul_of_mem_map hinv hg
+  have hinv' := H.forall_mem_map_sl2zToPSL2R_apply_smul_eq_iff.2 hinv
   rw [meromorphicFunctionOfInvariant, MeromorphicFunction.ofMeromorphic_apply_of_continuousAt _
     (continuousAt_descend hinv' (hf τ).continuousAt), descend_ofQuotient_mk hinv']
 

@@ -43,9 +43,7 @@ theorem isBigO_exp_of_le {E : Type*} [Norm E] {l : Filter ℍ} {w : ℝ} (hw : 0
     {k k' : ℝ} (hkk' : k ≤ k') {f : ℍ → E}
     (hf : f =O[l] fun z ↦ Real.exp (2 * Real.pi * k * z.im / w)) :
     f =O[l] fun z ↦ Real.exp (2 * Real.pi * k' * z.im / w) := by
-  have hrate (c : ℝ) (z : ℍ) : 2 * Real.pi * c * z.im / w = 2 * Real.pi * c / w * z.im := by
-    ring
-  simp only [hrate] at hf ⊢
+  simp only [mul_div_right_comm _ (UpperHalfPlane.im _) w] at hf ⊢
   exact isBigO_exp_mul_im_of_le (div_le_div_of_nonneg_right (by gcongr) hw) hf
 
 /-- **An exponential growth bound has an integer rate.** For `w > 0`, a bound `O(exp (c · Im z))`
@@ -57,9 +55,7 @@ theorem exists_isBigO_exp_div {E : Type*} [Norm E] {l : Filter ℍ} {c w : ℝ} 
   have hc : c ≤ 2 * Real.pi * ⌈c * w / (2 * Real.pi)⌉ / w := by
     rw [le_div_iff₀ hw, ← div_le_iff₀' (by positivity)]
     exact Int.le_ceil _
-  have hrate (k : ℝ) (z : ℍ) : 2 * Real.pi * k * z.im / w = 2 * Real.pi * k / w * z.im := by
-    ring
-  simp only [hrate]
+  simp only [mul_div_right_comm _ (UpperHalfPlane.im _) w]
   exact isBigO_exp_mul_im_of_le hc hf
 
 end TauCeti.UpperHalfPlane

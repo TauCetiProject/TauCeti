@@ -47,6 +47,8 @@ Mathlib's `GL(2, ℝ)`-invariance).
   `PSL(2, ℝ)` misses a point of the upper half-plane.
 * `Subgroup.orbitRel_map_sl2zToPSL2R_iff` — the orbits of the image in `PSL(2, ℝ)` of a
   subgroup `Γ ≤ SL(2, ℤ)` are the orbits of `Γ`.
+* `Subgroup.forall_mem_map_sl2zToPSL2R_apply_smul_eq_iff` — a function on `ℍ` is invariant under
+  that image exactly when it is invariant under `Γ`.
 * `Matrix.GLPos.toPSL_smul` — the det-normalized projective representative
   `Matrix.GLPos.toPSL g` of a `GL(2, ℝ)⁺` element acts on `ℍ` exactly as the original element.
 * `TauCeti.UpperHalfPlane.pslS_smul` — `TauCeti.pslS` (the `PSL(2, ℝ)` image of
@@ -226,6 +228,15 @@ theorem _root_.Subgroup.orbitRel_map_sl2zToPSL2R_iff (Γ : Subgroup SL(2, ℤ)) 
   · rintro ⟨g, hg, h⟩
     exact ⟨⟨sl2zToPSL2R g, Subgroup.mem_map_of_mem _ hg⟩,
       by rwa [Subgroup.smul_def, sl2zToPSL2R_smul]⟩
+
+/-- **Invariance under the effective image of `Γ`.** A function on `ℍ`, with values in any type, is
+invariant under the image of `Γ ≤ SL(2, ℤ)` in `PSL(2, ℝ)` exactly when it is invariant under
+`Γ`. -/
+theorem _root_.Subgroup.forall_mem_map_sl2zToPSL2R_apply_smul_eq_iff {α : Type*}
+    (Γ : Subgroup SL(2, ℤ)) {f : ℍ → α} :
+    (∀ g ∈ Γ.map sl2zToPSL2R, ∀ τ : ℍ, f (g • τ) = f τ) ↔ ∀ γ ∈ Γ, ∀ τ : ℍ, f (γ • τ) = f τ := by
+  simp only [Subgroup.mem_map, forall_exists_index, and_imp, forall_apply_eq_imp_iff₂,
+    sl2zToPSL2R_smul]
 
 /-- The `PSL(2, ℤ)`-action on `ℍ` is faithful, through the injective descent
 `psl2zToPSL2R` and the faithfulness of the `PSL(2, ℝ)`-action. -/

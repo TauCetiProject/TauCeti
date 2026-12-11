@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Complex.UpperHalfPlane.PeriodPair
 public import TauCeti.NumberTheory.ModularForms.WeakForm
-import TauCeti.Analysis.SpecialFunctions.Elliptic.Uniformization
+import TauCeti.Analysis.Complex.UpperHalfPlane.PeriodPair.Invariants
 
 /-!
 # The lattice invariants `g₂` and `g₃` are weak forms
