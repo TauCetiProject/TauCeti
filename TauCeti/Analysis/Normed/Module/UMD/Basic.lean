@@ -18,9 +18,10 @@ depending only on earlier coordinates. `TauCeti.UMD.CubeBound` bounds all determ
 unimodular transforms of these differences, uniformly in the depth of the cube.
 `TauCeti.UMD.beta` is the infimum of the finite admissible bounds, in the extended
 nonnegative reals. Its finite values are attained. The bound is zero on the zero space
-and at least one on every nonzero space at every nonzero exponent. Linear isometric
-embeddings preserve admissible bounds, and linear isometric equivalences preserve the
-optimal constant. At `1 ≤ p`, the same bound holds for every scalar coefficient in the
+and at least one on every nonzero space at every nonzero exponent. Admissible bounds
+pull back along linear isometric embeddings, so the optimal constant of a subspace is
+at most that of the ambient space. Linear isometric equivalences preserve the optimal
+constant. At `1 ≤ p`, the same bound holds for every scalar coefficient in the
 closed unit disk, including suppression of differences.
 
 We use Mathlib's `eLpNorm` and `ProbabilityTheory.uniformOn` so that the tests can be
@@ -64,18 +65,46 @@ theorem walshDiff_apply {n : ℕ} (a : (i : Fin n) → Cube i.val → E) (i : Fi
       if w i then a i (fun j ↦ w ⟨j.val, j.isLt.trans i.isLt⟩)
       else -a i (fun j ↦ w ⟨j.val, j.isLt.trans i.isLt⟩) := (rfl)
 
+/-- A true bit selects the amplitude of a Walsh difference. -/
+@[simp]
+theorem walshDiff_of_true {n : ℕ} (a : (i : Fin n) → Cube i.val → E) (i : Fin n)
+    (w : Cube n) (hw : w i = true) :
+    walshDiff a i w = a i (fun j ↦ w ⟨j.val, j.isLt.trans i.isLt⟩) := by
+  simp [walshDiff_apply, hw]
+
+/-- A false bit selects the negative amplitude of a Walsh difference. -/
+@[simp]
+theorem walshDiff_of_false {n : ℕ} (a : (i : Fin n) → Cube i.val → E) (i : Fin n)
+    (w : Cube n) (hw : w i = false) :
+    walshDiff a i w = -a i (fun j ↦ w ⟨j.val, j.isLt.trans i.isLt⟩) := by
+  simp [walshDiff_apply, hw]
+
+/-- Zero amplitudes give zero Walsh differences. -/
+@[simp]
+theorem walshDiff_zero {n : ℕ} (i : Fin n) (w : Cube n) :
+    walshDiff (fun _ _ ↦ (0 : E)) i w = 0 := by
+  simp [walshDiff_apply]
+
 /-- Additive maps commute with Walsh differences. -/
 @[simp]
-theorem _root_.AddMonoidHom.map_walshDiff {n : ℕ} (T : E →+ F) (a : (i : Fin n) → Cube i.val → E)
-    (i : Fin n) (w : Cube n) :
+theorem _root_.map_walshDiff {G : Type*} [FunLike G E F] [AddMonoidHomClass G E F]
+    {n : ℕ} (T : G) (a : (i : Fin n) → Cube i.val → E) (i : Fin n) (w : Cube n) :
     T (walshDiff a i w) = walshDiff (fun j v ↦ T (a j v)) i w := by
-  simp only [walshDiff]
+  simp only [walshDiff_apply]
   split <;> simp
 
 end AddGroup
 
 variable [RCLike 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
   [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+
+/-- A Walsh difference has the norm of its amplitude. -/
+@[simp]
+theorem norm_walshDiff {n : ℕ} (a : (i : Fin n) → Cube i.val → E) (i : Fin n)
+    (w : Cube n) :
+    ‖walshDiff a i w‖ = ‖a i (fun j ↦ w ⟨j.val, j.isLt.trans i.isLt⟩)‖ := by
+  rw [walshDiff_apply]
+  split <;> simp
 
 /-- A uniform bound on all finite Walsh transforms with deterministic scalar phases. -/
 def CubeBound (𝕜 E : Type*) [RCLike 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
@@ -113,14 +142,17 @@ theorem CubeBound.eLpNorm_sum_le (h : CubeBound 𝕜 E p C) (hp : 1 ≤ p)
     exact Finset.sum_congr rfl fun i _ ↦ hw i
   have hplain := hsum (fun _ ↦ 1)
   simp only [one_smul] at hplain
-  have hphase (b : Fin n → 𝕜) (hb : ∀ i, ‖b i‖ = 1) :
+  have key (b : Fin n → 𝕜) :
+      eLpNorm (fun w ↦ ∑ i, b i • walshDiff a i w) p (uniformOn Set.univ) ≤
+        C * eLpNorm (fun w ↦ ∑ i, walshDiff a i w) p (uniformOn Set.univ) ↔
       ‖∑ i, b i • v i‖ ≤ C * ‖∑ i, v i‖ := by
-    have hh := h n a b hb
-    rw [← hsum, ← hplain, eNorm_eq_nnNorm, eNorm_eq_nnNorm, ← ENNReal.coe_mul] at hh
-    exact_mod_cast hh
-  have hcontract := norm_sum_smul_le_of_forall_norm_eq_one v hphase hc
-  rw [← hsum, ← hplain, eNorm_eq_nnNorm, eNorm_eq_nnNorm, ← ENNReal.coe_mul]
-  exact_mod_cast hcontract
+    rw [← hsum, ← hplain, eNorm_eq_nnNorm, eNorm_eq_nnNorm, ← ENNReal.coe_mul]
+    exact_mod_cast Iff.rfl
+  have hphase (b : Fin n → 𝕜) (hb : ∀ i, ‖b i‖ = 1) :
+      ‖∑ i, b i • v i‖ ≤ C * ‖∑ i, v i‖ := (key b).mp (h n a b hb)
+  exact (key c).mpr (by
+    simpa using norm_sum_smul_le_of_forall_norm_eq_one (s := Finset.univ)
+      (v := v) (by simpa using hphase) (t := 1) zero_le_one (by simpa using hc))
 
 /-- The phase test is equivalent to the test with all coefficients in the closed unit disk. -/
 theorem cubeBound_iff_forall_norm_le_one (hp : 1 ≤ p) : CubeBound 𝕜 E p C ↔
@@ -170,7 +202,7 @@ theorem beta_ne_top_iff : beta 𝕜 E p ≠ ∞ ↔ ∃ C : ℝ≥0, CubeBound �
     exact ne_top_of_le_ne_top ENNReal.coe_ne_top (beta_le_of_cubeBound hC)
 
 /-- When finite, the nonnegative real representative of the optimal constant is admissible. -/
-theorem cubeBound_toNNReal (h : beta 𝕜 E p ≠ ∞) :
+theorem cubeBound_beta_toNNReal (h : beta 𝕜 E p ≠ ∞) :
     CubeBound 𝕜 E p (beta 𝕜 E p).toNNReal := by
   rw [cubeBound_iff_beta_le, ENNReal.coe_toNNReal h]
 
@@ -178,7 +210,7 @@ theorem cubeBound_toNNReal (h : beta 𝕜 E p ≠ ∞) :
 theorem cubeBound_of_subsingleton [Subsingleton E] : CubeBound 𝕜 E p C := by
   intro n a c _
   have hz : a = fun _ _ ↦ 0 := Subsingleton.elim _ _
-  simp [hz, walshDiff]
+  simp [hz]
 
 /-- The optimal constant vanishes on a subsingleton space. -/
 @[simp]
@@ -204,7 +236,7 @@ theorem CubeBound.one_le [Nontrivial E] (h : CubeBound 𝕜 E p C) (hp : p ≠ 0
     calc
       _ = eLpNorm (fun _ : Cube 1 ↦ x) p (uniformOn Set.univ) := by
         apply eLpNorm_congr_norm_ae .of_discrete .of_discrete
-        exact .of_forall fun w ↦ by simp [walshDiff]; split <;> simp
+        exact .of_forall fun w ↦ by simp
       _ = ‖x‖ₑ := by simp [eLpNorm_const, hp]
   have hh := h 1 (fun _ _ ↦ x) (fun _ ↦ 1) (by simp)
   simp only [Fin.sum_univ_one, one_smul, hnorm] at hh
@@ -230,7 +262,7 @@ theorem CubeBound.of_linearIsometry (h : CubeBound 𝕜 F p C) (T : E →ₗᵢ[
     exact .of_forall fun w ↦ by
       have hm (i : Fin n) :
           walshDiff (fun j v ↦ T (a j v)) i w = T (walshDiff a i w) :=
-        (T.toLinearMap.toAddMonoidHom.map_walshDiff a i w).symm
+        (map_walshDiff T a i w).symm
       simp only [hm, ← map_smul, ← map_sum, T.norm_map]
   have hh := h n (fun j v ↦ T (a j v)) c hc
   have hplain := hsum (fun _ ↦ 1)

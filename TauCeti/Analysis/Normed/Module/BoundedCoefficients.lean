@@ -26,7 +26,7 @@ coefficients change the norm of `∑ i ∈ s, a i • v i` by a bounded factor:
 * `TauCeti.norm_sum_smul_le_four_mul`: scalar coefficients of norm at most `t` give `4 * t * S`.
 
 `TauCeti.norm_sum_smul_le_of_forall_norm_eq_one` extends a bound for all unimodular
-combinations to coefficients in the closed scalar unit disk, with the same bound.
+combinations over a finite set to coefficients of norm at most `t`, with bound `t * S`.
 
 Conversely, if every `±1`-signed combination `∑ i ∈ s, ε i • v i` has norm at most `S`, then any
 subsum over `u ⊆ s` has norm at most `(‖∑ i ∈ s, v i‖ + S) / 2`
@@ -78,25 +78,49 @@ namespace TauCeti
 variable {ι 𝕜 E : Type*} [RCLike 𝕜] [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
   {v : ι → E} {s : Finset ι} {S t : ℝ}
 
-/-- A bound for all unimodular combinations of a finite family also bounds every
-combination with coefficients in the closed scalar unit disk. -/
-theorem norm_sum_smul_le_of_forall_norm_eq_one [Fintype ι] (v : ι → E)
-    (hS : ∀ c : ι → 𝕜, (∀ i, ‖c i‖ = 1) → ‖∑ i, c i • v i‖ ≤ S)
-    {a : ι → 𝕜} (ha : ∀ i, ‖a i‖ ≤ 1) : ‖∑ i, a i • v i‖ ≤ S := by
+/-- A bound for all unimodular combinations over a finite set gives a bound of `t * S`
+for combinations with coefficients of norm at most `t`. -/
+theorem norm_sum_smul_le_of_forall_norm_eq_one
+    (hS : ∀ c : ι → 𝕜, (∀ i, ‖c i‖ = 1) → ‖∑ i ∈ s, c i • v i‖ ≤ S) (ht : 0 ≤ t)
+    {a : ι → 𝕜} (ha : ∀ i ∈ s, ‖a i‖ ≤ t) : ‖∑ i ∈ s, a i • v i‖ ≤ t * S := by
+  classical
+  by_cases ht0 : t = 0
+  · subst t
+    have haz (i : ι) (hi : i ∈ s) : a i = 0 :=
+      norm_eq_zero.mp (le_antisymm (ha i hi) (norm_nonneg _))
+    have hsum : ∑ i ∈ s, a i • v i = 0 :=
+      Finset.sum_eq_zero fun i hi ↦ by rw [haz i hi, zero_smul]
+    simp [hsum]
   let : NormedSpace ℝ E := .restrictScalars ℝ 𝕜 E
   have : IsScalarTower ℝ 𝕜 E := .restrictScalars ℝ 𝕜 E
-  let T : (ι → 𝕜) →ₗ[𝕜] E := ∑ i, (LinearMap.proj i).smulRight (v i)
-  have hTa (c : ι → 𝕜) : T c = ∑ i, c i • v i := by simp [T]
-  have hconv : Convex ℝ (T ⁻¹' Metric.closedBall 0 S) :=
-    (convex_closedBall (0 : E) S).linear_preimage (T.restrictScalars ℝ)
-  have ha' : a ∈ convexHull ℝ (Set.univ.pi (fun _ : ι ↦ Metric.sphere (0 : 𝕜) 1)) := by
+  let T : (s → 𝕜) →ₗ[𝕜] E := ∑ i : s, (LinearMap.proj i).smulRight (v i)
+  have hTa (c : s → 𝕜) : T c = ∑ i : s, c i • v i := by simp [T]
+  have hconv : Convex ℝ (T ⁻¹' Metric.closedBall 0 (t * S)) :=
+    (convex_closedBall (0 : E) (t * S)).linear_preimage (T.restrictScalars ℝ)
+  have ha' : (fun i : s ↦ a i) ∈
+      convexHull ℝ (Set.univ.pi (fun _ : s ↦ Metric.sphere (0 : 𝕜) t)) := by
     rw [convexHull_pi]
-    simpa [convexHull_sphere_eq_closedBall, Set.mem_pi, mem_closedBall_zero_iff] using ha
-  have hsub : Set.univ.pi (fun _ : ι ↦ Metric.sphere (0 : 𝕜) 1) ⊆ T ⁻¹' Metric.closedBall 0 S := by
+    simpa [convexHull_sphere_eq_closedBall, Set.mem_pi, mem_closedBall_zero_iff] using
+      (fun i : s ↦ ha i i.property)
+  have hsub : Set.univ.pi (fun _ : s ↦ Metric.sphere (0 : 𝕜) t) ⊆
+      T ⁻¹' Metric.closedBall 0 (t * S) := by
     intro c hc
-    simpa [mem_closedBall_zero_iff, hTa] using
-      hS c (fun i ↦ by simpa using hc i (Set.mem_univ i))
-  simpa [mem_closedBall_zero_iff, hTa] using convexHull_min hsub hconv ha'
+    let b : ι → 𝕜 := fun i ↦ if hi : i ∈ s then (t : 𝕜)⁻¹ * c ⟨i, hi⟩ else 1
+    have hb (i : ι) : ‖b i‖ = 1 := by
+      dsimp only [b]
+      split_ifs with hi
+      · have hc' : ‖c ⟨i, hi⟩‖ = t := by simpa using hc ⟨i, hi⟩ (Set.mem_univ _)
+        simp [norm_mul, norm_inv, abs_of_nonneg ht, hc', ht0]
+      · simp
+    have heq : T c = (t : 𝕜) • ∑ i ∈ s, b i • v i := by
+      rw [hTa, Finset.smul_sum, ← Finset.sum_attach s]
+      apply Finset.sum_congr rfl
+      intro i _
+      simp [b, smul_smul, ht0]
+    simpa [mem_closedBall_zero_iff, heq, norm_smul, RCLike.norm_ofReal, abs_of_nonneg ht] using
+      mul_le_mul_of_nonneg_left (hS b hb) ht
+  simpa [mem_closedBall_zero_iff, hTa, Finset.sum_attach s (fun i ↦ a i • v i)] using
+    convexHull_min hsub hconv ha'
 
 /-- If every subsum of `v` over a subset of `s` has norm at most `S`, then a combination of the
 `v i` with real coefficients in `[0, t]` has norm at most `t * S`. -/
