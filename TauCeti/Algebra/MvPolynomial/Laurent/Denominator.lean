@@ -19,8 +19,9 @@ Every nonzero multivariable Laurent polynomial `p : LaurentRing R K` factors uni
 `MvPolynomial.toLaurent N * AddMonoidAlgebra.single (-d) 1`, where `d : K →₀ ℤ` is the
 coordinatewise denominator vector of `p` (`denominatorVector p`, taking `i ↦ -min_{m ∈ supp p} m i`)
 and `N : MvPolynomial K R` is the reduced numerator (`reducedNumerator p`), a nonzero multivariate
-polynomial divisible by no variable `X i`. Over a commutative semiring without zero divisors, both
-`denominatorVector` and `reducedNumerator` are multiplicative on nonzero elements.
+polynomial divisible by no variable `X i`. Over a commutative semiring without zero divisors,
+`denominatorVector` is additive on products of nonzero elements and `reducedNumerator` is
+multiplicative.
 
 We also compare `denominatorVector` with `LaurentRing.variableOrder` over a domain, with variable
 reindexing (`LaurentRing.renameEquiv`), with injective coefficient changes
@@ -147,32 +148,12 @@ theorem denominatorVector_mul_single {p : LaurentRing R K} (hp : p ≠ 0) (m : K
   rw [denominatorVector_apply hpm, Finsupp.sub_apply, denominatorVector_apply hp]
   have hsupp : (p * single m (1 : R)).coeff.support = p.coeff.support.map (addRightEmbedding m) :=
     support_coeff_mul_single p (1 : R) (fun _ ↦ by simp) m
-  have heq :
-      (p * single m (1 : R)).coeff.support.inf' (coeff_support_nonempty_iff.mpr hpm) (fun a ↦ a i) =
-        p.coeff.support.inf' (coeff_support_nonempty_iff.mpr hp) (fun a ↦ a i + m i) := by
-    refine le_antisymm ?_ ?_
-    · refine Finset.le_inf' _ _ fun a ha ↦ ?_
-      have ham : a + m ∈ (p * single m (1 : R)).coeff.support := by
-        rw [hsupp]
-        exact Finset.mem_map.mpr ⟨a, ha, rfl⟩
-      have hle := Finset.inf'_le (fun b ↦ b i) ham
-      simpa only [Finsupp.add_apply] using hle
-    · refine Finset.le_inf' _ _ fun b hb ↦ ?_
-      rw [hsupp, Finset.mem_map] at hb
-      obtain ⟨a, ha, rfl⟩ := hb
-      have hle := Finset.inf'_le (fun c ↦ c i + m i) ha
-      simpa only [addRightEmbedding_apply, Finsupp.add_apply] using hle
-  rw [heq]
-  have hshift :
-      p.coeff.support.inf' (coeff_support_nonempty_iff.mpr hp) (fun a ↦ a i + m i) =
-        p.coeff.support.inf' (coeff_support_nonempty_iff.mpr hp) (fun a ↦ a i) + m i := by
-    refine le_antisymm ?_ ?_
-    · obtain ⟨a, ha, hai⟩ := Finset.exists_mem_eq_inf' (coeff_support_nonempty_iff.mpr hp)
-        fun a ↦ a i
-      have hle := Finset.inf'_le (fun b ↦ b i + m i) ha
-      simpa only [hai] using hle
-    · refine Finset.le_inf' _ _ fun a ha ↦ add_le_add_left (Finset.inf'_le _ ha) (m i)
-  rw [hshift]
+  rw [Finset.inf'_congr (coeff_support_nonempty_iff.mpr hpm) hsupp fun _ _ ↦ rfl,
+    Finset.inf'_map]
+  have hshift := Finset.apply_inf'_eq_inf'_comp (coeff_support_nonempty_iff.mpr hp)
+    (f := fun a ↦ a i) (· + m i) fun _ _ ↦ (min_add_add_right _ _ _).symm
+  simp only [Function.comp_def, addRightEmbedding_apply, Finsupp.add_apply] at hshift ⊢
+  rw [← hshift]
   omega
 
 /-- A nonzero polynomial has zero denominator vector as a Laurent polynomial if and only if no
@@ -336,6 +317,14 @@ theorem eq_denominatorVector_and_reducedNumerator_of_eq_toLaurent_mul_single
   refine ⟨hd, MvPolynomial.toLaurent_injective ?_⟩
   rw [toLaurent_reducedNumerator, ← hd, hmul]
 
+/-- Clearing denominators in powers: if `p = toLaurent N * single (-d) 1`, then multiplying
+`p ^ m` by the monomial `single ((m : ℤ) • d) 1` recovers the polynomial `N ^ m`. -/
+theorem pow_mul_single_eq_toLaurent_pow {p : LaurentRing R K} {N : MvPolynomial K R}
+    {d : K →₀ ℤ} (hp : p = MvPolynomial.toLaurent N * single (-d) (1 : R)) (m : ℕ) :
+    p ^ m * single ((m : ℤ) • d) (1 : R) = MvPolynomial.toLaurent (N ^ m) := by
+  rw [hp, mul_pow, mul_assoc, single_pow, one_pow, single_mul_single, mul_one, smul_neg,
+    ← natCast_zsmul, neg_add_cancel, ← one_def, mul_one, map_pow]
+
 end CommSemiring
 
 section NoZeroDivisors
@@ -365,11 +354,14 @@ theorem denominatorVector_mul {p q : LaurentRing R K} (hp : p ≠ 0) (hq : q ≠
     denominatorVector (p * q) = denominatorVector p + denominatorVector q :=
   (denominatorVector_and_reducedNumerator_mul hp hq).1.symm
 
-/-- Over a commutative semiring without zero divisors, `reducedNumerator` is multiplicative on
-nonzero products. -/
-theorem reducedNumerator_mul {p q : LaurentRing R K} (hp : p ≠ 0) (hq : q ≠ 0) :
-    reducedNumerator (p * q) = reducedNumerator p * reducedNumerator q :=
-  (denominatorVector_and_reducedNumerator_mul hp hq).2.symm
+/-- Over a commutative semiring without zero divisors, `reducedNumerator` is multiplicative. -/
+theorem reducedNumerator_mul (p q : LaurentRing R K) :
+    reducedNumerator (p * q) = reducedNumerator p * reducedNumerator q := by
+  rcases eq_or_ne p 0 with rfl | hp
+  · simp
+  rcases eq_or_ne q 0 with rfl | hq
+  · simp
+  exact (denominatorVector_and_reducedNumerator_mul hp hq).2.symm
 
 /-- Over a nontrivial commutative semiring without zero divisors, `denominatorVector` scales by
 the exponent on powers of nonzero Laurent polynomials. -/
@@ -381,13 +373,12 @@ theorem denominatorVector_pow [Nontrivial R] {p : LaurentRing R K} (hp : p ≠ 0
     rw [pow_succ, denominatorVector_mul (pow_ne_zero n hp) hp, ih, succ_nsmul]
 
 /-- Over a nontrivial commutative semiring without zero divisors, `reducedNumerator` commutes with
-natural powers on nonzero Laurent polynomials. -/
-theorem reducedNumerator_pow [Nontrivial R] {p : LaurentRing R K} (hp : p ≠ 0) (n : ℕ) :
+natural powers. -/
+theorem reducedNumerator_pow [Nontrivial R] (p : LaurentRing R K) (n : ℕ) :
     reducedNumerator (p ^ n) = reducedNumerator p ^ n := by
   induction n with
   | zero => simp
-  | succ n ih =>
-    rw [pow_succ, reducedNumerator_mul (pow_ne_zero n hp) hp, ih, pow_succ]
+  | succ n ih => rw [pow_succ, reducedNumerator_mul, ih, pow_succ]
 
 end NoZeroDivisors
 
@@ -426,23 +417,9 @@ theorem denominatorVector_renameEquiv [CommSemiring R] {K' : Type*} (e : K ≃ K
       p.coeff.support.image (Finsupp.mapDomain e) := by
     rw [renameEquiv_apply, rename_apply, coeff_mapDomain]
     exact Finsupp.mapDomain_support_of_injective (Finsupp.mapDomain_injective e.injective) p.coeff
-  have hinf :
-      (renameEquiv R e p).coeff.support.inf'
-          (coeff_support_nonempty_iff.mpr hpe) (fun b ↦ b (e i)) =
-        p.coeff.support.inf' (coeff_support_nonempty_iff.mpr hp) (fun a ↦ a i) := by
-    refine le_antisymm ?_ ?_
-    · refine Finset.le_inf' _ _ fun a ha ↦ ?_
-      have ha' : a.mapDomain e ∈ (renameEquiv R e p).coeff.support := by
-        rw [hsupp]
-        exact Finset.mem_image_of_mem _ ha
-      have hle := Finset.inf'_le (fun b ↦ b (e i)) ha'
-      simpa only [Finsupp.mapDomain_apply_of_injective e.injective] using hle
-    · refine Finset.le_inf' _ _ fun b hb ↦ ?_
-      rw [hsupp, Finset.mem_image] at hb
-      obtain ⟨a, ha, rfl⟩ := hb
-      have hle := Finset.inf'_le (fun c ↦ c i) ha
-      simpa only [Finsupp.mapDomain_apply_of_injective e.injective] using hle
-  rw [hinf]
+  rw [Finset.inf'_congr (coeff_support_nonempty_iff.mpr hpe) hsupp fun _ _ ↦ rfl,
+    Finset.inf'_image]
+  simp only [Function.comp_def, Finsupp.mapDomain_apply_of_injective e.injective]
 
 /-- Applying an injective coefficient homomorphism does not change the denominator vector. -/
 theorem denominatorVector_mapRingHom [CommSemiring R] {S : Type*} [CommSemiring S]
@@ -457,15 +434,8 @@ theorem denominatorVector_mapRingHom [CommSemiring R] {S : Type*} [CommSemiring 
     ext m
     simp [Finsupp.mem_support_iff, map_eq_zero_iff φ hφ]
   ext i
-  rw [denominatorVector_apply hφp, denominatorVector_apply hp]
-  congr 1
-  refine le_antisymm ?_ ?_
-  · refine Finset.le_inf' _ _ fun m hm ↦ ?_
-    rw [← hsupp] at hm
-    exact Finset.inf'_le (fun a ↦ a i) hm
-  · refine Finset.le_inf' _ _ fun m hm ↦ ?_
-    rw [hsupp] at hm
-    exact Finset.inf'_le (fun a ↦ a i) hm
+  rw [denominatorVector_apply hφp, denominatorVector_apply hp,
+    Finset.inf'_congr (coeff_support_nonempty_iff.mpr hφp) hsupp fun _ _ ↦ rfl]
 
 /-- Regrouping variables preserves the denominator vector on the left block of variables. -/
 theorem denominatorVector_sumAlgEquiv_apply [CommSemiring R] {J : Type*}

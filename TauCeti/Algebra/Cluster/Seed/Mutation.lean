@@ -15,7 +15,8 @@ The one-step mutation relation prescribes the new state, form and coordinates. T
 coordinates determine the based chart, so there is at most one seed related by a
 mutation in a fixed direction. Every mutation preserves admissibility, the unit
 condition on the scalar sums of the exchange polynomials at zero columns. Nonzero
-compatibility weights rule out zero columns and ensure admissibility. In a
+compatibility weights rule out zero columns and ensure admissibility, and binary seeds are
+admissible once `2` is invertible, in particular over `ℤ` in a division ring. In a
 division semiring, admissibility is equivalent to invertibility of all exchange elements.
 
 ## References
@@ -52,6 +53,16 @@ theorem admissible_of_isBinary (s : Seed (CoefficientSystem.trivial R) row u B)
   intro k _
   rw [hs.valueAtOne (CoefficientSystem.trivial R) k]
   simpa using h2
+
+/-- Every binary seed over `ℤ` in a division ring is admissible. -/
+theorem admissible_of_isBinary_int {D : Type*} [DivisionRing D] {u : ℤˣ}
+    (s : Seed (CoefficientSystem.trivial ℤ) row u D) (hs : s.state.IsBinary) :
+    s.Admissible := by
+  refine s.admissible_of_isBinary hs (isUnit_iff_ne_zero.mpr ?_)
+  intro h2
+  have hinj : Function.Injective (algebraMap ℤ D) := s.chart.algebraMap_injective
+  have h0 : (2 : ℤ) = 0 := hinj (by simpa using h2)
+  omega
 
 /-- A zero exchange column forces its compatibility weight to vanish. -/
 theorem weights_eq_zero_of_column_eq_zero (s : Seed c row u B) (k : K)

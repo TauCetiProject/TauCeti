@@ -14,6 +14,8 @@ import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.Ring
 import TauCeti.Algebra.Cluster.ExchangeMatrix.RankTwo.Basic
+import TauCeti.Algebra.LinearRecurrence.Monotone
+import TauCeti.Logic.Equiv.Sum
 
 /-!
 # Finite-type cluster seeds have 2-finite exchange matrices
@@ -98,36 +100,6 @@ private theorem rankTwoDenom_odd_step (b c x₀ x₁ : ℤ) (m : ℕ) :
         rankTwoDenom b c x₀ x₁ (2 * m + 1) :=
   rankTwoDenom_add_four b c x₀ x₁ (2 * m + 1)
 
-private theorem nonneg_mono_of_sub_recurrence {f : ℕ → ℤ} {k : ℤ} (hk : 2 ≤ k)
-    (h0 : 0 ≤ f 0) (h01 : f 0 ≤ f 1) (hrec : ∀ m, f (m + 2) = k * f (m + 1) - f m) :
-    ∀ m, 0 ≤ f m ∧ f m ≤ f (m + 1)
-  | 0 => ⟨h0, h01⟩
-  | m + 1 => by
-    obtain ⟨hm, hm1⟩ := nonneg_mono_of_sub_recurrence hk h0 h01 hrec m
-    have hm1_nn : 0 ≤ f (m + 1) := hm.trans hm1
-    have hstep : f (m + 2) - f (m + 1) = (k - 2) * f (m + 1) + (f (m + 1) - f m) := by
-      rw [hrec m]
-      ring
-    have hdiff : 0 ≤ f (m + 2) - f (m + 1) := by
-      rw [hstep]
-      exact add_nonneg (mul_nonneg (by omega) hm1_nn) (sub_nonneg.mpr hm1)
-    exact ⟨hm1_nn, sub_nonneg.mp hdiff⟩
-
-private theorem strictMono_nonneg_of_sub_recurrence {f : ℕ → ℤ} {k : ℤ} (hk : 2 ≤ k)
-    (h0 : 0 ≤ f 0) (h01 : f 0 < f 1) (hrec : ∀ m, f (m + 2) = k * f (m + 1) - f m) :
-    ∀ m, 0 ≤ f m ∧ f m < f (m + 1)
-  | 0 => ⟨h0, h01⟩
-  | m + 1 => by
-    obtain ⟨hm, hm1⟩ := strictMono_nonneg_of_sub_recurrence hk h0 h01 hrec m
-    have hm1_nn : 0 ≤ f (m + 1) := hm.trans hm1.le
-    have hstep : f (m + 2) - f (m + 1) = (k - 2) * f (m + 1) + (f (m + 1) - f m) := by
-      rw [hrec m]
-      ring
-    have hdiff : 0 < f (m + 2) - f (m + 1) := by
-      rw [hstep]
-      exact add_pos_of_nonneg_of_pos (mul_nonneg (by omega) hm1_nn) (sub_pos.mpr hm1)
-    exact ⟨hm1_nn, sub_pos.mp hdiff⟩
-
 /-- When `1 ≤ c` and `4 ≤ b * c`, the first coordinate of the rank-two denominator
 recurrence stays strictly positive. -/
 theorem rankTwoDenom_first_pos {b c : ℤ} (hc : 1 ≤ c) (hbc : 4 ≤ b * c) (n : ℕ) :
@@ -139,12 +111,12 @@ theorem rankTwoDenom_first_pos {b c : ℤ} (hc : 1 ≤ c) (hbc : 4 ≤ b * c) (n
     simp [rankTwoDenom, Nat.not_even_one]
   have heven : ∀ m, 0 ≤ rankTwoDenom b c 1 c (2 * m) ∧
       rankTwoDenom b c 1 c (2 * m) ≤ rankTwoDenom b c 1 c (2 * (m + 1)) :=
-    nonneg_mono_of_sub_recurrence (by omega) zero_le_one
+    nonneg_and_le_succ_of_linearRec₂ (by omega) zero_le_one
       (by simp only [mul_zero, mul_one, rankTwoDenom_zero, h2]; nlinarith)
       (rankTwoDenom_even_step b c 1 c)
   have hodd : ∀ m, 0 ≤ rankTwoDenom b c 1 c (2 * m + 1) ∧
       rankTwoDenom b c 1 c (2 * m + 1) ≤ rankTwoDenom b c 1 c (2 * (m + 1) + 1) :=
-    nonneg_mono_of_sub_recurrence (by omega) (by simp; omega)
+    nonneg_and_le_succ_of_linearRec₂ (by omega) (by simp; omega)
       (by simp only [mul_zero, zero_add, mul_one, rankTwoDenom_one, h3]; nlinarith)
       (rankTwoDenom_odd_step b c 1 c)
   rcases Nat.even_or_odd' n with ⟨m, rfl | rfl⟩
@@ -164,11 +136,11 @@ theorem rankTwoDenom_second_nonneg {b c : ℤ} (hb : 1 ≤ b) (hbc : 4 ≤ b * c
   have h3 : rankTwoDenom b c 0 1 3 = c * b - 1 := by
     simp [rankTwoDenom, Nat.not_even_one]
   rcases Nat.even_or_odd' n with ⟨m, rfl | rfl⟩
-  · exact (nonneg_mono_of_sub_recurrence (f := fun m ↦ rankTwoDenom b c 0 1 (2 * m))
+  · exact (nonneg_and_le_succ_of_linearRec₂ (f := fun m ↦ rankTwoDenom b c 0 1 (2 * m))
       (k := b * c - 2) (by omega) (by simp)
       (by simp only [mul_zero, mul_one, rankTwoDenom_zero, h2]; omega)
       (rankTwoDenom_even_step b c 0 1) m).1
-  · exact (strictMono_nonneg_of_sub_recurrence (f := fun m ↦ rankTwoDenom b c 0 1 (2 * m + 1))
+  · exact (nonneg_and_lt_succ_of_linearRec₂ (f := fun m ↦ rankTwoDenom b c 0 1 (2 * m + 1))
       (k := b * c - 2) (by omega) (by simp)
       (by simp only [mul_zero, zero_add, mul_one, rankTwoDenom_one, h3]; linarith)
       (rankTwoDenom_odd_step b c 0 1) m).1
@@ -179,7 +151,7 @@ theorem strictMono_rankTwoDenom_second_odd {b c : ℤ} (hbc : 4 ≤ b * c) :
     StrictMono fun m ↦ rankTwoDenom b c 0 1 (2 * m + 1) := by
   have h3 : rankTwoDenom b c 0 1 3 = c * b - 1 := by
     simp [rankTwoDenom, Nat.not_even_one]
-  have hstep := strictMono_nonneg_of_sub_recurrence
+  have hstep := nonneg_and_lt_succ_of_linearRec₂
     (f := fun m ↦ rankTwoDenom b c 0 1 (2 * m + 1))
     (k := b * c - 2) (by omega) (by simp)
     (by simp only [mul_zero, zero_add, mul_one, rankTwoDenom_one, h3]; linarith)
@@ -300,18 +272,12 @@ private theorem rankTwo_base_one {b c : ℕ} (hb : 1 ≤ b) (hc : 1 ≤ c) (hbc 
     MvPolynomial.not_X_dvd_of_constantCoeff_ne_zero hucc.ne_zero
   have hX3 : X 3 = MvPolynomial.toLaurent N₃ * single (-rankTwoVec b c 1) (1 : D) := by
     have hmul := congrArg (· * single ((c : ℤ) • rankTwoVec b c 0) (1 : D)) huv
-    have hp : (single (-rankTwoVec b c 0) (1 : D)) ^ c * single ((c : ℤ) • rankTwoVec b c 0) 1 =
-        1 := by
-      rw [single_pow, one_pow, single_mul_single, mul_one, smul_neg, ← natCast_zsmul,
-        neg_add_cancel, one_def]
-    have hpow2 :
-        X 2 ^ c * single ((c : ℤ) • rankTwoVec b c 0) 1 = MvPolynomial.toLaurent (N₂ ^ c) := by
-      rw [hX2_fac, mul_pow, mul_assoc, hp, mul_one, map_pow]
     have hlhs : X 1 * X 3 * single ((c : ℤ) • rankTwoVec b c 0) 1 =
         X 3 * single (rankTwoVec b c 1) 1 := by
       rw [hX1, LaurentRing.X_def, mul_right_comm, single_mul_single, one_mul, mul_comm _ (X 3),
         rankTwoVec_one, rankTwoVec_zero, add_comm]
-    rw [hlhs, add_mul, smul_mul_assoc, hpow2, smul_mul_assoc, one_mul,
+    rw [hlhs, add_mul, smul_mul_assoc, LaurentRing.pow_mul_single_eq_toLaurent_pow hX2_fac,
+      smul_mul_assoc, one_mul,
       ← he_cast, ← MvPolynomial.toLaurent_monomial, toLaurent_smul_eq, toLaurent_smul_eq, ← map_add]
       at hmul
     have hmul' := congrArg (· * single (-rankTwoVec b c 1) (1 : D)) hmul
@@ -358,13 +324,6 @@ private theorem rankTwo_step_rhs {b c : ℕ} (hb : 1 ≤ b) (hc : 1 ≤ c) (hbc 
     exact hccR ▸ u.isUnit.mul (hn1.2.pow m)
   refine ⟨R, huccR, fun h ↦ huccR.ne_zero (by rw [h, map_zero]), ?_⟩
   have hmul := congrArg (· * single ((m : ℤ) • rankTwoVec b c (n + 1)) (1 : D)) huv
-  have hp : (single (-rankTwoVec b c (n + 1)) (1 : D)) ^ m *
-      single ((m : ℤ) • rankTwoVec b c (n + 1)) 1 = 1 := by
-    rw [single_pow, one_pow, single_mul_single, mul_one, smul_neg, ← natCast_zsmul,
-      neg_add_cancel, one_def]
-  have hpow1 : X (n + 3) ^ m * single ((m : ℤ) • rankTwoVec b c (n + 1)) 1 =
-      MvPolynomial.toLaurent (N₁ ^ m) := by
-    rw [hfac1, mul_pow, mul_assoc, hp, mul_one, map_pow]
   have hdsum : -rankTwoVec b c n + (m : ℤ) • rankTwoVec b c (n + 1) = rankTwoVec b c (n + 2) := by
     rw [rankTwoVec_add_two]
     have hm_eq : (m : ℤ) = if Even n then (b : ℤ) else (c : ℤ) := by
@@ -376,7 +335,8 @@ private theorem rankTwo_step_rhs {b c : ℕ} (hb : 1 ≤ b) (hc : 1 ≤ c) (hbc 
       mul_comm (single (-rankTwoVec b c n) (1 : D)) (X (n + 4)),
       mul_assoc (MvPolynomial.toLaurent N₀), mul_assoc (X (n + 4)),
       single_mul_single, mul_one, hdsum]
-  rw [hlhs, add_mul, smul_mul_assoc, hpow1, smul_mul_assoc, one_mul,
+  rw [hlhs, add_mul, smul_mul_assoc, LaurentRing.pow_mul_single_eq_toLaurent_pow hfac1,
+    smul_mul_assoc, one_mul,
     ← he_cast, ← MvPolynomial.toLaurent_monomial, toLaurent_smul_eq, toLaurent_smul_eq, ← map_add]
     at hmul
   exact hmul
@@ -697,15 +657,6 @@ private theorem altCoord_exponents_vanish (t : Seed c row 1 F) {i j : K} (hij : 
     · simp [hk'i ▸ ha1_k']
     · simp [hkj ▸ ha1_k]
 
-omit [DecidableEq K] in
-private theorem val_monomial_pow_eq_smul (s : Seed c row 1 F) (a : I →₀ ℤ) (r : ℕ) :
-    (s.chart.monomial a : F) ^ r = (s.chart.monomial ((r : ℤ) • a) : F) := by
-  induction r with
-  | zero => simp [BasedChart.monomial_zero]
-  | succ r ih =>
-    rw [pow_succ, ih, s.chart.val_monomial_mul, one_zpow, Units.val_one, one_smul,
-      Nat.cast_add, Nat.cast_one, add_smul, one_smul]
-
 private theorem altCoord_exchange_eq (t : Seed c row 1 F) {i j : K} (hij : i ≠ j)
     (hdi : (t.state.polynomial i).degree = 1) (hdj : (t.state.polynomial j).degree = 1)
     {b cVal : ℕ} (hb : 1 ≤ b) (hc : 1 ≤ cVal)
@@ -755,41 +706,20 @@ private theorem altCoord_exchange_eq (t : Seed c row 1 F) {i j : K} (hij : i ≠
       (d.seed.chart.monomial (Finsupp.single (row k') 1) : F) ^ aM := by
     have hmul := d.seed.chart.val_monomial_mul e₀ ((aM : ℤ) • Finsupp.single (row k') 1)
     simp only [one_zpow, Units.val_one, one_smul] at hmul
-    rw [ha0_split, ← hmul, val_monomial_pow_eq_smul]
+    rw [ha0_split, ← hmul, d.seed.chart.val_monomial_pow d.seed.isAlt, natCast_zsmul]
   rw [hmon_a0, hmon e₀ he0_ij.1 he0_ij.2, hmon a₁ ha1_ij.1 ha1_ij.2, ← smul_mul_assoc,
     ← Seed.laurentChart_single, ← Seed.laurentChart_single]
-
-private def twoComplementEquiv {I : Type*} [DecidableEq I] {a b : I} (hab : a ≠ b) :
-    I ≃ Fin 2 ⊕ {l : I // l ≠ a ∧ l ≠ b} where
-  toFun l := if h1 : l = a then Sum.inl 0 else if h2 : l = b then Sum.inl 1 else Sum.inr ⟨l, h1, h2⟩
-  invFun := Sum.elim (fun k ↦ if k = 0 then a else b) Subtype.val
-  left_inv l := by
-    by_cases h1 : l = a
-    · simp [h1]
-    · by_cases h2 : l = b <;> simp [h1, h2, hab.symm]
-  right_inv x := by
-    rcases x with k | ⟨l, h1, h2⟩
-    · fin_cases k <;> simp [hab.symm]
-    · simp [h1, h2]
-
-private theorem twoComplementEquiv_apply_left {I : Type*} [DecidableEq I] {a b : I}
-    (hab : a ≠ b) : twoComplementEquiv hab a = Sum.inl 0 := by
-  simp [twoComplementEquiv]
-
-private theorem twoComplementEquiv_apply_right {I : Type*} [DecidableEq I] {a b : I}
-    (hab : a ≠ b) : twoComplementEquiv hab b = Sum.inl 1 := by
-  simp [twoComplementEquiv, hab.symm]
 
 private theorem rename_sumAlgEquiv_single_zero {R I : Type*} [CommRing R] [Nontrivial R]
     [DecidableEq I] {a b : I} (hab : a ≠ b) (v : I →₀ ℤ) (r : Rˣ)
     (ha : v a = 0) (hb : v b = 0) :
     ∃ u : (LaurentRing R {l : I // l ≠ a ∧ l ≠ b})ˣ,
-      ((LaurentRing.renameEquiv R (twoComplementEquiv hab)).trans
+      ((LaurentRing.renameEquiv R (Equiv.finTwoSumSubtypeNe hab)).trans
           (LaurentRing.sumAlgEquiv R (Fin 2) {l : I // l ≠ a ∧ l ≠ b}))
         (single v (r : R)) =
       (u : LaurentRing R {l : I // l ≠ a ∧ l ≠ b}) • 1 := by
   classical
-  let e := twoComplementEquiv hab
+  let e := Equiv.finTwoSumSubtypeNe hab
   let J' := {l : I // l ≠ a ∧ l ≠ b}
   let p := Finsupp.sumFinsuppAddEquivProdFinsupp (v.mapDomain e)
   have hp1 : p.1 = 0 := by
@@ -797,10 +727,10 @@ private theorem rename_sumAlgEquiv_single_zero {R I : Type*} [CommRing R] [Nontr
     rw [Finsupp.fst_sumFinsuppAddEquivProdFinsupp, Finsupp.zero_apply]
     fin_cases k
     · dsimp only [Fin.zero_eta, Fin.isValue]
-      rw [← twoComplementEquiv_apply_left hab,
+      rw [← Equiv.finTwoSumSubtypeNe_apply_left hab,
         Finsupp.mapDomain_apply_of_injective e.injective, ha]
     · dsimp only [Fin.mk_one, Fin.isValue]
-      rw [← twoComplementEquiv_apply_right hab,
+      rw [← Equiv.finTwoSumSubtypeNe_apply_right hab,
         Finsupp.mapDomain_apply_of_injective e.injective, hb]
   have hu : IsUnit (single p.2 (r : R) : LaurentRing R J') :=
     (AddMonoidAlgebra.isUnit_single_iff p.2 (r : R)).mpr
@@ -819,7 +749,7 @@ private theorem rankTwo_laurent_rec (t : Seed c row 1 F) {i j : K} (hij : i ≠ 
     (hneg : t.state.exchange.matrix (row j) i = -b)
     (X : ℕ → LaurentRing (LaurentRing R {l : I // l ≠ row i ∧ l ≠ row j}) (Fin 2))
     (hXt : ∀ m, t.laurentChart
-      (((LaurentRing.renameEquiv R (twoComplementEquiv (row.injective.ne hij))).trans
+      (((LaurentRing.renameEquiv R (Equiv.finTwoSumSubtypeNe (row.injective.ne hij))).trans
         (LaurentRing.sumAlgEquiv R (Fin 2) {l : I // l ≠ row i ∧ l ≠ row j})).symm (X m)) =
       altCoord t hij hdi hdj hb hc hpos hneg m) (m : ℕ) :
     ∃ u v : (LaurentRing R {l : I // l ≠ row i ∧ l ≠ row j})ˣ,
@@ -827,7 +757,7 @@ private theorem rankTwo_laurent_rec (t : Seed c row 1 F) {i j : K} (hij : i ≠ 
         X (m + 1) ^ (if Even m then b else cVal) +
         (v : LaurentRing R {l : I // l ≠ row i ∧ l ≠ row j}) • 1 := by
   have hnt : Nontrivial R := (algebraMap R F).domain_nontrivial
-  let φ := (LaurentRing.renameEquiv R (twoComplementEquiv (row.injective.ne hij))).trans
+  let φ := (LaurentRing.renameEquiv R (Equiv.finTwoSumSubtypeNe (row.injective.ne hij))).trans
     (LaurentRing.sumAlgEquiv R (Fin 2) {l : I // l ≠ row i ∧ l ≠ row j})
   obtain ⟨e₀, e₁, h₀, h₁, he0i, he0j, he1i, he1j, hm⟩ :=
     altCoord_exchange_eq t hij hdi hdj hb hc hpos hneg m
@@ -855,7 +785,7 @@ private theorem infinite_clusterVariables_of_pos_neg (t : Seed c row 1 F) {i j :
     (hneg : t.state.exchange.matrix (row j) i = -b) :
     t.clusterVariables.Infinite := by
   have : IsDomain R := Function.Injective.isDomain (algebraMap R F) t.chart.algebraMap_injective
-  let e := twoComplementEquiv (row.injective.ne hij)
+  let e := Equiv.finTwoSumSubtypeNe (row.injective.ne hij)
   let J' := {l : I // l ≠ row i ∧ l ≠ row j}
   let φ : LaurentRing R I ≃ₐ[R] LaurentRing (LaurentRing R J') (Fin 2) :=
     (LaurentRing.renameEquiv R e).trans (LaurentRing.sumAlgEquiv R (Fin 2) J')
@@ -878,14 +808,16 @@ private theorem infinite_clusterVariables_of_pos_neg (t : Seed c row 1 F) {i j :
       t.laurentChart_injective (by rw [hXt 0, Seed.laurentChart_X]; rfl)
     have heq := congrArg φ hinj
     rw [AlgEquiv.apply_symm_apply, AlgEquiv.trans_apply, LaurentRing.renameEquiv_apply,
-      LaurentRing.rename_X, twoComplementEquiv_apply_left, LaurentRing.sumAlgEquiv_X_inl] at heq
+      LaurentRing.rename_X, Equiv.finTwoSumSubtypeNe_apply_left,
+      LaurentRing.sumAlgEquiv_X_inl] at heq
     exact heq
   have hX1 : X 1 = LaurentRing.X 1 := by
     have hinj : φ.symm (X 1) = LaurentRing.X (row j) :=
       t.laurentChart_injective (by rw [hXt 1, Seed.laurentChart_X]; rfl)
     have heq := congrArg φ hinj
     rw [AlgEquiv.apply_symm_apply, AlgEquiv.trans_apply, LaurentRing.renameEquiv_apply,
-      LaurentRing.rename_X, twoComplementEquiv_apply_right, LaurentRing.sumAlgEquiv_X_inl] at heq
+      LaurentRing.rename_X, Equiv.finTwoSumSubtypeNe_apply_right,
+      LaurentRing.sumAlgEquiv_X_inl] at heq
     exact heq
   have hrec := rankTwo_laurent_rec t hij hdi hdj hb hc hpos hneg X hXt
   have hinj_x : Function.Injective fun m ↦ xSeq (2 * m + 3) := by
@@ -994,17 +926,6 @@ theorem isTwoFinite_diagram_of_finite_clusterVariables
     simpa [ExchangeMatrix.principal_matrix] using
       s.forall_abs_matrixMutationWord_mul_le_three_of_finite_clusterVariables hs hdeg hfin w i j hij
 
-omit [DecidableEq K] in
-/-- Every binary seed over `ℤ` in a field is automatically admissible. -/
-theorem admissible_of_isBinary_int {D : Type*} [DivisionRing D] {u : ℤˣ}
-    (s : Seed (CoefficientSystem.trivial ℤ) row u D) (hs : s.state.IsBinary) :
-    s.Admissible := by
-  refine s.admissible_of_isBinary hs (isUnit_iff_ne_zero.mpr ?_)
-  intro h2
-  have hinj : Function.Injective (algebraMap ℤ D) := s.chart.algebraMap_injective
-  have h0 : (2 : ℤ) = 0 := hinj (by simpa using h2)
-  omega
-
 /-- Every binary seed over `ℤ` in a field with finitely many cluster variables has a 2-finite
 principal exchange matrix. -/
 theorem forall_abs_matrixMutationWord_mul_le_three_of_finite_clusterVariables_of_isBinary
@@ -1026,26 +947,6 @@ theorem isTwoFinite_diagram_of_finite_clusterVariables_of_isBinary
   s.isTwoFinite_diagram_of_finite_clusterVariables
     (s.admissible_of_isBinary_int hs) (fun k ↦ by rw [hs.apply k, ExchangePolynomial.degree_binary])
     hfin
-
-omit [DecidableEq K] in
-/-- Every normalized binomial seed over `ℤ[P]` in a field (with the canonical group-ring unit
-map `(MonoidAlgebra.of ℤ P).toHomUnits`) is admissible. -/
-theorem admissible_of_state_eq_ofNormalizedBinomials_intMonoidAlgebra {P D : Type*}
-    [CoefficientSemifield P] [DivisionRing D] [Algebra (MonoidAlgebra ℤ P) D]
-    {u : (MonoidAlgebra ℤ P)ˣ} {B : ExchangeMatrix row} {y : K → P}
-    (s : Seed (CoefficientSystem.ofCoefficientSemifield (MonoidAlgebra.of ℤ P).toHomUnits) row u D)
-    (hs : s.state = ExchangeData.ofNormalizedBinomials B y) :
-    s.Admissible := by
-  classical
-  refine (s.admissible_iff_isUnit_algebraMap_add_one_of_state_eq_ofNormalizedBinomials hs).mpr
-    fun k _ ↦ isUnit_iff_ne_zero.mpr fun hz ↦ ?_
-  have hinj : Function.Injective (algebraMap (MonoidAlgebra ℤ P) D) := s.chart.algebraMap_injective
-  have hsum : ((MonoidAlgebra.of ℤ P (y k) : MonoidAlgebra ℤ P) + 1) = 0 :=
-    hinj (by simpa using hz)
-  have hc1 := congrArg (fun p : MonoidAlgebra ℤ P ↦ p.coeff (1 : P)) hsum
-  by_cases hy : y k = 1
-  · simp [MonoidAlgebra.of_apply, hy] at hc1
-  · simp [MonoidAlgebra.of_apply, hy] at hc1
 
 /-- Every normalized binomial seed over `ℤ[P]` in a field with finitely many cluster variables has
 a 2-finite exchange diagram. -/

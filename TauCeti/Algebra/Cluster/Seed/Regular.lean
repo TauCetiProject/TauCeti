@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Cluster.Seed.ChartAlgebra
 public import TauCeti.Algebra.Cluster.Seed.Exchange
 public import TauCeti.Algebra.Cluster.Seed.Word
 public import TauCeti.Algebra.MvPolynomial.Laurent.Exchange
@@ -16,7 +17,8 @@ import TauCeti.Algebra.MvPolynomial.Laurent.Regular
 /-!
 # Generating classical seeds and regular mutation
 
-At unit parameter one, a seed chart in an ambient semiring is a Laurent chart. A
+At unit parameter one, a seed chart in an ambient semiring is a Laurent chart, identifying the
+Laurent ring with the full-inversion chart algebra (`TauCeti.Seed.laurentChartEquiv`). A
 generating chart extends to an identification of the ambient semiring with the total quotient
 of the Laurent ring. Such charts can mutate exactly when their formal numerator is regular.
 The Laurent exchange involution identifies the new chart with the old total quotient.
@@ -58,6 +60,50 @@ theorem laurentChart_eq_untwistedEquiv (s : Seed c row 1 B) :
 /-- The Laurent chart of a seed is injective. -/
 theorem laurentChart_injective (s : Seed c row 1 B) : Function.Injective s.laurentChart :=
   (BasedChart.untwistedEquiv (fun _ _ ↦ one_zpow _) s.chart).property
+
+/-- The range of `s.laurentChart` is the full-inversion chart algebra. -/
+theorem laurentChart_range (s : Seed c row 1 B) :
+    s.laurentChart.range = s.chartAlgebra Set.univ := by
+  rw [chartAlgebra_univ_eq_range, laurentChart_eq_untwistedEquiv, BasedChart.untwistedEquiv_apply]
+  ext b
+  simp only [AlgHom.mem_range, AlgHom.comp_apply, AlgEquiv.toAlgHom_apply]
+  constructor
+  · rintro ⟨p, rfl⟩
+    exact ⟨_, rfl⟩
+  · rintro ⟨q, rfl⟩
+    refine ⟨QuantumTorus.untwistedEquiv (1 : Rˣ) s.form (fun _ _ ↦ one_zpow _) q, ?_⟩
+    simp only [AlgEquiv.symm_apply_apply]
+
+/-- The `R`-algebra isomorphism between the Laurent ring and the full-inversion chart algebra of
+a seed at unit parameter one. -/
+noncomputable def laurentChartEquiv (s : Seed c row 1 B) :
+    LaurentRing R I ≃ₐ[R] s.chartAlgebra Set.univ :=
+  (AlgEquiv.ofInjective s.laurentChart s.laurentChart_injective).trans
+    (Subalgebra.equivOfEq _ _ s.laurentChart_range)
+
+@[simp]
+theorem coe_laurentChartEquiv_apply (s : Seed c row 1 B) (p : LaurentRing R I) :
+    (s.laurentChartEquiv p : B) = s.laurentChart p :=
+  (rfl)
+
+@[simp]
+theorem laurentChart_laurentChartEquiv_symm (s : Seed c row 1 B)
+    (x : s.chartAlgebra Set.univ) :
+    s.laurentChart (s.laurentChartEquiv.symm x) = (x : B) := by
+  simpa only [← coe_laurentChartEquiv_apply] using
+    congrArg Subtype.val (s.laurentChartEquiv.apply_symm_apply x)
+
+/-- Unique characterization of `laurentChartEquiv.symm`: `p` is the preimage of `x` iff
+`s.laurentChart p = x`. -/
+theorem laurentChartEquiv_symm_eq_iff (s : Seed c row 1 B) {x : s.chartAlgebra Set.univ}
+    {p : LaurentRing R I} :
+    s.laurentChartEquiv.symm x = p ↔ s.laurentChart p = (x : B) := by
+  constructor
+  · rintro rfl
+    exact s.laurentChart_laurentChartEquiv_symm x
+  · intro hp
+    apply s.laurentChart_injective
+    rw [s.laurentChart_laurentChartEquiv_symm, hp]
 
 /-- A seed chart generates its ambient semiring when it identifies that semiring with the
 total quotient of the Laurent ring via the chart embedding. -/
@@ -234,6 +280,18 @@ theorem exchangeElement_eq_laurentChart (s : Seed c row 1 B) (k : K) :
         (↑((unitX (row k) : (LaurentRing R I)ˣ)⁻¹))) := by
   rw [ExchangeData.rename_exchangeNumerator_mul_inv_unitX, map_sum, exchangeElement_def]
   simp only [laurentChart_single]
+
+/-- When the exchange polynomial in direction `k` has degree one, the exchange element is
+represented in the Laurent chart by the two-term sum of its endpoint monomials. -/
+theorem exchangeElement_eq_laurentChart_of_degree_one (s : Seed c row 1 B) {k : K}
+    (hdeg : (s.state.polynomial k).degree = 1) :
+    s.exchangeElement k = s.laurentChart
+      (AddMonoidAlgebra.single (s.state.exchangeExponent k 0)
+          (c.toScalar ((s.state.polynomial k).coeff 0)) +
+        AddMonoidAlgebra.single (s.state.exchangeExponent k 1)
+          (c.toScalar ((s.state.polynomial k).coeff 1))) := by
+  rw [s.exchangeElement_def k, hdeg, Finset.sum_range_succ, Finset.sum_range_one]
+  simp only [map_add, laurentChart_single]
 
 /-- In a generating chart, an exchange element is a unit exactly when its formal numerator is
 regular. -/

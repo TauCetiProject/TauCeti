@@ -44,50 +44,6 @@ variable {𝕂 R I K B C : Type*} [CommMonoidWithZero 𝕂] [CommSemiring R] [Fi
   [DecidableEq I] {c : CoefficientSystem 𝕂 R} {row : K ↪ I} [Semiring B] [Algebra R B]
   [Semiring C] [Algebra R C]
 
-/-- The range of `s.laurentChart` is the full-inversion chart algebra. -/
-theorem laurentChart_range (s : Seed c row 1 B) :
-    s.laurentChart.range = s.chartAlgebra Set.univ := by
-  rw [chartAlgebra_univ_eq_range, laurentChart_eq_untwistedEquiv, BasedChart.untwistedEquiv_apply]
-  ext b
-  simp only [AlgHom.mem_range, AlgHom.comp_apply, AlgEquiv.toAlgHom_apply]
-  constructor
-  · rintro ⟨p, rfl⟩
-    exact ⟨_, rfl⟩
-  · rintro ⟨q, rfl⟩
-    refine ⟨QuantumTorus.untwistedEquiv (1 : Rˣ) s.form (fun _ _ ↦ one_zpow _) q, ?_⟩
-    simp only [AlgEquiv.symm_apply_apply]
-
-/-- The `R`-algebra isomorphism between the Laurent ring and the full-inversion chart algebra of
-a seed at unit parameter one. -/
-def laurentChartEquiv (s : Seed c row 1 B) :
-    LaurentRing R I ≃ₐ[R] s.chartAlgebra Set.univ :=
-  (AlgEquiv.ofInjective s.laurentChart s.laurentChart_injective).trans
-    (Subalgebra.equivOfEq _ _ s.laurentChart_range)
-
-@[simp]
-theorem coe_laurentChartEquiv_apply (s : Seed c row 1 B) (p : LaurentRing R I) :
-    (s.laurentChartEquiv p : B) = s.laurentChart p :=
-  (rfl)
-
-@[simp]
-theorem laurentChart_laurentChartEquiv_symm (s : Seed c row 1 B)
-    (x : s.chartAlgebra Set.univ) :
-    s.laurentChart (s.laurentChartEquiv.symm x) = (x : B) := by
-  simpa only [← coe_laurentChartEquiv_apply] using
-    congrArg Subtype.val (s.laurentChartEquiv.apply_symm_apply x)
-
-/-- Unique characterization of `laurentChartEquiv.symm`: `p` is the preimage of `x` iff
-`s.laurentChart p = x`. -/
-theorem laurentChartEquiv_symm_eq_iff (s : Seed c row 1 B) {x : s.chartAlgebra Set.univ}
-    {p : LaurentRing R I} :
-    s.laurentChartEquiv.symm x = p ↔ s.laurentChart p = (x : B) := by
-  constructor
-  · rintro rfl
-    exact s.laurentChart_laurentChartEquiv_symm x
-  · intro hp
-    apply s.laurentChart_injective
-    rw [s.laurentChart_laurentChartEquiv_symm, hp]
-
 /-- The denominator vector of an element of the full-inversion chart algebra of a seed at unit
 parameter one. -/
 def denominatorVector (s : Seed c row 1 B) (x : s.chartAlgebra Set.univ) : I →₀ ℤ :=
@@ -135,16 +91,6 @@ theorem denominatorVector_map (s : Seed c row 1 B) (f : B →ₐ[R] C)
       simp
     simp [hcomp]
   rw [denominatorVector, denominatorVector, heq]
-
-/-- When the exchange polynomial in direction `k` has degree one, the exchange element is
-represented in the Laurent chart by the two-term sum of its endpoint monomials. -/
-theorem exchangeElement_eq_laurentChart_of_degree_one (s : Seed c row 1 B) {k : K}
-    (hdeg : (s.state.polynomial k).degree = 1) :
-    s.exchangeElement k = s.laurentChart
-      (single (s.state.exchangeExponent k 0) (c.toScalar ((s.state.polynomial k).coeff 0)) +
-        single (s.state.exchangeExponent k 1) (c.toScalar ((s.state.polynomial k).coeff 1))) := by
-  rw [s.exchangeElement_def k, hdeg, Finset.sum_range_succ, Finset.sum_range_one]
-  simp only [map_add, laurentChart_single]
 
 omit [Fintype I] [DecidableEq I] in
 private theorem isUnit_ne_zero_of_add_single_ne_zero {r₀ r₁ : R} {e₀ e₁ : I →₀ ℤ}
