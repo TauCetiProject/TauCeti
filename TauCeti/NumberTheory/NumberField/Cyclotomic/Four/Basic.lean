@@ -16,6 +16,7 @@ public import TauCeti.RingTheory.RootsOfUnity.Basic
 import Mathlib.NumberTheory.SumTwoSquares
 import TauCeti.NumberTheory.NumberField.RingOfIntegers.IntCast
 import TauCeti.NumberTheory.NumberField.TotallyPositive
+import TauCeti.RingTheory.Norm.Quadratic
 import Mathlib.RingTheory.Polynomial.Cyclotomic.Expand
 
 /-!
@@ -147,9 +148,10 @@ theorem trace_ratCast_add_ratCast_mul_of_four [CharZero K] [IsCyclotomicExtensio
   have htrace : Algebra.trace ℚ K ζ = 0 := by
     simpa only [hζ.coe_toInteger] using _root_.NumberField.trace_gen_eq_zero
       (GaussianRationals.minpoly_eq_X_sq_sub_C hζ.minpoly_toInteger_eq_X_sq_add_one)
-  rw [← Rat.smul_def, ← eq_ratCast (algebraMap ℚ K) a]
-  simp only [map_add, map_smul, htrace, smul_zero, add_zero, Algebra.trace_algebraMap,
-    TauCeti.finrank_eq_two_of_isCyclotomicExtension_four, two_nsmul, two_mul]
+  let : Algebra.IsQuadraticExtension ℚ K :=
+    ⟨TauCeti.finrank_eq_two_of_isCyclotomicExtension_four⟩
+  simpa only [eq_ratCast, htrace, mul_zero, zero_add] using
+    Algebra.IsQuadraticExtension.trace_algebraMap_add_algebraMap_mul ℚ K b a ζ
 
 variable [NumberField K] [IsCyclotomicExtension {4} ℚ K]
 
