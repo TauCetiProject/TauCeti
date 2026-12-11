@@ -13,7 +13,7 @@ public import TauCeti.Algebra.Ring.Subsemiring.LaurentAdjoin
 
 Adjoining one invertible monomial to a chart subalgebra extends the allowed exponents by all
 multiples of its exponent. These lemmas are used to present a seed chart as a Laurent
-extension in `TauCeti.Algebra.Cluster.Seed.Laurent`.
+extension in `TauCeti.Algebra.Cluster.Seed.Laurent.Basic`.
 -/
 
 public section
