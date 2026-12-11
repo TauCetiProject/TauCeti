@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.LinearAlgebra.Matrix.PosDef
 public import Mathlib.RingTheory.MvPolynomial.Basic
+import TauCeti.Data.Finsupp.MapDomain
 import Mathlib.LinearAlgebra.Dual.Lemmas
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 
@@ -19,8 +20,9 @@ A finitely supported coefficient vector `c : ℝᵈ →₀ ℝ` *annihilates the
 total degree `< m`. A kernel `K` on `ℝᵈ` is *conditionally positive semidefinite*, respectively
 *definite*, of order `m` (`TauCeti.IsCondPosSemidef`, `TauCeti.IsCondPosDef`) when the form
 `∑ₓ ∑_y c(x) K(x, y) c(y)` is nonnegative, respectively positive for `c ≠ 0`, on every such `c`.
-Order `0` is positive semidefiniteness (`TauCeti.isCondPosSemidef_zero_iff`), and order `m`
-implies order `m + 1`, since there are fewer admissible coefficient vectors.
+For a symmetric kernel, order `0` is positive semidefiniteness, respectively definiteness
+(`TauCeti.isCondPosSemidef_zero_iff`, `TauCeti.isCondPosDef_zero_iff`), and order `m` implies
+order `m + 1`, since there are fewer admissible coefficient vectors.
 
 For a conditionally positive definite kernel of order `m` and distinct centres `x₁, …, x_N` on
 which a polynomial of degree `< m` vanishing at every centre is zero, the interpolation problem
@@ -41,7 +43,10 @@ augmented interpolant reproduces the polynomials of degree `< m`
 
 ## Main results
 
-* `TauCeti.isCondPosSemidef_zero_iff`: order `0` is `Matrix.PosSemidef` for a symmetric kernel.
+* `TauCeti.annihilatesPolynomials_iff`, `TauCeti.isCondPosSemidef_iff`,
+  `TauCeti.isCondPosDef_iff`: the defining conditions.
+* `TauCeti.isCondPosSemidef_zero_iff`, `TauCeti.isCondPosDef_zero_iff`: order `0` is
+  `Matrix.PosSemidef`, respectively `Matrix.PosDef`, for a symmetric kernel.
 * `TauCeti.IsCondPosSemidef.mono`, `TauCeti.IsCondPosDef.mono`: order `m` implies order `n ≥ m`.
 * `TauCeti.annihilatesPolynomials_one_iff`: order `1` means `∑ₓ c(x) = 0`.
 * `TauCeti.existsUnique_augmentedInterpolant`: unique solvability of the augmented system.
@@ -84,6 +89,26 @@ def IsCondPosDef (m : ℕ) (K : EuclideanSpace ℝ (Fin d) → EuclideanSpace �
     Prop :=
   ∀ c : EuclideanSpace ℝ (Fin d) →₀ ℝ, c ≠ 0 → AnnihilatesPolynomials m c →
     0 < c.sum fun x a ↦ c.sum fun y b ↦ a * K x y * b
+
+/-- The defining condition of `AnnihilatesPolynomials`. -/
+theorem annihilatesPolynomials_iff {m : ℕ} {c : EuclideanSpace ℝ (Fin d) →₀ ℝ} :
+    AnnihilatesPolynomials m c ↔ ∀ p : MvPolynomial (Fin d) ℝ, p.totalDegree < m →
+      (c.sum fun x a ↦ a * MvPolynomial.eval (⇑x) p) = 0 :=
+  Iff.rfl
+
+/-- The defining condition of `IsCondPosSemidef`. -/
+theorem isCondPosSemidef_iff {m : ℕ}
+    {K : EuclideanSpace ℝ (Fin d) → EuclideanSpace ℝ (Fin d) → ℝ} :
+    IsCondPosSemidef m K ↔ ∀ c : EuclideanSpace ℝ (Fin d) →₀ ℝ, AnnihilatesPolynomials m c →
+      0 ≤ c.sum fun x a ↦ c.sum fun y b ↦ a * K x y * b :=
+  Iff.rfl
+
+/-- The defining condition of `IsCondPosDef`. -/
+theorem isCondPosDef_iff {m : ℕ}
+    {K : EuclideanSpace ℝ (Fin d) → EuclideanSpace ℝ (Fin d) → ℝ} :
+    IsCondPosDef m K ↔ ∀ c : EuclideanSpace ℝ (Fin d) →₀ ℝ, c ≠ 0 →
+      AnnihilatesPolynomials m c → 0 < c.sum fun x a ↦ c.sum fun y b ↦ a * K x y * b :=
+  Iff.rfl
 
 /-! ### Side conditions -/
 
@@ -147,6 +172,15 @@ theorem isCondPosSemidef_zero_iff (hK : ∀ x y, K x y = K y x) :
   exact ⟨fun h ↦ ⟨hherm, fun c ↦ by simpa using h c (annihilatesPolynomials_zero c)⟩,
     fun h c _ ↦ by simpa using h.2 c⟩
 
+/-- **Order `0` is positive definiteness.** A symmetric kernel is conditionally positive definite
+of order `0` exactly when it is positive definite as a matrix indexed by `ℝᵈ`. -/
+theorem isCondPosDef_zero_iff (hK : ∀ x y, K x y = K y x) :
+    IsCondPosDef 0 K ↔ Matrix.PosDef K := by
+  have hherm : Matrix.IsHermitian (K : Matrix _ _ ℝ) :=
+    Matrix.IsHermitian.ext fun x y ↦ by simp [hK y x]
+  exact ⟨fun h ↦ ⟨hherm, fun c hc ↦ by simpa using h c hc (annihilatesPolynomials_zero c)⟩,
+    fun h c hc _ ↦ by simpa using h.2 hc⟩
+
 end Kernel
 
 /-! ### Interpolation with polynomial augmentation -/
@@ -203,28 +237,14 @@ private def augmentedMap (K : EuclideanSpace ℝ (Fin d) → EuclideanSpace ℝ 
   toFun αp :=
     (fun i ↦ ∑ j, αp.1 j * K (x i) (x j) + eval (⇑(x i)) (αp.2 : MvPolynomial (Fin d) ℝ),
       { toFun q := ∑ j, αp.1 j * eval (⇑(x j)) (q : MvPolynomial (Fin d) ℝ)
-        map_add' q q' := by
-          simp only [Submodule.coe_add, eval_add, mul_add, Finset.sum_add_distrib]
-        map_smul' a q := by
-          simp only [Submodule.coe_smul, smul_eval, RingHom.id_apply, smul_eq_mul,
-            Finset.mul_sum]
-          exact Finset.sum_congr rfl fun _ _ ↦ by ring })
+        map_add' q q' := by simp [mul_add, Finset.sum_add_distrib]
+        map_smul' a q := by simp [Finset.mul_sum, mul_left_comm] })
   map_add' αp αp' := by
-    refine Prod.ext (funext fun i ↦ ?_) (LinearMap.ext fun q ↦ ?_)
-    · simp only [Prod.fst_add, Prod.snd_add, Pi.add_apply, Submodule.coe_add, eval_add, add_mul,
-        Finset.sum_add_distrib]
-      ring
-    · simp only [Prod.fst_add, Pi.add_apply, add_mul, Finset.sum_add_distrib, LinearMap.coe_mk,
-        AddHom.coe_mk, Prod.snd_add, LinearMap.add_apply]
+    refine Prod.ext (funext fun i ↦ ?_) (LinearMap.ext fun q ↦ ?_) <;>
+      simp [add_mul, Finset.sum_add_distrib, add_add_add_comm]
   map_smul' a αp := by
-    refine Prod.ext (funext fun i ↦ ?_) (LinearMap.ext fun q ↦ ?_)
-    · simp only [Prod.smul_fst, Prod.smul_snd, Pi.smul_apply, smul_eq_mul, Submodule.coe_smul,
-        smul_eval, RingHom.id_apply, mul_add, Finset.mul_sum]
-      congr 1
-      exact Finset.sum_congr rfl fun _ _ ↦ by ring
-    · simp only [Prod.smul_fst, Pi.smul_apply, smul_eq_mul, LinearMap.coe_mk, AddHom.coe_mk,
-        RingHom.id_apply, Prod.smul_snd, LinearMap.smul_apply, Finset.mul_sum]
-      exact Finset.sum_congr rfl fun _ _ ↦ by ring
+    refine Prod.ext (funext fun i ↦ ?_) (LinearMap.ext fun q ↦ ?_) <;>
+      simp [Finset.mul_sum, mul_add, mul_assoc]
 
 private theorem augmentedMap_apply_fst (K : EuclideanSpace ℝ (Fin d) → EuclideanSpace ℝ (Fin d) → ℝ)
     (αp : (Fin N → ℝ) × polyLT d m) (i : Fin N) :
@@ -235,15 +255,6 @@ private theorem augmentedMap_apply_fst (K : EuclideanSpace ℝ (Fin d) → Eucli
 private theorem augmentedMap_apply_snd (K : EuclideanSpace ℝ (Fin d) → EuclideanSpace ℝ (Fin d) → ℝ)
     (αp : (Fin N → ℝ) × polyLT d m) (q : polyLT d m) :
     (augmentedMap K x m αp).2 q = ∑ j, αp.1 j * eval (⇑(x j)) (q : MvPolynomial (Fin d) ℝ) :=
-  rfl
-
-/-- A sum, additive in the coefficient, against the coefficient vector on `ℝᵈ` of a family `α` at
-the centres `x` is the sum over the indices. -/
-private theorem finsupp_sum_mapDomain (α : Fin N → ℝ)
-    {g : EuclideanSpace ℝ (Fin d) → ℝ → ℝ} (hg0 : ∀ z, g z 0 = 0)
-    (hgadd : ∀ z a b, g z (a + b) = g z a + g z b) :
-    ((Finsupp.equivFunOnFinite.symm α).mapDomain x).sum g = ∑ j, g (x j) (α j) := by
-  rw [Finsupp.sum_mapDomain_index hg0 hgadd, Finsupp.sum_fintype _ _ fun j ↦ hg0 _]
   rfl
 
 /-- For a conditionally positive definite kernel and unisolvent distinct centres, the square
@@ -268,13 +279,14 @@ private theorem augmentedMap_injective
       simpa using DFunLike.congr_fun
         (Finsupp.mapDomain_injective hx (hc.trans Finsupp.mapDomain_zero.symm)) j
     have hann : AnnihilatesPolynomials m c := fun q hq ↦ by
-      rw [finsupp_sum_mapDomain α (g := fun z a ↦ a * eval (⇑z) q) (by simp)
-        fun _ _ _ ↦ add_mul _ _ _]
+      rw [Finsupp.sum_mapDomain_equivFunOnFinite_symm α x (g := fun z a ↦ a * eval (⇑z) q)
+        (by simp) fun _ _ _ ↦ add_mul _ _ _]
       exact h2 ⟨q, Or.inr hq⟩
     have hform := hK c hc0 hann
-    rw [finsupp_sum_mapDomain α (g := fun z a ↦ c.sum fun w b ↦ a * K z w * b) (by simp)
+    rw [Finsupp.sum_mapDomain_equivFunOnFinite_symm α x
+      (g := fun z a ↦ c.sum fun w b ↦ a * K z w * b) (by simp)
       fun _ _ _ ↦ by simp only [add_mul, Finsupp.sum_add]] at hform
-    rw [Finset.sum_congr rfl fun i _ ↦ finsupp_sum_mapDomain α
+    rw [Finset.sum_congr rfl fun i _ ↦ Finsupp.sum_mapDomain_equivFunOnFinite_symm α x
       (g := fun w b ↦ α i * K (x i) w * b) (by simp) fun _ _ _ ↦ by ring] at hform
     have hzero : ∑ i, ∑ j, α i * K (x i) (x j) * α j =
         -∑ i, α i * eval (⇑(x i)) (p : MvPolynomial (Fin d) ℝ) := by

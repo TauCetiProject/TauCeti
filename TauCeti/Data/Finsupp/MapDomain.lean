@@ -27,7 +27,9 @@ on the predicate (`Finsupp.mapDomain_subtypeDomain_eq_filter`); for the compleme
 to a set exactly when it is supported there (`Finsupp.mapDomain_subtypeDomain_eq_self_iff`). The
 weight of the push-forward along `f` is the weight for the pulled-back weights
 (`Finsupp.weight_mapDomain`), and pushing forward does not increase a sum with a subadditive
-summand (`Finsupp.sum_mapDomain_index_le`).
+summand (`Finsupp.sum_mapDomain_index_le`). For a function `α` on a finite type, a sum of an
+additive summand over the push-forward along `x` of `α` is the sum of `g (x i) (α i)`
+(`Finsupp.sum_mapDomain_equivFunOnFinite_symm`).
 
 A finitely supported function on pairs is the diagonal push-forward of `α` exactly when it is
 supported on the diagonal and its push-forward along `Prod.fst` is `α`
@@ -252,5 +254,16 @@ theorem sum_mapDomain_index_le {α β M N : Type*} [AddCommMonoid M] [AddCommMon
         Finset.le_sum_nonempty_of_subadditive (h (f a₀)) (h_add (f a₀)) ⟨a₀, by simp [ha₀]⟩ _
     _ = ∑ a ∈ c.support with f a = f a₀, h (f a) (c a) :=
         Finset.sum_congr rfl fun a ha ↦ by rw [(Finset.mem_filter.1 ha).2]
+
+
+/-- Summing an additive function over the push-forward along `x` of the finitely supported
+function on a finite type with values `α` is summing over the indices: this is
+`Finsupp.sum_mapDomain_index` followed by `Finsupp.sum_fintype`. -/
+theorem sum_mapDomain_equivFunOnFinite_symm {ι β M N : Type*} [Fintype ι] [AddCommMonoid M]
+    [AddCommMonoid N] (α : ι → M) (x : ι → β) {g : β → M → N} (hg0 : ∀ b, g b 0 = 0)
+    (hgadd : ∀ b m₁ m₂, g b (m₁ + m₂) = g b m₁ + g b m₂) :
+    ((equivFunOnFinite.symm α).mapDomain x).sum g = ∑ i, g (x i) (α i) := by
+  rw [sum_mapDomain_index hg0 hgadd, sum_fintype _ _ fun i ↦ hg0 _]
+  simp only [coe_equivFunOnFinite_symm]
 
 end Finsupp
