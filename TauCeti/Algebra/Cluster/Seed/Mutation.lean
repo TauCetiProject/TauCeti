@@ -92,10 +92,15 @@ structure IsMutation (s : Seed c row u B) (k : K) (t : Seed c row u B) : Prop wh
   coordinate_eq_of_ne : ∀ i, i ≠ row k →
     t.chart.monomial (Finsupp.single i 1) = s.chart.monomial (Finsupp.single i 1)
 
+/-- Seed mutation updates the exchange matrix by matrix mutation. -/
+theorem IsMutation.exchange_eq (h : s.IsMutation k t) :
+    t.state.exchange = s.state.exchange.mutation k := by
+  rw [h.state_eq, ExchangeData.mutation_exchange]
+
 /-- Mutation negates the exchange matrix row corresponding to the chosen direction. -/
 theorem IsMutation.matrix_apply_row_eq_neg (h : s.IsMutation k t) (j : K) :
     t.state.exchange.matrix (row k) j = -s.state.exchange.matrix (row k) j := by
-  rw [h.state_eq, ExchangeData.mutation_exchange, ExchangeMatrix.mutation_matrix,
+  rw [h.exchange_eq, ExchangeMatrix.mutation_matrix,
     matrixMutation_apply_row]
 
 /-- A direction with a mutation target has an invertible exchange element. -/
@@ -121,7 +126,7 @@ theorem isColumnCompatible_formMutation (s : Seed c row u B) (k : K) :
 /-- Compatibility determines the same weights after mutation. -/
 theorem IsMutation.weights_eq (h : s.IsMutation k t) : t.weights = s.weights := by
   funext j
-  rw [t.weights_apply, h.state_eq, ExchangeData.mutation_exchange,
+  rw [t.weights_apply, h.exchange_eq,
     ExchangeMatrix.mutation_matrix, h.formMatrix_eq]
   simpa using Matrix.isColumnCompatible_iff.mp (s.isColumnCompatible_formMutation k) j (row j)
 
