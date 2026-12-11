@@ -91,6 +91,9 @@ two shorter closed walks, one of them of odd length.
   around a cycle, so an endomorphism of a cycle preserves the colours exactly when it moves `0` an
   even number of steps, and exchanges them exactly when it moves `0` an odd number of steps.
 
+Adjacency in Mathlib's complete bipartite graph `completeBipartiteGraph V W` is decidable, so its
+degrees and adjacency matrix are defined without further instances.
+
 The results on functions adding to zero along every edge are adapted from
 `ASGT/GraphSpectra/SpectralTheory.lean` (`eq_zero_of_reachable_of_forall_adj_add_eq_zero` and
 `ConnectedComponent.isBipartite_of_exists_ne_zero_of_forall_adj_add_eq_zero`) of the project
@@ -411,6 +414,11 @@ theorem exists_ne_zero_forall_adj_add_eq_zero_iff (G : SimpleGraph V) {R : Type*
           zero_smul]
       · have hb : b ∉ c.supp := fun hb ↦ ha ((c.mem_supp_congr_adj hab).mpr hb)
         simp [ha, hb]
+
+/-- Adjacency in the complete bipartite graph `completeBipartiteGraph V W` is decidable: two
+vertices are adjacent when one lies in `V` and the other in `W`. -/
+instance {W : Type*} : DecidableRel (completeBipartiteGraph V W).Adj := fun v w ↦
+  inferInstanceAs (Decidable (v.isLeft ∧ w.isRight ∨ v.isRight ∧ w.isLeft))
 
 end SimpleGraph
 
