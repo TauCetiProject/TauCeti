@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Distribution.Rectifiable.IntegerRectifiable
+public import TauCeti.Analysis.Distribution.Rectifiable.Extension
 public import TauCeti.Analysis.Distribution.Mass.Normal
+import TauCeti.Analysis.Distribution.CutoffPushforward
 
 /-!
 # Locally integral and integral currents
@@ -53,7 +54,7 @@ public section
 noncomputable section
 
 open Set TopologicalSpace TestFunction ContinuousLinearMap
-open scoped Distributions
+open scoped Distributions Topology
 
 namespace Distribution
 
@@ -213,6 +214,22 @@ theorem IsLocallyIntegral.comp_monoCLM {T : 𝓓(Ω, V [⋀^Fin k]→L[ℝ] ℝ)
     refine isLocallyIntegral_succ_iff.mpr ⟨hT'.comp_monoCLM h, ?_⟩
     rw [ContinuousLinearMap.comp_monoCLM_comp_extDerivCLM]
     exact hBoundary.comp_monoCLM h
+
+/-- Extending a locally integral current by a cutoff along the identity preserves local
+integrality when the cutoff is one near its support. No domain inclusion is needed. -/
+theorem IsLocallyIntegral.comp_cutoffPullbackCLM_id
+    {T : 𝓓(Ω', V [⋀^Fin k]→L[ℝ] ℝ) →L[ℝ] ℝ} (hT : IsLocallyIntegral T)
+    {χ : 𝓓(Ω', ℝ)} (hχ : ∀ᶠ x in 𝓝ˢ (dsupport T), χ x = 1) :
+    IsLocallyIntegral (T ∘L
+      (cutoffPullbackCLM χ id contDiffOn_id : 𝓓(Ω, V [⋀^Fin k]→L[ℝ] ℝ) →L[ℝ] _)) := by
+  have hrect := hT.isIntegerRectifiable.comp_cutoffPullbackCLM_id (Ω := Ω) hχ.self_of_nhdsSet
+  cases k with
+  | zero => exact isLocallyIntegral_finZero_iff.mpr hrect
+  | succ k =>
+    refine isLocallyIntegral_succ_iff.mpr ⟨hrect, ?_⟩
+    rw [comp_cutoffPullbackCLM_comp_extDerivCLM T hχ]
+    exact (isLocallyIntegral_succ_iff.mp hT).2.comp_cutoffPullbackCLM_id
+      (fun x hx ↦ hχ.self_of_nhdsSet x (dsupport_comp_extDerivCLM_subset T hx))
 
 /-- Locally integral currents are closed under subtraction. -/
 theorem IsLocallyIntegral.sub (hT : IsLocallyIntegral T) (hS : IsLocallyIntegral S) :
