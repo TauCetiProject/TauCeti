@@ -94,20 +94,18 @@ private theorem globular_whiskerLeft_globularEquiv_symm_hom {a b c : SpanDbl C}
     (β : Quiver.Hom (V := (⟨b.of⟩ : SpanBicat C ⊤ ⊤) ⟶ ⟨c.of⟩) n n') :
     FramedHom.hom (Globular.whiskerLeft m ((FramedHom.globularEquiv _ _).symm β)) =
       (@Bicategory.whiskerLeft (SpanBicat C ⊤ ⊤) _ ⟨a.of⟩ ⟨b.of⟩ ⟨c.of⟩ m n n' β).hom := by
-  apply SpanBicat.comp_hom_ext_apex (X := ⟨a.of⟩) (Y := ⟨b.of⟩) (Z := ⟨c.of⟩)
-  · rw [globular_whiskerLeft_hom_πₗ, SpanBicat.whiskerLeft_hom_πₗ]
-  · rw [globular_whiskerLeft_hom_πᵣ, FramedHom.globularEquiv_symm_apply_hom,
-      SpanBicat.whiskerLeft_hom_πᵣ]
+  simpa only [LooseBicat.whiskerLeft_def] using
+    looseBicat_whiskerLeft_hom_eq (x := ⟨a⟩) (y := ⟨b⟩) (z := ⟨c⟩) m
+      (FramedHom.globularEquiv_symm_apply_hom _ _ β)
 
 private theorem globular_whiskerRight_globularEquiv_symm_hom {a b c : SpanDbl C}
     {m m' : Loose a b}
     (α : Quiver.Hom (V := (⟨a.of⟩ : SpanBicat C ⊤ ⊤) ⟶ ⟨b.of⟩) m m') (n : Loose b c) :
     FramedHom.hom (Globular.whiskerRight ((FramedHom.globularEquiv _ _).symm α) n) =
       (@Bicategory.whiskerRight (SpanBicat C ⊤ ⊤) _ ⟨a.of⟩ ⟨b.of⟩ ⟨c.of⟩ m m' α n).hom := by
-  apply SpanBicat.comp_hom_ext_apex (X := ⟨a.of⟩) (Y := ⟨b.of⟩) (Z := ⟨c.of⟩)
-  · rw [globular_whiskerRight_hom_πₗ, FramedHom.globularEquiv_symm_apply_hom,
-      SpanBicat.whiskerRight_hom_πₗ]
-  · rw [globular_whiskerRight_hom_πᵣ, SpanBicat.whiskerRight_hom_πᵣ]
+  simpa only [LooseBicat.whiskerRight_def] using
+    looseBicat_whiskerRight_hom_eq (x := ⟨a⟩) (y := ⟨b⟩) (z := ⟨c⟩) n
+      (FramedHom.globularEquiv_symm_apply_hom _ _ α)
 
 /-- The normal oplax double functor on spans induced by an arbitrary functor.
 The loose composition comparison is the canonical comparison of pullbacks. -/
