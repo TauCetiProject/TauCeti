@@ -79,18 +79,20 @@ theorem le_toReal_snd_of_mem_realPlans {μ : PMF ι} {ν : PMF κ} {f : ι × κ
   exact Finset.single_le_sum (fun i _ ↦ hf.1 (i, q.2)) (Finset.mem_univ q.1)
 
 /-- Every entry of a feasible plan between singleton carriers has mass one. -/
-theorem apply_eq_one_of_mem_realPlans_unique [Unique ι] [Unique κ] {μ : PMF ι} {ν : PMF κ}
+theorem apply_eq_one_of_mem_realPlans_subsingleton [Subsingleton ι] [Subsingleton κ]
+    {μ : PMF ι} {ν : PMF κ}
     {F : ι × κ → ℝ} (hF : F ∈ RealPlans μ ν) (q : ι × κ) : F q = 1 := by
   obtain ⟨i, j⟩ := q
-  simpa [Subsingleton.elim j default, PMF.apply_eq_one_of_subsingleton] using hF.2.1 i
+  let : Unique κ := ⟨⟨j⟩, fun _ ↦ Subsingleton.elim _ _⟩
+  simpa [Subsingleton.elim j default] using hF.2.1 i
 
 /-- Feasibility of a real plan on singleton carriers fixes its only entry. -/
 theorem mem_realPlans_unique_iff [Unique ι] [Unique κ] (μ : PMF ι) (ν : PMF κ) (F : ι × κ → ℝ) :
     F ∈ RealPlans μ ν ↔ F default = 1 := by
-  refine ⟨fun h ↦ apply_eq_one_of_mem_realPlans_unique h _, fun h ↦ ?_⟩
+  refine ⟨fun h ↦ apply_eq_one_of_mem_realPlans_subsingleton h _, fun h ↦ ?_⟩
   have hF (q : ι × κ) : F q = 1 := (congrArg F (Subsingleton.elim q default)).trans h
-  exact ⟨fun _ ↦ by simp [hF], fun _ ↦ by simp [hF, PMF.apply_eq_one_of_subsingleton],
-    fun _ ↦ by simp [hF, PMF.apply_eq_one_of_subsingleton]⟩
+  exact ⟨fun _ ↦ by simp [hF], fun _ ↦ by simp [hF],
+    fun _ ↦ by simp [hF]⟩
 
 namespace TransportMatrix
 

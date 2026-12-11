@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import TauCeti.Analysis.Convex.WeightedMedian
 public import TauCeti.MeasureTheory.OptimalTransport.GromovWasserstein.Barycenter.Basic
 
 /-!
@@ -38,11 +39,11 @@ theorem finiteGromovWassersteinBarycenterObjective_unique (p ε : ℝ) (w : PMF 
   apply Finset.sum_congr rfl
   intro j _
   have h (q : ι × η j) : F j q = 1 :=
-    apply_eq_one_of_mem_realPlans_unique (hF j) q
+    apply_eq_one_of_mem_realPlans_subsingleton (hF j) q
   have hm : (Matrix.of fun i k ↦ F j (i, k)) =
       Matrix.vecMulVec (fun i ↦ (μ i).toReal) (fun k ↦ (ν j k).toReal) := by
     ext i k
-    simp [Matrix.vecMulVec, h, PMF.apply_eq_one_of_subsingleton]
+    simp [Matrix.vecMulVec, h]
   rw [entropicGromovWassersteinObjective_def, hm, Matrix.relEntropy_self]
   have hZ (q : ι × ι) : Z q = Z default := congrArg Z (Subsingleton.elim _ _)
   have hA (q : η j × η j) : A j q = A j default := congrArg (A j) (Subsingleton.elim _ _)
@@ -126,17 +127,6 @@ theorem finiteGromovWassersteinBarycenterObjective_unit_pair_eq (p ε a b z : �
   exact finiteGromovWassersteinBarycenterObjective_unique_pair_eq p ε w hw _ _ _ _
     (fun j ↦ (mem_realPlans_unique_iff _ _ _).2 rfl)
 
-/-- For two equally weighted inputs, joint minimization over feasible plans is the named scalar
-pair problem evaluated at the kernel's single value. -/
-theorem isMinOn_finiteGromovWassersteinBarycenterObjective_unit_pair_iff (p ε a b : ℝ)
-    (w : PMF Bool) (hw : ∀ j, (w j).toReal = 1 / 2)
-    (x : (Unit × Unit → ℝ) × (Bool → Unit × Unit → ℝ))
-    (hx : ∀ j, x.2 j ∈ RealPlans (PMF.pure ()) (PMF.pure ())) :
-    IsMinOn (finiteGromovWassersteinBarycenterObjective p ε w (PMF.pure ()) (fun _ ↦ PMF.pure ())
-      (fun j _ ↦ if j then b else a)) {y | ∀ j, y.2 j ∈ RealPlans (PMF.pure ()) (PMF.pure ())} x ↔
-      IsMinOn (singletonPairObjective p a b) univ (x.1 default) := by
-  exact isMinOn_finiteGromovWassersteinBarycenterObjective_unique_pair_iff p ε w hw _ _ _ x hx
-
 /-- On the unordered interval the exponent-one objective equals half the distance of its inputs. -/
 theorem singletonPairObjective_one_of_mem_uIcc {a b z : ℝ} (hz : z ∈ uIcc a b) :
     singletonPairObjective 1 a b z = |b - a| / 2 := by
@@ -146,18 +136,14 @@ theorem singletonPairObjective_one_of_mem_uIcc {a b z : ℝ} (hz : z ∈ uIcc a 
 /-- At exponent one the minimizers form the unordered interval between the two input values. -/
 @[simp] theorem isMinOn_singletonPairObjective_one {a b z : ℝ} :
     IsMinOn (singletonPairObjective 1 a b) univ z ↔ z ∈ uIcc a b := by
-  simp only [isMinOn_iff, mem_univ, forall_const]
-  constructor
-  · intro h
-    have H := h a
-    rw [singletonPairObjective_one_of_mem_uIcc left_mem_uIcc] at H
-    simp only [singletonPairObjective_def, Real.rpow_one] at H
-    rw [mem_uIcc]
-    grind [abs_of_nonneg, abs_of_nonpos]
-  · intro hz y
-    rw [singletonPairObjective_one_of_mem_uIcc hz]
-    simp only [singletonPairObjective_def, Real.rpow_one]
-    linarith [abs_sub_le b y a, abs_sub_comm b y]
+  have H := isMinOn_sum_weighted_abs_iff (fun _ : Bool ↦ (1 / 2 : ℝ))
+    (fun i ↦ if i then b else a) (fun _ ↦ by norm_num) z
+  simp only [Fintype.sum_bool, Bool.false_eq_true, ite_false, ite_true] at H
+  have he (y : ℝ) : singletonPairObjective 1 a b y = 1 / 2 * |y - b| + 1 / 2 * |y - a| := by
+    rw [singletonPairObjective_def, Real.rpow_one, Real.rpow_one]
+    ring
+  rw [funext he, H, mem_uIcc]
+  split_ifs <;> grind
 
 /-- The quadratic objective splits into squared displacement and its minimum value. -/
 theorem singletonPairObjective_two (a b z : ℝ) :

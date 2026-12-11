@@ -40,7 +40,7 @@ namespace PMF
 variable {ι : Type u} {κ : Type v}
 
 /-- On a subsingleton type, the mass of its sole point is one. -/
-theorem apply_eq_one_of_subsingleton [Subsingleton ι] (μ : PMF ι) (i : ι) : μ i = 1 := by
+@[simp] theorem apply_eq_one_of_subsingleton [Subsingleton ι] (μ : PMF ι) (i : ι) : μ i = 1 := by
   let : Unique ι := uniqueOfSubsingleton i
   let : Fintype ι := Fintype.ofSubsingleton i
   simpa only [tsum_fintype, Fintype.sum_unique, Subsingleton.elim i default] using μ.tsum_coe
