@@ -27,11 +27,12 @@ Unlike dot-product self-attention, this map is Lipschitz for the sup norm, with 
 grows like `log N` in the number `N` of tokens (Kim–Papamakarios–Mnih, Theorem 3.2). This file
 sets up the maps and proves that bound. The derivative of the head is computed in covariance
 form; its covariance and cross terms are bounded in the sup norm (`Matrix.maxAbsRowSum` is the
-largest absolute row sum `‖·‖∞`) by the weighted mean `Σ_j P_ij (x_i - x_j)ᵀ A (x_i - x_j)` of the
-scaled squared distances. These are the squared distances `‖y_i - y_j‖²` of the scaled projected
-tokens `y_j = x_jᵀ W / m^{1/4}`, and by the Gaussian-weight bound `TauCeti.sum_exp_neg_div_mul_le`
-their weighted mean is at most `c` whenever `N - 1 ≤ c e^{c + 1}`. So for `N ≥ 1` the head has
-derivative of sup-norm operator norm at most `(4c + 1/√m) ‖W‖∞ ‖Wᵀ‖∞`; assembling the heads costs
+largest absolute row sum `‖·‖∞`) by `‖W‖∞ ‖Wᵀ‖∞` times the weighted mean
+`Σ_j P_ij (x_i - x_j)ᵀ A (x_i - x_j)` of the scaled squared distances. These are the squared
+distances `‖y_i - y_j‖²` of the scaled projected tokens `y_j = x_jᵀ W / m^{1/4}`, and by the
+Gaussian-weight bound `TauCeti.sum_exp_neg_div_mul_le` their weighted mean is at most `c`
+whenever `N - 1 ≤ c e^{c + 1}`. So for `N ≥ 1` the head has derivative of sup-norm operator norm
+at most `(4c + 1/√m) ‖W‖∞ ‖Wᵀ‖∞`; assembling the heads costs
 `‖W_Oᵀ‖∞ max_h ‖(W_V^h)ᵀ‖∞`, and the mean value inequality turns the derivative bound into a
 Lipschitz constant. For `N = 0` the maps are constant; the bounds are stated for the nonnegative
 part (`Real.toNNReal`) of these constants, so that they hold for every `N`.
@@ -491,11 +492,6 @@ private theorem transpose_mul_vecMulVec_mul (u v : d → ℝ) :
     Wᵀ * vecMulVec u v * W = vecMulVec (u ᵥ* W) (v ᵥ* W) := by
   rw [mul_vecMulVec, vecMulVec_mul, mulVec_transpose]
 
-/-- `h (B (u vᵀ) C) = (h B u) (vᵀ C)`: a rank-one matrix sandwiched between `B` and `C`. -/
-private theorem vecMul_mul_vecMulVec_mul (h u v : d → ℝ) (B C : Matrix d d ℝ) :
-    h ᵥ* (B * vecMulVec u v * C) = (h ⬝ᵥ B *ᵥ u) • (v ᵥ* C) := by
-  rw [← vecMul_vecMul, ← vecMul_vecMul, vecMul_vecMulVec, smul_vecMul, dotProduct_mulVec]
-
 variable (X : n → d → ℝ) (i : n)
 
 /-- The second moment of the L2 attention weights of row `i`, written in the coordinates
@@ -530,7 +526,7 @@ private theorem l2AttentionHeadDeriv_apply_eq (H : n → d → ℝ) :
           vecMulVec (X i - X j) (X j - l2AttentionMean W X i) * l2AttentionMatrix W)) := by
   simp only [l2AttentionHeadDeriv_apply, l2AttentionMeanDeriv_apply, Matrix.mul_sum,
     Matrix.sum_mul, Matrix.mul_smul, Matrix.smul_mul, vecMul_sum, vecMul_smul,
-    vecMul_mul_vecMulVec_mul, add_vecMul, smul_vecMul, sum_vecMul, smul_smul]
+    mul_vecMulVec, vecMulVec_mul, vecMul_vecMulVec, add_vecMul, smul_vecMul, sum_vecMul, smul_smul]
 
 /-- `‖A‖∞ ≤ ‖W‖∞ ‖Wᵀ‖∞ / √(card k)`. -/
 theorem maxAbsRowSum_l2AttentionMatrix_le :
