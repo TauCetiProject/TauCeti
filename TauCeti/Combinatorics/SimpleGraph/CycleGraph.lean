@@ -39,6 +39,8 @@ vertices. On at least three vertices, the canonical walk around the cycle graph 
 * `TauCeti.cliqueFree_three_cycleGraph`: a cycle graph on at least four vertices has no triangle.
 * `TauCeti.indepSetFree_three_cycleGraph_five`: the pentagon has no independent set of three
   vertices.
+* `SimpleGraph.cliqueNum_cycleGraph`: the clique number is the number of vertices for a cycle
+  graph on at most three vertices, and two for a longer cycle graph.
 * `SimpleGraph.cycleGraph.isEulerian_cycle` shows that the canonical walk around
   `cycleGraph (n + 3)` traverses every edge exactly once.
 * `SimpleGraph.Embedding.adj_cycleGraph_iff`: adjacency between the vertices of an induced cycle
@@ -163,6 +165,23 @@ theorem cycleGraphSubLeftIso_symm (k : Fin m) :
 end TauCeti
 
 namespace SimpleGraph
+
+/-- A cycle graph is complete on at most three vertices and has clique number two on at least
+four vertices. -/
+theorem cliqueNum_cycleGraph (n : ℕ) :
+    (cycleGraph n).cliqueNum = if n ≤ 3 then n else 2 := by
+  by_cases hn : n ≤ 3
+  · rw [ite_eq_left hn, cycleGraph_eq_top_iff.2 hn, cliqueNum_top, Nat.card_fin]
+  · have : NeZero n := ⟨by omega⟩
+    have hadj := TauCeti.cycleGraph_adj_add_one (by omega : 3 ≤ n) (0 : Fin n)
+    have hclique : (cycleGraph n).IsClique ({0, 0 + 1} : Finset (Fin n)) := by
+      rw [Finset.coe_pair, isClique_pair]
+      exact fun _ ↦ hadj
+    have hlo := hclique.card_le_cliqueNum
+    rw [Finset.card_pair hadj.ne] at hlo
+    have hhi := (TauCeti.cliqueFree_three_cycleGraph (m := n) (by omega)).cliqueNum_lt
+    rw [ite_eq_right hn]
+    omega
 
 /-- The canonical walk around a cycle graph traverses every edge exactly once. -/
 theorem cycleGraph.isEulerian_cycle {n : ℕ} : (cycleGraph.cycle n).IsEulerian := by

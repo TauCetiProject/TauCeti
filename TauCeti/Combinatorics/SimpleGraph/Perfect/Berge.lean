@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Combinatorics.SimpleGraph.Perfect.Basic
 public import TauCeti.Combinatorics.SimpleGraph.Walk.InducedPath
 
 /-!
@@ -19,6 +20,9 @@ induced path of length at least three has a neighbour in its interior.
 
 The vertex type may be infinite. Every obstruction is witnessed on the finite image of an
 embedded cycle graph.
+
+Every perfect graph is Berge (`SimpleGraph.IsPerfect.isBerge`) because odd holes and odd
+antiholes are imperfect. In particular every bipartite graph is Berge.
 
 ## References
 
@@ -67,6 +71,18 @@ theorem Iso.isBerge_iff (e : G ≃g H) : G.IsBerge ↔ H.IsBerge :=
 /-- An odd cycle graph on at least five vertices is itself a forbidden induced subgraph. -/
 theorem not_isBerge_cycleGraph {n : ℕ} (hn : 5 ≤ n) (ho : Odd n) : ¬(cycleGraph n).IsBerge :=
   fun h ↦ (h n hn ho).1 .rfl
+
+/-- Every perfect graph is Berge, the forward implication of the strong perfect graph theorem. -/
+theorem IsPerfect.isBerge (hG : G.IsPerfect) : G.IsBerge := by
+  refine isBerge_def.2 fun n hn ho ↦ ⟨?_, ?_⟩
+  · exact fun h ↦ not_isPerfect_cycleGraph_of_odd hn ho (hG.of_isIndContained h)
+  · intro h
+    have h' : (cycleGraph n)ᶜ ⊴ G := by simpa only [compl_compl] using h.compl
+    exact not_isPerfect_compl_cycleGraph_of_odd hn ho (hG.of_isIndContained h')
+
+/-- Every bipartite graph is Berge. -/
+theorem IsBipartite.isBerge (hG : G.IsBipartite) : G.IsBerge :=
+  hG.isPerfect.isBerge
 
 /-- A graph is Berge exactly when all its finite induced subgraphs are Berge. -/
 theorem isBerge_iff_forall_finite_induce :
