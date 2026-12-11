@@ -9,6 +9,7 @@ public import TauCeti.Probability.Distributions.BetaGas.LargeDeviation.LowerBoun
 public import TauCeti.Probability.Distributions.BetaGas.LargeDeviation.UpperBound
 public import TauCeti.Probability.Distributions.BetaGas.Semicircle
 import TauCeti.Analysis.SpecialFunctions.Log.ENNRealLog.Basic
+import TauCeti.Analysis.SpecificLimits.Basic
 import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Borel
 import TauCeti.Probability.Distributions.BetaGas.Normalizability
 
@@ -204,8 +205,7 @@ theorem tendsto_betaGasMeasure_compl (hV : LowerSemicontinuous V)
           nlinarith
   exact ENNReal.tendsto_zero_of_limsup_coe_mul_log_lt_zero
     (ε := fun n : ℕ ↦ ((n + 1 : ℝ≥0) ^ 2)⁻¹)
-    (tendsto_inv_atTop_zero.comp ((tendsto_pow_atTop two_ne_zero).comp
-      (tendsto_atTop_mono (fun _ ↦ le_self_add) tendsto_natCast_atTop_atTop)))
+    (tendsto_inv_natCast_add_one_pow_atTop_nhds_zero two_ne_zero)
     ((limsup_betaGasMeasure_le_of_isClosed hV hconf hint hZ hU.isClosed_compl).trans_lt hlt)
 
 /-- **Gaussian free energy.** For the quadratic potential `V x = x ^ 2 / 2` and `0 < β`, the
