@@ -6,10 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
-public import TauCeti.Analysis.Contour.Residue.Quotient
-public import TauCeti.Analysis.SpecialFunctions.Trigonometric.Deriv
-public import TauCeti.NumberTheory.DedekindSum
 import TauCeti.Analysis.Contour.Residue.ChangeOfVariables
+import TauCeti.Analysis.Contour.Residue.Cotangent
+import TauCeti.Analysis.Contour.Residue.Quotient
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.Cotangent.Sign
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.Deriv
+import TauCeti.NumberTheory.DedekindSum
 
 /-!
 # Checks for the cotangent form of Dedekind sums
@@ -29,7 +31,14 @@ checks test the cotangent normalization and the integer-pole residue against the
   fractions. Its residue there is `−1/π = −3/(3π)`, the integer-pole residue at `h = c = 1`, and
   `s(1, 1) = 0 = 3/12 − 1/4`. The residue comes from `TauCeti.Contour.residue_deriv_eq_zero`:
   off the integers `(cot²(π z))′ = −2π (cot³(π z) + cot(π z))`, so the residue of `cot³(π z)` is
-  minus the residue `1/π` of `cot(π z)`.
+  minus the residue `1/π` of `cot(π z)` (`TauCeti.Contour.residue_cot_pi_mul_intCast`).
+
+## References
+
+* H. Rademacher and E. Grosswald, *Dedekind Sums*, Carus Mathematical Monographs **16**,
+  Mathematical Association of America, 1972, Chapter 2.
+* M. Beck and S. Robins, *Computing the Continuous Discretely*, 2nd ed., Undergraduate Texts in
+  Mathematics, Springer, 2015, Chapter 8.
 -/
 
 public section
@@ -40,20 +49,15 @@ namespace TauCeti.Examples.DedekindSumCotangent
 
 /-! ### The cotangent form at `(h, c) = (2, 3)` -/
 
-/-- `cot(π/3) = √3/3`. -/
-theorem cot_pi_div_three : cot (π / 3) = √3 / 3 := by
-  rw [Real.cot_eq_cos_div_sin, cos_pi_div_three, sin_pi_div_three,
-    div_div_div_cancel_right₀ two_ne_zero, Real.sqrt_div_self']
-
-/-- `cot(2π/3) = −√3/3`. -/
-theorem cot_two_pi_div_three : cot (2 * π / 3) = -(√3 / 3) := by
+/-- `cot(2π/3) = −√3/3`, by reflection from `Real.cot_pi_div_three`. -/
+private theorem cot_two_pi_div_three : cot (2 * π / 3) = -(√3 / 3) := by
   rw [show 2 * π / 3 = π - π / 3 by ring, Real.cot_eq_cos_div_sin, cos_pi_sub, sin_pi_sub,
-    neg_div, ← Real.cot_eq_cos_div_sin, cot_pi_div_three]
+    neg_div, ← Real.cot_eq_cos_div_sin, Real.cot_pi_div_three]
 
-/-- `cot(4π/3) = √3/3`. -/
-theorem cot_four_pi_div_three : cot (4 * π / 3) = √3 / 3 := by
+/-- `cot(4π/3) = √3/3`, by `π`-periodicity from `Real.cot_pi_div_three`. -/
+private theorem cot_four_pi_div_three : cot (4 * π / 3) = √3 / 3 := by
   rw [show 4 * π / 3 = π / 3 + π by ring, Real.cot_eq_cos_div_sin, cos_add_pi, sin_add_pi,
-    neg_div_neg_eq, ← Real.cot_eq_cos_div_sin, cot_pi_div_three]
+    neg_div_neg_eq, ← Real.cot_eq_cos_div_sin, Real.cot_pi_div_three]
 
 /-- The cotangent sum for `(h, c) = (2, 3)` has the two terms `j = 1, 2`. -/
 theorem sum_cot_mul_cot_two_three :
@@ -77,8 +81,8 @@ example : cot (π / 3) * cot (2 * π / 3) = -1 / 3 ∧ cot (2 * π / 3) * cot (4
   have h23 : dedekindSum 2 3 = -1 / 18 := by
     rw [dedekindSum_def, show Ioo (0 : ℤ) 3 = {1, 2} by decide, sum_pair (by decide)]
     norm_num
-  rw [sum_cot_mul_cot_two_three, cot_pi_div_three, cot_two_pi_div_three, cot_four_pi_div_three,
-    h23]
+  rw [sum_cot_mul_cot_two_three, Real.cot_pi_div_three, cot_two_pi_div_three,
+    cot_four_pi_div_three, h23]
   refine ⟨by linear_combination (-1 / 9 : ℝ) * h3, by linear_combination (-1 / 9 : ℝ) * h3, ?_,
     rfl, by linear_combination (-1 / 27 : ℝ) * h3⟩
   push_cast
@@ -86,34 +90,18 @@ example : cot (π / 3) * cot (2 * π / 3) = -1 / 3 ∧ cot (2 * π / 3) * cot (4
 
 /-! ### The residue route at `(h, c) = (1, 1)` -/
 
-/-- `sin(π z)` has derivative `π` at `0`. -/
-theorem hasDerivAt_sin_pi_mul_zero : HasDerivAt (fun z : ℂ ↦ Complex.sin (π * z)) π 0 := by
-  simpa using ((hasDerivAt_id' (0 : ℂ)).const_mul (π : ℂ)).csin
-
-/-- Where `sin(π z) ≠ 0`, `cot(π z)` has derivative `−π / sin²(π z)`. -/
-theorem hasDerivAt_cot_pi_mul {z : ℂ} (hz : Complex.sin (π * z) ≠ 0) :
-    HasDerivAt (fun w : ℂ ↦ Complex.cot (π * w)) (-π / Complex.sin (π * z) ^ 2) z :=
-  ((Complex.hasDerivAt_cot hz).comp z ((hasDerivAt_id' z).const_mul (π : ℂ))).congr_deriv
-    (by ring)
-
-/-- `cot(π z) = cos(π z) / sin(π z)` has residue `1/π` at the simple zero `0` of the
-denominator. -/
-theorem residue_cot_pi_mul : residue (fun z : ℂ ↦ Complex.cot (π * z)) 0 = 1 / π := by
-  simp_rw [Complex.cot_eq_cos_div_sin]
-  rw [residue_div_of_zero_deriv_ne_zero (by fun_prop) (by fun_prop) (by simp)
-    (by rw [hasDerivAt_sin_pi_mul_zero.deriv]; exact_mod_cast pi_ne_zero),
-    hasDerivAt_sin_pi_mul_zero.deriv]
-  simp
-
 /-- **A triple pole.** `cot(π z)` has a simple pole at `0`, so `cot³(π z)` has a triple one. -/
 example : meromorphicOrderAt (fun z : ℂ ↦ Complex.cot (π * z) ^ 3) 0 = -3 := by
   have hcot : (fun z : ℂ ↦ Complex.cot (π * z)) =
       fun z ↦ Complex.cos (π * z) / Complex.sin (π * z) :=
     funext fun z ↦ Complex.cot_eq_cos_div_sin _
+  have hderiv : deriv (fun z : ℂ ↦ Complex.sin (π * z)) 0 = π := by
+    simpa using Complex.deriv_sin_pi_mul_intCast 0
   rw [fun_meromorphicOrderAt_pow (by rw [hcot]; fun_prop), hcot,
     meromorphicOrderAt_div_eq_neg_one (by fun_prop) (by simp) (by fun_prop) (by simp)
-      (by rw [hasDerivAt_sin_pi_mul_zero.deriv]; exact_mod_cast pi_ne_zero)]
-  rfl
+      (by rw [hderiv]; exact_mod_cast pi_ne_zero)]
+  -- `3 · (-1) = -3`, computed in `ℤ` and cast to `WithTop ℤ`
+  simpa using (WithTop.coe_mul (a := (3 : ℤ)) (b := -1)).symm
 
 /-- **The residue at the integer pole.** The residue of `cot³(π z)` at `0` is
 `−1/π = −(1² + 1² + 1) / (3π · 1 · 1)`. Off the integers
@@ -122,14 +110,14 @@ example : meromorphicOrderAt (fun z : ℂ ↦ Complex.cot (π * z) ^ 3) 0 = -3 :
 example : residue (fun z : ℂ ↦ Complex.cot (π * z) ^ 3) 0 = -1 / π ∧
     (-1 / π : ℂ) = -(1 ^ 2 + 1 ^ 2 + 1) / (3 * π * 1 * 1) := by
   refine ⟨?_, by ring⟩
-  have hsin : ∀ᶠ z in 𝓝[≠] (0 : ℂ), Complex.sin (π * z) ≠ 0 :=
-    hasDerivAt_sin_pi_mul_zero.eventually_ne (by exact_mod_cast pi_ne_zero)
+  have hsin : ∀ᶠ z in 𝓝[≠] (0 : ℂ), Complex.sin (π * z) ≠ 0 := by
+    simpa using (Complex.hasDerivAt_sin_pi_mul_intCast 0).eventually_ne (by simp [pi_ne_zero])
   have hdiff : ∀ᶠ z in 𝓝[≠] (0 : ℂ), DifferentiableAt ℂ (fun w : ℂ ↦ Complex.cot (π * w)) z :=
-    hsin.mono fun z hz ↦ (hasDerivAt_cot_pi_mul hz).differentiableAt
+    hsin.mono fun z hz ↦ (Complex.hasDerivAt_cot_pi_mul hz).differentiableAt
   have hderiv {z : ℂ} (hz : Complex.sin (π * z) ≠ 0) :
       deriv (fun w : ℂ ↦ Complex.cot (π * w) ^ 2) z =
         -2 * π * (Complex.cot (π * z) ^ 3 + Complex.cot (π * z)) := by
-    rw [((hasDerivAt_cot_pi_mul hz).fun_pow 2).deriv, Complex.cot_eq_cos_div_sin]
+    rw [((Complex.hasDerivAt_cot_pi_mul hz).fun_pow 2).deriv, Complex.cot_eq_cos_div_sin]
     norm_num
     field_simp
     linear_combination Complex.cos (π * z) * Complex.sin_sq_add_cos_sq (π * z)
@@ -142,7 +130,8 @@ example : residue (fun z : ℂ ↦ Complex.cot (π * z) ^ 3) 0 = -1 / π ∧
     field_simp
   -- The residues of `cot³(π z)` and `cot(π z)` add up to that of their sum, which is `0`.
   have hadd := residue_add (hdiff.mono fun z h ↦ h.fun_pow 3) hdiff
-  rw [residue_cot_pi_mul] at hadd
+  rw [(by simpa using residue_cot_pi_mul_intCast 0 :
+    residue (fun z : ℂ ↦ Complex.cot (π * z)) 0 = 1 / π)] at hadd
   linear_combination hadd.symm.trans h3
 
 /-- **Reciprocity at `(1, 1)`.** `s(1, 1) = 0 = 3/12 − 1/4`: there are no poles at fractions. -/
