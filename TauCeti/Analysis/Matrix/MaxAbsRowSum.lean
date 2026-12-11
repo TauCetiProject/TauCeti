@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Matrix.Normed
 public import Mathlib.Analysis.Real.Sqrt
 public import TauCeti.Analysis.Matrix.PosSemidef.Basic
 import TauCeti.Algebra.BigOperators.Finset.WeightedCauchySchwarz
+import TauCeti.Analysis.Matrix.Normed
 import TauCeti.Data.Matrix.DotProduct
 
 /-!
@@ -107,18 +108,18 @@ theorem sum_nnNorm_le_maxAbsRowSum (A : Matrix m n α) (i : m) :
     ∑ j, ‖A i j‖₊ ≤ maxAbsRowSum A :=
   maxAbsRowSum_le_iff.1 le_rfl i
 
+open scoped Matrix.Norms.Operator in
 /-- Each absolute row sum is at most the largest one. -/
 theorem sum_norm_le_maxAbsRowSum (A : Matrix m n α) (i : m) :
     ∑ j, ‖A i j‖ ≤ maxAbsRowSum A := by
-  simpa using NNReal.coe_le_coe.2 (sum_nnNorm_le_maxAbsRowSum A i)
+  rw [coe_maxAbsRowSum_eq_linfty_opNorm]
+  exact sum_norm_le_linfty_opNorm A i
 
+open scoped Matrix.Norms.Operator in
 /-- A nonnegative real bound on every absolute row sum bounds the largest one. -/
 theorem coe_maxAbsRowSum_le {A : Matrix m n α} {c : ℝ} (hc : 0 ≤ c)
-    (h : ∀ i, ∑ j, ‖A i j‖ ≤ c) : (maxAbsRowSum A : ℝ) ≤ c := by
-  lift c to ℝ≥0 using hc
-  refine NNReal.coe_le_coe.2 (maxAbsRowSum_le_iff.2 fun i ↦ ?_)
-  rw [← NNReal.coe_le_coe, NNReal.coe_sum]
-  simpa using h i
+    (h : ∀ i, ∑ j, ‖A i j‖ ≤ c) : (maxAbsRowSum A : ℝ) ≤ c :=
+  (coe_maxAbsRowSum_eq_linfty_opNorm A).trans_le (linfty_opNorm_le_of_sum_norm_le hc h)
 
 /-- The zero matrix has largest absolute row sum `0`. -/
 @[simp]
