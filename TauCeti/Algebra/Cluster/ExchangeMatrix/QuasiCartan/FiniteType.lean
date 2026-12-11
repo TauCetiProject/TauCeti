@@ -281,12 +281,10 @@ theorem IsQuasiCartanCompanion.exists_sign_eq_mul_cartanCompanion_mul_of_isAcycl
     ∃ ε : K → ℤˣ, ∀ i j, A i j = (ε i : ℤ) * B.cartanCompanion i j * (ε j : ℤ) := by
   obtain ⟨ε, hε⟩ := exists_sign_mul_eq_of_isAcyclic h hA hacyc
   refine ⟨ε, fun i j ↦ ?_⟩
-  have hsq (x : ℤˣ) : (x : ℤ) * (x : ℤ) = 1 := by
-    rcases Int.units_eq_one_or x with rfl | rfl <;> rfl
   by_cases hij : i = j
   · subst hij
     rw [hA.diag i, B.cartanCompanion_apply_self i]
-    calc (2 : ℤ) = (ε i : ℤ) * (ε i : ℤ) * 2 := by rw [hsq (ε i), one_mul]
+    calc (2 : ℤ) = (ε i : ℤ) * (ε i : ℤ) * 2 := by rw [Int.units_coe_mul_self (ε i), one_mul]
       _ = (ε i : ℤ) * 2 * (ε i : ℤ) := by ring
   · by_cases hBij : B i j = 0
     · rw [(hA.apply_eq_zero_iff hij).mpr hBij, B.cartanCompanion_apply_of_ne hij, hBij]
@@ -317,7 +315,7 @@ theorem IsQuasiCartanCompanion.det_eq_det_cartanCompanion_of_isAcyclic [Fintype 
   have hD_sq : D.det * D.det = 1 := by
     rw [Matrix.det_diagonal, ← Finset.prod_mul_distrib]
     refine Finset.prod_eq_one fun i _ ↦ ?_
-    rcases Int.units_eq_one_or (ε i) with h1 | h1 <;> simp [h1]
+    exact Int.units_coe_mul_self (ε i)
   rw [hmat, Matrix.det_mul, Matrix.det_mul]
   calc D.det * B.cartanCompanion.det * D.det
       = (D.det * D.det) * B.cartanCompanion.det := by ring

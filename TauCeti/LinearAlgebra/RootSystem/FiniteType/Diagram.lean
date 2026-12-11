@@ -93,6 +93,13 @@ theorem diagramGraph_adj {i j : B} :
   rw [diagramGraph, SimpleGraph.fromRel_adj]
   tauto
 
+/-- Transposing a matrix does not change its diagram. -/
+theorem diagramGraph_transpose (A : Matrix B B ℤ) :
+    diagramGraph A.transpose = diagramGraph A := by
+  ext i j
+  simp only [diagramGraph_adj, Matrix.transpose_apply]
+  exact and_congr Iff.rfl and_comm
+
 namespace SymmetrizableDatum
 
 variable {I : Type*} (A : SymmetrizableDatum I) {α : Type*}

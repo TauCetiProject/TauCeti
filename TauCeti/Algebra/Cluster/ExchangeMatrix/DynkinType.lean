@@ -77,30 +77,11 @@ open scoped _root_.Matrix
 
 namespace TauCeti
 
-private theorem diagramGraph_transpose {I : Type*} (A : Matrix I I ℤ) :
-    diagramGraph Aᵀ = diagramGraph A := by
-  ext i j
-  simp only [diagramGraph_adj, Matrix.transpose_apply]
-  exact and_congr Iff.rfl and_comm
-
-private theorem finite_connectedComponent {K : Type*} [Finite K] (G : SimpleGraph K) :
-    Finite G.ConnectedComponent :=
-  Finite.of_surjective G.connectedComponentMk Quot.exists_rep
-
-private theorem matrixMutationWord_submatrix_equiv' {K₁ K₂ : Type*}
-    [DecidableEq K₁] [DecidableEq K₂] (e : K₁ ≃ K₂) (B : Matrix K₂ K₂ ℤ) (w : List K₁) :
-    matrixMutationWord (Function.Embedding.refl K₁) (B.submatrix e e) w =
-      (matrixMutationWord (Function.Embedding.refl K₂) B (w.map e)).submatrix e e := by
-  have h := matrixMutationWord_submatrix (row := Function.Embedding.refl K₂)
-    (row' := Function.Embedding.refl K₁) e.injective (fun _ ↦ rfl) B w
-  simp only [Function.Embedding.refl_apply] at h
-  exact h
-
 private theorem matrixMutationWord_submatrix_equiv {K₁ K₂ : Type*}
     [DecidableEq K₁] [DecidableEq K₂] (e : K₁ ≃ K₂) (B : Matrix K₂ K₂ ℤ) (w : List K₂) :
     matrixMutationWord (Function.Embedding.refl K₁) (B.submatrix e e) (w.map e.symm) =
       (matrixMutationWord (Function.Embedding.refl K₂) B w).submatrix e e := by
-  rw [matrixMutationWord_submatrix_equiv' e B (w.map e.symm)]
+  rw [matrixMutationWord_refl_submatrix_equiv e B (w.map e.symm)]
   simp [List.map_map, Function.comp_def]
 
 private theorem isSkewSymmetrizer_comp_of_cartanCompanion_eq_transpose {K : Type*}
@@ -421,7 +402,8 @@ private theorem exists_equiv_matrixMutationWord_eq_of_dynkinType_eq
     rw [matrixMutationWord_append]; exact hu
   have hrev := congrArg (fun M ↦ matrixMutationWord (Function.Embedding.refl K₁) M
     (w₁ ++ u).reverse) hwu
-  rw [matrixMutationWord_matrixMutationWord_reverse, matrixMutationWord_submatrix_equiv' e] at hrev
+  rw [matrixMutationWord_matrixMutationWord_reverse,
+    matrixMutationWord_refl_submatrix_equiv e] at hrev
   rw [matrixMutationWord_append]
   exact hrev
 
@@ -507,8 +489,6 @@ noncomputable def dynkinTypeMultiset (h : B.IsSkewSymmetrizer s)
       (matrixMutationWord (Function.Embedding.refl K) B w).cartanCompanion) :
     Multiset DynkinType :=
   have : Finite K := (h.exists_isFiniteType_cartanCompanion_iff_forall_component.mp hft).1
-  have : Finite (diagramGraph B.cartanCompanion).ConnectedComponent :=
-    finite_connectedComponent _
   letI : Fintype (diagramGraph B.cartanCompanion).ConnectedComponent := Fintype.ofFinite _
   Finset.univ.val.map fun C : (diagramGraph B.cartanCompanion).ConnectedComponent ↦
     (h.submatrix Subtype.val).dynkinTypeOfConnected
@@ -528,8 +508,6 @@ theorem dynkinTypeMultiset_eq_map_univ
           ((h.exists_isFiniteType_cartanCompanion_iff_forall_component.mp hft).2 C) := by
   classical
   have : Finite K := (h.exists_isFiniteType_cartanCompanion_iff_forall_component.mp hft).1
-  have : Finite (diagramGraph B.cartanCompanion).ConnectedComponent :=
-    finite_connectedComponent _
   exact congrArg (fun inst ↦ (@Finset.univ _ inst).val.map _) (Subsingleton.elim _ _)
 
 /-- Every Dynkin type occurring in `h.dynkinTypeMultiset hft` is valid. -/
@@ -539,8 +517,6 @@ theorem valid_of_mem_dynkinTypeMultiset (h : B.IsSkewSymmetrizer s)
     {t : DynkinType} (ht : t ∈ h.dynkinTypeMultiset hft) : t.Valid := by
   classical
   have : Finite K := (h.exists_isFiniteType_cartanCompanion_iff_forall_component.mp hft).1
-  have : Finite (diagramGraph B.cartanCompanion).ConnectedComponent :=
-    finite_connectedComponent _
   let _ : Fintype (diagramGraph B.cartanCompanion).ConnectedComponent := Fintype.ofFinite _
   rw [h.dynkinTypeMultiset_eq_map_univ hft, Multiset.mem_map] at ht
   obtain ⟨C, -, rfl⟩ := ht
@@ -603,8 +579,6 @@ theorem dynkinTypeMultiset_congr_symmetrizer {s' : K → ℤ}
     h.dynkinTypeMultiset hft = h'.dynkinTypeMultiset hft' := by
   classical
   have : Finite K := (h.exists_isFiniteType_cartanCompanion_iff_forall_component.mp hft).1
-  have : Finite (diagramGraph B.cartanCompanion).ConnectedComponent :=
-    finite_connectedComponent _
   let _ : Fintype (diagramGraph B.cartanCompanion).ConnectedComponent := Fintype.ofFinite _
   rw [h.dynkinTypeMultiset_eq_map_univ hft, h'.dynkinTypeMultiset_eq_map_univ hft']
   congr 1
@@ -635,8 +609,6 @@ theorem dynkinTypeMultiset_matrixMutationWord (h : B.IsSkewSymmetrizer s)
       h.dynkinTypeMultiset hft := by
   classical
   have : Finite K := (h.exists_isFiniteType_cartanCompanion_iff_forall_component.mp hft).1
-  have : Finite (diagramGraph B.cartanCompanion).ConnectedComponent :=
-    finite_connectedComponent _
   let _ : Fintype (diagramGraph B.cartanCompanion).ConnectedComponent := Fintype.ofFinite _
   let eC := h.connectedComponentEquivMatrixMutationWord u
   let Bu := matrixMutationWord (Function.Embedding.refl K) B u
@@ -647,11 +619,7 @@ theorem dynkinTypeMultiset_matrixMutationWord (h : B.IsSkewSymmetrizer s)
   refine (Multiset.map_univ_val_eq_of_equiv eC fun C ↦ ?_).symm
   have hsupp : C.supp = (eC C).supp :=
     Set.ext fun a ↦ (h.mem_supp_connectedComponentEquivMatrixMutationWord u C a).symm
-  let eV : C.supp ≃ (eC C).supp :=
-    { toFun := fun x ↦ ⟨x.val, hsupp ▸ x.property⟩
-      invFun := fun x ↦ ⟨x.val, hsupp.symm ▸ x.property⟩
-      left_inv := fun _ ↦ rfl
-      right_inv := fun _ ↦ rfl }
+  let eV : C.supp ≃ (eC C).supp := Set.equivOfEq hsupp
   have hB :
       matrixMutationWord (Function.Embedding.refl C.supp)
           (B.submatrix (fun x : C.supp ↦ x.val) (fun x : C.supp ↦ x.val))
@@ -683,32 +651,6 @@ private def relabel_diagramGraph_iso (e : K₁ ≃ K₂) (B : Matrix K₂ K₂ �
     rw [cartanCompanion_submatrix _ e.injective, diagramGraph_submatrix e.injective,
       SimpleGraph.comap_adj]
 
-private def relabelComponentEquivSupp (e : K₁ ≃ K₂) {B : Matrix K₂ K₂ ℤ}
-    (C : (diagramGraph (B.submatrix e e).cartanCompanion).ConnectedComponent) :
-    C.supp ≃ ((relabel_diagramGraph_iso e B).connectedComponentEquiv C).supp where
-  toFun x := ⟨e x.val, by
-    induction C using SimpleGraph.ConnectedComponent.ind with | h b =>
-    have hx : (diagramGraph (B.submatrix e e).cartanCompanion).Reachable x.val b :=
-      SimpleGraph.ConnectedComponent.eq.mp x.property
-    have hmk : (relabel_diagramGraph_iso e B).connectedComponentEquiv
-        ((diagramGraph (B.submatrix e e).cartanCompanion).connectedComponentMk b) =
-        (diagramGraph B.cartanCompanion).connectedComponentMk (e b) := rfl
-    rw [SimpleGraph.ConnectedComponent.mem_supp_iff, hmk, SimpleGraph.ConnectedComponent.eq]
-    exact (relabel_diagramGraph_iso e B).reachable_iff.mpr hx⟩
-  invFun y := ⟨e.symm y.val, by
-    induction C using SimpleGraph.ConnectedComponent.ind with | h b =>
-    have hmk : (relabel_diagramGraph_iso e B).connectedComponentEquiv
-        ((diagramGraph (B.submatrix e e).cartanCompanion).connectedComponentMk b) =
-        (diagramGraph B.cartanCompanion).connectedComponentMk (e b) := rfl
-    have hy : (diagramGraph B.cartanCompanion).Reachable (e (e.symm y.val)) (e b) := by
-      simpa [SimpleGraph.ConnectedComponent.mem_supp_iff, hmk,
-        SimpleGraph.ConnectedComponent.eq] using y.property
-    have hy' : (diagramGraph (B.submatrix e e).cartanCompanion).Reachable (e.symm y.val) b :=
-      (relabel_diagramGraph_iso e B).reachable_iff.mp hy
-    exact SimpleGraph.ConnectedComponent.eq.mpr hy'⟩
-  left_inv x := Subtype.ext (e.symm_apply_apply x.val)
-  right_inv y := Subtype.ext (e.apply_symm_apply y.val)
-
 /-- Simultaneous relabelling preserves `dynkinTypeMultiset`. -/
 @[simp]
 theorem dynkinTypeMultiset_submatrix (e : K₁ ≃ K₂) (h : B₂.IsSkewSymmetrizer s₂)
@@ -724,15 +666,13 @@ theorem dynkinTypeMultiset_submatrix (e : K₁ ≃ K₂) (h : B₂.IsSkewSymmetr
   classical
   have : Finite K₂ := (h.exists_isFiniteType_cartanCompanion_iff_forall_component.mp hft).1
   have : Finite K₁ := Finite.of_equiv K₂ e.symm
-  have : Finite (diagramGraph B₂.cartanCompanion).ConnectedComponent :=
-    finite_connectedComponent _
   let _ : Fintype (diagramGraph B₂.cartanCompanion).ConnectedComponent := Fintype.ofFinite _
   let eC := (relabel_diagramGraph_iso e B₂).connectedComponentEquiv
   let _ : Fintype (diagramGraph (B₂.submatrix e e).cartanCompanion).ConnectedComponent :=
     Fintype.ofEquiv _ eC.symm
   rw [(h.submatrix e).dynkinTypeMultiset_eq_map_univ _, h.dynkinTypeMultiset_eq_map_univ hft]
   refine Multiset.map_univ_val_eq_of_equiv eC fun C ↦ ?_
-  let eV := relabelComponentEquivSupp e C
+  let eV := SimpleGraph.ConnectedComponent.isoEquivSupp (relabel_diagramGraph_iso e B₂) C
   have hB :
       (B₂.submatrix e e).submatrix (fun x : C.supp ↦ x.val) (fun x : C.supp ↦ x.val) =
         (B₂.submatrix (fun x : (eC C).supp ↦ x.val)
@@ -796,8 +736,6 @@ private theorem exists_component_equiv_and_word_of_dynkinTypeMultiset_eq
   classical
   have : Finite K₁ := (h₁.exists_isFiniteType_cartanCompanion_iff_forall_component.mp hft₁).1
   have : Finite K₂ := (h₂.exists_isFiniteType_cartanCompanion_iff_forall_component.mp hft₂).1
-  have : Finite (diagramGraph B₁.cartanCompanion).ConnectedComponent := finite_connectedComponent _
-  have : Finite (diagramGraph B₂.cartanCompanion).ConnectedComponent := finite_connectedComponent _
   let _ : Fintype (diagramGraph B₁.cartanCompanion).ConnectedComponent := Fintype.ofFinite _
   let _ : Fintype (diagramGraph B₂.cartanCompanion).ConnectedComponent := Fintype.ofFinite _
   let f₁ (C : (diagramGraph B₁.cartanCompanion).ConnectedComponent) : DynkinType :=
