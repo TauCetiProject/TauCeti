@@ -12,9 +12,9 @@ import Mathlib.Algebra.Order.Archimedean.Basic
 # Locally bounded midpoint-convex functions
 
 A real-valued midpoint-convex function on a real topological vector space is continuous
-at every point where it is bounded above on a neighborhood. Dually, a midpoint-concave
-function is continuous wherever it is locally bounded below. Thus local one-sided bounds
-upgrade midpoint inequalities to full convexity or concavity.
+everywhere if it is bounded above on a neighborhood of one point. Dually, a midpoint-concave
+function is continuous if it is locally bounded below at one point. Thus a local one-sided
+bound upgrades midpoint inequalities to full convexity or concavity.
 
 These results supply the regularity of concave slices of martingale majorants, where a
 lower obstacle gives a local lower bound before continuity has been established. No
@@ -36,7 +36,11 @@ open Set Filter
 open scoped Topology
 
 variable {E : Type*} [AddCommGroup E] [Module ℝ E] [TopologicalSpace E]
-  [IsTopologicalAddGroup E] [ContinuousSMul ℝ E]
+  [IsTopologicalAddGroup E]
+
+section Continuity
+
+variable [ContinuousConstSMul ℝ E]
 
 /-- A midpoint-convex function is continuous at a point where it is bounded above on a
 neighborhood. -/
@@ -53,8 +57,8 @@ theorem continuousAt_of_midpoint_convex {f : E → ℝ} {x : E}
       have hm := hmid x (x + (2 : ℝ) ^ (n + 1) • v)
       have heq : midpoint ℝ x (x + (2 : ℝ) ^ (n + 1) • v) =
           x + (2 : ℝ) ^ n • v := by
-        simp only [midpoint_eq_smul_add, invOf_eq_inv, pow_succ]
-        module
+        simpa only [add_sub_cancel_right, pow_succ', mul_smul, two_smul, ← add_assoc] using
+          (midpoint_sub_add ℝ (x + (2 : ℝ) ^ n • v) ((2 : ℝ) ^ n • v))
       rw [heq] at hm
       simp only [pow_succ] at hm ⊢
       nlinarith
@@ -75,18 +79,33 @@ theorem continuousAt_of_midpoint_convex {f : E → ℝ} {x : E}
   have hl := amplify n (x - z)
   have hm := hmid z (x + (x - z))
   have heq : midpoint ℝ z (x + (x - z)) = x := by
-    simp only [midpoint_eq_smul_add, invOf_eq_inv]
-    module
+    simpa only [sub_sub_cancel] using (midpoint_sub_add ℝ x (x - z))
   rw [heq] at hm
   simp only [add_sub_cancel] at hu
   rw [Real.dist_eq, abs_lt]
   constructor <;> nlinarith [pow_pos (by norm_num : (0 : ℝ) < 2) n]
 
-/-- A locally bounded above midpoint-convex function is continuous. -/
+/-- A midpoint-convex function bounded above near one point is continuous everywhere. -/
 theorem continuous_of_midpoint_convex {f : E → ℝ}
-    (hbound : ∀ x : E, ∃ M : ℝ, ∀ᶠ z in 𝓝 x, f z ≤ M)
-    (hmid : ∀ y z, f (midpoint ℝ y z) ≤ (f y + f z) / 2) : Continuous f :=
-  continuous_iff_continuousAt.mpr fun x => continuousAt_of_midpoint_convex (hbound x) hmid
+    (hbound : ∃ x : E, ∃ M : ℝ, ∀ᶠ z in 𝓝 x, f z ≤ M)
+    (hmid : ∀ y z, f (midpoint ℝ y z) ≤ (f y + f z) / 2) : Continuous f := by
+  obtain ⟨x, M, hM⟩ := hbound
+  -- Fix one endpoint so that the other endpoint transports the bound near `x` to `y`.
+  have local_bound (y : E) : ∃ N : ℝ, ∀ᶠ z in 𝓝 y, f z ≤ N := by
+    let a := y + (y - x)
+    have hc : Continuous (fun z : E => z + (z - a)) := by fun_prop
+    have hy : y + (y - a) = x := by dsimp [a]; abel
+    have ht : Tendsto (fun z : E => z + (z - a)) (𝓝 y) (𝓝 x) := by
+      simpa only [ContinuousAt, hy] using hc.continuousAt (x := y)
+    refine ⟨(f a + M) / 2, ?_⟩
+    filter_upwards [ht.eventually hM] with z hz
+    have hm := hmid a (z + (z - a))
+    have heq : midpoint ℝ a (z + (z - a)) = z := by
+      simpa only [sub_sub_cancel] using (midpoint_sub_add ℝ z (z - a))
+    rw [heq] at hm
+    linarith
+  exact continuous_iff_continuousAt.mpr fun y =>
+    continuousAt_of_midpoint_convex (local_bound y) hmid
 
 /-- A midpoint-concave function is continuous at a point where it is bounded below on a
 neighborhood. -/
@@ -100,30 +119,37 @@ theorem continuousAt_of_midpoint_concave {f : E → ℝ} {x : E}
     (fun y z => by linarith [hmid y z])
   simpa using hneg.neg
 
-/-- A locally bounded below midpoint-concave function is continuous. -/
+/-- A midpoint-concave function bounded below near one point is continuous everywhere. -/
 theorem continuous_of_midpoint_concave {f : E → ℝ}
-    (hbound : ∀ x : E, ∃ m : ℝ, ∀ᶠ z in 𝓝 x, m ≤ f z)
-    (hmid : ∀ y z, (f y + f z) / 2 ≤ f (midpoint ℝ y z)) : Continuous f :=
-  continuous_iff_continuousAt.mpr fun x => continuousAt_of_midpoint_concave (hbound x) hmid
+    (hbound : ∃ x : E, ∃ m : ℝ, ∀ᶠ z in 𝓝 x, m ≤ f z)
+    (hmid : ∀ y z, (f y + f z) / 2 ≤ f (midpoint ℝ y z)) : Continuous f := by
+  have hneg : Continuous (fun z => -f z) := continuous_of_midpoint_convex
+    (by
+      obtain ⟨x, m, hm⟩ := hbound
+      exact ⟨x, -m, hm.mono fun z hz => neg_le_neg hz⟩)
+    (fun y z => by linarith [hmid y z])
+  simpa using hneg.neg
 
-/-- Local upper bounds upgrade midpoint convexity to convexity on the whole space. -/
+end Continuity
+
+variable [ContinuousSMul ℝ E]
+
+/-- An upper bound near one point upgrades midpoint convexity to convexity on the whole space. -/
 theorem convexOn_of_midpoint_of_locally_boundedAbove {f : E → ℝ}
-    (hbound : ∀ x : E, ∃ M : ℝ, ∀ᶠ z in 𝓝 x, f z ≤ M)
-    (hmid : ∀ y z, f (midpoint ℝ y z) ≤ (f y + f z) / 2) : ConvexOn ℝ univ f :=
+    (hmid : ∀ y z, f (midpoint ℝ y z) ≤ (f y + f z) / 2)
+    (hbound : ∃ x : E, ∃ M : ℝ, ∀ᶠ z in 𝓝 x, f z ≤ M) : ConvexOn ℝ univ f :=
   convexOn_of_midpoint convex_univ
     ((continuous_of_midpoint_convex hbound hmid).upperSemicontinuous.upperSemicontinuousOn univ)
     (fun y _ z _ => hmid y z)
 
-/-- Local lower bounds upgrade midpoint concavity to concavity on the whole space. -/
+/-- A lower bound near one point upgrades midpoint concavity to concavity on the whole space. -/
 theorem concaveOn_of_midpoint_of_locally_boundedBelow {f : E → ℝ}
-    (hbound : ∀ x : E, ∃ m : ℝ, ∀ᶠ z in 𝓝 x, m ≤ f z)
-    (hmid : ∀ y z, (f y + f z) / 2 ≤ f (midpoint ℝ y z)) : ConcaveOn ℝ univ f := by
-  have hneg : ConvexOn ℝ univ (fun z => -f z) :=
-    convexOn_of_midpoint_of_locally_boundedAbove
-      (fun x => by
-        obtain ⟨m, hm⟩ := hbound x
-        exact ⟨-m, hm.mono fun z hz => neg_le_neg hz⟩)
-      (fun y z => by linarith [hmid y z])
+    (hmid : ∀ y z, (f y + f z) / 2 ≤ f (midpoint ℝ y z))
+    (hbound : ∃ x : E, ∃ m : ℝ, ∀ᶠ z in 𝓝 x, m ≤ f z) : ConcaveOn ℝ univ f := by
+  have hneg : ConvexOn ℝ univ (fun z => -f z) := convexOn_of_midpoint convex_univ
+    ((continuous_of_midpoint_concave hbound hmid).neg.upperSemicontinuous.upperSemicontinuousOn
+      univ)
+    (fun y _ z _ => by linarith [hmid y z])
   exact neg_convexOn_iff.mp hneg
 
 end TauCeti
