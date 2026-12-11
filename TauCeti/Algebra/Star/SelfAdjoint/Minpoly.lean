@@ -13,6 +13,7 @@ import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.FieldTheory.Perfect
 import Mathlib.Tactic.ComputeDegree
 import TauCeti.Algebra.Polynomial.Star
+import TauCeti.Algebra.Star.Basic
 import TauCeti.FieldTheory.Minpoly.Dvd
 
 /-!
@@ -46,12 +47,6 @@ private theorem trace_mul_star_nonneg (hpos : ∀ x : E, x ≠ 0 → 0 < t (x * 
 
 namespace IsSelfAdjoint
 
-/-- For a positive functional, a self-adjoint element whose square vanishes is zero. -/
-private theorem eq_zero_of_mul_self_eq_zero (hpos : ∀ x : E, x ≠ 0 → 0 < t (x * star x))
-    {b : E} (hb : IsSelfAdjoint b) (h : b * b = 0) : b = 0 := by
-  by_contra hne
-  simpa [hb.star_eq, h] using hpos b hne
-
 variable [StarModule ℝ E]
 
 /-- For a positive functional, a self-adjoint element `c` and a real `d > 0`, the element
@@ -81,7 +76,8 @@ theorem squarefree_minpoly (hpos : ∀ x : E, x ≠ 0 → 0 < t (x * star x)) {a
   have hb : aeval a (g * h) * aeval a (g * h) = 0 := by
     rw [← map_mul, show g * h * (g * h) = minpoly ℝ a * h by rw [hm]; ring, map_mul,
       minpoly.aeval, zero_mul]
-  have hdvd := minpoly.dvd ℝ a (eq_zero_of_mul_self_eq_zero hpos (ha.aeval (g * h)) hb)
+  have := TauCeti.isProperStar_of_forall_pos_mul_star t.toAddMonoidHom hpos
+  have hdvd := minpoly.dvd ℝ a (star_mul_self_eq_zero.mp (by rwa [(ha.aeval (g * h)).star_eq]))
   have hgh : g * h ≠ 0 := by
     rintro hgh
     exact minpoly.ne_zero hai (by rw [hm, mul_assoc, hgh, mul_zero])
