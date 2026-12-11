@@ -29,8 +29,11 @@ vertical representation or strictness of either generator bicategory.
 * A. D. Fairbanks and M. Shulman, *Doubly weak double categories*, Applied Categorical
   Structures **34** (2026), article 26; Proposition 2.7.
 
-The proof uses the universal extension and the existing naturality of transfer
-between generator adjunctions and singleton-path adjunctions.
+Use `representedAdjunctionEquiv_comp` to rewrite the extension of an adjunction
+followed by postcomposition as the extension of the mapped adjunction. This rule
+simplifies before its arguments, so it also applies to composite represented functors.
+Use `representedAdjunctionEquiv_symm_comp` explicitly to recover an adjunction after
+postcomposition; leaving this direction out of simp preserves equivalence cancellation.
 -/
 
 public section
@@ -48,27 +51,36 @@ variable {O₁ : Type u₁} {H₁ : Quiver.{h₁} O₁} {D₁ : ImplicitTwoCateg
 /-- Extending a specified generator adjunction commutes with postcomposition by a
 representation-preserving implicit 2-functor. This is equality on the full functors,
 including the images of the generating unit and counit. -/
-@[simp]
+@[simp↓]
 theorem representedAdjunctionEquiv_comp (F : RepresentedImplicitTwoFunctor R₁ R₂)
     (d : Σ a b : R₁.GeneratorBicategory, Adj.Hom a b) :
     (representedAdjunctionEquiv R₁ d).comp F.toImplicitTwoFunctor =
       representedAdjunctionEquiv R₂
         ⟨F.generatorPseudofunctor.obj d.1, F.generatorPseudofunctor.obj d.2.1,
           Adj.Hom.mk (F.generatorPseudofunctor.mapAdjunction d.2.2.adj)⟩ := by
-  rw [representedAdjunctionEquiv_apply, representedAdjunctionEquiv_apply]
-  -- Singleton inclusion wraps generator arrows; use default transparency to match the
-  -- universal-extension composition theorem through these wrappers.
-  erw [implicitExtension_comp]
-  congr 1
-  exact eq_of_heq
-    ((F.toImplicitTwoFunctor.mapSingletonAdjunction_adj_heq
-      ⟨d.1.obj, d.2.1.obj, d.2.2.l, d.2.2.r,
-        R₁.singletonAdjunctionEquiv.symm d.2.2.adj⟩).trans
-      (F.mapAdjunction_singletonAdjunctionEquiv_symm_heq d.2.2.adj))
+  simp only [representedAdjunctionEquiv, Equiv.trans_apply, implicitAdjunctionEquiv_comp]
+  apply congrArg (implicitAdjunctionEquiv D₂)
+  refine HorizontalSingletonAdjunction.ext ?_ ?_ ?_ ?_ ?_
+  · simp only [ImplicitTwoFunctor.mapSingletonAdjunction_src,
+      HorizontalRepresentation.singletonAdjunctionBundleEquiv_apply_src,
+      F.preserves.generatorPseudofunctor_obj]
+  · simp only [ImplicitTwoFunctor.mapSingletonAdjunction_dst,
+      HorizontalRepresentation.singletonAdjunctionBundleEquiv_apply_dst,
+      F.preserves.generatorPseudofunctor_obj]
+  · simp only [ImplicitTwoFunctor.mapSingletonAdjunction_left,
+      HorizontalRepresentation.singletonAdjunctionBundleEquiv_apply_left,
+      F.preserves.generatorPseudofunctor_map]
+    rfl
+  · simp only [ImplicitTwoFunctor.mapSingletonAdjunction_right,
+      HorizontalRepresentation.singletonAdjunctionBundleEquiv_apply_right,
+      F.preserves.generatorPseudofunctor_map]
+    rfl
+  · exact (F.toImplicitTwoFunctor.mapSingletonAdjunction_adj_heq
+      (R₁.singletonAdjunctionBundleEquiv d)).trans
+        (F.mapAdjunction_singletonAdjunctionEquiv_symm_heq d.2.2.adj)
 
 /-- Recovering the specified generator adjunction from a walking-adjunction functor
 commutes with postcomposition. Equality includes the unit and counit data. -/
-@[simp]
 theorem representedAdjunctionEquiv_symm_comp (F : RepresentedImplicitTwoFunctor R₁ R₂)
     (K : ImplicitTwoFunctor implicitTwoCategory D₁) :
     (representedAdjunctionEquiv R₂).symm (K.comp F.toImplicitTwoFunctor) =
