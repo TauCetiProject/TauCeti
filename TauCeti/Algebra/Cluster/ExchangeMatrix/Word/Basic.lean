@@ -102,6 +102,49 @@ protected theorem _root_.Matrix.IsSkewSymmetrizer.matrixMutationWord {B : Matrix
   | nil => exact h
   | cons k _w ih => exact ih (h.matrixMutation k)
 
+section ClassEquiv
+
+variable {K₁ K₂ : Type*} [DecidableEq K₁] [DecidableEq K₂]
+
+/-- Simultaneous relabelling of a square integer matrix along an equivalence commutes with the raw
+word action, the word being relabelled along the same equivalence. -/
+theorem matrixMutationWord_refl_submatrix_equiv (e : K₁ ≃ K₂) (B : Matrix K₂ K₂ ℤ)
+    (w : List K₁) :
+    matrixMutationWord (Function.Embedding.refl K₁) (B.submatrix e e) w =
+      (matrixMutationWord (Function.Embedding.refl K₂) B (w.map e)).submatrix e e :=
+  matrixMutationWord_submatrix e.injective (fun _ ↦ rfl) B w
+
+/-- Two square integer matrix mutation classes agree up to simultaneous relabelling iff `B₁` equals
+a simultaneous relabelling of some mutation of `B₂`. -/
+theorem exists_equiv_range_matrixMutationWord_eq_iff (B₁ : Matrix K₁ K₁ ℤ) (B₂ : Matrix K₂ K₂ ℤ) :
+    (∃ e : K₁ ≃ K₂, Set.range (matrixMutationWord (Function.Embedding.refl K₁) B₁) =
+        (fun M : Matrix K₂ K₂ ℤ ↦ M.submatrix e e) ''
+          Set.range (matrixMutationWord (Function.Embedding.refl K₂) B₂)) ↔
+      ∃ (e : K₁ ≃ K₂) (w : List K₂),
+        B₁ = (matrixMutationWord (Function.Embedding.refl K₂) B₂ w).submatrix e e := by
+  constructor
+  · rintro ⟨e, he⟩
+    have hmem : B₁ ∈ (fun M : Matrix K₂ K₂ ℤ ↦ M.submatrix e e) ''
+        Set.range (matrixMutationWord (Function.Embedding.refl K₂) B₂) := by
+      rw [← he]
+      exact ⟨[], matrixMutationWord_nil _ _⟩
+    obtain ⟨_, ⟨w, rfl⟩, hB₁⟩ := hmem
+    exact ⟨e, w, hB₁.symm⟩
+  · rintro ⟨e, w, rfl⟩
+    refine ⟨e, ?_⟩
+    ext M
+    constructor
+    · rintro ⟨u, rfl⟩
+      refine ⟨matrixMutationWord (Function.Embedding.refl K₂) B₂ (w ++ u.map e), ⟨_, rfl⟩, ?_⟩
+      dsimp only
+      rw [matrixMutationWord_append, ← matrixMutationWord_refl_submatrix_equiv e]
+    · rintro ⟨_, ⟨v, rfl⟩, rfl⟩
+      refine ⟨(w.reverse ++ v).map e.symm, ?_⟩
+      rw [matrixMutationWord_refl_submatrix_equiv e]
+      simp [List.map_map, Function.comp_def]
+
+end ClassEquiv
+
 section fromBlocks
 
 variable {I₁ I₂ K₁ K₂ : Type*} [DecidableEq I₁] [DecidableEq I₂]

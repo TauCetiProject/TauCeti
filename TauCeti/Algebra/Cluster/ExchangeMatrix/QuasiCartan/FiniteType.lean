@@ -169,7 +169,7 @@ theorem posDef_symmetrization_cartanCompanion_of_isFiniteType [DecidableEq K]
   obtain ⟨d, hd, hpd⟩ := hft.exists_symmetrizer
   exact symmetrization_cartanCompanion_posDef_of_exists h hd hpd
 
-private theorem exists_posDef_isQuasiCartanCompanion_matrixMutationWord_aux [Finite K]
+private theorem exists_posDef_isQuasiCartanCompanion_matrixMutationWord_aux [Fintype K]
     [DecidableEq K] (w : List K) :
     ∀ {B : Matrix K K ℤ} (h : B.IsSkewSymmetrizer s) {A : Matrix K K ℤ},
       B.IsQuasiCartanCompanion s A →
@@ -177,11 +177,12 @@ private theorem exists_posDef_isQuasiCartanCompanion_matrixMutationWord_aux [Fin
       h.diagram.AllChordlessCyclesOriented →
       ∃ A', (matrixMutationWord (Function.Embedding.refl K) B w).IsQuasiCartanCompanion s A' ∧
         (Matrix.of fun i j ↦ (s i : ℚ) * (A' i j : ℚ)).PosDef ∧
-        (h.matrixMutationWord w).diagram.AllChordlessCyclesOriented := by
+        (h.matrixMutationWord w).diagram.AllChordlessCyclesOriented ∧
+        A'.det = A.det := by
   induction w with
   | nil =>
     intro B h A hA hpd hori
-    refine ⟨A, by simpa only [matrixMutationWord_nil] using hA, hpd, ?_⟩
+    refine ⟨A, by simpa only [matrixMutationWord_nil] using hA, hpd, ?_, rfl⟩
     rw [h.diagram_matrixMutationWord [], ExchangeDiagram.mutationWord_nil]
     exact hori
   | cons k w ih =>
@@ -193,8 +194,9 @@ private theorem exists_posDef_isQuasiCartanCompanion_matrixMutationWord_aux [Fin
     have hA' := hA.matrixMutation h hpd htri k
     have hpd' := hA.posDef_quasiCartanMutation h hpd k
     have hori' := h.allChordlessCyclesOriented_matrixMutation hA hpd hori k
-    obtain ⟨A', hA'_comp, hpd'', hori''⟩ := ih (h.matrixMutation k) hA' hpd' hori'
-    refine ⟨A', by simpa only [matrixMutationWord_cons] using hA'_comp, hpd'', ?_⟩
+    obtain ⟨A', hA'_comp, hpd'', hori'', hdet'⟩ := ih (h.matrixMutation k) hA' hpd' hori'
+    refine ⟨A', by simpa only [matrixMutationWord_cons] using hA'_comp, hpd'', ?_,
+      hdet'.trans (hA.det_quasiCartanMutation h k)⟩
     rw [h.diagram_matrixMutationWord (k :: w), ExchangeDiagram.mutationWord_cons,
       ← h.diagram_matrixMutation k, ← (h.matrixMutation k).diagram_matrixMutationWord w]
     exact hori''
@@ -207,11 +209,13 @@ theorem exists_posDef_isQuasiCartanCompanion_matrixMutationWord [DecidableEq K]
       (Matrix.of fun i j ↦ (s i : ℚ) * (A i j : ℚ)).PosDef ∧
       (h.matrixMutationWord w).diagram.AllChordlessCyclesOriented := by
   have := hft.finite
-  exact exists_posDef_isQuasiCartanCompanion_matrixMutationWord_aux w h
+  have := Fintype.ofFinite K
+  obtain ⟨A, hA, hpd, hori, -⟩ := exists_posDef_isQuasiCartanCompanion_matrixMutationWord_aux w h
     h.isQuasiCartanCompanion_cartanCompanion
     (h.posDef_symmetrization_cartanCompanion_of_isFiniteType hft)
     (ExchangeDiagram.AllChordlessCyclesOriented.of_isAcyclic
       (h.diagram_graph ▸ hft.isAcyclic_diagramGraph))
+  exact ⟨A, hA, hpd, hori⟩
 
 /-- A skew-symmetrizable integer matrix whose Cartan companion is of finite type has a 2-finite
 exchange diagram. -/
@@ -331,37 +335,6 @@ section AcyclicMutationDeterminant
 
 variable {K : Type*} [Fintype K] [DecidableEq K] {B : Matrix K K ℤ} {s : K → ℤ}
 
-private theorem exists_posDef_isQuasiCartanCompanion_det_eq_aux (w : List K) :
-    ∀ {B : Matrix K K ℤ} (h : B.IsSkewSymmetrizer s) {A : Matrix K K ℤ},
-      B.IsQuasiCartanCompanion s A →
-      (Matrix.of fun i j ↦ (s i : ℚ) * (A i j : ℚ)).PosDef →
-      h.diagram.AllChordlessCyclesOriented →
-      ∃ A', (matrixMutationWord (Function.Embedding.refl K) B w).IsQuasiCartanCompanion s A' ∧
-        (Matrix.of fun i j ↦ (s i : ℚ) * (A' i j : ℚ)).PosDef ∧
-        (h.matrixMutationWord w).diagram.AllChordlessCyclesOriented ∧
-        A'.det = A.det := by
-  induction w with
-  | nil =>
-    intro B h A hA hpd hori
-    refine ⟨A, by simpa only [matrixMutationWord_nil] using hA, hpd, ?_, rfl⟩
-    rw [h.diagram_matrixMutationWord [], ExchangeDiagram.mutationWord_nil]
-    exact hori
-  | cons k w ih =>
-    intro B h A hA hpd hori
-    have htri : ∀ {v : Fin 3 → K}, h.diagram.IsChordlessCycle v →
-        (∀ a : Fin 3, h.diagram.edge (v a) (v (a + 1))) ∨
-          (∀ a : Fin 3, h.diagram.edge (v (a + 1)) (v a)) :=
-      fun hv ↦ (ExchangeDiagram.allChordlessCyclesOriented_def _).mp hori hv
-    have hA' := hA.matrixMutation h hpd htri k
-    have hpd' := hA.posDef_quasiCartanMutation h hpd k
-    have hori' := h.allChordlessCyclesOriented_matrixMutation hA hpd hori k
-    obtain ⟨A', hA'_comp, hpd'', hori'', hdet'⟩ := ih (h.matrixMutation k) hA' hpd' hori'
-    refine ⟨A', by simpa only [matrixMutationWord_cons] using hA'_comp, hpd'', ?_,
-      hdet'.trans (hA.det_quasiCartanMutation h k)⟩
-    rw [h.diagram_matrixMutationWord (k :: w), ExchangeDiagram.mutationWord_cons,
-      ← h.diagram_matrixMutation k, ← (h.matrixMutation k).diagram_matrixMutationWord w]
-    exact hori''
-
 /-- If `B` has a finite-type Cartan companion and a mutation word `w` reaches a matrix whose
 Cartan companion has an acyclic diagram, then the mutated Cartan companion has the same determinant
 as `B.cartanCompanion`. -/
@@ -371,7 +344,7 @@ theorem det_cartanCompanion_matrixMutationWord_eq (h : B.IsSkewSymmetrizer s)
       (matrixMutationWord (Function.Embedding.refl K) B w).cartanCompanion).IsAcyclic) :
     (matrixMutationWord (Function.Embedding.refl K) B w).cartanCompanion.det =
       B.cartanCompanion.det := by
-  obtain ⟨A', hA', -, -, hdet'⟩ := exists_posDef_isQuasiCartanCompanion_det_eq_aux w h
+  obtain ⟨A', hA', -, -, hdet'⟩ := exists_posDef_isQuasiCartanCompanion_matrixMutationWord_aux w h
     h.isQuasiCartanCompanion_cartanCompanion
     (h.posDef_symmetrization_cartanCompanion_of_isFiniteType hft)
     (ExchangeDiagram.AllChordlessCyclesOriented.of_isAcyclic

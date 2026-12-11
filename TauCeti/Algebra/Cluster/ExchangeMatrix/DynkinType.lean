@@ -626,7 +626,9 @@ theorem dynkinTypeMultiset_matrixMutationWord (h : B.IsSkewSymmetrizer s)
           (filterComponentWord C u) =
         ((matrixMutationWord (Function.Embedding.refl K) B u).submatrix
           (fun x : (eC C).supp ↦ x.val) (fun x : (eC C).supp ↦ x.val)).submatrix eV eV := by
-    rw [← submatrix_matrixMutationWord_component h C u]; rfl
+    rw [← submatrix_matrixMutationWord_component h C u]
+    ext i j
+    simp [eV]
   have hft_u : ∃ w : List K, TauCeti.IsFiniteType
       (matrixMutationWord (Function.Embedding.refl K)
         (matrixMutationWord (Function.Embedding.refl K) B u) w).cartanCompanion := by
@@ -650,6 +652,12 @@ private def relabel_diagramGraph_iso (e : K₁ ≃ K₂) (B : Matrix K₂ K₂ �
     intro a b
     rw [cartanCompanion_submatrix _ e.injective, diagramGraph_submatrix e.injective,
       SimpleGraph.comap_adj]
+
+/-- The support equivalence induced by `relabel_diagramGraph_iso e B` acts on vertices by `e`. -/
+private theorem coe_isoEquivSupp_relabel_diagramGraph_iso (e : K₁ ≃ K₂) (B : Matrix K₂ K₂ ℤ)
+    (C : (diagramGraph (B.submatrix e e).cartanCompanion).ConnectedComponent) (x : C.supp) :
+    (SimpleGraph.ConnectedComponent.isoEquivSupp (relabel_diagramGraph_iso e B) C x : K₂) =
+      e x := rfl
 
 /-- Simultaneous relabelling preserves `dynkinTypeMultiset`. -/
 @[simp]
@@ -676,7 +684,9 @@ theorem dynkinTypeMultiset_submatrix (e : K₁ ≃ K₂) (h : B₂.IsSkewSymmetr
   have hB :
       (B₂.submatrix e e).submatrix (fun x : C.supp ↦ x.val) (fun x : C.supp ↦ x.val) =
         (B₂.submatrix (fun x : (eC C).supp ↦ x.val)
-          (fun x : (eC C).supp ↦ x.val)).submatrix eV eV := rfl
+          (fun x : (eC C).supp ↦ x.val)).submatrix eV eV := by
+    ext i j
+    simp [eV, coe_isoEquivSupp_relabel_diagramGraph_iso]
   have h1 := (h.submatrix Subtype.val).dynkinTypeOfConnected_submatrix eV
     (connected_diagramGraph_cartanCompanion_component (eC C))
     ((h.exists_isFiniteType_cartanCompanion_iff_forall_component.mp hft).2 (eC C))

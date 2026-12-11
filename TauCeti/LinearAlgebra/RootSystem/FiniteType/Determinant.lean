@@ -55,30 +55,39 @@ theorem isFiniteType_cartanMatrix (t : DynkinType) : IsFiniteType t.cartanMatrix
   | F4 => exact isFiniteType_cartanMatrix_F4
   | G2 => exact isFiniteType_cartanMatrix_G2
 
+/-- The Cartan matrix of type `Aₙ` has determinant `n + 1` for every rank `n`. -/
 theorem det_cartanMatrix_A (n : ℕ) : (A n).cartanMatrix.det = (n : ℤ) + 1 := by
   rw [cartanMatrix_A]; exact CartanMatrix.A_det n
 
+/-- The Cartan matrix of type `Bₙ` has determinant `2` for every rank `n ≥ 1`. -/
 theorem det_cartanMatrix_B {n : ℕ} (hn : 0 < n) : (B n).cartanMatrix.det = 2 := by
   rw [cartanMatrix_B]; exact CartanMatrix.B_det hn
 
+/-- The Cartan matrix of type `Cₙ` has determinant `2` for every rank `n ≥ 1`. -/
 theorem det_cartanMatrix_C {n : ℕ} (hn : 0 < n) : (C n).cartanMatrix.det = 2 := by
   rw [cartanMatrix_C]; exact CartanMatrix.C_det hn
 
+/-- The Cartan matrix of type `Dₙ` has determinant `4` for every rank `n ≥ 2`. -/
 theorem det_cartanMatrix_D {n : ℕ} (hn : 2 ≤ n) : (D n).cartanMatrix.det = 4 := by
   rw [cartanMatrix_D]; exact CartanMatrix.D_det hn
 
+/-- The Cartan matrix of type `E₆` has determinant `3`. -/
 theorem det_cartanMatrix_E6 : E6.cartanMatrix.det = 3 := by
   rw [cartanMatrix_E6]; exact CartanMatrix.E₆_det
 
+/-- The Cartan matrix of type `E₇` has determinant `2`. -/
 theorem det_cartanMatrix_E7 : E7.cartanMatrix.det = 2 := by
   rw [cartanMatrix_E7]; exact CartanMatrix.E₇_det
 
+/-- The Cartan matrix of type `E₈` has determinant `1`. -/
 theorem det_cartanMatrix_E8 : E8.cartanMatrix.det = 1 := by
   rw [cartanMatrix_E8]; exact CartanMatrix.E₈_det
 
+/-- The Cartan matrix of type `F₄` has determinant `1`. -/
 theorem det_cartanMatrix_F4 : F4.cartanMatrix.det = 1 := by
   rw [cartanMatrix_F4]; exact CartanMatrix.F₄_det
 
+/-- The Cartan matrix of type `G₂` has determinant `1`. -/
 theorem det_cartanMatrix_G2 : G2.cartanMatrix.det = 1 := by
   rw [cartanMatrix_G2]
   exact (Matrix.det_transpose CartanMatrix.G₂).trans CartanMatrix.G₂_det
