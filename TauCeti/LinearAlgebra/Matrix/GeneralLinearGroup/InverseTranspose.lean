@@ -47,6 +47,8 @@ part of the pinned type-`A` graph automorphism.
 * `TauCeti.inverseTranspose_transvectionUnit`: action on elementary transvections.
 * `TauCeti.mem_unitarySubgroup_GL_iff_inverseTranspose_eq`: over a commutative star ring, an
   invertible matrix is unitary exactly when its inverse transpose is its entrywise star.
+* `Matrix.GeneralLinearGroup.star_inverseTranspose_mul_transpose_mul_eq`: if `x* B x = D`,
+  `B K = 1` and `D D′ = 1`, then `y = (x⁻¹)ᵀ` satisfies `y* Kᵀ y = D′ᵀ`.
 * `Matrix.inverseTranspose_mem_unitaryGroupOf`: for `S * K = 1`, `g ∈ unitaryGroupOf S` implies
   `inverseTranspose g ∈ unitaryGroupOf Kᵀ`.
 
@@ -85,6 +87,19 @@ theorem coe_inverseTranspose (g : GL n A) :
     (inverseTranspose g : Matrix n n A) = ((g⁻¹ : GL n A) : Matrix n n A).transpose := by
   simp [inverseTranspose, MulEquiv.inv', Units.mapEquiv, Units.opEquiv,
     Matrix.transposeRingEquiv]
+
+/-- **Frame equations under inverse transpose.** If `x* B x = D` with `B K = 1` and `D D′ = 1`,
+then the inverse transpose `y = (x⁻¹)ᵀ` of `x` satisfies `y* Kᵀ y = D′ᵀ`. -/
+theorem star_inverseTranspose_mul_transpose_mul_eq [StarRing A] (x : GL n A)
+    {B K D D' : Matrix n n A} (hBK : B * K = 1) (hDD' : D * D' = 1)
+    (h : star (x : Matrix n n A) * B * x = D) :
+    star (inverseTranspose x : Matrix n n A) * Kᵀ * (inverseTranspose x : Matrix n n A) = D'ᵀ := by
+  have hX : D * ((x⁻¹ : GL n A) * K * star ((x⁻¹ : GL n A) : Matrix n n A)) = 1 := by
+    simp only [← h, Matrix.mul_assoc, Units.mul_inv_cancel_left, ← Matrix.mul_assoc B K, hBK,
+      Matrix.one_mul, ← star_mul, Units.inv_mul, star_one]
+  rw [← (left_inv_eq_right_inv (mul_eq_one_comm.mp hDD') hX).symm]
+  simp [Matrix.transpose_mul, Matrix.mul_assoc, star_eq_conjTranspose,
+    conjTranspose_transpose_eq_transpose_conjTranspose]
 
 /-- Inverse transpose is an involution. -/
 @[simp]
@@ -223,11 +238,9 @@ variable {R n : Type*} [CommSemiring R] [StarRing R] [Fintype n] [DecidableEq n]
 `unitaryGroupOf S` into `unitaryGroupOf Kᵀ`. -/
 theorem inverseTranspose_mem_unitaryGroupOf {S K : Matrix n n R} (hSK : S * K = 1)
     {g : GL n R} (hg : g ∈ unitaryGroupOf S) :
-    GeneralLinearGroup.inverseTranspose g ∈ unitaryGroupOf Kᵀ := by
-  have h := mem_unitaryGroupOf_iff.mp (star_inv_mem_unitaryGroupOf hSK hg)
-  rw [mem_unitaryGroupOf_iff]
-  simpa [GeneralLinearGroup.coe_inverseTranspose, Matrix.transpose_mul, Matrix.mul_assoc,
-    star_eq_conjTranspose, conjTranspose_transpose_eq_transpose_conjTranspose] using
-    congrArg Matrix.transpose h
+    GeneralLinearGroup.inverseTranspose g ∈ unitaryGroupOf Kᵀ :=
+  mem_unitaryGroupOf_iff.mpr
+    (GeneralLinearGroup.star_inverseTranspose_mul_transpose_mul_eq g hSK hSK
+      (mem_unitaryGroupOf_iff.mp hg))
 
 end Matrix

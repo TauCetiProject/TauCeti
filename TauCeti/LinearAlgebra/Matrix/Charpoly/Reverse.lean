@@ -461,6 +461,15 @@ namespace LinearMap
 variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M] [Module.Free R M]
   [Module.Finite R M]
 
+/-- If an endomorphism has nonzero determinant, its reversed characteristic polynomial has
+degree equal to the rank of the module. -/
+theorem natDegree_reverse_charpoly_of_det_ne_zero {f : Module.End R M} (hf : f.det ≠ 0) :
+    f.charpoly.reverse.natDegree = Module.finrank R M := by
+  have : Nontrivial R := ⟨⟨f.det, 0, hf⟩⟩
+  let b := Module.Free.chooseBasis R M
+  rw [← charpoly_toMatrix f b, Matrix.reverse_charpoly, Module.finrank_eq_card_chooseBasisIndex]
+  exact Matrix.natDegree_charpolyRev_of_det_ne_zero (by rwa [det_toMatrix])
+
 /-- The polynomial `det (1 - X f)` of the scalar endomorphism `f = c • id` of a finite free module
 is `(1 - c X) ^ rank`. -/
 theorem reverse_charpoly_smul_id (c : R) :

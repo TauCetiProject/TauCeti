@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.NumberTheory.Padics.Complex
 import Mathlib.Analysis.SpecialFunctions.Log.Base
+import TauCeti.Analysis.Normed.Ring.Ultra
 import TauCeti.NumberTheory.Padics.Basic
 
 /-!
@@ -34,6 +35,8 @@ finite set `S` of primes. Only this upper bound is defined.
 
 * `TauCeti.PrimePadicIso.mem_integers`, `TauCeti.PrimePadicIso.isUnit_iff_norm_iso_eq_one`:
   local integrality means `|ι z| ≤ 1`, and a local integer is a unit exactly when `|ι z| = 1`.
+* `TauCeti.PrimePadicIso.mem_integers_of_isIntegral`: algebraic integers are integral at every pair.
+* `TauCeti.PrimePadicIso.instValuationRingIntegers`: the local integers form a valuation ring.
 * `TauCeti.PrimePadicIso.norm_rpow_ratCast_eq_one`: a real power `N ^ e`, with `e ∈ ℚ` and `N`
   prime to `ℓ(ι)`, has `|ι(N ^ e)| = 1`.
 * `TauCeti.PrimePadicIso.HeightLe.mono`: the bound survives raising `c` and shrinking each
@@ -132,6 +135,13 @@ theorem mem_integers {ι : PrimePadicIso} {z : ℂ} : z ∈ ι.integers ↔ ‖�
     NNReal.coe_le_one]
   simp only [RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom]
 
+/-- An algebraic integer belongs to the valuation subring at every prime-adic embedding. -/
+theorem mem_integers_of_isIntegral (ι : PrimePadicIso) {z : ℂ} (hz : IsIntegral ℤ z) :
+    z ∈ ι.integers := by
+  rw [mem_integers]
+  exact IsUltrametricDist.norm_le_one_of_isIntegral (fun _ _ _ ↦ norm_pow _ _)
+    (hz.map ι.iso.toRingHom.toIntAlgHom)
+
 /-- Multiplication by `p ^ n` absorbs an excess `C ≤ n` in the exponent of a prime-adic
 norm bound. -/
 theorem norm_iso_natCast_pow_mul_le (ι : PrimePadicIso) {z : ℂ} {B C : ℝ} {n : ℕ}
@@ -164,6 +174,11 @@ theorem isUnit_iff_norm_iso_eq_one {ι : PrimePadicIso} {z : ι.integers} :
     NNReal.coe_eq_one]
   simp only [RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom,
     Algebra.algebraMap_ofSubsemiring_apply]
+
+/-- The complex numbers integral at a pair form a valuation ring: of two of them, one divides the
+other. -/
+instance instValuationRingIntegers (ι : PrimePadicIso) : ValuationRing ι.integers :=
+  inferInstanceAs (ValuationRing (Valued.v.comap ι.iso.toRingHom).integer)
 
 /-- A family `y = (y_ι)` of complex numbers indexed by the pairs has *height at most `c`* if there
 are `H ≠ 0`, `α ∈ ℝ` and `h_ℓ ≥ 0` for the primes `ℓ` with `|σ(H)| ≤ e^α` for every

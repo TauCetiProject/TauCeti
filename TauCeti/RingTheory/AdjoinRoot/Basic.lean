@@ -126,6 +126,11 @@ and adjoining a root of a nonzero polynomial preserves integrality over a base r
   polynomial quotient as an `R`-module and as an `R`-algebra is `AdjoinRoot f`; polynomial scalar
   multiplication becomes multiplication by its image. The two quotients agree definitionally, so
   these equivalences isolate that identification cleanly.
+* `Polynomial.powQuotEquiv f k`: the residues modulo `f ^ k` and modulo the ideal `(f) ^ k` agree,
+  `AdjoinRoot (f ^ k) ≃ₐ[R] R[X] ⧸ (f) ^ k`; `Polynomial.powQuotEquiv_algHomOfDvd`: for
+  `f ^ i ∣ g ^ j`, these isomorphisms turn the reduction `AdjoinRoot (g ^ j) → AdjoinRoot (f ^ i)`
+  into any map of residue rings that keeps the classes of polynomials, such as the reduction
+  `Ideal.Quotient.factor`.
 
 Stated over arbitrary commutative rings.
 The exception is `Irreducible.orderOf_eq_orderOf_root`, which is stated over a field.
@@ -802,6 +807,37 @@ theorem quotientSpanAlgEquivAdjoinRoot_symm_root (f : R[X]) :
     (quotientSpanAlgEquivAdjoinRoot f).symm (AdjoinRoot.root f) =
       Ideal.Quotient.mk (Ideal.span {f}) X := by
   rw [← AdjoinRoot.mk_X, quotientSpanAlgEquivAdjoinRoot_symm_mk]
+
+/-- The residues modulo `f ^ k` and modulo the ideal `(f) ^ k` agree:
+`AdjoinRoot (f ^ k) ≃ₐ[R] R[X] ⧸ (f) ^ k`, as `(f) ^ k = (f ^ k)`. -/
+noncomputable def powQuotEquiv (f : R[X]) (k : ℕ) :
+    AdjoinRoot (f ^ k) ≃ₐ[R] R[X] ⧸ Ideal.span {f} ^ k :=
+  (quotientSpanAlgEquivAdjoinRoot (f ^ k)).symm.trans
+    (Ideal.quotientEquivAlgOfEq R (Ideal.span_singleton_pow f k).symm)
+
+/-- `powQuotEquiv` keeps the class of a polynomial. -/
+@[simp]
+theorem powQuotEquiv_mk (f : R[X]) (k : ℕ) (p : R[X]) :
+    f.powQuotEquiv k (AdjoinRoot.mk (f ^ k) p) = Ideal.Quotient.mk _ p := by
+  rw [powQuotEquiv, AlgEquiv.trans_apply, quotientSpanAlgEquivAdjoinRoot_symm_mk,
+    Ideal.quotientEquivAlgOfEq_mk]
+
+/-- The inverse of `powQuotEquiv` keeps the class of a polynomial. -/
+@[simp]
+theorem powQuotEquiv_symm_mk (f : R[X]) (k : ℕ) (p : R[X]) :
+    (f.powQuotEquiv k).symm (Ideal.Quotient.mk _ p) = AdjoinRoot.mk (f ^ k) p := by
+  rw [AlgEquiv.symm_apply_eq, powQuotEquiv_mk]
+
+/-- `powQuotEquiv` turns reduction into the maps of residue rings that keep the classes of
+polynomials: for `f ^ i ∣ g ^ j`, the residue modulo `(f) ^ i` of the reduction of `x` modulo
+`f ^ i` is the image of the residue of `x` modulo `(g) ^ j` under any map `φ` that keeps the
+classes of polynomials, such as the reduction `Ideal.Quotient.factor`. -/
+theorem powQuotEquiv_algHomOfDvd {f g : R[X]} {i j : ℕ} (h : f ^ i ∣ g ^ j)
+    {φ : R[X] ⧸ Ideal.span {g} ^ j → R[X] ⧸ Ideal.span {f} ^ i}
+    (hφ : ∀ p, φ (Ideal.Quotient.mk _ p) = Ideal.Quotient.mk _ p) (x : AdjoinRoot (g ^ j)) :
+    f.powQuotEquiv i (AdjoinRoot.algHomOfDvd R (g ^ j) (f ^ i) h x) = φ (g.powQuotEquiv j x) := by
+  induction x using AdjoinRoot.induction_on with
+  | ih p => rw [AdjoinRoot.algHomOfDvd_mk, powQuotEquiv_mk, powQuotEquiv_mk, hφ]
 
 end Polynomial
 

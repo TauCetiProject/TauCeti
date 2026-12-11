@@ -510,12 +510,9 @@ theorem mem_range_schrodingerCombination
   apply hΨ.mem_of_indicator_scaledIntegralBox_sub_mem
   intro _ _
   refine ⟨Set.univ, Filter.univ_mem, fun t z ht _ ↦ ?_⟩
-  apply W.indicator_scaledIntegralBox_sub_mem_span_of_subset hc _ z
-  intro x hx
-  obtain ⟨v, hv, hpr⟩ := exists_projectPlaces_eq_smul_of_mem_scaledIntegralBox hx
-  refine (mem_integralBox_iff S x).2 fun i ↦ ?_
-  rw [hpr, Pi.smul_apply, smul_eq_mul]
-  exact mul_mem ht (hv i)
+  exact W.indicator_scaledIntegralBox_sub_mem_span_of_subset hc
+    (fun _ hx ↦ TauCeti.scaledIntegralBox_le_integralBox (fun v _ ↦ mem_integralAdeles.mp ht v) hx)
+    z
 
 /-- Every combination of Schrödinger translates of the box indicator is Schwartz–Bruhat
 above `S`. -/

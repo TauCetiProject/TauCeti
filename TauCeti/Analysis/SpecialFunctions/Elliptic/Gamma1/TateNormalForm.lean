@@ -22,7 +22,8 @@ with the point `1 / N` of exact order `N` has a Tate normal form
 form is elliptic and `(0, 0)` has exact order `N`
 (`TauCeti.PointedWeierstrassCurve.tateNormalFormExactOrder`), and that it induces a bijection from
 `Γ₁(N) \ ℍ` onto them (`TauCeti.gamma1QuotientEquivTateNormalForm`). The comparison with the
-complex points of the scheme `Y₁(N)` is in `TauCeti.Analysis.SpecialFunctions.Elliptic.Gamma1.YOne`.
+complex points of the scheme `Y₁(N)` is in
+`TauCeti.Analysis.SpecialFunctions.Elliptic.Gamma1.YOne.Basic`.
 
 * **The coefficients.** For a lattice `Λ` and `w ∈ ℂ`, write `x = ℘(w; Λ)`, `y = ℘'(w; Λ)` and
   `Q = Ψ₃(x) = 3 x⁴ - (3 / 2) g₂ x² - 3 g₃ x - g₂² / 16` for the value of the `3`-division

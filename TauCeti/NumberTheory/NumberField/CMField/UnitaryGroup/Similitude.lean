@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.FrameFor
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.PrincipalLevel
 
 import TauCeti.Data.Rat.EqOneOrNegOnePair
+import TauCeti.GroupTheory.Commensurable
 
 /-!
 # Unitary similitudes with rational multipliers over the finite adeles of a CM field
@@ -48,6 +49,12 @@ transpose of a matrix `g` over `𝔸_f`. The units `Ô_ℚ^×` map to `𝔸_f^×
 * `TauCeti.finiteAdelicUnitaryGroup_le_unitarySimilitudes`: `U(1_n)(𝔸_f) ⊆ GU`.
 * `TauCeti.mem_similitudePrincipalLevel_iff_forall`: the entrywise description of `K(𝔑)`;
   `TauCeti.similitudePrincipalLevel_mono`, `TauCeti.similitudePrincipalLevel_bot`.
+* `TauCeti.inverseTranspose_map_proj_mem_range_of_mem_similitudePrincipalLevel`: `K(𝔑)` is
+  integral at every finite place.
+* `TauCeti.similitudePrincipalLevel_le_unitarySimilitudesPlus`: `K(𝔑) ⊆ GU⁺`.
+* `TauCeti.unitarySimilitudes_le_commensurator_similitudePrincipalLevel`: `GU` commensurates
+  `K(𝔑)`; `TauCeti.commensurator_subgroupOf_similitudePrincipalLevel_eq_top`: `GU` commensurates
+  the trace of `K(𝔑)` on `GU`.
 * `TauCeti.principalUnitaryLevel_eq_subgroupOf`: the unitary principal level is the trace of
   `K(𝔑)` on `U(1_n)(𝔸_f)`.
 * `TauCeti.IsFrameFor.exists_pos_isFrameFor_mul`: frames under `GU`.
@@ -63,7 +70,8 @@ transpose of a matrix `g` over `𝔸_f`. The units `Ô_ℚ^×` map to `𝔸_f^×
   `New.Variety.levelGU`).
 * https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6`, file
   `src/Lib/Shimura/HeckeTower/HeckeData.lean` (the proof of `New.Variety.eventually_isNeat`, for
-  the frames for `1`); Apache 2.0, descended from https://github.com/lsernau/grh-lean.
+  the frames for `1`, and `New.Variety.mem_GUPlus_of_mem_levelGU`, for `K(𝔑) ⊆ GU⁺`); Apache 2.0,
+  descended from https://github.com/lsernau/grh-lean.
 -/
 
 public section
@@ -187,6 +195,12 @@ the intersection of `GU` with the principal congruence level `principalLevel E n
 def similitudePrincipalLevel (𝔑 : Ideal (𝓞 E)) : Subgroup (GL n 𝔸ᶠ[E]) :=
   unitarySimilitudes E n ⊓ principalLevel E n 𝔑
 
+variable (E n) in
+/-- The principal level `K(𝔑)` is, by definition, `GU ⊓ principalLevel E n 𝔑`. -/
+theorem similitudePrincipalLevel_def (𝔑 : Ideal (𝓞 E)) :
+    similitudePrincipalLevel E n 𝔑 = unitarySimilitudes E n ⊓ principalLevel E n 𝔑 :=
+  (rfl)
+
 theorem mem_similitudePrincipalLevel_iff {𝔑 : Ideal (𝓞 E)} {g : GL n 𝔸ᶠ[E]} :
     g ∈ similitudePrincipalLevel E n 𝔑 ↔
       g ∈ unitarySimilitudes E n ∧ g ∈ principalLevel E n 𝔑 :=
@@ -202,9 +216,31 @@ theorem mem_similitudePrincipalLevel_iff_forall {𝔑 : Ideal (𝓞 E)} {g : GL 
             integralAdeles (𝓞 E) E) ∈ completedIdeal E 𝔑 := by
   rw [mem_similitudePrincipalLevel_iff, mem_principalLevel_iff]
 
+/-- **`K(𝔑)` is integral at every finite place**: for `κ ∈ K(𝔑)` and a finite place `w` of `E`,
+the inverse transpose `(κ_wᵀ)⁻¹` of the component of `κ` at `w` lies in `GL_n(𝒪_w)`, the image of
+`GL_n(𝒪_w) → GL_n(E_w)`. -/
+theorem inverseTranspose_map_proj_mem_range_of_mem_similitudePrincipalLevel {𝔑 : Ideal (𝓞 E)}
+    {κ : GL n 𝔸ᶠ[E]} (hκ : κ ∈ similitudePrincipalLevel E n 𝔑) {w : HeightOneSpectrum (𝓞 E)} :
+    GeneralLinearGroup.inverseTranspose
+        (GeneralLinearGroup.map (FiniteAdeleRing.proj E w : 𝔸ᶠ[E] →+* w.adicCompletion E) κ) ∈
+      (GeneralLinearGroup.map (n := n)
+        (algebraMap (w.adicCompletionIntegers E) (w.adicCompletion E))).range := by
+  have hκ₀ : κ ∈ (FiniteAdeleRing.integralGL E n (R := 𝓞 E)).range := by
+    rw [← principalLevel_top]
+    exact principalLevel_mono E _ le_top (mem_similitudePrincipalLevel_iff.1 hκ).2
+  exact (GeneralLinearGroup.inverseTranspose_mem_range_map_subtype_iff
+    (w.adicCompletionIntegers E).toSubring).2 (mem_range_integralGL_iff_forall_place.1 hκ₀ w)
+
 theorem similitudePrincipalLevel_le (𝔑 : Ideal (𝓞 E)) :
     similitudePrincipalLevel E n 𝔑 ≤ unitarySimilitudes E n :=
   inf_le_left
+
+/-- The principal level lies in `GU⁺`: an element of `K(𝔑)` has integral inverse. -/
+theorem similitudePrincipalLevel_le_unitarySimilitudesPlus (𝔑 : Ideal (𝓞 E)) :
+    (similitudePrincipalLevel E n 𝔑).toSubmonoid ≤ unitarySimilitudesPlus E n := fun _ hg ↦
+  let ⟨hGU, _, hinv, _⟩ :=
+    mem_similitudePrincipalLevel_iff_forall.mp ((Subgroup.mem_toSubmonoid _ _).mp hg)
+  mem_unitarySimilitudesPlus_iff.mpr ⟨hGU, hinv⟩
 
 variable (E n) in
 /-- `K(𝔐) ≤ K(𝔑)` whenever `𝔐 ⊆ 𝔑`. -/
@@ -216,6 +252,30 @@ variable (E n) in
 @[simp]
 theorem similitudePrincipalLevel_bot : similitudePrincipalLevel E n ⊥ = ⊥ := by
   rw [similitudePrincipalLevel, principalLevel_bot, inf_bot_eq]
+
+open Subgroup.Commensurable in
+/-- **Unitary similitudes commensurate the principal level**: every `g ∈ GU` commensurates
+`K(𝔑)`. The whole of `GL_n(𝔸_f)` commensurates `principalLevel E n 𝔑`
+(`IsDedekindDomain.FiniteAdeleRing.commensurator_principalLevel_eq_top`), and an element of `GU`
+commensurates `GU` itself, hence the intersection. -/
+theorem unitarySimilitudes_le_commensurator_similitudePrincipalLevel (𝔑 : Ideal (𝓞 E)) :
+    unitarySimilitudes E n ≤ commensurator (similitudePrincipalLevel E n 𝔑) := by
+  rw [similitudePrincipalLevel_def]
+  refine (le_inf (Subgroup.le_commensurator _) ?_).trans
+    (Subgroup.commensurator_inf_commensurator_le_commensurator_inf _ _)
+  rw [commensurator_principalLevel_eq_top]
+  exact le_top
+
+open Subgroup.Commensurable in
+/-- **`GU` commensurates the principal level inside `GU`**: every element of `GU` commensurates the
+trace `K(𝔑) ∩ GU` of `K(𝔑)` on `GU`, as a subgroup of `GU`. -/
+@[simp]
+theorem commensurator_subgroupOf_similitudePrincipalLevel_eq_top (𝔑 : Ideal (𝓞 E)) :
+    commensurator ((similitudePrincipalLevel E n 𝔑).subgroupOf (unitarySimilitudes E n)) = ⊤ := by
+  rw [← comap_commensurator_map (unitarySimilitudes E n).subtype_injective,
+    Subgroup.subgroupOf_map_subtype, inf_of_le_left (similitudePrincipalLevel_le 𝔑), eq_top_iff]
+  exact fun g _ ↦ Subgroup.mem_comap.mpr
+    (unitarySimilitudes_le_commensurator_similitudePrincipalLevel 𝔑 g.property)
 
 variable (E n) in
 /-- The principal level `principalUnitaryLevel E n 𝔑` of the finite adelic unitary group is the

@@ -134,6 +134,9 @@ avoid a vertex this way, and its edge version counts copies that avoid an edge.
 
 A union of at most `a` sets indexed by a finset, each with at most `b` elements, has at most
 `a * b` elements (`Finset.set_encard_biUnion_le_mul`).
+
+For a list of pairwise disjoint finite sets, the `Set.ncard` of the union is the sum of the
+`Set.ncard`s of the sets (`List.set_ncard_biUnion`).
 -/
 
 public section
@@ -691,6 +694,24 @@ theorem sum_natCard_notMem_of_subset {α β : Type*} [Finite α] (s : Finset β)
         simp [Nat.card_eq_fintype_card, mul_comm]
 
 end Finset
+
+namespace List
+
+/-- The union of a list of pairwise disjoint finite sets has as many elements as the sum of their
+`Set.ncard`s. -/
+theorem set_ncard_biUnion {α : Type*} {l : List (Set α)} (hl : l.Pairwise _root_.Disjoint)
+    (hfin : ∀ s ∈ l, s.Finite) : (⋃ s ∈ l, s).ncard = (l.map Set.ncard).sum := by
+  induction l with
+  | nil => simp
+  | cons a l ih =>
+    rw [pairwise_cons] at hl
+    have hunion : ⋃ s ∈ a :: l, s = a ∪ ⋃ s ∈ l, s := by
+      simp only [mem_cons, Set.iUnion_iUnion_eq_or_left]
+    rw [hunion, Set.ncard_union_eq (Set.disjoint_iUnion₂_right.2 hl.1) (hfin a mem_cons_self)
+      (l.finite_toSet.biUnion fun s hs ↦ hfin s (mem_cons_of_mem a hs)),
+      ih hl.2 fun s hs ↦ hfin s (mem_cons_of_mem a hs), map_cons, sum_cons]
+
+end List
 
 /-- **Counting by fibres in `ℕ∞`.** For a map `f : α → β` to a finite type, the extended number of
 elements of `α` is the sum over `b : β` of the extended numbers of elements of the fibres

@@ -58,14 +58,21 @@ theorem map_universalYSeed_mutationWord (B : ExchangeMatrix (Function.Embedding.
       ({ coefficient := y, exchangeMatrix := B } : YSeed K P).mutationWord w := by
   rw [YSeed.map_mutationWord, map_universalYSeed]
 
-/-- Evaluating a universal Y-variable gives the corresponding coefficient in the specialized
-mutation pattern. -/
-@[simp]
-theorem eval_universalYSeed_mutationWord_coefficient
-    (B : ExchangeMatrix (Function.Embedding.refl K)) (y : K → P) (w : List K) (j : K) :
-    Qsf.eval y ((B.universalYSeed.mutationWord w).coefficient j) =
-      (({ coefficient := y, exchangeMatrix := B } : YSeed K P).mutationWord w).coefficient j := by
-  simpa only [YSeed.map_coefficient] using
-    congrArg (fun s : YSeed K P ↦ s.coefficient j) (B.map_universalYSeed_mutationWord y w)
-
 end TauCeti.ExchangeMatrix
+
+namespace TauCeti.YSeed
+
+variable {K P : Type*} [CoefficientSemifield P] [DecidableEq K]
+
+/-- Evaluating a universal Y-variable at a seed's initial coefficients gives the
+corresponding mutated coefficient. -/
+@[simp]
+theorem eval_universalYSeed_mutationWord_coefficient (s : YSeed K P) (w : List K) (j : K) :
+    Qsf.eval s.coefficient ((s.exchangeMatrix.universalYSeed.mutationWord w).coefficient j) =
+      (s.mutationWord w).coefficient j := by
+  cases s with
+  | mk y B =>
+    simpa only [YSeed.map_coefficient] using
+      congrArg (fun t : YSeed K P ↦ t.coefficient j) (B.map_universalYSeed_mutationWord y w)
+
+end TauCeti.YSeed

@@ -20,6 +20,12 @@ Every element is the factorial series of its normalized factorial digits, but un
 coefficient sequences are not unique: `(1 - q) P_0 - P_1 = 0`. Only for coefficients with
 `deg b_n ≤ n` are the coefficients the digits of the sum.
 
+Multiplication is computed on digits. Modulo `P_{n + 1}` a product of factorial series is the
+product of the truncations `∑_{m ≤ n} a_m P_m` and `∑_{m ≤ n} b_m P_m`, so its `n`th digit is the
+`n`th digit of that product of polynomials, the normalized digit product
+`TauCeti.factorialDigitMul`. Normalization carries only to higher digits, and the coefficients
+need not satisfy the degree bound.
+
 The standard example is Kontsevich's element `F = ∑_{n ≥ 0} P_n`, all of whose normalized
 factorial digits are one.
 
@@ -44,6 +50,8 @@ factorial digits are one.
 * `TauCeti.CycloCompletion.factorialDigit_factorialSeries`,
   `TauCeti.CycloCompletion.factorialSeries_factorialDigit`: a series with `deg a_n ≤ n` has digits
   `a_n`; every element is the series of its digits.
+* `TauCeti.CycloCompletion.factorialDigit_factorialSeries_mul_factorialSeries`: the digits of a
+  product of factorial series are the normalized digit product of their coefficients.
 * `TauCeti.CycloCompletion.factorialDigit_kontsevich`: every digit of `F` is one.
 
 ## References
@@ -124,9 +132,9 @@ theorem proj_factorialIndex_factorialSeries (b : ℕ → R[X]) (N : ℕ) :
       AdjoinRoot.mk _ (∑ n ∈ range N, b n * factorialPoly R n) := by
   obtain ⟨M, hM, hNM⟩ :=
     ((eventually_mk_sum_eq_proj_factorialSeries b _).and (eventually_ge_atTop N)).exists
-  rw [← hM, ← sum_range_add_sum_Ico _ hNM, map_add, add_eq_left, map_sum]
-  refine sum_eq_zero fun n hn ↦ AdjoinRoot.mk_eq_zero.mpr ?_
-  exact (factorialIndex_dvd_iff.mpr (factorialPoly_dvd_factorialPoly (mem_Ico.mp hn).1)).mul_left _
+  rw [← hM, ← sum_range_add_sum_Ico _ hNM, map_add, add_eq_left]
+  exact AdjoinRoot.mk_eq_zero.mpr
+    (factorialIndex_dvd_iff.mpr (factorialPoly_dvd_sum_Ico_mul_factorialPoly b N M))
 
 /-- An element of the full completion is the factorial series `∑_{n ≥ 0} b_n P_n` exactly when it
 agrees with `∑_{n < N} b_n P_n` modulo every `P_N`. -/
@@ -201,6 +209,17 @@ digits. -/
 theorem factorialSeries_factorialDigit (x : CycloCompletion R {n | 0 < n}) :
     factorialSeries x.factorialDigit = x :=
   (eq_factorialSeries_iff.mpr (proj_factorialIndex x)).symm
+
+/-- **Digits of a product of factorial series.** The digits of the product of the factorial
+series with coefficients `a` and `b` are the digit product of `a` and `b`, whether or not these
+satisfy the degree bound: modulo `P_{n + 1}` the product is that of the truncations
+`∑_{m ≤ n} a_m P_m` and `∑_{m ≤ n} b_m P_m`. -/
+theorem factorialDigit_factorialSeries_mul_factorialSeries (a b : ℕ → R[X]) (n : ℕ) :
+    (factorialSeries a * factorialSeries b).factorialDigit n = factorialDigitMul a b n := by
+  rw [factorialDigitMul_eq_of_lt a b n.lt_add_one]
+  exact factorialDigit_eq_of_proj_eq_mk (by
+    rw [map_mul, proj_factorialIndex_factorialSeries, proj_factorialIndex_factorialSeries,
+      map_mul]) n.lt_add_one
 
 section Kontsevich
 

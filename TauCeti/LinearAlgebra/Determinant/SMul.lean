@@ -141,9 +141,9 @@ theorem smulDet_eq_symm_apply_of_map_smul {V' : Type*} [AddCommGroup V'] [Module
     classical
     simp [LinearMap.coe_det, H, H']
 
-section BaseChange
+section BaseChangeToModuleEnd
 
-variable (C k E V : Type*) [CommRing C] [CommRing k] [Algebra C k] [CommRing E]
+variable (C k E V : Type*) [CommRing C] [CommRing k] [Algebra C k] [Semiring E]
   [AddCommGroup V] [Module E V] [Module C V] [SMulCommClass E C V]
 
 /-- `E` acts on `k ⊗_C V` through `V`: `c (x ⊗ v) = x ⊗ c v`. This is the action of `E` on `V`
@@ -155,6 +155,13 @@ noncomputable def baseChangeToModuleEnd : E →+* Module.End k (k ⊗[C] V) :=
 theorem baseChangeToModuleEnd_apply (c : E) :
     baseChangeToModuleEnd C k E V c = (DistribSMul.toLinearMap C V c).baseChange k :=
   (rfl)
+
+end BaseChangeToModuleEnd
+
+section BaseChange
+
+variable (C k E V : Type*) [CommRing C] [CommRing k] [Algebra C k] [CommRing E]
+  [AddCommGroup V] [Module E V] [Module C V] [SMulCommClass E C V]
 
 /-- The module structure of `k ⊗_C V` over `E` given by `TauCeti.baseChangeToModuleEnd`. -/
 noncomputable abbrev baseChangeModule : Module E (k ⊗[C] V) :=

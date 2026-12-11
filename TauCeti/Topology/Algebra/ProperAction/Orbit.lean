@@ -25,7 +25,9 @@ the **orbit map** `g ↦ g • x` is itself proper (`ProperSMul.isProperMap_smul
   `G ⧸ G_x` onto the orbit (`ProperSMul.isClosedEmbedding_ofQuotientStabilizer`);
 * the elements moving a small neighbourhood `W` of `x` to meet itself shrink into any
   neighbourhood of the stabilizer, and every such set is a neighbourhood of the stabilizer
-  (`ProperSMul.mem_nhdsSet_stabilizer_iff`). This uses that `(g, y) ↦ (g • y, y)` is closed.
+  (`ProperSMul.mem_nhdsSet_stabilizer_iff`). This uses that `(g, y) ↦ (g • y, y)` is closed. In
+  particular, they lie in `G_x * U` for any neighbourhood `U` of `1`
+  (`ProperSMul.exists_mem_nhds_subset_stabilizer_mul`).
 
 No separation axiom on `G` or `X` is needed. These are the topological ingredients of the facts
 that orbits of proper smooth actions are closed embedded submanifolds and that the stabilizers of
@@ -136,5 +138,17 @@ theorem mem_nhdsSet_stabilizer_iff {x : X} {V : Set G} :
       fun g hg ↦ hWV ⟨g • x, smul_mem_smul_set (mem_of_mem_nhds hW), interior_subset hg⟩⟩
     rw [mem_preimage, MulAction.mem_stabilizer_iff.mp hg]
     exact mem_interior_iff_mem_nhds.mpr hW
+
+/-- **Elements moving a small neighbourhood to meet itself lie near the stabilizer.** For a
+proper action and a neighbourhood `U` of `1`, every element moving some neighbourhood `W` of `x` to
+meet itself lies in `G_x * U`, as `G_x * U` is a neighbourhood of the stabilizer `G_x`. -/
+@[to_additive /-- **Elements moving a small neighbourhood to meet itself lie near the
+stabilizer.** For a proper additive action and a neighbourhood `U` of `0`, every element moving
+some neighbourhood `W` of `x` to meet itself lies in `G_x + U`. -/]
+theorem exists_mem_nhds_subset_stabilizer_mul [ContinuousConstSMul G G] {x : X} {U : Set G}
+    (hU : U ∈ 𝓝 1) :
+    ∃ W ∈ 𝓝 x, {g : G | (g • W ∩ W).Nonempty} ⊆ (MulAction.stabilizer G x : Set G) * U :=
+  mem_nhdsSet_stabilizer_iff.mp <| mem_nhdsSet_iff_forall.mpr fun _ hg ↦
+    mem_of_superset (smul_mem_nhds_self.mpr hU) (smul_set_subset_mul hg)
 
 end ProperSMul

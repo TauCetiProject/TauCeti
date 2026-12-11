@@ -26,6 +26,8 @@ field `algebraicClosure (⊥ : Subfield K) K` of `K`. For instance the `p`-adic 
   characteristic of `K` exactly when `O` contains the prime subfield of `K`.
 * `ValuationSubring.ringChar_residueField_eq_iff_algebraicClosure_subset`: equivalently, when `O`
   contains the constant field of `K`.
+* `ValuationSubring.valuation_natCast_eq_one_iff`: a natural number has valuation `1` at `O`
+  exactly when the residue characteristic does not divide it.
 * `ValuationSubring.ringChar_residueField_comap`: pulling a valuation subring back along a field
   isomorphism does not change the characteristic of its residue field.
 
@@ -44,6 +46,13 @@ namespace ValuationSubring
 
 variable {K : Type*} [Field K] (O : ValuationSubring K)
 
+/-- **Natural numbers prime to the residue characteristic.** A natural number `n` has valuation
+`1` at a valuation subring `O` exactly when the characteristic of the residue field of `O` does
+not divide `n`. -/
+theorem valuation_natCast_eq_one_iff {n : ℕ} :
+    O.valuation n = 1 ↔ ¬ ringChar (ResidueField O) ∣ n := by
+  rw [← isUnit_natCast_iff_not_dvd, O.valuation_eq_one_iff, ← map_natCast O.subtype, coe_subtype]
+
 /-- The residue field of a valuation subring `O` of `K` has the characteristic of `K` exactly
 when `O` contains the prime subfield of `K`. -/
 theorem ringChar_residueField_eq_iff_bot_subset :
@@ -52,9 +61,8 @@ theorem ringChar_residueField_eq_iff_bot_subset :
   · intro h x hx
     -- A natural number that is nonzero in `K` is a unit of `O`.
     have hnat : ∀ n : ℕ, (n : K) ≠ 0 → (n : K)⁻¹ ∈ O := fun n hn ↦ by
-      rw [ne_eq, ringChar.spec, ← h, ← isUnit_natCast_iff_not_dvd,
-        O.valuation_eq_one_iff] at hn
-      rw [← O.valuation_le_one_iff, map_inv₀, ← map_natCast O.subtype, coe_subtype, hn, inv_one]
+      rw [ne_eq, ringChar.spec, ← h, ← O.valuation_natCast_eq_one_iff] at hn
+      rw [← O.valuation_le_one_iff, map_inv₀, hn, inv_one]
     -- An element of the prime subfield is a quotient of two integers.
     rw [SetLike.mem_coe, ← Subfield.closure_empty, Subfield.mem_closure_iff,
       Subring.closure_empty] at hx

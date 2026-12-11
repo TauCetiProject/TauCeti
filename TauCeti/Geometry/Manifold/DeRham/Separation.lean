@@ -158,13 +158,9 @@ vanishes, then the complement of the image of `f` is not preconnected. -/
 theorem not_isPreconnected_compl_range (hH : Subsingleton (deRhamCohomology I M 1))
     [Nonempty N] (h : IsBicollar f b) (hclosed : IsClosed (range f)) :
     ¬IsPreconnected (range f)ᶜ := by
-  intro hconn
   obtain ⟨a⟩ := ‹Nonempty N›
-  have hm := h.apply_mem_compl_range a (neg_ne_zero.2 one_ne_zero)
-  refine disjoint_left.1
+  exact h.not_isPreconnected_compl_range_of_disjoint a
     (h.disjoint_connectedComponentIn_compl_range_of_subsingleton_deRhamCohomology hH hclosed a)
-    (hconn.subset_connectedComponentIn (h.apply_mem_compl_range a one_ne_zero) subset_rfl hm)
-    (mem_connectedComponentIn hm)
 
 /-- **Separation theorem for bicollared hypersurfaces.** Let `M` be a preconnected manifold with
 `H¹_dR(M) = 0`, and let `f : N → M` have closed image and a bicollar `b`, with `N` preconnected.

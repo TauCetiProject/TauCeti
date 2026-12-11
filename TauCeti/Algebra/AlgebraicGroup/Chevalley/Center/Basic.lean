@@ -88,10 +88,9 @@ theorem extendedElementarySubgroup_inf_centralizer_elementarySubgroup :
   let _ := t.isReduced_simplyConnectedRootDatum ht
   apply le_antisymm
   · rintro g ⟨hgE, hgC⟩
-    have hle : D.positivePoints K ≤ D.elementarySubgroup K :=
-      D.positivePoints_le_iff.mpr fun _ _ u => D.rootSubgroupPoints_mem_elementarySubgroup K _ u
     have hgN : g ∈ Subgroup.normalizer (D.positivePoints K : Set (D.points K)) :=
-      Subgroup.centralizer_le_normalizer _ (Subgroup.centralizer_le hle hgC)
+      Subgroup.centralizer_le_normalizer _
+        (Subgroup.centralizer_le (D.positivePoints_le_elementarySubgroup K) hgC)
     have hgB : g ∈ D.borelSubgroup K :=
       (D.extendedElementarySubgroup_inf_normalizer_positivePoints K).le ⟨hgE, hgN⟩
     let w₀ := longestElement (t.simplyConnectedRootDatum ht) (t.simplyConnectedBase ht)

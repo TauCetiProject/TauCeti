@@ -81,6 +81,10 @@ is `(1 - e)`.
   corner `eᵢ A eᵢ` is `eᵢ x`.
 * `CompleteOrthogonalIdempotents.val_center`: a complete orthogonal family of idempotents of the
   centre of an algebra is one of the algebra.
+* `IsIdempotentElem.isNoetherianRing_corner`: the corner of a left Noetherian semiring at any
+  idempotent is left Noetherian. The right Noetherian version
+  `IsIdempotentElem.isNoetherianRing_corner_mulOpposite` is in
+  `TauCeti.RingTheory.Idempotents.Corner.Opposite`.
 
 ## References
 
@@ -375,6 +379,41 @@ theorem compressAlgHom_surjective : Function.Surjective (he.compressAlgHom R hc)
   fun y ↦ ⟨y.val, he.compressAlgHom_val R hc y⟩
 
 end AlgHom
+
+/-- The corner of a left Noetherian semiring at any idempotent is left Noetherian. -/
+theorem isNoetherianRing_corner [IsNoetherianRing A] : IsNoetherianRing he.Corner := by
+  -- Extending left ideals to A reflects inclusion: compression recovers the original ideal.
+  let extend (L : Ideal he.Corner) : Ideal A := Ideal.span (Subtype.val '' (L : Set he.Corner))
+  have recover (L : Ideal he.Corner) (x : A) (hx : x ∈ extend L) :
+      ∀ a : A, he.compress (a * x) ∈ L := by
+    induction hx using Submodule.span_induction with
+    | mem x hx =>
+      obtain ⟨y, hy, rfl⟩ := hx
+      -- Restore the corner type after image elimination so its unital multiplication elaborates.
+      change he.Corner at y
+      intro a
+      have h : he.compress (a * y.val) = he.compress a * (y : he.Corner) := by
+        apply Subtype.ext
+        simp only [val_compress, Corner.val_mul]
+        simp only [mul_assoc, he.corner_val_mul, he.mul_corner_val]
+      rw [h]
+      exact L.mul_mem_left _ hy
+    | zero => intro a; simp
+    | add x y _ _ hx hy =>
+      intro a
+      simpa only [mul_add, compress_add] using L.add_mem (hx a) (hy a)
+    | smul r x _ hx =>
+      intro a
+      simpa only [smul_eq_mul, ← mul_assoc] using hx (a * r)
+  let f : Ideal he.Corner ↪o Ideal A := OrderEmbedding.ofMapLEIff extend (by
+    intro L M
+    constructor
+    · intro h y hy
+      have hmem : y.val ∈ extend M := h (Ideal.subset_span ⟨y, hy, rfl⟩)
+      simpa using recover M y.val hmem 1
+    · intro h
+      exact Ideal.span_mono (Set.image_mono h))
+  exact isNoetherian_iff.mpr f.dual.wellFoundedLT
 
 section RestrictCorner
 
@@ -689,6 +728,12 @@ theorem compressLinearMap_comp_cornerValLinearMap :
 finite-dimensional. -/
 instance isNoetherian_corner [IsNoetherian R A] : IsNoetherian R he.Corner :=
   isNoetherian_of_linearEquiv (he.cornerLinearEquivCornerSubmodule (R := R)).symm
+
+/-- **The corner of a module-finite algebra is module-finite**: `eAe` is the image of `A` under
+the surjective compression `x ↦ e * x * e`. -/
+instance finite_corner [Module.Finite R A] : Module.Finite R he.Corner :=
+  .of_surjective he.compressLinearMap fun b ↦
+    ⟨b.val, by rw [compressLinearMap_apply, compress_val]⟩
 
 end IsIdempotentElem
 

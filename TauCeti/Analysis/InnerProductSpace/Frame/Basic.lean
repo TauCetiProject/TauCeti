@@ -36,8 +36,9 @@ isometry and its synthesis map a contraction. A weighted decomposition `∑ᵢ c
 nonnegative weights, such as the contact-point decomposition of John's theorem, makes `√cᵢ • uᵢ` a
 Parseval frame, which gives the synthesis bound `‖∑ᵢ cᵢ bᵢ uᵢ‖ ≤ (∑ᵢ cᵢ ‖bᵢ‖²)^(1/2)`.
 
-The definitions and the algebraic identities need no finiteness of `E`; the comparisons with
-adjoints and eigenvalues assume `E` finite-dimensional.
+The definitions and the algebraic identities need no finiteness of `E`. The comparisons with
+adjoints need completeness (bounded-map forms) or finite dimension (linear-map forms), and those
+with eigenvalues assume `E` finite-dimensional.
 
 ## Main declarations
 
@@ -55,6 +56,8 @@ adjoints and eigenvalues assume `E` finite-dimensional.
   coefficient space.
 * `Matrix.toEuclideanLin_mul_conjTranspose_eq_frameOperator`: `A * Aᴴ` represents the frame
   operator of the columns of `A`.
+* `ContinuousLinearMap.frameOperator_comp`, `LinearMap.frameOperator_comp`: applying a map `G`
+  to the family transports its frame operator to `G S G†`.
 * `TauCeti.overlapOperator`: the overlap operator `a ↦ (⟪uᵢ, ∑ⱼ aⱼ vⱼ⟫)ᵢ` of two families,
   with matrix `(⟪uᵢ, vⱼ⟫)ᵢⱼ` (`TauCeti.overlapOperator_eq_toEuclideanLin`); swapping the families
   gives the adjoint (`TauCeti.adjoint_overlapOperator`), and it is `S_u† S_v`
@@ -272,6 +275,38 @@ theorem isPositive_gramOperator (v : ι → E) : (gramOperator 𝕜 v).IsPositiv
 /-- The Gram operator is symmetric. -/
 theorem isSymmetric_gramOperator (v : ι → E) : (gramOperator 𝕜 v).IsSymmetric :=
   (isPositive_gramOperator v).isSymmetric
+
+/-! ### Transport of frame operators along maps -/
+
+section Transport
+
+variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace 𝕜 F]
+
+/-- Applying a bounded map `G` between Hilbert spaces to the vectors of a family transports its
+frame operator to `G S G†`. The family need not be tight or span the source.
+
+This is the frame expansion in `New.Data.comparisonOp_eq_sum` in
+`grh/src/New/OneLift/LiftVolumeHeight.lean` of
+[lsernau/grh-lean](https://github.com/lsernau/grh-lean) at
+`72fead102f663d5c7a407964a13dc0cf9d977207`. -/
+theorem _root_.ContinuousLinearMap.frameOperator_comp [CompleteSpace E] [CompleteSpace F]
+    (G : E →L[𝕜] F) (v : ι → E) :
+    frameOperator 𝕜 (G ∘ v) =
+      G.toLinearMap ∘ₗ frameOperator 𝕜 v ∘ₗ (ContinuousLinearMap.adjoint G).toLinearMap := by
+  ext x
+  simp [frameOperator_apply, ContinuousLinearMap.adjoint_inner_right]
+
+/-- Applying a linear map `G` between finite-dimensional spaces to the vectors of a family
+transports its frame operator to `G S G†`. -/
+theorem _root_.LinearMap.frameOperator_comp [FiniteDimensional 𝕜 E] [FiniteDimensional 𝕜 F]
+    (G : E →ₗ[𝕜] F) (v : ι → E) :
+    frameOperator 𝕜 (G ∘ v) = G ∘ₗ frameOperator 𝕜 v ∘ₗ G.adjoint := by
+  have := FiniteDimensional.completeSpace 𝕜 E
+  have := FiniteDimensional.completeSpace 𝕜 F
+  rw [LinearMap.adjoint_eq_toCLM_adjoint]
+  simpa using G.toContinuousLinearMap.frameOperator_comp v
+
+end Transport
 
 /-! ### The overlap operator of two families -/
 

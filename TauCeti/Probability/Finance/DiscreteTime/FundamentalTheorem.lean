@@ -51,19 +51,19 @@ open MeasureTheory Finset
 
 namespace TauCeti.Finance
 
-variable {Ω ι : Type*} {mΩ : MeasurableSpace Ω} [Fintype ι] {P : Measure Ω}
-  {ℱ : Filtration ℕ mΩ} {X : ℕ → Ω → ι → ℝ} {T : ℕ}
+variable {Ω : Type*} {d : ℕ} {mΩ : MeasurableSpace Ω} {P : Measure Ω}
+  {ℱ : Filtration ℕ mΩ} {X : ℕ → Ω → Fin d → ℝ} {T : ℕ}
 
 /-- The restrictions to the points of positive `P`-mass of the terminal gains of adapted
 holdings, as a subspace of the functions on those points. -/
-private def chargedGains (P : Measure Ω) (ℱ : Filtration ℕ mΩ) (X : ℕ → Ω → ι → ℝ) (T : ℕ) :
+private def chargedGains (P : Measure Ω) (ℱ : Filtration ℕ mΩ) (X : ℕ → Ω → Fin d → ℝ) (T : ℕ) :
     Submodule ℝ ({ω // P {ω} ≠ 0} → ℝ) where
-  carrier := {v | ∃ H : ℕ → Ω → ι → ℝ, StronglyAdapted ℱ H ∧
+  carrier := {v | ∃ H : ℕ → Ω → Fin d → ℝ, StronglyAdapted ℱ H ∧
     v = fun c : {ω // P {ω} ≠ 0} ↦ gains X H T c}
   add_mem' := by
     rintro _ _ ⟨H₁, hH₁, rfl⟩ ⟨H₂, hH₂, rfl⟩
     exact ⟨H₁ + H₂, hH₁.add hH₂, by ext; simp [gains_add]⟩
-  zero_mem' := ⟨0, stronglyAdapted_zero _ ℱ, by ext; simp [gains_apply]⟩
+  zero_mem' := ⟨0, stronglyAdapted_zero _ ℱ, by ext; simp⟩
   smul_mem' := by
     rintro c _ ⟨H, hH, rfl⟩
     exact ⟨c • H, hH.smul c, by ext; simp [gains_smul]⟩
@@ -75,17 +75,17 @@ private theorem eq_zero_of_mem_chargedGains_of_nonneg [Finite Ω] (hNA : NoArbit
   obtain ⟨H, hH, rfl⟩ := hv
   by_contra hne
   obtain ⟨c, hc⟩ := Function.ne_iff.1 hne
-  refine noArbitrage_iff.1 hNA H hH (isArbitrage_iff.2
+  refine noArbitrage_def.1 hNA H hH (isArbitrage_iff.2
     ⟨Filter.EventuallyEq.rfl, ae_iff_of_countable.2 fun ω hω ↦ hv0 ⟨ω, hω⟩, ?_⟩)
   exact (pos_iff_ne_zero.2 c.property).trans_le
     (measure_mono (Set.singleton_subset_iff.2 ((hv0 c).lt_of_ne' hc)))
 
 /-- Gains of one unit of the asset `i` held over the period `(t, t + 1]` on an event `A`. -/
-private theorem gains_ite_indicator_single [DecidableEq ι] {t : ℕ} (ht : t < T) (A : Set Ω)
-    (i : ι) (ω : Ω) :
+private theorem gains_ite_indicator_single {t : ℕ} (ht : t < T) (A : Set Ω)
+    (i : Fin d) (ω : Ω) :
     gains X (fun k ↦ if k = t then A.indicator fun _ ↦ Pi.single i 1 else 0) T ω =
       A.indicator (fun ω ↦ X (t + 1) ω i - X t ω i) ω := by
-  rw [gains_apply, sum_eq_single_of_mem t (mem_range.2 ht) fun k _ hk ↦ by simp [hk]]
+  rw [gains_eq_sum_dotProduct, sum_eq_single_of_mem t (mem_range.2 ht) fun k _ hk ↦ by simp [hk]]
   by_cases hω : ω ∈ A <;> simp [hω, single_dotProduct]
 
 /-- Weights `q ≥ 0` on the points of positive mass that are orthogonal to all terminal gains
@@ -101,7 +101,7 @@ private theorem martingale_sum_dirac [Finite Ω] [Fintype {ω // P {ω} ≠ 0}]
     refine ⟨?_⟩
     simp [hQdef, ENNReal.sum_lt_top]
   -- Integrals under `Q` are weighted sums.
-  have hQint : ∀ g : Ω → ι → ℝ, StronglyMeasurable g → ∫ ω, g ω ∂Q = ∑ c, q c • g c := by
+  have hQint : ∀ g : Ω → Fin d → ℝ, StronglyMeasurable g → ∫ ω, g ω ∂Q = ∑ c, q c • g c := by
     intro g hg
     rw [hQdef, integral_finsetSum_measure (s := univ)
       (μ := fun c : {ω // P {ω} ≠ 0} ↦ ENNReal.ofReal (q c) • Measure.dirac (c : Ω)) fun c _ ↦
@@ -122,7 +122,7 @@ private theorem martingale_sum_dirac [Finite Ω] [Fintype {ω // P {ω} ≠ 0}]
   ext i
   -- Orthogonality to the gains of one unit of asset `i` held over `(t, t + 1]` on `A`.
   have hH : StronglyAdapted ℱ fun k ↦
-      if k = t then A.indicator fun _ ↦ (Pi.single i 1 : ι → ℝ) else 0 := fun k ↦ by
+      if k = t then A.indicator fun _ ↦ (Pi.single i 1 : Fin d → ℝ) else 0 := fun k ↦ by
     dsimp only
     split_ifs with hk
     · subst hk

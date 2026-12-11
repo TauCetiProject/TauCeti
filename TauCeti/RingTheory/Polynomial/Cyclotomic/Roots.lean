@@ -9,6 +9,8 @@ public import Mathlib.RingTheory.Polynomial.Cyclotomic.Roots
 
 import Mathlib.Algebra.CharP.Lemmas
 import Mathlib.RingTheory.Polynomial.Cyclotomic.Eval
+import Mathlib.RingTheory.Polynomial.Cyclotomic.Expand
+import TauCeti.RingTheory.Polynomial.Cyclotomic.Basic
 
 /-!
 # Roots of cyclotomic and related polynomials at primitive roots of unity
@@ -31,6 +33,11 @@ domain, the `n`-th roots of unity are `1` together with the roots of `∑ k ∈ 
   unity.
 * `Polynomial.isRoot_prod_cyclotomic_pow_iff`: a primitive `p ^ k`-th root of unity is a root of
   `∏_{j ∈ s} Φ_{p ^ j}` exactly when `k ∈ s`.
+* `Polynomial.natCast_eq_zero_of_isRoot_cyclotomic_mul`: if `ζ ^ d = 1` and `c ≠ 1`, a root `ζ` of
+  `Φ_{d * c}` makes `c` vanish.
+* `Polynomial.exists_isPrimitiveRoot_of_isRoot_cyclotomic`: in any commutative ring, a root of
+  `Φ_n` is a primitive `m`-th root of unity for a positive divisor `m` of `n` with `Φ_n` a power of
+  `Φ_m`.
 * `Polynomial.isUnit_sub_one_iff_of_isRoot_cyclotomic`: for a prime `p` and a root `z` of
   `Φ_{p ^ (k + 1)}` in any commutative ring, `z - 1` is a unit exactly when `p` is, since `z - 1`
   divides `p` and `p` divides `(z - 1) ^ p ^ (k + 1)`.
@@ -127,6 +134,72 @@ theorem isRoot_prod_cyclotomic_pow_iff {R : Type*} [CommRing R] [IsDomain R] (p 
   simp_rw [isRoot_prod, h]
   refine ⟨fun ⟨j, hj, hζj⟩ ↦ ?_, fun hk ↦ ⟨k, hk, hζ⟩⟩
   rwa [Nat.pow_right_injective hp₂ (hζ.unique hζj)]
+
+/-- If `ζ ^ d = 1` and `c ≠ 1`, a root `ζ` of `Φ_{d * c}` makes `c` vanish. -/
+theorem natCast_eq_zero_of_isRoot_cyclotomic_mul {R : Type*} [CommRing R] {d c : ℕ} {ζ : R}
+    (hζ : (cyclotomic (d * c) R).IsRoot ζ) (hc : c ≠ 1) (hζd : ζ ^ d = 1) : (c : R) = 0 := by
+  nontriviality R
+  rcases eq_or_ne c 0 with rfl | hc0
+  · exact Nat.cast_zero
+  have hd0 : d ≠ 0 := by
+    rintro rfl
+    simp at hζ
+  -- `Φ_{d * c}` divides `(X ^ (d * c) - 1) / (X ^ d - 1) = ∑ i < c, (X ^ d) ^ i`, which is `c`
+  -- at `ζ`.
+  obtain ⟨g, hg⟩ := X_pow_sub_one_mul_cyclotomic_dvd_X_pow_sub_one_of_dvd R
+    (Nat.mem_properDivisors.2 ⟨dvd_mul_right d c,
+      lt_mul_of_one_lt_right (Nat.pos_of_ne_zero hd0) (by omega)⟩)
+  have hgeom : (X ^ d - 1 : R[X]) * ∑ i ∈ Finset.range c, (X ^ d) ^ i = X ^ (d * c) - 1 := by
+    rw [mul_geom_sum, ← pow_mul]
+  -- Cancel the monic factor `X ^ d - 1` from `hgeom` and `hg`.
+  have h : ∑ i ∈ Finset.range c, (X ^ d : R[X]) ^ i = cyclotomic (d * c) R * g := by
+    refine sub_eq_zero.1 (((monic_X_pow_sub_C (1 : R) hd0).mul_right_eq_zero_iff).1 ?_)
+    rw [C_1, mul_sub, hgeom, hg, mul_assoc, sub_self]
+  simpa [eval_finsetSum, hζd, hζ.eq_zero] using congrArg (eval ζ) h
+
+/-- In any commutative ring, a root `ζ` of `Φ_n` is a primitive `m`-th root of unity for a positive
+divisor `m` of `n` such that `Φ_n` is a power of `Φ_m`. Mathlib's `Polynomial.isRoot_cyclotomic_iff`
+gives `m = n` in a domain in which `n` is nonzero. -/
+theorem exists_isPrimitiveRoot_of_isRoot_cyclotomic {R : Type*} [CommRing R] {n : ℕ} {ζ : R}
+    (hζ : (cyclotomic n R).IsRoot ζ) :
+    ∃ m, 0 < m ∧ m ∣ n ∧ IsPrimitiveRoot ζ m ∧ ∃ e ≠ 0, cyclotomic n R = cyclotomic m R ^ e := by
+  rcases subsingleton_or_nontrivial R with hR | hR
+  · exact ⟨1, one_pos, one_dvd n, Subsingleton.elim (1 : R) ζ ▸ .one, 1, one_ne_zero,
+      Subsingleton.elim _ _⟩
+  have hn : n ≠ 0 := by
+    rintro rfl
+    simp at hζ
+  have hζn : ζ ^ n = 1 := isRoot_of_unity_of_root_cyclotomic (Nat.mem_divisors_self n hn) hζ
+  obtain ⟨c, hc⟩ := orderOf_dvd_of_pow_eq_one hζn
+  refine ⟨_, Nat.pos_of_ne_zero fun h ↦ hn (by rw [hc, h, zero_mul]), ⟨c, hc⟩, .orderOf ζ, ?_⟩
+  rcases eq_or_ne c 1 with rfl | hc1
+  · exact ⟨1, one_ne_zero, by rw [hc, mul_one, pow_one]⟩
+  -- Every prime factor of `c` vanishes in `R`, so `c` is a power of the characteristic `p`.
+  have hc0 (q : ℕ) (hq : q.Prime) (hqc : q ∣ c) : (q : R) = 0 := by
+    obtain ⟨c', rfl⟩ := hqc
+    have hn' : orderOf ζ * c' * q = n := by
+      rw [hc]
+      ring
+    refine natCast_eq_zero_of_isRoot_cyclotomic_mul (d := orderOf ζ * c') ?_ hq.ne_one
+      (by rw [pow_mul, pow_orderOf_eq_one, one_pow])
+    rwa [hn']
+  have hp := Nat.minFac_prime hc1
+  have := Fact.mk hp
+  have : CharP R c.minFac := (CharP.charP_iff_prime_eq_zero hp).2 (hc0 _ hp c.minFac_dvd)
+  have hc0' : c ≠ 0 := by
+    rintro rfl
+    exact hn (by rw [hc, mul_zero])
+  obtain ⟨k, hk⟩ : ∃ k, c = c.minFac ^ k := ⟨_, Nat.eq_prime_pow_of_unique_prime_dvd hc0'
+    fun hq hqc ↦ ((Nat.prime_dvd_prime_iff_eq hp hq).1
+      ((CharP.cast_eq_zero_iff R _ _).1 (hc0 _ hq hqc))).symm⟩
+  have hk0 : 0 < k := Nat.pos_of_ne_zero fun h ↦ hc1 (by rw [hk, h, pow_zero])
+  rw [hc, hk]
+  by_cases hpm : c.minFac ∣ orderOf ζ
+  · exact ⟨_, pow_ne_zero _ hp.ne_zero, cyclotomic_mul_prime_pow_eq_pow_of_dvd R hpm k⟩
+  · refine ⟨c.minFac ^ k - c.minFac ^ (k - 1),
+      Nat.sub_ne_zero_of_lt (Nat.pow_lt_pow_right hp.one_lt (Nat.sub_lt hk0 one_pos)), ?_⟩
+    rw [mul_comm]
+    exact cyclotomic_mul_prime_pow_eq R hpm hk0
 
 section Prime
 

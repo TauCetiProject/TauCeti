@@ -137,14 +137,17 @@ lemma heckeGen_def (k : Fin n) : heckeGen n p k = diagElem (heckeGenDiag n p k) 
 theorem heckeGen_rev_zero [NeZero n] : heckeGen n p (Fin.rev 0) = diagElem (fun _ ↦ p) := by
   rw [heckeGen_def, heckeGenDiag_rev_zero]
 
+/-- The generator `heckeGen n p k` is the diagonal coset `T(p ^ heckeGenExponent n k)`. -/
+lemma heckeGen_eq_diagElem_primePowDiag (k : Fin n) :
+    heckeGen n p k = diagElem (primePowDiag n p (heckeGenExponent n k)) := by
+  rw [heckeGen_def, heckeGenDiag_eq_primePowDiag]
+
 include hp in
 omit hp in
 /-- Each generator lies in the `p`-local subsemiring `R_p`. -/
 lemma heckeGen_mem_pLocalSubring (k : Fin n) : heckeGen n p k ∈ pLocalSubring n p := by
-  have h_eq : heckeGen n p k = diagElem (primePowDiag n p (heckeGenExponent n k)) :=
-    congrArg diagElem (heckeGenDiag_eq_primePowDiag n p k)
-  rw [h_eq]
-  exact diagElem_primePowDiag_mem_pLocalSubring n p _ (heckeGenExponent_monotone n k)
+  rw [heckeGen_eq_diagElem_primePowDiag]
+  exact diagElem_primePowDiag_mem_pLocalSubring n p _
 
 end TGen
 

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.Cech.Exact
 public import TauCeti.Geometry.Manifold.Sheaf.Smooth.Cech
+public import TauCeti.Geometry.Manifold.Sheaf.Smooth.Circle
 public import TauCeti.Geometry.Manifold.Sheaf.Smooth.ConstantExponential
 public import TauCeti.Geometry.Manifold.SmoothGoodCover.ConstantSheaf
 public import Mathlib.Algebra.Homology.HomologySequenceLemmas
@@ -76,6 +77,15 @@ and an isomorphism `Hⁿ(C; C^∞(-, ℝ/pℤ)) ≅ Hⁿ⁺¹(C; ℤ_M)` for `n 
 (`TauCeti.SmoothGoodCover.isIso_δ_cechComplex_exponentialShortComplex`). This is the fixed-cover
 form of `TauCeti.smoothSheafAddCommGroup.exponentialδAddEquiv`.
 
+**Values in the circle.** Transported along the isomorphism
+`C^∞(-, ℝ/pℤ) ≅ C^∞(-, Circle)` induced by `[t] ↦ exp (2π i t / p)`
+(`TauCeti.smoothSheafAddCommGroup.exponentialShortComplexIsoCircle`), the same holds for the
+sequence `0 → ℤ_M → C^∞(-, ℝ) → C^∞(-, Circle) → 0`, whose third term carries the transition
+functions of principal circle bundles: it is short exact on the Čech complexes of `C`
+(`TauCeti.SmoothGoodCover.shortExact_cechComplex_circleExponentialShortComplex`), and its connecting
+map is an isomorphism `Hⁿ(C; C^∞(-, Circle)) ≅ Hⁿ⁺¹(C; ℤ_M)` for `n ≥ 1`
+(`TauCeti.SmoothGoodCover.isIso_δ_cechComplex_circleExponentialShortComplex`).
+
 ## Main results
 
 * `TauCeti.SmoothGoodCover.shortExact_cechComplex_exponentialShortComplex` and
@@ -86,6 +96,9 @@ form of `TauCeti.smoothSheafAddCommGroup.exponentialδAddEquiv`.
 * `TauCeti.SmoothGoodCover.epi_δ_cechComplex_exponentialShortComplex` and
   `TauCeti.SmoothGoodCover.isIso_δ_cechComplex_exponentialShortComplex`: `δ_sm` is onto in every
   degree and an isomorphism in positive degrees.
+* `TauCeti.SmoothGoodCover.shortExact_cechComplex_circleExponentialShortComplex` and
+  `TauCeti.SmoothGoodCover.isIso_δ_cechComplex_circleExponentialShortComplex`: the same for the
+  exponential sequence with values in `Circle`.
 
 ## References
 
@@ -144,6 +157,19 @@ theorem shortExact_cechComplex_constantAddCircleShortComplex :
       (Sheaf.constantAddCircleShortComplex_shortExact _ (Fact.out : 0 < p).ne') _
       (C.constantSheaf_map_hom_app_pi_surjective (QuotientAddGroup.mk'_surjective _) i)
 
+/-- **The circle-valued exponential sequence on the Čech complexes of a smooth good cover.** The
+sequence `0 → Č(C; ℤ_M) → Č(C; C^∞(-, ℝ)) → Č(C; C^∞(-, Circle)) → 0` of Čech complexes, with
+second map `f ↦ exp (2π i f / p)`, is short exact. -/
+theorem shortExact_cechComplex_circleExponentialShortComplex :
+    (((smoothSheafAddCommGroup.circleExponentialShortComplex IM M p).map
+      (sheafToPresheaf _ _)).map
+        (cechComplexFunctor (C := Opens (TopCat.of M)) C.openSet)).ShortExact :=
+  ShortComplex.shortExact_of_iso
+    ((cechComplexFunctor (C := Opens (TopCat.of M)) C.openSet).mapShortComplex.mapIso
+      ((sheafToPresheaf _ _).mapShortComplex.mapIso
+        (smoothSheafAddCommGroup.exponentialShortComplexIsoCircle IM M p)))
+    (C.shortExact_cechComplex_exponentialShortComplex p)
+
 /-- **The Čech connecting maps of the constant and smooth exponential sequences agree.** On the
 Čech cohomology of a smooth good cover `C`, in every degree `n`, the smooth exponential connecting
 map `δ_sm : Hⁿ(C; C^∞(-, ℝ/pℤ)) ⟶ Hⁿ⁺¹(C; ℤ_M)` after the map induced by the inclusion `j` of
@@ -191,6 +217,21 @@ theorem isIso_δ_cechComplex_exponentialShortComplex {n : ℕ} (hn : 0 < n) :
     IsIso ((C.shortExact_cechComplex_exponentialShortComplex p).δ n (n + 1) rfl) := by
   obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
   exact (C.shortExact_cechComplex_exponentialShortComplex p).isIso_δ _ _ _
+    (smoothSheafAddCommGroup.isZero_homology_cechComplex_succ IM ℝ C.openSet
+      C.isOpenCover m)
+    (smoothSheafAddCommGroup.isZero_homology_cechComplex_succ IM ℝ C.openSet
+      C.isOpenCover (m + 1))
+
+/-- **The connecting map of the circle-valued exponential sequence is an isomorphism in positive
+degrees on the Čech cohomology of a good cover.** On a Hausdorff, `σ`-compact finite-dimensional
+manifold, for every smooth good cover `C` and every `n ≥ 1`, the connecting map
+`Hⁿ(C; C^∞(-, Circle)) ⟶ Hⁿ⁺¹(C; ℤ_M)` of `0 → ℤ_M → C^∞(-, ℝ) → C^∞(-, Circle) → 0`, with
+second map `f ↦ exp (2π i f / p)`, is an isomorphism. For `n = 1` it identifies the classes of
+smooth circle-valued Čech `1`-cocycles on `C` with `H²(C; ℤ_M)`. -/
+theorem isIso_δ_cechComplex_circleExponentialShortComplex {n : ℕ} (hn : 0 < n) :
+    IsIso ((C.shortExact_cechComplex_circleExponentialShortComplex p).δ n (n + 1) rfl) := by
+  obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
+  exact (C.shortExact_cechComplex_circleExponentialShortComplex p).isIso_δ _ _ _
     (smoothSheafAddCommGroup.isZero_homology_cechComplex_succ IM ℝ C.openSet
       C.isOpenCover m)
     (smoothSheafAddCommGroup.isZero_homology_cechComplex_succ IM ℝ C.openSet

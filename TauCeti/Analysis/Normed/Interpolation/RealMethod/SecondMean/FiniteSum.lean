@@ -22,6 +22,10 @@ The main theorem is `TauCeti.CompatibleCouple.secondMean_sum_sumSingle_le`. It a
 finite domain of each coordinate second mean and allows infinite endpoint exponents. The
 construction uses `MeasureTheory.Lp.piLpEquiv` to interchange the finite sequence norm and
 the corresponding integral norm, and `PiLp.norm_toLp_mul_div_rpow` for the coordinate weights.
+The coordinate representations are dilations balancing the two weighted norms against a
+prescribed bound (`TauCeti.CompatibleCouple.exists_isMeanRepresentation_meanENorm_le_mul_div_rpow`),
+with the balancing ratios `p / p₀` and `p / p₁`
+(`TauCeti.one_sub_mul_toReal_div_add_mul_toReal_div_eq_one`).
 
 ## References
 
@@ -134,33 +138,6 @@ private theorem secondMean_piLp_le_of_meanENorm_le [CompleteSpace X₀] [Complet
                   (PiLp.norm_norm (WithLp.toLp p₁ (fun i => C.interSnd (u i t)))).symm
         _ = _ := congrArg norm (by ext i; simp [interSnd_apply])
 
-omit [Fact (1 ≤ p₀)] [Fact (1 ≤ p₁)] in
-private theorem exists_meanRepresentation_scaled {x : C.SumSpace} {c N r₀ r₁ : ℝ}
-    (hc : 0 < c) (hN : 0 < N) (hr : (1 - θ) * r₀ + θ * r₁ = 1)
-    (hx : C.secondMean θ p₀ p₁ x < ENNReal.ofReal c) :
-    ∃ u, C.IsMeanRepresentation u x ∧
-      C.meanENormFst θ p₀ u ≤ ENNReal.ofReal (N * (c / N) ^ r₀) ∧
-      C.meanENormSnd θ p₁ u ≤ ENNReal.ofReal (N * (c / N) ^ r₁) := by
-  rw [secondMean_def] at hx
-  obtain ⟨u, hu⟩ := iInf_lt_iff.mp hx
-  obtain ⟨hu, hmax⟩ := iInf_lt_iff.mp hu
-  let d := (c / N) ^ (r₀ - r₁)
-  have hd : 0 < d := Real.rpow_pos_of_pos (div_pos hc hN) _
-  have hpow (a r : ℝ) (har : (r₀ - r₁) * a + 1 = r) :
-      d ^ a * c = N * (c / N) ^ r := by
-    rw [← Real.rpow_mul (div_pos hc hN).le, ← har,
-      Real.rpow_add_one (div_pos hc hN).ne']
-    field_simp
-  have h₀ : d ^ θ * c = N * (c / N) ^ r₀ := hpow θ r₀ (by nlinarith [hr])
-  have h₁ : d ^ (θ - 1) * c = N * (c / N) ^ r₁ := hpow (θ - 1) r₁ (by nlinarith [hr])
-  refine ⟨_, hu.comp_mul_left hd, ?_, ?_⟩
-  · rw [meanENormFst_comp_mul_left _ hd, ← h₀, ENNReal.ofReal_mul (by positivity)]
-    gcongr
-    exact (le_max_left _ _).trans hmax.le
-  · rw [meanENormSnd_comp_mul_left _ hd, ← h₁, ENNReal.ofReal_mul (by positivity)]
-    gcongr
-    exact (le_max_right _ _).trans hmax.le
-
 private theorem secondMean_sum_sumSingle_le_of_lt [CompleteSpace X₀] [CompleteSpace X₁]
     [DecidableEq ι]
     (hθ : θ ∈ Ioo 0 1)
@@ -182,7 +159,8 @@ private theorem secondMean_sum_sumSingle_le_of_lt [CompleteSpace X₀] [Complete
       (h₁ : ‖WithLp.toLp p₁ (fun i => N * (c i / N) ^ r₁)‖ ≤ N) :
       (C.piLp ι p₀ p₁).secondMean θ p₀ p₁ (∑ i, C.sumSingle p₀ p₁ i (x i)) ≤
         ENNReal.ofReal N := by
-    choose u hu hu₀ hu₁ using fun i => exists_meanRepresentation_scaled (hc i) hN hr (hx i)
+    choose u hu hu₀ hu₁ using fun i =>
+      exists_isMeanRepresentation_meanENorm_le_mul_div_rpow (hc i) hN hr (hx i)
     exact (secondMean_piLp_le_of_meanENorm_le hu
       (fun i => mul_nonneg hN.le (Real.rpow_nonneg (div_pos (hc i) hN).le _))
       (fun i => mul_nonneg hN.le (Real.rpow_nonneg (div_pos (hc i) hN).le _)) hu₀ hu₁).trans
@@ -195,14 +173,10 @@ private theorem secondMean_sum_sumSingle_le_of_lt [CompleteSpace X₀] [Complete
       ext i
       rw [Real.rpow_one, mul_div_cancel₀ _ hN.ne']
     exact step (r₀ := 1) (r₁ := 1) (by ring) (by rw [he]) (by rw [he])
-  have hpr : p.toReal ≠ 0 := (ENNReal.toReal_pos (hn p) hpt).ne'
-  have hr := inv_toReal_eq_of_inv_eq (hn p₀) (hn p₁) ⟨hθ.1.le, hθ.2.le⟩ hp
-  refine step (r₀ := p.toReal / p₀.toReal) (r₁ := p.toReal / p₁.toReal) ?_
+  exact step (one_sub_mul_toReal_div_add_mul_toReal_div_eq_one (hn p₀) (hn p₁)
+      ⟨hθ.1.le, hθ.2.le⟩ hp hpt)
     (PiLp.norm_toLp_mul_div_rpow (hn p) hpt (hn p₀) (fun i => (hc i).le)).le
     (PiLp.norm_toLp_mul_div_rpow (hn p) hpt (hn p₁) (fun i => (hc i).le)).le
-  calc (1 - θ) * (p.toReal / p₀.toReal) + θ * (p.toReal / p₁.toReal)
-      = p.toReal * ((1 - θ) * p₀.toReal⁻¹ + θ * p₁.toReal⁻¹) := by ring
-    _ = 1 := by rw [← hr, mul_inv_cancel₀ hpr]
 
 /-- **The upper finite-sum inequality for the second mean.** If the coordinate second means
 are finite and `1/p = (1-θ)/p₀ + θ/p₁`, assembling the coordinates does not increase their

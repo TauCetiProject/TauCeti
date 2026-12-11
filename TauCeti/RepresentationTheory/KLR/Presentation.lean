@@ -312,6 +312,79 @@ theorem y_mul_psi (r : Fin (n - 1)) (i : Fin n → I) :
           if i ⟨r, by omega⟩ = i ⟨r + 1, by omega⟩ then 1 else 0) * e (P := P) i := by
   simpa using mkAlgHom_rel (Rel.y_mul_psi (P := P) r i)
 
+variable (P) in
+/-- The sum of the sequence idempotents whose colours at strands `r` and `r + 1` agree. -/
+def sameColorIdempotent (r : Fin (n - 1)) : QuiverHeckeAlgebra P n :=
+  ∑ i : Fin n → I, if i ⟨r, by omega⟩ = i ⟨r + 1, by omega⟩ then e i else 0
+
+/-- Unfolds the equal-colour idempotent to its defining sum. -/
+theorem sameColorIdempotent_def (r : Fin (n - 1)) :
+    sameColorIdempotent P r =
+      ∑ i : Fin n → I, if i ⟨r, by omega⟩ = i ⟨r + 1, by omega⟩ then e i else 0 := (rfl)
+
+/-- The equal-colour projector selects exactly the sequences with matching adjacent colours. -/
+@[simp]
+theorem sameColorIdempotent_mul_e (r : Fin (n - 1)) (i : Fin n → I) :
+    sameColorIdempotent P r * e i =
+      if i ⟨r, by omega⟩ = i ⟨r + 1, by omega⟩ then e i else 0 := by
+  rw [sameColorIdempotent_def, Finset.sum_mul]
+  rw [Finset.sum_eq_single i]
+  · split_ifs <;> simp
+  · intro j _ hji
+    simp [ite_mul, hji]
+  · simp
+
+/-- A sequence idempotent on the left is selected by the same adjacent-colour condition. -/
+@[simp]
+theorem e_mul_sameColorIdempotent (i : Fin n → I) (r : Fin (n - 1)) :
+    e i * sameColorIdempotent P r =
+      if i ⟨r, by omega⟩ = i ⟨r + 1, by omega⟩ then e i else 0 := by
+  rw [sameColorIdempotent_def, Finset.mul_sum]
+  rw [Finset.sum_eq_single i]
+  · split_ifs <;> simp
+  · intro j _ hji
+    simp [mul_ite, Ne.symm hji]
+  · simp
+
+/-- The equal-colour projector is idempotent. -/
+@[simp]
+theorem sameColorIdempotent_mul_self (r : Fin (n - 1)) :
+    sameColorIdempotent P r * sameColorIdempotent P r = sameColorIdempotent P r := by
+  apply eq_of_forall_mul_e_eq
+  intro i
+  by_cases h : i ⟨r, by omega⟩ = i ⟨r + 1, by omega⟩ <;> simp [mul_assoc, h]
+
+/-- Moving the right dot of a crossing to the left contributes the equal-colour idempotent. -/
+theorem y_succ_mul_psi (r : Fin (n - 1)) :
+    y (P := P) ⟨r + 1, by omega⟩ * psi r =
+      psi r * y ⟨r, by omega⟩ + sameColorIdempotent P r := by
+  calc y (P := P) ⟨r + 1, by omega⟩ * psi r
+      = ∑ i : Fin n → I, y (P := P) ⟨r + 1, by omega⟩ * psi r * e i := by
+        rw [← Finset.mul_sum, sum_e, mul_one]
+    _ = ∑ i : Fin n → I, (psi r * y ⟨r, by omega⟩ * e i +
+          if i ⟨r, by omega⟩ = i ⟨r + 1, by omega⟩ then e i else 0) := by
+        refine Finset.sum_congr rfl fun i _ => ?_
+        rw [y_mul_psi, add_mul]
+        split_ifs <;> simp
+    _ = psi r * y ⟨r, by omega⟩ + sameColorIdempotent P r := by
+        rw [Finset.sum_add_distrib, ← Finset.mul_sum, sum_e, mul_one, sameColorIdempotent_def]
+
+/-- Moving the left dot of a crossing to the right subtracts the equal-colour idempotent. -/
+theorem y_mul_psi_eq_sub (r : Fin (n - 1)) :
+    y (P := P) ⟨r, by omega⟩ * psi r =
+      psi r * y ⟨r + 1, by omega⟩ - sameColorIdempotent P r := by
+  refine eq_sub_of_add_eq ?_
+  calc y (P := P) ⟨r, by omega⟩ * psi r + sameColorIdempotent P r
+      = ∑ i : Fin n → I, (y (P := P) ⟨r, by omega⟩ * psi r * e i +
+          if i ⟨r, by omega⟩ = i ⟨r + 1, by omega⟩ then e i else 0) := by
+        rw [Finset.sum_add_distrib, ← Finset.mul_sum, sum_e, mul_one, sameColorIdempotent_def]
+    _ = ∑ i : Fin n → I, psi (P := P) r * y ⟨r + 1, by omega⟩ * e i := by
+        refine Finset.sum_congr rfl fun i _ => ?_
+        rw [psi_mul_y, add_mul]
+        split_ifs <;> simp
+    _ = psi r * y ⟨r + 1, by omega⟩ := by
+        rw [← Finset.mul_sum, sum_e, mul_one]
+
 /-- A crossing of two different colours moves the right dot to the left strand:
 `ψᵣ yᵣ₊₁ e(i) = yᵣ ψᵣ e(i)` when `iᵣ ≠ iᵣ₊₁`. -/
 theorem psi_mul_y_mul_e_of_ne (r : Fin (n - 1)) (i : Fin n → I)
@@ -356,6 +429,13 @@ theorem psi_braid {r s : Fin (n - 1)} (h : (r : ℕ) + 1 = s) (i : Fin n → I) 
   simpa [AlgHom.map_orderedProdEval_vec3, apply_ite]
     using mkAlgHom_rel (Rel.braid (P := P) h i)
 
+/-- An element of the quiver Hecke algebra is determined by its products with all sequence
+idempotents on the left. -/
+theorem eq_of_forall_e_mul_eq {z w : QuiverHeckeAlgebra P n} (h : ∀ l, e l * z = e l * w) :
+    z = w := by
+  rw [← one_mul z, ← one_mul w, ← sum_e (P := P), Finset.sum_mul, Finset.sum_mul]
+  exact Finset.sum_congr rfl fun l _ ↦ h l
+
 /-- A sequence idempotent moves to the right of a crossing with its adjacent colours
 exchanged. -/
 theorem e_mul_psi (j : Fin n → I) (r : Fin (n - 1)) :
@@ -365,6 +445,20 @@ theorem e_mul_psi (j : Fin n → I) (r : Fin (n - 1)) :
   congr 2
   ext t
   simp
+
+/-- A sequence idempotent moves to the right of a product of crossings, with its colours
+permuted by the corresponding product of adjacent transpositions. -/
+theorem e_mul_psi_prod (ω : List (Fin (n - 1))) (j : Fin n → I) :
+    e (P := P) j * (ω.map psi).prod =
+      (ω.map psi).prod *
+        e (j ∘ ⇑(ω.map fun r : Fin (n - 1) =>
+          Equiv.swap (⟨r, by omega⟩ : Fin n) ⟨r + 1, by omega⟩).prod) := by
+  induction ω generalizing j with
+  | nil => simp
+  | cons r ω ih =>
+    simp only [List.map_cons, List.prod_cons]
+    rw [← mul_assoc, e_mul_psi, mul_assoc, ih, ← mul_assoc, Equiv.Perm.coe_mul,
+      Function.comp_assoc]
 
 /-- A crossing of two strands of equal colour commutes with the sequence idempotent. -/
 theorem commute_psi_e_of_eq (r : Fin (n - 1)) {i : Fin n → I}
@@ -686,6 +780,36 @@ theorem adjoin_range_e_union_range_y_union_range_psi :
   rw [← hgen, Set.range_comp,
     Algebra.adjoin_image_eq_range _ (FreeAlgebra.adjoin_range_ι k _)]
   exact (AlgHom.range_eq_top _).mpr mkAlgHom_surjective
+
+/-- A representation commutes with an element as soon as its values on the generators do. -/
+theorem commute_map_of_commute {B : Type*} [Ring B] [Algebra k B]
+    (f : QuiverHeckeAlgebra P n →ₐ[k] B) {c : B} (he : ∀ i, Commute (f (e i)) c)
+    (hy : ∀ r, Commute (f (y r)) c) (hpsi : ∀ r, Commute (f (psi r)) c)
+    (z : QuiverHeckeAlgebra P n) : Commute (f z) c := by
+  have hz : f z ∈ Algebra.adjoin k (f '' (Set.range e ∪ Set.range y ∪ Set.range psi)) := by
+    rw [Algebra.adjoin_image, adjoin_range_e_union_range_y_union_range_psi]
+    exact ⟨z, trivial, rfl⟩
+  refine (Algebra.commute_of_mem_adjoin_of_forall_mem_commute hz ?_).symm
+  rintro _ ⟨_, (⟨i, rfl⟩ | ⟨r, rfl⟩) | ⟨r, rfl⟩, rfl⟩
+  exacts [(he i).symm, (hy r).symm, (hpsi r).symm]
+
+/-- A diagonal element whose weights are invariant under permuting the colour sequence is
+central, since it commutes with every sequence idempotent, dot and crossing. -/
+theorem isMulCentral_diagonal (g : (Fin n → I) → k)
+    (hg : ∀ (i : Fin n → I) (σ : Equiv.Perm (Fin n)), g (i ∘ σ) = g i) :
+    IsMulCentral (diagonal (P := P) g) := by
+  rw [← Set.mem_center_iff, Semigroup.mem_center_iff]
+  intro a
+  have ha : a ∈ Algebra.adjoin k (Set.range (e (P := P) (n := n)) ∪ Set.range y ∪
+      Set.range psi) := by
+    rw [adjoin_range_e_union_range_y_union_range_psi]
+    exact Algebra.mem_top
+  refine (Algebra.commute_of_mem_adjoin_of_forall_mem_commute ha ?_).symm.eq
+  rintro _ ((⟨i, rfl⟩ | ⟨r, rfl⟩) | ⟨r, rfl⟩)
+  · exact commute_diagonal_e g i
+  · exact commute_diagonal_y g r
+  · rw [commute_iff_eq, diagonal_mul_psi]
+    simp only [hg]
 
 end QuiverHeckeAlgebra
 
