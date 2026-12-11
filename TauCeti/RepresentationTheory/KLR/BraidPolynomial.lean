@@ -162,9 +162,7 @@ theorem IsHomogeneous.braidPolynomial {P : Parameters A k} (hP : P.IsHomogeneous
   by_cases hz : A.cartan i j = 0
   · rw [braidPolynomial_of_cartan_eq_zero P hij hz]
     exact isWeightedHomogeneous_zero _ _ _
-  have he : 0 < edgeDegree A i j := by
-    have := (edgeDegree_eq_zero_iff A hij).not.mpr hz
-    omega
+  have he := edgeDegree_pos A hij hz
   have hd := two_mul_symmetrizer_mul_edgeDegree A he
   have hQ := hP.Q i j
   rw [hd] at hQ
@@ -183,9 +181,7 @@ theorem braidPolynomial_homogeneousPart (i j : I) :
     simp only [braidPolynomial_self, map_zero]
   by_cases hz : A.cartan i j = 0
   · simp only [braidPolynomial_of_cartan_eq_zero _ hij hz, map_zero]
-  have he : 0 < edgeDegree A i j := by
-    have := (edgeDegree_eq_zero_iff A hij).not.mpr hz
-    omega
+  have he := edgeDegree_pos A hij hz
   have hd := two_mul_symmetrizer_mul_edgeDegree A he
   rw [braidPolynomial_def, braidPolynomial_def, Q_homogeneousPart, hd,
     firstDividedDifference_weightedHomogeneousComponent]

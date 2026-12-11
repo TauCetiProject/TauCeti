@@ -496,9 +496,7 @@ private theorem sym_braidPolynomial_mul_e (r : Fin (n - 1)) (hs : (r : ℕ) + 1 
   · rw [P.braidPolynomial_of_cartan_eq_zero hab hz,
       P.homogeneousPart.braidPolynomial_of_cartan_eq_zero hab hz, map_zero, map_zero, zero_mul,
       zero_mul, sym_zero]
-  have he : 1 ≤ edgeDegree A a b := by
-    have := (edgeDegree_eq_zero_iff A hab).not.mpr hz
-    omega
+  have he : 1 ≤ edgeDegree A a b := edgeDegree_pos A hab hz
   let σ : Fin 3 → Fin n := ![⟨r, by omega⟩, ⟨r + 1 + 1, by omega⟩, ⟨r + 1, by omega⟩]
   have hσ : ![gY (P := P) ⟨r, by omega⟩, gY ⟨r + 1 + 1, by omega⟩, gY ⟨r + 1, by omega⟩] =
       fun t => gY (σ t) :=
@@ -688,6 +686,7 @@ private theorem sym_mem_gradedPiece {d : ℤ} {a : QuiverHeckeAlgebra P n}
       (one_mem_degreeFiltration_one P n) d :=
   (laurentCoeffSubalgebra.mem_gradedPiece_iff _).mpr ⟨⟨a, ha⟩, (sym_of_mem ha).symm⟩
 
+variable (n) in
 /-- The comparison map bundled as a graded algebra homomorphism for the symbol grading
 of the associated graded algebra. -/
 def toDegreeAssociatedGradedHom :
@@ -708,13 +707,13 @@ def toDegreeAssociatedGradedHom :
 /-- The underlying algebra homomorphism of the bundled graded comparison. -/
 @[simp]
 theorem toDegreeAssociatedGradedHom_toAlgHom :
-    (toDegreeAssociatedGradedHom hP).toAlgHom = toDegreeAssociatedGraded n hP := by
+    (toDegreeAssociatedGradedHom n hP).toAlgHom = toDegreeAssociatedGraded n hP := by
   exact liftGraded_toAlgHom ..
 
 /-- The bundled graded comparison acts as the comparison map. -/
 @[simp]
 theorem toDegreeAssociatedGradedHom_apply (x : QuiverHeckeAlgebra P.homogeneousPart n) :
-    toDegreeAssociatedGradedHom (n := n) hP x = toDegreeAssociatedGraded n hP x := by
+    toDegreeAssociatedGradedHom n hP x = toDegreeAssociatedGraded n hP x := by
   rw [← toDegreeAssociatedGradedHom_toAlgHom hP, GradedAlgHom.coe_toAlgHom]
 
 /-- The comparison map is graded: it sends the degree `d` piece of the grading of the quiver
@@ -725,7 +724,7 @@ theorem toDegreeAssociatedGraded_mem_range_symbol {d : ℤ}
       LinearMap.range (symbol (degreeFiltration P n) (one_mem_degreeFiltration_one P n) d) := by
   rw [← toDegreeAssociatedGradedHom_apply hP]
   exact LinearMap.mem_range.mpr ((laurentCoeffSubalgebra.mem_gradedPiece_iff _).mp
-    (GradedFunLike.map_mem (toDegreeAssociatedGradedHom hP) ha))
+    (GradedFunLike.map_mem (toDegreeAssociatedGradedHom n hP) ha))
 
 end Comparison
 

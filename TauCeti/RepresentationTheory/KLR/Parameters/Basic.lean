@@ -55,6 +55,11 @@ theorem edgeDegree_eq_zero_iff (A : SymmetrizableDatum I) {i j : I} (h : i ≠ j
   have := natCast_edgeDegree A h
   omega
 
+/-- Distinct colours with a nonzero Cartan entry have positive edge degree. -/
+theorem edgeDegree_pos (A : SymmetrizableDatum I) {i j : I} (h : i ≠ j)
+    (hz : A.cartan i j ≠ 0) : 0 < edgeDegree A i j :=
+  Nat.pos_of_ne_zero ((edgeDegree_eq_zero_iff A h).not.mpr hz)
+
 /-- For a simply laced datum, the leading exponent of two connected colours is one. -/
 theorem edgeDegree_eq_one (A : SymmetrizableDatum I) (hA : A.cartan.IsSimplyLaced) {i j : I}
     (h : i ≠ j) (hz : A.cartan i j ≠ 0) : edgeDegree A i j = 1 := by

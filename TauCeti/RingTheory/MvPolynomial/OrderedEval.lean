@@ -12,7 +12,7 @@ public import Mathlib.RingTheory.MvPolynomial.WeightedHomogeneous
 public import TauCeti.RingTheory.MvPolynomial.Rescale
 public import Mathlib.Data.Finsupp.Weight
 public import TauCeti.Algebra.MvPolynomial.AevalOfCommute
-public import Mathlib.Algebra.MonoidAlgebra.Basic
+public import TauCeti.Algebra.MonoidAlgebra.List
 
 /-!
 # Ordered evaluation of polynomials in a noncommutative algebra
@@ -326,23 +326,11 @@ theorem orderedProdEval_single_of_isWeightedHomogeneous {M : Type*} [AddCommMono
     orderedProdEval (fun t ↦ AddMonoidAlgebra.single (w t) (b t)) q =
       AddMonoidAlgebra.single D (orderedProdEval b q) := by
   classical
-  have hprod {l : ℕ} (g : Fin l → M) (c : Fin l → B) :
-      (List.ofFn fun t ↦ AddMonoidAlgebra.single (g t) (c t)).prod =
-        AddMonoidAlgebra.single (∑ t, g t) (List.ofFn c).prod := by
-    have h := map_list_prod (AddMonoidAlgebra.singleHom (R := B) (M := M))
-      (List.ofFn fun t ↦ (c t, Multiplicative.ofAdd (g t)))
-    have hf := map_list_prod (MonoidHom.fst B (Multiplicative M))
-      (List.ofFn fun t ↦ (c t, Multiplicative.ofAdd (g t)))
-    have hs := map_list_prod (MonoidHom.snd B (Multiplicative M))
-      (List.ofFn fun t ↦ (c t, Multiplicative.ofAdd (g t)))
-    simp only [MonoidHom.coe_fst, MonoidHom.coe_snd, List.map_ofFn, Function.comp_def] at hf hs
-    simp only [AddMonoidAlgebra.singleHom_apply, List.map_ofFn, Function.comp_def] at h
-    rw [hf, hs] at h
-    simpa [toAdd_list_sum, List.map_ofFn, Function.comp_def, Fin.sum_ofFn] using h.symm
   rw [q.as_sum, map_sum, map_sum]
   refine (Finset.sum_congr rfl fun d hd ↦ ?_).trans
     (map_sum (AddMonoidAlgebra.singleAddHom D) _ _).symm
-  simp only [orderedProdEval_monomial, AddMonoidAlgebra.single_pow, hprod,
+  simp only [orderedProdEval_monomial, AddMonoidAlgebra.single_pow,
+    AddMonoidAlgebra.list_prod_ofFn_single,
     AddMonoidAlgebra.smul_single, AddMonoidAlgebra.singleAddHom_apply]
   congr 1
   rw [← hq (mem_support_iff.mp hd), Finsupp.weight_apply, Finsupp.sum_fintype _ _ (by simp)]

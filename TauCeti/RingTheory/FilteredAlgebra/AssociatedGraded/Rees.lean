@@ -71,6 +71,7 @@ from `TauCeti.RingTheory.GradedAlgebra.CoeffSubalgebra.Integer`.
 public section
 
 open MvPolynomial
+open scoped DirectSum
 
 namespace TauCeti
 
@@ -93,6 +94,24 @@ theorem mk_eq_zero_iff (x : laurentCoeffSubalgebra F) :
       ∀ p, (x : AddMonoidAlgebra B ℤ).coeff p ∈ F (p - 1) := by
   rw [Ideal.Quotient.eq_zero_iff_mem, mem_span_T_iff]
 
+/-- The additive monoid structure from the group structure, for the Rees-module direct sum. -/
+local instance (p : ℤ) : AddCommMonoid (GradedPiece F p) :=
+  (inferInstance : AddCommGroup (GradedPiece F p)).toAddCommMonoid
+
+/-- The algebra quotient is the existing Rees-module quotient, with scalars restricted. -/
+private noncomputable def toGradedModule :
+    AssociatedGraded F h1 ≃ₗ[R] ⨁ p, GradedPiece F p :=
+  (Submodule.Quotient.restrictScalarsEquiv R (Ideal.span {T F h1})).symm ≪≫ₗ
+    Submodule.Quotient.equiv _ _ (coeffEquiv F) (by
+      rw [Submodule.map_equiv_eq_comap_symm]
+      ext x
+      -- The ideal quotient uses algebra scalars; restrict them to compare with the module shift.
+      change (coeffEquiv F).symm x ∈ Ideal.span {T F h1} ↔
+        x ∈ LinearMap.range (ReesModule.shift (monotone h1))
+      rw [mem_span_T_iff, ReesModule.mem_range_shift_iff]
+      simp only [← coe_coeffEquiv, LinearEquiv.apply_symm_apply]) ≪≫ₗ
+    ReesModule.quotShiftEquiv (monotone h1)
+
 variable (F) in
 /-- The symbol in degree `p` of `b ∈ F p`: the class of `b zᵖ` in the associated graded
 algebra. -/
@@ -103,12 +122,20 @@ theorem symbol_apply (p : ℤ) (b : F p) :
     symbol F h1 p b = Ideal.Quotient.mk (Ideal.span {T F h1}) (single F p b) :=
   (rfl)
 
+private theorem toGradedModule_symbol (p : ℤ) (b : F p) :
+    toGradedModule h1 (symbol F h1 p b) =
+      DirectSum.of (GradedPiece F) p (Submodule.Quotient.mk b) := by
+  simp only [toGradedModule, symbol_apply, LinearEquiv.trans_apply,
+    ← Ideal.Quotient.mk_eq_mk, Submodule.Quotient.restrictScalarsEquiv_symm_mk,
+    Submodule.Quotient.equiv_apply, Submodule.mapQ_apply,
+    ReesModule.quotShiftEquiv_mk, LinearEquiv.coe_toLinearMap,
+    coeffEquiv_single, ReesModule.symbol_single]
+
 /-- The degree `p` symbol of `b` vanishes exactly when `b` lies in `F (p - 1)`. -/
 theorem symbol_eq_zero_iff {p : ℤ} (b : F p) : symbol F h1 p b = 0 ↔ (b : B) ∈ F (p - 1) := by
-  rw [symbol_apply, mk_eq_zero_iff, coe_single]
-  simpa only [Submodule.mem_comap, Finsupp.mem_submodule_iff, Finsupp.lsingle_apply,
-    AddMonoidAlgebra.coeff_single] using
-    SetLike.ext_iff.mp (Finsupp.comap_lsingle_submodule (fun q ↦ F (q - 1)) p) (b : B)
+  rw [← (toGradedModule h1).injective.eq_iff, map_zero, toGradedModule_symbol,
+    ← map_zero (DirectSum.of (GradedPiece F) p),
+    (DirectSum.of_injective (β := GradedPiece F) p).eq_iff, GradedPiece.mk_eq_zero_iff]
 
 /-- Two degree `p` symbols agree exactly when their representatives agree modulo
 `F (p - 1)`. -/
@@ -154,8 +181,7 @@ instance : SetLike.GradedMonoid (gradedPiece F h1) where
     exact ⟨⟨a * b, SetLike.mul_mem_graded a.property b.property⟩,
       (symbol_mul_symbol h1 a b).symm⟩
 
-/-- Distinct symbol degrees are independent: vanishing of a finite sum is detected
-coefficient by coefficient in the Rees representative. -/
+/-- Distinct symbol degrees are independent, via the direct sum of module graded pieces. -/
 theorem iSupIndep_gradedPiece : iSupIndep (gradedPiece F h1) := by
   classical
   rw [iSupIndep_iff_finsetSum_eq_zero_imp_eq_zero]
@@ -164,20 +190,16 @@ theorem iSupIndep_gradedPiece : iSupIndep (gradedPiece F h1) := by
   have hb (p : ℤ) (hp : p ∈ s) : symbol F h1 p (b p) = v p := by
     simp only [b, dite_eq_left hp]
     exact (hv p hp).choose_spec
-  have hz : Ideal.Quotient.mk (Ideal.span {T F h1}) (∑ p ∈ s, single F p (b p)) = 0 := by
-    rw [map_sum]
-    simpa only [symbol_apply] using (Finset.sum_congr rfl hb).trans hsum
-  have hc := (mk_eq_zero_iff h1 _).mp hz i
-  have he : ((∑ p ∈ s, single F p (b p) : laurentCoeffSubalgebra F) :
-      AddMonoidAlgebra B ℤ).coeff i = (b i : B) := by
-    rw [← Subalgebra.coe_val, map_sum]
-    simp only [Subalgebra.coe_val, coe_single, AddMonoidAlgebra.coeff_sum,
-      AddMonoidAlgebra.coeff_single]
-    simp only [Finsupp.coe_finsetSum, Finset.sum_apply, Finsupp.single_apply]
-    simp [hi]
-  rw [he] at hc
-  rw [← hb i hi, symbol_eq_zero_iff]
-  exact hc
+  have hsum' : (∑ p ∈ s, DirectSum.of (GradedPiece F) p
+      (Submodule.Quotient.mk (b p))) = 0 := by
+    simpa only [← Finset.sum_congr rfl hb, map_sum, toGradedModule_symbol, map_zero]
+      using congrArg (toGradedModule (F := F) h1) hsum
+  have hc := congrArg (fun x : ⨁ p, GradedPiece F p ↦ x i) hsum'
+  have hc' : (b i : B) ∈ F (i - 1) := by
+    simpa [DirectSum.of_apply, hi] using hc
+  apply (toGradedModule h1).injective
+  rw [← hb i hi, toGradedModule_symbol, map_zero,
+    (GradedPiece.mk_eq_zero_iff (b i)).mpr hc', map_zero]
 
 /-- The symbol ranges decompose the associated graded algebra as an internal direct sum. -/
 theorem isInternal_gradedPiece : DirectSum.IsInternal (gradedPiece F h1) :=
