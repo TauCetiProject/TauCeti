@@ -11,7 +11,7 @@ public import TauCeti.Analysis.Analytic.TaylorSeries
 public import TauCeti.RingTheory.PowerSeries.Log.Basic
 import TauCeti.Analysis.Calculus.LogDeriv.TaylorSeries
 import TauCeti.RingTheory.PowerSeries.Derivative
-import TauCeti.Analysis.Complex.AppellHumbert.LogDeriv
+import TauCeti.Analysis.Complex.AppellHumbert.Translation.LogDeriv
 import TauCeti.Analysis.Calculus.Deriv.Parity
 import TauCeti.Analysis.Calculus.LogDeriv
 
