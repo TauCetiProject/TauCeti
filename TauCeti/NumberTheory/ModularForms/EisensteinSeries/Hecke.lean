@@ -15,11 +15,11 @@ import TauCeti.NumberTheory.ModularForms.EisensteinSeries.Bernoulli
 
 Let `ψ` and `φ` be Dirichlet characters modulo `u` and `v`, with `φ` primitive and `u v ∣ N`.
 For a prime `p ∤ N`, the normalized Eisenstein series `E_k^{ψ,φ}` of weight `k ≥ 3` is an
-eigenvector of `T_p` with eigenvalue `ψ(p) + φ(p) p^{k-1}`. Its positive coefficients are the
-twisted divisor sums `σ_{k-1}^{ψ,φ}(n)`, which satisfy the coefficient recurrence of `T_p` with
-this eigenvalue (`DirichletCharacter.isHeckeEigensequence_twistedDivisorSum`). Its constant
-coefficient vanishes unless `u = 1`, in which case `ψ(p) = 1` and `T_p` multiplies it by
-`1 + φ(p) p^{k-1}`. When `ψ(-1) φ(-1) ≠ (-1)^k` the series is zero.
+eigenvector of `T_p` with eigenvalue `ψ(p) + φ(p) p^{k-1}`. When `ψ(-1) φ(-1) ≠ (-1)^k` the
+series is zero. When `ψ(-1) φ(-1) = (-1)^k`, its positive coefficients are the twisted divisor
+sums `σ_{k-1}^{ψ,φ}(n)`, which satisfy the coefficient recurrence of `T_p` with this eigenvalue
+(`DirichletCharacter.isHeckeEigensequence_twistedDivisorSum`), and its constant coefficient
+vanishes unless `u = 1`, in which case `ψ(p) = 1` and `T_p` multiplies it by `1 + φ(p) p^{k-1}`.
 
 ## Main results
 
