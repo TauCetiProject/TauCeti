@@ -697,12 +697,6 @@ theorem hasLaw_asymmetricLaplaceMeasure {Ω : Type*} [MeasurableSpace Ω] {P : M
     {X Y : Ω → ℝ} {l r : ℝ} (hindep : IndepFun X Y P)
     (hX : HasLaw X (expMeasure r) P) (hY : HasLaw Y (expMeasure l) P) (m : ℝ) :
     HasLaw (fun ω => m + X ω - Y ω) (asymmetricLaplaceMeasure m l r) P := by
-  have : IsFiniteMeasure (expMeasure r) := by
-    rcases le_or_gt r 0 with hr | hr
-    · rw [expMeasure_of_nonpos hr]
-      infer_instance
-    · have := isProbabilityMeasure_expMeasure hr
-      infer_instance
   have := hX.isFiniteMeasure
   have hXY : HasLaw (fun ω => (X ω, Y ω)) ((expMeasure r).prod (expMeasure l)) P :=
     (indepFun_iff_hasLaw_prodMk_prod hX hY).1 hindep

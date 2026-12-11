@@ -60,27 +60,6 @@ namespace TauCeti.Probability
 
 variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} {Z W : ℕ → Ω → ℝ} {δ R u : ℝ}
 
-/-- An adjustment coefficient of `Z - W`, for `Z` exponential of rate `δ` and independent of `W`,
-lies below `δ`. -/
-private theorem lt_of_mgf_sub_eq_one [IsProbabilityMeasure P] {Z W : Ω → ℝ}
-    (hZ : Measurable Z) (hW : Measurable W) (hZW : IndepFun Z W P)
-    (hlaw : HasLaw Z (expMeasure δ) P) (hmgf : mgf (fun ω ↦ Z ω - W ω) P R = 1) : R < δ := by
-  have hδ := pos_of_hasLaw_expMeasure hlaw
-  have hint : Integrable (fun ω ↦ exp (R * Z ω) * exp (-(R * W ω))) P := by
-    refine (integrable_of_integral_eq_one hmgf).congr (ae_of_all _ fun ω ↦ ?_)
-    simp only [← exp_add]
-    ring_nf
-  have hZint : Integrable (fun ω ↦ exp (R * Z ω)) P := by
-    refine (hZW.comp (measurable_exp.comp (measurable_const_mul R))
-      (measurable_exp.comp (measurable_const_mul R).neg)).integrable_left_of_integrable_op
-      (· * ·) 1 one_ne_zero (fun x y ↦ by simp) hint
-      (by fun_prop) (by fun_prop) fun h ↦ ?_
-    obtain ⟨ω, hω⟩ := h.exists
-    exact (exp_pos _).ne' hω
-  rw [← integrable_exp_mul_expMeasure_iff hδ, ← hlaw.map_eq,
-    integrable_map_measure (by fun_prop) hZ.aemeasurable]
-  exact hZint
-
 /-- Before the claim `Z n` arrives, the information in the earlier pairs and in `W n` is
 independent of `Z n`: the σ-algebra they generate is independent of `Z n` and makes them
 measurable. -/
@@ -93,12 +72,7 @@ private theorem exists_indep_comap_claim (hZ : ∀ i, Measurable (Z i))
   have := hind.isProbabilityMeasure
   have hpair (i : ℕ) : Measurable fun ω ↦ (Z i ω, W i ω) := (hZ i).prodMk (hW i)
   -- The coordinates of the `n`-th pair are independent, like those of the first pair.
-  have hZWn : IndepFun (Z n) (W n) P := by
-    have hZn : P.map (Z n) = P.map (Z 0) := ((hident n).comp (u := Prod.fst) measurable_fst).map_eq
-    have hWn : P.map (W n) = P.map (W 0) := ((hident n).comp (u := Prod.snd) measurable_snd).map_eq
-    rw [indepFun_iff_map_prod_eq_prod_map_map (hZ n).aemeasurable (hW n).aemeasurable,
-      (hident n).map_eq, hZn, hWn]
-    exact (indepFun_iff_map_prod_eq_prod_map_map (hZ 0).aemeasurable (hW 0).aemeasurable).1 hZW
+  have hZWn : IndepFun (Z n) (W n) P := indepFun_of_identDistrib_pair hZW (hident n).symm
   have h𝒜le : ⨆ i ∈ Iio n, MeasurableSpace.comap (fun ω ↦ (Z i ω, W i ω)) inferInstance ≤ mΩ :=
     iSup₂_le fun i _ ↦ (hpair i).comap_le
   -- The pairs before time `n` are independent of the `n`-th pair.
@@ -221,7 +195,7 @@ theorem ruinProb_eq_of_hasLaw_expMeasure (hZ : ∀ i, Measurable (Z i)) (hW : �
   have hidentY (i : ℕ) : IdentDistrib (Y i) (Y 0) P P :=
     (hident i).comp (u := fun p : ℝ × ℝ ↦ p.1 - p.2) (by fun_prop)
   have hδ := pos_of_hasLaw_expMeasure hlaw
-  have hRδ := lt_of_mgf_sub_eq_one (hZ 0) (hW 0) hZW hlaw hmgf
+  have hRδ := lt_of_mgf_sub_eq_one_of_hasLaw_expMeasure (hZ 0) (hW 0) hZW hlaw hmgf
   -- `Z 0` has no atoms, so `Y 0` is not almost surely zero.
   have hne : ¬ Y 0 =ᵐ[P] 0 := fun h ↦ IsProbabilityMeasure.ne_zero P <| ae_eq_bot.1 <|
     Filter.eventually_false_iff_eq_bot.1 <| (h.and (hZW.ae_ne_of_hasLaw hlaw (hW 0).aemeasurable)

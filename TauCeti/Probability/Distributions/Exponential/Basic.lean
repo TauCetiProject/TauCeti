@@ -19,6 +19,7 @@ import TauCeti.Probability.Moments.Basic
 import TauCeti.Probability.Distributions.Relations
 import Mathlib.MeasureTheory.Constructions.BorelSpace.Order
 import Mathlib.Order.ConditionallyCompleteLattice.Finset
+import Mathlib.Probability.Independence.Integration
 
 /-!
 # Elementary theory of the exponential distribution
@@ -77,6 +78,8 @@ the `a = 1` cases of the Gamma results in `TauCeti.Probability.Distributions.Gam
 * `hasLaw_min_expMeasure_of_indepFun` — minimum of independent exponentials;
 * `hasLaw_min_iid_expMeasure` — minimum of `d` i.i.d. exponentials of rate `r` is exponential of
   rate `d * r`.
+* `lt_of_mgf_sub_eq_one_of_hasLaw_expMeasure` — a root `R` of `mgf (Z - W) P R = 1`, for `Z`
+  exponential of rate `δ` and independent of `W`, lies below `δ`;
 * `nnrealExpMeasure`, `hasLaw_nnrealExpMeasure_iff` — the exponential measure transported to `ℝ≥0`
   and its law equivalence with `expMeasure`; `lintegral_coe_nnrealExpMeasure` — its mean `r⁻¹`.
 
@@ -566,6 +569,28 @@ theorem hasLaw_min_iid_expMeasure {Ω ι : Type*} {mΩ : MeasurableSpace Ω} [Fi
     congr 2
     ring
   · rw [ite_eq_right hx, ite_eq_right hx, sub_zero, one_pow, sub_self]
+
+/-- An adjustment coefficient of `Z - W`, for `Z` exponential of rate `δ` and independent of `W`,
+lies below `δ`. -/
+theorem lt_of_mgf_sub_eq_one_of_hasLaw_expMeasure {Ω : Type*} {mΩ : MeasurableSpace Ω}
+    {P : Measure Ω} [IsProbabilityMeasure P] {Z W : Ω → ℝ} {δ R : ℝ}
+    (hZ : Measurable Z) (hW : Measurable W) (hZW : IndepFun Z W P)
+    (hlaw : HasLaw Z (expMeasure δ) P) (hmgf : mgf (fun ω ↦ Z ω - W ω) P R = 1) : R < δ := by
+  have hδ := pos_of_hasLaw_expMeasure hlaw
+  have hint : Integrable (fun ω ↦ exp (R * Z ω) * exp (-(R * W ω))) P := by
+    refine (integrable_of_integral_eq_one hmgf).congr (ae_of_all _ fun ω ↦ ?_)
+    simp only [← exp_add]
+    ring_nf
+  have hZint : Integrable (fun ω ↦ exp (R * Z ω)) P := by
+    refine (hZW.comp (measurable_exp.comp (measurable_const_mul R))
+      (measurable_exp.comp (measurable_const_mul R).neg)).integrable_left_of_integrable_op
+      (· * ·) 1 one_ne_zero (fun x y ↦ by simp) hint
+      (by fun_prop) (by fun_prop) fun h ↦ ?_
+    obtain ⟨ω, hω⟩ := h.exists
+    exact (exp_pos _).ne' hω
+  rw [← integrable_exp_mul_expMeasure_iff hδ, ← hlaw.map_eq,
+    integrable_map_measure (by fun_prop) hZ.aemeasurable]
+  exact hZint
 
 /-- The exponential measure of rate `r` on `ℝ≥0`, obtained by transporting the usual exponential
 law on `ℝ` along `Real.toNNReal`.

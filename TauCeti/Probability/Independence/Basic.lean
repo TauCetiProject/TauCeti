@@ -301,9 +301,11 @@ theorem IndepFun.ae_ne_of_hasLaw {Ω α : Type*} {mΩ : MeasurableSpace Ω} [Mea
   have hpre (w : α) : Prod.mk w ⁻¹' {p : α × α | p.2 = p.1} = {w} := by
     ext
     simp
+  have hset : {ω | X ω = W ω} = (fun ω ↦ (W ω, X ω)) ⁻¹' {p | p.2 = p.1} := by
+    ext
+    simp
   simp only [ae_iff, ne_eq, not_not]
-  rw [show {ω | X ω = W ω} = (fun ω ↦ (W ω, X ω)) ⁻¹' {p | p.2 = p.1} from rfl,
-    ← Measure.map_apply_of_aemeasurable (hW.prodMk hX.aemeasurable) hD, hprod,
+  rw [hset, ← Measure.map_apply_of_aemeasurable (hW.prodMk hX.aemeasurable) hD, hprod,
     Measure.prod_apply hD, hX.map_eq]
   simp [hpre]
 
