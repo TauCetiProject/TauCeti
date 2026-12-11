@@ -18,6 +18,7 @@ which is the usual class-sum pairing at levels with trivial stabilizers.
 
 public section
 
+open MulOpposite
 open scoped InnerProductSpace
 
 namespace Representation
@@ -47,12 +48,20 @@ noncomputable def levelFormsEquivL2 (hc : ∀ q, DoubleCoset.mk Γ J (c q) = q) 
     ((ρ.levelFormsEquivL2 Γ c hc f).ofLp q : M) = (f : G → M) (c q) :=
   coe_levelFormsEquivPi_apply c hc f q
 
+/-- The form reconstructed from an `ℓ²` tuple `z` takes the value `ρ (op u) (z.ofLp q)`
+at `γ * c q * u` for `γ ∈ Γ` and `u ∈ J`. -/
+theorem levelFormsEquivL2_symm_apply (hc : ∀ q, DoubleCoset.mk Γ J (c q) = q)
+    (z : ρ.levelFormsL2 Γ c) (q : DoubleCoset.Quotient (Γ : Set G) J)
+    {γ : G} (hγ : γ ∈ Γ) (u : J) :
+    ((ρ.levelFormsEquivL2 Γ c hc).symm z : G → M) (γ * c q * u) = ρ (op u) (z.ofLp q) := by
+  simpa only [levelFormsEquivL2, LinearEquiv.symm_trans_apply, LinearEquiv.symm_symm,
+    WithLp.coe_linearEquiv] using levelFormsEquivPi_symm_apply c hc z.ofLp q hγ u
+
 /-- The form recovered from an `ℓ²` tuple takes the prescribed value at each representative. -/
 @[simp] theorem levelFormsEquivL2_symm_apply_rep (hc : ∀ q, DoubleCoset.mk Γ J (c q) = q)
     (z : ρ.levelFormsL2 Γ c) (q : DoubleCoset.Quotient (Γ : Set G) J) :
     ((ρ.levelFormsEquivL2 Γ c hc).symm z : G → M) (c q) = (z.ofLp q : M) := by
-  simpa only [LinearEquiv.apply_symm_apply] using
-    (coe_levelFormsEquivL2_apply ρ Γ c hc ((ρ.levelFormsEquivL2 Γ c hc).symm z) q).symm
+  simpa using ρ.levelFormsEquivL2_symm_apply Γ c hc z q Γ.one_mem 1
 
 /-- The inner product of evaluated forms is the unweighted sum over their classes. -/
 @[simp] theorem inner_levelFormsEquivL2 {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E]
