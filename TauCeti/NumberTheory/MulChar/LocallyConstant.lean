@@ -32,7 +32,7 @@ namespace MulChar
 is locally constant. This applies to tame characters, whose inverse on units is inflated from a
 character of a residue ring. -/
 theorem isLocallyConstant_of_comp_eq_inv {R S F C : Type*} [CommMonoid R] [TopologicalSpace R]
-    [CommMonoid S] [FunLike F R S] [MonoidHomClass F R S] [CommGroupWithZero C]
+    [CommMonoid S] [FunLike F R S] [CommGroupWithZero C]
     (χ : MulChar R C) {π : F} [IsLocalHom π] (hπ : IsLocallyConstant π) (η : MulChar S C)
     (hχ : ∀ x, IsUnit x → η (π x) = χ⁻¹ x) : IsLocallyConstant χ := by
   have h (x : R) : χ x = (η (π x))⁻¹ := by
