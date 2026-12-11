@@ -30,12 +30,13 @@ filtration. At `-∞` the backward limit is split at the height: `g → 1_{‖u�
 * the third part has small variation: `∑_{j ≤ n} ‖hⱼ - hⱼ₋₁‖₁ ≤ 4‖fₙ‖₁`.
 
 A step at which `f` does not move almost everywhere is a step at which none of the three parts
-moves. This is the two-sided form of `MeasureTheory.Martingale.exists_gundy_decomposition`, whose
-martingales start at time `0`; here the whole past contributes to each part.
+moves. The form for martingales indexed by `ℕ`,
+`MeasureTheory.Martingale.exists_gundy_decomposition`, is derived from this one in
+`TauCeti.Probability.Martingale.Gundy`.
 
 ## Implementation notes
 
-The construction is that of the one-sided decomposition, run over the whole past. Let
+This is Gundy's construction, run over the whole past. Let
 `Jₖ = 1_{Cₖ₊₁} (fₖ₊₁ - fₖ)` be the jump of `f` at its first crossing of the height, where `Cₖ` is
 the event that `‖f‖` reaches `a` for the first time at `k`; at most one `Cₖ` contains a given
 point. The compensator `Aₙ = ∑_{k < n} ‖E[Jₖ | ℱₖ]‖` is a series over the past, valued in
@@ -69,6 +70,13 @@ maximum and gives the bound on the bad part.
   2016, Theorem 3.4.1.
 * M. Kemppainen, *On the Rademacher maximal function*, Studia Math. 203 (2011), 1–31,
   Theorem 6.2.
+
+## Provenance
+
+The construction and its supporting declarations elsewhere (the first-crossing events, the
+σ-finite weak maximal inequality and the transform by predictable events) adapt, to the whole
+past, the formalization by jmamvanneerven in Tau Ceti pull request 56237,
+<https://github.com/TauCetiProject/TauCeti/pull/56237>, branch head `d4c1d7c`.
 -/
 
 public section
@@ -93,6 +101,15 @@ private theorem pastSum_succ {M : Type*} [AddCommMonoid M] [TopologicalSpace M] 
   rw [pastSum, tsum_eq_zero_add' (by simpa only [h] using hx)]
   simp only [h]
   simp only [Nat.cast_zero, sub_zero, add_sub_cancel_right, pastSum, add_comm]
+
+/-- The sum over the past of `n` is a tail of the sum over the past of any later `n'`. -/
+private theorem pastSum_eq_tsum_add {M : Type*} [AddCommMonoid M] [TopologicalSpace M]
+    {x : ℤ → M} {n n' : ℤ} (h : n ≤ n') :
+    pastSum x n = ∑' i : ℕ, x (n' - 1 - ((i + (n' - n).toNat : ℕ) : ℤ)) := by
+  refine tsum_congr fun i ↦ congrArg x ?_
+  push_cast
+  rw [Int.toNat_of_nonneg (by omega)]
+  ring
 
 variable {Ω E : Type*} {m : MeasurableSpace Ω} {μ : Measure Ω} {ℱ : Filtration ℤ m}
   [NormedAddCommGroup E] {f : ℤ → Ω → E} {a : ℝ≥0} {n k : ℤ} {ω : Ω}
@@ -125,6 +142,12 @@ private theorem stronglyMeasurable_backLim [CompleteSpace E] (hf : StronglyAdapt
   -- The measurable space is the level `ℱ n`, not the ambient instance, so it is passed explicitly.
   exact @StronglyMeasurable.limUnder ℤ Ω E (ℱ n) _ _ atBot _ _ _ _
     fun k ↦ (hf (min k n)).mono (ℱ.mono (min_le_right k n))
+
+/-- Unless `f` reaches the height at time `k + 1`, there is no crossing jump at `k`. -/
+private theorem crossingJump_apply_eq_zero (h : ‖f (k + 1) ω‖ < a) :
+    crossingJump f a k ω = 0 :=
+  Set.indicator_of_notMem (s := firstCrossingSet (fun j ω ↦ ‖f j ω‖) a _)
+    (fun hc ↦ not_le.2 h (mem_firstCrossingSet.1 hc).1) _
 
 private theorem stronglyMeasurable_crossingJump (hf : StronglyAdapted ℱ f) (k : ℤ) :
     StronglyMeasurable[ℱ (k + 1)] (crossingJump f a k) :=
@@ -197,16 +220,9 @@ private theorem compensator_succ (n : ℤ) (ω : Ω) :
 
 private theorem compensator_mono {n n' : ℤ} (h : n ≤ n') (ω : Ω) :
     compensator μ ℱ f a n ω ≤ compensator μ ℱ f a n' ω := by
-  have hi (i : ℕ) : n - 1 - i = n' - 1 - ((i + (n' - n).toNat : ℕ) : ℤ) := by
-    push_cast
-    rw [Int.toNat_of_nonneg (by omega)]
-    ring
-  unfold compensator pastSum
-  set g : ℤ → ℝ≥0∞ := fun k ↦ ‖μ[crossingJump f a k | ℱ k] ω‖ₑ
-  calc ∑' i : ℕ, g (n - 1 - i) = ∑' i : ℕ, g (n' - 1 - ((i + (n' - n).toNat : ℕ) : ℤ)) :=
-        tsum_congr fun i ↦ by rw [← hi]
-    _ ≤ ∑' j : ℕ, g (n' - 1 - j) := tsum_comp_le_tsum_of_injective
-        (f := fun i : ℕ ↦ i + (n' - n).toNat) (add_left_injective _) fun j : ℕ ↦ g (n' - 1 - j)
+  rw [compensator, pastSum_eq_tsum_add h]
+  exact tsum_comp_le_tsum_of_injective (f := fun i : ℕ ↦ i + (n' - n).toNat)
+    (add_left_injective _) fun j : ℕ ↦ ‖μ[crossingJump f a (n' - 1 - j) | ℱ (n' - 1 - j)] ω‖ₑ
 
 private theorem runSet_anti {k l : ℤ} (hkl : k ≤ l) :
     runSet μ ℱ f a l ⊆ runSet μ ℱ f a k := fun _ ⟨h₁, h₂, h₃⟩ ↦
@@ -388,8 +404,7 @@ private theorem jumpSum_eq (hω : ω ∈ runSet μ ℱ f a (n - 1)) :
   · simp [Set.indicator_of_mem hω]
   -- Before time `n` the height is not crossed.
   rw [Set.indicator_apply_eq_zero]
-  exact fun _ ↦ Set.indicator_of_notMem (s := firstCrossingSet (fun j ω ↦ ‖f j ω‖) a _)
-    (fun hc ↦ not_le.2 (hω.2.1 _ (by omega)) (mem_firstCrossingSet.1 hc).1) _
+  exact fun _ ↦ crossingJump_apply_eq_zero (hω.2.1 _ (by omega))
 
 omit [NormedSpace ℝ E] in
 /-- Removing the crossing jump at `k + 1` from `f (k + 1)` leaves a vector of norm below `a` and at
@@ -402,9 +417,7 @@ private theorem norm_sub_crossingJump_le (hlt : ∀ j ≤ k, ‖f j ω‖ < a) :
       mem_firstCrossingSet.2 ⟨hc, fun j hj ↦ hlt j (by omega)⟩
     rw [crossingJump, Set.indicator_of_mem hmem, Pi.sub_apply, sub_sub_cancel]
     exact ⟨(hlt k le_rfl).le.trans hc, hlt k le_rfl⟩
-  · rw [show crossingJump f a k ω = 0 from
-      Set.indicator_of_notMem (s := firstCrossingSet (fun j ω ↦ ‖f j ω‖) a _)
-        (fun h ↦ hc (mem_firstCrossingSet.1 h).1) _, sub_zero]
+  · rw [crossingJump_apply_eq_zero (not_le.1 hc), sub_zero]
     exact ⟨le_rfl, not_le.1 hc⟩
 
 private theorem norm_goodMain_le (hω : ω ∈ runSet μ ℱ f a (n - 1)) :
@@ -500,21 +513,23 @@ private theorem eNorm_compSum_le (n : ℤ) (ω : Ω) :
 omit [CompleteSpace E] in
 private theorem tendsto_compensator_atBot {m' : ℤ} (h : compensator μ ℱ f a m' ω ≠ ∞) :
     Tendsto (fun n ↦ compensator μ ℱ f a n ω) atBot (𝓝 0) := by
-  set y : ℕ → ℝ≥0∞ := fun i ↦ ‖μ[crossingJump f a (m' - 1 - i) | ℱ (m' - 1 - i)] ω‖ₑ with hy
+  set y : ℕ → ℝ≥0∞ := fun i ↦ ‖μ[crossingJump f a (m' - 1 - i) | ℱ (m' - 1 - i)] ω‖ₑ
   have hN : Tendsto (fun n : ℤ ↦ (m' - n).toNat) atBot atTop :=
     tendsto_atTop.2 fun N ↦ (eventually_le_atBot (m' - N)).mono fun n hn ↦ by
       have := Int.self_le_toNat (m' - n)
       omega
   refine ((ENNReal.tendsto_sum_nat_add y h).comp hN).congr' ?_
   filter_upwards [eventually_le_atBot m'] with n hn
-  simp only [Function.comp, hy, compensator, pastSum]
-  refine tsum_congr fun i ↦ ?_
-  rw [show m' - 1 - ((i + (m' - n).toNat : ℕ) : ℤ) = n - 1 - i by
-    push_cast
-    rw [Int.toNat_of_nonneg (by omega)]
-    ring]
+  rw [Function.comp_apply, compensator, pastSum_eq_tsum_add hn]
 
 /-! ### Measurability and integrability -/
+
+omit [NormedSpace ℝ E] in
+private theorem stronglyMeasurable_pastSum {x : ℤ → Ω → E}
+    (hx : ∀ k < n, StronglyMeasurable[ℱ n] (x k)) :
+    StronglyMeasurable[ℱ n] fun ω ↦ pastSum (x · ω) n :=
+  -- The measurable space is the level `ℱ n`, not the ambient instance, so it is passed explicitly.
+  @StronglyMeasurable.tsum Ω E ℕ (ℱ n) _ _ _ _ _ _ _ _ _ fun i ↦ hx _ (by omega)
 
 private theorem stronglyMeasurable_badPart (hf : StronglyAdapted ℱ f) (n : ℤ) :
     StronglyMeasurable[ℱ n] (badPart μ ℱ f a n) := by
@@ -523,23 +538,20 @@ private theorem stronglyMeasurable_badPart (hf : StronglyAdapted ℱ f) (n : ℤ
   have hstep (k : ℤ) : StronglyMeasurable[ℱ (k + 1)] (badStep μ ℱ f a k) :=
     StronglyAdapted.stronglyMeasurable_indicator_sub hf (by omega)
       ((measurableSet_runStarted hf k).diff (measurableSet_runSet hf k))
-  -- The measurable space is the level `ℱ n`, not the ambient instance, so it is passed explicitly.
-  exact ((hf n).indicator hD).add (@StronglyMeasurable.tsum Ω E ℕ (ℱ n) _ _ _ _ _ _ _ _ _
-    fun i ↦ (hstep (n - 1 - i)).mono (ℱ.mono (by omega)))
+  exact ((hf n).indicator hD).add
+    (stronglyMeasurable_pastSum fun k hk ↦ (hstep k).mono (ℱ.mono (by omega)))
 
 private theorem stronglyMeasurable_jumpSum (hf : StronglyAdapted ℱ f) (n : ℤ) :
     StronglyMeasurable[ℱ n] (jumpSum μ ℱ f a n) :=
-  -- The measurable space is the level `ℱ n`, as in `stronglyMeasurable_badPart`.
-  @StronglyMeasurable.tsum Ω E ℕ (ℱ n) _ _ _ _ _ _ _ _ _ fun i ↦
-    ((stronglyMeasurable_crossingJump hf (n - 1 - i)).mono (ℱ.mono (by omega))).indicator
-      (ℱ.mono (by omega) _ (measurableSet_runSet hf (n - 1 - i)))
+  stronglyMeasurable_pastSum fun k hk ↦
+    ((stronglyMeasurable_crossingJump hf k).mono (ℱ.mono (by omega))).indicator
+      (ℱ.mono hk.le _ (measurableSet_runSet hf k))
 
 private theorem stronglyMeasurable_compSum (hf : StronglyAdapted ℱ f) (n : ℤ) :
     StronglyMeasurable[ℱ n] (compSum μ ℱ f a n) :=
-  -- The measurable space is the level `ℱ n`, as in `stronglyMeasurable_badPart`.
-  @StronglyMeasurable.tsum Ω E ℕ (ℱ n) _ _ _ _ _ _ _ _ _ fun i ↦
-    (stronglyMeasurable_condExp.mono (ℱ.mono (by omega : n - 1 - (i : ℤ) ≤ n))).indicator
-      (ℱ.mono (by omega) _ (measurableSet_runSet hf (n - 1 - i)))
+  stronglyMeasurable_pastSum fun k hk ↦
+    (stronglyMeasurable_condExp.mono (ℱ.mono hk.le)).indicator
+      (ℱ.mono hk.le _ (measurableSet_runSet hf k))
 
 variable [SigmaFiniteFiltration μ ℱ]
 
@@ -924,8 +936,7 @@ private theorem ae_tendsto_parts (hf : Martingale f ℱ μ) {u : Ω → E}
         have hrun := runSet_anti (by omega : n - 1 ≤ k₀) hk₀
         refine ⟨badPart_eq_zero hrun, ?_⟩
         rw [jumpSum_eq hrun]
-        exact Set.indicator_of_notMem (s := firstCrossingSet (fun j ω ↦ ‖f j ω‖) a _)
-          (fun hc ↦ not_le.2 (hk₀.2.1 _ (by omega)) (mem_firstCrossingSet.1 hc).1) _
+        exact crossingJump_apply_eq_zero (hk₀.2.1 _ (by omega))
     have hfin : compensator μ ℱ f a (k₀ + 1) ω ≠ ∞ := (hk₀.2.2.trans ENNReal.coe_lt_top).ne
     have hV : Tendsto (fun n ↦ compSum μ ℱ f a n ω) atBot (𝓝 0) := by
       have hc := (ENNReal.tendsto_toReal ENNReal.zero_ne_top).comp

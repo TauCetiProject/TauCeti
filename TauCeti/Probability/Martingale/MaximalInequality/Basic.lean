@@ -77,6 +77,8 @@ this is how the running maximum of an exponential martingale is shown to be inte
   over disjoint adapted events and the weak maximal inequality for a submartingale indexed by `ℕ`
   with almost everywhere nonnegative terminal value, on a filtration with σ-finite levels, split
   along the first-crossing events `MeasureTheory.firstCrossingSet`.
+* `MeasureTheory.Submartingale.mul_measure_exists_le_le_le_int`: the same weak maximal inequality
+  for a submartingale indexed by `ℤ`, over the whole past.
 * `MeasureTheory.Martingale.sum_setIntegral_firstCrossingSet_norm_le`: Jensen's inequality on the
   first-crossing events of the norm of a martingale indexed by `ℕ`.
 * `MeasureTheory.Martingale.mul_measure_exists_le_norm_le_le`: the weak maximal inequality for
@@ -540,6 +542,30 @@ theorem Submartingale.mul_measure_exists_le_le_le {μ : Measure Ω} {ℱ : Filtr
         ENNReal.ofReal_le_ofReal <| hf.sum_setIntegral_le_integral hnonneg hC
           (pairwise_disjoint_firstCrossingSet f ε)
 
+/-- **Doob's weak maximal inequality for a submartingale indexed by `ℤ`** on a filtration with
+σ-finite levels, over the whole past: if `f_n ≥ 0` almost everywhere, then
+`ε μ(∃ j ≤ n, ε ≤ f_j) ≤ E[f_n]`. The measure need not be finite. -/
+theorem Submartingale.mul_measure_exists_le_le_le_int {μ : Measure Ω} {ℱ : Filtration ℤ mΩ}
+    [SigmaFiniteFiltration μ ℱ] {f : ℤ → Ω → ℝ} (hf : Submartingale f ℱ μ) (ε : ℝ≥0) (n : ℤ)
+    (hnonneg : 0 ≤ᵐ[μ] f n) :
+    ε * μ {ω | ∃ j ≤ n, (ε : ℝ) ≤ f j ω} ≤ ENNReal.ofReal (∫ ω, f n ω ∂μ) := by
+  -- Exhaust the past by the windows `[n - N, n]`, on each of which `f` is indexed by `ℕ`.
+  have hU : {ω | ∃ j ≤ n, (ε : ℝ) ≤ f j ω} =
+      ⋃ N : ℕ, {ω | ∃ k ≤ N, (ε : ℝ) ≤ f (n - N + k) ω} := by
+    ext ω
+    simp only [mem_ofPred_eq, mem_iUnion]
+    refine ⟨fun ⟨j, hj, h⟩ ↦ ⟨(n - j).toNat, 0, Nat.zero_le _, ?_⟩,
+      fun ⟨N, k, hk, h⟩ ↦ ⟨n - N + k, by omega, h⟩⟩
+    rwa [Int.toNat_of_nonneg (by omega), sub_sub_cancel, Nat.cast_zero, add_zero]
+  have hmono : Monotone fun N : ℕ ↦ {ω | ∃ k ≤ N, (ε : ℝ) ≤ f (n - N + k) ω} := by
+    intro N N' hN ω ⟨k, hk, h⟩
+    exact ⟨k + (N' - N), by omega, by rwa [show n - (N' : ℤ) + ((k + (N' - N) : ℕ) : ℤ) =
+      n - N + k by push_cast [Nat.cast_sub hN]; ring]⟩
+  rw [hU, hmono.measure_iUnion, ENNReal.mul_iSup]
+  refine iSup_le fun N ↦ ?_
+  have hτ : Monotone fun k : ℕ ↦ n - N + (k : ℤ) := fun i j hij ↦ by simp only; omega
+  simpa using (hf.comp hτ).mul_measure_exists_le_le_le ε N (by simpa using hnonneg)
+
 end FirstCrossing
 
 end MeasureTheory
@@ -600,23 +626,8 @@ with σ-finite levels, over the whole past: `ε μ(∃ j ≤ n, ε ≤ ‖M_j‖
 not be finite. -/
 theorem mul_measure_exists_le_norm_le_le_int {ℱ : Filtration ℤ mΩ} [SigmaFiniteFiltration μ ℱ]
     {M : ℤ → Ω → E} (hM : Martingale M ℱ μ) (ε : ℝ≥0) (n : ℤ) :
-    ε * μ {ω | ∃ j ≤ n, (ε : ℝ) ≤ ‖M j ω‖} ≤ ENNReal.ofReal (∫ ω, ‖M n ω‖ ∂μ) := by
-  -- Exhaust the past by the windows `[n - N, n]`, on each of which `M` is indexed by `ℕ`.
-  have hU : {ω | ∃ j ≤ n, (ε : ℝ) ≤ ‖M j ω‖} =
-      ⋃ N : ℕ, {ω | ∃ k ≤ N, (ε : ℝ) ≤ ‖M (n - N + k) ω‖} := by
-    ext ω
-    simp only [mem_ofPred_eq, mem_iUnion]
-    refine ⟨fun ⟨j, hj, h⟩ ↦ ⟨(n - j).toNat, 0, Nat.zero_le _, ?_⟩,
-      fun ⟨N, k, hk, h⟩ ↦ ⟨n - N + k, by omega, h⟩⟩
-    rwa [Int.toNat_of_nonneg (by omega), sub_sub_cancel, Nat.cast_zero, add_zero]
-  have hmono : Monotone fun N : ℕ ↦ {ω | ∃ k ≤ N, (ε : ℝ) ≤ ‖M (n - N + k) ω‖} := by
-    intro N N' hN ω ⟨k, hk, h⟩
-    exact ⟨k + (N' - N), by omega, by rwa [show n - (N' : ℤ) + ((k + (N' - N) : ℕ) : ℤ) =
-      n - N + k by push_cast [Nat.cast_sub hN]; ring]⟩
-  rw [hU, hmono.measure_iUnion, ENNReal.mul_iSup]
-  refine iSup_le fun N ↦ ?_
-  have hτ : Monotone fun k : ℕ ↦ n - N + (k : ℤ) := fun i j hij ↦ by simp only; omega
-  simpa using (hM.comp hτ).mul_measure_exists_le_norm_le_le ε N
+    ε * μ {ω | ∃ j ≤ n, (ε : ℝ) ≤ ‖M j ω‖} ≤ ENNReal.ofReal (∫ ω, ‖M n ω‖ ∂μ) :=
+  hM.submartingale_norm.mul_measure_exists_le_le_le_int ε n (ae_of_all _ fun _ ↦ norm_nonneg _)
 
 /-- **Doob's weak maximal inequality for the running maximum** of the norm of a martingale indexed
 by `ℤ`, on a filtration with σ-finite levels: `ε μ(ε ≤ sup_{j ≤ n} ‖M_j‖) ≤ E[‖M_n‖]`. The supremum
