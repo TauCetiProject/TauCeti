@@ -12,6 +12,7 @@ import Mathlib.MeasureTheory.Constructions.Polish.StronglyMeasurable
 import TauCeti.MeasureTheory.Function.ConditionalExpectation
 import TauCeti.Probability.Martingale.Basic
 import TauCeti.Probability.Martingale.MaximalInequality.Basic
+import TauCeti.Probability.Martingale.OnCover
 import TauCeti.Probability.Process.Adapted
 import TauCeti.Topology.Algebra.InfiniteSum.Basic
 
@@ -725,8 +726,10 @@ private theorem condExp_indicator_crossingJump (hf : Martingale f ℱ μ) {s : S
 private theorem martingale_badPart (hf : Martingale f ℱ μ) {u : Ω → E}
     (hu : ∀ᵐ ω ∂μ, Tendsto (fun n ↦ f n ω) atBot (𝓝 (u ω))) :
     Martingale (badPart μ ℱ f a) ℱ μ := by
-  refine martingale_of_condExp_succ (stronglyMeasurable_badPart hf.stronglyAdapted)
-    (integrable_badPart hf hu) fun n ↦ ?_
+  have hint := integrable_badPart (a := a) hf hu
+  refine (TauCeti.martingaleOnCover_iff hint).1 <| .of_succ
+    (stronglyMeasurable_badPart hf.stronglyAdapted) (fun _ j _ ↦ (hint j).sigmaIntegrable)
+    fun n ↦ (hint _).isRelativeCondExp_condExp.congr_right ?_
   rw [Order.succ_eq_add_one]
   have hD : MeasurableSet[ℱ n] {x | (a : ℝ) ≤ ‖backLim f x‖} :=
     measurableSet_le measurable_const
@@ -734,7 +737,7 @@ private theorem martingale_badPart (hf : Martingale f ℱ μ) {u : Ω → E}
   have hS := (measurableSet_runStarted (μ := μ) (a := a) hf.stronglyAdapted n).diff
     (measurableSet_runSet (μ := μ) (a := a) hf.stronglyAdapted n)
   have hd := (hf.integrable (n + 1)).sub (hf.integrable n)
-  have hb := integrable_badPart (a := a) hf hu n
+  have hb := hint n
   rw [show badPart μ ℱ f a (n + 1) = badPart μ ℱ f a n +
       {x | (a : ℝ) ≤ ‖backLim f x‖}.indicator (f (n + 1) - f n) +
       (runStarted μ ℱ f a \ runSet μ ℱ f a n).indicator (f (n + 1) - f n) from
@@ -753,7 +756,8 @@ private theorem martingale_jumpPart (hf : Martingale f ℱ μ) :
   have hsm (n : ℤ) : StronglyMeasurable[ℱ n] (jumpPart μ ℱ f a n) :=
     (stronglyMeasurable_jumpSum hf.stronglyAdapted n).sub
       (stronglyMeasurable_compSum hf.stronglyAdapted n)
-  refine martingale_of_condExp_succ hsm hint fun n ↦ ?_
+  refine (TauCeti.martingaleOnCover_iff hint).1 <| .of_succ hsm
+    (fun _ j _ ↦ (hint j).sigmaIntegrable) fun n ↦ (hint _).isRelativeCondExp_condExp.congr_right ?_
   rw [Order.succ_eq_add_one]
   have hR := measurableSet_runSet (μ := μ) (a := a) hf.stronglyAdapted n
   have hd := ((integrable_crossingJump (a := a) hf n).sub

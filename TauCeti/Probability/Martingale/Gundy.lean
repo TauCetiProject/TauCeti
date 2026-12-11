@@ -173,10 +173,14 @@ theorem exists_gundy_decomposition [SigmaFiniteFiltration μ ℱ] (hf : Martinga
       hcompl, Set.indicator_self_add_compl, ← hsum 0, sub_self]
   have hgn (n : ℕ) : g n + cg =ᵐ[μ] g n := by simpa using EventuallyEq.rfl.add hcg₀
   refine ⟨fun n ↦ g n + cg, fun n ↦ b n + cb, fun n ↦ h n + ch,
-    hg.add_of_ae_eq_zero (((hf.stronglyAdapted 0).indicator hD).sub (hg.stronglyAdapted 0)) hcg₀,
-    hb.add_of_ae_eq_zero (((hf.stronglyAdapted 0).indicator (hcompl ▸ hD.compl)).sub
-      (hb.stronglyAdapted 0)) hcb₀,
-    hh.add_of_ae_eq_zero (hh.stronglyAdapted 0).neg hch₀, fun n ↦ ?_, by simp [hcg],
+    hg.add (martingale_const_fun ℱ μ
+      (((hf.stronglyAdapted 0).indicator hD).sub (hg.stronglyAdapted 0))
+      ((integrable_zero _ _ μ).congr hcg₀.symm)),
+    hb.add (martingale_const_fun ℱ μ
+      (((hf.stronglyAdapted 0).indicator (hcompl ▸ hD.compl)).sub (hb.stronglyAdapted 0))
+      ((integrable_zero _ _ μ).congr hcb₀.symm)),
+    hh.add (martingale_const_fun ℱ μ (hh.stronglyAdapted 0).neg
+      ((integrable_zero _ _ μ).congr hch₀.symm)), fun n ↦ ?_, by simp [hcg],
     by simp [hcb], by simp [hch], fun n hn ↦ ?_, fun n ↦ ⟨?_, ?_, ?_, ?_⟩⟩
   · rw [show g n + cg + (b n + cb) + (h n + ch) = g n + b n + h n + (cg + cb + ch) by abel, hc,
       add_zero, hsum]
