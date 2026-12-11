@@ -8,6 +8,7 @@ module
 public import TauCeti.RepresentationTheory.KLR.Presentation
 public import TauCeti.RepresentationTheory.KLR.CrossingDegree
 public import TauCeti.RepresentationTheory.KLR.Filtered
+public import TauCeti.RepresentationTheory.KLR.Grading
 public import Mathlib.RingTheory.FilteredAlgebra.Basic
 
 /-!
@@ -18,6 +19,8 @@ sequence idempotent in degree zero, each coloured dot in degree twice its colour
 symmetrizer, and each coloured crossing in degree minus the symmetrized Cartan entry.
 It is exhaustive over every commutative coefficient ring. The universal property reduces
 preservation of this filtration by an algebra map to bounds on these coloured generators.
+Each coloured generator of the grading lies in the filtration step of its degree
+(`TauCeti.KLR.QuiverHeckeAlgebra.coloredGenerator_mem_degreeFiltration`).
 
 The construction makes sense for all parameters. Filtered parameters ensure that the
 quadratic and braid correction polynomials obey their prescribed degree bounds; these are
@@ -81,6 +84,11 @@ instance : SetLike.GradedMonoid (degreeFiltration P n) where
 instance : IsRingFiltration (degreeFiltration P n) (fun d => degreeFiltration P n (d - 1)) :=
   IsRingFiltration.mk_int _ (degreeFiltration_mono P n)
 
+/-- The unit has filtration degree at most one, so the Rees parameter of the degree filtration
+is defined. -/
+theorem one_mem_degreeFiltration_one : (1 : QuiverHeckeAlgebra P n) ∈ degreeFiltration P n 1 :=
+  degreeFiltration_mono P n zero_le_one (SetLike.one_mem_graded _)
+
 variable {P n}
 
 /-- Sequence idempotents have filtration degree at most zero. -/
@@ -97,6 +105,21 @@ theorem psi_mul_e_mem_degreeFiltration (r : Fin (n - 1)) (i : Fin n → I) :
     psi r * e (P := P) i ∈ degreeFiltration P n
       (A.crossingDegree (i ⟨r, by omega⟩) (i ⟨r + 1, by omega⟩)) :=
   (mem_degreeFiltration_iff P n).mpr (.crossing r i)
+
+variable (P) in
+/-- Every coloured generator has filtration degree at most its assigned degree. -/
+theorem coloredGenerator_mem_degreeFiltration (s : Generator I n × (Fin n → I)) :
+    coloredGenerator P s ∈ degreeFiltration P n (generatorDegree A n s) := by
+  obtain ⟨g, i⟩ := s
+  cases g with
+  | idempotent j =>
+    simpa only [coloredGenerator_idempotent, generatorDegree_idempotent, add_zero] using
+      SetLike.mul_mem_graded (e_mem_degreeFiltration (P := P) j) (e_mem_degreeFiltration i)
+  | dot r =>
+    simpa only [coloredGenerator_dot, generatorDegree_dot] using y_mul_e_mem_degreeFiltration r i
+  | crossing r =>
+    simpa only [coloredGenerator_crossing, generatorDegree_crossing] using
+      psi_mul_e_mem_degreeFiltration r i
 
 section UniversalProperty
 

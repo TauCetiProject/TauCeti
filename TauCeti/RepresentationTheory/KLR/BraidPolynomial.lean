@@ -137,6 +137,17 @@ theorem mvPolynomialRescale_braidPolynomial_rescale (μ : I → kˣ) (κ : ∀ i
   intro r
   fin_cases r <;> simp
 
+/-- The quadratic degree of a connected pair of colours is the braid degree plus one dot
+degree of the first colour. -/
+private theorem two_mul_symmetrizer_mul_edgeDegree (A : SymmetrizableDatum I) {i j : I}
+    (he : 0 < edgeDegree A i j) :
+    2 * (A.symmetrizer i * edgeDegree A i j) =
+      2 * (A.symmetrizer i * (edgeDegree A i j - 1)) + 2 * A.symmetrizer i := by
+  have : edgeDegree A i j - 1 + 1 = edgeDegree A i j := by omega
+  calc
+    _ = 2 * (A.symmetrizer i * (edgeDegree A i j - 1 + 1)) := by rw [this]
+    _ = _ := by ring
+
 /-- For homogeneous parameters and connected colours the braid defect has degree
 `2dᵢ(-aᵢⱼ - 1)`. For equal or disconnected colours it vanishes.
 Variables `u,u',v` have dot degrees `2dᵢ,2dᵢ,2dⱼ`, respectively. -/
@@ -154,15 +165,30 @@ theorem IsHomogeneous.braidPolynomial {P : Parameters A k} (hP : P.IsHomogeneous
   have he : 0 < edgeDegree A i j := by
     have := (edgeDegree_eq_zero_iff A hij).not.mpr hz
     omega
-  have hd : 2 * (A.symmetrizer i * edgeDegree A i j) =
-      2 * (A.symmetrizer i * (edgeDegree A i j - 1)) + 2 * A.symmetrizer i := by
-    have : edgeDegree A i j - 1 + 1 = edgeDegree A i j := by omega
-    calc
-      _ = 2 * (A.symmetrizer i * (edgeDegree A i j - 1 + 1)) := by rw [this]
-      _ = _ := by ring
+  have hd := two_mul_symmetrizer_mul_edgeDegree A he
   have hQ := hP.Q i j
   rw [hd] at hQ
   exact hQ.firstDividedDifference
+
+/-- The braid polynomial of the homogeneous part of the parameters is the component of the
+braid polynomial in its homogeneous degree `2dᵢ(-aᵢⱼ - 1)`, for variable degrees
+`2dᵢ,2dᵢ,2dⱼ`. No filteredness is needed. -/
+theorem braidPolynomial_homogeneousPart (i j : I) :
+    P.homogeneousPart.braidPolynomial i j =
+      weightedHomogeneousComponent
+        ![2 * A.symmetrizer i, 2 * A.symmetrizer i, 2 * A.symmetrizer j]
+        (2 * (A.symmetrizer i * (edgeDegree A i j - 1))) (P.braidPolynomial i j) := by
+  by_cases hij : i = j
+  · subst j
+    simp only [braidPolynomial_self, map_zero]
+  by_cases hz : A.cartan i j = 0
+  · simp only [braidPolynomial_of_cartan_eq_zero _ hij hz, map_zero]
+  have he : 0 < edgeDegree A i j := by
+    have := (edgeDegree_eq_zero_iff A hij).not.mpr hz
+    omega
+  have hd := two_mul_symmetrizer_mul_edgeDegree A he
+  rw [braidPolynomial_def, braidPolynomial_def, Q_homogeneousPart, hd,
+    firstDividedDifference_weightedHomogeneousComponent]
 
 -- The two orientations in type A₂ give opposite braid defects.
 example {i j : I} (h : i ≠ j) (hij : A.cartan i j = -1) (hji : A.cartan j i = -1)

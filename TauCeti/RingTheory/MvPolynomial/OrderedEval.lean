@@ -12,6 +12,7 @@ public import Mathlib.RingTheory.MvPolynomial.WeightedHomogeneous
 public import TauCeti.RingTheory.MvPolynomial.Rescale
 public import Mathlib.Data.Finsupp.Weight
 public import TauCeti.Algebra.MvPolynomial.AevalOfCommute
+public import Mathlib.Algebra.MonoidAlgebra.Basic
 
 /-!
 # Ordered evaluation of polynomials in a noncommutative algebra
@@ -315,5 +316,35 @@ theorem orderedProdEval_op_of_pairwise_commute {x : Fin m → B}
   rw [orderedProdEval_eq_aevalOfCommute _ (fun i j => (hc i j).op), he,
     AlgHom.toOpposite_apply, orderedProdEval_eq_aevalOfCommute x hc]
   simp only [f, Function.comp_apply]
+
+/-- Ordered evaluation of a weighted homogeneous polynomial at monomials in an additive
+monoid algebra is the monomial with the evaluated coefficient and the total weight as exponent.
+The coefficients need not commute. -/
+theorem orderedProdEval_single_of_isWeightedHomogeneous {M : Type*} [AddCommMonoid M] {m : ℕ}
+    {w : Fin m → M} (b : Fin m → B) {q : MvPolynomial (Fin m) R} {D : M}
+    (hq : q.IsWeightedHomogeneous w D) :
+    orderedProdEval (fun t ↦ AddMonoidAlgebra.single (w t) (b t)) q =
+      AddMonoidAlgebra.single D (orderedProdEval b q) := by
+  classical
+  have hprod {l : ℕ} (g : Fin l → M) (c : Fin l → B) :
+      (List.ofFn fun t ↦ AddMonoidAlgebra.single (g t) (c t)).prod =
+        AddMonoidAlgebra.single (∑ t, g t) (List.ofFn c).prod := by
+    have h := map_list_prod (AddMonoidAlgebra.singleHom (R := B) (M := M))
+      (List.ofFn fun t ↦ (c t, Multiplicative.ofAdd (g t)))
+    have hf := map_list_prod (MonoidHom.fst B (Multiplicative M))
+      (List.ofFn fun t ↦ (c t, Multiplicative.ofAdd (g t)))
+    have hs := map_list_prod (MonoidHom.snd B (Multiplicative M))
+      (List.ofFn fun t ↦ (c t, Multiplicative.ofAdd (g t)))
+    simp only [MonoidHom.coe_fst, MonoidHom.coe_snd, List.map_ofFn, Function.comp_def] at hf hs
+    simp only [AddMonoidAlgebra.singleHom_apply, List.map_ofFn, Function.comp_def] at h
+    rw [hf, hs] at h
+    simpa [toAdd_list_sum, List.map_ofFn, Function.comp_def, Fin.sum_ofFn] using h.symm
+  rw [q.as_sum, map_sum, map_sum]
+  refine (Finset.sum_congr rfl fun d hd ↦ ?_).trans
+    (map_sum (AddMonoidAlgebra.singleAddHom D) _ _).symm
+  simp only [orderedProdEval_monomial, AddMonoidAlgebra.single_pow, hprod,
+    AddMonoidAlgebra.smul_single, AddMonoidAlgebra.singleAddHom_apply]
+  congr 1
+  rw [← hq (mem_support_iff.mp hd), Finsupp.weight_apply, Finsupp.sum_fintype _ _ (by simp)]
 
 end TauCeti

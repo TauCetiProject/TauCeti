@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.FilteredAlgebra.Basic
 public import TauCeti.RingTheory.GradedAlgebra.CoeffSubalgebra.Basic
 public import TauCeti.RingTheory.MvPolynomial.WeightedHomogeneous
+import TauCeti.Data.Finsupp.Weight
 
 /-!
 # The weight filtration of a polynomial ring and its Rees algebra
@@ -145,6 +146,16 @@ theorem mem_weightFiltration_iff {n : ℕ} {p : MvPolynomial σ R} :
 theorem mem_weightFiltrationLT_iff {n : ℕ} {p : MvPolynomial σ R} :
     p ∈ weightFiltrationLT R w n ↔ ∀ u ∈ p.support, Finsupp.weight w u < n :=
   mem_restrictSupport_iff R
+
+/-- The monomials of a polynomial in the `n`-th step of the weight filtration have weight at most
+`n` for the same weights cast to the integers. -/
+theorem weight_natCast_le_of_mem_weightFiltration {n : ℕ} {p : MvPolynomial σ R}
+    (hp : p ∈ weightFiltration R w n) {u : σ →₀ ℕ} (hu : u ∈ p.support) :
+    Finsupp.weight (fun i ↦ (w i : ℤ)) u ≤ n := by
+  have hcast : Finsupp.weight (fun i ↦ (w i : ℤ)) u = (Finsupp.weight w u : ℤ) :=
+    Finsupp.weight_comp (Nat.castAddMonoidHom ℤ) w u
+  rw [hcast]
+  exact_mod_cast mem_weightFiltration_iff.mp hp u hu
 
 /-- A polynomial lies in the `n`-th step of the weight filtration exactly when its weighted total
 degree is at most `n`. -/
