@@ -8,24 +8,29 @@ module
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData
 public import TauCeti.Analysis.HeisenbergModel.Fock.PolynomialVector
 public import TauCeti.RingTheory.MvPolynomial.JetPairing.Basic
+public import TauCeti.RingTheory.MvPolynomial.Rescale
 import TauCeti.Data.Finsupp.Factorial
+import TauCeti.Data.Finsupp.Weight
 
 /-!
 # The jet series of a datum
 
 Let `W` be Weil data of a CM field `E`, `V` the space of data of signs `s`, and `θ` a bounded
 linear form on `𝒮(V)`, typically a theta functional of a lattice. For `a ∈ ℂ` and `f ∈ 𝒮(V)`, the
-**jet series** of `f` is the power series in the real coordinates `z_{w,i}`,
-`(w, i) ∈ InfinitePlace E × n`,
+**jet series** of `f` is the power series in variables `z_{w,i}` indexed by
+`(w, i) ∈ InfinitePlace E × n` (the infinite places stand in for the CM type `Φ`),
 ```
 J_a(f) = Σ_μ (a ^ |μ| / μ!) · θ(v_{z^μ} ⊗ f) · z^μ,
 ```
 where `v_{z^μ}` is the Fock vector of the monomial `z^μ` and `v ⊗ f` is the real insertion.
 
-As motivation: if all signs are `+1` and `f` lies in the finite part, `J_a(f)` is the Taylor
-series at `0` of `z ↦ Θ_f(a z)`, where `Θ_f` is the theta function of `f`. The factor `1 / μ!`
-cancels the factorials of the jet pairing `jet_P(F) = (P(∂) F)(0)`, so the jet of `J_a(f)` along
-a polynomial `P` is `θ(v_{P(a ·)} ⊗ f)`.
+As motivation: if all signs are `+1` and `f` lies in the finite part, `J_a(f)` is expected to be
+the Taylor series at `0` of `z ↦ Θ_f(a z)`, where `Θ_f` is the theta function
+TauCeti.WeilData.entireTheta θ f; this identification is not proved here. In the definition,
+`J_a(f)` is the series that represents the functional `P ↦ θ(v_{P(a ·)} ⊗ f)` through the jet
+pairing `jet_P(F) = (P(∂) F)(0)` (`MvPolynomial.jetPairingDualEquiv`), where `P(a ·)` is
+`MvPolynomial.rescale (fun _ ↦ a) P`. Its coefficients are the values on monomials divided by
+the factorials `μ!`.
 
 ## Main definitions
 
@@ -58,33 +63,16 @@ namespace TauCeti.WeilData
 variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {Φ : CMType E} (W : WeilData Φ)
   {n : Type*} [Fintype n] [DecidableEq n] {s : n → ℤˣ} [DecidableEq (InfinitePlace E)]
 
-/-- Rescaling the variables by `a` multiplies the monomial `r X^d` by `a ^ |d|`. -/
-private theorem aeval_smul_X_monomial {σ : Type*} (a r : ℂ) (d : σ →₀ ℕ) :
-    aeval (fun i ↦ a • X i) (monomial d r : MvPolynomial σ ℂ) =
-      (r * a ^ d.degree) • (monomial d 1 : MvPolynomial σ ℂ) := by
-  rw [smul_monomial, smul_eq_mul, mul_one, aeval_monomial, monomial_eq, C_mul, algebraMap_eq]
-  simp only [smul_eq_C_mul, mul_pow, Finsupp.prod_mul]
-  rw [Finsupp.prod, Finsupp.prod, Finset.prod_pow_eq_pow_sum, ← Finsupp.degree_apply, map_pow]
-  ring
-
-/-- The **jet series** `J_a(f) = Σ_μ (a ^ |μ| / μ!) · θ(v_{z^μ} ⊗ f) · z^μ` of `f ∈ 𝒮(V)`, in the
-variables `z_{w,i}`, `(w, i) ∈ InfinitePlace E × n`: the coefficient of `z^μ` is `a ^ |μ| / μ!`
-times `θ` of the real insertion of the Fock vector of the monomial `z^μ` into `f`. -/
+/-- The **jet series** `J_a(f) = Σ_μ (a ^ |μ| / μ!) · θ(v_{z^μ} ⊗ f) · z^μ` of `f ∈ 𝒮(V)`, in
+variables `z_{w,i}` indexed by `(w, i) ∈ InfinitePlace E × n` (the infinite places stand in for the
+CM type `Φ`). It is the series representing, through the jet pairing, the functional
+`P ↦ θ(v_{P(a ·)} ⊗ f)` on polynomials. -/
 def jetSeries (θ : W.spaceOfData s →L[ℂ] ℂ) (a : ℂ) :
     W.spaceOfData s →ₗ[ℂ] MvPowerSeries (InfinitePlace E × n) ℂ :=
-  LinearMap.pi fun μ ↦
-    (a ^ μ.degree / μ.prod fun _ k ↦ (k.factorial : ℂ)) •
-      (θ ∘L W.realIntegrated s
-        (Fock.polyVector (Fock.blockSign (InfinitePlace E) s) (monomial μ 1))).toLinearMap
-
-/-- The coefficient of `z^μ` in the jet series `J_a(f)` is `a ^ |μ| / μ! · θ(v_{z^μ} ⊗ f)`. -/
-theorem coeff_jetSeries (θ : W.spaceOfData s →L[ℂ] ℂ) (a : ℂ) (f : W.spaceOfData s)
-    (μ : InfinitePlace E × n →₀ ℕ) :
-    MvPowerSeries.coeff μ (W.jetSeries θ a f) =
-      a ^ μ.degree / (μ.prod fun _ k ↦ (k.factorial : ℂ)) *
-        θ (W.realIntegrated s
-          (Fock.polyVector (Fock.blockSign (InfinitePlace E) s) (monomial μ 1)) f) :=
-  (rfl)
+  (jetPairingDualEquiv fun d ↦ (Finsupp.prod_factorial_ne_zero d).isUnit).symm.toLinearMap ∘ₗ
+    LinearMap.mk₂ ℂ (fun f P ↦ θ (W.realIntegrated s
+        (Fock.polyVector (Fock.blockSign (InfinitePlace E) s) (rescale (fun _ ↦ a) P)) f))
+      (by simp) (by simp) (by simp) (by simp)
 
 /-- **Jets of the jet series**: the jet of `J_a(f)` along a polynomial `P` is
 `jet_P(J_a(f)) = θ(v_{P(a ·)} ⊗ f)`, where `v_{P(a ·)}` is the Fock vector of `z ↦ P(a z)`. -/
@@ -92,15 +80,27 @@ theorem coeff_jetSeries (θ : W.spaceOfData s →L[ℂ] ℂ) (a : ℂ) (f : W.sp
 theorem jetPairing_jetSeries (θ : W.spaceOfData s →L[ℂ] ℂ) (a : ℂ) (f : W.spaceOfData s)
     (P : MvPolynomial (InfinitePlace E × n) ℂ) :
     jetPairing P (W.jetSeries θ a f) =
-      θ (W.realIntegrated s (Fock.polyVector (Fock.blockSign (InfinitePlace E) s)
-        (aeval (fun i ↦ a • X i) P)) f) := by
-  induction P using MvPolynomial.induction_on' with
-  | monomial d r =>
-    rw [jetPairing_monomial, coeff_jetSeries, aeval_smul_X_monomial, map_smul, map_smul, smul_apply,
-      map_smul, smul_eq_mul]
-    have hd : (d.prod fun _ k ↦ (k.factorial : ℂ)) ≠ 0 := Finsupp.prod_factorial_ne_zero d
-    field_simp
-  | add P Q hP hQ => simp [hP, hQ]
+      θ (W.realIntegrated s
+        (Fock.polyVector (Fock.blockSign (InfinitePlace E) s) (rescale (fun _ ↦ a) P)) f) := by
+  rw [jetSeries, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+    ← jetPairingDualEquiv_apply fun d ↦ (Finsupp.prod_factorial_ne_zero d).isUnit,
+    LinearEquiv.apply_symm_apply, LinearMap.mk₂_apply]
+
+/-- The coefficient of `z^μ` in the jet series `J_a(f)` is `a ^ |μ| / μ! · θ(v_{z^μ} ⊗ f)`. -/
+@[simp]
+theorem coeff_jetSeries (θ : W.spaceOfData s →L[ℂ] ℂ) (a : ℂ) (f : W.spaceOfData s)
+    (μ : InfinitePlace E × n →₀ ℕ) :
+    MvPowerSeries.coeff μ (W.jetSeries θ a f) =
+      a ^ μ.degree / (μ.prod fun _ k ↦ (k.factorial : ℂ)) *
+        θ (W.realIntegrated s
+          (Fock.polyVector (Fock.blockSign (InfinitePlace E) s) (monomial μ 1)) f) := by
+  have hμ : monomial μ (a ^ μ.degree) = a ^ μ.degree • monomial μ (1 : ℂ) := by
+    rw [smul_monomial, smul_eq_mul, mul_one]
+  rw [jetSeries, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, coeff_jetPairingDualEquiv_symm,
+    LinearMap.mk₂_apply, rescale_monomial, Finsupp.prod_pow_eq_pow_degree, mul_one, hμ, map_smul,
+    map_smul, FunLike.coe_smul, Pi.smul_apply, map_smul, smul_eq_mul,
+    Units.val_inv_eq_inv_val, IsUnit.unit_spec]
+  ring
 
 /-- **The constant term of the jet series** is `θ(pr_∞ f)`, the value of `θ` at the real
 projection of `f`. -/
