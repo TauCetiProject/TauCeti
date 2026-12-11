@@ -126,6 +126,7 @@ It also records the quadratic absorption bound `S ≤ ((M + B) / q + 1) * P` fro
 * `TauCeti.add_le_mul_add_mul_of_le_of_le`: `U + Y ≤ (2 + (2 M² + 1) (2 / c) (a + b)) (Z + W)` from
   `U ≤ 2 Z + 2 M² Y` and `c / 2 * Y ≤ a Z + b W`.
 * `TauCeti.le_two_mul_of_le_add_mul`: `J ≤ 2 * Y` from `J ≤ Y + X * J`, `X ≤ 1 / 2` and `0 ≤ J`.
+* `TauCeti.le_div_of_le_add_mul`: `x ≤ R / (1 - c)` from `x ≤ R + c * x` and `c < 1`.
 * `TauCeti.exists_pos_le_mul_and_mul_lt_mul_inv`: choosing a uniform cutoff constant `c > 0`
   yielding both `δ ≤ cutoff` and `M * L < weight * δ⁻¹` from `δ ≤ c / L`.
 * `TauCeti.ciSup_le_two_mul_of_le_add_mul`: the same absorption for the supremum of a bounded
@@ -475,6 +476,13 @@ theorem add_le_mul_add_mul_of_le_of_le {α : Type*} [Field α] [LinearOrder α]
 theorem le_two_mul_of_le_add_mul {α : Type*} [Field α] [LinearOrder α] [IsStrictOrderedRing α]
     {J X Y : α} (hJ : 0 ≤ J) (hX : X ≤ 1 / 2) (h : J ≤ Y + X * J) : J ≤ 2 * Y := by
   nlinarith [mul_le_mul_of_nonneg_right hX hJ]
+
+/-- Absorbing the term `c * x` with `c < 1` into the left side: `x ≤ R + c * x` gives
+`x ≤ R / (1 - c)`. -/
+theorem le_div_of_le_add_mul {α : Type*} [Field α] [LinearOrder α] [IsStrictOrderedRing α]
+    {x R c : α} (hc : c < 1) (h : x ≤ R + c * x) : x ≤ R / (1 - c) := by
+  rw [le_div_iff₀ (sub_pos.2 hc)]
+  linarith
 
 /-- **Absorption of a supremum.** If `Φ ≥ 0` is bounded above and every value of `Φ` is at most
 `X` plus `c ≤ 1 / 2` times another value, then the supremum of `Φ` is at most `2 X`. -/

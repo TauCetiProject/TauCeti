@@ -9,6 +9,7 @@ public import Mathlib.Analysis.ODE.Basic
 public import Mathlib.LinearAlgebra.Matrix.Notation
 public import TauCeti.Analysis.ODE.RungeKutta.Solvability
 import Mathlib.Tactic.Module
+import TauCeti.Algebra.Order.Field.Basic
 import TauCeti.Analysis.Calculus.Taylor.LipschitzDeriv
 
 /-!
@@ -165,8 +166,7 @@ theorem implicitMidpoint_defect_le [CompleteSpace E] {y y₂ : ℝ → E} {a b t
         refine (norm_add_le _ _).trans (add_le_add hR ?_)
         rw [norm_smul, Real.norm_of_nonneg hh]
         gcongr
-  rw [le_div_iff₀ (by linarith)]
-  nlinarith
+  exact le_div_of_le_add_mul (c := h * L / 2) (by linarith) (hle.trans_eq (by ring))
 
 /-- **The global error of the implicit midpoint method.** On a complete space, let `y` solve
 `y' = f (t, y)` on `[a, b]`, let `f` be `L`-Lipschitz in the state, let `y'` be `M₂`-Lipschitz on
@@ -195,7 +195,7 @@ theorem implicitMidpoint_error_le [CompleteSpace E] {y y₂ : ℝ → E} {a b : 
       gcongr
       linarith) hn
   convert herr using 2
-  · simp
+  · simp only [Fin.sum_univ_one, implicitMidpoint_b, Matrix.cons_val_fin_one, abs_one, mul_one]
     ring
   · ring
 

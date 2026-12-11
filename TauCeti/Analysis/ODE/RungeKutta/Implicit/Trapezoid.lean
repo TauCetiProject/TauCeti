@@ -9,6 +9,7 @@ public import Mathlib.Analysis.ODE.Basic
 public import Mathlib.LinearAlgebra.Matrix.Notation
 public import TauCeti.Analysis.ODE.RungeKutta.Solvability
 import Mathlib.Tactic.Module
+import TauCeti.Algebra.Order.Field.Basic
 import TauCeti.Analysis.Calculus.Taylor.LipschitzDeriv
 
 /-!
@@ -136,15 +137,16 @@ theorem trapezoid_existsUnique_isStage [CompleteSpace E] (hf : ∀ r, LipschitzW
           (h / 2) • (v - v') by module, norm_smul, Real.norm_eq_abs, abs_div, abs_two]
         ring
   refine ⟨![f t u, ContractingWith.fixedPoint g hg], trapezoid_isStage_iff.mpr
-    ⟨rfl, (hg.fixedPoint_isFixedPt (f := g)).symm⟩, fun k hk ↦ ?_⟩
+    ⟨Matrix.cons_val_zero _ _, ?_⟩, fun k hk ↦ ?_⟩
+  · rw [Matrix.cons_val_one, Matrix.cons_val_zero, Matrix.cons_val_zero]
+    exact (hg.fixedPoint_isFixedPt (f := g)).symm
   obtain ⟨h₀, h₁⟩ := trapezoid_isStage_iff.mp hk
   have hfix : Function.IsFixedPt g (k 1) := by
     simp only [Function.IsFixedPt, g, ← h₀]
     exact h₁.symm
-  ext i
-  fin_cases i
-  · exact h₀
-  · exact hg.fixedPoint_unique hfix
+  refine funext <| Fin.forall_fin_two.2 ⟨?_, ?_⟩
+  · rw [Matrix.cons_val_zero, h₀]
+  · rw [Matrix.cons_val_one, Matrix.cons_val_zero, hg.fixedPoint_unique hfix]
 
 /-- **The Lipschitz constant of the trapezoidal rule.** On a complete space, if `f` is
 `L`-Lipschitz in the state and `|h| L < 2`, the increment of the trapezoidal rule satisfies
@@ -213,8 +215,9 @@ theorem trapezoid_defect_le [CompleteSpace E] {y y₂ : ℝ → E} {a b t h : �
         refine (norm_add_le _ _).trans (add_le_add hR ?_)
         rw [norm_smul, Real.norm_of_nonneg (by positivity)]
         gcongr
-  rw [le_div_iff₀ (by linarith)]
-  nlinarith
+  refine (le_div_of_le_add_mul (R := (M₃ : ℝ) * h ^ 3 / 12) (c := h * L / 2) (by linarith)
+    (hle.trans_eq (by ring))).trans_eq ?_
+  rw [div_div]
 
 /-- **The global error of the trapezoidal rule.** On a complete space, let `y` solve
 `y' = f (t, y)` on `[a, b]`, let `f` be `L`-Lipschitz in the state and let `y'` have an

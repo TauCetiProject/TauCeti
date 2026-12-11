@@ -10,6 +10,7 @@ public import Mathlib.Analysis.ODE.Basic
 public import Mathlib.LinearAlgebra.Matrix.Notation
 public import TauCeti.Analysis.ODE.OneStep.Basic
 public import TauCeti.Analysis.ODE.RungeKutta.Solvability
+import TauCeti.Algebra.Order.Field.Basic
 import TauCeti.Analysis.Calculus.Taylor.LipschitzDeriv
 import TauCeti.Analysis.ODE.Gronwall.Discrete
 import Mathlib.Tactic.Module
@@ -106,23 +107,6 @@ theorem one_sub_mul_mul_norm_sub_le_of_eq_add_smul {g : F → F} {h μ : ℝ} {u
 
 end Step
 
-/-- The backward Taylor residual of a solution: if `y` solves `y' = f (t, y)` on `[a, b]` with
-`M`-Lipschitz velocity and `t`, `t + h` lie in `[a, b]`, the implicit Euler equation holds along
-`y` up to `‖y (t + h) - y t - h • f (t + h) (y (t + h))‖ ≤ M / 2 * h ^ 2`. -/
-private theorem norm_sub_sub_smul_apply_add_le {E : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] {f : ℝ → E → E} {y : ℝ → E} {a b t h : ℝ} {M : ℝ≥0}
-    (hy : IsIntegralCurveOn y f (Icc a b)) (hM : LipschitzOnWith M (fun r ↦ f r (y r)) (Icc a b))
-    (ht : t ∈ Icc a b) (hth : t + h ∈ Icc a b) :
-    ‖y (t + h) - y t - h • f (t + h) (y (t + h))‖ ≤ M / 2 * h ^ 2 :=
-  calc ‖y (t + h) - y t - h • f (t + h) (y (t + h))‖ =
-        ‖y t - y (t + h) - (t - (t + h)) • f (t + h) (y (t + h))‖ := by
-        rw [← norm_neg]
-        congr 1
-        module
-    _ ≤ M * (t - (t + h)) ^ 2 / 2 :=
-      norm_sub_sub_smul_le_of_lipschitzOnWith (fun r hr ↦ hy r hr) hM hth ht
-    _ = M / 2 * h ^ 2 := by ring
-
 variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F]
   {f : ℝ → F → F} {y : ℝ → F} {a b μ : ℝ} {M : ℝ≥0}
 
@@ -141,7 +125,9 @@ theorem implicitEuler_error_succ_le (hy : IsIntegralCurveOn y f (Icc a b))
   -- The exact solution satisfies the implicit Euler equation up to the defect `δ`, the backward
   -- Taylor residual of `y` at `t + h`.
   set δ := y (t + h) - y t - h • f (t + h) (y (t + h)) with hδ_def
-  have hδ : ‖δ‖ ≤ M / 2 * h ^ 2 := norm_sub_sub_smul_apply_add_le hy hM ht hth
+  have hδ : ‖δ‖ ≤ M / 2 * h ^ 2 :=
+    (norm_sub_sub_smul_apply_add_le_of_lipschitzOnWith (fun r hr ↦ hy r hr) hM ht hth).trans_eq
+      (by ring)
   have hexact : y (t + h) = (y t + δ) + h • f (t + h) (y (t + h)) := by
     rw [hδ_def]
     abel
@@ -288,7 +274,8 @@ theorem implicitEuler_defect_le [CompleteSpace E] {y : ℝ → E} {a b t h : ℝ
   have hinc := implicitEuler_increment_eq
     (implicitEuler_existsUnique_isStage hf (by rwa [abs_of_nonneg hh]) t (y t))
   set D := oneStepDefect (implicitEuler.increment f) y t h with hD
-  have hR := norm_sub_sub_smul_apply_add_le hy hM₂ ⟨ht, by linarith⟩ ⟨by linarith, hth⟩
+  have hR := norm_sub_sub_smul_apply_add_le_of_lipschitzOnWith (fun r hr ↦ hy r hr) hM₂
+    ⟨ht, by linarith⟩ ⟨by linarith, hth⟩
   -- The numerical value `y t + h • Φ` is `y (t + h) - D`, so the defect is the residual plus `h`
   -- times the difference of the field at `y (t + h)` and at `y (t + h) - D`.
   have hnum : y (t + h) - D = y t + h • implicitEuler.increment f t (y t) h := by
@@ -300,15 +287,16 @@ theorem implicitEuler_defect_le [CompleteSpace E] {y : ℝ → E} {a b t h : ℝ
     module
   have hlip : ‖f (t + h) (y (t + h)) - f (t + h) (y (t + h) - D)‖ ≤ L * ‖D‖ := by
     simpa using (hf (t + h)).norm_sub_le (y (t + h)) (y (t + h) - D)
-  have hle : ‖D‖ ≤ M₂ / 2 * h ^ 2 + h * (L * ‖D‖) := by
+  have hle : ‖D‖ ≤ M₂ * h ^ 2 / 2 + h * L * ‖D‖ := by
     calc ‖D‖ = ‖(y (t + h) - y t - h • f (t + h) (y (t + h))) +
           h • (f (t + h) (y (t + h)) - f (t + h) (y (t + h) - D))‖ := congrArg _ heq
-      _ ≤ M₂ / 2 * h ^ 2 + h * (L * ‖D‖) := by
+      _ ≤ M₂ * h ^ 2 / 2 + h * (L * ‖D‖) := by
         refine (norm_add_le _ _).trans (add_le_add hR ?_)
         rw [norm_smul, Real.norm_of_nonneg hh]
         gcongr
-  rw [le_div_iff₀ (by nlinarith)]
-  nlinarith
+      _ = M₂ * h ^ 2 / 2 + h * L * ‖D‖ := by ring
+  refine (le_div_of_le_add_mul hL hle).trans_eq ?_
+  rw [div_div, mul_comm]
 
 /-- **The global error of the implicit Euler method.** On a complete space, let `y` solve
 `y' = f (t, y)` on `[a, b]`, let `f` be `L`-Lipschitz in the state and let `y'` be `M₂`-Lipschitz
@@ -333,8 +321,7 @@ theorem implicitEuler_error_le [CompleteSpace E] {y : ℝ → E} {a b : ℝ} {M�
       have : 0 ≤ M₂ * s ^ 2 := by positivity
       nlinarith) hn
   convert herr using 2
-  · simp
-  · simp
-    ring
+  · simp only [Fin.sum_univ_one, implicitEuler_b, Matrix.cons_val_fin_one, abs_one, mul_one]
+  · ring
 
 end TauCeti
