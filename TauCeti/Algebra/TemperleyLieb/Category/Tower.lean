@@ -22,7 +22,9 @@ value, including zero: right tensoring in the linear diagram category is faithfu
 inclusions are the tower maps used to formulate the Markov property of a diagrammatic trace.
 The comparison map `TauCeti.TemperleyLieb.toTLAlg` from the presented algebras intertwines them
 with the strand inclusions `TauCeti.TemperleyLieb.strandIncl`
-(`TauCeti.TemperleyLieb.toTLAlg_strandIncl`).
+(`TauCeti.TemperleyLieb.toTLAlg_strandIncl`). On `n + 2` strands the last generator, the one the
+Markov property involves, is the cap followed by the cup on the last two strands
+(`TauCeti.TLAlg.asHom_e_last`).
 -/
 
 public section
@@ -74,6 +76,16 @@ theorem incl_e (i : Fin (n - 1)) :
     TLDiagram.ext rfl (TLDiagCat.circles_e n i).symm
   rw [he]
   exact congrArg TLDiagram.matching (TLDiagCat.diagram_e_tensor_id n i)
+
+/-- The last generator on `n + 2` strands is the cap followed by the cup on the last two strands,
+to the right of `n` straight strands. -/
+theorem asHom_e_last :
+    (e R δ (Fin.last n) : TLAlg R δ (n + 2)).asHom = TLCat.of n ◁ (TLCat.cap ≫ TLCat.cup) := by
+  rw [asHom_e, TLDiagCat.e_last, TLCat.linearize_map_whiskerLeft, Functor.map_comp,
+    TLCat.linearize_map_cap, TLCat.linearize_map_cup]
+  -- `(TLCat.linearize R δ).obj (TLDiagCat.of n)` is `TLCat.of n` by definition
+  -- (`TLCat.linearize_obj_of`); it types the morphisms, so it cannot be rewritten.
+  rfl
 
 /-- Adding a strand preserves all coefficients, pushing them forward along the injection
 of planar matchings. -/
