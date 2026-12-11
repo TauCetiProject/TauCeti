@@ -18,9 +18,9 @@ Let `(X, A)` be a topological pair and `L`, `K` local systems of modules over a 
 the value of the cochain on the front face of `σ` as coefficient. Both faces of a simplex of `A`
 lie in `A`, and this gives the two cap products of a pair, in which the chains are relative:
 
-* `Hᵖ(X; L) ⟶ (Hₙ(X, A; K) ⟶ H_q(X, A; L ⊗ K))` (`TopPair.cap`): the back face of a simplex of
-  `A` lies in `A`, so capping with any cochain preserves the chains of `A`, and descends to the
-  relative chains;
+* `Hᵖ(X; L) ⟶ (Hₙ(X, A; K) ⟶ H_q(X, A; L ⊗ K))` (`TopPair.absoluteCap`): the back face of a
+  simplex of `A` lies in `A`, so capping with any cochain preserves the chains of `A`, and
+  descends to the relative chains;
 * `Hᵖ(X, A; L) ⟶ (Hₙ(X, A; K) ⟶ H_q(X; L ⊗ K))` (`TopPair.directCap`): a relative cochain
   vanishes on the front face of a simplex of `A`, so capping with it kills the chains of `A`, and
   the cap product of a relative cochain with a relative chain is an absolute chain.
@@ -34,15 +34,15 @@ They are compatible with the maps of the long exact sequences of the pair that r
 absolute cap product. For `x ∈ Hₙ(X; K)`, `y ∈ Hₙ(X, A; K)`, `α ∈ Hᵖ(X; L)` and
 `β ∈ Hᵖ(X, A; L)`, with `j` the maps from absolute to relative (co)homology:
 
-* `j_* x ⌢ α = j_* (x ⌢ α)` (`TopPair.twistedHomologyπ_comp_cap`);
+* `j_* x ⌢ α = j_* (x ⌢ α)` (`TopPair.twistedHomologyπ_comp_absoluteCap`);
 * `j_* x ⌢ β = x ⌢ j^* β` (`TopPair.twistedHomologyπ_comp_directCap`);
-* `y ⌢ j^* β = j_* (y ⌢ β)` (`TopPair.cap_directCohomologyπ`).
+* `y ⌢ j^* β = j_* (y ⌢ β)` (`TopPair.absoluteCap_directCohomologyπ`).
 
 They are also compatible with the connecting maps `∂` of homology and `δ` of cohomology of the
 pair. For `y ∈ Hₙ₊₁(X, A; K)`, `α ∈ Hᵖ(X; L)` and `γ ∈ Hᵖ(A; L|A)`, with `i : A ⟶ X` the
 inclusion and after the identification `L|A ⊗ K|A ≅ (L ⊗ K)|A`:
 
-* `∂(y ⌢ α) = (-1)^p (∂y ⌢ α|A)` (`TopPair.cap_comp_twistedHomologyδ`);
+* `∂(y ⌢ α) = (-1)^p (∂y ⌢ α|A)` (`TopPair.absoluteCap_comp_twistedHomologyδ`);
 * `y ⌢ δγ = i_* (∂y ⌢ γ)` (`TopPair.directCap_directCohomologyδ`).
 
 These are the squares, commuting up to sign, of the ladders of long exact sequences of the pair
@@ -59,15 +59,15 @@ coefficients in the dual system.
 
 ## Main definitions and results
 
-* `TopPair.capProduct`, `TopPair.cap`: the cap product of absolute cochains with relative chains,
-  with values in relative chains, and its value on (co)homology.
+* `TopPair.absoluteCapProduct`, `TopPair.absoluteCap`: the cap product of absolute cochains with
+  relative chains, with values in relative chains, and its value on (co)homology.
 * `TopPair.directCapProduct`, `TopPair.directCap`: the cap product of relative cochains with
   relative chains, with values in absolute chains, and its value on (co)homology.
-* `TopPair.twistedHomologyπ_comp_cap`, `TopPair.twistedHomologyπ_comp_directCap`,
-  `TopPair.cap_directCohomologyπ`: compatibility with the maps from absolute to relative
+* `TopPair.twistedHomologyπ_comp_absoluteCap`, `TopPair.twistedHomologyπ_comp_directCap`,
+  `TopPair.absoluteCap_directCohomologyπ`: compatibility with the maps from absolute to relative
   (co)homology.
-* `TopPair.cap_comp_twistedHomologyδ`, `TopPair.directCap_directCohomologyδ`: compatibility with
-  the connecting maps.
+* `TopPair.absoluteCap_comp_twistedHomologyδ`, `TopPair.directCap_directCohomologyδ`:
+  compatibility with the connecting maps.
 
 ## References
 
@@ -88,6 +88,85 @@ namespace TopPair
 
 variable {R : Type (max v w)} [CommRing R] (P : TopPair.{v})
   (L K : LocalCoefficientSystem.{max v w, v, max v w} R P.fst)
+
+section Subspace
+
+/-- A class `y ∈ Hₙ₊₁(X, A; K)` is the class of a relative cycle `z` lifting to a chain `y'` of
+`X` whose boundary is the image of a cycle `w` of `A` representing `∂y`. -/
+private lemma exists_twistedHomologyδ_eq_homologyπ (n : ℕ) (y : P.twistedHomology K (n + 1)) :
+    ∃ (w : (P.subspaceSystem K).twistedChainComplex.cycles n)
+      (y' : K.twistedChainComplex.X (n + 1)) (z : (P.twistedChainComplex K).cycles (n + 1)),
+      (K.twistedChainComplex.d (n + 1) n).hom y' =
+          ((twistedChainComplexMap P.map K).f n).hom
+            (((P.subspaceSystem K).twistedChainComplex.iCycles n).hom w) ∧
+        ((P.twistedChainComplexπ K).f (n + 1)).hom y' =
+          ((P.twistedChainComplex K).iCycles (n + 1)).hom z ∧
+        ((P.twistedChainComplex K).homologyπ (n + 1)).hom z = y ∧
+        ((P.subspaceSystem K).twistedChainComplex.homologyπ n).hom w =
+          (P.twistedHomologyδ K (n + 1) n).hom y := by
+  obtain ⟨w, hw⟩ := (P.subspaceSystem K).twistedChainComplex.moduleCat_homologyπ_surjective n
+    ((P.twistedHomologyδ K (n + 1) n).hom y)
+  obtain ⟨y', z, hdy', hπy', hz⟩ :=
+    (P.shortExact_twistedChainComplexShortComplex K).moduleCat_exists_d_eq_of_δ_eq (n + 1) n
+      (by simp) y w hw.symm
+  exact ⟨w, y', z, hdy', hπy', hz, hw⟩
+
+/-- For a cochain `γ'` of `X` restricting to a cocycle `g` of `A` and a cycle `w` of `A`, the image
+in `X` of the cycle `w ⌢ g` is `i_* w ⌢ γ'`, after the identification `L|A ⊗ K|A ≅ (L ⊗ K)|A`: the
+projection formula for the inclusion `i` of `A`. -/
+private lemma twistedChainComplexMap_f_iCycles_cyclesMap_capCycles (p q n : ℕ) (h : p + q = n)
+    (γ' : L.cochainComplex.X p) (g : (P.subspaceSystem L).cochainComplex.cycles p)
+    (hγ' : ((cochainComplexPullback P.map L).f p).hom γ' =
+      ((P.subspaceSystem L).cochainComplex.iCycles p).hom g)
+    (w : (P.subspaceSystem K).twistedChainComplex.cycles n) :
+    ((twistedChainComplexMap P.map (L ⊗ K)).f q).hom
+        (((P.subspaceSystem (L ⊗ K)).twistedChainComplex.iCycles q).hom
+          (HomologicalComplex.cyclesMap (LocalCoefficientSystem.twistedChainComplexCoefficientMap
+            (pullbackTensorIso P.map.hom L K).inv) q
+            ((LocalCoefficientSystem.capProduct (P.subspaceSystem L)
+              (P.subspaceSystem K)).capCycles p q n h g w))) =
+      ((LocalCoefficientSystem.capProduct L K).capChain p q n h γ').hom
+        (((twistedChainComplexMap P.map K).f n).hom
+          (((P.subspaceSystem K).twistedChainComplex.iCycles n).hom w)) := by
+  have e₁ := ConcreteCategory.congr_hom (HomologicalComplex.cyclesMap_i
+    (LocalCoefficientSystem.twistedChainComplexCoefficientMap
+      (pullbackTensorIso P.map.hom L K).inv) q)
+    ((LocalCoefficientSystem.capProduct (P.subspaceSystem L) (P.subspaceSystem K)).capCycles
+      p q n h g w)
+  have e₂ := ConcreteCategory.congr_hom
+    ((LocalCoefficientSystem.capProduct (P.subspaceSystem L) (P.subspaceSystem K)).capCycles_i
+      p q n h g) w
+  have e₃ := ConcreteCategory.congr_hom (twistedChainComplexMap_f_capChain P.map L K p q n h γ')
+    (((P.subspaceSystem K).twistedChainComplex.iCycles n) w)
+  simp only [ModuleCat.comp_apply] at e₁ e₂ e₃
+  rw [e₁, e₂, ← hγ', ← e₃]
+
+/-- The class of a cycle `w` of `A` capped with the class of a cocycle `g` of `A`, after the
+identification `L|A ⊗ K|A ≅ (L ⊗ K)|A`, is the class of the cycle `w ⌢ g`. -/
+private lemma twistedHomologyCoefficientMap_cap_homologyπ (p q n : ℕ) (h : p + q = n)
+    (g : (P.subspaceSystem L).cochainComplex.cycles p)
+    (w : (P.subspaceSystem K).twistedChainComplex.cycles n) :
+    (LocalCoefficientSystem.twistedHomologyCoefficientMap (pullbackTensorIso P.map.hom L K).inv
+        q).hom
+      ((LocalCoefficientSystem.cap (P.subspaceSystem L) (P.subspaceSystem K) p q n h
+        ((P.subspaceSystem L).cochainComplex.homologyπ p g)).hom
+        (((P.subspaceSystem K).twistedChainComplex.homologyπ n).hom w)) =
+      ((P.subspaceSystem (L ⊗ K)).twistedChainComplex.homologyπ q).hom
+        (HomologicalComplex.cyclesMap (LocalCoefficientSystem.twistedChainComplexCoefficientMap
+          (pullbackTensorIso P.map.hom L K).inv) q
+          ((LocalCoefficientSystem.capProduct (P.subspaceSystem L)
+            (P.subspaceSystem K)).capCycles p q n h g w)) := by
+  have e₁ := ConcreteCategory.congr_hom
+    (LocalCoefficientSystem.cap_homologyπ (P.subspaceSystem L) (P.subspaceSystem K) p q n h g) w
+  have e₂ := ConcreteCategory.congr_hom (HomologicalComplex.homologyπ_naturality
+    (LocalCoefficientSystem.twistedChainComplexCoefficientMap
+      (pullbackTensorIso P.map.hom L K).inv) q)
+    ((LocalCoefficientSystem.capProduct (P.subspaceSystem L) (P.subspaceSystem K)).capCycles
+      p q n h g w)
+  simp only [ModuleCat.comp_apply] at e₁ e₂
+  rw [e₁, e₂]
+
+end Subspace
 
 section Cap
 
@@ -122,15 +201,15 @@ lemma twistedChainComplexMap_f_capChain_twistedChainComplexπ_f (p q n : ℕ) (h
 
 /-- The cap product with `c` of a relative chain: the map of relative chains through which the
 cap product with `c`, followed by the quotient to relative chains, factors. -/
-private def capChainAux (p q n : ℕ) (h : p + q = n) (c : L.cochainComplex.X p) :
+private def absoluteCapChainAux (p q n : ℕ) (h : p + q = n) (c : L.cochainComplex.X p) :
     (P.twistedChainComplex K).X n ⟶ (P.twistedChainComplex (L ⊗ K)).X q :=
   (P.isColimitCokernelCoforkTwistedChainComplexX K n).desc
     (CokernelCofork.ofπ _
       (P.twistedChainComplexMap_f_capChain_twistedChainComplexπ_f L K p q n h c))
 
-private lemma twistedChainComplexπ_f_capChainAux (p q n : ℕ) (h : p + q = n)
+private lemma twistedChainComplexπ_f_absoluteCapChainAux (p q n : ℕ) (h : p + q = n)
     (c : L.cochainComplex.X p) :
-    (P.twistedChainComplexπ K).f n ≫ capChainAux P L K p q n h c =
+    (P.twistedChainComplexπ K).f n ≫ absoluteCapChainAux P L K p q n h c =
       (LocalCoefficientSystem.capProduct L K).capChain p q n h c ≫
         (P.twistedChainComplexπ (L ⊗ K)).f q :=
   (P.isColimitCokernelCoforkTwistedChainComplexX K n).fac _ WalkingParallelPair.one
@@ -139,52 +218,56 @@ private lemma twistedChainComplexπ_f_capChainAux (p q n : ℕ) (h : p + q = n)
 with values in relative chains twisted by `L ⊗ K`: the descent of the absolute cap product
 `TauCeti.LocalCoefficientSystem.capProduct` to relative chains. It satisfies the boundary formula
 `∂(x ⌢ c) = (-1)^p (∂x ⌢ c - x ⌢ δc)`. -/
-def capProduct :
+def absoluteCapProduct :
     CapProduct R L.cochainComplex (P.twistedChainComplex K) (P.twistedChainComplex (L ⊗ K)) :=
   (LocalCoefficientSystem.capProduct L K).descend (P.twistedChainComplexπ K)
-    (P.twistedChainComplexπ (L ⊗ K)) (capChainAux P L K)
-    (twistedChainComplexπ_f_capChainAux P L K)
+    (P.twistedChainComplexπ (L ⊗ K)) (absoluteCapChainAux P L K)
+    (twistedChainComplexπ_f_absoluteCapChainAux P L K)
 
 /-- **The relative cap product on chains**: the class of a chain `x` of `X`, capped with `c`, is
 the class of `x ⌢ c`. -/
 @[reassoc (attr := simp)]
-lemma twistedChainComplexπ_f_capChain (p q n : ℕ) (h : p + q = n) (c : L.cochainComplex.X p) :
-    (P.twistedChainComplexπ K).f n ≫ (P.capProduct L K).capChain p q n h c =
+lemma twistedChainComplexπ_f_absoluteCapChain (p q n : ℕ) (h : p + q = n)
+    (c : L.cochainComplex.X p) :
+    (P.twistedChainComplexπ K).f n ≫ (P.absoluteCapProduct L K).capChain p q n h c =
       (LocalCoefficientSystem.capProduct L K).capChain p q n h c ≫
         (P.twistedChainComplexπ (L ⊗ K)).f q := by
-  rw [capProduct, CapProduct.descend_capChain]
-  exact twistedChainComplexπ_f_capChainAux P L K p q n h c
+  rw [absoluteCapProduct, CapProduct.descend_capChain]
+  exact twistedChainComplexπ_f_absoluteCapChainAux P L K p q n h c
 
 /-- **The cap product of the cohomology of `X` with values in `L` and the relative homology of
 `(X, A)` twisted by `K`**, `Hᵖ(X; L) ⟶ (Hₙ(X, A; K) ⟶ H_q(X, A; L ⊗ K))` for `p + q = n`,
 `R`-linear in the cohomology class. -/
-def cap (p q n : ℕ) (h : p + q = n) :
+def absoluteCap (p q n : ℕ) (h : p + q = n) :
     L.cohomology p →ₗ[R] (P.twistedHomology K n ⟶ P.twistedHomology (L ⊗ K) q) :=
-  (P.capProduct L K).cap p q n h
+  (P.absoluteCapProduct L K).cap p q n h
 
-/-- The relative cap product on (co)homology is that of `TopPair.capProduct`, so the laws of
+/-- The relative cap product on (co)homology is that of `TopPair.absoluteCapProduct`, so the laws of
 `TauCeti.CapProduct` apply to it. -/
-lemma cap_eq_capProduct_cap (p q n : ℕ) (h : p + q = n) :
-    P.cap L K p q n h = (P.capProduct L K).cap p q n h :=
+lemma absoluteCap_eq_absoluteCapProduct_cap (p q n : ℕ) (h : p + q = n) :
+    P.absoluteCap L K p q n h = (P.absoluteCapProduct L K).cap p q n h :=
   (rfl)
 
 /-- The relative cap product of the classes of a relative cycle and of an `L`-valued cocycle is
 the class of their cap product. -/
 @[reassoc (attr := simp)]
-lemma cap_homologyπ (p q n : ℕ) (h : p + q = n) (c : L.cochainComplex.cycles p) :
-    (P.twistedChainComplex K).homologyπ n ≫ P.cap L K p q n h (L.cochainComplex.homologyπ p c) =
-      (P.capProduct L K).capCycles p q n h c ≫ (P.twistedChainComplex (L ⊗ K)).homologyπ q :=
-  (P.capProduct L K).cap_homologyπ p q n h c
+lemma absoluteCap_homologyπ (p q n : ℕ) (h : p + q = n) (c : L.cochainComplex.cycles p) :
+    (P.twistedChainComplex K).homologyπ n ≫
+        P.absoluteCap L K p q n h (L.cochainComplex.homologyπ p c) =
+      (P.absoluteCapProduct L K).capCycles p q n h c ≫
+        (P.twistedChainComplex (L ⊗ K)).homologyπ q :=
+  (P.absoluteCapProduct L K).cap_homologyπ p q n h c
 
 /-- **The relative cap product extends the absolute one**: for `x ∈ Hₙ(X; K)` and
 `α ∈ Hᵖ(X; L)`, the image of `x` in relative homology, capped with `α`, is the image of
 `x ⌢ α`. -/
 @[reassoc (attr := simp)]
-lemma twistedHomologyπ_comp_cap (p q n : ℕ) (h : p + q = n) (α : L.cohomology p) :
-    P.twistedHomologyπ K n ≫ P.cap L K p q n h α =
+lemma twistedHomologyπ_comp_absoluteCap (p q n : ℕ) (h : p + q = n) (α : L.cohomology p) :
+    P.twistedHomologyπ K n ≫ P.absoluteCap L K p q n h α =
       LocalCoefficientSystem.cap L K p q n h α ≫ P.twistedHomologyπ (L ⊗ K) q := by
-  rw [cap_eq_capProduct_cap, LocalCoefficientSystem.cap_eq_capProduct_cap, capProduct]
-  exact (LocalCoefficientSystem.capProduct L K).homologyMap_comp_cap_descend _ _ _ _ p q n h α
+  rw [absoluteCap_eq_absoluteCapProduct_cap, LocalCoefficientSystem.cap_eq_capProduct_cap,
+    absoluteCapProduct]
+  exact (LocalCoefficientSystem.capProduct L K).homologyMap_comp_descend_cap _ _ _ _ p q n h α
 
 /-- The boundary of `y' ⌢ a`, for a cocycle `a` of `X` and a chain `y'` of `X` whose boundary is
 the image of a cycle `w` of `A`, is `(-1)^p` times the image of `w ⌢ a|A`. -/
@@ -204,29 +287,20 @@ private lemma twistedChainComplexMap_f_iCycles_capCycles (p q n : ℕ) (h : p + 
       ((L ⊗ K).twistedChainComplex.d (q + 1) q).hom
         ((LocalCoefficientSystem.capProduct L K).capChain p (q + 1) (n + 1) (by omega)
           (L.cochainComplex.iCycles p a) y') := by
-  have e₁ := ConcreteCategory.congr_hom (HomologicalComplex.cyclesMap_i
-    (LocalCoefficientSystem.twistedChainComplexCoefficientMap
-      (pullbackTensorIso P.map.hom L K).inv) q)
-    ((LocalCoefficientSystem.capProduct (P.subspaceSystem L) (P.subspaceSystem K)).capCycles
-      p q n h (HomologicalComplex.cyclesMap (cochainComplexPullback P.map L) p a) w)
-  have e₂ := ConcreteCategory.congr_hom
-    ((LocalCoefficientSystem.capProduct (P.subspaceSystem L) (P.subspaceSystem K)).capCycles_i
-      p q n h (HomologicalComplex.cyclesMap (cochainComplexPullback P.map L) p a)) w
-  have e₃ := ConcreteCategory.congr_hom
+  have e₁ := ConcreteCategory.congr_hom
     (HomologicalComplex.cyclesMap_i (cochainComplexPullback P.map L) p) a
-  have e₄ := ConcreteCategory.congr_hom (twistedChainComplexMap_f_capChain P.map L K p q n h
-    (L.cochainComplex.iCycles p a)) (((P.subspaceSystem K).twistedChainComplex.iCycles n) w)
-  have e₅ := ConcreteCategory.congr_hom
+  have e₂ := ConcreteCategory.congr_hom
     ((LocalCoefficientSystem.capProduct L K).capChain_comp_d_of_cycles p q n h a) y'
-  simp only [ModuleCat.comp_apply] at e₁ e₂ e₃ e₄ e₅
-  rw [map_zsmul, map_zsmul, e₁, e₂, e₃, ← e₄, e₅, ← hdy']
+  simp only [ModuleCat.comp_apply] at e₁ e₂
+  rw [map_zsmul, map_zsmul, twistedChainComplexMap_f_iCycles_cyclesMap_capCycles P L K p q n h _ _
+    e₁.symm, e₂, ← hdy']
   simp
 
 /-- **The relative cap product and the connecting map**: for `y ∈ Hₙ₊₁(X, A; K)` and
 `α ∈ Hᵖ(X; L)` with `p + q = n`, `∂(y ⌢ α) = (-1)^p (∂y ⌢ α|A)` in `H_q(A; (L ⊗ K)|A)`, after the
 identification `L|A ⊗ K|A ≅ (L ⊗ K)|A`. -/
-theorem cap_comp_twistedHomologyδ (p q n : ℕ) (h : p + q = n) (α : L.cohomology p) :
-    P.cap L K p (q + 1) (n + 1) (by omega) α ≫ P.twistedHomologyδ (L ⊗ K) (q + 1) q =
+theorem absoluteCap_comp_twistedHomologyδ (p q n : ℕ) (h : p + q = n) (α : L.cohomology p) :
+    P.absoluteCap L K p (q + 1) (n + 1) (by omega) α ≫ P.twistedHomologyδ (L ⊗ K) (q + 1) q =
       ((-1 : ℤ) ^ p) • (P.twistedHomologyδ K (n + 1) n ≫
         LocalCoefficientSystem.cap (P.subspaceSystem L) (P.subspaceSystem K) p q n h
           (cohomologyPullback P.map L p α) ≫
@@ -236,11 +310,7 @@ theorem cap_comp_twistedHomologyδ (p q n : ℕ) (h : p + q = n) (α : L.cohomol
   ext y
   -- Represent `∂y` by a cycle `w` of `A`, and `y` by a relative cycle `z` lifting to a chain `y'`
   -- of `X` whose boundary is `w`.
-  obtain ⟨w, hw⟩ := (P.subspaceSystem K).twistedChainComplex.moduleCat_homologyπ_surjective n
-    ((P.twistedHomologyδ K (n + 1) n).hom y)
-  obtain ⟨y', z, hdy', hπy', rfl⟩ :=
-    (P.shortExact_twistedChainComplexShortComplex K).moduleCat_exists_d_eq_of_δ_eq (n + 1) n
-      (by simp) y w hw.symm
+  obtain ⟨w, y', z, hdy', hπy', rfl, hw⟩ := exists_twistedHomologyδ_eq_homologyπ P K n y
   -- The chain `y' ⌢ a` of `X` lifts the relative cycle `z ⌢ a`, and its boundary is the image of
   -- `(-1)^p (w ⌢ a|A)`, so the connecting map sends the class of `z ⌢ a` to the class of that
   -- cycle.
@@ -248,28 +318,23 @@ theorem cap_comp_twistedHomologyδ (p q n : ℕ) (h : p + q = n) (α : L.cohomol
       ((LocalCoefficientSystem.capProduct L K).capChain p (q + 1) (n + 1) (by omega)
         (L.cochainComplex.iCycles p a) y') =
       (P.twistedChainComplex (L ⊗ K)).iCycles (q + 1)
-        ((P.capProduct L K).capCycles p (q + 1) (n + 1) (by omega) a z) := by
-    rw [← ModuleCat.comp_apply, ← twistedChainComplexπ_f_capChain, ModuleCat.comp_apply, hπy']
-    exact (ConcreteCategory.congr_hom ((P.capProduct L K).capCycles_i p (q + 1) (n + 1) _ a) z).symm
+        ((P.absoluteCapProduct L K).capCycles p (q + 1) (n + 1) (by omega) a z) := by
+    rw [← ModuleCat.comp_apply, ← twistedChainComplexπ_f_absoluteCapChain, ModuleCat.comp_apply,
+      hπy']
+    exact (ConcreteCategory.congr_hom
+      ((P.absoluteCapProduct L K).capCycles_i p (q + 1) (n + 1) _ a) z).symm
   have key := (P.shortExact_twistedChainComplexShortComplex (L ⊗ K)).moduleCat_δ_homologyπ
     (q + 1) q (by simp) _ _ hx₂ _ (twistedChainComplexMap_f_iCycles_capCycles P L K p q n h a y' w
       hdy')
   -- Both sides are now classes of cycles, computed by the cap products of cycles.
-  let a' := HomologicalComplex.cyclesMap (cochainComplexPullback P.map L) p a
-  have hl := ConcreteCategory.congr_hom (P.cap_homologyπ L K p (q + 1) (n + 1) (by omega) a) z
-  have hr₁ := ConcreteCategory.congr_hom
+  have hl := ConcreteCategory.congr_hom
+    (P.absoluteCap_homologyπ L K p (q + 1) (n + 1) (by omega) a) z
+  have hr := ConcreteCategory.congr_hom
     (HomologicalComplex.homologyπ_naturality (cochainComplexPullback P.map L) p) a
-  have hr₂ := ConcreteCategory.congr_hom
-    (LocalCoefficientSystem.cap_homologyπ (P.subspaceSystem L) (P.subspaceSystem K) p q n h a') w
-  have hr₃ := ConcreteCategory.congr_hom (HomologicalComplex.homologyπ_naturality
-    (LocalCoefficientSystem.twistedChainComplexCoefficientMap
-      (pullbackTensorIso P.map.hom L K).inv) q)
-    ((LocalCoefficientSystem.capProduct (P.subspaceSystem L) (P.subspaceSystem K)).capCycles
-      p q n h a' w)
-  simp only [ModuleCat.comp_apply] at hl hr₁ hr₂ hr₃
+  simp only [ModuleCat.comp_apply] at hl hr
   rw [ModuleCat.comp_apply, hl, key, ModuleCat.hom_zsmul, LinearMap.smul_apply,
-    ModuleCat.comp_apply, ModuleCat.comp_apply, ← hw, cohomologyPullback_eq, hr₁, hr₂, hr₃,
-    map_zsmul]
+    ModuleCat.comp_apply, ModuleCat.comp_apply, ← hw, cohomologyPullback_eq, hr,
+    twistedHomologyCoefficientMap_cap_homologyπ, map_zsmul]
 
 end Cap
 
@@ -382,14 +447,15 @@ lemma twistedHomologyπ_comp_directCap (p q n : ℕ) (h : p + q = n)
 capped with the image of `β` in the cohomology of `X` is the image in relative homology of
 `y ⌢ β`. -/
 @[simp]
-lemma cap_directCohomologyπ (p q n : ℕ) (h : p + q = n) (β : P.directCohomology L p) :
-    P.cap L K p q n h (P.directCohomologyπ L p β) =
+lemma absoluteCap_directCohomologyπ (p q n : ℕ) (h : p + q = n) (β : P.directCohomology L p) :
+    P.absoluteCap L K p q n h (P.directCohomologyπ L p β) =
       P.directCap L K p q n h β ≫ P.twistedHomologyπ (L ⊗ K) q := by
-  have := (P.directCapProduct L K).cap_naturality (P.capProduct L K) (P.directCochainComplexι L)
-    (𝟙 _) (P.twistedChainComplexπ (L ⊗ K)) (fun p q n h c ↦ by
+  have := (P.directCapProduct L K).cap_naturality (P.absoluteCapProduct L K)
+    (P.directCochainComplexι L) (𝟙 _) (P.twistedChainComplexπ (L ⊗ K)) (fun p q n h c ↦ by
       rw [HomologicalComplex.id_f, Category.id_comp, ← cancel_epi ((P.twistedChainComplexπ K).f n),
-        twistedChainComplexπ_f_capChain, twistedChainComplexπ_f_directCapChain_assoc]) p q n h β
-  simpa [cap_eq_capProduct_cap, directCap_eq_directCapProduct_cap] using this
+        twistedChainComplexπ_f_absoluteCapChain, twistedChainComplexπ_f_directCapChain_assoc])
+    p q n h β
+  simpa [absoluteCap_eq_absoluteCapProduct_cap, directCap_eq_directCapProduct_cap] using this
 
 /-- For a cochain `γ'` of `X` whose restriction to `A` is a cocycle `g` and whose coboundary is a
 relative cocycle `r`, and a chain `y'` of `X` lifting a relative cycle `z` and whose boundary is
@@ -431,22 +497,14 @@ private lemma iCycles_capCycles_sub_iCycles_cyclesMap (p q n : ℕ) (h : p + q =
       (pullbackTensorIso P.map.hom L K).inv) q
       ((LocalCoefficientSystem.capProduct (P.subspaceSystem L) (P.subspaceSystem K)).capCycles
         p q n h g w))
-  have e₄ := ConcreteCategory.congr_hom (HomologicalComplex.cyclesMap_i
-    (LocalCoefficientSystem.twistedChainComplexCoefficientMap
-      (pullbackTensorIso P.map.hom L K).inv) q)
-    ((LocalCoefficientSystem.capProduct (P.subspaceSystem L) (P.subspaceSystem K)).capCycles
-      p q n h g w)
-  have e₅ := ConcreteCategory.congr_hom
-    ((LocalCoefficientSystem.capProduct (P.subspaceSystem L) (P.subspaceSystem K)).capCycles_i
-      p q n h g) w
-  have e₆ := ConcreteCategory.congr_hom (twistedChainComplexMap_f_capChain P.map L K p q n h γ')
-    (((P.subspaceSystem K).twistedChainComplex.iCycles n) w)
-  have e₇ := ConcreteCategory.congr_hom
+  have e₄ := ConcreteCategory.congr_hom
     ((LocalCoefficientSystem.capProduct L K).capChain_comp_d p q n h γ') y'
   simp only [ModuleCat.comp_apply, ModuleCat.hom_zsmul, ModuleCat.hom_sub, LinearMap.smul_apply,
-    LinearMap.sub_apply] at e₁ e₂ e₃ e₄ e₅ e₆ e₇
-  rw [e₁, ← hπy', e₂, ← hdγ', e₃, e₄, e₅, ← hγ', ← e₆, ← hdy', map_neg, map_zsmul, e₇,
-    smul_smul, ← mul_pow, neg_one_mul, neg_neg, one_pow, one_smul, neg_sub]
+    LinearMap.sub_apply] at e₁ e₂ e₃ e₄
+  rw [e₁, ← hπy', e₂, ← hdγ', e₃,
+    twistedChainComplexMap_f_iCycles_cyclesMap_capCycles P L K p q n h γ' g hγ' w, ← hdy', map_neg,
+    map_zsmul, e₄]
+  simp [smul_smul, ← mul_pow]
 
 /-- **The relative cap product and the connecting maps**: for `y ∈ Hₙ₊₁(X, A; K)` and
 `γ ∈ Hᵖ(A; L|A)` with `p + q = n`, `y ⌢ δγ = i_* (∂y ⌢ γ)` in `H_q(X; L ⊗ K)`, where
@@ -470,32 +528,21 @@ theorem directCap_directCohomologyδ (p q n : ℕ) (h : p + q = n)
   ext y
   -- Represent `∂y` by a cycle `w` of `A`, and `y` by a relative cycle `z` lifting to a chain `y'`
   -- of `X` whose boundary is `w`.
-  obtain ⟨w, hw⟩ := (P.subspaceSystem K).twistedChainComplex.moduleCat_homologyπ_surjective n
-    ((P.twistedHomologyδ K (n + 1) n).hom y)
-  obtain ⟨y', z, hdy', hπy', rfl⟩ :=
-    (P.shortExact_twistedChainComplexShortComplex K).moduleCat_exists_d_eq_of_δ_eq (n + 1) n
-      (by simp) y w hw.symm
+  obtain ⟨w, y', z, hdy', hπy', rfl, hw⟩ := exists_twistedHomologyδ_eq_homologyπ P K n y
   -- Both sides are classes of cycles, computed by the cap products of cycles; these cycles differ
   -- by a boundary.
   have hl := ConcreteCategory.congr_hom
     (P.directCap_homologyπ L K (p + 1) q (n + 1) (by omega) r) z
-  have hr₂ := ConcreteCategory.congr_hom
-    (LocalCoefficientSystem.cap_homologyπ (P.subspaceSystem L) (P.subspaceSystem K) p q n h g) w
-  have hr₃ := ConcreteCategory.congr_hom (HomologicalComplex.homologyπ_naturality
-    (LocalCoefficientSystem.twistedChainComplexCoefficientMap
-      (pullbackTensorIso P.map.hom L K).inv) q)
-    ((LocalCoefficientSystem.capProduct (P.subspaceSystem L) (P.subspaceSystem K)).capCycles
-      p q n h g w)
-  have hr₄ := ConcreteCategory.congr_hom (HomologicalComplex.homologyπ_naturality
+  have hr' := ConcreteCategory.congr_hom (HomologicalComplex.homologyπ_naturality
     (twistedChainComplexMap P.map (L ⊗ K)) q)
     (HomologicalComplex.cyclesMap (LocalCoefficientSystem.twistedChainComplexCoefficientMap
       (pullbackTensorIso P.map.hom L K).inv) q
       ((LocalCoefficientSystem.capProduct (P.subspaceSystem L) (P.subspaceSystem K)).capCycles
         p q n h g w))
-  simp only [ModuleCat.comp_apply] at hl hr₂ hr₃ hr₄
+  simp only [ModuleCat.comp_apply] at hl hr'
   rw [ModuleCat.comp_apply, ← hr, hl]
   simp only [ModuleCat.comp_apply]
-  rw [← hw, hr₂, hr₃, hr₄]
+  rw [← hw, twistedHomologyCoefficientMap_cap_homologyπ, hr']
   exact HomologicalComplex.moduleCat_homologyπ_eq_of_iCycles_sub_eq_d _ _
     (iCycles_capCycles_sub_iCycles_cyclesMap P L K p q n h r γ' g hdγ' hγ' z y' hπy' w hdy')
 

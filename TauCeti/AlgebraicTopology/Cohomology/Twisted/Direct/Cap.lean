@@ -319,10 +319,12 @@ lemma twistedChainComplexMap_f_capChain (p q n : ℕ) (h : p + q = n) (c : (coch
     capChain_ιTwistedChainComplex_apply, twistedChainComplexCoefficientMap_f_ι_apply,
     twistedChainComplexMap_f_ι_apply, NatTrans.naturality_apply (pullbackTensorIso f.hom L K).inv,
     pullbackTensorIso_inv_app, cochainComplexPullback_eval, pullback_obj_map, pullback_obj_map,
-    Functor.map_inv (FundamentalGroupoid.map f.hom), map_vertexTransport]
+    Functor.map_inv (FundamentalGroupoid.map f.hom)]
   simp only [map_vertexTransport]
-  -- The faces of the image of `σ` are the images of its faces, and the tensor comparison is the
-  -- identity on fibres, both definitionally.
+  -- The faces of the image of `σ` are the images of its faces
+  -- (`NatTrans.naturality_apply (TopCat.toSSet.map f)`), and the tensor comparison is the identity
+  -- on fibres. Neither can be rewritten: the fibres holding the coefficients depend on these faces,
+  -- and agree only up to unfolding, so both are closed definitionally.
   rfl
 
 /-- **The projection formula**: for a map `f : X ⟶ Y`, `x ∈ Hₙ(X; f^* K)` and

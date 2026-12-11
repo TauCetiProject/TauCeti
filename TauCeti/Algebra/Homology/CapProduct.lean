@@ -31,7 +31,7 @@ twisted by a second local system is of this form.
 A cap product descends along chain maps that are epimorphisms in every degree, such as the
 quotients of absolute onto relative chains, as soon as each cap product with a cochain factors
 through them (`TauCeti.CapProduct.descend`); the descended cap product on homology is then
-compatible with the induced maps (`TauCeti.CapProduct.homologyMap_comp_cap_descend`).
+compatible with the induced maps (`TauCeti.CapProduct.homologyMap_comp_descend_cap`).
 
 ## Main definitions and results
 
@@ -362,7 +362,7 @@ variable {E' B' : ChainComplex C ℕ} (πE : E ⟶ E') [∀ n, Epi (πE.f n)] (�
 
 /-- **The descended cap product on (co)homology**: `πE_* x ⌢ α = πB_* (x ⌢ α)`, where the left
 cap product is the one descended along `πE` (`TauCeti.CapProduct.descend`). -/
-lemma homologyMap_comp_cap_descend (p q n : ℕ) (h : p + q = n) (α : K.homology p) :
+lemma homologyMap_comp_descend_cap (p q n : ℕ) (h : p + q = n) (α : K.homology p) :
     homologyMap πE n ≫ (P.descend πE πB f hf).cap p q n h α =
       P.cap p q n h α ≫ homologyMap πB q := by
   simpa using P.cap_naturality (P.descend πE πB f hf) (𝟙 K) πE πB
