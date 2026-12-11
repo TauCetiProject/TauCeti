@@ -8,7 +8,6 @@ module
 public import TauCeti.RepresentationTheory.ClassicalGroups.Branching.Decomposition
 import TauCeti.RepresentationTheory.ClassicalGroups.WeylModule.Weight.HighestWeight
 import TauCeti.RepresentationTheory.Rep.DirectSum.Basic
-import TauCeti.RingTheory.Semisimple.HomDimension
 
 /-!
 # Canonical summands in the branching of rational Weyl modules
@@ -96,14 +95,10 @@ theorem finrank_intertwiningMap_from_rationalWeylRep_comp_glBlockSucc
   have hσ : IsRationalRep σ := isRationalRep_rationalWeylRep n m
   have := hρ.finite
   have := hσ.finite
-  have hρss : ρ.IsSemisimpleRepresentation := hρ.isSemisimpleRepresentation
-  have hσss : σ.IsSemisimpleRepresentation := hσ.isSemisimpleRepresentation
-  have := (isSemisimpleRepresentation_iff_isSemisimpleModule_asModule ρ).mp hρss
-  have := (isSemisimpleRepresentation_iff_isSemisimpleModule_asModule σ).mp hσss
-  rw [← finrank_intertwiningMap_rationalWeylRep_comp_glBlockSucc l m,
-    (IntertwiningMap.equivLinearMapAsModule ρ σ).finrank_eq,
-    (IntertwiningMap.equivLinearMapAsModule σ ρ).finrank_eq]
-  exact finrank_linearMap_comm_of_isSemisimpleModule ρ.asModule σ.asModule
+  have := hρ.isSemisimpleRepresentation
+  have := hσ.isSemisimpleRepresentation
+  exact (ρ.finrank_intertwiningMap_comm_of_isSemisimpleRepresentation σ).trans
+    (finrank_intertwiningMap_rationalWeylRep_comp_glBlockSucc l m)
 
 /-- An interlacing dominant weight specifies a unique subrepresentation of the restricted Weyl
 module isomorphic to its Weyl module. The subspace is independent of any branching equivalence. -/
