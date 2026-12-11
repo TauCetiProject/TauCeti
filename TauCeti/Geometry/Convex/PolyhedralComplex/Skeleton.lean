@@ -26,6 +26,11 @@ The same ball isolates the center in every complementary affine slice, whose dim
 the cell codimension. For a joint, the slice contains a small centered triangle with vertices
 off the walls. No boundedness or salience is required.
 
+A point of the codimension-`k` skeleton off the codimension-`(k + 1)` skeleton lies in the
+relative interior of a cell of exact codimension `k`. The isolation data of a triangle transverse
+to a joint, meeting the codimension-two skeleton at one relative interior point of both and
+meeting only cells containing the joint, are packaged as `IsJointMeridian`.
+
 Adapted from `Mei/Geometry/Convex/PolyhedralComplex/Strata.lean` in
 [yuma-mizuno-lean/Mei](https://github.com/yuma-mizuno-lean/Mei), commit
 `7f1e4c7714fb020473694755ad8748c8f15d0e7f` (Apache 2.0).
@@ -267,24 +272,18 @@ theorem IsJointMeridian.swap {J : C.joints} {a b c : V} (hs : C.IsJointMeridian 
   exact ⟨by simpa only [he] using hs.transverse,
     by simpa only [he] using hs.inter_skeleton, by simpa only [he] using hs.incident⟩
 
-/-- A triangle transverse to a joint has affinely independent vertices. -/
-theorem affineIndependent_of_joint_transverse {J : C.joints} {a b c : V}
-    (hplane : IsCompl (affineSpan ℝ (J : Set V)).direction (vectorSpan ℝ {a, b, c})) :
-    AffineIndependent ℝ (![a, b, c] : Fin 3 → V) := by
+/-- The vertex triple of an isolating meridian is affinely independent. -/
+theorem IsJointMeridian.affineIndependent {J : C.joints} {a b c : V}
+    (hs : C.IsJointMeridian J a b c) : AffineIndependent ℝ (![a, b, c] : Fin 3 → V) := by
   let := h.finiteDimensional
   have hdim := (mem_cellsOfCodimension.mp J.property).2
-  have hrank := Submodule.finrank_add_eq_of_isCompl hplane
+  have hrank := Submodule.finrank_add_eq_of_isCompl hs.transverse
   have hpoints : range (![a, b, c] : Fin 3 → V) = {a, b, c} := by
     rw [Fin.range_fin_three]
     simp
   refine (affineIndependent_iff_finrank_vectorSpan_eq ℝ _ (Fintype.card_fin 3)).mpr ?_
   rw [hpoints]
   omega
-
-/-- The vertex triple of an isolating meridian is affinely independent. -/
-theorem IsJointMeridian.affineIndependent {J : C.joints} {a b c : V}
-    (hs : C.IsJointMeridian J a b c) : AffineIndependent ℝ (![a, b, c] : Fin 3 → V) :=
-  affineIndependent_of_joint_transverse hs.transverse
 
 end JointMeridian
 

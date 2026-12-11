@@ -16,11 +16,15 @@ import TauCeti.Geometry.ScatteringDiagram.WallSubcomplex
 /-!
 # Small meridians of polyhedral complexes
 
-At a relative interior point of a joint, a positively oriented triangular loop
-can be chosen in any prescribed complementary plane and arbitrarily small ball.
-Its boundary is an admissible polygonal path. Its filled triangle meets the
-codimension-two skeleton only at the given point and meets only cells containing
-the joint. These loops measure the local wall product around a joint.
+At a relative interior point of a joint, a triangle positively oriented for a prescribed
+conormal orientation can be chosen in any prescribed complementary plane and arbitrarily small
+ball, with the given point as its centroid. Its three ordered edges are admissible segments
+between points of the wall complement. Its filled triangle meets the codimension-two skeleton
+only at the given point and meets only cells containing the joint; these isolation data are
+packaged as `IsJointMeridian`. Conversely, the oriented edge frame of any `IsJointMeridian`
+triangle evaluates nontrivially under a conormal orientation of its joint
+(`IsJointMeridian.conormal_apply_ne_zero`). The boundaries of these triangles measure the local
+wall product around a joint.
 
 Adapted from `Mei/Geometry/Convex/PolyhedralComplex/Meridian.lean` and
 `Mei/Geometry/Convex/Polyhedron/Path/Meridian.lean` in

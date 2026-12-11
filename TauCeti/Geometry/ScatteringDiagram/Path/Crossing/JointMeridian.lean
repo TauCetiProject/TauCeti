@@ -145,7 +145,7 @@ private theorem reverse_triangle_boundary {x y z : WallComplement (fun P : C.wal
     Quiver.Path.reverse_toPath, Quiver.Path.comp_assoc]
 
 include hν in
-private theorem inv_mem_jointMeridianWords_of_mem {U : Set V} {w : FreeGroup C.walls}
+private theorem inv_mem_jointMeridianWords {U : Set V} {w : FreeGroup C.walls}
     (hw : w ∈ C.jointMeridianWords ν U) : w⁻¹ ∈ C.jointMeridianWords ν U := by
   obtain ⟨J, x, y, z, e, f, r, hJ, hsub, rfl⟩ := C.mem_jointMeridianWords.mp hw
   refine C.mem_jointMeridianWords.mpr ⟨J, x, z, y, Quiver.reverse r, Quiver.reverse f,
@@ -157,10 +157,10 @@ include hν in
 /-- If each wall functional's kernel lies in its wall direction, the meridian words of a region
 are closed under inversion: the inverse is the word of the same triangle traversed with its last
 two vertices exchanged. -/
-theorem inv_mem_jointMeridianWords {U : Set V} {w : FreeGroup C.walls} :
+theorem inv_mem_jointMeridianWords_iff {U : Set V} {w : FreeGroup C.walls} :
     w⁻¹ ∈ C.jointMeridianWords ν U ↔ w ∈ C.jointMeridianWords ν U :=
-  ⟨fun hw => inv_inv w ▸ inv_mem_jointMeridianWords_of_mem hν hw,
-    inv_mem_jointMeridianWords_of_mem hν⟩
+  ⟨fun hw => inv_inv w ▸ inv_mem_jointMeridianWords hν hw,
+    inv_mem_jointMeridianWords hν⟩
 
 include hν in
 /-- If each wall functional's kernel lies in its wall direction and the chosen joint
