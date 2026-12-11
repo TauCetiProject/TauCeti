@@ -46,12 +46,8 @@ example {N : ℕ} [NeZero N] {k : ℤ} {r : ℕ}
       rw [← CuspForm.qExpansionCoeffₗ_apply one_pos (one_mem_strictPeriods_Gamma1_map N),
         map_smul, map_smul, CuspForm.qExpansionCoeffₗ_apply, smul_eq_mul]
       exact hb i d n
-  have htop : span ℂ (Set.range fun i ↦ (D : ℂ) • b i) = ⊤ := by
-    rw [eq_top_iff, ← b.span_eq, span_le]
-    rintro _ ⟨i, rfl⟩
-    have hD' : (D : ℂ) ≠ 0 := Int.cast_ne_zero.mpr hD
-    have hi : (D : ℂ) • b i ∈ span ℂ (Set.range fun i ↦ (D : ℂ) • b i) := subset_span ⟨i, rfl⟩
-    simpa [smul_smul, inv_mul_cancel₀ hD'] using smul_mem _ (D : ℂ)⁻¹ hi
+  have htop : span ℂ (Set.range fun i ↦ (D : ℂ) • b i) = ⊤ :=
+    Basis.units_smul_span_eq_top b.span_eq (w := fun _ ↦ .mk0 (D : ℂ) (Int.cast_ne_zero.mpr hD))
   refine ⟨hL, ?_, ?_, by simp⟩
   · rw [htop, finrank_top, finrank_eq_card_basis b, Fintype.card_fin]
   · rw [CuspForm.finrank_diamondIntegral, finrank_eq_card_basis b, Fintype.card_fin]
