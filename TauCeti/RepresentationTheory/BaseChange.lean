@@ -1130,26 +1130,10 @@ noncomputable def baseChangeTprodEquiv {V W : Type*} [AddCommMonoid V] [Module k
             simp [Representation.baseChange_apply, Representation.tprod_apply,
               TensorProduct.map_tmul, LinearMap.baseChange_tmul]
         | add x y hx hy =>
-            have hx' : (AlgebraTensorModule.distribBaseChange k k' V W).toLinearMap
-                (a ⊗ₜ (TensorProduct.map (ρ g) (σ g)) x) =
-                (TensorProduct.map (LinearMap.baseChange k' (ρ g))
-                  (LinearMap.baseChange k' (σ g)))
-                  ((AlgebraTensorModule.distribBaseChange k k' V W).toLinearMap
-                    (a ⊗ₜ x)) := by
-              simpa only [LinearMap.comp_apply, Representation.baseChange_apply,
-                LinearMap.baseChange_tmul, Representation.tprod_apply] using hx
-            have hy' : (AlgebraTensorModule.distribBaseChange k k' V W).toLinearMap
-                (a ⊗ₜ (TensorProduct.map (ρ g) (σ g)) y) =
-                (TensorProduct.map (LinearMap.baseChange k' (ρ g))
-                  (LinearMap.baseChange k' (σ g)))
-                  ((AlgebraTensorModule.distribBaseChange k k' V W).toLinearMap
-                    (a ⊗ₜ y)) := by
-              simpa only [LinearMap.comp_apply, Representation.baseChange_apply,
-                LinearMap.baseChange_tmul, Representation.tprod_apply] using hy
             simp only [LinearMap.comp_apply, Representation.baseChange_apply,
               LinearMap.baseChange_tmul, Representation.tprod_apply, TensorProduct.tmul_add,
-              map_add]
-            exact congrArg₂ (· + ·) hx' hy'
+              map_add] at hx hy ⊢
+            rw [hx, hy]
     | add x y hx hy =>
         simp only [LinearMap.comp_apply, map_add, hx, hy]
 
