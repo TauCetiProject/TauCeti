@@ -56,7 +56,7 @@ theorem isSplitEpi_of_surjective_sum_mul_iterate
     simp only [action, incl, LinearMap.toAddMonoidHom_coe, LinearMap.compRight_apply,
       LinearMap.comp_apply]
     -- Rewrite conjugation before reducing the kernel's induced Frobenius.
-    erw [homFrobenius_apply, homFrobenius_apply]
+    rw [homFrobenius_apply, homFrobenius_apply]
     simpa only [subι_hom, LinearMap.comp_apply] using
       ((D.subι _ (fun _ => frobenius_mem_ker g)).hom_frobenius
         (t (D'.frobeniusEquiv.symm x))).symm

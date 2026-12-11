@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Category.FiniteIsocrystal.Dual
 public import TauCeti.RingTheory.Isocrystal.DecentBasis.Hom
+import TauCeti.LinearAlgebra.Contraction
 
 /-!
 # The internal Hom of finite isocrystals and its Newton slopes
@@ -134,13 +135,12 @@ noncomputable def dualTensorIsoInternalHom : D.dual ⊗ D' ≅ internalHom D D' 
     induction t using TensorProduct.inductionOn with
     | tmul ℓ y =>
       ext x
-      -- The evaluation lemmas need the concrete dual and Hom carriers, so rewrite the bundled
-      -- structure maps first rather than relying on simplification through their definitions.
-      rw [tensorObj_frobenius, TensorProduct.map_tmul, dualTensorHomEquiv_tmul,
-        internalHom_frobenius, homFrobenius_apply, dualTensorHomEquiv_tmul,
-        dualFrobenius_apply, map_smulₛₗ]
-      -- Applying the ring-hom coercion of σ is definitionally applying the algebra equivalence.
-      rfl
+      rw [tensorObj_frobenius, TensorProduct.map_tmul, internalHom_frobenius,
+        homFrobenius_apply]
+      -- Normalize the bundled dual carrier so simplification can match tensor evaluation.
+      change dualTensorHomEquiv L D D' (D.dualFrobenius ℓ ⊗ₜ[L] D'.frobenius y) x =
+        D'.frobenius (dualTensorHomEquiv L D D' (ℓ ⊗ₜ[L] y) (D.frobeniusEquiv.symm x))
+      simp only [dualTensorHomEquiv_tmul, dualFrobenius_apply, map_smulₛₗ, RingHom.coe_coe]
     | add t t' ht ht' => simp_all
 
 @[simp]
@@ -207,35 +207,35 @@ theorem ihom_map (D : FiniteIsocrystal.{u} σ) {D₁ D₂ : FiniteIsocrystal.{u}
 
 variable {D₁ D₂ D₃ : FiniteIsocrystal.{u} σ}
 
+/-- The internal Hom adjunction transports the rigid tensor adjunction through its tensor
+presentation. -/
+theorem ihom_adjunction_homEquiv_symm_apply (f : D₂ ⟶ internalHom D₁ D₃) :
+    ((ihom.adjunction D₁).homEquiv D₂ D₃).symm f =
+      (tensorLeftHomEquiv D₂ (ᘁD₁) D₁ D₃).symm
+        (f ≫ (dualTensorIsoInternalHom D₁ D₃).inv) := by
+  -- Identify the chosen closed structure with its transported adjunction once, at its API boundary.
+  change (((tensorLeftAdjunction (ᘁD₁) D₁).ofNatIsoRight
+    (dualTensorNatIsoInternalHom D₁)).homEquiv D₂ D₃).symm f = _
+  simpa only [tensorLeftAdjunction, Adjunction.mkOfHomEquiv_homEquiv,
+    dualTensorNatIsoInternalHom_inv_app] using
+    (Adjunction.homEquiv_ofNatIsoRight_symm_apply (tensorLeftAdjunction (ᘁD₁) D₁)
+      (dualTensorNatIsoInternalHom D₁) f)
+
 @[simp]
 theorem uncurry_hom_tmul (f : D₂ ⟶ internalHom D₁ D₃) (x : D₁) (y : D₂) :
     (MonoidalClosed.uncurry f).hom (x ⊗ₜ[L] y) = f.hom y x := by
-  dsimp only [MonoidalClosed.uncurry, ihom.adjunction, ihom, Closed.adj, instMonoidalClosed]
-  erw [Adjunction.homEquiv_ofNatIsoRight_symm_apply]
-  simp only [tensorLeftAdjunction, Adjunction.mkOfHomEquiv_homEquiv,
-    tensorLeftHomEquiv, Equiv.coe_fn_symm_mk, dualTensorNatIsoInternalHom,
-    NatIso.ofComponents_inv_app, hom_comp, LinearMap.comp_apply, hom_whiskerLeft,
-    hom_whiskerRight, hom_inv_associator, hom_hom_leftUnitor]
+  -- Uncurrying uses the chosen closed structure, whose right adjoint has the concrete Hom carrier.
+  change (((ihom.adjunction D₁).homEquiv D₂ D₃).symm f).hom (x ⊗ₜ[L] y) = _
+  rw [ihom_adjunction_homEquiv_symm_apply]
+  simp only [tensorLeftHomEquiv, Equiv.coe_fn_symm_mk, hom_comp, LinearMap.comp_apply,
+    hom_whiskerLeft, hom_whiskerRight, hom_inv_associator, hom_hom_leftUnitor,
+    hom_exactPairing_leftDual_evaluation]
   -- The structural maps have bundled carriers; normalize them to the concrete tensor spaces.
   change (TensorProduct.lid L D₃)
-    ((ε_ (ᘁD₁) D₁).hom.rTensor D₃
+    ((contractRight L D₁).rTensor D₃
       ((TensorProduct.assoc L D₁ D₁.dual D₃).symm
         (x ⊗ₜ[L] (dualTensorIsoInternalHom D₁ D₃).inv.hom (f.hom y)))) = f.hom y x
-  -- The left pairing is the right pairing composed with the braiding.
-  have hε : (ε_ (ᘁD₁) D₁).hom =
-      (contractLeft L D₁).comp (TensorProduct.comm L D₁ D₁.dual).toLinearMap := by
-    -- Unfold only the swapped pairing, then use the public structure-map lemmas.
-    change ((β_ D₁ D₁.dual).hom ≫ ε_ D₁ D₁.dual).hom = _
-    rw [hom_comp, hom_hom_braiding, hom_exactPairing_evaluation]
-  have eval (t : D₁.dual ⊗[L] D₃) :
-      (TensorProduct.lid L D₃)
-        (((contractLeft L D₁).comp (TensorProduct.comm L D₁ D₁.dual).toLinearMap).rTensor D₃
-          ((TensorProduct.assoc L D₁ D₁.dual D₃).symm (x ⊗ₜ[L] t))) =
-        dualTensorHom L D₁ D₃ t x := by
-    induction t using TensorProduct.inductionOn with
-    | tmul ℓ z => simp
-    | add t t' ht ht' => simp_all [tmul_add]
-  rw [hε, eval]
+  rw [TensorProduct.lid_contractRight_rTensor_assoc_symm]
   simp only [dualTensorIsoInternalHom, isoMk_inv_hom, LinearEquiv.coe_toLinearMap]
   exact congrArg (fun h : D₁ →ₗ[L] D₃ => h x)
     (dualTensorHom_dualTensorHomEquiv_symm (f.hom y))
