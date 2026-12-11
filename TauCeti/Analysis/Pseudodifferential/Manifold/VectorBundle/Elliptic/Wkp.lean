@@ -545,10 +545,8 @@ theorem index_sectionWkpExtension
     (j := (SobolevSection.ofContMDiffSection B volume p l).comp
       (ContMDiffSection.ofLE (𝕜 := ℝ) ENat.LEInfty.out))
     (sectionWkpExtension_ofContMDiffSection A B hP hp hp_top hkl.le)
-    ((SobolevSection.ofContMDiffSection_injective A volume p k).comp fun _ _ h ↦
-      ContMDiffSection.ext fun x ↦ by simpa using DFunLike.congr_fun h x)
-    ((SobolevSection.ofContMDiffSection_injective B volume p l).comp fun _ _ h ↦
-      ContMDiffSection.ext fun x ↦ by simpa using DFunLike.congr_fun h x)
+    (SobolevSection.ofContMDiffSection_comp_ofLE_injective A volume p k)
+    (SobolevSection.ofContMDiffSection_comp_ofLE_injective B volume p l)
     (fun _ _ h ↦ exists_ofContMDiffSection_eq_of_sectionWkpExtension_eq_ofContMDiffSection A B hP
       hPe hp hp_top hkl h)
     ((isFredholm_sectionWkpExtension A B hP hPe hp hp_top hkl).range_sup_range_eq_top
