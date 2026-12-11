@@ -172,9 +172,9 @@ theorem ratFuncPlaceTransfer_degreeOneEquiv (π : {π : F[X] // π.Monic ∧ Irr
   obtain ⟨d, hd⟩ : ∃ d, (π : F[X]).natDegree = d := ⟨_, rfl⟩
   induction d using Nat.strong_induction_on generalizing π with
   | ind d ih =>
-  refine quotientSpan_units_induction π.property.2 (P := fun u ↦ ratFuncPlaceTransfer F 1 π
-      (degreeOneEquiv (Additive.ofMul u)) =
-        degreeOneEquiv (Additive.ofMul (Units.map (Algebra.norm F) u)))
+  refine quotientSpan_units_induction π.property.2.natDegree_pos
+    (P := fun u ↦ ratFuncPlaceTransfer F 1 π (degreeOneEquiv (Additive.ofMul u)) =
+      degreeOneEquiv (Additive.ofMul (Units.map (Algebra.norm F) u)))
     (fun u v hu hv ↦ ?_) (fun c ↦ ?_) (fun p hpm hpi hpd w hw ↦ ?_) u
   · -- Both sides are additive in the unit.
     simp only [ofMul_mul, map_add, map_mul, hu, hv]
