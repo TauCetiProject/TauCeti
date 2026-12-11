@@ -147,6 +147,30 @@ theorem Convex.zero_mem_interior_iff_interior_nonempty {𝕜 E : Type*} [Divisio
     simp [← two_smul 𝕜]
   exact hv' ▸ hs (hsymm x (interior_subset hx)) (interior_subset hv) h2 h2 (add_halves 1)
 
+/-- If a linear functional takes a larger value at an interior point of a convex set
+than at a closure point, the closure point is in the closure of the interior points
+where the functional takes a larger value. -/
+theorem Convex.mem_closure_interior_inter_linearMap_lt
+    {V : Type*} [AddCommGroup V] [Module ℝ V] [TopologicalSpace V]
+    [IsTopologicalAddGroup V] [ContinuousSMul ℝ V] {P : Set V} (hP : Convex ℝ P)
+    {p a : V} (hp : p ∈ closure P) (ha : a ∈ interior P) {ν : V →ₗ[ℝ] ℝ}
+    (hν : ν p < ν a) : p ∈ closure (interior P ∩ {b | ν p < ν b}) := by
+  have hlim : Tendsto (AffineMap.lineMap p a) (𝓝[>] (0 : ℝ)) (𝓝 p) := by
+    simpa using AffineMap.lineMap_continuous.continuousAt.tendsto.mono_left
+      (nhdsWithin_le_nhds : 𝓝[>] (0 : ℝ) ≤ 𝓝 0)
+  rw [mem_closure_iff_nhds]
+  intro U hU
+  have hsmall : ∀ᶠ t : ℝ in 𝓝[>] (0 : ℝ), t ∈ Ioo (0 : ℝ) 1 :=
+    Ioo_mem_nhdsGT zero_lt_one
+  obtain ⟨t, ht, htU⟩ := (hsmall.and (hlim.eventually hU)).exists
+  refine ⟨_, htU, hP.openSegment_closure_interior_subset_interior hp ha
+    (lineMap_mem_openSegment ℝ p a ht), ?_⟩
+  have hval : ν.toAffineMap (AffineMap.lineMap p a t) ∈ Ioo (ν p) (ν a) := by
+    rw [ν.toAffineMap.apply_lineMap]
+    simpa only [LinearMap.coe_toAffineMap, openSegment_eq_Ioo hν] using
+      lineMap_mem_openSegment ℝ (ν p) (ν a) ht
+  simpa only [mem_ofPred_eq, LinearMap.coe_toAffineMap] using hval.1
+
 namespace Affine.Simplex
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E] {n : ℕ}
