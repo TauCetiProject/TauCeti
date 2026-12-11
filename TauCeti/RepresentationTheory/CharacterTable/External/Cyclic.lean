@@ -6,10 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.CharacterTable.External.Basic
-import Mathlib.Algebra.Field.GeomSum
-import Mathlib.RingTheory.IntegralDomain
 import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
 import TauCeti.Algebra.BigOperators.Finset.Periodic
+import TauCeti.RingTheory.RootsOfUnity.Orthogonality
 
 /-!
 # Characters of `A × C` with a cyclic factor that are constant off a subgroup
@@ -55,47 +54,6 @@ namespace TauCeti
 variable {k A C : Type*} [Field k] [IsAlgClosed k] [CharZero k] [Group A] [IsCyclic A] [Finite A]
   [Group C] [Finite C]
 
-omit [Finite A] [Group C] [Finite C] in
-/-- A finite cyclic group has a generator `a` and a linear character taking a primitive root of
-unity of order `|A|` at `a`. -/
-private theorem exists_forall_mem_zpowers_isPrimitiveRoot [Finite A] :
-    ∃ (a : A) (ω : A →* kˣ), (∀ x, x ∈ zpowers a) ∧ IsPrimitiveRoot (ω a : k) (Nat.card A) := by
-  obtain ⟨a, ha⟩ := IsCyclic.exists_generator (α := A)
-  have : NeZero (Nat.card A : k) := ⟨Nat.cast_ne_zero.2 Nat.card_pos.ne'⟩
-  obtain ⟨ζ, hζ⟩ := HasEnoughRootsOfUnity.exists_isPrimitiveRoot k (Nat.card A)
-  have hu := hζ.isUnit Nat.card_pos.ne'
-  have hord : orderOf hu.unit ∣ orderOf a := by
-    rw [← (hζ.isUnit_unit Nat.card_pos.ne').eq_orderOf, orderOf_eq_card_of_forall_mem_zpowers ha]
-  refine ⟨a, monoidHomOfForallMemZpowers ha hord, ha, ?_⟩
-  rwa [monoidHomOfForallMemZpowers_apply_gen, hu.unit_spec]
-
-omit [IsAlgClosed k] [CharZero k] [IsCyclic A] [Finite A] [Group C] [Finite C] in
-/-- For a linear character `ω` of `A` taking a primitive root of unity of order `|A|` at some
-element, the power sums `∑ₓ ω(x)^j` vanish when `|A| ∤ j`. -/
-private theorem sum_pow_eq_zero_of_isPrimitiveRoot [Fintype A] {a : A} {ω : A →* kˣ}
-    (hω : IsPrimitiveRoot (ω a : k) (Nat.card A)) {j : ℕ} (hj : ¬ Nat.card A ∣ j) :
-    ∑ x, (ω x : k) ^ j = 0 := by
-  have hne : (Units.coeHom k).comp (ω ^ j) ≠ 1 := fun h1 => hj <| hω.dvd_of_pow_eq_one j <| by
-    simpa using DFunLike.congr_fun h1 a
-  simpa using sum_hom_units_eq_zero _ hne
-
-omit [IsAlgClosed k] [CharZero k] [IsCyclic A] [Group C] [Finite C] in
-open scoped Classical in
-/-- For a linear character `ω` of `A` taking a primitive root of unity of order `|A|` at a
-generator, `∑_{i < |A|} ω(x)^i` is `|A|` at `x = 1` and `0` elsewhere. -/
-private theorem sum_range_pow_eq_ite_of_isPrimitiveRoot {a : A} (ha : ∀ x, x ∈ zpowers a)
-    {ω : A →* kˣ} (hω : IsPrimitiveRoot (ω a : k) (Nat.card A)) (x : A) :
-    ∑ i ∈ range (Nat.card A), (ω x : k) ^ i = if x = 1 then (Nat.card A : k) else 0 := by
-  split_ifs with hx
-  · simp [hx]
-  obtain ⟨j, rfl⟩ : ∃ j : ℕ, a ^ j = x := mem_powers_iff_mem_zpowers.2 (ha x)
-  have hx1 : (ω (a ^ j) : k) ≠ 1 := fun h1 => hx <| by
-    rw [map_pow, Units.val_pow_eq_pow_val] at h1
-    rw [← orderOf_dvd_iff_pow_eq_one, orderOf_eq_card_of_forall_mem_zpowers ha]
-    exact hω.dvd_of_pow_eq_one j h1
-  rw [geom_sum_eq hx1, ← Units.val_pow_eq_pow_val, ← map_pow, pow_card_eq_one', map_one,
-    Units.val_one, sub_self, zero_div]
-
 /-- For `1 < d` and `r < m`, the number `r + m` lies strictly between `0` and `m * d`. -/
 private theorem not_mul_dvd_add_self {m d r : ℕ} (hd : 1 < d) (hr : r < m) : ¬ m * d ∣ r + m :=
   fun h => by
@@ -113,7 +71,8 @@ theorem _root_.FDRep.exists_sub_eq_index_nsmul_character_of_forall_notMem (V : F
     ∃ W : FDRep k C, (fun t => V.character (1, t)) - L = B.index • W.character := by
   classical
   let _ : Fintype A := Fintype.ofFinite A
-  obtain ⟨a, ω, ha, hω⟩ := exists_forall_mem_zpowers_isPrimitiveRoot (k := k) (A := A)
+  have : NeZero (Nat.card A : k) := ⟨Nat.cast_ne_zero.2 Nat.card_pos.ne'⟩
+  obtain ⟨a, ω, ha, hω⟩ := IsCyclic.exists_forall_mem_zpowers_isPrimitiveRoot A k
   set m := Nat.card B
   have hnm : m * B.index = Nat.card A := B.card_mul_index
   -- The pairings of `χ_V` with the linear characters `θ ω^i` are characters `F_i` of `C`.
@@ -126,28 +85,26 @@ theorem _root_.FDRep.exists_sub_eq_index_nsmul_character_of_forall_notMem (V : F
     refine congrArg _ (sum_congr rfl fun x _ => ?_)
     by_cases hx : x ∈ B
     · have hxm : x ^ m = 1 := congrArg Subtype.val (pow_card_eq_one' (G := B) (x := ⟨x, hx⟩))
-      rw [pow_add, ← Units.val_pow_eq_pow_val ((ω x)) m, ← map_pow, hxm, map_one, Units.val_one,
-        mul_one]
-    · rw [h x⁻¹ (by simpa using hx) t, map_inv, Units.val_inv_eq_inv_val,
-        mul_inv_cancel_left₀ (θ x).ne_zero, sub_self, mul_zero, mul_zero]
+      simp [pow_add, ← Units.val_pow_eq_pow_val, ← map_pow, hxm]
+    · simp [h x⁻¹ (by simpa using hx) t]
   -- Summed over `i < |A|`, `G` gives `χ_V (1, ·) - L`.
   have hsumG : ∑ i ∈ range (Nat.card A), G i = (fun t => V.character (1, t)) - L :=
     funext fun t => by
       simp only [G, Finset.sum_apply, ← mul_sum]
       rw [sum_comm]
-      simp_rw [← sum_mul, sum_range_pow_eq_ite_of_isPrimitiveRoot ha hω, ite_mul, zero_mul,
+      simp_rw [← sum_mul, hω.sum_range_monoidHom_pow_eq_ite ha, ite_mul, zero_mul,
         sum_ite_eq', mem_univ]
       simp
   -- Away from multiples of `|A|`, `G` is the character `F_i`.
   have hWG (j : ℕ) (hj : ¬ Nat.card A ∣ j) : (W j).character = G j := funext fun t => by
     rw [hW j]
-    simp only [G, mul_sub, sum_sub_distrib, ← sum_mul, sum_pow_eq_zero_of_isPrimitiveRoot hω hj,
+    simp only [G, mul_sub, sum_sub_distrib, ← sum_mul, hω.sum_monoidHom_pow_eq_zero hj,
       zero_mul, mul_zero, sub_zero]
     refine congrArg _ (sum_congr rfl fun x _ => ?_)
     simp only [MonoidHom.mul_apply, MonoidHom.pow_apply, Units.val_mul, Units.val_pow_eq_pow_val]
     ring
   -- The sum over `i < |B| |A : B|` is `|A : B|` times the sum of `F_{|B|}, …, F_{2|B| - 1}`.
-  obtain ⟨U, hU⟩ := FDRep.exists_character_eq_sum_nsmul (range m) (fun r => W (r + m)) fun _ => 1
+  obtain ⟨U, hU⟩ := exists_character_eq_sum_nsmul (range m) (fun r => W (r + m)) fun _ => 1
   refine ⟨U, ?_⟩
   have hblock := sum_range_mul_eq_nsmul_of_periodic hper 0 B.index
   simp only [zero_add] at hblock

@@ -56,8 +56,6 @@ complex character that is an integer combination of characters of representation
 * `TauCeti.mem_virtualCharacters_iff_exists_eq_character_sub_character`: the virtual characters
   are exactly the differences of two characters, with `TauCeti.exists_eq_character_sub_character`
   its forward direction.
-* `FDRep.exists_character_eq_sum_nsmul`: a combination of characters with natural-number
-  coefficients is a character.
 * `TauCeti.mul_mem_virtualCharacters` and `TauCeti.one_mem_virtualCharacters`: the lattice is
   closed under the pointwise product and contains the constant `1`.
 * `TauCeti.one_mem_span_character`, `TauCeti.comp_mem_span_character`,
@@ -190,24 +188,6 @@ theorem mem_virtualCharacters_iff_exists_eq_character_sub_character {f : G → k
   ⟨exists_eq_character_sub_character, by
     rintro ⟨A, B, rfl⟩
     exact sub_mem (character_mem_virtualCharacters A) (character_mem_virtualCharacters B)⟩
-
-open CategoryTheory.Limits in
-/-- **A combination of characters with natural-number coefficients is a character**: it is the
-character of a biproduct of the corresponding numbers of copies. -/
-theorem _root_.FDRep.exists_character_eq_sum_nsmul {ι : Type*} (s : Finset ι)
-    (U : ι → FDRep k G) (a : ι → ℕ) :
-    ∃ W : FDRep k G, W.character = ∑ i ∈ s, a i • (U i).character := by
-  -- The characters form an additive submonoid of `G → k`: the zero function is the character
-  -- of the trivial representation on the zero space, and sums are characters of biproducts.
-  let M : AddSubmonoid (G → k) :=
-    { carrier := Set.range FDRep.character
-      add_mem' := by
-        rintro - - ⟨X, rfl⟩ ⟨Y, rfl⟩
-        exact ⟨X ⊞ Y, FDRep.char_biprod X Y⟩
-      zero_mem' := ⟨FDRep.of (Representation.trivial k G (Fin 0 → k)), funext fun g => by
-        rw [FDRep.character_of, Representation.char_trivial]
-        simp⟩ }
-  exact AddSubmonoid.sum_mem M fun i _ => AddSubmonoid.nsmul_mem M ⟨U i, rfl⟩ (a i)
 
 /-- `virtualCharacters k G` is the `ℤ`-span of the characters of finite-dimensional
 representations of `G`. -/

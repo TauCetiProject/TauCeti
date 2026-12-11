@@ -105,6 +105,9 @@ of `Representation.Equiv` apply to isomorphic objects.
 * `FDRep.char_tensorUnit`: the character of the tensor unit is the constant function `1`.
 * `FDRep.char_mul_of_mem_ker_left`: the character is constant on the cosets of its kernel.
 * `FDRep.normal_iInf_ker`: the common kernel of a family of representations is a normal subgroup.
+* `TauCeti.exists_character_eq_zero`: the zero function is the character of a representation.
+* `TauCeti.exists_character_eq_sum_nsmul`: by `FDRep.char_biprod`, a combination of characters
+  with natural-number coefficients is a character.
 -/
 
 public section
@@ -615,5 +618,31 @@ noncomputable def _root_.LinearEquiv.toFDRepIso {R : Type u} {G : Type v} [CommR
     (he : ∀ (g : G) (x : X), e (X.ρ g x) = Y.ρ g (e x)) : X ≅ Y :=
   Action.mkIso e.toFGModuleCatIso fun g =>
     FGModuleCat.hom_ext (by simpa using LinearMap.ext (he g))
+
+section CharacterSum
+
+variable {k : Type u} {G : Type v} [Field k] [Monoid G]
+
+/-- **The zero function is a character**: it is the character of the zero representation, the
+trivial representation on the zero space. -/
+theorem exists_character_eq_zero : ∃ W : FDRep k G, W.character = 0 :=
+  ⟨FDRep.of (Representation.trivial k G (Fin 0 → k)), funext fun g => by
+    simp [FDRep.character_of]⟩
+
+open Limits in
+/-- **A combination of characters with natural-number coefficients is a character**: it is the
+character of a biproduct of the corresponding numbers of copies, by `FDRep.char_biprod`. -/
+theorem exists_character_eq_sum_nsmul {ι : Type*} (s : Finset ι) (U : ι → FDRep k G)
+    (a : ι → ℕ) : ∃ W : FDRep k G, W.character = ∑ i ∈ s, a i • (U i).character := by
+  -- The characters form an additive submonoid of `G → k`.
+  let M : AddSubmonoid (G → k) :=
+    { carrier := Set.range FDRep.character
+      add_mem' := by
+        rintro - - ⟨X, rfl⟩ ⟨Y, rfl⟩
+        exact ⟨X ⊞ Y, FDRep.char_biprod X Y⟩
+      zero_mem' := exists_character_eq_zero }
+  exact AddSubmonoid.sum_mem M fun i _ => AddSubmonoid.nsmul_mem M ⟨U i, rfl⟩ (a i)
+
+end CharacterSum
 
 end TauCeti

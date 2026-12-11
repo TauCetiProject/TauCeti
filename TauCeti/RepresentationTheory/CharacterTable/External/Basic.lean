@@ -447,7 +447,7 @@ theorem _root_.FDRep.exists_character_eq_inv_natCard_mul_sum_mul_apply (V : FDRe
   set q := irreducibleIndexProdEquiv k G H
   let n p := Module.finrank k
     (Representation.IntertwiningMap V.ρ (irreducibleRepresentation k p))
-  obtain ⟨W, hW⟩ := FDRep.exists_character_eq_sum_nsmul
+  obtain ⟨W, hW⟩ := exists_character_eq_sum_nsmul
     {p | irreducibleCharacter k i = irreducibleCharacter k (q p).1}
     (fun p => FDRep.of (irreducibleRepresentation k (q p).2)) n
   refine ⟨W, hW.trans (funext fun h => ?_)⟩
