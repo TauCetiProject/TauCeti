@@ -275,22 +275,8 @@ section Groebner
 
 variable (m : MonomialOrder (Fin 2))
 
-private theorem degree_X_zero_sq_sub_one :
-    m.degree (X 0 ^ 2 - 1 : MvPolynomial (Fin 2) k) = Finsupp.single 0 2 := by
-  classical
-  rw [m.degree_sub_of_lt] <;> simp only [X_pow_eq_monomial, m.degree_monomial, one_ne_zero,
-    ite_false, m.degree_one, map_zero]
-  exact (m.zero_le _).lt_of_ne (Ne.symm (by simp))
-
 private theorem X_zero_sq_sub_one_ne_zero : (X 0 ^ 2 - 1 : MvPolynomial (Fin 2) k) ≠ 0 :=
   fun h ↦ by simpa using congrArg (eval 0) h
-
-private theorem monic_X_zero_sq_sub_one : m.Monic (X 0 ^ 2 - 1 : MvPolynomial (Fin 2) k) := by
-  classical
-  rw [sub_eq_add_neg]
-  refine (m.monic_X.pow).add_of_lt ?_
-  rw [← map_one C, ← map_neg, m.degree_C, map_zero]
-  exact (m.zero_le _).lt_of_ne (Ne.symm (by simp [X_pow_eq_monomial, m.degree_monomial]))
 
 /-- An exponent of two variables with `c₀ < 2` and `c₁ = 0` is that of `1` or of `x`. -/
 private theorem mem_of_lt_two {c : Fin 2 →₀ ℕ} (h0 : c 0 < 2) (h1 : c 1 = 0) :
@@ -306,12 +292,14 @@ theorem standardMonomials_span_X_sq_sub_one_X :
     m.standardMonomials (Ideal.span {X 0 ^ 2 - 1, X 1} : Ideal (MvPolynomial (Fin 2) k)) =
       {0, Finsupp.single 0 1} := by
   set I : Ideal (MvPolynomial (Fin 2) k) := Ideal.span {X 0 ^ 2 - 1, X 1}
+  have hdeg0 : m.degree (X 0 ^ 2 - 1 : MvPolynomial (Fin 2) k) = Finsupp.single 0 2 := by
+    simpa using m.degree_X_pow_sub_C 2 0 (1 : k)
   -- A standard monomial is divisible by neither `x²` nor `y`.
   have hsub : m.standardMonomials I ⊆ {0, Finsupp.single 0 1} := fun c hc ↦ by
     rw [MonomialOrder.mem_standardMonomials_iff] at hc
     have h0 := hc _ (Ideal.subset_span (Set.mem_insert _ _)) X_zero_sq_sub_one_ne_zero
     have h1 := hc _ (Ideal.subset_span (Set.mem_insert_of_mem _ rfl)) (X_ne_zero 1)
-    rw [degree_X_zero_sq_sub_one, Finsupp.single_le_iff, not_le] at h0
+    rw [hdeg0, Finsupp.single_le_iff, not_le] at h0
     rw [m.degree_X, Finsupp.single_le_iff, not_le, Nat.lt_one_iff] at h1
     exact mem_of_lt_two h0 h1
   -- There are as many standard monomials as the dimension of the quotient, `2`.
@@ -330,7 +318,8 @@ theorem isReducedGroebnerBasis_span_X_sq_sub_one_X :
     m.IsReducedGroebnerBasis {X 0 ^ 2 - 1, X 1}
       (Ideal.span {X 0 ^ 2 - 1, X 1} : Ideal (MvPolynomial (Fin 2) k)) := by
   classical
-  have hdeg0 := degree_X_zero_sq_sub_one m (k := k)
+  have hdeg0 : m.degree (X 0 ^ 2 - 1 : MvPolynomial (Fin 2) k) = Finsupp.single 0 2 := by
+    simpa using m.degree_X_pow_sub_C 2 0 (1 : k)
   have hdeg1 : m.degree (X 1 : MvPolynomial (Fin 2) k) = Finsupp.single 1 1 := m.degree_X
   -- The exponents of `x² − 1` are those of `x²` and `1`; neither is divisible by `y`.
   have hsupp : ∀ c ∈ (X 0 ^ 2 - 1 : MvPolynomial (Fin 2) k).support, c 1 = 0 := fun c hc ↦ by
@@ -359,7 +348,7 @@ theorem isReducedGroebnerBasis_span_X_sq_sub_one_X :
     · exact X_zero_sq_sub_one_ne_zero
     · exact X_ne_zero 1
   · rintro g (rfl | rfl)
-    · exact monic_X_zero_sq_sub_one m
+    · simpa using m.monic_X_pow_sub_C two_ne_zero 0 (1 : k)
     · exact m.monic_X
   · rintro g (rfl | rfl) c hc h (rfl | rfl) hne hle
     · exact hne rfl
@@ -392,7 +381,8 @@ theorem not_exists_isReducedGroebnerBasis_lex_shape_span_X_sq_sub_one_X :
   have hdeg := MonomialOrder.lex_degree_X_sub_toMvPolynomial
     (Fin.castSucc_lt_last (0 : Fin 1)) (q 0)
   rcases h with h | h <;> rw [h] at hdeg
-  · rw [degree_X_zero_sq_sub_one] at hdeg
+  · rw [show (1 : MvPolynomial (Fin 2) k) = C 1 from (map_one C).symm,
+      MonomialOrder.degree_X_pow_sub_C] at hdeg
     simpa using DFunLike.congr_fun hdeg 0
   · rw [MonomialOrder.degree_X] at hdeg
     simpa using DFunLike.congr_fun hdeg 1
@@ -409,10 +399,13 @@ example (h2 : (2 : k) ≠ 0) :
         (insert (Polynomial.aeval (X (Fin.last 1)) r)
           (Set.range fun i : Fin 1 ↦ X i.castSucc - Polynomial.aeval (X (Fin.last 1)) (q i)))
         (Ideal.span {X 0 ^ 2 - 1, X 1} : Ideal (MvPolynomial (Fin 2) k)) := by
+  -- The shape lemma is stated over `Fin (n + 1)`; its finiteness instance is restated at
+  -- `n = 1`, where `Fin (1 + 1)` unfolds to `Fin 2`.
   have : Module.Finite k (MvPolynomial (Fin (1 + 1)) k ⧸
       (Ideal.span {X 0 ^ 2 - 1, X 1} : Ideal (MvPolynomial (Fin 2) k))) :=
-    moduleFinite_quotient_span_X_sq_sub_one_X
-  rw [Ideal.exists_isReducedGroebnerBasis_lex_shape_iff_injOn_zeroLocus (K := k) _
+    inferInstanceAs (Module.Finite k (MvPolynomial (Fin 2) k ⧸
+      (Ideal.span {X 0 ^ 2 - 1, X 1} : Ideal (MvPolynomial (Fin 2) k))))
+  rw [Ideal.exists_isReducedGroebnerBasis_lex_shape_iff_injOn_zeroLocus (n := 1) (K := k) _
     span_X_sq_sub_one_X_ne_top (by
       rw [finrank_quotient_span_X_sq_sub_one_X, card_zeroLocus_span_X_sq_sub_one_X h2])]
   exact not_injOn_zeroLocus_span_X_sq_sub_one_X h2
