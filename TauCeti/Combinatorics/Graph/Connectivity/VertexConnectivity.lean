@@ -259,7 +259,7 @@ theorem Walk.IsCycle.isVertexConnected_two_walkGraph_iff {x : α} {c : G.Walk x 
   refine ⟨fun h ↦ by exact_mod_cast h.1, fun h3 ↦ ⟨by exact_mod_cast h3, ?_⟩⟩
   intro X hX u v hu hv huX hvX
   have hXs : X.Subsingleton :=
-    Set.encard_le_one_iff_subsingleton.mp (Order.le_of_lt_add_one hX)
+    Set.encard_le_one_iff_subsingleton.mp (ENat.lt_two_iff.mp (by exact_mod_cast hX))
   cases c with
   | nil => exact absurd hc.length_pos (by simp)
   | @cons x y z e h q =>

@@ -62,7 +62,7 @@ theorem isVertexConnected_two_add (ear : G.Ear H) (he : ear.kind = .open)
   refine ⟨hH.1.trans (Set.encard_le_encard ear.base_le_add.vertexSet_mono), ?_⟩
   intro X hX u v hu hv huX hvX
   have hXs : X.Subsingleton :=
-    Set.encard_le_one_iff_subsingleton.mp (Order.le_of_lt_add_one hX)
+    Set.encard_le_one_iff_subsingleton.mp (ENat.lt_two_iff.mp (by exact_mod_cast hX))
   -- Every remaining vertex of the enlarged graph reaches a remaining vertex of `H`.
   have key : ∀ w ∈ V(ear.add), w ∉ X →
       ∃ w' ∈ V(H), w' ∉ X ∧ (ear.add.deleteVerts X).Reachable w w' := by
@@ -125,7 +125,8 @@ private theorem isVertexConnected_two_add_of_encard_le_two (ear : G.Ear H)
       (hcA.isVertexConnected_two_walkGraph_iff.mpr ?_)
     have h := hcA.encard_vertexSet_walkGraph
     rw [hVc] at h
-    exact_mod_cast h ▸ h3
+    rw [h] at h3
+    exact_mod_cast h3
 
 end Ear
 
