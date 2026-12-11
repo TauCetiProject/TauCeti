@@ -311,7 +311,7 @@ theorem bijective_cohomologyBaseChange_zero_of_isLocallyConstant
     {g : Y ⟶ X} (H : IsPullback g (Y ↘ Spec (.of R')) (X ↘ Spec (.of R))
       (Spec.map (CommRingCat.ofHom (algebraMap R R')))) :
     Function.Bijective (cohomologyBaseChange H M 0) := by
-  obtain ⟨ι, _, _, U, hU, hcover⟩ := exists_finite_linearOrder_cover_isAffineOpen_inf X
+  obtain ⟨ι, _, _, U, hU, hcover⟩ := X.exists_finite_linearOrder_cover_isAffineOpen_inf
   have := isIso_kernelComparison_cech_of_isLocallyConstant (R' := R') M hM hfin U hU hcover h
   have := isIso_sectionsPullbackExtend_app_top_of_isIso_kernelComparison H U M hU hcover
   exact bijective_cohomologyBaseChange_zero_of_isIso_sectionsPullbackExtend H M
@@ -347,7 +347,7 @@ private lemma exists_finite_projective_complex_forall_surjective_tensorKer :
         QuasiIso (((ModuleCat.extendScalars f).mapHomologicalComplex (.up ℤ)).map ψ)) ∧
       ∀ (I : Ideal R) [I.IsMaximal],
         Function.Surjective ((K.d 0 1).hom.tensorKer I.ResidueField I.ResidueField) := by
-  obtain ⟨ι, _, _, U, hU, hcover⟩ := exists_finite_linearOrder_cover_isAffineOpen_inf X
+  obtain ⟨ι, _, _, U, hU, hcover⟩ := X.exists_finite_linearOrder_cover_isAffineOpen_inf
   obtain ⟨K, ψ, hK₀, -, hK, hψ, hψ', -⟩ :=
     exists_finite_projective_complex_cohomology_pullback U M hU hcover hM hfin
   refine ⟨ι, inferInstance, inferInstance, U, hU, hcover, K, hK₀, ψ, hψ, hK, hψ', fun I _ ↦ ?_⟩

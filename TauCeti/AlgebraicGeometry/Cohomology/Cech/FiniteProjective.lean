@@ -248,7 +248,7 @@ theorem exists_finite_projective_complex_cohomology_pullback_of_compactSpace [Is
           (Spec.map (CommRingCat.ofHom (algebraMap R R'))) → ∀ n : ℕ,
         Nonempty ((((ModuleCat.extendScalars.{u, u, u} (algebraMap R R')).mapHomologicalComplex
           _).obj P).homology n ≃ₗ[R'] Cohomology ((Scheme.Modules.pullback g).obj M) n) := by
-  obtain ⟨ι, _, _, U, hU, hcover⟩ := exists_finite_linearOrder_cover_isAffineOpen_inf X
+  obtain ⟨ι, _, _, U, hU, hcover⟩ := X.exists_finite_linearOrder_cover_isAffineOpen_inf
   obtain ⟨P, ψ, hP₀, -, hP, hψ, -, hPY⟩ :=
     exists_finite_projective_complex_cohomology_pullback U M hU hcover hM hfin
   refine ⟨P, hP₀, hP, fun n ↦ ?_, hPY⟩

@@ -204,7 +204,7 @@ theorem bijective_cohomologyBaseChange_zero_of_forall_subsingleton_cohomology_on
     {g : Y ⟶ X} (H : IsPullback g (Y ↘ Spec (.of R')) (X ↘ Spec (.of R))
       (Spec.map (CommRingCat.ofHom (algebraMap R R')))) :
     Function.Bijective (cohomologyBaseChange H M 0) := by
-  obtain ⟨ι, _, _, U, hU, hcover⟩ := exists_finite_linearOrder_cover_isAffineOpen_inf X
+  obtain ⟨ι, _, _, U, hU, hcover⟩ := X.exists_finite_linearOrder_cover_isAffineOpen_inf
   obtain ⟨P, ψ, hP₀, -, hP, hψ, hψ', hPY⟩ :=
     exists_finite_projective_complex_cohomology_pullback U M hU hcover hM hfin
   have := (hP 1).1

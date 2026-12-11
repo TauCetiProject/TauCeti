@@ -124,8 +124,9 @@ projective cokernel. -/
 lemma isIso_kernelComparison_extendScalars_of_projective_quotient (d : M ⟶ N)
     [Module.Projective R N] [Module.Projective R (N ⧸ d.hom.range)] :
     IsIso (kernelComparison d (extendScalars (algebraMap R S))) := by
-  have hk : Function.Injective (d.hom.ker.subtype.lTensor S) :=
-    d.hom.ker.baseChange_subtype_injective_of_isComplemented
+  have hk : Function.Injective (d.hom.ker.subtype.lTensor S) := by
+    rw [← LinearMap.baseChange_eq_lTensor]
+    exact d.hom.ker.baseChange_subtype_injective_of_isComplemented
       d.hom.isComplemented_ker_of_projective_quotient
   have hc : Function.Bijective (d.hom.tensorKer S S) :=
     ⟨(LinearMap.injective_tensorKer_iff S S d.hom).2 hk,

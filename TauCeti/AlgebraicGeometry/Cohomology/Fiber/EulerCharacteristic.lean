@@ -165,7 +165,7 @@ theorem isLocallyConstant_eulerCharBelow_fiber [IsNoetherianRing R] [CompactSpac
         (Spec.map (CommRingCat.ofHom (algebraMap R p.asIdeal.ResidueField))))
         ((Scheme.Modules.pullback (pullback.fst (X ↘ Spec (.of R))
           (Spec.map (CommRingCat.ofHom (algebraMap R p.asIdeal.ResidueField))))).obj M) n := by
-  obtain ⟨ι, _, _, U, hU, hcover⟩ := exists_finite_linearOrder_cover_isAffineOpen_inf X
+  obtain ⟨ι, _, _, U, hU, hcover⟩ := X.exists_finite_linearOrder_cover_isAffineOpen_inf
   exact isLocallyConstant_eulerCharBelow_fiber_aux M U hU hcover hM hfin n
     fun p m h _ ↦ hn p m h
 
