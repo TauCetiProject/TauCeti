@@ -161,8 +161,9 @@ private theorem mul_eLpNorm_lt_top {u : Ω → lp (fun _ : ℕ ↦ E) s} (hu : M
 /-- Almost every conditional difference sequence of a function in `Lʳ(μ; ℓˢ(E))` lies in
 `ℓˢ(E)`. -/
 private theorem ae_memℓp_condDiff {u : Ω → lp (fun _ : ℕ ↦ E) s} (hu : MemLp u r μ)
-    (hs : s ≠ ∞) (hr : r ≠ ∞) (hsr : s ≤ r) :
+    (hr : r ≠ ∞) (hsr : s ≤ r) :
     ∀ᵐ ω ∂μ, Memℓp (fun j ↦ condDiff ℱ μ u j ω) s := by
+  have hs := ne_top_of_le_ne_top hr hsr
   have hs0 : 0 < s.toReal := ENNReal.toReal_pos (zero_lt_one.trans_le Fact.out).ne' hs
   set G : Ω → ℝ≥0∞ := fun ω ↦ (∑' j, ‖condDiff ℱ μ u j ω‖ₑ ^ s.toReal) ^ (1 / s.toReal)
   have hG : MemLp G r μ := (eLpNorm_condDiff_le hu hs hsr).trans_lt (mul_eLpNorm_lt_top hu hr)
@@ -178,38 +179,40 @@ private def condDiffLp (u : Ω → lp (fun _ : ℕ ↦ E) s) (ω : Ω) : lp (fun
   exact if h : Memℓp (fun j ↦ condDiff ℱ μ u j ω) s then ⟨fun j ↦ condDiff ℱ μ u j ω, h⟩ else 0
 
 private theorem ae_condDiffLp_apply {u : Ω → lp (fun _ : ℕ ↦ E) s} (hu : MemLp u r μ)
-    (hs : s ≠ ∞) (hr : r ≠ ∞) (hsr : s ≤ r) :
+    (hr : r ≠ ∞) (hsr : s ≤ r) :
     ∀ᵐ ω ∂μ, ∀ j, condDiffLp ℱ μ u ω j = condDiff ℱ μ u j ω := by
-  filter_upwards [ae_memℓp_condDiff (ℱ := ℱ) hu hs hr hsr] with ω hω j
+  filter_upwards [ae_memℓp_condDiff (ℱ := ℱ) hu hr hsr] with ω hω j
   simp only [condDiffLp, hω, ↓reduceDIte]
 
 private theorem aestronglyMeasurable_condDiffLp {u : Ω → lp (fun _ : ℕ ↦ E) s}
-    (hu : MemLp u r μ) (hs : s ≠ ∞) (hr : r ≠ ∞) (hsr : s ≤ r) :
+    (hu : MemLp u r μ) (hr : r ≠ ∞) (hsr : s ≤ r) :
     AEStronglyMeasurable (condDiffLp ℱ μ u) μ :=
-  (aestronglyMeasurable_lp_iff hs).2 fun j ↦ (aestronglyMeasurable_condDiff u j).congr
-    ((ae_condDiffLp_apply hu hs hr hsr).mono fun _ h ↦ (h j).symm)
+  (aestronglyMeasurable_lp_iff (ne_top_of_le_ne_top hr hsr)).2 fun j ↦
+    (aestronglyMeasurable_condDiff u j).congr
+      ((ae_condDiffLp_apply hu hr hsr).mono fun _ h ↦ (h j).symm)
 
 private theorem eLpNorm_condDiffLp_le {u : Ω → lp (fun _ : ℕ ↦ E) s} (hu : MemLp u r μ)
-    (hs : s ≠ ∞) (hr : r ≠ ∞) (hsr : s ≤ r) :
+    (hr : r ≠ ∞) (hsr : s ≤ r) :
     eLpNorm (condDiffLp ℱ μ u) r μ ≤ 2 * (r / s) ^ (1 / s.toReal) * eLpNorm u r μ := by
+  have hs := ne_top_of_le_ne_top hr hsr
   refine le_of_eq_of_le (eLpNorm_congr_eNorm_ae
-    (aestronglyMeasurable_condDiffLp (ℱ := ℱ) hu hs hr hsr) ((AEMeasurable.tsum fun j ↦
+    (aestronglyMeasurable_condDiffLp (ℱ := ℱ) hu hr hsr) ((AEMeasurable.tsum fun j ↦
       (aestronglyMeasurable_condDiff (ℱ := ℱ) u j).eNorm.pow_const _).pow_const
         _).aestronglyMeasurable ?_) (eLpNorm_condDiff_le hu hs hsr)
-  filter_upwards [ae_condDiffLp_apply (ℱ := ℱ) hu hs hr hsr] with ω hω
+  filter_upwards [ae_condDiffLp_apply (ℱ := ℱ) hu hr hsr] with ω hω
   rw [eNorm_eq_self, lp.eNorm_eq_tsum_rpow hs]
   simp only [hω]
 
 private theorem memLp_condDiffLp {u : Ω → lp (fun _ : ℕ ↦ E) s} (hu : MemLp u r μ)
-    (hs : s ≠ ∞) (hr : r ≠ ∞) (hsr : s ≤ r) : MemLp (condDiffLp ℱ μ u) r μ :=
-  (eLpNorm_condDiffLp_le (ℱ := ℱ) hu hs hr hsr).trans_lt (mul_eLpNorm_lt_top hu hr)
+    (hr : r ≠ ∞) (hsr : s ≤ r) : MemLp (condDiffLp ℱ μ u) r μ :=
+  (eLpNorm_condDiffLp_le (ℱ := ℱ) hu hr hsr).trans_lt (mul_eLpNorm_lt_top hu hr)
 
 /-- A function whose coordinates agree almost everywhere with the conditional differences of `u`
 agrees almost everywhere with their sequence. -/
-private theorem condDiffLp_ae_eq {u : Ω → lp (fun _ : ℕ ↦ E) s} (hu : MemLp u r μ) (hs : s ≠ ∞)
-    (hr : r ≠ ∞) (hsr : s ≤ r) {v : Ω → lp (fun _ : ℕ ↦ E) s}
+private theorem condDiffLp_ae_eq {u : Ω → lp (fun _ : ℕ ↦ E) s} (hu : MemLp u r μ) (hr : r ≠ ∞)
+    (hsr : s ≤ r) {v : Ω → lp (fun _ : ℕ ↦ E) s}
     (hv : ∀ j, (fun ω ↦ v ω j) =ᵐ[μ] condDiff ℱ μ u j) : condDiffLp ℱ μ u =ᵐ[μ] v := by
-  filter_upwards [ae_condDiffLp_apply (ℱ := ℱ) hu hs hr hsr, ae_all_iff.2 hv] with ω h₁ h₂
+  filter_upwards [ae_condDiffLp_apply (ℱ := ℱ) hu hr hsr, ae_all_iff.2 hv] with ω h₁ h₂
   exact lp.ext (funext fun j ↦ (h₁ j).trans (h₂ j).symm)
 
 /-! ### Linearity -/
@@ -259,27 +262,27 @@ private theorem condDiff_smul {u : Ω → lp (fun _ : ℕ ↦ E) s} (hu : MemLp 
       (.of_forall fun ω ↦ by simp only [condDiff, Pi.smul_apply, Pi.sub_apply, smul_sub])
 
 private theorem condDiffLp_congr {u v : Ω → lp (fun _ : ℕ ↦ E) s} (hu : MemLp u r μ)
-    (hs : s ≠ ∞) (hr : r ≠ ∞) (hsr : s ≤ r) (huv : u =ᵐ[μ] v) :
+    (hr : r ≠ ∞) (hsr : s ≤ r) (huv : u =ᵐ[μ] v) :
     condDiffLp ℱ μ u =ᵐ[μ] condDiffLp ℱ μ v :=
-  condDiffLp_ae_eq hu hs hr hsr fun j ↦ by
-    filter_upwards [ae_condDiffLp_apply (ℱ := ℱ) (hu.ae_eq huv) hs hr hsr,
+  condDiffLp_ae_eq hu hr hsr fun j ↦ by
+    filter_upwards [ae_condDiffLp_apply (ℱ := ℱ) (hu.ae_eq huv) hr hsr,
       condDiff_congr (ℱ := ℱ) hu huv j] with ω h₁ h₂
     rw [h₁, h₂]
 
 private theorem condDiffLp_add {u v : Ω → lp (fun _ : ℕ ↦ E) s} (hu : MemLp u r μ)
-    (hv : MemLp v r μ) (hs : s ≠ ∞) (hr : r ≠ ∞) (hsr : s ≤ r) :
+    (hv : MemLp v r μ) (hr : r ≠ ∞) (hsr : s ≤ r) :
     condDiffLp ℱ μ (u + v) =ᵐ[μ] condDiffLp ℱ μ u + condDiffLp ℱ μ v :=
-  condDiffLp_ae_eq (hu.add hv) hs hr hsr fun j ↦ by
-    filter_upwards [ae_condDiffLp_apply (ℱ := ℱ) hu hs hr hsr,
-      ae_condDiffLp_apply (ℱ := ℱ) hv hs hr hsr, condDiff_add (ℱ := ℱ) hu hv j] with ω h₁ h₂ h₃
+  condDiffLp_ae_eq (hu.add hv) hr hsr fun j ↦ by
+    filter_upwards [ae_condDiffLp_apply (ℱ := ℱ) hu hr hsr,
+      ae_condDiffLp_apply (ℱ := ℱ) hv hr hsr, condDiff_add (ℱ := ℱ) hu hv j] with ω h₁ h₂ h₃
     simp only [Pi.add_apply, lp.coeFn_add] at h₃ ⊢
     rw [h₁, h₂, h₃]
 
 private theorem condDiffLp_smul {u : Ω → lp (fun _ : ℕ ↦ E) s} (hu : MemLp u r μ)
-    (hs : s ≠ ∞) (hr : r ≠ ∞) (hsr : s ≤ r) (c : ℝ) :
+    (hr : r ≠ ∞) (hsr : s ≤ r) (c : ℝ) :
     condDiffLp ℱ μ (c • u) =ᵐ[μ] c • condDiffLp ℱ μ u :=
-  condDiffLp_ae_eq (hu.const_smul c) hs hr hsr fun j ↦ by
-    filter_upwards [ae_condDiffLp_apply (ℱ := ℱ) hu hs hr hsr,
+  condDiffLp_ae_eq (hu.const_smul c) hr hsr fun j ↦ by
+    filter_upwards [ae_condDiffLp_apply (ℱ := ℱ) hu hr hsr,
       condDiff_smul (ℱ := ℱ) hu c j] with ω h₁ h₂
     simp only [Pi.smul_apply, lp.coeFn_smul] at h₂ ⊢
     rw [h₁, h₂]
@@ -288,31 +291,31 @@ private theorem condDiffLp_smul {u : Ω → lp (fun _ : ℕ ↦ E) s} (hu : MemL
 
 variable (ℱ μ s r) in
 /-- The conditional difference map on `Lʳ(μ; ℓˢ(E))` for `1 ≤ s ≤ r < ∞`. -/
-private def condDiffCLM (hs : s ≠ ∞) (hr : r ≠ ∞) (hsr : s ≤ r) :
+private def condDiffCLM (hr : r ≠ ∞) (hsr : s ≤ r) :
     Lp (lp (fun _ : ℕ ↦ E) s) r μ →L[ℝ] Lp (lp (fun _ : ℕ ↦ E) s) r μ :=
   LinearMap.mkContinuous
-    { toFun u := (memLp_condDiffLp (ℱ := ℱ) (Lp.memLp u) hs hr hsr).toLp _
+    { toFun u := (memLp_condDiffLp (ℱ := ℱ) (Lp.memLp u) hr hsr).toLp _
       map_add' u v := by
         refine Lp.ext ?_
         have hu := Lp.memLp u
         have hv := Lp.memLp v
-        filter_upwards [MemLp.coeFn_toLp (memLp_condDiffLp (ℱ := ℱ) (Lp.memLp (u + v)) hs hr hsr),
-          Lp.coeFn_add ((memLp_condDiffLp (ℱ := ℱ) hu hs hr hsr).toLp _)
-            ((memLp_condDiffLp (ℱ := ℱ) hv hs hr hsr).toLp _),
-          MemLp.coeFn_toLp (memLp_condDiffLp (ℱ := ℱ) hu hs hr hsr),
-          MemLp.coeFn_toLp (memLp_condDiffLp (ℱ := ℱ) hv hs hr hsr),
-          condDiffLp_congr (ℱ := ℱ) (Lp.memLp (u + v)) hs hr hsr (Lp.coeFn_add u v),
-          condDiffLp_add (ℱ := ℱ) hu hv hs hr hsr] with ω h₁ h₂ h₃ h₄ h₅ h₆
+        filter_upwards [MemLp.coeFn_toLp (memLp_condDiffLp (ℱ := ℱ) (Lp.memLp (u + v)) hr hsr),
+          Lp.coeFn_add ((memLp_condDiffLp (ℱ := ℱ) hu hr hsr).toLp _)
+            ((memLp_condDiffLp (ℱ := ℱ) hv hr hsr).toLp _),
+          MemLp.coeFn_toLp (memLp_condDiffLp (ℱ := ℱ) hu hr hsr),
+          MemLp.coeFn_toLp (memLp_condDiffLp (ℱ := ℱ) hv hr hsr),
+          condDiffLp_congr (ℱ := ℱ) (Lp.memLp (u + v)) hr hsr (Lp.coeFn_add u v),
+          condDiffLp_add (ℱ := ℱ) hu hv hr hsr] with ω h₁ h₂ h₃ h₄ h₅ h₆
         simp only [Pi.add_apply] at h₂ h₆ ⊢
         rw [h₁, h₅, h₆, h₂, h₃, h₄]
       map_smul' c u := by
         refine Lp.ext ?_
         have hu := Lp.memLp u
-        filter_upwards [MemLp.coeFn_toLp (memLp_condDiffLp (ℱ := ℱ) (Lp.memLp (c • u)) hs hr hsr),
-          Lp.coeFn_smul c ((memLp_condDiffLp (ℱ := ℱ) hu hs hr hsr).toLp _),
-          MemLp.coeFn_toLp (memLp_condDiffLp (ℱ := ℱ) hu hs hr hsr),
-          condDiffLp_congr (ℱ := ℱ) (Lp.memLp (c • u)) hs hr hsr (Lp.coeFn_smul c u),
-          condDiffLp_smul (ℱ := ℱ) hu hs hr hsr c] with ω h₁ h₂ h₃ h₄ h₅
+        filter_upwards [MemLp.coeFn_toLp (memLp_condDiffLp (ℱ := ℱ) (Lp.memLp (c • u)) hr hsr),
+          Lp.coeFn_smul c ((memLp_condDiffLp (ℱ := ℱ) hu hr hsr).toLp _),
+          MemLp.coeFn_toLp (memLp_condDiffLp (ℱ := ℱ) hu hr hsr),
+          condDiffLp_congr (ℱ := ℱ) (Lp.memLp (c • u)) hr hsr (Lp.coeFn_smul c u),
+          condDiffLp_smul (ℱ := ℱ) hu hr hsr c] with ω h₁ h₂ h₃ h₄ h₅
         simp only [Pi.smul_apply, RingHom.id_apply] at h₂ h₅ ⊢
         rw [h₁, h₄, h₅, h₂, h₃] }
     (2 * (r / s) ^ (1 / s.toReal)).toReal fun u ↦ by
@@ -320,18 +323,18 @@ private def condDiffCLM (hs : s ≠ ∞) (hr : r ≠ ∞) (hsr : s ≤ r) :
       rw [← ENNReal.toReal_mul]
       refine ENNReal.toReal_mono (mul_eLpNorm_lt_top (Lp.memLp u) hr).ne ?_
       rw [eLpNorm_congr_ae (MemLp.coeFn_toLp _)]
-      exact eLpNorm_condDiffLp_le (Lp.memLp u) hs hr hsr
+      exact eLpNorm_condDiffLp_le (Lp.memLp u) hr hsr
 
-private theorem coeFn_condDiffCLM (hs : s ≠ ∞) (hr : r ≠ ∞) (hsr : s ≤ r)
+private theorem coeFn_condDiffCLM (hr : r ≠ ∞) (hsr : s ≤ r)
     (u : Lp (lp (fun _ : ℕ ↦ E) s) r μ) :
-    condDiffCLM ℱ μ s r hs hr hsr u =ᵐ[μ] condDiffLp ℱ μ u :=
-  MemLp.coeFn_toLp (memLp_condDiffLp (ℱ := ℱ) (Lp.memLp u) hs hr hsr)
+    condDiffCLM ℱ μ s r hr hsr u =ᵐ[μ] condDiffLp ℱ μ u :=
+  MemLp.coeFn_toLp (memLp_condDiffLp (ℱ := ℱ) (Lp.memLp u) hr hsr)
 
-private theorem ae_condDiffCLM_apply (hs : s ≠ ∞) (hr : r ≠ ∞) (hsr : s ≤ r)
+private theorem ae_condDiffCLM_apply (hr : r ≠ ∞) (hsr : s ≤ r)
     (u : Lp (lp (fun _ : ℕ ↦ E) s) r μ) :
-    ∀ᵐ ω ∂μ, ∀ j, condDiffCLM ℱ μ s r hs hr hsr u ω j = condDiff ℱ μ u j ω := by
-  filter_upwards [coeFn_condDiffCLM (ℱ := ℱ) hs hr hsr u,
-    ae_condDiffLp_apply (ℱ := ℱ) (Lp.memLp u) hs hr hsr] with ω h₁ h₂ j
+    ∀ᵐ ω ∂μ, ∀ j, condDiffCLM ℱ μ s r hr hsr u ω j = condDiff ℱ μ u j ω := by
+  filter_upwards [coeFn_condDiffCLM (ℱ := ℱ) hr hsr u,
+    ae_condDiffLp_apply (ℱ := ℱ) (Lp.memLp u) hr hsr] with ω h₁ h₂ j
   rw [h₁, h₂ j]
 
 /-- A relative conditional expectation with respect to `ℱ i` is its own relative conditional
@@ -342,13 +345,13 @@ private theorem relCondExp_ae_eq_self {i : ℕ} {f g : Ω → E}
     h.sigmaIntegrable
 
 /-- The conditional differences of a conditional difference sequence are the sequence itself. -/
-private theorem condDiff_condDiffCLM (hs : s ≠ ∞) (hr : r ≠ ∞) (hsr : s ≤ r)
+private theorem condDiff_condDiffCLM (hr : r ≠ ∞) (hsr : s ≤ r)
     (u : Lp (lp (fun _ : ℕ ↦ E) s) r μ) (j : ℕ) :
-    condDiff ℱ μ (condDiffCLM ℱ μ s r hs hr hsr u) j =ᵐ[μ] condDiff ℱ μ u j := by
+    condDiff ℱ μ (condDiffCLM ℱ μ s r hr hsr u) j =ᵐ[μ] condDiff ℱ μ u j := by
   have hu := Lp.memLp u
-  have hw := Lp.memLp (condDiffCLM ℱ μ s r hs hr hsr u)
-  have hc (k : ℕ) : (fun ω ↦ condDiffCLM ℱ μ s r hs hr hsr u ω k) =ᵐ[μ] condDiff ℱ μ u k :=
-    (ae_condDiffCLM_apply (ℱ := ℱ) hs hr hsr u).mono fun ω h ↦ h k
+  have hw := Lp.memLp (condDiffCLM ℱ μ s r hr hsr u)
+  have hc (k : ℕ) : (fun ω ↦ condDiffCLM ℱ μ s r hr hsr u ω k) =ᵐ[μ] condDiff ℱ μ u k :=
+    (ae_condDiffCLM_apply (ℱ := ℱ) hr hsr u).mono fun ω h ↦ h k
   have hr1 : (1 : ℝ≥0∞) ≤ r := Fact.out
   cases j with
   | zero =>
@@ -377,14 +380,14 @@ private theorem condDiff_condDiffCLM (hs : s ≠ ∞) (hr : r ≠ ∞) (hsr : s 
     rw [h₁, h₂, Pi.zero_apply, sub_zero]
 
 /-- The conditional difference map is idempotent. -/
-private theorem condDiffCLM_condDiffCLM (hs : s ≠ ∞) (hr : r ≠ ∞) (hsr : s ≤ r)
+private theorem condDiffCLM_condDiffCLM (hr : r ≠ ∞) (hsr : s ≤ r)
     (u : Lp (lp (fun _ : ℕ ↦ E) s) r μ) :
-    condDiffCLM ℱ μ s r hs hr hsr (condDiffCLM ℱ μ s r hs hr hsr u) =
-      condDiffCLM ℱ μ s r hs hr hsr u := by
-  refine Lp.ext ((coeFn_condDiffCLM (ℱ := ℱ) hs hr hsr _).trans ?_)
-  refine (condDiffLp_ae_eq (Lp.memLp _) hs hr hsr fun j ↦ ?_)
-  filter_upwards [ae_condDiffCLM_apply (ℱ := ℱ) hs hr hsr u,
-    condDiff_condDiffCLM (ℱ := ℱ) hs hr hsr u j] with ω h₁ h₂
+    condDiffCLM ℱ μ s r hr hsr (condDiffCLM ℱ μ s r hr hsr u) =
+      condDiffCLM ℱ μ s r hr hsr u := by
+  refine Lp.ext ((coeFn_condDiffCLM (ℱ := ℱ) hr hsr _).trans ?_)
+  refine (condDiffLp_ae_eq (Lp.memLp _) hr hsr fun j ↦ ?_)
+  filter_upwards [ae_condDiffCLM_apply (ℱ := ℱ) hr hsr u,
+    condDiff_condDiffCLM (ℱ := ℱ) hr hsr u j] with ω h₁ h₂
   rw [h₁, h₂]
 
 variable (E ℱ μ) in
@@ -395,7 +398,7 @@ sequence of conditional differences `(E₀ u₀, (E₁ - E₀) u₁, (E₂ - E�
 `P u` is a relative conditional expectation of `u₀` with respect to `ℱ 0`, and coordinate `j + 1`
 of `P u` is `h - g` for any relative conditional expectations `h` and `g` of `uⱼ₊₁` with respect to
 `ℱ (j + 1)` and `ℱ j`. The measure may be infinite. -/
-theorem exists_conditionalDifference_projection (hs : s ≠ ∞) (hr : r ≠ ∞) (hsr : s ≤ r) :
+theorem exists_conditionalDifference_projection (hr : r ≠ ∞) (hsr : s ≤ r) :
     ∃ P : Lp (lp (fun _ : ℕ ↦ E) s) r μ →L[ℝ] Lp (lp (fun _ : ℕ ↦ E) s) r μ,
       ‖P‖ₑ ≤ 2 * (r / s) ^ (1 / s.toReal) ∧ IsIdempotentElem P ∧
       ∀ u : Lp (lp (fun _ : ℕ ↦ E) s) r μ,
@@ -403,17 +406,17 @@ theorem exists_conditionalDifference_projection (hs : s ≠ ∞) (hr : r ≠ ∞
         ∀ (j : ℕ) (h g : Ω → E), IsRelativeCondExp (ℱ.le (j + 1)) μ (fun ω ↦ u ω (j + 1)) h →
           IsRelativeCondExp (ℱ.le j) μ (fun ω ↦ u ω (j + 1)) g →
             (fun ω ↦ P u ω (j + 1)) =ᵐ[μ] h - g := by
-  refine ⟨condDiffCLM ℱ μ s r hs hr hsr, ?_, ?_, fun u ↦ ⟨?_, fun j h g hh hg ↦ ?_⟩⟩
+  refine ⟨condDiffCLM ℱ μ s r hr hsr, ?_, ?_, fun u ↦ ⟨?_, fun j h g hh hg ↦ ?_⟩⟩
   · refine ContinuousLinearMap.opENorm_le_bound _ fun u ↦ ?_
-    rw [Lp.eNorm_def, Lp.eNorm_def, eLpNorm_congr_ae (coeFn_condDiffCLM (ℱ := ℱ) hs hr hsr u)]
-    exact eLpNorm_condDiffLp_le (Lp.memLp u) hs hr hsr
+    rw [Lp.eNorm_def, Lp.eNorm_def, eLpNorm_congr_ae (coeFn_condDiffCLM (ℱ := ℱ) hr hsr u)]
+    exact eLpNorm_condDiffLp_le (Lp.memLp u) hr hsr
   · rw [IsIdempotentElem, ContinuousLinearMap.mul_def, ContinuousLinearMap.ext_iff]
     intro u
     rw [ContinuousLinearMap.comp_apply]
-    exact condDiffCLM_condDiffCLM hs hr hsr u
+    exact condDiffCLM_condDiffCLM hr hsr u
   · exact (isRelativeCondExp_relCondExp (sigmaIntegrable_apply (Lp.memLp u) 0 0)).congr_right
-      ((ae_condDiffCLM_apply (ℱ := ℱ) hs hr hsr u).mono fun ω h ↦ (h 0).symm)
-  · filter_upwards [ae_condDiffCLM_apply (ℱ := ℱ) hs hr hsr u,
+      ((ae_condDiffCLM_apply (ℱ := ℱ) hr hsr u).mono fun ω h ↦ (h 0).symm)
+  · filter_upwards [ae_condDiffCLM_apply (ℱ := ℱ) hr hsr u,
       relCondExp_ae_eq hh (sigmaIntegrable_apply (Lp.memLp u) (j + 1) (j + 1)),
       relCondExp_ae_eq hg (sigmaIntegrable_apply (Lp.memLp u) j (j + 1))] with ω h₁ h₂ h₃
     simp only [h₁, condDiff, Pi.sub_apply, h₂, h₃]
