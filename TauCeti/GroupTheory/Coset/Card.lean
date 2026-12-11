@@ -7,8 +7,6 @@ module
 
 public import Mathlib.Data.Set.Card
 public import Mathlib.GroupTheory.Index
-import Mathlib.Algebra.GroupWithZero.Divisibility
-import Mathlib.Data.Nat.Cast.Basic
 
 /-!
 # Cardinality of coset spaces

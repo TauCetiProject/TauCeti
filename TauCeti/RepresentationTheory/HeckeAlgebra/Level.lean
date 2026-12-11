@@ -296,7 +296,6 @@ theorem toRightConvolutionAlgEquiv_apply (f : K.HeckeFunctionAlgebra A)
     conv_lhs => rw [← QuotientGroup.out_eq' q, toLevelAlgEquiv_apply_mk]
   rw [hkernel, QuotientGroup.out_eq', mul_comm]
 
-open PermutationHecke in
 /-- Recover a Hecke function from its operator applied to the identity coset. -/
 @[simp] theorem toRightConvolutionAlgEquiv_symm_apply
     (T : ((Representation.ofMulAction A G (G ⧸ K)).IntertwiningMap
@@ -304,11 +303,15 @@ open PermutationHecke in
     toRightConvolutionAlgEquiv.symm T x =
       (T.unop (MonoidAlgebra.single ((1 : G) : G ⧸ K) 1)).coeff (x : G ⧸ K) := by
   obtain ⟨f, rfl⟩ := toRightConvolutionAlgEquiv.surjective T
-  rw [AlgEquiv.symm_apply_apply]
-  simp only [toRightConvolutionAlgEquiv, AlgEquiv.trans_apply,
-    transposeAlgEquiv_apply, AlgEquiv.op_apply_apply, MulOpposite.unop_op,
-    toIntertwiningMapAlgEquiv_apply, coeff_toIntertwiningMap_apply, MonoidAlgebra.coeff_single,
-    toEnd_single, transpose_apply, toLevelAlgEquiv_apply_mk, inv_one, one_mul]
+  rw [AlgEquiv.symm_apply_apply, toRightConvolutionAlgEquiv_apply]
+  classical
+  have hbasis : (fun y : G ↦
+      (MonoidAlgebra.single ((1 : G) : G ⧸ K) (1 : A)).coeff (y : G ⧸ K)) =
+      Set.indicator (K : Set G) 1 := by
+    funext y
+    simp only [MonoidAlgebra.coeff_single, Finsupp.single_apply, Set.indicator_apply, Pi.one_apply]
+    simp only [eq_comm (a := ((1 : G) : G ⧸ K)), QuotientGroup.mk_eq_one_iff, SetLike.mem_coe]
+  rw [hbasis, Subgroup.heckeConv_indicator_one_left fun y _ hk ↦ f.isHeckeFunction.mul_left y hk]
 
 /-- **`[K g K]` corresponds to the indicator of `K g K`.** The isomorphism sends the indicator of
 the double coset `K g K` to the basis element `[K g K]` of `H(G, K; A)`, the indicator of the
