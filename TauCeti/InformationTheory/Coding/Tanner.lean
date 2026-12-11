@@ -25,11 +25,11 @@ of a bipartite multigraph: the edge `R (v, j) = (u, i)` joins port `i` of `u` an
 `v`. Given an inner code `C₀` on the ports, the Tanner code consists of the words on `U × P`
 whose restriction to the `D` coordinates at every vertex, read along the ports, lies in `C₀`.
 
-When `R` is bijective, both sides have `n` vertices (for `D ≥ 1`), the Tanner code has length
-`D n`, and each vertex imposes at most `D - k₀` independent conditions, where `k₀` is the
-dimension of `C₀`. This gives the dimension bound `2 k₀ n ≤ dim + D n` in all cases, that is,
-the dimension of the Tanner code is at least `2 k₀ n - D n`. When `D n > 0`, its rate is
-therefore at least `2 r₀ - 1` with `r₀ = k₀ / D`.
+Let `n` be the number of left vertices. When `R` is injective, there are at most `n` right
+vertices (for `D ≥ 1`), the Tanner code has length `D n`, and each vertex imposes at most
+`D - k₀` independent conditions, where `k₀` is the dimension of `C₀`. This gives the dimension
+bound `2 k₀ n ≤ dim + D n` in all cases, that is, the dimension of the Tanner code is at least
+`2 k₀ n - D n`. When `D n > 0`, its rate is therefore at least `2 r₀ - 1` with `r₀ = k₀ / D`.
 
 ## Main definitions
 
@@ -42,7 +42,7 @@ therefore at least `2 r₀ - 1` with `r₀ = k₀ / D`.
 * `TauCeti.finrank_quotient_tannerCode_le`: the codimension of the Tanner code is at most
   `|U| + |V|` times the codimension of `C₀`, for every `R`.
 * `TauCeti.two_mul_finrank_mul_card_le_finrank_tannerCode_add_card_mul_card`: the rate bound
-  `2 k₀ n ≤ dim (tannerCode R C₀) + D n` for bijective `R`.
+  `2 k₀ n ≤ dim (tannerCode R C₀) + D n` for injective `R`.
 
 ## References
 
@@ -142,31 +142,31 @@ theorem finrank_quotient_tannerCode_le [Fintype U] [Fintype V]
   rw [Module.finrank_pi_fintype, Finset.sum_const, Finset.card_univ, Fintype.card_sum,
     smul_eq_mul]
 
-/-- The rate bound for Tanner codes: for bijective `R` with `n` left vertices and `D` ports, and
+/-- The rate bound for Tanner codes: for injective `R` with `n` left vertices and `D` ports, and
 an inner code `C₀` of dimension `k₀`, the Tanner code satisfies `2 k₀ n ≤ dim + D n`. So its
 dimension is at least `2 k₀ n - D n`. When `D n > 0`, its rate is at least `2 r₀ - 1` with
 `r₀ = k₀ / D`. -/
 theorem two_mul_finrank_mul_card_le_finrank_tannerCode_add_card_mul_card [Fintype U] [Fintype P]
-    {R : V × P → U × P} (hR : Function.Bijective R) (C₀ : LinearCode F P) :
+    {R : V × P → U × P} (hR : Function.Injective R) (C₀ : LinearCode F P) :
     2 * Module.finrank F C₀ * Fintype.card U ≤
       Module.finrank F (tannerCode R C₀) + Fintype.card P * Fintype.card U := by
   rcases isEmpty_or_nonempty P with hP | hP
   · have hk := Submodule.finrank_le C₀
     rw [Module.finrank_fintype_fun_eq_card, Fintype.card_eq_zero] at hk
     simp [Nat.le_zero.mp hk]
-  have : Finite (V × P) := Finite.of_injective R hR.injective
+  have : Finite (V × P) := Finite.of_injective R hR
   have : Finite V := Finite.prod_left P
   let _ : Fintype V := Fintype.ofFinite V
-  have hV : Fintype.card V = Fintype.card U := by
-    have h := Fintype.card_congr (Equiv.ofBijective R hR)
+  have hV : Fintype.card V ≤ Fintype.card U := by
+    have h := Fintype.card_le_of_injective R hR
     rw [Fintype.card_prod, Fintype.card_prod] at h
-    exact Nat.eq_of_mul_eq_mul_right Fintype.card_pos h
+    exact Nat.le_of_mul_le_mul_right h Fintype.card_pos
   have h₁ := finrank_quotient_tannerCode_le R C₀
   have h₂ := Submodule.finrank_quotient_add_finrank (tannerCode R C₀)
   have h₃ := Submodule.finrank_quotient_add_finrank C₀
   rw [Module.finrank_fintype_fun_eq_card, Fintype.card_prod] at h₂
   rw [Module.finrank_fintype_fun_eq_card] at h₃
-  rw [hV] at h₁
+  have h₄ := Nat.mul_le_mul_right (Module.finrank F ((P → F) ⧸ C₀)) hV
   rw [← h₃] at h₂ ⊢
   nlinarith
 
