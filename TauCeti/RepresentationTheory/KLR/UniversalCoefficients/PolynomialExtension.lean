@@ -41,15 +41,6 @@ abbrev StrictLowerIndex := {a : FilteredLowerIndex A // ¬a.val.IsHomogeneous}
 
 namespace HomogeneousCoefficients
 
-/-- Homogeneous coefficients act on filtered coefficients by including their parameters. -/
-instance : Algebra (HomogeneousCoefficients A) (FilteredCoefficients A) :=
-  (embed A).toAlgebra
-
-/-- The scalar map is the inclusion of homogeneous parameters. -/
-@[simp]
-theorem algebraMap_eq_embed :
-    algebraMap (HomogeneousCoefficients A) (FilteredCoefficients A) = embed A := (rfl)
-
 private def polynomialToFiltered :
     MvPolynomial (StrictLowerIndex A) (HomogeneousCoefficients A) →ₐ[HomogeneousCoefficients A]
       FilteredCoefficients A :=
@@ -67,10 +58,7 @@ private def filteredToPolynomial :
 private theorem filteredToPolynomial_embed (x : HomogeneousCoefficients A) :
     filteredToPolynomial A (embed A x) = MvPolynomial.C x := by
   have h : (filteredToPolynomial A).comp (embed A) = MvPolynomial.C := by
-    refine hom_ext A
-      (R := MvPolynomial (StrictLowerIndex A) (HomogeneousCoefficients A))
-      (f := (filteredToPolynomial A).comp (embed A))
-      (g := MvPolynomial.C) ?_ ?_
+    apply hom_ext A (R := MvPolynomial (StrictLowerIndex A) (HomogeneousCoefficients A))
     · intro a
       simp [filteredToPolynomial]
     · intro a
@@ -83,23 +71,20 @@ private theorem polynomialToFiltered_comp_filteredToPolynomial :
   · intro a
     simp [filteredToPolynomial, polynomialToFiltered]
   · intro a
-    by_cases h : a.val.IsHomogeneous
-    · simp [filteredToPolynomial, polynomialToFiltered, h]
-    · simp [filteredToPolynomial, polynomialToFiltered, h]
+    by_cases h : a.val.IsHomogeneous <;>
+      simp [filteredToPolynomial, polynomialToFiltered, h]
 
 private theorem filteredToPolynomial_comp_polynomialToFiltered :
     (filteredToPolynomial A).comp (polynomialToFiltered A).toRingHom = RingHom.id _ := by
   apply MvPolynomial.ringHom_ext
   · intro x
-    simpa only [RingHom.comp_apply, RingHom.id_apply, polynomialToFiltered,
-      AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom, MvPolynomial.aeval_C,
-      algebraMap_eq_embed] using filteredToPolynomial_embed A x
+    simp [polynomialToFiltered, filteredToPolynomial_embed]
   · intro a
     simp [polynomialToFiltered, filteredToPolynomial, a.property]
 
 /-- Filtered coefficients are a polynomial algebra over homogeneous coefficients, in the
 strictly lower-weight parameters. -/
-def polynomialExtension :
+def mvPolynomialEquiv :
     MvPolynomial (StrictLowerIndex A) (HomogeneousCoefficients A) ≃ₐ[HomogeneousCoefficients A]
       FilteredCoefficients A :=
   { polynomialToFiltered A with
@@ -109,34 +94,51 @@ def polynomialExtension :
 
 /-- Constants in the polynomial presentation are the embedded homogeneous coefficients. -/
 @[simp]
-theorem polynomialExtension_C (x : HomogeneousCoefficients A) :
-    polynomialExtension A (MvPolynomial.C x) = embed A x :=
+theorem mvPolynomialEquiv_C (x : HomogeneousCoefficients A) :
+    mvPolynomialEquiv A (MvPolynomial.C x) = embed A x :=
   MvPolynomial.aeval_C _ x
 
 /-- Each polynomial variable is its corresponding strictly lower-weight parameter. -/
 @[simp]
-theorem polynomialExtension_X (a : StrictLowerIndex A) :
-    polynomialExtension A (MvPolynomial.X a) = FilteredCoefficients.lowerVar A a.val :=
+theorem mvPolynomialEquiv_X (a : StrictLowerIndex A) :
+    mvPolynomialEquiv A (MvPolynomial.X a) = FilteredCoefficients.lowerVar A a.val :=
   MvPolynomial.aeval_X _ a
 
 /-- The inverse presentation sends included homogeneous coefficients to constants. -/
 @[simp]
-theorem polynomialExtension_symm_embed (x : HomogeneousCoefficients A) :
-    (polynomialExtension A).symm (embed A x) = MvPolynomial.C x := by
-  rw [AlgEquiv.symm_apply_eq, polynomialExtension_C]
+theorem mvPolynomialEquiv_symm_embed (x : HomogeneousCoefficients A) :
+    (mvPolynomialEquiv A).symm (embed A x) = MvPolynomial.C x := by
+  rw [AlgEquiv.symm_apply_eq, mvPolynomialEquiv_C]
+
+/-- The inverse presentation sends each leading unit to a constant. -/
+@[simp]
+theorem mvPolynomialEquiv_symm_unit (a : LeadingIndex A) :
+    (mvPolynomialEquiv A).symm (FilteredCoefficients.unit A a) =
+      MvPolynomial.C (unit A a : HomogeneousCoefficients A) := by
+  rw [AlgEquiv.symm_apply_eq, mvPolynomialEquiv_C, embed_unit]
+
+/-- The inverse presentation sends each homogeneous lower parameter to a constant. -/
+@[simp]
+theorem mvPolynomialEquiv_symm_lowerVar_of_isHomogeneous {a : FilteredLowerIndex A}
+    (h : a.val.IsHomogeneous) :
+    (mvPolynomialEquiv A).symm (FilteredCoefficients.lowerVar A a) =
+      MvPolynomial.C (lowerVar A ⟨a, h⟩) := by
+  rw [AlgEquiv.symm_apply_eq, mvPolynomialEquiv_C, embed_lowerVar]
 
 /-- The inverse presentation sends every strictly lower-weight parameter to its variable. -/
 @[simp]
-theorem polynomialExtension_symm_lowerVar (a : StrictLowerIndex A) :
-    (polynomialExtension A).symm (FilteredCoefficients.lowerVar A a.val) = MvPolynomial.X a := by
-  rw [AlgEquiv.symm_apply_eq, polynomialExtension_X]
+theorem mvPolynomialEquiv_symm_lowerVar {a : FilteredLowerIndex A}
+    (h : ¬a.val.IsHomogeneous) :
+    (mvPolynomialEquiv A).symm (FilteredCoefficients.lowerVar A a) =
+      MvPolynomial.X ⟨a, h⟩ := by
+  rw [AlgEquiv.symm_apply_eq, mvPolynomialEquiv_X]
 
 /-- Homogeneous reduction is evaluation at zero in the strictly lower parameters. -/
 @[simp]
-theorem project_polynomialExtension
+theorem project_mvPolynomialEquiv
     (p : MvPolynomial (StrictLowerIndex A) (HomogeneousCoefficients A)) :
-    project A (polynomialExtension A p) = MvPolynomial.eval (fun _ => 0) p := by
-  have h : (project A).comp (polynomialExtension A).toRingHom =
+    project A (mvPolynomialEquiv A p) = MvPolynomial.eval (fun _ => 0) p := by
+  have h : (project A).comp (mvPolynomialEquiv A).toRingHom =
       MvPolynomial.eval (fun _ : StrictLowerIndex A => 0) := by
     apply MvPolynomial.ringHom_ext
     · intro x
@@ -150,7 +152,7 @@ homogeneous coefficients. -/
 def monomialBasis : Module.Basis (StrictLowerIndex A →₀ ℕ)
     (HomogeneousCoefficients A) (FilteredCoefficients A) :=
   (MvPolynomial.basisMonomials (StrictLowerIndex A) (HomogeneousCoefficients A)).map
-    (polynomialExtension A).toLinearEquiv
+    (mvPolynomialEquiv A).toLinearEquiv
 
 /-- The basis element at an exponent vector is the corresponding parameter monomial. -/
 @[simp]
@@ -158,7 +160,7 @@ theorem monomialBasis_apply (d : StrictLowerIndex A →₀ ℕ) :
     monomialBasis A d = d.prod (fun a m => FilteredCoefficients.lowerVar A a.val ^ m) := by
   rw [monomialBasis, Module.Basis.map_apply, MvPolynomial.coe_basisMonomials]
   simp only [MvPolynomial.monomial_eq, map_one, one_mul, Finsupp.prod,
-    AlgEquiv.toLinearEquiv_apply, map_prod, map_pow, polynomialExtension_X]
+    AlgEquiv.toLinearEquiv_apply, map_prod, map_pow, mvPolynomialEquiv_X]
 
 /-- Filtered coefficients are free over homogeneous coefficients. -/
 instance : Module.Free (HomogeneousCoefficients A) (FilteredCoefficients A) :=

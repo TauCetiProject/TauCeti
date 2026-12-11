@@ -87,6 +87,15 @@ def project : FilteredCoefficients A →+* HomogeneousCoefficients A :=
 def embed : HomogeneousCoefficients A →+* FilteredCoefficients A :=
   AddMonoidAlgebra.mapRingHom _ (MvPolynomial.rename Subtype.val).toRingHom
 
+/-- Homogeneous coefficients act on filtered coefficients by including their parameters. -/
+instance : Algebra (HomogeneousCoefficients A) (FilteredCoefficients A) :=
+  (embed A).toAlgebra
+
+/-- The scalar map is the inclusion of homogeneous parameters. -/
+@[simp]
+theorem algebraMap_eq_embed :
+    algebraMap (HomogeneousCoefficients A) (FilteredCoefficients A) = embed A := (rfl)
+
 /-- Including homogeneous coefficients and then projecting recovers them. -/
 @[simp]
 theorem project_embed (x : HomogeneousCoefficients A) : project A (embed A x) = x :=
