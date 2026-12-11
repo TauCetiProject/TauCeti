@@ -40,11 +40,8 @@ theorem binaryTupleIndex_snoc {n : ℕ} (e : Fin n → Bool) (b : Bool) :
     intro i _
     cases i <;> simp only [BitVec.getLsbD_ofBoolListLE, BitVec.getLsbD_concat_zero,
       BitVec.getLsbD_concat_succ, List.getD_cons_zero, List.getD_cons_succ]
-  -- Decode only after rewriting the list, whose length determines the bit-vector width.
-  rw [binaryTupleIndex_def]
-  exact (congrArg (fun l : List Bool => (BitVec.ofBoolListLE l).toNat) h).trans
-    (by simpa only [hbits, BitVec.toNat_concat, binaryTupleIndex_def] using
-      congrArg (fun j => j + b.toNat) (Nat.mul_comm (binaryTupleIndex e) 2))
+  rw [binaryTupleIndex_def, binaryTupleIndex_def, h, hbits, BitVec.toNat_concat]
+  omega
 
 /-- An `n`-bit tuple indexes the first `2 ^ n` natural numbers. -/
 theorem binaryTupleIndex_lt {n : ℕ} (e : Fin n → Bool) : binaryTupleIndex e < 2 ^ n := by

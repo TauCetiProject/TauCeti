@@ -31,6 +31,12 @@ open Set
 
 namespace TauCeti.Probability
 
+/-- An offset below the dyadic block length gives an index in that block. -/
+theorem add_mem_Ico_dyadicBlock {n k i : ℕ} (hi : i < 2 ^ n) :
+    k * 2 ^ n + i ∈ Ico (k * 2 ^ n) ((k + 1) * 2 ^ n) := by
+  simp only [mem_Ico, Nat.add_mul, one_mul]
+  omega
+
 /-- The right endpoint of a dyadic sub-block lies within its containing prefix. -/
 theorem dyadicBlockEnd_le (N n k : ℕ) (hn : n ≤ N) (hk : k < 2 ^ n) :
     (k + 1) * 2 ^ (N - n) ≤ 2 ^ N := by
@@ -74,9 +80,7 @@ theorem dyadicBlockAverage_congr {x y : ℕ → E} (n k : ℕ)
   apply Finset.sum_congr rfl
   intro i hi
   apply hxy
-  simp only [Finset.mem_range] at hi
-  exact ⟨Nat.le_add_right _ _, by
-    simpa [Nat.add_mul] using Nat.add_lt_add_left hi (k * 2 ^ n)⟩
+  exact add_mem_Ico_dyadicBlock (Finset.mem_range.mp hi)
 
 /-- A block of length one has its single vector as mean. -/
 @[simp]
@@ -118,9 +122,7 @@ theorem _root_.Convex.dyadicBlockAverage_mem {R : Type*} [Field R] [LinearOrder 
   have hpos : 0 < ∑ _i ∈ Finset.range (2 ^ n), (1 : R) := by simp
   simpa [Finset.centerMass] using hs.centerMass_mem (t := Finset.range (2 ^ n))
     (w := fun _ => (1 : R)) (fun _ _ => zero_le_one) hpos (fun i hi =>
-      hx (k * 2 ^ n + i) ⟨Nat.le_add_right _ _, by
-        rw [Finset.mem_range] at hi
-        simpa [Nat.add_mul] using Nat.add_lt_add_left hi (k * 2 ^ n)⟩)
+      hx (k * 2 ^ n + i) (add_mem_Ico_dyadicBlock (Finset.mem_range.mp hi)))
 
 /-- The mean lies in the convex hull of precisely its consecutive block. -/
 theorem dyadicBlockAverage_mem_convexHull (R : Type*) [Field R] [LinearOrder R]
