@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.RingTheory.Jacobson.Semiprimary
-public import TauCeti.RingTheory.Jacobson.Module
+public import TauCeti.RingTheory.Jacobson.Module.Filtration
 
 /-!
 # The radical quotient of a module

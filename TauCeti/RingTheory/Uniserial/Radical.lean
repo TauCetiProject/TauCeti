@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.Jacobson.Module
+public import TauCeti.RingTheory.Jacobson.Module.Filtration
 public import TauCeti.RingTheory.Length
 public import TauCeti.RingTheory.Uniserial.Basic
 
@@ -272,7 +272,8 @@ noncomputable def radicalCompositionSeries :
     (radicalCompositionSeries R M).length = (Module.length R M).toNat := (rfl)
 
 /-- The first submodule of the increasing radical composition series is zero. -/
-@[simp] theorem radicalCompositionSeries_head [IsArtinian R M] : (radicalCompositionSeries R M).head = ⊥ := by
+@[simp] theorem radicalCompositionSeries_head [IsArtinian R M] :
+    (radicalCompositionSeries R M).head = ⊥ := by
   rw [← RelSeries.apply_zero, radicalCompositionSeries_apply, Fin.val_zero, Nat.sub_zero,
     radicalPower_eq_bot_iff, ENat.natCast_toNat Module.length_ne_top]
 

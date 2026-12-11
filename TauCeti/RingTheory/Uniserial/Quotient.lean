@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.Jacobson.Module
+public import TauCeti.RingTheory.Jacobson.Module.Filtration
 public import TauCeti.RingTheory.Uniserial.Basic
 
 import Mathlib.LinearAlgebra.Isomorphisms
