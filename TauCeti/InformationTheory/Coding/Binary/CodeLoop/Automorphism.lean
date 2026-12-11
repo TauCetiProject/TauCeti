@@ -8,11 +8,10 @@ module
 public import TauCeti.InformationTheory.Coding.Binary.CodeLoop.Uniqueness
 public import TauCeti.InformationTheory.Coding.Equivalence
 public import Mathlib.LinearAlgebra.Dual.Defs
+import TauCeti.LinearAlgebra.Dual.Basis
 import Mathlib.Algebra.CharP.Two
 import Mathlib.Algebra.Module.ZMod
-import Mathlib.FieldTheory.Finiteness
 import Mathlib.GroupTheory.Index
-import Mathlib.LinearAlgebra.Dual.Lemmas
 
 /-!
 # Automorphisms of code loops
@@ -338,11 +337,11 @@ theorem range_diagonalStandardAut :
 number of coordinate permutations preserving the code. -/
 theorem natCard_standardAut (θ : LoopFactorSet C) :
     Nat.card (standardAut θ) = Nat.card C * Nat.card (permutationAut C) := by
-  rw [← Subgroup.card_ker_mul_card_of_surjective (standardAutToPermutationAut_surjective (θ := θ)),
-    ← range_diagonalStandardAut,
-    ← Nat.card_congr (MonoidHom.ofInjective diagonalStandardAut_injective).toEquiv,
-    Nat.card_congr Multiplicative.toAdd, Module.natCard_eq_pow_finrank (K := ZMod 2),
-    Subspace.dual_finrank_eq, ← Module.natCard_eq_pow_finrank]
+  have hker : Nat.card (standardAutToPermutationAut θ).ker = Nat.card C := by
+    rw [← range_diagonalStandardAut, ← Module.natCard_dual (ZMod 2) C]
+    exact Nat.card_congr <|
+      (MonoidHom.ofInjective diagonalStandardAut_injective).symm.toEquiv.trans Multiplicative.toAdd
+  rw [← Subgroup.card_ker_mul_card_of_surjective standardAutToPermutationAut_surjective, hker]
 
 end CodeLoop
 
