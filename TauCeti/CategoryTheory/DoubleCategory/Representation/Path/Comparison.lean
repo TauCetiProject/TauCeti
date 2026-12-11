@@ -237,18 +237,23 @@ theorem repComparisonStrongTrans_app (a : D.HorizontalBicategory) :
 theorem repComparisonStrongTrans_naturality {a b : D.HorizontalBicategory} (p : a ⟶ b) :
     (R.repComparisonStrongTrans).naturality p = R.repComparisonNaturality p := (rfl)
 
-private theorem singleton_rep_map₂ {a b : R.GeneratorBicategory} {f g : a ⟶ b}
-    (η : f ⟶ g) :
+/-- Singleton inclusion followed by reduction fixes every generator 2-cell. -/
+@[simp]
+theorem singletonPseudofunctor_comp_repPseudofunctor_map₂
+    {a b : R.GeneratorBicategory} {f g : a ⟶ b} (η : f ⟶ g) :
     (R.singletonPseudofunctor.comp R.repPseudofunctor).map₂ η = η :=
   eq_of_heq (congr_arg_heq (fun F : R.GeneratorBicategory ⥤ᵖ R.GeneratorBicategory ↦ F.map₂ η)
     R.singletonPseudofunctor_comp_repPseudofunctor)
 
-private theorem singleton_rep_mapId (a : R.GeneratorBicategory) :
+/-- The identity comparison of singleton inclusion followed by reduction is reflexive. -/
+theorem singletonPseudofunctor_comp_repPseudofunctor_mapId (a : R.GeneratorBicategory) :
     (R.singletonPseudofunctor.comp R.repPseudofunctor).mapId a = Iso.refl (𝟙 a) :=
   eq_of_heq (congr_arg_heq (fun F : R.GeneratorBicategory ⥤ᵖ R.GeneratorBicategory ↦ F.mapId a)
     R.singletonPseudofunctor_comp_repPseudofunctor)
 
-private theorem singleton_rep_mapComp {a b c : R.GeneratorBicategory} (f : a ⟶ b) (g : b ⟶ c) :
+/-- The composition comparison of singleton inclusion followed by reduction is reflexive. -/
+theorem singletonPseudofunctor_comp_repPseudofunctor_mapComp
+    {a b c : R.GeneratorBicategory} (f : a ⟶ b) (g : b ⟶ c) :
     (R.singletonPseudofunctor.comp R.repPseudofunctor).mapComp f g = Iso.refl (f ≫ g) :=
   eq_of_heq (congr_arg_heq
     (fun F : R.GeneratorBicategory ⥤ᵖ R.GeneratorBicategory ↦ F.mapComp f g)
@@ -268,15 +273,15 @@ def pathBiequivalence : Biequivalence R.GeneratorBicategory D.HorizontalBicatego
       { app a := 𝟙 a
         naturality f := (ρ_ f) ≪≫ (λ_ f).symm
         naturality_naturality η := by
-          rw [R.singleton_rep_map₂]
+          rw [R.singletonPseudofunctor_comp_repPseudofunctor_map₂]
           exact (Pseudofunctor.StrongTrans.id
             (Pseudofunctor.id R.GeneratorBicategory)).naturality_naturality η
         naturality_id a := by
-          rw [R.singleton_rep_mapId]
+          rw [R.singletonPseudofunctor_comp_repPseudofunctor_mapId]
           exact (Pseudofunctor.StrongTrans.id
             (Pseudofunctor.id R.GeneratorBicategory)).naturality_id a
         naturality_comp f g := by
-          rw [R.singleton_rep_mapComp]
+          rw [R.singletonPseudofunctor_comp_repPseudofunctor_mapComp]
           exact (Pseudofunctor.StrongTrans.id
             (Pseudofunctor.id R.GeneratorBicategory)).naturality_comp f g }).equivalenceMk
       (fun a ↦ 𝟙 a) (fun a ↦ (ρ_ (𝟙 a)).symm) (fun a ↦ ρ_ (𝟙 a))
