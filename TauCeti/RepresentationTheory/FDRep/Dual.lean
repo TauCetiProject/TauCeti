@@ -38,6 +38,8 @@ released under the Apache 2.0 license.
   duals.
 * `TauCeti.dualDistribReprEquiv_apply_tmul`: the tensor-distribution equivalence evaluates
   on pure tensors by `(φ ⊗ₜ ψ) (v ⊗ₜ w) = φ v * ψ w`.
+* `TauCeti.dualDistribReprEquiv_toLinearEquiv`: the linear equivalence underlying the
+  tensor-distribution equivalence is `TensorProduct.dualDistribEquiv`.
 * `TauCeti.fdRepDualMap_id`, `TauCeti.fdRepDualMap_comp` and `TauCeti.fdRepDualMap_zero`:
   dualisation is functorial on morphisms of finite-dimensional representations.
 -/
@@ -65,11 +67,6 @@ noncomputable def fdRepDualMap {A B : FDRep k G} (h : A ⟶ B) :
     (Rep.dualMap ((FDRep.forget₂HomLinearEquiv _ _).symm h))
 
 omit [Finite G] in
-private theorem forget₂RepMapHom_apply {X Y : FDRep k G} (h : X ⟶ Y) (v : X) :
-    ((forget₂ (FDRep k G) (Rep k G)).map h).hom v = h.hom.hom.hom v :=
-  rfl
-
-omit [Finite G] in
 private theorem equivDualMapHomHom {A B : FDRep k G}
     (y : ((forget₂ (FDRep k G) (Rep k G)).obj B).dual ⟶
       ((forget₂ (FDRep k G) (Rep k G)).obj A).dual) :
@@ -90,7 +87,7 @@ theorem fdRepDualMap_apply {A B : FDRep k G} (h : A ⟶ B)
   -- `simp`/`rw`; the same mismatch is why the proofs below use `erw` at the dual-map
   -- evaluation sites.
   erw [fdRepDualMap, equivDualMapHomHom, ModuleCat.hom_ofHom, Rep.dualMap_hom_apply,
-    FDRep.forget₂HomLinearEquiv_symm_apply, forget₂RepMapHom_apply]
+    FDRep.forget₂HomLinearEquiv_symm_apply, FDRep.forget₂_map_hom_apply]
   rfl
 
 omit [Finite G] in
@@ -185,7 +182,20 @@ noncomputable def dualDistribReprEquiv (V W : FDRep k G) :
         Module.Dual.transpose_apply, LinearMap.comp_apply,
         TensorProduct.toLinearMap_dualDistribEquiv]
       rw [TensorProduct.map_tmul, TensorProduct.map_tmul]
+      -- The closing `rfl` unfolds the tensor action of `FDRep` on underlying carriers:
+      -- that action is not definitionally `TensorProduct.map` of the two dual actions,
+      -- so no `rw` or `simp` lemma states this identification and the goal can only be
+      -- closed by definitional unfolding.
       rfl
+
+omit [Finite G] in
+/-- The linear equivalence underlying `TauCeti.dualDistribReprEquiv` is
+`TensorProduct.dualDistribEquiv`: the representation equivalence is built by
+`Representation.Equiv.mk` directly from that linear equivalence, so this identification
+is definitional. -/
+theorem dualDistribReprEquiv_toLinearEquiv (V W : FDRep k G) :
+    (dualDistribReprEquiv V W).toLinearEquiv = TensorProduct.dualDistribEquiv k V W := by
+  simp only [dualDistribReprEquiv, Representation.Equiv.toLinearEquiv_mk']
 
 omit [Finite G] in
 /-- The tensor-distribution equivalence `TauCeti.dualDistribReprEquiv` evaluates on pure
@@ -207,8 +217,8 @@ theorem dualDistribReprEquiv_apply_tmul (V W : FDRep k G)
         (fun _ => Module.Dual k ↑(V.V ⊗ W.V)) _
         (dualDistribReprEquiv V W) (φ ⊗ₜ ψ))
       ((v ⊗ₜ[k] w : ↑V.V ⊗[k] ↑W.V)) = φ v * ψ w := by
-  change (TensorProduct.dualDistribEquiv k V W) (φ ⊗ₜ ψ) (v ⊗ₜ w) = φ v * ψ w
-  rw [TensorProduct.dualDistribEquiv_tmul_tmul, mul_comm]
+  change (dualDistribReprEquiv V W).toLinearEquiv (φ ⊗ₜ ψ) (v ⊗ₜ w) = φ v * ψ w
+  rw [dualDistribReprEquiv_toLinearEquiv, TensorProduct.dualDistribEquiv_tmul_tmul, mul_comm]
 
 end Dual
 

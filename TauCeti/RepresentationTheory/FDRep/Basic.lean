@@ -81,6 +81,8 @@ of `Representation.Equiv` apply to isomorphic objects.
 * `FDRep.moduleFinite_forget₂_obj`: the forgotten carrier is module-finite.
 * `FDRep.finrank_forget₂_obj`: forgetting does not change finrank.
 * `FDRep.character_forget₂_obj`: forgetting does not change the character.
+* `FDRep.forget₂_map_hom_apply`: forgetting finite generation evaluates a morphism on the
+  underlying vectors.
 * `MonoidHom.forget₂_map_actionRes`: restriction of intertwiners commutes with forgetting
   finite-dimensionality.
 * `FDRep.character_actionRes`: restricting an action along a monoid homomorphism pulls back its
@@ -220,6 +222,17 @@ theorem forget₂_map_forget₂HomLinearEquiv {R : Type u} {G : Type v}
       (forget₂ (FDRep R G) (Rep R G)).obj Y) :
     (forget₂ (FDRep R G) (Rep R G)).map (forget₂HomLinearEquiv X Y f) = f :=
   (forget₂HomLinearEquiv X Y).symm_apply_apply f
+
+/-- **Forgetting finite generation evaluates a morphism on the underlying vectors**: the
+morphism obtained by forgetting finite generation acts on a vector by the underlying linear
+map of the original morphism, with its layers of bundling by morphisms of `FGModuleCat R`
+and of `ModuleCat R` stripped away. This is the evaluation form in which consumers of the
+forgetful functor, such as the dualisation constructions of
+`TauCeti.RepresentationTheory.FDRep.Dual`, meet it. -/
+theorem forget₂_map_hom_apply {R : Type u} {G : Type v} [CommRing R] [Monoid G]
+    {X Y : FDRep R G} (h : X ⟶ Y) (v : X) :
+    ((forget₂ (FDRep R G) (Rep R G)).map h).hom v = h.hom.hom.hom v :=
+  (rfl)
 
 /-- Forgetting finite generation keeps the finite-generation instance on the carrier. -/
 instance moduleFinite_forget₂_obj {R : Type u} {G : Type v} [Ring R] [Monoid G]
