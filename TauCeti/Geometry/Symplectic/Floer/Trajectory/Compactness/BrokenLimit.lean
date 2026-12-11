@@ -238,6 +238,61 @@ private theorem forall_mem_periodicSolutions_and_levels_of_isLevelLimit {κ E₀
     rw [(hγ i).1, (hγ i).2]
     exact ⟨hZ, hcard, hvC1, hvper, hconv, hvfl, hvint, hvE, hUs, hps, hUe, hpe⟩
 
+omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] [NormedSpace ℝ F]
+  [FiniteDimensional ℝ F] in
+/-- Levels `v i`, the limits of the translates of maps `u n` at heights `σ i n`, are joined into a
+chain of orbits `γ 0, …, γ m = x₁` through their end orbits by the matching clauses of the heights
+theorems: the end orbit of each level is the start orbit of the next, and the last level ends at
+`x₁`. The chain starts at every orbit `y` that the matching clauses identify as the start of the
+chain along a subsequence `χ`: `y = x₁` without levels, and otherwise every limit at `t = 0` far
+out along the start of the translates of the lowest level ends at `y`. The levels converge at
+`t = 0` far out along both ends, away from the bubbling points, which is what the matching clauses
+ask for. -/
+private theorem exists_chain_of_isLevelLimit {κ E₀ : ℝ} {m : ℕ} {u : ℕ → ℝ × ℝ → M}
+    {σ : ℕ → ℕ → ℝ} {Z : Fin m → Finset (ℝ × ℝ)} {v : Fin m → ℝ × ℝ → M} {γs γe : Fin m → ℝ → M}
+    (hv : ∀ i : Fin m,
+      IsLevelLimit ω H J e κ E₀ (fun n z ↦ u n (z + (σ i n, 0))) (Z i) (v i) (γs i) (γe i))
+    {x₁ : ℝ → M} (hnext : ∀ i, i + 1 < m → ∀ ⦃g g' : ℝ × ℝ → M⦄,
+      (∀ᶠ s in atTop, Tendsto (fun n ↦ e (u n (s + σ i n, 0))) atTop (𝓝 (e (g (s, 0))))) →
+      (∀ᶠ s in atBot, Tendsto (fun n ↦ e (u n (s + σ (i + 1) n, 0))) atTop
+        (𝓝 (e (g' (s, 0))))) →
+      ∀ ⦃x x' : ℝ → M⦄, x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1 →
+      x' ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1 →
+      Tendsto (fun s ↦ e (g (s, 0))) atTop (𝓝 (e (x 0))) →
+      Tendsto (fun s ↦ e (g' (s, 0))) atBot (𝓝 (e (x' 0))) → x = x')
+    (hlast : 0 < m → ∀ ⦃g' : ℝ × ℝ → M⦄,
+      (∀ᶠ s in atTop, Tendsto (fun n ↦ e (u n (s + σ (m - 1) n, 0))) atTop
+        (𝓝 (e (g' (s, 0))))) →
+      ∀ ⦃x : ℝ → M⦄, x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1 →
+      Tendsto (fun s ↦ e (g' (s, 0))) atTop (𝓝 (e (x 0))) → x = x₁) :
+    ∃ γ : Fin (m + 1) → ℝ → M, γ (Fin.last m) = x₁ ∧
+      (∀ i, γ i.castSucc = γs i ∧ γ i.succ = γe i) ∧
+      ∀ ⦃χ : ℕ → ℕ⦄, StrictMono χ → ∀ ⦃y : ℝ → M⦄, (m = 0 → y = x₁) →
+        (0 < m → ∀ ⦃g : ℝ × ℝ → M⦄,
+          (∀ᶠ s in atBot, Tendsto (fun n ↦ e (u (χ n) (s + σ 0 (χ n), 0))) atTop
+            (𝓝 (e (g (s, 0))))) →
+          ∀ ⦃x : ℝ → M⦄, x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1 →
+          Tendsto (fun s ↦ e (g (s, 0))) atBot (𝓝 (e (x 0))) → x = y) → γ 0 = y := by
+  choose _ _ _ _ hconv _ _ _ hγs hUs _ hγe hUe _ using fun i ↦ hv i
+  have hatTop (i : Fin m) := eventually_tendsto_of_tendstoLocallyUniformlyOn (hconv i)
+    (l := atTop) fun a ↦ eventually_ne_atTop a
+  have hatBot (i : Fin m) := eventually_tendsto_of_tendstoLocallyUniformlyOn (hconv i)
+    (l := atBot) fun a ↦ eventually_ne_atBot a
+  -- The chain starts at the start orbit of the lowest level, or at `x₁` without levels.
+  obtain ⟨γ, hγ0, hγm, hγ⟩ := Fin.exists_chain_of_endpoints
+    (x₀ := if h : 0 < m then γs ⟨0, h⟩ else x₁) (fun hm ↦ dite_eq_right (by omega))
+    (fun h ↦ by rw [dite_eq_left h])
+    (fun ⟨i, hi⟩ h ↦ by
+      obtain rfl : i = m - 1 := by simp only at h; omega
+      exact hlast (by omega) (hatTop ⟨m - 1, hi⟩) (hγe _) ((hUe _).tendsto_at 0))
+    fun i h ↦ hnext i h (hatTop i) (hatBot ⟨i + 1, h⟩) (hγe i) (hγs _) ((hUe i).tendsto_at 0)
+      ((hUs _).tendsto_at 0)
+  refine ⟨γ, hγm, hγ, fun χ hχ y h0 hpos ↦ ?_⟩
+  rcases Nat.eq_zero_or_pos m with hm | hm
+  · exact hγ0.trans ((dite_eq_right (by omega)).trans (h0 hm).symm)
+  · exact hγ0.trans ((dite_eq_left hm).trans (hpos hm ((hatBot ⟨0, hm⟩).mono fun s hs ↦
+      hs.comp hχ.tendsto_atTop) (hγs _) ((hUs _).tendsto_at 0)))
+
 /-- **Floer cylinders read at finitely many heights converge to levels between orbits.** Let `ω` be
 a nondegenerate two-form on a compact boundaryless manifold `M`, let `H` be a `C⁴` Hamiltonian of
 period one in time all of whose `1`-periodic orbits are nondegenerate, and let `J_t(x)` be almost
@@ -427,25 +482,14 @@ theorem exists_pos_forall_exists_strictMono_levels_of_floer (hω : ω.IsNondegen
   -- The levels at the heights, along a further subsequence `ψ`.
   obtain ⟨ψ, hψ, Z, v, γs, γe, hv⟩ := hlevels (u := fun n ↦ u (φ n)) (fun _ ↦ hu _)
     (fun _ ↦ hper _) (fun _ ↦ hfl _) (fun _ ↦ hint _) (fun _ ↦ hE _) fun (i : Fin m) n ↦ σ i n
-  -- The fields that build the chain; `hv` itself is kept for the conclusion.
-  choose _ _ _ _ hconv _ _ _ hγs hUs _ hγe hUe _ using fun i ↦ hv i
-  -- The levels converge at `t = 0` far out along both ends, away from the bubbling points, so the
-  -- matching of the heights joins them into a chain from `x₀` to `x₁`.
-  have hatTop (i : Fin m) := eventually_tendsto_of_tendstoLocallyUniformlyOn (hconv i)
-    (l := atTop) fun a ↦ eventually_ne_atTop a
-  have hatBot (i : Fin m) := eventually_tendsto_of_tendstoLocallyUniformlyOn (hconv i)
-    (l := atBot) fun a ↦ eventually_ne_atBot a
+  -- The matching of the heights joins the levels into a chain from `x₀` to `x₁`.
   obtain ⟨hnext, hfirst, hlast⟩ := hmatch hψ
-  obtain ⟨γ, hγ0, hγm, hγ⟩ := Fin.exists_chain_of_endpoints hm0
-    (fun hm ↦ hfirst hm (hatBot _) (hγs _) ((hUs _).tendsto_at 0))
-    (fun ⟨i, hi⟩ h ↦ by
-      obtain rfl : i = m - 1 := by simp only at h; omega
-      exact hlast (by omega) (hatTop _) (hγe _) ((hUe _).tendsto_at 0))
-    fun i h ↦ hnext i h (hatTop i) (hatBot _) (hγe i) (hγs _) ((hUe i).tendsto_at 0)
-      ((hUs _).tendsto_at 0)
+  obtain ⟨γ, hγm, hγ, hγ0⟩ := exists_chain_of_isLevelLimit (u := fun n ↦ u (φ (ψ n)))
+    (σ := fun i n ↦ σ i (ψ n)) hv hnext hlast
   refine ⟨φ ∘ ψ, hφ.comp hψ, m, fun i n ↦ σ i (ψ n),
     fun i j hij ↦ (hσ i j hij j.isLt).comp hψ.tendsto_atTop, fun i n ↦ hheavy i i.isLt (ψ n),
-    ⟨D, fun n s hs ↦ hlight (ψ n) s fun i hi ↦ hs ⟨i, hi⟩⟩, γ, Z, v, hγ0, hγm,
+    ⟨D, fun n s hs ↦ hlight (ψ n) s fun i hi ↦ hs ⟨i, hi⟩⟩, γ, Z, v,
+    hγ0 strictMono_id hm0 hfirst, hγm,
     forall_mem_periodicSolutions_and_levels_of_isLevelLimit hv hx₁ hγm hγ⟩
 
 /-! ### Along the end of Floer half-cylinders -/
@@ -656,24 +700,10 @@ theorem exists_pos_forall_exists_strictMono_levels_of_floer_Ioi (hω : ω.IsNond
   obtain ⟨ψ, hψ, Z, v, γs, γe, hv⟩ := hlevels (u := fun n ↦ u (φ n)) hab (fun _ ↦ hu _)
     (fun _ ↦ hper _) (fun _ ↦ hfl _) (fun _ ↦ hint _) (fun _ ↦ hE _)
     (fun (i : Fin m) n ↦ σ i n) fun i ↦ htop i i.isLt
-  -- The fields that build the chain; `hv` itself is kept for the conclusion.
-  choose _ _ _ _ hconv _ _ _ hγs hUs _ hγe hUe _ using fun i ↦ hv i
-  -- The levels converge at `t = 0` far out along both ends, away from the bubbling points.
-  have hatTop (i : Fin m) := eventually_tendsto_of_tendstoLocallyUniformlyOn (hconv i)
-    (l := atTop) fun a ↦ eventually_ne_atTop a
-  have hatBot (i : Fin m) := eventually_tendsto_of_tendstoLocallyUniformlyOn (hconv i)
-    (l := atBot) fun a ↦ eventually_ne_atBot a
-  -- The matching of the heights joins them into a chain ending at `x₁`, starting at the start
-  -- orbit of the lowest level, or at `x₁` without heights.
+  -- The matching of the heights joins the levels into a chain ending at `x₁`.
   obtain ⟨hnext, -, hlast⟩ := hmatch hψ
-  obtain ⟨γ, hγ0, hγm, hγ⟩ := Fin.exists_chain_of_endpoints
-    (x₀ := if h : 0 < m then γs ⟨0, h⟩ else x₁) (fun hm ↦ dite_eq_right (by omega))
-    (fun h ↦ by rw [dite_eq_left h])
-    (fun ⟨i, hi⟩ h ↦ by
-      obtain rfl : i = m - 1 := by simp only at h; omega
-      exact hlast (by omega) (hatTop ⟨m - 1, hi⟩) (hγe _) ((hUe _).tendsto_at 0))
-    fun i h ↦ hnext i h (hatTop i) (hatBot ⟨i + 1, h⟩) (hγe i) (hγs _) ((hUe i).tendsto_at 0)
-      ((hUs _).tendsto_at 0)
+  obtain ⟨γ, hγm, hγ, hγ0⟩ := exists_chain_of_isLevelLimit (u := fun n ↦ u (φ (ψ n)))
+    (σ := fun i n ↦ σ i (ψ n)) hv hnext hlast
   obtain ⟨hγper, hlev⟩ := forall_mem_periodicSolutions_and_levels_of_isLevelLimit hv hx₁ hγm hγ
   refine ⟨φ ∘ ψ, hφ.comp hψ, m, fun i n ↦ σ i (ψ n),
     fun i j hij ↦ (hσ i j hij j.isLt).comp hψ.tendsto_atTop,
@@ -682,9 +712,6 @@ theorem exists_pos_forall_exists_strictMono_levels_of_floer_Ioi (hω : ω.IsNond
     γ, Z, v, hγm, hγper, hlev, fun χ hχ g hg x hx hgx ↦ ?_⟩
   -- The base limit `g` along `χ` ends where the lowest level starts.
   obtain ⟨h0, hpos⟩ := (hmatch (hψ.comp hχ)).2.1 hg hx hgx
-  rcases Nat.eq_zero_or_pos m with hm | hm
-  · exact hγ0.trans ((dite_eq_right (by omega)).trans (h0 hm).symm)
-  · exact hγ0.trans ((dite_eq_left hm).trans (hpos hm ((hatBot ⟨0, hm⟩).mono fun s hs ↦
-      hs.comp hχ.tendsto_atTop) (hγs _) ((hUs _).tendsto_at 0)))
+  exact hγ0 hχ h0 hpos
 
 end TauCeti.SmoothTwoForm.IsNondegenerate
