@@ -36,10 +36,9 @@ universe u
 
 namespace TauCeti.FiniteIsocrystal
 
-variable {E : Type*} {L : Type u} [CommRing E] [Field L] [Algebra E L]
-  {σ : L ≃ₐ[E] L}
+section Frobenius
 
-section Construction
+variable {E L : Type*} [CommRing E] [Field L] [Algebra E L] {σ : L ≃ₐ[E] L}
 
 variable (D D' : FiniteIsocrystal.{u} σ)
 
@@ -70,6 +69,15 @@ theorem homFrobenius_eq_self_iff (f : D →ₗ[L] D') :
 theorem homFrobenius_bijective : Function.Bijective (homFrobenius D D') :=
   (D.frobeniusEquiv.arrowCongr D'.frobeniusEquiv :
     (D →ₗ[L] D') ≃ₛₗ[(σ : L →+* L)] (D →ₗ[L] D')).bijective
+
+end Frobenius
+
+variable {E : Type*} {L : Type u} [CommRing E] [Field L] [Algebra E L]
+  {σ : L ≃ₐ[E] L}
+
+section Construction
+
+variable (D D' : FiniteIsocrystal.{u} σ)
 
 /-- The internal Hom isocrystal: all linear maps, with Frobenius `f ↦ Φ' ∘ f ∘ Φ⁻¹`. -/
 noncomputable abbrev internalHom : FiniteIsocrystal.{u} σ :=
@@ -115,65 +123,6 @@ theorem internalHomMap_comp (f : D₂ ⟶ D₁) (f' : D₃ ⟶ D₂)
 
 end Functoriality
 
-section Currying
-
-variable {D₁ D₂ D₃ : FiniteIsocrystal.{u} σ}
-
-/-- Currying a Frobenius-equivariant bilinear map gives a morphism to the internal Hom. -/
-noncomputable def curry (f : D₁ ⊗ D₂ ⟶ D₃) : D₁ ⟶ internalHom D₂ D₃ :=
-  ofHom (TensorProduct.curry f.hom) fun x => by
-    ext y
-    obtain ⟨y, rfl⟩ := D₂.frobenius_surjective y
-    have h := f.hom_frobenius (x ⊗ₜ[L] y)
-    rw [tensorObj_frobenius, TensorProduct.map_tmul] at h
-    simpa only [TensorProduct.curry_apply, internalHom_frobenius,
-      homFrobenius_apply_frobenius] using h
-
-@[simp]
-theorem curry_hom_apply (f : D₁ ⊗ D₂ ⟶ D₃) (x : D₁) (y : D₂) :
-    (curry f).hom x y = f.hom (x ⊗ₜ[L] y) := (rfl)
-
-/-- A morphism to the internal Hom determines a Frobenius-equivariant bilinear map. -/
-noncomputable def uncurry (f : D₁ ⟶ internalHom D₂ D₃) : D₁ ⊗ D₂ ⟶ D₃ :=
-  ofHom (TensorProduct.uncurry (RingHom.id L) D₁ D₂ D₃ f.hom) fun t => by
-    induction t using TensorProduct.inductionOn with
-    | tmul x y =>
-      have h := congrArg (fun t : D₂ →ₗ[L] D₃ => t (D₂.frobenius y)) (f.hom_frobenius x)
-      rw [tensorObj_frobenius, TensorProduct.map_tmul, TensorProduct.uncurry_apply,
-        TensorProduct.uncurry_apply]
-      simpa only [internalHom_frobenius, homFrobenius_apply_frobenius] using h
-    | add t t' ht ht' => simp_all
-
-@[simp]
-theorem uncurry_hom_tmul (f : D₁ ⟶ internalHom D₂ D₃) (x : D₁) (y : D₂) :
-    (uncurry f).hom (x ⊗ₜ[L] y) = f.hom x y := (rfl)
-
-@[simp]
-theorem curry_uncurry (f : D₁ ⟶ internalHom D₂ D₃) : curry (uncurry f) = f := by
-  ext x y
-  rfl
-
-@[simp]
-theorem uncurry_curry (f : D₁ ⊗ D₂ ⟶ D₃) : uncurry (curry f) = f :=
-  hom_ext (TensorProduct.ext' fun _ _ => rfl)
-
-/-- The universal property of the internal Hom: morphisms from a tensor product correspond
-to morphisms to the internal Hom. -/
-noncomputable def curryEquiv : (D₁ ⊗ D₂ ⟶ D₃) ≃ (D₁ ⟶ internalHom D₂ D₃) where
-  toFun := curry
-  invFun := uncurry
-  left_inv := uncurry_curry
-  right_inv := curry_uncurry
-
-@[simp]
-theorem curryEquiv_apply (f : D₁ ⊗ D₂ ⟶ D₃) : curryEquiv f = curry f := (rfl)
-
-@[simp]
-theorem curryEquiv_symm_apply (f : D₁ ⟶ internalHom D₂ D₃) :
-    curryEquiv.symm f = uncurry f := (rfl)
-
-end Currying
-
 section TensorPresentation
 
 variable (D D' : FiniteIsocrystal.{u} σ)
@@ -190,6 +139,7 @@ noncomputable def dualTensorIsoInternalHom : D.dual ⊗ D' ≅ internalHom D D' 
       rw [tensorObj_frobenius, TensorProduct.map_tmul, dualTensorHomEquiv_tmul,
         internalHom_frobenius, homFrobenius_apply, dualTensorHomEquiv_tmul,
         dualFrobenius_apply, map_smulₛₗ]
+      -- Applying the ring-hom coercion of σ is definitionally applying the algebra equivalence.
       rfl
     | add t t' ht ht' => simp_all
 
@@ -200,6 +150,108 @@ theorem dualTensorIsoInternalHom_hom_tmul (ℓ : Module.Dual L D) (y : D') (x : 
   exact dualTensorHomEquiv_tmul ℓ x y
 
 end TensorPresentation
+
+section Closed
+
+/-- The internal Hom functor, covariant in its target. -/
+noncomputable abbrev internalHomFunctor (D : FiniteIsocrystal.{u} σ) :
+    FiniteIsocrystal.{u} σ ⥤ FiniteIsocrystal.{u} σ where
+  obj := internalHom D
+  map := internalHomMap (𝟙 D)
+  map_id _ := internalHomMap_id _ _
+  map_comp f g := by simp only [← internalHomMap_comp, Category.id_comp]
+
+/-- The tensor presentation is natural in the target. -/
+noncomputable def dualTensorNatIsoInternalHom (D : FiniteIsocrystal.{u} σ) :
+    MonoidalCategory.tensorLeft D.dual ≅ internalHomFunctor D :=
+  NatIso.ofComponents (dualTensorIsoInternalHom D) (by
+    intro D₁ D₂ f
+    apply hom_ext
+    simp only [hom_comp, dualTensorIsoInternalHom, isoMk_hom_hom,
+      toLinearMap_dualTensorHomEquiv, internalHomFunctor, MonoidalCategory.tensorLeft,
+      internalHomMap]
+    -- Normalize the bundled tensor and Hom carriers before using the linear-algebra identity.
+    change (dualTensorHom L D D₂).comp (f.hom.lTensor _) =
+      ((f.hom.compRight L).comp ((LinearMap.id : D →ₗ[L] D).lcomp L D₁)).comp
+        (dualTensorHom L D D₁)
+    apply LinearMap.ext
+    intro t
+    apply LinearMap.ext
+    intro x
+    exact DFunLike.congr_fun (DFunLike.congr_fun
+      (dualTensorHom_comp_lTensor (M := D) f.hom) t) x)
+
+@[simp]
+theorem dualTensorNatIsoInternalHom_hom_app (D D' : FiniteIsocrystal.{u} σ) :
+    (dualTensorNatIsoInternalHom D).hom.app D' = (dualTensorIsoInternalHom D D').hom := (rfl)
+
+@[simp]
+theorem dualTensorNatIsoInternalHom_inv_app (D D' : FiniteIsocrystal.{u} σ) :
+    (dualTensorNatIsoInternalHom D).inv.app D' = (dualTensorIsoInternalHom D D').inv := (rfl)
+
+/-- Finite isocrystals are monoidal closed, with the concrete linear-map internal Hom.
+The adjunction is transported from the existing rigid structure. -/
+noncomputable instance instMonoidalClosed : MonoidalClosed (FiniteIsocrystal.{u} σ) where
+  closed D :=
+    { rightAdj := internalHomFunctor D
+      adj := (tensorLeftAdjunction (ᘁD) D).ofNatIsoRight
+        (dualTensorNatIsoInternalHom D) }
+
+@[simp]
+theorem ihom_obj (D D' : FiniteIsocrystal.{u} σ) :
+    (ihom D).obj D' = internalHom D D' := (rfl)
+
+@[simp]
+theorem ihom_map (D : FiniteIsocrystal.{u} σ) {D₁ D₂ : FiniteIsocrystal.{u} σ}
+    (f : D₁ ⟶ D₂) : (ihom D).map f = internalHomMap (𝟙 D) f := (rfl)
+
+variable {D₁ D₂ D₃ : FiniteIsocrystal.{u} σ}
+
+@[simp]
+theorem uncurry_hom_tmul (f : D₂ ⟶ internalHom D₁ D₃) (x : D₁) (y : D₂) :
+    (MonoidalClosed.uncurry f).hom (x ⊗ₜ[L] y) = f.hom y x := by
+  dsimp only [MonoidalClosed.uncurry, ihom.adjunction, ihom, Closed.adj, instMonoidalClosed]
+  erw [Adjunction.homEquiv_ofNatIsoRight_symm_apply]
+  simp only [tensorLeftAdjunction, Adjunction.mkOfHomEquiv_homEquiv,
+    tensorLeftHomEquiv, Equiv.coe_fn_symm_mk, dualTensorNatIsoInternalHom,
+    NatIso.ofComponents_inv_app, hom_comp, LinearMap.comp_apply, hom_whiskerLeft,
+    hom_whiskerRight, hom_inv_associator, hom_hom_leftUnitor]
+  -- The structural maps have bundled carriers; normalize them to the concrete tensor spaces.
+  change (TensorProduct.lid L D₃)
+    ((ε_ (ᘁD₁) D₁).hom.rTensor D₃
+      ((TensorProduct.assoc L D₁ D₁.dual D₃).symm
+        (x ⊗ₜ[L] (dualTensorIsoInternalHom D₁ D₃).inv.hom (f.hom y)))) = f.hom y x
+  -- The left pairing is the right pairing composed with the braiding.
+  have hε : (ε_ (ᘁD₁) D₁).hom =
+      (contractLeft L D₁).comp (TensorProduct.comm L D₁ D₁.dual).toLinearMap := by
+    -- Unfold only the swapped pairing, then use the public structure-map lemmas.
+    change ((β_ D₁ D₁.dual).hom ≫ ε_ D₁ D₁.dual).hom = _
+    rw [hom_comp, hom_hom_braiding, hom_exactPairing_evaluation]
+  have eval (t : D₁.dual ⊗[L] D₃) :
+      (TensorProduct.lid L D₃)
+        (((contractLeft L D₁).comp (TensorProduct.comm L D₁ D₁.dual).toLinearMap).rTensor D₃
+          ((TensorProduct.assoc L D₁ D₁.dual D₃).symm (x ⊗ₜ[L] t))) =
+        dualTensorHom L D₁ D₃ t x := by
+    induction t using TensorProduct.inductionOn with
+    | tmul ℓ z => simp
+    | add t t' ht ht' => simp_all [tmul_add]
+  rw [hε, eval]
+  simp only [dualTensorIsoInternalHom, isoMk_inv_hom, LinearEquiv.coe_toLinearMap]
+  exact congrArg (fun h : D₁ →ₗ[L] D₃ => h x)
+    (dualTensorHom_dualTensorHomEquiv_symm (f.hom y))
+
+@[simp]
+theorem curry_hom (f : D₁ ⊗ D₂ ⟶ D₃) :
+    (MonoidalClosed.curry f).hom = (TensorProduct.curry f.hom).flip := by
+  apply LinearMap.ext
+  intro y
+  apply LinearMap.ext
+  intro x
+  have h := uncurry_hom_tmul (MonoidalClosed.curry f) x y
+  rw [MonoidalClosed.uncurry_curry] at h
+  exact h.symm
+
+end Closed
 
 section Slopes
 
