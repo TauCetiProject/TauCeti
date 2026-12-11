@@ -12,6 +12,7 @@ public import Mathlib.FieldTheory.IsRealClosed.Basic
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Linarith
+import TauCeti.Algebra.Order.Interval.Set.Ring
 import TauCeti.FieldTheory.RealClosure.Sqrt
 
 /-!
@@ -151,19 +152,12 @@ theorem mem_diameterDisc_iff_mul_add_sq_nonpos :
       (z.re - a) * (z.re - b) + z.im ^ 2 := by ring
   rw [mem_diameterDisc, ← sub_nonpos, h]
 
-/-- `(x - a)(x - b) ≤ 0` exactly when `x` lies between `a` and `b`. -/
-private theorem mul_sub_nonpos_iff_mem_uIcc {x : R} :
-    (x - a) * (x - b) ≤ 0 ↔ x ∈ Set.uIcc a b := by
-  rcases le_total a b with h | h
-  · rw [Set.uIcc_of_le h, Set.mem_Icc, sub_mul_sub_nonpos_iff x h]
-  · rw [Set.uIcc_of_ge h, Set.mem_Icc, mul_comm, sub_mul_sub_nonpos_iff x h]
-
 /-- The diameter disc meets the real line in the segment between `a` and `b`. -/
 @[simp]
 theorem algebraMap_mem_diameterDisc_iff {x : R} :
     algebraMap R (QuadraticAlgebra R (-1) 0) x ∈ diameterDisc a b ↔ x ∈ Set.uIcc a b := by
   rw [mem_diameterDisc_iff_mul_add_sq_nonpos, algebraMap_re, algebraMap_im, sq, mul_zero,
-    add_zero, mul_sub_nonpos_iff_mem_uIcc]
+    add_zero, sub_mul_sub_nonpos_iff_mem_uIcc]
 
 /-- A point of positive power with respect to the circle on the diameter is not `b`, so its
 distance to `b` is positive. -/
@@ -227,12 +221,16 @@ private theorem circumscribed_or_iff {s : R} (hs : 0 < s) (hs3 : s ^ 2 = 3) :
       (z.re - a) * (z.re - b) + z.im ^ 2 + z.im * (b - a) / s := by
     linear_combination hc + 2 * hd
   -- First: one of the two discs exactly when `D s ≤ |(b - a) Im z|`.
+  have k₁ : (z.re - (a + b) / 2) ^ 2 + (z.im - (b - a) / (2 * s)) ^ 2 ≤ (b - a) ^ 2 / 3 ↔
+      ((z.re - a) * (z.re - b) + z.im ^ 2) * s ≤ z.im * (b - a) := by
+    rw [← sub_nonpos, e₁, sub_nonpos, le_div_iff₀ hs]
+  have k₂ : (z.re - (a + b) / 2) ^ 2 + (z.im + (b - a) / (2 * s)) ^ 2 ≤ (b - a) ^ 2 / 3 ↔
+      ((z.re - a) * (z.re - b) + z.im ^ 2) * s ≤ -(z.im * (b - a)) := by
+    rw [← sub_nonpos, e₂, ← le_neg_iff_add_nonpos_right, ← neg_div, le_div_iff₀ hs]
   have h₁ : ((z.re - (a + b) / 2) ^ 2 + (z.im - (b - a) / (2 * s)) ^ 2 ≤ (b - a) ^ 2 / 3 ∨
       (z.re - (a + b) / 2) ^ 2 + (z.im + (b - a) / (2 * s)) ^ 2 ≤ (b - a) ^ 2 / 3) ↔
       ((z.re - a) * (z.re - b) + z.im ^ 2) * s ≤ |z.im * (b - a)| := by
-    rw [← sub_nonpos, e₁, ← sub_nonpos (a := _ + _), e₂, le_abs, ← le_div_iff₀ hs,
-      ← le_div_iff₀ hs, neg_div]
-    constructor <;> rintro (h | h) <;> [left; right; left; right] <;> linarith
+    rw [k₁, k₂, le_abs]
   -- Then square both sides when `D > 0`, using `s² = 3`.
   rw [h₁]
   rcases le_or_gt ((z.re - a) * (z.re - b) + z.im ^ 2) 0 with hD | hD
@@ -322,7 +320,7 @@ theorem diameterDisc_subset_circumscribedDiscs : diameterDisc a b ⊆ circumscri
 theorem algebraMap_mem_circumscribedDiscs_iff {x : R} :
     algebraMap R (QuadraticAlgebra R (-1) 0) x ∈ circumscribedDiscs a b ↔ x ∈ Set.uIcc a b := by
   rw [mem_circumscribedDiscs_iff_nonpos_or_three_mul_sq_le, algebraMap_re, algebraMap_im,
-    ← mul_sub_nonpos_iff_mem_uIcc]
+    ← sub_mul_sub_nonpos_iff_mem_uIcc]
   constructor
   · rintro (h | h)
     · simpa using h
