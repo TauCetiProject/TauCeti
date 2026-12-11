@@ -25,7 +25,7 @@ This file computes it from the Eichler–Selberg trace formula
 
 * The trace formula gives the traces of `T₂`, `T₄`, `T₈`, `T₁₆` and `T₃₂`. Its class-number sides
   need the Hurwitz class numbers `H(4n - t²)` for `t² ≤ 4n`, and its Dickson values
-  `P₆₀(t, n) = E₅₈(t, n)` are computed in the integers by `Polynomial.dicksonIter`
+  `P₆₀(t, n) = E₅₈(t, n)` are computed in the integers by `TauCeti.dicksonIter`
   (`Polynomial.dickson_two_eval_intCast`), so the kernel evaluates both sides.
 * `T_{2^j} = E_j(T₂, 2⁵⁹)` (`TauCeti.heckeTCuspLevelOne_prime_pow_eq_aeval_dickson`) writes `T₂ʲ`
   for `j ≤ 5` as a combination of `T₁, T₂, …, T_{2^j}`, so the traces of the powers of `T₂` follow
@@ -61,7 +61,7 @@ namespace TauCeti
 
 /-- The trace formula in weight `60`, for `n` with `s = ⌊√(4n)⌋`, in a form the kernel evaluates:
 the trace of `Tₙ` is `v` once `v` equals the right side, in which the `t`-sum runs over `-s, …, s`
-and the Dickson values are integers computed by `Polynomial.dicksonIter`. -/
+and the Dickson values are integers computed by `TauCeti.dicksonIter`. -/
 private theorem trace_heckeTCuspLevelOne_sixty (n s : ℕ) [NeZero n] (v : ℚ) (hs : s ^ 2 ≤ 4 * n)
     (hs' : 4 * n < (s + 1) ^ 2)
     (hv : -(∑ i ∈ Finset.range (2 * s + 1),
@@ -131,6 +131,19 @@ theorem trace_heckeTCuspLevelOne_sixty_thirtyTwo :
 
 private theorem finrank_cuspForm_sixty : finrank ℂ (CuspForm 𝒮ℒ 60) = 5 := by
   simpa [Nat.ModEq] using CuspForm.dimension_level_one 60 (by decide)
+
+/-- `X², …, X⁵` as combinations of the Dickson polynomials `dickson 2 e j` of degree at most `5`,
+inverting `dickson 2 e j = X ^ j - (j - 1) e X ^ (j - 2) + ⋯`: the cases that the power sums of
+the eigenvalues of `T₂` in weight `60` need. -/
+private theorem X_pow_eq_dickson {R : Type*} [CommRing R] (e : R) :
+    (X : R[X]) ^ 2 = dickson 2 e 2 + C e ∧
+      (X : R[X]) ^ 3 = dickson 2 e 3 + C (2 * e) * dickson 2 e 1 ∧
+      (X : R[X]) ^ 4 = dickson 2 e 4 + C (3 * e) * dickson 2 e 2 + C (2 * e ^ 2) ∧
+      (X : R[X]) ^ 5 =
+        dickson 2 e 5 + C (4 * e) * dickson 2 e 3 + C (5 * e ^ 2) * dickson 2 e 1 := by
+  simp only [dickson_add_two, zero_add, Nat.reduceAdd, dickson_one, dickson_zero, map_mul,
+    map_pow, map_ofNat, Nat.cast_ofNat]
+  refine ⟨by ring, by ring, by ring, by ring⟩
 
 /-- The traces of `T₂², …, T₂⁵` on `S₆₀(SL(2, ℤ))`, from those of `T₄, …, T₃₂` through
 `T_{2^j} = E_j(T₂, 2⁵⁹)`. -/
