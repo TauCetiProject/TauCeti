@@ -236,16 +236,16 @@ theorem rank_hermiteMatrix_eq_card_filter {f : K[X]} (hf : (f.map (algebraMap K 
     have hs : Fintype.card s ≤ f.natDegree := by
       rw [Fintype.card_coe]
       exact (Multiset.toFinset_card_le _).trans ((card_roots' _).trans natDegree_map_le)
-    have h := Matrix.rank_rectVandermonde_one (Subtype.val_injective (p := (· ∈ s))) f.natDegree
-    rwa [ENat.card_eq_coe_fintype_card, min_eq_right (by exact_mod_cast hs), Nat.cast_inj] at h
+    exact Matrix.rank_rectVandermonde_one_of_card_le Subtype.val_injective hs
   rw [← Matrix.rank_map _ (algebraMap K L), map_hermiteMatrix_eq_transpose_mul_diagonal_mul hf,
     Matrix.mul_assoc,
     Matrix.rank_mul_eq_right_of_rank_eq_card _ _ (by rwa [Matrix.rank_transpose]),
-    Matrix.rank_mul_eq_left_of_rank_eq_card _ _ hV, Matrix.rank_diagonal, Fintype.card_subtype,
-    Finset.univ_eq_attach]
-  exact (congrArg Finset.card (Finset.filter_attach (fun α : L ↦
-      (rootMultiplicity α (f.map (algebraMap K L)) : L) * aeval α g ≠ 0) s)).trans
-    ((Finset.card_map _).trans (Finset.card_attach))
+    Matrix.rank_mul_eq_left_of_rank_eq_card _ _ hV, Matrix.rank_diagonal]
+  simp only [Fintype.card_subtype, Finset.univ_eq_attach, Finset.filter_attach',
+    Finset.card_map, Finset.card_attach]
+  congr 1
+  ext α
+  simp [s, and_assoc, and_left_comm]
 
 /-- **Hermite's theorem, rank** (Basu–Pollack–Roy, Theorem 4.57, p. 130, over a real closed
 field). If `char K = 0` or `deg f < char K`, then over a field `L` in which `f` splits, for
