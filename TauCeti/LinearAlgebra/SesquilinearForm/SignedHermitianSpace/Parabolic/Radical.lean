@@ -65,6 +65,11 @@ splittings `New.SiegelWeil.CompleteSplitting` use. There they are matrices in ad
 CM field, normalized by `½ j⁻¹`; here they are stated in the hyperbolic coordinates of a complete
 splitting of a signed hermitian space over a commutative ring with involution.
 
+The Lean code here is ported from the closed Tau Ceti pull request #47971 by dga471
+(https://github.com/TauCetiProject/TauCeti/pull/47971): its definitions of the `(-ε)`-hermitian
+matrices and the shears `n(β)`, the isometry criterion, the characterization of the radical and the
+conjugation by Levi elements, with the congruence lemma generalized to rectangular matrices.
+
 ## References
 
 * W. Scharlau, *Quadratic and Hermitian Forms*, Springer (1985), Chapter 7.
