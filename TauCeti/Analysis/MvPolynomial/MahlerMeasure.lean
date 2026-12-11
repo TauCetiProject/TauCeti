@@ -10,6 +10,9 @@ public import Mathlib.Analysis.SpecialFunctions.Complex.Circle
 public import Mathlib.MeasureTheory.Integral.Prod
 public import Mathlib.MeasureTheory.Integral.TorusIntegral
 public import Mathlib.Topology.Algebra.MvPolynomial
+import TauCeti.Algebra.MvPolynomial.Equiv
+import TauCeti.Analysis.Polynomial.MahlerMeasure.Circle
+import TauCeti.MeasureTheory.MeasurableSpace.Pi.Basic
 
 /-!
 # The Mahler measure of a polynomial in several variables
@@ -28,6 +31,10 @@ coordinates `e^{2πi tᵢ}`, and the Mahler measure is `M(P) = e^{m(P)}` for `P 
 
 ## Main results
 
+* `MvPolynomial.norm_torusPoint_apply`, `MvPolynomial.continuous_torusPoint`: the torus point has
+  coordinates of norm `1` and depends continuously on `t`;
+  `MvPolynomial.norm_eval_torusPoint_le`: on the torus, `‖P‖` is at most the sum of the norms of
+  the coefficients.
 * `MvPolynomial.volume_setOf_eval_torusPoint_eq_zero`: for `P ≠ 0`, the set of `t : σ → ℝ` with
   `P(e^{2πi t}) = 0` is a Lebesgue null set.
 * `MvPolynomial.integrableOn_log_norm_eval_torusPoint`: `t ↦ log ‖P(e^{2πi t})‖` is integrable on
@@ -43,7 +50,8 @@ The null set and the integrability are proved together by induction on the numbe
 splitting off the first variable, a slice of `P` at a torus point where the leading coefficient
 `c` does not vanish is a nonzero one-variable polynomial, with countably many zeros on the circle
 and with logarithmic Mahler measure at least `log ‖c‖` by Jensen's formula
-(`Polynomial.logMahlerMeasure_eq_log_leadingCoeff_add_sum_log_roots`); from above, `‖P‖` is at
+(`Polynomial.logMahlerMeasure_eq_log_leadingCoeff_add_sum_log_roots`), through the one-variable
+integral form of `TauCeti.Analysis.Polynomial.MahlerMeasure.Circle`; from above, `‖P‖` is at
 most the sum of the norms of its coefficients on the torus.
 
 ## References
@@ -60,96 +68,6 @@ public section
 open MeasureTheory
 
 namespace MvPolynomial
-
-/-! ### One variable on the circle -/
-
-/-- The point `e^{2πi s}` of the unit circle. -/
-private noncomputable def circlePoint (s : ℝ) : ℂ := Complex.exp (2 * Real.pi * Complex.I * s)
-
-private theorem norm_circlePoint (s : ℝ) : ‖circlePoint s‖ = 1 := by
-  have h : (2 * Real.pi * Complex.I * s : ℂ) = ((2 * Real.pi * s : ℝ) : ℂ) * Complex.I := by
-    push_cast
-    ring
-  rw [circlePoint, h]
-  exact Complex.norm_exp_ofReal_mul_I _
-
-private theorem continuous_circlePoint : Continuous circlePoint :=
-  Complex.continuous_exp.comp (continuous_const.mul Complex.continuous_ofReal)
-
-private theorem circleMap_two_pi_mul (s : ℝ) :
-    circleMap 0 1 (2 * Real.pi * s) = circlePoint s := by
-  rw [circleMap_zero, circlePoint, Complex.ofReal_one, one_mul]
-  congr 1
-  push_cast
-  ring
-
-private theorem integrableOn_log_norm_eval_circlePoint (Q : Polynomial ℂ) :
-    IntegrableOn (fun s ↦ Real.log ‖Q.eval (circlePoint s)‖) (Set.Icc 0 1) := by
-  have h := (Polynomial.intervalIntegrable_mahlerMeasure (p := Q)).comp_mul_left
-    (c := 2 * Real.pi)
-  rw [zero_div, div_self (by positivity)] at h
-  rw [integrableOn_Icc_iff_integrableOn_Ioc, ← intervalIntegrable_iff_integrableOn_Ioc_of_le
-    zero_le_one]
-  simpa only [circleMap_two_pi_mul] using h
-
-private theorem integral_log_norm_eval_circlePoint (Q : Polynomial ℂ) :
-    ∫ s in Set.Icc (0 : ℝ) 1, Real.log ‖Q.eval (circlePoint s)‖ = Q.logMahlerMeasure := by
-  simp_rw [← circleMap_two_pi_mul]
-  rw [integral_Icc_eq_integral_Ioc, ← intervalIntegral.integral_of_le zero_le_one,
-    intervalIntegral.integral_comp_mul_left (fun θ ↦ Real.log ‖Q.eval (circleMap 0 1 θ)‖)
-      (by positivity), mul_zero, mul_one, Polynomial.logMahlerMeasure_def,
-    Real.circleAverage_def, smul_eq_mul]
-
-/-- On the circle, if `‖Q‖ ≤ C`, then `∫ |log ‖Q‖| ≤ 2 log⁺ C - log ‖a‖`, where `a` is the
-leading coefficient of `Q`: from above `log ‖Q‖ ≤ log⁺ C`, and Jensen's formula gives
-`∫ log ‖Q‖ ≥ log ‖a‖`. -/
-private theorem integral_norm_log_norm_eval_circlePoint_le {Q : Polynomial ℂ} {C : ℝ}
-    (hQ : ∀ s, ‖Q.eval (circlePoint s)‖ ≤ C) :
-    ∫ s in Set.Icc (0 : ℝ) 1, ‖Real.log ‖Q.eval (circlePoint s)‖‖ ≤
-      2 * Real.posLog C - Real.log ‖Q.leadingCoeff‖ := by
-  have hint := integrableOn_log_norm_eval_circlePoint Q
-  have hle (s : ℝ) : ‖Real.log ‖Q.eval (circlePoint s)‖‖ ≤
-      2 * Real.posLog C - Real.log ‖Q.eval (circlePoint s)‖ := by
-    have h1 := Real.half_mul_log_add_log_abs (x := ‖Q.eval (circlePoint s)‖)
-    have h2 := Real.posLog_le_posLog ((neg_nonpos.mpr zero_le_one).trans (norm_nonneg _)) (hQ s)
-    rw [Real.norm_eq_abs]
-    linarith
-  have hjensen : Real.log ‖Q.leadingCoeff‖ ≤ Q.logMahlerMeasure := by
-    rw [Polynomial.logMahlerMeasure_eq_log_leadingCoeff_add_sum_log_roots]
-    refine le_add_of_nonneg_right (Multiset.sum_nonneg fun x hx ↦ ?_)
-    obtain ⟨a, -, rfl⟩ := Multiset.mem_map.mp hx
-    exact Real.posLog_nonneg
-  calc ∫ s in Set.Icc (0 : ℝ) 1, ‖Real.log ‖Q.eval (circlePoint s)‖‖
-      ≤ ∫ s in Set.Icc (0 : ℝ) 1, (2 * Real.posLog C - Real.log ‖Q.eval (circlePoint s)‖) :=
-        integral_mono hint.norm ((integrable_const _).sub hint) hle
-    _ = 2 * Real.posLog C - Q.logMahlerMeasure := by
-        rw [integral_sub (integrable_const _) hint, integral_const,
-          integral_log_norm_eval_circlePoint]
-        simp
-    _ ≤ _ := by linarith
-
-private theorem countable_setOf_eval_circlePoint_eq_zero {Q : Polynomial ℂ} (hQ : Q ≠ 0) :
-    {s : ℝ | Q.eval (circlePoint s) = 0}.Countable := by
-  have hsub : {s : ℝ | Q.eval (circlePoint s) = 0} ⊆
-      ⋃ z ∈ Q.roots.toFinset, {s | circlePoint s = z} := by
-    intro s hs
-    simp only [Set.mem_iUnion, Set.mem_ofPred_eq, Multiset.mem_toFinset, exists_prop,
-      exists_eq_right']
-    exact (Polynomial.mem_roots hQ).mpr hs
-  refine (Set.Countable.biUnion Q.roots.toFinset.countable_toSet fun z _ ↦ ?_).mono hsub
-  by_cases h : ∃ s₀, circlePoint s₀ = z
-  · obtain ⟨s₀, rfl⟩ := h
-    refine (Set.countable_range fun n : ℤ ↦ s₀ + n).mono fun s hs ↦ ?_
-    obtain ⟨n, hn⟩ := Complex.exp_eq_exp_iff_exists_int.mp hs
-    refine ⟨n, ?_⟩
-    have h2 : (2 * Real.pi * Complex.I : ℂ) ≠ 0 := by simp [Real.pi_ne_zero, Complex.I_ne_zero]
-    have : ((s₀ + n : ℝ) : ℂ) = s := by
-      apply mul_left_cancel₀ h2
-      push_cast
-      linear_combination -hn
-    exact_mod_cast this
-  · simp only [not_exists] at h
-    simp [h]
 
 /-! ### The torus point -/
 
@@ -174,37 +92,44 @@ theorem torusPoint_eq_torusMap {n : ℕ} (t : Fin n → ℝ) :
   push_cast
   ring
 
-private theorem torusPoint_apply_eq_circlePoint (t : σ → ℝ) (i : σ) :
-    torusPoint t i = circlePoint (t i) := by
-  rw [torusPoint_apply, circlePoint]
+/-- Every coordinate of `torusPoint t` lies on the unit circle. -/
+@[simp]
+theorem norm_torusPoint_apply (t : σ → ℝ) (i : σ) : ‖torusPoint t i‖ = 1 := by
+  have h : (2 * Real.pi * Complex.I * t i : ℂ) = ((2 * Real.pi * t i : ℝ) : ℂ) * Complex.I := by
+    push_cast
+    ring
+  rw [torusPoint_apply, h]
+  exact Complex.norm_exp_ofReal_mul_I _
+
+/-- The torus point depends continuously on `t`. -/
+theorem continuous_torusPoint : Continuous (torusPoint : (σ → ℝ) → σ → ℂ) :=
+  continuous_pi fun _ ↦ Complex.continuous_exp.comp
+    (continuous_const.mul (Complex.continuous_ofReal.comp (continuous_apply _)))
 
 /-- On the unit torus, `‖P‖` is at most the sum of the norms of the coefficients of `P`. -/
-private theorem norm_eval_torusPoint_le (P : MvPolynomial σ ℂ) (t : σ → ℝ) :
+theorem norm_eval_torusPoint_le (P : MvPolynomial σ ℂ) (t : σ → ℝ) :
     ‖eval (torusPoint t) P‖ ≤ ∑ d ∈ P.support, ‖P.coeff d‖ := by
   rw [eval_eq]
   refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun d _ ↦ ?_)
   rw [norm_mul, norm_prod]
-  simp [norm_pow, torusPoint_apply_eq_circlePoint, norm_circlePoint]
+  simp [norm_pow]
 
-private theorem continuous_eval_torusPoint (P : MvPolynomial σ ℂ) :
+/-- Evaluation of `P` on the torus depends continuously on the angles. -/
+theorem continuous_eval_torusPoint (P : MvPolynomial σ ℂ) :
     Continuous fun t : σ → ℝ ↦ eval (torusPoint t) P :=
-  (continuous_eval P).comp (continuous_pi fun i ↦ continuous_circlePoint.comp (continuous_apply i))
+  (continuous_eval P).comp continuous_torusPoint
 
 private theorem measurable_log_norm_eval_torusPoint {n : ℕ} (P : MvPolynomial (Fin n) ℂ) :
     Measurable fun t : Fin n → ℝ ↦ Real.log ‖eval (torusPoint t) P‖ :=
   Real.measurable_log.comp (continuous_eval_torusPoint P).norm.measurable
 
 private theorem torusPoint_cons {n : ℕ} (s : ℝ) (t : Fin n → ℝ) :
-    torusPoint (Fin.cons s t : Fin (n + 1) → ℝ) = Fin.cons (circlePoint s) (torusPoint t) := by
+    torusPoint (Fin.cons s t : Fin (n + 1) → ℝ) =
+      Fin.cons (Complex.exp (2 * Real.pi * Complex.I * s)) (torusPoint t) := by
   funext i
   refine Fin.cases ?_ (fun j ↦ ?_) i
-  · rw [Fin.cons_zero, torusPoint_apply_eq_circlePoint, Fin.cons_zero]
-  · rw [Fin.cons_succ, torusPoint_apply_eq_circlePoint, Fin.cons_succ,
-      torusPoint_apply_eq_circlePoint]
-
-private theorem volume_cube_lt_top (ι : Type*) [Fintype ι] :
-    volume (Set.univ.pi fun _ : ι ↦ Set.Icc (0 : ℝ) 1) < ⊤ :=
-  (isCompact_univ_pi fun _ ↦ isCompact_Icc).measure_lt_top
+  · rw [Fin.cons_zero, torusPoint_apply, Fin.cons_zero]
+  · rw [Fin.cons_succ, torusPoint_apply, Fin.cons_succ, torusPoint_apply]
 
 /-! ### Null set and integrability -/
 
@@ -213,7 +138,8 @@ private theorem volume_cube_lt_top (ι : Type*) [Fintype ι] :
 private theorem eval_torusPoint_cons {n : ℕ} (P : MvPolynomial (Fin (n + 1)) ℂ) (s : ℝ)
     (y : Fin n → ℝ) :
     eval (torusPoint (Fin.cons s y : Fin (n + 1) → ℝ)) P =
-      ((finSuccEquiv ℂ n P).map (eval (torusPoint y))).eval (circlePoint s) := by
+      ((finSuccEquiv ℂ n P).map (eval (torusPoint y))).eval
+        (Complex.exp (2 * Real.pi * Complex.I * s)) := by
   rw [torusPoint_cons, eval_eq_eval_mv_eval']
 
 /-- Where the leading coefficient `a` of `P` in the first variable does not vanish, the slice of
@@ -227,14 +153,20 @@ private theorem leadingCoeff_map_eval_torusPoint {n : ℕ} (P : MvPolynomial (Fi
   refine ⟨h, fun h0 ↦ hy ?_⟩
   rw [← h, h0, Polynomial.leadingCoeff_zero]
 
+/-- Prepending a coordinate with `Fin.cons` is the inverse of Mathlib's
+`MeasurableEquiv.piFinSuccAbove` at `0`. -/
+private theorem cons_eq_piFinSuccAbove_symm (n : ℕ) :
+    (fun x : ℝ × (Fin n → ℝ) ↦ (Fin.cons x.1 x.2 : Fin (n + 1) → ℝ)) =
+      (MeasurableEquiv.piFinSuccAbove (fun _ : Fin (n + 1) ↦ ℝ) 0).symm :=
+  funext fun ⟨a, w⟩ ↦
+    (MeasurableEquiv.piFinSuccAbove_zero_symm_apply_eq_cons (α := fun _ ↦ ℝ) a w).symm
+
 /-- Splitting off the first coordinate of `ℝ^(n+1)` preserves volume. -/
 private theorem measurePreserving_cons (n : ℕ) :
     MeasurePreserving (fun x : ℝ × (Fin n → ℝ) ↦ (Fin.cons x.1 x.2 : Fin (n + 1) → ℝ))
       (volume.prod volume) volume := by
-  have hem := (volume_preserving_piFinSuccAbove (fun _ : Fin (n + 1) ↦ ℝ) 0).symm _
-  convert hem using 1
-  funext x
-  simp [MeasurableEquiv.piFinSuccAbove_symm_apply]
+  rw [cons_eq_piFinSuccAbove_symm]
+  exact (volume_preserving_piFinSuccAbove (fun _ : Fin (n + 1) ↦ ℝ) 0).symm _
 
 /-- The induction step for the null set: if the leading coefficient of `P` in the first variable
 vanishes only on a null set of the torus, so does `P`. -/
@@ -250,11 +182,12 @@ private theorem volume_setOf_eval_eq_zero_succ {n : ℕ} (P : MvPolynomial (Fin 
     lintegral_zero
   have hset : (fun s ↦ (s, y)) ⁻¹' ((fun x : ℝ × (Fin n → ℝ) ↦
         (Fin.cons x.1 x.2 : Fin (n + 1) → ℝ)) ⁻¹' {t | eval (torusPoint t) P = 0}) =
-      {s : ℝ | ((finSuccEquiv ℂ n P).map (eval (torusPoint y))).eval (circlePoint s) = 0} := by
+      {s : ℝ | ((finSuccEquiv ℂ n P).map (eval (torusPoint y))).eval
+        (Complex.exp (2 * Real.pi * Complex.I * s)) = 0} := by
     ext s
     simp only [Set.mem_preimage, Set.mem_ofPred_eq, eval_torusPoint_cons]
   rw [hset]
-  exact (countable_setOf_eval_circlePoint_eq_zero
+  exact (Polynomial.countable_setOf_eval_exp_two_pi_I_mul_eq_zero
     (leadingCoeff_map_eval_torusPoint P hy).2).measure_zero _
 
 /-- The induction step for integrability: if the leading coefficient `a` of `P` in the first
@@ -270,10 +203,9 @@ private theorem integrableOn_log_norm_eval_succ {n : ℕ} (P : MvPolynomial (Fin
   set e := fun x : ℝ × (Fin n → ℝ) ↦ (Fin.cons x.1 x.2 : Fin (n + 1) → ℝ)
   set Q : (Fin n → ℝ) → Polynomial ℂ := fun y ↦ (finSuccEquiv ℂ n P).map (eval (torusPoint y))
   have hem : MeasurePreserving e (volume.prod volume) volume := measurePreserving_cons n
-  have heq : e = (MeasurableEquiv.piFinSuccAbove (fun _ : Fin (n + 1) ↦ ℝ) 0).symm := by
-    funext x
-    simp [e, MeasurableEquiv.piFinSuccAbove_symm_apply]
-  have hemb : MeasurableEmbedding e := heq ▸ MeasurableEquiv.measurableEmbedding _
+  have hemb : MeasurableEmbedding e := by
+    rw [show e = _ from cons_eq_piFinSuccAbove_symm n]
+    exact MeasurableEquiv.measurableEmbedding _
   rw [← hem.integrableOn_comp_preimage hemb]
   have hpre : e ⁻¹' (Set.univ.pi fun _ : Fin (n + 1) ↦ Set.Icc (0 : ℝ) 1) =
       Set.Icc 0 1 ×ˢ Set.univ.pi fun _ : Fin n ↦ Set.Icc (0 : ℝ) 1 := by
@@ -281,22 +213,25 @@ private theorem integrableOn_log_norm_eval_succ {n : ℕ} (P : MvPolynomial (Fin
     simp only [e, Set.mem_preimage, Set.mem_prod, Set.mem_univ_pi, Fin.forall_fin_succ,
       Fin.cons_zero, Fin.cons_succ]
   set G : ℝ × (Fin n → ℝ) → ℝ := (fun t ↦ Real.log ‖eval (torusPoint t) P‖) ∘ e with hG
-  have hGeval (s : ℝ) (y : Fin n → ℝ) : G (s, y) = Real.log ‖(Q y).eval (circlePoint s)‖ := by
+  have hGeval (s : ℝ) (y : Fin n → ℝ) :
+      G (s, y) = Real.log ‖(Q y).eval (Complex.exp (2 * Real.pi * Complex.I * s))‖ := by
     rw [hG, Function.comp_apply, eval_torusPoint_cons]
   have hGm : StronglyMeasurable G :=
     ((measurable_log_norm_eval_torusPoint P).comp hemb.measurable).stronglyMeasurable
   rw [hpre, IntegrableOn, ← Measure.prod_restrict, integrable_prod_iff' hGm.aestronglyMeasurable]
   refine ⟨ae_of_all _ fun y ↦ ?_, ?_⟩
-  · simpa only [hGeval, IntegrableOn] using integrableOn_log_norm_eval_circlePoint (Q y)
+  · simpa only [hGeval, IntegrableOn] using
+      Polynomial.integrableOn_log_norm_eval_exp_two_pi_I_mul (Q y)
   set S := ∑ d ∈ P.support, ‖P.coeff d‖
   have : IsFiniteMeasure (volume.restrict (Set.univ.pi fun _ : Fin n ↦ Set.Icc (0 : ℝ) 1)) :=
-    isFiniteMeasure_restrict.mpr (volume_cube_lt_top _).ne
+    isFiniteMeasure_restrict.mpr (isCompact_univ_pi fun _ ↦ isCompact_Icc).measure_lt_top.ne
   refine Integrable.mono' ((integrable_const (2 * Real.posLog S)).sub ih_a)
     (hGm.norm.integral_prod_left').aestronglyMeasurable
     (ae_restrict_of_ae ((measure_eq_zero_iff_ae_notMem.mp ih_b).mono fun y hy ↦ ?_))
   obtain ⟨hlc, -⟩ := leadingCoeff_map_eval_torusPoint P hy
   rw [Real.norm_of_nonneg (integral_nonneg fun _ ↦ norm_nonneg _), Pi.sub_apply, ← hlc]
-  simpa only [hGeval] using integral_norm_log_norm_eval_circlePoint_le (Q := Q y) (C := S)
+  simpa only [hGeval] using
+    Polynomial.integral_norm_log_norm_eval_exp_two_pi_I_mul_le (Q := Q y) (C := S)
     fun s ↦ by
       have h := norm_eval_torusPoint_le P (Fin.cons s y)
       rwa [eval_torusPoint_cons] at h
@@ -314,7 +249,7 @@ private theorem volume_setOf_eval_eq_zero_and_integrableOn_fin (n : ℕ)
       rw [P.eq_C_of_isEmpty, eval_C, coeff_zero_C]
     have hc0 : P.coeff 0 ≠ 0 := fun h ↦ hP (by rw [P.eq_C_of_isEmpty, h, map_zero])
     simp only [hc, hc0, Set.ofPred_false, measure_empty, true_and]
-    exact integrableOn_const (volume_cube_lt_top _).ne
+    exact integrableOn_const (isCompact_univ_pi fun _ ↦ isCompact_Icc).measure_lt_top.ne
   | succ n ih =>
     have ha0 : (finSuccEquiv ℂ n P).leadingCoeff ≠ 0 :=
       Polynomial.leadingCoeff_ne_zero.mpr
@@ -439,9 +374,9 @@ private theorem logMahlerMeasure_eq_polynomial_logMahlerMeasure [Unique σ]
     logMahlerMeasure P = (uniqueAlgEquiv ℂ σ P).logMahlerMeasure := by
   obtain rfl : ‹Fintype σ› = Unique.fintype := Subsingleton.elim _ _
   set Q := uniqueAlgEquiv ℂ σ P with hQ
-  have heval (t : σ → ℝ) : eval (torusPoint t) P = Q.eval (circlePoint (t default)) := by
-    rw [hQ, Polynomial.eval, ← torusPoint_apply_eq_circlePoint, eval₂_uniqueAlgEquiv]
-    rfl
+  have heval (t : σ → ℝ) :
+      eval (torusPoint t) P = Q.eval (Complex.exp (2 * Real.pi * Complex.I * t default)) := by
+    rw [hQ, ← torusPoint_apply, eval_uniqueAlgEquiv]
   have hpre : (MeasurableEquiv.funUnique σ ℝ) ⁻¹' Set.Icc 0 1 =
       Set.univ.pi fun _ : σ ↦ Set.Icc (0 : ℝ) 1 := by
     ext t
@@ -449,9 +384,9 @@ private theorem logMahlerMeasure_eq_polynomial_logMahlerMeasure [Unique σ]
       MeasurableEquiv.funUnique_apply]
   have := (volume_preserving_funUnique σ ℝ).setIntegral_preimage_emb
     (MeasurableEquiv.funUnique σ ℝ).measurableEmbedding
-    (fun s ↦ Real.log ‖Q.eval (circlePoint s)‖) (Set.Icc 0 1)
+    (fun s ↦ Real.log ‖Q.eval (Complex.exp (2 * Real.pi * Complex.I * s))‖) (Set.Icc 0 1)
   rw [hpre] at this
-  rw [logMahlerMeasure_def, ← integral_log_norm_eval_circlePoint, ← this]
+  rw [logMahlerMeasure_def, ← Polynomial.integral_log_norm_eval_exp_two_pi_I_mul, ← this]
   simp only [heval, MeasurableEquiv.funUnique_apply]
 
 /-- **One variable** (Brunault–Zudilin, p. 30): for `σ` with a single element, `m` and `M` are
