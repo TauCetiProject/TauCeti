@@ -56,6 +56,11 @@ vanishing theta function of type `D'` is a system of theta coordinates of type `
   `TauCeti.AlgebraicGeometry.HasThetaCoordinates.comp_sections`: compatibility with a lift of a
   morphism of schemes, and with a reindexing of the sections, in particular with the choice of a
   subfamily.
+* `TauCeti.AlgebraicGeometry.HasThetaCoordinates.tensorObj`,
+  `TauCeti.AlgebraicGeometry.HasThetaCoordinates.tensorPow`: the products `θ_i * θ'_j` of theta
+  coordinates of types `D` and `D'` for sections of `M` and of `N` are theta coordinates of type
+  `D + D'` for the products of the sections, which are sections of `M ⊗ N`; the powers `θ_i ^ n`
+  are theta coordinates of type `n • D` for the tensor powers of the sections.
 
 ## References
 
@@ -131,6 +136,30 @@ theorem comp_sections (h : HasThetaCoordinates M s φ D θ) (e : ι' → ι) :
     HasThetaCoordinates M (s ∘ e) φ D fun z ↦ θ z ∘ e where
   mem_thetaSpace i := h.mem_thetaSpace (e i)
   isHomogeneousCoordinates z := (h.isHomogeneousCoordinates z).comp_sections e
+
+open MonoidalCategory in
+/-- **Theta coordinates of a tensor product.** If `θ` and `θ'` are systems of theta coordinates
+along the same family, of types `D` and `D'`, for sections `s i` of `M` and `t j` of `N`, then the
+products `θ_i * θ'_j` are theta coordinates of type `D + D'` for the products `s i ⊗ t j`, which
+are sections of `M ⊗ N`. -/
+theorem tensorObj {κ : Type*} {N : X.Modules} {t : κ → Γ(N, ⊤)} {θ' : V → κ → ℂ}
+    (h : HasThetaCoordinates M s φ D θ) (h' : HasThetaCoordinates N t φ D' θ') :
+    HasThetaCoordinates (M ⊗ N) (fun p : ι × κ ↦ Scheme.Modules.tmulRight M (t p.2) (s p.1)) φ
+      (D + D') fun z p ↦ θ z p.1 * θ' z p.2 where
+  mem_thetaSpace p := D.mul_mem_thetaSpace_add (h.mem_thetaSpace p.1) (h'.mem_thetaSpace p.2)
+  isHomogeneousCoordinates z := by
+    simpa only [map_mul] using
+      (h.isHomogeneousCoordinates z).tensorObj (h'.isHomogeneousCoordinates z)
+
+/-- **Theta coordinates of a tensor power.** If `θ` is a system of theta coordinates of type `D`
+for sections `s i` of `M`, then the powers `θ_i ^ n` are theta coordinates of type `n • D` for the
+tensor powers `(s i)ⁿ`, which are sections of the tensor power `TauCeti.tensorPow M n`. -/
+theorem tensorPow (h : HasThetaCoordinates M s φ D θ) (n : ℕ) :
+    HasThetaCoordinates (TauCeti.tensorPow M n) (fun i ↦ Scheme.Modules.tensorPowSection (s i) n) φ
+      (n • D) fun z i ↦ θ z i ^ n where
+  mem_thetaSpace i := D.pow_mem_thetaSpace_nsmul (h.mem_thetaSpace i) n
+  isHomogeneousCoordinates z := by
+    simpa only [map_pow] using (h.isHomogeneousCoordinates z).tensorPow n
 
 /-- For a lift `Φ` of a morphism `g : X' ⟶ X`, theta coordinates along a family `φ'` of points of
 `X'` for the sections `Φ (s i)` are theta coordinates along the image family of points of `X` for
