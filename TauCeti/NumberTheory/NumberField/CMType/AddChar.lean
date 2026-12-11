@@ -16,10 +16,12 @@ For `z` in a number field `E` and a CM type `Φ` of `E`, the product over `φ �
 image of `z` (`TauCeti.CMType.prod_exp_sub_conj_eq_finiteAdeleAddChar`). The phases of `Φ` and
 their conjugates together run over all complex embeddings, so the exponent is `2πi Tr_{E/ℚ}(z)`.
 This lets archimedean characters be evaluated on rational points in finite adelic coordinates.
+The phase `exp(w - w̄)` is `TauCeti.besselAddChar w`; it is kept inline here because that is the
+simp-normal form of `TauCeti.besselAddChar`, and to avoid importing the Bessel function files.
 
 ## References
 
-* The phase and its normalization follow `New.Filling.prod_wave_eq_star_unipotentChar` in
+* The phase and its normalization follow `New.Filling.prod_wave_simpleRootSum_adelicToInf` in
   grh-lean (https://github.com/lsernau/grh-lean, at commit
   `72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0, Copyright 2026 Anthropic, PBC), in the
   file `grh/src/New/Spanning/Unfolding/BesselLevelStructure.lean`.
