@@ -14,8 +14,12 @@ public import TauCeti.Algebra.Category.Grp.Adjunctions
 public import TauCeti.Algebra.Homology.Ext.Coproduct
 public import TauCeti.Algebra.Homology.Ext.EquivFor
 public import TauCeti.CategoryTheory.Subfunctor.Annihilator
+public import TauCeti.CategoryTheory.Subfunctor.Basic
 public import TauCeti.CategoryTheory.Subfunctor.Image
 public import TauCeti.CategoryTheory.Yoneda
+
+import Mathlib.CategoryTheory.Limits.Preserves.FunctorCategory
+import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Kernels
 
 /-!
 # Cohomology of functors as Ext groups
@@ -150,6 +154,37 @@ lemma Subfunctor.relFreeMap_app_cokernel_π_freeMk {E Y : C ⥤ Type w} (u : E �
     (Subfunctor.cokernel_π_relFreeMap u U)
   simp only [NatTrans.comp_app, Functor.whiskerRight_app, ConcreteCategory.comp_apply] at h
   rwa [AddCommGrpCat.free_map_apply] at h
+
+/-- Restricting the relative chains `ℤ[Y] / ℤ[U]` along a functor `G` gives the relative chains of
+the restricted subfunctor `U.whiskerLeft G`, since precomposition with `G` preserves cokernels. -/
+noncomputable def Subfunctor.whiskerLeftCokernelFreeIso {D : Type*} [Category* D] (G : D ⥤ C)
+    {Y : C ⥤ Type w} (U : Subfunctor Y) :
+    G ⋙ cokernel (Functor.whiskerRight U.ι AddCommGrpCat.free) ≅
+      cokernel (Functor.whiskerRight (U.whiskerLeft G).ι AddCommGrpCat.free) :=
+  have h : Functor.whiskerRight (U.whiskerLeft G).ι AddCommGrpCat.free =
+      Functor.whiskerRight (U.whiskerLeftToFunctorIso G).inv AddCommGrpCat.free ≫
+        ((Functor.whiskeringLeft _ _ AddCommGrpCat.{w}).obj G).map
+          (Functor.whiskerRight U.ι AddCommGrpCat.free) := by
+    ext X : 2
+    simp only [NatTrans.comp_app, Functor.whiskerRight_app, Functor.whiskeringLeft_obj_map,
+      Functor.whiskerLeft_app, ← Functor.map_comp]
+    congr 1
+    ext x
+    exact (Subfunctor.whiskerLeftToFunctorIso_inv_app_val _ _ X x).symm
+  PreservesCokernel.iso ((Functor.whiskeringLeft _ _ AddCommGrpCat.{w}).obj G) _ ≪≫
+    (cokernelIsoOfEq h ≪≫ cokernelEpiComp _ _).symm
+
+/-- `Subfunctor.whiskerLeftCokernelFreeIso` is compatible with the cokernel projections. -/
+@[reassoc (attr := simp)]
+lemma Subfunctor.whiskerLeft_cokernel_π_whiskerLeftCokernelFreeIso_hom {D : Type*} [Category* D]
+    (G : D ⥤ C) {Y : C ⥤ Type w} (U : Subfunctor Y) :
+    Functor.whiskerLeft G (cokernel.π (Functor.whiskerRight U.ι AddCommGrpCat.free)) ≫
+        (U.whiskerLeftCokernelFreeIso G).hom =
+      cokernel.π (Functor.whiskerRight (U.whiskerLeft G).ι AddCommGrpCat.free) := by
+  simp only [whiskerLeftCokernelFreeIso, Iso.trans_hom, Iso.symm_hom, Iso.trans_inv,
+    cokernelEpiComp]
+  exact (PreservesCokernel.π_iso_hom_assoc (G := (Functor.whiskeringLeft _ _ _).obj G) ..).trans
+    (by simp)
 
 /-- In `ℤ[Y] / ℤ[U]`, the class of a point `y ∈ Y(d)` is killed by every map `g : d ⟶ e` that moves
 `y` into `U`. -/
