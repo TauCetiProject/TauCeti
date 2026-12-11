@@ -19,7 +19,7 @@ import TauCeti.Data.EReal.Operations
 import TauCeti.Data.EReal.Quantale
 import TauCeti.MeasureTheory.Integral.ERealTruncation
 import TauCeti.MeasureTheory.Measure.LowerSemicontinuousLintegral
-import TauCeti.MeasureTheory.Measure.Prod
+import TauCeti.MeasureTheory.Measure.Prod.Diagonal
 import TauCeti.Probability.ConditionalProbability
 import TauCeti.Topology.Compactness.Normed
 import TauCeti.Topology.Instances.EReal
@@ -40,15 +40,16 @@ A kernel bounded below together with an integrable `exp (-(β / 2) V)` forces `�
 
 The confinement estimate comes from bounding the distance between two points by
 `(1 + |x|) (1 + |y|)`. When `V x / 2 - log (1 + |x|)` tends to infinity outside compact sets,
-the energy controls tightness and, for lower semicontinuous `V`, attains a finite minimum. A
-measurable potential satisfies `|V| ≤ n` on a subset `A` of the unit interval of positive Lebesgue
-measure. Off the diagonal of `A × A` the kernel lies between `-n` and `n - log |x - y|`, so the
-normalized Lebesgue measure on `A` is a competitor of finite signed energy. Upper truncations of
-the kernel give lower semicontinuous approximations for lower semicontinuous potentials and
-continuous approximations for continuous potentials. On an empirical measure their diagonal
-contribution is explicit, which gives a lower limit bound for the off-diagonal energies of finite
-particle configurations. The off-diagonal energy of `N` particles also dominates
-`2 (N - 1) / N²` times their confinement sum.
+the energy controls tightness and, for lower semicontinuous `V`, attains a finite minimum. When
+moreover `V x ≥ c log |x|` near infinity for some `c > 2`, every measure of finite energy
+integrates `V`. A measurable potential satisfies `|V| ≤ n` on a subset `A` of the unit interval of
+positive Lebesgue measure. Off the diagonal of `A × A` the kernel lies between `-n` and
+`n - log |x - y|`, so the normalized Lebesgue measure on `A` is a competitor of finite signed
+energy. Upper truncations of the kernel give lower semicontinuous approximations for lower
+semicontinuous potentials and continuous approximations for continuous potentials. On an
+empirical measure their diagonal contribution is explicit, which gives a lower limit bound for the
+off-diagonal energies of finite particle configurations. The off-diagonal energy of `N` particles
+also dominates `2 (N - 1) / N²` times their confinement sum.
 
 ## References
 
@@ -508,13 +509,78 @@ theorem integrable_logarithmicConfinement_of_logarithmicEnergy_ne_top {V : ℝ �
     (integrable_const b)).congr (Eventually.of_forall fun x ↦ ?_)
   simp [ENNReal.toReal_ofReal (sub_nonneg.2 (hb x))]
 
+/-- Under the growth condition, `log (1 + |x|)` is bounded by an affine function of the
+confinement term, uniformly in `x`. -/
+private theorem exists_log_one_add_abs_le {V : ℝ → ℝ} {c b : ℝ} (hc : 2 < c)
+    (hgrowth : ∀ᶠ x in cocompact ℝ, c ≤ V x / Real.log |x|)
+    (hb : ∀ x, b ≤ logarithmicConfinement V x) :
+    ∃ M : ℝ, ∀ x, Real.log (1 + |x|) ≤ (logarithmicConfinement V x - b) / (c / 2 - 1) + M := by
+  have hk : 0 < c / 2 - 1 := by linarith
+  -- Near infinity, `log (1 + |x|)` is at most an affine function of the confinement term.
+  have hev : ∀ᶠ x in cocompact ℝ, Real.log (1 + |x|) ≤
+      (logarithmicConfinement V x + c / 2 * Real.log 2) / (c / 2 - 1) := by
+    filter_upwards [TauCeti.eventually_mul_log_abs_le_of_eventually_le_div_log
+      tendsto_abs_cocompact_atTop hgrowth,
+      tendsto_abs_cocompact_atTop.eventually_ge_atTop 1] with x hx h1
+    have hlog : Real.log (1 + |x|) ≤ Real.log 2 + Real.log |x| := by
+      rw [← Real.log_mul two_ne_zero (by linarith : (0 : ℝ) < |x|).ne']
+      exact Real.log_le_log (by positivity) (by linarith)
+    rw [le_div_iff₀ hk, logarithmicConfinement_def]
+    nlinarith
+  obtain ⟨S, hS, hSc⟩ := mem_cocompact.mp hev
+  obtain ⟨R, hR⟩ := hS.isBounded.subset_closedBall 0
+  refine ⟨|b + c / 2 * Real.log 2| / (c / 2 - 1) + Real.log (1 + |R|), fun x ↦ ?_⟩
+  have hM₁ : 0 ≤ Real.log (1 + |R|) := Real.log_nonneg (by linarith [abs_nonneg R])
+  have hM₂ : (b + c / 2 * Real.log 2) / (c / 2 - 1) ≤
+      |b + c / 2 * Real.log 2| / (c / 2 - 1) :=
+    div_le_div_of_nonneg_right (le_abs_self _) hk.le
+  have hq : 0 ≤ (logarithmicConfinement V x - b) / (c / 2 - 1) :=
+    div_nonneg (sub_nonneg.2 (hb x)) hk.le
+  by_cases hx : x ∈ S
+  · have hxR : |x| ≤ |R| := by
+      have := hR hx
+      rw [Metric.mem_closedBall, dist_zero_right, Real.norm_eq_abs] at this
+      exact this.trans (le_abs_self R)
+    have := Real.log_le_log (by positivity) (by linarith : 1 + |x| ≤ 1 + |R|)
+    have : 0 ≤ |b + c / 2 * Real.log 2| / (c / 2 - 1) := div_nonneg (abs_nonneg _) hk.le
+    linarith
+  · have hx : Real.log (1 + |x|) ≤
+        (logarithmicConfinement V x + c / 2 * Real.log 2) / (c / 2 - 1) := hSc hx
+    have hsplit : (logarithmicConfinement V x + c / 2 * Real.log 2) / (c / 2 - 1) =
+        (logarithmicConfinement V x - b) / (c / 2 - 1) +
+          (b + c / 2 * Real.log 2) / (c / 2 - 1) := by
+      rw [← add_div]
+      ring_nf
+    linarith
+
+/-- **Integrability of the potential from the growth condition.** Let `V` be measurable with
+`c ≤ V x / log |x|` near infinity for some `c > 2`, and let its confinement term be bounded
+below by `b`. Then `V` is integrable against every probability measure of finite weighted
+energy. -/
+theorem integrable_of_logarithmicEnergy_ne_top {V : ℝ → ℝ} (hV : Measurable V) {c b : ℝ}
+    (hc : 2 < c) (hgrowth : ∀ᶠ x in cocompact ℝ, c ≤ V x / Real.log |x|)
+    (hb : ∀ x, b ≤ logarithmicConfinement V x) {μ : ProbabilityMeasure ℝ}
+    (hμ : logarithmicEnergy V μ ≠ ⊤) : Integrable V μ.toMeasure := by
+  have hconf := integrable_logarithmicConfinement_of_logarithmicEnergy_ne_top hV hb hμ
+  obtain ⟨M, hbound⟩ := exists_log_one_add_abs_le hc hgrowth hb
+  have hlog : Integrable (fun x ↦ Real.log (1 + |x|)) μ.toMeasure := by
+    refine (((hconf.sub (integrable_const b)).div_const (c / 2 - 1)).add
+      (integrable_const M)).mono'
+      (Real.measurable_log.comp
+        (measurable_const.add continuous_abs.measurable)).aestronglyMeasurable
+      (Eventually.of_forall fun x ↦ ?_)
+    rw [Real.norm_eq_abs, abs_of_nonneg (Real.log_nonneg (by linarith [abs_nonneg x]))]
+    exact hbound x
+  refine ((hconf.add hlog).const_mul 2).congr (Eventually.of_forall fun x ↦ ?_)
+  simp only [Pi.add_apply, logarithmicConfinement_def]
+  ring
+
 /-- Under a measure of finite weighted energy, collisions `x = y` are null for `μ ⊗ μ`. -/
 theorem ae_fst_ne_snd_of_logarithmicEnergy_ne_top {V : ℝ → ℝ} {μ : ProbabilityMeasure ℝ}
     (hμ : logarithmicEnergy V μ ≠ ⊤) : ∀ᵐ z ∂(μ.prod μ).toMeasure, z.1 ≠ z.2 := by
   have := nullSingletonClass_of_logarithmicEnergy_ne_top hμ
   rw [ProbabilityMeasure.toMeasure_prod]
-  exact (measure_eq_zero_iff_ae_notMem.mp
-    (Measure.prod_graph_eq_zero (ν := μ.toMeasure) measurable_id)).mono fun _ hz h ↦ hz h.symm
+  exact Measure.ae_fst_ne_snd_prod _ _
 
 /-- Conversely to `TauCeti.Probability.logarithmicEnergy_eq_integral_sub`, a measure of finite
 weighted energy whose potential is integrable has an integrable pair logarithm. -/
@@ -569,9 +635,7 @@ theorem exists_logarithmicEnergy_lt_top {V : ℝ → ℝ} (hV : Measurable V) :
     rw [Measure.prod_restrict, Measure.prod_restrict]
     exact Measure.restrict_mono (prod_mono inter_subset_left inter_subset_left) le_rfl
   have hQ : ∀ᵐ z ∂(volume.restrict A).prod (volume.restrict A), z ∈ A ×ˢ A ∧ z.1 ≠ z.2 := by
-    refine .and ?_ ((measure_eq_zero_iff_ae_notMem.mp (Measure.prod_graph_eq_zero
-      (μ := volume.restrict A) (ν := volume.restrict A) measurable_id)).mono
-      fun _ hz h ↦ hz h.symm)
+    refine .and ?_ (Measure.ae_fst_ne_snd_prod _ _)
     rw [Measure.prod_restrict]
     exact ae_restrict_mem (hA.prod hA)
   have hae : ∀ᵐ z ∂(μ.prod μ).toMeasure, z ∈ A ×ˢ A ∧ z.1 ≠ z.2 := by
