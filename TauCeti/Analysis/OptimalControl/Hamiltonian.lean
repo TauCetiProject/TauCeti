@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.OptimalControl.Basic
+import TauCeti.Data.Real.Supremum
 import Mathlib.Topology.Order.Compact
 
 /-!
@@ -36,6 +37,12 @@ The two estimates hold without any boundedness of the set whose supremum is take
 * `TauCeti.ControlProblem.abs_apply_f_add_L_sub_le`: the pointwise form of the last estimate,
   `|p(f(x, u)) + L(x, u) - (p(f(y, u)) + L(y, u))| ≤ (K_f ‖p‖ + K_L) ‖x - y‖`.
 
+## Provenance
+
+Adapted to the terminal-value convention from PDEAtlas (https://github.com/lean-dojo/PDEAtlas),
+commit `69b65dd`, `PDE/Hyperbolic/HamiltonJacobi/Control/Hamiltonian.lean`,
+Apache-2.0.
+
 ## References
 
 * D. Liberzon, *Calculus of Variations and Optimal Control Theory: A Concise Introduction*,
@@ -58,26 +65,6 @@ noncomputable def hamiltonian (x : EuclideanSpace ℝ (Fin n))
 
 variable {P} {x : EuclideanSpace ℝ (Fin n)} {Mf : ℝ} {Kf KL : ℝ≥0}
 
-/-- If `F ≤ G + c` and `G ≤ F + c` on `U` with `c ≥ 0`, the suprema of `F` and `G` over `U` differ
-by at most `c`. If either image is unbounded above, so is the other and both suprema are `0`. -/
-private theorem abs_sSup_image_sub_sSup_image_le {W : Type*} {U : Set W} {F G : W → ℝ} {c : ℝ}
-    (hc : 0 ≤ c) (hFG : ∀ u ∈ U, F u ≤ G u + c) (hGF : ∀ u ∈ U, G u ≤ F u + c) :
-    |sSup (F '' U) - sSup (G '' U)| ≤ c := by
-  rcases U.eq_empty_or_nonempty with rfl | hU
-  · simpa using hc
-  have ub {F G : W → ℝ} (hFG : ∀ u ∈ U, F u ≤ G u + c) (hG : BddAbove (G '' U)) :
-      sSup (G '' U) + c ∈ upperBounds (F '' U) :=
-    forall_mem_image.2 fun u hu ↦
-      (hFG u hu).trans (add_le_add (le_csSup hG (mem_image_of_mem _ hu)) le_rfl)
-  by_cases hG : BddAbove (G '' U)
-  · have hF : BddAbove (F '' U) := ⟨_, ub hFG hG⟩
-    have h₁ := csSup_le (hU.image _) (ub hFG hG)
-    have h₂ := csSup_le (hU.image _) (ub hGF hF)
-    exact abs_sub_le_iff.2 ⟨by linarith, by linarith⟩
-  · have hF : ¬BddAbove (F '' U) := fun hF ↦ hG ⟨_, ub hGF hF⟩
-    rw [Real.sSup_of_not_bddAbove hF, Real.sSup_of_not_bddAbove hG]
-    simpa using hc
-
 /-- If `U` is compact and nonempty and `f(x, ·)` and `L(x, ·)` are continuous on `U`, the
 supremum defining the Hamiltonian at `x` is attained. -/
 theorem isGreatest_hamiltonian (hU : IsCompact P.U) (hne : P.U.Nonempty)
@@ -96,7 +83,7 @@ theorem abs_hamiltonian_sub_hamiltonian_le_mul_norm_sub (hne : P.U.Nonempty)
   have hpq {u} (hu : u ∈ P.U) : |p (P.f x u) - q (P.f x u)| ≤ Mf * ‖p - q‖ := by
     rw [← sub_apply, ← Real.norm_eq_abs, mul_comm]
     exact ((p - q).le_opNorm _).trans (mul_le_mul_of_nonneg_left (hMf _ hu) (norm_nonneg _))
-  exact abs_sSup_image_sub_sSup_image_le (mul_nonneg ((norm_nonneg _).trans (hMf u hu))
+  exact Real.abs_sSup_image_sub_sSup_image_le (mul_nonneg ((norm_nonneg _).trans (hMf u hu))
     (norm_nonneg _)) (fun u hu ↦ by linarith [(abs_le.1 (hpq hu)).1])
     fun u hu ↦ by linarith [(abs_le.1 (hpq hu)).2]
 
@@ -122,7 +109,7 @@ theorem abs_hamiltonian_sub_hamiltonian_le (hKf : ∀ u ∈ P.U, LipschitzWith K
     (hKL : ∀ u ∈ P.U, LipschitzWith KL (fun x ↦ P.L x u)) (p : EuclideanSpace ℝ (Fin n) →L[ℝ] ℝ)
     (x y : EuclideanSpace ℝ (Fin n)) :
     |P.hamiltonian x p - P.hamiltonian y p| ≤ (Kf * ‖p‖ + KL) * ‖x - y‖ :=
-  abs_sSup_image_sub_sSup_image_le (by positivity)
+  Real.abs_sSup_image_sub_sSup_image_le (by positivity)
     (fun _ hu ↦ by linarith [(abs_le.1 (abs_apply_f_add_L_sub_le hKf hKL p hu x y)).1])
     fun _ hu ↦ by linarith [(abs_le.1 (abs_apply_f_add_L_sub_le hKf hKL p hu x y)).2]
 

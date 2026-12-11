@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.OptimalControl.Basic
 import TauCeti.Analysis.ODE.Gronwall.Integrable
 import TauCeti.Analysis.ODE.NonlinearCaratheodory.Basic
+import TauCeti.MeasureTheory.Integral.CompactControl
 
 /-!
 # Existence, uniqueness and Grönwall estimates for controlled trajectories
@@ -32,6 +33,12 @@ particular a trajectory is determined by its control and its initial data.
 
 Neither estimate, nor uniqueness, uses compactness of `U` or a growth bound.
 
+## Provenance
+
+Adapted to the terminal-value convention from PDEAtlas (https://github.com/lean-dojo/PDEAtlas),
+commit `69b65dd`, `PDE/Hyperbolic/HamiltonJacobi/Control/{Response,ResponseStability}.lean`,
+Apache-2.0.
+
 ## References
 
 * D. Liberzon, *Calculus of Variations and Optimal Control Theory: A Concise Introduction*,
@@ -47,26 +54,6 @@ namespace TauCeti.ControlProblem
 
 variable {n m : ℕ} {P : ControlProblem n m} {t : ℝ} {x x' : EuclideanSpace ℝ (Fin n)}
   {α : ℝ → EuclideanSpace ℝ (Fin m)} {y y' : ℝ → EuclideanSpace ℝ (Fin n)} {K : ℝ≥0}
-
-/-- If `G` is continuous on `ℝⁿ × U` with `U` compact, then along a curve `y` continuous on
-`[a, b]` and a measurable `α` with values in `U`, the function `s ↦ G (y s) (α s)` is integrable
-on `[a, b]`. -/
-private theorem integrableOn_Icc_apply_apply {E : Type*} [NormedAddCommGroup E]
-    {U : Set (EuclideanSpace ℝ (Fin m))} (hU : IsCompact U)
-    {G : EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ (Fin m) → E}
-    (hG : ContinuousOn (uncurry G) (univ ×ˢ U)) (hα : Measurable α) (hαU : ∀ s, α s ∈ U)
-    {a b : ℝ} (hy : ContinuousOn y (Icc a b)) :
-    IntegrableOn (fun s ↦ G (y s) (α s)) (Icc a b) := by
-  have hΦ : Continuous fun p : EuclideanSpace ℝ (Fin n) × U ↦ G p.1 p.2 :=
-    hG.comp_continuous (continuous_fst.prodMk (continuous_subtypeVal.comp continuous_snd))
-      fun p ↦ ⟨mem_univ _, p.2.property⟩
-  obtain ⟨C, hC⟩ := ((isCompact_Icc.image_of_continuousOn hy).prod hU).exists_bound_of_continuousOn
-    (hG.mono (prod_mono (subset_univ _) subset_rfl))
-  refine Integrable.of_bound (hΦ.comp_aestronglyMeasurable
-    ((hy.aestronglyMeasurable measurableSet_Icc).prodMk
-      (hα.subtype_mk (h := hαU)).aestronglyMeasurable)) C ?_
-  exact ae_restrict_of_forall_mem measurableSet_Icc fun s hs ↦
-    hC (y s, α s) ⟨mem_image_of_mem y hs, hαU s⟩
 
 /-- Carathéodory existence for controlled equations: if `U` is compact, `f` and `L` are continuous
 on `ℝⁿ × U` and `f(·, u)` is `K`-Lipschitz for every `u ∈ U`, then every measurable control with

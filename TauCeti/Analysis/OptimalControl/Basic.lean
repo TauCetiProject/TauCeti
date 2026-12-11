@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Analysis.Normed.Lp.MeasurableSpace
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.Piecewise
 
 /-!
 # Finite-horizon optimal control problems
@@ -41,6 +42,12 @@ cost of a pair is `∫ s in t..T, L (y s) (α s) + g (y T)`.
   `(t, x)` before `τ` and an admissible pair `(β, z)` from `(τ, y τ)` from `τ` on gives an
   admissible pair from `(t, x)`; `TauCeti.ControlProblem.IsAdmissiblePair.cost_piecewise` computes
   its cost.
+
+## Provenance
+
+Adapted to the terminal-value convention from PDEAtlas (https://github.com/lean-dojo/PDEAtlas),
+commit `69b65dd`, `PDE/Hyperbolic/HamiltonJacobi/Control/{Response,Restart}.lean`,
+Apache-2.0.
 
 ## References
 
@@ -102,47 +109,6 @@ theorem cost_self (α : ℝ → EuclideanSpace ℝ (Fin m)) (y : ℝ → Euclide
     P.cost P.T α y = P.g (y P.T) := by
   simp [cost]
 
-section Piecewise
-
-variable {E : Type*} (G : EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ (Fin m) → E)
-
-private theorem eqOn_piecewise_Iio :
-    EqOn (fun s ↦ G (y s) (α s)) (fun s ↦ G ((Iio τ).piecewise y z s) ((Iio τ).piecewise α β s))
-      (Iio τ) := fun s hs ↦ by
-  simp [piecewise_eq_of_mem _ _ _ hs]
-
-private theorem eqOn_piecewise_Ici :
-    EqOn (fun s ↦ G (z s) (β s)) (fun s ↦ G ((Iio τ).piecewise y z s) ((Iio τ).piecewise α β s))
-      (Ici τ) := fun s hs ↦ by
-  simp [piecewise_eq_of_notMem _ _ _ (notMem_Iio.2 hs)]
-
-private theorem integral_piecewise_left [NormedAddCommGroup E] [NormedSpace ℝ E] (htτ : t ≤ τ) :
-    ∫ s in t..τ, G ((Iio τ).piecewise y z s) ((Iio τ).piecewise α β s) =
-      ∫ s in t..τ, G (y s) (α s) := by
-  refine (intervalIntegral.integral_congr_ae ?_).symm
-  filter_upwards [Measure.ae_ne volume τ] with s hs hs'
-  exact eqOn_piecewise_Iio G (lt_of_le_of_ne ((uIoc_of_le htτ).subset hs').2 hs)
-
-private theorem integral_piecewise_right [NormedAddCommGroup E] [NormedSpace ℝ E] {s : ℝ}
-    (hτs : τ ≤ s) :
-    ∫ r in τ..s, G ((Iio τ).piecewise y z r) ((Iio τ).piecewise α β r) =
-      ∫ r in τ..s, G (z r) (β r) :=
-  (intervalIntegral.integral_congr
-    ((eqOn_piecewise_Ici G).mono fun _ hr ↦ ((uIcc_of_le hτs).subset hr).1)).symm
-
-private theorem integrableOn_piecewise [NormedAddCommGroup E] {T : ℝ}
-    (h₁ : IntegrableOn (fun s ↦ G (y s) (α s)) (Icc t T))
-    (h₂ : IntegrableOn (fun s ↦ G (z s) (β s)) (Icc τ T)) :
-    IntegrableOn (fun s ↦ G ((Iio τ).piecewise y z s) ((Iio τ).piecewise α β s)) (Icc t T) := by
-  rw [← inter_union_sdiff (Icc t T) (Iio τ)]
-  exact ((h₁.mono_set inter_subset_left).congr_fun ((eqOn_piecewise_Iio G).mono inter_subset_right)
-    (measurableSet_Icc.inter measurableSet_Iio)).union
-    ((h₂.mono_set fun s (hs : s ∈ Icc t T \ Iio τ) ↦ ⟨notMem_Iio.1 hs.2, hs.1.2⟩).congr_fun
-      ((eqOn_piecewise_Ici G).mono fun _ hs ↦ notMem_Iio.1 hs.2)
-      (measurableSet_Icc.diff measurableSet_Iio))
-
-end Piecewise
-
 namespace IsAdmissiblePair
 
 theorem cost_mem_costs (h : P.IsAdmissiblePair t x α y) : P.cost t α y ∈ P.costs t x :=
@@ -193,9 +159,9 @@ theorem cost_eq_integral_add_cost (h : P.IsAdmissiblePair t x α y) (htτ : t �
 `(β, z)` from `(τ, y τ)` from `τ` on gives an admissible pair from `(t, x)`. -/
 theorem piecewise (h₁ : P.IsAdmissiblePair t x α y) (h₂ : P.IsAdmissiblePair τ (y τ) β z)
     (htτ : t ≤ τ) : P.IsAdmissiblePair t x ((Iio τ).piecewise α β) ((Iio τ).piecewise y z) := by
-  have hf := integrableOn_piecewise P.f h₁.integrableOn_f h₂.integrableOn_f
+  have hf := integrableOn_apply_piecewise_Iio P.f h₁.integrableOn_f h₂.integrableOn_f
   refine ⟨Measurable.piecewise (measurableSet_Iio (a := τ)) h₁.measurable h₂.measurable,
-    fun s ↦ ?_, ?_, hf, integrableOn_piecewise P.L h₁.integrableOn_L h₂.integrableOn_L,
+    fun s ↦ ?_, ?_, hf, integrableOn_apply_piecewise_Iio P.L h₁.integrableOn_L h₂.integrableOn_L,
     fun s hs ↦ ?_⟩
   · by_cases hs : s ∈ Iio τ
     · simpa [piecewise_eq_of_mem _ _ _ hs] using h₁.mem s
@@ -212,15 +178,15 @@ theorem piecewise (h₁ : P.IsAdmissiblePair t x α y) (h₂ : P.IsAdmissiblePai
     · exact h₁.continuousOn.congr fun s hs ↦ piecewise_eq_of_mem _ _ _ (hs.2.trans_lt hτ)
   rcases lt_or_ge s τ with hsτ | hτs
   · rw [piecewise_eq_of_mem _ _ _ hsτ, h₁.eq_integral s hs]
-    exact congrArg _ (intervalIntegral.integral_congr ((eqOn_piecewise_Iio P.f).mono
-      fun _ hr ↦ ((uIcc_of_le hs.1).subset hr).2.trans_lt hsτ))
+    exact congrArg _ (intervalIntegral.integral_congr_Ioo_of_le hs.1 fun r hr ↦ by
+      simp [piecewise_eq_of_mem (Iio τ) _ _ (hr.2.trans hsτ)])
   · have hτ' : τ ∈ Icc t P.T := ⟨htτ, hτs.trans hs.2⟩
     have hi {a b : ℝ} (ha : a ∈ Icc t P.T) (hb : b ∈ Icc t P.T) :=
       (hf.mono_set (uIcc_subset_Icc ha hb)).intervalIntegrable (μ := volume)
     rw [piecewise_eq_of_notMem _ _ _ (notMem_Iio.2 hτs), h₂.eq_integral s ⟨hτs, hs.2⟩,
       h₁.eq_integral τ hτ', ← intervalIntegral.integral_add_adjacent_intervals
-      (hi ⟨le_rfl, htτ.trans hτ'.2⟩ hτ') (hi hτ' hs), integral_piecewise_left P.f htτ,
-      integral_piecewise_right P.f hτs, add_assoc]
+      (hi ⟨le_rfl, htτ.trans hτ'.2⟩ hτ') (hi hτ' hs), integral_apply_piecewise_Iio_left P.f htτ,
+      integral_apply_piecewise_Iio_right P.f hτs, add_assoc]
 
 /-- The cost of the concatenation of `(α, y)` before `τ` and `(β, z)` from `τ` on is the running
 cost of `(α, y)` on `[t, τ]` plus the cost of `(β, z)` from `τ`. -/
@@ -228,8 +194,9 @@ theorem cost_piecewise (h₁ : P.IsAdmissiblePair t x α y) (h₂ : P.IsAdmissib
     (htτ : t ≤ τ) (hτ : τ ≤ P.T) :
     P.cost t ((Iio τ).piecewise α β) ((Iio τ).piecewise y z) =
       (∫ s in t..τ, P.L (y s) (α s)) + P.cost τ β z := by
-  rw [(h₁.piecewise h₂ htτ).cost_eq_integral_add_cost htτ hτ, integral_piecewise_left P.L htτ,
-    cost, cost, integral_piecewise_right P.L hτ, piecewise_eq_of_notMem _ _ _ (notMem_Iio.2 hτ)]
+  rw [(h₁.piecewise h₂ htτ).cost_eq_integral_add_cost htτ hτ,
+    integral_apply_piecewise_Iio_left P.L htτ, cost, cost,
+    integral_apply_piecewise_Iio_right P.L hτ, piecewise_eq_of_notMem _ _ _ (notMem_Iio.2 hτ)]
 
 end IsAdmissiblePair
 

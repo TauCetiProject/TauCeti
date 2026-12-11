@@ -38,6 +38,12 @@ lower bound. We prove the dynamic programming principle and that `v` is bounded 
 * `TauCeti.ControlProblem.valueFunction_bounded_lipschitz`: `v` is bounded and Lipschitz on
   `[0, T] × ℝⁿ`.
 
+## Provenance
+
+Adapted to the terminal-value convention from PDEAtlas (https://github.com/lean-dojo/PDEAtlas),
+commit `69b65dd`, `PDE/Hyperbolic/HamiltonJacobi/Control/{DynamicProgramming,ValueRegularity}.lean`,
+Apache-2.0.
+
 ## References
 
 * D. Liberzon, *Calculus of Variations and Optimal Control Theory: A Concise Introduction*,

@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.OptimalControl.Hamiltonian
 public import TauCeti.Analysis.OptimalControl.ValueFunction
 public import TauCeti.Analysis.PDE.HamiltonJacobi.Viscosity
+import TauCeti.Analysis.Calculus.FDeriv.Prod
 
 /-!
 # The value function solves the Hamilton–Jacobi–Bellman equation
@@ -28,12 +29,18 @@ and the inequalities hold at every `t < T`.
 
 ## Main results
 
-* `TauCeti.ControlProblem.Assumptions.neg_timeDeriv_add_hamiltonian_le_zero`: at a local
+* `TauCeti.ControlProblem.Assumptions.neg_timeFDeriv_add_hamiltonian_le_zero`: at a local
   maximum of `v - φ`, `-∂ₜφ + H(x, Dₓφ) ≤ 0`.
-* `TauCeti.ControlProblem.Assumptions.zero_le_neg_timeDeriv_add_hamiltonian`: at a local
+* `TauCeti.ControlProblem.Assumptions.zero_le_neg_timeFDeriv_add_hamiltonian`: at a local
   minimum of `v - φ`, `0 ≤ -∂ₜφ + H(x, Dₓφ)`.
 * `TauCeti.ControlProblem.isHamiltonJacobiViscositySolution_valueFunction`: the value function is
   a viscosity solution of `-∂ₜv + H(x, Dₓv) = 0` on `(0, T) × ℝⁿ`.
+
+## Provenance
+
+Adapted to the terminal-value convention from PDEAtlas (https://github.com/lean-dojo/PDEAtlas),
+commit `69b65dd`, `PDE/Hyperbolic/HamiltonJacobi/Control/{Contact,TestDynamics,Viscosity}.lean`,
+Apache-2.0.
 
 ## References
 
@@ -149,13 +156,13 @@ private theorem exists_pos_forall_isAdmissiblePair_expansion
     (hφ : DifferentiableAt ℝ φ (t, x)) {Q : ℝ × EuclideanSpace ℝ (Fin n) → Prop}
     (hQ : ∀ᶠ w in 𝓝 (t, x), Q w) {ε : ℝ} (hε : 0 < ε) :
     ∃ δ > 0, ∀ α y, P.IsAdmissiblePair t x α y → ∀ s ∈ Icc t (t + δ), s ≤ P.T → Q (s, y s) ∧
-      (∀ c, (∀ r, c ≤ spaceDeriv φ (t, x) (P.f x (α r)) + P.L x (α r)) →
-        (s - t) * (timeDeriv φ (t, x) + c - ε) ≤
+      (∀ c, (∀ r, c ≤ spatialFDeriv (𝕜 := ℝ) φ x t (P.f x (α r)) + P.L x (α r)) →
+        (s - t) * (timeFDeriv φ t x + c - ε) ≤
           (∫ r in t..s, P.L (y r) (α r)) + φ (s, y s) - φ (t, x)) ∧
-      (∀ c, (∀ r, spaceDeriv φ (t, x) (P.f x (α r)) + P.L x (α r) ≤ c) →
+      (∀ c, (∀ r, spatialFDeriv (𝕜 := ℝ) φ x t (P.f x (α r)) + P.L x (α r) ≤ c) →
         (∫ r in t..s, P.L (y r) (α r)) + φ (s, y s) - φ (t, x) ≤
-          (s - t) * (timeDeriv φ (t, x) + c + ε)) := by
-  set p := spaceDeriv φ (t, x)
+          (s - t) * (timeFDeriv φ t x + c + ε)) := by
+  set p := spatialFDeriv (𝕜 := ℝ) φ x t
   have hM : 0 < max 1 Mf := lt_max_of_lt_left one_pos
   have hD := hφ.hasFDerivAt.isLittleO.def (div_pos (half_pos hε) hM)
   obtain ⟨δ, hδ, hδQ⟩ := exists_pos_forall_isAdmissiblePair hMf (hQ.and hD)
@@ -164,10 +171,14 @@ private theorem exists_pos_forall_isAdmissiblePair_expansion
   have hst := sub_nonneg.2 hs.1
   have hMf0 : 0 ≤ Mf := (norm_nonneg _).trans (hMf x _ (h.mem t))
   obtain ⟨hQs, hDs⟩ := hδQ α y h s ⟨hs.1, hs.2.trans (by gcongr; exact min_le_left _ _)⟩ hsT
-  have hTaylor : |φ (s, y s) - φ (t, x) - ((s - t) * timeDeriv φ (t, x) + p (y s - x))| ≤
+  have hTaylor : |φ (s, y s) - φ (t, x) - ((s - t) * timeFDeriv φ t x + p (y s - x))| ≤
       ε / 2 * (s - t) := by
     have hw : ((s, y s) - (t, x) : ℝ × EuclideanSpace ℝ (Fin n)) = (s - t, y s - x) := rfl
-    rw [hw, fderiv_apply_eq_smul_timeDeriv_add_spaceDeriv, smul_eq_mul] at hDs
+    have hd := fderiv_uncurry_apply (f := curry φ) hφ (s - t, y s - x)
+    change fderiv ℝ φ (t, x) (s - t, y s - x) = (s - t) • deriv (fun r ↦ φ (r, x)) t +
+      fderiv ℝ (fun z ↦ φ (t, z)) x (y s - x) at hd
+    rw [(hasDerivAt_parameterCurve hφ).deriv, fderiv_timeSlice hφ, smul_eq_mul] at hd
+    rw [hw, hd] at hDs
     rw [← Real.norm_eq_abs]
     refine hDs.trans ?_
     rw [← hw, ← dist_eq_norm]
@@ -195,18 +206,18 @@ include hP
 
 /-- The subsolution inequality: if `φ` is differentiable at `(t, x)` with `t < T` and
 `v - φ` has a local maximum there, then `-∂ₜφ(t, x) + H(x, Dₓφ(t, x)) ≤ 0`. -/
-theorem neg_timeDeriv_add_hamiltonian_le_zero {φ : ℝ × EuclideanSpace ℝ (Fin n) → ℝ}
+theorem neg_timeFDeriv_add_hamiltonian_le_zero {φ : ℝ × EuclideanSpace ℝ (Fin n) → ℝ}
     (hφ : DifferentiableAt ℝ φ (t, x)) (ht : t < P.T)
     (hmax : IsLocalMax (fun w ↦ P.valueFunction w.1 w.2 - φ w) (t, x)) :
-    -timeDeriv φ (t, x) + P.hamiltonian x (spaceDeriv φ (t, x)) ≤ 0 := by
+    -timeFDeriv φ t x + P.hamiltonian x (spatialFDeriv φ x t) ≤ 0 := by
   obtain ⟨Mf, hMf⟩ := hP.bounded_f
   obtain ⟨Kf, hKf⟩ := hP.lipschitz_f
   obtain ⟨KL, hKL⟩ := hP.lipschitz_L
   rw [neg_add_nonpos_iff]
   refine csSup_le (hP.nonempty_U.image _) (forall_mem_image.2 fun u hu ↦ ?_)
   by_contra hlt
-  set c := spaceDeriv φ (t, x) (P.f x u) + P.L x u
-  have hε : 0 < -(timeDeriv φ (t, x) + c) / 2 := by linarith
+  set c := spatialFDeriv (𝕜 := ℝ) φ x t (P.f x u) + P.L x u
+  have hε : 0 < -(timeFDeriv φ t x + c) / 2 := by linarith
   obtain ⟨δ, hδ, hδs⟩ := exists_pos_forall_isAdmissiblePair_expansion hMf hKf hKL hφ hmax hε
   obtain ⟨y, h⟩ := hP.exists_isAdmissiblePair (α := fun _ ↦ u) measurable_const (fun _ ↦ hu) t x
   set s := min (t + δ) ((t + P.T) / 2)
@@ -220,22 +231,22 @@ theorem neg_timeDeriv_add_hamiltonian_le_zero {φ : ℝ × EuclideanSpace ℝ (F
 
 /-- The supersolution inequality: if `φ` is differentiable at `(t, x)` with `t < T` and
 `v - φ` has a local minimum there, then `0 ≤ -∂ₜφ(t, x) + H(x, Dₓφ(t, x))`. -/
-theorem zero_le_neg_timeDeriv_add_hamiltonian {φ : ℝ × EuclideanSpace ℝ (Fin n) → ℝ}
+theorem zero_le_neg_timeFDeriv_add_hamiltonian {φ : ℝ × EuclideanSpace ℝ (Fin n) → ℝ}
     (hφ : DifferentiableAt ℝ φ (t, x)) (ht : t < P.T)
     (hmin : IsLocalMin (fun w ↦ P.valueFunction w.1 w.2 - φ w) (t, x)) :
-    0 ≤ -timeDeriv φ (t, x) + P.hamiltonian x (spaceDeriv φ (t, x)) := by
+    0 ≤ -timeFDeriv φ t x + P.hamiltonian x (spatialFDeriv φ x t) := by
   obtain ⟨Mf, hMf⟩ := hP.bounded_f
   obtain ⟨Kf, hKf⟩ := hP.lipschitz_f
   obtain ⟨KL, hKL⟩ := hP.lipschitz_L
-  set H := P.hamiltonian x (spaceDeriv φ (t, x))
+  set H := P.hamiltonian x (spatialFDeriv φ x t)
   have hx : MapsTo (fun u ↦ (x, u)) P.U (univ ×ˢ P.U) := fun u hu ↦ ⟨mem_univ _, hu⟩
-  have hH : ∀ u ∈ P.U, -spaceDeriv φ (t, x) (P.f x u) - P.L x u ≤ H := fun u hu ↦
+  have hH : ∀ u ∈ P.U, -spatialFDeriv (𝕜 := ℝ) φ x t (P.f x u) - P.L x u ≤ H := fun u hu ↦
     (isGreatest_hamiltonian hP.isCompact_U hP.nonempty_U
       (hP.continuousOn_f.comp (Continuous.prodMk_right x).continuousOn hx)
       (hP.continuousOn_L.comp (Continuous.prodMk_right x).continuousOn hx) _).2
       (mem_image_of_mem _ hu)
   by_contra hlt
-  have hε : 0 < (timeDeriv φ (t, x) - H) / 2 := by linarith
+  have hε : 0 < (timeFDeriv φ t x - H) / 2 := by linarith
   obtain ⟨δ, hδ, hδs⟩ := exists_pos_forall_isAdmissiblePair_expansion hMf hKf hKL hφ hmin hε
   set s := min (t + δ) ((t + P.T) / 2)
   have hts : t < s := lt_min (by linarith) (by linarith)
@@ -255,10 +266,10 @@ theorem isHamiltonJacobiViscositySolution_valueFunction (hP : P.Assumptions) :
     IsHamiltonJacobiViscositySolution P.hamiltonian (Ioo 0 P.T ×ˢ univ)
       (fun z ↦ P.valueFunction z.1 z.2) where
   le_zero _ hφ z hz hmax :=
-    hP.neg_timeDeriv_add_hamiltonian_le_zero (hφ.differentiable one_ne_zero z) hz.1.2
+    hP.neg_timeFDeriv_add_hamiltonian_le_zero (hφ.differentiable one_ne_zero z) hz.1.2
       (hmax.isLocalMax ((isOpen_Ioo.prod isOpen_univ).mem_nhds hz))
   zero_le _ hφ z hz hmin :=
-    hP.zero_le_neg_timeDeriv_add_hamiltonian (hφ.differentiable one_ne_zero z) hz.1.2
+    hP.zero_le_neg_timeFDeriv_add_hamiltonian (hφ.differentiable one_ne_zero z) hz.1.2
       (hmin.isLocalMin ((isOpen_Ioo.prod isOpen_univ).mem_nhds hz))
 
 end TauCeti.ControlProblem
