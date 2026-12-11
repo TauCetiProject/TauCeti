@@ -70,10 +70,15 @@ private theorem tendsto_eLpNorm_scoreRoot_remainder [IsFiniteMeasure P] (hg : Me
       (hasDerivAt_scoreNormalizer P g).tendsto_slope_zero_right
   have hhalf : Tendsto (fun t : ℝ ↦ (c t - 1) / 2) (𝓝[>] 0) (𝓝 0) := by
     simpa using (hc.sub (tendsto_const_nhds (x := (1 : ℝ)))).div_const 2
+  have hR : Tendsto (fun t ↦ eLpNorm (R t) 2 P) (𝓝[>] 0) (𝓝 0) := by
+    simpa only [R, one_div, div_eq_mul_inv, mul_assoc, mul_comm (2 : ℝ)⁻¹, one_mul] using
+      ((hg.const_mul (1 / 2 : ℝ)).tendsto_eLpNorm_abs_affine_remainder
+        ENNReal.ofNat_ne_top).mono_left (nhdsWithin_mono _ (s := Ioi 0) fun _ ht ↦ by
+          simpa using ne_of_gt ht)
   have h1 : Tendsto (fun t ↦ ‖c t‖ₑ * eLpNorm (R t) 2 P) (𝓝[>] 0) (𝓝 0) := by
     have hcn : Tendsto (fun t ↦ ‖c t‖ₑ) (𝓝[>] 0) (𝓝 1) := by simpa using hc.eNorm
-    simpa only [one_mul] using ENNReal.Tendsto.mul hcn (Or.inl one_ne_zero)
-      (hg.tendsto_eLpNorm_abs_affine_remainder ENNReal.ofNat_ne_top) (Or.inr ENNReal.one_ne_top)
+    simpa only [one_mul] using
+      ENNReal.Tendsto.mul hcn (Or.inl one_ne_zero) hR (Or.inr ENNReal.one_ne_top)
   have h2 : Tendsto (fun t ↦ ‖t⁻¹ * (c t - 1)‖ₑ * eLpNorm (fun _ : X ↦ (1 : ℝ)) 2 P)
       (𝓝[>] 0) (𝓝 0) := by
     simpa using ENNReal.Tendsto.mul_const (b := eLpNorm (fun _ : X ↦ (1 : ℝ)) 2 P) hq.eNorm
@@ -94,17 +99,9 @@ private theorem tendsto_eLpNorm_scoreRoot_remainder [IsFiniteMeasure P] (hg : Me
     simp only [R, Pi.add_apply, Pi.smul_apply, smul_eq_mul]
     ring
   rw [heq]
-  have ha := eLpNorm_add_le (μ := P) (p := 2)
-    (f := c t • R t) (g := (t⁻¹ * (c t - 1)) • (fun _ : X ↦ (1 : ℝ))) one_le_two
-  have hb := eLpNorm_add_le (μ := P) (p := 2)
-    (f := c t • R t + (t⁻¹ * (c t - 1)) • (fun _ : X ↦ (1 : ℝ)))
-    (g := ((c t - 1) / 2) • g) one_le_two
-  have hab : eLpNorm (c t • R t + (t⁻¹ * (c t - 1)) • (fun _ : X ↦ (1 : ℝ))) 2 P +
-      eLpNorm (((c t - 1) / 2) • g) 2 P ≤
-        (eLpNorm (c t • R t) 2 P +
-          eLpNorm ((t⁻¹ * (c t - 1)) • (fun _ : X ↦ (1 : ℝ))) 2 P) +
-            eLpNorm (((c t - 1) / 2) • g) 2 P := add_le_add ha le_rfl
-  simpa only [eLpNorm_const_smul] using hb.trans hab
+  simp only [← eLpNorm_const_smul]
+  exact (eLpNorm_add_le one_le_two).trans
+    (add_le_add (eLpNorm_add_le one_le_two) le_rfl)
 
 private theorem scoreNormalizer_sq_mul (P : Measure X) (g : X → ℝ) (t : ℝ) :
     scoreNormalizer P g t ^ 2 * (1 + t ^ 2 / 4 * ∫ x, g x ^ 2 ∂P) = 1 := by
@@ -173,7 +170,8 @@ theorem exists_hasPathScore_iff [IsProbabilityMeasure P] :
       MemLp g 2 P ∧ ∫ x, g x ∂P = 0 := by
   constructor
   · rintro ⟨Q, hQ, hprob, hscore⟩
-    let := hprob
+    -- The score identities use the probability instance at each point of the path.
+    have : ∀ t, IsProbabilityMeasure (Q t) := hprob
     exact ⟨hQ ▸ hscore.memLp, hQ ▸ hscore.integral_eq_zero⟩
   · rintro ⟨hg, hmean⟩
     exact ⟨scorePath P g, scorePath_zero P g, isProbabilityMeasure_scorePath hg hmean,
