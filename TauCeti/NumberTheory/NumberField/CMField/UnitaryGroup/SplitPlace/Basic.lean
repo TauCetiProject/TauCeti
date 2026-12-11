@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Star.Unitary.Basic
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Support
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.GeneralLinearGroup
 import Mathlib.Topology.Algebra.Group.Units
+import TauCeti.Data.Set.Image
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 
 /-!
@@ -435,5 +436,35 @@ theorem exists_mem_supportedOn_integralProj_eq {σ : Type*}
       hf_w i, hstar_proj fun j ↦ hconj j i, inv_one, mul_one]
 
 end integralAdelicUnitaryGroup
+
+namespace finiteAdelicUnitaryGroup
+
+variable {E : Type*} [Field E] [NumberField E] [IsCMField E]
+  {ι : Type*} [Fintype ι] [DecidableEq ι]
+
+/-- A group homomorphism `a : H →* G_f` with left inverse `r : G_f →* H` is a **local retraction
+at `S`** if `a` lands in `supportedOn E ι (S ∪ conjPlace ⁻¹' S)`, `r ∘ a = id`, and `r.ker`
+consists of the elements trivial on `S ∪ conjPlace ⁻¹' S`. -/
+structure IsLocalRetraction {H : Type*} [Group H]
+    (a : H →* finiteAdelicUnitaryGroup E ι) (r : finiteAdelicUnitaryGroup E ι →* H)
+    (S : Set (HeightOneSpectrum (𝓞 E))) : Prop where
+  /-- The section `a` lands in elements supported on `S ∪ conjPlace ⁻¹' S`. -/
+  map_mem_supportedOn : ∀ h : H, a h ∈ supportedOn E ι (S ∪ conjPlace ⁻¹' S)
+  /-- `r` is a left inverse to `a`. -/
+  leftInverse : ∀ h : H, r (a h) = h
+  /-- The kernel of `r` is the subgroup of elements supported off `S ∪ conjPlace ⁻¹' S`. -/
+  ker_eq : r.ker = supportedOn E ι (S ∪ conjPlace ⁻¹' S)ᶜ
+
+/-- At a split place `w`, the split-place embedding `ofSplitPlace E ι w hw` and projection
+`proj E ι w` form a local retraction at `{w}`. -/
+theorem isLocalRetraction_ofSplitPlace (w : HeightOneSpectrum (𝓞 E)) (hw : w.conjPlace ≠ w) :
+    IsLocalRetraction (ofSplitPlace E ι w hw) (proj E ι w) {w} := by
+  refine ⟨fun g ↦ ?_, leftInverse_proj_ofSplitPlace hw, ?_⟩
+  · rw [Function.Involutive.singleton_union_preimage conjPlace_conjPlace w]
+    exact ofSplitPlace_mem_supportedOn hw g
+  · rw [Function.Involutive.singleton_union_preimage conjPlace_conjPlace w]
+    exact ker_proj_eq_supportedOn_compl_pair w
+
+end finiteAdelicUnitaryGroup
 
 end TauCeti

@@ -70,4 +70,23 @@ theorem disjoint_union_preimage (hf : Involutive f) {s t : Set α}
   disjoint_union_right.2 ⟨disjoint_of_subset_left subset_union_left h,
     disjoint_left.2 fun x hx hfx ↦ disjoint_left.1 h (Or.inr (by rwa [mem_preimage, hf x])) hfx⟩
 
+/-- For an involution `f`, the union of `{a}` with its preimage under `f` is `{a, f a}`. -/
+theorem singleton_union_preimage (hf : Involutive f) (a : α) :
+    ({a} ∪ f ⁻¹' {a} : Set α) = {a, f a} := by
+  ext x
+  simp only [mem_union, mem_singleton_iff, mem_preimage, mem_insert_iff]
+  constructor
+  · rintro (rfl | hx)
+    · exact Or.inl rfl
+    · exact Or.inr (by rw [← hx, hf x])
+  · rintro (rfl | rfl)
+    · exact Or.inl rfl
+    · exact Or.inr (hf a)
+
+/-- For an involution `f`, if `a ∉ s ∪ f ⁻¹' s`, then `{a, f a} ⊆ (s ∪ f ⁻¹' s)ᶜ`. -/
+theorem pair_subset_compl_union_preimage (hf : Involutive f) {s : Set α} {a : α}
+    (ha : a ∉ s ∪ f ⁻¹' s) : ({a, f a} : Set α) ⊆ (s ∪ f ⁻¹' s)ᶜ :=
+  insert_subset_iff.mpr ⟨ha, singleton_subset_iff.mpr fun h ↦
+    ha (by rwa [← mem_preimage, hf.preimage_union_preimage s] at h)⟩
+
 end Function.Involutive

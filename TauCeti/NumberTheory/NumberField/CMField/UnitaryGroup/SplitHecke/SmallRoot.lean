@@ -66,10 +66,7 @@ theorem norm_splitHeckeOperator_apply_le (hv : v ∈ ρ.splitSphericalVectors w 
     (hρv : ∀ g, ‖ρ g v‖ ≤ ‖v‖) {j : ℕ} (hj : j ≤ n) :
     ‖ρ.splitHeckeOperator w hw j v‖ ≤
       gaussianBinomial (Nat.card (𝓞 E ⧸ w.asIdeal) : ℝ) n j * ‖v‖ := by
-  obtain ⟨ϖ, hϖ⟩ := IsDiscreteValuationRing.exists_irreducible (w.adicCompletionIntegers E)
-  set π : (w.adicCompletion E)ˣ := Units.mk0 (algebraMap _ _ ϖ)
-    ((map_ne_zero_iff _ (IsFractionRing.injective _ _)).2 hϖ.ne_zero)
-  have hπ : algebraMap _ (w.adicCompletion E) ϖ = π := (Units.val_mk0 _).symm
+  obtain ⟨ϖ, π, hϖ, hπ⟩ := exists_irreducible_algebraMap_eq_unit w
   -- `T_{w,j}` is a double coset operator whose double coset has `[n, j]_q` single cosets
   rw [mem_splitSphericalVectors_iff_mem_weightSpace] at hv
   rw [splitHeckeOperator_eq hw ρ hϖ hπ]

@@ -200,6 +200,15 @@ end HeckeRing.GLn
 
 namespace Representation
 
+/-- There exists an irreducible element `ϖ` of `𝒪_w` whose image in `E_w` is a unit `π`. -/
+theorem exists_irreducible_algebraMap_eq_unit {E : Type*} [Field E] [NumberField E]
+    (w : HeightOneSpectrum (𝓞 E)) :
+    ∃ (ϖ : w.adicCompletionIntegers E) (π : (w.adicCompletion E)ˣ),
+      Irreducible ϖ ∧ algebraMap _ (w.adicCompletion E) ϖ = π := by
+  obtain ⟨ϖ, hϖ⟩ := IsDiscreteValuationRing.exists_irreducible (w.adicCompletionIntegers E)
+  exact ⟨ϖ, Units.mk0 (algebraMap _ _ ϖ)
+    ((map_ne_zero_iff _ (IsFractionRing.injective _ _)).2 hϖ.ne_zero), hϖ, rfl⟩
+
 variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {ι : Type*} [Fintype ι]
   [DecidableEq ι] {w : HeightOneSpectrum (𝓞 E)} (hw : w.conjPlace ≠ w)
   {A W : Type*} [CommSemiring A] [AddCommMonoid W] [Module A W]
