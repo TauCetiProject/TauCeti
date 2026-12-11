@@ -44,6 +44,13 @@ definition of divided differences; by Mathlib's `Lagrange.coeff_eq_sum` the Newt
 
 ## References
 
+* Prior formalization: [lean-POLY](https://github.com/bjbraams/lean-POLY) by B. J. Braams,
+  commit `ee86ee8`, `POLY/Interpolation/Newton.lean`, which proves counterparts of these results
+  (`coeff_interpolate_Ico`, `interpolate_sub_nodal_eq` and
+  `interpolate_eq_sum_dividedDifference_mul_nodal`, the last two for nodes starting at index `0`)
+  for a recursively defined divided difference. This file instead writes the Newton coefficients
+  as coefficients of Mathlib's interpolant, and derives the recurrence and the adding-a-node
+  identity from Mathlib's Neville–Aitken recurrence and the uniqueness of the interpolant.
 * M. Mignotte and D. Stefănescu, *Polynomials: An Algorithmic Approach*, Springer (1999), §1.7.3,
   formula (36) and the remark after it, p. 51.
 * J. von zur Gathen and J. Gerhard, *Modern Computer Algebra*, 3rd ed., Cambridge University
@@ -115,11 +122,6 @@ end Finset
 
 section Ico
 
-/-- Removing the last of the consecutive indices `i, …, i + k + 1`. -/
-private theorem Ico_erase_add_succ (i k : ℕ) :
-    (Ico i (i + k + 2)).erase (i + k + 1) = Ico i (i + k + 1) := by
-  ext; simp only [mem_erase, mem_Ico]; omega
-
 /-- The recurrence of the Newton coefficients: on distinct nodes `a i, …, a (i + k + 1)`, the
 coefficient of `X ^ (k + 1)` of the interpolant is the coefficient of `X ^ k` of the interpolant
 on `a (i + 1), …, a (i + k + 1)` minus that of the interpolant on `a i, …, a (i + k)`, divided by
@@ -131,7 +133,9 @@ theorem coeff_interpolate_Ico_succ (a b : ℕ → F) (i k : ℕ)
         (interpolate (Ico i (i + k + 1)) a b).coeff k) / (a (i + k + 1) - a i) := by
   have h := coeff_interpolate_card_sub_one_eq_sub_div b ha (i := i + k + 1) (j := i)
     (mem_Ico.2 ⟨by omega, by omega⟩) (mem_Ico.2 ⟨le_rfl, by omega⟩) (by omega)
-  rwa [← Nat.Ico_succ_left_eq_erase_Ico, Ico_erase_add_succ, Nat.card_Ico,
+  rwa [← Nat.Ico_succ_left_eq_erase_Ico, show (Ico i (i + k + 2)).erase (i + k + 1) =
+      Ico i (i + k + 1) by rw [Nat.Ico_succ_right_eq_insert_Ico (by omega),
+        erase_insert right_notMem_Ico], Nat.card_Ico,
     show i + k + 2 - i - 1 = k + 1 by omega, show i + k + 2 - i - 2 = k by omega] at h
 
 /-- Adding a node: on distinct nodes `a i, …, a (i + n + 1)`, the interpolant on all of them minus
@@ -144,7 +148,9 @@ theorem interpolate_Ico_sub_C_coeff_mul_nodal (a b : ℕ → F) (i n : ℕ)
       interpolate (Ico i (i + n + 1)) a b := by
   have h := interpolate_sub_C_coeff_mul_nodal_erase b ha (j := i + n + 1)
     (mem_Ico.2 ⟨by omega, by omega⟩)
-  rwa [Ico_erase_add_succ, Nat.card_Ico, show i + n + 2 - i - 1 = n + 1 by omega] at h
+  rwa [show (Ico i (i + n + 2)).erase (i + n + 1) = Ico i (i + n + 1) by
+      rw [Nat.Ico_succ_right_eq_insert_Ico (by omega), erase_insert right_notMem_Ico],
+    Nat.card_Ico, show i + n + 2 - i - 1 = n + 1 by omega] at h
 
 /-- Newton's interpolation formula: on distinct nodes `a i, …, a (i + n)`, the interpolant is
 `∑_{k ≤ n} c k * (X - a i) ⋯ (X - a (i + k - 1))`, where `c k` is the coefficient of `X ^ k` of
