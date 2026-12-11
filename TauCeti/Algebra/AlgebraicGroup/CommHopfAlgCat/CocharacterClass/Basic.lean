@@ -46,7 +46,7 @@ theorem ofHom_eq_mk (μ : G ⟶ CommHopfAlgCat.of R (LaurentPolynomial R)) :
 
 /-- To prove a property for every class, it suffices to prove it for each representative. -/
 @[elab_as_elim]
-theorem inductionOn {motive : CocharacterClass G → Prop} (X : CocharacterClass G)
+theorem induction_on {motive : CocharacterClass G → Prop} (X : CocharacterClass G)
     (h : ∀ μ, motive (ofHom μ)) : motive X :=
   Quotient.inductionOn X h
 

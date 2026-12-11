@@ -85,14 +85,14 @@ noncomputable instance instMulActionScalarAut : MulAction (K ≃ₐ[k] K)
     obtain ⟨g, hg⟩ := ofHom_eq_ofHom_iff.mp hμν
     rw [← hg, CommHopfAlgCat.smul_hom_def, scalarConjCocharacter_innerConjugation,
       ofHom_innerConjugation])
-  one_smul X := CocharacterClass.inductionOn X fun μ ↦ by
+  one_smul X := CocharacterClass.induction_on X fun μ ↦ by
     nth_rw 1 [ofHom_eq_mk μ]
     -- The action on a representative is the defining quotient lift.
     change ofHom (scalarConjCocharacter 1 μ) = ofHom μ
     apply congrArg ofHom
     apply CommHopfAlgCat.hom_ext
     simp [scalarConjCocharacter]
-  mul_smul σ τ X := CocharacterClass.inductionOn X fun μ ↦ by
+  mul_smul σ τ X := CocharacterClass.induction_on X fun μ ↦ by
     rw [ofHom_eq_mk μ]
     -- Expose the representative of the inner quotient lift to compute the outer one.
     change ofHom (scalarConjCocharacter (σ * τ) μ) =
@@ -116,7 +116,7 @@ transport by scalar automorphisms. -/
 theorem map_baseChangeMap_smul (σ : K ≃ₐ[k] K) (f : G ⟶ H)
     (X : CocharacterClass (baseChange (K := K) H)) :
     map (baseChangeMap (K := K) f) (σ • X) = σ • map (baseChangeMap (K := K) f) X := by
-  refine CocharacterClass.inductionOn X fun μ ↦ ?_
+  refine CocharacterClass.induction_on X fun μ ↦ ?_
   simp only [smul_ofHom, map_ofHom]
   congr 1
   apply CommHopfAlgCat.hom_ext
@@ -154,7 +154,7 @@ theorem isOpen_stabilizer [Algebra.IsIntegral k K] [Algebra.FiniteType k H]
     (X : CocharacterClass (baseChange (K := K) H)) :
     IsOpen (MulAction.stabilizer Gal X : Set Gal) := by
   classical
-  refine CocharacterClass.inductionOn X fun μ ↦ ?_
+  refine CocharacterClass.induction_on X fun μ ↦ ?_
   obtain ⟨s, hs⟩ := Algebra.FiniteType.out (R := k) (A := H)
   let e := AddMonoidAlgebra.scalarTensorBialgEquiv k K (G := ℤ)
   choose n a b hab using fun h : s ↦
