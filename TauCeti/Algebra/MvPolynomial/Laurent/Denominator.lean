@@ -51,40 +51,13 @@ private theorem coeff_support_nonempty_iff {p : LaurentRing R K} :
     p.coeff.support.Nonempty ↔ p ≠ 0 := by
   rw [Finsupp.support_nonempty_iff, ne_eq, coeff_eq_zero]
 
-private theorem finite_support_neg_inf' {p : LaurentRing R K} (hp : p ≠ 0) :
-    (Function.support fun i ↦
-      -p.coeff.support.inf' (coeff_support_nonempty_iff.mpr hp) fun a ↦ a i).Finite := by
-  classical
-  have hsub : (Function.support fun i ↦
-      -p.coeff.support.inf' (coeff_support_nonempty_iff.mpr hp) fun a ↦ a i) ⊆
-      ↑(p.coeff.support.biUnion Finsupp.support) := by
-    intro i hi
-    rw [Function.mem_support, ne_eq, neg_eq_zero] at hi
-    by_contra hnot
-    apply hi
-    refine le_antisymm ?_ ?_
-    · obtain ⟨a₀, ha₀⟩ := coeff_support_nonempty_iff.mpr hp
-      have ha₀i : a₀ i = 0 := by
-        by_contra hne
-        exact hnot (Finset.mem_coe.mpr (Finset.mem_biUnion.mpr ⟨a₀, ha₀,
-          Finsupp.mem_support_iff.mpr hne⟩))
-      exact (Finset.inf'_le (fun a ↦ a i) ha₀).trans_eq ha₀i
-    · refine Finset.le_inf' _ _ fun a ha ↦ ?_
-      have hai : a i = 0 := by
-        by_contra hne
-        exact hnot (Finset.mem_coe.mpr (Finset.mem_biUnion.mpr ⟨a, ha,
-          Finsupp.mem_support_iff.mpr hne⟩))
-      exact hai.ge
-  exact (Finset.finite_toSet _).subset hsub
-
 /-- The denominator vector `d : K →₀ ℤ` of a Laurent polynomial `p`, defined as `0` for `p = 0`
-and `d i = -min_{a ∈ supp p} a i` for `p ≠ 0`. -/
+and as the negated coordinatewise infimum `-inf_{a ∈ supp p} a` for `p ≠ 0`, so that
+`d i = -min_{a ∈ supp p} a i`. -/
 def denominatorVector (p : LaurentRing R K) : K →₀ ℤ :=
   open scoped Classical in
   if hp : p = 0 then 0
-  else Finsupp.ofSupportFinite
-    (fun i ↦ -p.coeff.support.inf' (coeff_support_nonempty_iff.mpr hp) fun a ↦ a i)
-    (finite_support_neg_inf' hp)
+  else -p.coeff.support.inf' (coeff_support_nonempty_iff.mpr hp) id
 
 @[simp]
 theorem denominatorVector_zero : denominatorVector (0 : LaurentRing R K) = 0 := by
@@ -98,7 +71,9 @@ theorem denominatorVector_apply {p : LaurentRing R K} (hp : p ≠ 0) (i : K) :
       -p.coeff.support.inf' (Finsupp.support_nonempty_iff.mpr (mt coeff_eq_zero.mp hp))
         fun a ↦ a i := by
   classical
-  simp [denominatorVector, hp]
+  rw [denominatorVector, dite_eq_right hp, Finsupp.neg_apply,
+    Finset.apply_inf'_eq_inf'_comp _ (fun v : K →₀ ℤ ↦ v i) fun _ _ ↦ Finsupp.inf_apply _ _ _]
+  rfl
 
 /-- Every exponent vector in the support of `p` is bounded below coordinatewise by
 `-denominatorVector p`. -/
@@ -134,6 +109,33 @@ theorem denominatorVector_X [Nontrivial R] (i : K) :
 theorem denominatorVector_one [Nontrivial R] :
     denominatorVector (1 : LaurentRing R K) = 0 := by
   rw [one_def, denominatorVector_single one_ne_zero, neg_zero]
+
+/-- The denominator vector of a sum of two monomials with distinct exponents and nonzero
+coefficients is the negated coordinatewise minimum of the two exponents. -/
+theorem denominatorVector_single_add_single_apply {e₀ e₁ : K →₀ ℤ} {r₀ r₁ : R}
+    (he : e₀ ≠ e₁) (hr₀ : r₀ ≠ 0) (hr₁ : r₁ ≠ 0) (i : K) :
+    denominatorVector (single e₀ r₀ + single e₁ r₁) i = -min (e₀ i) (e₁ i) := by
+  classical
+  let p : LaurentRing R K := single e₀ r₀ + single e₁ r₁
+  have hsupp : p.coeff.support = {e₀, e₁} := by
+    ext m
+    simp only [p, Finsupp.mem_support_iff, coeff_add, coeff_single, Finset.mem_insert,
+      Finset.mem_singleton]
+    exact ⟨fun hm ↦ by_contra fun hne_m ↦ by
+      simp only [not_or] at hne_m
+      exact hm (by simp [hne_m.1, hne_m.2]),
+      by rintro (rfl | rfl) <;> simp [he, Ne.symm he, hr₀, hr₁]⟩
+  have hp0 : p ≠ 0 := by
+    intro hp
+    have h0 : e₀ ∈ p.coeff.support := hsupp ▸ Finset.mem_insert_self e₀ {e₁}
+    simp [hp] at h0
+  rw [denominatorVector_apply hp0]
+  congr 1
+  refine le_antisymm
+    (le_min (Finset.inf'_le _ (by simp [hsupp])) (Finset.inf'_le _ (by simp [hsupp])))
+    (Finset.le_inf' _ _ fun a ha ↦ by
+      rw [hsupp, Finset.mem_insert, Finset.mem_singleton] at ha
+      rcases ha with rfl | rfl <;> simp)
 
 /-- Multiplying a nonzero Laurent polynomial by a monic monomial shifts its denominator vector
 by the negative of the exponent. -/
@@ -316,14 +318,6 @@ theorem eq_denominatorVector_and_reducedNumerator_of_eq_toLaurent_mul_single
     exact (sub_eq_zero.mp hdv).symm
   refine ⟨hd, MvPolynomial.toLaurent_injective ?_⟩
   rw [toLaurent_reducedNumerator, ← hd, hmul]
-
-/-- Clearing denominators in powers: if `p = toLaurent N * single (-d) 1`, then multiplying
-`p ^ m` by the monomial `single ((m : ℤ) • d) 1` recovers the polynomial `N ^ m`. -/
-theorem pow_mul_single_eq_toLaurent_pow {p : LaurentRing R K} {N : MvPolynomial K R}
-    {d : K →₀ ℤ} (hp : p = MvPolynomial.toLaurent N * single (-d) (1 : R)) (m : ℕ) :
-    p ^ m * single ((m : ℤ) • d) (1 : R) = MvPolynomial.toLaurent (N ^ m) := by
-  rw [hp, mul_pow, mul_assoc, single_pow, one_pow, single_mul_single, mul_one, smul_neg,
-    ← natCast_zsmul, neg_add_cancel, ← one_def, mul_one, map_pow]
 
 end CommSemiring
 

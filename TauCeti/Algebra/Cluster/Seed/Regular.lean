@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Cluster.Seed.ChartAlgebra
 public import TauCeti.Algebra.Cluster.Seed.Exchange
 public import TauCeti.Algebra.Cluster.Seed.Laurent.Chart
 public import TauCeti.Algebra.Cluster.Seed.Word
@@ -17,8 +16,7 @@ import TauCeti.Algebra.MvPolynomial.Laurent.Regular
 /-!
 # Generating classical seeds and regular mutation
 
-At unit parameter one, a seed chart in an ambient semiring is a Laurent chart, identifying the
-Laurent ring with the full-inversion chart algebra (`TauCeti.Seed.laurentChartEquiv`). A
+At unit parameter one, a seed chart in an ambient semiring is a Laurent chart. A
 generating chart extends to an identification of the ambient semiring with the total quotient
 of the Laurent ring. Such charts can mutate exactly when their formal numerator is regular.
 The Laurent exchange involution identifies the new chart with the old total quotient.
@@ -37,50 +35,6 @@ variable {𝕂 R I K B : Type*} [CommMonoidWithZero 𝕂] [CommSemiring R] [Fint
   {c : CoefficientSystem 𝕂 R} {row : K ↪ I}
 
 local notation "T" => TotalQuotient (LaurentRing R I)
-
-/-- The range of `s.laurentChart` is the full-inversion chart algebra. -/
-theorem laurentChart_range (s : Seed c row 1 B) :
-    s.laurentChart.range = s.chartAlgebra Set.univ := by
-  rw [chartAlgebra_univ_eq_range, laurentChart_eq_untwistedEquiv, BasedChart.untwistedEquiv_apply]
-  ext b
-  simp only [AlgHom.mem_range, AlgHom.comp_apply, AlgEquiv.toAlgHom_apply]
-  constructor
-  · rintro ⟨p, rfl⟩
-    exact ⟨_, rfl⟩
-  · rintro ⟨q, rfl⟩
-    refine ⟨QuantumTorus.untwistedEquiv (1 : Rˣ) s.form (fun _ _ ↦ one_zpow _) q, ?_⟩
-    simp only [AlgEquiv.symm_apply_apply]
-
-/-- The `R`-algebra isomorphism between the Laurent ring and the full-inversion chart algebra of
-a seed at unit parameter one. -/
-noncomputable def laurentChartEquiv (s : Seed c row 1 B) :
-    LaurentRing R I ≃ₐ[R] s.chartAlgebra Set.univ :=
-  (AlgEquiv.ofInjective s.laurentChart s.laurentChart_injective).trans
-    (Subalgebra.equivOfEq _ _ s.laurentChart_range)
-
-@[simp]
-theorem coe_laurentChartEquiv_apply (s : Seed c row 1 B) (p : LaurentRing R I) :
-    (s.laurentChartEquiv p : B) = s.laurentChart p :=
-  (rfl)
-
-@[simp]
-theorem laurentChart_laurentChartEquiv_symm (s : Seed c row 1 B)
-    (x : s.chartAlgebra Set.univ) :
-    s.laurentChart (s.laurentChartEquiv.symm x) = (x : B) := by
-  simpa only [← coe_laurentChartEquiv_apply] using
-    congrArg Subtype.val (s.laurentChartEquiv.apply_symm_apply x)
-
-/-- Unique characterization of `laurentChartEquiv.symm`: `p` is the preimage of `x` iff
-`s.laurentChart p = x`. -/
-theorem laurentChartEquiv_symm_eq_iff (s : Seed c row 1 B) {x : s.chartAlgebra Set.univ}
-    {p : LaurentRing R I} :
-    s.laurentChartEquiv.symm x = p ↔ s.laurentChart p = (x : B) := by
-  constructor
-  · rintro rfl
-    exact s.laurentChart_laurentChartEquiv_symm x
-  · intro hp
-    apply s.laurentChart_injective
-    rw [s.laurentChart_laurentChartEquiv_symm, hp]
 
 /-- A seed chart generates its ambient semiring when it identifies that semiring with the
 total quotient of the Laurent ring via the chart embedding. -/

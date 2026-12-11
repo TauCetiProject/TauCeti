@@ -22,8 +22,11 @@ import TauCeti.Logic.Equiv.Sum
 
 For a degree-one cluster seed over a commutative ring in a field, if some reachable exchange
 matrix has an off-diagonal entry product `|b_{ij} b_{ji}| ≥ 4`, alternating mutations in the
-directions `i` and `j` produce an infinite sequence of cluster variables with strictly increasing
-denominator vectors and unit constant terms in the reduced numerators. Consequently, every
+directions `i` and `j` produce a sequence of cluster variables whose denominator vectors, after
+regrouping the remaining variables into the coefficient ring, are given exactly by the recurrence
+`rankTwoDenom`, and whose reduced numerators have unit constant terms. The denominator vectors
+themselves need not increase, but along the odd-indexed terms the second denominator coordinate
+is strictly increasing, so these cluster variables are pairwise distinct. Consequently, every
 admissible degree-one seed with finitely many cluster variables — in particular every binary seed
 over `ℤ` and every normalized binomial seed over `ℤ[P]` — has a 2-finite exchange matrix across
 its entire mutation class.
@@ -199,7 +202,7 @@ private theorem mapRange_rankTwoNatVec {b c : ℕ} (hb : 1 ≤ b) (hc : 1 ≤ c)
   ext i
   fin_cases i <;> simp [rankTwoNatVec, rankTwoVec] <;> omega
 
-private theorem rankTwoNatVec_ne_zero {b c : ℕ} (_hb : 1 ≤ b) (hc : 1 ≤ c) (hbc : 4 ≤ b * c)
+private theorem rankTwoNatVec_ne_zero {b c : ℕ} (hc : 1 ≤ c) (hbc : 4 ≤ b * c)
     (n : ℕ) : rankTwoNatVec b c n ≠ 0 := by
   have h1 := rankTwoDenom_first_pos (b := (b : ℤ)) (c := (c : ℤ)) (by omega)
     (by exact_mod_cast hbc) n
@@ -208,11 +211,6 @@ private theorem rankTwoNatVec_ne_zero {b c : ℕ} (_hb : 1 ≤ b) (hc : 1 ≤ c)
   simp only [rankTwoNatVec, Finsupp.add_apply, Finsupp.single_eq_same,
     Finsupp.single_eq_of_ne (by decide : (0 : Fin 2) ≠ 1), add_zero, Finsupp.zero_apply] at h0
   omega
-
-omit [NoZeroDivisors D] [Nontrivial D] in
-private theorem toLaurent_smul_eq (u : D) (p : MvPolynomial (Fin 2) D) :
-    u • MvPolynomial.toLaurent p = MvPolynomial.toLaurent (u • p) :=
-  (map_smul MvPolynomial.toLaurent u p).symm
 
 omit [NoZeroDivisors D] in
 private theorem rankTwo_base_zero {b c : ℕ} (hb : 1 ≤ b) {X : ℕ → LaurentRing D (Fin 2)}
@@ -232,7 +230,7 @@ private theorem rankTwo_base_zero {b c : ℕ} (hb : 1 ≤ b) {X : ℕ → Lauren
     have hmul := congrArg (· * single (-Finsupp.single (0 : Fin 2) 1) (1 : D)) huv
     rw [mul_right_comm, hX0, LaurentRing.X_def, single_mul_single, add_neg_cancel, mul_one,
       ← one_def, one_mul, hX1, ← MvPolynomial.toLaurent_X, ← map_pow,
-      ← map_one MvPolynomial.toLaurent, toLaurent_smul_eq, toLaurent_smul_eq, ← map_add] at hmul
+      ← map_one MvPolynomial.toLaurent, ← map_smul, ← map_smul, ← map_add] at hmul
     simpa only [rankTwoVec_zero] using hmul
   obtain ⟨hd, hN⟩ :=
     LaurentRing.eq_denominatorVector_and_reducedNumerator_of_eq_toLaurent_mul_single hN0 hNX hX2
@@ -258,7 +256,7 @@ private theorem rankTwo_base_one {b c : ℕ} (hb : 1 ≤ b) (hc : 1 ≤ c) (hbc 
   let e : Fin 2 →₀ ℕ := c • rankTwoNatVec b c 0
   have he_ne : e ≠ 0 := by
     intro h0
-    exact rankTwoNatVec_ne_zero hb hc hbc 0 ((smul_eq_zero.mp h0).resolve_left (by omega))
+    exact rankTwoNatVec_ne_zero hc hbc 0 ((smul_eq_zero.mp h0).resolve_left (by omega))
   have he_cast : e.mapRange Nat.cast Nat.cast_zero = (c : ℤ) • rankTwoVec b c 0 := by
     rw [← mapRange_rankTwoNatVec hb hc hbc 0]
     ext i
@@ -278,7 +276,7 @@ private theorem rankTwo_base_one {b c : ℕ} (hb : 1 ≤ b) (hc : 1 ≤ c) (hbc 
         rankTwoVec_one, rankTwoVec_zero, add_comm]
     rw [hlhs, add_mul, smul_mul_assoc, LaurentRing.pow_mul_single_eq_toLaurent_pow hX2_fac,
       smul_mul_assoc, one_mul,
-      ← he_cast, ← MvPolynomial.toLaurent_monomial, toLaurent_smul_eq, toLaurent_smul_eq, ← map_add]
+      ← he_cast, ← MvPolynomial.toLaurent_monomial, ← map_smul, ← map_smul, ← map_add]
       at hmul
     have hmul' := congrArg (· * single (-rankTwoVec b c 1) (1 : D)) hmul
     simpa only [mul_assoc, single_mul_single, add_neg_cancel, mul_one, ← one_def] using hmul'
@@ -313,7 +311,7 @@ private theorem rankTwo_step_rhs {b c : ℕ} (hb : 1 ≤ b) (hc : 1 ≤ c) (hbc 
   have he_ne : e ≠ 0 := by
     have hm_pos : 1 ≤ m := by by_cases h : Even n <;> simp [m, h, hb, hc]
     exact fun h0 ↦
-      rankTwoNatVec_ne_zero hb hc hbc (n + 1) ((smul_eq_zero.mp h0).resolve_left (by omega))
+      rankTwoNatVec_ne_zero hc hbc (n + 1) ((smul_eq_zero.mp h0).resolve_left (by omega))
   have he_cast : e.mapRange Nat.cast Nat.cast_zero = (m : ℤ) • rankTwoVec b c (n + 1) := by
     rw [← mapRange_rankTwoNatVec hb hc hbc (n + 1)]
     ext i; simp [e]
@@ -337,7 +335,7 @@ private theorem rankTwo_step_rhs {b c : ℕ} (hb : 1 ≤ b) (hc : 1 ≤ c) (hbc 
       single_mul_single, mul_one, hdsum]
   rw [hlhs, add_mul, smul_mul_assoc, LaurentRing.pow_mul_single_eq_toLaurent_pow hfac1,
     smul_mul_assoc, one_mul,
-    ← he_cast, ← MvPolynomial.toLaurent_monomial, toLaurent_smul_eq, toLaurent_smul_eq, ← map_add]
+    ← he_cast, ← MvPolynomial.toLaurent_monomial, ← map_smul, ← map_smul, ← map_add]
     at hmul
   exact hmul
 

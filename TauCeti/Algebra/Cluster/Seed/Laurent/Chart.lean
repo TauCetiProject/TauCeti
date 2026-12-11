@@ -5,13 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Cluster.Seed.Basic
+public import TauCeti.Algebra.Cluster.Seed.ChartAlgebra
 
 /-!
 # Laurent evaluation of classical seed charts
 
 At parameter one the based chart of a seed evaluates ordinary Laurent polynomials
-injectively in the ambient semiring. Clearing the old coordinate in an exchange evaluates
+injectively in the ambient semiring, identifying the Laurent ring with the full-inversion chart
+algebra (`TauCeti.Seed.laurentChartEquiv`). Clearing the old coordinate in an exchange evaluates
 the formal exchange numerator in this chart.
 -/
 
@@ -62,6 +63,50 @@ theorem laurentChart_inv_unitX (s : Seed c row 1 B) (i : I) :
 /-- The Laurent chart of a seed is injective. -/
 theorem laurentChart_injective (s : Seed c row 1 B) : Function.Injective s.laurentChart :=
   (BasedChart.untwistedEquiv (fun _ _ ↦ one_zpow _) s.chart).property
+
+/-- The range of `s.laurentChart` is the full-inversion chart algebra. -/
+theorem laurentChart_range (s : Seed c row 1 B) :
+    s.laurentChart.range = s.chartAlgebra Set.univ := by
+  rw [chartAlgebra_univ_eq_range, laurentChart_eq_untwistedEquiv, BasedChart.untwistedEquiv_apply]
+  ext b
+  simp only [AlgHom.mem_range, AlgHom.comp_apply, AlgEquiv.toAlgHom_apply]
+  constructor
+  · rintro ⟨p, rfl⟩
+    exact ⟨_, rfl⟩
+  · rintro ⟨q, rfl⟩
+    refine ⟨QuantumTorus.untwistedEquiv (1 : Rˣ) s.form (fun _ _ ↦ one_zpow _) q, ?_⟩
+    simp only [AlgEquiv.symm_apply_apply]
+
+/-- The `R`-algebra isomorphism between the Laurent ring and the full-inversion chart algebra of
+a seed at unit parameter one. -/
+noncomputable def laurentChartEquiv (s : Seed c row 1 B) :
+    LaurentRing R I ≃ₐ[R] s.chartAlgebra Set.univ :=
+  (AlgEquiv.ofInjective s.laurentChart s.laurentChart_injective).trans
+    (Subalgebra.equivOfEq _ _ s.laurentChart_range)
+
+@[simp]
+theorem coe_laurentChartEquiv_apply (s : Seed c row 1 B) (p : LaurentRing R I) :
+    (s.laurentChartEquiv p : B) = s.laurentChart p :=
+  (rfl)
+
+@[simp]
+theorem laurentChart_laurentChartEquiv_symm (s : Seed c row 1 B)
+    (x : s.chartAlgebra Set.univ) :
+    s.laurentChart (s.laurentChartEquiv.symm x) = (x : B) := by
+  simpa only [← coe_laurentChartEquiv_apply] using
+    congrArg Subtype.val (s.laurentChartEquiv.apply_symm_apply x)
+
+/-- Unique characterization of `laurentChartEquiv.symm`: `p` is the preimage of `x` iff
+`s.laurentChart p = x`. -/
+theorem laurentChartEquiv_symm_eq_iff (s : Seed c row 1 B) {x : s.chartAlgebra Set.univ}
+    {p : LaurentRing R I} :
+    s.laurentChartEquiv.symm x = p ↔ s.laurentChart p = (x : B) := by
+  constructor
+  · rintro rfl
+    exact s.laurentChart_laurentChartEquiv_symm x
+  · intro hp
+    apply s.laurentChart_injective
+    rw [s.laurentChart_laurentChartEquiv_symm, hp]
 
 /-- The classical exchange element evaluates the formal numerator times the inverse variable. -/
 theorem exchangeElement_eq_laurentChart (s : Seed c row 1 B) (k : K) :

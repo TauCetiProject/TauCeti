@@ -97,37 +97,8 @@ private theorem isUnit_ne_zero_of_add_single_ne_zero {r₀ r₁ : R} {e₀ e₁ 
     (hu : IsUnit r₀) (hp : single e₀ r₀ + single e₁ r₁ ≠ 0) : r₀ ≠ 0 := by
   intro h0
   apply hp
-  rw [h0] at hu
-  obtain ⟨y, hy⟩ := hu.exists_right_inv
-  have h01 : (0 : R) = 1 := (zero_mul y).symm.trans hy
-  have hzero (x : R) : x = 0 := (mul_one x).symm.trans (by rw [← h01, mul_zero])
-  rw [hzero r₀, hzero r₁, single_zero, single_zero, add_zero]
-
-omit [Fintype I] [DecidableEq I] in
-private theorem denominatorVector_two_single_apply {e₀ e₁ : I →₀ ℤ} {r₀ r₁ : R}
-    (he : e₀ ≠ e₁) (hr₀ : r₀ ≠ 0) (hr₁ : r₁ ≠ 0) (i : I) :
-    LaurentRing.denominatorVector (single e₀ r₀ + single e₁ r₁) i = -min (e₀ i) (e₁ i) := by
-  classical
-  let p : LaurentRing R I := single e₀ r₀ + single e₁ r₁
-  have hsupp : p.coeff.support = {e₀, e₁} := by
-    ext m
-    simp only [p, Finsupp.mem_support_iff, coeff_add, coeff_single, Finset.mem_insert,
-      Finset.mem_singleton]
-    exact ⟨fun hm ↦ by_contra fun hne_m ↦ by
-      simp only [not_or] at hne_m
-      exact hm (by simp [hne_m.1, hne_m.2]),
-      by rintro (rfl | rfl) <;> simp [he, Ne.symm he, hr₀, hr₁]⟩
-  have hp0 : p ≠ 0 := by
-    intro hp
-    have h0 : e₀ ∈ p.coeff.support := hsupp ▸ Finset.mem_insert_self e₀ {e₁}
-    simp [hp] at h0
-  rw [LaurentRing.denominatorVector_apply hp0]
-  congr 1
-  refine le_antisymm
-    (le_min (Finset.inf'_le _ (by simp [hsupp])) (Finset.inf'_le _ (by simp [hsupp])))
-    (Finset.le_inf' _ _ fun a ha ↦ by
-      rw [hsupp, Finset.mem_insert, Finset.mem_singleton] at ha
-      rcases ha with rfl | rfl <;> simp)
+  have : Subsingleton R := subsingleton_of_zero_eq_one (isUnit_zero_iff.mp (h0 ▸ hu))
+  exact Subsingleton.elim _ _
 
 /-- For a degree-one exchange polynomial with nonzero exchange element, the denominator vector
 of the exchange element in the mutable coordinates is the standard basis vector at `k`. -/
@@ -164,7 +135,7 @@ theorem denominatorVector_exchangeElement_apply_row [DecidableEq K] (s : Seed c 
         simpa [ExchangeData.dividedColumnVector_apply] using
           congrArg (fun v : I →₀ ℤ ↦ v (row j)) hdiv
       simp [e0, ExchangeData.exchangeExponent_apply_of_ne _ k 0 (row.injective.ne hjk), hcol, hjk]
-  · rw [denominatorVector_two_single_apply he hh0 hh1]
+  · rw [LaurentRing.denominatorVector_single_add_single_apply he hh0 hh1]
     by_cases hjk : j = k
     · subst hjk; simp [e0, e1]
     · have hjne : row j ≠ row k := row.injective.ne hjk
