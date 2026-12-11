@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Cluster.Seed.ChartAlgebra
 public import TauCeti.Algebra.Cluster.Seed.Exchange
 public import TauCeti.Algebra.Cluster.Seed.Word
+public import TauCeti.LinearAlgebra.Finsupp.LSum
 
 /-!
 # Relabelling realized cluster seeds
@@ -92,8 +93,7 @@ include hr in
 original entry at the original row. -/
 theorem domLCongr_apply_row (a : I →₀ ℤ) (k : K) :
     Finsupp.domLCongr (R := ℤ) eI a (row' (eK k)) = a (row k) := by
-  rw [← hr, Finsupp.domLCongr_apply, Finsupp.domCongr_apply, Finsupp.equivMapDomain_apply,
-    Equiv.symm_apply_apply]
+  rw [← hr, Finsupp.domLCongr_apply_apply]
 
 /-- Relabelling an exponent vector pulls back the frozen inverse set of `chartExponents` along
 `frozenEquiv`. -/
@@ -101,17 +101,14 @@ theorem domLCongr_mem_chartExponents_iff (S' : Set {i : I' // i ∉ Set.range ro
     {a : I →₀ ℤ} :
     Finsupp.domLCongr (R := ℤ) eI a ∈ chartExponents row' S' ↔
       a ∈ chartExponents row (frozenEquiv eI eK hr ⁻¹' S') := by
-  have happ (i : I) : Finsupp.domLCongr (R := ℤ) eI a (eI i) = a i := by
-    rw [Finsupp.domLCongr_apply, Finsupp.domCongr_apply, Finsupp.equivMapDomain_apply,
-      Equiv.symm_apply_apply]
   rw [mem_chartExponents, mem_chartExponents]
   constructor
   · intro h i hi hS
-    rw [← happ]
+    rw [← Finsupp.domLCongr_apply_apply (R := ℤ) eI a i]
     exact h (eI i) (frozenEquiv eI eK hr ⟨i, hi⟩).property hS
   · intro h i' hi' hS'
     obtain ⟨i, rfl⟩ := eI.surjective i'
-    rw [happ]
+    rw [Finsupp.domLCongr_apply_apply]
     exact h i ((apply_mem_range_row_iff eI eK hr i).not.mp hi') hS'
 
 variable {𝕂 R B : Type*} [CommMonoidWithZero 𝕂] [CommSemiring R] [Semiring B] [Algebra R B]
