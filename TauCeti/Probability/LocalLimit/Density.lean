@@ -321,6 +321,16 @@ private theorem integral_norm_pow_le {χ : ℝ → ℂ} {δ M η : ℝ} {ν n : 
     _ ≤ _ := add_le_add_left (integral_norm_pow_le_sqrt_add hχ.measurable hM hδ hη hsmall
         (fun v h₁ _ ↦ hfar v h₁) hn) _
 
+/-- The Gaussian part of the bound with an infinite second moment: for `M = 2 / (π ε²)`,
+`(2π)⁻¹ √n √(2π / (n M)) = ε / 2`. -/
+private theorem inv_two_pi_mul_sqrt_mul_sqrt_eq {ε : ℝ} (hε : 0 < ε) {n : ℕ} (hn : n ≠ 0) :
+    (2 * π)⁻¹ * (√(n : ℝ) * √(2 * π / (n * (2 / (π * ε ^ 2))))) = ε / 2 := by
+  have hn' : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.2 hn
+  rw [← Real.sqrt_mul (Nat.cast_nonneg _),
+    show (n : ℝ) * (2 * π / (n * (2 / (π * ε ^ 2)))) = (π * ε) ^ 2 by field_simp,
+    Real.sqrt_sq (by positivity)]
+  field_simp
+
 /-- The distance between the inversion density of a finite measure with integrable characteristic
 function and the normal density is at most `(2π)⁻¹` times the `L¹` distance between their
 characteristic functions. -/
@@ -438,11 +448,6 @@ theorem localLimit_density_of_not_memLp [IsProbabilityMeasure P] (X : ℕ → Ω
   have hn0 : n ≠ 0 := Nat.one_le_iff_ne_zero.1 ((le_max_right _ _).trans hn)
   have hn1 : (1 : ℝ) ≤ n := by exact_mod_cast (le_max_right _ _).trans hn
   have hs : √(n : ℝ) ≤ n := Real.sqrt_le_self_iff.2 (.inr hn1)
-  have hgauss : √(n : ℝ) * √(2 * π / (n * M)) = π * ε := by
-    rw [← Real.sqrt_mul (Nat.cast_nonneg _), ← Real.sqrt_sq (by positivity : 0 ≤ π * ε)]
-    congr 1
-    simp only [M]
-    field_simp
   have hint := integral_norm_pow_le hχc hχ1 (by positivity) hδ.le hη₀.le hnear'
     (fun v hv ↦ hχdef ▸ hfar v hv) hνχ hνn hn0
   have hle := charFunDensity_map_le hindep hident m hn0 x
@@ -460,7 +465,7 @@ theorem localLimit_density_of_not_memLp [IsProbabilityMeasure P] (X : ℕ → Ω
         rw [pow_sub₀ _ hη₀.ne' hνn]
         ring
     _ ≤ ε := by
-        rw [hgauss, show (2 * π)⁻¹ * (π * ε) = ε / 2 by field_simp]
+        rw [inv_two_pi_mul_sqrt_mul_sqrt_eq hε hn0]
         linarith
 
 /-- **Gnedenko's local limit theorem for densities.** Let `X 0, X 1, …` be independent,
