@@ -367,16 +367,6 @@ private theorem tendsto_fst_of_mem_Ioo_zero_pi (hh : ContDiff ℝ 1 h) (hhp : Pe
 private theorem neg_mem_Ioo_zero_pi {θ : ℝ} (hθ : θ ∈ Ioo (-π) 0) : -θ ∈ Ioo 0 π :=
   ⟨neg_pos.2 hθ.2, neg_lt.1 hθ.1⟩
 
-/-- The limits of the angle of an integral curve in the lower half `-π < θ < 0`: it decreases
-from `0` to `-π`. This is the upper half under the reflection `(θ, φ) ↦ (-θ, -φ)`. -/
-private theorem tendsto_fst_of_mem_Ioo_neg_pi_zero (hh : ContDiff ℝ 1 h)
-    (hhp : Periodic h (2 * π)) (hpos : ∀ θ, 0 < h θ)
-    (hγ : ∀ t, HasDerivAt γ (shearedTorusField h a (γ t)) t) (h0 : (γ 0).1 ∈ Ioo (-π) 0) :
-    Tendsto (fun t ↦ (γ t).1) atBot (𝓝 0) ∧ Tendsto (fun t ↦ (γ t).1) atTop (𝓝 (-π)) := by
-  have h := tendsto_fst_of_mem_Ioo_zero_pi (hh.comp contDiff_neg) (periodic_comp_neg hhp)
-    (fun θ ↦ hpos (-θ)) (hasDerivAt_neg_shearedTorusField hγ) (neg_mem_Ioo_zero_pi h0)
-  exact ⟨by simpa using h.1.neg, by simpa using h.2.neg⟩
-
 /-- **An integral curve through the upper half reaches every angle in `(0, π)`.** -/
 theorem exists_fst_eq_of_hasDerivAt_shearedTorusField_of_mem_Ioo_zero_pi (hh : ContDiff ℝ 1 h)
     (hhp : Periodic h (2 * π)) (hpos : ∀ θ, 0 < h θ)

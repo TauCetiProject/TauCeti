@@ -118,85 +118,6 @@ theorem f4ShortRootRepresentedIdealMatrixBaseChange_eq_span_basis :
   unfold f4ShortRootRepresentedIdealMatrixBaseChange
   exact Submodule.subset_span (Set.mem_range_self i)
 
-private noncomputable def f4ShortRootAdjointMatrixBaseChangeLinearMap :
-    f4ModularChevalleyLieAlgebra →ₗ[ZMod 2] Matrix (Fin 26) (Fin 26) A :=
-  (Algebra.linearMap (ZMod 2) A).mapMatrix.comp
-    ((LinearMap.toMatrix f4ShortRootLieIdealBasis
-      f4ShortRootLieIdealBasis).toLinearMap.comp ρ)
-
-private theorem f4ShortRootAdjointMatrixBaseChangeLinearMap_apply
-    (X : f4ModularChevalleyLieAlgebra) :
-    f4ShortRootAdjointMatrixBaseChangeLinearMap (A := A) X =
-      f4ShortRootAdjointMatrixBaseChange (A := A) X := by
-  ext i j
-  delta f4ShortRootAdjointMatrixBaseChangeLinearMap
-  rw [f4ShortRootAdjointMatrixBaseChange_apply, LinearMap.comp_apply, LinearMap.comp_apply,
-    LinearMap.mapMatrix_apply, Matrix.map_apply, Algebra.linearMap_apply,
-        LinearEquiv.coe_toLinearMap,
-    f4ShortRootAdjointMatrix_apply, LinearMap.toMatrix_apply,
-    f4ShortRootLieIdealBasis_repr_apply, ← coe_f4ShortRootAdjoint_apply]
-  rfl
-
-private noncomputable def f4ShortRootIdealAdjointMatrixBaseChangeLinearMap :
-    f4ShortRootLieIdeal →ₗ[ZMod 2] Matrix (Fin 26) (Fin 26) A :=
-  (f4ShortRootAdjointMatrixBaseChangeLinearMap (A := A)).comp
-    f4ShortRootLieIdeal.toSubmodule.subtype
-
-private theorem f4ShortRootIdealAdjointMatrixBaseChangeLinearMap_apply
-    (y : f4ShortRootLieIdeal) :
-    f4ShortRootIdealAdjointMatrixBaseChangeLinearMap (A := A) y =
-      f4ShortRootAdjointMatrixBaseChange (A := A)
-        (y : f4ModularChevalleyLieAlgebra) := by
-  exact f4ShortRootAdjointMatrixBaseChangeLinearMap_apply _
-
-/-- The distinguished-basis definition of the base-changed represented range agrees with the
-`A`-span of every entrywise base-changed matrix in `M`. -/
-theorem f4ShortRootRepresentedRangeMatrixBaseChange_eq_span :
-    f4ShortRootRepresentedRangeMatrixBaseChange (A := A) =
-      Submodule.span A (Set.range fun X : f4ModularChevalleyLieAlgebra =>
-        f4ShortRootAdjointMatrixBaseChange (A := A) X) := by
-  -- Identify the bundled linear map with its named pointwise matrix function.
-  simpa only [f4ShortRootRepresentedRangeMatrixBaseChange,
-    Function.comp_def,
-    f4ShortRootAdjointMatrixBaseChangeLinearMap_apply,
-    show ⇑(f4ShortRootAdjointMatrixBaseChangeLinearMap (A := A)) =
-      f4ShortRootAdjointMatrixBaseChange from
-        funext f4ShortRootAdjointMatrixBaseChangeLinearMap_apply] using
-    (Submodule.span_range_eq_span_range_comp_of_span_eq_top (S := A)
-      f4ModularChevalleyBasis.span_eq
-      (f4ShortRootAdjointMatrixBaseChangeLinearMap (A := A))).symm
-
-/-- The distinguished-basis definition of the base-changed represented ideal agrees with the
-`A`-span of every entrywise base-changed matrix in `J`. -/
-theorem f4ShortRootRepresentedIdealMatrixBaseChange_eq_span :
-    f4ShortRootRepresentedIdealMatrixBaseChange (A := A) =
-      Submodule.span A (Set.range fun y : f4ShortRootLieIdeal =>
-        f4ShortRootAdjointMatrixBaseChange (A := A)
-          (y : f4ModularChevalleyLieAlgebra)) := by
-  -- Identify the restricted linear map with its named matrix function.
-  simpa only [f4ShortRootRepresentedIdealMatrixBaseChange,
-    Function.comp_def,
-    f4ShortRootIdealAdjointMatrixBaseChangeLinearMap_apply,
-    show ⇑(f4ShortRootIdealAdjointMatrixBaseChangeLinearMap (A := A)) =
-      (fun y : f4ShortRootLieIdeal =>
-        f4ShortRootAdjointMatrixBaseChange (A := A) (y : f4ModularChevalleyLieAlgebra)) from
-        funext f4ShortRootIdealAdjointMatrixBaseChangeLinearMap_apply] using
-    (Submodule.span_range_eq_span_range_comp_of_span_eq_top (S := A)
-      f4ShortRootLieIdealBasis.span_eq
-      (f4ShortRootIdealAdjointMatrixBaseChangeLinearMap (A := A))).symm
-
-/-- The base-changed represented ideal is contained in the base-changed represented range. -/
-theorem f4ShortRootRepresentedIdealMatrixBaseChange_le_range :
-    f4ShortRootRepresentedIdealMatrixBaseChange (A := A) ≤
-      f4ShortRootRepresentedRangeMatrixBaseChange (A := A) := by
-  rw [f4ShortRootRepresentedIdealMatrixBaseChange, Submodule.span_le]
-  rintro X ⟨i, rfl⟩
-  -- Coerce an ideal-basis vector to the ambient Lie algebra.
-  change f4ShortRootAdjointMatrixBaseChange (A := A)
-      (f4ShortRootLieIdealBasis i : f4ModularChevalleyLieAlgebra) ∈ _
-  rw [coe_f4ShortRootLieIdealBasis]
-  exact Submodule.subset_span (Set.mem_range_self (f4ShortRootBasisCoordinate i))
-
 /-- Entrywise scalar extension of an endomorphism of the modular short-root ideal, in its
 distinguished matrix coordinates. -/
 noncomputable def f4ShortRootEndMatrixBaseChangeLinearMap :
@@ -213,6 +134,56 @@ noncomputable def f4ShortRootEndMatrixBaseChangeLinearMap :
   ext i j
   simp [f4ShortRootEndMatrixBaseChangeLinearMap, f4ShortRootAdjointMatrixBaseChange,
     LinearMap.toMatrix_apply]
+
+/-- The distinguished-basis definition of the base-changed represented range agrees with the
+`A`-span of every entrywise base-changed matrix in `M`. -/
+theorem f4ShortRootRepresentedRangeMatrixBaseChange_eq_span :
+    f4ShortRootRepresentedRangeMatrixBaseChange (A := A) =
+      Submodule.span A (Set.range fun X : f4ModularChevalleyLieAlgebra =>
+        f4ShortRootAdjointMatrixBaseChange (A := A) X) := by
+  -- The adjoint matrices are the scalar extensions of the adjoint endomorphisms.
+  have hfun : ⇑((f4ShortRootEndMatrixBaseChangeLinearMap (A := A)).comp ρ) =
+      f4ShortRootAdjointMatrixBaseChange (A := A) :=
+    funext fun X ↦ by
+      rw [LinearMap.comp_apply]
+      exact f4ShortRootEndMatrixBaseChangeLinearMap_adjoint X
+  simpa only [f4ShortRootRepresentedRangeMatrixBaseChange, Function.comp_def, hfun] using
+    (Submodule.span_range_eq_span_range_comp_of_span_eq_top (S := A)
+      f4ModularChevalleyBasis.span_eq
+      ((f4ShortRootEndMatrixBaseChangeLinearMap (A := A)).comp ρ)).symm
+
+/-- The distinguished-basis definition of the base-changed represented ideal agrees with the
+`A`-span of every entrywise base-changed matrix in `J`. -/
+theorem f4ShortRootRepresentedIdealMatrixBaseChange_eq_span :
+    f4ShortRootRepresentedIdealMatrixBaseChange (A := A) =
+      Submodule.span A (Set.range fun y : f4ShortRootLieIdeal =>
+        f4ShortRootAdjointMatrixBaseChange (A := A)
+          (y : f4ModularChevalleyLieAlgebra)) := by
+  -- The adjoint matrices are the scalar extensions of the adjoint endomorphisms.
+  have hfun : ⇑(((f4ShortRootEndMatrixBaseChangeLinearMap (A := A)).comp ρ).comp
+        f4ShortRootLieIdeal.toSubmodule.subtype) =
+      (fun y : f4ShortRootLieIdeal =>
+        f4ShortRootAdjointMatrixBaseChange (A := A) (y : f4ModularChevalleyLieAlgebra)) :=
+    funext fun y ↦ by
+      rw [LinearMap.comp_apply, LinearMap.comp_apply, Submodule.subtype_apply]
+      exact f4ShortRootEndMatrixBaseChangeLinearMap_adjoint (y : f4ModularChevalleyLieAlgebra)
+  simpa only [f4ShortRootRepresentedIdealMatrixBaseChange, Function.comp_def, hfun] using
+    (Submodule.span_range_eq_span_range_comp_of_span_eq_top (S := A)
+      f4ShortRootLieIdealBasis.span_eq
+      (((f4ShortRootEndMatrixBaseChangeLinearMap (A := A)).comp ρ).comp
+        f4ShortRootLieIdeal.toSubmodule.subtype)).symm
+
+/-- The base-changed represented ideal is contained in the base-changed represented range. -/
+theorem f4ShortRootRepresentedIdealMatrixBaseChange_le_range :
+    f4ShortRootRepresentedIdealMatrixBaseChange (A := A) ≤
+      f4ShortRootRepresentedRangeMatrixBaseChange (A := A) := by
+  rw [f4ShortRootRepresentedIdealMatrixBaseChange, Submodule.span_le]
+  rintro X ⟨i, rfl⟩
+  -- Coerce an ideal-basis vector to the ambient Lie algebra.
+  change f4ShortRootAdjointMatrixBaseChange (A := A)
+      (f4ShortRootLieIdealBasis i : f4ModularChevalleyLieAlgebra) ∈ _
+  rw [coe_f4ShortRootLieIdealBasis]
+  exact Submodule.subset_span (Set.mem_range_self (f4ShortRootBasisCoordinate i))
 
 /-- The first two adapted basis blocks span exactly the represented range after scalar extension. -/
 private theorem f4ShortRootRepresentedRangeBasisMatrixBaseChange_eq :

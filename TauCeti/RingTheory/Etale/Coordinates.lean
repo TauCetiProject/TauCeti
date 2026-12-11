@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.TrivSqZeroExt.Basic
 public import Mathlib.RingTheory.RingHom.Etale
+import Mathlib.Algebra.TrivSqZeroExt.Ideal
 import TauCeti.RingTheory.Kaehler.FormallyEtale
 import TauCeti.RingTheory.MvPolynomial.OrderAt
 
@@ -17,7 +19,9 @@ and étaleness of `MvPolynomial.aeval (R := k) x : k[X_i] →+* R` via unique sq
 prescribed lifts of `x i` (`RingHom.FormallyEtale.existsUnique_algHom_aeval`,
 `TauCeti.formallyEtale_aeval_iff`, `TauCeti.etale_aeval_iff`), together with uniqueness modulo
 nilpotent kernels (`RingHom.FormallyUnramified.algHom_ext_aeval`) and scalar-shift invariance
-(`RingHom.FormallyEtale.aeval_add_algebraMap`, `RingHom.Etale.aeval_add_algebraMap`).
+(`RingHom.FormallyEtale.aeval_add_algebraMap`, `RingHom.Etale.aeval_add_algebraMap`). For trivial
+square-zero extensions `A ⊕ M → A`, the lift with prescribed second components at the coordinates
+is `RingHom.FormallyEtale.existsUnique_algHom_trivSqZeroExt_aeval`.
 
 ## Attribution
 
@@ -104,6 +108,21 @@ theorem RingHom.FormallyEtale.existsUnique_algHom_aeval
   refine ⟨s.restrictScalars k, ⟨hs_comp, hs_coord⟩, fun t ⟨ht_comp, ht_coord⟩ ↦
     RingHom.FormallyUnramified.algHom_ext_aeval (formallyUnramified_algebraMap.2 inferInstance)
       hπ_nil (ht_comp.trans hs_comp.symm) fun i ↦ (ht_coord i).trans (hs_coord i).symm⟩
+
+/-- **Lifting to a trivial square-zero extension.** If `MvPolynomial.aeval x` is formally étale,
+every `k`-algebra map `ζ : R →ₐ[k] A` has exactly one lift `s : R →ₐ[k] A ⊕ M` along the
+projection with prescribed second components `s (x i) = (ζ (x i), v i)`. -/
+theorem RingHom.FormallyEtale.existsUnique_algHom_trivSqZeroExt_aeval
+    (hx : (aeval (R := k) x).toRingHom.FormallyEtale)
+    {A M : Type*} [CommRing A] [Algebra k A] [AddCommGroup M] [Module A M] [Module Aᵐᵒᵖ M]
+    [IsCentralScalar A M] [Module k M] [IsScalarTower k A M] (ζ : R →ₐ[k] A) (v : ι → M) :
+    ∃! s : R →ₐ[k] TrivSqZeroExt A M, (TrivSqZeroExt.fstHom k A M).comp s = ζ ∧
+      ∀ i, s (x i) = TrivSqZeroExt.inl (ζ (x i)) + TrivSqZeroExt.inr (v i) := by
+  have hker : ker (TrivSqZeroExt.fstHom k A M).toRingHom = TrivSqZeroExt.kerIdeal A M := by
+    ext y
+    simp [TrivSqZeroExt.kerIdeal]
+  exact hx.existsUnique_algHom_aeval (fun a ↦ ⟨.inl a, TrivSqZeroExt.fst_inl M a⟩)
+    ⟨2, hker ▸ TrivSqZeroExt.kerIdeal_sq A M⟩ ζ _ fun i ↦ by simp
 
 /-- `MvPolynomial.aeval x` is formally étale iff every `k`-algebra map lifts uniquely along
 square-zero extensions with prescribed lifts of `x i`. -/

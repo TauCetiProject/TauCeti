@@ -41,6 +41,12 @@ def sign (v : w.BfzVertex) : ℤ :=
 theorem sign_def (v : w.BfzVertex) : v.sign = if v.letter.isLeft then 1 else -1 := by
   rfl
 
+/-- A positive-level vertex with prefix length `a + 1` has the sign of letter `a`. -/
+theorem sign_of_wordPrefix_length_eq (v : w.BfzVertex) (hv : 0 < v.level)
+    {a : Fin w.length} (hlen : v.wordPrefix.length = a.val + 1) :
+    v.sign = if w[a].isLeft then 1 else -1 := by
+  rw [sign_def, v.letter_of_wordPrefix_length_eq hv hlen]
+
 /-- At the initial boundary the vertex sign is negative. -/
 @[simp]
 theorem sign_of_level_eq_zero (v : w.BfzVertex) (h : v.level = 0) : v.sign = -1 := by
@@ -107,6 +113,23 @@ theorem IsInclinedPair.successor_ne {u v : w.BfzVertex} (h : u.IsInclinedPair v)
   intro hs
   exact h.wordPrefix_length_lt_successorPrefixLength.ne.symm
     (successorPrefixLength_of_successor_eq_some hs)
+
+/-- Vertices of the same colour do not form an inclined pair. -/
+theorem not_isInclinedPair_of_color_eq {u v : w.BfzVertex}
+    (huv : u.color = v.color) : ¬u.IsInclinedPair v := by
+  intro h
+  have hlt := h.wordPrefix_length_lt
+  have hsp := h.wordPrefix_length_lt_successorPrefixLength
+  cases hs : u.successor with
+  | none =>
+    have hl := (BfzVertex.wordPrefix_length_lt_iff_of_color_eq huv).mp hlt
+    have hv := v.level_le
+    rw [← huv, ← (BfzVertex.successor_eq_none_iff u).mp hs] at hv
+    omega
+  | some u' =>
+    rw [BfzVertex.successorPrefixLength_of_successor_eq_some hs] at hsp
+    have hle := BfzVertex.wordPrefix_length_le_of_successor_eq_some hs huv hlt
+    exact (WithTop.coe_lt_coe.mp hsp).not_ge hle
 
 end BfzVertex
 

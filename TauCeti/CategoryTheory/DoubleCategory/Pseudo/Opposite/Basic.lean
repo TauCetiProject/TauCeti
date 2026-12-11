@@ -453,6 +453,29 @@ instance instPseudoDoubleCategory : PseudoDoubleCategory.{u, v, w, x} Dᵒᵖ wh
   triangle m n :=
     Cell.ext (PseudoDoubleCategory.triangle_assoc_comp_left_inv m.unop n.unop)
 
+/-- Under tight duality, canceling a globular isomorphism `e` on the left of `vcomp e.hom α = β`
+yields `vcomp β.unop e.inv.unop = α.unop` in `D`. -/
+theorem unop_vcomp_unop_inv_of_hom_vcomp_eq {a b c d : Dᵒᵖ} {f : a ⟶ c} {g : b ⟶ d}
+    {m' n' : PseudoDoubleCategoryStruct.Loose a b}
+    {p' : PseudoDoubleCategoryStruct.Loose c d}
+    (e : Iso (C := LooseHom a b) m' n')
+    (α : PseudoDoubleCategoryStruct.Cell n' p' f g)
+    (β : PseudoDoubleCategoryStruct.Cell m' p' f g)
+    (h : vcomp e.hom α (Category.id_comp f) (Category.id_comp g) = β) :
+    vcomp (Cell.unop β) (Cell.unop e.inv)
+        (Category.comp_id f.unop) (Category.comp_id g.unop) =
+      Cell.unop α := by
+  have h1 := congrArg Cell.unop h
+  simp only [unop_vcomp] at h1
+  have hinvhom : vcomp (Cell.unop e.hom) (Cell.unop e.inv)
+      (Category.id_comp (𝟙 a.unop)) (Category.id_comp (𝟙 b.unop)) = cellId n'.unop := by
+    have hi := congrArg Cell.unop e.inv_hom_id
+    simp only [LooseHom.comp_def, LooseHom.id_def, unop_vcomp, unop_cellId] at hi
+    exact hi
+  rw [← h1, PseudoDoubleCategory.vcomp_assoc (Cell.unop α) (Cell.unop e.hom)
+    (Cell.unop e.inv) (f₂₃ := 𝟙 a.unop) (g₂₃ := 𝟙 b.unop), hinvhom,
+    PseudoDoubleCategory.vcomp_id]
+
 -- The concrete object maps must remain visible for the dependent morphism equations below.
 -- Parenthesizing rfl hides a proof's defeq use, but does not make those equations well-typed.
 /-- The functor from the globular hom-category `LooseHom a b` in `Dᵒᵖ` to the opposite of

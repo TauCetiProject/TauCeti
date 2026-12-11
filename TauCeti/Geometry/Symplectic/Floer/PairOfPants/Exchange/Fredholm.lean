@@ -913,7 +913,7 @@ theorem isFredholm_floerConformalSobolevOperator_of_recentered
       hH (hHs₂ inf) hcabs (hJe inf) (R₁ := R) (fun ζ hζ ↦ hJeq_inf ζ (hR₁.trans hζ))
       (fun z hz ↦ hK_inf z (hR₁.trans hz))
       (fun ζ hζ ↦ (hu _ (positiveEndChart_inf_add_mem_thricePuncturedSphereReal hcabs
-        (hR1.trans hζ))).differentiableAt one_ne_zero)
+        (zero_lt_one.trans_le (hR1.trans hζ)))).differentiableAt one_ne_zero)
       (fun z hz ↦ hF_inf z (hR₁.trans hz)) hM
       (continuous_iff_continuousAt.2 fun t ↦ (hx inf t).continuousAt) (hxp inf) hux_inf hδ_inf
       (isInvertible_stationarySobolevOperator_of_compatible ω hω (hX inf)
