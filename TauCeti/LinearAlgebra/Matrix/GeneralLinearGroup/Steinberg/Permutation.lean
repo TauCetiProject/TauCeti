@@ -463,8 +463,10 @@ noncomputable def monomialSubgroupQuotientMulEquivPerm :
 /-- The isomorphism `W_ι(R) / H_ι(R) ≃ Equiv.Perm ι` sends the class of `g` to its permutation. -/
 @[simp]
 theorem monomialSubgroupQuotientMulEquivPerm_mk (g : monomialSubgroup ι R) :
-    monomialSubgroupQuotientMulEquivPerm ι R g = monomialSubgroupPerm ι R g :=
-  (rfl)
+    monomialSubgroupQuotientMulEquivPerm ι R g = monomialSubgroupPerm ι R g := by
+  rw [monomialSubgroupQuotientMulEquivPerm, MulEquiv.trans_apply,
+    QuotientGroup.quotientMulEquivOfEq_mk, QuotientGroup.quotientKerEquivOfSurjective,
+    QuotientGroup.quotientKerEquivOfRightInverse_apply, QuotientGroup.kerLift_mk]
 
 /-- The inverse of the isomorphism `W_ι(R) / H_ι(R) ≃ Equiv.Perm ι` sends the transposition of `i`
 and `j` to the class of the Weyl element `w_{ij}(1)`. -/

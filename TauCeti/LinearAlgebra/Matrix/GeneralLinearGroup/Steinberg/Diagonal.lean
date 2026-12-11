@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Steinberg.StarProduct
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Steinberg.SymbolNormalClosure
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Steinberg.Symbol.NormalClosure
 
 /-!
 # Diagonal elements of `K₂` are products of Steinberg symbols
@@ -137,7 +137,7 @@ theorem mem_symbolSubgroup_of_mem_diagonalSubgroup {x : AlgebraicK2 R}
       (fun k hk u ↦ ?_) ?_
     · rw [QuotientGroup.lift_mk, toStableGL_h hk u (by simpa using k.isLt) (Nat.zero_lt_succ n₀),
         MonoidHom.comp_apply]
-      congr
+      simp only [Fin.valEmbedding_apply, Fin.eta, Fin.mk_zero]
     · rw [← hd, QuotientGroup.lift_mk]
       exact x.property
   rw [h₁, QuotientGroup.eq_one_iff] at hd

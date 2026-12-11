@@ -94,7 +94,6 @@ example [Fact (3 ≤ Fintype.card (Fin 3))] :
       monomialSubgroup (Fin 3) ℤ ⧸
         (diagonalSubgroup (Fin 3) ℤ).subgroupOf (monomialSubgroup (Fin 3) ℤ)) := by
   rw [map_mul, monomialSubgroupQuotientMulEquivPerm_symm_swap,
-    monomialSubgroupQuotientMulEquivPerm_symm_swap, ← QuotientGroup.mk_mul]
-  rfl
+    monomialSubgroupQuotientMulEquivPerm_symm_swap, ← QuotientGroup.mk_mul, MulMemClass.mk_mul_mk]
 
 end TauCeti.MonomialKernelExamples
