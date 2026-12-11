@@ -13,12 +13,14 @@ import TauCeti.Analysis.Complex.RiemannSurface.Divisor.Sphere.Twist
 import TauCeti.Analysis.Complex.RiemannSurface.FunctionField.Divisor
 
 /-!
-# Čech cohomology of the structure sheaf, a point skyscraper and the zero sheaf
+# Čech cohomology of basic sheaves on a curve and of divisor sheaves on `ℙ¹`
 
 This file computes the Čech cohomology of three basic sheaves of complex vector spaces on a
-complex curve. The computations show that the curve must be nonempty for `H⁰(𝒪) = ℂ`, and that
-the skyscraper `ℂ_x` cannot be replaced by the zero sheaf, as it would be if its support were
-empty.
+complex curve, the structure sheaf, a point skyscraper and the zero sheaf, and of the divisor
+sheaves `𝒪(-P)` and `𝒪(-2P)` on the Riemann sphere `ℙ¹`, with the six-term sequence of the point
+twist `𝒪(-P) → 𝒪`. The computations show that the curve must be nonempty for `H⁰(𝒪) = ℂ`, and
+that the skyscraper `ℂ_x` cannot be replaced by the zero sheaf, as it would be if its support were
+empty. On `ℙ¹` they give the dimensions in the point-twist sequence and `χ(𝒪(-2P)) = -2 + 1`.
 
 * **The structure sheaf.** On a nonempty compact connected complex curve the degree-zero Čech
   cohomology of the holomorphic structure sheaf `𝒪` is one-dimensional, since global holomorphic
@@ -41,8 +43,8 @@ empty.
   the six-term sequence of the point twist `𝒪(-P) → 𝒪`,
   `0 → H⁰(𝒪(-P)) → H⁰(𝒪) → H⁰(ℂ_P) → H¹(𝒪(-P)) → H¹(𝒪) → H¹(ℂ_P) → 0`, the dimensions are
   `0, 1, 1, 0, 0, 0`, and the map `H⁰(𝒪) → ℂ` sends the constant section `c` to `c`: in the
-  trivialization of `𝒪` by constants, evaluation at `P` is the identity. A divisor of degree `-2`
-  has `(h⁰, h¹) = (0, 1)` and `χ = -1 = -2 + 1`, and one of degree `-1` has `(0, 0)`.
+  trivialization of `𝒪` by constants, evaluation at `P` is the identity. The divisor sheaf
+  `𝒪(-2P)` has `(h⁰, h¹) = (0, 1)` and `χ = -1 = -2 + 1`, and `𝒪(-P)` has `(0, 0)`.
 
 No compactness, connectedness or separation is used for the skyscraper and zero-sheaf
 statements.
