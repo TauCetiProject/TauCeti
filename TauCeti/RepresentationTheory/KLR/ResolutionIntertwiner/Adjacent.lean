@@ -66,8 +66,7 @@ private theorem pair_component (a b c : I) :
   have hp : psi (P := P) (n := 3) 0 * e ![a, b, c] = e ![b, a, c] * psi 0 := by
     rw [psi_mul_e]
     congr 2
-    ext t
-    fin_cases t <;> simp [Equiv.swap_apply_def]
+    exact Matrix.cons_cons_comp_swap_zero_one a b ![c]
   have hgp : resolutionIntertwiner P 1 * (psi 0 * e ![a, b, c]) =
       (if a = c then (y 2 - y 1) - (y 2 - y 1) ^ 2 * psi 1 else psi 1) *
         (psi 0 * e ![a, b, c]) := by
@@ -90,27 +89,33 @@ private theorem pair_component (a b c : I) :
       Matrix.cons_val]
   · simp only [hab, ↓reduceIte, mul_assoc, hgp]
 
--- These local rewrites move dots to the left and colour projectors to the right.
--- Keeping this repeated normalization together avoids duplicating the three-strand calculation.
+private theorem sameColorIdempotent_three_eq_diagonal (r : Fin 2) :
+    sameColorIdempotent (n := 3) P r =
+    diagonal (fun i => if i ⟨r, by omega⟩ = i ⟨r + 1, by omega⟩ then 1 else 0) := by
+  simp [sameColorIdempotent_def, diagonal_def, ite_smul]
+
+private theorem psi_zero_mul_y_zero_assoc (z : QuiverHeckeAlgebra P 3) :
+    psi 0 * (y 0 * z) = y 1 * (psi 0 * z) - sameColorIdempotent P 0 * z := by
+  apply eq_sub_of_add_eq
+  simpa [add_mul, mul_assoc] using
+    (congrArg (fun t => t * z) (y_succ_mul_psi (P := P) (n := 3) 0)).symm
+
+private theorem psi_zero_mul_y_one_assoc (z : QuiverHeckeAlgebra P 3) :
+    psi 0 * (y 1 * z) = y 0 * (psi 0 * z) + sameColorIdempotent P 0 * z := by
+  apply eq_add_of_sub_eq
+  simpa [sub_mul, mul_assoc] using
+    (congrArg (fun t => t * z) (y_mul_psi_eq_sub (P := P) (n := 3) 0)).symm
+
+private theorem psi_zero_mul_y_two_assoc (z : QuiverHeckeAlgebra P 3) :
+    psi 0 * (y 2 * z) = y 2 * (psi 0 * z) := by
+  rw [← mul_assoc, (commute_psi_y (P := P) 0 2 (by decide) (by decide)).eq, mul_assoc]
+
+-- These rewrites move dots to the left and colour projectors to the right.
 local macro "normalize_resolution_dots" p:term : tactic => `(tactic| (
-  have hs (r : Fin 2) : sameColorIdempotent (n := 3) $p r =
-      diagonal (fun i => if i ⟨r, by omega⟩ = i ⟨r + 1, by omega⟩ then 1 else 0) := by
-    simp [sameColorIdempotent_def, diagonal_def, ite_smul]
-  have h00 (z : QuiverHeckeAlgebra $p 3) :
-      psi 0 * (y 0 * z) = y 1 * (psi 0 * z) - sameColorIdempotent $p 0 * z := by
-    apply eq_sub_of_add_eq
-    simpa [add_mul, mul_assoc] using
-      (congrArg (fun t => t * z) (y_succ_mul_psi (P := $p) (n := 3) 0)).symm
-  have h01 (z : QuiverHeckeAlgebra $p 3) :
-      psi 0 * (y 1 * z) = y 0 * (psi 0 * z) + sameColorIdempotent $p 0 * z := by
-    apply eq_add_of_sub_eq
-    simpa [sub_mul, mul_assoc] using
-      (congrArg (fun t => t * z) (y_mul_psi_eq_sub (P := $p) (n := 3) 0)).symm
-  have h02 (z : QuiverHeckeAlgebra $p 3) :
-      psi 0 * (y 2 * z) = y 2 * (psi 0 * z) := by
-    rw [← mul_assoc, (commute_psi_y (P := $p) 0 2 (by decide) (by decide)).eq, mul_assoc]
   simp [sub_mul, mul_sub, add_mul, mul_add, pow_two, mul_assoc,
-    h00, h01, h02, hs, diagonal_mul_y_assoc, diagonal_mul_psi_assoc, diagonal_mul_e,
+    psi_zero_mul_y_zero_assoc, psi_zero_mul_y_one_assoc, psi_zero_mul_y_two_assoc,
+    sameColorIdempotent_three_eq_diagonal, diagonal_mul_y_assoc, diagonal_mul_psi_assoc,
+    diagonal_mul_e,
     Function.comp_apply, Equiv.swap_apply_def]
   noncomm_ring [(commute_y (P := $p) (n := 3) 1 0).left_comm,
     (commute_y (P := $p) (n := 3) 2 0).left_comm,
@@ -175,13 +180,19 @@ private theorem adjacent_outside_equal (a b : I) (hab : a ≠ b) :
     rw [← P.rename_swap_Q a b, ← Matrix.comp_vec2, orderedProdEval_rename_of_pairwise_commute
       (x := y ∘ ![1, 2]) (fun _ _ _ => commute_y _ _), Function.comp_assoc,
       Matrix.cons_cons_comp_swap_zero_one, Matrix.comp_vec2]
-  have hd := congrArg (fun z => z * e ![a, b, a])
+  -- The remaining identity is the braid-defect cancellation, multiplied by the dot difference.
+  suffices hc :
+      (y 2 - y 0) * (((y 2 - y 0) *
+        orderedProdEval ![y 0, y 2, y 1] (P.braidPolynomial a b)) * e ![a, b, a]) =
+      (y 2 - y 0) * ((orderedProdEval ![y 2, y 1] (P.Q a b) -
+        orderedProdEval ![y 0, y 1] (P.Q a b)) * e ![a, b, a]) by
+    normalize_resolution_dots P
+    simp only [Ne.symm hab, ↓reduceIte, zero_smul]
+    noncomm_ring [hb', hq0, hq1]
+    linear_combination
+      (norm := noncomm_ring [(commute_y (P := P) (n := 3) 2 0).left_comm]) hc
+  exact congrArg (fun z => (y 2 - y 0) * (z * e ![a, b, a]))
     (sub_mul_orderedProdEval_braidPolynomial (P := P) (n := 3) 0 2 1 a b)
-  normalize_resolution_dots P
-  simp only [Ne.symm hab, ↓reduceIte, zero_smul]
-  noncomm_ring [hb', hq0, hq1]
-  have hdd := congrArg (fun z => (y 2 - y 0) * z) hd
-  linear_combination (norm := noncomm_ring [(commute_y (P := P) (n := 3) 2 0).left_comm]) hdd
 
 /-- A crossing moves past the two consecutive resolution intertwiners on three strands. -/
 theorem psi_mul_resolutionIntertwiner_mul_resolutionIntertwiner_three :
@@ -194,8 +205,9 @@ theorem psi_mul_resolutionIntertwiner_mul_resolutionIntertwiner_three :
   have hp : psi (P := P) (n := 3) 1 * e ![a, b, c] = e ![a, c, b] * psi 1 := by
     rw [psi_mul_e]
     congr 2
-    ext t
-    fin_cases t <;> simp [Equiv.swap_apply_def]
+    simpa only [Matrix.cons_cons_comp_swap_zero_one, Fin.succ_zero_eq_one,
+      Fin.succ_one_eq_two, Fin.val_one, Nat.reduceAdd, Fin.reduceFinMk] using
+      (Matrix.cons_swap a ![b, c] (0 : Fin 2) 1).symm
   rw [mul_assoc _ (psi _), hp, ← mul_assoc, pair_component]
   rw [mul_assoc (psi 0), mul_assoc (psi 0), pair_component]
   rw [mul_assoc _ (e _), ← hp]
