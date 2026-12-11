@@ -77,7 +77,10 @@ private theorem le_or_sup_eq_top_of_reduction [IsSimpleModule (IsLocalRing.Resid
     (L : Submodule O X)
     (hL : ∀ g, ∀ x ∈ L, Representation.ofModule' (k := O) (G := H) X g x ∈ L) :
     L ≤ Ideal.span {ϖ} • ⊤ ∨ L ⊔ Ideal.span {ϖ} • ⊤ = ⊤ := by
-  -- The image of `L` is a subrepresentation of `T`.
+  -- The image of `L` is a subrepresentation of `T`. Its underlying submodule is a
+  -- `ResidueField O`-submodule, so it cannot be formed as `Submodule.map` along the
+  -- `O`-linear `TauCeti.reductionLinearMap f` (which would give an `O`-submodule); its
+  -- membership is instead recorded by the explicit lemmas `mem_M` and `of_mem_M` below.
   let M : Subrepresentation
       (Representation.ofModule' (k := IsLocalRing.ResidueField O) (G := H) T) :=
     { toSubmodule :=
@@ -90,22 +93,28 @@ private theorem le_or_sup_eq_top_of_reduction [IsSimpleModule (IsLocalRing.Resid
             rintro a _ ⟨x, hx, rfl⟩
             obtain ⟨r, rfl⟩ := IsLocalRing.residue_surjective a
             exact ⟨r • x, L.smul_mem r hx,
-              TauCeti.MonoidAlgebra.map_smul_along_mapRingHom _ f r x⟩ }
+              letI : Module O T := Module.compHom T
+                (algebraMap O (IsLocalRing.ResidueField O))
+              haveI : IsScalarTower O (IsLocalRing.ResidueField O) T :=
+                IsScalarTower.of_compHom _ _ _
+              (TauCeti.reductionLinearMap f).map_smul r x⟩ }
       apply_mem_toSubmodule := by
         rintro g _ ⟨x, hx, rfl⟩
-        exact ⟨_, hL g x hx, TauCeti.map_single_one_smul f g x⟩ }
+        exact ⟨_, hL g x hx, LinearMap.map_single_one_smul f g x⟩ }
+  have mem_M {x : X} (hx : x ∈ L) : f x ∈ M := ⟨x, hx, rfl⟩
+  have of_mem_M {y : T} (hy : y ∈ M) : ∃ l ∈ L, f l = y := hy
   have hT := (TauCeti.Representation.isIrreducible_ofModule'_iff
     (k := IsLocalRing.ResidueField O) (G := H) T).mpr inferInstance
   rcases hT.eq_bot_or_eq_top M with h0 | h1
   · refine Or.inl fun x hx ↦ (hfker x).mp ?_
-    have hxM : f x ∈ M := ⟨x, hx, rfl⟩
+    have hxM : f x ∈ M := mem_M hx
     rw [h0] at hxM
     exact Subrepresentation.mem_bot.mp hxM
   · refine Or.inr (eq_top_iff.mpr fun x _ ↦ ?_)
     have hxM : f x ∈ M := by
       rw [h1]
       exact Subrepresentation.mem_top
-    obtain ⟨l, hl, hlx⟩ : f x ∈ f '' L := hxM
+    obtain ⟨l, hl, hlx⟩ := of_mem_M hxM
     exact Submodule.mem_sup.mpr ⟨l, hl, x - l,
       (hfker _).mp (by rw [map_sub, hlx, sub_self]), add_sub_cancel l x⟩
 
