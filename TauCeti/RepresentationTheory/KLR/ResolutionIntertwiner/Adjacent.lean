@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.KLR.ResolutionIntertwiner.Basic
+public import TauCeti.RepresentationTheory.KLR.ResolutionIntertwiner.Locality
 import Mathlib.Tactic.NoncommRing
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Data.Fin.VecNotation
@@ -15,8 +15,9 @@ import TauCeti.Data.Fin.VecNotation
 
 The universal three-strand identity `ψ₁ g₂ g₁ = g₂ g₁ ψ₂` moves a crossing past two
 consecutive resolution intertwiners. Its images under algebra homomorphisms give the local
-crossing compatibility needed for the reverse map in the cyclotomic resolution. The result
-holds over every commutative coefficient ring and for all parameters.
+crossing compatibility needed for the reverse map in the cyclotomic resolution. The identity
+is also available at every consecutive triple of strands. All results hold over every
+commutative coefficient ring and for all parameters.
 
 ## References
 
@@ -225,5 +226,17 @@ theorem psi_mul_resolutionIntertwiner_mul_resolutionIntertwiner_three :
       exact adjacent_outside_equal a b hab
     · simp only [hab, hac, ↓reduceIte]
       simpa only [hac, ↓reduceIte, sub_zero, mul_assoc] using psi_braid_three (P := P) a b c
+
+variable {n : ℕ}
+
+/-- The three-strand crossing identity placed at any consecutive triple of strands. -/
+theorem psi_mul_resolutionIntertwiner_mul_resolutionIntertwiner (r : ℕ) (h : r + 2 < n) :
+    psi (P := P) (n := n) ⟨r, by omega⟩ * resolutionIntertwiner P ⟨r + 1, by omega⟩ *
+        resolutionIntertwiner P ⟨r, by omega⟩ =
+      resolutionIntertwiner P ⟨r + 1, by omega⟩ * resolutionIntertwiner P ⟨r, by omega⟩ *
+        psi ⟨r + 1, by omega⟩ := by
+  have he := congrArg (blockMap P r 3 n (by omega))
+    (psi_mul_resolutionIntertwiner_mul_resolutionIntertwiner_three (P := P))
+  simpa using he
 
 end TauCeti.KLR.QuiverHeckeAlgebra
