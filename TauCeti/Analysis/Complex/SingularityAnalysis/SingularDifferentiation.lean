@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import TauCeti.Analysis.Complex.SingularityAnalysis.DeltaDomain
 import TauCeti.Analysis.Complex.HolomorphicFunctions.NormalFamilies
+import TauCeti.Analysis.Normed.Group.NearbyNorm
 import TauCeti.Analysis.SpecialFunctions.Pow.Scaling
 
 /-!

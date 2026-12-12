@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Convex.Star
 public import Mathlib.Analysis.SpecialFunctions.Complex.Arg
 
+import TauCeti.Analysis.Normed.Group.NearbyNorm
 import TauCeti.Analysis.SpecialFunctions.Pow.Sector
 
 /-!
@@ -42,8 +43,6 @@ also described without the discontinuous argument, by the continuous strict ineq
   under multiplication by `ζ`; `TauCeti.isOpen_deltaDomainAt`,
   `TauCeti.starConvex_deltaDomainAt`, `TauCeti.ball_subset_deltaDomainAt` and
   `TauCeti.mem_closure_deltaDomainAt` transport the geometry.
-* `TauCeti.norm_sub_mem_Icc_of_mem_closedBall`: on the closed disc of radius `c ‖a - z‖` about
-  `z`, `c ≤ 1 / 2`, the distance to `a` is between `‖a - z‖ / 2` and `2 ‖a - z‖`.
 * `TauCeti.exists_pos_closedBall_subset_deltaDomain`: near `1`, a narrower Δ-domain `Δ(φ', R)`,
   `φ < φ'`, keeps the closed discs of radius `κ ‖1 - z‖` about its points inside `Δ(φ, R)`.
 
@@ -307,18 +306,6 @@ theorem mem_closure_deltaDomainAt (hφ : φ < π) (hR : 1 ≤ R) :
     fun w hw ↦ (mul_mem_deltaDomainAt_iff hζ).mpr hw
 
 /-! ### Discs inside a Δ-domain -/
-
-/-- On the closed disc of radius `c ‖a - z‖` about `z`, with `c ≤ 1 / 2`, the distance to `a` lies
-between `‖a - z‖ / 2` and `2 ‖a - z‖`. -/
-theorem norm_sub_mem_Icc_of_mem_closedBall {E : Type*} [SeminormedAddCommGroup E] {a z w : E}
-    {c : ℝ} (hc : c ≤ 1 / 2) (hw : w ∈ closedBall z (c * ‖a - z‖)) :
-    ‖a - w‖ ∈ Icc (‖a - z‖ / 2) (2 * ‖a - z‖) := by
-  rw [mem_closedBall, dist_eq_norm] at hw
-  have h1 := norm_sub_le_norm_sub_add_norm_sub a w z
-  have h2 := norm_sub_le_norm_sub_add_norm_sub a z w
-  rw [norm_sub_rev z w] at h2
-  have h3 := mul_le_mul_of_nonneg_right hc (norm_nonneg (a - z))
-  exact ⟨by linarith, by linarith⟩
 
 /-- **Discs in a Δ-domain.** For `φ < φ'` and `1 < R` there are `0 < κ ≤ 1 / 2` and `δ > 0` such
 that the closed disc of radius `κ ‖1 - z‖` about every point `z` of `Δ(φ', R)` with
