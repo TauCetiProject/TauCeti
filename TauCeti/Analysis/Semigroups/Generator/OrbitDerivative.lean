@@ -16,7 +16,8 @@ This file characterizes membership in the infinitesimal generator domain by righ
 differentiability of the orbit at zero. For a vector in the generator domain, it computes the
 right derivative at every nonnegative time in the equivalent forms `A (S t x)` and `S t (A x)`.
 It also proves that a generator-domain orbit has a derivative within the whole nonnegative
-half-line, hence a two-sided derivative at positive times, and
+half-line, hence a two-sided derivative at positive times. An orbit that enters the generator
+domain at a nonnegative time is differentiable at every later time, and
 `StronglyContinuousSemigroup.hasDerivAt_realOperator_sub` reads such an orbit backwards from a
 fixed time `t`: at `s < t`, `u ↦ S (t - u) y` has derivative `-S (t - s) (A y)`.
 
@@ -106,6 +107,12 @@ theorem mem_domain_iff_differentiableWithinAt_realOperator_zero
 
 /-! ## Right derivatives at nonnegative times -/
 
+/-- Rebase a real-time orbit at an earlier nonnegative time. -/
+theorem realOperator_apply_eq_sub_apply (S : StronglyContinuousSemigroup X)
+    {s t : ℝ} (hs : 0 ≤ s) (ht : s ≤ t) (x : X) :
+    S.realOperator t x = S.realOperator (t - s) (S.realOperator s x) := by
+  rw [← S.realOperator_add_apply (t - s) s (sub_nonneg.mpr ht) hs, sub_add_cancel]
+
 /-- **Rebasing a semigroup orbit inside a slope.** For any family `F` of operators and nonnegative
 times `0 ≤ s ≤ u`, the slope at `s` of `u ↦ F u (S u x)` splits, by the semigroup law
 `S u x = S (u - s) (S s x)`, into the difference quotient of the orbit of `S s x` rebased at `s`
@@ -115,8 +122,7 @@ theorem slope_apply_realOperator_eq (S : StronglyContinuousSemigroup X) (F : ℝ
     slope (fun v : ℝ => F v (S.realOperator v x)) s u =
       F u ((u - s)⁻¹ • (S.realOperator (u - s) (S.realOperator s x) - S.realOperator s x)) +
         slope (fun v : ℝ => F v (S.realOperator s x)) s u := by
-  have hSu : S.realOperator u x = S.realOperator (u - s) (S.realOperator s x) := by
-    rw [← S.realOperator_add_apply (u - s) s (sub_nonneg.mpr hu) hs, sub_add_cancel]
+  have hSu := S.realOperator_apply_eq_sub_apply hs hu x
   simp only [slope_def_module, hSu, map_smul, map_sub, smul_sub]
   abel
 
@@ -214,6 +220,28 @@ theorem realOperator_hasDerivWithinAt_Ici (S : StronglyContinuousSemigroup X)
   -- Finally transfer the derivative from `g` back to the orbit and commute the generator.
   rw [S.realOperator_generator_map x]
   exact hg.congr (fun s hs => horbit s hs) (horbit t ht.le)
+
+/-- Once an orbit reaches the generator domain, its derivative at each later time is
+the generator applied to the evolved vector. -/
+theorem hasDerivAt_realOperator_of_mem_domain (S : StronglyContinuousSemigroup X)
+    [CompleteSpace X] {x : X} {s t : ℝ} (hs : 0 ≤ s) (hst : s < t)
+    (hx : S.realOperator s x ∈ S.domain) :
+    HasDerivAt (fun r : ℝ ↦ S.realOperator r x)
+      (S.generator ⟨S.realOperator t x, by
+        rw [S.generator_domain]
+        rw [S.realOperator_apply_eq_sub_apply hs hst.le]
+        exact S.realOperator_mem_domain hx⟩) t := by
+  let y : S.domain := ⟨S.realOperator s x, hx⟩
+  have hp : 0 < t - s := sub_pos.mpr hst
+  have h := (S.realOperator_hasDerivWithinAt_Ici y hp.le).hasDerivAt (Ici_mem_nhds hp)
+  have hshift := h.scomp t ((hasDerivAt_id t).sub_const s)
+  simp only [Function.comp_def, id_eq, one_smul] at hshift
+  have heq : (fun r : ℝ ↦ S.realOperator r x) =ᶠ[𝓝 t]
+      (fun r ↦ S.realOperator (r - s) y) := by
+    filter_upwards [eventually_gt_nhds hst] with r hr using
+      S.realOperator_apply_eq_sub_apply hs hr.le x
+  exact (hshift.congr_of_eventuallyEq heq).congr_deriv
+    (congrArg S.generator (Subtype.ext (S.realOperator_apply_eq_sub_apply hs hst.le x).symm))
 
 /-- The orbit of a generator-domain vector is right-differentiable at every time. -/
 theorem realOperator_differentiableWithinAt (S : StronglyContinuousSemigroup X)
