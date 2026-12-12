@@ -76,7 +76,7 @@ splits off the forcing term (`Complex.lommelKernel_sub_one_sub_one`), by the shi
 parameters (`Complex.regularizedHGFun_one_left_eq_inv_prod_add_mul`). Together they give the
 inhomogeneous Bessel equation of the kernel (`Complex.lommelKernel_ode`), as Bessel's equation
 follows from DLMF 10.6.2; the same kernel at general `a`, `b` gives the Lommel functions of
-`TauCeti.Analysis.SpecialFunctions.Struve.Lommel`.
+`TauCeti.Analysis.SpecialFunctions.Struve.Lommel.Basic`.
 
 ## References
 

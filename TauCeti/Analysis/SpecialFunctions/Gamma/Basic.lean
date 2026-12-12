@@ -459,6 +459,12 @@ theorem norm_inv_Gamma_add_natCast_le {s : ℂ} (hs : 1 ≤ s.re) (k : ℕ) :
       _ = ‖(Gamma (s + k))⁻¹‖ * k ! := by rw [hrec]; ring
       _ ≤ ‖(Gamma s)⁻¹‖ := (le_div_iff₀ (by positivity)).1 ih
 
+/-- On the half-plane `1 ≤ Re s`, a bound `‖1 / Γ(s)‖ ≤ C` gives the factorially decaying bound
+`‖1 / Γ(s + k)‖ ≤ C / k!`. -/
+theorem norm_inv_Gamma_add_natCast_le_of_le {s : ℂ} (hs : 1 ≤ s.re) {C : ℝ}
+    (hC : ‖(Gamma s)⁻¹‖ ≤ C) (k : ℕ) : ‖(Gamma (s + k))⁻¹‖ ≤ C / k ! :=
+  (norm_inv_Gamma_add_natCast_le hs k).trans (div_le_div_of_nonneg_right hC (Nat.cast_nonneg _))
+
 /-- For every complex `c`, the reciprocal Gamma function decays along `c + k` like `1 / k!` up to a
 polynomial factor: if `1 - Re c ≤ N` and `‖c‖ ≤ R`, then
 `‖1 / Γ(c + k)‖ k! ≤ ‖1 / Γ(c + N)‖ (R + N + k) ^ N`. This extends

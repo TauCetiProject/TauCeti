@@ -12,8 +12,7 @@ public import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import Mathlib.Algebra.Polynomial.OfFn
 import Mathlib.RingTheory.Binomial
 import TauCeti.Analysis.Analytic.Binomial
-import TauCeti.Analysis.Complex.CauchyIntegralPolydisc
-import TauCeti.Analysis.Complex.UniformLimit
+import TauCeti.Analysis.Complex.AnalyticTsum
 import TauCeti.RingTheory.Binomial
 import TauCeti.RingTheory.Polynomial.Pochhammer
 
@@ -477,8 +476,7 @@ private theorem norm_regularizedHGFunCoeff_zero_singleton_mul_pow_add_le {b z : 
   have hCΓ₀ : 0 ≤ CΓ := (norm_nonneg _).trans hCΓ
   have hΓ : ‖Gamma (b + M + k)‖⁻¹ ≤ CΓ / k ! := by
     rw [← norm_inv]
-    exact (norm_inv_Gamma_add_natCast_le hb k).trans
-      (div_le_div_of_nonneg_right hCΓ (Nat.cast_nonneg _))
+    exact norm_inv_Gamma_add_natCast_le_of_le hb hCΓ k
   have hfac : ‖(((M + k)! : ℕ) : ℂ)‖⁻¹ ≤ 1 := by
     rw [Complex.norm_natCast]
     exact inv_le_one_of_one_le₀ (mod_cast (M + k).factorial_pos)
@@ -497,60 +495,30 @@ private theorem differentiable_regularizedHGFunCoeff_zero_singleton_mul_pow (n :
     differentiable_one_div_Gamma.comp (by fun_prop)
   fun_prop
 
-/-- On the ball of radius `1` about any point of `ℂ × ℂ`, the terms of `₀F₁(; b; z)` are dominated
-by a summable sequence independent of `(b, z)`. -/
-private theorem exists_summable_bound_regularizedHGFun_zero_singleton (p : ℂ × ℂ) :
-    ∃ u : ℕ → ℝ, Summable u ∧ ∀ n : ℕ, ∀ q ∈ Metric.ball p 1,
-      ‖regularizedHGFunCoeff 0 {q.1} n * q.2 ^ n‖ ≤ u n := by
-  -- On the compact closed ball `K` around `p`, `1 / Γ(b + M)` and the first `M` terms are bounded.
-  let K : Set (ℂ × ℂ) := Metric.closedBall p 1
-  have hK : IsCompact K := isCompact_closedBall p 1
-  obtain ⟨M, hM⟩ := exists_nat_gt (‖p‖ + 2)
-  have hΓ : Continuous fun q : ℂ × ℂ => (Gamma (q.1 + M))⁻¹ :=
-    (differentiable_one_div_Gamma.comp (by fun_prop)).continuous
-  obtain ⟨CΓ, hCΓ⟩ := hK.exists_bound_of_continuousOn hΓ.continuousOn
-  choose B hB using fun n => hK.exists_bound_of_continuousOn
-    (differentiable_regularizedHGFunCoeff_zero_singleton_mul_pow n).continuous.continuousOn
-  -- The tail is dominated by the exponential series at `r = ‖p‖ + 1`.
-  let r : ℝ := ‖p‖ + 1
-  let u : ℕ → ℝ := fun n => if n < M then B n else CΓ * r ^ M * (r ^ (n - M) / (n - M)!)
-  refine ⟨u, ?_, fun n q hq => ?_⟩
-  · rw [← summable_nat_add_iff M]
-    refine ((Real.summable_pow_div_factorial r).mul_left (CΓ * r ^ M)).congr fun k => ?_
-    simp [u]
-  · have hqK : q ∈ K := Metric.ball_subset_closedBall hq
-    have hq_norm : ‖q‖ ≤ r := by
-      have := norm_le_norm_add_norm_sub' q p
-      have := (mem_ball_iff_norm.mp hq).le
-      dsimp only [r]
-      linarith
-    simp only [u]
-    split_ifs with hn
-    · exact hB n q hqK
-    · obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le (not_lt.mp hn)
-      rw [Nat.add_sub_cancel_left]
-      refine norm_regularizedHGFunCoeff_zero_singleton_mul_pow_add_le ?_ (hCΓ q hqK)
-        ((norm_snd_le q).trans hq_norm)
-      have := neg_le_of_abs_le ((abs_re_le_norm q.1).trans ((norm_fst_le q).trans hq_norm))
-      simp only [add_re, natCast_re]
-      dsimp only [r] at this
-      linarith
-
 /-- `₀F₁(; b; z)` is jointly analytic in the parameter `b` and the argument `z`, at every point
 of `ℂ × ℂ`. -/
 theorem analyticAt_uncurry_regularizedHGFun_zero_singleton (p : ℂ × ℂ) :
     AnalyticAt ℂ (fun q : ℂ × ℂ => regularizedHGFun 0 {q.1} q.2) p := by
-  obtain ⟨u, hu, hbound⟩ := exists_summable_bound_regularizedHGFun_zero_singleton p
-  -- The partial sums are entire and converge uniformly on `ball p 1`.
-  have hd : DifferentiableOn ℂ
-      (fun q : ℂ × ℂ => ∑' n, regularizedHGFunCoeff 0 {q.1} n * q.2 ^ n) (Metric.ball p 1) :=
-    (tendstoUniformlyOn_tsum hu hbound).differentiableOn
-      (Eventually.of_forall fun s => DifferentiableOn.fun_sum fun n _ =>
-        (differentiable_regularizedHGFunCoeff_zero_singleton_mul_pow n).differentiableOn)
-      Metric.isOpen_ball
-  refine (hd.analyticAt_of_finiteDimensional (Metric.ball_mem_nhds p one_pos)).congr
-    (Eventually.of_forall fun q => ?_)
-  exact (hasSum_regularizedHGFun (by simp) q.2).tsum_eq
+  -- On the closed ball of radius `1` about `p`, `1 / Γ(b + M)` is bounded, and from the index `M`
+  -- on the terms are dominated by the exponential series at `r = ‖p‖ + 1`.
+  obtain ⟨M, hM⟩ := exists_nat_gt (‖p‖ + 2)
+  have hΓ : Continuous fun q : ℂ × ℂ => (Gamma (q.1 + M))⁻¹ :=
+    (differentiable_one_div_Gamma.comp (by fun_prop)).continuous
+  obtain ⟨CΓ, hCΓ⟩ := (isCompact_closedBall p 1).exists_bound_of_continuousOn hΓ.continuousOn
+  refine (TauCeti.analyticAt_tsum_of_norm_add_le
+    differentiable_regularizedHGFunCoeff_zero_singleton_mul_pow one_pos (M := M)
+    ((Real.summable_pow_div_factorial (‖p‖ + 1)).mul_left (CΓ * (‖p‖ + 1) ^ M))
+    fun k q hq => ?_).congr
+      (Eventually.of_forall fun q => (hasSum_regularizedHGFun (by simp) q.2).tsum_eq)
+  have hq_norm : ‖q‖ ≤ ‖p‖ + 1 := by
+    have := norm_le_norm_add_norm_sub' q p
+    have := (mem_ball_iff_norm.mp hq).le
+    linarith
+  refine norm_regularizedHGFunCoeff_zero_singleton_mul_pow_add_le ?_
+    (hCΓ q (Metric.ball_subset_closedBall hq)) ((norm_snd_le q).trans hq_norm)
+  have := neg_le_of_abs_le ((abs_re_le_norm q.1).trans ((norm_fst_le q).trans hq_norm))
+  simp only [add_re, natCast_re]
+  linarith
 
 section Comp
 

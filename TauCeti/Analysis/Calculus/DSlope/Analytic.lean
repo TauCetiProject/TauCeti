@@ -28,6 +28,8 @@ arbitrary sets. On the hyperplane the divided difference takes the coordinate-sl
 * `TauCeti.analyticAt_dslope_update`: the combined coordinate divided-difference theorem.
 * `AnalyticOnNhd.dslope_update`: coordinate divided differences preserve neighborhood
   analyticity when the function is analytic near both the source and updated points.
+* `TauCeti.analyticAt_dslope_fst`: the divided difference in the first variable of a function on
+  `𝕜 × 𝕜`.
 -/
 
 public section
@@ -143,3 +145,21 @@ theorem AnalyticOnNhd.dslope_update [CompleteSpace F] {s t : Set (ι → 𝕜)}
     AnalyticOnNhd 𝕜 (fun z ↦ dslope (fun w ↦ f (Function.update z i w)) ζ (z i)) s := by
   intro x hx
   exact TauCeti.analyticAt_dslope_update i ζ (hf x hx) (ht _ (hupdate hx))
+
+/-- With complete target, the divided difference in the first variable of a function on `𝕜 × 𝕜`
+analytic at `p` and at `(c, p.2)` is analytic at `p`: `TauCeti.analyticAt_dslope_update`
+transported to `𝕜 × 𝕜`. -/
+theorem TauCeti.analyticAt_dslope_fst [CompleteSpace F] {g : 𝕜 × 𝕜 → F} {c : 𝕜} {p : 𝕜 × 𝕜}
+    (hp : AnalyticAt 𝕜 g p) (hc : AnalyticAt 𝕜 g (c, p.2)) :
+    AnalyticAt 𝕜 (fun q : 𝕜 × 𝕜 ↦ dslope (fun w ↦ g (w, q.2)) c q.1) p := by
+  let e := ContinuousLinearEquiv.finTwoArrow 𝕜 𝕜
+  have he (q : 𝕜 × 𝕜) (w : 𝕜) : e (Function.update (e.symm q) 0 w) = (w, q.2) := by
+    simp [e]
+  have h := TauCeti.analyticAt_dslope_update (f := g ∘ e) (x := e.symm p) 0 c
+    ((by simpa using hp : AnalyticAt 𝕜 g (e (e.symm p))).comp
+      ((e : (Fin 2 → 𝕜) →L[𝕜] 𝕜 × 𝕜).analyticAt _))
+    ((by simpa [he] using hc : AnalyticAt 𝕜 g (e (Function.update (e.symm p) 0 c))).comp
+      ((e : (Fin 2 → 𝕜) →L[𝕜] 𝕜 × 𝕜).analyticAt _))
+  refine (h.comp ((e.symm : 𝕜 × 𝕜 →L[𝕜] (Fin 2 → 𝕜)).analyticAt p)).congr
+    (Eventually.of_forall fun q ↦ ?_)
+  simp [e]
