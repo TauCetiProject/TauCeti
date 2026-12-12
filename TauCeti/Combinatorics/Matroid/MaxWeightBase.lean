@@ -5,10 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.BigOperators.Finprod
 public import Mathlib.Algebra.Order.BigOperators.Group.Finset
 public import Mathlib.Combinatorics.Matroid.Rank.ENat
 public import Mathlib.Data.Set.Finite.Lemmas
+public import TauCeti.Algebra.BigOperators.Finprod
 public import TauCeti.Combinatorics.Matroid.SymmExchange
 
 /-!
@@ -234,12 +234,9 @@ variable [AddCommMonoid R] [PartialOrder R] [IsOrderedCancelAddMonoid R]
 `f` by a strictly heavier element. This needs cancellation in `R`. -/
 theorem IsMaxWeightBase.le_of_isBase_exchange [M.RankFinite] (hB : M.IsMaxWeightBase w B)
     (he : e ∉ B) (hf : f ∈ B) (hB' : M.IsBase (insert e (B \ {f}))) : w e ≤ w f := by
-  have hle := hB.finsum_le hB'
-  rw [finsum_mem_insert _ (show e ∉ B \ {f} from fun h ↦ he h.1)
-      (hB.isBase.finite.subset sdiff_subset),
-    ← finsum_mem_add_sdiff (singleton_subset_iff.2 hf) hB.isBase.finite,
-    finsum_mem_singleton] at hle
-  exact le_of_add_le_add_right hle
+  have hle := add_le_add (hB.finsum_le hB') (le_refl (w f))
+  rw [hB.isBase.finite.finsum_mem_insert_sdiff_singleton_add he hf] at hle
+  exact le_of_add_le_add_left hle
 
 /-- **Exchange criterion.** A base `B` of a matroid of finite rank is of maximum weight if and
 only if no exchange `insert e (B \ {f})` that is again a base replaces `f` by a strictly heavier
@@ -261,15 +258,11 @@ theorem IsMaxWeightBase.exists_symm_exchange [M.RankFinite] (hB : M.IsMaxWeightB
     (hB'.le_of_isBase_exchange he.2 hf.1 hB'e)
     (hB.le_of_isBase_exchange hf.2 he.1 hBf)
   have hweight : ∑ᶠ x ∈ insert f (B \ {e}), w x = ∑ᶠ x ∈ B, w x := by
-    rw [finsum_mem_insert _ (fun (h : f ∈ B \ {e}) ↦ hf.2 h.1)
-        (hB.isBase.finite.subset sdiff_subset),
-      ← finsum_mem_add_sdiff (singleton_subset_iff.2 he.1) hB.isBase.finite,
-      finsum_mem_singleton, hw]
+    apply add_right_cancel (b := w e)
+    rw [hB.isBase.finite.finsum_mem_insert_sdiff_singleton_add hf.2 he.1, hw]
   have hweight' : ∑ᶠ x ∈ insert e (B' \ {f}), w x = ∑ᶠ x ∈ B', w x := by
-    rw [finsum_mem_insert _ (fun (h : e ∈ B' \ {f}) ↦ he.2 h.1)
-        (hB'.isBase.finite.subset sdiff_subset),
-      ← finsum_mem_add_sdiff (singleton_subset_iff.2 hf.1) hB'.isBase.finite,
-      finsum_mem_singleton, hw]
+    apply add_right_cancel (b := w f)
+    rw [hB'.isBase.finite.finsum_mem_insert_sdiff_singleton_add he.2 hf.1, hw]
   exact ⟨f, hf, hw, ⟨hBf, fun _ h ↦ hweight ▸ hB.finsum_le h⟩,
     ⟨hB'e, fun _ h ↦ hweight' ▸ hB'.finsum_le h⟩⟩
 
