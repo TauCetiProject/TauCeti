@@ -46,7 +46,7 @@ private theorem exists_span_of_separated (S : Finset ℤ) {q : ℝ} (hS : S.None
     have ha : a ∉ S := fun h ↦ (lt_irrefl a) (htop a h)
     rcases S.eq_empty_or_nonempty with rfl | hne
     · exact ⟨a, by simp, a, by simp, le_rfl, by simp⟩
-    obtain ⟨i, hi, j, hj, hij, hspan⟩ := ih hne
+    obtain ⟨i, hi, j, hj, _, hspan⟩ := ih hne
       (fun i hi j hj hij ↦ hsep i (Finset.mem_insert_of_mem hi) j (Finset.mem_insert_of_mem hj) hij)
     have hgap := hsep j (Finset.mem_insert_of_mem hj) a (Finset.mem_insert_self ..) (htop j hj)
     refine ⟨i, Finset.mem_insert_of_mem hi, a, Finset.mem_insert_self .., (htop i hi).le, ?_⟩

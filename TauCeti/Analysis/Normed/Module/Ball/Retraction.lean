@@ -258,6 +258,12 @@ theorem norm_radialRetraction_eq_abs_min (h : ‖x‖ ≠ 0 ∨ 0 ≤ r) :
 theorem norm_radialRetraction (hr : 0 ≤ r) (x : E) : ‖radialRetraction r x‖ = min ‖x‖ r := by
   rw [norm_radialRetraction_eq_abs_min (.inr hr), abs_of_nonneg (le_min (norm_nonneg x) hr)]
 
+/-- Retraction to a nonnegative radius does not increase the norm. -/
+theorem norm_radialRetraction_le_norm (hr : 0 ≤ r) (x : E) :
+    ‖radialRetraction r x‖ ≤ ‖x‖ := by
+  rw [norm_radialRetraction hr]
+  exact min_le_left _ _
+
 /-- For any radius, the radial retraction has norm at most `|min ‖x‖ r|`, with equality except
 at a vector of norm zero with a negative radius (`TauCeti.norm_radialRetraction_eq_abs_min`). -/
 theorem norm_radialRetraction_le_abs_min (r : ℝ) (x : E) :
