@@ -99,7 +99,7 @@ private theorem patch_eventuallyEq [TopologicalSpace X] {u : X → Z} (hVo : IsO
     (hu : Continuous u) {x : X} (hx : u x ∈ V) :
     (fun x ↦ if u x ∈ V then φ z - φ (u x) else 1) =ᶠ[𝓝 x] fun x' ↦ φ z - φ (u x') := by
   filter_upwards [(hVo.preimage hu).mem_nhds hx] with x' hx'
-  simp only [show u x' ∈ V from hx', ↓reduceIte]
+  simp only [mem_preimage.1 hx', ↓reduceIte]
 
 variable [ChartedSpace ℂ Z] [IsManifold 𝓘(ℂ) 1 Z] [TopologicalSpace X] [ChartedSpace ℂ X]
   {u : X → Z}
@@ -124,8 +124,8 @@ private theorem eventually_mdifferentiableAt_patch (hVo : IsOpen V) (hVφ : V �
   · exact (mdifferentiableAt_const.sub (eventually_mdifferentiableAt_chart_comp hWo hVφ hφ hu hx'
       ).self_of_nhds).congr_of_eventuallyEq (patch_eventuallyEq hWo hu.continuous hx')
   · refine (mdifferentiableAt_const (c := (1 : ℂ))).congr_of_eventuallyEq ?_
-    filter_upwards [hO.mem_nhds hx'] with x'' (hx'' : u x'' ∈ W)
-    simp only [Set.disjoint_left.1 hWV hx'', ↓reduceIte]
+    filter_upwards [hO.mem_nhds hx'] with x'' hx''
+    simp only [Set.disjoint_left.1 hWV (mem_preimage.1 hx''), ↓reduceIte]
 
 open Classical in
 /-- At a point sent to `z`, the patch function `φ z - φ ∘ u` has the local multiplicity of `u`. -/
@@ -254,11 +254,11 @@ theorem basepointIntersectionNumber_fiberSym_comp_symm (hu : MDifferentiable �
       rw [comp_apply, ← hxt, e'.right_inv (hU ht), hxt]
     · exact ⟨t, hmaps.image_subset ht, hx.symm⟩
   conv_rhs => rw [hS]
-  refine (finsum_mem_biUnion (fun t ht t' ht' htt' ↦ Set.disjoint_left.2 fun x
-      (hx : x ∈ f ⁻¹' {e'.symm t} ∩ u ⁻¹' {z}) (hx' : x ∈ f ⁻¹' {e'.symm t'} ∩ u ⁻¹' {z}) ↦
-      htt' (hinj (hU (hmaps.image_subset ht)) (hU (hmaps.image_subset ht'))
-        ((hx.1 : f x = _).symm.trans hx'.1))) (hfin.image _)
+  refine (finsum_mem_biUnion (fun t ht t' ht' htt' ↦ Set.disjoint_left.2 fun x hx hx' ↦
+      htt' (hinj (hU (hmaps.image_subset ht)) (hU (hmaps.image_subset ht')) ?_)) (hfin.image _)
     fun t _ ↦ (f.finite_fiber _).inter_of_left _).symm
+  simp only [mem_inter_iff, mem_preimage, mem_singleton_iff] at hx hx'
+  exact hx.1.symm.trans hx'.1
 
 include he' in
 open scoped Classical in
