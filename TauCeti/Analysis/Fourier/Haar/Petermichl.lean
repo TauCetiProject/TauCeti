@@ -75,11 +75,10 @@ theorem integral_petermichlGenerator (a b : ℝ) :
   have hi (c : ℝ) : IntervalIntegrable ((Iio c).indicator (fun _ ↦ (1 : ℝ))) volume a b :=
     intervalIntegrable_indicator_const measurableSet_Iio.nullMeasurableSet 1 a b
   simp_rw [petermichlGenerator_eq_Iio]
-  rw [intervalIntegral.integral_sub (((hi _).const_mul 2).sub ((hi _).const_mul 2) |>.add (hi _))
-    (hi _), intervalIntegral.integral_add (((hi _).const_mul 2).sub ((hi _).const_mul 2))
-    (hi _), intervalIntegral.integral_sub ((hi _).const_mul 2) ((hi _).const_mul 2)]
-  simp only [intervalIntegral.integral_const_mul, intervalIntegral.integral_indicator_Iio_const,
-    smul_eq_mul, mul_one]
+  simp (disch := solve_by_elim (maxDepth := 12) [hi, IntervalIntegrable.sub,
+    IntervalIntegrable.add, IntervalIntegrable.const_mul]) only [intervalIntegral.integral_sub,
+    intervalIntegral.integral_add, intervalIntegral.integral_const_mul,
+    intervalIntegral.integral_indicator_Iio_const, smul_eq_mul, mul_one]
 
 /-- The correlation kernel of the odd Petermichl shift. -/
 def petermichlCorrelation : ℝ → ℝ := shiftCorrelation petermichlGenerator
@@ -245,19 +244,18 @@ theorem integral_Ioi_petermichlCorrelation :
 /-- The continuous dilation average of the Petermichl kernel on the positive half-line. -/
 private theorem integral_Ioi_dilate_petermichlCorrelation_of_pos {x : ℝ} (hx : 0 < x) :
     (∫ t in Ioi (0 : ℝ), petermichlCorrelation (x / t) / t ^ 2) = -1 / (8 * x) := by
-  have hsub : (∫ t in Ioi (0 : ℝ), (t ^ 2)⁻¹ * petermichlCorrelation (x * t⁻¹)) =
+  have hsub : (∫ t in Ioi (0 : ℝ), petermichlCorrelation (x / t) / t ^ 2) =
       ∫ s in Ioi (0 : ℝ), petermichlCorrelation (x * s) := by
-    simpa [show (-1 : ℝ) - 1 = -((2 : ℕ) : ℝ) by norm_num,
-      Real.rpow_neg_natCast, Real.rpow_neg_one, smul_eq_mul] using
-      integral_comp_rpow_Ioi (fun s ↦ petermichlCorrelation (x * s)) (p := -1) (by norm_num)
-  have heq : (∫ t in Ioi (0 : ℝ), petermichlCorrelation (x / t) / t ^ 2) =
-      ∫ s in Ioi (0 : ℝ), petermichlCorrelation (x * s) := by
-    rw [← hsub]
+    rw [← integral_comp_rpow_Ioi (fun s ↦ petermichlCorrelation (x * s))
+      (p := -1) (by norm_num)]
     apply setIntegral_congr_fun measurableSet_Ioi
     intro t _ht
-    simp only [div_eq_mul_inv]
+    -- Inversion has Jacobian t⁻²; express its real powers using natural powers.
+    have hp : (-1 : ℝ) - 1 = -((2 : ℕ) : ℝ) := by norm_num
+    simp only [abs_neg, abs_one, hp, Real.rpow_neg_natCast, Real.rpow_neg_one,
+      one_mul, smul_eq_mul, div_eq_mul_inv]
     exact mul_comm _ _
-  rw [heq, integral_comp_mul_left_Ioi petermichlCorrelation 0 hx, mul_zero,
+  rw [hsub, integral_comp_mul_left_Ioi petermichlCorrelation 0 hx, mul_zero,
     integral_Ioi_petermichlCorrelation, smul_eq_mul]
   ring
 

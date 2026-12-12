@@ -80,14 +80,17 @@ theorem shiftCorrelation_eq_intervalIntegral {k : ℝ → E} (t : ℝ)
       Integrable ((Ico a b).indicator (fun u ↦ k (t + u))) :=
     (hi.mono_set (fun u (hu : u ∈ Ico a b) ↦
       ⟨ha.trans hu.1, hu.2.le.trans hb⟩)).integrable_indicator measurableSet_Ico
-  simp only [shiftCorrelation, haarStep, sub_smul]
-  simp only [← indicator_smul_apply_left (r := fun _ : ℝ ↦ (1 : ℝ))
-    (f := fun u ↦ k (t + u)), one_smul]
+  have hIco (a b : ℝ) (hab : a ≤ b) :
+      (∫ u, (Ico a b).indicator (fun u ↦ k (t + u)) u) = ∫ u in a..b, k (t + u) := by
+    simp only [integral_indicator measurableSet_Ico, integral_Ico_eq_integral_Ioc,
+      intervalIntegral.integral_of_le hab]
+  have hstep (u : ℝ) : haarStep u • k (t + u) =
+      (Ico (0 : ℝ) (1 / 2)).indicator (fun u ↦ k (t + u)) u -
+        (Ico (1 / 2 : ℝ) 1).indicator (fun u ↦ k (t + u)) u := by
+    simp only [haarStep, sub_smul, indicator, ite_smul, one_smul, zero_smul]
+  simp_rw [shiftCorrelation_def, hstep]
   rw [integral_sub (hiIco 0 (1 / 2) le_rfl (by norm_num))
       (hiIco (1 / 2) 1 (by norm_num) le_rfl),
-    integral_indicator measurableSet_Ico, integral_indicator measurableSet_Ico,
-    integral_Ico_eq_integral_Ioc, integral_Ico_eq_integral_Ioc,
-    ← intervalIntegral.integral_of_le (by norm_num : (0 : ℝ) ≤ 1 / 2),
-    ← intervalIntegral.integral_of_le (by norm_num : (1 / 2 : ℝ) ≤ 1)]
+    hIco 0 (1 / 2) (by norm_num), hIco (1 / 2) 1 (by norm_num)]
 
 end TauCeti
