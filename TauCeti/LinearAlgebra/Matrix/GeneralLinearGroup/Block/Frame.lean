@@ -92,6 +92,11 @@ section CommRing
 
 variable {R a b : Type*} [CommRing R] [Fintype a] [DecidableEq a] [Fintype b] [DecidableEq b]
 
+/-- The first rows of the nonsingular matrix inverse are a left inverse of the first columns. -/
+@[simp] theorem toRows₁_inv_coe_mul_toCols₁ (k : GL (b ⊕ a) R) :
+    (k.val⁻¹).toRows₁ * k.val.toCols₁ = 1 := by
+  rw [← Matrix.coe_units_inv, k.toRows₁_inv_mul_toCols₁]
+
 /-- If two invertible matrices have the same last rows in their inverses, their first
 columns differ by a unique invertible change of basis, which accounts for the change in
 determinant. -/
