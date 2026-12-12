@@ -67,7 +67,7 @@ noncomputable def riemannRochSpaceEquivOfRingEquiv (D : Divisor k F) :
   right_inv z := Subtype.ext (τ.apply_symm_apply z)
   map_add' z w := Subtype.ext (map_add τ (z : F) (w : F))
   map_smul' c z := Subtype.ext (by
-    simp only [Submodule.coe_smul, Algebra.smul_def, map_mul, h, RingEquiv.coe_toRingHom])
+    simp only [Submodule.coe_smul, Algebra.smul_def, map_mul, h, RingHom.coe_coe])
 
 /-- Evaluation of the transported section is evaluation of the field isomorphism. -/
 @[simp]

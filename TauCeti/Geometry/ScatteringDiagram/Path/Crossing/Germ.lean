@@ -34,9 +34,9 @@ theorem mem_of_mem_crossings_of_mem_ball {p : V} {r : ℝ} {x y : WallComplement
     {i : ι} {t : ℝ} (hmiss : p ∉ W i → Metric.ball p r ⊆ (W i)ᶜ)
     (hx : x.val ∈ Metric.ball p r) (hy : y.val ∈ Metric.ball p r)
     (ht : (i, t) ∈ crossings x y) : p ∈ W i := by
-  obtain ⟨htI, hi⟩ := (mem_crossings x y i t).mp ht
   by_contra hp
-  exact hmiss hp ((convex_ball p r).lineMap_mem hx hy htI) hi
+  exact notMem_crossings_of_disjoint (convex_ball p r) hx hy
+    (subset_compl_iff_disjoint_right.mp (hmiss hp)) ht
 
 variable [Finite ι]
 

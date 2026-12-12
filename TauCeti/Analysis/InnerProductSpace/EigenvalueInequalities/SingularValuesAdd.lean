@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.InnerProductSpace.SingularValues
 
 import TauCeti.Analysis.Convex.Monotone
-import TauCeti.Analysis.InnerProductSpace.CourantFischer
+import TauCeti.Analysis.InnerProductSpace.CourantFischer.Basic
 import TauCeti.Analysis.InnerProductSpace.EigenvalueInequalities.RealPart
 import TauCeti.Analysis.InnerProductSpace.Positive.Superadditive
 
