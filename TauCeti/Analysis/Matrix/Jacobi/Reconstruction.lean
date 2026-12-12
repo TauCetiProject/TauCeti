@@ -141,17 +141,12 @@ private theorem subdiagonal_pos_gramSchmidt {lam q : Fin (n + 1) → ℝ}
         T (w k.castSucc - gramSchmidt ℝ w k.castSucc) := by
       rw [map_sub, diagMul_spectralVandermondeVec]
     have h0 : ⟪e k.succ, w k.succ - T (gramSchmidt ℝ w k.castSucc)⟫ = 0 := by
-      rw [hdiff]; exact gramSchmidtNormed_ortho_span_Iio ℝ w k.succ hTrem
+      rw [hdiff, gramSchmidtNormed, inner_smul_left,
+        Submodule.inner_left_of_mem_orthogonal hTrem
+          (gramSchmidt_mem_orthogonal_span_Iio w k.succ), mul_zero]
     linarith [inner_sub_right (𝕜 := ℝ) (e k.succ) (w k.succ) (T (gramSchmidt ℝ w k.castSucc))]
   have hstep2 : ⟪e k.succ, w k.succ⟫ = ‖gramSchmidt ℝ w k.succ‖ := by
-    have hwsucc : w k.succ - gramSchmidt ℝ w k.succ ∈ Submodule.span ℝ (w '' Set.Iio k.succ) := by
-      exact sub_gramSchmidt_mem_span_Iio w k.succ
-    have h0 := gramSchmidtNormed_ortho_span_Iio ℝ w k.succ hwsucc
-    have hself : ⟪e k.succ, gramSchmidt ℝ w k.succ⟫ = ‖gramSchmidt ℝ w k.succ‖ := by
-      simp only [e, gramSchmidtNormed, inner_smul_left, RCLike.conj_to_real,
-        RCLike.ofReal_real_eq_id, id_eq, real_inner_self_eq_norm_sq, sq]
-      field_simp [norm_ne_zero_iff.mpr hgne']
-    linarith [inner_sub_right (𝕜 := ℝ) (e k.succ) (w k.succ) (gramSchmidt ℝ w k.succ)]
+    simpa [e] using (inner_gramSchmidtNormed_eq_norm (𝕜 := ℝ) w k.succ)
   have hval : ⟪e k.succ, T (e k.castSucc)⟫ =
       ‖gramSchmidt ℝ w k.castSucc‖⁻¹ * ‖gramSchmidt ℝ w k.succ‖ := by
     -- Expand the normalized Gram-Schmidt vector so linearity can pull out its norm factor.
@@ -217,21 +212,6 @@ private theorem gramSchmidt_tridiagonal {lam q : Fin (n + 1) → ℝ} (i j : Fin
           exact gramSchmidtNormed_ortho_span_Iio ℝ (spectralVandermondeVec lam q) i
             (Submodule.span_mono (Set.image_mono hsub) (diagMul_mem_span_Iic lam q j' hej))
 
-private theorem gramSchmidtNormed_zero_eq_self {lam q : Fin (n + 1) → ℝ}
-    (hq : ∀ k, 0 < q k) (hsum : ∑ k, q k = 1) :
-    gramSchmidtNormed ℝ (spectralVandermondeVec lam q) 0 = spectralVandermondeVec lam q 0 := by
-  let w := spectralVandermondeVec lam q
-  have hnorm0 : ‖w 0‖ = 1 := by
-    have hsq : ‖w 0‖ ^ 2 = 1 := by
-      rw [EuclideanSpace.norm_sq_eq]
-      simp only [w, spectralVandermondeVec, WithLp.ofLp_toLp, Real.norm_eq_abs, sq_abs,
-        Fin.val_zero, pow_zero, mul_one]
-      simp_rw [Real.sq_sqrt (hq _).le]
-      exact hsum
-    exact (sq_eq_sq₀ (norm_nonneg _) zero_le_one).mp (by simpa using hsq)
-  exact gramSchmidtNormed_eq_self_of_inner_eq_zero
-    (fun j hj => absurd hj (Fin.not_lt_zero j)) hnorm0
-
 /-- **Spectral reconstruction for Jacobi matrices**: every strictly decreasing tuple of eigenvalues
 `lam` and positive spectral weight vector `q` summing to `1` are realized by a Jacobi matrix with
 strictly positive subdiagonal entries. -/
@@ -288,7 +268,16 @@ theorem exists_symmJacobi_of_strictAnti_weights {lam q : Fin (n + 1) → ℝ}
   have hv0 : vk 0 = Real.sqrt (q k) := by
     -- Expose the underlying Pi coordinate of the EuclideanSpace vector.
     change (gramSchmidtNormed ℝ (spectralVandermondeVec lam q) 0).ofLp k = _
-    rw [gramSchmidtNormed_zero_eq_self hq hsum]
+    have hnorm0 : ‖w 0‖ = 1 := by
+      have hsq : ‖w 0‖ ^ 2 = 1 := by
+        rw [EuclideanSpace.norm_sq_eq]
+        simp only [w, spectralVandermondeVec, WithLp.ofLp_toLp, Real.norm_eq_abs, sq_abs,
+          Fin.val_zero, pow_zero, mul_one]
+        simp_rw [Real.sq_sqrt (hq _).le]
+        exact hsum
+      exact (sq_eq_sq₀ (norm_nonneg _) zero_le_one).mp (by simpa using hsq)
+    rw [gramSchmidtNormed_eq_self_of_inner_eq_zero
+      (fun j hj => (not_lt_of_ge (Fin.zero_le j)) hj) hnorm0]
     simp [spectralVandermondeVec]
   rw [hv0, Real.sq_sqrt (hq k).le]
 
