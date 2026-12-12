@@ -89,7 +89,8 @@ theorem eq_of_linearEquiv_of_multiplicative (h_mul : MultiplicativeInClass a ℓ
     have h1 : a • e m = e m := by
       rw [← map_smul, hm]
     have h2 := hzY _ h1
-    exact e.injective (show e m = e 0 by rw [h2, map_zero])
+    apply e.injective
+    simpa only [map_zero] using h2
   let W : ShortComplex (ModuleCat.{v} A) :=
     ShortComplex.mk (0 : (0 : ModuleCat.{v} A) ⟶ ModuleCat.of A X)
       (𝟙 (ModuleCat.of A X)) (by simp)

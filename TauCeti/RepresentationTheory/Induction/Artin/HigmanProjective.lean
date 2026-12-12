@@ -9,7 +9,7 @@ public import TauCeti.Algebra.Order.Ring.Units
 public import TauCeti.RepresentationTheory.Augmentation.Basic
 public import TauCeti.RepresentationTheory.NormSplit.Permutation
 public import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.Universal
-public import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.MultiplicativeFunctions
+public import TauCeti.RingTheory.CompositionSeries.MultiplicativeFunctions
 public import TauCeti.RepresentationTheory.Induction.Artin.Spanning
 
 
