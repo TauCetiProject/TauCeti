@@ -1,0 +1,106 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.NumberTheory.ClassFieldTheory.Global.IdeleClass.FiniteExistence
+public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.ClassGroup
+import TauCeti.GroupTheory.Divisible.Extension
+
+/-!
+# Characters of exponent `p` prescribed on an open subgroup of the finite ideles
+
+Let `K` be a number field, `C` a divisible commutative group (such as `Multiplicative (ℚ ⧸ ℤ)`)
+and `ψ` a homomorphism from the finite ideles `𝔸_{K,f}^×` to `C` with open kernel and
+`ψ ^ p = 1`. The existence theorem
+(`TauCeti.ClassFieldTheory.exists_comp_finiteIdeleArtinMap_eq_of_isOpen_ker`) needs `ψ` to be
+trivial on `K^×`. Here `ψ` is only assumed trivial on the principal ideles inside an open subgroup
+`U`, and the conclusion is a Galois character that agrees with `ψ` on `U`, still killed by `p`.
+Here `U` is assumed to contain the `p`-th powers of `U^T`, the finite ideles that are units
+outside a set `T` of places with `K^× · U^T = 𝔸_{K,f}^×`. Such `T` exist by
+`IsDedekindDomain.FiniteAdeleRing.exists_finite_sIntegralUnits_sup_range_unitEmbedding_eq_top`.
+
+## Main results
+
+* `TauCeti.ClassFieldTheory.exists_eqOn_comp_finiteIdeleArtinMap_of_pow_eq_one`: under these
+  hypotheses there is a homomorphism `μ : G_K^ab → C` with open kernel, killed by `p`, with
+  `μ (Art_K a) = ψ a` for every `a ∈ U`.
+
+The proof extends `ψ|_U` to a homomorphism `θ` on `𝔸_{K,f}^×` trivial on `K^×`, by injectivity
+of divisible groups (`MonoidHom.exists_le_ker_and_eqOn_of_inf_le_ker`). Its kernel contains
+`ker ψ ∩ U`, so it is open, and `θ ^ p` is trivial on `K^×` and on `U^T`, hence everywhere.
+The existence theorem is applied to `θ` with values in the `p`-torsion of `C`, which gives
+`μ ^ p = 1` without surjectivity of `Art_K`.
+
+## Provenance
+
+The statement follows the private lemma
+`exists_nsmul_eq_zero_abelianLift_artinMap_eq_of_apply_principalIdele_eq_one` in
+`src/Lib/ClassField/Grunwald.lean` of [lsernau/grh-lean][grh] at `72fead1`
+(Apache 2.0, Copyright 2026 Anthropic, PBC), for an arbitrary divisible target instead of `ℚ/ℤ`
+and without its hypothesis that `K` is totally complex. The step through the `p`-torsion of `C`
+replaces grh's use of the surjectivity of the Artin map.
+
+[grh]: https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/Lib/ClassField/Grunwald.lean
+-/
+
+public noncomputable section
+
+open IsDedekindDomain NumberField
+
+namespace TauCeti.ClassFieldTheory
+
+variable {K : Type} [Field K] [NumberField K] {C : Type*} [CommGroup C] [RootableBy C ℕ]
+
+/-- **Existence relative to an open subgroup.** Let `ψ` be a homomorphism from the finite ideles
+of a number field `K` to a divisible commutative group `C`, with open kernel and killed by `p`. Let
+`T` be a set of places such that `K^×` and the ideles that are units outside `T` generate the
+finite ideles, and let `U` be an open subgroup containing the `p`-th powers of those units. If
+`ψ` is trivial on the principal ideles in `U`, then some homomorphism `μ : G_K^ab → C` with open
+kernel and killed by `p` satisfies `μ ∘ Art_K = ψ` on `U`. -/
+theorem exists_eqOn_comp_finiteIdeleArtinMap_of_pow_eq_one {p : ℕ}
+    (ψ : (FiniteAdeleRing (𝓞 K) K)ˣ →* C)
+    (hψ_open : IsOpen (ψ.ker : Set (FiniteAdeleRing (𝓞 K) K)ˣ)) (hψ_pow : ∀ a, ψ a ^ p = 1)
+    {T : Set (HeightOneSpectrum (𝓞 K))}
+    (hT : FiniteAdeleRing.sIntegralUnits (𝓞 K) K T ⊔
+      (FiniteAdeleRing.unitEmbedding (𝓞 K) K).range = ⊤)
+    {U : Subgroup (FiniteAdeleRing (𝓞 K) K)ˣ}
+    (hU_open : IsOpen (U : Set (FiniteAdeleRing (𝓞 K) K)ˣ))
+    (hU_pow : ∀ b ∈ FiniteAdeleRing.sIntegralUnits (𝓞 K) K T, b ^ p ∈ U)
+    (hψU : ∀ x : Kˣ, FiniteAdeleRing.unitEmbedding (𝓞 K) K x ∈ U →
+      ψ (FiniteAdeleRing.unitEmbedding (𝓞 K) K x) = 1) :
+    ∃ μ : Field.absoluteGaloisGroupAbelianization K →* C,
+      IsOpen (μ.ker : Set (Field.absoluteGaloisGroupAbelianization K)) ∧
+        (∀ g, μ g ^ p = 1) ∧ Set.EqOn (μ ∘ finiteIdeleArtinMap K) ψ U := by
+  -- Extend `ψ|_U` to a homomorphism `θ` trivial on `K^×`.
+  obtain ⟨θ, hθR, hθU⟩ := ψ.exists_le_ker_and_eqOn_of_inf_le_ker
+    (R := (FiniteAdeleRing.unitEmbedding (𝓞 K) K).range) (U := U) fun a ha ↦ by
+      obtain ⟨haR, haU⟩ := Subgroup.mem_inf.mp ha
+      obtain ⟨x, rfl⟩ := MonoidHom.mem_range.mp haR
+      exact MonoidHom.mem_ker.mpr (hψU x haU)
+  have hθK (x : Kˣ) : θ (FiniteAdeleRing.unitEmbedding (𝓞 K) K x) = 1 :=
+    MonoidHom.mem_ker.mp (hθR (MonoidHom.mem_range.mpr ⟨x, rfl⟩))
+  have hθ_open : IsOpen (θ.ker : Set (FiniteAdeleRing (𝓞 K) K)ˣ) :=
+    Subgroup.isOpen_mono (H₁ := ψ.ker ⊓ U) (fun a ha ↦ (hθU ha.2).trans ha.1)
+      (hψ_open.inter hU_open)
+  -- `θ ^ p` is trivial on `U^T` and on `K^×`, which generate the finite ideles.
+  let H := (powMonoidHom p : C →* C).ker
+  have hθ_pow (a : (FiniteAdeleRing (𝓞 K) K)ˣ) : θ a ∈ H := by
+    refine (sup_le (c := ((powMonoidHom p).comp θ).ker) (fun b hb ↦ ?_) (fun b hb ↦ ?_))
+      (hT.ge (Subgroup.mem_top a))
+    · rw [MonoidHom.mem_ker, MonoidHom.comp_apply, powMonoidHom_apply, ← map_pow,
+        hθU (hU_pow b hb), map_pow, hψ_pow]
+    · obtain ⟨x, rfl⟩ := hb
+      rw [MonoidHom.mem_ker, MonoidHom.comp_apply, hθK, powMonoidHom_apply, one_pow]
+  obtain ⟨μ, hμ_open, hμ⟩ := exists_comp_finiteIdeleArtinMap_eq_of_isOpen_ker
+    (θ.codRestrict H hθ_pow) (fun x ↦ Subtype.ext (hθK x))
+    (by rwa [MonoidHom.ker_codRestrict])
+  refine ⟨H.subtype.comp μ, Subgroup.isOpen_mono (fun g hg ↦ ?_) hμ_open, fun g ↦ (μ g).property,
+    fun a ha ↦ ?_⟩
+  · rw [MonoidHom.mem_ker] at hg ⊢
+    rw [MonoidHom.comp_apply, hg, map_one]
+  · exact (congrArg Subtype.val (DFunLike.congr_fun hμ a)).trans (hθU ha)
+
+end TauCeti.ClassFieldTheory
