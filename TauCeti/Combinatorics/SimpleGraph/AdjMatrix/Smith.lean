@@ -41,6 +41,8 @@ forms on connected graphs are the affine diagrams
 ## Main results
 
 * `SimpleGraph.Connected.largestEigenvalue_lt_two_iff`: **Smith, part one**.
+* `SimpleGraph.isAcyclic_of_largestEigenvalue_lt_two`: a graph with index below `2`, connected or
+  not, is a forest.
 * `SimpleGraph.Connected.largestEigenvalue_eq_two_iff_exists_nat`: a connected graph has index `2`
   exactly when `2I - A` has a nonzero natural null vector.
 * `SimpleGraph.Connected.largestEigenvalue_eq_two_iff`: **Smith, part two**.
@@ -76,6 +78,12 @@ theorem Connected.largestEigenvalue_lt_two_iff (hG : G.Connected) :
       Nonempty (G ≃g diagramGraph t.cartanMatrix) := by
   rw [largestEigenvalue_lt_two_iff_posDef, posDef_graphCartanMatrix_iff_posDef_rat,
     posDef_graphCartanMatrix_iff hG]
+
+/-- **A graph with index `θ₁ < 2` is a forest**, whether or not it is connected. -/
+theorem isAcyclic_of_largestEigenvalue_lt_two (h : G.largestEigenvalue < 2) : G.IsAcyclic := by
+  have := (isFiniteType_graphCartanMatrix_of_posDef
+    (G.largestEigenvalue_lt_two_iff_posDef.mp h)).isAcyclic_diagramGraph
+  rwa [diagramGraph_graphCartanMatrix] at this
 
 /-- **A connected graph has index `2` exactly when `2I - A` has a nonzero natural null vector**:
 a nonzero weight `a : V → ℕ` with `∑_{j ∼ i} a j = 2 * a i` at every vertex. Such a weight is

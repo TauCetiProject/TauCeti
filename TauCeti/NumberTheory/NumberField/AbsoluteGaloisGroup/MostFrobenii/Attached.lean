@@ -25,7 +25,8 @@ condition: for every `η > 0`, along most Frobenii the coefficient sup norm
 
 This replaces *the characteristic polynomial of a geometric Frobenius at `w` is `P w` for almost
 all `w`*: attachment along most Frobenii determines the characteristic polynomials, hence the
-traces, of `ρ` at every point where most Frobenii is a proper filter.
+traces, of `ρ` at every point where most Frobenii is a proper filter, when `K` is a Hausdorff
+topological ring and `M` carries the module topology.
 
 ## Main definitions
 
@@ -36,6 +37,8 @@ traces, of `ρ` at every point where most Frobenii is a proper filter.
 * `TauCeti.ContinuousRep.isAttached_iff_supNorm_le`: over a normed field, attachment is the
   uniform `η`-bound on the coefficient sup norm.
 * `TauCeti.ContinuousRep.IsAttached.congr`: attachment only depends on `P` along most Frobenii.
+* `TauCeti.ContinuousRep.IsAttached.of_eventually_charpoly_eq`: exact agreement of characteristic
+  polynomials along most Frobenii gives attachment.
 * `TauCeti.ContinuousRep.IsAttached.eventually_coeff_mem_mostFrobeniiAt`: the fiberwise
   approximation along most Frobenii at any `g`, in the form taken by the lemmas of
   `TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.MostFrobenii.Charpoly`.
@@ -43,7 +46,7 @@ traces, of `ρ` at every point where most Frobenii is a proper filter.
   tends to that of `det (X - ρ x)` along most Frobenii at `j x`.
 * `TauCeti.ContinuousRep.IsAttached.charpoly_eq`: two representations attached to `P` have the
   same characteristic polynomial at `x`, `x'` with `j x = j' x'`, if most Frobenii at `j x` is
-  proper.
+  proper, `K` is a Hausdorff topological ring and `M`, `N` carry the module topology.
 * `TauCeti.ContinuousRep.IsAttached.trace_eq`: under the same hypotheses, the traces agree.
 
 ## Implementation notes
@@ -130,6 +133,19 @@ theorem congr (h : ρ.IsAttached P j)
     filter_upwards [h.eventually_coeff_mem hU, hP] with y hy hPy
     simpa only [← hPy] using hy
 
+/-- A semisimple representation, read through an open `j`, whose characteristic polynomials
+equal `P` exactly along most Frobenii is attached to `P`. -/
+theorem of_eventually_charpoly_eq (hs : ρ.toRepresentation.IsSemisimpleRepresentation)
+    (hj : IsOpenMap j)
+    (h : ∀ᶠ y : FrobeniusDatum F in mostFrobenii F, ∀ x : H, j x = y.frob →
+      (ρ x).charpoly = P y.place) :
+    ρ.IsAttached P j where
+  isSemisimple := hs
+  isOpenMap := hj
+  eventually_coeff_mem _ hU :=
+    h.mono fun y hy x hx i ↦ by
+      simpa only [hy x hx, sub_self, Polynomial.coeff_zero] using mem_of_mem_nhds hU
+
 end IsAttached
 
 /-- Attachment only depends on the system `P` along most Frobenii. -/
@@ -155,8 +171,8 @@ variable [IsTopologicalRing K] [IsModuleTopology K M] [IsModuleTopology K N]
 
 /-- If `ρ`, read through `j`, is attached to `P`, then for every `x : H` and every `i`, the `i`-th
 coefficient of `P w` tends to the `i`-th coefficient of `det (X - ρ x)` along most Frobenii at
-`j x`. This is `TauCeti.ContinuousRep.tendsto_charpoly_coeff_mostFrobeniiAt` for an attached
-representation. -/
+`j x`, for `K` a topological ring and `M` with the module topology. This is
+`TauCeti.ContinuousRep.tendsto_charpoly_coeff_mostFrobeniiAt` for an attached representation. -/
 theorem tendsto_charpoly_coeff (h : ρ.IsAttached P j) (x : H) (i : ℕ) :
     Tendsto (fun y : FrobeniusDatum F ↦ (P y.place).coeff i) (mostFrobeniiAt F (j x))
       (𝓝 ((ρ x).charpoly.coeff i)) :=
@@ -168,7 +184,7 @@ variable [T2Space K]
 
 /-- Two representations attached to the same system `P`, through `j` and `j'`, have the same
 characteristic polynomial at `x` and `x'` whenever `j x = j' x'` and most Frobenii at `j x` is a
-proper filter. -/
+proper filter, for `K` a Hausdorff topological ring and `M`, `N` with the module topology. -/
 theorem charpoly_eq (hρ : ρ.IsAttached P j) (hσ : σ.IsAttached P j') {x : H} {x' : H'}
     [NeBot (mostFrobeniiAt F (j x))] (hxx' : j x = j' x') :
     (ρ x).charpoly = (σ x').charpoly :=
@@ -179,7 +195,8 @@ theorem charpoly_eq (hρ : ρ.IsAttached P j) (hσ : σ.IsAttached P j') {x : H}
     (fun i _ hU ↦ hσ.eventually_coeff_mem_mostFrobeniiAt (j' x') i hU) hxx'
 
 /-- Two representations attached to the same system `P`, through `j` and `j'`, have the same trace
-at `x` and `x'` whenever `j x = j' x'` and most Frobenii at `j x` is a proper filter. -/
+at `x` and `x'` whenever `j x = j' x'` and most Frobenii at `j x` is a proper filter, for `K` a
+Hausdorff topological ring and `M`, `N` with the module topology. -/
 theorem trace_eq (hρ : ρ.IsAttached P j) (hσ : σ.IsAttached P j') {x : H} {x' : H'}
     [NeBot (mostFrobeniiAt F (j x))] (hxx' : j x = j' x') :
     LinearMap.trace K M (ρ x) = LinearMap.trace K N (σ x') :=
@@ -203,13 +220,10 @@ theorem isAttached_iff_supNorm_le : ρ.IsAttached P j ↔
     ρ.toRepresentation.IsSemisimpleRepresentation ∧ IsOpenMap j ∧
       ∀ η : ℝ, 0 < η → ∀ᶠ y : FrobeniusDatum F in mostFrobenii F,
         ∀ x : H, j x = y.frob → ((ρ x).charpoly - P y.place).supNorm ≤ η := by
-  refine isAttached_iff.trans <| and_congr_right' <| and_congr_right'
-    ⟨fun h η hη ↦ ?_, fun h U hU ↦ ?_⟩
-  · filter_upwards [h _ (Metric.closedBall_mem_nhds 0 hη)] with y hy x hx
-    exact Polynomial.supNorm_le_iff.mpr fun i ↦ mem_closedBall_zero_iff.mp (hy x hx i)
-  · obtain ⟨η, hη, hηU⟩ := Metric.nhds_basis_closedBall.mem_iff.mp hU
-    filter_upwards [h η hη] with y hy x hx i
-    exact hηU (mem_closedBall_zero_iff.mpr (Polynomial.supNorm_le_iff.mp (hy x hx) i))
+  refine isAttached_iff.trans <| and_congr_right' <| and_congr_right' ?_
+  rw [Metric.nhds_basis_closedBall.forall_iff fun U V hUV h ↦
+    h.mono fun y hy x hx i ↦ hUV (hy x hx i)]
+  simp only [mem_closedBall_zero_iff, Polynomial.supNorm_le_iff]
 
 end Normed
 
