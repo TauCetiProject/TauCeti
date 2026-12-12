@@ -25,9 +25,9 @@ norms
 `‖(∑ₖ (∑ᵢ E[g k i | ℱ i]) ^ q) ^ (1 / q)‖ₚ ≤ p ‖(∑ₖ (∑ᵢ g k i) ^ q) ^ (1 / q)‖ₚ`.
 
 The constant does not depend on the number of coordinates, the filtration or the measure. The
-measure may be infinite and no integrability is assumed. At `q = 1` and for one coordinate this is
-the dual Doob inequality `TauCeti.eLpNorm_sum_condLExp_le`. Doob's inequality in mixed norms for
-`1 < p ≤ q` is derived from it by duality in
+measure may be infinite and no integrability is assumed. At `q = 1` and for one coordinate this
+recovers the finite-exponent case of the dual Doob inequality `TauCeti.eLpNorm_sum_condLExp_le`.
+Doob's inequality in mixed norms for `1 < p ≤ q` is derived from it by duality in
 `TauCeti.Probability.Martingale.MaximalInequality.MixedNorm.BelowDiagonal`.
 
 ## Main results
@@ -155,14 +155,15 @@ private theorem setLIntegral_rpow_mul_rpow_rpow_le {S : Set Ω} {Ψ Φ : Ω → 
     (∫⁻ ω in S, (Ψ ω ^ q⁻¹ * Φ ω ^ ((q - 1) / q)) ^ r ∂μ) ^ r⁻¹ ≤
       (∫⁻ ω in S, Ψ ω ^ r ∂μ) ^ (q * r)⁻¹ * (∫⁻ ω in S, Φ ω ^ r ∂μ) ^ ((q - 1) / (q * r)) := by
   have hq0 : 0 < q := zero_lt_one.trans_le hq
-  have h := ENNReal.lintegral_mul_norm_pow_le (μ := μ.restrict S) (p := q⁻¹) (q := (q - 1) / q)
-    (hΨ.pow_const r).restrict (hΦ.pow_const r).restrict (inv_nonneg.2 hq0.le)
-    (div_nonneg (by linarith) hq0.le) (by field_simp; ring)
-  simp only [← ENNReal.rpow_mul, mul_comm r] at h
-  rw [mul_inv, div_mul_eq_div_div, div_eq_mul_inv _ r, ENNReal.rpow_mul _ q⁻¹ r⁻¹,
-    ENNReal.rpow_mul _ ((q - 1) / q) r⁻¹, ← ENNReal.mul_rpow_of_nonneg _ _ (inv_nonneg.2 hr.le)]
-  refine ENNReal.rpow_le_rpow ((lintegral_congr fun ω ↦ ?_).trans_le h) (inv_nonneg.2 hr.le)
-  rw [ENNReal.mul_rpow_of_nonneg _ _ hr.le, ← ENNReal.rpow_mul, ← ENNReal.rpow_mul]
+  calc _ ≤ ((∫⁻ ω in S, Ψ ω ^ r ∂μ) ^ q⁻¹ * (∫⁻ ω in S, Φ ω ^ r ∂μ) ^ ((q - 1) / q)) ^ r⁻¹ := by
+        gcongr
+        refine le_of_eq_of_le (lintegral_congr fun ω ↦ ?_)
+          (ENNReal.lintegral_mul_norm_pow_le (hΨ.pow_const r).restrict (hΦ.pow_const r).restrict
+            (inv_nonneg.2 hq0.le) (div_nonneg (by linarith) hq0.le) (by field_simp; ring))
+        simp only [ENNReal.mul_rpow_of_nonneg _ _ hr.le, ← ENNReal.rpow_mul, mul_comm r]
+    _ = _ := by
+        simp only [ENNReal.mul_rpow_of_nonneg _ _ (inv_nonneg.2 hr.le), ← ENNReal.rpow_mul]
+        congr 2 <;> field_simp
 
 /-- The dual Doob inequality in mixed norms for truncated sums, integrated over a set of finite
 measure that is measurable for every conditioning σ-algebra of the family. -/
@@ -239,9 +240,8 @@ theorem lintegral_sum_sum_condLExp_rpow_rpow_le {t : Finset κ}
   have hA (k : κ) : Measurable (A k) :=
     Finset.measurable_sum _ fun i _ ↦ measurable_condLExp' _ _ _
   have hsup (ω : Ω) : (∑ k ∈ t, A k ω ^ q) ^ r = ⨆ n : ℕ, (∑ k ∈ t, min (A k ω) n ^ q) ^ r := by
-    have hk (k : κ) : A k ω ^ q = ⨆ n : ℕ, min (A k ω) n ^ q := by
-      rw [← ENNReal.iSup_rpow_of_pos hq0, ← inf_iSup_eq, ENNReal.iSup_natCast, inf_top_eq]
-    rw [Finset.sum_congr rfl fun k _ ↦ hk k, ENNReal.finsetSum_iSup_of_monotone
+    rw [Finset.sum_congr rfl fun k _ ↦ ENNReal.rpow_eq_iSup_min_natCast_rpow (A k ω) hq0,
+      ENNReal.finsetSum_iSup_of_monotone
       fun k n m hnm ↦ by gcongr, ENNReal.iSup_rpow_of_pos hr0]
   rw [lintegral_congr hsup, lintegral_iSup (fun n ↦ (Finset.measurable_sum _ fun k _ ↦
     ((hA k).min measurable_const).pow_const q).pow_const r) fun n m hnm ω ↦ by dsimp only; gcongr]
@@ -254,8 +254,8 @@ theorem lintegral_sum_sum_condLExp_rpow_rpow_le {t : Finset κ}
 functions `g k i` indexed by finitely many coordinates `k` and times `i`, the `Lᵖ` seminorm of the
 `ℓ^q` norm of the sums `∑ᵢ E[g k i | ℱ i]` is at most `p` times that of the sums `∑ᵢ g k i`, on a
 σ-finite filtration. The constant does not depend on the number of coordinates, the measure may be
-infinite and no integrability is assumed. For one coordinate and `q = 1` this is the dual Doob
-inequality `TauCeti.eLpNorm_sum_condLExp_le`. -/
+infinite and no integrability is assumed. For one coordinate and `q = 1` this recovers the
+finite-exponent case of the dual Doob inequality `TauCeti.eLpNorm_sum_condLExp_le`. -/
 theorem eLpNorm_sum_sum_condLExp_rpow_rpow_inv_le {t : Finset κ} {s : Finset ι}
     {g : κ → ι → Ω → ℝ≥0∞} (hg : ∀ k ∈ t, ∀ i ∈ s, AEMeasurable (g k i) μ) {p q : ℝ}
     (hq : 1 ≤ q) (hqp : q ≤ p) :

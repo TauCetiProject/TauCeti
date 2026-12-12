@@ -458,10 +458,16 @@ theorem lintegral_biSup_condLExp_rpow_le [Countable ι] [SigmaFiniteFiltration �
   -- The conjugate power of `g ^ (r - 1)` is `g ^ r`.
   have hpow : ∫⁻ ω, (g ω ^ (r - 1)) ^ (r / (r - 1)) ∂μ = ∫⁻ ω, g ω ^ r ∂μ :=
     lintegral_congr fun ω ↦ by rw [← ENNReal.rpow_mul, hrr.sub_one_mul_conj]
-  have h := eLpNorm_biSup_condLExp_le (μ := μ) (ℱ := ℱ) (n := n) hW hrr.symm.lt
-  rwa [← hrr.symm.conjugate_eq, eLpNorm_eq_lintegral_rpow hp0 ENNReal.ofReal_ne_top
-    hM.aemeasurable, eLpNorm_eq_lintegral_rpow hp0 ENNReal.ofReal_ne_top hW,
-    ENNReal.toReal_ofReal hrr.symm.nonneg, hpow, one_div_div] at h
+  have hp : (ENNReal.ofReal (r / (r - 1))).toReal = r / (r - 1) :=
+    ENNReal.toReal_ofReal hrr.symm.nonneg
+  -- Doob's inequality at the exponent `r / (r - 1)`, whose conjugate exponent is `r`.
+  calc _ = eLpNorm (fun ω ↦ ⨆ j ≤ n, μ⁻[fun ω ↦ g ω ^ (r - 1) | ℱ j] ω)
+        (ENNReal.ofReal (r / (r - 1))) μ := by
+        rw [eLpNorm_eq_lintegral_rpow hp0 ENNReal.ofReal_ne_top hM.aemeasurable, hp, one_div_div]
+    _ ≤ ENNReal.ofReal r * eLpNorm (fun ω ↦ g ω ^ (r - 1)) (ENNReal.ofReal (r / (r - 1))) μ := by
+        simpa only [← hrr.symm.conjugate_eq] using
+          eLpNorm_biSup_condLExp_le (μ := μ) (ℱ := ℱ) (n := n) hW hrr.symm.lt
+    _ = _ := by rw [eLpNorm_eq_lintegral_rpow hp0 ENNReal.ofReal_ne_top hW, hp, hpow, one_div_div]
 
 /-- **Doob's inequality at the conjugate exponent over a finite set of times.** For `1 < r` and an
 a.e. measurable `g`, the maximum over a finite set `s` of times of the conditional expectations of

@@ -182,10 +182,9 @@ private theorem lintegral_sum_condLExp_rpow_le (s : Finset ι) (hg : ∀ i ∈ s
   -- conditioning σ-algebra (`MeasureTheory.lintegral_le_of_forall_fin_meas_trim_le`).
   set A : Ω → ℝ≥0∞ := fun ω ↦ ∑ i ∈ s, μ⁻[g i | ℱ i] ω
   have hA : Measurable A := Finset.measurable_sum _ fun i _ ↦ measurable_condLExp' (ℱ i) μ (g i)
-  have hsup (ω : Ω) : A ω ^ r = ⨆ n : ℕ, min (A ω) n ^ r := by
-    rw [← ENNReal.iSup_rpow_of_pos hr0, ← inf_iSup_eq, ENNReal.iSup_natCast, inf_top_eq]
-  rw [lintegral_congr hsup, lintegral_iSup (fun n ↦ (hA.min measurable_const).pow_const r)
-    fun n k hnk ω ↦ by dsimp only; gcongr]
+  rw [lintegral_congr fun ω ↦ ENNReal.rpow_eq_iSup_min_natCast_rpow (A ω) hr0,
+    lintegral_iSup (fun n ↦ (hA.min measurable_const).pow_const r)
+      fun n k hnk ω ↦ by dsimp only; gcongr]
   refine iSup_le fun n ↦ lintegral_le_of_forall_fin_meas_trim_le (ℱ.le (s.min' hs)) _
     fun S hS hSμ ↦ ?_
   exact (setLIntegral_min_sum_condLExp_rpow_le hg (fun i hi ↦ ℱ.mono (s.min'_le i hi) _ hS) hSμ

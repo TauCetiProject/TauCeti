@@ -153,6 +153,8 @@ finite average (`ENNReal.ofReal_sum_range_div_rpow`).
 * `ENNReal.mul_rpow_lt_of_lt_rpow_of_le_mul`: `C H < A ^ (1 / q)` and `A ≤ L H` give
   `C A ^ (1 / p) < L` for conjugate `p, q` and `0 < A < ∞`.
 * `ENNReal.rpow_le_rpow_sub_one_mul`: `a ^ r ≤ b ^ (r - 1) * a` for `a ≤ b` and `1 ≤ r`.
+* `ENNReal.rpow_eq_iSup_min_natCast_rpow`: `x ^ r = ⨆ n : ℕ, min x n ^ r` for `0 < r`, the
+  truncation of a power at finite heights.
 * `ENNReal.rpow_one_sub_le_of_le_mul_rpow`: `m ≤ K * m ^ p` gives `m ^ (1 - p) ≤ K` for a finite
   `m` and `p < 1`.
 * `ENNReal.rpow_mul_le_rpow_of_mul_le_mul_rpow`: `x a ≤ c a ^ θ` gives
@@ -365,6 +367,12 @@ theorem min_sum_rpow_le {ι : Type*} [LinearOrder ι] (s : Finset ι) (b : ι �
       _ ≤ _ := by
           rw [add_comm, ← mul_assoc]
           gcongr
+
+/-- A positive power `x ^ r` is the supremum of the powers of the truncations `min x n` at the
+natural heights `n`: this removes a truncation at finite heights by monotone convergence. -/
+theorem rpow_eq_iSup_min_natCast_rpow (x : ℝ≥0∞) {r : ℝ} (hr : 0 < r) :
+    x ^ r = ⨆ n : ℕ, min x n ^ r := by
+  rw [← iSup_rpow_of_pos hr, ← inf_iSup_eq, iSup_natCast, inf_top_eq]
 
 /-- If `m ≤ K * m ^ p` for a finite `m` and an exponent `p < 1`, then `m ^ (1 - p) ≤ K`: the
 factor `m ^ p` cancels. -/
