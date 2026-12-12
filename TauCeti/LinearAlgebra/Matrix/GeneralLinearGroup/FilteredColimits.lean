@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.Matrix.FilteredColimits
+public import TauCeti.Algebra.Category.Ring.FilteredColimits
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Functor
 
 /-!
