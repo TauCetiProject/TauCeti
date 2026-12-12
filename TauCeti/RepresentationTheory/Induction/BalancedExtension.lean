@@ -37,13 +37,13 @@ namespace TauCeti
 
 universe u
 
-variable {k G H : Type u} [CommRing k] [Group G] [Group H]
+variable {k G H : Type*} [CommRing k] [Group G] [Group H]
 
 attribute [local instance low] BalancedExtension.moduleBase
 
 section BalancedExtensionInd
 
-variable (φ : H →* G) {M : Type u} [AddCommGroup M] [Module k[H] M] [Module k M]
+variable (φ : H →* G) {M : Type*} [AddCommGroup M] [Module k[H] M] [Module k M]
   [IsScalarTower k k[H] M]
 
 /-- The action of a monomial of `k[G]` on a generator of the induced representation,
@@ -127,35 +127,32 @@ private theorem indFwd_tmul (s : k[G]) (m : M) :
         (Representation.IndV.mk φ (Representation.ofModule' (k := k) (G := H) M) 1 m) :=
   BalancedExtension.lift_tmul _ _ _
 
+/-- The canonical map of a `k[H]`-module `M` into its balanced extension, as a `k`-linear
+map: it sends `m` to the balanced tensor `1 ⊗ m`. -/
+private noncomputable def indTmulOne :
+    M →ₗ[k] BalancedExtension (MonoidAlgebra.mapDomainRingHom k φ) M where
+  toFun m := BalancedExtension.tmul (MonoidAlgebra.mapDomainRingHom k φ) 1 m
+  map_add' x y := BalancedExtension.tmul_add _ _ _
+  map_smul' := by
+    intro c m
+    have hsm : c • m = (algebraMap k k[H] c) • m :=
+      (IsScalarTower.algebraMap_smul (A := k[H]) c m).symm
+    rw [hsm, BalancedExtension.one_tmul_smul]
+    congr 1
+    simp [MonoidAlgebra.mapDomainRingHom_apply]
+
 /-- The bilinear map underlying the inverse of the identification of the balanced extension
 with the induced representation: it sends `s ∈ k[G]` and `m ∈ M` to the balanced tensor of
-the inverse monomial of `s` with `m`, summed over the monomials of `s`. -/
+the inverse monomial of `s` with `m`, summed over the monomials of `s`. It is the composite
+of the coefficient equivalence `MonoidAlgebra.coeffLinearEquiv` with the `Finsupp.lift` of
+the family sending `h : G` to the action of `h⁻¹` on the balanced extension, precomposed
+with the canonical map `indTmulOne`. -/
 private noncomputable def indInvBilinear :
     k[G] →ₗ[k] M →ₗ[k] BalancedExtension (MonoidAlgebra.mapDomainRingHom k φ) M :=
-  LinearMap.mk₂ k
-    (fun s m => Finsupp.sum s.coeff fun h c =>
-      BalancedExtension.tmul (MonoidAlgebra.mapDomainRingHom k φ)
-        (MonoidAlgebra.single h⁻¹ c) m)
-    (fun s₁ s₂ m => by
-      classical
-      rw [MonoidAlgebra.coeff_add, Finsupp.sum_add_index]
-      · intro h _; simp
-      · intro h _ c₁ c₂; rw [MonoidAlgebra.single_add, BalancedExtension.add_tmul])
-    (fun c s m => by
-      rw [MonoidAlgebra.coeff_smul, Finsupp.sum_smul_index (fun i => by simp),
-        Finsupp.smul_sum]
-      refine Finsupp.sum_congr (fun h _ => ?_)
-      rw [BalancedExtension.smul_tmul', MonoidAlgebra.smul_single, smul_eq_mul])
-    (fun s m₁ m₂ => by
-      simp only [BalancedExtension.tmul_add, ← Finset.sum_add_distrib, Finsupp.sum])
-    (fun c s m => by
-      rw [Finsupp.smul_sum]
-      refine Finsupp.sum_congr (fun h _ => ?_)
-      have hsm : ∀ m : M, c • m = (algebraMap k k[H] c) • m :=
-        fun m => (IsScalarTower.algebraMap_smul (A := k[H]) c m).symm
-      rw [hsm, BalancedExtension.tmul_smul]
-      simp [MonoidAlgebra.mapDomainRingHom_apply, MonoidAlgebra.mapDomain_single,
-        MonoidAlgebra.single_mul_single, BalancedExtension.smul_tmul', mul_comm])
+  (Finsupp.lift (M →ₗ[k] BalancedExtension (MonoidAlgebra.mapDomainRingHom k φ) M) k G
+      (fun h ↦ (Representation.ofModule' (k := k) (G := G)
+        (BalancedExtension (MonoidAlgebra.mapDomainRingHom k φ) M)) h⁻¹ ∘ₗ
+          indTmulOne φ)) ∘ₗ (MonoidAlgebra.coeffLinearEquiv k).toLinearMap
 
 /-- The inverse of the identification of the balanced extension with the induced
 representation, at the level of tensor products. -/
@@ -163,13 +160,25 @@ private noncomputable def indInvTensor :
     k[G] ⊗[k] M →ₗ[k] BalancedExtension (MonoidAlgebra.mapDomainRingHom k φ) M :=
   TensorProduct.lift (indInvBilinear φ)
 
+private theorem indInvBilinear_single (h : G) (c : k) (m : M) :
+    indInvBilinear φ (MonoidAlgebra.single h c : k[G]) m =
+      BalancedExtension.tmul (MonoidAlgebra.mapDomainRingHom k φ)
+        (MonoidAlgebra.single h⁻¹ c) m := by
+  have hcoeff : ⇑(MonoidAlgebra.coeffLinearEquiv k) ((MonoidAlgebra.single h c : k[G])) =
+      Finsupp.single h c := by
+    simp [MonoidAlgebra.coeffLinearEquiv_apply]
+  simp only [indInvBilinear, LinearMap.comp_apply]
+  erw [hcoeff]
+  rw [Finsupp.lift_apply, Finsupp.sum_single_index (by simp)]
+  simp [indTmulOne, BalancedExtension.smul_tmul, Representation.ofModule'_apply,
+    MonoidAlgebra.smul_single, smul_eq_mul]
+
 private theorem indInvTensor_single_tmul (h : G) (c : k) (m : M) :
     indInvTensor φ ((MonoidAlgebra.single h c : k[G]) ⊗ₜ[k] m) =
       BalancedExtension.tmul (MonoidAlgebra.mapDomainRingHom k φ)
         (MonoidAlgebra.single h⁻¹ c) m := by
-  simp only [indInvTensor, TensorProduct.lift.tmul, indInvBilinear, LinearMap.mk₂_apply,
-    MonoidAlgebra.coeff_single]
-  rw [Finsupp.sum_single_index (by simp)]
+  rw [indInvTensor, TensorProduct.lift.tmul]
+  exact indInvBilinear_single φ h c m
 
 private theorem indInvTensor_tprod_single (s : H) (h : G) (c : k) (m : M) :
     indInvTensor φ ((Representation.tprod ((Representation.leftRegular k G).comp φ)
@@ -393,6 +402,45 @@ noncomputable def _root_.MonoidHom.indEquivBalancedExtension :
     ((MonoidHom.indAsModuleEquivBalancedExtension φ).trans
       (Representation.ofModule'AsModuleEquiv
         (BalancedExtension (MonoidAlgebra.mapDomainRingHom k φ) M)).symm)
+
+/-- The representation equivalence of the balanced extension with the induced
+representation, on a generator of the induced representation: the generator
+`IndV.mk φ _ h m` maps to the balanced tensor of the inverse monomial `single h⁻¹ 1`
+with `m`. -/
+@[simp]
+theorem _root_.MonoidHom.indEquivBalancedExtension_mk (h : G) (m : M) :
+    MonoidHom.indEquivBalancedExtension φ
+        (Representation.IndV.mk φ (Representation.ofModule' (k := k) (G := H) M) h m) =
+      BalancedExtension.tmul (MonoidAlgebra.mapDomainRingHom k φ)
+        (MonoidAlgebra.single h⁻¹ 1) m := by
+  have hsymm : ∀ x : BalancedExtension (MonoidAlgebra.mapDomainRingHom k φ) M,
+      (Representation.ofModule'AsModuleEquiv
+        (BalancedExtension (MonoidAlgebra.mapDomainRingHom k φ) M)).symm x =
+        (Representation.ofModule' (k := k) (G := G)
+          (BalancedExtension (MonoidAlgebra.mapDomainRingHom k φ) M)).asModuleEquiv.symm x := by
+    intro x
+    rw [LinearEquiv.symm_apply_eq, Representation.ofModule'AsModuleEquiv_apply,
+      Representation.asModuleEquiv_symm_apply]
+  rw [MonoidHom.indEquivBalancedExtension, Representation.equivOfAsModuleLinearEquiv_apply,
+    LinearEquiv.trans_apply, hsymm, LinearEquiv.apply_symm_apply,
+    Representation.asModuleEquiv_symm_apply]
+  erw [MonoidHom.indAsModuleEquivBalancedExtension_mk]
+
+/-- The inverse of the representation equivalence of the balanced extension with the
+induced representation, on a pure balanced tensor: `s ⊗ m` maps to the action of `s` on
+the generator `IndV.mk φ _ 1 m` of the induced representation. -/
+@[simp]
+theorem _root_.MonoidHom.indEquivBalancedExtension_symm_tmul (s : k[G]) (m : M) :
+    (MonoidHom.indEquivBalancedExtension φ).symm
+        (BalancedExtension.tmul (MonoidAlgebra.mapDomainRingHom k φ) s m) =
+      (Representation.ind φ (Representation.ofModule' (k := k) (G := H) M)).asAlgebraHom
+        s (Representation.IndV.mk φ (Representation.ofModule' (k := k) (G := H) M) 1 m) := by
+  rw [MonoidHom.indEquivBalancedExtension,
+    Representation.equivOfAsModuleLinearEquiv_symm_apply,
+    Representation.asModuleEquiv_symm_apply, LinearEquiv.trans_symm, LinearEquiv.symm_symm]
+  erw [LinearEquiv.trans_apply]
+  erw [Representation.ofModule'AsModuleEquiv_apply, Representation.asModuleEquiv_apply]
+  exact MonoidHom.indAsModuleEquivBalancedExtension_symm_tmul φ s m
 
 end BalancedExtensionInd
 

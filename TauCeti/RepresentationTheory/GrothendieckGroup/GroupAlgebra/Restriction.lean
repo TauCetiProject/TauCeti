@@ -162,7 +162,7 @@ noncomputable def resProjK0 :
       ExactK0.{u} (finiteProjectiveModulesExactStructure k[S]) := by
   have hfin : (letI := (MonoidAlgebra.mapDomainRingHom k S.subtype).toModule;
       Module.Finite k[↥S] k[G]) :=
-    MonoidAlgebra.mapDomainRingHom_moduleFinite_of_finiteIndex S
+    Subgroup.mapDomainRingHom_moduleFinite_of_finiteIndex S
   have hproj : (letI := (MonoidAlgebra.mapDomainRingHom k S.subtype).toModule;
       Module.Projective k[↥S] k[G]) :=
     MonoidHom.mapDomainRingHom_moduleProjective_of_injective S.subtype
@@ -183,7 +183,7 @@ theorem resProjK0_of (P : (finiteProjectiveModules k[G]).FullSubcategory) :
     resProjK0 k S (ExactK0.of P) =
       (ExactK0.of
         (((MonoidAlgebra.mapDomainRingHom k S.subtype).finiteProjectiveModulesRestrictScalars
-          (MonoidAlgebra.mapDomainRingHom_moduleFinite_of_finiteIndex S)
+          (Subgroup.mapDomainRingHom_moduleFinite_of_finiteIndex S)
           (MonoidHom.mapDomainRingHom_moduleProjective_of_injective S.subtype
             S.subtype_injective)).obj P) :
         ExactK0.{u} (finiteProjectiveModulesExactStructure k[↥S])) := by
@@ -206,7 +206,7 @@ theorem resProjK0_of_linearEquiv (Ph : (finiteProjectiveModules k[G]).FullSubcat
   rw [resProjK0_of]
   exact ExactK0.of_congr (ObjectProperty.isoMk _
     (((MonoidAlgebra.mapDomainRingHom k S.subtype).finiteProjectiveModulesRestrictScalarsCompιIso
-      (MonoidAlgebra.mapDomainRingHom_moduleFinite_of_finiteIndex S)
+      (Subgroup.mapDomainRingHom_moduleFinite_of_finiteIndex S)
       (MonoidHom.mapDomainRingHom_moduleProjective_of_injective S.subtype
         S.subtype_injective)).app Ph ≪≫ e.toModuleIso))
 

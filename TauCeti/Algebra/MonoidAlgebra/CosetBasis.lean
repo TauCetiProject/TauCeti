@@ -194,8 +194,8 @@ theorem _root_.AddMonoidAlgebra.isRegular_mapDomainRingHom_iff
 index in `G`, `R[G]` is a finitely generated `R[S]`-module through
 `mapDomainRingHom R S.subtype`: the coset basis (`TauCeti.MonoidAlgebra.basisCosets`) exhibits
 it as a free module of finite rank. -/
-theorem mapDomainRingHom_moduleFinite_of_finiteIndex {R : Type*} [Semiring R] {G : Type*}
-    [Group G] (S : Subgroup G) [S.FiniteIndex] :
+theorem _root_.Subgroup.mapDomainRingHom_moduleFinite_of_finiteIndex {R : Type*}
+    [Semiring R] {G : Type*} [Group G] (S : Subgroup G) [S.FiniteIndex] :
     letI := (mapDomainRingHom R S.subtype).toModule
     Module.Finite (MonoidAlgebra R ↥S) (MonoidAlgebra R G) := by
   let := (mapDomainRingHom R S.subtype).toModule
@@ -361,7 +361,7 @@ theorem _root_.Subgroup.restrictSubgroup_compHom_finite_projective (C : Subgroup
   let _ : Module R[C] X := Module.compHom X φ
   have hAA : IsScalarTower R[C] R[G] R[G] := ⟨fun r s t ↦ mul_assoc (φ r) s t⟩
   have : Module.Finite R[C] R[G] :=
-    TauCeti.MonoidAlgebra.mapDomainRingHom_moduleFinite_of_finiteIndex C
+    Subgroup.mapDomainRingHom_moduleFinite_of_finiteIndex C
   have : Module.Projective R[C] R[G] :=
     MonoidHom.mapDomainRingHom_moduleProjective_of_injective C.subtype C.subtype_injective
   have hAX : IsScalarTower R[C] R[G] X := ⟨fun r s x ↦ mul_smul (φ r) s x⟩
