@@ -90,6 +90,11 @@ theorem norm_add_ofReal_sq (z : ℂ) (t : ℝ) :
 theorem normSq_sub_ofReal (z : ℂ) (c : ℝ) : normSq (z - c) = (z.re - c) ^ 2 + z.im ^ 2 := by
   simp [normSq_apply, sq]
 
+/-- The squared distance from `z` to an integer point `c` on the real axis, in coordinates. -/
+theorem normSq_sub_intCast (z : ℂ) (c : ℤ) :
+    normSq (z - c) = (z.re - c) ^ 2 + z.im ^ 2 := by
+  rw [← ofReal_intCast, normSq_sub_ofReal]
+
 /-- The monic quadratic with roots `r` and `conj r` has real coefficients:
 `(w - r) (w - conj r) = w ^ 2 - 2 (re r) w + normSq r`. -/
 theorem sub_mul_sub_conj (w r : ℂ) :

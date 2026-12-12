@@ -8,6 +8,7 @@ module
 public import Mathlib.Data.List.Rotate
 public import TauCeti.Analysis.Complex.UpperHalfPlane.PSL.Action
 public import TauCeti.NumberTheory.Modular.Relations
+import TauCeti.Algebra.Order.BigOperators.Group.List
 import TauCeti.Data.List.Rotate
 
 /-!
@@ -240,6 +241,12 @@ theorem coe_halfTurn_smul (c : ℤ) (z : ℍ) :
   rw [neg_add_eq_sub, inv_neg, one_div]
   ring
 
+/-- A half-turn inverts the squared distance to its real centre. -/
+theorem normSq_sub_halfTurn_smul (c : ℤ) (z : ℍ) :
+    Complex.normSq ((halfTurn c • z : ℍ) - (c : ℂ)) =
+      (Complex.normSq ((z : ℂ) - (c : ℂ)))⁻¹ := by
+  rw [coe_halfTurn_smul, sub_sub_cancel_left, one_div, Complex.normSq_neg, Complex.normSq_inv]
+
 /-- The half-turn about `c + i` fixes `c + i`. -/
 @[simp]
 theorem halfTurn_smul_vadd_I (c : ℤ) :
@@ -352,6 +359,84 @@ def cycleCenters (n : List ℕ) : Set ℤ :=
 theorem mem_cycleCenters_iff {c : ℤ} :
     c ∈ cycleCenters n ↔ ∃ k < n.length, ∃ j : ℤ, c = (n.take k).sum + j * n.sum :=
   Iff.rfl
+
+/-- The centre at the given prefix index, shifted by the given number of periods. -/
+def periodicCenter (n : List ℕ) (i : Fin n.length × ℤ) : ℤ :=
+  (n.take i.1.val).sum + i.2 * (n.sum : ℤ)
+
+/-- The periodic centre is the prefix sum plus the given multiple of the digit sum. -/
+theorem periodicCenter_def (i : Fin n.length × ℤ) :
+    periodicCenter n i = (n.take i.1.val).sum + i.2 * (n.sum : ℤ) := by
+  rw [periodicCenter]
+
+/-- A cycle centre is the value of the centre map at some prefix index and period. -/
+theorem mem_cycleCenters_iff_exists_periodicCenter {c : ℤ} :
+    c ∈ cycleCenters n ↔ ∃ i, c = periodicCenter n i := by
+  rw [mem_cycleCenters_iff]
+  constructor
+  · rintro ⟨k, hk, p, hc⟩
+    exact ⟨(⟨k, hk⟩, p), by simpa only [periodicCenter_def] using hc⟩
+  · rintro ⟨⟨k, p⟩, hc⟩
+    exact ⟨k, k.isLt, p, by simpa only [periodicCenter_def] using hc⟩
+
+/-- Every indexed periodic centre belongs to the set of cycle centres. -/
+theorem periodicCenter_mem_cycleCenters (i : Fin n.length × ℤ) :
+    periodicCenter n i ∈ cycleCenters n :=
+  mem_cycleCenters_iff_exists_periodicCenter.mpr ⟨i, rfl⟩
+
+private theorem center_add_two_le_of_period_lt (hdigits : ∀ d ∈ n, 2 ≤ d)
+    {k l : ℕ} (hk : k < n.length) {u v : ℤ} (huv : u < v) :
+    ((n.take k).sum : ℤ) + u * n.sum + 2 ≤ (n.take l).sum + v * n.sum := by
+  have hperiod : (u + 1) * (n.sum : ℤ) ≤ v * n.sum :=
+    mul_le_mul_of_nonneg_right (by omega) (Int.natCast_nonneg _)
+  have hprefix := List.sum_take_add_le_sum_take hdigits hk hk
+  rw [List.take_length] at hprefix
+  have hgap : ((n.take k).sum : ℤ) + 2 ≤ n.sum := by exact_mod_cast hprefix
+  have hnonneg : 0 ≤ ((n.take l).sum : ℤ) := Int.natCast_nonneg _
+  linarith only [hperiod, hgap, hnonneg]
+
+private theorem center_add_two_le_of_index_lt (hdigits : ∀ d ∈ n, 2 ≤ d)
+    {k l : ℕ} (hk : k < n.length) (hkl : k < l) (u : ℤ) :
+    ((n.take k).sum : ℤ) + u * n.sum + 2 ≤ (n.take l).sum + u * n.sum := by
+  have hgap : ((n.take k).sum : ℤ) + 2 ≤ (n.take l).sum := by
+    exact_mod_cast List.sum_take_add_le_sum_take hdigits hkl hk
+  linarith only [hgap]
+
+/-- If every digit is at least two, distinct prefix-index and period pairs give centres at
+least two apart. -/
+theorem periodicCenter_separated (hdigits : ∀ d ∈ n, 2 ≤ d)
+    {i j : Fin n.length × ℤ} (hij : i ≠ j) :
+    periodicCenter n i + 2 ≤ periodicCenter n j ∨
+      periodicCenter n j + 2 ≤ periodicCenter n i := by
+  obtain ⟨i, p⟩ := i
+  obtain ⟨j, q⟩ := j
+  simp only [periodicCenter_def]
+  rcases lt_trichotomy p q with hpq | rfl | hqp
+  · exact Or.inl (center_add_two_le_of_period_lt hdigits i.isLt hpq)
+  · have hne : i ≠ j := fun h ↦ hij (by rw [h])
+    rcases lt_or_gt_of_ne hne with h | h
+    · exact Or.inl (center_add_two_le_of_index_lt hdigits i.isLt h p)
+    · exact Or.inr (center_add_two_le_of_index_lt hdigits j.isLt h p)
+  · exact Or.inr (center_add_two_le_of_period_lt hdigits j.isLt hqp)
+
+/-- If every digit is at least two, each periodic centre determines its prefix index and period. -/
+theorem periodicCenter_injective (hdigits : ∀ d ∈ n, 2 ≤ d) :
+    Function.Injective (periodicCenter n) := by
+  intro i j h
+  by_contra hij
+  rcases periodicCenter_separated hdigits hij with hsep | hsep <;> omega
+
+/-- If every digit is at least two, distinct cycle centres are at least two apart. -/
+theorem cycleCenters_separated (hdigits : ∀ d ∈ n, 2 ≤ d)
+    {a b : ℤ} (ha : a ∈ cycleCenters n) (hb : b ∈ cycleCenters n) (hab : a ≠ b) :
+    a + 2 ≤ b ∨ b + 2 ≤ a := by
+  obtain ⟨i, hi, p, rfl⟩ := mem_cycleCenters_iff.mp ha
+  obtain ⟨j, hj, q, rfl⟩ := mem_cycleCenters_iff.mp hb
+  have hij : ((⟨i, hi⟩, p) : Fin n.length × ℤ) ≠ (⟨j, hj⟩, q) := by
+    intro h
+    apply hab
+    simpa only [periodicCenter_def] using congrArg (periodicCenter n) h
+  simpa only [periodicCenter_def] using periodicCenter_separated hdigits hij
 
 @[simp]
 theorem cycleCenters_nil : cycleCenters [] = ∅ := by
