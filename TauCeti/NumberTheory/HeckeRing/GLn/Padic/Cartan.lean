@@ -5,11 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 public import TauCeti.NumberTheory.HeckeRing.GLn.Padic.Basic
 public import TauCeti.NumberTheory.LocalField.Padic
 
-import Mathlib.Tactic.Group
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Cartan.DiscreteValuationRing
 
 /-!

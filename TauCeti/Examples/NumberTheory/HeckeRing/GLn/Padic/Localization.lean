@@ -35,12 +35,7 @@ example :
     haveI := isLocalization_away_padicScalarElem n p ℤ
     IsLocalization.Away.invSelf (padicScalarElem n p ℤ) =
       HeckeCosetModule.single ℤ (HeckeCoset.mk (GLPadicInt (Fin n) p) (GLPadicInt (Fin n) p)
-        ⟨(padicScalar n p)⁻¹, Submonoid.mem_top _⟩) 1 := by
-  let _ := (padicIntegralToRationalRingHom n p ℤ).toAlgebra
-  have := isLocalization_away_padicScalarElem n p ℤ
-  rw [← val_inv_padicScalarUnit]
-  refine Units.eq_inv_of_mul_eq_one_left ?_
-  rw [val_padicScalarUnit]
-  exact IsLocalization.Away.mul_invSelf (S := PadicRationalHeckeRing n p) (padicScalarElem n p ℤ)
+        ⟨(padicScalar n p)⁻¹, Submonoid.mem_top _⟩) 1 :=
+  invSelf_padicScalarElem n p ℤ
 
 end TauCeti.Examples.PadicLocalization
