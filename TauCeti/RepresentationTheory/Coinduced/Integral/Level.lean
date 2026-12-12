@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Coinduced.Integral.At
-public import Mathlib.GroupTheory.DoubleCoset
+public import TauCeti.GroupTheory.DoubleCoset.Basic
 
 /-!
 # Integrality tests on double coset representatives
@@ -46,8 +46,8 @@ theorem mem_coindIntegralAt_iff_forall_representative [Group G] {O : Type*} [Sem
     f ∈ σ.coindIntegralAt S a ↔ ∀ q, σ (c q * a)⁻¹ (f.val (c q)) ∈ S := by
   rw [mem_coindIntegralAt]
   refine ⟨fun h q ↦ h (c q), fun h x ↦ ?_⟩
-  obtain ⟨_, ⟨g, rfl⟩, u, hu, hx⟩ := DoubleCoset.eq.mp (hc (DoubleCoset.mk j.range K x))
-  rw [hx, σ.apply_inv_coindV_val_mul_mul_of_mem_weightSpace hσ hf a _ g ⟨u, hu⟩]
-  exact hS ⟨u, hu⟩ (h (DoubleCoset.mk j.range K x))
+  obtain ⟨⟨g, u⟩, hx⟩ := j.exists_eq_mul_doubleCosetRep_mul hc x
+  rw [hx, σ.apply_inv_coindV_val_mul_mul_of_mem_weightSpace hσ hf a _ g u]
+  exact hS u (h (DoubleCoset.mk j.range K x))
 
 end Representation
