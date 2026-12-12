@@ -927,6 +927,12 @@ namespace CategoryTheory.Limits.Bicone
 
 variable {C : Type u} [Category.{v} C] [HasZeroMorphisms C] {J : Type w} {F : J → C}
 
+/-- A nonzero morphism into a limit bicone has a nonzero component. -/
+theorem exists_comp_π_ne_zero (b : Bicone F) (hb : IsLimit b.toCone) {M : C}
+    {f : M ⟶ b.pt} (hf : f ≠ 0) : ∃ j, f ≫ b.π j ≠ 0 := by
+  by_contra! h
+  exact hf (hb.hom_ext fun ⟨j⟩ ↦ (h j).trans zero_comp.symm)
+
 /-- The comparison isomorphism between the points of two limit bicones of the same family
 carries the inclusions of the first bicone to those of the second. -/
 @[reassoc (attr := simp)]
