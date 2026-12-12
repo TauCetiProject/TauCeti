@@ -39,6 +39,8 @@ and every `t` as above. The standard simplex is compact, so along a sequence `ε
   same spectral radius over `ℝ` as over `ℂ`.
 * `Matrix.ofReal_le_spectralRadius_of_smul_le_mulVec`: if `t y ≤ A y` for a nonzero nonnegative
   vector `y`, then `t` is at most the spectral radius of `A`.
+* `Matrix.ofReal_le_spectralRadius_iff_forall_pos_exists_le_mulVec`: the upper half of the
+  Collatz–Wielandt formula, expressed as a test against all strictly positive vectors.
 
 ## References
 
@@ -194,5 +196,24 @@ theorem ofReal_le_spectralRadius_of_smul_le_mulVec (hA : ∀ i j, 0 ≤ A i j) {
   obtain ⟨r, -, hρ, -, hmax⟩ := exists_spectralRadius_eq_aux hA
   rw [hρ]
   exact ENNReal.ofReal_le_ofReal <| hmax t fun w s hw hAw => le_of_smul_le_mulVec hA hw hAw hy hy0 h
+
+/-- **Collatz–Wielandt formula** for a nonnegative matrix. A real number is at most the
+spectral radius exactly when every strictly positive vector has some row ratio at least
+that number. The infimum over these vectors need not be attained. -/
+theorem ofReal_le_spectralRadius_iff_forall_pos_exists_le_mulVec [Nonempty n]
+    (hA : ∀ i j, 0 ≤ A i j) {t : ℝ} :
+    ENNReal.ofReal t ≤ spectralRadius ℂ (A.map (↑) : Matrix n n ℂ) ↔
+      ∀ x : n → ℝ, (∀ i, 0 < x i) → ∃ i, t * x i ≤ (A *ᵥ x) i := by
+  obtain ⟨r, hr, hρ, ⟨v, hv, hv₀, hAv⟩, hmax⟩ := exists_spectralRadius_eq_aux hA
+  rw [hρ, ENNReal.ofReal_le_ofReal_iff hr]
+  constructor
+  · intro ht x hx
+    obtain ⟨i, hle, -⟩ := TauCeti.exists_le_smul_of_pos hx (A *ᵥ x)
+    exact ⟨i, (le_div_iff₀ (hx i)).mp (ht.trans
+      (le_of_smul_le_mulVec hA hx hle hv hv₀ hAv.ge))⟩
+  · intro h
+    refine hmax t fun x s hx hAx ↦ ?_
+    obtain ⟨i, hi⟩ := h x hx
+    exact le_of_mul_le_mul_right (hi.trans (hAx i)) (hx i)
 
 end Matrix
