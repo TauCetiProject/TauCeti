@@ -47,8 +47,9 @@ This file also records how membership in a double coset `HaK` interacts with mul
   `L` containing `1`, in any monoid.
 * `Submonoid.mem_of_mem_doubleCoset`: the double coset `H₁gH₂` of `g ∈ Δ` lies in the submonoid
   `Δ` when `H₁` and `H₂` do.
-* `MonoidHom.exists_eq_mul_doubleCosetRep_mul`: factor an element through its representative
-  in `φ(H) \ G / K`, with the left factor lifted to `H`.
+* `Subgroup.exists_eq_mul_doubleCosetRep_mul`: factor an element through its chosen double coset
+  representative; `MonoidHom.exists_eq_mul_doubleCosetRep_mul` lifts the left factor along a
+  homomorphism.
 * `TauCeti.exists_mk_mul_eq_of_doubleCosetMk_eq`: if `HxK = HgK`, then `gK = (h * x) K` for some
   `h ∈ H`.
 * `TauCeti.doubleCosetMk_eq_of_mk_inv_eq_mk_mul_inv`: if `x⁻¹ H = (k * y⁻¹) H` with `k ∈ K`, then
@@ -281,14 +282,23 @@ theorem _root_.Submonoid.mem_of_mem_doubleCoset {Δ : Submonoid G} {H₁ H₂ : 
 
 end DoubleCoset
 
+/-- Factor a point through its chosen double coset representative, with factors in the left and
+right subgroups. -/
+theorem Subgroup.exists_eq_mul_doubleCosetRep_mul (Γ : Subgroup G) {K : Subgroup G}
+    {c : DoubleCoset.Quotient (Γ : Set G) K → G}
+    (hc : ∀ q, DoubleCoset.mk Γ K (c q) = q) (g : G) :
+    ∃ p : Γ × K, g = p.1 * c (DoubleCoset.mk Γ K g) * p.2 := by
+  obtain ⟨a, ha, b, hb, hg⟩ := DoubleCoset.eq.mp (hc (DoubleCoset.mk Γ K g))
+  exact ⟨(⟨a, ha⟩, ⟨b, hb⟩), hg⟩
+
 /-- Factor a point through the chosen representative of its double coset, with the left
 factor lifted along the homomorphism and the right factor bundled in the level subgroup. -/
-theorem MonoidHom.exists_eq_mul_doubleCosetRep_mul {H G : Type*} [Group H] [Group G]
+theorem MonoidHom.exists_eq_mul_doubleCosetRep_mul {H : Type*} [Group H]
     (φ : H →* G) {K : Subgroup G} {c : DoubleCoset.Quotient (φ.range : Set G) K → G}
     (hc : ∀ q, DoubleCoset.mk φ.range K (c q) = q) (g : G) :
     ∃ p : H × K, g = φ p.1 * c (DoubleCoset.mk φ.range K g) * p.2 := by
-  obtain ⟨_, ⟨h, rfl⟩, k, hk, hg⟩ := DoubleCoset.eq.mp (hc (DoubleCoset.mk φ.range K g))
-  exact ⟨(h, ⟨k, hk⟩), hg⟩
+  obtain ⟨⟨⟨_, ⟨h, rfl⟩⟩, k⟩, hg⟩ := φ.range.exists_eq_mul_doubleCosetRep_mul hc g
+  exact ⟨(h, k), hg⟩
 
 namespace TauCeti
 

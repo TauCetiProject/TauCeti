@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Coinduced.Level
-import Mathlib.LinearAlgebra.Pi
+import TauCeti.LinearAlgebra.Span.Pi
 
 /-!
 # Spanning a coinduced character level by bounded forms
@@ -59,16 +59,10 @@ theorem span_weightSpaceCoind_eq_top_of_span_values_eq_top
   have hsurj : Function.Surjective E := fun m ↦
     (mem_range_weightSpaceCoindEval_iff ρ φ χ hc).mpr (fun q h k he ↦ hstab q h k he (m q))
   let T := {f : weightSpace ((coind φ ρ).comp K.subtype) χ | ∀ g, f.val.val g ∈ A g}
-  suffices h : (span R T).map E = ⊤ by
-    exact (comap_map_eq_of_injective (weightSpaceCoindEval_injective ρ φ χ c hc)
-      (span R T)).symm.trans (h ▸ comap_top E)
-  rw [eq_top_iff,
-    ← LinearMap.iSup_range_single R (fun _ : DoubleCoset.Quotient (φ.range : Set G) K ↦ V),
-    iSup_le_iff, ← span_image]
-  intro q
-  rw [LinearMap.range_eq_map, ← hspan q, ← span_image]
-  apply span_mono
-  rintro _ ⟨v, hv, rfl⟩
+  refine eq_top_iff.mpr fun f _ ↦ E.mem_span_of_forall_apply_mem_span
+    (weightSpaceCoindEval_injective ρ φ χ c hc) (T := T) (S := fun q ↦ A (c q)) ?_
+    (fun q ↦ hspan q ▸ mem_top)
+  intro q v hv
   obtain ⟨f, hf⟩ := hsurj (Pi.single q v)
   refine ⟨f, fun g ↦ ?_, hf⟩
   obtain ⟨⟨h, k⟩, hg⟩ := φ.exists_eq_mul_doubleCosetRep_mul hc g

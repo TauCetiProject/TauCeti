@@ -53,6 +53,29 @@ theorem weightSpaceCoind_val_mul_mul {R H G V : Type*} [CommSemiring R] [Monoid 
   rw [mem_weightSpace_coind_comp_subtype_iff.mp f.property k (φ h * x),
     mem_coindV.mp f.val.property]
 
+section Stabilizer
+
+variable {R H G V : Type*} [CommSemiring R] [Group H] [Group G]
+  [AddCommMonoid V] [Module R V]
+  (ρ : Representation R H V) (φ : H →* G) {K : Subgroup G} (χ : K →* R)
+
+/-- Transporting a value fixed by the double coset stabilizer of `x` gives the same result for
+any two left-right factorizations of a point in the double coset of `x`. -/
+theorem smul_apply_eq_of_mul_mul_eq_of_stabilizer_fixed {x : G} {v : V}
+    (hv : ∀ (h : H) (k : K), φ h * x * k = x → χ k • ρ h v = v)
+    {a b : H} {u w : K} (he : φ a * x * u = φ b * x * w) : χ u • ρ a v = χ w • ρ b v := by
+  have hstab : φ (b⁻¹ * a) * x * (u * w⁻¹ : K) = x := by
+    simp only [map_mul, map_inv, Subgroup.coe_mul, Subgroup.coe_inv]
+    calc
+      _ = (φ b)⁻¹ * (φ a * x * u) * (w : G)⁻¹ := by group
+      _ = x := by rw [he]; group
+  have hk : χ w * χ (u * w⁻¹) = χ u := by
+    rw [mul_comm, ← map_mul, inv_mul_cancel_right]
+  simpa only [map_smul, smul_smul, hk, ← mul_apply_eq_comp, ← map_mul, mul_inv_cancel_left]
+    using congrArg (fun z ↦ χ w • ρ b z) (hv (b⁻¹ * a) (u * w⁻¹) hstab)
+
+end Stabilizer
+
 section Evaluation
 
 variable {R H G V : Type*} [CommSemiring R] [Group H] [Group G]
@@ -97,21 +120,6 @@ theorem weightSpaceCoindEval_injective
   intro f g hfg
   exact weightSpace_coind_ext ρ φ χ c hc fun q ↦ congrFun hfg q
 
-/-- The extension formula on one class does not depend on the factorization if the value
-is fixed by the stabilizer at the base point. -/
-private theorem coindEval_eq_of_stabilizer_fixed {x : G} {v : V}
-    (hv : ∀ (h : H) (k : K), φ h * x * k = x → χ k • ρ h v = v)
-    {a b : H} {u w : K} (he : φ a * x * u = φ b * x * w) : χ u • ρ a v = χ w • ρ b v := by
-  have hstab : φ (b⁻¹ * a) * x * (u * w⁻¹ : K) = x := by
-    simp only [map_mul, map_inv, Subgroup.coe_mul, Subgroup.coe_inv]
-    calc
-      _ = (φ b)⁻¹ * (φ a * x * u) * (w : G)⁻¹ := by group
-      _ = x := by rw [he]; group
-  have hk : χ w * χ (u * w⁻¹) = χ u := by
-    rw [mul_comm, ← map_mul, inv_mul_cancel_right]
-  simpa only [map_smul, smul_smul, hk, ← mul_apply_eq_comp, ← map_mul, mul_inv_cancel_left]
-    using congrArg (fun z ↦ χ w • ρ b z) (hv (b⁻¹ * a) (u * w⁻¹) hstab)
-
 variable {c}
 
 /-- An array of values at double-coset representatives comes from a form of character level
@@ -139,7 +147,7 @@ theorem mem_range_weightSpaceCoindEval_iff
       have hp : g = φ p.1 * c q * p.2 := hg ▸ (φ.exists_eq_mul_doubleCosetRep_mul hc g).choose_spec
       calc
         F g = χ p.2 • ρ p.1 (m q) := by simp only [F, p, hg]
-        _ = χ k • ρ h (m q) := coindEval_eq_of_stabilizer_fixed ρ φ χ (hm q) hp.symm
+        _ = χ k • ρ h (m q) := ρ.smul_apply_eq_of_mul_mul_eq_of_stabilizer_fixed φ χ (hm q) hp.symm
     have hF : F ∈ coindV φ ρ := by
       rw [mem_coindV]
       intro h g
