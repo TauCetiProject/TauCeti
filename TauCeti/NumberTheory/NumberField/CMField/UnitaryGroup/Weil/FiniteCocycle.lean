@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicAction
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.FiniteVacuum.Haar
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Support
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Weil.FiniteMultiplier
+import TauCeti.Algebra.Module.Submodule.Quotient.SubmoduleOf
 import TauCeti.Analysis.HeisenbergModel.WeilOperators
 import TauCeti.LinearAlgebra.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unitary
@@ -99,6 +100,12 @@ private def cocyclePairs (g s : finiteAdelicUnitaryGroup E n) :
     exact ⟨smul_add t p.1 p.2 ▸ ht hp.1, (hs s p.1).symm ▸ ht hp.2.1,
       (hs (g * s) p.2).symm ▸ ht hp.2.2⟩
 
+/-- `M` is the set of the pairs `(x, y)` with `x + y`, `s x` and `g s y` in `Ôⁿ`. -/
+private theorem coe_cocyclePairs (g s : finiteAdelicUnitaryGroup E n) :
+    (cocyclePairs g s : Set ((n → 𝔸ᶠ[E]) × (n → 𝔸ᶠ[E]))) =
+      {p | p.1 + p.2 ∈ Ôⁿ ∧ s • p.1 ∈ Ôⁿ ∧ (g * s) • p.2 ∈ Ôⁿ} :=
+  rfl
+
 /-- **The integrand of the finite cocycle** is `ψ₀(conj c₀ · y* x)` on `M` and `0` off it. -/
 theorem finiteVacuum_mul_finiteVacuum_mul_finiteDatum_mul_finiteVacuum
     (g s : finiteAdelicUnitaryGroup E n) (x y : n → 𝔸ᶠ[E]) :
@@ -180,11 +187,6 @@ private theorem smul_mem_prod_of_mem_cocyclePairs {g s : finiteAdelicUnitaryGrou
     (mem_piIntegralAdeles.mp hp.2.1))
   exact ⟨h₁, by simpa [smul_add] using sub_mem ((cocyclePairs g s).smul_mem t hp).1 h₁⟩
 
-/-- `M ⧸ N` is the quotient of groups that `setIntegral_addSubgroup_eq_smul_finsum` sums over. -/
-private def quotEquiv {R V : Type*} [Ring R] [AddCommGroup V] [Module R V] (K M : Submodule R V) :
-    M ⧸ K.submoduleOf M ≃ M.toAddSubgroup ⧸ K.toAddSubgroup.addSubgroupOf M.toAddSubgroup :=
-  Equiv.refl _
-
 /-- **The double integral of the finite cocycle is a Gauss sum** over a finite `Ô`-module `Q`, for
 a `γ : Q → 𝔸_f` hermitian modulo `ker ψ₀`, with `t Q = 0` whenever `t s⁻¹` is integral. -/
 theorem exists_integral_finiteVacuum_eq_smul_sum (g s : finiteAdelicUnitaryGroup E n) :
@@ -215,12 +217,14 @@ theorem exists_integral_finiteVacuum_eq_smul_sum (g s : finiteAdelicUnitaryGroup
       (L.prod L).toAddSubgroup M.toAddSubgroup).trans_ne
         (AddSubgroup.relIndex_ne_zero_of_isOpen_of_isCompact hLo hM)⟩
   have hQ : Fintype (M ⧸ N) :=
-    have : Finite (M ⧸ N) := .of_equiv _ (quotEquiv _ M).symm; .ofFinite _
+    have : Finite (M ⧸ N) :=
+      .of_equiv _ (Submodule.quotientSubmoduleOfEquivAddSubgroupOf _ M).symm
+    .ofFinite _
   have hMm : MeasurableSet (M : Set ((n → 𝔸ᶠ[E]) × (n → 𝔸ᶠ[E]))) := hM.isClosed.measurableSet
   let o : M ⧸ N → M := Quotient.out (s := N.quotientRel)
   refine ⟨M ⧸ N, inferInstance, inferInstance, hQ, fun q ↦ F (o q), ?_, fun t q ↦ ⟨?_, fun ht ↦ ?_⟩⟩
   · simp_rw [finiteVacuum_mul_finiteVacuum_mul_finiteDatum_mul_finiteVacuum]
-    change ∫ x, ∫ y, (M : Set _).indicator (fun p ↦ (W.selfDualAddChar (F p) : ℂ)) (x, y) ∂_ ∂_ = _
+    rw [← coe_cocyclePairs]
     have hc : Continuous fun p ↦ (W.selfDualAddChar (F p) : ℂ) :=
       continuous_subtypeVal.comp (W.continuous_selfDualAddChar.comp (by fun_prop))
     rw [← integral_prod _ ((hc.continuousOn.integrableOn_compact hM).integrable_indicator hMm),
@@ -236,7 +240,16 @@ theorem exists_integral_finiteVacuum_eq_smul_sum (g s : finiteAdelicUnitaryGroup
       exact congrArg _ <| Set.ext fun _ ↦ ⟨fun ⟨⟨h₁, h₂⟩, _, h₃, h₄⟩ ↦
         ⟨⟨(hL _).mp h₁, h₃⟩, (hL _).mp h₂, h₄⟩,
         fun ⟨⟨h₁, h₃⟩, h₂, h₄⟩ ↦ ⟨⟨(hL _).mpr h₁, (hL _).mpr h₂⟩, add_mem h₁ h₂, h₃, h₄⟩⟩
-    · exact (finsum_comp_equiv (quotEquiv _ M)).symm.trans (finsum_eq_sum_of_fintype _)
+    · refine (finsum_comp_equiv (Submodule.quotientSubmoduleOfEquivAddSubgroupOf _ M)).symm.trans
+        ((finsum_congr fun i ↦ ?_).trans (finsum_eq_sum_of_fintype _))
+      have h := QuotientAddGroup.eq.mp <| (Quotient.out_eq _).trans <|
+        (congrArg _ (Quotient.out_eq i).symm).trans
+          (Submodule.quotientSubmoduleOfEquivAddSubgroupOf_mk _ M (o i))
+      have h₁ := (AddSubgroup.mem_addSubgroupOf.mp h).1
+      exact congrArg (fun z : Circle ↦ (z : ℂ))
+        (W.selfDualAddChar_eq_of_sub_mem (Subtype.property _) (o i).property
+          (by simpa [neg_add_eq_sub] using (hL _).mp h₁.1)
+          (by simpa [neg_add_eq_sub] using (hL _).mp h₁.2)).symm
   · have h₁ : (Submodule.Quotient.mk (o (t • q)) : M ⧸ N) = Submodule.Quotient.mk (t • o q) :=
       (Quotient.out_eq (t • q)).trans (congrArg (t • · : M ⧸ N → M ⧸ N) (Quotient.out_eq q)).symm
     have h₂ := ((Submodule.Quotient.eq N).mp h₁).1
