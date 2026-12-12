@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.NovikovSeries.Multiplication
 public import TauCeti.RingTheory.NovikovSeries.Topology
+import TauCeti.Algebra.Ring.Pi
 
 /-!
 # Invariance up to sign of Novikov series over a connected parameter space
@@ -34,10 +35,10 @@ every cutoff is `0`. Nothing about completeness of the coefficients or of a tota
 is used.
 
 When the components are domains, a factor `ε` with `ε * ε = 1` is a sign in each component, which
-may differ from one component to another; the factor relating the values at two regular
-parameters is of the same kind. Each component is treated separately by
-`TauCeti.IsEnergyFiltration.eq_or_eq_neg_of_tendsto_nhdsWithin`, for the period filtration
-(`TauCeti.NovikovSeries.isEnergyFiltration_periodFiltration`).
+may differ from one component to another (`Pi.exists_mul_self_eq_one_and_eq_mul_iff`); the
+factor relating the values at two regular parameters is of the same kind. Each component is
+treated separately by `TauCeti.IsEnergyFiltration.eq_or_eq_neg_of_tendsto_nhdsWithin`, for the
+period filtration (`TauCeti.NovikovSeries.isEnergyFiltration_periodFiltration`).
 
 ## Main results
 
@@ -78,26 +79,12 @@ theorem exists_mul_self_eq_one_and_eq_mul_of_tendsto_nhdsWithin [PreconnectedSpa
     {a b : X} (ha : a ∈ S) (hb : b ∈ S) : ∃ ε, ε * ε = 1 ∧ f b = ε * f a := by
   -- Componentwise, a square root of `1` in a domain is `±1`, so the limits agree up to sign and
   -- the values at `a` and `b` agree up to sign.
-  have hi (i : ι) : f b i = f a i ∨ f b i = -f a i := by
-    refine isEnergyFiltration_periodFiltration.eq_or_eq_neg_of_tendsto_nhdsWithin hS
-      (f := fun x ↦ f x i) (fun x ↦ ?_) ha hb
-    obtain ⟨n, P, v, hP, hv, hsign⟩ := h x
-    refine ⟨n, P, fun j ↦ v j i, hP, fun j ↦ tendsto_pi_nhds.1 (hv j) i, fun j k ↦ ?_⟩
-    obtain ⟨ε, hε, hjk⟩ := hsign j k
-    have hjk' : v j i = ε i * v k i := congr_fun hjk i
-    beta_reduce
-    rw [hjk']
-    rcases mul_self_eq_one_iff.1 (congr_fun hε i : ε i * ε i = 1) with hε₁ | hε₁
-    · exact Or.inl (by rw [hε₁, one_mul])
-    · exact Or.inr (by rw [hε₁, neg_one_mul])
-  classical
-  refine ⟨fun i ↦ if f b i = f a i then 1 else -1, funext fun i ↦ ?_, funext fun i ↦ ?_⟩
-  · dsimp only [Pi.mul_apply, Pi.one_apply]
-    split_ifs <;> simp
-  · dsimp only [Pi.mul_apply]
-    split_ifs with hab
-    · rw [hab, one_mul]
-    · rw [(hi i).resolve_left hab, neg_one_mul]
+  refine Pi.exists_mul_self_eq_one_and_eq_mul_iff.2 fun i ↦ ?_
+  refine isEnergyFiltration_periodFiltration.eq_or_eq_neg_of_tendsto_nhdsWithin hS
+    (f := fun x ↦ f x i) (fun x ↦ ?_) ha hb
+  obtain ⟨n, P, v, hP, hv, hsign⟩ := h x
+  exact ⟨n, P, fun j ↦ v j i, hP, fun j ↦ tendsto_pi_nhds.1 (hv j) i,
+    fun j k ↦ Pi.exists_mul_self_eq_one_and_eq_mul_iff.1 (hsign j k) i⟩
 
 end NovikovSeries
 

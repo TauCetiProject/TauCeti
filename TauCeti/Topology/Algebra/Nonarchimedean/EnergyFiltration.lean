@@ -157,11 +157,9 @@ theorem tendsto_nhds_zero_of_mem {ι : Type*} {l : Filter ι} {f : ι → M} {e 
 
 /-- In a `T₁` group the members of an energy filtration meet only in `0`: an element of every
 `F c` lies in every neighbourhood of `0`. -/
-theorem iInf_eq_bot [T1Space M] : ⨅ c, F c = ⊥ := by
-  refine (AddSubgroup.eq_bot_iff_forall _).2 fun v hv ↦ by_contra fun hv₀ ↦ ?_
-  obtain ⟨c, -, hc⟩ :=
-    hF.hasBasis_nhds_zero.mem_iff.1 (isOpen_compl_singleton.mem_nhds (Ne.symm hv₀))
-  exact hc (AddSubgroup.mem_iInf.1 hv c) rfl
+theorem iInf_eq_bot [T1Space M] : ⨅ c, F c = ⊥ :=
+  SetLike.coe_injective <| by
+    simpa [AddSubgroup.coe_iInf] using biInter_basis_nhds hF.hasBasis_nhds_zero
 
 variable [IsTopologicalAddGroup M]
 
