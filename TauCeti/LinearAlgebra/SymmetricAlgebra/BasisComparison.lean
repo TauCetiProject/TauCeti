@@ -16,7 +16,8 @@ import TauCeti.Algebra.MvPolynomial.Monomial
 /-!
 # Homogeneous symmetric polynomials in a basis
 
-A basis identifies a symmetric algebra with a multivariate polynomial ring. This file records that
+A basis identifies a symmetric algebra with a multivariate polynomial ring. The augmentation
+becomes the constant coefficient in these coordinates. This file records that
 the equivalence sends a generator to the linear form with the same coordinates, and that it carries
 each homogeneous submodule of the symmetric algebra to the corresponding total-degree submodule of
 the polynomial ring. A linear map permuting basis vectors, such as a permutation representation,
@@ -72,6 +73,18 @@ theorem _root_.SymmetricAlgebra.equivMvPolynomial_ι {ι : Type w} (b : Basis ι
       b.constr R MvPolynomial.X := b.ext fun i ↦ by simp
   exact LinearMap.congr_fun this x
 
+variable {R M} in
+/-- In the polynomial coordinates induced by a basis, the augmentation of the symmetric algebra
+is the constant coefficient. -/
+@[simp]
+theorem _root_.Module.Basis.algebraMapInv_equivMvPolynomial_symm {ι : Type w}
+    (b : Basis ι R M) (p : MvPolynomial ι R) :
+    SymmetricAlgebra.algebraMapInv ((SymmetricAlgebra.equivMvPolynomial b).symm p) =
+      MvPolynomial.constantCoeff p := by
+  have h := MvPolynomial.aeval_unique (SymmetricAlgebra.algebraMapInv.comp
+    (SymmetricAlgebra.equivMvPolynomial b).symm.toAlgHom)
+  simpa [Function.comp_def, SymmetricAlgebra.algebraMapInv_ι] using AlgHom.congr_fun h p
+
 /-- The algebra equivalence induced by a basis preserves homogeneous degree. -/
 @[simp]
 theorem map_homogeneousSubmodule_equivMvPolynomial {ι : Type w} (b : Basis ι R M) (n : ℕ) :
@@ -97,6 +110,14 @@ theorem _root_.SymmetricAlgebra.equivMvPolynomial_isHomogeneous_iff {ι : Type w
   rw [← MvPolynomial.mem_homogeneousSubmodule, ← map_homogeneousSubmodule_equivMvPolynomial R M b n,
     Submodule.mem_map_equiv (e := (SymmetricAlgebra.equivMvPolynomial b).toLinearEquiv)]
   simp
+
+variable {R M} in
+/-- The preimage of a polynomial homogeneous of degree `n` under the polynomial equivalence induced
+by a basis is homogeneous of degree `n`. -/
+theorem _root_.SymmetricAlgebra.equivMvPolynomial_symm_mem_homogeneousSubmodule {ι : Type w}
+    (b : Basis ι R M) {n : ℕ} {p : MvPolynomial ι R} (hp : p.IsHomogeneous n) :
+    (SymmetricAlgebra.equivMvPolynomial b).symm p ∈ homogeneousSubmodule R M n := by
+  rwa [← SymmetricAlgebra.equivMvPolynomial_isHomogeneous_iff R M b, AlgEquiv.apply_symm_apply]
 
 variable {R M} in
 /-- Under the polynomial equivalence induced by `b`, the basis vector `b.symmetricAlgebra d` is the

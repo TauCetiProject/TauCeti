@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Algebra.Subalgebra.Lattice
 public import Mathlib.FieldTheory.Perfect
 public import TauCeti.Algebra.Group.Pow
 public import TauCeti.Algebra.GroupWithZero.Basic
@@ -22,6 +23,12 @@ roots relate to each other, the fact that `R` is reduced when `p` is prime, and 
 
 * `MulEquiv.perfectRing`: a multiplicative equivalence preserves bijectivity of the
   `p`-th power map.
+* `PerfectRing.injective_pow_of_submonoidClass`: the `p`-th power map is injective on any
+  submonoid of a perfect monoid.
+* `AlgHom.perfectRing_range`: the range of an algebra homomorphism between perfect rings is
+  perfect.
+* `Subalgebra.perfectRing_saturation`: the saturation of a perfect subalgebra of a perfect ring
+  by any submonoid contained in it is perfect.
 * `TauCeti.iterateFrobeniusEquiv_symm_pow`: the `p ^ n`-th power of the `p ^ n`-th root of `x`
   is `x`.
 * `TauCeti.iterateFrobeniusEquiv_symm_add_pow`: the `p ^ n`-th power of the `p ^ (m + n)`-th root
@@ -56,6 +63,13 @@ roots relate to each other, the fact that `R` is reduced when `p` is prime, and 
   radical ideals.
 
 Every quotient of a perfect ring is semiperfect, by `Function.Surjective.surjective_pow`.
+
+## Provenance
+
+`AlgHom.perfectRing_range` and `Subalgebra.perfectRing_saturation` are adapted from `grh-lean`
+(https://github.com/lsernau/grh-lean at commit `647eeedb4f0aad9f7b0068b7d46818b5e505f4fe`,
+Apache 2.0, Copyright 2026 Anthropic, PBC), file
+`src/Lib/PadicComparison/Descent/AlmostDescent.lean` (`perfectRing_saturation_range`).
 -/
 
 public section
@@ -68,6 +82,47 @@ theorem MulEquiv.perfectRing {M N : Type*} [Monoid M] [Monoid N] (e : M ≃* N)
     funext fun x ↦ (map_pow e x p).symm
   rw [hcomm]
   exact e.bijective.comp PerfectRing.bijective_frobenius
+
+/-- The `p`-th power map is injective on any submonoid of a perfect monoid. -/
+theorem PerfectRing.injective_pow_of_submonoidClass {A T : Type*} [Monoid A]
+    [SetLike T A] [SubmonoidClass T A] {p : ℕ} [PerfectRing A p] (t : T) :
+    Function.Injective fun x : t ↦ x ^ p := fun _ _ h ↦
+  Subtype.ext <| (PerfectRing.bijective_frobenius (R := A) (p := p)).injective <| by
+    simpa only [SubmonoidClass.coe_pow] using congrArg Subtype.val h
+
+/-- The range of an algebra homomorphism between perfect rings is perfect. -/
+instance AlgHom.perfectRing_range {S R A : Type*} [CommSemiring S] [CommSemiring R]
+    [CommSemiring A] [Algebra S R] [Algebra S A] {p : ℕ}
+    [PerfectRing R p] [PerfectRing A p] (f : R →ₐ[S] A) : PerfectRing f.range p where
+  bijective_frobenius := by
+    refine ⟨PerfectRing.injective_pow_of_submonoidClass f.range, fun ⟨y, hy⟩ ↦ ?_⟩
+    obtain ⟨r, rfl⟩ := f.mem_range.mp hy
+    obtain ⟨r', rfl⟩ := (PerfectRing.bijective_frobenius (R := R) (p := p)).surjective r
+    exact ⟨⟨f r', f.mem_range.mpr ⟨r', rfl⟩⟩,
+      Subtype.ext ((SubmonoidClass.coe_pow _ p).trans (map_pow f r' p).symm)⟩
+
+/-- The saturation of a perfect subalgebra of a perfect ring by any submonoid contained in it is
+again a perfect ring. -/
+instance Subalgebra.perfectRing_saturation {S A : Type*} [CommSemiring S] [CommSemiring A]
+    [Algebra S A] {p : ℕ} [PerfectRing A p] (T : Subalgebra S A) [PerfectRing T p]
+    (M : Submonoid A) (hM : M ≤ T.toSubmonoid) :
+    PerfectRing (T.saturation M hM) p where
+  bijective_frobenius := by
+    refine ⟨PerfectRing.injective_pow_of_submonoidClass (T.saturation M hM), fun ⟨z, hz⟩ ↦ ?_⟩
+    obtain rfl | hp := eq_or_ne p 0
+    · obtain ⟨y, hy⟩ := (PerfectRing.bijective_frobenius (R := A) (p := 0)).surjective z
+      exact ⟨1, Subtype.ext (by simpa using hy)⟩
+    · obtain ⟨y, rfl⟩ := (PerfectRing.bijective_frobenius (R := A) (p := p)).surjective z
+      obtain ⟨m, hm, hmy⟩ := hz
+      have hmem : m ^ (p - 1) * (m * y ^ p) ∈ T := mul_mem (pow_mem (hM hm) (p - 1)) hmy
+      obtain ⟨⟨t, ht⟩, htp⟩ :=
+        (PerfectRing.bijective_frobenius (R := T) (p := p)).surjective ⟨_, hmem⟩
+      have ht' : t ^ p = m ^ (p - 1) * (m * y ^ p) := by
+        simpa only [SubmonoidClass.coe_pow] using congrArg Subtype.val htp
+      have hty : t = m * y := (PerfectRing.bijective_frobenius (R := A) (p := p)).injective <| by
+        calc t ^ p = m ^ (p - 1) * m * y ^ p := by rw [ht']; ring
+          _ = (m * y) ^ p := by rw [pow_sub_one_mul hp, mul_pow]
+      exact ⟨⟨y, m, hm, hty ▸ ht⟩, Subtype.ext (SubmonoidClass.coe_pow _ p)⟩
 
 namespace TauCeti
 
@@ -215,25 +270,26 @@ variable [FunLike F R S] [RingHomClass F R S]
 /-- The extension of a radical ideal along a homomorphism of perfect rings of prime
 characteristic is radical. -/
 theorem map (p : ℕ) [Fact p.Prime] [ExpChar R p] [PerfectRing R p] [ExpChar S p]
-    [PerfectRing S p] (hI : I.IsRadical) (φ : F) : (I.map φ).IsRadical := by
+    [PerfectRing S p] (hI : I.IsRadical) (φ : F) : (I.map (φ : R →+* S)).IsRadical := by
   refine (isRadical_iff_frobeniusEquiv_symm_mem p).mpr fun y hy ↦ ?_
   -- Taking `p`-th roots commutes with `φ` and preserves `I`, hence preserves `I.map φ`.
-  refine (map_le_iff_le_comap.mpr fun x hx ↦ ?_ : I.map φ ≤ (I.map φ).comap
-    (frobeniusEquiv S p).symm) hy
-  rw [mem_comap, mem_comap, ← RingHom.coe_coe φ, ← RingHom.map_frobeniusEquiv_symm]
+  refine (map_le_iff_le_comap.mpr fun x hx ↦ ?_ : I.map (φ : R →+* S) ≤ (I.map (φ : R →+* S)).comap
+    ((frobeniusEquiv S p).symm : S →+* S)) hy
+  rw [mem_comap, mem_comap, RingHom.coe_coe (frobeniusEquiv S p).symm,
+    ← RingHom.map_frobeniusEquiv_symm]
   exact mem_map_of_mem _ ((isRadical_iff_frobeniusEquiv_symm_mem p).mp hI x hx)
 
 /-- Extension along a homomorphism of perfect rings of prime characteristic commutes with
 intersections of radical ideals. -/
 theorem map_inf (p : ℕ) [Fact p.Prime] [ExpChar R p] [PerfectRing R p] [ExpChar S p]
     [PerfectRing S p] (hI : I.IsRadical) (hJ : J.IsRadical) (φ : F) :
-    (I ⊓ J).map φ = I.map φ ⊓ J.map φ := by
-  refine le_antisymm (map_inf_le φ) ?_
-  calc I.map φ ⊓ J.map φ ≤ ((I * J).map φ).radical := by
+    (I ⊓ J).map (φ : R →+* S) = I.map (φ : R →+* S) ⊓ J.map (φ : R →+* S) := by
+  refine le_antisymm (map_inf_le _) ?_
+  calc I.map (φ : R →+* S) ⊓ J.map (φ : R →+* S) ≤ ((I * J).map (φ : R →+* S)).radical := by
         rw [Ideal.map_mul, radical_mul]
         exact inf_le_inf le_radical le_radical
-    _ ≤ ((I ⊓ J).map φ).radical := radical_mono (map_mono mul_le_inf)
-    _ = (I ⊓ J).map φ := ((hI.inf hJ).map p φ).radical
+    _ ≤ ((I ⊓ J).map (φ : R →+* S)).radical := radical_mono (map_mono mul_le_inf)
+    _ = (I ⊓ J).map (φ : R →+* S) := ((hI.inf hJ).map p φ).radical
 
 /-- The quotient of a perfect ring of exponential characteristic `p` by a radical ideal is perfect,
 including the degenerate case `I = ⊤`. -/

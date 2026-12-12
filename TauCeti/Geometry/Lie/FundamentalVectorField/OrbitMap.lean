@@ -44,6 +44,7 @@ an immersion, respectively a submersion.
 
 * `TauCeti.mfderiv_smul_const_apply`: the differential of the orbit map at `g` is that of the orbit
   map of `g • x` at the identity, precomposed with the differential of right translation by `g⁻¹`.
+* `TauCeti.mfderiv_smul_apply`: the differential of the action map `(h, y) ↦ h • y` at `(g, x)`.
 * `TauCeti.range_mfderiv_smul_const`: the image of the differential of the orbit map at `g` is the
   orbit tangent space at `g • x`.
 * `TauCeti.mfderiv_smul_const_mulRightInvariantVectorField_eq_zero_iff`: its kernel consists of the
@@ -54,6 +55,8 @@ an immersion, respectively a submersion.
   `𝔤_x = 0`.
 * `TauCeti.surjective_mfderiv_smul_const_iff`: it is surjective exactly when the orbit tangent
   space at `x` is all of `T_x M`.
+* `TauCeti.finrank_range_mfderiv_smul_const_eq_zero_of_forall_smul_eq`: the orbit map of a point
+  fixed by the whole group has rank `0`.
 * `TauCeti.mfderiv_fundamentalVectorField_eq_zero`,
   `TauCeti.orbitTangent_fundamental_le_ker_mfderiv`, and
   `TauCeti.ker_mfderiv_eq_orbitTangent_fundamental`: fundamental vector fields are vertical along
@@ -102,6 +105,32 @@ theorem mfderiv_smul_const_apply (g : G) (x : M) (v : TangentSpace I g) :
   exact mfderiv_comp_apply_of_eq g
     (ContMDiffSMul.mdifferentiableAt_smul_const one_ne_zero (g • x) 1)
     (mdifferentiableAt_mul_right (a := g⁻¹)) (mul_inv_cancel g) v
+
+/-- **The differential of the action map.** At `(g, x)` the differential of `(h, y) ↦ h • y` sends
+`(v, u)` to `d(g • ·)_x (ξ_M(x)) + d(g • ·)_x u`, where `ξ = d(L_{g⁻¹})_g v` is the left translate
+of `v` to the Lie algebra. -/
+theorem mfderiv_smul_apply (g : G) (x : M) (v : TangentSpace (I.prod I') (g, x)) :
+    mfderiv (I.prod I') I' (fun q : G × M ↦ q.1 • q.2) (g, x) v =
+      mfderiv I' I' (fun y : M ↦ g • y) x
+          (fundamentalVectorField (I := I) (G := G) I' (mfderiv I I (g⁻¹ * ·) g v.1) x) +
+        mfderiv I' I' (fun y : M ↦ g • y) x v.2 := by
+  -- The partial derivative in `g` is the orbit map, applied to the invariant field of `θ_g v`.
+  have h₁ := (congrArg (mfderiv I I' (fun h : G ↦ h • x) g)
+    (mulInvariantVectorField_mfderiv_inv_mul (g := g) v.1)).symm.trans
+    (mfderiv_smul_mulInvariantVectorField (I' := I') (mfderiv I I (g⁻¹ * ·) g v.1) g x)
+  rw [mfderiv_prod_eq_add_apply
+    ((ContMDiffSMul.contMDiff_smul (I := I) (I' := I') (n := 1)).mdifferentiableAt one_ne_zero),
+    ← h₁]
+
+omit [ContMDiffMul I 1 G] [ContMDiffSMul I I' 1 G M] in
+/-- **The orbit map of a fixed point has rank zero.** If every element of the group fixes `x`,
+the orbit map `h ↦ h • x` is constant, so its differential vanishes at every point `g`. -/
+theorem finrank_range_mfderiv_smul_const_eq_zero_of_forall_smul_eq {x : M}
+    (hx : ∀ g : G, g • x = x) (g : G) :
+    Module.finrank 𝕜 (LinearMap.range (mfderiv I I' (fun h : G ↦ h • x) g).toLinearMap) = 0 := by
+  have h0 : mfderiv I I' (fun h : G ↦ h • x) g = 0 :=
+    ((hasMFDerivAt_const x g).congr_of_eventuallyEq (Eventually.of_forall hx)).mfderiv
+  rw [h0, ContinuousLinearMap.toLinearMap_zero, LinearMap.range_zero, finrank_bot]
 
 omit [ContMDiffMul I 1 G] [ContMDiffSMul I I' 1 G M] in
 /-- **Fundamental vector fields are vertical along orbit-invariant maps.** If `p : M → Q` is

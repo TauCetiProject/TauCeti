@@ -8,6 +8,7 @@ module
 public import Mathlib.Topology.MetricSpace.Holder
 public import TauCeti.Analysis.Holder.C2HolderBoundary.Basic
 public import TauCeti.Analysis.PDE.EnergyForm.Sobolev
+import TauCeti.Analysis.Sobolev.W1p.ContDiff
 import TauCeti.Analysis.Calculus.IteratedGradient.Multilinear
 import TauCeti.Analysis.Holder.C2HolderBoundary.Flattening
 import TauCeti.Analysis.PDE.Regularity.Boundary.Curved.SecondDerivatives

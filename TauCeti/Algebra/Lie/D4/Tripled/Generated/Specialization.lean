@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Lie.D4.Tripled.Generated.BaseChange
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange.Free
 
 /-!
 # Specialization of the generated tripled D₄ subgroup

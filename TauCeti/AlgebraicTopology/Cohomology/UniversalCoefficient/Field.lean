@@ -50,6 +50,8 @@ by instance search over a field.
   `𝟙 - g^*` of `Hⁿ(X; k)` and `𝟙 - g_*` of `Hₙ(X; k)` have the same determinant.
 * `TopCat.charpoly_singularCohomologyMap`: for a continuous self-map `g`, `g^*` on `Hⁿ(X; k)` and
   `g_*` on `Hₙ(X; k)` have the same characteristic polynomial.
+* `TopCat.singularCohomologyMap_eq_singularCohomologyMap_iff`: two continuous maps induce the same
+  map on `Hⁿ(·; k)` exactly when they induce the same map on `Hₙ(·; k)`.
 
 ## References
 
@@ -143,7 +145,7 @@ theorem det_id_sub_singularCohomologyMap (g : X ⟶ X) (n : ℕ) :
     -- `𝟙 - g_*`.
     refine (LinearMap.det_eq_of_comp_eq (X.singularCohomologyDualEquiv n)
       (LinearMap.ext fun α ↦ ?_)).trans (LinearMap.det_dualMap _)
-    simp only [LinearMap.comp_apply, LinearMap.sub_apply, LinearEquiv.coe_coe,
+    simp only [LinearMap.comp_apply, LinearMap.sub_apply, LinearEquiv.coe_toLinearMap,
       singularCohomologyDualEquiv_singularCohomologyMap, Dual.transpose_apply,
       LinearMap.dualMap_apply', LinearMap.comp_sub, LinearMap.comp_id]
   · rw [LinearMap.det_eq_one_of_not_module_finite hfin, LinearMap.det_eq_one_of_not_module_finite]
@@ -168,6 +170,37 @@ theorem charpoly_singularCohomologyMap (g : X ⟶ X) (n : ℕ)
   refine LinearMap.ext fun φ ↦ ?_
   rw [LinearEquiv.conj_apply_apply, singularCohomologyDualEquiv_singularCohomologyMap,
     LinearEquiv.apply_symm_apply, LinearMap.dualMap_def]
+
+variable {X} in
+/-- **Over a field, maps on cohomology and on homology determine each other**: two continuous maps
+`f g : X ⟶ Y` induce the same pull-back `Hⁿ(Y; k) ⟶ Hⁿ(X; k)` exactly when they induce the same
+push-forward `Hₙ(X; k) ⟶ Hₙ(Y; k)`, since the universal coefficient theorem identifies each
+pull-back with the transpose of the corresponding push-forward, and linear forms separate the
+vectors of a vector space. -/
+theorem singularCohomologyMap_eq_singularCohomologyMap_iff {Y : TopCat.{w}} (f g : X ⟶ Y)
+    (n : ℕ) :
+    TopCat.singularCohomologyMap (R := ModuleCat.of k k) (k := k) (M := ModuleCat.of k k) f n =
+        TopCat.singularCohomologyMap g n ↔
+      ((singularHomologyFunctor (ModuleCat.{w} k) n).obj (ModuleCat.of k k)).map f =
+        ((singularHomologyFunctor (ModuleCat.{w} k) n).obj (ModuleCat.of k k)).map g := by
+  -- The linear form of `u^* α` evaluated at `x` is that of `α` evaluated at `u_* x`.
+  have key (u : X ⟶ Y) (α : Y.singularCohomology (ModuleCat.of k k) k (ModuleCat.of k k) n)
+      (x : ((singularHomologyFunctor (ModuleCat.{w} k) n).obj (ModuleCat.of k k)).obj X) :
+      X.singularCohomologyDualEquiv n (TopCat.singularCohomologyMap u n α) x =
+        Y.singularCohomologyDualEquiv n α
+          ((((singularHomologyFunctor (ModuleCat.{w} k) n).obj (ModuleCat.of k k)).map u).hom
+            x) := by
+    rw [singularCohomologyDualEquiv_singularCohomologyMap, Dual.transpose_apply,
+      LinearMap.comp_apply]
+  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+  · ext x
+    rw [← sub_eq_zero, ← Module.forall_dual_apply_eq_zero_iff k]
+    intro φ
+    obtain ⟨α, rfl⟩ := (Y.singularCohomologyDualEquiv n).surjective φ
+    rw [map_sub, ← key, ← key, h, sub_self]
+  · ext α : 2
+    refine (X.singularCohomologyDualEquiv n).injective (LinearMap.ext fun x ↦ ?_)
+    rw [key, key, h]
 
 end TopCat
 

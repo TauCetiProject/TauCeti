@@ -20,8 +20,10 @@ category. This characterizes the abelian structure on the closed category of cur
 
 The graded forgetful functor preserves finite limits and colimits. Short exactness of a short
 complex of closed morphisms is therefore equivalent to injectivity, surjectivity, and exactness of
-the underlying right-linear maps (`shortExact_iff`), and the kernel of an epimorphism yields a
-short exact sequence (`shortExact_kernelι`). This ambient abelian category and its forgetful
+the underlying right-linear maps (`shortExact_iff`), a closed morphism with bijective underlying
+map is an isomorphism (`isIso_of_bijective`), and the kernel of an epimorphism yields a
+short exact sequence (`shortExact_kernelι`), as does the cokernel of a monomorphism
+(`shortExact_cokernelπ`). This ambient abelian category and its forgetful
 functor support the graded-split exact structure on curved modules.
 
 ## References
@@ -87,6 +89,16 @@ theorem shortExact_iff
     have : Epi S.g := F.epi_of_epi_map ((GradedModuleCat.epi_iff_surjective _).2 hg)
     exact { exact := (S.exact_map_iff_of_faithful F).1 (GradedModuleCat.exact_iff.2 hex) }
 
+/-- A closed morphism of curved right modules whose underlying map is bijective is an
+isomorphism in the closed category. -/
+theorem isIso_of_bijective {M N : CurvedDGRightModuleCat.{u, u, u} h}
+    (f : ForgetEnrichment.of (CochainComplex (ModuleCat R) ℤ) M ⟶
+      ForgetEnrichment.of (CochainComplex (ModuleCat R) ℤ) N)
+    (hf : Function.Bijective (closedHom f)) : IsIso f :=
+  have : IsIso ((forgetDifferential (h := h)).map f) :=
+    (GradedModuleCat.isIso_iff_bijective _).2 (by rwa [forgetDifferential_map_hom])
+  isIso_of_reflects_iso f (forgetDifferential (h := h))
+
 /-- For an epimorphism `g` in the closed category of curved right modules, the short complex
 `kernelObj g ⟶ Q ⟶ M` is short exact. -/
 theorem shortExact_kernelι {Q M : CurvedDGRightModuleCat.{u, u, u} h}
@@ -97,7 +109,21 @@ theorem shortExact_kernelι {Q M : CurvedDGRightModuleCat.{u, u, u} h}
     Fork.ext (eqToIso (kernelCone_pt g).symm) (by simp)
   have hlim : IsLimit (KernelFork.ofι (kernelι g) (kernelι_comp g)) :=
     (IsLimit.equivIsoLimit e).symm (kernelIsLimit g)
-  have : Mono (kernelι g) := mono_of_isLimit_fork hlim
   exact { exact := ShortComplex.exact_of_f_is_kernel _ hlim }
+
+/-- For a monomorphism `f` in the closed category of curved right modules, the short complex
+`K ⟶ Q ⟶ cokernelObj f` is short exact. -/
+theorem shortExact_cokernelπ {K Q : CurvedDGRightModuleCat.{u, u, u} h}
+    (f : ForgetEnrichment.of (CochainComplex (ModuleCat R) ℤ) K ⟶
+      ForgetEnrichment.of (CochainComplex (ModuleCat R) ℤ) Q) [Mono f] :
+    (ShortComplex.mk f (cokernelπ f) (comp_cokernelπ f)).ShortExact := by
+  let e : CokernelCofork.ofπ (cokernelπ f) (comp_cokernelπ f) ≅ cokernelCocone f :=
+    Cofork.ext (eqToIso (cokernelCocone_pt f).symm) (by
+      simp only [eqToIso.hom, Cofork.π_ofπ, ← cokernelCocone_π f, Category.assoc, eqToHom_trans,
+        eqToHom_refl, Category.comp_id])
+  have hcolim : IsColimit (CokernelCofork.ofπ (cokernelπ f) (comp_cokernelπ f)) :=
+    (IsColimit.equivIsoColimit e).symm (cokernelIsColimit f)
+  have : Epi (cokernelπ f) := epi_of_isColimit_cofork hcolim
+  exact { exact := ShortComplex.exact_of_g_is_cokernel _ hcolim }
 
 end TauCeti.CurvedDGRightModuleCat

@@ -138,15 +138,15 @@ of `V` is subordinate to `V` at `x`. -/
 theorem _root_.TauCeti.IsSubordinateAt.translate [SeparatelyContinuousMul G] {a : X → Y} {g : G}
     (hg : g ∈ Subgroup.normalizer (V : Set G)) {x : X} (h : IsSubordinateAt V a (g⁻¹ • x)) :
     IsSubordinateAt V (fun y ↦ a (g⁻¹ • y)) x := by
-  set c := V.normalizerConjHomeomorph ⟨g, hg⟩
+  set c := V.normalizerConj ⟨g, hg⟩
   have himage (S : Set V) : (fun v : V ↦ (v : G) • x) '' (c '' S) =
       (g • ·) '' ((fun v : V ↦ (v : G) • g⁻¹ • x) '' S) := by
     rw [image_image, image_image]
     refine image_congr fun v _ ↦ ?_
     simp [c, mul_smul]
   obtain ⟨⟨K, hK, hKa⟩, U, hU, hU1, hUa⟩ := h
-  refine ⟨⟨c '' K, hK.image c.continuous, fun y hy ↦ ?_⟩,
-    c '' U, c.isOpenMap U hU, ⟨1, hU1, by ext; simp [c]⟩, ?_⟩
+  refine ⟨⟨c '' K, hK.image (map_continuous c), fun y hy ↦ ?_⟩,
+    c '' U, c.toHomeomorph.isOpenMap U hU, ⟨1, hU1, by ext; simp [c]⟩, ?_⟩
   · rw [himage]
     exact ⟨g⁻¹ • y, hKa hy, by simp⟩
   · rw [himage]

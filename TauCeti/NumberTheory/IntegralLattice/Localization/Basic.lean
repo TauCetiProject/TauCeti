@@ -16,7 +16,7 @@ public import TauCeti.NumberTheory.Padics.LocalGlobalLattice
 public import TauCeti.RingTheory.TensorProduct.IsBaseChange
 import TauCeti.Algebra.Module.Submodule.Map
 import TauCeti.LinearAlgebra.BilinearForm.Isometry.Basic
-import TauCeti.LinearAlgebra.QuadraticForm.OrthogonalGroup.Polar
+import TauCeti.LinearAlgebra.QuadraticForm.OrthogonalGroup.Polar.Basic
 
 /-!
 # Localizing an integral lattice at a prime
@@ -318,6 +318,18 @@ theorem det_toMatrix_localIntegralForm (e : Basis ι ℤ L) :
   rw [toMatrix_localIntegralForm, L.determinant_eq_gramDet e, gramDet_def, Int.cast_det]
 
 end Gram
+
+/-- **The localized form of a rank-one lattice.** In a basis indexed by a one-element type, the
+localized integral form pairs any two base-changed basis vectors to the determinant of the
+lattice. -/
+theorem localIntegralForm_baseChange_apply_of_unique {ι : Type*} [Unique ι] (e : Basis ι ℤ L)
+    (j k : ι) :
+    L.localIntegralForm p (e.baseChange ℤ_[p] j) (e.baseChange ℤ_[p] k) =
+      (L.determinant : ℤ_[p]) := by
+  classical
+  have h := L.det_toMatrix_localIntegralForm p e
+  rw [Matrix.det_unique, LinearMap.BilinForm.toMatrix_apply] at h
+  rwa [Subsingleton.elim j default, Subsingleton.elim k default]
 
 /-- The localized integral form is nondegenerate exactly when the rational form of the lattice
 is. -/

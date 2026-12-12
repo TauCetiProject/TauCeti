@@ -75,6 +75,9 @@ whole operator.
 * `TauCeti.PDE.exists_ae_abs_value_le_add_of_sub_mem_w1p0Submodule`: the two-sided bound for weak
   solutions with a bounded drift that take bounded boundary values.
 
+For zero-boundary solutions on balls with divergence or mixed data, see
+`TauCeti.Analysis.PDE.MaximumPrinciple.GlobalBoundedness.DirichletBall`.
+
 ## References
 
 * D. Gilbarg, N. S. Trudinger, *Elliptic Partial Differential Equations of Second Order*,
@@ -143,8 +146,13 @@ private theorem half_mul_norm_gradient_posPartAbove_sq_le_of_drift
   set G := W1p.gradient w
   have hw0 : w ∈ w1p0Submodule mu Omega 2 :=
     W1p.posPartAbove_mem_w1p0Submodule_of_le (by norm_num) hk hkl hboundary
+  have hs0 : (s : ℝ≥0∞) ≠ 0 := by
+    intro h0
+    rw [h0, ENNReal.inv_zero, add_top] at hps
+    exact ENNReal.inv_ne_top.2 two_ne_zero hps.symm
   have hfs : MemLp f s ν :=
-    memLp_iff.2 ((hS w hw0).trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top eNorm_lt_top))
+    (memLp_iff_eLpNorm_of_ne_zero hs0).2
+      ((hS w hw0).trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top eNorm_lt_top))
   have hcoeff := h.memLp_energyIntegrand_zero_drift ha hc hc_bound
   have hc_ae : ∀ᵐ x ∂ν, 0 ≤ c x :=
     (ae_restrict_mem Omega.isOpen.measurableSet).mono fun x hx ↦ hc_nonneg x hx
@@ -643,7 +651,7 @@ private theorem mul_norm_gradient_posPartAbove_sq_le_of_driftTransform
         ∫ x in Omega, ⟪driftWeight (M + 2 * κ) κ
             (W1p.value (W1p.posPartAbove (by norm_num) hk u) x) • F x,
           W1p.gradient (W1p.posPartAbove (by norm_num) hl z) x⟫ ∂mu := by
-  set ν := mu.restrict Omega
+  let ν := mu.restrict Omega
   have : IsFiniteMeasure ν := isFiniteMeasure_restrict.2 hOmega
   set A := M + 2 * κ
   set w := W1p.posPartAbove (by norm_num) hk u

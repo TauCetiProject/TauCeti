@@ -41,10 +41,27 @@ is a fixed `(c, a)`:
   and transport around a loop is trivial
   (`detLineOrientationTransport_floerConformalSobolevOperator_associativityPerturbation_eq_map`).
 
+A moduli space of the family varies the map as well as the member. Along paths of maps
+`u + d(μ, ·)`, where every `d(μ, ·)` vanishes near the ends, so that the maps keep the asymptotics
+of `u` but need not solve the Floer equation over the core:
+
+* the operators `D_{u + d(p, ·)}` of the members `(J_p, K_{τ(p)})` depend continuously on the
+  parameter `p`
+  (`continuousOn_floerConformalSobolevOperator_associativityPerturbation_fun_add_family`);
+* orientation transport along such a path of data and maps depends only on the data and maps at
+  its endpoints, and transport around a loop of data and maps is trivial: these are
+`detLineOrientationTransport_floerConformalSobolevOperator_associativityPerturbation_fun_add_congr`
+  and
+`detLineOrientationTransport_floerConformalSobolevOperator_associativityPerturbation_fun_add_eq_map`
+  respectively.
+
 These are the moving-ends statements
 `detLineOrientationTransport_floerConformalSobolevOperator_movingEnds_congr` and
-`detLineOrientationTransport_floerConformalSobolevOperator_movingEnds_eq_map` for the data of the
-family: far out on every end each member is the datum
+`detLineOrientationTransport_floerConformalSobolevOperator_movingEnds_eq_map`, and for paths of
+maps `continuousOn_floerConformalSobolevOperator_movingEnds_fun_add_family`,
+`detLineOrientationTransport_floerConformalSobolevOperator_movingEnds_fun_add_congr` and
+`detLineOrientationTransport_floerConformalSobolevOperator_movingEnds_fun_add_eq_map`, for the
+data of the family: far out on every end each member is the datum
 `TauCeti.Floer.puncturedSpherePerturbation c a H Hout` of the moving input ends
 (`TauCeti.Floer.associativityPerturbation_realChart_apply_one_eq_and_apply_I_eq`,
 `TauCeti.Floer.associativityPerturbation_positiveEndChart_inf_apply_one_eq_and_apply_I_eq`), and
@@ -71,7 +88,7 @@ public section
 noncomputable section
 
 open Set Function Filter Real TauCeti.ThricePuncturedSphere TauCeti.ThricePuncturedSphere.Puncture
-open scoped NNReal Manifold
+open scoped NNReal Manifold Topology
 open TauCeti.Complex (realChart)
 
 namespace TauCeti.SymplecticForm
@@ -528,5 +545,417 @@ theorem detLineOrientationTransport_floerConformalSobolevOperator_associativityP
       hL hτ hτc u Complex.I)
     hJt hc hu hF hFout hux hδ huxout hδout hJab (fun _ ↦ by simp only [hτab])
     (fun _ ↦ by simp only [hτab]) hT hFr
+
+/-! ### Paths of data and maps -/
+
+/-- **Continuity of the operators along the associativity family and a family of maps where its
+configuration is fixed.** Let the Hamiltonians, the parameters `τ(p)` with fixed configuration
+`(c, a)`, the end structures and the almost complex structures `J_p` be as in
+`continuousOn_floerConformalSobolevOperator_associativityPerturbation_family`, and let `d` be a
+family of maps, jointly `C³` in `(p, z)` off the centers, with every `d(p, ·)` vanishing near every
+point beyond `s = 2` of every end. Suppose that the structures are `C¹` jointly in the parameter,
+the domain point and the target point along the graphs of the maps `u + d(p, ·)`, and that `u` is
+`C¹` off the centers and, on the ends, solves the Floer equation of every member with the
+asymptotics of `continuousOn_floerConformalSobolevOperator_associativityPerturbation_family`. Then
+the realizations `D_{u + d(p, ·)}` of the linearized Floer operators of the members
+`(J_p, K_{τ(p)})` along the maps `u + d(p, ·)`, which need not solve the Floer equation over the
+core, depend continuously on `p ∈ s` in the operator norm. -/
+theorem continuousOn_floerConformalSobolevOperator_associativityPerturbation_fun_add_family
+    (ω : SymplecticForm V) {H : Fin 3 → ℝ → V → ℝ} {Hout G G' : ℝ → V → ℝ}
+    (hH : ∀ i, Periodic (H i) 1) (hHs : ∀ i, ContDiff ℝ 2 (uncurry (H i)))
+    (hHout : Periodic Hout 1) (hHouts : ContDiff ℝ 2 (uncurry Hout)) (hG : Periodic G 1)
+    (hGs : ContDiff ℝ 2 (uncurry G)) (hG' : Periodic G' 1) (hG's : ContDiff ℝ 2 (uncurry G'))
+    {L : ℝ} (hL : 4 < L) {c a : Fin 3 → ℂ} {x : Fin 3 → ℝ → V}
+    (hx : ∀ i, ContinuousOn (x i) (Icc 0 1)) {Je : Fin 3 → ℝ → V → AlmostComplexStructure V}
+    (hJe : ∀ i, ContDiff ℝ 1 fun p : ℝ × V ↦ (Je i p.1 p.2).toLinearMap.toContinuousLinearMap)
+    {xout : ℝ → V} (hxout : ContinuousOn xout (Icc 0 1)) {Jout : ℝ → V → AlmostComplexStructure V}
+    (hJout : ContDiff ℝ 1 fun p : ℝ × V ↦ (Jout p.1 p.2).toLinearMap.toContinuousLinearMap)
+    {P : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P] {s : Set P} {τ : P → ℝ}
+    (hτ : ∀ p ∈ s, ContDiffAt ℝ 2 τ p)
+    (hτc : ∀ p ∈ s, associativityCenter (Real.exp (-(2 * π * L)) / 4) (τ p) = c)
+    (hτa : ∀ p ∈ s, associativityScale (Real.exp (-(2 * π * L)) / 4) (τ p) = a)
+    {J : P × (ℝ × ℝ) → V → AlmostComplexStructure V}
+    (hJeq : ∀ p ∈ s, ∀ i (ζ : ℝ × ℝ), 2 < ζ.1 →
+      J (p, realChart (fun z ↦ c i + a i * zero.cylindricalEndLift z) ζ) = Je i ζ.2)
+    (hJoutq : ∀ p ∈ s, ∀ ζ : ℝ × ℝ, 2 < ζ.1 → J (p, positiveEndChart inf ζ) = Jout ζ.2)
+    {u : ℝ × ℝ → V} {d : P × (ℝ × ℝ) → V}
+    (hd : ∀ p ∈ s, ∀ z : ℝ × ℝ, (∀ i, Complex.equivRealProdCLM.symm z ≠ c i) →
+      ContDiffAt ℝ 3 d (p, z))
+    (hd₀ : ∀ p ∈ s, ∀ i (ζ : ℝ × ℝ), 2 < ζ.1 →
+      (fun w ↦ d (p, w)) =ᶠ[𝓝 (realChart (fun z ↦ c i + a i * zero.cylindricalEndLift z) ζ)] 0)
+    (hd₀out : ∀ p ∈ s, ∀ ζ : ℝ × ℝ, 2 < ζ.1 →
+      (fun w ↦ d (p, w)) =ᶠ[𝓝 (positiveEndChart inf ζ)] 0)
+    (hJ : ∀ p ∈ s, ∀ z : ℝ × ℝ, (∀ i, Complex.equivRealProdCLM.symm z ≠ c i) → ContDiffAt ℝ 1
+      (fun q : (P × (ℝ × ℝ)) × V ↦ (J q.1 q.2).toLinearMap.toContinuousLinearMap)
+      ((p, z), u z + d (p, z)))
+    (hu : ∀ z : ℝ × ℝ, (∀ i, Complex.equivRealProdCLM.symm z ≠ c i) → ContDiffAt ℝ 1 u z)
+    (hF : ∀ p ∈ s, ∀ i (ζ : ℝ × ℝ), 2 < ζ.1 →
+      IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+        (J (p, realChart (fun z ↦ c i + a i * zero.cylindricalEndLift z) ζ)
+          (u (realChart (fun z ↦ c i + a i * zero.cylindricalEndLift z) ζ)))
+        (ω.perturbedFDeriv
+          (fun z x ↦
+            associativityPerturbation H Hout G G' L (τ p) (Complex.equivRealProdCLM.symm z) x 1)
+          (fun z x ↦ associativityPerturbation H Hout G G' L (τ p)
+            (Complex.equivRealProdCLM.symm z) x Complex.I) u
+          (realChart (fun z ↦ c i + a i * zero.cylindricalEndLift z) ζ) : ℝ × ℝ →ₗ[ℝ] V))
+    (hFout : ∀ p ∈ s, ∀ ζ : ℝ × ℝ, 2 < ζ.1 →
+      IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+        (J (p, positiveEndChart inf ζ) (u (positiveEndChart inf ζ)))
+        (ω.perturbedFDeriv
+          (fun z x ↦
+            associativityPerturbation H Hout G G' L (τ p) (Complex.equivRealProdCLM.symm z) x 1)
+          (fun z x ↦ associativityPerturbation H Hout G G' L (τ p)
+            (Complex.equivRealProdCLM.symm z) x Complex.I) u
+          (positiveEndChart inf ζ) : ℝ × ℝ →ₗ[ℝ] V))
+    (hux : ∀ i, TendstoUniformlyOn
+      (fun s t ↦ u (realChart (fun z ↦ c i + a i * zero.cylindricalEndLift z) (s, t))) (x i)
+      atTop (Icc 0 1))
+    (hδ : ∀ i, TendstoUniformlyOn (fun s t ↦ sliceDefect
+      (fun t ↦ ω.hamiltonianVectorField (H i t))
+      (u ∘ realChart fun z ↦ c i + a i * zero.cylindricalEndLift z) (s, t)) 0 atTop (Icc 0 1))
+    (huxout : TendstoUniformlyOn (fun s t ↦ u (positiveEndChart inf (s, t))) xout atTop
+      (Icc 0 1))
+    (hδout : TendstoUniformlyOn (fun s t ↦ sliceDefect
+      (fun t ↦ ω.hamiltonianVectorField fun y ↦ -Hout (-t) y) (u ∘ positiveEndChart inf) (s, t))
+      0 atTop (Icc 0 1)) :
+    ContinuousOn (fun p ↦ ω.floerConformalSobolevOperator
+      {z | ∀ i, Complex.equivRealProdCLM.symm z ≠ c i} (movingEndsWeight c)
+      (fun z y ↦ (J (p, z) y).toLinearMap.toContinuousLinearMap)
+      (fun z x ↦
+        associativityPerturbation H Hout G G' L (τ p) (Complex.equivRealProdCLM.symm z) x 1)
+      (fun z x ↦ associativityPerturbation H Hout G G' L (τ p) (Complex.equivRealProdCLM.symm z) x
+        Complex.I) fun w ↦ u w + d (p, w)) s := by
+  intro p hp
+  -- The fixed configuration is the configuration at `τ p`, which satisfies the hypotheses of the
+  -- analysis on spheres with moving input ends.
+  obtain ⟨ha, hsep, hout⟩ :=
+    associativityScale_ne_zero_and_pairwise_add_le_norm_sub_and_norm_add_le_of_eq (by linarith)
+      (hτc p hp) (hτa p hp)
+  have hend (p' : P) (hp' : p' ∈ s) := associativityPerturbation_eq_endData_of_eq (G := G)
+    (G' := G') hH hHout (by linarith) (hτc p' hp') (hτa p' hp')
+  exact ω.continuousOn_floerConformalSobolevOperator_movingEnds_fun_add_family hH hHs hHout hHouts
+    ha hsep hout hx hJe hxout hJout
+    (Ks := fun r y ↦
+      associativityPerturbation H Hout G G' L (τ r.1) (Complex.equivRealProdCLM.symm r.2) y 1)
+    (Kt := fun r y ↦
+      associativityPerturbation H Hout G G' L (τ r.1) (Complex.equivRealProdCLM.symm r.2) y
+        Complex.I)
+    hJeq hJoutq (fun p' hp' ↦ (hend p' hp').1) (fun p' hp' ↦ (hend p' hp').2) hd hd₀ hd₀out hJ
+    (fun p' hp' z hz ↦ contDiffAt_uncurry_associativityPerturbation_comp_of_eq hH hHs hHout hHouts
+      hG hGs hG' hG's hL hτ hτc (fun w ↦ u w + d (p', w)) 1 p' hp' z hz)
+    (fun p' hp' z hz ↦ contDiffAt_uncurry_associativityPerturbation_comp_of_eq hH hHs hHout hHouts
+      hG hGs hG' hG's hL hτ hτc (fun w ↦ u w + d (p', w)) Complex.I p' hp' z hz)
+    hu hF hFout hux hδ huxout hδout p hp
+
+/-- **Orientation transport along the associativity family and paths of maps where its
+configuration is fixed depends only on the endpoints.** Let the Hamiltonians, orbits and end
+structures be as in
+`detLineOrientationTransport_floerConformalSobolevOperator_associativityPerturbation_congr`, let
+`u` be `C³` on the plane minus the centers, with loops in the end charts converging uniformly to
+the orbits and slice defects tending uniformly to zero, and let `μ ↦ (τ_k(μ), J_{k,μ})`,
+`k = 1, 2`, be two paths of parameters and `ω`-tame almost complex structures as there, along which
+the configuration of the associativity path is a fixed `(c, a)` for `μ ∈ [[a₀, b₀]]`, where `u`
+solves the Floer equation of `(J_{1,μ}, K_{τ₁(μ)})` on the ends.
+
+Let `d_k` be two families of maps, jointly `C⁵` in `(μ, z)` off the centers, with every
+`d_k(μ, ·)` vanishing near every point beyond `s = 2` of every end, and consider the paths of maps
+`u + d_k(μ, ·)`, which need not solve the Floer equation over the core. Suppose that along them
+the structures are `C³` jointly in the parameter, the domain point and the target point and
+compatible with `ω`, that the two paths have the same parameters, structures and maps at `μ = a₀`
+and at `μ = b₀`, and that the operators `D_{u + d_k(μ, ·)}` of the members are continuous in `μ`
+and Fredholm on `[[a₀, b₀]]`; the continuity holds by
+`continuousOn_floerConformalSobolevOperator_associativityPerturbation_fun_add_family`. Then
+transporting an orientation of the determinant line of the operator at `a₀` to `b₀` along the
+first path, and along the second path, gives the same orientation of the determinant line of the
+operator at `b₀`, once the determinant lines of the equal operators of the two paths at `a₀` and
+at `b₀` are identified by `LinearMap.detLineCongrOfEq`. -/
+theorem
+detLineOrientationTransport_floerConformalSobolevOperator_associativityPerturbation_fun_add_congr
+    (ω : SymplecticForm V) {H : Fin 3 → ℝ → V → ℝ} {Hout G G' : ℝ → V → ℝ}
+    (hH : ∀ i, Periodic (H i) 1) (hHs : ∀ i, ContDiff ℝ 4 (uncurry (H i)))
+    (hHout : Periodic Hout 1) (hHouts : ContDiff ℝ 4 (uncurry Hout)) (hG : Periodic G 1)
+    (hGs : ContDiff ℝ 4 (uncurry G)) (hG' : Periodic G' 1) (hG's : ContDiff ℝ 4 (uncurry G'))
+    {L : ℝ} (hL : 4 < L) {c a : Fin 3 → ℂ} {Λ : Fin 3 → ℝ≥0}
+    (hX : ∀ i, LipschitzWith (Λ i) (ω.timeDependentHamiltonianSuspension (H i)))
+    {x : Fin 3 → ℝ → V} (hx : ∀ i t, HasDerivAt (x i) (ω.hamiltonianVectorField (H i t) (x i t)) t)
+    (hnd : ∀ i, IsNondegenerateFixedPt 𝓘(ℝ, V)
+      (ω.timeDependentHamiltonianFlow (H i) (hX i) 0 1) (x i 0))
+    {Je : Fin 3 → ℝ → V → AlmostComplexStructure V}
+    (hJe : ∀ i, ContDiff ℝ 2 fun p : ℝ × V ↦ (Je i p.1 p.2).toLinearMap.toContinuousLinearMap)
+    (hJex : ∀ i t, ω.Compatible (Je i t (x i t))) {Λout : ℝ≥0}
+    (hXout : LipschitzWith Λout (ω.timeDependentHamiltonianSuspension fun t y ↦ -Hout (-t) y))
+    {xout : ℝ → V}
+    (hxout : ∀ t, HasDerivAt xout (ω.hamiltonianVectorField (fun y ↦ -Hout (-t) y) (xout t)) t)
+    (hndout : IsNondegenerateFixedPt 𝓘(ℝ, V)
+      (ω.timeDependentHamiltonianFlow (fun t y ↦ -Hout (-t) y) hXout 0 1) (xout 0))
+    {Jout : ℝ → V → AlmostComplexStructure V}
+    (hJout : ContDiff ℝ 2 fun p : ℝ × V ↦ (Jout p.1 p.2).toLinearMap.toContinuousLinearMap)
+    (hJoutx : ∀ t, ω.Compatible (Jout t (xout t))) {τ₁ τ₂ : ℝ → ℝ}
+    {J₁ J₂ : ℝ × (ℝ × ℝ) → V → AlmostComplexStructure V} {u : ℝ × ℝ → V}
+    {d₁ d₂ : ℝ × (ℝ × ℝ) → V} {a₀ b₀ : ℝ}
+    (hτ₁ : ∀ μ ∈ uIcc a₀ b₀, ContDiffAt ℝ 4 τ₁ μ) (hτ₂ : ∀ μ ∈ uIcc a₀ b₀, ContDiffAt ℝ 4 τ₂ μ)
+    (hτc₁ : ∀ μ ∈ uIcc a₀ b₀, associativityCenter (Real.exp (-(2 * π * L)) / 4) (τ₁ μ) = c)
+    (hτa₁ : ∀ μ ∈ uIcc a₀ b₀, associativityScale (Real.exp (-(2 * π * L)) / 4) (τ₁ μ) = a)
+    (hτc₂ : ∀ μ ∈ uIcc a₀ b₀, associativityCenter (Real.exp (-(2 * π * L)) / 4) (τ₂ μ) = c)
+    (hτa₂ : ∀ μ ∈ uIcc a₀ b₀, associativityScale (Real.exp (-(2 * π * L)) / 4) (τ₂ μ) = a)
+    (hJeq₁ : ∀ μ ∈ uIcc a₀ b₀, ∀ i (ζ : ℝ × ℝ), 2 < ζ.1 →
+      J₁ (μ, realChart (fun z ↦ c i + a i * zero.cylindricalEndLift z) ζ) = Je i ζ.2)
+    (hJeq₂ : ∀ μ ∈ uIcc a₀ b₀, ∀ i (ζ : ℝ × ℝ), 2 < ζ.1 →
+      J₂ (μ, realChart (fun z ↦ c i + a i * zero.cylindricalEndLift z) ζ) = Je i ζ.2)
+    (hJoutq₁ : ∀ μ ∈ uIcc a₀ b₀, ∀ ζ : ℝ × ℝ, 2 < ζ.1 →
+      J₁ (μ, positiveEndChart inf ζ) = Jout ζ.2)
+    (hJoutq₂ : ∀ μ ∈ uIcc a₀ b₀, ∀ ζ : ℝ × ℝ, 2 < ζ.1 →
+      J₂ (μ, positiveEndChart inf ζ) = Jout ζ.2)
+    (hd₁ : ∀ μ ∈ uIcc a₀ b₀, ∀ z : ℝ × ℝ, (∀ i, Complex.equivRealProdCLM.symm z ≠ c i) →
+      ContDiffAt ℝ 5 d₁ (μ, z))
+    (hd₂ : ∀ μ ∈ uIcc a₀ b₀, ∀ z : ℝ × ℝ, (∀ i, Complex.equivRealProdCLM.symm z ≠ c i) →
+      ContDiffAt ℝ 5 d₂ (μ, z))
+    (hd₁₀ : ∀ μ ∈ uIcc a₀ b₀, ∀ i (ζ : ℝ × ℝ), 2 < ζ.1 →
+      (fun w ↦ d₁ (μ, w)) =ᶠ[𝓝 (realChart (fun z ↦ c i + a i * zero.cylindricalEndLift z) ζ)] 0)
+    (hd₂₀ : ∀ μ ∈ uIcc a₀ b₀, ∀ i (ζ : ℝ × ℝ), 2 < ζ.1 →
+      (fun w ↦ d₂ (μ, w)) =ᶠ[𝓝 (realChart (fun z ↦ c i + a i * zero.cylindricalEndLift z) ζ)] 0)
+    (hd₁₀out : ∀ μ ∈ uIcc a₀ b₀, ∀ ζ : ℝ × ℝ, 2 < ζ.1 →
+      (fun w ↦ d₁ (μ, w)) =ᶠ[𝓝 (positiveEndChart inf ζ)] 0)
+    (hd₂₀out : ∀ μ ∈ uIcc a₀ b₀, ∀ ζ : ℝ × ℝ, 2 < ζ.1 →
+      (fun w ↦ d₂ (μ, w)) =ᶠ[𝓝 (positiveEndChart inf ζ)] 0)
+    (hJ₁ : ∀ μ ∈ uIcc a₀ b₀, ∀ z : ℝ × ℝ, (∀ i, Complex.equivRealProdCLM.symm z ≠ c i) →
+      ContDiffAt ℝ 3 (fun p : (ℝ × (ℝ × ℝ)) × V ↦ (J₁ p.1 p.2).toLinearMap.toContinuousLinearMap)
+        ((μ, z), u z + d₁ (μ, z)))
+    (hJ₂ : ∀ μ ∈ uIcc a₀ b₀, ∀ z : ℝ × ℝ, (∀ i, Complex.equivRealProdCLM.symm z ≠ c i) →
+      ContDiffAt ℝ 3 (fun p : (ℝ × (ℝ × ℝ)) × V ↦ (J₂ p.1 p.2).toLinearMap.toContinuousLinearMap)
+        ((μ, z), u z + d₂ (μ, z)))
+    (hJt₁ : ∀ p y, ω.Tames (J₁ p y)) (hJt₂ : ∀ p y, ω.Tames (J₂ p y))
+    (hc₁ : ∀ μ ∈ uIcc a₀ b₀, ∀ z : ℝ × ℝ, (∀ i, Complex.equivRealProdCLM.symm z ≠ c i) →
+      ω.Compatible (J₁ (μ, z) (u z + d₁ (μ, z))))
+    (hc₂ : ∀ μ ∈ uIcc a₀ b₀, ∀ z : ℝ × ℝ, (∀ i, Complex.equivRealProdCLM.symm z ≠ c i) →
+      ω.Compatible (J₂ (μ, z) (u z + d₂ (μ, z))))
+    (hu : ∀ z : ℝ × ℝ, (∀ i, Complex.equivRealProdCLM.symm z ≠ c i) → ContDiffAt ℝ 3 u z)
+    (hF₁ : ∀ μ ∈ uIcc a₀ b₀, ∀ i (ζ : ℝ × ℝ), 2 < ζ.1 →
+      IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+        (J₁ (μ, realChart (fun z ↦ c i + a i * zero.cylindricalEndLift z) ζ)
+          (u (realChart (fun z ↦ c i + a i * zero.cylindricalEndLift z) ζ)))
+        (ω.perturbedFDeriv
+          (fun z x ↦
+            associativityPerturbation H Hout G G' L (τ₁ μ) (Complex.equivRealProdCLM.symm z) x 1)
+          (fun z x ↦ associativityPerturbation H Hout G G' L (τ₁ μ)
+            (Complex.equivRealProdCLM.symm z) x Complex.I) u
+          (realChart (fun z ↦ c i + a i * zero.cylindricalEndLift z) ζ) : ℝ × ℝ →ₗ[ℝ] V))
+    (hFout₁ : ∀ μ ∈ uIcc a₀ b₀, ∀ ζ : ℝ × ℝ, 2 < ζ.1 →
+      IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+        (J₁ (μ, positiveEndChart inf ζ) (u (positiveEndChart inf ζ)))
+        (ω.perturbedFDeriv
+          (fun z x ↦
+            associativityPerturbation H Hout G G' L (τ₁ μ) (Complex.equivRealProdCLM.symm z) x 1)
+          (fun z x ↦ associativityPerturbation H Hout G G' L (τ₁ μ)
+            (Complex.equivRealProdCLM.symm z) x Complex.I) u
+          (positiveEndChart inf ζ) : ℝ × ℝ →ₗ[ℝ] V))
+    (hux : ∀ i, TendstoUniformlyOn
+      (fun s t ↦ u (realChart (fun z ↦ c i + a i * zero.cylindricalEndLift z) (s, t))) (x i)
+      atTop (Icc 0 1))
+    (hδ : ∀ i, TendstoUniformlyOn (fun s t ↦ sliceDefect
+      (fun t ↦ ω.hamiltonianVectorField (H i t))
+      (u ∘ realChart fun z ↦ c i + a i * zero.cylindricalEndLift z) (s, t)) 0 atTop (Icc 0 1))
+    (huxout : TendstoUniformlyOn (fun s t ↦ u (positiveEndChart inf (s, t))) xout atTop
+      (Icc 0 1))
+    (hδout : TendstoUniformlyOn (fun s t ↦ sliceDefect
+      (fun t ↦ ω.hamiltonianVectorField fun y ↦ -Hout (-t) y) (u ∘ positiveEndChart inf) (s, t))
+      0 atTop (Icc 0 1))
+    (hJa : ∀ w, J₁ (a₀, w) = J₂ (a₀, w)) (hτa : τ₁ a₀ = τ₂ a₀)
+    (hda : ∀ w, d₁ (a₀, w) = d₂ (a₀, w))
+    (hJb : ∀ w, J₁ (b₀, w) = J₂ (b₀, w)) (hτb : τ₁ b₀ = τ₂ b₀)
+    (hdb : ∀ w, d₁ (b₀, w) = d₂ (b₀, w))
+    (hT₁ : ContinuousOn (fun μ ↦ ω.floerConformalSobolevOperator
+      {z | ∀ i, Complex.equivRealProdCLM.symm z ≠ c i} (movingEndsWeight c)
+      (fun z y ↦ (J₁ (μ, z) y).toLinearMap.toContinuousLinearMap)
+      (fun z x ↦
+        associativityPerturbation H Hout G G' L (τ₁ μ) (Complex.equivRealProdCLM.symm z) x 1)
+      (fun z x ↦ associativityPerturbation H Hout G G' L (τ₁ μ) (Complex.equivRealProdCLM.symm z) x
+        Complex.I) fun w ↦ u w + d₁ (μ, w)) (uIcc a₀ b₀))
+    (hFr₁ : ∀ μ ∈ uIcc a₀ b₀, (ω.floerConformalSobolevOperator
+      {z | ∀ i, Complex.equivRealProdCLM.symm z ≠ c i} (movingEndsWeight c)
+      (fun z y ↦ (J₁ (μ, z) y).toLinearMap.toContinuousLinearMap)
+      (fun z x ↦
+        associativityPerturbation H Hout G G' L (τ₁ μ) (Complex.equivRealProdCLM.symm z) x 1)
+      (fun z x ↦ associativityPerturbation H Hout G G' L (τ₁ μ) (Complex.equivRealProdCLM.symm z) x
+        Complex.I) fun w ↦ u w + d₁ (μ, w)).IsFredholm)
+    (hT₂ : ContinuousOn (fun μ ↦ ω.floerConformalSobolevOperator
+      {z | ∀ i, Complex.equivRealProdCLM.symm z ≠ c i} (movingEndsWeight c)
+      (fun z y ↦ (J₂ (μ, z) y).toLinearMap.toContinuousLinearMap)
+      (fun z x ↦
+        associativityPerturbation H Hout G G' L (τ₂ μ) (Complex.equivRealProdCLM.symm z) x 1)
+      (fun z x ↦ associativityPerturbation H Hout G G' L (τ₂ μ) (Complex.equivRealProdCLM.symm z) x
+        Complex.I) fun w ↦ u w + d₂ (μ, w)) (uIcc a₀ b₀))
+    (hFr₂ : ∀ μ ∈ uIcc a₀ b₀, (ω.floerConformalSobolevOperator
+      {z | ∀ i, Complex.equivRealProdCLM.symm z ≠ c i} (movingEndsWeight c)
+      (fun z y ↦ (J₂ (μ, z) y).toLinearMap.toContinuousLinearMap)
+      (fun z x ↦
+        associativityPerturbation H Hout G G' L (τ₂ μ) (Complex.equivRealProdCLM.symm z) x 1)
+      (fun z x ↦ associativityPerturbation H Hout G G' L (τ₂ μ) (Complex.equivRealProdCLM.symm z) x
+        Complex.I) fun w ↦ u w + d₂ (μ, w)).IsFredholm) :
+    detLineOrientationTransport a₀ b₀ hT₂ hFr₂ ∘
+        Module.Ray.map (LinearMap.detLineCongrOfEq (by simp only [hJa, hτa, hda])) =
+      Module.Ray.map (LinearMap.detLineCongrOfEq (by simp only [hJb, hτb, hdb])) ∘
+        detLineOrientationTransport a₀ b₀ hT₁ hFr₁ := by
+  -- The fixed configuration is the configuration at `τ₁ a₀`, which satisfies the hypotheses of the
+  -- analysis on spheres with moving input ends.
+  obtain ⟨ha, hsep, hout⟩ :=
+    associativityScale_ne_zero_and_pairwise_add_le_norm_sub_and_norm_add_le_of_eq (by linarith)
+      (hτc₁ a₀ left_mem_uIcc) (hτa₁ a₀ left_mem_uIcc)
+  -- Far out on the ends every member of either path is the datum of the moving input ends.
+  have hend₁ (μ : ℝ) (hμ : μ ∈ uIcc a₀ b₀) := associativityPerturbation_eq_endData_of_eq (G := G)
+    (G' := G') hH hHout (by linarith) (hτc₁ μ hμ) (hτa₁ μ hμ)
+  have hend₂ (μ : ℝ) (hμ : μ ∈ uIcc a₀ b₀) := associativityPerturbation_eq_endData_of_eq (G := G)
+    (G' := G') hH hHout (by linarith) (hτc₂ μ hμ) (hτa₂ μ hμ)
+  exact detLineOrientationTransport_floerConformalSobolevOperator_movingEnds_fun_add_congr ω hH
+    (fun i ↦ (hHs i).of_le (by norm_num)) hHout (hHouts.of_le (by norm_num)) ha hsep hout hX hx
+    hnd hJe hJex hXout hxout hndout hJout hJoutx
+    (Ks₁ := fun r y ↦
+      associativityPerturbation H Hout G G' L (τ₁ r.1) (Complex.equivRealProdCLM.symm r.2) y 1)
+    (Kt₁ := fun r y ↦
+      associativityPerturbation H Hout G G' L (τ₁ r.1) (Complex.equivRealProdCLM.symm r.2) y
+        Complex.I)
+    (Ks₂ := fun r y ↦
+      associativityPerturbation H Hout G G' L (τ₂ r.1) (Complex.equivRealProdCLM.symm r.2) y 1)
+    (Kt₂ := fun r y ↦
+      associativityPerturbation H Hout G G' L (τ₂ r.1) (Complex.equivRealProdCLM.symm r.2) y
+        Complex.I)
+    hJeq₁ hJeq₂ hJoutq₁ hJoutq₂ (fun μ hμ ↦ (hend₁ μ hμ).1) (fun μ hμ ↦ (hend₂ μ hμ).1)
+    (fun μ hμ ↦ (hend₁ μ hμ).2) (fun μ hμ ↦ (hend₂ μ hμ).2) hd₁ hd₂ hd₁₀ hd₂₀ hd₁₀out hd₂₀out
+    hJ₁ hJ₂
+    (fun μ hμ z hz ↦ contDiffAt_uncurry_associativityPerturbation_comp_of_eq hH hHs hHout hHouts
+      hG hGs hG' hG's hL hτ₁ hτc₁ (fun w ↦ u w + d₁ (μ, w)) 1 μ hμ z hz)
+    (fun μ hμ z hz ↦ contDiffAt_uncurry_associativityPerturbation_comp_of_eq hH hHs hHout hHouts
+      hG hGs hG' hG's hL hτ₁ hτc₁ (fun w ↦ u w + d₁ (μ, w)) Complex.I μ hμ z hz)
+    (fun μ hμ z hz ↦ contDiffAt_uncurry_associativityPerturbation_comp_of_eq hH hHs hHout hHouts
+      hG hGs hG' hG's hL hτ₂ hτc₂ (fun w ↦ u w + d₂ (μ, w)) 1 μ hμ z hz)
+    (fun μ hμ z hz ↦ contDiffAt_uncurry_associativityPerturbation_comp_of_eq hH hHs hHout hHouts
+      hG hGs hG' hG's hL hτ₂ hτc₂ (fun w ↦ u w + d₂ (μ, w)) Complex.I μ hμ z hz)
+    hJt₁ hJt₂ hc₁ hc₂ hu hF₁ hFout₁ hux hδ huxout hδout hJa (fun _ ↦ by simp only [hτa])
+    (fun _ ↦ by simp only [hτa]) hda hJb (fun _ ↦ by simp only [hτb]) (fun _ ↦ by simp only [hτb])
+    hdb hT₁ hFr₁ hT₂ hFr₂
+
+/-- **Orientation transport around a loop of the associativity family and maps where its
+configuration is fixed is trivial.** Under the hypotheses of
+`detLineOrientationTransport_floerConformalSobolevOperator_associativityPerturbation_fun_add_congr`
+on a single path `μ ↦ (τ(μ), J_μ)` of parameters and almost complex structures, along which the
+configuration of the associativity path is a fixed `(c, a)`, and a single path of maps
+`μ ↦ u + d(μ, ·)`, with the same parameter, structures and map at `μ = a₀` and at `μ = b₀`,
+transporting an orientation of the determinant line of the operator at `a₀` to `b₀` along the path
+is the identification of the determinant lines of the equal operators at `a₀` and at `b₀`. So the
+determinant lines are orientable over every such loop of data and maps. -/
+theorem
+detLineOrientationTransport_floerConformalSobolevOperator_associativityPerturbation_fun_add_eq_map
+    (ω : SymplecticForm V) {H : Fin 3 → ℝ → V → ℝ} {Hout G G' : ℝ → V → ℝ}
+    (hH : ∀ i, Periodic (H i) 1) (hHs : ∀ i, ContDiff ℝ 4 (uncurry (H i)))
+    (hHout : Periodic Hout 1) (hHouts : ContDiff ℝ 4 (uncurry Hout)) (hG : Periodic G 1)
+    (hGs : ContDiff ℝ 4 (uncurry G)) (hG' : Periodic G' 1) (hG's : ContDiff ℝ 4 (uncurry G'))
+    {L : ℝ} (hL : 4 < L) {c a : Fin 3 → ℂ} {Λ : Fin 3 → ℝ≥0}
+    (hX : ∀ i, LipschitzWith (Λ i) (ω.timeDependentHamiltonianSuspension (H i)))
+    {x : Fin 3 → ℝ → V} (hx : ∀ i t, HasDerivAt (x i) (ω.hamiltonianVectorField (H i t) (x i t)) t)
+    (hnd : ∀ i, IsNondegenerateFixedPt 𝓘(ℝ, V)
+      (ω.timeDependentHamiltonianFlow (H i) (hX i) 0 1) (x i 0))
+    {Je : Fin 3 → ℝ → V → AlmostComplexStructure V}
+    (hJe : ∀ i, ContDiff ℝ 2 fun p : ℝ × V ↦ (Je i p.1 p.2).toLinearMap.toContinuousLinearMap)
+    (hJex : ∀ i t, ω.Compatible (Je i t (x i t))) {Λout : ℝ≥0}
+    (hXout : LipschitzWith Λout (ω.timeDependentHamiltonianSuspension fun t y ↦ -Hout (-t) y))
+    {xout : ℝ → V}
+    (hxout : ∀ t, HasDerivAt xout (ω.hamiltonianVectorField (fun y ↦ -Hout (-t) y) (xout t)) t)
+    (hndout : IsNondegenerateFixedPt 𝓘(ℝ, V)
+      (ω.timeDependentHamiltonianFlow (fun t y ↦ -Hout (-t) y) hXout 0 1) (xout 0))
+    {Jout : ℝ → V → AlmostComplexStructure V}
+    (hJout : ContDiff ℝ 2 fun p : ℝ × V ↦ (Jout p.1 p.2).toLinearMap.toContinuousLinearMap)
+    (hJoutx : ∀ t, ω.Compatible (Jout t (xout t))) {τ : ℝ → ℝ}
+    {J : ℝ × (ℝ × ℝ) → V → AlmostComplexStructure V} {u : ℝ × ℝ → V} {d : ℝ × (ℝ × ℝ) → V}
+    {a₀ b₀ : ℝ}
+    (hτ : ∀ μ ∈ uIcc a₀ b₀, ContDiffAt ℝ 4 τ μ)
+    (hτc : ∀ μ ∈ uIcc a₀ b₀, associativityCenter (Real.exp (-(2 * π * L)) / 4) (τ μ) = c)
+    (hτa : ∀ μ ∈ uIcc a₀ b₀, associativityScale (Real.exp (-(2 * π * L)) / 4) (τ μ) = a)
+    (hJeq : ∀ μ ∈ uIcc a₀ b₀, ∀ i (ζ : ℝ × ℝ), 2 < ζ.1 →
+      J (μ, realChart (fun z ↦ c i + a i * zero.cylindricalEndLift z) ζ) = Je i ζ.2)
+    (hJoutq : ∀ μ ∈ uIcc a₀ b₀, ∀ ζ : ℝ × ℝ, 2 < ζ.1 → J (μ, positiveEndChart inf ζ) = Jout ζ.2)
+    (hd : ∀ μ ∈ uIcc a₀ b₀, ∀ z : ℝ × ℝ, (∀ i, Complex.equivRealProdCLM.symm z ≠ c i) →
+      ContDiffAt ℝ 5 d (μ, z))
+    (hd₀ : ∀ μ ∈ uIcc a₀ b₀, ∀ i (ζ : ℝ × ℝ), 2 < ζ.1 →
+      (fun w ↦ d (μ, w)) =ᶠ[𝓝 (realChart (fun z ↦ c i + a i * zero.cylindricalEndLift z) ζ)] 0)
+    (hd₀out : ∀ μ ∈ uIcc a₀ b₀, ∀ ζ : ℝ × ℝ, 2 < ζ.1 →
+      (fun w ↦ d (μ, w)) =ᶠ[𝓝 (positiveEndChart inf ζ)] 0)
+    (hJ : ∀ μ ∈ uIcc a₀ b₀, ∀ z : ℝ × ℝ, (∀ i, Complex.equivRealProdCLM.symm z ≠ c i) →
+      ContDiffAt ℝ 3 (fun p : (ℝ × (ℝ × ℝ)) × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap)
+        ((μ, z), u z + d (μ, z)))
+    (hJt : ∀ p y, ω.Tames (J p y))
+    (hc : ∀ μ ∈ uIcc a₀ b₀, ∀ z : ℝ × ℝ, (∀ i, Complex.equivRealProdCLM.symm z ≠ c i) →
+      ω.Compatible (J (μ, z) (u z + d (μ, z))))
+    (hu : ∀ z : ℝ × ℝ, (∀ i, Complex.equivRealProdCLM.symm z ≠ c i) → ContDiffAt ℝ 3 u z)
+    (hF : ∀ μ ∈ uIcc a₀ b₀, ∀ i (ζ : ℝ × ℝ), 2 < ζ.1 →
+      IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+        (J (μ, realChart (fun z ↦ c i + a i * zero.cylindricalEndLift z) ζ)
+          (u (realChart (fun z ↦ c i + a i * zero.cylindricalEndLift z) ζ)))
+        (ω.perturbedFDeriv
+          (fun z x ↦
+            associativityPerturbation H Hout G G' L (τ μ) (Complex.equivRealProdCLM.symm z) x 1)
+          (fun z x ↦ associativityPerturbation H Hout G G' L (τ μ)
+            (Complex.equivRealProdCLM.symm z) x Complex.I) u
+          (realChart (fun z ↦ c i + a i * zero.cylindricalEndLift z) ζ) : ℝ × ℝ →ₗ[ℝ] V))
+    (hFout : ∀ μ ∈ uIcc a₀ b₀, ∀ ζ : ℝ × ℝ, 2 < ζ.1 →
+      IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+        (J (μ, positiveEndChart inf ζ) (u (positiveEndChart inf ζ)))
+        (ω.perturbedFDeriv
+          (fun z x ↦
+            associativityPerturbation H Hout G G' L (τ μ) (Complex.equivRealProdCLM.symm z) x 1)
+          (fun z x ↦ associativityPerturbation H Hout G G' L (τ μ)
+            (Complex.equivRealProdCLM.symm z) x Complex.I) u
+          (positiveEndChart inf ζ) : ℝ × ℝ →ₗ[ℝ] V))
+    (hux : ∀ i, TendstoUniformlyOn
+      (fun s t ↦ u (realChart (fun z ↦ c i + a i * zero.cylindricalEndLift z) (s, t))) (x i)
+      atTop (Icc 0 1))
+    (hδ : ∀ i, TendstoUniformlyOn (fun s t ↦ sliceDefect
+      (fun t ↦ ω.hamiltonianVectorField (H i t))
+      (u ∘ realChart fun z ↦ c i + a i * zero.cylindricalEndLift z) (s, t)) 0 atTop (Icc 0 1))
+    (huxout : TendstoUniformlyOn (fun s t ↦ u (positiveEndChart inf (s, t))) xout atTop
+      (Icc 0 1))
+    (hδout : TendstoUniformlyOn (fun s t ↦ sliceDefect
+      (fun t ↦ ω.hamiltonianVectorField fun y ↦ -Hout (-t) y) (u ∘ positiveEndChart inf) (s, t))
+      0 atTop (Icc 0 1))
+    (hJab : ∀ w, J (a₀, w) = J (b₀, w)) (hτab : τ a₀ = τ b₀) (hdab : ∀ w, d (a₀, w) = d (b₀, w))
+    (hT : ContinuousOn (fun μ ↦ ω.floerConformalSobolevOperator
+      {z | ∀ i, Complex.equivRealProdCLM.symm z ≠ c i} (movingEndsWeight c)
+      (fun z y ↦ (J (μ, z) y).toLinearMap.toContinuousLinearMap)
+      (fun z x ↦
+        associativityPerturbation H Hout G G' L (τ μ) (Complex.equivRealProdCLM.symm z) x 1)
+      (fun z x ↦ associativityPerturbation H Hout G G' L (τ μ) (Complex.equivRealProdCLM.symm z) x
+        Complex.I) fun w ↦ u w + d (μ, w)) (uIcc a₀ b₀))
+    (hFr : ∀ μ ∈ uIcc a₀ b₀, (ω.floerConformalSobolevOperator
+      {z | ∀ i, Complex.equivRealProdCLM.symm z ≠ c i} (movingEndsWeight c)
+      (fun z y ↦ (J (μ, z) y).toLinearMap.toContinuousLinearMap)
+      (fun z x ↦
+        associativityPerturbation H Hout G G' L (τ μ) (Complex.equivRealProdCLM.symm z) x 1)
+      (fun z x ↦ associativityPerturbation H Hout G G' L (τ μ) (Complex.equivRealProdCLM.symm z) x
+        Complex.I) fun w ↦ u w + d (μ, w)).IsFredholm) :
+    ∀ o, detLineOrientationTransport a₀ b₀ hT hFr o =
+      Module.Ray.map (LinearMap.detLineCongrOfEq (by simp only [hJab, hτab, hdab])) o := by
+  -- The fixed configuration is the configuration at `τ a₀`, which satisfies the hypotheses of the
+  -- analysis on spheres with moving input ends.
+  obtain ⟨ha, hsep, hout⟩ :=
+    associativityScale_ne_zero_and_pairwise_add_le_norm_sub_and_norm_add_le_of_eq (by linarith)
+      (hτc a₀ left_mem_uIcc) (hτa a₀ left_mem_uIcc)
+  -- Far out on the ends every member of the path is the datum of the moving input ends.
+  have hend (μ : ℝ) (hμ : μ ∈ uIcc a₀ b₀) := associativityPerturbation_eq_endData_of_eq (G := G)
+    (G' := G') hH hHout (by linarith) (hτc μ hμ) (hτa μ hμ)
+  exact detLineOrientationTransport_floerConformalSobolevOperator_movingEnds_fun_add_eq_map ω hH
+    (fun i ↦ (hHs i).of_le (by norm_num)) hHout (hHouts.of_le (by norm_num)) ha hsep hout hX hx
+    hnd hJe hJex hXout hxout hndout hJout hJoutx
+    (Ks := fun r y ↦
+      associativityPerturbation H Hout G G' L (τ r.1) (Complex.equivRealProdCLM.symm r.2) y 1)
+    (Kt := fun r y ↦
+      associativityPerturbation H Hout G G' L (τ r.1) (Complex.equivRealProdCLM.symm r.2) y
+        Complex.I)
+    hJeq hJoutq (fun μ hμ ↦ (hend μ hμ).1) (fun μ hμ ↦ (hend μ hμ).2) hd hd₀ hd₀out hJ
+    (fun μ hμ z hz ↦ contDiffAt_uncurry_associativityPerturbation_comp_of_eq hH hHs hHout hHouts
+      hG hGs hG' hG's hL hτ hτc (fun w ↦ u w + d (μ, w)) 1 μ hμ z hz)
+    (fun μ hμ z hz ↦ contDiffAt_uncurry_associativityPerturbation_comp_of_eq hH hHs hHout hHouts
+      hG hGs hG' hG's hL hτ hτc (fun w ↦ u w + d (μ, w)) Complex.I μ hμ z hz)
+    hJt hc hu hF hFout hux hδ huxout hδout hJab (fun _ ↦ by simp only [hτab])
+    (fun _ ↦ by simp only [hτab]) hdab hT hFr
 
 end TauCeti.SymplecticForm

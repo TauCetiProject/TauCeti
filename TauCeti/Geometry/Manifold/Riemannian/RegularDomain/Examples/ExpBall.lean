@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Riemannian.RegularDomain.Boundary
+public import TauCeti.Geometry.Manifold.Riemannian.RegularDomain.Examples.Ball
 public import TauCeti.Geometry.Manifold.RegularValue.Scalar.Examples.RegularDomain
 import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.InnerProductSpace.Calculus
@@ -35,6 +36,11 @@ multiplies both the tangential Hessian and the length of the gradient of `-ρ`:
 form of the boundary sphere is its induced metric, `II = h`
 (`TauCeti.boundarySecondFundamentalForm_expInnerBall`), as for the defining function `1 - ‖x‖²`
 (`TauCeti.boundarySecondFundamentalForm_normSqSublevel_one_eq_boundaryInducedForm`).
+
+The agreement is no accident: the identity of points is a Riemannian isometry from the closed unit
+ball built from `1 - ‖x‖²` onto the one built from `ρ`
+(`TauCeti.normSqSublevelRiemannianIsometryExpInnerBall`), an instance of the independence of a
+regular domain from its defining function (`TauCeti.scalarRegularSublevelRiemannianIsometryOfEq`).
 -/
 
 public section
@@ -88,6 +94,13 @@ theorem setOf_expInnerBallFun_nonpos (e : E) :
   rw [← setOf_nonneg_exp_inner_mul_one_sub_norm_sq e]
   ext x
   simp
+
+/-- The closed unit ball `{‖x‖² ≤ 1}` is the sublevel `{-ρ ≤ 0}` of
+`-ρ(x) = -e^{⟪e, x⟫} (1 - ‖x‖²)`. -/
+theorem setOf_norm_sq_le_one_eq_setOf_expInnerBallFun_nonpos (e : E) :
+    {x : E | ‖x‖ ^ (2 : ℕ) ≤ 1} = {x : E | expInnerBallFun e x ≤ 0} := by
+  ext x
+  simp [mul_nonneg_iff_of_pos_left (Real.exp_pos _)]
 
 /-- `-ρ` vanishes exactly on the unit sphere. -/
 theorem expInnerBallFun_eq_zero_iff (e : E) {x : E} : expInnerBallFun e x = 0 ↔ ‖x‖ = 1 := by
@@ -259,5 +272,49 @@ theorem boundarySecondFundamentalForm_expInnerBall
     TauCeti.Manifold.inner_tangentSpace_vectorSpace]
   have hexp := (Real.exp_pos ⟪e, (q : E)⟫).ne'
   field_simp
+
+/-- **The two presentations of the closed unit ball agree.** The identity of points is a
+Riemannian isometry from the closed unit ball `{‖x‖² ≤ 1}`, the regular domain of the defining
+function `1 - ‖x‖²`, onto the closed unit ball `{-ρ ≤ 0}` built from
+`ρ(x) = e^{⟪e, x⟫} (1 - ‖x‖²)`, each with its atlas and its pulled-back flat metric. -/
+def normSqSublevelRiemannianIsometryExpInnerBall :
+    letI := normSqSublevelChartedSpace one_pos hn
+    haveI := isManifold_normSqSublevel one_pos hn ENat.LEInfty.out
+    letI := expInnerBallChartedSpace e hn
+    haveI := isManifold_expInnerBall e hn
+    letI := normSqSublevelRiemannianBundle one_pos hn
+    letI := expInnerBallRiemannianBundle e hn
+    RiemannianIsometry (𝓡∂ (n + 1)) (𝓡∂ (n + 1)) {x : E | ‖x‖ ^ (2 : ℕ) ≤ 1}
+      {x : E | expInnerBallFun e x ≤ 0} :=
+  scalarRegularSublevelRiemannianIsometryOfEq (contDiff_norm_sq ℝ).contMDiff
+    (isRegularValue_norm_sq one_ne_zero) hn (contMDiff_expInnerBallFun e)
+    (isRegularValue_expInnerBallFun e) (setOf_norm_sq_le_one_eq_setOf_expInnerBallFun_nonpos e)
+
+/-- The Riemannian isometry `TauCeti.normSqSublevelRiemannianIsometryExpInnerBall` is the identity
+on points. -/
+@[simp]
+theorem coe_normSqSublevelRiemannianIsometryExpInnerBall_apply (x : {x : E | ‖x‖ ^ (2 : ℕ) ≤ 1}) :
+    letI := normSqSublevelChartedSpace one_pos hn
+    haveI := isManifold_normSqSublevel one_pos hn ENat.LEInfty.out
+    letI := expInnerBallChartedSpace e hn
+    haveI := isManifold_expInnerBall e hn
+    letI := normSqSublevelRiemannianBundle one_pos hn
+    letI := expInnerBallRiemannianBundle e hn
+    (normSqSublevelRiemannianIsometryExpInnerBall e hn x : E) = x :=
+  coe_scalarRegularSublevelRiemannianIsometryOfEq_apply _ _ hn _ _ _ x
+
+/-- The inverse of the Riemannian isometry `TauCeti.normSqSublevelRiemannianIsometryExpInnerBall`
+is the identity on points. -/
+@[simp]
+theorem coe_normSqSublevelRiemannianIsometryExpInnerBall_symm_apply
+    (x : {x : E | expInnerBallFun e x ≤ 0}) :
+    letI := normSqSublevelChartedSpace one_pos hn
+    haveI := isManifold_normSqSublevel one_pos hn ENat.LEInfty.out
+    letI := expInnerBallChartedSpace e hn
+    haveI := isManifold_expInnerBall e hn
+    letI := normSqSublevelRiemannianBundle one_pos hn
+    letI := expInnerBallRiemannianBundle e hn
+    ((normSqSublevelRiemannianIsometryExpInnerBall e hn).symm x : E) = x :=
+  coe_scalarRegularSublevelRiemannianIsometryOfEq_symm_apply _ _ hn _ _ _ x
 
 end TauCeti

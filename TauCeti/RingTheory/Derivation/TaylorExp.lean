@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Polynomial.Taylor
 public import TauCeti.Algebra.Polynomial.Derivative
 public import TauCeti.LinearAlgebra.End.Exp
 public import TauCeti.RingTheory.Derivation.Basic
+public import TauCeti.RingTheory.Derivation.LocallyNilpotent
 import Mathlib.Algebra.Module.Rat
 import Mathlib.Tactic.FieldSimp
 
@@ -52,6 +53,8 @@ polynomial ring, scaled by `r`, the Taylor exponential is the Taylor shift `p �
   itself by the derivation.
 * `Derivation.map_taylorExp`: Taylor exponentials are natural for additive maps intertwining
   two derivations.
+* `Derivation.taylorExp_add_of_commute`: the Taylor exponential of a sum of two commuting locally
+  nilpotent derivations is the composite of their Taylor exponentials.
 * `Polynomial.taylorExp_smul_derivative'`: for the scaled derivative of a polynomial ring the
   Taylor exponential is `Polynomial.taylorAlgHom`.
 
@@ -232,6 +235,17 @@ theorem map_taylorExp {R' B : Type*} [CommSemiring R'] [CommRing B] [Algebra R' 
     f (taylorExp D hD a) = taylorExp D' hD' (f a) := by
   rw [taylorExp_apply_eq_locallyNilpotentExp, taylorExp_apply_eq_locallyNilpotentExp]
   exact Module.End.map_locallyNilpotentExp _ _ _ f hf a
+
+/-- **The Taylor exponential of a sum of commuting derivations.** If `D` and `E` are commuting
+locally nilpotent derivations, then `exp (D + E) = exp D ∘ exp E`. -/
+theorem taylorExp_add_of_commute {E : Derivation R A A} (h : Commute (D : Module.End R A) E)
+    (hE : ∀ a, ∃ n, E^[n] a = 0) :
+    taylorExp (D + E) (exists_iterate_add_eq_zero_of_commute h hD hE) =
+      (taylorExp D hD).comp (taylorExp E hE) := by
+  ext a
+  simp only [AlgHom.comp_apply, taylorExp_apply_eq_locallyNilpotentExp,
+    ← Module.End.locallyNilpotentExp_add_of_commute _ _ h]
+  exact LinearEquiv.congr_fun (Module.End.locallyNilpotentExp_congr _ _ _ (coe_add_linearMap D E)) a
 
 end TaylorExp
 

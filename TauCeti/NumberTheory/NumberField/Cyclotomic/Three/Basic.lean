@@ -9,6 +9,7 @@ public import Mathlib.NumberTheory.NumberField.Cyclotomic.Three
 public import TauCeti.RingTheory.Norm.Quadratic
 import TauCeti.NumberTheory.NumberField.Cyclotomic.Finrank
 import TauCeti.RingTheory.RootsOfUnity.CyclotomicUnits
+import Mathlib.LinearAlgebra.Matrix.Charpoly.Minpoly
 
 /-!
 # Basic facts about the Eisenstein integers

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.HilbertSchmidt
 public import Mathlib.Geometry.Manifold.Riemannian.Basic
+import TauCeti.Geometry.Manifold.Riemannian.Basic
 import Mathlib.Tactic.Ring
 import Mathlib.Tactic.NormNum
 
@@ -102,10 +103,8 @@ private theorem tangentToComplex_standardComplexStructure
 
 private theorem inner_tangentToComplex (u v : TangentSpace 𝓘(ℝ, ℂ) (0 : ℂ)) :
     ⟪tangentToComplex u, tangentToComplex v⟫_ℝ = ⟪u, v⟫_ℝ := by
-  let e : TangentSpace 𝓘(ℝ, ℂ) (0 : ℂ) →ₗᵢ[ℝ] ℂ :=
-    { toLinearMap := tangentToComplex.toLinearMap
-      norm_map' := fun _ ↦ norm_tangentSpace_vectorSpace.symm }
-  exact e.inner_map_map u v
+  simpa only [tangentToComplex, ContinuousLinearEquiv.coe_coe,
+    TauCeti.fromTangentSpaceₗᵢ_apply] using (TauCeti.fromTangentSpaceₗᵢ (0 : ℂ)).inner_map_map u v
 
 private theorem inner_I_smul_I_smul (u v : ℂ) :
     ⟪Complex.I • u, Complex.I • v⟫_ℝ = ⟪u, v⟫_ℝ := by

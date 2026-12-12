@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Normed.Module.Convex
 public import Mathlib.Analysis.SpecialFunctions.Sqrt
 public import TauCeti.AlgebraicTopology.Singular.Straightening
+public import TauCeti.LinearAlgebra.BilinearForm.Lorentzian.Minkowski
 
 /-!
 # The hyperboloid model and straight simplices
@@ -20,7 +21,9 @@ Equip `ℝ × E`, for a real normed space `E`, with the Minkowski square norm
 When `E` is an inner product space of dimension `n`, the hyperboloid with the metric induced by
 the Minkowski form is hyperbolic `n`-space, its geodesics are its intersections with planes
 through the origin, and its isometries are the linear maps of `ℝ × E` preserving the Minkowski
-form and the future cone.
+form and the future cone. By `Prod.mem_futureCone_iff_isTimelike_and_minkowskiForm_neg`, the
+future cone consists of the timelike vectors that pair negatively with the standard time vector
+`(1, 0)` under `TauCeti.minkowskiForm`.
 
 Spatial projection is a global homeomorphism from this hyperboloid to `E`, with inverse
 `x ↦ (√(1 + ‖x‖²), x)` (`Hyperboloid.parametrization`). These coordinates use the existing
@@ -93,6 +96,21 @@ lemma mem_futureCone {v : ℝ × E} : v ∈ futureCone E ↔ ‖v.2‖ < v.1 :=
 lemma minkowskiNormSq_pos {v : ℝ × E} (hv : v ∈ futureCone E) : 0 < minkowskiNormSq v := by
   rw [minkowskiNormSq_def, sub_pos]
   exact pow_lt_pow_left₀ hv (norm_nonneg _) two_ne_zero
+
+-- Not a `simp` lemma: `mem_futureCone` already gives the normal form for cone membership.
+/-- A vector belongs to `futureCone` exactly when it is timelike for `minkowskiForm` and pairs
+negatively with the standard time vector `(1, 0)`. -/
+theorem _root_.Prod.mem_futureCone_iff_isTimelike_and_minkowskiForm_neg
+    [InnerProductSpace ℝ E] (v : ℝ × E) :
+    v ∈ futureCone E ↔
+      (minkowskiForm E).IsTimelike v ∧ minkowskiForm E v (1, 0) < 0 := by
+  simp only [v.isTimelike_minkowskiForm_iff, minkowskiForm_apply, mul_one, inner_zero_right,
+    add_zero, neg_neg_iff_pos]
+  refine ⟨fun h ↦ ?_, fun ⟨hsq, ht⟩ ↦ ?_⟩
+  · have hsq : ‖v.2‖ ^ 2 < v.1 ^ 2 := by
+      simpa only [minkowskiNormSq_def, sub_pos] using minkowskiNormSq_pos h
+    exact ⟨hsq, (norm_nonneg _).trans_lt (mem_futureCone.mp h)⟩
+  · exact mem_futureCone.mpr ((sq_lt_sq₀ (norm_nonneg _) ht.le).mp hsq)
 
 variable (E) in
 /-- The upper sheet `{(t, x) | t > 0, t² - ‖x‖² = 1}` of the unit hyperboloid in `ℝ × E`: for an

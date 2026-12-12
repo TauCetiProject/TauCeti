@@ -10,7 +10,7 @@ public import TauCeti.AlgebraicTopology.Singular.Twisted.Contractible
 public import TauCeti.AlgebraicTopology.Singular.Twisted.Functoriality
 public import TauCeti.AlgebraicTopology.Singular.Twisted.Zero
 import TauCeti.AlgebraicTopology.Singular.IntervalGenerator
-import TauCeti.AlgebraicTopology.Singular.Twisted.ConstantNaturality
+import TauCeti.AlgebraicTopology.Singular.Twisted.Constant.Naturality
 
 /-!
 # The connecting morphism of the `1`-disk with local coefficients
@@ -42,7 +42,7 @@ disk to the difference of its transports to `f(-e₀)` and `f(e₀)`
 (`TauCeti.twistedHomologyDiskBoundaryPairIso_one_inv_comp_twistedHomologyMap_twistedHomologyδ`).
 For the characteristic map of a `1`-cell of a CW complex this computes the cellular differential
 out of degree one with local coefficients
-(`TauCeti.AlgebraicTopology.Cellular.LocalCoefficients.EdgeIncidence`).
+(`TauCeti.AlgebraicTopology.Cellular.LocalCoefficients.Edge.Incidence`).
 
 The inclusion `(Dⁿ, Sⁿ⁻¹) ⟶ (Dⁿ, Dⁿ ∖ {0})` induces isomorphisms on relative homology with any local
 coefficients (`TauCeti.isIso_twistedHomologyMap_diskBoundaryPairToComplDiskCenter`): a local

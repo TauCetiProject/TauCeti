@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.GroupTheory.Coset.Basic
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.FiveTerm
 public import TauCeti.Topology.Algebra.Group.Profinite.Section
 import TauCeti.GroupTheory.Index.Exact
@@ -75,6 +76,9 @@ every section and every choice is continuous
   `TauCeti.ContCohomology.IsTransgressionLift.cocycle`: the descended coboundary of a lift.
 * `TauCeti.ContCohomology.transgressionOfLifts`: the transgression as an additive map, for any
   topological group in which every cocycle with conjugation-invariant class has a lift.
+* `TauCeti.ContCohomology.sectionLift`: the lift `g ↦ F (s (g N)) + s (g N) • c ((s (g N))⁻¹ * g)`
+  attached to a section `s` and conjugation primitives `F`
+  (`TauCeti.ContCohomology.isTransgressionLift_sectionLift`).
 * `TauCeti.ContCohomology.transgressionLift`: the lift attached to a continuous section.
 * `TauCeti.ContCohomology.transgressionCochain` and `transgressionCocycle`: the raw transgression
   `2`-cocycle on `G ⧸ N`.
@@ -147,6 +151,7 @@ public section
 namespace TauCeti.ContCohomology
 
 open Subgroup (inverseConjugationHom inverseConjugationHom_apply)
+open _root_.QuotientGroup (sectionOffset mul_sectionOffset sectionOffset_mul)
 
 universe u v
 
@@ -522,25 +527,6 @@ theorem exists_continuous_smul_conj_sub_eq_d0 (hN : IsCompact (N : Set G)) {c : 
 
 end Existence
 
-section SectionOffset
-
-variable {G : Type u} [Group G] {N : Subgroup G}
-  (s : G ⧸ N → G) (hs : ∀ q, (s q : G ⧸ N) = q)
-
-/-- The element `(s (g N))⁻¹ * g` of `N`, measuring how far `g` is from the chosen representative
-of its coset. -/
-private def sectionOffset (g : G) : N :=
-  ⟨(s g)⁻¹ * g, QuotientGroup.eq.1 (hs g)⟩
-
-private theorem mul_sectionOffset (g : G) : s g * (sectionOffset s hs g : G) = g := by
-  simp [sectionOffset]
-
-private theorem sectionOffset_mul (g : G) (n : N) :
-    sectionOffset s hs (g * n) = sectionOffset s hs g * n :=
-  Subtype.ext (by simp [sectionOffset, QuotientGroup.mk_mul_of_mem g n.property, mul_assoc])
-
-end SectionOffset
-
 section SectionLift
 
 variable {G : Type u} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
@@ -573,17 +559,28 @@ variable (s : G ⧸ N → G) (hs : ∀ q, (s q : G ⧸ N) = q)
 
 /-- The unnormalised lift attached to a section `s` and conjugation primitives `F`:
 `g ↦ F (s (g N)) + s (g N) • c ((s (g N))⁻¹ * g)`. -/
-private def sectionLift (F : G → M) (c : N → M) (g : G) : M :=
+def sectionLift (F : G → M) (c : N → M) (g : G) : M :=
   F (s g) + s g • c (sectionOffset s hs g)
 
-private theorem isTransgressionLift_sectionLift (hs_cont : Continuous s) {c : N → M}
+omit [TopologicalSpace G] [IsTopologicalGroup G] [TopologicalSpace M] [IsTopologicalAddGroup M]
+  [ContinuousSMul G M] [N.Normal] in
+@[simp]
+theorem sectionLift_apply (F : G → M) (c : N → M) (g : G) :
+    sectionLift s hs F c g = F (s g) + s g • c (sectionOffset s hs g) :=
+  (rfl)
+
+/-- **The lift through a section.** Given a continuous section `s` of `G → G ⧸ N`, a continuous
+`1`-cocycle `c` on `N`, and a continuous choice `F` of elements trivialising the differences
+between `c` and its conjugates, `sectionLift s hs F c` is a transgression lift of `c`. -/
+theorem isTransgressionLift_sectionLift (hs_cont : Continuous s) {c : N → M}
     (hc : c ∈ Z1 N M) {F : G → M} (hF : Continuous F)
     (hFc : ∀ (g : G) (n : N), g • c (inverseConjugationHom N g n) - c n = d0 N M (F g) n) :
     IsTransgressionLift c (sectionLift s hs F c) where
   continuous := by
     have hsq : Continuous fun g : G => s g := hs_cont.comp QuotientGroup.continuous_mk
     have hoff : Continuous (sectionOffset s hs) :=
-      continuous_induced_rng.2 (hsq.inv.mul continuous_id)
+      continuous_induced_rng.2 <| (hsq.inv.mul continuous_id).congr fun g =>
+        (QuotientGroup.coe_sectionOffset s hs g).symm
     exact (hF.comp hsq).add (hsq.smul ((mem_Z1_iff.1 hc).1.comp hoff))
   apply_mul g n := by
     simp only [sectionLift, sectionOffset_mul, QuotientGroup.mk_mul_of_mem g n.property,

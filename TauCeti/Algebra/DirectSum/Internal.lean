@@ -9,6 +9,7 @@ public import Mathlib.Algebra.DirectSum.Decomposition
 public import Mathlib.Algebra.GradedMulAction
 public import Mathlib.LinearAlgebra.Basis.Basic
 public import Mathlib.LinearAlgebra.Pi
+public import Mathlib.Order.SupIndep
 import TauCeti.LinearAlgebra.Submodule.Independent
 
 /-!
@@ -18,9 +19,11 @@ This file provides reusable infrastructure for direct sums of submodules.  The g
 `DirectSum.piInclusion`, `DirectSum.piSubmodule`, and `DirectSum.piSubmoduleEquiv` declarations
 describe their componentwise inclusion and range, while `DirectSum.isInternal_of_lof` gives a
 criterion for proving that a family of submodules is an internal direct sum by identifying its
-summands with the components of a linear equivalence.
+summands with the components of a linear equivalence. `DirectSum.of_mk_eq_zero` records that the
+summand injection of a vanishing element of a submodule is zero.
 
-A second group of declarations concerns maps between decompositions.
+A second group of declarations concerns maps between decompositions. Homogeneous projections,
+viewed in the ambient additive monoid, commute with finite sums (`DirectSum.coe_decompose_sum`).
 `DirectSum.decompose_map_eq_sum` computes a target component by summing source components
 over its degree fiber, with no injectivity or finite-fiber assumption on the degree map;
 applied to the identity map, `DirectSum.Decomposition.eq_zero_of_mem_of_forall_ne` shows that any
@@ -56,8 +59,9 @@ lifts an internal decomposition along a surjective algebra map via
 
 `DirectSum.IsInternal.iSup_inf_eq_of_component_mem` restricts an internal decomposition to any
 submodule that contains the canonical components of each of its elements,
-`DirectSum.mem_of_forall_ne_eq_bot` shows that when all pieces outside one degree vanish, every
-element lies in that piece, and over a ring `DirectSum.isInternal_submodule_comap_subtype` turns a
+`DirectSum.IsInternal.submodule_eq_top_of_forall_ne` and `DirectSum.mem_of_forall_ne_eq_bot` show
+that when all pieces outside one degree vanish, that piece is everything and every element lies in
+it, and over a ring `DirectSum.isInternal_submodule_comap_subtype` turns a
 supremum-independent family with supremum `S` into an internal direct sum of `S` via
 `(A i).comap S.subtype`. Over any additive commutative monoid, if two sums over the same `Finset`
 take their `i`-th terms from the `i`-th summand of an internal direct sum and are equal, then their
@@ -85,9 +89,23 @@ has `i`-th component `DirectSum.of M i (x i)` (`DirectSum.coe_decompose_summand`
 Over any semiring, the spans of the basis vectors in the fibers of a map on the index set of a basis
 form an internal direct sum (`Module.Basis.isInternal_span_image_fiber`), and the basis vectors in
 one fiber form a basis of their span (`Module.Basis.spanImageFiber`).
+
+For an internal direct sum `hV : DirectSum.IsInternal V` of submodules,
+`DirectSum.IsInternal.ofBijective_coeLinearMap_symm_eq_lof` evaluates the inverse equivalence on a
+summand `V i`, and `DirectSum.IsInternal.induction` provides induction from summands, zero, and
+addition.
 -/
 
 public section
+
+/-- A finite family of submodules is an internal direct sum exactly when it is
+supremum-independent and its supremum is the whole module. -/
+theorem _root_.Finset.isInternal_iff_supIndep_and_sup_eq_top {A M : Type*} [Ring A]
+    [AddCommGroup M] [Module A M] {ι : Type*} (s : Finset ι) [DecidableEq ↥s]
+    (f : ι → Submodule A M) :
+    DirectSum.IsInternal (f ∘ (Subtype.val : s → ι)) ↔ s.SupIndep f ∧ s.sup f = ⊤ := by
+  simp only [DirectSum.isInternal_submodule_iff_iSupIndep_and_iSup_eq_top,
+    iSupIndep_comp_coe_iff_supIndep, Finset.sup_eq_iSup, iSup_subtype, Function.comp_apply]
 
 open scoped DirectSum
 
@@ -244,6 +262,22 @@ end TauCeti
 
 namespace DirectSum
 
+/-- The homogeneous component of a finite sum, as an element of the ambient additive monoid, is
+the sum of the homogeneous components of the summands. -/
+theorem coe_decompose_sum {ι ι' M σ : Type*} [DecidableEq ι] [AddCommMonoid M] [SetLike σ M]
+    [AddSubmonoidClass σ M] (ℳ : ι → σ) [Decomposition ℳ] (s : Finset ι') (f : ι' → M) (i : ι) :
+    (decompose ℳ (∑ j ∈ s, f j) i : M) = ∑ j ∈ s, (decompose ℳ (f j) i : M) := by
+  rw [decompose_sum, sum_apply, AddSubmonoidClass.coe_finsetSum]
+
+/-- Summing the homogeneous components over any finite set containing the support recovers
+the original element. -/
+theorem sum_decompose_of_support_subset {ι M σ : Type*} [DecidableEq ι] [AddCommMonoid M]
+    [SetLike σ M] [AddSubmonoidClass σ M] (ℳ : ι → σ) [Decomposition ℳ]
+    [∀ (i) (y : ℳ i), Decidable (y ≠ 0)] (x : M) {U : Finset ι}
+    (hU : (decompose ℳ x).support ⊆ U) : ∑ i ∈ U, (decompose ℳ x i : M) = x :=
+  (DFinsupp.sum_of_support_subset hU (fun _ _ ↦ rfl)).symm.trans
+    (sum_support_decompose ℳ x)
+
 open Classical in
 /-- Under a homogeneous additive map, a target component is the finite sum of the images
 of the source components whose degrees map to that target degree. -/
@@ -267,8 +301,7 @@ theorem decompose_map_eq_sum {ι κ M N S T : Type*}
           (decompose ℳ x i : M))) j : N) := by rw [sum_support_decompose]
     _ = ∑ i ∈ (decompose ℳ x).support,
         (decompose 𝓝 (f (decompose ℳ x i : M)) j : N) := by
-      simp only [map_sum, decompose_sum, sum_apply]
-      exact map_sum (AddSubmonoidClass.subtype (𝓝 j)) _ _
+      rw [map_sum, coe_decompose_sum]
     _ = _ := by simp_rw [hproj]; rw [Finset.sum_filter]
 
 open Classical in
@@ -409,19 +442,26 @@ theorem DirectSum.isInternal_of_lof {R ι M : Type*} [Semiring R] [DecidableEq �
   rw [DirectSum.isInternal_iff_bijective_coeLinearMap, hcoe]
   exact F.bijective
 
+/-- When all summands of an internal direct sum of submodules outside index `i` vanish, the
+summand at `i` is everything. -/
+theorem _root_.DirectSum.IsInternal.submodule_eq_top_of_forall_ne {R M ι : Type*} [Semiring R]
+    [AddCommMonoid M] [Module R M] [DecidableEq ι] {A : ι → Submodule R M}
+    (hA : _root_.DirectSum.IsInternal A) {i : ι} (h : ∀ j, j ≠ i → A j = ⊥) : A i = ⊤ := by
+  refine top_unique ?_
+  rw [← hA.submodule_iSup_eq_top]
+  refine iSup_le fun j ↦ ?_
+  by_cases hj : j = i
+  · exact hj ▸ le_rfl
+  · rw [h j hj]
+    exact bot_le
+
 /-- When all pieces of a direct-sum decomposition of submodules outside degree `i` vanish, every
 element lies in the degree-`i` piece. -/
 theorem DirectSum.mem_of_forall_ne_eq_bot {R M ι : Type*} [Semiring R] [AddCommMonoid M]
     [Module R M] [DecidableEq ι] {ℳ : ι → Submodule R M} [_root_.DirectSum.Decomposition ℳ]
-    {i : ι} (h : ∀ j, j ≠ i → ℳ j = ⊥) (x : M) : x ∈ ℳ i := by
-  have htop : ⊤ ≤ ℳ i := by
-    rw [← (_root_.DirectSum.Decomposition.isInternal ℳ).submodule_iSup_eq_top]
-    refine iSup_le fun j ↦ ?_
-    by_cases hj : j = i
-    · exact hj ▸ le_rfl
-    · rw [h j hj]
-      exact bot_le
-  exact htop Submodule.mem_top
+    {i : ι} (h : ∀ j, j ≠ i → ℳ j = ⊥) (x : M) : x ∈ ℳ i :=
+  (_root_.DirectSum.Decomposition.isInternal ℳ).submodule_eq_top_of_forall_ne h ▸
+    Submodule.mem_top
 
 end TauCeti
 
@@ -476,7 +516,7 @@ private theorem injective_coeLinearMap_iSup_fiber {R M ι κ : Type*} [Semiring 
         (decomposeLinearEquiv P).toLinearMap
   have projection_piece (j : κ) (i : ι) (x : P i) :
       projection j x = if degree i = j then (x : M) else 0 := by
-    simp only [projection, LinearMap.comp_apply, LinearEquiv.coe_coe,
+    simp only [projection, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
       decomposeLinearEquiv_apply_coe, toModule_lof]
     split <;> simp
   have projection_mem (j k : κ) {x : M} (hx : x ∈ Q k) :
@@ -652,7 +692,7 @@ theorem eq_of_finsetSum_eq {ι M σ : Type*} [DecidableEq ι] [AddCommMonoid M] 
   -- the `i`-th component of such a sum is its `i`-th term
   have component {u : ι → M} (hu : ∀ j ∈ s, u j ∈ A j) :
       (decompose A (∑ j ∈ s, u j) i : M) = u i := by
-    rw [decompose_sum, DirectSum.sum_apply, AddSubmonoidClass.coe_finsetSum,
+    rw [coe_decompose_sum,
       Finset.sum_eq_single_of_mem i hi fun j hj hji ↦ decompose_of_mem_ne A (hu j hj) hji,
       decompose_of_mem_same A (hu i hi)]
   rw [← component hv, hvw, component hw]
@@ -687,6 +727,13 @@ theorem coe_decompose_smul_add_of_right_mem {a : A} {x : M} {i j : ι} (hx : x �
 end DirectSum
 
 namespace DirectSum
+
+/-- A summand injection of a homogeneous element that vanishes is zero. -/
+theorem of_mk_eq_zero {ι R A : Type*} [DecidableEq ι] [Semiring R] [AddCommMonoid A] [Module R A]
+    (𝒜 : ι → Submodule R A) {i : ι} {x : A} (h : x ∈ 𝒜 i) (hx : x = 0) :
+    of (fun i => 𝒜 i) i ⟨x, h⟩ = 0 := by
+  subst hx
+  exact map_zero _
 
 /-- Let `g` be an additive map from an `ℕ`-graded additive monoid to a `ℤ`-graded one which
 raises degrees by `j`, carrying `ℬ i` into `ℳ (j + i)`. Then the degree-`d` component of `g b`
@@ -905,3 +952,23 @@ theorem DirectSum.isInternal_submodule_comap_subtype {R ι M : Type*} [Ring R] [
   have hS : S = ⨆ i ∈ (Set.univ : Set ι), A i := by simp [← hsup]
   subst hS
   simpa using Submodule.biSup_comap_subtype_eq_top Set.univ A
+
+/-- The inverse of `LinearEquiv.ofBijective (DirectSum.coeLinearMap V) hV` maps `v ∈ V i` to the
+`i`-th summand `DirectSum.lof R ι _ i ⟨v, hv⟩`. -/
+theorem DirectSum.IsInternal.ofBijective_coeLinearMap_symm_eq_lof {R M ι : Type*} [Semiring R]
+    [AddCommMonoid M] [Module R M] [DecidableEq ι] {V : ι → Submodule R M}
+    (hV : DirectSum.IsInternal V) {i : ι} {v : M} (hv : v ∈ V i) :
+    (LinearEquiv.ofBijective (DirectSum.coeLinearMap V) hV).symm v =
+      DirectSum.lof R ι (fun j ↦ V j) i ⟨v, hv⟩ :=
+  (LinearEquiv.ofBijective (DirectSum.coeLinearMap V) hV).symm_apply_eq.mpr
+    (DirectSum.coeLinearMap_of V i ⟨v, hv⟩).symm
+
+/-- Induction principle for an internal direct sum: a predicate holding on every summand `V i`,
+at `0`, and closed under addition holds on all of `M`. -/
+@[elab_as_elim]
+theorem DirectSum.IsInternal.induction {R M ι : Type*} [Semiring R] [AddCommMonoid M]
+    [Module R M] [DecidableEq ι] {V : ι → Submodule R M} (hV : DirectSum.IsInternal V)
+    {motive : M → Prop} (mem : ∀ i, ∀ v ∈ V i, motive v) (zero : motive 0)
+    (add : ∀ x y, motive x → motive y → motive (x + y)) (x : M) : motive x :=
+  Submodule.iSup_induction V (motive := motive) (hV.submodule_iSup_eq_top ▸ Submodule.mem_top)
+    mem zero add

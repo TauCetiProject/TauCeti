@@ -37,7 +37,7 @@ attribute [local instance 100] LieRing.ofAssociativeRing
 def typeAGraphLieEquiv :
     Matrix (Fin (r + 1)) (Fin (r + 1)) A ≃ₗ⁅A⁆
       Matrix (Fin (r + 1)) (Fin (r + 1)) A :=
-  (negTransposeLieEquiv (Fin (r + 1)) A).trans
+  (negTransposeLieEquiv (Fin (r + 1)) A A).trans
     (lieConj (typeAGraphConjugator r A : Matrix (Fin (r + 1)) (Fin (r + 1)) A)
       (typeAGraphConjugator r A).invertible)
 

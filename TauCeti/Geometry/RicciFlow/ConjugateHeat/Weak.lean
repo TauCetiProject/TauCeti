@@ -6,6 +6,7 @@ Authors: Axel Delaval, Zhiyuan Zhang, Leheng Chen
 module
 
 public import TauCeti.Geometry.RicciFlow.ConjugateHeat.Basic
+import TauCeti.Geometry.RicciFlow.ConjugateHeat.Cutoff
 import TauCeti.Geometry.Manifold.ContMDiff.MFDeriv
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Support
 import Mathlib.Analysis.Distribution.AEEqOfIntegralContDiff
@@ -54,10 +55,7 @@ variable
     (fun p : ℝ × M ↦ TotalSpace.mk' (E →L[ℝ] E →L[ℝ] ℝ)
       (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x →L[ℝ] ℝ) p.2
       ((g p.1).inner p.2)) (t₀, x))
-  (hflow : ∀ x v w, HasDerivAt (fun τ ↦ (g τ).inner x v w)
-    (-2 * (letI : RiemannianBundle (fun x : M ↦ TangentSpace I x) :=
-        ⟨(g t₀).toRiemannianMetric⟩;
-      (CovariantDerivative.leviCivitaConnection I M).ricciTensor x v w)) t₀)
+  (hflow : IsRicciFlowAt g t₀)
   (hu : ∀ x, ContMDiffAt (𝓘(ℝ).prod I) 𝓘(ℝ) 1 (uncurry u) (t₀, x))
   (hu₂ : ContMDiff I 𝓘(ℝ) 2 (u t₀))
 
@@ -73,11 +71,11 @@ theorem hasDerivAt_integral_mul_riemannianVolume_of_conjugateHeat_of_const_test 
     HasDerivAt (fun t ↦ ∫ x, φ x.ofWithMetric * u t x.ofWithMetric
       ∂riemannianVolume I (WithMetric (g t)))
       (-(∫ x, Manifold.laplaceBeltrami I (φ ∘ WithMetric.ofWithMetric) x *
-        u t₀ x.ofWithMetric ∂riemannianVolume I (WithMetric (g t₀)))) t₀ := by
-  simpa only [deriv_const, zero_sub, neg_mul, integral_neg] using
-    hasDerivAt_integral_mul_riemannianVolume_of_conjugateHeat
-      hg hflow hu (v := fun _ ↦ φ)
-      (fun x ↦ (hφ.of_le (by norm_num) x).comp (t₀, x) contMDiffAt_snd) hu₂ hφ hheat
+        u t₀ x.ofWithMetric ∂riemannianVolume I (WithMetric (g t₀)))) t₀ :=
+  hasDerivAt_integral_mul_riemannianVolume_of_conjugateHeat_of_compact_test
+    hφ (HasCompactSupport.of_compactSpace φ) (fun x _ ↦ hg x)
+    (fun x _ ↦ hflow.hasDerivAt x)
+    (fun x _ ↦ hu x) hu₂ (fun x _ ↦ hheat x)
 
 private theorem integral_mul_residual_eq_zero_of_weak
     (hweak : ∀ φ : M → ℝ, ContMDiff I 𝓘(ℝ) ∞ φ →
@@ -92,8 +90,8 @@ private theorem integral_mul_residual_eq_zero_of_weak
         (g t₀).scalarCurvature x.ofWithMetric * u t₀ x.ofWithMetric)
       ∂riemannianVolume I (WithMetric (g t₀))) = 0 := by
   have hφ₂ := hφ.of_le (by norm_num : (2 : ℕ∞ω) ≤ ∞)
-  have hd := hasDerivAt_integral_mul_riemannianVolume_of_ricciFlow
-    hg hflow hu (v := fun _ ↦ φ)
+  have hd := hasDerivAt_integral_mul_riemannianVolume_of_ricciFlow (v := fun _ ↦ φ)
+    hg hflow hu
     (fun x ↦ (hφ₂.of_le (by norm_num) x).comp (t₀, x) contMDiffAt_snd) hu₂ hφ₂
   have heq := hd.unique (hweak φ hφ)
   simp only [deriv_const, zero_sub, neg_mul, integral_neg] at heq
@@ -157,10 +155,7 @@ variable {v : ℝ → M → ℝ} {a b : ℝ}
       (fun p : ℝ × M ↦ TotalSpace.mk' (E →L[ℝ] E →L[ℝ] ℝ)
         (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x →L[ℝ] ℝ) p.2
         ((g p.1).inner p.2)) (t, x))
-  (hflow : ∀ t ∈ Ioo a b, ∀ x v w, HasDerivAt (fun τ ↦ (g τ).inner x v w)
-    (-2 * (letI : RiemannianBundle (fun x : M ↦ TangentSpace I x) :=
-        ⟨(g t).toRiemannianMetric⟩;
-      (CovariantDerivative.leviCivitaConnection I M).ricciTensor x v w)) t)
+  (hflow : ∀ t ∈ Ioo a b, IsRicciFlowAt g t)
   (hu : ∀ t ∈ Ioo a b, ∀ x, ContMDiffAt (𝓘(ℝ).prod I) 𝓘(ℝ) 1 (uncurry u) (t, x))
   (hv : ∀ t ∈ Ioo a b, ∀ x, ContMDiffAt (𝓘(ℝ).prod I) 𝓘(ℝ) 1 (uncurry v) (t, x))
   (hu₂ : ∀ t ∈ Ioo a b, ContMDiff I 𝓘(ℝ) 2 (u t))

@@ -23,6 +23,8 @@ coordinate.
   when both families of factors are.
 * `Submodule.mem_fst_iff`, `Submodule.mem_snd_iff`: membership in the coordinate copies of the
   factors.
+* `Submodule.map_top_prod_sup_eq_top_of_map_top_prod_sup_eq_top`: transversality of a family of
+  linear maps passes to a family inverse to it at each parameter.
 -/
 
 public section
@@ -43,6 +45,25 @@ coordinate vanishes. -/
 @[simp]
 theorem mem_snd_iff {x : M × N} : x ∈ Submodule.snd R M N ↔ x.1 = 0 :=
   mem_comap.trans (mem_bot R)
+
+/-- **Reversing a transverse family of linear maps.** Let `D D' : P × N → N` be linear maps with
+`D' (μ, D (μ, v)) = v`, as for the derivatives of two families of maps that are inverse to each
+other at each parameter `μ`. If the vectors `D (μ, a)`, `a ∈ A`, span `N` together with `B`, then
+the vectors `D' (μ, b)`, `b ∈ B`, span `N` together with `A`. -/
+theorem map_top_prod_sup_eq_top_of_map_top_prod_sup_eq_top {R P N : Type*} [Ring R]
+    [AddCommGroup P] [Module R P] [AddCommGroup N] [Module R N] {D D' : P × N →ₗ[R] N}
+    (hD : ∀ μ v, D' (μ, D (μ, v)) = v) {A B : Submodule R N}
+    (h : ((⊤ : Submodule R P).prod A).map D ⊔ B = ⊤) :
+    ((⊤ : Submodule R P).prod B).map D' ⊔ A = ⊤ := by
+  refine eq_top_iff.2 fun u _ ↦ ?_
+  -- Write `D (0, u) = D (ν, α) + β`; then `β = D (-ν, u - α)`, so `u = D' (-ν, β) + α`.
+  obtain ⟨_, ⟨⟨ν, α⟩, ⟨-, hα⟩, rfl⟩, β, hβ, hsum⟩ :=
+    mem_sup.1 (h ▸ mem_top : D (0, u) ∈ ((⊤ : Submodule R P).prod A).map D ⊔ B)
+  have hβD : β = D (-ν, u - α) := by
+    rw [show ((-ν, u - α) : P × N) = (0, u) - (ν, α) by simp, map_sub, ← hsum,
+      add_sub_cancel_left]
+  exact mem_sup.2 ⟨D' (-ν, β), mem_map_of_mem (mem_prod.2 ⟨mem_top, hβ⟩), α, hα, by
+    rw [hβD, hD, sub_add_cancel]⟩
 
 end Submodule
 

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Module.ZLattice.Basic
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Torus.Operator
+import TauCeti.Algebra.Order.Field.HalfInteger
 import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Torus.DbarKernel
 import TauCeti.Analysis.Complex.Wirtinger.FlatTorus.SmoothInverse
 import TauCeti.Analysis.SpecialFunctions.Elliptic.Period.Pair
@@ -136,13 +137,6 @@ private theorem linearPhase_neg_mul_add_eq (hc₁ : c ω₁ = 1 / 2) (hc₂ : c 
       _ = linearPhase (-c) z * W z := by rw [hw, mul_one]
   exact ⟨by rw [hW₁, h ω₁ _ hc₁], by rw [hW₂, h ω₂ _ (by rw [hc₂])]⟩
 
-/-- `1/2` is not an integer: the flat line with holonomy `-1` along `ω₁` is nontrivial. -/
-private theorem half_notMem_range_intCast : (1 / 2 : ℝ) ∉ range ((↑) : ℤ → ℝ) := by
-  rintro ⟨n, hn⟩
-  have h2 : (2 * n : ℝ) = 1 := by rw [hn]; norm_num
-  have : (2 * n : ℤ) = 1 := by exact_mod_cast h2
-  omega
-
 end Phase
 
 /-! ### A basis of the lattice and its phase -/
@@ -154,19 +148,14 @@ private theorem exists_basis_and_phase [IsZLattice ℝ Λ.toIntSubmodule] :
     ∃ ω₁ ω₂ : ℂ, ω₁ ∈ Λ ∧ ω₂ ∈ Λ ∧ (conj ω₁ * ω₂).im ≠ 0 ∧
       (∀ g ∈ Λ, ∃ a b : ℤ, g = a * ω₁ + b * ω₂) ∧
       ∃ c : ℂ →L[ℝ] ℝ, c ω₁ = 1 / 2 ∧ c ω₂ = 0 := by
-  obtain ⟨L, hL⟩ := Submodule.exists_periodPair_lattice_eq_of_isZLattice Λ.toIntSubmodule
-  have hmem {x : ℂ} : x ∈ Λ ↔ ∃ m n : ℤ, m * L.ω₁ + n * L.ω₂ = x := by
-    rw [← PeriodPair.mem_lattice, hL, ← Submodule.mem_toAddSubgroup,
-      AddSubgroup.toIntSubmodule_toAddSubgroup]
-  have hc (i j : Fin 2) : L.basis.coord i (L.basis j) = if j = i then 1 else 0 := by
-    rw [Module.Basis.coord_apply, Module.Basis.repr_self, Finsupp.single_apply]
-  refine ⟨L.ω₁, L.ω₂, hmem.2 ⟨1, 0, by simp⟩, hmem.2 ⟨0, 1, by simp⟩,
+  obtain ⟨L, hmem⟩ := Λ.exists_periodPair_mem_iff_of_isZLattice
+  refine ⟨L.ω₁, L.ω₂, (hmem _).2 ⟨1, 0, by simp⟩, (hmem _).2 ⟨0, 1, by simp⟩,
     linearIndependent_pair_iff_im_conj_mul_ne_zero.1 L.indep, fun g hg ↦ ?_,
     (1 / 2 : ℝ) • LinearMap.toContinuousLinearMap (L.basis.coord 0), ?_, ?_⟩
-  · obtain ⟨m, n, h⟩ := hmem.1 hg
+  · obtain ⟨m, n, h⟩ := (hmem _).1 hg
     exact ⟨m, n, h.symm⟩
-  · simpa using hc 0 0
-  · simpa using hc 0 1
+  · simpa using L.basis.repr_self_apply 0 0
+  · simpa using L.basis.repr_self_apply 1 0
 
 /-! ### The index -/
 
@@ -204,7 +193,7 @@ private theorem ker_torusCauchyRiemannSobolevL_phase_eq_bot (hω : (conj ω₁ *
       rw [hveq, mul_zero] at h
       simpa [coe_flatLineConjWirtingerDerivₗ_apply] using h
   have h0 := (bijective_flatLineConjWirtingerDerivₗ hω
-    (.inl half_notMem_range_intCast)).1 (hW0.trans (map_zero _).symm)
+    (.inl (notMem_range_intCast_of_halfInteger ⟨0, by simp⟩))).1 (hW0.trans (map_zero _).symm)
   have hs0 : s = 0 := funext fun x ↦ by
     obtain ⟨z, rfl⟩ := QuotientAddGroup.mk_surjective x
     simpa using congrFun (congrArg Subtype.val h0) z
@@ -224,7 +213,9 @@ private theorem exists_conjWirtingerDeriv_add_eq (hω : (conj ω₁ * ω₂).im 
       ∀ z, conjWirtingerDeriv u₀ z 1 + π * I * (c 1 + I * c I) * u₀ z = g z := by
   -- Solve `∂bar W = e_c g` on the flat line and remove the phase.
   have hG := linearPhase_mul_mem_flatLineSections hc₁ hc₂ hg hg₁ hg₂
-  set W := (flatLineConjWirtingerDerivEquiv hω (.inl half_notMem_range_intCast)).symm ⟨_, hG⟩
+  have hHalf : (1 / 2 : ℝ) ∉ range ((↑) : ℤ → ℝ) :=
+    notMem_range_intCast_of_halfInteger ⟨0, by simp⟩
+  set W := (flatLineConjWirtingerDerivEquiv hω (.inl hHalf)).symm ⟨_, hG⟩
   have hWmem := W.property
   set u₀ : ℂ → ℂ := fun z ↦ linearPhase (-c) z * (W : ℂ → ℂ) z
   have hu₀ : ContDiff ℝ ∞ u₀ :=
@@ -244,7 +235,7 @@ private theorem exists_conjWirtingerDeriv_add_eq (hω : (conj ω₁ * ω₂).im 
     have hWu₀ : (W : ℂ → ℂ) = fun z ↦ linearPhase c z * u₀ z := funext fun z ↦ by
       rw [← mul_assoc, linearPhase_mul_linearPhase_neg c, one_mul]
     have h := conjWirtingerDeriv_flatLineConjWirtingerDerivEquiv_symm_apply hω
-      (.inl half_notMem_range_intCast) ⟨_, hG⟩ z
+      (.inl hHalf) ⟨_, hG⟩ z
     rw [hWu₀, conjWirtingerDeriv_linearPhase_mul c ((hu₀.differentiable (by simp)) z)] at h
     exact mul_left_cancel₀ (linearPhase_ne_zero c z) h
 

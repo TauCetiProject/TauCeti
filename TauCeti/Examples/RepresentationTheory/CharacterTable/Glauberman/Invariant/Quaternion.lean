@@ -32,16 +32,6 @@ namespace TauCeti.Examples.RepresentationTheory.InvariantQuaternionLinear
 
 open Automorphism
 
-/-- Two monoid homomorphisms from `Q₈` agreeing at `i = a 1` and `j = xa 0` are equal. -/
-private theorem monoidHom_ext {M : Type*} [Monoid M] {f g : QuaternionGroup 2 →* M}
-    (h₁ : f (a 1) = g (a 1)) (h₂ : f (xa 0) = g (xa 0)) : f = g := by
-  ext x
-  -- Every element of `Q₈` is `i^m j^n` with `m < 4` and `n < 2`.
-  obtain ⟨m, n, rfl⟩ : ∃ m : Fin 4, ∃ n : Fin 2, x = a 1 ^ (m : ℕ) * xa 0 ^ (n : ℕ) := by
-    revert x
-    decide
-  simp only [map_mul, map_pow, h₁, h₂]
-
 /-- The **sign character of `Q₈` with kernel `⟨i⟩`**: `1` on `a _` and `-1` on `xa _`, the
 homomorphism `TauCeti.quaternionHom` for `r = 1` and `s = -1` in `ℤˣ`. -/
 def quaternionSign : QuaternionGroup 2 →* ℤˣ :=

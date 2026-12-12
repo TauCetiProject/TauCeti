@@ -7,9 +7,11 @@ module
 
 public import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Smooth
 public import TauCeti.Geometry.Manifold.DifferentialForm.Regularity
+public import TauCeti.Geometry.Manifold.MFDeriv.Curve
 import TauCeti.Geometry.Manifold.DifferentialForm.Naturality
 import TauCeti.Geometry.Manifold.ExtChartAt
 import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Prod.Basic
 
 /-!
 # Pullback of differential forms along smooth families of maps
@@ -18,7 +20,10 @@ Let `f : N → M → M'` be a family of maps depending jointly `C^n` on the para
 point `y ∈ M`, and let `g : N → M` be `C^m`, with `m + 1 ≤ n`. For a `C^m` form `φ` on `M'`, the
 pullbacks `(f p)^* φ` evaluated at `g p` form a section of the bundle of alternating maps on `TM`
 along `g`, and this section is `C^m` (`ContMDiffAt.mpullback_form_family`). For the constant
-family `f p = f₀` and `g = id` this is `ContMDiffAt.mpullback_form`.
+family `f p = f₀` and `g = id` this is `ContMDiffAt.mpullback_form`. The form may itself vary with
+the parameter: for forms `φ p` whose section `(p, y) ↦ φ p y` is jointly `C^m`, the pullbacks
+`(f p)^* (φ p)` at `g p` again form a `C^m` section along `g`
+(`ContMDiffAt.mpullback_form_family_of_family`).
 
 The main instance is the family of **slices** of a form `α` on a product `N × M`: the forms
 `α_t = ι_t^* α` on `M` pulled back along the inclusions `ι_t : y ↦ (t, y)`. They depend smoothly on
@@ -39,6 +44,11 @@ coordinates of the parameter and the point
 
 * `ContMDiffAt.mpullback_form_family`: pullbacks along a jointly smooth family of maps, evaluated
   along a smooth map, depend smoothly on the parameter.
+* `ContMDiffAt.mpullback_form_family_of_family`: the same for a jointly smooth family of forms.
+* `TauCeti.isSmoothForm_of_contMDiffAt_family`: each form of a jointly `C^n` family is `C^n`.
+* `ContMDiffAt.continuousAt_apply_curveVelocity_family_of_family`: a jointly continuous family of
+  one-forms evaluated on the velocities of a jointly `C¹` family of curves is jointly continuous in
+  the parameter and the time.
 * `TauCeti.contMDiff_mpullback_prodMk_form`: the slices `ι_t^* α` of a smooth form on `N × M` are
   jointly smooth in `(t, y)`.
 * `TauCeti.SmoothForm.contMDiff_mpullback_prodMk`: the same for smooth pullback of smooth forms.
@@ -104,24 +114,28 @@ theorem inCoordinates_mpullback_family (φ : RoughForm I' M' F k) (f : N → M �
     ContinuousLinearMap.id_apply, inTangentCoordinates, id_eq, mpullback_apply]
     using congrArg (fun a ↦ a v) h
 
-/-- **Pullback along a smooth family of maps.** Let `f : N → M → M'` be jointly `C^n` at
-`(p₀, g p₀)` and `g : N → M` be `C^m` at `p₀`, with `m + 1 ≤ n`. If the form `φ` is `C^m` at
-`f p₀ (g p₀)`, then the pullbacks `(f p)^* φ` at `g p` form a `C^m` section along `g` at `p₀`. -/
-theorem _root_.ContMDiffAt.mpullback_form_family [IsManifold J 1 N] {φ : RoughForm I' M' F k}
-    {f : N → M → M'} {g : N → M} {p₀ : N}
-    (hφ : ContMDiffAt I' (I'.prod 𝓘(ℝ, E' [⋀^Fin k]→L[ℝ] F)) m
-      (fun y ↦ TotalSpace.mk' (E' [⋀^Fin k]→L[ℝ] F) y (φ y)) (f p₀ (g p₀)))
+/-- **Pullback of a smooth family of forms along a smooth family of maps.** Let `φ : N → M' → ⋯`
+be a family of forms on `M'` whose section `(p, y) ↦ φ p y` along the projection to `M'` is `C^m`
+at `(p₀, f p₀ (g p₀))`, let `f : N → M → M'` be jointly `C^n` at `(p₀, g p₀)` and `g : N → M` be
+`C^m` at `p₀`, with `m + 1 ≤ n`. Then the pullbacks `(f p)^* (φ p)` at `g p` form a `C^m` section
+along `g` at `p₀`. -/
+theorem _root_.ContMDiffAt.mpullback_form_family_of_family [IsManifold J 1 N]
+    {φ : N → RoughForm I' M' F k} {f : N → M → M'} {g : N → M} {p₀ : N}
+    (hφ : ContMDiffAt (J.prod I') (I'.prod 𝓘(ℝ, E' [⋀^Fin k]→L[ℝ] F)) m
+      (fun q : N × M' ↦ TotalSpace.mk' (E' [⋀^Fin k]→L[ℝ] F)
+        (E := fun y : M' ↦ TangentSpace I' y [⋀^Fin k]→L[ℝ] Trivial M' F y) q.2 (φ q.1 q.2))
+      (p₀, f p₀ (g p₀)))
     (hf : ContMDiffAt (J.prod I) I' n (Function.uncurry f) (p₀, g p₀))
     (hg : ContMDiffAt J I m g p₀) (hmn : m + 1 ≤ n) :
     ContMDiffAt J (I.prod 𝓘(ℝ, E [⋀^Fin k]→L[ℝ] F)) m
       (fun p ↦ TotalSpace.mk' (E [⋀^Fin k]→L[ℝ] F)
         (E := fun y : M ↦ TangentSpace I y [⋀^Fin k]→L[ℝ] Trivial M F y) (g p)
-        (mpullback I I' (f p) φ (g p))) p₀ := by
+        (mpullback I I' (f p) (φ p) (g p))) p₀ := by
   have hfg : ContMDiffAt J I' m (fun p ↦ f p (g p)) p₀ :=
     (hf.of_le ((le_add_of_nonneg_right zero_le_one).trans hmn)).comp p₀
       (contMDiffAt_id.prodMk hg)
   have hcoeff := ((contMDiffAt_continuousAlternatingMap_bundle _).mp hφ).2
-  have hc := hcoeff.comp p₀ hfg
+  have hc := hcoeff.comp p₀ (contMDiffAt_id.prodMk hfg)
   have hd := hf.mfderiv f g hg hmn
   have hpre := ContinuousAlternatingMap.contDiff_compContinuousLinearMapCLM
     (𝕜 := ℝ) (E := E) (F := E') (G := F) (ι := Fin k) m
@@ -134,8 +148,150 @@ theorem _root_.ContMDiffAt.mpullback_form_family [IsManifold J 1 N] {φ : RoughF
       ((trivializationAt E' (TangentSpace I') (f p₀ (g p₀))).open_baseSet.mem_nhds
         (FiberBundle.mem_baseSet_trivializationAt' (f p₀ (g p₀))))
   filter_upwards [hmem] with p hp
-  simpa only [Function.comp_apply, ContinuousAlternatingMap.compContinuousLinearMapCLM_apply]
-    using inCoordinates_mpullback_family (I := I) φ f g p₀ p hp
+  simpa only [Function.comp_apply, ContinuousAlternatingMap.compContinuousLinearMapCLM_apply,
+    id_eq] using inCoordinates_mpullback_family (I := I) (φ p) f g p₀ p hp
+
+/-- **Pullback along a smooth family of maps.** Let `f : N → M → M'` be jointly `C^n` at
+`(p₀, g p₀)` and `g : N → M` be `C^m` at `p₀`, with `m + 1 ≤ n`. If the form `φ` is `C^m` at
+`f p₀ (g p₀)`, then the pullbacks `(f p)^* φ` at `g p` form a `C^m` section along `g` at `p₀`. -/
+theorem _root_.ContMDiffAt.mpullback_form_family [IsManifold J 1 N] {φ : RoughForm I' M' F k}
+    {f : N → M → M'} {g : N → M} {p₀ : N}
+    (hφ : ContMDiffAt I' (I'.prod 𝓘(ℝ, E' [⋀^Fin k]→L[ℝ] F)) m
+      (fun y ↦ TotalSpace.mk' (E' [⋀^Fin k]→L[ℝ] F) y (φ y)) (f p₀ (g p₀)))
+    (hf : ContMDiffAt (J.prod I) I' n (Function.uncurry f) (p₀, g p₀))
+    (hg : ContMDiffAt J I m g p₀) (hmn : m + 1 ≤ n) :
+    ContMDiffAt J (I.prod 𝓘(ℝ, E [⋀^Fin k]→L[ℝ] F)) m
+      (fun p ↦ TotalSpace.mk' (E [⋀^Fin k]→L[ℝ] F)
+        (E := fun y : M ↦ TangentSpace I y [⋀^Fin k]→L[ℝ] Trivial M F y) (g p)
+        (mpullback I I' (f p) φ (g p))) p₀ :=
+  ContMDiffAt.mpullback_form_family_of_family (φ := fun _ ↦ φ)
+    (hφ.comp (p₀, f p₀ (g p₀)) contMDiffAt_snd) hf hg hmn
+
+/-- **The forms of a jointly regular family are regular.** If the section `(p, x) ↦ θ_p x` of a
+family of forms is `C^n` at every point `(a, x)` of the slice through `a`, then the form `θ a` is
+`C^n`. -/
+theorem isSmoothForm_of_contMDiffAt_family {θ : N → RoughForm I M F k} {a : N}
+    (hθ : ∀ x, ContMDiffAt (J.prod I) (I.prod 𝓘(ℝ, E [⋀^Fin k]→L[ℝ] F)) n
+      (fun q : N × M ↦ TotalSpace.mk' (E [⋀^Fin k]→L[ℝ] F)
+        (E := fun y : M ↦ TangentSpace I y [⋀^Fin k]→L[ℝ] Trivial M F y) q.2 (θ q.1 q.2))
+      (a, x)) :
+    IsSmoothForm I n (θ a) :=
+  (isSmoothForm_def _ _).mpr fun x ↦ (hθ x).comp x (contMDiffAt_const.prodMk contMDiffAt_id)
+
+/-! ### Readings of jointly regular families of forms -/
+
+section Readings
+
+variable [IsManifold I ∞ M] {θ : N → RoughForm I M F k}
+
+/-- In the trivialization at `x₀`, a family of forms whose section `(a, x) ↦ θ_a x` is jointly `C^n`
+at `p` is jointly `C^n` in the parameter and the point at `p`, when `p` lies over the trivializing
+set. -/
+theorem _root_.ContMDiffAt.contMDiffAt_trivializationAt_family {n : ℕ∞} {p : N × M}
+    (hθ : ContMDiffAt (J.prod I) (I.prod 𝓘(ℝ, E [⋀^Fin k]→L[ℝ] F)) n
+      (fun q : N × M ↦ TotalSpace.mk' (E [⋀^Fin k]→L[ℝ] F)
+        (E := fun y : M ↦ TangentSpace I y [⋀^Fin k]→L[ℝ] Trivial M F y) q.2 (θ q.1 q.2)) p)
+    (x₀ : M) (hp : p.2 ∈ (chartAt H x₀).source) :
+    ContMDiffAt (J.prod I) 𝓘(ℝ, E [⋀^Fin k]→L[ℝ] F) n
+      (fun q : N × M ↦ (trivializationAt (E [⋀^Fin k]→L[ℝ] F)
+        (fun y : M ↦ TangentSpace I y [⋀^Fin k]→L[ℝ] Trivial M F y) x₀
+        ⟨q.2, θ q.1 q.2⟩).2) p :=
+  ((Trivialization.contMDiffAt_iff (by simpa using hp)).1 hθ).2
+
+/-- The values at `x` of a family of forms whose section `(a, x) ↦ θ_a x` is jointly continuous at
+`(a, x)` depend continuously on the parameter at `a`. -/
+theorem _root_.ContMDiffAt.continuousAt_apply_family {x : M} {a : N}
+    (hθ : ContMDiffAt (J.prod I) (I.prod 𝓘(ℝ, E [⋀^Fin k]→L[ℝ] F)) 0
+      (fun q : N × M ↦ TotalSpace.mk' (E [⋀^Fin k]→L[ℝ] F)
+        (E := fun y : M ↦ TangentSpace I y [⋀^Fin k]→L[ℝ] Trivial M F y) q.2 (θ q.1 q.2)) (a, x)) :
+    ContinuousAt (fun b ↦ @id (E [⋀^Fin k]→L[ℝ] F) (θ b x)) a := by
+  let L := (trivializationAt (E [⋀^Fin k]→L[ℝ] F)
+    (fun y : M ↦ TangentSpace I y [⋀^Fin k]→L[ℝ] Trivial M F y) x).continuousLinearEquivAt ℝ x
+    (by simp)
+  have h : ContinuousAt (fun b : N ↦ L (θ b x)) a :=
+    ContinuousAt.comp (f := fun b : N ↦ (b, x)) (x := a)
+      (hθ.contMDiffAt_trivializationAt_family x (mem_chart_source H x)).continuousAt
+      (by fun_prop)
+  exact (L.symm.continuous.continuousAt.comp h).congr
+    (Eventually.of_forall fun b ↦ L.symm_apply_apply _)
+
+/-- In the chart at `x`, the coordinate expressions of a family of forms whose section
+`(a, x) ↦ θ_a x` is jointly `C^n` at `(a, x)` are jointly `C^n` in the chart point and the
+parameter, at the chart point of `x`. -/
+theorem _root_.ContMDiffAt.contMDiffAt_inChartAt_family [I.Boundaryless] {n : ℕ∞} {x : M} {a : N}
+    (hθ : ContMDiffAt (J.prod I) (I.prod 𝓘(ℝ, E [⋀^Fin k]→L[ℝ] F)) n
+      (fun q : N × M ↦ TotalSpace.mk' (E [⋀^Fin k]→L[ℝ] F)
+        (E := fun y : M ↦ TangentSpace I y [⋀^Fin k]→L[ℝ] Trivial M F y) q.2 (θ q.1 q.2))
+      (a, x)) :
+    ContMDiffAt (𝓘(ℝ, E).prod J) 𝓘(ℝ, E [⋀^Fin k]→L[ℝ] F) n
+      (Function.uncurry fun (z : E) (b : N) ↦ (θ b).inChartAt x z) (extChartAt I x x, a) := by
+  have hchart : ContMDiffAt 𝓘(ℝ, E) I n (extChartAt I x).symm (extChartAt I x x) :=
+    ((contMDiffOn_extChartAt_symm (n := ∞) x).contMDiffAt
+      ((isOpen_extChartAt_target x).mem_nhds (mem_extChartAt_target x))).of_le
+        (by exact_mod_cast le_top)
+  have hsymm : ContMDiffAt (𝓘(ℝ, E).prod J) (J.prod I) n
+      (fun q : E × N ↦ (q.2, (extChartAt I x).symm q.1)) (extChartAt I x x, a) :=
+    contMDiffAt_snd.prodMk (hchart.comp (extChartAt I x x, a) contMDiffAt_fst)
+  have h := (hθ.contMDiffAt_trivializationAt_family x (mem_chart_source H x)).comp_of_eq hsymm
+    (by rw [extChartAt_to_inv])
+  refine h.congr_of_eventuallyEq ?_
+  filter_upwards [((isOpen_extChartAt_target x).prod isOpen_univ).mem_nhds
+    (show (extChartAt I x x, a) ∈ (extChartAt I x).target ×ˢ (univ : Set N) from
+      ⟨mem_extChartAt_target x, mem_univ a⟩)] with q hq
+  exact RoughForm.inChartAt_eq_trivializationAt _ x hq.1
+
+omit [IsManifold I ∞ M] in
+/-- A family of one-forms whose section `(s, x) ↦ θ_s x` is jointly continuous at `(s, γ_s t)`,
+evaluated on the velocities of a family of curves `γ_s` that is jointly `C¹` at `(s, t)`, is jointly
+continuous in the parameter and the time at `(s, t)`: pulled back to the parameter line, the family
+is a jointly continuous family of forms on the model space `ℝ`, whose values are their own
+coordinates. -/
+theorem _root_.ContMDiffAt.continuousAt_apply_curveVelocity_family_of_family [IsManifold J 1 N]
+    {θ : N → RoughForm I M F 1} {γ : N → ℝ → M} {s : N} {t : ℝ}
+    (hθ : ContMDiffAt (J.prod I) (I.prod 𝓘(ℝ, E [⋀^Fin 1]→L[ℝ] F)) 0
+      (fun q : N × M ↦ TotalSpace.mk' (E [⋀^Fin 1]→L[ℝ] F)
+        (E := fun y : M ↦ TangentSpace I y [⋀^Fin 1]→L[ℝ] Trivial M F y) q.2 (θ q.1 q.2))
+      (s, γ s t))
+    (hγ : ContMDiffAt (J.prod 𝓘(ℝ, ℝ)) I 1 (Function.uncurry γ) (s, t)) :
+    ContinuousAt (fun q : N × ℝ ↦ θ q.1 (γ q.1 q.2) fun _ ↦ Manifold.curveVelocity I (γ q.1) q.2)
+      (s, t) := by
+  have hpull := ContMDiffAt.mpullback_form_family_of_family (J := J.prod 𝓘(ℝ, ℝ))
+    (I := 𝓘(ℝ, ℝ)) (φ := fun q : N × ℝ ↦ θ q.1) (f := fun q ↦ γ q.1) (g := Prod.snd)
+    (p₀ := (s, t)) (m := 0) (n := 1)
+    (hθ.comp ((s, t), γ s t) ((contMDiffAt_fst.comp _ contMDiffAt_fst).prodMk contMDiffAt_snd))
+    (hγ.comp ((s, t), t) ((contMDiffAt_fst.comp _ contMDiffAt_fst).prodMk contMDiffAt_snd))
+    contMDiffAt_snd (by simp)
+  refine (((contMDiffAt_totalSpace_iff.1 hpull).2.continuousAt).eval_const
+    fun _ ↦ (1 : ℝ)).congr (Eventually.of_forall fun q ↦ ?_)
+  -- Over the model space `ℝ` the bundle chart reads a form as its coordinate expression, which is
+  -- the form itself; the extended chart of `ℝ` is the identity, definitionally.
+  have h : (mpullback 𝓘(ℝ, ℝ) I (γ q.1) (θ q.1)).inChartAt t q.2 =
+      (trivializationAt (ℝ [⋀^Fin 1]→L[ℝ] F)
+        (fun x : ℝ ↦ TangentSpace 𝓘(ℝ, ℝ) x [⋀^Fin 1]→L[ℝ] Trivial ℝ F x) t
+        ⟨q.2, mpullback 𝓘(ℝ, ℝ) I (γ q.1) (θ q.1) q.2⟩).2 :=
+    RoughForm.inChartAt_eq_trivializationAt _ t (by simp)
+  refine (congrArg (fun φ : ℝ [⋀^Fin 1]→L[ℝ] F ↦ φ fun _ ↦ (1 : ℝ)) h).symm.trans ?_
+  rw [RoughForm.inChartAt_modelSpace]
+  simp only [Manifold.curveVelocity_apply]
+  exact mpullback_apply (γ q.1) (θ q.1) q.2 _
+
+omit [IsManifold I ∞ M] in
+/-- A family of one-forms whose section `(s, x) ↦ θ_s x` is jointly continuous at `(s, γ t)`,
+evaluated on the velocity of a curve `γ` that is `C¹` at `t`, is jointly continuous in the parameter
+and the time at `(s, t)`. This is the case of a constant family of curves in
+`ContMDiffAt.continuousAt_apply_curveVelocity_family_of_family`. -/
+theorem _root_.ContMDiffAt.continuousAt_apply_curveVelocity_family [IsManifold J 1 N]
+    {θ : N → RoughForm I M F 1} {γ : ℝ → M} {s : N} {t : ℝ}
+    (hθ : ContMDiffAt (J.prod I) (I.prod 𝓘(ℝ, E [⋀^Fin 1]→L[ℝ] F)) 0
+      (fun q : N × M ↦ TotalSpace.mk' (E [⋀^Fin 1]→L[ℝ] F)
+        (E := fun y : M ↦ TangentSpace I y [⋀^Fin 1]→L[ℝ] Trivial M F y) q.2 (θ q.1 q.2))
+      (s, γ t))
+    (hγ : ContMDiffAt 𝓘(ℝ, ℝ) I 1 γ t) :
+    ContinuousAt (fun q : N × ℝ ↦ θ q.1 (γ q.2) fun _ ↦ Manifold.curveVelocity I γ q.2) (s, t) :=
+  hθ.continuousAt_apply_curveVelocity_family_of_family (γ := fun _ ↦ γ)
+    (hγ.comp (s, t) contMDiffAt_snd)
+
+end Readings
 
 /-- **Slices of a form on a product are jointly smooth.** For a `C^m` form `α` on `N × M`, the
 slices `ι_t^* α`, pulled back along the inclusions `ι_t : y ↦ (t, y)`, form a `C^m` section along

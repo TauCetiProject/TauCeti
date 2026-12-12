@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.FinitePresentation
 public import Mathlib.RingTheory.TensorProduct.Quotient
 public import TauCeti.Algebra.TensorProduct.BaseChange
+import TauCeti.RingTheory.Ideal.ActionCongruence
 
 /-!
 # Fixed-point ideals of monoid actions on commutative rings
@@ -114,9 +115,9 @@ variable {R Γ A : Type*} [CommSemiring R] [CommRing A] [Algebra R A]
 /-- **Universal property for algebra homomorphisms.** An `R`-algebra map out of `A` kills
 `fixedPointIdeal Γ A` iff it is fixed under precomposition with every `γ : Γ`. -/
 theorem fixedPointIdeal_le_ker_algHom_iff {B : Type*} [Semiring B] [Algebra R B] (φ : A →ₐ[R] B) :
-    fixedPointIdeal Γ A ≤ RingHom.ker φ ↔
+    fixedPointIdeal Γ A ≤ RingHom.ker (φ : A →+* B) ↔
       ∀ γ : Γ, φ.comp (MulSemiringAction.toAlgHom R A γ) = φ := by
-  rw [← RingHom.ker_coe_toRingHom, fixedPointIdeal_le_ker_iff]
+  rw [fixedPointIdeal_le_ker_iff]
   exact forall_congr' fun _ ↦ ⟨fun h ↦ AlgHom.ext h, fun h a ↦ congr($h a)⟩
 
 variable (R Γ A) in
@@ -187,8 +188,9 @@ theorem fixedPointIdeal_rightTensor [CommSemiring R] [Algebra R S] [Algebra R A]
     [SMulCommClass Γ R A] :
     fixedPointIdeal Γ (S ⊗[R] A) =
       (fixedPointIdeal Γ A).map
-        (Algebra.TensorProduct.includeRight (R := R) (A := S) (B := A)) := by
-  let J := (fixedPointIdeal Γ A).map (Algebra.TensorProduct.includeRight (R := R) (A := S) (B := A))
+        (Algebra.TensorProduct.includeRight (R := R) (A := S) (B := A) : A →+* S ⊗[R] A) := by
+  let J := (fixedPointIdeal Γ A).map
+    (Algebra.TensorProduct.includeRight (R := R) (A := S) (B := A) : A →+* S ⊗[R] A)
   refine le_antisymm (fixedPointIdeal_le_iff.mpr fun γ z ↦ ?_) (Ideal.map_le_iff_le_comap.mpr ?_)
   · induction z using TensorProduct.inductionOn with
     | tmul s a =>
@@ -225,5 +227,18 @@ theorem tensorQuotientFixedPointIdealAlgEquiv_symm_mk_tmul (s : S) (a : A) :
       s ⊗ₜ[R] Ideal.Quotient.mk (fixedPointIdeal Γ A) a := (rfl)
 
 end BaseChange
+
+section ActionCongruence
+
+/-- Bounded-denominator congruence transfer for `MulSemiringAction.fixedPointIdeal G B`. -/
+theorem pow_two_mul_smul_sub_mem_fixedPointIdeal_smul_top {G B M : Type*} [Monoid G] [CommRing B]
+    [MulSemiringAction G B] [AddCommGroup M] [Module B M] [DistribMulAction G M]
+    [SMulDistribClass G B M] (g : G) {E : B} {m : ℕ} {x s : M}
+    (hE : g • E ∣ E) (hx : E ^ m • x = s)
+    (hs : g • s - s ∈ fixedPointIdeal G B • (⊤ : Submodule B M)) :
+    E ^ (2 * m) • (g • x - x) ∈ fixedPointIdeal G B • (⊤ : Submodule B M) :=
+  TauCeti.pow_two_mul_smul_sub_mem_smul_top g hE (smul_sub_mem_fixedPointIdeal g E) hx hs
+
+end ActionCongruence
 
 end TauCeti.MulSemiringAction

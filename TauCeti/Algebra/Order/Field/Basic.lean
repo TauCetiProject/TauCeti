@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.Order.BigOperators.Group.Finset
 public import Mathlib.Algebra.Order.Field.Basic
 public import Mathlib.Order.ConditionallyCompleteLattice.Indexed
-import Mathlib.Tactic.FieldSimp
+import Mathlib.Tactic.Field
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
@@ -58,6 +58,9 @@ It also records that `|p| * (C₀ * (Lam / lam)) ≤ A` follows from
 `|p| ≤ A / (C₀ + 1) * (lam / Lam)`, the choice of exponent range in an estimate where `p` is
 multiplied by a constant `C₀` times a ratio `Lam / lam` of ellipticity bounds.
 
+It records that a quotient `p / q` with `0 < q` is bounded by `c` in absolute value once
+`|p| ≤ c q` (`TauCeti.abs_div_le_of_abs_le`).
+
 It further records the power inequality `L * r ^ (n - 1) ≤ 2 ^ (n + 1) * ((m + 1) * (r / 2) ^ n)`
 from `L / (2 r) < m + 1`, which bounds the volume of a convex set containing a ball and a point.
 
@@ -70,8 +73,15 @@ elements the sum `1 + ∑ i ∈ s, (x i)⁻¹` is positive and bounds each recip
 Finally, a nonnegative quantity bounded by `A / t ^ k` with `0 < t` forces `0 ≤ A`, and for
 nonnegative elements in a linearly ordered semifield the bounded-metric gauge `t ↦ t / (1 + t)` is
 nonnegative, strictly below `1`, monotone, subadditive, subhomogeneous under factors `≥ 1`, and
-zero only at `0`. For `0 ≤ w` the truncation `w / (1 + ε w)` lies between `0` and `w` when
-`0 ≤ ε`, and below `1 / ε` when `0 < ε`.
+zero only at `0`; it also reflects the strict order on `[0, ∞)`
+(`TauCeti.div_one_add_lt_div_one_add_iff`) and is comparable to `min 1 t`:
+`min 1 t / 2 ≤ t / (1 + t) ≤ min 1 t`. For `0 ≤ w` the truncation `w / (1 + ε w)` lies between
+`0` and `w` when `0 ≤ ε`, and below `1 / ε` when `0 < ε`.
+Finally, `C x² ≤ F x` with `0 < C` and `x, F ≥ 0` gives `x ≤ F / C`, the last step of an energy
+estimate.
+
+It also records the quadratic absorption bound `S ≤ ((M + B) / q + 1) * P` from
+`q * S ^ 2 ≤ B * P ^ 2 + M * S * P` for positive `q` and nonnegative `B`, `M`, `P`.
 
 ## Main results
 
@@ -132,14 +142,40 @@ zero only at `0`. For `0 ≤ w` the truncation `w / (1 + ε w)` lies between `0`
   admits `δ ∈ (0, 1)` such that `r - δ` is not an integer.
 * `TauCeti.ne_intCast_of_mem_Ioo_zero_one`, `TauCeti.neg_ne_intCast_of_mem_Ioo_zero_one`: neither
   an element of `(0, 1)` nor its negation is an integer.
+* `TauCeti.ne_mul_intCast_of_mem_Ioo`: for `0 < p`, an element of `(p m, p (m + 1))` is not an
+  integer multiple of `p`.
 * `TauCeti.add_mul_div_le_add`: `t + m * M / t ≤ m + M` for `0 < t` and `m ≤ t ≤ M`.
 * `TauCeti.mul_le_sq_div_of_add_mul_le`: `a * b ≤ c ^ 2 / (4 * k)` for `0 < k` and
   `0 ≤ a + k * b ≤ c`.
+* `TauCeti.le_div_of_mul_sq_le_mul`: `x ≤ F / C` from `C x² ≤ F x` for `0 < C`, `0 ≤ F` and
+  `0 ≤ x`, the last step of an energy estimate.
+* `TauCeti.le_div_of_mul_sq_le`: `N ≤ Q * D / c` from `c G² ≤ D N` and `N² ≤ Q G²` for `0 < c` and
+  `0 ≤ Q, D, N`, the arithmetic of a Lipschitz estimate.
+* `TauCeti.strictMonoOn_add_inv`: the sum of an element and its inverse increases on `Set.Ici 1`.
 -/
 
 public section
 
 namespace TauCeti
+
+/-- For `0 < p ≤ q` and `2 ≤ q²`, the ratio `q / (q² - 1)` is at most `2 / p`. -/
+theorem div_sq_sub_one_le_two_div {K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K]
+    {p q : K} (hp : 0 < p) (hpq : p ≤ q) (hq : 2 ≤ q ^ 2) : q / (q ^ 2 - 1) ≤ 2 / p := by
+  apply (div_le_div_iff₀ (by linarith) hp).mpr
+  nlinarith only [mul_le_mul_of_nonneg_right hpq (hp.le.trans hpq), hq]
+
+/-- If `q S² ≤ B P² + M S P` with `q > 0` and `B, M, P ≥ 0`, then `S ≤ ((M + B) / q + 1) P`. -/
+theorem le_mul_of_mul_sq_le {α : Type*} [Field α] [LinearOrder α] [IsStrictOrderedRing α]
+    {q B M S P : α} (hq : 0 < q) (hB : 0 ≤ B) (hM : 0 ≤ M)
+    (hP : 0 ≤ P) (h : q * S ^ 2 ≤ B * P ^ 2 + M * S * P) : S ≤ ((M + B) / q + 1) * P := by
+  by_contra hlt
+  rw [not_le] at hlt
+  have hA0 : 0 ≤ (M + B) / q := by positivity
+  have hSP : P < S := by nlinarith
+  have h1 := mul_lt_mul_of_pos_left hlt (mul_pos hq (hP.trans_lt hSP))
+  have h3 : q * S * (((M + B) / q + 1) * P) = (M + B + q) * P * S := by field_simp
+  nlinarith [mul_le_mul_of_nonneg_left hSP.le (mul_nonneg hB hP),
+    mul_nonneg (mul_nonneg hq.le hP) (hP.trans hSP.le)]
 
 /-- Normalizing by a nonzero square converts a scale inequality into a bound on time. -/
 theorem two_mul_sq_inv_mul_lt_one_iff {K : Type*} [Field K] [LinearOrder K]
@@ -305,6 +341,21 @@ theorem min_one_mul_max_one_inv {α : Type*} [Semifield α] [LinearOrder α]
   rcases le_total y 1 with h | h
   · rw [min_eq_right h, max_eq_right ((one_le_inv₀ hy).2 h), mul_inv_cancel₀ hy.ne']
   · rw [min_eq_left h, max_eq_left (inv_le_one_of_one_le₀ h), one_mul]
+
+/-- The sum of an element and its inverse is strictly increasing on `Set.Ici 1`. -/
+theorem strictMonoOn_add_inv {α : Type*} [Field α] [LinearOrder α] [IsStrictOrderedRing α] :
+    StrictMonoOn (fun x : α => x + x⁻¹) (Set.Ici 1) := by
+  intro a ha b hb hab
+  have ha₀ : 0 < a := zero_lt_one.trans_le ha
+  have hb₀ : 0 < b := zero_lt_one.trans_le hb
+  have hp : 1 < a * b := by
+    calc
+      1 < b := lt_of_le_of_lt ha hab
+      _ ≤ a * b := le_mul_of_one_le_left hb₀.le ha
+  have hdiff : b + b⁻¹ - (a + a⁻¹) = (b - a) * (a * b - 1) / (a * b) := by
+    field
+  exact sub_pos.mp (hdiff ▸ div_pos (mul_pos (sub_pos.mpr hab) (sub_pos.mpr hp))
+    (mul_pos ha₀ hb₀))
 
 /-- If `0 ≤ b` and `a ≤ (1 + b)⁻¹`, then `a * b ≤ 1`. -/
 theorem mul_le_one_of_le_inv_one_add {α : Type*} [Semifield α] [LinearOrder α]
@@ -549,6 +600,30 @@ theorem div_one_add_eq_zero_iff {α : Type*} [Semifield α] [LinearOrder α] [Is
     {t : α} (ht : 0 ≤ t) : t / (1 + t) = 0 ↔ t = 0 :=
   div_eq_zero_iff.trans (or_iff_left (add_pos_of_pos_of_nonneg zero_lt_one ht).ne')
 
+/-- On `[0, ∞)`, the bounded-metric gauge `t ↦ t / (1 + t)` is strictly monotone and reflects
+the strict order. -/
+theorem div_one_add_lt_div_one_add_iff {α : Type*} [Semifield α] [LinearOrder α]
+    [IsStrictOrderedRing α] {a b : α} (ha : 0 ≤ a) (hb : 0 ≤ b) :
+    a / (1 + a) < b / (1 + b) ↔ a < b := by
+  rw [div_lt_div_iff₀ (add_pos_of_pos_of_nonneg zero_lt_one ha)
+    (add_pos_of_pos_of_nonneg zero_lt_one hb)]
+  rw [mul_add, mul_one, mul_add, mul_one, mul_comm b a, add_lt_add_iff_right]
+
+/-- For `0 ≤ t`, the bounded-metric gauge `t / (1 + t)` is at most `min 1 t`. -/
+theorem div_one_add_le_min_one {α : Type*} [Semifield α] [LinearOrder α] [IsStrictOrderedRing α]
+    {t : α} (ht : 0 ≤ t) : t / (1 + t) ≤ min 1 t :=
+  le_min (div_one_add_le_one ht) (div_le_self ht (le_add_of_nonneg_right ht))
+
+/-- For `0 ≤ t`, `min 1 t / 2` is at most the bounded-metric gauge `t / (1 + t)`. -/
+theorem min_one_div_two_le_div_one_add {α : Type*} [Semifield α] [LinearOrder α]
+    [IsStrictOrderedRing α] {t : α} (ht : 0 ≤ t) : min 1 t / 2 ≤ t / (1 + t) := by
+  rw [div_le_div_iff₀ two_pos (add_pos_of_pos_of_nonneg zero_lt_one ht)]
+  rcases le_total t 1 with h | h
+  · rw [min_eq_right h, ← one_add_one_eq_two]
+    exact mul_le_mul_of_nonneg_left (add_le_add le_rfl h) ht
+  · rw [min_eq_left h, one_mul, mul_two]
+    exact add_le_add h le_rfl
+
 /-- An element of `(0, 1)` is never an integer. -/
 theorem ne_intCast_of_mem_Ioo_zero_one {R : Type*} [AddCommGroupWithOne R] [PartialOrder R]
     [AddLeftMono R] [ZeroLEOneClass R] [NeZero (1 : R)] {δ : R} (hδ : δ ∈ Set.Ioo (0 : R) 1)
@@ -562,6 +637,17 @@ theorem neg_ne_intCast_of_mem_Ioo_zero_one {R : Type*} [AddCommGroupWithOne R] [
     [AddLeftMono R] [ZeroLEOneClass R] [NeZero (1 : R)] {δ : R} (hδ : δ ∈ Set.Ioo (0 : R) 1)
     (m : ℤ) : -δ ≠ m := fun hm ↦
   ne_intCast_of_mem_Ioo_zero_one hδ (-m) (by rw [Int.cast_neg, ← hm, neg_neg])
+
+/-- For `0 < p`, an element strictly between the consecutive multiples `p m` and `p (m + 1)` of `p`
+is not an integer multiple of `p`. -/
+theorem ne_mul_intCast_of_mem_Ioo {R : Type*} [Ring R] [LinearOrder R] [IsStrictOrderedRing R]
+    {p c : R} (hp : 0 < p) {m : ℤ} (hc : c ∈ Set.Ioo (p * m) (p * (m + 1))) (k : ℤ) :
+    c ≠ p * k := by
+  rintro rfl
+  have h₁ : (m : R) < k := lt_of_mul_lt_mul_left hc.1 hp.le
+  have h₂ : (k : R) < m + 1 := lt_of_mul_lt_mul_left hc.2 hp.le
+  norm_cast at h₁ h₂
+  omega
 
 /-- For any element `r` of a linearly ordered field, there exists `δ ∈ (0, 1)` such that
 `r - δ` is not an integer. -/
@@ -592,6 +678,24 @@ theorem mul_le_sq_div_of_add_mul_le {K : Type*} [Field K] [LinearOrder K]
   rw [le_div_iff₀ (by positivity)]
   nlinarith [sq_nonneg (a - k * b), mul_self_le_mul_self h₀ h]
 
+/-- The last step of an energy estimate: from `C x² ≤ F x` with `0 < C` and `0 ≤ x`, `0 ≤ F`, the
+bound `x ≤ F / C`. -/
+theorem le_div_of_mul_sq_le_mul {K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K]
+    {x C F : K} (hC : 0 < C) (hF : 0 ≤ F) (hx : 0 ≤ x) (h : C * x ^ 2 ≤ F * x) : x ≤ F / C := by
+  rcases hx.eq_or_lt with rfl | hpos
+  · positivity
+  · rw [le_div_iff₀ hC]
+    nlinarith
+
+/-- The arithmetic of a Lipschitz estimate: if `c > 0`, `Q, D, N ≥ 0`, `c G² ≤ D N` and
+`N² ≤ Q G²`, then `N ≤ Q D / c`. -/
+theorem le_div_of_mul_sq_le {K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K]
+    {c G D N Q : K} (hc : 0 < c) (hQ : 0 ≤ Q) (hD : 0 ≤ D) (hN : 0 ≤ N)
+    (hmono : c * G ^ 2 ≤ D * N) (hnorm : N ^ 2 ≤ Q * G ^ 2) : N ≤ Q * D / c :=
+  -- `c N² ≤ c Q G² ≤ Q D N`.
+  le_div_of_mul_sq_le_mul hc (mul_nonneg hQ hD) hN <| by
+    nlinarith [mul_le_mul_of_nonneg_left hnorm hc.le, mul_le_mul_of_nonneg_left hmono hQ]
+
 /-- The truncation `w / (1 + ε w)` of `w ≥ 0`, `ε ≥ 0`, is nonnegative. -/
 theorem div_one_add_mul_nonneg {α : Type*} [Semifield α] [LinearOrder α] [IsStrictOrderedRing α]
     {w ε : α} (hw : 0 ≤ w) (hε : 0 ≤ ε) : 0 ≤ w / (1 + ε * w) :=
@@ -608,6 +712,13 @@ theorem div_one_add_mul_le_one_div {α : Type*} [Semifield α] [LinearOrder α]
   rw [div_le_div_iff₀ (add_pos_of_pos_of_nonneg zero_lt_one (mul_nonneg hε.le hw)) hε, one_mul,
     mul_comm]
   exact le_add_of_nonneg_left zero_le_one
+
+/-- A quotient with positive denominator `q` is bounded by `c` in absolute value as soon as its
+numerator is bounded by `c * q`. -/
+theorem abs_div_le_of_abs_le {α : Type*} [Field α] [LinearOrder α] [IsStrictOrderedRing α]
+    {p q c : α} (hq : 0 < q) (h : |p| ≤ c * q) : |p / q| ≤ c := by
+  rw [abs_div, abs_of_pos hq, div_le_iff₀ hq]
+  exact h
 
 end TauCeti
 

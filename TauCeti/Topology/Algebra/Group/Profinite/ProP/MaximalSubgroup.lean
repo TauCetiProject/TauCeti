@@ -9,6 +9,7 @@ public import Mathlib.GroupTheory.Frattini
 public import TauCeti.Topology.Algebra.Group.Profinite.Frattini
 public import TauCeti.Topology.Algebra.Group.Profinite.ProP.Basic
 public import TauCeti.Topology.Algebra.Group.Profinite.ProP.Frattini.Basic
+import Mathlib.GroupTheory.IndexNormal
 import Mathlib.GroupTheory.Nilpotent
 import Mathlib.Topology.Algebra.ClopenNhdofOne
 import TauCeti.GroupTheory.Index.Basic

@@ -75,8 +75,9 @@ theorem ringHom_ext_of_map_le_jacobson {T : Type*} [CommRing T] {g₁ g₂ : alg
     (h : g₁.comp (algebraMap R (algebra I)) = g₂.comp (algebraMap R (algebra I)))
     (hI : I.map (g₁.comp (algebraMap R (algebra I))) ≤ Ring.jacobson T) : g₁ = g₂ := by
   let : Algebra R T := (g₁.comp (algebraMap R (algebra I))).toAlgebra
-  have hfg := algHom_ext_of_map_le_jacobson (I := I) hI (f := ⟨g₁, fun _ ↦ rfl⟩)
-    (g := ⟨g₂, fun r ↦ (DFunLike.congr_fun h r).symm⟩)
+  have hfg := algHom_ext_of_map_le_jacobson (I := I) hI
+    (f := { toRingHom := g₁, commutes' := fun _ ↦ rfl })
+    (g := { toRingHom := g₂, commutes' := fun r ↦ (DFunLike.congr_fun h r).symm })
   exact RingHom.ext fun x ↦ DFunLike.congr_fun hfg x
 
 section Lift

@@ -26,7 +26,7 @@ determinant and the denominator are `p`, so the automorphy factor is `p ^ (k - 1
 that is `p⁻¹`: **the weight cancels out**, which is why the answer below carries no power of `p`.
 The local parameter then splits, `𝕢 1 ((τ + b) / p) = 𝕢 p τ * 𝕢 p b`. Finally the offsets
 contribute the `p`-th roots of unity `𝕢 p b`, whose `m`-th powers sum to `p` exactly when
-`p ∣ m` (`TauCeti.Periodic.sum_qParam_natCast_pow`); the `p` cancels the `p⁻¹`, and only the
+`p ∣ m` (`TauCeti.Periodic.sum_qParam_natCast_zpow`); the `p` cancels the `p⁻¹`, and only the
 indices in `p ℕ` survive.
 
 ## Two conventions worth stating
@@ -196,9 +196,10 @@ theorem hasSum_qExpansion_sum_slash_of_coe_eq_upperTri {N : ℕ} (hp : 0 < p) (h
         (𝕢 (p * N : ℝ) (τ : ℂ) ^ m * 𝕢 (p : ℝ) (c : ℂ) ^ m)) =
           ((p : ℂ)⁻¹ * ((qExpansion N f).coeff m * 𝕢 (p * N : ℝ) (τ : ℂ) ^ m)) *
             𝕢 (p : ℝ) (c : ℂ) ^ m := fun c ↦ by ring
+    have horth := TauCeti.Periodic.sum_qParam_natCast_zpow (p := p) (m : ℤ)
+    simp only [zpow_natCast, Int.natCast_dvd_natCast] at horth
     rw [Finset.sum_congr rfl fun c _ ↦ hfac c, ← Finset.mul_sum,
-      Fin.sum_univ_eq_sum_range (fun c ↦ 𝕢 (p : ℝ) (c : ℂ) ^ m),
-      TauCeti.Periodic.sum_qParam_natCast_pow m]
+      Fin.sum_univ_eq_sum_range (fun c ↦ 𝕢 (p : ℝ) (c : ℂ) ^ m), horth]
     split_ifs
     · field_simp
     · ring
@@ -258,7 +259,7 @@ theorem qExpansion_coeff_heckeSlashUpperTri (hp : 0 < p) {f : ℍ → ℂ}
     (qExpansion 1 (heckeSlashUpperTri k p f)).coeff m = (qExpansion 1 f).coeff (p * m) := by
   have hfper' : Periodic (f ∘ ofComplex) 1 := by
     simpa only [Periodic, comp_apply] using hfper
-  exact (TauCeti.UpperHalfPlane.qExpansion_coeff_unique one_pos
+  exact (UpperHalfPlane.qExpansion_coeff_unique one_pos
     (analyticAt_cuspFunction_heckeSlashUpperTri k p hfper' hfhol hfbdd)
     (hasSum_qExpansion_heckeSlashUpperTri k p hp hfper' hfhol hfbdd) m).symm
 

@@ -9,6 +9,7 @@ public import Mathlib.Analysis.AbsoluteValue.Equivalence
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 
 import Mathlib.Algebra.Order.BigOperators.Ring.Finset
+import Mathlib.Analysis.MeanInequalitiesPow
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
 
 /-!
@@ -37,6 +38,8 @@ makes it restrict to the real or a `p`-adic absolute value on `ℚ`
 * `AbsoluteValue.isEquiv_rpow`: `v` is equivalent to `AbsoluteValue.rpow`.
 * `AbsoluteValue.rpow_add_le_of_forall_natCast`: the triangle inequality for `x ↦ v x ^ t` when
   `v n ^ t ≤ n` on `ℕ`.
+* `AbsoluteValue.rpow_add_le_of_le_one`: the triangle inequality for `x ↦ v x ^ t` when
+  `0 ≤ t ≤ 1`.
 
 The argument is the one of `normalization_triangle` in Jz Pan's lean-iwasawa
 (`acmepjz/lean-iwasawa` at `7666c16`, branch `autoformalize.v1`, file
@@ -74,6 +77,13 @@ theorem rpow_apply (x : R) : v.rpow ht hadd x = v x ^ t :=
 /-- A real absolute value `v` is equivalent to its power `x ↦ v x ^ t`. -/
 theorem isEquiv_rpow : v.IsEquiv (v.rpow ht hadd) := fun x y ↦ by
   simp [Real.rpow_le_rpow_iff (v.nonneg x) (v.nonneg y) ht]
+
+/-- **The triangle inequality for a power at most one.** For `0 ≤ s ≤ 1`,
+`v (x + y) ^ s ≤ v x ^ s + v y ^ s`, so `x ↦ v x ^ s` is an absolute value for `0 < s ≤ 1`. -/
+theorem rpow_add_le_of_le_one {s : ℝ} (hs₀ : 0 ≤ s) (hs₁ : s ≤ 1) (x y : R) :
+    v (x + y) ^ s ≤ v x ^ s + v y ^ s :=
+  (Real.rpow_le_rpow (v.nonneg _) (v.add_le x y) hs₀).trans <|
+    Real.rpow_add_le_add_rpow (v.nonneg x) (v.nonneg y) hs₀ hs₁
 
 end Semiring
 

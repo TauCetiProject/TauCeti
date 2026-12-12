@@ -5,6 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Homology.DerivedCategory.HomologySequence
+public import Mathlib.Algebra.Homology.DerivedCategory.Plus
+public import TauCeti.CategoryTheory.Sites.Homology
 public import TauCeti.Topology.Sheaves.Flasque.Resolution
 public import TauCeti.Topology.Sheaves.Godement.Total
 
@@ -18,24 +21,81 @@ maps of complexes whose terms vanish below a common chosen bound `b`. Boundednes
 cohomology alone does not suffice: without this condition the total resolves the stupid
 truncation at `b`. The unit is invertible by
 `CategoryTheory.Sheaf.isIso_rightDerivedFunctorPlusUnit_app_Γ_of_isFlasque`.
+
+The cohomology of the global sections `Γ(M)` of a bounded-below complex of module sheaves is read
+off in the bounded-below derived category of modules
+(`CochainComplex.Plus.sectionsHomologyIsoDerivedHomology`), naturally in `M`. Through it the
+cohomology of the global sections of the Godement total computes the cohomology of `RΓ⁺`.
 -/
 
 public section
 
 noncomputable section
 
-open CategoryTheory TopologicalSpace
+open CategoryTheory Limits Opposite TopologicalSpace
 
 universe u
 
 namespace TauCeti.Topology
 
 variable {X : TopCat.{u}} {R : Type u} [CommRing R]
-  [HasDerivedCategory (X.Sheaf (ModuleCat.{u} R))]
 
 local notation "Sh" => X.Sheaf (ModuleCat R)
 local notation "Γ" => CategoryTheory.Sheaf.Γ (Opens.grothendieckTopology X) (ModuleCat R)
 local notation "G" => godementTotalAtPlus (ModuleCat R) X
+
+section SectionsHomology
+
+variable [HasDerivedCategory (ModuleCat.{u} R)]
+
+variable (X R) in
+/-- The cohomology of the global sections of bounded-below complexes of sheaves of modules, read
+off from the derived category: the cohomology of the section complex over `⊤` is the cohomology
+of the image of the complex of global sections in the bounded-below derived category. -/
+def sectionsHomologyNatIsoDerivedHomology (n : ℤ) :
+    CochainComplex.Plus.ι _ ⋙
+        ((sheafSections (Opens.grothendieckTopology X) (ModuleCat.{u} R)).obj
+          (op ⊤)).mapHomologicalComplex _ ⋙
+        HomologicalComplex.homologyFunctor _ _ n ≅
+      (Γ).mapCochainComplexPlus ⋙ DerivedCategory.Plus.Q ⋙
+        DerivedCategory.Plus.homologyFunctor _ n :=
+  Functor.isoWhiskerLeft _ (Functor.isoWhiskerRight
+      (NatIso.mapHomologicalComplex (Sheaf.ΓNatIsoSheafSections _ _ isTerminalTop) _).symm _) ≪≫
+    (Functor.associator _ _ _).symm ≪≫
+    Functor.isoWhiskerRight (Γ).mapCochainComplexPlusCompι.symm _ ≪≫
+    Functor.associator _ _ _ ≪≫
+    -- the homology functor on `D⁺` is induced by complex homology
+    Functor.isoWhiskerLeft _
+      (Functor.isoWhiskerRight (DerivedCategory.Plus.QCompιIso _)
+          (DerivedCategory.homologyFunctor _ n) ≪≫
+        Functor.isoWhiskerLeft (CochainComplex.Plus.ι _)
+          (DerivedCategory.homologyFunctorFactors _ n)).symm
+
+/-- The cohomology of the global sections of a bounded-below complex `M` of sheaves of modules is
+the cohomology of the image in the bounded-below derived category of the complex `Γ(M)` of global
+sections. -/
+def _root_.CochainComplex.Plus.sectionsHomologyIsoDerivedHomology
+    (M : CochainComplex.Plus (X.Sheaf (ModuleCat.{u} R))) (n : ℤ) :
+    (M.obj.sheafPresheaf.obj (op ⊤)).homology n ≅
+      (DerivedCategory.Plus.homologyFunctor _ n).obj
+        (((Γ).mapCochainComplexPlus ⋙ DerivedCategory.Plus.Q).obj M) :=
+  (sectionsHomologyNatIsoDerivedHomology X R n).app M
+
+/-- The identification of the cohomology of global sections with derived cohomology is natural in
+the bounded-below complex of sheaves. -/
+@[reassoc]
+lemma _root_.CochainComplex.Plus.sectionsHomologyIsoDerivedHomology_hom_naturality
+    {M N : CochainComplex.Plus (X.Sheaf (ModuleCat.{u} R))} (g : M ⟶ N) (n : ℤ) :
+    HomologicalComplex.homologyMap
+        ((((Opens.grothendieckTopology X).complexToPresheaf _ _).map g.hom).app (op ⊤)) n ≫
+      (N.sectionsHomologyIsoDerivedHomology n).hom =
+    (M.sectionsHomologyIsoDerivedHomology n).hom ≫ (DerivedCategory.Plus.homologyFunctor _ n).map
+      (((Γ).mapCochainComplexPlus ⋙ DerivedCategory.Plus.Q).map g) :=
+  (sectionsHomologyNatIsoDerivedHomology X R n).hom.naturality g
+
+end SectionsHomology
+
+variable [HasDerivedCategory (X.Sheaf (ModuleCat.{u} R))]
 
 variable (b : ℤ) (K : CochainComplex.Plus (X.Sheaf (ModuleCat.{u} R)))
 

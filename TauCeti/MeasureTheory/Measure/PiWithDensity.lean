@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Integral.Pi
-import Mathlib.MeasureTheory.Measure.Decomposition.RadonNikodym
+public import Mathlib.MeasureTheory.Measure.Decomposition.RadonNikodym
 
 /-!
 # A finite product of weighted measures is the product measure with the product weight
@@ -33,6 +33,8 @@ indicator-truncated densities.
 
 * `TauCeti.pi_withDensity₀`: the identification, for almost everywhere measurable densities.
 * `TauCeti.pi_withDensity`: the same for measurable densities.
+* `MeasureTheory.Measure.pi_eq_withDensity_prod_rnDeriv`: a finite product of σ-finite measures
+  `μ i ≪ ν i` has the product of the densities `d(μ i)/d(ν i)` as its density.
 * `MeasureTheory.Measure.AbsolutelyContinuous.pi`: finite products preserve absolute continuity.
 -/
 
@@ -88,17 +90,26 @@ end TauCeti
 
 namespace MeasureTheory.Measure
 
-/-- Finite products preserve absolute continuity between σ-finite measures. -/
-theorem AbsolutelyContinuous.pi {ι : Type*} [Fintype ι] {α : ι → Type*}
+/-- A finite product of σ-finite measures `μ i ≪ ν i`, with `ν i` σ-finite, is the product of the
+`ν i` weighted by the product of the densities `d(μ i)/d(ν i)`. -/
+theorem pi_eq_withDensity_prod_rnDeriv {ι : Type*} [Fintype ι] {α : ι → Type*}
     [∀ i, MeasurableSpace (α i)] {μ ν : ∀ i, Measure (α i)}
     [∀ i, SigmaFinite (μ i)] [∀ i, SigmaFinite (ν i)] (h : ∀ i, μ i ≪ ν i) :
-    Measure.pi μ ≪ Measure.pi ν := by
+    Measure.pi μ = (Measure.pi ν).withDensity fun x => ∏ i, (μ i).rnDeriv (ν i) (x i) := by
   have hμ (i : ι) : (ν i).withDensity ((μ i).rnDeriv (ν i)) = μ i :=
     withDensity_rnDeriv_eq _ _ (h i)
   let (i : ι) : SigmaFinite ((ν i).withDensity ((μ i).rnDeriv (ν i))) := by
     rw [hμ]
     infer_instance
-  rw [← funext hμ, TauCeti.pi_withDensity _ fun i => measurable_rnDeriv _ _]
+  rw [← TauCeti.pi_withDensity _ fun i => measurable_rnDeriv _ _]
+  exact congrArg Measure.pi (funext fun i => (hμ i).symm)
+
+/-- Finite products preserve absolute continuity between σ-finite measures. -/
+theorem AbsolutelyContinuous.pi {ι : Type*} [Fintype ι] {α : ι → Type*}
+    [∀ i, MeasurableSpace (α i)] {μ ν : ∀ i, Measure (α i)}
+    [∀ i, SigmaFinite (μ i)] [∀ i, SigmaFinite (ν i)] (h : ∀ i, μ i ≪ ν i) :
+    Measure.pi μ ≪ Measure.pi ν := by
+  rw [pi_eq_withDensity_prod_rnDeriv h]
   exact withDensity_absolutelyContinuous _ _
 
 end MeasureTheory.Measure

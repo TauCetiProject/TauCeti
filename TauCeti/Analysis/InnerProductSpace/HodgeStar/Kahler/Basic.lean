@@ -62,7 +62,8 @@ In the namespace `TauCeti.AlmostComplexStructure`:
 * `coe_kahlerForm`: `ω = (1/2) ∑ᵢ bᵢ ∧ J bᵢ` in the exterior algebra, for every orthonormal
   basis `b`.
 * `inner_apply_left`: an orthogonal `J` is skew-adjoint.
-* `inner_kahlerForm_ιMulti`: `⟪ω, u ∧ w⟫ = ⟪J u, w⟫`.
+* `inner_kahlerForm_ιMulti`: `⟪ω, u ∧ w⟫ = ⟪J u, w⟫`, so `⟪ω, v ∧ J v⟫ = ‖v‖²`
+  (`inner_kahlerForm_ιMulti_self`).
 * `twoVectorContraction_kahlerForm`: the contraction by `ω` is `J`, `v ⌟ ω = J v`.
 * `inner_kahlerForm_self`: `⟪ω, ω⟫ = dim V / 2`, so `‖ω‖² = 2` in dimension four
   (`norm_kahlerForm_sq_eq_two`) and `ω ≠ 0` on a nonzero space (`kahlerForm_ne_zero`).
@@ -225,6 +226,12 @@ theorem inner_kahlerForm_ιMulti (u w : V) :
     ⟪J.kahlerForm, ιMulti ℝ 2 ![u, w]⟫ = ⟪J u, w⟫ := by
   rw [kahlerForm, real_inner_smul_left, inner_sum_ιMulti_apply hJ]
   ring
+
+/-- **The Kähler two-vector tames an orthogonal almost complex structure** with constant `1`:
+`⟪ω, v ∧ J v⟫ = ‖v‖²`. -/
+theorem inner_kahlerForm_ιMulti_self (v : V) :
+    ⟪J.kahlerForm, ιMulti ℝ 2 ![v, J v]⟫ = ‖v‖ ^ 2 := by
+  rw [inner_kahlerForm_ιMulti hJ, hJ, real_inner_self_eq_norm_sq]
 
 /-- **The contraction by the Kähler two-vector is `J`**: `v ⌟ ω = J v`. -/
 @[simp]
@@ -529,7 +536,8 @@ private theorem lieMap_lieMap_add_hodgeStar
         (4 : ℝ) • (LinearMap.id + (o.hodgeStar hkl).toLinearMap) := by
     refine linearMap_ext_inner_ιMulti_two fun a b u w ↦ ?_
     simp only [LinearMap.comp_apply, LinearMap.sub_apply, LinearMap.smul_apply,
-      LinearMap.add_apply, LinearMap.id_apply, LinearEquiv.coe_coe, LinearMap.smulRight_apply,
+      LinearMap.add_apply, LinearMap.id_apply, LinearEquiv.coe_toLinearMap,
+          LinearMap.smulRight_apply,
       innerₗ_apply_apply, hD, D, exteriorPower.lieMap_two_apply_ιMulti, map_add,
       J.apply_apply, inner_add_left, inner_add_right, inner_sub_left, real_inner_smul_left,
       inner_kahlerForm_ιMulti hJ, o.inner_hodgeStar_ιMulti_two hkl, inner_ιMulti_two,
@@ -540,7 +548,7 @@ private theorem lieMap_lieMap_add_hodgeStar
       Finsupp.neg_apply, PiLp.neg_apply, repr_apply h₀ h₂]
     ring
   simpa only [LinearMap.comp_apply, LinearMap.sub_apply, LinearMap.smul_apply,
-    LinearMap.add_apply, LinearMap.id_apply, LinearEquiv.coe_coe, LinearMap.smulRight_apply,
+    LinearMap.add_apply, LinearMap.id_apply, LinearEquiv.coe_toLinearMap, LinearMap.smulRight_apply,
     innerₗ_apply_apply, smul_smul] using LinearMap.congr_fun key x
 
 include he h₀ h₂ in
@@ -567,7 +575,7 @@ theorem lieMap_of_hodgeStar_eq_neg {η : ⋀[ℝ]^2 V} (hη : o.hodgeStar hkl η
   have key : D ∘ₗ (LinearMap.id - (o.hodgeStar hkl).toLinearMap) = 0 := by
     refine linearMap_ext_inner_ιMulti_two fun a b u w ↦ ?_
     simp only [LinearMap.comp_apply, LinearMap.sub_apply, LinearMap.id_apply,
-      LinearEquiv.coe_coe, LinearMap.zero_apply, inner_zero_left,
+      LinearEquiv.coe_toLinearMap, LinearMap.zero_apply, inner_zero_left,
       inner_lieMap_left (inner_apply_left hJ), D, exteriorPower.lieMap_two_apply_ιMulti,
       inner_add_right, inner_sub_left, o.inner_hodgeStar_ιMulti_two hkl, inner_ιMulti_two,
       o.volumeForm_robust e he, Basis.det_apply, Matrix.det_fin_four]
@@ -577,7 +585,8 @@ theorem lieMap_of_hodgeStar_eq_neg {η : ⋀[ℝ]^2 V} (hη : o.hodgeStar hkl η
       repr_apply h₀ h₂]
     ring
   have h := LinearMap.congr_fun key η
-  rw [LinearMap.comp_apply, LinearMap.sub_apply, LinearMap.id_apply, LinearEquiv.coe_coe, hη,
+  rw [LinearMap.comp_apply, LinearMap.sub_apply, LinearMap.id_apply, LinearEquiv.coe_toLinearMap,
+      hη,
     sub_neg_eq_add, map_add, LinearMap.zero_apply] at h
   rwa [← two_smul ℝ (D η), smul_eq_zero, or_iff_right two_ne_zero] at h
 

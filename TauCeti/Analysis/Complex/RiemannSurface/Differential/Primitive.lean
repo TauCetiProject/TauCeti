@@ -35,6 +35,8 @@ structure behind integrating a holomorphic `1`-form on a surface of genus one.
 * `TauCeti.RiemannSurface.sub_eventuallyEq_const_of_mvfderiv_eventuallyEq`: primitives are unique
   up to a locally constant function.
 * `TauCeti.RiemannSurface.OneForm.HolomorphicAt.exists_mem_maximalAtlas_mvfderiv_eq`: flat charts.
+* `TauCeti.RiemannSurface.OneForm.exists_pos_forall_exists_mem_maximalAtlas_ball_subset_target`:
+  flat charts of uniform size on a compact surface.
 * `TauCeti.RiemannSurface.OneForm.sub_eventuallyEq_const_of_mvfderiv_eq`: flat charts of one
   `1`-form differ locally by translations.
 
@@ -156,15 +158,48 @@ theorem HolomorphicAt.exists_mem_maximalAtlas_mvfderiv_eq (hω : ω.HolomorphicA
     have h' : ((localMultiplicity f x : ℤ) - 1) = 0 := by exact_mod_cast h.symm
     omega
   obtain ⟨U, hU, hUo, hxU⟩ := eventually_nhds_iff.1 (hf.and hdf)
-  obtain ⟨e, he, hxe, he0, hsub, hpow⟩ := exists_chart_eq_pow_localMultiplicity hf hnc
-    (chart_mem_maximalAtlas (f x)) (mem_chart_source ℂ (f x)) (inter_mem hW (hUo.mem_nhds hxU))
-  simp only [chartAt_self_eq, OpenPartialHomeomorph.refl_apply, id_eq, hm, pow_one] at hpow
+  obtain ⟨e, he, hxe, he0, hsub, hpow⟩ :=
+    exists_chart_sub_eq_pow_localMultiplicity hf hnc (inter_mem hW (hUo.mem_nhds hxU))
+  simp only [hm, pow_one] at hpow
   refine ⟨e, he, hxe, he0, fun y hy ↦ (hsub hy).1, fun y hy ↦ ?_⟩
   -- On its open domain, `e` is `f` minus a constant.
   have heq : (fun z ↦ f z + -f x) =ᶠ[𝓝 y] e := by
     filter_upwards [e.open_source.mem_nhds hy] with z hz
-    rw [← sub_eq_add_neg, (hpow z hz).2]
+    rw [← sub_eq_add_neg, hpow z hz]
   rw [← Filter.EventuallyEq.mvfderiv_eq heq, TauCeti.mvfderiv_add_const, (hU y (hsub hy).2).2]
+
+/-- **Flat charts of uniform size.** On a compact Riemann surface, a nowhere vanishing holomorphic
+`1`-form `ω` has flat charts of a uniform size: there is `r > 0` such that every point `x` lies in
+the domain of a chart `e` of the maximal atlas with `de = ω` on its domain, whose image contains
+the disc of radius `r` about `e x`. -/
+theorem exists_pos_forall_exists_mem_maximalAtlas_ball_subset_target [CompactSpace X]
+    (hω : ∀ x, ω.HolomorphicAt x) (hω₀ : ∀ x, ω x ≠ 0) :
+    ∃ r > 0, ∀ x, ∃ e : OpenPartialHomeomorph X ℂ, e ∈ maximalAtlas 𝓘(ℂ) 1 X ∧ x ∈ e.source ∧
+      Metric.ball (e x) r ⊆ e.target ∧ ∀ y ∈ e.source, mvfderiv 𝓘(ℂ) e y = ω y := by
+  -- a flat chart centred at each point, whose image contains a disc of radius `2 δ`
+  have h (x : X) : ∃ e : OpenPartialHomeomorph X ℂ, ∃ δ > 0, e ∈ maximalAtlas 𝓘(ℂ) 1 X ∧
+      x ∈ e.source ∧ e x = 0 ∧ Metric.ball 0 (2 * δ) ⊆ e.target ∧
+      ∀ y ∈ e.source, mvfderiv 𝓘(ℂ) e y = ω y := by
+    obtain ⟨e, he, hxe, he0, -, hde⟩ :=
+      (hω x).exists_mem_maximalAtlas_mvfderiv_eq (hω₀ x) univ_mem
+    obtain ⟨ε, hε, hball⟩ := Metric.isOpen_iff.1 e.open_target 0 (he0 ▸ e.map_source hxe)
+    exact ⟨e, ε / 2, half_pos hε, he, hxe, he0, by rwa [mul_div_cancel₀ _ two_ne_zero], hde⟩
+  choose e δ hδ he hxe he0 hball hde using h
+  -- finitely many of the sets where the centred chart is within `δ` of `0` cover `X`
+  obtain ⟨t, ht⟩ := isCompact_univ.elim_finite_subcover
+    (fun x ↦ (e x).source ∩ e x ⁻¹' Metric.ball 0 (δ x))
+    (fun x ↦ (e x).isOpen_inter_preimage Metric.isOpen_ball)
+    (fun x _ ↦ mem_iUnion.2 ⟨x, hxe x, by simp [he0 x, hδ x]⟩)
+  obtain ⟨r, hrt, hr⟩ := ((t.eventually_all.2 fun i _ ↦ eventually_nhdsWithin_of_eventually_nhds
+    (eventually_le_nhds (hδ i))).and self_mem_nhdsWithin).exists (f := 𝓝[>] (0 : ℝ))
+  refine ⟨r, hr, fun x ↦ ?_⟩
+  obtain ⟨i, hit, hxi, hxδ⟩ := mem_iUnion₂.1 (ht (mem_univ x))
+  refine ⟨e i, he i, hxi, fun z hz ↦ hball i ?_, hde i⟩
+  -- `‖z‖ ≤ dist z (e i x) + ‖e i x‖ < r + δ ≤ 2 δ`
+  rw [mem_preimage, mem_ball_zero_iff] at hxδ
+  rw [mem_ball_zero_iff]
+  rw [Metric.mem_ball, dist_eq_norm] at hz
+  linarith [norm_le_norm_sub_add z (e i x), hrt i hit]
 
 /-- **Flat charts differ by translations.** Two charts with `ω = de` and `ω = de'` on their
 domains differ by a constant near each common point of their domains. -/

@@ -8,6 +8,7 @@ module
 public import Mathlib.FieldTheory.Finite.GaloisField
 import Mathlib.FieldTheory.Finite.Extension
 import TauCeti.Algebra.GroupWithZero.Units.Finite
+import TauCeti.Algebra.Polynomial.AlgebraMap
 
 /-!
 # The fixed points of the `q`-power map over a finite field
@@ -29,14 +30,34 @@ conjugacy classes of `GL₂(𝔽_q)` are read off from.
 
 * `TauCeti.FiniteField.pow_card_eq_self_iff_mem_range_algebraMap`: the criterion above, with
   `TauCeti.FiniteField.pow_natCard_eq_self_iff_mem_range_algebraMap` its `Nat.card` spelling.
+* `TauCeti.FiniteField.pow_mem_range_algebraMap_of_orderOf_dvd`: `a ^ m` comes from the base field
+  when the order of `a` divides `m * (q - 1)`.
+* `TauCeti.FiniteField.splits_of_forall_aeval_eq_zero_pow_natCard_eq` and
+  `TauCeti.FiniteField.splits_iff_forall_aeval_eq_zero_pow_natCard_eq`: a nonzero polynomial over
+  `K` splitting over a domain `L` splits over `K` if and only if every root in `L` is fixed by the
+  `q`-power map (with the backward direction holding for all polynomials over `K`).
 * `TauCeti.algebraMap_bijective_of_pow_card_eq_self`: its immediate global consequence, that a
   domain over `K` *all* of whose elements are fixed by the `q`-power map is `K` itself.
-* `Ideal.exists_natCast_sub_mem_of_pow_sub_self_mem`: its case `K = 𝔽_p` read modulo a prime
-  ideal `I` with `R ⧸ I` of characteristic `p`: if `x ^ p - x ∈ I`, then `x` is congruent modulo
-  `I` to a natural number.
+* `TauCeti.FiniteField.exists_natCast_eq_of_pow_eq_self`: its case `K = 𝔽_p` in a domain of
+  characteristic `p ≠ 0`: a fixed point of the `p`-power map is the cast of a natural number
+  `m < p`.
+* `Ideal.exists_natCast_sub_mem_of_pow_sub_self_mem`: the same case read modulo a prime ideal `I`
+  with `R ⧸ I` of characteristic `p`: if `x ^ p - x ∈ I`, then `x` is congruent modulo `I` to a
+  natural number.
+* `RingHom.exists_map_eq_and_map_star_eq_pow_of_pow_eq_self`: the same case read along a ring
+  homomorphism `φ : R →+* L` from a star ring: a fixed point `z` of the `p`-power map lifts to
+  `a ∈ R` with `φ a = z` and `φ (star a) = z ^ p`.
 * `TauCeti.FiniteField.pow_natCard_pow_eq_self_iff_natDegree_dvd`: an element of a reduced
   `K`-algebra is fixed by the `q ^ n`-power map exactly when every irreducible factor of its
   minimal polynomial has degree dividing `n`.
+* `TauCeti.FiniteField.pow_natCard_pow_eq_self_of_forall_dvd` and
+  `TauCeti.FiniteField.pow_natCard_pow_factorial_eq_self`: its consequence for a root of a nonzero
+  polynomial of degree at most `r`, which is fixed by the `q ^ n`-power map whenever every
+  `d ∈ [1, r]` divides `n`, in particular for `n = r!`; and
+  `TauCeti.FiniteField.pow_natCard_pow_factorial_sub_one_eq_one`: if moreover the constant
+  coefficient is nonzero, the root is a `(q ^ r! - 1)`-th root of unity. So the roots of such a
+  polynomial in an algebraic closure of `K` lie in the field with `q ^ r!` elements, and those of
+  a polynomial with nonzero constant term in its multiplicative group.
 * `TauCeti.FiniteField.pow_natCard_pow_natCard`: its case `n = 2`, that in a reduced `K`-algebra
   of dimension at most two, such as a quadratic extension, the `q`-power map is an involution.
   `TauCeti.FiniteField.pow_natCard_ne` and
@@ -78,6 +99,21 @@ nonzero polynomial that splits over `K` comes from `K`), applied to `X ^ q - X`,
 over `K` by `FiniteField.isSplittingField_sub`. And the source's other public theorem is stated
 in terms of its own `private` finsets, so it cannot be applied from outside; it is not
 reproduced. Nine declarations become one.
+
+`splits_of_forall_aeval_eq_zero_pow_natCard_eq` and
+`splits_iff_forall_aeval_eq_zero_pow_natCard_eq` are adapted from
+`src/Lib/LocalGL/Green/LabelCharacters.lean` in `grh-lean` (`https://github.com/lsernau/grh-lean`,
+Apache 2.0, Copyright 2026 Anthropic PBC), `New.splits_of_forall_root_pow_card_eq`, generalized from
+an algebraically closed field to an arbitrary commutative domain `L` over which `c` splits.
+
+`pow_natCard_pow_eq_self_of_forall_dvd`, `pow_natCard_pow_factorial_eq_self` and
+`pow_natCard_pow_factorial_sub_one_eq_one` are adapted from TauCeti PR #52339 by @weiwensangsang
+(https://github.com/TauCetiProject/TauCeti/pull/52339), which adapted and generalized
+`New.IsLabel.root_pow_eq_one` in `grh/src/Lib/GaloisRep/LocalGlobal/LabelCompatibility.lean` of
+`grh-lean` (https://github.com/lsernau/grh-lean, commit
+`72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0, Copyright 2026 Anthropic, PBC): there `p`
+is a monic squarefree label and `a` lies in a field; here `p` is any nonzero polynomial of degree
+at most `r` and `a` lies in any reduced algebra.
 -/
 
 public section
@@ -124,6 +160,17 @@ theorem pow_natCard_eq_self_iff_mem_range_algebraMap (a : L) :
   rw [Nat.card_eq_fintype_card]
   exact pow_card_eq_self_iff_mem_range_algebraMap a
 
+/-- Over a field of size `q`, the power `a ^ m` belongs to the image of the base field if the
+multiplicative order of `a` divides `m * (q - 1)`. -/
+theorem pow_mem_range_algebraMap_of_orderOf_dvd {a : L} {m : ℕ}
+    (h : orderOf a ∣ m * (Nat.card K - 1)) : a ^ m ∈ Set.range (algebraMap K L) := by
+  have hone : (a ^ m) ^ (Nat.card K - 1) = 1 := by
+    rw [← pow_mul]
+    exact orderOf_dvd_iff_pow_eq_one.mp h
+  apply (pow_natCard_eq_self_iff_mem_range_algebraMap (a ^ m)).mp
+  rw [← pow_sub_one_mul (Nat.card_pos (α := K)).ne']
+  simp [hone]
+
 /-- **The `q`-th power of an element outside the base field is again outside it**, for any
 commutative domain `L` over a finite field `K` with `q` elements; no quadratic hypothesis on `L`
 is needed. -/
@@ -151,6 +198,25 @@ theorem pow_natCard_ne {a : L} (ha : a ∉ Set.range (algebraMap K L)) : a ^ Nat
   · rw [not_finite_iff_infinite] at hK
     rw [Nat.card_eq_zero_of_infinite, pow_zero]
     exact fun h => ha ⟨1, by rw [map_one, h]⟩
+
+/-- **A polynomial over a finite field `K` that splits over a domain `L` splits over `K` if every
+root in `L` is fixed by the `q`-power map.** -/
+theorem splits_of_forall_aeval_eq_zero_pow_natCard_eq {c : K[X]}
+    (hcL : (c.map (algebraMap K L)).Splits)
+    (hroots : ∀ x : L, aeval x c = 0 → x ^ Nat.card K = x) : c.Splits :=
+  Splits.of_splits_map_of_injective (algebraMap K L).injective hcL fun x hx ↦
+    (pow_natCard_eq_self_iff_mem_range_algebraMap (K := K) x).mp
+      (hroots x (mem_aroots.mp hx).right)
+
+/-- **A nonzero polynomial over a finite field `K` that splits over a domain `L` splits over `K`
+if and only if every root in `L` is fixed by the `q`-power map.** -/
+theorem splits_iff_forall_aeval_eq_zero_pow_natCard_eq {c : K[X]} (hc : c ≠ 0)
+    (hcL : (c.map (algebraMap K L)).Splits) :
+    c.Splits ↔ ∀ x : L, aeval x c = 0 → x ^ Nat.card K = x := by
+  refine ⟨fun hsplits x hx ↦ ?_, splits_of_forall_aeval_eq_zero_pow_natCard_eq hcL⟩
+  have hmem : x ∈ Set.range (algebraMap K L) :=
+    hsplits.mem_range_of_isRoot hc (by simpa [IsRoot, eval_map, aeval_def] using hx)
+  exact (pow_natCard_eq_self_iff_mem_range_algebraMap (K := K) x).mpr hmem
 
 end Finite
 
@@ -215,6 +281,35 @@ theorem pow_natCard_pow_eq_self_iff_natDegree_dvd (a : L) (n : ℕ) :
     exact minpoly.isRadical K a m _ hm
   have := (minpoly.dvd_iff (A := K) (x := a)).mp hdvd
   rwa [map_sub, map_pow, aeval_X, sub_eq_zero] at this
+
+/-- **A root `a` in a reduced algebra over a field with `q` elements of a nonzero polynomial of
+degree at most `r` is fixed by the `q ^ n`-power map whenever every `d ∈ [1, r]` divides `n`.**
+-/
+theorem pow_natCard_pow_eq_self_of_forall_dvd {p : K[X]} (hp : p ≠ 0) {a : L}
+    (ha : aeval a p = 0) {r n : ℕ} (hr : p.natDegree ≤ r) (hn : ∀ d ∈ Set.Icc 1 r, d ∣ n) :
+    a ^ Nat.card K ^ n = a :=
+  (pow_natCard_pow_eq_self_iff_natDegree_dvd a n).mpr fun _ hf hdvd ↦
+    hn _ ⟨hf.natDegree_pos, (natDegree_le_of_dvd (hdvd.trans (minpoly.dvd K a ha)) hp).trans hr⟩
+
+/-- **A root `a` in a reduced algebra over a field with `q` elements of a nonzero polynomial of
+degree at most `r` satisfies `a ^ q ^ r! = a`.** -/
+theorem pow_natCard_pow_factorial_eq_self {p : K[X]} (hp : p ≠ 0) {a : L} (ha : aeval a p = 0)
+    {r : ℕ} (hr : p.natDegree ≤ r) : a ^ Nat.card K ^ r.factorial = a :=
+  pow_natCard_pow_eq_self_of_forall_dvd hp ha hr fun _ ⟨h1, h2⟩ ↦ Nat.dvd_factorial h1 h2
+
+/-- **A root `a` in a reduced algebra over a field with `q` elements of a polynomial `p` of degree
+at most `r` with `p(0) ≠ 0` satisfies `a ^ (q ^ r! - 1) = 1`**: such a root is a unit of `L`,
+and a `(q ^ r! - 1)`-th root of unity. -/
+theorem pow_natCard_pow_factorial_sub_one_eq_one {p : K[X]} (hp0 : p.coeff 0 ≠ 0) {a : L}
+    (ha : aeval a p = 0) {r : ℕ} (hr : p.natDegree ≤ r) :
+    a ^ (Nat.card K ^ r.factorial - 1) = 1 := by
+  have hu : IsUnit a := by
+    simpa only [aeval_X] using isUnit_aeval_of_isCoprime ha
+      (irreducible_X.coprime_iff_not_dvd.mpr (mt X_dvd_iff.mp hp0)).symm
+  have hp : p ≠ 0 := fun h ↦ hp0 (by simp [h])
+  refine hu.mul_right_cancel ?_
+  rw [one_mul, ← pow_succ, Nat.sub_add_cancel (Nat.one_le_pow _ _ Nat.card_pos)]
+  exact pow_natCard_pow_factorial_eq_self hp ha hr
 
 end Ring
 
@@ -329,17 +424,43 @@ theorem algebraMap_bijective_of_pow_card_eq_self {K L : Type*} [Field K] [Fintyp
   ⟨(algebraMap K L).injective,
     fun x => (FiniteField.pow_card_eq_self_iff_mem_range_algebraMap x).mp (h x)⟩
 
+/-- **The fixed points of the `p`-power map in a domain of characteristic `p ≠ 0` are the
+naturals below `p`**: every `z` with `z ^ p = z` is the cast of some `m < p`, by
+`TauCeti.FiniteField.pow_natCard_eq_self_iff_mem_range_algebraMap` over `ZMod p`. -/
+theorem FiniteField.exists_natCast_eq_of_pow_eq_self {L : Type*} [CommRing L] [IsDomain L] {p : ℕ}
+    [CharP L p] (hp : p ≠ 0) {z : L} (hz : z ^ p = z) : ∃ m : ℕ, m < p ∧ (m : L) = z := by
+  have : Fact p.Prime := ⟨(CharP.char_is_prime_or_zero L p).resolve_right hp⟩
+  let _ : Algebra (ZMod p) L := ZMod.algebra L p
+  obtain ⟨m, hm⟩ :=
+    (FiniteField.pow_natCard_eq_self_iff_mem_range_algebraMap (K := ZMod p) z).mp
+      (by rwa [Nat.card_zmod])
+  refine ⟨m.val, m.val_lt, ?_⟩
+  rw [← map_natCast (algebraMap (ZMod p) L), ZMod.natCast_zmod_val, hm]
+
 /-- **The roots of `X ^ p - X` modulo a prime ideal are the integers.** If `I` is a prime ideal
-of `R` such that `R ⧸ I` has prime characteristic `p` and `x ^ p - x ∈ I`, then `x` is congruent
-modulo `I` to a natural number: in the domain `R ⧸ I` the roots of `X ^ p - X` form `𝔽_p`
-(`TauCeti.FiniteField.pow_card_eq_self_iff_mem_range_algebraMap`). -/
+of `R` such that `R ⧸ I` has characteristic `p` and `x ^ p - x ∈ I`, then `x` is congruent
+modulo `I` to a natural number: for `p ≠ 0` this is
+`TauCeti.FiniteField.exists_natCast_eq_of_pow_eq_self` in the domain `R ⧸ I`, and for `p = 0` the
+hypothesis says `x ≡ 1`. -/
 theorem _root_.Ideal.exists_natCast_sub_mem_of_pow_sub_self_mem {R : Type*} [CommRing R]
-    {p : ℕ} [Fact p.Prime] {I : Ideal R} [I.IsPrime] [CharP (R ⧸ I) p] {x : R}
+    {p : ℕ} {I : Ideal R} [I.IsPrime] [CharP (R ⧸ I) p] {x : R}
     (hx : x ^ p - x ∈ I) : ∃ d : ℕ, x - d ∈ I := by
-  let := ZMod.algebra (R ⧸ I) p
-  obtain ⟨e, he⟩ := (FiniteField.pow_card_eq_self_iff_mem_range_algebraMap
-    (K := ZMod p) (Ideal.Quotient.mk I x)).mp (by rwa [ZMod.card, ← map_pow, Ideal.Quotient.eq])
-  refine ⟨e.val, Ideal.Quotient.eq.mp ?_⟩
-  rw [map_natCast, ← he, ← map_natCast (algebraMap (ZMod p) (R ⧸ I)), ZMod.natCast_zmod_val]
+  rcases eq_or_ne p 0 with rfl | hp
+  · exact ⟨1, by simpa only [Nat.cast_one, pow_zero, neg_sub] using I.neg_mem hx⟩
+  obtain ⟨d, -, hd⟩ := FiniteField.exists_natCast_eq_of_pow_eq_self hp
+    (z := Ideal.Quotient.mk I x) (by rwa [← map_pow, Ideal.Quotient.eq])
+  exact ⟨d, Ideal.Quotient.eq.mp (by rw [map_natCast, hd])⟩
+
+/-- Lifting a `p`-Frobenius fixed point `z` along a ring homomorphism `φ : R →+* L` from a
+`StarRing` `R`: every `z ∈ L` with `z ^ p = z` lifts to `a ∈ R` with `φ a = z` and
+`φ (star a) = z ^ p`. -/
+theorem _root_.RingHom.exists_map_eq_and_map_star_eq_pow_of_pow_eq_self {R L : Type*} [Semiring R]
+    [StarRing R] [CommRing L] [IsDomain L] {p : ℕ} [CharP L p] (φ : R →+* L) {z : L}
+    (hz : z ^ p = z) :
+    ∃ a : R, φ a = z ∧ φ (star a) = z ^ p := by
+  rcases eq_or_ne p 0 with rfl | hp
+  · exact ⟨1, by simpa only [pow_zero, map_one] using hz, by simp⟩
+  obtain ⟨m, -, hm⟩ := FiniteField.exists_natCast_eq_of_pow_eq_self hp hz
+  exact ⟨(m : R), by simp [hm], by simp [star_natCast, hm, hz]⟩
 
 end TauCeti

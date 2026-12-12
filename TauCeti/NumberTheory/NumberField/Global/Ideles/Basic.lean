@@ -9,14 +9,18 @@ public import Mathlib.NumberTheory.NumberField.AdeleRing
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.Basic
 
 import Mathlib.Topology.Algebra.Group.Units
+import TauCeti.Algebra.Group.Units.Countable
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Units
+import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 import TauCeti.Topology.Algebra.ContinuousMulEquiv
 
 /-!
 # Basic API for ideles
 
 This file records the relation between Mathlib's diagonal embeddings into the idele group and the
-adele ring. In particular, principal-idele membership can be tested on the underlying adele.
+adele ring. When the adele ring is nontrivial, `NumberField.IdeleGroup.principalSubgroupEquiv`
+identifies the units of the fraction field with the principal ideles. Membership in this subgroup
+can be tested on the underlying adele.
 
 It also defines the finite component `NumberField.IdeleGroup.toFiniteIdele` of an idele, a unit of
 the finite adele ring, and the idele `NumberField.IdeleGroup.ofFiniteIdele` with a given finite
@@ -29,6 +33,9 @@ principal finite idele of the same element. The infinite component, read in the 
 is the `ℝ`-linear automorphism `TauCeti.GlobalNumberFields.mixedSpaceMulIdele` of the mixed space,
 and `TauCeti.GlobalNumberFields.continuousAddEquivMixedSpace_mul` says that reading infinite adeles
 in the mixed space turns multiplication by the infinite component of an idele into it.
+Through the mixed space, the infinite ideles `K_∞ˣ` are isomorphic as topological groups to the
+product `(ℝˣ)^{r₁} × (ℂˣ)^{r₂}` of real and complex units
+(`TauCeti.GlobalNumberFields.infiniteIdeleContinuousMulEquiv`).
 
 The coordinate maps `IsDedekindDomain.HeightOneSpectrum.ideleFiniteCoord` and
 `NumberField.InfinitePlace.ideleInfiniteCoord` read the local units of an idele.
@@ -39,7 +46,8 @@ at almost every finite place; `TauCeti.GlobalNumberFields.ideleFiniteCoord_idele
 
 The embeddings of the units of the completions, at the infinite and at the finite places, into
 the idele group and the idele class group are continuous, and so are `toFiniteIdele` and
-`ofFiniteIdele`.
+`ofFiniteIdele`. The bundled map `NumberField.IdeleClassGroup.ofFiniteIdele` sends a finite
+idele to its class after adjoining the trivial infinite component.
 
 Finally, `NumberField.IdeleGroup.localUnitsEquiv` identifies the idele group, with its units
 topology, with the product of the unit groups `K_wˣ` at the infinite places and the restricted
@@ -71,6 +79,26 @@ namespace NumberField.IdeleGroup
 
 variable (R : Type*) [CommRing R] [IsDedekindDomain R]
 variable (K : Type*) [Field K] [Algebra R K] [IsFractionRing R K]
+
+/-- The diagonal embedding of field units is injective when the adele ring is nontrivial. -/
+theorem unitEmbedding_injective [Nontrivial (AdeleRing R K)] :
+    Function.Injective (unitEmbedding R K) :=
+  Units.map_injective (algebraMap K (AdeleRing R K)).injective
+
+/-- The diagonal embedding identifies field units with the group of principal ideles. -/
+def principalSubgroupEquiv [Nontrivial (AdeleRing R K)] : Kˣ ≃* principalSubgroup R K :=
+  MonoidHom.ofInjective (unitEmbedding_injective R K)
+
+/-- The equivalence with principal ideles acts by the diagonal embedding. -/
+@[simp]
+theorem coe_principalSubgroupEquiv_apply [Nontrivial (AdeleRing R K)] (u : Kˣ) :
+    (principalSubgroupEquiv R K u : IdeleGroup R K) = unitEmbedding R K u :=
+  MonoidHom.ofInjective_apply (unitEmbedding_injective R K)
+
+variable {R K} in
+/-- The group of principal ideles is countable when the fraction field is countable. -/
+instance instCountablePrincipalSubgroup [Countable K] : Countable (principalSubgroup R K) :=
+  (Set.countable_range (unitEmbedding R K)).to_subtype
 
 /-- An idele is principal exactly when its underlying adele lies in the diagonal copy of the
 fraction field. -/
@@ -212,6 +240,15 @@ continuous. -/
 theorem continuous_ofAdicCompletion (v : HeightOneSpectrum R) :
     Continuous (ofAdicCompletion R K v) :=
   continuous_quot_mk.comp (IdeleGroup.continuous_ofAdicCompletion R K v)
+
+/-- Send a finite idele to the class of the idele with infinite component `1`. -/
+def ofFiniteIdele : (FiniteAdeleRing R K)ˣ →ₜ* IdeleClassGroup R K where
+  toMonoidHom := (QuotientGroup.mk' _).comp (IdeleGroup.ofFiniteIdele R K)
+  continuous_toFun := continuous_quot_mk.comp (IdeleGroup.continuous_ofFiniteIdele _ _)
+
+/-- Take the class of a finite idele after adjoining the trivial infinite component. -/
+@[simp] theorem ofFiniteIdele_apply (a : (FiniteAdeleRing R K)ˣ) :
+    ofFiniteIdele R K a = QuotientGroup.mk (IdeleGroup.ofFiniteIdele R K a) := (rfl)
 
 end NumberField.IdeleClassGroup
 
@@ -514,5 +551,50 @@ theorem mixedSpaceMulIdele_apply (a : 𝔸[K]ˣ) (z : mixedEmbedding.mixedSpace 
     mixedSpaceMulIdele K a z =
       (IdeleGroup.toMixedUnits (𝓞 K) K a : mixedEmbedding.mixedSpace K) * z := by
   simp [mixedSpaceMulIdele, Units.smul_def]
+
+end TauCeti.GlobalNumberFields
+
+/-! ### The infinite ideles as a product of real and complex units -/
+
+namespace TauCeti.GlobalNumberFields
+
+variable (K : Type*) [Field K]
+
+/-- **The infinite ideles as a product of real and complex units**:
+`K_∞ˣ ≃ₜ* (ℝˣ)^{r₁} × (ℂˣ)^{r₂}`, through the mixed space. -/
+noncomputable def infiniteIdeleContinuousMulEquiv :
+    (InfiniteAdeleRing K)ˣ ≃ₜ*
+      ({w : InfinitePlace K // IsReal w} → ℝˣ) × ({w : InfinitePlace K // IsComplex w} → ℂˣ) :=
+  (Units.mapContinuousMulEquiv (InfiniteAdeleRing.continuousMulEquivMixedSpace K)).trans
+    ((ContinuousMulEquiv.prodUnits _ _).trans
+      (ContinuousMulEquiv.piUnits.prodCongr ContinuousMulEquiv.piUnits))
+
+variable {K}
+
+/-- The real coordinates of `infiniteIdeleContinuousMulEquiv` are those of the mixed space. -/
+@[simp]
+theorem coe_infiniteIdeleContinuousMulEquiv_fst_apply (x : (InfiniteAdeleRing K)ˣ)
+    (w : {w : InfinitePlace K // IsReal w}) :
+    ((infiniteIdeleContinuousMulEquiv K x).1 w : ℝ) =
+      (InfiniteAdeleRing.ringEquiv_mixedSpace K x).1 w := by
+  simp [infiniteIdeleContinuousMulEquiv]
+
+/-- The complex coordinates of `infiniteIdeleContinuousMulEquiv` are those of the mixed space. -/
+@[simp]
+theorem coe_infiniteIdeleContinuousMulEquiv_snd_apply (x : (InfiniteAdeleRing K)ˣ)
+    (w : {w : InfinitePlace K // IsComplex w}) :
+    ((infiniteIdeleContinuousMulEquiv K x).2 w : ℂ) =
+      (InfiniteAdeleRing.ringEquiv_mixedSpace K x).2 w := by
+  simp [infiniteIdeleContinuousMulEquiv]
+
+/-- The inverse of `infiniteIdeleContinuousMulEquiv` reads a family of real and complex units as
+an infinite adele through the mixed space. -/
+@[simp]
+theorem coe_infiniteIdeleContinuousMulEquiv_symm_apply
+    (y : ({w : InfinitePlace K // IsReal w} → ℝˣ) × ({w : InfinitePlace K // IsComplex w} → ℂˣ)) :
+    ((infiniteIdeleContinuousMulEquiv K).symm y : InfiniteAdeleRing K) =
+      (InfiniteAdeleRing.ringEquiv_mixedSpace K).symm
+        (fun w ↦ (y.1 w : ℝ), fun w ↦ (y.2 w : ℂ)) := by
+  simp [infiniteIdeleContinuousMulEquiv]
 
 end TauCeti.GlobalNumberFields

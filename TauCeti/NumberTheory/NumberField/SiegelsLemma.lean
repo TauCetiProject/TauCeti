@@ -9,6 +9,7 @@ public import Mathlib.NumberTheory.NumberField.House
 import TauCeti.Algebra.Order.BigOperators.Group.Finset
 import TauCeti.Algebra.Order.Floor.Ring
 import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
+import Mathlib.Data.Pi.Interval
 
 /-!
 # Siegel's lemma over a number field

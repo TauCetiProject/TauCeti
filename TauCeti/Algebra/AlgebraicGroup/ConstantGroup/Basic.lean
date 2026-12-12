@@ -85,8 +85,7 @@ private theorem functionLinearEquiv_map_mul (f h : coordinateRing R G) :
 /-- The coordinate ring of a finite constant group is canonically the function algebra `G → R`.
 -/
 noncomputable def functionAlgEquiv : coordinateRing R G ≃ₐ[R] (G → R) :=
-  AlgEquiv.ofLinearEquiv (functionLinearEquiv R G) (functionLinearEquiv_map_one R G)
-    (functionLinearEquiv_map_mul R G)
+  AlgEquiv.ofLinearEquiv (functionLinearEquiv R G) (functionLinearEquiv_map_mul R G)
 
 @[simp]
 theorem functionAlgEquiv_apply (f : coordinateRing R G) (g : G) :
@@ -264,6 +263,13 @@ theorem coordinateBialgHom_toAlgHom (f : G →* H) :
     (coordinateBialgHom R G H f).toAlgHom = coordinateMap R G H f := by
   unfold coordinateMap
   rfl
+
+/-- The bialgebra morphism `coordinateBialgHom` acts on elements as its underlying algebra
+homomorphism `coordinateMap`. -/
+@[simp]
+theorem coordinateBialgHom_apply (f : G →* H) (a : coordinateRing R H) :
+    coordinateBialgHom R G H f a = coordinateMap R G H f a :=
+  (rfl)
 
 /-- Under `functionAlgEquiv`, the coordinate map is precomposition by the group homomorphism. -/
 theorem functionAlgEquiv_coordinateMap_apply (f : G →* H) (a : coordinateRing R H) (g : G) :

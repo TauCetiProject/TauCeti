@@ -7,9 +7,15 @@ module
 
 public import TauCeti.Analysis.PDE.HeatKernel.Generator
 public import TauCeti.Analysis.Sobolev.BesselPotential.Basic
+import TauCeti.Analysis.Normed.Operator.LinearPMap.GraphSpace
 import TauCeti.Analysis.PDE.FundamentalSolution.Euclidean.LpLaplacian
+import TauCeti.Analysis.PDE.Regularity.Hessian.IntegrableLaplacian
 import TauCeti.Analysis.PDE.Regularity.Hessian.Poisson
+import TauCeti.Analysis.Semigroups.Generator.Closed
+import TauCeti.Analysis.Sobolev.Wkp.Classical
+import TauCeti.Analysis.Sobolev.Wkp.ClosedGraph
 import TauCeti.Analysis.Sobolev.Wkp.Laplacian
+import TauCeti.MeasureTheory.Function.Lp.Basic
 
 /-!
 # The domain of the heat generator is the Sobolev space `W^{2,p}`
@@ -17,7 +23,8 @@ import TauCeti.Analysis.Sobolev.Wkp.Laplacian
 Let `E` be a finite-dimensional real inner product space and `1 ≤ p < ∞`. The generator `A` of
 the heat semigroup `e^{tΔ}` on `Lᵖ(E)` is the Laplacian in the sense of distributions, with domain
 `{f ∈ Lᵖ : Δf ∈ Lᵖ}` (`TauCeti.generator_heatSemigroup_eq_weakLaplacianLp`). This file identifies
-that domain with a Sobolev space for real-valued functions and `1 < p < ∞`:
+that domain with a Sobolev space for `1 < p < ∞`, for real-valued functions and componentwise for
+functions with values in a finite-dimensional space:
 
 * `TauCeti.mem_domain_heatSemigroup_of_wkp`: the value of an element of `W^{2,p}(E)` lies in the
   domain of `A`, for every `1 ≤ p < ∞`;
@@ -25,6 +32,9 @@ that domain with a Sobolev space for real-valued functions and `1 < p < ∞`:
   is the value of an element of `W^{2,p}(E)`;
 * `TauCeti.mem_domain_heatSemigroup_iff_memSobolev`: equivalently, `f` lies in the Bessel
   potential space `H^{2,p}(E)`; for `p = 2` the domain is `H²(E)`;
+* `TauCeti.mem_domain_heatSemigroup_iff_forall_memSobolev`: for functions with values in a
+  finite-dimensional space, `f` lies in the domain exactly when each of its components lies in
+  `H^{2,p}(E)`;
 * `TauCeti.generator_heatSemigroup_ae_eq_trace`: if `f` in the domain of `A` is almost everywhere
   the value of `w ∈ W^{2,p}(E)`, then `A f` is almost everywhere the trace `tr D²w` of the weak
   Hessian of `w`, for every `1 ≤ p < ∞`; for `1 < p < ∞` such a `w` exists for every `f` in the
@@ -37,13 +47,20 @@ that domain with a Sobolev space for real-valued functions and `1 < p < ∞`:
   (`TauCeti.notMem_domain_weakLaplacianLp_of_ae_eq_mul_newtonianKernel_sub`). Any such cutoff,
   for instance a smooth bump function at the origin, thus witnesses an element of `Lᵖ` outside the
   domain of `A`.
+* `TauCeti.exists_mem_domain_heatSemigroup_not_exists_wkp_one`: at `p = 1`, once `dim E ≥ 2`, some
+  `f` in the domain of `A` is not the value of any element of `W^{2,1}(E)`, so the domain is
+  strictly larger than `W^{2,1}(E)`.
 
 One inclusion holds because the distributional Laplacian of a `W^{2,p}` function is its weak
 Laplacian (`TauCeti.Wkp.integral_laplacian_smul_value_eq_laplacianL`), an element of `Lᵖ`. The
 other is the `W^{2,p}` regularity of solutions of Poisson's equation on the whole space,
 `TauCeti.exists_wkp_two_value_ae_eq_of_integral_laplacian_mul_eq`, which rests on the
 Calderón–Zygmund estimates and therefore needs `1 < p < ∞`. At `p = 1` the domain is strictly
-larger than `W^{2,1}` once `dim E ≥ 2`, and no identification is made there.
+larger than `W^{2,1}` once `dim E ≥ 2`. The generator is closed, so its domain with the graph norm
+is a Banach space. If it lay in `W^{2,1}`, the closed graph theorem would give
+`‖D²u‖₁ ≤ C (‖u‖₁ + ‖Δu‖₁)` on smooth compactly supported `u`. Dilating `u` removes `‖u‖₁`, and
+the resulting estimate `‖D²u‖₁ ≤ C ‖Δu‖₁` fails at `p = 1`
+(`TauCeti.not_exists_eLpNorm_iteratedFDeriv_two_le_eLpNorm_add_eLpNorm_laplacian_one`).
 
 ## References
 
@@ -105,6 +122,23 @@ theorem mem_domain_heatSemigroup_iff_memSobolev (hp : 1 < p) (hp_top : p ≠ ∞
   rw [mem_domain_heatSemigroup_iff_exists_wkp hp hp_top,
     ← Lp.memSobolev_natCast_iff_exists_wkp_value_eq hp hp_top 2 f, Nat.cast_ofNat]
 
+/-- **The domain of the heat generator on vector-valued functions.** For `1 < p < ∞` and a
+finite-dimensional `F`, a function `f ∈ Lᵖ(E; F)` lies in the domain of the generator of the heat
+semigroup on `Lᵖ(E; F)` if and only if every component `ℓ ∘ f`, `ℓ ∈ F*`, lies in `H^{2,p}(E)`. -/
+theorem mem_domain_heatSemigroup_iff_forall_memSobolev {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] [FiniteDimensional ℝ F] (hp : 1 < p) (hp_top : p ≠ ∞)
+    {f : Lp F p (volume : Measure E)} :
+    f ∈ (heatSemigroup hp_top).domain ↔ ∀ ℓ : StrongDual ℝ F,
+      MemSobolev 2 p (Lp.toTemperedDistribution ((Complex.ofRealCLM ∘L ℓ).compLp f)) := by
+  rw [← Semigroups.StronglyContinuousSemigroup.generator_domain,
+    generator_heatSemigroup_eq_weakLaplacianLp,
+    mem_domain_weakLaplacianLp_iff_forall_strongDual]
+  refine forall_congr' fun ℓ ↦ ?_
+  rw [← generator_heatSemigroup_eq_weakLaplacianLp hp_top,
+    Semigroups.StronglyContinuousSemigroup.generator_domain,
+    mem_domain_heatSemigroup_iff_memSobolev hp hp_top, ContinuousLinearMap.compLpL_apply,
+    ContinuousLinearMap.compLp_compLp]
+
 /-- **The heat generator is the trace of the weak Hessian.** If `f` lies in the domain of the
 generator `A` of the heat semigroup on `Lᵖ(E)` and is the value of `w ∈ W^{2,p}(E)`, then `A f` is
 the trace `tr D²w` of the weak Hessian of `w` almost everywhere. -/
@@ -152,5 +186,63 @@ theorem exists_memLp_mul_inv_norm_notMem_domain_heatSemigroup (hp_top : p ≠ �
     (by norm_num) hχ1 (by positivity : 4 * Real.pi ≠ 0) ?_
   filter_upwards [hu.coeFn_toLp] with x hx hx1
   rw [hx, congrFun heq x, hx1, Pi.one_apply, one_mul]
+
+/-- **At `p = 1` the domain of the heat generator is strictly larger than `W^{2,1}`.** Let `E` have
+dimension at least two. Some real-valued `f ∈ L¹(E)` lies in the domain of the generator of the
+heat semigroup on `L¹(E)`, that is, its distributional Laplacian lies in `L¹`, but is not almost
+everywhere the value of any element of `W^{2,1}(E)`. So the inclusion
+`TauCeti.mem_domain_heatSemigroup_of_wkp` is strict at `p = 1`, and the hypothesis `1 < p` of
+`TauCeti.mem_domain_heatSemigroup_iff_exists_wkp` cannot be dropped. -/
+theorem exists_mem_domain_heatSemigroup_not_exists_wkp_one (hE : 2 ≤ Module.finrank ℝ E) :
+    ∃ f : Lp ℝ 1 (volume : Measure E), f ∈ (heatSemigroup ENNReal.one_ne_top).domain ∧
+      ¬ ∃ w : Wkp (volume : Measure E) ⊤ 1 2, (Wkp.value 2 w : E → ℝ) =ᵐ[volume] f := by
+  by_contra! h
+  set S := heatSemigroup (E := E) (F := ℝ) ENNReal.one_ne_top
+  set A := S.generator
+  have : CompleteSpace A.graphSpace := S.isClosed_generator.completeSpace_graphSpace
+  have hμ : (volume : Measure E).restrict ((⊤ : Opens E) : Set E) = volume := by
+    rw [Opens.coe_top, Measure.restrict_univ]
+  have hae (f g : E → ℝ) :
+      f =ᵐ[(volume : Measure E).restrict ((⊤ : Opens E) : Set E)] g ↔ f =ᵐ[volume] g := by
+    rw [hμ]
+  set R := LpToLpRestrictCLM E ℝ ℝ (volume : Measure E) 1 ((⊤ : Opens E) : Set E)
+  have hR (f : Lp ℝ 1 (volume : Measure E)) : (R f : E → ℝ) =ᵐ[volume] f :=
+    (hae _ _).1 (LpToLpRestrictCLM_coeFn ℝ ((⊤ : Opens E) : Set E) f)
+  -- The closed graph theorem on the graph space of the generator.
+  obtain ⟨C, hC⟩ := Wkp.exists_norm_le_of_forall_exists_value_ae_eq (k := 2) (R.comp A.graphFst)
+    fun z ↦ by
+      have hz : A.graphFst z ∈ S.domain := by
+        rw [← S.generator_domain, A.graphFst_apply]
+        exact A.fst_mem_domain_of_mem_graphSpace z.property
+      obtain ⟨w, hw⟩ := h _ hz
+      exact ⟨w, (hae _ _).2 (hw.trans (hR _).symm)⟩
+  refine not_exists_eLpNorm_iteratedFDeriv_two_le_eLpNorm_add_eLpNorm_laplacian_one hE
+    ⟨C.toNNReal, fun u hu hc ↦ ?_⟩
+  have hu₂ : ContDiff ℝ 2 u := hu.of_le (by simp)
+  have hmu := hu.continuous.memLp_of_hasCompactSupport (μ := volume) (p := 1) hc
+  have hmΔ := hu₂.continuous_laplacian.memLp_of_hasCompactSupport (μ := volume) (p := 1)
+    hc.laplacian
+  have hf := mem_domain_heatSemigroup ENNReal.one_ne_top hu₂ hc hmu.coeFn_toLp
+  let x : A.domain := ⟨hmu.toLp u, by rw [S.generator_domain]; exact hf⟩
+  have hAx : A x = hmΔ.toLp (Δ u) :=
+    generator_heatSemigroup ENNReal.one_ne_top hu₂ hc hmu.coeFn_toLp hmΔ.coeFn_toLp
+  obtain ⟨w, hw, hwC⟩ := hC (A.toGraphSpace x)
+  rw [ContinuousLinearMap.comp_apply, A.graphFst_toGraphSpace] at hw
+  -- The Hessian of `u` is the weak Hessian of `w`, bounded by the norm of `w`.
+  have hD := Wkp.eLpNorm_iteratedFDeriv_le_of_contDiffOn 2 w hu₂.contDiffOn
+    (hw.trans ((hae _ _).2 ((hR _).trans hmu.coeFn_toLp))) 2 le_rfl
+  rw [hμ] at hD
+  have hx : ‖A.toGraphSpace x‖ ≤ (eLpNorm u 1 volume).toReal + (eLpNorm (Δ u) 1 volume).toReal := by
+    refine (A.norm_toGraphSpace_le_norm_add_norm x).trans_eq ?_
+    rw [hAx, Lp.norm_toLp, Lp.norm_toLp]
+  calc eLpNorm (iteratedFDeriv ℝ 2 u) 1 volume ≤ ENNReal.ofReal ‖w‖ := by rwa [ofReal_norm]
+    _ ≤ ENNReal.ofReal (C.toNNReal *
+          ((eLpNorm u 1 volume).toReal + (eLpNorm (Δ u) 1 volume).toReal)) := by
+      refine ENNReal.ofReal_le_ofReal (hwC.trans ?_)
+      exact mul_le_mul (Real.le_coe_toNNReal C) hx (norm_nonneg _) (NNReal.coe_nonneg _)
+    _ = C.toNNReal * (eLpNorm u 1 volume + eLpNorm (Δ u) 1 volume) := by
+      rw [ENNReal.ofReal_mul (NNReal.coe_nonneg _), ENNReal.ofReal_add ENNReal.toReal_nonneg
+        ENNReal.toReal_nonneg, ENNReal.ofReal_toReal hmu.eLpNorm_ne_top,
+        ENNReal.ofReal_toReal hmΔ.eLpNorm_ne_top, ENNReal.ofReal_coe_nnreal]
 
 end TauCeti

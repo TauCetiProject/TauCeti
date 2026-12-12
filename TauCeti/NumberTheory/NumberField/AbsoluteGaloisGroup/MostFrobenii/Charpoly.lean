@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.MostFrobenii.Basic
 public import TauCeti.RepresentationTheory.Continuous.ContinuousRep.Charpoly
 public import TauCeti.Topology.Instances.Matrix
+import TauCeti.LinearAlgebra.Charpoly.Trace
 
 /-!
 # Characteristic polynomial and trace limits along most Frobenii
@@ -35,6 +36,9 @@ index gives equality of traces for equal-rank maps.
   `TauCeti.ContinuousRep.tendsto_charpoly_coeff_mostFrobeniiAt`: convergence of `(P y).coeff i` to
   the `i`-th characteristic polynomial coefficient at `x` under the local neighborhood-image and
   fiberwise approximation hypotheses.
+* `TauCeti.ContinuousRep.tendsto_neg_coeff_trace_mostFrobeniiAt`: convergence of
+  `-(P y).coeff (Module.finrank K M - 1)` to `LinearMap.trace K M (ρ x)` for positive-rank modules
+  under the local neighborhood-image and fiberwise approximation hypotheses at the trace index.
 * `TauCeti.GaloisRep.charpoly_eq_of_mostFrobeniiAt_approx`,
   `TauCeti.ContinuousRep.charpoly_eq_of_mostFrobeniiAt_approx`: equality of characteristic
   polynomials at `j x = j' x'` under the neighborhood-image conditions for both `j` and `j'`,
@@ -162,6 +166,29 @@ theorem tendsto_charpoly_coeff_mostFrobeniiAt {H K M : Type*} [Monoid H] [Topolo
     (a := fun y ↦ (P y).coeff i) (fun U hU ↦ ?_)
   filter_upwards [h_approx U hU] with y hy z hzy
   simpa [Polynomial.coeff_sub] using hy z hzy
+
+/-- Basis-independent trace convergence for a `ContinuousRep` on a positive-rank finite free module
+with its module topology: fiberwise approximation of `(ρ z).charpoly` by `P y` at the trace index
+`Module.finrank K M - 1` along `mostFrobeniiAt F (j x)` implies that
+`-(P y).coeff (Module.finrank K M - 1)` tends to `LinearMap.trace K M (ρ x)`. -/
+theorem tendsto_neg_coeff_trace_mostFrobeniiAt {H K M : Type*} [Monoid H] [TopologicalSpace H]
+    [CommRing K] [TopologicalSpace K] [IsTopologicalRing K]
+    [AddCommGroup M] [Module K M] [Module.Free K M] [Module.Finite K M]
+    [TopologicalSpace M] [IsModuleTopology K M]
+    (ρ : ContinuousRep H K M) {j : H → Field.absoluteGaloisGroup F} {x : H}
+    (hj : ∀ s ∈ 𝓝 x, j '' s ∈ 𝓝 (j x)) {P : FrobeniusDatum F → K[X]}
+    (hdim : 0 < Module.finrank K M)
+    (h_approx : ∀ U ∈ 𝓝 (0 : K), ∀ᶠ y : FrobeniusDatum F in mostFrobeniiAt F (j x),
+      ∀ z : H, j z = y.frob → ((ρ z).charpoly - P y).coeff (Module.finrank K M - 1) ∈ U) :
+    Tendsto (fun y : FrobeniusDatum F ↦ -(P y).coeff (Module.finrank K M - 1))
+      (mostFrobeniiAt F (j x)) (𝓝 (LinearMap.trace K M (ρ x))) := by
+  by_cases hK : Subsingleton K
+  · exact tendsto_const_nhds.congr fun _ ↦ Subsingleton.elim _ _
+  have _ : Nontrivial K := not_subsingleton_iff_nontrivial.mp hK
+  rw [LinearMap.trace_eq_neg_charpoly_nextCoeff,
+    Polynomial.nextCoeff_of_natDegree_pos (by rw [(ρ x).charpoly_natDegree]; exact hdim),
+    (ρ x).charpoly_natDegree]
+  exact (ρ.tendsto_charpoly_coeff_mostFrobeniiAt hj (Module.finrank K M - 1) h_approx).neg
 
 /-- Basis-independent characteristic-polynomial equality for two `ContinuousRep`s at `j x = j' x'`
 over a Hausdorff topological commutative ring `K`, under the local neighborhood-image conditions

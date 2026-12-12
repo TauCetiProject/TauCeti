@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Pseudodifferential.Symbol.Parameter.Balakrishnan
 public import TauCeti.Analysis.Pseudodifferential.Symbol.Parameter.BoundedSupport
 public import TauCeti.Analysis.Pseudodifferential.Symbol.Parameter.Differential
 import TauCeti.Analysis.Complex.Sector.Bounds
+import TauCeti.Analysis.Pseudodifferential.Symbol.Classical.SmulLeft
 
 /-!
 # Seeley's cut-off symbol of a Laplace-type operator minus a spectral parameter
@@ -56,7 +57,43 @@ For a differential operator of Laplace type the symbol of `P - z` is then the su
 `1` and `0` (`TauCeti.ParameterSymbol.isQuasiHomogeneous_ofDifferentialSymbol`), and the remainder
 `ψ` is smoothing. This is the cut-off expansion of `P - z` from which Seeley's resolvent parametrix
 is built: its leading term is elliptic with parameter on a neighbourhood of the negative real axis,
-and every term is quasi-homogeneous at large frequencies.
+and every term is quasi-homogeneous at large frequencies. The sequence `(a₀, a₁, a₂, 0, 0, …)` is
+`TauCeti.ParameterSymbol.cutoffExpansion`.
+
+**Seeley's resolvent parametrix.** The formal right inverse `q₀, q₁, …` of the cut-off expansion
+(`TauCeti.ParameterSymbol.expansionRightInverseTerms`), with `qⱼ` of order `-2 - j`, gives
+Seeley's resolvent parametrix of `P - z` on all of `Λ`, including `z = 0`:
+
+* its truncations `Bₙ = ∑_{j < N} qⱼ` invert the symbol of `P - z` from the right up to order `-N`,
+  `∑_{k < 3} sharpTerm (p - z) Bₙ k = 1 + rₙ`
+  (`exists_sum_coefficient_sharpTerm_expansionRightParametrix_cutoffExpansion_eq_add` in the
+  namespace `TauCeti.ParameterSymbol`), because `ψ` only contributes terms of arbitrarily low
+  order and the composition expansion with the polynomial `p - z` on the left stops after three
+  terms;
+* for `0 < σ < 1` there is an asymptotic sum `B ∼ ∑ⱼ qⱼ` whose Balakrishnan integral
+  `(sin (π σ) / π) ∫₀^∞ t ^ (-σ) B(-t) dt`, Seeley's candidate symbol for `P ^ (-σ)`, is a
+  classical symbol of order `-2 σ` whose principal symbol is `q(x, ξ) ^ (-σ) • id` at frequencies
+  `‖ξ‖ > 2`
+  (`TauCeti.ParameterSymbol.exists_classicalSymbol_balakrishnanIntegral_cutoffExpansion`);
+* this classical symbol `c` describes the Balakrishnan integrals of all the truncations: for every
+  `N`, the integral of `Bₙ` is `c` up to a symbol of order `-N - 2 σ`, and the principal symbol of
+  `c` is `q(x, ξ) ^ (-σ) • id` at every nonzero frequency, both being homogeneous of degree `-2 σ`
+  (`exists_classicalSymbol_forall_balakrishnanIntegral_expansionRightParametrix_eq_sub` in the
+  namespace `TauCeti.ParameterSymbol`). So the integral of `Bₙ` is classical of order `-2 σ` with
+  principal symbol `q ^ (-σ) • id` up to order `-N - 2 σ`, with the same `c` for every `N`;
+* the same holds for the truncations `ψ Bₙ` cut off by a smooth function `ψ` of the position, with
+  the classical symbol `ψ c`, of principal symbol `ψ(x) q(x, ξ) ^ (-σ) • id`, and remainders
+  vanishing where `ψ = 0`
+  (`exists_classicalSymbol_forall_balakrishnanIntegral_ofSpatial_comp_eq_sub` in the namespace
+  `TauCeti.ParameterSymbol`). These are the symbols of the negative powers in a chart.
+
+The principal symbol `q(x, ξ) • id` is a positive scalar, so its powers need no functional
+calculus: the fibre `V` of the symbols is any complex Banach space, for instance `ℂ^ι` with its sup
+norm for the matrix-valued symbols of an operator on a vector bundle read in a frame.
+
+Comparing the quantization of this symbol with the spectral power of a realization of `P`, which
+needs the operator form of the parametrix identity with remainders bounded uniformly in `z`, is
+not done here.
 
 ## Main declarations
 
@@ -67,6 +104,21 @@ and every term is quasi-homogeneous at large frequencies.
   planes `Re z ≤ r₀`.
 * `coefficient_balakrishnanIntegral_inverse_sub_spectralParameter_add_originCutoff`: the
   Balakrishnan integral of its inverse is `q(x, ξ) ^ (-σ)` at large frequencies.
+* `TauCeti.ParameterSymbol.cutoffExpansion`: the cut-off expansion `(a₀, a₁, a₂, 0, …)` of `P - z`,
+  with `TauCeti.ParameterSymbol.sum_coefficient_cutoffExpansion`,
+  `TauCeti.ParameterSymbol.isElliptic_cutoffExpansion_zero` and
+  `TauCeti.ParameterSymbol.isQuasiHomogeneousAbove_cutoffExpansion`.
+* `exists_sum_coefficient_sharpTerm_expansionRightParametrix_cutoffExpansion_eq_add` (namespace
+  `TauCeti.ParameterSymbol`): the truncated Seeley parametrix inverts `P - z` up to order `-N`.
+* `TauCeti.ParameterSymbol.exists_classicalSymbol_balakrishnanIntegral_cutoffExpansion`: some
+  asymptotic sum of Seeley's resolvent parametrix has a Balakrishnan integral which is classical of
+  order `-2 σ`, with principal symbol `q ^ (-σ) • id`.
+* `exists_classicalSymbol_forall_balakrishnanIntegral_expansionRightParametrix_eq_sub` (namespace
+  `TauCeti.ParameterSymbol`): one classical symbol of order `-2 σ`, with principal symbol
+  `q ^ (-σ) • id` at every nonzero frequency, is the Balakrishnan integral of every truncation `Bₙ`
+  up to order `-N - 2 σ`.
+* `exists_classicalSymbol_forall_balakrishnanIntegral_ofSpatial_comp_eq_sub` (namespace
+  `TauCeti.ParameterSymbol`): the same for the truncations `ψ Bₙ` cut off in the position.
 
 ## References
 
@@ -195,7 +247,7 @@ private theorem mul_parameterWeight_sq_le_norm_ofReal_add_sub {q s μ r₀ : ℝ
     rcases hcase with h | h
     · linarith [norm_nonneg z]
     · linarith [min_le_left 1 μ]
-  have hlow := Complex.add_norm_div_four_le_norm_ofReal_sub (Q := q + s) (by linarith) hz
+  have hlow := Complex.add_norm_div_four_le_norm_ofReal_sub (Q := q + s) hz
     (hcase.imp (fun h => h.2) fun h => by linarith)
   have hw := parameterWeight_sq_le_mul_add_norm hμ hδ (q := q + s) (by linarith) hδQ
   calc (12 * (1 + μ⁻¹ + δ⁻¹))⁻¹ * parameterWeight ξ z ^ 2
@@ -317,7 +369,7 @@ end ParameterSymbol
 namespace ParameterSymbol
 
 variable {n : ℕ} {Λ : TopologicalSpace.Opens ℂ} {V : Type*} [NormedAddCommGroup V]
-  [InnerProductSpace ℂ V] [CompleteSpace V] {σ : ℝ}
+  [NormedSpace ℂ V] [CompleteSpace V] {σ : ℝ}
 
 /-- **The principal symbol of a negative power of an operator of Laplace type.** Let `a` be a
 symbol of order `2` whose corrected leading symbol `a - z + ψ` is elliptic with parameter on a set
@@ -344,6 +396,380 @@ theorem coefficient_balakrishnanIntegral_inverse_sub_spectralParameter_add_origi
   congr 1
   push_cast
   ring
+
+end ParameterSymbol
+
+/-! ### Seeley's resolvent parametrix -/
+
+namespace ParameterSymbol
+
+variable {n : ℕ} {Λ : TopologicalSpace.Opens ℂ} {V : Type*} [NormedAddCommGroup V]
+  [NormedSpace ℂ V] {ι : Type*} {k : ι → ℕ} (s : Finset ι)
+  (v : ∀ i, Fin (k i) → CoordinateSpace n) (b : ι → CoordinateSpace n → V →L[ℂ] V)
+  (hb : ∀ i ∈ s, ContDiff ℝ ∞ (b i)) (hk : ∀ i ∈ s, k i ≤ 2)
+
+/-- **The cut-off expansion of `P - z`.** For a differential operator `P = ∑ i ∈ s, bᵢ(x) ∂^{vᵢ}`
+of order at most `2`, the sequence `(a₀, a₁, a₂, 0, 0, …)` of parameter-dependent symbols of
+orders `2 - j`. Here `a₀ = p₂ - z + ψ` is the principal symbol minus `z`, corrected by the cutoff
+at the origin `ψ` (`TauCeti.ParameterSymbol.originCutoff`), and `a₁`, `a₂` are the symbols of the
+summands of orders `1` and `0`. Its terms add up to the symbol of `P - z` plus `ψ`
+(`TauCeti.ParameterSymbol.sum_coefficient_cutoffExpansion`). For an operator of Laplace type its
+leading term is elliptic with parameter on a neighbourhood of the closed negative real axis
+(`TauCeti.ParameterSymbol.isElliptic_cutoffExpansion_zero`), and every term is quasi-homogeneous
+above the radius `2` (`TauCeti.ParameterSymbol.isQuasiHomogeneousAbove_cutoffExpansion`). -/
+def cutoffExpansion : (j : ℕ) → ParameterSymbol n Λ V V (2 - j)
+  | 0 => inclusion (by simp) (ofDifferentialSymbol 2 {i ∈ s | k i = 2} v b
+      (fun i hi => hb i (Finset.mem_filter.1 hi).1) (fun i hi => hk i (Finset.mem_filter.1 hi).1) -
+        spectralParameter V + originCutoff V)
+  | 1 => inclusion (by norm_num) (ofDifferentialSymbol 1 {i ∈ s | k i = 1} v b
+      (fun i hi => hb i (Finset.mem_filter.1 hi).1) (fun i hi => (Finset.mem_filter.1 hi).2.le))
+  | 2 => inclusion (by norm_num) (ofDifferentialSymbol 0 {i ∈ s | k i = 0} v b
+      (fun i hi => hb i (Finset.mem_filter.1 hi).1) (fun i hi => (Finset.mem_filter.1 hi).2.le))
+  | _ + 3 => 0
+
+@[simp]
+theorem coefficient_cutoffExpansion_zero :
+    (cutoffExpansion (Λ := Λ) s v b hb hk 0).coefficient =
+      (ofDifferentialSymbol 2 {i ∈ s | k i = 2} v b (fun i hi => hb i (Finset.mem_filter.1 hi).1)
+        (fun i hi => hk i (Finset.mem_filter.1 hi).1) - spectralParameter V + originCutoff V :
+          ParameterSymbol n Λ V V 2).coefficient := by
+  simp [cutoffExpansion]
+
+@[simp]
+theorem coefficient_cutoffExpansion_one :
+    (cutoffExpansion (Λ := Λ) s v b hb hk 1).coefficient =
+      (ofDifferentialSymbol 1 {i ∈ s | k i = 1} v b (fun i hi => hb i (Finset.mem_filter.1 hi).1)
+        (fun i hi => (Finset.mem_filter.1 hi).2.le) :
+          ParameterSymbol n Λ V V (1 : ℕ)).coefficient := by
+  simp [cutoffExpansion]
+
+@[simp]
+theorem coefficient_cutoffExpansion_two :
+    (cutoffExpansion (Λ := Λ) s v b hb hk 2).coefficient =
+      (ofDifferentialSymbol 0 {i ∈ s | k i = 0} v b (fun i hi => hb i (Finset.mem_filter.1 hi).1)
+        (fun i hi => (Finset.mem_filter.1 hi).2.le) :
+          ParameterSymbol n Λ V V (0 : ℕ)).coefficient := by
+  simp [cutoffExpansion]
+
+@[simp]
+theorem cutoffExpansion_add_three (j : ℕ) : cutoffExpansion (Λ := Λ) s v b hb hk (j + 3) = 0 := by
+  simp [cutoffExpansion]
+
+/-- The terms `a_j` of the cut-off expansion with `j ≥ 3` vanish. -/
+theorem coefficient_cutoffExpansion_of_three_le {j : ℕ} (hj : 3 ≤ j) :
+    (cutoffExpansion (Λ := Λ) s v b hb hk j).coefficient = 0 := by
+  obtain ⟨j, rfl⟩ : ∃ j', j = j' + 3 := ⟨j - 3, by omega⟩
+  simp
+
+/-- **The cut-off expansion adds up to `P - z` plus the cutoff.** For `N ≥ 3`, the first `N` terms
+of the cut-off expansion of `P - z` add up to the symbol of `P - z` plus the cutoff at the origin,
+taken at any order `m'`. -/
+theorem sum_coefficient_cutoffExpansion {m' : ℝ} {N : ℕ} (hN : 3 ≤ N) :
+    ∑ j ∈ Finset.range N, (cutoffExpansion (Λ := Λ) s v b hb hk j).coefficient =
+      (ofDifferentialSymbol 2 s v b hb hk - spectralParameter V :
+        ParameterSymbol n Λ V V 2).coefficient +
+          (originCutoff V : ParameterSymbol n Λ V V m').coefficient := by
+  rw [← Finset.sum_subset (Finset.range_mono hN) fun j _ hj =>
+    coefficient_cutoffExpansion_of_three_le s v b hb hk (by simpa using hj)]
+  funext ⟨⟨x, ξ⟩, z⟩
+  by_cases hz : z ∈ Λ
+  · have h := congrArg (fun a : ParameterSymbol n Λ V V 2 => a.coefficient ((x, ξ), z))
+      (ofDifferentialSymbol_sub_spectralParameter_eq (Λ := Λ) s v b hb hk)
+    simp only [coefficient_sub, coefficient_add, coefficient_inclusion, Pi.sub_apply,
+      Pi.add_apply] at h
+    simp only [Finset.sum_apply, Finset.sum_range_succ, Finset.sum_range_zero, zero_add,
+      coefficient_cutoffExpansion_zero, coefficient_cutoffExpansion_one,
+      coefficient_cutoffExpansion_two, coefficient_add, coefficient_sub, Pi.add_apply,
+      Pi.sub_apply, h, coefficient_originCutoff x ξ hz]
+    abel
+  · have hz' : ((x, ξ), z).2 ∉ Λ := hz
+    simp [Finset.sum_apply, coefficient_of_notMem _ _ hz']
+
+/-- **Parameter-ellipticity of the leading term of the cut-off expansion.** For an operator of
+Laplace type, whose principal symbol is `q(x, ξ) • id` with `q` real and `q(x, ξ) ≥ μ ‖ξ‖²`,
+`μ > 0`, the leading term of the cut-off expansion of `P - z` is elliptic with parameter on every
+open set `Λ` of spectral parameters in a half plane `Re z ≤ r₀` with `8 r₀ ≤ 1` and `4 r₀ ≤ μ`. -/
+theorem isElliptic_cutoffExpansion_zero {q : CoordinateSpace n × CoordinateSpace n → ℝ}
+    {μ r₀ : ℝ} (hμ : 0 < μ) (hq : ∀ x ξ, μ * ‖ξ‖ ^ 2 ≤ q (x, ξ))
+    (hprin : ∀ x ξ, differentialSymbol {i ∈ s | k i = 2} v b (x, ξ) =
+      (q (x, ξ) : ℂ) • ContinuousLinearMap.id ℂ V)
+    (h₁ : 8 * r₀ ≤ 1) (h₂ : 4 * r₀ ≤ μ) (hΛ : ∀ z ∈ Λ, z.re ≤ r₀) :
+    (cutoffExpansion (Λ := Λ) s v b hb hk 0).IsElliptic := by
+  have h := isElliptic_ofDifferentialSymbol_sub_spectralParameter_add_originCutoff s v b hb hk hμ
+    hq hprin h₁ h₂ hΛ
+  exact ⟨fun x ξ z hz => by simpa using h.isInvertible x ξ z hz,
+    fun K hK => (h.exists_bound K hK).imp fun C hC x hx ξ z hz => by simpa using hC x hx ξ z hz⟩
+
+/-- **Quasi-homogeneity of the cut-off expansion.** The term `a_j` of the cut-off expansion of
+`P - z` is quasi-homogeneous of degree `2 - j` above the radius `2`, where the cutoff at the
+origin vanishes. -/
+theorem isQuasiHomogeneousAbove_cutoffExpansion (j : ℕ) :
+    (cutoffExpansion (Λ := Λ) s v b hb hk j).IsQuasiHomogeneousAbove (2 - j) 2 := by
+  match j with
+  | 0 =>
+    rw [cutoffExpansion]
+    exact ((((isQuasiHomogeneous_ofDifferentialSymbol 2 _ v b _ _ (d := 2)
+      fun i hi => (Finset.mem_filter.1 hi).2).congr_degree (by norm_num)
+      ).isQuasiHomogeneousAbove_sub_spectralParameter_add_originCutoff).inclusion _).congr_degree
+      (by simp)
+  | 1 =>
+    rw [cutoffExpansion]
+    exact (((isQuasiHomogeneous_ofDifferentialSymbol 1 _ v b _ _ (d := 1)
+      fun i hi => (Finset.mem_filter.1 hi).2).isQuasiHomogeneousAbove 2).inclusion _).congr_degree
+      (by norm_num)
+  | 2 =>
+    rw [cutoffExpansion]
+    exact (((isQuasiHomogeneous_ofDifferentialSymbol 0 _ v b _ _ (d := 0)
+      fun i hi => (Finset.mem_filter.1 hi).2).isQuasiHomogeneousAbove 2).inclusion _).congr_degree
+      (by norm_num)
+  | j + 3 =>
+    rw [cutoffExpansion_add_three]
+    exact isQuasiHomogeneousAbove_zero
+
+variable [CompleteSpace V]
+
+omit [CompleteSpace V] in
+/-- The composition terms of the symbol of `P - z` with a symbol `B` are those of the first
+`M ≥ 3` terms of the cut-off expansion, minus those of the cutoff at the origin. -/
+private theorem coefficient_sharpTerm_sub_spectralParameter_eq_sum_sub {M : ℕ} (hM : 3 ≤ M)
+    {m' μ : ℝ} (B : ParameterSymbol n Λ V V μ) (j : ℕ) :
+    ((ofDifferentialSymbol 2 s v b hb hk - spectralParameter V :
+      ParameterSymbol n Λ V V 2).sharpTerm B j).coefficient =
+        ∑ i ∈ Finset.range M, ((cutoffExpansion s v b hb hk i).sharpTerm B j).coefficient -
+          ((originCutoff V : ParameterSymbol n Λ V V m').sharpTerm B j).coefficient := by
+  -- The sum `E` of the first `M` terms of the expansion is the symbol of `P - z` plus the cutoff.
+  set E : ParameterSymbol n Λ V V 2 := ∑ i ∈ Finset.range M,
+    inclusion (sub_le_self _ (Nat.cast_nonneg i)) (cutoffExpansion s v b hb hk i)
+  have hE : E.coefficient = (ofDifferentialSymbol 2 s v b hb hk - spectralParameter V :
+      ParameterSymbol n Λ V V 2).coefficient +
+        (originCutoff V : ParameterSymbol n Λ V V m').coefficient := by
+    rw [← sum_coefficient_cutoffExpansion s v b hb hk hM]
+    simp [E, coefficient_sum]
+  rw [eq_sub_iff_add_eq, ← coefficient_sharpTerm_eq_add_left hE B j,
+    coefficient_sharpTerm_eq_sum_left (Finset.range M) (fun _ => (1 : ℂ))
+      (cutoffExpansion s v b hb hk) (by simp [E, coefficient_sum])]
+  simp
+
+/-- **Seeley's resolvent parametrix of `P - z`.** Let `P` be a differential operator of order at
+most `2` whose cut-off expansion has a leading term elliptic with parameter, as for an operator
+of Laplace type on a neighbourhood of the closed negative real axis
+(`TauCeti.ParameterSymbol.isElliptic_cutoffExpansion_zero`), and let `N : ℕ`. The sum
+`Bₙ = ∑_{j < N} qⱼ` of the first `N` terms of the formal right inverse of the cut-off expansion
+inverts the symbol of `P - z` from the right up to order `-N`: the three composition terms of the
+symbol of `P - z` with `Bₙ` add up to the identity plus a parameter-dependent symbol `r` of order
+`-N`. Since the symbol of `P - z` is polynomial of degree `2` in the frequency, these are all its
+composition terms with `Bₙ`. Unlike the truncated parametrix of the symbol of `P - z` itself
+(`TauCeti.ParameterSymbol.sum_coefficient_sharpTerm_rightParametrix`), this holds at every
+spectral parameter of `Λ`, including `z = 0`, where the symbol of `P - z` is not elliptic with
+parameter: the cutoff at the origin only adds smoothing terms. -/
+theorem exists_sum_coefficient_sharpTerm_expansionRightParametrix_cutoffExpansion_eq_add
+    (he : (cutoffExpansion (Λ := Λ) s v b hb hk 0).IsElliptic) (N : ℕ) :
+    ∃ r : ParameterSymbol n Λ V V (-(N : ℝ)), ∀ (x ξ : CoordinateSpace n) {z : ℂ}, z ∈ Λ →
+      ∑ j ∈ Finset.range 3, ((ofDifferentialSymbol 2 s v b hb hk - spectralParameter V :
+          ParameterSymbol n Λ V V 2).sharpTerm
+            (expansionRightParametrix (cutoffExpansion s v b hb hk) he N) j).coefficient
+              ((x, ξ), z) =
+        ContinuousLinearMap.id ℂ V + r.coefficient ((x, ξ), z) := by
+  set e := cutoffExpansion (Λ := Λ) s v b hb hk
+  set B := expansionRightParametrix e he N
+  set M := max N 3
+  set ψ : ParameterSymbol n Λ V V (2 - N) := originCutoff V
+  obtain ⟨r₀, hr₀⟩ :=
+    exists_sum_sum_coefficient_sharpTerm_expansionRightParametrix_eq_add e he M M N
+  have hMN : -((min (min M M) N : ℕ) : ℝ) ≤ -(N : ℝ) := by
+    rw [show min (min M M) N = N by omega]
+  -- The cutoff terms `sharpTerm ψ B k` have order `-N - k`.
+  have hψ (k : ℕ) : (2 - N : ℝ) + -2 - k ≤ -(N : ℝ) := by
+    linarith [(Nat.cast_nonneg k : (0 : ℝ) ≤ k)]
+  refine ⟨inclusion hMN r₀ - ∑ k ∈ Finset.range M, inclusion (hψ k) (ψ.sharpTerm B k),
+    fun x ξ z hz => ?_⟩
+  have hPterm (j : ℕ) : ((ofDifferentialSymbol 2 s v b hb hk - spectralParameter V :
+      ParameterSymbol n Λ V V 2).sharpTerm B j).coefficient ((x, ξ), z) =
+        ∑ i ∈ Finset.range M, ((e i).sharpTerm B j).coefficient ((x, ξ), z) -
+          (ψ.sharpTerm B j).coefficient ((x, ξ), z) := by
+    rw [coefficient_sharpTerm_sub_spectralParameter_eq_sum_sub s v b hb hk (le_max_right N 3)
+      (m' := 2 - N) B j]
+    simp [Finset.sum_apply, e, ψ, M]
+  -- The symbol of `P - z` is polynomial of degree `2`, so its terms `k ≥ 3` vanish.
+  have hsum : ∑ j ∈ Finset.range 3, ((ofDifferentialSymbol 2 s v b hb hk - spectralParameter V :
+      ParameterSymbol n Λ V V 2).sharpTerm B j).coefficient ((x, ξ), z) =
+        ∑ j ∈ Finset.range M, ((ofDifferentialSymbol 2 s v b hb hk - spectralParameter V :
+          ParameterSymbol n Λ V V 2).sharpTerm B j).coefficient ((x, ξ), z) :=
+    Finset.sum_subset (Finset.range_mono (le_max_right N 3)) fun j _ hj =>
+      coefficient_sharpTerm_eq_zero_of_coordinateDeriv_eq_zero (d := 3)
+        (fun y z hz w hw => coordinateDeriv_ofDifferentialSymbol_sub_spectralParameter_eq_zero s v
+          b hb hk y hz (by omega)) B (by simpa using hj) x ξ hz
+  rw [hsum, Finset.sum_congr rfl fun j _ => hPterm j, Finset.sum_sub_distrib, Finset.sum_comm,
+    hr₀ x ξ hz]
+  simp [coefficient_sum, Finset.sum_apply, add_sub_assoc]
+
+end ParameterSymbol
+
+/-! ### The symbol of the negative powers -/
+
+namespace ParameterSymbol
+
+variable {n : ℕ} {Λ : TopologicalSpace.Opens ℂ} {V : Type*} [NormedAddCommGroup V]
+  [NormedSpace ℂ V] [CompleteSpace V] {ι : Type*} {k : ι → ℕ} (s : Finset ι)
+  (v : ∀ i, Fin (k i) → CoordinateSpace n) (b : ι → CoordinateSpace n → V →L[ℂ] V)
+  (hb : ∀ i ∈ s, ContDiff ℝ ∞ (b i)) (hk : ∀ i ∈ s, k i ≤ 2) {σ : ℝ}
+
+/-- **Seeley's symbol of a negative power of an operator of Laplace type is classical.** Let `P`
+be a differential operator of order at most `2` whose principal symbol is `q(x, ξ) • id` with `q`
+real and positive at nonzero frequencies, and whose cut-off expansion has a leading term elliptic
+with parameter on a set `Λ` of spectral parameters containing the closed negative real axis, as
+for an operator of Laplace type (`TauCeti.ParameterSymbol.isElliptic_cutoffExpansion_zero`). Let
+`0 < σ < 1` (the hypothesis `-2 - 2 σ + 2 < 0`). Then there are an asymptotic sum `B` of the
+formal right inverse of the cut-off expansion of `P - z` (Seeley's resolvent symbol) and a
+classical symbol `c` of order `-2 σ` equal to the Balakrishnan integral
+`(sin (π σ) / π) ∫₀^∞ t ^ (-σ) B(-t) dt` of `B`. This `c` is Seeley's candidate symbol for
+`P ^ (-σ)`, with principal symbol `q(x, ξ) ^ (-σ) • id` at frequencies `‖ξ‖ > 2`. -/
+theorem exists_classicalSymbol_balakrishnanIntegral_cutoffExpansion
+    (hΛ : ∀ t : ℝ, t ≤ 0 → (t : ℂ) ∈ Λ) (hσ : σ < 1) (hm : -2 - 2 * σ + 2 < 0)
+    (he : (cutoffExpansion (Λ := Λ) s v b hb hk 0).IsElliptic)
+    {q : CoordinateSpace n × CoordinateSpace n → ℝ} (hq : ∀ x ξ, ξ ≠ 0 → 0 < q (x, ξ))
+    (hprin : ∀ x ξ, differentialSymbol {i ∈ s | k i = 2} v b (x, ξ) =
+      (q (x, ξ) : ℂ) • ContinuousLinearMap.id ℂ V) :
+    ∃ (B : ParameterSymbol n Λ V V (-2)) (c : ClassicalSymbol n V V (-2 - 2 * σ + 2)),
+      IsAsymptoticSum (m := fun j : ℕ ↦ -2 - j) (inclusion (by simp) B)
+        (expansionRightInverseTerms (cutoffExpansion s v b hb hk) he) ∧
+      c.toSymbol = B.balakrishnanIntegral hΛ hσ hm ∧
+      ∀ x ξ, 2 < ‖ξ‖ →
+        c.principal.coefficient (x, ξ) = (q (x, ξ) ^ (-σ) : ℝ) • ContinuousLinearMap.id ℂ V := by
+  obtain ⟨B, c, hB, hc, hprincipal⟩ :=
+    exists_classicalSymbol_balakrishnanIntegral_expansionRightInverseTerms hΛ hσ hm
+      (cutoffExpansion s v b hb hk) he (isQuasiHomogeneousAbove_cutoffExpansion s v b hb hk)
+  refine ⟨B, c, hB, hc, fun x ξ hξ => ?_⟩
+  have hξ0 : ξ ≠ 0 := by
+    rintro rfl
+    simp at hξ
+    linarith
+  rw [hprincipal x ξ hξ hξ0, coefficient_balakrishnanIntegral_inverse_of_smul_one hΛ hσ
+    (by linarith) _ he (hq x ξ hξ0) fun t ht => ?_, ContinuousLinearMap.one_def]
+  -- Along the negative real axis, at `‖ξ‖ ≥ 2`, the leading term is `q(x, ξ) + t`.
+  have hmem : -(t : ℂ) ∈ Λ := by simpa using hΛ (-t) (by linarith)
+  simp [coefficient_cutoffExpansion_zero,
+    coefficient_sub_spectralParameter_add_originCutoff_of_two_le_norm x hξ.le hmem,
+    coefficient_ofDifferentialSymbol _ _ _ _ _ _ x ξ hmem, hprin, ContinuousLinearMap.one_def,
+    Complex.coe_smul, add_smul]
+
+omit [CompleteSpace V] in
+/-- The principal symbol `q(x, ξ) • id` of an operator of order `2` is homogeneous of degree `2` in
+the frequency, so a homogeneous term of degree `-2 σ` equal to `q(x, ξ) ^ (-σ) • id` at the
+frequencies `‖ξ‖ > 2` is equal to it at every nonzero frequency. -/
+private theorem coefficient_eq_rpow_smul_of_two_lt_norm
+    {q : CoordinateSpace n × CoordinateSpace n → ℝ} (hq : ∀ x ξ, ξ ≠ 0 → 0 < q (x, ξ))
+    (hprin : ∀ x ξ, differentialSymbol {i ∈ s | k i = 2} v b (x, ξ) =
+      (q (x, ξ) : ℂ) • ContinuousLinearMap.id ℂ V)
+    (a : HomogeneousSymbol (CoordinateSpace n) (CoordinateSpace n) V V (-2 - 2 * σ + 2))
+    (ha : ∀ x ξ, 2 < ‖ξ‖ →
+      a.coefficient (x, ξ) = (q (x, ξ) ^ (-σ) : ℝ) • ContinuousLinearMap.id ℂ V)
+    {x ξ : CoordinateSpace n} (hξ : ξ ≠ 0) :
+    a.coefficient (x, ξ) = (q (x, ξ) ^ (-σ) : ℝ) • ContinuousLinearMap.id ℂ V := by
+  rcases subsingleton_or_nontrivial V with hV | hV
+  · exact Subsingleton.elim _ _
+  -- Rescale `ξ` to the frequency `t ξ` of norm `3`.
+  set t : ℝ := 3 / ‖ξ‖
+  have ht : 0 < t := div_pos three_pos (norm_pos_iff.2 hξ)
+  have htξ : 2 < ‖t • ξ‖ := by
+    rw [norm_smul, Real.norm_of_nonneg ht.le, div_mul_cancel₀ _ (norm_ne_zero_iff.2 hξ)]
+    norm_num
+  -- `q(x, t ξ) = t² q(x, ξ)`, read off the action of the principal symbol on a nonzero vector.
+  have hqt : q (x, t • ξ) = t ^ 2 * q (x, ξ) := by
+    have h := differentialSymbol_smul_snd {i ∈ s | k i = 2} v b (d := 2)
+      (fun i hi ↦ (Finset.mem_filter.1 hi).2) x ξ t
+    rw [hprin, hprin] at h
+    obtain ⟨w, hw⟩ := exists_ne (0 : V)
+    have hw' := congrArg (fun A : V →L[ℂ] V ↦ A w) h
+    simp only [smul_apply, ContinuousLinearMap.id_apply, smul_smul,
+      ← Complex.coe_smul] at hw'
+    exact_mod_cast smul_left_injective ℂ hw hw'
+  have hpow : (t ^ 2 * q (x, ξ)) ^ (-σ) = t ^ (-2 - 2 * σ + 2) * q (x, ξ) ^ (-σ) := by
+    rw [Real.mul_rpow (by positivity) (hq x ξ hξ).le, ← Real.rpow_natCast,
+      ← Real.rpow_mul ht.le]
+    congr 2
+    push_cast
+    ring
+  have h := a.homogeneous x ξ t ht
+  rw [ha x (t • ξ) htξ, hqt, hpow, mul_smul] at h
+  have hne : t ^ (-2 - 2 * σ + 2) ≠ 0 := (Real.rpow_pos_of_pos ht _).ne'
+  simpa [inv_smul_smul₀ hne] using (congrArg (fun A ↦ (t ^ (-2 - 2 * σ + 2))⁻¹ • A) h).symm
+
+/-- **The Balakrishnan integrals of Seeley's truncated parametrices are classical up to any
+order.** In the setting of
+`TauCeti.ParameterSymbol.exists_classicalSymbol_balakrishnanIntegral_cutoffExpansion`, there is a
+classical symbol `c` of order `-2 σ`, with principal symbol `q(x, ξ) ^ (-σ) • id` at every nonzero
+frequency, such that for every `N` the Balakrishnan integral
+`(sin (π σ) / π) ∫₀^∞ t ^ (-σ) Bₙ(-t) dt` of the sum `Bₙ` of the first `N` terms of Seeley's
+resolvent parametrix of `P - z` (`TauCeti.ParameterSymbol.expansionRightParametrix` of
+`TauCeti.ParameterSymbol.cutoffExpansion`) is `c` up to a symbol of order `-N - 2 σ`, the same `c`
+serving every `N`. -/
+theorem exists_classicalSymbol_forall_balakrishnanIntegral_expansionRightParametrix_eq_sub
+    (hΛ : ∀ t : ℝ, t ≤ 0 → (t : ℂ) ∈ Λ) (hσ : σ < 1) (hm : -2 - 2 * σ + 2 < 0)
+    (he : (cutoffExpansion (Λ := Λ) s v b hb hk 0).IsElliptic)
+    {q : CoordinateSpace n × CoordinateSpace n → ℝ} (hq : ∀ x ξ, ξ ≠ 0 → 0 < q (x, ξ))
+    (hprin : ∀ x ξ, differentialSymbol {i ∈ s | k i = 2} v b (x, ξ) =
+      (q (x, ξ) : ℂ) • ContinuousLinearMap.id ℂ V) :
+    ∃ c : ClassicalSymbol n V V (-2 - 2 * σ + 2),
+      (∀ x ξ, ξ ≠ 0 →
+        c.principal.coefficient (x, ξ) = (q (x, ξ) ^ (-σ) : ℝ) • ContinuousLinearMap.id ℂ V) ∧
+      ∀ N : ℕ, ∃ d : Symbol n V V (-2 - N - 2 * σ + 2),
+        (expansionRightParametrix (cutoffExpansion s v b hb hk) he N).balakrishnanIntegral hΛ hσ
+            hm =
+          c.toSymbol - Symbol.inclusion (by linarith [Nat.cast_nonneg (α := ℝ) N]) d := by
+  obtain ⟨B, c, hB, hc, hprincipal⟩ :=
+    exists_classicalSymbol_balakrishnanIntegral_cutoffExpansion s v b hb hk hΛ hσ hm he hq hprin
+  refine ⟨c, fun x ξ hξ ↦
+    coefficient_eq_rpow_smul_of_two_lt_norm s v b hq hprin _ hprincipal hξ, fun N ↦ ?_⟩
+  -- `Bₙ` is the partial sum of the asymptotic sum `B` of the terms of the parametrix. This is its
+  -- definition, but the body of `expansionRightParametrix` is not exposed outside its module, so
+  -- we compare coefficients instead.
+  have hBN : expansionRightParametrix (cutoffExpansion s v b hb hk) he N =
+      ∑ j ∈ Finset.range N, inclusion (sub_le_self (-2) (Nat.cast_nonneg j))
+        (expansionRightInverseTerms (cutoffExpansion s v b hb hk) he j) :=
+    coefficient_injective (by simp [coefficient_sum])
+  obtain ⟨d, hd⟩ := hB.exists_balakrishnanIntegral_sum_eq_sub hΛ hσ hm N
+  exact ⟨d, by rw [hBN, hd, hc]⟩
+
+
+/-- **Seeley's symbols of the negative powers, cut off in the position.** In the setting of
+`exists_classicalSymbol_forall_balakrishnanIntegral_expansionRightParametrix_eq_sub` (namespace
+`TauCeti.ParameterSymbol`), let `ψ` be a smooth real function of the position. There is a classical
+symbol `c` of order `-2 σ`, vanishing at the positions where `ψ = 0`, with principal symbol
+`ψ(x) q(x, ξ) ^ (-σ) • id` at every nonzero frequency, such that for every `N` the Balakrishnan
+integral of `ψ Bₙ`, `ψ` times the sum of the first `N` terms of Seeley's resolvent parametrix of
+`P - z`, is `c` minus a symbol of order `-N - 2 σ` vanishing where `ψ = 0`. The same `c` serves
+every `N`. These are the symbols of the negative powers of an operator of Laplace type in a chart
+whose cutoff is `ψ`. -/
+theorem exists_classicalSymbol_forall_balakrishnanIntegral_ofSpatial_comp_eq_sub
+    (hΛ : ∀ t : ℝ, t ≤ 0 → (t : ℂ) ∈ Λ) (hσ : σ < 1)
+    (he : (cutoffExpansion (Λ := Λ) s v b hb hk 0).IsElliptic)
+    {q : CoordinateSpace n × CoordinateSpace n → ℝ} (hq : ∀ x ξ, ξ ≠ 0 → 0 < q (x, ξ))
+    (hprin : ∀ x ξ, differentialSymbol {i ∈ s | k i = 2} v b (x, ξ) =
+      (q (x, ξ) : ℂ) • ContinuousLinearMap.id ℂ V)
+    {ψ : CoordinateSpace n → ℝ} (hψ : ContDiff ℝ ∞ ψ) (hm : (0 + -2) - 2 * σ + 2 < 0) :
+    ∃ c : ClassicalSymbol n V V (-2 - 2 * σ + 2),
+      (∀ x ξ, ξ ≠ 0 → c.principal.coefficient (x, ξ) =
+        (ψ x * q (x, ξ) ^ (-σ)) • ContinuousLinearMap.id ℂ V) ∧
+      (∀ x, ψ x = 0 → ∀ ξ, c.toSymbol.coefficient (x, ξ) = 0) ∧
+      ∀ N : ℕ, ∃ R : Symbol n V V ((-2 - N) - 2 * σ + 2),
+        (∀ x, ψ x = 0 → ∀ ξ, R.coefficient (x, ξ) = 0) ∧
+        ∀ p, (((ofSpatial (fun x ↦ ψ x • ContinuousLinearMap.id ℂ V) (hψ.smul contDiff_const)).comp
+          (expansionRightParametrix (cutoffExpansion s v b hb hk) he N)).balakrishnanIntegral hΛ hσ
+            hm).coefficient p = c.toSymbol.coefficient p - R.coefficient p := by
+  obtain ⟨c, hprin', hd⟩ :=
+    exists_classicalSymbol_forall_balakrishnanIntegral_expansionRightParametrix_eq_sub s v b hb hk
+      hΛ hσ (by linarith) he hq hprin
+  have hψc : ContDiff ℝ ∞ (Complex.ofRealCLM ∘ ψ) := Complex.ofRealCLM.contDiff.comp hψ
+  refine ⟨c.smulLeft hψc, fun x ξ hξ ↦ ?_, fun x hx ξ ↦ by simp [hx], fun N ↦ ?_⟩
+  · rw [ClassicalSymbol.coefficient_principal_smulLeft, hprin' x ξ hξ, Function.comp_apply,
+      Complex.ofRealCLM_apply, Complex.coe_smul, smul_smul]
+  -- The first `N` terms give `c` minus a symbol `d` of order `-N - 2 σ`, multiplied by `ψ`.
+  obtain ⟨d, hd⟩ := hd N
+  refine ⟨Symbol.smulLeft hψc d, fun x hx ξ ↦ by simp [hx], fun p ↦ ?_⟩
+  rw [balakrishnanIntegral_ofSpatial_comp, Symbol.coefficient_inclusion, Symbol.coefficient_comp,
+    Symbol.coefficient_ofSpatial, hd, Symbol.coefficient_sub, Symbol.coefficient_inclusion]
+  simp
 
 end ParameterSymbol
 

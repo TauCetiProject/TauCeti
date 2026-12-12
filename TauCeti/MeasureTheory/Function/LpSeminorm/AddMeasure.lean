@@ -27,7 +27,10 @@ No measurability of the sets is needed. The same bound holds on any set covered 
 pieces (`MeasureTheory.eLpNorm_restrict_le_sum_of_subset_iUnion`), so a function in `Lᵖ` on each
 piece is in `Lᵖ` on the covered set (`MeasureTheory.MemLp.restrict_of_subset_iUnion`). By
 compactness, a function in `Lᵖ` on a neighbourhood within a compact set of each of its points is
-in `Lᵖ` on the compact set (`IsCompact.memLp_restrict_of_forall_nhdsWithin`).
+in `Lᵖ` on the compact set (`IsCompact.memLp_restrict_of_forall_nhdsWithin`), and local estimates
+`lpNorm f p (μ.restrict (s ∩ V)) ≤ C * N` near each point of a compact set containing `s` glue to
+one estimate on `s` (`IsCompact.exists_forall_lpNorm_restrict_le_mul`), and likewise for `eLpNorm`
+(`IsCompact.exists_forall_eLpNorm_restrict_le_mul`).
 For a function in `Lᵖ` on each piece, the same subadditivity holds for the real-valued norm
 `lpNorm` (`MeasureTheory.lpNorm_restrict_le_sum_of_subset_biUnion`).
 On a countable union of sets the `L^∞` seminorm is the supremum of the `L^∞` seminorms on the
@@ -62,11 +65,15 @@ the `Lᵖ` norm of `f` on `t` is at most that of `ψ • f`
   finite cover.
 * `IsCompact.memLp_restrict_of_forall_nhdsWithin`: `Lᵖ` on a neighbourhood within a compact set
   of each of its points gives `Lᵖ` on the compact set.
+* `IsCompact.exists_forall_lpNorm_restrict_le_mul`: local `Lᵖ` estimates near each point of a
+  compact set glue to one estimate on any subset.
+* `IsCompact.exists_forall_eLpNorm_restrict_le_mul`: the same for `eLpNorm`, without `Lᵖ`
+  membership.
 -/
 
 public section
 
-open scoped ENNReal Topology
+open scoped ENNReal NNReal Topology
 
 namespace MeasureTheory
 
@@ -247,15 +254,20 @@ theorem MemLp.restrict_of_subset_iUnion {ι : Type*} [Finite ι] {f : α → ε}
   refine MemLp.mono_measure (Measure.restrict_mono_set μ hs) ?_
   -- For `1 ≤ p` this is subadditivity of `eLpNorm`; below `1`, that of `∫⁻ ‖f‖ₑ ^ p`.
   rcases le_or_gt 1 p with hp | hp
-  · exact memLp_iff.2 ((eLpNorm_restrict_le_sum_of_subset_iUnion f hp subset_rfl).trans_lt
-      (ENNReal.sum_lt_top.2 fun i _ => (hf i).eLpNorm_lt_top))
+  · exact (memLp_iff_eLpNorm_of_ne_zero (zero_lt_one.trans_le hp).ne').2
+      ((eLpNorm_restrict_le_sum_of_subset_iUnion f hp subset_rfl).trans_lt
+        (ENNReal.sum_lt_top.2 fun i _ => (hf i).eLpNorm_lt_top))
   have hm : AEStronglyMeasurable f (μ.restrict (⋃ i, t i)) :=
     aestronglyMeasurable_iUnion_iff.2 fun i => (hf i).aestronglyMeasurable
   rcases eq_or_ne p 0 with rfl | hp0
-  · exact memLp_zero_iff_aestronglyMeasurable.2 hm
+  · refine memLp_zero_iff.2 ⟨hm, ?_⟩
+    calc _ ≤ Measure.sum (fun i => μ.restrict (t i)) _ := 
+        Measure.le_iff'.1 Measure.restrict_iUnion_le _
+      _ = ∑ i, μ.restrict (t i) _ := by rw [Measure.sum_apply_of_countable, tsum_fintype]
+      _ < ∞ := ENNReal.sum_lt_top.2 fun i _ => (memLp_zero_iff.1 (hf i)).2
   have hint := fun {ν : Measure α} (hν : AEStronglyMeasurable f ν) =>
     eLpNorm_lt_top_iff_lintegral_rpow_eNorm_lt_top hp0 hp.ne_top hν
-  refine (hint hm).2 ((lintegral_iUnion_le t _).trans_lt ?_)
+  refine (memLp_iff_eLpNorm_of_ne_zero hp0).2 ((hint hm).2 ((lintegral_iUnion_le t _).trans_lt ?_))
   rw [tsum_fintype]
   exact ENNReal.sum_lt_top.2 fun i _ =>
     (hint (hf i).aestronglyMeasurable).1 (hf i).eLpNorm_lt_top
@@ -271,5 +283,56 @@ theorem _root_.IsCompact.memLp_restrict_of_forall_nhdsWithin [TopologicalSpace �
     (fun _ _ hst ht => ht.mono_measure (Measure.restrict_mono hst le_rfl))
     (fun s t hs ht => MemLp.restrict_of_subset_iUnion (t := fun b => cond b s t)
       Set.union_eq_iUnion.subset (Bool.forall_bool.2 ⟨ht, hs⟩)) h
+
+/-- **Gluing local `Lᵖ` estimates over a compact set.** Let `1 ≤ p` and let `s` be contained in a
+compact set `K`. Suppose that every point `x ∈ K` has a neighbourhood `V` and a constant `C` such
+that `lpNorm (f i) p (μ.restrict (s ∩ V)) ≤ C * N i` for every index `i` satisfying `P i`. If
+`f i` is in `Lᵖ` on `s` whenever `P i` holds, then a single constant bounds the `Lᵖ` norms on all
+of `s`: finitely many of the neighbourhoods cover `K`, and the norm on `s` is at most the sum of
+those on the pieces (`MeasureTheory.lpNorm_restrict_le_sum_of_subset_biUnion`). -/
+theorem _root_.IsCompact.exists_forall_lpNorm_restrict_le_mul [TopologicalSpace α] {E ι : Type*}
+    [NormedAddCommGroup E] {K s : Set α} (hK : IsCompact K) (hsK : s ⊆ K) (hp : 1 ≤ p)
+    {P : ι → Prop} {f : ι → α → E} {N : ι → ℝ} (hf : ∀ i, P i → MemLp (f i) p (μ.restrict s))
+    (h : ∀ x ∈ K, ∃ V ∈ 𝓝 x, ∃ C : ℝ, ∀ i, P i →
+      lpNorm (f i) p (μ.restrict (s ∩ V)) ≤ C * N i) :
+    ∃ C : ℝ, ∀ i, P i → lpNorm (f i) p (μ.restrict s) ≤ C * N i := by
+  choose! V hV C hC using h
+  obtain ⟨t, htK, hcover⟩ := hK.elim_nhds_subcover V hV
+  refine ⟨∑ x ∈ t, C x, fun i hi => ?_⟩
+  have hcover' : s ⊆ ⋃ x ∈ t, s ∩ V x := fun y hy => by
+    obtain ⟨x, hxt, hyx⟩ := Set.mem_iUnion₂.1 (hcover (hsK hy))
+    exact Set.mem_iUnion₂.2 ⟨x, hxt, hy, hyx⟩
+  calc lpNorm (f i) p (μ.restrict s) ≤ ∑ x ∈ t, lpNorm (f i) p (μ.restrict (s ∩ V x)) :=
+        lpNorm_restrict_le_sum_of_subset_biUnion hp hcover' fun x _ =>
+          (hf i hi).mono_measure (Measure.restrict_mono Set.inter_subset_left le_rfl)
+    _ ≤ ∑ x ∈ t, C x * N i := Finset.sum_le_sum fun x hxt => hC x (htK x hxt) i hi
+    _ = (∑ x ∈ t, C x) * N i := (Finset.sum_mul _ _ _).symm
+
+/-- **Gluing local `eLpNorm` estimates over a compact set.** Let `1 ≤ p` and let `s` be contained
+in a compact set `K`. Suppose that every point `x ∈ K` has a neighbourhood `V` and a constant
+`C : ℝ≥0` such that `eLpNorm (f i) p (μ.restrict (s ∩ V)) ≤ C * N i` for every index `i`
+satisfying `P i`. Then a single constant bounds the `Lᵖ` seminorms on all of `s`: finitely many of
+the neighbourhoods cover `K`, and the seminorm on `s` is at most the sum of those on the pieces
+(`MeasureTheory.eLpNorm_restrict_biUnion_finset_le`). Unlike
+`IsCompact.exists_forall_lpNorm_restrict_le_mul`, no `Lᵖ` membership on `s` is assumed. -/
+theorem _root_.IsCompact.exists_forall_eLpNorm_restrict_le_mul [TopologicalSpace α] {ι : Type*}
+    {K s : Set α} (hK : IsCompact K) (hsK : s ⊆ K) (hp : 1 ≤ p) {P : ι → Prop} {f : ι → α → ε}
+    {N : ι → ℝ≥0∞}
+    (h : ∀ x ∈ K, ∃ V ∈ 𝓝 x, ∃ C : ℝ≥0, ∀ i, P i →
+      eLpNorm (f i) p (μ.restrict (s ∩ V)) ≤ C * N i) :
+    ∃ C : ℝ≥0, ∀ i, P i → eLpNorm (f i) p (μ.restrict s) ≤ C * N i := by
+  choose! V hV C hC using h
+  obtain ⟨t, htK, hcover⟩ := hK.elim_nhds_subcover V hV
+  refine ⟨∑ x ∈ t, C x, fun i hi => ?_⟩
+  have hcover' : s ⊆ ⋃ x ∈ t, s ∩ V x := fun y hy => by
+    obtain ⟨x, hxt, hyx⟩ := Set.mem_iUnion₂.1 (hcover (hsK hy))
+    exact Set.mem_iUnion₂.2 ⟨x, hxt, hy, hyx⟩
+  calc eLpNorm (f i) p (μ.restrict s)
+      ≤ eLpNorm (f i) p (μ.restrict (⋃ x ∈ t, s ∩ V x)) :=
+        eLpNorm_mono_measure _ (Measure.restrict_mono_set μ hcover')
+    _ ≤ ∑ x ∈ t, eLpNorm (f i) p (μ.restrict (s ∩ V x)) :=
+        eLpNorm_restrict_biUnion_finset_le _ hp t _
+    _ ≤ ∑ x ∈ t, (C x : ℝ≥0∞) * N i := Finset.sum_le_sum fun x hxt => hC x (htK x hxt) i hi
+    _ = ↑(∑ x ∈ t, C x) * N i := by push_cast; exact (Finset.sum_mul _ _ _).symm
 
 end MeasureTheory

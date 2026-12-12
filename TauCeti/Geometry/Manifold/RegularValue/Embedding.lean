@@ -5,9 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.RegularValue.Level
+public import TauCeti.Geometry.Manifold.RegularValue.Level.Basic
 public import TauCeti.Geometry.Manifold.SmoothEmbedding.Diffeomorph
 import TauCeti.Geometry.Manifold.Diffeomorph.Basic
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
 
 /-!
 # Embedded presentations of regular levels
@@ -58,7 +59,7 @@ theorem range_mfderiv_eq_ker_mfderiv_of_regularLevel (f : SmoothEmbedding I J m 
   have : IsManifold J 1 N := IsManifold.of_le hm
   obtain ⟨e, he⟩ := f.exists_diffeomorph_regularLevel hm hφ hreg hlevel rfl
   have hcomp : (Subtype.val : {y : N // φ y = c} → N) ∘ e = f := funext he
-  rw [← hcomp, e.range_mfderiv_comp_diffeomorph (zero_lt_one.trans_le hm).ne', Function.comp_apply,
-    range_mfderiv_coe_regularLevel hφ₁ hreg rfl]
+  rw [← hcomp, (e.isLocalDiffeomorph x).range_mfderiv_comp (zero_lt_one.trans_le hm).ne',
+    Function.comp_apply, range_mfderiv_coe_regularLevel hφ₁ hreg rfl]
 
 end TauCeti.SmoothEmbedding

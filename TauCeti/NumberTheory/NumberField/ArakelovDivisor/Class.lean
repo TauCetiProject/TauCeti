@@ -185,7 +185,7 @@ theorem nonempty_isometryEquiv_tmul_hermitianMetric (D D' : ArakelovDivisor K) :
     have hvx : 0 < v x := v.pos_iff.2 hx
     have hvy : 0 < v y := v.pos_iff.2 hy
     have hm : (v.mult : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr InfinitePlace.mult_ne_zero
-    simp only [HermitianMetric.placeNorm_comap, x₀, LinearEquiv.coe_coe,
+    simp only [HermitianMetric.placeNorm_comap, x₀, LinearEquiv.coe_toLinearMap,
       LinearEquiv.symm_apply_apply, g, HermitianMetric.placeNorm_tmul, placeNorm_hermitianMetric,
       hψ, map_mul, infinitePart_add, Pi.add_apply]
     simp only [ne_eq, hvx.ne', not_false_eq_true, hvy.ne', Real.log_mul, mul_eq_zero,

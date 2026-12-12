@@ -461,7 +461,7 @@ theorem sum_leftTranslation [Fintype A] (f : AddUCB A) :
   refine ext fun x => ?_
   simp only [AddSubmonoidClass.coe_finsetSum, FunLike.coe_sum, Finset.sum_apply,
     leftTranslation_apply, SubalgebraClass.coe_algebraMap,
-    BoundedContinuousFunction.algebraMap_apply, smul_eq_mul, mul_one]
+    algebraMap_apply]
   exact Fintype.sum_equiv ((Equiv.neg A).trans (Equiv.addRight x)) _ _ fun _ => rfl
 
 end AddUCB
@@ -475,7 +475,7 @@ theorem sum_leftTranslation [Fintype G] (f : UCB G) :
   refine ext fun x => ?_
   simp only [AddSubmonoidClass.coe_finsetSum, FunLike.coe_sum, Finset.sum_apply,
     leftTranslation_apply, SubalgebraClass.coe_algebraMap,
-    BoundedContinuousFunction.algebraMap_apply, smul_eq_mul, mul_one]
+    algebraMap_apply]
   exact Fintype.sum_equiv ((Equiv.inv G).trans (Equiv.mulRight x)) _ _ fun _ => rfl
 
 end UCB

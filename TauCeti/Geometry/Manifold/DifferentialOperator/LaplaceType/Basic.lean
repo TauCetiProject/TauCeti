@@ -122,6 +122,15 @@ theorem IsLaplaceType.smoothPrincipalSymbol_eq (hD : IsLaplaceType D c) {x : M}
     smoothPrincipalSymbol I hx D ξ = -(c * ‖ξ‖ ^ 2) :=
   hD.2 x hx ξ
 
+/-- The geometric principal symbol of an operator of Laplace type is negative definite:
+`σ_geom(D)(ξ) < 0` at every nonzero covector `ξ` at an interior point. -/
+theorem IsLaplaceType.smoothPrincipalSymbol_lt_zero (hD : IsLaplaceType D c) {x : M}
+    (hx : I.IsInteriorPoint x) {ξ : TangentSpace I x →L[ℝ] ℝ} (hξ : ξ ≠ 0) :
+    smoothPrincipalSymbol I hx D ξ < 0 := by
+  have hξ' := (norm_pos_iff (E := TangentSpace I x →L[ℝ] ℝ)).2 hξ
+  rw [hD.smoothPrincipalSymbol_eq]
+  exact neg_neg_of_pos (mul_pos hD.pos (pow_pos hξ' 2))
+
 /-- A positive multiple of an operator of Laplace type is of Laplace type, with the constant
 multiplied accordingly. -/
 theorem IsLaplaceType.smul (hD : IsLaplaceType D c) {t : ℝ} (ht : 0 < t) :

@@ -198,6 +198,11 @@ theorem eval_smulPos (c : ℝ) (hc : 0 < c) (A : PosDefForm n) (x : Fin n → �
     (smulPos c hc A).eval x = c * A.eval x := by
   rw [← pairing_self, pairing_smulPos, pairing_self]
 
+/-- Scaling a form of rank `n` by `c > 0` multiplies its determinant by `cⁿ`. -/
+theorem det_smulPos (c : ℝ) (hc : 0 < c) (A : PosDefForm n) :
+    (smulPos c hc A).val.det = c ^ n * A.val.det := by
+  rw [coe_smulPos, det_smul, Fintype.card_fin]
+
 @[simp]
 theorem smulPos_one (A : PosDefForm n) : smulPos 1 one_pos A = A :=
   Subtype.ext <| one_smul ℝ A.val

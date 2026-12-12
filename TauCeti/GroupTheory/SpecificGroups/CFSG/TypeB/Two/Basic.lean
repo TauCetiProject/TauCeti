@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Lie.Symplectic.StandardCarrier.Frobenius
 public import TauCeti.Algebra.Lie.Symplectic.StandardCarrier.RootDatum
 public import TauCeti.GroupTheory.SpecificGroups.CFSG.Frobenius
+public import TauCeti.GroupTheory.SpecificGroups.CFSG.TypeB.Two.Index
 public import TauCeti.LinearAlgebra.RootSystem.RootLength
 
 /-!

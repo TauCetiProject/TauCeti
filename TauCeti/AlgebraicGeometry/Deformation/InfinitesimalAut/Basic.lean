@@ -190,7 +190,7 @@ private theorem tensorHom_tmul (e : Aut (affineDualNumberDeformation R A)) (x : 
 /-- The ring automorphism of `A ⊗[R] R[ε]` underlying an automorphism of `(Spec A)[ε]`. -/
 private def tensorAlgEquiv (e : Aut (affineDualNumberDeformation R A)) :
     A ⊗[R] R[ε] ≃ₐ[R] A ⊗[R] R[ε] :=
-  AlgEquiv.ofRingEquiv (f := (tensorAut R A e).asIso.unop.commRingCatIsoToRingEquiv) fun r ↦ by
+  AlgEquiv.ofCommutes (e := (tensorAut R A e).asIso.unop.commRingCatIsoToRingEquiv) fun r ↦ by
     rw [Algebra.TensorProduct.algebraMap_apply']
     exact tensorHom_tmul R e _
 
@@ -239,7 +239,9 @@ def ofDualNumberAlgEquiv (τ : A[ε] ≃ₐ[R] A[ε]) (hτ : τ ε = ε) :
     simp only [Scheme.Spec_map, Quiver.Hom.unop_op, RingEquiv.toCommRingCatIso_hom,
       ← Spec.map_comp, ← CommRingCat.ofHom_comp]
     congr 2
-    ext x <;> simp [hτ, ← algebraMap_eq_inl']
+    ext x <;> simp [hτ, ← algebraMap_eq_inl',
+      fun r : R ↦ ((tensorEquiv R A).symm.commutes r).trans
+        (Algebra.TensorProduct.algebraMap_apply r)]
 
 /-- On the underlying scheme, `ofDualNumberAlgEquiv τ` is the spectrum of `τ`, read through
 `A ⊗[R] R[ε] ≃ A[ε]` and `pullbackSpecIso`. -/

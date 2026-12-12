@@ -7,9 +7,10 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeGroup.Basic
 public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeGroup.Tangent
-public import TauCeti.Algebra.AlgebraicGroup.Tangent.Gauge.Basic
+public import TauCeti.Algebra.AlgebraicGroup.Tangent.Gauge.Groupoid
 public import TauCeti.RingTheory.LaurentSeries.Basic
 public import TauCeti.RingTheory.LaurentSeries.Derivative
+import TauCeti.RingTheory.LaurentSeries.LogDeriv
 
 /-!
 # The gauge action of the multiplicative group
@@ -21,15 +22,36 @@ is commutative its adjoint action is trivial, so the gauge action is the transla
 `A ↦ A - Du / u`. For `B = R⸨t⸩` and `D = d/dt`, gauge transformation by the loop `t` changes
 the connection `d + A dt` into `d + (A - t⁻¹) dt`.
 
+Over a coefficient ring `R` that is an integral domain and a `ℚ`-algebra, for instance a field
+of characteristic zero, this classifies the rank-one connections `d + a dt` on the punctured
+formal disc over `R` up to gauge equivalence. The image of `u ↦ Du / u` on the units of `R⸨t⸩`
+consists of the Laurent series with no coefficients below `t⁻¹` and integral residue
+(`TauCeti.LaurentSeries.mem_range_logDeriv_iff`). So `d + a dt` and `d + a' dt` are gauge
+equivalent, that is isomorphic in the gauge groupoid, exactly when `a` and `a'` have the same
+irregular part, the coefficients of `t⁻ⁿ` for `n ≥ 2`, and residues differing by an integer. Gauge
+by `t ^ n` shifts the residue by `-n`, and gauge by a unit power series `v` removes the regular
+part `v′ / v` of `a` (its coefficients of degree `≥ 0`). Over a nonreduced ring the
+classification fails: gauge by the loop `1 + ε t⁻¹` with `ε² = 0` changes the coefficient of
+`t⁻²`, so the irregular part is no longer a gauge invariant.
+
 ## Main results
 
 * `TauCeti.MultiplicativeGroup.tangentLinearEquiv_pointRightLogDeriv`: `dlog u = Du * u⁻¹`.
 * `TauCeti.MultiplicativeGroup.tangentLinearEquiv_pointGauge`: `gauge u A = A - Du * u⁻¹`.
+* `TauCeti.MultiplicativeGroup.exists_pointGauge_eq_iff` and
+  `TauCeti.MultiplicativeGroup.isIsomorphic_gaugeGroupoid_iff`: the rank-one connections
+  `d + a dt` on the punctured disc over an integral domain that is a `ℚ`-algebra are classified
+  up to gauge equivalence by the irregular part of `a` and its residue modulo `ℤ`.
+
+## References
+
+* E. Frenkel, *Langlands correspondence for loop groups*, Cambridge Stud. Adv. Math. 103 (2007),
+  §1.2.6, (1.2-7), for the gauge classes of connections on the punctured disc.
 -/
 
 public section
 
-open WithConv
+open CategoryTheory WithConv
 open scoped LaurentPolynomial LaurentSeries
 
 namespace TauCeti.MultiplicativeGroup
@@ -69,5 +91,48 @@ theorem tangentLinearEquiv_pointRightLogDeriv_unitX :
       HahnSeries.single (-1) 1 := by
   rw [tangentLinearEquiv_pointRightLogDeriv]
   simp [_root_.LaurentSeries.derivative_apply]
+
+section Classification
+
+-- The coefficientwise `k`-algebra structure on Laurent series, as in `CommAlgCat.laurentSeries`.
+attribute [local instance 1100] HahnSeries.instAlgebra
+
+variable {k R : Type*} [CommRing k] [CommRing R] [Algebra k R] [IsDomain R] [Algebra ℚ R]
+
+/-- **Gauge classes of rank-one connections on the punctured disc.** Over a coefficient ring `R`
+that is an integral domain and a `ℚ`-algebra, a loop of `𝔾ₘ` carries the connection `d + a dt` to
+`d + a' dt` for some loop exactly when `a` and `a'` have the same coefficients below `t⁻¹` and
+their residues differ by an integer. -/
+theorem exists_pointGauge_eq_iff
+    {A A' : Derivation k k[T;T⁻¹] (Bialgebra.CounitAlgebra k k[T;T⁻¹] R⸨X⸩)} :
+    (∃ g, (relativeLaurentSeriesDerivation k R).pointGauge g A = A') ↔
+      (∀ n < -1, (tangentLinearEquiv A).coeff n = (tangentLinearEquiv A').coeff n) ∧
+        ∃ m : ℤ, (tangentLinearEquiv A).coeff (-1) - (tangentLinearEquiv A').coeff (-1) = m := by
+  -- Instances in the statement of `mem_range_logDeriv_iff` are fixed before the local
+  -- `HahnSeries.instAlgebra` could be synthesized in their place.
+  have h := LaurentSeries.mem_range_logDeriv_iff (R := R)
+    (f := tangentLinearEquiv A - tangentLinearEquiv A')
+  simp only [AddMonoidHom.mem_range, Additive.exists, Derivation.logDeriv_apply,
+    laurentSeriesDerivation_apply, smul_eq_mul, HahnSeries.coeff_sub, sub_eq_zero] at h
+  rw [← h, (pointsMulEquiv (R := k)).surjective.exists]
+  refine exists_congr fun g ↦ ?_
+  rw [← tangentLinearEquiv.injective.eq_iff, tangentLinearEquiv_pointGauge,
+    relativeLaurentSeriesDerivation_apply, mul_comm]
+  exact ⟨fun h ↦ by rw [← h, sub_sub_cancel], fun h ↦ by rw [h, sub_sub_cancel]⟩
+
+/-- **Isomorphism classes of rank-one connections on the punctured disc.** Over a coefficient
+ring `R` that is an integral domain and a `ℚ`-algebra, for instance a field of characteristic
+zero, the connections `d + a dt` and `d + a' dt` are isomorphic in the gauge groupoid of `𝔾ₘ`
+exactly when `a` and `a'` have the same irregular part, the coefficients below `t⁻¹`, and
+residues differing by an integer. -/
+theorem isIsomorphic_gaugeGroupoid_iff
+    {A A' : Derivation k k[T;T⁻¹] (Bialgebra.CounitAlgebra k k[T;T⁻¹] R⸨X⸩)} :
+    IsIsomorphic (Derivation.GaugeGroupoid.objEquiv (relativeLaurentSeriesDerivation k R) A)
+        (Derivation.GaugeGroupoid.objEquiv _ A') ↔
+      (∀ n < -1, (tangentLinearEquiv A).coeff n = (tangentLinearEquiv A').coeff n) ∧
+        ∃ m : ℤ, (tangentLinearEquiv A).coeff (-1) - (tangentLinearEquiv A').coeff (-1) = m :=
+  Derivation.GaugeGroupoid.isIsomorphic_objEquiv_iff.trans exists_pointGauge_eq_iff
+
+end Classification
 
 end TauCeti.MultiplicativeGroup

@@ -246,32 +246,18 @@ theorem tendsto_mul_shiftedSingularValueResolventIm (r : ℝ) :
   field_simp [hη.ne']
   linear_combination -shiftedSingularValueResolventIm_mul_sub r hη.le
 
-/-- Probability laws whose resolvent transforms on the positive imaginary axis converge to
-purely imaginary values obeying the shifted equation have a weak limit. The hypothesis is
-given in residual form, and the normalized solution at infinity supplies tightness. -/
-theorem exists_tendsto_of_tendsto_resolventTransform_im_mul_sub (r : ℝ)
+/-- Probability laws whose resolvent transforms converge at each point `iη`, `η > 0`, of the
+imaginary axis to `i` times the shifted singular-value solution have a weak limit, whose transform
+on the positive imaginary axis is this solution. The normalized solution at infinity supplies
+tightness. -/
+theorem exists_tendsto_of_tendsto_resolventTransform_mul_I (r : ℝ)
     (μs : ℕ → ProbabilityMeasure ℝ)
-    (hre : ∀ η : ℝ, 0 < η →
-      Tendsto (fun i ↦ (resolventTransform (μs i : Measure ℝ) (η * Complex.I)).re)
-        atTop (𝓝 0))
-    (hres : ∀ η : ℝ, 0 < η →
-      Tendsto (fun i ↦ (resolventTransform (μs i : Measure ℝ) (η * Complex.I)).im *
-        ((η + (resolventTransform (μs i : Measure ℝ) (η * Complex.I)).im) ^ 2 + r ^ 2) -
-        (η + (resolventTransform (μs i : Measure ℝ) (η * Complex.I)).im)) atTop (𝓝 0)) :
+    (haxis : ∀ η : ℝ, 0 < η →
+      Tendsto (fun i ↦ resolventTransform (μs i : Measure ℝ) (η * Complex.I)) atTop
+        (𝓝 (shiftedSingularValueResolventIm r η * Complex.I))) :
     ∃ μ : ProbabilityMeasure ℝ, Tendsto μs atTop (𝓝 μ) ∧ ∀ η : ℝ, 0 < η →
       resolventTransform (μ : Measure ℝ) (η * Complex.I) =
         shiftedSingularValueResolventIm r η * Complex.I := by
-  have haxis (η : ℝ) (hη : 0 < η) :
-      Tendsto (fun i ↦ resolventTransform (μs i : Measure ℝ) (η * Complex.I)) atTop
-        (𝓝 ((shiftedSingularValueResolventIm r η : ℂ) * Complex.I)) := by
-    have hpos i : 0 ≤ (resolventTransform (μs i : Measure ℝ) (η * Complex.I)).im :=
-      (im_resolventTransform_pos (IsProbabilityMeasure.ne_zero _) (by simpa using hη)).le
-    have him := tendsto_nhds_shiftedSingularValueResolventIm_of_tendsto_mul_sub r hη
-      (.of_forall hpos) (hres η hη)
-    have hre' := Complex.continuous_ofReal.continuousAt.tendsto.comp (hre η hη)
-    have him' := Complex.continuous_ofReal.continuousAt.tendsto.comp him
-    simpa only [Function.comp_apply, Complex.re_add_im, Complex.ofReal_zero, zero_add]
-      using hre'.add (him'.mul_const Complex.I)
   let p (η : ℝ) : ℂ := (η : ℂ) * Complex.I
   have hp (η : ℝ) : (p η).im = η := by simp [p]
   let D := p '' Ioi (1 : ℝ)
@@ -302,6 +288,31 @@ theorem exists_tendsto_of_tendsto_resolventTransform_im_mul_sub (r : ℝ)
   exact ⟨μ, hμ, fun η hη ↦ tendsto_nhds_unique
     (ProbabilityMeasure.tendsto_resolventTransform_of_tendsto hμ (by simpa using hη.ne'))
     (haxis η hη)⟩
+
+/-- Probability laws whose resolvent transforms on the positive imaginary axis converge to
+purely imaginary values obeying the shifted equation have a weak limit. The hypothesis is
+given in residual form, and the normalized solution at infinity supplies tightness. -/
+theorem exists_tendsto_of_tendsto_resolventTransform_im_mul_sub (r : ℝ)
+    (μs : ℕ → ProbabilityMeasure ℝ)
+    (hre : ∀ η : ℝ, 0 < η →
+      Tendsto (fun i ↦ (resolventTransform (μs i : Measure ℝ) (η * Complex.I)).re)
+        atTop (𝓝 0))
+    (hres : ∀ η : ℝ, 0 < η →
+      Tendsto (fun i ↦ (resolventTransform (μs i : Measure ℝ) (η * Complex.I)).im *
+        ((η + (resolventTransform (μs i : Measure ℝ) (η * Complex.I)).im) ^ 2 + r ^ 2) -
+        (η + (resolventTransform (μs i : Measure ℝ) (η * Complex.I)).im)) atTop (𝓝 0)) :
+    ∃ μ : ProbabilityMeasure ℝ, Tendsto μs atTop (𝓝 μ) ∧ ∀ η : ℝ, 0 < η →
+      resolventTransform (μ : Measure ℝ) (η * Complex.I) =
+        shiftedSingularValueResolventIm r η * Complex.I := by
+  refine exists_tendsto_of_tendsto_resolventTransform_mul_I r μs fun η hη ↦ ?_
+  have hpos i : 0 ≤ (resolventTransform (μs i : Measure ℝ) (η * Complex.I)).im :=
+    (im_resolventTransform_pos (IsProbabilityMeasure.ne_zero _) (by simpa using hη)).le
+  have him := tendsto_nhds_shiftedSingularValueResolventIm_of_tendsto_mul_sub r hη
+    (.of_forall hpos) (hres η hη)
+  have hre' := Complex.continuous_ofReal.continuousAt.tendsto.comp (hre η hη)
+  have him' := Complex.continuous_ofReal.continuousAt.tendsto.comp him
+  simpa only [Function.comp_apply, Complex.re_add_im, Complex.ofReal_zero, zero_add]
+    using hre'.add (him'.mul_const Complex.I)
 
 private theorem sqrt_sub_le_shiftedSingularValueResolventIm (r : ℝ) {η : ℝ} (hη : 0 ≤ η) :
     √(1 - r ^ 2) - η ≤ shiftedSingularValueResolventIm r η := by

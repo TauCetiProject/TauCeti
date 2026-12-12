@@ -13,7 +13,7 @@ public import TauCeti.RingTheory.Semisimple.CenterDimension
 
 import Mathlib.Algebra.DirectSum.LinearMap
 import Mathlib.RingTheory.SimpleModule.WedderburnArtin
-import TauCeti.Algebra.Subalgebra.Center
+import TauCeti.Algebra.Subalgebra.Center.Basic
 import TauCeti.LinearAlgebra.Trace.Basic
 import TauCeti.RingTheory.SimpleModule.Isotypic
 

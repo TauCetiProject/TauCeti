@@ -11,11 +11,15 @@ public import TauCeti.Analysis.Distribution.WaveFrontSet.TensorProduct
 import TauCeti.Algebra.Module.ZLattice.Scaling
 import TauCeti.Algebra.Module.ZLattice.Summable
 import TauCeti.Analysis.Convex.Cone.InfDist
-import TauCeti.Analysis.Distribution.TestFunction.DominatedSeries
+import TauCeti.Analysis.Distribution.Order
+import TauCeti.Analysis.Distribution.TestFunction.Compact
 import TauCeti.Analysis.Distribution.TestFunction.FourierSeries
 import TauCeti.Analysis.Distribution.TestFunction.Frechet
 import TauCeti.Analysis.Distribution.TestFunction.PartitionOfUnity
 import TauCeti.Analysis.Distribution.TestFunction.Prod
+import TauCeti.Analysis.Distribution.TestFunction.Schwartz
+import TauCeti.Analysis.Distribution.WaveFrontSet.Localization
+import TauCeti.Analysis.LocallyConvex.Bounded
 import TauCeti.Analysis.Fourier.Continuous
 import TauCeti.Analysis.Fourier.Decay
 import TauCeti.Analysis.LocallyConvex.DominatedSeries
@@ -49,6 +53,15 @@ swap `WithLp 2 (E × D) ≃ₗᵢ[ℝ] WithLp 2 (D × E)` carries `v ⊗ u` to `
 `Γ₁ ⊠ Γ₂`, and transport along it is continuous for the normal topologies
 (`TauCeti.WaveFrontSpace.transportCLM`). So the tensor product is separately continuous.
 
+The tensor product is moreover **hypocontinuous**: the estimates are uniform when the fixed
+factor ranges over a bounded set. In the language of Mathlib, the maps `u ↦ (v ↦ u ⊗ v)`
+(`TauCeti.WaveFrontSpace.continuous_tensorProductLeftCLM`) and `v ↦ (u ↦ u ⊗ v)`
+(`TauCeti.WaveFrontSpace.continuous_tensorProductRightCLM`) are continuous into the spaces of
+continuous linear maps with the topology of uniform convergence on bounded sets: as one factor
+tends to `0`, `u ⊗ v` tends to `0` uniformly for the other factor in a bounded set. The tensor
+product is not jointly continuous in general, so this is the form of continuity in both
+variables that holds.
+
 ## The estimates
 
 Continuity into `𝓓'(W)` holds because `(u ⊗ v) ψ` is the value of `u` at the partial pairing
@@ -75,9 +88,17 @@ In each region one factor decays rapidly, so the terms decay jointly in `ζ ∈ 
 continuous seminorm `‖u‖_{χ₁,A₁,K}` of `𝓓'_{Γ₁}(Ω)` controls, for `-m.fst ∈ A₁`. The terms with
 `-m.fst ∉ A₁` are the pairing of `u` with a single test function, the Fourier series of the
 modulated cutoffs `χ₁ e_(m.fst)` with the remaining coefficients. Weighted by `(1 + ‖ζ‖) ^ N`,
-these test functions depend continuously on `ζ ∈ Λ` and tend to zero at infinity, so together
-with `0` they form a compact set, on which `u` is bounded by a continuous seminorm of `𝓓'(Ω)`. The
-argument follows that of `TauCeti.WaveFrontSpace.pullbackInlCLM`.
+these test functions form a bounded set of smooth functions supported in `tsupport χ₁`, on which
+`u` is bounded by a continuous seminorm of `𝓓'(Ω)`, since bounded sets of such functions are
+relatively compact. The argument follows that of `TauCeti.WaveFrontSpace.pullbackInlCLM`.
+
+The constants depend on `v` only through a polynomial bound for `v (χ₂ e_η)`, the decay of
+`v (χ₂ e_η)` on `A₂`, and, for the values `(u ⊗ v) ψ` on a compact set of test functions, a
+finite-order bound for `v` on a compact set. On a bounded set of `𝓓'_{Γ₂}(O)` the decay is
+bounded by the seminorm `‖v‖_{χ₂,A₂,M}`, and the other two bounds are uniform by the
+Banach–Steinhaus theorem (`Distribution.exists_forall_norm_localFourier_le_of_bddAbove`,
+`Distribution.exists_forall_norm_apply_le_of_bddAbove`), which gives the hypocontinuity through
+`TauCeti.WaveFrontSpace.continuous_of_forall_isVonNBounded_le`.
 
 ## Main declarations
 
@@ -89,6 +110,9 @@ argument follows that of `TauCeti.WaveFrontSpace.pullbackInlCLM`.
   `u ⊗ · : 𝓓'_{Γ₂}(O) →L[ℂ] 𝓓'_{Γ₁ ⊠ Γ₂}(W)` with a fixed `u ∈ 𝓓'_{Γ₁}(Ω)`, with
   `TauCeti.WaveFrontSpace.toDistribution_tensorProductLeftCLM` and
   `TauCeti.WaveFrontSpace.tensorProductLeftCLM_apply`.
+* `TauCeti.WaveFrontSpace.continuous_tensorProductLeftCLM`,
+  `TauCeti.WaveFrontSpace.continuous_tensorProductRightCLM`: hypocontinuity of the tensor
+  product.
 
 ## References
 
@@ -96,7 +120,8 @@ argument follows that of `TauCeti.WaveFrontSpace.pullbackInlCLM`.
   Springer, 1990, Theorem 8.2.9 (the wave front set of a tensor product).
 * C. Brouder, N. V. Dang, F. Hélein, *Continuity of the fundamental operations on distributions
   having a specified wave front set (with a counterexample by Semyon Alesker)*, Studia Math. 232
-  (2016), arXiv:1409.7662v2, §4, Theorem 4.6 (the tensor product in the normal topology).
+  (2016), arXiv:1409.7662v2, §4, Theorem 4.6 (the tensor product in the normal topology, and its
+  hypocontinuity).
 -/
 
 public section
@@ -374,27 +399,28 @@ private theorem bound_of_mul_add_le {κ : ℝ} (hκ : 0 < κ) (hκ1 : κ ≤ 1)
         rw [mul_pow]; ring
     _ ≤ _ := by gcongr
 
-/-- **Decay of the terms of the lattice series.** Let `f` decay rapidly, and let `g` grow at most
-polynomially and decay rapidly on `A₂`. If every covector `n` off the two regions
-`{n.fst ∈ A₁, c ‖n.snd‖ ≤ ‖n.fst‖}` and `{n.snd ∈ A₂, c ‖n.fst‖ ≤ ‖n.snd‖}` is far from the cone
-`V`, then the weighted products `(1 + ‖ζ‖) ^ N (1 + ‖n‖) ^ P ‖f (ζ - n) g (n.snd)‖`, for `ζ ∈ V`,
-are bounded by `C (1 + ‖n.fst‖) ^ K`, and by `C` when `n.fst ∉ A₁`. -/
+/-- **Decay of the terms of the lattice series.** Let `f` decay rapidly, and let the functions
+`G i` grow at most polynomially and decay rapidly on `A₂`, with bounds independent of `i`. If every
+covector `n` off the two regions `{n.fst ∈ A₁, c ‖n.snd‖ ≤ ‖n.fst‖}` and
+`{n.snd ∈ A₂, c ‖n.fst‖ ≤ ‖n.snd‖}` is far from the cone `V`, then the weighted products
+`(1 + ‖ζ‖) ^ N (1 + ‖n‖) ^ P ‖f (ζ - n) G i (n.snd)‖`, for `ζ ∈ V`, are bounded by
+`C (1 + ‖n.fst‖) ^ K`, and by `C` when `n.fst ∉ A₁`, with `C` and `K` independent of `i`. -/
 private theorem exists_bound_of_offRegions {A₁ : Set E} {A₂ : Set D} {c κ : ℝ} (hc : 0 < c)
     (hκ : 0 < κ) (hκ1 : κ ≤ 1) {V : Set (WithLp 2 (E × D))}
     (hsep : ∀ ζ ∈ V, ∀ n, offRegions A₁ A₂ c n → κ * (‖ζ‖ + ‖n‖) ≤ ‖ζ - n‖)
-    (hf : ∀ M : ℕ, ∃ B, ∀ v, (1 + ‖v‖) ^ M * ‖f v‖ ≤ B)
-    (hg : ∃ (C : ℝ) (k : ℕ), ∀ b, ‖g b‖ ≤ C * (1 + ‖b‖) ^ k)
-    (hgA : ∀ M : ℕ, ∃ C, ∀ b ∈ A₂, (1 + ‖b‖) ^ M * ‖g b‖ ≤ C) (N P : ℕ) :
-    ∃ (C : ℝ) (K : ℕ), ∀ ζ ∈ V, ∀ n,
-      (1 + ‖ζ‖) ^ N * ((1 + ‖n‖) ^ P * ‖f (ζ - n) * g n.snd‖) ≤ C * (1 + ‖n.fst‖) ^ K ∧
-      (n.fst ∉ A₁ → (1 + ‖ζ‖) ^ N * ((1 + ‖n‖) ^ P * ‖f (ζ - n) * g n.snd‖) ≤ C) := by
+    (hf : ∀ M : ℕ, ∃ B, ∀ v, (1 + ‖v‖) ^ M * ‖f v‖ ≤ B) {ι : Type*} {G : ι → D → ℂ}
+    (hg : ∃ (C : ℝ) (k : ℕ), ∀ i b, ‖G i b‖ ≤ C * (1 + ‖b‖) ^ k)
+    (hgA : ∀ M : ℕ, ∃ C, ∀ i, ∀ b ∈ A₂, (1 + ‖b‖) ^ M * ‖G i b‖ ≤ C) (N P : ℕ) :
+    ∃ (C : ℝ) (K : ℕ), ∀ i, ∀ ζ ∈ V, ∀ n,
+      (1 + ‖ζ‖) ^ N * ((1 + ‖n‖) ^ P * ‖f (ζ - n) * G i n.snd‖) ≤ C * (1 + ‖n.fst‖) ^ K ∧
+      (n.fst ∉ A₁ → (1 + ‖ζ‖) ^ N * ((1 + ‖n‖) ^ P * ‖f (ζ - n) * G i n.snd‖) ≤ C) := by
   obtain ⟨Cg, k, hCg⟩ := hg
   obtain ⟨B₁, hB₁⟩ := hf N
   obtain ⟨B₂, hB₂⟩ := hf (N + P + k)
   obtain ⟨Dg, hDg⟩ := hgA (N + P)
   set Cg' := max Cg 0
-  have hCg' : ∀ b, ‖g b‖ ≤ Cg' * (1 + ‖b‖) ^ k := fun b ↦
-    (hCg b).trans (by gcongr; exact le_max_left _ _)
+  have hCg' : ∀ i b, ‖G i b‖ ≤ Cg' * (1 + ‖b‖) ^ k := fun i b ↦
+    (hCg i b).trans (by gcongr; exact le_max_left _ _)
   have hB₂0 : 0 ≤ B₂ := (by positivity : (0 : ℝ) ≤ (1 + ‖(0 : WithLp 2 (E × D))‖) ^ (N + P + k) *
     ‖f 0‖).trans (hB₂ 0)
   set C₁ := B₁ * Cg' * (1 + c⁻¹) ^ (N + P + k)
@@ -403,18 +429,19 @@ private theorem exists_bound_of_offRegions {A₁ : Set E} {A₂ : Set D} {c κ :
   have hC₃ : 0 ≤ C₃ := by positivity
   set C := max C₁ (max C₂ C₃)
   have hC : 0 ≤ C := hC₃.trans ((le_max_right _ _).trans (le_max_right _ _))
-  refine ⟨C, N + P + k, fun ζ hζ n ↦ ?_⟩
+  refine ⟨C, N + P + k, fun i ζ hζ n ↦ ?_⟩
   have hK : C ≤ C * (1 + ‖n.fst‖) ^ (N + P + k) :=
     le_mul_of_one_le_right hC (one_le_pow₀ (by linarith [norm_nonneg n.fst]))
   by_cases h₁ : n.fst ∈ A₁ ∧ c * ‖n.snd‖ ≤ ‖n.fst‖
-  · have h := bound_of_mul_norm_snd_le (ζ := ζ) (P := P) hc h₁.2 (hB₁ _) (le_max_right _ _) (hCg' _)
+  · have h := bound_of_mul_norm_snd_le (ζ := ζ) (P := P) hc h₁.2 (hB₁ _) (le_max_right _ _)
+      (hCg' i _)
     exact ⟨h.trans (by gcongr; exact le_max_left _ _), fun h' ↦ (h' h₁.1).elim⟩
-  have hbound : (1 + ‖ζ‖) ^ N * ((1 + ‖n‖) ^ P * ‖f (ζ - n) * g n.snd‖) ≤ C := by
+  have hbound : (1 + ‖ζ‖) ^ N * ((1 + ‖n‖) ^ P * ‖f (ζ - n) * G i n.snd‖) ≤ C := by
     by_cases h₂ : n.snd ∈ A₂ ∧ c * ‖n.fst‖ ≤ ‖n.snd‖
-    · exact (bound_of_mul_norm_fst_le (ζ := ζ) hc h₂.2 (hB₁ _) (hDg _ h₂.1)).trans
+    · exact (bound_of_mul_norm_fst_le (ζ := ζ) hc h₂.2 (hB₁ _) (hDg i _ h₂.1)).trans
         ((le_max_left _ _).trans (le_max_right _ _))
     · exact (bound_of_mul_add_le (P := P) hκ hκ1 (hsep ζ hζ n ⟨h₁, h₂⟩) (hB₂ _) (le_max_right _ _)
-        (hCg' _)).trans ((le_max_right _ _).trans (le_max_right _ _))
+        (hCg' i _)).trans ((le_max_right _ _).trans (le_max_right _ _))
   exact ⟨hbound.trans hK, fun _ ↦ hbound⟩
 
 end Decay
@@ -598,15 +625,6 @@ private theorem one_add_pow_mul_norm_badCoeff_le {f : WithLp 2 (E × D) → ℂ}
     refine le_trans (le_of_eq ?_) (mul_le_mul_of_nonneg_left H (norm_nonneg _))
     ring
 
-/-- A coefficient with `-m.fst ∉ A₁` depends continuously on `ζ` when `f` is continuous. -/
-private theorem continuous_badCoeff {f : WithLp 2 (E × D) → ℂ} (hf : Continuous f) (g : D → ℂ)
-    (m : ZLattice.dual L) : Continuous fun ζ ↦ badCoeff L A₁ f g ζ m := by
-  by_cases hm : -(m : WithLp 2 (E × D)).fst ∈ A₁
-  · simp only [badCoeff_of_mem hm]
-    exact continuous_const
-  · simp only [badCoeff_of_notMem hm]
-    fun_prop
-
 /-- **The terms of the series off `A₁`, weighted.** If the weighted products of `f` and `g` are
 bounded by `C` to order `q + k` in `n` for `n.fst ∉ A₁`, then the products of the weighted
 coefficients with the `k`-th seminorms of the modulated cutoffs are bounded by a constant times
@@ -664,90 +682,61 @@ private theorem summable_badCoeff_smul_modulate [DiscreteTopology L] [IsZLattice
   rw [le_div_iff₀ hζ]
   linarith
 
-/-- **The coefficients off `A₁` tend to zero.** Weighted by `(1 + ‖ζ‖) ^ N`, the coefficients
-with `-m.fst ∉ A₁` still decay like `(1 + ‖ζ‖)⁻¹` along the cone `Λ`, when the weighted products
-of `f` and `g` are bounded to order `N + 1` in `ζ`. -/
-private theorem tendsto_one_add_pow_mul_badCoeff {Λ : Set (WithLp 2 (E × D))} (hΛ : IsClosed Λ)
-    {f : WithLp 2 (E × D) → ℂ} {g : D → ℂ} {N : ℕ} {C : ℝ} (hC : 0 ≤ C)
-    (hfg : ∀ ζ ∈ Λ, ∀ n : WithLp 2 (E × D), n.fst ∉ A₁ →
-      (1 + ‖ζ‖) ^ (N + 1) * ((1 + ‖n‖) ^ 0 * ‖f (ζ - n) * g n.snd‖) ≤ C)
-    (m : ZLattice.dual L) :
-    Tendsto (fun ζ : Λ ↦ (((1 + ‖(ζ : WithLp 2 (E × D))‖) ^ N : ℝ) : ℂ) *
-      badCoeff L A₁ f g ζ m) (cocompact Λ) (𝓝 0) := by
-  have hnormV : Tendsto (fun ζ : Λ ↦ ‖(ζ : WithLp 2 (E × D))‖) (cocompact Λ) atTop :=
-    tendsto_norm_cocompact_atTop.comp hΛ.isClosedEmbedding_subtypeVal.tendsto_cocompact
-  have hinv := (tendsto_inv_atTop_zero.comp
-    (tendsto_atTop_add_const_left _ 1 hnormV)).const_mul (‖(ZLattice.covolume L : ℂ)⁻¹‖ * C)
-  rw [mul_zero] at hinv
-  refine squeeze_zero_norm (fun ζ ↦ ?_) hinv
-  have hζ : 0 < 1 + ‖(ζ : WithLp 2 (E × D))‖ := by positivity
-  have h := one_add_pow_mul_norm_badCoeff_le (L := L) hC (hfg ζ ζ.property) m
-  rw [pow_zero, mul_one, pow_succ] at h
-  rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg (by positivity), Function.comp_apply,
-    le_mul_inv_iff₀ hζ]
-  linarith
-
-/-- **The weighted Fourier series of the terms with `-m.fst ∉ A₁` form a compact set.** If the
-weighted products of a continuous `f` and of `g` are bounded for `n.fst ∉ A₁`, to every order in
-`n` and in `ζ ∈ Λ`, then the series of the modulated cutoffs with the
-coefficients of these terms weighted by `(1 + ‖ζ‖) ^ N` depend continuously on `ζ ∈ Λ` and tend to
-zero at infinity, so together with `0` they form a compact set. -/
-private theorem isCompact_insert_range_tsum [DiscreteTopology L] [IsZLattice ℝ L]
-    {Λ : Set (WithLp 2 (E × D))} (hΛ : IsClosed Λ) {Ω : Opens E} (χ₁ : 𝓓(Ω, ℂ))
-    {f : WithLp 2 (E × D) → ℂ} (hf : Continuous f) {g : D → ℂ} (N : ℕ)
-    (hfg : ∀ N' P : ℕ, ∃ C, ∀ ζ ∈ Λ, ∀ n : WithLp 2 (E × D), n.fst ∉ A₁ →
-      (1 + ‖ζ‖) ^ N' * ((1 + ‖n‖) ^ P * ‖f (ζ - n) * g n.snd‖) ≤ C) :
-    IsCompact (insert 0 (range fun ζ : Λ ↦ ∑' m : ZLattice.dual L,
-      ((((1 + ‖(ζ : WithLp 2 (E × D))‖) ^ N : ℝ) : ℂ) * badCoeff L A₁ f g ζ m) •
-        χ₁.toSupportedInTSupport.modulate (m : WithLp 2 (E × D)).fst)) := by
+/-- **The weighted Fourier series of the terms with `-m.fst ∉ A₁` form a bounded set.** If the
+weighted products of `f` and of the functions `G i` are bounded for `n.fst ∉ A₁`, to every order
+in `n`, uniformly in `i` and in `ζ ∈ Λ`, then the series of the modulated cutoffs with the
+coefficients of these terms weighted by `(1 + ‖ζ‖) ^ N` form a von Neumann bounded set of smooth
+functions supported in `tsupport χ₁`. -/
+private theorem isVonNBounded_range_tsum [DiscreteTopology L] [IsZLattice ℝ L]
+    {Λ : Set (WithLp 2 (E × D))} {Ω : Opens E} (χ₁ : 𝓓(Ω, ℂ)) {f : WithLp 2 (E × D) → ℂ}
+    {ι : Type*} {G : ι → D → ℂ} (N : ℕ)
+    (hfg : ∀ P : ℕ, ∃ C, ∀ i, ∀ ζ ∈ Λ, ∀ n : WithLp 2 (E × D), n.fst ∉ A₁ →
+      (1 + ‖ζ‖) ^ N * ((1 + ‖n‖) ^ P * ‖f (ζ - n) * G i n.snd‖) ≤ C) :
+    Bornology.IsVonNBounded ℂ (range fun x : ι × Λ ↦ ∑' m : ZLattice.dual L,
+      ((((1 + ‖(x.2 : WithLp 2 (E × D))‖) ^ N : ℝ) : ℂ) * badCoeff L A₁ f (G x.1) x.2 m) •
+        χ₁.toSupportedInTSupport.modulate (m : WithLp 2 (E × D)).fst) := by
   set q := Module.finrank ℤ (ZLattice.dual L) + 1
   have hq := ZLattice.summable_one_add_norm_pow_inv (ZLattice.dual L) (r := q) (by omega)
   set K : Compacts E := ⟨tsupport χ₁, χ₁.hasCompactSupport.isCompact⟩
-  set a := ‖(ZLattice.covolume L : ℂ)⁻¹‖
   choose C hC using hfg
   set Sk : ℕ → ℝ := fun k ↦
     ContDiffMapSupportedIn.supSeminorm ℂ E ℂ ⊤ K k χ₁.toSupportedInTSupport
   set b : ℕ → ZLattice.dual L → ℝ := fun k m ↦
-    a * max (C N (q + k)) 0 * (Sk k * (1 + 2 * π) ^ k) * ((1 + ‖(m : WithLp 2 (E × D))‖) ^ q)⁻¹
+    ‖(ZLattice.covolume L : ℂ)⁻¹‖ * max (C (q + k)) 0 * (Sk k * (1 + 2 * π) ^ k) *
+      ((1 + ‖(m : WithLp 2 (E × D))‖) ^ q)⁻¹
   have hb (k : ℕ) : Summable (b k) := hq.mul_left _
-  set c : Λ → ZLattice.dual L → ℂ := fun ζ m ↦
-    (((1 + ‖(ζ : WithLp 2 (E × D))‖) ^ N : ℝ) : ℂ) * badCoeff L A₁ f g ζ m
-  have hbound (ζ : Λ) (k : ℕ) (m : ZLattice.dual L) :
-      ‖c ζ m‖ * N[ℂ]_{K, k} (χ₁.toSupportedInTSupport.modulate (m : WithLp 2 (E × D)).fst) ≤
+  set c : ι × Λ → ZLattice.dual L → ℂ := fun x m ↦
+    (((1 + ‖(x.2 : WithLp 2 (E × D))‖) ^ N : ℝ) : ℂ) * badCoeff L A₁ f (G x.1) x.2 m
+  have hbound (x : ι × Λ) (k : ℕ) (m : ZLattice.dual L) :
+      ‖c x m‖ * N[ℂ]_{K, k} (χ₁.toSupportedInTSupport.modulate (m : WithLp 2 (E × D)).fst) ≤
         b k m := by
     rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg (by positivity)]
     exact one_add_pow_mul_norm_badCoeff_mul_seminorm_le χ₁ (le_max_right _ _)
-      (fun n hn ↦ (hC N (q + k) ζ ζ.property n hn).trans (le_max_left _ _)) m
-  -- Each coefficient is continuous in `ζ`.
-  have hcont (m : ZLattice.dual L) : Continuous fun ζ : Λ ↦ c ζ m :=
-    (Complex.continuous_ofReal.comp ((continuous_const.add
-      (continuous_norm.comp continuous_subtypeVal)).pow N)).mul
-        ((continuous_badCoeff hf g m).comp continuous_subtypeVal)
-  -- Each coefficient tends to zero at infinity in `Λ`, by the bound of order `N + 1`.
-  have hlim (m : ZLattice.dual L) : Tendsto (fun ζ : Λ ↦ c ζ m) (cocompact Λ) (𝓝 0) :=
-    tendsto_one_add_pow_mul_badCoeff hΛ (le_max_right (C (N + 1) 0) 0)
-      (fun ζ hζ n hn ↦ (hC (N + 1) 0 ζ hζ n hn).trans (le_max_left _ _)) m
-  exact ContDiffMapSupportedIn.isCompact_insert_range_tsum_smul_of_dominated hb hbound hcont hlim
+      (fun n hn ↦ (hC (q + k) x.1 x.2 x.2.property n hn).trans (le_max_left _ _)) m
+  exact (ContDiffMapSupportedIn.withSeminorms ℂ E ℂ ⊤ K).isVonNBounded_range_tsum_smul_of_le hb
+    hbound
 
 /-! ### The seminorms of the tensor product -/
 
 variable {Γ₁ : Set (E × E)}
 
 /-- **The seminorm estimate for a product cutoff.** Let `χ (x, y) = χ₁ x χ₂ y` be equal to one on
-the support of `φ`, let `A₁` and `A₂` be closed cones avoiding `Γ₁` over `tsupport χ₁` and
-`WF(T)` over `tsupport χ₂`, and let every covector off the two regions of `offRegions A₁ A₂ c` be
-far from the closed cone `Λ`. Then `(1 + ‖ζ‖) ^ N ‖(S ⊗ T) (φ e_ζ)‖ ≤ p S` for `ζ ∈ Λ` and a
-continuous seminorm `p` of `𝓓'_{Γ₁}(Ω)`. -/
-private theorem exists_seminorm_localFourier_tensorProduct_le_of_cutoff (T : 𝓓'(O, ℂ))
+the support of `φ`, let `A₁` be a closed cone avoiding `Γ₁` over `tsupport χ₁`, and let every
+covector off the two regions of `offRegions A₁ A₂ c` be far from the cone `Λ`. Let `B` be a set of
+distributions `T` whose localized Fourier transforms `T (χ₂ e_η)` grow at most polynomially and
+decay rapidly on `A₂`, with bounds independent of `T ∈ B`. Then
+`(1 + ‖ζ‖) ^ N ‖(S ⊗ T) (φ e_ζ)‖ ≤ p S` for `T ∈ B`, `ζ ∈ Λ` and one continuous seminorm `p` of
+`𝓓'_{Γ₁}(Ω)`. -/
+private theorem exists_seminorm_localFourier_tensorProduct_le_of_cutoff {B : Set 𝓓'(O, ℂ)}
     {χ₁ : 𝓓(Ω, ℂ)} {χ₂ : 𝓓(O, ℂ)} {χ : 𝓓(W, ℂ)} (hχ : ∀ p, χ p = χ₁ p.fst * χ₂ p.snd)
     {A₁ : Set E} {A₂ : Set D} (hA₁ : IsClosed A₁) (hA₁c : ∀ t : ℝ, 0 < t → ∀ a ∈ A₁, t • a ∈ A₁)
-    (hA₂ : IsClosed A₂) (hA₂c : ∀ t : ℝ, 0 < t → ∀ a ∈ A₂, t • a ∈ A₂)
-    (hχ₁Γ : Disjoint (tsupport χ₁ ×ˢ A₁) Γ₁) (hχ₂T : Disjoint (tsupport χ₂ ×ˢ A₂) T.waveFrontSet)
+    (hχ₁Γ : Disjoint (tsupport χ₁ ×ˢ A₁) Γ₁)
+    (hBg : ∃ (C : ℝ) (k : ℕ), ∀ T ∈ B, ∀ b, ‖T.localFourier χ₂ b‖ ≤ C * (1 + ‖b‖) ^ k)
+    (hBA : ∀ M : ℕ, ∃ C, ∀ T ∈ B, ∀ b ∈ A₂, (1 + ‖b‖) ^ M * ‖T.localFourier χ₂ b‖ ≤ C)
     {c κ : ℝ} (hc : 0 < c) (hκ : 0 < κ) (hκ1 : κ ≤ 1) {Λ : Set (WithLp 2 (E × D))}
-    (hΛ : IsClosed Λ)
     (hsep : ∀ ζ ∈ Λ, ∀ n, offRegions A₁ A₂ c n → κ * (‖ζ‖ + ‖n‖) ≤ ‖ζ - n‖) {φ : 𝓓(W, ℂ)}
     (hφ : EqOn (χ : WithLp 2 (E × D) → ℂ) 1 (support φ)) (N : ℕ) :
-    ∃ p : Seminorm ℂ (WaveFrontSpace Ω Γ₁), Continuous p ∧ ∀ u : WaveFrontSpace Ω Γ₁,
+    ∃ p : Seminorm ℂ (WaveFrontSpace Ω Γ₁), Continuous p ∧ ∀ u : WaveFrontSpace Ω Γ₁, ∀ T ∈ B,
       ∀ ζ ∈ Λ, (1 + ‖ζ‖) ^ N * ‖(transportCLM (prodContinuousLinearEquiv 2 ℝ E D) hW
         (u.toDistribution.tensorProduct T hV.subset)).localFourier φ ζ‖ ≤ p u := by
   obtain ⟨L, _, _, hL⟩ :=
@@ -755,46 +744,41 @@ private theorem exists_seminorm_localFourier_tensorProduct_le_of_cutoff (T : �
   set q := Module.finrank ℤ (ZLattice.dual L) + 1
   have hq := ZLattice.summable_one_add_norm_pow_inv (ZLattice.dual L) (r := q) (by omega)
   set f : WithLp 2 (E × D) → ℂ := 𝓕 (φ : WithLp 2 (E × D) → ℂ)
-  set g : D → ℂ := T.localFourier χ₂
+  set G : B → D → ℂ := fun T ↦ (T : 𝓓'(O, ℂ)).localFourier χ₂
   have hf : ∀ M : ℕ, ∃ B, ∀ v, (1 + ‖v‖) ^ M * ‖f v‖ ≤ B :=
     exists_one_add_norm_pow_mul_norm_fourier_le φ.contDiff φ.hasCompactSupport
-  have hfc : Continuous f :=
-    (φ.continuous.integrable_of_hasCompactSupport φ.hasCompactSupport).continuous_fourier
-  have hgA (M : ℕ) : ∃ C, ∀ b ∈ A₂, (1 + ‖b‖) ^ M * ‖g b‖ ≤ C :=
-    (exists_forall_one_add_norm_pow_mul_norm_localFourier_le_of_disjoint hA₂ hA₂c hχ₂T M).imp
-      fun _ hC ↦ hC.2
-  have hbound := exists_bound_of_offRegions hc hκ hκ1 hsep hf (exists_norm_localFourier_le T χ₂)
-    hgA
+  have hbound := exists_bound_of_offRegions hc hκ hκ1 hsep hf (G := G)
+    (hBg.imp fun _ ↦ Exists.imp fun _ h T ↦ h T T.property)
+    (fun M ↦ (hBA M).imp fun _ h T ↦ h T T.property)
   obtain ⟨C, K, hCK⟩ := hbound N q
   -- The seminorm `‖S‖_{χ₁,A₁,K}` controls the terms with `-m.fst ∈ A₁`.
   set i : WaveFrontSeminormIndex Ω Γ₁ := ⟨χ₁, A₁, K, hA₁, hA₁c, hχ₁Γ⟩
-  -- The terms with `-m.fst ∉ A₁` pair `S` with the members of a compact set.
-  have hbad (N' : ℕ) (P : ℕ) : ∃ C, ∀ ζ ∈ Λ, ∀ n : WithLp 2 (E × D), n.fst ∉ A₁ →
-      (1 + ‖ζ‖) ^ N' * ((1 + ‖n‖) ^ P * ‖f (ζ - n) * g n.snd‖) ≤ C :=
-    let ⟨C, _, h⟩ := hbound N' P
-    ⟨C, fun ζ hζ n hn ↦ (h ζ hζ n).2 hn⟩
-  have hQ := isCompact_insert_range_tsum (L := L) (A₁ := A₁) hΛ χ₁ hfc (g := g) N hbad
+  -- The terms with `-m.fst ∉ A₁` pair `S` with the members of a bounded set.
+  have hbad (P : ℕ) : ∃ C, ∀ T : B, ∀ ζ ∈ Λ, ∀ n : WithLp 2 (E × D), n.fst ∉ A₁ →
+      (1 + ‖ζ‖) ^ N * ((1 + ‖n‖) ^ P * ‖f (ζ - n) * G T n.snd‖) ≤ C :=
+    let ⟨C, _, h⟩ := hbound N P
+    ⟨C, fun T ζ hζ n hn ↦ (h T ζ hζ n).2 hn⟩
   obtain ⟨p', hp', hp'le⟩ :=
-    WaveFrontSpace.exists_continuous_seminorm_norm_complexPairing_le (Γ := Γ₁)
-    (hQ.image (continuous_ofSupportedIn χ₁.tsupport_subset))
+    WaveFrontSpace.exists_continuous_seminorm_norm_complexPairing_le_of_isVonNBounded (Γ := Γ₁)
+      χ₁.tsupport_subset (isVonNBounded_range_tsum (L := L) (A₁ := A₁) (Λ := Λ) χ₁ N hbad)
   set K₀ : ℝ := ‖(ZLattice.covolume L : ℂ)⁻¹‖ * max C 0 *
     ∑' m : ZLattice.dual L, ((1 + ‖(m : WithLp 2 (E × D))‖) ^ q)⁻¹ with hK₀def
   have hK₀ : 0 ≤ K₀ := by positivity
   refine ⟨K₀.toNNReal • WaveFrontSpace.seminorm i + p',
-    ((WaveFrontSpace.continuous_seminorm i).const_smul _).add hp', fun u ζ hζ ↦ ?_⟩
+    ((WaveFrontSpace.continuous_seminorm i).const_smul _).add hp', fun u T hT ζ hζ ↦ ?_⟩
   set S := u.toDistribution
   obtain ⟨hgood, hgoodle⟩ := one_add_norm_pow_mul_norm_tsum_goodTerm_le (L := L) (A₁ := A₁)
     (h := S.localFourier χ₁) (le_max_right C 0) (apply_nonneg _ u)
-    (fun n ↦ (hCK ζ hζ n).1.trans (by gcongr; exact le_max_left _ _))
+    (fun n ↦ (hCK ⟨T, hT⟩ ζ hζ n).1.trans (by gcongr; exact le_max_left _ _))
     (fun a ha ↦ WaveFrontSpace.le_seminorm i u ha) hq
   have hsum := summable_badCoeff_smul_modulate (L := L) (A₁ := A₁) χ₁ (N := N)
-    fun P ↦ (hbad N P).imp fun _ h n hn ↦ h ζ hζ n hn
+    fun P ↦ (hbad P).imp fun _ h n hn ↦ h ⟨T, hT⟩ ζ hζ n hn
   rw [localFourier_tensorProduct_eq_add hV hW S T hχ hL hφ ζ hgood hsum]
-  -- The terms off `A₁`: the weighted series lies in the compact set `hQ`.
-  have hbadle := hp'le u (ofSupportedIn χ₁.tsupport_subset (∑' m : ZLattice.dual L,
-      ((((1 + ‖ζ‖) ^ N : ℝ) : ℂ) * badCoeff L A₁ f g ζ m) •
-        χ₁.toSupportedInTSupport.modulate (m : WithLp 2 (E × D)).fst))
-    (mem_image_of_mem _ (mem_insert_of_mem _ ⟨⟨ζ, hζ⟩, rfl⟩))
+  -- The terms off `A₁`: the weighted series lies in the bounded set of `isVonNBounded_range_tsum`.
+  have hbadle := hp'le u (∑' m : ZLattice.dual L,
+      ((((1 + ‖ζ‖) ^ N : ℝ) : ℂ) * badCoeff L A₁ f (G ⟨T, hT⟩) ζ m) •
+        χ₁.toSupportedInTSupport.modulate (m : WithLp 2 (E × D)).fst)
+    ⟨(⟨T, hT⟩, ⟨ζ, hζ⟩), rfl⟩
   rw [← mul_norm_complexPairing_tsum_smul S χ₁.tsupport_subset (by positivity) hsum] at hbadle
   exact Seminorm.mul_norm_add_le_smul_add_apply _ _ u (by positivity) hK₀
     (hgoodle.trans_eq (by rw [hK₀def]; ring)) hbadle
@@ -839,41 +823,55 @@ private theorem exists_nhds_cutoff {Γ₂ : Set (D × D)}
 
 /-- **The seminorms of the tensor product near a point.** Around a point `p₀` of `W` over which
 no direction of the closed cone `Λ` lies in `Γ₁ ⊠ Γ₂`, every cutoff `φ` supported close enough to
-`p₀` gives the estimate `(1 + ‖ζ‖) ^ N ‖(S ⊗ T) (φ e_ζ)‖ ≤ p S` for `ζ ∈ Λ` and a continuous
-seminorm `p` of `𝓓'_{Γ₁}(Ω)`. -/
+`p₀` gives the estimate `(1 + ‖ζ‖) ^ N ‖(S ⊗ v) (φ e_ζ)‖ ≤ p S` for `ζ ∈ Λ`, `v` in a bounded set
+`B` of `𝓓'_{Γ₂}(O)`, and one continuous seminorm `p` of `𝓓'_{Γ₁}(Ω)`. -/
 private theorem exists_nhds_forall_seminorm_localFourier_tensorProduct_le {Γ₂ : Set (D × D)}
     (hΓ₁ : IsOpen (((Ω : Set E) ×ˢ {0}ᶜ) \ Γ₁))
     (hcone₁ : ∀ p ∈ Γ₁, ∀ t : ℝ, 0 < t → (p.1, t • p.2) ∈ Γ₁) (hΓ₁0 : ∀ p ∈ Γ₁, p.2 ≠ 0)
     (hΓ₂ : IsOpen (((O : Set D) ×ˢ {0}ᶜ) \ Γ₂))
     (hcone₂ : ∀ p ∈ Γ₂, ∀ t : ℝ, 0 < t → (p.1, t • p.2) ∈ Γ₂) (hΓ₂0 : ∀ p ∈ Γ₂, p.2 ≠ 0)
-    (T : 𝓓'(O, ℂ)) (hT : T.waveFrontSet ⊆ Γ₂) {p₀ : WithLp 2 (E × D)} (hp₀ : p₀ ∈ W)
-    {Λ : Set (WithLp 2 (E × D))} (hΛ : IsClosed Λ) (hΛc : ∀ t : ℝ, 0 < t → ∀ ζ ∈ Λ, t • ζ ∈ Λ)
-    (hΛΓ : ∀ ζ ∈ Λ, (p₀, ζ) ∉ tensorCone Γ₁ Γ₂) (N : ℕ) :
+    {B : Set (WaveFrontSpace O Γ₂)}
+    (hB₁ : ∀ φ : 𝓓(O, ℝ),
+      BddAbove ((fun T : 𝓓'(O, ℂ) ↦ ‖T φ‖) '' (WaveFrontSpace.toDistribution '' B)))
+    (hB₂ : ∀ j : WaveFrontSeminormIndex O Γ₂, BddAbove (WaveFrontSpace.seminorm j '' B))
+    {p₀ : WithLp 2 (E × D)} (hp₀ : p₀ ∈ W) {Λ : Set (WithLp 2 (E × D))} (hΛ : IsClosed Λ)
+    (hΛc : ∀ t : ℝ, 0 < t → ∀ ζ ∈ Λ, t • ζ ∈ Λ) (hΛΓ : ∀ ζ ∈ Λ, (p₀, ζ) ∉ tensorCone Γ₁ Γ₂)
+    (N : ℕ) :
     ∃ G ∈ 𝓝 p₀, ∀ φ : 𝓓(W, ℂ), tsupport φ ⊆ G →
       ∃ p : Seminorm ℂ (WaveFrontSpace Ω Γ₁), Continuous p ∧ ∀ u : WaveFrontSpace Ω Γ₁,
-        ∀ ζ ∈ Λ, (1 + ‖ζ‖) ^ N * ‖(transportCLM (prodContinuousLinearEquiv 2 ℝ E D) hW
-          (u.toDistribution.tensorProduct T hV.subset)).localFourier φ ζ‖ ≤ p u := by
+        ∀ v ∈ B, ∀ ζ ∈ Λ, (1 + ‖ζ‖) ^ N * ‖(transportCLM (prodContinuousLinearEquiv 2 ℝ E D) hW
+          (u.toDistribution.tensorProduct v.toDistribution hV.subset)).localFourier φ ζ‖ ≤ p u := by
   obtain ⟨G, hG, χ₁, χ₂, χ, hχ, hχG, A₁, A₂, hA₁, hA₁c, hA₂, hA₂c, hχ₁Γ, hχ₂Γ, c, hc, κ, hκ, hκ1,
     hsep⟩ := exists_nhds_cutoff hV hW hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0 hp₀ hΛ hΛc hΛΓ
-  exact ⟨G, hG, fun φ hφ ↦ exists_seminorm_localFourier_tensorProduct_le_of_cutoff hV hW T hχ hA₁
-    hA₁c hA₂ hA₂c hχ₁Γ (hχ₂Γ.mono_right hT) hc hκ hκ1 hΛ hsep
-    (fun p hp ↦ hχG (hφ (subset_tsupport _ hp))) N⟩
+  refine ⟨G, hG, fun φ hφ ↦ ?_⟩
+  obtain ⟨p, hp, hpB⟩ := exists_seminorm_localFourier_tensorProduct_le_of_cutoff hV hW hχ hA₁
+    hA₁c hχ₁Γ (exists_norm_localFourier_le_of_bddAbove hB₁ χ₂)
+    (WaveFrontSpace.exists_forall_one_add_norm_pow_mul_norm_localFourier_le_of_bddAbove hB₂ hA₂
+      hA₂c hχ₂Γ)
+    hc hκ hκ1 hsep (fun p hp ↦ hχG (hφ (subset_tsupport _ hp))) N
+  exact ⟨p, hp, fun u v hv ↦ hpB u _ ⟨v, hv, rfl⟩⟩
 
 /-- **The seminorms of the tensor product.** For the data `(φ, Λ, N)` of a seminorm of
-`𝓓'_{Γ₁ ⊠ Γ₂}(W)`, the estimate `(1 + ‖ζ‖) ^ N ‖(S ⊗ T) (φ e_ζ)‖ ≤ p S` holds on `Λ` for a
-continuous seminorm `p` of `𝓓'_{Γ₁}(Ω)`: cut `φ` into pieces supported near single points with a
-partition of unity, and apply `exists_nhds_forall_seminorm_localFourier_tensorProduct_le`. -/
+`𝓓'_{Γ₁ ⊠ Γ₂}(W)` and a bounded set `B` of `𝓓'_{Γ₂}(O)`, the estimate
+`(1 + ‖ζ‖) ^ N ‖(S ⊗ v) (φ e_ζ)‖ ≤ p S` holds on `Λ` for all `v ∈ B` and one continuous seminorm
+`p` of `𝓓'_{Γ₁}(Ω)`: cut `φ` into pieces supported near single points with a partition of unity,
+and apply `exists_nhds_forall_seminorm_localFourier_tensorProduct_le`. -/
 private theorem exists_seminorm_localFourier_tensorProduct_le {Γ₂ : Set (D × D)}
     (hΓ₁ : IsOpen (((Ω : Set E) ×ˢ {0}ᶜ) \ Γ₁))
     (hcone₁ : ∀ p ∈ Γ₁, ∀ t : ℝ, 0 < t → (p.1, t • p.2) ∈ Γ₁) (hΓ₁0 : ∀ p ∈ Γ₁, p.2 ≠ 0)
     (hΓ₂ : IsOpen (((O : Set D) ×ˢ {0}ᶜ) \ Γ₂))
     (hcone₂ : ∀ p ∈ Γ₂, ∀ t : ℝ, 0 < t → (p.1, t • p.2) ∈ Γ₂) (hΓ₂0 : ∀ p ∈ Γ₂, p.2 ≠ 0)
-    (T : 𝓓'(O, ℂ)) (hT : T.waveFrontSet ⊆ Γ₂) (j : WaveFrontSeminormIndex W (tensorCone Γ₁ Γ₂)) :
-    ∃ p : Seminorm ℂ (WaveFrontSpace Ω Γ₁), Continuous p ∧ ∀ u : WaveFrontSpace Ω Γ₁,
+    {B : Set (WaveFrontSpace O Γ₂)}
+    (hB₁ : ∀ φ : 𝓓(O, ℝ),
+      BddAbove ((fun T : 𝓓'(O, ℂ) ↦ ‖T φ‖) '' (WaveFrontSpace.toDistribution '' B)))
+    (hB₂ : ∀ j : WaveFrontSeminormIndex O Γ₂, BddAbove (WaveFrontSpace.seminorm j '' B))
+    (j : WaveFrontSeminormIndex W (tensorCone Γ₁ Γ₂)) :
+    ∃ p : Seminorm ℂ (WaveFrontSpace Ω Γ₁), Continuous p ∧ ∀ u : WaveFrontSpace Ω Γ₁, ∀ v ∈ B,
       ∀ ζ ∈ j.cone, (1 + ‖ζ‖) ^ j.order * ‖(transportCLM (prodContinuousLinearEquiv 2 ℝ E D) hW
-        (u.toDistribution.tensorProduct T hV.subset)).localFourier j.cutoff ζ‖ ≤ p u := by
+        (u.toDistribution.tensorProduct v.toDistribution hV.subset)).localFourier j.cutoff ζ‖ ≤
+          p u := by
   have hloc (p₀ : tsupport j.cutoff) := exists_nhds_forall_seminorm_localFourier_tensorProduct_le
-    hV hW hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0 T hT (j.cutoff.tsupport_subset p₀.property)
+    hV hW hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0 hB₁ hB₂ (j.cutoff.tsupport_subset p₀.property)
     j.isClosed_cone j.smul_mem_cone
     (fun ζ hζ hmem ↦ disjoint_left.1 j.disjoint (mk_mem_prod p₀.property hζ) hmem)
     j.order
@@ -882,45 +880,88 @@ private theorem exists_seminorm_localFourier_tensorProduct_le {Γ₂ : Set (D ×
     (fun _ ↦ isOpen_interior)
     fun p hp ↦ mem_iUnion.2 ⟨⟨p, hp⟩, mem_interior_iff_mem_nhds.2 (hG ⟨p, hp⟩)⟩
   choose P hP hPle using fun i : s ↦ hGφ i (ψ i) ((hψ i).trans interior_subset)
-  refine ⟨∑ i, P i, Seminorm.continuous_finsetSum fun i _ ↦ hP i, fun u ζ hζ ↦ ?_⟩
+  refine ⟨∑ i, P i, Seminorm.continuous_finsetSum fun i _ ↦ hP i, fun u v hv ζ hζ ↦ ?_⟩
   -- The sum of the seminorms is evaluated termwise.
   have hcoe : (∑ i, P i) u = ∑ i, P i u := by
     rw [← FunLike.coeAddMonoidHom_apply]
     simp [map_sum, Finset.sum_apply]
   rw [hcoe]
   have hR : (transportCLM (prodContinuousLinearEquiv 2 ℝ E D) hW
-      (u.toDistribution.tensorProduct T hV.subset)).localFourier j.cutoff ζ =
+      (u.toDistribution.tensorProduct v.toDistribution hV.subset)).localFourier j.cutoff ζ =
         ∑ i, (transportCLM (prodContinuousLinearEquiv 2 ℝ E D) hW
-          (u.toDistribution.tensorProduct T hV.subset)).localFourier (ψ i) ζ := by
+          (u.toDistribution.tensorProduct v.toDistribution hV.subset)).localFourier (ψ i) ζ := by
     rw [← localFourier_sum_cutoff, hsum]
   rw [hR]
   · calc (1 + ‖ζ‖) ^ j.order * ‖∑ i, (transportCLM (prodContinuousLinearEquiv 2 ℝ E D) hW
-          (u.toDistribution.tensorProduct T hV.subset)).localFourier (ψ i) ζ‖
+          (u.toDistribution.tensorProduct v.toDistribution hV.subset)).localFourier (ψ i) ζ‖
         ≤ ∑ i, (1 + ‖ζ‖) ^ j.order * ‖(transportCLM (prodContinuousLinearEquiv 2 ℝ E D) hW
-          (u.toDistribution.tensorProduct T hV.subset)).localFourier (ψ i) ζ‖ := by
+          (u.toDistribution.tensorProduct v.toDistribution hV.subset)).localFourier (ψ i) ζ‖ := by
           rw [← Finset.mul_sum]
           gcongr
           exact norm_sum_le _ _
-      _ ≤ ∑ i, P i u := Finset.sum_le_sum fun i _ ↦ hPle i u ζ hζ
+      _ ≤ ∑ i, P i u := Finset.sum_le_sum fun i _ ↦ hPle i u v hv ζ hζ
 
-omit [FiniteDimensional ℝ D] [MeasurableSpace E] [BorelSpace E] [MeasurableSpace D]
-  [BorelSpace D] in
+omit [MeasurableSpace E] [BorelSpace E] [MeasurableSpace D] [BorelSpace D] in
 /-- **The tensor product on a compact set of test functions.** For a compact set `Q` of real test
-functions on `W`, the values `(S ⊗ T) ψ`, `ψ ∈ Q`, are bounded by a continuous seminorm of
-`S ∈ 𝓓'_{Γ₁}(Ω)`: they are the values of `S` on the compact set of partial pairings of `T` with
-the members of `Q`. -/
-private theorem exists_seminorm_tensorProduct_apply_le (T : 𝓓'(O, ℂ)) {Q : Set 𝓓(W, ℝ)}
-    (hQ : IsCompact Q) :
-    ∃ p : Seminorm ℂ (WaveFrontSpace Ω Γ₁), Continuous p ∧ ∀ u : WaveFrontSpace Ω Γ₁, ∀ ψ ∈ Q,
-      ‖transportCLM (prodContinuousLinearEquiv 2 ℝ E D) hW
-        (u.toDistribution.tensorProduct T hV.subset) ψ‖ ≤ p u := by
-  set P := (T.partialPairing hV.subset).comp
-    ((prodContinuousLinearEquiv 2 ℝ E D).transportTestFunction ℝ hW)
-  obtain ⟨p, hp, hpQ⟩ := WaveFrontSpace.exists_continuous_seminorm_norm_complexPairing_le
-    (Γ := Γ₁) (hQ.image P.continuous)
-  refine ⟨p, hp, fun u ψ hψ ↦ ?_⟩
-  have h := hpQ u _ ⟨ψ, hψ, rfl⟩
-  rwa [ContinuousLinearMap.comp_apply, ← tensorProduct_apply, ← transportCLM_apply] at h
+functions on `W` and a bounded set `B` of `𝓓'_{Γ₂}(O)`, the values `(S ⊗ v) ψ`, for `ψ ∈ Q` and
+`v ∈ B`, are bounded by one continuous seminorm of `S ∈ 𝓓'_{Γ₁}(Ω)`. They are the values of `S`
+on the partial pairings of `v` with the members of `Q`, which are supported in one compact set
+and, since `B` has a uniform finite order (Banach–Steinhaus), form a bounded set there. -/
+private theorem exists_seminorm_tensorProduct_apply_le {Γ₂ : Set (D × D)}
+    {B : Set (WaveFrontSpace O Γ₂)}
+    (hB : ∀ φ : 𝓓(O, ℝ),
+      BddAbove ((fun T : 𝓓'(O, ℂ) ↦ ‖T φ‖) '' (WaveFrontSpace.toDistribution '' B)))
+    {Q : Set 𝓓(W, ℝ)} (hQ : IsCompact Q) :
+    ∃ p : Seminorm ℂ (WaveFrontSpace Ω Γ₁), Continuous p ∧ ∀ u : WaveFrontSpace Ω Γ₁, ∀ v ∈ B,
+      ∀ ψ ∈ Q, ‖transportCLM (prodContinuousLinearEquiv 2 ℝ E D) hW
+        (u.toDistribution.tensorProduct v.toDistribution hV.subset) ψ‖ ≤ p u := by
+  set τ : 𝓓(W, ℝ) →L[ℝ] 𝓓(V, ℝ) :=
+    (prodContinuousLinearEquiv 2 ℝ E D).transportTestFunction ℝ hW
+  -- The transported test functions are supported in one compact set `K ⊆ V`.
+  have hQ' : IsCompact (τ '' Q) := hQ.image τ.continuous
+  obtain ⟨K, hKV, hQK⟩ := TestFunction.exists_compacts_forall_tsupport_subset_of_isCompact hQ'
+  have hKV' (p : E × D) (hp : p ∈ K) : p.1 ∈ Ω ∧ p.2 ∈ O := by
+    have h := hKV hp
+    rwa [hV] at h
+  let K₁ : Compacts E := K.map Prod.fst continuous_fst
+  have hK₁ : (K₁ : Set E) ⊆ Ω := by
+    rintro _ ⟨p, hp, rfl⟩
+    exact (hKV' p hp).1
+  have hK₂ : (K.map Prod.snd continuous_snd : Set D) ⊆ O := by
+    rintro _ ⟨p, hp, rfl⟩
+    exact (hKV' p hp).2
+  -- The members of `B` have a uniform finite order `N` on the second projection of `K`.
+  obtain ⟨N, C, -, hC, hT⟩ :=
+    exists_forall_norm_apply_le_of_bddAbove hB hK₂
+  -- The derivatives of order at most `N + k` of the members of `τ '' Q` are bounded.
+  choose M hM0 hMQ using fun k ↦
+    TestFunction.exists_forall_norm_iteratedFDeriv_le_of_isVonNBounded (hQ'.isVonNBounded ℝ) (N + k)
+  -- The partial pairings form a bounded set of smooth functions supported in `K₁`.
+  have hsupp (v : B) (ψ : τ '' Q) :
+      support (v.val.toDistribution.partialPairing hV.subset ψ.val) ⊆ K₁ :=
+    (subset_tsupport _).trans ((tsupport_partialPairing_subset _ _).trans
+      (image_mono (hQK _ ψ.property)))
+  let P (x : B × τ '' Q) : 𝓓_{K₁}(E, ℂ) := ContDiffMapSupportedIn.of_support_subset
+    (x.1.val.toDistribution.partialPairing hV.subset x.2.val).contDiff (hsupp x.1 x.2)
+  have hPb : Bornology.IsVonNBounded ℂ (range P) := by
+    rw [(ContDiffMapSupportedIn.withSeminorms ℂ E ℂ ⊤ K₁).isVonNBounded_iff_seminorm_bddAbove]
+    refine fun k ↦ ⟨C * M k, ?_⟩
+    rintro _ ⟨_, ⟨x, rfl⟩, rfl⟩
+    refine (ContDiffMapSupportedIn.seminorm_le_iff ℂ (mul_nonneg hC (hM0 k)) k _).2
+      fun _ y _ ↦ ?_
+    simp only [P]
+    exact norm_iteratedFDeriv_partialPairing_le _ hC (hT _ ⟨x.1.val, x.1.property, rfl⟩) k _
+      (hQK _ x.2.property) (hM0 k) (hMQ k _ x.2.property) y
+  obtain ⟨p, hp, hpP⟩ :=
+    WaveFrontSpace.exists_continuous_seminorm_norm_complexPairing_le_of_isVonNBounded
+      (Γ := Γ₁) hK₁ hPb
+  refine ⟨p, hp, fun u v hv ψ hψ ↦ ?_⟩
+  have h := hpP u _ ⟨(⟨v, hv⟩, ⟨τ ψ, ψ, hψ, rfl⟩), rfl⟩
+  have hP : ofSupportedIn hK₁ (P (⟨v, hv⟩, ⟨τ ψ, ψ, hψ, rfl⟩)) =
+      v.toDistribution.partialPairing hV.subset (τ ψ) := by
+    ext x
+    simp [P, ContDiffMapSupportedIn.coe_of_support_subset]
+  rwa [hP, ← tensorProduct_apply, ← transportCLM_apply] at h
 
 end Lattice
 
@@ -934,8 +975,8 @@ variable {E D : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddComm
 private theorem mapsTo_comap_withLpProdComm {V : Opens (E × D)} {W : Opens (WithLp 2 (E × D))}
     (hW : MapsTo (prodContinuousLinearEquiv 2 ℝ E D) W V) :
     MapsTo (prodContinuousLinearEquiv 2 ℝ D E)
-      (Opens.comap (LinearIsometryEquiv.withLpProdComm 2 ℝ D E :
-        C(WithLp 2 (D × E), WithLp 2 (E × D))) W : Set (WithLp 2 (D × E)))
+      (Opens.comap (ContinuousMap.ofClass (LinearIsometryEquiv.withLpProdComm 2 ℝ D E)) W :
+        Set (WithLp 2 (D × E)))
       (Opens.comap ContinuousMap.prodSwap V : Set (D × E)) := by
   intro p hp
   -- Both memberships are that of the swapped point.
@@ -943,16 +984,16 @@ private theorem mapsTo_comap_withLpProdComm {V : Opens (E × D)} {W : Opens (Wit
 
 private theorem mapsTo_withLpProdComm_comap (W : Opens (WithLp 2 (E × D))) :
     MapsTo (LinearIsometryEquiv.withLpProdComm 2 ℝ E D).toContinuousLinearEquiv W
-      (Opens.comap (LinearIsometryEquiv.withLpProdComm 2 ℝ D E :
-        C(WithLp 2 (D × E), WithLp 2 (E × D))) W : Set (WithLp 2 (D × E))) := by
+      (Opens.comap (ContinuousMap.ofClass (LinearIsometryEquiv.withLpProdComm 2 ℝ D E)) W :
+        Set (WithLp 2 (D × E))) := by
   intro p hp
   -- The swap of `D × E` inverts the swap of `E × D`.
   simpa [← WithLp.ofLp_fst, ← WithLp.ofLp_snd] using hp
 
 private theorem mapsTo_withLpProdComm_symm_comap (W : Opens (WithLp 2 (E × D))) :
     MapsTo (LinearIsometryEquiv.withLpProdComm 2 ℝ E D).toContinuousLinearEquiv.symm
-      (Opens.comap (LinearIsometryEquiv.withLpProdComm 2 ℝ D E :
-        C(WithLp 2 (D × E), WithLp 2 (E × D))) W : Set (WithLp 2 (D × E))) W := by
+      (Opens.comap (ContinuousMap.ofClass (LinearIsometryEquiv.withLpProdComm 2 ℝ D E)) W :
+        Set (WithLp 2 (D × E))) W := by
   intro p hp
   -- The inverse of the swap of `E × D` is the swap of `D × E`.
   simpa using hp
@@ -1010,15 +1051,15 @@ def tensorProductRightCLM (hΓ₁ : IsOpen (((Ω : Set E) ×ˢ {0}ᶜ) \ Γ₁))
       refine CompactConvergenceCLM.hasBasis_nhds_zero.tendsto_right_iff.2 fun ⟨Q, V'⟩ ⟨hQ, hV'⟩ ↦ ?_
       obtain ⟨r, hr, hrV'⟩ := Metric.mem_nhds_iff.1 hV'
       obtain ⟨p, hp, hpQ⟩ := exists_seminorm_tensorProduct_apply_le hV hW (Γ₁ := Γ₁)
-        v.toDistribution hQ
+        (B := {v}) (fun φ ↦ by simp) hQ
       filter_upwards [(hp.tendsto' 0 0 (map_zero p)) (Iio_mem_nhds hr)] with u hu ψ hψ
       rw [LinearMap.coe_comp, Function.comp_apply, toDistribution_tensorProductRightₗ]
-      exact hrV' (mem_ball_zero_iff.2 ((hpQ u ψ hψ).trans_lt hu))
+      exact hrV' (mem_ball_zero_iff.2 ((hpQ u v rfl ψ hψ).trans_lt hu))
     · -- The seminorms of the target.
       obtain ⟨p, hp, hpj⟩ := exists_seminorm_localFourier_tensorProduct_le hV hW hΓ₁ hcone₁ hΓ₁0
-        hΓ₂ hcone₂ hΓ₂0 v.toDistribution v.waveFrontSet_toDistribution_subset j
+        hΓ₂ hcone₂ hΓ₂0 (B := {v}) (fun φ ↦ by simp) (fun j ↦ by simp) j
       refine ⟨p, hp, fun u ↦ seminorm_le_bound j _ (apply_nonneg _ _) fun ζ hζ ↦ ?_⟩
-      simpa only [toDistribution_tensorProductRightₗ] using hpj u ζ hζ⟩
+      simpa only [toDistribution_tensorProductRightₗ] using hpj u v rfl ζ hζ⟩
 
 @[simp]
 theorem toDistribution_tensorProductRightCLM (hΓ₁ : IsOpen (((Ω : Set E) ×ˢ {0}ᶜ) \ Γ₁))
@@ -1067,6 +1108,22 @@ theorem toDistribution_tensorProductLeftCLM (hΓ₁ : IsOpen (((Ω : Set E) ×ˢ
   exact Distribution.transportCLM_withLpProdComm_transportCLM_tensorProduct _ _ hV hW
     (Opens.coe_comap_prodSwap hV) (mapsTo_comap_withLpProdComm hW) (mapsTo_withLpProdComm_comap W)
 
+/-- The factorisation of `TauCeti.WaveFrontSpace.tensorProductLeftCLM`: `v ↦ u ⊗ v` is
+`TauCeti.WaveFrontSpace.tensorProductRightCLM` for the exchanged factors, followed by the transport
+along the swap of the factors. -/
+private theorem tensorProductLeftCLM_eq_comp (hΓ₁ : IsOpen (((Ω : Set E) ×ˢ {0}ᶜ) \ Γ₁))
+    (hcone₁ : ∀ p ∈ Γ₁, ∀ t : ℝ, 0 < t → (p.1, t • p.2) ∈ Γ₁) (hΓ₁0 : ∀ p ∈ Γ₁, p.2 ≠ 0)
+    (hΓ₂ : IsOpen (((O : Set D) ×ˢ {0}ᶜ) \ Γ₂))
+    (hcone₂ : ∀ p ∈ Γ₂, ∀ t : ℝ, 0 < t → (p.1, t • p.2) ∈ Γ₂) (hΓ₂0 : ∀ p ∈ Γ₂, p.2 ≠ 0)
+    (u : WaveFrontSpace Ω Γ₁) :
+    tensorProductLeftCLM hV hW hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0 u =
+      (inclusionCLM (preimage_withLpProdComm_tensorCone Γ₁ Γ₂).subset).comp
+        ((transportCLM (LinearIsometryEquiv.withLpProdComm 2 ℝ E D) (mapsTo_withLpProdComm_comap W)
+          (mapsTo_withLpProdComm_symm_comap W)).comp
+          (tensorProductRightCLM (Opens.coe_comap_prodSwap hV) (mapsTo_comap_withLpProdComm hW) hΓ₂
+            hcone₂ hΓ₂0 hΓ₁ hcone₁ hΓ₁0 u)) := by
+  rw [tensorProductLeftCLM]
+
 /-- The tensor product `u ⊗ v` is the same whether it is regarded as continuous in `u`
 (`TauCeti.WaveFrontSpace.tensorProductRightCLM`) or in `v`
 (`TauCeti.WaveFrontSpace.tensorProductLeftCLM`). -/
@@ -1078,6 +1135,79 @@ theorem tensorProductLeftCLM_apply (hΓ₁ : IsOpen (((Ω : Set E) ×ˢ {0}ᶜ) 
     tensorProductLeftCLM hV hW hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0 u v =
       tensorProductRightCLM hV hW hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0 v u :=
   ext (by rw [toDistribution_tensorProductLeftCLM, toDistribution_tensorProductRightCLM])
+
+/-! ### Hypocontinuity -/
+
+/-- The tensor product `u ↦ (v ↦ u ⊗ v)` as a linear map into the continuous linear maps, before
+its continuity is proved. -/
+private def tensorProductLeftₗ (hΓ₁ : IsOpen (((Ω : Set E) ×ˢ {0}ᶜ) \ Γ₁))
+    (hcone₁ : ∀ p ∈ Γ₁, ∀ t : ℝ, 0 < t → (p.1, t • p.2) ∈ Γ₁) (hΓ₁0 : ∀ p ∈ Γ₁, p.2 ≠ 0)
+    (hΓ₂ : IsOpen (((O : Set D) ×ˢ {0}ᶜ) \ Γ₂))
+    (hcone₂ : ∀ p ∈ Γ₂, ∀ t : ℝ, 0 < t → (p.1, t • p.2) ∈ Γ₂) (hΓ₂0 : ∀ p ∈ Γ₂, p.2 ≠ 0) :
+    WaveFrontSpace Ω Γ₁ →ₗ[ℂ] WaveFrontSpace O Γ₂ →L[ℂ] WaveFrontSpace W (tensorCone Γ₁ Γ₂) where
+  toFun := tensorProductLeftCLM hV hW hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0
+  map_add' u u' := by
+    ext v : 1
+    simp only [add_apply, tensorProductLeftCLM_apply, map_add]
+  map_smul' c u := by
+    ext v : 1
+    simp only [smul_apply, tensorProductLeftCLM_apply, map_smul,
+      RingHom.id_apply]
+
+/-- **Hypocontinuity of the tensor product in the normal topology, first variable.** Under the
+hypotheses of `TauCeti.WaveFrontSpace.tensorProductRightCLM`, the map
+`u ↦ (v ↦ u ⊗ v)` (`TauCeti.WaveFrontSpace.tensorProductLeftCLM`) is continuous from
+`𝓓'_{Γ₁}(Ω)` to the continuous linear maps `𝓓'_{Γ₂}(O) →L[ℂ] 𝓓'_{Γ₁ ⊠ Γ₂}(W)` with the topology
+of uniform convergence on bounded sets: as `u` tends to `0`, `u ⊗ v` tends to `0` uniformly for
+`v` in a bounded set of `𝓓'_{Γ₂}(O)` (Brouder, Dang and Hélein, Theorem 4.6). -/
+theorem continuous_tensorProductLeftCLM (hΓ₁ : IsOpen (((Ω : Set E) ×ˢ {0}ᶜ) \ Γ₁))
+    (hcone₁ : ∀ p ∈ Γ₁, ∀ t : ℝ, 0 < t → (p.1, t • p.2) ∈ Γ₁) (hΓ₁0 : ∀ p ∈ Γ₁, p.2 ≠ 0)
+    (hΓ₂ : IsOpen (((O : Set D) ×ˢ {0}ᶜ) \ Γ₂))
+    (hcone₂ : ∀ p ∈ Γ₂, ∀ t : ℝ, 0 < t → (p.1, t • p.2) ∈ Γ₂) (hΓ₂0 : ∀ p ∈ Γ₂, p.2 ≠ 0) :
+    Continuous (tensorProductLeftCLM hV hW hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0) := by
+  borelize E D
+  refine continuous_of_forall_isVonNBounded_le
+    (tensorProductLeftₗ hV hW hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0) (fun S hS Q hQ ↦ ?_)
+    fun S hS j ↦ ?_
+  · -- The values on a compact set of test functions, uniformly over the bounded set `S`.
+    obtain ⟨p, hp, hpQ⟩ := exists_seminorm_tensorProduct_apply_le hV hW (Γ₁ := Γ₁)
+      (bddAbove_image_norm_apply hS) hQ
+    refine ⟨p, hp, fun u v hv ψ hψ ↦ ?_⟩
+    simpa [tensorProductLeftₗ] using hpQ u v hv ψ hψ
+  · -- The seminorms of the target, uniformly over the bounded set `S`.
+    obtain ⟨p, hp, hpj⟩ := exists_seminorm_localFourier_tensorProduct_le hV hW hΓ₁ hcone₁ hΓ₁0
+      hΓ₂ hcone₂ hΓ₂0 (bddAbove_image_norm_apply hS)
+      (fun i ↦ hS.bddAbove_image_seminorm (continuous_seminorm i)) j
+    refine ⟨p, hp, fun u v hv ↦ seminorm_le_bound j _ (apply_nonneg _ _) fun ζ hζ ↦ ?_⟩
+    simpa [tensorProductLeftₗ] using hpj u v hv ζ hζ
+
+/-- **Hypocontinuity of the tensor product in the normal topology, second variable.** Under the
+hypotheses of `TauCeti.WaveFrontSpace.tensorProductRightCLM`, the map
+`v ↦ (u ↦ u ⊗ v)` (`TauCeti.WaveFrontSpace.tensorProductRightCLM`) is continuous from
+`𝓓'_{Γ₂}(O)` to the continuous linear maps `𝓓'_{Γ₁}(Ω) →L[ℂ] 𝓓'_{Γ₁ ⊠ Γ₂}(W)` with the topology
+of uniform convergence on bounded sets: as `v` tends to `0`, `u ⊗ v` tends to `0` uniformly for
+`u` in a bounded set of `𝓓'_{Γ₁}(Ω)`. Together with
+`TauCeti.WaveFrontSpace.continuous_tensorProductLeftCLM`, the tensor product is hypocontinuous
+(Brouder, Dang and Hélein, Theorem 4.6). -/
+theorem continuous_tensorProductRightCLM (hΓ₁ : IsOpen (((Ω : Set E) ×ˢ {0}ᶜ) \ Γ₁))
+    (hcone₁ : ∀ p ∈ Γ₁, ∀ t : ℝ, 0 < t → (p.1, t • p.2) ∈ Γ₁) (hΓ₁0 : ∀ p ∈ Γ₁, p.2 ≠ 0)
+    (hΓ₂ : IsOpen (((O : Set D) ×ˢ {0}ᶜ) \ Γ₂))
+    (hcone₂ : ∀ p ∈ Γ₂, ∀ t : ℝ, 0 < t → (p.1, t • p.2) ∈ Γ₂) (hΓ₂0 : ∀ p ∈ Γ₂, p.2 ≠ 0) :
+    Continuous (tensorProductRightCLM hV hW hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0) := by
+  -- `· ⊗ v` is the transport along the swap of the factors of `v ⊗ ·`.
+  set L := (inclusionCLM (preimage_withLpProdComm_tensorCone Γ₁ Γ₂).subset).comp
+    (transportCLM (LinearIsometryEquiv.withLpProdComm 2 ℝ E D) (mapsTo_withLpProdComm_comap W)
+      (mapsTo_withLpProdComm_symm_comap W))
+  refine ((ContinuousLinearMap.postcomp (WaveFrontSpace Ω Γ₁) L).continuous.comp
+    (continuous_tensorProductLeftCLM (Opens.coe_comap_prodSwap hV) (mapsTo_comap_withLpProdComm hW)
+      hΓ₂ hcone₂ hΓ₂0 hΓ₁ hcone₁ hΓ₁0)).congr fun v ↦ ?_
+  -- Both sides are `u ⊗ v`, by `tensorProductLeftCLM_apply` for the original and the exchanged
+  -- roles of the factors, and the factorisation `tensorProductLeftCLM_eq_comp`.
+  ext u : 1
+  rw [Function.comp_apply, ContinuousLinearMap.postcomp_apply, ContinuousLinearMap.comp_apply,
+    tensorProductLeftCLM_apply, ← tensorProductLeftCLM_apply hV hW hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0,
+    tensorProductLeftCLM_eq_comp]
+  simp only [L, ContinuousLinearMap.comp_apply]
 
 end WaveFrontSpace
 

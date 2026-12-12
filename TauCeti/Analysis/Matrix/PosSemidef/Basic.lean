@@ -21,6 +21,7 @@ but do not depend on Tau Ceti's positive-definite-function theory. No Mathlib co
 
 ## Main declarations
 
+* `Matrix.PosSemidef.re_apply_self_nonneg`: the diagonal entries have nonnegative real part.
 * `Matrix.PosSemidef.normSq_le`: scalar Cauchy--Schwarz.
 * `Matrix.PosSemidef.eq_zero_of_apply_self_eq_zero_left` and
   `Matrix.PosSemidef.eq_zero_of_apply_self_eq_zero_right`: zero-diagonal vanishing.
@@ -28,6 +29,11 @@ but do not depend on Tau Ceti's positive-definite-function theory. No Mathlib co
 * `Matrix.PosSemidef.norm_le_of_norm_apply_self_le`: the diagonal bounds every entry.
 * `Matrix.IsHermitian.ofReal_re_det`, `Matrix.PosSemidef.re_det_nonneg`: the determinant of a
   Hermitian matrix is real, and that of a positive-semidefinite matrix has nonnegative real part.
+* `Matrix.posSemidef_iff_of_apply_eq_mul_mul_conj`, `Matrix.posDef_iff_of_apply_eq_mul_mul_conj`:
+  over any index type, a congruence by an invertible diagonal matrix times a positive real
+  preserves positive semidefiniteness and positive definiteness.
+* `Matrix.PosSemidef.of_dotProduct_mulVec_nonneg_of_apply_eq_one`: a Hermitian matrix whose
+  quadratic form is nonnegative on an affine hyperplane `v i = 1` is positive semidefinite.
 * `TauCeti.sub_nonneg_of_posSemidef_hankel`: a positive-semidefinite Hankel sequence bounded above
   does not increase at the first step.
 
@@ -62,6 +68,12 @@ private theorem finTwo_posSemidef {K : α → α → 𝕜}
     intro i j
     simp only [Matrix.submatrix_apply, Matrix.of_apply]
   exact heq ▸ h
+
+/-- The diagonal entries of an `RCLike`-valued positive-semidefinite matrix have nonnegative real
+part. -/
+theorem re_apply_self_nonneg {K : α → α → 𝕜} (hK : Matrix.PosSemidef K) (i : α) :
+    0 ≤ RCLike.re (K i i) :=
+  (RCLike.nonneg_iff.mp hK.diag_nonneg).1
 
 /-- Scalar Cauchy--Schwarz for an `RCLike`-valued positive-semidefinite matrix. -/
 theorem normSq_le {K : α → α → 𝕜}
@@ -114,8 +126,7 @@ theorem norm_le_one_of_apply_self_eq_one {K : α → α → 𝕜}
 turns a uniform bound on the (nonnegative real) diagonal entries into the same bound everywhere. -/
 theorem norm_le_of_norm_apply_self_le {K : α → α → 𝕜} {C : ℝ}
     (hK : Matrix.PosSemidef K) (hdiag : ∀ i, ‖K i i‖ ≤ C) (a b : α) : ‖K a b‖ ≤ C := by
-  have hnonneg : ∀ i : α, 0 ≤ RCLike.re (K i i) := fun i =>
-    (RCLike.nonneg_iff.mp (by simpa using hK.diag_nonneg (i := i))).1
+  have hnonneg : ∀ i : α, 0 ≤ RCLike.re (K i i) := hK.re_apply_self_nonneg
   have hre : ∀ i : α, RCLike.re (K i i) ≤ C := fun i => (RCLike.re_le_norm _).trans (hdiag i)
   refine le_of_sq_le_sq ?_ ((hnonneg a).trans (hre a))
   calc ‖K a b‖ ^ 2 = RCLike.normSq (K a b) := (RCLike.normSq_eq_def' _).symm
@@ -124,6 +135,18 @@ theorem norm_le_of_norm_apply_self_le {K : α → α → 𝕜} {C : ℝ}
     _ = C ^ 2 := (sq C).symm
 
 end Matrix.PosSemidef
+
+/-! ## A positive value of a Hermitian quadratic form -/
+
+/-- A Hermitian matrix that is not negative semidefinite has a vector of positive square. -/
+theorem Matrix.IsHermitian.exists_dotProduct_mulVec_pos_of_not_posSemidef_neg
+    {n 𝕜 : Type*} [Fintype n] [RCLike 𝕜] {M : Matrix n n 𝕜} (hM : M.IsHermitian)
+    (hneg : ¬ (-M).PosSemidef) : ∃ v : n → 𝕜, 0 < star v ⬝ᵥ M *ᵥ v := by
+  obtain ⟨v, hv⟩ := not_forall.mp fun h ↦ hneg (PosSemidef.of_dotProduct_mulVec_nonneg hM.neg h)
+  rw [neg_mulVec, dotProduct_neg, neg_nonneg] at hv
+  have him := RCLike.conj_eq_iff_im.mp (hM.star_dotProduct_mulVec_comm v v)
+  exact ⟨v, RCLike.pos_iff.mpr
+    ⟨lt_of_not_ge (fun h ↦ hv (RCLike.nonpos_iff.mpr ⟨h, him⟩)), him⟩⟩
 
 /-! ## The determinant of a Hermitian or positive-semidefinite matrix -/
 
@@ -138,6 +161,99 @@ theorem IsHermitian.ofReal_re_det (hA : A.IsHermitian) : ((RCLike.re A.det : ℝ
 /-- The real part of the determinant of a positive-semidefinite matrix is nonnegative. -/
 theorem PosSemidef.re_det_nonneg (hA : A.PosSemidef) : 0 ≤ RCLike.re A.det :=
   (RCLike.nonneg_iff.1 hA.det_nonneg).1
+
+end Matrix
+
+/-! ## Congruence by an invertible diagonal matrix -/
+
+namespace Matrix
+
+variable {n 𝕜 : Type*} [RCLike 𝕜]
+
+/-- If `N i j = r * (d i * M i j * conj (d j))` with `r > 0`, each finite principal submatrix of
+`N` is the congruence of that of `M` by the diagonal matrix of the `√r * d i`. -/
+private theorem submatrix_eq_diagonal_mul_mul_star_of_apply_eq_mul_mul_conj [DecidableEq n]
+    {M N : Matrix n n 𝕜} {r : ℝ} (hr : 0 < r) {d : n → 𝕜}
+    (h : ∀ i j, N i j = r * (d i * M i j * starRingEnd 𝕜 (d j))) (s : Finset n) :
+    (N.submatrix (↑) (↑) : Matrix s s 𝕜) =
+      diagonal (fun i : s ↦ (Real.sqrt r : 𝕜) * d i) * M.submatrix (↑) (↑) *
+        star (diagonal fun i : s ↦ (Real.sqrt r : 𝕜) * d i) := by
+  have hs : (Real.sqrt r : 𝕜) * Real.sqrt r = r := by
+    rw [← RCLike.ofReal_mul, Real.mul_self_sqrt hr.le]
+  ext i j
+  rw [submatrix_apply, h, star_eq_conjTranspose, diagonal_conjTranspose, mul_diagonal,
+    diagonal_mul, submatrix_apply]
+  simp only [Pi.star_apply, RCLike.star_def, map_mul, RCLike.conj_ofReal]
+  linear_combination (d i * M i j * starRingEnd 𝕜 (d j)) * hs.symm
+
+/-- The diagonal matrix of the `√r * d i`, for `r > 0` and nonzero `d i`, is a unit. -/
+private theorem isUnit_diagonal_sqrt_mul {s : Type*} [Fintype s] [DecidableEq s] {r : ℝ}
+    (hr : 0 < r) {d : s → 𝕜} (hd : ∀ i, d i ≠ 0) :
+    IsUnit (diagonal fun i : s ↦ (Real.sqrt r : 𝕜) * d i) :=
+  isUnit_diagonal.mpr (Pi.isUnit_iff.mpr fun i ↦
+    (mul_ne_zero (RCLike.ofReal_ne_zero.mpr (Real.sqrt_pos.mpr hr).ne') (hd i)).isUnit)
+
+/-- If `N i j = r * (d i * M i j * conj (d j))` with `r > 0` and every `d i ≠ 0`, then `N` is
+positive semidefinite exactly when `M` is: `N` is a congruence of `M` by an invertible diagonal
+matrix. -/
+theorem posSemidef_iff_of_apply_eq_mul_mul_conj {M N : Matrix n n 𝕜} {r : ℝ} (hr : 0 < r)
+    {d : n → 𝕜} (hd : ∀ i, d i ≠ 0)
+    (h : ∀ i j, N i j = r * (d i * M i j * starRingEnd 𝕜 (d j))) :
+    N.PosSemidef ↔ M.PosSemidef := by
+  classical
+  rw [posSemidef_iff_submatrix_finset, posSemidef_iff_submatrix_finset (M := M)]
+  refine forall_congr' fun s ↦ ?_
+  rw [submatrix_eq_diagonal_mul_mul_star_of_apply_eq_mul_mul_conj hr h]
+  exact IsUnit.posSemidef_star_right_conjugate_iff (isUnit_diagonal_sqrt_mul hr fun i : s ↦ hd i)
+
+/-- If `N i j = r * (d i * M i j * conj (d j))` with `r > 0` and every `d i ≠ 0`, then `N` is
+positive definite exactly when `M` is: `N` is a congruence of `M` by an invertible diagonal
+matrix. -/
+theorem posDef_iff_of_apply_eq_mul_mul_conj {M N : Matrix n n 𝕜} {r : ℝ} (hr : 0 < r)
+    {d : n → 𝕜} (hd : ∀ i, d i ≠ 0)
+    (h : ∀ i j, N i j = r * (d i * M i j * starRingEnd 𝕜 (d j))) :
+    N.PosDef ↔ M.PosDef := by
+  classical
+  rw [posDef_iff_submatrix_finset, posDef_iff_submatrix_finset (M := M)]
+  refine forall_congr' fun s ↦ ?_
+  rw [submatrix_eq_diagonal_mul_mul_star_of_apply_eq_mul_mul_conj hr h]
+  exact IsUnit.posDef_star_right_conjugate_iff (isUnit_diagonal_sqrt_mul hr fun i : s ↦ hd i)
+
+end Matrix
+
+/-! ## Positivity on an affine hyperplane -/
+
+namespace Matrix
+
+variable {n 𝕜 : Type*} [RCLike 𝕜] [Fintype n]
+
+/-- A Hermitian matrix `A` is positive semidefinite as soon as `star v ⬝ᵥ (A *ᵥ v) ≥ 0` for every
+vector `v` on the affine hyperplane `v i = 1`. This is the matrix form of homogenization: the
+quadratic form scales by `conj t * t` with `t = v i`, and the hyperplane `v i = 0` is reached by
+continuity. -/
+theorem PosSemidef.of_dotProduct_mulVec_nonneg_of_apply_eq_one {A : Matrix n n 𝕜}
+    (hA : A.IsHermitian) (i : n) (h : ∀ v : n → 𝕜, v i = 1 → 0 ≤ star v ⬝ᵥ (A *ᵥ v)) :
+    A.PosSemidef := by
+  classical
+  set q : (n → 𝕜) → 𝕜 := fun v ↦ star v ⬝ᵥ (A *ᵥ v)
+  -- Off the hyperplane `v i = 0`, `q v = conj t * t * q (t⁻¹ • v)` with `t = v i`.
+  have hq (v : n → 𝕜) (hv : v i ≠ 0) : 0 ≤ q v := by
+    have hsmul (c : 𝕜) (w : n → 𝕜) : q (c • w) = star c * c * q w := by
+      simp only [q, star_smul, mulVec_smul, dotProduct_smul, smul_dotProduct, smul_eq_mul]
+      ring
+    rw [← smul_inv_smul₀ hv v, hsmul]
+    exact mul_nonneg (star_mul_self_nonneg _) (h _ (by simp [inv_mul_cancel₀ hv]))
+  refine .of_dotProduct_mulVec_nonneg hA fun v ↦ ?_
+  -- On the hyperplane, `q v` is a limit of values off it.
+  have hcont : Continuous fun s : 𝕜 ↦ q (Function.update v i s) := by
+    simp only [q]
+    fun_prop
+  have hclosed := isClosed_le (f := fun _ ↦ (0 : 𝕜)) continuous_const hcont
+  have hsub : ({0}ᶜ : Set 𝕜) ⊆ {s | 0 ≤ q (Function.update v i s)} := fun s hs ↦
+    hq _ (by simpa using hs)
+  have := hclosed.closure_subset_iff.2 hsub
+  rw [(dense_compl_singleton (0 : 𝕜)).closure_eq] at this
+  simpa using this (Set.mem_univ (v i))
 
 end Matrix
 

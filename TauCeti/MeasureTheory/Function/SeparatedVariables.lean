@@ -24,6 +24,10 @@ how this identification acts on functions of one of the two variables and on pro
   `EuclideanSpace.lpNorm_smul_comp_consEquivL_symm` and
   `MeasureTheory.MemLp.smul_comp_consEquivL_symm`, and the support statement
   `HasCompactSupport.smul_comp_consEquivL_symm`.
+* `EuclideanSpace.eLpNorm_smul_comp_consEquivL_symm_restrict_preimage`: the same on the cylinder
+  `{y | x ∈ S}` over a measurable `S ⊆ ℝⁿ`, with the `Lᵖ` seminorm of `g` taken on `S`; with its
+  `lpNorm` and `MemLp` forms `EuclideanSpace.lpNorm_smul_comp_consEquivL_symm_restrict_preimage`
+  and `MeasureTheory.MemLp.smul_comp_consEquivL_symm_restrict_preimage`.
 * `EuclideanSpace.setLIntegral_ball_comp_snd_consEquivL_symm_le` and
   `EuclideanSpace.setLAverage_ball_comp_snd_consEquivL_symm_le`: for a function `G` of `x` alone,
   the integral of `G` over a ball `B(c, s)` of `ℝⁿ⁺¹` is at most `2 s` times its integral over the
@@ -117,9 +121,103 @@ theorem MeasureTheory.MemLp.smul_comp_consEquivL_symm {n : ℕ} {p : ℝ≥0∞}
     (hg : MemLp g p volume) (hh : MemLp h p volume) :
     MemLp (fun y => g ((EuclideanSpace.consEquivL ℝ n).symm y).2 •
       h ((EuclideanSpace.consEquivL ℝ n).symm y).1) p volume := by
-  rw [memLp_iff, EuclideanSpace.eLpNorm_smul_comp_consEquivL_symm hg.aestronglyMeasurable
-    hh.aestronglyMeasurable]
-  exact ENNReal.mul_lt_top hh.eLpNorm_lt_top hg.eLpNorm_lt_top
+  rcases eq_or_ne p 0 with rfl | hp0
+  swap
+  · rw [memLp_iff_eLpNorm_of_ne_zero hp0, EuclideanSpace.eLpNorm_smul_comp_consEquivL_symm
+      hg.aestronglyMeasurable hh.aestronglyMeasurable]
+    exact ENNReal.mul_lt_top hh.eLpNorm_lt_top hg.eLpNorm_lt_top
+  -- For `p = 0`, the support lies in the product of the supports of `g` and `h`.
+  have hmp : MeasurePreserving (fun y => ((EuclideanSpace.consEquivL ℝ n).symm y).swap) volume
+      ((volume : Measure (EuclideanSpace ℝ (Fin n))).prod (volume : Measure ℝ)) := by
+    have he : MeasurePreserving (EuclideanSpace.consEquivL ℝ n).toHomeomorph.toMeasurableEquiv
+        volume volume :=
+      EuclideanSpace.measurePreserving_consEquivL n
+    have he' := he.symm
+    rw [Measure.volume_eq_prod] at he'
+    exact Measure.measurePreserving_swap.comp he'
+  have hgh : MemLp (fun z : EuclideanSpace ℝ (Fin n) × ℝ => g z.1 • h z.2) 0
+      ((volume : Measure (EuclideanSpace ℝ (Fin n))).prod (volume : Measure ℝ)) := by
+    refine memLp_zero_iff.2
+      ⟨hg.aestronglyMeasurable.comp_fst.smul hh.aestronglyMeasurable.comp_snd, ?_⟩
+    calc _ ≤ ((volume : Measure (EuclideanSpace ℝ (Fin n))).prod (volume : Measure ℝ))
+          (toMeasurable volume (Function.support fun x => ‖g x‖ₑ) ×ˢ
+            toMeasurable volume (Function.support fun t => ‖h t‖ₑ)) := by
+          refine measure_mono fun z hz => ?_
+          have hz' : ‖g z.1‖ₑ * ‖h z.2‖ₑ ≠ 0 := by simpa [eNorm_smul] using hz
+          exact ⟨subset_toMeasurable _ _ (left_ne_zero_of_mul hz'),
+            subset_toMeasurable _ _ (right_ne_zero_of_mul hz')⟩
+      _ = volume (Function.support fun x => ‖g x‖ₑ) *
+          volume (Function.support fun t => ‖h t‖ₑ) := by
+          rw [Measure.prod_prod, measure_toMeasurable, measure_toMeasurable]
+      _ < ∞ := ENNReal.mul_lt_top hg.measure_support_lt_top hh.measure_support_lt_top
+  exact hgh.comp_measurePreserving hmp
+
+namespace EuclideanSpace
+
+variable {n : ℕ} {p : ℝ≥0∞}
+
+/-- On the cylinder `{y | x ∈ S}` over `S ⊆ ℝⁿ`, the function `y ↦ g(x) • h(t)` is the product
+`y ↦ (1_S g)(x) • h(t)`. -/
+theorem indicator_preimage_smul_comp_consEquivL_symm {𝕜 E : Type*} [Zero 𝕜] [Zero E]
+    [SMulWithZero 𝕜 E] (S : Set (EuclideanSpace ℝ (Fin n))) (g : EuclideanSpace ℝ (Fin n) → 𝕜)
+    (h : ℝ → E) :
+    ((fun y => ((consEquivL ℝ n).symm y).2) ⁻¹' S).indicator
+        (fun y => g ((consEquivL ℝ n).symm y).2 • h ((consEquivL ℝ n).symm y).1) =
+      fun y => S.indicator g ((consEquivL ℝ n).symm y).2 • h ((consEquivL ℝ n).symm y).1 := by
+  ext y
+  by_cases hy : ((consEquivL ℝ n).symm y).2 ∈ S
+  · rw [indicator_of_mem (show y ∈ (fun y => ((consEquivL ℝ n).symm y).2) ⁻¹' S from hy),
+      indicator_of_mem hy]
+  · rw [indicator_of_notMem (show y ∉ (fun y => ((consEquivL ℝ n).symm y).2) ⁻¹' S from hy),
+      indicator_of_notMem hy, zero_smul]
+
+/-- **The `Lᵖ` seminorm of a function of separated variables on a cylinder.** On the cylinder
+`{y | x ∈ S}` over a measurable `S ⊆ ℝⁿ`, the `Lᵖ` seminorm of `y ↦ g(x) • h(t)` is the product of
+those of `h` on `ℝ` and of `g` on `S`. -/
+theorem eLpNorm_smul_comp_consEquivL_symm_restrict_preimage {𝕜 E : Type*} [NormedAddCommGroup 𝕜]
+    [NormedAddCommGroup E] [SMulWithZero 𝕜 E] [ContinuousSMul 𝕜 E] [ENormSMulClass 𝕜 E]
+    {S : Set (EuclideanSpace ℝ (Fin n))} (hS : MeasurableSet S) {g : EuclideanSpace ℝ (Fin n) → 𝕜}
+    {h : ℝ → E} (hg : AEStronglyMeasurable g (volume.restrict S))
+    (hh : AEStronglyMeasurable h volume) :
+    eLpNorm (fun y => g ((consEquivL ℝ n).symm y).2 • h ((consEquivL ℝ n).symm y).1) p
+        (volume.restrict ((fun y => ((consEquivL ℝ n).symm y).2) ⁻¹' S)) =
+      eLpNorm h p volume * eLpNorm g p (volume.restrict S) := by
+  have hS' : MeasurableSet ((fun y => ((consEquivL ℝ n).symm y).2) ⁻¹' S) :=
+    (measurable_snd.comp (consEquivL ℝ n).symm.continuous.measurable) hS
+  rw [← eLpNorm_indicator_eq_eLpNorm_restrict hS'.nullMeasurableSet,
+    indicator_preimage_smul_comp_consEquivL_symm,
+    ← eLpNorm_indicator_eq_eLpNorm_restrict hS.nullMeasurableSet]
+  exact eLpNorm_smul_comp_consEquivL_symm ((aestronglyMeasurable_indicator_iff hS).2 hg) hh
+
+/-- The `lpNorm` form of `EuclideanSpace.eLpNorm_smul_comp_consEquivL_symm_restrict_preimage`. -/
+theorem lpNorm_smul_comp_consEquivL_symm_restrict_preimage {𝕜 E : Type*} [NormedAddCommGroup 𝕜]
+    [NormedAddCommGroup E] [SMulWithZero 𝕜 E] [ContinuousSMul 𝕜 E] [ENormSMulClass 𝕜 E]
+    {S : Set (EuclideanSpace ℝ (Fin n))} (hS : MeasurableSet S) {g : EuclideanSpace ℝ (Fin n) → 𝕜}
+    {h : ℝ → E} (hg : AEStronglyMeasurable g (volume.restrict S))
+    (hh : AEStronglyMeasurable h volume) :
+    lpNorm (fun y => g ((consEquivL ℝ n).symm y).2 • h ((consEquivL ℝ n).symm y).1) p
+        (volume.restrict ((fun y => ((consEquivL ℝ n).symm y).2) ⁻¹' S)) =
+      lpNorm h p volume * lpNorm g p (volume.restrict S) := by
+  rw [lpNorm, eLpNorm_smul_comp_consEquivL_symm_restrict_preimage hS hg hh, ENNReal.toReal_mul,
+    lpNorm, lpNorm]
+
+end EuclideanSpace
+
+/-- The product `y ↦ g(x) • h(t)` of an `Lᵖ` function on a measurable `S ⊆ ℝⁿ` and an `Lᵖ`
+function on `ℝ` is an `Lᵖ` function on the cylinder `{y | x ∈ S}` of `ℝⁿ⁺¹`. -/
+theorem MeasureTheory.MemLp.smul_comp_consEquivL_symm_restrict_preimage {n : ℕ} {p : ℝ≥0∞}
+    {𝕜 E : Type*} [NormedAddCommGroup 𝕜] [NormedAddCommGroup E] [SMulWithZero 𝕜 E]
+    [ContinuousSMul 𝕜 E] [ENormSMulClass 𝕜 E] {S : Set (EuclideanSpace ℝ (Fin n))}
+    (hS : MeasurableSet S) {g : EuclideanSpace ℝ (Fin n) → 𝕜} {h : ℝ → E}
+    (hg : MemLp g p (volume.restrict S)) (hh : MemLp h p volume) :
+    MemLp (fun y => g ((EuclideanSpace.consEquivL ℝ n).symm y).2 •
+        h ((EuclideanSpace.consEquivL ℝ n).symm y).1) p
+      (volume.restrict ((fun y => ((EuclideanSpace.consEquivL ℝ n).symm y).2) ⁻¹' S)) := by
+  have hS' : MeasurableSet ((fun y => ((EuclideanSpace.consEquivL ℝ n).symm y).2) ⁻¹' S) :=
+    (measurable_snd.comp (EuclideanSpace.consEquivL ℝ n).symm.continuous.measurable) hS
+  rw [← memLp_indicator_iff_restrict hS'.nullMeasurableSet,
+    EuclideanSpace.indicator_preimage_smul_comp_consEquivL_symm]
+  exact ((memLp_indicator_iff_restrict hS.nullMeasurableSet).2 hg).smul_comp_consEquivL_symm hh
 
 namespace EuclideanSpace
 

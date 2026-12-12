@@ -75,6 +75,13 @@ theorem dragRight_linearize_map (n m : ℕ) (f : TLDiagCat.of (n + 1) ⟶ .of m)
   rw [linearize_map, map_smul, dragRight_diagBasis]
   simp [linearize_map]
 
+@[simp]
+theorem dragRight_symm_linearize_map (n m : ℕ) (g : TLDiagCat.of n ⟶ .of (m + 1)) :
+    (dragRight (R := R) (δ := δ) n m).symm ((linearize R δ).map g) =
+      (linearize R δ).map (TLDiagCat.Hom.mk ((TLDiagram.dragRight n m).symm g.diagram)) := by
+  rw [LinearEquiv.symm_apply_eq, dragRight_linearize_map]
+  simp
+
 /-- **Dragging the bottom-left corner up**, lifted linearly to morphism modules of `TLCat R δ`. -/
 noncomputable def dragLeft (n m : ℕ) :
     ((of (n + 1) : TLCat R δ) ⟶ of m) ≃ₗ[R] ((of n : TLCat R δ) ⟶ of (m + 1)) :=
@@ -104,6 +111,13 @@ theorem dragLeft_linearize_map (n m : ℕ) (f : TLDiagCat.of (n + 1) ⟶ .of m) 
       (linearize R δ).map (TLDiagCat.Hom.mk (TLDiagram.dragLeft n m f.diagram)) := by
   rw [linearize_map, map_smul, dragLeft_diagBasis]
   simp [linearize_map]
+
+@[simp]
+theorem dragLeft_symm_linearize_map (n m : ℕ) (g : TLDiagCat.of n ⟶ .of (m + 1)) :
+    (dragLeft (R := R) (δ := δ) n m).symm ((linearize R δ).map g) =
+      (linearize R δ).map (TLDiagCat.Hom.mk ((TLDiagram.dragLeft n m).symm g.diagram)) := by
+  rw [LinearEquiv.symm_apply_eq, dragLeft_linearize_map]
+  simp
 
 /-- **Counterclockwise rotation** of boundary points, lifted linearly to a module automorphism of
 `(of n : TLCat R δ) ⟶ of m`. -/
@@ -262,7 +276,7 @@ theorem verticalReflectHom_comp {n m p : ℕ}
   apply LinearMap.ext_basis (diagBasis X Y) (diagBasis Y Z)
   intro x y
   simp only [reflectAfter, reflectBefore, LinearMap.compr₂_apply, LinearMap.compl₁₂_apply,
-    LinearMap.flip_apply, Linear.comp_apply, Linear.leftComp_apply, LinearEquiv.coe_coe]
+    LinearMap.flip_apply, Linear.comp_apply, Linear.leftComp_apply, LinearEquiv.coe_toLinearMap]
   rw [diagBasis_eq_linearize_map, diagBasis_eq_linearize_map, ← Functor.map_comp]
   -- Compare the two reflected stacks before linearizing.
   rw [verticalReflectHom_linearize_map, verticalReflectHom_linearize_map,

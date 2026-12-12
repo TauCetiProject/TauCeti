@@ -28,9 +28,11 @@ real eigenvalues bounded away from `0` when the loop is nondegenerate.
 * **Symmetry.** For the real inner product of `H⁰`, `⟪A a, b⟫ = ⟪a, A b⟫` for `a, b ∈ H¹(F)`
   (`CircleSobolev.real_inner_I_smul_loopOperator_comm`), and shifting `S` by a real multiple of the
   constant loop `J₀` preserves infinitesimal symplecticity
-  (`CircleSobolev.im_inner_sub_smul_const_I_add_eq_zero`). The derivative term is symmetric by
-  integration by parts on the circle (`CircleSobolev.inner_derivative_inclusion`), since `J₀ d/dt`
-  multiplies the `n`-th Fourier coefficient by the real number `-2πn/T`. The zero-order term
+  (`CircleSobolev.im_inner_sub_smul_const_I_add_eq_zero`), as does passing along the segment
+  between two such loops (`CircleSobolev.im_inner_add_smul_sub_apply_add_eq_zero`). The
+  derivative term is symmetric by integration by parts on the circle
+  (`CircleSobolev.inner_derivative_inclusion`), since `J₀ d/dt` multiplies the `n`-th Fourier
+  coefficient by the real number `-2πn/T`. The zero-order term
   `-J₀ S_t` is a pointwise symmetric multiplication operator, and Parseval's identity
   (`CircleSobolev.real_inner_ofContinuousMap`) turns its inner products into integrals over the
   circle.
@@ -87,7 +89,7 @@ theorem im_inner_sub_smul_const_I_add_eq_zero (T : ℝ) {F : Type u} [NormedAddC
       (inner ℂ v
         ((S - δ • ContinuousMap.const (AddCircle T) (I • ContinuousLinearMap.id ℝ F)) t w)).im =
       0 := by
-  simp only [ContinuousMap.sub_apply, ContinuousMap.smul_apply, ContinuousMap.const_apply,
+  simp only [sub_apply, smul_apply, ContinuousMap.const_apply,
     sub_apply, smul_apply, ContinuousLinearMap.id_apply,
     inner_sub_left, inner_sub_right, Complex.sub_im]
   have h1 : (inner ℂ (δ • I • v) w).im = -δ * (inner ℂ v w).re := by
@@ -125,7 +127,7 @@ theorem real_inner_I_smul_loopOperator_comm
   · -- The zero-order term, by Parseval's identity and the pointwise symmetry of `J₀ S_t`.
     rw [hmul, hmul, hinc, hinc, real_inner_ofContinuousMap, real_inner_ofContinuousMap]
     refine MeasureTheory.integral_congr_ae (Filter.Eventually.of_forall fun x ↦ ?_)
-    simp only [ContinuousMap.smul_apply, ContinuousMap.applyContinuousLinearMap_apply,
+    simp only [smul_apply, ContinuousMap.applyContinuousLinearMap_apply,
       inner_smul_left, inner_smul_right, conj_I, neg_mul, neg_re, mul_re, I_re, I_im, zero_mul,
       one_mul, zero_sub]
     linarith [hS x (toContinuousMap T (by norm_num) a x) (toContinuousMap T (by norm_num) b x)]
@@ -136,10 +138,26 @@ theorem inner_smul_apply_im_add_inner_smul_apply_im_eq_zero
     (hS : ∀ t v w, (inner ℂ (S t v) w).im + (inner ℂ v (S t w)).im = 0) (τ : ℝ) :
     ∀ t v w, (inner ℂ ((τ • S) t v) w).im + (inner ℂ v ((τ • S) t w)).im = 0 := by
   intro t v w
-  simp only [ContinuousMap.smul_apply, smul_apply, ← Complex.coe_smul,
+  simp only [smul_apply, smul_apply, ← Complex.coe_smul,
     inner_smul_left, inner_smul_right, Complex.conj_ofReal, Complex.mul_im, Complex.ofReal_re,
     Complex.ofReal_im, zero_mul, add_zero]
   linear_combination τ * hS t v w
+
+omit hT [FiniteDimensional ℂ F] in
+/-- The segment between two infinitesimally symplectic loops consists of infinitesimally
+symplectic loops: `S + μ (S' - S)` is infinitesimally symplectic for every real `μ`. -/
+theorem im_inner_add_smul_sub_apply_add_eq_zero {S' : C(AddCircle T, F →L[ℝ] F)}
+    (hS : ∀ t v w, (inner ℂ (S t v) w).im + (inner ℂ v (S t w)).im = 0)
+    (hS' : ∀ t v w, (inner ℂ (S' t v) w).im + (inner ℂ v (S' t w)).im = 0) (μ : ℝ) :
+    ∀ t v w, (inner ℂ ((S + μ • (S' - S)) t v) w).im +
+      (inner ℂ v ((S + μ • (S' - S)) t w)).im = 0 := by
+  intro t v w
+  have h := hS t v w
+  have h' := hS' t v w
+  simp only [add_apply, smul_apply, sub_apply, inner_add_left, inner_add_right, inner_sub_left,
+    inner_sub_right, ← Complex.coe_smul, inner_smul_left, inner_smul_right, Complex.conj_ofReal,
+    Complex.add_im, Complex.sub_im, Complex.im_ofReal_mul] at h h' ⊢
+  linear_combination (1 - μ) * h + μ * h'
 
 /-- **The orthonormal eigenbasis of the asymptotic operator at a nondegenerate loop.** Let every
 `S_t` be infinitesimally symplectic for `ω₀ = Im ⟪·, ·⟫`, and let `ζ ↦ ζ' - S ζ` be invertible
@@ -154,45 +172,23 @@ theorem exists_hilbertBasis_I_smul_loopOperator_eq_smul
         c ≤ |lam i| ∧ I • loopOperator T S (a i) = lam i • b i := by
   have := FiniteDimensional.completeSpace ℂ F
   obtain ⟨e, he⟩ := hL
-  -- `R x = L_S⁻¹ (-J₀ x)` inverts `A`, and `K = R` followed by the inclusion is compact.
+  -- `R x = L_S⁻¹ (-J₀ x)` inverts `A`, and `R` followed by the inclusion is compact and
+  -- symmetric.
   set R : CircleSobolev 0 F →L[ℝ] CircleSobolev 1 F :=
     (e.symm : CircleSobolev 0 F →L[ℝ] CircleSobolev 1 F) ∘L
       ((-I) • ContinuousLinearMap.id ℝ (CircleSobolev 0 F)) with hR
-  set K : CircleSobolev 0 F →L[ℝ] CircleSobolev 0 F :=
-    (inclusion (E := F) zero_le_one).restrictScalars ℝ ∘L R with hK
   have hLR (x) : I • loopOperator T S (R x) = x := by
     rw [hR, ContinuousLinearMap.comp_apply, ← he]
     simp [smul_smul]
-  have hKc : IsCompactOperator K :=
-    (isCompactOperator_inclusion (E := F) zero_lt_one).comp_clm R
-  have hKs : (K : CircleSobolev 0 F →ₗ[ℝ] CircleSobolev 0 F).IsSymmetric := fun x y ↦ by
-    have h := real_inner_I_smul_loopOperator_comm T S hS (R x) (R y)
-    rw [hLR, hLR] at h
-    simpa [hK] using h.symm
-  have hKi : LinearMap.ker (K : CircleSobolev 0 F →ₗ[ℝ] CircleSobolev 0 F) = ⊥ := by
-    refine LinearMap.ker_eq_bot'.2 fun x hx ↦ ?_
-    rw [← hLR x, show R x = 0 from inclusion_injective zero_le_one (by simpa [hK] using hx)]
-    simp
-  obtain ⟨s, b, nu, hb, hnu0, hev⟩ :=
-    ContinuousLinearMap.exists_hilbertBasis_forall_hasEigenvector_ne_zero hKc hKs hKi
-  -- An eigenvector `x` of `K` for `μ ≠ 0` is the image of `μ⁻¹ R x`, an eigenvector of `A` for
-  -- `μ⁻¹`, and `|μ| ≤ ‖K‖` since `‖x‖ = 1`.
-  refine ⟨s, b, fun i ↦ (nu i)⁻¹ • R i, fun i ↦ (nu i)⁻¹, (‖K‖ + 1)⁻¹, by positivity,
-    fun i ↦ ⟨?_, ?_, ?_⟩⟩
-  · have h : K i = nu i • (i : CircleSobolev 0 F) := (hev i).apply_eq_smul
-    rw [hb]
-    calc inclusion zero_le_one ((nu i)⁻¹ • R i) = (nu i)⁻¹ • K i :=
-          (inclusion zero_le_one).map_smul_of_tower _ _
-      _ = i := by rw [h, smul_smul, inv_mul_cancel₀ (hnu0 i), one_smul]
-  · have h : K i = nu i • (i : CircleSobolev 0 F) := (hev i).apply_eq_smul
-    have hn : ‖(i : CircleSobolev 0 F)‖ = 1 := by
-      rw [← hb]
-      exact b.orthonormal.1 i
-    have hle : |nu i| ≤ ‖K‖ := by
-      simpa [h, norm_smul, hn] using K.le_opNorm i
-    rw [abs_inv]
-    exact inv_anti₀ (abs_pos.2 (hnu0 i)) (by linarith)
-  · rw [map_smul, smul_comm, hLR, hb]
+  obtain ⟨s, b, a, lam, c, hc, ha⟩ :=
+    ContinuousLinearMap.exists_hilbertBasis_apply_eq_smul_of_isCompactOperator
+      ((I • loopOperator T S).restrictScalars ℝ)
+      ((inclusion (E := F) zero_le_one).restrictScalars ℝ) R hLR (inclusion_injective zero_le_one)
+      ((isCompactOperator_inclusion (E := F) zero_lt_one).comp_clm R) fun x y ↦ by
+        have h := real_inner_I_smul_loopOperator_comm T S hS (R x) (R y)
+        rw [hLR, hLR] at h
+        simpa using h.symm
+  exact ⟨s, b, a, lam, c, hc, ha⟩
 
 /-- **The eigenfunctions of the asymptotic operator span a dense subspace of `H¹`.** Let
 `ζ ↦ ζ' - S ζ` be invertible from `H¹` to `H⁰`, let `b` be a Hilbert basis of `H⁰`, with its real

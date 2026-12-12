@@ -29,6 +29,8 @@ read in the rotated coordinate `w = conj ζ * z`.
 * `Complex.I_mul_I_mul` -- `i (i z) = -z`.
 * `Complex.real_inner_I_mul_left` -- multiplication by `i` is skew-adjoint:
   `⟪i x, y⟫_ℝ = -⟪x, i y⟫_ℝ`.
+* `Complex.real_inner_mul_self_left`, `Complex.real_inner_mul_self_right` --
+  `⟪z u, u⟫_ℝ = ⟪u, z u⟫_ℝ = Re z ‖u‖²`.
 * `Real.inner_ofReal_I_mul_ofReal` -- `⟪x, i y⟫_ℝ = 0` for real `x`, `y`: the real line is
   orthogonal to its rotation by `i`.
 -/
@@ -41,8 +43,8 @@ variable {ζ : ℂ}
 
 /-- Multiplication by a unit complex number `ζ` preserves the real inner product. -/
 theorem inner_mul_mul_of_norm_eq_one (hζ : ‖ζ‖ = 1) (a b : ℂ) :
-    inner ℝ (ζ * a) (ζ * b) = inner ℝ a b := by
-  simpa only [smul_eq_mul, hζ, one_pow, one_mul] using TauCeti.real_inner_smul_smul ζ a b
+    inner ℝ (ζ * a) (ζ * b) = inner ℝ a b :=
+  TauCeti.real_inner_smul_smul_of_norm_eq_one hζ a b
 
 /-- The real inner product of a unit complex number `ζ` with `ζ * w` is the real part of `w`. -/
 theorem inner_mul_left_of_norm_eq_one (hζ : ‖ζ‖ = 1) (w : ℂ) : inner ℝ ζ (ζ * w) = w.re := by
@@ -83,6 +85,15 @@ theorem norm_sq_eq_real_inner_sq_add_real_inner_mul_I_sq (v w : ℂ) (hw : ‖w�
     rw [← Complex.normSq_apply, ← Complex.sq_norm, hw, one_pow]
   simp [Complex.sq_norm, Complex.normSq_apply, Complex.inner, Complex.mul_re]
   linear_combination -(v.re ^ 2 + v.im ^ 2) * h
+
+/-- The real inner product of `z * u` with `u` is `Re z * ‖u‖ ^ 2`. -/
+theorem real_inner_mul_self_left (z u : ℂ) : inner ℝ (z * u) u = z.re * ‖u‖ ^ 2 := by
+  simp [Complex.inner, Complex.sq_norm, Complex.normSq_apply]
+  ring
+
+/-- The real inner product of `u` with `z * u` is `Re z * ‖u‖ ^ 2`. -/
+theorem real_inner_mul_self_right (z u : ℂ) : inner ℝ u (z * u) = z.re * ‖u‖ ^ 2 := by
+  rw [real_inner_comm, real_inner_mul_self_left]
 
 end Complex
 

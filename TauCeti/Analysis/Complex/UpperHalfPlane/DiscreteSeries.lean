@@ -156,8 +156,8 @@ theorem memLp_discreteSeriesFun (g : SL(2, ℝ)) {f : ℂ → ℂ}
     (hf : DifferentiableOn ℂ f upperHalfPlaneSet)
     (hm : MemLp f 2 (upperHalfPlaneWeightedMeasure (n - 2))) :
     MemLp (discreteSeriesFun n g f) 2 (upperHalfPlaneWeightedMeasure (n - 2)) := by
-  rw [memLp_iff, eLpNorm_discreteSeriesFun g hf]
-  exact memLp_iff.1 hm
+  rw [memLp_iff_eLpNorm_of_ne_zero two_ne_zero, eLpNorm_discreteSeriesFun g hf]
+  exact (memLp_iff_eLpNorm_of_ne_zero two_ne_zero).1 hm
 
 /-- The weighted Bergman space `A²_n` of the upper half-plane for `y ^ (n - 2) dx dy`, on which
 `SL(2, ℝ)` acts with weight `n`; for `n ≥ 2` this is the holomorphic discrete series of weight
@@ -212,7 +212,7 @@ private theorem norm_actLinearMap (g : SL(2, ℝ)) (u : discreteSeriesSpace n) :
     ‖actLinearMap n g u‖ = ‖u‖ := by
   rw [actLinearMap_apply, actFun, norm_of,
     eLpNorm_discreteSeriesFun g (differentiableOn_representative_upperHalfPlane u),
-    ← Submodule.norm_coe, Lp.norm_def, eLpNorm_congr_ae (coeFn_ae_eq_representative u)]
+    eLpNorm_representative, ENNReal.toReal_ofReal (norm_nonneg u)]
 
 /-- The identity acts trivially on `A²_n`. -/
 private theorem actLinearMap_one (u : discreteSeriesSpace n) : actLinearMap n 1 u = u :=

@@ -121,9 +121,9 @@ private theorem isFiniteType_starCartanMatrix_zero (b c : ℕ) :
 /-! ## Forks -/
 
 private def starDEmbedding (c : ℕ) : StarIndex ![1, 1, c] → Fin (c + 3)
-  | none => ⟨c, by omega⟩
+  | none => ⟨2, by omega⟩
   | some ⟨i, s⟩ =>
-      ⟨if i.val = 0 then c + 1 else if i.val = 1 then c + 2 else c - 1 - s, by
+      ⟨if i.val = 0 then 0 else if i.val = 1 then 1 else 3 + s, by
         fin_cases i <;> simp at s ⊢
         omega⟩
 
@@ -164,7 +164,7 @@ private theorem starCartanMatrix_one_one_eq_submatrix_D (c : ℕ) :
     all_goals omega
   · fin_cases i <;> fin_cases j <;>
       simp [Matrix.submatrix_apply, starIndexEquivD, starDEmbedding, CartanMatrix.D] at s t ⊢ <;>
-      split_ifs <;> omega
+      grind
 
 private theorem isFiniteType_starCartanMatrix_one_one (c : ℕ) :
     IsFiniteType (starCartanMatrix ![1, 1, c]) := by

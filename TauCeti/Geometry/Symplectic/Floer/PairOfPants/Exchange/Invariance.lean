@@ -818,7 +818,7 @@ omit [FiniteDimensional ℝ V] in
 Beyond the height `max R₁ (max R₀ 0 + 1)` of these ends, the data `J'`, `K'_s`, `K'_t` read at the
 target point moved by `d`, with `K_t` corrected by `-ω(∂t d, ·)`, are the end data which `J`, `K_s`,
 `K_t` are beyond the height `R₁`: there `d` vanishes near the point, with its derivative. -/
-private theorem moved_eq_recentered_endData (ω : SymplecticForm V) {c : ℝ}
+theorem moved_eq_recentered_endData (ω : SymplecticForm V) {c : ℝ}
     {H : Puncture → ℝ → V → ℝ} {Je : Puncture → ℝ → V → AlmostComplexStructure V}
     {J : ℝ × ℝ → V → AlmostComplexStructure V} {R₁ : ℝ}
     (hJeq : ∀ q, q ≠ inf → ∀ ζ : ℝ × ℝ, R₁ ≤ ζ.1 → J (positiveEndChart q ζ) = Je q ζ.2)

@@ -45,12 +45,13 @@ variable {G H M : Type u} [Group G] [Group H] [CommGroup M]
 quotient equivalence, with the identity on coefficients. -/
 theorem contCohomologyClass_relabelQuotient :
     (X.relabelQuotient e hsmul).contCohomologyClass =
-      explicitMap2 G (Additive M) H (Additive M) e.symm
+      explicitMap2 G (Additive M) H (Additive M) e.symm.toContinuousMonoidHom
         (AddMonoidHom.id _) continuous_id
-        (fun h m ↦ by
-          simpa using
-            congrArg (@Additive.ofMul M) (hsmul (e.symm h) m.toMul).symm)
+        (e.symm.toContinuousMonoidHom.id_additive_smul_of_smul_eq fun h m ↦ by
+          simpa using hsmul (e.symm h) m)
         X.contCohomologyClass := by
+  have hφ (h : H) (m : M) : h • m = e.symm.toContinuousMonoidHom h • m := by
+    simpa using hsmul (e.symm h) m
   let Y := X.relabelQuotient e hsmul
   let σ := X.continuousSection
   let τ : Y.toGroupExtension.Section :=
@@ -60,25 +61,21 @@ theorem contCohomologyClass_relabelQuotient :
   have hτ : Continuous ⇑τ := X.continuous_continuousSection.comp e.symm.continuous
   have hτ₁ : τ 1 = 1 := by simp [τ, σ]
   have hi : Y.toGroupExtension.inl = X.toGroupExtension.inl := by simp [Y]
-  have hfactor (h k : H) :
-      factorSet τ hτ₁ Y.inducesAction (h, k) =
-        factorSet σ X.continuousSection_one X.inducesAction (e.symm h, e.symm k) := by
+  -- The factor set of `τ` is the pullback along `e.symm` of the factor set of `σ`.
+  have hfactor : factorSet τ hτ₁ Y.inducesAction =
+      (factorSet σ X.continuousSection_one X.inducesAction).comap
+        (e.symm.toContinuousMonoidHom : H →* G) hφ := by
+    ext ⟨h, k⟩
     apply X.toGroupExtension.inl_injective
-    rw [← hi, GroupExtension.inl_factorSet, hi, GroupExtension.inl_factorSet]
+    rw [← hi, GroupExtension.inl_factorSet, hi, FactorSet.comap_apply,
+      GroupExtension.inl_factorSet]
     simp [τ, σ]
   rw [contCohomologyClass_def,
     _root_.GroupExtension.contCohomologyClass_eq _ _ _ _ hτ hτ₁,
+    FactorSet.contCohomologyClass_congr hfactor, FactorSet.contCohomologyClass_comap,
     contCohomologyClass_def,
     _root_.GroupExtension.contCohomologyClass_eq _ _ _ _
-      X.continuous_continuousSection X.continuousSection_one,
-    FactorSet.contCohomologyClass_def, FactorSet.contCohomologyClass_def]
-  -- The cocycle pullback has the same factor set after inclusion into the total group.
-  -- Applying the quotient map as a term avoids abstracting its dependent continuity proof.
-  refine Eq.trans ?_ (explicitMap2_mk _ _ _ _ _ _ _ _ _).symm
-  apply congrArg (H2pi H (Additive M))
-  ext ⟨h, k⟩
-  simp only [FactorSet.coe_toZ2, cocyclesMap2_apply, AddMonoidHom.id_apply]
-  exact congrArg (@Additive.ofMul M) (hfactor h k)
+      X.continuous_continuousSection X.continuousSection_one]
 
 /-- The extension class generates second cohomology exactly when the class of the
 extension with relabelled quotient does. -/
@@ -88,9 +85,8 @@ theorem zmultiples_contCohomologyClass_relabelQuotient_eq_top_iff :
       AddSubgroup.zmultiples X.contCohomologyClass = ⊤ := by
   let c := explicitMap2Equiv G (Additive M) H (Additive M) e.symm
     (AddEquiv.refl _) continuous_id continuous_id
-    (fun h m ↦ by
-      simpa using
-        congrArg (@Additive.ofMul M) (hsmul (e.symm h) m.toMul).symm)
+    (e.symm.toContinuousMonoidHom.id_additive_smul_of_smul_eq fun h m ↦ by
+      simpa using hsmul (e.symm h) m)
   have hc : (X.relabelQuotient e hsmul).contCohomologyClass = c X.contCohomologyClass := by
     -- Use the evaluation lemma as a term: its continuity argument depends on the
     -- coefficient homomorphism, so rewriting through the identity equivalence is fragile.

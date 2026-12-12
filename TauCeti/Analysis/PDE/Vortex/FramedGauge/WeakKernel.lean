@@ -247,7 +247,7 @@ theorem weakGaugeFixedKernel_gaugeTransform (u : C(ℂ, Circle))
     Submodule.map_span]
   congr 2
   ext g
-  simp only [Set.mem_ofPred_eq, Set.mem_image, LinearEquiv.coe_coe,
+  simp only [Set.mem_ofPred_eq, Set.mem_image, LinearEquiv.coe_toLinearMap,
     LinearIsometryEquiv.coe_toLinearEquiv]
   constructor
   · -- A test field `η` at `u · x` comes from the test field `u⁻¹ η` at `x`.
@@ -259,7 +259,7 @@ theorem weakGaugeFixedKernel_gaugeTransform (u : C(ℂ, Circle))
     filter_upwards [coeFn_gaugeLp u⁻¹ g, hg] with z h₁ h₂
     rw [h₁, gaugeLinearAction_apply_eq_gaugeFrame, h₂,
       gaugeFixedAdjoint_gaugeTransform_eq (hu.of_le (by simp)) x (hη.of_le (by simp)),
-      gaugeLinearAction_apply_eq_gaugeFrame, ContinuousMap.inv_apply, ← gaugeFrame_symm,
+      gaugeLinearAction_apply_eq_gaugeFrame, inv_apply, ← gaugeFrame_symm,
       LinearIsometryEquiv.symm_apply_apply]
   · -- A test field `η` at `x` gives the test field `u η` at `u · x`.
     rintro ⟨g, ⟨η, hη, hηc, hg⟩, rfl⟩

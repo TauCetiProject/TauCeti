@@ -7,13 +7,15 @@ module
 
 public import TauCeti.NumberTheory.NumberField.Quadratic.Radicand
 public import Mathlib.NumberTheory.NumberField.Units.DirichletTheorem
+public import TauCeti.NumberTheory.NumberField.Units.Torsion
 import TauCeti.Algebra.Squarefree
 import TauCeti.Data.Nat.Totient
+import TauCeti.NumberTheory.NumberField.Units.Basic
 import TauCeti.NumberTheory.NumberField.Units.Dirichlet
 import TauCeti.NumberTheory.NumberField.Quadratic.RingOfIntegers
-import TauCeti.NumberTheory.NumberField.Units.Torsion
 import TauCeti.RingTheory.RootsOfUnity.FourthAndSixth
 import Mathlib.NumberTheory.NumberField.Cyclotomic.Basic
+import Mathlib.RingTheory.Polynomial.Cyclotomic.Expand
 
 /-!
 # Roots of unity and units of quadratic fields
@@ -42,8 +44,12 @@ subgroups.
   `ℚ(√d)` for squarefree `d` is `4` if `d = -1`, `6` if `d = -3`, and `2` otherwise.
 * `TauCeti.NumberField.Units.torsionOrder_eq_of_finrank_eq_two`: the torsion order of a quadratic
   field of discriminant `D` is `4` if `D = -4`, `6` if `D = -3`, and `2` otherwise.
+* `TauCeti.NumberField.Units.halfTorsionOrder_eq_of_finrank_eq_two`: half the number of roots of
+  unity of a quadratic field is `2` at discriminant `-4`, `3` at `-3`, and `1` otherwise.
 * `TauCeti.NumberField.Units.torsion_eq_top_of_isTotallyComplex`: every unit of an imaginary
   quadratic field is a root of unity.
+* `TauCeti.NumberField.Units.finite_units_of_isTotallyComplex`: an imaginary quadratic field
+  has finitely many units.
 * `TauCeti.NumberField.Units.card_units_of_isTotallyComplex`: the number of units of an
   imaginary quadratic field.
 * `TauCeti.NumberField.Units.card_units_of_isTotallyComplex_of_discr`: the number of units of an
@@ -90,7 +96,8 @@ private theorem eq_neg_one_of_isPrimitiveRoot_four (hK : finrank ℚ K = 2)
 private theorem eq_neg_three_of_isPrimitiveRoot_six (hK : finrank ℚ K = 2)
     (hmin : minpoly ℤ θ = X ^ 2 - C d) (hd : Squarefree d) {μ : K} (hμ : IsPrimitiveRoot μ 6) :
     d = -3 := by
-  have h := isPrimitiveRoot_six_iff.1 hμ
+  have h : μ ^ 2 - μ + 1 = 0 := by
+    simpa [cyclotomic_six] using hμ.isRoot_cyclotomic (by norm_num)
   have hz : (2 * μ - 1) ^ 2 = ((-3 : ℤ) : K) := by
     push_cast
     linear_combination 4 * h
@@ -127,8 +134,15 @@ theorem torsionOrder_eq_of_minpoly_eq_X_sq_sub_C (hK : finrank ℚ K = 2)
 complex quadratic field is `0 + 1 - 1 = 0`. -/
 theorem torsion_eq_top_of_isTotallyComplex [IsTotallyComplex K] (hK : finrank ℚ K = 2) :
     torsion K = ⊤ :=
-  torsion_eq_top_of_rank_eq_zero
+  torsion_eq_top_iff_rank_eq_zero.2
     (rank_eq_zero_of_isTotallyComplex_of_finrank_eq_two K hK)
+
+/-- **An imaginary quadratic field has finitely many units**, since they are all roots of
+unity. -/
+theorem finite_units_of_isTotallyComplex [IsTotallyComplex K] (hK : finrank ℚ K = 2) :
+    Finite (𝓞 K)ˣ :=
+  Finite.of_injective (fun u : (𝓞 K)ˣ ↦ (⟨u, torsion_eq_top_of_isTotallyComplex hK ▸
+    Subgroup.mem_top u⟩ : torsion K)) fun _ _ h ↦ congrArg Subtype.val h
 
 /-- **The number of units of an imaginary quadratic field.** If `K = ℚ(θ)` is imaginary
 quadratic with `θ² = d` squarefree, the ring of integers of `K` has four units if `d = -1`, six
@@ -155,6 +169,14 @@ theorem torsionOrder_eq_of_finrank_eq_two (hK : finrank ℚ K = 2) :
     have h3 : d ≠ -3 := by rintro rfl; norm_num at h4
     have h3' : 4 * d ≠ -3 := by omega
     simp [h3, h3', show 4 * d = -4 ↔ d = -1 by omega]
+
+/-- **Half the number of roots of unity of a quadratic field from its discriminant.** For a
+quadratic field of discriminant `D` it is `2` if `D = -4`, `3` if `D = -3`, and `1` otherwise.
+For an imaginary quadratic field this is the unit index `u`. -/
+theorem halfTorsionOrder_eq_of_finrank_eq_two (hK : finrank ℚ K = 2) :
+    halfTorsionOrder K = if discr K = -4 then 2 else if discr K = -3 then 3 else 1 := by
+  rw [halfTorsionOrder_def, torsionOrder_eq_of_finrank_eq_two hK]
+  split_ifs <;> norm_num
 
 /-- **The number of units of an imaginary quadratic field from its discriminant.** An imaginary
 quadratic field of discriminant `D` has four units if `D = -4`, six units if `D = -3`, and two

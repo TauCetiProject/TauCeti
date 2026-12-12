@@ -7,10 +7,8 @@ module
 
 public import TauCeti.Analysis.Analytic.Rotation
 public import TauCeti.Analysis.Polynomial.Puiseux.Multiplicity
+import TauCeti.Analysis.Complex.RootsOfUnity.Branches
 import TauCeti.Analysis.Normed.Module.Ball
-import Mathlib.LinearAlgebra.Complex.FiniteDimensional
-import TauCeti.Topology.Connected.FiniteFamily
-import TauCeti.Analysis.Normed.Module.Connected
 import Mathlib.RingTheory.RootsOfUnity.Complex
 
 /-!
@@ -38,62 +36,6 @@ open Filter Function Metric Polynomial Set Topology
 
 namespace TauCeti
 
-/-- The first half of `existsUnique_root_rotation_perm`: on the punctured product, rotation
-permutes the labels of the splitting, by a permutation `σ` of `Fin n`. -/
-private theorem exists_perm_root_rotation_of_punctured
-    {E : Type*} [TopologicalSpace E]
-    {U : Set E} {R : ℝ} {N n : ℕ} {ζ : ℂ}
-    {P : E × ℂ → ℂ[X]} {r : Fin n → E × ℂ → ℂ}
-    (hU : IsPreconnected U) (hR : 0 < R) (hζ : ζ ^ N = 1) (hζnorm : ‖ζ‖ = 1)
-    (hr : ∀ i, ContinuousOn (r i) (U ×ˢ ball 0 R))
-    (hinj : ∀ b ∈ U ×ˢ (ball 0 R \ {0}), Injective (fun i ↦ r i b))
-    (hP : ∀ b ∈ U ×ˢ ball 0 R, P (b.1, b.2 ^ N) = ∏ i, (X - C (r i b)))
-    (x₀ : U) :
-    ∃ σ : Equiv.Perm (Fin n), ∀ i, ∀ b ∈ U ×ˢ (ball 0 R \ {0}),
-      r (σ i) b = r i (b.1, ζ * b.2) := by
-  classical
-  let S := U ×ˢ (ball (0 : ℂ) R \ {0})
-  let T := U ×ˢ ball (0 : ℂ) R
-  let κ : E × ℂ → E × ℂ := fun b ↦ (b.1, ζ * b.2)
-  have hζ0 : ζ ≠ 0 := by intro hz; simp [hz] at hζnorm
-  have hκ : Continuous κ := by fun_prop
-  have hκT : MapsTo κ T T := mapsTo_prodMk_smul_ball hζnorm
-  have hκS : MapsTo κ S S := fun b hb ↦
-    ⟨(hκT ⟨hb.1, hb.2.1⟩).1, (hκT ⟨hb.1, hb.2.1⟩).2, mul_ne_zero hζ0 hb.2.2⟩
-  let := isPathConnected_iff_pathConnectedSpace.1
-    (isPathConnected_ball_sdiff_singleton (by simp [Complex.rank_real_complex])
-      (0 : ℂ) hR)
-  have hSc : IsPreconnected S :=
-    hU.prod (isPreconnected_iff_preconnectedSpace.2 inferInstance)
-  let := Subtype.preconnectedSpace hSc
-  have hroot (b : E × ℂ) (hb : b ∈ T) (z : ℂ) :
-      (P (b.1, b.2 ^ N)).IsRoot z ↔ ∃ i, r i b = z := by
-    rw [hP b hb, isRoot_prod]
-    simp [sub_eq_zero, eq_comm]
-  have hmem (i : Fin n) (b : S) : r i (κ b) ∈ range (fun j ↦ r j b) := by
-    have hz := (hroot (κ b) (hκT ⟨b.property.1, b.property.2.1⟩) _).2 ⟨i, rfl⟩
-    have hp : P ((κ b).1, (κ b).2 ^ N) = P (b.val.1, b.val.2 ^ N) := by
-      simp only [κ, mul_pow, hζ, one_mul]
-    rw [hp] at hz
-    exact (hroot b ⟨b.property.1, b.property.2.1⟩ _).1 hz
-  obtain ⟨t₀⟩ : Nonempty ↥(ball (0 : ℂ) R \ {0}) := inferInstance
-  let b₀ : S := ⟨(x₀, t₀), x₀.property, t₀.property⟩
-  -- Distinctness makes each rotated root choose one label on the punctured product.
-  choose p hp using fun i ↦ hmem i b₀
-  have hall (i : Fin n) (b : S) : r (p i) b = r i (κ b) := by
-    have hsub : S ⊆ T := prod_mono subset_rfl sdiff_subset
-    exact congrFun (eq_of_continuous_mem_range
-      (fun j ↦ ((hr j).mono hsub).domRestrict)
-      (((hr i).comp hκ.continuousOn hκT).mono hsub).domRestrict
-      (fun b _ h ↦ hinj b b.property h) (hmem i) (hp i)) b
-  have hpinj : Injective p := by
-    intro i j hij
-    apply hinj (κ b₀) (hκS b₀.property)
-    exact (hall i b₀).symm.trans ((congrArg (fun k ↦ r k b₀) hij).trans (hall j b₀))
-  exact ⟨Equiv.ofBijective p ((Finite.injective_iff_bijective).1 hpinj),
-    fun i b hb ↦ hall i ⟨b, hb⟩⟩
-
-
 /-- Rotation permutes a complete continuous splitting of a power-substituted polynomial
 family. The permutation is unique even if roots collide at `t = 0`; distinctness is
 required only on the punctured disc. -/
@@ -108,26 +50,19 @@ theorem existsUnique_root_rotation_perm {E : Type*} [TopologicalSpace E]
     ∃! σ : Equiv.Perm (Fin n), ∀ i b, b ∈ U ×ˢ ball 0 R →
       r (σ i) b = r i (b.1, ζ * b.2) := by
   classical
-  obtain ⟨σ, hσ⟩ := exists_perm_root_rotation_of_punctured hU hR hζ hζnorm hr hinj hP x₀
-  let S := U ×ˢ (ball (0 : ℂ) R \ {0})
-  let T := U ×ˢ ball (0 : ℂ) R
-  let κ : E × ℂ → E × ℂ := fun b ↦ (b.1, ζ * b.2)
-  have hκ : Continuous κ := by fun_prop
-  have hκT : MapsTo κ T T := mapsTo_prodMk_smul_ball hζnorm
-  -- Continuity extends the label identities through collisions at the hyperplane.
-  have hdense : T ⊆ closure S := by
-    rw [closure_prod_eq, Set.sdiff_eq]
-    exact prod_mono subset_closure
-      ((dense_compl_singleton (0 : ℂ)).open_subset_closure_inter isOpen_ball)
-  have heq (i : Fin n) : EqOn (r (σ i)) (fun b ↦ r i (κ b)) T := by
-    have heqS : EqOn (r (σ i)) (fun b ↦ r i (κ b)) S := fun b hb ↦ hσ i b hb
-    exact heqS.of_subset_closure (hr _) ((hr i).comp hκ.continuousOn hκT)
-      (prod_mono subset_rfl sdiff_subset) hdense
-  refine ⟨σ, heq, fun σ' hσ' ↦ Equiv.ext fun i ↦ ?_⟩
-  have ht₀ : ((R / 2 : ℝ) : ℂ) ∈ ball (0 : ℂ) R \ {0} := by
-    refine ⟨by simp [abs_of_pos hR]; linarith, by simpa using hR.ne'⟩
-  have hb₀ : (x₀.val, ((R / 2 : ℝ) : ℂ)) ∈ S := ⟨x₀.property, ht₀⟩
-  exact hinj _ hb₀ ((hσ' i _ ⟨hb₀.1, ht₀.1⟩).trans (hσ i _ hb₀).symm)
+  have hroots (b : E × ℂ) : (∏ i, (X - C (r i b))).roots = Finset.univ.val.map fun i ↦ r i b := by
+    rw [Finset.prod_eq_multiset_prod,
+      ← roots_multiset_prod_X_sub_C (Finset.univ.val.map fun i ↦ r i b), Multiset.map_map,
+      Function.comp_def]
+  -- the roots of `P` at `(x, (ζ t) ^ N) = (x, t ^ N)` are the labelled roots at `t` and at `ζ t`
+  obtain ⟨σ, hσ⟩ := exists_perm_apply_eq_apply_mul_of_map_eq hU hR hζnorm hr hinj fun b hb ↦ by
+    have h := hP (b.1, ζ * b.2) (mapsTo_prodMk_smul_ball hζnorm hb)
+    simp only [mul_pow, hζ, one_mul] at h
+    rw [← hroots, ← hroots, ← h, hP b hb]
+  refine ⟨σ, hσ, fun σ' hσ' ↦ Equiv.ext fun i ↦ ?_⟩
+  have ht₀ := ofReal_half_mem_ball_sdiff_zero hR
+  have hb₀ : (x₀.val, ((R / 2 : ℝ) : ℂ)) ∈ U ×ˢ (ball (0 : ℂ) R \ {0}) := ⟨x₀.property, ht₀⟩
+  exact hinj _ hb₀ ((hσ' i _ ⟨hb₀.1, ht₀.1⟩).trans (hσ i _ ⟨hb₀.1, ht₀.1⟩).symm)
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
   {U : Set E} {R : ℝ} {N n a : ℕ}

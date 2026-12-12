@@ -17,7 +17,7 @@ import TauCeti.Analysis.Sobolev.WeakDeriv.Classical
 import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.IntegrationByParts
 import TauCeti.MeasureTheory.Function.Holder
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
-import TauCeti.MeasureTheory.Function.Lp.Convolution
+import TauCeti.MeasureTheory.Function.Lp.Convolution.Basic
 import TauCeti.MeasureTheory.Function.Lp.Duality
 
 /-!
@@ -53,6 +53,8 @@ pairing of `u` with `w`.
   symmetric.
 * `TauCeti.integral_inner_eq_zero_of_mem_solenoidalLp_of_mem_curlFreeLp`: curl-free fields in
   `Lᵠ` annihilate the solenoidal fields in `Lᵖ`.
+* `TauCeti.IsSolenoidalOn.integral_inner_eq_zero_of_hasWeakFDerivOn`: in particular, weak
+  gradients in `Lᵠ` annihilate solenoidal fields in `Lᵖ`.
 
 ## References
 
@@ -180,5 +182,21 @@ theorem integral_inner_eq_zero_of_mem_solenoidalLp_of_mem_curlFreeLp [p.HolderCo
     exact innerSL_apply_apply ℝ (u x) _
   have h0 : G 0 = 0 := tendsto_nhds_unique (tendsto_const_nhds.congr fun y ↦ (hconst y).symm) hlim
   simpa [G, MemLp.innerLpCLM_apply] using h0
+
+/-- **Weak gradients annihilate solenoidal fields.** For finite conjugate exponents `p` and `q`,
+if `u ∈ Lᵖ` is solenoidal and a locally integrable `φ` has weak gradient `w ∈ Lᵠ`, then
+`∫ ⟪u, w⟫ = 0`. The potential `φ` need not lie in any Lebesgue space. -/
+theorem IsSolenoidalOn.integral_inner_eq_zero_of_hasWeakFDerivOn [p.HolderConjugate q]
+    (hp : p ≠ ⊤) (hq : q ≠ ⊤) {u : E → E} (hu : IsSolenoidalOn μ ⊤ u) (hup : MemLp u p μ)
+    {φ : E → ℝ} {w : E → E} (hφ : HasWeakFDerivOn μ ⊤ φ fun x ↦ innerSL ℝ (w x))
+    (hwq : MemLp w q μ) : ∫ x, ⟪u x, w x⟫ ∂μ = 0 := by
+  have hu' : hup.toLp u ∈ solenoidalLp E p μ :=
+    mem_solenoidalLp_iff.2 (hu.congr_ae (ae_restrict_of_ae hup.coeFn_toLp.symm))
+  have hw' : hwq.toLp w ∈ curlFreeLp E q μ := HasWeakFDerivOn.mem_curlFreeLp <|
+    hφ.congr_ae_deriv <| ae_restrict_of_ae <| hwq.coeFn_toLp.mono fun x hx ↦ by simp only [hx]
+  rw [← integral_inner_eq_zero_of_mem_solenoidalLp_of_mem_curlFreeLp hp hq hu' hw']
+  refine integral_congr_ae ?_
+  filter_upwards [hup.coeFn_toLp, hwq.coeFn_toLp] with x hx hx'
+  rw [hx, hx']
 
 end TauCeti

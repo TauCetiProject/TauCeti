@@ -8,11 +8,12 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.Compactness.Manifold
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.AlmostComplex.Capping
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.AlmostComplex.Manifold.Capping
-public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.CappedCylinder
+public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Capping
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Plumbing.Compactness
 import TauCeti.Algebra.Ring.Periodic
 import TauCeti.Analysis.Calculus.ContDiff.Pi
-import TauCeti.Geometry.Manifold.ContMDiff.Prod
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.CappedCylinder.Action
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.CappedCylinder.Energy
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 
@@ -290,7 +291,7 @@ theorem exists_pos_forall_tendsto_tendstoLocallyUniformlyOn_subseq_off_finset_ca
     (fun r ↦ contMDiff_prod_modelWithCornersSelf_iff.2 (hJbs r).contMDiff) hL
     (eq_endCenter_one_or_of_ne_zero hz) x
   exact (hfam.comp (L, z, x)
-    contMDiff_prodMap_equivRealProdCLM_symm.contMDiffAt).contDiffAt.contDiffWithinAt
+    contMDiff_prodMap_id_prodMap_equivRealProdCLM_symm.contMDiffAt).contDiffAt.contDiffWithinAt
 
 /-! ### The long-neck end of the capping family -/
 
@@ -522,8 +523,8 @@ Let `uₖ` be `C³` maps on the capped plane into `M` solving the Floer equation
 obtained by plumbing the negative plane with Hamiltonian `Hb 1` into the input end at `1` of the
 pair of pants with Hamiltonians `Hb`, with `Lₖ ∈ C`. Read `uₖ` in the coordinates `(s, t)` of the
 end at `0`, and suppose that its loops converge pointwise to `x₀ₖ` as `s → ∞` and to `x_infₖ` as
-`s → -∞`, that its energy, area and curvature densities in these coordinates are integrable over
-the strip `ℝ × [0, 1]`, that the change of capped action
+`s → -∞`, that its area density in these coordinates is integrable over the strip `ℝ × [0, 1]`, that
+the change of capped action
 `∫ (uₖ ∘ φ_0)^*ω + ∫₀¹ Hb 0 (t, x₀ₖ(t)) dt - ∫₀¹ Hb ∞ (t, x_infₖ(t)) dt` is at most `A`, and that
 `uₖ(Ω) ⊆ K` for an open `Ω ⊆ D`. Then there are a subsequence `ψ`, a limit `L₀ ∈ C` of `L_{ψ n}`,
 a finite set `Z ⊆ Ω` with `#Z * δ ≤ A + Bb 1 + ∑ r, Bb r`, and a map `v`, continuous on `Ω \ Z`
@@ -563,14 +564,9 @@ theorem exists_pos_forall_tendsto_tendstoLocallyUniformlyOn_subseq_off_finset_ca
           (u k) z).toLinearMap) →
       (∀ k t, Tendsto (fun s ↦ u k (endChart zero (s, t))) atTop (𝓝 (x₀ k t))) →
       (∀ k t, Tendsto (fun s ↦ u k (endChart zero (s, t))) atBot (𝓝 (x_inf k t))) →
-      (∀ k, IntegrableOn (ω.floerEnergyDensity (cappedCylinderComponent Hb (L k) 1)
-        (cappedCylinderComponent Hb (L k) Complex.I) (u k ∘ endChart zero)) (univ ×ˢ Icc 0 1)) →
       (∀ k, IntegrableOn (fun z ↦ (SmoothBundleForm.eval₂ ω ((u k ∘ endChart zero) z)
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k ∘ endChart zero) z stdComplexLineReal)
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k ∘ endChart zero) z stdComplexLineImag) : ℝ))
-        (univ ×ˢ Icc 0 1)) →
-      (∀ k, IntegrableOn (fun z ↦ ω.hamiltonianCurvature (cappedCylinderComponent Hb (L k) 1)
-        (cappedCylinderComponent Hb (L k) Complex.I) z ((u k ∘ endChart zero) z))
         (univ ×ˢ Icc 0 1)) →
       (∀ k, (∫ z in univ ×ˢ Icc 0 1, (SmoothBundleForm.eval₂ ω ((u k ∘ endChart zero) z)
           (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k ∘ endChart zero) z stdComplexLineReal)
@@ -612,7 +608,7 @@ theorem exists_pos_forall_tendsto_tendstoLocallyUniformlyOn_subseq_off_finset_ca
       inter_subset_right)
     ((contDiffOn_plumbedPerturbation_single_inf_symm hHb hHbs φ Complex.I).mono inter_subset_right)
     (hJ'.mono inter_subset_left) hC hD hK hKφ hCDKW' fun l _ z _ x _ ↦ hJt l _ x
-  refine ⟨δ, hδ, fun Ω L u x₀ x_inf A hΩ hΩD hLC hu hfl hx₀ hx_inf hE hA hR hAc huK ↦ ?_⟩
+  refine ⟨δ, hδ, fun Ω L u x₀ x_inf A hΩ hΩD hLC hu hfl hx₀ hx_inf hA hAc huK ↦ ?_⟩
   have hΩS : ∀ z ∈ Ω, equivRealProdCLM.symm z ≠ 0 := fun z hz ↦ hDS z (hΩD hz)
   -- The Floer energy over `Ω` is at most the change of capped action plus the curvature
   -- allowance `Bb 1 + ∑ r, Bb r`.
@@ -620,10 +616,12 @@ theorem exists_pos_forall_tendsto_tendstoLocallyUniformlyOn_subseq_off_finset_ca
     (fun k ↦ ω.integrableOn_floerEnergyDensity_plumbedPerturbation_single_inf hHb
       (fun r ↦ (hHbs r).of_le (by norm_num)) (hC₄ (hLC k)) hΩ.measurableSet hΩS
       (fun z hz ↦ ((hu k).contMDiffAt (hS.mem_nhds (hΩS z hz))).mdifferentiableAt (by norm_num))
-      (hE k)) fun k ↦ ?_
+      (hω.integrableOn_floerEnergyDensity_cappedCylinderComponent_comp_endChart hHb
+        (fun r ↦ (hHbs r).of_le (by norm_num)) (hC₄ (hLC k)) hBb ((hu k).of_le (by norm_num))
+        (fun z _ ↦ hJt _ _ _) (hfl k) (hA k))) fun k ↦ ?_
   have hEk := hω.setIntegral_floerEnergyDensity_plumbedPerturbation_single_inf_le hHb
     (fun r ↦ (hHbs r).of_le (by norm_num)) (hC₄ (hLC k)) hBb ((hu k).of_le (by norm_num))
-    (fun z _ ↦ hJt _ _ _) (hfl k) (hx₀ k) (hx_inf k) (hE k) (hA k) (hR k) hΩ.measurableSet hΩS
+    (fun z _ ↦ hJt _ _ _) (hfl k) (hx₀ k) (hx_inf k) (hA k) hΩ.measurableSet hΩS
   linarith [hAc k]
 
 end TauCeti.SmoothTwoForm.IsNondegenerate

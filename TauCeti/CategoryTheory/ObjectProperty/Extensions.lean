@@ -12,12 +12,14 @@ public import Mathlib.CategoryTheory.ObjectProperty.Extensions
 public import Mathlib.CategoryTheory.ObjectProperty.FiniteProducts
 public import Mathlib.CategoryTheory.ObjectProperty.Kernels
 public import TauCeti.CategoryTheory.ObjectProperty.FiniteProducts
+import TauCeti.CategoryTheory.Exact.KernelCokernelPair
 
 /-!
 # Weak Serre subcategories, five-term exact sequences and closed classes
 
-In a preadditive category, an extension-closed property containing zero is closed under
-isomorphisms, and under finite products when the category has them.
+A property closed under extensions is closed under binary products in a category with a zero
+object and binary biproducts. In a preadditive category, an extension-closed property containing
+zero is closed under isomorphisms, and under finite products when the category has them.
 
 Let `P` be a property of objects of an abelian category which is closed under kernels, cokernels
 and extensions; such a `P` is called a weak Serre subcategory. If `A ⟶ B ⟶ M ⟶ D ⟶ E` is exact at
@@ -57,6 +59,28 @@ namespace CategoryTheory.ObjectProperty
 
 open Limits
 
+/-- A property closed under extensions is closed under binary products when the category has a
+zero object and binary biproducts. Any binary product occurs as the middle term of a short exact
+sequence whose outer terms are its factors. -/
+theorem isClosedUnderBinaryProducts_of_isClosedUnderExtensions {C : Type*} [Category* C]
+    [HasZeroMorphisms C] [HasZeroObject C] [HasBinaryBiproducts C] (P : ObjectProperty C)
+    [P.IsClosedUnderExtensions] : P.IsClosedUnderBinaryProducts where
+  limitsOfShape_le := by
+    rintro B ⟨p⟩
+    let X := p.diag.obj ⟨WalkingPair.left⟩
+    let Y := p.diag.obj ⟨WalkingPair.right⟩
+    let e : (X ⊞ Y) ≅ B :=
+      (BinaryBiproduct.isLimit X Y).conePointsIsoOfNatIso p.isLimit (diagramIsoPair p.diag).symm
+    let T := ShortComplex.mk (biprod.inl : X ⟶ X ⊞ Y) (biprod.snd : X ⊞ Y ⟶ Y) (by simp)
+    let S := ShortComplex.mk (biprod.inl ≫ e.hom) (e.inv ≫ biprod.snd) (by simp)
+    have h : TauCeti.IsKernelCokernelPair T := .of_hasBinaryBiproduct X Y
+    have := h.hasHomology
+    let e' : T ≅ S :=
+      ShortComplex.isoMk (Iso.refl _) e (Iso.refl _) (by simp [T, S]) (by simp [T, S])
+    have hS : S.ShortExact := ShortComplex.shortExact_of_iso e' h.shortExact
+    exact P.prop_X₂_of_shortExact hS (p.prop_diag_obj ⟨WalkingPair.left⟩)
+      (p.prop_diag_obj ⟨WalkingPair.right⟩)
+
 /-- An extension-closed property containing zero is closed under isomorphisms: an object
 isomorphic to `X` is the middle term of a split short exact sequence from a zero object to `X`. -/
 theorem isClosedUnderIsomorphisms_of_isClosedUnderExtensions {C : Type*} [Category* C]
@@ -77,8 +101,7 @@ instance isClosedUnderFiniteProducts_of_isClosedUnderExtensions {C : Type*} [Cat
   have : HasFiniteBiproducts C := HasFiniteBiproducts.of_hasFiniteProducts
   have : P.IsClosedUnderIsomorphisms := P.isClosedUnderIsomorphisms_of_isClosedUnderExtensions
   have : HasBinaryBiproducts C := hasBinaryBiproducts_of_finite_biproducts C
-  have : P.IsClosedUnderBinaryProducts :=
-    P.isClosedUnderBinaryProducts_of_prop_biprod fun _ _ hX hY ↦ P.prop_biprod hX hY
+  have : P.IsClosedUnderBinaryProducts := P.isClosedUnderBinaryProducts_of_isClosedUnderExtensions
   exact .mk'
 
 variable {C : Type*} [Category* C] [Abelian C] (P : ObjectProperty C)
@@ -99,7 +122,7 @@ end CategoryTheory.ObjectProperty
 
 namespace CategoryTheory.ObjectProperty
 
-open Limits
+open Limits ZeroObject
 
 variable {C : Type*} [Category* C] [Abelian C]
 
@@ -118,6 +141,25 @@ class IsClosedClass (P : ObjectProperty C) : Prop where
 instance IsClosedClass.isClosedUnderExtensions (P : ObjectProperty C) [P.IsClosedClass] :
     P.IsClosedUnderExtensions where
   prop_X₂_of_shortExact hS h₁ h₃ := (IsClosedClass.prop_X₂_iff_prop_X₃ hS h₁).2 h₃
+
+/-- A closed class contains a zero object. -/
+instance IsClosedClass.containsZero (P : ObjectProperty C) [P.IsClosedClass] :
+    P.ContainsZero :=
+  ⟨0, isZero_zero C, IsClosedClass.prop_of_isZero (isZero_zero C)⟩
+
+/-- A closed class is closed under isomorphisms. -/
+instance IsClosedClass.isClosedUnderIsomorphisms (P : ObjectProperty C) [P.IsClosedClass] :
+    P.IsClosedUnderIsomorphisms :=
+  P.isClosedUnderIsomorphisms_of_isClosedUnderExtensions
+
+/-- The inverse image of a closed class along an exact functor between abelian categories is a
+closed class. -/
+instance IsClosedClass.inverseImage {D : Type*} [Category* D] [Abelian D]
+    (P : ObjectProperty C) [P.IsClosedClass] (F : D ⥤ C)
+    [PreservesFiniteLimits F] [PreservesFiniteColimits F] :
+    (P.inverseImage F).IsClosedClass where
+  prop_of_isZero hX := IsClosedClass.prop_of_isZero (P := P) (F.map_isZero hX)
+  prop_X₂_iff_prop_X₃ hS h₁ := IsClosedClass.prop_X₂_iff_prop_X₃ (P := P) (hS.map_of_exact F) h₁
 
 end CategoryTheory.ObjectProperty
 

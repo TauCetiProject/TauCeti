@@ -65,7 +65,7 @@ theorem mvfderiv_trivializationAt_mvfderiv_apply_apply (hf : ContMDiffAt I 𝓘(
     -- only by the identification `TangentSpace 𝓘(ℝ) (f y) = ℝ`, so `rw`/`simp` with
     -- `mvfderiv_apply_eq_mfderiv_apply` leaves a goal that is not type-correct; close it by `rfl`.
     rfl
-  simp only [CotangentBundle.trivializationAt_mk_snd]
+  simp only [dual_trivializationAt_apply_snd]
   rw [← mvfderiv_clm_apply_const hd w v,
     ← mvfderiv_mvfderiv_extend_eq_criticalHessian hf BoundarylessManifold.isInteriorPoint v w,
     Manifold.extend_eq_trivializationAt_symm]

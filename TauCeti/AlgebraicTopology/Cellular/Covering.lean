@@ -33,7 +33,9 @@ complex of `R`-modules is the cellular chain complex of `p ⁻¹' C`
 Over a commutative ring `R`, each of its terms is free over `R[G]`, with basis one chosen lift of
 each cell of `C` (`TauCeti.cellularChainRepIsoFree`): for a choice `s` of lifts, the basis vector of
 the lifted cell `g • s i` corresponds to the generator `single i (single g 1)` of
-`Rep.free R G (cell C n)`.
+`Rep.free R G (cell C n)`. So the coefficient of `g` in the coordinate at `i` of a chain is its
+cellular coefficient on the lifted cell `g • s i`
+(`TauCeti.coeff_cellularChainRepIsoFree_hom_hom_apply`).
 
 ## Main definitions
 
@@ -319,6 +321,26 @@ lemma cellularChainRepIsoFree_hom_hom_cellularChainBasis (i : cell C n) (g : G) 
     (cellularChainRepIsoFree C hG R s hs).hom.hom (cellularChainBasis (p ⁻¹' C) R n (g • s i)) =
       Finsupp.single i (MonoidAlgebra.single g 1) := by
   rw [← cellularChainRepIsoFree_inv_hom_single C hG R s hs, Rep.hom_inv_apply]
+
+/-- **The coordinates over the group ring are the cellular coefficients of the lifts**: the
+coefficient of `g` in the coordinate at `i` of the image of a cellular chain `x` in the free
+representation is the coefficient of `x` on the lifted cell `g • s i`. -/
+@[simp]
+lemma coeff_cellularChainRepIsoFree_hom_hom_apply
+    (x : letI := cwComplexPreimage C hG.isCoveringMap
+      haveI := hG.isCoveringMap.t2Space
+      (cellularChainGroup (p ⁻¹' C) (ModuleCat.of R R) n : ModuleCat R)) (i : cell C n) (g : G) :
+    letI := cwComplexPreimage C hG.isCoveringMap
+    letI := cellPreimageMulAction C hG n
+    haveI := hG.isCoveringMap.t2Space
+    ((cellularChainRepIsoFree C hG R s hs).hom.hom x i).coeff g =
+      (cellularChainBasis (p ⁻¹' C) R n).repr x (g • s i) := by
+  let := cwComplexPreimage C hG.isCoveringMap
+  have := hG.isCoveringMap.t2Space
+  let := cellPreimageMulAction C hG n
+  rw [cellularChainRepIsoFree, Iso.symm_hom, Rep.mkIso_inv_hom_apply]
+  exact (Representation.coeff_freeEquivOfBasis_symm_apply _ _ _ _ x i g).trans
+    (by rw [sigmaSMulLiftEquiv_apply])
 
 end Free
 

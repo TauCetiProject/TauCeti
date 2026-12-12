@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Sobolev.Wkp.Local.Approximation
 public import TauCeti.Analysis.Sobolev.WeakDeriv.Limit
 public import TauCeti.Analysis.Sobolev.WeakDeriv.Local
 public import TauCeti.MeasureTheory.Function.Lp.L1Convergence
+public import TauCeti.MeasureTheory.Function.Lp.Order
 public import TauCeti.MeasureTheory.Integral.Lebesgue.DominatedConvergence
 
 import Mathlib.Analysis.Calculus.MeanValue
@@ -74,7 +75,9 @@ by approximation, and the *order* of the two limits matters.
   level, assuming its value is globally in `Lᵖ`.
 * `TauCeti.W1p.posPartAbove`: the shifted truncation `(u - k)⁺` for `k ≥ 0`, and
   `TauCeti.W1p.posPartAbove_posPartAbove`: truncating twice adds the levels, and
-  `TauCeti.W1p.value_posPartAbove_nonneg_ae`: the truncation is nonnegative.
+  `TauCeti.W1p.value_posPartAbove_nonneg_ae`: the truncation is nonnegative, and
+  `TauCeti.W1p.value_posPartAbove`: its value is the `Lᵖ` truncation
+  `MeasureTheory.Lp.posPartAbove` of the value of `u`.
 * `TauCeti.W1p.posPart`: the positive part `u⁺` as an element of `W^{1,p}(Ω)`, with its value
   `TauCeti.W1p.value_posPart`, its nonnegativity `TauCeti.W1p.value_posPart_nonneg_ae` and its
   weak gradient `TauCeti.W1p.gradient_posPart_ae`.
@@ -231,11 +234,11 @@ private theorem hasWeakFDerivOn_comp_aux (hp : p ≠ ∞) (hF : ContDiff ℝ 1 F
     (W1p.restrictL_mem_closure_range_ofTestFunctionₗ hp hVc hVO u)
   choose phi hphi using ha_mem
   have hval : Tendsto (fun n => W1p.value (a n)) atTop (𝓝 (W1p.value w)) := by
-    simpa only [Function.comp_def, W1p.valueL_apply] using
-      (W1p.valueL.continuous.tendsto w).comp ha
+    simpa only [Function.comp_def] using
+      (W1p.value.continuous.tendsto w).comp ha
   have hgrad : Tendsto (fun n => W1p.gradient (a n)) atTop (𝓝 (W1p.gradient w)) := by
-    simpa only [Function.comp_def, W1p.gradientL_apply] using
-      (W1p.gradientL.continuous.tendsto w).comp ha
+    simpa only [Function.comp_def] using
+      (W1p.gradient.continuous.tendsto w).comp ha
   obtain ⟨ns, hns, hns_ae⟩ := (tendstoInMeasure_of_tendsto_Lp hval).exists_seq_tendsto_ae
   -- the values converge in `L¹(V)`, because `F` is Lipschitz
   have hconv1 : Tendsto (fun i => ∫⁻ x in (V : Set E),
@@ -597,14 +600,6 @@ private theorem abs_posPartApprox_sub_le {delta : ℝ} (hd : 0 < delta) (t : ℝ
     rw [abs_le]
     constructor <;> linarith
 
-private theorem tendsto_posPartApprox {d : ℕ → ℝ} (hd : ∀ n, 0 < d n)
-    (hd0 : Tendsto d atTop (𝓝 0)) (t : ℝ) :
-    Tendsto (fun n => posPartApprox (d n) t) atTop (𝓝 (max t 0)) := by
-  have h : Tendsto (fun n => posPartApprox (d n) t - max t 0) atTop (𝓝 0) :=
-    squeeze_zero_norm
-      (fun n => by simpa [Real.norm_eq_abs] using abs_posPartApprox_sub_le (hd n) t) hd0
-  simpa using h.add_const (max t 0)
-
 private theorem tendsto_deriv_posPartApprox {d : ℕ → ℝ} (hd : ∀ n, 0 < d n)
     (hd0 : Tendsto d atTop (𝓝 0)) (t : ℝ) :
     Tendsto (fun n => deriv (posPartApprox (d n)) t) atTop (𝓝 (if 0 < t then 1 else 0)) := by
@@ -819,6 +814,14 @@ theorem W1p.value_posPartAbove_ae (hp : p ≠ ∞) {k : ℝ} (hk : 0 ≤ k)
       fun x => max (W1p.value u x - k) 0 := by
   exact W1p.value_posPartAboveOfMemLp_ae hp k u (W1p.memLp_posPartAbove hk u)
 
+/-- The value of `(u - k)⁺` is the `Lᵖ` truncation of the value of `u` above `k`. -/
+theorem W1p.value_posPartAbove (hp : p ≠ ∞) {k : ℝ} (hk : 0 ≤ k) (u : W1p mu Omega p) :
+    W1p.value (W1p.posPartAbove hp hk u) = Lp.posPartAbove hk (W1p.value u) := by
+  refine Lp.ext ?_
+  filter_upwards [W1p.value_posPartAbove_ae hp hk u, Lp.coeFn_posPartAbove hk (W1p.value u)]
+    with x h₁ h₂
+  rw [h₁, h₂]
+
 /-- The truncation `(u - k)⁺` is nonnegative almost everywhere. -/
 theorem W1p.value_posPartAbove_nonneg_ae (hp : p ≠ ∞) {k : ℝ} (hk : 0 ≤ k)
     (u : W1p mu Omega p) :
@@ -904,8 +907,7 @@ theorem W1p.posPart_eq_self_of_ae_nonneg (hp : p ≠ ∞) {u : W1p mu Omega p}
 theorem W1p.posPart_zero (hp : p ≠ ∞) :
     W1p.posPart hp (0 : W1p mu Omega p) = 0 := by
   refine W1p.posPart_eq_self_of_ae_nonneg hp ?_
-  rw [W1p.value_zero]
-  exact (Lp.coeFn_zero ℝ p (mu.restrict Omega)).mono fun _ h => by rw [h, Pi.zero_apply]
+  exact W1p.value_zero_ae.mono fun _ h => by rw [h, Pi.zero_apply]
 
 /-- Taking `W1p.posPart` is idempotent. -/
 @[simp]

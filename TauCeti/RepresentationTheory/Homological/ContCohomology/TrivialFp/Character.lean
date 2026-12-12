@@ -65,9 +65,7 @@ variable (p : ℕ) {G : Type u} [Group G] [TopologicalSpace G] [IsTopologicalGro
 `a g₀ g₁ = a 1 (g₀⁻¹ g₁)`. -/
 theorem homogeneousCochains_trivialFp_one_apply_eq (a : (homogeneousCochains (trivialFp p G)).X 1)
     (g₀ g₁ : G) : a.val g₀ g₁ = a.val 1 (g₀⁻¹ * g₁) := by
-  have h := congrArg (fun F : C(G, C(G, (trivialFp p G).V)) ↦ F g₀ g₁) (a.property g₀)
-  simpa only [ContRepresentation.coind₁_apply_apply, trivialFp_ρ_apply_apply, inv_mul_cancel]
-    using h.symm
+  rw [homogeneousCochains.apply_eq_ρ_apply_one, trivialFp_ρ_apply_apply]
 
 /-! ### The cocycle of a character -/
 
@@ -100,8 +98,8 @@ theorem d_characterCochain (χ : continuousZModDual p G) :
   apply Subtype.ext
   ext g₀ g₁ g₂
   rw [homogeneousCochains.d_one_apply, characterCochain_apply, characterCochain_apply,
-    characterCochain_apply, ← map_sub, ← map_sub, Submodule.coe_zero, ContinuousMap.zero_apply,
-    ContinuousMap.zero_apply, ContinuousMap.zero_apply, ← map_zero (trivialFpEquiv p G).symm]
+    characterCochain_apply, ← map_sub, ← map_sub, Submodule.coe_zero, zero_apply,
+    zero_apply, zero_apply, ← map_zero (trivialFpEquiv p G).symm]
   congr 1
   have h : Additive.toMul χ (g₀⁻¹ * g₂) =
       Additive.toMul χ (g₀⁻¹ * g₁) * Additive.toMul χ (g₁⁻¹ * g₂) := by

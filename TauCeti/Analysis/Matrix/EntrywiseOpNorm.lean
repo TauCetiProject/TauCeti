@@ -22,7 +22,17 @@ constant `n * ε`. The bounds include matrices with empty row or column types.
 * `Matrix.norm_toEuclideanLin_le_of_entry_le`: rectangular entrywise-to-action bound.
 * `Matrix.norm_toEuclideanLin_le_of_entry_le_square`: square finite-index specialization.
 * `Matrix.l2_opNorm_le_of_norm_apply_le`: operator norm comparison under entrywise domination.
-* `Matrix.l2_opNorm_le_sqrt_mul_of_row_col_sum_le`: the finite Schur test.
+* `Matrix.l2_opNorm_le_sqrt_mul_mul_sqrt_of_norm_apply_le`: entries of norm at most `c` give
+  operator norm at most `√(card m) * c * √(card n)`; for a square matrix this is `n * c`
+  (`Matrix.l2_opNorm_le_card_mul_of_norm_apply_le`).
+* `Matrix.l2_opNorm_le_sqrt_mul_of_row_col_sum_le`: the finite Schur test, and its form
+  `Matrix.norm_toEuclideanLin_apply_le_sqrt_mul_of_row_col_sum_le` on a single vector.
+* `Matrix.norm_star_dotProduct_mulVec_le_l2_opNorm`: the sesquilinear form of a matrix is bounded
+  by its Euclidean operator norm.
+* `Matrix.norm_sum_sq_le_l2_opNorm_mul_of_inner_le`: vectors whose pairwise inner products are
+  bounded through a real matrix `B` satisfy `‖∑ i, a i‖² ≤ ‖B‖ * ∑ i, ‖a i‖²`.
+* `Matrix.IsHermitian.l2_opNorm_le_of_card_row_support_le`: a Hermitian matrix with entries of
+  norm at most `1` and at most `N` nonzero entries in each row has operator norm at most `N`.
 
 ## Source
 
@@ -167,6 +177,27 @@ theorem l2_opNorm_le_of_norm_apply_le (A : Matrix m n 𝕜) (B : Matrix m n ℝ)
     rw [← hy]
     exact B.l2_opNorm_mulVec y)
 
+/-- A matrix with entries of norm at most `c` has Euclidean operator norm at most
+`√(card m) * c * √(card n)`. -/
+theorem l2_opNorm_le_sqrt_mul_mul_sqrt_of_norm_apply_le {A : Matrix m n 𝕜} {c : ℝ}
+    (hA : ∀ i j, ‖A i j‖ ≤ c) :
+    ‖A‖ ≤ Real.sqrt (Fintype.card m) * c * Real.sqrt (Fintype.card n) := by
+  rcases isEmpty_or_nonempty m with hm | ⟨⟨i⟩⟩
+  · simp [Subsingleton.elim A 0]
+  rcases isEmpty_or_nonempty n with hn | ⟨⟨j⟩⟩
+  · simp [Subsingleton.elim A 0]
+  have hc : 0 ≤ c := (norm_nonneg _).trans (hA i j)
+  rw [l2_opNorm_def]
+  exact ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun x ↦
+    norm_toEuclideanLin_le_of_entry_le hA x
+
+/-- A square matrix with entries of norm at most `c` has Euclidean operator norm at most
+`card n * c`. -/
+theorem l2_opNorm_le_card_mul_of_norm_apply_le {A : Matrix n n 𝕜} {c : ℝ}
+    (hA : ∀ i j, ‖A i j‖ ≤ c) : ‖A‖ ≤ Fintype.card n * c := by
+  have h := l2_opNorm_le_sqrt_mul_mul_sqrt_of_norm_apply_le hA
+  rwa [mul_right_comm, Real.mul_self_sqrt (Nat.cast_nonneg _)] at h
+
 omit [Fintype m] in
 /-- Weighted Cauchy–Schwarz bounds the squared magnitude of a matrix-vector coordinate by the
 absolute row sum times a weighted sum of squared input coordinates. -/
@@ -214,6 +245,15 @@ theorem l2_opNorm_le_sqrt_mul_of_row_col_sum_le (A : Matrix m n 𝕜) {r c : ℝ
       exact hcol j
     _ = r * c * ∑ j, ‖x j‖ ^ 2 := by rw [← Finset.mul_sum, mul_assoc]
 
+/-- The finite Schur test on a single vector: a matrix stretches every Euclidean vector by at most
+the geometric mean of any upper bounds on its absolute row and column sums. -/
+theorem norm_toEuclideanLin_apply_le_sqrt_mul_of_row_col_sum_le (A : Matrix m n 𝕜) {r c : ℝ}
+    (hrow : ∀ i, ∑ j, ‖A i j‖ ≤ r) (hcol : ∀ j, ∑ i, ‖A i j‖ ≤ c) (x : EuclideanSpace 𝕜 n) :
+    ‖toEuclideanLin A x‖ ≤ Real.sqrt (r * c) * ‖x‖ :=
+  (A.l2_opNorm_mulVec x).trans <| by
+    gcongr
+    exact A.l2_opNorm_le_sqrt_mul_of_row_col_sum_le hrow hcol
+
 /-- For a Hermitian matrix, an upper bound on the absolute row sums bounds the Euclidean
 operator norm. Nonnegativity of the bound also covers the empty matrix. -/
 theorem IsHermitian.l2_opNorm_le_of_row_sum_le {A : Matrix n n 𝕜} (hA : A.IsHermitian)
@@ -221,6 +261,53 @@ theorem IsHermitian.l2_opNorm_le_of_row_sum_le {A : Matrix n n 𝕜} (hA : A.IsH
   rw [← Real.sqrt_sq hr, sq]
   refine A.l2_opNorm_le_sqrt_mul_of_row_col_sum_le hrow fun j ↦ ?_
   simpa only [← hA.apply j, norm_star] using hrow j
+
+/-- **The sesquilinear form of a matrix is bounded by its Euclidean operator norm**:
+`‖v* A w‖ ≤ ‖v‖ ‖A‖ ‖w‖`, for the Euclidean norms of `v` and `w`. -/
+theorem norm_star_dotProduct_mulVec_le_l2_opNorm (A : Matrix m n 𝕜) (v : m → 𝕜) (w : n → 𝕜) :
+    ‖star v ⬝ᵥ (A *ᵥ w)‖ ≤ ‖WithLp.toLp 2 v‖ * ‖A‖ * ‖WithLp.toLp 2 w‖ := by
+  have h : star v ⬝ᵥ (A *ᵥ w) = inner 𝕜 (WithLp.toLp 2 v) (WithLp.toLp 2 (A *ᵥ w)) := by
+    rw [EuclideanSpace.inner_toLp_toLp, dotProduct_comm]
+  rw [h, mul_assoc]
+  exact (norm_inner_le_norm _ _).trans
+    (mul_le_mul_of_nonneg_left (A.l2_opNorm_mulVec (WithLp.toLp 2 w)) (norm_nonneg _))
+
+/-- If the pairwise inner products of a finite family of vectors satisfy
+`⟪a i, a j⟫ ≤ B i j * ‖a i‖ * ‖a j‖` for a real matrix `B`, then
+`‖∑ i, a i‖² ≤ ‖B‖ * ∑ i, ‖a i‖²` for the Euclidean operator norm of `B`. -/
+theorem norm_sum_sq_le_l2_opNorm_mul_of_inner_le {E : Type*} [NormedAddCommGroup E]
+    [InnerProductSpace ℝ E] (B : Matrix n n ℝ) (a : n → E)
+    (h : ∀ i j, inner ℝ (a i) (a j) ≤ B i j * ‖a i‖ * ‖a j‖) :
+    ‖∑ i, a i‖ ^ 2 ≤ ‖B‖ * ∑ i, ‖a i‖ ^ 2 := by
+  have hy : ‖(WithLp.toLp 2 fun i ↦ ‖a i‖ : EuclideanSpace ℝ n)‖ ^ 2 = ∑ i, ‖a i‖ ^ 2 := by
+    rw [EuclideanSpace.norm_sq_eq]
+    simp only [norm_norm]
+  calc ‖∑ i, a i‖ ^ 2 = ∑ i, ∑ j, inner ℝ (a i) (a j) := by
+        rw [← real_inner_self_eq_norm_sq, sum_inner]
+        simp only [inner_sum]
+    _ ≤ ∑ i, ∑ j, B i j * ‖a i‖ * ‖a j‖ :=
+        Finset.sum_le_sum fun i _ ↦ Finset.sum_le_sum fun j _ ↦ h i j
+    _ = star (fun i ↦ ‖a i‖) ⬝ᵥ (B *ᵥ fun i ↦ ‖a i‖) := by
+        simp only [dotProduct, mulVec, star_trivial, Finset.mul_sum]
+        exact Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ by ring
+    _ ≤ ‖star (fun i ↦ ‖a i‖) ⬝ᵥ (B *ᵥ fun i ↦ ‖a i‖)‖ := Real.le_norm_self _
+    _ ≤ ‖(WithLp.toLp 2 fun i ↦ ‖a i‖ : EuclideanSpace ℝ n)‖ * ‖B‖ *
+          ‖(WithLp.toLp 2 fun i ↦ ‖a i‖ : EuclideanSpace ℝ n)‖ :=
+        norm_star_dotProduct_mulVec_le_l2_opNorm B _ _
+    _ = ‖B‖ * ∑ i, ‖a i‖ ^ 2 := by rw [← hy]; ring
+
+/-- A Hermitian matrix whose entries have norm at most `1`, with at most `N` nonzero entries in
+each row, has Euclidean operator norm at most `N`. -/
+theorem IsHermitian.l2_opNorm_le_of_card_row_support_le [DecidableEq 𝕜] {A : Matrix n n 𝕜}
+    (hA : A.IsHermitian) (h1 : ∀ i j, ‖A i j‖ ≤ 1) {N : ℕ}
+    (hrow : ∀ i, (Finset.univ.filter fun j ↦ A i j ≠ 0).card ≤ N) : ‖A‖ ≤ N := by
+  refine hA.l2_opNorm_le_of_row_sum_le N.cast_nonneg fun i ↦ ?_
+  calc ∑ j, ‖A i j‖ = ∑ j ∈ Finset.univ.filter fun j ↦ A i j ≠ 0, ‖A i j‖ :=
+        (Finset.sum_filter_of_ne (p := fun j ↦ A i j ≠ 0)
+          fun j _ hj h0 ↦ hj (by rw [h0, norm_zero])).symm
+    _ ≤ ∑ _ ∈ Finset.univ.filter fun j ↦ A i j ≠ 0, (1 : ℝ) := Finset.sum_le_sum fun j _ ↦ h1 i j
+    _ = (Finset.univ.filter fun j ↦ A i j ≠ 0).card := by rw [Finset.sum_const, nsmul_one]
+    _ ≤ N := by exact_mod_cast hrow i
 
 end L2Operator
 

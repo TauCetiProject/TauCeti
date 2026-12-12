@@ -8,6 +8,8 @@ module
 public import TauCeti.RingTheory.Idempotents.Connected.Spectrum
 public import TauCeti.RingTheory.FiniteType.Tensor.PointSeparation
 public import Mathlib.RingTheory.TensorProduct.Basic
+public import Mathlib.RingTheory.TotallySplit
+import Mathlib.LinearAlgebra.StdBasis
 import Mathlib.RingTheory.TensorProduct.DirectLimitFG
 import Mathlib.RingTheory.Flat.Basic
 import TauCeti.Algebra.Group.Idempotent
@@ -72,13 +74,16 @@ private theorem exists_eq_tmul_one_of_isIdempotentElem_of_finiteType
   let : Nontrivial A := nontrivial_of_connectedSpace_primeSpectrum
   let q : B →ₐ[k] B ⧸ nilradical B := Ideal.Quotient.mkₐ k (nilradical B)
   have hq : Function.Surjective q := Ideal.Quotient.mkₐ_surjective k _
-  have hqker : RingHom.ker q = nilradical B := Ideal.Quotient.mkₐ_ker k _
+  have hqker : RingHom.ker (q : B →+* B ⧸ nilradical B) = nilradical B :=
+    Ideal.Quotient.mkₐ_ker k _
   let G := Algebra.TensorProduct.map q (AlgHom.id k A)
   -- the kernel of `G` is the extension of the nilradical, which consists of nilpotents
-  have hker : ∀ x ∈ RingHom.ker G, IsNilpotent x := fun x hx ↦ by
+  have hker : ∀ x ∈ RingHom.ker (G : B ⊗[k] A →+* (B ⧸ nilradical B) ⊗[k] A),
+      IsNilpotent x := fun x hx ↦ by
     rw [Algebra.TensorProduct.rTensor_ker q hq, hqker] at hx
-    simpa only [← mem_nilradical, nilradical, Ideal.zero_eq_bot, Ideal.map_bot] using
-      (⊥ : Ideal B).map_radical_le (Algebra.TensorProduct.includeLeft : B →ₐ[k] B ⊗[k] A) hx
+    exact (Ideal.map_le_iff_le_comap.mpr fun y hy ↦
+      (mem_nilradical.mp hy).map Algebra.TensorProduct.includeLeftRingHom :
+        (nilradical B).map Algebra.TensorProduct.includeLeftRingHom ≤ nilradical (B ⊗[k] A)) hx
   obtain ⟨cb, hcb⟩ := exists_eq_tmul_one_of_isIdempotentElem_of_isReduced (he.map G)
   have hcbid : IsIdempotentElem cb :=
     (IsIdempotentElem.map_iff (Algebra.TensorProduct.includeLeft_injective (S := k) (B := A)
@@ -89,7 +94,7 @@ private theorem exists_eq_tmul_one_of_isIdempotentElem_of_finiteType
     (RingHom.mem_range.mpr (hq cb)) hcbid
   refine ⟨c, hc, eq_of_isNilpotent_sub_of_isIdempotentElem he ?_ (hker _ ?_)⟩
   · simpa using hc.map (Algebra.TensorProduct.includeLeft : B →ₐ[k] B ⊗[k] A)
-  · rw [RingHom.mem_ker, map_sub, hcb, sub_eq_zero]
+  · rw [RingHom.mem_ker, map_sub, RingHom.coe_coe, hcb, sub_eq_zero]
     simp [G, ← hcq]
 
 /-- In the tensor product `B ⊗[k] A` of commutative algebras over an algebraically closed field `k`
@@ -144,3 +149,32 @@ theorem connectedSpace_primeSpectrum_tensorProduct_of_isAlgClosed
     simp [hec, h, Algebra.TensorProduct.one_def]
 
 end TauCeti
+
+namespace AlgHom
+
+/-- Two evaluations on a tensor product that agree on the coefficient ring agree on
+every finite split subalgebra image when the other factor is geometrically connected. -/
+theorem comp_eq_of_finiteSplit_of_comp_includeLeft_eq
+    {k A B E C : Type*} [Field k] [IsAlgClosed k]
+    [CommRing A] [Algebra k A] [PreconnectedSpace (PrimeSpectrum A)]
+    [CommRing B] [Algebra k B] [CommRing E] [Algebra k E] [Algebra.IsFiniteSplit k E]
+    [CommRing C] [Algebra k C] (p : E →ₐ[k] B ⊗[k] A) (f g : B ⊗[k] A →ₐ[k] C)
+    (h : f.comp Algebra.TensorProduct.includeLeft = g.comp Algebra.TensorProduct.includeLeft) :
+    f.comp p = g.comp p := by
+  classical
+  obtain ⟨n, ⟨e⟩⟩ := Algebra.IsFiniteSplit.nonempty_algEquiv_fun k E
+  let t := p.comp e.symm.toAlgHom
+  have heq : f.comp t = g.comp t := by
+    apply AlgHom.toLinearMap_injective
+    apply (Pi.basisFun k (Fin n)).ext
+    intro i
+    have hi : IsIdempotentElem (Pi.single i (1 : k) : Fin n → k) := by
+      simp [IsIdempotentElem, ← Pi.single_mul]
+    obtain ⟨b, _, hb⟩ := (hi.map t).exists_isIdempotentElem_eq_tmul_one
+    simp only [Pi.basisFun_apply, AlgHom.toLinearMap_apply, AlgHom.comp_apply, hb]
+    exact AlgHom.congr_fun h b
+  ext z
+  simpa only [t, AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, e.symm_apply_apply] using
+    AlgHom.congr_fun heq (e z)
+
+end AlgHom

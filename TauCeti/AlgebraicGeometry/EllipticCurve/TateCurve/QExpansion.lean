@@ -82,6 +82,9 @@ complex uniformization of elliptic curves.
 * `TauCeti.algebraicIndependent_tateCurve_c₄_c₆`, `TauCeti.injOn_specialize_tateCurve`,
   `WeierstrassCurve.IsIntegralModularForm.eq_of_specialize_tateCurve_eq`: algebraic independence of
   `tateCurve.c₄, tateCurve.c₆` and injectivity of the Tate `q`-expansion.
+* `WeierstrassCurve.IsIntegralModularForm.exists_eq_Δ_pow_mul`: an integral modular form of weight
+  `k` whose Tate expansion is divisible by `qⁿ` is `Δⁿ` times an integral modular form of weight
+  `k - 12n`.
 
 ## References
 
@@ -324,8 +327,10 @@ theorem coe_adjoinC₄C₆ΔEquivTate
   obtain ⟨q, rfl⟩ :=
     (Universal.curve.adjoinC₄C₆ΔEquiv Universal.algebraicIndependent_c₄_c₆).surjective x
   obtain ⟨P, rfl⟩ := Ideal.Quotient.mk_surjective q
-  rw [adjoinC₄C₆ΔEquivTate, AlgEquiv.trans_apply, AlgEquiv.symm_apply_apply,
-    WeierstrassCurve.adjoinC₄C₆ΔEquiv_mk, WeierstrassCurve.adjoinC₄C₆ΔEquiv_mk]
+  rw [adjoinC₄C₆ΔEquivTate]
+  -- `rw` no longer matches through the `AlgEquiv` instance arguments of the composite.
+  erw [AlgEquiv.trans_apply, AlgEquiv.symm_apply_apply, WeierstrassCurve.adjoinC₄C₆ΔEquiv_mk,
+    WeierstrassCurve.adjoinC₄C₆ΔEquiv_mk]
   have hcomp : tateCurve.specialize.comp
       (MvPolynomial.aeval (R := ℤ)
         ![Universal.curve.c₄, Universal.curve.c₆, Universal.curve.Δ]).toRingHom =
@@ -353,6 +358,56 @@ theorem _root_.WeierstrassCurve.IsIntegralModularForm.eq_of_specialize_tateCurve
     (hf : IsIntegralModularForm k f) (hg : IsIntegralModularForm l g)
     (h : tateCurve.specialize f = tateCurve.specialize g) : f = g :=
   injOn_specialize_tateCurve hf.mem_adjoin hg.mem_adjoin h
+
+/-- **Division by `Δ`.** An integral modular form `p` of weight `k` whose Tate expansion vanishes
+at the cusp `q = 0` is `Δ` times an integral modular form of weight `k - 12`. For `k < 12` the
+form `p` itself vanishes, and the cofactor is `0`. -/
+theorem _root_.WeierstrassCurve.IsIntegralModularForm.exists_eq_Δ_mul {k : ℕ}
+    {p : MvPolynomial Coeff ℤ} (hp : IsIntegralModularForm k p)
+    (h : constantCoeff (tateCurve.specialize p) = 0) :
+    ∃ p', IsIntegralModularForm (k - 12) p' ∧ p = Universal.curve.Δ * p' := by
+  -- The analytic form `F` of `p` is a cusp form, so `F = Δ H`, with `H` of integral expansion `Q`.
+  obtain ⟨F, hF⟩ := hp.exists_qExpansion_eq_map_specialize_tateCurve
+  have hcusp : (qExpansion 1 F).coeff 0 = 0 := by
+    rw [hF, coeff_map, coeff_zero_eq_constantCoeff_apply, h, map_zero]
+  obtain ⟨Q, hHQ, hQ⟩ := exists_qExpansion_discriminantEquiv_eq hcusp hF
+  set H := CuspForm.discriminantEquiv (toCuspForm F hcusp)
+  rcases lt_or_ge k 12 with hk | hk
+  · -- In negative weight `H = 0`, so `p` has Tate expansion `0` and vanishes.
+    have hH₀ : H = 0 :=
+      rank_zero_iff_forall_zero.mp (levelOne_neg_weight_rank_zero (by omega)) H
+    have hQ₀ : Q = 0 := map_injective (Int.castRingHom ℂ) Int.cast_injective <| by
+      rw [map_zero, ← hHQ, hH₀, FunLike.coe_zero, qExpansion_zero]
+    refine ⟨0, isIntegralModularForm_zero _, ?_⟩
+    rw [mul_zero]
+    exact hp.eq_of_specialize_tateCurve_eq (isIntegralModularForm_zero k)
+      (by rw [← hQ, hQ₀, mul_zero, map_zero])
+  · -- Otherwise `H` is the analytic form of an integral modular form `p'` of weight `k - 12`.
+    obtain ⟨p', -, hp', hp'Q⟩ := ModularForm.exists_isIntegralModularForm_specialize_tateCurve_eq
+      (ModularForm.mcast (by omega) H : ModularForm 𝒮ℒ ((k - 12 : ℕ) : ℤ)) (P := Q)
+      (by rwa [ModularForm.qExpansion_mcast])
+    have hk12 : 12 + (k - 12) = k := by omega
+    refine ⟨p', hp', hp.eq_of_specialize_tateCurve_eq (l := k) ?_ ?_⟩
+    · simpa [hk12] using isIntegralModularForm_Δ.mul hp'
+    · rw [map_mul, specialize_Δ, hp'Q, hQ]
+
+/-- **Division by `Δⁿ`.** An integral modular form `p` of weight `k` whose Tate expansion vanishes
+to order at least `n` at the cusp `q = 0` is `Δⁿ` times an integral modular form of weight
+`k - 12n`. For `k < 12n` the form `p` itself vanishes, and the cofactor is `0`. -/
+theorem _root_.WeierstrassCurve.IsIntegralModularForm.exists_eq_Δ_pow_mul {k n : ℕ}
+    {p : MvPolynomial Coeff ℤ} (hp : IsIntegralModularForm k p)
+    (h : X ^ n ∣ tateCurve.specialize p) :
+    ∃ p', IsIntegralModularForm (k - 12 * n) p' ∧ p = Universal.curve.Δ ^ n * p' := by
+  induction n generalizing k p with
+  | zero => exact ⟨p, by simpa using hp, by simp⟩
+  | succ n ih =>
+    obtain ⟨p₁, hp₁, rfl⟩ := hp.exists_eq_Δ_mul
+      (X_dvd_iff.mp (dvd_trans (dvd_pow_self X n.succ_ne_zero) h))
+    -- Since `Δ(q) = q u` with `u` a unit, `qⁿ⁺¹ ∣ Δ(q) p₁(q)` gives `qⁿ ∣ p₁(q)`.
+    obtain ⟨u, -, hu, hΔ⟩ := exists_tateCurve_Δ_eq_X_mul
+    rw [map_mul, specialize_Δ, hΔ, pow_succ', mul_assoc, mul_dvd_mul_iff_left X_ne_zero] at h
+    obtain ⟨p₂, hp₂, rfl⟩ := ih hp₁ ((hu.dvd_mul_left).mp h)
+    exact ⟨p₂, (by omega : k - 12 - 12 * n = k - 12 * (n + 1)) ▸ hp₂, by ring⟩
 
 /-- The comparison `ℤ`-linear map sending a weight-`k` integral modular form of the Weierstrass
 coordinate-change action to the unique analytic level-one modular form of weight `k` with the same

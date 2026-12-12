@@ -79,7 +79,7 @@ theorem toMatrixCLE_apply (σ : F ≃L[𝕜] (ι → 𝕜)) (φ : (ι → 𝕜) 
 @[simp]
 theorem toMatrixCLE_symm_apply (σ : F ≃L[𝕜] (ι → 𝕜)) (M : Matrix ι ι 𝕜) (w : ι → 𝕜) :
     σ.toMatrixCLE.symm M w = σ.symm (M *ᵥ w) := by
-  simp [toMatrixCLE, ContinuousLinearEquiv.arrowCongr_symm, Matrix.toLin'_apply]
+  simp [toMatrixCLE, ContinuousLinearEquiv.arrowCongr_symm]
 
 /-- The matrix of `σ ∘ φ` acts on `𝕜ⁿ` as `σ ∘ φ`. -/
 @[simp]

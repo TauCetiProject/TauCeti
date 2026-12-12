@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.SpecialFunctions.Complex.Circle.Basic
 public import TauCeti.LinearAlgebra.FiniteBilinearModule.Metabolic
 public import TauCeti.LinearAlgebra.FiniteBilinearModule.Pi
+public import TauCeti.LinearAlgebra.FiniteBilinearModule.Quadratic.Quotient
 public import TauCeti.LinearAlgebra.FiniteBilinearModule.ZMod.Standard
 import Mathlib.NumberTheory.SumFourSquares
 import TauCeti.LinearAlgebra.QuadraticForm.FourSquares
@@ -244,7 +245,7 @@ theorem IsNondegenerate.gaussSum_mul_conj (hA : A.IsNondegenerate) :
   · simp [Nat.card_eq_fintype_card]
   · intro c _ hc
     have hpc : A.toFiniteBilinearModule.pairing c ≠ 0 := fun h ↦
-      hc (FiniteBilinearModule.IsNondegenerate.injective _ hA (h.trans (map_zero _).symm))
+      hc (FiniteBilinearModule.IsNondegenerate.injective hA (h.trans (map_zero _).symm))
     simp [hpc]
   · simp
 
@@ -325,9 +326,9 @@ theorem gaussSum_eq_natCard_of_isLagrangian {H : AddSubgroup A} (hH : A.IsLagran
   classical
   obtain ⟨_⟩ := nonempty_fintype A
   let : Fintype (A.restrict H) := inferInstanceAs (Fintype H)
-  rw [← A.gaussSum_restrict_orthogonalComplement (IsLagrangian.isIsotropic A hH),
-    ← IsLagrangian.eq_orthogonalComplement A hH, gaussSum_eq_sum]
-  have hq := (A.isIsotropic_def).mp (IsLagrangian.isIsotropic A hH)
+  rw [← A.gaussSum_restrict_orthogonalComplement hH.isIsotropic,
+    ← hH.eq_orthogonalComplement, gaussSum_eq_sum]
+  have hq := (A.isIsotropic_def).mp hH.isIsotropic
   calc ∑ x : A.restrict H, expCircle ((A.restrict H).quadratic x)
       = ∑ _ : H, (1 : ℂ) := Fintype.sum_equiv (Equiv.refl _) _ _ fun x ↦ by
         rw [A.restrict_quadratic H x, hq x.val x.property, AddChar.map_zero_eq_one]
@@ -342,8 +343,8 @@ theorem gaussSum_eq_sqrt_natCard_of_isMetabolic (hA : A.IsNondegenerate) (h : A.
     A.gaussSum = √(Nat.card A) := by
   obtain ⟨H, hH⟩ := (isMetabolic_def A).1 h
   rw [gaussSum_eq_natCard_of_isLagrangian hH,
-    ← FiniteBilinearModule.IsLagrangian.card_sq A.toFiniteBilinearModule
-      (IsLagrangian.toFiniteBilinearModule A hH) hA, Nat.cast_pow,
+    ← FiniteBilinearModule.IsLagrangian.card_sq
+      hH.toFiniteBilinearModule hA, Nat.cast_pow,
     Real.sqrt_sq (Nat.cast_nonneg _), ofReal_natCast]
 
 /-- Dividing by a subgroup in the quadratic radical divides the Gauss sum by its order.
@@ -399,7 +400,7 @@ theorem isLagrangian_zmultiples_and_not_isMetabolic_zmodStandard_two_prod :
     (isNondegenerate_prod _ _).2
       ⟨isNondegenerate_zmodStandard 2 even_two, isNondegenerate_zmodStandard 2 even_two⟩
   have hcardA : Nat.card (ZMod 2 × ZMod 2) = 4 := by simp
-  refine ⟨FiniteBilinearModule.IsIsotropic.isLagrangian_of_card_sq_eq _ ?_ hA ?_, fun h ↦ ?_⟩
+  refine ⟨FiniteBilinearModule.IsIsotropic.isLagrangian_of_card_sq_eq ?_ hA ?_, fun h ↦ ?_⟩
   · rw [FiniteBilinearModule.isIsotropic_zmultiples_iff, FiniteBilinearModule.isIsotropicElem_def]
     -- Both factors carry the standard pairing `b(x, y) = xy / 2`, reducibly.
     have h : (FiniteBilinearModule.zmodStandard 2).pairing 1 1 +

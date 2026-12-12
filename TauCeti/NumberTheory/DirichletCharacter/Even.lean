@@ -28,6 +28,8 @@ the `n`-th cyclotomic field it is the subgroup attached to the maximal real subf
 * `DirichletCharacter.exists_odd`: above level two there is an odd character, when the values
   have enough roots of unity.
 * `DirichletCharacter.even_of_le_two`: at the levels `1` and `2` every character is even.
+* `DirichletCharacter.val_eq_zero_and_even_or_val_eq_one_and_odd`: a character with
+  `χ (-1) = (-1) ^ j` for `j : Fin 2` is even when `j = 0` and odd when `j = 1`.
 * `DirichletCharacter.two_mul_card_apply_neg_one_mul_apply_neg_one_eq`: if one of two levels
   exceeds two, exactly half of the pairs of characters at these levels have a given product
   parity.
@@ -96,6 +98,14 @@ theorem exists_odd [IsDomain R] [HasEnoughRootsOfUnity R (Monoid.exponent (ZMod 
 theorem even_of_le_two [NeZero n] (hn : n ≤ 2) (χ : DirichletCharacter R n) : χ.Even := by
   have h : (-1 : ZMod n) = 1 := ZMod.neg_one_eq_one_iff.mpr (by have := NeZero.ne n; omega)
   rw [DirichletCharacter.Even, h, map_one]
+
+/-- A character whose value at `-1` is `(-1) ^ j` for `j : Fin 2` is even when `j = 0` and odd
+when `j = 1`. -/
+theorem val_eq_zero_and_even_or_val_eq_one_and_odd {χ : DirichletCharacter R n} {j : Fin 2}
+    (h : χ (-1) = (-1) ^ j.val) : (j.val = 0 ∧ χ.Even) ∨ (j.val = 1 ∧ χ.Odd) := by
+  fin_cases j
+  · exact Or.inl ⟨rfl, by simpa [Even] using h⟩
+  · exact Or.inr ⟨rfl, by simpa [Odd] using h⟩
 
 /-- If one of two levels exceeds `2`, exactly half of the pairs of Dirichlet characters at these
 levels have a prescribed product parity `ε = ±1`. -/

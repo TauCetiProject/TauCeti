@@ -9,11 +9,13 @@ public import TauCeti.Combinatorics.Graph.Connectivity.Component
 public import TauCeti.Combinatorics.Graph.Union
 
 /-!
-# Component count with an isolated loop
+# Component count with an isolated loop on infinite ambient types
 
-This file checks the component-count convention on a three-vertex multigraph. Two vertices are
-joined by one edge, while the third vertex carries a loop. The looped vertex is an isolated
-connected component, so the graph has two components; loops do not connect distinct vertices.
+This file checks the component-count convention on a three-vertex multigraph whose ambient vertex
+and edge types are infinite. Two vertices are joined by one edge, while the third vertex carries a
+loop. The looped vertex is an isolated connected component, so the graph has two components; loops
+do not connect distinct vertices. The finite hypotheses concern only the three actual vertices and
+two actual edges.
 -/
 
 open Graph Set
@@ -21,22 +23,30 @@ open Graph Set
 namespace TauCeti.Examples.ComponentCount
 
 /-- The three-vertex multigraph consisting of one edge and an isolated vertex carrying a loop. -/
-public def edgeWithIsolatedLoop : Graph (Option Bool) Bool :=
+public def edgeWithIsolatedLoop : Graph (Option ℕ) ℕ :=
   (Graph.Compatible.of_disjoint_edgeSet
-    (G := Graph.banana (some false) (some true) {false})
-    (H := Graph.bouquet none {true}) (by simp)).union
+    (G := Graph.banana (some 0) (some 1) {0})
+    (H := Graph.bouquet none {1}) (by simp)).union
 
 private def leftVertex : V(edgeWithIsolatedLoop) :=
-  ⟨some false, by simp [edgeWithIsolatedLoop]⟩
+  ⟨some 0, by simp [edgeWithIsolatedLoop]⟩
 
 private def rightVertex : V(edgeWithIsolatedLoop) :=
-  ⟨some true, by simp [edgeWithIsolatedLoop]⟩
+  ⟨some 1, by simp [edgeWithIsolatedLoop]⟩
 
 private def loopVertex : V(edgeWithIsolatedLoop) :=
   ⟨none, by simp [edgeWithIsolatedLoop]⟩
 
 private def part (v : V(edgeWithIsolatedLoop)) : Bool :=
   v.val.isNone
+
+/-- The actual vertex set is finite even though its ambient type is infinite. -/
+instance : Finite V(edgeWithIsolatedLoop) := Set.finite_coe_iff.mpr (by
+  simp [edgeWithIsolatedLoop])
+
+/-- The actual edge set is finite even though its ambient type is infinite. -/
+instance : Finite E(edgeWithIsolatedLoop) := Set.finite_coe_iff.mpr (by
+  simp [edgeWithIsolatedLoop])
 
 private theorem part_eq_of_adj {u v : V(edgeWithIsolatedLoop)}
     (h : edgeWithIsolatedLoop.toSimpleGraph.Adj u v) :
@@ -88,14 +98,14 @@ private def componentEquiv : edgeWithIsolatedLoop.toSimpleGraph.ConnectedCompone
     cases v with
     | none =>
         simp [componentPart, part, componentOfPart, loopVertex]
-    | some b =>
-        cases b with
-        | false =>
-            simp [componentPart, part, componentOfPart, leftVertex]
-        | true =>
-            simp only [componentPart, SimpleGraph.ConnectedComponent.lift_mk, part,
-              componentOfPart]
-            exact SimpleGraph.ConnectedComponent.sound right_reachable_left.symm
+    | some n =>
+        have hn : n = 0 ∨ n = 1 := by
+          simpa [edgeWithIsolatedLoop] using hv
+        rcases hn with rfl | rfl
+        · simp [componentPart, part, componentOfPart, leftVertex]
+        · simp only [componentPart, SimpleGraph.ConnectedComponent.lift_mk, part,
+            componentOfPart]
+          exact SimpleGraph.ConnectedComponent.sound right_reachable_left.symm
   right_inv b := by
     cases b <;> simp [componentPart, componentOfPart, part, leftVertex, loopVertex]
 
@@ -104,6 +114,9 @@ public theorem componentCount_edgeWithIsolatedLoop : edgeWithIsolatedLoop.compon
   rw [Graph.componentCount_eq_natCard_toSimpleGraph]
   rw [Nat.card_congr componentEquiv]
   simp
+
+example : edgeWithIsolatedLoop.componentCount ≤ V(edgeWithIsolatedLoop).ncard :=
+  edgeWithIsolatedLoop.componentCount_le_ncard_vertexSet
 
 /-- The looped vertex is an isolated connected component. -/
 public theorem isConnectedComponentOf_induce_none_edgeWithIsolatedLoop :
@@ -114,7 +127,7 @@ public theorem isConnectedComponentOf_induce_none_edgeWithIsolatedLoop :
 
 /-- The loop on the isolated vertex is retained in its induced component. -/
 public theorem isLoopAt_induce_none_edgeWithIsolatedLoop :
-    (edgeWithIsolatedLoop.induce {none}).IsLoopAt true none := by
+    (edgeWithIsolatedLoop.induce {none}).IsLoopAt 1 none := by
   rw [← Graph.isLink_self_iff, Graph.induce_isLink]
   simp [edgeWithIsolatedLoop]
 

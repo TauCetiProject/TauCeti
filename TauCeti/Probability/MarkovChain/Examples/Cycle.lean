@@ -9,8 +9,10 @@ public import Mathlib.Algebra.Group.Fin.Basic
 public import Mathlib.Probability.UniformOn
 public import TauCeti.MeasureTheory.Measure.TotalVariation.Basic
 public import TauCeti.Probability.MarkovChain.Invariant
+public import TauCeti.Probability.MarkovChain.Mixing
 public import TauCeti.Probability.MarkovChain.Occupation
 public import TauCeti.Probability.MarkovChain.Period
+import TauCeti.Probability.Kernel.Invariance
 
 /-!
 # A deterministic finite-cycle chain
@@ -18,6 +20,13 @@ public import TauCeti.Probability.MarkovChain.Period
 `cycleKernel n` moves from `x : Fin n` to `x + 1`, with addition modulo the positive
 integer `n`. Its transition powers are point masses at `x + k`, every state reaches every
 other state, its period is exactly `n`, and the uniform probability is invariant.
+The worst-case mixing distances are computed by `cycleKernel_tvToStationary_uniformOn`
+and `cycleKernel_tvBetweenStarts`.
+
+A measure is invariant exactly when all states have the same mass. Detailed balance is stronger:
+for `n ≤ 2` it holds exactly for the invariant measures, but for `n ≥ 3` it holds only for the zero
+measure, because the flux from `x` to `x + 1` is never returned in one step. So for `n ≥ 3` the
+uniform law is stationary without being reversible.
 
 Started at `x`, the path law is the point mass on the periodic trajectory `k ↦ x + k`.
 Consequently the first entrance time to `y` is almost surely `(y - x).val` (in particular `0`
@@ -51,7 +60,7 @@ meet.
 
 ## References
 
-* J. R. Norris, *Markov Chains*, Cambridge University Press, 1997, §§1.5, 1.7–1.8, and 1.10.
+* J. R. Norris, *Markov Chains*, Cambridge University Press, 1997, §§1.5 and 1.7–1.10.
 -/
 
 public section
@@ -137,19 +146,56 @@ instance : Kernel.IsIrreducible Measure.count (cycleKernel n) := by
 @[simp] theorem cycleKernel_isAperiodic_iff : (cycleKernel n).IsAperiodic ↔ n = 1 := by
   simp [Kernel.isAperiodic_iff]
 
+/-- A measure is invariant for the finite cycle exactly when every state has the mass of the
+previous one, that is when all states have the same mass. -/
+@[simp] theorem cycleKernel_invariant_iff (π : Measure (Fin n)) :
+    (cycleKernel n).Invariant π ↔ ∀ x, π {x + 1} = π {x} := by
+  -- The step `x ↦ x + 1` of the cycle is the bijection `Equiv.addRight 1`.
+  have h := Kernel.invariant_deterministic_equiv_iff (π := π) (Equiv.addRight (1 : Fin n))
+    (measurable_of_countable _)
+  simp only [Equiv.coe_addRight] at h
+  rwa [cycleKernel]
+
 /-- The uniform law is stationary for the deterministic finite cycle. -/
 theorem cycleKernel_invariant_uniformOn :
-    (cycleKernel n).Invariant (uniformOn (Set.univ : Set (Fin n))) := by
-  rw [Kernel.Invariant, cycleKernel, Measure.deterministic_comp_eq_map]
-  apply Measure.ext_iff_singleton.mpr
-  intro y
-  rw [Measure.map_apply (measurable_of_countable _) (measurableSet_singleton _)]
-  have hpre : (fun x : Fin n => x + 1) ⁻¹' {y} = {y - 1} := by
-    ext x
-    simp only [Set.mem_preimage, Set.mem_singleton_iff]
-    exact eq_sub_iff_add_eq.symm
-  rw [hpre]
-  simp [uniformOn_univ]
+    (cycleKernel n).Invariant (uniformOn (Set.univ : Set (Fin n))) :=
+  (cycleKernel_invariant_iff n _).2 fun x => by simp [uniformOn_univ]
+
+/-- **Detailed balance for the finite cycle.** For `n ≤ 2` the step `x ↦ x + 1` is an
+involution and a measure is reversible exactly when every state has the mass of the next one; for
+`n ≥ 3` a measure is reversible exactly when every state has mass zero. -/
+@[simp] theorem cycleKernel_isReversible_iff (π : Measure (Fin n)) :
+    (cycleKernel n).IsReversible π ↔ ∀ x, π {x} = if n ≤ 2 then π {x + 1} else 0 := by
+  have h2 (x : Fin n) : x + 1 + 1 = x ↔ n ≤ 2 := by
+    -- Two steps return `x` to itself exactly when `2 = 0` in `Fin n`, that is when `n ∣ 2`.
+    have hdvd : x + 1 + 1 = x ↔ n ∣ 2 := by
+      rw [← Fin.natCast_eq_zero, add_assoc, add_eq_left]
+      norm_num
+    have hn := NeZero.pos n
+    rw [hdvd, Nat.dvd_prime Nat.prime_two]
+    omega
+  simp only [cycleKernel, Kernel.isReversible_deterministic_iff, h2]
+
+/-- For `n ≤ 2` the finite cycle satisfies detailed balance for exactly its invariant measures. -/
+theorem cycleKernel_isReversible_iff_invariant (hn : n ≤ 2) (π : Measure (Fin n)) :
+    (cycleKernel n).IsReversible π ↔ (cycleKernel n).Invariant π := by
+  simp only [cycleKernel_isReversible_iff, cycleKernel_invariant_iff, hn, ↓reduceIte]
+  exact forall_congr' fun x => eq_comm
+
+/-- For `n ≥ 3` the zero measure is the only measure for which the finite cycle satisfies
+detailed balance, although the cycle has invariant probabilities. -/
+theorem cycleKernel_isReversible_iff_eq_zero (hn : 2 < n) (π : Measure (Fin n)) :
+    (cycleKernel n).IsReversible π ↔ π = 0 := by
+  simp [cycleKernel_isReversible_iff, Measure.ext_iff_singleton (μ := π), not_le.2 hn]
+
+/-- **Stationarity without detailed balance.** The uniform invariant law of the finite cycle is
+reversible exactly when `n ≤ 2`. The priority lets `simp` use this closed form before expanding
+the general characterization `cycleKernel_isReversible_iff`. -/
+@[simp high] theorem cycleKernel_isReversible_uniformOn_iff :
+    (cycleKernel n).IsReversible (uniformOn (Set.univ : Set (Fin n))) ↔ n ≤ 2 := by
+  refine ⟨fun h => not_lt.1 fun hn => ?_, fun hn =>
+    (cycleKernel_isReversible_iff_invariant n hn _).2 (cycleKernel_invariant_uniformOn n)⟩
+  exact IsProbabilityMeasure.ne_zero _ ((cycleKernel_isReversible_iff_eq_zero n hn _).1 h)
 
 /-- At every time, the distance from a point-started cycle to its invariant uniform law is
 `2 * (1 - 1 / n)`, with Mathlib's total variation normalization. -/
@@ -158,6 +204,32 @@ theorem cycleKernel_tvDist_uniformOn (k : ℕ) (x : Fin n) :
         (uniformOn (Set.univ : Set (Fin n))) = 2 * (1 - (n : ℝ)⁻¹) := by
   rw [cycleKernel_pow_comp_dirac, tvDist_dirac_left]
   simp [Measure.real, uniformOn_univ]
+
+/-- At every time, the cycle's normalized worst-case distance to its uniform law is
+`1 - (n : ℝ)⁻¹`. -/
+theorem cycleKernel_tvToStationary_uniformOn (t : ℕ) :
+    (cycleKernel n).tvToStationary (uniformOn (Set.univ : Set (Fin n))) t =
+      1 - (n : ℝ)⁻¹ := by
+  have distance (x : Fin n) :
+      tvDist ((cycleKernel n ^ t) x) (uniformOn (Set.univ : Set (Fin n))) / 2 =
+        1 - (n : ℝ)⁻¹ := by
+    have h := cycleKernel_tvDist_uniformOn n t x
+    rw [Measure.dirac_bind (Kernel.measurable _)] at h
+    rw [h]
+    ring
+  refine le_antisymm (Kernel.tvToStationary_le_iff.mpr fun x => (distance x).le) ?_
+  rw [← distance 0]
+  exact (cycleKernel n).tvDist_pow_apply_div_two_le_tvToStationary (t := t) 0
+
+/-- At every time, the cycle's starts have maximal normalized distance if it has more than one
+state. -/
+theorem cycleKernel_tvBetweenStarts (hn : 1 < n) (t : ℕ) :
+    (cycleKernel n).tvBetweenStarts t = 1 := by
+  have distance : tvDist ((cycleKernel n ^ t) 0) ((cycleKernel n ^ t) 1) / 2 = 1 := by
+    simp [Measure.real, hn.ne']
+  refine le_antisymm (Kernel.tvBetweenStarts_le_one (κ := cycleKernel n)) ?_
+  rw [← distance]
+  exact (cycleKernel n).tvDist_pow_apply_div_two_le_tvBetweenStarts (t := t) 0 1
 
 /-- Convergence to the invariant uniform probability from a point mass occurs exactly for
 the one-state cycle. In particular, stationarity alone does not imply convergence. -/
@@ -217,13 +289,13 @@ theorem ae_forall_eq_add_cycleKernel (x : Fin n) :
 `(y - x).val`. In particular, at `y = x` the entrance time is `0`. -/
 theorem ae_hittingAfter_zero_cycleKernel (x y : Fin n) :
     ∀ᵐ ω ∂markovChainLaw (Measure.dirac x) (cycleKernel n),
-      hittingAfter (fun k ω => ω k) {y} 0 ω = ((y - x).val : WithTop ℕ) := by
+      Function.hittingAfter ω {y} 0 = ((y - x).val : WithTop ℕ) := by
   simp
 
 /-- Under `cycleKernel n` started at `x`, the first entrance time to `y` has point-mass law at
 `(y - x).val`. -/
 theorem hasLaw_hittingAfter_zero_cycleKernel (x y : Fin n) :
-    HasLaw (hittingAfter (fun k (ω : ℕ → Fin n) => ω k) {y} 0)
+    HasLaw (fun ω : ℕ → Fin n ↦ Function.hittingAfter ω {y} 0)
       (Measure.dirac ((y - x).val : WithTop ℕ))
       (markovChainLaw (Measure.dirac x) (cycleKernel n)) :=
   hasLaw_dirac_of_ae_eq (ae_hittingAfter_zero_cycleKernel n x y)
@@ -234,14 +306,14 @@ one-state chain enters `{x}` at time `0` (`ae_hittingAfter_zero_cycleKernel`) an
 positive time `1`. -/
 theorem ae_hittingAfter_one_cycleKernel (x y : Fin n) :
     ∀ᵐ ω ∂markovChainLaw (Measure.dirac x) (cycleKernel n),
-      hittingAfter (fun k ω => ω k) {y} 1 ω =
+      Function.hittingAfter ω {y} 1 =
         if y = x then (n : WithTop ℕ) else ((y - x).val : WithTop ℕ) := by
   simp
 
 /-- Under `cycleKernel n` started at `x`, the first positive-time visit to `y` has point-mass law
 at `n` when `y = x` and at `(y - x).val` when `y ≠ x`. -/
 theorem hasLaw_hittingAfter_one_cycleKernel (x y : Fin n) :
-    HasLaw (hittingAfter (fun k (ω : ℕ → Fin n) => ω k) {y} 1)
+    HasLaw (fun ω : ℕ → Fin n ↦ Function.hittingAfter ω {y} 1)
       (Measure.dirac (if y = x then (n : WithTop ℕ) else ((y - x).val : WithTop ℕ)))
       (markovChainLaw (Measure.dirac x) (cycleKernel n)) :=
   hasLaw_dirac_of_ae_eq (ae_hittingAfter_one_cycleKernel n x y)
@@ -305,7 +377,7 @@ theorem ae_excursion_cycleKernel (x y : Fin n) :
 time. -/
 theorem ae_hittingAfter_zero_ne_top_cycleKernel (ν : Measure (Fin n)) (y : Fin n) :
     ∀ᵐ ω ∂markovChainLaw ν (cycleKernel n),
-      hittingAfter (fun k ω => ω k) {y} 0 ω ≠ ⊤ :=
+      Function.hittingAfter ω {y} 0 ≠ ⊤ :=
   (cycleKernel_isRecurrent n y).ae_hittingAfter_ne_top_of_isIrreducible ν y
 
 -- `cycleKernel_pow_apply` already reduces the summand on the left-hand side.
@@ -315,7 +387,7 @@ theorem cycleKernel_tsum_pow_apply_singleton (x y : Fin n) :
   have hdiag : ∑' k : ℕ, (cycleKernel n ^ k) y {y} = ∞ :=
     (cycleKernel_isPositiveRecurrent n y).tsum_pow_apply_singleton_self_eq_top
   have hhit : markovChainLaw (Measure.dirac x) (cycleKernel n)
-      {ω | hittingAfter (fun k ω => ω k) {y} 0 ω ≠ ⊤} = 1 :=
+      {ω | Function.hittingAfter ω {y} 0 ≠ ⊤} = 1 :=
     (mem_ae_iff_prob_eq_one
       (measurableSet_hittingAfter_coord_ne_top (measurableSet_singleton y) 0)).mp
       (ae_hittingAfter_zero_ne_top_cycleKernel n (Measure.dirac x) y)
@@ -363,12 +435,12 @@ theorem tendsto_integral_visitCount_div_cycleKernel (ν : Measure (Fin n))
         ∂markovChainLaw ν (cycleKernel n))
       atTop (𝓝 (n : ℝ)⁻¹) := by
   have h1 : markovChainLaw ν (cycleKernel n)
-      {ω | hittingAfter (fun k ω => ω k) {y} 0 ω ≠ ⊤} = 1 :=
+      {ω | Function.hittingAfter ω {y} 0 ≠ ⊤} = 1 :=
     (mem_ae_iff_prob_eq_one
       (measurableSet_hittingAfter_coord_ne_top (measurableSet_singleton y) 0)).mp
       (ae_hittingAfter_zero_ne_top_cycleKernel n ν y)
   have hprob : (markovChainLaw ν (cycleKernel n)).real
-      {ω | hittingAfter (fun k ω => ω k) {y} 0 ω ≠ ⊤} = 1 := by
+      {ω | Function.hittingAfter ω {y} 0 ≠ ⊤} = 1 := by
     simp [Measure.real, h1]
   simpa [hprob, cycleKernel_meanReturnTime, ENNReal.toReal_inv] using
     Measure.tendsto_integral_visitCount_div_markovChainLaw ν (cycleKernel n) y
@@ -481,16 +553,16 @@ theorem ae_forall_ne_cycleKernel {Y : Ω → ℕ → Fin n} {y : Fin n}
 surely. -/
 theorem ae_hittingAfter_zero_cycleKernel
     (hX : HasLaw X (markovChainLaw (Measure.dirac x) (cycleKernel n)) P) (y : Fin n) :
-    ∀ᵐ ω ∂P, hittingAfter (fun k ω => X ω k) {y} 0 ω = ((y - x).val : WithTop ℕ) := by
+    ∀ᵐ ω ∂P, Function.hittingAfter (X ω) {y} 0 = ((y - x).val : WithTop ℕ) := by
   have h := TauCeti.Probability.ae_hittingAfter_zero_cycleKernel n x y
   rw [← hX.map_eq] at h
-  simpa only [hittingAfter_def] using ae_of_ae_map hX.aemeasurable h
+  simpa only [Function.hittingAfter_def] using ae_of_ae_map hX.aemeasurable h
 
 /-- Transfer the point-mass first-entrance law of `cycleKernel n` to any realization of its path
 law. -/
 theorem hittingAfter_zero_cycleKernel
     (hX : HasLaw X (markovChainLaw (Measure.dirac x) (cycleKernel n)) P) (y : Fin n) :
-    HasLaw (hittingAfter (fun k ω => X ω k) {y} 0)
+    HasLaw (fun ω ↦ Function.hittingAfter (X ω) {y} 0)
       (Measure.dirac ((y - x).val : WithTop ℕ)) P :=
   (hasLaw_hittingAfter_zero_cycleKernel n x y).fun_comp hX
 
@@ -498,7 +570,7 @@ theorem hittingAfter_zero_cycleKernel
 `(y - x).val` to `y`. -/
 theorem lintegral_hittingAfter_zero_cycleKernel
     (hX : HasLaw X (markovChainLaw (Measure.dirac x) (cycleKernel n)) P) (y : Fin n) :
-    (∫⁻ ω, ENat.toENNReal (hittingAfter (fun k ω => X ω k) {y} 0 ω) ∂P) =
+    (∫⁻ ω, ENat.toENNReal (Function.hittingAfter (X ω) {y} 0) ∂P) =
       ((y - x).val : ℝ≥0∞) := by
   rw [(hX.hittingAfter_zero_cycleKernel y).lintegral_comp
     (f := fun t : WithTop ℕ => ENat.toENNReal t) aemeasurable_dirac,
@@ -509,17 +581,17 @@ theorem lintegral_hittingAfter_zero_cycleKernel
 `y = x`, and at positive time `(y - x).val` when `y ≠ x`, almost surely. -/
 theorem ae_hittingAfter_one_cycleKernel
     (hX : HasLaw X (markovChainLaw (Measure.dirac x) (cycleKernel n)) P) (y : Fin n) :
-    ∀ᵐ ω ∂P, hittingAfter (fun k ω => X ω k) {y} 1 ω =
+    ∀ᵐ ω ∂P, Function.hittingAfter (X ω) {y} 1 =
       if y = x then (n : WithTop ℕ) else ((y - x).val : WithTop ℕ) := by
   have h := TauCeti.Probability.ae_hittingAfter_one_cycleKernel n x y
   rw [← hX.map_eq] at h
-  simpa only [hittingAfter_def] using ae_of_ae_map hX.aemeasurable h
+  simpa only [Function.hittingAfter_def] using ae_of_ae_map hX.aemeasurable h
 
 /-- Transfer the point-mass positive hitting-time law of `cycleKernel n` to any realization of its
 path law. -/
 theorem hittingAfter_one_cycleKernel
     (hX : HasLaw X (markovChainLaw (Measure.dirac x) (cycleKernel n)) P) (y : Fin n) :
-    HasLaw (hittingAfter (fun k ω => X ω k) {y} 1)
+    HasLaw (fun ω ↦ Function.hittingAfter (X ω) {y} 1)
       (Measure.dirac (if y = x then (n : WithTop ℕ) else ((y - x).val : WithTop ℕ))) P :=
   (hasLaw_hittingAfter_one_cycleKernel n x y).fun_comp hX
 
@@ -527,7 +599,7 @@ theorem hittingAfter_one_cycleKernel
 visit `n` when `y = x`, and `(y - x).val` when `y ≠ x`. -/
 theorem lintegral_hittingAfter_one_cycleKernel
     (hX : HasLaw X (markovChainLaw (Measure.dirac x) (cycleKernel n)) P) (y : Fin n) :
-    (∫⁻ ω, ENat.toENNReal (hittingAfter (fun k ω => X ω k) {y} 1 ω) ∂P) =
+    (∫⁻ ω, ENat.toENNReal (Function.hittingAfter (X ω) {y} 1) ∂P) =
       if y = x then (n : ℝ≥0∞) else ((y - x).val : ℝ≥0∞) := by
   rw [(hX.hittingAfter_one_cycleKernel y).lintegral_comp
     (f := fun t : WithTop ℕ => ENat.toENNReal t) aemeasurable_dirac,
@@ -542,7 +614,7 @@ theorem ae_successiveVisit_cycleKernel
       (((y - x).val + n * j : ℕ) : WithTop ℕ) := by
   have h := TauCeti.Probability.ae_successiveVisit_cycleKernel n x y
   rw [← hX.map_eq] at h
-  simpa only [successiveVisit_def, hittingAfter_def] using ae_of_ae_map hX.aemeasurable h
+  simpa only [successiveVisit_def, Function.hittingAfter_def] using ae_of_ae_map hX.aemeasurable h
 
 /-- Every realization of the finite cycle started at `x` has all return gaps to `y` equal to `n`
 almost surely. -/

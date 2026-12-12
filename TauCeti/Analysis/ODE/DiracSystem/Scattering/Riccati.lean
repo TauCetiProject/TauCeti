@@ -71,6 +71,12 @@ theorem diracScatteringRho_def (q : ℝ → ℂ) (t : ℝ) (z : ℂ) :
     diracScatteringRho q t z = diracScatteringB q t z / diracScatteringA q t z :=
   (rfl)
 
+/-- For `t ≥ 0` and `Im z ≥ 0`, `ρ(t, z) a(t, z) = b(t, z)`. -/
+theorem diracScatteringRho_mul_diracScatteringA {q : ℝ → ℂ} {t : ℝ} {z : ℂ}
+    (hq : IntegrableOn q (Icc 0 t)) (ht : 0 ≤ t) (hz : 0 ≤ z.im) :
+    diracScatteringRho q t z * diracScatteringA q t z = diracScatteringB q t z := by
+  rw [diracScatteringRho_def, div_mul_cancel₀ _ (diracScatteringA_ne_zero_of_im_nonneg hq ht hz)]
+
 /-- The initial Riccati variable vanishes. -/
 @[simp] theorem diracScatteringRiccati_zero (q : ℝ → ℂ) (z : ℂ) :
     diracScatteringRiccati q 0 z = 0 := by simp [diracScatteringRiccati_def]
@@ -88,6 +94,28 @@ theorem diracScatteringRho_def (q : ℝ → ℂ) (t : ℝ) (z : ℂ) :
 @[simp] theorem diracScatteringRho_zero_potential (t : ℝ) (z : ℂ) :
     diracScatteringRho 0 t z = 0 := by
   simp [diracScatteringRho_def, diracScatteringB_zero_potential]
+
+/-- The finite reflection ratio is continuous on the closed upper half-plane. -/
+theorem continuousOn_diracScatteringRho {T : ℝ} (hq : IntegrableOn q (Icc 0 T)) (hT : 0 ≤ T) :
+    ContinuousOn (fun z ↦ diracScatteringRho q T z) {z | 0 ≤ z.im} := by
+  simp only [diracScatteringRho_def]
+  have hq' : IntegrableOn q (uIcc 0 T) := uIcc_of_le hT ▸ hq
+  exact (differentiable_diracScatteringB hq').continuous.continuousOn.div
+    (differentiable_diracScatteringA hq').continuous.continuousOn
+    (fun _ hz ↦ diracScatteringA_ne_zero_of_im_nonneg hq hT hz)
+
+/-- On the real axis, `|a(T, x)|² (1 - |ρ(T, x)|²) = 1`: the form of
+`TauCeti.norm_diracScatteringA_sq_sub_norm_diracScatteringB_sq` in terms of the reflection
+coefficient `ρ = b / a`. -/
+theorem norm_diracScatteringA_sq_mul_one_sub_norm_diracScatteringRho_sq {T : ℝ}
+    (hq : IntegrableOn q (Icc 0 T)) (hT : 0 ≤ T) (x : ℝ) :
+    ‖diracScatteringA q T x‖ ^ 2 * (1 - ‖diracScatteringRho q T x‖ ^ 2) = 1 := by
+  have h := norm_diracScatteringA_sq_sub_norm_diracScatteringB_sq hq hT x
+  have hn : ‖diracScatteringA q T x‖ ≠ 0 :=
+    norm_ne_zero_iff.2 (diracScatteringA_ne_zero_of_im_nonneg hq hT (by simp))
+  simp only [diracScatteringRho_def, norm_div, div_pow]
+  field_simp
+  linarith
 
 private def phase (z : ℂ) (s : ℝ) : ℂ := exp (2 * I * (s * z))
 private def forwardBeta (q : ℝ → ℂ) (z : ℂ) (s : ℝ) : ℂ :=
@@ -306,6 +334,21 @@ theorem diracScatteringRho_eq_integral
     diracScatteringRho q t z =
       ∫ s in (0 : ℝ)..t, q s * exp (2 * I * (s * z)) / diracScatteringA q s z ^ 2 :=
   diracScatteringRho_eq_integral_of_ne_zero hq ht (fun _ ↦ scatteringA_ne_zero hq hz)
+
+/-- In the closed upper half-plane, the phased potential divided by `a(s,z)^2` is interval
+integrable on `[0, t]` for a potential integrable there. -/
+theorem intervalIntegrable_mul_cexp_div_diracScatteringA_sq
+    (hq : IntegrableOn q (Icc 0 t)) (ht : 0 ≤ t) (hz : 0 ≤ z.im) :
+    IntervalIntegrable (fun s ↦ q s * exp (2 * I * (s * z)) / diracScatteringA q s z ^ 2)
+      volume 0 t := by
+  have hw : ContinuousOn (fun s : ℝ ↦ exp (2 * I * (s * z)) / diracScatteringA q s z ^ 2)
+      (uIcc 0 t) := by
+    rw [uIcc_of_le ht]
+    exact (Continuous.continuousOn (by fun_prop)).div
+      ((continuousOn_time_diracScatteringA hq ht z).pow 2) fun _ hs ↦
+        pow_ne_zero _ (scatteringA_ne_zero hq hz hs)
+  simpa only [mul_div_assoc] using
+    ((intervalIntegrable_iff_integrableOn_Icc_of_le ht).2 hq).mul_continuousOn hw
 
 /-- The transmission coefficient is the exponential of the primitive of the potential times
 the Riccati ratio. -/

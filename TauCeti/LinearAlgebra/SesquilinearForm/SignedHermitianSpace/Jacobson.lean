@@ -223,17 +223,14 @@ theorem toQuadraticForm_equivalent_tmul [Invertible (2 : F)] (hσ : σ ≠ 1)
     exact eq_neg_of_add_eq_zero_left h.symm
   let v := (quadraticExtensionBasis F E hs'
     (Algebra.IsQuadraticExtension.finrank_eq_two F E)).smulTower b
-  let t := (Pi.basisFun F (Fin 2)).tensorProduct (Pi.basisFun F ι)
-  let T := QuadraticForm.tmul (weightedSumSquares F ![1, -d]) (weightedSumSquares F a)
-  -- Both forms are diagonal, with the same coefficients, in the bases `v` and `t`.
-  have hrepr : (H.toQuadraticForm (F := F)).basisRepr v = T.basisRepr t := by
+  -- The form is diagonal in the basis `v`, with the product coefficients.
+  have hrepr : (H.toQuadraticForm (F := F)).basisRepr v =
+      weightedSumSquares F fun p : Fin 2 × ι ↦ ![1, -d] p.1 * a p.2 := by
     rw [basisRepr_eq_of_iIsOrtho _ _
-        (H.isOrthoᵢ_associated_toQuadraticForm_smulTower hσ hs' hsneg b hb),
-      QuadraticForm.basisRepr_tmul_tensorProduct
-        (isOrthoᵢ_associated_weightedSumSquares _) (isOrthoᵢ_associated_weightedSumSquares _)]
-    simp only [H.toQuadraticForm_smulTower hσ hs' hs b a ha, Pi.basisFun_apply,
-      weightedSumSquares_apply_single, smul_eq_mul, mul_one]
-  exact ⟨((H.toQuadraticForm (F := F)).isometryEquivBasisRepr v).trans
-    (hrepr.symm ▸ (T.isometryEquivBasisRepr t).symm)⟩
+        (H.isOrthoᵢ_associated_toQuadraticForm_smulTower hσ hs' hsneg b hb)]
+    simp only [H.toQuadraticForm_smulTower hσ hs' hs b a ha]
+  exact QuadraticMap.Equivalent.trans
+    ⟨hrepr ▸ (H.toQuadraticForm (F := F)).isometryEquivBasisRepr v⟩
+    (QuadraticForm.tmul_weightedSumSquares_equivalent _ _).symm
 
 end TauCeti.SignedHermitianSpace

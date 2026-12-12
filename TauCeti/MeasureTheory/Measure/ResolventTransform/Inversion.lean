@@ -11,6 +11,8 @@ public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import TauCeti.Analysis.SpecialFunctions.Integrals.Basic
 import TauCeti.MeasureTheory.Integral.Bochner.Set
 import TauCeti.MeasureTheory.Measure.Interval
+import Mathlib.Analysis.Analytic.IsolatedZeros
+import Mathlib.Analysis.Complex.Convex
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.Tactic.FieldSimp
@@ -30,8 +32,10 @@ mass of the corresponding interval, with half weight at the two endpoints:
 The proof integrates the Poisson kernel in `x` first, which gives a difference of arctangents
 (`Real.integral_div_sub_sq_add_sq`), and then applies dominated convergence in the measure
 variable, using `Real.tendsto_intervalIntegral_upperHalfPlanePoissonKernel`. A finite measure
-on `ℝ` is determined by the imaginary part of its resolvent transform on the upper half-plane.
-This uniqueness is what lets limits of resolvent transforms identify limiting spectral laws.
+on `ℝ` is determined by the imaginary part of its resolvent transform on the upper half-plane,
+and, since the transform is analytic off the real axis, by its values on any set accumulating at a
+nonreal point. This uniqueness is what lets limits of resolvent transforms identify limiting
+spectral laws.
 
 We use Mathlib's `MeasureTheory.resolventTransform`, with sign `(x - z)⁻¹`, not
 `(z - x)⁻¹`. No moment assumptions are needed.
@@ -44,6 +48,9 @@ We use Mathlib's `MeasureTheory.resolventTransform`, with sign `(x - z)⁻¹`, n
 * `MeasureTheory.Measure.ext_of_im_resolventTransform` and
   `MeasureTheory.Measure.ext_of_resolventTransform`: a finite measure on `ℝ` is determined by its
   transform on the upper half-plane.
+* `MeasureTheory.Measure.ext_of_frequently_resolventTransform_eq`: a finite measure is determined
+  by its transform on any set accumulating at a nonreal point, such as the positive imaginary
+  axis (`MeasureTheory.Measure.ext_of_resolventTransform_mul_I`).
 
 ## References
 
@@ -160,6 +167,40 @@ theorem ext_of_im_resolventTransform {ν : Measure ℝ} [IsFiniteMeasure ν]
 theorem ext_of_resolventTransform {ν : Measure ℝ} [IsFiniteMeasure ν]
     (h : ∀ z : ℂ, 0 < z.im → resolventTransform μ z = resolventTransform ν z) : μ = ν :=
   ext_of_im_resolventTransform fun z hz => congrArg Complex.im (h z hz)
+
+/-- **Identity theorem for resolvent transforms.** Finite measures on `ℝ` whose resolvent
+transforms agree at points accumulating at a nonreal point are equal. -/
+theorem ext_of_frequently_resolventTransform_eq {ν : Measure ℝ} [IsFiniteMeasure ν] {z₀ : ℂ}
+    (hz₀ : z₀.im ≠ 0)
+    (h : ∃ᶠ z in 𝓝[≠] z₀, resolventTransform μ z = resolventTransform ν z) : μ = ν := by
+  -- The transforms agree on the open half-plane containing `z₀`.
+  have heq {U : Set ℂ} (hU : IsPreconnected U) (hUim : U ⊆ {z | z.im ≠ 0}) (hz₀U : z₀ ∈ U) :
+      EqOn (resolventTransform μ) (resolventTransform ν) U :=
+    (analyticOnNhd_resolventTransform.mono hUim).eqOn_of_preconnected_of_frequently_eq
+      (analyticOnNhd_resolventTransform.mono hUim) hU hz₀U h
+  refine ext_of_resolventTransform fun z hz ↦ ?_
+  rcases hz₀.lt_or_gt with hz₀ | hz₀
+  · -- Below the real axis, conjugation carries the agreement to the upper half-plane.
+    refine (starRingEnd ℂ).injective ?_
+    simpa using heq (convex_halfSpace_im_lt 0).isPreconnected (fun _ hw ↦ ne_of_lt hw) hz₀
+      (show (starRingEnd ℂ z).im < 0 by simpa using hz)
+  · exact heq (convex_halfSpace_im_gt 0).isPreconnected (fun _ hw ↦ ne_of_gt hw) hz₀ hz
+
+/-- A finite measure on `ℝ` is determined by its resolvent transform on the positive imaginary
+axis. -/
+theorem ext_of_resolventTransform_mul_I {ν : Measure ℝ} [IsFiniteMeasure ν]
+    (h : ∀ η : ℝ, 0 < η → resolventTransform μ (η * I) = resolventTransform ν (η * I)) :
+    μ = ν := by
+  have hp : Tendsto (fun η : ℝ ↦ (η : ℂ) * I) (𝓝[≠] 1) (𝓝[≠] I) := by
+    refine tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within _ ?_ ?_
+    · have hc : Continuous fun η : ℝ ↦ (η : ℂ) * I := by fun_prop
+      simpa using (hc.tendsto 1).mono_left nhdsWithin_le_nhds
+    · filter_upwards [self_mem_nhdsWithin] with η hη heq
+      exact hη (by simpa using congrArg im heq)
+  refine ext_of_frequently_resolventTransform_eq (z₀ := I) (by simp)
+    (hp.frequently (Eventually.frequently ?_))
+  filter_upwards [nhdsWithin_le_nhds (lt_mem_nhds one_pos)] with η hη
+  exact h η hη
 
 end Measure
 

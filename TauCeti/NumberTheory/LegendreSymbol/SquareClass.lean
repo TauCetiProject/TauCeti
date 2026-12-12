@@ -6,17 +6,26 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.LegendreSymbol.Basic
+import Mathlib.Data.ZMod.Units
 
 /-!
-# Legendre symbols and square-class changes of radicand
+# Legendre symbols: square-class changes of radicand and nonvanishing
 
 Replacing an integer `a` by `a * u ^ 2`, with `p ∤ u`, does not change its Legendre symbol
 modulo `p` (`legendreSym_mul_sq`). This lets a radicand be normalized within its square class,
 for instance by removing a factor `4`, before its Legendre symbol is evaluated. The companion
 divisibility statement `p ∣ a * u ^ 2 ↔ p ∣ a` is the general `Prime.dvd_mul_pow_iff`.
+
+Also here: the Legendre symbol of `a` is nonzero exactly when `a` is coprime to `p`
+(`legendreSym.ne_zero_iff_isCoprime`).
 -/
 
 public section
+
+/-- The Legendre symbol of `a` at `p` is nonzero exactly when `a` is coprime to `p`. -/
+theorem legendreSym.ne_zero_iff_isCoprime (p : ℕ) [Fact p.Prime] (a : ℤ) :
+    legendreSym p a ≠ 0 ↔ IsCoprime (p : ℤ) a := by
+  rw [Ne, legendreSym.eq_zero_iff, ← Ne, ← isUnit_iff_ne_zero, ZMod.isUnit_intCast_iff_isCoprime]
 
 namespace TauCeti
 

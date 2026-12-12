@@ -14,7 +14,8 @@ public import TauCeti.Geometry.Neuromanifold.Composition
 
 `chain f` composes a finite family of supplied realization maps, allowing both the intermediate
 spaces and the layer parameter types to vary. Its parameter space is the full dependent product;
-no injectivity or nonemptiness is assumed. The empty chain realizes the identity.
+no injectivity or nonemptiness is assumed. The empty chain realizes the identity, and a chain of
+length one realizes its single layer, under `Equiv.piUnique` on parameters.
 
 Evaluation is Mathlib/Batteries' `Fin.dfoldl`, not a separate recursion. Splitting off either end
 identifies the parameter product with the parameters of a binary `compose`. Accordingly, the
@@ -88,11 +89,27 @@ theorem chain_comp_snocEquiv {X : Fin (n + 2) → Type u} {W : Fin (n + 1) → T
     compose_apply, Equiv.prodComm_apply, Prod.fst_swap, Prod.snd_swap]
     using chain_succ_last f (Fin.snoc p.2 p.1)
 
+/-- A chain of length one is its single layer, once its parameter product is identified with the
+parameter type of that layer by Mathlib's `Equiv.piUnique`. -/
+theorem chain_comp_piUnique_symm {X : Fin 2 → Type u} {W : Fin 1 → Type v}
+    (f : ∀ i, W i → X i.castSucc → X i.succ) :
+    chain f ∘ (Equiv.piUnique W).symm = f 0 := by
+  rw [Equiv.comp_symm_eq]
+  funext w
+  simp [Fin.default_eq_zero]
+
 /-- The empty chain's neuromanifold consists exactly of the identity function. -/
 @[simp] theorem realizedFunctions_chain_zero {X : Fin 1 → Type u} {W : Fin 0 → Type v}
     (f : ∀ i, W i → X i.castSucc → X i.succ) :
     realizedFunctions (chain f) = {id} := by
   simp [realizedFunctions_def]
+
+/-- A chain of length one has the neuromanifold of its single layer. -/
+@[simp] theorem realizedFunctions_chain_one {X : Fin 2 → Type u} {W : Fin 1 → Type v}
+    (f : ∀ i, W i → X i.castSucc → X i.succ) :
+    realizedFunctions (chain f) = realizedFunctions (f 0) := by
+  rw [← chain_comp_piUnique_symm f]
+  simp only [realizedFunctions_def, (Equiv.piUnique W).symm.surjective.range_comp]
 
 /-- The functions realized by a nonempty chain are the composites of a first-layer function
 and a function realized by the remaining chain. -/

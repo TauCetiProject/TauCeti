@@ -10,6 +10,7 @@ public import TauCeti.Analysis.SpecialFunctions.Elliptic.Weierstrass.ReducedSigm
 public import Mathlib.Analysis.SpecialFunctions.Elliptic.Weierstrass
 import Mathlib.Analysis.Complex.CauchyIntegral
 import Mathlib.GroupTheory.IndexNSmul
+import TauCeti.Algebra.Ring.Periodic
 import TauCeti.Analysis.Complex.AppellHumbert.BasePoints
 import TauCeti.Analysis.Complex.AppellHumbert.Frobenius
 import TauCeti.Analysis.SpecialFunctions.Elliptic.Period.Pair
@@ -58,6 +59,8 @@ functions of degree `m` for `χ` are the elements of `Th_m(Λ, χ)`, the theta s
   `ZLattice.eq_of_mem_thetaSpace_sigmaSignData_of_deriv_eq_one`,
   `ZLattice.apply_neg_of_mem_thetaSpace_sigmaSignData`: the sigma function is the only
   normalised element of `Th_1(Λ, ε)`, and every element of `Th_1(Λ, ε)` is odd.
+* `PeriodPair.eq_deriv_smul_weierstrassSigma`: an entire function with the quasi-periodicity of
+  the Weierstrass `σ` function at both periods of a period pair is `F′(0) σ`.
 
 ## Provenance
 
@@ -98,7 +101,7 @@ variable {χ : Λ → Circle} (hχ : IsAppellHumbertMultiplier Λ χ)
 /-- The Riemann form of `m • (H, χ)` is `E (m x, y)`. -/
 private theorem riemannForm_nsmul_appellHumbertData (m : ℕ) (x y : ℂ) :
     (m • appellHumbertData Λ χ hχ).riemannForm x y = (hermitianForm Λ ((m : ℂ) * x) y).im := by
-  rw [AppellHumbertData.riemannForm_nsmul, LinearMap.smul_apply, LinearMap.smul_apply,
+  rw [map_nsmul, LinearMap.smul_apply, LinearMap.smul_apply,
     riemannForm_appellHumbertData_apply, im_hermitianForm]
   simp [mul_assoc, mul_div_assoc]
 
@@ -332,6 +335,71 @@ theorem eq_reducedSigma_of_mem_thetaSpace_sigmaSignData
     (hf : f ∈ (sigmaSignData L.lattice).thetaSpace) (hf1 : deriv f 0 = 1) :
     f = L.reducedSigma := by
   simpa [hf1] using PeriodPair.eq_deriv_smul_reducedSigma_of_mem_thetaSpace_sigmaSignData hf
+
+/-- If `F` has the quasi-periodicity factor of the Weierstrass `σ` function at a period `l` with
+`l / 2 ∉ Λ`, then `F / σ` is periodic with period `l`. -/
+private theorem periodic_div_weierstrassSigma {F : ℂ → ℂ} {l : L.lattice}
+    (hl : (l : ℂ) / 2 ∉ L.lattice)
+    (hF : ∀ z, F (z + l) = -exp (L.quasiPeriod l * (z + l / 2)) * F z) :
+    Function.Periodic (F / L.weierstrassSigma) l := fun z ↦ by
+  simp only [Pi.div_apply, hF, L.weierstrassSigma_add_coe_of_div_two_notMem z hl]
+  exact mul_div_mul_left _ _ (neg_ne_zero.mpr (exp_ne_zero _))
+
+open scoped Topology in
+/-- If `F` is entire and `F / σ` is `Λ`-periodic, then `e^{-s₂ z² / 2} F(z)` lies in
+`Th_1(Λ, ε)`: off the lattice it is `(F / σ) σ_Λ`, so it has the factor of automorphy of `σ_Λ`
+there, and by continuity everywhere. -/
+private theorem exp_mul_mem_thetaSpace_sigmaSignData {F : ℂ → ℂ} (hF : Differentiable ℂ F)
+    (hper : ∀ l ∈ L.lattice, Function.Periodic (F / L.weierstrassSigma) l) :
+    (fun z ↦ exp (-(L.sigmaCorrection * z ^ 2 / 2)) * F z) ∈
+      (sigmaSignData L.lattice).thetaSpace := by
+  set G : ℂ → ℂ := fun z ↦ exp (-(L.sigmaCorrection * z ^ 2 / 2)) * F z
+  have hG : Differentiable ℂ G :=
+    (by fun_prop : Differentiable ℂ fun z : ℂ ↦ exp (-(L.sigmaCorrection * z ^ 2 / 2))).mul hF
+  have hGσ {z : ℂ} (hz : z ∉ L.lattice) :
+      G z = (F / L.weierstrassSigma) z * L.reducedSigma z := by
+    simp only [G, Pi.div_apply, reducedSigma_def]
+    field_simp [L.weierstrassSigma_ne_zero hz]
+  refine (AppellHumbertData.mem_thetaSpace_iff _).mpr ⟨hG, fun l z ↦ ?_⟩
+  have hfac := ((AppellHumbertData.mem_thetaSpace_iff _).mp
+    L.reducedSigma_mem_thetaSpace_sigmaSignData).2 l
+  have hGc := hG.continuous
+  have hcont : Continuous fun w ↦ (sigmaSignData L.lattice).factor l w * G w := by
+    simp only [factor_sigmaSignData]
+    fun_prop
+  have hev : (fun w ↦ G (w + l)) =ᶠ[𝓝[≠] z]
+      fun w ↦ (sigmaSignData L.lattice).factor l w * G w := by
+    filter_upwards [L.eventually_notMem_lattice z] with w hw
+    have hwl : w + l ∉ L.lattice := fun h ↦ hw (by simpa using L.lattice.sub_mem h l.property)
+    rw [hGσ hwl, hGσ hw, hper l l.property w, hfac w, mul_left_comm]
+  have hshift : Continuous fun w ↦ G (w + l) := by fun_prop
+  exact (hshift.continuousAt.eventuallyEq_nhds_iff_eventuallyEq_nhdsNE
+    hcont.continuousAt).mp hev |>.eq_of_nhds
+
+variable (L) in
+/-- **The Weierstrass `σ` function is characterised by its quasi-periodicity.** An entire
+function `F` with `F(z + ωᵢ) = -exp(η(ωᵢ) (z + ωᵢ / 2)) F(z)` for both periods `ω₁`, `ω₂` is
+`F′(0) σ`. In particular such an `F` vanishes on the lattice. -/
+theorem eq_deriv_smul_weierstrassSigma {F : ℂ → ℂ} (hF : Differentiable ℂ F)
+    (h₁ : ∀ z, F (z + L.ω₁) =
+      -exp (L.quasiPeriod ⟨L.ω₁, L.ω₁_mem_lattice⟩ * (z + L.ω₁ / 2)) * F z)
+    (h₂ : ∀ z, F (z + L.ω₂) =
+      -exp (L.quasiPeriod ⟨L.ω₂, L.ω₂_mem_lattice⟩ * (z + L.ω₂ / 2)) * F z) :
+    F = deriv F 0 • L.weierstrassSigma := by
+  have hper (l : ℂ) (hl : l ∈ L.lattice) : Function.Periodic (F / L.weierstrassSigma) l := by
+    obtain ⟨m, n, rfl⟩ := mem_lattice.mp hl
+    have hp₁ : Function.Periodic (F / L.weierstrassSigma) L.ω₁ :=
+      periodic_div_weierstrassSigma (l := ⟨_, L.ω₁_mem_lattice⟩) L.ω₁_div_two_notMem_lattice h₁
+    have hp₂ : Function.Periodic (F / L.weierstrassSigma) L.ω₂ :=
+      periodic_div_weierstrassSigma (l := ⟨_, L.ω₂_mem_lattice⟩) L.ω₂_div_two_notMem_lattice h₂
+    exact hp₁.int_mul_add_int_mul hp₂ m n
+  -- `e^{-s₂ z² / 2} F` is a multiple of `σ_Λ = e^{-s₂ z² / 2} σ`
+  obtain ⟨c, hc⟩ : ∃ c : ℂ, F = c • L.weierstrassSigma := ⟨_, funext fun z ↦ by
+    have h := congrFun (eq_deriv_smul_reducedSigma_of_mem_thetaSpace_sigmaSignData
+      (exp_mul_mem_thetaSpace_sigmaSignData hF hper)) z
+    simp only [Pi.smul_apply, smul_eq_mul, reducedSigma_def, mul_left_comm _ (exp _)] at h ⊢
+    exact mul_left_cancel₀ (exp_ne_zero _) h⟩
+  rw [hc, deriv_const_smul_field, L.deriv_weierstrassSigma_zero, smul_eq_mul, mul_one]
 
 end PeriodPair
 

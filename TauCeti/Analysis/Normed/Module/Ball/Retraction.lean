@@ -44,6 +44,8 @@ constant never matters for cutting off, where one is free to shrink the radius i
   closed ball of radius `r`.
 * `TauCeti.norm_radialRetraction`: for `0 ≤ r`, its norm is `min ‖x‖ r`.
 * `TauCeti.norm_sub_radialRetraction`: for `0 ≤ r`, it moves `x` by `max (‖x‖ - r) 0`.
+* `TauCeti.enorm_radialRetraction`, `TauCeti.enorm_sub_radialRetraction`: the same two facts for
+  the extended norm, `min ‖x‖ₑ r` and `‖x‖ₑ - r`.
 * `TauCeti.max_norm_smul_radialRetraction`: scaling the retraction of `x` by `max ‖x‖ r` gives
   `r • x`, so `x` is recovered from its retraction and its norm.
 * `TauCeti.radialRetraction_eventuallyEq_id`: inside the open ball, it agrees locally with the
@@ -62,6 +64,8 @@ constant never matters for cutting off, where one is free to shrink the radius i
   at distance zero from the centre.
 * `TauCeti.dist_centeredRadialRetraction`: for `0 ≤ r`, the distance from the centre is
   `min (dist x x₀) r`.
+* `TauCeti.le_norm_add_smul_centeredRadialRetraction_sub`: the segment from a point outside the
+  open ball to its centred retraction stays outside the open ball.
 * `TauCeti.dist_centeredRadialRetraction_eq_abs_min`,
   `TauCeti.dist_centeredRadialRetraction_le_abs_min`: for any radius, the distance from the centre
   is at most `|min (dist x x₀) r|`, with equality unless `dist x x₀ = 0` and `r < 0`.
@@ -222,6 +226,23 @@ theorem centeredRadialRetraction_of_le_dist {x₀ : E} (h : r ≤ dist x x₀) :
   rw [dist_eq_norm] at h ⊢
   rw [centeredRadialRetraction_def, radialRetraction_of_le_norm h]
 
+/-- On the segment from a point `x` outside the open ball of radius `r` about `x₀` to its centred
+radial retraction, every point stays at distance at least `r` from `x₀`. -/
+theorem le_norm_add_smul_centeredRadialRetraction_sub {x₀ : E} {t : ℝ} (hx : r ≤ ‖x - x₀‖)
+    (ht₀ : 0 ≤ t) (ht₁ : t ≤ 1) :
+    r ≤ ‖x + t • (centeredRadialRetraction x₀ r x - x) - x₀‖ := by
+  rcases le_or_gt r 0 with hr | hr
+  · exact hr.trans (norm_nonneg _)
+  have hw : 0 < ‖x - x₀‖ := hr.trans_le hx
+  have hc : 0 ≤ 1 - t + t * (r / ‖x - x₀‖) :=
+    add_nonneg (sub_nonneg.2 ht₁) (mul_nonneg ht₀ (div_nonneg hr.le hw.le))
+  have hseg : x + t • (x₀ + (r / ‖x - x₀‖) • (x - x₀) - x) - x₀ =
+      (1 - t + t * (r / ‖x - x₀‖)) • (x - x₀) := by
+    module
+  rw [centeredRadialRetraction_of_le_dist (by rwa [dist_eq_norm]), dist_eq_norm, hseg,
+    norm_smul, Real.norm_of_nonneg hc, add_mul, mul_assoc, div_mul_cancel₀ _ hw.ne']
+  nlinarith
+
 /-- The radial retraction has norm `|min ‖x‖ r|`, provided `x` has nonzero norm or the radius is
 nonnegative. In the remaining case, `‖x‖ = 0` with `r < 0`, the vector is sent to zero. -/
 theorem norm_radialRetraction_eq_abs_min (h : ‖x‖ ≠ 0 ∨ 0 ≤ r) :
@@ -258,6 +279,21 @@ theorem norm_sub_radialRetraction (hr : 0 ≤ r) (x : E) :
     rw [radialRetraction_of_le_norm h, max_eq_left (sub_nonneg.2 h), hsub, norm_smul,
       Real.norm_of_nonneg (sub_nonneg.2 ((div_le_one ((norm_nonneg x).lt_of_ne' hx)).2 h)),
       sub_mul, one_mul, div_mul_cancel₀ _ hx]
+
+/-- For nonnegative radius, the radial retraction moves `x` by `‖x‖ₑ - r` in extended norm, the
+subtraction being truncated at zero in `ℝ≥0∞`. -/
+theorem enorm_sub_radialRetraction (hr : 0 ≤ r) (x : E) :
+    ‖x - radialRetraction r x‖ₑ = ‖x‖ₑ - ENNReal.ofReal r := by
+  simp only [← ofReal_norm]
+  rw [norm_sub_radialRetraction hr, ENNReal.ofReal_max, ENNReal.ofReal_zero,
+    max_eq_left (by simp), ENNReal.ofReal_sub _ hr]
+
+/-- For nonnegative radius, the radial retraction has extended norm `min ‖x‖ₑ r`. -/
+@[simp]
+theorem enorm_radialRetraction (hr : 0 ≤ r) (x : E) :
+    ‖radialRetraction r x‖ₑ = min ‖x‖ₑ (ENNReal.ofReal r) := by
+  simp only [← ofReal_norm]
+  rw [norm_radialRetraction hr, ENNReal.ofReal_min]
 
 /-- The centred radial retraction is at distance `|min (dist x x₀) r|` from its centre, provided
 `x` is at nonzero distance from the centre or the radius is nonnegative. In the remaining case,

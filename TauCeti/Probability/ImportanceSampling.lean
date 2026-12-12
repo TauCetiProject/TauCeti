@@ -57,13 +57,6 @@ omit [MeasurableSpace Ω] in
   simp [snisEstimator_def]
 
 omit [MeasurableSpace Ω] in
-/-- A constant observable is reproduced whenever the total real weight is nonzero. -/
-theorem snisEstimator_const (m : ℝ) (n : ℕ) (ω : Ω)
-    (hw : ∑ i ∈ Finset.range n, (p.rnDeriv q (X i ω)).toReal ≠ 0) :
-    snisEstimator p q (fun _ ↦ m) X n ω = m :=
-  Finset.centerMass_const hw m
-
-omit [MeasurableSpace Ω] in
 /-- Centering the observable centers the estimate when the total real weight is nonzero. -/
 theorem snisEstimator_sub_const (f : α → ℝ) (m : ℝ) (n : ℕ) (ω : Ω)
     (hw : ∑ i ∈ Finset.range n, (p.rnDeriv q (X i ω)).toReal ≠ 0) :

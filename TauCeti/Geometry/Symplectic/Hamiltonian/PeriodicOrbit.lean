@@ -9,7 +9,10 @@ public import TauCeti.Geometry.Manifold.Flow.Periodic
 public import TauCeti.Geometry.Manifold.Morse.CriticalPoints
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Manifold
 import TauCeti.Geometry.Manifold.Flow.ShortPeriod
+import TauCeti.Geometry.Manifold.Flow.TimeDependent.Complete
+import TauCeti.Geometry.Manifold.Flow.TimeDependent.Regularity
 import TauCeti.Geometry.Manifold.IntegralCurve.Basic
+import TauCeti.Geometry.Manifold.IntegralCurve.Monotone
 
 /-!
 # One-periodic orbits of time-dependent Hamiltonians on manifolds
@@ -64,7 +67,9 @@ homology.
 ## Main results
 
 * `TauCeti.SmoothTwoForm.comp_neg_mem_periodicSolutions_hamiltonianVectorField_iff`: reversing
-  time turns the 1-periodic orbits of the reversed Hamiltonian `-H(-t)` into those of `H`.
+  time turns the 1-periodic orbits of the reversed Hamiltonian `-H(-t)` into those of `H`, so
+  isolated orbits of `H` give isolated orbits of `-H(-t)`
+  (`TauCeti.SmoothTwoForm.forall_mem_periodicSolutions_hamiltonianVectorField_neg_eventually_eq`).
 * `isNondegenerateFixedPt_timeDependentFlowOf_comp_add_right_iff` and
   `forall_isNondegenerateFixedPt_contractiblePeriodicSolutions_comp_add_right_iff`, both in the
   namespace `TauCeti.SmoothTwoForm.IsNondegenerate`: shifting the time of a `1`-periodic
@@ -83,9 +88,20 @@ homology.
 * `SmoothTwoForm.IsNondegenerate.finite_contractiblePeriodicSolutions_hamiltonianVectorField`: a
   time-dependent Hamiltonian on a closed manifold whose contractible 1-periodic orbits are all
   nondegenerate has finitely many contractible 1-periodic orbits.
+* `SmoothTwoForm.IsNondegenerate.forall_isHamiltonianVectorField_iff_eq`: a family of
+  Hamiltonian vector fields `X t` of `Ham t`, such as that of a time-dependent Hamiltonian, is the
+  family `X_{Ham t}`.
 * `SmoothTwoForm.IsNondegenerate.isMIntegralCurve_const_hamiltonianVectorField_smul_iff`: for
   `s ≠ 0`, the constant curve at `x` is an orbit of `s F` exactly when `x` is a critical point of
   `F`.
+* `const_mem_contractiblePeriodicSolutions_hamiltonianVectorField_smul` (in
+  `TauCeti.SmoothTwoForm.IsNondegenerate`): for `s ≠ 0`, the constant loop at a critical point
+  of `F` is a contractible `1`-periodic orbit of `s F`.
+* `exists_pos_forall_contractiblePeriodicSolutions_hamiltonianVectorField_smul_eq_image` (in
+  `TauCeti.SmoothTwoForm.IsNondegenerate`): for small `ε > 0`, the contractible 1-periodic orbits
+  of `ε F` are the constant curves at the critical points of `F`.
+* `SmoothTwoForm.IsNondegenerate.pos_of_isMIntegralCurve_hamiltonianVectorField`: a nonconstant
+  orbit of a nonnegative Hamiltonian `F` lies where `F` is positive, hence in the support of `F`.
 
 ## References
 
@@ -122,6 +138,31 @@ theorem comp_neg_mem_periodicSolutions_hamiltonianVectorField_iff {E H' M : Type
     funext fun t ↦ funext fun x ↦ (hamiltonianVectorField_neg (f := H (-t)) x).symm
   rw [h]
 
+/-- **Isolation of reversed orbits.** If every `1`-periodic orbit of a time-dependent Hamiltonian
+`H` in a set `K` is isolated at `t = 0` among the `1`-periodic orbits of `H` in `K`, then so is
+every `1`-periodic orbit in `K` of the reversed Hamiltonian `(t, x) ↦ -H (-t) x`: these are the
+orbits of `H` run backwards (`comp_neg_mem_periodicSolutions_hamiltonianVectorField_iff`). -/
+theorem forall_mem_periodicSolutions_hamiltonianVectorField_neg_eventually_eq {E H' M : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H'] {I : ModelWithCorners ℝ E H'}
+    [TopologicalSpace M] [ChartedSpace H' M] [IsManifold I ∞ M] (σ : SmoothTwoForm I M)
+    (H : ℝ → M → ℝ) {K : Set M}
+    (hiso : ∀ γ ∈ periodicSolutions (fun t ↦ σ.hamiltonianVectorField (H t)) 1, (∀ t, γ t ∈ K) →
+      ∀ᶠ y in 𝓝 (γ 0), ∀ γ' ∈ periodicSolutions (fun t ↦ σ.hamiltonianVectorField (H t)) 1,
+        (∀ t, γ' t ∈ K) → γ' 0 = y → γ' = γ) :
+    ∀ γ ∈ periodicSolutions (fun t ↦ σ.hamiltonianVectorField (fun x ↦ -H (-t) x)) 1,
+      (∀ t, γ t ∈ K) → ∀ᶠ y in 𝓝 (γ 0), ∀ γ' ∈ periodicSolutions
+        (fun t ↦ σ.hamiltonianVectorField (fun x ↦ -H (-t) x)) 1,
+        (∀ t, γ' t ∈ K) → γ' 0 = y → γ' = γ := by
+  intro γ hγ hγK
+  have h := hiso _ ((σ.comp_neg_mem_periodicSolutions_hamiltonianVectorField_iff H).2 hγ)
+    fun t ↦ hγK _
+  simp only [neg_zero] at h
+  filter_upwards [h] with y hy γ' hγ' hγ'K hγ'y
+  have h' := hy _ ((σ.comp_neg_mem_periodicSolutions_hamiltonianVectorField_iff H).2 hγ')
+    (fun t ↦ hγ'K _) (by simpa only [neg_zero] using hγ'y)
+  funext t
+  simpa only [neg_neg] using congrFun h' (-t)
+
 end SmoothTwoForm
 
 namespace SmoothTwoForm.IsNondegenerate
@@ -130,6 +171,21 @@ variable {E H' M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDime
   [TopologicalSpace H'] {I : ModelWithCorners ℝ E H'} [TopologicalSpace M] [ChartedSpace H' M]
   [IsManifold I ∞ M] [T2Space M] [BoundarylessManifold I M] {σ : SmoothTwoForm I M}
   {H : ℝ → M → ℝ}
+
+omit [T2Space M] in
+/-- **Regularity of Hamiltonian trajectories.** Let `σ` be a nondegenerate two-form on a
+boundaryless manifold modelled on a finite-dimensional space. The solutions of Hamilton's equation
+`γ' t = X_{H t} (γ t)` for a jointly `C^(n + 1)` time-dependent Hamiltonian `H`, in particular its
+periodic orbits, are `C^(n + 1)`. -/
+theorem contMDiff_of_forall_hasMFDerivAt_hamiltonianVectorField (h : σ.IsNondegenerate)
+    (n : ℕ) (hH : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ) (n + 1 : ℕ) (uncurry H)) {γ : ℝ → M}
+    (hγ : ∀ t, HasMFDerivAt 𝓘(ℝ, ℝ) I γ t
+      ((1 : ℝ →L[ℝ] ℝ).smulRight (σ.hamiltonianVectorField (H t) (γ t)))) :
+    ContMDiff 𝓘(ℝ, ℝ) I (n + 1 : ℕ) γ :=
+  -- The Hamiltonian vector field is jointly `C^n`, so its solutions are `C^(n + 1)`.
+  contMDiff_succ_of_forall_hasMFDerivAt_timeDependent n
+    (h.contMDiff_hamiltonianVectorField_uncurry (n := n) (by exact_mod_cast le_top)
+      (by exact_mod_cast hH)) hγ
 
 /-- **Nondegenerate 1-periodic orbits are isolated.** Let `σ` be a nondegenerate two-form on a
 Hausdorff boundaryless manifold modelled on a finite-dimensional space, and `H` a time-dependent
@@ -317,6 +373,15 @@ theorem forall_isNondegenerateFixedPt_contractiblePeriodicSolutions_comp_add_rig
     simpa only [sub_self] using this
 
 omit [T2Space M] [BoundarylessManifold I M] in
+/-- A family `X t` of Hamiltonian vector fields of the functions `Ham t`, such as the vector fields
+of a time-dependent Hamiltonian, is the family of the vector fields `X_{Ham t}`. -/
+theorem forall_isHamiltonianVectorField_iff_eq (h : σ.IsNondegenerate) {ι : Type*}
+    {Ham : ι → M → ℝ} {X : ι → (x : M) → TangentSpace I x} :
+    (∀ t, σ.IsHamiltonianVectorField (Ham t) (X t)) ↔
+      X = fun t ↦ σ.hamiltonianVectorField (Ham t) := by
+  simp only [h.isHamiltonianVectorField_iff_eq, funext_iff]
+
+omit [T2Space M] [BoundarylessManifold I M] in
 /-- For `s ≠ 0`, the constant curve at `x` is an integral curve of the Hamiltonian vector field of
 `s F` exactly when `x` is a critical point of `F`. -/
 theorem isMIntegralCurve_const_hamiltonianVectorField_smul_iff (h : σ.IsNondegenerate) {F : M → ℝ}
@@ -325,6 +390,57 @@ theorem isMIntegralCurve_const_hamiltonianVectorField_smul_iff (h : σ.IsNondege
       x ∈ criticalPoints I F := by
   rw [isMIntegralCurve_const_iff, hamiltonianVectorField_const_smul, smul_eq_zero,
     or_iff_right hs, h.hamiltonianVectorField_eq_zero_iff, mem_criticalPoints]
+
+omit [T2Space M] [BoundarylessManifold I M] in
+/-- For `s ≠ 0`, the constant loop at a critical point `x` of `F` is a contractible `1`-periodic
+orbit of the Hamiltonian vector field of `s F`. -/
+theorem const_mem_contractiblePeriodicSolutions_hamiltonianVectorField_smul
+    (h : σ.IsNondegenerate) {F : M → ℝ} {s : ℝ} (hs : s ≠ 0) {x : M}
+    (hx : x ∈ criticalPoints I F) :
+    (fun _ : ℝ ↦ x) ∈ contractiblePeriodicSolutions (fun _ ↦ σ.hamiltonianVectorField (s • F)) 1 :=
+  mem_contractiblePeriodicSolutions.2 ⟨mem_periodicSolutions_const_iff.2
+    ⟨(h.isMIntegralCurve_const_hamiltonianVectorField_smul_iff hs).2 hx, fun _ ↦ rfl⟩,
+    ContinuousMap.const _ x, ⟨x, ContinuousMap.Homotopic.refl _⟩, fun _ ↦ rfl⟩
+
+/-- **Small autonomous Hamiltonians have only constant contractible 1-periodic orbits.** Let `σ`
+be a nondegenerate two-form on a compact boundaryless manifold modelled on a finite-dimensional
+space, and `F` a `C²` function. There is `ε₀ > 0` such that for `0 < ε ≤ ε₀` the contractible
+1-periodic orbits of the autonomous Hamiltonian `ε F` are exactly the constant curves at the
+critical points of `F`; in particular they are as many as the critical points. -/
+theorem exists_pos_forall_contractiblePeriodicSolutions_hamiltonianVectorField_smul_eq_image
+    [CompactSpace M] (h : σ.IsNondegenerate) {F : M → ℝ} (hF : ContMDiff I 𝓘(ℝ) 2 F) :
+    ∃ ε₀ > (0 : ℝ), ∀ ε, 0 < ε → ε ≤ ε₀ →
+      contractiblePeriodicSolutions (fun _ ↦ σ.hamiltonianVectorField (ε • F)) 1 =
+        (fun x _ ↦ x) '' criticalPoints I F := by
+  obtain ⟨ε₀, hε₀, hper⟩ :=
+    h.exists_pos_forall_periodicSolutions_hamiltonianVectorField_smul_eq_image_criticalPoints hF
+  refine ⟨ε₀, hε₀, fun ε hε hεε₀ ↦ ?_⟩
+  -- Every orbit is a constant loop at a critical point, and each of these is contractible.
+  refine (contractiblePeriodicSolutions_subset.trans (hper ε hε hεε₀).le).antisymm ?_
+  rintro _ ⟨x, hx, rfl⟩
+  exact h.const_mem_contractiblePeriodicSolutions_hamiltonianVectorField_smul hε.ne' hx
+
+omit [T2Space M] in
+/-- **Nonconstant orbits of a nonnegative Hamiltonian lie where it is positive.** Let `σ` be a
+nondegenerate two-form on a boundaryless manifold modelled on a finite-dimensional space, and
+`F ≥ 0` a `C¹` function. A nonconstant integral curve of `X_F` lies in the set where `F` is
+positive. In particular it lies in the support of `F`. -/
+theorem pos_of_isMIntegralCurve_hamiltonianVectorField (h : σ.IsNondegenerate) {F : M → ℝ}
+    (hF : ContMDiff I 𝓘(ℝ) 1 F) (hF0 : ∀ x, 0 ≤ F x) {γ : ℝ → M}
+    (hγ : IsMIntegralCurve γ (σ.hamiltonianVectorField F)) (hne : ∃ t, γ t ≠ γ 0) (t : ℝ) :
+    0 < F (γ t) := by
+  refine (hF0 _).lt_of_ne' fun hz ↦ ?_
+  obtain ⟨t₁, ht₁⟩ := hne
+  -- By conservation of energy `F` vanishes along `γ`, so every point of `γ` is a minimum of `F`,
+  -- hence a critical point, where `X_F` vanishes.
+  have hzero (s : ℝ) : σ.hamiltonianVectorField F (γ s) = 0 := by
+    have hlev : F (γ s) = 0 := by
+      rw [(h.isHamiltonianVectorField_hamiltonianVectorField F).apply_eq_of_isMIntegralCurve hγ
+        (fun _ ↦ hF.mdifferentiableAt one_ne_zero) t s, hz]
+    exact h.hamiltonianVectorField_eq_zero_iff.2 <| mem_criticalPoints.1 <|
+      (isMinOn_univ_iff.2 fun y ↦ hlev ▸ hF0 y).mem_criticalPoints
+        BoundarylessManifold.isInteriorPoint
+  exact ht₁ (hγ.apply_eq_of_forall_eq_zero hzero 0 t₁)
 
 end SmoothTwoForm.IsNondegenerate
 

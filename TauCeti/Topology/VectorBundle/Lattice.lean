@@ -38,7 +38,11 @@ of groups `L x ≃+ L y` (`TauCeti.latticeMonodromy`), and around loops at `x` i
 representation of the fundamental group by automorphisms of the lattice `L x`
 (`TauCeti.latticeMonodromyHom`). For a family of full lattices of rank `n`, `AddAut (L x)` is
 `GL(n, ℤ)` after choosing a basis of `L x`: this is the **linear monodromy** of the lattice family.
-Whether it is faithful does not depend on the base point within a path component
+Transport is additive on the values of lattice vectors (`TauCeti.coe_latticeMonodromy_add`,
+`TauCeti.coe_latticeMonodromy_zsmul`, `TauCeti.coe_latticeMonodromy_add_zsmul`), and changing the
+base point of a loop `γ` along a path `P` conjugates transport around `γ` to transport around
+`P γ P⁻¹` (`TauCeti.latticeMonodromy_apply_latticeMonodromy`). Whether the linear monodromy is
+faithful does not depend on the base point within a path component
 (`TauCeti.latticeMonodromyHom_injective_of_path`).
 
 A continuous section of `L` along a path is a lift of it, so monodromy carries its value at the
@@ -307,8 +311,8 @@ private theorem latticeProjFiberEquiv_monodromy_add {x y : B} (γ : Path x y) (a
           (hL.monodromy (.mk γ) ((latticeProjFiberEquiv F L x).symm c)) := by
   set ea := (latticeProjFiberEquiv F L x).symm a
   set ec := (latticeProjFiberEquiv F L x).symm c
-  set Γa := hL.liftPath γ ea (γ.source.trans ea.property.symm)
-  set Γc := hL.liftPath γ ec (γ.source.trans ec.property.symm)
+  set Γa := hL.liftPath γ.toContinuousMap ea (γ.source.trans ea.property.symm)
+  set Γc := hL.liftPath γ.toContinuousMap ec (γ.source.trans ec.property.symm)
   have hpa : latticeProj F L ∘ Γa = γ := hL.liftPath_lifts ..
   have hac (t) : (Γa t).val.proj = (Γc t).val.proj :=
     congrFun (hpa.trans (hL.liftPath_lifts ..).symm) t
@@ -369,6 +373,43 @@ theorem latticeMonodromy_trans {x y z : B} (γ : Path.Homotopic.Quotient x y)
     latticeMonodromy hL (γ.trans γ') a = latticeMonodromy hL γ' (latticeMonodromy hL γ a) := by
   simp only [latticeMonodromy_apply, hL.monodromy_trans_apply, Equiv.symm_apply_apply]
 
+/-- Transport is additive on the values of lattice vectors: it carries `a + c` to the sum of the
+transports of `a` and `c`. -/
+theorem coe_latticeMonodromy_add {x y : B} (γ : Path.Homotopic.Quotient x y) {a c : E x}
+    (ha : a ∈ L x) (hc : c ∈ L x) :
+    (latticeMonodromy hL γ ⟨a + c, add_mem ha hc⟩ : E y) =
+      latticeMonodromy hL γ ⟨a, ha⟩ + (latticeMonodromy hL γ ⟨c, hc⟩ : E y) := by
+  rw [show (⟨a + c, add_mem ha hc⟩ : L x) = ⟨a, ha⟩ + ⟨c, hc⟩ from
+    Subtype.ext (AddSubgroup.coe_add (L x) ⟨a, ha⟩ ⟨c, hc⟩).symm, map_add, AddSubgroup.coe_add]
+
+/-- Transport commutes with integer multiples on the values of lattice vectors: it carries `n c` to
+`n` times the transport of `c`. -/
+theorem coe_latticeMonodromy_zsmul {x y : B} (γ : Path.Homotopic.Quotient x y) {c : E x}
+    (hc : c ∈ L x) (n : ℤ) :
+    (latticeMonodromy hL γ ⟨n • c, zsmul_mem hc n⟩ : E y) =
+      n • (latticeMonodromy hL γ ⟨c, hc⟩ : E y) := by
+  rw [show (⟨n • c, zsmul_mem hc n⟩ : L x) = n • ⟨c, hc⟩ from
+    Subtype.ext (AddSubgroup.coe_zsmul (L x) ⟨c, hc⟩ n).symm, map_zsmul, AddSubgroup.coe_zsmul]
+
+/-- Transport carries `a + n c` to the transport of `a` plus `n` times the transport of `c`, on
+the values of lattice vectors. -/
+theorem coe_latticeMonodromy_add_zsmul {x y : B} (γ : Path.Homotopic.Quotient x y) {a c : E x}
+    (ha : a ∈ L x) (hc : c ∈ L x) (n : ℤ) :
+    (latticeMonodromy hL γ ⟨a + n • c, add_mem ha (zsmul_mem hc n)⟩ : E y) =
+      latticeMonodromy hL γ ⟨a, ha⟩ + n • (latticeMonodromy hL γ ⟨c, hc⟩ : E y) := by
+  rw [coe_latticeMonodromy_add hL γ ha (zsmul_mem hc n), coe_latticeMonodromy_zsmul hL γ hc n]
+
+/-- **Transport around a loop after a change of base point.** Transport around a loop `γ` at `y`
+after transport along `P` from `x` to `y` is transport around the conjugate loop `P γ P⁻¹` at `x`
+followed by transport along `P`. -/
+theorem latticeMonodromy_apply_latticeMonodromy {x y : B} (P : Path.Homotopic.Quotient x y)
+    (γ : Path.Homotopic.Quotient y y) (a : L x) :
+    latticeMonodromy hL γ (latticeMonodromy hL P a) =
+      latticeMonodromy hL P (latticeMonodromy hL (P.trans (γ.trans P.symm)) a) := by
+  rw [← latticeMonodromy_trans, ← latticeMonodromy_trans, Path.Homotopic.Quotient.trans_assoc,
+    Path.Homotopic.Quotient.trans_assoc, Path.Homotopic.Quotient.symm_trans,
+    Path.Homotopic.Quotient.trans_refl]
+
 /-- **The linear monodromy representation of a lattice family.** Transport around loops at `x`
 is a representation of the fundamental group of `B` at `x` on the lattice `L x`, by
 `ℤ`-linear automorphisms. For a lattice of rank `n`, a basis of `L x` identifies its target with
@@ -398,10 +439,9 @@ theorem latticeMonodromyHom_injective_of_path {x y : B} (p : Path x y)
   have hga (a : L y) : latticeMonodromy hL g.toPath a = a := by
     rw [← latticeMonodromyHom_apply, hg, Units.val_one, one_apply_eq_self]
   have hg' : latticeMonodromyHom hL x (.of (P.trans (g.toPath.trans P.symm))) = 1 := by
-    refine Units.ext (LinearMap.ext fun a ↦ ?_)
-    rw [latticeMonodromyHom_apply, Units.val_one, one_apply_eq_self, latticeMonodromy_trans,
-      latticeMonodromy_trans, hga, ← latticeMonodromy_trans, Path.Homotopic.Quotient.trans_symm,
-      latticeMonodromy_refl]
+    refine Units.ext (LinearMap.ext fun a ↦ (latticeMonodromy hL P).injective ?_)
+    rw [latticeMonodromyHom_apply, Units.val_one, one_apply_eq_self,
+      ← latticeMonodromy_apply_latticeMonodromy, hga]
   -- So `p g p⁻¹` is trivial, and then `g = p⁻¹ (p g p⁻¹) p` is trivial.
   have h0 : P.trans (g.toPath.trans P.symm) = .refl x :=
     congrArg CategoryTheory.End.asHom (hx (hg'.trans (map_one _).symm))

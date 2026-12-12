@@ -204,6 +204,56 @@ theorem expandHorizontalRepresentation_mulIso {a b c : O} (f : Edge H a b) (g : 
       (q := @Quiver.Hom.toPath O H.toQuiver a c (edgeComp H f g)) (by simp [edgeComp]) :=
   (rfl)
 
+/-- The forward nullary comparison `[] ≅ [𝟙]` of `D.expand` is the vertical identity cell
+of `𝟙` after evaluation transport. -/
+theorem expandHorizontalRepresentation_unitIso_hom_cell (a : O) :
+    (D.expandHorizontalRepresentation.unitIso a).hom.cell =
+      Cell.cast (D := D.toDoubleCategoryStruct)
+        rfl (composePath_toPath (edgeId H a)).symm rfl rfl (D.vId (edgeId H a)) := by
+  rw [expandHorizontalRepresentation_unitIso, expandHorizontalIso_hom_cell]
+  -- Evaluation of the empty path is definitionally the original identity arrow.
+  rfl
+
+/-- The inverse nullary comparison `[𝟙] ≅ []` of `D.expand` is the vertical identity cell
+of `𝟙` after evaluation transport. -/
+theorem expandHorizontalRepresentation_unitIso_inv_cell (a : O) :
+    (D.expandHorizontalRepresentation.unitIso a).inv.cell =
+      Cell.cast (D := D.toDoubleCategoryStruct)
+        (composePath_toPath (edgeId H a)).symm rfl rfl rfl (D.vId (edgeId H a)) := by
+  rw [expandHorizontalRepresentation_unitIso, expandHorizontalIso_inv_cell]
+  rw [← D.toDoubleCategoryStruct.cast_vId (composePath_toPath (edgeId H a)), Cell.cast_cast]
+  -- The empty path evaluates definitionally to the identity; cast proofs are proof-irrelevant.
+  rfl
+
+/-- The forward binary comparison `[f, g] ≅ [f ≫ g]` of `D.expand` is the vertical identity
+cell of `f ≫ g` after evaluation transport. -/
+theorem expandHorizontalRepresentation_mulIso_hom_cell {a b c : O}
+    (f : Edge H a b) (g : Edge H b c) :
+    (D.expandHorizontalRepresentation.mulIso f g).hom.cell =
+      Cell.cast (D := D.toDoubleCategoryStruct)
+        (by simp [edgeComp]) (composePath_toPath (edgeComp H f g)).symm rfl rfl
+        (D.vId (edgeComp H f g)) := by
+  rw [expandHorizontalRepresentation_mulIso, expandHorizontalIso_hom_cell]
+  have hcomp :
+      @composePath O H a c (@Quiver.Path.comp O H.toQuiver a b c
+        (@Quiver.Hom.toPath O H.toQuiver a b f) (@Quiver.Hom.toPath O H.toQuiver b c g)) =
+        edgeComp H f g := by
+    simp [edgeComp]
+  rw [← D.toDoubleCategoryStruct.cast_vId hcomp, Cell.cast_cast]
+  -- Path-category composition is concatenation; the transport proofs are proof-irrelevant.
+  rfl
+
+/-- The inverse binary comparison `[f ≫ g] ≅ [f, g]` of `D.expand` is the vertical identity
+cell of `f ≫ g` after evaluation transport. -/
+theorem expandHorizontalRepresentation_mulIso_inv_cell {a b c : O}
+    (f : Edge H a b) (g : Edge H b c) :
+    (D.expandHorizontalRepresentation.mulIso f g).inv.cell =
+      Cell.cast (D := D.toDoubleCategoryStruct)
+        (composePath_toPath (edgeComp H f g)).symm (by simp [edgeComp]) rfl rfl
+        (D.vId (edgeComp H f g)) := by
+  rw [expandHorizontalRepresentation_mulIso, expandHorizontalIso_inv_cell]
+  rw [← D.toDoubleCategoryStruct.cast_vId (composePath_toPath (edgeComp H f g)), Cell.cast_cast]
+
 /-- The representation of an expansion uses the original composition and identity arrows
 in each direction. Its body is exposed so the extracted edge categories compute as the
 original categories in the expansion/extraction comparison. -/
@@ -237,6 +287,21 @@ theorem expandRepresentation_vertical_unit (a : O) :
 theorem expandRepresentation_vertical_mul {a b c : O} (f : Edge V a b) (g : Edge V b c) :
     D.expandRepresentation.vertical.mul f g = edgeComp V f g :=
   (rfl)
+
+/-- Recursive vertical path representation in an expansion is path evaluation in the
+original vertical category. -/
+@[simp]
+theorem expandRepresentation_vertical_rep {a b : O}
+    (l : Edge (pathCategory O V.toQuiver) a b) :
+    D.expandRepresentation.vertical.rep l = @composePath O V _ _ l := by
+  have transport {D₂ : StrictDoubleCategory.{s} O (pathCategory O V.toQuiver)
+      (pathCategory O H.toQuiver)} (e : D.transpose.expand = D₂)
+      (R : D.transpose.expand.HorizontalRepresentation) :
+      (e ▸ R).rep l = R.rep l := by
+    cases e
+    rfl
+  rw [expandRepresentation_vertical, transport D.expand_transpose]
+  exact D.transpose.expandHorizontalRepresentation_rep l
 
 /-- The canonical representation of expansion commutes with exchanging the two directions. -/
 theorem expandRepresentation_transpose :

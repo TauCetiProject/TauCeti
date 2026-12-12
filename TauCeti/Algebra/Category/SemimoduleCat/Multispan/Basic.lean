@@ -59,7 +59,7 @@ def compatibleFamilies : Submodule R (∀ j, I.right j) :=
 theorem mem_compatibleFamilies {s : ∀ j, I.right j} :
     s ∈ I.compatibleFamilies ↔ ∀ b, ∃ x : I.left b,
       I.fst b x = s (J.fst b) ∧ I.snd b x = s (J.snd b) := by
-  simp [compatibleFamilies, LinearMap.mem_range, Prod.ext_iff]
+  simp [compatibleFamilies, Prod.ext_iff]
 
 /-- Compatibility of a chamber family is membership of each incident pair in the span image. -/
 theorem mem_compatibleFamilies_iff_forall_mem_range {s : ∀ j, I.right j} :

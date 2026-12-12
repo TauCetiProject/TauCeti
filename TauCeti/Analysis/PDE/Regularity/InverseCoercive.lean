@@ -10,7 +10,8 @@ public import TauCeti.Analysis.PDE.Regularity.Harnack
 public import TauCeti.Analysis.PDE.Regularity.HigherIntegrability
 public import TauCeti.Analysis.PDE.Regularity.HolderContinuity
 public import TauCeti.Analysis.PDE.Regularity.Inhomogeneous
-import TauCeti.MeasureTheory.Measure.Restrict.Chain
+import TauCeti.Analysis.PDE.Regularity.LocalBoundedness.Basic
+import TauCeti.Analysis.PDE.Regularity.LowerOrder
 
 /-!
 # De Giorgi–Nash–Moser and Meyers under inverse-coercive ellipticity
@@ -36,9 +37,9 @@ the data for the equation with a right-hand side.
 * **De Giorgi's theorem.** A weak solution `u ∈ H¹(B(x₀, 2r))` has a precise representative
   which is `α`-Hölder on `B(x₀, r)` with constant `C r^(-α) r^(-n/2) ‖u‖_{L²(B(x₀, 2r))}`
   (`TauCeti.PDE.exists_holderOnWith_preciseRepresentative_of_isUniformlyEllipticAE`).
-* **Moser's weak Harnack inequality.** A nonnegative weak supersolution satisfies
-  `(⨍_{B(x₀, r)} u^s)^{1/s} ≤ C u(x)` for almost every `x ∈ B(x₀, r)`, for every `s > 0` with
-  `(n - 2) s < n`
+* **Moser's weak Harnack inequality.** A nonnegative weak supersolution on `Ω ⊇ B(x₀, 2r)`
+  satisfies `(⨍_{B(x₀, r)} u^s)^{1/s} ≤ C u(x)` for almost every `x ∈ B(x₀, r)`, for every
+  `s > 0` with `(n - 2) s < n`
   (`TauCeti.PDE.exists_ae_setAverage_rpow_rpow_inv_le_mul_value_of_isUniformlyEllipticAE`).
 * **Moser's Harnack inequality.** A nonnegative weak solution `u ∈ H¹(B(x₀, 4r))` satisfies
   `u(y) ≤ C u(x)` for almost every `x, y ∈ B(x₀, r)`
@@ -76,12 +77,7 @@ with the same constants everywhere
 estimate the divergence datum becomes `F / λ`, which is why `‖F‖ / λ` appears on the right;
 with a right-hand side both data are divided by `λ`
 (`TauCeti.PDE.IsUniformlyEllipticAE.exists_uniformlyEllipticOn_energyFormH1_eq_add_divergence`).
-The homogeneous Hölder estimate is applied with the thickening radius `r / 2`. The Harnack
-inequality on `B(x₀, r)` is assembled from the inequality on balls of radius `ρ = r / (8 √n)`
-centred in `closedBall x₀ r`: finitely many such balls cover `closedBall x₀ r`, and each is
-joined to `B(x₀, ρ)` by a chain of `⌈8 √n⌉ + 2` balls centred on a segment, consecutive balls
-overlapping (`TauCeti.ae_ae_le_pow_mul_of_forall_mem_closedBall`). The number of balls in a chain
-depends only on the dimension, so the constant does too.
+The homogeneous Hölder estimate is applied with the thickening radius `r / 2`.
 
 ## References
 
@@ -132,6 +128,7 @@ theorem exists_ae_value_le_add_mul_rpow_mul_sqrt_setIntegral_of_isUniformlyEllip
     exists_ae_value_le_add_mul_rpow_mul_sqrt_setIntegral (mu := mu) (lam := 1) (Lam := ratio)
   refine ⟨D, hD, fun {lam Lam Omega a u k x₀ R} h hratio ha hu hR hball => ?_⟩
   obtain ⟨a', h', ha', hu'⟩ := h.exists_uniformlyEllipticOn_energyFormH1_nonpos hratio ha hu
+  rw [smul_zero, smul_zero] at hu'
   exact hbound h' ha' hu' hR hball
 
 /-- **Local boundedness of weak solutions (De Giorgi).** Fix a bound `ratio` for the ellipticity
@@ -159,6 +156,7 @@ theorem exists_ae_abs_value_le_mul_rpow_mul_sqrt_setIntegral_of_isUniformlyEllip
     exists_ae_abs_value_le_mul_rpow_mul_sqrt_setIntegral (mu := mu) (lam := 1) (Lam := ratio)
   refine ⟨D, hD, fun {lam Lam Omega a u x₀ R} h hratio ha hu hR hball => ?_⟩
   obtain ⟨a', h', ha', hu'⟩ := h.exists_uniformlyEllipticOn_energyFormH1_eq_zero hratio ha hu
+  rw [smul_zero, smul_zero] at hu'
   exact hbound h' ha' hu' hR hball
 
 /-- **De Giorgi's theorem on a ball.** Fix a bound `ratio` for the ellipticity ratio. There are
@@ -192,6 +190,7 @@ theorem exists_holderOnWith_preciseRepresentative_of_isUniformlyEllipticAE (rati
   · simp [ball_eq_empty.2 hr]
   obtain ⟨a', h', ha', hu'⟩ := h.exists_uniformlyEllipticOn_energyFormH1_eq_zero
     (Omega := ⟨ball x₀ (2 * r), isOpen_ball⟩) hratio ha hu
+  rw [smul_zero, smul_zero] at hu'
   -- The closed `r / 2`-thickening of `B(x₀, r)` lies in `B(x₀, 2r)`.
   have hthick : cthickening (r / 2) (ball x₀ r) ⊆ ball x₀ (2 * r) :=
     (cthickening_subset_of_subset _ ball_subset_closedBall).trans
@@ -216,7 +215,7 @@ dimension and the normalization of the additive Haar measure `mu`, such that the
 Let `a` be measurable and uniformly elliptic on `Ω` in the inverse-coercive sense with constants
 `λ, Λ`, `Λ ≤ ratio · λ`, not necessarily symmetric, and let `u ∈ H¹(Ω)` be a nonnegative weak
 supersolution of `-∂ᵢ(aⁱʲ ∂ⱼu) ≥ 0`, that is `a(u, v) ≥ 0` for every nonnegative `v ∈ H¹₀(Ω)`.
-Then on every ball with `B(x₀, 8√n r) ⊆ Ω`, `u^s` is integrable on `B(x₀, r)` and
+Then on every ball with `B(x₀, 2r) ⊆ Ω`, `u^s` is integrable on `B(x₀, r)` and
 
 `(⨍_{B(x₀, r)} u^s)^(1/s) ≤ C u(x)` for almost every `x ∈ B(x₀, r)`. -/
 theorem exists_ae_setAverage_rpow_rpow_inv_le_mul_value_of_isUniformlyEllipticAE [Nonempty ι]
@@ -230,13 +229,14 @@ theorem exists_ae_setAverage_rpow_rpow_inv_le_mul_value_of_isUniformlyEllipticAE
         (∀ᵐ x ∂mu.restrict Omega, 0 ≤ W1p.value (v : W1p mu Omega 2) x) →
           0 ≤ energyFormH1 a 0 0 u (v : W1p mu Omega 2)) →
       (∀ᵐ x ∂mu.restrict Omega, 0 ≤ W1p.value u x) →
-      ball x₀ (8 * √(Fintype.card ι) * r) ⊆ (Omega : Set (EuclideanSpace ℝ ι)) →
+      ball x₀ (2 * r) ⊆ (Omega : Set (EuclideanSpace ℝ ι)) →
       IntegrableOn (fun y => W1p.value u y ^ s) (ball x₀ r) mu ∧ ∀ᵐ x ∂mu.restrict (ball x₀ r),
         (⨍ y in ball x₀ r, W1p.value u y ^ s ∂mu) ^ s⁻¹ ≤ C * W1p.value u x := by
   obtain ⟨C, hC, hweak⟩ := exists_ae_setAverage_rpow_rpow_inv_le_mul_value (mu := mu)
     (lam := 1) (Lam := ratio) hs hsn
   refine ⟨C, hC, fun {lam Lam Omega a u x₀ r} h hratio ha hu hu0 hball => ?_⟩
   obtain ⟨a', h', ha', hu'⟩ := h.exists_uniformlyEllipticOn_energyFormH1_nonneg hratio ha hu
+  rw [smul_zero, smul_zero] at hu'
   exact hweak h' ha' hu' hu0 hball
 
 /-- **Moser's Harnack inequality on a ball.** Fix a bound `ratio` for the ellipticity ratio.
@@ -269,30 +269,12 @@ theorem exists_ae_ae_value_le_mul_value_of_isUniformlyEllipticAE (ratio : ℝ) :
       with x _
     filter_upwards with y
     rw [Subsingleton.elim y x, one_mul]
-  obtain ⟨C₀, hC₀, hH⟩ := exists_ae_ae_value_le_mul_value (mu := mu) (lam := 1) (Lam := ratio)
-  -- Chains of `m + 1` balls of radius `ρ = r / (8 √n)` join `x₀` to every point of
-  -- `closedBall x₀ r`.
-  set m : ℕ := ⌈8 * √(Fintype.card ι : ℝ)⌉₊ + 1
-  refine ⟨C₀ ^ (2 * m + 2), by positivity, ?_⟩
-  intro lam Lam x₀ r a u h hratio ha hu hu0
-  rcases le_or_gt r 0 with hr | hr
-  · simp [ball_eq_empty.2 hr]
+  obtain ⟨C, hC, hH⟩ := exists_ae_ae_value_le_mul_value (mu := mu) (lam := 1) (Lam := ratio)
+  refine ⟨C, hC, fun {lam Lam x₀ r a u} h hratio ha hu hu0 => ?_⟩
   obtain ⟨a', h', ha', hu'⟩ := h.exists_uniformlyEllipticOn_energyFormH1_eq_zero
     (Omega := ⟨ball x₀ (4 * r), isOpen_ball⟩) hratio ha hu
-  have : 0 < √(Fintype.card ι : ℝ) := Real.sqrt_pos.2 (Nat.cast_pos.2 Fintype.card_pos)
-  have hρ : 0 < r / (8 * √(Fintype.card ι : ℝ)) := by positivity
-  refine ae_ae_le_pow_mul_of_forall_mem_closedBall hC₀.le hρ ?_ fun z hz => ?_
-  · -- `r < m ρ` since `m > 8 √n`.
-    have h8 : 8 * √(Fintype.card ι : ℝ) < m :=
-      (Nat.le_ceil _).trans_lt (by simp only [m]; push_cast; linarith)
-    rw [mul_div_assoc', lt_div_iff₀ (by positivity)]
-    nlinarith
-  -- Moser's Harnack inequality on `B(z, ρ)`, since `B(z, 16 √n ρ) = B(z, 2r) ⊆ B(x₀, 4r)`.
-  refine hH (Omega := ⟨ball x₀ (4 * r), isOpen_ball⟩) h' ha' hu' hu0 (ball_subset_ball' ?_)
-  rw [mem_closedBall] at hz
-  have : 16 * √(Fintype.card ι : ℝ) * (r / (8 * √(Fintype.card ι : ℝ))) = 2 * r := by
-    field_simp; ring
-  linarith
+  rw [smul_zero, smul_zero] at hu'
+  exact hH h' ha' hu' hu0 subset_rfl
 
 /-- **Meyers' higher integrability estimate.** In every dimension `n ≥ 1` there is a constant `A`,
 depending only on the dimension and the normalization of the additive Haar measure `mu`, with the
@@ -328,6 +310,7 @@ theorem exists_setLAverage_enorm_gradient_rpow_le_divergence_of_isUniformlyEllip
   refine ⟨C, fun {Omega a lam Lam F u x₀ R} h hratio ha hF hu hball => ?_⟩
   obtain ⟨a', h', ha', hu'⟩ :=
     h.exists_uniformlyEllipticOn_energyFormH1_eq_divergence hratio ha hu
+  rw [smul_zero, smul_zero] at hu'
   have key := hC h' (le_of_eq (mul_one ratio).symm) ha' (hF.const_smul lam⁻¹) hu' hball
   -- The datum `λ⁻¹ F` of the normalized equation has `‖λ⁻¹ F‖ / 1 = ‖F‖ / λ`.
   have hF' : ∀ x, ‖(lam⁻¹ • F) x‖ₑ / ENNReal.ofReal 1 = ‖F x‖ₑ / ENNReal.ofReal lam := fun x => by
@@ -360,6 +343,7 @@ theorem exists_memLp_gradient_ball_divergence_of_isUniformlyEllipticAE [Nonempty
   intro Omega a lam Lam F u x₀ R h hratio ha hF hu hball hFp
   obtain ⟨a', h', ha', hu'⟩ :=
     h.exists_uniformlyEllipticOn_energyFormH1_eq_divergence hratio ha hu
+  rw [smul_zero, smul_zero] at hu'
   exact hM ratio ε hε hεle h' (le_of_eq (mul_one ratio).symm) ha' (hF.const_smul lam⁻¹) hu' hball
     (hFp.const_smul lam⁻¹)
 
@@ -400,6 +384,7 @@ theorem exists_ae_abs_value_le_mul_add_of_memLp_add_divergence_of_isUniformlyEll
   refine ⟨D, hD, fun {lam Lam Omega a f F u x₀ R} h hratio ha hf hF hu hR hball => ?_⟩
   obtain ⟨a', h', ha', hu'⟩ :=
     h.exists_uniformlyEllipticOn_energyFormH1_eq_add_divergence hratio ha hu
+  rw [smul_zero, smul_zero] at hu'
   refine (hbound h' ha' (hf.const_smul lam⁻¹) (hF.const_smul lam⁻¹) hu' hR hball).mono
     fun x hx => hx.trans_eq ?_
   -- The normalized data `λ⁻¹ f` and `λ⁻¹ F` have norms `‖f‖ / λ` and `‖F‖ / λ`.
@@ -449,6 +434,7 @@ theorem exists_holderOnWith_preciseRepresentative_of_memLp_add_divergence_of_isU
   refine ⟨α, C, hα, hα1, hC, fun {lam Lam Omega a f F u K R} h hratio ha hf hF hu hR hRK => ?_⟩
   obtain ⟨a', h', ha', hu'⟩ :=
     h.exists_uniformlyEllipticOn_energyFormH1_eq_add_divergence hratio ha hu
+  rw [smul_zero, smul_zero] at hu'
   have key := hhol h' ha' (hf.const_smul lam⁻¹) (hF.const_smul lam⁻¹) hu' hR hRK
   -- The normalized data `λ⁻¹ f` and `λ⁻¹ F` have norms `‖f‖ / λ` and `‖F‖ / λ`.
   simp only [eLpNorm_const_smul, ENNReal.toReal_mul, toReal_eNorm, norm_inv,

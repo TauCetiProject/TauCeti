@@ -11,6 +11,7 @@ public import Mathlib.LinearAlgebra.Trace
 import Mathlib.LinearAlgebra.Charpoly.Basic
 import Mathlib.LinearAlgebra.PID
 import TauCeti.Algebra.Ring.Commutator
+import TauCeti.LinearAlgebra.End.Basic
 import TauCeti.LinearAlgebra.Trace.Idempotent
 
 /-!
@@ -64,16 +65,10 @@ section KerPow
 
 variable {R N : Type*} [Semiring R] [AddCommGroup N] [Module R N] {A B : Module.End R N}
 
-/-- An endomorphism commuting with `A` preserves `ker (A ^ i)`. -/
-private theorem apply_mem_ker_pow_of_commute {C : Module.End R N} (hc : Commute A C) {i : ℕ}
-    {v : N} (hv : v ∈ ker (A ^ i)) : C v ∈ ker (A ^ i) := by
-  rw [mem_ker] at hv ⊢
-  rw [← _root_.mul_apply_eq_comp, (hc.pow_left i).eq, _root_.mul_apply_eq_comp, hv, map_zero]
-
 /-- If `A` commutes with `⁅A, B⁆`, then `B` maps `ker (A ^ i)` into `ker (A ^ (i + 1))`. -/
 private theorem apply_mem_ker_pow_succ_of_commute_lie (hc : Commute A ⁅A, B⁆) {i : ℕ} {v : N}
     (hv : v ∈ ker (A ^ i)) : B v ∈ ker (A ^ (i + 1)) := by
-  have hCv := apply_mem_ker_pow_of_commute hc hv
+  have hCv := End.apply_mem_ker_pow_of_commute hc hv
   rw [mem_ker] at hv hCv ⊢
   -- Both terms of `A ^ (i + 1) * B = B * A ^ (i + 1) + (i + 1) • (A ^ i * ⁅A, B⁆)` applied to
   -- `v` vanish, since `A ^ i` kills `v` and `⁅A, B⁆ v`.
@@ -174,13 +169,13 @@ private theorem trace_restrict_mul_ker_pow_succ (hc : Commute A ⁅A, B⁆) (i :
     apply_mem_ker_pow_of_mem_ker_pow_succ hv
   have hBV (v : M) (hv : v ∈ ker (A ^ i)) : B v ∈ ker (A ^ (i + 1)) :=
     apply_mem_ker_pow_succ_of_commute_lie hc hv
+  have hCV (v : M) (hv : v ∈ ker (A ^ (i + 1))) : ⁅A, B⁆ v ∈ ker (A ^ (i + 1)) :=
+    End.apply_mem_ker_pow_of_commute hc hv
   have hsplit : (A * B).restrict (fun _ => mul_apply_mem_ker_pow_of_commute_lie hc (i := i + 1)) =
-      (B * A).restrict (fun _ hv => hBV _ (hAV _ hv)) +
-        ⁅A, B⁆.restrict (fun _ => apply_mem_ker_pow_of_commute hc) := by
+      (B * A).restrict (fun _ hv => hBV _ (hAV _ hv)) + ⁅A, B⁆.restrict hCV := by
     ext v
     simp [Ring.lie_def]
-  have hnil : trace K (ker (A ^ (i + 1)))
-      (⁅A, B⁆.restrict (fun _ => apply_mem_ker_pow_of_commute hc)) = 0 :=
+  have hnil : trace K (ker (A ^ (i + 1))) (⁅A, B⁆.restrict hCV) = 0 :=
     (isNilpotent_trace_of_isNilpotent (Module.End.isNilpotent.restrict _
       (isNilpotent_lie_of_lie_lie_eq_zero (commute_iff_lie_eq.1 hc)))).eq_zero
   have hBA : (B * A).restrict (fun _ hv => hBV _ (hAV _ hv)) =

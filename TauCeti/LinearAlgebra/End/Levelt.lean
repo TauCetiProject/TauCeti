@@ -25,6 +25,19 @@ same basis. These statements use only field operations and apply to hypergeometr
 over finite fields as well as over the complex numbers. A simultaneous change of basis is
 unique up to scalar, and the invariant-subspace statement holds after every field extension.
 
+Consequently two such pairs with the same characteristic polynomials are simultaneously
+conjugate
+(`LinearMap.exists_linearEquiv_conj_eq_of_isCoprime_charpoly_of_finrank_range_sub_le_one`). For
+monodromy triples `h₀ h₁ h∞ = 1` around `0`, `1` and `∞`, the pair `(h∞, h₀⁻¹)` satisfies these
+hypotheses when the characteristic polynomials `p` of `h∞` and `q` of `h₀⁻¹` are coprime and
+`h₁ - 1` has rank at most one. Two such triples in `GL n K`, for any finite index type `n`, with
+the same `p` and the same `q` are then simultaneously conjugate
+(`Matrix.GeneralLinearGroup.exists_conj_eq_of_isCoprime_charpoly_of_rank_sub_one_le_one`). For
+the index type `Fin d`, each such triple is conjugate to `(C(q)⁻¹, C(q) C(p)⁻¹, C(p))`, where the
+companion matrices are reindexed along the degree equalities `p.natDegree = d` and
+`q.natDegree = d`
+(`Matrix.GeneralLinearGroup.exists_conj_eq_companion_of_isCoprime_of_rank_sub_one_le_one`).
+
 The companion matrices are `Polynomial.companion`. The proof uses the factorization of the
 characteristic polynomial along an invariant subspace and its quotient.
 
@@ -32,6 +45,9 @@ characteristic polynomial along an invariant subspace and its quotient.
 
 * F. Beukers and G. Heckman, *Monodromy for the hypergeometric function* ₙFₙ₋₁,
   Invent. Math. 95 (1989), 325–354, Proposition 3.3 and Theorem 3.5.
+* L. Qian, *Potential automorphy for `GL_n`*, Invent. Math. 231 (2023), 1239–1275, Lemma 3.4.
+* T. Barnet-Lamb, D. Geraghty, M. Harris and R. Taylor, *A family of Calabi–Yau varieties and
+  potential automorphy II*, Publ. Res. Inst. Math. Sci. 47 (2011), 29–98, Corollary 4.4.
 -/
 
 public section
@@ -249,6 +265,31 @@ theorem exists_eq_smul_id_of_isCoprime_charpoly_of_finrank_range_sub_le_one_of_c
   refine ⟨a, LinearMap.ext fun x ↦ ?_⟩
   exact Module.End.mem_eigenspace_iff.mp (htop ▸ Submodule.mem_top : x ∈ W)
 
+/-- **Levelt's rigidity theorem.** Two pairs of endomorphisms, `(A, B)` of `V` and `(A', B')` of
+`W`, each with difference of rank at most one, such that `A` and `A'` have the same characteristic
+polynomial, `B` and `B'` have the same characteristic polynomial, and these two polynomials are
+coprime, are simultaneously conjugate: one linear equivalence `V ≃ W` carries `A` to `A'` and `B`
+to `B'`. -/
+theorem exists_linearEquiv_conj_eq_of_isCoprime_charpoly_of_finrank_range_sub_le_one
+    {W : Type*} [AddCommGroup W] [Module K W] [FiniteDimensional K W] (A B : Module.End K V)
+    (A' B' : Module.End K W)
+    (hA : A'.charpoly = A.charpoly) (hB : B'.charpoly = B.charpoly)
+    (hcop : IsCoprime A.charpoly B.charpoly) (hrank : finrank K (A - B).range ≤ 1)
+    (hrank' : finrank K (A' - B').range ≤ 1) :
+    ∃ e : V ≃ₗ[K] W, e.conj A = A' ∧ e.conj B = B' := by
+  have hd : B.charpoly.natDegree = A.charpoly.natDegree := by
+    rw [charpoly_natDegree, charpoly_natDegree]
+  -- Both pairs have the same companion matrices, in the bases `b` and `b'`.
+  obtain ⟨b, hbA, hbB⟩ := A.levelt_rigidity_field B _ _ rfl rfl hcop hrank rfl hd
+  obtain ⟨b', hbA', hbB'⟩ := A'.levelt_rigidity_field B' _ _ hA hB hcop hrank' rfl hd
+  let e := b.equiv b' (Equiv.refl _)
+  have conj (f : Module.End K V) (f' : Module.End K W)
+      (h : f.toMatrix b b = f'.toMatrix b' b') : e.conj f = f' := by
+    apply (LinearMap.toMatrix b' b').injective
+    simp [e, LinearEquiv.conj_apply, LinearMap.toMatrix_comp b' b b',
+      LinearMap.toMatrix_comp b b b', LinearMap.toMatrix_basis_equiv, h]
+  exact ⟨e, conj A A' (hbA.trans hbA'.symm), conj B B' (hbB.trans hbB'.symm)⟩
+
 end LinearMap
 
 namespace Polynomial
@@ -270,20 +311,12 @@ theorem levelt_irreducible_field {K : Type*} [Field K] (p q : K[X])
   let B := (Matrix.reindex (finCongr hqdeg) (finCongr hqdeg) q.companion).map (algebraMap K L)
   apply A.toLin'.eq_bot_or_eq_top_of_isCoprime_charpoly_of_finrank_range_sub_le_one
     B.toLin' _ _ W hA hB
-  · simpa only [A, B, Matrix.charpoly_toLin', Matrix.charpoly_map, Matrix.charpoly_reindex,
+  · simpa only [A, B, Matrix.toLin'_apply', Matrix.charpoly_mulVecLin, Matrix.charpoly_map,
+      Matrix.charpoly_reindex,
       charpoly_companion hp, charpoly_companion hq, coe_mapRingHom] using
       hcop.map (mapRingHom (algebraMap K L))
   · rw [← map_sub, Matrix.toLin'_apply', Matrix.finrank_range_mulVecLin]
-    -- The companion matrices differ only in the last column, if there is one.
-    cases d with
-    | zero => simp [Subsingleton.elim A B]
-    | succ n =>
-      apply Matrix.rank_sub_le_one_of_col_eq A B (Fin.last n)
-      intro j hj
-      have hj' : (j : ℕ) ≠ n := fun heq ↦
-        hj (Fin.ext (by simpa only [Fin.val_last] using heq))
-      funext i
-      simp [A, B, Matrix.col_apply, Matrix.reindex_apply, hpdeg, hqdeg, hj']
+    exact rank_reindex_companion_map_sub_le_one hpdeg hqdeg (algebraMap K L)
 
 end Polynomial
 
@@ -310,7 +343,7 @@ theorem levelt_rigidity_field (A B : Matrix (Fin d) (Fin d) K) (p q : K[X])
   have hr : finrank K (A.toLin' - B.toLin').range ≤ 1 := by
     rwa [← map_sub, Matrix.toLin'_apply', Matrix.finrank_range_mulVecLin]
   obtain ⟨b, hA, hB⟩ := A.toLin'.levelt_rigidity_field B.toLin' p q
-    ((Matrix.charpoly_toLin' A).trans hp) ((Matrix.charpoly_toLin' B).trans hq)
+    ((Matrix.charpoly_mulVecLin A).trans hp) ((Matrix.charpoly_mulVecLin B).trans hq)
     hcop hr hpd hqd
   let := standard.invertibleToMatrix b
   let c : GL (Fin d) K := unitOfInvertible (standard.toMatrix b)
@@ -328,6 +361,8 @@ theorem levelt_rigidity_field (A B : Matrix (Fin d) (Fin d) K) (p q : K[X])
   exact ⟨c, conjugate A _ hA, conjugate B _ hB⟩
 
 namespace GeneralLinearGroup
+
+variable {n : Type*} [Fintype n] [DecidableEq n]
 
 /-- **Levelt's companion form for a triple.** For a triple with product one in the order
 `gInf * gOne * gZero`, coprime characteristic polynomials for `gInf` and `gZero⁻¹`, and
@@ -372,6 +407,62 @@ theorem levelt_rigidity_field (gInf gOne gZero : GL (Fin d) K) (p q : K[X])
     c⁻¹ * gOne * c = (c⁻¹ * gInf * c)⁻¹ * (c⁻¹ * (gInf * gOne) * c) := by group
     _ = _ := by rw [hmul]
 
+/-- **Levelt's companion form for a pair, in the order `h₀ h₁ h∞ = 1`.** Let `h₀` and `h∞` be
+invertible `d × d` matrices, indexed by `Fin d`, such that `h∞` and `h₀⁻¹` have coprime
+characteristic polynomials `p` and `q` and `h₁ = h₀⁻¹ h∞⁻¹` differs from the identity by a matrix
+of rank at most one. One change of basis conjugates `h∞` to the companion matrix `C(p)`, `h₀` to
+`C(q)⁻¹` and `h₁` to `C(q) C(p)⁻¹`, where `C(p)` and `C(q)` are reindexed from `Fin p.natDegree`
+and `Fin q.natDegree` to `Fin d` along `hpd` and `hqd`. -/
+theorem exists_conj_eq_companion_of_isCoprime_of_rank_sub_one_le_one (h₀ hInf : GL (Fin d) K)
+    (p q : K[X]) (hp : hInf.val.charpoly = p) (hq : h₀⁻¹.val.charpoly = q) (hcop : IsCoprime p q)
+    (hrank : ((h₀⁻¹ * hInf⁻¹).val - 1).rank ≤ 1)
+    (hpd : p.natDegree = d) (hqd : q.natDegree = d) :
+    ∃ c : GL (Fin d) K,
+      (c⁻¹ * hInf * c).val = Matrix.reindex (finCongr hpd) (finCongr hpd) p.companion ∧
+      (c⁻¹ * h₀ * c).val = (Matrix.reindex (finCongr hqd) (finCongr hqd) q.companion)⁻¹ ∧
+      (c⁻¹ * (h₀⁻¹ * hInf⁻¹) * c).val =
+        Matrix.reindex (finCongr hqd) (finCongr hqd) q.companion *
+          (Matrix.reindex (finCongr hpd) (finCongr hpd) p.companion)⁻¹ := by
+  -- Apply the triple form to `(h∞, h∞⁻¹ h₀⁻¹, h₀)`, whose middle element is conjugate to `h₁`.
+  have hrank' : ((hInf⁻¹ * h₀⁻¹).val - 1).rank ≤ 1 := by
+    rwa [coe_mul, Matrix.rank_mul_sub_one_comm, ← coe_mul]
+  obtain ⟨c, hInf', h₀', -⟩ := levelt_rigidity_field hInf (hInf⁻¹ * h₀⁻¹) h₀ p q (by group) hp hq
+    hcop hrank' hpd hqd
+  refine ⟨c, hInf', ?_, ?_⟩
+  -- Conjugation by `c⁻¹` commutes with inverses and products.
+  · rw [show c⁻¹ * h₀ * c = (c⁻¹ * h₀⁻¹ * c)⁻¹ by group, Matrix.coe_units_inv, h₀']
+  · rw [show c⁻¹ * (h₀⁻¹ * hInf⁻¹) * c = (c⁻¹ * h₀⁻¹ * c) * (c⁻¹ * hInf * c)⁻¹ by group,
+      coe_mul, Matrix.coe_units_inv, h₀', hInf']
+
+/-- **Levelt's rigidity theorem, in the order `h₀ h₁ h∞ = 1`.** Let `(A₀, A∞)` and `(B₀, B∞)` be
+pairs of invertible matrices such that `A∞` and `B∞` have the same characteristic polynomial,
+`A₀⁻¹` and `B₀⁻¹` have the same characteristic polynomial, these two polynomials are coprime, and
+both `A₀⁻¹ A∞⁻¹ - 1` and `B₀⁻¹ B∞⁻¹ - 1` have rank at most one. Then one invertible `g`
+conjugates `A₀` to `B₀` and `A∞` to `B∞`, and therefore also `A₀⁻¹ A∞⁻¹` to `B₀⁻¹ B∞⁻¹`. -/
+theorem exists_conj_eq_of_isCoprime_charpoly_of_rank_sub_one_le_one (A₀ AInf B₀ BInf : GL n K)
+    (hInf : BInf.val.charpoly = AInf.val.charpoly) (h₀ : B₀⁻¹.val.charpoly = A₀⁻¹.val.charpoly)
+    (hcop : IsCoprime AInf.val.charpoly A₀⁻¹.val.charpoly)
+    (hA : ((A₀⁻¹ * AInf⁻¹).val - 1).rank ≤ 1) (hB : ((B₀⁻¹ * BInf⁻¹).val - 1).rank ≤ 1) :
+    ∃ g : GL n K, g * A₀ * g⁻¹ = B₀ ∧ g * AInf * g⁻¹ = BInf := by
+  have hr (Y X : GL n K) (h : ((Y⁻¹ * X⁻¹).val - 1).rank ≤ 1) :
+      finrank K (Y⁻¹.val.mulVecLin - X.val.mulVecLin).range ≤ 1 := by
+    rwa [Matrix.finrank_range_mulVecLin_sub_mulVecLin, ← coe_mul]
+  obtain ⟨e, he₀, heInf⟩ :=
+    LinearMap.exists_linearEquiv_conj_eq_of_isCoprime_charpoly_of_finrank_range_sub_le_one
+      A₀⁻¹.val.mulVecLin AInf.val.mulVecLin B₀⁻¹.val.mulVecLin BInf.val.mulVecLin
+      (by simp only [Matrix.charpoly_mulVecLin, h₀])
+      (by simp only [Matrix.charpoly_mulVecLin, hInf])
+      (by simpa only [Matrix.charpoly_mulVecLin] using hcop.symm) (hr _ _ hA) (hr _ _ hB)
+  -- `toLin` identifies `GL n K` with the linear automorphisms of `n → K`, multiplicatively.
+  let g := toLin.symm (LinearMap.GeneralLinearGroup.ofLinearEquiv e)
+  have hg (X Y : GL n K) (h : e.conj X.val.mulVecLin = Y.val.mulVecLin) : g * X * g⁻¹ = Y := by
+    refine toLin.injective (Units.ext (LinearMap.ext fun v ↦ ?_))
+    simpa [g, coe_toLin, ← LinearMap.GeneralLinearGroup.ofLinearEquiv_inv] using
+      LinearMap.congr_fun h v
+  refine ⟨g, ?_, hg _ _ heInf⟩
+  -- The conjugation of `A₀⁻¹` to `B₀⁻¹` inverts to that of `A₀` to `B₀`.
+  simpa [mul_assoc] using congrArg (·⁻¹) (hg _ _ he₀)
+
 end GeneralLinearGroup
 
 /-- Two changes of basis that give the same simultaneous conjugates of a pair as in Levelt's
@@ -398,11 +489,12 @@ theorem exists_eq_smul_of_levelt_conj_eq {n : Type*} [Fintype n] [DecidableEq n]
     rwa [← map_sub, Matrix.toLin'_apply', Matrix.finrank_range_mulVecLin]
   obtain ⟨a, ha⟩ :=
     A.toLin'.exists_eq_smul_id_of_isCoprime_charpoly_of_finrank_range_sub_le_one_of_commute
-      B.toLin' T.val.toLin' (by simpa only [Matrix.charpoly_toLin'] using hcop)
+      B.toLin' T.val.toLin'
+      (by simpa only [Matrix.toLin'_apply', Matrix.charpoly_mulVecLin] using hcop)
       hr (commute A hA) (commute B hB)
   have hscalar : T.val = a • (1 : Matrix n n K) := by
     apply Matrix.toLin'.injective
-    simpa only [map_smul, Matrix.toLin'_one] using ha
+    simpa only [map_smul, Matrix.toLin'_apply', Matrix.mulVecLin_one] using ha
   by_cases hzero : a = 0
   · have hu : IsUnit (0 : Matrix n n K) := by
       simpa only [hscalar, hzero, zero_smul] using T.isUnit

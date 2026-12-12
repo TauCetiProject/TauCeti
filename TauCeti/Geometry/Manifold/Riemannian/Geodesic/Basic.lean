@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.MFDeriv.Curve
+public import TauCeti.Geometry.Manifold.MFDeriv.Curve.Lift
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongCurve.Acceleration
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Riesz
@@ -55,7 +55,9 @@ with the rest of the acceleration API in
 * `TauCeti.Manifold.IsGeodesicCurveOnFrom`: a geodesic together with its initial data, the point
   and velocity at parameter `0`, read off by `TauCeti.Manifold.IsGeodesicCurveOnFrom.base_eq` and
   `TauCeti.Manifold.IsGeodesicCurveOnFrom.velocity_eq`, with
-  `TauCeti.Manifold.IsGeodesicCurveOnFrom.hasMFDerivAt_zero` the unrestricted derivative at `0`.
+  `TauCeti.Manifold.IsGeodesicCurveOnFrom.hasMFDerivWithinAt_zero` the derivative at `0` within
+  the parameter set and `TauCeti.Manifold.IsGeodesicCurveOnFrom.hasMFDerivAt_zero` the
+  unrestricted one.
 * `TauCeti.Manifold.isGeodesicCurveOn_iff_chart`: **the geodesic equation in a chart**, the
   second-order ODE `u'' + Γ (u', u') = 0`.
 * `TauCeti.Manifold.hasDerivWithinAt_derivWithin_extChartAt_comp_curve`: the second
@@ -115,6 +117,16 @@ def IsGeodesicCurve : Prop := IsGeodesicCurveOn I γ univ
 /-- Asserting the geodesic equation on the whole parameter space gives the all-time predicate. -/
 theorem isGeodesicCurveOn_univ : IsGeodesicCurveOn I γ univ ↔ IsGeodesicCurve I γ := Iff.rfl
 
+/-- An all-time geodesic is twice continuously differentiable. -/
+theorem IsGeodesicCurve.contMDiff (h : IsGeodesicCurve I γ) : ContMDiff 𝓘(ℝ) I 2 γ :=
+  contMDiffOn_univ.mp (isGeodesicCurveOn_univ.mpr h).contMDiffOn
+
+/-- The covariant acceleration of an all-time geodesic vanishes. -/
+theorem IsGeodesicCurve.acceleration_eq_zero (h : IsGeodesicCurve I γ) (t : ℝ) :
+    acceleration (leviCivitaConnection I M) γ t = 0 := by
+  simpa only [accelerationWithin_univ] using
+    (isGeodesicCurveOn_univ.mpr h).accelerationWithin_eq_zero t (mem_univ t)
+
 /-- A geodesic is differentiable on its parameter set. -/
 theorem IsGeodesicCurveOn.mdifferentiableOn (h : IsGeodesicCurveOn I γ s) :
     MDifferentiableOn 𝓘(ℝ, ℝ) I γ s :=
@@ -156,19 +168,23 @@ theorem IsGeodesicCurveOnFrom.velocity_eq (h : IsGeodesicCurveOnFrom I γ s p v)
     cast (congrArg (TangentSpace I) h.base_eq) (curveVelocityWithin I γ s 0) = v :=
   eq_of_heq ((cast_heq _ _).trans h.velocity_heq)
 
-/-- A geodesic with initial data `(p, v)` on a neighbourhood of `0` has `v` as its unrestricted
-velocity at `0`. -/
-theorem IsGeodesicCurveOnFrom.hasMFDerivAt_zero (h : IsGeodesicCurveOnFrom I γ s p v)
-    (hs : s ∈ 𝓝 (0 : ℝ)) :
-    HasMFDerivAt 𝓘(ℝ, ℝ) I γ 0 ((1 : ℝ →L[ℝ] ℝ).smulRight v) := by
+/-- A geodesic with initial data `(p, v)` has velocity `v` at `0` within its parameter set. -/
+theorem IsGeodesicCurveOnFrom.hasMFDerivWithinAt_zero (h : IsGeodesicCurveOnFrom I γ s p v) :
+    HasMFDerivWithinAt 𝓘(ℝ, ℝ) I γ s 0 ((1 : ℝ →L[ℝ] ℝ).smulRight v) := by
   have hp := h.base_eq
   subst p
   have hvel := hasMFDerivWithinAt_curveVelocityWithin
     (h.isGeodesicCurveOn.mdifferentiableOn 0 h.zero_mem)
   have hv : curveVelocityWithin I γ s 0 = v := by
     simpa using h.velocity_eq
-  rw [hv] at hvel
-  exact hvel.hasMFDerivAt hs
+  rwa [hv] at hvel
+
+/-- A geodesic with initial data `(p, v)` on a neighbourhood of `0` has `v` as its unrestricted
+velocity at `0`. -/
+theorem IsGeodesicCurveOnFrom.hasMFDerivAt_zero (h : IsGeodesicCurveOnFrom I γ s p v)
+    (hs : s ∈ 𝓝 (0 : ℝ)) :
+    HasMFDerivAt 𝓘(ℝ, ℝ) I γ 0 ((1 : ℝ →L[ℝ] ℝ).smulRight v) :=
+  h.hasMFDerivWithinAt_zero.hasMFDerivAt hs
 
 /-- A geodesic on a parameter set containing `0` is a geodesic with the initial data it has
 there. -/

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Bergman
+import Mathlib.Analysis.Calculus.FDeriv.Pow
 import Mathlib.Analysis.SpecialFunctions.JapaneseBracket
 import TauCeti.Analysis.Complex.UpperHalfPlane.Cayley
 import TauCeti.Analysis.Distribution.SchwartzSpace.SingularWeight
@@ -34,6 +35,7 @@ the nonvanishing of the representation space for `n ≥ 2`
 
 ## Main results
 
+* `TauCeti.enorm_add_I_pow_inv_sq`: `‖(z + i) ^ (-m)‖ₑ ^ 2 = (x ^ 2 + (y + 1) ^ 2) ^ (-m)`.
 * `TauCeti.memLp_add_I_pow_inv_upperHalfPlaneWeightedMeasure`: `(z + i) ^ (-m)` lies in
   `L²(y ^ α dx dy)` when `-1 < α` and `α + 2 < 2 m`.
 * `TauCeti.weightedBergmanSpace_upperHalfPlaneWeightedMeasure_ne_bot`: the weighted Bergman space
@@ -77,9 +79,8 @@ private theorem sq_add_sq_pow_inv_le {x b r : ℝ} {m : ℕ} (hb : 1 ≤ b) (hr0
 
 /-- The integrand `‖(z + i) ^ (-m)‖ ^ 2 = (x ^ 2 + (y + 1) ^ 2) ^ (-m)`, for `z = x + i y`, as an
 extended nonnegative real. -/
-private theorem enorm_add_I_pow_inv_sq (z : ℂ) (m : ℕ) :
-    ‖((z + I) ^ m)⁻¹‖ₑ ^ (2 : ℝ≥0∞).toReal =
-      ENNReal.ofReal ((z.re ^ 2 + (z.im + 1) ^ 2) ^ m)⁻¹ := by
+theorem enorm_add_I_pow_inv_sq (z : ℂ) (m : ℕ) :
+    ‖((z + I) ^ m)⁻¹‖ₑ ^ 2 = ENNReal.ofReal ((z.re ^ 2 + (z.im + 1) ^ 2) ^ m)⁻¹ := by
   have hsq : ‖z + I‖ ^ 2 = z.re ^ 2 + (z.im + 1) ^ 2 := by
     rw [Complex.sq_norm, normSq_apply]
     simp [sq]
@@ -87,7 +88,6 @@ private theorem enorm_add_I_pow_inv_sq (z : ℂ) (m : ℕ) :
     simp only [norm_inv, norm_pow, ← hsq]
     ring
   rw [← hnorm, ENNReal.ofReal_pow (norm_nonneg _), ofReal_norm]
-  norm_cast
 
 /-- The function `(z + i) ^ (-m)` is square integrable on the upper half-plane for the measure
 `y ^ α dx dy` when `-1 < α` and `α + 2 < 2 m`. -/
@@ -110,8 +110,7 @@ theorem memLp_add_I_pow_inv_upperHalfPlaneWeightedMeasure {α : ℝ} (hα : -1 <
   have hmeas : AEStronglyMeasurable (fun z : ℂ ↦ ((z + I) ^ m)⁻¹)
       (upperHalfPlaneWeightedMeasure α) :=
     (by fun_prop : Measurable fun z : ℂ ↦ ((z + I) ^ m)⁻¹).aestronglyMeasurable
-  rw [memLp_iff,
-    eLpNorm_lt_top_iff_lintegral_rpow_eNorm_lt_top two_ne_zero ENNReal.ofNat_ne_top hmeas,
+  rw [memLp_iff_lintegral_rpow_eNorm_lt_top two_ne_zero ENNReal.ofNat_ne_top hmeas,
     upperHalfPlaneWeightedMeasure_def, lintegral_weightedAreaMeasure (by fun_prop) (by fun_prop),
     coe_upperHalfPlaneOpens]
   -- Bound the integrand on the upper half-plane by `G (re z, im z)`.
@@ -122,7 +121,8 @@ theorem memLp_add_I_pow_inv_upperHalfPlaneWeightedMeasure {α : ℝ} (hα : -1 <
     have hy : 0 < z.im := hz
     have hle := sq_add_sq_pow_inv_le (x := z.re) (m := m) (by linarith : 1 ≤ z.im + 1)
       (by linarith) hrm
-    rw [enorm_add_I_pow_inv_sq, ← ENNReal.ofReal_mul (Real.rpow_nonneg hy.le _)]
+    rw [ENNReal.toReal_ofNat, ENNReal.rpow_two, enorm_add_I_pow_inv_sq,
+      ← ENNReal.ofReal_mul (Real.rpow_nonneg hy.le _)]
     refine ENNReal.ofReal_le_ofReal ?_
     simp only [hG_def, measurableEquivRealProd_apply, Real.norm_eq_abs, sq_abs,
       abs_of_pos hy, add_comm (1 : ℝ) z.im]

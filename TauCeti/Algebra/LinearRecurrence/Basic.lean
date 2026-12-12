@@ -23,6 +23,8 @@ commutative ring.
   characteristic roots as bases is a solution.
 * `LinearRecurrence.finrank_solSpace` and `LinearRecurrence.finrank_solSpace_eq_natDegree_charPoly`:
   the solution-space dimension equals the recurrence order and the characteristic degree.
+* `LinearRecurrence.map`: mapping the coefficients along a ring homomorphism also maps the
+  solutions and the characteristic polynomial.
 -/
 
 public section
@@ -30,6 +32,44 @@ public section
 open Polynomial
 
 namespace LinearRecurrence
+
+section Map
+
+variable {R S : Type*} [CommSemiring R] [CommSemiring S]
+
+/-- Map the coefficients of a linear recurrence along a ring homomorphism. -/
+def map (E : LinearRecurrence R) (f : R →+* S) : LinearRecurrence S :=
+  ⟨E.order, f ∘ E.coeffs⟩
+
+/-- Mapping an explicit recurrence applies the homomorphism to its coefficient function. -/
+@[simp]
+theorem map_mk (f : R →+* S) (n : ℕ) (c : Fin n → R) :
+    (⟨n, c⟩ : LinearRecurrence R).map f = ⟨n, f ∘ c⟩ := (rfl)
+
+/-- Mapping the coefficients preserves the order of a recurrence. -/
+@[simp]
+theorem map_order (E : LinearRecurrence R) (f : R →+* S) : (E.map f).order = E.order := (rfl)
+
+/-- The coefficients of a mapped recurrence are the images of the original coefficients. -/
+@[simp]
+theorem map_coeffs (E : LinearRecurrence R) (f : R →+* S) (i : Fin (E.map f).order) :
+    (E.map f).coeffs i = f (E.coeffs (Fin.cast (E.map_order f) i)) := (rfl)
+
+/-- Applying a ring homomorphism to a solution gives a solution of the mapped recurrence. -/
+theorem IsSolution.map {E : LinearRecurrence R} {u : ℕ → R} (hu : E.IsSolution u)
+    (f : R →+* S) : (E.map f).IsSolution (f ∘ u) := by
+  rw [IsSolution, LinearRecurrence.map]
+  intro n
+  simpa only [Function.comp_apply, map_sum, map_mul] using congrArg f (hu n)
+
+end Map
+
+/-- Mapping the coefficients of a recurrence maps its characteristic polynomial. -/
+@[simp]
+theorem charPoly_map {R S : Type*} [CommRing R] [CommRing S] (E : LinearRecurrence R)
+    (f : R →+* S) : (E.map f).charPoly = E.charPoly.map f := by
+  dsimp only [charPoly, map, Function.comp_apply]
+  simp only [Polynomial.map_sub, Polynomial.map_sum, map_monomial, map_one]
 
 /-- The characteristic polynomial of the order-two linear recurrence `⟨2, ![a, b]⟩`
 (`u (n + 2) = a * u n + b * u (n + 1)`) is `X ^ 2 - C b * X - C a`. -/

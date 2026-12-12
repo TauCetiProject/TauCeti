@@ -66,6 +66,8 @@ here.
 * `AlgebraicGeometry.Scheme.dualGraphVertexEquiv_endpoint` and
   `AlgebraicGeometry.Scheme.dualGraphVertexEquiv_endpoint_eq_iff`: the endpoints of an edge are
   the components carrying the two points over the node.
+* `AlgebraicGeometry.Scheme.map_ends_dualGraph_eq_of_marking`: the dual graphs of a curve with
+  two markings have the same edge ends.
 * `AlgebraicGeometry.Scheme.dualGraphVertexEquiv_marking` and
   `AlgebraicGeometry.Scheme.dualGraphVertexEquiv_marking_eq_iff`: a marking is attached to the
   component carrying the point over it.
@@ -357,6 +359,17 @@ theorem dualGraphVertexEquiv_endpoint_eq_iff (e : (X.dualGraph p).Edge) (i : Fin
       (X.branchPointEquiv (X.dualGraphEdgeEquiv p e) i : (X.singularLocus K).blowup) ∈
         (v : Set (X.singularLocus K).blowup) :=
   irreducibleComponentOf_eq_iff
+
+/-- The dual graphs of a curve with two markings `p` and `p'` have the same edge ends: the ends
+of an edge for `p` and of the edge at the same node for `p'` are the same components of the
+blowup. -/
+theorem map_ends_dualGraph_eq_of_marking {ι' : Type*} (p' : ι' → (X ↘ Spec (.of K)).smoothLocus)
+    (e : (X.dualGraph p).Edge) :
+    ((X.dualGraph p).ends e).map (X.dualGraphVertexEquiv p) =
+      ((X.dualGraph p').ends ((X.dualGraphEdgeEquiv p').symm (X.dualGraphEdgeEquiv p e))).map
+        (X.dualGraphVertexEquiv p') := by
+  simp only [DualGraph.ends_def, Sym2.map_mk, dualGraphVertexEquiv_endpoint]
+  rw [Equiv.apply_symm_apply]
 
 /-- If reindexed branch points lie on the corresponding components, the vertex map carries the
 unordered ends of the first edge to those of the second. -/

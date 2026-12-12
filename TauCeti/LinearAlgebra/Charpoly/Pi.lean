@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Algebra.Bilinear
 public import Mathlib.LinearAlgebra.Charpoly.ToMatrix
 
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Block
@@ -19,12 +20,16 @@ the product of the characteristic polynomials of the `fᵢ`. In the product basi
 block-diagonal matrix `Matrix.blockDiagonal'` of the matrices of the `fᵢ`
 (`LinearMap.toMatrix_piMap`), whose characteristic polynomial is the product of those of its blocks
 (`Matrix.charpoly_blockDiagonal'`). This extends Mathlib's `LinearMap.charpoly_prodMap` from two
-factors to finitely many.
+factors to finitely many. In particular, multiplication by an element of a finite product of
+algebras acts coordinatewise, so its characteristic polynomial is the product of those of
+multiplication by the coordinates.
 
 ## Main results
 
 * `LinearMap.charpoly_piMap`: the characteristic polynomial of `LinearMap.piMap f` is
   `∏ i, (f i).charpoly`.
+* `Algebra.charpoly_lmul_pi`: the characteristic polynomial of multiplication by `x` on
+  `∀ i, A i` is `∏ i, (Algebra.lmul R (A i) (x i)).charpoly`.
 -/
 
 public section
@@ -46,3 +51,17 @@ theorem charpoly_piMap (f : ∀ i, Module.End R (M i)) :
   simp only [charpoly_toMatrix]
 
 end LinearMap
+
+namespace Algebra
+
+variable {R : Type*} [CommRing R] {ι : Type*} [Fintype ι] {A : ι → Type*} [∀ i, Ring (A i)]
+  [∀ i, Algebra R (A i)] [∀ i, Module.Free R (A i)] [∀ i, Module.Finite R (A i)]
+
+/-- Multiplication by `x` on a finite product of algebras that are free of finite rank has as
+characteristic polynomial the product of the characteristic polynomials of multiplication by the
+coordinates of `x`. -/
+theorem charpoly_lmul_pi (x : ∀ i, A i) :
+    (lmul R (∀ i, A i) x).charpoly = ∏ i, (lmul R (A i) (x i)).charpoly := by
+  rw [lmul_pi, LinearMap.charpoly_piMap]
+
+end Algebra

@@ -32,6 +32,8 @@ involution and reversion, and cyclic.
 * `ExteriorAlgebra.algebraMapInv_ι`: generators have constant term zero.
 * `ExteriorAlgebra.algebraMapInv_eq_zero_of_mem_exteriorPower`: so does every element of a
   positive exterior power.
+* `ExteriorAlgebra.algebraMap_algebraMapInv_of_mem_exteriorPower_zero`: an element of `⋀⁰ M` is
+  the scalar given by its constant term.
 * `ExteriorAlgebra.algebraMap_algebraMapInv`: for the zero module every element is the scalar given
   by its constant term.
 * `ExteriorAlgebra.algebraMapInv_map`, `ExteriorAlgebra.algebraMapInv_involute`, and
@@ -68,12 +70,19 @@ theorem algebraMapInv_eq_zero_of_mem_exteriorPower {n : ℕ} (hn : n ≠ 0) {x :
     Submodule.mul_le.mpr fun _ ⟨m, hm⟩ _ _ ↦ by simp [← hm]
   exact hle hx
 
+/-- An element of `⋀⁰ M` is the scalar given by its constant term. -/
+theorem algebraMap_algebraMapInv_of_mem_exteriorPower_zero {x : ExteriorAlgebra R M}
+    (hx : x ∈ ⋀[R]^0 M) : algebraMap R (ExteriorAlgebra R M) (algebraMapInv x) = x := by
+  rw [exteriorPower, pow_zero] at hx
+  obtain ⟨r, rfl⟩ := Submodule.mem_one.1 hx
+  rw [algebraMap_leftInverse M r]
+
 /-- For the zero module the exterior algebra is the scalars: every element is the scalar given by
 its constant term, so `algebraMapInv` is also a right inverse of `algebraMap`. -/
 theorem algebraMap_algebraMapInv [Subsingleton M] (x : ExteriorAlgebra R M) :
     algebraMap R (ExteriorAlgebra R M) (algebraMapInv x) = x := by
-  obtain ⟨r, rfl⟩ := (equivOfSubsingleton (0 : QuadraticForm R M)).symm.surjective x
-  rw [equivOfSubsingleton_symm_apply, algebraMap_leftInverse M r]
+  obtain ⟨r, rfl⟩ := algebraMap_surjective_of_subsingleton (0 : QuadraticForm R M) x
+  rw [algebraMap_leftInverse M r]
 
 /-- Induced exterior-algebra maps preserve the constant term. -/
 @[simp]
