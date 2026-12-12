@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import Mathlib.Analysis.Matrix.PosDef
 public import Mathlib.Data.Fin.Tuple.Sort
-public import TauCeti.Analysis.InnerProductSpace.CourantFischer
+public import TauCeti.Analysis.InnerProductSpace.CourantFischer.Basic
 public import TauCeti.Analysis.Matrix.EntrywiseOpNorm
 public import TauCeti.Analysis.Matrix.SelfAdjoint
 import TauCeti.Analysis.InnerProductSpace.Spectrum
@@ -84,14 +84,15 @@ since its sorted eigenvalues are `c - λ` in reverse order
 Arbitrary finite index types, including empty ones, are allowed.
 
 The perturbation estimate combines the operator Weyl inequality in
-`TauCeti.Analysis.InnerProductSpace.CourantFischer` with the entrywise operator bound in
+`TauCeti.Analysis.InnerProductSpace.CourantFischer.Basic` with the entrywise operator bound in
 `TauCeti.Analysis.Matrix.EntrywiseOpNorm`. The rank count reindexes Mathlib's
 `Matrix.IsHermitian.rank_eq_card_non_zero_eigs` to the sorted enumeration, using
 `Matrix.IsHermitian.eigenvalues_apply_equivOfCardEq` from `TauCeti.Analysis.Matrix.Spectrum`.
 
 Weyl's additive inequalities `λₖ(A + B) ≤ λᵢ(A) + λⱼ(B)` for `i + j ≤ k`, and their lower
 counterpart, are the matrix forms of the operator inequalities in
-`TauCeti.Analysis.InnerProductSpace.CourantFischer`. A Hermitian matrix of rank at most `r` has
+`TauCeti.Analysis.InnerProductSpace.CourantFischer.Basic`. A Hermitian matrix of rank at most `r`
+has
 at most `r` positive eigenvalues, so a perturbation `A - B` of rank at most `r` gives the rank
 interlacing `λ_{i+r}(A) ≤ λᵢ(B)`. Consequently the numbers of eigenvalues of `A` and `B` in
 `(-∞, t]`, counted with multiplicity, differ by at most `rank (A - B)` for every `t`. Divided by

@@ -8,6 +8,7 @@ module
 public import Mathlib.FieldTheory.Finite.GaloisField
 import Mathlib.FieldTheory.Finite.Extension
 import TauCeti.Algebra.GroupWithZero.Units.Finite
+import TauCeti.Algebra.Polynomial.AlgebraMap
 
 /-!
 # The fixed points of the `q`-power map over a finite field
@@ -49,6 +50,14 @@ conjugacy classes of `GL₂(𝔽_q)` are read off from.
 * `TauCeti.FiniteField.pow_natCard_pow_eq_self_iff_natDegree_dvd`: an element of a reduced
   `K`-algebra is fixed by the `q ^ n`-power map exactly when every irreducible factor of its
   minimal polynomial has degree dividing `n`.
+* `TauCeti.FiniteField.pow_natCard_pow_eq_self_of_forall_dvd` and
+  `TauCeti.FiniteField.pow_natCard_pow_factorial_eq_self`: its consequence for a root of a nonzero
+  polynomial of degree at most `r`, which is fixed by the `q ^ n`-power map whenever every
+  `d ∈ [1, r]` divides `n`, in particular for `n = r!`; and
+  `TauCeti.FiniteField.pow_natCard_pow_factorial_sub_one_eq_one`: if moreover the constant
+  coefficient is nonzero, the root is a `(q ^ r! - 1)`-th root of unity. So the roots of such a
+  polynomial in an algebraic closure of `K` lie in the field with `q ^ r!` elements, and those of
+  a polynomial with nonzero constant term in its multiplicative group.
 * `TauCeti.FiniteField.pow_natCard_pow_natCard`: its case `n = 2`, that in a reduced `K`-algebra
   of dimension at most two, such as a quadratic extension, the `q`-power map is an involution.
   `TauCeti.FiniteField.pow_natCard_ne` and
@@ -96,6 +105,15 @@ reproduced. Nine declarations become one.
 `src/Lib/LocalGL/Green/LabelCharacters.lean` in `grh-lean` (`https://github.com/lsernau/grh-lean`,
 Apache 2.0, Copyright 2026 Anthropic PBC), `New.splits_of_forall_root_pow_card_eq`, generalized from
 an algebraically closed field to an arbitrary commutative domain `L` over which `c` splits.
+
+`pow_natCard_pow_eq_self_of_forall_dvd`, `pow_natCard_pow_factorial_eq_self` and
+`pow_natCard_pow_factorial_sub_one_eq_one` are adapted from TauCeti PR #52339 by @weiwensangsang
+(https://github.com/TauCetiProject/TauCeti/pull/52339), which adapted and generalized
+`New.IsLabel.root_pow_eq_one` in `grh/src/Lib/GaloisRep/LocalGlobal/LabelCompatibility.lean` of
+`grh-lean` (https://github.com/lsernau/grh-lean, commit
+`72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0, Copyright 2026 Anthropic, PBC): there `p`
+is a monic squarefree label and `a` lies in a field; here `p` is any nonzero polynomial of degree
+at most `r` and `a` lies in any reduced algebra.
 -/
 
 public section
@@ -263,6 +281,35 @@ theorem pow_natCard_pow_eq_self_iff_natDegree_dvd (a : L) (n : ℕ) :
     exact minpoly.isRadical K a m _ hm
   have := (minpoly.dvd_iff (A := K) (x := a)).mp hdvd
   rwa [map_sub, map_pow, aeval_X, sub_eq_zero] at this
+
+/-- **A root `a` in a reduced algebra over a field with `q` elements of a nonzero polynomial of
+degree at most `r` is fixed by the `q ^ n`-power map whenever every `d ∈ [1, r]` divides `n`.**
+-/
+theorem pow_natCard_pow_eq_self_of_forall_dvd {p : K[X]} (hp : p ≠ 0) {a : L}
+    (ha : aeval a p = 0) {r n : ℕ} (hr : p.natDegree ≤ r) (hn : ∀ d ∈ Set.Icc 1 r, d ∣ n) :
+    a ^ Nat.card K ^ n = a :=
+  (pow_natCard_pow_eq_self_iff_natDegree_dvd a n).mpr fun _ hf hdvd ↦
+    hn _ ⟨hf.natDegree_pos, (natDegree_le_of_dvd (hdvd.trans (minpoly.dvd K a ha)) hp).trans hr⟩
+
+/-- **A root `a` in a reduced algebra over a field with `q` elements of a nonzero polynomial of
+degree at most `r` satisfies `a ^ q ^ r! = a`.** -/
+theorem pow_natCard_pow_factorial_eq_self {p : K[X]} (hp : p ≠ 0) {a : L} (ha : aeval a p = 0)
+    {r : ℕ} (hr : p.natDegree ≤ r) : a ^ Nat.card K ^ r.factorial = a :=
+  pow_natCard_pow_eq_self_of_forall_dvd hp ha hr fun _ ⟨h1, h2⟩ ↦ Nat.dvd_factorial h1 h2
+
+/-- **A root `a` in a reduced algebra over a field with `q` elements of a polynomial `p` of degree
+at most `r` with `p(0) ≠ 0` satisfies `a ^ (q ^ r! - 1) = 1`**: such a root is a unit of `L`,
+and a `(q ^ r! - 1)`-th root of unity. -/
+theorem pow_natCard_pow_factorial_sub_one_eq_one {p : K[X]} (hp0 : p.coeff 0 ≠ 0) {a : L}
+    (ha : aeval a p = 0) {r : ℕ} (hr : p.natDegree ≤ r) :
+    a ^ (Nat.card K ^ r.factorial - 1) = 1 := by
+  have hu : IsUnit a := by
+    simpa only [aeval_X] using isUnit_aeval_of_isCoprime ha
+      (irreducible_X.coprime_iff_not_dvd.mpr (mt X_dvd_iff.mp hp0)).symm
+  have hp : p ≠ 0 := fun h ↦ hp0 (by simp [h])
+  refine hu.mul_right_cancel ?_
+  rw [one_mul, ← pow_succ, Nat.sub_add_cancel (Nat.one_le_pow _ _ Nat.card_pos)]
+  exact pow_natCard_pow_factorial_eq_self hp ha hr
 
 end Ring
 

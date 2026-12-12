@@ -112,6 +112,20 @@ lemma pullbackObjUnitIso_hom_app_pullbackSections_ε (r : Γ(X, U)) :
   rw [pullback_η, pushforward_ε] at h
   simp only [Scheme.Modules.sectionsFunctor_ε] at h ⊢
   exact h
+/-- The identification `g^* 𝒪_X ≅ 𝒪_Y` sends the pullback of a function `r` on `U`, viewed as a
+section of `𝒪_X`, to the function `g^♯ r` on `g⁻¹ U`. -/
+-- Not `@[simp]`: simp first rewrites `(pullbackObjUnitIso g).hom` on the left-hand side by the simp
+-- lemma `pullbackObjUnitIso_hom`, so this lemma could never fire.
+lemma pullbackObjUnitIso_hom_app_pullbackSections (r : Γ(X, U)) :
+    (pullbackObjUnitIso g).hom.app (g ⁻¹ᵁ U) (pullbackSections g (𝟙_ X.Modules) U r) =
+      g.app U r := by
+  have h := g.pullbackObjUnitIso_hom_app_pullbackSections_ε U r
+  rw [Scheme.Modules.sectionsFunctor_ε, Scheme.Modules.sectionsFunctor_ε] at h
+  -- `h` applies the identity of `ModuleCat.of Γ(X, U) Γ(X, U)` to `r`, and that of
+  -- `ModuleCat.of Γ(Y, g ⁻¹ᵁ U) Γ(Y, g ⁻¹ᵁ U)` to `g.app U r`; the carriers of these modules are
+  -- the rings only up to unfolding `ModuleCat.of`, so `ModuleCat.id_apply` does not rewrite them,
+  -- and the identities are removed by definitional unfolding in `exact`.
+  exact h
 /-- The identity comparison `(𝟙 X)^* M ≅ M` carries the pullback of a section along the identity
 back to the section itself. -/
 lemma pullbackSections_id (s : Γ(M, U)) :

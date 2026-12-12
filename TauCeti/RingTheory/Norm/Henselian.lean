@@ -10,7 +10,7 @@ public import Mathlib.RingTheory.Henselian
 public import Mathlib.RingTheory.Norm.Defs
 public import Mathlib.RingTheory.Trace.Defs
 import Mathlib.RingTheory.MatrixPolynomialAlgebra
-import TauCeti.RingTheory.Norm.CharpolyRev
+import TauCeti.RingTheory.Norm.Charpoly.Rev
 
 /-!
 # Hensel's lemma for the norm

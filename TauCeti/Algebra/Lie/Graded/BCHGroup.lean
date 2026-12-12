@@ -31,6 +31,10 @@ noncomputable def truncationMap {k l : ℕ} (h : k ≤ l) :
     BCHGroup (d.truncatedLie ℒ l) →* BCHGroup (d.truncatedLie ℒ k) :=
   map ((d.truncationMap ℒ h).restrictScalars ℚ)
 
+/-- The BCH transition is induced by the rational restriction of the Lie algebra truncation map. -/
+theorem truncationMap_eq_map {k l : ℕ} (h : k ≤ l) :
+    truncationMap d ℒ h = map ((d.truncationMap ℒ h).restrictScalars ℚ) := (rfl)
+
 /-- The BCH transition sends an exponential to the exponential of its Lie truncation. -/
 @[simp]
 theorem truncationMap_exp {k l : ℕ} (h : k ≤ l) (x : d.truncatedLie ℒ l) :
@@ -71,11 +75,8 @@ theorem log_mem_center_of_mem_truncationMap_ker_succ (k : ℕ)
 theorem log_mul_of_right_mem_truncationMap_ker_succ (k : ℕ)
     (a : BCHGroup (d.truncatedLie ℒ (k + 1))) {b : BCHGroup (d.truncatedLie ℒ (k + 1))}
     (hb : b ∈ (truncationMap d ℒ (Nat.le_succ k)).ker) :
-    log (a * b) = log a + log b := by
-  have hc := log_mem_center_of_mem_truncationMap_ker_succ d ℒ k hb
-  have hz := (LieModule.mem_maxTrivSubmodule R _ _ _).mp hc (log a)
-  apply exp.injective
-  simp only [exp_log, exp_add_of_lie_eq_zero hz]
+    log (a * b) = log a + log b :=
+  log_mul_of_right_log_mem_center (log_mem_center_of_mem_truncationMap_ker_succ d ℒ k hb)
 
 /-- BCH transitions are surjective. -/
 theorem truncationMap_surjective {k l : ℕ} (h : k ≤ l) :
@@ -97,6 +98,14 @@ theorem truncationMap_comp {k l m : ℕ} (hkl : k ≤ l) (hlm : l ≤ m) :
       truncationMap d ℒ (hkl.trans hlm) := by
   rw [truncationMap, truncationMap, truncationMap, ← map_comp, ← LieHom.restrictScalars_comp,
     PositiveDegrees.truncationMap_comp]
+
+variable {L' : Type*} [LieRing L'] [LieAlgebra ℚ L']
+
+/-- Over `ℚ`, the Lie truncation itself induces the BCH transition. -/
+theorem truncationMap_eq_map_rat (ℒ' : N → Submodule ℚ L')
+    [GradedLieAlgebra ℒ'] [IsPositiveGrading d ℒ'] {k l : ℕ} (h : k ≤ l) :
+    truncationMap d ℒ' h = map (d.truncationMap ℒ' h) := by
+  rw [truncationMap_eq_map, LieHom.restrictScalars_self]
 
 end TauCeti.BCHGroup
 
