@@ -35,7 +35,8 @@ the quadratic relation gives a two-sided inverse to `T_s` on `V^{I₁}`, proving
 Combined with length additivity `T_s (T_{(π · s)⁻¹} v) = T_{π⁻¹} v` whenever `π b < π a` (from
 `Representation.map_apply_permutationGL_swap_smoothAverage_of_forall_transvectionUnit`), every
 permutation operator `T_{π⁻¹}` is bijective on `V^{I₁}`. On `GL_N(K)` with a uniformizer
-`ϖ ∈ Kˣ`, factoring `diagGL s_a = permutationGL (Equiv.addRight a) * n_a` where `n_a` normalises
+`ϖ ∈ Kˣ`, factoring `GeneralLinearGroup.diagonal s_a = permutationGL (Equiv.addRight a) * n_a` where
+`n_a` normalises
 `I₁` shows that `U_{s_a}` is bijective on `V^{I₁}`, and taking the product over `a : Fin N`
 produces a strictly dominant `t : Fin N → Kˣ` whose `U_t` operator is bijective on `V^{I₁}`.
 
@@ -79,7 +80,8 @@ section SwapBijective
 variable {R K Γ₀ m V : Type*} [CommRing R] [Field K] [LinearOrderedCommGroupWithZero Γ₀]
   [Valued K Γ₀] [Fintype m] [LinearOrder m] [AddCommGroup V] [Module R V]
 
-/-- Intertwining of `T_s` with `ρ (diagGL (Pi.mulSingle a (-u⁻¹) * Pi.mulSingle b u))`:
+/-- Intertwining of `T_s` with
+`ρ (GeneralLinearGroup.diagonal (Pi.mulSingle a (-u⁻¹) * Pi.mulSingle b u))`:
 `T_s (ρ (diag(-u⁻¹, u)) v) = ρ (diag(u, -u⁻¹)) (T_s v)` for `Valued.v u = 1`. -/
 theorem smoothAverage_permutationGL_swap_apply_diagGL_mulSingle_neg_inv_mul_mulSingle
     (ρ : Representation R (GL m K) V) [IsSmooth ρ]
@@ -93,8 +95,8 @@ theorem smoothAverage_permutationGL_swap_apply_diagGL_mulSingle_neg_inv_mul_mulS
       ((TauCeti.iwahoriOne m (Valued.v (R := K)).valuationSubring).map
         (GeneralLinearGroup.map (algebraMap _ K))).subtype) hI
         (ρ (TauCeti.permutationGL (Equiv.swap a b))
-          (ρ (TauCeti.diagGL (Pi.mulSingle a (-u⁻¹) * Pi.mulSingle b u)) v)) =
-      ρ (TauCeti.diagGL (Pi.mulSingle a u * Pi.mulSingle b (-u⁻¹)))
+          (ρ (GeneralLinearGroup.diagonal (Pi.mulSingle a (-u⁻¹) * Pi.mulSingle b u)) v)) =
+      ρ (GeneralLinearGroup.diagonal (Pi.mulSingle a u * Pi.mulSingle b (-u⁻¹)))
         (Representation.smoothAverage (σ := ρ.comp
           ((TauCeti.iwahoriOne m (Valued.v (R := K)).valuationSubring).map
             (GeneralLinearGroup.map (algebraMap _ K))).subtype) hI
@@ -102,15 +104,15 @@ theorem smoothAverage_permutationGL_swap_apply_diagGL_mulSingle_neg_inv_mul_mulS
   let 𝒪 := (Valued.v (R := K)).valuationSubring
   have hu' : 𝒪.valuation (u : K) = 1 :=
     (Valuation.isEquiv_valuation_valuationSubring (Valued.v (R := K))).eq_one_iff_eq_one.mp hu
-  have hnorm : TauCeti.diagGL (Pi.mulSingle a u * Pi.mulSingle b (-u⁻¹)) ∈
+  have hnorm : GeneralLinearGroup.diagonal (Pi.mulSingle a u * Pi.mulSingle b (-u⁻¹)) ∈
       Subgroup.normalizer (((TauCeti.iwahoriOne m 𝒪).map
         (GeneralLinearGroup.map (algebraMap 𝒪 K)) : Subgroup (GL m K)) : Set (GL m K)) :=
     mul_comm (Pi.mulSingle (M := fun _ : m ↦ Kˣ) a u) _ ▸
       TauCeti.diagGL_mulSingle_neg_inv_mul_mulSingle_mem_normalizer_map_iwahoriOne (a := b) (b := a)
         hu'
   have hconj : TauCeti.permutationGL (Equiv.swap a b) *
-      TauCeti.diagGL (Pi.mulSingle a (-u⁻¹) * Pi.mulSingle b u) =
-      TauCeti.diagGL (Pi.mulSingle a u * Pi.mulSingle b (-u⁻¹)) *
+      GeneralLinearGroup.diagonal (Pi.mulSingle a (-u⁻¹) * Pi.mulSingle b u) =
+      GeneralLinearGroup.diagonal (Pi.mulSingle a u * Pi.mulSingle b (-u⁻¹)) *
         TauCeti.permutationGL (Equiv.swap a b) := by
     by_cases hab : a = b
     · subst hab
@@ -126,8 +128,8 @@ theorem smoothAverage_permutationGL_swap_apply_diagGL_mulSingle_neg_inv_mul_mulS
       · simp [Equiv.swap_apply_of_ne_of_ne hia hib, Pi.mulSingle_eq_of_ne hia,
           Pi.mulSingle_eq_of_ne hib]
   have hact : ρ (TauCeti.permutationGL (Equiv.swap a b))
-      (ρ (TauCeti.diagGL (Pi.mulSingle a (-u⁻¹) * Pi.mulSingle b u)) v) =
-      ρ (TauCeti.diagGL (Pi.mulSingle a u * Pi.mulSingle b (-u⁻¹)))
+      (ρ (GeneralLinearGroup.diagonal (Pi.mulSingle a (-u⁻¹) * Pi.mulSingle b u)) v) =
+      ρ (GeneralLinearGroup.diagonal (Pi.mulSingle a u * Pi.mulSingle b (-u⁻¹)))
         (ρ (TauCeti.permutationGL (Equiv.swap a b)) v) := by
     rw [← mul_apply_eq_comp, ← map_mul, hconj, map_mul, mul_apply_eq_comp]
   rw [hact, smoothAverage_apply_comm_of_mem_normalizer ρ _ hI hnorm]
@@ -151,8 +153,10 @@ theorem smoothAverage_permutationGL_swap_apply_diagGL_lift (ρ : Representation 
       ((TauCeti.iwahoriOne m (Valued.v (R := K)).valuationSubring).map
         (GeneralLinearGroup.map (algebraMap _ K))).subtype) hI
         (ρ (TauCeti.permutationGL (Equiv.swap a b))
-          (ρ (TauCeti.diagGL (Pi.mulSingle a (-(uLift r)⁻¹) * Pi.mulSingle b (uLift r))) v)) =
-      ρ (TauCeti.diagGL (Pi.mulSingle a (-(uLift (-r⁻¹))⁻¹) * Pi.mulSingle b (uLift (-r⁻¹))))
+          (ρ (GeneralLinearGroup.diagonal (Pi.mulSingle a (-(uLift r)⁻¹) *
+              Pi.mulSingle b (uLift r))) v)) =
+      ρ (GeneralLinearGroup.diagonal (Pi.mulSingle a (-(uLift (-r⁻¹))⁻¹) *
+          Pi.mulSingle b (uLift (-r⁻¹))))
         (Representation.smoothAverage (σ := ρ.comp
           ((TauCeti.iwahoriOne m (Valued.v (R := K)).valuationSubring).map
             (GeneralLinearGroup.map (algebraMap _ K))).subtype) hI
@@ -219,7 +223,7 @@ theorem invariantsUOperator_permutationGL_swap_bijective (ρ : Representation R 
       ⟨uLift r, (Valuation.mem_valuationSubring_iff _ _).mpr (huLift_val r).le⟩ = (r : k) := by
     simpa [uLift] using congrArg Units.val (hlift𝒪 r)
   let d (r : kˣ) : GL m K :=
-    TauCeti.diagGL (Pi.mulSingle a (-(uLift r)⁻¹) * Pi.mulSingle b (uLift r))
+    GeneralLinearGroup.diagonal (Pi.mulSingle a (-(uLift r)⁻¹) * Pi.mulSingle b (uLift r))
   have hd_inv (r : kˣ) (x : invariants σ) : ρ (d r) x.val ∈ invariants σ :=
     apply_mem_invariants_of_mem_normalizer
       (TauCeti.diagGL_mulSingle_neg_inv_mul_mulSingle_mem_normalizer_map_iwahoriOne
@@ -364,7 +368,7 @@ theorem iwahoriUOperatorHom_inv_uniformizer_bijective {N : ℕ}
         (Valued.v (R := K)).valuationSubring.valuation (ϖ : K))
     (a : Fin N) :
     Function.Bijective (ρ.iwahoriUOperatorHom hI
-      ⟨TauCeti.diagGL (fun i : Fin N ↦ if a ≤ i then ϖ⁻¹ else 1),
+      ⟨GeneralLinearGroup.diagonal (fun i : Fin N ↦ if a ≤ i then ϖ⁻¹ else 1),
         (Valued.v (R := K)).valuationSubring.valuation.diagGL_ite_inv_mem_dominantDiagSubmonoid
           hϖ.le a⟩) := by
   classical
@@ -374,7 +378,7 @@ theorem iwahoriUOperatorHom_inv_uniformizer_bijective {N : ℕ}
   let σ : Representation R I₁ V := ρ.comp I₁.subtype
   let s : Fin N → Kˣ := fun i ↦ if a ≤ i then ϖ⁻¹ else 1
   let π : Equiv.Perm (Fin N) := Equiv.addRight a
-  let n : GL (Fin N) K := TauCeti.permutationGL π⁻¹ * TauCeti.diagGL s
+  let n : GL (Fin N) K := TauCeti.permutationGL π⁻¹ * GeneralLinearGroup.diagonal s
   let L : invariants σ → invariants σ := fun x ↦
     ⟨ρ n x.val, apply_permutationGL_addRight_inv_mul_diagGL_mem_invariants ρ hϖ hϖ_max a x.prop⟩
   let L' : invariants σ → invariants σ := fun x ↦
@@ -384,12 +388,14 @@ theorem iwahoriUOperatorHom_inv_uniformizer_bijective {N : ℕ}
     ⟨Function.LeftInverse.injective (g := L') (fun x ↦ Subtype.ext (by simp [L, L'])),
      Function.RightInverse.surjective (g := L') (fun x ↦ Subtype.ext (by simp [L, L']))⟩
   have hcomp : ⇑(ρ.iwahoriUOperatorHom hI
-      ⟨TauCeti.diagGL s,
+      ⟨GeneralLinearGroup.diagonal s,
         𝒪.valuation.diagGL_ite_inv_mem_dominantDiagSubmonoid hϖ.le a⟩) =
       ⇑(ρ.invariantsUOperator I₁ hI (TauCeti.permutationGL (π⁻¹)⁻¹)) ∘ L := by
     funext x; apply Subtype.ext
-    have hmul : TauCeti.permutationGL (π⁻¹)⁻¹ * n = TauCeti.diagGL s := by simp [n, ← mul_assoc]
-    have hact : ρ (TauCeti.permutationGL (π⁻¹)⁻¹) (ρ n x.val) = ρ (TauCeti.diagGL s) x.val := by
+    have hmul : TauCeti.permutationGL (π⁻¹)⁻¹ * n = GeneralLinearGroup.diagonal s := by simp [n,
+        ← mul_assoc]
+    have hact : ρ (TauCeti.permutationGL (π⁻¹)⁻¹) (ρ n x.val) =
+        ρ (GeneralLinearGroup.diagonal s) x.val := by
       rw [← mul_apply_eq_comp, ← map_mul, hmul]
     simp only [Function.comp_apply, L, coe_iwahoriUOperatorHom_apply, coe_invariantsUOperator_apply,
       uOperator_apply, hact, σ, I₁, 𝒪]
@@ -399,7 +405,8 @@ theorem iwahoriUOperatorHom_inv_uniformizer_bijective {N : ℕ}
 /-- **Bijectivity of a strictly dominant `U_t` operator at pro-`p` Iwahori level.**
 Given a uniformizer `ϖ : Kˣ` of `𝒪 = (Valued.v (R := K)).valuationSubring`, there exists a
 strictly dominant diagonal element `t : Fin N → Kˣ` (with `i ↦ 𝒪.valuation (t i)` strictly
-increasing) such that `ρ.iwahoriUOperatorHom hI ⟨diagGL t, _⟩` is bijective on `V^{I₁}`. -/
+increasing) such that `ρ.iwahoriUOperatorHom hI ⟨GeneralLinearGroup.diagonal t, _⟩` is bijective on
+`V^{I₁}`. -/
 theorem exists_strictMono_iwahoriUOperatorHom_bijective {N : ℕ}
     (ρ : Representation R (GL (Fin N) K) V) [IsSmooth ρ]
     [CompactSpace ((TauCeti.iwahoriOne (Fin N) (Valued.v (R := K)).valuationSubring).map
@@ -414,7 +421,7 @@ theorem exists_strictMono_iwahoriUOperatorHom_bijective {N : ℕ}
     ∃ (t : Fin N → Kˣ) (ht : StrictMono fun i ↦
         (Valued.v (R := K)).valuationSubring.valuation (t i : K)),
       Function.Bijective (ρ.iwahoriUOperatorHom hI
-        ⟨TauCeti.diagGL t,
+        ⟨GeneralLinearGroup.diagonal t,
           (Valuation.diagGL_mem_dominantDiagSubmonoid_iff _).mpr ht.monotone⟩) := by
   classical
   let 𝒪 := (Valued.v (R := K)).valuationSubring
@@ -422,7 +429,8 @@ theorem exists_strictMono_iwahoriUOperatorHom_bijective {N : ℕ}
     simpa [Units.val_inv_eq_inv_val] using (one_lt_inv₀ (pos_iff_ne_zero.mpr (by simp))).mpr hϖ
   let s (a : Fin N) : Fin N → Kˣ := fun i ↦ if a ≤ i then ϖ⁻¹ else 1
   let ds (a : Fin N) : 𝒪.valuation.dominantDiagSubmonoid (Fin N) :=
-    ⟨TauCeti.diagGL (s a), 𝒪.valuation.diagGL_ite_inv_mem_dominantDiagSubmonoid hϖ.le a⟩
+    ⟨GeneralLinearGroup.diagonal (s a), 𝒪.valuation.diagGL_ite_inv_mem_dominantDiagSubmonoid
+        hϖ.le a⟩
   let t : Fin N → Kˣ := ((List.finRange N).map s).prod
   have ht_eq : t = ∏ a : Fin N, s a := (Fin.prod_univ_def s).symm
   have ht_strict : StrictMono fun i ↦ 𝒪.valuation (t i : K) := fun i j hij ↦ by
@@ -434,7 +442,7 @@ theorem exists_strictMono_iwahoriUOperatorHom_bijective {N : ℕ}
       simp [hp]
     dsimp only; rw [hval i, hval j]; exact pow_lt_pow_right₀ hinv_gt (Nat.add_lt_add_right hij 1)
   refine ⟨t, ht_strict, ?_⟩
-  have hprod : (⟨TauCeti.diagGL t,
+  have hprod : (⟨GeneralLinearGroup.diagonal t,
       (Valuation.diagGL_mem_dominantDiagSubmonoid_iff _).mpr ht_strict.monotone⟩ :
       𝒪.valuation.dominantDiagSubmonoid (Fin N)) = ((List.finRange N).map ds).prod := by
     ext : 1; simp [ds, t, SubmonoidClass.coe_list_prod, map_list_prod, Function.comp_def]

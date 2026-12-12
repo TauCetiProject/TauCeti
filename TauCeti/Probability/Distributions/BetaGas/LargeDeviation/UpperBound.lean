@@ -301,11 +301,9 @@ theorem limsup_betaGasWeight_le_of_isClosed (hV : LowerSemicontinuous V)
   obtain ⟨b, hb⟩ := bddBelow_range_logarithmicConfinement hV hconf
   have ha := coe_two_mul_le_logarithmicEnergyKernel fun x ↦ hb (mem_range_self x)
   have hβ := pos_of_integrable_of_le_logarithmicEnergyKernel ha hint
-  have hε : Tendsto (fun n : ℕ ↦ ((n + 1 : ℝ≥0) ^ 2)⁻¹) atTop (𝓝 0) :=
-    tendsto_inv_atTop_zero.comp ((tendsto_pow_atTop two_ne_zero).comp
-      (tendsto_atTop_mono (fun _ ↦ le_self_add) tendsto_natCast_atTop_atTop))
   refine ((isExponentiallyTight_empiricalMeasureOfFintype_betaGasWeight hV hconf
-    hint).limsup_coe_mul_log_le_biSup_of_isClosed hε hF
+    hint).limsup_coe_mul_log_le_biSup_of_isClosed
+      (tendsto_inv_natCast_add_one_pow_atTop_nhds_zero two_ne_zero) hF
       fun μ _ ↦ iInf_nhds_limsup_betaGasWeight_le hV ha hint μ).trans
     (iSup₂_le fun μ hμ ↦ ?_)
   rw [mul_comm, mul_comm _ (⨅ μ ∈ F, logarithmicEnergy V μ)]

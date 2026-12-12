@@ -29,10 +29,10 @@ No measurability of the parameter set or its image is required for these transpo
 
 ## Hausdorff–Cantelli criterion
 
-Shrinking countable covers with summable gauge costs give null limsup sets. For metric
-approximation, finite levels of closed balls allow the cost to be estimated from the number
-of balls and twice their common radius. The proof uses
-`MeasureTheory.Measure.mkMetric_le_liminf_tsum` and `ENNReal.tendsto_sum_nat_add`.
+Shrinking covers indexed by countably many levels with finite total gauge cost give null limsup
+sets along the cofinite filter. For a monotone gauge and finite levels of closed balls, the number
+of balls times the gauge at twice their common radius bounds the level cost. The proof uses
+`MeasureTheory.Measure.mkMetric_le_liminf_tsum` and `ENNReal.tendsto_tsum_compl_atTop_zero`.
 See Hussain, Kleinbock, Wadleigh and Wang, Proposition 2.1, arXiv:1704.03089, for the
 classical Euclidean statement.
 
@@ -470,49 +470,55 @@ theorem hausdorffMeasure_le_of_forall_exists_closedBall_cover {X : Type u} [Metr
 
 section HausdorffCantelli
 
-variable {ι : ℕ → Type*} [∀ n, Countable (ι n)]
+variable {β : Type*} [Countable β]
 
-/-- For countable levels, eventually bounding all diameters at level `n` by `r n → 0` and
-summing their gauge costs to a finite total makes the limsup null for `Measure.mkMetric m`.
-No measurability of the covering sets or regularity of the gauge is needed. -/
-theorem mkMetric_limsup_iUnion_eq_zero {m : ℝ≥0∞ → ℝ≥0∞} {r : ℕ → ℝ≥0∞}
-    {t : ∀ n, ι n → Set X} (hr : Tendsto r atTop (𝓝 0))
-    (hd : ∀ᶠ n in atTop, ∀ i, ediam (t n i) ≤ r n)
-    (hs : ∑' n, ∑' i, m (ediam (t n i)) ≠ ∞) :
-    Measure.mkMetric m (limsup (fun n ↦ ⋃ i, t n i) atTop) = 0 := by
-  let R (N : ℕ) := ⨆ n ≥ N, r n
+/-- For countably many levels, eventually bounding the diameters at level `b` by `r b → 0`
+along the cofinite filter and summing their gauge costs to a finite total makes the limsup
+null for `Measure.mkMetric m`. No measurability of the sets or regularity of the gauge is needed. -/
+theorem measureMkMetric_limsup_iUnion_eq_zero {ι : β → Type*} [∀ b, Countable (ι b)]
+    {m : ℝ≥0∞ → ℝ≥0∞} {r : β → ℝ≥0∞} {t : ∀ b, ι b → Set X}
+    (hr : Tendsto r cofinite (𝓝 0)) (hd : ∀ᶠ b in cofinite, ∀ i, ediam (t b i) ≤ r b)
+    (hs : ∑' b, ∑' i, m (ediam (t b i)) ≠ ∞) :
+    Measure.mkMetric m (limsup (fun b ↦ ⋃ i, t b i) cofinite) = 0 := by
+  classical
+  have tail {P : β → Prop} (hP : ∀ᶠ b in cofinite, P b) :
+      ∀ᶠ s : Finset β in atTop, ∀ b ∉ s, P b := by
+    have hfin := eventually_cofinite.mp hP
+    filter_upwards [eventually_ge_atTop hfin.toFinset] with s hsub b hb
+    by_contra h
+    exact hb (hsub (hfin.mem_toFinset.mpr h))
+  let R (s : Finset β) := ⨆ b : {b // b ∉ s}, r b
   have hR : Tendsto R atTop (𝓝 0) := by
-    have ha : Antitone R := fun _ _ h ↦ biSup_mono (fun _ hn ↦ h.trans hn)
-    have he : (⨅ N, R N) = 0 := by
-      simpa only [limsup_eq_iInf_iSup_of_nat, R] using hr.limsup_eq
-    exact he ▸ tendsto_atTop_iInf ha
-  let T (N : ℕ) (j : Σ n, ι (n + N)) := t (j.1 + N) j.2
-  have hT : ∀ᶠ N in atTop, ∀ j, ediam (T N j) ≤ R N := by
-    filter_upwards [Filter.eventually_forall_ge_atTop.2 hd] with N h j
-    have hn := Nat.le_add_left N j.1
-    exact (h _ hn j.2).trans (le_iSup₂_of_le _ hn le_rfl)
-  have hc : ∀ᶠ N in atTop, limsup (fun n ↦ ⋃ i, t n i) atTop ⊆ ⋃ j, T N j := by
-    refine Eventually.of_forall fun N ↦ ?_
-    rw [Filter.limsup_eq_iInf_iSup_of_nat', Set.iUnion_sigma]
-    exact iInf_le _ N
-  refine nonpos_iff_eq_zero.1 ((Measure.mkMetric_le_liminf_tsum _ R hR T hT hc m).trans ?_)
-  simp only [tsum_sigma', T]
-  exact (ENNReal.tendsto_sum_nat_add _ hs).liminf_eq.le
+    refine ENNReal.tendsto_nhds_zero.mpr fun ε hε ↦ ?_
+    filter_upwards [tail (ENNReal.tendsto_nhds_zero.mp hr ε hε)] with s h
+    exact iSup_le fun b ↦ h b b.property
+  let T (s : Finset β) (j : Σ b : {b // b ∉ s}, ι b) := t j.1 j.2
+  have hT : ∀ᶠ s in atTop, ∀ j, ediam (T s j) ≤ R s := by
+    filter_upwards [tail hd] with s h j
+    exact (h j.1 j.1.property j.2).trans (le_iSup (fun b : {b // b ∉ s} ↦ r b) j.1)
+  have hc : ∀ᶠ s in atTop, limsup (fun b ↦ ⋃ i, t b i) cofinite ⊆ ⋃ j, T s j := by
+    refine Eventually.of_forall fun s x hx ↦ ?_
+    obtain ⟨b, hb, hbs⟩ :=
+      ((mem_limsup_iff_frequently_mem.mp hx).and_eventually s.eventually_cofinite_notMem).exists
+    obtain ⟨i, hi⟩ := mem_iUnion.mp hb
+    exact mem_iUnion.mpr ⟨⟨⟨b, hbs⟩, i⟩, hi⟩
+  refine nonpos_iff_eq_zero.mp ((Measure.mkMetric_le_liminf_tsum _ R hR T hT hc m).trans ?_)
+  simpa only [tsum_sigma', T] using
+    (show liminf (fun s : Finset β ↦ ∑' b : {b // b ∉ s}, ∑' i, m (ediam (t b i))) atTop ≤ 0
+      from (ENNReal.tendsto_tsum_compl_atTop_zero hs).liminf_eq.le)
 
 /-- For a monotone gauge and finite levels of closed balls with common radii tending to zero,
 finite total cost at twice the radii makes the limsup of the unions null for `Measure.mkMetric`. -/
-theorem mkMetric_limsup_iUnion_closedEBall_eq_zero {κ : ℕ → Type*} [∀ n, Finite (κ n)]
-    {m : ℝ≥0∞ → ℝ≥0∞} (hm : Monotone m) {r : ℕ → ℝ≥0∞} (hr : Tendsto r atTop (𝓝 0))
+theorem measureMkMetric_limsup_iUnion_closedEBall_eq_zero {κ : β → Type*} [∀ n, Finite (κ n)]
+    {m : ℝ≥0∞ → ℝ≥0∞} (hm : Monotone m) {r : β → ℝ≥0∞} (hr : Tendsto r cofinite (𝓝 0))
     (c : ∀ n, κ n → X) (hs : ∑' n, Nat.card (κ n) * m (2 * r n) ≠ ∞) :
-    Measure.mkMetric m (limsup (fun n ↦ ⋃ i, closedEBall (c n i) (r n)) atTop) = 0 := by
-  have h : Tendsto (fun n ↦ 2 * r n) atTop (𝓝 0) := by
+    Measure.mkMetric m (limsup (fun n ↦ ⋃ i, closedEBall (c n i) (r n)) cofinite) = 0 := by
+  have h : Tendsto (fun n ↦ 2 * r n) cofinite (𝓝 0) := by
     simpa using ENNReal.Tendsto.const_mul (a := 2) hr (Or.inr (by simp))
-  refine mkMetric_limsup_iUnion_eq_zero h
+  refine measureMkMetric_limsup_iUnion_eq_zero h
     (Eventually.of_forall fun _ _ ↦ ediam_closedEBall_le) (ne_top_of_le_ne_top hs ?_)
   refine tsum_le_tsum fun n ↦ ?_
-  let _ := Fintype.ofFinite (κ n)
-  simpa only [ENNReal.tsum_const, ENat.card_eq_coe_fintype_card, ENat.toENNReal_coe,
-    Nat.card_eq_fintype_card] using
+  simpa only [ENNReal.tsum_const, ENat.card_eq_coe_natCard, ENat.toENNReal_coe] using
     (tsum_le_tsum fun i : κ n ↦ hm (ediam_closedEBall_le (x := c n i) (r := r n)))
 
 end HausdorffCantelli

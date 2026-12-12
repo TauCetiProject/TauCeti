@@ -17,6 +17,7 @@ import TauCeti.NumberTheory.NumberField.Global.Adeles.Annihilator
 import TauCeti.NumberTheory.NumberField.Global.Adeles.CompactQuotient
 import TauCeti.NumberTheory.NumberField.Global.Adeles.Discrete
 import TauCeti.Topology.Algebra.GroupAction.Quotient
+import TauCeti.Topology.Instances.Matrix.DenseRange
 
 /-!
 # The rational vectors of a hermitian space with an adelic frame
@@ -49,8 +50,9 @@ is its own annihilator in `𝔸^ι` and that `ψ` is primitive.
   the characters `u ↦ β_s(x⁻¹γ, u)²`.
 * `TauCeti.FramedHermitianSpace.isSelfDualLattice_rationalVectors`: `Λ_V` is a self-dual lattice of
   the adelic Heisenberg datum.
-* `TauCeti.FramedHermitianSpace.denseRange_snd_rationalVectors`: the finite parts of the rational
-  vectors are dense in `𝔸_fⁿ`.
+* `TauCeti.FramedHermitianSpace.denseRange_snd_rationalVectors`,
+  `TauCeti.FramedHermitianSpace.denseRange_fst_rationalVectors`: the finite parts of the rational
+  vectors are dense in `𝔸_fⁿ`, and their infinite parts are dense in `E_∞ⁿ`.
 * `TauCeti.FramedHermitianSpace.isClosed_range_rationalVectors`,
   `TauCeti.FramedHermitianSpace.compactSpace_quotient_range_rationalVectors`: `Λ_V` is closed and
   `𝔸^ι / Λ_V` is compact.
@@ -253,14 +255,14 @@ instance compactSpace_quotient_range_rationalVectors :
 /-- The finite parts `x_f⁻¹ γ` of the rational vectors of `V` are dense in `𝔸_fⁿ`. -/
 theorem denseRange_snd_rationalVectors :
     DenseRange fun γ : ι → E ↦ (V.rationalVectors γ).2 := by
-  have hsurj : Function.Surjective fun v : ι → 𝔸ᶠ[E] ↦ (↑V.frame.2⁻¹ : Matrix ι ι _) *ᵥ v :=
-    fun v ↦ ⟨(↑V.frame.2 : Matrix ι ι _) *ᵥ v, by simp [mulVec_mulVec]⟩
-  have h := hsurj.denseRange.comp
-    (DenseRange.piMap fun _ ↦ FiniteAdeleRing.denseRange_algebraMap (𝓞 E) E) (by fun_prop)
-  convert h using 1
-  funext γ
-  simp only [Function.comp_apply, rationalVectors_apply]
-  exact congrArg _ (funext fun i ↦ by rw [Function.comp_apply, Pi.map_apply])
+  simpa only [rationalVectors_apply] using
+    (FiniteAdeleRing.denseRange_algebraMap (𝓞 E) E).mulVec_comp V.frame.2⁻¹
+
+/-- The infinite parts `x_∞⁻¹ γ` of the rational vectors of `V` are dense in `E_∞ⁿ`. -/
+theorem denseRange_fst_rationalVectors :
+    DenseRange fun γ : ι → E ↦ (V.rationalVectors γ).1 := by
+  simpa only [rationalVectors_apply] using
+    (InfiniteAdeleRing.denseRange_algebraMap E).mulVec_comp V.frame.1⁻¹
 
 end FramedHermitianSpace
 

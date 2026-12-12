@@ -190,6 +190,38 @@ theorem Proves.of_axioms (h : Proves Ax φ) (hAx : ∀ ξ ∈ Ax, Proves Ax' ξ)
 theorem Proves.mono (h : Proves Ax φ) (hAx : Ax ⊆ Ax') : Proves Ax' φ :=
   h.of_axioms fun _ hξ => .ax (hAx hξ)
 
+/-- Composition of provable implications. -/
+theorem Proves.imp_trans (h : Proves Ax (imp φ ψ)) (h' : Proves Ax (imp ψ χ)) :
+    Proves Ax (imp φ χ) := by
+  refine .mp (.mp (.taut ?_) h) h'
+  intro v
+  simp only [boolEval_imp]
+  exact fun f g => g ∘ f
+
+/-- Contraposition reverses a provable implication. -/
+theorem Proves.contrapose (h : Proves Ax (imp φ ψ)) : Proves Ax (imp ψ.neg φ.neg) := by
+  refine .mp (.taut ?_) h
+  intro v
+  simp only [boolEval_imp, boolEval_neg]
+  exact mt
+
+/-- Double negation introduction in any normal system. -/
+theorem Proves.imp_neg_neg (φ : Formula α) : Proves Ax (imp φ φ.neg.neg) :=
+  .taut fun v => by simp
+
+/-- Double negation elimination in any normal system. -/
+theorem Proves.neg_neg_imp (φ : Formula α) : Proves Ax (imp φ.neg.neg φ) :=
+  .taut fun v => by simp
+
+/-- Necessity preserves provable implications. -/
+theorem Proves.box_imp_box (h : Proves Ax (imp φ ψ)) : Proves Ax (imp (box φ) (box ψ)) :=
+  .mp (.distrib φ ψ) h.nec
+
+/-- Possibility preserves provable implications. -/
+theorem Proves.dia_imp_dia (h : Proves Ax (imp φ ψ)) : Proves Ax (imp φ.dia ψ.dia) := by
+  rw [dia_def, dia_def]
+  exact h.contrapose.box_imp_box.contrapose
+
 /-- A provable implication chain with provable antecedents yields its conclusion. -/
 theorem Proves.of_foldr_imp {l : List (Formula α)} (h : Proves Ax (l.foldr imp φ))
     (hl : ∀ ξ ∈ l, Proves Ax ξ) : Proves Ax φ := by
