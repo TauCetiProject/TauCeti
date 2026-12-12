@@ -5,11 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Morse.DG.Continuation
+public import TauCeti.Geometry.Manifold.Morse.DG.DirectMap
 public import TauCeti.Geometry.Manifold.Morse.Stable.Continuation.Parametrized
 
 /-!
-# The parametrized cocycle along a homotopy over the coefficient space
+# The parametrized cocycle along a homotopy over the coefficient space, and its chain homotopy
 
 Let `f₀` and `f₁` be Morse functions on compact boundaryless manifolds `M` and `M'`, with
 Morse–Smale adapted pseudo-gradients `X₀` and `X₁`, let `Φ : [0, 1] × M → M'` be a homotopy, and
@@ -47,10 +47,22 @@ systems `T₀` along `Φ 0` and `T₁` along `Φ 1` form a parametrized cocycle
 (`TauCeti.IsAdaptedPseudoGradient.morseContinuationCocycle`), both with the trajectories of `X₀`
 evaluated through `ψ`. Its homotopy (`TauCeti.ParametrizedCocycle.homotopy`) is a chain homotopy
 between the continuation maps of these two cocycles, for every DG local system on `(Y, y₀)`. These
-maps start from the DG Morse complex of `M` evaluated through `ψ`; the maps
+maps start from the DG Morse complex of `M` evaluated through `ψ`, while the maps
 `TauCeti.IsAdaptedPseudoGradient.dgMorseComplexContinuationHom` along `Φ 0` and `Φ 1` start from the
-complexes evaluated through `θ ∘ Φ 0` and `θ ∘ Φ 1`, which are equal to `ψ` but not definitionally,
-and this file does not transport them.
+complexes evaluated through `θ ∘ Φ 0` and `θ ∘ Φ 1`, which are equal to `ψ` but not definitionally.
+Read on the complex for `ψ` through these equalities, the continuation maps of DG Morse complexes
+along `Φ 0` and along `Φ 1` are chain homotopic
+(`TauCeti.IsAdaptedPseudoGradient.dgMorseComplexParametrizedHomotopy`), and so agree on DG Morse
+homology.
+
+For the constant homotopy `(λ, x) ↦ φ x`, which lies over `Y` with `ψ = θ ∘ φ`, this says that the
+continuation map along `φ` does not depend on the continuation chain system: two continuation chain
+systems `T` and `T'` along `φ`, joined by a parametrized chain system, have chain homotopic
+continuation maps (`TauCeti.IsAdaptedPseudoGradient.dgMorseComplexContinuationHomHomotopy`). The
+direct map `φ_*` (`TauCeti.IsAdaptedPseudoGradient.dgMorseComplexDirectHom`), the comparison of
+collapse maps followed by the continuation map along `φ`, therefore does not depend on it either
+(`TauCeti.IsAdaptedPseudoGradient.dgMorseComplexDirectHomHomotopy`): on DG Morse homology, `T` and
+`T'` give the same map (`TauCeti.IsAdaptedPseudoGradient.homologyMap_dgMorseComplexDirectHom_eq`).
 
 The parametrized chain system is an input here, as the continuation chain systems are for the
 continuation maps: this file does not construct fundamental chains of the parametrized spaces.
@@ -63,6 +75,11 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
   into the Moore loops at `y₀`.
 * `morseParametrizedCocycle`: the parametrized cocycle of push-forwards of a parametrized chain
   system, between the continuation cocycles at the two ends.
+* `dgMorseComplexParametrizedHomotopy`: the chain homotopy between the continuation maps of DG Morse
+  complexes along `Φ 1` and along `Φ 0`, read on the complex for `ψ`.
+* `dgMorseComplexContinuationHomHomotopy`, `dgMorseComplexDirectHomHomotopy`: the chain homotopies
+  between the continuation maps, and between the direct maps, along `φ` of two continuation chain
+  systems joined by a parametrized chain system on the constant homotopy at `φ`.
 
 ## Main results
 
@@ -73,6 +90,11 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 * `morseParametrizedEvaluation_morseParametrizedSpaceSourceComp` and
   `morseParametrizedEvaluation_morseParametrizedSpaceTargetComp`: the evaluation into Moore loops
   is multiplicative along the composition maps.
+* `homologyMap_eqToHom_comp_dgMorseComplexContinuationHom_curry_eq`: the continuation maps along
+  `Φ 1` and along `Φ 0` agree on DG Morse homology.
+* `homologyMap_dgMorseComplexContinuationHom_eq`, `homologyMap_dgMorseComplexDirectHom_eq`: on DG
+  Morse homology, the continuation map and the direct map along `φ` agree for any two continuation
+  chain systems joined by a parametrized chain system on the constant homotopy at `φ`.
 
 ## References
 
@@ -93,6 +115,8 @@ namespace TauCeti
 
 namespace IsAdaptedPseudoGradient
 
+section Evaluation
+
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {M : Type*} [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℝ, E) ∞ M]
   [CompactSpace M] [T2Space M]
@@ -101,8 +125,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   [CompactSpace M'] [T2Space M']
   {f₀ : M → ℝ} {f₁ : M' → ℝ} {X₀ : (x : M) → TangentSpace 𝓘(ℝ, E) x}
   {X₁ : (x : M') → TangentSpace 𝓘(ℝ, E') x} {ι : Type*} [Countable ι]
-
-section Evaluation
 
 variable (hX₀ : IsAdaptedPseudoGradient f₀ X₀) (Φ : C(I × M, M'))
   (hX₁ : IsAdaptedPseudoGradient f₁ X₁)
@@ -276,7 +298,8 @@ between the continuation maps of these two cocycles, for every DG local system o
 continuation maps start from the DG Morse complex of `M` evaluated through `ψ`; the maps
 `TauCeti.IsAdaptedPseudoGradient.dgMorseComplexContinuationHom` along `Φ 0` and `Φ 1` instead
 start from the complexes evaluated through `θ ∘ Φ 0` and `θ ∘ Φ 1`, which are equal to `ψ` but
-not definitionally, and this file does not transport them. -/
+not definitionally. `TauCeti.IsAdaptedPseudoGradient.dgMorseComplexParametrizedHomotopy` reads
+these maps on the complex for `ψ`. -/
 def morseParametrizedCocycle :
     ParametrizedCocycle
       (hX₀.morseContinuationCocycle (Φ.curry 0) hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁
@@ -325,6 +348,328 @@ theorem morseParametrizedCocycle_h
 end Cocycle
 
 end Evaluation
+
+/-! ### The homotopy between the continuation maps at the two ends -/
+
+section Homotopy
+
+universe u
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  {M : Type u} [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℝ, E) ∞ M]
+  [CompactSpace M] [T2Space M]
+  {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [FiniteDimensional ℝ E']
+  {M' : Type u} [TopologicalSpace M'] [ChartedSpace E' M'] [IsManifold 𝓘(ℝ, E') ∞ M']
+  [CompactSpace M'] [T2Space M']
+  {f₀ : M → ℝ} {f₁ : M' → ℝ} {X₀ : (x : M) → TangentSpace 𝓘(ℝ, E) x}
+  {X₁ : (x : M') → TangentSpace 𝓘(ℝ, E') x} {ι : Type*} [Countable ι]
+
+variable (hX₀ : IsAdaptedPseudoGradient f₀ X₀) (Φ : C(I × M, M'))
+  (hX₁ : IsAdaptedPseudoGradient f₁ X₁)
+  (h₀ : hX₀.IsMorseSmale) (h₁ : hX₁.IsMorseSmale) (hf₀ : IsMorse 𝓘(ℝ, E) f₀)
+  (hf₁ : IsMorse 𝓘(ℝ, E') f₁) {c₀ c₁ : ι → ℝ}
+  (hc₀ : ∀ i (x : criticalPoints 𝓘(ℝ, E) f₀), c₀ i ≠ f₀ x)
+  (hc₁ : ∀ i (x : criticalPoints 𝓘(ℝ, E') f₁), c₁ i ≠ f₁ x)
+  (hdense₀ : ∀ x y : criticalPoints 𝓘(ℝ, E) f₀, Ioo (f₀ y) (f₀ x) ⊆ closure (range c₀))
+  (hdense₁ : ∀ x y : criticalPoints 𝓘(ℝ, E') f₁, Ioo (f₁ y) (f₁ x) ⊆ closure (range c₁))
+
+variable {Y : Type*} [TopologicalSpace Y] {θ : C(M', Y)} {ψ : C(M, Y)} {y₀ : Y}
+  (hΦ : ∀ t x, θ (Φ (t, x)) = ψ x) (hψ : ∀ x : criticalPoints 𝓘(ℝ, E) f₀, ψ x = y₀)
+  (hθ₁ : ∀ x : criticalPoints 𝓘(ℝ, E') f₁, θ x = y₀)
+
+variable {R : Type*} [CommRing R] [Fintype (criticalPoints 𝓘(ℝ, E) f₀)]
+  [Fintype (criticalPoints 𝓘(ℝ, E') f₁)]
+  {S₀ : TwistingChainSystem (fun x : criticalPoints 𝓘(ℝ, E) f₀ ↦
+    (manifoldMorseIndex 𝓘(ℝ, E) f₀ x : ℤ)) (hX₀.morseBrokenTrajectorySpaceComp hc₀) R}
+  {S₁ : TwistingChainSystem (fun x : criticalPoints 𝓘(ℝ, E') f₁ ↦
+    (manifoldMorseIndex 𝓘(ℝ, E') f₁ x : ℤ)) (hX₁.morseBrokenTrajectorySpaceComp hc₁) R}
+  {T₀ : ContinuationChainSystem
+    (fun (x y : criticalPoints 𝓘(ℝ, E) f₀) (z : criticalPoints 𝓘(ℝ, E') f₁) ↦
+      hX₀.morseContinuationSpaceSourceComp (Φ.curry 0) hX₁ hf₁ hc₀ x y z)
+    (fun (x : criticalPoints 𝓘(ℝ, E) f₀) (y z : criticalPoints 𝓘(ℝ, E') f₁) ↦
+      hX₀.morseContinuationSpaceTargetComp (Φ.curry 0) hX₁ hf₁ hc₁ x y z) S₀ S₁}
+  {T₁ : ContinuationChainSystem
+    (fun (x y : criticalPoints 𝓘(ℝ, E) f₀) (z : criticalPoints 𝓘(ℝ, E') f₁) ↦
+      hX₀.morseContinuationSpaceSourceComp (Φ.curry 1) hX₁ hf₁ hc₀ x y z)
+    (fun (x : criticalPoints 𝓘(ℝ, E) f₀) (y z : criticalPoints 𝓘(ℝ, E') f₁) ↦
+      hX₀.morseContinuationSpaceTargetComp (Φ.curry 1) hX₁ hf₁ hc₁ x y z) S₀ S₁}
+  (η : ParametrizedChainSystem
+    (fun (x y : criticalPoints 𝓘(ℝ, E) f₀) (z : criticalPoints 𝓘(ℝ, E') f₁) ↦
+      hX₀.morseParametrizedSpaceSourceComp Φ hX₁ hf₁ hc₀ x y z)
+    (fun (x : criticalPoints 𝓘(ℝ, E) f₀) (y z : criticalPoints 𝓘(ℝ, E') f₁) ↦
+      hX₀.morseParametrizedSpaceTargetComp Φ hX₁ hf₁ hc₁ x y z)
+    (fun (x : criticalPoints 𝓘(ℝ, E) f₀) (y : criticalPoints 𝓘(ℝ, E') f₁) ↦
+      hX₀.morseParametrizedSpaceIncl Φ hX₁ hf₁ c₀ c₁ 0 x y)
+    (fun (x : criticalPoints 𝓘(ℝ, E) f₀) (y : criticalPoints 𝓘(ℝ, E') f₁) ↦
+      hX₀.morseParametrizedSpaceIncl Φ hX₁ hf₁ c₀ c₁ 1 x y) T₀ T₁)
+  (𝓕 : DGLocalSystem Y y₀ R)
+
+/-- **The continuation maps of DG Morse complexes at the two ends of a homotopy over `Y` are chain
+homotopic.** Let `Φ` be a homotopy with `θ ∘ Φ λ = ψ` for every `λ`, and `η` a parametrized chain
+system on the parametrized spaces along `Φ`, between continuation chain systems `T₀` along `Φ 0`
+and `T₁` along `Φ 1`. Read on the DG Morse complex of `S₀` for `ψ`, through the equalities of DG
+Morse complexes `ψ = θ ∘ Φ λ`, the continuation maps of DG Morse complexes along `Φ 1` and along
+`Φ 0` (`TauCeti.IsAdaptedPseudoGradient.dgMorseComplexContinuationHom`) are chain homotopic, by
+the homotopy of the parametrized cocycle of `η`
+(`TauCeti.IsAdaptedPseudoGradient.morseParametrizedCocycle`). -/
+def dgMorseComplexParametrizedHomotopy :
+    Homotopy
+      (eqToHom (hX₀.dgMorseComplex_congr hf₀ hdense₀ hψ hc₀ (θ' := θ.comp (Φ.curry 1))
+          (ContinuousMap.ext fun x ↦ by rw [ContinuousMap.comp_apply, Φ.curry_apply, hΦ])
+          (fun x ↦ by rw [ContinuousMap.comp_apply, Φ.curry_apply, hΦ, hψ]) 𝓕) ≫
+        hX₀.dgMorseComplexContinuationHom (Φ.curry 1) hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁
+          (fun x ↦ by rw [Φ.curry_apply, hΦ, hψ]) hθ₁ T₁ 𝓕)
+      (eqToHom (hX₀.dgMorseComplex_congr hf₀ hdense₀ hψ hc₀ (θ' := θ.comp (Φ.curry 0))
+          (ContinuousMap.ext fun x ↦ by rw [ContinuousMap.comp_apply, Φ.curry_apply, hΦ])
+          (fun x ↦ by rw [ContinuousMap.comp_apply, Φ.curry_apply, hΦ, hψ]) 𝓕) ≫
+        hX₀.dgMorseComplexContinuationHom (Φ.curry 0) hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁
+          (fun x ↦ by rw [Φ.curry_apply, hΦ, hψ]) hθ₁ T₀ 𝓕) :=
+  (Homotopy.ofEq (hX₀.eqToHom_comp_dgMorseComplexContinuationHom (Φ.curry 1) hX₁ h₀ h₁ hf₀ hf₁
+    hc₀ hc₁ hdense₀ hdense₁ _ hθ₁ (fun x ↦ by rw [Φ.curry_apply, hΦ]) T₁ 𝓕)).trans <|
+    ((hX₀.morseParametrizedCocycle Φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hΦ hψ hθ₁
+      η).homotopy 𝓕.isDGRightModule).trans
+    (Homotopy.ofEq (hX₀.eqToHom_comp_dgMorseComplexContinuationHom (Φ.curry 0) hX₁ h₀ h₁ hf₀ hf₁
+      hc₀ hc₁ hdense₀ hdense₁ _ hθ₁ (fun x ↦ by rw [Φ.curry_apply, hΦ]) T₀ 𝓕).symm)
+
+/-- The components of the chain homotopy between the continuation maps along `Φ 1` and `Φ 0` are
+those of the homotopy of the parametrized cocycle of `η`. -/
+@[simp]
+theorem dgMorseComplexParametrizedHomotopy_hom (i j : ℤ) :
+    (hX₀.dgMorseComplexParametrizedHomotopy Φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hΦ hψ hθ₁
+        η 𝓕).hom i j =
+      ((hX₀.morseParametrizedCocycle Φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hΦ hψ hθ₁
+        η).homotopy 𝓕.isDGRightModule).hom i j :=
+  -- By `Homotopy.trans_hom` and `Homotopy.ofEq_hom` the components are `0 + (h + 0)`. These hold
+  -- by definition, and `rw` cannot use them here: the DG Morse complexes in the types unfold to
+  -- twisted complexes only at default transparency.
+  (zero_add _).trans (add_zero _)
+
+include η in
+/-- **The continuation maps of DG Morse complexes at the two ends of a homotopy over `Y` agree on
+DG Morse homology**, read on the DG Morse complex of `S₀` for `ψ` through the equalities of DG
+Morse complexes `ψ = θ ∘ Φ λ`, as they are chain homotopic
+(`TauCeti.IsAdaptedPseudoGradient.dgMorseComplexParametrizedHomotopy`). -/
+theorem homologyMap_eqToHom_comp_dgMorseComplexContinuationHom_curry_eq (n : ℤ) :
+    HomologicalComplex.homologyMap
+      (eqToHom (hX₀.dgMorseComplex_congr hf₀ hdense₀ hψ hc₀ (θ' := θ.comp (Φ.curry 1))
+          (ContinuousMap.ext fun x ↦ by rw [ContinuousMap.comp_apply, Φ.curry_apply, hΦ])
+          (fun x ↦ by rw [ContinuousMap.comp_apply, Φ.curry_apply, hΦ, hψ]) 𝓕) ≫
+        hX₀.dgMorseComplexContinuationHom (Φ.curry 1) hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁
+          (fun x ↦ by rw [Φ.curry_apply, hΦ, hψ]) hθ₁ T₁ 𝓕) n =
+    HomologicalComplex.homologyMap
+      (eqToHom (hX₀.dgMorseComplex_congr hf₀ hdense₀ hψ hc₀ (θ' := θ.comp (Φ.curry 0))
+          (ContinuousMap.ext fun x ↦ by rw [ContinuousMap.comp_apply, Φ.curry_apply, hΦ])
+          (fun x ↦ by rw [ContinuousMap.comp_apply, Φ.curry_apply, hΦ, hψ]) 𝓕) ≫
+        hX₀.dgMorseComplexContinuationHom (Φ.curry 0) hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁
+          (fun x ↦ by rw [Φ.curry_apply, hΦ, hψ]) hθ₁ T₀ 𝓕) n :=
+  (hX₀.dgMorseComplexParametrizedHomotopy Φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hΦ hψ hθ₁
+    η 𝓕).homologyMap_eq n
+
+end Homotopy
+
+/-! ### Independence of the continuation chain system -/
+
+section Independence
+
+universe u
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  {M : Type u} [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℝ, E) ∞ M]
+  [CompactSpace M] [T2Space M]
+  {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [FiniteDimensional ℝ E']
+  {M' : Type u} [TopologicalSpace M'] [ChartedSpace E' M'] [IsManifold 𝓘(ℝ, E') ∞ M']
+  [CompactSpace M'] [T2Space M']
+  {f₀ : M → ℝ} {f₁ : M' → ℝ} {X₀ : (x : M) → TangentSpace 𝓘(ℝ, E) x}
+  {X₁ : (x : M') → TangentSpace 𝓘(ℝ, E') x} {ι : Type*} [Countable ι]
+
+variable (hX₀ : IsAdaptedPseudoGradient f₀ X₀) (φ : C(M, M')) (hX₁ : IsAdaptedPseudoGradient f₁ X₁)
+  (h₀ : hX₀.IsMorseSmale) (h₁ : hX₁.IsMorseSmale) (hf₀ : IsMorse 𝓘(ℝ, E) f₀)
+  (hf₁ : IsMorse 𝓘(ℝ, E') f₁) {c₀ c₁ : ι → ℝ}
+  (hc₀ : ∀ i (x : criticalPoints 𝓘(ℝ, E) f₀), c₀ i ≠ f₀ x)
+  (hc₁ : ∀ i (x : criticalPoints 𝓘(ℝ, E') f₁), c₁ i ≠ f₁ x)
+  (hdense₀ : ∀ x y : criticalPoints 𝓘(ℝ, E) f₀, Ioo (f₀ y) (f₀ x) ⊆ closure (range c₀))
+  (hdense₁ : ∀ x y : criticalPoints 𝓘(ℝ, E') f₁, Ioo (f₁ y) (f₁ x) ⊆ closure (range c₁))
+
+variable {Y : Type*} [TopologicalSpace Y] {θ : C(M', Y)} {y₀ : Y}
+  (hθφ : ∀ x : criticalPoints 𝓘(ℝ, E) f₀, θ (φ x) = y₀)
+  (hθ : ∀ x : criticalPoints 𝓘(ℝ, E') f₁, θ x = y₀)
+
+variable {R : Type*} [CommRing R] [Fintype (criticalPoints 𝓘(ℝ, E) f₀)]
+  [Fintype (criticalPoints 𝓘(ℝ, E') f₁)]
+  {S₀ : TwistingChainSystem (fun x : criticalPoints 𝓘(ℝ, E) f₀ ↦
+    (manifoldMorseIndex 𝓘(ℝ, E) f₀ x : ℤ)) (hX₀.morseBrokenTrajectorySpaceComp hc₀) R}
+  {S₁ : TwistingChainSystem (fun x : criticalPoints 𝓘(ℝ, E') f₁ ↦
+    (manifoldMorseIndex 𝓘(ℝ, E') f₁ x : ℤ)) (hX₁.morseBrokenTrajectorySpaceComp hc₁) R}
+  {T T' : ContinuationChainSystem
+    (fun (x y : criticalPoints 𝓘(ℝ, E) f₀) (z : criticalPoints 𝓘(ℝ, E') f₁) ↦
+      hX₀.morseContinuationSpaceSourceComp φ hX₁ hf₁ hc₀ x y z)
+    (fun (x : criticalPoints 𝓘(ℝ, E) f₀) (y z : criticalPoints 𝓘(ℝ, E') f₁) ↦
+      hX₀.morseContinuationSpaceTargetComp φ hX₁ hf₁ hc₁ x y z) S₀ S₁}
+  (η : ParametrizedChainSystem
+    (fun (x y : criticalPoints 𝓘(ℝ, E) f₀) (z : criticalPoints 𝓘(ℝ, E') f₁) ↦
+      hX₀.morseParametrizedSpaceSourceComp (φ.comp ContinuousMap.snd) hX₁ hf₁ hc₀ x y z)
+    (fun (x : criticalPoints 𝓘(ℝ, E) f₀) (y z : criticalPoints 𝓘(ℝ, E') f₁) ↦
+      hX₀.morseParametrizedSpaceTargetComp (φ.comp ContinuousMap.snd) hX₁ hf₁ hc₁ x y z)
+    (fun (x : criticalPoints 𝓘(ℝ, E) f₀) (y : criticalPoints 𝓘(ℝ, E') f₁) ↦
+      hX₀.morseParametrizedSpaceIncl (φ.comp ContinuousMap.snd) hX₁ hf₁ c₀ c₁ 0 x y)
+    (fun (x : criticalPoints 𝓘(ℝ, E) f₀) (y : criticalPoints 𝓘(ℝ, E') f₁) ↦
+      hX₀.morseParametrizedSpaceIncl (φ.comp ContinuousMap.snd) hX₁ hf₁ c₀ c₁ 1 x y) T T')
+  (𝓕 : DGLocalSystem Y y₀ R)
+
+/-- **The continuation map of DG Morse complexes along `φ` does not depend on the continuation
+chain system, up to chain homotopy.** Two continuation chain systems `T` and `T'` along `φ`, joined
+by a parametrized chain system `η` on the parametrized spaces of the constant homotopy
+`(λ, x) ↦ φ x`, have chain homotopic continuation maps of DG Morse complexes
+(`TauCeti.IsAdaptedPseudoGradient.dgMorseComplexContinuationHom`). -/
+def dgMorseComplexContinuationHomHomotopy :
+    Homotopy
+      (hX₀.dgMorseComplexContinuationHom φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθφ hθ T' 𝓕)
+      (hX₀.dgMorseComplexContinuationHom φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθφ hθ T 𝓕) :=
+  -- The ends `(φ.comp ContinuousMap.snd).curry λ` of the constant homotopy are `φ` by definition,
+  -- the homotopy lying over `Y` with `ψ = θ ∘ φ`, so the `eqToHom` factors of
+  -- `dgMorseComplexParametrizedHomotopy` compare a DG Morse complex with itself.
+  (Homotopy.ofEq (Category.id_comp _).symm).trans <|
+    (hX₀.dgMorseComplexParametrizedHomotopy (φ.comp ContinuousMap.snd) hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁
+      hdense₀ hdense₁ (ψ := θ.comp φ) (fun _ _ ↦ rfl) hθφ hθ η 𝓕).trans
+    (Homotopy.ofEq (Category.id_comp _))
+
+/-- The components of the chain homotopy between the continuation maps of `T'` and of `T` along
+`φ` are those of the homotopy of the parametrized cocycle of `η` on the constant homotopy at `φ`. -/
+@[simp]
+theorem dgMorseComplexContinuationHomHomotopy_hom (i j : ℤ) :
+    (hX₀.dgMorseComplexContinuationHomHomotopy φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθφ hθ η
+        𝓕).hom i j =
+      ((hX₀.morseParametrizedCocycle (φ.comp ContinuousMap.snd) hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀
+        hdense₁ (ψ := θ.comp φ) (fun _ _ ↦ rfl) hθφ hθ η).homotopy 𝓕.isDGRightModule).hom i j :=
+  -- By `Homotopy.trans_hom` and `Homotopy.ofEq_hom` the components are `0 + (h + 0)`, with `h`
+  -- those of `dgMorseComplexParametrizedHomotopy`. These hold by definition, and `rw` cannot use
+  -- them here: the DG Morse complexes in the types unfold to twisted complexes only at default
+  -- transparency.
+  ((zero_add _).trans (add_zero _)).trans
+    (hX₀.dgMorseComplexParametrizedHomotopy_hom (φ.comp ContinuousMap.snd) hX₁ h₀ h₁ hf₀ hf₁ hc₀
+      hc₁ hdense₀ hdense₁ (ψ := θ.comp φ) (fun _ _ ↦ rfl) hθφ hθ η 𝓕 i j)
+
+include η in
+/-- **The continuation map of DG Morse complexes along `φ` on DG Morse homology does not depend on
+the continuation chain system**: two continuation chain systems along `φ`, joined by a
+parametrized chain system on the constant homotopy at `φ`, induce the same map in every degree. -/
+theorem homologyMap_dgMorseComplexContinuationHom_eq (n : ℤ) :
+    HomologicalComplex.homologyMap
+        (hX₀.dgMorseComplexContinuationHom φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθφ hθ T'
+          𝓕) n =
+      HomologicalComplex.homologyMap
+        (hX₀.dgMorseComplexContinuationHom φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθφ hθ T
+          𝓕) n :=
+  (hX₀.dgMorseComplexContinuationHomHomotopy φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθφ hθ η
+    𝓕).homologyMap_eq n
+
+end Independence
+
+/-! ### Independence of the direct map of the continuation chain system -/
+
+section DirectMap
+
+universe u v
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  {M : Type u} [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℝ, E) ∞ M]
+  [CompactSpace M] [T2Space M]
+  {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [FiniteDimensional ℝ E']
+  {M' : Type u} [TopologicalSpace M'] [ChartedSpace E' M'] [IsManifold 𝓘(ℝ, E') ∞ M']
+  [CompactSpace M'] [T2Space M']
+  {f₀ : M → ℝ} {f₁ : M' → ℝ} {X₀ : (x : M) → TangentSpace 𝓘(ℝ, E) x}
+  {X₁ : (x : M') → TangentSpace 𝓘(ℝ, E') x} {ι : Type*} [Countable ι]
+
+variable (hX₀ : IsAdaptedPseudoGradient f₀ X₀) (φ : C(M, M')) (hX₁ : IsAdaptedPseudoGradient f₁ X₁)
+  (h₀ : hX₀.IsMorseSmale) (h₁ : hX₁.IsMorseSmale) (hf₀ : IsMorse 𝓘(ℝ, E) f₀)
+  (hf₁ : IsMorse 𝓘(ℝ, E') f₁) {c₀ c₁ : ι → ℝ}
+  (hc₀ : ∀ i (x : criticalPoints 𝓘(ℝ, E) f₀), c₀ i ≠ f₀ x)
+  (hc₁ : ∀ i (x : criticalPoints 𝓘(ℝ, E') f₁), c₁ i ≠ f₁ x)
+  (hdense₀ : ∀ x y : criticalPoints 𝓘(ℝ, E) f₀, Ioo (f₀ y) (f₀ x) ⊆ closure (range c₀))
+  (hdense₁ : ∀ x y : criticalPoints 𝓘(ℝ, E') f₁, Ioo (f₁ y) (f₁ x) ⊆ closure (range c₁))
+
+variable {Y₀ : Type*} [TopologicalSpace Y₀] {θ₀ : C(M, Y₀)} {x₀ : Y₀}
+  (hθ₀ : ∀ x : criticalPoints 𝓘(ℝ, E) f₀, θ₀ x = x₀)
+  {Y : Type v} [TopologicalSpace Y] {θ : C(M', Y)} {y₀ : Y}
+  (hθφ : ∀ x : criticalPoints 𝓘(ℝ, E) f₀, θ (φ x) = y₀)
+  (hθ : ∀ x : criticalPoints 𝓘(ℝ, E') f₁, θ x = y₀)
+  (g : C(Y₀, Y)) (hg : g x₀ = y₀) (H : (g.comp θ₀).Homotopy (θ.comp φ))
+
+variable {R : Type v} [CommRing R] [Fintype (criticalPoints 𝓘(ℝ, E) f₀)]
+  [Fintype (criticalPoints 𝓘(ℝ, E') f₁)]
+  {S₀ : TwistingChainSystem (fun x : criticalPoints 𝓘(ℝ, E) f₀ ↦
+    (manifoldMorseIndex 𝓘(ℝ, E) f₀ x : ℤ)) (hX₀.morseBrokenTrajectorySpaceComp hc₀) R}
+  {S₁ : TwistingChainSystem (fun x : criticalPoints 𝓘(ℝ, E') f₁ ↦
+    (manifoldMorseIndex 𝓘(ℝ, E') f₁ x : ℤ)) (hX₁.morseBrokenTrajectorySpaceComp hc₁) R}
+  {T T' : ContinuationChainSystem
+    (fun (x y : criticalPoints 𝓘(ℝ, E) f₀) (z : criticalPoints 𝓘(ℝ, E') f₁) ↦
+      hX₀.morseContinuationSpaceSourceComp φ hX₁ hf₁ hc₀ x y z)
+    (fun (x : criticalPoints 𝓘(ℝ, E) f₀) (y z : criticalPoints 𝓘(ℝ, E') f₁) ↦
+      hX₀.morseContinuationSpaceTargetComp φ hX₁ hf₁ hc₁ x y z) S₀ S₁}
+  (Tm : S₀.MarkedHomotopy
+    (hX₀.length_morseLevelPath_comp_inclusion_morseBrokenTrajectorySpaceComp hf₀ hdense₀ hc₀))
+  (η : ParametrizedChainSystem
+    (fun (x y : criticalPoints 𝓘(ℝ, E) f₀) (z : criticalPoints 𝓘(ℝ, E') f₁) ↦
+      hX₀.morseParametrizedSpaceSourceComp (φ.comp ContinuousMap.snd) hX₁ hf₁ hc₀ x y z)
+    (fun (x : criticalPoints 𝓘(ℝ, E) f₀) (y z : criticalPoints 𝓘(ℝ, E') f₁) ↦
+      hX₀.morseParametrizedSpaceTargetComp (φ.comp ContinuousMap.snd) hX₁ hf₁ hc₁ x y z)
+    (fun (x : criticalPoints 𝓘(ℝ, E) f₀) (y : criticalPoints 𝓘(ℝ, E') f₁) ↦
+      hX₀.morseParametrizedSpaceIncl (φ.comp ContinuousMap.snd) hX₁ hf₁ c₀ c₁ 0 x y)
+    (fun (x : criticalPoints 𝓘(ℝ, E) f₀) (y : criticalPoints 𝓘(ℝ, E') f₁) ↦
+      hX₀.morseParametrizedSpaceIncl (φ.comp ContinuousMap.snd) hX₁ hf₁ c₀ c₁ 1 x y) T T')
+  (𝓕 : DGLocalSystem Y y₀ R)
+
+variable [DecidableEq (criticalPoints 𝓘(ℝ, E) f₀)]
+
+/-- **The direct map of DG Morse complexes along `φ` does not depend on the continuation chain
+system, up to chain homotopy.** Two continuation chain systems `T` and `T'` along `φ`, joined by a
+parametrized chain system `η` on the constant homotopy at `φ`, give chain homotopic direct maps
+(`TauCeti.IsAdaptedPseudoGradient.dgMorseComplexDirectHom`), with the same comparison of collapse
+maps. -/
+def dgMorseComplexDirectHomHomotopy :
+    Homotopy
+      (hX₀.dgMorseComplexDirectHom φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g hg H
+        Tm T' 𝓕)
+      (hX₀.dgMorseComplexDirectHom φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g hg H
+        Tm T 𝓕) :=
+  (Homotopy.ofEq (hX₀.dgMorseComplexDirectHom_eq_comp φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁
+    hθ₀ hθφ hθ g hg H Tm T' 𝓕)).trans <|
+    ((hX₀.dgMorseComplexContinuationHomHomotopy φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθφ hθ
+      η 𝓕).compLeft (hX₀.dgMorseComplexPullbackCollapseHom hf₀ hdense₀ hc₀ hθ₀ g hg hθφ H Tm
+        𝓕)).trans
+    (Homotopy.ofEq (hX₀.dgMorseComplexDirectHom_eq_comp φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀
+      hdense₁ hθ₀ hθφ hθ g hg H Tm T 𝓕).symm)
+
+/-- The components of the chain homotopy between the direct maps of `T'` and of `T` along `φ` are
+those of the chain homotopy between their continuation maps, preceded by the comparison of collapse
+maps. -/
+@[simp]
+theorem dgMorseComplexDirectHomHomotopy_hom (i j : ℤ) :
+    (hX₀.dgMorseComplexDirectHomHomotopy φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g hg
+        H Tm η 𝓕).hom i j =
+      (hX₀.dgMorseComplexPullbackCollapseHom hf₀ hdense₀ hc₀ hθ₀ g hg hθφ H Tm 𝓕).f i ≫
+        (hX₀.dgMorseComplexContinuationHomHomotopy φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθφ
+          hθ η 𝓕).hom i j :=
+  -- By `Homotopy.trans_hom` and `Homotopy.ofEq_hom` the components are `0 + (h + 0)`. These hold
+  -- by definition, and `rw` cannot use them here: the DG Morse complexes in the types unfold to
+  -- twisted complexes only at default transparency.
+  (zero_add _).trans (add_zero _)
+
+include η in
+/-- **The direct map of DG Morse complexes along `φ` on DG Morse homology does not depend on the
+continuation chain system**: two continuation chain systems along `φ`, joined by a parametrized
+chain system on the constant homotopy at `φ`, induce the same map in every degree. -/
+theorem homologyMap_dgMorseComplexDirectHom_eq (n : ℤ) :
+    HomologicalComplex.homologyMap
+        (hX₀.dgMorseComplexDirectHom φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g hg H
+          Tm T' 𝓕) n =
+      HomologicalComplex.homologyMap
+        (hX₀.dgMorseComplexDirectHom φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g hg H
+          Tm T 𝓕) n :=
+  (hX₀.dgMorseComplexDirectHomHomotopy φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g hg
+    H Tm η 𝓕).homologyMap_eq n
+
+end DirectMap
 
 end IsAdaptedPseudoGradient
 
