@@ -74,13 +74,11 @@ theorem denseOnCompacts_span_exp_inner {E : Type*} [NormedAddCommGroup E]
       have hM : (M : Set C(E, ℝ)) = Set.range expInner :=
         Set.ext fun g => SetLike.mem_coe.trans M.mem_carrier.symm
       rw [hM]
-    have hcoe : (fun g : C(E, ℝ) => (g : E → ℝ)) = ContinuousMap.coeFnLinearMap ℝ := by
-      ext g x
-      simp
-    have hrange : (ContinuousMap.coeFnLinearMap ℝ) '' Set.range expInner =
+    have hcoe : (fun g : C(E, ℝ) => (g : E → ℝ)) = FunLike.coeLinearMap ℝ C(E, ℝ) := rfl
+    have hrange : (FunLike.coeLinearMap ℝ C(E, ℝ)) '' Set.range expInner =
         Set.range (fun a : E => fun x : E => Real.exp ⟪a, x⟫) := by
       rw [← Set.range_comp]
-      exact congrArg Set.range (funext fun a => by ext x; simp [expInner])
+      exact congrArg Set.range (funext fun a => rfl)
     rw [hA, hcoe, ← Submodule.map_coe, Submodule.map_span, hrange]
   rwa [himg] at hdense
 
