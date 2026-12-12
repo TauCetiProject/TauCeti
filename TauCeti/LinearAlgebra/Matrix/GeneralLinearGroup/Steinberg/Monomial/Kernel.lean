@@ -45,8 +45,8 @@ isomorphism of `H_n(R) / S_n(R)` with the group of families of units `d` with `d
 The inverse sends `d` to the class of the product `h_{0,1}(c₀) ⋯ h_{n-2,n-1}(c_{n-2})` of the
 adjacent diagonal elements, with `c_i = d₀ ⋯ d_i`.
 
-The same calculus in the stable Steinberg group `St(R)` shows that the diagonal elements of `K₂(R)`
-are products of Steinberg symbols
+Every diagonal element of the stable Steinberg group `St(R)` comes from some `St_n(R)`, so the same
+argument shows that the diagonal elements of `K₂(R)` are products of Steinberg symbols
 (`TauCeti.AlgebraicK2.mem_symbolSubgroup_of_mem_diagonalSubgroup`).
 
 ## Main definitions
