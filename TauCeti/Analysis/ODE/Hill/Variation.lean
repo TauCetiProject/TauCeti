@@ -35,8 +35,6 @@ uniform growth bound `TauCeti.norm_le_of_isHillSolution` applied to the shifted 
 
 ## Main results
 
-* `TauCeti.IsHillSolution.wronskian_sub_wronskian_eq_integral`: for Hill solutions `u` at `λ` and
-  `w` at `μ`, `[u w′ − u′ w]ₐᵇ = (λ − μ) ∫ₐᵇ u w`.
 * `TauCeti.deriv_hillDiscriminant`: the variation formula for `Δ′(λ)`.
 
 ## References
@@ -54,27 +52,6 @@ open scoped Real Topology
 namespace TauCeti
 
 variable {Q : ℝ → ℝ}
-
-/-- **The Wronskian of solutions at two values of `λ`.** For a solution `u` of Hill's equation at
-`λ` and a solution `w` at `μ`, `(u w′ − u′ w)′ = (λ − μ) u w`, so
-`[u w′ − u′ w]ₐᵇ = (λ − μ) ∫ₐᵇ u w`. No regularity of `Q` is needed. -/
-theorem IsHillSolution.wronskian_sub_wronskian_eq_integral {lam μ : ℂ} {u w : ℝ → ℂ}
-    (hu : IsHillSolution Q lam u) (hw : IsHillSolution Q μ w) (a b : ℝ) :
-    u b * deriv w b - deriv u b * w b - (u a * deriv w a - deriv u a * w a) =
-      (lam - μ) * ∫ x in a..b, u x * w x := by
-  rw [← intervalIntegral.integral_const_mul]
-  refine (intervalIntegral.integral_eq_sub_of_hasDerivAt
-    (f := fun x ↦ u x * deriv w x - deriv u x * w x) (fun x _ ↦ ?_)
-    (Continuous.intervalIntegrable (u := fun x ↦ (lam - μ) * (u x * w x))
-      (continuous_const.mul (hu.continuous.mul hw.continuous)) _ _)).symm
-  convert ((hu.hasDerivAt x).mul (hw.hasDerivAt_deriv x)).sub
-    ((hu.hasDerivAt_deriv x).mul (hw.hasDerivAt x)) using 1
-  ring
-
-/-- A solution at `μ` for the potential `Q` is a solution at `μ + c` for `Q − c`. -/
-private theorem IsHillSolution.sub_potential {μ : ℂ} {w : ℝ → ℂ} (hw : IsHillSolution Q μ w)
-    (c : ℝ) : IsHillSolution (fun x ↦ Q x - c) (μ + c) w :=
-  isHillSolution_iff.2 ⟨hw.contDiff, fun x ↦ by push_cast; linear_combination hw.eq x⟩
 
 /-- A family of solutions `w μ` at `μ` with Cauchy data at `0` independent of `μ` is bounded on
 `[-π, π]`, uniformly for `μ` in the unit ball about `λ`. -/
