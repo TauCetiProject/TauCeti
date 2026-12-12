@@ -13,7 +13,7 @@ import TauCeti.Algebra.Group.AddChar.Basic
 import TauCeti.NumberTheory.GaussSum.Basic
 import TauCeti.NumberTheory.GaussSum.Stickelberger
 import TauCeti.NumberTheory.NumberField.Cyclotomic.Ramification
-import TauCeti.NumberTheory.NumberField.Ideal.RootsOfUnity
+import TauCeti.NumberTheory.NumberField.Cyclotomic.Teichmuller
 import TauCeti.NumberTheory.MulChar.Cyclic
 import TauCeti.RingTheory.RootsOfUnity.CyclotomicUnits
 import TauCeti.RingTheory.RootsOfUnity.PrimeOrder
@@ -155,28 +155,6 @@ theorem exists_addCircle_hom_intValuation_gaussSum_of_liesOver {p : ℕ} [Fact p
     AddEquiv.symm_apply_apply, hrepr, hpB]
   simp [WithZero.log_pow, hg, mul_div_mul_left _ _ (Nat.cast_ne_zero.mpr hr :
     (r : ℚ) ≠ 0)]
-
-open NumberField in
-/-- **Teichmüller characters in a cyclotomic field.** Let `K = ℚ(ζ_{p k})` with `p - 1 ∣ k` and
-`k ≠ 0`. At every prime `v` of `𝓞 K` above `p`, some character `ω` of `𝔽_p` with values in `𝓞 K`
-lifts the reduction `𝔽_p → 𝓞 K / v`: `ω x ≡ x (mod v)` for every `x`. -/
-theorem exists_mulChar_mk_eq_of_isCyclotomicExtension {p k : ℕ} [Fact p.Prime] {K : Type*}
-    [Field K] [NumberField K] [IsCyclotomicExtension {p * k} ℚ K]
-    (v : HeightOneSpectrum (𝓞 K)) (hk : p - 1 ∣ k) (hk₀ : k ≠ 0) (hv : (p : 𝓞 K) ∈ v.asIdeal) :
-    ∃ (f : ZMod p →+* 𝓞 K ⧸ v.asIdeal) (ω : MulChar (ZMod p) (𝓞 K)),
-      ∀ x, Ideal.Quotient.mk v.asIdeal (ω x) = f x := by
-  have hp := (Fact.out : p.Prime)
-  have : NeZero (p - 1) := ⟨by have := hp.two_le; omega⟩
-  have : NeZero (p * k) := ⟨Nat.mul_ne_zero hp.ne_zero hk₀⟩
-  have hζ := (IsCyclotomicExtension.zeta_spec (p * k) ℚ K).toInteger_isPrimitiveRoot
-  have : HasEnoughRootsOfUnity (𝓞 K) (Fintype.card (ZMod p) - 1) := by
-    rw [ZMod.card]
-    exact ⟨⟨_, hζ.pow (NeZero.pos _) (Nat.div_mul_cancel (dvd_mul_of_dvd_right hk p)).symm⟩,
-      rootsOfUnity.isCyclic _ _⟩
-  have : CharP (𝓞 K ⧸ v.asIdeal) p := (CharP.charP_iff_prime_eq_zero hp).mpr <| by
-    rw [← map_natCast (Ideal.Quotient.mk v.asIdeal), Ideal.Quotient.eq_zero_iff_mem]
-    exact hv
-  exact ⟨_, Ideal.exists_mulChar_mk_eq v.asIdeal (ZMod.castHom (dvd_refl p) (𝓞 K ⧸ v.asIdeal))⟩
 
 open NumberField in
 /-- At every prime above `p` in a `p k`-th cyclotomic field with `p - 1 ∣ k` and `p ∤ k`, the
