@@ -105,12 +105,12 @@ theorem markedRowIntegralVectors_one_le
 end Finite
 
 private theorem markedRowCoordinateTest_const_mul [Fintype ι]
-    (e : C → V →ₗ[K] ⨂[K] w, (BoundedSSYT n (μ w) → K)) (p : K) (u : ι → K) :
-    markedRowCoordinateTest μ j O e (fun w ↦ p * u w) = fun a ↦
-      p ^ (∑ w, (a.2 w).weight (j w)) • markedRowCoordinateTest μ j O e u a := by
+    (e : C → V →ₗ[K] ⨂[K] w, (BoundedSSYT n (μ w) → K)) (p : O) (u : ι → K) :
+    markedRowCoordinateTest μ j O e (fun w ↦ (p : K) * u w) = fun a ↦
+      (↑(p ^ (∑ w, (a.2 w).weight (j w))) : K) • markedRowCoordinateTest μ j O e u a := by
   funext a
   ext x
-  simp only [markedRowCoordinateTest, LinearMap.smul_apply, smul_eq_mul,
+  simp only [markedRowCoordinateTest, Subring.coe_pow, LinearMap.smul_apply, smul_eq_mul,
     LinearMap.restrictScalars_apply, LinearMap.comp_apply, Basis.coord_apply,
     repr_markedRowScale_const_mul]
 
@@ -118,39 +118,34 @@ private theorem markedRowCoordinateTest_const_mul [Fintype ι]
 when each of its integral coordinates is divisible in `O` by `p` to its marked-row degree. -/
 theorem mem_markedRowIntegralVectors_iff_dvd [Fintype ι]
     (e : C → V →ₗ[K] ⨂[K] w, (BoundedSSYT n (μ w) → K))
-    (p : Kˣ) (hp : (p : K) ∈ O) (u : ι → K)
+    (p : O) (hp : IsLeftRegular (p : K)) (u : ι → K)
     (x : markedRowIntegralVectors μ j O e (fun w ↦ (p : K) * u w)) :
     (x : V) ∈ markedRowIntegralVectors μ j O e u ↔
       ∀ a : C × (∀ w, BoundedSSYT n (μ w)),
-        (⟨(p : K), hp⟩ : O) ^ (∑ w, (a.2 w).weight (j w)) ∣
+        p ^ (∑ w, (a.2 w).weight (j w)) ∣
           markedRowCoord μ j O e (fun w ↦ (p : K) * u w) a x := by
-  let t := markedRowCoordinateTest μ j O e u
-  let s := markedRowCoordinateTest μ j O e (fun w ↦ (p : K) * u w)
-  let q (a : C × (∀ w, BoundedSSYT n (μ w))) : O :=
-    ⟨(p : K), hp⟩ ^ (∑ w, (a.2 w).weight (j w))
   revert x
-  -- State the goal with the underlying tests so the rewrite also updates the domain of `x`.
-  change ∀ x : Submodule.integralVectors O s, (x : V) ∈ Submodule.integralVectors O t ↔
-    ∀ a, q a ∣ Submodule.integralVectorsCoord O s a x
-  rw [show s = (fun a ↦ (q a : K) • t a) from markedRowCoordinateTest_const_mul μ j O e p u]
-  exact Submodule.mem_integralVectors_iff_dvd O t q
-    (fun a ↦ (p.isUnit.pow (∑ w, (a.2 w).weight (j w))).isRegular.left)
+  unfold markedRowCoord markedRowIntegralVectors
+  rw [markedRowCoordinateTest_const_mul]
+  exact Submodule.mem_integralVectors_iff_dvd O (markedRowCoordinateTest μ j O e u)
+    (fun a ↦ p ^ (∑ w, (a.2 w).weight (j w)))
+    (fun a ↦ by simpa only [Subring.coe_pow] using hp.pow (∑ w, (a.2 w).weight (j w)))
 
 /-- In the ambient lattice tested at `p * u`, the sublattice tested at `u` has colength
 dividing `p` to the sum of the marked-row degrees over all evaluations and tableaux.
 The evaluations need not be independent or surjective. For complementary direct and mirror
-shifts, take `u w` to be `p⁻¹` on the direct factors and `1` on the others. -/
+shifts when `p` is a unit in `K`, take `u w` to be its inverse on the direct factors and `1`
+on the others. -/
 theorem colengthDvd_markedRowIntegralVectors [Fintype ι] [DecidableEq ι] [Fintype C]
     [PreValuationRing O] (e : C → V →ₗ[K] ⨂[K] w, (BoundedSSYT n (μ w) → K))
-    (p : Kˣ) (hp : (p : K) ∈ O)
-    (u : ι → K) :
+    (p : O) (hp : IsLeftRegular (p : K)) (u : ι → K) :
     (markedRowIntegralVectors μ j O e (fun w ↦ (p : K) * u w)).ColengthDvd
       (markedRowIntegralVectors μ j O e u)
-      ((⟨(p : K), hp⟩ : O) ^ ∑ a : C × (∀ w, BoundedSSYT n (μ w)), ∑ w, (a.2 w).weight (j w)) := by
+      (p ^ ∑ a : C × (∀ w, BoundedSSYT n (μ w)), ∑ w, (a.2 w).weight (j w)) := by
   rw [markedRowIntegralVectors, markedRowIntegralVectors, markedRowCoordinateTest_const_mul,
     ← Finset.prod_pow_eq_pow_sum]
   exact Submodule.colengthDvd_integralVectors_smul O (markedRowCoordinateTest μ j O e u)
-    (fun a ↦ (⟨(p : K), hp⟩ : O) ^ (∑ w, (a.2 w).weight (j w)))
-    (fun a ↦ (p.isUnit.pow (∑ w, (a.2 w).weight (j w))).isRegular.left)
+    (fun a ↦ p ^ (∑ w, (a.2 w).weight (j w)))
+    (fun a ↦ by simpa only [Subring.coe_pow] using hp.pow (∑ w, (a.2 w).weight (j w)))
 
 end TauCeti.DualWeylModule

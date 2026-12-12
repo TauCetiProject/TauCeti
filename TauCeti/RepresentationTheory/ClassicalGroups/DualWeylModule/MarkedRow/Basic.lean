@@ -105,28 +105,6 @@ theorem repr_markedRowScale_const_mul (p : R) (u : ι → R)
   simp only [repr_markedRowScale, mul_pow, Finset.prod_mul_distrib, Finset.prod_pow_eq_pow_sum,
     mul_assoc]
 
-/-- The coordinates after scaling by `u` are integral exactly when each coordinate after
-scaling by `p * u` is a power of `p` times an integral scalar. The exponent is the total
-marked-row degree of that coordinate. -/
-theorem forall_repr_markedRowScale_mem_iff (O : Subsemiring R) (p : Rˣ) (u : ι → R)
-    (x : ⨂[R] w, (BoundedSSYT n (μ w) → R)) :
-    (∀ T, (Basis.piTensorProduct fun w ↦ Pi.basisFun R (BoundedSSYT n (μ w))).repr
-      (markedRowScale μ j u x) T ∈ O) ↔
-      ∀ T, ∃ c : O,
-        (Basis.piTensorProduct fun w ↦ Pi.basisFun R (BoundedSSYT n (μ w))).repr
-            (markedRowScale μ j (fun w ↦ (p : R) * u w) x) T =
-          (p : R) ^ (∑ w, (T w).weight (j w)) * (c : R) := by
-  simp only [repr_markedRowScale_const_mul]
-  constructor
-  · intro hint T
-    exact ⟨⟨_, hint T⟩, rfl⟩
-  · intro hdiv T
-    obtain ⟨c, hc⟩ := hdiv T
-    have he := (p ^ (∑ w, (T w).weight (j w))).mul_right_inj.mp
-      (by simpa only [Units.val_pow_eq_pow_val] using hc)
-    rw [he]
-    exact c.property
-
 end Coordinates
 
 /-- Integral marked-row scalars preserve integral coordinates. In particular this applies to the
