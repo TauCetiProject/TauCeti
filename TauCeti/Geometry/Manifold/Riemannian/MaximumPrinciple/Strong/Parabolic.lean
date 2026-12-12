@@ -8,8 +8,6 @@ module
 public import TauCeti.Geometry.Manifold.Riemannian.Laplacian.Family
 public import TauCeti.Geometry.Manifold.Riemannian.MaximumPrinciple.Parabolic
 public import TauCeti.Topology.Connected.Positivity
-import TauCeti.Geometry.Manifold.Riemannian.Gradient.Family
-import TauCeti.Analysis.Calculus.ContDiff.TimeReparametrization
 import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Family
 import TauCeti.Geometry.Manifold.Riemannian.Laplacian.Metric
 import TauCeti.Analysis.PDE.MaximumPrinciple.Parabolic.ExponentialBarrier
@@ -117,27 +115,14 @@ private theorem exists_moving_scalar_barrier_decay_Icc
           expNegInvGlue (q y + speed * (t - a))) x := by
   by_cases hab : ¬ a ≤ b
   · exact ⟨1, zero_lt_one, fun _ _ _ ht ↦ (hab (ht.1.trans ht.2)).elim⟩
-  obtain ⟨f, k, hf, hmem, hk, hright⟩ := exists_contDiff_surjOn_Icc_of_le (not_not.mp hab)
-  let g' := g ∘ f
-  have hg' := contMDiff_inner_comp_time g hg (hf.contMDiff.of_le (by simp)) hmem
   have hK : IsCompact (Icc a b ×ˢ C) := isCompact_Icc.prod hC
   have hqP : ContinuousOn (fun p : ℝ × M ↦ q p.2) (Icc a b ×ˢ C) :=
     hq.continuousOn.comp continuousOn_snd (fun _ hp ↦ hCU hp.2)
   have hQ : ContinuousOn (fun p : ℝ × M ↦ q p.2 + speed * (p.1 - a))
       (Icc a b ×ˢ C) := hqP.add
     (continuous_const.mul (continuous_fst.sub continuous_const)).continuousOn
-  have hL := continuousOn_prod_of_comp_time hk.continuousOn
-    (fun t ht ↦ hright t ht) hCU (F := fun p : ℝ × M ↦
-      let : RiemannianBundle (TangentSpace I : M → Type _) := ⟨(g p.1).toRiemannianMetric⟩
-      laplaceBeltrami I q p.2) (continuousOn_laplaceBeltrami_family g' hg'.contMDiffOn hU hq)
-  -- The continuous projection has the same underlying RiemannianMetric, so
-  -- the gradient and its norm use the same fibre metric.
-  have hG := continuousOn_prod_of_comp_time hk.continuousOn
-    (fun t ht ↦ hright t ht) hCU (F := fun p : ℝ × M ↦
-      let : RiemannianBundle (TangentSpace I : M → Type _) := ⟨(g p.1).toRiemannianMetric⟩
-      ‖mgradient I q p.2‖ ^ 2)
-    (continuousOn_norm_sq_mgradient_family (fun t ↦ (g' t).toContinuousRiemannianMetric)
-      hg'.continuous.continuousOn hU (hq.of_le (by norm_num)))
+  obtain ⟨hL, hG⟩ := continuousOn_laplaceBeltrami_and_norm_sq_mgradient_family_Icc
+    (not_not.mp hab) g hg hU hCU hq (hq.of_le (by norm_num))
   have hGzero : ∀ p ∈ Icc a b ×ˢ C, q p.2 + speed * (p.1 - a) = 0 →
       let : RiemannianBundle (TangentSpace I : M → Type _) := ⟨(g p.1).toRiemannianMetric⟩
       0 < ‖mgradient I q p.2‖ ^ 2 := by

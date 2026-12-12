@@ -10,6 +10,7 @@ public import Mathlib.Topology.Maps.Proper.Basic
 public import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
 public import TauCeti.Geometry.Manifold.Morse.Index
 public import TauCeti.Geometry.Manifold.RegularValue
+public import TauCeti.Geometry.Manifold.Riemannian.Gradient.Basic
 import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Calculus.LocalExtr.Basic
 import Mathlib.Geometry.Manifold.ContMDiff.Atlas
@@ -382,6 +383,20 @@ theorem _root_.IsLocalMin.mem_criticalPoints (h : IsLocalMin f x) (hx : I.IsInte
 /-- An interior local maximum is a critical point. -/
 theorem _root_.IsLocalMax.mem_criticalPoints (h : IsLocalMax f x) (hx : I.IsInteriorPoint x) :
     x ∈ criticalPoints I f := IsLocalExtr.mem_criticalPoints (IsMaxFilter.isExtrFilter h) hx
+
+open Bundle TauCeti.Manifold in
+open scoped RealInnerProductSpace in
+/-- At an interior local maximum of a product, the product-rule gradient balances after pairing
+with the gradient of the first factor. -/
+theorem _root_.IsLocalMax.mgradient_balance_mul [FiniteDimensional ℝ E] [IsManifold I 1 M]
+    [RiemannianBundle (TangentSpace I : M → Type _)] {e q : M → ℝ}
+    (hmax : IsLocalMax (e * q) x) (hx : I.IsInteriorPoint x)
+    (he : MDifferentiableAt I 𝓘(ℝ) e x) (hq : MDifferentiableAt I 𝓘(ℝ) q x) :
+    e x * ⟪mgradient I e x, mgradient I q x⟫ + q x * ‖mgradient I e x‖ ^ 2 = 0 := by
+  have hzero := mgradient_eq_zero_iff.2 (mem_criticalPoints.1 (hmax.mem_criticalPoints hx))
+  have h := congrArg (fun v : TangentSpace I x ↦ ⟪mgradient I e x, v⟫) hzero
+  simpa only [mgradient_mul_apply he hq, inner_add_right, real_inner_smul_right,
+    real_inner_self_eq_norm_sq, inner_zero_right] using h
 
 /-- A nondegenerate critical point is a critical point. -/
 theorem IsManifoldNondegenerateCriticalPoint.mem_criticalPoints

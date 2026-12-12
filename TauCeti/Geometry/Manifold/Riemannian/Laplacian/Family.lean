@@ -10,6 +10,9 @@ public import TauCeti.Geometry.Manifold.Riemannian.Laplacian.ChainRule
 public import TauCeti.Geometry.Manifold.Riemannian.Laplacian.Chart
 public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.ChartGram.Family
 public import TauCeti.Geometry.Manifold.VectorField.Regularity
+import TauCeti.Analysis.Calculus.ContDiff.TimeReparametrization
+import TauCeti.Geometry.Manifold.Riemannian.Gradient.Family
+import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Family
 
 /-!
 # Joint continuity of scalar operators for metric families
@@ -85,5 +88,32 @@ theorem continuousOn_laplaceBeltrami_family
       (by simpa only [TangentBundle.trivializationAt_baseSet] using hq.2.2) f)
   exact (heq.continuousAt ((isOpen_univ.prod hV).mem_nhds
     ⟨mem_univ _, hp.2, mem_baseSet_trivializationAt E (TangentSpace I) p.2⟩)).continuousWithinAt
+
+open Riemannian.Tensor in
+/-- On a closed time interval, the Laplacian of a locally `C²` function and the squared
+gradient norm of a locally `C¹` function are jointly continuous for a jointly `C¹` metric
+family. Both operator bounds can therefore be taken on the same compact slab. -/
+theorem continuousOn_laplaceBeltrami_and_norm_sq_mgradient_family_Icc
+    {a b : ℝ} (hab : a ≤ b)
+    (g : ℝ → ContMDiffRiemannianMetric I ∞ E (TangentSpace I : M → Type _))
+    (hg : ContMDiffOn (𝓘(ℝ).prod I) (I.prod 𝓘(ℝ, E →L[ℝ] E →L[ℝ] ℝ)) 1
+      (fun p : ℝ × M ↦ TotalSpace.mk' (E →L[ℝ] E →L[ℝ] ℝ)
+        (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x →L[ℝ] ℝ)
+        p.2 ((g p.1).inner p.2)) (Icc a b ×ˢ univ))
+    {U C : Set M} (hU : IsOpen U) (hCU : C ⊆ U)
+    {f q : M → ℝ} (hf : ContMDiffOn I 𝓘(ℝ) 2 f U) (hq : ContMDiffOn I 𝓘(ℝ) 1 q U) :
+    ContinuousOn (fun p : ℝ × M ↦
+      let : RiemannianBundle (TangentSpace I : M → Type _) := ⟨(g p.1).toRiemannianMetric⟩
+      laplaceBeltrami I f p.2) (Icc a b ×ˢ C) ∧
+    ContinuousOn (fun p : ℝ × M ↦
+      let : RiemannianBundle (TangentSpace I : M → Type _) := ⟨(g p.1).toRiemannianMetric⟩
+      ‖mgradient I q p.2‖ ^ 2) (Icc a b ×ˢ C) := by
+  obtain ⟨r, k, hr, hmem, hk, hright⟩ := exists_contDiff_surjOn_Icc_of_le hab
+  have hg' := contMDiff_inner_comp_time g hg (hr.contMDiff.of_le (by simp)) hmem
+  refine ⟨continuousOn_prod_of_comp_time hk.continuousOn hright hCU ?_,
+    continuousOn_prod_of_comp_time hk.continuousOn hright hCU ?_⟩
+  · exact continuousOn_laplaceBeltrami_family (g ∘ r) hg'.contMDiffOn hU hf
+  · exact continuousOn_norm_sq_mgradient_family (fun t ↦ (g (r t)).toContinuousRiemannianMetric)
+      hg'.continuous.continuousOn hU hq
 
 end TauCeti.Manifold
