@@ -89,10 +89,10 @@ case where `S` is empty and the submodules are everything.
 
 For two semi-free resolutions `ε : K_{mP} → N` and `ε' : K_{mQ} → N` whose generators in `S` and
 `T` span semi-free resolutions of the same submodule `N₀ ⊆ N`, the homology between `mP` and `mQ`
-can therefore be chosen to restrict to one between the two sub-resolutions: its continuation
-cocycles carry `S` and `T` to vectors carried by `T` and `S`, its homotopies carry `S` and `T` to
-vectors carried by `S` and `T`, and the homotopy from `ε' ∘ ν` to `ε` sends `S` into `N₀`
-(`TauCeti.exists_rowFiniteHomologous_homotopy_rel`). This compares two compatible choices of
+can therefore be chosen to restrict, generator by generator, to the two sub-resolutions: its
+continuation cocycles carry `S` and `T` to vectors carried by `T` and `S`, its homotopies carry `S`
+and `T` to vectors carried by `S` and `T`, and the homotopy from `ε' ∘ ν` to `ε` sends `S` into
+`N₀` (`TauCeti.exists_rowFiniteHomologous_homotopy_rel`). This compares two compatible choices of
 resolutions of a pair `N₀ ⊆ N`, such as the semi-free models of the chains on the paths ending in
 a subcomplex and in the whole complex, by homotopies under the inclusions.
 
@@ -166,8 +166,7 @@ boundaries. Let `S` be a set of generators closed under the row relation, and `N
 restriction of `φ` to `N₀ → N₀'` is a quasi-isomorphism too. Then a degree-preserving chain map
 `g : K_m → N'` sending the generators in `S` into `N₀'` lifts up to homotopy along `φ`, through a
 lift `ĝ` and a homotopy `k`, of degree `-1`, which send the generators in `S` into `N₀` and `N₀'`.
-So the lift of `g` restricts to a lift of its restriction to the submodule spanned by `S`. The
-images of the generators are chosen by well-founded recursion along the row relation. -/
+So the lift of `g` restricts to a lift of its restriction to the submodule spanned by `S`. -/
 theorem exists_lift_homotopy_generators_rel {S : Set P}
     (hS : ∀ x ∈ S, ∀ y ∈ (m.m x).support, y ∈ S) {N₀ : Submodule A N} {N₀' : Submodule A N'}
     (hN₀ : DirectSum.SetLike.IsHomogeneous 𝒩 N₀) (hN₀' : DirectSum.SetLike.IsHomogeneous 𝒩' N₀')
@@ -812,8 +811,8 @@ quasi-isomorphisms too: the generators in `S` and in `T` span semi-free resoluti
 `mP` and `mQ` are homologous compatibly with these sub-resolutions: the continuation cocycles in
 both directions, the homotopies joining their composites to the identities, and the homotopy `k`
 joining `ε' ∘ ν` to `ε` all restrict to the vectors carried by `S` and `T` and to `N₀`. So the
-restrictions of the homology to `S` and `T` form a homology between the two sub-resolutions of
-`N₀`, the comparison of two compatible choices of resolutions under the inclusion `N₀ ⊆ N`. -/
+homology restricts, generator by generator, to the two sub-resolutions of `N₀`: this compares two
+compatible choices of resolutions under the inclusion `N₀ ⊆ N`. -/
 theorem exists_rowFiniteHomologous_homotopy_rel
     (hmP : WellFounded fun y x ↦ y ∈ (mP.m x).support)
     (hmQ : WellFounded fun y x ↦ y ∈ (mQ.m x).support)
