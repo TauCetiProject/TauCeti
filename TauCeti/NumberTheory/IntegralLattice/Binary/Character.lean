@@ -5,13 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.NumberTheory.NumberField.QuadraticField.Basic
 public import TauCeti.NumberTheory.DirichletCharacter.Quadratic.SquareClass
 public import TauCeti.NumberTheory.IntegralLattice.Binary.Genus
 public import TauCeti.NumberTheory.IntegralLattice.Binary.Order
 public import TauCeti.NumberTheory.IntegralLattice.LocalDensity.EulerProduct
 public import TauCeti.NumberTheory.Multiquadratic.FundamentalDiscriminant.Realization
 public import TauCeti.NumberTheory.Multiquadratic.FundamentalDiscriminant.Values
-public import TauCeti.NumberTheory.Multiquadratic.Quadratic.Discriminant
 
 /-!
 # The field discriminant and the quadratic character of a binary lattice
@@ -79,6 +79,7 @@ factors (Mathlib's `DirichletCharacter.LFunction_changeLevel`), which are nonzer
 public section
 
 open Module
+open NumberField.QuadraticField (isFundamentalDiscr_discr)
 
 namespace TauCeti.IntegralLattice
 
@@ -174,9 +175,9 @@ theorem discr_binaryQuadraticAlgebra (hV : finrank ℚ V = 2)
   conv_rhs => rw [h]
   push_cast
   rw [mul_comm, Rat.squareClassDiscr_mul_sq _ (by exact_mod_cast hi),
-    Rat.squareClassDiscr_intCast_of_isFundamentalDiscr (isFundamentalDiscr_discr
-      (K := QuadraticAlgebra ℚ (L.binaryDiscriminant hV : ℚ) 0)
-      (QuadraticAlgebra.finrank_eq_two _ _))]
+    Rat.squareClassDiscr_intCast_of_isFundamentalDiscr (@isFundamentalDiscr_discr
+      (QuadraticAlgebra ℚ (L.binaryDiscriminant hV : ℚ) 0) _ _
+      ⟨QuadraticAlgebra.finrank_eq_two _ _⟩)]
 
 /-- **The conductor factorization `Δ = f² D`.** For a nonsquare primitive discriminant `Δ`, the
 index `f` of the lattice order `ℤ[(Δ + √Δ)/2]` in the maximal order of `ℚ(√Δ)` satisfies

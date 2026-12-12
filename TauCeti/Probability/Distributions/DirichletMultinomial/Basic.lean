@@ -10,6 +10,7 @@ public import TauCeti.Probability.Distributions.Multinomial.Measurability
 public import TauCeti.Probability.Distributions.Dirichlet.Measurability
 import TauCeti.MeasureTheory.Integral.Bind
 import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
+import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 
 /-!
 # The Dirichlet-multinomial distribution
@@ -19,8 +20,14 @@ It describes count vectors whose probabilities share a random simplex parameter.
 parameter is read through a measurable extension of the inverse simplex-weight embedding;
 the resulting law is independent of the extension away from the simplex.
 
-This file gives the construction, normalization, Gamma-ratio singleton masses, exact support,
-zero-trial boundary, finite weighted Dirac sum, integration, and parameter measurability.
+This file gives the construction, normalization, Gamma-ratio singleton masses and their form in
+rising factorials, exact support,
+zero-trial boundary, finite weighted Dirac sum, integration, and parameter measurability. It also
+shows that the Dirichlet law weighted by the multinomial likelihood of a count vector `k` is the
+Dirichlet law with concentrations `a i + k i`, scaled by the Dirichlet-multinomial mass of `{k}`
+(`TauCeti.Probability.withDensity_multinomialMeasure_singleton_dirichletMeasure`). This is the
+conjugacy of the Dirichlet prior to multinomial counts, in the unnormalized form of Bayes'
+formula.
 The construction and iterated integration follow the existing `betaBinomialMeasure` API.
 The mass computation uses `integral_prod_pow_dirichletMeasure`.
 
@@ -28,6 +35,8 @@ The mass computation uses `integral_prod_pow_dirichletMeasure`.
 
 * N. L. Johnson, S. Kotz, N. Balakrishnan, *Discrete Multivariate Distributions*, Wiley,
   1997, Chapter 40.
+* A. Gelman, J. B. Carlin, H. S. Stern, D. B. Dunson, A. Vehtari and D. B. Rubin, *Bayesian Data
+  Analysis*, 3rd ed., CRC Press, 2013, §3.4, p. 69.
 -/
 
 public section
@@ -151,6 +160,30 @@ theorem dirichletMultinomialMeasure_singleton {a : ι → ℝ}
   rw [← ofReal_measureReal (s := {k}), dirichletMultinomialMeasure_real_singleton ha]
   split_ifs <;> simp
 
+/-- The Dirichlet-multinomial mass in rising factorials: on the count antidiagonal it is the
+multinomial coefficient times `∏ i, (a i)⁽ᵏⁱ⁾ / (∑ i, a i)⁽ⁿ⁾`, with
+`x⁽ᵐ⁾ = x (x + 1) ⋯ (x + m - 1)` (`ascPochhammer`), and it is `0` off it. -/
+theorem dirichletMultinomialMeasure_real_singleton_eq_ascPochhammer {a : ι → ℝ}
+    (ha : ∀ i, 0 < a i) (n : ℕ) (k : ι → ℕ) :
+    (dirichletMultinomialMeasure n a).real {k} =
+      if ∑ i, k i = n then
+        (Nat.multinomial Finset.univ k : ℝ) *
+          ((∏ i, (ascPochhammer ℝ (k i)).eval (a i)) / (ascPochhammer ℝ n).eval (∑ i, a i))
+      else 0 := by
+  rw [dirichletMultinomialMeasure_real_singleton ha]
+  split_ifs with hk
+  · have hne {x : ℝ} (hx : 0 < x) (m : ℕ) : x ≠ -m := by
+      have : (0 : ℝ) ≤ m := m.cast_nonneg
+      linarith
+    have hA : 0 < ∑ i, a i := Finset.sum_pos (fun i _ ↦ ha i) Finset.univ_nonempty
+    have hmult :
+        (n.factorial : ℝ) / ∏ i, ((k i).factorial : ℝ) = Nat.multinomial Finset.univ k := by
+      rw [div_eq_iff (by positivity), ← hk]
+      exact_mod_cast (Nat.multinomial_spec Finset.univ k).symm.trans (mul_comm _ _)
+    rw [hmult, ← inv_div, Real.Gamma_add_nat_div_Gamma_eq _ (hne hA),
+      Fintype.prod_congr _ _ fun i ↦ Real.Gamma_add_nat_div_Gamma_eq _ (hne (ha i)), inv_mul_eq_div]
+  · rfl
+
 /-- A count vector has positive mass precisely when its total is the number of trials.
 Positive Dirichlet concentrations make every count vector on this antidiagonal possible. -/
 theorem dirichletMultinomialMeasure_singleton_ne_zero_iff {a : ι → ℝ}
@@ -169,6 +202,37 @@ theorem dirichletMultinomialMeasure_singleton_ne_zero_iff {a : ι → ℝ}
           ∏ i, Real.Gamma (a i + k i) / Real.Gamma (a i)) := by positivity
     simp only [ne_eq, ENNReal.ofReal_eq_zero, not_le, hk, iff_true]
     exact hpos
+  · simp [hk]
+
+/-- **Dirichlet prior times multinomial likelihood.** Weighting the Dirichlet law with
+concentrations `a` by the multinomial likelihood `x ↦ multinomialMeasure n (p x) {k}` of a count
+vector `k`, where the cell weights of `p x` agree almost surely with the coordinates of `x`, gives
+the Dirichlet law with concentrations `a i + k i`, scaled by the Dirichlet-multinomial mass of
+`{k}`. Off the count antidiagonal, and for nonpositive concentrations, both sides are zero. -/
+theorem withDensity_multinomialMeasure_singleton_dirichletMeasure {a : ι → ℝ} (n : ℕ)
+    (p : EuclideanSpace ℝ ι → StdSimplex ℝ≥0 ι)
+    (hp : ∀ᵐ x ∂dirichletMeasure a, ∀ i, ((p x).weights i : ℝ) = x i) (k : ι → ℕ) :
+    (dirichletMeasure a).withDensity (fun x ↦ multinomialMeasure n (p x) {k}) =
+      dirichletMultinomialMeasure n a {k} • dirichletMeasure (fun i ↦ a i + k i) := by
+  by_cases ha : ∀ i, 0 < a i
+  swap
+  · rw [dirichletMeasure_eq_zero_of_invalid (by simpa using ha),
+      dirichletMultinomialMeasure_eq_zero_of_invalid ha]
+    simp
+  rw [dirichletMultinomialMeasure_singleton ha]
+  split_ifs with hk
+  · have hcoeff : 0 ≤ (n.factorial : ℝ) / ∏ i, ((k i).factorial : ℝ) := by positivity
+    have heq : (fun x ↦ multinomialMeasure n (p x) {k}) =ᵐ[dirichletMeasure a]
+        ENNReal.ofReal ((n.factorial : ℝ) / ∏ i, ((k i).factorial : ℝ)) •
+          fun x ↦ ENNReal.ofReal (∏ i, x i ^ k i) := by
+      filter_upwards [hp] with x hx
+      have := isProbabilityMeasure_multinomialMeasure n (p x)
+      rw [← ofReal_measureReal, multinomialMeasure_real_singleton, ite_eq_left hk,
+        ENNReal.ofReal_mul hcoeff]
+      simp only [hx, Pi.smul_apply, smul_eq_mul]
+    rw [withDensity_congr_ae heq, withDensity_smul _ (by fun_prop),
+      withDensity_prod_pow_dirichletMeasure ha, smul_smul, ← ENNReal.ofReal_mul hcoeff,
+      ← Nat.cast_sum, hk]
   · simp [hk]
 
 open Classical in
