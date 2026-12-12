@@ -133,11 +133,14 @@ private theorem kernelProduct_basis_zero (b : NovikovModule R FM) :
   rw [coordinates_novikovProductOfMatrix, Finset.sum_eq_single 0 (fun i _ hi => by
       simp [coordinates_basis, hi]) (by simp)]
   rw [coordinates_basis, Pi.single_eq_same, Finset.sum_eq_single d]
-  · rw [hMc, trilinearProductMatrix_leftDualBasis_eq_ite p hL hcL hdeg hpt, Fin.val_zero,
-      zero_add, ite_eq_left rfl, _root_.map_one, one_mul, mul_one]
+  · rw [hMc, trilinearProductMatrix_leftDualBasis_eq_ite p hL hcL hdeg hpt]
+    simp
   · intro j _ hj
-    rw [hMc, trilinearProductMatrix_leftDualBasis_eq_ite p hL hcL hdeg hpt, Fin.val_zero, zero_add,
-      ite_eq_right (fun h => hj (Fin.ext h)), ite_eq_right (by omega), map_zero, mul_zero]
+    rw [hMc, trilinearProductMatrix_leftDualBasis_eq_ite p hL hcL hdeg hpt]
+    split_ifs with h₁ h₂
+    · exact absurd (Fin.ext (by simpa using h₁)) hj
+    · simp only [Fin.val_zero] at h₂; omega
+    · simp
   · simp
 
 include hL hcL hdeg hpt hMc in
@@ -155,10 +158,7 @@ private theorem kernelProduct_basis_one_pow_apply_basis_zero {k : ℕ} (hk : k �
       kernelProduct_basis_basis q hq p bV bW e Ω hL hcL hdeg hpt rM hFM Mc hnM hMc]
     refine (coordinates hFM rM).injective (funext fun d => ?_)
     rw [LinearEquiv.apply_symm_apply, coordinates_basis, h1, Pi.single_apply]
-    by_cases hd : d = ⟨k + 1, by omega⟩
-    · rw [ite_eq_left (by simp only [hd]; omega), ite_eq_left hd, _root_.map_one]
-    · rw [ite_eq_right (fun h => hd (Fin.ext (by simp only at h ⊢; omega))),
-        ite_eq_right (by simp only; omega), ite_eq_right hd, map_zero]
+    split_ifs <;> simp_all [Fin.ext_iff] <;> omega
 
 include hL hcL hdeg hpt hMc in
 /-- The `(n+1)`-st left power of `x = x^1` under the Morse product of the structure constants of
@@ -178,14 +178,15 @@ private theorem kernelProduct_basis_one_pow_succ_apply_basis_zero (hn : n ≠ 0)
   congr 1
   funext d
   rw [Pi.single_apply, h1]
-  by_cases hd : d = 0
-  · subst hd
-    rw [ite_eq_right (by simp only [Fin.val_zero]; omega),
-      ite_eq_left (by simp only [Fin.val_zero]; omega), ite_eq_left rfl,
-      coefficientComparison_single, Fin.eq_last_of_not_lt (i := ⟨n, by omega⟩) (Nat.lt_irrefl n)]
-  · rw [ite_eq_right (fun h => by simp only at h; omega),
-      ite_eq_right (fun h => hd (Fin.ext (by simp only [Fin.val_zero] at h ⊢; omega))),
-      ite_eq_right hd, map_zero]
+  have hd := d.isLt
+  split_ifs with h₁ h₀ h₂ h₀ h₀
+  · simp only at h₁; omega
+  · simp only at h₁; omega
+  · rw [h₀, coefficientComparison_single,
+      Fin.eq_last_of_not_lt (i := ⟨n, by omega⟩) (Nat.lt_irrefl n)]
+  · exact absurd (Fin.ext (by simp only [Fin.val_zero] at h₂ ⊢; omega)) h₀
+  · simp only [h₀, Fin.val_zero] at h₂; omega
+  · exact map_zero _
 
 variable {DM hδM} in
 include hDM in
@@ -193,8 +194,8 @@ include hDM in
 private theorem kernelMap_eq_zero (a : NovikovModule R FM) :
     kernelMap hδM (mapKernelOfMatrix_mem hFM rM rM _) a = 0 := by
   refine Subtype.ext (funext fun p₀ => ?_)
-  rw [kernelMap_apply_val]
-  refine (finsum_eq_zero_of_forall_eq_zero fun ⟨s, p₁⟩ => ?_).trans rfl
+  rw [kernelMap_apply_val, Submodule.coe_zero, Pi.zero_apply]
+  refine finsum_eq_zero_of_forall_eq_zero fun ⟨s, p₁⟩ => ?_
   obtain ⟨t, p₀⟩ := p₀
   rw [mapKernelOfMatrix_apply (M := fun s t => coefficientComparison q hq (DM s t)), hDM, map_zero,
     NovikovSeries.coeff_zero, mul_zero]
