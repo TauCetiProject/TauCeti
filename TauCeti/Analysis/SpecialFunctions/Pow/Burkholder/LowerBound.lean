@@ -59,7 +59,7 @@ theorem ZigzagConcave.sub_one_le_of_homogeneous_majorant [Nontrivial E]
     (hdom : ∀ x y, ‖y‖ ^ p - C ^ p * ‖x‖ ^ p ≤ U x y)
     (hhom : ∀ (a : ℝ), 0 ≤ a → ∀ x y, U (a • x) (a • y) = a ^ p * U x y)
     (hneg : ∀ x y, U (-x) y = U x y) : p - 1 ≤ C := by
-  obtain ⟨e, he⟩ := exists_norm_eq E (show (0 : ℝ) ≤ 1 by positivity)
+  obtain ⟨e, he⟩ := exists_norm_eq E (zero_le_one : (0 : ℝ) ≤ 1)
   let w : ℝ → ℝ := fun t ↦ U (((1 - t) / 2) • e) (((1 + t) / 2) • e)
   have hslice := (hU.concaveOn ((1 / 2 : ℝ) • e) ((1 / 2 : ℝ) • e)
     (c := (-1 : 𝕂)) (by simp)).comp_linearMap (LinearMap.smulRight (LinearMap.id : ℝ →ₗ[ℝ] ℝ)
