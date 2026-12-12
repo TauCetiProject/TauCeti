@@ -56,28 +56,6 @@ open QuiverHeckeAlgebra
 variable {I k : Type*} [Fintype I] [DecidableEq I] [CommRing k]
   {A : SymmetrizableDatum I} (P : Parameters A k) (Λ : I → ℕ) (n m : ℕ) (c : I)
 
-/-- The quiver Hecke algebra `Rₘ` on the last `m` strands of the cyclotomic quotient `R^Λₙ₊ₘ`:
-the restriction `z ↦ ι(1 ⊗ z)` of cyclotomic concatenation to its right factor. -/
-def finalBlockMap : QuiverHeckeAlgebra P m →ₐ[k] CyclotomicQuiverHeckeAlgebra P (n + m) Λ :=
-  mkAlgHom.comp (blockMap P n m (n + m) le_rfl)
-
-@[simp]
-theorem finalBlockMap_apply (z : QuiverHeckeAlgebra P m) :
-    finalBlockMap P Λ n m z = mkAlgHom (blockMap P n m (n + m) le_rfl z) :=
-  (rfl)
-
-/-- The final-block map is cyclotomic concatenation with `1` on the first `n` strands. -/
-theorem concat_one_tmul (z : QuiverHeckeAlgebra P m) :
-    concat P Λ n m (1 ⊗ₜ[k] z) = finalBlockMap P Λ n m z := by
-  rw [concat_tmul, map_one, one_mul, finalBlockMap_apply]
-
-/-- The first `n` strands commute with the last `m` strands. -/
-theorem commute_initialBlockMap_finalBlockMap (z : CyclotomicQuiverHeckeAlgebra P n Λ)
-    (w : QuiverHeckeAlgebra P m) :
-    Commute (initialBlockMap P Λ n (n + m) (by omega) z) (finalBlockMap P Λ n m w) := by
-  rw [finalBlockMap_apply]
-  exact commute_initialBlockMap_mkAlgHom_blockMap _ _ le_rfl z w
-
 /-- **`e(n, cᵐ)M ≅ (e(n, c^(m))M)^(m!)`.** For every module `M` over the cyclotomic quotient
 `R^Λₙ₊ₘ`, the piece of `M` cut out by `e(n, cᵐ)`, the image of `e(cᵐ)` on the last `m` strands,
 is isomorphic as a `k`-module to `m!` copies of the piece cut out by `e(n, c^(m))`, the image of

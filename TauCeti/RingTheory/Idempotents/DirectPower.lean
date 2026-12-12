@@ -65,6 +65,18 @@ theorem isIdempotentElem_of_sum_mul_eq : IsIdempotentElem e := by
 
 variable (ht : ∀ a, t a * e = t a) (hf : IsIdempotentElem f)
 
+include htg hgt ht in
+/-- Each `tₐ` lies in `fA`. -/
+theorem mul_eq_self_of_mul_eq_ite (a : ι) : f * t a = t a := by
+  conv_rhs => rw [← ht a, ← hgt, Finset.mul_sum]
+  simp only [← mul_assoc, htg, ite_mul, zero_mul, Finset.sum_ite_eq, Finset.mem_univ, ite_true]
+
+include hg htg hgt in
+/-- Each `gₐ` lies in `eA`. -/
+theorem mul_eq_self_of_eq_sum_mul (a : ι) : e * g a = g a := by
+  rw [← hgt, Finset.sum_mul]
+  simp only [mul_assoc, htg, mul_ite, mul_zero, Finset.sum_ite_eq', Finset.mem_univ, ite_true, hg]
+
 include hg htg hgt ht hf in
 /-- **Splitting `Ae` as `(Af)^ι`.** Given `gₐ ∈ Af` and `tₐ ∈ Ae` with `tₐ g_b = δ_(ab) f` and
 `∑ₐ gₐ tₐ = e`, the map `x ↦ (x gₐ)ₐ` is an isomorphism of left modules `Ae ≃ (Af)^ι`, with
@@ -105,18 +117,6 @@ open scoped Pointwise
 variable {S M : Type*} [Semiring S] [AddCommMonoid M] [Module A M] [Module S M]
   [SMulCommClass A S M]
 
-include htg hgt ht in
-/-- Each `tₐ` lies in `fA`. -/
-private theorem mul_t_eq_self (a : ι) : f * t a = t a := by
-  conv_rhs => rw [← ht a, ← hgt, Finset.mul_sum]
-  simp only [← mul_assoc, htg, ite_mul, zero_mul, Finset.sum_ite_eq, Finset.mem_univ, ite_true]
-
-include hg htg hgt in
-/-- Each `gₐ` lies in `eA`. -/
-private theorem e_mul_g_eq_self (a : ι) : e * g a = g a := by
-  rw [← hgt, Finset.sum_mul]
-  simp only [mul_assoc, htg, mul_ite, mul_zero, Finset.sum_ite_eq', Finset.mem_univ, ite_true, hg]
-
 include hg htg hgt ht hf in
 /-- **Splitting `eM` as `(fM)^ι`.** Given `gₐ ∈ Af` and `tₐ ∈ Ae` with `tₐ g_b = δ_(ab) f` and
 `∑ₐ gₐ tₐ = e`, the map `x ↦ (tₐ x)ₐ` is an isomorphism `e • M ≃ (f • M)^ι` for every left
@@ -125,11 +125,11 @@ on `M` commutes with that of `A`. -/
 def smulTopPiLinearEquiv :
     ↥(e • (⊤ : Submodule S M)) ≃ₗ[S] (ι → ↥(f • (⊤ : Submodule S M))) where
   toFun x a := ⟨t a • (x : M),
-    smul_mem_smul_top_of_mul_eq_self (mul_t_eq_self htg hgt ht a) _⟩
+    smul_mem_smul_top_of_mul_eq_self (mul_eq_self_of_mul_eq_ite htg hgt ht a) _⟩
   map_add' x x' := funext fun a => Subtype.ext (smul_add _ _ _)
   map_smul' c x := funext fun a => Subtype.ext (smul_comm _ _ _)
   invFun y := ⟨∑ a, g a • (y a : M), Submodule.sum_mem _ fun a _ =>
-    smul_mem_smul_top_of_mul_eq_self (e_mul_g_eq_self hg htg hgt a) _⟩
+    smul_mem_smul_top_of_mul_eq_self (mul_eq_self_of_eq_sum_mul hg htg hgt a) _⟩
   left_inv x := by
     ext
     simp only [smul_smul, ← Finset.sum_smul, hgt,

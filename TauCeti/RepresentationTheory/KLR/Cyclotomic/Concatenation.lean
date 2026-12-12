@@ -133,6 +133,28 @@ theorem commute_initialBlockMap_mkAlgHom_blockMap {n n' b m : ℕ} (h : n ≤ m)
   exact (commute_blockMap _ h' (by omega) z w).map mkAlgHom
 
 variable (P Λ) in
+/-- The quiver Hecke algebra `Rₘ` on the last `m` strands of the cyclotomic quotient `R^Λₙ₊ₘ`:
+the restriction `z ↦ ι(1 ⊗ z)` of cyclotomic concatenation to its right factor. -/
+def finalBlockMap (n m : ℕ) :
+    QuiverHeckeAlgebra P m →ₐ[k] CyclotomicQuiverHeckeAlgebra P (n + m) Λ :=
+  mkAlgHom.comp (blockMap P n m (n + m) le_rfl)
+
+variable (P Λ) in
+/-- The final-block map is the shifted block map followed by the quotient map. -/
+@[simp]
+theorem finalBlockMap_apply (n m : ℕ) (z : QuiverHeckeAlgebra P m) :
+    finalBlockMap P Λ n m z = mkAlgHom (blockMap P n m (n + m) le_rfl z) :=
+  (rfl)
+
+variable (P Λ) in
+/-- The first `n` strands commute with the last `m` strands. -/
+theorem commute_initialBlockMap_finalBlockMap (n m : ℕ) (z : CyclotomicQuiverHeckeAlgebra P n Λ)
+    (w : QuiverHeckeAlgebra P m) :
+    Commute (initialBlockMap P Λ n (n + m) (by omega) z) (finalBlockMap P Λ n m w) := by
+  rw [finalBlockMap_apply]
+  exact commute_initialBlockMap_mkAlgHom_blockMap _ _ le_rfl z w
+
+variable (P Λ) in
 /-- Concatenate a cyclotomic quiver Hecke algebra on the initial strands with a quiver Hecke
 algebra on the final strands. This is a map from the ordinary, unsigned tensor product. -/
 def concat (n m : ℕ) :
@@ -165,6 +187,12 @@ theorem concat_tmul (n m : ℕ) (z : CyclotomicQuiverHeckeAlgebra P n Λ)
       initialBlockMap P Λ n (n + m) (by omega) z *
         mkAlgHom (blockMap P n m (n + m) le_rfl w) :=
   Algebra.TensorProduct.lift_tmul _ _ _ _ _
+
+variable (P Λ) in
+/-- The final-block map is cyclotomic concatenation with `1` on the first `n` strands. -/
+theorem concat_one_tmul (n m : ℕ) (z : QuiverHeckeAlgebra P m) :
+    concat P Λ n m (1 ⊗ₜ[k] z) = finalBlockMap P Λ n m z := by
+  rw [concat_tmul, map_one, one_mul, finalBlockMap_apply]
 
 /-- Cyclotomic concatenation is induced by the concatenation of quiver Hecke algebras. -/
 theorem concat_mkAlgHom_tmul (n m : ℕ) (z : QuiverHeckeAlgebra P n)
