@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.HeisenbergModel.Fock.DualPair.PlaceProduct
-public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Weil.Multiplier
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Weil.FockUnitary
 
 /-!
 # The real Weil action of a pair of archimedean unitary groups
@@ -19,8 +19,7 @@ acts on the Fock space of the signs `(w, i, j) ↦ s′_i s_j` over the infinite
 It is `TauCeti.Fock.piPairWeil` over the finite type of infinite places, read through the
 components of `G_∞(s)` at the places `w` taken through the embeddings `Φ_w`
 (`TauCeti.CMType.unitaryAt`), as elements of the unitary groups `TauCeti.Fock.unitaryGroup s` of
-the Fock model (`TauCeti.fockUnitaryAt`), as for the adelic multiplier
-`TauCeti.WeilData.weilMultiplier`.
+the Fock model (`TauCeti.fockUnitaryAt`).
 
 The order `(g, h) ∈ G_∞(s) × G_∞(s′)` and the signs `pairSigns s′ s` follow
 `TauCeti.adelicUnitaryGroup.onHom`, so `h` acts on the rows and `g` on the columns of an
@@ -42,9 +41,9 @@ Adapted from `New.realPairWeil` and `New.continuous_realPairWeil` in `grh-lean`
 (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC),
 commit 72fead102f663d5c7a407964a13dc0cf9d977207, file `grh/src/Lib/Weil/DualPair/WeilAction.lean`:
 https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/Lib/Weil/DualPair/WeilAction.lean
-The source takes `G_∞(s)` to be the product over the places of complex unitary groups, the
-complex embedding at each place being fixed by a CM type; here it is a subgroup of `GL_n(E_∞)`,
-whose components are read in `ℂ` through the embeddings `Φ_w` of the CM type `Φ`.
+The source action receives families of complex unitary matrices, one for each place, directly;
+here `G_∞(s)` is a subgroup of `GL_n(E_∞)`, and Tau Ceti uses the CM type `Φ` to obtain those
+complex unitary matrices from the archimedean adelic inputs, through the embeddings `Φ_w`.
 The order and the weights are those of the source.
 -/
 
@@ -80,21 +79,19 @@ theorem realPairWeil_apply (p : infiniteAdelicUnitaryGroup E s × infiniteAdelic
 theorem continuous_realPairWeil :
     Continuous fun q : (infiniteAdelicUnitaryGroup E s × infiniteAdelicUnitaryGroup E s') ×
         FockSpace (blockSign (InfinitePlace E) (pairSigns s' s)) ↦
-      realPairWeil Φ s s' γ γ' q.1 q.2 :=
-  (continuous_piPairWeil s' s (InfinitePlace E) γ (-γ')).comp <|
-    ((continuous_pi fun w ↦ (continuous_fockUnitaryAt Φ w s').comp
-      (continuous_snd.comp continuous_fst)).prodMk
-        (continuous_pi fun w ↦ (continuous_fockUnitaryAt Φ w s).comp
-          (continuous_fst.comp continuous_fst))).prodMk continuous_snd
+      realPairWeil Φ s s' γ γ' q.1 q.2 := by
+  simp only [realPairWeil_apply]
+  fun_prop
 
 /-- On an external product of Fock vectors at the infinite places, the real Weil action of
 `(g, h)` is the external product of the actions `TauCeti.Fock.pairWeil` of the components
 `(h_w, g_w)` read through `Φ_w`, with weights `(γ_w, -γ′_w)`. -/
+@[simp]
 theorem realPairWeil_piTensor
     (p : infiniteAdelicUnitaryGroup E s × infiniteAdelicUnitaryGroup E s')
     (v : InfinitePlace E → FockSpace (pairSigns s' s)) :
     realPairWeil Φ s s' γ γ' p (piTensor _ _ v) = piTensor _ _ fun w ↦
-      pairWeil s' s (γ w) (-γ' w) (fockUnitaryAt Φ w s' p.2, fockUnitaryAt Φ w s p.1) (v w) :=
-  piPairWeil_piTensor _ _ _ _ _ _ v
+      pairWeil s' s (γ w) (-γ' w) (fockUnitaryAt Φ w s' p.2, fockUnitaryAt Φ w s p.1) (v w) := by
+  simp only [realPairWeil_apply, piPairWeil_piTensor, Pi.neg_apply]
 
 end TauCeti
