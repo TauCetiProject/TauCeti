@@ -46,7 +46,9 @@ of `K` (`TauCeti.Lie.EmbeddedLieSubgroupData.range_groupLieAlgebraMap_subtype`, 
   an embedded submanifold, read off from the data.  The topological-embedding half is
   `Topology.IsEmbedding.subtypeVal`, since `K` carries the subspace topology.
 * `TauCeti.Lie.EmbeddedLieSubgroupData.injective_groupLieAlgebraMap_subtype`: the differential
-  at `1` of the inclusion is injective on tangent Lie algebras.
+  at `1` of the inclusion is injective on tangent Lie algebras;
+  `TauCeti.Lie.EmbeddedLieSubgroupData.hasLeftInverse_groupLieAlgebraMap_subtype`: it even has a
+  continuous left inverse.
 * `TauCeti.Lie.EmbeddedLieSubgroupData.isSmoothEmbedding_subtypeVal`: the smooth embedding of
   a subgroup with a finite-dimensional boundaryless ambient model.
 * `TauCeti.Lie.EmbeddedLieSubgroupData.isImmersion_codRestrict`: an immersion into the ambient
@@ -137,6 +139,20 @@ theorem injective_groupLieAlgebraMap_subtype (d : EmbeddedLieSubgroupData I K E'
   intro _ a b hab
   rw [MonoidHom.groupLieAlgebraMap_apply, MonoidHom.groupLieAlgebraMap_apply] at hab
   exact d.injective_mfderiv_subtypeVal 1 hab
+
+/-- The differential at `1` of the inclusion of an embedded Lie subgroup, as a map of tangent Lie
+algebras `Lie(K) → Lie(G)`, has a continuous left inverse: it is the differential of an
+immersion. -/
+theorem hasLeftInverse_groupLieAlgebraMap_subtype (d : EmbeddedLieSubgroupData I K E') :
+    let _ : ChartedSpace E' K := d.chartedSpace
+    (K.subtype.groupLieAlgebraMap 𝓘(ℝ, E') I).HasLeftInverse := by
+  let _ : ChartedSpace E' K := d.chartedSpace
+  -- Both sides are maps `E' →L[ℝ] E` of model spaces: the tangent Lie algebras and the tangent
+  -- spaces at `1` are the model spaces by definition.
+  have hD : (K.subtype.groupLieAlgebraMap 𝓘(ℝ, E') I : E' →L[ℝ] E) =
+      mfderiv 𝓘(ℝ, E') I (fun k : K ↦ (k : G)) 1 :=
+    ContinuousLinearMap.ext fun κ ↦ K.subtype.groupLieAlgebraMap_apply 𝓘(ℝ, E') κ
+  exact (isDiffImmersionAt_iff.1 (d.isDiffImmersionAt_subtypeVal 1)).congr hD
 
 /-- **The model space of an embedded Lie subgroup is finite-dimensional** when that of the ambient
 group is: the differential of the inclusion at `1` embeds it linearly in `E`. -/

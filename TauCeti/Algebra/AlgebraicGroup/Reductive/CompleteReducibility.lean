@@ -5,7 +5,7 @@ Authors: Codex
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.Reductive.AlgebraicallyClosed
+public import TauCeti.Algebra.AlgebraicGroup.Reductive.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.LinearlyReductive
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.Lie
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.Differential
@@ -101,7 +101,8 @@ theorem reductiveCommHopfAlgProperty.linearlyReductive
   apply Coalgebra.IsLinearlyReductive.of_forall_isCompletelyReducible (AlgebraicClosure k)
   intro M _ _ _ _
   let _ : AddCommGroup M := Module.addCommMonoidToAddCommGroup (AlgebraicClosure k)
-  exact Comodule.isCompletelyReducible_of_reductive_of_isAlgClosed hH.algebraicClosureBaseChange
+  exact Comodule.isCompletelyReducible_of_reductive_of_isAlgClosed
+    (hH.baseChange (K := AlgebraicClosure k))
 
 /-- Every rational representation of a reductive affine group in characteristic zero is
 completely reducible over the original field, without a finite-dimensionality assumption. -/

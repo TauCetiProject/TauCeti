@@ -10,6 +10,7 @@ public import Mathlib.AlgebraicGeometry.Morphisms.FlatRank
 public import Mathlib.AlgebraicGeometry.Morphisms.QuasiFinite
 public import TauCeti.AlgebraicGeometry.Fibers.Composition
 import Mathlib.AlgebraicGeometry.ZariskisMainTheorem
+import TauCeti.AlgebraicGeometry.Morphisms.Flat.Fiber
 import TauCeti.AlgebraicGeometry.Morphisms.FormallyUnramified
 import TauCeti.CategoryTheory.Comma.Over
 
@@ -22,12 +23,15 @@ For a morphism `f : X ⟶ Y` over `S`, the fibre over a point `y : Y` is a base 
 detected on the fibres over `Y` is detected by the maps `fₛ`. In particular, the maps `fₛ`
 detect surjectivity, local quasi-finiteness and, for proper `f`, finiteness. For `f` locally of
 finite type they detect formal unramifiedness, and for flat `f` locally of finite presentation
-they detect étaleness. For finite flat `f`, they also determine its rank at every point of `Y`.
+they detect étaleness. For finite `f` locally of finite presentation with `X` flat over `S`, they
+detect flatness, by the fibrewise criterion of flatness. For finite flat `f`, they also determine
+its rank at every point of `Y`.
 
 ## References
 
 * The Stacks Project, Tag 02LS (proper locally quasi-finite morphisms are finite).
 * The Stacks Project, Tag 02G8 (unramifiedness and fibres).
+* The Stacks Project, Tag 039E (the fibrewise criterion of flatness).
 -/
 
 public section
@@ -81,6 +85,28 @@ theorem isFinite_left_iff_forall_pullback_fromSpecResidueField (f : X ⟶ Y) [Is
       have := h s
       infer_instance
   exact IsFinite.of_isProper_of_locallyQuasiFinite f.left
+
+/-- **The fibrewise criterion of flatness over a base.** A finite morphism over `S` that is
+locally of finite presentation, with flat source over `S`, is flat exactly when its maps on all
+fibres over the base are flat. -/
+theorem flat_left_iff_forall_pullback_fromSpecResidueField (f : X ⟶ Y) [IsFinite f.left]
+    [LocallyOfFinitePresentation f.left] [Flat X.hom] :
+    Flat f.left ↔ ∀ s : S, Flat ((Over.pullback (S.fromSpecResidueField s)).map f).left := by
+  refine ⟨fun hf s ↦ MorphismProperty.overPullbackMap (S.fromSpecResidueField s) f hf,
+    fun h ↦ ?_⟩
+  have : Flat (f.left ≫ Y.hom) := by
+    rw [Over.w f]
+    infer_instance
+  refine f.left.flat_of_flat_pullback_fiberι Y.hom fun s ↦ ?_
+  -- The fibre inclusion `Y.hom.fiberι s` is the first projection of the pullback along the
+  -- residue field, and the base change of `f` along it is the map on fibres over `s`, up to the
+  -- canonical isomorphism of pullbacks.
+  have hsq := (Over.isPullback_pullback_map_left (S.fromSpecResidueField s) f).flip
+  have := h s
+  have : Flat (pullback.snd f.left (pullback.fst Y.hom (S.fromSpecResidueField s))) := by
+    rw [← hsq.isoPullback_inv_snd]
+    infer_instance
+  exact this
 
 /-- The base change of a finite flat morphism over `S` to the fibre over `s` has, at a point `y`
 of the fibre of the target, the rank of the morphism at the image of `y`. -/

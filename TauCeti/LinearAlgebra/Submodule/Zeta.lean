@@ -143,10 +143,8 @@ theorem submoduleZeta_congr (e : N ≃ₗ[R] N') (s : ℕ) :
 index gives `[N : M]^(-s)`. -/
 private theorem tsum_quotient_cardQuot_inv_pow {M : Submodule R N} (hM : M.cardQuot ≠ 0) (s : ℕ) :
     ∑' _ : N ⧸ M, (M.cardQuot : ℝ≥0∞)⁻¹ ^ (s + 1) = (M.cardQuot : ℝ≥0∞)⁻¹ ^ s := by
-  have : Finite (N ⧸ M) := Nat.finite_of_card_ne_zero (by rwa [← Submodule.cardQuot_apply])
-  have h_card : (ENat.card (N ⧸ M) : ℝ≥0∞) = M.cardQuot := by
-    rw [ENat.card_eq_coe_natCard, Submodule.cardQuot_apply, ENat.toENNReal_coe]
-  rw [ENNReal.tsum_const, h_card, pow_succ', ← mul_assoc,
+  rw [ENNReal.tsum_const, Submodule.enatCard_quotient_eq_cardQuot hM, ENat.toENNReal_coe,
+    pow_succ', ← mul_assoc,
     ENNReal.mul_inv_cancel (Nat.cast_ne_zero.2 hM) (ENNReal.natCast_ne_top _), one_mul]
 
 /-- **The zeta function of `R × N`.** If every left ideal of finite index of `R` is principal,

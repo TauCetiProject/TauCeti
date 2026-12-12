@@ -259,7 +259,6 @@ theorem pLocalRationalSubring_eq_closure_image_insert_inv (p : ℕ) :
     · let i₀ : Fin n := ⟨0, hn⟩
       let k : ℕ := (-e i₀).toNat
       let e' : Fin n → ℕ := fun i ↦ (e i + (k : ℤ)).toNat
-      have he'_mono : Monotone e' := fun i j hij ↦ by have := he hij; dsimp only [e']; omega
       have he'_cast : (fun i ↦ (e' i : ℤ)) = fun i ↦ e i + (k : ℤ) :=
         funext fun i ↦ Int.toNat_of_nonneg (by
           have hmin : i₀ ≤ i := Fin.le_iff_val_le_val.mpr (Nat.zero_le i.val)
@@ -271,7 +270,7 @@ theorem pLocalRationalSubring_eq_closure_image_insert_inv (p : ℕ) :
       rw [hdecomp]
       exact Subring.mul_mem _
         (Subring.subset_closure (Set.mem_insert_of_mem _
-          ⟨_, diagElem_primePowDiag_mem_pLocalSubring n p e' he'_mono, rfl⟩))
+          ⟨_, diagElem_primePowDiag_mem_pLocalSubring n p e', rfl⟩))
         (Subring.pow_mem _ (Subring.subset_closure (Set.mem_insert _ _)) k)
   · rw [Subring.closure_le]
     rintro x (rfl | ⟨y, hy, rfl⟩)

@@ -7,19 +7,25 @@ module
 
 public import TauCeti.Probability.Distributions.Semicircle.ResolventTransform
 import TauCeti.Analysis.Calculus.Deriv.Quadratic
+import TauCeti.Analysis.Complex.ReImTopology
 import TauCeti.Analysis.SpecialFunctions.Integrability.Log
 import TauCeti.Basic.Complex.OfRealSub
 import TauCeti.MeasureTheory.Measure.LogarithmicPotential.Basic
 import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
+import TauCeti.MeasureTheory.Measure.ResolventTransform.Real
+import TauCeti.Probability.Distributions.Semicircle.Moments
 
 /-!
 # The logarithmic potential of the semicircle law
 
 For the standard law `semicircleReal 0 1`, the logarithmic potential is
-`x ^ 2 / 4 - 1 / 2` on `[-2, 2]`. Hence the effective potential
-`x ^ 2 / 2 - 2 ∫ log |x - y| dμ(y)` of the Gaussian beta gas is constant on the support. This is
-the equality part of the equilibrium criterion; the effective-potential inequality outside the
-support is also needed for the full characterization.
+`x ^ 2 / 4 - 1 / 2` on `[-2, 2]`, and off the support it is
+`x ^ 2 / 4 - 1 / 2 - |x| √(x ^ 2 - 4) / 4 + log ((|x| + √(x ^ 2 - 4)) / 2)`, which is strictly
+smaller. Hence the effective potential `x ^ 2 / 2 - 2 ∫ log |x - y| dμ(y)` of the Gaussian beta
+gas equals `1` on the support and exceeds `1` off it: these are the equality and inequality
+conditions of the equilibrium criterion for the quadratic potential. Integrating the potential
+over the law gives the double logarithmic integral `∫∫ log |x - y| dμ dμ = -1 / 4`.
 
 ## Main results
 
@@ -29,6 +35,14 @@ support is also needed for the full characterization.
   potential at every real point, including outside the support.
 * `TauCeti.Probability.integral_log_abs_sub_semicircleReal_zero_one`: the logarithmic potential
   on the support of the standard semicircle law.
+* `TauCeti.Probability.integral_log_abs_sub_semicircleReal_zero_one_of_two_le_abs`: the
+  logarithmic potential off the support.
+* `TauCeti.Probability.integral_log_abs_sub_semicircleReal_zero_one_lt`,
+  `TauCeti.Probability.integral_log_abs_sub_semicircleReal_zero_one_le` and
+  `TauCeti.Probability.integral_log_abs_sub_semicircleReal_zero_one_eq_iff`: the potential lies
+  on the parabola `x ^ 2 / 4 - 1 / 2` exactly on `[-2, 2]`, and strictly below it elsewhere.
+* `TauCeti.Probability.integral_log_abs_sub_prod_semicircleReal_zero_one`: the double logarithmic
+  integral `-1 / 4`.
 
 ## Implementation notes
 
@@ -61,16 +75,24 @@ theorem integrable_log_abs_sub_semicircleReal (x a : ℝ) (v : ℝ≥0) :
   rcases eq_zero_or_pos v with rfl | hv
   · rw [semicircleReal_zero_var]
     exact integrable_dirac (by simp)
-  · let l := a - 2 * Real.sqrt v
-    let u := a + 2 * Real.sqrt v
-    apply Measure.integrable_log_abs_sub_of_le_smul_volume_restrict
-      (semicircleReal a v) x l u (ENNReal.ofReal (Real.pi * Real.sqrt v)⁻¹)
-      ENNReal.ofReal_ne_top
-    have hrestr : (semicircleReal a v).restrict (Icc l u) = semicircleReal a v :=
-      restrict_Icc_semicircleReal a v
-    rw [← hrestr]
-    rw [← Measure.restrict_smul]
-    exact Measure.restrict_mono_measure (semicircleReal_le_smul_volume a hv) _
+  · exact Measure.integrable_log_abs_sub_of_le_smul_volume_restrict _ x _ _ _
+      ENNReal.ofReal_ne_top (semicircleReal_le_smul_volume_restrict a hv)
+
+/-- The logarithmic kernel `(x, y) ↦ log |x - y|` is integrable against the square of a semicircle
+law. -/
+theorem integrable_log_abs_sub_prod_semicircleReal (a : ℝ) (v : ℝ≥0) :
+    Integrable (fun z : ℝ × ℝ ↦ Real.log |z.1 - z.2|)
+      ((semicircleReal a v).prod (semicircleReal a v)) := by
+  rcases eq_zero_or_pos v with rfl | hv
+  · rw [semicircleReal_zero_var, Measure.dirac_prod_dirac]
+    exact integrable_dirac (by simp)
+  · let c : ENNReal := ENNReal.ofReal (Real.pi * Real.sqrt v)⁻¹
+    have hle := semicircleReal_le_smul_volume_restrict a hv
+    have hA := (integrable_log_abs_sub_restrict_Icc_prod (a - 2 * Real.sqrt v)
+      (a + 2 * Real.sqrt v) (a - 2 * Real.sqrt v) (a + 2 * Real.sqrt v)).smul_measure
+      (ENNReal.mul_ne_top ENNReal.ofReal_ne_top ENNReal.ofReal_ne_top : c * c ≠ ⊤)
+    rw [← smul_smul, ← Measure.prod_smul_left, ← Measure.prod_smul_right] at hA
+    exact hA.mono_measure (Measure.prod_mono hle hle)
 
 private theorem ae_ne_semicircleReal (a x : ℝ) {v : ℝ≥0} (hv : 0 < v) :
     ∀ᵐ y ∂semicircleReal a v, y ≠ x := by
@@ -295,12 +317,7 @@ private theorem tendsto_primitive_re_boundary {x : ℝ} (hx : x ∈ Icc (-2) 2) 
   have hM : Tendsto (fun ε : ℝ ↦ resolventTransform (semicircleReal 0 1)
       ((x : ℂ) + (ε : ℂ) * Complex.I)) (𝓝[>] 0) (𝓝 c) :=
     tendsto_resolventTransform_semicircleReal_zero_one_of_mem_Icc hx
-  have hε : Tendsto (fun ε : ℝ ↦ (ε : ℂ)) (𝓝[>] 0) (𝓝 0) := by
-    simpa using Complex.continuous_ofReal.continuousAt.tendsto.comp
-      (tendsto_id.mono_left nhdsWithin_le_nhds : Tendsto (fun ε : ℝ ↦ ε) (𝓝[>] 0) (𝓝 0))
-  have hz : Tendsto (fun ε : ℝ ↦ (x : ℂ) + (ε : ℂ) * Complex.I)
-      (𝓝[>] 0) (𝓝 (x : ℂ)) := by
-    simpa using tendsto_const_nhds.add (hε.mul_const Complex.I)
+  have hz := (Real.tendsto_ofReal_add_mul_I_nhdsWithin_im_pos x).mono_right nhdsWithin_le_nhds
   have hc : c ≠ 0 := norm_ne_zero_iff.mp (by rw [hcNorm]; norm_num)
   have h := (continuousAt_realPrimitiveCore (p := ((x : ℂ), c)) hc).tendsto.comp
     (hz.prodMk_nhds hM)
@@ -312,28 +329,152 @@ private theorem tendsto_primitive_re_boundary {x : ℝ} (hx : x ∈ Icc (-2) 2) 
   rw [hval] at h
   simpa only [Function.comp_def, realPrimitiveCore, primitive_re] using h
 
+/-- The logarithmic potential at a real point is the vertical boundary value of the real part of
+the primitive, whenever that boundary value exists. -/
+private theorem integral_log_abs_sub_eq_of_tendsto_primitive_re {x L : ℝ}
+    (h : Tendsto (fun ε : ℝ ↦ (primitive ((x : ℂ) + (ε : ℂ) * Complex.I)).re) (𝓝[>] 0) (𝓝 L)) :
+    (∫ y : ℝ, Real.log |x - y| ∂semicircleReal 0 1) = L := by
+  have hH := tendsto_integral_log_norm_sub_semicircleReal 0 x (v := 1) (by norm_num)
+  have hEq : (fun ε : ℝ ↦ (primitive ((x : ℂ) + (ε : ℂ) * Complex.I)).re) =ᶠ[𝓝[>] 0]
+      fun ε ↦ ∫ y : ℝ, Real.log ‖(x : ℂ) + (ε : ℂ) * Complex.I - y‖ ∂semicircleReal 0 1 := by
+    filter_upwards [self_mem_nhdsWithin] with ε hε
+    exact (real_logPotential_eq_primitive_re (by simpa using hε)).symm
+  exact tendsto_nhds_unique hH (h.congr' hEq)
+
 /-- The logarithmic potential of the standard semicircle law on its support. -/
 theorem integral_log_abs_sub_semicircleReal_zero_one (x : ℝ) (hx : x ∈ Icc (-2) 2) :
-    (∫ y : ℝ, Real.log |x - y| ∂semicircleReal 0 1) = x ^ 2 / 4 - 1 / 2 := by
-  let H : ℝ → ℝ := fun ε ↦
-    ∫ y : ℝ, Real.log ‖(x : ℂ) + (ε : ℂ) * Complex.I - y‖ ∂semicircleReal 0 1
-  have hH : Tendsto H (𝓝[>] 0)
-      (𝓝 (∫ y : ℝ, Real.log |x - y| ∂semicircleReal 0 1)) := by
-    simpa [H] using
-      tendsto_integral_log_norm_sub_semicircleReal 0 x (v := 1) (by norm_num)
-  have hEq : H =ᶠ[𝓝[>] 0] fun ε ↦
-      (primitive ((x : ℂ) + (ε : ℂ) * Complex.I)).re := by
-    filter_upwards [self_mem_nhdsWithin] with ε hε
-    let z : ℂ := (x : ℂ) + (ε : ℂ) * Complex.I
-    simp only [Set.mem_Ioi] at hε
-    have hz : 0 < z.im := by simp [z, hε]
-    calc
-      H ε = ∫ y : ℝ, Real.log ‖z - y‖ ∂semicircleReal 0 1 := by
-        simp [H, z]
-      _ = (primitive z).re := by
-        exact real_logPotential_eq_primitive_re hz
-  have hprimitive := tendsto_primitive_re_boundary hx
-  have hH' := Filter.Tendsto.congr' (EventuallyEq.symm hEq) hprimitive
-  exact tendsto_nhds_unique hH hH'
+    (∫ y : ℝ, Real.log |x - y| ∂semicircleReal 0 1) = x ^ 2 / 4 - 1 / 2 :=
+  integral_log_abs_sub_eq_of_tendsto_primitive_re (tendsto_primitive_re_boundary hx)
+
+/-- Above the support, the primitive has a boundary value given by the real transform. -/
+private theorem tendsto_primitive_re_of_two_lt {x : ℝ} (hx : 2 < x) :
+    Tendsto (fun ε : ℝ ↦ (primitive ((x : ℂ) + (ε : ℂ) * Complex.I)).re) (𝓝[>] 0)
+      (𝓝 (realPrimitiveCore ((x : ℂ),
+        ((resolventTransform (semicircleReal 0 1) x : ℝ) : ℂ)))) := by
+  have hx' : (0 : ℝ) + 2 * Real.sqrt ((1 : ℝ≥0) : ℝ) < x := by simpa using hx
+  have hnot : (x : ℂ) ∉ algebraMap ℝ ℂ '' (semicircleReal 0 1).support := by
+    rintro ⟨y, hy, hyx⟩
+    rw [show y = x from Complex.ofReal_injective (by simpa using hyx)] at hy
+    exact notMem_support_semicircleReal_of_lt hx' hy
+  have hz := (Real.tendsto_ofReal_add_mul_I_nhdsWithin_im_pos x).mono_right nhdsWithin_le_nhds
+  have hM := (hasDerivAt_resolventTransform (μ := semicircleReal 0 1) (x : ℂ)
+    hnot).continuousAt.tendsto.comp hz
+  rw [Measure.resolventTransform_ofReal] at hM
+  have hr : ((resolventTransform (semicircleReal 0 1) x : ℝ) : ℂ) ≠ 0 :=
+    Complex.ofReal_ne_zero.mpr (resolventTransform_semicircleReal_neg hx').ne
+  simpa only [Function.comp_def, realPrimitiveCore, primitive_re] using
+    (continuousAt_realPrimitiveCore hr).tendsto.comp (hz.prodMk_nhds hM)
+
+/-- The logarithmic potential of the standard semicircle law above its support. -/
+private theorem integral_log_abs_sub_semicircleReal_zero_one_of_two_lt {x : ℝ} (hx : 2 < x) :
+    (∫ y : ℝ, Real.log |x - y| ∂semicircleReal 0 1) =
+      x ^ 2 / 4 - 1 / 2 - x * √(x ^ 2 - 4) / 4 + Real.log ((x + √(x ^ 2 - 4)) / 2) := by
+  rw [integral_log_abs_sub_eq_of_tendsto_primitive_re (tendsto_primitive_re_of_two_lt hx)]
+  have hx' : (0 : ℝ) + 2 * Real.sqrt ((1 : ℝ≥0) : ℝ) < x := by simpa using hx
+  set r := resolventTransform (semicircleReal 0 1) x
+  have hr : r < 0 := resolventTransform_semicircleReal_neg hx'
+  have hrs : 2 * r + x = √(x ^ 2 - 4) := by
+    simpa using two_mul_mul_resolventTransform_semicircleReal_add_eq_sqrt hx'
+  set s := √(x ^ 2 - 4)
+  have hs2 : s ^ 2 = x ^ 2 - 4 := Real.sq_sqrt (by nlinarith)
+  have hinv : -r = ((x + s) / 2)⁻¹ := eq_inv_of_mul_eq_one_left (by nlinarith)
+  have hlog : Real.log ‖(r : ℂ)‖ = -Real.log ((x + s) / 2) := by
+    rw [Complex.norm_real, Real.norm_eq_abs, abs_of_neg hr, hinv, Real.log_inv]
+  simp only [realPrimitiveCore, hlog, neg_div, Complex.neg_re, Complex.div_ofNat_re,
+    Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im, mul_zero, sub_zero]
+  linear_combination (-x / 4) * hrs
+
+/-- Above the support, the logarithmic potential of the standard semicircle law lies strictly
+below the parabola `x² / 4 - 1 / 2` that it equals on the support. -/
+private theorem integral_log_abs_sub_semicircleReal_zero_one_lt_of_two_lt {x : ℝ} (hx : 2 < x) :
+    (∫ y : ℝ, Real.log |x - y| ∂semicircleReal 0 1) < x ^ 2 / 4 - 1 / 2 := by
+  rw [integral_log_abs_sub_semicircleReal_zero_one_of_two_lt hx]
+  set s := √(x ^ 2 - 4)
+  have hs2 : s ^ 2 = x ^ 2 - 4 := Real.sq_sqrt (by nlinarith)
+  have hs : 0 < s := Real.sqrt_pos.mpr (by nlinarith)
+  set p := (x + s) / 2
+  have hp : 1 ≤ p := by simp only [p]; linarith
+  have hpinv : p⁻¹ = (x - s) / 2 := inv_eq_of_mul_eq_one_right (by simp only [p]; nlinarith)
+  -- `log p ≤ sinh (log p) = (p - p⁻¹) / 2 = s / 2`.
+  have hlog : Real.log p ≤ s / 2 := by
+    have h := Real.self_le_sinh_iff.mpr (Real.log_nonneg hp)
+    rw [Real.sinh_log (by positivity), hpinv] at h
+    simp only [p] at h
+    linarith
+  nlinarith
+
+/-- The logarithmic potential of the reflected standard semicircle law: the law is symmetric. -/
+private theorem integral_log_abs_neg_sub_semicircleReal_zero_one (x : ℝ) :
+    (∫ y : ℝ, Real.log |-x - y| ∂semicircleReal 0 1) =
+      ∫ y : ℝ, Real.log |x - y| ∂semicircleReal 0 1 := by
+  have hmap : (semicircleReal 0 1).map (fun y : ℝ ↦ 0 + -1 * y) = semicircleReal 0 1 := by
+    simpa using map_affine_semicircleReal 0 0 (-1) 1
+  conv_rhs => rw [← hmap]
+  have hf : Measurable fun y : ℝ ↦ Real.log |x - y| :=
+    Real.measurable_log.comp (continuous_abs.measurable.comp (measurable_const.sub measurable_id))
+  rw [integral_map (by fun_prop) hf.aestronglyMeasurable]
+  congr 1 with y
+  rw [← abs_neg]
+  ring_nf
+
+/-- **The logarithmic potential of the standard semicircle law off its support.** For `|x| ≥ 2`,
+`∫ log |x - y| dμ(y) = x² / 4 - 1 / 2 - |x| √(x² - 4) / 4 + log ((|x| + √(x² - 4)) / 2)`. -/
+theorem integral_log_abs_sub_semicircleReal_zero_one_of_two_le_abs {x : ℝ} (hx : 2 ≤ |x|) :
+    (∫ y : ℝ, Real.log |x - y| ∂semicircleReal 0 1) =
+      x ^ 2 / 4 - 1 / 2 - |x| * √(x ^ 2 - 4) / 4 + Real.log ((|x| + √(x ^ 2 - 4)) / 2) := by
+  rcases hx.eq_or_lt with hx | hx
+  · have hsq : x ^ 2 = 4 := by rw [← sq_abs, ← hx]; norm_num
+    rw [integral_log_abs_sub_semicircleReal_zero_one x (abs_le.mp hx.ge), hsq, ← hx]
+    norm_num
+  rcases le_or_gt 0 x with h0 | h0
+  · rw [abs_of_nonneg h0] at hx ⊢
+    exact integral_log_abs_sub_semicircleReal_zero_one_of_two_lt hx
+  · rw [abs_of_neg h0] at hx ⊢
+    rw [← integral_log_abs_neg_sub_semicircleReal_zero_one,
+      integral_log_abs_sub_semicircleReal_zero_one_of_two_lt hx, neg_sq]
+
+/-- **The semicircle logarithmic potential lies below its parabola off the support.** For
+`|x| > 2`, `∫ log |x - y| dμ(y) < x² / 4 - 1 / 2` for the standard semicircle law `μ`.
+Equivalently, the effective potential `x² / 2 - 2 ∫ log |x - y| dμ(y)` of the Gaussian beta gas
+exceeds its value `1` on the support. -/
+theorem integral_log_abs_sub_semicircleReal_zero_one_lt {x : ℝ} (hx : 2 < |x|) :
+    (∫ y : ℝ, Real.log |x - y| ∂semicircleReal 0 1) < x ^ 2 / 4 - 1 / 2 := by
+  rcases le_or_gt 0 x with h0 | h0
+  · exact integral_log_abs_sub_semicircleReal_zero_one_lt_of_two_lt
+      (by rwa [abs_of_nonneg h0] at hx)
+  · rw [← integral_log_abs_neg_sub_semicircleReal_zero_one, ← neg_sq]
+    exact integral_log_abs_sub_semicircleReal_zero_one_lt_of_two_lt
+      (by rwa [abs_of_neg h0] at hx)
+
+/-- The logarithmic potential of the standard semicircle law is at most `x² / 4 - 1 / 2` at every
+real point. -/
+theorem integral_log_abs_sub_semicircleReal_zero_one_le (x : ℝ) :
+    (∫ y : ℝ, Real.log |x - y| ∂semicircleReal 0 1) ≤ x ^ 2 / 4 - 1 / 2 := by
+  rcases le_or_gt |x| 2 with hx | hx
+  · exact (integral_log_abs_sub_semicircleReal_zero_one x (abs_le.mp hx)).le
+  · exact (integral_log_abs_sub_semicircleReal_zero_one_lt hx).le
+
+/-- The logarithmic potential of the standard semicircle law equals `x² / 4 - 1 / 2` exactly on
+the support `[-2, 2]`. -/
+theorem integral_log_abs_sub_semicircleReal_zero_one_eq_iff (x : ℝ) :
+    (∫ y : ℝ, Real.log |x - y| ∂semicircleReal 0 1) = x ^ 2 / 4 - 1 / 2 ↔ x ∈ Icc (-2) 2 := by
+  refine ⟨fun h ↦ abs_le.mp (not_lt.mp fun hx ↦ ?_),
+    integral_log_abs_sub_semicircleReal_zero_one x⟩
+  exact (integral_log_abs_sub_semicircleReal_zero_one_lt hx).ne h
+
+/-- The double logarithmic integral of the standard semicircle law is
+`∫∫ log |x - y| dμ(x) dμ(y) = -1 / 4`. -/
+theorem integral_log_abs_sub_prod_semicircleReal_zero_one :
+    ∫ z : ℝ × ℝ, Real.log |z.1 - z.2| ∂(semicircleReal 0 1).prod (semicircleReal 0 1) =
+      -1 / 4 := by
+  rw [integral_prod _ (integrable_log_abs_sub_prod_semicircleReal 0 1)]
+  have hpot : (fun x : ℝ ↦ ∫ y : ℝ, Real.log |x - y| ∂semicircleReal 0 1) =ᵐ[semicircleReal 0 1]
+      fun x ↦ x ^ 2 / 4 - 1 / 2 := by
+    filter_upwards [ae_mem_Icc_semicircleReal 0 1] with x hx
+    exact integral_log_abs_sub_semicircleReal_zero_one x (by simpa using hx)
+  rw [integral_congr_ae hpot, integral_sub ((integrable_pow_semicircleReal 0 1 2).div_const 4)
+    (integrable_const _), integral_div, integral_sq_semicircleReal_zero, NNReal.coe_one]
+  simp only [integral_const, probReal_univ, one_smul]
+  norm_num
 
 end TauCeti.Probability
