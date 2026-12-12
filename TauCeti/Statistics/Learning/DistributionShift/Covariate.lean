@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Statistics.Learning.Risk.Basic
-import TauCeti.Probability.Moments.Bernstein.Basic
 import TauCeti.Probability.Moments.Sample.Mean
+import TauCeti.Statistics.Samples.EmpiricalMean.Bernstein
 
 /-!
 # Covariate shift: the `HΔH` domain-adaptation bound and importance-weighted validation
@@ -26,7 +26,8 @@ features (`MeasureTheory.Measure.integral_compProd_eq_integral_rnDeriv_mul`). Fo
 `0 ≤ w ≤ B` with `E_S w = 1` and a loss with values in `[0, 1]`, the weighted mean
 `n⁻¹ ∑ w(Xᵢ) L(Xᵢ, Yᵢ)` of `n ≥ 1` independent source pairs is unbiased for `R_T = E_S[w L]`, has
 mean squared error at most `B / n`, and by Bernstein's inequality deviates from `R_T` by more than
-`√(2 B log(2/δ) / n) + 2 B log(2/δ) / (3 n)` with probability at most `δ`.
+`√(2 B log(2/δ) / n) + 2 B log(2/δ) / (3 n)` with probability at most `δ`
+(`TauCeti.measureReal_lt_abs_empiricalMean_sub_le`).
 
 ## Main definitions
 
@@ -40,8 +41,6 @@ mean squared error at most `B / n`, and by Bernstein's inequality deviates from 
 * `TauCeti.two_mul_abs_measureReal_sub_le_hDeltaHDivergence`: each pair of classifiers in `H`
   contributes at most the divergence.
 * `TauCeti.classificationError_target_le`: the domain-adaptation bound.
-* `TauCeti.measureReal_lt_abs_empiricalMean_sub_le`: Bernstein's inequality for the empirical
-  mean of a function with values in `[0, b]`.
 * `TauCeti.importanceWeighted_risk_spec`: unbiasedness, mean squared error and the Bernstein
   deviation bound of importance-weighted validation.
 
@@ -130,36 +129,42 @@ theorem hDeltaHDivergence_le_two (H : Set (X → Bool)) (PS PT : Measure (X × B
     [IsZeroOrProbabilityMeasure PS] [IsZeroOrProbabilityMeasure PT] :
     hDeltaHDivergence H PS PT ≤ 2 := by
   rw [hDeltaHDivergence_def]
-  refine mul_le_of_le_one_right zero_le_two (Real.iSup_le (fun p ↦ abs_sub_le_iff.2 ⟨?_, ?_⟩)
-    zero_le_one) <;>
-  linarith [measureReal_le_one (μ := PS) (s := {z | (p.1 : X → Bool) z.1 ≠ (p.2 : X → Bool) z.1}),
-    measureReal_le_one (μ := PT) (s := {z | (p.1 : X → Bool) z.1 ≠ (p.2 : X → Bool) z.1}),
-    measureReal_nonneg (μ := PS) (s := {z | (p.1 : X → Bool) z.1 ≠ (p.2 : X → Bool) z.1}),
-    measureReal_nonneg (μ := PT) (s := {z | (p.1 : X → Bool) z.1 ≠ (p.2 : X → Bool) z.1})]
+  refine mul_le_of_le_one_right zero_le_two (Real.iSup_le (fun p ↦ ?_) zero_le_one)
+  -- both masses of the disagreement region lie in `[0, 1]`
+  set s := {z : X × Bool | (p.1 : X → Bool) z.1 ≠ (p.2 : X → Bool) z.1}
+  refine abs_sub_le_iff.2 ⟨?_, ?_⟩
+  · linarith [measureReal_le_one (μ := PS) (s := s), measureReal_nonneg (μ := PT) (s := s)]
+  · linarith [measureReal_le_one (μ := PT) (s := s), measureReal_nonneg (μ := PS) (s := s)]
 
 /-! ### The domain-adaptation bound -/
+
+/-- The triangle inequality for disagreement regions: for every finite measure on labelled pairs
+and Bool-valued functions `a`, `b`, `c`, the mass of `{a ≠ c}` is at most the mass of `{a ≠ b}`
+plus the mass of `{b ≠ c}`. -/
+private theorem measureReal_ne_le_add (P : Measure (X × Bool)) [IsFiniteMeasure P]
+    (a b c : X × Bool → Bool) :
+    P.real {z | a z ≠ c z} ≤ P.real {z | a z ≠ b z} + P.real {z | b z ≠ c z} := by
+  refine (measureReal_mono fun z hz ↦ ?_).trans (measureReal_union_le _ _)
+  by_cases hb : a z = b z
+  · exact Or.inr (by simpa [hb] using hz)
+  · exact Or.inl hb
 
 /-- The error mass of `h` is at most the error mass of `g` plus the mass of the disagreement
 region `{h ≠ g}`, for every finite measure. -/
 private theorem classificationError_le_add_disagree (P : Measure (X × Bool)) [IsFiniteMeasure P]
     (h g : X → Bool) :
     classificationError P h ≤ classificationError P g + P.real {z | h z.1 ≠ g z.1} := by
-  rw [classificationError_def, classificationError_def]
-  refine (measureReal_mono fun z hz ↦ ?_).trans (measureReal_union_le _ _)
-  by_cases hg : g z.1 = z.2
-  · exact Or.inr (by simpa [hg] using hz)
-  · exact Or.inl hg
+  rw [classificationError_def, classificationError_def, add_comm]
+  exact measureReal_ne_le_add P (fun z ↦ h z.1) (fun z ↦ g z.1) Prod.snd
 
 /-- The mass of the disagreement region `{h ≠ g}` is at most the sum of the error masses of `h`
 and `g`, for every finite measure. -/
 private theorem measureReal_disagree_le (P : Measure (X × Bool)) [IsFiniteMeasure P]
     (h g : X → Bool) :
     P.real {z | h z.1 ≠ g z.1} ≤ classificationError P g + classificationError P h := by
-  rw [classificationError_def, classificationError_def]
-  refine (measureReal_mono fun z hz ↦ ?_).trans (measureReal_union_le _ _)
-  by_cases hg : g z.1 = z.2
-  · exact Or.inr (by simpa [hg] using hz)
-  · exact Or.inl hg
+  have hg : {z : X × Bool | z.2 ≠ g z.1} = {z | g z.1 ≠ z.2} := Set.ext fun _ ↦ ne_comm
+  rw [classificationError_def, classificationError_def, add_comm, ← hg]
+  exact measureReal_ne_le_add P (fun z ↦ h z.1) Prod.snd (fun z ↦ g z.1)
 
 /-- **The domain-adaptation bound** (Ben-David et al., Theorem 2). For finite measures `PS` and
 `PT` on labelled pairs and a classifier `h` in a class `H`, the target error of `h` is at most its
@@ -181,103 +186,6 @@ theorem classificationError_target_le (PS PT : Measure (X × Bool)) [IsFiniteMea
     PS.real {z | h z.1 ≠ (g : X → Bool) z.1})
   rw [abs_sub_comm] at h4
   linarith
-
-/-! ### Empirical means of bounded functions -/
-
-section EmpiricalMean
-
-variable {Z : Type*} [MeasurableSpace Z] (P : Measure Z) [IsProbabilityMeasure P] {g : Z → ℝ}
-  {b : ℝ} {n : ℕ}
-
-/-- If `0 ≤ g ≤ b` almost everywhere for a probability law `P`, then for `n ≥ 1` independent draws
-from `P` each term `g (z i) / n` of the empirical mean is almost surely in `[0, b / n]`. -/
-private theorem ae_div_mem_Icc_pi (hg : ∀ᵐ u ∂P, g u ∈ Icc 0 b) (i : Fin n) :
-    ∀ᵐ z ∂(Measure.pi fun _ : Fin n ↦ P), g (z i) / n ∈ Icc 0 (b / n) :=
-  (measurePreserving_eval (fun _ : Fin n ↦ P) i).quasiMeasurePreserving.ae
-    (p := fun y ↦ g y / n ∈ Icc 0 (b / n))
-    (hg.mono fun _ hu ↦ ⟨div_nonneg hu.1 n.cast_nonneg, div_le_div_of_nonneg_right hu.2
-      n.cast_nonneg⟩)
-
-/-- The terms `g (z i) / n` of the empirical mean of `g` over `n ≥ 1` independent draws from a
-probability law `P` have expectations summing to `∫ g dP`. -/
-private theorem sum_integral_comp_eval_div [NeZero n] (hgm : AEStronglyMeasurable g P) :
-    ∑ i, ∫ z, g (z i) / n ∂(Measure.pi fun _ : Fin n ↦ P) = ∫ u, g u ∂P := by
-  have h1 (i : Fin n) :
-      ∫ z, g (z i) / n ∂(Measure.pi fun _ : Fin n ↦ P) = (∫ u, g u ∂P) / n := by
-    rw [integral_div, integral_comp_eval (μ := fun _ : Fin n ↦ P) hgm]
-  simp only [h1, Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
-  exact mul_div_cancel₀ _ (Nat.cast_ne_zero.2 (NeZero.ne n))
-
-/-- The degenerate case `b = 0` of `measureReal_lt_abs_empiricalMean_sub_le`: then `g = 0`
-almost everywhere, the threshold is `0` and the empirical mean is almost surely `∫ g dP = 0`. -/
-private theorem measureReal_lt_abs_empiricalMean_sub_le_of_zero [NeZero n]
-    (hgm : AEStronglyMeasurable g P) (hg : ∀ᵐ u ∂P, g u ∈ Icc 0 0) {m δ : ℝ} (hδ : 0 < δ) :
-    (Measure.pi fun _ : Fin n ↦ P).real {z |
-      √(2 * 0 * m * Real.log (2 / δ) / n) + 2 * 0 * Real.log (2 / δ) / (3 * n) <
-        |empiricalMean g z - ∫ u, g u ∂P|} ≤ δ := by
-  have h0 (i : Fin n) : ∀ᵐ z ∂(Measure.pi fun _ : Fin n ↦ P), g (z i) / n = 0 :=
-    (ae_div_mem_Icc_pi P hg i).mono fun _ hz ↦ le_antisymm (by simpa using hz.2) hz.1
-  have hI : ∫ u, g u ∂P = 0 := by
-    rw [← sum_integral_comp_eval_div (n := n) P hgm]
-    exact Finset.sum_eq_zero fun i _ ↦ integral_eq_zero_of_ae (h0 i)
-  have hnull : (Measure.pi fun _ : Fin n ↦ P) {z | √(2 * 0 * m * Real.log (2 / δ) / n) +
-      2 * 0 * Real.log (2 / δ) / (3 * n) < |empiricalMean g z - ∫ u, g u ∂P|} = 0 := by
-    refine measure_mono_null ?_ (ae_iff.1 (ae_all_iff.2 h0))
-    intro z hz hall
-    rw [mem_ofPred_eq, empiricalMean_def, Finset.sum_div, hI,
-      Finset.sum_eq_zero fun i _ ↦ hall i] at hz
-    simp at hz
-  rw [Measure.real, hnull, ENNReal.toReal_zero]
-  exact hδ.le
-
-/-- **Bernstein's inequality for an empirical mean of a bounded function.** If `0 ≤ g ≤ b` almost
-everywhere and `∫ g dP ≤ m` for a probability law `P`, then for `n ≥ 1` independent draws from `P`
-and every `δ > 0`, the empirical mean of `g` deviates from `∫ g dP` by more than
-`√(2 b m log(2/δ) / n) + 2 b log(2/δ) / (3 n)` with probability at most `δ`. -/
-theorem measureReal_lt_abs_empiricalMean_sub_le [NeZero n] (hgm : AEStronglyMeasurable g P)
-    (hg : ∀ᵐ u ∂P, g u ∈ Icc 0 b) {m : ℝ} (hm : ∫ u, g u ∂P ≤ m) {δ : ℝ} (hδ : 0 < δ) :
-    (Measure.pi fun _ : Fin n ↦ P).real {z |
-      √(2 * b * m * Real.log (2 / δ) / n) + 2 * b * Real.log (2 / δ) / (3 * n) <
-        |empiricalMean g z - ∫ u, g u ∂P|} ≤ δ := by
-  rcases le_or_gt 1 δ with hδ1 | hδ1
-  · exact measureReal_le_one.trans hδ1
-  have hℓ : 0 < Real.log (2 / δ) := Real.log_pos (by rw [lt_div_iff₀ hδ]; linarith)
-  have hn : (0 : ℝ) < n := Nat.cast_pos.2 (Nat.pos_of_ne_zero (NeZero.ne n))
-  have hX (i : Fin n) :
-      AEMeasurable (fun z : Fin n → Z ↦ g (z i) / n) (Measure.pi fun _ : Fin n ↦ P) :=
-    (hgm.aemeasurable.div_const _).comp_quasiMeasurePreserving
-      (measurePreserving_eval (fun _ : Fin n ↦ P) i).quasiMeasurePreserving
-  have hsum (z : Fin n → Z) : ∑ i, g (z i) / n = empiricalMean g z := by
-    rw [empiricalMean_def, Finset.sum_div]
-  have hsumint := sum_integral_comp_eval_div P hgm (n := n)
-  obtain ⟨u, hu⟩ := hg.exists
-  rcases hu.1.trans hu.2 |>.eq_or_lt with rfl | hb
-  · exact measureReal_lt_abs_empiricalMean_sub_le_of_zero P hgm hg hδ
-  set t := √(2 * b * m * Real.log (2 / δ) / n) + 2 * b * Real.log (2 / δ) / (3 * n)
-  have ht : 0 < t := by positivity
-  have hb' : (0 : ℝ) ≤ b / n := by positivity
-  have h := (iIndepFun_pi (μ := fun _ : Fin n ↦ P) (X := fun _ u ↦ g u / n)
-    fun _ ↦ hgm.aemeasurable.div_const _).measureReal_abs_sum_sub_sum_integral_ge_le_of_nonneg_of_le
-    (s := Finset.univ) (b := ⟨b / n, hb'⟩) (t := t) (fun i _ ↦ hX i)
-    (fun i _ ↦ (ae_div_mem_Icc_pi P hg i).mono fun _ hz ↦ hz.1)
-    (fun i _ ↦ (ae_div_mem_Icc_pi P hg i).mono fun _ hz ↦ hz.2) ht.le
-  simp only [hsum, hsumint] at h
-  refine (measureReal_mono (ofPred_subset_ofPred.2 fun z hz ↦ hz.le)).trans (h.trans ?_)
-  -- Bernstein's bound at `t` is at most `δ`.
-  have ht' : t = √(2 * (b / n * m) * Real.log (2 / δ)) + 2 * (b / n) * Real.log (2 / δ) / 3 := by
-    simp only [t]
-    congr 1
-    · congr 1; ring
-    · ring
-  have hI0 : 0 ≤ ∫ u, g u ∂P := integral_nonneg_of_ae (hg.mono fun _ hu ↦ hu.1)
-  calc 2 * Real.exp (-t ^ 2 / (2 * (b / n * ∫ u, g u ∂P + b / n * t / 3)))
-      ≤ 2 * Real.exp (-Real.log (2 / δ)) := by
-        rw [ht']
-        exact mul_le_mul_of_nonneg_left (TauCeti.exp_neg_sq_div_le_exp_neg (mul_nonneg hb' hI0)
-          (mul_le_mul_of_nonneg_left hm hb') (div_pos hb hn) hℓ.le) zero_le_two
-    _ = δ := by rw [Real.exp_neg, Real.exp_log (by positivity)]; field_simp
-
-end EmpiricalMean
 
 /-! ### Importance-weighted validation -/
 

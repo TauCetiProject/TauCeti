@@ -11,16 +11,22 @@ import Mathlib.Probability.Kernel.Composition.WithDensity
 import TauCeti.Probability.Kernel.Composition.MeasureCompProd
 
 /-!
-# Bochner integrability against the composition-product of a measure and a kernel
+# Bochner integrals against the composition-product of a measure and a kernel
 
 This file provides measure-level Bochner integrability for the composition-product `μ ⊗ₘ κ` of an
 s-finite measure `μ : Measure α` and an s-finite kernel `κ : Kernel α β`, complementing Mathlib's
-`Mathlib/Probability/Kernel/Composition/IntegralCompProd.lean`.
+`Mathlib/Probability/Kernel/Composition/IntegralCompProd.lean`, and the change of measure in the
+first coordinate: for σ-finite `μ`, `ν` with `ν ≪ μ` and every function `f`,
+`∫ f d(ν ⊗ₘ κ) = ∫ (dν/dμ)(x) • f(x, y) d(μ ⊗ₘ κ)`, with no integrability assumption.
 
 ## Main statements
 
 * `MeasureTheory.Integrable.integral_measure_compProd`: if `f : α × β → E` is integrable with
   respect to `μ ⊗ₘ κ`, then `a ↦ ∫ b, f (a, b) ∂κ a` is integrable with respect to `μ`.
+* `MeasureTheory.Measure.integral_compProd_eq_integral_rnDeriv_smul`,
+  `MeasureTheory.Measure.integral_compProd_eq_integral_rnDeriv_mul`: the change of measure
+  `∫ f d(ν ⊗ₘ κ) = ∫ (dν/dμ)(x) • f(x, y) d(μ ⊗ₘ κ)` for `ν ≪ μ`, for Banach-space-valued and
+  for real-valued `f`.
 -/
 
 public section
@@ -49,14 +55,14 @@ namespace MeasureTheory.Measure
 
 /-- **Change of measure in the first coordinate of a composition-product (covariate shift).** If
 two σ-finite laws `μ` and `ν` of the first coordinate share the kernel `κ` and `ν ≪ μ`, then for
-every function `f` the integral against `ν ⊗ₘ κ` is the integral against `μ ⊗ₘ κ` weighted by the
-Radon–Nikodym derivative `dν/dμ` of the first coordinate. No integrability is needed: when `f`
-is not integrable against `ν ⊗ₘ κ`, both sides are `0`; when `κ` is not s-finite, both
-composition-products are `0`. -/
-theorem integral_compProd_eq_integral_rnDeriv_mul {α β : Type*} [MeasurableSpace α]
-    [MeasurableSpace β] (μ ν : Measure α) [SigmaFinite μ] [SigmaFinite ν] (κ : Kernel α β)
-    (hac : ν ≪ μ) (f : α × β → ℝ) :
-    ∫ z, f z ∂(ν ⊗ₘ κ) = ∫ z, (ν.rnDeriv μ z.1).toReal * f z ∂(μ ⊗ₘ κ) := by
+every function `f` with values in a real Banach space the integral against `ν ⊗ₘ κ` is the
+integral against `μ ⊗ₘ κ` weighted by the Radon–Nikodym derivative `dν/dμ` of the first
+coordinate. No integrability is needed: when `f` is not integrable against `ν ⊗ₘ κ`, both sides
+are `0`; when `κ` is not s-finite, both composition-products are `0`. -/
+theorem integral_compProd_eq_integral_rnDeriv_smul {α β E : Type*} [MeasurableSpace α]
+    [MeasurableSpace β] [NormedAddCommGroup E] [NormedSpace ℝ E] (μ ν : Measure α)
+    [SigmaFinite μ] [SigmaFinite ν] (κ : Kernel α β) (hac : ν ≪ μ) (f : α × β → E) :
+    ∫ z, f z ∂(ν ⊗ₘ κ) = ∫ z, (ν.rnDeriv μ z.1).toReal • f z ∂(μ ⊗ₘ κ) := by
   by_cases hκ : IsSFiniteKernel κ
   swap
   · simp [compProd_of_not_isSFiniteKernel _ _ hκ]
@@ -68,6 +74,14 @@ theorem integral_compProd_eq_integral_rnDeriv_mul {α β : Type*} [MeasurableSpa
   conv_lhs => rw [← withDensity_rnDeriv_eq ν μ hac]
   rw [withDensity_compProd (measurable_rnDeriv ν μ),
     integral_withDensity_eq_integral_toReal_smul hm hlt]
-  simp only [smul_eq_mul]
+
+/-- **Change of measure in the first coordinate of a composition-product**, for a real-valued `f`:
+if `μ`, `ν` are σ-finite and `ν ≪ μ`, then `∫ f d(ν ⊗ₘ κ) = ∫ (dν/dμ)(x) f(x, y) d(μ ⊗ₘ κ)`,
+the real case of `MeasureTheory.Measure.integral_compProd_eq_integral_rnDeriv_smul`. -/
+theorem integral_compProd_eq_integral_rnDeriv_mul {α β : Type*} [MeasurableSpace α]
+    [MeasurableSpace β] (μ ν : Measure α) [SigmaFinite μ] [SigmaFinite ν] (κ : Kernel α β)
+    (hac : ν ≪ μ) (f : α × β → ℝ) :
+    ∫ z, f z ∂(ν ⊗ₘ κ) = ∫ z, (ν.rnDeriv μ z.1).toReal * f z ∂(μ ⊗ₘ κ) :=
+  integral_compProd_eq_integral_rnDeriv_smul μ ν κ hac f
 
 end MeasureTheory.Measure
