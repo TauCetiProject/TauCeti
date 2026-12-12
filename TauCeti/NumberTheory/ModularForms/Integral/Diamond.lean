@@ -135,8 +135,8 @@ theorem diamondIntegral_mono {S : Subring ℂ} (h : R ≤ S) :
 theorem smul_mem_diamondIntegral {r : ℂ} (hr : r ∈ R) {f : CuspForm ((Gamma1 N).map (mapGL ℝ)) k}
     (hf : f ∈ diamondIntegral R N k) : r • f ∈ diamondIntegral R N k := by
   refine mem_diamondIntegral_iff.mpr fun d n ↦ ?_
-  rw [map_smul, FunLike.coe_smul, _root_.ModularForm.qExpansion_smul one_pos
-    (one_mem_strictPeriods_Gamma1_map N), PowerSeries.coeff_smul, smul_eq_mul]
+  rw [← CuspForm.qExpansionCoeffₗ_apply one_pos (one_mem_strictPeriods_Gamma1_map N),
+    map_smul, map_smul, smul_eq_mul, CuspForm.qExpansionCoeffₗ_apply]
   exact R.mul_mem hr (mem_diamondIntegral_iff.mp hf d n)
 
 /-- When the coefficients of the diamond translates of an integral form span one over `R`,
@@ -155,8 +155,8 @@ theorem smul_mem_diamondIntegral_iff_of_one_mem_span {c : ℂ}
     (⊥ : Subalgebra R ℂ).toSubmodule).mpr (by
       rintro _ ⟨⟨d, n⟩, rfl⟩
       have hcn := mem_diamondIntegral_iff.mp h d n
-      rw [map_smul, FunLike.coe_smul, _root_.ModularForm.qExpansion_smul one_pos
-        (one_mem_strictPeriods_Gamma1_map N), PowerSeries.coeff_smul, smul_eq_mul] at hcn
+      rw [← CuspForm.qExpansionCoeffₗ_apply one_pos (one_mem_strictPeriods_Gamma1_map N),
+        map_smul, map_smul, smul_eq_mul, CuspForm.qExpansionCoeffₗ_apply] at hcn
       exact (hmem _).mpr (by simpa only [LinearMap.mulLeft_apply] using hcn))
   have hc := H (Submodule.mem_map_of_mem h₁)
   simpa only [LinearMap.mulLeft_apply, mul_one] using (hmem _).mp hc

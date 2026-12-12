@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Algebra.Basic
+public import Mathlib.Algebra.Ring.Subring.Basic
+public import Mathlib.Data.Rat.Cast.CharZero
 
 import Mathlib.Tactic.LinearCombination
 
@@ -17,7 +19,8 @@ is nonzero. Consequently an `n`-th root (`n ≠ 0`) of a nonzero integer is itse
 example, a square root of a nonzero integer in a number field. In a domain of characteristic zero,
 a nonzero element `x` is not an integer multiple of `2 x`, since `2 k - 1` is never zero; for
 example, `π ∉ 2π ℤ`. In a field of characteristic zero, a half-odd number `m + 1/2` is not an
-integer, since `2 m + 1` is odd.
+integer, since `2 m + 1` is odd. More generally, a rational number maps into the integer
+subring of a characteristic-zero division ring exactly when its reduced denominator is one.
 
 ## Main results
 
@@ -50,5 +53,31 @@ theorem intCast_add_one_half_ne_intCast {K : Type*} [Field K] [CharZero K] (m k 
   have h' : (2 * m + 1 : ℤ) = 2 * k := by exact_mod_cast (by linear_combination 2 * h :
     2 * (m : K) + 1 = 2 * k)
   omega
+
+/-- A rational number maps into the integer subring of a characteristic-zero division ring
+exactly when its reduced denominator is one. -/
+@[simp high]
+theorem ratCast_mem_intCast_range_iff {K : Type*} [DivisionRing K] [CharZero K] (q : ℚ) :
+    (q : K) ∈ (Int.castRingHom K).range ↔ q.den = 1 := by
+  constructor
+  · intro h
+    obtain ⟨m, hm⟩ := RingHom.mem_range.mp h
+    have hq : (m : ℚ) = q := Rat.cast_injective (α := K) (by simpa only [eq_intCast,
+      Rat.cast_intCast] using hm)
+    rw [← hq, Rat.den_intCast]
+  · intro h
+    refine RingHom.mem_range.mpr ⟨q.num, ?_⟩
+    simpa only [eq_intCast, Rat.cast_intCast] using
+      congrArg (fun t : ℚ ↦ (t : K)) (Rat.intCast_num_of_den_eq_one h)
+
+/-- The reciprocal of a natural number is in the integer subring precisely for zero and one. -/
+@[simp high]
+theorem inv_natCast_mem_intCast_range_iff {K : Type*} [DivisionRing K] [CharZero K] (n : ℕ) :
+    (n : K)⁻¹ ∈ (Int.castRingHom K).range ↔ n ≤ 1 := by
+  rcases n.eq_zero_or_pos with rfl | hn
+  · simp
+  · have h := ratCast_mem_intCast_range_iff (K := K) (n : ℚ)⁻¹
+    rw [Rat.cast_inv, Rat.cast_natCast, Rat.inv_natCast_den_of_pos hn] at h
+    exact h.trans (by omega)
 
 end TauCeti

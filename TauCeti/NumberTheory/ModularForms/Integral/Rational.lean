@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Module.Lattice
 public import TauCeti.NumberTheory.ModularForms.Integral.Diamond
+import TauCeti.FieldTheory.IntermediateField.Inclusion
 import TauCeti.FieldTheory.IsAlgClosed.Automorphism
 import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.FunctionField.GaloisConjugate
 import TauCeti.NumberTheory.ModularForms.Parity
@@ -148,12 +149,16 @@ theorem diamondOpCusp_mem_definedOver (d : (ZMod N)ˣ) {f : CuspForm ((Gamma1 N)
 coefficients at `∞` in `K`. -/
 theorem mem_definedOver_iff_mem_diamondIntegral {f : CuspForm ((Gamma1 N).map (mapGL ℝ)) k} :
     f ∈ definedOver K N k ↔ f ∈ diamondIntegral K.toSubfield.toSubring N k := by
-  have hK (x : ℂ) : x ∈ K.toSubfield.toSubring ↔ x ∈ K :=
-    (Subfield.mem_toSubring _ x).trans (IntermediateField.mem_toSubfield K x)
-  exact ⟨fun hf ↦ mem_diamondIntegral_iff.mpr fun d n ↦
-      (hK _).mpr (mem_definedOver_iff.mp (diamondOpCusp_mem_definedOver d hf) n),
-    fun hf ↦ mem_definedOver_iff.mpr fun n ↦
-      (hK _).mp (qExpansion_coeff_mem_of_mem_diamondIntegral hf n)⟩
+  constructor
+  · intro hf
+    refine mem_diamondIntegral_iff.mpr fun d n ↦ ?_
+    rw [Subfield.mem_toSubring]
+    simpa using mem_definedOver_iff.mp (diamondOpCusp_mem_definedOver d hf) n
+  · intro hf
+    refine mem_definedOver_iff.mpr fun n ↦ ?_
+    have hn := qExpansion_coeff_mem_of_mem_diamondIntegral hf n
+    rw [Subfield.mem_toSubring] at hn
+    simpa using hn
 
 /-- A multiple of a nonzero cusp form defined over `K` descends to `K` exactly when its
 scalar belongs to `K`. -/
@@ -164,16 +169,20 @@ theorem smul_mem_definedOver_iff {f : CuspForm ((Gamma1 N).map (mapGL ℝ)) k} {
     CuspForm.qExpansion_injective one_pos (one_mem_strictPeriods_Gamma1_map N)
       (by simpa [qExpansion_zero] using h)
   obtain ⟨n, hn⟩ := PowerSeries.exists_coeff_ne_zero_iff_ne_zero.mpr hq
-  have hK (x : ℂ) : x ∈ K.toSubfield.toSubring ↔ x ∈ K :=
-    (Subfield.mem_toSubring _ x).trans (IntermediateField.mem_toSubfield K x)
-  rw [mem_definedOver_iff_mem_diamondIntegral, ← hK c]
-  apply smul_mem_diamondIntegral_iff_of_one_mem_span (mem_definedOver_iff_mem_diamondIntegral.mp hf)
+  rw [mem_definedOver_iff_mem_diamondIntegral]
+  suffices h₁ : (1 : ℂ) ∈ Submodule.span K.toSubfield.toSubring (Set.range
+      fun p : (ZMod N)ˣ × ℕ ↦ (qExpansion 1 (diamondOpCusp k p.1 f)).coeff p.2) by
+    refine (smul_mem_diamondIntegral_iff_of_one_mem_span
+      (mem_definedOver_iff_mem_diamondIntegral.mp hf) h₁).trans ?_
+    rw [Subfield.mem_toSubring]
+    simp
   let a := (qExpansion 1 f).coeff n
   have ha : a ∈ K := mem_definedOver_iff.mp hf n
   have hgen := Submodule.subset_span (R := K.toSubfield.toSubring)
     (s := Set.range fun p : (ZMod N)ˣ × ℕ ↦ (qExpansion 1 (diamondOpCusp k p.1 f)).coeff p.2)
     (Set.mem_range_self (1, n))
-  have H := Submodule.smul_mem _ (⟨a⁻¹, (hK _).mpr (K.inv_mem ha)⟩ : K.toSubfield.toSubring) hgen
+  have ha' : a⁻¹ ∈ K.toSubfield.toSubring := by simpa using K.inv_mem ha
+  have H := Submodule.smul_mem _ (⟨a⁻¹, ha'⟩ : K.toSubfield.toSubring) hgen
   simpa [Subring.smul_def, smul_eq_mul, a, hn] using H
 
 /-- **Descent of coordinates.** In a basis `b` of `S_k(Γ₁(N))` made of forms defined over `K`, a
