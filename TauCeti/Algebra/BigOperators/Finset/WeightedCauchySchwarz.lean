@@ -103,6 +103,28 @@ theorem sum_abs_le_sqrt {ι : Type*} (s : Finset ι) (f : ι → ℝ)
     ∑ i ∈ s, |f i| ≤ √ε * #s := by
   simpa using s.sum_sum_abs_le_sqrt {()} (fun i _ ↦ f i) (by simpa using hε)
 
+/-- An entrywise absolute bound controls a bilinear sum by the product of the two
+first absolute moments. -/
+theorem abs_sum_sum_mul_mul_le {ι κ : Type*} (s : Finset ι) (t : Finset κ)
+    (B : ι → κ → ℝ) (V : ι → ℝ) (W : κ → ℝ) {C a c : ℝ}
+    (hB : ∀ i ∈ s, ∀ j ∈ t, |B i j| ≤ C) (hC : 0 ≤ C)
+    (hV : (∑ i ∈ s, |V i|) ≤ a) (hW : (∑ j ∈ t, |W j|) ≤ c) :
+    |∑ i ∈ s, ∑ j ∈ t, B i j * V i * W j| ≤ C * a * c := by
+  calc
+    _ ≤ ∑ i ∈ s, |∑ j ∈ t, B i j * V i * W j| := abs_sum_le_sum_abs _ _
+    _ ≤ ∑ i ∈ s, ∑ j ∈ t, |B i j * V i * W j| :=
+      sum_le_sum fun i _ ↦ abs_sum_le_sum_abs _ _
+    _ ≤ ∑ i ∈ s, ∑ j ∈ t, C * |V i| * |W j| := by
+      refine sum_le_sum fun i hi ↦ sum_le_sum fun j hj ↦ ?_
+      simp only [abs_mul]
+      gcongr
+      exact hB i hi j hj
+    _ = C * (∑ i ∈ s, |V i|) * ∑ j ∈ t, |W j| := by
+      simp only [← mul_sum, ← sum_mul]
+    _ ≤ _ := mul_le_mul (mul_le_mul_of_nonneg_left hV hC) hW
+      (sum_nonneg fun _ _ ↦ abs_nonneg _)
+      (mul_nonneg hC ((sum_nonneg fun _ _ ↦ abs_nonneg _).trans hV))
+
 /-- **Quadratic forms with a symmetric kernel.** For a kernel `K` that is nonnegative and symmetric
 on `s`, `∑_{i, j} x i x j K i j ≤ ∑_i x i ^ 2 ∑_j K i j`, from
 `x i x j ≤ (x i ^ 2 + x j ^ 2) / 2`. -/
