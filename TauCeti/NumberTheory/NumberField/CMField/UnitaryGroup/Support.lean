@@ -69,6 +69,10 @@ By compactness of `K₀`, every open subgroup of `G_f`, such as a level, contain
   there, with `a, b ∈ K₀` when `g ∈ K₀`.
 * `TauCeti.finiteAdelicUnitaryGroup.cut_mem_integralAdelicUnitaryGroup_iff_forall_mem_range`: the
   cut of `g` along `S` lies in `K₀` exactly when `g_w ∈ GL_n(𝒪_w)` at every place `w ∈ S`.
+* `TauCeti.finiteAdelicUnitaryGroup.ext_proj_of_mem_supportedOn_iUnion_pair`: an element supported
+  on `⋃ᵢ {wᵢ, conj wᵢ}` is determined by its components at the `wᵢ`, and by
+`TauCeti.finiteAdelicUnitaryGroup.mem_integralAdelicUnitaryGroup_iff_of_mem_supportedOn_iUnion_pair`
+  it lies in `K₀` exactly when its component at every `wᵢ` lies in `GL_n(𝒪_{wᵢ})`.
 * `TauCeti.finiteAdelicUnitaryGroup.eventually_proj_mem_range`: `g_w ∈ GL_n(𝒪_w)` for all but
   finitely many finite places `w`.
 * `TauCeti.finiteAdelicUnitaryGroup.eq_top_of_integralAdelicUnitaryGroup_le`: a subgroup of `G_f`
@@ -111,6 +115,13 @@ transvection.
 `New.isLocalRetraction_ofSplitPlace` in `src/Lib/GaloisRep/BaseChange/CommutingHeckeFamilies.lean`
 of grh-lean (https://github.com/lsernau/grh-lean, commit
 `72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0, Copyright 2026 Anthropic, PBC).
+
+`TauCeti.finiteAdelicUnitaryGroup.mem_integralAdelicUnitaryGroup_iff_of_mem_supportedOn_iUnion_pair`
+and `TauCeti.finiteAdelicUnitaryGroup.ext_proj_of_mem_supportedOn_iUnion_pair` are adapted from
+Tau Ceti PR #50096 by sqrt-of-2. Adapted from grh-lean (https://github.com/lsernau/grh-lean at
+commit `72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0, Copyright 2026 Anthropic, PBC),
+file `src/Lib/Adelic/Unitary/ComponentsAndBlockSums.lean`, declarations
+`New.Gf.mem_stdLevel_iff_of_supportedOn` and `New.Gf.eq_of_supportedOn`.
 
 `TauCeti.adelicUnitaryGroup.cut` is adapted from `New.Exchange.closurePart` in
 `src/Lib/SiegelWeil/SingularForms/UnimodularCoefficients.lean` of
@@ -422,6 +433,42 @@ theorem exists_supportedOn_mul_eq (S : Set (HeightOneSpectrum (𝓞 E)))
   have hS := Function.Involutive.preimage_union_preimage conjPlace_conjPlace S
   exact ⟨_, cut_mem_supportedOn hS g, _, cut_mem_supportedOn _ g, cut_mul_cut_compl hS g,
     fun hg ↦ ⟨cut_mem_integralAdelicUnitaryGroup hS hg, cut_mem_integralAdelicUnitaryGroup _ hg⟩⟩
+
+/-! ### Elements supported on a union of conjugate pairs -/
+
+section Pairs
+
+variable {σ : Type*} {w : σ → HeightOneSpectrum (𝓞 E)}
+
+/-- **An element supported on `⋃ᵢ {wᵢ, conj wᵢ}` is determined by its components at the
+`wᵢ`.** -/
+theorem ext_proj_of_mem_supportedOn_iUnion_pair {g h : finiteAdelicUnitaryGroup E ι}
+    (hg : g ∈ supportedOn E ι (⋃ i, {w i, (w i).conjPlace}))
+    (hh : h ∈ supportedOn E ι (⋃ i, {w i, (w i).conjPlace}))
+    (hgh : ∀ i, proj E ι (w i) g = proj E ι (w i) h) : g = h := by
+  refine ext_proj fun u ↦ ?_
+  by_cases hu : u ∈ ⋃ i, ({w i, (w i).conjPlace} : Set (HeightOneSpectrum (𝓞 E)))
+  · obtain ⟨i, hi⟩ := Set.mem_iUnion.mp hu
+    rw [Set.mem_insert_iff, Set.mem_singleton_iff] at hi
+    rcases hi with rfl | rfl
+    · exact hgh i
+    · rw [proj_conjPlace, proj_conjPlace, hgh i]
+  · rw [mem_supportedOn_iff.mp hg u hu, mem_supportedOn_iff.mp hh u hu]
+
+/-- **Integrality on a union of conjugate pairs.** An element supported on `⋃ᵢ {wᵢ, conj wᵢ}`
+lies in `K₀` exactly when its component at every `wᵢ` lies in `GL_n(𝒪_{wᵢ})`. The family of places
+may be infinite, have repetitions or contain non-split places. -/
+theorem mem_integralAdelicUnitaryGroup_iff_of_mem_supportedOn_iUnion_pair
+    {g : finiteAdelicUnitaryGroup E ι} (hg : g ∈ supportedOn E ι (⋃ i, {w i, (w i).conjPlace})) :
+    g ∈ integralAdelicUnitaryGroup E ι ↔ ∀ i, proj E ι (w i) g ∈
+      (GeneralLinearGroup.map (n := ι) ((w i).adicCompletionIntegers E).subtype).range := by
+  have hS : conjPlace ⁻¹' (⋃ i, {w i, (w i).conjPlace}) = ⋃ i, {w i, (w i).conjPlace} := by
+    simp only [Set.preimage_iUnion, preimage_conjPlace_pair]
+  conv_lhs => rw [← (cut_eq_self_iff hS).2 hg]
+  simp only [cut_mem_integralAdelicUnitaryGroup_iff_forall_mem_range, Set.forall_mem_iUnion,
+    Set.forall_mem_insert, Set.forall_mem_singleton, proj_conjPlace_mem_range_iff, and_self]
+
+end Pairs
 
 /-! ### Almost all components are integral, and local generation -/
 
