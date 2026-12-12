@@ -122,6 +122,9 @@ monoid.
   `0 < n ≤ H` and nonnegative `w`.
 * `Finset.sum_Ioc_ite_le_eq_sub`:
   `∑ t ∈ Finset.Ioc a b, (if t ≤ c then (1 : R) else 0) = (c : R) - a` for `a ≤ c ≤ b`.
+* `Finset.sum_Ioc_ite_forall_Ico_eq_sub`: summing the increments `x j - x (j - 1)` over `(k, n]`
+  for as long as a predicate has held since `k` telescopes to `x m - x k`, where `m` is the first
+  index at which it fails, or `n`.
 * `Finset.prod_Icc_neg_natCast_succ`, `Finset.prod_Icc_one_sub_natCast_succ`: enlarging `N` by one
   multiplies the product over `Icc (-(N : ℤ)) N`, resp. `Icc (1 - (N : ℤ)) N`, by the two new
   factors.
@@ -646,6 +649,33 @@ theorem sum_Ioc_ite_le_eq_sub {R : Type*} [AddCommGroupWithOne R] {a b c : ℤ}
     ∑ t ∈ Finset.Ioc a b, (if t ≤ c then (1 : R) else 0) = (c : R) - a := by
   rw [Finset.sum_boole, Finset.Ioc_filter_le_of_le_right hb, ← Int.cast_natCast,
     Int.card_Ioc, Int.toNat_of_nonneg (sub_nonneg.2 ha), Int.cast_sub]
+
+/-- Summing the increments of `x` over `(k, n]` for as long as `P` has held at every index from
+`k` on telescopes to `x m - x k`, where `m` is the first index from `k` on at which `P` fails, or
+`n` if there is none. -/
+theorem sum_Ioc_ite_forall_Ico_eq_sub {G : Type*} [AddCommGroup G] (x : ℤ → G) (P : ℤ → Prop)
+    [DecidablePred P] {k m n : ℤ} (hm : m ∈ Icc k n) (hP : ∀ i ∈ Ico k m, P i)
+    (hPm : m < n → ¬ P m) :
+    ∑ j ∈ Ioc k n, (if ∀ i ∈ Ico k j, P i then x j - x (j - 1) else 0) = x m - x k := by
+  rw [mem_Icc] at hm
+  -- For `k ≤ l ≤ n`, the partial sum up to `l` is `x (min l m) - x k`.
+  suffices h : ∀ l, k ≤ l → l ≤ n →
+      ∑ j ∈ Ioc k l, (if ∀ i ∈ Ico k j, P i then x j - x (j - 1) else 0) = x (min l m) - x k by
+    rw [h n (hm.1.trans hm.2) le_rfl, min_eq_right hm.2]
+  intro l hkl
+  induction hkl using Succ.rec with
+  | rfl => simp [min_eq_left hm.1]
+  | succ l hkl ih =>
+    intro hln
+    rw [Order.succ_eq_add_one] at hln ⊢
+    rw [← insert_Ioc_right_eq_Ioc_add_one hkl, sum_insert (by simp), ih (by omega),
+      add_sub_cancel_right]
+    by_cases hlm : l < m
+    · rw [ite_eq_left fun i hi ↦ hP i (by simp only [mem_Ico] at hi ⊢; omega),
+        min_eq_left (by omega : l + 1 ≤ m), min_eq_left hlm.le]
+      abel
+    · rw [ite_eq_right fun h ↦ hPm (by omega) (h m (mem_Ico.2 ⟨hm.1, by omega⟩)),
+        min_eq_right (by omega : m ≤ l + 1), min_eq_right (by omega : m ≤ l), zero_add]
 
 /-- The product over `Icc (-(N + 1)) (N + 1)` is the product over `Icc (-N) N` times the two new
 factors. This is `Finset.prod_Icc_succ_eq_mul_endpoints` for a commutative monoid. -/

@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Martingale.OnCover
+import TauCeti.Algebra.BigOperators.Intervals
+import TauCeti.Data.Int.Interval
 
 /-!
 # The good-λ inequality for martingale transforms
@@ -32,8 +34,9 @@ distribution bound with constants `α` and `η ≠ 0`, and `1 + δ (3 α + L) �
 
 `μ {θ t < M, B ≤ δ t} ≤ η μ {t < M}`.
 
-Integrating over `t` (`TauCeti.eLpNorm_le_of_goodLambda`) turns this into a bound of `‖M‖_p` by a
-multiple of `‖B‖_p`. The filtration need not be σ-finite and the levels need not be integrable.
+Integrating over `t` (`TauCeti.eLpNorm_le_of_goodLambda`) turns this, when `η θ^p < 1`
+and `‖M‖_p < ∞`, into a bound of `‖M‖_p` by a multiple of `‖B‖_p`. The filtration need not be
+σ-finite and the levels need not be integrable.
 
 ## Implementation notes
 
@@ -65,54 +68,6 @@ variable {Ω 𝕜 E Y : Type*} {m : MeasurableSpace Ω} {μ : Measure Ω}
   [NormedAddCommGroup E] [NormedAddCommGroup Y] {ℱ : Filtration ℤ m}
 
 section Pathwise
-
-variable {G : Type*} [AddCommGroup G]
-
-/-- Some `m ∈ [k, n]` is the first index from `k` on at which `P` fails, or `n` if `P` holds on
-all of `[k, n)`. -/
-private theorem exists_forall_Ico_and_not (P : ℤ → Prop) {k n : ℤ} (hkn : k ≤ n) :
-    ∃ m ∈ Icc k n, (∀ i ∈ Ico k m, P i) ∧ (m < n → ¬ P m) := by
-  induction hkn using Succ.rec with
-  | rfl => exact ⟨k, by simp, by simp, by simp⟩
-  | succ n hkn ih =>
-    obtain ⟨m, hm, hPm, hmn⟩ := ih
-    rw [mem_Icc] at hm
-    rw [Order.succ_eq_add_one]
-    by_cases hlt : m < n
-    · exact ⟨m, mem_Icc.2 ⟨hm.1, by omega⟩, hPm, fun _ ↦ hmn hlt⟩
-    obtain rfl : m = n := by omega
-    by_cases hP : P m
-    · refine ⟨m + 1, mem_Icc.2 ⟨by omega, le_rfl⟩, fun i hi ↦ ?_, by omega⟩
-      rcases lt_or_eq_of_le (Int.lt_add_one_iff.1 (mem_Ico.1 hi).2) with h | rfl
-      · exact hPm i (mem_Ico.2 ⟨(mem_Ico.1 hi).1, h⟩)
-      · exact hP
-    · exact ⟨m, mem_Icc.2 ⟨hm.1, by omega⟩, hPm, fun _ ↦ hP⟩
-
-/-- Summing the increments of `x` over `(k, n]` for as long as `P` has held at every index from
-`k` on telescopes to `x m - x k`, where `m` is the first index from `k` on at which `P` fails, or
-`n` if there is none. -/
-private theorem sum_Ioc_ite_eq_sub (x : ℤ → G) (P : ℤ → Prop) [DecidablePred P] {k m n : ℤ}
-    (hm : m ∈ Icc k n) (hP : ∀ i ∈ Ico k m, P i) (hPm : m < n → ¬ P m) :
-    ∑ j ∈ Ioc k n, (if ∀ i ∈ Ico k j, P i then x j - x (j - 1) else 0) = x m - x k := by
-  rw [mem_Icc] at hm
-  -- For `k ≤ l ≤ n`, the partial sum up to `l` is `x (min l m) - x k`.
-  suffices h : ∀ l, k ≤ l → l ≤ n →
-      ∑ j ∈ Ioc k l, (if ∀ i ∈ Ico k j, P i then x j - x (j - 1) else 0) = x (min l m) - x k by
-    rw [h n (hm.1.trans hm.2) le_rfl, min_eq_right hm.2]
-  intro l hkl
-  induction hkl using Succ.rec with
-  | rfl => simp [min_eq_left hm.1]
-  | succ l hkl ih =>
-    intro hln
-    rw [Order.succ_eq_add_one] at hln ⊢
-    rw [← insert_Ioc_right_eq_Ioc_add_one hkl, sum_insert (by simp), ih (by omega),
-      add_sub_cancel_right]
-    by_cases hlm : l < m
-    · rw [ite_eq_left fun i hi ↦ hP i (by simp only [mem_Ico] at hi ⊢; omega),
-        min_eq_left (by omega : l + 1 ≤ m), min_eq_left hlm.le]
-      abel
-    · rw [ite_eq_right fun h ↦ hPm (by omega) (h m (mem_Ico.2 ⟨hm.1, by omega⟩)),
-        min_eq_right (by omega : m ≤ l + 1), min_eq_right (by omega : m ≤ l), zero_add]
 
 /-- If `‖x k‖ ≤ c`, `‖x i‖ ≤ c` and `W (i + 1) ≤ c` for every `i ∈ [k, m)`, and `W m` majorizes the
 last increment `‖x m - x (m - 1)‖`, then `‖x m - x k‖ ≤ 3 c`. -/
@@ -229,13 +184,9 @@ private theorem forall_le_of_mem_goodLambda {f : ℤ → Ω → E} {g : ℤ → 
   simp only [lt_iSup_iff, max_le_iff, iSup₂_le_iff] at h₁ h₂
   obtain ⟨j, hj, h₁⟩ := h₁
   refine ⟨⟨j, hj, ?_⟩, fun j hj ↦ ?_, fun j hj ↦ ?_⟩
-  · rwa [← ENNReal.coe_mul, eNorm_eq_nnNorm, ENNReal.coe_lt_coe, ← NNReal.coe_lt_coe,
-      coe_nnNorm, NNReal.coe_mul] at h₁
-  · have h := h₂.1 j hj
-    rwa [← ENNReal.coe_mul, eNorm_eq_nnNorm, ENNReal.coe_le_coe, ← NNReal.coe_le_coe,
-      coe_nnNorm, NNReal.coe_mul] at h
-  · have h := h₂.2 j hj
-    rwa [← ENNReal.coe_mul, ENNReal.coe_le_coe, ← NNReal.coe_le_coe, NNReal.coe_mul] at h
+  · exact_mod_cast h₁
+  · exact_mod_cast h₂.1 j hj
+  · exact_mod_cast h₂.2 j hj
 
 section StartedStopped
 
@@ -296,7 +247,7 @@ private theorem startedStopped_eq_sub {ω : Ω} (hω : ω ∈ A) {m : ℤ} (hm :
     startedStopped f A P k b b ω = f m ω - f k ω := by
   simp only [startedStopped, Finset.sum_apply]
   rw [sum_congr rfl fun j hj ↦ indicator_apply_of_mem hω (mem_Ioc.1 hj).2]
-  exact sum_Ioc_ite_eq_sub (f · ω) (P · ω) hm hP hPm
+  exact sum_Ioc_ite_forall_Ico_eq_sub (f · ω) (P · ω) hm hP hPm
 
 end StartedStopped
 
@@ -360,7 +311,7 @@ private theorem eLpNorm_startedStopped_le {f : ℤ → Ω → E} {A : Set Ω}
   refine eLpNormEssSup_le_of_ae_bound ?_
   filter_upwards [hW] with ω hω
   by_cases hωA : ω ∈ A
-  · obtain ⟨m, hm, hPm, hmb⟩ := exists_forall_Ico_and_not (P · ω) hkb
+  · obtain ⟨m, hm, hPm, hmb⟩ := Int.exists_forall_Ico_and_not (P · ω) hkb
     rw [startedStopped_eq_sub hωA hm hPm hmb]
     exact norm_sub_le_three_mul (W := (W · ω)) (mem_Icc.1 hm).1 (hA ω hωA)
       (fun i hi ↦ hP i ω (hPm i hi)) fun hkm ↦ hω m (mem_Ioc.2 ⟨hkm, (mem_Icc.1 hm).2⟩)
@@ -382,8 +333,7 @@ private theorem ae_increments_le {L : ℝ≥0} {a b : ℤ} {f : ℤ → Ω → E
     (Filter.eventually_all_finset _).2 hvL, (Filter.eventually_all_finset _).2 hfw]
     with ω h₀ h₁ h₂ h₃
   refine ⟨h₀, fun j hj ↦ ?_⟩
-  have h := h₃ j hj
-  rw [eNorm_eq_nnNorm, ENNReal.coe_le_coe, ← NNReal.coe_le_coe, coe_nnNorm] at h
+  have h : ‖f j ω - f (j - 1) ω‖ ≤ w j ω := by exact_mod_cast h₃ j hj
   exact ⟨h₁ j hj, (h₁ j hj ▸ h₂ j hj).trans (by gcongr), h⟩
 
 /-- **One first crossing.** On the set `A` where `‖g‖` first exceeds `t` at time `k`, with
@@ -417,7 +367,7 @@ private theorem measure_inter_firstCrossing_le [CompleteSpace E] {η : ℝ≥0�
   filter_upwards [hgood] with ω hω ⟨hωS, hωA⟩
   refine ⟨hωA, ?_⟩
   obtain ⟨hcross, hfS, hwS⟩ := hS ω hωS
-  obtain ⟨m, hm, hPm, hmb⟩ := exists_forall_Ico_and_not (P · ω) hk'.2
+  obtain ⟨m, hm, hPm, hmb⟩ := Int.exists_forall_Ico_and_not (P · ω) hk'.2
   -- The transform of the started process telescopes to `g m - g k`.
   have hsum : ∑ j ∈ Ioc k b, v j ω (startedStopped f A P k b j ω -
       startedStopped f A P k b (j - 1) ω) = g m ω - g k ω := by
@@ -426,7 +376,7 @@ private theorem measure_inter_firstCrossing_le [CompleteSpace E] {η : ℝ≥0�
             rw [startedStopped_sub_sub_one hωA hj, apply_ite (v j ω), map_zero,
               (hω.2 j (Ioc_subset_Ioc_left hk'.1 hj)).1]
             split_ifs <;> rfl
-      _ = g m ω - g k ω := sum_Ioc_ite_eq_sub (g · ω) (P · ω) hm hPm hmb
+      _ = g m ω - g k ω := sum_Ioc_ite_forall_Ico_eq_sub (g · ω) (P · ω) hm hPm hmb
   have hlt := lt_norm_sub_of_crossing (x := (f · ω)) (W := fun j ↦ (w j ω : ℝ)) (L := L)
     (by exact_mod_cast le_self_add.trans hscale) t.coe_nonneg L.coe_nonneg hk hm hcross hfS hwS
     hω.1 (fun j hj ↦ (hω.2 j hj).2.1) ⟨hωA.1, hωA.2.1⟩ hPm hmb
@@ -472,7 +422,7 @@ theorem StartedDistributionBound.goodLambda {η : ℝ≥0∞} {α δ θ L t : �
     intro ω hω
     obtain ⟨⟨j, hj, hgj⟩, hfS, -⟩ := hS ω hω
     rw [mem_Icc] at hj
-    obtain ⟨k, hk, hPk, hkj⟩ := exists_forall_Ico_and_not (fun i ↦ ‖g i ω‖ ≤ t) hj.1
+    obtain ⟨k, hk, hPk, hkj⟩ := Int.exists_forall_Ico_and_not (fun i ↦ ‖g i ω‖ ≤ t) hj.1
     rw [mem_Icc] at hk
     have hkab : k ∈ Icc a b := mem_Icc.2 ⟨hk.1, hk.2.trans hj.2⟩
     refine Set.mem_iUnion₂.2 ⟨k, hkab, hω, ?_, hPk, hfS k hkab⟩
@@ -489,9 +439,8 @@ theorem StartedDistributionBound.goodLambda {η : ℝ≥0∞} {α δ θ L t : �
     · exact Set.disjoint_left.2 fun ω hω hω' ↦
         (hω.2.1 k' (mem_Ico.2 ⟨(mem_Icc.1 hk').1, h⟩)).not_gt hω'.1
   have hAsub : ⋃ k ∈ Icc a b, A k ⊆ {ω | (t : ℝ≥0∞) < ⨆ j ∈ Icc a b, ‖g j ω‖ₑ} :=
-    Set.iUnion₂_subset fun k hk ω hω ↦ lt_of_lt_of_le (by
-      rw [eNorm_eq_nnNorm, ENNReal.coe_lt_coe, ← NNReal.coe_lt_coe, coe_nnNorm]
-      exact hω.1) (le_iSup₂ (f := fun j (_ : j ∈ Icc a b) ↦ ‖g j ω‖ₑ) k hk)
+    Set.iUnion₂_subset fun k hk ω hω ↦ lt_of_lt_of_le (by exact_mod_cast hω.1)
+      (le_iSup₂ (f := fun j (_ : j ∈ Icc a b) ↦ ‖g j ω‖ₑ) k hk)
   calc μ S ≤ ∑ k ∈ Icc a b, μ (S ∩ A k) :=
         (measure_mono hcover).trans (measure_biUnion_finset_le _ _)
     _ ≤ ∑ k ∈ Icc a b, η * μ (A k) := sum_le_sum fun k hk ↦ by
