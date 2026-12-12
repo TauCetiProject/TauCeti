@@ -33,6 +33,15 @@ namespace DividedPowers
 variable {R S : Type*} [CommSemiring R] [CommSemiring S] {I : Ideal R} {J : Ideal S}
   {hI : DividedPowers I} {hJ : DividedPowers J}
 
+/-- A ring homomorphism that kills the source divided power ideal preserves divided powers. -/
+theorem IsDPMorphism.of_le_ker {f : R →+* S} (hf : I ≤ RingHom.ker f) :
+    IsDPMorphism hI hJ f := by
+  refine (isDPMorphism_iff hI hJ f).mpr ⟨?_, fun n hn x hx ↦ ?_⟩
+  · rw [(Ideal.map_eq_bot_iff_le_ker f).mpr hf]
+    exact bot_le
+  · rw [RingHom.mem_ker.mp (hf hx), hJ.dpow_eval_zero hn,
+      RingHom.mem_ker.mp (hf (hI.dpow_mem hn hx))]
+
 /-- A divided power morphism maps a finite product of divided powers of elements of `I` to the
 corresponding product of divided powers of their images. -/
 theorem IsDPMorphism.map_list_prod_dpow {f : R →+* S} (hf : IsDPMorphism hI hJ f)
