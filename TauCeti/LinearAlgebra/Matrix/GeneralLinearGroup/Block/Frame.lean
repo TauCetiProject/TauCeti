@@ -8,6 +8,8 @@ module
 public import TauCeti.Data.Matrix.Block
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Elementary
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UnimodularFrame.Complementary
+import TauCeti.LinearAlgebra.Matrix.Submatrix.Basic
 
 /-!
 # Complementary blocks of invertible matrices
@@ -44,6 +46,14 @@ theorem toRows₂_coe_inv_mul_self (g : GL (b ⊕ a) R) :
     g⁻¹.val.toRows₂ * g.val = (1 : Matrix (b ⊕ a) (b ⊕ a) R).toRows₂ := by
   simpa only [inv_inv, inv_mul_cancel, inv_one, Units.val_one] using
     (toRows₂_coe_mul_inv_rev g⁻¹ g).symm
+
+/-- The last rows of `k⁻¹` annihilate the first columns of `k`. -/
+@[simp]
+theorem toRows₂_inv_mul_toCols₁ (k : GL (b ⊕ a) R) :
+    k⁻¹.val.toRows₂ * k.val.toCols₁ = 0 := by
+  rw [← toCols₁_mul, k.toRows₂_coe_inv_mul_self]
+  -- Selecting the first columns of the last rows gives the lower-left block.
+  exact toBlocks₂₁_one
 
 /-- Two matrices have the same last rows of their inverses exactly when their relative
 matrix has the last rows of the identity. -/
@@ -82,6 +92,52 @@ theorem toRows₂_coe_mul_fromBlocksGL_inv (g : GL (b ⊕ a) R) (h : GL b R) (k 
 
 end Ring
 
+section StablyFinite
+
+variable {R a b : Type*} [Semiring R] [IsStablyFiniteRing R]
+  [Fintype a] [DecidableEq a] [Fintype b] [DecidableEq b]
+
+/-- The column frames and the complementary inverse row frames of two invertible matrices
+are related by independent changes of basis exactly when the cross pairing vanishes. -/
+theorem exists_toCols₁_eq_mul_and_toRows₂_inv_eq_mul_iff (g k : GL (b ⊕ a) R) :
+    (∃ (u : GL b R) (v : GL a R),
+      g.val.toCols₁ = k.val.toCols₁ * u.val ∧ g⁻¹.val.toRows₂ = v.val * k⁻¹.val.toRows₂) ↔
+    g⁻¹.val.toRows₂ * k.val.toCols₁ = 0 := by
+  refine ⟨?_, fun h ↦ ?_⟩
+  · rintro ⟨u, v, -, hv⟩
+    rw [hv, Matrix.mul_assoc, k.toRows₂_inv_mul_toCols₁, Matrix.mul_zero]
+  let t := g⁻¹ * k
+  have h₂₁ : t.val.toBlocks₂₁ = 0 := by
+    rw [Units.val_mul]
+    calc
+      -- The lower-left block selects `Sum.inr` rows and `Sum.inl` columns.
+      _ = g⁻¹.val.toRows₂ * k.val.toCols₁ :=
+        (Matrix.submatrix_mul_equiv _ _ Sum.inr (Equiv.refl _) Sum.inl).symm
+      _ = 0 := h
+  have ht : t.val = fromBlocks t.val.toBlocks₁₁ t.val.toBlocks₁₂ 0 t.val.toBlocks₂₂ := by
+    rw [← h₂₁, fromBlocks_toBlocks]
+  -- The diagonal blocks have one-sided inverses from the corresponding blocks of `t⁻¹`.
+  have hleft := congrArg toBlocks₁₁ (Units.inv_mul t)
+  rw [toBlocks₁₁_mul, h₂₁, Matrix.mul_zero, add_zero, toBlocks₁₁_one] at hleft
+  have hright := congrArg toBlocks₂₂ (Units.mul_inv t)
+  rw [toBlocks₂₂_mul, h₂₁, Matrix.zero_mul, zero_add, toBlocks₂₂_one] at hright
+  have hu := IsUnit.of_mul_eq_one_right _ hleft
+  have hv := IsUnit.of_mul_eq_one _ hright
+  have hcol : k.val.toCols₁ = g.val.toCols₁ * hu.unit.val := by
+    rw [hu.unit_spec, ← mul_inv_cancel_left g k, Units.val_mul]
+    nth_rw 1 [ht]
+    rw [← fromCols_toCols g.val, fromCols_mul_fromBlocks]
+    simp
+  refine ⟨hu.unit⁻¹, hv.unit, ?_, ?_⟩
+  · rw [hcol, Matrix.mul_assoc, Units.mul_inv, Matrix.mul_one]
+  · have htk : g⁻¹ = t * k⁻¹ := (mul_inv_cancel_right _ _).symm
+    rw [hv.unit_spec, htk, Units.val_mul]
+    nth_rw 1 [ht]
+    rw [← fromRows_toRows k⁻¹.val, fromBlocks_mul_fromRows]
+    simp
+
+end StablyFinite
+
 section CommRing
 
 variable {R a b : Type*} [CommRing R] [Fintype a] [DecidableEq a] [Fintype b] [DecidableEq b]
@@ -92,38 +148,18 @@ determinant. -/
 theorem existsUnique_toCols₁_eq_mul_of_toRows₂_inv_eq (g k : GL (b ⊕ a) R)
     (h : g⁻¹.val.toRows₂ = k⁻¹.val.toRows₂) :
     ∃! u : GL b R, k.val.toCols₁ = g.val.toCols₁ * u.val ∧ k.val.det = g.val.det * u.val.det := by
-  let t := g⁻¹ * k
-  have ht : g * t = k := mul_inv_cancel_left g k
-  have hrow : t.val.toRows₂ = (1 : Matrix (b ⊕ a) (b ⊕ a) R).toRows₂ :=
-    (g.toRows₂_coe_inv_eq_iff k).mp h
-  -- Restrict the common last rows to each of the two column blocks.
-  have h₂₁ : t.val.toBlocks₂₁ = 0 := by
-    rw [← toBlocks₂₁_one]
-    ext i j
-    simpa only [toBlocks₂₁, of_apply, toRows₂_apply] using
-      congrArg (fun M : Matrix a (b ⊕ a) R ↦ M i (Sum.inl j)) hrow
-  have h₂₂ : t.val.toBlocks₂₂ = 1 := by
-    rw [← toBlocks₂₂_one (n := b)]
-    ext i j
-    simpa only [toBlocks₂₂, of_apply, toRows₂_apply] using
-      congrArg (fun M : Matrix a (b ⊕ a) R ↦ M i (Sum.inr j)) hrow
-  let u := t.toBlocks₁₁GL h₂₁ h₂₂
-  have hblock : t.val = fromBlocks u.val t.val.toBlocks₁₂ 0 1 := by
-    rw [← h₂₁, ← h₂₂, coe_toBlocks₁₁GL, fromBlocks_toBlocks]
-  have hcol : k.val.toCols₁ = g.val.toCols₁ * u.val := by
-    rw [← ht, Units.val_mul, hblock, ← fromCols_toCols g.val, fromCols_mul_fromBlocks]
-    simp
+  obtain ⟨u, -, hcol, -⟩ :=
+    (k.exists_toCols₁_eq_mul_and_toRows₂_inv_eq_mul_iff g).mpr
+      (by rw [← h, g.toRows₂_inv_mul_toCols₁])
+  -- The first rows and columns restrict the inverse identity along `Sum.inl`.
+  have hleft : g⁻¹.val.toRows₁ * g.val.toCols₁ = 1 :=
+    submatrix_mul_submatrix_eq_one Sum.inl_injective (Units.inv_mul g)
   refine ⟨u, ⟨hcol, ?_⟩, fun v hv ↦ Units.ext ?_⟩
-  · rw [← ht, Units.val_mul, det_mul, hblock, det_fromBlocks_zero₂₁, det_one, mul_one]
-  · have hleft : g⁻¹.val.toRows₁ * g.val.toCols₁ = 1 := by
-      calc
-        _ = (g⁻¹.val * g.val).toBlocks₁₁ := by
-          conv_rhs =>
-            rw [← fromRows_toRows g⁻¹.val, ← fromCols_toCols g.val, fromRows_mul_fromCols,
-              toBlocks_fromBlocks₁₁]
-        _ = 1 := by rw [Units.inv_mul, toBlocks₁₁_one]
-    simpa only [← Matrix.mul_assoc, hleft, Matrix.one_mul] using
-      congrArg (g⁻¹.val.toRows₁ * ·) (hv.1.symm.trans hcol)
+  · have hrow : k⁻¹.val.toRows₂ = (1 : Matrix a a R) * g⁻¹.val.toRows₂ := by
+      simpa only [Matrix.one_mul] using h.symm
+    simpa only [det_one, one_mul] using
+      k.det_mul_det_eq_det_mul_det_of_toCols₁_eq_mul_of_toRows₂_inv_eq_mul g u.val 1 hcol hrow
+  · exact Matrix.mul_right_injective_of_inv _ _ hleft (hv.1.symm.trans hcol)
 
 end CommRing
 
