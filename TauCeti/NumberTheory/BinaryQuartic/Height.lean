@@ -30,6 +30,8 @@ The height is defined for real `I`, `J`. On integer pairs `4 H` is the natural n
 
 * `TauCeti.BinaryQuartic.pairHeight_eq_zero_iff`: the height vanishes only at `(0, 0)`.
 * `TauCeti.BinaryQuartic.pairHeight_sq_mul_pow_three_mul`: `H(t²I, t³J) = t⁶ H(I, J)`.
+* `TauCeti.BinaryQuartic.setOf_pairHeight_lt_one_eq_prod`: the pairs with `H(I, J) < 1` form the
+  box `|I| < 1`, `|J| < 2`.
 * `TauCeti.BinaryQuartic.abs_le_rpow_of_pairHeight_le` and
   `TauCeti.BinaryQuartic.abs_le_two_mul_sqrt_of_pairHeight_le`: `H(I, J) ≤ X` bounds
   `|I| ≤ X^(1/3)` and `|J| ≤ 2 √X`.
@@ -86,9 +88,18 @@ theorem pairHeight_sq_mul_pow_three_mul (t I J : ℝ) :
   congr 1 <;> ring
 
 /-- The height is a continuous function of the pair `(I, J)`. -/
+@[fun_prop]
 theorem continuous_pairHeight : Continuous fun p : ℝ × ℝ ↦ pairHeight p.1 p.2 := by
   simp only [pairHeight_def]
   fun_prop
+
+/-- The pairs of height below one form the box `|I| < 1`, `|J| < 2`. -/
+theorem setOf_pairHeight_lt_one_eq_prod :
+    {p : ℝ × ℝ | pairHeight p.1 p.2 < 1} = Set.Ioo (-1) 1 ×ˢ Set.Ioo (-2) 2 := by
+  ext ⟨I, J⟩
+  simp only [Set.mem_ofPred_eq, pairHeight_def, max_lt_iff, Set.mem_prod, Set.mem_Ioo, ← abs_lt]
+  refine and_congr (pow_lt_one_iff_of_nonneg (abs_nonneg I) three_ne_zero) ?_
+  rw [div_lt_one four_pos, show (4 : ℝ) = 2 ^ 2 by norm_num, sq_lt_sq, abs_two]
 
 /-- A bound `H(I, J) ≤ X` bounds the first invariant: `|I| ≤ X^(1/3)`. -/
 theorem abs_le_rpow_of_pairHeight_le {I J X : ℝ} (h : pairHeight I J ≤ X) :

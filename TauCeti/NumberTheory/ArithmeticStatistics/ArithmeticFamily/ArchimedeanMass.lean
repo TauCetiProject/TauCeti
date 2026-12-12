@@ -61,13 +61,17 @@ the factor `2` of the `2`-adic Selmer mass.
 
 * `TauCeti.EllipticFamily.archimedeanMass_pow_six_mul` and
   `TauCeti.EllipticFamily.archimedeanMass_eq_rpow_mul`: `M_∞(S; X) = X^(5/6) M_∞(S; 1)`.
-* `TauCeti.EllipticFamily.archimedeanMass_pos`: `M_∞(S; X) > 0` for a nonempty open `S`.
+* `TauCeti.EllipticFamily.archimedeanMass_pos`: `M_∞(S; X) > 0` for `X > 0` when `S` is nonempty,
+  open and stable under `(I, J) ↦ (t²I, t³J)`.
 * `TauCeti.EllipticFamily.archimedeanMass_setOf_disc_pos`,
   `TauCeti.EllipticFamily.archimedeanMass_setOf_disc_neg` and
   `TauCeti.EllipticFamily.archimedeanMass_setOf_disc_ne_zero`: the three sets of signs have masses
   `(8/5) X^(5/6)`, `(32/5) X^(5/6)` and `8 X^(5/6)`.
 * `TauCeti.EllipticFamily.archimedeanSelmerMass_eq_archimedeanMass_div_two`:
   `M_∞(V, S; X) = M_∞(S; X) / 2`.
+* `TauCeti.BinaryQuartic.volume_setOf_pairHeight_lt_lt_top` and
+  `TauCeti.EllipticFamily.volume_setOf_four_mul_pow_three_sub_sq_eq_zero`: the region `H < X` has
+  finite measure and the discriminant curve `4I³ = J²` is null.
 
 ## References
 
@@ -81,6 +85,20 @@ public section
 open MeasureTheory Set WeierstrassCurve TauCeti.BinaryQuartic
 
 namespace TauCeti
+
+namespace BinaryQuartic
+
+/-- The pairs of invariant height below `X` form a set of finite Lebesgue measure: they lie in the
+box `|I| ≤ X^(1/3)`, `|J| ≤ 2 √X`. -/
+theorem volume_setOf_pairHeight_lt_lt_top (X : ℝ) :
+    volume {p : ℝ × ℝ | pairHeight p.1 p.2 < X} < ⊤ := by
+  refine lt_of_le_of_lt (measure_mono fun p hp ↦ ?_)
+    ((isCompact_Icc (a := -X ^ (1 / 3 : ℝ)) (b := X ^ (1 / 3 : ℝ))).prod
+      (isCompact_Icc (a := -(2 * √X)) (b := 2 * √X))).measure_lt_top
+  exact ⟨abs_le.mp (abs_le_rpow_of_pairHeight_le (le_of_lt hp)),
+    abs_le.mp (abs_le_two_mul_sqrt_of_pairHeight_le (le_of_lt hp))⟩
+
+end BinaryQuartic
 
 namespace EllipticFamily
 
@@ -118,9 +136,9 @@ theorem realTwoDescentRatio_eq_one_half {I J : ℝ} (h : 4 * I ^ 3 - J ^ 2 ≠ 0
   push_cast
   field_simp
 
-/-- The discriminant curve `4I³ = J²` is a Lebesgue-null subset of `ℝ²`: each vertical slice has
-at most two points. -/
-private theorem volume_setOf_disc_eq_zero :
+/-- The discriminant curve `4I³ = J²`, on which `E^{I,J}` is singular, is a Lebesgue-null subset of
+`ℝ²`: each vertical slice has at most two points. -/
+theorem volume_setOf_four_mul_pow_three_sub_sq_eq_zero :
     volume {p : ℝ × ℝ | 4 * p.1 ^ 3 - p.2 ^ 2 = 0} = 0 := by
   rw [Measure.volume_eq_prod, Measure.measure_prod_null
     (measurableSet_eq_fun (by fun_prop) measurable_const)]
@@ -138,7 +156,8 @@ private theorem volume_setOf_disc_eq_zero :
 theorem ae_realTwoDescentRatio_eq_one_half :
     ∀ᵐ p : ℝ × ℝ, realTwoDescentRatio p.1 p.2 = 1 / 2 :=
   ae_iff.2 <| measure_mono_null
-    (fun _ hp ↦ by_contra fun h ↦ hp (realTwoDescentRatio_eq_one_half h)) volume_setOf_disc_eq_zero
+    (fun _ hp ↦ by_contra fun h ↦ hp (realTwoDescentRatio_eq_one_half h))
+    volume_setOf_four_mul_pow_three_sub_sq_eq_zero
 
 /-! ### Archimedean masses -/
 
@@ -176,16 +195,6 @@ theorem archimedeanMass_of_nonpos (S : Set (ℝ × ℝ)) {X : ℝ} (hX : X ≤ 0
     eq_empty_of_forall_notMem fun p hp ↦ (hp.2.trans_le hX).not_ge (pairHeight_nonneg _ _)
   rw [archimedeanMass_def, this, measureReal_empty]
 
-/-- The pairs of invariant height below `X` form a set of finite measure: they lie in the box
-`|I| ≤ X^(1/3)`, `|J| ≤ 2 √X`. -/
-private theorem volume_setOf_pairHeight_lt_ne_top (X : ℝ) :
-    volume {p : ℝ × ℝ | pairHeight p.1 p.2 < X} ≠ ⊤ := by
-  refine ne_top_of_le_ne_top ((isCompact_Icc (a := -X ^ (1 / 3 : ℝ)) (b := X ^ (1 / 3 : ℝ))).prod
-    (isCompact_Icc (a := -(2 * √X)) (b := 2 * √X))).measure_lt_top.ne
-    (measure_mono fun p hp ↦ ?_)
-  exact ⟨abs_le.mp (abs_le_rpow_of_pairHeight_le (le_of_lt hp)),
-    abs_le.mp (abs_le_two_mul_sqrt_of_pairHeight_le (le_of_lt hp))⟩
-
 /-- **Weighted homogeneity of the archimedean mass**: if `S` is stable under
 `(I, J) ↦ (t²I, t³J)` for every `t > 0`, as every set of signs is, then
 `M_∞(S; t⁶X) = t⁵ M_∞(S; X)`. The map `(I, J) ↦ (t²I, t³J)` has determinant `t⁵` and multiplies the
@@ -203,17 +212,13 @@ theorem archimedeanMass_pow_six_mul {S : Set (ℝ × ℝ)}
     simp only [mem_preimage, mem_inter_iff, mem_ofPred_eq, L, LinearMap.prodMap_apply,
       LinearMap.smul_apply, LinearMap.id_apply, smul_eq_mul, pairHeight_sq_mul_pow_three_mul]
     refine and_congr ⟨fun h ↦ ?_, hS t ht (I, J)⟩ (mul_lt_mul_iff_right₀ (by positivity))
-    have := hS t⁻¹ (inv_pos.2 ht) _ h
-    rwa [← mul_assoc, ← mul_assoc, ← mul_pow, ← mul_pow, inv_mul_cancel₀ ht.ne', one_pow,
-      one_pow, one_mul, one_mul] at this
-  -- `volume` on `ℝ × ℝ` is the product measure `volume.prod volume`, an additive Haar measure.
-  have : (volume : Measure (ℝ × ℝ)).IsAddHaarMeasure := Measure.prod.instIsAddHaarMeasure _ _
-  have h := Measure.addHaar_preimage_linearMap (volume : Measure (ℝ × ℝ))
+    simpa [← mul_assoc, ht.ne'] using hS t⁻¹ (inv_pos.2 ht) _ h
+  have h := Measure.addHaar_preimage_linearMap ((volume : Measure ℝ).prod volume)
     (by rw [hdet]; positivity : LinearMap.det L ≠ 0) (S ∩ {p | pairHeight p.1 p.2 < t ^ 6 * X})
   rw [hpre, hdet] at h
-  rw [archimedeanMass_def, archimedeanMass_def, measureReal_def, measureReal_def, h,
-    ENNReal.toReal_mul, ENNReal.toReal_ofReal (abs_nonneg _), abs_of_pos (by positivity),
-    ← mul_assoc, mul_inv_cancel₀ (by positivity), one_mul]
+  rw [archimedeanMass_def, archimedeanMass_def, measureReal_def, measureReal_def,
+    Measure.volume_eq_prod, h]
+  simp [ENNReal.toReal_mul, abs_of_pos (pow_pos ht 5), ENNReal.toReal_ofReal, ht.le, ht.ne']
 
 /-- **The archimedean mass is homogeneous of degree `5/6`**: if `S` is stable under
 `(I, J) ↦ (t²I, t³J)` for every `t > 0`, then `M_∞(S; X) = X^(5/6) M_∞(S; 1)` for `X ≥ 0`. -/
@@ -251,7 +256,7 @@ theorem archimedeanMass_pos {S : Set (ℝ × ℝ)} (hSo : IsOpen S) (hSne : S.No
   have hopen : IsOpen (S ∩ {p : ℝ × ℝ | pairHeight p.1 p.2 < X}) :=
     hSo.inter (isOpen_lt continuous_pairHeight continuous_const)
   exact ENNReal.toReal_pos (hopen.measure_pos volume ⟨_, hq⟩).ne'
-    (ne_top_of_le_ne_top (volume_setOf_pairHeight_lt_ne_top X) (measure_mono inter_subset_right))
+    (ne_top_of_le_ne_top (volume_setOf_pairHeight_lt_lt_top X).ne (measure_mono inter_subset_right))
 
 /-! ### The three sets of signs -/
 
@@ -260,20 +265,10 @@ private theorem disc_sq_mul_pow_three_mul (t I J : ℝ) :
     4 * (t ^ 2 * I) ^ 3 - (t ^ 3 * J) ^ 2 = t ^ 6 * (4 * I ^ 3 - J ^ 2) := by
   ring
 
-/-- The pairs of height below one form the box `|I| < 1`, `|J| < 2`. -/
-private theorem setOf_pairHeight_lt_one :
-    {p : ℝ × ℝ | pairHeight p.1 p.2 < 1} = Ioo (-1) 1 ×ˢ Ioo (-2) 2 := by
-  ext ⟨I, J⟩
-  simp only [mem_ofPred_eq, pairHeight_def, max_lt_iff, mem_prod, mem_Ioo, ← abs_lt]
-  refine and_congr (pow_lt_one_iff_of_nonneg (abs_nonneg I) three_ne_zero) ?_
-  rw [div_lt_one four_pos, show (4 : ℝ) = 2 ^ 2 by norm_num, sq_lt_sq, abs_two]
-
 /-- The box `H < 1` has area `8`. -/
 private theorem volume_real_setOf_pairHeight_lt_one :
     volume.real {p : ℝ × ℝ | pairHeight p.1 p.2 < 1} = 8 := by
-  rw [setOf_pairHeight_lt_one, measureReal_def, Measure.volume_eq_prod, Measure.prod_prod,
-    Real.volume_Ioo, Real.volume_Ioo, ENNReal.toReal_mul, ENNReal.toReal_ofReal (by norm_num),
-    ENNReal.toReal_ofReal (by norm_num)]
+  rw [setOf_pairHeight_lt_one_eq_prod, Measure.volume_eq_prod, measureReal_prod_prod]
   norm_num
 
 /-- For `I ≥ 0`, `(2 I^(3/2))² = 4 I³`. -/
@@ -342,16 +337,16 @@ private theorem volume_real_setOf_disc_ne_zero_inter :
       {p : ℝ × ℝ | pairHeight p.1 p.2 < 1} \ {p | 4 * p.1 ^ 3 - p.2 ^ 2 = 0} := by
     ext p
     simp only [mem_inter_iff, mem_sdiff, mem_ofPred_eq, and_comm]
-  rw [h, measureReal_sdiff_null (by rw [measureReal_def, volume_setOf_disc_eq_zero,
-    ENNReal.toReal_zero]) (by rw [volume_setOf_disc_eq_zero]; exact ENNReal.zero_ne_top),
-    volume_real_setOf_pairHeight_lt_one]
+  have h0 := volume_setOf_four_mul_pow_three_sub_sq_eq_zero
+  rw [h, measureReal_sdiff_null (by rw [measureReal_def, h0, ENNReal.toReal_zero])
+    (by rw [h0]; exact ENNReal.zero_ne_top), volume_real_setOf_pairHeight_lt_one]
 
 /-- The region `H < 1`, `4I³ < J²` has area `8 - 8/5 = 32/5`. -/
 private theorem volume_real_setOf_disc_neg_inter :
     volume.real ({p : ℝ × ℝ | 4 * p.1 ^ 3 - p.2 ^ 2 < 0} ∩ {p | pairHeight p.1 p.2 < 1}) =
       32 / 5 := by
   have hfin (T : Set (ℝ × ℝ)) : volume (T ∩ {p | pairHeight p.1 p.2 < 1}) ≠ ⊤ :=
-    ne_top_of_le_ne_top (volume_setOf_pairHeight_lt_ne_top 1) (measure_mono inter_subset_right)
+    ne_top_of_le_ne_top (volume_setOf_pairHeight_lt_lt_top 1).ne (measure_mono inter_subset_right)
   have h := volume_real_setOf_disc_ne_zero_inter
   rw [setOf_disc_ne_zero_inter_eq_union, measureReal_union ?_ ?_ (hfin _) (hfin _),
     volume_real_setOf_disc_pos_inter] at h
