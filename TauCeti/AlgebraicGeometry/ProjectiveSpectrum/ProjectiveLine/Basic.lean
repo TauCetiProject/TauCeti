@@ -661,6 +661,14 @@ theorem isAffineOpen_basicOpen_coord (i : Fin 2) :
     IsAffineOpen (Proj.basicOpen 𝒜 (coord R i)) :=
   Proj.isAffineOpen_basicOpen 𝒜 _ (coord_mem R i) one_pos
 
+/-- The intersection of the two standard charts of the projective line is affine. -/
+theorem isAffineOpen_inf_coord :
+    IsAffineOpen (Proj.basicOpen 𝒜 (coord R 0) ⊓ Proj.basicOpen 𝒜 (coord R 1)) := by
+  have : IsSeparated (Limits.terminal.from (projectiveLine R)) := by
+    rw [← Limits.terminal.comp_from (projectiveLine R ↘ Spec (.of R))]
+    infer_instance
+  exact (isAffineOpen_basicOpen_coord R 0).inf (isAffineOpen_basicOpen_coord R 1)
+
 /-- **The projective line over a domain is integral**: `R[X₀, X₁]` is a domain with a nonzero form
 of positive degree. -/
 instance isIntegral [IsDomain R] : IsIntegral (projectiveLine R) :=
