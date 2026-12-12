@@ -23,8 +23,9 @@ line bundle on `Spec K` is trivial, it consists of the classes with `m^*c = p₁
 (`AbelianVariety.mem_picZero_iff`). Over an algebraically closed field this is equivalent to
 Mumford's definition of `Pic⁰` by `T_x^*L ≅ L` for all closed points `x` (Mumford, §8), and these
 are the classes algebraically equivalent to zero (Mumford, §8). Over a general field the condition
-must be imposed on all `T`-points `x : T ⟶ A`, as in the characterization by `φ_L` above, not only
-on `K`-points.
+on `K`-points does not suffice, but translations by all geometric points do: `c ∈ Pic⁰(A)` exactly
+when `c` is invariant under translation by every point of `A` with values in an algebraically
+closed field (`TauCeti.GroupScheme.mumfordClass_eq_one_iff_forall_pullback_mul_eq`).
 
 The Néron–Severi group `AbelianVariety.NeronSeveri A` is the quotient `Pic(A) / Pic⁰(A)`, that is,
 `TauCeti.GroupScheme.MumfordQuotient A.toOver`. Its API (the class map, the criterion for two
