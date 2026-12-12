@@ -39,8 +39,7 @@ theorem CuspForm.tendsto_two_cpow_mul_L_conj_sub {N : ℕ} [NeZero N] {k : ℤ} 
   have hg : (fun n ↦ (qExpansion 1 g).coeff n) = star a := by
     ext n
     rw [CuspForm.qExpansion_conj one_pos (one_mem_strictPeriods_Gamma1_map N),
-      PowerSeries.coeff_map]
-    rfl
+      PowerSeries.coeff_map, Pi.star_apply, Complex.star_def]
   have ha : LSeries.abscissaOfAbsConv (star a) < ⊤ := by
     rw [TauCeti.LSeries.abscissaOfAbsConv_star]
     simpa [a] using (CuspForm.abscissaOfAbsConv_qExpansion_coeff_le f).trans_lt

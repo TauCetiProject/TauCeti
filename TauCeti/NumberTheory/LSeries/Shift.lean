@@ -33,7 +33,7 @@ theorem tendsto_two_cpow_mul_sub {f : ℕ → ℂ} (hf : LSeries.abscissaOfAbsCo
   obtain ⟨r, hr, -⟩ := EReal.exists_between_coe_real hf
   have h (z : ℂ) : ∀ᶠ x : ℝ in atTop, LSeriesSummable (LSeries.term f z) x := by
     filter_upwards [eventually_ge_atTop (r - z.re)] with x hx
-    rw [LSeriesSummable, funext (term_term f z x)]
+    rw [LSeriesSummable_term_iff]
     exact LSeriesSummable_of_abscissaOfAbsConv_lt_re (hr.trans_le (by
       rw [EReal.coe_le_coe_iff, Complex.add_re, Complex.ofReal_re]
       exact sub_le_iff_le_add'.mp hx))
@@ -45,7 +45,6 @@ theorem tendsto_two_cpow_mul_sub {f : ℕ → ℂ} (hf : LSeries.abscissaOfAbsCo
   norm_num [LSeries.term_def] at hlim
   refine hlim.congr' ?_
   filter_upwards [h s, h t] with y hy hy'
-  rw [LSeries_sub hy hy']
-  simp only [LSeries, funext (term_term f s y), funext (term_term f t y)]
+  rw [LSeries_sub hy hy', LSeries_term, LSeries_term]
 
 end TauCeti.LSeries
