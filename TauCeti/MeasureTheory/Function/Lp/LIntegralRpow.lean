@@ -28,7 +28,8 @@ covers comparing a function with its derivative.
 
 * `TauCeti.eLpNorm_rpow_eq_lintegral`: for an a.e. measurable `ℝ≥0∞`-valued function, the `p`-th
   power of the `Lᵖ` seminorm is the integral `∫⁻ f ^ p`; `TauCeti.eLpNorm_eq_lintegral_rpow` is
-  the same identity solved for the seminorm.
+  the same identity solved for the seminorm, and `TauCeti.lintegral_rpow_eq_eLpNorm_ofReal_rpow`
+  the same identity at a real exponent `q`, read through `ENNReal.ofReal q`.
 * `TauCeti.eLpNorm_two_sq_eq_lintegral`: the square of the `L²` seminorm is the integral of the
   squared extended norm.
 * `TauCeti.lintegral_enorm_indicator_rpow_two`: the integral of `‖1_S F‖ₑ ^ 2` is the square of the
@@ -78,6 +79,16 @@ theorem eLpNorm_eq_lintegral_rpow {α : Type*} [MeasurableSpace α]
     eLpNorm f p μ = (∫⁻ a, f a ^ p.toReal ∂μ) ^ (1 / p.toReal) := by
   rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal hp0 hp hf.aestronglyMeasurable]
   simp only [eNorm_eq_self]
+
+/-- For a real exponent `0 < q`, the integral of the `q`-th power of an a.e. measurable
+`ℝ≥0∞`-valued function is the `q`-th power of its `L^q` seminorm. This is
+`TauCeti.eLpNorm_rpow_eq_lintegral` read at the exponent `ENNReal.ofReal q`. -/
+theorem lintegral_rpow_eq_eLpNorm_ofReal_rpow {α : Type*} [MeasurableSpace α] {μ : Measure α}
+    {f : α → ℝ≥0∞} (hf : AEMeasurable f μ) {q : ℝ} (hq : 0 < q) :
+    ∫⁻ a, f a ^ q ∂μ = eLpNorm f (ENNReal.ofReal q) μ ^ q := by
+  have h := eLpNorm_rpow_eq_lintegral (ENNReal.ofReal_pos.2 hq).ne' ENNReal.ofReal_ne_top hf
+  rw [ENNReal.toReal_ofReal hq.le] at h
+  exact h.symm
 
 /-- The square of the `L²` seminorm of an a.e. strongly measurable function is the integral of
 its squared extended norm. -/

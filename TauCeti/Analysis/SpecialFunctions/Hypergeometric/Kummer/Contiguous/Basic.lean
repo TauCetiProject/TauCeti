@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Basic
+import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Shift
 
 /-!
 # Contiguous relations and derivative of the regularized Kummer function
@@ -29,7 +30,8 @@ Kummer solution of the incomplete Gamma continued fraction (DLMF 8.9.1).
 * `Complex.hasDerivAt_regularizedHGFun_singleton`, `Complex.deriv_regularizedHGFun_singleton` —
   `∂𝐌(a, b, z)/∂z = a 𝐌(a + 1, b + 1, z)` (DLMF 13.3.15).
 * `Complex.regularizedHGFun_one_singleton_eq_inv_Gamma_add_mul` —
-  `𝐌(1, b, z) = (Γ b)⁻¹ + z 𝐌(1, b + 1, z)`.
+  `𝐌(1, b, z) = (Γ b)⁻¹ + z 𝐌(1, b + 1, z)`, the one-parameter case of
+  `Complex.regularizedHGFun_one_left_eq_inv_prod_add_mul`.
 * `Complex.regularizedHGFun_add_one_singleton_sub` —
   `𝐌(a + 1, b, z) - 𝐌(a, b, z) = z 𝐌(a + 1, b + 1, z)` (DLMF 13.3.4).
 * `Complex.regularizedHGFun_singleton_eq_sub_mul_add_mul` —
@@ -103,10 +105,7 @@ theorem regularizedHGFun_add_one_singleton_sub (a b z : ℂ) :
 `𝐌(1, b, z) = (Γ b)⁻¹ + z 𝐌(1, b + 1, z)`, for all `b, z : ℂ`. -/
 theorem regularizedHGFun_one_singleton_eq_inv_Gamma_add_mul (b z : ℂ) :
     regularizedHGFun {1} {b} z = (Gamma b)⁻¹ + z * regularizedHGFun {1} {b + 1} z := by
-  have h := regularizedHGFun_add_one_singleton_sub 0 b z
-  rw [zero_add, regularizedHGFun_of_zero_mem (Multiset.mem_singleton_self 0)] at h
-  simp only [Multiset.map_singleton, Multiset.prod_singleton] at h
-  linear_combination h
+  simpa using regularizedHGFun_one_left_eq_inv_prod_add_mul (b := {b}) (by simp) z
 
 /-- Three-term parameter relation of `𝐌` with no `z` factor (DLMF 13.3.3):
 `𝐌(a, b, z) = (b - a) 𝐌(a, b + 1, z) + a 𝐌(a + 1, b + 1, z)`, for all `a, b, z : ℂ`. -/
