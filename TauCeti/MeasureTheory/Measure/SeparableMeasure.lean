@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Measure.MeasuredSets
 public import Mathlib.MeasureTheory.Measure.SeparableMeasure
 import Mathlib.MeasureTheory.OuterMeasure.BorelCantelli
+import TauCeti.MeasureTheory.MeasurableSpace.CountablyGenerated
 import TauCeti.MeasureTheory.Measure.Typeclasses.SFinite
 
 /-!
@@ -45,6 +46,8 @@ countably generated part of `μ`.
 * `TauCeti.exists_seq_ae_generateFrom` and `TauCeti.isSeparable_iff_exists_seq_ae_generateFrom`:
   the decomposition of a separable measure into a purely infinite part and a part generated
   modulo null sets by countably many sets of finite measure, and the converse.
+* `TauCeti.exists_measurable_forall_ae_eq_preimage`: a σ-finite separable measure is pulled back
+  from the Cantor space `ℕ → Bool` modulo null sets.
 
 ## References
 
@@ -247,5 +250,28 @@ theorem isSeparable_iff_exists_seq_ae_generateFrom :
   have := isSeparable_of_forall_ae_eq_measurableSet (μ := μ.restrict (⋃ n, A n))
     (generateFrom_le (forall_mem_range.2 hAm)) hgen
   exact isSeparable_of_isSeparable_restrict (MeasurableSet.iUnion hAm) fun t ht _ ↦ hcompl t ht
+
+/-- **A σ-finite separable measure is pulled back from the Cantor space modulo null sets.** There
+is a measurable map `q : α → ℕ → Bool` such that every measurable set agrees almost everywhere with
+the preimage of a measurable set. -/
+theorem exists_measurable_forall_ae_eq_preimage [SigmaFinite μ] [IsSeparable μ] :
+    ∃ q : α → ℕ → Bool, Measurable q ∧
+      ∀ s, MeasurableSet s → ∃ t, MeasurableSet t ∧ q ⁻¹' t =ᵐ[μ] s := by
+  obtain ⟨A, hAm, -, hcompl, hgen⟩ := exists_seq_ae_generateFrom (μ := μ)
+  obtain ⟨q, hq, hqA⟩ :=
+    (countable_range A).exists_measurable_comap_eq_generateFrom (forall_mem_range.2 hAm)
+  -- The complement of `⋃ n, A n` is null: its pieces of finite measure are null.
+  have hnull : μ (⋃ n, A n)ᶜ = 0 := by
+    rw [← inter_univ (⋃ n, A n)ᶜ, ← iUnion_spanningSets μ, inter_iUnion]
+    refine measure_iUnion_null fun k ↦ (hcompl _ inter_subset_left).resolve_right ?_
+    exact ne_top_of_le_ne_top (measure_spanningSets_lt_top μ k).ne
+      (measure_mono inter_subset_right)
+  have hrestrict : μ.restrict (⋃ n, A n) = μ :=
+    Measure.restrict_eq_self_of_ae_mem (mem_ae_iff.2 hnull)
+  refine ⟨q, hq, fun s hs ↦ ?_⟩
+  obtain ⟨u, hu, hsu⟩ := hgen s hs
+  rw [← hqA] at hu
+  obtain ⟨t, ht, rfl⟩ := hu
+  exact ⟨t, ht, hrestrict ▸ hsu.symm⟩
 
 end TauCeti
