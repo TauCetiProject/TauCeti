@@ -36,7 +36,7 @@ domain of `B` and `z` lies in the resolvent sets of both `A` and `B`, then
 theorem SylvesterEquation.resolvent_comp_sub_comp_resolvent
     {A : E →ₗ.[𝕜] E} {B : F →ₗ.[𝕜] F} {X C : F →L[𝕜] E}
     (hXC : SylvesterEquation A B X C) {z : 𝕜}
-    (hzA : z ∈ A.resolventSet) (hzB : z ∈ B.resolventSet) :
+    (hzA : z ∈ A.continuousResolventSet) (hzB : z ∈ B.continuousResolventSet) :
     A.resolvent z ∘L X - X ∘L B.resolvent z = A.resolvent z ∘L C ∘L B.resolvent z := by
   ext y
   simp only [_root_.sub_apply, ContinuousLinearMap.comp_apply]
@@ -55,11 +55,11 @@ theorem SylvesterEquation.resolvent_comp_sub_comp_resolvent
   exact sub_eq_iff_eq_add'.2 (eq_add_of_sub_eq happ.symm)
 
 /-- **Endomorphism form of the Sylvester resolvent identity.** If `A X - X A = C` on the domain
-of `A` and `z ∈ A.resolventSet`, then
+of `A` and `z ∈ A.continuousResolventSet`, then
 `A.resolvent z * X - X * A.resolvent z = A.resolvent z * C * A.resolvent z`. -/
 theorem SylvesterEquation.resolvent_mul_sub_mul_resolvent
     {A : E →ₗ.[𝕜] E} {X C : E →L[𝕜] E}
-    (hXC : SylvesterEquation A A X C) {z : 𝕜} (hz : z ∈ A.resolventSet) :
+    (hXC : SylvesterEquation A A X C) {z : 𝕜} (hz : z ∈ A.continuousResolventSet) :
     A.resolvent z * X - X * A.resolvent z = A.resolvent z * C * A.resolvent z :=
   hXC.resolvent_comp_sub_comp_resolvent hz hz
 

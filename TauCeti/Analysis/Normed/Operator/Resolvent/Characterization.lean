@@ -20,17 +20,17 @@ dense range is all of `X`.
 On a Banach space the closed graph theorem removes the boundedness condition for closed
 operators: a closed `A` has `z` as a resolvent point exactly when the shift is a bijection
 `D(A) → X`. Since an operator with a resolvent point is closed
-(`LinearPMap.isClosed_of_mem_resolventSet`), the resolvent set of an arbitrary `A` on a Banach
-space consists of the `z` with bijective shift if `A` is closed, and is empty otherwise.
+(`LinearPMap.isClosed_of_mem_continuousResolventSet`), the resolvent set of an arbitrary `A` on a
+Banach space consists of the `z` with bijective shift if `A` is closed, and is empty otherwise.
 
 ## Main results
 
-* `LinearPMap.mem_resolventSet_iff_isClosed_denseRange_norm_le`: the resolvent set through
+* `LinearPMap.mem_continuousResolventSet_iff_isClosed_denseRange_norm_le`: the resolvent set through
   closed dense range and a lower bound.
-* `LinearPMap.IsClosed.mem_resolventSet_iff_bijective`: for a closed operator on a Banach space,
-  resolvent points are the points of bijectivity of the shift.
-* `LinearPMap.mem_resolventSet_iff_isClosed_and_bijective`: on a Banach space, `z` is a resolvent
-  point exactly when `A` is closed and the shift is bijective.
+* `LinearPMap.IsClosed.mem_continuousResolventSet_iff_bijective`: for a closed operator on a Banach
+  space, resolvent points are the points of bijectivity of the shift.
+* `LinearPMap.mem_continuousResolventSet_iff_isClosed_and_bijective`: on a Banach space, `z` is a
+  resolvent point exactly when `A` is closed and the shift is bijective.
 
 ## References
 
@@ -48,20 +48,21 @@ variable {A : X →ₗ.[𝕜] X} {z : 𝕜}
 /-- **Resolvent characterization, normed form.** A scalar `z` lies in the resolvent set of `A`
 exactly when the shift `z • I - A : D(A) → X` has closed dense range and is bounded below by a
 positive multiple of `‖x‖` on `D(A)`. -/
-theorem mem_resolventSet_iff_isClosed_denseRange_norm_le :
-    z ∈ resolventSet A ↔
+theorem mem_continuousResolventSet_iff_isClosed_denseRange_norm_le :
+    z ∈ continuousResolventSet A ↔
       _root_.IsClosed (Set.range fun x : A.domain => z • (x : X) - A x) ∧
         DenseRange (fun x : A.domain => z • (x : X) - A x) ∧
         ∃ c > 0, ∀ x : A.domain, c * ‖(x : X)‖ ≤ ‖z • (x : X) - A x‖ := by
   refine ⟨fun h => ?_, fun ⟨hcl, hd, c, hc, hbound⟩ => ?_⟩
-  · obtain ⟨hcl, hd, R, hR⟩ := mem_resolventSet_iff_isClosed_denseRange_apply_smul_sub.mp h
+  · obtain ⟨hcl, hd, R, hR⟩ :=
+      mem_continuousResolventSet_iff_isClosed_denseRange_apply_smul_sub.mp h
     refine ⟨hcl, hd, (‖R‖ + 1)⁻¹, by positivity, fun x => ?_⟩
     rw [inv_mul_le_iff₀ (by positivity)]
     calc
       ‖(x : X)‖ = ‖R (z • (x : X) - A x)‖ := by rw [hR x]
       _ ≤ ‖R‖ * ‖z • (x : X) - A x‖ := R.le_opNorm _
       _ ≤ (‖R‖ + 1) * ‖z • (x : X) - A x‖ := by gcongr; linarith
-  · exact mem_resolventSet_of_surjective_of_norm_le
+  · exact mem_continuousResolventSet_of_surjective_of_norm_le
       (Set.range_eq_univ.mp (hcl.closure_eq ▸ hd.closure_range)) hc hbound
 
 variable [CompleteSpace X]
@@ -70,8 +71,8 @@ variable [CompleteSpace X]
 resolvent set of a closed partial linear map `A` exactly when the shift `z • I - A : D(A) → X`
 is bijective. By the closed graph theorem, the set-theoretic inverse of the shift is then
 automatically bounded. -/
-theorem IsClosed.mem_resolventSet_iff_bijective (hA : A.IsClosed) :
-    z ∈ resolventSet A ↔ Function.Bijective fun x : A.domain => z • (x : X) - A x := by
+theorem IsClosed.mem_continuousResolventSet_iff_bijective (hA : A.IsClosed) :
+    z ∈ continuousResolventSet A ↔ Function.Bijective fun x : A.domain => z • (x : X) - A x := by
   refine ⟨smul_sub_bijective, fun hbij => ?_⟩
   obtain ⟨J, hJ, hright, hleft⟩ := exists_linearMap_inverse_smul_sub hbij
   -- The graph of `J` is the preimage of the graph of `A` under `(y, x) ↦ (x, z • x - y)`.
@@ -87,18 +88,18 @@ theorem IsClosed.mem_resolventSet_iff_bijective (hA : A.IsClosed) :
   have hclosed : _root_.IsClosed (J.graph : Set (X × X)) := by
     rw [hgraph]
     exact hA.preimage (continuous_snd.prodMk ((continuous_snd.const_smul z).sub continuous_fst))
-  refine IsResolventAt.mem_resolventSet (R := ContinuousLinearMap.ofIsClosedGraph hclosed)
+  refine IsResolventAt.mem_continuousResolventSet (R := ContinuousLinearMap.ofIsClosedGraph hclosed)
     (isResolventAt_iff_surjective_and_apply_smul_sub.mpr ⟨hbij.surjective, fun x => ?_⟩)
   rw [ContinuousLinearMap.coeFn_ofIsClosedGraph, hleft]
 
 /-- **Resolvent characterization on a Banach space.** A scalar `z` lies in the resolvent set of
 a partial linear map `A` exactly when `A` is closed and the shift `z • I - A : D(A) → X` is
 bijective. -/
-theorem mem_resolventSet_iff_isClosed_and_bijective :
-    z ∈ resolventSet A ↔
+theorem mem_continuousResolventSet_iff_isClosed_and_bijective :
+    z ∈ continuousResolventSet A ↔
       A.IsClosed ∧ Function.Bijective fun x : A.domain => z • (x : X) - A x :=
-  ⟨fun h => ⟨isClosed_of_mem_resolventSet h, smul_sub_bijective h⟩,
-    fun ⟨hA, hbij⟩ => hA.mem_resolventSet_iff_bijective.mpr hbij⟩
+  ⟨fun h => ⟨isClosed_of_mem_continuousResolventSet h, smul_sub_bijective h⟩,
+    fun ⟨hA, hbij⟩ => hA.mem_continuousResolventSet_iff_bijective.mpr hbij⟩
 
 end LinearPMap
 
