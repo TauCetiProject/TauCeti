@@ -98,7 +98,8 @@ theorem beckChevalley_id_restrictions {a b c d : D} {p : a ⟶ c} {q : b ⟶ d}
         ⟨by simp⟩ ⟨by simp⟩ = cellId E.loose := by
   symm
   apply (Restriction.id m).beckChevalley_unique E E (Restriction.id E.loose)
-  -- Expand the identity restriction so its loose-arrow index is visible to cell rewriting.
+  -- Using id_cell leaves E indexed by (Restriction.id m).loose in implicit arguments,
+  -- so simp cannot type-check E.loose at its transparency level. Normalize the indices first.
   dsimp only [Restriction.id, Restriction.ofCellIso, CellIso.refl]
   apply (Cell.cast_inj (Category.id_comp p) (Category.id_comp q)).mp
   simp only [PseudoDoubleCategory.cast_vcomp, CellIso.refl_hom,
@@ -113,7 +114,8 @@ theorem beckChevalley_id_extensions {a b c d : D} {h : a ⟶ c} {k : b ⟶ d}
         ⟨by simp⟩ ⟨by simp⟩ = cellId R.loose := by
   symm
   apply R.beckChevalley_unique (Extension.id m) (Extension.id R.loose) R
-  -- Expand the identity extension so its loose-arrow index is visible to cell rewriting.
+  -- Using id_cell leaves R indexed by (Extension.id m).loose in implicit arguments,
+  -- so simp cannot type-check R.cell at its transparency level. Normalize the indices first.
   dsimp only [Extension.id, Extension.ofCellIso, CellIso.refl]
   apply (Cell.cast_inj (Category.comp_id h) (Category.comp_id k)).mp
   simp only [PseudoDoubleCategory.cast_vcomp, CellIso.refl_hom,
@@ -156,11 +158,7 @@ theorem beckChevalley_eq_desc_lift
           (vcomp (restrictCell h m k) (extendCell p m q) rfl rfl) s.w.symm t.w.symm)
         (Category.comp_id f) (Category.comp_id g) := by
   rw [beckChevalley_def]
-  exact Restriction.beckChevalley_eq_desc_lift
-    (Restriction.ofIsCartesianCell (restrictCell h m k))
-    (Extension.ofIsOpcartesianCell (extendCell p m q))
-    (Extension.ofIsOpcartesianCell (m := restrict h m k) (extendCell f (restrict h m k) g))
-    (Restriction.ofIsCartesianCell (n := extend p m q) (restrictCell u (extend p m q) v)) s t
+  exact Restriction.beckChevalley_eq_desc_lift _ _ _ _ s t
 
 /-- The pasting equation characterizing the chosen Beck–Chevalley comparison. -/
 @[simp]
@@ -170,7 +168,8 @@ theorem extendCell_vcomp_beckChevalley_vcomp_restrictCell
         (vcomp (beckChevalley s t m) (restrictCell u (extend p m q) v)
           (Category.id_comp u) (Category.id_comp v)) s.w.symm t.w.symm =
       vcomp (restrictCell h m k) (extendCell p m q) rfl rfl := by
-  unfold beckChevalley
+  rw [beckChevalley_def]
+  -- Cell projections do not determine their bundled universal cells during elaboration.
   exact Restriction.cell_vcomp_beckChevalley_vcomp_cell
     (Restriction.ofIsCartesianCell (restrictCell h m k))
     (Extension.ofIsOpcartesianCell (extendCell p m q))
@@ -185,7 +184,8 @@ theorem beckChevalley_unique (s : CommSq h f p u) (t : CommSq k g q v) (m : Loos
         (Category.id_comp u) (Category.id_comp v)) s.w.symm t.w.symm =
       vcomp (restrictCell h m k) (extendCell p m q) rfl rfl) :
     β = beckChevalley s t m := by
-  unfold beckChevalley
+  rw [beckChevalley_def]
+  -- The loose-arrow types of β do not determine the bundled universal cells.
   exact Restriction.beckChevalley_unique (Restriction.ofIsCartesianCell (restrictCell h m k))
     (Extension.ofIsOpcartesianCell (extendCell p m q))
     (Extension.ofIsOpcartesianCell (m := restrict h m k) (extendCell f (restrict h m k) g))
