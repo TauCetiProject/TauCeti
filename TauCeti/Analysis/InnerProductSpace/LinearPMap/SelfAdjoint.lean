@@ -103,9 +103,10 @@ linear maps used by the semigroup development.
   `LinearPMap.IsFormalAdjoint.deficiencySubspace_eq_bot_iff_smul_sub_surjective`: for closed
   symmetric `S` and nonreal `z` it vanishes exactly when `conj z - S` is surjective.
 * `LinearPMap.adjoint_smul`: the adjoint of a nonzero scalar multiple is the conjugate multiple of
-  the adjoint; `dense_domain_of_adjoint_eq_neg` and `isSelfAdjoint_smul_of_adjoint_eq_neg`: a
-  skew-adjoint partial linear map has dense domain, and its multiple by a nonzero purely imaginary
-  scalar is self-adjoint.
+  the adjoint; `IsSelfAdjoint.ofReal_smul`: a nonzero real multiple of a self-adjoint operator is
+  self-adjoint over any `RCLike` field; `dense_domain_of_adjoint_eq_neg` and
+  `isSelfAdjoint_smul_of_adjoint_eq_neg`: a skew-adjoint partial linear map has dense domain, and
+  its multiple by a nonzero purely imaginary scalar is self-adjoint.
 * `LinearPMap.IsFormalAdjoint.adjoint_eq_of_smul_sub_surjective`: a formal adjoint `B` of `A` is
   the adjoint `A†` when the conjugate shifts `c - A` and `conj c - B` are surjective;
   `IsFormalAdjoint.adjoint_eq_neg_of_surjective_sub_add` is the skew-symmetric case `B = -A`,
@@ -722,6 +723,13 @@ theorem adjoint_smul {F : Type*} [NormedAddCommGroup F] [InnerProductSpace 𝕜 
   · have hT' : ¬Dense ((c • T).domain : Set E) := by
       rwa [LinearPMap.smul_domain]
     rw [adjoint_apply_of_not_dense hT' ⟨y, hy⟩, adjoint_apply_of_not_dense hT ⟨y, hy'⟩, smul_zero]
+
+/-- A nonzero real multiple of a self-adjoint partial linear map is self-adjoint.
+Nonzero scaling is necessary for equality of the full adjoint domains. -/
+theorem _root_.IsSelfAdjoint.ofReal_smul [CompleteSpace E] {A : E →ₗ.[𝕜] E}
+    (hA : IsSelfAdjoint A) {r : ℝ} (hr : r ≠ 0) : IsSelfAdjoint ((r : 𝕜) • A) := by
+  rw [isSelfAdjoint_def, adjoint_smul A (RCLike.ofReal_ne_zero.mpr hr),
+    isSelfAdjoint_def.mp hA, RCLike.conj_ofReal]
 
 /-- A partial linear map whose adjoint is its negative has dense domain: otherwise the adjoint is
 the junk value `0`, so the map vanishes and every vector lies in the adjoint domain. -/
