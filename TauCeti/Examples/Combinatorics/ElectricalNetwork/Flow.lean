@@ -190,6 +190,22 @@ theorem isLeast_dirichletEnergy_unitEdgeAndPoint :
 
 /-! ### Cutsets and the Nash-Williams inequality -/
 
+/-- A walk from `a` to `z ≠ a` crosses every set of pairs that contains each edge of positive
+conductance at `a`. -/
+private theorem exists_mem_edges_of_cond_pos_start {V : Type*}
+    {N : ElectricalNetwork V} {a z : V} (h : a ≠ z) {S : Finset (Sym2 V)}
+    (hS : ∀ y, 0 < N.cond a y → s(a, y) ∈ S) (p : N.graph.Walk a z) : ∃ e ∈ p.edges, e ∈ S :=
+  have hp := p.not_nil_of_ne h
+  ⟨_, p.mk_start_snd_mem_edges hp, hS _ (N.cond_pos_of_adj (p.adj_snd hp))⟩
+
+/-- A walk from `a` to `z ≠ a` crosses every set of pairs that contains each edge of positive
+conductance at `z`. -/
+private theorem exists_mem_edges_of_cond_pos_end {V : Type*}
+    {N : ElectricalNetwork V} {a z : V} (h : a ≠ z) {S : Finset (Sym2 V)}
+    (hS : ∀ y, 0 < N.cond y z → s(y, z) ∈ S) (p : N.graph.Walk a z) : ∃ e ∈ p.edges, e ∈ S :=
+  have hp := p.not_nil_of_ne h
+  ⟨_, p.mk_penultimate_end_mem_edges hp, hS _ (N.cond_pos_of_adj (p.adj_penultimate hp))⟩
+
 /-- The two single edges of the unit path. -/
 def unitPathCuts : Fin 2 → Finset (Sym2 (Fin 3)) :=
   ![{s(0, 1)}, {s(1, 2)}]
@@ -203,18 +219,10 @@ theorem pairwise_disjoint_unitPathCuts : Pairwise (Disjoint on unitPathCuts) := 
 theorem exists_mem_edges_mem_unitPathCuts (k : Fin 2) (p : unitPath.graph.Walk 0 2) :
     ∃ e ∈ p.edges, e ∈ unitPathCuts k := by
   fin_cases k
-  · obtain ⟨⟨⟨x, y⟩, hxy⟩, hd, hx, hy⟩ := p.exists_boundary_dart {0} rfl (by simp)
-    refine ⟨_, p.edge_mem_edges_of_mem_darts hd, ?_⟩
-    simp only [Set.mem_singleton_iff] at hx hy
-    subst hx
-    have hc := unitPath.cond_pos_of_adj hxy
-    fin_cases y <;> simp_all [unitPathCuts, unitPath_cond]
-  · obtain ⟨⟨⟨x, y⟩, hxy⟩, hd, hx, hy⟩ := p.exists_boundary_dart {2}ᶜ (by simp) (by simp)
-    refine ⟨_, p.edge_mem_edges_of_mem_darts hd, ?_⟩
-    simp only [Set.mem_compl_iff, Set.mem_singleton_iff, not_not] at hx hy
-    subst hy
-    have hc := unitPath.cond_pos_of_adj hxy
-    fin_cases x <;> simp_all [unitPathCuts, unitPath_cond]
+  · exact exists_mem_edges_of_cond_pos_start (by decide) (fun y hy => by
+      fin_cases y <;> simp_all [unitPathCuts, unitPath_cond]) p
+  · exact exists_mem_edges_of_cond_pos_end (by decide) (fun y hy => by
+      fin_cases y <;> simp_all [unitPathCuts, unitPath_cond]) p
 
 /-- **The Nash-Williams inequality is sharp on the unit path**: its two single edges give the
 bound `1 + 1 = 2 = R(0 ↔ 2)`. -/
@@ -236,18 +244,10 @@ theorem pairwise_disjoint_unitSquareCuts : Pairwise (Disjoint on unitSquareCuts)
 theorem exists_mem_edges_mem_unitSquareCuts (k : Fin 2) (p : unitSquare.graph.Walk 0 2) :
     ∃ e ∈ p.edges, e ∈ unitSquareCuts k := by
   fin_cases k
-  · obtain ⟨⟨⟨x, y⟩, hxy⟩, hd, hx, hy⟩ := p.exists_boundary_dart {0} rfl (by simp)
-    refine ⟨_, p.edge_mem_edges_of_mem_darts hd, ?_⟩
-    simp only [Set.mem_singleton_iff] at hx hy
-    subst hx
-    have hc := unitSquare.cond_pos_of_adj hxy
-    fin_cases y <;> simp_all [unitSquareCuts, unitSquare_cond]
-  · obtain ⟨⟨⟨x, y⟩, hxy⟩, hd, hx, hy⟩ := p.exists_boundary_dart {2}ᶜ (by simp) (by simp)
-    refine ⟨_, p.edge_mem_edges_of_mem_darts hd, ?_⟩
-    simp only [Set.mem_compl_iff, Set.mem_singleton_iff, not_not] at hx hy
-    subst hy
-    have hc := unitSquare.cond_pos_of_adj hxy
-    fin_cases x <;> simp_all [unitSquareCuts, unitSquare_cond, Sym2.eq_swap]
+  · exact exists_mem_edges_of_cond_pos_start (by decide) (fun y hy => by
+      fin_cases y <;> simp_all [unitSquareCuts, unitSquare_cond]) p
+  · exact exists_mem_edges_of_cond_pos_end (by decide) (fun y hy => by
+      fin_cases y <;> simp_all [unitSquareCuts, unitSquare_cond, Sym2.eq_swap]) p
 
 /-- **The Nash-Williams inequality is sharp on the unit 4-cycle**: between opposite vertices the
 pairs of edges at the two terminals give the bound `1/2 + 1/2 = 1 = R(0 ↔ 2)`. -/
@@ -259,12 +259,9 @@ theorem sum_inv_unitSquareCuts :
 /-- On the unit edge `01` with an isolated vertex `2`, no walk joins `2` to `0`, so the single
 edge `01` is a cutset between them. -/
 theorem exists_mem_edges_unitEdgeAndPoint (p : unitEdgeAndPoint.graph.Walk 2 0) :
-    ∃ e ∈ p.edges, e ∈ ({s(0, 1)} : Finset (Sym2 (Fin 3))) := by
-  obtain ⟨⟨⟨x, y⟩, hxy⟩, -, hx, -⟩ := p.exists_boundary_dart {2} rfl (by simp)
-  simp only [Set.mem_singleton_iff] at hx
-  subst hx
-  have hc := unitEdgeAndPoint.cond_pos_of_adj hxy
-  fin_cases y <;> simp_all [unitEdgeAndPoint_cond]
+    ∃ e ∈ p.edges, e ∈ ({s(0, 1)} : Finset (Sym2 (Fin 3))) :=
+  exists_mem_edges_of_cond_pos_start (by decide) (fun y hy => by
+    fin_cases y <;> simp_all [unitEdgeAndPoint_cond]) p
 
 /-- **The Nash-Williams inequality needs connectivity**: on the unit edge `01` with an isolated
 vertex `2`, the cutset `{01}` between `2` and `0` gives the bound `1`, while `R(2 ↔ 0) = 0`. -/

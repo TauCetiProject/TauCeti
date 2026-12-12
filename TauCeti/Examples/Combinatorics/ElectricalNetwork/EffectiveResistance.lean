@@ -134,9 +134,12 @@ theorem unitSquare_cond (i j : Fin 4) :
 
 /-- The unit 4-cycle is connected. -/
 theorem unitSquare_preconnected : unitSquare.graph.Preconnected := by
-  have h01 : unitSquare.graph.Adj 0 1 := unitSquare.graph_adj.2 ⟨by decide, by simp [unitSquare]⟩
-  have h12 : unitSquare.graph.Adj 1 2 := unitSquare.graph_adj.2 ⟨by decide, by simp [unitSquare]⟩
-  have h03 : unitSquare.graph.Adj 0 3 := unitSquare.graph_adj.2 ⟨by decide, by simp [unitSquare]⟩
+  have h01 : unitSquare.graph.Adj 0 1 :=
+    unitSquare.graph_adj.2 ⟨by decide, by simp [unitSquare_cond]⟩
+  have h12 : unitSquare.graph.Adj 1 2 :=
+    unitSquare.graph_adj.2 ⟨by decide, by simp [unitSquare_cond]⟩
+  have h03 : unitSquare.graph.Adj 0 3 :=
+    unitSquare.graph_adj.2 ⟨by decide, by simp [unitSquare_cond]⟩
   have h (u : Fin 4) : unitSquare.graph.Reachable 0 u := by
     fin_cases u
     exacts [.refl _, h01.reachable, h01.reachable.trans h12.reachable, h03.reachable]
@@ -150,10 +153,10 @@ theorem effResistance_unitSquare_zero_one : unitSquare.effResistance 0 1 = 3 / 4
     fin_cases x
     · simp at hx
     · simp at hx
-    all_goals norm_num [harmonicAt_def, Fin.sum_univ_four, unitSquare]
+    all_goals norm_num [harmonicAt_def, Fin.sum_univ_four, unitSquare_cond]
   rw [unitSquare.effResistance_eq_div unitSquare_preconnected hW (by norm_num),
     Fin.sum_univ_four]
-  norm_num [unitSquare]
+  norm_num [unitSquare_cond]
 
 /-- **Opposite vertices of the unit 4-cycle**: two paths of two unit edges in parallel give
 `R(0 ↔ 2) = 1 / (1/2 + 1/2) = 1`. -/
@@ -162,12 +165,12 @@ theorem effResistance_unitSquare_zero_two : unitSquare.effResistance 0 2 = 1 := 
     intro x hx
     fin_cases x
     · simp at hx
-    · norm_num [harmonicAt_def, Fin.sum_univ_four, unitSquare]
+    · norm_num [harmonicAt_def, Fin.sum_univ_four, unitSquare_cond]
     · simp at hx
-    · norm_num [harmonicAt_def, Fin.sum_univ_four, unitSquare]
+    · norm_num [harmonicAt_def, Fin.sum_univ_four, unitSquare_cond]
   rw [unitSquare.effResistance_eq_div unitSquare_preconnected hW (by norm_num),
     Fin.sum_univ_four]
-  norm_num [unitSquare]
+  norm_num [unitSquare_cond]
 
 /-! ### Two vertices with no edge -/
 
