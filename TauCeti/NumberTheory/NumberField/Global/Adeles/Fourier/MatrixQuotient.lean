@@ -58,6 +58,33 @@ noncomputable def adeleMatrixQuotientChar (T : Matrix n n K) :
   simp only [AddChar.compAddMonoidHom_apply, AddMonoidHom.comp_apply,
     LinearMap.toAddMonoidHom_coe, mulLeftLinearMap_apply, traceAddMonoidHom_apply]
 
+/-- The zero matrix labels the trivial character. -/
+@[simp] theorem adeleMatrixQuotientChar_zero :
+    adeleMatrixQuotientChar (0 : Matrix n n K) = 0 := by
+  ext q
+  induction q using QuotientAddGroup.induction_on
+  simp only [adeleMatrixQuotientChar_mk, Matrix.map_zero _ (map_zero _), zero_mul, trace_zero,
+    AddChar.map_zero_eq_one, AddChar.zero_apply]
+
+/-- Adding matrix labels adds their characters, whose values multiply pointwise. -/
+@[simp] theorem adeleMatrixQuotientChar_add (T S : Matrix n n K) :
+    adeleMatrixQuotientChar (T + S) = adeleMatrixQuotientChar T + adeleMatrixQuotientChar S := by
+  ext q
+  induction q using QuotientAddGroup.induction_on
+  simp only [adeleMatrixQuotientChar_mk, AddChar.add_apply, Matrix.map_add _ (map_add _), add_mul,
+    trace_add, AddChar.map_add_eq_mul]
+
+/-- Negating the matrix label inverts the trace character. -/
+@[simp] theorem adeleMatrixQuotientChar_neg (T : Matrix n n K) :
+    adeleMatrixQuotientChar (-T) = -adeleMatrixQuotientChar T := by
+  apply eq_neg_of_add_eq_zero_left
+  rw [← adeleMatrixQuotientChar_add, neg_add_cancel, adeleMatrixQuotientChar_zero]
+
+/-- Subtracting matrix labels subtracts their characters, whose values divide pointwise. -/
+@[simp] theorem adeleMatrixQuotientChar_sub (T S : Matrix n n K) :
+    adeleMatrixQuotientChar (T - S) = adeleMatrixQuotientChar T - adeleMatrixQuotientChar S := by
+  simp only [sub_eq_add_neg, adeleMatrixQuotientChar_add, adeleMatrixQuotientChar_neg]
+
 /-- The trace characters of the matrix quotient are continuous. -/
 theorem continuous_adeleMatrixQuotientChar (T : Matrix n n K) :
     Continuous (adeleMatrixQuotientChar T) := by
@@ -86,9 +113,9 @@ variable [MeasurableSpace (Matrix n n 𝔸[K] ⧸ principalMatrixSubgroup K n n)
 private theorem aestronglyMeasurable_sub_adeleMatrixQuotientChar (T B : Matrix n n K) :
     AEStronglyMeasurable (fun M ↦ ((adeleMatrixQuotientChar T - adeleMatrixQuotientChar B :
       AddChar (Matrix n n 𝔸[K] ⧸ principalMatrixSubgroup K n n) Circle) M : ℂ)) μ := by
-  simp only [AddChar.sub_apply']
-  exact (Circle.measurable_coe.comp ((continuous_adeleMatrixQuotientChar T).div'
-    (continuous_adeleMatrixQuotientChar B)).measurable).aestronglyMeasurable
+  rw [← adeleMatrixQuotientChar_sub]
+  exact (Circle.measurable_coe.comp
+    (continuous_adeleMatrixQuotientChar (T - B)).measurable).aestronglyMeasurable
 
 variable [μ.IsAddLeftInvariant] [IsProbabilityMeasure μ]
 
