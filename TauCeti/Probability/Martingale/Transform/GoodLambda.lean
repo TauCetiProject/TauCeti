@@ -375,7 +375,8 @@ private theorem measure_inter_firstCrossing_le [CompleteSpace E] {η : ℝ≥0�
           sum_congr rfl fun j hj ↦ by
             rw [startedStopped_sub_sub_one hωA hj, apply_ite (v j ω), map_zero,
               (hω.2 j (Ioc_subset_Ioc_left hk'.1 hj)).1]
-            split_ifs <;> rfl
+            -- The two `if`s differ only in their (subsingleton) `Decidable` instances.
+            congr 1
       _ = g m ω - g k ω := sum_Ioc_ite_forall_Ico_eq_sub (g · ω) (P · ω) hm hPm hmb
   have hlt := lt_norm_sub_of_crossing (x := (f · ω)) (W := fun j ↦ (w j ω : ℝ)) (L := L)
     (by exact_mod_cast le_self_add.trans hscale) t.coe_nonneg L.coe_nonneg hk hm hcross hfS hwS
