@@ -46,7 +46,12 @@ the integral to `z`.
   `differentiableOn_of_hasLaplace`, and `differentiableOn_of_hasLaplace_re_gt` (holomorphic
   differentiation under the integral sign with respect to `s`, producing the transform of
   `t ↦ -(t : ℂ) • f t`); `hasLaplace_neg_smul_deriv` and `hasLaplace_neg_smul_deriv_of_re_gt`
-  state that `F'(s)` is that transform.
+  state that `F'(s)` is that transform. For `q : ℝ → ℂ` with `e^{-ct} q(t)` integrable on
+  `(0, ∞)`, `continuousOn_setIntegral_cexp_neg_mul_mul` and
+  `differentiableOn_setIntegral_cexp_neg_mul_mul` give continuity of `z ↦ ∫₀^∞ e^{-zt} q(t) dt` on
+  the closed half-plane `c ≤ Re z` and holomorphy on the open one (DLMF 2.4.2);
+  `aestronglyMeasurable_mul_cexp_neg_mul_iff` says that the kernel `cexp (-z t)` does not change
+  almost-everywhere strong measurability.
 * Higher derivatives: `hasLaplace_neg_pow_smul_iteratedDeriv` (the `n`-th derivative is the
   transform of `t ↦ (-t) ^ n • f t`) and `hasLaplace_pow_div_factorial_smul_iteratedDeriv` (the
   normalised coefficient `(-1) ^ n / n ! • F⁽ⁿ⁾` is the transform of `t ↦ (t ^ n / n !) • f t`).
@@ -70,6 +75,10 @@ the integral to `z`.
   open half-planes.
 * Jiří Lebl, *Notes on Diffy Qs: Differential Equations for Engineers*, version 6.11 (2026),
   §6.2.1, for the Laplace transform of a derivative.
+* NIST *Digital Library of Mathematical Functions*, Chapter 2 (F. W. J. Olver and R. Wong),
+  §2.4(ii), <https://dlmf.nist.gov/2.4.ii>, equation 2.4.2, for continuity and holomorphy of the
+  transform on half-planes; adapted from B. Braams, `lean-DLMF`
+  (<https://github.com/bjbraams/lean-DLMF>), `DLMF/AsymptoticApproximations/Integrals/Watson.lean`.
 -/
 
 public section
@@ -576,6 +585,61 @@ theorem differentiableOn_of_hasLaplace_re_gt {E : Type*}
     (hF : ∀ s : ℂ, a < s.re → HasLaplace f s (F s)) :
     DifferentiableOn ℂ F {s : ℂ | a < s.re} :=
   differentiableOn_of_hasLaplace (isOpen_lt continuous_const Complex.continuous_re) hF
+
+/-- Multiplying by the exponential kernel `cexp (-z t)` does not change almost-everywhere strong
+measurability. -/
+theorem aestronglyMeasurable_mul_cexp_neg_mul_iff {f : ℝ → ℂ} {μ : Measure ℝ} (z : ℂ) :
+    AEStronglyMeasurable (fun t : ℝ ↦ f t * Complex.exp (-z * t)) μ ↔
+      AEStronglyMeasurable f μ := by
+  refine ⟨fun h ↦ ?_, fun h ↦ h.mul (g := fun t : ℝ ↦ Complex.exp (-z * t))
+    (by fun_prop : Continuous _).aestronglyMeasurable⟩
+  have := h.mul (g := fun t : ℝ ↦ Complex.exp (z * t))
+    (by fun_prop : Continuous _).aestronglyMeasurable
+  simpa [Pi.mul_def, mul_assoc, ← Complex.exp_add] using this
+
+/-- The real exponential weight `e^{-ct}` acting on `q t` is the complex kernel `cexp (-c t)`. -/
+private theorem real_exp_smul_eq_cexp_mul (q : ℝ → ℂ) (c t : ℝ) :
+    Real.exp (-c * t) • q t = q t * Complex.exp (-(c : ℂ) * t) := by
+  push_cast [Complex.real_smul]
+  ring
+
+/-- On `(0, ∞)` and for `c ≤ Re z`, the Laplace integrand is dominated by `e^{-ct} ‖q(t)‖`. -/
+private theorem norm_cexp_neg_mul_mul_le {q : ℝ → ℂ} {c : ℝ} {z : ℂ} (hz : c ≤ z.re) {t : ℝ}
+    (ht : 0 ≤ t) : ‖Complex.exp (-(z * t)) * q t‖ ≤ ‖Real.exp (-c * t) • q t‖ := by
+  rw [norm_mul, Complex.norm_exp, norm_smul, Real.norm_of_nonneg (Real.exp_pos _).le]
+  gcongr
+  simp only [Complex.neg_re, Complex.re_mul_ofReal]
+  nlinarith
+
+/-- **Continuity of the Laplace transform.** If `e^{-ct} q(t)` is integrable on `(0, ∞)`, then
+`z ↦ ∫₀^∞ e^{-zt} q(t) dt` is continuous on the closed half-plane `c ≤ Re z`. -/
+theorem continuousOn_setIntegral_cexp_neg_mul_mul {q : ℝ → ℂ} {c : ℝ}
+    (hq : IntegrableOn (fun t => Real.exp (-c * t) • q t) (Ioi 0)) :
+    ContinuousOn (fun z : ℂ => ∫ t in Ioi (0 : ℝ), Complex.exp (-(z * t)) * q t)
+      {z | c ≤ z.re} := by
+  have hm : AEStronglyMeasurable q (volume.restrict (Ioi 0)) :=
+    (aestronglyMeasurable_mul_cexp_neg_mul_iff (c : ℂ)).mp
+      (hq.aestronglyMeasurable.congr (.of_forall (real_exp_smul_eq_cexp_mul q c)))
+  refine continuousOn_of_dominated (fun z _ => ?_) (fun z hz => ?_) hq.norm
+    (.of_forall fun t => ?_)
+  · exact (by fun_prop : Continuous fun t : ℝ => Complex.exp (-(z * t))).aestronglyMeasurable.mul
+      hm
+  · filter_upwards [ae_restrict_mem measurableSet_Ioi] with t ht
+    exact norm_cexp_neg_mul_mul_le hz (le_of_lt ht)
+  · exact (by fun_prop : Continuous fun z : ℂ => Complex.exp (-(z * t)) * q t).continuousOn
+
+/-- **Holomorphy of the Laplace transform.** If `e^{-ct} q(t)` is integrable on `(0, ∞)`, then
+`z ↦ ∫₀^∞ e^{-zt} q(t) dt` is holomorphic on the open half-plane `c < Re z`. -/
+theorem differentiableOn_setIntegral_cexp_neg_mul_mul {q : ℝ → ℂ} {c : ℝ}
+    (hq : IntegrableOn (fun t => Real.exp (-c * t) • q t) (Ioi 0)) :
+    DifferentiableOn ℂ (fun z : ℂ => ∫ t in Ioi (0 : ℝ), Complex.exp (-(z * t)) * q t)
+      {z | c < z.re} := by
+  refine differentiableOn_of_hasLaplace_re_gt (f := q) fun z hz => HasLaplace.intro ?_ ?_
+  · refine integrable_cexp_neg_mul_smul_of_re_le (s₀ := c) ?_
+      ((ae_restrict_mem measurableSet_Ioi).mono fun _ ht => le_of_lt ht) (by simpa using hz.le)
+    refine hq.congr (.of_forall fun t => ?_)
+    simp [← Complex.ofReal_neg, ← Complex.ofReal_mul, ← Complex.ofReal_exp, Complex.real_smul]
+  · simp only [smul_eq_mul, neg_mul]
 
 /-- **Derivatives of a Laplace transform.** If `F` is the one-sided Laplace transform of `f` near
 `s`, then the `n`-th derivative of `F` at `s` is the Laplace transform of `u ↦ (-u) ^ n • f u`. -/
