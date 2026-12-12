@@ -10,6 +10,7 @@ public import TauCeti.Probability.InfinitelyDivisible.Basic
 import TauCeti.Analysis.Bochner.CharFun.Basic
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.ConvergenceOfTypes
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.Modulus
+import TauCeti.Probability.InfinitelyDivisible.Stable
 
 /-!
 # Size constraints on infinitely divisible laws
@@ -116,7 +117,7 @@ theorem IsInfinitelyDivisible.exists_norm_charFun_ge {μ : Measure ℝ}
       (by norm_num)
     refine ⟨ε / 2, by positivity, fun t ht ↦ ?_⟩
     have h' := h (x := t) (by rw [Real.dist_0_eq_abs]; linarith)
-    rw [charFun_zero, probReal_univ, ofReal_one, norm_one, Real.dist_eq, abs_lt] at h'
+    simp [Real.dist_eq, abs_lt] at h'
     linarith
   set γ := 4 * Real.log 2 / δ ^ 2
   have hγ : 0 < γ := by positivity
@@ -226,23 +227,23 @@ theorem charFun_ne_exp_neg_abs_rpow (μ : Measure ℝ) {α : ℝ} (hα : 2 < α)
   intro hφ
   have hα0 : 0 < α := by linarith
   have hprob : IsProbabilityMeasure μ := by
-    have h0 := congrFun hφ 0
-    rw [charFun_zero, abs_zero, Real.zero_rpow hα0.ne', ofReal_zero, neg_zero, Complex.exp_zero,
-      ofReal_eq_one] at h0
-    exact ⟨(ENNReal.toReal_eq_one_iff _).1 h0⟩
-  -- The image of `μ` under `x ↦ n ^ (-1/α) x` is an `n`-th root of `μ`.
-  have hid : IsInfinitelyDivisible μ := by
-    refine isInfinitelyDivisible_iff.2 ⟨hprob, fun n hn ↦ ⟨μ.map ((n : ℝ) ^ (-α⁻¹) * ·),
-      inferInstance, Measure.ext_of_charFun (funext fun t ↦ ?_)⟩⟩
-    have hn' : (0 : ℝ) < n := Nat.cast_pos.2 hn
-    have hn0 : (n : ℂ) ≠ 0 := Nat.cast_ne_zero.2 hn.ne'
-    rw [charFun_iidSumLaw, charFun_map_mul, hφ, ← Complex.exp_natCast_mul, abs_mul,
-      abs_of_pos (Real.rpow_pos_of_pos hn' _), Real.mul_rpow (by positivity) (abs_nonneg t),
-      ← Real.rpow_mul hn'.le, neg_mul, inv_mul_cancel₀ hα0.ne', Real.rpow_neg_one]
-    congr 1
-    push_cast
-    field_simp
-  obtain ⟨γ, -, h⟩ := hid.exists_norm_charFun_ge
+    suffices h0 : μ.real univ = 1 from ⟨(ENNReal.toReal_eq_one_iff _).1 h0⟩
+    simpa [Real.zero_rpow hα0.ne'] using congrFun hφ 0
+  -- The stability relation has index `α` and zero shift.
+  have hstable : IsStableLawWithIndex α μ := by
+    refine isStableLawWithIndex_iff_charFun.2 ⟨hprob, fun h ↦ ?_, fun n _ ↦ ⟨0, fun t ↦ ?_⟩⟩
+    · have h1 := h.norm_charFun_eq_one 1
+      simp [hφ, Complex.norm_exp] at h1
+    · have hn' : (0 : ℝ) ≤ n := Nat.cast_nonneg n
+      have hscale : |(n : ℝ) ^ α⁻¹ * t| ^ α = n * |t| ^ α := by
+        simp [abs_mul, abs_of_nonneg (Real.rpow_nonneg hn' _),
+          Real.mul_rpow (Real.rpow_nonneg hn' _) (abs_nonneg t),
+          Real.rpow_inv_rpow hn' hα0.ne']
+      simp only [hφ, ← Complex.exp_natCast_mul]
+      rw [hscale]
+      push_cast
+      simp
+  obtain ⟨γ, -, h⟩ := hstable.isStableLaw.isInfinitelyDivisible.exists_norm_charFun_ge
   -- For large `t`, `t ^ α = t ^ (α - 2) t² > γ t² + log 2`.
   obtain ⟨t, ht, ht1⟩ := (((tendsto_rpow_atTop (sub_pos.2 hα)).eventually_gt_atTop
     (γ + Real.log 2)).and (eventually_ge_atTop 1)).exists
