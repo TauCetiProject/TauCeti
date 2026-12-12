@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.SmoothTransition
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.Analysis.Convex.Deriv
+import TauCeti.Analysis.SpecialFunctions.SmoothTransition
 
 /-!
 # The primitive of the smooth transition function
@@ -108,6 +109,21 @@ theorem smoothTransitionIntegral_of_one_le {t : ℝ} (ht : 1 ≤ t) :
     intervalIntegral.integral_congr h1]
   simp only [intervalIntegral.integral_const, smul_eq_mul, mul_one]
   ring
+
+/-- Symmetry of the transition gives its primitive the value `1 / 2` at `1`. -/
+@[simp]
+theorem smoothTransitionIntegral_one_half : smoothTransitionIntegral 1 = 1 / 2 := by
+  have hreflect :
+      (∫ x in (0 : ℝ)..1, Real.smoothTransition (1 - x)) =
+        ∫ x in (0 : ℝ)..1, Real.smoothTransition x := by
+    simpa only [sub_self, sub_zero] using
+      (intervalIntegral.integral_comp_sub_left (a := 0) (b := 1) Real.smoothTransition 1)
+  simp_rw [Real.smoothTransition.one_sub] at hreflect
+  rw [intervalIntegral.integral_sub intervalIntegrable_const
+    (Real.smoothTransition.continuous.intervalIntegrable _ _)] at hreflect
+  simp only [intervalIntegral.integral_const, sub_zero, smul_eq_mul, mul_one] at hreflect
+  rw [smoothTransitionIntegral_def]
+  linarith
 
 /-- The primitive is nondecreasing, since `ψ ≥ 0`. -/
 theorem monotone_smoothTransitionIntegral : Monotone smoothTransitionIntegral :=
