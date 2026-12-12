@@ -52,6 +52,9 @@ compared with automorphic functions on `G(s)`.
 * `TauCeti.FramedHermitianSpace.algebraicModularFormsOfLevel V ρ K χ`: the forms of level
   `(K, χ)`.
 * `Representation.adelicFunction ρ L`: the linear map `φ ↦ φ_L`.
+* `TauCeti.FramedHermitianSpace.classRationalPart`, `TauCeti.FramedHermitianSpace.classLevelPart`:
+  for representatives `c` of the classes `Γ_{V,f} \ G_f / J`, a chosen factorisation
+  `g = γ_f · c(y) · η` of a point `g` of class `y`, with `γ` rational and `η ∈ J`.
 
 ## Main results
 
@@ -66,6 +69,8 @@ compared with automorphic functions on `G(s)`.
 * `Representation.adelicFunction_rationalPoint_mul`, `Representation.adelicFunction_mul_ofFinite`,
   `Representation.adelicFunction_mul_ofInfinite`, `Representation.continuous_adelicFunction`,
   `Representation.forall_adelicFunction_eq_iff`: the properties of `φ_L`.
+* `TauCeti.FramedHermitianSpace.apply_eq_coefficientRep_classRationalPart`: a form of level `J`
+  satisfies `φ(g) = ρ(γ_∞) φ(c(y))`.
 
 ## References
 
@@ -251,6 +256,56 @@ theorem mem_algebraicModularForms_iff_exists_isUnitaryLevel
     ⟨inf_le_right, U.isOpen.inter (isOpen_integralAdelicUnitaryGroup E ι)⟩
   refine ⟨_, hK, (V.mem_algebraicModularFormsOfLevel_iff ρ).2 ⟨hφ, fun k g ↦ ?_⟩⟩
   simpa using hU k (Subgroup.mem_inf.1 k.property).1 g
+
+/-! ### The factorisation of a point through its class representative -/
+
+section Class
+
+variable (J : Subgroup (finiteAdelicUnitaryGroup E ι))
+  {c : DoubleCoset.Quotient (V.finiteRationalPoints : Set (finiteAdelicUnitaryGroup E ι))
+    (J : Set (finiteAdelicUnitaryGroup E ι)) → finiteAdelicUnitaryGroup E ι}
+  (hc : ∀ q, DoubleCoset.mk V.finiteRationalPoints J (c q) = q)
+
+include hc in
+/-- Every point is a rational point, times the representative of its class, times an element of
+`J`. -/
+theorem exists_eq_finiteRationalEmbedding_mul_rep_mul (g : finiteAdelicUnitaryGroup E ι) :
+    ∃ (γ : unitaryGroupOf V.gram) (η : J),
+      V.finiteRationalEmbedding γ * c (DoubleCoset.mk V.finiteRationalPoints J g) * η = g := by
+  obtain ⟨h, hh, k, hk, hg⟩ := DoubleCoset.eq.mp (hc (DoubleCoset.mk V.finiteRationalPoints J g))
+  obtain ⟨γ, rfl⟩ := (V.finiteRationalPoints_def ▸ hh : h ∈ V.finiteRationalEmbedding.range)
+  exact ⟨γ, ⟨k, hk⟩, hg.symm⟩
+
+/-- A chosen **rational part** `γ` of a point `g = γ_f · c(y) · η`, where `y` is the class of `g`,
+`c(y)` its representative and `η ∈ J`. The factorisation is not unique, so only
+`finiteRationalEmbedding_classRationalPart_mul_rep_mul` should be relied on. -/
+def classRationalPart (g : finiteAdelicUnitaryGroup E ι) : unitaryGroupOf V.gram :=
+  (V.exists_eq_finiteRationalEmbedding_mul_rep_mul J hc g).choose
+
+/-- A chosen **level part** `η ∈ J` of a point `g = γ_f · c(y) · η`, where `y` is the class of
+`g` and `c(y)` its representative, matching `classRationalPart`. The factorisation is not unique,
+so only `finiteRationalEmbedding_classRationalPart_mul_rep_mul` should be relied on. -/
+def classLevelPart (g : finiteAdelicUnitaryGroup E ι) : J :=
+  (V.exists_eq_finiteRationalEmbedding_mul_rep_mul J hc g).choose_spec.choose
+
+/-- A point is its rational part, times the representative of its class, times its level part. -/
+theorem finiteRationalEmbedding_classRationalPart_mul_rep_mul (g : finiteAdelicUnitaryGroup E ι) :
+    V.finiteRationalEmbedding (V.classRationalPart J hc g) *
+        c (DoubleCoset.mk V.finiteRationalPoints J g) * V.classLevelPart J hc g = g :=
+  (V.exists_eq_finiteRationalEmbedding_mul_rep_mul J hc g).choose_spec.choose_spec
+
+/-- **A form at a point** is its value at the representative of the class of the point, acted on
+by the rational part: `φ(g) = ρ(γ_∞) φ(c(y))` for `g = γ_f · c(y) · η` and `φ` of level `J`. -/
+theorem apply_eq_coefficientRep_classRationalPart
+    {φ : coindV V.finiteRationalEmbedding (V.coefficientRep ρ)}
+    (hφ : φ ∈ V.algebraicModularFormsOfLevel ρ J 1) (g : finiteAdelicUnitaryGroup E ι) :
+    φ.val g = V.coefficientRep ρ (V.classRationalPart J hc g)
+      (φ.val (c (DoubleCoset.mk V.finiteRationalPoints J g))) := by
+  conv_lhs => rw [← V.finiteRationalEmbedding_classRationalPart_mul_rep_mul J hc g]
+  rw [((V.mem_algebraicModularFormsOfLevel_iff ρ).mp hφ).2, MonoidHom.one_apply, one_smul]
+  exact mem_coindV.mp φ.property _ _
+
+end Class
 
 end FramedHermitianSpace
 
