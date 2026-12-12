@@ -15,6 +15,7 @@ public import Mathlib.RingTheory.Polynomial.Vieta
 public import Mathlib.RingTheory.LocalRing.RingHom.Basic
 public import Mathlib.RingTheory.MvPolynomial.Ideal
 import TauCeti.RingTheory.MvPolynomial.Ideal
+import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Generators
 
 /-!
 # The symmetric coinvariant algebra
@@ -628,15 +629,17 @@ to zero in the smaller coinvariant algebra. -/
 private theorem aeval_snoc_mk_X_zero_esymm (r : ℕ) :
     aeval (Fin.snoc (fun i : Fin n => mk R (Fin n) (X i)) 0)
       (esymm (Fin (n + 1)) R (r + 1)) = 0 := by
-  have h := congrArg (fun p =>
-    aeval (Fin.snoc (fun i : Fin n => mk R (Fin n) (X i)) 0)
-      (rename finSuccEquivLast.symm p)) (esymm_option_succ R (Fin n) r)
-  simp only [rename_esymm, map_add, map_mul, rename_rename, rename_X,
-    Function.comp_def, finSuccEquivLast_symm_some, finSuccEquivLast_symm_none] at h
-  rw [h]
-  simp only [aeval_X, Fin.snoc_last, zero_mul, zero_add, aeval_snoc_rename_castSucc,
+  have h := congrArg (mk R (Fin n)) (aeval_snoc_zero_esymm R n (r + 1))
+  rw [comp_aeval_apply] at h
+  have hv : (fun i : Fin (n + 1) =>
+      mk R (Fin n) ((Fin.snoc (X : Fin n → MvPolynomial (Fin n) R) 0 :
+        Fin (n + 1) → MvPolynomial (Fin n) R) i)) =
+      Fin.snoc (fun i : Fin n => mk R (Fin n) (X i)) 0 := by
+    simpa only [Function.comp_def, map_zero] using Fin.comp_snoc (mk R (Fin n)) X 0
+  rw [hv] at h
+  simpa only [map_zero,
     mk_of_isSymmetric (esymm_isSymmetric _ _ _), constantCoeff_esymm,
-    Nat.add_one_ne_zero, ite_false, map_zero]
+    Nat.add_one_ne_zero, ite_false] using h
 
 variable (R n) in
 /-- Delete the last variable in the coinvariant algebra by setting it to zero. -/
