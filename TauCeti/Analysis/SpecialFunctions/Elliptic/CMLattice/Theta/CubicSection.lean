@@ -373,11 +373,9 @@ theorem thetaSpace_eq_span_monomialSection (h : L.IsNormalizedPointed t a₁) (m
     exact add_mem (L.mul_translatedTheta_mem_span_monomialSection (ih hq))
       (Submodule.smul_mem _ k (Submodule.subset_span ⟨0, b₀, c₀, by omega, hdeg, rfl⟩))
 
-/-- **Expansion in monomial sections over a subring.** Let `f` be continuous with
-`f = θ ^ m (P₀(x) + y P₁(x))` off `t + Λ`, where every term `x ^ i` of `P₀` and `y x ^ i` of `P₁`
-has `2 i ≤ m`, resp. `2 i + 3 ≤ m`. If the coefficients of `P₀` and `P₁` lie in a subring `S` of
-`ℂ`, then `f` is an `S`-linear combination of the monomial sections `θ^a (σ²)^b G^c` with `c ≤ 1`
-and `a + 2 b + 3 c = m`. -/
+/-- **Expansion in monomial sections over a subring.** If a continuous `f` is
+`θ ^ m (P₀(x) + y P₁(x))` off `t + Λ` with terms of degree `≤ m` and coefficients in a subring `S`,
+then `f` is in the `S`-span of the monomial sections `θ^a (σ²)^b G^c` of degree `m`. -/
 theorem mem_span_monomialSection_of_coeff_mem (h : L.IsNormalizedPointed t a₁) {m : ℕ}
     {f : ℂ → ℂ} (hf : Continuous f) {S : Subring ℂ} {P₀ P₁ : Polynomial ℂ}
     (hP₀ : ∀ i, P₀.coeff i ≠ 0 → 2 * i ≤ m) (hP₁ : ∀ i, P₁.coeff i ≠ 0 → 2 * i + 3 ≤ m)
@@ -423,7 +421,7 @@ theorem eq_sum_monomialSection_of_eq_translatedTheta_pow_mul_eval
   have hn : P.natDegree < m / 2 + 1 := by
     rcases eq_or_ne P 0 with rfl | hP0
     · simp
-    · have := hP _ (Polynomial.leadingCoeff_ne_zero.2 hP0)
+    · have := hP _ (Polynomial.leadingCoeff_ne_zero.mpr hP0)
       omega
   have hrange := P.sum_over_range' (f := fun i c ↦ c * L.monomialSection t a₁ (m - 2 * i) i 0 z)
     (fun _ ↦ zero_mul _) _ hn

@@ -66,6 +66,16 @@ namespace PeriodPair.IsNormalizedPointed
 variable {L : PeriodPair} {t a₁ : ℂ} {K : Type*} [NormedField K] [IsUltrametricDist K]
 
 omit [IsUltrametricDist K] in
+/-- Where the theta torsion value at `u` is a unit, `θ u ≠ 0`, so `u + t ∉ Λ`. -/
+private theorem add_notMem_lattice_of_norm_twistedTranslate_eq_one (ι : ℂ →+* K) {u : ℂ}
+    (hθu : ‖ι ((ZLattice.sigmaSignData L.lattice).twistedTranslate u
+      (L.translatedTheta t) 0)‖ = 1) : u + t ∉ L.lattice := fun hu ↦ by
+  have hθ0 : L.translatedTheta t u = 0 := by
+    by_cases ht : t ∈ L.lattice
+    exacts [L.translatedTheta_eq_zero_of_mem ht u, (L.translatedTheta_eq_zero_iff ht).mpr hu]
+  simp [hθ0] at hθu
+
+omit [IsUltrametricDist K] in
 /-- Where the theta torsion value at `u` is a unit, the factor `P₀(x) + y P₁(x)` of
 `f = θ ^ m (P₀(x) + y P₁(x))` has an integral value at `u`. -/
 private theorem norm_eval_add_mul_eval_le_one (ι : ℂ →+* K) {f : ℂ → ℂ} {m : ℕ} {P₀ P₁ : ℂ[X]}
@@ -77,23 +87,17 @@ private theorem norm_eval_add_mul_eval_le_one (ι : ℂ →+* K) {f : ℂ → �
     (hθu : ‖ι ((ZLattice.sigmaSignData L.lattice).twistedTranslate u
       (L.translatedTheta t) 0)‖ = 1) :
     ‖ι (P₀.eval (L.translatedX t u) + L.translatedY t a₁ u * P₁.eval (L.translatedX t u))‖ ≤ 1 := by
-  -- `‖ι (twistedTranslate u θ 0)‖ = ‖ι (torsionValue 1 u)‖ * ‖ι (θ u)‖ = 1`.
   have hθu' : ‖ι ((ZLattice.sigmaSignData L.lattice).torsionValue 1 u)‖ *
       ‖ι (L.translatedTheta t u)‖ = 1 := by
     simpa [AppellHumbertData.torsionValue_eq] using hθu
-  -- So `θ u ≠ 0`, which forces `t ∉ Λ` and then `u + t ∉ Λ`.
-  have hθ0 : L.translatedTheta t u ≠ 0 := fun h0 ↦ by simp [h0] at hθu'
-  have ht : t ∉ L.lattice := fun ht ↦ hθ0 (L.translatedTheta_eq_zero_of_mem ht u)
-  have hu : u + t ∉ L.lattice := fun hu ↦ hθ0 ((L.translatedTheta_eq_zero_iff ht).2 hu)
   have hval := h_int u k hk hku
-  rw [AppellHumbertData.torsionValue_nsmul, h_eq u hu] at hval
+  rw [AppellHumbertData.torsionValue_nsmul,
+    h_eq u (add_notMem_lattice_of_norm_twistedTranslate_eq_one ι hθu)] at hval
   simpa [← mul_assoc, ← mul_pow, hθu'] using hval
 
-/-- **Integral coefficients.** Let `(Λ, t, a₁)` be normalised pointed and `ι : ℂ →+* K` an
-ultrametric place with `‖ι a₁ ^ 4 - 64‖ = 1`. If `f = θ ^ m (P₀(x) + y P₁(x))` off `t + Λ`, with
-`θ = L.translatedTheta t`, `x = L.translatedX t`, `y = L.translatedY t a₁`, and every torsion
-value `f[u]` of `f` in degree `m` has `‖ι f[u]‖ ≤ 1`, then every coefficient of `P₀` and `P₁` has
-image of norm at most `1`. -/
+/-- **Integral coefficients.** If `‖ι a₁ ^ 4 - 64‖ = 1`, `f = θ ^ m (P₀(x) + y P₁(x))` off
+`t + Λ`, and every torsion value `f[u]` of `f` in degree `m` has `‖ι f[u]‖ ≤ 1`, then every
+coefficient of `P₀` and `P₁` is integral at `ι`. -/
 theorem norm_coeff_le_one_of_eq_translatedTheta_pow_mul (h : L.IsNormalizedPointed t a₁)
     (ι : ℂ →+* K) (hdisc : ‖ι a₁ ^ 4 - 64‖ = 1) {f : ℂ → ℂ} {m : ℕ} {P₀ P₁ : ℂ[X]}
     (h_eq : ∀ z, z + t ∉ L.lattice → f z = L.translatedTheta t z ^ m *
@@ -115,14 +119,9 @@ theorem norm_coeff_le_one_of_eq_translatedTheta_pow_mul (h : L.IsNormalizedPoint
     have h2 := D.twistedTranslate_neg_comp_neg (v i) θ 0
     rw [he, neg_zero] at h2
     rw [h2, hθ]
-  have htor (i : Fin N) := two_pow_succ_mul_div_two_pow_mem h.two_mul_mem ((i : ℕ) + 1)
-  -- Where the theta torsion value is a unit, it is nonzero, so `u + t ∉ Λ`.
-  have hnot {u : ℂ} (hθu : ‖ι (D.twistedTranslate u θ 0)‖ = 1) : u + t ∉ L.lattice := fun hu ↦ by
-    have h0 : D.twistedTranslate u θ 0 = 0 :=
-      (L.twistedTranslate_translatedTheta_apply_eq_zero_iff h.notMem 0).2 (by simpa using hu)
-    simp [h0] at hθu
+  have htor (i : Fin N) := L.two_pow_succ_mul_div_two_pow_mem h.two_mul_mem ((i : ℕ) + 1)
   have hpos : ∀ i : Fin N, 2 ^ ((i : ℕ) + 1 + 1) ≠ 0 := fun _ ↦ by positivity
-  have hvt (i : Fin N) := hnot (hθ i)
+  have hvt (i : Fin N) := add_notMem_lattice_of_norm_twistedTranslate_eq_one ι (hθ i)
   have hdeg (P : ℂ[X]) (hP : P.natDegree < N) : (P.map ι).degree < Fintype.card (Fin N) := by
     rw [Fintype.card_fin]
     exact (Polynomial.degree_map_le).trans_lt
@@ -136,7 +135,7 @@ theorem norm_coeff_le_one_of_eq_translatedTheta_pow_mul (h : L.IsNormalizedPoint
       (Fin.val_injective.ne hij)).ge)
     (fun i ↦ by
       rw [← map_sub, L.translatedY_sub_translatedY_neg a₁ h.two_mul_mem (hvt i)]
-      exact h.norm_deriv_translatedX_div_two_pow_succ ι hdisc i) 1).2 (fun i ↦ ?_) n
+      exact h.norm_deriv_translatedX_div_two_pow_succ ι hdisc i) 1).mpr (fun i ↦ ?_) n
   · simpa only [Polynomial.coeff_map, NNReal.coe_one] using key
   simp only [Polynomial.eval_map, Polynomial.eval₂_hom, ← map_mul, ← map_add, NNReal.coe_one]
   refine ⟨norm_eval_add_mul_eval_le_one ι h_eq h_int (hpos i) (htor i) (hθ i), ?_⟩
@@ -162,8 +161,8 @@ theorem mem_span_monomialSection_of_norm_torsionValue_le_one (h : L.IsNormalized
   have hc := h.norm_coeff_le_one_of_eq_translatedTheta_pow_mul ι hdisc h_eq h_int
   exact h.mem_span_monomialSection_of_coeff_mem
     (AppellHumbertData.differentiable_of_mem_thetaSpace hf).continuous hP₀ hP₁
-    (fun i ↦ Subring.mem_comap.2 (Subring.mem_unitClosedBall.2 (hc i).1))
-    (fun i ↦ Subring.mem_comap.2 (Subring.mem_unitClosedBall.2 (hc i).2)) h_eq
+    (fun i ↦ Subring.mem_comap.mpr (Subring.mem_unitClosedBall.mpr (hc i).1))
+    (fun i ↦ Subring.mem_comap.mpr (Subring.mem_unitClosedBall.mpr (hc i).2)) h_eq
 
 /-- **Integral expansion of even theta functions.** Let `(Λ, t, a₁)` be normalised pointed and
 `ι : ℂ →+* K` an ultrametric place with `‖ι a₁ ^ 4 - 64‖ = 1`. If `f` is an even theta function of
