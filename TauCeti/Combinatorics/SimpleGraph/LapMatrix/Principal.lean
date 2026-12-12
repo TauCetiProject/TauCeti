@@ -57,7 +57,7 @@ theorem posDef_submatrix_lapMatrix_iff (R : Type*) [Field R] [LinearOrder R]
     rw [← G.lapMatrix_toLinearMap₂'_apply'_eq_zero_iff_forall_reachable R,
       toLinearMap₂'_apply', extend_zero_dotProduct Subtype.val_injective,
       mulVec_extend_zero Subtype.val_injective]
-    rfl
+    simp only [B, mulVec, dotProduct, Function.comp_apply, submatrix_apply, id_eq]
   constructor
   · intro hd c hc
     let x : s → R := fun v ↦ if (v : V) ∈ c.supp then 1 else 0
@@ -78,9 +78,9 @@ theorem posDef_submatrix_lapMatrix_iff (R : Type*) [Field R] [LinearOrder R]
     rw [star_trivial] at hz
     ext v
     obtain ⟨w, hw, hws⟩ := Set.not_subset.mp (hs (G.connectedComponentMk (v : V)))
-    have hvw := (G.connectedComponentMk (v : V)).reachable_of_mem_supp (by rfl) hw
+    rw [ConnectedComponent.mem_supp_iff, ConnectedComponent.eq] at hw
     simpa only [Subtype.val_injective.extend_apply, Function.extend_val_apply' hws,
-      Pi.zero_apply] using (energy x).1 hz v w hvw
+      Pi.zero_apply] using (energy x).1 hz v w hw.symm
 
 /-- The inverse Dirichlet Laplacian on any vertex set is entrywise nonnegative,
 including the singular case where the nonsingular inverse is zero. -/
