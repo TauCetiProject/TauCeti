@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Basis.SMul
 public import Mathlib.LinearAlgebra.Dimension.Free
 public import Mathlib.LinearAlgebra.PiTensorProduct.Basis
 import Mathlib.LinearAlgebra.Dimension.Constructions
@@ -22,6 +23,8 @@ shows that its dimension is the product of their dimensions.
 
 * `Basis.piTensorProduct_repr_reindex`: reindexing the factors of a tensor reindexes its
   coordinates in a product basis.
+* `Basis.piTensorProduct_unitsSMul`: rescaling individual basis vectors scales a tensor basis
+  vector by the product of its factors’ units.
 * `Module.finrank_piTensorProduct`: the dimension of `⨂[R] i, M i` is `∏ i, finrank R (M i)`.
 -/
 
@@ -64,3 +67,21 @@ theorem Module.finrank_piTensorProduct {ι R : Type*} [Fintype ι] [CommSemiring
   rw [finrank_eq_card_basis (Basis.piTensorProduct fun i ↦ Module.Free.chooseBasis R (M i)),
     Fintype.card_pi]
   simp [finrank_eq_card_chooseBasisIndex]
+
+section
+
+variable {ι : Type*} [Fintype ι]
+variable {κ V : ι → Type*} [∀ i, AddCommMonoid (V i)] [∀ i, Module R (V i)]
+
+/-- Rescaling each basis vector by a unit rescales each vector of the product basis by
+the product of the corresponding units. -/
+@[simp]
+theorem Basis.piTensorProduct_unitsSMul (b : ∀ i, Basis (κ i) R (V i))
+    (u : ∀ i, κ i → Rˣ) :
+    Basis.piTensorProduct (fun i ↦ (b i).unitsSMul (u i)) =
+      (Basis.piTensorProduct b).unitsSMul (fun w ↦ ∏ i, u i (w i)) := by
+  refine DFunLike.ext _ _ fun w ↦ ?_
+  simp only [Basis.piTensorProduct_apply, Basis.unitsSMul_apply, Units.smul_def, Units.coe_prod]
+  exact (tprod R (s := V)).map_smul_univ (fun i ↦ (u i (w i) : R)) (fun i ↦ b i (w i))
+
+end
