@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.InnerProductSpace.Projection.Minimal
 public import TauCeti.Analysis.Matrix.DesignCol
 
 /-!
@@ -22,10 +23,11 @@ solutions.
 
 By the first-order condition of least squares, the residual `y - A xᵏ⁺¹` is orthogonal to the
 columns `a_j` with `j ∈ Sᵏ⁺¹`. Hence the next selected column is a new one unless the residual
-vanishes. If `x` is supported on a set `S` such that `A` is injective on vectors supported on `S`
+is orthogonal to every column (for `y = A x`, unless it vanishes). If `x` is supported on a set
+`S` such that `A` is injective on vectors supported on `S`
 and every nonzero vector `r` in the span of the columns of `S` is more correlated with some column
-of `S` than with each column outside `S`, then each step adds a new index of `S`, and the run
-reaches `x` after at most `|S|` steps.
+of `S` than with each column outside `S`, then each step before recovery adds a new index of `S`,
+and the run from `y = A x` reaches `x` after at most `|S|` steps.
 
 ## Main definitions
 
@@ -69,46 +71,59 @@ def IsOMPRun (A : Matrix m ι ℝ) (y : EuclideanSpace ℝ m) (n : ℕ) (S : ℕ
     ∀ z : EuclideanSpace ℝ ι, (∀ l ∉ S (k + 1), z l = 0) →
       ‖y - toEuclideanLin A (x (k + 1))‖ ≤ ‖y - toEuclideanLin A z‖
 
-/-- If no multiple of `a` brings `r` closer to `0`, then `r` is orthogonal to `a`. -/
-private theorem inner_eq_zero_of_forall_norm_le {a r : EuclideanSpace ℝ m}
-    (h : ∀ t : ℝ, ‖r‖ ≤ ‖r - t • a‖) : ⟪a, r⟫ = 0 := by
-  set c := ⟪a, r⟫
-  have h1 := pow_le_pow_left₀ (norm_nonneg _) (h (c / (‖a‖ ^ 2 + 1))) 2
-  rw [norm_sub_sq_real, inner_smul_right, norm_smul, mul_pow, Real.norm_eq_abs, sq_abs,
-    real_inner_comm] at h1
-  have h2 : 0 ≤ -(c ^ 2 * (‖a‖ ^ 2 + 2)) / (‖a‖ ^ 2 + 1) ^ 2 := by
-    have : -(c ^ 2 * (‖a‖ ^ 2 + 2)) / (‖a‖ ^ 2 + 1) ^ 2 =
-        -(2 * (c / (‖a‖ ^ 2 + 1) * c)) + (c / (‖a‖ ^ 2 + 1)) ^ 2 * ‖a‖ ^ 2 := by
-      field_simp
-      ring
-    linarith
-  rw [le_div_iff₀ (by positivity), zero_mul] at h2
-  have hc : c ^ 2 = 0 := by nlinarith [sq_nonneg c, sq_nonneg ‖a‖]
-  exact pow_eq_zero_iff two_ne_zero |>.1 hc
-
-/-- If `z` is supported on `S` and `Az` is orthogonal to the columns `a_j`, `j ∈ S`, then
-`Az = 0`. -/
-private theorem toEuclideanLin_eq_zero_of_inner_designCol {A : Matrix m ι ℝ} {S : Finset ι}
-    {z : EuclideanSpace ℝ ι} (hz : ∀ l ∉ S, z l = 0)
-    (h : ∀ j ∈ S, ⟪A.designCol j, toEuclideanLin A z⟫ = 0) : toEuclideanLin A z = 0 := by
-  rw [← inner_self_eq_zero (𝕜 := ℝ), inner_toEuclideanLin]
-  refine Finset.sum_eq_zero fun l _ ↦ ?_
-  by_cases hl : l ∈ S
-  · rw [h l hl, mul_zero]
-  · rw [hz l hl, zero_mul]
+/-- A run of zero steps is characterized by its initial support and iterate. -/
+@[simp]
+theorem isOMPRun_zero_iff {A : Matrix m ι ℝ} {y : EuclideanSpace ℝ m}
+    {S : ℕ → Finset ι} {x : ℕ → EuclideanSpace ℝ ι} :
+    IsOMPRun A y 0 S x ↔ S 0 = ∅ ∧ x 0 = 0 := by
+  simp [IsOMPRun]
 
 namespace IsOMPRun
 
 variable {A : Matrix m ι ℝ} {y : EuclideanSpace ℝ m} {n : ℕ} {S : ℕ → Finset ι}
   {x : ℕ → EuclideanSpace ℝ ι}
 
+/-- A run starts with empty support. -/
+theorem support_zero (hrun : IsOMPRun A y n S x) : S 0 = ∅ :=
+  hrun.1
+
+/-- A run starts with the zero iterate. -/
+theorem iterate_zero (hrun : IsOMPRun A y n S x) : x 0 = 0 :=
+  hrun.2.1
+
+/-- Each step chooses a maximally correlated column and a supported least-squares solution. -/
+theorem exists_step (hrun : IsOMPRun A y n S x) {k : ℕ} (hk : k < n) :
+    ∃ j, (∀ l, |⟪A.designCol l, y - toEuclideanLin A (x k)⟫| ≤
+      |⟪A.designCol j, y - toEuclideanLin A (x k)⟫|) ∧
+      S (k + 1) = insert j (S k) ∧ (∀ l ∉ S (k + 1), x (k + 1) l = 0) ∧
+      ∀ z : EuclideanSpace ℝ ι, (∀ l ∉ S (k + 1), z l = 0) →
+        ‖y - toEuclideanLin A (x (k + 1))‖ ≤ ‖y - toEuclideanLin A z‖ :=
+  hrun.2.2 k hk
+
+/-- Restrict a run to an initial segment of its steps. -/
+theorem mono (hrun : IsOMPRun A y n S x) {n' : ℕ} (h : n' ≤ n) : IsOMPRun A y n' S x :=
+  ⟨hrun.support_zero, hrun.iterate_zero, fun _ hk ↦ hrun.exists_step (hk.trans_le h)⟩
+
+/-- Extend a run by a maximally correlated column and a supported least-squares solution. -/
+theorem succ (hrun : IsOMPRun A y n S x) (j : ι)
+    (hmax : ∀ l, |⟪A.designCol l, y - toEuclideanLin A (x n)⟫| ≤
+      |⟪A.designCol j, y - toEuclideanLin A (x n)⟫|)
+    (hS : S (n + 1) = insert j (S n)) (hx : ∀ l ∉ S (n + 1), x (n + 1) l = 0)
+    (hmin : ∀ z : EuclideanSpace ℝ ι, (∀ l ∉ S (n + 1), z l = 0) →
+      ‖y - toEuclideanLin A (x (n + 1))‖ ≤ ‖y - toEuclideanLin A z‖) :
+    IsOMPRun A y (n + 1) S x := by
+  refine ⟨hrun.support_zero, hrun.iterate_zero, fun k hk ↦ ?_⟩
+  obtain hk | rfl := Nat.lt_or_eq_of_le (Nat.le_of_lt_succ hk)
+  · exact hrun.exists_step hk
+  · exact ⟨j, hmax, hS, hx, hmin⟩
+
 /-- The iterates of a run are supported on the current support. -/
 theorem apply_eq_zero (hrun : IsOMPRun A y n S x) {k : ℕ} (hk : k ≤ n) {l : ι}
     (hl : l ∉ S k) : x k l = 0 := by
   cases k with
-  | zero => simp [hrun.2.1]
+  | zero => simp [hrun.iterate_zero]
   | succ k =>
-    obtain ⟨_, -, -, hsupp, -⟩ := hrun.2.2 k hk
+    obtain ⟨_, -, -, hsupp, -⟩ := hrun.exists_step hk
     exact hsupp l hl
 
 /-- **The residual is orthogonal to the selected columns** (Foucart–Rauhut, Lemma 3.4): after
@@ -117,19 +132,28 @@ least-squares step. -/
 theorem inner_designCol_sub_eq_zero (hrun : IsOMPRun A y n S x) {k : ℕ} (hk : k ≤ n) {j : ι}
     (hj : j ∈ S k) : ⟪A.designCol j, y - toEuclideanLin A (x k)⟫ = 0 := by
   cases k with
-  | zero => simp [hrun.1] at hj
+  | zero => simp [hrun.support_zero] at hj
   | succ k =>
-    obtain ⟨_, -, -, hsupp, hmin⟩ := hrun.2.2 k hk
-    refine inner_eq_zero_of_forall_norm_le fun t ↦ ?_
-    -- Compare with the competitor `x (k + 1) + t eⱼ`, which is supported on `S (k + 1)`.
-    set z : EuclideanSpace ℝ ι := x (k + 1) + t • EuclideanSpace.single j 1 with hz_def
-    have hz : ∀ l ∉ S (k + 1), z l = 0 := by
-      intro l hl
-      have hlj : l ≠ j := fun h ↦ hl (h ▸ hj)
-      simp [hz_def, hsupp l hl, hlj]
-    have hAz : y - toEuclideanLin A z = y - toEuclideanLin A (x (k + 1)) - t • A.designCol j := by
-      rw [hz_def, map_add, map_smul, toEuclideanLin_single_one, sub_add_eq_sub_sub]
-    exact hAz ▸ hmin z hz
+    obtain ⟨_, -, -, hsupp, hmin⟩ := hrun.exists_step hk
+    let K : Submodule ℝ (EuclideanSpace ℝ m) := ℝ ∙ A.designCol j
+    let r := y - toEuclideanLin A (x (k + 1))
+    have hbd : BddBelow (Set.range fun w : K ↦ ‖r - w‖) :=
+      ⟨0, by rintro _ ⟨w, rfl⟩; exact norm_nonneg _⟩
+    have hmin' : ‖r - 0‖ = ⨅ w : K, ‖r - w‖ := by
+      refine le_antisymm (le_ciInf fun ⟨w, hw⟩ ↦ ?_) ?_
+      · obtain ⟨t, rfl⟩ := Submodule.mem_span_singleton.1 hw
+        -- Compare with the supported competitor `x (k + 1) + t eⱼ`.
+        set z : EuclideanSpace ℝ ι := x (k + 1) + t • EuclideanSpace.single j 1 with hz_def
+        have hz : ∀ l ∉ S (k + 1), z l = 0 := by
+          intro l hl
+          have hlj : l ≠ j := fun h ↦ hl (h ▸ hj)
+          simp [hz_def, hsupp l hl, hlj]
+        have hAz : y - toEuclideanLin A z = r - t • A.designCol j := by
+          rw [hz_def, map_add, map_smul, toEuclideanLin_single_one, sub_add_eq_sub_sub]
+        simpa only [sub_zero] using hAz ▸ hmin z hz
+      · exact ciInf_le hbd (⟨0, K.zero_mem⟩ : K)
+    have horth := (K.norm_eq_iInf_iff_real_inner_eq_zero K.zero_mem).1 hmin'
+    simpa [real_inner_comm] using horth (A.designCol j) (Submodule.mem_span_singleton_self _)
 
 end IsOMPRun
 
@@ -145,7 +169,7 @@ private theorem exists_le_eq_or_of_isOMPRun {A : Matrix m ι ℝ} (S : Finset ι
     ∀ k ≤ S.card, (∃ i ≤ k, xs i = x) ∨ (T k ⊆ S ∧ (T k).card = k) := by
   intro k
   induction k with
-  | zero => exact fun _ ↦ .inr (by simp [hrun.1])
+  | zero => exact fun _ ↦ .inr (by simp [hrun.support_zero])
   | succ k ih =>
     intro hk
     obtain ⟨i, hik, hi⟩ | ⟨hTS, hTk⟩ := ih (by omega)
@@ -158,7 +182,7 @@ private theorem exists_le_eq_or_of_isOMPRun {A : Matrix m ι ℝ} (S : Finset ι
       (map_sub _ _ _).symm
     by_cases hr : toEuclideanLin A w = 0
     · exact .inl ⟨k, by omega, (sub_eq_zero.1 (hinj w hw hr)).symm⟩
-    obtain ⟨j, hjmax, hTj, -, -⟩ := hrun.2.2 k (by omega)
+    obtain ⟨j, hjmax, hTj, -, -⟩ := hrun.exists_step (k := k) (by omega)
     rw [hres] at hjmax
     have hjS : j ∈ S := by
       by_contra hj

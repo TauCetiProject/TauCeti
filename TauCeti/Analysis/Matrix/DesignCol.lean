@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.InnerProductSpace.PiL2
+public import TauCeti.Analysis.Matrix.EuclideanLin
 
 /-!
 # The columns of a matrix as Euclidean vectors
@@ -24,8 +24,9 @@ its inner products.
 
 * `Matrix.designCol_apply`, `Matrix.norm_designCol_sq`, `Matrix.inner_designCol`: entries, squared
   norm and inner products of a column; `⟪X_j, ε⟫` is the `j`-th coordinate of `Xᵀε`.
-* `Matrix.toEuclideanLin_single_one`, `Matrix.inner_toEuclideanLin`: `X eⱼ = X_j`, and
-  `⟪Xz, r⟫ = ∑_l z_l ⟪X_l, r⟫`.
+* `Matrix.toEuclideanLin_single_one`: `X eⱼ = X_j`.
+* `Matrix.toEuclideanLin_eq_zero_of_inner_designCol`: a linear combination of columns that is
+  orthogonal to those columns vanishes.
 -/
 
 public section
@@ -73,12 +74,17 @@ theorem toEuclideanLin_single_one (X : Matrix m ι ℝ) (j : ι) :
   ext i
   simp [mulVec_single]
 
-/-- `⟪Xz, r⟫ = ∑_l z_l ⟪X_l, r⟫`: the inner product of `Xz` with `r` expands over the columns. -/
-theorem inner_toEuclideanLin (X : Matrix m ι ℝ) (z : EuclideanSpace ℝ ι)
-    (r : EuclideanSpace ℝ m) : ⟪toEuclideanLin X z, r⟫ = ∑ l, z l * ⟪X.designCol l, r⟫ := by
-  simp only [PiLp.inner_apply, ofLp_toLpLin, mulVec, dotProduct, RCLike.inner_apply, map_sum,
-    conj_trivial, Finset.mul_sum, designCol_apply]
-  rw [Finset.sum_comm]
-  exact Finset.sum_congr rfl fun _ _ ↦ Finset.sum_congr rfl fun _ _ ↦ by ring
+/-- If `z` is supported on `S` and `Az` is orthogonal to the columns `a_j`, `j ∈ S`, then
+`Az = 0`. -/
+theorem toEuclideanLin_eq_zero_of_inner_designCol {A : Matrix m ι ℝ} {S : Finset ι}
+    {z : EuclideanSpace ℝ ι} (hz : ∀ l ∉ S, z l = 0)
+    (h : ∀ j ∈ S, ⟪A.designCol j, toEuclideanLin A z⟫ = 0) : toEuclideanLin A z = 0 := by
+  classical
+  rw [← inner_self_eq_zero (𝕜 := ℝ), inner_toEuclideanLin_eq_sum]
+  simp_rw [← inner_designCol]
+  refine Finset.sum_eq_zero fun l _ ↦ ?_
+  by_cases hl : l ∈ S
+  · rw [h l hl, zero_mul]
+  · rw [hz l hl, mul_zero]
 
 end Matrix
