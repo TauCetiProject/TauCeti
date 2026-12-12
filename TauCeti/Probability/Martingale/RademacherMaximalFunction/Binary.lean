@@ -89,7 +89,7 @@ private theorem eLpNorm_eq_of_ae_eq_comp_bitPrefix {𝕜 : Type*} [NormedField �
     eLpNorm (rademacherMaximalFunction 𝕜 g N) q μ =
         eLpNorm (rademacherMaximalFunction 𝕜 Ψ N) q (uniformOn univ) ∧
       eLpNorm (g N) q μ = eLpNorm (Ψ N) q (uniformOn univ) := by
-  have hβ := (measurable_bitPrefix hb N).aemeasurable (μ := μ)
+  have hβ := (measurable_bitPrefix (n := N) fun i ↦ hb i).aemeasurable (μ := μ)
   have hR : rademacherMaximalFunction 𝕜 g N =ᵐ[μ]
       rademacherMaximalFunction 𝕜 Ψ N ∘ bitPrefix b N := by
     filter_upwards [ae_all_iff.2 fun j : Fin (N + 1) ↦ hg j (Nat.le_of_lt_succ j.isLt)] with ω hω
