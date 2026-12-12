@@ -23,7 +23,7 @@ file proves `objectCodeAddEquiv : IdempotentMonoid R ≃+ ObjectCode (FiniteProj
 identifies the group completions of `V(R)` with split projective `K₀` for right modules
 (`kZeroEquiv`, `kZeroEquiv_of_mk`, `kZeroEquiv_of_mk_one`, `exists_kZeroEquiv_sub_nsmul_eq`,
 `toKZero`, `toKZero_mk`, `toKZero_mk_one`, `map_toKZero`, `map_comp_kZeroEquiv`,
-`toKZero_mk_eq_toKZero_mk_iff`, `mem_mrange_toKZero_iff`,
+`toKZero_mk_eq_toKZero_mk_iff`, `kZeroEquiv_sub_kZeroEquiv_eq_zero_iff`, `mem_mrange_toKZero_iff`,
 `toKZero_mk_sub_toKZero_mk_one_eq_classOf_of_linearEquiv`) and left modules via `opEquiv`
 (`splitK0Equiv`, `toSplitK0`, `splitK0Equiv_of_mk`), via `ofIdempotent` and
 `extendScalarsOfIdempotentIso`. The principal right ideal `eR` of an idempotent `e`
@@ -420,6 +420,16 @@ theorem toKZero_mk_eq_toKZero_mk_iff {ι κ : Type*} [Fintype ι] [Fintype κ]
       ∃ k : ℕ, IdempotentEquivalent (fromBlocks e 0 0 (1 : Matrix (Fin k) (Fin k) R))
         (fromBlocks f 0 0 (1 : Matrix (Fin k) (Fin k) R)) :=
   toKZero_mk_eq_toKZero_mk_iff_stableEquivalent.trans (stableEquivalent_range_mulVecBilin_iff he hf)
+
+/-- The difference of the classes of two idempotent matrices in `K₀(R)` vanishes iff they become
+equivalent after adding a common identity block `1ₖ`. -/
+theorem kZeroEquiv_sub_kZeroEquiv_eq_zero_iff {ι κ : Type*} [Fintype ι] [Fintype κ]
+    {e : Matrix ι ι R} {f : Matrix κ κ R} {he : IsIdempotentElem e} {hf : IsIdempotentElem f} :
+    kZeroEquiv R (_root_.Algebra.GrothendieckAddGroup.of (mk e he)) -
+        kZeroEquiv R (_root_.Algebra.GrothendieckAddGroup.of (mk f hf)) = 0 ↔
+      ∃ k : ℕ, IdempotentEquivalent (fromBlocks e 0 0 (1 : Matrix (Fin k) (Fin k) R))
+        (fromBlocks f 0 0 (1 : Matrix (Fin k) (Fin k) R)) := by
+  rw [sub_eq_zero, kZeroEquiv_of, kZeroEquiv_of, toKZero_mk_eq_toKZero_mk_iff]
 
 /-- **Algebraic positive cone of projective `K₀`.** The image submonoid of `IdempotentMonoid R` in
 `K₀(R)` consists precisely of the classes `[P]` of finitely generated projective right `R`-modules.
