@@ -6,6 +6,7 @@ Authors: Riccardo Brasca, The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Function.AreaFormula.Graph
+import TauCeti.Analysis.Real.Sqrt
 import Mathlib.Analysis.Calculus.FDeriv.Measurable
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import TauCeti.Geometry.Euclidean.Volume.Measure
@@ -24,13 +25,6 @@ open Filter MeasureTheory Module Set
 open scoped ENNReal NNReal Real
 
 namespace TauCeti
-
-private theorem sqrt_one_add_sq_sub_one_bounds (t : ℝ) :
-    0 ≤ √(1 + t ^ 2) - 1 ∧ √(1 + t ^ 2) - 1 ≤ t ^ 2 / 2 := by
-  have ht : 0 ≤ 1 + t ^ 2 := by positivity
-  have h₁ : 1 ≤ √(1 + t ^ 2) := (Real.le_sqrt (by norm_num) ht).mpr (by nlinarith)
-  refine ⟨sub_nonneg.mpr h₁, ?_⟩
-  nlinarith [sq_nonneg (√(1 + t ^ 2) - 1), Real.sq_sqrt ht]
 
 private theorem integral_normalGraph_signedHeight
     {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
@@ -91,7 +85,7 @@ theorem abs_sub_normalGraph_heightMoment_le_sq_fderiv
       ((1 + (K : ℝ) ^ 2 / 2) * (q * M)) ?_
     filter_upwards [hwB] with x hx
     have hJb : j x ≤ 1 + (K : ℝ) ^ 2 / 2 := by
-      have hh := (sqrt_one_add_sq_sub_one_bounds (‖fderiv ℝ u x‖)).2
+      have hh := Real.sqrt_one_add_sq_sub_one_le_sq_div_two (‖fderiv ℝ u x‖)
       change j x - 1 ≤ ‖fderiv ℝ u x‖ ^ 2 / 2 at hh
       linarith [hdBound x]
     rw [norm_mul, Real.norm_of_nonneg (hJ x)]
@@ -109,13 +103,14 @@ theorem abs_sub_normalGraph_heightMoment_le_sq_fderiv
   refine integral_mono_of_nonneg (ae_of_all _ fun _ ↦ norm_nonneg _)
     (hdInt.const_mul _) ?_
   filter_upwards [hwB] with x hx
-  have h := sqrt_one_add_sq_sub_one_bounds (‖fderiv ℝ u x‖)
-  change 0 ≤ j x - 1 ∧ j x - 1 ≤ ‖fderiv ℝ u x‖ ^ 2 / 2 at h
+  have h₀ : 0 ≤ j x - 1 := sub_nonneg.mpr (Real.one_le_sqrt_one_add_sq _)
+  have h₁ : j x - 1 ≤ ‖fderiv ℝ u x‖ ^ 2 / 2 :=
+    Real.sqrt_one_add_sq_sub_one_le_sq_div_two _
   change ‖j x * w x - w x‖ ≤ _
-  rw [← sub_one_mul, norm_mul, Real.norm_of_nonneg h.1]
+  rw [← sub_one_mul, norm_mul, Real.norm_of_nonneg h₀]
   calc
     _ ≤ (‖fderiv ℝ u x‖ ^ 2 / 2) * (q * M) :=
-      mul_le_mul h.2 hx (norm_nonneg _) (by positivity)
+      mul_le_mul h₁ hx (norm_nonneg _) (by positivity)
     _ = _ := by ring
 
 /-- Transporting a normal graph by a linear isometric equivalence preserves the comparison
@@ -150,7 +145,8 @@ private theorem abs_sub_setIntegral_le_of_bounded {X : Type*} [MeasurableSpace X
 
 /-- Compare the height moment of a finite carrier with the moment of a Lipschitz height on
 its base. On the selected multiplicity-one graph the error is the Jacobian defect. The two
-omitted pieces contribute their measures times the height and test bounds. -/
+omitted pieces contribute their measures times the height and test bounds. The test function
+only needs to be bounded on the base and the projection of the carrier. -/
 theorem abs_sub_carrier_heightMoment_le_sq_fderiv_add_omission
     {E V : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
     [MeasurableSpace E] [BorelSpace E] [NormedAddCommGroup V] [NormedSpace ℝ V]
@@ -163,7 +159,8 @@ theorem abs_sub_carrier_heightMoment_le_sq_fderiv_add_omission
     (hθ : μ.restrict A = (μHE[finrank ℝ E] : Measure V).restrict A)
     {q M : ℝ} (hq : 0 ≤ q) (huq : ∀ x ∈ B, |u x| ≤ q)
     (hheight : ∀ z ∈ C, |(e.symm z).fst| ≤ q)
-    {ψ : E → ℝ} (hψ : Measurable ψ) (hψM : ∀ x, |ψ x| ≤ M) :
+    {ψ : E → ℝ} (hψ : Measurable ψ) (hψM : ∀ x ∈ B, |ψ x| ≤ M)
+    (hψC : ∀ z ∈ C, |ψ (e.symm z).snd| ≤ M) :
     |(∫ z in C, (e.symm z).fst * ψ (e.symm z).snd ∂μ) - ∫ x in B, u x * ψ x| ≤
       (q * M / 2) * (∫ x in D, ‖fderiv ℝ u x‖ ^ 2) +
         q * M * (μ.real (C \ A) + volume.real (B \ D)) := by
@@ -177,17 +174,17 @@ theorem abs_sub_carrier_heightMoment_le_sq_fderiv_add_omission
   have h₁ := abs_sub_setIntegral_le_of_bounded μ hA hC hAC hμ hg (c := q * M) (by
     intro z hz
     simpa only [g, Real.norm_eq_abs, abs_mul] using
-      mul_le_mul (hheight z hz) (hψM _) (abs_nonneg _) hq)
+      mul_le_mul (hheight z hz) (hψC z hz) (abs_nonneg _) hq)
   have h₂ : |(∫ z in A, g z ∂μ) - ∫ x in D, w x| ≤
       (q * M / 2) * ∫ x in D, ‖fderiv ℝ u x‖ ^ 2 := by
     rw [hθ, hgraph]
     exact abs_sub_isometric_normalGraph_heightMoment_le_sq_fderiv e hu hD
       ((measure_mono hDB).trans_lt hvol).ne hq (fun _ hx ↦ huq _ (hDB hx)) hψ
-      (fun x _ ↦ hψM x)
+      (fun x hx ↦ hψM x (hDB hx))
   have h₃ := abs_sub_setIntegral_le_of_bounded volume hD hB hDB hvol hw (c := q * M) (by
     intro x hx
     simpa only [w, Real.norm_eq_abs, abs_mul] using
-      mul_le_mul (huq x hx) (hψM x) (abs_nonneg _) hq)
+      mul_le_mul (huq x hx) (hψM x hx) (abs_nonneg _) hq)
   change |(∫ z in C, g z ∂μ) - ∫ x in B, w x| ≤ _
   calc
     _ = |((∫ z in C, g z ∂μ) - ∫ z in A, g z ∂μ) +
