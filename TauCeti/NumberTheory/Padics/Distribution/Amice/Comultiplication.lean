@@ -66,7 +66,7 @@ private theorem comulCurried_amiceTerm_padicInt (h n : ℕ) :
   ext x : 1
   apply eval_injective ℤ_[p] PadicInt.isSMulRegular_natCast_p
   ext y : 1
-  simp only [eval_eval_comulCurried, eval_amiceTerm, map_sum, ContinuousMap.coe_sum,
+  simp only [eval_eval_comulCurried, eval_amiceTerm, map_sum, FunLike.coe_sum,
     Finset.sum_apply, PadicInt.mahlerTerm_apply, mahler_apply, Ring.add_choose_eq n
       (Commute.all x y),
     nsmul_eq_mul, smul_eq_mul, mul_one, Finset.sum_mul]
@@ -77,7 +77,7 @@ private theorem comulCurried_amiceTerm_padicInt (h n : ℕ) :
       ((ij.1 / p ^ h)! : ℤ_[p]) * ((ij.2 / p ^ h)! : ℤ_[p]) = ((n / p ^ h)! : ℤ_[p]) := by
     rw [mul_assoc, ← Nat.cast_mul, ← Nat.cast_mul, Nat.div_mul_cancel hdvd]
   simp only [map_nsmul, eval_amiceTerm, PadicInt.mahlerTerm_apply, mahler_apply, map_smul,
-    ContinuousMap.smul_apply]
+    _root_.smul_apply]
   simp only [nsmul_eq_mul, smul_eq_mul, mul_one]
   rw [← hfac]
   ring

@@ -56,7 +56,7 @@ theorem maximalIdeal_eq_idealOfDefinition :
   rw [Set.image_singleton]
   congr 2
   ext
-  rw [coe_subringX, powerSeriesEquivSubring_coe_apply]
+  rw [coe_subringX, RingHom.coe_coe, powerSeriesEquivSubring_coe_apply]
 
 /-- An element of the Laurent valuation ring is in its maximal ideal exactly when its valuation
 is strictly less than one. -/
