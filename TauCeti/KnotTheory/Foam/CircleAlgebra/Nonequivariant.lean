@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.KnotTheory.Foam.CircleAlgebra.Specialization
-public import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.Grassmannian
+public import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.Grassmannian.Basic
 public import TauCeti.Combinatorics.Young.Rect.Partitions
 public import Mathlib.RingTheory.MvPolynomial.Symmetric.FundamentalTheorem
 import Mathlib.RingTheory.PowerSeries.Inverse
