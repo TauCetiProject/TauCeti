@@ -47,7 +47,7 @@ theorem relIndex_integralIdealsAwayConductorToInvertible_mul_eq_absNorm
       O.invertibleProperFractionalIdeals) : Submodule O.toSubalgebra K).toAddSubgroup.relIndex
       (I : Submodule O.toSubalgebra K).toAddSubgroup = (q : Ideal (𝓞 K)).absNorm := by
   let J : Ideal O.toRingOfIntegers := O.integralIdealsAwayConductorEquiv.symm q
-  let J' := J.map O.toRingOfIntegersEquiv
+  let J' := J.map (O.toRingOfIntegersEquiv : O.toRingOfIntegers →+* O.toSubalgebra)
   have hcop := (O.mem_integralIdealsPrimeTo_conductorModulus_iff.mp q.property).2
   let e : O.toSubalgebra ⧸ J' ≃+* 𝓞 K ⧸ (q : Ideal (𝓞 K)) :=
     (Ideal.quotientEquiv J J' O.toRingOfIntegersEquiv rfl).symm.trans
