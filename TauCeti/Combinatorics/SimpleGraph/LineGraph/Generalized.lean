@@ -487,14 +487,14 @@ private theorem exists_eq_inr_of_connected_of_degree_eq_zero
     rcases w with w | ⟨z, q'⟩
     · exact hnot w (hv ▸ generalizedLineGraph_adj_inr_inl.1 hvw)
     · exact (generalizedLineGraph_adj_inr_inr.1 hvw).1.symm.trans hv
-  have hwalk {v w} (p : (generalizedLineGraph H a).Walk v w) (hv : P v) : P w := by
-    induction p with
-    | nil => exact hv
-    | cons h _ ih => exact ih (hstep h hv)
   obtain ⟨p⟩ := hc.preconnected (.inr ⟨x, ⟨0, Nat.pos_of_ne_zero hx⟩, true⟩) u
+  have hu : P u := by
+    by_contra h
+    obtain ⟨d, -, hd, hd'⟩ := p.exists_boundary_dart {v | P v} rfl h
+    exact hd' (hstep d.adj hd)
   rcases u with u | ⟨y, q⟩
-  · exact (hwalk p rfl).elim
-  · obtain rfl : y = x := hwalk p rfl
+  · exact hu.elim
+  · obtain rfl : y = x := hu
     exact ⟨q, rfl⟩
 
 /-- **Connected regular generalized line graphs.** A connected regular generalized line graph
