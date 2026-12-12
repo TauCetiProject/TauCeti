@@ -83,8 +83,9 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient.IsMorseSmaleMap`:
 * `unstableSet_inter_preimage_stableSet_eq_preimage_singleton`: the continuation trajectories from
   the only critical point of top index into a critical point `r` of top index are the fibre
   `φ⁻¹ {r}`.
-* `exists_homeomorph_morseContinuationSpace_preimage_singleton`, `natCard_morseContinuationSpace`:
-  the continuation space between these maxima is a copy of the fibre `φ⁻¹ {r}`.
+* `exists_homeomorph_morseContinuationSpace_preimage_singleton`,
+  `natCard_morseContinuationSpace_eq_natCard_preimage_singleton`: the continuation space between
+  these maxima is a copy of the fibre `φ⁻¹ {r}`.
 
 In the namespace `TauCeti.IsAdaptedPseudoGradient.IsMorseSmalePair`:
 
@@ -257,15 +258,13 @@ theorem unstableSet_inter_preimage_stableSet_eq_preimage_singleton {φ : M → M
     (hx₁ : x₁ ∈ criticalPoints 𝓘(ℝ, E') f₁)
     (hind₁ : manifoldMorseIndex 𝓘(ℝ, E') f₁ x₁ = Module.finrank ℝ E') :
     hX₀.flow.unstableSet x₀ ∩ φ ⁻¹' hX₁.flow.stableSet x₁ = φ ⁻¹' {x₁} := by
-  rw [hX₁.stableSet_eq_singleton_of_manifoldMorseIndex_eq_finrank
-    (mem_criticalPoints_iff_mfderiv_eq_zero.1 hx₁) hind₁]
+  have hs := hX₁.stableSet_eq_singleton_of_manifoldMorseIndex_eq_finrank
+    (mem_criticalPoints_iff_mfderiv_eq_zero.1 hx₁) hind₁
+  rw [hs]
   refine subset_antisymm inter_subset_right fun y hy ↦ ⟨?_, hy⟩
   obtain ⟨a, ha, hya⟩ := hX₀.exists_mem_unstableSet y
   -- The index does not increase from `a` to `x₁`, so `a` has top index and is `x₀`.
-  have hle := h.manifoldMorseIndex_le hf₀ ⟨y, hya, by
-    rw [hX₁.stableSet_eq_singleton_of_manifoldMorseIndex_eq_finrank
-      (mem_criticalPoints_iff_mfderiv_eq_zero.1 hx₁) hind₁]
-    exact hy⟩
+  have hle := h.manifoldMorseIndex_le hf₀ ⟨y, hya, hs ▸ hy⟩
   have hn : manifoldMorseIndex 𝓘(ℝ, E) f₀ a ≤ Module.finrank ℝ E := manifoldMorseIndex_le_finrank
   rwa [← hx₀ a (mem_criticalPoints_iff_mfderiv_eq_zero.2 ha) (by omega)]
 
@@ -274,10 +273,9 @@ variable (h : IsMorseSmaleMap hX₀ hX₁ φ) (h₀ : hX₀.IsMorseSmale) (h₁ 
   (hdim : Module.finrank ℝ E = Module.finrank ℝ E')
   (hx₀ : ∀ a ∈ criticalPoints 𝓘(ℝ, E) f₀,
     manifoldMorseIndex 𝓘(ℝ, E) f₀ a = Module.finrank ℝ E → a = p)
-  (hind₀ : manifoldMorseIndex 𝓘(ℝ, E) f₀ p = Module.finrank ℝ E)
   (hind₁ : manifoldMorseIndex 𝓘(ℝ, E') f₁ r = Module.finrank ℝ E')
 
-include h h₀ h₁ hf₀ hdim hx₀ hind₀ hind₁
+include h h₀ h₁ hf₀ hdim hx₀ hind₁
 
 /-- **The continuation space between the maxima is the fibre over the maximum.** Let `φ` be
 Morse–Smale for `(X₀, X₁)` between manifolds of the same dimension `n`, let `p` be the only critical
@@ -291,7 +289,8 @@ theorem exists_homeomorph_morseContinuationSpace_preimage_singleton :
   obtain ⟨Φ, hΦ⟩ := exists_homeomorph_compl_morseContinuationSpaceBoundary (hX₀ := hX₀) (φ := φ)
     (hX₁ := hX₁) (hf₁ := hf₁) (c₀ := c₀) (c₁ := c₁) p r
   have hb : (hX₀.morseContinuationSpaceBoundary φ hX₁ hf₁ c₀ c₁ p r)ᶜ = univ := by
-    rw [h.morseContinuationSpaceBoundary_eq_empty h₀ h₁ hf₀ (by omega), compl_empty]
+    rw [h.morseContinuationSpaceBoundary_eq_empty h₀ h₁ hf₀
+      (manifoldMorseIndex_le_finrank.trans (hdim.trans hind₁.symm).le), compl_empty]
   refine ⟨(((Homeomorph.Set.univ _).symm.trans (Homeomorph.setCongr hb.symm)).trans Φ).trans
     (Homeomorph.setCongr (h.unstableSet_inter_preimage_stableSet_eq_preimage_singleton hf₀ hdim
       hx₀ r.property hind₁)), fun uv ↦ ?_⟩
@@ -302,10 +301,10 @@ theorem exists_homeomorph_morseContinuationSpace_preimage_singleton :
 /-- **The continuation trajectories between the maxima count the fibre over the maximum.** Under
 the hypotheses of `exists_homeomorph_morseContinuationSpace_preimage_singleton`, the continuation
 space `N(p, r)` along `φ` has as many points as the fibre `φ⁻¹ {r}`. -/
-theorem natCard_morseContinuationSpace :
+theorem natCard_morseContinuationSpace_eq_natCard_preimage_singleton :
     Nat.card (hX₀.morseContinuationSpace φ hX₁ hf₁ c₀ c₁ p r) = Nat.card ↥(φ ⁻¹' {(r : M')}) :=
   let ⟨Φ, _⟩ := h.exists_homeomorph_morseContinuationSpace_preimage_singleton h₀ h₁ hf₀ hdim hx₀
-    hind₀ hind₁ (c₀ := c₀) (c₁ := c₁)
+    hind₁ (c₀ := c₀) (c₁ := c₁)
   Nat.card_congr Φ.toEquiv
 
 end IsMorseSmaleMap
@@ -323,12 +322,11 @@ theorem IsMorseSmalePair.natCard_morseContinuationSpace_id_eq_one {f₁ : M → 
     {r : criticalPoints 𝓘(ℝ, E) f₁}
     (hx₀ : ∀ a ∈ criticalPoints 𝓘(ℝ, E) f₀,
       manifoldMorseIndex 𝓘(ℝ, E) f₀ a = Module.finrank ℝ E → a = p)
-    (hind₀ : manifoldMorseIndex 𝓘(ℝ, E) f₀ p = Module.finrank ℝ E)
     (hind₁ : manifoldMorseIndex 𝓘(ℝ, E) f₁ r = Module.finrank ℝ E) :
     Nat.card (hX₀.morseContinuationSpace (ContinuousMap.id M) hX₁ hf₁ c₀ c₁ p r) = 1 := by
   have h' : IsMorseSmaleMap hX₀ hX₁ (ContinuousMap.id M) := isMorseSmaleMap_id_iff.2 h
-  rw [h'.natCard_morseContinuationSpace h₀ h₁ hf₀ rfl hx₀ hind₀ hind₁, ContinuousMap.coe_id,
-    preimage_id, Nat.card_unique]
+  rw [h'.natCard_morseContinuationSpace_eq_natCard_preimage_singleton h₀ h₁ hf₀ rfl hx₀ hind₁,
+    ContinuousMap.coe_id, preimage_id, Nat.card_unique]
 
 end IsAdaptedPseudoGradient
 

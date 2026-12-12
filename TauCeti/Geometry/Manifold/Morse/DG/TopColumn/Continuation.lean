@@ -253,8 +253,7 @@ theorem dgMorseMaxComponent_homologyMap_dgMorseComplexContinuationHom_eq_zero_if
       hX₀.dgMorseMaxComponent (θ := θ.comp φ) hf₀ hdense₀ hθ₀ hc₀ S₀ 𝓕 hmax₀ k α = 0 := by
   -- The continuation space between the maxima is a copy of the single point of the fibre.
   obtain ⟨Φ, -⟩ := h.exists_homeomorph_morseContinuationSpace_preimage_singleton (c₀ := c₀)
-    (c₁ := c₁) h₀ h₁ hf₀ hdim (fun a ha hind ↦ congrArg Subtype.val (hx₀ ⟨a, ha⟩ hind)) hmax₀
-    hmax₁
+    (c₁ := c₁) h₀ h₁ hf₀ hdim (fun a ha hind ↦ congrArg Subtype.val (hx₀ ⟨a, ha⟩ hind)) hmax₁
   obtain ⟨y, hy, hyu⟩ := hφ
   have hsub : Subsingleton (hX₀.morseContinuationSpace φ hX₁ hf₁ c₀ c₁ x₀ x₁) :=
     ⟨fun v w ↦ Φ.injective (Subtype.ext ((hyu _ (Φ v).property).trans
