@@ -271,8 +271,8 @@ private theorem permList_perm {n : ℕ} (σ : Equiv.Perm (Fin n)) : permList σ 
   exact List.mem_range.mpr (σ i).isLt
 
 /-- Entries at increasing positions `i < j < k` of a list form a sublist. -/
-private theorem List.triple_getElem_sublist {α : Type*} (l : List α) {i j k : ℕ} (hij : i < j)
-    (hjk : j < k) (hk : k < l.length) : [l[i], l[j], l[k]] <+ l := by
+private theorem _root_.List.triple_getElem_sublist {α : Type*} (l : List α) {i j k : ℕ}
+    (hij : i < j) (hjk : j < k) (hk : k < l.length) : [l[i], l[j], l[k]] <+ l := by
   rw [List.sublist_iff_exists_fin_orderEmbedding_get_eq]
   refine ⟨OrderEmbedding.ofStrictMono ![⟨i, by omega⟩, ⟨j, by omega⟩, ⟨k, hk⟩] ?_, ?_⟩
   · rw [Fin.strictMono_iff_lt_succ]
