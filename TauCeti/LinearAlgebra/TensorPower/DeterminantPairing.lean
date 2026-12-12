@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.ExteriorPower.Square
 public import TauCeti.LinearAlgebra.SymmetricPower.TensorProduct
 public import TauCeti.LinearAlgebra.TensorPower.Symmetric
+import TauCeti.Data.Fin.Rev
 import TauCeti.LinearAlgebra.ExteriorPower.Basis
 import TauCeti.LinearAlgebra.SymmetricPower.Basis
 
@@ -118,10 +119,8 @@ theorem symmetricDeterminantPairing_tprod_basis_rev (b : Module.Basis (Fin 2) R 
   by_cases hv : v = w
   · subst v
     rw [Finsupp.single_eq_same, one_smul]
-  · have hi : ∃ i, v i ≠ w i := by simpa only [funext_iff, not_forall] using hv
-    obtain ⟨i, hi⟩ := hi
-    have hrev : ∀ a c : Fin 2, a ≠ c → a = c.rev := by decide
-    have heq := hrev (v i) (w i) hi
+  · obtain ⟨i, hi⟩ := Function.ne_iff.mp hv
+    have heq := (Fin.fin_two_eq_or_eq_rev (w i) (v i)).resolve_left hi
     rw [Finsupp.single_eq_of_ne (Ne.symm hv), zero_smul,
       (SymmetricPower.tprod R).map_coord_zero i]
     simp [heq]
@@ -135,14 +134,16 @@ private theorem bijective_smul_tprod_complementary_wedges (b : Basis (Fin 2) R M
   classical
   let d := exteriorPower.ιMulti R 2 ![b 0, b 1]
   let c := (Basis.singleton Unit R).map b.exteriorPowerTopEquiv.symm
-  let e := (LinearEquiv.funUnique (Sym Unit n) R R).symm.trans (c.symmetricPower n).equivFun.symm
+  let e := (Basis.singleton (Sym Unit n) R).equiv (c.symmetricPower n) (Equiv.refl _)
   have hd : ∀ j, c j = d := by
     intro j
     rw [Basis.map_apply, Basis.singleton_apply, Basis.exteriorPowerTopEquiv_symm_apply, one_smul]
     exact congrArg (exteriorPower.ιMulti R 2) (funext fun i ↦ by fin_cases i <;> rfl)
   have he : e 1 = (⨂ₛ[R] (_ : Fin n), d) := by
-    have hs : (default : Sym Unit n) = Sym.ofFn (fun _ ↦ ()) := Subsingleton.elim _ _
-    simp [e, LinearEquiv.funUnique, Basis.equivFun_symm_apply, Finset.univ_unique, hs, hd]
+    simpa only [Basis.singleton_apply, Equiv.refl_apply, Basis.symmetricPower_apply,
+      SymmetricPower.tprodOfSym_ofFn, hd] using
+      (Basis.singleton (Sym Unit n) R).equiv_apply (Sym.ofFn (fun _ : Fin n ↦ ()))
+        (b' := c.symmetricPower n) (e := Equiv.refl _)
   let s : Fin n → Rˣ := fun i ↦ if w i = 0 then 1 else -1
   have hw (i : Fin n) :
       exteriorPower.ιMulti R 2 ![b (w i), b (w i).rev] = (s i : R) • d := by
@@ -216,7 +217,8 @@ noncomputable def symmetricDeterminantPairingEquiv (h : Nonempty (Basis (Fin 2) 
 @[simp]
 theorem symmetricDeterminantPairingEquiv_apply (h : Nonempty (Basis (Fin 2) R M))
     (x : symmetricTensors R M n) :
-    symmetricDeterminantPairingEquiv h x = symmetricDeterminantPairing x :=
-  (rfl)
+    symmetricDeterminantPairingEquiv h x = symmetricDeterminantPairing x := by
+  unfold symmetricDeterminantPairingEquiv
+  exact LinearEquiv.ofBijective_apply symmetricDeterminantPairing x
 
 end TensorPower
