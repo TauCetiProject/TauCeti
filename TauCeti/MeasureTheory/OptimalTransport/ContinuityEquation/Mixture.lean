@@ -316,24 +316,6 @@ private lemma slice_of_kernel (η : Kernel Z E) [∀ z, IsFiniteMeasure (η z)]
       _ = _ := Measure.integral_compProd (integrable_fderiv_apply hφ hφc hG.aestronglyMeasurable
           ((integrable_const 1).prodMk hWint))
 
-omit [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E] [BorelSpace E] [SFinite ρ] in
-/-- A measurable family `κ` of measures whose total masses are integrable agrees `ρ`-almost
-everywhere with a kernel of finite measures: replace `κ z` by `0` where it is infinite. -/
-private lemma exists_kernel_ae_eq {κ : Z → Measure E} (hκ : Measurable κ)
-    (hmass : ∫⁻ z, κ z univ ∂ρ < ∞) :
-    ∃ η : Kernel Z E, (∀ z, IsFiniteMeasure (η z)) ∧ ∀ᵐ z ∂ρ, η z = κ z := by
-  have hκu : Measurable fun z ↦ κ z univ := (Measure.measurable_coe .univ).comp hκ
-  have hS : MeasurableSet {z | κ z univ < ∞} := measurableSet_lt hκu measurable_const
-  set η : Kernel Z E := Kernel.piecewise hS ⟨κ, hκ⟩ 0
-  have hη (z : Z) : η z = if κ z univ < ∞ then κ z else 0 := by
-    simp [η, Kernel.piecewise_apply]
-  refine ⟨η, fun z ↦ ?_, ?_⟩
-  · rw [hη]
-    split_ifs with hz
-    exacts [⟨hz⟩, inferInstance]
-  · filter_upwards [ae_lt_top hκu hmass.ne] with z hz
-    simp [hη, hz]
-
 /-- At a fixed time, for a measurable family `κ` of measures of finite total mass: a field `w` with
 the fluxes of the conditional velocities `U` is integrable against the mixture, its `p`-action is
 at most that of `U`, and it may replace `U` in the integrand of the continuity equation. The family
@@ -348,7 +330,7 @@ private lemma slice {κ : Z → Measure E} (hκ : Measurable κ) (hmass : ∫⁻
       ∀ ⦃φ : ℝ × E → ℝ⦄, ContDiff ℝ 1 φ → HasCompactSupport φ →
         ∫ x, fderiv ℝ φ (t, x) (1, w x) ∂ρ.bind κ =
           ∫ z, ∫ x, fderiv ℝ φ (t, x) (1, U z x) ∂κ z ∂ρ := by
-  obtain ⟨η, _, hηκ⟩ := exists_kernel_ae_eq hκ hmass
+  obtain ⟨η, _, hηκ⟩ := ProbabilityTheory.Kernel.exists_isFiniteMeasure_ae_eq hκ hmass
   have hbind : ρ.bind η = ρ.bind κ := Measure.bind_congr_right hηκ
   obtain ⟨h₁, h₂, h₃⟩ := slice_of_kernel η
     ((lintegral_congr_ae (hηκ.mono fun z hz ↦ by simp only [hz])).trans_lt hmass) hU
@@ -597,7 +579,7 @@ private lemma lintegral_eNorm_sub_sq_slice {κ : Z → Measure E} (hκ : Measura
     {v : E → E} (hv : Measurable v) :
     ∫⁻ z, ∫⁻ x, ‖v x - U z x‖ₑ ^ 2 ∂κ z ∂ρ =
       ∫⁻ x, ‖v x - w x‖ₑ ^ 2 ∂ρ.bind κ + ∫⁻ z, ∫⁻ x, ‖w x - U z x‖ₑ ^ 2 ∂κ z ∂ρ := by
-  obtain ⟨η, _, hηκ⟩ := exists_kernel_ae_eq hκ hmass
+  obtain ⟨η, _, hηκ⟩ := ProbabilityTheory.Kernel.exists_isFiniteMeasure_ae_eq hκ hmass
   have hbind : ρ.bind η = ρ.bind κ := Measure.bind_congr_right hηκ
   have hL (F : Z → E → ℝ≥0∞) : ∫⁻ z, ∫⁻ x, F z x ∂η z ∂ρ = ∫⁻ z, ∫⁻ x, F z x ∂κ z ∂ρ :=
     lintegral_congr_ae (hηκ.mono fun z hz ↦ by simp only [hz])
