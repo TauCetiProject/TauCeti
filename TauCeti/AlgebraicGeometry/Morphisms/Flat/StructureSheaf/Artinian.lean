@@ -12,6 +12,7 @@ import TauCeti.AlgebraicGeometry.Modules.GlobalSections
 import TauCeti.AlgebraicGeometry.Morphisms.Flat.StructureSheaf.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.Separated
 import TauCeti.AlgebraicGeometry.Scheme.Opens
+import TauCeti.AlgebraicGeometry.Scheme.SectionValue
 import TauCeti.CategoryTheory.Limits.Shapes.Pullback.SplitEpi
 import TauCeti.RingTheory.Flat.FiniteLength
 import TauCeti.RingTheory.Flat.Pi
@@ -54,36 +55,33 @@ private def restrictSections {U V : X.Opens} (h : V ≤ U) : Γ(X, U) →ₗ[R] 
 private def evaluateSections (s : Spec (.of R) ⟶ X) (hs : s ≫ (X ↘ Spec (.of R)) = 𝟙 _)
     {U : X.Opens} (hU : (⊤ : (Spec (.of R)).Opens) ≤ s ⁻¹ᵁ U) : Γ(X, U) →ₗ[R] R :=
   AlgHom.toLinearMap
-    { toRingHom := (Scheme.ΓSpecIso (.of R)).hom.hom.comp (s.appLE U ⊤ hU).hom
+    { toFun := s.sectionValue
+      map_one' := s.sectionValue_one (top_le_iff.mp hU)
+      map_mul' := s.sectionValue_mul
+      map_zero' := s.sectionValue_zero
+      map_add' := s.sectionValue_add
       commutes' := fun r ↦ by
-        let f := X ↘ Spec (.of R)
-        have hw : U ≤ f ⁻¹ᵁ ⊤ := by simp
-        have hUcomp : s ≫ f = 𝟙 _ := hs
-        have hc : f.appLE ⊤ U hw ≫ s.appLE U ⊤ hU = 𝟙 Γ(Spec (.of R), ⊤) := by
-          calc
-            _ = (s ≫ f).appLE ⊤ ⊤ _ := appLE_comp_appLE s f ⊤ U ⊤ hw hU
-            _ = (𝟙 _ : Spec (.of R) ⟶ Spec (.of R)).appLE ⊤ ⊤ (by simp) :=
-              Scheme.Hom.congr_appLE _ hUcomp _ _ _ _
-            _ = (𝟙 _ : Spec (.of R) ⟶ Spec (.of R)).appTop := Scheme.Hom.appLE_eq_app _
-            _ = _ := Scheme.Hom.id_appTop
-        have h : (Scheme.ΓSpecIso (.of R)).inv ≫ f.appLE ⊤ U hw ≫
-            s.appLE U ⊤ hU ≫ (Scheme.ΓSpecIso (.of R)).hom = 𝟙 _ := by
-          rw [← Category.assoc (f.appLE ⊤ U hw), hc]
-          simp
+        -- The constant `r` is pulled back to `X` and restricted to `U`; along the section it
+        -- comes back to `r`.
         rw [Scheme.algebraMap_eq_baseRingToStructurePresheaf_app,
-          Scheme.baseRingToStructurePresheaf_app_eq_appLE]
-        exact ConcreteCategory.congr_hom h r }
+          Scheme.baseRingToStructurePresheaf_app_eq_appLE, CommRingCat.comp_apply]
+        dsimp only [Scheme.Hom.appLE]
+        rw [CommRingCat.comp_apply, sectionValue_res _ _ (top_le_iff.mp hU),
+          ← sectionValue_comp, hs, sectionValue_top]
+        simp }
+
+private lemma evaluateSections_apply (s : Spec (.of R) ⟶ X)
+    (hs : s ≫ (X ↘ Spec (.of R)) = 𝟙 _) {U : X.Opens}
+    (hU : (⊤ : (Spec (.of R)).Opens) ≤ s ⁻¹ᵁ U) (a : Γ(X, U)) :
+    evaluateSections s hs hU a = s.sectionValue a :=
+  rfl
 
 private lemma evaluateSections_restrict (s : Spec (.of R) ⟶ X)
     (hs : s ≫ (X ↘ Spec (.of R)) = 𝟙 _) {U : X.Opens}
     (hU : (⊤ : (Spec (.of R)).Opens) ≤ s ⁻¹ᵁ U) (a : Γ(X, ⊤)) :
     evaluateSections s hs hU (restrictSections (R := R) le_top a) =
-      (Scheme.ΓSpecIso (.of R)).hom (s.appTop a) := by
-  unfold evaluateSections restrictSections
-  simp only [AlgHom.toLinearMap_apply, AlgHom.coe_mk, RingHom.comp_apply]
-  congr 1
-  rw [← CommRingCat.comp_apply, s.map_appLE]
-  exact ConcreteCategory.congr_hom (s.appLE_eq_app (U := ⊤)) a
+      (Scheme.ΓSpecIso (.of R)).hom (s.appTop a) :=
+  (sectionValue_res s (homOfLE le_top) (top_le_iff.mp hU) a).trans (sectionValue_top s a)
 
 variable {ι : Type u} (U : ι → X.Opens) (i₀ : ι)
   (s : Spec (.of R) ⟶ X) (hs : s ≫ (X ↘ Spec (.of R)) = 𝟙 _)
@@ -164,21 +162,8 @@ include hcomm in
 private lemma evaluateSections_pullback (x : Γ(X, U i₀)) :
     evaluateSections s' hs' hU₀' (g.app (U i₀) x) =
       algebraMap R S (evaluateSections s hs hU₀ x) := by
-  let q := Spec.map (CommRingCat.ofHom (algebraMap R S))
-  have h : g.app (U i₀) ≫ s'.appLE _ ⊤ hU₀' =
-      s.appLE (U i₀) ⊤ hU₀ ≫ q.appTop := by
-    have hq : (⊤ : (Spec (.of S)).Opens) ≤ q ⁻¹ᵁ ⊤ := by simp
-    calc
-      _ = (s' ≫ g).appLE (U i₀) ⊤ hU₀' := (comp_appLE s' g (U i₀) ⊤ hU₀').symm
-      _ = (q ≫ s).appLE (U i₀) ⊤ _ := Scheme.Hom.congr_appLE _ hcomm _ _ _ _
-      _ = s.appLE (U i₀) ⊤ hU₀ ≫ q.appLE ⊤ ⊤ hq :=
-        (appLE_comp_appLE q s (U i₀) ⊤ ⊤ hU₀ hq).symm
-      _ = _ := congrArg (_ ≫ ·) (q.appLE_eq_app (U := ⊤))
-  have e : (g.app (U i₀) ≫ s'.appLE _ ⊤ hU₀') ≫ (Scheme.ΓSpecIso (.of S)).hom =
-      s.appLE (U i₀) ⊤ hU₀ ≫ (Scheme.ΓSpecIso (.of R)).hom ≫
-        CommRingCat.ofHom (algebraMap R S) := by
-    rw [h, Category.assoc, Scheme.ΓSpecIso_naturality]
-  exact ConcreteCategory.congr_hom e x
+  rw [evaluateSections_apply, evaluateSections_apply, ← sectionValue_comp, hcomm,
+    sectionValue_specMap_comp s _ (top_le_iff.mp hU₀), CommRingCat.ofHom_apply]
 
 include H hcomm in
 private lemma injective_rTensor_sectionsDifference [Finite ι]
