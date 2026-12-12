@@ -19,6 +19,10 @@ The equivalence computes both the area and the difference of the first row and c
 
 ## Main results
 
+* `YoungDiagram.durfeeSize_eq_card_filter_fst_eq_snd`,
+  `YoungDiagram.durfeeSize_eq_card_lt_rowLen`: the Durfee size is the number of diagonal cells,
+  and the number of rows `i` of length greater than `i`.
+* `YoungDiagram.durfeeSize_sq_le_card`: the Durfee square fits in the diagram.
 * `YoungDiagram.durfeeDissection`: the square and the two bounded diagrams.
 * `YoungDiagram.card_cells_eq_durfeeDissection` and
   `YoungDiagram.rowLen_zero_sub_colLen_zero_eq_durfeeDissection`: transport of the area and rank
@@ -72,6 +76,37 @@ theorem mk_notMem_of_durfeeSize_le {μ : YoungDiagram} {i j : ℕ}
 theorem durfeeSize_transpose (μ : YoungDiagram) : μ.transpose.durfeeSize = μ.durfeeSize :=
   eq_of_forall_lt_iff fun i ↦ by
     rw [← mk_mem_iff_lt_durfeeSize, ← mk_mem_iff_lt_durfeeSize, mem_transpose, Prod.swap_prod_mk]
+
+/-- The Durfee size of `μ` is the number of its diagonal cells. -/
+theorem durfeeSize_eq_card_filter_fst_eq_snd (μ : YoungDiagram) :
+    μ.durfeeSize = #{c ∈ μ.cells | c.1 = c.2} := by
+  have h : {c ∈ μ.cells | c.1 = c.2} = (range μ.durfeeSize).image fun i => (i, i) := by
+    ext ⟨i, j⟩
+    simp only [mem_filter, mem_cells, mem_image, mem_range, Prod.mk.injEq]
+    constructor
+    · rintro ⟨hc, rfl⟩
+      exact ⟨i, (mk_mem_iff_lt_durfeeSize μ i).1 hc, rfl, rfl⟩
+    · rintro ⟨k, hk, rfl, rfl⟩
+      exact ⟨(mk_mem_iff_lt_durfeeSize μ k).2 hk, rfl⟩
+  rw [h, card_image_of_injective _ fun _ _ h => (Prod.mk.inj h).1, card_range]
+
+/-- The Durfee size of `μ` is the number of rows `i < colLen 0` (counted from `0`) of length
+greater than `i`. -/
+theorem durfeeSize_eq_card_lt_rowLen (μ : YoungDiagram) :
+    μ.durfeeSize = #{i ∈ range (μ.colLen 0) | i < μ.rowLen i} := by
+  have h : {i ∈ range (μ.colLen 0) | i < μ.rowLen i} = range μ.durfeeSize := by
+    ext i
+    simp only [mem_filter, mem_range, ← mem_iff_lt_rowLen, ← mem_iff_lt_colLen,
+      mk_mem_iff_lt_durfeeSize]
+    exact ⟨And.right, fun hi => ⟨mk_mem_of_lt_durfeeSize hi (Nat.zero_lt_of_lt hi), hi⟩⟩
+  rw [h, card_range]
+
+/-- The Durfee square fits in the diagram: `durfeeSize μ ^ 2 ≤ |μ|`. -/
+theorem durfeeSize_sq_le_card (μ : YoungDiagram) : μ.durfeeSize ^ 2 ≤ μ.card := by
+  have h : range μ.durfeeSize ×ˢ range μ.durfeeSize ⊆ μ.cells := fun c hc => by
+    rw [mem_product, mem_range, mem_range] at hc
+    exact mk_mem_of_lt_durfeeSize hc.1 hc.2
+  simpa [sq] using card_le_card h
 
 private def rowShift (d : ℕ) : (ℕ × ℕ) ↪ (ℕ × ℕ) :=
   ⟨fun c ↦ (d + c.1, c.2), by

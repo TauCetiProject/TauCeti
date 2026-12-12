@@ -78,6 +78,20 @@ theorem legLength_diag_lt_legLength_diag {i j : ℕ} (hij : i < j) (hj : j < μ.
   have h := μ.transpose.armLength_diag_lt_armLength_diag hij (by rwa [durfeeSize_transpose])
   rwa [armLength_transpose, armLength_transpose, Prod.swap_prod_mk, Prod.swap_prod_mk] at h
 
+/-- The arm lengths of the diagonal cells are pairwise distinct. -/
+theorem injOn_armLength_diag : Set.InjOn (fun i ↦ armLength μ (i, i)) (Set.Iio μ.durfeeSize) := by
+  intro i hi j hj hij
+  rcases lt_trichotomy i j with h | h | h
+  · exact absurd hij (μ.armLength_diag_lt_armLength_diag h hj).ne'
+  · exact h
+  · exact absurd hij (μ.armLength_diag_lt_armLength_diag h hi).ne
+
+/-- The leg lengths of the diagonal cells are pairwise distinct. -/
+theorem injOn_legLength_diag : Set.InjOn (fun i ↦ legLength μ (i, i)) (Set.Iio μ.durfeeSize) := by
+  have h := μ.transpose.injOn_armLength_diag
+  simp only [armLength_transpose, Prod.swap_prod_mk, durfeeSize_transpose] at h
+  exact h
+
 /-- **A cell on or above the diagonal** lies in the diagram exactly when its row meets the
 diagonal inside the diagram and the cell is within the arm of that diagonal cell. -/
 theorem mk_mem_iff_of_le {i j : ℕ} (h : i ≤ j) :
