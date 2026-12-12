@@ -70,8 +70,7 @@ theorem paleyZygmund_constant_bounds {Ω : Type*} [MeasurableSpace Ω] (μ : Mea
     · rintro rfl
       simp
   have hv : variance (fun _ : Ω ↦ m) μ = 0 := by simp [variance_eq_integral aemeasurable_const]
-  simpa only [integral_const, probReal_univ, one_smul, ht, Set.ofPred_true, hv,
-    zero_add, one_mul, h, false_or, true_and] using he
+  simpa [ht, hv, h] using he
 
 /-- For the constant-one law the ordinary second-moment inequality fails at fraction minus one. -/
 theorem paleyZygmund_constant_one_neg_fraction :
