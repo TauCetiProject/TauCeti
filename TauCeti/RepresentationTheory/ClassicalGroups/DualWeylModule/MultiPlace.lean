@@ -76,6 +76,11 @@ Adapted from `New.GL.minorProduct_mem_nabla` and `New.GL.exists_isStdMinorFamily
 (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic PBC),
 commit `72fead102f663d5c7a407964a13dc0cf9d977207`, using the semistandard-tableau basis of
 `TauCeti.DualWeylModule.Basis` in place of an abstract bordering family.
+
+The row-action results `multiColumnOperation_prodMvPolynomialMulLeft` and
+`prodMvPolynomialMulLeft_mem_multiDualWeylModule` generalize the one-place
+`TauCeti.DualWeylModule.columnOperation_mvPolynomialMulLeft` and
+`TauCeti.DualWeylModule.mvPolynomialMulLeft_mem_dualWeylModule`, following their proofs.
 -/
 
 public section

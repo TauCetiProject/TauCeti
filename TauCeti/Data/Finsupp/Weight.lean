@@ -377,9 +377,9 @@ theorem weight_ite_fst_eq_sum {ι κ R : Type*} [Fintype κ] [DecidableEq ι] [S
 /-- The indicator weight of the coordinates of `Σ i, α i × β i` lying over `⟨i, l⟩` in
 `Σ i, β i` is the sum of the coefficients at `⟨i, (a, l)⟩` over `a : α i`; for natural-valued
 exponents, this is the degree in block `l` at index `i`. -/
-theorem weight_ite_sigma_snd_eq_sum {ι R : Type*} {α β : ι → Type*} [∀ i, Fintype (α i)]
+theorem weight_ite_sigma_snd_eq_sum {ι R : Type*} {α β : ι → Type*}
     [DecidableEq ι] [∀ i, DecidableEq (β i)] [Semiring R] (e : (Σ i, α i × β i) →₀ R) (i : ι)
-    (l : β i) :
+    [Fintype (α i)] (l : β i) :
     weight (fun p : Σ i, α i × β i ↦
         if (⟨p.1, p.2.2⟩ : Σ i, β i) = ⟨i, l⟩ then (1 : R) else 0) e = ∑ a, e ⟨i, (a, l)⟩ := by
   induction e using Finsupp.induction_linear with
