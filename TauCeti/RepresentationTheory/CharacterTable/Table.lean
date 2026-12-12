@@ -210,12 +210,11 @@ theorem exists_monoidHom_eq_of_mem_irreducibleCharacters_of_isMulCommutative [Is
     [IsMulCommutative G] {f : G → k} (hf : f ∈ irreducibleCharacters k G) :
     ∃ α : G →* kˣ, f = fun g => (α g : k) := by
   obtain ⟨n, ρ, hρ, rfl⟩ := mem_irreducibleCharacters_iff.mp hf
-  obtain ⟨α, hα⟩ := hρ.exists_linearCharacter_of_commute ρ fun g h => by
-    rw [Commute, SemiconjBy, ← map_mul, ← map_mul, mul_comm' g h]
+  have hcomm (g h : G) : Commute g h := mul_comm' g h
+  obtain ⟨α, hα⟩ := hρ.exists_linearCharacter_of_commute ρ fun g h => (hcomm g h).map ρ
   refine ⟨α, funext fun g => ?_⟩
-  rw [Representation.character, hα g, map_smul, LinearMap.trace_id,
-    Representation.IsIrreducible.finrank_eq_one_of_isMulCommutative ρ, Nat.cast_one, smul_eq_mul,
-    mul_one]
+  simp [Representation.character, hα,
+    Representation.IsIrreducible.finrank_eq_one_of_isMulCommutative ρ]
 
 variable [IsAlgClosed k] [Invertible (Nat.card G : k)]
 

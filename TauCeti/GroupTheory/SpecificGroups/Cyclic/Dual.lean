@@ -33,7 +33,7 @@ what averaging arguments over the cosets of `H` need.
 * `IsCyclic.natCard_monoidHom_comp_powMonoidHom_eq_eq_gcd`: for `n ≠ 0`, exactly
   `gcd(|G|, n - 1)` characters of a finite cyclic group `G` are fixed by precomposition with the
   `n`-th power map.
-* `IsCyclic.exists_monoidHom_ker_eq`: every subgroup of a finite cyclic group is the kernel of a
+* `IsCyclic.exists_monoidHom_eq_one_iff`: every subgroup of a finite cyclic group is the kernel of a
   character.
 -/
 
@@ -59,16 +59,18 @@ theorem natCard_monoidHom_comp_powMonoidHom_eq_eq_gcd {n : ℕ} (hn : n ≠ 0) :
 /-- **Every subgroup of a finite cyclic group is the kernel of a character.** If `M` has enough
 roots of unity of order `|G : H|`, then the cyclic quotient `G ⧸ H` embeds in `Mˣ` as the group
 of `|G : H|`-th roots of unity, and the composite `G → G ⧸ H → Mˣ` has kernel `H`. -/
-theorem exists_monoidHom_ker_eq {G : Type*} [Group G] [Finite G] [IsCyclic G] {M : Type*}
+theorem exists_monoidHom_eq_one_iff {G : Type*} [Group G] [Finite G] [IsCyclic G] {M : Type*}
     [CommMonoid M] (H : Subgroup G) [HasEnoughRootsOfUnity M H.index] :
-    ∃ ξ : G →* Mˣ, ξ.ker = H := by
+    ∃ ξ : G →* Mˣ, ∀ g, (ξ g : M) = 1 ↔ g ∈ H := by
   have : NeZero H.index := ⟨Subgroup.index_ne_zero_of_finite⟩
   have : IsCyclic (G ⧸ H) :=
     isCyclic_of_surjective (QuotientGroup.mk' H) (QuotientGroup.mk'_surjective H)
   let e : G ⧸ H ≃* rootsOfUnity H.index M := mulEquivOfCyclicCardEq
     (HasEnoughRootsOfUnity.natCard_rootsOfUnity M H.index).symm
-  refine ⟨(rootsOfUnity H.index M).subtype.comp (e.toMonoidHom.comp (QuotientGroup.mk' H)), ?_⟩
-  ext g
-  simp [MonoidHom.mem_ker, QuotientGroup.eq_one_iff]
+  let ξ := (rootsOfUnity H.index M).subtype.comp (e.toMonoidHom.comp (QuotientGroup.mk' H))
+  have hξ : ξ.ker = H := by
+    ext g
+    simp [ξ, MonoidHom.mem_ker, QuotientGroup.eq_one_iff]
+  exact ⟨ξ, fun g => by rw [← hξ, MonoidHom.mem_ker, Units.val_eq_one]⟩
 
 end IsCyclic

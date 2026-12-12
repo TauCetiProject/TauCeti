@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.Span.IntegralDescent
 public import TauCeti.RepresentationTheory.CharacterTable.Table
 public import TauCeti.RepresentationTheory.FDRep.Basic
+import Mathlib.RingTheory.IntegralDomain
 import Mathlib.RepresentationTheory.Maschke
 import TauCeti.Algebra.Order.BigOperators.Ring.Finset
 import TauCeti.RepresentationTheory.Intertwining
@@ -92,6 +93,9 @@ complex character that is an integer combination of characters of representation
   fixes the sign when its degree is a natural number;
   `TauCeti.mem_irreducibleCharacters_of_forall_exists_natCast_mul_eq_intCast` replaces virtuality
   by coefficients in `n⁻¹ ℤ`, one of them a nonzero integer.
+* `TauCeti.inv_natCard_mul_sum_one_sub_mul_one_sub_inv_eq_two` and
+  `TauCeti.characterPairing_self_eq_two_of_eq_one_sub`: the norm of `1 - ξ` is `2` for any
+  nontrivial linear character of a finite group, in sum and character-pairing form.
 * `TauCeti.exists_characterPairing_self_eq_natCast` and
   `TauCeti.characterPairing_self_eq_zero_iff`: the norm of a virtual character is a natural number,
   zero only for `0`, and at least `2` for a nonzero virtual character of degree `0`
@@ -616,6 +620,41 @@ theorem mem_virtualCharacters_of_forall_exists_characterPairing_eq_intCast
   rw [SetLike.val_smul, hz, coe_ofCharacter_irreducibleRepresentation]
 
 end Pairing
+
+section LinearCharacterNorm
+
+variable {k : Type u} {G : Type v} [Field k] [Group G]
+
+/-- **The norm of `1 - ξ`.** For a nontrivial linear character `ξ` of a finite group,
+`|G|⁻¹ ∑_g (1 - ξ(g)) (1 - ξ(g⁻¹)) = 2`: the two terms `ξ` and `ξ⁻¹` sum to zero over `G`. -/
+theorem inv_natCard_mul_sum_one_sub_mul_one_sub_inv_eq_two [Fintype G] [CharZero k] {ξ : G →* kˣ}
+    (hξ : ξ ≠ 1) :
+    (Nat.card G : k)⁻¹ * ∑ g, (1 - (ξ g : k)) * (1 - (ξ g⁻¹ : k)) = 2 := by
+  have hne : (Units.coeHom k).comp ξ ≠ 1 := fun h => hξ <| MonoidHom.ext fun g => Units.ext <| by
+    simpa using DFunLike.congr_fun h g
+  have hsum : ∑ g, (ξ g : k) = 0 := sum_hom_units_eq_zero _ hne
+  have hsum' : ∑ g, (ξ g⁻¹ : k) = 0 := by
+    rw [← hsum]
+    exact Fintype.sum_equiv (Equiv.inv G) _ _ fun g => rfl
+  have hprod (g : G) : (ξ g : k) * (ξ g⁻¹ : k) = 1 := by
+    rw [← Units.val_mul, ← map_mul, mul_inv_cancel, map_one, Units.val_one]
+  have hG : (Nat.card G : k) ≠ 0 := Nat.cast_ne_zero.2 Nat.card_pos.ne'
+  have hexp (g : G) : (1 - (ξ g : k)) * (1 - (ξ g⁻¹ : k)) = 2 - ξ g - ξ g⁻¹ := by
+    linear_combination hprod g
+  simp_rw [hexp, Finset.sum_sub_distrib, hsum, hsum', Finset.sum_const, Finset.card_univ,
+    ← Nat.card_eq_fintype_card, nsmul_eq_mul, sub_zero]
+  field_simp
+
+/-- A class function with values `1 - ξ(g)` for a nontrivial linear character `ξ` has norm
+`2`. This is the character-pairing form of
+`TauCeti.inv_natCard_mul_sum_one_sub_mul_one_sub_inv_eq_two`. -/
+theorem characterPairing_self_eq_two_of_eq_one_sub [Fintype G] [CharZero k] {ξ : G →* kˣ}
+    (hξ : ξ ≠ 1) {D : ClassFunction k G} (hD : ∀ g, (D : G → k) g = 1 - ξ g) :
+    ClassFunction.characterPairing D D = 2 := by
+  simpa only [ClassFunction.characterPairing_apply, hD] using
+    inv_natCard_mul_sum_one_sub_mul_one_sub_inv_eq_two hξ
+
+end LinearCharacterNorm
 
 section Norm
 

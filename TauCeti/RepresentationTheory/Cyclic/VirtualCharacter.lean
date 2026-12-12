@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.CharacterTable.VirtualCharacter
-import Mathlib.RingTheory.IntegralDomain
 import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
 import TauCeti.GroupTheory.SpecificGroups.Cyclic.Dual
 
@@ -20,7 +19,7 @@ algebraically closed field of characteristic zero, with `φ(g⁻¹) = φ(g)` for
 restriction formula for a cyclic acting group.
 
 The proof takes a character `ξ` of `G` with kernel `H`
-(`IsCyclic.exists_monoidHom_ker_eq`). The virtual character `D = φ (1 - ξ)` vanishes on `H`, and
+(`IsCyclic.exists_monoidHom_eq_one_iff`). The virtual character `D = φ (1 - ξ)` vanishes on `H`, and
 at `g ∉ H` its norm contributions are those of `1 - ξ`, so `D` has norm `2`
 (`TauCeti.inv_natCard_mul_sum_one_sub_mul_one_sub_inv_eq_two`) and degree `0`. Hence `D = α₁ - α₂`
 for distinct linear characters `α₁, α₂`
@@ -30,8 +29,6 @@ at `g` and `g⁻¹` gives `α₁ α₂ = ξ` off `H`, and at a generator `a` eit
 
 ## Main results
 
-* `TauCeti.inv_natCard_mul_sum_one_sub_mul_one_sub_inv_eq_two`: the virtual character `1 - ξ` of a
-  nontrivial linear character `ξ` has norm `2`.
 * `TauCeti.exists_sign_mul_monoidHom_of_forall_notMem`: a virtual character of a cyclic group that
   is a sign off a subgroup `H`, with `φ(g⁻¹) = φ(g)`, is `ε θ` off `H` for a sign `ε` and a linear
   character `θ` with `θ² = 1`.
@@ -47,26 +44,6 @@ public section
 namespace TauCeti
 
 variable {k G : Type*} [Field k] [Group G]
-
-/-- **The norm of `1 - ξ`.** For a nontrivial linear character `ξ` of a finite group,
-`|G|⁻¹ ∑_g (1 - ξ(g)) (1 - ξ(g⁻¹)) = 2`: the two terms `ξ` and `ξ⁻¹` sum to zero over `G`. -/
-theorem inv_natCard_mul_sum_one_sub_mul_one_sub_inv_eq_two [Fintype G] [CharZero k] {ξ : G →* kˣ}
-    (hξ : ξ ≠ 1) :
-    (Nat.card G : k)⁻¹ * ∑ g, (1 - (ξ g : k)) * (1 - (ξ g⁻¹ : k)) = 2 := by
-  have hne : (Units.coeHom k).comp ξ ≠ 1 := fun h => hξ <| MonoidHom.ext fun g => Units.ext <| by
-    simpa using DFunLike.congr_fun h g
-  have hsum : ∑ g, (ξ g : k) = 0 := sum_hom_units_eq_zero _ hne
-  have hsum' : ∑ g, (ξ g⁻¹ : k) = 0 := by
-    rw [← hsum]
-    exact Fintype.sum_equiv (Equiv.inv G) _ _ fun g => rfl
-  have hprod (g : G) : (ξ g : k) * (ξ g⁻¹ : k) = 1 := by
-    rw [← Units.val_mul, ← map_mul, mul_inv_cancel, map_one, Units.val_one]
-  have hG : (Nat.card G : k) ≠ 0 := Nat.cast_ne_zero.2 Nat.card_pos.ne'
-  have hexp (g : G) : (1 - (ξ g : k)) * (1 - (ξ g⁻¹ : k)) = 2 - ξ g - ξ g⁻¹ := by
-    linear_combination hprod g
-  simp_rw [hexp, Finset.sum_sub_distrib, hsum, hsum', Finset.sum_const, Finset.card_univ,
-    ← Nat.card_eq_fintype_card, nsmul_eq_mul, sub_zero]
-  field_simp
 
 /-- At a point where `ε = ±1`, `x ≠ 1` and the linear-character values `u, v` satisfy
 `ε (1 - x) = u - v` and `ε (1 - x⁻¹) = u⁻¹ - v⁻¹`, we have `u v = x`. -/
@@ -87,8 +64,27 @@ private theorem sq_eq_one_of_apply_mul_self {θ : G →* kˣ} {a : G}
   have hθ' : θ a ^ 2 = 1 := Units.ext (by simpa [sq] using hθ)
   refine MonoidHom.ext fun g => ?_
   obtain ⟨n, rfl⟩ := Subgroup.mem_zpowers_iff.1 (ha g)
-  rw [MonoidHom.pow_apply, map_zpow, MonoidHom.one_apply, ← zpow_natCast, ← zpow_mul, mul_comm,
-    zpow_mul, zpow_natCast, hθ', one_zpow]
+  rw [MonoidHom.pow_apply, map_zpow, MonoidHom.one_apply]
+  simpa only [← zpow_natCast, zpow_comm (θ a) n, one_zpow] using
+    congrArg (fun u => u ^ n) hθ'
+
+/-- Propagate a signed character value at a generator using the difference and product
+relations of the two linear characters. -/
+private theorem sign_mul_eq_of_generator {H : Subgroup G} {φ : G → k}
+    {ξ θ η : G →* kˣ} {a : G} (ha : ∀ g, g ∈ Subgroup.zpowers a) (ε : ℤˣ)
+    (hε : (((ε : ℤ) : k) * ((ε : ℤ) : k)) = 1)
+    (hsq : φ a * φ a = 1) (haθ : (θ a : k) = ((ε : ℤ) : k) * φ a)
+    (hx : ∀ g ∉ H, (1 : k) - ξ g ≠ 0)
+    (hdiff : ∀ g, φ g * (1 - ξ g) = ((ε : ℤ) : k) * (θ g - η g))
+    (hprod : ∀ g ∉ H, (θ g : k) * η g = ξ g) :
+    θ ^ 2 = 1 ∧ ∀ g ∉ H, φ g = ((ε : ℤ) : k) * θ g := by
+  have hθ := sq_eq_one_of_apply_mul_self ha (by
+    rw [haθ, mul_mul_mul_comm, hε, hsq, one_mul])
+  refine ⟨hθ, fun g hg => mul_right_cancel₀ (hx g hg) ?_⟩
+  have hθg : (θ g : k) * θ g = 1 := by
+    simpa [sq] using congrArg (fun θ => (θ g : k)) hθ
+  linear_combination hdiff g - ((ε : ℤ) : k) * (θ g : k) * hprod g hg +
+    ((ε : ℤ) : k) * (η g : k) * hθg
 
 variable [IsAlgClosed k] [CharZero k]
 
@@ -139,9 +135,7 @@ theorem exists_sign_mul_monoidHom_of_forall_notMem [Finite G] [IsCyclic G] (H : 
     rcases hsign g hg with h | h <;> simp [h]
   -- A character `ξ` with kernel `H`.
   have : NeZero (H.index : k) := ⟨Nat.cast_ne_zero.2 Subgroup.index_ne_zero_of_finite⟩
-  obtain ⟨ξ, hξ⟩ := IsCyclic.exists_monoidHom_ker_eq (M := k) H
-  have hξ1 (g : G) : (ξ g : k) = 1 ↔ g ∈ H := by
-    rw [← hξ, MonoidHom.mem_ker, Units.val_eq_one]
+  obtain ⟨ξ, hξ1⟩ := IsCyclic.exists_monoidHom_eq_one_iff (M := k) H
   have hξne : ξ ≠ 1 := fun h => hH <| eq_top_iff.2 fun g _ => (hξ1 g).1 (by simp [h])
   obtain ⟨α, β, hval⟩ := exists_monoidHom_sub_eq_mul_one_sub hφ hinv hξ1 hξne hsq
   -- Off `H`, comparing `g` and `g⁻¹` gives `α(g) β(g) = ξ(g)`.
@@ -157,23 +151,18 @@ theorem exists_sign_mul_monoidHom_of_forall_notMem [Finite G] [IsCyclic G] (H : 
   have hx (g) (hg : g ∉ H) : (1 : k) - ξ g ≠ 0 := sub_ne_zero.2 (Ne.symm fun h => hg ((hξ1 g).1 h))
   rcases mul_eq_zero.1 hfac with h | h
   · -- `θ = α`, `ε = 1`.
-    have hθ := sq_eq_one_of_apply_mul_self ha (by rw [sub_eq_zero.1 h, hsq a haH])
-    refine ⟨1, α, hθ, fun g hg => ?_⟩
-    have hαg : (α g : k) * α g = 1 := by simpa [sq] using congrArg (fun θ => (θ g : k)) hθ
-    rw [Units.val_one, Int.cast_one, one_mul]
-    refine mul_right_cancel₀ (hx g hg) ?_
-    linear_combination hval g - (α g : k) * hαβ g hg + (β g : k) * hαg
+    exact ⟨1, α, sign_mul_eq_of_generator ha 1 (by simp) (hsq a haH)
+      (by simpa using sub_eq_zero.1 h) hx (by simpa using hval) hαβ⟩
   · -- `θ = β`, `ε = -1`.
     have h₁ : (ξ a : k) * (1 + φ a * β a) = 0 := by
       linear_combination -hαβ a haH + (β a : k) * h
     have h₂ : (β a : k) = -φ a := by
       linear_combination φ a * (mul_eq_zero.1 h₁).resolve_left (Units.ne_zero _) -
         (β a : k) * hsq a haH
-    have hθ := sq_eq_one_of_apply_mul_self ha (by rw [h₂, neg_mul_neg, hsq a haH])
-    refine ⟨-1, β, hθ, fun g hg => ?_⟩
-    have hβg : (β g : k) * β g = 1 := by simpa [sq] using congrArg (fun θ => (θ g : k)) hθ
-    rw [Units.val_neg, Units.val_one, Int.cast_neg, Int.cast_one, neg_one_mul]
-    refine mul_right_cancel₀ (hx g hg) ?_
-    linear_combination hval g - (α g : k) * hβg + (β g : k) * hαβ g hg
+    refine ⟨-1, β, sign_mul_eq_of_generator (η := α) ha (-1) (by simp) (hsq a haH)
+      (by simpa using h₂) hx (fun g => ?_) (fun g hg => ?_)⟩
+    · simpa only [Units.val_neg, Units.val_one, Int.cast_neg, Int.cast_one, neg_one_mul,
+        neg_sub] using hval g
+    · simpa only [mul_comm] using hαβ g hg
 
 end TauCeti

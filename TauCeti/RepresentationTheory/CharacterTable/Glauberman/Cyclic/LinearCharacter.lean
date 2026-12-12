@@ -190,9 +190,7 @@ theorem IsCanonicalExtension.exists_sign_mul_cyclicCorrespondent_of_notMem [IsCy
     invertibleOfNonzero (Nat.cast_ne_zero.2 Nat.card_pos.ne')
   -- A character `ξ` of `S` with kernel `B`.
   have : NeZero (B.index : k) := ⟨Nat.cast_ne_zero.2 Subgroup.index_ne_zero_of_finite⟩
-  obtain ⟨ξ, hξ⟩ := IsCyclic.exists_monoidHom_ker_eq (M := k) B
-  have hξ1 (s : S) : (ξ s : k) = 1 ↔ s ∈ B := by
-    rw [← hξ, MonoidHom.mem_ker, Units.val_eq_one]
+  obtain ⟨ξ, hξ1⟩ := IsCyclic.exists_monoidHom_eq_one_iff (M := k) B
   have hξne : ξ ≠ 1 := fun h => ha ((hξ1 a).1 (by simp [h]))
   -- The virtual characters `φ_β (1 - ξ)`, indexed by the irreducible characters `β` of `C`.
   have hvirt (i : Fin (Nat.card (ConjClasses (FixedPoints.subgroup S Γ)))) :=
