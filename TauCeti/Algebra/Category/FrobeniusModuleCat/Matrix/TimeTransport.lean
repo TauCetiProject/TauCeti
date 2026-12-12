@@ -224,9 +224,7 @@ theorem existsUnique_zpowTimeTransport_iff {ι τ : Type*} [Finite ι] [Decidabl
 /-- Word independence: under `q`-zero curvature, words with the same abelianized displacement in
 `ι →₀ ℤ` yield equal time transport. -/
 theorem freeWordTransport_eq_of_timeSquare {ι τ : Type*} [MulAction (Multiplicative (ι →₀ ℤ)) τ]
-    {n : ℕ} (σ : R →+* R) (A : τ → GL (Fin n) R) (B : ι → τ → GL (Fin n) R)
-    (hhor : ∀ i t, (B i t).val.map σ * (A t).val =
-      (A (Multiplicative.ofAdd (Finsupp.single i (1 : ℤ)) • t)).val * (B i t).val)
+    {n : ℕ} (B : ι → τ → GL (Fin n) R)
     (hsq : ∀ i j t, TimeSquare (B i t) (B j t)
       (B j (Multiplicative.ofAdd (Finsupp.single i (1 : ℤ)) • t))
       (B i (Multiplicative.ofAdd (Finsupp.single j (1 : ℤ)) • t)))
@@ -235,9 +233,9 @@ theorem freeWordTransport_eq_of_timeSquare {ι τ : Type*} [MulAction (Multiplic
         B w₁ t =
       freeWordTransport (fun i ↦ MulAction.toPerm (Multiplicative.ofAdd (Finsupp.single i (1 : ℤ))))
         B w₂ t := by
-  obtain ⟨C, ⟨hC, hgen⟩, _⟩ := (existsUnique_commTimeTransport_iff σ A B).mpr ⟨hhor, hsq⟩
+  obtain ⟨C, ⟨hC, hgen⟩, _⟩ := (existsUnique_isActionCocycle_finsupp_iff B).mpr hsq
   simpa only [wordDisp_of] using freeWordTransport_eq_of_eq_on_quotient (wordDisp (ι := ι))
-    hC.cocycle (fun i x ↦ by simpa only [wordDisp_of] using hgen i x) hw t
+    hC (fun i x ↦ by simpa only [wordDisp_of] using hgen i x) hw t
 
 /-- Transport along any partial-homeomorphism path preserves the `q`-Lax horizontal equation
 on the path's source, assuming generator horizontality only on each `(T i).source`. -/
@@ -250,11 +248,11 @@ theorem partialWordTransport_horizontal {ι τ : Type*} [TopologicalSpace τ] {n
     (partialWordTransport T B w t).val.map σ * (A t).val =
       (A (pathOpenPartialHomeomorph T w t)).val * (partialWordTransport T B w t).val := by
   induction w with
-  | nil => simp [partialWordTransport, pathOpenPartialHomeomorph, Matrix.map_one]
+  | nil => simp [Matrix.map_one]
   | cons s L ih =>
-    rw [pathOpenPartialHomeomorph, OpenPartialHomeomorph.trans_source] at ht
+    rw [pathOpenPartialHomeomorph_cons, OpenPartialHomeomorph.trans_source] at ht
     rcases s with ⟨i, b⟩
-    dsimp only [pathOpenPartialHomeomorph, partialWordTransport] at ht ⊢
+    simp only [pathOpenPartialHomeomorph_cons, partialWordTransport_cons] at ht ⊢
     have ihL := ih ht.1
     have hstep : (cond b (B i (pathOpenPartialHomeomorph T L t))
         (B i ((T i).symm (pathOpenPartialHomeomorph T L t)))⁻¹).val.map σ *
@@ -315,18 +313,18 @@ theorem exists_commonPathDomain_timeTransport {ι τ : Type*} [TopologicalSpace 
     partialWordTransport_horizontal σ T A B hhor w (mem_commonPathDomain.mp (hUsub ht) w hw),
     hUeq⟩
 
-end TimeTransport
-
-section CommRing
-
-variable {R : Type u} [CommRing R]
-
 section GaugeAndReversal
 
 /-- Time-dependent gauge transformation `σ(γ t) * A t * (γ t)⁻¹` of a system family `A`. -/
-@[expose] def gaugeFamily {τ : Type*} {n : ℕ} (σ : R →+* R) (γ A : τ → GL (Fin n) R)
+def gaugeFamily {τ : Type*} {n : ℕ} (σ : R →+* R) (γ A : τ → GL (Fin n) R)
     (t : τ) : GL (Fin n) R :=
-  GeneralLinearGroup.map σ (γ t) * A t * (γ t)⁻¹
+  Units.map (RingHom.mapMatrix σ).toMonoidHom (γ t) * A t * (γ t)⁻¹
+
+/-- Evaluation formula for a time-dependent gauge transformation of a system family. -/
+theorem gaugeFamily_apply {τ : Type*} {n : ℕ} (σ : R →+* R) (γ A : τ → GL (Fin n) R)
+    (t : τ) :
+    gaugeFamily σ γ A t = Units.map (RingHom.mapMatrix σ).toMonoidHom (γ t) * A t * (γ t)⁻¹ := by
+  rfl
 
 /-- Time-dependent gauge transformations preserve time-transport cocycles. -/
 theorem IsTimeTransport.gauge {G τ : Type*} [Group G] [MulAction G τ] {n : ℕ}
@@ -344,25 +342,11 @@ theorem IsTimeTransport.gauge {G τ : Type*} [Group G] [MulAction G τ] {n : ℕ
     calc ((gaugeCocycle γ B g t).val.map σ) * (gaugeFamily σ γ A t).val
         = (γ (g • t)).val.map σ * ((B g t).val.map σ * (((γ t)⁻¹).val.map σ *
             ((γ t).val.map σ * (A t).val))) * (γ t)⁻¹.val := by
-          simp [gaugeCocycle, gaugeFamily, Matrix.mul_assoc]
+          simp [gaugeCocycle_apply, gaugeFamily_apply, Matrix.mul_assoc]
       _ = ((γ (g • t)).val.map σ * (A (g • t)).val * (B g t).val) * (γ t)⁻¹.val := by rw [h1]
       _ = (gaugeFamily σ γ A (g • t)).val * (gaugeCocycle γ B g t).val := by
-          simp [gaugeCocycle, gaugeFamily, Matrix.mul_assoc]
+          simp [gaugeCocycle_apply, gaugeFamily_apply, Matrix.mul_assoc]
   cocycle := hB.cocycle.gauge γ
-
-/-- Natural isomorphism `hB.toFunctor ≅ (hB.gauge γ).toFunctor` from a time-dependent gauge. -/
-def IsTimeTransport.gaugeNatIso {G τ : Type*} [Group G] [MulAction G τ] {n : ℕ}
-    {σ : R →+* R} {A : τ → GL (Fin n) R} {B : G → τ → GL (Fin n) R}
-    (hB : IsTimeTransport σ A B) (γ : τ → GL (Fin n) R) :
-    hB.toFunctor ≅ (hB.gauge γ).toFunctor :=
-  NatIso.ofComponents
-    (fun a ↦ by exact (⟨n, A a.back⟩ : MatrixDifferenceSystem σ).gaugeIso (γ a.back))
-    fun {a b} f ↦ hom_ext <| by
-      have hf : f.hom • a.back = b.back := f.map_val
-      dsimp only [IsTimeTransport.toFunctor, MatrixDifferenceSystem.gauge]
-      simp only [comp_val, homMk_val, gaugeIso_hom_val]
-      rw [← Units.val_mul, ← Units.val_mul, gaugeCocycle, hf, mul_assoc, mul_assoc, inv_mul_cancel,
-        mul_one]
 
 /-- Time-dependent gauges preserve the `TimeSquare` zero-curvature condition for commuting steps. -/
 theorem timeSquare_gauge_iff {τ : Type*} {n : ℕ} (γ : τ → GL (Fin n) R)
@@ -376,9 +360,14 @@ theorem timeSquare_gauge_iff {τ : Type*} {n : ℕ} (γ : τ → GL (Fin n) R)
     fun h ↦ by rw [← mul_assoc _ _ (γ t)⁻¹, h, mul_assoc]⟩
 
 /-- Spatial reversal of a system family: `A(t) ↦ σ⁻¹(A t)⁻¹`. -/
-@[expose] def reverseFamily {τ : Type*} {n : ℕ} (σ : R ≃+* R) (A : τ → GL (Fin n) R)
+def reverseFamily {τ : Type*} {n : ℕ} (σ : R ≃+* R) (A : τ → GL (Fin n) R)
     (t : τ) : GL (Fin n) R :=
-  (GeneralLinearGroup.map (σ.symm : R →+* R) (A t))⁻¹
+  reverseMatrix σ (A t)
+
+/-- Evaluation formula for spatial reversal of a system family. -/
+theorem reverseFamily_apply {τ : Type*} {n : ℕ} (σ : R ≃+* R) (A : τ → GL (Fin n) R)
+    (t : τ) : reverseFamily σ A t = reverseMatrix σ (A t) := by
+  rfl
 
 /-- Reversal preserves time-transport cocycles with the exact same transport matrices `B`. -/
 theorem isTimeTransport_reverse_iff {G τ : Type*} [Group G] [MulAction G τ] {n : ℕ}
@@ -386,9 +375,11 @@ theorem isTimeTransport_reverse_iff {G τ : Type*} [Group G] [MulAction G τ] {n
     IsTimeTransport (σ.symm : R →+* R) (reverseFamily σ A) B ↔
       IsTimeTransport (σ : R →+* R) A B :=
   ⟨fun h ↦ ⟨fun g t ↦ (isHorizontal_reverse_iff σ (A t) (A (g • t)) (B g t).val).mp
-      (h.horizontal g t), h.cocycle⟩,
-   fun h ↦ ⟨fun g t ↦ (isHorizontal_reverse_iff σ (A t) (A (g • t)) (B g t).val).mpr
-      (h.horizontal g t), h.cocycle⟩⟩
+      (by simpa [reverseFamily_apply] using h.horizontal g t), h.cocycle⟩,
+   fun h ↦ ⟨fun g t ↦ by
+      simpa [reverseFamily_apply] using
+        (isHorizontal_reverse_iff σ (A t) (A (g • t)) (B g t).val).mpr (h.horizontal g t),
+      h.cocycle⟩⟩
 
 /-- Post-composing the functor of a time-transport cocycle with spatial reversal recovers the
 functor of the reversed family. -/
@@ -396,27 +387,39 @@ theorem IsTimeTransport.toFunctor_reverse {G τ : Type*} [Group G] [MulAction G 
     (σ : R ≃+* R) {A : τ → GL (Fin n) R} {B : G → τ → GL (Fin n) R}
     (hB : IsTimeTransport (σ : R →+* R) A B) :
     hB.toFunctor ⋙ reverse σ = ((isTimeTransport_reverse_iff σ A B).mpr hB).toFunctor :=
-  CategoryTheory.Functor.ext (fun _ ↦ rfl) fun {a _} f ↦ hom_ext <| by
-    simp only [comp_val, eqToHom_val, Functor.comp_map, IsTimeTransport.toFunctor_map_val,
-      reverse_map_val]
-    change (B f.hom a.back).val = (1 : Matrix (Fin n) (Fin n) R).submatrix (Fin.cast rfl) id *
-      (B f.hom a.back).val * (1 : Matrix (Fin n) (Fin n) R).submatrix (Fin.cast rfl) id
-    simp
+  CategoryTheory.Functor.hext (fun _ ↦ rfl) fun {a _} f ↦ heq_of_eq <| hom_ext <| by
+    simp only [Functor.comp_map, IsTimeTransport.toFunctor_map_val, reverse_map_val]; rfl
 
 /-- Spatial reversal commutes with time-dependent gauges. -/
 theorem reverseFamily_gaugeFamily {τ : Type*} {n : ℕ} (σ : R ≃+* R)
     (γ A : τ → GL (Fin n) R) :
     reverseFamily σ (gaugeFamily (σ : R →+* R) γ A) =
       gaugeFamily (σ.symm : R →+* R) γ (reverseFamily σ A) := by
-  ext t i j
-  have hG : GeneralLinearGroup.map (σ.symm : R →+* R)
-      (GeneralLinearGroup.map (σ : R →+* R) (γ t)) = γ t := by ext r c; simp
-  have h : (GeneralLinearGroup.map (σ.symm : R →+* R)
-        (GeneralLinearGroup.map (σ : R →+* R) (γ t) * A t * (γ t)⁻¹))⁻¹ =
-      GeneralLinearGroup.map (σ.symm : R →+* R) (γ t) *
-        (GeneralLinearGroup.map (σ.symm : R →+* R) (A t))⁻¹ * (γ t)⁻¹ := by
-    simp [map_mul, map_inv, _root_.mul_inv_rev, hG, mul_assoc]
-  exact congrArg (fun M : GL (Fin n) R ↦ M.val i j) h
+  funext t
+  rw [reverseFamily_apply, gaugeFamily_apply, gaugeFamily_apply, reverseFamily_apply]
+  exact reverse_gauge_matrix σ (γ t) (A t)
+
+end GaugeAndReversal
+
+end TimeTransport
+
+section CommRing
+
+variable {R : Type u} [CommRing R]
+
+/-- Natural isomorphism `hB.toFunctor ≅ (hB.gauge γ).toFunctor` from a time-dependent gauge. -/
+def IsTimeTransport.gaugeNatIso {G τ : Type*} [Group G] [MulAction G τ] {n : ℕ}
+    {σ : R →+* R} {A : τ → GL (Fin n) R} {B : G → τ → GL (Fin n) R}
+    (hB : IsTimeTransport σ A B) (γ : τ → GL (Fin n) R) :
+    hB.toFunctor ≅ (hB.gauge γ).toFunctor :=
+  NatIso.ofComponents
+    (fun a ↦ by exact (⟨n, A a.back⟩ : MatrixDifferenceSystem σ).gaugeIso (γ a.back))
+    fun {a b} f ↦ hom_ext <| by
+      have hf : f.hom • a.back = b.back := f.map_val
+      dsimp only [IsTimeTransport.toFunctor, MatrixDifferenceSystem.gauge]
+      simp only [comp_val, homMk_val, gaugeIso_hom_val]
+      rw [← Units.val_mul, ← Units.val_mul, gaugeCocycle_apply, hf, mul_assoc, mul_assoc,
+        inv_mul_cancel, mul_one]
 
 /-- Over `RatFunc K` with `q`-rescaling, `reverseFamily` sends `A(t)` to `A(q⁻¹ z, t)⁻¹`. -/
 theorem reverseFamily_rescale {K : Type u} [Field K] (q : Kˣ) {τ : Type*} {n : ℕ}
@@ -424,13 +427,10 @@ theorem reverseFamily_rescale {K : Type u} [Field K] (q : Kˣ) {τ : Type*} {n :
     reverseFamily (TauCeti.RatFunc.rescale q).toRingEquiv A t =
       (GeneralLinearGroup.map
         ((TauCeti.RatFunc.rescale q⁻¹).toRingEquiv : RatFunc K →+* RatFunc K) (A t))⁻¹ := by
-  have hinv : (TauCeti.RatFunc.rescale q).symm = TauCeti.RatFunc.rescale q⁻¹ := by
-    rw [← AlgEquiv.aut_inv, ← map_inv]
-  have hsymm : (TauCeti.RatFunc.rescale q).toRingEquiv.symm =
-      (TauCeti.RatFunc.rescale q⁻¹).toRingEquiv := by ext x; exact congrArg (· x) hinv
-  rw [reverseFamily, hsymm]
-
-end GaugeAndReversal
+  have h := reverse_obj_rescale q (⟨n, A t⟩ : MatrixDifferenceSystem _)
+  rw [reverse_obj_eq] at h
+  rw [reverseFamily_apply]
+  exact eq_of_heq (MatrixDifferenceSystem.ext_iff.mp h).2
 
 end CommRing
 

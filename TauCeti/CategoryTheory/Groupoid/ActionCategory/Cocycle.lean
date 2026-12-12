@@ -5,12 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.FreeAbelianGroup.Finsupp
 public import Mathlib.GroupTheory.PresentedGroup
-public import Mathlib.Topology.Irreducible
-public import Mathlib.Topology.OpenPartialHomeomorph.Composition
 public import TauCeti.Algebra.Group.Action.End
 public import TauCeti.CategoryTheory.Groupoid.ActionCategory.Basic
+public import TauCeti.GroupTheory.FreeGroup.Abelianization.Finsupp
+public import TauCeti.Topology.OpenPartialHomeomorph.Path
 
 /-!
 # Non-abelian 1-cocycles on action groupoids and word transport
@@ -19,8 +18,10 @@ A *1-cocycle* for `G` acting on `X` with values in a group `H` is `B : G → X �
 `B (g₁ * g₂) x = B g₁ (g₂ • x) * B g₂ x`, giving `ActionCategory G X ⥤ SingleObj H`
 (`IsActionCocycle.toFunctor`). Word transport along `(T, B)` factors through
 `(X → H) ⋊[mulAutArrow] Equiv.Perm X` and descends to quotients `FreeGroup ι →* G` (`PresentedGroup`
-and `Multiplicative (ι →₀ ℤ)`), and admits an intrinsic partial-homeomorphism path API with
-composition, inversion, and common-domain word independence on irreducible spaces.
+and `Multiplicative (ι →₀ ℤ)` via `TauCeti.GroupTheory.FreeGroup.Abelianization.Finsupp`), and
+admits an intrinsic partial-homeomorphism transport API over
+`TauCeti.Topology.OpenPartialHomeomorph.Path` with composition, inversion, and common-domain word
+independence on irreducible spaces.
 -/
 
 public section
@@ -83,22 +84,26 @@ end Group
 end IsActionCocycle
 
 /-- Act on a cocycle `B` by a gauge `γ : X → H`: `γ (g • x) * B g x * (γ x)⁻¹`. -/
-@[expose] def gaugeCocycle [SMul G X] [Group H] (γ : X → H) (B : G → X → H) (g : G) (x : X) : H :=
+def gaugeCocycle [SMul G X] [Group H] (γ : X → H) (B : G → X → H) (g : G) (x : X) : H :=
   γ (g • x) * B g x * (γ x)⁻¹
 
-@[simp] theorem gaugeCocycle_one [SMul G X] [Group H] (B : G → X → H) :
-    gaugeCocycle (1 : X → H) B = B := by ext g x; simp [gaugeCocycle]
+/-- Evaluation formula for a gauged cocycle. -/
+theorem gaugeCocycle_apply [SMul G X] [Group H] (γ : X → H) (B : G → X → H) (g : G) (x : X) :
+    gaugeCocycle γ B g x = γ (g • x) * B g x * (γ x)⁻¹ := by rfl
 
-@[simp] theorem gaugeCocycle_mul [Group G] [MulAction G X] [Group H] (γ₂ γ₁ : X → H)
+@[simp] theorem gaugeCocycle_one [SMul G X] [Group H] (B : G → X → H) :
+    gaugeCocycle (1 : X → H) B = B := by ext g x; simp [gaugeCocycle_apply]
+
+@[simp] theorem gaugeCocycle_mul [SMul G X] [Group H] (γ₂ γ₁ : X → H)
     (B : G → X → H) :
     gaugeCocycle γ₂ (gaugeCocycle γ₁ B) = gaugeCocycle (fun x ↦ γ₂ x * γ₁ x) B := by
-  ext g x; simp [gaugeCocycle, mul_assoc]
+  ext g x; simp [gaugeCocycle_apply, mul_assoc]
 
 /-- Gauging preserves the action 1-cocycle condition. -/
-theorem IsActionCocycle.gauge [Group G] [MulAction G X] [Group H]
+theorem IsActionCocycle.gauge [Monoid G] [MulAction G X] [Group H]
     {B : G → X → H} (hB : IsActionCocycle B) (γ : X → H) :
     IsActionCocycle (gaugeCocycle γ B) := fun g₁ g₂ x ↦ by
-  simp only [gaugeCocycle, hB g₁ g₂ x, mul_smul, mul_assoc, inv_mul_cancel_left]
+  simp only [gaugeCocycle_apply, hB g₁ g₂ x, mul_smul, mul_assoc, inv_mul_cancel_left]
 
 end Cocycle
 
@@ -224,8 +229,8 @@ theorem existsUnique_isActionCocycle_of_surjective (q : FreeGroup ι →* G)
     · simpa only [freeWordTransport, hact, MonoidHom.comp_apply, MulAction.toPermHom_apply,
         MulAction.toPerm_apply, hψ] using freeWordTransport_of T B i x
     · ext g x; rcases hq g with ⟨w, rfl⟩
-      have h1 := isActionCocycle_comp_eq_freeWordTransport q hC' hgen' w x
-      rw [show (fun i ↦ MulAction.toPerm (q (FreeGroup.of i))) = T from rfl] at h1
+      have h1 : C' (q w) x = freeWordTransport T B w x :=
+        isActionCocycle_comp_eq_freeWordTransport q hC' hgen' w x
       simpa only [freeWordTransport, hact, MonoidHom.comp_apply, MulAction.toPermHom_apply,
         MulAction.toPerm_apply, hψ] using h1
 
@@ -252,52 +257,6 @@ theorem existsUnique_isActionCocycle_presentedGroup_iff {rels : Set (FreeGroup �
       fun r hr ↦ (mem_ker_generatorSemidirectHom_iff T B r).mpr ⟨?_, h r hr⟩⟩
   rw [hact, MonoidHom.comp_apply, PresentedGroup.mk_eq_one_iff.mpr
     (Subgroup.subset_normalClosure hr), map_one]
-
-/-- Equivalence between `FreeCommGroup ι` and `Multiplicative (ι →₀ ℤ)`. -/
-noncomputable def freeCommEquivFinsupp (ι : Type*) : FreeCommGroup ι ≃* Multiplicative (ι →₀ ℤ) :=
-  FreeCommGroup.freeCommGroupEquivMultiplicative.trans
-    (AddEquiv.toMultiplicative (FreeAddCommGroup.equivFinsupp ι))
-
-@[simp]
-theorem freeCommEquivFinsupp_of (i : ι) :
-    freeCommEquivFinsupp ι (FreeCommGroup.of i) = Multiplicative.ofAdd (Finsupp.single i 1) := by
-  simp [freeCommEquivFinsupp]
-
-/-- The displacement vector in `Multiplicative (ι →₀ ℤ)` of a word in `FreeGroup ι`. -/
-noncomputable def wordDisp {ι : Type*} : FreeGroup ι →* Multiplicative (ι →₀ ℤ) :=
-  (freeCommEquivFinsupp ι).toMonoidHom.comp Group.Abelianization.of
-
-@[simp]
-theorem wordDisp_of (i : ι) :
-    wordDisp (FreeGroup.of i) = Multiplicative.ofAdd (Finsupp.single i 1) :=
-  freeCommEquivFinsupp_of i
-
-theorem wordDisp_surjective {ι : Type*} : Function.Surjective (wordDisp (ι := ι)) :=
-  (freeCommEquivFinsupp ι).surjective.comp (QuotientGroup.mk'_surjective (commutator (FreeGroup ι)))
-
-private theorem commutator_le_ker_of_commute {K : Type*} [Group K] (φ : FreeGroup ι →* K)
-    (hφ : ∀ i j, Commute (φ (FreeGroup.of i)) (φ (FreeGroup.of j))) :
-    commutator (FreeGroup ι) ≤ φ.ker := by
-  have hgen (j : ι) (x : FreeGroup ι) : Commute (φ x) (φ (FreeGroup.of j)) := by
-    induction x using FreeGroup.induction_on with
-    | one => simp | of i => exact hφ i j | inv_of i => simpa using (hφ i j).inv_left
-    | mul _ _ ih₁ ih₂ => simpa only [map_mul] using ih₁.mul_left ih₂
-  have hcomm (x y : FreeGroup ι) : Commute (φ x) (φ y) := by
-    induction y using FreeGroup.induction_on with
-    | one => simp | of j => exact hgen j x | inv_of j => simpa using (hgen j x).inv_right
-    | mul _ _ ih₁ ih₂ => simpa only [map_mul] using ih₁.mul_right ih₂
-  rw [commutator_eq_closure, Subgroup.closure_le]
-  rintro _ ⟨p, q, rfl⟩; simp [MonoidHom.mem_ker, commutatorElement_def, (hcomm p q).eq]
-
-private theorem wordDisp_ker {ι : Type*} : (wordDisp (ι := ι)).ker = commutator (FreeGroup ι) := by
-  ext w
-  rw [MonoidHom.mem_ker, ← Group.Abelianization.ker_of (G := FreeGroup ι), MonoidHom.mem_ker]
-  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-  · have h1 : (freeCommEquivFinsupp ι).symm (wordDisp w) = 1 := by rw [h, map_one]
-    exact (@MulEquiv.symm_apply_apply (FreeCommGroup ι) _ _ _
-      (freeCommEquivFinsupp ι) (Group.Abelianization.of w)).symm.trans h1
-  · exact (congrArg (freeCommEquivFinsupp ι)
-      (h : (Group.Abelianization.of w : FreeCommGroup ι) = 1)).trans (map_one _)
 
 private theorem commutator_le_ker_generatorSemidirectHom_iff
     {ι X H : Type*} [Group H] (T : ι → Equiv.Perm X) (hT : ∀ i j, T i * T j = T j * T i)
@@ -348,8 +307,7 @@ theorem existsUnique_isActionCocycle_finsupp_iff [MulAction (Multiplicative (ι 
         ∀ i x, C (wordDisp (FreeGroup.of i)) x = B i x := by simp_rw [wordDisp_of]
   simp_rw [hgen_iff]
   rw [existsUnique_isActionCocycle_of_surjective wordDisp wordDisp_surjective B, wordDisp_ker]
-  rw [show (fun i ↦ MulAction.toPerm (wordDisp (FreeGroup.of i))) = T by
-    funext i; simp [T]]
+  simp_rw [wordDisp_of]
   exact commutator_le_ker_generatorSemidirectHom_iff T hT B
 
 end QuotientDescent
@@ -358,14 +316,8 @@ section PartialPath
 
 variable {ι X H : Type*} [Group H] [TopologicalSpace X]
 
-/-- Composite open partial homeomorphism along a list of signed generators (right-to-left). -/
-@[expose] def pathOpenPartialHomeomorph (T : ι → OpenPartialHomeomorph X X) :
-    List (ι × Bool) → OpenPartialHomeomorph X X
-  | [] => OpenPartialHomeomorph.refl X
-  | s :: L => (pathOpenPartialHomeomorph T L).trans (cond s.2 (T s.1) (T s.1).symm)
-
 /-- Transport along a list of signed generators using open partial homeomorphisms. -/
-@[expose] def partialWordTransport (T : ι → OpenPartialHomeomorph X X) (B : ι → X → H) :
+def partialWordTransport (T : ι → OpenPartialHomeomorph X X) (B : ι → X → H) :
     List (ι × Bool) → X → H
   | [] => fun _ ↦ 1
   | s :: L => fun x ↦
@@ -373,27 +325,19 @@ variable {ι X H : Type*} [Group H] [TopologicalSpace X]
         (B s.1 ((T s.1).symm (pathOpenPartialHomeomorph T L x)))⁻¹ *
         partialWordTransport T B L x
 
-/-- Concatenation rule for composite open partial homeomorphisms along paths. -/
-theorem pathOpenPartialHomeomorph_append_apply (T : ι → OpenPartialHomeomorph X X)
-    (w₁ w₂ : List (ι × Bool)) (x : X) :
-    pathOpenPartialHomeomorph T (w₁ ++ w₂) x =
-      pathOpenPartialHomeomorph T w₁ (pathOpenPartialHomeomorph T w₂ x) := by
-  induction w₁ with
-  | nil => rfl
-  | cons s L ih =>
-    simp only [List.cons_append, pathOpenPartialHomeomorph, OpenPartialHomeomorph.trans_apply, ih]
+/-- Transport along the empty path is trivial. -/
+@[simp]
+theorem partialWordTransport_nil (T : ι → OpenPartialHomeomorph X X) (B : ι → X → H) (x : X) :
+    partialWordTransport T B [] x = 1 := by rfl
 
-/-- Source membership for a concatenated path of open partial homeomorphisms. -/
-theorem mem_pathOpenPartialHomeomorph_append_source (T : ι → OpenPartialHomeomorph X X)
-    (w₁ w₂ : List (ι × Bool)) (x : X) :
-    x ∈ (pathOpenPartialHomeomorph T (w₁ ++ w₂)).source ↔
-      x ∈ (pathOpenPartialHomeomorph T w₂).source ∧
-        pathOpenPartialHomeomorph T w₂ x ∈ (pathOpenPartialHomeomorph T w₁).source := by
-  induction w₁ with
-  | nil => simp [pathOpenPartialHomeomorph]
-  | cons s L ih =>
-    simp only [List.cons_append, pathOpenPartialHomeomorph, OpenPartialHomeomorph.trans_source,
-      Set.mem_inter_iff, Set.mem_preimage, ih, pathOpenPartialHomeomorph_append_apply, and_assoc]
+/-- Transport along a prepended signed generator multiplies on the left by the generator step. -/
+@[simp]
+theorem partialWordTransport_cons (T : ι → OpenPartialHomeomorph X X) (B : ι → X → H)
+    (s : ι × Bool) (L : List (ι × Bool)) (x : X) :
+    partialWordTransport T B (s :: L) x =
+      cond s.2 (B s.1 (pathOpenPartialHomeomorph T L x))
+        (B s.1 ((T s.1).symm (pathOpenPartialHomeomorph T L x)))⁻¹ *
+        partialWordTransport T B L x := by rfl
 
 /-- Concatenation rule for partial-homeomorphism word transport. -/
 theorem partialWordTransport_append (T : ι → OpenPartialHomeomorph X X) (B : ι → X → H)
@@ -402,42 +346,10 @@ theorem partialWordTransport_append (T : ι → OpenPartialHomeomorph X X) (B : 
       partialWordTransport T B w₁ (pathOpenPartialHomeomorph T w₂ x) *
         partialWordTransport T B w₂ x := by
   induction w₁ with
-  | nil => simp [partialWordTransport]
+  | nil => simp
   | cons s L ih =>
-    simp only [List.cons_append, partialWordTransport, pathOpenPartialHomeomorph_append_apply, ih,
-      mul_assoc]
-
-private theorem pathOpenPartialHomeomorph_invRev_singleton
-    (T : ι → OpenPartialHomeomorph X X) (s : ι × Bool) :
-    pathOpenPartialHomeomorph T (FreeGroup.invRev [s]) =
-      (cond s.2 (T s.1) (T s.1).symm).symm := by
-  rcases s with ⟨i, b⟩; cases b <;> simp [FreeGroup.invRev, pathOpenPartialHomeomorph]
-
-/-- The source of the reversed-inverse path equals the target of the original path. -/
-theorem pathOpenPartialHomeomorph_invRev_source (T : ι → OpenPartialHomeomorph X X)
-    (w : List (ι × Bool)) :
-    (pathOpenPartialHomeomorph T (FreeGroup.invRev w)).source =
-      (pathOpenPartialHomeomorph T w).target := by
-  induction w with
-  | nil => simp [pathOpenPartialHomeomorph]
-  | cons s L ih =>
-    ext y
-    rw [FreeGroup.invRev_cons, mem_pathOpenPartialHomeomorph_append_source,
-      pathOpenPartialHomeomorph_invRev_singleton, ih, pathOpenPartialHomeomorph,
-      OpenPartialHomeomorph.trans_target, Set.mem_inter_iff, Set.mem_preimage,
-      OpenPartialHomeomorph.symm_source, and_comm]
-
-/-- Applying the reversed-inverse path coincides with the partial inverse map. -/
-theorem pathOpenPartialHomeomorph_invRev_apply (T : ι → OpenPartialHomeomorph X X)
-    (w : List (ι × Bool)) (y : X) :
-    pathOpenPartialHomeomorph T (FreeGroup.invRev w) y =
-      (pathOpenPartialHomeomorph T w).symm y := by
-  induction w generalizing y with
-  | nil => rfl
-  | cons s L ih =>
-    rw [FreeGroup.invRev_cons, pathOpenPartialHomeomorph_append_apply,
-      pathOpenPartialHomeomorph_invRev_singleton, ih, pathOpenPartialHomeomorph,
-      OpenPartialHomeomorph.coe_trans_symm, Function.comp_apply]
+    simp only [List.cons_append, partialWordTransport_cons, pathOpenPartialHomeomorph_append_apply,
+      ih, mul_assoc]
 
 /-- Transport along `FreeGroup.invRev w` at the image of `x ∈ source` inverts `w`-transport. -/
 theorem partialWordTransport_invRev_comp (T : ι → OpenPartialHomeomorph X X) (B : ι → X → H)
@@ -445,20 +357,20 @@ theorem partialWordTransport_invRev_comp (T : ι → OpenPartialHomeomorph X X) 
     partialWordTransport T B (FreeGroup.invRev w) (pathOpenPartialHomeomorph T w x) =
       (partialWordTransport T B w x)⁻¹ := by
   induction w with
-  | nil => simp [partialWordTransport]
+  | nil => simp
   | cons s L ih =>
-    rw [pathOpenPartialHomeomorph, OpenPartialHomeomorph.trans_source] at hx
+    rw [pathOpenPartialHomeomorph_cons, OpenPartialHomeomorph.trans_source] at hx
     rcases s with ⟨i, b⟩
     dsimp only at hx
     rw [FreeGroup.invRev_cons, partialWordTransport_append,
-      pathOpenPartialHomeomorph_invRev_singleton, pathOpenPartialHomeomorph,
+      pathOpenPartialHomeomorph_invRev_singleton, pathOpenPartialHomeomorph_cons,
       OpenPartialHomeomorph.trans_apply, (cond b (T i) (T i).symm).left_inv hx.2, ih hx.1]
     cases b
-    · simp [FreeGroup.invRev, partialWordTransport, pathOpenPartialHomeomorph, mul_inv_rev]
+    · simp [FreeGroup.invRev, mul_inv_rev]
     · simp only [FreeGroup.invRev, List.map_cons, List.map_nil, Bool.not_true, List.reverse_cons,
-        List.reverse_nil, List.nil_append, partialWordTransport, pathOpenPartialHomeomorph,
-        OpenPartialHomeomorph.refl_apply, Bool.cond_false, mul_one, Bool.cond_true, mul_inv_rev,
-        id_eq]
+        List.reverse_nil, List.nil_append, partialWordTransport_cons, partialWordTransport_nil,
+        pathOpenPartialHomeomorph_nil, OpenPartialHomeomorph.refl_apply, Bool.cond_false, mul_one,
+        Bool.cond_true, mul_inv_rev, id_eq]
       rw [(T i).left_inv hx.2]
 
 /-- Inversion rule for partial-homeomorphism word transport on the path target. -/
@@ -469,50 +381,6 @@ theorem partialWordTransport_invRev_apply (T : ι → OpenPartialHomeomorph X X)
   have hx := (pathOpenPartialHomeomorph T w).map_target hy
   have hcomp := partialWordTransport_invRev_comp T B w hx
   rwa [(pathOpenPartialHomeomorph T w).right_inv hy] at hcomp
-
-/-- Common domain of a finite family of path maps. -/
-@[expose] def commonPathDomain (T : ι → OpenPartialHomeomorph X X)
-    (S : Finset (List (ι × Bool))) : Set X :=
-  ⋂ w ∈ S, (pathOpenPartialHomeomorph T w).source
-
-@[simp] theorem mem_commonPathDomain {T : ι → OpenPartialHomeomorph X X}
-    {S : Finset (List (ι × Bool))} {x : X} :
-    x ∈ commonPathDomain T S ↔ ∀ w ∈ S, x ∈ (pathOpenPartialHomeomorph T w).source :=
-  Set.mem_iInter₂
-
-theorem isOpen_commonPathDomain (T : ι → OpenPartialHomeomorph X X)
-    (S : Finset (List (ι × Bool))) : IsOpen (commonPathDomain T S) :=
-  isOpen_biInter_finset fun w _ ↦ (pathOpenPartialHomeomorph T w).open_source
-
-theorem nonempty_pathOpenPartialHomeomorph_source [IrreducibleSpace X]
-    (T : ι → OpenPartialHomeomorph X X) (hT : ∀ i, (T i).source.Nonempty)
-    (w : List (ι × Bool)) : (pathOpenPartialHomeomorph T w).source.Nonempty := by
-  induction w with
-  | nil => simp [pathOpenPartialHomeomorph]
-  | cons s L ih =>
-    have hs : (cond s.2 (T s.1) (T s.1).symm).source.Nonempty := by
-      cases hs2 : s.2
-      · obtain ⟨x, hx⟩ := hT s.1; exact ⟨T s.1 x, by simpa [hs2] using (T s.1).map_source hx⟩
-      · simpa [hs2] using hT s.1
-    obtain ⟨z, hz⟩ := ih
-    obtain ⟨y, hy⟩ := nonempty_preirreducible_inter (pathOpenPartialHomeomorph T L).open_target
-      (cond s.2 (T s.1) (T s.1).symm).open_source
-      ⟨_, (pathOpenPartialHomeomorph T L).map_source hz⟩ hs
-    rw [pathOpenPartialHomeomorph, OpenPartialHomeomorph.trans_source'']
-    exact ⟨_, ⟨y, hy, rfl⟩⟩
-
-theorem nonempty_commonPathDomain [IrreducibleSpace X]
-    (T : ι → OpenPartialHomeomorph X X) (hT : ∀ i, (T i).source.Nonempty)
-    (S : Finset (List (ι × Bool))) : (commonPathDomain T S).Nonempty := by
-  classical
-  induction S using Finset.induction_on with
-  | empty => simp [commonPathDomain]
-  | insert w S _ ih =>
-    obtain ⟨x, hx⟩ := nonempty_preirreducible_inter (pathOpenPartialHomeomorph T w).open_source
-      (isOpen_commonPathDomain T S) (nonempty_pathOpenPartialHomeomorph_source T hT w) ih
-    exact ⟨x, mem_commonPathDomain.mpr fun v hv ↦ by
-      rcases Finset.mem_insert.mp hv with rfl | hvS <;>
-        [exact hx.1; exact mem_commonPathDomain.mp hx.2 v hvS]⟩
 
 section GermGroup
 
@@ -599,13 +467,12 @@ private theorem partialWordRel_invRev_append (T : ι → OpenPartialHomeomorph X
     (hT : ∀ i, (T i).source.Nonempty) (B : ι → X → H) (w : List (ι × Bool)) :
     PartialWordRel T B (FreeGroup.invRev w ++ w) [] := by
   refine ⟨(pathOpenPartialHomeomorph T w).source, (pathOpenPartialHomeomorph T w).open_source,
-    nonempty_pathOpenPartialHomeomorph_source T hT w, fun x hx ↦ ⟨?_, trivial⟩, fun x hx ↦ ?_⟩
+    nonempty_pathOpenPartialHomeomorph_source T hT w, fun x hx ↦ ⟨?_, by simp⟩, fun x hx ↦ ?_⟩
   · rw [mem_pathOpenPartialHomeomorph_append_source, pathOpenPartialHomeomorph_invRev_source]
     exact ⟨hx, (pathOpenPartialHomeomorph T w).map_source hx⟩
-  · rw [pathOpenPartialHomeomorph_append_apply, pathOpenPartialHomeomorph_invRev_apply,
+  · simp [pathOpenPartialHomeomorph_append_apply, pathOpenPartialHomeomorph_invRev_apply,
       (pathOpenPartialHomeomorph T w).left_inv hx, partialWordTransport_append,
-      partialWordTransport_invRev_comp T B w hx, inv_mul_cancel]
-    exact ⟨rfl, rfl⟩
+      partialWordTransport_invRev_comp T B w hx]
 
 @[instance_reducible]
 private def partialWordGermMonoid (T : ι → OpenPartialHomeomorph X X)
@@ -648,6 +515,16 @@ private def partialWordGermGroup (T : ι → OpenPartialHomeomorph X X)
 
 attribute [local instance] partialWordGermGroup
 
+private theorem partialWordGerm_mk_mul (T : ι → OpenPartialHomeomorph X X)
+    (hT : ∀ i, (T i).source.Nonempty) (B : ι → X → H) (w₁ w₂ : List (ι × Bool)) :
+    Quotient.mk (partialWordSetoid T hT B) w₁ * Quotient.mk (partialWordSetoid T hT B) w₂ =
+      Quotient.mk (partialWordSetoid T hT B) (w₁ ++ w₂) := by rfl
+
+private theorem partialWordGerm_mk_inv (T : ι → OpenPartialHomeomorph X X)
+    (hT : ∀ i, (T i).source.Nonempty) (B : ι → X → H) (w : List (ι × Bool)) :
+    (Quotient.mk (partialWordSetoid T hT B) w)⁻¹ =
+      Quotient.mk (partialWordSetoid T hT B) (FreeGroup.invRev w) := by rfl
+
 private def partialWordGermHom (T : ι → OpenPartialHomeomorph X X)
     (hT : ∀ i, (T i).source.Nonempty) (B : ι → X → H) :
     FreeGroup ι →* PartialWordGerm T hT B :=
@@ -661,14 +538,14 @@ private theorem partialWordGermHom_mk (T : ι → OpenPartialHomeomorph X X)
   | nil => exact map_one _
   | cons s L ih =>
     rcases s with ⟨i, b⟩
-    have hmk : FreeGroup.mk ((i, b) :: L) = FreeGroup.mk [(i, b)] * FreeGroup.mk L := rfl
-    rw [hmk, map_mul, ih]
+    nth_rw 1 [← List.singleton_append]
+    rw [← FreeGroup.mul_mk, map_mul, ih]
     cases b
-    · rw [FreeGroup.mk_eq_inv_of, map_inv, partialWordGermHom, FreeGroup.lift_apply_of]
-      apply Quotient.sound
-      change PartialWordRel T B (FreeGroup.invRev [(i, true)] ++ L) ((i, false) :: L)
-      simpa [FreeGroup.invRev] using partialWordRel_refl T hT B ((i, false) :: L)
-    · rw [FreeGroup.mk_eq_of, partialWordGermHom, FreeGroup.lift_apply_of]
+    · rw [FreeGroup.mk_eq_inv_of, map_inv, partialWordGermHom, FreeGroup.lift_apply_of,
+        partialWordGerm_mk_inv, partialWordGerm_mk_mul]
+      exact Quotient.sound (by simp [FreeGroup.invRev])
+    · rw [FreeGroup.mk_eq_of, partialWordGermHom, FreeGroup.lift_apply_of,
+        partialWordGerm_mk_mul]
       exact Quotient.sound (partialWordRel_refl T hT B ((i, true) :: L))
 
 private theorem exists_commonPathDomain_rel_inter (T : ι → OpenPartialHomeomorph X X)
@@ -738,7 +615,8 @@ theorem exists_partialWordTransport_eq_of_presentedGroup (T : ι → OpenPartial
   · rintro _ ⟨r, hr, hreq⟩; subst hreq
     obtain ⟨U, hUo, hUne, hUsub, hUeq⟩ := hrels r hr
     rw [SetLike.mem_coe, MonoidHom.mem_ker, partialWordGermHom_mk]
-    exact Quotient.sound ⟨U, hUo, hUne, Set.subset_inter hUsub (Set.subset_univ _), hUeq⟩
+    exact Quotient.sound ⟨U, hUo, hUne, Set.subset_inter hUsub (by simp), fun x hx ↦ by
+      simpa using hUeq x hx⟩
   · rw [← PresentedGroup.mk_eq_one_iff, map_mul, map_inv, hw, mul_inv_cancel]
 
 private theorem partialWordGermHom_commute (T : ι → OpenPartialHomeomorph X X)
@@ -749,34 +627,26 @@ private theorem partialWordGermHom_commute (T : ι → OpenPartialHomeomorph X X
       B j (T i x) * B i x = B i (T j x) * B j x) (i j : ι) :
     Commute (partialWordGermHom T hT B (FreeGroup.of i))
       (partialWordGermHom T hT B (FreeGroup.of j)) := by
-  change partialWordGermHom T hT B (FreeGroup.mk [(i, true)]) *
-      partialWordGermHom T hT B (FreeGroup.mk [(j, true)]) =
-    partialWordGermHom T hT B (FreeGroup.mk [(j, true)]) *
-      partialWordGermHom T hT B (FreeGroup.mk [(i, true)])
-  rw [← map_mul, ← map_mul]
-  have hmul1 : FreeGroup.mk [(i, true)] * FreeGroup.mk [(j, true)] =
-      FreeGroup.mk [(i, true), (j, true)] := rfl
-  have hmul2 : FreeGroup.mk [(j, true)] * FreeGroup.mk [(i, true)] =
-      FreeGroup.mk [(j, true), (i, true)] := rfl
-  rw [hmul1, hmul2, partialWordGermHom_mk, partialWordGermHom_mk]
+  rw [Commute, SemiconjBy, ← FreeGroup.mk_eq_of, ← FreeGroup.mk_eq_of,
+    partialWordGermHom_mk, partialWordGermHom_mk, partialWordGerm_mk_mul, partialWordGerm_mk_mul]
   apply Quotient.sound
   let U := ((T i).trans (T j)).source ∩ ((T j).trans (T i)).source
   have hUo1 : IsOpen ((T i).trans (T j)).source := ((T i).trans (T j)).open_source
   have hUo2 : IsOpen ((T j).trans (T i)).source := ((T j).trans (T i)).open_source
   have hUne1 : ((T i).trans (T j)).source.Nonempty := by
-    simpa [pathOpenPartialHomeomorph] using
-      nonempty_pathOpenPartialHomeomorph_source T hT [(j, true), (i, true)]
+    simpa using nonempty_pathOpenPartialHomeomorph_source T hT [(j, true), (i, true)]
   have hUne2 : ((T j).trans (T i)).source.Nonempty := by
-    simpa [pathOpenPartialHomeomorph] using
-      nonempty_pathOpenPartialHomeomorph_source T hT [(i, true), (j, true)]
+    simpa using nonempty_pathOpenPartialHomeomorph_source T hT [(i, true), (j, true)]
   refine ⟨U, hUo1.inter hUo2, nonempty_preirreducible_inter hUo1 hUo2 hUne1 hUne2, fun x hx ↦ ?_,
     fun x hx ↦ ?_⟩
-  · simp only [pathOpenPartialHomeomorph, OpenPartialHomeomorph.refl_trans, Bool.cond_true,
+  · simp only [List.cons_append, List.nil_append, pathOpenPartialHomeomorph_cons,
+      pathOpenPartialHomeomorph_nil, OpenPartialHomeomorph.refl_trans, Bool.cond_true,
       Set.mem_inter_iff, U] at hx ⊢
     exact ⟨hx.2, hx.1⟩
-  · simp only [pathOpenPartialHomeomorph, OpenPartialHomeomorph.refl_trans,
-      OpenPartialHomeomorph.trans_apply, Bool.cond_true, partialWordTransport,
-      OpenPartialHomeomorph.refl_apply, mul_one]
+  · simp only [List.cons_append, List.nil_append, pathOpenPartialHomeomorph_cons,
+      pathOpenPartialHomeomorph_nil, OpenPartialHomeomorph.refl_trans,
+      OpenPartialHomeomorph.trans_apply, Bool.cond_true, partialWordTransport_cons,
+      partialWordTransport_nil, OpenPartialHomeomorph.refl_apply, mul_one]
     exact ⟨(hcomm i j x hx).symm, (hsq i j x hx).symm⟩
 
 /-- Under local pairwise commutation and the cocycle square on each overlap
