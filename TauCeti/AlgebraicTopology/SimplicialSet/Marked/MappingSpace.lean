@@ -88,6 +88,7 @@ variable {X} {Y Y' : MarkedSSet.{u}}
 namespace mapFlat
 
 /-- The `n`-simplices of `Map♭(X, Y)` are the morphisms `Δ[n]♭ × X ⟶ Y`. -/
+@[expose]
 def objEquiv {n : ℕ} : ((mapFlat X).obj Y) _⦋n⦌ ≃ (flat.obj Δ[n] ⊗ X ⟶ Y) :=
   Equiv.ulift
 
@@ -119,6 +120,7 @@ end mapFlat
 namespace mapSharp
 
 /-- The `n`-simplices of `Map♯(X, Y)` are the morphisms `Δ[n]♯ × X ⟶ Y`. -/
+@[expose]
 def objEquiv {n : ℕ} : ((mapSharp X).obj Y) _⦋n⦌ ≃ (sharp.obj Δ[n] ⊗ X ⟶ Y) :=
   Equiv.ulift
 
