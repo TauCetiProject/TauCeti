@@ -13,7 +13,7 @@ import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Normal.Descent
 import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.Isomorphism
 
 /-!
-# Descent and separable base change of the unipotent radical
+# Descent and base change of the unipotent radical
 
 The conditions defining a unipotent-radical candidate — normality, geometric connectedness, and
 smooth geometric unipotence of the represented closed subgroup — are all reflected by arbitrary
@@ -24,7 +24,7 @@ Together with the isomorphism invariance of the unipotent radical and the inclus
 change in the unipotent radical of the base change, this makes the defining ideals of the unipotent
 radicals a radical family (`TauCeti.FiniteTypeCommHopfAlgCat.IsRadicalFamily`). The descent
 theorems for radical families then give the invariance of the unipotent radical along separable
-algebraic extensions:
+algebraic extensions, and along every extension of a perfect field:
 
 1. Along any field extension `K / k`, the `K`-unipotent radical of `K ⊗[k] H` descends to a Hopf
    ideal over `k` if and only if it equals the base change of the `k`-unipotent radical. Along a
@@ -36,13 +36,18 @@ algebraic extensions:
    `unipotentRadicalDefiningIdeal (E ⊗[k] H)`. Along a Galois extension the unipotent radical is
    therefore Galois stable, so it descends, and step 1 identifies the descended Hopf ideal with
    `unipotentRadicalDefiningIdeal H`.
-3. For an arbitrary separable algebraic extension `K / k`, embedding `K` into `SeparableClosure k`
-   makes both `SeparableClosure k / k` and `SeparableClosure k / K` Galois, and faithful flatness
-   reflects equality of the two defining ideals over `K ⊗[k] H`.
+3. For an arbitrary separable algebraic extension `K / k`, embed `K` into `SeparableClosure k`,
+   which is Galois over `k`. After extension to `SeparableClosure k`, the base change to `K` of
+   the unipotent radical over `k` becomes the unipotent radical over `SeparableClosure k`, so by
+   step 1, applied over `K`, it is the unipotent radical over `K`.
+4. Over a perfect field `k`, the same argument applies to every field extension `K / k`, which
+   may be transcendental (not necessarily algebraic), with an algebraic closure `Ω` of `K` in
+   place of the separable closure: the automorphisms of the algebraically closed field `Ω` over
+   the perfect field `k` fix only `k`, so the unipotent radical over `Ω` descends to `k`.
 
-Over a perfect field `k`, every algebraic extension is separable, so this applies in particular to
-`AlgebraicClosure k / k` and identifies the base change of the `k`-unipotent radical with the
-geometric unipotent radical. Combining this defining-ideal identity with scalar extension of normal
+Over a perfect field `k`, the unipotent radical therefore commutes with every field extension; in
+particular the base change of the `k`-unipotent radical to `AlgebraicClosure k` is the geometric
+unipotent radical. Combining this defining-ideal identity with scalar extension of normal
 coinvariants also identifies `(G ⧸ R_{u,k}(G))_K` with `G_K ⧸ R_{u,K}(G_K)` along every separable
 algebraic extension `K / k`. Along a field extension that is not separable algebraic but for which
 the two defining ideals are known to agree, the comparisons below are the instances of
@@ -72,6 +77,9 @@ the two defining ideals are known to agree, the comparisons below are the instan
   the unipotent radical commutes with surjective field extensions.
 * `TauCeti.FiniteTypeCommHopfAlgCat.baseChangeHopfIdeal_unipotentRadicalDefiningIdeal`: the
   defining ideal of the unipotent radical commutes with separable algebraic field extensions.
+* `TauCeti.FiniteTypeCommHopfAlgCat.
+    baseChangeHopfIdeal_unipotentRadicalDefiningIdeal_of_perfectField`:
+  the defining ideal of the unipotent radical commutes with every extension of a perfect field.
 * `TauCeti.FiniteTypeCommHopfAlgCat.unipotentRadicalBaseChangeIso`: the induced isomorphism
   `K ⊗[k] O(R_{u,k}(G)) ≅ O(R_{u,K}(G_K))` of coordinate Hopf algebras.
 * `TauCeti.FiniteTypeCommHopfAlgCat.unipotentRadicalCoinvariantsBaseChangeIso`: the induced
@@ -310,6 +318,35 @@ theorem mapIso_baseChange_quotientClosedSubgroup_unipotentRadicalDefiningIdeal
     baseChangeHopfIdeal_unipotentRadicalDefiningIdeal]
 
 end Separable
+
+section PerfectField
+
+variable {k K : Type u} [Field k] [PerfectField k] [Field K] [Algebra k K]
+
+/-- **Formation of the unipotent radical commutes with every extension of a perfect field.** The
+extension `K / k` may be transcendental (not necessarily algebraic). Over an imperfect ground
+field this holds along separable algebraic extensions
+(`baseChangeHopfIdeal_unipotentRadicalDefiningIdeal`), and only the inclusion
+`unipotentRadicalDefiningIdeal_baseChange_le` holds in general. -/
+@[simp]
+theorem baseChangeHopfIdeal_unipotentRadicalDefiningIdeal_of_perfectField
+    (H : FiniteTypeCommHopfAlgCat.{u, u} k) :
+    CommHopfAlgCat.baseChangeHopfIdeal (K := K) (unipotentRadicalDefiningIdeal H) =
+      unipotentRadicalDefiningIdeal (baseChange (K := K) H) :=
+  isRadicalFamily_unipotentRadicalDefiningIdeal.baseChangeHopfIdeal_eq_of_perfectField H
+
+/-- Over a perfect field, triviality of the unipotent radical is preserved and reflected by every
+field extension. -/
+@[simp]
+theorem unipotentRadicalDefiningIdeal_baseChange_eq_augmentation_iff_of_perfectField
+    (H : FiniteTypeCommHopfAlgCat.{u, u} k) :
+    unipotentRadicalDefiningIdeal (baseChange (K := K) H) =
+        HopfIdeal.augmentation K (baseChange (K := K) H) ↔
+      unipotentRadicalDefiningIdeal H = HopfIdeal.augmentation k H :=
+  isRadicalFamily_unipotentRadicalDefiningIdeal.baseChange_eq_augmentation_iff_of_perfectField
+    H
+
+end PerfectField
 
 end FiniteTypeCommHopfAlgCat
 

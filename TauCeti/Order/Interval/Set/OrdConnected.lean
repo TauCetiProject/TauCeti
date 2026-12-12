@@ -9,6 +9,8 @@ public import Mathlib.Data.Set.Card
 public import Mathlib.Order.CompleteLattice.Defs
 public import Mathlib.Order.Interval.Set.OrdConnected
 
+import Mathlib.Order.Lattice.Nat
+
 /-!
 # Gluing, images and endpoints of order-connected sets
 
@@ -17,6 +19,10 @@ an order-connected set `t` above `p` glue to an order-connected set, provided `p
 whenever both parts are nonempty. This complements Mathlib's `Set.OrdConnected.inter`, which
 intersects order-connected sets; the union of two order-connected sets is order connected only
 when nothing between them is missing, and the condition at `p` closes the possible gap at the join.
+In particular two order-connected sets that meet have an order-connected union, and so does a
+finite sequence of order-connected sets each meeting the next; two that do not meet lie one
+entirely below the other. These facts are what make intersection graphs of order-connected sets
+(interval graphs) chordal, with comparability graphs as complements.
 
 An order embedding whose range is order-connected, such as the inclusion of `ℝ` in `EReal`, maps
 order-connected sets to order-connected sets. In a complete linear order, an order-connected set
@@ -30,6 +36,10 @@ a persistence module counts the bars crossing a rectangle.
 ## Main results
 
 * `Set.OrdConnected.inter_Iic_union_inter_Ioi`: gluing `s ∩ Iic p` to `t ∩ Ioi p`.
+* `Set.OrdConnected.union`, `Set.ordConnected_biUnion_le`: the union of two order-connected sets
+  that meet, and of a finite sequence of them each meeting the next, is order-connected.
+* `Set.OrdConnected.forall_lt_or_forall_gt_of_disjoint`: of two disjoint order-connected sets, one
+  lies entirely below the other.
 * `OrderEmbedding.ordConnected_image`: images under an order embedding with order-connected range.
 * `Set.OrdConnected.Ioo_sInf_sSup_subset`: `Ioo (sInf s) (sSup s) ⊆ s`.
 * `Set.encard_mem_mem_notMem_notMem_add`: inclusion–exclusion for the members of a family of
@@ -60,6 +70,39 @@ theorem OrdConnected.inter_Iic_union_inter_Ioi (hs : s.OrdConnected) (ht : t.Ord
     · exact Or.inr ⟨ht.out hpt hkt ⟨hpj.le, hjk⟩, hpj⟩
   · exact absurd (hij.trans hjk) (hkp.trans_lt hpi).not_ge
   · exact Or.inr ⟨ht.out hit hkt ⟨hij, hjk⟩, hpi.trans_le hij⟩
+
+/-- In a linear order, the union of two order-connected sets that meet is order-connected. -/
+theorem OrdConnected.union (hs : s.OrdConnected) (ht : t.OrdConnected) (hst : (s ∩ t).Nonempty) :
+    (s ∪ t).OrdConnected := by
+  obtain ⟨x, hxs, hxt⟩ := hst
+  refine ordConnected_of_uIcc_subset_left (x := x) fun y hy ↦ ?_
+  rcases hy with hy | hy
+  · exact (hs.uIcc_subset hxs hy).trans subset_union_left
+  · exact (ht.uIcc_subset hxt hy).trans subset_union_right
+
+/-- In a linear order, the union of a finite sequence `s 0, …, s n` of order-connected sets, each
+of which meets the next, is order-connected. -/
+theorem ordConnected_biUnion_le {s : ℕ → Set α} {n : ℕ} (hs : ∀ i ≤ n, (s i).OrdConnected)
+    (h : ∀ i < n, (s i ∩ s (i + 1)).Nonempty) : (⋃ i ≤ n, s i).OrdConnected := by
+  induction n with
+  | zero => simpa using hs 0 le_rfl
+  | succ n ih =>
+    rw [biUnion_le_succ]
+    refine (ih (fun i hi ↦ hs i (by lia)) fun i hi ↦ h i (by lia)).union (hs _ le_rfl) ?_
+    obtain ⟨x, hx, hx'⟩ := h n n.lt_succ_self
+    exact ⟨x, mem_iUnion₂.2 ⟨n, le_rfl, hx⟩, hx'⟩
+
+/-- In a linear order, of two disjoint order-connected sets one lies entirely below the other. -/
+theorem OrdConnected.forall_lt_or_forall_gt_of_disjoint (hs : s.OrdConnected)
+    (ht : t.OrdConnected) (hst : Disjoint s t) :
+    (∀ x ∈ s, ∀ y ∈ t, x < y) ∨ ∀ x ∈ s, ∀ y ∈ t, y < x := by
+  refine or_iff_not_imp_left.2 fun h x hx y hy ↦ ?_
+  push Not at h
+  obtain ⟨a, ha, b, hb, hba⟩ := h
+  by_contra! hxy
+  rcases le_or_gt b x with hbx | hxb
+  · exact disjoint_left.1 hst hx (ht.out hb hy ⟨hbx, hxy⟩)
+  · exact disjoint_left.1 hst (hs.out hx ha ⟨hxb.le, hba⟩) hb
 
 /-- In a complete linear order, an order-connected set contains every point strictly between its
 infimum and its supremum. -/

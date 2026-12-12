@@ -85,7 +85,7 @@ lemma quotientMk_comp_quotientLift {I : Ideal A} {B : CommAlgCat.{v} R} (φ : A 
 /-- For ideals `I ≤ J`, the quotient map by `J` is the quotient map by `I`, followed by the
 quotient map by the image of `J`, followed by the third isomorphism theorem. -/
 lemma quotientMk_comp_quotientMk_comp_hom {I J : Ideal A} (h : I ≤ J) :
-    quotientMk I ≫ quotientMk (A := of R (A ⧸ I)) (J.map (Ideal.Quotient.mkₐ R I)) ≫
+    quotientMk I ≫ quotientMk (A := of R (A ⧸ I)) (J.map (Ideal.Quotient.mk I)) ≫
       (isoMk (DoubleQuot.quotQuotEquivQuotOfLEₐ R h)).hom = quotientMk J := by
   ext a
   simpa using
@@ -97,10 +97,11 @@ end CommAlgCat
 if no morphism from `B` to a field kills `I`. -/
 lemma Ideal.map_eq_top_iff_forall_isField_not_le_ker {R : Type u} [CommRing R]
     {A B : CommAlgCat.{v} R} (I : Ideal A) (φ : A ⟶ B) :
-    I.map φ.hom = ⊤ ↔
-      ∀ (K : CommAlgCat.{v} R) (ψ : B ⟶ K), IsField K → ¬ I ≤ RingHom.ker (φ ≫ ψ).hom := by
+    I.map (φ.hom : A →+* B) = ⊤ ↔
+      ∀ (K : CommAlgCat.{v} R) (ψ : B ⟶ K), IsField K →
+        ¬ I ≤ RingHom.ker ((φ ≫ ψ).hom : A →+* K) := by
   have hmap (K : CommAlgCat.{v} R) (ψ : B ⟶ K) :
-      I.map (φ ≫ ψ).hom = (I.map φ.hom).map ψ.hom := by
+      I.map ((φ ≫ ψ).hom : A →+* K) = (I.map (φ.hom : A →+* B)).map (ψ.hom : B →+* K) := by
     rw [CommAlgCat.hom_comp, Ideal.map_mapₐ]
   constructor
   · intro h_top K ψ hK

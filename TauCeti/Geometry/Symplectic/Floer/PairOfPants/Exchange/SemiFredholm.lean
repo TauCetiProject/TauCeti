@@ -177,7 +177,7 @@ private theorem lintegral_le_mul_setLIntegral_image_positiveEndChart_inf_add (hc
   -- Translating by `a` costs a factor `8` in the weight, and nothing in the derivatives.
   have htr (v : ℝ × ℝ) : W ξ (v + a) ≤ 8 * W (fun z ↦ ξ (z + a)) v := by
     by_cases hv : v ∈ tsupport fun z ↦ ξ (z + a)
-    · have hρ := cylindricalWeight_add_le hc₀ hc₁ (hR v hv)
+    · have hρ := cylindricalWeight_add_le hc₀ hc₁ (by linarith [hR v hv])
       simp only [W, fderiv_comp_add_right]
       rw [← ENNReal.ofReal_ofNat 8, ← ENNReal.ofReal_mul (by norm_num)]
       refine ENNReal.ofReal_le_ofReal ?_

@@ -693,12 +693,12 @@ theorem mapOfFlat_comp_dpow {C : Type*} [CommRing C] [Algebra B C] [Algebra A C]
 Mathlib's `DividedPowers.ofRingEquiv`. -/
 theorem mapOfFlat_eq_ofRingEquiv [Module.Flat A B] (hI : DividedPowers I)
     (e : A ≃+* B) (he : (e : A →+* B) = algebraMap A B) :
-    hI.mapOfFlat B = hI.ofRingEquiv (e := e) (by rw [← he, Ideal.map_coe]) := by
+    hI.mapOfFlat B = hI.ofRingEquiv (e := e) (by rw [← he]) := by
   symm
   rw [eq_mapOfFlat_iff]
   refine ⟨le_rfl, fun {n} a _ ↦ ?_⟩
   have ha : ∀ x : A, algebraMap A B x = e x := fun x ↦ by
-    rw [← he, RingEquiv.coe_toRingHom]
+    rw [← he, RingHom.coe_coe]
   rw [ha a, ha (hI.dpow n a), DividedPowers.ofRingEquiv_dpow_apply]
 
 /-- When `I = Ideal.span {x}` is principal, `mapOfFlat` coincides with `mapOfSpanSingleton`. -/

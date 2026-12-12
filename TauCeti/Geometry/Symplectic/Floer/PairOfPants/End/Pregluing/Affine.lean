@@ -26,7 +26,9 @@ these families.
 The *pre-glued map at the moved end*, `TauCeti.Floer.preglueAffineEnd c a q x u v R`, is the
 pre-glued map `TauCeti.Floer.preglueEndChart` of the moved chart. It is the pre-glued pair of pants
 of `u ∘ A` at the end `q`, read back through `A⁻¹`
-(`TauCeti.Floer.preglueAffineEnd_eq_preglueEnd_comp`), and for `A = id` it is the pre-glued pair of
+(`TauCeti.Floer.preglueAffineEnd_eq_preglueEnd_comp`); for a real translation `A(w) = c + w` this
+is the pre-glued pair of pants of `z ↦ u(z + (c, 0))` read at `z - (c, 0)`
+(`TauCeti.Floer.preglueAffineEnd_eq_preglueEnd_sub`), and for `A = id` it is the pre-glued pair of
 pants itself (`TauCeti.Floer.preglueAffineEnd_zero_one`).
 
 * **Away from the neck it is `u`.** Where the longitudinal coordinate of `A⁻¹ z` on the end `q` is
@@ -144,6 +146,18 @@ theorem preglueAffineEnd_comp_realChart_add_mul (ha : a ≠ 0) :
   funext z
   rw [preglueAffineEnd_eq_preglueEnd_comp ha, comp_apply, comp_apply,
     realChart_sub_div_realChart_add_mul ha]
+
+/-- **The pre-glued map at a translated end is a translated pre-glued pair of pants.** For the
+translation `A(w) = c + w` by a real `c`, the pre-glued map at the end `q` moved by `A` is the
+pre-glued pair of pants of the translate `z ↦ u(z + (c, 0))`, read at `z - (c, 0)`. -/
+theorem preglueAffineEnd_eq_preglueEnd_sub (c : ℝ) :
+    preglueAffineEnd c 1 q x u v R z =
+      preglueEnd q x (fun z ↦ u (z + (c, 0))) v R (z - (c, 0)) := by
+  rw [preglueAffineEnd_eq_preglueEnd_comp one_ne_zero, comp_apply,
+    TauCeti.Complex.realChart_sub_ofReal_div_one]
+  congr 1
+  ext1 y
+  rw [comp_apply, TauCeti.Complex.realChart_ofReal_add_one_mul]
 
 /-- **Away from the neck the pre-glued map at a moved end is `u`.** If the longitudinal coordinate
 on the end `q` of `A⁻¹ z = (z - c) / a` is at most `R - 1`, the pre-glued map at the end moved by

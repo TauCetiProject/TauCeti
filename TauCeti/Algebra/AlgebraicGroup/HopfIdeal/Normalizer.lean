@@ -161,7 +161,7 @@ private theorem mapsTo_endOfPoint_iff_conjugatesInto (J : HopfIdeal k H)
     have hz := (hmem _).mp (hmaps (Submodule.tmul_mem_baseChange_of_mem (1 : A)
       ((Submodule.restrictScalars_mem k _ _).mpr (mem_toIdeal.mpr hj))))
     have hle : Ideal.rightTensorIdeal k A J.toIdeal ≤
-        RingHom.ker (Algebra.TensorProduct.productMap φ.hom x.ofConv) := by
+        RingHom.ker (Algebra.TensorProduct.productMap φ.hom x.ofConv : A ⊗[k] H →+* C) := by
       rw [Ideal.rightTensorIdeal_le_iff]
       intro y hy
       simp [hx y hy]
@@ -197,7 +197,7 @@ conjugation by `g` and by `g⁻¹` preserve the points of the subgroup after eve
 scalars. -/
 private theorem normalizer_le_ker_iff (J : HopfIdeal k H) (A : CommAlgCat.{max v w} k)
     (g : HopfAlgebra.points (H := H) A) :
-    J.normalizer.toIdeal ≤ RingHom.ker g.ofConv ↔
+    J.normalizer.toIdeal ≤ RingHom.ker (g.ofConv : H →+* A) ↔
       ConjugatesInto.{u, v, w} J A g ∧ ConjugatesInto.{u, v, w} J A g⁻¹ := by
   rw [normalizer_def, Submodule.stabilizerHopfIdeal_le_ker_iff,
     Comodule.map_endOfPoint_eq_iff_mapsTo, mapsTo_endOfPoint_iff_conjugatesInto,

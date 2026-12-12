@@ -127,7 +127,7 @@ theorem IsNormal.isCentral_of_finite_of_isReduced_of_isAlgClosed (hI : I.IsNorma
       simp [m, sH, s, g, CommHopfAlgCat.quotientPointsHom_apply]
     exact (Algebra.TensorProduct.lid_map_toLinearMap_apply t (AlgHom.id k H) (m z)).trans
       (AlgHom.congr_fun hm z)
-  simpa only [heval, Algebra.TensorProduct.includeRight_apply,
+  simpa only [RingHom.coe_coe, heval, Algebra.TensorProduct.includeRight_apply,
     Algebra.TensorProduct.productMap_right_apply, AlgHom.comp_apply] using h
 
 end AlgebraicallyClosed

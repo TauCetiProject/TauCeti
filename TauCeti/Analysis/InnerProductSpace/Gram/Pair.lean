@@ -28,6 +28,11 @@ determinant `‖u‖² ‖v‖² - ⟪u, v⟫²` of a pair is also differentiate
 A bilinear form `B = c ⟪·, ·⟫` has `(B(u, u) B(v, v) - B(u, v)²) / det Gram(u, v) = c²` on
 linearly independent pairs
 (`TauCeti.apply_self_mul_apply_self_sub_sq_div_det_gram_of_eq_mul_inner`).
+
+Over any `RCLike` scalar field `𝕜`, `(Matrix.gram 𝕜 ![u, v]).det` is the real number
+`‖u‖² ‖v‖² - ‖⟪u, v⟫_𝕜‖²` coerced into `𝕜` (`TauCeti.rclike_det_gram_fin_two`); its real
+part vanishes iff Cauchy–Schwarz is saturated (`TauCeti.re_det_gram_fin_two_eq_zero_iff`)
+(adapted from `naype888-cloud/nava-robertson-schrodinger`, `D1_CauchyGramInequality`).
 -/
 
 public section
@@ -66,6 +71,28 @@ theorem real_det_gram_fin_two {E : Type*} [SeminormedAddCommGroup E] [InnerProdu
 end Matrix
 
 namespace TauCeti
+
+section RCLike
+
+variable {𝕜 E : Type*} [RCLike 𝕜] [SeminormedAddCommGroup E] [InnerProductSpace 𝕜 E]
+
+/-- The Gram determinant of a pair in a real or complex inner-product space equals
+`‖u‖² ‖v‖² - ‖⟪u, v⟫_𝕜‖²` coerced into `𝕜`. -/
+theorem rclike_det_gram_fin_two (u v : E) :
+    (Matrix.gram 𝕜 ![u, v]).det = ((‖u‖ ^ 2 * ‖v‖ ^ 2 - ‖⟪u, v⟫_𝕜‖ ^ 2 : ℝ) : 𝕜) := by
+  have hvu : ⟪v, u⟫_𝕜 = (starRingEnd 𝕜) ⟪u, v⟫_𝕜 := (inner_conj_symm v u).symm
+  rw [Matrix.det_gram_fin_two, inner_self_eq_norm_sq_to_K, inner_self_eq_norm_sq_to_K, hvu,
+    RCLike.mul_conj]
+  push_cast
+  ring
+
+/-- Cauchy–Schwarz is saturated iff the real part of the pair Gram determinant vanishes. -/
+theorem re_det_gram_fin_two_eq_zero_iff (u v : E) :
+    RCLike.re (Matrix.gram 𝕜 ![u, v]).det = 0 ↔ ‖⟪u, v⟫_𝕜‖ = ‖u‖ * ‖v‖ := by
+  rw [rclike_det_gram_fin_two, RCLike.ofReal_re, sub_eq_zero, ← mul_pow]
+  exact (sq_eq_sq₀ (by positivity) (norm_nonneg _)).trans eq_comm
+
+end RCLike
 
 section Normed
 

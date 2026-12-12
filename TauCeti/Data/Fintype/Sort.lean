@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Fintype.Sort
+import Mathlib.Data.Fin.Tuple.Sort
 import Mathlib.Data.Fintype.Fin
 import Mathlib.Data.Set.Finite.Basic
 import Mathlib.Data.Set.Finite.Range
@@ -20,6 +21,9 @@ the domain with the range given by Mathlib's `Fintype.orderIsoFinOfCardEq`.
 
 Under any order isomorphism `e : n ≃o Fin N`, the image of a down-closed finset `T : Finset n` is
 the initial segment `{j : Fin N | j.val < #T}` (`Finset.image_orderIso_eq_filter_lt`).
+
+Every function on a finite type to a linear order is antitone along some listing of the type
+(`Fintype.exists_equiv_fin_antitone_comp_symm`), by Mathlib's `Tuple.sortDesc`.
 -/
 
 public section
@@ -66,3 +70,15 @@ theorem image_orderIso_eq_filter_lt {n : Type*} [LinearOrder n] {N : ℕ}
   simpa only [p, Finset.filter_mem_eq_inter, Finset.univ_inter] using h
 
 end Finset
+
+namespace Fintype
+
+/-- Every function `w` on a finite type to a linear order is antitone along some listing of the
+type: there is `σ : α ≃ Fin (card α)` such that `w ∘ σ.symm` is antitone. -/
+theorem exists_equiv_fin_antitone_comp_symm {α β : Type*} [Fintype α] [LinearOrder β]
+    (w : α → β) : ∃ σ : α ≃ Fin (card α), Antitone (w ∘ σ.symm) := by
+  refine ⟨((Tuple.sortDesc (w ∘ (equivFin α).symm)).trans (equivFin α).symm).symm, ?_⟩
+  rw [Equiv.symm_symm, Equiv.coe_trans, ← Function.comp_assoc]
+  exact Tuple.antitone_sortDesc _
+
+end Fintype

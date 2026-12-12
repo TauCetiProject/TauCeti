@@ -324,7 +324,7 @@ the test function `g φ`. -/
 @[simp]
 theorem cutoffTempered_smulLeftCLM {g : E → ℝ} (hg : ContDiff ℝ ∞ g) (T : 𝓓'(Ω, ℂ))
     (φ : 𝓓(Ω, ℂ)) :
-    (smulLeftCLM hg T).cutoffTempered φ = T.cutoffTempered (TestFunction.smulLeftCLM hg φ) := by
+    (smulLeftCLM hg T).cutoffTempered φ = T.cutoffTempered (TestFunction.smulLeftCLM' hg φ) := by
   ext ψ
   rw [cutoffTempered_def, complexPairing_smulLeftCLM, cutoffTempered_def]
   congr 1
@@ -423,11 +423,11 @@ theorem sum_smulLeftCLM_iteratedLineDerivOp_cutoffTempered {ι : Type*} {t : Fin
     (T : 𝓓'(Ω, ℂ))
     {χ ψ : 𝓓(Ω, ℂ)} (h : ∀ x ∈ tsupport ψ, χ x = 1) :
     ∑ i ∈ t, TemperedDistribution.smulLeftCLM ℂ
-        (fun x ↦ c i * TestFunction.smulLeftCLM (hg i) ψ x) (∂^{m i} (T.cutoffTempered χ)) =
+        (fun x ↦ c i * TestFunction.smulLeftCLM' (hg i) ψ x) (∂^{m i} (T.cutoffTempered χ)) =
       (∑ i ∈ t, c i • smulLeftCLM (hg i) (∂^{m i} T)).cutoffTempered ψ := by
   rw [cutoffTempered_sum]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
-  set ψi := TestFunction.smulLeftCLM (hg i) ψ
+  set ψi := TestFunction.smulLeftCLM' (hg i) ψ
   have hψi : tsupport ψi ⊆ tsupport ψ :=
     (TestFunction.tsupport_smulLeftCLM_subset (hg i) ψ).trans inter_subset_right
   rw [show (fun x ↦ c i * ψi x) = c i • (ψi : E → ℂ) from
@@ -638,7 +638,7 @@ theorem exists_mem_nhds_forall_cutoffTempered_smulLeftCLM_iff [FiniteDimensional
   -- A cutoff `χ` for `g T` gives the cutoff `g χ` for `T`, which does not vanish at `x`.
   obtain ⟨χ, hχx, hχ⟩ := (exists_mem_nhds_forall_cutoffTempered_iff_exists_ne_zero hP).1 h
   refine (exists_mem_nhds_forall_cutoffTempered_iff_exists_ne_zero hP).2
-    ⟨TestFunction.smulLeftCLM hg χ, by simp [hx, hχx], ?_⟩
+    ⟨TestFunction.smulLeftCLM' hg χ, by simp [hx, hχx], ?_⟩
   rwa [← cutoffTempered_smulLeftCLM]
 
 /-- If `P` holds for a tempered distribution `u` and is preserved by multiplication with test

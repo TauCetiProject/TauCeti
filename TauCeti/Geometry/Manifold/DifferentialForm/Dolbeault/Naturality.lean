@@ -86,8 +86,8 @@ theorem Dolbeault.closedForms.mapCoeff_wedgeWith
   apply Subtype.ext
   simp only [closedForms.coe_mapCoeff, closedForms.coe_wedgeWith, coe_wedgeWithType,
     SmoothForm.mapCoeff_cast]
-  rw [SmoothForm.mapCoeff_wedgeWith (μ.bilinearRestrictScalars ℝ)
-    (ν.bilinearRestrictScalars ℝ) (L.restrictScalars ℝ) (K.restrictScalars ℝ)
+  rw [SmoothForm.mapCoeff_wedgeWith (μ.bilinearRestrictScalars ℝ ℝ)
+    (ν.bilinearRestrictScalars ℝ ℝ) (L.restrictScalars ℝ) (K.restrictScalars ℝ)
     (N.restrictScalars ℝ) h]
 
 /-- A coefficient change preserving the coefficient pairing preserves Dolbeault products. -/

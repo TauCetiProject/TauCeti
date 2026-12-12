@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Lie.Basic
 public import TauCeti.Algebra.Group.Hom.Int
+public import TauCeti.Algebra.Lie.CharacterBracket
 
 /-!
 # Homogeneous directed wall spaces
@@ -60,42 +61,6 @@ namespace TauCeti
 variable {Γ Λ R L : Type*} [AddCommMonoid Γ] [AddCommMonoid Λ]
   [CommRing R] [LieRing L] [LieAlgebra R L]
 
-/-- The integral normal attached to a bracket of homogeneous wall elements. -/
-def wallBracketNormal (ρ : Γ →+ Λ) (n n' : Γ) (m m' : Λ →+ ℤ) : Λ →+ ℤ :=
-  m (ρ n') • m' - m' (ρ n) • m
-
-/-- Evaluate the bracket normal on a tangent vector. -/
-@[simp]
-theorem wallBracketNormal_apply (ρ : Γ →+ Λ) (n n' : Γ) (m m' : Λ →+ ℤ) (v : Λ) :
-    wallBracketNormal ρ n n' m m' v = m (ρ n') * m' v - m' (ρ n) * m v := (rfl)
-
-/-- On integer multiples of two directions, the cross contractions scale by the
-opposite multipliers. -/
-@[simp]
-theorem wallBracketNormal_zsmul {Γ Λ : Type*} [AddCommGroup Γ] [AddCommMonoid Λ]
-    (ρ : Γ →+ Λ) (n n' : Γ) (m m' : Λ →+ ℤ) (a b : ℤ) :
-    wallBracketNormal ρ (a • n) (b • n') m m' =
-      (b * m (ρ n')) • m' - (a * m' (ρ n)) • m := by
-  have hm : m (ρ (b • n')) = b * m (ρ n') := by
-    simpa only [AddMonoidHom.comp_apply, zsmul_eq_mul, Int.cast_id] using (m.comp ρ).map_zsmul b n'
-  have hm' : m' (ρ (a • n)) = a * m' (ρ n) := by
-    simpa only [AddMonoidHom.comp_apply, zsmul_eq_mul, Int.cast_id] using (m'.comp ρ).map_zsmul a n
-  simp only [wallBracketNormal, hm, hm']
-
-/-- The contracted normal annihilates the common kernel of its two input characters. -/
-theorem inf_ker_le_ker_wallBracketNormal {Λ : Type*} [AddCommGroup Λ]
-    (ρ : Γ →+ Λ) (n n' : Γ) (f g : Λ →+ ℤ) :
-    f.ker ⊓ g.ker ≤ (wallBracketNormal ρ n n' f g).ker := by
-  intro x hx
-  obtain ⟨hf, hg⟩ := AddSubgroup.mem_inf.mp hx
-  simp [AddMonoidHom.mem_ker, AddMonoidHom.mem_ker.mp hf, AddMonoidHom.mem_ker.mp hg]
-
-/-- The contracted normal with both directions equal to `n` vanishes at `ρ n`. -/
-@[simp↓]
-theorem wallBracketNormal_apply_same (ρ : Γ →+ Λ) (n : Γ) (f g : Λ →+ ℤ) :
-    wallBracketNormal ρ n n f g (ρ n) = 0 := by
-  simp [mul_comm (f (ρ n)) (g (ρ n))]
-
 /-- Homogeneous submodules with the normal and bracket laws of directed walls.
 For a positive grading, containment in the homogeneous pieces automatically makes
 all spaces outside the nonzero positive degrees vanish. -/
@@ -112,7 +77,7 @@ structure DirectedWallSpaces (ρ : Γ →+ Λ) (ℒ : Γ → Submodule R L) wher
   rescale : ∀ n m (c : ℤ), c ≠ 0 → wall n (c • m) = wall n m
   /-- The bracket belongs to the space with summed degree and contracted normal. -/
   bracket_mem : ∀ {n n' m m' x y}, x ∈ wall n m → y ∈ wall n' m' →
-    ⁅x, y⁆ ∈ wall (n + n') (wallBracketNormal ρ n n' m m')
+    ⁅x, y⁆ ∈ wall (n + n') (bracketCharacter ρ n n' m m')
 
 attribute [simp] DirectedWallSpaces.zero_normal DirectedWallSpaces.nontangent
 
@@ -146,26 +111,26 @@ theorem wall_eq_of_ker_eq (n : Γ) {m m' : Λ →+ ℤ} (hker : m.ker = m'.ker) 
 
 /-- If `ρ n` lies outside `f.ker ⊓ g.ker`, any wall space with normal annihilating the common kernel
 is contained in the wall space with the contracted normal. -/
-theorem wall_le_wall_wallBracketNormal_of_inf_ker_le (f g m : Λ →+ ℤ) {n : Γ}
+theorem wall_le_wall_bracketCharacter_of_inf_ker_le (f g m : Λ →+ ℤ) {n : Γ}
     (hn : ρ n ∉ f.ker ⊓ g.ker) (hm : f.ker ⊓ g.ker ≤ m.ker) :
-    H.wall n m ≤ H.wall n (wallBracketNormal ρ n n f g) := by
+    H.wall n m ≤ H.wall n (bracketCharacter ρ n n f g) := by
   by_cases hmn : m (ρ n) = 0
   · apply H.wall_le_wall_of_ker_ge n
-    rw [wallBracketNormal]
+    rw [bracketCharacter_def]
     exact f.ker_zsmul_sub_zsmul_le_of_inf_ker_le g m (ρ n) hn hm hmn
   · simp [hmn]
 
 /-- If `ρ n` lies outside `f.ker ⊓ g.ker`, the sum of the wall spaces
 with normals vanishing on the common kernel `f.ker ⊓ g.ker`
 is the wall space with the contracted normal. -/
-theorem iSup_wall_eq_wall_wallBracketNormal_of_notMem_inf_ker (f g : Λ →+ ℤ) {n : Γ}
+theorem iSup_wall_eq_wall_bracketCharacter_of_notMem_inf_ker (f g : Λ →+ ℤ) {n : Γ}
     (hn : ρ n ∉ f.ker ⊓ g.ker) :
     (⨆ (m : Λ →+ ℤ) (_ : f.ker ⊓ g.ker ≤ m.ker), H.wall n m) =
-      H.wall n (wallBracketNormal ρ n n f g) := by
+      H.wall n (bracketCharacter ρ n n f g) := by
   refine le_antisymm
-    (iSup₂_le fun m hm => H.wall_le_wall_wallBracketNormal_of_inf_ker_le f g m hn hm) ?_
-  exact le_iSup₂_of_le (wallBracketNormal ρ n n f g)
-    (inf_ker_le_ker_wallBracketNormal ρ n n f g) le_rfl
+    (iSup₂_le fun m hm => H.wall_le_wall_bracketCharacter_of_inf_ker_le f g m hn hm) ?_
+  exact le_iSup₂_of_le (bracketCharacter ρ n n f g)
+    (inf_ker_le_ker_bracketCharacter ρ n n f g) le_rfl
 
 end KernelComparison
 
@@ -191,7 +156,7 @@ proportional. -/
 theorem lie_eq_zero_of_apply_eq_zero {n n' : Γ} {m m' : Λ →+ ℤ} {x y : L}
     (hx : x ∈ H.wall n m) (hy : y ∈ H.wall n' m')
     (hm : m (ρ n') = 0) (hm' : m' (ρ n) = 0) : ⁅x, y⁆ = 0 := by
-  have hnormal : wallBracketNormal ρ n n' m m' = 0 := by
+  have hnormal : bracketCharacter ρ n n' m m' = 0 := by
     ext v
     simp [hm, hm']
   have h := H.bracket_mem hx hy
@@ -245,10 +210,9 @@ def mapTangent (T : Λ →+ Λ') :
   rescale n m c hc := by
     simpa only [AddMonoidHom.smul_comp] using H.rescale n (m.comp T) c hc
   bracket_mem {n n' m m' x y} hx hy := by
-    have hn : wallBracketNormal ρ n n' (m.comp T) (m'.comp T) =
-        (wallBracketNormal (T.comp ρ) n n' m m').comp T := by
-      ext v
-      simp
+    have hn : bracketCharacter ρ n n' (m.comp T) (m'.comp T) =
+        (bracketCharacter (T.comp ρ) n n' m m').comp T :=
+      bracketCharacter_comp ρ (T.comp ρ) T rfl rfl m m'
     exact hn ▸ H.bracket_mem hx hy
 
 @[simp]

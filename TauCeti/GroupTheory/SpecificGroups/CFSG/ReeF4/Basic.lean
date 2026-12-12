@@ -22,8 +22,9 @@ carrier. A comparison with the pinned simply connected F4 group scheme requires 
 preserving the root subgroups and exceptional endomorphism. No finiteness or simplicity is assumed
 or proved here. The conventions follow Carter, *Simple Groups of Lie Type*, §14.
 
-The root equations cover both positive and negative simple roots. They specialize
-`F4ShortRoot.PrimeField.specialIsogeny_rootSubgroupPoints` and use
+The root equations cover both positive and negative simple roots, indexed by the nodes of the
+index and, in `steinberg_rootSubgroupPoints`, by the node labels of the carrier itself. They
+specialize `F4ShortRoot.PrimeField.specialIsogeny_rootSubgroupPoints` and use
 `SuzukiReeIndex.pow_fieldExponent_apply_lengthPerm` for the odd iterate, following A.-C. Radu,
 *On the cohomology of the Ree groups and kernels of exceptional isogenies*,
 arXiv:2108.06291v2, §2.2.
@@ -129,6 +130,39 @@ theorem steinberg_negativeSimpleRootSubgroup (i : Fin d.val.rank)
   exact d.toSuzukiReeIndex.pow_fieldExponent_apply_lengthPerm
     (x := fun j t => d.negativeSimpleRootSubgroup j t)
     (fun j t => d.halfFrobenius_negativeSimpleRootSubgroup j t) i u
+
+/-- **The Ree Steinberg map on the carrier's own numbered simple-root subgroups**, positive and
+negative at once: it reverses the node and raises the parameter to the power `2^m` at a long node
+and `2^(m+1)` at a short one, for the parameter `q = 2^(2m+1)`. -/
+@[simp]
+theorem steinberg_rootSubgroupPoints (k : Fin 4 ⊕ Fin 4) (u : Multiplicative d.val.Closure) :
+    d.steinberg (F4ShortRoot.PrimeField.rootSubgroupPoints k d.val.Closure u) =
+      F4ShortRoot.PrimeField.rootSubgroupPoints (F4ShortRoot.isogenyReverse k) d.val.Closure
+        (Multiplicative.ofAdd (Multiplicative.toAdd u ^
+          (2 ^ d.toSuzukiReeIndex.halfExponent * F4ShortRoot.isogenyExponent k))) := by
+  have hτ : ∀ (k : Fin 4 ⊕ Fin 4) (t : d.val.Closure),
+      d.halfFrobenius
+          (F4ShortRoot.PrimeField.rootSubgroupPoints k d.val.Closure (Multiplicative.ofAdd t)) =
+        F4ShortRoot.PrimeField.rootSubgroupPoints (F4ShortRoot.isogenyReverse k) d.val.Closure
+          (Multiplicative.ofAdd (t ^ F4ShortRoot.isogenyExponent k)) := fun k t ↦ by
+    rw [halfFrobenius_def, F4ShortRoot.PrimeField.specialIsogeny_rootSubgroupPoints, toAdd_ofAdd]
+  have hττ : ∀ t : d.val.Closure,
+      d.halfFrobenius (d.halfFrobenius (F4ShortRoot.PrimeField.rootSubgroupPoints
+          (F4ShortRoot.isogenyReverse k) d.val.Closure (Multiplicative.ofAdd t))) =
+        F4ShortRoot.PrimeField.rootSubgroupPoints (F4ShortRoot.isogenyReverse k) d.val.Closure
+          (Multiplicative.ofAdd (t ^ 2)) := fun t ↦ by
+    rw [hτ, hτ, F4ShortRoot.isogenyReverse_isogenyReverse, ← pow_mul,
+      F4ShortRoot.isogenyExponent_mul_isogenyExponent_eq_two]
+  -- The odd-power lemma reads the half-Frobenius in the composition monoid of endomorphisms; the
+  -- two pointwise rules above are the same equations for the underlying homomorphism.
+  have h := d.toSuzukiReeIndex.pow_fieldExponent_apply_pow (τ := d.halfFrobenius)
+    (x := fun t : d.val.Closure ↦
+      F4ShortRoot.PrimeField.rootSubgroupPoints k d.val.Closure (Multiplicative.ofAdd t))
+    (y := fun t : d.val.Closure ↦ F4ShortRoot.PrimeField.rootSubgroupPoints
+      (F4ShortRoot.isogenyReverse k) d.val.Closure (Multiplicative.ofAdd t))
+    (c := F4ShortRoot.isogenyExponent k) (hτ k)
+    (fun t ↦ by simpa only [characteristic_eq_two] using! hττ t) (Multiplicative.toAdd u)
+  simpa only [characteristic_eq_two, ofAdd_toAdd] using! h
 
 /-- The fixed subgroup of the Ree F4 Steinberg endomorphism. -/
 abbrev FixedPoints : Type := ↥(fixedSubgroup d.steinberg)

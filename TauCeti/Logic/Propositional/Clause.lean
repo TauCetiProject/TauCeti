@@ -21,7 +21,7 @@ clauses. An assignment `τ : V → Bool` makes the literal `l` true when `τ l.1
 
 Clause sets are the standard input format for satisfiability procedures such as resolution and
 unit propagation. No hypothesis is placed on `V` for the semantic notions; decidable equality is
-assumed only where clauses are built (`Clause.vars`, `CNF.vars`, `Clause.relabel`).
+assumed only where clauses are built (`cnfOfLists`, `Clause.vars`, `CNF.vars`, `Clause.relabel`).
 
 Lean core's `Std.Sat.CNF`, with its `Std.Sat.CNF.Sat` and `Std.Sat.CNF.Entails`, stores a clause
 as an array of literals and a formula as an array of clauses, so that order and multiplicity are
@@ -101,6 +101,32 @@ abbrev CNF (V : Type*) : Type _ := Finset (Clause V)
 
 variable {V W : Type*}
 
+/-- The finite-set formula given by a list of lists of literals. -/
+def cnfOfLists [DecidableEq V] (F : List (List (Literal V))) : CNF V :=
+  (F.map List.toFinset).toFinset
+
+@[simp]
+theorem cnfOfLists_nil [DecidableEq V] : cnfOfLists (V := V) [] = ∅ := by
+  simp [cnfOfLists]
+
+@[simp]
+theorem cnfOfLists_cons [DecidableEq V] (C : List (Literal V)) (F : List (List (Literal V))) :
+    cnfOfLists (C :: F) = insert C.toFinset (cnfOfLists F) := by
+  simp [cnfOfLists]
+
+/-- A clause belongs to a presentation exactly when one of its lists presents that clause. -/
+@[simp]
+theorem mem_cnfOfLists_iff [DecidableEq V] {F : List (List (Literal V))} {D : Clause V} :
+    D ∈ cnfOfLists F ↔ ∃ C ∈ F, C.toFinset = D := by
+  simp [cnfOfLists]
+
+/-- Every finite CNF admits a list presentation. -/
+theorem cnfOfLists_surjective [DecidableEq V] : Function.Surjective (cnfOfLists (V := V)) := by
+  intro F
+  refine ⟨F.toList.map Finset.toList, ?_⟩
+  ext D
+  simp
+
 /-- The assignment `τ` **satisfies** the clause `C` when some literal `l` of `C` is true under
 `τ`, that is `τ l.1 = l.2`. -/
 def Satisfies (τ : V → Bool) (C : Clause V) : Prop := ∃ l ∈ C, τ l.1 = l.2
@@ -140,6 +166,10 @@ instance : Decidable (Satisfies τ C) :=
   inferInstanceAs (Decidable (∃ l ∈ C, τ l.1 = l.2))
 
 theorem satisfies_of_mem (hl : l ∈ C) (h : τ l.1 = l.2) : Satisfies τ C := ⟨l, hl, h⟩
+
+/-- An assignment makes the negation of `l` true exactly when it makes `l` false. -/
+theorem apply_negate_fst_eq_negate_snd_iff : τ l.negate.1 = l.negate.2 ↔ τ l.1 ≠ l.2 := by
+  rw [Literal.negate_fst, Literal.negate_snd, Bool.eq_not_iff]
 
 /-- The empty clause is satisfied by no assignment. -/
 @[simp]
@@ -310,6 +340,11 @@ theorem satisfies_update_of_satisfies_erase [DecidableEq V] {l : Literal V} {b :
 theorem models_iff : Models τ S ↔ ∀ C ∈ S, Satisfies τ C := Iff.rfl
 
 theorem Models.satisfies (h : Models τ S) (hC : C ∈ S) : Satisfies τ C := h C hC
+
+/-- Satisfaction of a list presentation is checked clause by clause and literal by literal. -/
+theorem models_cnfOfLists_iff [DecidableEq V] {F : List (List (Literal V))} :
+    Models τ (cnfOfLists F : Set (Clause V)) ↔ ∀ C ∈ F, ∃ l ∈ C, τ l.1 = l.2 := by
+  simp [models_iff, satisfies_iff]
 
 /-- The empty clause set is modelled by every assignment. -/
 @[simp]

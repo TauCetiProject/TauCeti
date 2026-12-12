@@ -144,7 +144,7 @@ theorem coe_convIndicator (a : R[G]) :
   induction a using MonoidAlgebra.induction_linear with
   | zero => simp
   | add a a' ha ha' =>
-    rw [map_add, Submodule.coe_add, LocallyConstant.coe_add, ha, ha', coeff_add,
+    rw [map_add, Submodule.coe_add, FunLike.coe_add, ha, ha', coeff_add,
       Finsupp.sum_add_index' (fun _ ↦ Set.indicator_zero' _) fun _ _ _ ↦ Set.indicator_add' _ _ _]
   | single b c =>
     rw [coe_convIndicator_single, coeff_single,
@@ -178,7 +178,7 @@ theorem convIndicator_single_mul (g : G) (c : R) (a : R[G]) :
     classical
     ext x
     -- Both sides are `c c'` at the points of `gbU` and `0` elsewhere.
-    simp only [single_mul_single, Submodule.coe_smul, LocallyConstant.coe_smul, Pi.smul_apply,
+    simp only [single_mul_single, Submodule.coe_smul, FunLike.coe_smul, Pi.smul_apply,
       compactlySupportedRep_apply_coe, coe_convIndicator_single, Set.indicator_apply,
       Set.mem_smul_set_iff_inv_smul_mem, smul_eq_mul, mul_inv_rev, mul_assoc, mul_ite, mul_zero]
 
@@ -187,7 +187,7 @@ theorem convIndicator_single_mul (g : G) (c : R) (a : R[G]) :
 theorem convIndicator_single_mul_apply (g : G) (c : R) (a : R[G]) (x : G) :
     (convIndicator R U hU (single g c * a) : LocallyConstant G R) x =
       c * (convIndicator R U hU a : LocallyConstant G R) (g⁻¹ * x) := by
-  rw [convIndicator_single_mul, Submodule.coe_smul, LocallyConstant.coe_smul, Pi.smul_apply,
+  rw [convIndicator_single_mul, Submodule.coe_smul, FunLike.coe_smul, Pi.smul_apply,
     compactlySupportedRep_apply_coe, smul_eq_mul, smul_eq_mul]
 
 /-- **Right multiplication by elements of `U` does not change the test function**: for `k ∈ U`,

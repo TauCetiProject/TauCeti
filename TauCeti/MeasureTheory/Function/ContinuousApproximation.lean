@@ -170,10 +170,10 @@ theorem exists_continuous_norm_le_support_subset_integral_norm_sub_le {ν : Meas
       (.of_forall hfχ)).trans hgε
 
 /-- **Continuous approximation on a set of finite measure.** For a regular measure `ν` on a
-normal, weakly locally compact `R₁` space, a function integrable on a set `s` with `ν s < ∞` is
+weakly locally compact `R₁` space, a function integrable on a set `s` with `ν s < ∞` is
 approximated in `L¹(s, ν)` by continuous functions integrable on `s`. -/
 theorem IntegrableOn.exists_continuous_setIntegral_norm_sub_le {X : Type*} [TopologicalSpace X]
-    [NormalSpace X] [R1Space X] [WeaklyLocallyCompactSpace X] [MeasurableSpace X] [BorelSpace X]
+    [R1Space X] [WeaklyLocallyCompactSpace X] [MeasurableSpace X] [BorelSpace X]
     {ν : Measure X} [ν.Regular] {f : X → E} {s : Set X} (hf : IntegrableOn f s ν) (hs : ν s ≠ ⊤)
     {ε : ℝ} (hε : 0 < ε) :
     ∃ g : X → E, Continuous g ∧ IntegrableOn g s ν ∧ ∫ x in s, ‖f x - g x‖ ∂ν ≤ ε := by

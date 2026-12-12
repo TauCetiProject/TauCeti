@@ -192,7 +192,7 @@ noncomputable def glueMorphisms : X ⟶ Y where
 theorem ofRestrict_glueMorphisms (i : ι) :
     X.ofRestrict (U i).isOpenEmbedding ≫ glueMorphisms hX U hU f hf = f i := by
   refine PresheafedSpace.ext _ _ (ofRestrict_base_glueBase U hU f hf i) ?_
-  ext W
+  ext ⟨W⟩
   rw [NatTrans.comp_app, comp_c_app, Functor.whiskerRight_app, eqToHom_app, ofRestrict_c_app,
     ← glueApp_map hX U hU f hf W i]
   refine (Category.assoc _ _ _).trans (congrArg (glueApp hX U hU f hf W ≫ ·) ?_)
@@ -210,7 +210,7 @@ theorem hom_ext_of_ofRestrict {g g' : X ⟶ Y}
     obtain ⟨i, hi⟩ := exists_mem U hU x
     exact congrArg (fun k ↦ k.base ⟨x, hi⟩) (h i)
   refine PresheafedSpace.ext _ _ hbase ?_
-  ext W
+  ext ⟨W⟩
   refine Presheaf.IsSheaf.hom_ext_ofArrows hX
     (fun i ↦ homOfLE (inf_le_right : U i ⊓ (Opens.map g'.base).obj W ≤ _)) ?_ fun i ↦ ?_
   · intro x hx

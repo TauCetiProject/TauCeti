@@ -143,7 +143,7 @@ private lemma widen_twistedConj {t : m → Kˣ}
   obtain ⟨z, hz⟩ := hσ_surj l
   have hu_mem (j : ℕ) : u ∈ conjI1 t j := by
     have htpow : Monotone fun i : m ↦ (valSubring K).valuation ((t ^ j) i : K) := fun _ _ hle ↦ by
-      simpa [Pi.pow_apply, Units.val_pow_eq_pow_val, map_pow] using pow_le_pow_left' (htA hle) j
+      simpa [Pi.pow_apply, Units.val_pow_eq_pow_val, map_pow] using pow_le_pow_left (htA hle) j
     rw [conjI1_mem_iff]
     simpa [zpow_natCast] using hu_conj (t ^ j) htpow
   have hz_mem (j : ℕ) (hj : j ≤ b + 1) : z ∈ conjI1 t (j - 1) := by
@@ -219,7 +219,7 @@ private lemma isDiag_of_forall_mem_conjI1 [MulArchimedean Γ₀ˣ] {t : m → K�
     hij (ht ((div_eq_one_iff_eq htj).mp (congrArg Units.val hr1)))
   have hexists : ∃ n : ℤ, 1 < r ^ n * u := by
     rcases lt_or_gt_of_ne hr_ne with hr_lt | hr_gt
-    · obtain ⟨k, ⟨-, hk⟩, -⟩ := existsUnique_zpow_near_of_one_lt (one_lt_inv'.mpr hr_lt) u⁻¹
+    · obtain ⟨k, ⟨-, hk⟩, -⟩ := existsUnique_zpow_near_of_one_lt (one_lt_inv.mpr hr_lt) u⁻¹
       exact ⟨-(k + 1), by simpa [_root_.zpow_neg, _root_.inv_zpow, inv_lt_iff_one_lt_mul] using hk⟩
     · obtain ⟨k, ⟨-, hk⟩, -⟩ := existsUnique_zpow_near_of_one_lt hr_gt u⁻¹
       exact ⟨k + 1, inv_lt_iff_one_lt_mul.mp hk⟩

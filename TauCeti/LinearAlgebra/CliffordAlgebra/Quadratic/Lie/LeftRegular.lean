@@ -175,10 +175,13 @@ theorem representation_kostant_apply (u : _root_.UniversalEnvelopingAlgebra K L)
 open TauCeti.UniversalEnvelopingAlgebra (representation) in
 /-- **The kernel of `U(L) → Cl(L, κ)` is the annihilator of Kostant's module.** -/
 theorem ker_lift_adjointCliffordHom_eq_ker_representation_kostant :
-    RingHom.ker (_root_.UniversalEnvelopingAlgebra.lift K (adjointCliffordHom K L)) =
-      RingHom.ker (representation K L (CliffordAlgebra (killingQuadraticForm K L))) := by
+    RingHom.ker (_root_.UniversalEnvelopingAlgebra.lift K (adjointCliffordHom K L) :
+        UniversalEnvelopingAlgebra K L →+* CliffordAlgebra (killingQuadraticForm K L)) =
+      RingHom.ker (representation K L (CliffordAlgebra (killingQuadraticForm K L)) :
+        UniversalEnvelopingAlgebra K L →+*
+          Module.End K (CliffordAlgebra (killingQuadraticForm K L))) := by
   ext u
-  simp only [RingHom.mem_ker]
+  simp only [RingHom.mem_ker, RingHom.coe_coe]
   refine ⟨fun hu ↦ LinearMap.ext fun c ↦ by rw [representation_kostant_apply, hu, zero_mul,
     LinearMap.zero_apply], fun hu ↦ ?_⟩
   -- Acting on `1` recovers the image of `u`.

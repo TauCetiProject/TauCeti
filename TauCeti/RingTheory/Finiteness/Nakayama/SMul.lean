@@ -6,8 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Module.Torsion.Free
-public import Mathlib.RingTheory.Finiteness.Defs
+public import Mathlib.RingTheory.Jacobson.Radical
 import Mathlib.RingTheory.Finiteness.Nakayama
+import Mathlib.RingTheory.Nakayama
 
 /-!
 # Non-units acting surjectively on finite torsion-free modules
@@ -16,6 +17,13 @@ Let `M` be a finitely generated torsion-free module over a domain `R`. If multip
 non-unit `r` is surjective on `M`, then `M = 0` (`Module.subsingleton_of_surjective_smul`).
 Indeed `M = (r) • M`, so by Nakayama's lemma some `s ≡ 1` modulo `r` kills `M`; and `s ≠ 0`, since
 otherwise `r` divides `1`, so `s` acts injectively on the torsion-free module `M`.
+
+The same lemma cancels a scalar multiple: if `a • ⊤` is finitely generated, then
+`a • ⊤ ≤ N ⊔ (a * z) • ⊤` with `z` in the Jacobson radical implies `a • ⊤ ≤ N`
+(`Submodule.smul_top_le_of_le_sup_mul_smul_top`).
+Adapted from Tau Ceti PR #50400 by sqrt-of-2; it is used for the edge pairing in
+lsernau/grh-lean, `grh/src/New/UpperBound/ElementaryDivisors/ElementaryDivisorTheorem.lean`
+(revision `72fead1`; Copyright 2026 Anthropic, PBC; Apache 2.0).
 -/
 
 public section
@@ -44,3 +52,22 @@ theorem subsingleton_of_surjective_smul (hr : ¬ IsUnit r)
     (hs x Submodule.mem_top).trans (hs y Submodule.mem_top).symm⟩
 
 end Module
+
+open scoped Pointwise
+
+namespace Submodule
+
+/-- **Nakayama cancellation for scalar multiples.** If `a • ⊤` is finitely generated and lies in
+`N` up to the smaller multiple `(a * z) • ⊤` with `z` in the Jacobson radical, then
+`a • ⊤ ≤ N`. -/
+theorem smul_top_le_of_le_sup_mul_smul_top {O M : Type*} [CommRing O] [AddCommGroup M]
+    [Module O M] (N : Submodule O M) {a z : O} (hfg : (a • (⊤ : Submodule O M)).FG)
+    (hz : z ∈ Ring.jacobson O) (h : a • (⊤ : Submodule O M) ≤ N ⊔ (a * z) • ⊤) :
+    a • (⊤ : Submodule O M) ≤ N := by
+  refine le_of_le_smul_of_le_jacobson (I := Ring.jacobson O) hfg le_rfl
+    (h.trans (sup_le_sup_left (fun _ hw ↦ ?_) _))
+  obtain ⟨w, -, rfl⟩ := (mem_smul_pointwise_iff_exists _ _ _).mp hw
+  rw [mul_comm, mul_smul]
+  exact smul_mem_smul hz (smul_mem_pointwise_smul _ _ _ trivial)
+
+end Submodule

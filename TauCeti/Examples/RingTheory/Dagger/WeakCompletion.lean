@@ -84,7 +84,8 @@ example (z : weakCompletion π S)
   simpa only [SModEq.zero, smul_eq_mul, Ideal.mul_top] using hz n
 
 -- No cancellation is used: the parameter 2 in Z/4 is nilpotent and a zero divisor.
-example : RingHom.ker (eval (2 : ZMod 4) (S := ZMod 4) 2) = ⊥ := by
+example : RingHom.ker (eval (2 : ZMod 4) (S := ZMod 4) 2 : weakCompletion (2 : ZMod 4) (ZMod 4) →+*
+    ZMod 4 ⧸ Ideal.span {algebraMap (ZMod 4) (ZMod 4) 2} ^ 2) = ⊥ := by
   have h : (2 : ZMod 4) ^ 2 = 0 := by decide
   rw [ker_eval, Ideal.span_singleton_pow, ← map_pow, h, map_zero,
     Ideal.span_singleton_eq_bot.mpr rfl]
@@ -96,7 +97,8 @@ example (s : ZMod 4) :
   rw [quotientPowEquiv_mk, eval_of]
 
 -- A unit parameter kills the weak completion; reduction has the whole ring as kernel.
-example : RingHom.ker (eval (1 : O) (S := S) 1) = ⊤ := by
+example : RingHom.ker (eval (1 : O) (S := S) 1 :
+    weakCompletion (1 : O) S →+* S ⧸ Ideal.span {algebraMap O S 1} ^ 1) = ⊤ := by
   simp [ker_eval]
 
 -- Polynomial presentations lift every weakly completed element, not merely polynomials.

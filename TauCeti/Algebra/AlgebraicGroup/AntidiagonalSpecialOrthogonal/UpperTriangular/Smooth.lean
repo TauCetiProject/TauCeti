@@ -110,7 +110,8 @@ private theorem exists_correction [Invertible (2 : S)] {I : Ideal S} (hI : I ^ 2
     exact mem_isometryMatrices.mp hX
   · rw [← Ideal.mk_ker (I := I)] at hZ
     rw [transpose_map, Matrix.map_mul, Matrix.map_add _ (map_add _),
-      Matrix.map_one _ (map_zero _) (map_one _), forall_mem_ker_iff_map_eq_zero.mp hZ, add_zero,
+      Matrix.map_one _ (map_zero _) (map_one _),
+      (forall_mem_ker_iff_map_eq_zero (f := Ideal.Quotient.mk I) (D := Z)).mp hZ, add_zero,
       mul_one, transpose_map, transpose_transpose]
 
 /-- **Upper triangular points of `SO_l^J` lift across square-zero quotients** when `2` is
@@ -138,7 +139,9 @@ theorem map_quotient_mk_surjective_of_sq_eq_bot [Invertible (2 : S)] (I : Ideal 
     · rw [map_zero]
       exact (hUT (not_le.mp hij)).symm
   have hE : ∀ i j, (formMatrix S l - g₀ * formMatrix S l * g₀ᵀ) i j ∈ I := by
-    rw [← Ideal.mk_ker (I := I), forall_mem_ker_iff_map_eq_zero, Matrix.map_sub _ (map_sub _),
+    rw [← Ideal.mk_ker (I := I)]
+    refine (forall_mem_ker_iff_map_eq_zero (f := Ideal.Quotient.mk I)).mpr ?_
+    rw [Matrix.map_sub _ (map_sub _),
       Matrix.map_mul, Matrix.map_mul, transpose_map, hg₀_map,
       map_formMatrix S l _ (map_zero _) (map_one _), hJ, sub_self]
   -- Correct it.

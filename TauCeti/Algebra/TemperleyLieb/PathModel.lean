@@ -1135,10 +1135,10 @@ include hrs in
 self-adjoint weights `r`, an element of the Temperley–Lieb algebra on `n` strands acts by zero on
 the walks from `v₀` exactly when it lies in the trace radical of the trace of the path model. -/
 theorem ker_walkRep (hδ : IsPathEigenvectorUpTo G v₀ r δ n) :
-    RingHom.ker (walkRep G v₀ hr hδ) =
+    RingHom.ker (RingHomClass.toRingHom (walkRep G v₀ hr hδ)) =
       (pathTrace G v₀ hr hδ).traceRadical (pathTrace_mul_comm hr hδ) := by
   ext x
-  rw [RingHom.mem_ker, LinearMap.mem_traceRadical]
+  rw [RingHom.mem_ker, RingHom.coe_coe, LinearMap.mem_traceRadical]
   refine ⟨fun hx y ↦ by rw [pathTrace_eq_trace_walkRep, map_mul, hx, zero_mul, mul_zero,
     trace_zero], fun hx ↦ ?_⟩
   -- For `y` acting by the conjugate transpose of `x`, the trace of `x * y` is the weighted
@@ -1158,7 +1158,8 @@ quotient on `n` strands is isomorphic to the image of the path representation on
 (`Ideal.kerLiftAlg`). -/
 theorem IsMarkovTrace.ker_walkRep {tr : ∀ k : ℕ, TemperleyLieb K δ k →ₗ[K] K}
     (htr : IsMarkovTrace K δ tr) (hδ : IsPathEigenvectorUpTo G v₀ r δ n) :
-    RingHom.ker (walkRep G v₀ hr hδ) = (tr n).traceRadical (htr.map_mul_comm n) := by
+    RingHom.ker (RingHomClass.toRingHom (walkRep G v₀ hr hδ)) =
+      (tr n).traceRadical (htr.map_mul_comm n) := by
   rw [TemperleyLieb.ker_walkRep hr hrs]
   ext x
   simp only [LinearMap.mem_traceRadical,

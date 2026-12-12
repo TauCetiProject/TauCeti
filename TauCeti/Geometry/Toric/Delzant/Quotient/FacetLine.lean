@@ -143,7 +143,7 @@ theorem prod_facetCharacter_zpow_eq_one (hi : IsIntegralLattice i) (m : N →+ �
     (map_sum Circle.expHom (fun j ↦ (m (u j) : ℝ) * -t j) Finset.univ)
   simp only [Circle.expHom_apply, Function.comp_apply, toMul_sum, toMul_ofMul] at hprod
   simp only [prod_apply, ContinuousMonoidHom.zpow_apply,
-    ContinuousMonoidHom.one_toFun, facetCharacter_apply, hθ', torusCoordinateCharacter_ofAdd_coe,
+    one_apply, facetCharacter_apply, hθ', torusCoordinateCharacter_ofAdd_coe,
     ← Circle.exp_intCast_mul]
   rw [← hprod, hsum, Circle.exp_int_mul_two_pi]
 

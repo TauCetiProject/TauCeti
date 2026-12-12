@@ -143,7 +143,7 @@ theorem exists_extension_of_forall_mem_trivial {G₁ : Subgroup G} {H₁ : Subgr
   let σ' := σ.ofSurjective f.rangeRestrict f.rangeRestrict_surjective
   let H := f.range.comap π
   have hmem (g : G) : g ∈ H ↔ ∃ h : H₁, π ((h : G₁) : G) = π g := by
-    simp [H, f, MonoidHom.mem_range]
+    simp [H, f]
   have hH₁ (g₁ : G₁) : g₁ ∈ H₁ ↔ (g₁ : G) ∈ H := by
     refine ⟨fun hg ↦ (hmem _).mpr ⟨⟨g₁, hg⟩, rfl⟩, fun hg ↦ ?_⟩
     obtain ⟨h, hh⟩ := (hmem _).mp hg

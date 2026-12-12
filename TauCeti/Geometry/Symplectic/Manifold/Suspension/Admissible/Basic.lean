@@ -671,6 +671,19 @@ theorem blockSection_apply_mem {ξ : TangentSpace (𝓘(ℝ).prod (𝓘(ℝ).pro
   rw [blockSection_apply_of_mem S q hξ]
   exact (S q ⟨ξ, hξ⟩).property
 
+/-- **The block section at a point is determined by `S` at that point.** Two `C^n` sections of
+`End(V)` have the same block section at `q` exactly when they agree at `q`. -/
+@[simp]
+theorem blockSection_apply_inj
+    {S' : Cₛ^n⟮𝓘(ℝ).prod (𝓘(ℝ).prod I); (Fin (finrank ℝ E) → ℝ) →L[ℝ] (Fin (finrank ℝ E) → ℝ),
+      fun q : UnitAddCircle × SmoothMappingTorus φ ↦
+        suspensionVerticalSubspace φ q →L[ℝ] suspensionVerticalSubspace φ q⟯} :
+    blockSection φ S q = blockSection φ S' q ↔ S q = S' q := by
+  refine ⟨fun h ↦ ContinuousLinearMap.ext fun v ↦ Subtype.ext ?_, fun h ↦ by
+    rw [blockSection_apply, blockSection_apply, h]⟩
+  have hv := ContinuousLinearMap.ext_iff.1 h v
+  rwa [blockSection_apply_of_mem S q v.property, blockSection_apply_of_mem S' q v.property] at hv
+
 /-- **The block section is determined by `S`.** A `C^n` section of the tangent endomorphism bundle
 of `X_φ` is the block section of `S` exactly when it sends `∂_s` to the suspension vector field
 `T`, sends `T` to `-∂_s`, and acts as `S` on the vertical bundle. -/

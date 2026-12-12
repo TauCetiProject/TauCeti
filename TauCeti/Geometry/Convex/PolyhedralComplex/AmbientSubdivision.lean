@@ -10,6 +10,9 @@ public import TauCeti.Analysis.Convex.Polyhedron.SignCell.Face
 public import TauCeti.Analysis.Convex.Polyhedron.SignCell.Rational
 import TauCeti.Analysis.Convex.Polyhedron.SignCell.Interior
 import TauCeti.Analysis.Normed.Affine.Generic
+import TauCeti.Geometry.Convex.PolyhedralComplex.OfPolyhedron
+import TauCeti.Geometry.Convex.PolyhedralComplex.Subcomplex
+import TauCeti.Geometry.Convex.PolyhedralComplex.Subdivision
 import TauCeti.LinearAlgebra.AffineSpace.Codimension
 
 /-!
@@ -19,6 +22,7 @@ The closures of realized sign cells of a finite rational-normal affine
 arrangement form a finite polyhedral complex covering the ambient space.
 Applying this construction to all defining rows of a finite family of presented
 polyhedra expresses every input carrier as a union of cells of one complex.
+Every point of an input is covered by a cell with the same affine span as the input.
 Redundant and constant rows, empty inputs, unbounded cells and lineality are allowed.
 Restricting rows or input presentations coarsens this subdivision, including repeated rows,
 and the zero locus of each defining row is itself a union of cells.
@@ -33,7 +37,8 @@ Adapted from `Mei/Geometry/Convex/PolyhedralComplex/AmbientSubdivision.lean` at 
 `bf3986029ff4d3eb4025d4067489511b0724374e` of
 [yuma-mizuno-lean/Mei](https://github.com/yuma-mizuno-lean/Mei) (Apache 2.0).
 The conical and wall-covering statements follow the same file at
-`b8e87a259d4a511370e5f8365cc9bc604614d979`.
+`b8e87a259d4a511370e5f8365cc9bc604614d979`, as do the relative-interior and
+same-affine-span coverage statements.
 -/
 
 public section
@@ -151,6 +156,34 @@ theorem carrier_eq_iUnion_ambientSubdivision_cells
     exact ⟨Q, hQ, hsub, hxQ⟩
   · rintro ⟨Q, _, hsub, hxQ⟩
     exact hsub hxQ
+
+/-- Every point of an input polyhedron belongs to a subdivision cell contained in it
+with the same affine span, including on the relative boundary. -/
+theorem exists_mem_cells_ambientSubdivision_subset_affineSpan_eq
+    (P : ι → RationalAffinePolyhedron h) (a : ι) {x : V} (hx : x ∈ (P a).carrier) :
+    ∃ Q ∈ (ambientSubdivision P).cells, x ∈ Q ∧ Q ⊆ (P a).carrier ∧
+      affineSpan ℝ Q = affineSpan ℝ (P a).carrier := by
+  let C := ambientSubdivision P
+  let S : Set (Set V) := {Q | Q ⊆ (P a).carrier}
+  have hP : IsRationalNormalPolyhedron h (P a).carrier :=
+    isRationalNormalPolyhedron_iff.mpr ⟨P a, rfl⟩
+  have hsup : (C.generatedSubcomplex S).support = (P a).carrier := by
+    rw [support_generatedSubcomplex]
+    exact (carrier_eq_iUnion_ambientSubdivision_cells P a).symm
+  have hsub := (isSubdivision_ofPolyhedron hP (C.generatedSubcomplex S)).mpr hsup
+  obtain ⟨Q, hQ, hQP, hxQ, hspan⟩ := hsub.exists_mem_cells_subset_affineSpan_eq
+    (self_mem_cells_ofPolyhedron hP ⟨x, hx⟩) hx
+  exact ⟨Q, (mem_cells_generatedSubcomplex.mp hQ).1, hxQ, hQP, hspan⟩
+
+/-- If the relative interior of a subdivision cell meets an input polyhedron,
+the whole cell lies in that input. -/
+theorem subset_carrier_of_mem_intrinsicInterior_ambientSubdivision
+    (P : ι → RationalAffinePolyhedron h) {Q : Set V}
+    (hQ : Q ∈ (ambientSubdivision P).cells) (a : ι) {x : V}
+    (hxQ : x ∈ intrinsicInterior ℝ Q) (hxP : x ∈ (P a).carrier) :
+    Q ⊆ (P a).carrier := by
+  obtain ⟨R, hR, hxR, hsub⟩ := exists_mem_cells_ambientSubdivision_subset P a hxP
+  exact ((ambientSubdivision P).subset_of_mem_intrinsicInterior hQ hR hxQ hxR).trans hsub
 
 /-- Restricting the rows of an arrangement coarsens its complex. The row map
 need not be injective: repeated inequalities do not change the conclusion. -/

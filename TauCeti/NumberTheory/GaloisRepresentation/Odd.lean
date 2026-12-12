@@ -8,8 +8,10 @@ module
 public import TauCeti.NumberTheory.GaloisRepresentation.TateTwist
 public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.ComplexConjugation
 public import TauCeti.RepresentationTheory.Continuous.ContinuousRep.AbsolutelyIrreducible
+import Mathlib.RingTheory.TensorProduct.Free
 import TauCeti.Algebra.CharP.Two
 import TauCeti.LinearAlgebra.Charpoly.FinrankTwo
+import TauCeti.LinearAlgebra.Matrix.Determinant.Involution
 import TauCeti.RepresentationTheory.Irreducible.Absolute.RankOne
 
 /-!
@@ -28,7 +30,18 @@ complex. Oddness in rank two is unchanged by twisting by a character, since `χ(
 and it passes to every extension of the coefficients. Over a field of characteristic other than
 `2` it is not automatic: `ℤ_ℓ ⊕ ℤ_ℓ(1)` is odd because `χ_ℓ(c) = -1`, while a trivial
 representation is odd at no real place. In rank two, `ρ` is odd at `v` exactly when `ρ(c)` is
-traceless.
+traceless, and exactly when `ρ(c)` has characteristic polynomial `X ^ 2 - 1`.
+
+Oddness of a lift is read off from its reduction in odd residue characteristic. Over coefficients
+`A` without zero divisors, such as the ring of integers of a `p`-adic field, `det ρ(c)` is `1` or
+`-1`, since `c² = 1`. If `2 ≠ 0` in `B`, these stay distinct in `B`, so `ρ` is odd exactly when its
+extension of scalars to `B`, for instance its reduction modulo the maximal ideal, is odd. In
+residue characteristic two the residual determinant `-1 = 1` carries no information. In rank two,
+`ρ` is still odd at `v` when its reduction is nontrivial there: the involutions of determinant one
+are `± 1`, which both reduce to `1`. The converse fails, as `diag(1, -1)` is odd and reduces to
+`1`, so oddness of a `2`-adic lift is a condition on the lift. The hypothesis on zero divisors
+is needed: over `ℤ × ℤ` the involution `diag((1, 1), (-1, 1))` has determinant `(-1, 1) ≠ -1`,
+while its image under the first projection followed by reduction modulo `3` has determinant `-1`.
 
 The main theorem is that oddness forces absolute irreducibility. Let `ρ` be an irreducible
 two-dimensional representation of `G_F` over a field `k` and `c` a complex conjugation at a real
@@ -59,8 +72,16 @@ in `GL₂(F₂)`, is irreducible over `F₂`, trivial on complex conjugation, an
   in even constant rank is unchanged by twisting, and is preserved by extension of coefficients;
   `TauCeti.ContinuousRep.isOdd_twist_iff` and `TauCeti.ContinuousRep.IsOdd.baseChange` are the
   same statements at all real places at once.
-* `TauCeti.ContinuousRep.isOddAt_iff_trace_eq_zero`: in rank two, oddness is tracelessness of
-  complex conjugation.
+* `TauCeti.ContinuousRep.isOddAt_baseChange_iff`, `TauCeti.ContinuousRep.isOdd_baseChange_iff`:
+  over coefficients without zero divisors, `ρ` is odd exactly when its extension of scalars to a
+  ring with `2 ≠ 0`, such as a residue field of odd characteristic, is.
+* `TauCeti.ContinuousRep.isOddAt_of_isNontrivialAt_baseChange`: in rank two over coefficients
+  without zero divisors, `ρ` is odd at `v` when its extension of scalars to a ring with `2 = 0`
+  is nontrivial at `v`.
+* `TauCeti.ContinuousRep.isOddAt_iff_trace_eq_zero`,
+  `TauCeti.ContinuousRep.isOddAt_iff_charpoly_eq_X_sq_sub_one`: in rank two, oddness is
+  tracelessness of complex conjugation, and is complex conjugation having characteristic
+  polynomial `X ^ 2 - 1`.
 * `TauCeti.ContinuousRep.isOdd_trivial_prod_cyclotomicLine` and
   `TauCeti.ContinuousRep.not_isOddAt_trivial`: `ℤ_ℓ ⊕ ℤ_ℓ(1)` is odd, a trivial representation is
   odd at no real place when `2 ≠ 0`.
@@ -73,6 +94,10 @@ in `GL₂(F₂)`, is irreducible over `F₂`, trivial on complex conjugation, an
 
 * J.-P. Serre, *Sur les représentations modulaires de degré 2 de Gal(ℚ-bar/ℚ)*,
   Duke Math. J. 54 (1987), 179–230, (1.3.8) and §3.3.
+* C. Khare, J.-P. Wintenberger, *Serre's modularity conjecture (II)*, Invent. Math. 178 (2009),
+  §3.1, Proposition 3.3 and the remark after its proof (oddness of `2`-adic lifts).
+* S.-N. Tung, *On the automorphy of 2-dimensional potentially semi-stable deformation rings of
+  `G_{ℚ_p}`*, arXiv:1803.07451v4, Theorem 4.7 (1) (oddness of a lift at odd `p`).
 -/
 
 public section
@@ -227,6 +252,54 @@ theorem IsOdd.baseChange [TopologicalSpace A] [IsModuleTopology A M] (B : Type*)
     (ρ.baseChange B).IsOdd :=
   fun v hv ↦ (h v hv).baseChange B
 
+/-- **Oddness of a lift in odd residue characteristic.** Over coefficients without zero divisors,
+a representation is odd at `v` exactly when its extension of scalars to a ring `B` with `2 ≠ 0`
+is, for instance its reduction to a residue field of characteristic other than `2`. -/
+theorem isOddAt_baseChange_iff [NoZeroDivisors A] [TopologicalSpace A] [IsModuleTopology A M]
+    (B : Type*) [CommRing B] [TopologicalSpace B] [IsTopologicalSemiring B] [Algebra A B]
+    [ContinuousSMul A B] [TopologicalSpace (B ⊗[A] M)] [IsModuleTopology B (B ⊗[A] M)]
+    (h2 : (2 : B) ≠ 0) : (ρ.baseChange B).IsOddAt v ↔ ρ.IsOddAt v := by
+  refine ⟨fun h c hc ↦ ?_, IsOddAt.baseChange B⟩
+  have hB := congrArg Units.val (h c hc)
+  rw [coe_det_baseChange_apply, Units.val_neg, Units.val_one] at hB
+  have hsq : (ρ.det c : A) * ρ.det c = 1 := by
+    rw [← Units.val_mul, ← map_mul, hc.mul_self, map_one, Units.val_one]
+  rcases mul_self_eq_one_iff.mp hsq with h1 | h1
+  · rw [h1, map_one] at hB
+    exact absurd hB (one_ne_neg_one_of_two_ne_zero h2)
+  · exact Units.ext (by rw [h1, Units.val_neg, Units.val_one])
+
+/-- **Odd lifts in odd residue characteristic.** Over coefficients without zero divisors, a
+representation is odd exactly when its extension of scalars to a ring `B` with `2 ≠ 0` is, for
+instance its reduction to a residue field of characteristic other than `2`. -/
+theorem isOdd_baseChange_iff [NoZeroDivisors A] [TopologicalSpace A] [IsModuleTopology A M]
+    (B : Type*) [CommRing B] [TopologicalSpace B] [IsTopologicalSemiring B] [Algebra A B]
+    [ContinuousSMul A B] [TopologicalSpace (B ⊗[A] M)] [IsModuleTopology B (B ⊗[A] M)]
+    (h2 : (2 : B) ≠ 0) : (ρ.baseChange B).IsOdd ↔ ρ.IsOdd :=
+  forall₂_congr fun _ _ ↦ isOddAt_baseChange_iff B h2
+
+/-- **Oddness of a lift in residue characteristic two.** Let `ρ` act on a free module of rank two
+over coefficients without zero divisors, and let `B` be a ring with `2 = 0`, such as the residue
+field of a `2`-adic coefficient ring. If the extension of scalars of `ρ` to `B` is nontrivial
+at `v`, then `ρ` is odd at `v`. The converse fails: `diag(1, -1)` is odd and reduces to `1`
+modulo `2`, so in residue characteristic two oddness is a condition on the lift and not on its
+reduction. -/
+theorem isOddAt_of_isNontrivialAt_baseChange [NoZeroDivisors A] [Module.Free A M]
+    (hdim : finrank A M = 2) [TopologicalSpace A] [IsModuleTopology A M] (B : Type*) [CommRing B]
+    [TopologicalSpace B] [IsTopologicalSemiring B] [Algebra A B] [ContinuousSMul A B]
+    [TopologicalSpace (B ⊗[A] M)] [IsModuleTopology B (B ⊗[A] M)] (h2 : (2 : B) = 0)
+    (h : (ρ.baseChange B).IsNontrivialAt v) : ρ.IsOddAt v := fun c hc ↦ by
+  refine (isOddAt_iff_linearMap_det_eq_neg_one hc).mpr ?_ c hc
+  nontriviality A
+  let b := Module.finBasisOfFinrankEq A M hdim
+  let bB := Algebra.TensorProduct.basis B b
+  rw [← LinearMap.det_toMatrix b]
+  refine Matrix.det_eq_neg_one_of_mul_self_eq_one_of_map_ne_one_fin_two ?_ (algebraMap A B) h2
+    fun h1 ↦ h c hc ?_
+  · rw [← LinearMap.toMatrix_mul, ← coe_toRepresentation, hc.map_mul_self, LinearMap.toMatrix_one]
+  · rw [baseChange_apply, ← (LinearMap.toMatrix bB bB).injective.eq_iff,
+      LinearMap.toMatrix_baseChange, h1, LinearMap.toMatrix_one]
+
 /-- **A trivial representation is odd at no real place** when `2 ≠ 0` in the coefficients. -/
 theorem not_isOddAt_trivial (hv : v.IsReal) (h2 : (2 : A) ≠ 0) :
     ¬(trivial (Field.absoluteGaloisGroup F) A M).IsOddAt v := fun h ↦ by
@@ -241,6 +314,17 @@ theorem isOddAt_iff_trace_eq_zero [Nontrivial A] [Module.Free A M] (hdim : finra
   rw [← isOddAt_iff_det_eq_neg_one hc, isOddAt_iff_linearMap_det_eq_neg_one hc]
   exact LinearMap.det_eq_neg_one_iff_trace_eq_zero_of_mul_self_eq_one hdim
     (hc.map_mul_self ρ.toRepresentation)
+
+open Polynomial in
+/-- **In rank two, oddness is complex conjugation having characteristic polynomial `X ^ 2 - 1`**,
+the form in which Khare and Wintenberger define oddness of a lift. -/
+theorem isOddAt_iff_charpoly_eq_X_sq_sub_one [Module.Free A M] (hdim : finrank A M = 2) :
+    ρ.IsOddAt v ↔ ∀ c, IsComplexConjugation v c → (ρ c).charpoly = X ^ 2 - 1 := by
+  refine forall₂_congr fun c hc ↦ ?_
+  rw [← isOddAt_iff_det_eq_neg_one hc, isOddAt_iff_linearMap_det_eq_neg_one hc]
+  nontriviality A
+  exact (LinearMap.charpoly_eq_X_sq_sub_one_iff_of_mul_self_eq_one hdim
+    (hc.map_mul_self ρ.toRepresentation)).symm
 
 /-- **`ℤ_ℓ ⊕ ℤ_ℓ(1)` is odd**: complex conjugation acts on it with determinant `χ_ℓ(c) = -1`. -/
 theorem isOdd_trivial_prod_cyclotomicLine (ℓ : ℕ) [Fact ℓ.Prime] :
