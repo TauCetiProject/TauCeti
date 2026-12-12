@@ -5,7 +5,7 @@ Authors: Jin-Cheng Guu
 -/
 module
 
-public import TauCeti.Analysis.InnerProductSpace.LinearPMap.ProjValMeasure.SquareRoot
+public import TauCeti.Analysis.InnerProductSpace.LinearPMap.ProjValMeasure.SquareRoot.Basic
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.ProjValMeasure.Conj
 public import TauCeti.Analysis.InnerProductSpace.ProjValMeasure.SpectralIntegral.Conj
 
@@ -33,6 +33,7 @@ variable {H K : Type*}
 
 /-- Unitary conjugation commutes with the full positive-part square root.
 No positivity assumption is imposed on the original self-adjoint operator. -/
+@[simp]
 theorem _root_.IsSelfAdjoint.sqrtPosPart_conj (hA : IsSelfAdjoint A)
     (U : H ≃ₗᵢ[ℂ] K) :
     (A.conj ((U : H ≃L[ℂ] K) : H ≃ₗ[ℂ] K)).sqrtPosPart (hA.conj U) =
@@ -43,6 +44,7 @@ theorem _root_.IsSelfAdjoint.sqrtPosPart_conj (hA : IsSelfAdjoint A)
 
 /-- The transported root admits exactly the unitary images of vectors in the original
 full first-moment domain, including vectors outside the domain of the original operator. -/
+@[simp]
 theorem _root_.IsSelfAdjoint.mem_sqrtPosPart_conj_domain_iff (hA : IsSelfAdjoint A)
     (U : H ≃ₗᵢ[ℂ] K) (y : K) :
     y ∈ ((A.conj ((U : H ≃L[ℂ] K) : H ≃ₗ[ℂ] K)).sqrtPosPart (hA.conj U)).domain ↔
