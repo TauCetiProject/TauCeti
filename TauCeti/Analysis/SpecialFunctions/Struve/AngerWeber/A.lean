@@ -107,6 +107,16 @@ def angerWeberA (ν z : ℂ) : ℂ :=
     deriv (fun μ => angerJ μ z - besselJ μ z) ν / ((π : ℂ) * cos (ν * π))
   else (angerJ ν z - besselJ ν z) / sin (ν * π)
 
+/-- An order different from every integer lies in `integerComplement`. -/
+private theorem mem_integerComplement_of_ne_intCast {ν : ℂ} (hν : ∀ n : ℤ, ν ≠ n) :
+    ν ∈ integerComplement :=
+  mem_integerComplement_iff.mpr (not_exists.mpr fun n h => hν n h.symm)
+
+/-- Off the integers, `sin νπ ≠ 0`. -/
+private theorem sin_mul_pi_ne_zero {ν : ℂ} (hν : ν ∈ integerComplement) : sin (ν * π) ≠ 0 := by
+  rw [mul_comm]
+  exact sin_pi_mul_ne_zero hν
+
 /-- Off the integers, `𝐀_ν(z) = (𝐉_ν(z) − J_ν(z)) / sin νπ`. -/
 theorem angerWeberA_eq_div_sin {ν : ℂ} (hν : ν ∈ integerComplement) (z : ℂ) :
     angerWeberA ν z = (angerJ ν z - besselJ ν z) / sin (ν * π) := by
@@ -116,8 +126,9 @@ theorem angerWeberA_eq_div_sin {ν : ℂ} (hν : ν ∈ integerComplement) (z : 
 /-- At an integer order, `𝐀_n(z) = (−1)ⁿ π⁻¹ ∂_ν(𝐉_ν(z) − J_ν(z))|_{ν=n}`. -/
 theorem angerWeberA_intCast (n : ℤ) (z : ℂ) :
     angerWeberA n z = (-1) ^ n * deriv (fun μ => angerJ μ z - besselJ μ z) n / π := by
-  rw [angerWeberA, ite_eq_left ⟨n, rfl⟩, cos_int_mul_pi, mul_comm, ← div_div,
-    div_eq_mul_inv _ (_ ^ n), ← inv_zpow, inv_neg_one, mul_comm, mul_div_assoc]
+  have h : ((-1 : ℂ) ^ n)⁻¹ = (-1) ^ n := by rw [← inv_zpow, inv_neg_one]
+  rw [angerWeberA, ite_eq_left ⟨n, rfl⟩, cos_int_mul_pi, div_eq_mul_inv, mul_inv, h]
+  ring
 
 /-- For `z ≠ 0`, `𝐉_ν(z) − J_ν(z)` is an entire function of the order. -/
 private theorem differentiable_angerJ_sub_besselJ {z : ℂ} (hz : z ≠ 0) :
@@ -131,8 +142,7 @@ theorem differentiable_angerWeberA {z : ℂ} (hz : z ≠ 0) :
     Differentiable ℂ fun ν => angerWeberA ν z :=
   differentiable_of_eq_div_sin (differentiable_angerJ_sub_besselJ hz)
     (fun n => by simp)
-    (fun ν hν => angerWeberA_eq_div_sin (mem_integerComplement_iff.mpr
-      (not_exists.mpr fun n h => hν n h.symm)) z)
+    (fun _ hν => angerWeberA_eq_div_sin (mem_integerComplement_of_ne_intCast hν) z)
     (fun n => angerWeberA_intCast n z)
 
 /-- For `z ≠ 0`, the quotient `(𝐉_ν(z) − J_ν(z)) / sin νπ` tends to `𝐀_n(z)` as the order tends
@@ -144,8 +154,8 @@ theorem tendsto_angerWeberA_intCast {z : ℂ} (hz : z ≠ 0) (n : ℤ) :
     nhdsWithin_le_nhds).congr' ?_
   filter_upwards [nhdsWithin_le_nhds (Metric.ball_mem_nhds (n : ℂ) one_pos),
     self_mem_nhdsWithin] with ν hν hne
-  exact angerWeberA_eq_div_sin (mem_integerComplement_iff.mpr (not_exists.mpr fun m h =>
-    TauCeti.ne_intCast_of_mem_ball hν hne m h.symm)) z
+  exact angerWeberA_eq_div_sin (mem_integerComplement_of_ne_intCast
+    (TauCeti.ne_intCast_of_mem_ball hν hne)) z
 
 /-! ### Relations with the Anger, Weber and Bessel functions -/
 
@@ -154,7 +164,7 @@ theorem tendsto_angerWeberA_intCast {z : ℂ} (hz : z ≠ 0) (n : ℤ) :
 theorem angerJ_eq_besselJ_add (ν z : ℂ) :
     angerJ ν z = besselJ ν z + sin (ν * π) * angerWeberA ν z := by
   by_cases hν : ν ∈ integerComplement
-  · have hs : sin (ν * π) ≠ 0 := mul_comm (π : ℂ) ν ▸ sin_pi_mul_ne_zero hν
+  · have hs : sin (ν * π) ≠ 0 := sin_mul_pi_ne_zero hν
     rw [angerWeberA_eq_div_sin hν, mul_div_cancel₀ _ hs, add_sub_cancel]
   · obtain ⟨n, rfl⟩ : ∃ n : ℤ, (n : ℂ) = ν := not_not.mp (mt mem_integerComplement_iff.mpr hν)
     rw [angerJ_intCast, sin_int_mul_pi, zero_mul, add_zero]
@@ -178,9 +188,8 @@ theorem weberE_eq_neg_besselY_sub (ν : ℂ) {z : ℂ} (hz : z ≠ 0) :
     (((differentiable_besselY_left hz).neg.sub ((by fun_prop : Differentiable ℂ
       fun ν : ℂ => cos (ν * π)).mul hA)).sub (hA.comp differentiable_neg)).continuous
     fun ν hν => ?_) ν
-  have hν' : ν ∈ integerComplement :=
-    mem_integerComplement_iff.mpr (not_exists.mpr fun n h => hν n h.symm)
-  have hs : sin (ν * π) ≠ 0 := mul_comm (π : ℂ) ν ▸ sin_pi_mul_ne_zero hν'
+  have hν' := mem_integerComplement_of_ne_intCast hν
+  have hs : sin (ν * π) ≠ 0 := sin_mul_pi_ne_zero hν'
   have hE := sin_pi_mul_mul_weberE ν z
   rw [mul_comm (π : ℂ) ν] at hE
   have hY : besselY ν z * sin (ν * π) = besselJ ν z * cos (ν * π) - besselJ (-ν) z := by
@@ -211,9 +220,8 @@ theorem angerWeberA_sub_one_add_angerWeberA_add_one (ν : ℂ) {z : ℂ} (hz : z
       (hA.comp (differentiable_id.add_const 1))).continuous
     ((differentiable_const _).sub (((differentiable_id.const_mul 2).div_const z).mul hA)).continuous
     fun ν hν => ?_) ν
-  have hν' : ν ∈ integerComplement :=
-    mem_integerComplement_iff.mpr (not_exists.mpr fun n h => hν n h.symm)
-  have hs : sin (ν * π) ≠ 0 := mul_comm (π : ℂ) ν ▸ sin_pi_mul_ne_zero hν'
+  have hν' := mem_integerComplement_of_ne_intCast hν
+  have hs : sin (ν * π) ≠ 0 := sin_mul_pi_ne_zero hν'
   have hsub : (ν - 1) * π = ν * π - π := by ring
   have hadd : (ν + 1) * π = ν * π + π := by ring
   have h₁ := angerJ_eq_besselJ_add (ν - 1) z
@@ -264,7 +272,7 @@ private theorem hasDerivAt_deriv_angerJ_sub_besselJ_left (μ : ℂ) {z : ℂ} (h
 theorem hasDerivAt_angerWeberA (ν : ℂ) {z : ℂ} (hz : z ∈ slitPlane) :
     HasDerivAt (angerWeberA ν) ((angerWeberA (ν + 1) z - angerWeberA (ν - 1) z) / 2) z := by
   by_cases hν : ν ∈ integerComplement
-  · have hs : sin (ν * π) ≠ 0 := mul_comm (π : ℂ) ν ▸ sin_pi_mul_ne_zero hν
+  · have hs : sin (ν * π) ≠ 0 := sin_mul_pi_ne_zero hν
     have hsub : ν - 1 ∈ integerComplement := by
       simpa only [Int.cast_neg, Int.cast_one, sub_eq_add_neg] using
         (add_intCast_mem_integerComplement (x := ν) (-1)).mpr hν
