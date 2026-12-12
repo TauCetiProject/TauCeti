@@ -35,7 +35,8 @@ products in the ring.
 
 * The instance `EssentiallySmall.{w} (SingleObj M)` for a `w`-small monoid `M`.
 * `CategoryTheory.SingleObj.unop_ofSequence_map_homOfLE_zero`: in `SingleObj Mᵐᵒᵖ`, the composite
-  of the first `n` arrows of a sequence is the product of the arrows in `M`, in order.
+  of the first `n` arrows of a sequence is the product of the arrows in `M`, in order, and
+  `CategoryTheory.SingleObj.unop_ofSequence_map_homOfLE_zero_comp` follows it by one more arrow.
 -/
 
 public section
@@ -103,6 +104,15 @@ theorem unop_ofSequence_map_homOfLE_zero {c : ℕ → SingleObj Mᵐᵒᵖ} (f :
   | succ n ih =>
     rw [Functor.ofSequence_map_homOfLE_le_succ f (Nat.zero_le n), SingleObj.comp_as_mul,
       MulOpposite.unop_mul, ih, List.prod_range_succ]
+
+/-- In `SingleObj Mᵐᵒᵖ`, following the composite `c₀ ⟶ cₘ` of a sequence of arrows by `t`
+multiplies the product `f₀ ⋯ fₘ₋₁` in `M` by `t` on the right. -/
+theorem unop_ofSequence_map_homOfLE_zero_comp {c : ℕ → SingleObj Mᵐᵒᵖ}
+    (f : ∀ i, c i ⟶ c (i + 1)) (m : ℕ) {X : SingleObj Mᵐᵒᵖ}
+    (t : (Functor.ofSequence f).obj m ⟶ X) :
+    MulOpposite.unop ((Functor.ofSequence f).map (homOfLE (Nat.zero_le m)) ≫ t) =
+      ((List.range m).map fun i ↦ MulOpposite.unop (f i)).prod * MulOpposite.unop t := by
+  rw [SingleObj.comp_as_mul, MulOpposite.unop_mul, unop_ofSequence_map_homOfLE_zero]
 
 /-- A one-object category is essentially small as soon as its endomorphism monoid is small. -/
 instance [Small.{w} M] : EssentiallySmall.{w} (SingleObj M) :=

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RepresentationTheory.Basic
 public import Mathlib.RingTheory.Idempotents
+public import TauCeti.Algebra.MonoidAlgebra.Augmentation.Basic
 public import TauCeti.Algebra.MonoidAlgebra.Center
 
 import Mathlib.Algebra.BigOperators.Pi
@@ -24,7 +25,8 @@ requiring the monoids `G i` to be finite.
 ## Main declarations
 * `MonoidAlgebra.piTensor`, `MonoidAlgebra.coeff_piTensor`, `MonoidAlgebra.piTensor_single`,
   `MonoidAlgebra.piTensor_mul_eq_zero`, `MonoidAlgebra.coeff_piTensor_mulSingle`,
-  `MonoidAlgebra.piTensor_mulSingle`, `MonoidAlgebra.piTensor_mem_center`,
+  `MonoidAlgebra.piTensor_mulSingle`, `MonoidAlgebra.augmentation_piTensor`,
+  `MonoidAlgebra.piTensor_mem_center`,
   `MonoidAlgebra.mapRingHom_piTensor`, `MonoidAlgebra.centerMapRingHom_piTensor`,
   `MonoidAlgebra.orthogonalIdempotents_piTensor`.
 * `Representation.asAlgebraHom_piTensor_mulSingle`,
@@ -128,6 +130,19 @@ theorem piTensor_mulSingle [DecidableEq ι] (i : ι) (a : MonoidAlgebra R (G i))
   · rw [ite_eq_right h, Finsupp.mapDomain_of_notMem_range]
     rintro ⟨s, rfl⟩
     exact h fun j hji ↦ Pi.mulSingle_eq_of_ne hji s
+
+/-- The augmentation of an external tensor product is the product of the augmentations. -/
+@[simp]
+theorem augmentation_piTensor [Fintype ι] (x : (i : ι) → MonoidAlgebra R (G i)) :
+    augmentation R ((i : ι) → G i) (piTensor x) = ∏ i, augmentation R (G i) (x i) := by
+  classical
+  simp only [augmentation_eq_sum_coeff, Finset.prod_univ_sum]
+  refine (Finset.sum_subset (fun g hg ↦ ?_) fun g _ hg ↦ Finsupp.notMem_support_iff.1 hg).trans
+    (Finset.sum_congr rfl fun g _ ↦ coeff_piTensor x g)
+  refine Fintype.mem_piFinset.2 fun i ↦ Finsupp.mem_support_iff.2 fun h0 ↦ ?_
+  refine Finsupp.mem_support_iff.1 hg ?_
+  rw [coeff_piTensor]
+  exact Finset.prod_eq_zero (Finset.mem_univ i) h0
 
 /-- The external tensor product of central elements is central in `R[∀ i, G i]`. -/
 theorem piTensor_mem_center {x : (i : ι) → MonoidAlgebra R (G i)}

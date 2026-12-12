@@ -11,6 +11,7 @@ public import TauCeti.RepresentationTheory.LevelForms.Basic
 import Mathlib.LinearAlgebra.StdBasis
 import Mathlib.RingTheory.IntegralDomain
 import TauCeti.RepresentationTheory.Character.Basic
+import TauCeti.RepresentationTheory.LevelForms.Free
 
 /-!
 # Dimensions of spaces of level forms
@@ -195,18 +196,6 @@ theorem natCast_finrank_levelForms_eq_orbitMass_mul_add [CharZero K]
     Subgroup.card_bot]
   simp only [↓reduceIte, Nat.cast_one, one_mul, Subgroup.mem_bot, OneMemClass.coe_eq_one, ne_eq]
 
-/-- With trivial stabilisers the invariants are everything. -/
-private theorem finrank_invariants_of_mackeySubgroup_eq_bot {g : G}
-    (h : mackeySubgroup g J Γ = ⊥) :
-    finrank K (invariants (ρ.comp (MonoidHom.op ((mackeySubgroup g⁻¹ Γ J).subgroupOf J).subtype))) =
-      finrank K M := by
-  have hS : (mackeySubgroup g⁻¹ Γ J).subgroupOf J = ⊥ := Subgroup.card_eq_one.mp (by
-    rw [natCard_mackeySubgroup_inv_subgroupOf, h, Subgroup.card_bot])
-  rw [show invariants (ρ.comp (MonoidHom.op ((mackeySubgroup g⁻¹ Γ J).subgroupOf J).subtype)) = ⊤
-    from eq_top_iff.mpr fun m _ u ↦ by
-      have hu : (u.unop : J) = 1 := Subgroup.mem_bot.mp (hS ▸ u.unop.property)
-      simp [hu], finrank_top]
-
 /-- At a free level of positive rank, the double coset set is finite and the coefficient
 space is finite-dimensional. Indeed, evaluation identifies the forms with one copy of the
 coefficient space per double coset. -/
@@ -216,17 +205,7 @@ theorem finite_of_finrank_levelForms_pos_of_mackeySubgroup_eq_bot
   classical
   let Q := DoubleCoset.Quotient (Γ : Set G) J
   let e : ρ.levelForms Γ ≃ₗ[K] (Q → M) :=
-    (ρ.levelFormsEquivPi Γ (fun q ↦ q.out) DoubleCoset.out_eq').trans
-      (LinearEquiv.piCongrRight fun q ↦ LinearEquiv.ofTop _ (by
-        refine eq_top_iff.mpr fun m _ ↦ mem_invariants_mackeySubgroup_iff.2 fun u hu ↦ ?_
-        have hu' : q.out * u * q.out⁻¹ ∈ mackeySubgroup q.out J Γ :=
-          mem_mackeySubgroup_iff.mpr
-            ⟨by simpa only [inv_inv] using hu, by simp [mul_assoc]⟩
-        rw [h q.out] at hu'
-        have : u = 1 := Subtype.ext (by
-          simpa [mul_assoc] using congrArg (fun x : G ↦ q.out⁻¹ * x * q.out)
-            (Subgroup.mem_bot.mp hu'))
-        simp [this]))
+    ρ.levelFormsEquivFunOfFree Γ (fun q ↦ q.out) DoubleCoset.out_eq' fun q ↦ h q.out
   have := Module.finite_of_finrank_pos hr
   have : Module.Finite K (Q → M) := Module.Finite.of_surjective e.toLinearMap e.surjective
   have : Nontrivial M := by
@@ -245,8 +224,9 @@ theorem finrank_levelForms_of_mackeySubgroup_eq_bot [Finite (DoubleCoset.Quotien
     [FiniteDimensional K M] (h : ∀ g : G, mackeySubgroup g J Γ = ⊥) :
     finrank K (ρ.levelForms Γ) = Nat.card (DoubleCoset.Quotient (Γ : Set G) J) * finrank K M := by
   have := Fintype.ofFinite (DoubleCoset.Quotient (Γ : Set G) J)
-  rw [finrank_levelForms ρ Γ (fun q ↦ q.out) DoubleCoset.out_eq', finsum_eq_sum_of_fintype]
-  simp [finrank_invariants_of_mackeySubgroup_eq_bot ρ Γ (h _), Nat.card_eq_fintype_card]
+  rw [(ρ.levelFormsEquivFunOfFree Γ (fun q ↦ q.out) DoubleCoset.out_eq' fun q ↦ h q.out).finrank_eq,
+    Module.finrank_pi_fintype]
+  simp [Nat.card_eq_fintype_card]
 
 /-- **The dimension of the level forms with trivial stabilisers is the mass times the dimension of
 the coefficients**: `dim S_Γ(J, M) = mass J · dim M`. -/
