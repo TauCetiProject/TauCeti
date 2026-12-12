@@ -46,7 +46,8 @@ theorem formallyUnramified_iff_subsingleton_cotangentSpace
     apply Ideal.map_le_iff_le_comap.mpr
     intro x hx
     have he := DFunLike.congr_fun (congrArg ofConv hg) x
-    have hxε : Coalgebra.counit (R := R) x = 0 := hx
+    have hxε : Coalgebra.counit (R := R) x = 0 := by
+      simpa only [AlgHom.coe_toRingHom, Bialgebra.counitAlgHom_apply] using RingHom.mem_ker.mp hx
     simpa [q, AlgHom.convOne_apply, hxε, Ideal.Quotient.eq_zero_iff_mem] using he
   have hJJ := (Ideal.cotangent_subsingleton_iff J).mp h
   have hz : J.map g.ofConv = ⊥ := by
