@@ -19,7 +19,7 @@ public section
 namespace Complex
 
 /-- The ordinates of the zeros of a single unweighted Euler factor on the imaginary axis. -/
-theorem one_sub_natCast_cpow_neg_mul_I_eq_zero_iff {p : ℕ} (hp : p ≠ 1) {t : ℝ} :
+theorem one_sub_natCast_cpow_neg_ofReal_mul_I_eq_zero_iff {p : ℕ} (hp : p ≠ 1) {t : ℝ} :
     1 - (p : ℂ) ^ (-(t * I)) = 0 ↔ ∃ k : ℤ, t = 2 * Real.pi * k / Real.log p := by
   rw [sub_eq_zero, eq_comm]
   rcases eq_or_ne p 0 with rfl | hp₀

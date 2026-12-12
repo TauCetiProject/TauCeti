@@ -33,6 +33,6 @@ theorem LFunctionTrivChar_ofReal_mul_I_eq_zero_iff {N : ℕ} [NeZero N] {t : ℝ
   rw [LFunctionTrivChar_eq_mul_riemannZeta h₁, mul_eq_zero, or_iff_left hζ,
     Finset.prod_eq_zero_iff]
   refine exists_congr fun p ↦ and_congr_right fun hp ↦ ?_
-  exact one_sub_natCast_cpow_neg_mul_I_eq_zero_iff (Nat.prime_of_mem_primeFactors hp).ne_one
+  exact one_sub_natCast_cpow_neg_ofReal_mul_I_eq_zero_iff (Nat.prime_of_mem_primeFactors hp).ne_one
 
 end TauCeti
