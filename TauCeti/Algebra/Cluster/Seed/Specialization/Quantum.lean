@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.Cluster.BasedChart.Expansion
 public import TauCeti.Algebra.Cluster.Seed.Classical
-public import TauCeti.Algebra.Cluster.Seed.CommonLaurent
 public import TauCeti.Algebra.Cluster.Seed.Principal
 public import TauCeti.Algebra.Cluster.Seed.Quantum
 public import TauCeti.Algebra.Cluster.Seed.Specialization.Basic
@@ -516,34 +515,6 @@ section ClusterAlgebraSpecialization
 variable {R I K D F : Type*} [CommRing R] [Fintype I] [DecidableEq I] [DecidableEq K]
   {row : K ↪ I} [DivisionRing D] [Algebra R[T;T⁻¹] D]
 
-private noncomputable def specializeOneChartPullback [DivisionSemiring F] [Algebra R F]
-    (s : Seed (CoefficientSystem.trivial R[T;T⁻¹]) row (genericUnit R) D)
-    (t : Seed (CoefficientSystem.trivial R) row 1 F)
-    (S : Set {i : I // i ∉ Set.range row}) : Subalgebra R[T;T⁻¹] D where
-  toSubsemiring := ((t.clusterAlgebra S).toSubsemiring.comap (specializeOneChart s t)).map
-    s.chart.eval.range.val.toRingHom
-  algebraMap_mem' r := Subsemiring.mem_map.mpr ⟨algebraMap R[T;T⁻¹] s.chart.eval.range r,
-    Subsemiring.mem_comap.mpr (by
-      rw [specializeOneChart_algebraMap]
-      exact (t.clusterAlgebra S).algebraMap_mem _),
-    s.chart.eval.range.val.commutes r⟩
-
-private theorem mem_specializeOneChartPullback [DivisionSemiring F] [Algebra R F]
-    (s : Seed (CoefficientSystem.trivial R[T;T⁻¹]) row (genericUnit R) D)
-    (t : Seed (CoefficientSystem.trivial R) row 1 F)
-    (S : Set {i : I // i ∉ Set.range row}) {x : D} :
-    x ∈ specializeOneChartPullback s t S ↔
-      ∃ hx : x ∈ s.chart.eval.range, specializeOneChart s t ⟨x, hx⟩ ∈ t.clusterAlgebra S := by
-  -- Expose the mapped subsemiring carrier for Subsemiring.mem_map.
-  change x ∈ ((t.clusterAlgebra S).toSubsemiring.comap (specializeOneChart s t)).map
-    s.chart.eval.range.val.toRingHom ↔ _
-  rw [Subsemiring.mem_map]
-  constructor
-  · rintro ⟨⟨y, hy⟩, h, rfl⟩
-    exact ⟨hy, Subsemiring.mem_comap.mp h⟩
-  · rintro ⟨hx, h⟩
-    exact ⟨⟨x, hx⟩, Subsemiring.mem_comap.mpr h, rfl⟩
-
 /-- When `t` is admissible in a division semiring `F` and carries the specialized polynomial
 data, chart specialization maps every element of `s.clusterAlgebra S` into
 `t.clusterAlgebra S`. -/
@@ -554,24 +525,23 @@ theorem specializeOneChart_mem_clusterAlgebra [DivisionSemiring F] [Algebra R F]
     (ht : t.Admissible) (S : Set {i : I // i ∉ Set.range row})
     {x : D} (hx : x ∈ s.clusterAlgebra S) :
     specializeOneChart s t ⟨x, s.clusterAlgebra_le_range S hx⟩ ∈ t.clusterAlgebra S := by
-  have hle : s.clusterAlgebra S ≤ specializeOneChartPullback s t S := by
-    rw [s.clusterAlgebra_le_iff S (specializeOneChartPullback s t S)]
-    simp only [mem_specializeOneChartPullback]
-    refine ⟨?_, ?_, ?_⟩
-    · intro s' hs' k
-      obtain ⟨w, hw_s⟩ := reachable_iff_exists_isMutationWord.mp hs'
-      let t₀ : {u : Seed (CoefficientSystem.trivial R) row 1 F | u.Admissible} := ⟨t, ht⟩
-      let t' := (isTotal_admissible.mutationWord t₀ w).val
-      have hw_t : t.IsMutationWord w t' := isTotal_admissible.isMutationWord_mutationWord t₀ w
-      obtain ⟨hmem, heq⟩ := specializeOneChart_isMutationWord_coords hw_s hw_t hstate (row k)
-      exact ⟨hmem, heq ▸ t.mutable_coordinate_mem_clusterAlgebra hw_t.reachable S k⟩
-    · intro j
-      exact ⟨_, (specializeOneChart_monomial s t _).symm ▸
-        t.frozen_coordinate_mem_clusterAlgebra S j⟩
-    · intro j hj
-      obtain ⟨hmem, heq⟩ := specializeOneChart_inv_coordinate s t j.val
-      exact ⟨hmem, heq ▸ t.inv_frozen_mem_clusterAlgebra S hj⟩
-  exact ((mem_specializeOneChartPullback s t S).mp (hle hx)).choose_spec
+  let f := (specializeOneChart s t).comp
+    (Subalgebra.inclusion (s.clusterAlgebra_le_range S)).toRingHom
+  refine s.clusterAlgebra_ringHom_mem_of_generators S f (t.clusterAlgebra S).toSubsemiring
+    (fun r ↦ ?_) (fun s' hs' k ↦ ?_) (fun j ↦ ?_) (fun j hj ↦ ?_) ⟨x, hx⟩
+  · have h := (t.clusterAlgebra S).algebraMap_mem (laurentEval (1 : Rˣ) r)
+    simpa only [f, RingHom.comp_apply, AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom,
+      AlgHom.commutes, specializeOneChart_algebraMap, Subalgebra.mem_toSubsemiring] using h
+  · obtain ⟨w, hw_s⟩ := reachable_iff_exists_isMutationWord.mp hs'
+    let t₀ : {u : Seed (CoefficientSystem.trivial R) row 1 F | u.Admissible} := ⟨t, ht⟩
+    let t' := (isTotal_admissible.mutationWord t₀ w).val
+    have hw_t : t.IsMutationWord w t' := isTotal_admissible.isMutationWord_mutationWord t₀ w
+    obtain ⟨_, heq⟩ := specializeOneChart_isMutationWord_coords hw_s hw_t hstate (row k)
+    exact heq ▸ t.mutable_coordinate_mem_clusterAlgebra hw_t.reachable S k
+  · exact (specializeOneChart_monomial s t _).symm ▸
+      t.frozen_coordinate_mem_clusterAlgebra S j
+  · obtain ⟨_, heq⟩ := specializeOneChart_inv_coordinate s t j.val
+    exact heq ▸ t.inv_frozen_mem_clusterAlgebra S hj
 
 /-- The `v = 1` specialization ring homomorphism from the quantum cluster algebra
 `s.clusterAlgebra S` to the classical cluster algebra `t.clusterAlgebra S`. -/
@@ -662,34 +632,19 @@ theorem specializeOneClusterAlgebra_surjective [DivisionSemiring F] [Algebra R F
     (hs : s.Admissible) (ht : t.Admissible) (S : Set {i : I // i ∉ Set.range row}) :
     Function.Surjective (specializeOneClusterAlgebra hstate ht S) := by
   let : Algebra R (s.clusterAlgebra S) := Algebra.restrictScalars R R[T;T⁻¹] _
-  let f : s.clusterAlgebra S →ₐ[R] F :=
-    { ((t.clusterAlgebra S).val : _ →+* F).comp (specializeOneClusterAlgebra hstate ht S) with
-      commutes' := fun r ↦ by simp [Algebra.compHom_algebraMap_apply] }
-  have hle : t.clusterAlgebra S ≤ f.range := by
-    rw [t.clusterAlgebra_le_iff S f.range]
-    simp only [AlgHom.mem_range, f, AlgHom.coe_mk, RingHom.comp_apply, AlgHom.coe_toRingHom,
-      Subalgebra.val_apply]
-    refine ⟨?_, ?_, ?_⟩
-    · intro t' ht' k
-      obtain ⟨w, hw_t⟩ := reachable_iff_exists_isMutationWord.mp ht'
-      let s₀ : {u : Seed (CoefficientSystem.trivial R[T;T⁻¹]) row (genericUnit R) D |
-          u.Admissible} := ⟨s, hs⟩
-      let s' := (isTotal_admissible.mutationWord s₀ w).val
-      have hw_s : s.IsMutationWord w s' := isTotal_admissible.isMutationWord_mutationWord s₀ w
-      refine ⟨⟨(s'.chart.monomial (Finsupp.single (row k) 1) : D),
-        s.mutable_coordinate_mem_clusterAlgebra hw_s.reachable S k⟩, ?_⟩
-      exact congrArg Subtype.val
-        (specializeOneClusterAlgebra_mutable_coordinate hstate ht S hw_s hw_t k)
-    · intro j
-      exact ⟨⟨(s.chart.monomial (Finsupp.single j.val 1) : D),
-        s.frozen_coordinate_mem_clusterAlgebra S j⟩, by simp⟩
-    · intro j hj
-      refine ⟨⟨(((s.chart.monomial (Finsupp.single j.val 1))⁻¹ : Dˣ) : D),
-        s.inv_frozen_mem_clusterAlgebra S hj⟩, ?_⟩
-      exact congrArg Subtype.val (specializeOneClusterAlgebra_inv_frozen hstate ht S hj)
-  intro y
-  obtain ⟨x, hx⟩ := (AlgHom.mem_range f).mp (hle y.property)
-  exact ⟨x, Subtype.ext hx⟩
+  let f : s.clusterAlgebra S →ₐ[R] t.clusterAlgebra S :=
+    { specializeOneClusterAlgebra hstate ht S with
+      commutes' := fun r ↦ Subtype.ext (by simp [Algebra.compHom_algebraMap_apply]) }
+  refine t.clusterAlgebra_algHom_surjective_of_generators S f
+    (fun t' ht' k ↦ ?_) (fun j ↦ ⟨⟨_, s.frozen_coordinate_mem_clusterAlgebra S j⟩,
+      Subtype.ext (by simp [f])⟩)
+    (fun j hj ↦ ⟨_, specializeOneClusterAlgebra_inv_frozen hstate ht S hj⟩)
+  obtain ⟨w, hw_t⟩ := reachable_iff_exists_isMutationWord.mp ht'
+  let s₀ : {u : Seed (CoefficientSystem.trivial R[T;T⁻¹]) row (genericUnit R) D |
+      u.Admissible} := ⟨s, hs⟩
+  have hw_s : s.IsMutationWord w (isTotal_admissible.mutationWord s₀ w).val :=
+    isTotal_admissible.isMutationWord_mutationWord s₀ w
+  exact ⟨_, specializeOneClusterAlgebra_mutable_coordinate hstate ht S hw_s hw_t k⟩
 
 /-- The two-sided ideal generated by `v - 1` inside the quantum cluster algebra
 `s.clusterAlgebra S`. -/
