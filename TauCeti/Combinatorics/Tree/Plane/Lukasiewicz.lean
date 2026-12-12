@@ -9,6 +9,7 @@ public import TauCeti.Combinatorics.Tree.Plane.Address
 public import Mathlib.Data.List.Rotate
 import Mathlib.Data.List.GetD
 import TauCeti.Combinatorics.Enumerative.CycleLemma
+import TauCeti.Data.List.Rotate
 
 /-!
 # The Łukasiewicz coding of plane forests
@@ -41,8 +42,8 @@ for the steps `k_i - 1` of the path, since the path of a rotation sums these ste
 (`List.lukasiewiczPath_rotate_eq_sum`).
 
 For explicit times before and after the wrap, `List.lukasiewiczPath_rotate_of_le` expresses the
-path of a rotation directly in terms of the original path. Its shift identity,
-`List.lukasiewiczPath_add_eq_drop`, relates the path at `m + j` to the path of `w.drop m` at `j`.
+path of a rotation directly in terms of the original path. The separate suffix identity
+`List.lukasiewiczPath_add_eq_drop` relates the path at `m + j` to the path of `w.drop m` at `j`.
 
 These codings turn statements about plane trees into statements about integer paths: through
 the cycle lemma, the enumeration of plane trees and forests, and, for the Bienaymé–Galton–Watson
@@ -75,7 +76,8 @@ forest.
   lemma for forest codes (`BGW.ncard_rotate_isForestCode`).
 * I. Kortchemski, *random-trees-lean* v1.0.1, module `BGW.Tree.CycleLemma`, theorem
   `BGW.sum_take_rotate`: the source of the explicit rotation formula
-  `List.lukasiewiczPath_rotate_of_le`, adapted to degree words.
+  `List.lukasiewiczPath_rotate_of_le`, adapted to degree words; its proof here uses
+  `List.sum_take_add_sum_take_rotate` from `TauCeti.Data.List.Rotate`.
 -/
 
 public section
@@ -242,16 +244,7 @@ suffix starting at `m`, evaluated at time `j`. If `m ≥ w.length`, both sides s
 the suffix is empty. -/
 theorem lukasiewiczPath_add_eq_drop (w : List ℕ) (m j : ℕ) :
     w.lukasiewiczPath (m + j) = w.lukasiewiczPath m + (w.drop m).lukasiewiczPath j := by
-  rcases le_total m w.length with hm | hm
-  · have h := lukasiewiczPath_length_add_append (w.take m) (w.drop m) j
-    simp only [length_take, min_eq_left hm] at h
-    have hpre := lukasiewiczPath_append_of_le_length (u := w.take m) (v := w.drop m)
-      (j := m) (by simp [hm])
-    rw [← hpre, take_append_drop] at h
-    exact h
-  · rw [lukasiewiczPath_of_length_le (show w.length ≤ m + j by omega),
-      lukasiewiczPath_of_length_le hm, List.drop_eq_nil_of_le hm]
-    simp
+  simp only [lukasiewiczPath_def, List.take_add, List.map_append, List.sum_append]
 
 /-! ### Forest codes -/
 
@@ -353,27 +346,19 @@ theorem lukasiewiczPath_rotate_of_le {w : List ℕ} {m k : ℕ}
       w.lukasiewiczPath (m + k) - w.lukasiewiczPath m
     else w.lukasiewiczPath w.length - w.lukasiewiczPath m +
       w.lukasiewiczPath (k - (w.length - m)) := by
-  have hlen : (w.drop m).length = w.length - m := by simp
-  rw [List.rotate_eq_drop_append_take hm]
+  have hrot := List.sum_take_add_sum_take_rotate
+    (l := w.map fun k : ℕ ↦ (k : ℤ) - 1) (r := m) (j := k) (by simpa) (by simpa)
+  simp only [← List.map_take, ← List.map_rotate, ← lukasiewiczPath_def, List.length_map] at hrot
   split_ifs with h
-  · rw [lukasiewiczPath_append_of_le_length (by simp [hlen]; omega),
-      lukasiewiczPath_add_eq_drop]
+  · rw [Nat.sub_eq_zero_of_le (by omega), lukasiewiczPath_zero] at hrot
     omega
-  · calc
-      (w.drop m ++ w.take m).lukasiewiczPath k =
-          (w.drop m ++ w.take m).lukasiewiczPath
-            ((w.drop m).length + (k - (w.length - m))) := by congr 1; simp [hlen]; omega
-      _ = (w.drop m).lukasiewiczPath (w.drop m).length +
-          (w.take m).lukasiewiczPath (k - (w.length - m)) :=
-        lukasiewiczPath_length_add_append _ _ _
-      _ = _ := by
-        have hdrop := lukasiewiczPath_add_eq_drop w m (w.length - m)
-        rw [show m + (w.length - m) = w.length by omega] at hdrop
-        have htake := lukasiewiczPath_append_of_le_length (u := w.take m) (v := w.drop m)
-          (j := k - (w.length - m)) (by simp; omega)
-        rw [take_append_drop] at htake
-        rw [hlen]
-        omega
+  · have hmk : w.length ≤ m + k := by
+      rw [← Nat.add_sub_of_le hm]
+      omega
+    rw [lukasiewiczPath_of_length_le hmk] at hrot
+    have heq : m + k - w.length = k - (w.length - m) := by omega
+    rw [heq] at hrot
+    omega
 
 /-- **The cycle lemma.** If a word `w` satisfies `w.sum + r = w.length`, exactly `r` of the
 indices `i < w.length` make the rotation `w.rotate i` a forest code for `r`. The count is of

@@ -90,8 +90,9 @@ theorem vervaatIndex_eq_iff {w : List ℕ} (hw : w ≠ []) {m : ℕ} :
   rw [hindex]
   constructor
   · rintro rfl
-    refine ⟨by omega, by omega, hbefore, fun j _ hj ↦ ?_⟩
-    simpa only [Nat.sub_add_cancel (show 1 ≤ j by omega)] using hmin (j - 1) (by omega)
+    refine ⟨by omega, by omega, hbefore, fun j hj hj' ↦ ?_⟩
+    have hj₁ : 1 ≤ j := by omega
+    simpa only [Nat.sub_add_cancel hj₁] using hmin (j - 1) (by omega)
   · rintro ⟨hm, hmn, hlt, hle⟩
     rcases lt_trichotomy m (k + 1) with hmk | hmk | hmk
     · have ha := hbefore m hm hmk
