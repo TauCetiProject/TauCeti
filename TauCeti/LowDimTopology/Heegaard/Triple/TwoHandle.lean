@@ -784,13 +784,17 @@ to `w_i` (`TauCeti.HeegaardTripleRegionSystem.minusTriangleDomains_twoHandleTrip
 def twoHandleTriangleDomain (σ : ℤ) : Fin (p + 2) → ℤ :=
   fun t => p * (σ * (σ + 1) / 2) - σ * (i + 1) + σ * (t : ℕ) + max 0 ((t : ℕ) - (i : ℤ) - 1)
 
+/-- The product `σ (σ + 1)` is even, so halving it in `twoHandleTriangleDomain` is exact. -/
+private theorem mul_add_one_ediv_two_mul_two (σ : ℤ) : σ * (σ + 1) / 2 * 2 = σ * (σ + 1) :=
+  Int.ediv_two_mul_two_of_even (Int.even_mul_succ_self σ)
+
 theorem twoHandleTriangleDomain_apply (σ : ℤ) (t : Fin (p + 2)) :
     twoHandleTriangleDomain i σ t =
       p * (σ * (σ + 1) / 2) - σ * (i + 1) + σ * (t : ℕ) + max 0 ((t : ℕ) - (i : ℤ) - 1) :=
   (rfl)
 
 @[simp]
-theorem twoHandleTriangleDomain_zero (σ : ℤ) :
+theorem twoHandleTriangleDomain_apply_zero (σ : ℤ) :
     twoHandleTriangleDomain i σ 0 = p * (σ * (σ + 1) / 2) - σ * (i + 1) := by
   simp only [twoHandleTriangleDomain_apply, Fin.val_zero, Nat.cast_zero, mul_zero, add_zero]
   omega
@@ -798,30 +802,47 @@ theorem twoHandleTriangleDomain_zero (σ : ℤ) :
 /-- The basepoint multiplicity `n_z(D_σ) = D_σ(1)` of `D_σ`:
 `2 n_z(D_σ) = σ (p σ + p - 2 i)`.
 In terms of `k = 2 p σ + p - 2 i`, this is `8 p n_z(D_σ) = k² - (p - 2 i)²`. -/
-theorem two_mul_twoHandleTriangleDomain_one (σ : ℤ) :
+theorem two_mul_twoHandleTriangleDomain_apply_one (σ : ℤ) :
     2 * twoHandleTriangleDomain i σ 1 = σ * (p * σ + p - 2 * i) := by
-  have h := Int.ediv_mul_cancel (even_iff_two_dvd.mp (Int.even_mul_succ_self σ))
+  have h := mul_add_one_ediv_two_mul_two σ
   rw [twoHandleTriangleDomain_apply, Fin.val_one,
     show max 0 (((1 : ℕ) : ℤ) - i - 1) = 0 by omega]
   linear_combination (p : ℤ) * h
 
 /-- The difference `D_σ(1) - D_σ(0)` is `σ`. -/
-theorem twoHandleTriangleDomain_one_sub_zero (σ : ℤ) :
+theorem twoHandleTriangleDomain_apply_one_sub_apply_zero (σ : ℤ) :
     twoHandleTriangleDomain i σ 1 - twoHandleTriangleDomain i σ 0 = σ := by
-  rw [twoHandleTriangleDomain_apply, twoHandleTriangleDomain_zero, Fin.val_one,
+  rw [twoHandleTriangleDomain_apply, twoHandleTriangleDomain_apply_zero, Fin.val_one,
     show max 0 (((1 : ℕ) : ℤ) - i - 1) = 0 by omega]
   ring
 
 theorem twoHandleTriangleDomain_injective : Function.Injective (twoHandleTriangleDomain i) :=
   fun σ τ h => by
-    rw [← twoHandleTriangleDomain_one_sub_zero (i := i) σ, h, twoHandleTriangleDomain_one_sub_zero]
+    rw [← twoHandleTriangleDomain_apply_one_sub_apply_zero (i := i) σ, h,
+      twoHandleTriangleDomain_apply_one_sub_apply_zero]
+
+/-- The domain `D_0` is `T_i(t) = max(0, t - i - 1)`. -/
+theorem twoHandleTriangleDomain_zero :
+    twoHandleTriangleDomain i 0 = fun t : Fin (p + 2) => max 0 ((t : ℕ) - (i : ℤ) - 1) := by
+  funext t
+  simp [twoHandleTriangleDomain_apply]
+
+/-- For `i = 0`, the domain `D_{-1}` is the region `0`. -/
+theorem twoHandleTriangleDomain_neg_one (hi : (i : ℕ) = 0) :
+    twoHandleTriangleDomain i (-1) = Pi.single 0 1 := by
+  funext t
+  rw [twoHandleTriangleDomain_apply, hi]
+  rcases Fin.eq_zero_or_eq_succ t with rfl | ⟨t, rfl⟩
+  · simp
+  · rw [Pi.single_eq_of_ne (Fin.succ_ne_zero t), Fin.val_succ]
+    norm_num
 
 /-- The domain `D_σ` is a triangle domain with corners `x`, `y`, `w_i`. -/
 theorem isTriangleDomain_twoHandleTriangleDomain (σ : ℤ) :
     (twoHandleTriple p).IsTriangleDomain x y (twoHandleGenerator p i)
       (twoHandleTriangleDomain i σ) := by
-  rw [isTriangleDomain_twoHandleTriple_iff, twoHandleTriangleDomain_one_sub_zero,
-    twoHandleTriangleDomain_zero]
+  rw [isTriangleDomain_twoHandleTriple_iff, twoHandleTriangleDomain_apply_one_sub_apply_zero,
+    twoHandleTriangleDomain_apply_zero]
   intro t
   rw [twoHandleTriangleDomain_apply]
 
@@ -829,23 +850,23 @@ theorem isTriangleDomain_twoHandleTriangleDomain (σ : ℤ) :
 theorem maslovIndex_twoHandleTriangleDomain (σ : ℤ) :
     (twoHandleTriple p).maslovIndex 1 x (twoHandleGenerator p i) (twoHandleTriangleDomain i σ) =
       0 := by
-  have h := Int.ediv_mul_cancel (even_iff_two_dvd.mp (Int.even_mul_succ_self σ))
+  have h := mul_add_one_ediv_two_mul_two σ
   have h' : ((σ * (σ + 1) / 2 : ℤ) : ℚ) * 2 = σ * (σ + 1) := by exact_mod_cast h
   -- The `(β, γ)` intersection data of `twoHandleTriple p` is `torusIntersection` by definition;
   -- its generator at the one intersection point serves as the corner `y`.
   let y : (twoHandleTriple p).betaGamma.Generator := torusIntersection.generatorOf 1
     (fun _ => ()) (fun _ => Subsingleton.elim _ _) (fun _ => Subsingleton.elim _ _)
   have hσ : ((twoHandleTriangleDomain i σ 1 : ℤ) : ℚ) - twoHandleTriangleDomain i σ 0 = σ := by
-    exact_mod_cast twoHandleTriangleDomain_one_sub_zero σ
+    exact_mod_cast twoHandleTriangleDomain_apply_one_sub_apply_zero σ
   rw [maslovIndex_twoHandleTriple (isTriangleDomain_twoHandleTriangleDomain (y := y) σ), hσ,
-    twoHandleTriangleDomain_zero]
+    twoHandleTriangleDomain_apply_zero]
   push_cast
   linear_combination (p : ℚ) * h'
 
 /-- The domain `D_σ` is nonnegative. -/
 theorem twoHandleTriangleDomain_nonneg (σ : ℤ) : 0 ≤ twoHandleTriangleDomain i σ := by
   intro t
-  have h := Int.ediv_mul_cancel (even_iff_two_dvd.mp (Int.even_mul_succ_self σ))
+  have h := mul_add_one_ediv_two_mul_two σ
   have ht := t.isLt
   have hi := i.isLt
   rw [Pi.zero_apply, twoHandleTriangleDomain_apply]
@@ -890,7 +911,7 @@ theorem eq_twoHandleTriangleDomain_of_maslovIndex_eq_zero
     (hD : (twoHandleTriple p).IsTriangleDomain x y (twoHandleGenerator p i) D)
     (hμ : (twoHandleTriple p).maslovIndex 1 x (twoHandleGenerator p i) D = 0) :
     D = twoHandleTriangleDomain i (D 1 - D 0) := by
-  have h := Int.ediv_mul_cancel (even_iff_two_dvd.mp (Int.even_mul_succ_self (D 1 - D 0)))
+  have h := mul_add_one_ediv_two_mul_two (D 1 - D 0)
   rw [maslovIndex_twoHandleTriple hD] at hμ
   have hμ' : 2 * D 0 = p * (D 1 - D 0) ^ 2 - (2 * i + 2 - p) * (D 1 - D 0) := by
     have : (2 * D 0 : ℚ) = p * (D 1 - D 0) ^ 2 - (2 * i + 2 - p) * (D 1 - D 0) := by
@@ -988,13 +1009,21 @@ variable {x : (twoHandleTriple p).alphaBeta.Generator} {y : (twoHandleTriple p).
   {i : Fin p} {D : Fin (p + 2) → ℤ}
 
 /-- **The hat triangle domains.** The domains counted by the hat triangle map of
-`twoHandleTriple p` from `x` and `y` to `w_i` are `T_i(t) = max(0, t - i - 1)`, which is `D_0`,
-and for `i = 0` also the region `0`, which is `D_{-1}`. -/
+`twoHandleTriple p` from `x` and `y` to `w_i` are `D_0 = T_i`, `T_i(t) = max(0, t - i - 1)`
+(`TauCeti.HeegaardTripleRegionSystem.twoHandleTriangleDomain_zero`), and for `i = 0` also `D_{-1}`,
+the region `0` (`TauCeti.HeegaardTripleRegionSystem.twoHandleTriangleDomain_neg_one`). -/
 theorem mem_hatTriangleDomains_twoHandleTriple_iff :
     D ∈ (twoHandleTriple p).hatTriangleDomains 1 x y (twoHandleGenerator p i) ↔
+      D = twoHandleTriangleDomain i 0 ∨
+        ((i : ℕ) = 0 ∧ D = twoHandleTriangleDomain i (-1)) := by
+  simp only [mem_hatTriangleDomains_iff, twoHandleTriple_basepoint, forall_const]
+  have key : D = twoHandleTriangleDomain i 0 ∨
+        ((i : ℕ) = 0 ∧ D = twoHandleTriangleDomain i (-1)) ↔
       D = (fun t : Fin (p + 2) => max 0 ((t : ℕ) - (i : ℤ) - 1)) ∨
         ((i : ℕ) = 0 ∧ D = Pi.single 0 1) := by
-  simp only [mem_hatTriangleDomains_iff, twoHandleTriple_basepoint, forall_const]
+    rw [twoHandleTriangleDomain_zero]
+    exact or_congr_right (and_congr_right fun hi => by rw [twoHandleTriangleDomain_neg_one hi])
+  rw [key]
   constructor
   · rintro ⟨hD, h₁, hD₀, -⟩
     exact (isTriangleDomain_twoHandleTriple_and_nonneg_iff x y i h₁).mp ⟨hD, hD₀⟩
@@ -1015,17 +1044,15 @@ theorem hatTriangleCoefficient_twoHandleTriple :
       if (i : ℕ) = 0 then 0 else 1 := by
   rw [hatTriangleCoefficient_def]
   split_ifs with hi
-  · have hne : (fun t : Fin (p + 2) => max 0 ((t : ℕ) - (i : ℤ) - 1)) ≠ Pi.single 0 1 :=
-      fun h => by simpa using congrFun h 0
-    have hset : (twoHandleTriple p).hatTriangleDomains 1 x y (twoHandleGenerator p i) =
-        {fun t : Fin (p + 2) => max 0 ((t : ℕ) - (i : ℤ) - 1), Pi.single 0 1} := by
+  · have hset : (twoHandleTriple p).hatTriangleDomains 1 x y (twoHandleGenerator p i) =
+        {twoHandleTriangleDomain i 0, twoHandleTriangleDomain i (-1)} := by
       ext D
       rw [mem_hatTriangleDomains_twoHandleTriple_iff]
       simp [hi]
-    rw [hset, Set.ncard_pair hne]
+    rw [hset, Set.ncard_pair (twoHandleTriangleDomain_injective.ne (by norm_num))]
     exact ZMod.natCast_self 2
   · have hset : (twoHandleTriple p).hatTriangleDomains 1 x y (twoHandleGenerator p i) =
-        {fun t : Fin (p + 2) => max 0 ((t : ℕ) - (i : ℤ) - 1)} := by
+        {twoHandleTriangleDomain i 0} := by
       ext D
       rw [mem_hatTriangleDomains_twoHandleTriple_iff]
       simp [hi]
