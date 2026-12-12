@@ -5,12 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.CategoryTheory.Sites.SheafCohomology.Cech.MayerVietoris
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.Cech.Total.BoundedBelow
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.Cech.Total.LongExactSequence
+public import TauCeti.CategoryTheory.Sites.SheafCohomology.Cech.Total.Ordered
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.Cech.Total.QuasiIso
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.Cech.Total.Shift
 public import TauCeti.Topology.Sheaves.KSheaf.Cech.Basic
 public import TauCeti.Topology.Sheaves.KSheaf.Cech.Cone
+public import TauCeti.Topology.Sheaves.KSheaf.Total
 public import Mathlib.Algebra.Homology.HomotopyCategory.ShiftSequence
 public import Mathlib.CategoryTheory.Limits.FunctorCategory.BinaryBiproducts
 import Mathlib.Algebra.Category.ModuleCat.AB
@@ -18,12 +21,12 @@ import Mathlib.Algebra.Category.ModuleCat.AB
 /-!
 # Global sections compute compact-cover Čech hypercohomology
 
-Let `F` be a K-presheaf of cochain complexes of modules on a compact Hausdorff space `X`
-(`TopCat.KPresheaf`), whose terms vanish below a common degree, and which satisfies the first two
-homotopy K-sheaf axioms of Pardon (Definition A.2.5): `F(∅)` is acyclic, and for compact sets
-`K₂`, `K₃` the Mayer–Vietoris map `cone (F(K₂ ∪ K₃) ⟶ F(K₂) ⊞ F(K₃)) ⟶ F(K₂ ∩ K₃)`
-(`TopCat.KPresheaf.mayerVietorisDesc`) is a quasi-isomorphism. This file proves Pardon's
-Proposition A.4.14 for the compact-cover Čech hypercohomology
+Let `F` be a K-presheaf of cochain complexes on a compact Hausdorff space `X`
+(`TopCat.KPresheaf`) which satisfies the first two homotopy K-sheaf axioms of Pardon (Definition
+A.2.5): `F(∅)` is acyclic, and for compact sets `K₂`, `K₃` the Mayer–Vietoris map
+`cone (F(K₂ ∪ K₃) ⟶ F(K₂) ⊞ F(K₃)) ⟶ F(K₂ ∩ K₃)` (`TopCat.KPresheaf.mayerVietorisDesc`) is a
+quasi-isomorphism. No colimit axiom and no boundedness of the complexes is assumed. This file
+proves **Pardon's Proposition A.4.14** for the compact-cover Čech hypercohomology
 `TauCeti.Topology.compactCoverCechHypercohomology` (Pardon, Definition A.4.10): the cohomology of
 the global sections `F(X)` is the Čech hypercohomology of `F`
 (`TopCat.KPresheaf.isIso_compactCoverCechHypercohomologyAugmentation`). For a pure homotopy
@@ -32,13 +35,38 @@ identifying the cohomology of the global sections with the Čech cohomology of `
 is the stalk comparison
 `TopCat.KPresheaf.isIso_compactCoverCechHypercohomology_map_of_forall_quasiIso_app_singleton`.
 
-The heart is the statement for one finite compact cover `W`: the augmentation
-`F(X) ⟶ Tot Č(W, F)` into the total Čech complex
-(`TauCeti.CategoryTheory.cechTotalComplexAugmentation`) is a quasi-isomorphism
-(`TopCat.KPresheaf.quasiIso_cechTotalComplexAugmentation_of_iUnion_eq_univ`). It is proved for the
-restrictions `F(Y ∩ -)` (`TopCat.KPresheaf.restrictInf`) to every compact set `Y` contained in the
-union of a finite set `s` of members, by induction on `s`
-(`TopCat.KPresheaf.quasiIso_cechTotalComplexAugmentation_restrictInf_of_le_finsetSup`).
+The heart is the statement for one cover
+(`TopCat.KPresheaf.quasiIso_cechTotalComplexAugmentation_of_iUnion_eq_univ`): for every finite
+family `W` of compact sets covering `X`, the augmentation `F(X) ⟶ Tot Č(W, F)` into the total Čech
+complex (`TauCeti.CategoryTheory.cechTotalComplexAugmentation`) is a quasi-isomorphism. Choosing an
+order on the members, consider for every compact set `Y` the augmentation
+`F(Y) ⟶ Tot Čₒ(W, F(Y ∩ -))` into the total ordered Čech complex of the restriction `F(Y ∩ -)`
+(`TopCat.KPresheaf.restrictInf`), and its mapping cone `G(Y)`.
+
+* `G` satisfies the Mayer–Vietoris axiom. The ordered Čech complex of a finite family has finitely
+  many nonzero terms, each a finite product of restrictions `Y ↦ F(Y ∩ M)`, which inherit the
+  axiom from `F`; finite totals and mapping cones preserve it
+  (`TopCat.KPresheaf.mayerVietorisProperty_totalComplex`,
+  `TopCat.KPresheaf.quasiIso_mayerVietorisDesc_mappingConeFunctor`).
+* `G(Y)` is acyclic when `Y` is contained in a member of `W`: then the augmented Čech complex of
+  `F(Y ∩ -)` is contractible (`TauCeti.CategoryTheory.quasiIso_cechAugmentation_prod_of_hom`),
+  so its total augmentation is a quasi-isomorphism
+  (`TauCeti.CategoryTheory.quasiIso_cechTotalComplexAugmentation_of_quasiIso`).
+* Hence `G(X)` is acyclic, local acyclicity being global for K-presheaves satisfying the first two
+  axioms (`TopCat.KPresheaf.acyclic_obj_of_forall_le`, from the acyclicity of Čech cones
+  `TopCat.KPresheaf.acyclic_cechCone_obj`). Since restriction to the strictly increasing tuples
+  is a quasi-isomorphism `Tot Č(W, F) ⟶ Tot Čₒ(W, F)`, the augmentation `F(X) ⟶ Tot Č(W, F)` is
+  a quasi-isomorphism.
+
+The colimit over finite compact covers then has isomorphic transition maps, so the structure map of
+every cover is an isomorphism
+(`isIso_homologyMap_cechTotalComplexAugmentation_comp_cechHypercohomologyι_app`).
+
+For complexes of modules whose terms vanish below a common degree, the file also proves the
+statement for the restrictions `F(Y ∩ -)` to a compact set `Y` covered by finitely many members of
+a family `W` that need not cover `X`
+(`TopCat.KPresheaf.quasiIso_cechTotalComplexAugmentation_restrictInf_of_le_finsetSup`), by
+induction on these members.
 
 * If `Y` lies in a single member, the augmented Čech complex of `F(Y ∩ -)` is acyclic in each
   degree whatever `F` is, since the family contains `Y` up to restriction
@@ -61,10 +89,6 @@ union of a finite set `s` of members, by induction on `s`
   (`TauCeti.CategoryTheory.cechTotalComplexAugmentation_comp_cechTotalComplexShiftIso_hom`) to
   `F(Y ∩ -)`.
 
-The colimit over finite compact covers then has isomorphic transition maps, so the structure map of
-every cover is an isomorphism
-(`isIso_homologyMap_cechTotalComplexAugmentation_comp_cechHypercohomologyι_app`).
-
 ## Main results
 
 * `TopCat.KPresheaf.quasiIso_cechTotalComplexAugmentation_of_iUnion_eq_univ`: the augmentation of
@@ -73,8 +97,9 @@ every cover is an isomorphism
   `F(X)` to compact-cover Čech hypercohomology.
 * `TopCat.KPresheaf.isIso_compactCoverCechHypercohomologyAugmentation`: it is an isomorphism
   (Pardon, Proposition A.4.14).
-* `TopCat.KPresheaf.quasiIso_cechTotalComplexAugmentation_restrictInf_of_le_sup`: the
-  Mayer–Vietoris step of the induction, for a compact set `Y ⊆ V₀ ∪ V₁`.
+* `TopCat.KPresheaf.quasiIso_cechTotalComplexAugmentation_restrictInf_of_le_finsetSup`: for
+  bounded-below complexes of modules, the augmentation of the restriction to a compact set covered
+  by finitely many members of a family is a quasi-isomorphism.
 
 ## References
 
@@ -92,11 +117,15 @@ noncomputable section
 open CategoryTheory Limits Opposite TopologicalSpace HomologicalComplex
 open TauCeti.CategoryTheory TauCeti.Topology
 
-universe u
+universe u v' u'
 
 namespace TopCat.KPresheaf
 
-variable {X : TopCat.{u}} [T2Space X] {R : Type u} [Ring R]
+variable {X : TopCat.{u}} [T2Space X]
+
+section ModuleCat
+
+variable {R : Type u} [Ring R]
 
 /-! ### The Mayer–Vietoris sequence of restrictions -/
 
@@ -183,7 +212,7 @@ theorem quasiIso_cechTotalComplexAugmentation_restrictInf_of_le (b : ℤ)
     (F.prodFunctorCompIsoRestrictInf Y)).1
     (quasiIso_cechTotalComplexAugmentation_prod_of_hom W F isTerminalTop b hb Y (homOfLE hY))
 
-/-! ### Global sections compute the total Čech complex of a finite compact cover -/
+/-! ### Induction on the members covering a compact set -/
 
 /-- **The Mayer–Vietoris step.** Let `F` be a K-presheaf of complexes of modules whose terms vanish
 below a common degree and whose Mayer–Vietoris maps are quasi-isomorphisms, and let `Y ⊆ V₀ ∪ V₁`
@@ -268,26 +297,177 @@ theorem quasiIso_cechTotalComplexAugmentation_restrictInf_of_le_finsetSup
       (quasiIso_cechTotalComplexAugmentation_restrictInf_of_le F b hb W inf_le_right)
       (ih _ inf_le_right) (ih _ inf_le_right)
 
-/-- **Global sections compute the total Čech complex of a finite compact cover.** Let `F` be a
-K-presheaf of complexes of modules on a compact Hausdorff space, whose terms vanish below a common
-degree, with `F(∅)` acyclic and quasi-isomorphic Mayer–Vietoris maps, the first two homotopy
-K-sheaf axioms. For every finite family `W` of compact sets covering the space, the augmentation
-`F(X) ⟶ Tot Č(W, F)` is a quasi-isomorphism. -/
+end ModuleCat
+
+section Cech
+
+open CochainComplex HomologicalComplex₂
+
+variable [CompactSpace X] {C : Type u'} [Category.{v'} C] [Abelian C] [HasProducts.{u} C]
+  [HasCoproducts.{0} C] (F : KPresheaf (CochainComplex C ℤ) X)
+  {ι : Type u} (W : ι → Compacts X)
+
+section Ordered
+
+variable [LinearOrder ι]
+
+/-- The ordered Čech bicomplexes `Čₒ(W, F(Y ∩ -))`, extended by zero, as a K-presheaf in `Y`. -/
+private abbrev orderedCechBicomplex :
+    KPresheaf (HomologicalComplex₂ C (ComplexShape.up ℤ) (ComplexShape.up ℤ)) X :=
+  F.restrictInfFunctor ⋙ strictMonoCechComplexFunctor W ⋙
+    ComplexShape.embeddingUpNat.extendFunctor (CochainComplex C ℤ)
+
+/-- The augmentations `F(Y) ⟶ Tot Čₒ(W, F(Y ∩ -))`: the total Čech augmentation of `F(Y ∩ -)`
+followed by restriction to the strictly increasing tuples. -/
+private def orderedCechAugmentation :
+    F.restrictInfFunctor ⋙ (evaluation _ _).obj (op ⊤) ⟶
+      orderedCechBicomplex F W ⋙
+        totalFunctor C (ComplexShape.up ℤ) (ComplexShape.up ℤ) (ComplexShape.up ℤ) where
+  app Y := cechTotalComplexAugmentation W isTerminalTop (F.restrictInfFunctor.obj Y) ≫
+    total.map (HomologicalComplex.extendMap
+      ((toStrictMonoCechComplex W).app (F.restrictInfFunctor.obj Y))
+        ComplexShape.embeddingUpNat) (ComplexShape.up ℤ)
+  naturality _ _ f := by
+    -- the restriction to strictly increasing tuples is natural in the coefficients
+    have h := congrArg (fun g ↦ total.map (HomologicalComplex.extendMap g
+      ComplexShape.embeddingUpNat) (ComplexShape.up ℤ))
+        ((toStrictMonoCechComplex W).naturality (F.restrictInfFunctor.map f))
+    simp only [HomologicalComplex.extendMap_comp, total.map_comp] at h
+    rw [← cechTotalComplexFunctor_map] at h
+    -- and so is the total Čech augmentation; the objects of the two composites agree only up to
+    -- unfolding `cechTotalComplexFunctor`, which blocks `rw`, so they are combined by unification
+    exact (cechTotalComplexAugmentation_naturality_assoc W isTerminalTop _ _ _).symm.trans
+      ((_ ≫= h).trans (Category.assoc _ _ _).symm)
+
+/-- The component of the ordered Čech augmentation at `Y` is the total Čech augmentation of
+`F(Y ∩ -)` followed by restriction to the strictly increasing tuples. -/
+private lemma orderedCechAugmentation_app (Y : Compacts X) :
+    (F.orderedCechAugmentation W).app (op Y) =
+      cechTotalComplexAugmentation W isTerminalTop (F.restrictInf Y) ≫
+        total.map (HomologicalComplex.extendMap
+          ((toStrictMonoCechComplex W).app (F.restrictInf Y))
+            ComplexShape.embeddingUpNat) (ComplexShape.up ℤ) :=
+  rfl
+
+variable {F}
+
+omit [HasCoproducts.{0} C] in
+/-- The column `p` of the ordered Čech bicomplexes, the product over the strictly increasing
+tuples `a` of the K-presheaves `Y ↦ F(Y ∩ W a₀ ∩ ⋯ ∩ W aₚ)`, satisfies the Mayer–Vietoris axiom
+when `F` does. -/
+private theorem mayerVietorisProperty_strictMonoCechComplexFunctor_eval [Finite ι]
+    (hF : mayerVietorisProperty X C F) (p : ℕ) :
+    mayerVietorisProperty X C (F.restrictInfFunctor ⋙ strictMonoCechComplexFunctor W ⋙
+      HomologicalComplex.eval _ _ p) := by
+  let c : Fan fun a : {a : Fin (p + 1) → ι // StrictMono a} ↦
+      F.restrictInfFunctor ⋙ (evaluation _ _).obj (op (∏ᶜ fun j ↦ W (a.val j))) :=
+    Fan.mk (F.restrictInfFunctor ⋙ strictMonoCechComplexFunctor W ⋙
+      HomologicalComplex.eval _ _ p) fun a ↦
+      { app Y := strictMonoCechComplexπ W (F.restrictInfFunctor.obj Y) a
+        naturality _ _ f :=
+          strictMonoCechComplexFunctor_map_f_π W (F.restrictInfFunctor.map f) p a }
+  have hc : IsLimit c := evaluationJointlyReflectsLimits _ fun Y ↦
+    (isLimitMapConeFanMkEquiv ((evaluation _ _).obj Y) _ _).symm
+      (isLimitStrictMonoCechComplexFan W (F.restrictInfFunctor.obj Y) p)
+  refine (mayerVietorisProperty X C).prop_of_isLimit_fan hc fun a ↦ ?_
+  refine (mayerVietorisProperty X C).prop_of_iso (F.restrictInfFunctorEvalIso _).symm ?_
+  exact (mayerVietorisProperty_iff _).2 fun _ _ _ _ h ↦
+    have := (mayerVietorisProperty_iff _).1 hF (h.inf_left (∏ᶜ fun j ↦ W (a.val j)))
+    quasiIso_mayerVietorisDesc_restrictInf _ h
+
+/-- The total ordered Čech complexes `Y ↦ Tot Čₒ(W, F(Y ∩ -))` of a finite family satisfy the
+Mayer–Vietoris axiom when `F` does: they are finite totals of finite products of restrictions of
+`F`. -/
+private theorem mayerVietorisProperty_orderedCechTotal [Finite ι]
+    (hF : mayerVietorisProperty X C F) :
+    mayerVietorisProperty X C (orderedCechBicomplex F W ⋙
+      totalFunctor C (ComplexShape.up ℤ) (ComplexShape.up ℤ) (ComplexShape.up ℤ)) := by
+  refine (mayerVietorisProperty X C).prop_of_iso
+    (NatIso.ofComponents (fun _ ↦ Iso.refl _) fun _ ↦
+      (Category.comp_id _).trans (Category.id_comp _).symm)
+    (mayerVietorisProperty_totalComplex (orderedCechBicomplex F W) 0 (Nat.card ι)
+      (fun Y p hp ↦ isZero_strictMonoCechComplexFunctor_obj_extend_X W _ p (by omega))
+      fun p hp _ ↦ ?_)
+  obtain ⟨m, rfl⟩ : ∃ m : ℕ, (m : ℤ) = p := ⟨p.toNat, Int.toNat_of_nonneg hp⟩
+  -- the column `m` of the extension by zero is the term `m` of the ordered Čech complexes
+  exact (mayerVietorisProperty X C).prop_of_iso
+    (Functor.isoWhiskerLeft (F.restrictInfFunctor ⋙ strictMonoCechComplexFunctor W)
+      (ComplexShape.embeddingUpNat.extendFunctorCompEvalIso _ rfl)).symm
+    (mayerVietorisProperty_strictMonoCechComplexFunctor_eval W hF m)
+
+/-- The mapping cones `Y ↦ cone (F(Y) ⟶ Tot Čₒ(W, F(Y ∩ -)))` of a finite family satisfy the
+Mayer–Vietoris axiom when `F` does. -/
+private theorem mayerVietorisProperty_mappingConeFunctor_orderedCechAugmentation [Finite ι]
+    (hF : mayerVietorisProperty X C F) :
+    mayerVietorisProperty X C (NatTrans.mappingConeFunctor (F.orderedCechAugmentation W)) := by
+  refine (mayerVietorisProperty_iff _).2 fun _ _ _ _ h ↦ ?_
+  have := (mayerVietorisProperty_iff _).1
+    ((mayerVietorisProperty X C).prop_of_iso F.restrictInfFunctorTopIso.symm hF) h
+  have := (mayerVietorisProperty_iff _).1 (mayerVietorisProperty_orderedCechTotal W hF) h
+  exact quasiIso_mayerVietorisDesc_mappingConeFunctor _ h
+
+/-- **The local case.** At a compact set `Y` contained in a member of the finite family `W`, the
+augmentation `F(Y) ⟶ Tot Čₒ(W, F(Y ∩ -))` is a quasi-isomorphism, for any `F`: the augmented Čech
+complex of `F(Y ∩ -)` is contractible. -/
+private theorem quasiIso_orderedCechAugmentation_app [Finite ι] {Y : Compacts X} {i : ι}
+    (hY : Y ≤ W i) : QuasiIso ((F.orderedCechAugmentation W).app (op Y)) := by
+  have : QuasiIso (cechAugmentation W isTerminalTop (F.restrictInf Y)) :=
+    (quasiIso_cechAugmentation_iff_of_iso W isTerminalTop _
+      (F.prodFunctorCompIsoRestrictInf Y)).1
+      (quasiIso_cechAugmentation_prod_of_hom W isTerminalTop F Y (homOfLE hY))
+  have := quasiIso_cechTotalComplexAugmentation_of_quasiIso W isTerminalTop (F.restrictInf Y)
+  rw [orderedCechAugmentation_app]
+  -- the objects of the composite are those of `orderedCechAugmentation` only up to unfolding, so
+  -- both factors are named for instance search
+  exact quasiIso_comp (cechTotalComplexAugmentation W isTerminalTop (F.restrictInf Y))
+    (total.map (HomologicalComplex.extendMap ((toStrictMonoCechComplex W).app (F.restrictInf Y))
+      ComplexShape.embeddingUpNat) (ComplexShape.up ℤ))
+
+end Ordered
+
+/-- **Pardon, Proposition A.4.14, for one cover.** Let `F` be a K-presheaf of cochain complexes on
+a compact Hausdorff space satisfying the first two homotopy K-sheaf axioms: `F(∅)` is acyclic and
+the Mayer–Vietoris map of every bicartesian square of compact sets is a quasi-isomorphism. Then for
+every finite family `W` of compact sets covering `X`, the augmentation `F(X) ⟶ Tot Č(W, F)` into
+the total Čech complex is a quasi-isomorphism. -/
 theorem quasiIso_cechTotalComplexAugmentation_of_iUnion_eq_univ (h₀ : (F.obj (op ⊥)).Acyclic)
     (hF : ∀ ⦃K₁ K₂ K₃ K₄ : Compacts X⦄ (h : Lattice.BicartSq K₁ K₂ K₃ K₄),
       QuasiIso (F.mayerVietorisDesc h))
-    (b : ℤ) (hb : ∀ K q, q < b → IsZero ((F.obj K).X q)) {ι : Type u} [Finite ι]
-    (W : ι → Compacts X) (hW : ⋃ i, (W i : Set X) = Set.univ) :
+    [Finite ι] (hW : ⋃ i, (W i : Set X) = Set.univ) :
     QuasiIso (cechTotalComplexAugmentation W isTerminalTop F) := by
-  classical
-  let := Fintype.ofFinite ι
-  refine (quasiIso_cechTotalComplexAugmentation_iff_of_iso W isTerminalTop F.restrictInfTopIso).1
-    (quasiIso_cechTotalComplexAugmentation_restrictInf_of_le_finsetSup F h₀ hF b hb W Finset.univ
-      ⊤ ?_)
-  intro x _
-  obtain ⟨i, hi⟩ := Set.mem_iUnion.1 (hW ▸ Set.mem_univ x)
-  rw [← SetLike.mem_coe, Compacts.coe_finset_sup, Finset.sup_set_eq_biUnion]
-  exact Set.mem_biUnion (Finset.mem_univ i) hi
+  obtain ⟨n, ⟨e⟩⟩ := Finite.exists_equiv_fin ι
+  let : LinearOrder ι := LinearOrder.lift' e e.injective
+  rcases isEmpty_or_nonempty ι with hι | ⟨⟨i₀⟩⟩
+  · -- for the empty family `X` is empty, so `F(X) = F(∅)` is acyclic and `Tot Č(W, F)` is zero
+    have : IsEmpty X := Set.univ_eq_empty_iff.1 (hW.symm.trans (Set.iUnion_of_empty _))
+    have htop : (⊤ : Compacts X) = ⊥ := by
+      ext x
+      exact isEmptyElim x
+    refine quasiIso_of_acyclic _ (htop ▸ h₀) ?_
+    exact acyclic_of_isZero _ (isZero_cechTotalComplexFunctor_obj W F)
+  -- the mapping cones `G(Y)` of `F(Y) ⟶ Tot Čₒ(W, F(Y ∩ -))` satisfy the Mayer–Vietoris axiom
+  -- and are acyclic at the compact sets contained in a member of `W`, hence everywhere
+  have hloc (i : ι) (Z : Compacts X) (hZ : Z ≤ W i) :
+      ((NatTrans.mappingConeFunctor (F.orderedCechAugmentation W)).obj (op Z)).Acyclic := by
+    rw [NatTrans.mappingConeFunctor_obj]
+    exact (quasiIso_iff_acyclic_mappingCone _).1 (quasiIso_orderedCechAugmentation_app W hZ)
+  have hG := (mayerVietorisProperty_iff _).1
+    (mayerVietorisProperty_mappingConeFunctor_orderedCechAugmentation W
+      ((mayerVietorisProperty_iff F).2 hF))
+  have hGtop := acyclic_obj_of_forall_le (hloc i₀ ⊥ bot_le) hG (fun k ↦ W (e.symm k))
+    (fun k ↦ hloc (e.symm k)) ⊤ fun x _ ↦ by
+      obtain ⟨i, hx⟩ := Set.mem_iUnion.1 (hW ▸ Set.mem_univ x)
+      exact Set.mem_iUnion.2 ⟨e i, by simpa using hx⟩
+  rw [NatTrans.mappingConeFunctor_obj] at hGtop
+  -- so the augmentation of `F(X ∩ -) ≅ F` is a quasi-isomorphism
+  have hφ := (quasiIso_iff_acyclic_mappingCone _).2 hGtop
+  rw [orderedCechAugmentation_app] at hφ
+  have h₁ : QuasiIso (cechTotalComplexAugmentation W isTerminalTop (F.restrictInf ⊤)) :=
+    (quasiIso_iff_comp_right (hφ' := quasiIso_total_map_extendMap_toStrictMonoCechComplex W
+      (F.restrictInf ⊤)) _ _).1 hφ
+  exact (quasiIso_cechTotalComplexAugmentation_iff_of_iso W isTerminalTop F.restrictInfTopIso).1 h₁
+
+variable [HasColimitsOfShape (FiniteCompactCover X) C]
 
 /-! ### The comparison with compact-cover Čech hypercohomology -/
 
@@ -296,7 +476,7 @@ augmentation into the total Čech complex of a finite compact cover, followed by
 it does not depend on the cover
 (`TopCat.KPresheaf.homologyMap_cechTotalComplexAugmentation_comp_ι`). -/
 def compactCoverCechHypercohomologyAugmentation (n : ℤ) :
-    (F.obj (op ⊤)).homology n ⟶ (compactCoverCechHypercohomology X (ModuleCat.{u} R) n).obj F :=
+    (F.obj (op ⊤)).homology n ⟶ (compactCoverCechHypercohomology X C n).obj F :=
   homologyMap (cechTotalComplexAugmentation (default : FiniteCompactCover X).compacts
       isTerminalTop F) n ≫
     (cechHypercohomologyι (FiniteCompactCover.toFormalCoproduct (X := X)) (fun _ _ h ↦ h) n
@@ -316,9 +496,9 @@ theorem homologyMap_cechTotalComplexAugmentation_comp_ι (n : ℤ) (U : FiniteCo
 /-- The comparison is natural in the K-presheaf of complexes. -/
 @[reassoc]
 theorem compactCoverCechHypercohomologyAugmentation_naturality
-    {G : KPresheaf (CochainComplex (ModuleCat.{u} R) ℤ) X} (α : F ⟶ G) (n : ℤ) :
+    {G : KPresheaf (CochainComplex C ℤ) X} (α : F ⟶ G) (n : ℤ) :
     compactCoverCechHypercohomologyAugmentation F n ≫
-        (compactCoverCechHypercohomology X (ModuleCat.{u} R) n).map α =
+        (compactCoverCechHypercohomology X C n).map α =
       homologyMap (α.app (op ⊤)) n ≫ compactCoverCechHypercohomologyAugmentation G n := by
   unfold compactCoverCechHypercohomologyAugmentation
   rw [Category.assoc]
@@ -326,20 +506,21 @@ theorem compactCoverCechHypercohomologyAugmentation_naturality
     (E := FiniteCompactCover.toFormalCoproduct) (hE := fun _ _ h ↦ h) isTerminalTop F default α
 
 /-- **Global sections compute compact-cover Čech hypercohomology** (Pardon, Proposition A.4.14).
-Let `F` be a K-presheaf of complexes of modules on a compact Hausdorff space, whose terms vanish
-below a common degree, with `F(∅)` acyclic and quasi-isomorphic Mayer–Vietoris maps, the first two
-homotopy K-sheaf axioms. Then the map from the cohomology of `F(X)` to the compact-cover Čech
-hypercohomology of `F` is an isomorphism in every degree. -/
+Let `F` be a K-presheaf of cochain complexes on a compact Hausdorff space with `F(∅)` acyclic and
+quasi-isomorphic Mayer–Vietoris maps, the first two homotopy K-sheaf axioms. Then the map from
+the cohomology of `F(X)` to the compact-cover Čech hypercohomology of `F` is an isomorphism in
+every degree. -/
 theorem isIso_compactCoverCechHypercohomologyAugmentation (h₀ : (F.obj (op ⊥)).Acyclic)
     (hF : ∀ ⦃K₁ K₂ K₃ K₄ : Compacts X⦄ (h : Lattice.BicartSq K₁ K₂ K₃ K₄),
-      QuasiIso (F.mayerVietorisDesc h))
-    (b : ℤ) (hb : ∀ K q, q < b → IsZero ((F.obj K).X q)) (n : ℤ) :
+      QuasiIso (F.mayerVietorisDesc h)) (n : ℤ) :
     IsIso (compactCoverCechHypercohomologyAugmentation F n) :=
   isIso_homologyMap_cechTotalComplexAugmentation_comp_cechHypercohomologyι_app
     (E := FiniteCompactCover.toFormalCoproduct) (hE := fun _ _ h ↦ h) isTerminalTop F default
     fun U _ ↦ by
-    have := quasiIso_cechTotalComplexAugmentation_of_iUnion_eq_univ F h₀ hF b hb U.compacts
+    have := quasiIso_cechTotalComplexAugmentation_of_iUnion_eq_univ F U.compacts h₀ hF
       U.iUnion_eq_univ
     infer_instance
+
+end Cech
 
 end TopCat.KPresheaf

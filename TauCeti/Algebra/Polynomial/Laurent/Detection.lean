@@ -10,7 +10,7 @@ public import Mathlib.RingTheory.Algebraic.Basic
 public import TauCeti.Algebra.Polynomial.Laurent.Basic
 
 import Mathlib.Algebra.MonoidAlgebra.NoZeroDivisors
-import Mathlib.RingTheory.Localization.FractionRing
+import TauCeti.Algebra.Polynomial.Laurent.FractionRing
 import TauCeti.Algebra.Polynomial.Laurent.Coeff
 
 /-!
@@ -125,11 +125,13 @@ theorem eq_of_forall_laurentEval_eq {p p' : ℤ[T;T⁻¹]}
     (h : ∀ (K : Type) [Field K] (u : Kˣ), (u : K) - (u : K)⁻¹ ≠ 0 →
       laurentEval u p = laurentEval u p') :
     p = p' := by
-  obtain ⟨K, _, f, hf⟩ : ∃ (K : Type) (_ : Field K) (f : ℤ[T;T⁻¹] →+* K), Function.Injective f :=
-    ⟨FractionRing ℤ[T;T⁻¹], inferInstance, algebraMap _ _, IsFractionRing.injective _ _⟩
-  let v : Kˣ := Units.map f.toMonoidHom (genericUnit ℤ)
+  obtain ⟨K, _, f, hf, v, hv⟩ : ∃ (K : Type) (_ : Field K) (f : ℤ[T;T⁻¹] →+* K),
+      Function.Injective f ∧ ∃ v : Kˣ, f (genericUnit ℤ) = v :=
+    ⟨FractionRing ℤ[T;T⁻¹], inferInstance, algebraMap _ _, IsFractionRing.injective _ _,
+      fractionGenericUnit, val_fractionGenericUnit.symm⟩
   have hinj : Function.Injective (laurentEval (R := ℤ) v) := by
-    rwa [← laurentEval_unique v { f with commutes' := fun c => by simp } (by simp [v])]
+    rwa [← laurentEval_unique v { f with commutes' := fun c => by simp }
+      (by simpa only [AlgHom.coe_mk, genericUnit_val] using hv)]
   refine hinj (h K v ?_)
   -- `v - v⁻¹` is the image of `T - T⁻¹`, which is nonzero.
   have hT := T_sub_T_ne_zero (R := ℤ) (by decide : (1 : ℤ) ≠ -1)

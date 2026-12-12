@@ -7,9 +7,11 @@ module
 
 public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import Mathlib.LinearAlgebra.Matrix.Kronecker
+import Mathlib.Analysis.Matrix.Hermitian
 public import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.OpNorm
 public import TauCeti.Analysis.Matrix.EuclideanLin
 import Mathlib.Algebra.Order.Star.Real
+import TauCeti.Analysis.InnerProductSpace.QuadraticForm.OpNorm
 import TauCeti.Analysis.InnerProductSpace.Trace.OpNorm
 import TauCeti.Analysis.Matrix.Frobenius
 import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.EckartYoung
@@ -27,6 +29,8 @@ rather than restricting scalars, so that no algebra diamond arises.
 
 ## Main definitions
 
+* `Matrix.l2OpNormedSpaceReal`: `Matrix m n 𝕜` with the `ℓ²` operator norm, as a normed
+  `ℝ`-space.
 * `Matrix.l2OpNormedAlgebraReal`: `Matrix n n 𝕜` with the `ℓ²` operator norm, as a normed
   `ℝ`-algebra.
 
@@ -41,6 +45,8 @@ rather than restricting scalars, so that no algebra diamond arises.
   `A.toEuclideanLin` equals the scoped `ℓ²` operator norm of `A`.
 * `Matrix.l2_opNorm_eq_singularValues_zero`: the scoped `ℓ²` operator norm is the largest
   singular value of `Matrix.toEuclideanLin A`.
+* `Matrix.l2_opNorm_le_of_forall_norm_mulVec_le`: an operator norm bound from a bound on every
+  matrix-vector product.
 * `Matrix.norm_apply_le_l2_opNorm`: an entrywise bound, including rectangular matrices.
 * `Matrix.l2_opNorm_single`: the norm of a rectangular matrix unit.
 * `Matrix.l2_opNorm_one_le`: an identity bound that also applies to empty matrices.
@@ -64,6 +70,9 @@ rather than restricting scalars, so that no algebra diamond arises.
 * `Matrix.sum_sum_norm_sq_le_card_mul_l2_opNorm_sq`: a Frobenius bound by the operator norm, and
   `Matrix.sum_norm_sq_le_l2_opNorm_sq`: a bound on the squared norm of each row; conversely
   `Matrix.l2_opNorm_sq_le_sum_sum_norm_sq`: the operator norm is at most the Frobenius norm.
+* `Matrix.l2_opNorm_vecMulVec`: the rank-one matrix `u vᵀ` has operator norm `‖u‖₂ ‖v‖₂`. So
+  `Matrix.l2_opNorm_replicateRow` and `Matrix.l2_opNorm_replicateCol`: a matrix with a single row
+  or a single column `v` has operator norm the Euclidean norm of `v`.
 * `Matrix.l2_opNorm_sub_diagonal_diag_le`: zeroing the diagonal of a square matrix at most doubles
   its `ℓ²` operator norm.
 * `Matrix.l2_opNorm_map_ofReal`: a real, possibly rectangular, matrix has the same `ℓ²` operator
@@ -74,6 +83,8 @@ rather than restricting scalars, so that no algebra diamond arises.
   constant `c` with `∑ᵢ |(A a)ᵢ|² ≤ c² ∑ⱼ |aⱼ|²` for all `a`.
   `Matrix.mulVec_dotProduct_mulVec_self_le` is the dot-product form of the first for real
   matrices.
+* `Matrix.IsHermitian.l2_opNorm_le_of_forall_abs_re_inner_le`: a uniform absolute bound on the
+  Hermitian quadratic form bounds the operator norm.
 * `Matrix.l2_opNNNorm_le_iff_lipschitzWith_mulVec_add` and
   `Matrix.lipschitzWith_l2_opNNNorm_mulVec_add`: `‖A‖` is the least Lipschitz constant of the
   affine map `x ↦ A x + b` between Euclidean spaces.
@@ -96,7 +107,7 @@ namespace Matrix
 
 variable {n 𝕜 : Type*} [RCLike 𝕜] [Fintype n] [DecidableEq n]
 
-open scoped Matrix.Norms.L2Operator
+open scoped Matrix.Norms.L2Operator InnerProductSpace
 
 /-- The operator-norm unitarily invariant seminorm of `A.toEuclideanLin` equals the scoped `ℓ²`
 operator norm of `A`. -/
@@ -115,6 +126,17 @@ theorem l2_opNorm_eq_singularValues_zero {m : Type*} [Fintype m] (A : Matrix m n
   have hnorm : ‖A‖ = ‖A.toEuclideanLin.toContinuousLinearMap‖ := by
     rw [Matrix.l2_opNorm_def, LinearEquiv.trans_apply]
   exact hnorm.trans A.toEuclideanLin.norm_toContinuousLinearMap_eq_singularValues_zero
+
+/-- A nonnegative constant bounding every matrix-vector product in the Euclidean norm
+also bounds the Euclidean operator norm of the matrix. -/
+theorem l2_opNorm_le_of_forall_norm_mulVec_le {m : Type*} [Fintype m] (A : Matrix m n 𝕜)
+    {c : ℝ} (hc : 0 ≤ c)
+    (h : ∀ x : EuclideanSpace 𝕜 n, ‖WithLp.toLp 2 (A *ᵥ WithLp.ofLp x)‖ ≤ c * ‖x‖) :
+    ‖A‖ ≤ c := by
+  rw [l2_opNorm_def]
+  refine ContinuousLinearMap.opNorm_le_bound _ hc fun x ↦ ?_
+  simpa only [LinearEquiv.trans_apply, LinearMap.coe_toContinuousLinearMap',
+    Matrix.toLpLin_apply] using h x
 
 /-- Every entry is bounded by the Euclidean operator norm. -/
 theorem norm_apply_le_l2_opNorm {m : Type*} [Fintype m] (A : Matrix m n 𝕜)
@@ -359,13 +381,21 @@ theorem norm_normalized_trace_le_l2_opNorm (M : Matrix n n 𝕜) :
     simp
 
 open scoped Matrix.Norms.L2Operator in
-/-- `Matrix n n 𝕜` with the `ℓ²` operator norm, as a normed `ℝ`-algebra. It extends the existing
-`ℝ`-algebra structure rather than restricting scalars, so that no algebra diamond arises. -/
-protected noncomputable abbrev l2OpNormedAlgebraReal : NormedAlgebra ℝ (Matrix n n 𝕜) where
-  __ := (inferInstance : Algebra ℝ (Matrix n n 𝕜))
+/-- `Matrix m n 𝕜` with the `ℓ²` operator norm, as a normed `ℝ`-space. It extends the existing
+real scalar action rather than restricting scalars, so that no module diamond arises. -/
+protected noncomputable abbrev l2OpNormedSpaceReal {m : Type*} [Fintype m] :
+    NormedSpace ℝ (Matrix m n 𝕜) where
   norm_smul_le r A := by
     rw [RCLike.real_smul_eq_coe_smul (K := 𝕜) r A]
     exact (norm_smul_le _ _).trans_eq (by rw [RCLike.norm_ofReal, Real.norm_eq_abs])
+
+open scoped Matrix.Norms.L2Operator in
+/-- `Matrix n n 𝕜` with the `ℓ²` operator norm, as a normed `ℝ`-algebra. It extends the existing
+`ℝ`-algebra structure rather than restricting scalars, so that no algebra diamond arises; its
+norm bound is that of `Matrix.l2OpNormedSpaceReal`. -/
+protected noncomputable abbrev l2OpNormedAlgebraReal : NormedAlgebra ℝ (Matrix n n 𝕜) where
+  __ := (inferInstance : Algebra ℝ (Matrix n n 𝕜))
+  norm_smul_le := Matrix.l2OpNormedSpaceReal.norm_smul_le
 
 /-- Removing the diagonal of a square matrix increases its `ℓ²` operator norm by at most a factor
 of `2`. -/
@@ -411,6 +441,20 @@ theorem l2_opNorm_sq_le_iff {m : Type*} [Fintype m] {A : Matrix m n 𝕜} {C : �
     simpa using h (WithLp.ofLp x)
   exact (Real.le_sqrt (norm_nonneg _) hC).1 hA
 
+/-- A Hermitian matrix whose quadratic form satisfies `|re ⟪A x, x⟫| ≤ C ‖x‖²` for every `x`,
+with `C ≥ 0`, has Euclidean operator norm at most `C`. -/
+theorem IsHermitian.l2_opNorm_le_of_forall_abs_re_inner_le {A : Matrix n n 𝕜}
+    (hA : A.IsHermitian) {C : ℝ} (hC : 0 ≤ C)
+    (h : ∀ x : EuclideanSpace 𝕜 n, |RCLike.re ⟪A.toEuclideanLin x, x⟫_𝕜| ≤ C * ‖x‖ ^ 2) :
+    ‖A‖ ≤ C := by
+  have hT : (LinearMap.toContinuousLinearMap A.toEuclideanLin :
+      EuclideanSpace 𝕜 n →ₗ[𝕜] EuclideanSpace 𝕜 n).IsSymmetric := by
+    rw [LinearMap.coe_toContinuousLinearMap]
+    exact isSymmetric_toEuclideanLin_iff.mpr hA
+  rw [l2_opNorm_def, LinearEquiv.trans_apply]
+  exact ContinuousLinearMap.norm_le_of_forall_norm_eq_one_abs_re_inner_map_self_le _ hT hC
+    fun x hx ↦ by simpa [hx] using h x
+
 /-- The squared Euclidean operator norm of a rectangular matrix is at most its squared Frobenius
 norm, the sum of its squared entry norms. -/
 theorem l2_opNorm_sq_le_sum_sum_norm_sq {m : Type*} [Fintype m] (A : Matrix m n 𝕜) :
@@ -423,6 +467,58 @@ theorem l2_opNorm_sq_le_sum_sum_norm_sq {m : Type*} [Fintype m] (A : Matrix m n 
       gcongr
       simpa only [mulVec, dotProduct, norm_mul] using norm_sum_le Finset.univ fun j ↦ A i j * a j
     _ ≤ (∑ j, ‖A i j‖ ^ 2) * ∑ j, ‖a j‖ ^ 2 := Finset.sum_mul_sq_le_sq_mul_sq _ _ _
+
+/-! The next lemmas are the `ℓ²` operator norm counterparts of Mathlib's
+`Matrix.frobenius_norm_replicateRow`, `Matrix.frobenius_norm_replicateCol`,
+`Matrix.linfty_opNorm_replicateRow` and `Matrix.linfty_opNorm_replicateCol`, and follow their
+API, with `nnNorm` versions. The rank-one formula transports Mathlib's
+`InnerProductSpace.norm_rankOne` along `InnerProductSpace.symm_toEuclideanLin_rankOne`. -/
+
+/-- The rank-one matrix `u vᵀ` has `ℓ²` operator norm `‖u‖₂ ‖v‖₂`: it is the matrix of the
+operator `x ↦ ⟪conj v, x⟫ u` on Euclidean space. -/
+@[simp]
+theorem l2_opNorm_vecMulVec {m : Type*} [Fintype m] (u : m → 𝕜) (v : n → 𝕜) :
+    ‖vecMulVec u v‖ = ‖WithLp.toLp 2 u‖ * ‖WithLp.toLp 2 v‖ := by
+  have h := InnerProductSpace.symm_toEuclideanLin_rankOne (WithLp.toLp 2 u)
+    (WithLp.toLp 2 (star v))
+  simp only [star_star] at h
+  rw [← h, l2_opNorm_def, LinearEquiv.trans_apply, LinearEquiv.apply_symm_apply,
+    ← LinearMap.coe_toContinuousLinearMap_symm, LinearEquiv.apply_symm_apply,
+    InnerProductSpace.norm_rankOne]
+  simp [EuclideanSpace.norm_eq]
+
+/-- The `nnNorm` form of `Matrix.l2_opNorm_vecMulVec`. -/
+@[simp]
+theorem l2_opNNNorm_vecMulVec {m : Type*} [Fintype m] (u : m → 𝕜) (v : n → 𝕜) :
+    ‖vecMulVec u v‖₊ = ‖WithLp.toLp 2 u‖₊ * ‖WithLp.toLp 2 v‖₊ :=
+  Subtype.ext <| l2_opNorm_vecMulVec u v
+
+/-- The `ℓ²` operator norm of a matrix with a single row `v` is the Euclidean norm of `v`: the
+functional `x ↦ v ⬝ᵥ x` on Euclidean space has dual norm `‖v‖₂`. -/
+@[simp]
+theorem l2_opNorm_replicateRow {ι : Type*} [Fintype ι] [Unique ι] (v : n → 𝕜) :
+    ‖replicateRow ι v‖ = ‖WithLp.toLp 2 v‖ := by
+  rw [← one_vecMulVec, l2_opNorm_vecMulVec]
+  simp [EuclideanSpace.norm_eq]
+
+/-- The `nnNorm` form of `Matrix.l2_opNorm_replicateRow`. -/
+@[simp]
+theorem l2_opNNNorm_replicateRow {ι : Type*} [Fintype ι] [Unique ι] (v : n → 𝕜) :
+    ‖replicateRow ι v‖₊ = ‖WithLp.toLp 2 v‖₊ :=
+  Subtype.ext <| l2_opNorm_replicateRow v
+
+/-- The `ℓ²` operator norm of a matrix with a single column `v` is the Euclidean norm of `v`. -/
+@[simp]
+theorem l2_opNorm_replicateCol {m ι : Type*} [Fintype m] [Fintype ι] [DecidableEq ι] [Unique ι]
+    (v : m → 𝕜) : ‖replicateCol ι v‖ = ‖WithLp.toLp 2 v‖ := by
+  rw [← vecMulVec_one, l2_opNorm_vecMulVec]
+  simp [EuclideanSpace.norm_eq]
+
+/-- The `nnNorm` form of `Matrix.l2_opNorm_replicateCol`. -/
+@[simp]
+theorem l2_opNNNorm_replicateCol {m ι : Type*} [Fintype m] [Fintype ι] [DecidableEq ι]
+    [Unique ι] (v : m → 𝕜) : ‖replicateCol ι v‖₊ = ‖WithLp.toLp 2 v‖₊ :=
+  Subtype.ext <| l2_opNorm_replicateCol v
 
 /-- Entrywise conjugation preserves the Euclidean operator norm. -/
 @[simp]

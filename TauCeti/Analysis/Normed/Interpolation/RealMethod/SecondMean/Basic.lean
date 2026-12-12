@@ -1299,6 +1299,10 @@ def toSum : C.MeanSpace θ p₀ p₁ →L[𝕜] C.SumSpace :=
 theorem toSum_apply (x : C.MeanSpace θ p₀ p₁) : toSum x = toSumₗ x :=
   (rfl)
 
+/-- The continuous inclusion of the second mean space into the sum space is injective. -/
+theorem toSum_injective : Function.Injective (toSum : C.MeanSpace θ p₀ p₁ → C.SumSpace) :=
+  toSumₗ_injective
+
 /-- **The second mean space of a couple of Banach spaces is a Banach space.** An absolutely
 convergent series converges in the sum space, and by countable subadditivity of the second mean
 (`TauCeti.CompatibleCouple.secondMean_tsum_le`) its tails tend to zero in the second mean. -/
