@@ -12,7 +12,9 @@ import Mathlib.RingTheory.Flat.TorsionFree
 import TauCeti.NumberTheory.NumberField.FractionalIdeal.Basic
 import TauCeti.NumberTheory.NumberField.RingOfIntegers.Norm
 import TauCeti.RingTheory.FractionalIdeal.Norm
+import TauCeti.RingTheory.FractionalIdeal.Projective
 import TauCeti.RingTheory.Ideal.Norm.AbsNorm
+import TauCeti.RingTheory.PicardGroup.Contraction
 
 /-!
 # Arakelov degree from a generic section
@@ -21,6 +23,19 @@ A nonzero generic section `t` of a hermitian line `E` determines the fractional 
 `I = {a : K | a • t ∈ E}`. The degree is `-log N(I) - Σ_σ log ‖t‖_σ`, with one term for
 each complex embedding. This permits degree computations with a rational trivialization,
 even when the chosen section has denominators.
+
+For the hermitian line `(𝔞, e^{-λ_v} |·|_v)` of a nonzero fractional ideal `𝔞`, every nonzero
+element of `𝔞` is a section, and the degree is `-log N(𝔞) + Σ_v mult(v) λ_v`. For a principal
+fractional ideal `x 𝓞 K` with the metrics `|σ(·)|` this is `-log |N_{K/ℚ}(x)|`.
+
+## Main results
+
+* `TauCeti.HermitianMetric.lineDegree_eq_neg_log_absNorm_ofSection_sub_sum_log_genericNorm`: the
+  degree from a nonzero generic section.
+* `TauCeti.HermitianMetric.lineDegree_fractionalIdeal`: `deg^(𝔞, e^{-λ_v} |·|_v) =
+  -log N(𝔞) + Σ_v mult(v) λ_v`.
+* `TauCeti.HermitianMetric.lineDegree_fractionalIdeal_spanSingleton`:
+  `deg^(x 𝓞 K, |·|_v) = -log |N_{K/ℚ}(x)|`.
 
 ## References
 
@@ -73,5 +88,24 @@ theorem lineDegree_eq_neg_log_absNorm_ofSection_sub_sum_log_genericNorm
   rw [h.lineDegree_eq_sectionDegree hE hs, sectionDegree_def, hcard, Real.log_div hN hI]
   simp_rw [hσ, Finset.sum_add_distrib, hprod]
   ring
+
+/-- The Arakelov degree of the hermitian line `(𝔞, e^{-λ_v} |·|_v)` of a nonzero fractional
+ideal `𝔞` is `-log N(𝔞) + Σ_v mult(v) λ_v`. -/
+theorem lineDegree_fractionalIdeal {I : _root_.FractionalIdeal (𝓞 K)⁰ K} (hI : I ≠ 0)
+    (w : InfinitePlace K → ℝ) :
+    (fractionalIdeal I hI w).lineDegree =
+      -Real.log (_root_.FractionalIdeal.absNorm I) + ∑ v : InfinitePlace K, v.mult * w v := by
+  have : Module.Invertible (𝓞 K) I := Units.val_mk0 hI ▸ invertible_units (Units.mk0 I hI)
+  have := Module.Invertible.nontrivial (𝓞 K) I
+  obtain ⟨s, hs⟩ := exists_ne (0 : (I : Submodule (𝓞 K) K))
+  rw [lineDegree_eq_sectionDegree_of_invertible _ hs, sectionDegree_fractionalIdeal hI w hs]
+
+/-- The Arakelov degree of the principal fractional ideal `x 𝓞 K`, with the metrics `|σ(·)|` at
+the complex embeddings `σ`, is `-log |N_{K/ℚ}(x)|`. -/
+theorem lineDegree_fractionalIdeal_spanSingleton {x : K} (hx : x ≠ 0) :
+    (fractionalIdeal (spanSingleton (𝓞 K)⁰ x) (spanSingleton_ne_zero_iff.mpr hx) 0).lineDegree =
+      -Real.log |(Algebra.norm ℚ x : ℝ)| := by
+  rw [lineDegree_fractionalIdeal, _root_.FractionalIdeal.absNorm_span_singleton]
+  simp
 
 end TauCeti.HermitianMetric
