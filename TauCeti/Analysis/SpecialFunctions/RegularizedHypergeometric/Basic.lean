@@ -86,7 +86,8 @@ with no condition on the lower parameters.
   `Complex.summable_norm_regularizedHGFun_of_card_eq_add_one` — unit-disk `HasSum` and absolute
   convergence when `a.card = b.card + 1`; `Complex.hasSum_regularizedHGFun_of_card_le_add_one`
   combines both cases on the unit disk, and
-  `Complex.radius_regularizedHGFunSeries_ge_one_of_card_le_add_one` bounds the radius below by `1`.
+  `Complex.radius_regularizedHGFunSeries_ge_one_of_card_le_add_one` bounds the radius below by `1`
+  (`Complex.enorm_lt_radius_regularizedHGFunSeries_of_card_le_add_one` for points of the disk).
 * `Complex.regularizedHGFun_singleton_zero` — the binomial series
   `₁F₀(a; ; z) = (1 - z)^{-a}` on the unit disk.
 * `Complex.regularizedHGFunCoeff_one_left` — the coefficients `1 / ∏ᵢ Γ(bᵢ + n)` of
@@ -243,6 +244,14 @@ theorem radius_regularizedHGFunSeries_ge_one_of_card_le_add_one {a b : Multiset 
   rcases h.lt_or_eq with h | h
   · simp [radius_regularizedHGFunSeries_eq_top (Nat.lt_succ_iff.mp h)]
   · exact radius_regularizedHGFunSeries_ge_one h
+
+/-- When there is at most one more upper than lower parameter, every point of the open unit disk
+lies inside the radius of convergence of the regularized hypergeometric series. -/
+theorem enorm_lt_radius_regularizedHGFunSeries_of_card_le_add_one {a b : Multiset ℂ}
+    (h : a.card ≤ b.card + 1) {z : ℂ} (hz : ‖z‖ < 1) :
+    ‖z‖ₑ < (regularizedHGFunSeries a b).radius :=
+  (by rw [← ofReal_norm]; exact ENNReal.ofReal_lt_one.mpr hz : ‖z‖ₑ < 1).trans_le
+    (radius_regularizedHGFunSeries_ge_one_of_card_le_add_one h)
 
 /-- When there is at most one more upper than lower parameter, the regularized hypergeometric
 series converges to `regularizedHGFun a b z` on the open unit disk `‖z‖ < 1`. -/
