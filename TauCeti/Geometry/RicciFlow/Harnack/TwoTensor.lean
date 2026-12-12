@@ -75,6 +75,43 @@ theorem harnackM_def (τ : ℝ) (x : M) (u v : TangentSpace I x) :
         ⟪A x u, A x v⟫_ℝ +
         cov.ricciTensor x u v / (2 * τ) := (rfl)
 
+private theorem harnackM_eq_inner_sum (τ : ℝ) (x : M) (u v : TangentSpace I x) :
+    let b := stdOrthonormalBasis ℝ (TangentSpace I x)
+    cov.harnackM τ x u v =
+      -⟪(cov.hom cov).roughLaplacian ∇ A x u, v⟫_ℝ -
+        ⟪∇ (mgradient I cov.scalarCurvature) x u, v⟫_ℝ / 2 +
+        2 * (∑ j, cov.ricciTensor x (cov.curvatureTensor x (b j) u v) (b j)) -
+        ⟪A x u, A x v⟫_ℝ + cov.ricciTensor x u v / (2 * τ) := by
+  dsimp only
+  rw [harnackM_def, I.hessian_eq_inner_leviCivitaConnection_mgradient,
+    cov.curvatureRicciTrace_eq_sum x (stdOrthonormalBasis ℝ (TangentSpace I x))]
+
+/-- Hamilton's two-tensor as a bilinear form at a point. -/
+def harnackMBilin (τ : ℝ) (x : M) : LinearMap.BilinForm ℝ (TangentSpace I x) :=
+  LinearMap.mk₂ ℝ (cov.harnackM τ x)
+    (fun u u' v ↦ by
+      simp only [harnackM_eq_inner_sum, map_add, LinearMap.add_apply, inner_add_left,
+        Finset.sum_add_distrib]
+      ring)
+    (fun r u v ↦ by
+      simp only [harnackM_eq_inner_sum, map_smul, LinearMap.smul_apply, real_inner_smul_left,
+        smul_eq_mul, ← Finset.mul_sum]
+      ring)
+    (fun u v v' ↦ by
+      simp only [harnackM_eq_inner_sum, map_add, LinearMap.add_apply, inner_add_right,
+        Finset.sum_add_distrib]
+      ring)
+    (fun r u v ↦ by
+      simp only [harnackM_eq_inner_sum, map_smul, LinearMap.smul_apply, real_inner_smul_right,
+        smul_eq_mul, ← Finset.mul_sum]
+      ring)
+
+/-- The bundled bilinear form evaluates to Hamilton's two-tensor. -/
+@[simp]
+theorem harnackMBilin_apply (τ : ℝ) (x : M) (u v : TangentSpace I x) :
+    cov.harnackMBilin τ x u v = cov.harnackM τ x u v :=
+  LinearMap.mk₂_apply ..
+
 /-- The Ricci square in Hamilton's two-tensor is the squared fibre norm of raised Ricci
 after tracing in an orthonormal basis. -/
 theorem sum_inner_ricciEndomorphism_self (x : M) {ι : Type*} [Fintype ι]
