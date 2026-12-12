@@ -191,9 +191,11 @@ theorem roots_toSquareBlock (hT : IsRealSchurForm T b) (a : α) :
       rw [IsAlgClosed.card_aroots_eq_natDegree, charpoly_natDegree_eq_dim, h2]
     obtain ⟨z, w, hzw⟩ := Multiset.card_eq_two.mp hcard
     have hz : z ∈ M.charpoly.aroots ℂ := by simp [hzw]
-    have him : z.im ≠ 0 := fun him0 ↦
-      hno z.re (isRoot_of_aeval_algebraMap_eq_zero
-        ((Complex.ext rfl (by simp [him0]) : z = algebraMap ℝ ℂ z.re) ▸ (mem_aroots.mp hz).2))
+    have him : z.im ≠ 0 := fun him0 ↦ by
+      have hre : z = algebraMap ℝ ℂ z.re := Complex.ext (by simp) (by simp [him0])
+      have hz' : aeval z M.charpoly = 0 := (mem_aroots.mp hz).2
+      rw [hre] at hz'
+      exact hno z.re (isRoot_of_aeval_algebraMap_eq_zero hz')
     have hstar_mem : star z ∈ M.charpoly.aroots ℂ := by
       rw [Complex.star_def, ← map_conj_aroots M.charpoly]
       exact Multiset.mem_map_of_mem (starRingEnd ℂ) hz

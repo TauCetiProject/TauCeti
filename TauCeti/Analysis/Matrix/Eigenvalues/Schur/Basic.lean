@@ -101,7 +101,9 @@ theorem exists_unitary_submatrix_fromBlocks_of_le_comap {r m : ℕ}
   let B := (star U.val * A * U.val).submatrix finSumFinEquiv finSumFinEquiv
   have hcol (j : Fin r) : b.repr (T (b (Fin.castAdd m j))) =
       ∑ k : Fin r, C k j • EuclideanSpace.single (Fin.castAdd m k) 1 := by
-    have hb' (i : Fin r) : b (Fin.castAdd m i) = (eW i : EuclideanSpace 𝕜 (Fin (r + m))) := hb i
+    have hb' (i : Fin r) : b (Fin.castAdd m i) = (eW i : EuclideanSpace 𝕜 (Fin (r + m))) := by
+      have hcast : Fin.castAdd m i = Fin.castLE (Nat.le_add_right r m) i := Fin.ext (by simp)
+      simpa [hcast] using hb i
     have hTinl : T (b (Fin.castAdd m j)) = ∑ k : Fin r, C k j • b (Fin.castAdd m k) := by
       simpa [C, LinearMap.toMatrix_apply, ← hb'] using
         congrArg W.subtype (eW.toBasis.sum_repr ((T.restrict hW) (eW j))).symm
