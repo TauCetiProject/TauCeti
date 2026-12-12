@@ -15,6 +15,10 @@ both pastings, and all strict double-category laws. The resulting double categor
 strictly double isomorphic to the original, with identity maps on objects and edges.
 This allows a change of square coordinates, such as taking mates, without reproving
 interchange in the new coordinates.
+
+The isomorphism is the identity on objects and edges, so it preserves both identity cells
+and both pastings as equalities on the original boundaries, with no boundary casts:
+`transportIso_hom_map_hComp` and its companions, in both directions.
 -/
 
 public section
@@ -115,6 +119,87 @@ def transportIso : StrictDoubleIso D (D.transport e) :=
       dsimp only [transport, DoubleCategoryStruct.transport]
       exact congrArg e (congrArg₂ D.vComp (e.symm_apply_apply α).symm
         (e.symm_apply_apply β).symm))
+
+section TransportIso
+
+variable {a b c d : O} {p : Edge H a b} {q : Edge H c d} {l : Edge V a c} {r : Edge V b d}
+
+/-- The transport isomorphism followed by its inverse fixes every cell. This is an equality
+on the original boundary, since `transportIso` is the identity on objects and edges. -/
+@[simp]
+theorem transportIso_inv_map_hom_map (α : D.Cell p q l r) :
+    (D.transportIso e).inv.map ((D.transportIso e).hom.map α) = α :=
+  e.symm_apply_apply α
+
+/-- The inverse of the transport isomorphism followed by the isomorphism fixes every cell. -/
+@[simp]
+theorem transportIso_hom_map_inv_map (α : (D.transport e).Cell p q l r) :
+    (D.transportIso e).hom.map ((D.transportIso e).inv.map α) = α :=
+  e.apply_symm_apply α
+
+end TransportIso
+
+/-- The transport isomorphism preserves horizontal identity cells without boundary casts. -/
+@[simp↓]
+theorem transportIso_hom_map_hId {a b : O} (f : Edge V a b) :
+    (D.transportIso e).hom.map (D.hId f) = (D.transport e).hId f :=
+  rfl
+
+/-- The transport isomorphism preserves vertical identity cells without boundary casts. -/
+@[simp↓]
+theorem transportIso_hom_map_vId {a b : O} (f : Edge H a b) :
+    (D.transportIso e).hom.map (D.vId f) = (D.transport e).vId f :=
+  rfl
+
+/-- The transport isomorphism preserves horizontal pasting without boundary casts. -/
+@[simp↓]
+theorem transportIso_hom_map_hComp {a b c d x y : O} {p : Edge H a b} {q : Edge H b c}
+    {r : Edge H d x} {t : Edge H x y} {l : Edge V a d} {m : Edge V b x} {n : Edge V c y}
+    (α : D.Cell p r l m) (β : D.Cell q t m n) :
+    (D.transportIso e).hom.map (D.hComp α β) =
+      (D.transport e).hComp ((D.transportIso e).hom.map α) ((D.transportIso e).hom.map β) :=
+  congrArg e (congrArg₂ D.hComp (e.symm_apply_apply α).symm (e.symm_apply_apply β).symm)
+
+/-- The transport isomorphism preserves vertical pasting without boundary casts. -/
+@[simp↓]
+theorem transportIso_hom_map_vComp {a b c d x y : O} {p : Edge H a b} {q : Edge H c d}
+    {r : Edge H x y} {l : Edge V a c} {m : Edge V b d} {n : Edge V c x} {t : Edge V d y}
+    (α : D.Cell p q l m) (β : D.Cell q r n t) :
+    (D.transportIso e).hom.map (D.vComp α β) =
+      (D.transport e).vComp ((D.transportIso e).hom.map α) ((D.transportIso e).hom.map β) :=
+  congrArg e (congrArg₂ D.vComp (e.symm_apply_apply α).symm (e.symm_apply_apply β).symm)
+
+/-- The inverse transport isomorphism preserves horizontal identity cells without boundary
+casts. -/
+@[simp↓]
+theorem transportIso_inv_map_hId {a b : O} (f : Edge V a b) :
+    (D.transportIso e).inv.map ((D.transport e).hId f) = D.hId f :=
+  e.symm_apply_apply (D.hId f)
+
+/-- The inverse transport isomorphism preserves vertical identity cells without boundary
+casts. -/
+@[simp↓]
+theorem transportIso_inv_map_vId {a b : O} (f : Edge H a b) :
+    (D.transportIso e).inv.map ((D.transport e).vId f) = D.vId f :=
+  e.symm_apply_apply (D.vId f)
+
+/-- The inverse transport isomorphism preserves horizontal pasting without boundary casts. -/
+@[simp↓]
+theorem transportIso_inv_map_hComp {a b c d x y : O} {p : Edge H a b} {q : Edge H b c}
+    {r : Edge H d x} {t : Edge H x y} {l : Edge V a d} {m : Edge V b x} {n : Edge V c y}
+    (α : (D.transport e).Cell p r l m) (β : (D.transport e).Cell q t m n) :
+    (D.transportIso e).inv.map ((D.transport e).hComp α β) =
+      D.hComp ((D.transportIso e).inv.map α) ((D.transportIso e).inv.map β) :=
+  e.symm_apply_apply _
+
+/-- The inverse transport isomorphism preserves vertical pasting without boundary casts. -/
+@[simp↓]
+theorem transportIso_inv_map_vComp {a b c d x y : O} {p : Edge H a b} {q : Edge H c d}
+    {r : Edge H x y} {l : Edge V a c} {m : Edge V b d} {n : Edge V c x} {t : Edge V d y}
+    (α : (D.transport e).Cell p q l m) (β : (D.transport e).Cell q r n t) :
+    (D.transportIso e).inv.map ((D.transport e).vComp α β) =
+      D.vComp ((D.transportIso e).inv.map α) ((D.transportIso e).inv.map β) :=
+  e.symm_apply_apply _
 
 end StrictDoubleCategory
 

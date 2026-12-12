@@ -153,6 +153,88 @@ theorem mates_map_inv_map (β : (rightAdjointDoubleCategory B).Cell p q l r) :
     (matesDoubleIso B).hom.map ((matesDoubleIso B).inv.map β) = β :=
   (leftAdjointDoubleCategory.mateCellEquiv B).apply_symm_apply β
 
+/-- Mates take the horizontal identity square of a path of adjunctions to the horizontal
+identity right-adjoint square, without boundary casts. -/
+@[simp↓]
+theorem mates_map_hId (l : @Path B (adjunctionQuiver B) a b) :
+    (matesDoubleIso B).hom.map ((leftAdjointDoubleCategory B).hId l) =
+      (rightAdjointDoubleCategory B).hId l :=
+  (leftAdjointDoubleCategory B).transportIso_hom_map_hId _ l
+
+/-- Mates take the vertical identity square of a path to the vertical identity
+right-adjoint square, without boundary casts. -/
+@[simp↓]
+theorem mates_map_vId (p : Path a b) :
+    (matesDoubleIso B).hom.map ((leftAdjointDoubleCategory B).vId p) =
+      (rightAdjointDoubleCategory B).vId p :=
+  (leftAdjointDoubleCategory B).transportIso_hom_map_vId _ p
+
+/-- Horizontal pasting agrees with pasting of the mates, without boundary casts. -/
+@[simp↓]
+theorem mates_map_hComp {a b c d e f : B} {p : Path a b} {q : Path b c}
+    {r : Path d e} {t : Path e f} {l : @Path B (adjunctionQuiver B) a d}
+    {m : @Path B (adjunctionQuiver B) b e} {n : @Path B (adjunctionQuiver B) c f}
+    (α : (leftAdjointDoubleCategory B).Cell p r l m)
+    (β : (leftAdjointDoubleCategory B).Cell q t m n) :
+    (matesDoubleIso B).hom.map ((leftAdjointDoubleCategory B).hComp α β) =
+      (rightAdjointDoubleCategory B).hComp ((matesDoubleIso B).hom.map α)
+        ((matesDoubleIso B).hom.map β) :=
+  (leftAdjointDoubleCategory B).transportIso_hom_map_hComp _ α β
+
+/-- Vertical pasting agrees with pasting of the mates, without boundary casts. -/
+@[simp↓]
+theorem mates_map_vComp {a b c d e f : B} {p : Path a b} {q : Path c d} {r : Path e f}
+    {l : @Path B (adjunctionQuiver B) a c} {m : @Path B (adjunctionQuiver B) b d}
+    {n : @Path B (adjunctionQuiver B) c e} {t : @Path B (adjunctionQuiver B) d f}
+    (α : (leftAdjointDoubleCategory B).Cell p q l m)
+    (β : (leftAdjointDoubleCategory B).Cell q r n t) :
+    (matesDoubleIso B).hom.map ((leftAdjointDoubleCategory B).vComp α β) =
+      (rightAdjointDoubleCategory B).vComp ((matesDoubleIso B).hom.map α)
+        ((matesDoubleIso B).hom.map β) :=
+  (leftAdjointDoubleCategory B).transportIso_hom_map_vComp _ α β
+
+/-- The inverse square map takes the horizontal identity right-adjoint square back to the
+horizontal identity left-adjoint square, without boundary casts. -/
+@[simp↓]
+theorem mates_inv_map_hId (l : @Path B (adjunctionQuiver B) a b) :
+    (matesDoubleIso B).inv.map ((rightAdjointDoubleCategory B).hId l) =
+      (leftAdjointDoubleCategory B).hId l :=
+  (leftAdjointDoubleCategory B).transportIso_inv_map_hId _ l
+
+/-- The inverse square map takes the vertical identity right-adjoint square back to the
+vertical identity left-adjoint square, without boundary casts. -/
+@[simp↓]
+theorem mates_inv_map_vId (p : Path a b) :
+    (matesDoubleIso B).inv.map ((rightAdjointDoubleCategory B).vId p) =
+      (leftAdjointDoubleCategory B).vId p :=
+  (leftAdjointDoubleCategory B).transportIso_inv_map_vId _ p
+
+/-- The inverse square map preserves horizontal pasting: the inverse mate of a horizontal
+composite is the horizontal composite of the inverse mates, without boundary casts. -/
+@[simp↓]
+theorem mates_inv_map_hComp {a b c d e f : B} {p : Path a b} {q : Path b c}
+    {r : Path d e} {t : Path e f} {l : @Path B (adjunctionQuiver B) a d}
+    {m : @Path B (adjunctionQuiver B) b e} {n : @Path B (adjunctionQuiver B) c f}
+    (α : (rightAdjointDoubleCategory B).Cell p r l m)
+    (β : (rightAdjointDoubleCategory B).Cell q t m n) :
+    (matesDoubleIso B).inv.map ((rightAdjointDoubleCategory B).hComp α β) =
+      (leftAdjointDoubleCategory B).hComp ((matesDoubleIso B).inv.map α)
+        ((matesDoubleIso B).inv.map β) :=
+  (leftAdjointDoubleCategory B).transportIso_inv_map_hComp _ α β
+
+/-- The inverse square map preserves vertical pasting: the inverse mate of a vertical
+composite is the vertical composite of the inverse mates, without boundary casts. -/
+@[simp↓]
+theorem mates_inv_map_vComp {a b c d e f : B} {p : Path a b} {q : Path c d} {r : Path e f}
+    {l : @Path B (adjunctionQuiver B) a c} {m : @Path B (adjunctionQuiver B) b d}
+    {n : @Path B (adjunctionQuiver B) c e} {t : @Path B (adjunctionQuiver B) d f}
+    (α : (rightAdjointDoubleCategory B).Cell p q l m)
+    (β : (rightAdjointDoubleCategory B).Cell q r n t) :
+    (matesDoubleIso B).inv.map ((rightAdjointDoubleCategory B).vComp α β) =
+      (leftAdjointDoubleCategory B).vComp ((matesDoubleIso B).inv.map α)
+        ((matesDoubleIso B).inv.map β) :=
+  (leftAdjointDoubleCategory B).transportIso_inv_map_vComp _ α β
+
 /-- On singleton boundaries the inverse square map is the original inverse mate,
 without path comparison factors. -/
 theorem mates_inv_map_singletons (p : a ⟶ b) (q : c ⟶ d) (l : Adj.Hom a c) (r : Adj.Hom b d)
