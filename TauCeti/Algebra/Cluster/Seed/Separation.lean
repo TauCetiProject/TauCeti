@@ -832,17 +832,12 @@ theorem laurentChart_aeval_eq_coordinate_mul_principalFPolynomial
     hs.posZeroEmbedding.comp (QsfZero.eval (Sum.elim PosZero.X (PosZero.coefficient K ∘ y)))
   have haeval : s.laurentChart (LaurentRing.specializeCoeff y q) =
       LaurentRing.aeval (fun i ↦ Units.map ψ (Qsf.X i)) q := by
-    let f : LaurentRing (MonoidAlgebra ℤ P) K →ₐ[ℤ] F :=
-      { s.laurentChart.toRingHom with
-        commutes' := fun n ↦ by
-          change s.laurentChart (algebraMap ℤ _ n) = algebraMap ℤ F n
-          rw [eq_intCast, map_intCast, eq_intCast] }
-    have hcomp : f.comp (LaurentRing.specializeCoeff y) =
+    have hcomp : (s.laurentChart.restrictScalars ℤ).comp (LaurentRing.specializeCoeff y) =
         LaurentRing.aeval (fun i ↦ Units.map ψ (Qsf.X i)) := by
       apply LaurentRing.algHom_ext
       rintro (k | k)
-      · simp [f, ψ]
-      · simp [f, ψ, Algebra.smul_def]
+      · simp [ψ]
+      · simp [ψ, Algebra.smul_def]
     exact AlgHom.congr_fun hcomp q
   rw [haeval, QsfZero.aeval_eq_of_toFractionRing_eq ψ hq]
   simp only [ψ, RingHom.comp_apply, ← Qsf.val_eval]
