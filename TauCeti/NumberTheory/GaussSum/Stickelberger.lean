@@ -183,7 +183,7 @@ private theorem neg_gaussSum_one_sub_mem (hω : ∀ x, Ideal.Quotient.mk P (ω x
   rw [← Ideal.Quotient.eq_zero_iff_mem, map_sub, map_neg, gaussSum, map_sum]
   simp only [map_mul, mk_one_apply hω, mk_apply (f := f) hψ, mul_one]
   have := Fintype.one_lt_card (α := F)
-  rw [← map_sum, FiniteField.sum_pow_of_pos (by omega), ite_eq_left dvd_rfl]
+  rw [← map_sum, FiniteField.sum_pow_of_ne_zero F _ (by omega), ite_eq_left dvd_rfl]
   simp
 
 /-- The case `a = 1`: `-g(ω⁻¹, ψ) ≡ ζ - 1` modulo `P ^ 2`. -/
