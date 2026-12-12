@@ -26,11 +26,13 @@ is `D` times the spectral parameter `TauCeti.secondEigenvalue R` of the rotation
 * `TauCeti.secondSingularValue_eq_card_mul_secondEigenvalue`: for an involution `R`,
   `σ₂(R) = D λ(R)`. Both sides vanish when `V` has at most one element or `P` is empty.
 
-The proof compares the two variational characterizations: the biadjacency matrix `B = D M` is
-symmetric and fixes the constant vectors up to the factor `D`, which is its largest singular
-value, so `σ₂` is the largest stretch of `B` on the vectors of coordinate sum zero; on these the
+For at least two vertices, the proof compares the two variational characterizations: the
+biadjacency matrix `B = D M` is symmetric and fixes the constant vectors up to the factor `D`,
+which is its largest singular value, so `σ₂` is the largest stretch of `B` on the vectors of
+coordinate sum zero; on these the
 symmetric matrix `M` has largest stretch `λ(R)`, attained at an eigenvector
-(`TauCeti.isGreatest_secondEigenvalue`). In Spielman's terms, the Laplacian eigenvalues of the
+(`TauCeti.isGreatest_secondEigenvalue`). With at most one vertex both parameters vanish, so no
+variational witness is needed. In Spielman's terms, the Laplacian eigenvalues of the
 double cover are those of the multigraph together with their reflections `2D - λ`.
 
 ## References
