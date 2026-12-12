@@ -35,7 +35,9 @@ The polynomial zero-set chart `TauCeti.exists_openPartialHomeomorph_zeroSet` app
 because the Jacobian minor is invertible at every point of a submersive presentation
 (`Algebra.SubmersivePresentation.isUnit_det_jacobiMatrix_solution`). No hypothesis on the
 characteristic of `K` is needed, and the theorem applies over `ℝ`, `ℂ` and every nonarchimedean
-local field.
+local field. The same variables, together with the relations, have an invertible Jacobian matrix,
+so the inverse of this chart is analytic (`TauCeti.exists_openPartialHomeomorph_zeroSet_eval`): for
+a standard smooth algebra of relative dimension `n`, it is a chart to `Kⁿ` with analytic inverse.
 
 In relative dimension one a single element gives a chart. An element `t` has *nonzero
 differential* at a point `x` if some point `y` with values in the dual numbers `K[ε]` over `x`, a
@@ -56,6 +58,10 @@ one, so evaluation at it is a chart, and its inverse is analytic
   evaluation at finitely many elements; for a smooth algebra the chart is defined on points `y`
   with `y g` a unit for some `g` with `x g ≠ 0`, and is evaluation at finitely many elements of
   the localization `A[1/g]`.
+* `Algebra.IsStandardSmoothOfRelativeDimension.exists_openPartialHomeomorph_pi`: every point of a
+  standard smooth algebra of relative dimension `n` has a chart to `Kⁿ` given by evaluation at `n`
+  elements, the variables outside the Jacobian minor of a submersive presentation, whose inverse
+  is analytic.
 * `Algebra.IsStandardSmoothOfRelativeDimension.exists_snd_ne_zero`: at every point of a standard
   smooth algebra of positive relative dimension, over any nontrivial commutative ring, some
   element has nonzero differential.
@@ -277,6 +283,43 @@ private theorem bijective_mulVec [Fintype ι] (hP : P.dimension = 1) {x : S →�
     Nat.card_eq_fintype_card] at hle hP ⊢
   omega
 
+/-- **The free variables complete the Jacobian.** At every point `x` of a submersive
+presentation, the Jacobian matrix of the relations, together with the gradients of the variables
+outside `Set.range P.map` (listed by `c`), is invertible. -/
+private theorem bijective_mulVec_compl [Fintype ι] (x : S →ₐ[K] K)
+    (c : ↥(Set.range P.map)ᶜ ≃ Fin P.dimension) :
+    Function.Bijective fun v ↦
+      (TauCeti.jacobiMatrixAt P.relation (fun i ↦ x (P.val i)) *ᵥ v,
+        TauCeti.jacobiMatrixAt (fun k ↦ (X (c.symm k).val : MvPolynomial ι K))
+          (fun i ↦ x (P.val i)) *ᵥ v) := by
+  classical
+  let := Fintype.ofFinite σ
+  set A := TauCeti.jacobiMatrixAt P.relation fun i ↦ x (P.val i)
+  set B := TauCeti.jacobiMatrixAt (fun k ↦ (X (c.symm k).val : MvPolynomial ι K))
+    fun i ↦ x (P.val i)
+  -- the gradient of a variable picks out its coordinate
+  have hB (v : ι → K) : B *ᵥ v = fun k ↦ v (c.symm k) := by
+    ext k
+    simp [B, Matrix.mulVec, dotProduct, pderiv_X, Pi.single_apply, ite_mul]
+  let M := A.mulVecLin.prod B.mulVecLin
+  have hinj : Function.Injective M := by
+    rw [← LinearMap.ker_eq_bot, LinearMap.ker_eq_bot']
+    intro v hv
+    -- `v` lies in the kernel of the Jacobian and vanishes outside `Set.range P.map`
+    have hAv : v ∈ LinearMap.ker A.mulVecLin := congrArg Prod.fst hv
+    have hBv : B *ᵥ v = 0 := congrArg Prod.snd hv
+    rw [hB] at hBv
+    have hv' : v ∈ LinearMap.ker (LinearMap.funLeft K K (Subtype.val : ↥(Set.range P.map)ᶜ → ι)) :=
+      LinearMap.mem_ker.mpr <| funext fun j ↦ by
+        simpa using congr_fun hBv (c j)
+    exact Submodule.disjoint_def.mp (P.isCompl_ker x).disjoint v hAv hv'
+  refine ⟨hinj, (LinearMap.injective_iff_surjective_of_finrank_eq_finrank ?_).mp hinj⟩
+  have hle := P.card_relations_le_card_vars_of_isFinite
+  rw [Module.finrank_prod, Module.finrank_fintype_fun_eq_card, Module.finrank_fintype_fun_eq_card,
+    Module.finrank_fintype_fun_eq_card, Fintype.card_fin, Presentation.dimension]
+  simp only [Nat.card_eq_fintype_card] at hle ⊢
+  omega
+
 end Field
 
 end Algebra.SubmersivePresentation
@@ -356,6 +399,48 @@ theorem Smooth.exists_openPartialHomeomorph_points [Smooth K A] (x : A →ₐ[K]
     exact Set.image_subset_range j e.source
   · rw [OpenPartialHomeomorph.lift_openEmbedding_apply, heb]
 
+omit [CompleteSpace K] in
+/-- Along a family `g` of zeros of the relations of a submersive presentation `P` whose
+coordinates are analytic at `w`, the corresponding points are analytic at `w` at every element `a`:
+their value at `a` is the polynomial `P.σ a` in the coordinates of `g`. -/
+private theorem SubmersivePresentation.analyticAt_pointsHomeomorphZeroSet_symm_apply
+    {ι σ : Type*} [Fintype ι] [Finite σ] (P : SubmersivePresentation K A ι σ) {E : Type*}
+    [NormedAddCommGroup E] [NormedSpace K E]
+    {g : E → {y : ι → K | (fun j ↦ eval y (P.relation j)) = 0}} {w : E}
+    (hg : AnalyticAt K (fun w ↦ (g w).val) w) (a : A) :
+    AnalyticAt K (fun w ↦ P.toPresentation.pointsHomeomorphZeroSet.symm (g w) a) w := by
+  refine (AnalyticAt.aeval_mvPolynomial (fun i ↦ analyticAt_pi_iff.mp hg i) (P.σ a)).congr
+    (Filter.Eventually.of_forall fun w ↦ ?_)
+  have hval := P.apply_aeval_val (P.toPresentation.pointsHomeomorphZeroSet.symm (g w)) (P.σ a)
+  rw [P.aeval_val_σ] at hval
+  simp [hval, MvPolynomial.aeval_eq_eval]
+
+/-- **Local coordinates with analytic inverse.** Every point `x` of a standard smooth `K`-algebra
+of relative dimension `n` has a chart given by `n` elements `t i` of `A`: `z ↦ (z (t i))ᵢ` is a
+homeomorphism from an open neighbourhood of `x` onto an open subset of `Kⁿ`, and the inverse chart
+is analytic: `w ↦ e.symm w a` is analytic on the target for every `a ∈ A`. -/
+theorem IsStandardSmoothOfRelativeDimension.exists_openPartialHomeomorph_pi {n : ℕ}
+    [IsStandardSmoothOfRelativeDimension n K A] (x : A →ₐ[K] K) :
+    ∃ (e : OpenPartialHomeomorph (A →ₐ[K] K) (Fin n → K)) (t : Fin n → A), x ∈ e.source ∧
+      (∀ z i, e z i = z (t i)) ∧ ∀ w ∈ e.target, ∀ a : A, AnalyticAt K (fun w ↦ e.symm w a) w := by
+  obtain ⟨ι, σ, _, _, P, rfl⟩ := ‹IsStandardSmoothOfRelativeDimension n K A›.out
+  let := Fintype.ofFinite ι
+  let := Fintype.ofFinite ↥(Set.range P.map)ᶜ
+  -- the variables outside `Set.range P.map` are as many as the dimension of `P`
+  let c : ↥(Set.range P.map)ᶜ ≃ Fin P.dimension := Fintype.equivFinOfCardEq <| by
+    rw [← Nat.card_eq_fintype_card, Nat.card_coe_set_eq, Set.ncard_compl _ (Set.toFinite _),
+      Set.ncard_range_of_injective P.map_inj, Presentation.dimension]
+  let h := P.toPresentation.pointsHomeomorphZeroSet (K := K)
+  obtain ⟨e, hx, he, han⟩ := TauCeti.exists_openPartialHomeomorph_zeroSet_eval P.relation
+    (fun k ↦ (X (c.symm k).val : MvPolynomial ι K)) (h x) (by
+      simpa only [h, Presentation.coe_pointsHomeomorphZeroSet_apply] using
+        P.bijective_mulVec_compl x c)
+  refine ⟨h.toOpenPartialHomeomorph.trans e, fun k ↦ P.val (c.symm k), by simpa using hx,
+    fun z k ↦ by simp [he, h], fun w hw a ↦ ?_⟩
+  -- the inverse chart is the analytic inverse of `e` followed by the polynomial `P.σ a`
+  simpa only [OpenPartialHomeomorph.coe_trans_symm, Function.comp_apply,
+    Homeomorph.toOpenPartialHomeomorph_symm_apply] using
+    P.analyticAt_pointsHomeomorphZeroSet_symm_apply (han w (by simpa using hw)) a
 
 section Uniformizer
 
@@ -390,12 +475,9 @@ theorem IsStandardSmoothOfRelativeDimension.exists_openPartialHomeomorph_apply
   -- the inverse chart is the analytic inverse of `e` followed by the polynomial `P.σ a`
   have hcoord : AnalyticAt K (fun w ↦ (e.symm (u.symm w)).val) w :=
     (han _ hw').comp ((u.symm : K →L[K] Unit → K).analyticAt w)
-  refine (AnalyticAt.aeval_mvPolynomial (fun i ↦ analyticAt_pi_iff.mp hcoord i) (P.σ a)).congr
-    (Filter.Eventually.of_forall fun w ↦ ?_)
-  simp only [OpenPartialHomeomorph.coe_trans_symm, Function.comp_apply,
-    Homeomorph.toOpenPartialHomeomorph_symm_apply]
-  rw [hval _ a, Homeomorph.apply_symm_apply, MvPolynomial.aeval_eq_eval,
-    ContinuousLinearEquiv.coe_symm_toHomeomorph]
+  simpa only [OpenPartialHomeomorph.coe_trans_symm, Function.comp_apply,
+    Homeomorph.toOpenPartialHomeomorph_symm_apply, ContinuousLinearEquiv.coe_symm_toHomeomorph]
+    using P.analyticAt_pointsHomeomorphZeroSet_symm_apply hcoord a
 
 end Uniformizer
 
