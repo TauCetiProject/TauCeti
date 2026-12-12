@@ -97,6 +97,12 @@ universe u
 
 noncomputable section
 
+/-- The associated-sheaf functor on the spectrum of an unbundled ring is additive. -/
+instance tildeFunctorOfAdditive (R : Type u) [CommRing R] : (tilde.functor (.of R)).Additive :=
+  -- The bundled target avoids unification through the coercion from `CommRingCat.of R`.
+  have h (A : CommRingCat.{u}) : (tilde.functor A).Additive := inferInstance
+  h (.of R)
+
 /-- A mapped associated-sheaf morphism sends the section of an element to the
 section of its image. -/
 theorem tilde_map_val_app_toOpen {R : CommRingCat.{u}} {M N : ModuleCat.{u} R}
@@ -346,6 +352,48 @@ def tildeFunctorCompPullbackIso :
       (Scheme.Modules.pullbackPushforwardAdjunction (Spec.map φ))).ofNatIsoRight
         (pushforwardCompModuleSpecΓFunctorIso φ))
     ((ModuleCat.extendRestrictScalarsAdj φ.hom).comp (tilde.adjunction (R := S)))
+
+section AffineChart
+
+open Scheme.Modules
+
+variable {A : CommRingCat.{u}} {Y : Scheme.{u}} (g : Y ⟶ Spec A)
+  {W : Y.Opens} (hW : IsAffineOpen W)
+
+/-- Restricting a pulled-back tilde sheaf to an affine chart is scalar extension to the chart ring
+followed by transport from its spectrum. -/
+def restrictPullbackTildeIso :
+    tilde.functor A ⋙ pullback g ⋙ restrictFunctor W.ι ≅
+      ModuleCat.extendScalars (Spec.preimage (hW.fromSpec ≫ g)).hom ⋙
+        tilde.functor (Y.presheaf.obj (Opposite.op W)) ⋙ pullback hW.isoSpec.hom :=
+  let f := Spec.preimage (hW.fromSpec ≫ g)
+  let sq : CommSq W.ι hW.isoSpec.hom g (Spec.map f) :=
+    ⟨by rw [Spec.map_preimage, ← Category.assoc, hW.isoSpec_hom_fromSpec]⟩
+  let e := Functor.isoWhiskerLeft (pullback g) (restrictFunctorIsoPullback W.ι) ≪≫
+    pullbackCompIsoOfCommSq sq
+  Functor.isoWhiskerLeft (tilde.functor A) e ≪≫
+    (Functor.associator _ _ _).symm ≪≫
+    Functor.isoWhiskerRight (tildeFunctorCompPullbackIso f) _ ≪≫
+    Functor.associator _ _ _
+
+/-- At a module, the chart comparison uses the pullback square and then the usual tilde
+comparison along the induced map of affine spectra. -/
+theorem restrictPullbackTildeIso_hom_app (M : ModuleCat.{u} A) :
+    let f := Spec.preimage (hW.fromSpec ≫ g)
+    let sq : CommSq W.ι hW.isoSpec.hom g (Spec.map f) :=
+      ⟨by rw [Spec.map_preimage, ← Category.assoc, hW.isoSpec_hom_fromSpec]⟩
+    (restrictPullbackTildeIso g hW).hom.app M =
+      (restrictFunctorIsoPullback W.ι).hom.app
+          ((Scheme.Modules.pullback g).obj ((tilde.functor A).obj M)) ≫
+        (pullbackCompIsoOfCommSq sq).hom.app ((tilde.functor A).obj M) ≫
+          (Scheme.Modules.pullback hW.isoSpec.hom).map
+            ((tildeFunctorCompPullbackIso f).hom.app M) := by
+  simp only [restrictPullbackTildeIso, Iso.trans_hom, Iso.symm_hom, NatTrans.comp_app,
+    Functor.isoWhiskerLeft_hom, Functor.whiskerLeft_app, Functor.isoWhiskerRight_hom,
+    Functor.whiskerRight_app, Functor.associator_hom_app, Functor.associator_inv_app,
+    Category.comp_id, Category.id_comp, Category.assoc]
+
+end AffineChart
 
 /-- The characteristic property of `tildeFunctorCompPullbackIso` on global sections: it sends the
 pullback of the section `m` of `M~` to the section `1 ⊗ m` of `(S ⊗_R M)~`. -/

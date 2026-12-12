@@ -721,6 +721,18 @@ lemma Scheme.opensRange_homOfLE_sup_eq_top {T V W : X.Opens} (hV : V ≤ T) (hW 
   simpa only [Scheme.opensRange_homOfLE, ← Scheme.Hom.preimage_sup, Scheme.Opens.ι_preimage_self,
     top_le_iff] using T.ι.preimage_mono h
 
+/-- Intersecting a fixed open with two nested opens preserves their inclusion. -/
+theorem Scheme.Opens.ι_image_preimage_mono {V W : X.Opens} (h : W ≤ V) (T : X.Opens) :
+    W.ι ''ᵁ W.ι ⁻¹ᵁ T ≤ V.ι ''ᵁ V.ι ⁻¹ᵁ T := by
+  simp only [Scheme.Hom.image_preimage_eq_opensRange_inf, Scheme.Opens.opensRange_ι]
+  exact inf_le_inf_right T h
+
+/-- Computing the intersection of two opens using either open inclusion gives the same open. -/
+theorem Scheme.Opens.ι_image_preimage_comm (V W : X.Opens) :
+    V.ι ''ᵁ V.ι ⁻¹ᵁ W = W.ι ''ᵁ W.ι ⁻¹ᵁ V := by
+  simp only [Scheme.Hom.image_preimage_eq_opensRange_inf, Scheme.Opens.opensRange_ι]
+  exact inf_comm _ _
+
 /-- A pointwise form of `AlgebraicGeometry.Scheme.Hom.naturality`: pulling back along `f` the
 restriction of a section of `Y` is restricting its pullback. -/
 theorem Scheme.Hom.app_presheaf_map_apply {U₁ U₂ : Y.Opens} (hU : U₂ ≤ U₁) (s : Γ(Y, U₁)) :

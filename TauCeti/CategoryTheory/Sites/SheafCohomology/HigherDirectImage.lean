@@ -10,7 +10,7 @@ public import TauCeti.CategoryTheory.Sites.Continuous
 public import TauCeti.CategoryTheory.Sites.Homology
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.AcyclicResolution
 
-import TauCeti.CategoryTheory.Abelian.RightDerived
+import TauCeti.CategoryTheory.Abelian.RightDerived.Basic
 
 /-!
 # Higher direct images along a morphism of sites

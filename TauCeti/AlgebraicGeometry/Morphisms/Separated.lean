@@ -370,4 +370,27 @@ theorem Scheme.Hom.exists_ideal_le_ker_iff_points_eq {X : Scheme} [X.IsSeparated
       Spec.map f ≫ x = Spec.map f ≫ y ↔ I ≤ RingHom.ker f.hom :=
   exists_ideal_le_ker_iff_points_eq_of_isSeparated (terminal.from X) x y (terminal.hom_ext _ _)
 
+/-- Two relatively affine opens of a separated morphism have relatively affine intersection. -/
+theorem IsAffineHom.inf_comp {X Y : Scheme.{u}} (f : X ⟶ Y) [IsSeparated f] (V W : X.Opens)
+    [IsAffineHom (V.ι ≫ f)] [IsAffineHom (W.ι ≫ f)] : IsAffineHom ((V ⊓ W).ι ≫ f) := by
+  have : IsAffineHom W.ι := IsAffineHom.of_comp W.ι f
+  have : IsAffineHom (X.homOfLE (inf_le_left : V ⊓ W ≤ V)) :=
+    MorphismProperty.of_isPullback (isPullback_opens_inf V W).flip inferInstance
+  rw [← X.homOfLE_ι (inf_le_left : V ⊓ W ≤ V), Category.assoc]
+  infer_instance
+
+/-- A nonempty finite intersection of relatively affine opens of a separated morphism is
+relatively affine. -/
+theorem IsAffineHom.finset_inf_comp {X Y : Scheme.{u}} (f : X ⟶ Y) [IsSeparated f]
+    {β : Type*} (V : β → X.Opens) (hV : ∀ j, IsAffineHom ((V j).ι ≫ f))
+    (s : Finset β) (hs : s.Nonempty) : IsAffineHom ((s.inf V).ι ≫ f) := by
+  induction hs using Finset.Nonempty.cons_induction with
+  | singleton j =>
+    rw [Finset.inf_singleton]
+    exact hV j
+  | cons j s hj _ ih =>
+    have := hV j
+    rw [Finset.inf_cons]
+    exact IsAffineHom.inf_comp f (V j) (s.inf V)
+
 end AlgebraicGeometry

@@ -82,6 +82,20 @@ instance (R : CommRingCat.{u}) : (moduleSpecΓFunctor (R := R)).IsRightAdjoint :
 instance (A : CommRingCat.{u}) : (moduleSpecΓFunctor (R := A)).Additive :=
   (moduleSpecΓFunctor (R := A)).additive_of_preserves_binary_products
 
+/-- Global sections on the spectrum of an unbundled ring form a right adjoint. -/
+instance moduleSpecΓFunctorOfIsRightAdjoint (R : Type u) [CommRing R] :
+    (moduleSpecΓFunctor (R := .of R)).IsRightAdjoint :=
+  -- Resolve the bundled instance before specializing to `CommRingCat.of R`.
+  have h (A : CommRingCat.{u}) : (moduleSpecΓFunctor (R := A)).IsRightAdjoint := inferInstance
+  h (.of R)
+
+/-- Global sections on the spectrum of an unbundled ring preserve addition. -/
+instance moduleSpecΓFunctorOfAdditive (R : Type u) [CommRing R] :
+    (moduleSpecΓFunctor (R := .of R)).Additive :=
+  -- The bundled target avoids unification through the coercion from `CommRingCat.of R`.
+  have h (A : CommRingCat.{u}) : (moduleSpecΓFunctor (R := A)).Additive := inferInstance
+  h (.of R)
+
 /-- An epimorphism between quasicoherent sheaves on an affine scheme is surjective on global
 sections. -/
 theorem moduleSpecΓFunctor_map_surjective_of_epi_of_isQuasicoherent

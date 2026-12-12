@@ -5,10 +5,15 @@ Authors: Axel Delaval, Jie Xu, Shitan Xu
 -/
 module
 
+public import Mathlib.AlgebraicGeometry.Morphisms.Separated
 public import TauCeti.AlgebraicGeometry.Cohomology.InjectiveResolution
 public import TauCeti.AlgebraicGeometry.Modules.Pushforward.HomologicalComplex
 public import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.Basic
+public import TauCeti.AlgebraicGeometry.Modules.Pullback.Flat
+public import TauCeti.CategoryTheory.Abelian.RightDerived.Acyclic
 import TauCeti.AlgebraicGeometry.Cohomology.Flasque
+import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.Affine
+public import TauCeti.AlgebraicGeometry.Modules.Restriction.Pushforward
 
 /-!
 # Cohomology of an acyclic direct image
@@ -21,6 +26,9 @@ The direct image of a module-injective resolution is a resolution of `f_* M`: va
 higher direct images gives exactness in positive degrees, and left exactness gives exactness
 at degree zero. Its terms are flasque, so its complex of sections computes cohomology.
 This is the acyclic case of the Leray comparison.
+
+For flat `j` followed by `f`, if a module sheaf is acyclic for both `j_*` and
+`(j ≫ f)_*`, then its direct image by `j` is acyclic for `f_*`.
 
 ## References
 
@@ -41,14 +49,6 @@ namespace AlgebraicGeometry.Scheme.Hom
 
 variable {X Y : Scheme.{u}} (f : X ⟶ Y) {M : X.Modules}
 
-private lemma exactAt_pushforward (P : InjectiveResolution M)
-    (hM : ∀ q, IsZero ((f.higherDirectImage (q + 1)).obj M)) (q : ℕ) :
-    (((Scheme.Modules.pushforward f).mapHomologicalComplex _).obj P.cocomplex).ExactAt
-      (q + 1) := by
-  let := (Scheme.Modules.pushforward f).additive_of_preserves_binary_products
-  rw [HomologicalComplex.exactAt_iff_isZero_homology]
-  exact (P.isoRightDerivedObj (Scheme.Modules.pushforward f) (q + 1)).isZero_iff.mp (hM q)
-
 private def pushforwardResolutionCohomologyIso (P : InjectiveResolution M)
     (hM : ∀ q, IsZero ((f.higherDirectImage (q + 1)).obj M)) (n : ℕ) :
     (((sheafToPresheaf _ AddCommGrpCat.{u}).mapHomologicalComplex _).obj
@@ -62,7 +62,8 @@ private def pushforwardResolutionCohomologyIso (P : InjectiveResolution M)
     (K := (G.mapHomologicalComplex _).obj P.cocomplex)
     (G.map (P.ι.f 0)) (CochainComplex.map_augmentation_comp_d G P.ι_f_zero_comp_complex_d)
     (P.exact₀.map_of_mono_of_preservesKernel G inferInstance inferInstance)
-    (fun q ↦ (exactAt_pushforward f P hM q).map (toSheaf Y))
+    (fun q ↦ (P.exactAt_map_of_rightAcyclic (Scheme.Modules.pushforward f)
+      ((Functor.rightAcyclic_iff _ _).2 hM) q).map (toSheaf Y))
     (fun V j k ↦ Scheme.Modules.subsingleton_cohomologyOn_succ_of_isFlasque
       ((Scheme.Modules.pushforward f).obj (P.cocomplex.X j)) k V) n
 
@@ -87,12 +88,14 @@ private lemma pushforwardResolutionCohomologyIso_naturality {N : X.Modules}
     (K' := (G.mapHomologicalComplex _).obj Q.cocomplex)
     (G.map (P.ι.f 0)) (CochainComplex.map_augmentation_comp_d G P.ι_f_zero_comp_complex_d)
     (P.exact₀.map_of_mono_of_preservesKernel G inferInstance inferInstance)
-    (fun q ↦ (exactAt_pushforward f P hM q).map (toSheaf Y))
+    (fun q ↦ (P.exactAt_map_of_rightAcyclic (Scheme.Modules.pushforward f)
+      ((Functor.rightAcyclic_iff _ _).2 hM) q).map (toSheaf Y))
     (fun V j k ↦ Scheme.Modules.subsingleton_cohomologyOn_succ_of_isFlasque
       ((Scheme.Modules.pushforward f).obj (P.cocomplex.X j)) k V) n
     (G.map (Q.ι.f 0)) (CochainComplex.map_augmentation_comp_d G Q.ι_f_zero_comp_complex_d)
     (Q.exact₀.map_of_mono_of_preservesKernel G inferInstance inferInstance)
-    (fun q ↦ (exactAt_pushforward f Q hN q).map (toSheaf Y))
+    (fun q ↦ (Q.exactAt_map_of_rightAcyclic (Scheme.Modules.pushforward f)
+      ((Functor.rightAcyclic_iff _ _).2 hN) q).map (toSheaf Y))
     (fun V j k ↦ Scheme.Modules.subsingleton_cohomologyOn_succ_of_isFlasque
       ((Scheme.Modules.pushforward f).obj (Q.cocomplex.X j)) k V)
     (φ := G.map φ) (ψ := (G.mapHomologicalComplex _).map ψ)
@@ -215,3 +218,30 @@ theorem subsingleton_cohomology_pushforward_iff_of_isZeroHigherDirectImage (M : 
     |>.toEquiv.subsingleton_congr
 
 end AlgebraicGeometry.Scheme.Hom
+
+namespace AlgebraicGeometry.Scheme.Modules
+
+/-- If a module sheaf is acyclic for a flat morphism and its composite with a second morphism,
+its direct image along the flat morphism is acyclic for the second morphism. -/
+theorem rightAcyclic_pushforward_of_flat {X Y Z : Scheme.{u}} (j : Z ⟶ X) [Flat j]
+    (f : X ⟶ Y) (M : Z.Modules) (hj : (pushforward j).rightAcyclic M)
+    (hjf : (pushforward (j ≫ f)).rightAcyclic M) :
+    (pushforward f).rightAcyclic ((pushforward j).obj M) := by
+  apply Functor.rightAcyclic_obj_of_comp (pushforward j) (pushforward f) hj
+  exact (Functor.rightAcyclic_iff _ _).2 fun q ↦
+    ((Functor.rightAcyclic_iff _ _).1 hjf q).of_iso
+      ((NatIso.rightDerived (pushforwardComp j f) (q + 1)).app M)
+
+/-- For a separated morphism, extending a quasi-coherent module by direct image from an
+open subscheme affine over the target gives an acyclic module for pushforward. -/
+theorem rightAcyclic_restrictPushforward {X Y : Scheme.{u}} (f : X ⟶ Y) [IsSeparated f]
+    (M : X.Modules) [M.IsQuasicoherent] (V : X.Opens) [IsAffineHom (V.ι ≫ f)] :
+    (pushforward f).rightAcyclic (V.restrictPushforward.obj M) := by
+  have : IsAffineHom V.ι := IsAffineHom.of_comp V.ι f
+  exact rightAcyclic_pushforward_of_flat V.ι f (M.restrict V.ι)
+    ((Functor.rightAcyclic_iff _ _).2 fun q ↦
+      V.ι.isZero_higherDirectImage_succ_of_isAffineHom _ q)
+    ((Functor.rightAcyclic_iff _ _).2 fun q ↦
+      (V.ι ≫ f).isZero_higherDirectImage_succ_of_isAffineHom _ q)
+
+end AlgebraicGeometry.Scheme.Modules

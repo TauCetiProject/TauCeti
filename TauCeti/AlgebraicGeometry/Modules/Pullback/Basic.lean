@@ -1021,6 +1021,29 @@ theorem isIso_iff_of_isOpenCover {ι : Type*} {U : ι → X.Opens}
     (NatIso.isIso_map_iff (overFunctorEquiv (U i)) φ).mpr this
   exact isIso_of_reflects_iso (φ.over (U i)) (overEquiv (U i)).functor
 
+/-- A morphism of module sheaves is an isomorphism if its restrictions to affine opens are
+isomorphisms. -/
+theorem isIso_of_isIso_restrictFunctor_map_affine {Y : Scheme.{u}} {M N : Y.Modules}
+    (φ : M ⟶ N) (h : ∀ W : Y.Opens, IsAffineOpen W → IsIso ((restrictFunctor W.ι).map φ)) :
+    IsIso φ :=
+  (isIso_iff_of_isOpenCover (iSup_affineOpens_eq_top Y) φ).mpr fun W ↦
+    (NatIso.isIso_map_iff (restrictFunctorIsoPullback W.val.ι) φ).mp (h W.val W.property)
+
+/-- The inverse of a module isomorphism cancels its forward map on sections. -/
+@[simp]
+theorem iso_hom_inv_id_app_apply {M N : X.Modules}
+    (e : M ≅ N) (U : X.Opens) (s : Γ(M, U)) :
+    e.inv.app U (e.hom.app U s) = s := by
+  simpa only [Modules.Hom.comp_app, Modules.Hom.id_app, ConcreteCategory.comp_apply,
+    ConcreteCategory.id_apply] using congrArg (fun q ↦ q.app U s) e.hom_inv_id
+
+/-- The forward map of a module isomorphism cancels its inverse on sections. -/
+@[simp]
+theorem iso_inv_hom_id_app_apply {M N : X.Modules}
+    (e : M ≅ N) (U : X.Opens) (s : Γ(N, U)) :
+    e.hom.app U (e.inv.app U s) = s :=
+  iso_hom_inv_id_app_apply e.symm U s
+
 /-- A morphism of modules is an isomorphism exactly when its pullbacks along a family of open
 immersions whose images cover the scheme are isomorphisms. -/
 theorem isIso_iff_of_isOpenCover_opensRange {ι : Type*} {U : ι → Scheme.{u}} (f : ∀ i, U i ⟶ X)

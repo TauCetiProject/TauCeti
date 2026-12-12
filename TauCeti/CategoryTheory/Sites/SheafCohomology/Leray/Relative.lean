@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Homology.DerivedCategory.RightDerivedFunctor.Comp.SpectralSequenceAbutment
-public import TauCeti.CategoryTheory.Abelian.RightDerived
+public import TauCeti.CategoryTheory.Abelian.RightDerived.Basic
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.HigherDirectImage
 
 /-!

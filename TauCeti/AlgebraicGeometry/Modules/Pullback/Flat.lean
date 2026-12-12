@@ -22,6 +22,7 @@ As a morphism of ringed spaces, `f` has the stalk maps `Scheme.Hom.stalkMap`
 (`AlgebraicGeometry.Scheme.Hom.ringStalkMap_toRingCatSheafHom`), and these are flat
 (`AlgebraicGeometry.Flat.iff_flat_stalkMap`). So the results for flat morphisms of ringed spaces
 of `TauCeti.Algebra.Category.ModuleCat.Sheaf.Pullback.Flat` apply.
+Consequently its right adjoint, direct image, preserves injective module sheaves.
 
 ## Main declarations
 
@@ -76,6 +77,11 @@ instance preservesHomology_pullback_of_flat : (pullback f).PreservesHomology :=
 /-- Pullback along a flat morphism of schemes preserves finite limits of sheaves of modules. -/
 instance preservesFiniteLimits_pullback_of_flat : PreservesFiniteLimits (pullback f) :=
   TauCeti.SheafOfModules.preservesFiniteLimits_pullback_of_flat _ (flat_ringStalkMap f)
+
+/-- Direct image along a flat morphism preserves injective module sheaves. -/
+instance pushforwardPreservesInjectiveObjects : (pushforward f).PreservesInjectiveObjects :=
+  Functor.preservesInjectiveObjects_of_adjunction_of_preservesMonomorphisms
+    (pullbackPushforwardAdjunction f)
 
 end Scheme.Modules
 

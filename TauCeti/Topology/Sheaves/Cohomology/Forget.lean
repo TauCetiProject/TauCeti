@@ -12,7 +12,7 @@ public import TauCeti.Topology.Sheaves.Cohomology.Godement.Basic
 public import TauCeti.Topology.Sheaves.Flasque.Basic
 public import TauCeti.Topology.Sheaves.Cohomology.Restriction
 import TauCeti.Algebra.Homology.ShortComplex.PreservesHomology
-import TauCeti.CategoryTheory.Abelian.RightDerived
+import TauCeti.CategoryTheory.Abelian.RightDerived.Basic
 import TauCeti.CategoryTheory.Sites.GlobalSections
 import TauCeti.CategoryTheory.Sites.SheafCohomology.Terminal
 

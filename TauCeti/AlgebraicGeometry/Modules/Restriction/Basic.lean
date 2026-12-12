@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Category.ModuleCat.Sheaf.Free
 public import Mathlib.AlgebraicGeometry.Modules.Sheaf
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.ExtensionByZero
+public import TauCeti.AlgebraicGeometry.Modules.GlobalSections
 import Mathlib.Topology.Sheaves.SheafCondition.UniqueGluing
 import TauCeti.AlgebraicGeometry.Modules.Sections
 
@@ -88,6 +89,45 @@ instance isIso_restrictRingCatSheafHom : IsIso (restrictRingCatSheafHom j) := by
   exact isIso_of_reflects_iso (restrictRingCatSheafHom j) (TopCat.Sheaf.forget RingCat U)
 
 end RingCatSheafHom
+
+end AlgebraicGeometry.Scheme.Modules
+
+namespace AlgebraicGeometry.Scheme.Modules
+
+open Opposite
+
+variable (R : Type u) [CommRing R] {X : Scheme.{u}} [X.Over (Spec (.of R))]
+
+/-- The base-ring map on an open subscheme is obtained from the map on the image open. -/
+theorem baseRingToStructurePresheaf_ι_appLE (V : X.Opens) (A : V.toScheme.Opens) :
+    letI : V.toScheme.Over (Spec (.of R)) := ⟨V.ι ≫ (X ↘ Spec (.of R))⟩
+    (V.toScheme.baseRingToStructurePresheaf R).app (op A) =
+      (X.baseRingToStructurePresheaf R).app (op (V.ι ''ᵁ A)) ≫
+        V.ι.appLE (V.ι ''ᵁ A) A (V.ι.preimage_image_eq A).ge := by
+  let : V.toScheme.Over (Spec (.of R)) := ⟨V.ι ≫ (X ↘ Spec (.of R))⟩
+  exact (V.toScheme.baseRingToStructurePresheaf_app_eq_appLE R A).trans <|
+    ((Scheme.ΓSpecIso (.of R)).inv ≫=
+      (Scheme.Hom.appLE_comp_appLE V.ι (X ↘ Spec (.of R)) ⊤ (V.ι ''ᵁ A) A
+        le_top (V.ι.preimage_image_eq A).ge).symm).trans <|
+      (Category.assoc _ _ _).symm.trans
+        (congrArg (· ≫ _) (X.baseRingToStructurePresheaf_app_eq_appLE R (V.ι ''ᵁ A)).symm)
+
+/-- The section isomorphism for an open inclusion respects the base-ring actions. -/
+theorem restrictAppIso_hom_smul_baseRing (M : X.Modules) (V : X.Opens)
+    (A : V.toScheme.Opens) (r : R) (x : Γ(M.restrict V.ι, A)) :
+    letI : V.toScheme.Over (Spec (.of R)) := ⟨V.ι ≫ (X ↘ Spec (.of R))⟩
+    (M.restrictAppIso V.ι A).hom
+      ((V.toScheme.baseRingToStructurePresheaf R).app (op A) r • x) =
+      (X.baseRingToStructurePresheaf R).app (op (V.ι ''ᵁ A)) r •
+        (M.restrictAppIso V.ι A).hom x := by
+  let : V.toScheme.Over (Spec (.of R)) := ⟨V.ι ≫ (X ↘ Spec (.of R))⟩
+  -- Unfold the restricted section module to match the action by its section ring.
+  erw [M.smul_restrictAppIso_hom_apply V.ι A]
+  refine congrArg (fun a : Γ(X, V.ι ''ᵁ A) ↦ a • (M.restrictAppIso V.ι A).hom x) ?_
+  -- View the transport of the scalar as evaluation of a composite of ring maps.
+  change (((V.toScheme.baseRingToStructurePresheaf R).app (op A) ≫ (V.ι.appIso A).inv) r) = _
+  rw [baseRingToStructurePresheaf_ι_appLE, ← V.ι.appIso_hom' A, Category.assoc,
+    Iso.hom_inv_id, Category.comp_id]
 
 end AlgebraicGeometry.Scheme.Modules
 

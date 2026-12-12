@@ -220,6 +220,13 @@ namespace TopologicalSpace.Opens.IsBasis
 
 variable {X : Type*} [TopologicalSpace X] {B : Set (Opens X)}
 
+/-- The opens contained in a member of an open cover form a basis. -/
+theorem of_iSup_eq_top {ι : Type*} (U : ι → Opens X) (hU : ⨆ i, U i = ⊤) :
+    Opens.IsBasis {W : Opens X | ∃ j, W ≤ U j} := by
+  refine Opens.isBasis_iff_nbhd.mpr fun {W x} hx ↦ ?_
+  obtain ⟨j, hj⟩ := Opens.mem_iSup.mp (by rw [hU]; trivial : x ∈ ⨆ i, U i)
+  exact ⟨W ⊓ U j, ⟨j, inf_le_right⟩, ⟨hx, hj⟩, inf_le_left⟩
+
 /-- A compact subset of an open set has a neighbourhood which is a finite union of basis
 members and is contained in that open set. -/
 theorem exists_finset_sup_le_of_isCompact (hB : Opens.IsBasis B) {K : Set X}

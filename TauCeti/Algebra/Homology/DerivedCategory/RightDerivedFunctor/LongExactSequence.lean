@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Homology.DerivedCategory.Plus.SingleTriangle
 public import TauCeti.Algebra.Homology.DerivedCategory.RightDerivedFunctor.Plus.Homology
-public import TauCeti.CategoryTheory.Abelian.RightDerived
+public import TauCeti.CategoryTheory.Abelian.RightDerived.Basic
 
 /-!
 # The long exact sequence of right derived functors
