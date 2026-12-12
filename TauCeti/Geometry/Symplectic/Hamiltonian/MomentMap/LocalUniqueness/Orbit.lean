@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Hamiltonian.EquivariantMomentMap.Pullback
 public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.LinearNormalForm
 public import TauCeti.Geometry.Symplectic.Manifold.RelativeMoser.Orbit
+import TauCeti.Geometry.Manifold.GroupAction.EquivariantSlice
 import TauCeti.Topology.Algebra.ConstMulAction
 
 /-!
@@ -23,10 +24,6 @@ the namespace `TauCeti.SmoothTwoForm.IsEquivariantMomentMap`): if `x₁ ∈ M₁
 same stabilizer and the same moment value, and their slices are identified by a `K`-equivariant
 linear symplectomorphism, then a `G`-equivariant symplectomorphism `Φ` from a `G`-invariant
 neighbourhood of `x₁` into `M₂`, with `Φ x₁ = x₂`, intertwines the moment maps: `μ₂ ∘ Φ = μ₁`.
-The theorem also takes, as extra inputs that are not constructed here, a Lie group structure on
-`K` and a linear slice `L` at `x₁`: an injective `K`-equivariant linear map onto a complement of
-the orbit tangent space. These are the inputs of the comparison of orbit neighbourhoods used in
-the second step below.
 
 This is the uniqueness statement behind the local normal form of Marle and of Guillemin and
 Sternberg, and the form in which local models of Hamiltonian spaces are compared, for instance
@@ -39,7 +36,10 @@ over the faces of the moment polytope of a symplectic toric manifold. The proof 
 * **Moser's argument along the orbit.** Such an `A` is the differential at `x₁` of a
   `G`-equivariant symplectomorphism between invariant neighbourhoods of the two orbits
   (`TauCeti.SmoothTwoForm.exists_equivariant_partialDiffeomorph_mfderiv_eq`), built from a linear
-  slice `L` at `x₁` as in the tubular comparison of orbits.
+  slice at `x₁` as in the tubular comparison of orbits. Here `K` is a compact Lie group by Cartan's
+  closed-subgroup theorem, and the linear slice is a `K`-invariant complement `V` of the orbit
+  tangent space, on which `K` acts smoothly by the tangent representation
+  (`TauCeti.exists_contMDiffSMul_isCompl_orbitTangent_of_isCompact_stabilizer`).
 * **Matching the moment maps.** `μ₂ ∘ Φ` and `μ₁` are equivariant moment maps of the same action
   for `σ₁` which agree at `x₁`, so `Φ` restricts to an invariant neighbourhood of the orbit of
   `x₁` on which they agree
@@ -50,8 +50,7 @@ over the faces of the moment polytope of a symplectic toric manifold. The proof 
 * `exists_partialDiffeomorph_apply_eq_of_symplecticSlice`, in the namespace
   `TauCeti.SmoothTwoForm.IsEquivariantMomentMap`: points with the same stabilizer, moment value
   and slice representation have equivariantly symplectomorphic neighbourhoods, by a map
-  intertwining the moment maps, given a Lie group structure on the stabilizer and a linear slice
-  `L` at the first point.
+  intertwining the moment maps.
 
 ## References
 
@@ -83,22 +82,15 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
   [TopologicalSpace H₂] {I₂ : ModelWithCorners ℝ E₂ H₂} [I₂.Boundaryless]
   {M₂ : Type*} [TopologicalSpace M₂] [ChartedSpace H₂ M₂] [IsManifold I₂ ∞ M₂] [T2Space M₂]
   [MulAction G M₂] [ContMDiffSMul I I₂ ∞ G M₂]
-  {K : Subgroup G} {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
-  [ChartedSpace F K] [LieGroup 𝓘(ℝ, F) ∞ K] [ContMDiffSMul 𝓘(ℝ, F) I ∞ K G]
-  {EZ : Type*} [NormedAddCommGroup EZ] [NormedSpace ℝ EZ] [FiniteDimensional ℝ EZ]
-  [DistribMulAction K EZ] [ContMDiffSMul 𝓘(ℝ, F) 𝓘(ℝ, EZ) ∞ K EZ]
 
-include F in
 /-- **Points with the same linear data have isomorphic Hamiltonian neighbourhoods.** Let a compact
 Lie group `G` act smoothly on boundaryless Hausdorff manifolds `M₁` and `M₂` with symplectic forms
 `σ₁` and `σ₂`, preserving them, with coadjoint-equivariant moment maps `μ₁` and `μ₂`. Let
-`x₁ ∈ M₁` and `x₂ ∈ M₂` have the same stabilizer `K`, with a Lie group structure, and the same
-moment value `μ₁(x₁) = μ₂(x₂)`, and let `B` be a `K`-equivariant linear symplectomorphism
-between their symplectic slices. Let `L : EZ → T_{x₁} M₁` be a linear slice at `x₁`: an
-injective `K`-equivariant linear map from a smooth representation `EZ` of `K` onto a complement
-of the orbit tangent space. Then there is a `G`-equivariant partial diffeomorphism `Φ` from a
-`G`-invariant neighbourhood of `x₁` into `M₂`, with `Φ x₁ = x₂`, which pulls `σ₂` back to `σ₁`
-and satisfies `μ₂ ∘ Φ = μ₁` on its source. -/
+`x₁ ∈ M₁` and `x₂ ∈ M₂` have the same stabilizer `K` and the same moment value
+`μ₁(x₁) = μ₂(x₂)`, and let `B` be a `K`-equivariant linear symplectomorphism between their
+symplectic slices. Then there is a `G`-equivariant partial diffeomorphism `Φ` from a `G`-invariant
+neighbourhood of `x₁` into `M₂`, with `Φ x₁ = x₂`, which pulls `σ₂` back to `σ₁` and satisfies
+`μ₂ ∘ Φ = μ₁` on its source. -/
 theorem exists_partialDiffeomorph_apply_eq_of_symplecticSlice
     {σ₁ : SmoothTwoForm I₁ M₁} {σ₂ : SmoothTwoForm I₂ M₂}
     {μ₁ : M₁ → Dual ℝ (GroupLieAlgebra I G)} {μ₂ : M₂ → Dual ℝ (GroupLieAlgebra I G)}
@@ -109,12 +101,7 @@ theorem exists_partialDiffeomorph_apply_eq_of_symplecticSlice
       (ContMDiffSMul.contMDiff_const_smul (I := I) g) σ₁ = σ₁)
     (hG₂ : ∀ g : G, SmoothForm.mpullback (fun x : M₂ ↦ g • x)
       (ContMDiffSMul.contMDiff_const_smul (I := I) g) σ₂ = σ₂)
-    {x₁ : M₁} {x₂ : M₂} (hK₁ : (K : Set G) = stabilizer G x₁)
-    (hK₂ : (K : Set G) = stabilizer G x₂) (hμ : μ₁ x₁ = μ₂ x₂)
-    (L : EZ →L[ℝ] TangentSpace I₁ x₁) (hLinj : Injective L)
-    (hLc : IsCompl ((InfinitesimalAction.fundamental I G I₁ M₁).orbitTangent x₁)
-      (LinearMap.range L.toLinearMap))
-    (hL : ∀ (k : K) (z : EZ), L (k • z) = mfderiv I₁ I₁ (fun y : M₁ ↦ (k : G) • y) x₁ (L z))
+    {x₁ : M₁} {x₂ : M₂} (hstab : stabilizer G x₁ = stabilizer G x₂) (hμ : μ₁ x₁ = μ₂ x₂)
     (B : hσ₁.SymplecticSlice (InfinitesimalAction.fundamental I G I₁ M₁) x₁ ≃ₗ[ℝ]
       hσ₂.SymplecticSlice (InfinitesimalAction.fundamental I G I₂ M₂) x₂)
     (hB : SymplecticForm.IsSymplectomorphism ((hσ₁.symplecticFormAt x₁).reduction
@@ -122,30 +109,42 @@ theorem exists_partialDiffeomorph_apply_eq_of_symplecticSlice
         ((InfinitesimalAction.fundamental I G I₁ M₁).orbitTangent x₁)))
       ((hσ₂.symplecticFormAt x₂).reduction ((hσ₂.symplecticFormAt x₂).orthogonal
         ((InfinitesimalAction.fundamental I G I₂ M₂).orbitTangent x₂))) B)
-    (hBK : ∀ (k : K) v,
-      B (hσ₁.symplecticSliceRepresentation (fun g _ ↦ hG₁ g)
-          ⟨k, (Set.ext_iff.1 hK₁ k).1 k.property⟩ v) =
-        hσ₂.symplecticSliceRepresentation (fun g _ ↦ hG₂ g)
-          ⟨k, (Set.ext_iff.1 hK₂ k).1 k.property⟩ (B v)) :
+    (hBK : ∀ (g : G) (hg₁ : g ∈ stabilizer G x₁) (hg₂ : g ∈ stabilizer G x₂) v,
+      B (hσ₁.symplecticSliceRepresentation (fun g _ ↦ hG₁ g) ⟨g, hg₁⟩ v) =
+        hσ₂.symplecticSliceRepresentation (fun g _ ↦ hG₂ g) ⟨g, hg₂⟩ (B v)) :
     ∃ Φ : PartialDiffeomorph I₁ I₂ M₁ M₂ ∞, x₁ ∈ Φ.source ∧ Φ x₁ = x₂ ∧
       (∀ g : G, ∀ x ∈ Φ.source, g • x ∈ Φ.source ∧ Φ (g • x) = g • Φ x) ∧
       (∀ x ∈ Φ.source, ∀ v w : TangentSpace I₁ x,
         σ₂.eval₂ (Φ x) (mfderiv I₁ I₂ Φ x v) (mfderiv I₁ I₂ Φ x w) = σ₁.eval₂ x v w) ∧
       ∀ x ∈ Φ.source, μ₂ (Φ x) = μ₁ x := by
   have : T2Space G := I.t2Space_of_lieGroup ∞
+  have : IsTopologicalGroup G := topologicalGroup_of_lieGroup I ∞
   have : ContinuousSMul G M₁ := ContMDiffSMul.continuousSMul (I := I) (I' := I₁) ∞
-  have hstab : stabilizer G x₁ = stabilizer G x₂ := SetLike.coe_injective (hK₁.symm.trans hK₂)
-  have hx : IsCompact (stabilizer G x₁ : Set G) :=
+  set K := stabilizer G x₁
+  have hx : IsCompact (K : Set G) :=
     (isClosed_stabilizer (continuous_id.smul continuous_const)).isCompact
+  -- The stabilizer is a compact Lie group, with the structure of the closed-subgroup theorem.
+  let d := Lie.EmbeddedLieSubgroupData.ofIsClosed (I := I) hx.isClosed
+  let _ := d.chartedSpace
+  have := d.lieGroup
+  have : ContMDiffSMul 𝓘(ℝ, (Lie.lieSubalgebraOfSubgroup (I := I) K).toSubmodule) I ∞ K G :=
+    d.contMDiffSMul
+  -- The linear slice: a `K`-invariant complement `V` of the orbit tangent space, on which `K` acts
+  -- smoothly and linearly by the restricted tangent representation.
+  obtain ⟨V, _, _, hVc, hVK⟩ :=
+    exists_contMDiffSMul_isCompl_orbitTangent_of_isCompact_stabilizer (I' := I₁) I hx
+      (F := (Lie.lieSubalgebraOfSubgroup (I := I) K).toSubmodule)
   -- The linear comparison of the tangent spaces.
   obtain ⟨A, hA, hAG, hAK⟩ := hσ₁.exists_continuousLinearEquiv_of_symplecticSlice
     (fun g _ ↦ hG₁ g) (hμ₁.momentCocycle_eq_zero x₁) hx hσ₂ (fun g _ ↦ hG₂ g)
     (hμ₂.momentCocycle_eq_zero x₂) hstab hμ B hB fun k v ↦ by
-      simpa using hBK ⟨k, (Set.ext_iff.1 hK₁ k).2 k.property⟩ v
+      simpa using hBK k k.property (hstab ▸ k.property) v
   -- Moser's argument along the orbit realizes `A`.
-  obtain ⟨Ψ, hΨx, hΨx₁, hΨG, hΨσ, -⟩ := exists_equivariant_partialDiffeomorph_mfderiv_eq (F := F)
-    hσ₁c hσ₂c hG₁ hG₂ (hσ₁.nondegenerate_bilinFormAt x₁) hK₁ hK₂ L hLinj hLc hL A
-    (fun k v ↦ hAK k ((Set.ext_iff.1 hK₁ k).1 k.property) v) hAG hA
+  obtain ⟨Ψ, hΨx, hΨx₁, hΨG, hΨσ, -⟩ := exists_equivariant_partialDiffeomorph_mfderiv_eq
+    (F := (Lie.lieSubalgebraOfSubgroup (I := I) K).toSubmodule) hσ₁c hσ₂c hG₁ hG₂
+    (hσ₁.nondegenerate_bilinFormAt x₁) rfl (congrArg _ hstab) V.subtypeL
+    Subtype.val_injective hVc hVK A
+    (fun k v ↦ hAK k k.property v) hAG hA
   -- Restrict to where the moment maps agree.
   obtain ⟨Φ, hΦ0, hΦ, hΦs, hΦG, hΦμ⟩ :=
     hμ₂.exists_restrOpen_apply_eq hμ₁ Ψ hΨG hΨσ hΨx (by rw [hΨx₁, hμ])
