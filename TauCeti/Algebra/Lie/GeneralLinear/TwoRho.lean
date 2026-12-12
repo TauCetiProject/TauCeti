@@ -34,6 +34,8 @@ lowest `K`-type parameter combinatorics and in `gl_n` Casimir eigenvalues).
 * `TauCeti.abs_twoRhoOn_le`: `|twoRhoOn l r a| ≤ Fintype.card n`.
 * `TauCeti.twoRhoOn_top_eq_add`: splitting `twoRhoOn` for the universal relation into same-block
   (`ε a = ε b`) and cross-block (`ε a ≠ ε b`) parts.
+* `TauCeti.twoRhoOn_subtype`: on a class `p` of indices whose `r`-related indices are those of
+  `p`, the full weight of the restriction of `l` to `p` is the `r`-weight of `l`.
 * `TauCeti.twoRhoOn_sub_twoRhoOn`: for `l b ≤ l a` and `r a`, `r b` agreeing, the difference
   `twoRhoOn l r a - twoRhoOn l r b` counts the `r a`-related indices with values in `[l b, l a)`
   and in `(l b, l a]`.
@@ -112,6 +114,21 @@ theorem twoRhoOn_top_eq_add {α β : Type*} [LT α] [DecidableLT α] [DecidableE
   have h2 := hcard (fun b ↦ l a < l b)
   omega
 
+
+/-- **Restriction to a class of indices.** Let `p` be a class of indices such that, for `a` in
+`p`, the indices related to `a` by `r` are exactly those of `p` (for instance a sign block of
+`ε`, with `r a b ↔ ε a = ε b`). Then on `p` the weight `2ρ` of all roots of the restriction of `l`
+to `p` is the weight `2ρ_r` of `l`. -/
+theorem twoRhoOn_subtype {α : Type*} [LT α] [DecidableLT α] (l : n → α) (r : n → n → Prop)
+    [DecidableRel r] {p : n → Prop} [DecidablePred p] (hr : ∀ a b, p a → (r a b ↔ p b))
+    (a : {a // p a}) :
+    twoRhoOn (fun b : {b // p b} ↦ l b) (fun _ _ ↦ True) a = twoRhoOn l r a := by
+  have hcard (q : n → Prop) [DecidablePred q] :
+      (Finset.univ.filter fun b : {b // p b} ↦ True ∧ q b).card =
+        (Finset.univ.filter fun b ↦ r a b ∧ q b).card :=
+    Finset.card_bij (fun b _ ↦ (b : n)) (by simp +contextual [hr a _ a.property, Subtype.property])
+      (by simp) (by simp +contextual [hr a _ a.property])
+  rw [twoRhoOn_def, twoRhoOn_def, hcard (l · < l a), hcard (l a < l ·)]
 
 /-- For a linearly ordered `l : n → α` with `l b ≤ l a` and relations `r a`, `r b` that agree,
 `twoRhoOn l r a - twoRhoOn l r b` is the number of `r a`-related indices with `l`-values in
