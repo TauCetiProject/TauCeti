@@ -68,7 +68,8 @@ theorem vectorIsEstimator_two_atom_singular (n : ℕ) (hn : n ≠ 0) :
     let f := fun b : Bool ↦ if b then ((0, 1) : ℝ × ℝ) else (1, 0)
     vectorIsEstimator p (dirac false) f (fun _ (_ : Unit) ↦ false) n () = (1 / 2, 0) := by
   intro p f
-  change vectorIsEstimator target (dirac false) f _ n () = _
+  have hp : p = target := rfl
+  rw [hp]
   simp [vectorIsEstimator_def, f, isWeight_def, weight_false, hn, ← Nat.cast_smul_eq_nsmul ℝ,
     Prod.smul_mk, smul_eq_mul, field]
 

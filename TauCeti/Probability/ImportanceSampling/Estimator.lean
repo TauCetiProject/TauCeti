@@ -63,14 +63,14 @@ theorem integral_vectorIsEstimator_eq_sub [MeasurableSpace Ω] {p q : Measure α
     {P : Measure Ω} {X : ℕ → Ω → α} {n : ℕ} (hn : n ≠ 0)
     (hX : ∀ i ∈ Finset.range n, HasLaw (X i) q P) :
     ∫ ω, vectorIsEstimator p q f X n ω ∂P = (∫ x, f x ∂p) - ∫ x, f x ∂p.singularPart q := by
-  let g := fun x ↦ isWeight p q x • f x
-  have hg : Integrable g q := integrable_isWeight_smul hf
-  have hex (i : ℕ) (hi : i ∈ Finset.range n) : ∫ ω, g (X i ω) ∂P = ∫ x, g x ∂q :=
+  have hg : Integrable (fun x ↦ isWeight p q x • f x) q := integrable_isWeight_smul hf
+  have hex (i : ℕ) (hi : i ∈ Finset.range n) :
+      ∫ ω, isWeight p q (X i ω) • f (X i ω) ∂P = ∫ x, isWeight p q x • f x ∂q :=
     (hX i hi).integral_comp hg.aestronglyMeasurable
-  change (∫ ω, (n : ℝ)⁻¹ • ∑ i ∈ Finset.range n, g (X i ω) ∂P) = _
-  rw [integral_smul, integral_finsetSum (f := fun i ω ↦ g (X i ω)) _ (fun i hi ↦
-    (hX i hi).integrable_comp hg), Finset.sum_congr rfl hex]
-  simpa [← Nat.cast_smul_eq_nsmul ℝ, smul_smul, hn, g, isWeight_def] using
+  simp only [vectorIsEstimator_def]
+  rw [integral_smul, integral_finsetSum (f := fun i ω ↦ isWeight p q (X i ω) • f (X i ω)) _
+    (fun i hi ↦ (hX i hi).integrable_comp hg), Finset.sum_congr rfl hex]
+  simpa [← Nat.cast_smul_eq_nsmul ℝ, smul_smul, hn, isWeight_def] using
     (integral_rnDeriv_smul_eq_sub_integral_singularPart (q := q) hf)
 
 /-- Domination on the support of the observable suffices for unbiasedness. -/
