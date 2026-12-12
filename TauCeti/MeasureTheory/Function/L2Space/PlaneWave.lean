@@ -77,7 +77,7 @@ theorem coeFn_expLp (F : Measure E) [IsFiniteMeasure F] (t : E) :
 
 /-- The `L²(F)` inner product of two plane waves is the characteristic function of `F` at the
 difference of their frequencies. -/
-theorem inner_expLp_expLp (F : Measure E) [IsFiniteMeasure F] (s t : E) :
+@[simp] theorem inner_expLp_expLp (F : Measure E) [IsFiniteMeasure F] (s t : E) :
     ⟪expLp F s, expLp F t⟫_ℂ = charFun F (t - s) := by
   rw [L2.inner_def, charFun_apply]
   refine integral_congr_ae ?_

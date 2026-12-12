@@ -29,8 +29,8 @@ function `φⁿ` whose square `|φ|²ⁿ` is integrable.
 
 ## Main results
 
-* `MeasureTheory.Integrable.charFun_withDensity_ofReal`: the characteristic function for a
-  nonnegative integrable real density against an arbitrary measure.
+* `MeasureTheory.AEMeasurable.charFun_withDensity_ofReal`: the characteristic function for an
+  almost everywhere nonnegative measurable real density against an arbitrary measure.
 * `MeasureTheory.charFun_withDensity_eq_fourier`: the characteristic function of a measure with a
   density is the Fourier integral of the density at `-(2π)⁻¹ • t`.
 * `MeasureTheory.memLp_charFun_withDensity_two`: a finite measure with a square-integrable density
@@ -55,15 +55,17 @@ namespace MeasureTheory
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [MeasurableSpace E]
 
-/-- The characteristic function of `F` with a nonnegative integrable real density `k` is the
-Fourier integral of `k` against `F`. -/
-theorem Integrable.charFun_withDensity_ofReal {F : Measure E} {k : E → ℝ} (hk : Integrable k F)
-    (hk0 : ∀ ω, 0 ≤ k ω) (t : E) :
+/-- The characteristic function of `F` with an almost everywhere nonnegative measurable real
+density `k` is the Fourier integral of `k` against `F`. -/
+theorem AEMeasurable.charFun_withDensity_ofReal {F : Measure E} {k : E → ℝ}
+    (hk : AEMeasurable k F) (hk0 : ∀ᵐ ω ∂F, 0 ≤ k ω) (t : E) :
     charFun (F.withDensity fun ω ↦ ENNReal.ofReal (k ω)) t =
       ∫ ω, (k ω : ℂ) * exp ((⟪ω, t⟫ : ℂ) * I) ∂F := by
   rw [charFun_apply, integral_withDensity_eq_integral_toReal_smul₀
-    hk.aemeasurable.ennreal_ofReal (ae_of_all _ fun _ ↦ ENNReal.ofReal_lt_top)]
-  simp only [ENNReal.toReal_ofReal (hk0 _), Complex.real_smul]
+    hk.ennreal_ofReal (ae_of_all _ fun _ ↦ ENNReal.ofReal_lt_top)]
+  refine integral_congr_ae ?_
+  filter_upwards [hk0] with ω hω
+  simp only [ENNReal.toReal_ofReal hω, Complex.real_smul]
 
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
   [MeasurableSpace V] [BorelSpace V] {g : V → ℝ≥0∞}
