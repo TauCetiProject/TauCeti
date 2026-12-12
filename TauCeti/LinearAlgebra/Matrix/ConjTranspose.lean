@@ -31,6 +31,8 @@ weights `d` by `d ∘ e`.
 * `Matrix.star_map`: `(star M).map f = star (M.map f)` for an entrywise star homomorphism `f`.
 * `Matrix.star_fromBlocks`: `star (fromBlocks A B C D) = fromBlocks (star A) Cᴴ Bᴴ (star D)`.
 * `Matrix.star_submatrix`: `star (M.submatrix e e) = (star M).submatrix e e`.
+* `Matrix.star_submatrix_mul_mul_submatrix`: conjugating by a reindexed matrix commutes with
+  reindexing along an equivalence.
 * `Matrix.map_star_eq_map_starRingEnd`: `M.map star = M.map (starRingEnd α)`.
 * `Matrix.conjTranspose_map_mul_mul`: a star-preserving ring map preserves matrix pairings.
 * `Matrix.transpose_map_starRingEnd`: `(M.map (starRingEnd α))ᵀ = Mᴴ`.
@@ -114,6 +116,17 @@ theorem star_fromBlocks {n m α : Type*} [Star α] (A : Matrix n n α) (B : Matr
 theorem star_submatrix {l m α : Type*} [Star α] (M : Matrix m m α) (e : l → m) :
     star (M.submatrix e e) = (star M).submatrix e e :=
   conjTranspose_submatrix M e e
+
+/-- Conjugating a square matrix `A` by a reindexed matrix `U.submatrix e e` along an equivalence
+`e : m ≃ n` is the reindexing along `e` of the conjugation of `A.submatrix e.symm e.symm` by
+`U`. -/
+theorem star_submatrix_mul_mul_submatrix {m n R : Type*} [Fintype m] [Fintype n]
+    [AddCommMonoid R] [Mul R] [Star R]
+    (U : Matrix n n R) (A : Matrix m m R) (e : m ≃ n) :
+    star (U.submatrix e e) * A * U.submatrix e e =
+      (star U * A.submatrix e.symm e.symm * U).submatrix e e := by
+  rw [star_submatrix, ← submatrix_mul_equiv _ _ _ e _, ← submatrix_mul_equiv _ _ _ e _,
+    submatrix_submatrix, Equiv.symm_comp_self, submatrix_id_id]
 
 variable {l m α : Type*} [CommSemiring α] [StarRing α]
 

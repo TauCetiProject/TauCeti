@@ -17,9 +17,11 @@ a real monic polynomial. Conversely, complex conjugation permutes the complex ro
 polynomial (`Polynomial.map_conj_aroots`), so its roots in the open lower half-plane are the
 conjugates of those in the open upper half-plane (`Polynomial.filter_im_neg_aroots`). Hence the
 complex roots split into the roots in the open upper half-plane, the real roots and the conjugates
-of the former (`Polynomial.aroots_eq_filter_add`), and the degree is twice the number of roots in
+of the former (`Polynomial.aroots_eq_filter_add`), the degree is twice the number of roots in
 the open upper half-plane plus the number of real roots
-(`Polynomial.natDegree_eq_two_mul_card_filter_im_pos_add_card_filter_im_eq_zero`).
+(`Polynomial.natDegree_eq_two_mul_card_filter_im_pos_add_card_filter_im_eq_zero`), and the complex
+roots partition with multiplicity into real singletons and pairs of nonreal complex conjugates
+(`Polynomial.exists_sum_eq_roots_map_ofReal`).
 More generally, the roots of the image of a polynomial under the conjugate `star φ` of a ring
 homomorphism `φ` into `ℂ` are the conjugates of those of its image under `φ`
 (`Polynomial.roots_map_star`).
@@ -137,5 +139,41 @@ theorem natDegree_eq_two_mul_card_filter_im_pos_add_card_filter_im_eq_zero (P : 
   rw [aroots_eq_filter_add P] at hdeg
   simp only [Multiset.card_add, Multiset.card_map] at hdeg
   omega
+
+/-- The complex roots of a real polynomial partition, with multiplicity, into real singletons
+and pairs of nonreal complex conjugates. -/
+theorem exists_sum_eq_roots_map_ofReal (p : ℝ[X]) :
+    ∃ (k : ℕ) (s : Fin k → Multiset ℂ),
+      (∀ j, (∃ r : ℝ, s j = {(r : ℂ)}) ∨ ∃ z : ℂ, z.im ≠ 0 ∧ s j = {z, star z}) ∧
+        ∑ j, s j = (p.map (algebraMap ℝ ℂ)).roots := by
+  let s_pos := (p.aroots ℂ).filter fun z ↦ 0 < z.im
+  let s_real := (p.aroots ℂ).filter fun z ↦ z.im = 0
+  let M : Multiset (Multiset ℂ) :=
+    s_pos.map (fun z ↦ ({z, star z} : Multiset ℂ)) +
+      s_real.map (fun z ↦ ({(z.re : ℂ)} : Multiset ℂ))
+  refine ⟨M.toList.length, fun i ↦ M.toList[i.val], fun j ↦ ?_, ?_⟩
+  · have hj : M.toList[j.val] ∈ M := Multiset.mem_toList.mp (List.getElem_mem j.isLt)
+    rcases Multiset.mem_add.mp hj with h | h
+    · obtain ⟨z, hz, hzq⟩ := Multiset.mem_map.mp h
+      exact .inr ⟨z, (Multiset.mem_filter.mp hz).2.ne', hzq.symm⟩
+    · obtain ⟨z, _, hzq⟩ := Multiset.mem_map.mp h
+      exact .inl ⟨z.re, hzq.symm⟩
+  · rw [Fin.sum_univ_getElem, Multiset.sum_toList, Multiset.sum_add]
+    have hpos : (s_pos.map fun z ↦ ({z, star z} : Multiset ℂ)).sum =
+        s_pos + s_pos.map (starRingEnd ℂ) := by
+      have hpair : ∀ z : ℂ, ({z, star z} : Multiset ℂ) = {z} + {starRingEnd ℂ z} := fun z ↦ by
+        simp [Multiset.insert_eq_cons]
+      simp_rw [hpair, Multiset.sum_map_add, Multiset.sum_map_singleton]
+      rw [show (s_pos.map fun i ↦ ({(starRingEnd ℂ) i} : Multiset ℂ)) =
+          (s_pos.map (starRingEnd ℂ)).map fun w ↦ ({w} : Multiset ℂ) from
+        (Multiset.map_map _ _ _).symm, Multiset.sum_map_singleton]
+    have hreal : (s_real.map fun z ↦ ({(z.re : ℂ)} : Multiset ℂ)).sum = s_real := by
+      have hmap : (s_real.map fun z ↦ ({(z.re : ℂ)} : Multiset ℂ)) = s_real.map fun z ↦ {z} :=
+        Multiset.map_congr rfl fun z hz ↦
+          congrArg (fun w : ℂ ↦ ({w} : Multiset ℂ))
+            (Complex.ext rfl (by simp [(Multiset.mem_filter.mp hz).2]))
+      rw [hmap, Multiset.sum_map_singleton]
+    rw [hpos, hreal, ← aroots_def, aroots_eq_filter_add p]
+    abel
 
 end Polynomial

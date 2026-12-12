@@ -23,6 +23,8 @@ for some `u` and some `v ≠ 0` (`Polynomial.exists_sq_add_C_sq_dvd_of_forall_no
 ## Main results
 
 * `Polynomial.aroots_quadratic_eq_conj_pair`: the complex roots of this quadratic.
+* `Polynomial.eval_quadratic_pos_of_im_ne_zero`: for nonreal `z`, this quadratic is strictly
+  positive at every real number.
 * `Polynomial.exists_sq_add_C_sq_dvd_of_forall_not_isRoot`: a positive definite quadratic factor of
   a real polynomial without real roots.
 -/
@@ -49,6 +51,20 @@ lemma aroots_quadratic_eq_conj_pair (z : ℂ) :
   · simp only [Complex.coe_algebraMap, map_one, one_mul, Complex.ofReal_pow]
     rw [mul_comm, ← Complex.mul_conj']
 
+private lemma quadratic_eq_sq_add_C_sq (z : ℂ) :
+    (X ^ 2 - C (2 * z.re) * X + C (‖z‖ ^ 2) : ℝ[X]) = (X - C z.re) ^ 2 + C z.im ^ 2 := by
+  rw [Complex.sq_norm, Complex.normSq_apply]
+  simp only [map_add, map_mul, map_ofNat]
+  ring
+
+/-- For a nonreal complex number `z`, the real quadratic `X² - 2 Re z · X + ‖z‖²` is strictly
+positive at every real number, and in particular has no real root. -/
+theorem eval_quadratic_pos_of_im_ne_zero {z : ℂ} (him : z.im ≠ 0) (x : ℝ) :
+    0 < (X ^ 2 - C (2 * z.re) * X + C (‖z‖ ^ 2) : ℝ[X]).eval x := by
+  rw [quadratic_eq_sq_add_C_sq]
+  simpa only [eval_add, eval_pow, eval_sub, eval_X, eval_C] using
+    add_pos_of_nonneg_of_pos (sq_nonneg (x - z.re)) (sq_pos_of_ne_zero him)
+
 /-- A real polynomial of positive degree without real roots is divisible by a quadratic
 `(X - C u) ^ 2 + C v ^ 2` with `v ≠ 0`. -/
 theorem exists_sq_add_C_sq_dvd_of_forall_not_isRoot {p : ℝ[X]} (hp : ∀ x, ¬p.IsRoot x)
@@ -64,12 +80,8 @@ theorem exists_sq_add_C_sq_dvd_of_forall_not_isRoot {p : ℝ[X]} (hp : ∀ x, ¬
     have hre : (algebraMap ℝ ℂ) z.re = z := Complex.ext (by simp) (by simp [h])
     rw [← hre, aeval_algebraMap_apply_eq_algebraMap_eval, map_eq_zero] at hz0
     exact IsRoot.def.2 hz0
-  have heq : X ^ 2 - C (2 * z.re) * X + C (‖z‖ ^ 2) = (X - C z.re) ^ 2 + C z.im ^ 2 := by
-    rw [Complex.sq_norm, Complex.normSq_apply]
-    simp only [map_add, map_mul, map_ofNat]
-    ring
   refine ⟨z.re, z.im, him, ?_⟩
-  rw [← heq]
+  rw [← quadratic_eq_sq_add_C_sq]
   exact p.quadratic_dvd_of_aeval_eq_zero_im_ne_zero hz0 him
 
 end Polynomial
