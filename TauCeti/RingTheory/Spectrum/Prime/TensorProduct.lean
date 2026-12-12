@@ -7,15 +7,20 @@ module
 
 public import Mathlib.RingTheory.Spectrum.Prime.RingHom
 public import Mathlib.RingTheory.TensorProduct.Maps
+import Mathlib.LinearAlgebra.TensorProduct.RightExactness
 import Mathlib.RingTheory.TensorProduct.Nontrivial
 
 /-!
-# Images of spectra under tensor-product base change
+# Images and fibres of spectra under tensor-product base change
 
 The image of `Spec (C ⊗[A] B) → Spec C` is the inverse image of the image of
 `Spec B → Spec A`. Thus spectral images commute with arbitrary base change, including when
 neither algebra is flat. The proof uses the residue-field criterion for a nonempty fibre and
 the nontrivial tensor product of the two residue fields over their common base residue field.
+
+For an `R`-algebra `A` with an augmentation `ε : A →ₐ[R] R` and a field `L` over `R`, the fibre of
+`Spec (A ⊗[R] L) → Spec A` over the kernel of `ε` has at most one point, the kernel of the induced
+augmentation `A ⊗[R] L → L` (`PrimeSpectrum.asIdeal_eq_ker_tensorProduct_of_comap_eq_ker`).
 -/
 
 public section
@@ -64,5 +69,32 @@ theorem range_comap_algebraMap_tensorProduct
       (Algebra.TensorProduct.cancelBaseChange A C q.asIdeal.ResidueField
         q.asIdeal.ResidueField B).toRingEquiv.nontrivial
     exact (PrimeSpectrum.nontrivial_iff_mem_rangeComap q).mp inferInstance
+
+/-- Let `ε : A →ₐ[R] R` be an augmentation of an `R`-algebra `A` and `L` a field over `R`. A prime
+of `A ⊗[R] L` lying over the kernel of `ε` is the kernel of the induced augmentation
+`A ⊗[R] L → L`. So the fibre of `Spec (A ⊗[R] L) → Spec A` over a rational point of `A` has at most
+one point. -/
+theorem asIdeal_eq_ker_tensorProduct_of_comap_eq_ker
+    {R A : Type*} [CommRing R] [CommRing A] [Algebra R A] (ε : A →ₐ[R] R)
+    (L : Type*) [Field L] [Algebra R L] {y : PrimeSpectrum (A ⊗[R] L)}
+    (hy : (comap (algebraMap A (A ⊗[R] L)) y).asIdeal = RingHom.ker ε) :
+    y.asIdeal = RingHom.ker ((Algebra.TensorProduct.lid R L).toAlgHom.comp
+      (Algebra.TensorProduct.map ε (AlgHom.id R L))) := by
+  let φ : A ⊗[R] L →ₐ[R] L := (Algebra.TensorProduct.lid R L).toAlgHom.comp
+    (Algebra.TensorProduct.map ε (AlgHom.id R L))
+  have hsurj : Function.Surjective φ := fun l ↦ ⟨1 ⊗ₜ l, by simp [φ]⟩
+  have hmax : (RingHom.ker φ).IsMaximal := RingHom.ker_isMaximal_of_surjective φ hsurj
+  have hε : Function.Surjective ε := fun c ↦ ⟨algebraMap R A c, ε.commutes c⟩
+  -- The kernel of `φ` is that of `ε ⊗ id`, which the kernel of `ε` generates.
+  have hker : RingHom.ker φ = (RingHom.ker ε).map
+      (Algebra.TensorProduct.includeLeft : A →ₐ[R] A ⊗[R] L) := by
+    rw [← Algebra.TensorProduct.rTensor_ker ε hε]
+    ext z
+    simp [φ, RingHom.mem_ker]
+  refine (hmax.eq_of_le y.isPrime.ne_top ?_).symm
+  rw [hker, Ideal.map_le_iff_le_comap, ← hy]
+  intro a ha
+  -- Both `algebraMap A (A ⊗[R] L)` and `includeLeft` send `a` to `a ⊗ₜ 1`.
+  simpa [Ideal.mem_comap] using ha
 
 end PrimeSpectrum

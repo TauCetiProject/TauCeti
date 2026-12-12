@@ -110,7 +110,7 @@ private theorem map_tensorSquare_quotient_comul_connectedComponentIdempotent_eq_
   let f : (B ⊗[k] B) →ₐ[k] k := Algebra.TensorProduct.lift ε ε fun _ _ ↦ Commute.all _ _
   have hf : ∀ g : B →ₐ[k] B ⊗[k] B, f.comp g = ε →
       (f.comp g).comp q = (1 : WithConv (H →ₐ[k] k)).ofConv := fun g hg ↦ by
-    rw [hg]
+    rw [hg, Bialgebra.ofConv_one_eq_counitAlgHom]
     exact AlgHom.kernelPointConnectedComponentAlgHom_comp_mk _
   have heval : f (F (Coalgebra.comul (R := k) e)) = 1 := by
     rw [map_tensorSquare_comul_apply q f e,
