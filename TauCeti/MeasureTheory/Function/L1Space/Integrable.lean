@@ -529,6 +529,17 @@ theorem coeFn_withDensitySMulLIE_symm (hw : Measurable w) (hw0 : ∀ᵐ x ∂μ,
 
 end WithDensitySMul
 
+/-- A function in `Lᵖ` has integrable norm to the power `p` for positive real `p`,
+also when its values lie in a seminormed additive group. -/
+theorem MemLp.integrable_norm_rpow_ofReal {Ω E : Type*} [MeasurableSpace Ω]
+    [SeminormedAddCommGroup E] {μ : Measure Ω} {f : Ω → E} {p : ℝ}
+    (hf : MemLp f (.ofReal p) μ) (hp : 0 < p) :
+    Integrable (fun ω ↦ ‖f ω‖ ^ p) μ := by
+  have hfn : MemLp (fun ω ↦ ‖f ω‖) (.ofReal p) μ :=
+    hf.of_le_eNorm hf.aestronglyMeasurable.norm (by simp)
+  simpa only [ENNReal.toReal_ofReal hp.le, norm_norm] using
+    hfn.integrable_norm_rpow (by simp [hp]) ENNReal.ofReal_ne_top
+
 end MeasureTheory
 
 open MeasureTheory
