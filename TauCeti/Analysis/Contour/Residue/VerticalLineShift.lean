@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Analysis.Contour.Residue.Basic
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
+import TauCeti.Analysis.Complex.VerticalStrip.Line
+import TauCeti.Analysis.Contour.ConnectorLimit
 import TauCeti.Analysis.Contour.Residue.Rectangle
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 
@@ -34,6 +36,9 @@ the integrand decays uniformly on the strip (`TauCeti.Contour.tendsto_intervalIn
   `TauCeti.Contour.integral_vertical_sub_eq_two_pi_mul_sum_residue_of_norm_le`: its norm-bound
   corollary, and `TauCeti.Contour.tendsto_intervalIntegral_vertical_sub`: its symmetric-limit form,
   which needs no integrability on the two lines.
+* `TauCeti.Contour.tendsto_intervalIntegral_vertical_sub_of_tendsto_zero`: the symmetric-limit
+  form with no singularities, for a function holomorphic on a closed strip and tending to `0` at
+  infinity in it.
 * `TauCeti.Contour.integral_vertical_sub_eq_two_pi_mul_sum_range_residue`: its iteration across
   finitely many lines with one singularity between consecutive lines, and
   `TauCeti.Contour.tendsto_sum_range_residue`, `TauCeti.Contour.hasSum_residue`: the resulting
@@ -83,6 +88,27 @@ theorem tendsto_intervalIntegral_vertical_sub (F : ℂ → ℂ) {c d : ℝ} (hdc
   linear_combination (-I⁻¹) * h + ((∫ y : ℝ in (-T)..T, F (c + y * I)) -
     (∫ y : ℝ in (-T)..T, F (d + y * I)) - 2 * π * ∑ p ∈ P, residue F p) *
       inv_mul_cancel₀ I_ne_zero
+
+/-- **The symmetric line shift without singularities.** If `f` is holomorphic on the closed strip
+between `Re z = d` and `Re z = e` (in either order) and tends to `0` at infinity in it, then
+`∫_{-T}^{T} f(e + iy) dy - ∫_{-T}^{T} f(d + iy) dy → 0` as `T → ∞`. -/
+theorem tendsto_intervalIntegral_vertical_sub_of_tendsto_zero {f : ℂ → ℂ} {d e : ℝ}
+    (hd : DifferentiableOn ℂ f (re ⁻¹' [[d, e]]))
+    (hf : Tendsto f (Bornology.cobounded ℂ ⊓ 𝓟 (re ⁻¹' [[d, e]])) (𝓝 0)) :
+    Tendsto (fun T : ℝ => (∫ y in -T..T, f (e + y * I)) - ∫ y in -T..T, f (d + y * I))
+      atTop (𝓝 0) := by
+  wlog hde : d ≤ e generalizing d e
+  · rw [uIcc_comm] at hd hf
+    simpa using (this hd hf (le_of_not_ge hde)).neg
+  have hS : {t : ℂ | d ≤ t.re ∧ t.re ≤ e} = re ⁻¹' [[d, e]] := by
+    ext t; simp [uIcc_of_le hde]
+  have hH := tendsto_intervalIntegral_horizontal (c := e) (d := d)
+    (hf.comp (by simpa only [uIcc_comm d e] using tendsto_add_mul_I_cocompact_prod e d))
+  have h := tendsto_intervalIntegral_vertical_sub f hde ∅ (by simp)
+    (by simpa [hS] using hd.continuousOn)
+    (by simpa using hd.mono fun t ht => by rw [← hS]; exact ⟨ht.1.le, ht.2.le⟩)
+    (hH.mono_left atTop_le_cocompact) (hH.mono_left atBot_le_cocompact)
+  simpa using h
 
 /-- **Shifting the line of integration past isolated singularities.** Let `F` be continuous on
 the closed strip `d ≤ Re t ≤ c` except at a finite set `P` of points of the open strip, complex

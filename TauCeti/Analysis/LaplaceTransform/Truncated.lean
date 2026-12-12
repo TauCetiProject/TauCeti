@@ -42,15 +42,6 @@ namespace TauCeti
 
 variable {f : ℝ → ℂ} {M T : ℝ}
 
-/-- Multiplying by the exponential kernel `cexp (-z t)` does not change almost-everywhere strong
-measurability. -/
-theorem aestronglyMeasurable_mul_cexp_neg_mul_iff {μ : Measure ℝ} (z : ℂ) :
-    AEStronglyMeasurable (fun t : ℝ ↦ f t * cexp (-z * t)) μ ↔ AEStronglyMeasurable f μ := by
-  refine ⟨fun h ↦ ?_, fun h ↦ h.mul (g := fun t : ℝ ↦ cexp (-z * t))
-    (by fun_prop : Continuous _).aestronglyMeasurable⟩
-  have := h.mul (g := fun t : ℝ ↦ cexp (z * t)) (by fun_prop : Continuous _).aestronglyMeasurable
-  simpa [Pi.mul_def, mul_assoc, ← Complex.exp_add] using this
-
 /-- **Truncated Laplace transforms are entire.** The function
 `z ↦ ∫ t in a..b, f t * exp (-z t)` is complex differentiable everywhere. If `f` is not
 interval integrable on `[a, b]`, it is identically `0`. -/
