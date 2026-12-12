@@ -24,7 +24,7 @@ opposite order.
 
 * Adapted from grh-lean (https://github.com/lsernau/grh-lean at commit
   `72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0, Copyright 2026 Anthropic, PBC), file
-  `src/Lib/DiscreteSeries/Bruhat/FloorFibre.lean`, declaration `New.Floors.inv_mconv`.
+  `grh/src/Lib/DiscreteSeries/Bruhat/FloorFibre.lean`, declaration `New.Floors.inv_mconv`.
 -/
 
 public section

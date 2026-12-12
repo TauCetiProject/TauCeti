@@ -28,7 +28,7 @@ under a map that is not almost everywhere measurable to a Dirac mass at an arbit
 
 * Adapted from grh-lean (https://github.com/lsernau/grh-lean at commit
   `72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0, Copyright 2026 Anthropic, PBC), file
-  `src/Lib/DiscreteSeries/Bruhat/FloorFibre.lean`: the argument of the inversion-invariance
+  `grh/src/Lib/DiscreteSeries/Bruhat/FloorFibre.lean`: the argument of the inversion-invariance
   instance for the image of Haar measure under `New.embedH` there, stated here for any almost
   everywhere measurable group homomorphism.
 -/

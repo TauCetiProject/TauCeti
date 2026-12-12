@@ -34,7 +34,7 @@ Since `ι` is a continuous homomorphism, its image `ι_* μ` is invariant under 
 
 * Adapted from grh-lean (https://github.com/lsernau/grh-lean at commit
   `72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0, Copyright 2026 Anthropic, PBC), file
-  `src/Lib/DiscreteSeries/Bruhat/FloorFibre.lean`, the inversion-invariance instance for
+  `grh/src/Lib/DiscreteSeries/Bruhat/FloorFibre.lean`, the inversion-invariance instance for
   `volume.map embedH`. There `𝕜 = ℂ`, `N = 1` and `μ` is the Haar measure; here `μ` is any finite
   left-invariant measure.
 -/
