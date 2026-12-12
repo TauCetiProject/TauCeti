@@ -46,11 +46,11 @@ comparison `Jac (E, O) ≅ E` once an elliptic curve is known to be an abelian v
   have isomorphic targets, compatibly with the morphisms;
 * `AbelianVariety.IsAlbanese.of_iso`: the Albanese property is transported along isomorphisms of
   the target;
-* `AbelianVariety.IsAlbanese.changeBasepoint`: an Albanese morphism for `x₀` translated to `x₁`
+* `AbelianVariety.IsAlbanese.pointedTranslate`: an Albanese morphism for `x₀` translated to `x₁`
   (`TauCeti.GrpObj.pointedTranslate x₁ a`) has the Albanese property for `x₁`;
 * `AbelianVariety.IsAlbanese.inducedHom`: the homomorphism `J ⟶ A` through which the translate
   `x ↦ f(x) − f(x₀)` of an arbitrary morphism `f : X ⟶ A.toOver` factors; it does not depend on
-  the base point (`AbelianVariety.IsAlbanese.inducedHom_changeBasepoint`);
+  the base point (`AbelianVariety.IsAlbanese.inducedHom_pointedTranslate`);
 * `AbelianVariety.isAlbanese_of_isIso`: a pointed isomorphism onto an abelian variety has the
   Albanese property;
 * `AbelianVariety.isAlbanese_id`: an abelian variety pointed at its identity is its own Albanese
@@ -273,7 +273,7 @@ variable {A B : AbelianVariety K}
 /-- Changing the base point of an Albanese morphism: if `a` has the Albanese property for `x₀`,
 then its translate `x ↦ a(x) − a(x₁)` has the Albanese property for any other rational point
 `x₁`, with the same Albanese variety. -/
-theorem changeBasepoint (x₁ : 𝟙_ (Over (Spec (.of K))) ⟶ X) :
+theorem pointedTranslate (x₁ : 𝟙_ (Over (Spec (.of K))) ⟶ X) :
     IsAlbanese x₁ (GrpObj.pointedTranslate x₁ a) where
   comp_eq_one := GrpObj.comp_pointedTranslate_eq_one x₁ a
   existsUnique_fac A f hf := by
@@ -323,10 +323,10 @@ lemma inducedHom_comp_toOverHom (f : X ⟶ A.toOver) (φ : A ⟶ B) :
     rw [toOverHom_comp, fac_inducedHom_assoc, GrpObj.pointedTranslate_comp])).symm
 
 /-- The induced homomorphism does not depend on the base point: translating the Albanese morphism
-to the base point `x₁` (`changeBasepoint`) and inducing from `x₁` gives the same homomorphism. -/
-lemma inducedHom_changeBasepoint (x₁ : 𝟙_ (Over (Spec (.of K))) ⟶ X) (f : X ⟶ A.toOver) :
-    (h.changeBasepoint x₁).inducedHom f = h.inducedHom f :=
-  ((h.changeBasepoint x₁).eq_inducedHom_iff.2 (by
+to the base point `x₁` (`pointedTranslate`) and inducing from `x₁` gives the same homomorphism. -/
+lemma inducedHom_pointedTranslate (x₁ : 𝟙_ (Over (Spec (.of K))) ⟶ X) (f : X ⟶ A.toOver) :
+    (h.pointedTranslate x₁).inducedHom f = h.inducedHom f :=
+  ((h.pointedTranslate x₁).eq_inducedHom_iff.2 (by
     rw [← GrpObj.pointedTranslate_comp, fac_inducedHom,
       GrpObj.pointedTranslate_pointedTranslate])).symm
 
