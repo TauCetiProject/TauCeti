@@ -580,6 +580,14 @@ theorem rank_mul_eq_right_of_rank_eq_card {R m r o : Type*} [CommRing R] [IsDoma
   have h := rank_mul_ge A B
   omega
 
+/-- Right multiplication by a full-row-rank matrix preserves matrix rank. -/
+theorem rank_mul_eq_left_of_rank_eq_card {R m r o : Type*} [CommRing R] [IsDomain R]
+    [Fintype r] [Finite o] (A : Matrix m r R) (B : Matrix r o R)
+    (hB : B.rank = Fintype.card r) : (A * B).rank = A.rank := by
+  apply le_antisymm (rank_mul_le_left A B)
+  have h := rank_mul_ge A B
+  omega
+
 section ExactRankFactorRange
 
 variable {𝕜 m n : Type*} [Field 𝕜] [Fintype n]
