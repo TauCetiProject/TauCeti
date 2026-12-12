@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.Length
 public import Mathlib.RingTheory.Localization.Module
 public import Mathlib.Topology.Algebra.Valued.LocallyCompact
 public import Mathlib.Topology.Algebra.LinearTopology
@@ -12,6 +13,7 @@ public import Mathlib.Algebra.Ring.Action.Invariant
 public import Mathlib.Topology.MetricSpace.IsometricSMul
 
 import Mathlib.Analysis.Normed.Operator.NNNorm
+import TauCeti.LinearAlgebra.Quotient.Prod
 import TauCeti.Topology.Algebra.Valued.NormedValued
 import TauCeti.Topology.MetricSpace.IsometricSMul
 
@@ -68,6 +70,10 @@ same way an action of a monoid on `K` by isometric ring endomorphisms, such as t
   `𝒪[K]` is open.
 * `TauCeti.not_fg_maximalIdeal_integer`: for a densely normed field the maximal ideal of `𝒪[K]`
   is not finitely generated.
+* `TauCeti.not_fg_prod_maximalIdeal_integer`: over a densely normed field the product submodule
+  `I × 𝓂[K]` is not finitely generated for any ideal `I` of `𝒪[K]`.
+* `TauCeti.length_quotient_prod_span_maximalIdeal_eq_top`: over a densely normed field the quotient
+  of `𝒪[K] × 𝒪[K]` by `(a) × 𝓂[K]` has infinite length for every nonunit `a`.
 -/
 
 public section
@@ -354,5 +360,28 @@ theorem not_fg_maximalIdeal_integer : ¬ (maximalIdeal (Valued.integer K)).FG :=
     Valued.integer.coe_span_singleton_eq_closedBall π ▸ SetLike.mem_coe.2 hym
   rw [mem_closedBall_zero_iff, hy] at hyπ
   exact hyπ.not_gt hπx
+
+open Submodule
+
+/-- For any ideal `I` of the valuation ring of a densely normed ultrametric field, the product
+submodule `I × 𝓂[K]` is not finitely generated. Its second projection is the maximal ideal. -/
+theorem not_fg_prod_maximalIdeal_integer (I : Ideal 𝒪[K]) : ¬ (Submodule.prod I 𝓂[K]).FG := by
+  intro h
+  have hfg : Submodule.FG 𝓂[K] := by
+    simpa only [prod_map_snd] using h.map (LinearMap.snd 𝒪[K] 𝒪[K] 𝒪[K])
+  exact not_fg_maximalIdeal_integer hfg
+
+/-- Over a densely normed ultrametric field the quotient by `(a) × 𝓂[K]` has infinite length
+whenever `a` lies in the maximal ideal. -/
+theorem length_quotient_prod_span_maximalIdeal_eq_top {a : 𝒪[K]} (ha : a ∈ 𝓂[K]) :
+    Module.length 𝒪[K] ((𝒪[K] × 𝒪[K]) ⧸ Submodule.prod (Ideal.span {a}) 𝓂[K]) = ⊤ := by
+  rw [(quotientProdEquiv (Ideal.span {a}) 𝓂[K]).length_eq, Module.length_prod]
+  suffices h : Module.length 𝒪[K] (𝒪[K] ⧸ Ideal.span {a}) = ⊤ by simp [h]
+  by_contra h
+  have hnoeth := (isFiniteLength_iff_isNoetherian_isArtinian.mp (Module.length_ne_top_iff.mp h)).1
+  apply not_fg_maximalIdeal_integer (K := K)
+  apply fg_of_fg_map_of_fg_inf_ker (Ideal.span {a}).mkQ (hnoeth.noetherian _)
+  rw [ker_mkQ, inf_eq_right.mpr ((Ideal.span_singleton_le_iff_mem 𝓂[K]).mpr ha)]
+  exact fg_span_singleton _
 
 end TauCeti

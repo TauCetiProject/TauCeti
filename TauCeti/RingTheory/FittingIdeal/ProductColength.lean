@@ -5,11 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.Length
+public import Mathlib.Topology.Algebra.Valued.NormedValued
+public import Mathlib.Topology.Algebra.Valued.ValuedField
 public import TauCeti.RingTheory.FittingIdeal.ColengthDvd
-public import TauCeti.Topology.Algebra.Valued.Integer
 import TauCeti.LinearAlgebra.Quotient.Prod
 import TauCeti.RingTheory.FittingIdeal.Prod
+import TauCeti.Topology.Algebra.Valued.Integer
 
 /-!
 # Colength bounds for a product of ideals over a valuation ring
@@ -20,7 +21,7 @@ in multiplicative notation. The proof computes the zeroth Fitting ideal of the q
 using the product formula.
 
 When `O` is the ring of integers of a densely normed ultrametric field, the admissible
-norms have supremum `‖a‖`, and the quotient has infinite length for every nonunit `a`.
+norms have supremum `‖a‖`.
 For a square root of the residue characteristic in an algebraic closure of a local field,
 the strict threshold is `1/2` in the additive valuation normalized to take value `1` on
 the residue characteristic.
@@ -88,26 +89,6 @@ theorem isLUB_norm_colengthDvd_top_prod_span_maximalIdeal (a : O) :
     have hu : u ∈ 𝔪 := Valued.integer.mem_maximalIdeal_iff.mpr hc'
     have hle : ‖(a : K) * c‖ ≤ b := hb ⟨a * u, ⟨u, hu, rfl⟩, rfl⟩
     exact ((div_lt_iff₀ ha).mp hc).not_ge (by simpa [norm_mul, mul_comm] using hle)
-
-/-- Over a densely normed field the quotient by the product submodule `(a) × 𝔪` has
-infinite length whenever `a` is a nonunit. -/
-theorem length_quotient_prod_span_maximalIdeal_eq_top {a : O} (ha : a ∈ 𝔪) :
-    Module.length O ((O × O) ⧸ Submodule.prod (Ideal.span {a}) 𝔪) = ⊤ := by
-  rw [(quotientProdEquiv (Ideal.span {a}) 𝔪).length_eq, Module.length_prod]
-  suffices h : Module.length O (O ⧸ Ideal.span {a}) = ⊤ by simp [h]
-  by_contra h
-  have hnoeth := (isFiniteLength_iff_isNoetherian_isArtinian.mp (Module.length_ne_top_iff.mp h)).1
-  apply TauCeti.not_fg_maximalIdeal_integer (K := K)
-  apply fg_of_fg_map_of_fg_inf_ker (Ideal.span {a}).mkQ (hnoeth.noetherian _)
-  rw [ker_mkQ, inf_eq_right.mpr ((Ideal.span_singleton_le_iff_mem 𝔪).mpr ha)]
-  exact fg_span_singleton _
-
--- The second projection of the product submodule is the non-finitely-generated maximal ideal.
-example (I : Ideal O) : ¬ (Submodule.prod I 𝔪).FG := by
-  intro h
-  have hfg : Submodule.FG (maximalIdeal O) := by
-    simpa only [prod_map_snd] using h.map (LinearMap.snd O O O)
-  exact not_fg_maximalIdeal_integer hfg
 
 end DenselyNormed
 
