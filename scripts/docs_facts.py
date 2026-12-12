@@ -107,14 +107,19 @@ def _tree_blobs(repo, commit, root) -> dict[str, str]:
     return out
 
 
+def _page_segments(text: str):
+    """`[(name, markup)]`: each declaration of a module page with its stretch of the page."""
+    marks = [(m.start(), html.unescape(m.group(1))) for m in _DECL_RE.finditer(text)]
+    return [(name, text[pos:marks[i + 1][0] if i + 1 < len(marks) else len(text)])
+            for i, (pos, name) in enumerate(marks)]
+
+
 def _parse_page(text: str, page: str):
     """`(nav_source_url, [(name, kind, gh_link_href)])` from one rendered module page."""
     nav = _NAV_LINK_RE.search(text)
     _require(nav is not None, f"{page}: no source link in the navigation; unrecognized doc-gen4 markup")
-    marks = [(m.start(), html.unescape(m.group(1))) for m in _DECL_RE.finditer(text)]
     decls = []
-    for i, (pos, name) in enumerate(marks):
-        segment = text[pos:marks[i + 1][0] if i + 1 < len(marks) else len(text)]
+    for name, segment in _page_segments(text):
         kind = _KIND_RE.search(segment)
         link = _GH_LINK_RE.search(segment)
         _require(kind is not None and link is not None,
@@ -154,18 +159,20 @@ def _db_rows(db_path):
     return sources, docs, ranges, rendered
 
 
-def collect(doc_dir, db_path, repo, root, source_commit, docs_base):
+def collect(doc_dir, db_path, repo, root, source_commit, docs_base=None):
     """The facts payload for one doc-gen4 tree, cross-checked against its index, database and git.
 
     Raises FactsError on any inconsistency: a file that is not provably complete and
-    provably about `source_commit` must not exist at all.
+    provably about `source_commit` must not exist at all. Without `docs_base` the declarations
+    carry no `url`; that payload is not a facts file.
     """
     doc_dir = pathlib.Path(doc_dir)
     _require(_SHA40.fullmatch(source_commit or "") is not None, "source commit is not a 40-character sha")
-    docs_base = docs_base.rstrip("/")
-    parsed = urllib.parse.urlsplit(docs_base)
-    _require(parsed.scheme in ("http", "https") and parsed.netloc and not parsed.query
-             and not parsed.fragment, f"invalid documentation base {docs_base!r}")
+    if docs_base is not None:
+        docs_base = docs_base.rstrip("/")
+        parsed = urllib.parse.urlsplit(docs_base)
+        _require(parsed.scheme in ("http", "https") and parsed.netloc and not parsed.query
+                 and not parsed.fragment, f"invalid documentation base {docs_base!r}")
 
     # Coverage is what git says the documented commit contains, not what the pages happen to be.
     expected = _tree_blobs(repo, source_commit, root)
@@ -232,12 +239,13 @@ def collect(doc_dir, db_path, repo, root, source_commit, docs_base):
             _require(name in db_docs.get(module, {}), f"database: {name} is not recorded in {module}")
             declarations[name] = {
                 "kind": kind,
-                "url": f"{docs_base}/{page}#{name}",
                 "file": path,
                 "start": start,
                 "end": end,
                 "doc": (db_docs[module][name] or "").strip(),
             }
+            if docs_base is not None:
+                declarations[name]["url"] = f"{docs_base}/{page}#{name}"
         modules[path] = declarations
         link_commits[path] = commit
 
@@ -327,15 +335,26 @@ def write_once(path, data: bytes):
         pathlib.Path(tmp).unlink(missing_ok=True)
 
 
-def _doc_gen_provenance(manifest_path):
+def package_provenance(manifest_path, name="doc-gen4"):
+    """`<repository>@<rev>` of package `name` in a Lake manifest."""
     try:
         manifest = json.loads(pathlib.Path(manifest_path).read_text())
     except (OSError, ValueError) as exc:
         raise FactsError(f"{manifest_path}: unreadable Lake manifest: {exc}") from exc
     for package in manifest.get("packages", []):
-        if package.get("name", "").strip("«»") == "doc-gen4":
+        if package.get("name", "").strip("«»") == name:
             return f"{package.get('url')}@{package.get('rev')}"
-    raise FactsError(f"{manifest_path}: no doc-gen4 package")
+    raise FactsError(f"{manifest_path}: no {name} package")
+
+
+def read_source_commit(doc_dir) -> str:
+    """The commit in `<doc_dir>/SOURCE_SHA`, which must be exactly one sha and a newline."""
+    marker = pathlib.Path(doc_dir) / "SOURCE_SHA"
+    _require(marker.is_file() and not marker.is_symlink(), f"{marker}: no provenance marker")
+    commit = marker.read_text()
+    _require(_SHA40.fullmatch(commit.rstrip("\n")) is not None and commit.count("\n") == 1
+             and commit.endswith("\n"), f"{marker}: malformed")
+    return commit.rstrip("\n")
 
 
 def main(argv=None):
@@ -356,15 +375,11 @@ def main(argv=None):
     try:
         if args.command == "export":
             doc_dir = pathlib.Path(args.doc_dir)
-            marker = doc_dir / "SOURCE_SHA"
-            _require(marker.is_file() and not marker.is_symlink(), f"{marker}: no provenance marker")
-            commit = marker.read_text()
-            _require(_SHA40.fullmatch(commit.rstrip("\n")) is not None and commit.count("\n") == 1
-                     and commit.endswith("\n"), f"{marker}: malformed")
-            facts = collect(doc_dir, args.db, args.repo, args.root, commit.rstrip("\n"), args.docs_base)
+            facts = collect(doc_dir, args.db, args.repo, args.root, read_source_commit(doc_dir),
+                            args.docs_base)
             facts["provenance"] = {
                 "toolchain": pathlib.Path(args.toolchain_file).read_text().strip(),
-                "doc_gen": _doc_gen_provenance(args.docs_manifest),
+                "doc_gen": package_provenance(args.docs_manifest),
             }
             packed = pack(facts)
             validate(packed)
