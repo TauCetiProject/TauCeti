@@ -76,6 +76,9 @@ square of opposite rings.
 * `RingHom.existsUnique_pullbackFst_eq_and_pullbackSnd_eq`: `RingHom.pullback π₁ π₂` is a fibre
   product in this sense, and `RingHom.existsUnique_op_pullbackFst_eq_and_op_pullbackSnd_eq`: so is
   its opposite ring, over the square `RingHom.op_pullback_comm_sq` of opposite rings.
+* `TauCeti.BalancedExtension.map_lid_comp_commSqEquiv`: the gluing isomorphism of a square whose
+  sides are identities is the identity, and `TauCeti.BalancedExtension.commSqEquiv_paste`: gluing
+  isomorphisms paste.
 
 ## References
 
@@ -386,6 +389,49 @@ theorem PatchedModule.map_toPatchedModule (g : P →ₗ[D] P') (x : P) :
   PatchedModule.ext (by simp) (by simp)
 
 end Gluing
+
+section Pasting
+
+variable {A B A' B' A'' B'' : Type*} [Ring A] [Ring B] [Ring A'] [Ring B'] [Ring A''] [Ring B'']
+  (X : Type*) [AddCommGroup X] [Module A X]
+
+/-- **The gluing isomorphism of a square with identity sides.** For a square `j ∘ f = f ∘ i` whose
+sides `i` and `j` are identities, up to the equalities `hi` and `hj`, the gluing isomorphism
+`B ⊗_B (B ⊗_A X) ≃ B ⊗_A (A ⊗_A X)` followed by `B ⊗_A (A ⊗_A X) ≃ B ⊗_A X` is the identification
+`B ⊗_B (B ⊗_A X) ≃ B ⊗_A X`; both identifications are `TauCeti.BalancedExtension.lid`. -/
+theorem BalancedExtension.map_lid_comp_commSqEquiv (f : A →+* B) {i : A →+* A}
+    (hi : i = RingHom.id A) {j : B →+* B} (hj : j = RingHom.id B) (h : j.comp f = f.comp i) :
+    map f ((congrRingHom hi).trans (lid A X)).toLinearMap ∘ₗ (commSqEquiv h X).toLinearMap =
+      ((congrRingHom hj).trans (lid B (BalancedExtension f X))).toLinearMap :=
+  hom_ext₂ fun _ ↦ by simp
+
+/-- **The gluing isomorphisms paste.** Let `h ∘ f = f' ∘ g` and `h' ∘ f' = f'' ∘ g'` be squares
+pasted along `f'`, let `h₂ ∘ f = f'' ∘ g₂` be a third square, and let `i ∘ g₂ = g' ∘ g`,
+`j ∘ h₂ = h' ∘ h` and `j ∘ f'' = f'' ∘ i` compare it with the pasted one. Then the two composites of
+gluing isomorphisms `B'' ⊗_{B''} (B'' ⊗_B (B ⊗_A X)) ≃ B'' ⊗_{A''} (A'' ⊗_{A'} (A' ⊗_A X))` agree:
+through the third square, or through the first square and then the second. -/
+theorem BalancedExtension.commSqEquiv_paste {f : A →+* B} {g : A →+* A'} {h : B →+* B'}
+    {f' : A' →+* B'} {g' : A' →+* A''} {h' : B' →+* B''} {f'' : A'' →+* B''} {g₂ : A →+* A''}
+    {h₂ : B →+* B''} {i : A'' →+* A''} {j : B'' →+* B''} (hsq : h.comp f = f'.comp g)
+    (hsq' : h'.comp f' = f''.comp g') (hsq₂ : h₂.comp f = f''.comp g₂)
+    (hf'' : j.comp f'' = f''.comp i) (hA : i.comp g₂ = g'.comp g) (hB : j.comp h₂ = h'.comp h) :
+    (map f'' (commSqEquiv hA X).toLinearMap ∘ₗ
+        (commSqEquiv hf'' (BalancedExtension g₂ X)).toLinearMap) ∘ₗ
+      map j (commSqEquiv hsq₂ X).toLinearMap =
+    ((commSqEquiv hsq' (BalancedExtension g X)).toLinearMap ∘ₗ
+        map h' (commSqEquiv hsq X).toLinearMap) ∘ₗ
+      (commSqEquiv hB (BalancedExtension f X)).toLinearMap :=
+  hom_ext₂ fun y ↦ by
+    induction y using induction_on with
+    | tmul s x =>
+      -- Both sides send `1 ⊗ (1 ⊗ (s ⊗ x))` to `b ⊗ (1 ⊗ (1 ⊗ x))`, where `b` is the image of `s`
+      -- along `j ∘ h₂ = h' ∘ h`.
+      have hs := RingHom.congr_fun hB s
+      simp only [RingHom.comp_apply] at hs
+      simp [hs]
+    | add y y' hy hy' => simp only [tmul_add, _root_.map_add, hy, hy']
+
+end Pasting
 
 section FibreProduct
 

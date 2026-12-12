@@ -167,24 +167,15 @@ theorem map_id :
     (RingHom.finiteProjectiveModulesExtendScalarsIdIso (RingHom.op (RingHom.id S))
       (RingHom.ext fun _ ↦ rfl))
     fun P ↦ ObjectProperty.hom_ext _ (ModuleCat.hom_ext ?_)).trans RelativeK0.map_id
+  -- The components of the unitors are identities, and on underlying modules the condition is
+  -- `TauCeti.BalancedExtension.map_lid_comp_commSqEquiv`.
   simp only [Iso.trans_hom, Iso.symm_hom, NatTrans.comp_app, Functor.rightUnitor_hom_app,
-    Functor.leftUnitor_inv_app, ObjectProperty.FullSubcategory.comp_hom,
-    ObjectProperty.FullSubcategory.id_hom, ModuleCat.hom_comp, ModuleCat.hom_id,
-    LinearMap.id_comp, RingHom.finiteProjectiveModulesExtendScalars_map_hom_hom,
+    Functor.leftUnitor_inv_app, Functor.id_obj, Functor.comp_obj, Category.comp_id,
+    ObjectProperty.FullSubcategory.comp_hom, ModuleCat.hom_comp,
+    RingHom.finiteProjectiveModulesExtendScalars_map_hom_hom,
     RingHom.finiteProjectiveModulesExtendScalarsIdIso_hom_app_hom_hom,
     RingHom.finiteProjectiveModulesExtendScalarsCompIso_hom_app_hom_eq_commSqEquiv]
-  -- On underlying modules, with the component of the unitors read as the identity, both sides
-  -- send `1 ⊗ (1 ⊗ p)` to `1 ⊗ p`.
-  exact (BalancedExtension.hom_ext₂ fun p ↦ by simp :
-    BalancedExtension.map (RingHom.op f) ((BalancedExtension.congrRingHom
-        (RingHom.ext fun _ ↦ rfl : RingHom.op (RingHom.id R) = RingHom.id Rᵐᵒᵖ)).trans
-          (BalancedExtension.lid Rᵐᵒᵖ P.obj)).toLinearMap ∘ₗ
-      (BalancedExtension.commSqEquiv (RingHom.ext fun _ ↦ rfl :
-          (RingHom.op (RingHom.id S)).comp (RingHom.op f) =
-            (RingHom.op f).comp (RingHom.op (RingHom.id R))) P.obj).toLinearMap =
-    ((BalancedExtension.congrRingHom
-        (RingHom.ext fun _ ↦ rfl : RingHom.op (RingHom.id S) = RingHom.id Sᵐᵒᵖ)).trans
-          (BalancedExtension.lid Sᵐᵒᵖ (BalancedExtension (RingHom.op f) P.obj))).toLinearMap)
+  exact BalancedExtension.map_lid_comp_commSqEquiv _ _ _ _ _
 
 /-- **Functoriality of the maps of relative groups.** The square `(h' ∘ h) ∘ f = f'' ∘ (g' ∘ g)`
 pasted from `h ∘ f = f' ∘ g` and `h' ∘ f' = f'' ∘ g'` induces the composite of their maps. -/
@@ -194,50 +185,28 @@ theorem map_comp {R'' S'' : Type u} [Ring R''] [Ring S''] {f'' : R'' →+* S''} 
     map (g'.comp g) (h'.comp h)
         (by rw [RingHom.comp_assoc, hsq, ← RingHom.comp_assoc, hsq', RingHom.comp_assoc]) =
       (map g' h' hsq').comp (map g h hsq) := by
-  have hsq'' : (h'.comp h).comp f = f''.comp (g'.comp g) := by
-    rw [RingHom.comp_assoc, hsq, ← RingHom.comp_assoc, hsq', RingHom.comp_assoc]
-  have eR : RingHom.op (RingHom.id R'') = RingHom.id R''ᵐᵒᵖ := RingHom.ext fun _ ↦ rfl
-  have eS : RingHom.op (RingHom.id S'') = RingHom.id S''ᵐᵒᵖ := RingHom.ext fun _ ↦ rfl
-  have sR : (RingHom.op (RingHom.id R'')).comp (RingHom.op (g'.comp g)) =
-      (RingHom.op g').comp (RingHom.op g) := RingHom.ext fun _ ↦ rfl
-  have sS : (RingHom.op (RingHom.id S'')).comp (RingHom.op (h'.comp h)) =
-      (RingHom.op h').comp (RingHom.op h) := RingHom.ext fun _ ↦ rfl
-  -- Extension along `g' ∘ g` is isomorphic to extension along `g` and then `g'`, through the
-  -- square `sR` and extension along the identity; likewise for `h' ∘ h`.
-  refine (RelativeK0.map_congr.{u, u} _ _ _ _
-    ((Functor.rightUnitor _).symm ≪≫ Functor.isoWhiskerLeft _
-      (RingHom.finiteProjectiveModulesExtendScalarsIdIso _ eR).symm ≪≫
-      RingHom.finiteProjectiveModulesExtendScalarsCompIso _ _ _ _ sR)
-    ((Functor.rightUnitor _).symm ≪≫ Functor.isoWhiskerLeft _
-      (RingHom.finiteProjectiveModulesExtendScalarsIdIso _ eS).symm ≪≫
-      RingHom.finiteProjectiveModulesExtendScalarsCompIso _ _ _ _ sS)
-    fun X ↦ ObjectProperty.hom_ext _ (ModuleCat.hom_ext ?_)).trans
-      (RelativeK0.map_comp.{u, u, u} _ _ _ _ _ _)
-  simp only [Iso.trans_hom, Iso.symm_hom, NatTrans.comp_app, Functor.rightUnitor_inv_app,
-    Functor.associator_hom_app, Functor.associator_inv_app, Functor.isoWhiskerLeft_hom,
-    Functor.isoWhiskerRight_hom, Functor.whiskerLeft_app, Functor.whiskerRight_app,
-    ObjectProperty.FullSubcategory.comp_hom, ObjectProperty.FullSubcategory.id_hom,
-    ModuleCat.hom_comp, ModuleCat.hom_id, LinearMap.comp_id,
+  -- Compose on the left with the identity of `K₀(f'')`, induced by the identity square, so that
+  -- both sides are induced by pasted squares. Their functors are compared by extension of scalars
+  -- around the squares `id ∘ (g' ∘ g) = g' ∘ g` and `id ∘ (h' ∘ h) = h' ∘ h`.
+  refine (AddMonoidHom.id_comp _).symm.trans ?_
+  rw [← map_id f'']
+  refine ((RelativeK0.map_comp.{u, u, u} _ _ _ _ _ _).symm.trans
+    (RelativeK0.map_congr.{u, u} _ _ _ _
+      (RingHom.finiteProjectiveModulesExtendScalarsCompIso _ _ _ _
+        (RingHom.op_comp_op_eq_op_comp_op (RingHom.id_comp (g'.comp g))))
+      (RingHom.finiteProjectiveModulesExtendScalarsCompIso _ _ _ _
+        (RingHom.op_comp_op_eq_op_comp_op (RingHom.id_comp (h'.comp h))))
+      fun X ↦ ObjectProperty.hom_ext _ (ModuleCat.hom_ext ?_))).trans
+    (RelativeK0.map_comp.{u, u, u} _ _ _ _ _ _)
+  -- The components of the associators are identities, and on underlying modules the condition is
+  -- `TauCeti.BalancedExtension.commSqEquiv_paste`.
+  simp only [Iso.trans_hom, Iso.symm_hom, NatTrans.comp_app, Functor.associator_hom_app,
+    Functor.associator_inv_app, Functor.isoWhiskerLeft_hom, Functor.isoWhiskerRight_hom,
+    Functor.whiskerLeft_app, Functor.whiskerRight_app, Functor.comp_obj, Category.id_comp,
+    Category.comp_id, Category.assoc, ObjectProperty.FullSubcategory.comp_hom, ModuleCat.hom_comp,
     RingHom.finiteProjectiveModulesExtendScalars_map_hom_hom,
-    RingHom.finiteProjectiveModulesExtendScalarsIdIso_inv_app_hom_hom,
     RingHom.finiteProjectiveModulesExtendScalarsCompIso_hom_app_hom_eq_commSqEquiv]
-  -- On underlying modules, with the components of the unitors and associators read as identities,
-  -- both sides send `1 ⊗ (1 ⊗ p)` to `1 ⊗ (1 ⊗ (1 ⊗ p))`.
-  exact (BalancedExtension.hom_ext₂ fun p ↦ by simp :
-    BalancedExtension.map (RingHom.op f'')
-        ((BalancedExtension.commSqEquiv sR X.obj).toLinearMap ∘ₗ
-          ((BalancedExtension.congrRingHom eR).trans (BalancedExtension.lid R''ᵐᵒᵖ
-            (BalancedExtension (RingHom.op (g'.comp g)) X.obj))).symm.toLinearMap) ∘ₗ
-      (BalancedExtension.commSqEquiv (RingHom.op_comp_op_eq_op_comp_op hsq'') X.obj).toLinearMap =
-    ((BalancedExtension.commSqEquiv (RingHom.op_comp_op_eq_op_comp_op hsq')
-          (BalancedExtension (RingHom.op g) X.obj)).toLinearMap ∘ₗ
-        BalancedExtension.map (RingHom.op h')
-          (BalancedExtension.commSqEquiv (RingHom.op_comp_op_eq_op_comp_op hsq)
-            X.obj).toLinearMap) ∘ₗ
-      ((BalancedExtension.commSqEquiv sS (BalancedExtension (RingHom.op f) X.obj)).toLinearMap ∘ₗ
-        ((BalancedExtension.congrRingHom eS).trans
-          (BalancedExtension.lid S''ᵐᵒᵖ (BalancedExtension (RingHom.op (h'.comp h))
-            (BalancedExtension (RingHom.op f) X.obj)))).symm.toLinearMap))
+  exact BalancedExtension.commSqEquiv_paste _ _ _ _ _ _ _
 
 end Map
 

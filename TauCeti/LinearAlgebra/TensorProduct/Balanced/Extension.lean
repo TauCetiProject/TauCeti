@@ -583,6 +583,9 @@ theorem cancelBaseChange_comp_map {P' : Type*} [AddCommGroup P'] [Module R P'] (
 
 variable {f g} in
 /-- `T`-linear maps out of `T ⊗_S (S ⊗_R P)` agree once they agree on the tensors `1 ⊗ (1 ⊗ p)`. -/
+-- Above the priority of `hom_ext`, so that `ext` reduces to the tensors `1 ⊗ (1 ⊗ p)` instead of
+-- stopping at the tensors `1 ⊗ y` with `y : S ⊗_R P`.
+@[ext (high + 1)]
 theorem hom_ext₂ {M : Type*} [AddCommGroup M] [Module T M]
     {φ ψ : BalancedExtension g (BalancedExtension f P) →ₗ[T] M}
     (h : ∀ p, φ (tmul g 1 (tmul f 1 p)) = ψ (tmul g 1 (tmul f 1 p))) : φ = ψ :=
