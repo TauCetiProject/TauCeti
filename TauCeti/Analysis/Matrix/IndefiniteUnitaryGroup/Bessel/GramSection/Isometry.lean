@@ -9,9 +9,9 @@ public import Mathlib.Analysis.Matrix.MeasurableSpace
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Complex
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.GramSection.Basic
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.OpenCell
+public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Frame.Transport
 import TauCeti.LinearAlgebra.Matrix.Block
 import TauCeti.LinearAlgebra.Matrix.Determinant.FrameGram
-import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Frame.Transport
 import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.Basic
 
 /-!
@@ -29,7 +29,8 @@ Extended by the identity off the open cell, it is a measurable section of the fr
   the section in the unitary group of `J`.
 * `TauCeti.conjTranspose_besselGramSectionMatrix_mul_mul`: on the open cell it is an isometry.
 * `TauCeti.besselGramSectionMatrix_mul_frame`: it sends `E` to `TauCeti.besselGramFrame k Z`.
-* `TauCeti.frameGram_besselGramSection`: the frame Gram matrix of the section at `Z` is `Z`.
+* `TauCeti.frameGram_besselGramSectionMatrix`, `TauCeti.frameGram_besselGramSection`: the frame
+  Gram matrix of the section at `Z` is `Z`.
 * `TauCeti.measurable_besselGramSection`: the section is measurable.
 
 ## References
@@ -94,6 +95,12 @@ noncomputable def besselGramSectionMatrix (k : κ) (Z : Matrix (Fin (r + 1)) (Fi
     Matrix (BesselIndex r κ) (BesselIndex r κ) ℂ :=
   frameTransport J (fromCols (besselGramFrame k Zᴴ) E) (fromCols E (besselGramFrame k Z))
 
+/-- The defining equation of `TauCeti.besselGramSectionMatrix`. -/
+theorem besselGramSectionMatrix_def (k : κ) (Z : Matrix (Fin (r + 1)) (Fin (r + 1)) ℂ) :
+    besselGramSectionMatrix k Z =
+      frameTransport J (fromCols (besselGramFrame k Zᴴ) E) (fromCols E (besselGramFrame k Z)) :=
+  (rfl)
+
 private theorem frame_gram_frame : Eᴴ * J * E = single (last r) (last r) (-1) := by
   simpa only [middleGram_inr_inr] using frameColumns_gram_self (ϱ := r) T
 
@@ -147,12 +154,16 @@ noncomputable def besselGramSection (k : κ) (Z : Matrix (Fin (r + 1)) (Fin (r +
 @[simp] theorem besselGramSection_of_notMem (k : κ) (hZ : Z ∉ besselOpenCell ℂ r) :
     besselGramSection k Z = 1 := by simp [besselGramSection, hZ]
 
+/-- On the open cell, the frame Gram matrix of the Gram section matrix at `Z` is `Z`. -/
+@[simp] theorem frameGram_besselGramSectionMatrix (k : κ) (hZ : Z ∈ besselOpenCell ℂ r) :
+    frameGram T (besselGramSectionMatrix k Z) = Z := by
+  rw [← frameColumns_gram, besselGramSectionMatrix_mul_frame k hZ, besselGramFrame_crossGram_left]
+
 /-- **The Gram section is a section of the frame Gram map on the open cell**: the frame Gram
 matrix of `γ_Z` is `Z`. -/
 theorem frameGram_besselGramSection (k : κ) (hZ : Z ∈ besselOpenCell ℂ r) :
     frameGram T ((besselGramSection k Z).val : Matrix _ _ ℂ) = Z := by
-  rw [← frameColumns_gram, coe_besselGramSection k hZ, besselGramSectionMatrix_mul_frame k hZ,
-    besselGramFrame_crossGram_left]
+  simp [hZ]
 
 private theorem continuousOn_besselGramSectionMatrix (k : κ) :
     ContinuousOn (besselGramSectionMatrix (r := r) k) (besselOpenCell ℂ r) := by
