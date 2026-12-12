@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.Perfectoid.Integral.Basic
 import TauCeti.RingTheory.Perfectoid.Integral.RelativeUntilt
 import TauCeti.RingTheory.Perfectoid.Integral.Map
+import TauCeti.RingTheory.WittVector.MapEquiv
 
 /-!
 # Factoring a pair of maps through a common integral perfectoid ring
@@ -39,20 +40,15 @@ private theorem exists_lift_untiltQuotientMap [Fact ¬IsUnit (p : R)] [Fact ¬Is
     ∃ g : C →+* WittVector p (PreTilt T p) ⧸ span {η}, (PreTilt.untiltQuotientMap hη).comp g = k ∧
       ∀ w, g (i (fontaineTheta R p w)) =
         Ideal.Quotient.mk _ (WittVector.map (PreTilt.map p (k.comp i)) w) := by
-  let ψ := (Ideal.Quotient.mk (span {η})).comp (WittVector.map (PreTilt.map p k))
-  have hψ : RingHom.ker (fontaineTheta C p) ≤ RingHom.ker ψ := by
-    rw [ker_fontaineTheta_eq_span_map i hξ, span_singleton_le_iff_mem, RingHom.mem_ker,
-      RingHom.comp_apply, Ideal.Quotient.eq_zero_iff_mem]
-    rw [PreTilt.map_comp] at he
-    exact mem_span_singleton.mpr (he ▸ dvd_refl _)
-  have hs := IsIntegralPerfectoid.surjective_fontaineTheta (p := p) (A := C)
-  let g := (fontaineTheta C p).liftOfSurjective hs ⟨ψ, hψ⟩
-  have hg (w) : g (fontaineTheta C p w) = ψ w :=
-    RingHom.liftOfSurjective_comp_apply _ hs ⟨ψ, hψ⟩ w
+  rw [PreTilt.map_comp, WittVector.map_comp, RingHom.comp_apply] at he
+  subst η
+  obtain ⟨g, hg⟩ := PreTilt.exists_map_untiltQuotient (ker_fontaineTheta_eq_span_map i hξ)
+    (PreTilt.map p k)
   refine ⟨g, RingHom.ext fun c ↦ ?_, fun w ↦ ?_⟩
-  · obtain ⟨w, rfl⟩ := hs c
-    rw [RingHom.comp_apply, hg, RingHom.comp_apply, PreTilt.untiltQuotientMap_mk, theta_natural]
-  · rw [← theta_natural, hg, PreTilt.map_comp]
+  · obtain ⟨w, rfl⟩ := IsIntegralPerfectoid.surjective_fontaineTheta (p := p) c
+    rw [RingHom.comp_apply, ← RingHom.comp_apply g, hg, RingHom.comp_apply,
+      PreTilt.untiltQuotientMap_mk, theta_natural]
+  · rw [← theta_natural, ← RingHom.comp_apply g, hg, PreTilt.map_comp]
     rfl
 
 variable (p) in

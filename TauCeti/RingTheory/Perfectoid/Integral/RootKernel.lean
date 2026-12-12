@@ -7,7 +7,7 @@ module
 
 public import TauCeti.RingTheory.Perfectoid.Integral.Basic
 import TauCeti.RingTheory.Perfectoid.Integral.Map
-import TauCeti.RingTheory.Perfectoid.Integral.Untilt
+import TauCeti.RingTheory.Perfectoid.Integral.RelativeUntilt
 import TauCeti.RingTheory.Perfectoid.PreTilt.Range
 import TauCeti.RingTheory.Perfectoid.PreTilt.Roots
 
@@ -51,37 +51,28 @@ private theorem exists_quotient_of_tilt_range [Fact ¬IsUnit (p : A)] [Fact ¬Is
   have : IsAdicComplete (span {(WittVector.map i ξ).coeff 0}) (PreTilt.map p f).range := by
     rw [WittVector.map_coeff]
     exact PreTilt.isAdicComplete_range_map f hξ₀
-  let J := span {WittVector.map i ξ}
   have := (hd.map i).isIntegralPerfectoid_quotient
-  let ψ := (Ideal.Quotient.mk J).comp (WittVector.map i)
-  have hψ : RingHom.ker (fontaineTheta A p) ≤ RingHom.ker ψ := by
-    rw [hξ, span_singleton_le_iff_mem, RingHom.mem_ker, RingHom.comp_apply,
-      Ideal.Quotient.eq_zero_iff_mem]
-    exact mem_span_singleton_self _
-  let θ := fontaineTheta A p
-  have hθ : Function.Surjective θ := IsIntegralPerfectoid.surjective_fontaineTheta
-  let g := θ.liftOfSurjective hθ ⟨ψ, hψ⟩
-  have hg (w) : g (θ w) = ψ w := θ.liftOfSurjective_comp_apply hθ ⟨ψ, hψ⟩ w
+  obtain ⟨g, hg⟩ := PreTilt.exists_map_untiltQuotient hξ i
   have hgs : Function.Surjective g := by
     intro b
     obtain ⟨w, hw⟩ := Ideal.Quotient.mk_surjective.comp
       (WittVector.map_surjective i (PreTilt.map p f).rangeRestrict_surjective) b
-    exact ⟨θ w, (hg w).trans hw⟩
+    exact ⟨fontaineTheta A p w, (RingHom.congr_fun hg w).trans hw⟩
   refine ⟨RingHom.ker g, .of_ringEquiv (RingHom.quotientKerEquivOfSurjective hgs).symm, ?_, ?_⟩
   · intro a ha
-    obtain ⟨w, rfl⟩ := hθ a
-    rw [RingHom.mem_ker, hg, RingHom.comp_apply, Ideal.Quotient.eq_zero_iff_mem] at ha
+    obtain ⟨w, rfl⟩ := IsIntegralPerfectoid.surjective_fontaineTheta (p := p) a
+    rw [RingHom.mem_ker, ← RingHom.comp_apply, hg, RingHom.comp_apply,
+      Ideal.Quotient.eq_zero_iff_mem] at ha
     obtain ⟨y, hy⟩ := mem_span_singleton.mp ha
     obtain ⟨v, rfl⟩ := WittVector.map_surjective i (PreTilt.map p f).rangeRestrict_surjective y
     have he : WittVector.map (PreTilt.map p f) w = WittVector.map (PreTilt.map p f) (ξ * v) :=
       congrArg (WittVector.map (PreTilt.map p f).range.subtype) (hy.trans (map_mul _ _ _).symm)
-    rw [RingHom.mem_ker, show θ = fontaineTheta A p from rfl, ← theta_natural, he,
-      theta_natural, map_mul,
+    rw [RingHom.mem_ker, ← theta_natural, he, theta_natural, map_mul,
       RingHom.mem_ker.mp hξ₀, zero_mul, map_zero]
   · intro x hx
     have hi : i x = 0 := Subtype.ext hx
-    rw [RingHom.mem_ker, ← fontaineTheta_teichmuller, hg, RingHom.comp_apply,
-      map_teichmuller, hi, teichmuller_zero, map_zero]
+    rw [RingHom.mem_ker, ← fontaineTheta_teichmuller, ← RingHom.comp_apply, hg,
+      RingHom.comp_apply, map_teichmuller, hi, teichmuller_zero, map_zero]
 
 /-- A map from an integral perfectoid ring to a `p`-adically complete ring factors through
 an integral perfectoid quotient killing all compatible root sequences in the kernel. -/

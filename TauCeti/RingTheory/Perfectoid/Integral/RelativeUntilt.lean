@@ -23,6 +23,21 @@ open Ideal WittVector TauCeti.Perfectoid
 
 namespace PreTilt
 
+/-- A map from the tilt of an integral perfectoid ring induces a map from the ring
+to the quotient of the new Witt vectors by the image of the Fontaine generator. -/
+theorem exists_map_untiltQuotient {p : ℕ} [Fact p.Prime] {R S : Type*} [CommRing R] [CommRing S]
+    [IsIntegralPerfectoid p R] [Fact ¬IsUnit (p : R)] {ξ : WittVector p (PreTilt R p)}
+    (hξ : RingHom.ker (fontaineTheta R p) = span {ξ}) (f : PreTilt R p →+* S) :
+    ∃ a : R →+* WittVector p S ⧸ span {WittVector.map f ξ},
+      a.comp (fontaineTheta R p) = (Ideal.Quotient.mk _).comp (WittVector.map f) := by
+  let ψ := (Ideal.Quotient.mk (span {WittVector.map f ξ})).comp (WittVector.map f)
+  have hψ : RingHom.ker (fontaineTheta R p) ≤ RingHom.ker ψ := by
+    rw [hξ, span_singleton_le_iff_mem, RingHom.mem_ker, RingHom.comp_apply,
+      Ideal.Quotient.eq_zero_iff_mem]
+    exact mem_span_singleton_self _
+  have hs := IsIntegralPerfectoid.surjective_fontaineTheta (p := p) (A := R)
+  exact ⟨_, RingHom.liftOfSurjective_comp _ hs ⟨ψ, hψ⟩⟩
+
 variable {p : ℕ} [Fact p.Prime] {T : Type*} [CommRing T] [Fact ¬IsUnit (p : T)]
   [IsAdicComplete (span {(p : T)}) T] {ξ : WittVector p (PreTilt T p)}
   (hξ : ξ ∈ RingHom.ker (fontaineTheta T p))

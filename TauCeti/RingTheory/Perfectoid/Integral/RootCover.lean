@@ -9,7 +9,7 @@ public import TauCeti.RingTheory.Perfectoid.Integral.UntiltFlat
 public import TauCeti.RingTheory.Perfectoid.Integral.Basic
 import TauCeti.RingTheory.Perfect.Basic
 import TauCeti.RingTheory.Perfectoid.Integral.Tilt
-import TauCeti.RingTheory.Perfectoid.Integral.Untilt
+import TauCeti.RingTheory.Perfectoid.Integral.RelativeUntilt
 import TauCeti.RingTheory.WittVector.RootCover
 
 /-!
@@ -83,21 +83,14 @@ theorem exists_isIntegralPerfectoid_root_cover :
     rw [WittVector.map_coeff]
     exact ha
   have hd := (IsIntegralPerfectoid.isDistinguished_of_ker_fontaineTheta_eq_span hξ).map f
-  let θ := fontaineTheta R p
-  let ψ := (Ideal.Quotient.mk J).comp (WittVector.map f)
-  have hψ : RingHom.ker θ ≤ RingHom.ker ψ := by
-    rw [show θ = fontaineTheta R p from rfl, hξ, span_singleton_le_iff_mem,
-      RingHom.mem_ker, RingHom.comp_apply, Ideal.Quotient.eq_zero_iff_mem]
-    exact mem_span_singleton_self _
-  have hs : Function.Surjective θ := IsIntegralPerfectoid.surjective_fontaineTheta
-  let a := θ.liftOfSurjective hs ⟨ψ, hψ⟩
-  have hq : a.comp θ = ψ := θ.liftOfSurjective_comp hs ⟨ψ, hψ⟩
+  obtain ⟨a, hq⟩ := PreTilt.exists_map_untiltQuotient hξ f
+  have hs := IsIntegralPerfectoid.surjective_fontaineTheta (p := p) (A := R)
   refine ⟨_, _, hd.isIntegralPerfectoid_quotient, a, ?_, fun x ↦ ?_⟩
-  · refine WittVector.faithfullyFlat_modP_map θ (Ideal.Quotient.mk _) hs
+  · refine WittVector.faithfullyFlat_modP_map _ (Ideal.Quotient.mk _) hs
       Ideal.Quotient.mk_surjective ?_ ?_ f a hq hf
-    · rw [show θ = fontaineTheta R p from rfl, hξ, Ideal.map_span, Set.image_singleton,
+    · rw [hξ, Ideal.map_span, Set.image_singleton,
         constantCoeff_apply]
-    · simp only [J, Ideal.mk_ker, Ideal.map_span, Set.image_singleton, constantCoeff_apply,
+    · simp only [Ideal.mk_ker, Ideal.map_span, Set.image_singleton, constantCoeff_apply,
         WittVector.map_coeff]
   · obtain ⟨w, rfl⟩ := hs x
     obtain ⟨y, hy⟩ := he w
