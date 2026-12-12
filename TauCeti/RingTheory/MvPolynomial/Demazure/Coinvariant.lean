@@ -9,7 +9,6 @@ public import TauCeti.RingTheory.MvPolynomial.Demazure.Grading
 public import TauCeti.RingTheory.MvPolynomial.Demazure.Pairing
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Coinvariant
 public import TauCeti.RingTheory.SimpleModule.Socle
-public import Mathlib.RingTheory.Jacobson.Radical
 public import TauCeti.RingTheory.LocalRing.Socle
 
 /-!
@@ -39,9 +38,10 @@ lies in the kernel of the augmentation; this needs only locality, so it is
 dots act by multiplication by the variables, these say that the coinvariant module has a simple
 socle and a simple head over every subalgebra containing the dots: the inputs to Kato's theorem
 on the restrictions of the coinvariant module to `NHₙ₋ₘ ⊗ NHₘ`.
-The compatible-action results below express this directly for any algebra action whose
-submodules are stable under the variables: its socle is the span of the staircase class,
-its radical contains exactly the proper submodules, and its socle and head are simple.
+The compatible-action results below express the socle assertion directly for any algebra action
+whose submodules are stable under the variables: its socle is simple and is the span of the
+staircase class. The radical and head results are in
+`TauCeti.RingTheory.MvPolynomial.Symmetric.Coinvariant` for any finite variable type.
 
 ## Main results
 
@@ -56,6 +56,10 @@ its radical contains exactly the proper submodules, and its socle and head are s
   contains the class of `x^δ`.
 * `TauCeti.PolynomialCoinvariant.mk_staircase_mem_of_forall_mk_X_mul_mem`: over a field, every
   nonzero subspace stable under multiplication by the variables contains the class of `x^δ`.
+
+* `TauCeti.PolynomialCoinvariant.socle_eq_span_staircase_of_forall_mk_X_mul_mem`: the socle of a
+  compatible action with variable-stable submodules is the span of the staircase class.
+* `TauCeti.PolynomialCoinvariant.isSimpleModule_socle_of_forall_mk_X_mul_mem`: that socle is simple.
 
 ## References
 
@@ -256,16 +260,6 @@ theorem mk_staircase_mem_submodule_of_forall_mk_X_mul_mem
     (p := N.restrictScalars K) (fun r q hq => hX N r q hq)
     (fun h => hN ((Submodule.restrictScalars_eq_bot_iff K _ _).1 h))
 
-/-- Every proper submodule of a compatible action with variable-stable submodules lies in the
-augmentation kernel. -/
-theorem augmentation_eq_zero_of_mem_submodule_of_forall_mk_X_mul_mem
-    {N : Submodule A (PolynomialCoinvariant K (Fin n))} (hN : N ≠ ⊤)
-    {q : PolynomialCoinvariant K (Fin n)} (hq : q ∈ N) :
-    augmentation q = 0 := by
-  exact augmentation_eq_zero_of_forall_mk_X_mul_mem
-    (p := N.restrictScalars K) (fun r q hv => hX N r q hv)
-    (fun h => hN ((Submodule.restrictScalars_eq_top_iff K _ _).1 h)) hq
-
 /-- The staircase class spans a minimal nonzero submodule for any compatible action
 whose submodules are stable under multiplication by the variables. -/
 theorem isAtom_span_staircase_of_forall_mk_X_mul_mem :
@@ -301,55 +295,6 @@ theorem isSimpleModule_socle_of_forall_mk_X_mul_mem :
       (socle A (PolynomialCoinvariant K (Fin n))) := by
   rw [socle_eq_span_staircase_of_forall_mk_X_mul_mem hX]
   exact isSimpleModule_iff_isAtom.2 (isAtom_span_staircase_of_forall_mk_X_mul_mem hX)
-
-/-- **The radical of a compatible action with variable-stable submodules is its unique maximal
-submodule.** -/
-theorem isCoatom_jacobson_of_forall_mk_X_mul_mem :
-    IsCoatom (Module.jacobson A (PolynomialCoinvariant K (Fin n))) := by
-  let J : Submodule A (PolynomialCoinvariant K (Fin n)) := sSup {N | N ≠ ⊤}
-  have hle : J.restrictScalars K ≤ LinearMap.ker
-      (augmentation (R := K) (σ := Fin n)).toLinearMap := by
-    rw [Submodule.restrictScalars_sSup]
-    apply sSup_le
-    rintro _ ⟨N, hN, rfl⟩ q hq
-    exact augmentation_eq_zero_of_mem_submodule_of_forall_mk_X_mul_mem hX hN hq
-  have hJ : J ≠ ⊤ := by
-    intro h
-    have h1 : (1 : PolynomialCoinvariant K (Fin n)) ∈ J := by simp [h]
-    have hz := hle h1
-    simp at hz
-  have ha : IsCoatom J := isCoatom_iff_ge_of_le.2
-    ⟨hJ, fun N hN _ => le_sSup hN⟩
-  have heq : Module.jacobson A (PolynomialCoinvariant K (Fin n)) = J := by
-    apply le_antisymm (sInf_le ha)
-    apply le_sInf
-    intro N hN
-    exact le_of_eq ((hN.le_iff_eq hJ).1 (le_sSup hN.ne_top))
-  exact heq.symm ▸ ha
-
-/-- A submodule of a compatible action with variable-stable submodules is proper exactly when it
-lies in the radical. -/
-theorem le_jacobson_iff_of_forall_mk_X_mul_mem
-    {N : Submodule A (PolynomialCoinvariant K (Fin n))} :
-    N ≤ Module.jacobson A (PolynomialCoinvariant K (Fin n)) ↔ N ≠ ⊤ := by
-  constructor
-  · intro hN heq
-    exact (isCoatom_jacobson_of_forall_mk_X_mul_mem hX).ne_top (top_le_iff.1 (heq ▸ hN))
-  · intro hN
-    have : Module.Finite A
-        (PolynomialCoinvariant K (Fin n)) := .of_restrictScalars_finite K _ _
-    obtain ⟨M, hM, hNM⟩ := (eq_top_or_exists_le_coatom N).resolve_left hN
-    have hJM : Module.jacobson A
-        (PolynomialCoinvariant K (Fin n)) ≤ M := sInf_le hM
-    exact hNM.trans (le_of_eq
-      (((isCoatom_jacobson_of_forall_mk_X_mul_mem hX).le_iff_eq hM.ne_top).1 hJM))
-
-/-- **The head of a compatible action with variable-stable submodules is simple.** -/
-theorem isSimpleModule_quotient_jacobson_of_forall_mk_X_mul_mem :
-    IsSimpleModule A
-      (PolynomialCoinvariant K (Fin n) ⧸
-        Module.jacobson A (PolynomialCoinvariant K (Fin n))) :=
-  isSimpleModule_iff_isCoatom.2 (isCoatom_jacobson_of_forall_mk_X_mul_mem hX)
 
 end CompatibleAction
 

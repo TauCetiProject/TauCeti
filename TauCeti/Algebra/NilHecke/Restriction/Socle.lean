@@ -104,7 +104,7 @@ instance isSimpleModule_socle_tensorProduct :
   isSimpleModule_socle_of_forall_mk_X_mul_mem
     (fun _ _ _ hq => mk_X_mul_mem_tensorProduct_submodule hq)
 
-/-- **The radical of a parabolic restriction is its unique maximal submodule.** -/
+/-- **The radical of a parabolic restriction is a maximal submodule.** -/
 theorem isCoatom_jacobson_tensorProduct :
     IsCoatom (Module.jacobson (NilHeckeAlgebra K n ⊗[K] NilHeckeAlgebra K m)
       (PolynomialCoinvariant K (Fin (n + m)))) :=
