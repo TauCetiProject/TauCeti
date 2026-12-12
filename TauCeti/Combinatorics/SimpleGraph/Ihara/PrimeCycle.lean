@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.SimpleGraph.Hashimoto
-import TauCeti.Data.Fin.Basic
+import TauCeti.Dynamics.PeriodicPts.Stream
+import TauCeti.Dynamics.PeriodicPts.MinimalPeriodCard
 
 /-!
 # Cyclically reduced and primitive vertex sequences
@@ -43,6 +44,9 @@ A sequence `a : Fin m → V` is identified with the `m`-periodic map `i ↦ a (i
 that rotations become the shift `f ↦ (i ↦ f (i + 1))` and the least period of a sequence is the
 minimal period (`Function.minimalPeriod`) of the shift at that map.
 
+The definitions follow B. Braams, `lean-ASGT` (<https://github.com/bjbraams/lean-ASGT>),
+file `ASGT/ExpanderGraphs/Ihara.lean`.
+
 ## References
 
 * A. Lubotzky, *Discrete Groups, Expanding Graphs and Invariant Measures*, Progress in
@@ -71,8 +75,8 @@ noncomputable def cyclicallyReducedCount (m : ℕ) : ℕ :=
   Nat.card {a : Fin m → V // G.IsCyclicallyReduced m a}
 
 /-- The number `P_m` of cyclically reduced sequences of length `m` fixed by no rotation by `d`
-with `0 < d < m`, and `0` when there are infinitely many. It is `m` times the number of prime
-cycles of length `m`. -/
+with `0 < d < m`, and `0` when there are infinitely many. For `m ≥ 1` it is `m` times the number
+of prime cycles of length `m`; `P_0 = 1` counts the empty sequence. -/
 noncomputable def primitiveCount (m : ℕ) : ℕ :=
   Nat.card {a : Fin m → V // G.IsCyclicallyReduced m a ∧
     ∀ d, 0 < d → d < m → a ∘ (finRotate m)^[d] ≠ a}
@@ -117,11 +121,6 @@ variable {G}
 
 /-! ### Closed non-backtracking walks -/
 
-/-- The rotation of `Fin m` adds `1` modulo `m`. -/
-private theorem finRotate_eq_mk {m : ℕ} (i : Fin m) :
-    finRotate m i = ⟨(i + 1) % m, Nat.mod_lt _ i.pos⟩ :=
-  Fin.ext (by simpa using Fin.coe_finRotate_pow 1 i)
-
 /-- Along a closed walk of length `k + 1`, the vertex after position `i` is the vertex at the
 rotated position. -/
 private theorem getVert_finRotate {u : V} {k : ℕ} {p : G.Walk u u} (hp : p.length = k + 1)
@@ -142,10 +141,13 @@ private theorem isCyclicallyReduced_getVert_iff {u : V} {k : ℕ} {p : G.Walk u 
   -- the tail condition compares the second and the penultimate vertex
   have htail : (∀ h : ¬p.Nil, p.firstDart h ≠ (p.lastDart h).symm) ↔
       p.getVert 1 ≠ p.getVert k := by
-    refine ⟨fun h he ↦ h hnil ?_, fun h _ he ↦ h ?_⟩
-    · ext <;> simp [Walk.firstDart, Walk.lastDart, Walk.snd, Walk.penultimate, hp, he]
-    · simpa [Walk.firstDart, Walk.lastDart, Walk.snd, Walk.penultimate, hp] using
-        congrArg (fun d : G.Dart ↦ d.toProd.2) he
+    have hd (h : ¬p.Nil) : p.firstDart h = (p.lastDart h).symm ↔
+        p.getVert 1 = p.getVert k := by
+      rw [Dart.ext_iff, Walk.firstDart_toProd, Dart.symm_toProd, Walk.lastDart_toProd]
+      change (u, p.getVert 1) = (u, p.getVert (p.length - 1)) ↔ _
+      simp only [Prod.mk.injEq, true_and, hp, Nat.add_sub_cancel]
+    simp only [ne_eq, hd]
+    exact ⟨fun h ↦ h hnil, fun h _ ↦ h⟩
   rw [Walk.isNonBacktrackingCycle_iff, ← Walk.isChain_ne_edges_iff,
     Walk.isChain_ne_edges_iff_getVert_ne, htail]
   simp only [IsCyclicallyReduced, getVert_finRotate hp]
@@ -169,8 +171,11 @@ private def walkOfFn {k : ℕ} (a : Fin (k + 1) → V)
     (mt List.ofFn_eq_nil_iff.1 (Nat.succ_ne_zero _)) (List.isChain_iff_getElem.2 fun j hj ↦ by
       rw [List.length_ofFn] at hj
       rw [List.getElem_ofFn, List.getElem_ofFn]
-      simpa only [finRotate_eq_mk, Nat.mod_eq_of_lt (show j < k + 1 by omega)] using
-        ha ⟨j, by omega⟩)).copy
+      convert ha ⟨j, by omega⟩ using 1
+      · simp only [Nat.mod_eq_of_lt (show j < k + 1 by omega)]
+      · congr 1
+        apply Fin.ext
+        simpa using (Fin.coe_finRotate_pow 1 (⟨j, by omega⟩ : Fin (k + 1))).symm)).copy
     (by rw [List.head_ofFn]; exact congrArg a (Fin.ext (by simp)))
     (by rw [List.getLast_ofFn]; exact congrArg a (Fin.ext (by simp)))
 
@@ -231,141 +236,81 @@ theorem cyclicallyReducedCount_eq {m : ℕ} (hm : 0 < m) :
 
 /-! ### Primitive sequences -/
 
-/-- The shift `f ↦ (i ↦ f (i + 1))` of maps on `ℕ`. -/
-private def shift (f : ℕ → V) : ℕ → V := fun i ↦ f (i + 1)
-
-/-- The `n`-th iterate of the shift is the shift by `n`. -/
-private theorem iterate_shift (n : ℕ) (f : ℕ → V) (i : ℕ) : shift^[n] f i = f (i + n) := by
-  induction n generalizing i with
-  | zero => rfl
-  | succ n ih => rw [iterate_succ_apply', shift, ih, add_right_comm, add_assoc]
-
-/-- A map on `ℕ` is a periodic point of the shift with period `n` when `f (i + n) = f i`. -/
-private theorem isPeriodicPt_shift_iff {n : ℕ} {f : ℕ → V} :
-    IsPeriodicPt shift n f ↔ ∀ i, f (i + n) = f i := by
-  simp only [IsPeriodicPt, IsFixedPt, funext_iff, iterate_shift]
-
-/-- An `n`-periodic map on `ℕ` takes the same value at `j` and at `j % n`. -/
-private theorem apply_mod_of_isPeriodicPt {n : ℕ} {f : ℕ → V} (hf : IsPeriodicPt shift n f)
-    (j : ℕ) : f (j % n) = f j := by
-  conv_rhs => rw [← Nat.mod_add_div j n]
-  induction j / n with
-  | zero => rfl
-  | succ q ih => rw [Nat.mul_succ, ← add_assoc, isPeriodicPt_shift_iff.1 hf, ih]
-
-/-- The local conditions of a cyclically reduced sequence, for a map on `ℕ`. -/
-private def IsLocallyReduced (G : SimpleGraph V) (f : ℕ → V) : Prop :=
+/-- The local conditions of a cyclically reduced sequence, for a stream. -/
+private def IsLocallyReduced (G : SimpleGraph V) (f : Stream' V) : Prop :=
   ∀ i, G.Adj (f i) (f (i + 1)) ∧ f i ≠ f (i + 2)
 
-/-- Sequences of length `m ≥ 1` are the `m`-periodic maps on `ℕ`. -/
-private def periodicEquiv (m : ℕ) [NeZero m] :
-    (Fin m → V) ≃ {f : ℕ → V // IsPeriodicPt shift m f} where
-  toFun a := ⟨fun i ↦ a ⟨i % m, Nat.mod_lt _ (NeZero.pos m)⟩,
-    isPeriodicPt_shift_iff.2 fun i ↦ by simp only [Nat.add_mod_right]⟩
-  invFun f i := f.val i
-  left_inv a := funext fun i ↦ by simp only [Nat.mod_eq_of_lt i.isLt]
-  right_inv f := Subtype.ext (funext (apply_mod_of_isPeriodicPt f.property))
-
-/-- The periodic map of a sequence `a` takes the value `a (i mod m)` at `i`. -/
-private theorem periodicEquiv_apply (m : ℕ) [NeZero m] (a : Fin m → V) (i : ℕ) :
-    (periodicEquiv m a).val i = a ⟨i % m, Nat.mod_lt _ (NeZero.pos m)⟩ :=
-  rfl
-
 /-- A sequence is cyclically reduced exactly when its periodic map is locally reduced. -/
-private theorem isCyclicallyReduced_iff_periodicEquiv {m : ℕ} [NeZero m] {a : Fin m → V} :
-    G.IsCyclicallyReduced m a ↔ IsLocallyReduced G (periodicEquiv m a).val := by
-  simp only [IsCyclicallyReduced, IsLocallyReduced, periodicEquiv_apply, finRotate_eq_mk,
+private theorem isCyclicallyReduced_iff_finPeriodicEquiv {m : ℕ} [NeZero m] {a : Fin m → V} :
+    G.IsCyclicallyReduced m a ↔ IsLocallyReduced G (Stream'.finPeriodicEquiv m a).val := by
+  have hrot (i : Fin m) : finRotate m i = ⟨(i + 1) % m, Nat.mod_lt _ (NeZero.pos m)⟩ :=
+    Fin.ext (by simpa using Fin.coe_finRotate_pow 1 i)
+  simp only [IsCyclicallyReduced, IsLocallyReduced, Stream'.finPeriodicEquiv_apply, hrot,
     Nat.mod_add_mod, add_assoc]
   refine ⟨fun h i ↦ ?_, fun h i ↦ ?_⟩
   · simpa only [Nat.mod_add_mod] using h ⟨i % m, Nat.mod_lt _ (NeZero.pos m)⟩
   · simpa only [Nat.mod_eq_of_lt i.isLt] using h i
 
-/-- A sequence is fixed by the rotation by `e` exactly when `e` is a period of its periodic map. -/
-private theorem comp_iterate_finRotate_eq_iff {m : ℕ} [NeZero m] {a : Fin m → V} {e : ℕ} :
-    a ∘ (finRotate m)^[e] = a ↔ IsPeriodicPt shift e (periodicEquiv m a).val := by
-  have hrot (i : Fin m) : (finRotate m)^[e] i = ⟨(i + e) % m, Nat.mod_lt _ (NeZero.pos m)⟩ := by
-    rw [← Equiv.Perm.coe_pow]
-    exact Fin.ext (Fin.coe_finRotate_pow e i)
-  simp only [isPeriodicPt_shift_iff, periodicEquiv_apply, funext_iff, comp_apply, hrot]
-  refine ⟨fun h j ↦ ?_, fun h i ↦ ?_⟩
-  · simpa only [Nat.mod_add_mod] using h ⟨j % m, Nat.mod_lt _ (NeZero.pos m)⟩
-  · simpa only [Nat.mod_eq_of_lt i.isLt] using h i
+/-- The tail operation preserves the local graph conditions. -/
+private def reducedTail (f : {f : Stream' V // IsLocallyReduced G f}) :
+    {f : Stream' V // IsLocallyReduced G f} :=
+  ⟨Stream'.tail f.val, fun i ↦ f.property (i + 1)⟩
 
-/-- A sequence of length `m` is primitive exactly when its periodic map has minimal period `m`. -/
-private theorem isPrimitive_iff_minimalPeriod {m : ℕ} [NeZero m] {a : Fin m → V} :
-    (∀ d, 0 < d → d < m → a ∘ (finRotate m)^[d] ≠ a) ↔
-      minimalPeriod shift (periodicEquiv m a).val = m := by
-  have hm := (periodicEquiv m a).property
-  simp only [ne_eq, comp_iterate_finRotate_eq_iff]
-  refine ⟨fun h ↦ ?_, fun h d hd hdm hper ↦ ?_⟩
-  swap
-  · have := hper.minimalPeriod_le hd
-    omega
-  refine (hm.minimalPeriod_le (NeZero.pos m)).antisymm (not_lt.1 fun hlt ↦ ?_)
-  exact h _ (hm.minimalPeriod_pos (NeZero.pos m)) hlt (isPeriodicPt_minimalPeriod _ _)
+/-- Restricting the tail operation to locally reduced streams preserves periods. -/
+private theorem isPeriodicPt_reducedTail_iff {n : ℕ}
+    {f : {f : Stream' V // IsLocallyReduced G f}} :
+    IsPeriodicPt reducedTail n f ↔ IsPeriodicPt Stream'.tail n f.val := by
+  have h : (reducedTail^[n] f).val = Stream'.tail^[n] f.val :=
+    (Semiconj.iterate_right (f := Subtype.val) (fun _ ↦ rfl) n).eq f
+  change reducedTail^[n] f = f ↔ Stream'.tail^[n] f.val = f.val
+  rw [← h, Subtype.ext_iff]
 
-/-- The cyclically reduced sequences of length `m ≥ 1` are the locally reduced `m`-periodic maps
-on `ℕ`. -/
+/-- Restricting the tail operation to locally reduced streams preserves minimal periods. -/
+private theorem minimalPeriod_reducedTail (f : {f : Stream' V // IsLocallyReduced G f}) :
+    minimalPeriod reducedTail f = minimalPeriod Stream'.tail f.val :=
+  minimalPeriod_eq_minimalPeriod_iff.2 fun _ ↦ isPeriodicPt_reducedTail_iff
+
+/-- Cyclically reduced sequences are periodic points of the restricted tail operation. -/
+private def cyclicallyReducedEquiv (m : ℕ) [NeZero m] :
+    {a : Fin m → V // G.IsCyclicallyReduced m a} ≃ ptsOfPeriod (reducedTail (G := G)) m where
+  toFun a := ⟨⟨(Stream'.finPeriodicEquiv m a.val).val,
+    isCyclicallyReduced_iff_finPeriodicEquiv.1 a.property⟩,
+    isPeriodicPt_reducedTail_iff.2 (Stream'.finPeriodicEquiv m a.val).property⟩
+  invFun f := ⟨(Stream'.finPeriodicEquiv m).symm
+    ⟨f.val.val, isPeriodicPt_reducedTail_iff.1 f.property⟩, by
+      rw [isCyclicallyReduced_iff_finPeriodicEquiv, Equiv.apply_symm_apply]
+      exact f.val.property⟩
+  left_inv a := Subtype.ext ((Stream'.finPeriodicEquiv m).symm_apply_apply a.val)
+  right_inv f := Subtype.ext (Subtype.ext (by simp only [Equiv.apply_symm_apply]))
+
+/-- `N_m` counts periodic points of the restricted tail operation. -/
 private theorem cyclicallyReducedCount_eq_natCard {m : ℕ} [NeZero m] :
-    G.cyclicallyReducedCount m =
-      Nat.card {f : ℕ → V // IsPeriodicPt shift m f ∧ IsLocallyReduced G f} :=
-  Nat.card_congr (((periodicEquiv m).subtypeEquiv fun _ ↦
-    isCyclicallyReduced_iff_periodicEquiv).trans (Equiv.subtypeSubtypeEquivSubtypeInter _ _))
+    G.cyclicallyReducedCount m = Nat.card (ptsOfPeriod (reducedTail (G := G)) m) :=
+  Nat.card_congr (cyclicallyReducedEquiv m)
 
-/-- The primitive sequences of length `m ≥ 1` are the locally reduced maps on `ℕ` of minimal
-period `m`. -/
+/-- Primitive sequences have minimal period `m` under the restricted tail operation. -/
 private def primitiveEquiv (m : ℕ) [NeZero m] :
     {a : Fin m → V // G.IsCyclicallyReduced m a ∧
       ∀ d, 0 < d → d < m → a ∘ (finRotate m)^[d] ≠ a} ≃
-      {f : ℕ → V // minimalPeriod shift f = m ∧ IsLocallyReduced G f} where
-  toFun a := ⟨(periodicEquiv m a.val).val, isPrimitive_iff_minimalPeriod.1 a.property.2,
-    isCyclicallyReduced_iff_periodicEquiv.1 a.property.1⟩
-  invFun f := ⟨(periodicEquiv m).symm ⟨f.val, by
-      have h := isPeriodicPt_minimalPeriod shift f.val
-      rwa [f.property.1] at h⟩, by
-    rw [isCyclicallyReduced_iff_periodicEquiv, isPrimitive_iff_minimalPeriod,
-      Equiv.apply_symm_apply]
-    exact ⟨f.property.2, f.property.1⟩⟩
-  left_inv a := Subtype.ext ((periodicEquiv m).symm_apply_apply a.val)
-  right_inv f := Subtype.ext (by simp only [Equiv.apply_symm_apply])
+      {f : {f : Stream' V // IsLocallyReduced G f} | minimalPeriod reducedTail f = m} where
+  toFun a := ⟨⟨(Stream'.finPeriodicEquiv m a.val).val,
+    isCyclicallyReduced_iff_finPeriodicEquiv.1 a.property.1⟩,
+    (minimalPeriod_reducedTail _).trans
+      (Stream'.forall_comp_iterate_finRotate_ne_iff.1 a.property.2)⟩
+  invFun f := ⟨(Stream'.finPeriodicEquiv m).symm ⟨f.val.val,
+    isPeriodicPt_reducedTail_iff.1
+      (isPeriodicPt_iff_minimalPeriod_dvd.2 f.property.dvd)⟩, by
+      rw [isCyclicallyReduced_iff_finPeriodicEquiv, Stream'.forall_comp_iterate_finRotate_ne_iff,
+        Equiv.apply_symm_apply]
+      exact ⟨f.val.property, (minimalPeriod_reducedTail _).symm.trans f.property⟩⟩
+  left_inv a := Subtype.ext ((Stream'.finPeriodicEquiv m).symm_apply_apply a.val)
+  right_inv f := Subtype.ext (Subtype.ext (by simp only [Equiv.apply_symm_apply]))
 
-/-- `P_m` counts the locally reduced maps on `ℕ` of minimal period `m`, for `m ≥ 1`. -/
+/-- `P_m` counts points of minimal period `m` under the restricted tail operation. -/
 private theorem primitiveCount_eq_natCard {m : ℕ} [NeZero m] :
-    G.primitiveCount m = Nat.card {f : ℕ → V // minimalPeriod shift f = m ∧ IsLocallyReduced G f} :=
+    G.primitiveCount m =
+      Nat.card {f : {f : Stream' V // IsLocallyReduced G f} | minimalPeriod reducedTail f = m} :=
   Nat.card_congr (primitiveEquiv m)
-
-/-- The rotations act freely on the primitive sequences of length `m`, so `m ∣ P_m`. -/
-private theorem dvd_natCard_minimalPeriod {m : ℕ} (hm : 0 < m)
-    [Finite {f : ℕ → V // minimalPeriod shift f = m ∧ IsLocallyReduced G f}] :
-    m ∣ Nat.card {f : ℕ → V // minimalPeriod shift f = m ∧ IsLocallyReduced G f} := by
-  set T := {f : ℕ → V // minimalPeriod shift f = m ∧ IsLocallyReduced G f}
-  have hper (f : T) : IsPeriodicPt shift m f.val := by
-    have h := isPeriodicPt_minimalPeriod shift f.val
-    rwa [f.property.1] at h
-  have hmem (f : T) : f.val ∈ periodicPts shift := mk_mem_periodicPts hm (hper f)
-  -- the shift restricted to `T`
-  let σ : T → T := fun f ↦ ⟨shift f.val, (minimalPeriod_apply (hmem f)).trans f.property.1,
-    fun i ↦ f.property.2 (i + 1)⟩
-  have hσ : ∀ n (f : T), (σ^[n] f).val = shift^[n] f.val :=
-    fun n ↦ (Semiconj.iterate_right (f := Subtype.val) (fun _ ↦ rfl) n).eq
-  let τ : Equiv.Perm T :=
-    { toFun := σ
-      invFun := σ^[m - 1]
-      left_inv f := Subtype.ext (by
-        rw [← iterate_succ_apply, Nat.succ_eq_add_one, Nat.sub_add_cancel hm, hσ]
-        exact hper f)
-      right_inv f := Subtype.ext (by
-        rw [← iterate_succ_apply' σ, Nat.succ_eq_add_one, Nat.sub_add_cancel hm, hσ]
-        exact hper f) }
-  have horbit (f : T) : Nat.card (MulAction.orbit (Subgroup.zpowers τ) f) = m := by
-    rw [Nat.card_congr (MulAction.orbitZPowersEquiv τ f), Nat.card_zmod]
-    refine (minimalPeriod_eq_minimalPeriod_iff.2 fun n ↦ ?_).trans f.property.1
-    -- the permutation `τ` acts on `T` as the restricted shift `σ`
-    rw [IsPeriodicPt, IsFixedPt, IsPeriodicPt, IsFixedPt, ← hσ, ← Subtype.ext_iff]
-    rfl
-  have := Fintype.ofFinite (MulAction.orbitRel.Quotient (Subgroup.zpowers τ) T)
-  rw [Nat.card_congr (MulAction.selfEquivSigmaOrbits (Subgroup.zpowers τ) T), Nat.card_sigma]
-  exact Finset.dvd_sum fun ω _ ↦ (horbit _).symm.dvd
 
 /-- **Primitive sequences.** On a finite vertex type, for `m ≥ 1`, the number of cyclically
 reduced sequences of length `m` is `∑_{d ∣ m} P_d`, since every one is the repetition of a
@@ -375,33 +320,15 @@ theorem cyclicallyReducedCount_eq_sum_primitiveCount [Finite V] {m : ℕ} (hm : 
     G.cyclicallyReducedCount m = ∑ d ∈ m.divisors, G.primitiveCount d ∧
       m ∣ G.primitiveCount m := by
   have : NeZero m := ⟨hm.ne'⟩
-  have hfin (d : ℕ) [NeZero d] :
-      Finite {f : ℕ → V // minimalPeriod shift f = d ∧ IsLocallyReduced G f} :=
-    Finite.of_equiv _ (primitiveEquiv d)
-  refine ⟨?_, by rw [primitiveCount_eq_natCard]; exact dvd_natCard_minimalPeriod hm⟩
-  rw [cyclicallyReducedCount_eq_natCard]
-  have hd {d : ℕ} (hd : d ∈ m.divisors) : NeZero d := ⟨Nat.ne_of_gt (Nat.pos_of_mem_divisors hd)⟩
-  -- a periodic map is sorted by its minimal period, a divisor of `m`
-  let e : {f : ℕ → V // IsPeriodicPt shift m f ∧ IsLocallyReduced G f} ≃
-      Σ d : m.divisors, {f : ℕ → V // minimalPeriod shift f = d ∧ IsLocallyReduced G f} :=
-    { toFun f := ⟨⟨minimalPeriod shift f.val,
-          Nat.mem_divisors.2 ⟨f.property.1.minimalPeriod_dvd, hm.ne'⟩⟩, ⟨f.val, rfl, f.property.2⟩⟩
-      invFun x := ⟨x.snd.val, isPeriodicPt_iff_minimalPeriod_dvd.2
-        (by rw [x.snd.property.1]; exact Nat.dvd_of_mem_divisors x.fst.property),
-        x.snd.property.2⟩
-      left_inv _ := rfl
-      right_inv := by
-        rintro ⟨⟨d, hd⟩, ⟨f, hfd, hf⟩⟩
-        dsimp only at hfd
-        subst hfd
-        rfl }
-  have (d : m.divisors) :
-      Finite {f : ℕ → V // minimalPeriod shift f = d ∧ IsLocallyReduced G f} :=
-    have := hd d.property
-    hfin d
-  rw [Nat.card_congr e, Nat.card_sigma, ← Finset.sum_coe_sort m.divisors]
-  refine Finset.sum_congr rfl fun d _ ↦ ?_
-  have := hd d.property
-  exact primitiveCount_eq_natCard.symm
+  have : Finite (ptsOfPeriod (reducedTail (G := G)) m) :=
+    Finite.of_equiv _ (cyclicallyReducedEquiv m)
+  refine ⟨?_, ?_⟩
+  · rw [cyclicallyReducedCount_eq_natCard,
+      natCard_ptsOfPeriod_eq_sum_natCard_setOfPred_minimalPeriod_eq hm.ne' (Set.toFinite _)]
+    refine Finset.sum_congr rfl fun d hd ↦ ?_
+    have : NeZero d := ⟨Nat.ne_of_gt (Nat.pos_of_mem_divisors hd)⟩
+    exact primitiveCount_eq_natCard.symm
+  · rw [primitiveCount_eq_natCard]
+    exact dvd_natCard_setOfPred_minimalPeriod_eq hm.ne'
 
 end SimpleGraph
