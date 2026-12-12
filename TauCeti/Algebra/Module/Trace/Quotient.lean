@@ -57,12 +57,13 @@ noncomputable def traceQuotientπ : M ⟶ traceQuotient P M :=
   ModuleCat.ofHom (traceFamily R (fun j ↦ ↥(P j)) M).mkQ
 
 /-- The underlying map of the trace-quotient projection is the native quotient map. -/
-@[simp]
+@[simp↓]
 theorem traceQuotientπ_hom :
     (traceQuotientπ P M).hom = (traceFamily R (fun j ↦ ↥(P j)) M).mkQ := by
   rfl
 
 /-- The kernel of the trace-quotient projection is the family trace. -/
+@[simp↓]
 theorem ker_traceQuotientπ :
     LinearMap.ker (traceQuotientπ P M).hom = traceFamily R (fun j ↦ ↥(P j)) M := by
   rw [traceQuotientπ_hom, Submodule.ker_mkQ]
@@ -161,7 +162,7 @@ noncomputable def traceQuotientLift (hN : ∀ j (f : P j ⟶ N), f = 0) (g : M �
     (traceFamily_le_ker_of_hom_eq_zero P M N hN g))
 
 /-- The underlying map of a trace-quotient lift is the native quotient lift. -/
-@[simp]
+@[simp↓]
 theorem traceQuotientLift_hom (hN : ∀ j (f : P j ⟶ N), f = 0) (g : M ⟶ N) :
     (traceQuotientLift P M N hN g).hom = (traceFamily R (fun j ↦ ↥(P j)) M).liftQ g.hom
       (traceFamily_le_ker_of_hom_eq_zero P M N hN g) := by

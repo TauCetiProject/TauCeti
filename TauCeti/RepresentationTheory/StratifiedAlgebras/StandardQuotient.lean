@@ -50,6 +50,7 @@ variable {R : Type u} [Ring R] {I : Type w} [LE I]
   Module.traceFamily R (fun j : {j // ¬j ≤ i} ↦ ↥(P j)) (P i)
 
 /-- The standard kernel is the family trace indexed by the excluded labels. -/
+@[simp ←]
 theorem standardKernel_def :
     standardKernel P i = Module.traceFamily R (fun j : {j // ¬j ≤ i} ↦ ↥(P j)) (P i) := by
   rfl
@@ -75,6 +76,12 @@ noncomputable abbrev standardQuotient : ModuleCat.{v} R :=
 noncomputable def standardQuotientπ : P i ⟶ standardQuotient P i :=
   Module.traceQuotientπ (fun j : {j // ¬j ≤ i} ↦ P j) (P i)
 
+/-- The trace projection for the excluded labels is the standard projection. -/
+@[simp]
+theorem traceQuotientπ_eq_standardQuotientπ :
+    Module.traceQuotientπ (fun j : {j // ¬j ≤ i} ↦ P j) (P i) = standardQuotientπ P i :=
+  (rfl)
+
 /-- The underlying standard-quotient projection is the native quotient map. -/
 @[simp]
 theorem standardQuotientπ_hom :
@@ -82,12 +89,29 @@ theorem standardQuotientπ_hom :
   exact Module.traceQuotientπ_hom _ _
 
 /-- The standard kernel is the kernel of the standard-quotient projection. -/
+@[simp↓]
 theorem ker_standardQuotientπ :
     LinearMap.ker (standardQuotientπ P i).hom = standardKernel P i := by
   rw [standardQuotientπ_hom, Submodule.ker_mkQ]
 
 instance : Epi (standardQuotientπ P i) := by
   exact inferInstanceAs (Epi (Module.traceQuotientπ (fun j : {j // ¬j ≤ i} ↦ P j) (P i)))
+
+/-- The standard projection commutes with maps induced by the excluded family. -/
+@[reassoc (attr := simp)]
+theorem standardQuotientπ_traceQuotientMap {N : ModuleCat.{v} R} (g : P i ⟶ N) :
+    standardQuotientπ P i ≫ Module.traceQuotientMap (fun j : {j // ¬j ≤ i} ↦ P j) g =
+      g ≫ Module.traceQuotientπ (fun j : {j // ¬j ≤ i} ↦ P j) N := by
+  rw [← traceQuotientπ_eq_standardQuotientπ, Module.traceQuotientπ_map]
+
+/-- If every map from an excluded module to `P i` vanishes, the trace comparison inverts the
+standard projection. -/
+@[reassoc (attr := simp)]
+theorem standardQuotientπ_traceQuotientIso_hom
+    (h : ∀ j : {j // ¬j ≤ i}, ∀ f : P j ⟶ P i, f = 0) :
+    standardQuotientπ P i ≫
+      (Module.traceQuotientIso (fun j : {j // ¬j ≤ i} ↦ P j) (P i) h).hom = 𝟙 (P i) := by
+  rw [← traceQuotientπ_eq_standardQuotientπ, Module.traceQuotientπ_iso_hom]
 
 /-- A map kills the standard kernel exactly when it kills every map from an excluded label. -/
 theorem standardKernel_le_ker_iff {N : ModuleCat.{v} R} (g : P i ⟶ N) :
@@ -103,6 +127,14 @@ noncomputable def standardQuotientLift (N : ModuleCat.{v} R)
     standardQuotient P i ⟶ N :=
   Module.traceQuotientLift (fun j : {j // ¬j ≤ i} ↦ P j) (P i) N
     (fun j ↦ hN j j.property) g
+
+/-- The trace quotient lift for the excluded labels is the standard quotient lift. -/
+@[simp]
+theorem traceQuotientLift_eq_standardQuotientLift (N : ModuleCat.{v} R)
+    (hN : ∀ j : {j // ¬j ≤ i}, ∀ f : P j ⟶ N, f = 0) (g : P i ⟶ N) :
+    Module.traceQuotientLift (fun j : {j // ¬j ≤ i} ↦ P j) (P i) N hN g =
+      standardQuotientLift P i N (fun j hj ↦ hN ⟨j, hj⟩) g :=
+  (rfl)
 
 /-- The underlying map of the standard quotient lift is the native quotient lift. -/
 @[simp]
@@ -135,6 +167,14 @@ noncomputable def standardQuotientHomEquiv (N : ModuleCat.{v} R)
     (standardQuotient P i ⟶ N) ≃+ (P i ⟶ N) :=
   Module.traceQuotientHomEquiv (fun j : {j // ¬j ≤ i} ↦ P j) (P i) N
     (fun j ↦ hN j j.property)
+
+/-- The trace quotient Hom equivalence for the excluded labels is the standard one. -/
+@[simp]
+theorem traceQuotientHomEquiv_eq_standardQuotientHomEquiv (N : ModuleCat.{v} R)
+    (hN : ∀ j : {j // ¬j ≤ i}, ∀ f : P j ⟶ N, f = 0) :
+    Module.traceQuotientHomEquiv (fun j : {j // ¬j ≤ i} ↦ P j) (P i) N hN =
+      standardQuotientHomEquiv P i N (fun j hj ↦ hN ⟨j, hj⟩) :=
+  (rfl)
 
 /-- The forward map of the universal property is precomposition with the projection. -/
 @[simp]
