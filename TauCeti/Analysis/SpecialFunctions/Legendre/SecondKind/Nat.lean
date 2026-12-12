@@ -9,7 +9,7 @@ public import Mathlib.RingTheory.Polynomial.ShiftedLegendre
 public import TauCeti.Analysis.SpecialFunctions.Legendre.SecondKind.Basic
 import Mathlib.Topology.Algebra.Polynomial
 import TauCeti.Analysis.SpecialFunctions.Jacobi.Legendre
-import TauCeti.Analysis.SpecialFunctions.Jacobi.Orthogonality
+import TauCeti.Analysis.SpecialFunctions.Legendre.Orthogonality
 import TauCeti.Analysis.SpecialFunctions.Legendre.GeneratingFunction
 import TauCeti.RingTheory.Polynomial.ShiftedLegendre.Rodrigues
 
@@ -87,14 +87,6 @@ private theorem intervalIntegrable_legPReal_div (n : ℕ) (ht : 1 < t) :
     fun _ hs => sub_ne_zero.mpr (ne_of_mem_of_not_mem hs
       (Set.notMem_uIcc_of_gt (by linarith) ht)).symm).intervalIntegrable
 
-/-- `∫₋₁¹ Pₙ₊₁ = 0`, by orthogonality of `Pₙ₊₁` to the constants. -/
-private theorem integral_legPReal_succ (n : ℕ) : ∫ s in (-1 : ℝ)..1, legPReal (n + 1) s = 0 := by
-  rw [integral_of_le (by norm_num), MeasureTheory.integral_Ioc_eq_integral_Ioo]
-  have := integral_eval_mul_jacobi_jacobiMeasure_of_degree_lt (α := 0) (β := 0) (n := n + 1)
-    (q := 1) (by norm_num) (by norm_num) (by rw [degree_one]; exact_mod_cast n.succ_pos)
-  simpa [jacobiMeasure_zero_zero, jacobi_zero_zero_eq_shiftedLegendre_comp, eval_comp,
-    div_eq_mul_inv, mul_comm, legPReal] using this
-
 /-- Neumann's integrals satisfy Bonnet's recurrence: Bonnet's recurrence for `Pₙ(s)` with
 `s = t − (t − s)` and `∫₋₁¹ Pₙ₊₁ = 0`. -/
 private theorem neumannIntegral_add_two (n : ℕ) (ht : 1 < t) :
@@ -113,9 +105,9 @@ private theorem neumannIntegral_add_two (n : ℕ) (ht : 1 < t) :
   have h := integral_congr (μ := MeasureTheory.volume) hpt
   rw [integral_add (((hi _).const_mul _).sub ((hi _).const_mul _)) ((hi _).const_mul _),
     integral_sub ((hi _).const_mul _) ((hi _).const_mul _), integral_const_mul,
-    integral_const_mul, integral_const_mul, integral_const_mul, integral_legPReal_succ,
-    mul_zero] at h
-  simp only [neumannIntegral]
+    integral_const_mul, integral_const_mul, integral_const_mul] at h
+  simp only [legPReal, TauCeti.integral_legP_succ, mul_zero] at h
+  simp only [neumannIntegral, legPReal]
   linear_combination h / 2
 
 /-- Neumann's integral at `n = 0` is `½ log((t + 1)/(t − 1))`. -/
@@ -128,9 +120,7 @@ private theorem neumannIntegral_zero (ht : 1 < t) :
 
 /-- `P₁(s) = s`. -/
 private theorem legPReal_one (s : ℝ) : legPReal 1 s = s := by
-  simp only [legPReal, shiftedLegendre_one, Polynomial.map_sub, Polynomial.map_one,
-    Polynomial.map_mul, Polynomial.map_ofNat, Polynomial.map_X, eval_sub, eval_one, eval_mul,
-    eval_ofNat, eval_X]
+  simp [legPReal, shiftedLegendre_one]
   ring
 
 /-- Neumann's integral at `n = 1` is `t` times its value at `n = 0`, minus `1`. -/
@@ -142,12 +132,13 @@ private theorem neumannIntegral_one (ht : 1 < t) :
       field_simp [sub_ne_zero.mpr (ne_of_mem_of_not_mem hs
         (Set.notMem_uIcc_of_gt (by linarith) ht)).symm]
       ring
-  rw [neumannIntegral_zero ht, neumannIntegral, integral_congr hpt,
-    integral_sub ((intervalIntegrable_inv (fun s hs => sub_ne_zero.mpr (ne_of_mem_of_not_mem hs
-      (Set.notMem_uIcc_of_gt (by linarith) ht)).symm)
-      (by fun_prop)).const_mul _) intervalIntegrable_const, integral_const_mul,
-    integral_comp_sub_left (fun u => u⁻¹) t, sub_neg_eq_add,
-    integral_inv_of_pos (by linarith) (by linarith), integral_const, smul_eq_mul]
+  have hi : IntervalIntegrable (fun s => (t - s)⁻¹) MeasureTheory.volume (-1) 1 := by
+    simpa [legPReal, shiftedLegendre_zero] using intervalIntegrable_legPReal_div 0 ht
+  rw [neumannIntegral, integral_congr hpt,
+    integral_sub (hi.const_mul _) intervalIntegrable_const, integral_const_mul,
+    integral_const, smul_eq_mul]
+  simp only [neumannIntegral, legPReal, shiftedLegendre_zero, Polynomial.map_one, eval_one,
+    one_div]
   ring
 
 /-- **Neumann's integral** (DLMF 14.12.13): for `n : ℕ` and `t > 1`,
