@@ -163,14 +163,15 @@ variable {α : Type*}
 /-- A set of formulas closed under taking immediate subformulas. -/
 structure IsSubformulaClosed (Φ : Set (Formula α)) : Prop where
   /-- Both arguments of an implication belong to the set. -/
-  of_imp_mem : ∀ {φ ψ}, imp φ ψ ∈ Φ → φ ∈ Φ ∧ ψ ∈ Φ
+  mem_and_mem_of_imp_mem : ∀ {φ ψ}, imp φ ψ ∈ Φ → φ ∈ Φ ∧ ψ ∈ Φ
   /-- The argument of a necessity belongs to the set. -/
-  of_box_mem : ∀ {φ}, box φ ∈ Φ → φ ∈ Φ
+  mem_of_box_mem : ∀ {φ}, box φ ∈ Φ → φ ∈ Φ
 
 /-- The subformulas of a single formula form a subformula-closed set. -/
 theorem Formula.isSubformulaClosed_subformulas [DecidableEq α] (φ : Formula α) :
     IsSubformulaClosed (φ.subformulas : Set (Formula α)) where
-  of_imp_mem h := ⟨mem_subformulas_of_imp_mem_left h, mem_subformulas_of_imp_mem_right h⟩
-  of_box_mem h := mem_subformulas_of_box_mem h
+  mem_and_mem_of_imp_mem h :=
+    ⟨mem_subformulas_of_imp_mem_left h, mem_subformulas_of_imp_mem_right h⟩
+  mem_of_box_mem h := mem_subformulas_of_box_mem h
 
 end TauCeti.Modal

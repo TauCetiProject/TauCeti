@@ -106,10 +106,10 @@ theorem sat_filtration_iff (hΦ : IsSubformulaClosed Φ)
   | var p => simp only [sat_var, mem_filtrationVal_iff_of_mem hφ]
   | bot => simp only [not_sat_bot]
   | imp φ ψ ihφ ihψ =>
-    obtain ⟨h₁, h₂⟩ := hΦ.of_imp_mem hφ
+    obtain ⟨h₁, h₂⟩ := hΦ.mem_and_mem_of_imp_mem hφ
     simp only [sat_imp, ihφ h₁, ihψ h₂]
   | box φ ih =>
-    have h := ih (hΦ.of_box_mem hφ)
+    have h := ih (hΦ.mem_of_box_mem hφ)
     rw [sat_box]
     constructor
     · exact fun h' => (sat_box R V x φ).mpr fun y hxy =>
