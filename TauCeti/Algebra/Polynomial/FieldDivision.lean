@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Polynomial.FieldDivision
+import Mathlib.RingTheory.Polynomial.Content
 import Mathlib.Tactic.LinearCombination
 
 /-!
@@ -15,11 +16,16 @@ A relation `A * q + B * p = 0` between polynomials over a field says that `p` di
 by the Bézout identity for the gcd, `p` then divides `A * gcd p q`.  So a nonzero `A` in such a
 relation has degree at least `deg p - deg (gcd p q)`: this is the degree bound behind the
 nonvanishing of the principal subresultant coefficient at the degree of the gcd.
+
+Two polynomials over a field that are not coprime, the first nonzero, have a common monic factor
+of positive degree, their gcd (`Polynomial.exists_monic_dvd_of_not_isCoprime`).
 -/
 
 public section
 
 namespace Polynomial
+
+section DecidableEq
 
 variable {K : Type*} [Field K] [DecidableEq K]
 
@@ -42,5 +48,21 @@ theorem eq_zero_of_mul_add_mul_eq_zero_of_degree_lt {p q A B : K[X]}
       linear_combination EuclideanDomain.gcdB p q * hAB⟩
   have := (natDegree_le_of_dvd hdvd (mul_ne_zero hA0 hg)).trans natDegree_mul_le
   omega
+
+end DecidableEq
+
+variable {K : Type*} [Field K]
+
+/-- A failure of coprimality is witnessed by the greatest common divisor, a monic common factor of
+positive degree. -/
+theorem exists_monic_dvd_of_not_isCoprime {f g : K[X]} (hf : f ≠ 0) (h : ¬IsCoprime f g) :
+    ∃ u : K[X], u.Monic ∧ 0 < u.natDegree ∧ u ∣ f ∧ u ∣ g := by
+  classical
+  have h0 : gcd f g ≠ 0 := fun h0 ↦ hf ((gcd_eq_zero_iff f g).1 h0).1
+  have hu : (gcd f g).Monic := normalize_gcd f g ▸ monic_normalize h0
+  refine ⟨gcd f g, hu, ?_, gcd_dvd_left f g, gcd_dvd_right f g⟩
+  rw [hu.natDegree_pos]
+  rintro h1
+  exact h (isRelPrime_iff_isCoprime.1 (gcd_isUnit_iff_isRelPrime.1 (h1 ▸ isUnit_one)))
 
 end Polynomial

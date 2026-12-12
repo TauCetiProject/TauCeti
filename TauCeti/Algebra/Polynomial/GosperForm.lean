@@ -13,6 +13,8 @@ import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 import Mathlib.Order.Prod.Lex.Basic
 import Mathlib.RingTheory.PrincipalIdealDomain
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Algebra.Polynomial.FieldDivision
+import TauCeti.Algebra.Polynomial.Taylor
 
 /-!
 # Gosper forms and Gosper–Petkovšek forms of rational functions
@@ -134,24 +136,6 @@ theorem IsGosperForm.isCoprime {p q a b c : K[X]} (h : IsGosperForm p q a b c) :
 
 /-! ### Existence of Gosper–Petkovšek forms -/
 
-private theorem comp_X_add_one (f : K[X]) : f.comp (X + 1) = taylor 1 f := by
-  rw [taylor_apply, map_one]
-
-private theorem monic_taylor {f : K[X]} (hf : f.Monic) (r : K) : (taylor r f).Monic := by
-  rw [Monic.def, leadingCoeff_taylor, hf.leadingCoeff]
-
-/-- A failure of coprimality is witnessed by the greatest common divisor, a monic common factor of
-positive degree. -/
-private theorem exists_monic_dvd_of_not_isCoprime {f g : K[X]} (hf : f ≠ 0)
-    (h : ¬IsCoprime f g) : ∃ u : K[X], u.Monic ∧ 0 < u.natDegree ∧ u ∣ f ∧ u ∣ g := by
-  classical
-  have h0 : gcd f g ≠ 0 := fun h0 ↦ hf ((gcd_eq_zero_iff f g).1 h0).1
-  have hu : (gcd f g).Monic := normalize_gcd f g ▸ monic_normalize h0
-  refine ⟨gcd f g, hu, ?_, gcd_dvd_left f g, gcd_dvd_right f g⟩
-  rw [hu.natDegree_pos]
-  rintro h1
-  exact h (isRelPrime_iff_isCoprime.1 (gcd_isUnit_iff_isRelPrime.1 (h1 ▸ isUnit_one)))
-
 /-- The product `P = ∏_{j=1}^{n} u(X - j)` satisfies `u · P = P(X + 1) · u(X - n)`: both sides are
 `∏_{j=0}^{n} u(X - j)`. -/
 private theorem mul_prod_taylor_eq (u : K[X]) (n : ℕ) :
@@ -177,21 +161,21 @@ private theorem exists_lt_of_not_isCoprime_taylor {p q a b c : K[X]} (hq : q ≠
     rintro rfl
     simp [hq, hb.ne_zero, hc.ne_zero] at h
   obtain ⟨u, hu, hu0, ⟨a', rfl⟩, b'', hb''⟩ := exists_monic_dvd_of_not_isCoprime ha hab
-  have hb''m : b''.Monic := hu.of_mul_monic_left (hb'' ▸ monic_taylor hb _)
+  have hb''m : b''.Monic := hu.of_mul_monic_left (hb'' ▸ hb.taylor _)
   set P := ∏ j ∈ range n, taylor (-((j : K) + 1)) u
-  have hP : P.Monic := monic_prod_of_monic _ _ fun j _ ↦ monic_taylor hu _
+  have hP : P.Monic := monic_prod_of_monic _ _ fun j _ ↦ hu.taylor _
   -- `b = u(X - n) · b''(X - n)`
   have hb' : b = taylor (-(n : K)) u * taylor (-(n : K)) b'' := by
-    rw [← taylor_mul, ← hb'', taylor_taylor, neg_add_cancel, taylor_zero]
-  refine ⟨a', taylor (-(n : K)) b'', c * P, monic_taylor hb''m _, hc.mul hP, ?_, ?_⟩
-  · refine mul_right_cancel₀ (monic_taylor hu (-(n : K))).ne_zero ?_
+    rw [← taylor_mul, ← hb'', taylor_neg_taylor]
+  refine ⟨a', taylor (-(n : K)) b'', c * P, hb''m.taylor _, hc.mul hP, ?_, ?_⟩
+  · refine mul_right_cancel₀ (hu.taylor (-(n : K))).ne_zero ?_
     rw [taylor_mul]
     linear_combination P * h - q * c * P * hb' + p * a' * taylor 1 c * mul_prod_taylor_eq u n
   · have ha' : a' ≠ 0 := right_ne_zero_of_mul ha
     rw [Prod.Lex.toLex_lt_toLex]
     left
     rw [natDegree_taylor, natDegree_mul hu.ne_zero ha', hb', natDegree_mul
-      (monic_taylor hu _).ne_zero (monic_taylor hb''m _).ne_zero, natDegree_taylor,
+      (hu.taylor _).ne_zero (hb''m.taylor _).ne_zero, natDegree_taylor,
       natDegree_taylor]
     omega
 
@@ -215,7 +199,7 @@ private theorem exists_lt_of_not_isCoprime_left {p q a b c : K[X]} (hq : q ≠ 0
     linear_combination h
   · rw [Prod.Lex.toLex_lt_toLex]
     right
-    rw [natDegree_mul hu.ne_zero ha', natDegree_mul ha' (monic_taylor hu _).ne_zero,
+    rw [natDegree_mul hu.ne_zero ha', natDegree_mul ha' (hu.taylor _).ne_zero,
       natDegree_taylor, natDegree_mul hu.ne_zero hc'.ne_zero]
     constructor <;> omega
 
@@ -229,21 +213,21 @@ private theorem exists_lt_of_not_isCoprime_right {p q a b c : K[X]}
         toLex (a.natDegree + b.natDegree, c.natDegree) := by
   obtain ⟨u, hu, hu0, ⟨b', rfl⟩, c'', hc''⟩ := exists_monic_dvd_of_not_isCoprime hb.ne_zero hbc
   have hb' : b'.Monic := hu.of_mul_monic_left hb
-  have hc''m : c''.Monic := hu.of_mul_monic_left (hc'' ▸ monic_taylor hc _)
+  have hc''m : c''.Monic := hu.of_mul_monic_left (hc'' ▸ hc.taylor _)
   -- `c = u(X - 1) · c''(X - 1)`
   have hc' : c = taylor (-1) u * taylor (-1) c'' := by
-    rw [← taylor_mul, ← hc'', taylor_taylor, neg_add_cancel, taylor_zero]
-  refine ⟨a, b' * taylor (-1) u, taylor (-1) c'', hb'.mul (monic_taylor hu _),
-    monic_taylor hc''m _, ?_, ?_⟩
+    rw [← taylor_mul, ← hc'', taylor_neg_taylor]
+  refine ⟨a, b' * taylor (-1) u, taylor (-1) c'', hb'.mul (hu.taylor _),
+    hc''m.taylor _, ?_, ?_⟩
   · refine mul_left_cancel₀ hu.ne_zero ?_
-    rw [taylor_taylor, add_neg_cancel, taylor_zero]
+    rw [show taylor 1 (taylor (-1) c'') = c'' by simpa using taylor_neg_taylor (-1 : K) c'']
     linear_combination h - q * u * b' * hc' + p * a * hc''
   · rw [Prod.Lex.toLex_lt_toLex]
     right
     have hcdeg : c.natDegree = u.natDegree + c''.natDegree := by
       rw [← natDegree_taylor c 1, hc'', natDegree_mul hu.ne_zero hc''m.ne_zero]
     rw [natDegree_mul hu.ne_zero hb'.ne_zero, natDegree_mul hb'.ne_zero
-      (monic_taylor hu _).ne_zero, natDegree_taylor, natDegree_taylor, hcdeg]
+      (hu.taylor _).ne_zero, natDegree_taylor, natDegree_taylor, hcdeg]
     constructor <;> omega
 
 /-- Every Gosper triple of `q / p` with `q ≠ 0` leads to a Gosper–Petkovšek form, by descent along
@@ -269,8 +253,8 @@ private theorem exists_isGosperPetkovsekForm_of_mul_eq {p q : K[X]} (hq : q ≠ 
   · obtain ⟨a', b', c', hb', hc', h', hlt⟩ := exists_lt_of_not_isCoprime_right hb hc h h₃
     exact ih _ hlt a' b' c' hb' hc' h' rfl
   push Not at h₁
-  refine ⟨a, b, c, ⟨⟨hc.ne_zero, comp_X_add_one c ▸ h, fun n ↦ ?_⟩, hb, hc, h₂,
-    comp_X_add_one c ▸ h₃⟩⟩
+  refine ⟨a, b, c, ⟨⟨hc.ne_zero, comp_X_add_one_eq_taylor c ▸ h, fun n ↦ ?_⟩, hb, hc, h₂,
+    comp_X_add_one_eq_taylor c ▸ h₃⟩⟩
   rw [← taylor_apply]
   exact h₁ n
 
@@ -288,13 +272,6 @@ theorem exists_isGosperPetkovsekForm {p : K[X]} (hp : p ≠ 0) (q : K[X]) :
   ring
 
 /-! ### Divisibility and uniqueness -/
-
-private theorem isCoprime_taylor {f g : K[X]} (h : IsCoprime f g) (r : K) :
-    IsCoprime (taylor r f) (taylor r g) := by
-  simpa using h.map (taylorAlgHom r).toRingHom
-
-private theorem taylor_dvd_taylor {f g : K[X]} (h : f ∣ g) (r : K) : taylor r f ∣ taylor r g := by
-  simpa using _root_.map_dvd (taylorAlgHom r) h
 
 /-- If `d ∣ d(X + 1) · B`, then `d ∣ B(X) B(X + 1) ⋯ B(X + m - 1) · d(X + m)`. -/
 private theorem dvd_prod_taylor_mul_of_dvd {d B : K[X]} (h : d ∣ taylor 1 d * B) (m : ℕ) :
@@ -330,8 +307,8 @@ theorem dvd_of_mul_comp_eq [CharZero K] {a b c a₁ b₁ c₁ : K[X]} (hc : c �
     (hac : IsCoprime a c) (hbc : IsCoprime b (c.comp (X + 1)))
     (hab₁ : ∀ h : ℕ, IsCoprime a₁ (b₁.comp (X + C (h : K))))
     (h : a * c.comp (X + 1) * b₁ * c₁ = a₁ * c₁.comp (X + 1) * b * c) : c ∣ c₁ := by
-  rw [comp_X_add_one] at hbc
-  rw [comp_X_add_one, comp_X_add_one] at h
+  rw [comp_X_add_one_eq_taylor] at hbc
+  rw [comp_X_add_one_eq_taylor, comp_X_add_one_eq_taylor] at h
   simp only [← taylor_apply] at hab₁
   -- Write `c = g d` and `c₁ = g e` with `g = gcd(c, c₁)` and `gcd(d, e) = 1`; then `d` is a unit.
   classical
@@ -353,7 +330,7 @@ theorem dvd_of_mul_comp_eq [CharZero K] {a b c a₁ b₁ c₁ : K[X]} (hc : c �
       (hde'.dvd_of_dvd_mul_right ((dvd_mul_left d (a₁ * taylor 1 e * b)).trans (dvd_of_eq ?_)))
     linear_combination -h'
   have h₂ : taylor 1 d ∣ a₁ * d := by
-    refine ((isCoprime_taylor hde' 1).mul_right hbc.of_mul_right_right.symm).dvd_of_dvd_mul_right
+    refine ((hde'.taylor 1).mul_right hbc.of_mul_right_right.symm).dvd_of_dvd_mul_right
       ((dvd_mul_left (taylor 1 d) (a * b₁ * e)).trans (dvd_of_eq ?_))
     linear_combination h'
   -- For large `m`, `d(X + m)` and `d(X - m)` are coprime to `d`.
@@ -361,15 +338,15 @@ theorem dvd_of_mul_comp_eq [CharZero K] {a b c a₁ b₁ c₁ : K[X]} (hc : c �
     obtain ⟨m, hm⟩ := (finite_setOf_not_isCoprime_comp_X_add_C hd hd).exists_notMem
     exact ⟨m, by simpa [taylor_apply] using hm⟩
   have hm' : IsCoprime d (taylor (-(m : K)) d) := by
-    have hm' := (isCoprime_taylor hm (-(m : K))).symm
-    rwa [taylor_taylor, neg_add_cancel, taylor_zero] at hm'
+    have hm' := (hm.taylor (-(m : K))).symm
+    rwa [taylor_neg_taylor] at hm'
   have hP := hm.dvd_of_dvd_mul_right (dvd_prod_taylor_mul_of_dvd h₁ m)
   have hQ := hm'.dvd_of_dvd_mul_right (dvd_prod_taylor_neg_mul_of_dvd h₂ m)
   -- The two products are coprime since `a₁` and `b₁` are shift-coprime.
   have hPQ : IsCoprime (∏ i ∈ range m, taylor (i : K) b₁)
       (∏ j ∈ range m, taylor (-((j : K) + 1)) a₁) := by
     refine IsCoprime.prod_left fun i _ ↦ IsCoprime.prod_right fun j _ ↦ ?_
-    have hij := isCoprime_taylor (hab₁ (i + j + 1)) (-((j : K) + 1))
+    have hij := (hab₁ (i + j + 1)).taylor (-((j : K) + 1))
     rw [taylor_taylor, show -((j : K) + 1) + ((i + j + 1 : ℕ) : K) = i by push_cast; ring] at hij
     exact hij.symm
   rw [hcd, hce]
@@ -381,9 +358,9 @@ private theorem mul_comp_eq_of_isGosperForm {p q a b c a₁ b₁ c₁ : K[X]} (h
     a * c.comp (X + 1) * b₁ * c₁ = a₁ * c₁.comp (X + 1) * b * c := by
   rcases eq_or_ne q 0 with rfl | hq
   · have ha : a = 0 := by
-      simpa [hp, comp_X_add_one, h.c_ne_zero] using h.mul_eq_mul_comp.symm
+      simpa [hp, comp_X_add_one_eq_taylor, h.c_ne_zero] using h.mul_eq_mul_comp.symm
     have ha₁ : a₁ = 0 := by
-      simpa [hp, comp_X_add_one, h₁.c_ne_zero] using h₁.mul_eq_mul_comp.symm
+      simpa [hp, comp_X_add_one_eq_taylor, h₁.c_ne_zero] using h₁.mul_eq_mul_comp.symm
     simp [ha, ha₁]
   refine mul_left_cancel₀ (mul_ne_zero hp hq) ?_
   linear_combination (p * a * c.comp (X + 1)) * h₁.mul_eq_mul_comp -
@@ -408,7 +385,7 @@ theorem IsGosperPetkovsekForm.unique [CharZero K] {p q a b c a' b' c' : K[X]} (h
       (h'.dvd_of_isGosperForm hp h.toIsGosperForm))
   subst hc
   have hcc : c * c.comp (X + 1) ≠ 0 := by
-    rw [comp_X_add_one]
+    rw [comp_X_add_one_eq_taylor]
     exact mul_ne_zero h.c_ne_zero fun h0 ↦ h.c_ne_zero ((taylor_eq_zero 1 c).1 h0)
   have hab : a * b' = a' * b := by
     refine mul_right_cancel₀ hcc ?_
