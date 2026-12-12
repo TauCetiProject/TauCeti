@@ -35,7 +35,7 @@ namespace TauCeti
 
 variable {N V R L : Type*} [AddCommGroup N] [DecidableEq N]
   [NormedAddCommGroup V] [NormedSpace ℝ V]
-  [CommRing R] [Algebra ℚ R] [LieRing L] [LieAlgebra R L]
+  [CommRing R] [SMul ℚ R] [LieRing L] [LieAlgebra R L]
   [LieAlgebra ℚ L] [IsScalarTower ℚ R L]
   {i : (N →+ ℤ) →+ V} {h : Toric.IsIntegralLattice i}
 
@@ -61,8 +61,6 @@ structure CompletedDiagram where
 namespace CompletedDiagram
 
 variable {s d ℒ} (D : CompletedDiagram s d ℒ)
-
-local notation "ℒℚ" => (fun n => Submodule.restrictScalars ℚ (ℒ n))
 
 /-- An allowed point lies off every wall at every cutoff. The quiver on these points has
 the polygonal paths admissible at all orders. -/
@@ -108,19 +106,19 @@ variable {x y z : D.Point}
 open CommonWallComplement
 
 private theorem truncationMap_pathProduct_project (p : Quiver.Path x y) {k l : ℕ} (hkl : k ≤ l) :
-    BCHGroup.truncationMap d ℒℚ hkl
+    BCHGroup.truncationMap d ℒ hkl
       ((D.level l).pathProduct ((projectPrefunctor l).mapPath p)) =
         (D.level k).pathProduct ((projectPrefunctor k).mapPath p) := by
   induction l, hkl using Nat.le_induction with
   | base => simp
   | succ l hkl ih =>
-    rw [← BCHGroup.truncationMap_comp d ℒℚ hkl (Nat.le_succ l), MonoidHom.comp_apply,
+    rw [← BCHGroup.truncationMap_comp d ℒ hkl (Nat.le_succ l), MonoidHom.comp_apply,
       ← KSComplex.pathProduct_truncate]
     rw [D.compatible l _ _ ((vertices_projectPrefunctor l p).trans
       (vertices_projectPrefunctor (l + 1) p).symm), ih]
 
 /-- The complete path product in the inverse limit of the truncated BCH groups. -/
-def pathProduct (p : Quiver.Path x y) : d.completedBCHGroup ℒℚ :=
+def pathProduct (p : Quiver.Path x y) : d.completedBCHGroup ℒ :=
   ⟨fun k => (D.level k).pathProduct ((projectPrefunctor k).mapPath p),
     (mem_completedGroup_iff _ _).mpr fun k l hkl => by
       rw [PositiveDegrees.bchTower_map]
@@ -189,7 +187,7 @@ theorem IsConsistent.existsUnique_pathProduct (x y : D.Point) :
 
 /-- Transport between allowed points of a consistent completed diagram is their common
 all-order path product. -/
-def IsConsistent.transport (x y : D.Point) : d.completedBCHGroup ℒℚ :=
+def IsConsistent.transport (x y : D.Point) : d.completedBCHGroup ℒ :=
   (hD.existsUnique_pathProduct x y).exists.choose
 
 /-- Every all-order path computes transport between its endpoints. -/

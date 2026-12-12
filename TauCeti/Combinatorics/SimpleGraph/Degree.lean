@@ -8,16 +8,17 @@ module
 public import Mathlib.Algebra.Group.Action.Pretransitive
 public import Mathlib.Combinatorics.SimpleGraph.Finite
 import Mathlib.Combinatorics.SimpleGraph.DegreeSum
+import TauCeti.Algebra.Order.BigOperators.Sum.Min
 
 public import Mathlib.Combinatorics.SimpleGraph.Connectivity.Connected
 
 /-!
-# Vertex degrees and graph actions
+# Vertex degrees, conjugate degrees and graph actions
 
-A vertex of degree greater than `k` keeps `k` distinct neighbours after any single vertex is set
-aside. For `k = 2` this is the step that grows a branch vertex into a star: the vertex set aside is
-the neighbour already used, for instance the next vertex along a path, and the two remaining
-neighbours are new leaves.
+A vertex of degree at least `k` has `k` distinct neighbours, and a vertex of degree greater than
+`k` keeps `k` distinct neighbours after any single vertex is set aside. For `k = 2` this is the
+step that grows a branch vertex into a star: the vertex set aside is the neighbour already used,
+for instance the next vertex along a path, and the two remaining neighbours are new leaves.
 
 A group action preserving adjacency preserves the degree of every vertex with a finite neighbour
 set, without requiring a finite vertex set; a pretransitive one makes all such degrees equal.
@@ -26,14 +27,24 @@ A vertex outside a finite set `s` has, among the vertices of `s`, as many neighb
 `Gᶜ` together as `s` has vertices: the degree count behind `SimpleGraph.degree_compl`, relative to
 `s`.
 
+The *conjugate degree sequence* is `d*ᵢ = #{x | i ≤ d(x)}`, the conjugate partition of the degree
+sequence. Its sum over `i = 1, …, n` is twice the number of edges of a graph on `n` vertices.
+
+## Main definitions
+
+* `SimpleGraph.conjDegree G i`: the number of vertices of degree at least `i`.
+
 ## Main results
 
+* `SimpleGraph.sum_conjDegree`: the conjugate degrees sum to twice the number of edges.
 * `SimpleGraph.degree_smul`: a graph action preserves degrees.
 * `SimpleGraph.degree_eq_of_pretransitive`: a pretransitive graph action makes degrees equal.
 * `SimpleGraph.exists_injective_adj_ne_of_lt_degree`: a vertex of degree greater than `k` has an
   injective `Fin k`-indexed family of neighbours, all different from any given vertex.
 * `SimpleGraph.exists_adj_adj_ne_of_three_le_degree`: the case `k = 2`, as two distinct
   neighbours.
+* `SimpleGraph.exists_injective_adj_of_le_degree`: a vertex of degree at least `k` has an
+  injective `Fin k`-indexed family of neighbours.
 * `SimpleGraph.card_filter_adj_add_card_filter_compl_adj`: the neighbours in `s` of a vertex
   outside `s`, in `G` and in `Gᶜ`, number `#s` together.
 * `SimpleGraph.IsRegularOfDegree.two_mul_card_edgeFinset`: a `d`-regular graph on `n` vertices has
@@ -45,6 +56,12 @@ A vertex outside a finite set `s` has, among the vertices of `s`, as many neighb
   bijection of the vertices, by those of another graph has at most as many edges, and
   `SimpleGraph.degree_eq_of_degree_le_of_card_edgeFinset_le`: if it has at least as many edges,
   the degrees agree.
+
+## References
+
+The definition of `SimpleGraph.conjDegree` and the statement of `SimpleGraph.sum_conjDegree`
+follow B. Braams's [lean-ASGT](https://github.com/bjbraams/lean-ASGT),
+`ASGT/LaplacianSpectra/Bounds.lean`. The proofs here are new.
 -/
 
 public section
@@ -80,6 +97,16 @@ theorem exists_injective_adj_ne_of_lt_degree {V : Type*} {G : SimpleGraph V} {v 
   refine ⟨fun i ↦ f i, Subtype.val_injective.comp f.injective, fun i ↦ ?_, fun i ↦ ?_⟩
   · exact (mem_neighborFinset ..).1 (Finset.mem_of_mem_erase (f i).property)
   · exact Finset.ne_of_mem_erase (f i).property
+
+/-- **`k` distinct neighbours of `v`, indexed by `Fin k`, from a degree of at least `k`.** -/
+theorem exists_injective_adj_of_le_degree {V : Type*} {G : SimpleGraph V} {v : V}
+    [Fintype (G.neighborSet v)] {k : ℕ} (hv : k ≤ G.degree v) :
+    ∃ c : Fin k → V, Function.Injective c ∧ ∀ i, G.Adj v (c i) := by
+  classical
+  obtain ⟨f⟩ := Function.Embedding.nonempty_of_card_le (α := Fin k)
+    (β := G.neighborFinset v) (by simpa [card_neighborFinset_eq_degree] using hv)
+  exact ⟨fun i ↦ f i, Subtype.val_injective.comp f.injective, fun i ↦
+    (mem_neighborFinset ..).1 (f i).property⟩
 
 /-- **Two distinct neighbours of `v` other than a given vertex `x`, from a degree of at least
 three.** -/
@@ -176,5 +203,47 @@ theorem degree_eq_of_degree_le_of_card_edgeFinset_le {V W : Type*} [Fintype V] [
     rw [e.sum_comp fun w ↦ H.degree w, sum_degrees_eq_twice_card_edges,
       sum_degrees_eq_twice_card_edges, card_edgeFinset_le_of_degree_le e h |>.antisymm hE]
   exact (sum_eq_sum_iff_of_le fun v _ ↦ h v).mp hsum v (mem_univ v)
+
+/-! ### Conjugate degrees -/
+
+section ConjDegree
+
+open Finset
+
+variable {V : Type*} (G : SimpleGraph V) [Fintype V] [DecidableRel G.Adj]
+
+/-- The conjugate degree `d*ᵢ`: the number of vertices of degree at least `i`. -/
+def conjDegree (i : ℕ) : ℕ := #{x | i ≤ G.degree x}
+
+theorem conjDegree_def (i : ℕ) : G.conjDegree i = #{x | i ≤ G.degree x} := (rfl)
+
+@[simp]
+theorem conjDegree_zero : G.conjDegree 0 = Fintype.card V := by
+  simp [conjDegree_def]
+
+/-- The conjugate degree `d*ᵢ` vanishes for `i` at least the number of vertices, since every
+degree is less than the number of vertices. -/
+theorem conjDegree_eq_zero_of_card_le {i : ℕ} (hi : Fintype.card V ≤ i) : G.conjDegree i = 0 := by
+  rw [conjDegree_def, card_eq_zero, filter_eq_empty_iff]
+  exact fun x _ ↦ not_le.2 ((G.degree_lt_card_verts x).trans_le hi)
+
+/-- The conjugate degrees are nonincreasing. -/
+theorem conjDegree_antitone : Antitone G.conjDegree := fun _ _ hij ↦
+  card_le_card (monotone_filter_right _ fun _ _ h ↦ hij.trans h)
+
+/-- A conjugate degree is at most the number of vertices. -/
+theorem conjDegree_le_card (i : ℕ) : G.conjDegree i ≤ Fintype.card V :=
+  card_le_univ _
+
+/-- **The conjugate degrees sum to twice the number of edges**: `∑_{i = 1}^n d*ᵢ = 2m` for a
+graph with `n` vertices and `m` edges. -/
+theorem sum_conjDegree :
+    ∑ i ∈ range (Fintype.card V), G.conjDegree (i + 1) = 2 * #G.edgeFinset := by
+  rw [← G.sum_degrees_eq_twice_card_edges]
+  simpa only [conjDegree_def, ← Nat.lt_iff_add_one_le,
+    min_eq_right (G.degree_lt_card_verts _).le] using
+    (sum_min_eq_sum_range_card_filter_lt univ (fun x ↦ G.degree x) (Fintype.card V)).symm
+
+end ConjDegree
 
 end SimpleGraph
