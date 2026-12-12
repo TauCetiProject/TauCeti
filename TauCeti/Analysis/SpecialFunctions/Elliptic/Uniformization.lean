@@ -16,6 +16,7 @@ import Mathlib.NumberTheory.LSeries.HurwitzZetaValues
 import Mathlib.NumberTheory.ModularForms.LevelOne.GradedRing
 import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.Basic
 import TauCeti.AlgebraicGeometry.EllipticCurve.Weierstrass
+import TauCeti.Analysis.SpecialFunctions.Elliptic.Weierstrass.Order
 
 /-!
 # The Weierstrass curve of a period lattice
@@ -78,6 +79,11 @@ while it vanishes on `Λ` and nowhere else. A point `(x, y)` of the curve with `
   `UpperHalfPlane.mdifferentiable_g₃_periodPair`).
 * `UpperHalfPlane.weierstrassCurve_Δ_periodPair`: the discriminant of the curve of `ℤ τ + ℤ` is
   `(2 π)¹² Δ(τ)`.
+* `UpperHalfPlane.weierstrassCurve_c₄_periodPair`,
+  `UpperHalfPlane.weierstrassCurve_c₄_two_pi_I_smul_periodPair`,
+  `UpperHalfPlane.weierstrassCurve_Δ_two_pi_I_smul_periodPair`: the curve of `ℤ τ + ℤ` has
+  `c₄ = 16 π⁴ E₄(τ)`, and the curve of `2 π i (ℤ τ + ℤ)`, the model adapted to `2 π i du`, has
+  `c₄ = E₄(τ)` and discriminant `Δ(τ)`, with no powers of `π`.
 * `PeriodPair.weierstrassCurve_Δ`, `PeriodPair.weierstrassCurve_Δ_ne_zero`: the discriminant is
   `g₂³ - 27 g₃²`, and it is nonzero.
 * `PeriodPair.weierstrassCurve_c₄`, `PeriodPair.weierstrassCurve_c₆`: the invariants
@@ -249,6 +255,37 @@ lemma weierstrassCurve_Δ_periodPair (τ : ℍ) :
   rw [PeriodPair.weierstrassCurve_Δ, g₂_periodPair, g₃_periodPair,
     discriminant_eq_E₄_cube_sub_E₆_sq]
   ring
+
+/-- The Weierstrass curve of `ℤ τ + ℤ`, the model of `E_τ` adapted to the differential `du`, has
+`c₄ = 12 g₂ = 16 π⁴ E₄(τ)`. -/
+lemma weierstrassCurve_c₄_periodPair (τ : ℍ) :
+    τ.periodPair.weierstrassCurve.c₄ = 16 * π ^ 4 * E₄ τ := by
+  rw [PeriodPair.weierstrassCurve_c₄, g₂_periodPair]
+  ring
+
+/-- The curve of `2 π i (ℤ τ + ℤ)`, the model of `E_τ` adapted to the differential `2 π i du`, is
+the curve of `ℤ τ + ℤ` changed by `u = 2 π i` (`PeriodPair.weierstrassCurve_smul`), so it has
+`c₄ = 16 π⁴ E₄(τ) / (2 π i)⁴ = E₄(τ)`. -/
+lemma weierstrassCurve_c₄_two_pi_I_smul_periodPair (τ : ℍ) :
+    (Units.mk0 (2 * π * I) two_pi_I_ne_zero • τ.periodPair).weierstrassCurve.c₄ = E₄ τ := by
+  have h4 : (2 * π * I : ℂ) ^ 4 = 16 * π ^ 4 := by
+    rw [mul_pow, I_pow_four]
+    ring
+  rw [PeriodPair.weierstrassCurve_smul, variableChange_c₄, weierstrassCurve_c₄_periodPair]
+  simp only [Units.val_inv_eq_inv_val, Units.val_mk0, inv_pow, h4]
+  field_simp
+
+/-- The curve of `2 π i (ℤ τ + ℤ)`, the model of `E_τ` adapted to the differential `2 π i du`, is
+the curve of `ℤ τ + ℤ` changed by `u = 2 π i` (`PeriodPair.weierstrassCurve_smul`), so it has
+discriminant `(2 π)¹² Δ(τ) / (2 π i)¹² = Δ(τ)`. -/
+lemma weierstrassCurve_Δ_two_pi_I_smul_periodPair (τ : ℍ) :
+    (Units.mk0 (2 * π * I) two_pi_I_ne_zero • τ.periodPair).weierstrassCurve.Δ =
+      discriminant τ := by
+  have h12 : (2 * π * I : ℂ) ^ 12 = (2 * π) ^ 12 := by
+    rw [mul_pow, show I ^ 12 = 1 by simp, mul_one]
+  rw [PeriodPair.weierstrassCurve_smul, variableChange_Δ, weierstrassCurve_Δ_periodPair]
+  simp only [Units.val_inv_eq_inv_val, Units.val_mk0, inv_pow, h12]
+  field_simp
 
 end UpperHalfPlane
 
@@ -446,16 +483,6 @@ lemma hasDerivAt_weierstrassP_div_derivWeierstrassP (hl₀ : l₀ ∈ L.lattice)
     (L.analyticAt_cofactor l₀).differentiableAt.hasDerivAt using 1
   norm_num
 
-/-- `℘'` has no zeros in a punctured neighbourhood of a lattice point. -/
-lemma eventually_derivWeierstrassP_ne_zero (hl₀ : l₀ ∈ L.lattice) :
-    ∀ᶠ z in 𝓝[≠] l₀, ℘'[L] z ≠ 0 := by
-  have h := (L.analyticAt_denominator l₀).1.continuousAt.eventually_ne
-    (L.analyticAt_denominator l₀).2
-  filter_upwards [nhdsWithin_le_nhds h, self_mem_nhdsWithin] with z hz (hzl : z ≠ l₀) h0
-  have := L.inv_derivWeierstrassP_eq hl₀ z
-  rw [h0, inv_zero, eq_comm, div_eq_zero_iff] at this
-  exact this.elim (fun h ↦ sub_ne_zero.mpr hzl (pow_eq_zero_iff three_ne_zero |>.mp h)) hz
-
 /-- Off the lattice, the projective coordinates `[℘ : ℘' / 2 : 1]` of the point map in the affine
 chart are nonsingular and represent the point map. -/
 private lemma nonsingular_toAffine_affineChart {z : ℂ} (hz : z ∉ L.lattice) :
@@ -497,7 +524,7 @@ lemma eventually_nonsingular_toAffine_chartAtInfinity (hl₀ : l₀ ∈ L.lattic
         ![2 * (℘[L] z / ℘'[L] z), 1, 2 * (℘'[L] z)⁻¹] ∧
       Projective.Point.toAffine L.weierstrassCurve.toProjective
         ![2 * (℘[L] z / ℘'[L] z), 1, 2 * (℘'[L] z)⁻¹] = L.weierstrassPoint z := by
-  filter_upwards [eventually_nhdsWithin_iff.mp (L.eventually_derivWeierstrassP_ne_zero hl₀)]
+  filter_upwards [eventually_nhdsWithin_iff.mp (L.eventually_derivWeierstrassP_ne_zero l₀)]
     with z hz
   refine L.nonsingular_toAffine_chartAtInfinity ?_
   rcases eq_or_ne z l₀ with rfl | hne

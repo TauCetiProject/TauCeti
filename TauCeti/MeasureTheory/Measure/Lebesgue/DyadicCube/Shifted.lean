@@ -38,7 +38,9 @@ over the cubes of the `3ⁿ` shifted dyadic grids, each of which is nested like 
   dyadic cubes.
 * `TauCeti.shiftedDyadicIndex_add_one`, `TauCeti.shiftedDyadicCube_subset_shiftedDyadicCube`,
   `TauCeti.shiftedDyadicCube_subset_or_disjoint`: the levels of a shifted grid are nested.
-* `TauCeti.volume_shiftedDyadicCube`: a shifted dyadic cube of level `k` has volume `(2ᵏ)ⁿ`.
+* `TauCeti.volume_shiftedDyadicCube`: a shifted dyadic cube of level `k` has volume `(2ᵏ)ⁿ`, and
+  `TauCeti.shiftedDyadicCube_subset_closedBall` places it in the closed sup-norm ball of the same
+  volume around its centre.
 * `TauCeti.exists_Icc_subset_shiftedDyadicCube`: a box whose sides are at most `2 · 2ᵏ / 3` lies
   in a shifted dyadic cube of level `k`.
 * `TauCeti.exists_Icc_subset_shiftedDyadicCube_of_le`,
@@ -149,6 +151,16 @@ theorem volume_shiftedDyadicCube [Fintype ι] (a : ι → Fin 3) (k : ℤ) (m : 
   have h : ∀ i, (m i + 1 + (-1) ^ k * (a i : ℕ) / 3 : ℝ) * 2 ^ k -
       (m i + (-1) ^ k * (a i : ℕ) / 3) * 2 ^ k = 2 ^ k := fun i => by ring
   simp [shiftedDyadicCube_eq_pi, Real.volume_pi_Ico, h, ENNReal.ofReal_pow, zpow_nonneg]
+
+/-- A shifted dyadic cube is contained in the closed sup-norm ball around its centre whose radius
+is half its side length. -/
+theorem shiftedDyadicCube_subset_closedBall [Fintype ι] (a : ι → Fin 3) (k : ℤ) (m : ι → ℤ) :
+    shiftedDyadicCube a k m ⊆
+      closedBall (fun i => ((m i : ℝ) + (-1) ^ k * (a i : ℕ) / 3 + 2⁻¹) * 2 ^ k) (2 ^ k / 2) := by
+  rw [shiftedDyadicCube_eq_pi, closedBall_pi _ (by positivity)]
+  refine pi_mono fun i _ y hy => ?_
+  rw [Real.closedBall_eq_Icc]
+  constructor <;> linarith [hy.1, hy.2]
 
 /-- Shifted dyadic cubes are nonempty: the cube `Qᵃ(k, m)` contains its corner. -/
 theorem shiftedDyadicCube_nonempty (a : ι → Fin 3) (k : ℤ) (m : ι → ℤ) :

@@ -32,9 +32,9 @@ into that of `j`, conformally for the line-valued Levi forms
 This file proves the **isotropic neighbourhood theorem** in this setting
 (`TauCeti.SmoothEmbedding.exists_partialDiffeomorph_comp_eq_map_mfderiv_eq_of_isHorizontalMap`):
 there is a partial diffeomorphism `φ` from a neighbourhood of `i(Q)` in `M` to `N` with
-`φ ∘ i = j` whose differential carries `D` onto `D'` at every point of its source. Neither
-compactness of `Q` nor closedness of its images is assumed, and neither contact structure need be
-coorientable, even along `Q`.
+`φ ∘ i = j` whose differential carries `D` onto `D'` at every point of its source and which
+induces `c q` on contact lines at each point `i q`. Neither compactness of `Q` nor closedness of its
+images is assumed, and neither contact structure need be coorientable, even along `Q`.
 
 **Local data from local contact forms.** By the gluing principle for isotropic germs
 (`exists_partialDiffeomorph_comp_eq_map_mfderiv_eq_of_local_leviOrthogonal`, in the namespace
@@ -54,14 +54,15 @@ through `α` and `β`, these say that `A q` induces `c q` on contact lines and c
 of `D` to that of `D'` through `c q`. On the Levi orthogonal `A q` is `B q`, which involves neither
 `α` nor `β`, so the local data agree there.
 
-As in the gluing principle, the map induced by `φ` on contact lines and on conformal symplectic
-normal spaces along `i(Q)` is not claimed to be `c` or the one given by `C`.
+As the local data induce `c` on contact lines, so does `φ`, by the gluing principle. The map
+induced by `φ` on conformal symplectic normal spaces along `i(Q)` is not claimed to be the one given
+by `C`.
 
 ## Main results
 
 * `TauCeti.SmoothEmbedding.exists_partialDiffeomorph_comp_eq_map_mfderiv_eq_of_isHorizontalMap`:
   the isotropic neighbourhood theorem for contact structures, with possibly nontrivial contact
-  lines.
+  lines, inducing the prescribed map of contact lines.
 
 ## References
 
@@ -355,8 +356,9 @@ induce injective maps `c q` of contact lines, `[C q v] = c q [v]`, map the Levi 
 tangent image of `i` into that of `j`, and are conformal there for the Levi forms and `c q`:
 `L_D'(C q v, C q w) = c q (L_D(v, w))`. Then there is a partial diffeomorphism `φ` from `M` to `N`
 whose source contains `i(Q)`, with `φ ∘ i = j`, whose differential carries `D` onto `D'` at every
-point of its source. Neither `Q` nor `M` need be compact, and the contact lines may be nontrivial
-along `Q`. -/
+point of its source, and which induces `c` on contact lines along `i(Q)`:
+`dφ_(i q) v = c q [v]` modulo `D' (j q)`. Neither `Q` nor `M` need be compact, and the contact
+lines may be nontrivial along `Q`. -/
 theorem exists_partialDiffeomorph_comp_eq_map_mfderiv_eq_of_isHorizontalMap [I.Boundaryless]
     [J.Boundaryless] [K.Boundaryless] [T2Space M] [SecondCountableTopology M] [T2Space N]
     [SecondCountableTopology N] [Nonempty Q] (hD : IsContactDistribution I ∞ D)
@@ -376,7 +378,8 @@ theorem exists_partialDiffeomorph_comp_eq_map_mfderiv_eq_of_isHorizontalMap [I.B
       distributionLeviForm D' (j q) ⟨C q v, hv⟩ ⟨C q w, hw⟩ =
         c q (distributionLeviForm D (i q) v w)) :
     ∃ φ : PartialDiffeomorph I K M N ∞, range i ⊆ φ.source ∧ ⇑φ ∘ i = j ∧
-      ∀ x ∈ φ.source, (D x).map (mfderiv I K φ x).toLinearMap = D' (φ x) := by
+      (∀ x ∈ φ.source, (D x).map (mfderiv I K φ x).toLinearMap = D' (φ x)) ∧
+      ∀ q v, (D' (j q)).mkQ (mfderiv I K φ (i q) v) = c q ((D (i q)).mkQ v) := by
   -- Auxiliary smooth Riemannian metrics on `M` and `N`.
   have : LocallyCompactSpace H := I.locallyCompactSpace
   have : LocallyCompactSpace G := K.locallyCompactSpace

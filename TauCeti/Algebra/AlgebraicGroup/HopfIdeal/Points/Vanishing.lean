@@ -283,13 +283,7 @@ theorem augmentation_eq_bot_iff_subsingleton [IsAlgClosed k] [Algebra.FiniteType
     [IsReduced H] : augmentation k H = ⊥ ↔ Subsingleton (WithConv (H →ₐ[k] k)) := by
   constructor
   · intro h
-    -- Every point kills the augmentation ideal, hence is the counit.
-    have hker (f : H →ₐ[k] k) : (augmentation k H).toIdeal ≤ RingHom.ker f := fun y hy ↦ by
-      rw [mem_toIdeal, h, mem_bot] at hy
-      rw [hy, RingHom.mem_ker, map_zero]
-    refine ⟨fun f g ↦ WithConv.ofConv_injective (AlgHom.ext fun x ↦ ?_)⟩
-    rw [AlgHom.apply_eq_counit_of_augmentation_le_ker _ (hker f.ofConv),
-      AlgHom.apply_eq_counit_of_augmentation_le_ker _ (hker g.ofConv)]
+    exact ⟨fun f g ↦ WithConv.ofConv_injective (f.ofConv.ext_of_augmentation_eq_bot g.ofConv h)⟩
   · intro _
     rw [← vanishingIdeal_bot, ← vanishingIdeal_top, Subgroup.eq_bot_of_subsingleton ⊤]
 

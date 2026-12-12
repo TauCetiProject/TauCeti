@@ -22,13 +22,14 @@ complement of the quadrant. In the sup norm and in the Euclidean norm alike it i
 `max 0 (min (x 0) (-x 1))`: the ball of radius `min (x 0) (-x 1)` stays in the quadrant, and the
 point obtained by moving one coordinate of `x` to `0` lies on its boundary. At `x₀ = (1, -1)`,
 where the logits are `(1, 0)` and the margin is `1`, the certified radius is `1` in both norms.
-These exact values are compared with the interval certificate in
-`TauCeti.Examples.IntervalBound`.
+These exact values are compared with the radii certified by the product bound, LipSDP, interval
+bound propagation and CROWN in `TauCeti.Examples.Comparison`.
 
 ## Main declarations
 
 * `TauCeti.Examples.ExactRadius.spec`, `TauCeti.Examples.ExactRadius.params`: the network.
-* `TauCeti.Examples.ExactRadius.realize_params`: its logits.
+* `TauCeti.Examples.ExactRadius.realize_params`: its logits, and
+  `TauCeti.Examples.ExactRadius.realize_params_eq_mulVec`: the same as `W₂ *ᵥ relu (W₁ *ᵥ x)`.
 * `TauCeti.Examples.ExactRadius.certifiedOn_zero_iff`: it is certified with class `0` exactly on
   the subsets of the open quadrant `0 < x 0`, `x 1 < 0`.
 * `TauCeti.Examples.ExactRadius.certifiedRadius_eq`,
@@ -103,6 +104,16 @@ theorem realize_params (x : Fin 2 → ℝ) :
   simp only [Fin.reduceLast, Fin.reduceCastSucc, evalPrefix_params_one, params_one]
   ext p
   fin_cases p <;> simp [sub_eq_add_neg]
+
+/-- The logits of the network are `W₂ *ᵥ relu (W₁ *ᵥ x)`, with `W₁ = [[1, 0], [1, 1]]` and
+`W₂ = [[1, -1], [0, 0]]`: the form in which the product-bound, LipSDP and CROWN certificates of
+this network are stated. -/
+theorem realize_params_eq_mulVec (x : Fin 2 → ℝ) :
+    spec.realize params x =
+      !![(1 : ℝ), -1; 0, 0] *ᵥ fun q ↦ max 0 ((!![(1 : ℝ), 0; 1, 1] *ᵥ x) q) := by
+  rw [realize_params]
+  ext p
+  fin_cases p <;> simp [mulVec, dotProduct, Fin.sum_univ_two, sub_eq_add_neg]
 
 /-- At the reference input the logits are `(1, 0)`: the network predicts the class `0` with
 margin `1`. -/

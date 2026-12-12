@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.NumberTheory.Padics.Complex
 import Mathlib.Analysis.SpecialFunctions.Log.Base
+import TauCeti.Analysis.Normed.Ring.Ultra
 import TauCeti.NumberTheory.Padics.Basic
 
 /-!
@@ -34,10 +35,14 @@ finite set `S` of primes. Only this upper bound is defined.
 
 * `TauCeti.PrimePadicIso.mem_integers`, `TauCeti.PrimePadicIso.isUnit_iff_norm_iso_eq_one`:
   local integrality means `|ι z| ≤ 1`, and a local integer is a unit exactly when `|ι z| = 1`.
+* `TauCeti.PrimePadicIso.mem_integers_of_isIntegral`: algebraic integers are integral at every pair.
+* `TauCeti.PrimePadicIso.instValuationRingIntegers`: the local integers form a valuation ring.
 * `TauCeti.PrimePadicIso.norm_rpow_ratCast_eq_one`: a real power `N ^ e`, with `e ∈ ℚ` and `N`
   prime to `ℓ(ι)`, has `|ι(N ^ e)| = 1`.
 * `TauCeti.PrimePadicIso.HeightLe.mono`: the bound survives raising `c` and shrinking each
   `|ι(y_ι)|`.
+* `TauCeti.PrimePadicIso.HeightLe.natCast_mul`: multiplying each `y_ι` by a natural number
+  keeps the bound, even at primes dividing that number.
 * `TauCeti.PrimePadicIso.HeightLe.rpow_mul`: multiplying each `y_ι` by a real power `N_ι ^ e_ι`,
   with `e_ι ∈ ℚ` and `N_ι` prime to `ℓ(ι)`, keeps the bound.
 * `TauCeti.PrimePadicIso.HeightLe.of_mul_le`: a bound `|ι(H y_ι)| ≤ e^{e_{ℓ(ι)}}` with real
@@ -48,6 +53,8 @@ finite set `S` of primes. Only this upper bound is defined.
   when `|σ(H)| ≤ e^c` for every `σ`; `TauCeti.PrimePadicIso.heightLe_one`,
   `TauCeti.PrimePadicIso.heightLe_zero`: the constant families `1` and `0` have heights at most
   `0` and at most any `c`.
+* `TauCeti.PrimePadicIso.HeightLe.map_ringEquiv_comp`: an automorphism `σ` of `ℂ` carries a
+  height bound for `y` to the same bound for `ι ↦ σ (y_{ι ∘ σ})`.
 * `TauCeti.PrimePadicIso.HeightLe.mul`, `TauCeti.PrimePadicIso.HeightLe.prod`,
   `TauCeti.PrimePadicIso.HeightLe.pow`: heights add under products.
 
@@ -130,6 +137,13 @@ theorem mem_integers {ι : PrimePadicIso} {z : ℂ} : z ∈ ι.integers ↔ ‖�
     NNReal.coe_le_one]
   simp only [RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom]
 
+/-- An algebraic integer belongs to the valuation subring at every prime-adic embedding. -/
+theorem mem_integers_of_isIntegral (ι : PrimePadicIso) {z : ℂ} (hz : IsIntegral ℤ z) :
+    z ∈ ι.integers := by
+  rw [mem_integers]
+  exact IsUltrametricDist.norm_le_one_of_isIntegral (fun _ _ _ ↦ norm_pow _ _)
+    (hz.map ι.iso.toRingHom.toIntAlgHom)
+
 /-- Multiplication by `p ^ n` absorbs an excess `C ≤ n` in the exponent of a prime-adic
 norm bound. -/
 theorem norm_iso_natCast_pow_mul_le (ι : PrimePadicIso) {z : ℂ} {B C : ℝ} {n : ℕ}
@@ -162,6 +176,11 @@ theorem isUnit_iff_norm_iso_eq_one {ι : PrimePadicIso} {z : ι.integers} :
     NNReal.coe_eq_one]
   simp only [RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom,
     Algebra.algebraMap_ofSubsemiring_apply]
+
+/-- The complex numbers integral at a pair form a valuation ring: of two of them, one divides the
+other. -/
+instance instValuationRingIntegers (ι : PrimePadicIso) : ValuationRing ι.integers :=
+  inferInstanceAs (ValuationRing (Valued.v.comap ι.iso.toRingHom).integer)
 
 /-- A family `y = (y_ι)` of complex numbers indexed by the pairs has *height at most `c`* if there
 are `H ≠ 0`, `α ∈ ℝ` and `h_ℓ ≥ 0` for the primes `ℓ` with `|σ(H)| ≤ e^α` for every
@@ -214,6 +233,14 @@ theorem norm_rpow_ratCast_eq_one (ι : PrimePadicIso) {N : ℕ} (hN : ι.prime.C
   have h := congrArg (fun z ↦ ‖ι.iso z‖) hC
   simp only [map_pow, map_zpow₀, norm_pow, norm_zpow, norm_natCast_eq_one ι hN, one_zpow] at h
   exact (pow_eq_one_iff_of_nonneg (norm_nonneg _) e.den_ne_zero).1 h
+
+/-- Multiplying each `y_ι` by a natural number `N_ι` keeps a height bound, with no coprimality
+condition: `‖ι N_ι‖ ≤ 1` at every pair. -/
+theorem HeightLe.natCast_mul (hy : HeightLe y c) (N : PrimePadicIso → ℕ) :
+    HeightLe (fun ι ↦ (N ι : ℂ) * y ι) c :=
+  hy.mono le_rfl fun ι ↦ by
+    simp only [map_mul, norm_mul, map_natCast]
+    exact mul_le_of_le_one_left (norm_nonneg _) (IsUltrametricDist.norm_natCast_le_one _ _)
 
 /-- Multiplying each `y_ι` by a real power `N_ι ^ e_ι`, with `e_ι ∈ ℚ` and `N_ι` prime to
 `ℓ(ι)` (so `N_ι > 0`), keeps a height bound. -/
@@ -297,6 +324,17 @@ theorem HeightLe.inv_const {H : ℂ} (hσ : ∀ σ : ℂ ≃+* ℂ, ‖σ H‖ �
     exact heightLe_zero c
   exact ⟨H, hH, c, 0, fun _ _ ↦ le_rfl, hσ, fun ι ↦ by simp [mul_inv_cancel₀ hH],
     fun S _ ↦ by simp⟩
+
+/-- Let `σ` be an automorphism of `ℂ`. If `y` has height at most `c`, so does the family whose
+value at a pair `ι` is `σ (y ι')`, where `ι'` is the pair with the prime of `ι` and the embedding
+`ι.iso ∘ σ`. If `H` is a multiplier for `y`, then `σ H` is one for the new family. -/
+theorem HeightLe.map_ringEquiv_comp (hy : HeightLe y c) (σ : ℂ ≃+* ℂ) :
+    HeightLe (fun ι ↦ σ (y ⟨ι.prime, σ.trans ι.iso⟩)) c := by
+  obtain ⟨H, hH, α, h, h0, hσ, hι, hS⟩ := hy
+  refine ⟨σ H, (map_ne_zero σ).mpr hH, α, h, h0,
+    fun τ ↦ by simpa only [RingEquiv.trans_apply] using hσ (σ.trans τ), fun ι ↦ ?_, hS⟩
+  rw [← map_mul]
+  simpa only [RingEquiv.trans_apply] using hι ⟨ι.prime, σ.trans ι.iso⟩
 
 /-- The constant family `1` has height at most `0`. -/
 theorem heightLe_one : HeightLe 1 0 :=
