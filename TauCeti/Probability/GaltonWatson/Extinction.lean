@@ -17,11 +17,11 @@ Let `ν` be an offspring law, a probability measure on `ℕ`, with generating fu
 `ν.extinctionProb` is the probability that the Galton–Watson chain started from one individual
 reaches `0`, computed under its path law on `ℕ → ℕ`.
 
-Since `0` is absorbing, almost every path that has reached `0` stays there, so the event of
-extinction is the increasing union of the events `{Z n = 0}` of extinction by generation `n`.
-These have probability `f^[n] 0`, so the extinction probability is the limit of the iterates
-`f^[n] 0`, and by the fixed-point analysis of `f` it is the least fixed point of `f` in `[0, 1]`;
-it is `1` exactly when `m ≤ 1` and `ν` is not the point mass at `1`. Started from `j`
+Since `0` is absorbing, almost every path that has reached `0` stays there, so up to null sets
+the events `{Z n = 0}` of extinction by generation `n` increase, and their union is the event of
+extinction. They have probability `f^[n] 0`, so the extinction probability is the limit of the
+iterates `f^[n] 0`, and by the fixed-point analysis of `f` it is the least fixed point of `f` in
+`[0, 1]`; it is `1` exactly when `m ≤ 1` and `ν` is not the point mass at `1`. Started from `j`
 individuals, the chain dies out with probability `q ^ j`, where `q` is the extinction probability.
 
 ## Main definitions
@@ -80,8 +80,8 @@ theorem ae_markovChainLaw_gwKernel_eq_zero_of_le (ρ : Measure ℕ) :
     ∀ᵐ x ∂markovChainLaw ρ ν.gwKernel, ∀ m n, m ≤ n → x m = 0 → x n = 0 :=
   Kernel.ae_markovChainLaw_eq_of_le gwKernel_zero ρ
 
-/-- The probabilities of extinction by generation `n` increase to the probability of extinction,
-for a Galton–Watson chain with an arbitrary initial measure. -/
+/-- For a Galton–Watson chain with an arbitrary initial measure, the measures of the events of
+extinction by generation `n` converge to the measure of the event of extinction. -/
 theorem tendsto_markovChainLaw_gwKernel_setOf_eq_zero (ρ : Measure ℕ) :
     Tendsto (fun n => markovChainLaw ρ ν.gwKernel {x | x n = 0}) atTop
       (𝓝 (markovChainLaw ρ ν.gwKernel {x | ∃ n, x n = 0})) :=
@@ -225,7 +225,7 @@ theorem IsGaltonWatson.measureReal_exists_eq_zero (h : IsGaltonWatson ν Z μ) :
   rw [isGaltonWatson_iff.1 h |>.measureReal_eq (p := fun x => ∃ n, x n = 0)
     measurableSet_exists_apply_eq_zero, extinctionProb_def]
 
-/-- The probabilities that a Galton–Watson process has died out by generation `n` increase to its
+/-- The probabilities that a Galton–Watson process has died out by generation `n` converge to its
 extinction probability. -/
 theorem IsGaltonWatson.tendsto_measureReal_eq_zero (h : IsGaltonWatson ν Z μ) :
     Tendsto (fun n => μ.real {ω | Z n ω = 0}) atTop (𝓝 ν.extinctionProb) := by
