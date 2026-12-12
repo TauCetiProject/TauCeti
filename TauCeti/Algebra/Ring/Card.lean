@@ -5,14 +5,19 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Ring.Defs
+public import Mathlib.Algebra.Field.IsField
 public import Mathlib.SetTheory.Cardinal.NatCard
 import Mathlib.Algebra.Group.Basic
 import Mathlib.Algebra.Ring.Basic
 import Mathlib.Algebra.GroupWithZero.Basic
+import Mathlib.GroupTheory.OrderOfElement
+import Mathlib.Tactic.Abel
 
 /-!
-# Lower bounds on the cardinality of a ring
+# The cardinality of a ring
+
+A ring with four elements is a field as soon as it has an element `x` such that `x` and `1 - x`
+are units (`TauCeti.isField_of_natCard_eq_four`): its elements are then `0`, `1`, `x` and `1 - x`.
 
 A nontrivial ring with a square root of `-1` and an element outside `{0, 1}` has at least four
 elements (`TauCeti.four_le_enatCard_of_sq_eq_neg_one`): if `-1 = 1` then `0, 1, x, x + 1` are
@@ -35,6 +40,42 @@ namespace TauCeti
 theorem ne_zero_and_ne_one_of_sq_sub_add_one {R : Type*} [Ring R] [Nontrivial R] {ζ : R}
     (hζ : ζ ^ 2 - ζ + 1 = 0) : ζ ≠ 0 ∧ ζ ≠ 1 := by
   constructor <;> rintro rfl <;> simp at hζ
+
+/-- A ring with four elements is a field if it has an element `x` such that `x` and `1 - x` are
+units: its elements are then `0`, `1`, `x` and `1 - x`. -/
+theorem isField_of_natCard_eq_four {A : Type*} [Ring A] (hA : Nat.card A = 4) {x : A}
+    (hx : IsUnit x) (hx1 : IsUnit (1 - x)) : IsField A := by
+  classical
+  have : Finite A := Nat.finite_of_card_ne_zero (by rw [hA]; norm_num)
+  have := Fintype.ofFinite A
+  have : Nontrivial A := Finite.one_lt_card_iff_nontrivial.1 (by rw [hA]; norm_num)
+  have hA' : Fintype.card A = 4 := by rw [← Nat.card_eq_fintype_card, hA]
+  have hx0 : x ≠ 0 := hx.ne_zero
+  have hxne : x ≠ 1 := fun h ↦ hx1.ne_zero (by rw [h, sub_self])
+  have hv0 : 1 - x ≠ 0 := hx1.ne_zero
+  have hv1 : 1 - x ≠ 1 := fun h ↦ hx0 (by rwa [sub_eq_self] at h)
+  -- If `x = 1 - x`, then `2` is a unit with inverse `x`, while `2 * 2 = 4 = 0`.
+  have hne : x ≠ 1 - x := fun h ↦ by
+    have h4 := Nat.cast_card_eq_zero A
+    rw [hA', Nat.cast_ofNat] at h4
+    have h2 : IsUnit (2 : A) :=
+      ⟨⟨2, x, by rw [two_mul]; nth_rw 2 [h]; abel, by rw [mul_two]; nth_rw 2 [h]; abel⟩, rfl⟩
+    have h22 : IsUnit ((2 : A) * 2) := h2.mul h2
+    rw [(by norm_num : (2 : A) * 2 = 4), h4] at h22
+    exact not_isUnit_zero h22
+  have hS : ({0, 1, x, 1 - x} : Finset A) = Finset.univ := by
+    refine Finset.eq_univ_of_card _ ?_
+    rw [Finset.card_insert_of_notMem (by simp [hx0.symm, hv0.symm]),
+      Finset.card_insert_of_notMem (by simp [hxne.symm, hv1.symm]), Finset.card_pair hne, hA']
+  have hmem (y : A) : y = 0 ∨ y = 1 ∨ y = x ∨ y = 1 - x := by
+    have hy : y ∈ ({0, 1, x, 1 - x} : Finset A) := hS ▸ Finset.mem_univ y
+    simpa only [Finset.mem_insert, Finset.mem_singleton] using hy
+  refine ⟨⟨0, 1, zero_ne_one⟩, fun a b ↦ ?_, fun {y} hy ↦ ?_⟩
+  · -- The four elements are polynomials in `x`, so they commute.
+    rcases hmem a with rfl | rfl | rfl | rfl <;> rcases hmem b with rfl | rfl | rfl | rfl <;>
+      simp [mul_sub, sub_mul]
+  · rcases hmem y with rfl | rfl | rfl | rfl
+    exacts [absurd rfl hy, ⟨1, mul_one 1⟩, hx.exists_right_inv, hx1.exists_right_inv]
 
 /-- A nontrivial ring with a square root of `-1` and an element outside `{0, 1}` has at least four
 elements. -/
