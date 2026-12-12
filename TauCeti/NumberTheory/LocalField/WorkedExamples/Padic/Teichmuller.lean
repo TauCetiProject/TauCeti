@@ -66,7 +66,7 @@ local instance factPrimeFive : Fact (Nat.Prime 5) := ⟨Nat.prime_five⟩
 /-- In the residue field `𝔽_5` of `ℚ_5`, `4 = -1`. -/
 private theorem four_eq_neg_one : (4 : 𝓀[ℚ_[5]]) = -1 := by
   let _ := Fintype.ofFinite 𝓀[ℚ_[5]]
-  have h5 := FiniteField.cast_card_eq_zero 𝓀[ℚ_[5]]
+  have h5 := Nat.cast_card_eq_zero 𝓀[ℚ_[5]]
   rw [← Nat.card_eq_fintype_card, Padic.natCard_residueField] at h5
   linear_combination h5
 

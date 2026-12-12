@@ -367,42 +367,28 @@ theorem exists_isAffineOpen_isProper_morphismRestrict {X S : Scheme.{u}} (f : X 
     [IsProper (pullback.snd f (S.fromSpecStalk s))] :
     ∃ U : S.Opens, IsAffineOpen U ∧ s ∈ U ∧ IsProper (f ∣_ U) := by
   obtain ⟨A, hA, hsA, -⟩ := TopologicalSpace.Opens.isBasis_iff_nbhd.mp S.isBasis_affineOpens
-    (show s ∈ (⊤ : S.Opens) from trivial)
+    (TopologicalSpace.Opens.mem_top s)
   have hA : IsAffineOpen A := hA
-  let M := (hA.primeIdealOf ⟨s, hsA⟩).asIdeal.primeCompl
-  let alg : Algebra Γ(S, A) (S.presheaf.stalk s) :=
-    TopCat.Presheaf.algebra_section_stalk S.presheaf ⟨s, hsA⟩
-  have loc : IsLocalization M (S.presheaf.stalk s) := hA.isLocalization_stalk ⟨s, hsA⟩
-  have halg : CommRingCat.ofHom (algebraMap Γ(S, A) (S.presheaf.stalk s)) =
-      S.presheaf.germ A s hsA := by
-    rw [TopCat.Presheaf.stalk_open_algebraMap S.presheaf ⟨s, hsA⟩, CommRingCat.ofHom_hom]
-  let D := M.localizationAwaySpecDiagram
-  let c := M.localizationAwaySpecCone (S.presheaf.stalk s)
-  have hc : IsLimit c := M.localizationAwaySpecConeIsLimit (S.presheaf.stalk s)
-  have {i j : (Finset M)ᵒᵖ} (a : i ⟶ j) : IsAffineHom (D.map a) := isAffineHom_of_isAffine _
-  let g (t : (Finset M)ᵒᵖ) : D.obj t ⟶ S := M.localizationAwaySpecToSpec t ≫ hA.fromSpec
-  have hDg {t t' : (Finset M)ᵒᵖ} (a : t ⟶ t') : D.map a ≫ g t' = g t :=
-    M.localizationAwaySpecDiagram_map_localizationAwaySpecToSpec_assoc a _
-  have hcg (t : (Finset M)ᵒᵖ) : c.π.app t ≫ g t = S.fromSpecStalk s := by
-    rw [M.localizationAwaySpecCone_π_app_localizationAwaySpecToSpec_assoc,
-      ← hA.fromSpecStalk_eq_fromSpecStalk hsA, IsAffineOpen.fromSpecStalk, halg]
-  let t₀ : (Finset M)ᵒᵖ := Opposite.op ∅
+  let D := hA.specStalkDiagram hsA
+  let c := hA.specStalkCone hsA
+  have hc : IsLimit c := hA.specStalkConeIsLimit hsA
+  let g := hA.specStalkDiagramι hsA
+  let t₀ : (Finset (hA.primeIdealOf ⟨s, hsA⟩).asIdeal.primeCompl)ᵒᵖ := Opposite.op ∅
   let p := pullback.snd f (g t₀)
   have : IsProper (pullback.snd p (c.π.app t₀)) :=
     MorphismProperty.pullback_snd_pullback_snd (P := @IsProper) f (g t₀) (c.π.app t₀)
-      (S.fromSpecStalk s) (𝟙 _) (by simpa only [Category.id_comp] using hcg t₀) inferInstance
+      (S.fromSpecStalk s) (𝟙 _)
+      (by simpa only [Category.id_comp] using hA.specStalkCone_π_app_specStalkDiagramι hsA t₀)
+      inferInstance
   obtain ⟨j, a, hjp⟩ := hc.exists_isProper_pullback_snd p
   have : IsProper (pullback.snd f (g j)) := by
-    rw [← hDg a]
+    have hDg : D.map a ≫ g t₀ = g j := hA.specStalkDiagram_map_specStalkDiagramι hsA a
+    rw [← hDg]
     exact MorphismProperty.pullback_snd_comp_of_iterated_pullback (P := @IsProper)
       f (g t₀) (D.map a) hjp
-  refine ⟨(g j).opensRange, isAffineOpen_opensRange (g j), ?_,
+  exact ⟨(g j).opensRange, isAffineOpen_opensRange (g j), hA.mem_opensRange_specStalkDiagramι hsA j,
     (MorphismProperty.arrow_mk_iso_iff (@IsProper) (morphismRestrictOpensRange f (g j))).mpr
       inferInstance⟩
-  have h₁ : (c.π.app j ≫ g j) (IsLocalRing.closedPoint (S.presheaf.stalk s)) = s := by
-    rw [hcg j]
-    exact Scheme.fromSpecStalk_closedPoint
-  exact Scheme.Hom.mem_opensRange.mpr ⟨_, (Scheme.Hom.comp_apply _ _ _).symm.trans h₁⟩
 
 /-- **Local properness criterion.** A morphism of finite presentation `f : X ⟶ S` is proper if
 and only if its base change `X ×_S Spec 𝒪_{S,s} ⟶ Spec 𝒪_{S,s}` is proper for every `s : S`. -/

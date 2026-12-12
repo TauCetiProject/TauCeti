@@ -49,7 +49,7 @@ theorem primesOverFiberLength_def (q : p.primesOver S) :
 theorem primesOverFiberLength_toNat (q : p.primesOver S) :
     (p.primesOverFiberLength q).toNat = q.val.ramificationIdx R := by
   let P := (primesOverOrderIsoFiber R S p q).asIdeal
-  let Q := P.comap (Algebra.TensorProduct.includeRight : S →ₐ[R] p.Fiber S)
+  let Q := P.comap ((Algebra.TensorProduct.includeRight : S →ₐ[R] p.Fiber S) : S →+* p.Fiber S)
   have hQ : Q = q.val := p.comap_includeRight_primesOverOrderIsoFiber_apply q
   have : Q.LiesOver p := by
     rw [hQ]
