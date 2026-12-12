@@ -837,6 +837,14 @@ theorem rank_rectVandermonde_one {v : α → K} (hv : Function.Injective v) (n :
     rw [hsurj, finrank_top, finrank_fintype_fun_eq_card, ENat.card_eq_coe_fintype_card,
       min_eq_right (Nat.cast_le.mpr hcard.le)]
 
+/-- A rectangular Vandermonde matrix on distinct points has full row rank when there are at
+least as many columns as points. -/
+theorem rank_rectVandermonde_one_of_card_le [Fintype α] {v : α → K}
+    (hv : Function.Injective v) (hn : Fintype.card α ≤ n) :
+    (rectVandermonde v 1 n).rank = Fintype.card α := by
+  have h := rank_rectVandermonde_one hv n
+  rwa [ENat.card_eq_coe_fintype_card, min_eq_right (Nat.cast_le.mpr hn), Nat.cast_inj] at h
+
 end Matrix
 
 /-- For any family of polynomials `p : Fin n → R[X]` over a commutative ring `R` satisfying

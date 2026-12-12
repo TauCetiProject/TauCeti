@@ -12,6 +12,11 @@ import TauCeti.Algebra.Algebra.Subalgebra.Matrix
 import TauCeti.Data.Set.Image
 import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.Matrix
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Determinant
+import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.Splitting.Restriction
+import TauCeti.NumberTheory.NumberField.Global.Ideles.FiniteIdeal
+import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Basic
+import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.LocalUnits
+import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Place
 
 /-!
 # The finite multiplier of Weil data
@@ -72,6 +77,14 @@ elements supported at a set of places.
   `TauCeti.WeilData.norm_finMultiplier_sq_eq_relIndexLattice`,
   `TauCeti.WeilData.finitePart_upsilon_det_mul_finMultiplier`,
   `TauCeti.WeilData.finMultiplier_eq_of_mem_supportedOn`: the laws on `G_f`.
+* `TauCeti.WeilData.finMultiplier_div_nonneg_of_mem_supportedOn`: for `S` disjoint from `conj S`
+  and `a`, `s` supported on `S ∪ conj S`, `Δ_f(a) / Δ_f(a s) / Δ_f(s⁻¹)` is a nonnegative real.
+* `TauCeti.WeilData.finitePart_adelicChar_unitsOfAdicCompletion_eq_neg`: at a place `w = conj w`
+  whose residue field has `r²` elements, `χ_𝔸` is `-r` at a uniformizer of `E_w`.
+* `TauCeti.WeilData.exists_finitePart_adelicChar_eq_neg_pow`,
+  `TauCeti.WeilData.exists_finMultiplier_eq_neg_pow`: at such a place, `χ_𝔸` of a finite idele
+  that is integral at `w` and `1` elsewhere, and `Δ_f(g)` for `g ∈ G_f` supported on `{w}`, are
+  powers of `-r`.
 
 ## Attribution
 
@@ -87,6 +100,16 @@ computed through elementary divisors place by place; here it is the image under 
 class `glMultiplier g ∈ 𝔸_f^× / Ô^×`, the invariance under transposition comes from comparing
 the bases of `Ôⁿ ∩ gᵀÔⁿ` and `Ôⁿ + gᵀÔⁿ`, and the support formula from cutting along the
 indicators of `S` and `conj S`.
+
+`finMultiplier_div_nonneg_of_mem_supportedOn` and `exists_finMultiplier_eq_neg_pow` are ported
+from `New.stdLattice.finMultiplier_div_nonneg_of_isSplit` and
+`New.stdLattice.exists_finMultiplier_eq_neg_pow` in `src/Lib/Weil/Construction/FiniteCocycle.lean`
+of the same repository and commit. The first, stated there for one split place, follows from the
+support formula for any `S` disjoint from `conj S`. For the second,
+the source evaluates its multiplier at a uniformizer place by place; here the cut along `w` of a
+saturating matrix of `g` is saturating for `g`, so `Δ_f(g) = χ_𝔸(δ)` for a finite idele `δ`
+concentrated at `w`, and `χ_𝔸` is `-r` at a uniformizer of `E_w` by
+`HeckeCharacter.IsSplitting.finiteComponent_apply_eq_neg_one`.
 -/
 
 public section
@@ -307,5 +330,140 @@ theorem finMultiplier_eq_of_mem_supportedOn {S : Set (HeightOneSpectrum (𝓞 E)
   rw [finMultiplier_cutGL_mul_cutGL_one_sub, hb, finMultiplier_star, finMultiplier_inv, map_mul,
     ← Complex.mul_conj']
   ring
+
+open scoped ComplexOrder in
+/-- **The multipliers on places moved by conjugation.** Let `S` be a set of finite places disjoint
+from its conjugate `conj S`, and let `a`, `s ∈ G_f` be supported on `S ∪ conj S`. Then
+`Δ_f(a) / Δ_f(a s) / Δ_f(s⁻¹)` is a nonnegative real number. -/
+theorem finMultiplier_div_nonneg_of_mem_supportedOn {S : Set (HeightOneSpectrum (𝓞 E))}
+    (hS : Disjoint S (HeightOneSpectrum.conjPlace ⁻¹' S)) {a s : finiteAdelicUnitaryGroup E n}
+    (ha : a ∈ finiteAdelicUnitaryGroup.supportedOn E n (S ∪ HeightOneSpectrum.conjPlace ⁻¹' S))
+    (hs : s ∈ finiteAdelicUnitaryGroup.supportedOn E n (S ∪ HeightOneSpectrum.conjPlace ⁻¹' S)) :
+    0 ≤ W.finMultiplier (a : GL n 𝔸ᶠ[E]) / W.finMultiplier ((a : GL n 𝔸ᶠ[E]) * (s : GL n 𝔸ᶠ[E])) /
+      W.finMultiplier (s : GL n 𝔸ᶠ[E])⁻¹ := by
+  have he := isIdempotentElem_indicatorOne (K := E) S
+  -- the phase `x ↦ conj χ_𝔸(det x)` of the cut along `S` is multiplicative
+  set χ : GL n 𝔸ᶠ[E] →* ℂˣ := W.adelicChar.finitePart.toMonoidHom.comp (det.comp he.cutGL)
+  have h_eq {x : finiteAdelicUnitaryGroup E n}
+      (hx : x ∈ finiteAdelicUnitaryGroup.supportedOn E n (S ∪ HeightOneSpectrum.conjPlace ⁻¹' S)) :
+      W.finMultiplier (x : GL n 𝔸ᶠ[E]) =
+        (‖W.finMultiplier (he.cutGL (x : GL n 𝔸ᶠ[E]))‖ ^ 2 : ℝ) * conj (χ x : ℂ) := by
+    rw [W.finMultiplier_eq_of_mem_supportedOn hS hx]
+    simp [χ]
+  have hmul := h_eq (mul_mem ha hs)
+  have hinv := h_eq (inv_mem hs)
+  simp only [Subgroup.coe_mul, Subgroup.coe_inv, map_mul, map_inv, Units.val_mul,
+    Units.val_inv_eq_inv_val, map_mul, map_inv₀] at hmul hinv
+  rw [h_eq ha, hmul, hinv]
+  -- the phases cancel, leaving a quotient of squared norms
+  have key {p₁ p₂ p₃ : ℝ} {z y : ℂ} (h₁ : 0 ≤ p₁) (h₂ : 0 < p₂) (h₃ : 0 < p₃) (hz : z ≠ 0)
+      (hy : y ≠ 0) : 0 ≤ (p₁ : ℂ) * z / (p₂ * (z * y)) / (p₃ * y⁻¹) := by
+    rw [show (p₁ : ℂ) * z / (p₂ * (z * y)) / (p₃ * y⁻¹) = ((p₁ / (p₂ * p₃) : ℝ) : ℂ) by
+      push_cast
+      field_simp [h₂.ne', h₃.ne']]
+    exact Complex.zero_le_real.2 (div_nonneg h₁ (by positivity))
+  exact key (by positivity) (pow_pos (norm_pos_iff.2 (W.finMultiplier_ne_zero _)) 2)
+    (pow_pos (norm_pos_iff.2 (W.finMultiplier_ne_zero _)) 2) (by simp) (by simp)
+
+end TauCeti.WeilData
+
+/-! ### The finite multiplier at a place fixed by conjugation -/
+
+namespace TauCeti.WeilData
+
+variable {E : Type} [Field E] [NumberField E] [IsCMField E] {Φ : CMType E} (W : WeilData Φ)
+variable {n : Type*} [Fintype n] [DecidableEq n]
+
+/-- **`χ_𝔸` at a uniformizer of a place fixed by conjugation.** Let `w` be a finite place fixed
+by conjugation whose residue field has `r ^ 2` elements. For a uniformizer `ϖ` of `E_w`,
+`χ_𝔸(ϖ_w) = υ_w(ϖ) [ϖ_w]^{1/2} = -r`, where `ϖ_w` is the finite idele that is `ϖ` at `w` and `1`
+elsewhere. -/
+theorem finitePart_adelicChar_unitsOfAdicCompletion_eq_neg {w : HeightOneSpectrum (𝓞 E)}
+    (hw : w.conjPlace = w) {r : ℕ} (hr : Nat.card (𝓞 E ⧸ w.asIdeal) = r ^ 2)
+    {ϖ : (w.adicCompletion E)ˣ} (hϖ : Valued.v (ϖ : w.adicCompletion E) = WithZero.exp (-1)) :
+    (W.adelicChar.finitePart (unitsOfAdicCompletion E w ϖ) : ℂ) = -(r : ℂ) := by
+  have hυ : (W.υ.finitePart (unitsOfAdicCompletion E w ϖ) : ℂ) = -1 := by
+    rw [HeckeCharacter.finitePart_unitsOfAdicCompletion,
+      W.isSplitting.finiteComponent_apply_eq_neg_one hw hϖ, Units.val_neg, Units.val_one]
+  -- `[ϖ_w] = |ϖ_w|⁻¹` is the norm of `w`, which is `r ^ 2`
+  have hidx : (genIndex E (unitsOfAdicCompletion E w ϖ : 𝔸ᶠ[E]) : ℝ) = (r : ℝ) ^ 2 := by
+    rw [genIndex_units_eq_inv_norm, ← coe_ideleNorm_ofFiniteIdele,
+      ← ofAdicCompletion_eq_ofFiniteIdele, coe_ideleNorm_ofAdicCompletion_of_valued_eq_exp_neg_one
+        w hϖ]
+    simp [Ideal.absNorm_apply, Submodule.cardQuot_apply, hr]
+  rw [finitePart_adelicChar_apply, hυ, hidx, ← Real.rpow_natCast,
+    ← Real.rpow_mul (Nat.cast_nonneg r)]
+  norm_num
+
+/-- **`χ_𝔸` at a place fixed by conjugation.** Let `w` be a finite place fixed by
+conjugation whose residue field has `r ^ 2` elements. If a finite idele `δ` is integral at `w`
+and `1` at every other place, then `χ_𝔸(δ)` is a power of `-r`. -/
+theorem exists_finitePart_adelicChar_eq_neg_pow {w : HeightOneSpectrum (𝓞 E)}
+    (hw : w.conjPlace = w) {r : ℕ} (hr : Nat.card (𝓞 E ⧸ w.asIdeal) = r ^ 2) {δ : 𝔸ᶠ[E]ˣ}
+    (hδw : Valued.v ((δ : 𝔸ᶠ[E]) w) ≤ 1) (hδ : ∀ v ≠ w, (δ : 𝔸ᶠ[E]) v = 1) :
+    ∃ k : ℕ, (W.adelicChar.finitePart δ : ℂ) = (-(r : ℂ)) ^ k := by
+  -- a uniformizer `ϖ` at `w`, and the finite idele `ϖ_w` concentrated at `w`
+  obtain ⟨ϖ, hϖ⟩ := w.exists_unit_valued_eq_exp E (-1)
+  -- `δ = ϖ_w ^ k · ν` with `ν ∈ Ô^×`, and `χ_𝔸` is trivial on `Ô^×`
+  obtain ⟨k, hk⟩ : ∃ k : ℕ, Valued.v ((δ : 𝔸ᶠ[E]) w) = WithZero.exp (-(k : ℤ)) := by
+    have h0 : Valued.v ((δ : 𝔸ᶠ[E]) w) ≠ 0 :=
+      (Valuation.ne_zero_iff _).2 (coe_units_apply_ne_zero δ w)
+    refine ⟨(-WithZero.log (Valued.v ((δ : 𝔸ᶠ[E]) w))).toNat, ?_⟩
+    rw [Int.toNat_of_nonneg (neg_nonneg.2 ((WithZero.log_le_iff_le_exp h0).2 hδw)), neg_neg,
+      WithZero.exp_log h0]
+  have hν : δ * (unitsOfAdicCompletion E w (ϖ ^ k))⁻¹ ∈ FiniteAdeleRing.integralUnits (𝓞 E) E := by
+    refine FiniteAdeleRing.mem_integralUnits_iff.2 fun v ↦ ?_
+    rw [← map_inv, Units.val_mul, FiniteAdeleRing.mul_apply, coe_unitsOfAdicCompletion_apply]
+    obtain rfl | hv := eq_or_ne v w
+    · simp [ofAdicCompletion_apply_self, hk, hϖ, ← WithZero.exp_nsmul, ← WithZero.exp_add]
+    · simp [ofAdicCompletion_apply_of_ne E hv, hδ v hv]
+  refine ⟨k, ?_⟩
+  have := W.integralUnits_le_ker_finitePart_adelicChar hν
+  rw [MonoidHom.mem_ker, ContinuousMonoidHom.coe_toMonoidHom, map_mul, map_inv, map_pow, map_pow,
+    mul_inv_eq_one] at this
+  rw [← W.finitePart_adelicChar_unitsOfAdicCompletion_eq_neg hw hr hϖ, ← Units.val_pow_eq_pow_val]
+  exact congrArg Units.val this
+
+/-- **The finite multiplier at a place fixed by conjugation.** Let `w` be a finite place fixed by
+conjugation whose residue field has `r ^ 2` elements. For `g ∈ G_f` supported on `{w}`, the finite
+multiplier `Δ_f(g)` is a power of `-r`. -/
+theorem exists_finMultiplier_eq_neg_pow {w : HeightOneSpectrum (𝓞 E)} (hw : w.conjPlace = w)
+    {r : ℕ} (hr : Nat.card (𝓞 E ⧸ w.asIdeal) = r ^ 2) {g : finiteAdelicUnitaryGroup E n}
+    (hg : g ∈ finiteAdelicUnitaryGroup.supportedOn E n {w}) :
+    ∃ k : ℕ, W.finMultiplier (g : GL n 𝔸ᶠ[E]) = (-(r : ℂ)) ^ k := by
+  have he := isIdempotentElem_indicatorOne (K := E) {w}
+  have hS : conjPlace ⁻¹' {w} = {w} := by simpa [hw] using preimage_conjPlace_pair w
+  -- `g` is its own cut along `w`, so the cut along `w` of a saturating matrix of `g` is one too
+  have hg' : he.cutGL (g : GL n 𝔸ᶠ[E]) = g :=
+    (finiteAdelicUnitaryGroup.coe_cut {w} hS g).symm.trans
+      (congrArg Subtype.val ((finiteAdelicUnitaryGroup.cut_eq_self_iff hS).2 hg))
+  obtain ⟨u, hu⟩ := exists_isSaturating (g : GL n 𝔸ᶠ[E])
+  have h_one : IsSaturating (integralAdeles (𝓞 E) E) (1 : GL n 𝔸ᶠ[E]) 1 :=
+    isSaturating_one_of_mem (by rw [Units.val_one]; exact one_mem _)
+  have hcu := hu.cutGL_mul_cutGL_one_sub he (mem_integralAdeles_of_isIdempotentElem he) h_one
+  simp only [map_one, mul_one, hg'] at hcu
+  rw [hcu.finMultiplier_eq]
+  -- the component at `v` of `det` of the cut is the determinant of the component of the cut
+  have h_comp (v : HeightOneSpectrum (𝓞 E)) : ((det (he.cutGL u) : 𝔸ᶠ[E]ˣ) : 𝔸ᶠ[E]) v =
+      ((proj E v : 𝔸ᶠ[E] →+* v.adicCompletion E).mapMatrix (he.cutGL u).val).det := by
+    rw [← RingHom.map_det, val_det_apply]
+    simp
+  refine W.exists_finitePart_adelicChar_eq_neg_pow hw hr ?_ fun v hv ↦ ?_
+  · -- at `w` the cut is `u`, whose entries are integral
+    have h_map : (proj E w : 𝔸ᶠ[E] →+* w.adicCompletion E).mapMatrix (he.cutGL u).val =
+        (w.adicCompletionIntegers E).subtype.mapMatrix
+          (Matrix.of fun i j ↦ ⟨(u : Matrix n n 𝔸ᶠ[E]) i j w,
+            mem_integralAdeles.1 (Subalgebra.mem_matrix.1 hu.val_mem i j) w⟩) := by
+      ext i j
+      simp [indicatorOne_apply_of_mem]
+    rw [h_comp, h_map, ← RingHom.map_det]
+    exact (mem_adicCompletionIntegers (𝓞 E) E w).1 (Subtype.prop _)
+  · -- away from `w` the cut is `1`
+    have h_map : (proj E v : 𝔸ᶠ[E] →+* v.adicCompletion E).mapMatrix (he.cutGL u).val = 1 := by
+      ext i j
+      by_cases hij : i = j <;>
+        simp [hij, indicatorOne_apply_of_notMem (Set.mem_singleton_iff.not.2 hv),
+          indicatorOne_apply_of_mem (Set.mem_compl_singleton_iff.2 hv), Matrix.one_apply]
+    rw [h_comp, h_map, det_one]
 
 end TauCeti.WeilData

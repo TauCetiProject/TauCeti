@@ -131,7 +131,7 @@ private theorem le_of_isMinOn_mixture {a : ℝ}
   -- The energy of `μ`.
   have hEμ := logarithmicEnergy_eq_integral_sub μ ha hVμ
     (by rwa [ProbabilityMeasure.toMeasure_prod])
-    (by rw [ProbabilityMeasure.toMeasure_prod]; exact Measure.ae_fst_ne_snd_prod _ _)
+    (ProbabilityMeasure.ae_fst_ne_snd_prod _ _)
   rw [ProbabilityMeasure.toMeasure_prod] at hEμ
   -- The energy of the mixture `ρ`, from its potential term and its quadratic logarithmic term.
   have hVρ : ∫ x, V x ∂ρ.toMeasure = r * ∫ x, V x ∂μ.toMeasure + s * ∫ x, V x ∂ν.toMeasure := by
@@ -139,7 +139,7 @@ private theorem le_of_isMinOn_mixture {a : ℝ}
     simp only [integral_smul_nnreal_measure, NNReal.smul_def, smul_eq_mul]
   have hEρ := logarithmicEnergy_eq_integral_sub ρ ha hVm
     (by rw [ProbabilityMeasure.toMeasure_prod]; exact hint)
-    (by rw [ProbabilityMeasure.toMeasure_prod]; exact Measure.ae_fst_ne_snd_prod _ _)
+    (ProbabilityMeasure.ae_fst_ne_snd_prod _ _)
   rw [ProbabilityMeasure.toMeasure_prod, hVρ, hρ,
     integral_log_abs_sub_smul_add_smul_prod hμμ hνν hμν r s] at hEρ
   -- Minimality compares the two energies.
