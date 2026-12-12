@@ -752,31 +752,6 @@ theorem frobenius_norm_conjTranspose_mul_diagonal_mul_self_le {K : Type*} [Decid
     rw [frobenius_norm_conjTranspose, sq]
     gcongr
 
-/-- Left multiplication by a star projection does not increase the Frobenius norm. -/
-theorem _root_.IsStarProjection.frobenius_norm_mul_le_left {P : Matrix m m 𝕜}
-    (hP : IsStarProjection P) (X : Matrix m n 𝕜) : ‖P * X‖ ≤ ‖X‖ := by
-  classical
-  have h_two : (2 : ℝ) • (P * X) = (2 * P - 1) * X + X := by
-    rw [Matrix.sub_mul, Matrix.one_mul, sub_add_cancel]
-    rw [two_mul, Matrix.add_mul, two_smul]
-  have h_unitary : ‖(2 * P - 1) * X‖ = ‖X‖ :=
-    UnitaryGroup.frobenius_norm_mul_left ⟨2 * P - 1, hP.two_mul_sub_one_mem_unitary⟩ X
-  have h_sum : 2 * ‖P * X‖ ≤ ‖X‖ + ‖X‖ := by
-    calc 2 * ‖P * X‖ = ‖(2 : ℝ) • (P * X)‖ := (norm_smul_of_nonneg zero_le_two _).symm
-      _ = ‖(2 * P - 1) * X + X‖ := by rw [h_two]
-      _ ≤ ‖(2 * P - 1) * X‖ + ‖X‖ := norm_add_le _ _
-      _ = ‖X‖ + ‖X‖ := by rw [h_unitary]
-  linarith
-
-/-- Right multiplication by a star projection does not increase the Frobenius norm. -/
-theorem _root_.IsStarProjection.frobenius_norm_mul_le_right {P : Matrix n n 𝕜}
-    (hP : IsStarProjection P) (X : Matrix m n 𝕜) : ‖X * P‖ ≤ ‖X‖ := by
-  have hP' : Pᴴ = P := hP.isSelfAdjoint
-  calc ‖X * P‖ = ‖(X * P)ᴴ‖ := (frobenius_norm_conjTranspose (X * P)).symm
-    _ = ‖P * Xᴴ‖ := by rw [conjTranspose_mul, hP']
-    _ ≤ ‖Xᴴ‖ := hP.frobenius_norm_mul_le_left Xᴴ
-    _ = ‖X‖ := frobenius_norm_conjTranspose X
-
 /-- **Pythagoras for the Frobenius norm**: a star projection `P` splits a matrix `X` into the
 orthogonal parts `P * X` and `X - P * X`. -/
 theorem _root_.IsStarProjection.frobenius_norm_sq_eq_add {P : Matrix m m 𝕜}
@@ -790,6 +765,21 @@ theorem _root_.IsStarProjection.frobenius_norm_sq_eq_add {P : Matrix m m 𝕜}
     abel
   rw [← re_trace_conjTranspose_mul_self, ← re_trace_conjTranspose_mul_self,
     ← re_trace_conjTranspose_mul_self, ← map_add, ← trace_add, h]
+
+/-- Left multiplication by a star projection does not increase the Frobenius norm. -/
+theorem _root_.IsStarProjection.frobenius_norm_mul_le_left {P : Matrix m m 𝕜}
+    (hP : IsStarProjection P) (X : Matrix m n 𝕜) : ‖P * X‖ ≤ ‖X‖ := by
+  rw [← sq_le_sq₀ (norm_nonneg _) (norm_nonneg _), hP.frobenius_norm_sq_eq_add X]
+  exact le_add_of_nonneg_right (sq_nonneg _)
+
+/-- Right multiplication by a star projection does not increase the Frobenius norm. -/
+theorem _root_.IsStarProjection.frobenius_norm_mul_le_right {P : Matrix n n 𝕜}
+    (hP : IsStarProjection P) (X : Matrix m n 𝕜) : ‖X * P‖ ≤ ‖X‖ := by
+  have hP' : Pᴴ = P := hP.isSelfAdjoint
+  calc ‖X * P‖ = ‖(X * P)ᴴ‖ := (frobenius_norm_conjTranspose (X * P)).symm
+    _ = ‖P * Xᴴ‖ := by rw [conjTranspose_mul, hP']
+    _ ≤ ‖Xᴴ‖ := hP.frobenius_norm_mul_le_left Xᴴ
+    _ = ‖X‖ := frobenius_norm_conjTranspose X
 
 /-- For a star projection `P`, the squared Frobenius distance from `A` to `P * B` is at most the
 squared distance from `A` to `P * A` plus the squared distance from `A` to `B`. -/
