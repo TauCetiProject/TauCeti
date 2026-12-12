@@ -32,7 +32,10 @@ mass is the excess of the larger one.
 * `MeasureTheory.abs_integral_sub_integral_le_mul_tvDist_div_two`: for measures of the same finite
   mass and a real function with values in `[a, b]`, the integrals differ by at most
   `(b - a) * (tvDist μ ν / 2)`, the length of the interval times the total variation distance in
-  the probabilists' normalization `tvDist μ ν / 2`.
+  the probabilists' normalization `tvDist μ ν / 2`;
+* `MeasureTheory.abs_integral_sub_integral_le_mul_tvDist_div_two_of_abs_sub_le`: on a finite
+  space with measurable singletons, the same bound with `b - a` replaced by any bound `c` on the
+  oscillation `|g x - g y|`.
 
 ## References
 
@@ -112,5 +115,25 @@ theorem abs_integral_sub_integral_le_mul_tvDist_div_two [IsFiniteMeasure μ]
     Real.norm_eq_abs] at hb
   calc |∫ x, g x ∂μ - ∫ x, g x ∂ν| ≤ (b - a) / 2 * tvDist μ ν := hb
     _ = (b - a) * (tvDist μ ν / 2) := by ring
+
+/-- **Total variation controls means of functions of bounded oscillation.** On a finite space
+with measurable singletons, if `|g x - g y| ≤ c` for all points, the integrals of `g` against a
+finite measure `μ` and a measure `ν` of the same total mass (e.g. two probability measures) differ
+by at most `c * (tvDist μ ν / 2)`. -/
+theorem abs_integral_sub_integral_le_mul_tvDist_div_two_of_abs_sub_le [Finite α]
+    [MeasurableSingletonClass α] [IsFiniteMeasure μ] (h : μ univ = ν univ) {g : α → ℝ} {c : ℝ}
+    (hg : ∀ x y, |g x - g y| ≤ c) : |∫ x, g x ∂μ - ∫ x, g x ∂ν| ≤ c * (tvDist μ ν / 2) := by
+  rcases isEmpty_or_nonempty α with hα | hα
+  · simp [Subsingleton.elim μ 0, Subsingleton.elim ν 0]
+  have := Fintype.ofFinite α
+  obtain ⟨x₀, -, hx₀⟩ := Finset.exists_min_image Finset.univ g Finset.univ_nonempty
+  obtain ⟨x₁, -, hx₁⟩ := Finset.exists_max_image Finset.univ g Finset.univ_nonempty
+  have hmem (y : α) : g y ∈ Icc (g x₀) (g x₁) :=
+    ⟨hx₀ y (Finset.mem_univ y), hx₁ y (Finset.mem_univ y)⟩
+  refine (abs_integral_sub_integral_le_mul_tvDist_div_two h
+    Measurable.of_discrete.aestronglyMeasurable Measurable.of_discrete.aestronglyMeasurable
+    (.of_forall hmem) (.of_forall hmem)).trans ?_
+  exact mul_le_mul_of_nonneg_right ((le_abs_self _).trans (hg x₁ x₀))
+    (div_nonneg tvDist_nonneg zero_le_two)
 
 end MeasureTheory
