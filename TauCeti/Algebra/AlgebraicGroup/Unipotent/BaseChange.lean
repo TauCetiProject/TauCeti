@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Faithful.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.Representation.UnipotentPoint.Faithful
 public import TauCeti.Algebra.AlgebraicGroup.Unipotent.Reduced
-import Mathlib.RingTheory.Etale.Descent
 import TauCeti.Algebra.AlgebraicGroup.Representation.UnipotentPoint.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Representation.UnipotentPoint.Naturality
 import TauCeti.Algebra.AlgebraicGroup.Smooth.BaseChange
@@ -155,10 +154,8 @@ theorem of_baseChange (H : FiniteTypeCommHopfAlgCat.{u, u} k)
       (FiniteTypeCommHopfAlgCat.baseChange (K := K) H)) :
     smoothUnipotentCommHopfAlgProperty k H := by
   obtain ⟨hsmoothK, hunipK⟩ := (smoothUnipotentCommHopfAlgProperty_iff K _).mp hH
-  let _ : Algebra.Smooth K (K ⊗[k] H.obj) :=
-    FiniteTypeCommHopfAlgCat.smooth_baseChange_obj hsmoothK
   have hsmooth : Algebra.Smooth k H :=
-    Algebra.Smooth.of_smooth_tensorProduct_of_faithfullyFlat (R := k) (S := H.obj) K
+    FiniteTypeCommHopfAlgCat.smooth_baseChange_iff.mp hsmoothK
   exact (smoothUnipotentCommHopfAlgProperty_iff k H).mpr
     ⟨hsmooth, (forall_isUnipotentPoint_baseChange_iff H hsmooth).mp hunipK⟩
 

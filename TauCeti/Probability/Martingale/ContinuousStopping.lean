@@ -89,7 +89,7 @@ theorem Martingale.tendsto_eLpNorm_stoppedProcess_dyadicCeilTime
         atTop (𝓝 (stoppedProcess M τ T ω)) :=
     hcont.mono fun ω hω ↦ TauCeti.tendsto_stoppedProcess_dyadicCeilTime M τ T ω
       (continuousWithinAt_Ioi_iff_Ici.1 (hω _))
-  have hmem := hui.memLp_of_ae_tendsto hlim
+  have hmem := hui.memLp_of_ae_tendsto hlim (zero_lt_one.trans_le hp).ne'
   exact tendsto_Lp_finite_of_tendsto_ae hp hp_top
     (fun n ↦ hui.aestronglyMeasurable n) hmem hui.unifIntegrable hlim
 

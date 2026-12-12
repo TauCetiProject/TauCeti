@@ -20,6 +20,8 @@ On a nontrivial metric space, `TauCeti.IFS.IsSimilarity.lipschitzWith_iff` ident
 ratio as the least Lipschitz constant, refining the upper bound `TauCeti.IFS.lipschitz` and
 specializing `TauCeti.lipschitzWith_iff_of_dist_eq_mul`.
 
+Each map `F i` multiplies the extended diameter of every set by `F.ratio i`
+(`TauCeti.IFS.IsSimilarity.ediam_image`).
 The composite `F.wordMap w` of a word multiplies distances by the ratio `F.wordRatio w` of the word
 (`TauCeti.IFS.IsSimilarity.dist_wordMap`), and the `d`-dimensional Hausdorff measure of every set
 by `F.wordRatio w ^ d`, for `d ≥ 0` (`TauCeti.IFS.IsSimilarity.hausdorffMeasure_wordMap_image`).
@@ -74,6 +76,18 @@ theorem nnDist_image (i : ι) (x y : X) : nnDist (F i x) (F i y) = F.ratio i * n
 @[simp]
 theorem edist_image (i : ι) (x y : X) : edist (F i x) (F i y) = F.ratio i * edist x y := by
   rw [eDist_nnDist, eDist_nnDist, hF.nnDist_image, ENNReal.coe_mul]
+
+/-- A map of a similarity system multiplies the extended diameter of every set by its ratio. -/
+@[simp]
+theorem ediam_image (i : ι) (s : Set X) :
+    Metric.ediam (F i '' s) = F.ratio i * Metric.ediam s := by
+  have h0 : (F.ratio i : ℝ≥0∞) ≠ 0 := ENNReal.coe_ne_zero.2 (F.ratio_ne_zero i)
+  refine le_antisymm ((F.lipschitz i).ediam_image_le s) ?_
+  rw [mul_comm, ← ENNReal.le_div_iff_mul_le (Or.inl h0) (Or.inl ENNReal.coe_ne_top)]
+  refine Metric.ediam_le fun x hx y hy ↦ ?_
+  rw [ENNReal.le_div_iff_mul_le (Or.inl h0) (Or.inl ENNReal.coe_ne_top), mul_comm,
+    ← hF.edist_image]
+  exact Metric.edist_le_ediam_of_mem (mem_image_of_mem _ hx) (mem_image_of_mem _ hy)
 
 /-- The composite of the maps along a word multiplies all distances by the ratio of the word. -/
 @[simp]

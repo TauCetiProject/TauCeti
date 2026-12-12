@@ -29,6 +29,8 @@ rather than restricting scalars, so that no algebra diamond arises.
 
 ## Main definitions
 
+* `Matrix.l2OpNormedSpaceReal`: `Matrix m n 𝕜` with the `ℓ²` operator norm, as a normed
+  `ℝ`-space.
 * `Matrix.l2OpNormedAlgebraReal`: `Matrix n n 𝕜` with the `ℓ²` operator norm, as a normed
   `ℝ`-algebra.
 
@@ -43,7 +45,8 @@ rather than restricting scalars, so that no algebra diamond arises.
   `A.toEuclideanLin` equals the scoped `ℓ²` operator norm of `A`.
 * `Matrix.l2_opNorm_eq_singularValues_zero`: the scoped `ℓ²` operator norm is the largest
   singular value of `Matrix.toEuclideanLin A`.
-* `Matrix.norm_apply_le_l2_opNorm`: an entrywise bound, including rectangular matrices.
+* `Matrix.l2_opNorm_le_of_forall_norm_mulVec_le`: an operator norm bound from a bound on every
+  matrix-vector product.
 * `Matrix.l2_opNorm_single`: the norm of a rectangular matrix unit.
 * `Matrix.l2_opNorm_one_le`: an identity bound that also applies to empty matrices.
 * `Matrix.norm_trace_le_card_mul_l2_opNorm` and `Matrix.norm_normalized_trace_le_l2_opNorm`:
@@ -123,17 +126,16 @@ theorem l2_opNorm_eq_singularValues_zero {m : Type*} [Fintype m] (A : Matrix m n
     rw [Matrix.l2_opNorm_def, LinearEquiv.trans_apply]
   exact hnorm.trans A.toEuclideanLin.norm_toContinuousLinearMap_eq_singularValues_zero
 
-/-- Every entry is bounded by the Euclidean operator norm. -/
-theorem norm_apply_le_l2_opNorm {m : Type*} [Fintype m] (A : Matrix m n 𝕜)
-    (i : m) (j : n) : ‖A i j‖ ≤ ‖A‖ := by
-  let e : EuclideanSpace 𝕜 n := PiLp.single 2 j 1
-  have he : ‖e‖ = 1 := by simp [e, PiLp.norm_single]
-  let v : EuclideanSpace 𝕜 m := (EuclideanSpace.equiv m 𝕜).symm (A *ᵥ e)
-  have h := PiLp.norm_apply_le v i
-  have hi : v.ofLp i = A i j := by
-    simp [v, e, Matrix.mulVec_single]
-  rw [hi] at h
-  exact h.trans (by simpa [v, he] using A.l2_opNorm_mulVec e)
+/-- A nonnegative constant bounding every matrix-vector product in the Euclidean norm
+also bounds the Euclidean operator norm of the matrix. -/
+theorem l2_opNorm_le_of_forall_norm_mulVec_le {m : Type*} [Fintype m] (A : Matrix m n 𝕜)
+    {c : ℝ} (hc : 0 ≤ c)
+    (h : ∀ x : EuclideanSpace 𝕜 n, ‖WithLp.toLp 2 (A *ᵥ WithLp.ofLp x)‖ ≤ c * ‖x‖) :
+    ‖A‖ ≤ c := by
+  rw [l2_opNorm_def]
+  refine ContinuousLinearMap.opNorm_le_bound _ hc fun x ↦ ?_
+  simpa only [LinearEquiv.trans_apply, LinearMap.coe_toContinuousLinearMap',
+    Matrix.toLpLin_apply] using h x
 
 /-- A diagonal matrix whose entries have norm at most `r ≥ 0` has operator norm at most `r`. -/
 theorem l2_opNorm_diagonal_le {v : n → 𝕜} {r : ℝ} (hr : 0 ≤ r) (hv : ∀ i, ‖v i‖ ≤ r) :
@@ -184,13 +186,13 @@ theorem _root_.IsStarProjection.l2_opNorm_mul_le_left {m : Type*} [Fintype m]
     {P : Matrix m m 𝕜} (hP : IsStarProjection P) (X : Matrix m n 𝕜) : ‖P * X‖ ≤ ‖X‖ := by
   classical
   exact (l2_opNorm_mul P X).trans <|
-    mul_le_of_le_one_left (norm_nonneg X) (hP.norm_le (E := Matrix m m 𝕜) P)
+    mul_le_of_le_one_left (norm_nonneg X) (hP.norm_le (E := Matrix m m 𝕜))
 
 /-- Right multiplication by a star projection does not increase the Euclidean operator norm. -/
 theorem _root_.IsStarProjection.l2_opNorm_mul_le_right {m : Type*} [Fintype m] {P : Matrix n n 𝕜}
     (hP : IsStarProjection P) (X : Matrix m n 𝕜) : ‖X * P‖ ≤ ‖X‖ :=
   (l2_opNorm_mul X P).trans <|
-    mul_le_of_le_one_right (norm_nonneg X) (hP.norm_le (E := Matrix n n 𝕜) P)
+    mul_le_of_le_one_right (norm_nonneg X) (hP.norm_le (E := Matrix n n 𝕜))
 
 /-- Selecting the rows of the identity along an injective map gives a matrix of `ℓ²` operator norm
 at most one: its rows are orthonormal. -/
@@ -366,13 +368,21 @@ theorem norm_normalized_trace_le_l2_opNorm (M : Matrix n n 𝕜) :
     simp
 
 open scoped Matrix.Norms.L2Operator in
-/-- `Matrix n n 𝕜` with the `ℓ²` operator norm, as a normed `ℝ`-algebra. It extends the existing
-`ℝ`-algebra structure rather than restricting scalars, so that no algebra diamond arises. -/
-protected noncomputable abbrev l2OpNormedAlgebraReal : NormedAlgebra ℝ (Matrix n n 𝕜) where
-  __ := (inferInstance : Algebra ℝ (Matrix n n 𝕜))
+/-- `Matrix m n 𝕜` with the `ℓ²` operator norm, as a normed `ℝ`-space. It extends the existing
+real scalar action rather than restricting scalars, so that no module diamond arises. -/
+protected noncomputable abbrev l2OpNormedSpaceReal {m : Type*} [Fintype m] :
+    NormedSpace ℝ (Matrix m n 𝕜) where
   norm_smul_le r A := by
     rw [RCLike.real_smul_eq_coe_smul (K := 𝕜) r A]
     exact (norm_smul_le _ _).trans_eq (by rw [RCLike.norm_ofReal, Real.norm_eq_abs])
+
+open scoped Matrix.Norms.L2Operator in
+/-- `Matrix n n 𝕜` with the `ℓ²` operator norm, as a normed `ℝ`-algebra. It extends the existing
+`ℝ`-algebra structure rather than restricting scalars, so that no algebra diamond arises; its
+norm bound is that of `Matrix.l2OpNormedSpaceReal`. -/
+protected noncomputable abbrev l2OpNormedAlgebraReal : NormedAlgebra ℝ (Matrix n n 𝕜) where
+  __ := (inferInstance : Algebra ℝ (Matrix n n 𝕜))
+  norm_smul_le := Matrix.l2OpNormedSpaceReal.norm_smul_le
 
 /-- Removing the diagonal of a square matrix increases its `ℓ²` operator norm by at most a factor
 of `2`. -/

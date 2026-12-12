@@ -115,7 +115,7 @@ theorem volume_closedBall_eq_of_finrank_eq {F : Type*} [NormedAddCommGroup F]
 as many vectors as the dimension has volume the square root of the Gram determinant of the
 family. -/
 theorem volume_parallelepiped (v : ι → E) (hv : Fintype.card ι = finrank ℝ E) :
-    volume (parallelepiped v) = ENNReal.ofReal √(Matrix.gram ℝ v).det := by
+    volume (parallelepiped ℝ v) = ENNReal.ofReal √(Matrix.gram ℝ v).det := by
   let o : OrthonormalBasis ι ℝ E :=
     (stdOrthonormalBasis ℝ E).reindex (Fintype.equivFinOfCardEq hv).symm
   -- The linear map sending the orthonormal basis `o` to `v` carries one parallelepiped to the

@@ -19,7 +19,9 @@ of symmetric functions over every commutative ring, since they hold in every fin
 When `R` is a `ℚ`-algebra they can be solved for `e_(n + 1)`, so the power sums `p₁, p₂, …`
 generate `Λ_R`; comparing with the free generation by the elementary symmetric functions shows that
 they are algebraically independent as well. Over `ℤ` this fails: `p₁² - p₂ = 2 e₂`, and `e₂` is not
-a polynomial in the power sums.
+a polynomial in the power sums. Still, Newton's identities determine `(n + 1) e_(n + 1)` from the
+power sums and `e₀, …, e_n`, so homomorphisms out of `Λ_R` into a ring with unique division by
+nonzero natural numbers, such as `Λ_ℤ` itself, are determined by their values on the power sums.
 
 The inverse of the presentation is described by the polynomials
 `TauCeti.esymmPsumPoly R n`, written `E_n`, in the variables `X r`, which stand
@@ -43,8 +45,11 @@ finite alphabet to Newton's expression of `e_n` through the power sums.
 * `TauCeti.SymmetricFunction.psumAlgEquiv_symm_of_stableEsymm`,
   `TauCeti.SymmetricFunction.psumAlgEquiv_symm_of_stablePsum`: the inverse of the presentation
   sends `e_n` to `E_n` and `p_n` to `X (n - 1)`.
-* `TauCeti.SymmetricFunction.algHom_ext_of_stablePsum`: over a `ℚ`-algebra, algebra homomorphisms
-  out of `Λ_R` agree once they agree on the power sums.
+* `TauCeti.SymmetricFunction.algHom_ext_of_stablePsum_of_hasUniqueDiv`,
+  `TauCeti.SymmetricFunction.ringHom_ext_of_stablePsum`,
+  `TauCeti.SymmetricFunction.algHom_ext_of_stablePsum`: algebra homomorphisms out of `Λ_R` into an
+  algebra with unique division by natural numbers, in particular into any algebra over a
+  `ℚ`-algebra `R`, agree once they agree on the power sums.
 * `TauCeti.SymmetricFunction.psumAlgHom_weightedHomogeneousComponent`,
   `TauCeti.SymmetricFunction.isWeightedHomogeneous_psumAlgEquiv_symm_of`: the presentation
   identifies the weighted grading `deg X_r = r + 1` with the grading of `Λ_R`.
@@ -122,6 +127,43 @@ theorem mul_of_stableEsymm_eq_sum (n : ℕ) :
     coe_stableSymmetricProj_stableEsymm, map_sum, map_pow, map_neg,
     coe_stableSymmetricProj_stablePsum]
   exact mul_esymm_succ_eq_sum (Fin d) R n
+
+variable {R} in
+/-- **Algebra homomorphisms out of the symmetric functions into an algebra with unique division by
+natural numbers are determined by their values on the power sums** `p₁, p₂, …`: Newton's
+identities determine `(n + 1) e_(n + 1)` from `e₀, …, e_n` and the power sums. This holds over
+every commutative ring, although the power sums generate `Λ_R` only over a `ℚ`-algebra. -/
+theorem algHom_ext_of_stablePsum_of_hasUniqueDiv {A : Type*} [Semiring A] [Algebra R A]
+    [HasUniqueDiv A] {f g : SymmetricFunction R →ₐ[R] A}
+    (h : ∀ r, f (DirectSum.of _ (r + 1) (stablePsum R r.succ_ne_zero)) =
+      g (DirectSum.of _ (r + 1) (stablePsum R r.succ_ne_zero))) : f = g := by
+  have newton (φ : SymmetricFunction R →ₐ[R] A) (n : ℕ) :
+      (n + 1) • φ (DirectSum.of _ (n + 1) (stableEsymm R (n + 1))) =
+        ∑ x ∈ antidiagonal n, φ (-1) ^ x.2 * φ (DirectSum.of _ x.1 (stableEsymm R x.1)) *
+          φ (DirectSum.of _ (x.2 + 1) (stablePsum R x.2.succ_ne_zero)) := by
+    simpa only [map_mul, map_sum, map_add, map_natCast, map_one, map_pow, nsmul_eq_mul,
+      Nat.cast_succ] using congrArg φ (mul_of_stableEsymm_eq_sum R n)
+  -- `-1` is a scalar, on which `f` and `g` agree
+  have hneg : f (-1) = g (-1) := by
+    rw [← map_one (algebraMap R _), ← map_neg, f.commutes, g.commutes]
+  have he (n : ℕ) :
+      f (DirectSum.of _ n (stableEsymm R n)) = g (DirectSum.of _ n (stableEsymm R n)) := by
+    induction n using Nat.strong_induction_on with
+    | _ n ih =>
+      rcases n with _ | n
+      · rw [of_stableEsymm_zero, map_one, map_one]
+      · refine nsmul_right_injective n.succ_ne_zero ?_
+        refine (newton f n).trans <| (Finset.sum_congr rfl fun x hx => ?_).trans (newton g n).symm
+        rw [hneg, ih x.1 (by have := mem_antidiagonal.1 hx; omega), h x.2]
+  exact algHom_ext fun n => he (n + 1)
+
+/-- **Ring homomorphisms out of `Λ_ℤ` into a ring with unique division by natural numbers are
+determined by their values on the power sums** `p₁, p₂, …`. -/
+theorem ringHom_ext_of_stablePsum {A : Type*} [Ring A] [HasUniqueDiv A]
+    {f g : SymmetricFunction ℤ →+* A}
+    (h : ∀ r, f (DirectSum.of _ (r + 1) (stablePsum ℤ r.succ_ne_zero)) =
+      g (DirectSum.of _ (r + 1) (stablePsum ℤ r.succ_ne_zero))) : f = g :=
+  RingHom.toIntAlgHom_injective <| algHom_ext_of_stablePsum_of_hasUniqueDiv h
 
 end CommRing
 
@@ -252,12 +294,14 @@ their values on the power sums** `p₁, p₂, …`. -/
 theorem algHom_ext_of_stablePsum {A : Type*} [Semiring A] [Algebra R A]
     {f g : SymmetricFunction R →ₐ[R] A}
     (h : ∀ r, f (DirectSum.of _ (r + 1) (stablePsum R r.succ_ne_zero)) =
-      g (DirectSum.of _ (r + 1) (stablePsum R r.succ_ne_zero))) : f = g := by
-  have hfg : f.comp (psumAlgEquiv R).toAlgHom = g.comp (psumAlgEquiv R).toAlgHom :=
-    MvPolynomial.algHom_ext fun r => by simpa using h r
-  refine AlgHom.ext fun x => ?_
-  obtain ⟨p, rfl⟩ := (psumAlgEquiv R).surjective x
-  exact DFunLike.congr_fun hfg p
+      g (DirectSum.of _ (r + 1) (stablePsum R r.succ_ne_zero))) : f = g :=
+  -- every nonzero natural number is a unit of `R`, hence of `A`
+  have : HasUniqueDiv A := ⟨fun n hn x y hxy => by
+    have hu : IsUnit (n : A) := by
+      simpa using ((Nat.cast_ne_zero.2 hn : (n : ℚ) ≠ 0).isUnit.map (algebraMap ℚ R)).map
+        (algebraMap R A)
+    exact hu.mul_left_cancel (by simpa only [nsmul_eq_mul] using hxy)⟩
+  algHom_ext_of_stablePsum_of_hasUniqueDiv h
 
 end Rat
 

@@ -101,7 +101,8 @@ theorem exists_isMorse_inv_one_add_dist_sq {ψ : M → Fin n → ℂ}
   have hinj_mvC (z : M) : Injective (mvfderiv 𝓘(ℂ, E) ι z) := by
     intro v w hvw
     simp only [ι, mvfderiv_comp_apply_of_differentiableAt eL.differentiableAt
-      ((hψ z).mdifferentiableAt (by simp)), eL.fderiv, mvfderiv_apply_eq_mfderiv_apply] at hvw
+      ((hψ z).mdifferentiableAt (by simp)), eL.fderiv,
+      mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply] at hvw
     exact hinj z (eL.injective hvw)
   have hinj_mfR (z : M) : Injective (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, EuclideanSpace ℂ (Fin n)) ι z) := by
     have h := injective_mfderiv_restrictScalars ℝ (injective_mvfderiv_iff.1 (hinj_mvC z))

@@ -112,9 +112,10 @@ private theorem formIndex_affine_eq_iInf (d : κ → ℕ) (α : κ → R)
       exact he.trans (Finset.sum_le_sum fun h _ ↦
         ENNReal.div_le_div_right (by exact_mod_cast hen (h, 1)) _)
     rw [formIdeal_eq_map_substForm t d (fun h ↦ ![-α h, 1]) (fun _ ↦ 1),
-      Ideal.mem_map_iff_of_surjective _
+      Ideal.mem_map_iff_of_surjective (substForm (fun h ↦ ![-α h, 1]) (fun _ ↦ 1) :
+          MvPolynomial (κ × Fin 2) R →+* MvPolynomial (κ × Fin 2) R)
         (Function.RightInverse.surjective (substForm_affineShift α)), ← hJ]
-    exact ⟨fun ⟨Q, hQ, hQP⟩ ↦ by rwa [← hQP, affineShift_substForm],
+    exact ⟨fun ⟨Q, hQ, hQP⟩ ↦ by rwa [← hQP, RingHom.coe_coe, affineShift_substForm],
       fun hQ ↦ ⟨affineShift α P, hQ, substForm_affineShift α P⟩⟩
   refine le_antisymm ?_ (le_formIndex_of_mem ((hmem _).mpr fun n hn ↦ iInf₂_le n hn))
   rw [formIndex_def]
