@@ -196,9 +196,9 @@ theorem eNorm_indicatorConstLp (hp0 : p ≠ 0) (hp : p ≠ ∞) {s : Set α} (hs
   rw [Lp.eNorm_def, eLpNorm_congr_ae indicatorConstLp_coeFn,
     eLpNorm_indicator_const hs.nullMeasurableSet hp0 hp]
 
-/-- Postcomposition with a constant-indicator map scales every seminorm on a finite
+/-- Postcomposition with a constant-indicator map scales every seminorm on a countable
 measurable discrete domain by the norm factor of the indicator. -/
-theorem eLpNorm_indicatorConstLp_comp [Fact (1 ≤ p)] {Ω : Type*} [Finite Ω] [MeasurableSpace Ω]
+theorem eLpNorm_indicatorConstLp_comp [Fact (1 ≤ p)] {Ω : Type*} [Countable Ω] [MeasurableSpace Ω]
     [MeasurableSingletonClass Ω] {μ₀ : Measure Ω} {q : ℝ≥0∞} (hp : p ≠ ∞)
     {s : Set α} (hs : MeasurableSet s) (hμs : μ s ≠ ∞) (f : Ω → E) :
     eLpNorm (fun ω ↦ indicatorConstLp p hs hμs (f ω)) q μ₀ =
@@ -209,9 +209,9 @@ theorem eLpNorm_indicatorConstLp_comp [Fact (1 ≤ p)] {Ω : Type*} [Finite Ω] 
   rw [eLpNorm_const_mul_ennreal AEStronglyMeasurable.of_discrete,
     eLpNorm_eNorm _ AEStronglyMeasurable.of_discrete]
 
-/-- A positive finite-mass constant indicator preserves seminorm bounds on finite measurable
+/-- A positive finite-mass constant indicator preserves seminorm bounds on countable measurable
 discrete domains: its common norm factor cancels. -/
-theorem eLpNorm_indicatorConstLp_comp_le_mul_iff [Fact (1 ≤ p)] {Ω : Type*} [Finite Ω]
+theorem eLpNorm_indicatorConstLp_comp_le_mul_iff [Fact (1 ≤ p)] {Ω : Type*} [Countable Ω]
     [MeasurableSpace Ω] [MeasurableSingletonClass Ω] {μ₀ : Measure Ω} {q : ℝ≥0∞} (hp : p ≠ ∞)
     {s : Set α} (hs : MeasurableSet s) (hμs0 : μ s ≠ 0) (hμs : μ s ≠ ∞)
     (f g : Ω → E) (C : ℝ≥0∞) :
