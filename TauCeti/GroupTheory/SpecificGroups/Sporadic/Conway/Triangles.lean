@@ -161,6 +161,20 @@ private theorem exists_apply_zero_eq_apply_one :
   · rw [h1]
     norm_num
 
+/-- To carry a minimal vector `b / 2` with the coordinates `(m, n)` at `0` and `1`, in congruence
+coordinates, to `c` it suffices to carry every minimal vector with the coordinates `(n, m)` there
+to `c`: exchange the coordinates `0` and `1`. -/
+private theorem MovesTo.of_swap {b : Fin 24 → ℤ} {c : Fin 24 → ℚ} {m n : ℤ}
+    (hb : b ∈ leechPairVectors ∪ leechOctadVectors ∪ leechOddVectors)
+    (h0 : b 0 = m) (h1 : b 1 = n)
+    (h : ∀ b' ∈ leechPairVectors ∪ leechOctadVectors ∪ leechOddVectors,
+      b' 0 = n → b' 1 = m → MovesTo (fun k ↦ (b' k : ℚ) / 2) c) :
+    MovesTo (fun k ↦ (b k : ℚ) / 2) c := by
+  obtain ⟨g, hgx, hg⟩ := exists_apply_zero_eq_apply_one
+  refine MovesTo.of_apply hb g hgx fun b' hb' hb'k ↦ h b' hb' (hb'k _ _ ?_) (hb'k _ _ ?_)
+  · rw [(hg _).1, h1]
+  · rw [(hg _).2, h0]
+
 /-- **Conway's isometry between two monomial elements.** For coordinates `p ≠ q` other than `0`
 and `1` and signs `s`, `t`, move the coordinates `0, 1, p, q` onto the tetrad `{0, 1, 2, 3}` with
 the signs `1, 1, s, t`, apply Conway's isometry of the standard sextet, and exchange the
@@ -303,12 +317,8 @@ subgroup fixing `2e₀ + 2e₁`: exchange the coordinates `0` and `1`. -/
 private theorem movesTo_of_apply_one_eq_four {b : Fin 24 → ℤ}
     (hb : b ∈ leechPairVectors ∪ leechOctadVectors ∪ leechOddVectors)
     (h0 : b 0 = 0) (h1 : b 1 = 4) :
-    MovesTo (fun k ↦ (b k : ℚ) / 2) fun k ↦ (leechPairVector 0 2 1 1 k : ℚ) / 2 := by
-  obtain ⟨g, hgx, hg⟩ := exists_apply_zero_eq_apply_one
-  refine MovesTo.of_apply hb g hgx fun b' hb' hb'k ↦ movesTo_of_apply_zero_eq_four hb'
-    (hb'k _ _ ?_) (hb'k _ _ ?_)
-  · rw [(hg _).1, h1]
-  · rw [(hg _).2, h0]
+    MovesTo (fun k ↦ (b k : ℚ) / 2) fun k ↦ (leechPairVector 0 2 1 1 k : ℚ) / 2 :=
+  MovesTo.of_swap hb h0 h1 fun _ hb' ↦ movesTo_of_apply_zero_eq_four hb'
 
 /-- A minimal vector with the coordinates `(2, 2)` at `0` and `1`, in congruence coordinates,
 is carried to `2e₀ + 2e₂` by an isometry fixing `2e₀ + 2e₁`. It has the second shape. With two
@@ -441,12 +451,8 @@ is carried to `(3, -1, …, -1) / 2` by an isometry fixing `2e₀ + 2e₁`: exch
 private theorem movesTo_of_apply_one_eq_three {b : Fin 24 → ℤ}
     (hb : b ∈ leechPairVectors ∪ leechOctadVectors ∪ leechOddVectors)
     (h0 : b 0 = -1) (h1 : b 1 = 3) :
-    MovesTo (fun k ↦ (b k : ℚ) / 2) fun k ↦ (leechOddVector 1 0 k : ℚ) / 2 := by
-  obtain ⟨g, hgx, hg⟩ := exists_apply_zero_eq_apply_one
-  refine MovesTo.of_apply hb g hgx fun b' hb' hb'k ↦ movesTo_of_apply_zero_eq_three hb'
-    (hb'k _ _ ?_) (hb'k _ _ ?_)
-  · rw [(hg _).1, h1]
-  · rw [(hg _).2, h0]
+    MovesTo (fun k ↦ (b k : ℚ) / 2) fun k ↦ (leechOddVector 1 0 k : ℚ) / 2 :=
+  MovesTo.of_swap hb h0 h1 fun _ hb' ↦ movesTo_of_apply_zero_eq_three hb'
 
 /-- A minimal vector with the coordinates `(1, 1)` at `0` and `1`, in congruence coordinates,
 is carried to `(3, -1, …, -1) / 2` by an isometry fixing `2e₀ + 2e₁`. It has the third shape,
@@ -540,12 +546,8 @@ is carried to `2e₀ - 2e₁` by an isometry fixing `2e₀ + 2e₁`: exchange th
 private theorem movesTo_of_apply_zero_eq_neg_four_of_apply_one_eq_four {b : Fin 24 → ℤ}
     (hb : b ∈ leechPairVectors ∪ leechOctadVectors ∪ leechOddVectors)
     (h0 : b 0 = -4) (h1 : b 1 = 4) :
-    MovesTo (fun k ↦ (b k : ℚ) / 2) fun k ↦ (leechPairVector 0 1 1 (-1) k : ℚ) / 2 := by
-  obtain ⟨g, hgx, hg⟩ := exists_apply_zero_eq_apply_one
-  refine MovesTo.of_apply hb g hgx fun b' hb' hb'k ↦
-    movesTo_of_apply_zero_eq_four_of_apply_one_eq_neg_four hb' (hb'k _ _ ?_) (hb'k _ _ ?_)
-  · rw [(hg _).1, h1]
-  · rw [(hg _).2, h0]
+    MovesTo (fun k ↦ (b k : ℚ) / 2) fun k ↦ (leechPairVector 0 1 1 (-1) k : ℚ) / 2 :=
+  MovesTo.of_swap hb h0 h1 fun _ hb' ↦ movesTo_of_apply_zero_eq_four_of_apply_one_eq_neg_four hb'
 
 /-- A minimal vector of the first shape vanishing at `0` and `1` is carried to `2e₀ - 2e₁` by an
 isometry fixing `2e₀ + 2e₁`. It is `2s eᵢ + 2t eⱼ` with `i`, `j` other than `0` and `1`. With
@@ -625,12 +627,8 @@ is carried to `2e₀ - 2e₁` by an isometry fixing `2e₀ + 2e₁`: exchange th
 private theorem movesTo_of_apply_zero_eq_neg_two_of_apply_one_eq_two {b : Fin 24 → ℤ}
     (hb : b ∈ leechPairVectors ∪ leechOctadVectors ∪ leechOddVectors)
     (h0 : b 0 = -2) (h1 : b 1 = 2) :
-    MovesTo (fun k ↦ (b k : ℚ) / 2) fun k ↦ (leechPairVector 0 1 1 (-1) k : ℚ) / 2 := by
-  obtain ⟨g, hgx, hg⟩ := exists_apply_zero_eq_apply_one
-  refine MovesTo.of_apply hb g hgx fun b' hb' hb'k ↦
-    movesTo_of_apply_zero_eq_two_of_apply_one_eq_neg_two hb' (hb'k _ _ ?_) (hb'k _ _ ?_)
-  · rw [(hg _).1, h1]
-  · rw [(hg _).2, h0]
+    MovesTo (fun k ↦ (b k : ℚ) / 2) fun k ↦ (leechPairVector 0 1 1 (-1) k : ℚ) / 2 :=
+  MovesTo.of_swap hb h0 h1 fun _ hb' ↦ movesTo_of_apply_zero_eq_two_of_apply_one_eq_neg_two hb'
 
 /-- A minimal vector of the second shape vanishing at `0` and `1` is carried to `2e₀ - 2e₁` by
 an isometry fixing `2e₀ + 2e₁`. With two points of its octad moved to `2`, `3` with the signs
