@@ -11,9 +11,11 @@ public import Mathlib.CategoryTheory.Monoidal.Cartesian.Over
 public import TauCeti.AlgebraicGeometry.Geometrically.Connected
 public import TauCeti.AlgebraicGeometry.RationalPoint.Dense
 public import TauCeti.CategoryTheory.Monoidal.Grp.Subobject
+public import Mathlib.GroupTheory.Index
 import TauCeti.AlgebraicGeometry.Morphisms.OverTensorUnit
 import TauCeti.AlgebraicGeometry.Noetherian
 import TauCeti.AlgebraicGeometry.Scheme.Connected.Component
+import TauCeti.CategoryTheory.Monoidal.Grp.Translation
 
 /-!
 # The identity component of a group scheme
@@ -22,6 +24,13 @@ For a group scheme locally of finite type over a field, the connected component 
 the identity is an open and closed subgroup scheme. Its identity gives a rational point, so
 the component is geometrically connected. It inherits smoothness and properness from the
 ambient group scheme.
+
+When the group scheme has finitely many connected components, the rational points of the
+identity component form a subgroup of finite index in the rational points
+(`CategoryTheory.Grp.finiteIndex_identityComponentPoints`), since distinct cosets lie in distinct
+components. Hence a rational point that is an `n`-th power of a rational point for every `n > 0`
+lies in the identity component
+(`CategoryTheory.Grp.mem_identityComponentPoints_of_forall_exists_pow_eq`).
 
 ## References
 
@@ -225,6 +234,89 @@ instance geometricallyConnected_identityComponent :
 
 instance locallyOfFiniteType_identityComponent : LocallyOfFiniteType G.identityComponent.X.hom :=
   inferInstanceAs (LocallyOfFiniteType (G.identityComponentι.hom.hom.left ≫ G.X.hom))
+
+/-- The rational points of `G` lying in its identity component, as a subgroup of the group of
+rational points: the image of the rational points of `G.identityComponent`. -/
+def identityComponentPoints : Subgroup (𝟙_ (Over (Spec (.of k))) ⟶ G.X) :=
+  (IsMonHom.monoidHom G.identityComponentι.hom.hom (𝟙_ (Over (Spec (.of k))))).range
+
+/-- A rational point lies in `G.identityComponentPoints` if and only if it factors through the
+identity component. -/
+theorem mem_identityComponentPoints_iff {p : 𝟙_ (Over (Spec (.of k))) ⟶ G.X} :
+    p ∈ G.identityComponentPoints ↔ ∃ q, q ≫ G.identityComponentι.hom.hom = p := by
+  rw [identityComponentPoints, MonoidHom.mem_range]
+  rfl
+
+/-- A rational point lies in `G.identityComponentPoints` if and only if its underlying point lies
+in the connected component of the identity point. -/
+theorem mem_identityComponentPoints_iff_mem_connectedComponent
+    {p : 𝟙_ (Over (Spec (.of k))) ⟶ G.X} :
+    p ∈ G.identityComponentPoints ↔
+      Over.pointValue p ∈ connectedComponent (Over.pointValue η[G.X]) :=
+  G.mem_identityComponentPoints_iff.trans G.exists_comp_identityComponentι_iff
+
+omit [LocallyOfFiniteType G.X.hom] in
+/-- The underlying point of a product of rational points is the image of the underlying point of
+the second factor under left translation by the first. -/
+private theorem pointValue_mul (p q : 𝟙_ (Over (Spec (.of k))) ⟶ G.X) :
+    Over.pointValue (p * q) = (TauCeti.MonObj.mulLeft p).left (Over.pointValue q) := by
+  rw [← Over.pointValue_comp, TauCeti.MonObj.comp_mulLeft, toUnit_unit, Category.id_comp]
+
+omit [LocallyOfFiniteType G.X.hom] in
+private theorem pointValue_one :
+    Over.pointValue (1 : 𝟙_ (Over (Spec (.of k))) ⟶ G.X) = Over.pointValue η[G.X] := by
+  rw [Hom.one_def, toUnit_unit, Category.id_comp]
+
+/-- Two rational points lie in the same connected component exactly when they lie in the same
+coset of the rational points of the identity component: left translation by a rational point is a
+homeomorphism of the underlying space. -/
+private theorem connectedComponent_pointValue_eq_iff (p q : 𝟙_ (Over (Spec (.of k))) ⟶ G.X) :
+    connectedComponent (Over.pointValue p) = connectedComponent (Over.pointValue q) ↔
+      p⁻¹ * q ∈ G.identityComponentPoints := by
+  rw [mem_identityComponentPoints_iff_mem_connectedComponent, ← pointValue_one]
+  have hp : Over.pointValue (1 : 𝟙_ (Over (Spec (.of k))) ⟶ G.X) =
+      (TauCeti.MonObj.mulLeft p⁻¹).left (Over.pointValue p) := by
+    rw [← pointValue_mul, inv_mul_cancel]
+  constructor
+  · intro h
+    rw [hp, pointValue_mul]
+    exact (TauCeti.MonObj.mulLeft p⁻¹).left.continuous.image_connectedComponent_subset _
+      ⟨_, h ▸ mem_connectedComponent, rfl⟩
+  · intro h
+    have hq : Over.pointValue q = (TauCeti.MonObj.mulLeft p).left (Over.pointValue (p⁻¹ * q)) := by
+      rw [← pointValue_mul, mul_inv_cancel_left]
+    have hp' : Over.pointValue p = (TauCeti.MonObj.mulLeft p).left
+        (Over.pointValue (1 : 𝟙_ (Over (Spec (.of k))) ⟶ G.X)) := by
+      rw [← pointValue_mul, mul_one]
+    refine connectedComponent_eq (hp' ▸ ?_)
+    exact hq ▸ (TauCeti.MonObj.mulLeft p).left.continuous.image_connectedComponent_subset _
+      ⟨_, h, rfl⟩
+
+/-- If `G` has finitely many connected components, the rational points of its identity component
+form a subgroup of finite index in the rational points of `G`: distinct cosets lie in distinct
+connected components. -/
+theorem finiteIndex_identityComponentPoints [Finite (ConnectedComponents G.X.left)] :
+    G.identityComponentPoints.FiniteIndex := by
+  let f : (𝟙_ (Over (Spec (.of k))) ⟶ G.X) ⧸ G.identityComponentPoints →
+      ConnectedComponents G.X.left :=
+    _root_.Quotient.lift (fun p ↦ ConnectedComponents.mk (Over.pointValue p)) fun p q hpq ↦
+      ConnectedComponents.coe_eq_coe.2
+        ((connectedComponent_pointValue_eq_iff G p q).2 (QuotientGroup.leftRel_apply.1 hpq))
+  have hf : Function.Injective f := by
+    rintro ⟨p⟩ ⟨q⟩ h
+    exact _root_.Quotient.sound (QuotientGroup.leftRel_apply.2
+      ((connectedComponent_pointValue_eq_iff G p q).1 (ConnectedComponents.coe_eq_coe.1 h)))
+  have := Finite.of_injective f hf
+  exact Subgroup.finiteIndex_of_finite_quotient
+
+/-- If `G` has finitely many connected components, a rational point that is an `n`-th power of a
+rational point for every `n > 0` lies in the identity component. -/
+theorem mem_identityComponentPoints_of_forall_exists_pow_eq
+    [Finite (ConnectedComponents G.X.left)] {p : 𝟙_ (Over (Spec (.of k))) ⟶ G.X}
+    (hp : ∀ n : ℕ, 0 < n → ∃ q, q ^ n = p) : p ∈ G.identityComponentPoints := by
+  have h := (G.finiteIndex_identityComponentPoints).index_ne_zero
+  obtain ⟨q, rfl⟩ := hp _ (Nat.factorial_pos G.identityComponentPoints.index)
+  exact Subgroup.pow_mem_of_index_ne_zero_of_dvd h q fun _ hm hle ↦ Nat.dvd_factorial hm hle
 
 end LocallyOfFiniteType
 
