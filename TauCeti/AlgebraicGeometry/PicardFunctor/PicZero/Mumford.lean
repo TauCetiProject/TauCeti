@@ -18,9 +18,9 @@ Let `G` be a monoid scheme over `S` and `L` a line bundle on `G`. The Mumford fa
 that when the cube class of `L` is trivial, every `φ_L(a)` lies in the translation-invariant
 subfunctor `Pic⁰` of the rigidified Picard functor
 (`TauCeti.GroupScheme.rigidifiedPicardZeroFunctor`). So `φ_L` is a homomorphism from the points
-of `G` to `Pic⁰`, natural in the test scheme, with kernel `K(L)`. For an abelian scheme `A`, the
-dual abelian scheme `A^∨` (not constructed here) represents `Pic⁰`, and through it this is the
-Mumford homomorphism `φ_L : A ⟶ A^∨` on points.
+of `G` to `Pic⁰`, natural in the test scheme; on a group scheme its kernel is `K(L)`. For an
+abelian scheme `A`, the dual abelian scheme `A^∨` (not constructed here) represents `Pic⁰`, and
+through it this is the Mumford homomorphism `φ_L : A ⟶ A^∨` on points.
 
 Membership in `Pic⁰` only asks for conditions on the geometric fibres of `T`. The class `φ_L(a)`
 satisfies the stronger condition over the whole of `T`: its Mumford class on `G_T ×_T G_T` is
@@ -68,13 +68,6 @@ attribute [local instance] baseChangeMonObj
 
 variable {S : Scheme.{u}} {G : Over S} [MonObj G]
 
-/-- The point `TauCeti.AlgebraicGeometry.baseChangePointToBase` of `G` underlying a point `x` of
-the base change `G_T`, with codomain `G` rather than `Over.mk G.hom` so that the monoid structure
-of `G` applies. -/
-private abbrev basePoint {T : Over S} {U : Over T.left}
-    (x : U ⟶ Over.mk (pullback.fst T.hom G.hom)) : (Over.map T.hom).obj U ⟶ G :=
-  baseChangePointToBase G.hom T.hom x
-
 /-- Restricting `φ_L(a)` along a point `x` of `G_T` gives the pairing of `L` at `a` and the
 point of `G` underlying `x`. -/
 private theorem pullback_left_toLineBundleClass_mumfordPicardMap_app (L : InvertibleSheaf G.left)
@@ -82,38 +75,20 @@ private theorem pullback_left_toLineBundleClass_mumfordPicardMap_app (L : Invert
     LineBundleClass.pullback x.left (RigidifiedLineBundleClass.toLineBundleClass
       ((mumfordPicardMap L).app (op T) ⟨a⟩)) =
       LineBundleClass.pairing (LineBundleClass.mk L)
-        ((Over.homMk U.hom : (Over.map T.hom).obj U ⟶ T) ≫ a) (basePoint x) := by
+        ((Over.homMk U.hom : (Over.map T.hom).obj U ⟶ T) ≫ a)
+        (baseChangePointToBase G.hom T.hom x) := by
   let X : (Over.map T.hom).obj U ⟶ T ⊗ G := Over.homMk x.left (by
     rw [Over.tensorObj_hom, Over.map_obj_hom, ← Category.assoc]
     exact congrArg (· ≫ T.hom) x.w)
   have hX : X ≫ fst T G = Over.homMk U.hom := by
     ext
     exact x.w
-  have hX' : X ≫ snd T G = basePoint x := by
+  have hX' : X ≫ snd T G = baseChangePointToBase G.hom T.hom x := by
     ext
     simp only [Over.comp_left, Over.homMk_left, Over.snd_left, baseChangePointToBase_left, X]
   rw [toLineBundleClass_mumfordPicardMap_app_eq_pairing]
   refine (LineBundleClass.pullback_pairing _ X _ _).trans ?_
   rw [← Category.assoc, hX, hX']
-
-/-- The point of `G` underlying a product of points of `G_T` is the product of the underlying
-points. -/
-private theorem basePoint_mul {T : Over S} {U : Over T.left}
-    (x y : U ⟶ Over.mk (pullback.fst T.hom G.hom)) :
-    basePoint (x * y) = basePoint x * basePoint y := by
-  ext
-  simp only [basePoint, baseChangePointToBase_left, Hom.mul_def, Over.comp_left, Category.assoc,
-    baseChangeMonObj_mul_left_snd, Over.lift_left]
-  rw [← Category.assoc]
-  congr 1
-  apply pullback.hom_ext <;> simp
-
-/-- The point of `G` underlying the unit point of `G_T` is the unit point. -/
-private theorem basePoint_one {T : Over S} {U : Over T.left} :
-    basePoint (1 : U ⟶ Over.mk (pullback.fst T.hom G.hom)) = 1 := by
-  ext
-  simp only [basePoint, baseChangePointToBase_left, Hom.one_def, Over.comp_left, Category.assoc,
-    baseChangeMonObj_one_left_snd, Over.toUnit_left, Over.map_obj_hom]
 
 /-- **`φ_L(a)` is translation invariant over `T`.** If the cube class of `L` is trivial, then for
 every point `a : T ⟶ G` the underlying class of `φ_L(a)` on `G_T` has trivial Mumford class on
@@ -125,9 +100,9 @@ theorem mumfordClass_toLineBundleClass_mumfordPicardMap_app_eq_one
       (RigidifiedLineBundleClass.toLineBundleClass ((mumfordPicardMap L).app (op T) ⟨a⟩)) = 1 := by
   refine mem_ker_mumfordClass_iff_forall_pairing_eq_one.mpr fun U x y ↦ ?_
   rw [LineBundleClass.pairing_def]
-  simp only [pullback_left_toLineBundleClass_mumfordPicardMap_app, basePoint_mul, basePoint_one,
-    LineBundleClass.pairing_mul_right_of_cubeClass_eq_one hc, LineBundleClass.pairing_one_right,
-    mul_inv_cancel_comm, mul_inv_cancel]
+  simp only [pullback_left_toLineBundleClass_mumfordPicardMap_app, baseChangePointToBase_mul,
+    baseChangePointToBase_one, LineBundleClass.pairing_mul_right_of_cubeClass_eq_one hc,
+    LineBundleClass.pairing_one_right, mul_inv_cancel_comm, mul_inv_cancel]
   exact mul_one _
 
 /-- **The Mumford family lands in `Pic⁰`.** If the cube class of `L` is trivial, then `φ_L(a)` is
