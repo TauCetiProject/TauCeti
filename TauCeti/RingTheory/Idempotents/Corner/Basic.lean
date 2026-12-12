@@ -467,7 +467,7 @@ variable (R : Type v) [CommSemiring R] {A : Type u} [Ring A] [Algebra R A]
 /-- The kernel of compression `A →ₐ[R] eAe` onto a central idempotent corner is the principal
 ideal `(1 - e)`. -/
 theorem ker_compressAlgHom :
-    RingHom.ker (he.compressAlgHom R hc) = Ideal.span {1 - e} :=
+    RingHom.ker (he.compressAlgHom R hc : A →+* he.Corner) = Ideal.span {1 - e} :=
   he.ker_eq_span_one_sub_of_iff_mul_eq_zero hc.comm (he.compressAlgHom R hc : A →+* he.Corner)
     fun x ↦ by
       rw [AlgHom.coe_toRingHom]
@@ -480,11 +480,11 @@ include hc in
 kernel the principal ideal `(1 - e)`. -/
 theorem ker_eq_span_one_sub_of_injective_restrictCorner {B : Type*} [Semiring B] [Algebra R B]
     (φ : A →ₐ[R] B) (hφ : φ e = 1) (hinj : Function.Injective (he.restrictCorner φ hφ)) :
-    RingHom.ker φ = Ideal.span {1 - e} := by
+    RingHom.ker (φ : A →+* B) = Ideal.span {1 - e} := by
   rw [← he.ker_compressAlgHom R hc]
   ext x
-  rw [RingHom.mem_ker, RingHom.mem_ker, ← he.restrictCorner_compressAlgHom hc φ hφ,
-    map_eq_zero_iff _ hinj]
+  rw [RingHom.mem_ker, RingHom.mem_ker, AlgHom.coe_toRingHom, AlgHom.coe_toRingHom,
+    ← he.restrictCorner_compressAlgHom hc φ hφ, map_eq_zero_iff _ hinj]
 
 end CentralRing
 
