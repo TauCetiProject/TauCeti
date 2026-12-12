@@ -10,6 +10,8 @@ public import Mathlib.CategoryTheory.Functor.OfSequence
 public import TauCeti.CategoryTheory.Abelian.Length
 public import TauCeti.CategoryTheory.Preadditive.KrullSchmidt.Basic
 public import TauCeti.CategoryTheory.Preadditive.Radical.Basic
+import TauCeti.CategoryTheory.Abelian.Fitting
+import TauCeti.CategoryTheory.ComposableArrows.Basic
 import TauCeti.CategoryTheory.Preadditive.Indecomposable
 import TauCeti.CategoryTheory.Preadditive.Radical.Chain
 
@@ -53,6 +55,9 @@ links. A finite chain of `n` links is Mathlib's `CategoryTheory.ComposableArrows
   indecomposable objects have length at most `b`, the `(2 ^ b - 1)`-th power of the radical
   vanishes. The bound forces every indecomposable object to have finite length; when every object
   has finite length, it says that the radical is nilpotent.
+* `TauCeti.jacobson_end_pow_eq_bot_of_iso_biproduct`: if `X ≅ ⨁ Pₖ` is a finite biproduct of
+  indecomposable objects of length at most `b`, then the `(2 ^ b - 1)`-th power of the Jacobson
+  radical of `End X` vanishes.
 
 ## Implementation notes
 
@@ -69,6 +74,15 @@ sequences (`CategoryTheory.length_eq_add_of_shortExact`).
 The radical bound combines the lemma with the description of the powers of the radical of a
 Krull-Schmidt category by chains of non-isomorphisms
 (`TauCeti.jacobsonRadicalIdeal_pow_eq_bot_iff`).
+
+The bound on the radical of `End X`, for `X ≅ ⨁ Pₖ`, is the same argument inside `End X`
+[ARS, Corollary VI.1.3]: an element `y` of the `(2 ^ b - 1)`-th power of the radical vanishes when
+each of its components `X ⟶ Pₖ` does. Writing `y` as a sum of products of radical elements and
+inserting the decomposition `∑ₖ πₖ ≫ ιₖ` of the identity of `⨁ Pₖ` between consecutive factors,
+each component of `y` becomes a sum of composites of chains of `2 ^ b - 1` radical morphisms
+between the summands. These are non-isomorphisms between objects with local endomorphism rings
+(`CategoryTheory.Indecomposable.isLocalRing_end`) of length at most `b`, so every such composite
+vanishes by the Harada–Sai lemma.
 
 ## References
 
@@ -104,22 +118,17 @@ theorem isIso_of_length_image_le_length_image_comp
     (hg : length (image g) ≤ length (image (g ≫ f ≫ h)))
     (hh : length (image h) ≤ length (image (g ≫ f ≫ h))) :
     IsIso f := by
-  -- `f` induces `θ` from the image of `g` to the image of `h`, whose image is that of the
-  -- composite; comparing lengths, `θ` is an isomorphism.
+  -- `f` induces an isomorphism `θ` from the image of `g` to the image of `h`.
   set θ := image.ι g ≫ f ≫ factorThruImage h with hθ
-  have hV : length (image (g ≫ f ≫ h)) = length (image θ) :=
-    length_image_eq_of_fac (e := factorThruImage g ≫ factorThruImage θ)
-      (m := image.ι θ ≫ image.ι h) (by simp [θ])
-  have hU := le_antisymm (length_image_le_left θ) (hg.trans hV.le)
-  have hW := le_antisymm (length_image_le_right θ) (hh.trans hV.le)
-  have := mono_of_length_image_eq θ hU (hU ▸ hV ▸ hfin)
-  have := epi_of_length_image_eq θ hW (hW ▸ hV ▸ hfin)
-  have := isIso_of_mono_of_epi θ
+  have := isIso_image_ι_comp_comp_factorThruImage hfin hg hh
   -- The inclusion of the image of `g` and its composite with `f` split through `θ⁻¹`.
   have hθinv : image.ι g ≫ f ≫ factorThruImage h ≫ inv θ = 𝟙 _ := by
     simpa only [hθ, Category.assoc] using IsIso.hom_inv_id θ
-  have hUne : 𝟙 (image g) ≠ 0 := fun h0 ↦ hne (length_eq_zero_iff.mp
-    (hV.trans (hU.trans (length_eq_zero_iff.mpr ((IsZero.iff_id_eq_zero _).mpr h0)))))
+  -- The image of `g` is nonzero, since otherwise `g`, hence `g ≫ f ≫ h`, would vanish.
+  have hUne : 𝟙 (image g) ≠ 0 := fun h0 ↦ by
+    have hg0 := eq_zero_of_length_image_eq_zero g
+      (length_eq_zero_iff.mpr ((IsZero.iff_id_eq_zero _).mpr h0))
+    exact hne ((isZero_zero C).of_iso (imageZero' (by rw [hg0, zero_comp])))
   have := isIso_of_isIso_comp hUne (fun _ he ↦ idempotent_eq_zero_or_id_of_indecomposable hX he)
     (image.ι g) (f ≫ factorThruImage h ≫ inv θ) (by rw [hθinv]; infer_instance)
   have := isIso_of_isIso_comp hUne (fun _ he ↦ idempotent_eq_zero_or_id_of_indecomposable hY he)
@@ -310,5 +319,79 @@ theorem jacobsonRadicalIdeal_pow_eq_bot_of_length_le [HasFiniteBiproducts C] [Is
   have hind (i : Fin (2 ^ b - 1 + 1)) : Indecomposable (G.obj i) :=
     indecomposable_of_isLocalRing_end
   exact G.hom_eq_zero_of_length_le hind (fun i ↦ h _ (hind i)) hl le_rfl
+
+/-- The induction behind `TauCeti.jacobson_end_pow_eq_bot_of_iso_biproduct`. With `X ≅ ⨁ P` as
+there, an element of the `j`-th power of the radical of `End X`, followed by any morphism into the
+start of a chain of `m` non-isomorphisms between objects with local endomorphism rings and length
+at most `b` and by the composite of that chain, vanishes whenever `j + m = 2 ^ b - 1`. -/
+private theorem comp_comp_hom_eq_zero_of_mem_jacobson_pow {X : C} {ι : Type*} [Finite ι] {b : ℕ}
+    (P : ι → C) [HasBiproduct P] (φ : X ≅ ⨁ P) (hP : ∀ k, IsLocalRing (End (P k)))
+    (hlen : ∀ k, length (P k) ≤ b) :
+    ∀ (j m : ℕ), j + m = 2 ^ b - 1 → ∀ y ∈ Ring.jacobson (End X) ^ j,
+      ∀ (G : ComposableArrows C m), (∀ i, IsLocalRing (End (G.obj i))) →
+        (∀ i, length (G.obj i) ≤ b) → (∀ (i : ℕ) (hi : i < m), ¬ IsIso (G.map' i (i + 1))) →
+        ∀ c : X ⟶ G.left, y.asHom ≫ c ≫ G.hom = 0
+  | 0, m, hm, y, _, G, hG, hGlen, hl, c => by
+    have h := G.hom_eq_zero_of_length_le (fun i ↦ indecomposable_of_isLocalRing_end)
+      hGlen hl (by omega)
+    rw [h, comp_zero, comp_zero]
+  | j + 1, m, hm, y, hy, G, hG, hGlen, hl, c => by
+    have := Fintype.ofFinite ι
+    -- `y` is a sum of products `x * y'` with `x` radical and `y'` in the `j`-th power.
+    rw [Ideal.IsTwoSided.pow_succ] at hy
+    refine Submodule.mul_induction_on (C := fun y ↦ y.asHom ≫ c ≫ G.hom = 0) hy
+      (fun x hx y' hy' ↦ ?_) fun y₁ y₂ h₁ h₂ ↦ ?_
+    · -- Insert the decomposition of `𝟙 X` between `y'` and `x`, and prepend each component of
+      -- `x` to the chain.
+      have hsum : (x * y').asHom ≫ c ≫ G.hom = ∑ k, y'.asHom ≫ (φ.hom ≫ biproduct.π P k) ≫
+          (G.precomp (biproduct.ι P k ≫ φ.inv ≫ x.asHom ≫ c)).hom := by
+        have hk (k : ι) : (G.precomp (biproduct.ι P k ≫ φ.inv ≫ x.asHom ≫ c)).hom =
+            (biproduct.ι P k ≫ φ.inv ≫ x.asHom ≫ c) ≫ G.hom :=
+          G.precomp_map_zero_succ _ (Fin.last m)
+        calc (x * y').asHom ≫ c ≫ G.hom =
+            y'.asHom ≫ φ.hom ≫ (∑ k, biproduct.π P k ≫ biproduct.ι P k) ≫ φ.inv ≫ x.asHom ≫ c ≫
+              G.hom := by
+              simp only [End.mul_asHom, biproduct.total, Category.id_comp, Iso.hom_inv_id_assoc,
+                Category.assoc]
+          _ = _ := by simp only [hk, Preadditive.sum_comp, Preadditive.comp_sum, Category.assoc]
+      rw [hsum]
+      refine Finset.sum_eq_zero fun k _ ↦ comp_comp_hom_eq_zero_of_mem_jacobson_pow P φ hP hlen
+        j (m + 1) (by omega) y' hy' (G.precomp (biproduct.ι P k ≫ φ.inv ≫ x.asHom ≫ c)) ?_ ?_ ?_
+        (φ.hom ≫ biproduct.π P k)
+      -- By definition of `precomp`, the vertices of the prepended chain are `P k` at `0` and
+      -- `G.obj ⟨i, _⟩` at `i + 1`, and its link from `i + 1` to `i + 2` is that of `G` from `i`.
+      · rintro ⟨_ | i, hi⟩
+        exacts [hP k, hG _]
+      · rintro ⟨_ | i, hi⟩
+        exacts [hlen k, hGlen _]
+      · have := hP k
+        have := hG 0
+        rintro (_ | i) hi
+        · -- The prepended link is a component of the radical endomorphism `x`.
+          simp only [ComposableArrows.precomp_map'_zero_one]
+          refine (mem_jacobsonRadical_iff_not_isIso (X := P k) (Y := G.left)).1 ?_
+          exact comp_mem_jacobsonRadical_left _ (comp_mem_jacobsonRadical_left _
+            (comp_mem_jacobsonRadical_right (mem_jacobsonRadical_self_iff_mem_jacobson.2 hx) c))
+        · exact hl i (by omega)
+    · simp only [End.add_asHom, Preadditive.add_comp, h₁, h₂, add_zero]
+
+/-- **The radical of the endomorphism ring of a finite biproduct of indecomposable objects of
+bounded length is nilpotent.** If `X ≅ ⨁ Pₖ` in an abelian category, for a finite family of
+indecomposable objects `Pₖ` of length at most `b`, then the `(2 ^ b - 1)`-th power of the Jacobson
+radical of `End X` vanishes. -/
+theorem jacobson_end_pow_eq_bot_of_iso_biproduct {X : C} {ι : Type*} [Finite ι] {b : ℕ}
+    (P : ι → C) [HasBiproduct P] (hP : ∀ k, Indecomposable (P k))
+    (hlen : ∀ k, length (P k) ≤ b) (φ : X ≅ ⨁ P) : Ring.jacobson (End X) ^ (2 ^ b - 1) = ⊥ := by
+  have hP' (k : ι) : IsLocalRing (End (P k)) :=
+    (hP k).isLocalRing_end (ne_top_of_le_ne_top (ENat.natCast_ne_top b) (hlen k))
+  refine le_bot_iff.mp fun y hy ↦ (Ideal.mem_bot).mpr (End.ext ?_)
+  -- `y` vanishes as each of its components `X ⟶ P k` does.
+  rw [End.zero_asHom, ← cancel_mono φ.hom, zero_comp]
+  refine biproduct.hom_ext _ _ fun k ↦ ?_
+  rw [zero_comp, Category.assoc]
+  have := comp_comp_hom_eq_zero_of_mem_jacobson_pow P φ hP' hlen (2 ^ b - 1) 0 (add_zero _) y hy
+    (ComposableArrows.mk₀ (P k)) (fun _ ↦ hP' k) (fun _ ↦ hlen k)
+    (fun i hi ↦ absurd hi (Nat.not_lt_zero i)) (φ.hom ≫ biproduct.π P k)
+  exact (congrArg (y.asHom ≫ ·) (Category.comp_id _)).symm.trans this
 
 end TauCeti
