@@ -22,6 +22,10 @@ For a matrix `k : ι → κ → ℝ≥0∞`, conjugate exponents `p` and `q`, an
 counting measures; the classical weighted test is the case `u i j = (s j / r i) ^ p`,
 `v i j = (r i / s j) ^ q` for positive finite `r` and `s`.
 
+The sharper bound `ENNReal.tsum_tsum_mul_mul_le_rpow_mul_rpow` retains the weighted row and
+column sums inside the two norm factors. It allows strict inequalities in individual rows or
+columns to yield strictness of the bilinear bound.
+
 The proof writes `k a b = ((k u) ^ p⁻¹ a) ((k v) ^ q⁻¹ b)` and applies Hölder's inequality
 `ENNReal.inner_le_Lp_mul_Lq_tsum` on `ι × κ`. Everything is in `ℝ≥0∞`, so no summability is
 assumed and both sides may be infinite.
@@ -38,16 +42,14 @@ namespace ENNReal
 
 open scoped ENNReal
 
-/-- **Schur's test with weights for double series.** Let `p` and `q` be conjugate exponents and
-let the weights `u`, `v` satisfy `u i j ^ p⁻¹ * v i j ^ q⁻¹ = 1`. If the weighted row sums
-`∑' j, k i j * u i j` are at most `A` and the weighted column sums `∑' i, k i j * v i j` are at
-most `B`, then `∑' i, ∑' j, k i j * a i * b j ≤ A ^ p⁻¹ * B ^ q⁻¹ * ‖a‖_p * ‖b‖_q`. -/
-theorem tsum_tsum_mul_mul_le_of_tsum_le {ι κ : Type*} (k : ι → κ → ℝ≥0∞) (a : ι → ℝ≥0∞)
-    (b : κ → ℝ≥0∞) {p q : ℝ} (hpq : p.HolderConjugate q) {u v : ι → κ → ℝ≥0∞}
-    (huv : ∀ i j, u i j ^ p⁻¹ * v i j ^ q⁻¹ = 1) {A B : ℝ≥0∞}
-    (hA : ∀ i, ∑' j, k i j * u i j ≤ A) (hB : ∀ j, ∑' i, k i j * v i j ≤ B) :
+/-- Weighted Hölder bound for a double series, retaining the weighted row and column sums
+inside the two factors. This form also detects strict improvements in individual rows. -/
+theorem tsum_tsum_mul_mul_le_rpow_mul_rpow {ι κ : Type*} (k : ι → κ → ℝ≥0∞)
+    (a : ι → ℝ≥0∞) (b : κ → ℝ≥0∞) {p q : ℝ} (hpq : p.HolderConjugate q)
+    {u v : ι → κ → ℝ≥0∞} (huv : ∀ i j, u i j ^ p⁻¹ * v i j ^ q⁻¹ = 1) :
     ∑' i, ∑' j, k i j * a i * b j ≤
-      A ^ p⁻¹ * B ^ q⁻¹ * (∑' i, a i ^ p) ^ p⁻¹ * (∑' j, b j ^ q) ^ q⁻¹ := by
+      (∑' i, a i ^ p * ∑' j, k i j * u i j) ^ p⁻¹ *
+        (∑' j, b j ^ q * ∑' i, k i j * v i j) ^ q⁻¹ := by
   have hp := hpq.pos
   have hq := hpq.symm.pos
   -- The two factors of Hölder's inequality on `ι × κ`.
@@ -69,26 +71,36 @@ theorem tsum_tsum_mul_mul_le_of_tsum_le {ι κ : Type*} (k : ι → κ → ℝ�
   have hG (i : ι) (j : κ) : G (i, j) ^ q = b j ^ q * (k i j * v i j) := by
     simp only [G]
     rw [mul_rpow_of_nonneg _ _ hq.le, ← rpow_mul, inv_mul_cancel₀ hq.ne', rpow_one, mul_comm]
-  have hFsum : ∑' z, F z ^ p ≤ (∑' i, a i ^ p) * A := by
-    rw [← ENNReal.tsum_mul_right, _root_.tsum_prod']
-    refine tsum_le_tsum fun i ↦ ?_
-    simp only [hF, ENNReal.tsum_mul_left]
-    gcongr
-    exact hA i
-  have hGsum : ∑' z, G z ^ q ≤ (∑' j, b j ^ q) * B := by
-    rw [← ENNReal.tsum_mul_right, _root_.tsum_prod', _root_.tsum_comm]
-    refine tsum_le_tsum fun j ↦ ?_
+  have hFsum : ∑' z, F z ^ p = ∑' i, a i ^ p * ∑' j, k i j * u i j := by
+    simp only [_root_.tsum_prod', hF, ENNReal.tsum_mul_left]
+  have hGsum : ∑' z, G z ^ q = ∑' j, b j ^ q * ∑' i, k i j * v i j := by
+    rw [_root_.tsum_prod', _root_.tsum_comm]
     simp only [hG, ENNReal.tsum_mul_left]
-    gcongr
-    exact hB j
   calc ∑' i, ∑' j, k i j * a i * b j = ∑' z, F z * G z := by
         rw [_root_.tsum_prod']
         exact tsum_congr fun i ↦ tsum_congr fun j ↦ hFG i j
     _ ≤ (∑' z, F z ^ p) ^ (1 / p) * (∑' z, G z ^ q) ^ (1 / q) :=
         inner_le_Lp_mul_Lq_tsum F G hpq
+    _ = _ := by rw [one_div, one_div, hFsum, hGsum]
+
+/-- **Schur's test with weights for double series.** Let `p` and `q` be conjugate exponents and
+let the weights `u`, `v` satisfy `u i j ^ p⁻¹ * v i j ^ q⁻¹ = 1`. If the weighted row sums
+`∑' j, k i j * u i j` are at most `A` and the weighted column sums `∑' i, k i j * v i j` are at
+most `B`, then `∑' i, ∑' j, k i j * a i * b j ≤ A ^ p⁻¹ * B ^ q⁻¹ * ‖a‖_p * ‖b‖_q`. -/
+theorem tsum_tsum_mul_mul_le_of_tsum_le {ι κ : Type*} (k : ι → κ → ℝ≥0∞) (a : ι → ℝ≥0∞)
+    (b : κ → ℝ≥0∞) {p q : ℝ} (hpq : p.HolderConjugate q) {u v : ι → κ → ℝ≥0∞}
+    (huv : ∀ i j, u i j ^ p⁻¹ * v i j ^ q⁻¹ = 1) {A B : ℝ≥0∞}
+    (hA : ∀ i, ∑' j, k i j * u i j ≤ A) (hB : ∀ j, ∑' i, k i j * v i j ≤ B) :
+    ∑' i, ∑' j, k i j * a i * b j ≤
+      A ^ p⁻¹ * B ^ q⁻¹ * (∑' i, a i ^ p) ^ p⁻¹ * (∑' j, b j ^ q) ^ q⁻¹ := by
+  calc _ ≤ (∑' i, a i ^ p * ∑' j, k i j * u i j) ^ p⁻¹ *
+        (∑' j, b j ^ q * ∑' i, k i j * v i j) ^ q⁻¹ :=
+          tsum_tsum_mul_mul_le_rpow_mul_rpow k a b hpq huv
     _ ≤ ((∑' i, a i ^ p) * A) ^ p⁻¹ * ((∑' j, b j ^ q) * B) ^ q⁻¹ := by
-        rw [one_div, one_div]
-        gcongr
+        simp only [← ENNReal.tsum_mul_right]
+        exact mul_le_mul'
+          (rpow_le_rpow (tsum_le_tsum fun i ↦ mul_le_mul_right (hA i) _) hpq.inv_nonneg)
+          (rpow_le_rpow (tsum_le_tsum fun j ↦ mul_le_mul_right (hB j) _) hpq.symm.inv_nonneg)
     _ = _ := by
         rw [mul_rpow_of_nonneg _ _ hpq.inv_nonneg, mul_rpow_of_nonneg _ _ hpq.symm.inv_nonneg]
         ring
