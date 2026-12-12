@@ -11,26 +11,28 @@ public import Mathlib.MeasureTheory.Integral.Bochner.Set
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import TauCeti.NumberTheory.Discrepancy.Star
 import Mathlib.MeasureTheory.Integral.Layercake
-import Mathlib.Analysis.BoundedVariation
 import Mathlib.Topology.EMetricSpace.VariationOnFromTo
 import TauCeti.Probability.Process.EmpiricalMeasure
 
 /-!
 # Koksma's inequality for finite real samples
 
-The integration error of a finite sample in the closed unit interval is bounded by the
+The integration error of a nonempty finite sample in the closed unit interval is bounded by the
 product of the sample's star discrepancy and the variation of the integrand.
 
 For an increasing integrand, layer-cake integration reduces the comparison of two
 measures to their masses on initial intervals. A jump can give either an open or a
 closed cut. The Jordan decomposition of a function of bounded variation preserves the
-sum of the two increments. Closed sample counts follow by taking strict cuts from
-the right. Thus the bound uses actual values at sampled discontinuities.
+sum of the two increments. Closed cuts follow by taking strict cuts from the right
+and using equal mass at the endpoint. Thus the bound uses actual values at sampled discontinuities.
+
+The general comparison is `abs_setIntegral_sub_le_mul_variation_of_cuts`. Its signed
+version is `bv_empirical_integral_bound`. For arbitrary real samples,
+`abs_card_filter_le_div_sub_le_starDiscrepancy` in `Star` controls closed cuts.
 
 ## References
 
 * O. Strauch and Š. Porubský, *Distribution of Sequences*, Theorem 1.9.0.3.
-* Tau Ceti roadmap, *Probabilistic and Metric Number Theory*, §2.7.
 -/
 
 public section
@@ -79,6 +81,9 @@ variable {f : ℝ → ℝ} {μ ν : Measure ℝ} [IsFiniteMeasureOnCompacts μ]
 private noncomputable def levelMass (μ : Measure ℝ) (f : ℝ → ℝ) (t : ℝ) : ℝ :=
   (μ.restrict (Icc 0 1)).real {x | t < f x - f 0}
 
+private theorem levelMass_def (μ : Measure ℝ) (f : ℝ → ℝ) (t : ℝ) :
+    levelMass μ f t = (μ.restrict (Icc 0 1)).real {x | t < f x - f 0} := rfl
+
 private theorem integrableOn_levelMass (μ : Measure ℝ) [IsFiniteMeasureOnCompacts μ] (f : ℝ → ℝ) :
     IntegrableOn (levelMass μ f) (Ioc 0 (f 1 - f 0)) := by
   let : IsFiniteMeasure (μ.restrict (Icc 0 1)) :=
@@ -100,7 +105,7 @@ private theorem layer (μ : Measure ℝ) [IsFiniteMeasureOnCompacts μ] (hf : Mo
   simp only [Pi.sub_apply] at he
   rw [integral_sub hi hc, setIntegral_const, smul_eq_mul] at he
   rw [he]
-  change (∫ t in Ioi 0, levelMass μ f t) = _
+  simp only [← levelMass_def μ f]
   rw [← Set.Ioi_inter_Iic, ← setIntegral_indicator measurableSet_Iic]
   apply setIntegral_congr_fun measurableSet_Ioi
   intro t _
@@ -128,8 +133,7 @@ private theorem levelMass_eq (μ : Measure ℝ) [IsFiniteMeasureOnCompacts μ] (
     ext x
     simp only [mem_inter_iff, mem_ofPred_eq, Set.mem_sdiff, lt_sub_iff_add_lt]
     grind
-  unfold levelMass Measure.real
-  rw [Measure.restrict_apply' measurableSet_Icc, he]
+  rw [levelMass, measureReal_restrict_apply' measurableSet_Icc, he]
   exact measureReal_sdiff inter_subset_left hs isCompact_Icc.measure_ne_top
 
 private theorem mono_bound (hf : MonotoneOn f (Icc 0 1))
@@ -172,7 +176,8 @@ private theorem split_bv {f : ℝ → ℝ} (hf : BoundedVariationOn f (Set.Icc (
       (g 1 - g 0) + (h 1 - h 0) = (eVariationOn f (Set.Icc 0 1)).toReal := by
   obtain ⟨g, h, hg, hh, he, hv⟩ := hf.locallyBoundedVariationOn.exists_monotoneOn_sub_monotoneOn'
   refine ⟨g, h, hg, hh, fun x _ ↦ congrFun he x, ?_⟩
-  simpa [variationOnFromTo] using hv 0 ⟨le_rfl, zero_le_one⟩ 1 ⟨zero_le_one, le_rfl⟩
+  simpa [variationOnFromTo.eq_of_le f (Icc 0 1) zero_le_one] using
+    hv 0 ⟨le_rfl, zero_le_one⟩ 1 ⟨zero_le_one, le_rfl⟩
 
 end
 
@@ -181,14 +186,44 @@ section
 variable {f : ℝ → ℝ} {μ ν : Measure ℝ} [IsFiniteMeasureOnCompacts μ]
     [IsFiniteMeasureOnCompacts ν] {D : ℝ}
 
-/-- Two measures of equal mass on the unit interval can be compared on functions of bounded
-variation by controlling both open and closed initial intervals. -/
-theorem abs_setIntegral_sub_le_mul_variation_of_cuts (hf : BoundedVariationOn f (Icc 0 1))
+private theorem tendsto_mass_right (ρ : Measure ℝ) [IsFiniteMeasureOnCompacts ρ] (a : ℝ) :
+    Tendsto (fun u ↦ ρ.real (Ico 0 u)) (𝓝[>] a) (𝓝 (ρ.real (Icc 0 a))) := by
+  have he : (⋂ r > a, Ico (0 : ℝ) r) = Icc 0 a := by
+    ext x
+    simp only [mem_iInter, mem_Ico, mem_Icc]
+    constructor
+    · intro h
+      refine ⟨(h (a+1) (by linarith)).1, le_of_not_gt fun hax ↦ ?_⟩
+      exact lt_irrefl _ (h x hax).2
+    · exact fun h r hr ↦ ⟨h.1, h.2.trans_lt hr⟩
+  have ht := tendsto_measure_biInter_gt (μ := ρ) (s := fun r ↦ Ico (0 : ℝ) r) (a := a)
+    (fun _ _ ↦ measurableSet_Ico.nullMeasurableSet)
+    (fun _ _ _ hij ↦ Ico_subset_Ico_right hij)
+    ⟨a+1, by linarith, measure_ne_top_of_subset Ico_subset_Icc_self isCompact_Icc.measure_ne_top⟩
+  rw [he] at ht
+  exact (ENNReal.tendsto_toReal isCompact_Icc.measure_ne_top).comp ht
+
+private theorem closed_cuts_of_open
     (hm : μ.real (Icc 0 1) = ν.real (Icc 0 1))
     (ho : ∀ a ∈ Icc (0 : ℝ) 1, |μ.real (Ico 0 a) - ν.real (Ico 0 a)| ≤ D)
-    (hc : ∀ a ∈ Icc (0 : ℝ) 1, |μ.real (Icc 0 a) - ν.real (Icc 0 a)| ≤ D) :
+    (a : ℝ) (ha : a ∈ Icc (0 : ℝ) 1) :
+    |μ.real (Icc 0 a) - ν.real (Icc 0 a)| ≤ D := by
+  rcases ha.2.eq_or_lt with rfl | ha1
+  · rw [hm, sub_self, abs_zero]
+    exact (abs_nonneg _).trans (ho 1 ha)
+  apply le_of_tendsto ((tendsto_mass_right μ a).sub (tendsto_mass_right ν a)).abs
+  filter_upwards [self_mem_nhdsWithin,
+    (gt_mem_nhds ha1).filter_mono nhdsWithin_le_nhds] with u hu hu1
+  exact ho u ⟨ha.1.trans (le_of_lt hu), hu1.le⟩
+
+/-- Two measures of equal mass on the unit interval can be compared on functions of bounded
+variation by controlling half-open initial intervals. Closed cuts follow by right limits. -/
+theorem abs_setIntegral_sub_le_mul_variation_of_cuts (hf : BoundedVariationOn f (Icc 0 1))
+    (hm : μ.real (Icc 0 1) = ν.real (Icc 0 1))
+    (ho : ∀ a ∈ Icc (0 : ℝ) 1, |μ.real (Ico 0 a) - ν.real (Ico 0 a)| ≤ D) :
     |(∫ x in Icc (0 : ℝ) 1, f x ∂μ) - ∫ x in Icc (0 : ℝ) 1, f x ∂ν| ≤
       D * (eVariationOn f (Icc 0 1)).toReal := by
+  have hc := closed_cuts_of_open hm ho
   obtain ⟨g, h, hg, hh, he, hv⟩ := split_bv hf
   have heq (ρ : Measure ℝ) [IsFiniteMeasureOnCompacts ρ] :
       (∫ x in Icc (0 : ℝ) 1, f x ∂ρ) =
@@ -199,50 +234,21 @@ theorem abs_setIntegral_sub_le_mul_variation_of_cuts (hf : BoundedVariationOn f 
   rw [heq μ, heq ν, ← hv, mul_add, sub_sub_sub_comm]
   exact (abs_sub _ _).trans (add_le_add (mono_bound hg hm ho hc) (mono_bound hh hm ho hc))
 
-/-- Signed-measure form of the variation bound. Integrating both Jordan parts over the unit
-interval avoids any support condition outside it. -/
+/-- If a signed measure has mass zero on the unit interval and the absolute value of
+its mass on each initial interval `[0,a)` is at most `D`, the integrals of
+a function of bounded variation against its two Jordan parts on the unit interval differ
+by at most `D` times the variation. This includes the comparison in `koksma` for the
+empirical measure minus Lebesgue measure restricted to the unit interval. -/
 theorem bv_empirical_integral_bound (σ : SignedMeasure ℝ) (hf : BoundedVariationOn f (Icc 0 1))
     (hm : σ (Icc 0 1) = 0)
-    (ho : ∀ a ∈ Icc (0 : ℝ) 1, |σ (Ico 0 a)| ≤ D)
-    (hc : ∀ a ∈ Icc (0 : ℝ) 1, |σ (Icc 0 a)| ≤ D) :
+    (ho : ∀ a ∈ Icc (0 : ℝ) 1, |σ (Ico 0 a)| ≤ D) :
     |(∫ x in Icc (0 : ℝ) 1, f x ∂σ.toJordanDecomposition.posPart) -
       ∫ x in Icc (0 : ℝ) 1, f x ∂σ.toJordanDecomposition.negPart| ≤
       D * (eVariationOn f (Icc 0 1)).toReal := by
   rw [σ.apply_eq_posPart_real_sub_negPart_real measurableSet_Icc, sub_eq_zero] at hm
-  refine abs_setIntegral_sub_le_mul_variation_of_cuts hf hm (fun a ha ↦ ?_) (fun a ha ↦ ?_)
+  refine abs_setIntegral_sub_le_mul_variation_of_cuts hf hm (fun a ha ↦ ?_)
   · rw [← σ.apply_eq_posPart_real_sub_negPart_real measurableSet_Ico]
     exact ho a ha
-  · rw [← σ.apply_eq_posPart_real_sub_negPart_real measurableSet_Icc]
-    exact hc a ha
-
-end
-
-section
-
-/-- Closed cuts obey the same star-discrepancy bound as strict cuts. -/
-theorem abs_card_filter_le_div_sub_le_starDiscrepancy {n : ℕ} (x : Fin n → ℝ)
-    (hn : n ≠ 0)
-    (hx : ∀ i, x i ∈ Icc (0 : ℝ) 1) {t : ℝ} (ht : t ∈ Icc (0 : ℝ) 1) :
-    |((Finset.univ.filter fun i ↦ x i ≤ t).card : ℝ) / n - t| ≤ TauCeti.starDiscrepancy x := by
-  rcases ht.2.eq_or_lt with rfl | ht1
-  · simpa [fun i ↦ (hx i).2, div_self (Nat.cast_ne_zero.mpr hn : (n : ℝ) ≠ 0)] using
-      TauCeti.starDiscrepancy_nonneg x
-  have he (i : Fin n) : ∀ᶠ u in 𝓝[>] t, x i < u ↔ x i ≤ t := by
-    by_cases h : x i ≤ t
-    · filter_upwards [self_mem_nhdsWithin] with u hu
-      exact iff_of_true (h.trans_lt hu) h
-    · filter_upwards [(gt_mem_nhds (lt_of_not_ge h)).filter_mono nhdsWithin_le_nhds] with u hu
-      exact iff_of_false (not_lt.mpr hu.le) h
-  let a := ((Finset.univ.filter fun i ↦ x i ≤ t).card : ℝ) / n
-  have hlim : Tendsto (fun u : ℝ ↦ |a - u|) (𝓝[>] t) (𝓝 |a - t|) :=
-    ((continuous_const.sub continuous_id).abs.tendsto t).mono_left nhdsWithin_le_nhds
-  apply le_of_tendsto hlim
-  filter_upwards [eventually_all.mpr he, self_mem_nhdsWithin,
-    (gt_mem_nhds ht1).filter_mono nhdsWithin_le_nhds] with u hu htu hu1
-  have hc : (Finset.univ.filter fun i ↦ x i ≤ t) = Finset.univ.filter fun i ↦ x i < u :=
-    Finset.filter_congr fun i _ ↦ (hu i).symm
-  simpa only [a, hc] using
-    TauCeti.abs_card_filter_div_sub_le_starDiscrepancy x hn ⟨ht.1.trans (le_of_lt htu), hu1.le⟩
 
 end
 
@@ -250,42 +256,23 @@ section
 
 open TauCeti.Probability
 
-private theorem empirical_real {n : ℕ} (x : Fin n → ℝ) (s : Set ℝ)
-    [DecidablePred (· ∈ s)] (hs : MeasurableSet s) :
-    (empiricalFiniteMeasure x : Measure ℝ).real s =
-      ((Finset.univ.filter fun i ↦ x i ∈ s).card : ℝ) / n := by
-  rw [Measure.real, empiricalFiniteMeasure_apply_eq_card_filter hs]
-  simp [ENNReal.toReal_mul, div_eq_inv_mul]
-
-private theorem empirical_integral {n : ℕ} (x : Fin n → ℝ) (hx : ∀ i, x i ∈ Icc (0 : ℝ) 1)
-    (f : ℝ → ℝ) :
-    (∫ t in Icc (0 : ℝ) 1, f t ∂(empiricalFiniteMeasure x : Measure ℝ)) = (∑ i, f (x i)) / n := by
-  rw [← integral_indicator measurableSet_Icc,
-    integral_empiricalFiniteMeasure_of_measurableSingletonClass]
-  simp [hx, div_eq_inv_mul]
-
-end
-
-section
-
 /-- Koksma's inequality for the average over a nonempty sample in the closed unit interval.
 The integrand may jump at the sample points. -/
 theorem koksma {n : ℕ} (x : Fin n → ℝ) (hn : n ≠ 0) (hx : ∀ i, x i ∈ Icc (0 : ℝ) 1)
     {f : ℝ → ℝ} (hf : BoundedVariationOn f (Icc 0 1)) :
     |(∑ i, f (x i)) / n - ∫ t in Icc (0 : ℝ) 1, f t| ≤
       (eVariationOn f (Icc 0 1)).toReal * starDiscrepancy x := by
-  rw [← empirical_integral x hx, mul_comm]
-  refine abs_setIntegral_sub_le_mul_variation_of_cuts hf ?_ ?_ ?_
-  · rw [empirical_real _ _ measurableSet_Icc]
+  have hi := setIntegral_empiricalFiniteMeasure_of_forall_mem measurableSet_Icc hx f
+  rw [Fintype.card_fin, smul_eq_mul, ← div_eq_inv_mul] at hi
+  rw [← hi, mul_comm]
+  refine abs_setIntegral_sub_le_mul_variation_of_cuts hf ?_ ?_
+  · rw [empiricalFiniteMeasure_real_eq_card_filter measurableSet_Icc]
     simp [hx, Real.volume_real_Icc_of_le zero_le_one,
       div_self (Nat.cast_ne_zero.mpr hn : (n : ℝ) ≠ 0)]
   · intro a ha
-    rw [empirical_real _ _ measurableSet_Ico, Real.volume_real_Ico_of_le ha.1, sub_zero]
+    rw [empiricalFiniteMeasure_real_eq_card_filter measurableSet_Ico,
+      Real.volume_real_Ico_of_le ha.1, sub_zero]
     simpa [mem_Ico, fun i ↦ (hx i).1] using abs_card_filter_div_sub_le_starDiscrepancy x hn ha
-  · intro a ha
-    rw [empirical_real _ _ measurableSet_Icc,
-      Real.volume_real_Icc_of_le ha.1, sub_zero]
-    simpa [mem_Icc, fun i ↦ (hx i).1] using abs_card_filter_le_div_sub_le_starDiscrepancy x hn hx ha
 
 end
 

@@ -113,7 +113,7 @@ theorem exists_universalVortexSection_eq_mul :
 theorem universalVortexSection_eq_zero_iff_universalSection_eq_zero (p : (Fin m → ℂ) × ℂ) :
     universalVortexSection m p = 0 ↔ universalSection ℂ m p = 0 := by
   obtain ⟨u, hu, h⟩ := exists_universalVortexSection_eq_mul (m := m)
-  rw [h, ContinuousMap.mul_apply, mul_eq_zero, or_iff_right (hu _)]
+  rw [h, mul_apply, mul_eq_zero, or_iff_right (hu _)]
 
 /-- The universal vortex section vanishes at `(c, w)` exactly when `w` is a root of `P_c`. -/
 theorem universalVortexSection_eq_zero_iff {c : Fin m → ℂ} {w : ℂ} :
