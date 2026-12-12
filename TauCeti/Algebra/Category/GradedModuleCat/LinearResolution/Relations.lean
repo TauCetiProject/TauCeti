@@ -47,8 +47,6 @@ private theorem presentationKernel_hom_eq_zero
     φ = 0 := by
   let := HasExt.standard (GradedModuleCat.{uA} 𝒜)
   have := hr.subsingleton_ext_of_piece_eq_bot 2 h₂
-  have := projective_ofIdeal_span_singleton IsIdempotentElem.one
-    (Ideal.isHomogeneous_span_singleton 𝒜 ⟨0, SetLike.one_mem_graded 𝒜⟩)
   let π := gradedPositiveMulQuotientπ (SetLike.one_mem_graded 𝒜)
   have hπ := shortExact_kernelι π (by
     simpa only [π, gradedPositiveMulQuotientπ_hom] using

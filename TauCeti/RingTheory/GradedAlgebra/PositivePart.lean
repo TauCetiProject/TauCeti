@@ -70,6 +70,9 @@ a canonically ordered monoid such as `ℕ`, and its cotangent space `Ideal.Cotan
 * `TauCeti.mul_mem_positivePart_of_left`, `TauCeti.mul_mem_positivePart_of_right`: when `A`
   vanishes in negative degrees, `A⁺` is a two-sided ideal, and so is `A⁺ · A⁺`
   (`TauCeti.mul_mem_positivePart_mul_positivePart_of_left` and its mirror).
+* `TauCeti.decompose_one_mul_of_mem_positivePart`: the degree-one component of `a * x` for
+  `x ∈ A⁺` is the product of the degree-zero component of `a` and the degree-one component of `x`
+  when `A` vanishes in negative degrees.
 * `TauCeti.Indecomposables.map_id`, `TauCeti.Indecomposables.map_comp`: functoriality of the
   induced maps.
 * `TauCeti.Indecomposables.map_eq_zero_iff`: the induced map vanishes exactly when it carries
@@ -214,6 +217,26 @@ theorem mul_mem_positivePart_of_right (h𝒜 : ∀ p < 0, 𝒜 p = ⊥) (a : A) 
     · exact mem_positivePart_of_mem (by omega) (SetLike.GradedMul.mul_mem ha hb)
     · simp [(Submodule.eq_bot_iff _).1 (h𝒜 _ (by omega)) a ha]
   | add a a' ha ha' => simpa [add_mul] using add_mem ha ha'
+
+open _root_.DirectSum in
+/-- In a nonnegatively graded algebra, the degree-one component of `a * x` for `x` in the positive
+part is the product of the degree-zero component of `a` and the degree-one component of `x`. -/
+theorem decompose_one_mul_of_mem_positivePart (h𝒜 : ∀ p < 0, 𝒜 p = ⊥)
+    {x : A} (hx : x ∈ positivePart 𝒜) (a : A) :
+    (decompose 𝒜 (a * x) 1 : A) = (decompose 𝒜 a 0 : A) * (decompose 𝒜 x 1 : A) := by
+  induction a using DirectSum.Decomposition.inductionOn 𝒜 with
+  | zero => simp
+  | add a b ha hb => simp only [add_mul, decompose_add, DirectSum.add_apply,
+      Submodule.coe_add, ha, hb]
+  | @homogeneous p a =>
+    rcases lt_trichotomy p 0 with hp | rfl | hp
+    · have ha : (a : A) = 0 := by simpa only [h𝒜 p hp, Submodule.mem_bot] using a.prop
+      simp [ha]
+    · rw [coe_decompose_mul_of_left_mem_zero 𝒜 a.prop, decompose_of_mem_same 𝒜 a.prop]
+    · have h := coe_decompose_mul_add_of_left_mem 𝒜 (j := 1 - p) (b := x) a.prop
+      rw [add_sub_cancel] at h
+      rw [h, mem_positivePart_iff.1 hx (1 - p) (by omega), mul_zero,
+        decompose_of_mem_ne 𝒜 a.prop (by omega), zero_mul]
 
 /-- When `A` vanishes in negative degrees, the decomposables `A⁺ · A⁺` form a right ideal. -/
 theorem mul_mem_positivePart_mul_positivePart_of_left (h𝒜 : ∀ p < 0, 𝒜 p = ⊥) {a : A}
