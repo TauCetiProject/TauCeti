@@ -53,7 +53,7 @@ theorem Valuation.Integers.isLUB_norm_colengthDvd_top_prod_span_maximalIdeal {K 
 
 /-- In the integer subring of a densely normed ultrametric field the norms of the colength
 bounds for `(a) × 𝓂[K]` have supremum `‖a‖`. -/
-theorem Valued.integer.isLUB_norm_colengthDvd_top_prod_span_maximalIdeal {K : Type*}
+theorem TauCeti.isLUB_norm_colengthDvd_top_prod_span_maximalIdeal {K : Type*}
     [DenselyNormedField K] [IsUltrametricDist K] (a : 𝒪[K]) :
     IsLUB ((fun z : 𝒪[K] ↦ ‖(z : K)‖) '' {z |
       (⊤ : Submodule 𝒪[K] (𝒪[K] × 𝒪[K])).ColengthDvd (Submodule.prod (Ideal.span {a}) 𝓂[K]) z})

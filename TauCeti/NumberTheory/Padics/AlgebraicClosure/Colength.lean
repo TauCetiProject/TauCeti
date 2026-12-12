@@ -82,7 +82,7 @@ theorem isGLB_half_ofNorm_colengthDvd_top_prod {a : 𝒪[PadicAlgCl p]}
       exact Real.rpow_lt_rpow_of_exponent_lt (Nat.one_lt_cast.2 (Fact.out : p.Prime).one_lt)
         (neg_lt_neg (WithTop.coe_lt_coe.mp hs))
     obtain ⟨_, ⟨z, hz, rfl⟩, hz', _⟩ :=
-      (Valued.integer.isLUB_norm_colengthDvd_top_prod_span_maximalIdeal a).exists_between ht
+      (TauCeti.isLUB_norm_colengthDvd_top_prod_span_maximalIdeal a).exists_between ht
     exact hsb.not_ge ((hb ⟨z, hz, rfl⟩).trans ((AddValuation.ofNorm_le_coe_iff _).2 hz'.le))
   · rintro ⟨z, hz, he⟩
     exact (hstrict hz).ne he.symm
