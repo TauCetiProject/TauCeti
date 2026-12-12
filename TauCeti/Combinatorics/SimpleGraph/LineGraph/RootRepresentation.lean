@@ -48,14 +48,6 @@ namespace SimpleGraph
 
 variable {V : Type*} [DecidableEq V] {G : SimpleGraph V} [DecidableRel G.Adj] {n : ℕ}
 
-/-- The dot product of `e_a - e_b` and `e_c - e_d` is `[a = c] - [a = d] - [b = c] + [b = d]`. -/
-private theorem single_sub_single_dotProduct {m : ℕ} (a b c d : Fin m) :
-    (Pi.single a 1 - Pi.single b 1 : Fin m → ℚ) ⬝ᵥ (Pi.single c 1 - Pi.single d 1) =
-      (if a = c then 1 else 0) - (if a = d then 1 else 0) - (if b = c then 1 else 0) +
-        (if b = d then 1 else 0) := by
-  simp only [sub_dotProduct, dotProduct_sub, single_dotProduct, Pi.single_apply, one_mul]
-  ring
-
 /-- Let `z` send each vertex to an edge `{p x, q x}` of `H`, where no head `p x` is a tail `q y`.
 The vectors `e_{p x} - e_{q x}` have the dot products of a root representation of `G` at `x, y`
 exactly when `z` separates `x` from `y` (unless they are equal) and `z` carries adjacency of `G`
