@@ -109,6 +109,11 @@ theorem val_inv_apply_self_of_mem_blockTriangularGroup {K : Type*} [Field K] {b 
     (mem_blockTriangularGroup_iff.1 (inv_mem hg)) ho]
   simp
 
+/-- Every invertible matrix is block upper triangular when all indices have the same rank. -/
+@[simp]
+theorem blockTriangularGroup_const (a : α) : blockTriangularGroup R (fun _ : m ↦ a) = ⊤ :=
+  top_unique fun _ _ ↦ mem_blockTriangularGroup_iff.mpr fun _ _ h ↦ (lt_irrefl _ h).elim
+
 end BlockTriangular
 
 variable (m : Type*) [Fintype m] [LinearOrder m] (R : Type u) [CommRing R]
@@ -126,6 +131,13 @@ theorem upperTriangularGroup_le_blockTriangularGroup {α : Type*} [LinearOrder �
     upperTriangularGroup m R ≤ blockTriangularGroup R b :=
   fun _ hg ↦ mem_blockTriangularGroup_iff.mpr fun _ _ hji ↦
     mem_blockTriangularGroup_iff.mp hg (hb.reflect_lt hji)
+
+variable {m R} in
+/-- Strictly increasing rankings yield the ordinary upper-triangular group. -/
+theorem blockTriangularGroup_eq_upperTriangularGroup_of_strictMono {α : Type*} [LinearOrder α]
+    {b : m → α} (hb : StrictMono b) : blockTriangularGroup R b = upperTriangularGroup m R :=
+  le_antisymm (fun _ hg _ _ h ↦ mem_blockTriangularGroup_iff.mp hg (hb h))
+    (upperTriangularGroup_le_blockTriangularGroup hb.monotone)
 
 namespace UpperTriangularGroup
 

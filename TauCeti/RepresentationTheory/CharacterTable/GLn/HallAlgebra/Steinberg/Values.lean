@@ -30,6 +30,9 @@ and transfers the vanishing and torus-value formulas for `moebius` directly to `
   `k` to multiplication by `z` on a finite-dimensional `F`-vector space `V` of dimension `d`, then
   `St_{n+1}(g) = (-1) ^ (n + 1 + d) * |F| ^ binom(d, 2)` (equivalently
   `(-1) ^ (n + 1) * ∏_{0 ≤ i < d} (-|F| ^ i)`).
+* At an element with irreducible characteristic polynomial, `St_{n+1}(g) = (-1)^n` by
+  `Matrix.GeneralLinearGroup.steinbergClassFunction_apply_of_irreducible_charpoly`. Here
+  `TauCeti.HallAlgebra.steinbergClassFunction_apply` uses the Hall value on a two-element lattice.
 * At the identity, `St_{n+1}(1) = |k| ^ binom(n + 1, 2)`.
 
 ## Main definitions
@@ -157,3 +160,15 @@ theorem steinbergClassFunction_apply_one (n : ℕ) :
   norm_num
 
 end TauCeti.HallAlgebra
+
+open TauCeti.HallAlgebra in
+/-- Over a finite field, `steinbergClassFunction_apply` turns the Hall Möbius value `-1`
+into the elliptic value `(-1)^n` of `steinbergClassFunction` in rank `n + 1`. -/
+@[simp]
+theorem Matrix.GeneralLinearGroup.steinbergClassFunction_apply_of_irreducible_charpoly
+    {k : Type*} [Field k] [Finite k] {n : ℕ} (g : GL (Fin (n + 1)) k)
+    (hg : Irreducible g.val.charpoly) :
+    (steinbergClassFunction (k := k) n).val g = (-1 : ℂ) ^ n := by
+  rw [steinbergClassFunction_apply, Module.End.moebius_ofEnd_of_irreducible_charpoly, pow_succ]
+  · simp
+  · simpa only [Matrix.toLin'_apply', Matrix.charpoly_mulVecLin] using hg

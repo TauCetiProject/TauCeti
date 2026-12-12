@@ -9,6 +9,7 @@ public import Mathlib.Combinatorics.Enumerative.IncidenceAlgebra
 public import Mathlib.LinearAlgebra.Semisimple
 public import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.Basic
 import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra
+import TauCeti.LinearAlgebra.Charpoly.Quotient
 
 /-!
 # The Möbius function of the Hall algebra vanishes off semisimple classes
@@ -30,8 +31,10 @@ does not use Crapo's complementation theorem.
 * `Module.End.moebius_ofEnd_eq_mu`: `μ(g)` is the Möbius value `μ(⊥, ⊤)` of the lattice
   of `g`-invariant subspaces.
 * `Module.End.isSemisimple_of_moebius_ne_zero`: if `μ(g) ≠ 0`, then `g` is semisimple.
+* `Module.End.moebius_ofEnd_of_irreducible_charpoly`: if the characteristic polynomial of `g`
+  is irreducible, its invariant subspaces form a two-element order and `μ(g) = -1`.
 
-Both are stated in the namespace `Module.End` of their first explicit argument `g`, so that
+These results are stated in the namespace `Module.End` of their first explicit argument `g`, so that
 dot notation `g.isSemisimple_of_moebius_ne_zero` applies; `μ` is `TauCeti.HallAlgebra.moebius`.
 
 ## References
@@ -91,5 +94,21 @@ theorem isSemisimple_of_moebius_ne_zero (g : Module.End k V) (h : moebius (ofEnd
       le_sSup (isSimpleModule_iff_isAtom.2 ((e.isAtom_iff a).2 (hs a ha)))
   rw [hsup, top_le_iff, e.symm_apply_eq, map_top] at key
   exact key.ge
+
+/-- Over a finite field, irreducibility gives a two-element invariant-subspace lattice.
+`Module.End.moebius_ofEnd_eq_mu` and `IncidenceAlgebra.mu_eq_neg_sum_Ico_of_ne` then give
+Hall Möbius value `-1`. -/
+@[simp]
+theorem moebius_ofEnd_of_irreducible_charpoly (f : Module.End k V)
+    (hf : Irreducible f.charpoly) : moebius (ofEnd f) = -1 := by
+  classical
+  let := f.isSimpleOrder_invtSubmodule_of_irreducible_charpoly hf
+  let : Fintype f.invtSubmodule := Fintype.ofFinite _
+  let : LocallyFiniteOrder f.invtSubmodule := Fintype.toLocallyFiniteOrder
+  have hI : Finset.Ico (⊥ : f.invtSubmodule) ⊤ = {⊥} :=
+    Finset.coe_injective (by simpa only [Finset.coe_Ico, Finset.coe_singleton] using
+      (bot_covBy_top (α := f.invtSubmodule)).Ico_eq)
+  rw [f.moebius_ofEnd_eq_mu, IncidenceAlgebra.mu_eq_neg_sum_Ico_of_ne bot_ne_top, hI]
+  simp
 
 end Module.End

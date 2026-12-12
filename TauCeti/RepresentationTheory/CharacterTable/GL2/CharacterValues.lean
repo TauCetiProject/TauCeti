@@ -56,6 +56,11 @@ so `simp` rewrites the left-hand side of each of them to a fixed-coset count, an
 finite, on to a `Fintype.card` by `Nat.card_eq_fintype_card`; so none of the eight is in
 `simp`-normal form.
 
+For a matrix with irreducible characteristic polynomial,
+`Matrix.GeneralLinearGroup.character_GL2Steinberg_of_irreducible_charpoly` simplifies its
+Steinberg character to `-1` before the fixed-coset expansion. This applies directly to every
+such matrix over a finite field.
+
 ## References
 
 This supplies the Steinberg row of the character-value formulas for `GL₂(𝔽_q)`. See also W. Fulton
@@ -156,3 +161,21 @@ theorem character_GL2PrincipalSeries_one_one_gl2NonSplitTorusHom {x : Eˣ}
 end Elliptic
 
 end TauCeti
+
+open TauCeti in
+/-- An element of `GL₂` over a finite field with irreducible characteristic polynomial fixes
+no Borel coset, since every upper-triangular conjugate would split its characteristic
+polynomial. Its projective-line augmentation character therefore has value `-1`. -/
+@[simp high]
+theorem Matrix.GeneralLinearGroup.character_GL2Steinberg_of_irreducible_charpoly {F : Type*}
+    [Field F] [Fintype F] (g : GL (Fin 2) F) (hg : Irreducible g.val.charpoly) :
+    (GL2Steinberg F).character g = -1 := by
+  rw [character_GL2Steinberg, GL2Borel.natCard_fixedCosets_eq_zero]
+  · simp
+  intro y hy
+  let A := (y * g * y⁻¹).val
+  have hA : A.charpoly = g.val.charpoly := by simp [A, Matrix.coe_units_inv]
+  rw [← hA, A.charpoly_of_isUpperTriangular (UpperTriangularGroup.mem_iff.mp hy),
+    Fin.prod_univ_two] at hg
+  exact (hg.isUnit_or_isUnit rfl).elim (Polynomial.not_isUnit_X_sub_C _)
+    (Polynomial.not_isUnit_X_sub_C _)
