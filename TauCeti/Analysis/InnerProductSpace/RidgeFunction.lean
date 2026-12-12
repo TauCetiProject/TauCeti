@@ -155,7 +155,8 @@ theorem denseOnCompacts_span_exp_inner :
   -- It separates points: `exp ⟪x - y, ·⟫` takes different values at `x ≠ y`.
   have hsep : A.SeparatesPoints := by
     intro x y hxy
-    refine ⟨e ((x : E) - y), ⟨e ((x : E) - y), subset_span ⟨_, rfl⟩, rfl⟩, ?_⟩
+    refine ⟨e ((x : E) - y),
+      ⟨e ((x : E) - y), Submodule.mem_toSubalgebra.mpr (subset_span ⟨_, rfl⟩), rfl⟩, ?_⟩
     have hne : (x : E) - y ≠ 0 := sub_ne_zero.mpr (Subtype.coe_ne_coe.mpr hxy)
     simp only [e, ContinuousMap.coe_mk, ne_eq, Real.exp_eq_exp]
     intro h
@@ -169,7 +170,7 @@ theorem denseOnCompacts_span_exp_inner :
         (LinearMap.funLeft ℝ ℝ ((↑) : K → E)) := by
     rw [map_span, ← range_comp]
     have hg' : ((g : C(K, ℝ)) : K → ℝ) ∈ (span ℝ (range e)).map (ContinuousMap.coeFnLinearMap ℝ) :=
-      mem_map_of_mem g.property
+      mem_map_of_mem (Submodule.mem_toSubalgebra.mp g.property)
     have hfam : ⇑(ContinuousMap.coeFnLinearMap ℝ) ∘ e =
         ⇑(LinearMap.funLeft ℝ ℝ ((↑) : K → E)) ∘ fun a x => Real.exp ⟪a, x⟫ := by
       ext a x
@@ -177,7 +178,8 @@ theorem denseOnCompacts_span_exp_inner :
     rwa [map_span, ← range_comp, hfam] at hg'
   obtain ⟨G, hG, hGg⟩ := mem_map.mp hgmap
   refine ⟨G, hG, fun x hx => ?_⟩
-  have hGx : G x = (g : C(K, ℝ)) ⟨x, hx⟩ := congrFun hGg ⟨x, hx⟩
+  have hGx : G x = (g : C(K, ℝ)) ⟨x, hx⟩ := by
+    simpa [LinearMap.funLeft_apply] using congrFun hGg ⟨x, hx⟩
   rw [hGx, dist_comm, Real.dist_eq]
   exact hg ⟨x, hx⟩
 

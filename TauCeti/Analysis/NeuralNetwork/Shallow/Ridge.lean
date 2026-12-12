@@ -22,7 +22,7 @@ density for networks of one variable.
 
 ## Main results
 
-* `TauCeti.comp_inner_mem_closureOnCompacts_shallowNetFunctions`: functions approximated by
+* `TauCeti.compInner_mem_closureOnCompacts_shallowNetFunctions`: functions approximated by
   univariate networks, composed with `⟪a, ·⟫`, are approximated by networks on `E`.
 * `TauCeti.denseOnCompacts_shallowNetFunctions_of_real`: if univariate networks with activation
   `σ` are dense on compact sets, so are networks with activation `σ` on every real inner product
@@ -44,7 +44,7 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {σ : ℝ 
 
 /-- A function approximated by univariate networks uniformly on compact sets, composed with the
 inner product with `a`, is approximated by networks on `E` uniformly on compact sets. -/
-theorem comp_inner_mem_closureOnCompacts_shallowNetFunctions {h : ℝ → ℝ}
+theorem compInner_mem_closureOnCompacts_shallowNetFunctions {h : ℝ → ℝ}
     (hh : h ∈ closureOnCompacts (shallowNetFunctions σ ℝ)) (a : E) :
     (fun x => h ⟪a, x⟫) ∈ closureOnCompacts (shallowNetFunctions σ E) :=
   comp_mem_closureOnCompacts (f := h) (e := fun x : E => ⟪a, x⟫) (by fun_prop)
@@ -59,7 +59,7 @@ theorem denseOnCompacts_shallowNetFunctions_of_real
   have h : ridgeSpan (Set.univ : Set E) ≤ (shallowNetSubmodule σ E).closureOnCompacts :=
     ridgeSpan_le_iff.mpr fun a _ _ hh => by
       rw [Submodule.mem_closureOnCompacts, coe_shallowNetSubmodule]
-      exact comp_inner_mem_closureOnCompacts_shallowNetFunctions (hσ.mem_closureOnCompacts hh) a
+      exact compInner_mem_closureOnCompacts_shallowNetFunctions (hσ.mem_closureOnCompacts hh) a
   rw [← SetLike.coe_subset_coe, Submodule.coe_closureOnCompacts, coe_shallowNetSubmodule] at h
   exact denseOnCompacts_ridgeSpan_univ.of_approx h
 
