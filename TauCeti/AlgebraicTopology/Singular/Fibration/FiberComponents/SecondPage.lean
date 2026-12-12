@@ -150,10 +150,7 @@ theorem d_comp_serreFiberClassFirstPageXIso_hom (n : ℕ) (pq pq' : ℤ × ℤ) 
       (monotone_preimageSkeleton p) b a n ha]
   simp only [serreFiberClassFirstPageXIso_hom, Category.assoc]
   rw [← singularHomologyδ_comp_serreFiberClassMap]
-  -- The first-page identifications carry the filtration by `monotone_preimageSkeleton`, which is
-  -- only a function after unfolding `Monotone`, so `simp` cannot reassociate below the common
-  -- first factor and the composite is reassociated as a term.
-  refine congrArg (_ ≫ ·) ((Category.assoc _ _ _).trans ?_)
+  refine congrArg (_ ≫ ·) ?_
   rw [filteredSpaceSpectralSequenceFirstPageXIso_inv_congr (ModuleCat.of R R)
     (monotone_preimageSkeleton p) (a + 2, b - 1) _ _ (b - 1) (b - 1 + 1) rfl
     (by dsimp only; lia) rfl rfl _ _ _ rfl n _ ha']

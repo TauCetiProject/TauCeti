@@ -149,6 +149,6 @@ theorem exists_ringEquiv_smul_eq_ringHomComp
   have hτ' (x : algebraicClosure ℚ ℂ) : τ x = σ x := by
     simpa only [IntermediateField.algebraMap_apply, AlgEquiv.coe_toRingEquiv] using hτ x
   exact ⟨τ, hτ', fun χ ↦ smul_eq_ringHomComp σ χ fun x ↦ by
-    rw [RingEquiv.coe_toRingHom, hτ']⟩
+    rw [RingHom.coe_coe, hτ']⟩
 
 end MulChar

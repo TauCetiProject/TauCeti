@@ -267,9 +267,11 @@ theorem tendsto_ae_of_bdd_of_tendstoInMeasure_strongDual [IsFiniteMeasure μ]
     ∀ᵐ ω ∂μ, Tendsto (fun n ↦ f n ω) atTop (𝓝 (g ω)) := by
   -- Stop the martingale when its norm first exceeds `k`: the stopped process has integrable
   -- maximal function, and almost every path has bounded norms, so is never stopped for large `k`.
-  set τ : ℕ → Ω → WithTop ℕ := fun k ↦ hittingAfter (fun n ω ↦ ‖f n ω‖ₑ) (Set.Ioi (k : ℝ≥0∞)) 0
+  set τ : ℕ → Ω → WithTop ℕ := fun k ω ↦
+    Function.hittingAfter (fun n ↦ ‖f n ω‖ₑ) (Set.Ioi (k : ℝ≥0∞)) 0
   have hτ (k : ℕ) : IsStoppingTime F (τ k) :=
-    Adapted.isStoppingTime_hittingAfter (fun n ↦ (hf.stronglyAdapted n).eNorm) measurableSet_Ioi
+    Adapted.isStoppingTime_hittingAfter (u := fun n ω ↦ ‖f n ω‖ₑ)
+      (fun n ↦ (hf.stronglyAdapted n).eNorm) measurableSet_Ioi
   -- The process stopped at `τ k` converges to `g` where it is never stopped, and to its stopped
   -- value elsewhere.
   have hstop (k : ℕ) : ∀ᵐ ω ∂μ, Tendsto (fun n ↦ stoppedProcess f (τ k) n ω) atTop
@@ -304,7 +306,7 @@ theorem tendsto_ae_of_bdd_of_tendstoInMeasure_strongDual [IsFiniteMeasure μ]
   obtain ⟨k, hk⟩ := exists_nat_gt B
   -- On such a path, the process stopped at `τ k` is never stopped.
   have htop : τ k ω = ⊤ := by
-    refine hittingAfter_eq_top_iff.2 fun j _ hj ↦ not_lt.2 ?_ (Set.mem_Ioi.1 hj)
+    refine Function.hittingAfter_eq_top_iff.2 fun j _ hj ↦ not_lt.2 ?_ (Set.mem_Ioi.1 hj)
     rw [← ofReal_norm, ← ENNReal.ofReal_natCast]
     exact ENNReal.ofReal_le_ofReal ((hB ⟨j, rfl⟩).trans hk.le)
   have h := hst k

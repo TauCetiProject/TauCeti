@@ -52,6 +52,8 @@ them. This is the count behind the order of `Co₀`.
 
 * `TauCeti.ncard_leechAxisVectors` and its seven analogues: the counts of the eight families.
 * `TauCeti.pairwise_disjoint_leechNormEightVectors`: the eight families are pairwise disjoint.
+* `TauCeti.ncard_leechNormEightVectors`: their union `TauCeti.leechNormEightVectors` has
+  `398034000` elements.
 * `TauCeti.ncard_vectorsOfNorm_eight_leechLattice`: the Leech lattice has `398034000` vectors of
   norm `8`.
 
@@ -618,10 +620,7 @@ theorem pairwise_disjoint_leechNormEightVectors :
 /-! ### The number of vectors of norm eight -/
 
 /-- The eight families of vectors of norm eight have `398034000` members altogether. -/
-private theorem ncard_union_leechNormEightVectors :
-    (leechAxisVectors ∪ leechTetradVectors ∪ leechOctadPairVectors ∪
-      leechTripledOctadVectors ∪ leechDodecadVectors ∪ leechHexadecadVectors ∪
-      leechOddPentadVectors ∪ leechOddTriadVectors).ncard = 398034000 := by
+theorem ncard_leechNormEightVectors : leechNormEightVectors.ncard = 398034000 := by
   have hne : ∀ s ∈ [leechAxisVectors, leechTetradVectors, leechOctadPairVectors,
       leechTripledOctadVectors, leechDodecadVectors, leechHexadecadVectors,
       leechOddPentadVectors, leechOddTriadVectors], s.ncard ≠ 0 := by
@@ -632,7 +631,12 @@ private theorem ncard_union_leechNormEightVectors :
     decide
   have h := List.set_ncard_biUnion pairwise_disjoint_leechNormEightVectors
     fun s hs ↦ Set.finite_of_ncard_ne_zero (hne s hs)
-  simpa [Set.union_assoc, ncard_leechAxisVectors, ncard_leechTetradVectors,
+  have hunion : leechNormEightVectors = ⋃ s ∈ [leechAxisVectors, leechTetradVectors,
+      leechOctadPairVectors, leechTripledOctadVectors, leechDodecadVectors,
+      leechHexadecadVectors, leechOddPentadVectors, leechOddTriadVectors], s := by
+    ext a
+    simp [mem_leechNormEightVectors]
+  simpa [hunion, ncard_leechAxisVectors, ncard_leechTetradVectors,
     ncard_leechOctadPairVectors, ncard_leechTripledOctadVectors, ncard_leechDodecadVectors,
     ncard_leechHexadecadVectors, ncard_leechOddPentadVectors, ncard_leechOddTriadVectors] using h
 
@@ -641,6 +645,6 @@ theorem ncard_vectorsOfNorm_eight_leechLattice :
     (leechLattice.vectorsOfNorm 8).ncard = 398034000 := by
   rw [ncard_vectorsOfNorm_leechLattice_eq
     (fun a ha ↦ ((intCast_div_two_mem_leechLattice_carrier_and_sum_sq_eq_sixtyFour_iff a).2 ha).1)
-    mem_vectorsOfNorm_eight_leechLattice_iff, ncard_union_leechNormEightVectors]
+    mem_vectorsOfNorm_eight_leechLattice_iff, ncard_leechNormEightVectors]
 
 end TauCeti
