@@ -22,7 +22,7 @@ public section
 namespace DuffinSchaeffer.GCDGraph
 
 /-- Local contribution to the quality at p for vertex exponents k and l. -/
-noncomputable def localFactor (p k l : ℕ) : ℝ :=
+@[expose] noncomputable def localFactor (p k l : ℕ) : ℝ :=
   (p : ℝ) ^ Nat.dist k l /
     ((1 - (if k = l ∧ 0 < k then (p : ℝ)⁻¹ else 0)) ^ 2 *
       (1 - (p : ℝ) ^ (-(31 / 30 : ℝ))) ^ 10)
