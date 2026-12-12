@@ -151,7 +151,8 @@ theorem stft_shift (g f : H) (z w : E × E) :
   simp [c]
 
 /-- The windowed product is integrable at every position. -/
-theorem integrable_windowed (g f : H) (x : E) : Integrable (fun t ↦ f t * conj (g (t - x))) :=
+theorem integrable_mul_conj_comp_sub (g f : H) (x : E) :
+    Integrable (fun t ↦ f t * conj (g (t - x))) :=
   (Lp.memLp f).integrable_mul
     (((Lp.memLp g).comp_measurePreserving (measurePreserving_sub_right volume x)).star)
 

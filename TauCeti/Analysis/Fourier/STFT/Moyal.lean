@@ -60,7 +60,7 @@ theorem memLp_stft (g f : H) : MemLp (stft g f) 2 := by
   apply eLpNorm_congr_ae
   filter_upwards [hk.ae_memLp_prod_right] with x hx
   simp_rw [stft_eq_fourier]
-  exact (integrable_windowed g f x).eLpNorm_fourier_two_eq hx
+  exact (integrable_mul_conj_comp_sub g f x).eLpNorm_fourier_two_eq hx
 
 private theorem integral_inner_stft_eq_kernel (h k g f : H) :
     ∫ z, ⟪stft h k z, stft g f z⟫_ℂ = ∫ z, ⟪kernel h k z, kernel g f z⟫_ℂ := by
@@ -71,8 +71,8 @@ private theorem integral_inner_stft_eq_kernel (h k g f : H) :
   apply integral_congr_ae
   filter_upwards [h₁.ae_memLp_prod_right, h₂.ae_memLp_prod_right] with x hx hx'
   simp_rw [stft_eq_fourier]
-  exact (integrable_windowed h k x).integral_inner_fourier_fourier hx
-    (integrable_windowed g f x) hx'
+  exact (integrable_mul_conj_comp_sub h k x).integral_inner_fourier_fourier hx
+    (integrable_mul_conj_comp_sub g f x) hx'
 
 /-- Mixed-window Moyal orthogonality. The order of the windows is reversed. -/
 theorem integral_inner_stft (h k g f : H) :
@@ -172,7 +172,7 @@ theorem adjoint_analysis_analysis (g h f : H) :
   rw [ContinuousLinearMap.adjoint_inner_right, inner_analysis, inner_smul_right, mul_comm]
 
 /-- A nonzero window pairing yields a left inverse for analysis after rescaling synthesis. -/
-theorem reconstruct_of_inner_ne_zero (g h f : H) (hgh : ⟪g, h⟫_ℂ ≠ 0) :
+theorem inv_inner_smul_adjoint_analysis_analysis (g h f : H) (hgh : ⟪g, h⟫_ℂ ≠ 0) :
     (⟪g, h⟫_ℂ)⁻¹ • (analysis h).adjoint (analysis g f) = f := by
   simp [adjoint_analysis_analysis, smul_smul, hgh]
 
