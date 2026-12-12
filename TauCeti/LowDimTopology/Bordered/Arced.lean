@@ -320,7 +320,7 @@ def glueAlong :
     BorderedHeegaardIntersectionSystem (g₁ + g₂) (ArcL ⊕ ArcR)
       ((AlphaCircle₁ ⊕ AlphaCircle₂) ⊕ Arc) (Point₁ ⊕ Point₂) where
   alpha := Sum.elim (glueAlongCurveLeft ∘ H₁.alpha) (glueAlongCurveRight ∘ H₂.alpha)
-  beta := finSumFinEquiv ∘ Sum.map H₁.beta H₂.beta
+  beta := glueBeta H₁ H₂
 
 @[simp]
 theorem glueAlong_alpha_inl (p : Point₁) :
@@ -333,41 +333,11 @@ theorem glueAlong_alpha_inr (p : Point₂) :
   (rfl)
 
 @[simp]
-theorem glueAlong_beta_inl (p : Point₁) :
-    (glueAlong H₁ H₂).beta (.inl p) = Fin.castAdd g₂ (H₁.beta p) :=
-  (rfl)
-
-@[simp]
-theorem glueAlong_beta_inr (p : Point₂) :
-    (glueAlong H₁ H₂).beta (.inr p) = Fin.natAdd g₁ (H₂.beta p) :=
+theorem glueAlong_beta_apply (q : Point₁ ⊕ Point₂) :
+    (glueAlong H₁ H₂).beta q = glueBeta H₁ H₂ q :=
   (rfl)
 
 variable {H₁ H₂}
-
-/-- The points of the glued diagram on the `β`-circle `j` of the first diagram are the points of
-the first diagram on `j`. -/
-theorem glueAlong_beta_eq_castAdd_iff (q : Point₁ ⊕ Point₂) (j : Fin g₁) :
-    (glueAlong H₁ H₂).beta q = Fin.castAdd g₂ j ↔ ∃ p, q = .inl p ∧ H₁.beta p = j := by
-  rcases q with p | p
-  · simp
-  · simp only [glueAlong_beta_inr, reduceCtorEq, false_and, exists_false, iff_false, Fin.ext_iff,
-      Fin.val_natAdd, Fin.val_castAdd]
-    omega
-
-/-- The points of the glued diagram on the `β`-circle `j` of the second diagram are the points of
-the second diagram on `j`. -/
-theorem glueAlong_beta_eq_natAdd_iff (q : Point₁ ⊕ Point₂) (j : Fin g₂) :
-    (glueAlong H₁ H₂).beta q = Fin.natAdd g₁ j ↔ ∃ p, q = .inr p ∧ H₂.beta p = j := by
-  rcases q with p | p
-  · simp only [glueAlong_beta_inl, reduceCtorEq, false_and, exists_false, iff_false, Fin.ext_iff,
-      Fin.val_natAdd, Fin.val_castAdd]
-    omega
-  · simp
-
-theorem glueAlong_beta_gluePoint (x₁ : H₁.Generator) (x₂ : H₂.Generator) (j : Fin (g₁ + g₂)) :
-    (glueAlong H₁ H₂).beta (gluePoint x₁ x₂ j) = j := by
-  obtain ⟨j, rfl⟩ := finSumFinEquiv.surjective j
-  cases j <;> simp
 
 /-- The `α`-curves of the points of a pair of generators, read through the two diagrams. -/
 private theorem glueAlong_alpha_comp_gluePoint (x₁ : H₁.Generator) (x₂ : H₂.Generator) :
@@ -442,7 +412,7 @@ occupancies along the glued boundary circle are complementary. -/
 def glueAlongGenerator [Fintype Arc] [DecidableEq Arc] (x₁ : H₁.Generator) (x₂ : H₂.Generator)
     (h : H₁.occupiedRight x₁ = (H₂.occupiedLeft x₂)ᶜ) : (glueAlong H₁ H₂).Generator where
   point := gluePoint x₁ x₂
-  beta_point := glueAlong_beta_gluePoint x₁ x₂
+  beta_point := glueBeta_gluePoint x₁ x₂
   alpha_comp_point_injective :=
     (glueAlong_alpha_comp_gluePoint_injective_iff x₁ x₂).2 (by simp [h, disjoint_compl_left])
   exists_alpha_point_eq_inr :=
@@ -454,64 +424,33 @@ theorem glueAlongGenerator_point [Fintype Arc] [DecidableEq Arc] (x₁ : H₁.Ge
     (glueAlongGenerator x₁ x₂ h).point = gluePoint x₁ x₂ :=
   (rfl)
 
-/-- The point of a generator of the glued diagram on the `β`-circle `j` of the first diagram, an
-intersection point of the first diagram. -/
-noncomputable def glueAlongLeftPoint (x : (glueAlong H₁ H₂).Generator) (j : Fin g₁) : Point₁ :=
-  (x.point (Fin.castAdd g₂ j)).getLeft (by
-    obtain ⟨p, hp, -⟩ := (glueAlong_beta_eq_castAdd_iff _ j).1 (x.beta_point _)
-    simp [hp])
-
-/-- The point of a generator of the glued diagram on the `β`-circle `j` of the second diagram, an
-intersection point of the second diagram. -/
-noncomputable def glueAlongRightPoint (x : (glueAlong H₁ H₂).Generator) (j : Fin g₂) : Point₂ :=
-  (x.point (Fin.natAdd g₁ j)).getRight (by
-    obtain ⟨p, hp, -⟩ := (glueAlong_beta_eq_natAdd_iff _ j).1 (x.beta_point _)
-    simp [hp])
-
-@[simp]
-theorem inl_glueAlongLeftPoint (x : (glueAlong H₁ H₂).Generator) (j : Fin g₁) :
-    .inl (glueAlongLeftPoint x j) = x.point (Fin.castAdd g₂ j) :=
-  Sum.inl_getLeft _ _
-
-@[simp]
-theorem inr_glueAlongRightPoint (x : (glueAlong H₁ H₂).Generator) (j : Fin g₂) :
-    .inr (glueAlongRightPoint x j) = x.point (Fin.natAdd g₁ j) :=
-  Sum.inr_getRight _ _
-
-theorem beta_glueAlongLeftPoint (x : (glueAlong H₁ H₂).Generator) (j : Fin g₁) :
-    H₁.beta (glueAlongLeftPoint x j) = j := by
-  have h := x.beta_point (Fin.castAdd g₂ j)
-  rw [← inl_glueAlongLeftPoint, glueAlong_beta_inl] at h
-  exact Fin.castAdd_injective _ _ h
-
-theorem beta_glueAlongRightPoint (x : (glueAlong H₁ H₂).Generator) (j : Fin g₂) :
-    H₂.beta (glueAlongRightPoint x j) = j := by
-  have h := x.beta_point (Fin.natAdd g₁ j)
-  rw [← inr_glueAlongRightPoint, glueAlong_beta_inr] at h
-  exact Fin.natAdd_injective _ _ h
+/-- The points of a generator of the glued diagram, one on each `β`-circle. -/
+theorem glueBeta_point (x : (glueAlong H₁ H₂).Generator) (j : Fin (g₁ + g₂)) :
+    glueBeta H₁ H₂ (x.point j) = j :=
+  x.beta_point j
 
 /-- The generator of the first diagram cut out of a generator of the glued diagram: its points on
 the `β`-circles of the first diagram. -/
 noncomputable def glueAlongLeft (x : (glueAlong H₁ H₂).Generator) : H₁.Generator where
-  point := glueAlongLeftPoint x
-  beta_point := beta_glueAlongLeftPoint x
+  point := glueLeftPoint x.point (glueBeta_point x)
+  beta_point := beta_glueLeftPoint x.point (glueBeta_point x)
   alpha_comp_point_injective i j hij := by
     have h : (glueAlong H₁ H₂).alpha (x.point (Fin.castAdd g₂ i)) =
         (glueAlong H₁ H₂).alpha (x.point (Fin.castAdd g₂ j)) := by
-      rw [← inl_glueAlongLeftPoint, ← inl_glueAlongLeftPoint, glueAlong_alpha_inl,
-        glueAlong_alpha_inl]
+      rw [← inl_glueLeftPoint _ (glueBeta_point x), ← inl_glueLeftPoint _ (glueBeta_point x),
+        glueAlong_alpha_inl, glueAlong_alpha_inl]
       exact congrArg glueAlongCurveLeft hij
     exact Fin.castAdd_injective _ _ (x.alpha_comp_point_injective h)
   exists_alpha_point_eq_inr c := by
     obtain ⟨j, hj⟩ := x.exists_alpha_point_eq_inr (.inl (.inl c))
     have hβ := x.beta_point j
     rcases hq : x.point j with p | p
-    · rw [hq, glueAlong_beta_inl] at hβ
+    · rw [hq, glueAlong_beta_apply, glueBeta_inl] at hβ
       rw [hq, glueAlong_alpha_inl] at hj
       refine ⟨H₁.beta p, ?_⟩
-      have hp : glueAlongLeftPoint x (H₁.beta p) = p := by
+      have hp : glueLeftPoint x.point (glueBeta_point x) (H₁.beta p) = p := by
         apply Sum.inl_injective
-        rw [inl_glueAlongLeftPoint, hβ, hq]
+        rw [inl_glueLeftPoint, hβ, hq]
       rw [hp]
       exact glueAlongCurveLeft_injective (hj.trans (glueAlongCurveLeft_inr c).symm)
     · rw [hq, glueAlong_alpha_inr] at hj
@@ -520,13 +459,13 @@ noncomputable def glueAlongLeft (x : (glueAlong H₁ H₂).Generator) : H₁.Gen
 /-- The generator of the second diagram cut out of a generator of the glued diagram: its points on
 the `β`-circles of the second diagram. -/
 noncomputable def glueAlongRight (x : (glueAlong H₁ H₂).Generator) : H₂.Generator where
-  point := glueAlongRightPoint x
-  beta_point := beta_glueAlongRightPoint x
+  point := glueRightPoint x.point (glueBeta_point x)
+  beta_point := beta_glueRightPoint x.point (glueBeta_point x)
   alpha_comp_point_injective i j hij := by
     have h : (glueAlong H₁ H₂).alpha (x.point (Fin.natAdd g₁ i)) =
         (glueAlong H₁ H₂).alpha (x.point (Fin.natAdd g₁ j)) := by
-      rw [← inr_glueAlongRightPoint, ← inr_glueAlongRightPoint, glueAlong_alpha_inr,
-        glueAlong_alpha_inr]
+      rw [← inr_glueRightPoint _ (glueBeta_point x), ← inr_glueRightPoint _ (glueBeta_point x),
+        glueAlong_alpha_inr, glueAlong_alpha_inr]
       exact congrArg glueAlongCurveRight hij
     exact Fin.natAdd_injective _ _ (x.alpha_comp_point_injective h)
   exists_alpha_point_eq_inr c := by
@@ -535,23 +474,23 @@ noncomputable def glueAlongRight (x : (glueAlong H₁ H₂).Generator) : H₂.Ge
     rcases hq : x.point j with p | p
     · rw [hq, glueAlong_alpha_inl] at hj
       rcases hp : H₁.alpha p with (b | b) | d <;> simp [hp] at hj
-    · rw [hq, glueAlong_beta_inr] at hβ
+    · rw [hq, glueAlong_beta_apply, glueBeta_inr] at hβ
       rw [hq, glueAlong_alpha_inr] at hj
       refine ⟨H₂.beta p, ?_⟩
-      have hp : glueAlongRightPoint x (H₂.beta p) = p := by
+      have hp : glueRightPoint x.point (glueBeta_point x) (H₂.beta p) = p := by
         apply Sum.inr_injective
-        rw [inr_glueAlongRightPoint, hβ, hq]
+        rw [inr_glueRightPoint, hβ, hq]
       rw [hp]
       exact glueAlongCurveRight_injective (hj.trans (glueAlongCurveRight_inr c).symm)
 
 @[simp]
 theorem glueAlongLeft_point (x : (glueAlong H₁ H₂).Generator) :
-    (glueAlongLeft x).point = glueAlongLeftPoint x :=
+    (glueAlongLeft x).point = glueLeftPoint x.point (glueBeta_point x) :=
   (rfl)
 
 @[simp]
 theorem glueAlongRight_point (x : (glueAlong H₁ H₂).Generator) :
-    (glueAlongRight x).point = glueAlongRightPoint x :=
+    (glueAlongRight x).point = glueRightPoint x.point (glueBeta_point x) :=
   (rfl)
 
 /-- A generator of the glued diagram consists of the points of the two generators cut out of it. -/
@@ -569,7 +508,7 @@ theorem occupied_glueAlong (x : (glueAlong H₁ H₂).Generator) :
   ext a
   rw [mem_occupied, ← gluePoint_glueAlongLeft_glueAlongRight,
     finSumFinEquiv.symm.exists_congr_left, Sum.exists]
-  rcases a with a | a <;> simp [-inl_glueAlongLeftPoint, -inr_glueAlongRightPoint]
+  rcases a with a | a <;> simp [-inl_glueLeftPoint, -inr_glueRightPoint]
 
 @[simp]
 theorem occupiedLeft_glueAlong (x : (glueAlong H₁ H₂).Generator) :
