@@ -107,6 +107,12 @@ theorem mem_integralBox_iff_forall_mem (S : Set (HeightOneSpectrum R))
   · simpa [hv] using h v hv
   · simp [hv]
 
+/-- The integral box shrinks as the set of places grows. -/
+theorem integralBox_anti {S T : Set (HeightOneSpectrum R)} (h : T ⊆ S) :
+    integralBox (K := K) (ι := ι) S ≤ integralBox T := fun _ hx ↦
+  (mem_integralBox_iff_forall_mem _ _).2 fun i v hv ↦
+    (mem_integralBox_iff_forall_mem _ _).1 hx i v (h hv)
+
 /-- The integral box over the empty set of places is the whole space. -/
 @[simp]
 theorem coe_integralBox_empty :

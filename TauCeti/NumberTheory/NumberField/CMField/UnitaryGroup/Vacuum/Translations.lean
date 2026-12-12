@@ -6,9 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Vacuum.Combination
-public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Place.PiIntegralAdeles
+public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.SchwartzBruhat.Basic
 
-import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.MulIndicator
 
 /-!
 # Translations of the integral vacuum along a chain of spaces
@@ -87,14 +86,6 @@ variable {X : ℕ → Type*}
 
 namespace ChainTranslation
 
-/-- A translation `x` is **admissible** for a finite adele `a` and a set `S` of finite places if
-the projection of every `a • x_j` onto the places outside `S` is an integral vector, that is, every
-entry of every `a * x_j` is integral at every finite place outside `S`
-(`TauCeti.WeilData.ChainTranslation.isAdmissible_iff_forall`). -/
-def IsAdmissible (a : 𝔸ᶠ[E]) (S : Set (HeightOneSpectrum (𝓞 E))) (x : ChainTranslation E X) :
-    Prop :=
-  ∀ j, projectPlaces Sᶜ (a • x j) ∈ piIntegralAdeles (𝓞 E) E (X (j + 1) × X j)
-
 /-- A translation `x` is **supported on** a set `S` of finite places if the projection of every
 `x_j` onto the places outside `S` is `0`, that is, every `x_j` vanishes at every finite place
 outside `S` (`TauCeti.WeilData.ChainTranslation.isSupportedOn_iff_forall`). -/
@@ -103,29 +94,13 @@ def IsSupportedOn (S : Set (HeightOneSpectrum (𝓞 E))) (x : ChainTranslation E
 
 variable {a : 𝔸ᶠ[E]} {S S' : Set (HeightOneSpectrum (𝓞 E))} {x : ChainTranslation E X}
 
-theorem isAdmissible_iff :
-    IsAdmissible a S x ↔ ∀ j, projectPlaces Sᶜ (a • x j) ∈ piIntegralAdeles (𝓞 E) E _ :=
-  Iff.rfl
-
 theorem isSupportedOn_iff : IsSupportedOn S x ↔ ∀ j, projectPlaces Sᶜ (x j) = 0 :=
   Iff.rfl
-
-/-- Admissibility in coordinates: every entry of every `a * x_j` is integral at every finite place
-outside `S`. -/
-theorem isAdmissible_iff_forall :
-    IsAdmissible a S x ↔ ∀ j k, ∀ v ∉ S, (a * x j k) v ∈ v.adicCompletionIntegers E := by
-  simp only [isAdmissible_iff, mem_piIntegralAdeles, projectPlaces_eq_smul, Pi.smul_apply,
-    smul_eq_mul, indicatorOne_mul_mem_integralAdeles_iff, Set.mem_compl_iff]
 
 /-- Support in coordinates: every `x_j` vanishes at every finite place outside `S`. -/
 theorem isSupportedOn_iff_forall : IsSupportedOn S x ↔ ∀ j k, ∀ v ∉ S, x j k v = 0 := by
   simp only [isSupportedOn_iff, funext_iff, FiniteAdeleRing.ext_iff, projectPlaces_apply,
     Pi.zero_apply, FiniteAdeleRing.zero_apply, ite_eq_right_iff, Set.mem_compl_iff]
-
-/-- Admissibility passes to a larger set of places. -/
-theorem IsAdmissible.mono (hx : IsAdmissible a S x) (hS : S ⊆ S') : IsAdmissible a S' x :=
-  fun j ↦ projectPlaces_projectPlaces_of_subset_left (Set.compl_subset_compl.2 hS) (a • x j) ▸
-    projectPlaces_mem_piIntegralAdeles S'ᶜ (hx j)
 
 /-- Support passes to a larger set of places. -/
 theorem IsSupportedOn.mono (hx : IsSupportedOn S x) (hS : S ⊆ S') : IsSupportedOn S' x := by
@@ -133,43 +108,70 @@ theorem IsSupportedOn.mono (hx : IsSupportedOn S x) (hS : S ⊆ S') : IsSupporte
   rw [← projectPlaces_projectPlaces_of_subset_left (Set.compl_subset_compl.2 hS), hx j,
     projectPlaces_zero]
 
-/-- A translation supported on `S` is admissible for `S` and every finite adele `a`: outside `S`
-the projection of `a • x_j` is `a` times that of `x_j`, which is `0`. -/
-theorem IsSupportedOn.isAdmissible (hx : IsSupportedOn S x) (a : 𝔸ᶠ[E]) : IsAdmissible a S x := by
-  intro j
-  rw [projectPlaces_eq_smul, smul_comm, ← projectPlaces_eq_smul, hx j, smul_zero]
-  exact zero_mem _
-
 /-- The zero translation is supported on every set of places. -/
 @[simp]
 theorem isSupportedOn_zero : IsSupportedOn S (0 : ChainTranslation E X) :=
   fun _ ↦ projectPlaces_zero _
-
-/-- The zero translation is admissible for every finite adele and every set of places. -/
-@[simp]
-theorem isAdmissible_zero : IsAdmissible a S (0 : ChainTranslation E X) :=
-  isSupportedOn_zero.isAdmissible a
 
 /-- Every translation is supported on the set of all finite places. -/
 @[simp]
 theorem isSupportedOn_univ : IsSupportedOn Set.univ x := fun _ ↦ by
   rw [Set.compl_univ, projectPlaces_empty]
 
-/-- Every translation is admissible for the set of all finite places. -/
-@[simp]
-theorem isAdmissible_univ : IsAdmissible a Set.univ x :=
-  isSupportedOn_univ.isAdmissible a
-
 /-- A translation is supported on no place exactly when it is zero. -/
 @[simp]
 theorem isSupportedOn_empty_iff : IsSupportedOn ∅ x ↔ x = 0 := by
   simp only [isSupportedOn_iff, Set.compl_empty, projectPlaces_univ, funext_iff, Pi.zero_apply]
 
+section Admissible
+
+variable [∀ j, Finite (X j)]
+
+/-- A translation `x` is **admissible** for a finite adele `a` and a set `S` of finite places if
+every `a • x_j` lies in main's integral box `integralBox Sᶜ`, that is, every entry of every
+`a * x_j` is integral at every finite place outside `S`
+(`TauCeti.WeilData.ChainTranslation.isAdmissible_iff_forall`). -/
+def IsAdmissible (a : 𝔸ᶠ[E]) (S : Set (HeightOneSpectrum (𝓞 E))) (x : ChainTranslation E X) :
+    Prop :=
+  ∀ j, a • x j ∈ integralBox (R := 𝓞 E) (K := E) Sᶜ
+
+theorem isAdmissible_iff :
+    IsAdmissible a S x ↔ ∀ j, a • x j ∈ integralBox (R := 𝓞 E) (K := E) Sᶜ :=
+  Iff.rfl
+
+/-- Admissibility in coordinates: every entry of every `a * x_j` is integral at every finite place
+outside `S`. -/
+theorem isAdmissible_iff_forall :
+    IsAdmissible a S x ↔ ∀ j k, ∀ v ∉ S, (a * x j k) v ∈ v.adicCompletionIntegers E :=
+  forall_congr' fun _ ↦ mem_integralBox_iff_forall_mem _ _
+
+/-- Admissibility passes to a larger set of places. -/
+theorem IsAdmissible.mono (hx : IsAdmissible a S x) (hS : S ⊆ S') : IsAdmissible a S' x :=
+  fun j ↦ integralBox_anti (Set.compl_subset_compl.2 hS) (hx j)
+
+/-- A translation supported on `S` is admissible for `S` and every finite adele `a`: outside `S`
+the projection of `a • x_j` is `a` times that of `x_j`, which is `0`. -/
+theorem IsSupportedOn.isAdmissible (hx : IsSupportedOn S x) (a : 𝔸ᶠ[E]) : IsAdmissible a S x :=
+  fun j ↦ mem_integralBox_of_projectPlaces_eq_zero <| by
+    rw [projectPlaces_eq_smul, smul_comm, ← projectPlaces_eq_smul, hx j, smul_zero]
+
+/-- The zero translation is admissible for every finite adele and every set of places. -/
+@[simp]
+theorem isAdmissible_zero : IsAdmissible a S (0 : ChainTranslation E X) :=
+  isSupportedOn_zero.isAdmissible a
+
+/-- Every translation is admissible for the set of all finite places. -/
+@[simp]
+theorem isAdmissible_univ : IsAdmissible a Set.univ x :=
+  isSupportedOn_univ.isAdmissible a
+
 /-- Admissibility for the empty set of places asks every translate `a • x j` to be integral. -/
 @[simp]
 theorem isAdmissible_empty_iff :
     IsAdmissible a ∅ x ↔ ∀ j, a • x j ∈ piIntegralAdeles (𝓞 E) E (X (j + 1) × X j) := by
-  simp only [isAdmissible_iff, Set.compl_empty, projectPlaces_univ]
+  simp only [isAdmissible_iff, Set.compl_empty, mem_integralBox_univ]
+
+end Admissible
 
 end ChainTranslation
 
