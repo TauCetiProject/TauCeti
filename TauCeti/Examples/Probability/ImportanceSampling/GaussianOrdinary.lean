@@ -31,7 +31,7 @@ private noncomputable def W (v : ℝ≥0) (x : ℝ) :=
 
 private theorem pdf_weight {v : ℝ≥0} (hv : v ≠ 0) (x : ℝ) :
     gaussianPDFReal 0 1 x = W v x * gaussianPDFReal 0 v x := by
-  have h : (0 : ℝ) < v := NNReal.coe_pos.mpr (pos_iff_ne_zero.mpr hv)
+  have _h : (0 : ℝ) < v := NNReal.coe_pos.mpr (pos_iff_ne_zero.mpr hv)
   simp only [W, gaussianPDFReal, NNReal.coe_one, mul_one, sub_zero,
     sqrt_mul (by positivity : 0 ≤ 2 * π)]
   have he : -(x ^ 2) / 2 = ((v : ℝ)⁻¹ - 1) * x ^ 2 / 2 + -(x ^ 2) / (2 * v) := by
@@ -54,7 +54,7 @@ private theorem ae_weight {v : ℝ≥0} (hv : v ≠ 0) :
 private theorem kernel {v : ℝ≥0} (hv : v ≠ 0) (x : ℝ) :
     gaussianPDFReal 0 v x * (x * W v x) ^ 2 =
       (√(v : ℝ) / √(2 * π)) * (x ^ 2 * exp (-((2 - (v : ℝ)⁻¹) / 2) * x ^ 2)) := by
-  have h : (0 : ℝ) < v := NNReal.coe_pos.mpr (pos_iff_ne_zero.mpr hv)
+  have _h : (0 : ℝ) < v := NNReal.coe_pos.mpr (pos_iff_ne_zero.mpr hv)
   simp only [W, gaussianPDFReal, sub_zero, sqrt_mul (by positivity : 0 ≤ 2 * π)]
   rw [mul_pow, mul_pow, ← exp_natCast_mul]
   have he : -((2 - (v : ℝ)⁻¹) / 2) * x ^ 2 =
