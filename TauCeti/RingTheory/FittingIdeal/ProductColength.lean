@@ -12,19 +12,18 @@ import TauCeti.LinearAlgebra.Quotient.Prod
 import TauCeti.RingTheory.FittingIdeal.Prod
 
 /-!
-# Colength bounds for a diagonal submodule over a valuation ring
+# Colength bounds for a product of ideals over a valuation ring
 
-Let `O` be a valuation ring with maximal ideal `𝔪`. For nonzero `a` the admissible
-colength bounds for `(a) × 𝔪` in `O × O` are exactly the elements of valuation strictly
-smaller than that of `a` in multiplicative notation. The zeroth Fitting ideal of the
-quotient is `(a)𝔪`. Over a densely normed field the admissible norms have supremum `‖a‖`.
-The diagonal submodule is not finitely generated, and its quotient has infinite length
-when `a` lies in the maximal ideal.
+Let `O` be a valuation ring with maximal ideal `𝔪`. For nonzero `a`, the colength bound
+for the product submodule `(a) × 𝔪` in `O × O` holds for `z` exactly when `v(z) < v(a)`
+in multiplicative notation. The proof computes the zeroth Fitting ideal of the quotient
+using the product formula.
 
+When `O` is the ring of integers of a densely normed ultrametric field, the admissible
+norms have supremum `‖a‖`, and the quotient has infinite length for every nonunit `a`.
 For a square root of the residue characteristic in an algebraic closure of a local field,
-this is the open endpoint in the fourth check of ShortGRH, One-sided prime sum bounds and
-admissible data, §1.1. With the additive valuation normalized at the residue characteristic,
-the endpoint is `1/2`.
+the strict threshold is `1/2` in the additive valuation normalized to take value `1` on
+the residue characteristic.
 -/
 
 public section
@@ -34,9 +33,9 @@ open scoped NormedField
 
 namespace Submodule
 
-/-- Over a ring with total divisibility, the colength bounds of a diagonal pair of ideals
-are exactly the elements of their product. Neither ideal needs to be finitely generated. -/
-theorem colengthDvd_top_prod_ideals_iff {R : Type*} [CommRing R] [PreValuationRing R]
+/-- Over a ring with total divisibility, the colength bound for the product submodule
+`I × J` holds exactly for the elements of the ideal `I * J`. -/
+theorem colengthDvd_top_prod_iff_mem_mul {R : Type*} [CommRing R] [PreValuationRing R]
     (I J : Ideal R) (z : R) :
     (⊤ : Submodule R (R × R)).ColengthDvd (Submodule.prod I J) z ↔ z ∈ I * J := by
   let N := Submodule.prod I J
@@ -46,13 +45,17 @@ theorem colengthDvd_top_prod_ideals_iff {R : Type*} [CommRing R] [PreValuationRi
   rw [colengthDvd_iff_mem_fittingIdeal, fittingIdeal_congr (e.trans (quotientProdEquiv I J)),
     fittingIdeal_prod_zero, fittingIdeal_quotient_zero, fittingIdeal_quotient_zero]
 
-/-- The colength bound for the diagonal submodule `(a) × 𝔪` holds exactly below the
+end Submodule
+
+namespace TauCeti
+
+/-- The colength bound for the product submodule `(a) × 𝔪` holds exactly below the
 multiplicative valuation of the nonzero generator `a`. -/
 theorem colengthDvd_top_prod_span_maximalIdeal_iff {K Γ₀ : Type*} [Field K]
     [LinearOrderedCommGroupWithZero Γ₀] (v : Valuation K Γ₀) {a z : v.integer} (ha : a ≠ 0) :
     (⊤ : Submodule v.integer (v.integer × v.integer)).ColengthDvd
       (Submodule.prod (Ideal.span {a}) (maximalIdeal v.integer)) z ↔ v (z : K) < v (a : K) := by
-  rw [colengthDvd_top_prod_ideals_iff, Ideal.mem_span_singleton_mul]
+  rw [colengthDvd_top_prod_iff_mem_mul, Ideal.mem_span_singleton_mul]
   refine Iff.trans ?_ ((Valuation.integer.integers v).dvdNotUnit_iff_lt (x := a) (y := z))
   simp [DvdNotUnit, ha, IsLocalRing.mem_maximalIdeal, mem_nonunits_iff, eq_comm]
 
@@ -68,11 +71,10 @@ have least upper bound `‖a‖`. -/
 theorem isLUB_norm_colengthDvd_top_prod_span_maximalIdeal (a : O) :
     IsLUB ((fun z : O ↦ ‖(z : K)‖) '' {z | (⊤ : Submodule O (O × O)).ColengthDvd
       (Submodule.prod (Ideal.span {a}) 𝔪) z}) ‖(a : K)‖ := by
-  simp only [colengthDvd_top_prod_ideals_iff, Ideal.mem_span_singleton_mul]
+  simp only [colengthDvd_top_prod_iff_mem_mul, Ideal.mem_span_singleton_mul]
   refine ⟨?_, ?_⟩
   · rintro _ ⟨_, ⟨c, hc, rfl⟩, rfl⟩
-    change ‖(a : K) * (c : K)‖ ≤ ‖(a : K)‖
-    rw [norm_mul]
+    simp only [Subring.coe_mul, norm_mul]
     exact mul_le_of_le_one_right (norm_nonneg _) (Valued.integer.mem_maximalIdeal_iff.mp hc).le
   · intro b hb
     have hz : 0 ≤ b := by
@@ -84,13 +86,12 @@ theorem isLUB_norm_colengthDvd_top_prod_span_maximalIdeal (a : O) :
       ((div_lt_one ha).2 h)
     let u : O := ⟨c, Valued.integer.mem_iff_norm_le_one.mpr hc'.le⟩
     have hu : u ∈ 𝔪 := Valued.integer.mem_maximalIdeal_iff.mpr hc'
-    have hle := hb ⟨a * u, ⟨u, hu, rfl⟩, rfl⟩
-    change ‖(a : K) * c‖ ≤ b at hle
+    have hle : ‖(a : K) * c‖ ≤ b := hb ⟨a * u, ⟨u, hu, rfl⟩, rfl⟩
     exact ((div_lt_iff₀ ha).mp hc).not_ge (by simpa [norm_mul, mul_comm] using hle)
 
-/-- Over a densely normed field the quotient by the diagonal submodule `(a) × 𝔪` has
+/-- Over a densely normed field the quotient by the product submodule `(a) × 𝔪` has
 infinite length whenever `a` is a nonunit. -/
-theorem length_quotient_prod_span_maximalIdeal {a : O} (ha : a ∈ 𝔪) :
+theorem length_quotient_prod_span_maximalIdeal_eq_top {a : O} (ha : a ∈ 𝔪) :
     Module.length O ((O × O) ⧸ Submodule.prod (Ideal.span {a}) 𝔪) = ⊤ := by
   rw [(quotientProdEquiv (Ideal.span {a}) 𝔪).length_eq, Module.length_prod]
   suffices h : Module.length O (O ⧸ Ideal.span {a}) = ⊤ by simp [h]
@@ -101,13 +102,13 @@ theorem length_quotient_prod_span_maximalIdeal {a : O} (ha : a ∈ 𝔪) :
   rw [ker_mkQ, inf_eq_right.mpr ((Ideal.span_singleton_le_iff_mem 𝔪).mpr ha)]
   exact fg_span_singleton _
 
--- The second projection of the diagonal submodule is the non-finitely-generated maximal ideal.
+-- The second projection of the product submodule is the non-finitely-generated maximal ideal.
 example (I : Ideal O) : ¬ (Submodule.prod I 𝔪).FG := by
   intro h
-  apply TauCeti.not_fg_maximalIdeal_integer (K := K)
-  change Submodule.FG (maximalIdeal O)
-  simpa only [prod_map_snd] using h.map (LinearMap.snd O O O)
+  have hfg : Submodule.FG (maximalIdeal O) := by
+    simpa only [prod_map_snd] using h.map (LinearMap.snd O O O)
+  exact not_fg_maximalIdeal_integer hfg
 
 end DenselyNormed
 
-end Submodule
+end TauCeti
