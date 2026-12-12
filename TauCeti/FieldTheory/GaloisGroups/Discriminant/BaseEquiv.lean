@@ -49,7 +49,7 @@ theorem discrField_map_ringEquiv
   have hbase : τ '' Set.range (algebraMap F E) = Set.range (algebraMap F' E') := by
     rw [← Set.range_comp]
     have hfun : τ ∘ algebraMap F E = algebraMap F' E' ∘ e := by
-      simpa only [RingHom.coe_comp, RingEquiv.coe_toRingHom]
+      simpa only [RingHom.coe_comp, RingHom.coe_coe]
         using congrArg DFunLike.coe hcomm
     rw [hfun]
     exact e.surjective.range_comp (algebraMap F' E')
@@ -68,7 +68,7 @@ theorem discrField_map_ringEquiv
       exact (DFunLike.congr_fun hcomm f.discr).symm
   rw [discrField_def, discrField_def, IntermediateField.adjoin_toSubfield,
     IntermediateField.adjoin_toSubfield, RingHom.map_field_closure, Set.image_union]
-  simp only [RingEquiv.coe_toRingHom, hbase, hroots]
+  simp only [RingHom.coe_coe, hbase, hroots]
 
 /-- The restriction of a compatible ambient isomorphism to the discriminant fields.
 It lies over the given base-field isomorphism, as expressed by
@@ -92,7 +92,7 @@ theorem discrFieldRingEquiv_apply
   -- Use full transparency to identify the intermediate-field, subfield, and subring carriers.
   erw [RingEquiv.trans_apply, RingEquiv.coe_subfieldCongr_apply,
     Subring.coe_equivMapOfInjective_apply]
-  simp only [RingEquiv.coe_toRingHom]
+  simp only [RingHom.coe_coe]
 
 /-- The inverse induced isomorphism is the inverse ambient isomorphism. -/
 @[simp]
@@ -116,7 +116,7 @@ theorem discrFieldRingEquiv_algebraMap
   apply Subtype.ext
   rw [discrFieldRingEquiv_apply, IntermediateField.coe_algebraMap_apply,
     IntermediateField.coe_algebraMap_apply]
-  simpa only [RingHom.coe_comp, Function.comp_apply, RingEquiv.coe_toRingHom] using
+  simpa only [RingHom.coe_comp, Function.comp_apply, RingHom.coe_coe] using
     DFunLike.congr_fun hcomm x
 
 /-- The inverse discriminant-field isomorphism commutes with the inverse base isomorphism. -/

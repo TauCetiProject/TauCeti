@@ -54,6 +54,6 @@ of the entries of `z` satisfy `‖μ‖ ‖z‖ ≤ A ‖z‖`, by the triangle 
 theorem norm_smul_le_mulVec_norm {A : Matrix n n ℝ} (hA : ∀ i j, 0 ≤ A i j) {μ : ℂ} {z : n → ℂ}
     (hAz : A.map (↑) *ᵥ z = μ • z) : ‖μ‖ • (fun i => ‖z i‖) ≤ A *ᵥ fun i => ‖z i‖ :=
   norm_smul_le_mulVec_norm_of_norm_le
-    (fun i j => by simp [Complex.norm_real, abs_of_nonneg (hA i j)]) hAz
+    (fun i j => by rw [map_apply, Complex.norm_of_nonneg (hA i j)]) hAz
 
 end Matrix

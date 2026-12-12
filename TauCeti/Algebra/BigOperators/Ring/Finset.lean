@@ -14,7 +14,9 @@ import Mathlib.Tactic.Ring
 # Identities for finite sums and products in commutative rings
 
 `Finset.sq_dvd_prod_sub_one_sub_sum_add_card` expands a product of elements congruent to `1`
-modulo `r`, up to terms divisible by `r ^ 2`.
+modulo `r`, up to terms divisible by `r ^ 2`. Its additive counterpart is exact:
+`Fintype.sum_eq_card_add_sum_sub_one` writes the sum of a family equal to `1` outside a finset `s`
+as `card ι + ∑ i ∈ s, (g i - 1)`.
 
 ## Scaling weighted sums of natural numbers
 
@@ -244,3 +246,11 @@ theorem eq_of_prod_pow_mul_eq {ι R : Type*} [Fintype ι] [CommRing R] [IsAddTor
   exact pow_right_injective₀ (by decide : (0 : ℤ) < 2) (by decide) hpow
 
 end Finset
+
+/-- The sum of a family that equals `1` outside a finset `s` is the number of indices plus the
+excesses `g i - 1` over `s`. -/
+theorem Fintype.sum_eq_card_add_sum_sub_one {ι R : Type*} [Fintype ι] [AddCommGroupWithOne R]
+    {g : ι → R} (s : Finset ι) (hg : ∀ i ∉ s, g i = 1) :
+    ∑ i, g i = Fintype.card ι + ∑ i ∈ s, (g i - 1) := by
+  rw [Finset.sum_subset (Finset.subset_univ s) fun i _ hi ↦ by rw [hg i hi, sub_self],
+    Finset.sum_sub_distrib, Finset.sum_const, Finset.card_univ, nsmul_one, add_sub_cancel]

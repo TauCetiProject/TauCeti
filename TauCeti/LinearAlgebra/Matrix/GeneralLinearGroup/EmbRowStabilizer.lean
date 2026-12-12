@@ -92,4 +92,29 @@ theorem mem_embRowStabilizer_iff_of_mem_columnRowFixingSubgroup {z : GL n R}
       simp only [Matrix.mul_apply, hk']
       rw [← Matrix.mul_apply, Matrix.mul_one]
 
+/-- A scalar matrix fixes the coordinate row at `i` exactly when its scalar is one. -/
+@[simp]
+theorem scalar_mem_embRowStabilizer_iff (i : n) (u : Rˣ) :
+    GeneralLinearGroup.scalar n u ∈ embRowStabilizer (RingHom.id R)
+      (Matrix.of fun _ : Unit ↦ Pi.single i 1) (Function.Embedding.refl n) ↔ u = 1 := by
+  constructor
+  · intro h
+    apply Units.ext
+    have hi := congrFun (congrFun (mem_embRowStabilizer_iff.mp h).2 ()) i
+    simpa [GeneralLinearGroup.coe_scalar, Matrix.scalar_apply, Matrix.mul_diagonal] using hi
+  · rintro rfl
+    rw [map_one]
+    exact one_mem _
+
+/-- In a product of coordinate-row stabilisers, a scalar component at any index has
+scalar equal to one. -/
+theorem eq_one_of_mem_pi_embRowStabilizer {σ : Type*} {A : σ → Type*} [∀ j, Semiring (A j)]
+    (i : σ) (e : n) {x : ∀ j, GL n (A j)}
+    (hx : x ∈ Subgroup.pi Set.univ fun j ↦ embRowStabilizer (RingHom.id (A j))
+      (Matrix.of fun _ : Unit ↦ Pi.single e 1) (Function.Embedding.refl n))
+    {u : (A i)ˣ} (hu : x i = GeneralLinearGroup.scalar n u) : u = 1 := by
+  have h := (Subgroup.mem_pi Set.univ).1 hx i (Set.mem_univ _)
+  rw [hu] at h
+  exact (scalar_mem_embRowStabilizer_iff e u).1 h
+
 end TauCeti

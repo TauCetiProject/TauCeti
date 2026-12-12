@@ -353,7 +353,7 @@ theorem maximalIdeal_eq_map_sup_ker_augmentation [IsLocalRing (MonoidAlgebra R G
     maximalIdeal (MonoidAlgebra R G) =
       (maximalIdeal R).map (algebraMap R (MonoidAlgebra R G)) ⊔ RingHom.ker (augmentation R G) := by
   rw [AlgHom.maximalIdeal_eq_map_sup_ker (Bialgebra.counitAlgHom R (MonoidAlgebra R G)),
-    ← RingHom.ker_coe_toRingHom, counitAlgHom_toRingHom]
+    counitAlgHom_toRingHom]
 
 end MaximalIdeal
 

@@ -278,6 +278,17 @@ def lTensor [Module k A] [IsScalarTower k A N] [IsScalarTower k A N'] (g : N →
 theorem lTensor_tmul [Module k A] [IsScalarTower k A N] [IsScalarTower k A N']
     (g : N →ₗ[A] N') (m : M) (n : N) : lTensor k M g (tmul k A m n) = tmul k A m (g n) := (rfl)
 
+@[simp]
+theorem lTensor_id [Module k A] [IsScalarTower k A N] :
+    lTensor k M (LinearMap.id : N →ₗ[A] N) = LinearMap.id :=
+  hom_ext fun _ _ ↦ rfl
+
+/-- Tensoring on the left respects composition of `A`-linear maps. -/
+theorem lTensor_comp [Module k A] [IsScalarTower k A N] [IsScalarTower k A N']
+    [IsScalarTower k A N''] (g : N →ₗ[A] N') (g' : N' →ₗ[A] N'') :
+    lTensor k M (g' ∘ₗ g) = lTensor k M g' ∘ₗ lTensor k M g :=
+  hom_ext fun _ _ ↦ rfl
+
 variable (k N) in
 /-- Tensoring an `Aᵐᵒᵖ`-linear map `f` on the right with `N`: the map `f ⊗ 1`. -/
 def rTensor [Module k A] [IsScalarTower k Aᵐᵒᵖ M] [IsScalarTower k Aᵐᵒᵖ M']
@@ -288,6 +299,23 @@ def rTensor [Module k A] [IsScalarTower k Aᵐᵒᵖ M] [IsScalarTower k Aᵐᵒ
 theorem rTensor_tmul [Module k A] [IsScalarTower k Aᵐᵒᵖ M] [IsScalarTower k Aᵐᵒᵖ M']
     (f : M →ₗ[Aᵐᵒᵖ] M') (m : M) (n : N) : rTensor k N f (tmul k A m n) = tmul k A (f m) n :=
   (rfl)
+
+@[simp]
+theorem rTensor_id [Module k A] [IsScalarTower k Aᵐᵒᵖ M] :
+    rTensor k N (LinearMap.id : M →ₗ[Aᵐᵒᵖ] M) = LinearMap.id :=
+  hom_ext fun _ _ ↦ rfl
+
+/-- Tensoring on the right respects composition of `Aᵐᵒᵖ`-linear maps. -/
+theorem rTensor_comp [Module k A] [IsScalarTower k Aᵐᵒᵖ M] [IsScalarTower k Aᵐᵒᵖ M']
+    [IsScalarTower k Aᵐᵒᵖ M''] (f : M →ₗ[Aᵐᵒᵖ] M') (f' : M' →ₗ[Aᵐᵒᵖ] M'') :
+    rTensor k N (f' ∘ₗ f) = rTensor k N f' ∘ₗ rTensor k N f :=
+  hom_ext fun _ _ ↦ rfl
+
+/-- Tensoring on the right and on the left commute: both composites are `f ⊗ g`. -/
+theorem rTensor_comp_lTensor_comm [Module k A] [IsScalarTower k A N] [IsScalarTower k A N']
+    [IsScalarTower k Aᵐᵒᵖ M] [IsScalarTower k Aᵐᵒᵖ M'] (f : M →ₗ[Aᵐᵒᵖ] M') (g : N →ₗ[A] N') :
+    rTensor k N' f ∘ₗ lTensor k M g = lTensor k M' g ∘ₗ rTensor k N f :=
+  hom_ext fun _ _ ↦ rfl
 
 /-- Equivariant linear equivalences of the factors identify their balanced tensor products. -/
 def congr (f : M ≃ₗ[k] M') (g : N ≃ₗ[k] N')

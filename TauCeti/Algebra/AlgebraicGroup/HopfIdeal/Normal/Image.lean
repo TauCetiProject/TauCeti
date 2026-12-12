@@ -84,8 +84,7 @@ theorem IsNormal.comap_of_injective {I : HopfIdeal k K} (hI : I.IsNormal)
   have hzeroK :
       Algebra.TensorProduct.map (AlgHom.id k K) q
           (HopfAlgebra.conjugationAlgHom (R := k) (H := K) (f x)) = 0 := by
-    rw [← RingHom.mem_ker, Ideal.ker_tensorProduct_map_id_quotient]
-    exact hconjK
+    exact RingHom.mem_ker.mp ((Ideal.ker_tensorProduct_map_id_quotient I.toIdeal).ge hconjK)
   have hmaps :
       Algebra.TensorProduct.map f.toAlgHom g =
         (Algebra.TensorProduct.map (AlgHom.id k K) q).comp
@@ -107,11 +106,11 @@ theorem IsNormal.comap_of_injective {I : HopfIdeal k K} (hI : I.IsNormal)
             exact congrArg (Algebra.TensorProduct.map (AlgHom.id k K) q)
               (AlgHom.congr_fun (HopfAlgebra.tensorProduct_map_comp_conjugationAlgHom f) x)
       _ = 0 := hzeroK
-  have hgker : (I.comap f).toIdeal = RingHom.ker g := by
+  have hgker : (I.comap f).toIdeal = RingHom.ker (g : H →+* K ⧸ I.toIdeal) := by
     rw [comap_toIdeal]
     ext y
     simp [g, q, Ideal.Quotient.eq_zero_iff_mem, mem_toIdeal]
-  rw [hgker, Ideal.rightTensorIdeal_def, AlgHom.toRingHom_eq_coe, Ideal.map_coe,
+  rw [hgker, Ideal.rightTensorIdeal_def, AlgHom.toRingHom_eq_coe,
     ← Algebra.TensorProduct.lTensor_ker_of_flat g,
     RingHom.mem_ker]
   have hmaps' :
@@ -149,7 +148,7 @@ are required. Consequently the kernel Hopf ideal, and hence the scheme-theoretic
 `Spec (H / ker f)`, is normal. The source, codomain, and kernel quotient are assumed flat over
 the base. -/
 theorem isNormal_ker_of_conjugation_equivariant (f : H →ₐc[k] K)
-    [Module.Flat k K] [Module.Flat k (H ⧸ RingHom.ker f.toAlgHom)]
+    [Module.Flat k K] [Module.Flat k (H ⧸ RingHom.ker (f.toAlgHom : H →+* K))]
     (conjLift : K →ₐ[k] H ⊗[k] K)
     (hequiv :
       (Algebra.TensorProduct.map (AlgHom.id k H) f.toAlgHom).comp
@@ -159,7 +158,7 @@ theorem isNormal_ker_of_conjugation_equivariant (f : H →ₐc[k] K)
   rw [isNormal_iff_conjugation_mem]
   intro x hx
   rw [ker_toIdeal]
-  rw [Ideal.rightTensorIdeal_def, AlgHom.toRingHom_eq_coe, Ideal.map_coe,
+  rw [Ideal.rightTensorIdeal_def, AlgHom.toRingHom_eq_coe,
     ← Algebra.TensorProduct.lTensor_ker_of_flat f.toAlgHom,
     RingHom.mem_ker]
   have hfx : f x = 0 := (mem_ker f).mp hx

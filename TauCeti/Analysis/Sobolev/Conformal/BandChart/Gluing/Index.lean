@@ -51,6 +51,10 @@ translated cylinder field `N(s - 2R, t)` beyond it.
   the kernel of `D'` itself is a copy of `ker D × ker D_N`, through the pregluing followed by the
   projection `p ↦ p - Q (D' p)` along any uniformly bounded right inverse `Q` of `D'`
   (`TauCeti.ConformalBandChart.exists_forall_ge_forall_projKerOfRightInverse_endPreglue_bijective`).
+  If moreover `ker D = 0` and `ker D_N` is the line spanned by `ξ`, then `ker D'` is the line
+  spanned by the projection of the pregluing of `(0, ξ)`
+  (`ker_eq_span_singleton_of_surjective_projKerOfRightInverse_endPreglue`, in the namespace
+  `TauCeti.ConformalBandChart`).
 * **Stabilizers.** If `D` and `D_N` are Fredholm, they have finite-dimensional stabilizers `S₁` and
   `S₂`, topological complements of their ranges, whose sections vanish beyond a common height of
   the end and for `s < -T` on the cylinder; with these, the stabilized glued operators have right
@@ -370,6 +374,36 @@ theorem exists_forall_ge_forall_projKerOfRightInverse_endPreglue_bijective (hρm
     simpa using hQ y
   exact (Φ.bijective_endGluingKerMap_iff_bijective_projKerOfRightInverse_endPreglue R hQ hQ').1
     (hbij R hR M' hM' hMB hcore hend _ hQ' (by rwa [ContinuousLinearMap.opNorm_prod_zero]))
+
+/-- **The kernel of the glued operator from a zero kernel and a line.** Let the pregluing
+(`TauCeti.ConformalBandChart.endPreglue`, with the zero stabilizers on `Unit`) followed by the
+projection along a right inverse `Q` of `A` map `E₁ × E₂` onto `ker A`, as for the gluing
+isomorphism of
+`TauCeti.ConformalBandChart.exists_forall_ge_forall_projKerOfRightInverse_endPreglue_bijective`. If
+`E₁ = 0` and `E₂` is the line spanned by `ξ`, then `ker A` is the line spanned by the projection of
+the pregluing of `(0, ξ)`. -/
+theorem ker_eq_span_singleton_of_surjective_projKerOfRightInverse_endPreglue
+    {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {R : ℝ}
+    {A : ConformalSobolev.H1 V U ρ →L[ℝ] F} {Q : F →L[ℝ] ConformalSobolev.H1 V U ρ}
+    {hQ : Function.RightInverse Q A}
+    {E₁ : Submodule ℝ (ConformalSobolev.H1 V U ρ)} {E₂ : Submodule ℝ (CylinderSobolev.H1 V)}
+    (h : Function.Surjective fun k : E₁ × E₂ ↦ A.projKerOfRightInverse Q hQ
+      (endPreglue (S₁ := Unit) (S₂ := Unit) Tr R (((k.1 : _), ()), ((k.2 : _), ()))).1)
+    (h₁ : E₁ = ⊥) {ξ : CylinderSobolev.H1 V} (h₂ : E₂ = ℝ ∙ ξ) :
+    A.ker = ℝ ∙ (A.projKerOfRightInverse Q hQ
+      (endPreglue (S₁ := Unit) (S₂ := Unit) Tr R ((0, ()), (ξ, ()))).1 :
+        ConformalSobolev.H1 V U ρ) := by
+  refine le_antisymm (fun η hη ↦ ?_) ((Submodule.span_singleton_le_iff_mem _ _).2 (Subtype.mem _))
+  -- Every element of the kernel is glued from `(0, c ξ)`.
+  obtain ⟨k, hk⟩ := h ⟨η, hη⟩
+  have hk₁ : (k.1 : ConformalSobolev.H1 V U ρ) = 0 := by simpa [h₁] using k.1.property
+  obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.1 (by rw [← h₂]; exact k.2.property)
+  refine Submodule.mem_span_singleton.2 ⟨c, ?_⟩
+  have hk' : _ = η := congrArg Subtype.val hk
+  beta_reduce at hk'
+  rw [← hk', hk₁, ← hc, show (((0 : ConformalSobolev.H1 V U ρ), ()), (c • ξ, ())) =
+    c • (((0 : ConformalSobolev.H1 V U ρ), ()), (ξ, ())) by simp, map_smul]
+  simp
 
 variable [CompleteSpace V]
 

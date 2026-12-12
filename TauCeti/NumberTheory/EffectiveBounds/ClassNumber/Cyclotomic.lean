@@ -24,15 +24,22 @@ product of the class number and the index is at most `2 ^ (4 M² + 2 M)`.
 The places above a rational prime `ℓ` are at most `[K : ℚ]` in number, so the bound applies to
 them, and in particular the product is at most `2 ^ (M³ + 5 M² + M)`.
 
+The product bounds the number of idelic detecting points needed to test the classes unramified
+outside `ℓ`: for `M ≥ 3`, so that `K` is totally complex, class field theory detects the
+homomorphisms from the absolute Galois group of `K` that are killed by `M` and unramified
+outside the places `S` above `ℓ` by finitely many elements `pᵢ`, with integers `nᵢ ≥ 2` whose
+product divides the class number times the index; so their number is at most the base-2
+logarithm of that product.
+
 ## Main results
 
-* `IsCyclotomicExtension.Rat.classNumber_mul_index_localPowerSubgroup_le_of_card_le`: for `M ≠ 0`
-  and a finite set `S` of at most `[K : ℚ]` finite places of `K = ℚ(μ_M)`, the class number of `K`
-  times the index of the finite ideles that are `M`-th powers at `S` is at most
+* `TauCeti.IsCyclotomicExtension.Rat.classNumber_mul_index_localPowerSubgroup_le_of_card_le`: for
+  `M ≠ 0` and a finite set `S` of at most `[K : ℚ]` finite places of `K = ℚ(μ_M)`, the class
+  number of `K` times the index of the finite ideles that are `M`-th powers at `S` is at most
   `2 ^ (4 M² + 2 M)`.
-* `IsCyclotomicExtension.Rat.classNumber_mul_index_localPowerSubgroup_le`: for `M ≠ 0`, a prime
-  `ℓ` and a finite set `S` of finite places of `K = ℚ(μ_M)` above `ℓ`, the same product is at most
-  `2 ^ (M³ + 5 M² + M)`.
+* `TauCeti.IsCyclotomicExtension.Rat.classNumber_mul_index_localPowerSubgroup_le`: for `M ≠ 0`, a
+  prime `ℓ` and a finite set `S` of finite places of `K = ℚ(μ_M)` above `ℓ`, the same product is
+  at most `2 ^ (M³ + 5 M² + M)`.
 
 ## References
 
@@ -43,9 +50,9 @@ them, and in particular the product is at most `2 ^ (M³ + 5 M² + M)`.
 
 public section
 
-open IsDedekindDomain IsDedekindDomain.FiniteAdeleRing NumberField
+open IsDedekindDomain IsDedekindDomain.FiniteAdeleRing NumberField IsCyclotomicExtension.Rat
 
-namespace IsCyclotomicExtension.Rat
+namespace TauCeti.IsCyclotomicExtension.Rat
 
 variable {K : Type*} [Field K] [NumberField K] {M : ℕ} [NeZero M]
   [IsCyclotomicExtension {M} ℚ K]
@@ -72,7 +79,8 @@ theorem classNumber_mul_index_localPowerSubgroup_le_of_card_le
     _ = M ^ (4 * M) * 4 ^ M := by ring
     _ ≤ (2 ^ M) ^ (4 * M) * 4 ^ M := by gcongr; exact M.lt_two_pow_self.le
     _ = 2 ^ (4 * M ^ 2 + 2 * M) := by
-      rw [show (4 : ℕ) ^ M = 2 ^ (2 * M) by rw [pow_mul]; norm_num]
+      have h4 : (4 : ℕ) ^ M = 2 ^ (2 * M) := by rw [pow_mul]; norm_num
+      rw [h4]
       ring
 
 /-- For `M ≠ 0`, `K = ℚ(μ_M)`, a prime `ℓ` and a finite set `S` of finite places of `K` above
@@ -92,4 +100,4 @@ theorem classNumber_mul_index_localPowerSubgroup_le {ℓ : ℕ} (hℓ : ℓ.Prim
   exact Nat.pow_le_pow_right two_pos <| by
     linarith [Nat.le_self_pow two_ne_zero M, Nat.zero_le (M ^ 3)]
 
-end IsCyclotomicExtension.Rat
+end TauCeti.IsCyclotomicExtension.Rat

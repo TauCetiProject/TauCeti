@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.ModularForms.HeckeSlash.UpperTri.Depletion
 public import TauCeti.NumberTheory.ModularForms.Twist.Basic
 import TauCeti.NumberTheory.DirichletCharacter.Basic
 import TauCeti.NumberTheory.ModularForms.Cusps.Basic
+import TauCeti.NumberTheory.ModularForms.LevelOne.Newform
 import TauCeti.NumberTheory.ModularForms.QExpansion.Basic
 
 /-!
@@ -155,5 +156,36 @@ theorem _root_.CuspForm.coe_twist_one_eq_coe_depletion [NeZero p] {L' : ℕ}
       ⇑(CuspForm.depletion p hNL' hpL' f) := by
   rw [CuspForm.coe_twist, CuspForm.coe_depletion]
   exact ModularForm.coe_twist_one_eq_coe_depletion hp hNL hpL hNL' hpL' _
+
+/-! ### Checks -/
+
+/-- The trivial character modulo `2` has conductor `1` but vanishes at the even integers. The twist
+of `Δ` by it, at level `4`, is the `2`-depletion `(1 - V₂U₂)Δ`, which turns
+`q - 24q² + 252q³ + ⋯` into `q + 252q³ + ⋯`; with `a₂ = 0` it is not `Δ`. -/
+example (hNL : 1 * 2 ∣ 4) (hML : 2 * 2 ∣ 4) :
+    ⇑(CuspForm.twist (1 : DirichletCharacter ℂ 2) hNL hML discriminantNewform.toCuspForm) =
+      ⇑(CuspForm.depletion 2 hNL hML discriminantNewform.toCuspForm) ∧
+    (qExpansion 1 (CuspForm.depletion 2 hNL hML discriminantNewform.toCuspForm)).coeff 1 = 1 ∧
+    (qExpansion 1 (CuspForm.depletion 2 hNL hML discriminantNewform.toCuspForm)).coeff 2 = 0 ∧
+    (qExpansion 1 (CuspForm.depletion 2 hNL hML discriminantNewform.toCuspForm)).coeff 3 =
+      252 := by
+  refine ⟨CuspForm.coe_twist_one_eq_coe_depletion Nat.prime_two hNL hML hNL hML _, ?_, ?_, ?_⟩
+  · simp [ModularForm.discriminant_qExpansion_coeff_one]
+  · simp
+  · simp [ModularForm.discriminant_qExpansion_coeff_three]
+
+/-- A quadratic character `ψ` has `ψ² = 1` on units, but the raw double twist `(f ⊗ ψ) ⊗ ψ` still
+deletes the coefficients at the indices not prime to the modulus of `ψ`, the primes dividing it
+among them. -/
+example {m L' : ℕ} [NeZero m] (ψ : DirichletCharacter ℂ m) (hψ : ψ ^ 2 = 1) (hNL : N * m ∣ L)
+    (hmL : m * m ∣ L) (hLL' : L * m ∣ L') (hmL' : m * m ∣ L')
+    (f : _root_.CuspForm ((Gamma1 N).map (mapGL ℝ)) k) (n : ℕ) :
+    (qExpansion 1 (CuspForm.twist ψ hLL' hmL' (CuspForm.twist ψ hNL hmL f))).coeff n =
+      if n.Coprime m then (qExpansion 1 f).coeff n else 0 := by
+  rw [CuspForm.qExpansion_twist_coeff, CuspForm.qExpansion_twist_coeff, ← mul_assoc]
+  split_ifs with hn
+  · rw [← sq, ← MulChar.pow_apply' ψ two_ne_zero, hψ,
+      MulChar.one_apply ((ZMod.isUnit_iff_coprime n m).mpr hn), one_mul]
+  · rw [MulChar.map_nonunit ψ (mt (ZMod.isUnit_iff_coprime n m).mp hn), zero_mul, zero_mul]
 
 end TauCeti
