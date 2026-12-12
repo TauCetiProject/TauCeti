@@ -27,6 +27,10 @@ is met by a codeword of weight eight, an *octad*.
 
 The matrix convention is that of Huffman and Pless, *Fundamentals of Error-Correcting
 Codes*, §1.9.1 and Chapter 9.
+
+Since the code is its own dual and has minimum distance eight, any seven coordinates are
+independent: the code punctured to them is the whole word space
+(`TauCeti.BinaryGolay.puncture_code_eq_top`).
 -/
 
 public section
@@ -691,6 +695,38 @@ theorem hammingMinDist_code : Set.hammingMinDist (code : Set (Fin 24 → ZMod 2)
 theorem eight_le_hammingNorm {x : Fin 24 → ZMod 2} (hx : x ∈ code) (hx0 : x ≠ 0) :
     8 ≤ hammingNorm x := by
   simpa using Set.hammingMinDist_le_hammingNorm code.zero_mem hx hx0
+
+/-- The extended binary Golay code shortened to a set of at most seven coordinates is zero: a
+nonzero codeword has weight at least eight. -/
+theorem shorten_code_eq_bot {s : Set (Fin 24)} (hs : s.ncard ≤ 7) : shorten code s = ⊥ := by
+  refine (Submodule.eq_bot_iff _).mpr fun y hy ↦ ?_
+  obtain ⟨x, hx, hxs, hxy⟩ := mem_shorten.mp hy
+  have hx0 : x = 0 := by
+    by_contra hne
+    have h8 := eight_le_hammingNorm hx hne
+    have hle : hammingNorm x ≤ s.ncard := by
+      rw [hammingNorm, ← Set.ncard_coe_finset]
+      refine Set.ncard_le_ncard (fun i hi ↦ ?_) s.toFinite
+      by_contra his
+      exact (by simpa using hi : x i ≠ 0) (hxs i his)
+    omega
+  exact funext fun j ↦ by rw [← hxy j, hx0, Pi.zero_apply, Pi.zero_apply]
+
+/-- **Any seven coordinates of the extended binary Golay code are independent**: the code
+punctured to a set of at most seven coordinates is the whole word space. Indeed the dual of the
+punctured code is the shortened code, which is zero. -/
+theorem puncture_code_eq_top {s : Set (Fin 24)} (hs : s.ncard ≤ 7) : puncture code s = ⊤ := by
+  have := Fintype.ofFinite s
+  rw [← Submodule.euclideanDual_euclideanDual (puncture code s), euclideanDual_puncture,
+    euclideanDual_code, shorten_code_eq_bot hs, Submodule.euclideanDual_bot_eq_top]
+
+/-- Some word of the extended binary Golay code takes any prescribed values on at most seven
+coordinates. -/
+theorem exists_mem_code_forall_apply_eq {s : Set (Fin 24)} (hs : s.ncard ≤ 7)
+    (v : Fin 24 → ZMod 2) : ∃ c ∈ code, ∀ i ∈ s, c i = v i := by
+  have h : (fun j : s ↦ v j) ∈ puncture code s := puncture_code_eq_top hs ▸ Submodule.mem_top
+  obtain ⟨c, hc, hcv⟩ := mem_puncture.mp h
+  exact ⟨c, hc, fun i hi ↦ hcv ⟨i, hi⟩⟩
 
 /-- Distinct coordinates of `Fin 24` are separated by some codeword of `code`. -/
 theorem eq_of_forall_mem_code_apply_eq {i j : Fin 24} (h : ∀ c ∈ code, c i = c j) : i = j := by
