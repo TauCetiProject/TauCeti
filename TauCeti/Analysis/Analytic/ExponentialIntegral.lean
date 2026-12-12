@@ -31,7 +31,9 @@ For an a.e. bounded statistic and an integrable weight with values in a real nor
 weighted exponential integrand is integrable at every parameter
 (`TauCeti.integrable_exp_inner_smul`; for a finite measure and the weight `1`,
 `TauCeti.integrable_exp_inner`), and the integral may be differentiated under the integral sign
-(`TauCeti.hasFDerivAt_integral_exp_inner_smul`).
+(`TauCeti.hasFDerivAt_integral_exp_inner_smul`). For a measure that is not finite the
+exponential is bounded below by a positive constant, so its integral is the junk value `0`
+(`TauCeti.integral_exp_inner_eq_zero_of_not_isFiniteMeasure`).
 
 ## References
 
@@ -292,6 +294,19 @@ theorem hasFDerivAt_integral_exp_inner_smul (hT : AEStronglyMeasurable T ν)
     convert h using 1
     ext w
     simp [smul_smul]
+
+/-- For an a.e. bounded statistic `T` and a measure `ν` that is not finite, the exponential
+`x ↦ e^{⟪η, T x⟫}` is bounded below by a positive constant, so it is not integrable and its Bochner
+integral is `0`. -/
+theorem integral_exp_inner_eq_zero_of_not_isFiniteMeasure (hK : ∀ᵐ x ∂ν, ‖T x‖ ≤ K)
+    (hν : ¬IsFiniteMeasure ν) (η : E) : ∫ x, exp ⟪η, T x⟫ ∂ν = 0 := by
+  refine integral_undef fun hi ↦ hν ?_
+  refine (integrable_const_iff_isFiniteMeasure (exp_pos (-(‖η‖ * K))).ne').1 <|
+    hi.mono aestronglyMeasurable_const ?_
+  filter_upwards [hK] with x hx
+  rw [norm_of_nonneg (exp_pos _).le, norm_of_nonneg (exp_pos _).le, exp_le_exp, neg_le]
+  exact (neg_le_abs _).trans ((abs_real_inner_le_norm η (T x)).trans
+    (mul_le_mul_of_nonneg_left hx (norm_nonneg η)))
 
 end Bounded
 

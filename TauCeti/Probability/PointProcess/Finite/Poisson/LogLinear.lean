@@ -9,7 +9,6 @@ public import Mathlib.Analysis.Calculus.Gradient.Basic
 public import TauCeti.Probability.PointProcess.Finite.Poisson.Density
 
 import TauCeti.Analysis.Analytic.ExponentialIntegral
-import TauCeti.Statistics.ExponentialFamily.Basic
 
 /-!
 # The log-linear Poisson likelihood
@@ -31,6 +30,10 @@ of the score is minus the Fisher information `∫_W e^{⟪θ, C u⟫} C u C uᵀ
 
 ## Main statements
 
+* `TauCeti.logLinearFisher_apply`: for a bounded covariate on a window of finite measure, the
+  Fisher information applied to `v` is `∫_W e^{⟪θ, C u⟫} ⟪C u, v⟫ C u dμ`.
+* `TauCeti.integral_exp_inner_eq_zero_of_measure_eq_top`: for a bounded covariate on a window of
+  infinite measure, the intensity is not integrable and `∫_W e^{⟪θ, C u⟫} dμ = 0`.
 * `TauCeti.poissonConfigDensity_logLinear`: `poissonConfigDensity μ W λ_θ x = e^{ℓ(θ)}`.
 * `TauCeti.concaveOn_logLinearLogLik`: the log-likelihood is concave in `θ`.
 * `TauCeti.hasGradientAt_logLinearLogLik`: the gradient of the log-likelihood is the score and
@@ -93,6 +96,32 @@ theorem logLinearFisher_def (μ : Measure S) (W : Set S) (C : S → E) (θ : E) 
 
 variable {W : Set S} {C : S → E} {K : ℝ}
 
+/-- For a covariate that is a.e. bounded on a window of infinite measure, the intensity
+`u ↦ e^{⟪θ, C u⟫}` is bounded below by a positive constant on `W`, so it is not integrable there
+and its Bochner integral over `W` is `0`. -/
+theorem integral_exp_inner_eq_zero_of_measure_eq_top {μ : Measure S}
+    (hK : ∀ᵐ u ∂μ.restrict W, ‖C u‖ ≤ K) (hW : μ W = ∞) (θ : E) :
+    ∫ u in W, exp ⟪θ, C u⟫ ∂μ = 0 :=
+  integral_exp_inner_eq_zero_of_not_isFiniteMeasure hK
+    (fun _ ↦ measure_ne_top (μ.restrict W) univ (by rwa [Measure.restrict_apply_univ])) θ
+
+/-- Applied to a vector `v`, the Fisher information of a covariate that is a.e. bounded on a
+window of finite measure is `∫_W e^{⟪θ, C u⟫} ⟪C u, v⟫ C u dμ`. -/
+theorem logLinearFisher_apply (μ : Measure S) (hW : μ W ≠ ∞)
+    (hC : AEStronglyMeasurable C (μ.restrict W)) (hK : ∀ᵐ u ∂μ.restrict W, ‖C u‖ ≤ K) (θ v : E) :
+    logLinearFisher μ W C θ v = ∫ u in W, (exp ⟪θ, C u⟫ * ⟪C u, v⟫) • C u ∂μ := by
+  have : IsFiniteMeasure (μ.restrict W) := isFiniteMeasure_restrict.2 hW
+  have hF : Integrable (fun u ↦ (innerSL ℝ (C u)).smulRight (C u)) (μ.restrict W) := by
+    refine .of_bound ((StrongDual.smulRightL ℝ E E).aestronglyMeasurable_comp₂
+      ((innerSL ℝ).continuous.comp_aestronglyMeasurable hC) hC) (K * K) ?_
+    filter_upwards [hK] with u hu
+    rw [ContinuousLinearMap.norm_smulRight_apply, innerSL_apply_norm]
+    exact mul_le_mul hu hu (norm_nonneg _) ((norm_nonneg _).trans hu)
+  rw [logLinearFisher_def,
+    ContinuousLinearMap.integral_apply (integrable_exp_inner_smul hC hK hF θ)]
+  refine integral_congr_ae (ae_of_all _ fun u ↦ ?_)
+  simp [smul_smul]
+
 /-- **The log-linear Poisson likelihood.** If the intensity `u ↦ e^{⟪θ, C u⟫}` is integrable on
 `W`, the density of the Poisson law with intensity `e^{⟪θ, C u⟫} μ` on `W` against the Poisson
 law with intensity `μ` on `W` is `e^{ℓ(θ)}`, with `ℓ = logLinearLogLik μ W C x`. This holds also
@@ -105,12 +134,17 @@ theorem poissonConfigDensity_logLinear (μ : Measure S) {θ : E}
       ENNReal.ofReal (∫ u in W, exp ⟪θ, C u⟫ ∂μ) := by
     simp_rw [ENNReal.ofNNReal_toNNReal]
     exact (ofReal_integral_eq_lintegral_ofReal hi (ae_of_all _ fun _ ↦ (exp_pos _).le)).symm
-  simp_rw [poissonConfigDensity_def, hlin, ENNReal.ofReal_exp_mul_expNeg _ ENNReal.ofReal_ne_top,
-    ENNReal.toReal_ofReal (integral_nonneg fun _ ↦ (exp_pos _).le), ENNReal.ofNNReal_toNNReal,
-    ← ENNReal.ofReal_prod_of_nonneg fun _ _ ↦ (exp_pos _).le, ← ENNReal.ofReal_mul (exp_pos _).le,
-    ← exp_sum, ← exp_add, logLinearLogLik_def]
-  congr 2
-  ring
+  have hI : 0 ≤ ∫ u in W, exp ⟪θ, C u⟫ ∂μ := integral_nonneg fun _ ↦ (exp_pos _).le
+  -- the real identity behind the density
+  have hreal : exp ((μ W).toReal - ∫ u in W, exp ⟪θ, C u⟫ ∂μ) * ∏ u ∈ x, exp ⟪θ, C u⟫ =
+      exp (logLinearLogLik μ W C x θ) := by
+    rw [← exp_sum, ← exp_add, logLinearLogLik_def]
+    congr 1
+    ring
+  rw [poissonConfigDensity_def, hlin, ENNReal.ofReal_exp_mul_expNeg _ ENNReal.ofReal_ne_top,
+    ENNReal.toReal_ofReal hI, ← hreal, ENNReal.ofReal_mul (exp_pos _).le,
+    ENNReal.ofReal_prod_of_nonneg fun _ _ ↦ (exp_pos _).le]
+  simp_rw [ENNReal.ofNNReal_toNNReal]
 
 /-- **Concavity of the log-linear Poisson log-likelihood.** For a covariate that is a.e. bounded
 on `W`, `θ ↦ ℓ(θ)` is concave. When `μ(W) = ∞` the intensity is nowhere integrable on `W` and
@@ -120,21 +154,13 @@ theorem concaveOn_logLinearLogLik (μ : Measure S) (hC : AEStronglyMeasurable C 
     ConcaveOn ℝ univ (logLinearLogLik μ W C x) := by
   have hZ : ConvexOn ℝ univ fun θ ↦ ∫ u in W, exp ⟪θ, C u⟫ ∂μ := by
     by_cases hW : μ W = ∞
-    · -- The intensity is bounded below by a positive constant on a window of infinite measure.
-      have h0 (θ : E) : ∫ u in W, exp ⟪θ, C u⟫ ∂μ = 0 := by
-        refine integral_undef fun hi ↦ ?_
-        have hc := hi.mono (aestronglyMeasurable_const (b := exp (-(‖θ‖ * K)))) <| by
-          filter_upwards [hK] with u hu
-          rw [norm_of_nonneg (exp_pos _).le, norm_of_nonneg (exp_pos _).le, exp_le_exp,
-            neg_le]
-          exact (neg_le_abs _).trans ((abs_real_inner_le_norm θ (C u)).trans
-            (mul_le_mul_of_nonneg_left hu (norm_nonneg θ)))
-        have := (integrable_const_iff_isFiniteMeasure (exp_pos _).ne').1 hc
-        exact measure_ne_top (μ.restrict W) univ (by rwa [Measure.restrict_apply_univ])
-      simpa only [h0] using convexOn_const (0 : ℝ) convex_univ
+    · -- On a window of infinite measure the intensity is nowhere integrable.
+      simpa only [integral_exp_inner_eq_zero_of_measure_eq_top hK hW] using
+        convexOn_const (0 : ℝ) convex_univ
     · have : IsFiniteMeasure (μ.restrict W) := isFiniteMeasure_restrict.2 hW
-      exact (convexOn_integral_exp_inner (μ.restrict W) C).subset
-        (fun θ _ ↦ mem_naturalParameterSpace.2 (integrable_exp_inner hC hK θ)) convex_univ
+      refine integral_convexOn_of_integrand_ae convex_univ (ae_of_all _ fun u ↦ ?_)
+        fun θ _ ↦ integrable_exp_inner hC hK θ
+      exact convexOn_exp.comp_linearMap ((innerₛₗ ℝ).flip (C u))
   have hlin : ConcaveOn ℝ univ fun θ ↦ ∑ u ∈ x, ⟪θ, C u⟫ + (μ W).toReal := by
     refine (((innerₛₗ ℝ (∑ u ∈ x, C u)).concaveOn convex_univ).add_const (μ W).toReal).congr ?_
     intro θ _
