@@ -123,41 +123,6 @@ section RingEquiv
 
 variable {R S : Type u} [CommRing R] [CommRing S] {σ : R →+* R} {τ : S →+* S}
 
-/-- Scalar extension along an intertwining ring isomorphism is an equivalence of categories of
-linearized Frobenius modules. -/
-noncomputable def extendScalarsEquivalence (e : R ≃+* S)
-    (h : e.toRingHom.comp σ = τ.comp e.toRingHom) :
-    FrobeniusModuleCat σ ≌ FrobeniusModuleCat τ :=
-  let h' := (RingHom.comp_symm_eq_symm_comp (f := σ) (g := τ) (σ := e) (τ := e) h.symm).symm
-  let hc₁ : e.symm.toRingHom.comp e.toRingHom = RingHom.id R := by ext x; simp
-  let hc₂ : e.toRingHom.comp e.symm.toRingHom = RingHom.id S := by ext x; simp
-  CategoryTheory.Equivalence.mk (extendScalars e.toRingHom h) (extendScalars e.symm.toRingHom h')
-    ((extendScalarsId (σ := σ) rfl).symm ≪≫
-      eqToIso (extendScalars_congr (f := RingHom.id R) (σ := σ) (σ' := σ)
-        (hf := rfl) (hg := RingHom.comp_intertwines h h') hc₁.symm) ≪≫
-      extendScalarsComp e.toRingHom h e.symm.toRingHom h' (RingHom.comp_intertwines h h'))
-    ((extendScalarsComp e.symm.toRingHom h' e.toRingHom h
-        (RingHom.comp_intertwines h' h)).symm ≪≫
-      eqToIso (extendScalars_congr (g := RingHom.id S) (σ := τ) (σ' := τ)
-        (hf := RingHom.comp_intertwines h' h) (hg := rfl) hc₂) ≪≫
-      extendScalarsId (σ := τ) rfl)
-
-/-- The forward functor of `extendScalarsEquivalence` is scalar extension along `e`. -/
-@[simp]
-theorem extendScalarsEquivalence_functor (e : R ≃+* S)
-    (h : e.toRingHom.comp σ = τ.comp e.toRingHom) :
-    (extendScalarsEquivalence e h).functor = extendScalars e.toRingHom h :=
-  (rfl)
-
-/-- The inverse functor of `extendScalarsEquivalence` is scalar extension along `e.symm`. -/
-@[simp]
-theorem extendScalarsEquivalence_inverse (e : R ≃+* S)
-    (h : e.toRingHom.comp σ = τ.comp e.toRingHom) :
-    (extendScalarsEquivalence e h).inverse =
-      extendScalars e.symm.toRingHom
-        (RingHom.comp_symm_eq_symm_comp (f := σ) (g := τ) (σ := e) (τ := e) h.symm).symm :=
-  (rfl)
-
 /-- Scalar extension along an intertwining ring isomorphism restricts to an equivalence on the
 finite projective subcategories. -/
 noncomputable def extendScalarsFiniteProjectiveEquivalence (e : R ≃+* S)

@@ -195,20 +195,7 @@ private theorem pullbackSectionsLE_injective_of_isAffineOpen (E : FiniteLocallyF
     (E.obj.isFiniteLocallyFree_iff_forall_isAffineOpen.mp E.property U hU).2
   have _hFlat : Module.Flat Γ(X, U) Γ(E.obj, U) := inferInstance
   have hinj : Function.Injective (algebraMap Γ(X, U) Γ(Spec X.functionField, ⊤)) := by
-    let ι := (Spec (X.presheaf.stalk (genericPoint X))).presheaf.map
-      (homOfLE (le_top : j ⁻¹ᵁ U ≤ ⊤)).op
-    let _ : Algebra Γ(X, U) Γ(Spec X.functionField, j ⁻¹ᵁ U) := (j.app U).hom.toAlgebra
-    have hfrac := Scheme.isFractionRing_app_fromSpecStalk_genericPoint (X := X) hU
-    have hcomp : algebraMap Γ(X, U) Γ(Spec X.functionField, j ⁻¹ᵁ U) =
-        ι.hom.comp (algebraMap Γ(X, U) Γ(Spec X.functionField, ⊤)) := by
-      ext r
-      simp only [RingHom.algebraMap_toAlgebra, Scheme.Hom.appLE, ι, RingHom.comp_apply,
-        ← CommRingCat.comp_apply, Category.assoc, ← Functor.map_comp, ← op_comp, homOfLE_comp,
-        homOfLE_refl, op_id]
-      rw [CategoryTheory.Functor.map_id, Category.comp_id]
-    exact Function.Injective.of_comp (f := ι.hom) <| by
-      simpa [hcomp, RingHom.coe_comp] using
-        IsFractionRing.injective Γ(X, U) Γ(Spec X.functionField, j ⁻¹ᵁ U)
+    simpa only [RingHom.algebraMap_toAlgebra] using j.appLE_injective_of_isDominant U ⊤ hpre.ge
   have _hFaith : FaithfulSMul Γ(X, U) Γ(Spec X.functionField, ⊤) :=
     (faithfulSMul_iff_algebraMap_injective _ _).2 hinj
   let φ : Γ(E.obj, U) →ₗ[Γ(X, U)] Γ((Scheme.Modules.pullback j).obj E.obj, ⊤) :=
