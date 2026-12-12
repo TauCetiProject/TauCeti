@@ -31,12 +31,13 @@ classes form a submonoid of the Picard group containing every torsion class and 
 generated class, and they are preserved by pullback along every morphism of schemes. Every ample
 class is semiample (`LineBundleClass.IsAmple.isSemiample`), by Serre's global generation theorem.
 
-Semiampleness does not depend on the ground field. On a quasi-compact quasi-separated scheme `X`
-over a ring `R`, global generation descends along the base change `X ×_R S ⟶ X` for a faithfully
-flat `R → S` (`LineBundleClass.isGloballyGenerated_pullback_iff_of_isPullback`), so a class is
-semiample exactly when its pullback to `X ×_R S` is
-(`LineBundleClass.isSemiample_pullback_iff_of_isPullback`). For a scheme over a field `k` and an
-extension `K / k`, a line bundle `L` is thus semiample exactly when `L_K` is.
+On a quasi-compact quasi-separated scheme `X` over a ring `R`, global generation descends along
+the base change `X ×_R S ⟶ X` for a faithfully flat `R → S`
+(`LineBundleClass.isGloballyGenerated_pullback_iff_of_isPullback`), so a class is semiample
+exactly when its pullback to `X ×_R S` is
+(`LineBundleClass.isSemiample_pullback_iff_of_isPullback`).
+For a quasi-compact quasi-separated scheme over a field `k` and an extension `K / k`, a line
+bundle `L` is thus semiample exactly when `L_K` is.
 
 **Semiample classes are nef.** A globally generated line bundle `L` has nonnegative degree on
 every integral curve `C` proper over `k` mapping to `X` by a closed immersion: the restriction of
@@ -219,10 +220,10 @@ variable {R S : Type u} [CommRing R] [CommRing S] [Algebra R S]
 include H in
 /-- **Semiampleness descends along flat surjective base change.** Let `X` be a quasi-compact
 quasi-separated scheme over `R`, let `R → S` be flat and let `g : Y = X ×_R S ⟶ X` be the base
-change, assumed surjective. If the pullback of a class `a` on `X` is semiample, then so is `a`:
-a globally generated positive power of the pullback is the pullback of the same power of `a`. -/
+change, assumed surjective. If the pullback of a class `a` on `X` is semiample, then so is `a`. -/
 theorem IsSemiample.of_pullback [Module.Flat R S] [Surjective g] {a : LineBundleClass X}
     (h : (LineBundleClass.pullback g a).IsSemiample) : a.IsSemiample := by
+  -- A globally generated positive power of the pullback is the pullback of the same power of `a`.
   obtain ⟨n, hn, hgen⟩ := h
   rw [← pullback_pow] at hgen
   exact ⟨n, hn, hgen.of_pullback H⟩

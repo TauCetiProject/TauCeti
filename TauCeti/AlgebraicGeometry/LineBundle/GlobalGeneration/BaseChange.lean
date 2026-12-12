@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.LineBundle.GlobalGeneration.Class
 public import TauCeti.AlgebraicGeometry.Modules.Pullback.FlatBaseChange
 import TauCeti.AlgebraicGeometry.LineBundle.GlobalGeneration.Pullback
+import TauCeti.AlgebraicGeometry.Morphisms.Flat.Basic
 
 /-!
 # Global generation descends along flat base change
@@ -121,10 +122,8 @@ theorem isGloballyGenerated_pullback_iff_of_isPullback [Module.FaithfullyFlat R 
     ((InvertibleSheaf.pullback g).obj L).IsGloballyGenerated ↔ L.IsGloballyGenerated := by
   -- `Spec S ⟶ Spec R` is surjective since `R → S` is faithfully flat, hence so is its base
   -- change `g`.
-  have : Surjective (Spec.map (CommRingCat.ofHom (algebraMap R S))) :=
-    ((flat_and_surjective_SpecMap_iff _).mpr
-      (RingHom.faithfullyFlat_algebraMap_iff.mpr inferInstance)).2
-  have : Surjective g := MorphismProperty.of_isPullback H.flip this
+  have : Surjective g :=
+    MorphismProperty.of_isPullback H.flip (inferInstanceAs (Surjective (Spec.algebraMap R S)))
   exact ⟨IsGloballyGenerated.of_pullback H, fun h ↦ h.pullback g⟩
 
 end InvertibleSheaf
