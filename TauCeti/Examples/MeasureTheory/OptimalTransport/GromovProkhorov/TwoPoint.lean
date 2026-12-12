@@ -107,7 +107,7 @@ theorem isProbabilityMeasure_and_support_and_gromovProkhorovEDist_law (n : ℕ) 
   have hw : (0 : ℝ≥0∞) < 2⁻¹ ^ (n + 1) := pos_iff_ne_zero.mpr (pow_ne_zero _ (by simp))
   have hb : (2⁻¹ : ℝ≥0∞) ^ (n + 1) ≤ 2⁻¹ := by
     rw [pow_succ]
-    exact mul_le_of_le_one_left' (pow_le_one' (by norm_num) _)
+    exact mul_le_of_le_one_left' (pow_le_one (by norm_num) _)
   have hc : (2⁻¹ : ℝ≥0∞) < 1 := by norm_num
   refine ⟨law_prob _ _ (hb.trans hc.le), support_law hw (hb.trans_lt hc),
     gromovProkhorovEDist_law_dirac hw ((add_le_add hb hb).trans ?_)⟩

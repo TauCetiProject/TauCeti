@@ -336,19 +336,19 @@ theorem stableLocus_mapOfInjectiveBaseChange (S : G(r, A ⊗[R] M; A))
     (htu : i ∘ₗ t = u ∘ₗ i) :
     (S.mapOfInjectiveBaseChange i hi P hP).stableLocus u = S.stableLocus t := by
   have hv {B : Type w} [CommRing B] [Algebra R B] (f : A →ₐ[R] B) :
-      Ideal.map f ((S.mapOfInjectiveBaseChange i hi P hP).stableLocus u) = ⊥ ↔
-        Ideal.map f (S.stableLocus t) = ⊥ := by
+      Ideal.map (f : A →+* B) ((S.mapOfInjectiveBaseChange i hi P hP).stableLocus u) = ⊥ ↔
+        Ideal.map (f : A →+* B) (S.stableLocus t) = ⊥ := by
     rw [← stableLocus_map, ← stableLocus_map, map_mapOfInjectiveBaseChange,
       stableLocus_eq_bot_iff, stableLocus_eq_bot_iff,
       mapOfInjectiveBaseChange_mem_invtSubmodule_iff _ i hi P hP t u htu]
   apply le_antisymm
   · have h := (hv (Ideal.Quotient.mkₐ R (S.stableLocus t))).mpr
       (by exact Ideal.map_quotient_self _)
-    simpa only [Ideal.map_eq_bot_iff_le_ker, AlgHom.ker_coe, Ideal.Quotient.mkₐ_ker] using h
+    simpa only [Ideal.map_eq_bot_iff_le_ker, Ideal.Quotient.mkₐ_ker] using h
   · have h := (hv (Ideal.Quotient.mkₐ R
       ((S.mapOfInjectiveBaseChange i hi P hP).stableLocus u))).mp
       (by exact Ideal.map_quotient_self _)
-    simpa only [Ideal.map_eq_bot_iff_le_ker, AlgHom.ker_coe, Ideal.Quotient.mkₐ_ker] using h
+    simpa only [Ideal.map_eq_bot_iff_le_ker, Ideal.Quotient.mkₐ_ker] using h
 
 /-- Changing the ground ring in the injection construction agrees with the canonical tensor
 associativity identification. The point `P'` may be any presentation of the extended cokernel. -/

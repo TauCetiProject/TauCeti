@@ -5,12 +5,12 @@ Authors: Axel Delaval, Jie Xu, Shitan Xu
 -/
 module
 
-public import Mathlib.AlgebraicGeometry.Morphisms.Smooth
 import Mathlib.AlgebraicGeometry.Morphisms.SmoothFiber
-public import Mathlib.AlgebraicGeometry.Morphisms.Flat
+public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.RelativeDimension
 import Mathlib.AlgebraicGeometry.Morphisms.LocalFlatDescent
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 import TauCeti.AlgebraicGeometry.Morphisms.Flat.Basic
+import TauCeti.AlgebraicGeometry.Restrict
 import TauCeti.AlgebraicGeometry.Scheme.Regular.Descent
 
 /-!
@@ -28,6 +28,9 @@ finitely presented or quasi-compact.
 
 * `AlgebraicGeometry.Smooth.of_comp_surjective`: smoothness descends along a flat surjection
   on the source when the resulting morphism is locally of finite presentation.
+* `AlgebraicGeometry.SmoothOfRelativeDimension.of_comp_locallyQuasiFinite_flat_surjective`:
+  smoothness of prescribed relative dimension descends along a locally quasi-finite flat
+  surjection when the resulting morphism is locally of finite presentation.
 
 ## References
 
@@ -84,5 +87,23 @@ theorem Smooth.of_comp_surjective {X' X S : Scheme.{u}} (u : X' ⟶ X) (f : X �
   have := smooth_pullback_snd_comp u f g
   exact Smooth.of_comp_surjective_of_field (K := S.residueField s)
     (pullback.snd u (pullback.fst f g)) (pullback.snd f g)
+
+/-- A locally finitely presented morphism is smooth of relative dimension `d` if its composite
+with a flat surjective locally quasi-finite morphism is smooth of relative dimension `d`. -/
+theorem SmoothOfRelativeDimension.of_comp_locallyQuasiFinite_flat_surjective {d : ℕ}
+    {Y X S : Scheme.{u}} (p : Y ⟶ X) (f : X ⟶ S)
+    [LocallyQuasiFinite p] [Flat p] [Surjective p] [LocallyOfFinitePresentation f]
+    [SmoothOfRelativeDimension d (p ≫ f)] : SmoothOfRelativeDimension d f := by
+  have : Smooth (p ≫ f) := SmoothOfRelativeDimension.smooth d (p ≫ f)
+  have : Smooth f := Smooth.of_comp_surjective p f
+  refine IsZariskiLocalAtSource.of_forall_exists_ι_comp fun x ↦ ?_
+  obtain ⟨V, n, hx, hn⟩ := f.exists_smoothOfRelativeDimension_ι_comp_of_smooth x
+  have : Surjective (p ∣_ V) := IsZariskiLocalAtTarget.restrict ‹Surjective p› V
+  have : SmoothOfRelativeDimension d ((p ∣_ V) ≫ V.ι ≫ f) := by
+    rw [morphismRestrict_ι_assoc]
+    exact IsZariskiLocalAtSource.comp ‹SmoothOfRelativeDimension d (p ≫ f)› (p ⁻¹ᵁ V).ι
+  have hdn : d = n :=
+    (p ∣_ V).relativeDimension_eq_of_comp_locallyQuasiFinite_flat_surjective (V.ι ≫ f) ⟨x, hx⟩
+  exact ⟨V, hx, hdn.symm ▸ hn⟩
 
 end AlgebraicGeometry

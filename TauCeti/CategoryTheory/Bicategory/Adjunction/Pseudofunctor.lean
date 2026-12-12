@@ -17,9 +17,12 @@ via `CategoryTheory.Pseudofunctor.mapEquivalence`. The equations here compare th
 and counits, rather than only the left and right adjoints. They apply in particular to the
 singleton inclusion of a represented path bicategory. The file also records functoriality of
 `mapAdjunction` along identity and composite pseudofunctors (`id_mapAdjunction`,
-`comp_mapAdjunction`), heterogeneous congruence (`mapAdjunction_congr_heq`), and the
-corresponding `StrictPseudofunctor` versions (`id_mapAdjunction`, `comp_mapAdjunction`,
-`mapAdjunction_congr_heq`, `mapAdjunction_unit_heq`, `mapAdjunction_counit_heq`).
+`comp_mapAdjunction`), commuting-square adjunction naturality
+(`mapAdjunction_mapAdjunction_heq_of_comp_eq`), heterogeneous congruence
+(`mapAdjunction_congr_heq`), and the corresponding `StrictlyUnitaryPseudofunctor`
+(`mapAdjunction_id_heq`) and `StrictPseudofunctor` (`id_mapAdjunction`, `comp_mapAdjunction`,
+`mapAdjunction_congr_heq`, `mapAdjunction_unit_heq`, `mapAdjunction_counit_heq`,
+`mapAdjunction_comp_heq`) versions.
 
 ## References
 
@@ -33,7 +36,7 @@ the two comparison maps on adjoints are conjugate, with the right-adjoint map re
 
 public section
 
-universe w₁ w₂ w₃ v₁ v₂ v₃ u₁ u₂ u₃
+universe w₁ w₂ w₃ w₄ v₁ v₂ v₃ v₄ u₁ u₂ u₃ u₄
 
 namespace CategoryTheory.Pseudofunctor
 
@@ -248,6 +251,52 @@ theorem mapEquivalence_adj {a b : B} (e : a ≌ b) :
     (F.mapEquivalence e).adj = F.mapAdjunction e.adj := by
   ext <;> rfl
 
+/-- Mapping heterogeneously equal adjoint equivalences across equal endpoints along a
+pseudofunctor yields heterogeneously equal adjoint equivalences. -/
+theorem mapEquivalence_congr_heq {a₁ a₂ b₁ b₂ : B} (ha : a₁ = a₂) (hb : b₁ = b₂)
+    {e₁ : a₁ ≌ b₁} {e₂ : a₂ ≌ b₂} (h : HEq e₁ e₂) :
+    HEq (F.mapEquivalence e₁) (F.mapEquivalence e₂) := by
+  subst ha hb
+  cases eq_of_heq h
+  exact HEq.rfl
+
+end CategoryTheory.Pseudofunctor
+
+namespace CategoryTheory.StrictlyUnitaryPseudofunctor
+
+open Bicategory
+
+variable {B : Type u₁} [Bicategory.{w₁, v₁} B]
+  {C : Type u₂} [Bicategory.{w₂, v₂} C]
+
+/-- Mapping the identity adjunction along a strictly unitary pseudofunctor agrees
+heterogeneously with the identity adjunction on the image object. -/
+theorem mapAdjunction_id_heq (F : StrictlyUnitaryPseudofunctor B C) (a : B) :
+    HEq (F.mapAdjunction (Adjunction.id a)) (Adjunction.id (F.obj a)) := by
+  have hu := F.toPseudofunctor.mapAdjunction_id_unit a
+  simp only [StrictlyUnitaryPseudofunctor.mapId_eq_eqToIso] at hu
+  exact Adjunction.heq_of_eqToIso (F.map_id a) (F.map_id a) hu
+
+end CategoryTheory.StrictlyUnitaryPseudofunctor
+
+namespace CategoryTheory.Pseudofunctor
+
+open Bicategory
+
+/-- In a strictly commuting square of pseudofunctors `F₁.comp H = G.comp F₂`, mapping a
+specified adjunction along `F₁` then `H` is heterogeneously equal to mapping it along `G`
+then `F₂`. -/
+theorem mapAdjunction_mapAdjunction_heq_of_comp_eq
+    {B₁ : Type u₁} [Bicategory.{w₁, v₁} B₁] {C₁ : Type u₂} [Bicategory.{w₂, v₂} C₁]
+    {B₂ : Type u₃} [Bicategory.{w₃, v₃} B₂] {C₂ : Type u₄} [Bicategory.{w₄, v₄} C₂]
+    {F₁ : B₁ ⥤ᵖ C₁} {F₂ : B₂ ⥤ᵖ C₂} {G : B₁ ⥤ᵖ B₂} {H : C₁ ⥤ᵖ C₂}
+    (hsq : F₁.comp H = G.comp F₂)
+    {a b : B₁} {f : a ⟶ b} {g : b ⟶ a} (adj : f ⊣ g) :
+    HEq (H.mapAdjunction (F₁.mapAdjunction adj))
+      (F₂.mapAdjunction (G.mapAdjunction adj)) := by
+  rw [← F₁.comp_mapAdjunction H adj, ← G.comp_mapAdjunction F₂ adj]
+  exact congr_arg_heq (fun K : B₁ ⥤ᵖ C₂ ↦ K.mapAdjunction adj) hsq
+
 end CategoryTheory.Pseudofunctor
 
 namespace CategoryTheory.StrictPseudofunctor
@@ -295,5 +344,16 @@ theorem mapAdjunction_counit_heq (F : StrictPseudofunctor B C)
     HEq (F.mapAdjunction adj).counit (F.map₂ adj.counit) := by
   rw [StrictPseudofunctor.mapAdjunction_counit']
   exact (eqToHom_comp_heq _ _).trans (comp_eqToHom_heq _ _)
+
+/-- Mapping a composite of specified adjunctions along a strict `2`-functor agrees
+heterogeneously with composing the mapped adjunctions. -/
+theorem mapAdjunction_comp_heq (F : StrictPseudofunctor B C)
+    {a b c : B} {f₁ : a ⟶ b} {g₁ : b ⟶ a} {f₂ : b ⟶ c} {g₂ : c ⟶ b}
+    (adj₁ : f₁ ⊣ g₁) (adj₂ : f₂ ⊣ g₂) :
+    HEq (F.mapAdjunction (adj₁.comp adj₂))
+      ((F.mapAdjunction adj₁).comp (F.mapAdjunction adj₂)) := by
+  have hu := F.toPseudofunctor.mapAdjunction_comp_unit adj₁ adj₂
+  simp only [StrictPseudofunctor.mapComp_eq_eqToIso] at hu
+  exact Adjunction.heq_of_eqToIso (F.map_comp f₁ f₂) (F.map_comp g₂ g₁) hu
 
 end CategoryTheory.StrictPseudofunctor

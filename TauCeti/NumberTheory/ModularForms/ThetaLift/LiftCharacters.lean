@@ -50,7 +50,7 @@ noncomputable def untwistedLiftCharacter (g j : ℕ) (μ υ : U →ₜ* Circle)
     {Q : Finset (HeightOneSpectrum (𝓞 E))} (χ : NormOneTameCharacter E⁺ E Q) (x : U) :
     untwistedLiftCharacter g j μ υ χ x =
       μ x * ((υ x) ^ (-(2 * (g : ℤ))) * χ.toContinuousMonoidHom x) ^ j := by
-  simp [untwistedLiftCharacter, ContinuousMonoidHom.pow_apply, ContinuousMonoidHom.zpow_apply]
+  simp [untwistedLiftCharacter, pow_apply, ContinuousMonoidHom.zpow_apply]
 
 /-- At index zero the lift-character formula recovers the initial character. -/
 @[simp] theorem untwistedLiftCharacter_zero (g : ℕ) (μ υ : U →ₜ* Circle)
@@ -125,8 +125,8 @@ theorem untwistedLiftCharacter_apply_integral {μ υ : U →ₜ* Circle}
   have harch := congrArg (fun a ↦ normOneWeightCharacter a
     ⟨x.val, mem_normOneIdeles_iff.mp x.property⟩) hweight
   simp only [normOneWeightCharacter_add, normOneWeightCharacter_zsmul, zpow_mul, zpow_natCast,
-    ContinuousMonoidHom.mul_apply, ContinuousMonoidHom.zpow_apply,
-    ContinuousMonoidHom.pow_apply] at harch
+    mul_apply, ContinuousMonoidHom.zpow_apply,
+    pow_apply] at harch
   calc
     _ = (μ x * ((υ x) ^ (-(2 * (g : ℤ)))) ^ j) * (χ.toContinuousMonoidHom x) ^ j := by
       simp only [untwistedLiftCharacter_apply, mul_pow, mul_assoc]
@@ -152,14 +152,14 @@ theorem untwistedLiftCharacter_mul_twist_apply_integral {μ υ : U →ₜ* Circl
         ∏ w ∈ Q ∪ R, liftTamePart j n χ ξ w
           (w.integralUnitsReduction ⟨IdeleGroup.toFiniteIdele (𝓞 E) E x.val, hx⟩) := by
   have hlevel := (χ ^ j).apply_integral x hx
-  simp only [NormOneTameCharacter.toContinuousMonoidHom_pow, ContinuousMonoidHom.pow_apply,
+  simp only [NormOneTameCharacter.toContinuousMonoidHom_pow, pow_apply,
     NormOneTameCharacter.residueCharacter_pow, MonoidHom.pow_apply] at hlevel
   have hunion := ((χ ^ j).mulUnion (ξ ^ n)).apply_integral_of_subset
     (S := Q ∪ R) Finset.Subset.rfl x hx
-  simp only [NormOneTameCharacter.toContinuousMonoidHom_mulUnion, ContinuousMonoidHom.mul_apply,
-    NormOneTameCharacter.toContinuousMonoidHom_pow χ, ContinuousMonoidHom.pow_apply] at hunion
+  simp only [NormOneTameCharacter.toContinuousMonoidHom_mulUnion, mul_apply,
+    NormOneTameCharacter.toContinuousMonoidHom_pow χ, pow_apply] at hunion
   have htame := (congrArg (· * (ξ ^ n).toContinuousMonoidHom x) hlevel).symm.trans hunion
-  simp only [ContinuousMonoidHom.mul_apply, mul_assoc,
+  simp only [mul_apply, mul_assoc,
     untwistedLiftCharacter_apply_integral χ κ g j x hx hμ hυ]
   refine congrArg (_ * ·) ?_
   rw [← Finset.prod_coe_sort (Q ∪ R)]
