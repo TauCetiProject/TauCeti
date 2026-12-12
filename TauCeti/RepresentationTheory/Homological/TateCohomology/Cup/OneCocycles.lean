@@ -70,19 +70,15 @@ theorem cup_fromGroupCohomology_H1π (x : cocycles₁ M) (y : cocycles₁ N) :
     rw [ModuleCat.comp_apply, ModuleCat.comp_apply, fromGroupCohomology_zero,
       ModuleCat.comp_apply, Iso.inv_hom_id_apply, δ₀_apply hS a b rfl x hx] at e
     exact e.symm
-  let φ := N.tensorInvariant a ≫ (β_ N S.X₃).hom
-  have hmap : (tateCohomologyFunctor 1).map φ (fromGroupCohomology N 1 (H1π N y)) =
-      fromGroupCohomology _ 1 (H1π _ (mapCocycles₁ (MonoidHom.id G) φ y)) := by
-    rw [← H1π_comp_map_apply, fromGroupCohomology_succ N 0, fromGroupCohomology_succ _ 0]
-    exact (ConcreteCategory.congr_hom
-      ((_root_.TateCohomology.isoGroupCohomology 1).inv.naturality φ) _).symm
   have hSN : (S.map (tensorRight N)).ShortExact :=
     haveI := hS.epi_g
     shortExact_map_tensorRight_of_leftInverse hS.exact N (leftInverse_coindBotUnit M)
   rw [← hδ]
   refine (δ_cup_of_leftInverse hS (leftInverse_coindBotUnit M) N (zero_add 1)
     (H0π _ a) (fromGroupCohomology N 1 (H1π N y))).symm.trans ?_
-  rw [cup_zero_left, cup0H_H0π, hmap]
+  rw [cup_zero_left, cup0H_H0π]
+  -- The comparison uses the natural degree cast to ℤ, whereas the cup uses the integer 1.
+  erw [fromGroupCohomology_comp_tateCohomologyFunctor_map_apply _ 1, H1π_comp_map_apply]
   exact (ConcreteCategory.congr_hom (δ_comp_fromGroupCohomology hSN 1) _).symm.trans
     (congrArg (fromGroupCohomology _ 2)
       (TauCeti.groupCohomology.δ₁_tensorInvariant_cup hSN a b rfl x hx y))

@@ -73,11 +73,8 @@ theorem bockstein_one_eq_cupMul_self {G : Type} [Group G] [Fintype G]
     rw [cupMul_apply, cup_fromGroupCohomology_H1π]
     refine (ConcreteCategory.congr_hom (δ_comp_fromGroupCohomology hS 1) _).symm.trans ?_
     rw [ModuleCat.comp_apply, hδ]
-    have hmap : H2π M z = groupCohomology.map (MonoidHom.id G) μ 2
-        (H2π _ (cocycles₁.cup f f)) := (H2π_comp_map_apply _ _ _).symm
-    rw [hmap, Rep.fromGroupCohomology_succ _ 1, Rep.fromGroupCohomology_succ _ 1]
-    exact ConcreteCategory.congr_hom
-      ((_root_.TateCohomology.isoGroupCohomology 2).inv.naturality μ) (H2π _ (cocycles₁.cup f f))
+    -- Match the cast of the natural degree with the integer degree of the cup.
+    erw [fromGroupCohomology_comp_tateCohomologyFunctor_map_apply μ 2, H2π_comp_map_apply]
 
 section Generator
 
