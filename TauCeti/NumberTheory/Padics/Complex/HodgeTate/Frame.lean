@@ -37,6 +37,9 @@ twisted-duality law for Hodge–Tate jumps under a perfect pairing:
   `γ r` is eventually fixed near `1`, a `ℂ_[p]`-basis `b` of `T →ₛₗ[γ] ℂ_[p]` with
   `b i ∈ hodgeTateMaps j ρ γ (k i)` and `b i (e l) = P⁻¹ i l`; when `Set.range j ∈ 𝓝 1`, the jump
   multiset is `Finset.univ.val.map k`.
+* `PadicComplex.isHodgeTateFrame_of_comp_surjective`: if `j₁ : Γ →* G` is surjective and
+  `ρ'.comp j₁` admits a column Hodge–Tate frame along `j₂.comp j₁`, then `ρ'` admits the same
+  column Hodge–Tate frame along `j₂`.
 * `PadicComplex.exists_basis_hodgeTateMaps_of_pairing`,
   `PadicComplex.hasHodgeTateJumps_of_pairing`, and `PadicComplex.hodgeTateJump_eq_of_pairing`:
   when `ρ` admits a column Hodge–Tate frame `P` of weights `k` in a finite `R`-basis `e`, scalars
@@ -127,6 +130,21 @@ theorem isHodgeTateFrame_iff (e : Basis ι R T) (P : Matrix ι ι ℂ_[p]) (k : 
         ((ρ g).toMatrix e e).map γ *ᵥ (j g • P.col i) =
           twist (-k i) (j g).toRingEquiv • P.col i :=
   (Iff.rfl)
+
+/-- If `j₁ : Γ →* G` is surjective and `ρ'.comp j₁` admits a column Hodge–Tate frame along
+`j₂.comp j₁`, then `ρ'` admits the same column Hodge–Tate frame along `j₂`. -/
+theorem isHodgeTateFrame_of_comp_surjective {G : Type*} [Monoid G] {j₁ : Γ →* G}
+    (hj₁ : Function.Surjective j₁) {j₂ : G →* (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p)}
+    {ρ' : Representation R G T} {e : Basis ι R T} {P : Matrix ι ι ℂ_[p]} {k : ι → ℤ}
+    (hP : IsHodgeTateFrame (j₂.comp j₁) (ρ'.comp j₁) γ e P k) :
+    IsHodgeTateFrame j₂ ρ' γ e P k := by
+  obtain ⟨hP_unit, h_cols⟩ := (isHodgeTateFrame_iff e P k).mp hP
+  refine (isHodgeTateFrame_iff e P k).mpr ⟨hP_unit, ?_⟩
+  have hcomp : comap (j₂.comp j₁) (𝓝 1) = comap j₁ (comap j₂ (𝓝 1)) := by
+    rw [MonoidHom.coe_comp, ← Filter.comap_comap]
+  rw [← Filter.map_comap_of_surjective hj₁ (comap j₂ (𝓝 1)), Filter.eventually_map]
+  rw [hcomp] at h_cols
+  simpa only [MonoidHom.comp_apply] using h_cols
 
 /-- A column Hodge–Tate frame `P` of weights `k` for `ρ` in a finite basis `e` expresses
 `((ρ g).toMatrix e e).map γ` near `1` as `P * diagonal (χ(j g) ^ (-k l)) * j g • P⁻¹`. -/
