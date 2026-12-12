@@ -216,6 +216,18 @@ theorem groupSchemePointMulEquiv_groupSchemeMap {H : Type u} [Group H] [Finite H
     (groupSchemePointMulEquiv_apply_left R G A)
     (CommHopfAlgCat.ofHom (coordinateBialgHom R G H f)) p
 
+/-- Over `Spec R`, the homomorphism `Spec (G → R) ⟶ Spec (H → R)` induced by `f` sends the
+evaluation point at `g` to the evaluation point at `f g`. -/
+theorem groupSchemePointMulEquiv_toPoints_comp_groupSchemeMap {H : Type u} [Group H] [Finite H]
+    (f : G →* H) (g : G) :
+    groupSchemePointMulEquiv R G R (toPoints R G g) ≫ (groupSchemeMap R f).hom.hom =
+      groupSchemePointMulEquiv R H R (toPoints R H (f g)) := by
+  rw [groupSchemePointMulEquiv_groupSchemeMap]
+  congr 1
+  apply WithConv.ofConv_injective
+  rw [CommHopfAlgCat.Hom.mapPointsFunctor_app_apply]
+  simp [toPoints_apply]
+
 /-- The constant group scheme is affine. -/
 instance isAffine_groupScheme : IsAffine (groupScheme R G).X.left := by
   rw [groupScheme_X_left]

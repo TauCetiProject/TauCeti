@@ -35,7 +35,8 @@ the change of basis.
   basis points `α(e_i)`, which are `N`-torsion (`torsionBasis_zpow`) and transform under a change
   of basis by the columns of the matrix (`torsionBasis_changeBasis`).
 * `FullLevel.baseChange`: the pullback of a level structure along `T ⟶ S`, which commutes with
-  `changeBasis` (`baseChange_changeBasis`).
+  `changeBasis` (`baseChange_changeBasis`) and whose basis points are the pullbacks of those of
+  `α` (`pointHom_baseChange`, `torsionBasis_baseChange`).
 
 ## Implementation notes
 
@@ -52,7 +53,7 @@ universe of `S` as the constant group scheme `TauCeti.GroupScheme.constant` requ
 
 public section
 
-open CategoryTheory Limits AlgebraicGeometry MonoidalCategory
+open CategoryTheory Limits AlgebraicGeometry MonoidalCategory CartesianMonoidalCategory
 open scoped MonObj
 
 namespace TauCeti.AlgebraicGeometry.AbelianScheme
@@ -139,8 +140,7 @@ theorem changeBasis_iso (α : FullLevel A N g) (M : GL (Fin (2 * g)) (ZMod N)) :
 @[simp]
 theorem changeBasis_one (α : FullLevel A N g) : α.changeBasis 1 = α := by
   ext1
-  rw [changeBasis_iso, map_one]
-  exact (congrArg (· ≪≫ α.iso) (constantIso_refl S)).trans (Iso.refl_trans _)
+  rw [changeBasis_iso, map_one, MulAut.one_def, constantIso_refl, Iso.refl_trans]
 
 /-- Changing basis by `M` and then by `M'` is changing basis by `M * M'`. -/
 theorem changeBasis_changeBasis (α : FullLevel A N g) (M M' : GL (Fin (2 * g)) (ZMod N)) :
@@ -216,8 +216,7 @@ theorem torsionBasis_changeBasis (α : FullLevel A N g) (M : GL (Fin (2 * g)) (Z
   rw [torsionBasis, pointHom_changeBasis, ← pointHom_ofAdd]
   congr 1
   ext1
-  simp only [levelGroupAut_apply_down, toAdd_ofAdd, Matrix.mulVec_single_one]
-  rfl
+  simp only [levelGroupAut_apply_down, toAdd_ofAdd, Matrix.mulVec_single_one, Matrix.col_apply']
 
 /-! ### Base change -/
 
@@ -245,6 +244,30 @@ theorem baseChange_changeBasis (α : FullLevel A N g) (f : T ⟶ S)
     constantBaseChangeIso_symm_trans_mapIso_constantIso, Iso.trans_assoc]
   -- The two sides differ only in how the commutative group object `A.toOver` is bundled.
   rfl
+
+/-- The points of `α.baseChange f` are the pullbacks of those of `α`: under the identification
+`baseChangeSectionMulEquiv` of sections of `A.baseChange f` with points of `A` over `f`, the point
+of `α.baseChange f` given by `v` is that of `α` restricted along `f`. -/
+theorem pointHom_baseChange (α : FullLevel A N g) (f : T ⟶ S) (v : LevelGroup.{u} N (2 * g)) :
+    baseChangeSectionMulEquiv f (Grp.mk A.toOver) ((α.baseChange f).pointHom v) =
+      toUnit (Over.mk f) ≫ α.pointHom v := by
+  have key : (α.baseChange f).iso.hom.hom.hom ≫ torsionι (CommGrp.mk (A.baseChange f).toOver) N =
+      (constantBaseChangeIso _ f).inv.hom.hom ≫
+        (Over.pullback f).map (α.iso.hom.hom.hom ≫ torsionι (CommGrp.mk A.toOver) N) := by
+    simp only [baseChange_iso, Iso.trans_hom, Iso.symm_hom, Grp.comp', Mon.comp_hom',
+      Functor.mapIso_hom, Functor.map_comp]
+    exact _ ≫= (_ ≫= torsionBaseChangeIso_hom_hom_hom_torsionι (CommGrp.mk A.toOver) f N)
+  rw [pointHom_apply, key]
+  refine (congrArg (baseChangeSectionMulEquiv f _) (Category.assoc _ _ _).symm).trans ?_
+  exact (baseChangeSectionMulEquiv_comp_map f _ _).trans
+    ((constantSection_baseChange f v =≫ _).trans (Category.assoc _ _ _))
+
+/-- The basis points of `α.baseChange f` are the pullbacks along `f` of the basis points of `α`,
+through the identification `baseChangeSectionMulEquiv`. -/
+theorem torsionBasis_baseChange (α : FullLevel A N g) (f : T ⟶ S) (i : Fin (2 * g)) :
+    baseChangeSectionMulEquiv f (Grp.mk A.toOver) ((α.baseChange f).torsionBasis i) =
+      toUnit (Over.mk f) ≫ α.torsionBasis i :=
+  pointHom_baseChange α f _
 
 end FullLevel
 

@@ -34,7 +34,8 @@ base change to the members of an open cover of `S` are equal.
 * `TauCeti.GroupScheme.baseChangePointMulEquiv_apply_left`: the identification is
   postcomposition with the first pullback projection.
 * `TauCeti.GroupScheme.baseChangeSectionMulEquiv`: the identification on sections over
-  the new base, expressed as points over the base-change morphism.
+  the new base, expressed as points over the base-change morphism, natural in the group scheme
+  (`TauCeti.GroupScheme.baseChangeSectionMulEquiv_comp_map`).
 * `TauCeti.GroupScheme.pullback_mapGrp_mul_left_fst` (and its `one`/`inv` analogues): the group
   law of a base change projects to the group law of the original group scheme.
 * `TauCeti.GroupScheme.pullbackMapGrp_preservesFiniteLimits`: base change of group schemes
@@ -130,6 +131,23 @@ theorem baseChangeSectionMulEquiv_apply_left (s : Y ⟶ X) (G : Grp (Over X))
     rfl
   rw [h, Over.comp_left]
   simp [e, p]
+
+/-- The section equivalence is natural in the group scheme: the base change of a morphism `φ`
+of underlying objects over `X` corresponds to postcomposition with `φ`. -/
+theorem baseChangeSectionMulEquiv_comp_map (s : Y ⟶ X) {G H : Grp (Over X)} (φ : G.X ⟶ H.X)
+    (P : 𝟙_ (Over Y) ⟶ (Over.pullback s).obj G.X) :
+    baseChangeSectionMulEquiv s H (P ≫ (Over.pullback s).map φ) =
+      baseChangeSectionMulEquiv s G P ≫ φ := by
+  ext1
+  -- The source of `P ≫ (Over.pullback s).map φ` is the pullback only up to unfolding the group
+  -- object `(Over.pullback s).mapGrp.obj H`, so `rw` cannot rewrite either side; chain the
+  -- projection lemmas by unification instead.
+  refine (baseChangeSectionMulEquiv_apply_left s H _).trans ?_
+  refine ((Over.comp_left _ _ =≫ _).trans (Category.assoc _ _ _)).trans ?_
+  refine .trans ?_ ((Over.comp_left _ _).trans
+    (baseChangeSectionMulEquiv_apply_left s G P =≫ _)).symm
+  refine .trans ?_ (Category.assoc _ _ _).symm
+  exact P.left ≫= Limits.pullback.lift_fst _ _ _
 
 /-- The identity point of a base change projects to the identity point of the original group
 scheme. -/

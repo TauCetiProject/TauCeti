@@ -11,6 +11,7 @@ public import TauCeti.AlgebraicGeometry.AffineGroupScheme.CartierDuality.Constan
 public import TauCeti.AlgebraicGeometry.GroupScheme.BaseChange
 public import TauCeti.AlgebraicGeometry.GroupScheme.FiniteFlat.Affine
 public import TauCeti.AlgebraicGeometry.GroupScheme.OfSpecZ
+import TauCeti.CategoryTheory.Comma.Over.Pullback
 
 /-!
 # Constant finite group schemes over a base
@@ -43,7 +44,8 @@ duality acts.
   `constantMap_id` and `constantMap_comp`, and `TauCeti.GroupScheme.constantIso`, the isomorphism
   `G_S ≅ H_S` induced by `G ≃* H`.
 * `TauCeti.GroupScheme.constantSection`: the section `g_S` of `G_S` given by `g : G`, natural in
-  `G` by `constantSection_comp_constantMap`.
+  `G` by `constantSection_comp_constantMap` and compatible with base change by
+  `constantSection_baseChange`.
 * `TauCeti.GroupScheme.isFinite_constant`, `etale_constant`: `G_S` is finite and étale over `S`.
   It is commutative when `G` is, by `TauCeti.GroupScheme.isCommMonObj_ofSpecZ` and
   `TauCeti.ConstantGroup.isCommMonObj_groupScheme`.
@@ -258,7 +260,7 @@ end Fiber
 
 section Sections
 
-open MonoidalCategory
+open MonoidalCategory CartesianMonoidalCategory
 
 variable {G H}
 
@@ -276,22 +278,10 @@ noncomputable def constantSection : G →* (𝟙_ (Over S) ⟶ (constant S G).X)
       ((ConstantGroup.groupSchemePointMulEquiv (ULift.{u} ℤ) G (ULift.{u} ℤ)).toMonoidHom.comp
         (ConstantGroup.toPoints (ULift.{u} ℤ) G)))
 
-/-- Over `Spec R`, the homomorphism `Spec (G → R) ⟶ Spec (H → R)` induced by `φ` sends the
-evaluation point at `g` to the evaluation point at `φ g`. -/
-private theorem groupSchemePointMulEquiv_toPoints_comp_groupSchemeMap (R : Type u) [CommRing R]
-    (φ : G →* H) (g : G) :
-    ConstantGroup.groupSchemePointMulEquiv R G R (ConstantGroup.toPoints R G g) ≫
-      (ConstantGroup.groupSchemeMap R φ).hom.hom =
-    ConstantGroup.groupSchemePointMulEquiv R H R (ConstantGroup.toPoints R H (φ g)) := by
-  rw [ConstantGroup.groupSchemePointMulEquiv_groupSchemeMap]
-  congr 1
-  apply WithConv.ofConv_injective
-  rw [CommHopfAlgCat.Hom.mapPointsFunctor_app_apply]
-  simp [ConstantGroup.toPoints_apply]
-
 /-- The section `g_S` followed by the projection `G_S ⟶ Spec (G → ℤ)` is the evaluation point at
-`g` over `Spec ℤ`. -/
-private theorem constantSection_left_fst (g : G) :
+`g` over `Spec ℤ`. This characterizes `g_S`, as a morphism over `S` into the pullback
+`Spec (G → ℤ) ×_{Spec ℤ} S`. -/
+theorem constantSection_left_fst (g : G) :
     (constantSection S G g).left ≫ pullback.fst (ConstantGroup.groupScheme (ULift.{u} ℤ) G).X.hom
         (specULiftZIsTerminal.from S) =
       specULiftZIsTerminal.from S ≫ (ConstantGroup.groupSchemePointMulEquiv (ULift.{u} ℤ) G
@@ -311,20 +301,51 @@ private theorem constantMap_left_fst (φ : G →* H) :
 
 /-- The sections `g_S` are natural in `G`: `φ_S` sends the section of `g` to the section of
 `φ g`. -/
+@[simp]
 theorem constantSection_comp_constantMap (φ : G →* H) (g : G) :
     constantSection S G g ≫ (constantMap S φ).hom.hom = constantSection S H (φ g) := by
   apply (baseChangeSectionMulEquiv (specULiftZIsTerminal.from S)
       (ConstantGroup.groupScheme (ULift.{u} ℤ) H)).injective
   ext1
   rw [baseChangeSectionMulEquiv_apply_left, baseChangeSectionMulEquiv_apply_left,
-    constantSection_left_fst, ← groupSchemePointMulEquiv_toPoints_comp_groupSchemeMap,
-    Over.comp_left, Over.comp_left]
+    constantSection_left_fst,
+    ← ConstantGroup.groupSchemePointMulEquiv_toPoints_comp_groupSchemeMap, Over.comp_left,
+    Over.comp_left]
   -- The carrier of `constant S H` is a pullback only up to unfolding, so `rw [Category.assoc]`
   -- cannot see the composite; reassociate by unification instead.
   refine (Category.assoc _ _ _).trans ?_
   rw [constantMap_left_fst]
   exact ((Category.assoc _ _ _).symm.trans (constantSection_left_fst S g =≫ _)).trans
     (Category.assoc _ _ _)
+
+variable {S} {S' : Scheme.{u}} (f : S' ⟶ S) in
+/-- The sections `g_S` are compatible with base change: under the identification
+`constantBaseChangeIso` of `G_{S'}` with the base change of `G_S` along `f : S' ⟶ S`, the section
+`g_{S'}` corresponds, through `baseChangeSectionMulEquiv`, to `g_S` restricted along `f`. -/
+theorem constantSection_baseChange (g : G) :
+    baseChangeSectionMulEquiv f (constant S G)
+        (constantSection S' G g ≫ (constantBaseChangeIso G f).inv.hom.hom) =
+      toUnit (Over.mk f) ≫ constantSection S G g := by
+  have hd : f ≫ specULiftZIsTerminal.from S = specULiftZIsTerminal.from S' :=
+    specULiftZIsTerminal.hom_ext _ _
+  have h : (constantBaseChangeIso G f).inv.hom.hom = (Over.pullbackCompIsoOfEq hd).inv.app _ := by
+    rw [Over.pullbackCompIsoOfEq_inv_app]
+    exact Over.mapGrpPullbackCompOfEq_inv_app_hom_hom f hd _
+  ext1
+  apply pullback.hom_ext
+  · have hu : (toUnit (Over.mk f)).left = f := by simp
+    rw [baseChangeSectionMulEquiv_apply_left, Over.comp_left, Over.comp_left, h]
+    -- The carriers are pullbacks only up to unfolding, so `rw` cannot reassociate the
+    -- composites; chain the projection lemmas by unification instead.
+    refine ((Category.assoc _ _ _).trans (Category.assoc _ _ _)).trans ?_
+    refine ((constantSection S' G g).left ≫=
+      Over.pullbackCompIsoOfEq_inv_app_left_fst_fst hd _).trans ?_
+    rw [constantSection_left_fst, ← hd]
+    refine (Category.assoc _ _ _).trans ?_
+    refine .trans ?_ (Category.assoc _ _ _).symm
+    exact (f ≫= (constantSection_left_fst S g).symm).trans (hu.symm =≫ _)
+  · -- Both are morphisms over `S` from `Over.mk f`.
+    exact (Over.w _).trans (Over.w _).symm
 
 end Sections
 
