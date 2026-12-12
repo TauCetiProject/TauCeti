@@ -229,29 +229,6 @@ theorem ContinuousWithinAt.gramSchmidt (n : ι) (hv : ∀ i ≤ n, ContinuousWit
       norm_ne_zero_iff.2 <| InnerProductSpace.gramSchmidt_ne_zero_coe i
         (hli.mono (Set.Iic_subset_Iio.2 hi)).linearIndependent)).smul hgi
 
-/-- The Gram-Schmidt residual at an index is continuous at a parameter where the inputs through
-that index are continuous and the strictly earlier inputs are linearly independent. -/
-theorem ContinuousAt.gramSchmidt (n : ι) (hv : ∀ i ≤ n, ContinuousAt (v i) x)
-    (hli : LinearIndepOn 𝕜 (fun i ↦ v i x) (Set.Iio n)) :
-    ContinuousAt (fun y ↦ InnerProductSpace.gramSchmidt 𝕜 (fun i ↦ v i y) n) x := by
-  simp only [← continuousWithinAt_univ] at hv ⊢
-  exact ContinuousWithinAt.gramSchmidt n hv hli
-
-/-- The Gram-Schmidt residual at an index is continuous on a set where the inputs through that
-index are continuous and the strictly earlier inputs are pointwise linearly independent. -/
-theorem ContinuousOn.gramSchmidt (n : ι) (hv : ∀ i ≤ n, ContinuousOn (v i) s)
-    (hli : ∀ y ∈ s, LinearIndepOn 𝕜 (fun i ↦ v i y) (Set.Iio n)) :
-    ContinuousOn (fun y ↦ InnerProductSpace.gramSchmidt 𝕜 (fun i ↦ v i y) n) s :=
-  fun y hy ↦ ContinuousWithinAt.gramSchmidt n (fun i hi ↦ hv i hi y hy) (hli y hy)
-
-/-- The Gram-Schmidt residual at an index is continuous when the inputs through that index are
-continuous and the strictly earlier inputs are pointwise linearly independent. -/
-theorem Continuous.gramSchmidt (n : ι) (hv : ∀ i ≤ n, Continuous (v i))
-    (hli : ∀ y, LinearIndepOn 𝕜 (fun i ↦ v i y) (Set.Iio n)) :
-    Continuous (fun y ↦ InnerProductSpace.gramSchmidt 𝕜 (fun i ↦ v i y) n) := by
-  simp only [← continuousOn_univ] at hv ⊢
-  exact ContinuousOn.gramSchmidt n hv (fun y _ ↦ hli y)
-
 /-- The normalized Gram-Schmidt process is continuous at every parameter where the input vectors
 up to and including the index are continuous and linearly independent. -/
 theorem ContinuousWithinAt.gramSchmidtNormed (n : ι) (hv : ∀ i ≤ n, ContinuousWithinAt (v i) s x)

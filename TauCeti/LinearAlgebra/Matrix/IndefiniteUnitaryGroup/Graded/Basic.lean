@@ -141,13 +141,6 @@ def gradedGram [Zero R] [One R] [Neg R] [DecidableEq X] (N : R) :
 def gradedGrade : X ⊕ Fin s → ℤ :=
   Sum.elim 0 fun a ↦ (s : ℤ) - 1 - 2 * a
 
-/-- The nonnegative part of the string in decreasing grade order, regarded as column indices.
-For length `2ρ + 1` this is the ordered frame of `ρ` isotropic vectors followed by the middle
-string vector. -/
-def gradedBesselFrameIndex : Fin ((s + 1) / 2) ↪ X ⊕ Fin s where
-  toFun i := .inr (i.castLE (by omega))
-  inj' i j h := Fin.castLE_injective _ (Sum.inr.inj h)
-
 variable [Ring R]
 
 /-- The factor by which the shift of a string of length `s` multiplies `e_a`: `-N c` if `e_a` has
@@ -208,15 +201,6 @@ end Gram
 
 @[simp] lemma gradedGrade_inl (x : X) : gradedGrade X s (.inl x) = 0 := (rfl)
 @[simp] lemma gradedGrade_inr (a : Fin s) : gradedGrade X s (.inr a) = s - 1 - 2 * a := (rfl)
-
-/-- The nonnegative string indices are included without changing their positions. -/
-@[simp] theorem gradedBesselFrameIndex_apply (i : Fin ((s + 1) / 2)) :
-    gradedBesselFrameIndex X s i = .inr (i.castLE (by omega)) := (rfl)
-
-/-- The grade of a frame index decreases by two at each position. -/
-theorem gradedGrade_gradedBesselFrameIndex (i : Fin ((s + 1) / 2)) :
-    gradedGrade X s (gradedBesselFrameIndex X s i) = (s : ℤ) - 1 - 2 * (i : ℕ) := by
-  simp
 
 /-- Reversing the string negates the grade: `e_{s-1-a}` has the grade opposite to that of
 `e_a`. -/
