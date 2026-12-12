@@ -12,20 +12,81 @@ public import Mathlib.Order.Interval.Finset.Nat
 public import Mathlib.Algebra.Ring.Divisibility.Basic
 public import Mathlib.Algebra.Order.BigOperators.Group.Finset
 public import Mathlib.Algebra.Order.Archimedean.Real.Basic
+public import Mathlib.RingTheory.Coprime.Lemmas
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
 
 /-!
-# Fixed determinant multiplicities and signed determinant windows
+# Determinants of reduced fractions
+
+For two numerators `a, b` and denominators `q, r`, we count pairs with prescribed
+determinant `a * r - b * q` or with determinant in a bounded window. The normalization
+by `q.gcd r` also gives a coprimality restriction when both fractions are reduced.
+
+Each signed level has at most `q.gcd r` pairs with first numerator in `[1, q]`.
+Each allowed positive absolute level accounts for at most two signed levels.
+For reduced fractions the absolute normalized determinant is coprime to the product
+of the denominators after dividing each by their gcd.
+
+## References
+
+D. Koukoulopoulos and J. Maynard, *On the Duffin–Schaeffer conjecture*,
+Ann. of Math. 192 (2020), 251–307, §5, Lemma 5.3, pp. 264–265.
 -/
 
 public section
 
-namespace DuffinSchaeffer
+/-- Distinct reduced denominators force the absolute determinant of their
+numerators and denominators to be at least the gcd of their denominators. -/
+theorem Nat.gcd_le_abs_mul_sub_mul_of_coprime {a b q r : ℕ} (ha : a.Coprime q) (hb : b.Coprime r)
+    (hne : q ≠ r) : (q.gcd r : ℝ) ≤ |(a : ℝ) * r - b * q| := by
+  have hn : a * r ≠ b * q := by
+    intro he
+    apply hne
+    apply Nat.dvd_antisymm
+    · exact ha.symm.dvd_of_dvd_mul_left (he ▸ dvd_mul_left q b)
+    · exact hb.symm.dvd_of_dvd_mul_left (he.symm ▸ dvd_mul_left r a)
+  have h₁ : q.gcd r ∣ a * r := dvd_mul_of_dvd_right (Nat.gcd_dvd_right q r) a
+  have h₂ : q.gcd r ∣ b * q := dvd_mul_of_dvd_right (Nat.gcd_dvd_left q r) b
+  let d : ℤ := (a : ℤ) * r - b * q
+  have hd : d ≠ 0 := sub_ne_zero.mpr (by exact_mod_cast hn)
+  have hdiv : (q.gcd r : ℤ) ∣ d := by
+    apply _root_.dvd_sub
+    · exact_mod_cast h₁
+    · exact_mod_cast h₂
+  obtain ⟨z, hz⟩ := hdiv
+  have habs : q.gcd r ∣ d.natAbs :=
+    ⟨z.natAbs, by simpa only [Int.natAbs_mul, Int.natAbs_natCast] using congrArg Int.natAbs hz⟩
+  have hbound := Nat.le_of_dvd (Nat.pos_of_ne_zero (Int.natAbs_ne_zero.mpr hd)) habs
+  calc
+    (q.gcd r : ℝ) ≤ (d.natAbs : ℝ) := by exact_mod_cast hbound
+    _ = _ := by simp [Nat.cast_natAbs, Int.cast_abs, d]
 
+/-- A normalized determinant of two reduced fractions is coprime to both stripped
+denominators; prime factors from their product cannot occur in its absolute value. -/
+theorem Nat.coprime_normalized_det {a b q r : ℕ} (hg : 0 < q.gcd r)
+    (ha : a.Coprime q) (hb : b.Coprime r) :
+    (((a : ℤ) * (r / q.gcd r : ℕ) - b * (q / q.gcd r : ℕ)).natAbs).Coprime
+      ((q / q.gcd r) * (r / q.gcd r)) := by
+  let g := q.gcd r
+  let u := q / g
+  let v := r / g
+  have huv : u.Coprime v := Nat.coprime_div_gcd_div_gcd hg
+  have hau : a.Coprime u := ha.coprime_dvd_right (Nat.div_dvd_of_dvd (Nat.gcd_dvd_left q r))
+  have hbv : b.Coprime v := hb.coprime_dvd_right (Nat.div_dvd_of_dvd (Nat.gcd_dvd_right q r))
+  have h₁ := (Nat.isCoprime_iff_coprime.mpr (hau.mul_left huv.symm)).add_mul_right_left (-(b : ℤ))
+  have h₂ := (Nat.isCoprime_iff_coprime.mpr (hbv.mul_left huv)).neg_left.add_mul_right_left (a : ℤ)
+  have A : IsCoprime ((a : ℤ) * v - b * u) (u : ℤ) := by
+    simpa [sub_eq_add_neg, neg_mul] using h₁
+  have B : IsCoprime ((a : ℤ) * v - b * u) (v : ℤ) := by
+    simpa [sub_eq_add_neg, add_comm] using h₂
+  have H := Int.isCoprime_iff_gcd_eq_one.mp (A.mul_right B)
+  apply Nat.coprime_iff_gcd_eq_one.mpr
+  simpa only [Int.gcd, Int.natAbs_mul, Int.natAbs_natCast] using H
 
-/-- For fixed determinant, there are at most gcd(q,r) possible pairs of numerators. -/
-theorem card_le_gcd_of_det_constant {q r : ℕ}
+/-- For a fixed signed determinant and first numerator in `[1, q]`, there are at most
+`q.gcd r` pairs. The second numerator is unrestricted. -/
+theorem Nat.card_le_gcd_of_det_constant {q r : ℕ}
     (s : Finset (ℕ × ℕ)) (ha : ∀ p ∈ s, 1 ≤ p.1 ∧ p.1 ≤ q)
     (hdet : ∀ p ∈ s, ∀ z ∈ s, (p.1 : ℤ) * r - p.2 * q = (z.1 : ℤ) * r - z.2 * q) :
     s.card ≤ q.gcd r := by
@@ -57,7 +118,7 @@ theorem card_le_gcd_of_det_constant {q r : ℕ}
     have hrm : (p.1 - 1) % k = (z.1 - 1) % k := by
       apply Nat.ModEq.add_right_cancel' 1
       simpa [Nat.sub_add_cancel hp₁, Nat.sub_add_cancel hz₁] using hmk
-    have hquo : (p.1 - 1) / k = (z.1 - 1) / k := he
+    have hquo : (p.1 - 1) / k = (z.1 - 1) / k := by simpa only [label] using he
     have hpz : p.1 = z.1 := by
       have e := Nat.mod_add_div (p.1 - 1) k
       rw [hrm, hquo, Nat.mod_add_div] at e
@@ -68,8 +129,10 @@ theorem card_le_gcd_of_det_constant {q r : ℕ}
       have h' : (p.2 : ℤ) * q = z.2 * q := by linarith
       exact mul_right_cancel₀ (by exact_mod_cast hq.ne') h')
 
-/-- Count only positive determinant magnitudes satisfying P, with two possible signs. -/
-theorem card_le_of_abs_det_le_filter {q r : ℕ} (s : Finset (ℕ × ℕ))
+/-- If all determinants are nonzero and bounded in magnitude by `D`, count their possible
+normalized magnitudes satisfying `P`. Each magnitude has two signs and each signed level has
+at most `q.gcd r` pairs with first numerator in `[1, q]`. -/
+theorem Nat.card_le_gcd_mul_card_filter_of_abs_det_le {q r : ℕ} (s : Finset (ℕ × ℕ))
     (P : ℕ → Prop) [DecidablePred P]
     (hP : ∀ p ∈ s, P (((p.1 : ℤ) * (r / q.gcd r : ℕ) - p.2 * (q / q.gcd r : ℕ)).natAbs))
     (ha : ∀ p ∈ s, 1 ≤ p.1 ∧ p.1 ≤ q) {D : ℝ}
@@ -104,9 +167,9 @@ theorem card_le_of_abs_det_le_filter {q r : ℕ} (s : Finset (ℕ × ℕ))
       simpa using congrArg (Int.cast : ℤ → ℝ) (H p)
     have hmag : ((f p).natAbs : ℝ) ≤ D / g := by
       apply (le_div_iff₀ (by exact_mod_cast hg : (0 : ℝ) < g)).mpr
-      rw [Nat.cast_natAbs, Int.cast_abs, ← abs_of_nonneg (by positivity : 0 ≤ (g : ℝ)),
-        ← abs_mul, hreal]
-      exact hbound p hp
+      have hb := hbound p hp
+      rw [← hreal, abs_mul, abs_of_nonneg (Nat.cast_nonneg g : (0 : ℝ) ≤ g)] at hb
+      simpa only [Nat.cast_natAbs, Int.cast_abs] using hb
     have hD := (abs_nonneg _).trans (hbound p hp)
     have hh : (f p).natAbs ≤ k := (Nat.le_floor_iff (div_nonneg hD (by positivity))).mpr hmag
     have hx : (f p).natAbs ∈ L := Finset.mem_filter.mpr
@@ -115,18 +178,18 @@ theorem card_le_of_abs_det_le_filter {q r : ℕ} (s : Finset (ℕ × ℕ))
     · exact Finset.mem_union_left _ (Finset.mem_image.mpr ⟨_, hx, h.symm⟩)
     · exact Finset.mem_union_right _ (Finset.mem_image.mpr ⟨_, hx, h.symm⟩)
   · intro b _
-    apply card_le_gcd_of_det_constant
+    apply Nat.card_le_gcd_of_det_constant
     · exact fun p hp ↦ ha p (Finset.mem_filter.mp hp).1
     · intro p hp z hz
       have hh := (Finset.mem_filter.mp hp).2.trans (Finset.mem_filter.mp hz).2.symm
       exact (H p).symm.trans ((congrArg (· * (g : ℤ)) hh).trans (H z))
 
-/-- Dropping the arithmetic condition counts all levels in the window. -/
-theorem card_le_of_abs_det_le {q r : ℕ} (s : Finset (ℕ × ℕ))
+/-- Count numerator pairs with first numerator in `[1, q]` and nonzero absolute determinant
+at most `D`, allowing all normalized magnitudes up to `⌊D / q.gcd r⌋₊`. -/
+theorem Nat.card_le_gcd_mul_of_abs_det_le {q r : ℕ} (s : Finset (ℕ × ℕ))
     (ha : ∀ p ∈ s, 1 ≤ p.1 ∧ p.1 ≤ q) {D : ℝ}
     (hn : ∀ p ∈ s, (p.1 : ℤ) * r - p.2 * q ≠ 0)
     (hbound : ∀ p ∈ s, |(p.1 : ℝ) * r - p.2 * q| ≤ D) :
     s.card ≤ q.gcd r * (2 * ⌊D / q.gcd r⌋₊) := by
-  simpa using card_le_of_abs_det_le_filter s (fun _ ↦ True) (fun _ _ ↦ trivial) ha hn hbound
-
-end DuffinSchaeffer
+  simpa using Nat.card_le_gcd_mul_card_filter_of_abs_det_le s (fun _ ↦ True)
+    (fun _ _ ↦ trivial) ha hn hbound

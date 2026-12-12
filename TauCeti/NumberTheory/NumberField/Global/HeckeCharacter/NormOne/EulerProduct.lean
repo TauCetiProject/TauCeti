@@ -72,7 +72,7 @@ theorem primeEulerProduct_finiteComponent_inv_ofNormOne
     (hπ : ∀ v ∈ D, TauCeti.IsUniformizer (v.adicCompletion E) (π v)) (s : ℂ) :
     TauCeti.primeEulerProduct
       (D.indicator fun v ↦ (((ofNormOne χ⁻¹ fun x hx ↦ by
-          rw [ContinuousMonoidHom.inv_apply, hχ x hx, inv_one]).finiteComponent v (π v) :
+          rw [inv_apply, hχ x hx, inv_one]).finiteComponent v (π v) :
         ℂˣ) : ℂ)) s =
     TauCeti.primeEulerProduct
       (D.indicator fun v ↦ (((ofNormOne χ hχ).finiteComponent v (π v) : ℂˣ) : ℂ)) s := by

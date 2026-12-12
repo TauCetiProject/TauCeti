@@ -14,7 +14,7 @@ public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 
 public section
 
-open Set MeasureTheory DuffinSchaeffer
+open Set MeasureTheory TauCeti.DuffinSchaeffer
 
 namespace TauCeti.Examples
 
@@ -22,6 +22,7 @@ private theorem two_three_inter :
     dsSet (fun _ ↦ 3 / 10) 2 ∩ dsSet (fun _ ↦ 3 / 10) 3 =
       Icc (7 / 20) (13 / 30) ∪ Icc (17 / 30) (13 / 20) := by
   ext x
+  simp only [Set.mem_inter_iff, mem_dsSet, Set.mem_union]
   constructor
   · rintro ⟨⟨_, a, ha, ha', hac, hax⟩, ⟨_, b, hb, hb', hbc, hbx⟩⟩
     rw [abs_le] at hax hbx

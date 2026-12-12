@@ -136,7 +136,8 @@ cover sampled at any stopping time bounded by `j`, for `1 ≤ p ≤ ∞`. -/
 theorem memLp_stoppedValue (hf : MartingaleOnCover f ℱ μ) (hρ : IsStoppingTime ℱ ρ)
     (hρj : ∀ ω, ρ ω ≤ j) (hp : 1 ≤ p) (hfj : MemLp (f j) p μ) :
     MemLp (stoppedValue f ρ) p μ :=
-  memLp_iff.2 ((hf.eLpNorm_stoppedValue_le hρ hρj hp).trans_lt hfj.eLpNorm_lt_top)
+  (memLp_iff_eLpNorm_of_ne_zero (zero_lt_one.trans_le hp).ne').2
+    ((hf.eLpNorm_stoppedValue_le hρ hρj hp).trans_lt hfj.eLpNorm_lt_top)
 
 /-- On a σ-finite filtration, a martingale on a cover stopped at a stopping time has `Lᵖ`
 seminorm at time `i` at most that of `f j` for `i ≤ j`, for `1 ≤ p ≤ ∞`. -/
@@ -152,7 +153,8 @@ on a cover at every time `i ≤ j`, for `1 ≤ p ≤ ∞`. -/
 theorem memLp_stoppedProcess (hf : MartingaleOnCover f ℱ μ) (hτ : IsStoppingTime ℱ τ)
     (hij : i ≤ j) (hp : 1 ≤ p) (hfj : MemLp (f j) p μ) :
     MemLp (MeasureTheory.stoppedProcess f τ i) p μ :=
-  memLp_iff.2 ((hf.eLpNorm_stoppedProcess_le hτ hij hp).trans_lt hfj.eLpNorm_lt_top)
+  (memLp_iff_eLpNorm_of_ne_zero (zero_lt_one.trans_le hp).ne').2
+    ((hf.eLpNorm_stoppedProcess_le hτ hij hp).trans_lt hfj.eLpNorm_lt_top)
 
 /-- On a σ-finite filtration, the difference of two stopped processes of a martingale on a cover
 has `Lᵖ` seminorm at time `i` at most twice that of `f j` for `i ≤ j`, for `1 ≤ p ≤ ∞`. The two

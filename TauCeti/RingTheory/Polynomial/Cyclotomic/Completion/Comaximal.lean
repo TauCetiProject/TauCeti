@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Idempotents
+public import TauCeti.RingTheory.Polynomial.Cyclotomic.Comaximal
 public import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Map
 import TauCeti.RingTheory.AdjoinRoot.Basic
 import TauCeti.RingTheory.Idempotents.Product
@@ -19,7 +20,9 @@ polynomials of orders in different parts are coprime over `R`. Then Habiro's cyc
 completion splits as the product of the completions along the parts,
 `R[q]^S ≃ ∏ i, R[q]^{C i}`, a homeomorphism of topological `R`-algebras whose components are the
 order restrictions (`TauCeti.CycloCompletion.comaximalEquiv`). For two parts this is
-`R[q]^{S ∪ T} ≃ R[q]^S × R[q]^T` (`TauCeti.CycloCompletion.comaximalProdEquiv`).
+`R[q]^{S ∪ T} ≃ R[q]^S × R[q]^T` (`TauCeti.CycloCompletion.comaximalProdEquiv`). The classes of the
+comaximal component relation on `S` (`TauCeti.cycloComaximalClass`) are such parts, which gives
+`R[q]^S ≃ ∏_C R[q]^C` over the classes (`TauCeti.CycloCompletion.comaximalComponentEquiv`).
 
 No hypothesis on `R` is needed, and the parts need not be disjoint. The elements restricting to
 `1` on one part and to `0` on all other parts are orthogonal idempotents of `R[q]^S`, which sum to
@@ -39,15 +42,19 @@ are coprime. For instance over `ℤ` the orders `1` and `6` are, as `Φ₆ - q �
   coprime cyclotomic polynomials across parts.
 * `TauCeti.CycloCompletion.comaximalProdEquiv`: `R[q]^{S ∪ T} ≃ R[q]^S × R[q]^T` when every
   cyclotomic polynomial of an order in `S` is coprime to every one of an order in `T`.
+* `TauCeti.CycloCompletion.comaximalComponentEquiv`: `R[q]^S ≃ ∏_C R[q]^C` over the classes of the
+  comaximal component relation on `S`.
 
 ## Main results
 
 * `TauCeti.CycloCompletion.comaximalEquiv_apply`,
-  `TauCeti.CycloCompletion.comaximalProdEquiv_apply`: the components of both decompositions are
-  the order restrictions.
+  `TauCeti.CycloCompletion.comaximalProdEquiv_apply`,
+  `TauCeti.CycloCompletion.comaximalComponentEquiv_apply`: the components of the three
+  decompositions are the order restrictions.
 * `TauCeti.CycloCompletion.restrict_comaximalEquiv_symm`,
   `TauCeti.CycloCompletion.restrict_union_left_comaximalProdEquiv_symm`,
-  `TauCeti.CycloCompletion.restrict_union_right_comaximalProdEquiv_symm`: the inverses of both
+  `TauCeti.CycloCompletion.restrict_union_right_comaximalProdEquiv_symm`,
+  `TauCeti.CycloCompletion.restrict_comaximalComponentEquiv_symm`: the inverses of the three
   decompositions have the prescribed restrictions.
 * `TauCeti.CycloCompletion.orthogonalIdempotents_comaximalEquiv_symm_single`,
   `TauCeti.CycloCompletion.completeOrthogonalIdempotents_comaximalEquiv_symm_single`: the elements
@@ -227,6 +234,29 @@ theorem restrict_comaximalEquiv_symm
     (hCS : ∀ i, C i ⊆ S) (hSC : S ⊆ ⋃ i, C i) (y : ∀ i, CycloCompletion R (C i)) (i : ι) :
     restrict R (hCS i) ((comaximalEquiv hC hCS hSC).symm y) = y i := by
   rw [← comaximalEquiv_apply hC hCS hSC, ContinuousAlgEquiv.apply_symm_apply]
+
+variable (R S) in
+/-- The **comaximal component decomposition** `R[q]^S ≃ ∏_C R[q]^C` over the classes of the
+comaximal component relation, by the order restrictions, as topological `R`-algebras. -/
+noncomputable def comaximalComponentEquiv :
+    CycloCompletion R S ≃A[R] ∀ c, CycloCompletion R (cycloComaximalClass R S c) :=
+  comaximalEquiv (pairwise_isCoprime_cyclotomic_cycloComaximalClass R S) cycloComaximalClass_subset
+    (iUnion_cycloComaximalClass R S).superset
+
+/-- The components of the comaximal component decomposition are the order restrictions. -/
+@[simp]
+theorem comaximalComponentEquiv_apply (x : CycloCompletion R S)
+    (c : Quotient (cycloComaximalSetoid R S)) :
+    comaximalComponentEquiv R S x c = restrict R (cycloComaximalClass_subset c) x :=
+  comaximalEquiv_apply _ _ _ x c
+
+/-- The inverse of the comaximal component decomposition has the prescribed restrictions. -/
+@[simp]
+theorem restrict_comaximalComponentEquiv_symm
+    (y : ∀ c, CycloCompletion R (cycloComaximalClass R S c))
+    (c : Quotient (cycloComaximalSetoid R S)) :
+    restrict R (cycloComaximalClass_subset c) ((comaximalComponentEquiv R S).symm y) = y c :=
+  restrict_comaximalEquiv_symm _ _ _ y c
 
 /-- The elements of `R[q]^S` restricting to `1` on one part and to `0` on all other parts are
 orthogonal idempotents. -/

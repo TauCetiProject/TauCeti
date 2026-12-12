@@ -136,7 +136,7 @@ theorem le_spectralNorm_of_forall_splittingField
   let : Algebra A L := (χ : A →+* L).toAlgebra
   have : IsScalarTower K A L := .of_algebraMap_eq fun c ↦ (χ.commutes c).symm
   have : Algebra.IsIntegral A L := .tower_top K
-  set I := RingHom.ker χ
+  set I := RingHom.ker (χ : A →+* L)
   have hI : I.IsMaximal := Ideal.isMaximal_comap_of_isIntegral_of_isMaximal (χ : A →+* L)
     (fun y ↦ Algebra.IsIntegral.isIntegral (R := A) y) ⊥
   let := Ideal.Quotient.field I

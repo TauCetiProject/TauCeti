@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-import TauCeti.Logic.Propositional.Resolution
+import TauCeti.Logic.Propositional.Resolution.Basic
 
 /-!
 # Regression examples: resolvents and resolution derivations
