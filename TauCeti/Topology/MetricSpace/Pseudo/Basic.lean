@@ -11,7 +11,7 @@ import Mathlib.Topology.Algebra.Ring.Real
 import Mathlib.Topology.MetricSpace.Pseudo.Constructions
 
 /-!
-# Uniform convergence, uniform Cauchy and separation criteria from distance bounds
+# Convergence, Cauchy and separation criteria from distance bounds
 
 A family of functions into a pseudometric space whose distance to a limit function on `s` is
 eventually bounded by a quantity tending to `0` converges uniformly on `s`
@@ -20,6 +20,9 @@ pairwise distances `dist (F p.1 x) (F p.2 x)` along `l ×ˢ l` implies `UniformC
 (`TauCeti.uniformCauchySeqOn_of_dist_le`), and uniform convergence transfers between two families
 whose uniform distance on `s` is eventually bounded by a quantity tending to `0`
 (`TendstoUniformlyOn.congr_dist_le`).
+
+A family whose pairwise distances are bounded by those of a Cauchy family along the same filter
+is Cauchy (`Cauchy.map_of_dist_le`).
 
 For families with varying index types, multiplication by a convergent factor preserves uniform
 convergence to a constant (`Filter.Tendsto.eventually_dist_mul_le`).
@@ -38,6 +41,15 @@ open scoped Uniformity
 
 variable {ι α β : Type*} [PseudoMetricSpace β] {l : Filter ι} {F : ι → α → β} {f : α → β}
   {s : Set α} {u : ι → ℝ}
+
+/-- A family dominated in pairwise distance by a Cauchy family is Cauchy along the same filter. -/
+theorem _root_.Cauchy.map_of_dist_le {γ : Type*} [PseudoMetricSpace γ] {f : ι → β} {g : ι → γ}
+    (hf : Cauchy (l.map f)) (h : ∀ i j, dist (g i) (g j) ≤ dist (f i) (f j)) :
+    Cauchy (l.map g) := by
+  obtain ⟨hne, hlim⟩ := cauchy_map_iff.mp hf
+  refine cauchy_map_iff.mpr ⟨hne, tendsto_uniformity_iff_dist_tendsto_zero.mpr ?_⟩
+  exact squeeze_zero (fun _ ↦ dist_nonneg) (fun p ↦ h p.1 p.2)
+    (tendsto_uniformity_iff_dist_tendsto_zero.mp hlim)
 
 /-- If, eventually along `l`, the distance from `F i` to `f` on `s` is at most `u i`, and `u`
 tends to `0` along `l`, then `F` converges to `f` uniformly on `s`. -/
