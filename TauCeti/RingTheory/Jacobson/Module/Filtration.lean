@@ -80,7 +80,7 @@ theorem radicalPower_antitone : Antitone (radicalPower R M) :=
   have hmap : (⊤ : Submodule R M).subtype =
       (Submodule.topEquiv (R := R) (M := M)).toLinearMap := by
     ext x
-    simp [Submodule.topEquiv]
+    rfl
   rw [hmap]
   exact Module.map_jacobson_of_bijective Submodule.topEquiv.bijective
 
@@ -99,6 +99,17 @@ theorem subtype_comp_submoduleMap {R S M N : Type*} [Semiring R] [Semiring S]
   ext x
   simp only [LinearMap.comp_apply, Submodule.subtype_apply, LinearMap.submoduleMap_coe_apply]
 
+/-- The image of a successor term is obtained by mapping the preceding term's Jacobson
+radical into the image of that term and then including it into the target module. -/
+theorem map_radicalPower_succ {R S M N : Type*} [Ring R] [Semiring S]
+    [AddCommGroup M] [AddCommMonoid N] [Module R M] [Module S N]
+    {σ : R →+* S} [RingHomSurjective σ] (f : M →ₛₗ[σ] N) (n : ℕ) :
+    (radicalPower R M (n + 1)).map f =
+      ((Module.jacobson R (radicalPower R M n)).map
+        (f.submoduleMap (radicalPower R M n))).map ((radicalPower R M n).map f).subtype := by
+  rw [radicalPower_succ, ← Submodule.map_comp, ← f.subtype_comp_submoduleMap,
+    Submodule.map_comp]
+
 variable {R S M N : Type*} [Ring R] [Ring S] [AddCommGroup M] [AddCommGroup N]
   [Module R M] [Module S N] {σ : R →+* S} [RingHomSurjective σ]
 
@@ -110,9 +121,14 @@ theorem map_radicalPower_le (f : M →ₛₗ[σ] N) (n : ℕ) :
     rw [radicalPower_zero]
     exact le_top
   | succ n ih =>
-    rw [radicalPower_succ, radicalPower_succ, ← Submodule.map_comp,
-      ← f.subtype_comp_submoduleMap, ← Submodule.subtype_comp_inclusion _ _ ih,
-      LinearMap.comp_assoc, Submodule.map_comp]
-    exact Submodule.map_mono (Module.map_jacobson_le _)
+    rw [f.map_radicalPower_succ, radicalPower_succ]
+    let U := radicalPower R M n
+    let V := radicalPower S N n
+    calc
+      _ ≤ (Module.jacobson S (U.map f)).map (U.map f).subtype :=
+        Submodule.map_mono (Module.map_jacobson_le _)
+      _ = ((Module.jacobson S (U.map f)).map (Submodule.inclusion ih)).map V.subtype := by
+        rw [← Submodule.map_comp, Submodule.subtype_comp_inclusion]
+      _ ≤ _ := Submodule.map_mono (Module.map_jacobson_le _)
 
 end LinearMap

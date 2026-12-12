@@ -114,13 +114,8 @@ quotient. The ambient uniserial module may have infinite length. -/
   simpa only [RelSeries.apply_zero, ht₀, Fin.val_rev_zero, Nat.pred_succ, ht] using
     (compositionSeries_apply_eq_radicalPower R M t ht₁ 0).symm
 
-section Ranked
-
-variable [hNoe : IsNoetherian R M]
-
-include hNoe
-
-/-- The length of the `n`th radical power is the ambient length minus `n` in `ℕ∞`. -/
+/-- The length of the `n`th radical power is the ambient length minus `n` in `ℕ∞`.
+This holds even when a nonzero radical term has no maximal submodule. -/
 theorem length_radicalPower (n : ℕ) :
     Module.length R (radicalPower R M n) = Module.length R M - (n : ℕ∞) := by
   induction n with
@@ -131,19 +126,40 @@ theorem length_radicalPower (n : ℕ) :
     · have hs := le_bot_iff.mp ((radicalPower_succ_le R M n).trans hn.le)
       rw [hs, hn, Module.length_bot, zero_tsub]
     · let U := radicalPower R M n
-      let J := Module.jacobson R U
-      have e := J.equivMapOfInjective U.subtype U.subtype_injective
-      have hstep : Module.length R U = Module.length R (radicalPower R M (n + 1)) + 1 := by
-        rw [radicalPower_succ]
-        exact J.length_eq_length_add_length_quotient.trans
-          (congrArg₂ (· + ·) e.length_eq (length_radicalPower_layer R M hn))
-      exact ((ENat.addLECancellable_of_ne_top ENat.one_ne_top).tsub_eq_of_eq_add hstep).symm
+      by_cases hc : IsCoatomic (Submodule R U)
+      · let J := Module.jacobson R U
+        have e := J.equivMapOfInjective U.subtype U.subtype_injective
+        have hstep : Module.length R U = Module.length R (radicalPower R M (n + 1)) + 1 := by
+          rw [radicalPower_succ]
+          exact J.length_eq_length_add_length_quotient.trans
+            (congrArg₂ (· + ·) e.length_eq (length_radicalPower_layer R M hn))
+        exact ((ENat.addLECancellable_of_ne_top ENat.one_ne_top).tsub_eq_of_eq_add hstep).symm
+      · -- Without a coatom the radical is the whole term, of infinite length.
+        have hrad : Module.jacobson R U = ⊤ := by
+          refine top_unique (le_sInf fun C (hC : IsCoatom C) ↦ ?_)
+          refine (hc ⟨fun V ↦ ?_⟩).elim
+          by_cases hV : V = ⊤
+          · exact Or.inl hV
+          · exact Or.inr ⟨C, hC, (V.le_jacobson_of_ne_top_of_total hV).trans (sInf_le hC)⟩
+        have hinf : Module.length R U = ⊤ := by
+          by_contra h
+          obtain ⟨_, _⟩ := isFiniteLength_iff_isNoetherian_isArtinian.mp
+            (Module.length_ne_top_iff.mp h)
+          exact hc inferInstance
+        rw [radicalPower_succ, hrad, Submodule.map_top, Submodule.range_subtype, hinf]
+        simp
 
 /-- A radical power vanishes exactly when its index reaches the ambient length. -/
 @[simp] theorem radicalPower_eq_bot_iff (n : ℕ) :
     radicalPower R M n = ⊥ ↔ Module.length R M ≤ (n : ℕ∞) := by
   rw [← tsub_eq_zero_iff_le, ← length_radicalPower, Module.length_eq_zero_iff]
   exact Submodule.subsingleton_iff_eq_bot.symm
+
+section Ranked
+
+variable [hNoe : IsNoetherian R M]
+
+include hNoe
 
 /-- The length of the quotient by a radical power is its index capped at the ambient length. -/
 theorem length_quotient_radicalPower (n : ℕ) :
@@ -156,12 +172,13 @@ theorem length_quotient_radicalPower (n : ℕ) :
       have hsucc := hlength.trans (ENat.natCast_lt_succ (n := n)).le
       have hs : radicalPower R M (n + 1) = radicalPower R M n :=
         le_antisymm (radicalPower_succ_le R M n) (hn ▸ bot_le)
-      rw [hs, ih, Nat.cast_succ, min_eq_right hlength, min_eq_right hsucc]
+      rw [hs, ih]
+      simp [min_eq_right hlength, min_eq_right hsucc]
     · have hlength := lt_of_not_ge (mt (radicalPower_eq_bot_iff R M n).mpr hn)
       have hsucc := ENat.natCast_add_one_le_iff.mpr hlength
       rw [length_quotient_eq_length_quotient_comap_subtype_add (radicalPower_succ_le R M n),
-        comap_radicalPower_succ, length_radicalPower_layer R M hn, ih, Nat.cast_succ,
-        min_eq_left hlength.le, min_eq_left hsucc, add_comm]
+        comap_radicalPower_succ, length_radicalPower_layer R M hn, ih]
+      simp [min_eq_left hlength.le, min_eq_left hsucc, add_comm]
 
 /-- Cap both indices at the ambient length, then subtract the capped `i` from the capped
 `j` using truncated subtraction. Reversed indices give a subquotient of length zero. -/
@@ -182,13 +199,6 @@ theorem length_radicalPower_quotient (i j : ℕ) :
 
 end Ranked
 
-section FiniteLength
-
-variable [hNoe : IsNoetherian R M] [hArt : IsArtinian R M]
-
-include hNoe hArt
-
-omit hNoe hArt in
 /-- For `j ≤ (Module.length R M).toNat`, containment of the `i`th power in the `j`th is
 equivalent to `j ≤ i`. At infinite length this bound allows only `j = 0`. -/
 theorem radicalPower_le_radicalPower_iff {i j : ℕ} (hj : j ≤ (Module.length R M).toNat) :
@@ -196,12 +206,19 @@ theorem radicalPower_le_radicalPower_iff {i j : ℕ} (hj : j ≤ (Module.length 
   by_cases hinf : Module.length R M = ⊤
   · obtain rfl : j = 0 := Nat.eq_zero_of_le_zero (by simpa [hinf] using hj)
     simp [radicalPower_zero]
-  obtain ⟨_, _⟩ := isFiniteLength_iff_isNoetherian_isArtinian.mp (Module.length_ne_top_iff.mp hinf)
-  rw [submodule_le_iff_length_le_of_total R M (Or.inr Module.length_ne_top),
-    length_radicalPower, length_radicalPower,
-    ← ENat.natCast_toNat (n := Module.length R M) hinf, ← ENat.natCast_sub, ← ENat.natCast_sub,
-    Nat.cast_le]
+  have hfin : Module.length R (radicalPower R M j) ≠ ⊤ := by
+    rw [length_radicalPower]
+    exact ne_top_of_le_ne_top hinf tsub_le_self
+  rw [submodule_le_iff_length_le_of_total R M (Or.inr hfin), length_radicalPower,
+    length_radicalPower, ← ENat.natCast_toNat hinf]
+  norm_cast
   omega
+
+section FiniteLength
+
+variable [hNoe : IsNoetherian R M] [hArt : IsArtinian R M]
+
+include hNoe hArt
 
 /-- The radical powers give the full submodule lattice, indexed from the top by colength.
 The bounded index distinguishes the first occurrence of the zero submodule. -/
@@ -251,11 +268,13 @@ end FiniteLength
 
 section CompositionSeries
 
-variable [IsNoetherian R M]
-
 private theorem radicalCompositionSeries_step (i : Fin (Module.length R M).toNat) :
     radicalPower R M ((Module.length R M).toNat - i.val) ⋖
       radicalPower R M ((Module.length R M).toNat - (i.val + 1)) := by
+  have hfin : Module.length R M ≠ ⊤ := by
+    intro h
+    simpa [h] using i.isLt
+  obtain ⟨_, _⟩ := isFiniteLength_iff_isNoetherian_isArtinian.mp (Module.length_ne_top_iff.mp hfin)
   have hadj : (Module.length R M).toNat - i.val =
       ((Module.length R M).toNat - (i.val + 1)) + 1 := by omega
   rw [hadj]
@@ -283,10 +302,9 @@ noncomputable def radicalCompositionSeries :
     (radicalCompositionSeries R M).length = (Module.length R M).toNat := (rfl)
 
 /-- The first submodule of the increasing radical composition series is zero. -/
-@[simp] theorem radicalCompositionSeries_head [IsArtinian R M] :
+@[simp] theorem radicalCompositionSeries_head [IsNoetherian R M] [IsArtinian R M] :
     (radicalCompositionSeries R M).head = ⊥ := by
-  rw [← RelSeries.apply_zero, radicalCompositionSeries_apply, Fin.val_zero, Nat.sub_zero,
-    radicalPower_eq_bot_iff, ENat.natCast_toNat Module.length_ne_top]
+  simp [← RelSeries.apply_zero, ENat.natCast_toNat Module.length_ne_top]
 
 /-- The last submodule of the increasing radical composition series is the entire module. -/
 @[simp] theorem radicalCompositionSeries_last : (radicalCompositionSeries R M).last = ⊤ := by

@@ -34,10 +34,11 @@ public section
 namespace LinearMap
 
 variable {R S M N : Type*} [Semiring R] [Semiring S] [AddCommMonoid M] [Module R M]
-  [AddCommMonoid N] [Module S N] {σ : R →+* S} [RingHomSurjective σ]
+  [AddCommMonoid N] [Module S N] {σ : R →+* S}
 
 /-- The source of an injective semilinear map into a uniserial module is uniserial. -/
-theorem submodule_le_total_of_injective [Std.Total (α := Submodule S N) (· ≤ ·)]
+theorem submodule_le_total_of_injective [RingHomSurjective σ]
+    [Std.Total (α := Submodule S N) (· ≤ ·)]
     (f : M →ₛₗ[σ] N) (hf : Function.Injective f) :
     Std.Total (α := Submodule R M) (· ≤ ·) :=
   (OrderEmbedding.ofMapLEIff (Submodule.map f)
@@ -48,7 +49,7 @@ theorem submodule_le_total_of_surjective [Std.Total (α := Submodule R M) (· �
     (f : M →ₛₗ[σ] N) (hf : Function.Surjective f) :
     Std.Total (α := Submodule S N) (· ≤ ·) :=
   (OrderEmbedding.ofMapLEIff (Submodule.comap f)
-    (fun _ _ ↦ Submodule.comap_le_comap_iff_of_surjective hf)).total
+    (fun U V ↦ hf.preimage_subset_preimage_iff (s := (U : Set N)) (t := (V : Set N)))).total
 
 end LinearMap
 

@@ -54,9 +54,8 @@ simplifier can discharge it for quotient maps. -/
     let U := radicalPower R M n
     calc
       (radicalPower R M (n + 1)).map f =
-          ((Module.jacobson R U).map (f.submoduleMap U)).map (U.map f).subtype := by
-        rw [radicalPower_succ, ← Submodule.map_comp, ← f.subtype_comp_submoduleMap,
-          Submodule.map_comp]
+          ((Module.jacobson R U).map (f.submoduleMap U)).map (U.map f).subtype :=
+        f.map_radicalPower_succ n
       _ = radicalPower S N (n + 1) := by
         rw [(f.submoduleMap U).map_jacobson_of_surjective_of_total (f.submoduleMap_surjective U),
           radicalPower_succ]
