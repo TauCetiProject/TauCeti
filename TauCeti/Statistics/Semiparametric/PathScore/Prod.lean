@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Statistics.Semiparametric.PathScore
+public import TauCeti.Statistics.Semiparametric.PathScore.Basic
 import TauCeti.MeasureTheory.Function.Lp.Iterated
 import TauCeti.MeasureTheory.Measure.Prod
 
@@ -61,13 +61,8 @@ private theorem pathRemainder_prod_ae_eq [SigmaFinite ν₁] [SigmaFinite ν₂]
         (t / 2) • (fun z ↦ (g₁ z.1 * √((Q₁ 0).rnDeriv ν₁ z.1).toReal) •
           (√((Q₂ t).rnDeriv ν₂ z.2).toReal - √((Q₂ 0).rnDeriv ν₂ z.2).toReal)) +
         fun z ↦ √((Q₁ 0).rnDeriv ν₁ z.1).toReal • pathRemainder ν₂ Q₂ g₂ t z.2 := by
-  -- The density of `Q₁ s ⊗ Q₂ s` is the product of the densities.
-  have hrn (s : ℝ) : ((Q₁ s).prod (Q₂ s)).rnDeriv (ν₁.prod ν₂) =ᵐ[ν₁.prod ν₂]
-      fun z ↦ (Q₁ s).rnDeriv ν₁ z.1 * (Q₂ s).rnDeriv ν₂ z.2 := by
-    rw [prod_eq_withDensity_mul_rnDeriv (h₁.absolutelyContinuous s) (h₂.absolutelyContinuous s)]
-    exact rnDeriv_withDensity _ (((Q₁ s).measurable_rnDeriv ν₁).comp measurable_fst |>.mul
-      (((Q₂ s).measurable_rnDeriv ν₂).comp measurable_snd))
-  filter_upwards [hrn t, hrn 0] with z ht h0
+  filter_upwards [rnDeriv_prod_ae_eq (h₁.absolutelyContinuous t) (h₂.absolutelyContinuous t),
+    rnDeriv_prod_ae_eq (h₁.absolutelyContinuous 0) (h₂.absolutelyContinuous 0)] with z ht h0
   simp only [pathRemainder_apply, ht, h0, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
     ENNReal.toReal_mul, Real.sqrt_mul ENNReal.toReal_nonneg]
   ring
@@ -86,12 +81,12 @@ private theorem eLpNorm_pathRemainder_prod_le [SigmaFinite ν₁] [SigmaFinite �
         eLpNorm (fun x ↦ √((Q₁ 0).rnDeriv ν₁ x).toReal) 2 ν₁ *
           eLpNorm (pathRemainder ν₂ Q₂ g₂ t) 2 ν₂ := by
   have hb (s : ℝ) : AEStronglyMeasurable (fun y ↦ √((Q₂ s).rnDeriv ν₂ y).toReal) ν₂ :=
-    ((Q₂ s).measurable_rnDeriv ν₂).ennreal_toReal.sqrt.aestronglyMeasurable
+    (Q₂ s).aestronglyMeasurable_sqrt_toReal_rnDeriv ν₂
   rw [eLpNorm_congr_ae (pathRemainder_prod_ae_eq h₁ h₂ t)]
   refine (eLpNorm_add_le one_le_two).trans (add_le_add ((eLpNorm_add_le one_le_two).trans
     (add_le_add (TauCeti.eLpNorm_prod_smul h₁.aestronglyMeasurable_pathRemainder (hb t)).le
       ?_)) (TauCeti.eLpNorm_prod_smul
-        ((Q₁ 0).measurable_rnDeriv ν₁).ennreal_toReal.sqrt.aestronglyMeasurable
+        ((Q₁ 0).aestronglyMeasurable_sqrt_toReal_rnDeriv ν₁)
         h₂.aestronglyMeasurable_pathRemainder).le)
   rw [eLpNorm_const_smul]
   exact mul_le_mul' le_rfl
@@ -128,12 +123,17 @@ theorem prod [SigmaFinite ν₁] [SigmaFinite ν₂] [∀ t, IsFiniteMeasure (Q�
       funext y
       simp only [Pi.add_apply, add_sub_cancel]
     have hc : ENNReal.ofReal t⁻¹ * ‖t / 2‖ₑ = 2⁻¹ := by
-      rw [Real.eNorm_eq_ofReal (by positivity), ← ENNReal.ofReal_mul (by positivity),
-        show t⁻¹ * (t / 2) = 2⁻¹ by field_simp, ENNReal.ofReal_inv_of_pos two_pos,
-        ENNReal.ofReal_ofNat]
+      rw [Real.eNorm_eq_ofReal (by positivity)]
+      simp [← ENNReal.ofReal_mul (by positivity : 0 ≤ t⁻¹), div_eq_mul_inv, ht.ne']
     refine (mul_le_mul' le_rfl (eLpNorm_pathRemainder_prod_le h₁ h₂ t)).trans ?_
-    rw [← hA, ← hG, mul_add, mul_add, ← mul_assoc, ← mul_assoc, hc, mul_left_comm _ A, ← mul_assoc]
-    gcongr
+    calc
+      _ = r₁ t * eLpNorm (fun y ↦ √((Q₂ t).rnDeriv ν₂ y).toReal) 2 ν₂ +
+          (ENNReal.ofReal t⁻¹ * ‖t / 2‖ₑ) * G * D t + A * r₂ t := by
+        rw [← hA, ← hG]
+        ring
+      _ ≤ r₁ t * (B + D t) + 2⁻¹ * G * D t + A * r₂ t := by
+        rw [hc]
+        gcongr
   have hD := h₂.tendsto_eLpNorm_sqrt_sub
   have hlim := ((ENNReal.Tendsto.mul h₁.tendsto (Or.inr (ENNReal.add_ne_top.2
     ⟨hBt, ENNReal.zero_ne_top⟩)) (tendsto_const_nhds.add hD) (Or.inr ENNReal.zero_ne_top)).add

@@ -290,8 +290,8 @@ theorem aestronglyMeasurable_mul_sqrt (h : HasPathScore ν Q g) :
     AEStronglyMeasurable (fun x ↦ g x * √((Q 0).rnDeriv ν x).toReal) ν := by
   obtain ⟨s, hR, hs0⟩ := (h.eventually_memLp_pathRemainder.and self_mem_nhdsWithin).exists
   rw [mul_sqrt_eq_smul_sub_pathRemainder ν Q g (ne_of_gt hs0)]
-  exact ((((Q s).measurable_rnDeriv ν).ennreal_toReal.sqrt.sub
-    ((Q 0).measurable_rnDeriv ν).ennreal_toReal.sqrt).aestronglyMeasurable.sub
+  exact ((((Q s).aestronglyMeasurable_sqrt_toReal_rnDeriv ν).sub
+    ((Q 0).aestronglyMeasurable_sqrt_toReal_rnDeriv ν)).sub
       hR.aestronglyMeasurable).const_smul _
 
 /-- Along a path with a path score, every remainder `√q_t - √q_0 - (t / 2) g √q_0` is almost
@@ -299,9 +299,8 @@ everywhere strongly measurable with respect to the reference measure. No measura
 and no finiteness of the measures `Q t` is assumed. -/
 theorem aestronglyMeasurable_pathRemainder (h : HasPathScore ν Q g) :
     AEStronglyMeasurable (pathRemainder ν Q g t) ν := by
-  have hs (s : ℝ) : Measurable fun x ↦ √((Q s).rnDeriv ν x).toReal :=
-    ((Q s).measurable_rnDeriv ν).ennreal_toReal.sqrt
-  refine (((hs t).sub (hs 0)).aestronglyMeasurable.sub
+  refine ((((Q t).aestronglyMeasurable_sqrt_toReal_rnDeriv ν).sub
+    ((Q 0).aestronglyMeasurable_sqrt_toReal_rnDeriv ν)).sub
     (h.aestronglyMeasurable_mul_sqrt.const_mul (t / 2))).congr (ae_of_all _ fun x ↦ ?_)
   simp only [Pi.sub_apply, pathRemainder_apply, mul_assoc]
 
