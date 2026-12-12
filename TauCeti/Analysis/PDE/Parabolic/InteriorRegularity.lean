@@ -56,6 +56,19 @@ almost every `t` and every `v ∈ H¹₀(Ω)`, where `B_t` is the energy form of
 solution, `d = ∂ₜu`), with no boundary condition, no initial value and no regularity of the
 coefficients in time; `V` need not be bounded.
 
+For the weak solution of the parabolic Dirichlet problem above, the time-regularity estimate
+(`exists_hasWeakLineDerivOn_valueL_and_ae_mul_norm_sq_add_integral_le_of_isSymm_of_lipschitz`,
+in the `TauCeti.PDE` namespace) bounds `∫ ‖∂ₜu‖²_{L²}` and the energy estimate
+(`TauCeti.PDE.integral_norm_sq_le_of_ae_add_energyFormH1_eq`) bounds `∫ ‖u‖²_{H¹}`, both by
+`‖u₀‖²_{H¹}` and `∫ ‖F‖²_{L²}`. Substituting them gives the interior `L²(t₀, t₁; H²(V))` estimate
+in terms of the data alone,
+
+`∫_{t₀}^{t₁} ‖U‖²_{W^{2,2}(V)} ≤ A ‖u₀‖²_{H¹(Ω)} + B ∫_{t₀}^{t₁} ‖F‖²_{L²(Ω)}`,
+
+with `A` and `B` explicit in `C`, `δ`, `λ`, `Λ`, `β`, `γ`, the Lipschitz constant of `a` in time and
+`t₁ - t₀`
+(`TauCeti.PDE.exists_memLp_lowerOrder_eq_restrictL_and_integral_norm_sq_le_of_isSymm_of_lipschitz`).
+
 Time-independent coefficients are the case `L = 0`
 (`TauCeti.PDE.exists_memLp_lowerOrder_eq_restrictL_ball_of_isSymm`,
 `TauCeti.PDE.exists_memLp_lowerOrder_eq_restrictL_of_isSymm`), where the hypothesis on `a` is
@@ -269,6 +282,21 @@ theorem exists_memLp_lowerOrder_eq_restrictL_and_norm_le_of_thickening [Decidabl
       rw [eLpNorm_const_smul, Real.eNorm_of_nonneg (div_nonneg (sq_nonneg δ) hlam.le),
         eLpNorm_norm _ hFd.aestronglyMeasurable, eLpNorm_norm _ hval.aestronglyMeasurable]
 
+/-- A jointly measurable coefficient `f` bounded by `B` on `Ω` at almost every time lies in
+`L∞(Ω)` at almost every time, with the bound almost everywhere on every measurable `S ⊆ Ω`; these
+are the forms in which the interior estimate takes the bounds on `b` and `c`. -/
+private theorem ae_memLp_top_and_ae_norm_le_of_subset {X E : Type*} [MeasurableSpace X]
+    [NormedAddCommGroup E] {ν : Measure X} [SFinite ν] {f : ℝ → X → E} {B : ℝ} {Ω S : Set X}
+    (hΩ : MeasurableSet Ω) (hS : S ⊆ Ω) (hS' : MeasurableSet S)
+    (hf : AEStronglyMeasurable (Function.uncurry f)
+      ((volume.restrict (Ioo t₀ t₁)).prod (ν.restrict Ω)))
+    (hf_bound : ∀ᵐ t ∂volume.restrict (Ioo t₀ t₁), ∀ x ∈ Ω, ‖f t x‖ ≤ B) :
+    ∀ᵐ t ∂volume.restrict (Ioo t₀ t₁),
+      MemLp (f t) ⊤ (ν.restrict Ω) ∧ ∀ᵐ x ∂ν.restrict S, ‖f t x‖ ≤ B := by
+  filter_upwards [hf.prodMk_left, hf_bound] with t hft hbt
+  exact ⟨memLp_top_of_bound hft B (ae_restrict_of_forall_mem hΩ hbt),
+    ae_restrict_of_forall_mem hS' fun x hx => hbt x (hS hx)⟩
+
 /-- **Interior `H²` regularity in space on balls, for time-dependent coefficients.** Let the
 coefficients of `L(t) u = -∂ᵢ(aⁱʲ(t, ·) ∂ⱼu) + bⁱ(t, ·) ∂ᵢu + c(t, ·) u` satisfy, for every
 `t ∈ [t₀, t₁]`: `a(t, ·)` is measurable, uniformly elliptic on `Ω` and symmetric almost
@@ -333,19 +361,15 @@ theorem exists_memLp_lowerOrder_eq_restrictL_ball_of_isSymm_of_lipschitz [Decida
     (max (max (Lam / lam) (r * beta / lam)) (max (r * K / lam) (r ^ 2 * gamma / lam)))
   have hI : ∀ᵐ t ∂volume.restrict (Ioo t₀ t₁), t ∈ Icc t₀ t₁ :=
     (ae_restrict_mem measurableSet_Ioo).mono fun _ ht => Ioo_subset_Icc_self ht
+  have hb' := ae_memLp_top_and_ae_norm_le_of_subset Omega.isOpen.measurableSet
+    (hΩ.trans hball) Metric.isOpen_thickening.measurableSet hb hb_bound
+  have hc' := ae_memLp_top_and_ae_norm_le_of_subset Omega.isOpen.measurableSet
+    (hΩ.trans hball) Metric.isOpen_thickening.measurableSet hc hc_bound
   obtain ⟨U, hUL, hU, -⟩ := hH2 mu (V := ⟨Metric.ball x₀ r, Metric.isOpen_ball⟩) hr
     (hΩ.trans hball) (hI.mono fun t ht => (hell t ht).mono_set (hΩ.trans hball))
     (hI.mono fun t ht => (hK t ht).mono hΩ)
-    (by filter_upwards [hb.prodMk_left, hb_bound] with t hbt hbt'
-        exact memLp_top_of_bound hbt beta
-          (ae_restrict_of_forall_mem Omega.isOpen.measurableSet hbt'))
-    (by filter_upwards [hc.prodMk_left, hc_bound] with t hct hct'
-        exact memLp_top_of_bound hct gamma
-          (ae_restrict_of_forall_mem Omega.isOpen.measurableSet hct'))
-    (hb_bound.mono fun t ht => ae_restrict_of_forall_mem Metric.isOpen_thickening.measurableSet
-      fun x hx => ht x (hball (hΩ hx)))
-    (hc_bound.mono fun t ht => ae_restrict_of_forall_mem Metric.isOpen_thickening.measurableSet
-      fun x hx => (Real.norm_eq_abs (c t x)).symm.trans_le (ht x (hball (hΩ hx))))
+    (hb'.mono fun _ h => h.1) (hc'.mono fun _ h => h.1) (hb'.mono fun _ h => h.2)
+    (hc'.mono fun t h => h.2.mono fun x hx => (Real.norm_eq_abs (c t x)).symm.trans_le hx)
     ((div_le_iff₀ hlam).1 ((le_max_left _ _).trans (le_max_left _ _)))
     ((div_le_iff₀ hlam).1 ((le_max_right _ _).trans (le_max_left _ _)))
     ((div_le_iff₀ hlam).1 ((le_max_left _ _).trans (le_max_right _ _)))
@@ -449,6 +473,163 @@ theorem exists_memLp_lowerOrder_eq_restrictL_of_isSymm_of_lipschitz [DecidableEq
       exact ht i
   rw [Wkp.restrictL_one] at hv
   exact ⟨v, hv, hvn⟩
+
+/-- Squaring and integrating a pointwise bound `‖U‖ ≤ C (r ‖F - d‖ + ‖u‖)`:
+`∫ ‖U‖² ≤ 3 C² (r² (∫ ‖F‖² + ∫ ‖d‖²) + ∫ ‖u‖²)`. -/
+private theorem integral_norm_sq_le_of_ae_norm_le_mul_add {E G H : Type*} [NormedAddCommGroup E]
+    [NormedAddCommGroup G] [NormedAddCommGroup H] {ν : Measure ℝ} {U : ℝ → E} {F d : ℝ → G}
+    {u : ℝ → H} {C r : ℝ} (hC : 0 ≤ C) (hr : 0 ≤ r) (hU : MemLp U 2 ν) (hF : MemLp F 2 ν)
+    (hd : MemLp d 2 ν) (hu : MemLp u 2 ν) (hle : ∀ᵐ t ∂ν, ‖U t‖ ≤ C * (r * ‖F t - d t‖ + ‖u t‖)) :
+    ∫ t, ‖U t‖ ^ 2 ∂ν ≤
+      3 * C ^ 2 * (r ^ 2 * ((∫ t, ‖F t‖ ^ 2 ∂ν) + ∫ t, ‖d t‖ ^ 2 ∂ν) + ∫ t, ‖u t‖ ^ 2 ∂ν) := by
+  have hF2 := (memLp_two_iff_integrable_sq_norm hF.aestronglyMeasurable).1 hF
+  have hd2 := (memLp_two_iff_integrable_sq_norm hd.aestronglyMeasurable).1 hd
+  have hu2 := (memLp_two_iff_integrable_sq_norm hu.aestronglyMeasurable).1 hu
+  have hg : Integrable (fun t => 3 * C ^ 2 *
+      (r ^ 2 * ‖F t‖ ^ 2 + r ^ 2 * ‖d t‖ ^ 2 + ‖u t‖ ^ 2)) ν :=
+    (((hF2.const_mul _).add (hd2.const_mul _)).add hu2).const_mul _
+  -- Pointwise, `‖U‖² ≤ C² (r ‖F‖ + r ‖d‖ + ‖u‖)² ≤ 3 C² (r² ‖F‖² + r² ‖d‖² + ‖u‖²)`.
+  have hpt : ∀ᵐ t ∂ν, ‖U t‖ ^ 2 ≤
+      3 * C ^ 2 * (r ^ 2 * ‖F t‖ ^ 2 + r ^ 2 * ‖d t‖ ^ 2 + ‖u t‖ ^ 2) := by
+    filter_upwards [hle] with t ht
+    have h1 : ‖U t‖ ≤ C * (r * ‖F t‖ + r * ‖d t‖ + ‖u t‖) :=
+      ht.trans (by rw [← mul_add]; gcongr; exact norm_sub_le _ _)
+    have h3 (x y z : ℝ) : (x + y + z) ^ 2 ≤ 3 * (x ^ 2 + y ^ 2 + z ^ 2) := by
+      nlinarith [sq_nonneg (x - y), sq_nonneg (y - z), sq_nonneg (x - z)]
+    calc ‖U t‖ ^ 2 ≤ C ^ 2 * (r * ‖F t‖ + r * ‖d t‖ + ‖u t‖) ^ 2 := by
+          rw [← mul_pow]
+          exact pow_le_pow_left₀ (norm_nonneg _) h1 2
+      _ ≤ C ^ 2 * (3 * ((r * ‖F t‖) ^ 2 + (r * ‖d t‖) ^ 2 + ‖u t‖ ^ 2)) :=
+          mul_le_mul_of_nonneg_left (h3 _ _ _) (sq_nonneg C)
+      _ = _ := by ring
+  refine (integral_mono_ae ((memLp_two_iff_integrable_sq_norm hU.aestronglyMeasurable).1 hU) hg
+    hpt).trans_eq ?_
+  rw [integral_const_mul, integral_add (f := fun t => r ^ 2 * ‖F t‖ ^ 2 + r ^ 2 * ‖d t‖ ^ 2)
+    ((hF2.const_mul _).add (hd2.const_mul _)) hu2, integral_add (hF2.const_mul _)
+    (hd2.const_mul _), integral_const_mul, integral_const_mul, mul_add (r ^ 2)]
+
+/-- **The interior `L²(H²)` estimate for the parabolic Dirichlet problem in terms of the data**
+(Evans, §7.1.3, Theorem 5, in its interior form, for time-dependent coefficients). Fix `M`. There
+is a constant `C`, depending only on the dimension `n` and on `M`, with the following property.
+Let `L(t) u = -∂ᵢ(aⁱʲ(t, ·) ∂ⱼu) + bⁱ(t, ·) ∂ᵢu + c(t, ·) u` on `[t₀, t₁]`, `t₀ ≤ t₁`, where for
+every `t ∈ [t₀, t₁]` the principal coefficient `a(t, ·)` is measurable, uniformly elliptic on `Ω`
+with constants `λ, Λ` and symmetric almost everywhere, and `a` is Lipschitz in time with
+constant `L`. Let `b` and `c` be jointly measurable on `(t₀, t₁) × Ω`, with `‖b(t, ·)‖ ≤ β` and
+`|c(t, ·)| ≤ γ` on `Ω` for almost every `t`. Let `V` be open with its `δ`-thickening `V_δ` inside
+`Ω`, let every `x ↦ a(t, x)` be `K`-Lipschitz on `V_δ` in the operator norm of its bilinear forms,
+and suppose that `Λ ≤ M λ`, `δ β ≤ M λ`, `δ K ≤ M λ` and `δ² γ ≤ M λ`. Let `u` be a weak solution
+of `∂ₜu + L(t) u = F` in `(t₀, t₁) × Ω`, `u = 0` on `(t₀, t₁) × ∂Ω`, with forcing
+`F ∈ L²(t₀, t₁; L²(Ω))`, whose continuous `L²(Ω)`-valued representative starts at
+`u₀ ∈ H¹₀(Ω)`. Then there is a square integrable curve `U` in `W^{2,2}(V)` whose first-order part
+at almost every time is the restriction of `u(t)` to `V`, with
+
+`∫_{t₀}^{t₁} ‖U‖²_{W^{2,2}(V)} ≤ 3 C² (1 + δ⁻²)² (δ⁴ λ⁻² (‖F‖² + E) + I)`,
+
+where `‖F‖² = ∫_{t₀}^{t₁} ‖F‖²_{L²}`, `I = (λ/2)⁻¹ e^{2κT} (‖u₀‖²_{H¹} + (λ/2)⁻¹ ‖F‖²)` with
+`T = t₁ - t₀` and `κ = λ/2 + |γ| + β²/(2λ)` bounds `∫_{t₀}^{t₁} ‖u‖²_{H¹}` by the energy estimate,
+and `E = 2 e^{2 L₊ T / λ} ((Λ + λ/2) ‖u₀‖²_{H¹} + 2 ‖F‖² + 2 (|β| + |γ| + λ/2)² I)` with
+`L₊ = max L 0` bounds `∫_{t₀}^{t₁} ‖∂ₜu‖²_{L²}` by the time-regularity estimate. So `u` is
+bounded in `L²(t₀, t₁; H²(V))` by `‖u₀‖_{H¹}` and `‖F‖_{L²(L²)}` alone, with a constant that
+depends only on `n`, `M`, `δ`, `λ`, `Λ`, `β`, `γ`, `L` and `T`. No regularity of `∂Ω`, no
+boundedness of `Ω` or `V` and no sign condition on `c` is needed. -/
+theorem exists_memLp_lowerOrder_eq_restrictL_and_integral_norm_sq_le_of_isSymm_of_lipschitz
+    [DecidableEq ι] (M : ℝ) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ (mu : Measure (EuclideanSpace ℝ ι)) [mu.IsAddHaarMeasure]
+      ⦃Omega V : Opens (EuclideanSpace ℝ ι)⦄ ⦃a : ℝ → EuclideanSpace ℝ ι → Matrix ι ι ℝ⦄
+      ⦃b : ℝ → EuclideanSpace ℝ ι → EuclideanSpace ℝ ι⦄ ⦃c : ℝ → EuclideanSpace ℝ ι → ℝ⦄
+      ⦃t₀ t₁ δ lam Lam beta gamma L : ℝ⦄ ⦃K : ℝ≥0⦄ ⦃F : ℝ → Lp ℝ 2 (mu.restrict Omega)⦄
+      ⦃u₀ : W1p0 mu Omega 2⦄ ⦃u : ℝ → W1p0 mu Omega 2⦄ ⦃u' : ℝ → StrongDual ℝ (W1p0 mu Omega 2)⦄
+      ⦃w : ℝ → Lp ℝ 2 (mu.restrict Omega)⦄ (_ : t₀ ≤ t₁) (hδ : 0 < δ)
+      (hΩ : Metric.thickening δ (V : Set (EuclideanSpace ℝ ι)) ⊆ Omega),
+      (∀ t ∈ Icc t₀ t₁, AEStronglyMeasurable (a t) (mu.restrict Omega)) →
+      (∀ t ∈ Icc t₀ t₁, UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) (a t) lam Lam) →
+      (∀ t ∈ Icc t₀ t₁, ∀ᵐ x ∂mu.restrict Omega, (a t x).IsSymm) →
+      (∀ s ∈ Icc t₀ t₁, ∀ t ∈ Icc t₀ t₁, ∀ᵐ x ∂mu.restrict Omega,
+        ∀ η ξ : EuclideanSpace ℝ ι, |η ⬝ᵥ ((a t x - a s x) *ᵥ ξ)| ≤ L * |t - s| * ‖η‖ * ‖ξ‖) →
+      (∀ t ∈ Icc t₀ t₁, LipschitzOnWith K (fun x => matrixBilinearForm (a t x))
+        (Metric.thickening δ (V : Set (EuclideanSpace ℝ ι)))) →
+      AEStronglyMeasurable (Function.uncurry b)
+        ((volume.restrict (Ioo t₀ t₁)).prod (mu.restrict Omega)) →
+      AEStronglyMeasurable (Function.uncurry c)
+        ((volume.restrict (Ioo t₀ t₁)).prod (mu.restrict Omega)) →
+      (∀ᵐ t ∂volume.restrict (Ioo t₀ t₁),
+        ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), ‖b t x‖ ≤ beta) →
+      (∀ᵐ t ∂volume.restrict (Ioo t₀ t₁),
+        ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), ‖c t x‖ ≤ gamma) →
+      Lam ≤ M * lam → δ * beta ≤ M * lam → δ * K ≤ M * lam → δ ^ 2 * gamma ≤ M * lam →
+      MemLp F 2 (volume.restrict (Ioo t₀ t₁)) →
+      HasWeakLineDerivOn volume ⟨Ioo t₀ t₁, isOpen_Ioo⟩
+        (fun t => (W1p0.valueL (mu := mu) (Omega := Omega) (p := 2)).gelfandDual
+          (W1p0.valueL (u t))) u' 1 →
+      MemLp u 2 (volume.restrict (Ioo t₀ t₁)) → MemLp u' 2 (volume.restrict (Ioo t₀ t₁)) →
+      (∀ᵐ t ∂volume.restrict (Ioo t₀ t₁), ∀ v : W1p0 mu Omega 2,
+        u' t v + energyFormH1 (a t) (b t) (c t) (u t : W1p mu Omega 2) (v : W1p mu Omega 2) =
+          ⟪F t, W1p0.valueL v⟫_ℝ) →
+      ContinuousOn w (Icc t₀ t₁) →
+      (fun t => W1p0.valueL (u t)) =ᵐ[volume.restrict (Ioo t₀ t₁)] w →
+      w t₀ = W1p0.valueL u₀ →
+      ∃ U : ℝ → Wkp mu V 2 2, MemLp U 2 (volume.restrict (Ioo t₀ t₁)) ∧
+        (∀ᵐ t ∂volume.restrict (Ioo t₀ t₁),
+          Wkp.lowerOrder 1 (U t) = W1p.restrictL (SetLike.coe_subset_coe.mp
+            ((Metric.self_subset_thickening hδ _).trans hΩ)) (u t : W1p mu Omega 2)) ∧
+        ∫ t in Ioo t₀ t₁, ‖U t‖ ^ 2 ≤ 3 * (C * (1 + δ⁻¹ ^ 2)) ^ 2 *
+          (δ ^ 4 / lam ^ 2 * ((∫ t in Ioo t₀ t₁, ‖F t‖ ^ 2) +
+            2 * Real.exp (2 * max L 0 * (t₁ - t₀) / lam) *
+              ((Lam + lam / 2) * ‖u₀‖ ^ 2 + 2 * (∫ t in Ioo t₀ t₁, ‖F t‖ ^ 2) +
+                2 * (|beta| + |gamma| + lam / 2) ^ 2 * ((lam / 2)⁻¹ *
+                  Real.exp (2 * (lam / 2 + |gamma| + beta ^ 2 / (2 * lam)) * (t₁ - t₀)) *
+                    (‖u₀‖ ^ 2 + (lam / 2)⁻¹ * ∫ t in Ioo t₀ t₁, ‖F t‖ ^ 2)))) +
+            (lam / 2)⁻¹ * Real.exp (2 * (lam / 2 + |gamma| + beta ^ 2 / (2 * lam)) * (t₁ - t₀)) *
+              (‖u₀‖ ^ 2 + (lam / 2)⁻¹ * ∫ t in Ioo t₀ t₁, ‖F t‖ ^ 2)) := by
+  obtain ⟨C, hC, hH2⟩ := exists_memLp_lowerOrder_eq_restrictL_and_norm_le_of_thickening (ι := ι) M
+  refine ⟨C, hC, fun mu _ Omega V a b c t₀ t₁ δ lam Lam beta gamma L K F u₀ u u' w ht hδ hΩ ha
+    hell hsymm hLip hK hb hc hb_bound hc_bound hMΛ hMβ hMK hMγ hF h hu hu' heq hw hae h₀ => ?_⟩
+  have hI : ∀ᵐ t ∂volume.restrict (Ioo t₀ t₁), t ∈ Icc t₀ t₁ :=
+    (ae_restrict_mem measurableSet_Ioo).mono fun _ ht => Ioo_subset_Icc_self ht
+  have hlam : 0 < lam := (hell t₀ (left_mem_Icc.2 ht)).pos
+  have hLam : 0 < Lam :=
+    hlam.trans_le (uniformlyEllipticOn_iff.1 (hell t₀ (left_mem_Icc.2 ht))).2.1
+  -- The time derivative `d = ∂ₜu`, with the time-regularity estimate bounding `∫ ‖d‖²`, and the
+  -- energy estimate bounding `∫ ‖u‖²_{H¹}`.
+  obtain ⟨d, hd, -, hu'd, hE⟩ :=
+    exists_hasWeakLineDerivOn_valueL_and_ae_mul_norm_sq_add_integral_le_of_isSymm_of_lipschitz ht
+      ha hell hsymm hLip hb hc hb_bound hc_bound hF h hu hu' heq hw hae h₀
+  have hu2 := integral_norm_sq_le_of_ae_add_energyFormH1_eq ht hlam (hI.mono fun t ht => ha t ht)
+    (hI.mono fun t ht => hell t ht) hb hc hb_bound hc_bound hF h hu hu' heq hw hae h₀
+  -- The interior estimate for `L(t) u(t) = F(t) - d(t)` at almost every time.
+  have hb' := ae_memLp_top_and_ae_norm_le_of_subset Omega.isOpen.measurableSet hΩ
+    Metric.isOpen_thickening.measurableSet hb hb_bound
+  have hc' := ae_memLp_top_and_ae_norm_le_of_subset Omega.isOpen.measurableSet hΩ
+    Metric.isOpen_thickening.measurableSet hc hc_bound
+  obtain ⟨U, hUL, hU, -⟩ := hH2 mu hδ hΩ (hI.mono fun t ht => (hell t ht).mono_set hΩ)
+    (hI.mono fun t ht => hK t ht)
+    (hb'.mono fun _ h => h.1) (hc'.mono fun _ h => h.1) (hb'.mono fun _ h => h.2)
+    (hc'.mono fun t h => h.2.mono fun x hx => (Real.norm_eq_abs (c t x)).symm.trans_le hx)
+    hMΛ hMβ hMK hMγ (hF.sub hd) ((w1p0Submodule mu Omega 2).toSubmodule.subtypeL.comp_memLp' hu)
+    (by filter_upwards [heq, hu'd] with t ht hdt v
+        rw [← hdt v]
+        exact ht v)
+  refine ⟨U, hUL, hU.mono fun t ht => ht.1, ?_⟩
+  -- Square and integrate the pointwise estimate, then bound `∫ ‖d‖²` and `∫ ‖u‖²_{H¹}` by the data.
+  have hint := integral_norm_sq_le_of_ae_norm_le_mul_add (C := C * (1 + δ⁻¹ ^ 2))
+    (r := δ ^ 2 / lam) (mul_nonneg hC (by positivity))
+    (div_nonneg (sq_nonneg δ) hlam.le) hUL hF hd hu (hU.mono fun t ht => ht.2.trans <| by
+      rw [mul_div_right_comm]
+      gcongr
+      exact (W1p.norm_value_le (u t : W1p mu Omega 2)).trans_eq (Submodule.norm_coe _))
+  refine hint.trans ?_
+  calc _ = 3 * (C * (1 + δ⁻¹ ^ 2)) ^ 2 * (δ ^ 4 / lam ^ 2 * ((∫ t in Ioo t₀ t₁, ‖F t‖ ^ 2) +
+        ∫ t in Ioo t₀ t₁, ‖d t‖ ^ 2) + ∫ t in Ioo t₀ t₁, ‖u t‖ ^ 2) := by ring
+    _ ≤ _ := by
+      -- `∫ ‖u‖²_{H¹}` is bounded by the energy estimate `hu2`, which `gcongr` finds.
+      gcongr 3 * _ * (_ * (_ + ?_) + ?_)
+      -- `∫ ‖d‖²` is bounded at any time where the time-regularity estimate holds.
+      rcases eq_or_ne (volume.restrict (Ioo t₀ t₁)) 0 with hμ | hμ
+      · rw [hμ, integral_zero_measure]
+        positivity
+      · have : (ae (volume.restrict (Ioo t₀ t₁))).NeBot := ae_neBot.2 hμ
+        obtain ⟨t, ht⟩ := hE.exists
+        nlinarith [sq_nonneg ‖u t‖]
 
 end TimeDependent
 
