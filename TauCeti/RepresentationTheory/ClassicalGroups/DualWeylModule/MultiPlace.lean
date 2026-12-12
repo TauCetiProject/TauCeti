@@ -7,6 +7,8 @@ module
 
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Basis
 import TauCeti.Algebra.MvPolynomial.Equiv
+import TauCeti.Data.Finsupp.Weight
+import TauCeti.RingTheory.MvPolynomial.WeightedHomogeneous
 
 /-!
 # Multi-place dual Weyl modules and the product bideterminant basis
@@ -50,6 +52,11 @@ The basis theorem is proved by induction on `Fintype.card Φ` (via `Fin k` and
   `TauCeti.DualWeylModule.prod_rename_bideterminant_mem_multiDualWeylModule`: single-place
   embeddings, products of one-place dual Weyl vectors, and products of bideterminants of arbitrary
   fillings lie in `multiDualWeylModule`.
+* `TauCeti.DualWeylModule.multiColumnOperation_prodMvPolynomialMulLeft`: the multi-place row
+  action `Matrix.prodMvPolynomialMulLeft z` commutes with the multi-place column operations.
+* `TauCeti.DualWeylModule.prodMvPolynomialMulLeft_mem_multiDualWeylModule`: the row action
+  `Matrix.prodMvPolynomialMulLeft z` at every place maps `multiDualWeylModule R N' d` into
+  `multiDualWeylModule R N d`.
 * `TauCeti.DualWeylModule.rename_sigmaCongrLeft_mem_multiDualWeylModule_iff`: reindexing
   invariance of `multiDualWeylModule` along an equivalence of place index types.
 * `TauCeti.DualWeylModule.linearIndependent_prod_rename_bideterminant_ssytFilling` and
@@ -69,6 +76,11 @@ Adapted from `New.GL.minorProduct_mem_nabla` and `New.GL.exists_isStdMinorFamily
 (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic PBC),
 commit `72fead102f663d5c7a407964a13dc0cf9d977207`, using the semistandard-tableau basis of
 `TauCeti.DualWeylModule.Basis` in place of an abstract bordering family.
+
+The row-action results `multiColumnOperation_prodMvPolynomialMulLeft` and
+`prodMvPolynomialMulLeft_mem_multiDualWeylModule` generalize the one-place
+`TauCeti.DualWeylModule.columnOperation_mvPolynomialMulLeft` and
+`TauCeti.DualWeylModule.mvPolynomialMulLeft_mem_dualWeylModule`, following their proofs.
 -/
 
 public section
@@ -245,6 +257,72 @@ theorem prod_rename_bideterminant_mem_multiDualWeylModule {R : Type*} [CommRing 
   prod_rename_mem_multiDualWeylModule fun τ ↦ bideterminant_mem_dualWeylModule R (μ τ) (hμ τ) (T τ)
 
 end ProdMem
+
+section MulLeft
+
+variable {R : Type*} [CommSemiring R] {Φ : Type*} [DecidableEq Φ] {N N' n : Φ → ℕ}
+
+/-- The multi-place row action, left translation `x ↦ z x` at every place, commutes with the
+multi-place column operations, which act on the columns: `multiColumnOperation` of the image
+is the image of `multiColumnOperation` under the coefficientwise row action. -/
+theorem multiColumnOperation_prodMvPolynomialMulLeft (z : ∀ τ, Matrix (Fin (N' τ)) (Fin (N τ)) R)
+    (τ : Φ) (s t : Fin (n τ)) (f : MvPolynomial (Σ i : Φ, Fin (N' i) × Fin (n i)) R) :
+    multiColumnOperation R τ s t (Matrix.prodMvPolynomialMulLeft z f) =
+      Polynomial.mapAlgHom (Matrix.prodMvPolynomialMulLeft z) (multiColumnOperation R τ s t f) := by
+  have h : (multiColumnOperation (N := N) R τ s t).comp
+        (Matrix.prodMvPolynomialMulLeft (n := fun i ↦ Fin (n i)) z) =
+      (Polynomial.mapAlgHom (Matrix.prodMvPolynomialMulLeft z)).comp
+        (multiColumnOperation (N := N') R τ s t) := by
+    refine MvPolynomial.algHom_ext fun ⟨τ', b, i⟩ ↦ ?_
+    by_cases hτ : τ' = τ
+    · subst hτ
+      -- The coefficient maps commute: `rename` after the one-place action is the multi-place
+      -- action after `rename`, lifted to polynomials with `Polynomial.mapAlgHom_comp`.
+      have hc : (Polynomial.mapAlgHom (rename (R := R) (Sigma.mk τ'))).comp
+            (Polynomial.mapAlgHom (Matrix.mvPolynomialMulLeft (n := Fin (n τ')) (z τ'))) =
+          (Polynomial.mapAlgHom (Matrix.prodMvPolynomialMulLeft (n := fun i ↦ Fin (n i)) z)).comp
+            (Polynomial.mapAlgHom (rename (Sigma.mk τ'))) := by
+        rw [Polynomial.mapAlgHom_comp, Polynomial.mapAlgHom_comp]
+        exact congrArg Polynomial.mapAlgHom
+          (AlgHom.ext fun g ↦ by
+            rw [AlgHom.comp_apply, AlgHom.comp_apply, Matrix.prodMvPolynomialMulLeft_rename])
+      have hX := (rename_X (R := R) (Sigma.mk (β := fun i ↦ Fin (N' i) × Fin (n i)) τ') (b, i)).symm
+      rw [hX]
+      simp only [AlgHom.comp_apply, Matrix.prodMvPolynomialMulLeft_rename,
+        multiColumnOperation_rename_same, columnOperation_mvPolynomialMulLeft]
+      simpa only [AlgHom.comp_apply, Polynomial.coe_mapAlgHom, AlgHom.toRingHom_eq_coe] using
+        DFunLike.congr_fun hc (columnOperation R s t (X (b, i)))
+    · simp [hτ]
+  exact congr($h f)
+
+/-- **The row action preserves the multi-place dual Weyl module.** For every family of
+`N' τ × N τ` matrices `z τ`, the row action replacing the variables at every place `τ` by the
+entries of `z τ * x_τ` maps `multiDualWeylModule R N' d` into `multiDualWeylModule R N d`. -/
+theorem prodMvPolynomialMulLeft_mem_multiDualWeylModule
+    (z : ∀ τ, Matrix (Fin (N' τ)) (Fin (N τ)) R) {d : ∀ τ, Fin (n τ) → ℕ}
+    {f : MvPolynomial (Σ τ : Φ, Fin (N' τ) × Fin (n τ)) R}
+    (hf : f ∈ multiDualWeylModule R N' d) :
+    Matrix.prodMvPolynomialMulLeft z f ∈ multiDualWeylModule R N d := by
+  rw [mem_multiDualWeylModule] at hf ⊢
+  refine ⟨fun m hm τ s ↦ ?_, fun τ s t hst ↦ ?_⟩
+  · have hf' : f.IsWeightedHomogeneous (fun p : Σ i, Fin (N' i) × Fin (n i) ↦
+        if (⟨p.1, p.2.2⟩ : Σ i, Fin (n i)) = ⟨τ, s⟩ then 1 else 0) (d τ s) := fun {m'} hm' ↦ by
+      rw [Finsupp.weight_ite_sigma_snd_eq_sum]
+      exact hf.1 m' (mem_support_iff.mpr hm') τ s
+    have hw : (Matrix.prodMvPolynomialMulLeft z f).IsWeightedHomogeneous
+        (fun p : Σ i, Fin (N i) × Fin (n i) ↦
+          if (⟨p.1, p.2.2⟩ : Σ i, Fin (n i)) = ⟨τ, s⟩ then 1 else 0) (d τ s) := by
+      rw [Matrix.prodMvPolynomialMulLeft_def]
+      refine IsWeightedHomogeneous.aeval hf' fun p ↦ IsWeightedHomogeneous.sum _ _ _ fun a _ ↦ ?_
+      -- The weights of `X p` and `X ⟨p.1, a, p.2.2⟩` agree by definition.
+      simpa using (isWeightedHomogeneous_C _ (z p.1 p.2.1 a)).mul
+        (isWeightedHomogeneous_X R _ (⟨p.1, a, p.2.2⟩ : Σ i, Fin (N i) × Fin (n i)))
+    rw [← Finsupp.weight_ite_sigma_snd_eq_sum (β := fun i ↦ Fin (n i)) m τ s,
+      hw (mem_support_iff.mp hm)]
+  · rw [multiColumnOperation_prodMvPolynomialMulLeft, hf.2 τ s t hst]
+    simp
+
+end MulLeft
 
 section Splitting
 
