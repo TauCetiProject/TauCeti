@@ -88,6 +88,10 @@ convolution into the familiar sums `∑' y, L (f (x / y)) (g y)` and `∑' y, L 
   `DiscreteConvolution.hasSum_tsum_mul_sub`: on a group, for two absolutely summable families
   in a complete normed ring, `x ↦ ∑' y, f y * g (x / y)` (their convolution when the group is
   commutative) sums to `(∑ f) (∑ g)`.
+* `DiscreteConvolution.summable_mul_apply_inv_mul` and its additive version
+  `DiscreteConvolution.summable_mul_apply_neg_add`: on a group, for two absolutely summable
+  families in a complete normed ring, the family `(y, x) ↦ f y * g (y⁻¹ * x)`, whose sums over `y`
+  are the values of `f ⋆ᵣ g`, is summable on `M × M`.
 * `DiscreteConvolution.tsum_mul_sub_eq_sum_antidiagonal`,
   `DiscreteConvolution.tsum_mul_sub_eq_zero_of_neg`: the convolution `∑' i, f i * g (m - i)` of
   two families on `ℤ` supported in nonnegative degrees is the finite antidiagonal sum at a
@@ -405,6 +409,19 @@ theorem hasSum_tsum_mul_div [NormedRing R] [CompleteSpace R] {f g : M → R}
     ext p
     simp [e]
   exact hF.prod_fiberwise fun x ↦ (hF.summable.prod_factor x).hasSum
+
+/-- On a group, for two absolutely summable families `f`, `g` in a complete normed ring, the
+family `(y, x) ↦ f y * g (y⁻¹ * x)` on `M × M`, whose sums over `y` are the values of `f ⋆ᵣ g`, is
+summable. -/
+@[to_additive (dont_translate := R) summable_mul_apply_neg_add
+  /-- On an additive group, for two absolutely summable families `f`, `g` in a complete normed
+  ring, the family `(y, x) ↦ f y * g (-y + x)` on `M × M`, whose sums over `y` are the values of
+  `f ⋆ᵣ₊ g`, is summable. -/]
+theorem summable_mul_apply_inv_mul [NormedRing R] [CompleteSpace R] {f g : M → R}
+    (hf : Summable fun y ↦ ‖f y‖) (hg : Summable fun z ↦ ‖g z‖) :
+    Summable fun p : M × M ↦ f p.1 * g (p.1⁻¹ * p.2) :=
+  (Equiv.prodShear (Equiv.refl M) fun y ↦ Equiv.mulLeft y⁻¹).summable_iff.2
+    (summable_mul_of_summable_norm hf hg)
 
 /-- On a group, inversion reverses ring convolution with commutative values:
 `(f ⋆ᵣ g) x⁻¹ = ((g ·⁻¹) ⋆ᵣ (f ·⁻¹)) x`. -/
