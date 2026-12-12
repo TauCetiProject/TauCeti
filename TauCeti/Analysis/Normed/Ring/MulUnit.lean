@@ -169,10 +169,10 @@ theorem IsNormMulUnit.of_norm_sub_lt [HasSummableGeomSeries A] [IsUltrametricDis
   rw [eq_units_mul_one_sub u f, sub_eq_add_neg]
   exact hu.mul (isNormMulUnit_one_add (by rw [norm_neg]; exact norm_units_inv_mul_sub_lt_one hu hf))
 
-/-- **The Neumann series of the inverse.** If `‖f - u‖ < ‖u‖` for a multiplicative unit `u`, then
-`x = u⁻¹ * (u - f)` has norm less than one and `f⁻¹ = ∑ₙ xⁿ * u⁻¹`. -/
-theorem IsNormMulUnit.hasSum_inverse_of_norm_sub_lt [HasSummableGeomSeries A] {u : Aˣ}
-    (hu : IsNormMulUnit (u : A)) {f : A} (hf : ‖f - u‖ < ‖(u : A)‖) :
+/-- The inverse of a unit's perturbation is its Neumann series when the relative
+perturbation has norm less than one. No multiplicativity of the norm is required. -/
+theorem _root_.Units.hasSum_ringInverse_of_norm_inv_mul_sub_lt_one [HasSummableGeomSeries A]
+    (u : Aˣ) {f : A} (hf : ‖((u⁻¹ : Aˣ) : A) * (u - f)‖ < 1) :
     HasSum (fun n : ℕ ↦ (((u⁻¹ : Aˣ) : A) * (u - f)) ^ n * ((u⁻¹ : Aˣ) : A))
       (Ring.inverse f) := by
   have hf' : Ring.inverse f =
@@ -180,7 +180,15 @@ theorem IsNormMulUnit.hasSum_inverse_of_norm_sub_lt [HasSummableGeomSeries A] {u
     conv_lhs => rw [eq_units_mul_one_sub u f]
     rw [Ring.inverse_mul (.inl u.isUnit), Ring.inverse_unit]
   rw [hf']
-  exact (hasSum_geom_series_inverse _ (norm_units_inv_mul_sub_lt_one hu hf)).mul_right _
+  exact (hasSum_geom_series_inverse _ hf).mul_right _
+
+/-- **The Neumann series of the inverse.** If `‖f - u‖ < ‖u‖` for a multiplicative unit `u`, then
+`x = u⁻¹ * (u - f)` has norm less than one and `f⁻¹ = ∑ₙ xⁿ * u⁻¹`. -/
+theorem IsNormMulUnit.hasSum_inverse_of_norm_sub_lt [HasSummableGeomSeries A] {u : Aˣ}
+    (hu : IsNormMulUnit (u : A)) {f : A} (hf : ‖f - u‖ < ‖(u : A)‖) :
+    HasSum (fun n : ℕ ↦ (((u⁻¹ : Aˣ) : A) * (u - f)) ^ n * ((u⁻¹ : Aˣ) : A))
+      (Ring.inverse f) :=
+  u.hasSum_ringInverse_of_norm_inv_mul_sub_lt_one (norm_units_inv_mul_sub_lt_one hu hf)
 
 /-- If `‖f - u‖ < ‖u‖` for a multiplicative unit `u`, then the inverse of `f` has norm
 `‖u‖⁻¹`. -/
