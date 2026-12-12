@@ -56,7 +56,7 @@ spanned by those variables. -/]
 theorem ker_mapRingHom_killCompl [Monoid M] (hf : Function.Injective f) :
     RingHom.ker (mapRingHom M (killCompl (R := R) hf : MvPolynomial σ R →+* MvPolynomial τ R)) =
       Ideal.span ((fun a => single 1 (X a)) '' (Set.range f)ᶜ) := by
-  rw [ker_mapRingHom, ← AlgHom.ker_coe, ker_killCompl, Ideal.map_span,
+  rw [ker_mapRingHom, ker_killCompl, Ideal.map_span,
     Set.image_image]
   simp only [coe_algebraMap, Algebra.algebraMap_self, Function.comp_def, RingHom.id_apply]
 
