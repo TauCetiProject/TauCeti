@@ -15,6 +15,7 @@ public import TauCeti.AlgebraicGeometry.Scheme.CodimensionOnePoint
 public import TauCeti.AlgebraicGeometry.Scheme.KrullDimension
 public import TauCeti.RingTheory.KrullDimension.Fiber
 import Mathlib.RingTheory.Flat.TorsionFree
+import TauCeti.AlgebraicGeometry.Morphisms.FiniteType.Basic
 import TauCeti.AlgebraicGeometry.Scheme.SpecOver
 import TauCeti.RingTheory.KrullDimension.ValuationRing
 
@@ -310,10 +311,9 @@ theorem relativeDimensionLE_iff_topologicalKrullDim_preimage_genericPoint_le {R 
   let := f.sectionsAlgebra U
   have hφ := f.fromSpec_toSpec hU
   have : Flat (Spec.map (CommRingCat.ofHom (algebraMap R Γ(X, U)))) := hφ ▸ inferInstance
-  have : LocallyOfFiniteType (Spec.map (CommRingCat.ofHom (algebraMap R Γ(X, U)))) :=
-    hφ ▸ inferInstance
-  have : Algebra.FiniteType R Γ(X, U) := RingHom.finiteType_algebraMap.mp <|
-    (HasRingHomProperty.Spec_iff (P := @LocallyOfFiniteType)).mp ‹_›
+  have : Algebra.FiniteType R Γ(X, U) := by
+    rw [← RingHom.finiteType_algebraMap, Scheme.Hom.algebraMap_sections]
+    exact f.finiteType_ΓSpecIso_inv_comp_appLE hU
   have : Module.Flat R Γ(X, U) := RingHom.flat_algebraMap_iff.mp <|
     (HasRingHomProperty.Spec_iff (P := @Flat)).mp ‹_›
   have hgen : ringKrullDim ((⊥ : Ideal R).Fiber Γ(X, U)) ≤ d := by
