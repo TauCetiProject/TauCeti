@@ -219,6 +219,28 @@ theorem levi_injective (e : IsometryEquiv (hyperbolic R σ ε ι) H) :
   have hx := DFunLike.congr_fun (congrArg Subtype.val h) (e x)
   simpa using hx
 
+omit [DecidableEq ι] in
+/-- Conjugating an isometry of `H` by the splitting gives an isometry of the hyperbolic space. -/
+theorem conj_mem_isometryGroup (e : IsometryEquiv (hyperbolic R σ ε ι) H)
+    (g : H.form.isometryGroup) :
+    e.toLinearEquiv.trans ((g : V ≃ₗ[R] V).trans e.toLinearEquiv.symm) ∈
+      (hyperbolic R σ ε ι).form.isometryGroup := by
+  rw [LinearMap.mem_isometryGroup_iff]
+  intro x y
+  simp only [LinearEquiv.trans_apply, coe_toLinearEquiv, coe_symm_toLinearEquiv, e.symm.map_app]
+  rw [LinearMap.isometryGroup_map_app, e.map_app]
+
+omit [DecidableEq ι] in
+/-- An isometry of `H` is determined by the isometry it induces through the splitting. -/
+theorem eq_of_conj_eq (e : IsometryEquiv (hyperbolic R σ ε ι) H)
+    {g g' : H.form.isometryGroup}
+    (h : e.toLinearEquiv.trans ((g : V ≃ₗ[R] V).trans e.toLinearEquiv.symm) =
+      e.toLinearEquiv.trans ((g' : V ≃ₗ[R] V).trans e.toLinearEquiv.symm)) : g = g' := by
+  apply Subtype.ext
+  apply LinearEquiv.ext
+  intro v
+  simpa using congrArg e (DFunLike.congr_fun h (e.symm v))
+
 /-- Among isometries, the Levi element is characterized by its action on the second
 coordinate subspace and preservation of the first coordinate subspace of the splitting. -/
 theorem eq_levi_iff (e : IsometryEquiv (hyperbolic R σ ε ι) H)
@@ -231,12 +253,7 @@ theorem eq_levi_iff (e : IsometryEquiv (hyperbolic R σ ε ι) H)
     constructor <;> intro x <;> simp
   · rintro ⟨hfirst, hsecond⟩
     let f := e.toLinearEquiv.trans ((g : V ≃ₗ[R] V).trans e.toLinearEquiv.symm)
-    have hf : f ∈ (hyperbolic R σ ε ι).form.isometryGroup := by
-      rw [LinearMap.mem_isometryGroup_iff]
-      intro x y
-      simp only [f, LinearEquiv.trans_apply, coe_toLinearEquiv, coe_symm_toLinearEquiv,
-        e.symm.map_app]
-      rw [LinearMap.isometryGroup_map_app, e.map_app]
+    have hf : f ∈ (hyperbolic R σ ε ι).form.isometryGroup := e.conj_mem_isometryGroup g
     have hf_eq : f = hyperbolicLevi σ a := eq_hyperbolicLevi_of_apply_snd f hf a
       (fun x ↦ by simpa only [f, LinearEquiv.trans_apply, coe_toLinearEquiv,
         coe_symm_toLinearEquiv] using hfirst x)
