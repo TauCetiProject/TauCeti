@@ -9,6 +9,7 @@ public import TauCeti.Probability.Distributions.Gaussian.ProperComplex.Moments
 public import TauCeti.Probability.Distributions.Gaussian.MomentRecursion
 public import TauCeti.LinearAlgebra.Matrix.Permanent.Basic
 import Mathlib.Probability.Distributions.Gaussian.Fernique
+import TauCeti.Probability.Distributions.Gaussian.ProperComplex.PDF
 import TauCeti.MeasureTheory.Integral.Bochner.Star
 import TauCeti.Data.Finset.Sum
 import TauCeti.Algebra.BigOperators.Fin
@@ -21,7 +22,9 @@ coordinates. Iterating this recursion gives the permanent of the cross-covarianc
 when the two degrees agree; moments of unequal holomorphic and antiholomorphic degree vanish.
 Coordinates may repeat, and the covariance may be singular. The noncentered formula sums over
 partial matchings, multiplying by the means at unpaired positions. `HasLaw` versions apply the
-formulas directly to random vectors on an arbitrary measurable sample space.
+formulas directly to random vectors on an arbitrary measurable sample space. Read through the
+density `π⁻¹ e^{-|z|²}` of the standard scalar law, the scalar mixed moments are the planar
+Gaussian integrals `∫ e^{-|z|²} z ^ j conj z ^ k dz = π k! δⱼₖ` for Lebesgue measure on `ℂ`.
 
 ## References
 
@@ -342,6 +345,49 @@ theorem integral_pow_mul_conj_pow_properComplexGaussianScalar (n r : ℕ) :
   · simpa using integral_prod_mul_prod_conj_sub_fin_eq_zero (fun _ : Unit ↦ (0 : ℂ))
       (Matrix.PosSemidef.one : (1 : Matrix Unit Unit ℂ).PosSemidef) n r h
       (fun _ ↦ ()) (fun _ ↦ ())
+
+/-- The density `π⁻¹ e^{-|z|²}` of the standard proper complex Gaussian, read through `toReal`. -/
+private theorem toReal_ofReal_exp_neg_norm_sq_div_pi (z : ℂ) :
+    (ENNReal.ofReal (Real.exp (-‖z‖ ^ 2) / Real.pi)).toReal = Real.exp (-‖z‖ ^ 2) / Real.pi :=
+  ENNReal.toReal_ofReal (by positivity)
+
+/-- The Gaussian-weighted monomial `e^{-|z|²} z ^ j conj z ^ k` is `π` times the standard proper
+complex Gaussian density times `z ^ j conj z ^ k`. -/
+private theorem exp_neg_norm_sq_mul_pow_mul_conj_pow (j k : ℕ) (z : ℂ) :
+    (Real.exp (-‖z‖ ^ 2) : ℂ) * (z ^ j * conj z ^ k) =
+      (Real.pi : ℂ) * ((Real.exp (-‖z‖ ^ 2) / Real.pi) • (z ^ j * conj z ^ k)) := by
+  have hπ : (Real.pi : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 Real.pi_ne_zero
+  rw [Complex.real_smul]
+  push_cast
+  field_simp
+
+/-- The Gaussian-weighted monomials `e^{-|z|²} z ^ j conj z ^ k` are integrable for Lebesgue
+measure on `ℂ`, including unequal degrees and zero powers. -/
+theorem integrable_exp_neg_norm_sq_mul_pow_mul_conj_pow (j k : ℕ) :
+    Integrable fun z : ℂ ↦ (Real.exp (-‖z‖ ^ 2) : ℂ) * (z ^ j * conj z ^ k) := by
+  have h := integrable_pow_mul_conj_pow_properComplexGaussianScalar j k
+  rw [properComplexGaussianScalar_eq_withDensity, integrable_withDensity_iff_integrable_smul'
+    (by fun_prop) (.of_forall fun _ ↦ ENNReal.ofReal_lt_top)] at h
+  simp_rw [toReal_ofReal_exp_neg_norm_sq_div_pi] at h
+  simp_rw [exp_neg_norm_sq_mul_pow_mul_conj_pow]
+  exact h.const_mul _
+
+/-- **Planar Gaussian mixed moments**: for Lebesgue measure on `ℂ`,
+`∫ e^{-|z|²} z ^ j conj z ^ k dz` is `π k!` if `j = k` and `0` otherwise. Up to the factor `π`,
+these are the mixed moments
+`TauCeti.Probability.integral_pow_mul_conj_pow_properComplexGaussianScalar` of the standard proper
+complex Gaussian, whose density is `π⁻¹ e^{-|z|²}`. -/
+theorem integral_exp_neg_norm_sq_mul_pow_mul_conj_pow (j k : ℕ) :
+    ∫ z : ℂ, (Real.exp (-‖z‖ ^ 2) : ℂ) * (z ^ j * conj z ^ k) =
+      if j = k then (Real.pi : ℂ) * k.factorial else 0 := by
+  have h := integral_pow_mul_conj_pow_properComplexGaussianScalar j k
+  rw [properComplexGaussianScalar_eq_withDensity, integral_withDensity_eq_integral_toReal_smul
+    (by fun_prop) (.of_forall fun _ ↦ ENNReal.ofReal_lt_top)] at h
+  simp_rw [toReal_ofReal_exp_neg_norm_sq_div_pi] at h
+  simp_rw [exp_neg_norm_sq_mul_pow_mul_conj_pow, integral_const_mul, h]
+  split_ifs with hjk
+  · rw [hjk]
+  · rw [mul_zero]
 
 end TauCeti.Probability
 
