@@ -30,6 +30,8 @@ group. The Gram matrix may be degenerate.
   finite adelic matrices.
 * `TauCeti.exists_mem_integralAdelicUnitaryGroup_mul_eq_of_conjTranspose_mul_self_eq_one`: the case
   of orthonormal frames.
+* `TauCeti.exists_mem_integralAdelicUnitaryGroup_smul_single_eq`: `K₀` moves a standard basis
+  vector to every integral vector of norm one.
 
 ## Method
 
@@ -146,5 +148,31 @@ theorem exists_mem_integralAdelicUnitaryGroup_mul_eq_of_conjTranspose_mul_self_e
       (((g : finiteAdelicUnitaryGroup E ι) : GL ι 𝔸ᶠ[E]) : Matrix ι ι 𝔸ᶠ[E]) *
         X.map Subtype.val = Y.map Subtype.val :=
   exists_mem_integralAdelicUnitaryGroup_mul_eq h₄ h₇ hX hY (hX.trans hY.symm)
+
+/-- **Witt's theorem over the integral finite adeles for one vector.** Let the CM field `E`
+contain a primitive fourth and a primitive seventh root of unity. Every vector `z` of norm one
+with integral entries is `k e` for a standard basis vector `e` and some `k ∈ K₀`. -/
+theorem exists_mem_integralAdelicUnitaryGroup_smul_single_eq {ζ₄ ζ₇ : E}
+    (h₄ : IsPrimitiveRoot ζ₄ 4) (h₇ : IsPrimitiveRoot ζ₇ 7) (i₀ : ι) {z : ι → 𝔸ᶠ[E]}
+    (hz : ∀ i, z i ∈ integralAdeles (𝓞 E) E) (hzz : star z ⬝ᵥ z = 1) :
+    ∃ k : integralAdelicUnitaryGroup E ι, k • (Pi.single i₀ 1 : ι → 𝔸ᶠ[E]) = z := by
+  let X : Matrix ι Unit (integralAdeles (𝓞 E) E) := Matrix.of fun i _ ↦
+    (Pi.single i₀ 1 : ι → integralAdeles (𝓞 E) E) i
+  let Y : Matrix ι Unit (integralAdeles (𝓞 E) E) := Matrix.of fun i _ ↦ ⟨z i, hz i⟩
+  have hX : Xᴴ * X = 1 := by
+    refine Matrix.ext fun a b ↦ Subtype.ext ?_
+    simp [X, Matrix.mul_apply, Pi.single_apply, apply_ite]
+  have hY : Yᴴ * Y = 1 := by
+    refine Matrix.ext fun a b ↦ Subtype.ext ?_
+    have hYY : ((Yᴴ * Y) a b : 𝔸ᶠ[E]) = star z ⬝ᵥ z := by simp [Y, Matrix.mul_apply, dotProduct]
+    rw [hYY, hzz]
+    simp
+  obtain ⟨k, hk, hkXY⟩ :=
+    exists_mem_integralAdelicUnitaryGroup_mul_eq_of_conjTranspose_mul_self_eq_one h₄ h₇ hX hY
+  have hXe : X.map Subtype.val = Matrix.of fun i _ ↦ (Pi.single i₀ 1 : ι → 𝔸ᶠ[E]) i := by
+    ext i _
+    by_cases hi : i = i₀ <;> simp [X, hi]
+  rw [hXe] at hkXY
+  exact ⟨⟨k, hk⟩, funext fun i ↦ congrFun (congrFun hkXY i) ()⟩
 
 end TauCeti
