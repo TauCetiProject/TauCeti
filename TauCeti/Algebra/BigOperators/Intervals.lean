@@ -112,6 +112,8 @@ monoid.
   `Finset.six_mul_sum_Ico_zero_sq_sub_sum_Ico_zero_sq`,
   `Finset.six_mul_sum_Ico_zero_mul_sub_sub_sum_Ico_zero_mul_sub`: signed cardinality and signed
   sums of `k - j`, `j ^ 2`, and `j (k - j)` between `0` and `k : ℤ`, with denominators cleared.
+* `Finset.prod_Icc_one_eq_prod_range`, `Finset.sum_Icc_one_eq_sum_range`: a product or sum over
+  `Icc 1 k` as one over `range k` of the shifted factors.
 * `Finset.sum_Icc_zero_eq_sum_Icc_one`: a sum over `Icc 0 N` of a sequence vanishing at `0` is
   its sum over `Icc 1 N`.
 * `Finset.sum_Ico_sub_add_eq_sum_range_indicator`: a window sum `∑_{j - L ≤ k < j + L} f k` as the
@@ -146,6 +148,13 @@ namespace Finset
 theorem sum_Ioc_eq_sum_range {A : Type*} [AddCommMonoid A] (m n : ℕ) (f : ℕ → A) :
     ∑ i ∈ Ioc m n, f i = ∑ i ∈ range (n - m), f (m + 1 + i) := by
   rw [← Ico_add_one_add_one_eq_Ioc, sum_Ico_eq_sum_range, Nat.add_sub_add_right]
+
+/-- A product over `Icc 1 k` is the product over `range k` of the shifted factors. -/
+@[to_additive sum_Icc_one_eq_sum_range
+  /-- A sum over `Icc 1 k` is the sum over `range k` of the shifted terms. -/]
+theorem prod_Icc_one_eq_prod_range {M : Type*} [CommMonoid M] (g : ℕ → M) (k : ℕ) :
+    ∏ j ∈ Icc 1 k, g j = ∏ j ∈ range k, g (j + 1) := by
+  rw [range_eq_Ico, prod_Ico_add' g 0 k 1, zero_add, Ico_add_one_right_eq_Icc]
 
 /-- **Dyadic decomposition.** A sum over `U < m ≤ 2 ^ J U` is the sum of its dyadic blocks
 `2 ^ j U < m ≤ 2 · 2 ^ j U` for `j < J`. -/
