@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Group.Subgroup.Lattice
 public import Mathlib.CategoryTheory.Groupoid.Discrete
 public import TauCeti.CategoryTheory.Bicategory.Functor.SingleObj
+public import TauCeti.CategoryTheory.Sites.Descent.Gerbe.LocalCovers
 public import TauCeti.CategoryTheory.Sites.Descent.IsGerbe
 public import TauCeti.CategoryTheory.Sites.Descent.LocallyEssSurj
 public import TauCeti.CategoryTheory.Sites.Descent.TwoFiberProduct
@@ -68,6 +69,9 @@ the universe `v` of the morphisms of `C`; this holds for pseudofunctors with val
   `exists_covering_liftIso`.
 * `CategoryTheory.Pseudofunctor.StrongTrans.isLocallyEssSurj_of_isGerbe`: every transformation
   between gerbes is locally essentially surjective.
+* `CategoryTheory.Pseudofunctor.StrongTrans.isGerbe_of_isLocallyEssSurj`: a stack in groupoids
+  receiving a locally essentially surjective transformation from a locally nonempty and locally
+  connected pseudofunctor is a gerbe.
 * `CategoryTheory.Pseudofunctor.StrongTrans.isRelativeGerbe_of_isEquivalence`,
   `CategoryTheory.Pseudofunctor.StrongTrans.isRelativeGerbe_id`: transformations whose components
   are equivalences, and identities, are relative gerbes.
@@ -154,6 +158,34 @@ instance isLocallyEssSurj_of_isGerbe [F.IsGerbe J] [G.IsGerbe J] : η.IsLocallyE
     rintro W _ ⟨V, g, f, hf, hg, rfl⟩
     obtain ⟨e⟩ := hiso hf g hg
     exact ⟨_, ⟨η.restrictImageIso g e⟩⟩
+
+/-- **A stack in groupoids receiving a locally essentially surjective transformation from a
+locally nonempty and locally connected pseudofunctor is a gerbe.** The source need not be a stack
+nor have groupoid fibres; this applies to the unit of a stackification. -/
+theorem isGerbe_of_isLocallyEssSurj [G.IsStack J] [∀ U : C, IsGroupoid (G.obj (.mk (op U)))]
+    [η.IsLocallyEssSurj J]
+    (hne : ∀ U : C, ∃ R ∈ J U, ∀ ⦃V : C⦄ (f : V ⟶ U), R f → Nonempty (F.obj (.mk (op V))))
+    (hiso : ∀ {U : C} (x y : F.obj (.mk (op U))), ∃ R ∈ J U, ∀ ⦃V : C⦄ (f : V ⟶ U), R f →
+      Nonempty ((F.map f.op.toLoc).toFunctor.obj x ≅ (F.map f.op.toLoc).toFunctor.obj y)) :
+    G.IsGerbe J where
+  isGroupoid U := inferInstance
+  exists_covering_nonempty U := by
+    obtain ⟨R, hR, h⟩ := hne U
+    exact ⟨R, hR, fun V f hf ↦ (h f hf).map (η.app (.mk (op V))).toFunctor.obj⟩
+  exists_covering_iso {U} y₁ y₂ := by
+    -- Locally `y₁` and `y₂` are images of objects `x₁`, `x₂`, which are locally isomorphic.
+    refine ⟨_, ?_, fun _ _ hf ↦ (GerbeLocalCovers.mem_isomCover_iff y₁ y₂ _).1 hf⟩
+    refine J.transitive (J.intersection_covering (η.localImageSieve_mem J y₁)
+      (η.localImageSieve_mem J y₂)) _ fun V f ⟨hf₁, hf₂⟩ ↦ ?_
+    obtain ⟨x₁, ⟨e₁⟩⟩ := (η.mem_localImageSieve_iff y₁ f).1 hf₁
+    obtain ⟨x₂, ⟨e₂⟩⟩ := (η.mem_localImageSieve_iff y₂ f).1 hf₂
+    rw [GerbeLocalCovers.pullback_isomCover, GerbeLocalCovers.isomCover_congr e₁.symm e₂.symm]
+    obtain ⟨S, hS, h⟩ := hiso x₁ x₂
+    refine J.superset_covering (fun W g hg ↦ ?_) hS
+    obtain ⟨e⟩ := h g hg
+    exact (GerbeLocalCovers.mem_isomCover_iff _ _ _).2
+      ⟨(η.naturalityObjIso g.op.toLoc x₁).symm ≪≫ (η.app _).toFunctor.mapIso e ≪≫
+        η.naturalityObjIso g.op.toLoc x₂⟩
 
 /-- A strong transformation whose components are equivalences of categories is a relative gerbe,
 for every topology. -/

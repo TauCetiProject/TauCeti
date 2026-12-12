@@ -41,8 +41,9 @@ sheaf-level torsor of isomorphisms is in `TauCeti.CategoryTheory.Sites.Descent.I
   the isomorphisms `x ≅ y` given by a chosen isomorphism.
 * `CategoryTheory.Pseudofunctor.AbelianBanding.mapIso_act`,
   `CategoryTheory.Pseudofunctor.AbelianBanding.difference_mapIso`: compatibility with pullback.
-* `CategoryTheory.Pseudofunctor.AbelianBanding.pullHom_homAct`: compatibility of the action on
-  morphisms with the restriction maps of the presheaves of morphisms.
+* `CategoryTheory.Pseudofunctor.AbelianBanding.pullHom_homAct`,
+  `CategoryTheory.Pseudofunctor.AbelianBanding.map_homAct`: compatibility of the action on
+  morphisms with the restriction maps of the presheaves of morphisms and with pullback.
 * `CategoryTheory.Pseudofunctor.AbelianBanding.overMapCompPresheafHomIso_hom_app_homAct`: the
   identification of the restriction of `presheafHom x y` to `Over V` with `presheafHom` of the
   pullbacks of `x` and `y` to `V` respects the actions.
@@ -347,6 +348,13 @@ lemma pullHom_homAct ⦃X₁ X₂ : C⦄ ⦃M₁ : F.obj (.mk (op X₁))⦄ ⦃M
   simp only [pullHom, homAct, Functor.map_comp, map_mulEquiv_hom, Category.assoc]
   congr 2
   exact b.mulEquiv_hom_comp (e.app M₂).symm _
+
+/-- Pullback along `f : V ⟶ U` carries the action of a coefficient `a` on a morphism `m` to the
+action of the restriction of `a` on the pulled-back morphism. -/
+lemma map_homAct {V : C} (f : V ⟶ U) (m : x ⟶ y) (a : Multiplicative (A.obj.obj (op U))) :
+    (F.map f.op.toLoc).toFunctor.map (b.homAct m a) =
+      b.homAct ((F.map f.op.toLoc).toFunctor.map m) (.ofAdd (A.obj.map f.op a.toAdd)) := by
+  rw [homAct_def, homAct_def, Functor.map_comp, map_mulEquiv_hom]
 
 /-- Restriction along `q : V ⟶ U` identifies the restriction of `Isom(x, y)` to `Over V` with
 `Isom` of the pullbacks of `x` and `y` to `V` (`Pseudofunctor.overMapCompPresheafHomIso`), and this
