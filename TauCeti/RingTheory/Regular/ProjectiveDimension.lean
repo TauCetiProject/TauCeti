@@ -342,8 +342,8 @@ theorem projectiveDimension_quotient_smul_top (hx : x ∈ nonZeroDivisors R)
         (M ⧸ span {x} • (⊤ : Submodule R M))
       have h := (projectiveDimension_le_iff _ (n + 1)).mpr
         (hasProjectiveDimensionLT_of_iso e.toModuleIso (n + 1 + 1))
-      rw [projectiveDimension_quotSMulTop_eq_succ_of_isSMulRegular M x hM hxm, Nat.cast_add,
-        ← Nat.cast_one, ENat.WithBot.add_le_add_natCast_right_iff] at h
+      rw [projectiveDimension_quotSMulTop_eq_succ_of_isSMulRegular M x hM hxm, Nat.cast_succ,
+        ENat.WithBot.add_le_add_one_right_iff] at h
       exact (projectiveDimension_le_iff M n).mp h
 
 /-- Over a Noetherian local ring `R`, if `x ∈ 𝔪` is a nonzerodivisor which is regular on a finite
