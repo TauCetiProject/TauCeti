@@ -31,7 +31,8 @@ product. No Hausdorff or countability assumptions are needed.
 In particular a submersion `f : X → N` is transverse to itself, so the pairs of points of `X` with
 the same image under `f` form a manifold `X ×_N X` of dimension `2 dim X - dim N`
 (`Manifold.IsSubmersion.fiberPairsChartedSpace`), embedded in `X × X`
-(`Manifold.IsSubmersion.isSmoothEmbedding_coe_fiberPairs`).
+(`Manifold.IsSubmersion.isSmoothEmbedding_coe_fiberPairs`), and its second projection is a
+submersion (`Manifold.IsSubmersion.isSubmersion_snd_fiberPairs`).
 
 The tangent-image formulas also apply when neither map is a submersion. In them the
 explicit `tangentSpaceCast` identifies the two target tangent spaces at a pair with
@@ -302,12 +303,19 @@ variable {EX HX X EN HN N : Type*}
 
 /-- The `C^n` manifold atlas on the pairs of points with the same image under a submersion `f`,
 the transverse fibre product `X ×_N X` of `f` with itself. It is not a global instance. -/
-@[expose, instance_reducible]
+@[instance_reducible]
 noncomputable def fiberPairsChartedSpace :
     ChartedSpace (Fin (finrank ℝ EX + finrank ℝ EX - finrank ℝ EN) → ℝ)
       {z : X × X // f z.1 = f z.2} :=
   TauCeti.transverseFiberProductChartedSpace hn hf.contMDiff hf.contMDiff
     (fun z _ ↦ TauCeti.transverse_of_isSubmersion_left hn hf z)
+
+/-- The atlas on the pairs of points in the same fibre of a submersion is the transverse
+fibre-product atlas of the submersion with itself. -/
+theorem fiberPairsChartedSpace_eq :
+    hf.fiberPairsChartedSpace hn = TauCeti.transverseFiberProductChartedSpace hn hf.contMDiff
+      hf.contMDiff (fun z _ ↦ TauCeti.transverse_of_isSubmersion_left hn hf z) :=
+  (rfl)
 
 /-- The pairs of points in the same fibre of a submersion form a `C^n` manifold of dimension
 `2 dim X - dim N`. -/
@@ -327,5 +335,14 @@ theorem isSmoothEmbedding_coe_fiberPairs :
       (Subtype.val : {z : X × X // f z.1 = f z.2} → X × X) :=
   TauCeti.isSmoothEmbedding_coe_transverseFiberProduct hn hf.contMDiff hf.contMDiff
     (fun z _ ↦ TauCeti.transverse_of_isSubmersion_left hn hf z)
+
+/-- The second projection from the pairs of points in the same fibre of a submersion is a `C^n`
+submersion. -/
+theorem isSubmersion_snd_fiberPairs :
+    letI := hf.fiberPairsChartedSpace hn
+    IsSubmersion 𝓘(ℝ, Fin (finrank ℝ EX + finrank ℝ EX - finrank ℝ EN) → ℝ) IX n
+      (fun z : {z : X × X // f z.1 = f z.2} ↦ z.val.2) :=
+  TauCeti.isSubmersion_snd_transverseFiberProduct hn hf.contMDiff hf.contMDiff
+    (fun z _ ↦ TauCeti.transverse_of_isSubmersion_left hn hf z) hf
 
 end Manifold.IsSubmersion

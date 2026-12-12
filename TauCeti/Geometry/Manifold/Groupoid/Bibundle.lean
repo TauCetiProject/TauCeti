@@ -64,8 +64,6 @@ biprincipal, the identity Morita equivalence of `Γ`.
   the action is principal exactly when the principal action map is a diffeomorphism.
 * `TauCeti.IsPrincipalLieGroupoidAction.contMDiff_div_comp`: arrows between points depending
   smoothly on a parameter depend smoothly on it.
-* `TauCeti.IsLieGroupoid.isLieGroupoidAction_totalLeft`: a Lie groupoid acts smoothly on the
-  sources of its arrows.
 * `TauCeti.IsLieGroupoid.isPrincipalLieGroupoidAction_totalLeft`,
   `TauCeti.IsLieGroupoid.isPrincipalLieGroupoidAction_totalRight`: the unit bibundle is
   biprincipal.
@@ -209,8 +207,7 @@ end IsPrincipalLieGroupoidAction
 /-- **A principal action is one whose principal action map is a diffeomorphism.** Let `a` be a
 surjective submersion and let `C` act smoothly on `p`. The action is principal over `a` exactly
 when the principal action map `(g, x) ↦ (x, g · x)` is a diffeomorphism from the
-action domain onto the pairs of points with the same image under `a`. Then the arrow carrying `x`
-to `y` is the first component of the preimage of `(x, y)`. -/
+action domain onto the pairs of points with the same image under `a`. -/
 theorem isPrincipalLieGroupoidAction_iff_exists_diffeomorph {p : X → C} [GroupoidAction C p]
     [IsLieGroupoidAction I J K p] {a : X → B} (hsurj : Surjective a)
     (ha : Manifold.IsSubmersion K IB ∞ a) :
@@ -229,19 +226,19 @@ theorem isPrincipalLieGroupoidAction_iff_exists_diffeomorph {p : X → C} [Group
   let := ha.fiberPairsChartedSpace (by simp)
   -- The preimage `w = Φ⁻¹ z` of a pair `z = (x, y)` is an arrow at `x` carrying `x` to `y`.
   have hsymm (z : {z : X × X // a z.1 = a z.2}) :
-      z.val = ((Φ.symm z).val.2, GroupoidAction.act (Φ.symm z).val.1 (Φ.symm z).val.2
-        (Φ.symm z).property) := by
-    rw [← hΦ, Φ.apply_symm_apply]
+      ∃ h : (Φ.symm z).val.1.left = p z.val.1,
+        GroupoidAction.act (Φ.symm z).val.1 z.val.1 h = z.val.2 := by
+    have hz := congrArg Subtype.val (Φ.apply_symm_apply z)
+    rw [hΦ, Prod.ext_iff] at hz
+    exact ⟨(Φ.symm z).property.trans (congrArg p hz.1),
+      (GroupoidAction.act_congr rfl hz.1.symm _ _).trans hz.2⟩
   have hP : GroupoidAction.IsPrincipal p a := by
     -- `a` is invariant, since `Φ` lands in the pairs with the same image under `a`.
     refine ⟨fun g x h ↦ ?_, fun {x y} hxy ↦ ?_⟩
     · have h' := (Φ ⟨(g, x), h⟩).property
       rw [hΦ] at h'
       exact h'.symm
-    have hz := hsymm ⟨(x, y), hxy⟩
-    simp only [Prod.ext_iff] at hz
-    refine ⟨(Φ.symm ⟨(x, y), hxy⟩).val.1, ⟨(Φ.symm ⟨(x, y), hxy⟩).property.trans
-      (congrArg p hz.1.symm), (GroupoidAction.act_congr rfl hz.1 _ _).trans hz.2.symm⟩, ?_⟩
+    refine ⟨(Φ.symm ⟨(x, y), hxy⟩).val.1, hsymm ⟨(x, y), hxy⟩, ?_⟩
     rintro g ⟨hg, rfl⟩
     have hw : Φ ⟨(g, x), hg⟩ = ⟨(x, GroupoidAction.act g x hg), hxy⟩ :=
       Subtype.ext (hΦ ⟨(g, x), hg⟩)
@@ -251,10 +248,7 @@ theorem isPrincipalLieGroupoidAction_iff_exists_diffeomorph {p : X → C} [Group
   have hdiv : (fun z : {z : X × X // a z.1 = a z.2} ↦ hP.div z.property) =
       fun z ↦ (Φ.symm z).val.1 := by
     funext z
-    have hz := hsymm z
-    simp only [Prod.ext_iff] at hz
-    exact ((hP.eq_div_iff z.property).2 ⟨(Φ.symm z).property.trans (congrArg p hz.1.symm),
-      (GroupoidAction.act_congr rfl hz.1 _ _).trans hz.2.symm⟩).symm
+    exact ((hP.eq_div_iff z.property).2 (hsymm z)).symm
   rw [hdiv]
   exact (IsLieGroupoid.isSmoothEmbedding_coe_actionDomain I J hp).contMDiff.fst.comp
     Φ.symm.contMDiff
@@ -262,21 +256,6 @@ theorem isPrincipalLieGroupoidAction_iff_exists_diffeomorph {p : X → C} [Group
 /-! ### The unit bibundle -/
 
 namespace IsLieGroupoid
-
-/-- **A Lie groupoid acts smoothly on the sources of its arrows** by composing before them with
-the inverse: the arrow `k` sends an arrow `a` with source `s(k)` to `k⁻¹ ≫ a`. -/
-instance isLieGroupoidAction_totalLeft :
-    IsLieGroupoidAction I J J (Quiver.Total.left : Quiver.Total C → C) where
-  contMDiff_anchor := contMDiff_source I J C
-  contMDiff_act := by
-    let := actionDomainChartedSpace I J (contMDiff_source I J C)
-    have hemb := (isSmoothEmbedding_coe_actionDomain I J (contMDiff_source I J C)).contMDiff
-    have hinv : ContMDiff 𝓘(ℝ, Fin (finrank ℝ E' + finrank ℝ E' - finrank ℝ E) → ℝ) J ∞
-        fun q : {q : Quiver.Total C × Quiver.Total C // q.1.left = q.2.left} ↦
-          (⟨q.val.1.right, q.val.1.left, inv q.val.1.hom⟩ : Quiver.Total C) :=
-      (contMDiff_inverse (I := I) (J := J) (C := C)).comp hemb.fst
-    simpa only [GroupoidAction.act_totalLeft] using
-      hinv.totalComp I J C le_rfl hemb.snd fun q ↦ q.property
 
 /-- **The action on the sources of arrows is principal over the target map.** The target map is
 a surjective submersion, and the arrow carrying `a` to an arrow `a'` with the same target is
@@ -308,15 +287,11 @@ theorem isPrincipalLieGroupoidAction_totalRight :
   surjective x := ⟨⟨x, x, 𝟙 x⟩, rfl⟩
   isSubmersion := isSubmersion_source (I := I) (J := J) (C := C)
   contMDiff_div := by
-    have hs := isSubmersion_source (I := I) (J := J) (C := C)
-    let := hs.fiberPairsChartedSpace (by simp)
-    have hemb := (hs.isSmoothEmbedding_coe_fiberPairs (by simp)).contMDiff
-    have hinv : ContMDiff 𝓘(ℝ, Fin (finrank ℝ E' + finrank ℝ E' - finrank ℝ E) → ℝ) J ∞
-        fun z : {z : Quiver.Total C × Quiver.Total C // z.1.left = z.2.left} ↦
-          (⟨z.val.1.right, z.val.1.left, inv z.val.1.hom⟩ : Quiver.Total C) :=
-      (contMDiff_inverse (I := I) (J := J) (C := C)).comp hemb.fst
-    simpa only [GroupoidAction.isPrincipal_totalRight_div] using
-      hinv.totalComp I J C le_rfl hemb.snd fun z ↦ z.property
+    -- The division map is the second arrow of the inverse of the left-shear diffeomorphism.
+    let := composablePairsChartedSpace I J C
+    let := (isSubmersion_source (I := I) (J := J) (C := C)).fiberPairsChartedSpace (by simp)
+    simpa [Function.comp_def] using (isSmoothEmbedding_coe_composablePairs I J C).contMDiff.snd.comp
+      (shearLeftDiffeomorph I J C).symm.contMDiff
 
 end IsLieGroupoid
 

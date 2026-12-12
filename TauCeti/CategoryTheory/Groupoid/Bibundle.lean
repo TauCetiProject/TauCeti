@@ -54,7 +54,6 @@ are the `a ≫ g` (`TauCeti.GroupoidAction.isPrincipal_totalRight`), with divisi
 * `TauCeti.GroupoidAction.IsPrincipal p a`: the action on `p` is principal over `a`.
 * `TauCeti.GroupoidAction.IsPrincipal.div`: the division map of a principal action.
 * `TauCeti.GroupoidAction.IsBibundle p q`: two commuting actions.
-* `TauCeti.GroupoidAction.instTotalLeft`: a groupoid acts on the sources of its arrows.
 
 ## Main results
 
@@ -229,31 +228,7 @@ end Bibundle
 
 section Total
 
-variable (C) [IsGroupoid C]
-
-/-- **A groupoid acts on the sources of its arrows** by composing before them with the inverse:
-the arrow `k` sends an arrow `a` with source `k.left` to `k⁻¹ ≫ a`, whose source is `k.right`. As
-a right action of `C` on the source map this is `a · k = k ≫ a`. -/
-instance instTotalLeft : GroupoidAction C (Quiver.Total.left : Quiver.Total C → C) where
-  act k a h := (⟨k.right, k.left, inv k.hom⟩ : Quiver.Total C).comp a h
-  p_act _ _ _ := Quiver.Total.comp_left _ _ _
-  act_unit a :=
-    (Quiver.Total.comp_congr (a' := ⟨a.left, a.left, 𝟙 a.left⟩) (by simp) rfl _ rfl).trans
-      (Quiver.Total.unit_comp a)
-  act_comp k k' a hk hkk' :=
-    -- `(k ≫ k')⁻¹ ≫ a = k'⁻¹ ≫ (k⁻¹ ≫ a)`.
-    (Quiver.Total.comp_congr (Quiver.Total.inv_comp k k' hkk') rfl _
-      ((Quiver.Total.comp_right _ _ _).trans hk)).trans (Quiver.Total.comp_assoc _ _ _ _ _ _ _)
-
-variable {C}
-
-/-- In the action on the source map, an arrow `k` acts by composition before it with its
-inverse. -/
-@[simp]
-theorem act_totalLeft (k a : Quiver.Total C) (h : k.left = a.left) :
-    act (p := (Quiver.Total.left : Quiver.Total C → C)) k a h =
-      (⟨k.right, k.left, inv k.hom⟩ : Quiver.Total C).comp a h :=
-  (rfl)
+variable [IsGroupoid C]
 
 /-- **The unit bibundle.** The actions of a groupoid on the targets and on the sources of its
 arrows commute: `k⁻¹ ≫ (a ≫ g) = (k⁻¹ ≫ a) ≫ g`. -/
@@ -273,33 +248,20 @@ theorem isPrincipal_totalLeft :
       (Quiver.Total.right : Quiver.Total C → C) where
   apply_act _ _ _ := Quiver.Total.comp_right _ _ _
   existsUnique_act_eq {a a'} h := by
-    refine ⟨a.comp ⟨a'.right, a'.left, inv a'.hom⟩ h, ⟨Quiver.Total.comp_left _ _ _, ?_⟩, ?_⟩
-    · obtain ⟨x, z, f⟩ := a
-      obtain ⟨y, z', f'⟩ := a'
-      dsimp only at h
-      subst h
-      simp [Quiver.Total.comp_def]
-    · rintro k ⟨hk, hka⟩
-      obtain ⟨x, z, f⟩ := a
-      obtain ⟨x', y, g⟩ := k
-      obtain ⟨y', z', f'⟩ := a'
-      dsimp only at hk h
-      subst hk h
-      rw [act_totalLeft, Quiver.Total.mk_comp_mk] at hka
-      cases hka
-      simp [Quiver.Total.comp_def]
+    refine ⟨a.comp ⟨a'.right, a'.left, inv a'.hom⟩ h, ⟨Quiver.Total.comp_left _ _ _,
+      (act_totalLeft _ _ _).trans (Quiver.Total.inv_comp_inv_comp a a' h _)⟩, ?_⟩
+    rintro k ⟨hk, hka⟩
+    rw [act_totalLeft] at hka
+    subst hka
+    exact (Quiver.Total.comp_inv_inv_comp k a hk _).symm
 
 /-- The division map of the action on the sources of arrows sends two arrows `a` and `a'` with the
 same target to `a ≫ a'⁻¹`. -/
+@[simp]
 theorem isPrincipal_totalLeft_div {a a' : Quiver.Total C} (h : a.right = a'.right) :
-    (isPrincipal_totalLeft (C := C)).div h = a.comp ⟨a'.right, a'.left, inv a'.hom⟩ h := by
-  refine ((isPrincipal_totalLeft (C := C)).eq_div_iff h).2
-    ⟨Quiver.Total.comp_left _ _ _, ?_⟩ |>.symm
-  obtain ⟨x, z, f⟩ := a
-  obtain ⟨y, z', f'⟩ := a'
-  dsimp only at h
-  subst h
-  simp [Quiver.Total.comp_def]
+    (isPrincipal_totalLeft (C := C)).div h = a.comp ⟨a'.right, a'.left, inv a'.hom⟩ h :=
+  ((isPrincipal_totalLeft (C := C)).eq_div_iff h).2 ⟨Quiver.Total.comp_left _ _ _,
+    (act_totalLeft _ _ _).trans (Quiver.Total.inv_comp_inv_comp a a' h _)⟩ |>.symm
 
 /-- **The action on the targets of arrows is principal over their sources.** Two arrows `a` and
 `a'` with the same source differ by exactly one arrow `g`, `a' = a ≫ g`, namely `g = a⁻¹ ≫ a'`. -/
@@ -316,6 +278,7 @@ theorem isPrincipal_totalRight :
 
 /-- The division map of the action on the targets of arrows sends two arrows `a` and `a'` with the
 same source to `a⁻¹ ≫ a'`. -/
+@[simp]
 theorem isPrincipal_totalRight_div {a a' : Quiver.Total C} (h : a.left = a'.left) :
     (isPrincipal_totalRight (C := C)).div h =
       (⟨a.right, a.left, inv a.hom⟩ : Quiver.Total C).comp a' h :=
