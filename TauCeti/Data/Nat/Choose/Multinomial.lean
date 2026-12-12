@@ -22,7 +22,9 @@ import Mathlib.RingTheory.MvPolynomial.Basic
   antidiagonal `s.piAntidiag k`, in which the count vector `α` has multiplicity
   `Nat.multinomial s α`. For `f i e = x i ^ e` this is the multinomial theorem. In the method of
   moments it regroups the expansion of a `k`-th power of a sum of independent variables by the
-  multiplicity with which each variable occurs.
+  multiplicity with which each variable occurs. In particular, the number of words of length `k`
+  in which each letter `c` occurs `α c` times is `Nat.multinomial univ α`
+  (`Finset.card_filter_forall_card_filter_eq`).
 -/
 
 public section
@@ -74,5 +76,18 @@ theorem sum_piFinset_prod_card_filter_eq_sum_piAntidiag {ι R : Type*} [Decidabl
   refine sum_congr rfl fun t ht => ?_
   rw [← prod_fiberwise_of_maps_to' fun j _ => Fintype.mem_piFinset.1 ht j]
   simp only [prod_const, hL]
+
+/-- The number of words `w : Fin n → ι` in which each letter `c` occurs exactly `k c` times is the
+multinomial coefficient `Nat.multinomial univ k` when `∑ c, k c = n`, and `0` otherwise. -/
+theorem card_filter_forall_card_filter_eq {ι : Type*} [Fintype ι] [DecidableEq ι] (n : ℕ)
+    (k : ι → ℕ) :
+    #{w : Fin n → ι | ∀ c, #{i | w i = c} = k c} =
+      if ∑ c, k c = n then Nat.multinomial univ k else 0 := by
+  have h := sum_piFinset_prod_card_filter_eq_sum_piAntidiag (R := ℕ) univ
+    (fun c e => if e = k c then 1 else 0) n
+  simp only [Fintype.piFinset_univ, prod_boole, mem_univ, forall_const, sum_boole, Nat.cast_id,
+    mul_ite, mul_one, mul_zero] at h
+  rw [h]
+  simp only [← funext_iff, sum_ite_eq', mem_piAntidiag, mem_univ, implies_true, and_true]
 
 end Finset
