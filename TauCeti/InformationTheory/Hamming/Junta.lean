@@ -11,6 +11,7 @@ public import Mathlib.Logic.Function.DependsOn
 public import Mathlib.SetTheory.Cardinal.Finite
 import Mathlib.Algebra.GroupWithZero.Indicator
 import Mathlib.Data.Fintype.EquivFin
+import TauCeti.Logic.Function.DependsOn
 
 /-!
 # Juntas: functions of few coordinates
@@ -42,7 +43,8 @@ Delsarte's `t`-designs in the Hamming scheme with the orthogonal arrays of stren
 
 ## Main results
 
-* `TauCeti.dependsOn_indicator_cylinder`: the indicator of a cylinder over `S` depends on `S`.
+* `TauCeti.dependsOn_cylinder_indicator_const`: the indicator of a cylinder over `S` depends on
+  `S`.
 * `TauCeti.dependsOn_iff_mem_span_indicator`: over a finite alphabet, a function depends on `S`
   exactly when it lies in the span of the indicators of the cylinders over `S`.
 * `TauCeti.juntaSpan_eq_span_indicator`, `TauCeti.juntaSpan_eq_span_indicator_of_le_card`:
@@ -69,6 +71,16 @@ open Finset Function
 namespace TauCeti
 
 variable {ι α : Type*}
+
+/-- The indicator, with constant value `c`, of the cylinder of words agreeing with `u` on `S`
+depends only on the coordinates in `S`. -/
+theorem dependsOn_cylinder_indicator_const {M : Type*} [Zero M] (S : Set ι) (u : ι → α) (c : M) :
+    DependsOn ({x | ∀ i ∈ S, x i = u i}.indicator fun _ ↦ c) S := fun x y hxy ↦ by
+  have hmem : (∀ i ∈ S, x i = u i) ↔ ∀ i ∈ S, y i = u i :=
+    forall₂_congr fun i hi ↦ by rw [hxy i hi]
+  by_cases hx : ∀ i ∈ S, x i = u i
+  · rw [Set.indicator_of_mem hx, Set.indicator_of_mem (hmem.1 hx)]
+  · rw [Set.indicator_of_notMem hx, Set.indicator_of_notMem (mt hmem.2 hx)]
 
 section Semiring
 
@@ -102,16 +114,6 @@ theorem juntaSpan_le_iff {t : ℕ} {p : Submodule R ((ι → α) → R)} :
 theorem juntaSpan_mono : Monotone (juntaSpan R (ι := ι) (α := α)) := fun _ _ hst ↦
   juntaSpan_le_iff.2 fun _ _ hf hS ↦ mem_juntaSpan_of_dependsOn hf (hS.trans hst)
 
-/-- The indicator of the cylinder of words agreeing with `u` on `S` depends only on the
-coordinates in `S`. -/
-theorem dependsOn_indicator_cylinder (S : Set ι) (u : ι → α) :
-    DependsOn ({x | ∀ i ∈ S, x i = u i}.indicator (1 : (ι → α) → R)) S := fun x y hxy ↦ by
-  have hmem : (∀ i ∈ S, x i = u i) ↔ ∀ i ∈ S, y i = u i :=
-    forall₂_congr fun i hi ↦ by rw [hxy i hi]
-  by_cases hx : ∀ i ∈ S, x i = u i
-  · rw [Set.indicator_of_mem hx, Set.indicator_of_mem (hmem.1 hx), Pi.one_apply, Pi.one_apply]
-  · rw [Set.indicator_of_notMem hx, Set.indicator_of_notMem (mt hmem.2 hx)]
-
 /-- Over a finite alphabet, a function on words depends on the coordinates in `S` exactly when it
 is a linear combination of the indicators of the cylinders `{x | ∀ i ∈ S, x i = u i}`. -/
 theorem dependsOn_iff_mem_span_indicator [Finite α] {f : (ι → α) → R} {S : Finset ι} :
@@ -144,10 +146,10 @@ theorem dependsOn_iff_mem_span_indicator [Finite α] {f : (ι → α) → R} {S 
     induction hf using Submodule.span_induction with
     | mem g hg =>
       obtain ⟨u, rfl⟩ := hg
-      exact dependsOn_indicator_cylinder _ u
+      exact dependsOn_cylinder_indicator_const _ u 1
     | zero => exact fun _ _ _ ↦ rfl
-    | add g h _ _ hg hh => exact fun x y hxy ↦ by simp only [Pi.add_apply, hg hxy, hh hxy]
-    | smul c g _ hg => exact fun x y hxy ↦ by simp only [Pi.smul_apply, hg hxy]
+    | add g h _ _ hg hh => simpa using hg.add hh
+    | smul c g _ hg => exact hg.smul c
 
 /-- Over a finite alphabet, `juntaSpan R t` is spanned by the indicators of the cylinders over at
 most `t` coordinates. -/
@@ -159,7 +161,7 @@ theorem juntaSpan_eq_span_indicator [Finite α] (t : ℕ) :
     rintro _ ⟨u, rfl⟩
     exact ⟨S, hS, u, rfl⟩
   · rintro _ ⟨S, hS, u, rfl⟩
-    exact mem_juntaSpan_of_dependsOn (dependsOn_indicator_cylinder _ u) hS
+    exact mem_juntaSpan_of_dependsOn (dependsOn_cylinder_indicator_const _ u 1) hS
 
 /-- Over a finite alphabet, and when there are at least `t` coordinates, `juntaSpan R t` is spanned
 by the indicators of the cylinders over exactly `t` coordinates. -/
@@ -178,7 +180,7 @@ theorem juntaSpan_eq_span_indicator_of_le_card [Finite α] {t : ℕ} (ht : t ≤
     rintro _ ⟨u, rfl⟩
     exact ⟨T, hT, u, rfl⟩
   · rintro _ ⟨S, hS, u, rfl⟩
-    exact mem_juntaSpan_of_dependsOn (dependsOn_indicator_cylinder _ u) hS.le
+    exact mem_juntaSpan_of_dependsOn (dependsOn_cylinder_indicator_const _ u 1) hS.le
 
 /-- Every function on words of length at most `t` lies in `juntaSpan R t`. -/
 theorem juntaSpan_eq_top [Fintype ι] {t : ℕ} (ht : Fintype.card ι ≤ t) :
@@ -205,24 +207,26 @@ theorem juntaSpan_zero : juntaSpan R (ι := ι) (α := α) 0 = 1 := by
       exact ⟨f z, funext fun x ↦ hf.empty z x⟩
   · exact mem_juntaSpan_of_dependsOn (S := ∅) (fun _ _ _ ↦ rfl) le_rfl
 
-/-- The product of an `s`-junta and a `t`-junta is an `(s + t)`-junta. -/
+/-- The product of the submodules `juntaSpan R s` and `juntaSpan R t` lies in
+`juntaSpan R (s + t)`. -/
 theorem juntaSpan_mul_juntaSpan_le (s t : ℕ) :
     juntaSpan R (ι := ι) (α := α) s * juntaSpan R t ≤ juntaSpan R (s + t) := by
   classical
   rw [juntaSpan_def s, juntaSpan_def t, Submodule.span_mul_span, Submodule.span_le]
   rintro _ ⟨f, ⟨S, hS, hf⟩, g, ⟨T, hT, hg⟩, rfl⟩
-  refine mem_juntaSpan_of_dependsOn (S := S ∪ T) (fun x y hxy ↦ ?_)
+  refine mem_juntaSpan_of_dependsOn (S := S ∪ T) ?_
     ((card_union_le S T).trans (Nat.add_le_add hS hT))
-  simp only [coe_union, Set.mem_union, mem_coe] at hxy
-  simp only [Pi.mul_apply, hf fun i hi ↦ hxy i (Or.inl hi), hg fun i hi ↦ hxy i (Or.inr hi)]
+  rw [coe_union]
+  exact hf.mul hg
 
-/-- The product of an `s`-junta and a `t`-junta lies in `juntaSpan R (s + t)`. -/
+/-- The product of an element of `juntaSpan R s` and one of `juntaSpan R t` lies in
+`juntaSpan R (s + t)`. -/
 theorem mul_mem_juntaSpan {s t : ℕ} {f g : (ι → α) → R} (hf : f ∈ juntaSpan R s)
     (hg : g ∈ juntaSpan R t) : f * g ∈ juntaSpan R (s + t) :=
   juntaSpan_mul_juntaSpan_le s t (Submodule.mul_mem_mul hf hg)
 
-/-- Over a finite alphabet, the `(s + t)`-juntas are exactly the sums of products of an `s`-junta
-and a `t`-junta. -/
+/-- Over a finite alphabet, `juntaSpan R (s + t)` is the product of `juntaSpan R s` and
+`juntaSpan R t`, i.e. it is spanned by the products of an `s`-junta and a `t`-junta. -/
 theorem juntaSpan_add [Finite α] (s t : ℕ) :
     juntaSpan R (ι := ι) (α := α) (s + t) = juntaSpan R s * juntaSpan R t := by
   classical
@@ -236,8 +240,9 @@ theorem juntaSpan_add [Finite α] (s t : ℕ) :
     rw [← Set.inter_indicator_one, ← Set.ofPred_and]
     simp only [← Finset.forall_mem_union, Finset.union_sdiff_of_subset hAS]
   rw [hcyl]
-  refine Submodule.mul_mem_mul (mem_juntaSpan_of_dependsOn (dependsOn_indicator_cylinder _ u) ?_)
-    (mem_juntaSpan_of_dependsOn (dependsOn_indicator_cylinder _ u) ?_)
+  refine Submodule.mul_mem_mul
+    (mem_juntaSpan_of_dependsOn (dependsOn_cylinder_indicator_const _ u 1) ?_)
+    (mem_juntaSpan_of_dependsOn (dependsOn_cylinder_indicator_const _ u 1) ?_)
   · exact hA.trans_le (min_le_left _ _)
   · rw [card_sdiff_of_subset hAS]
     omega
