@@ -43,7 +43,7 @@ The difference commutes with a monoidal, equivalently finite-product-preserving,
 * `TauCeti.GrpObj.difference_mul_toUnit_comp`: the difference does not see right translation by a
   global point.
 * `TauCeti.GrpObj.map_difference`: compatibility with monoidal functors.
-* `TauCeti.GrpObj.comp_pointedTranslate`: the pointed translate sends `x₀` to the identity.
+* `TauCeti.GrpObj.comp_pointedTranslate_eq_one`: the pointed translate sends `x₀` to the identity.
 * `TauCeti.GrpObj.pointedTranslate_pointedTranslate`: translating again at another global point
   `x₁` is translating at `x₁`.
 
@@ -128,7 +128,7 @@ variable (x₀ : 𝟙_ C ⟶ X)
 
 /-- The **pointed translate** of `a : X ⟶ G` at a global point `x₀ : 𝟙_ C ⟶ X`: the slice of the
 difference of `a` at `x₀`, the morphism `x ↦ a x / a x₀` (`pointedTranslate_eq_div`). It sends
-`x₀` to the identity (`comp_pointedTranslate`). -/
+`x₀` to the identity (`comp_pointedTranslate_eq_one`). -/
 noncomputable def pointedTranslate (a : X ⟶ G) : X ⟶ G :=
   lift (toUnit X ≫ x₀) (𝟙 X) ≫ difference a
 
@@ -144,7 +144,7 @@ theorem pointedTranslate_eq_div (a : X ⟶ G) :
 
 /-- The pointed translate at `x₀` sends `x₀` to the identity. -/
 @[reassoc (attr := simp)]
-theorem comp_pointedTranslate (a : X ⟶ G) : x₀ ≫ pointedTranslate x₀ a = η[G] := by
+theorem comp_pointedTranslate_eq_one (a : X ⟶ G) : x₀ ≫ pointedTranslate x₀ a = η[G] := by
   rw [pointedTranslate_eq_div, GrpObj.comp_div, ← Category.assoc x₀, comp_toUnit, toUnit_unit,
     Category.id_comp, div_self', Hom.one_def, toUnit_unit, Category.id_comp]
 

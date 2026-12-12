@@ -35,8 +35,10 @@ The base-point change and the induced homomorphism are general Albanese API, in
 
 * `AbelianVariety.IsAlbanese.exists_comp_eq_pointedTranslate_iff`: an abelian subvariety of `A`
   contains the translate of `X` if and only if it contains the image of `inducedHom`.
-* `AbelianVariety.IsAlbanese.existsUnique_image_inducedHom_factor`: the image of `inducedHom` is
-  the smallest such abelian subvariety.
+* `AbelianVariety.IsAlbanese.existsUnique_image_inducedHom_factor`: the image of `inducedHom`
+  lies, by a unique compatible inclusion, in every abelian subvariety containing the translate.
+  Since it contains the translate itself (`exists_comp_eq_pointedTranslate_iff` with `l = 𝟙`), it
+  is the smallest such abelian subvariety.
 * `AbelianVariety.IsAlbanese.surjective_inducedHom_iff`: `X − x₀` generates `A`, that is, lies in
   no proper abelian subvariety, if and only if `inducedHom` is surjective.
 
@@ -79,7 +81,7 @@ theorem exists_comp_eq_pointedTranslate_iff (f : X ⟶ A.toOver) {C : AbelianVar
   · rintro ⟨g, hg⟩
     have : Mono (toOverHom i) := Over.mono_of_mono_left _
     have hg₀ : x₀ ≫ g = η[C.toOver] := (cancel_mono (toOverHom i)).1 (by
-      rw [Category.assoc, hg, GrpObj.comp_pointedTranslate, one_hom])
+      rw [Category.assoc, hg, GrpObj.comp_pointedTranslate_eq_one, one_hom])
     have hφ : h.lift g hg₀ ≫ i = h.inducedHom f :=
       (h.eq_inducedHom_iff).2 (by rw [toOverHom_comp, fac_assoc, hg])
     obtain ⟨l, ⟨-, hl⟩, -⟩ := existsUnique_image_factor (h.inducedHom f) i _ hφ
@@ -88,9 +90,10 @@ theorem exists_comp_eq_pointedTranslate_iff (f : X ⟶ A.toOver) {C : AbelianVar
     refine ⟨a ≫ toOverHom (toImage (h.inducedHom f) ≫ l), ?_⟩
     rw [Category.assoc, ← toOverHom_comp, Category.assoc, hl, toImage_imageι, fac_inducedHom]
 
-/-- The image of the induced homomorphism is the smallest abelian subvariety of `A` containing
-the translate `X − x₀` of `f`: it contains this translate, and it lies, by a unique compatible
-inclusion, in every abelian subvariety `i : C ⟶ A` that contains it. -/
+/-- The image of the induced homomorphism lies, by a unique compatible inclusion, in every abelian
+subvariety `i : C ⟶ A` that contains the translate `X − x₀` of `f`. The image contains this
+translate itself (`exists_comp_eq_pointedTranslate_iff` with `l = 𝟙`), so it is the smallest such
+abelian subvariety. -/
 theorem existsUnique_image_inducedHom_factor (f : X ⟶ A.toOver) {C : AbelianVariety K}
     (i : C ⟶ A) [IsClosedImmersion (toSchemeHom i)] (g : X ⟶ C.toOver)
     (hg : g ≫ toOverHom i = GrpObj.pointedTranslate x₀ f) :
