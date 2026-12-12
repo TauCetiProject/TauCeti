@@ -59,7 +59,7 @@ class, so the class counts in an interval add up to its total number of ticks (`
 * `TauCeti.Probability.map_prod_pi_poisson_classCount`: the same as an identity of measures: the
   class counts and the final state have the image measure
   `(Measure.pi fun i ↦ Measure.pi fun c ↦ Po(…)).prod π`.
-* `TauCeti.Probability.prod_pi_poisson_classCount_eq_of_class`: the paths and clocks with counts
+* `TauCeti.Probability.prod_pi_poisson_classCount_single_class_eq`: the paths and clocks with counts
   `n i` of a single class `c` in the intervals and state `x` at the end have mass
   `(∏ i, Po(p c * (r * s i)) {n i}) * π {x}`; for a probability measure `π` these counts are
   independent Poisson counts, independent of the final state.
@@ -96,7 +96,7 @@ theorem classCount_def (mark : S → S → C) (ω : ℕ → S) (a b : ℕ) (c : 
 
 /-- An empty interval `[a, b)`, with `b ≤ a`, holds no steps. -/
 @[simp]
-theorem classCount_of_le (mark : S → S → C) (ω : ℕ → S) {a b : ℕ} (h : b ≤ a) (c : C) :
+theorem classCount_eq_zero_of_le (mark : S → S → C) (ω : ℕ → S) {a b : ℕ} (h : b ≤ a) (c : C) :
     classCount mark ω a b c = 0 := by
   rw [classCount_def, Ico_eq_empty_of_le h, filter_empty, card_empty]
 
@@ -111,9 +111,8 @@ theorem classCount_add_one (mark : S → S → C) (ω : ℕ → S) (a : ℕ) (c 
 theorem classCount_add_classCount (mark : S → S → C) (ω : ℕ → S) {a b e : ℕ} (hab : a ≤ b)
     (hbe : b ≤ e) (c : C) :
     classCount mark ω a b c + classCount mark ω b e c = classCount mark ω a e c := by
-  simp only [classCount_def]
-  rw [← card_union_of_disjoint (disjoint_filter_filter (Ico_disjoint_Ico_consecutive a b e)),
-    ← filter_union, Ico_union_Ico_eq_Ico hab hbe]
+  simp only [classCount_def, card_filter]
+  exact sum_Ico_consecutive _ hab hbe
 
 /-- Every step has exactly one class, so the class counts over `[a, b)` add up to `b - a`. -/
 @[simp]
@@ -126,13 +125,8 @@ theorem sum_classCount [Fintype C] (mark : S → S → C) (ω : ℕ → S) (a b 
 theorem classCount_add_eq_card (mark : S → S → C) (ω : ℕ → S) (a n : ℕ) (c : C) :
     classCount mark ω a (a + n) c =
       #{j : Fin n | mark (ω (a + j)) (ω (a + j + 1)) = c} := by
-  -- `[a, a + n)` is the image of `Fin n` under `j ↦ a + j`.
-  have hIco : Ico a (a + n) = ((univ : Finset (Fin n)).map Fin.valEmbedding).map
-      (addLeftEmbedding a) := by
-    rw [Fin.map_valEmbedding_univ, Nat.Iio_eq_range, ← Nat.Ico_zero_eq_range, map_add_left_Ico,
-      add_zero]
-  rw [classCount_def, hIco, filter_map, card_map, filter_map, card_map]
-  simp [Function.comp_def]
+  rw [classCount_def, card_filter, card_filter, sum_Ico_eq_sum_range, add_tsub_cancel_left,
+    ← Fin.sum_univ_eq_sum_range fun j ↦ if mark (ω (a + j)) (ω (a + j + 1)) = c then 1 else 0]
 
 end ClassCount
 
@@ -218,7 +212,7 @@ theorem prod_pi_poisson_classCount_eq [IsFiniteMeasure π] {p : C → ℝ≥0}
       poissonMeasure (r * s i) {D i} *
           ((Nat.multinomial univ (d i) : ℝ≥0∞) * ∏ c, (p c : ℝ≥0∞) ^ d i c) =
         ∏ c, poissonMeasure (p c * (r * s i)) {d i c} := by
-    have := poisson_mul_multinomialWeight (r * s i) q (d i)
+    have := poissonMeasure_singleton_mul_multinomialWeight (r * s i) q (d i)
     rw [multinomialWeight_def, hq, hDi] at this
     rw [this]
     exact prod_congr rfl fun c _ ↦ by rw [mul_comm (p c)]
@@ -277,7 +271,7 @@ holds exactly `n i` steps of class `c` for every `i`, and such that the state at
 grid is `x`, have mass `(∏ i, Po(p c * (r * s i)) {n i}) * π {x}`. For a probability measure `π`
 and the class `c` of departures from a queue, these are independent Poisson departure counts,
 independent of the final state. -/
-theorem prod_pi_poisson_classCount_eq_of_class [Finite C] [IsFiniteMeasure π] {p : C → ℝ≥0}
+theorem prod_pi_poisson_classCount_single_class_eq [Finite C] [IsFiniteMeasure π] {p : C → ℝ≥0}
     (h : IsReversedOutput π K mark fun c ↦ p c) (r : ℝ≥0) {m : ℕ} (s : Fin m → ℝ≥0) (c : C)
     (n : Fin m → ℕ) (x : S) :
     ((markovChainLaw π K).prod (Measure.pi fun i ↦ poissonMeasure (r * s i)))

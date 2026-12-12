@@ -28,10 +28,10 @@ import TauCeti.Algebra.BigOperators.Finset.Fiber.Basic
   in which each letter `c` occurs `α c` times is `Nat.multinomial univ α` when `∑ c, α c = k`,
   and `0` otherwise (`Finset.card_filter_forall_card_filter_eq`). Summing `∏ j, f (t j)` over the
   `k`-tuples with a fixed count vector `α` gives `Nat.multinomial univ α * ∏ i, f i ^ α i` when
-  `∑ i, α i = k`, and `0` otherwise (`Finset.sum_filter_card_filter_prod_eq`). Splitting the words
+  `∑ i, α i = k`, and `0` otherwise (`TauCeti.sum_filter_card_filter_prod_eq`). Splitting the words
   of length `∑ i, D i` into consecutive blocks of lengths `D i` along `finSigmaFinEquiv`, the same
   sum over the words with a fixed count vector `d i` in each block `i` factors over the blocks
-  (`Finset.sum_filter_card_filter_finSigmaFinEquiv_prod_eq`).
+  (`TauCeti.sum_filter_card_filter_finSigmaFinEquiv_prod_eq`).
 -/
 
 public section
@@ -97,6 +97,12 @@ theorem card_filter_forall_card_filter_eq {ι : Type*} [Fintype ι] [DecidableEq
   rw [h]
   simp only [← funext_iff, sum_ite_eq', mem_piAntidiag, mem_univ, implies_true, and_true]
 
+end Finset
+
+namespace TauCeti
+
+open Finset
+
 /-- Summing `∏ j, f (t j)` over the `k`-tuples `t` in which each `i` occurs exactly `α i` times
 gives `Nat.multinomial univ α * ∏ i, f i ^ α i` when the counts add up to `k`, and `0` otherwise:
 when `∑ i, α i = k`, exactly `Nat.multinomial univ α` tuples have the count vector `α`, and each
@@ -107,7 +113,7 @@ theorem sum_filter_card_filter_prod_eq {ι R : Type*} [Fintype ι] [DecidableEq 
       if ∑ i, α i = k then (Nat.multinomial univ α : R) * ∏ i, f i ^ α i else 0 := by
   have hprod (t : Fin k → ι) (ht : ∀ i, #{j | t j = i} = α i) :
       ∏ j, f (t j) = ∏ i, f i ^ α i := by
-    rw [← TauCeti.prod_pow_card_filter_eq_prod_comp (fun j _ ↦ mem_univ (t j)) f]
+    rw [← prod_pow_card_filter_eq_prod_comp (fun j _ ↦ mem_univ (t j)) f]
     simp only [ht]
   rw [sum_congr rfl fun t ht ↦ hprod t (mem_filter.1 ht).2, sum_const,
     card_filter_forall_card_filter_eq, nsmul_eq_mul]
@@ -142,4 +148,4 @@ theorem sum_filter_card_filter_finSigmaFinEquiv_prod_eq {ι R : Type*} [Fintype 
     rw [← finSigmaFinEquiv.prod_comp, Fintype.prod_sigma]
     simp [hΦ]
 
-end Finset
+end TauCeti
