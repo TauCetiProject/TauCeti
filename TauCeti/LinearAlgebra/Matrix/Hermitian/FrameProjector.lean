@@ -1,0 +1,79 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Algebra.Ring.Idempotent
+public import Mathlib.LinearAlgebra.Matrix.Hermitian
+public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
+
+/-!
+# Projection onto a frame for a Hermitian form
+
+If `Xᴴ * J * X` is invertible, `Matrix.frameProjector J X` is the projection onto the column
+space of `X` that is self-adjoint relative to the Hermitian form `J`. The construction does
+not require the ambient form itself to be nonsingular.
+-/
+
+public section
+
+namespace Matrix
+
+variable {R n m : Type*} [CommRing R] [Fintype n] [Fintype m] [DecidableEq m]
+
+section
+
+variable [Star R]
+
+/-- The Gram-inverse formula for the projection onto the columns of `X` relative to `J`.
+It is a projection onto those columns when `Xᴴ * J * X` is invertible. -/
+noncomputable def frameProjector (J : Matrix n n R) (X : Matrix n m R) : Matrix n n R :=
+  X * ((Xᴴ * J * X)⁻¹ * (Xᴴ * J))
+
+/-- The defining formula of the frame projector. -/
+theorem frameProjector_def (J : Matrix n n R) (X : Matrix n m R) :
+    frameProjector J X = X * ((Xᴴ * J * X)⁻¹ * (Xᴴ * J)) := (rfl)
+
+/-- The frame projector fixes the columns when their Gram matrix is invertible. -/
+@[simp]
+theorem frameProjector_mul_frame {J : Matrix n n R} {X : Matrix n m R}
+    (hX : IsUnit (Xᴴ * J * X)) : frameProjector J X * X = X := by
+  calc
+    frameProjector J X * X = X * ((Xᴴ * J * X)⁻¹ * (Xᴴ * J * X)) := by
+      simp only [frameProjector_def, Matrix.mul_assoc]
+    _ = X := by rw [nonsing_inv_mul _ ((isUnit_iff_isUnit_det _).mp hX), Matrix.mul_one]
+
+/-- The frame projector is idempotent. It is zero when the Gram matrix is not a unit. -/
+theorem isIdempotentElem_frameProjector (J : Matrix n n R) (X : Matrix n m R) :
+    IsIdempotentElem (frameProjector J X) := by
+  by_cases hX : IsUnit (Xᴴ * J * X)
+  · calc
+      frameProjector J X * frameProjector J X =
+          (frameProjector J X * X) * ((Xᴴ * J * X)⁻¹ * (Xᴴ * J)) := by
+        rw [Matrix.mul_assoc, ← frameProjector_def]
+      _ = frameProjector J X := by rw [frameProjector_mul_frame hX, ← frameProjector_def]
+  · have hinv := nonsing_inv_apply_not_isUnit _ (hX ∘ (isUnit_iff_isUnit_det _).mpr)
+    simp [frameProjector_def, hinv, IsIdempotentElem]
+
+/-- For an invertible Gram matrix, the frame projector has the same column space as the frame. -/
+theorem range_mulVecLin_frameProjector {J : Matrix n n R} {X : Matrix n m R}
+    (hX : IsUnit (Xᴴ * J * X)) :
+    LinearMap.range (frameProjector J X).mulVecLin = LinearMap.range X.mulVecLin := by
+  apply le_antisymm
+  · rw [frameProjector_def, mulVecLin_mul]
+    exact LinearMap.range_comp_le_range _ _
+  · conv_lhs => rw [← frameProjector_mul_frame hX, mulVecLin_mul]
+    exact LinearMap.range_comp_le_range _ _
+
+end
+
+/-- The frame projector is self-adjoint relative to the Hermitian form `J`. -/
+theorem star_frameProjector_mul [StarRing R] {J : Matrix n n R} (hJ : J.IsHermitian)
+    (X : Matrix n m R) :
+    star (frameProjector J X) * J = J * frameProjector J X := by
+  simp [frameProjector_def, star_eq_conjTranspose, conjTranspose_mul, conjTranspose_nonsing_inv,
+    hJ.eq, Matrix.mul_assoc]
+
+end Matrix

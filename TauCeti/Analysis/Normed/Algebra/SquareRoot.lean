@@ -99,14 +99,6 @@ theorem sqrtNearOne_eq_tsum (x : A) :
     sqrtNearOne A x = ∑' n, Ring.choose (2⁻¹ : ℝ) n • (x - 1) ^ n :=
   binomialSeries_sum_eq_tsum _ _
 
-/-- For a continuous involution, the real binomial-series square root `sqrtNearOne`
-preserves self-adjointness. -/
-theorem _root_.IsSelfAdjoint.sqrtNearOne [StarRing A] [ContinuousStar A]
-    {x : A} (hx : IsSelfAdjoint x) : IsSelfAdjoint (TauCeti.sqrtNearOne A x) := by
-  let : StarModule ℝ A := ContinuousStar.starModule_real
-  rw [sqrtNearOne_eq_tsum]
-  exact IsSelfAdjoint.tsum fun n ↦ (IsSelfAdjoint.all _).smul ((hx.sub (IsSelfAdjoint.one A)).pow n)
-
 /-- An element commuting with `x` also commutes with the square root of `x` near the identity. -/
 theorem _root_.Commute.sqrtNearOne_right {a x : A} (h : Commute a x) :
     Commute a (sqrtNearOne A x) := by
@@ -129,6 +121,14 @@ theorem star_sqrtNearOne_mul [StarRing A] [ContinuousStar A] {x J : A}
   -- If the series does not converge, neither does its image under the continuous involution.
   · rw [tsum_eq_zero_of_not_summable hf, tsum_eq_zero_of_not_summable (mt summable_star_iff.mp hf),
       zero_mul, mul_zero]
+
+/-- For a continuous involution, the real binomial-series square root `sqrtNearOne`
+preserves self-adjointness. -/
+theorem _root_.IsSelfAdjoint.sqrtNearOne [StarRing A] [ContinuousStar A]
+    {x : A} (hx : IsSelfAdjoint x) : IsSelfAdjoint (TauCeti.sqrtNearOne A x) := by
+  unfold IsSelfAdjoint
+  simpa only [mul_one, one_mul] using
+    star_sqrtNearOne_mul (J := (1 : A)) (by simpa only [mul_one, one_mul] using hx.star_eq)
 
 /-- The square root near the identity fixes the identity. -/
 @[simp]

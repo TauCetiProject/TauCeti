@@ -8,12 +8,10 @@ module
 public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Form
 public import Mathlib.Analysis.Matrix.Normed
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
-import Mathlib.Algebra.Ring.Semiconj
 import Mathlib.Analysis.Calculus.BumpFunction.FiniteDimension
-import TauCeti.Analysis.Normed.Algebra.SquareRoot
 import TauCeti.Algebra.Ring.Invertible
-import TauCeti.Algebra.Star.Projection.Pair
-import TauCeti.Analysis.Matrix.ContDiff
+import TauCeti.Analysis.Matrix.Hermitian.FrameProjector
+import TauCeti.Analysis.Normed.Algebra.IdempotentIntertwiner
 
 /-!
 # Smooth local Witt extension for nondegenerate frames
@@ -39,103 +37,6 @@ namespace Matrix
 variable {𝕜 : Type*} [RCLike 𝕜] {n m : Type*} [Fintype n] [Fintype m]
   [DecidableEq n] [DecidableEq m]
 
--- The Hermitian projection onto the columns, at frames with invertible Gram matrix.
-private noncomputable def frameProjector (J : Matrix n n 𝕜) (X : Matrix n m 𝕜) : Matrix n n 𝕜 :=
-  X * ((Xᴴ * J * X)⁻¹ * (Xᴴ * J))
-
-omit [DecidableEq n] in
-private theorem frameProjector_mul_frame {J : Matrix n n 𝕜} {X : Matrix n m 𝕜}
-    (hX : IsUnit (Xᴴ * J * X)) : frameProjector J X * X = X := by
-  calc
-    frameProjector J X * X = X * ((Xᴴ * J * X)⁻¹ * (Xᴴ * J * X)) := by
-      simp only [frameProjector, Matrix.mul_assoc]
-    _ = X := by rw [nonsing_inv_mul _ ((isUnit_iff_isUnit_det _).mp hX), Matrix.mul_one]
-
-omit [DecidableEq n] in
-private theorem frameProjector_idempotent {J : Matrix n n 𝕜} {X : Matrix n m 𝕜}
-    (hX : IsUnit (Xᴴ * J * X)) : frameProjector J X * frameProjector J X = frameProjector J X := by
-  conv_lhs =>
-    arg 2
-    rw [frameProjector]
-  rw [← Matrix.mul_assoc, frameProjector_mul_frame hX]
-  rfl
-
-omit [DecidableEq n] in
-private theorem star_frameProjector_mul {J : Matrix n n 𝕜} (hJ : J.IsHermitian)
-    (X : Matrix n m 𝕜) : star (frameProjector J X) * J = J * frameProjector J X := by
-  simp [frameProjector, star_eq_conjTranspose, conjTranspose_mul, conjTranspose_nonsing_inv,
-    hJ.eq, Matrix.mul_assoc]
-
-omit [DecidableEq n] [DecidableEq m] in
-private theorem contDiff_frameAdjoint (J : Matrix n n 𝕜) :
-    ContDiff ℝ ω (fun Y : Matrix n m 𝕜 ↦ Yᴴ * J) := by
-  have hstar : ContDiff ℝ ω (fun Y : Matrix n m 𝕜 ↦ Yᴴ) :=
-    (LinearMap.toContinuousLinearMap (conjTransposeLinearEquiv n m ℝ 𝕜).toLinearMap).contDiff
-  exact contDiff_frobenius_mul.comp (hstar.prodMk contDiff_const)
-
-omit [DecidableEq n] [DecidableEq m] in
-private theorem contDiff_frameGram (J : Matrix n n 𝕜) :
-    ContDiff ℝ ω (fun Y : Matrix n m 𝕜 ↦ Yᴴ * J * Y) :=
-  contDiff_frobenius_mul.comp ((contDiff_frameAdjoint J).prodMk contDiff_id)
-
-omit [DecidableEq n] in
-private theorem contDiffAt_frameProjector {J : Matrix n n 𝕜} {X : Matrix n m 𝕜}
-    (hX : IsUnit (Xᴴ * J * X)) : ContDiffAt ℝ ω (frameProjector J) X := by
-  have hinv : ContDiffAt ℝ ω (fun Y : Matrix n m 𝕜 ↦ (Yᴴ * J * Y)⁻¹) X := by
-    simp only [nonsing_inv_eq_ringInverse]
-    have hinvAt : ContDiffAt ℝ ω Ring.inverse (Xᴴ * J * X) := by
-      simpa only [IsUnit.unit_spec] using contDiffAt_ringInverse ℝ hX.unit
-    exact hinvAt.comp (f := fun Y ↦ Yᴴ * J * Y) X (contDiff_frameGram J).contDiffAt
-  exact contDiff_frobenius_mul.contDiffAt.comp X (contDiffAt_id.prodMk
-    (contDiff_frobenius_mul.contDiffAt.comp X
-      (hinv.prodMk (contDiff_frameAdjoint J).contDiffAt)))
-
-section Transport
-
-variable {J P Q : Matrix n n 𝕜}
-
-private theorem projectorTransport (hP : IsIdempotentElem P) (hQ : IsIdempotentElem Q)
-    (hPJ : star P * J = J * P) (hQJ : star Q * J = J * Q) (hD : ‖(P - Q) ^ 2‖ < 1) :
-    let K := intertwiner P Q * Ring.inverse (sqrtNearOne _ (1 - (P - Q) ^ 2))
-    star K * J * K = J ∧ K * P = Q * K := by
-  intro K
-  let R := sqrtNearOne _ (1 - (P - Q) ^ 2)
-  have hsq : R * R = 1 - (P - Q) ^ 2 :=
-    mul_self_sqrtNearOne (by simpa only [sub_sub_cancel_left, norm_neg] using hD)
-  have hR : IsUnit R := by
-    rw [← isUnit_mul_self_iff, hsq]
-    exact isUnit_one_sub_of_norm_lt_one hD
-  have hgram := hP.star_intertwiner_mul_mul_intertwiner hQ hPJ hQJ
-  have hsym : star (1 - (P - Q) ^ 2) * J = J * (1 - (P - Q) ^ 2) := by
-    have hPs : SemiconjBy J P (star P) := hPJ.symm
-    have hQs : SemiconjBy J Q (star Q) := hQJ.symm
-    have hdiff := (SemiconjBy.sub_right hPs hQs).pow_right 2
-    simpa only [star_sub, star_one, star_pow] using
-      (SemiconjBy.sub_right (SemiconjBy.one_right J) hdiff).eq.symm
-  have hroot : star R * J = J * R := star_sqrtNearOne_mul hsym
-  have hRinv : R * Ring.inverse R = 1 := Ring.mul_inverse_cancel _ hR
-  have hPR : Commute P R :=
-    ((Commute.one_right P).sub_right (hP.commute_sub_sq_left hQ)).sqrtNearOne_right
-  have hc : Commute (Ring.inverse R) P := hPR.ringInverse_right.symm
-  constructor
-  · calc
-      star K * J * K = star (Ring.inverse R) * (J * (R * R)) * Ring.inverse R := by
-        rw [star_mul, Matrix.mul_assoc (star (Ring.inverse R))]
-        have heq := hgram.trans (congrArg (J * ·) hsq.symm)
-        simpa only [Matrix.mul_assoc] using
-          congrArg (fun A ↦ star (Ring.inverse R) * A * Ring.inverse R) heq
-      _ = star (R * Ring.inverse R) * J * (R * Ring.inverse R) := by
-        simp only [star_mul, Matrix.mul_assoc, hroot]
-      _ = J := by simp [hRinv]
-  · dsimp only [K]
-    calc
-      intertwiner P Q * Ring.inverse R * P = (intertwiner P Q * P) * Ring.inverse R := by
-        simp only [Matrix.mul_assoc, hc.eq]
-      _ = Q * (intertwiner P Q * Ring.inverse R) := by
-        rw [hP.intertwiner_mul hQ, Matrix.mul_assoc]
-
-end Transport
-
 -- A projection intertwiner sends the source columns onto the target columns.
 private theorem exists_frame_coordinates {J K : Matrix n n 𝕜} {X Y : Matrix n m 𝕜}
     (hY : IsUnit (Yᴴ * J * Y)) (hK : IsUnit K)
@@ -150,7 +51,7 @@ private theorem exists_frame_coordinates {J K : Matrix n n 𝕜} {X Y : Matrix n
   calc
     Y = frameProjector J Y * (K * Z) := by rw [hKZ, frameProjector_mul_frame hY]
     _ = K * frameProjector J X * Z := by rw [← Matrix.mul_assoc, ← h]
-    _ = _ := by simp only [frameProjector, Matrix.mul_assoc]
+    _ = _ := by simp only [frameProjector_def, Matrix.mul_assoc]
 
 -- First construct the section on a neighborhood, without extending its domain.
 private theorem exists_local_frame_transport {J : Matrix n n 𝕜} (hJ : J.IsHermitian)
@@ -163,7 +64,7 @@ private theorem exists_local_frame_transport {J : Matrix n n 𝕜} (hJ : J.IsHer
   let H := fun Y ↦ 1 - (P - Q Y) ^ 2
   let R := fun Y ↦ sqrtNearOne _ (H Y)
   let K := fun Y ↦ intertwiner P (Q Y) * Ring.inverse (R Y)
-  have hP : IsIdempotentElem P := frameProjector_idempotent hX
+  have hP : IsIdempotentElem P := isIdempotentElem_frameProjector J X
   have hQX : Q X = P := rfl
   have hH₁ : H X = 1 := by simp [H, hQX]
   have hR₁ : R X = 1 := by simp [R, hH₁]
@@ -192,11 +93,14 @@ private theorem exists_local_frame_transport {J : Matrix n n 𝕜} (hJ : J.IsHer
     exact hpre.mono fun _ hy ↦ by simpa only [Metric.mem_ball, dist_eq_norm] using hy
   have hKu : ∀ᶠ Y in 𝓝 X, IsUnit (K Y) :=
     hK.continuousAt (Units.isOpen.mem_nhds (by rw [hK₁]; exact isUnit_one))
-  have hXu := (contDiff_frameGram J).continuous.continuousAt (x := X) (Units.isOpen.mem_nhds hX)
+  have hXu := (contDiff_frobenius_conjTranspose_mul_mul (k := ω) J).continuous.continuousAt
+    (x := X) (Units.isOpen.mem_nhds hX)
   filter_upwards [hHball, hKu, hXu] with Y hHY hKY hY
   have hD : ‖(P - Q Y) ^ 2‖ < 1 := by simpa only [H, sub_sub_cancel_left, norm_neg] using hHY
-  obtain ⟨hunit, hcomm⟩ := projectorTransport hP (frameProjector_idempotent hY)
+  have hQY : IsIdempotentElem (Q Y) := isIdempotentElem_frameProjector J Y
+  have hunit := hP.star_intertwiner_mul_inverse_sqrtNearOne_mul_mul hQY
     (star_frameProjector_mul hJ X) (star_frameProjector_mul hJ Y) hD
+  have hcomm := hP.intertwiner_mul_inverse_sqrtNearOne_mul hQY
   exact ⟨hKY, hunit, exists_frame_coordinates hY hKY hcomm⟩
 
 /-- A nondegenerate frame `X` for a Hermitian form `J` can be moved to the column space of each
