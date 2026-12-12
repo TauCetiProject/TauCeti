@@ -73,22 +73,16 @@ private theorem χ₄_pow_two_mul_eq_one (j : ℕ) :
     ∀ γ ∈ Gamma0 4, ZMod.χ₄ (γ 1 1 : ZMod 4) ^ (2 * j) = 1 :=
   fun _ hγ ↦ χ₄_pow_eq_one_of_even le_rfl (even_two_mul j) hγ
 
-/-- Transport of a form along an equality of weights. -/
-private def castWeight {k k' : ℕ} (h : k = k') (f : HalfIntegralForm k Γ) :
-    HalfIntegralForm k' Γ :=
-  h ▸ f
-
-private theorem coe_castWeight {k k' : ℕ} (h : k = k') (f : HalfIntegralForm k Γ) :
-    ⇑(castWeight h f) = ⇑f := by
-  subst h
-  rfl
+/-- The translation `T : z ↦ z + 1` lies in `Γ₀(4)`. -/
+private theorem T_mem_Gamma0_four : ModularGroup.T ∈ Gamma0 4 := by
+  simp [ModularGroup.coe_T]
 
 /-- **Cohen's forms** `θ^{2(k-2j)+1} F^j` of weight `k + 1/2` on `Γ₀(4)`, for `0 ≤ j ≤ ⌊k/2⌋`,
 where `θ(z) = jacobiTheta (2z)` and `F = ∑_{n odd} σ(n) qⁿ` is
 `TauCeti.EisensteinSeries.oddSigmaForm`. They form a basis
 (`TauCeti.HalfIntegralForm.cohenBasis`). -/
 noncomputable def cohenForm (k : ℕ) (j : Fin (k / 2 + 1)) : HalfIntegralForm k (Gamma0 4) :=
-  castWeight (by omega) (mulModularForm le_rfl (χ₄_pow_two_mul_eq_one j)
+  mcast (by omega) (mulModularForm le_rfl (χ₄_pow_two_mul_eq_one j)
     (thetaPow (k - 2 * j)) (oddSigmaPow j))
 
 /-- The values of `TauCeti.HalfIntegralForm.cohenForm`:
@@ -97,13 +91,12 @@ noncomputable def cohenForm (k : ℕ) (j : Fin (k / 2 + 1)) : HalfIntegralForm k
 theorem cohenForm_apply (k : ℕ) (j : Fin (k / 2 + 1)) (z : ℍ) :
     cohenForm k j z = jacobiTheta (2 * (z : ℂ)) ^ (2 * (k - 2 * j) + 1) *
       EisensteinSeries.oddSigmaForm z ^ (j : ℕ) := by
-  simp [cohenForm, coe_castWeight, oddSigmaPow, mulModularForm_apply]
+  simp [cohenForm, coe_mcast, oddSigmaPow, mulModularForm_apply]
 
 /-- The `q`-expansion of `θ^{2(k-2j)+1} F^j` is `q^j` times a power series with constant
 term `1`. -/
 private theorem exists_qExpansion_cohenForm (k : ℕ) (j : Fin (k / 2 + 1)) :
     ∃ P : ℂ⟦X⟧, constantCoeff P = 1 ∧ qExpansion 1 (cohenForm k j) = X ^ (j : ℕ) * P := by
-  have hT : ModularGroup.T ∈ Gamma0 4 := by simp [ModularGroup.coe_T]
   -- `qExpansion 1 F = X C` with `C(0) = 1`
   obtain ⟨C, hC⟩ : X ∣ qExpansion 1 EisensteinSeries.oddSigmaForm := X_dvd_iff.mpr <| by
     simp [← coeff_zero_eq_constantCoeff_apply]
@@ -114,7 +107,7 @@ private theorem exists_qExpansion_cohenForm (k : ℕ) (j : Fin (k / 2 + 1)) :
   have hθ : constantCoeff (qExpansion 1 (thetaPow (k - 2 * j) : HalfIntegralForm _ (Gamma0 4))) =
       1 := by
     have h := coeff_natCast_eq_qExpansion_coeff
-      (thetaPow (k - 2 * j) : HalfIntegralForm _ (Gamma0 4)) hT 0
+      (thetaPow (k - 2 * j) : HalfIntegralForm _ (Gamma0 4)) T_mem_Gamma0_four 0
     rw [Nat.cast_zero, coeff_zero_thetaPow] at h
     rw [← coeff_zero_eq_constantCoeff_apply, ← h]
   refine ⟨qExpansion 1 (thetaPow (k - 2 * j) : HalfIntegralForm _ (Gamma0 4)) * C ^ (j : ℕ),
@@ -122,22 +115,21 @@ private theorem exists_qExpansion_cohenForm (k : ℕ) (j : Fin (k / 2 + 1)) :
   have hF : qExpansion 1 (oddSigmaPow j) = (X * C) ^ (j : ℕ) := by
     rw [oddSigmaPow, ModularForm.qExpansion_mcast,
       ModularForm.qExpansion_pow one_pos (one_mem_strictPeriods_Gamma0_map 4), hC]
-  rw [cohenForm, coe_castWeight, qExpansion_mulModularForm le_rfl _ hT, hF]
+  rw [cohenForm, coe_mcast, qExpansion_mulModularForm le_rfl _ T_mem_Gamma0_four, hF]
   ring
 
 /-- The coefficients of `θ^{2(k-2j)+1} F^j` below `q^j` vanish. -/
 theorem coeff_cohenForm_of_lt {k : ℕ} {j : Fin (k / 2 + 1)} {n : ℕ} (hn : n < j) :
     coeff (cohenForm k j) n = 0 := by
-  have hT : ModularGroup.T ∈ Gamma0 4 := by simp [ModularGroup.coe_T]
   obtain ⟨P, -, hP⟩ := exists_qExpansion_cohenForm k j
-  rw [coeff_natCast_eq_qExpansion_coeff _ hT, hP, coeff_X_pow_mul', ite_eq_right (by omega)]
+  rw [coeff_natCast_eq_qExpansion_coeff _ T_mem_Gamma0_four, hP, coeff_X_pow_mul',
+    ite_eq_right (by omega)]
 
 /-- The coefficient of `q^j` in `θ^{2(k-2j)+1} F^j` is `1`. -/
 theorem coeff_cohenForm_self (k : ℕ) (j : Fin (k / 2 + 1)) : coeff (cohenForm k j) j = 1 := by
-  have hT : ModularGroup.T ∈ Gamma0 4 := by simp [ModularGroup.coe_T]
   obtain ⟨P, hP1, hP⟩ := exists_qExpansion_cohenForm k j
-  rw [coeff_natCast_eq_qExpansion_coeff _ hT, hP, coeff_X_pow_mul', ite_eq_left le_rfl,
-    Nat.sub_self, coeff_zero_eq_constantCoeff_apply, hP1]
+  rw [coeff_natCast_eq_qExpansion_coeff _ T_mem_Gamma0_four, hP, coeff_X_pow_mul',
+    ite_eq_left le_rfl, Nat.sub_self, coeff_zero_eq_constantCoeff_apply, hP1]
 
 /-- The first `⌊k/2⌋ + 1` Fourier coefficients of a form on `Γ₀(4)`, as a linear map. -/
 private noncomputable def firstCoeffs (k : ℕ) :
@@ -148,9 +140,8 @@ private noncomputable def firstCoeffs (k : ℕ) :
 
 /-- On `Γ₀(4)`, a form of weight `k + 1/2` is determined by its first `⌊k/2⌋ + 1` coefficients. -/
 private theorem firstCoeffs_injective (k : ℕ) : Function.Injective (firstCoeffs k) := by
-  have hT : ModularGroup.T ∈ Gamma0 4 := by simp [ModularGroup.coe_T]
   refine (injective_iff_map_eq_zero _).mpr fun f hf ↦
-    eq_zero_of_coeff_eq_zero le_rfl hT fun n hn ↦ ?_
+    eq_zero_of_coeff_eq_zero le_rfl T_mem_Gamma0_four fun n hn ↦ ?_
   rw [Gamma0_four_index] at hn
   exact congr_fun hf ⟨n, by omega⟩
 

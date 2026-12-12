@@ -129,6 +129,12 @@ theorem coeff_restrict {Γ' : Subgroup SL(2, ℤ)} (h : Γ' ≤ Γ) (f : HalfInt
     coeff (restrict h f) n = coeff f n := by
   simp [coeff_def]
 
+/-- Casting along an equality of weights does not change the coefficients. -/
+@[simp]
+theorem coeff_mcast {k' : ℕ} (h : k = k') (f : HalfIntegralForm k Γ) (n : ℤ) :
+    coeff (mcast h f) n = coeff f n := by
+  simp [coeff_def]
+
 /-- The coefficient as a rescaled Fourier coefficient of the restriction of `f` to the line
 `Im z = 1`: `a(n) = e^{2πn} c_n(x ↦ f(x + i))`. -/
 theorem coeff_eq_exp_mul_fourierCoeffOn (f : HalfIntegralForm k Γ) (n : ℤ) :

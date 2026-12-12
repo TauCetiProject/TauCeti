@@ -63,8 +63,8 @@ def oddSigmaForm : ModularForm ((Gamma0 4).map (mapGL ℝ)) 2 :=
 
 /-- The underlying function of `TauCeti.EisensteinSeries.oddSigmaForm`. -/
 theorem coe_oddSigmaForm :
-    ⇑oddSigmaForm = (48 : ℂ)⁻¹ • (⇑(correctedE2 4) - (3 : ℂ) • ⇑(correctedE2 2)) :=
-  (rfl)
+    ⇑oddSigmaForm = (48 : ℂ)⁻¹ • (⇑(correctedE2 4) - (3 : ℂ) • ⇑(correctedE2 2)) := by
+  simp only [oddSigmaForm, FunLike.coe_smul, FunLike.coe_sub, ModularForm.coe_restrict]
 
 /-- **The `q`-expansion of `F`**: the `n`-th coefficient of
 `TauCeti.EisensteinSeries.oddSigmaForm` is `σ(n)` for odd `n` and `0` for even `n`. -/
@@ -74,7 +74,8 @@ theorem qExpansion_coeff_oddSigmaForm (n : ℕ) :
   have hΓ := one_mem_strictPeriods_Gamma0_map 4
   have hres : qExpansion 1 ⇑((correctedE2 2).restrict
       (Subgroup.map_mono (Gamma0_le_Gamma0_of_dvd (by norm_num : 2 ∣ 4)))) =
-      qExpansion 1 (correctedE2 2) := (rfl)
+      qExpansion 1 (correctedE2 2) := by
+    rw [ModularForm.coe_restrict]
   rw [oddSigmaForm, FunLike.coe_smul, ModularForm.qExpansion_smul one_pos hΓ, FunLike.coe_sub,
     ModularForm.qExpansion_sub one_pos hΓ, FunLike.coe_smul, ModularForm.qExpansion_smul one_pos hΓ,
     hres]
