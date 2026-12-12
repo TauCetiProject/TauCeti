@@ -400,6 +400,16 @@ theorem whiskerLeft_comp_assoc (F : PrelaxDoubleFunctor D E) (G : PrelaxDoubleFu
       eqToHom (PrelaxDoubleFunctor.comp_assoc F G H) ≫ whiskerLeft F (whiskerLeft G τ) :=
   comp_eqToHom_eq_eqToHom_comp _ _ (fun _ => HEq.rfl) (fun _ => HEq.rfl)
 
+/-- Associativity coherence for horizontal composition of prelax tight transformations,
+transporting along `PrelaxDoubleFunctor.comp_assoc`. -/
+theorem hcomp_assoc {F₁ F₂ : PrelaxDoubleFunctor D E} {G₁ G₂ : PrelaxDoubleFunctor E K}
+    {H₁ H₂ : PrelaxDoubleFunctor K L} (τ : F₁ ⟶ F₂) (σ : G₁ ⟶ G₂) (ρ : H₁ ⟶ H₂) :
+    hcomp (hcomp τ σ) ρ ≫ eqToHom (PrelaxDoubleFunctor.comp_assoc F₂ G₂ H₂) =
+      eqToHom (PrelaxDoubleFunctor.comp_assoc F₁ G₁ H₁) ≫ hcomp τ (hcomp σ ρ) := by
+  simp only [hcomp_def, comp_whiskerRight, whiskerLeft_comp, Category.assoc,
+    whiskerLeft_comp_assoc, reassoc_of% (whisker_assoc F₂ σ H₁),
+    reassoc_of% (whiskerRight_comp_assoc τ G₁ H₁)]
+
 /-! ### Induced natural transformation on loose arrows -/
 
 /-- The natural transformation `F.mapLooseArrow ⟶ G.mapLooseArrow` induced by a prelax tight
@@ -515,6 +525,19 @@ theorem mapLooseArrowFunctor_obj (F : PrelaxDoubleFunctor D E) :
 theorem mapLooseArrowFunctor_map {F G : PrelaxDoubleFunctor D E} (τ : F ⟶ G) :
     (mapLooseArrowFunctor D E).map τ = τ.toLooseArrowNatTrans :=
   (rfl)
+
+/-- The loose-arrow projection is faithful: evaluation at the loose identity on an object
+recovers its tight component, and evaluation at each loose arrow recovers the cell on that
+arrow. -/
+instance mapLooseArrowFunctor_faithful : (mapLooseArrowFunctor D E).Faithful where
+  map_injective {F G} τ σ h := by
+    have hc (X : LooseArrow D) := congrArg (fun α ↦ α.app X) h
+    simp only [mapLooseArrowFunctor_map, toLooseArrowNatTrans_app] at hc
+    apply ext'
+    · intro a
+      exact congrArg LooseArrow.Hom.left (hc ⟨a, a, looseId a⟩)
+    · intro a b m
+      exact congr_arg_heq (fun φ ↦ φ.cell) (hc ⟨a, b, m⟩)
 
 instance isIso_toNatTrans {F G : PrelaxDoubleFunctor D E} (τ : F ⟶ G) [IsIso τ] :
     @IsIso (D ⥤ E) _ F.toFunctor G.toFunctor τ.toNatTrans :=

@@ -13,7 +13,8 @@ public import TauCeti.Data.ZMod.AddMulEquiv
 /-!
 # Bit reversal in the radix-two Fourier transform
 
-The bit-reversal permutation takes the low `t` binary digits of a sample index in reverse order.
+The bit-reversal permutation takes the low `t` binary digits of a sample index in reverse order;
+`TauCeti.permMatrix_bitReversalPerm_apply` gives the entries of its permutation matrix.
 The packing maps `TauCeti.bitReversalPack` and `TauCeti.bitReversalSwapPack` put the first or
 second block in the low bits. By `TauCeti.bitReversalPerm_pack`, reversing a packed index
 swaps the blocks and reverses each separately.
@@ -57,6 +58,13 @@ def bitReversalPerm (t : ℕ) : Equiv.Perm (ZMod (2 ^ t)) :=
 @[simp] theorem bitReversalPerm_bitReversalPerm (t : ℕ) (j : ZMod (2 ^ t)) :
     bitReversalPerm t (bitReversalPerm t j) = j := by
   simpa only [bitReversalPerm_symm] using (bitReversalPerm t).symm_apply_apply j
+
+/-- The entries of the bit-reversal permutation matrix: the entry at `(i, j)` is `1` if `j` is
+the bit reversal of `i` and `0` otherwise, so that `(R a) i = a (rev_t i)`. -/
+theorem permMatrix_bitReversalPerm_apply (t : ℕ) (R : Type*) [Zero R] [One R]
+    (i j : ZMod (2 ^ t)) :
+    (bitReversalPerm t).permMatrix R i j = if j.val = bitReverse t i.val then 1 else 0 := by
+  simp [PEquiv.toMatrix_apply, ← val_bitReversalPerm, (ZMod.val_injective _).eq_iff, eq_comm]
 
 /-- Pack a pair of blocks with the `u`-bit first coordinate below the `v`-bit second one. -/
 noncomputable def bitReversalPack (u v : ℕ) :

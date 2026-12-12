@@ -24,7 +24,9 @@ The named grid-cell results provide a partition API for constructions that
 operate on this family. Finite grids are available too: a bounded interval `[a, b]` can be
 subdivided into `N` equal pieces of width below any positive bound
 (`Real.exists_nat_step_lt_of_lt`), giving a strictly increasing subdivision of mesh below that bound
-(`Real.exists_strictMono_subdivision_mesh_lt`). Borel measurability is developed in
+(`Real.exists_strictMono_subdivision_mesh_lt`). The theorem `Real.exists_interval_grid_point`
+locates a grid point just to the left of any point of a bounded interval. Borel measurability is
+developed in
 `TauCeti.MeasureTheory.Constructions.BorelSpace.Real`.
 
 Adapted from the Kitware DKPS formalization,
@@ -142,5 +144,25 @@ theorem exists_strictMono_subdivision_mesh_lt {a b delta : ℝ} (hab : a < b)
     dsimp only
     gcongr
   · simpa [add_mul] using hwδ
+
+/-- A point `t` of `[a, b]` lies less than one mesh width to the right of a point of the uniform
+grid with `n + 1` cells. -/
+theorem exists_interval_grid_point {a b t : ℝ} (hab : a < b) (ht : t ∈ Icc a b) (n : ℕ) :
+    ∃ k ∈ Finset.range (n + 2), a + k * ((b - a) / (n + 1)) ∈ Icc a t ∧
+      t - (a + k * ((b - a) / (n + 1))) < (b - a) / (n + 1) := by
+  have hn1 : (0 : ℝ) < n + 1 := by positivity
+  have hh0 : 0 < (b - a) / (n + 1) := div_pos (sub_pos.2 hab) hn1
+  have hta : 0 ≤ (t - a) / ((b - a) / (n + 1)) := div_nonneg (sub_nonneg.2 ht.1) hh0.le
+  have hk1 := (le_div_iff₀ hh0).1 (Nat.floor_le hta)
+  have hk2 := (div_lt_iff₀ hh0).1 (Nat.lt_floor_add_one ((t - a) / ((b - a) / (n + 1))))
+  have hkn : ⌊(t - a) / ((b - a) / (n + 1))⌋₊ ≤ n + 1 := by
+    refine Nat.floor_le_of_le ?_
+    rw [div_le_iff₀ hh0, Nat.cast_add, Nat.cast_one, mul_div_cancel₀ _ hn1.ne']
+    linarith [ht.2]
+  refine ⟨_, Finset.mem_range.2 (Nat.lt_succ_of_le hkn), ⟨?_, ?_⟩, ?_⟩
+  · have := mul_nonneg (Nat.cast_nonneg (α := ℝ) ⌊(t - a) / ((b - a) / (n + 1))⌋₊) hh0.le
+    linarith
+  · linarith
+  · linarith
 
 end Real

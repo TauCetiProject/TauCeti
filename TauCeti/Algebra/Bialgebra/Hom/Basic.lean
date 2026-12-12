@@ -13,7 +13,9 @@ public import Mathlib.RingTheory.Ideal.Maps
 # Basic facts about bialgebra morphisms
 
 `BialgHom.toCoalgHom_eq_ofClass` identifies the structure projection to a coalgebra morphism
-with the coercion `CoalgHom.ofClass`.
+with the coercion `CoalgHom.ofClass`. `BialgHom.toCoalgHom_toLinearMap` identifies the linear map
+underlying that coalgebra morphism with the linear map underlying the bialgebra morphism; it
+complements Mathlib's `BialgHom.toAlgHom_toLinearMap`, which concerns the algebra morphism.
 
 `BialgHom.id_toRingHom` and `BialgHom.comp_toRingHom` identify the direct ring-homomorphism
 coercions of the identity and composition. They complement Mathlib's `BialgHom.id_toAlgHom`
@@ -49,6 +51,12 @@ variable {B : Type*} [Semiring B] [Algebra R B] [CoalgebraStruct R B]
 /-- The coalgebra morphism underlying a bialgebra morphism is its coercion to a coalgebra
 morphism. -/
 theorem toCoalgHom_eq_ofClass (f : A →ₐc[R] B) : f.toCoalgHom = CoalgHom.ofClass f :=
+  rfl
+
+/-- The linear map underlying the coalgebra morphism of a bialgebra morphism is the linear map
+underlying the bialgebra morphism. -/
+theorem toCoalgHom_toLinearMap (f : A →ₐc[R] B) :
+    ((f.toCoalgHom : A →ₗc[R] B) : A →ₗ[R] B) = f :=
   rfl
 
 /-- The ring homomorphism underlying a composite of bialgebra morphisms is the composite

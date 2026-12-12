@@ -33,9 +33,7 @@ open Set TauCeti.BCHGroup TauCeti.CompletedGroup
 
 namespace TauCeti.DirectedDiagram.IsAdapted
 
-universe u
-
-variable {Γ : Type} {Λ R V ι : Type*} {L : Type u}
+variable {Γ Λ R V ι L : Type*}
   [AddCommGroup Γ] [DecidableEq Γ] [Module.Free ℤ Γ] [AddCommGroup Λ]
   [CommRing R] [Algebra ℚ R] [LieRing L] [LieAlgebra R L]
   [LieAlgebra ℚ L] [IsScalarTower ℚ R L]

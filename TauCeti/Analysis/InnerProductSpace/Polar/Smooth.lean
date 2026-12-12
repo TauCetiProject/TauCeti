@@ -31,6 +31,8 @@ principal symbol.
 * `ContinuousLinearMap.contDiffOn_modulus`: the modulus is smooth on the injective operators.
 * `ContinuousLinearMap.contDiffOn_polarFactor`: the polar factor is smooth on the injective
   operators.
+* `ContinuousLinearMap.contDiffOn_rpow_comp_polarFactor_comp_rpow`: the polar factor read in
+  frames whose Gram operators vary smoothly is smooth.
 -/
 
 public section
@@ -73,5 +75,41 @@ theorem contDiffOn_polarFactor {n : ℕ∞ω} :
   refine ((((compL 𝕜 V V W).bilinearRestrictScalars ℝ).contDiff.comp_contDiffOn
     contDiffOn_id).clm_apply hinv).congr fun T hT ↦ ?_
   simp [polarFactor_eq_comp_inverse T (isUnit_modulus_iff_injective.2 hT)]
+
+section Frame
+
+variable {X V W : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X] [NormedAddCommGroup V]
+  [InnerProductSpace ℂ V] [FiniteDimensional ℂ V] [CompleteSpace V] [NormedAddCommGroup W]
+  [InnerProductSpace ℂ W] [FiniteDimensional ℂ W] [CompleteSpace W]
+
+/-- **The polar factor read in smoothly varying frames.** For smooth families `K`, `K'` of
+strictly positive operators on `V` and `W` and a smooth family `B` of operators `V → W` with
+`H = K' ^ (1/2) B K ^ (-1/2)` injective, the family `K' ^ (-1/2) U(H) K ^ (1/2)` is smooth: the
+real powers are smooth on the strictly positive operators (`ContinuousLinearMap.contDiffOn_rpow`)
+and the polar factor on the injective ones (`ContinuousLinearMap.contDiffOn_polarFactor`). When
+`K`, `K'` are the Gram operators of frames, this is the matrix of the polar factor in those frames
+(`ContinuousLinearEquiv.comp_polarFactor_comp_symm`). -/
+theorem contDiffOn_rpow_comp_polarFactor_comp_rpow {n : ℕ∞ω} {S : Set X} {K : X → V →L[ℂ] V}
+    {K' : X → W →L[ℂ] W} {B : X → V →L[ℂ] W} (hK : ContDiffOn ℝ n K S)
+    (hK' : ContDiffOn ℝ n K' S) (hB : ContDiffOn ℝ n B S)
+    (hKpos : ∀ q ∈ S, IsStrictlyPositive (K q)) (hK'pos : ∀ q ∈ S, IsStrictlyPositive (K' q))
+    (hinj : ∀ q ∈ S,
+      Function.Injective ((K' q ^ (1 / 2 : ℝ)) ∘L B q ∘L (K q ^ (-(1 / 2) : ℝ)))) :
+    ContDiffOn ℝ n (fun q ↦ (K' q ^ (-(1 / 2) : ℝ)) ∘L
+      ((K' q ^ (1 / 2 : ℝ)) ∘L B q ∘L (K q ^ (-(1 / 2) : ℝ))).polarFactor ∘L
+        (K q ^ (1 / 2 : ℝ))) S := by
+  have hpow : ∀ y : ℝ, ContDiffOn ℝ n (fun q ↦ K q ^ y) S := fun y ↦
+    ((contDiffOn_rpow y).restrict_scalars ℝ).comp hK hKpos
+  have hpow' : ∀ y : ℝ, ContDiffOn ℝ n (fun q ↦ K' q ^ y) S := fun y ↦
+    ((contDiffOn_rpow y).restrict_scalars ℝ).comp hK' hK'pos
+  -- Composition of complex-linear operators is real-bilinear, hence smooth.
+  have hcomp : ∀ {P : X → W →L[ℂ] W} {Q : X → V →L[ℂ] W} {R : X → V →L[ℂ] V},
+      ContDiffOn ℝ n P S → ContDiffOn ℝ n Q S → ContDiffOn ℝ n R S →
+        ContDiffOn ℝ n (fun q ↦ P q ∘L Q q ∘L R q) S := fun hP hQ hR ↦ by
+    simpa using (((compL ℂ V W W).bilinearRestrictScalars ℝ).contDiff.comp_contDiffOn hP).clm_apply
+      ((((compL ℂ V V W).bilinearRestrictScalars ℝ).contDiff.comp_contDiffOn hQ).clm_apply hR)
+  exact hcomp (hpow' _) (contDiffOn_polarFactor.comp (hcomp (hpow' _) hB (hpow _)) hinj) (hpow _)
+
+end Frame
 
 end ContinuousLinearMap

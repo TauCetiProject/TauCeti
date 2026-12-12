@@ -11,7 +11,7 @@ import TauCeti.Analysis.Sobolev.Poincare.Pointwise
 import TauCeti.Analysis.Sobolev.W1p.CompactSupport
 import TauCeti.Analysis.Sobolev.W1p.Exponent
 import TauCeti.Analysis.Sobolev.W1p.Extension
-import TauCeti.Analysis.Sobolev.W1p.Lipschitz
+import TauCeti.Analysis.Sobolev.W1p.Lipschitz.Basic
 import TauCeti.Analysis.SpecialFunctions.Ramp
 import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace

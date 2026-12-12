@@ -15,7 +15,8 @@ import TauCeti.NumberTheory.NumberField.Discriminant.RootDiscr
 # Ramification budget at the theta-lift level prime
 
 The logarithmic level window forces the level prime to be at least `b ^ m`, where `m` is
-the chain length, and puts it beyond the second prime-sum cutoff. The number of cyclotomic
+the chain length, and puts it beyond the second prime-sum cutoff and both auxiliary primes.
+In particular the auxiliary level factor is coprime to the level prime. The number of cyclotomic
 place labels is at most `b`, since the cyclotomic order divides `b`. This bounds the fractional
 codimension budget for the ramified source by `b⁻⁸`.
 
@@ -26,8 +27,8 @@ The estimates follow `New.Data.log_N_mem_Icc` and `New.Data.f_div_N_sub_one_le` 
 
 public section
 
-open NumberField Real Set
-open scoped BigOperators NNReal
+open NumberField NumberField.IsCMField Real Set
+open scoped BigOperators NNReal NumberField
 
 namespace TauCeti.OneSidedBound.AdmissibleData
 
@@ -80,13 +81,37 @@ theorem pow_101_le_level : D.b ^ 101 ≤ D.N := by
   exact (pow_le_pow_right₀ D.b_pos (by omega : 101 ≤ (2 : ℕ) ^ D.e)).trans
     D.pow_chainLength_le_level
 
+private theorem one_lt_b : 1 < D.b := Nat.one_lt_cast.mp <|
+  (Real.log_pos_iff (Nat.cast_nonneg D.b)).mp (by linarith [D.sixty_four_le_log_b])
+
+/-- The rational level prime is coprime to the product of the two auxiliary primes. -/
+theorem coprime_levelPrime_auxiliaryPrimes : D.N.Coprime (D.p₀ * D.p₁) := by
+  have h : D.b ^ 11 < D.N :=
+    (pow_lt_pow_right₀ D.one_lt_b (by decide : 11 < 101)).trans_le D.pow_101_le_level
+  exact Nat.coprime_mul_iff_right.mpr
+    ⟨Nat.coprime_of_lt_prime D.prime_p₀.ne_zero (D.p₀_mem.2.trans_lt h) D.prime_N,
+      Nat.coprime_of_lt_prime D.prime_p₁.ne_zero (D.p₁_mem.2.trans_lt h) D.prime_N⟩
+
+/-- The rational level prime and the stored auxiliary norm witness are coprime in the base
+ring of integers. -/
+theorem isCoprime_levelPrime_πM : IsCoprime (D.N : 𝓞 P.baseField) D.πM := by
+  have h := D.coprime_levelPrime_auxiliaryPrimes.cast (R := 𝓞 P.baseField)
+  rw [Nat.cast_mul, ← D.πM_mul_conj] at h
+  exact h.of_isCoprime_of_dvd_right (dvd_mul_right _ _)
+
+/-- The auxiliary level factor in the cyclotomic host is coprime to the rational level prime. -/
+theorem isCoprime_levelPrime_auxiliaryLevelFactor :
+    IsCoprime (D.N : 𝓞 (P.hostField (22 * D.e))) D.auxiliaryLevelFactor := by
+  simpa only [auxiliaryLevelFactor_def, RingHom.comp_apply, map_natCast,
+    RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom, AlgEquiv.coe_toRingEquiv] using
+    D.isCoprime_levelPrime_πM.map ((algebraMap (𝓞 P.baseField) (𝓞 (P.hostField (22 * D.e)))).comp
+      (ringOfIntegersComplexConj P.baseField).toRingHom)
+
 /-- The selected level prime is strictly beyond the second prime-sum cutoff. -/
 theorem x₁_lt_levelPrime : D.x₁ < D.N := by
   have hxb := (le_self_pow₀ (Nat.one_le_of_lt D.x₁_pos) (by decide : 10 ^ 6 ≠ 0)).trans
     D.pow_x₁_le_b
-  have hb : 1 < D.b := Nat.one_lt_cast.mp <|
-    (Real.log_pos_iff (Nat.cast_nonneg D.b)).mp (by linarith [D.sixty_four_le_log_b])
-  exact hxb.trans_lt ((lt_self_pow₀ hb (by decide : 1 < 101)).trans_le D.pow_101_le_level)
+  exact hxb.trans_lt ((lt_self_pow₀ D.one_lt_b (by decide : 1 < 101)).trans_le D.pow_101_le_level)
 
 /-- The number of cyclotomic place labels is at most the large cutoff, since the
 cyclotomic order divides that cutoff. -/

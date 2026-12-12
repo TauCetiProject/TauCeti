@@ -53,6 +53,7 @@ such as the count of its power classes, to the group of principal units `U(K,1)`
   `U(K,i)`, and its index in `Kˣ` is `[U(K,0) : U(K,i)]`.
 * `TauCeti.rootsOfUnityAlgebraMulEquivUnitsResidueField_unitFiltrationZeroEquivProd_apply_fst`:
   the root-of-unity component of `u ∈ U(K,0)` has the same residue class as `u`.
+* `TauCeti.unitFiltrationZeroEquivProd_apply_inclusion`: a principal unit splits as `(1, u)`.
 * `Valuation.coe_unitPart_eq_unitsEquivIntProd_snd`: the uniformizer splitting's unit component
   agrees with the unit part of any integer-valued valuation with the same normalized order.
 
@@ -455,6 +456,17 @@ theorem coe_unitFiltrationZeroEquivProd_symm_apply
     (p : rootsOfUnity (Nat.card 𝓀[K] - 1) K × unitFiltration K 1) :
     ((unitFiltrationZeroEquivProd K).symm p : Kˣ) = p.1 * p.2 :=
   (rfl)
+
+/-- In the Teichmüller splitting, a principal unit has trivial root-of-unity component. -/
+@[simp]
+theorem unitFiltrationZeroEquivProd_apply_inclusion (u : unitFiltration K 1) :
+    unitFiltrationZeroEquivProd K (Subgroup.inclusion (unitFiltration_antitone (Nat.zero_le 1)) u) =
+      (1, u) := by
+  have h : (unitFiltrationZeroEquivProd K).symm (1, u) =
+      Subgroup.inclusion (unitFiltration_antitone (Nat.zero_le 1)) u := by
+    apply Subtype.ext
+    simp
+  rw [← h, ContinuousMulEquiv.apply_symm_apply]
 
 end Teichmuller
 

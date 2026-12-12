@@ -29,6 +29,8 @@ rather than restricting scalars, so that no algebra diamond arises.
 
 ## Main definitions
 
+* `Matrix.l2OpNormedSpaceReal`: `Matrix m n 𝕜` with the `ℓ²` operator norm, as a normed
+  `ℝ`-space.
 * `Matrix.l2OpNormedAlgebraReal`: `Matrix n n 𝕜` with the `ℓ²` operator norm, as a normed
   `ℝ`-algebra.
 
@@ -43,6 +45,8 @@ rather than restricting scalars, so that no algebra diamond arises.
   `A.toEuclideanLin` equals the scoped `ℓ²` operator norm of `A`.
 * `Matrix.l2_opNorm_eq_singularValues_zero`: the scoped `ℓ²` operator norm is the largest
   singular value of `Matrix.toEuclideanLin A`.
+* `Matrix.l2_opNorm_le_of_forall_norm_mulVec_le`: an operator norm bound from a bound on every
+  matrix-vector product.
 * `Matrix.norm_apply_le_l2_opNorm`: an entrywise bound, including rectangular matrices.
 * `Matrix.l2_opNorm_single`: the norm of a rectangular matrix unit.
 * `Matrix.l2_opNorm_one_le`: an identity bound that also applies to empty matrices.
@@ -122,6 +126,17 @@ theorem l2_opNorm_eq_singularValues_zero {m : Type*} [Fintype m] (A : Matrix m n
   have hnorm : ‖A‖ = ‖A.toEuclideanLin.toContinuousLinearMap‖ := by
     rw [Matrix.l2_opNorm_def, LinearEquiv.trans_apply]
   exact hnorm.trans A.toEuclideanLin.norm_toContinuousLinearMap_eq_singularValues_zero
+
+/-- A nonnegative constant bounding every matrix-vector product in the Euclidean norm
+also bounds the Euclidean operator norm of the matrix. -/
+theorem l2_opNorm_le_of_forall_norm_mulVec_le {m : Type*} [Fintype m] (A : Matrix m n 𝕜)
+    {c : ℝ} (hc : 0 ≤ c)
+    (h : ∀ x : EuclideanSpace 𝕜 n, ‖WithLp.toLp 2 (A *ᵥ WithLp.ofLp x)‖ ≤ c * ‖x‖) :
+    ‖A‖ ≤ c := by
+  rw [l2_opNorm_def]
+  refine ContinuousLinearMap.opNorm_le_bound _ hc fun x ↦ ?_
+  simpa only [LinearEquiv.trans_apply, LinearMap.coe_toContinuousLinearMap',
+    Matrix.toLpLin_apply] using h x
 
 /-- Every entry is bounded by the Euclidean operator norm. -/
 theorem norm_apply_le_l2_opNorm {m : Type*} [Fintype m] (A : Matrix m n 𝕜)
@@ -366,13 +381,21 @@ theorem norm_normalized_trace_le_l2_opNorm (M : Matrix n n 𝕜) :
     simp
 
 open scoped Matrix.Norms.L2Operator in
-/-- `Matrix n n 𝕜` with the `ℓ²` operator norm, as a normed `ℝ`-algebra. It extends the existing
-`ℝ`-algebra structure rather than restricting scalars, so that no algebra diamond arises. -/
-protected noncomputable abbrev l2OpNormedAlgebraReal : NormedAlgebra ℝ (Matrix n n 𝕜) where
-  __ := (inferInstance : Algebra ℝ (Matrix n n 𝕜))
+/-- `Matrix m n 𝕜` with the `ℓ²` operator norm, as a normed `ℝ`-space. It extends the existing
+real scalar action rather than restricting scalars, so that no module diamond arises. -/
+protected noncomputable abbrev l2OpNormedSpaceReal {m : Type*} [Fintype m] :
+    NormedSpace ℝ (Matrix m n 𝕜) where
   norm_smul_le r A := by
     rw [RCLike.real_smul_eq_coe_smul (K := 𝕜) r A]
     exact (norm_smul_le _ _).trans_eq (by rw [RCLike.norm_ofReal, Real.norm_eq_abs])
+
+open scoped Matrix.Norms.L2Operator in
+/-- `Matrix n n 𝕜` with the `ℓ²` operator norm, as a normed `ℝ`-algebra. It extends the existing
+`ℝ`-algebra structure rather than restricting scalars, so that no algebra diamond arises; its
+norm bound is that of `Matrix.l2OpNormedSpaceReal`. -/
+protected noncomputable abbrev l2OpNormedAlgebraReal : NormedAlgebra ℝ (Matrix n n 𝕜) where
+  __ := (inferInstance : Algebra ℝ (Matrix n n 𝕜))
+  norm_smul_le := Matrix.l2OpNormedSpaceReal.norm_smul_le
 
 /-- Removing the diagonal of a square matrix increases its `ℓ²` operator norm by at most a factor
 of `2`. -/

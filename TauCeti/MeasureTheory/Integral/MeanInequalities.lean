@@ -65,6 +65,9 @@ expected products without any independence assumption.
   `∫⁻ h ^ (P - 1) φ ≤ ‖h‖_P ^ (P - 1) ‖φ‖_P` for `P ≥ 1`.
 * `TauCeti.integral_rpow_mul_rpow_le`: Hölder's inequality `∫ f ^ p g ^ q ≤ (∫ f) ^ p (∫ g) ^ q`
   for nonnegative integrable real functions and exponents with `p + q = 1`.
+* `TauCeti.lintegral_rpow_le_rpow_mul_rpow`: log-convexity of moments,
+  `∫⁻ f ^ ((1 - t) r + t s) ≤ (∫⁻ f ^ r) ^ (1 - t) (∫⁻ f ^ s) ^ t` for `r, s ≥ 0` and
+  `0 ≤ t ≤ 1`.
 * `TauCeti.lintegral_ofReal_rpow_mul_eNorm_le`: Hölder's inequality for `w ^ (γ - 1) ‖g‖ₑ`.
 * `TauCeti.lintegral_mul_sq_le_weighted`: Cauchy–Schwarz with reciprocal weights.
 * `TauCeti.integral_mul_inner_le`: the weighted Young inequality for a pairing.
@@ -87,6 +90,8 @@ expected products without any independence assumption.
 
 * G. B. Folland, *Real Analysis: Modern Techniques and Their Applications*, 2nd ed.,
   proof of Proposition 6.36.
+* G. H. Hardy, J. E. Littlewood and G. Pólya, *Inequalities*, 2nd ed., Cambridge University
+  Press, 1952, Theorem 197, for the log-convexity of moments.
 * `MeasureTheory.sq_lintegral_le` is adapted from `New.sq_lintegral_le` in
   `grh/src/Lib/General/Measure/IdempotentKernel.lean`
   (https://github.com/lsernau/grh-lean/blob/main/grh/src/Lib/General/Measure/IdempotentKernel.lean)
@@ -245,6 +250,22 @@ theorem integral_rpow_mul_rpow_le {f g : β → ℝ} (hf0 : 0 ≤ᵐ[ν] f) (hg0
   filter_upwards [hf0, hg0] with x hfx hgx
   rw [ENNReal.ofReal_mul (Real.rpow_nonneg hfx p), ENNReal.ofReal_rpow_of_nonneg hfx hp,
     ENNReal.ofReal_rpow_of_nonneg hgx hq]
+
+/-- **Log-convexity of moments.** For an a.e.-measurable `f : β → ℝ≥0∞`, nonnegative exponents
+`r` and `s`, and `0 ≤ t ≤ 1`,
+`∫⁻ f ^ ((1 - t) r + t s) ≤ (∫⁻ f ^ r) ^ (1 - t) (∫⁻ f ^ s) ^ t`.
+No finiteness hypothesis is needed in `ℝ≥0∞`. -/
+theorem lintegral_rpow_le_rpow_mul_rpow {f : β → ℝ≥0∞} (hf : AEMeasurable f ν) {r s t : ℝ}
+    (hr : 0 ≤ r) (hs : 0 ≤ s) (ht₀ : 0 ≤ t) (ht₁ : t ≤ 1) :
+    ∫⁻ x, f x ^ ((1 - t) * r + t * s) ∂ν ≤
+      (∫⁻ x, f x ^ r ∂ν) ^ (1 - t) * (∫⁻ x, f x ^ s ∂ν) ^ t := by
+  have ht₁' : 0 ≤ 1 - t := sub_nonneg.2 ht₁
+  calc ∫⁻ x, f x ^ ((1 - t) * r + t * s) ∂ν = ∫⁻ x, (f x ^ r) ^ (1 - t) * (f x ^ s) ^ t ∂ν := by
+        refine lintegral_congr fun x ↦ ?_
+        rw [← ENNReal.rpow_mul, ← ENNReal.rpow_mul, ← ENNReal.rpow_add_of_nonneg _ _
+          (mul_nonneg hr ht₁') (mul_nonneg hs ht₀), mul_comm r, mul_comm s]
+    _ ≤ _ := ENNReal.lintegral_mul_norm_pow_le (hf.pow_const r) (hf.pow_const s) ht₁' ht₀
+          (sub_add_cancel 1 t)
 
 /-- **Hölder's inequality for a power times a norm.** If `p'` and `p` are conjugate exponents and
 `(γ - 1) p' = q`, then `∫⁻ w ^ (γ - 1) ‖g‖ₑ ≤ (∫⁻ w ^ q) ^ (1/p') ‖g‖_{Lᵖ}`. -/

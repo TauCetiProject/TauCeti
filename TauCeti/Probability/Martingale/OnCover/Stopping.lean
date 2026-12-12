@@ -6,8 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Martingale.OnCover
+public import TauCeti.Probability.Martingale.LeafDistribution
 public import TauCeti.Probability.Process.StoppedValue
 import TauCeti.MeasureTheory.Function.LpSeminorm.AddMeasure
+import TauCeti.MeasureTheory.Function.LpSeminorm.Norm
+import TauCeti.Probability.Martingale.Basic
 import TauCeti.Probability.Process.Stopping
 
 /-!
@@ -32,6 +35,13 @@ martingale, costs at most a factor two. The levels need not be integrable, the m
 infinite, the stopping time need not be bounded below, and its σ-algebra need not be σ-finite.
 For Mathlib's martingales on σ-finite filtrations these bounds apply through
 `MeasureTheory.Martingale.martingaleOnCover`.
+
+The constants are sharp over Banach spaces (`TauCeti.exists_stop_start_counterexample`). On `N`
+equiprobable atoms, let the terminal value be the corresponding unit vector of `ℓ¹` and the
+initial value its mean, the uniform probability vector. Every level has norm one, so stopping
+at the initial time attains the constant one, while starting at the initial time gives norm
+`(1 - 1 / N) + (N - 1) / N = 2 - 2 / N` on each atom, also when the process is first stopped at
+the terminal time.
 
 ## References
 
@@ -185,5 +195,74 @@ theorem eLpNorm_stoppedProcess_sub_stoppedProcess_stoppedProcess_le
 end SigmaFinite
 
 end MartingaleOnCover
+
+section Sharp
+
+open ProbabilityTheory
+
+/-- **The factors in the stopping and starting bounds are sharp.** For every `c < 2` there is an
+`ℓ¹`-valued integer-indexed martingale on a finite probability space, and stopping times `σ` and
+`τ`, such that for every `p ≠ 0` the level at time `1` has `Lᵖ` seminorm one, so does the process
+stopped at `σ`, and both the process started at `σ` and the process stopped at `τ` and then
+started at `σ` have `Lᵖ` seminorm larger than `c` times that of the level at time `1`.
+
+Thus the factor `1` in `TauCeti.MartingaleOnCover.eLpNorm_stoppedProcess_le` and the factor `2`
+in `TauCeti.MartingaleOnCover.eLpNorm_sub_stoppedProcess_le` and
+`TauCeti.MartingaleOnCover.eLpNorm_stoppedProcess_sub_stoppedProcess_stoppedProcess_le` cannot be
+lowered, for any `1 ≤ p ≤ ∞`, already for Mathlib's martingales. -/
+theorem exists_stop_start_counterexample {c : ℝ≥0∞} (hc : c < 2) :
+    ∃ (N : ℕ) (μ : Measure (Fin N))
+      (ℱ : Filtration ℤ (inferInstance : MeasurableSpace (Fin N)))
+      (f : ℤ → Fin N → lp (fun _ : ℕ => ℝ) 1) (σ τ : Fin N → WithTop ℤ),
+        IsProbabilityMeasure μ ∧ Martingale f ℱ μ ∧ IsStoppingTime ℱ σ ∧ IsStoppingTime ℱ τ ∧
+        ∀ p : ℝ≥0∞, p ≠ 0 → eLpNorm (f 1) p μ = 1 ∧ eLpNorm (stoppedProcess f σ 1) p μ = 1 ∧
+          c * eLpNorm (f 1) p μ < eLpNorm (f 1 - stoppedProcess f σ 1) p μ ∧
+          c * eLpNorm (f 1) p μ <
+            eLpNorm (stoppedProcess f τ 1 - stoppedProcess (stoppedProcess f τ) σ 1) p μ := by
+  -- Choose the number `b` of atoms so that the jump `2 - 2 / b` of the leaf distribution
+  -- exceeds `c`.
+  have hc' : c.toReal < 2 := by
+    simpa using (ENNReal.toReal_lt_toReal hc.ne_top ENNReal.ofNat_ne_top).2 hc
+  obtain ⟨n, hn⟩ := exists_nat_one_div_lt (half_pos (sub_pos.2 hc'))
+  set b := n + 1
+  have hjump : c.toReal < 2 - 2 / b := by
+    rw [Nat.cast_succ, show (2 : ℝ) / (n + 1) = 2 * (1 / (n + 1)) by ring]
+    linarith
+  have : NeZero (b ^ 1) := ⟨by positivity⟩
+  -- Sample the depth-one tree martingale along `Int.toNat`: level `0` is the mean and every
+  -- positive level is the unit vector of the atom.
+  have hmono : Monotone Int.toNat := fun _ _ h => Int.toNat_le_toNat h
+  let f : ℤ → Fin (b ^ 1) → lp (fun _ : ℕ => ℝ) 1 := fun k => leafDistribution b 1 k.toNat
+  let σ : Fin (b ^ 1) → WithTop ℤ := fun _ => 0
+  let τ : Fin (b ^ 1) → WithTop ℤ := fun _ => 1
+  have hσ : stoppedProcess f σ 1 = f 0 := by
+    ext1 x
+    simp [stoppedProcess_eq_of_ge (show σ x ≤ (1 : ℤ) by simp [σ]), σ]
+  have hτ : stoppedProcess f τ 1 = f 1 := by
+    ext1 x
+    exact stoppedProcess_eq_of_le (by simp [τ])
+  have hτσ : stoppedProcess (stoppedProcess f τ) σ 1 = f 0 := by
+    rw [stoppedProcess_stoppedProcess]
+    ext1 x
+    simp [stoppedProcess, σ, τ]
+  refine ⟨b ^ 1, uniformOn Set.univ, (treeFiltration b 1).comp hmono, f, σ, τ, inferInstance,
+    (martingale_leafDistribution b 1).comp hmono, isStoppingTime_const _ _,
+    isStoppingTime_const _ _, fun p hp => ?_⟩
+  -- Every function here has constant norm, which is then its `Lᵖ` seminorm.
+  have hL {g : Fin (b ^ 1) → lp (fun _ : ℕ => ℝ) 1} {a : ℝ} (hg : ∀ x, ‖g x‖ = a) :
+      eLpNorm g p (uniformOn Set.univ) = ENNReal.ofReal a := by
+    simpa using eLpNorm_eq_ofReal_of_ae_norm_eq
+      StronglyMeasurable.of_discrete.aestronglyMeasurable (.of_forall hg) hp
+      (IsProbabilityMeasure.ne_zero (uniformOn Set.univ))
+  have hnorm (k : ℤ) : eLpNorm (f k) p (uniformOn Set.univ) = 1 := by
+    simpa using hL fun x => norm_leafDistribution b 1 k.toNat x
+  have hlt : c * eLpNorm (f 1) p (uniformOn Set.univ) <
+      eLpNorm (f 1 - f 0) p (uniformOn Set.univ) := by
+    rw [hnorm, mul_one, hL (g := f 1 - f 0) fun x => norm_leafDistribution_succ_sub zero_lt_one x,
+      ENNReal.lt_ofReal_iff_toReal_lt hc.ne_top]
+    exact hjump
+  exact ⟨hnorm 1, hσ ▸ hnorm 0, hσ ▸ hlt, hτ ▸ hτσ ▸ hlt⟩
+
+end Sharp
 
 end TauCeti

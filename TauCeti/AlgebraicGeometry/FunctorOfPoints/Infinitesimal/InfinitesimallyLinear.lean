@@ -8,7 +8,7 @@ module
 public import Mathlib.CategoryTheory.Limits.Types.Pullbacks
 public import Mathlib.LinearAlgebra.FreeModule.Basic
 public import Mathlib.RingTheory.Finiteness.Prod
-public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Infinitesimal.TangentSpace
+public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Infinitesimal.Tangent.Space
 import Mathlib.Algebra.Group.Ext
 
 /-!

@@ -8,6 +8,7 @@ module
 public import Mathlib.Data.Finmap
 public import Mathlib.Data.Set.Finite.Basic
 public import Mathlib.Order.Hom.Basic
+public import TauCeti.SetTheory.Forcing.Atomless
 import TauCeti.Data.Finmap
 import Mathlib.Data.Fintype.EquivFin
 
@@ -64,8 +65,9 @@ permutations of the coordinates.
   strengthening exactly when they agree.
 * `TauCeti.Forcing.FinitePartialFunction.exists_keys_eq_iff`: the finite sets of coordinates which
   are domains of conditions.
-* `TauCeti.Forcing.FinitePartialFunction.forall_exists_incompatible_iff`: every condition has two
-  incompatible strengthenings exactly when infinitely many coordinates have two values.
+* `TauCeti.Forcing.FinitePartialFunction.isAtomless_iff`: the conditions form an atomless
+  preorder, every condition having two incompatible strengthenings, exactly when infinitely many
+  coordinates have two values.
 
 ## References
 
@@ -403,10 +405,10 @@ theorem exists_keys_eq_iff (s : Finset ι) :
 /-- **Atomlessness.** Every condition has two incompatible strengthenings exactly when infinitely
 many coordinates have at least two possible values. In particular, finite partial functions from
 an infinite set to `Bool` form an atomless forcing notion. -/
-theorem forall_exists_incompatible_iff :
-    (∀ p : FinitePartialFunction β, ∃ q ≤ p, ∃ r ≤ p, ¬∃ s, s ≤ q ∧ s ≤ r) ↔
-      {i | Nontrivial (β i)}.Infinite := by
+theorem isAtomless_iff :
+    IsAtomless (FinitePartialFunction β) ↔ {i | Nontrivial (β i)}.Infinite := by
   classical
+  rw [TauCeti.Forcing.isAtomless_iff]
   refine ⟨fun h hfin => ?_, fun h p => ?_⟩
   · -- A condition deciding the finitely many coordinates with two values has only compatible
     -- strengthenings: they agree there with it, and elsewhere there is only one value.

@@ -40,7 +40,8 @@ record holomorphy on `ℍ`: at a point with stabilizer of order `e`, `F = (φ �
 `ord φ ≥ -(n · ord ω + ⌊n (e - 1) / e⌋)`
 (`Subgroup.CompactifiedQuotient.coe_neg_automorphyDivisor_le_iff`). At a cusp the coefficient of
 `F` in the automorphy frame is `φ c ^ n (2πi / w) ^ n q ^ n` in the cusp chart, for `c` the
-coefficient of `ω`.
+coefficient of `ω`, so that the order of `φ` there is the order of that coefficient at `q = 0`
+minus `D_{2 n}` (`Subgroup.CompactifiedQuotient.order_ofCusp_automorphySectionsToMeromorphic`).
 
 The degree is `n (2 g - 2) + n ε∞ + Σ ⌊n (e - 1) / e⌋`, the sum running over the elliptic orbits
 (`Subgroup.CompactifiedQuotient.degree_automorphyDivisor`); Riemann–Roch then gives the
@@ -229,6 +230,18 @@ theorem exists_mem_coe_eq_generator (D : Γ.CuspDatum) :
   obtain ⟨g, hg, hgD⟩ := _root_.Subgroup.mem_map.mp
     ((SetLike.ext_iff.mp hΓ _).mpr D.generator.property)
   exact ⟨g, hg, hgD⟩
+
+include hΓ in
+/-- The coefficient of a global section of weight `2 n` in the automorphy frame at the cusp of a
+cusp datum `D` is analytic at `q = 0`, for every lift `s` of the scaling of `D`. -/
+theorem analyticAt_automorphyDescent_zero_of_automorphySections
+    (F : automorphySections Γ' (2 * n) (univ : Set Γ.CompactifiedQuotient)) (D : Γ.CuspDatum)
+    {s : SL(2, ℝ)} (hs : (s : PSL(2, ℝ)) = D.scaling) :
+    AnalyticAt ℂ (TauCeti.Subgroup.CuspDatum.automorphyDescent D s (2 * n) 0 F) 0 := by
+  obtain ⟨g, hgΓ', hg⟩ := exists_mem_coe_eq_generator hΓ D
+  exact analyticAt_automorphyDescent_zero (V := ⊤) hs hg
+    (TauCeti.Subgroup.CuspDatum.zpow_two_mul_conj hs hg n) two_pos hgΓ' trivial
+    (isAutomorphySection_coe F)
 
 include hΓ in
 /-- **The quotient in the chart at a cusp.** In the cusp coordinate `q`, the descent of
@@ -439,17 +452,18 @@ theorem neg_automorphyDivisor_le_order_ofQuotient
   rw [AddValuation.map_mul, order_compactifiedQuotientUpperHalfPlaneComap] at h0
   exact (coe_neg_automorphyDivisor_le_iff ω hω hω₀ τ _).mpr h0
 
-/-- **The bound at a cusp.** -/
-theorem neg_automorphyDivisor_le_order_ofCusp
-    (F : automorphySections Γ' (2 * n) (univ : Set Γ.CompactifiedQuotient)) (C : Γ.CuspOrbit) :
-    ((-automorphyDivisor ω n (ofCusp C) : ℤ) : WithTop ℤ) ≤
-      MeromorphicFunction.order (ofCusp C) (automorphySectionsToMeromorphic ω hΓ hω hω₀ F) := by
-  obtain ⟨D, rfl⟩ : ∃ D : Γ.CuspDatum, D.cuspOrbit = C := ⟨C.cuspDatum, C.cuspOrbit_cuspDatum⟩
-  obtain ⟨s, hs⟩ := QuotientGroup.mk_surjective D.scaling
-  obtain ⟨g, hgΓ', hg⟩ := exists_mem_coe_eq_generator hΓ D
+/-- **The order at a cusp.** If `s` lifts the scaling of a cusp datum `D`, the order of
+`F / f ^ n` at the cusp orbit of `D` is the order at `q = 0` of the coefficient of `F` in the
+automorphy frame, minus `D_{2 n}` there. -/
+theorem order_ofCusp_automorphySectionsToMeromorphic
+    (F : automorphySections Γ' (2 * n) (univ : Set Γ.CompactifiedQuotient)) (D : Γ.CuspDatum)
+    {s : SL(2, ℝ)} (hs : (s : PSL(2, ℝ)) = D.scaling) :
+    MeromorphicFunction.order (ofCusp D.cuspOrbit)
+        (automorphySectionsToMeromorphic ω hΓ hω hω₀ F) =
+      _root_.meromorphicOrderAt (TauCeti.Subgroup.CuspDatum.automorphyDescent D s (2 * n) 0 F) 0 +
+        ((-automorphyDivisor ω n (ofCusp D.cuspOrbit) : ℤ) : WithTop ℤ) := by
   have hF := isAutomorphySection_coe F
-  have hG := analyticAt_automorphyDescent_zero (V := ⊤) hs hg
-    (TauCeti.Subgroup.CuspDatum.zpow_two_mul_conj hs hg n) two_pos hgΓ' trivial hF
+  have hG := analyticAt_automorphyDescent_zero_of_automorphySections hΓ F D hs
   have hden := meromorphicAt_coeff_cuspChart_pow_mul ω D (hω _) n
   rw [automorphySectionsToMeromorphic_apply, MeromorphicFunction.order_apply,
     TauCeti.RiemannSurface.meromorphicOrderAt_congr
@@ -460,9 +474,19 @@ theorem neg_automorphyDivisor_le_order_ofCusp
       (descend_div_comp_cuspChart_symm_eventuallyEq ω hΓ hF.apply_smul D hs),
     div_eq_mul_inv, _root_.meromorphicOrderAt_mul hG.meromorphicAt hden.inv,
     _root_.meromorphicOrderAt_inv, meromorphicOrderAt_coeff_cuspChart_pow_mul ω D hω hω₀ n,
-    automorphyDivisor_apply, floor_mul_orbifoldDefect_ofCusp]
-  exact le_add_of_nonneg_of_le hG.meromorphicOrderAt_nonneg
-    (WithTop.LinearOrderedAddCommGroup.coe_neg _).le
+    automorphyDivisor_apply, floor_mul_orbifoldDefect_ofCusp,
+    WithTop.LinearOrderedAddCommGroup.coe_neg]
+
+/-- **The bound at a cusp.** -/
+theorem neg_automorphyDivisor_le_order_ofCusp
+    (F : automorphySections Γ' (2 * n) (univ : Set Γ.CompactifiedQuotient)) (C : Γ.CuspOrbit) :
+    ((-automorphyDivisor ω n (ofCusp C) : ℤ) : WithTop ℤ) ≤
+      MeromorphicFunction.order (ofCusp C) (automorphySectionsToMeromorphic ω hΓ hω hω₀ F) := by
+  obtain ⟨D, rfl⟩ : ∃ D : Γ.CuspDatum, D.cuspOrbit = C := ⟨C.cuspDatum, C.cuspOrbit_cuspDatum⟩
+  obtain ⟨s, hs⟩ := QuotientGroup.mk_surjective D.scaling
+  rw [order_ofCusp_automorphySectionsToMeromorphic ω hΓ hω hω₀ F D hs]
+  exact le_add_of_nonneg_left
+    (analyticAt_automorphyDescent_zero_of_automorphySections hΓ F D hs).meromorphicOrderAt_nonneg
 
 section Lift
 

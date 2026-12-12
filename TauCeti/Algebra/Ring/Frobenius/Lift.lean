@@ -21,6 +21,9 @@ the Frobenius of `R / p R`, for a prime `p`, with `c = p` and `q = p`. Then the 
 `φ` lifts the `q ^ i`-th power map modulo `c`. This is the congruence `σⁱ(a) ≡ a ^ (pⁱ)` modulo
 `p` used in integrality arguments for Hazewinkel's functional equation.
 
+If a ring map `f` intertwines `φ` with the `q`-th power map exactly, then it intertwines the
+`n`-th iterate of `φ` with the `q ^ n`-th power map.
+
 Similarly, if `φ` sends a single element `q` exactly to `q ^ p`, as the Frobenius lift of the
 `q`-de Rham prism does, then `φˢ` sends `q` to `q ^ p ^ s`.
 
@@ -32,6 +35,8 @@ ghost components of Witt-type vectors compatible with `φ`.
 
 ## Main results
 
+* `RingHom.map_pow_endomorphism_apply`: if `f (φ a) = f a ^ q` for every `a`, then
+  `f ((φ ^ n) a) = f a ^ (q ^ n)`.
 * `TauCeti.pow_apply_of_apply_eq_pow`: if `φ q = q ^ p` exactly, then `φˢ q = q ^ p ^ s`.
 * `TauCeti.dvd_pow_apply_sub_pow_pow`: if `c ∣ φ a - a ^ q` for all `a`, then
   `c ∣ φⁱ a - a ^ q ^ i`.
@@ -40,6 +45,14 @@ ghost components of Witt-type vectors compatible with `φ`.
 -/
 
 public section
+
+/-- If a ring map intertwines an endomorphism with the `q`-th power map, it intertwines
+its `n`-th iterate with the `q ^ n`-th power map. -/
+theorem RingHom.map_pow_endomorphism_apply {A B : Type*} [Semiring A] [Semiring B]
+    (f : A →+* B) {φ : A →+* A} {q : ℕ} (hφ : ∀ a, f (φ a) = f a ^ q)
+    (n : ℕ) (a : A) : f ((φ ^ n) a) = f a ^ q ^ n := by
+  have h : Function.Semiconj f φ (fun b : B ↦ b ^ q) := hφ
+  simpa only [RingHom.coe_pow, pow_iterate] using (h.iterate_right n).eq a
 
 namespace TauCeti
 

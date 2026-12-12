@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 public import Mathlib.Probability.Process.Stopping
 public import Mathlib.Probability.Process.Indistinguishable
 public import TauCeti.Topology.Order.Cadlag
+import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
 
 /-!
 # Stopping times and stopped paths
@@ -42,7 +43,10 @@ restricted by an indicator (`MeasureTheory.ae_nonneg_stoppedProcess_indicator`).
 membership up to the random time also passes to the stopped process, and, under a finite
 measure, almost-sure agreements with almost-everywhere strongly measurable stage variables along
 random times diverging to `⊤` converge in measure to the unstopped slice
-(`MeasureTheory.tendstoInMeasure_of_stoppedProcess_ae_eq`). Stopping also preserves
+(`MeasureTheory.tendstoInMeasure_of_stoppedProcess_ae_eq`). Under a finite measure, stopping a
+sequence that converges in measure at a null measurable random time `τ` with values in
+`WithTop ℕ` gives a sequence converging in measure to the limit where `τ = ⊤` and to the stopped
+value elsewhere (`MeasureTheory.TendstoInMeasure.stoppedProcess`). Stopping also preserves
 indistinguishability (`ProbabilityTheory.Indistinguishable.stoppedProcess`). Under a finite
 measure, truncating an almost-everywhere measurable `WithTop ℝ≥0`-valued time at a deterministic
 bound `T : ℝ≥0` yields an integrable finite approximation
@@ -335,6 +339,43 @@ theorem tendstoInMeasure_of_stoppedProcess_ae_eq {ι Ω E : Type*} [LinearOrder 
   (tendstoInMeasure_of_tendsto_ae (fun k ↦ (hUm k).congr (hX_stop k).symm)
     ((ae_eventuallyEq_stoppedProcess X t hτ_top).mono fun _ hω ↦
       tendsto_const_nhds.congr' (hω.mono fun _ hk ↦ hk.symm))).congr_left hX_stop
+
+/-- **Stopping preserves convergence in measure.** On a finite measure space, let `u n` converge in
+measure to `v` and let `τ` be a null measurable random time valued in `WithTop ℕ`. Then the
+stopped process `u (min n τ)` converges in measure to the function equal to `v` where `τ = ⊤` and
+to the stopped value `u τ` where `τ` is finite. -/
+theorem TendstoInMeasure.stoppedProcess {Ω E : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω}
+    [IsFiniteMeasure μ] [PseudoEMetricSpace E] {τ : Ω → WithTop ℕ} {u : ℕ → Ω → E} {v : Ω → E}
+    (h : TendstoInMeasure μ u atTop v) (hτ : NullMeasurable τ μ) :
+    TendstoInMeasure μ (stoppedProcess u τ) atTop
+      ({ω | τ ω = ⊤}.piecewise v (stoppedValue u τ)) := by
+  intro ε hε
+  -- Where `τ` is finite, the stopped process equals the stopped value from time `τ` on, so it can
+  -- differ from the limit only where `u n` is far from `v`, or where `n < τ < ⊤`.
+  set S : ℕ → Set Ω := fun n ↦ {ω | (n : WithTop ℕ) < τ ω ∧ τ ω ≠ ⊤}
+  have hS : Tendsto (fun n ↦ μ (S n)) atTop (𝓝 0) := by
+    have hmeas (n : ℕ) : NullMeasurableSet (S n) μ := by
+      have : S n = {ω | τ ω ≤ n}ᶜ ∩ {ω | τ ω = ⊤}ᶜ := by ext; simp [S, not_le]
+      rw [this]
+      exact (hτ measurableSet_Iic).compl.inter (hτ (measurableSet_singleton _)).compl
+    have hanti : Antitone S := fun i j hij ω hω ↦
+      ⟨lt_of_le_of_lt (WithTop.coe_le_coe.2 hij) hω.1, hω.2⟩
+    have hempty : ⋂ n, S n = ∅ := by
+      refine Set.eq_empty_of_forall_notMem fun ω hω ↦ ?_
+      obtain ⟨j, hj⟩ := WithTop.ne_top_iff_exists.1 (Set.mem_iInter.1 hω 0).2
+      exact (Set.mem_iInter.1 hω j).1.ne hj
+    simpa only [hempty, measure_empty, Function.comp_def] using tendsto_measure_iInter_atTop
+      hmeas hanti ⟨0, measure_ne_top μ _⟩
+  -- Off `S n`, the stopped process agrees with `u n` where `τ = ⊤` and with the limit elsewhere.
+  refine tendsto_measure_ge_of_eventually_le (rate := fun _ ↦ ε) (δ := fun _ ↦ ε)
+    (.of_forall fun _ ↦ le_rfl) hS (h ε hε) (.of_forall fun n ω hω ↦ ?_)
+  rcases hτω : τ ω with _ | j
+  · rw [stoppedProcess_eq_of_le (hτω ▸ le_top), Set.piecewise_eq_of_mem _ _ _ hτω]
+  · have hjn : j ≤ n := not_lt.1 fun hnj ↦
+      hω ⟨hτω ▸ WithTop.coe_lt_coe.2 hnj, hτω ▸ WithTop.coe_ne_top⟩
+    rw [stoppedProcess_eq_of_ge (hτω ▸ WithTop.coe_le_coe.2 hjn),
+      Set.piecewise_eq_of_notMem _ _ _ (by simp [hτω]), stoppedValue, edist_self]
+    exact zero_le
 
 open scoped NNReal
 

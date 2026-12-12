@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.NumberTheory.NumberField.Discriminant.Basic
 public import Mathlib.RingTheory.DedekindDomain.Different
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.TraceCoordinates
 import Mathlib.LinearAlgebra.BilinearForm.DualLattice
+import Mathlib.NumberTheory.NumberField.Discriminant.Different
 import TauCeti.Algebra.Module.Lattice
 import TauCeti.LinearAlgebra.BilinearForm.Dual.Lattice
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.PointLattice
@@ -44,7 +46,8 @@ are bounded below in two ways.
 The Hermitian dual of `L` lies in its trace dual
 (`TauCeti.FramedHermitianSpace.gramDual_le_traceForm_dualSubmodule`), so for a full lattice the
 index `[L∨ : L ∩ L∨]` is finite (`TauCeti.FramedHermitianSpace.relIndex_gramDual_ne_zero`), even
-when `L` is not integral.
+when `L` is not integral. The discriminant carries the trace dual into the Hermitian dual,
+so the latter is itself a full lattice (`TauCeti.FramedHermitianSpace.isFullLattice_gramDual`).
 
 The three results for frames of any signs follow `New.Space.smul_mem_baseLattice_of_trace_int` and
 `New.Space.firstMinimum_le_norm_of_inner_int` in
@@ -70,19 +73,26 @@ namespace TauCeti.FramedHermitianSpace
 
 variable {E ι : Type*} [Field E] [NumberField E] [IsCMField E] [Fintype ι] [DecidableEq ι]
 
-/-- For a frame of any signs, an element `d` of the different carries the trace dual of `Λ_V`
-into `Λ_V`: it carries the trace dual into the Hermitian dual, which lies in `Λ_V`. -/
-theorem smul_mem_lattice_of_mem_traceForm_dualSubmodule {s : ι → ℤˣ}
-    (V : FramedHermitianSpace E s) {d : E}
+/-- Multiplying an element of the trace dual by an element of the different places it in the
+Hermitian dual. This holds for any submodule and any frame signs. -/
+theorem smul_mem_gramDual_of_mem_traceForm_dualSubmodule {s : ι → ℤˣ}
+    (V : FramedHermitianSpace E s) (L : Submodule (𝓞 E) (ι → E)) {d : E}
     (hd : d ∈ (differentIdeal ℤ (𝓞 E) : FractionalIdeal (𝓞 E)⁰ E)) {x : ι → E}
-    (hx : x ∈ V.traceForm.dualSubmodule (V.lattice.restrictScalars ℤ)) :
-    d • x ∈ V.lattice := V.gramDual_lattice_le <| by
+    (hx : x ∈ V.traceForm.dualSubmodule (L.restrictScalars ℤ)) : d • x ∈ V.gramDual L := by
   rw [V.gramDual_def]
   refine V.gramForm.smul_mem_dualSubmodule_of_forall_trace_mem (fun z hz ↦ ?_) ?_
   · rw [LinearMap.BilinForm.mem_dualSubmodule] at hx
     obtain ⟨k, hk⟩ := Submodule.mem_one.mp (hx z hz)
     exact ⟨k, by rw [hk, V.traceForm_apply, V.gramForm_apply]⟩
   · exact ((complexConj E).restrictScalars ℚ).apply_mem_coeIdeal_differentIdeal_iff.mpr hd
+
+/-- For a frame of any signs, an element `d` of the different carries the trace dual of `Λ_V`
+into `Λ_V`: it carries the trace dual into the Hermitian dual, which equals `Λ_V`. -/
+theorem smul_mem_lattice_of_mem_traceForm_dualSubmodule {s : ι → ℤˣ}
+    (V : FramedHermitianSpace E s) {d : E}
+    (hd : d ∈ (differentIdeal ℤ (𝓞 E) : FractionalIdeal (𝓞 E)⁰ E)) {x : ι → E}
+    (hx : x ∈ V.traceForm.dualSubmodule (V.lattice.restrictScalars ℤ)) : d • x ∈ V.lattice :=
+  V.gramDual_lattice.le (V.smul_mem_gramDual_of_mem_traceForm_dualSubmodule V.lattice hd hx)
 
 /-- If an integer `N` lies in the different of `E`, every nonzero vector of the Euclidean dual of
 the trace-coordinate image of `Λ_V` has length at least `√2 λ(V) / N`. -/
@@ -214,7 +224,7 @@ theorem finrank_mul_discr_sq_mul_relIndex_rpow_neg_inv_le_norm_sq_of_mem_dual
 
 /-- The Hermitian dual lies in the trace dual, since the trace of an algebraic integer is an
 integer. Neither integrality nor fullness of the original submodule is needed. -/
-theorem gramDual_le_traceForm_dualSubmodule (V : FramedHermitianSpace E (1 : ι → ℤˣ))
+theorem gramDual_le_traceForm_dualSubmodule {s : ι → ℤˣ} (V : FramedHermitianSpace E s)
     (L : Submodule (𝓞 E) (ι → E)) :
     (V.gramDual L).restrictScalars ℤ ≤ V.traceForm.dualSubmodule (L.restrictScalars ℤ) := by
   intro x hx
@@ -249,5 +259,38 @@ theorem discr_sq_mul_relIndex_gramDual_pos (V : FramedHermitianSpace E (1 : ι �
       L.toAddSubgroup.relIndex (V.gramDual L).toAddSubgroup :=
   mul_pos (pow_pos (Nat.cast_pos.mpr (Int.natAbs_pos.mpr (discr_ne_zero E))) _)
     (Nat.cast_pos.mpr (V.relIndex_gramDual_ne_zero L).bot_lt)
+
+/-- If an `𝓞 E`-submodule `L` contains its Hermitian dual `Lᵛ`, then
+`(|disc E|² * [Lᵛ : L ∩ Lᵛ]) ^ (1 / [E : ℚ])` is `rd(E)²`, since the index is `1`. -/
+theorem discr_sq_mul_relIndex_gramDual_rpow_eq_rootDiscr_sq {s : ι → ℤˣ}
+    (V : FramedHermitianSpace E s) (L : Submodule (𝓞 E) (ι → E))
+    (hdual : V.gramDual L ≤ L) :
+    ((discr E).natAbs ^ 2 * L.toAddSubgroup.relIndex (V.gramDual L).toAddSubgroup : ℝ) ^
+      ((Module.finrank ℚ E : ℝ)⁻¹) = rootDiscr E ^ 2 := by
+  have hindex := AddSubgroup.relIndex_eq_one.mpr (Submodule.toAddSubgroup_mono hdual)
+  simpa only [hindex, Nat.cast_one, mul_one, rootDiscr_def, Int.abs_eq_natAbs, Int.cast_natCast]
+    using (Real.rpow_pow_comm (Nat.cast_nonneg (α := ℝ) (discr E).natAbs)
+      ((Module.finrank ℚ E : ℝ)⁻¹) 2).symm
+
+/-- For any frame signs, the Hermitian dual of a full lattice is a full lattice, even if the
+original lattice is not integral. -/
+theorem isFullLattice_gramDual {s : ι → ℤˣ} (V : FramedHermitianSpace E s)
+    (L : Submodule (𝓞 E) (ι → E)) [(L.restrictScalars ℤ).IsFullLattice ℚ] :
+    ((V.gramDual L).restrictScalars ℤ).IsFullLattice ℚ := by
+  let D := V.traceForm.dualSubmodule (L.restrictScalars ℤ)
+  have : Module.Free ℤ (L.restrictScalars ℤ) := Submodule.IsLattice.free ℚ _
+  have : D.IsFullLattice ℚ :=
+    V.traceForm.isFullLattice_dualSubmodule V.nondegenerate_traceForm _
+  have : Module.Finite ℤ D := Submodule.IsLattice.finite ℚ D
+  let d : ℚˣ := Units.mk0 (discr E : ℚ) (Int.cast_ne_zero.mpr (discr_ne_zero E))
+  refine Submodule.IsFullLattice.of_le_of_fg ℚ (M := d • D) ?_
+    (Submodule.FG.of_le_of_isNoetherian (V.gramDual_le_traceForm_dualSubmodule L))
+  intro x hx
+  obtain ⟨y, hy, rfl⟩ := (Submodule.mem_smul_pointwise_iff_exists _ _ _).mp hx
+  have hd : (discr E : E) ∈ (differentIdeal ℤ (𝓞 E) : FractionalIdeal (𝓞 E)⁰ E) :=
+    (FractionalIdeal.mem_coeIdeal _).mpr
+      ⟨(discr E : 𝓞 E), discr_mem_differentIdeal E (𝓞 E), map_intCast _ _⟩
+  simpa only [Submodule.restrictScalars_mem, Units.smul_def, d, Units.val_mk0,
+    Int.cast_smul_eq_zsmul] using V.smul_mem_gramDual_of_mem_traceForm_dualSubmodule L hd hy
 
 end TauCeti.FramedHermitianSpace

@@ -338,6 +338,26 @@ theorem subdivisionFace_subset_subdivisionFace_max'
   · exact subset_of_eq (congrArg (subdivisionFace K)
       (le_antisymm (s.le_max' p hp) (le_of_subdivisionFace_subset K h)))
 
+omit [LinearOrder α] in
+/-- A face of the barycentric subdivision has at most as many vertices as its largest vertex, as a
+face of `K`: its vertices are nested nonempty faces of that face, so they have distinct
+cardinalities between `1` and its cardinality. -/
+theorem card_le_card_subdivisionFace_max'
+    {s : Finset (LinearExtension (TauCeti.SetLike.Face K.toPreAbstractSimplicialComplex))}
+    (hs : s ∈ orderedBarycentricSubdivision K) (hne : s.Nonempty) :
+    s.card ≤ (subdivisionFace K (s.max' hne)).card := by
+  have hmaps : ∀ p ∈ s, (subdivisionFace K p).card ∈
+      Finset.Icc 1 (subdivisionFace K (s.max' hne)).card := fun p hp ↦
+    Finset.mem_Icc.2
+      ⟨Finset.card_pos.2 (K.isRelLowerSet_faces.prop_of_mem (subdivisionFace_mem K p)),
+        Finset.card_le_card (subdivisionFace_subset_subdivisionFace_max' K hs hp)⟩
+  have hinj : Set.InjOn (fun p ↦ (subdivisionFace K p).card) s := fun p hp q hq hpq ↦ by
+    refine subdivisionFace_injective K ?_
+    rcases ((mem_orderedBarycentricSubdivision_iff K).mp hs).2 p hp q hq with h | h
+    · exact Finset.eq_of_subset_of_card_le h hpq.ge
+    · exact (Finset.eq_of_subset_of_card_le h hpq.le).symm
+  simpa using Finset.card_le_card_of_injOn _ hmaps hinj
+
 /-- The barycenter of a face of `K` in the barycentric subdivision: the face itself, regarded as a
 vertex. -/
 def subdivisionBarycenter (τ : TauCeti.SetLike.Face K) :

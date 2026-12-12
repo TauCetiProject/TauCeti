@@ -22,7 +22,7 @@ import TauCeti.Analysis.PDE.Regularity.Classical
 import TauCeti.Analysis.PDE.EnergyForm.Poincare
 import TauCeti.Analysis.Normed.Operator.Holder
 import TauCeti.Analysis.SpecialFunctions.Gaussian.Basic
-import TauCeti.Analysis.Sobolev.W1p.LipschitzRepresentative
+import TauCeti.Analysis.Sobolev.W1p.Lipschitz.Representative
 import TauCeti.Analysis.Sobolev.W1p.VanishingBoundary
 import TauCeti.Topology.MetricSpace.Holder
 import TauCeti.Topology.Instances.Matrix

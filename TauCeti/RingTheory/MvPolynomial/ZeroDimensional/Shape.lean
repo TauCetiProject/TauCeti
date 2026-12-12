@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.FieldTheory.IsSepClosed
+public import Mathlib.FieldTheory.Perfect
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.RingTheory.IntegralClosure.IsIntegral.Defs
 public import Mathlib.RingTheory.Nullstellensatz
@@ -12,6 +14,7 @@ public import TauCeti.RingTheory.MvPolynomial.Groebner.Reduced
 import Mathlib.RingTheory.Adjoin.PowerBasis
 import TauCeti.Algebra.Polynomial.Coeff.ToMvPolynomial
 import TauCeti.RingTheory.MvPolynomial.Ideal
+import TauCeti.RingTheory.MvPolynomial.ZeroDimensional.PointCount
 import TauCeti.RingTheory.MvPolynomial.ZeroDimensional.PrimitiveElement
 
 /-!
@@ -48,7 +51,11 @@ This is the shape lemma of Sturmfels, *Solving Systems of Polynomial Equations*,
 Sturmfels states it for a radical ideal over `ℚ` with points counted over `ℂ`; over a perfect
 field `k` and a separably closed `K`, an ideal with finite-dimensional quotient has exactly
 `dim A` points over `K` if and only if it is radical
-(`TauCeti.card_zeroLocus_eq_finrank_iff_isRadical`).
+(`TauCeti.card_zeroLocus_eq_finrank_iff_isRadical`). So over a perfect field the shape lemma holds
+in Sturmfels's form, for radical ideals
+(`Ideal.exists_isReducedGroebnerBasis_lex_shape_iff_injOn_zeroLocus_of_isRadical`). Over an
+imperfect field radicality is not enough, and this characterises perfect fields
+(`TauCeti.perfectField_iff_forall_exists_isReducedGroebnerBasis_lex_shape`).
 Neither the count of points nor the finite dimension can be dropped from the reverse implication.
 The ideal `(X_0 ^ 2, X_1)` of `k[X_0, X_1]` has a two-dimensional quotient and the single point
 `0`, but `x_1 = 0` does not generate the quotient. The ideal `(X_0 - X_1)` has the points
@@ -257,6 +264,26 @@ theorem exists_isReducedGroebnerBasis_lex_shape_iff_injOn_zeroLocus {K : Type*} 
   rw [exists_isReducedGroebnerBasis_lex_shape_iff_isIntegral_and_aeval_mk_X_last_surjective I hI,
     and_iff_right (IsIntegral.of_finite k _), I.aeval_mk_surjective_iff_injOn_zeroLocus _ hcard]
   simp only [aeval_X]
+
+/-- **The shape lemma for radical ideals.** Let `k` be a perfect field, `I` a proper radical ideal
+of `k[X_0, …, X_n]` whose quotient `A` is finite-dimensional, and `K` a separably closed field
+extension of `k`. The reduced Gröbner basis of `I` for the lexicographic order `X_0 > ⋯ > X_n` is
+`{X_i - q_i(X_n) | i < n} ∪ {r(X_n)}` for a monic `r` of natural degree `dim A` and polynomials
+`q_i` of natural degree less than that of `r` if and only if the points of `I` over `K` have
+pairwise distinct last coordinates. -/
+theorem exists_isReducedGroebnerBasis_lex_shape_iff_injOn_zeroLocus_of_isRadical [PerfectField k]
+    (K : Type*) [Field K] [IsSepClosed K] [Algebra k K] (I : Ideal (MvPolynomial (Fin (n + 1)) k))
+    (hI : I ≠ ⊤) [Module.Finite k (MvPolynomial (Fin (n + 1)) k ⧸ I)] (hrad : I.IsRadical) :
+    (∃ (r : Polynomial k) (q : Fin n → Polynomial k),
+      r.Monic ∧ r.natDegree = Module.finrank k (MvPolynomial (Fin (n + 1)) k ⧸ I) ∧
+      (∀ i, (q i).natDegree < r.natDegree) ∧
+      lex.IsReducedGroebnerBasis
+        (insert (Polynomial.aeval (X (Fin.last n)) r)
+          (Set.range fun i : Fin n ↦ X i.castSucc - Polynomial.aeval (X (Fin.last n)) (q i)))
+        I) ↔
+      (zeroLocus K I).InjOn fun a ↦ a (Fin.last n) :=
+  exists_isReducedGroebnerBasis_lex_shape_iff_injOn_zeroLocus I hI
+    ((TauCeti.card_zeroLocus_eq_finrank_iff_isRadical K I).2 hrad).ge
 
 end Ideal
 

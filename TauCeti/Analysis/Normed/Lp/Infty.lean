@@ -17,7 +17,8 @@ sup norm (`lp.infty_abs_apply_le_norm`), so the values are bounded above
 (`lp.infty_bddAbove_range`). A separable subset of `TauCeti.BoundedFn T` is normed by countably
 many coordinates (`TauCeti.BoundedFn.exists_countable_norm_sub_le_of_isSeparable`): on it the
 supremum norm of a difference is the supremum of `|z t - w t|` over a fixed countable set of
-coordinates.
+coordinates, and the extended norm of each element is the supremum of `‖z t‖ₑ` over such a set
+(`TauCeti.BoundedFn.exists_countable_eNorm_eq_iSup_of_isSeparable`).
 
 This file proves Blackwell's sufficient conditions (`lp.lipschitzWith_of_mono_of_le_add_const`):
 an operator on `lp (fun _ : ι ↦ ℝ) ∞` that is monotone and raises by at most `γ c` when its
@@ -28,9 +29,10 @@ a monotone operator lies below every limit of the operator's iterates from it
 
 The coordinatewise supremum of absolute values `TauCeti.BoundedFn.iSupAbs x`, with value
 `⨆ k, |x k i|` at `i`, is again a bounded real function when the family `x` has bounded norms,
-and its norm is `⨆ k, ‖x k‖` (`TauCeti.BoundedFn.norm_iSupAbs`). It is `1`-Lipschitz on finite
-families (`TauCeti.BoundedFn.lipschitzWith_iSupAbs`), and for a totally bounded family it is the
-norm limit of the suprema over finite subfamilies
+and its norm is `⨆ k, ‖x k‖` (`TauCeti.BoundedFn.norm_iSupAbs`, and
+`TauCeti.BoundedFn.eNorm_iSupAbs` for extended norms). It is `1`-Lipschitz on finite families
+(`TauCeti.BoundedFn.lipschitzWith_iSupAbs`), and for a totally bounded family it is the norm
+limit of the suprema over finite subfamilies
 (`TauCeti.BoundedFn.tendsto_iSupAbs_finset_of_totallyBounded`). These facts give the strong
 measurability of coordinatewise running maxima of `ℓ^∞`-valued processes.
 
@@ -179,6 +181,28 @@ theorem exists_countable_norm_sub_le_of_isSeparable {S : Set (BoundedFn T)} (hS 
       linarith
     linarith
 
+/-- **A separable subset of `ℓ^∞(T)` is normed by countably many coordinates.** For a separable
+`S ⊆ ℓ^∞(T)` there is a countable `T₀ ⊆ T` such that the extended norm of every `z ∈ S` is the
+supremum of `‖z t‖ₑ` over `t ∈ T₀`. -/
+theorem exists_countable_eNorm_eq_iSup_of_isSeparable {S : Set (BoundedFn T)}
+    (hS : IsSeparable S) :
+    ∃ T₀ : Set T, T₀.Countable ∧ ∀ z ∈ S, ‖z‖ₑ = ⨆ t : T₀, ‖z t‖ₑ := by
+  obtain ⟨T₀, hT₀, hnorm⟩ :=
+    exists_countable_norm_sub_le_of_isSeparable (hS.union (finite_singleton 0).isSeparable)
+  refine ⟨T₀, hT₀, fun z hz ↦ ?_⟩
+  set c := ⨆ t : T₀, ‖z t‖ₑ
+  have hge : c ≤ ‖z‖ₑ := iSup_le fun t ↦
+    eNorm_le_iff_norm_le.2 (lp.norm_apply_le_norm ENNReal.top_ne_zero z t)
+  have hc : c ≠ ∞ := ne_top_of_le_ne_top eNorm_ne_top hge
+  refine le_antisymm ?_ hge
+  -- Both `z` and `0` lie in the set normed by `T₀`, and `|z t| ≤ c` for `t ∈ T₀`.
+  have h := hnorm z (Or.inl hz) 0 (Or.inr rfl) c.toReal ENNReal.toReal_nonneg fun t ht ↦ by
+    rw [lp.coeFn_zero, Pi.zero_apply, sub_zero, ← Real.norm_eq_abs, ← toReal_eNorm]
+    exact ENNReal.toReal_mono hc (le_iSup (fun t : T₀ ↦ ‖z t‖ₑ) ⟨t, ht⟩)
+  rw [sub_zero] at h
+  rw [← ofReal_norm, ← ENNReal.ofReal_toReal hc]
+  exact ENNReal.ofReal_le_ofReal h
+
 /-! ### Coordinatewise suprema of absolute values -/
 
 section iSupAbs
@@ -263,6 +287,19 @@ theorem norm_iSupAbs {x : κ → BoundedFn ι} (hx : BddAbove (range fun k ↦ �
   · rw [Real.norm_eq_abs]
     exact (abs_apply_le_iSupAbs_apply hx k i).trans
       ((le_abs_self _).trans (lp.infty_abs_apply_le_norm _ i))
+
+/-- The extended norm of the coordinatewise supremum of absolute values is the supremum of the
+extended norms. -/
+theorem eNorm_iSupAbs {x : κ → BoundedFn ι} (hx : BddAbove (range fun k ↦ ‖x k‖)) :
+    ‖iSupAbs x‖ₑ = ⨆ k, ‖x k‖ₑ := by
+  have hge : ⨆ k, ‖x k‖ₑ ≤ ‖iSupAbs x‖ₑ := iSup_le fun k ↦
+    eNorm_le_iff_norm_le.2 ((norm_iSupAbs hx).symm ▸ le_ciSup hx k)
+  have hc : ⨆ k, ‖x k‖ₑ ≠ ∞ := ne_top_of_le_ne_top eNorm_ne_top hge
+  refine le_antisymm ?_ hge
+  rw [← ofReal_norm, norm_iSupAbs hx, ← ENNReal.ofReal_toReal hc]
+  refine ENNReal.ofReal_le_ofReal (Real.iSup_le (fun k ↦ ?_) ENNReal.toReal_nonneg)
+  rw [← toReal_eNorm]
+  exact ENNReal.toReal_mono hc (le_iSup (fun k ↦ ‖x k‖ₑ) k)
 
 /-- A subfamily has a smaller coordinatewise supremum of absolute values. -/
 theorem iSupAbs_comp_apply_le {κ' : Type*} {x : κ → BoundedFn ι}

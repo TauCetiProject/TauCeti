@@ -7,7 +7,7 @@ module
 
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import TauCeti.RingTheory.Polynomial.Cyclotomic.IndexMonoid
-public import TauCeti.RingTheory.Polynomial.FamilyLimit
+public import TauCeti.RingTheory.Polynomial.FamilyLimit.Basic
 import Mathlib.RingTheory.Polynomial.Quotient
 import TauCeti.RingTheory.AdjoinRoot.Basic
 
@@ -325,12 +325,6 @@ divides `x` in `CycloCompletion R S`. -/
 theorem proj_eq_zero_iff_dvd (f : cycloIndex R S) (x : CycloCompletion R S) :
     proj f x = 0 ↔ fromPoly R S (f : R[X]) ∣ x := by
   rw [← RingHom.mem_ker, ker_proj, Ideal.mem_span_singleton]
-
-/-- The image of a polynomial `p` lies in the kernel of the projection `R[q]^S → R[q]/(f)` exactly
-when `f` divides `p`. -/
-theorem fromPoly_mem_ker_proj_iff (f : cycloIndex R S) {p : R[X]} :
-    fromPoly R S p ∈ RingHom.ker (proj f) ↔ (f : R[X]) ∣ p := by
-  rw [RingHom.mem_ker, proj_fromPoly, AdjoinRoot.mk_eq_zero]
 
 @[simp]
 theorem ker_proj_one :

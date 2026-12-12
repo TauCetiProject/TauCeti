@@ -9,7 +9,9 @@ public import TauCeti.Analysis.PDE.Incompressible.Convective.Strong
 public import TauCeti.Analysis.PDE.Incompressible.StrongSolution
 import Mathlib.MeasureTheory.Constructions.Polish.Basic
 import Mathlib.MeasureTheory.Function.L2Space
+import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
 import TauCeti.Analysis.PDE.HeatKernel.WeakHessian
+import TauCeti.Analysis.PDE.Incompressible.Convective.Planar
 import TauCeti.Analysis.PDE.Incompressible.StokesSemigroup
 import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.HessianEnergy
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
@@ -18,9 +20,10 @@ import TauCeti.MeasureTheory.Integral.IntervalIntegral.RestrictIoo
 /-!
 # The enstrophy of strong solutions
 
-Let `E` be a real inner product space of dimension three with Lebesgue measure and let `ν > 0`.
-This file proves the `H¹` energy identity of a strong solution `u` of the Navier–Stokes equations
-with no force and initial value in `H¹_σ(E)`,
+Let `E` be a real inner product space of dimension two or three with Lebesgue measure and let
+`ν > 0`. This file proves the `H¹` energy identity of a strong solution `u` of the Navier–Stokes
+equations with no force and initial value in `H¹_σ(E)`, in dimensions three and two. In dimension
+three it reads
 
 `‖∇u(t)‖₂² + 2ν ∫ₛᵗ ‖Δu‖₂² = ‖∇u(s)‖₂² + 2 ∫ₛᵗ ∫ ⟪(u · ∇) u, Δu⟫`,
 
@@ -37,6 +40,18 @@ norms, and the solution is taken in its representative continuous with values in
 write `‖Du‖₂` for the norm in `L²` of the weak derivative `TauCeti.SolenoidalW1p.weakFDerivL` with
 pointwise operator norms; `‖Du‖₂² ≤ ‖∇u‖₂²`
 (`TauCeti.SolenoidalW1p.norm_weakFDerivL_sq_le_gradientForm`).
+
+In dimension two the convective term is orthogonal to the Laplacian, `∫ ⟪(u · ∇) u, Δu⟫ = 0`, and
+the identity becomes
+
+`‖∇u(t)‖₂² + 2ν ∫ₛᵗ ‖Δu‖₂² = ‖∇u(s)‖₂²`
+
+(`exists_continuousOn_and_gradientForm_add_integral_eq_of_finrank_eq_two`, in the namespace
+`TauCeti.IsNavierStokesStrongSolution`). In the plane `‖∇u‖₂` is the `L²` norm of the scalar
+vorticity (`TauCeti.SolenoidalW1p.integral_sq_hilbertSchmidtNorm_weakFDeriv_eq_integral_sq`), so
+the enstrophy decreases. With the energy equality
+`2ν ∫ₐᵗ ‖∇u‖₂² ≤ ‖u(a)‖₂²` it gives the decay `‖∇u(t)‖₂² ≤ ‖u(a)‖₂² / (2ν (t - a))`
+(`TauCeti.IsNavierStokesStrongSolution.exists_continuousOn_and_gradientForm_le_of_finrank_eq_two`).
 
 ## The argument
 
@@ -55,6 +70,11 @@ second energy identity `ν ‖∇u(t)‖₂² - ν ‖∇u(s)‖₂² = 2 ∫ₛ
 `∂ₜu = νΔu + ℙf`, which is the `H¹` energy identity. The convective term against the Laplacian is
 absorbed into the dissipation by `TauCeti.two_mul_abs_integral_inner_apply_le_of_finrank_eq_three`.
 
+In dimension two the same argument applies, with `‖(u · ∇) u‖₂² ≤ 4 ‖u‖₂ ‖Du‖₂² ‖Δu‖₂` from
+Ladyzhenskaya's inequality (`TauCeti.eLpNorm_apply_sq_le_of_finrank_eq_two`), and the convective
+term against the Laplacian vanishes
+(`TauCeti.IsSolenoidalOn.integral_inner_apply_sum_apply_apply_eq_zero_of_finrank_eq_two`).
+
 ## Main declarations
 
 * `TauCeti.SolenoidalW1p.memLp_apply_and_sq_le_of_mem_graph`: in dimension three, the convective
@@ -63,9 +83,19 @@ absorbed into the dissipation by `TauCeti.two_mul_abs_integral_inner_apply_le_of
 * `TauCeti.SolenoidalW1p.two_mul_integral_inner_le_of_mem_graph`: in dimension three,
   `2 ∫ ⟪(u · ∇) u, Δu⟫ ≤ ν ‖Δu‖₂² + 162 c⁶ ν⁻³ ‖Du‖₂⁶`.
 * `TauCeti.IsNavierStokesStrongSolution.exists_continuousOn_and_gradientForm_add_integral_eq`: the
-  `H¹` energy identity of strong solutions.
-* `TauCeti.IsNavierStokesStrongSolution.exists_continuousOn_and_gradientForm_add_integral_le`: the
-  differential inequality `d/dt ‖∇u‖₂² + ν ‖Δu‖₂² ≤ 162 c⁶ ν⁻³ ‖∇u‖₂⁶`, integrated.
+  `H¹` energy identity of strong solutions in dimension three.
+* `TauCeti.IsNavierStokesStrongSolution.exists_continuousOn_and_gradientForm_add_integral_le`: in
+  dimension three, the differential inequality `d/dt ‖∇u‖₂² + ν ‖Δu‖₂² ≤ 162 c⁶ ν⁻³ ‖∇u‖₂⁶`,
+  integrated.
+* `TauCeti.SolenoidalW1p.memLp_apply_and_sq_le_of_mem_graph_of_finrank_eq_two`: in dimension two,
+  `‖(u · ∇) u‖₂² ≤ 4 ‖u‖₂ ‖Du‖₂² ‖L‖₂`.
+* `TauCeti.SolenoidalW1p.integral_inner_eq_zero_of_mem_graph_of_finrank_eq_two`: in dimension two,
+  `∫ ⟪(u · ∇) u, Δu⟫ = 0`.
+* `exists_continuousOn_and_gradientForm_add_integral_eq_of_finrank_eq_two`, in the namespace
+  `TauCeti.IsNavierStokesStrongSolution`: the `H¹` energy identity of strong solutions in the
+  plane.
+* `TauCeti.IsNavierStokesStrongSolution.exists_continuousOn_and_gradientForm_le_of_finrank_eq_two`:
+  the decay `‖∇u(t)‖₂² ≤ ‖u(a)‖₂² / (2ν (t - a))` in the plane.
 
 ## References
 
@@ -74,6 +104,9 @@ absorbed into the dissipation by `TauCeti.two_mul_abs_integral_inner_apply_le_of
   Section 3 (strong solutions and the differential inequality for `‖∇u‖₂²`).
 * J. C. Robinson, J. L. Rodrigo, W. Sadowski, *The Three-Dimensional Navier–Stokes Equations*,
   Cambridge University Press, 2016, Chapter 6.
+* J. Bedrossian, V. Vicol, *The Mathematical Analysis of the Incompressible Euler and Navier–Stokes
+  Equations*, American Mathematical Society, 2022, Section 4.1 (the vorticity energy identity and
+  the decay of `‖∇u‖₂` in two dimensions).
 -/
 
 public section
@@ -185,6 +218,64 @@ theorem two_mul_integral_inner_le_of_mem_graph (hE : finrank ℝ E = 3)
     integral_congr_ae (by filter_upwards [hΔ] with x hx; rw [← hx])
   rw [hI]
   exact (mul_le_mul_of_nonneg_left (le_abs_self _) zero_le_two).trans key
+
+/-- **The convective term of a field with a Laplacian in `L²`**, in dimension two. If
+`u ∈ H¹_σ(E)` has weak Laplacian `L ∈ L²`, then `(u · ∇) u ∈ L²` with
+`‖(u · ∇) u‖₂² ≤ 4 ‖u‖₂ ‖Du‖₂² ‖L‖₂`, where `‖Du‖₂` is the norm of
+`TauCeti.SolenoidalW1p.weakFDerivL` in `L²`, with pointwise operator norms; it is at most
+`√(gradientForm u u)` (`TauCeti.SolenoidalW1p.norm_weakFDerivL_sq_le_gradientForm`). -/
+theorem memLp_apply_and_sq_le_of_mem_graph_of_finrank_eq_two (hE : finrank ℝ E = 2)
+    (hL : ((toLpL E 2 volume u : Lp E 2 (volume : Measure E)), L) ∈
+      (weakLaplacianLp E E 2).graph) :
+    MemLp (fun x ↦ weakFDerivL E 2 volume u x ((toLpL E 2 volume u : Lp E 2 volume) x)) 2 volume ∧
+      (eLpNorm (fun x ↦ weakFDerivL E 2 volume u x ((toLpL E 2 volume u : Lp E 2 volume) x)) 2
+        volume).toReal ^ 2 ≤
+        4 * ‖(toLpL E 2 volume u : Lp E 2 (volume : Measure E))‖ *
+          ‖weakFDerivL E 2 volume u‖ ^ 2 * ‖L‖ := by
+  obtain ⟨V, hV₂, hV, hΔ⟩ := exists_hessian_of_mem_graph hL
+  set U := weakFDerivL E 2 volume u
+  set w := (toLpL E 2 volume u : Lp E 2 (volume : Measure E))
+  -- `‖(u · ∇) u‖₂² ≤ 4 ‖u‖₄² ‖Du‖₂ ‖V‖₂`, with Ladyzhenskaya's `‖u‖₄² ≤ ‖u‖₂ ‖Du‖₂` and
+  -- `‖V‖₂ ≤ ‖L‖₂`.
+  have hB := eLpNorm_apply_sq_le_of_finrank_eq_two hE hV (Lp.memLp U) hV₂
+    (Lp.memLp w).aestronglyMeasurable
+  have h4 := (hasWeakFDerivOn u).eLpNorm_four_sq_le_of_finrank_eq_two hE (Lp.memLp w) (Lp.memLp U)
+  have hVL := (hasWeakFDerivOn u).eLpNorm_le_eLpNorm_sum_apply_apply hV (Lp.memLp U) hV₂
+    (stdOrthonormalBasis ℝ E)
+  rw [eLpNorm_congr_ae hΔ] at hVL
+  have hle : eLpNorm (fun x ↦ U x (w x)) 2 volume ^ 2 ≤
+      4 * eLpNorm w 2 volume * eLpNorm U 2 volume ^ 2 * eLpNorm L 2 volume := by
+    refine hB.trans ?_
+    calc 4 * eLpNorm w 4 volume ^ 2 * (eLpNorm U 2 volume * eLpNorm V 2 volume)
+        ≤ 4 * (eLpNorm w 2 volume * eLpNorm U 2 volume) *
+            (eLpNorm U 2 volume * eLpNorm L 2 volume) := by gcongr
+      _ = _ := by ring
+  have hfin : 4 * eLpNorm w 2 volume * eLpNorm U 2 volume ^ 2 * eLpNorm L 2 volume ≠ ∞ := by
+    have := (Lp.memLp w).eLpNorm_ne_top
+    have := (Lp.memLp U).eLpNorm_ne_top
+    have := (Lp.memLp L).eLpNorm_ne_top
+    finiteness
+  refine ⟨memLp_iff.2 ((ENNReal.pow_lt_top_iff.1 (hle.trans_lt hfin.lt_top)).resolve_right
+    two_ne_zero), ?_⟩
+  have hN := ENNReal.toReal_mono hfin hle
+  simpa only [ENNReal.toReal_mul, ENNReal.toReal_pow, ENNReal.toReal_ofNat, ← Lp.norm_def]
+    using hN
+
+/-- **The convective term is orthogonal to the Laplacian**, in dimension two. If `u ∈ H¹_σ(E)` has
+weak Laplacian `L ∈ L²`, then `∫ ⟪(u · ∇) u, L⟫ = 0`
+(`TauCeti.IsSolenoidalOn.integral_inner_apply_sum_apply_apply_eq_zero_of_finrank_eq_two` with the
+Hessian of `u`). -/
+theorem integral_inner_eq_zero_of_mem_graph_of_finrank_eq_two (hE : finrank ℝ E = 2)
+    (hL : ((toLpL E 2 volume u : Lp E 2 (volume : Measure E)), L) ∈
+      (weakLaplacianLp E E 2).graph) :
+    ∫ x, ⟪weakFDerivL E 2 volume u x ((toLpL E 2 volume u : Lp E 2 volume) x), L x⟫_ℝ = 0 := by
+  obtain ⟨V, hV₂, hV, hΔ⟩ := exists_hessian_of_mem_graph hL
+  have hdiv : IsSolenoidalOn volume ⊤ (toLpL E 2 volume u : Lp E 2 (volume : Measure E)) := by
+    rw [coe_toLpL_apply, WeakDerivStep.coeFn_topBaseL, ContinuousLinearMap.id_apply]
+    exact isSolenoidalOn u
+  rw [← hdiv.integral_inner_apply_sum_apply_apply_eq_zero_of_finrank_eq_two hE
+    (hasWeakFDerivOn u) hV (Lp.memLp _) (Lp.memLp _) hV₂ (stdOrthonormalBasis ℝ E)]
+  exact integral_congr_ae (by filter_upwards [hΔ] with x hx; rw [hx])
 
 /-- If `Δu = L ∈ L²` and `c` represents `(u · ∇) u`, then `∫ ⟪(u · ∇) u, L⟫ = -⟪L, ℙ(-c)⟫`. -/
 private theorem integral_inner_eq_neg_inner_lerayProjection
@@ -301,43 +392,28 @@ namespace IsNavierStokesStrongSolution
 variable {ν a b : ℝ} {v₀ : SolenoidalW1p E 2 (volume : Measure E)}
   {u : ℝ → SolenoidalW1p E 2 (volume : Measure E)} {L : ℝ → Lp E 2 (volume : Measure E)}
 
-/-- The convective term `(u · ∇) u` of a strong solution lies in `L²`, with
-`‖(u · ∇) u‖₂² ≤ C ‖L‖₂` at almost every time. -/
-private theorem exists_convective_and_norm_sq_le (hE : finrank ℝ E = 3)
-    (h : IsNavierStokesStrongSolution ν 0 (toLpL E 2 volume v₀) a b u)
-    (hL : ∀ᵐ t ∂volume.restrict (Ioo a b),
-      ((toLpL E 2 volume (u t) : Lp E 2 (volume : Measure E)), L t) ∈
-        (weakLaplacianLp E E 2).graph) :
-    ∃ (c : ℝ → Lp E 2 (volume : Measure E)) (C : ℝ), ∀ᵐ t ∂volume.restrict (Ioo a b),
+/-- If the convective term `(u · ∇) u` lies in `L²` with `‖(u · ∇) u‖₂² ≤ C ‖L‖₂` at almost every
+time, it is represented by a path `c` in `L²`. -/
+private theorem exists_convective_and_norm_sq_le {C : ℝ}
+    (hC : ∀ᵐ t ∂volume.restrict (Ioo a b), MemLp (fun x ↦ weakFDerivL E 2 volume (u t) x
+        ((toLpL E 2 volume (u t) : Lp E 2 (volume : Measure E)) x)) 2 volume ∧
+      (eLpNorm (fun x ↦ weakFDerivL E 2 volume (u t) x
+        ((toLpL E 2 volume (u t) : Lp E 2 (volume : Measure E)) x)) 2 volume).toReal ^ 2 ≤
+        C * ‖L t‖) :
+    ∃ c : ℝ → Lp E 2 (volume : Measure E), ∀ᵐ t ∂volume.restrict (Ioo a b),
       (c t =ᵐ[volume] fun x ↦ weakFDerivL E 2 volume (u t) x
         ((toLpL E 2 volume (u t) : Lp E 2 (volume : Measure E)) x)) ∧ ‖c t‖ ^ 2 ≤ C * ‖L t‖ := by
-  -- A bound `M` for `‖Du‖₂`.
-  set M := (eLpNorm (fun t ↦ weakFDerivL E 2 volume (u t)) ∞
-    (volume.restrict (Ioo a b))).toReal
-  have hM : ∀ᵐ t ∂volume.restrict (Ioo a b), ‖weakFDerivL E 2 volume (u t)‖ ≤ M := by
-    filter_upwards [ae_le_eLpNormEssSup (f := fun t ↦ weakFDerivL E 2 volume (u t))
-      (μ := volume.restrict (Ioo a b))] with t ht
-    exact (ENNReal.ofReal_le_iff_le_toReal h.memLp_weakFDerivL_top.eLpNorm_ne_top).1
-      ((ofReal_norm _).trans_le (ht.trans eLpNormEssSup_le_eLpNorm_top))
-  obtain ⟨conv, hconv⟩ : ∃ conv : ℝ → Lp E 2 (volume : Measure E), ∀ t,
-      MemLp (fun x ↦ weakFDerivL E 2 volume (u t) x
-        ((toLpL E 2 volume (u t) : Lp E 2 (volume : Measure E)) x)) 2 volume →
-      conv t =ᵐ[volume] fun x ↦ weakFDerivL E 2 volume (u t) x
-        ((toLpL E 2 volume (u t) : Lp E 2 (volume : Measure E)) x) := by
-    classical
-    exact ⟨fun t ↦ if hm : MemLp (fun x ↦ weakFDerivL E 2 volume (u t) x
-      ((toLpL E 2 volume (u t) : Lp E 2 (volume : Measure E)) x)) 2 volume then hm.toLp _ else 0,
-      fun t hm ↦ by simp only [dite_eq_left hm]; exact hm.coeFn_toLp⟩
-  refine ⟨conv, 9 * (sobolevConst 3 2 : ℝ) ^ 3 * M ^ 3, ?_⟩
-  filter_upwards [hL, hM] with t ht htM
-  obtain ⟨hm, hle⟩ := SolenoidalW1p.memLp_apply_and_sq_le_of_mem_graph hE ht
-  refine ⟨hconv t hm, ?_⟩
-  rw [Lp.norm_def, eLpNorm_congr_ae (hconv t hm)]
-  exact hle.trans (by gcongr)
+  classical
+  refine ⟨fun t ↦ if hm : MemLp (fun x ↦ weakFDerivL E 2 volume (u t) x
+    ((toLpL E 2 volume (u t) : Lp E 2 (volume : Measure E)) x)) 2 volume then hm.toLp _ else 0,
+    ?_⟩
+  filter_upwards [hC] with t ⟨hm, hle⟩
+  simp only [dite_eq_left hm]
+  exact ⟨hm.coeFn_toLp, by rwa [Lp.norm_def, eLpNorm_congr_ae hm.coeFn_toLp]⟩
 
 /-- With the force `ℙ f`, `f = -(u · ∇) u ∈ L²(a, b; L²)`, a strong solution solves the linear
 Stokes system. -/
-private theorem memLp_and_isLinearStokesSolution (hE : finrank ℝ E = 3)
+private theorem memLp_and_isLinearStokesSolution (hd : finrank ℝ E ∈ Icc 2 4)
     (h : IsNavierStokesStrongSolution ν 0 (toLpL E 2 volume v₀) a b u)
     (hL2 : MemLp L 2 (volume.restrict (Ioo a b))) {c : ℝ → Lp E 2 (volume : Measure E)} {C : ℝ}
     (hc : ∀ᵐ t ∂volume.restrict (Ioo a b), (c t =ᵐ[volume] fun x ↦ weakFDerivL E 2 volume (u t) x
@@ -346,7 +422,6 @@ private theorem memLp_and_isLinearStokesSolution (hE : finrank ℝ E = 3)
         (volume.restrict (Ioo a b)) ∧
       IsLinearStokesSolution ν
         (fun t ↦ (solenoidalProjection volume (-c t) : Lp E 2 (volume : Measure E))) 0 a b u := by
-  have hd : finrank ℝ E ∈ Icc 2 4 := by rw [hE]; norm_num
   have : IsFiniteMeasure (volume.restrict (Ioo a b)) :=
     isFiniteMeasure_restrict.2 measure_Ioo_lt_top.ne
   -- The image of `ℙ f` in the dual of `H¹_σ` is `-B(u, u)`, which is measurable in time.
@@ -385,12 +460,22 @@ private theorem memLp_and_isLinearStokesSolution (hE : finrank ℝ E = 3)
     Pi.zero_apply, map_zero, zero_apply]
   linarith
 
-/-- The `H¹` energy identity, with the integrability of its terms. -/
-private theorem exists_continuousOn_and_integrableOn_and_eq (hE : finrank ℝ E = 3) (hν : 0 < ν)
-    (h : IsNavierStokesStrongSolution ν 0 (toLpL E 2 volume v₀) a b u)
+/-- The `H¹` energy identity, with the integrability of its terms, for a strong solution in a
+dimension `d ∈ {2, 3, 4}` whose convective term satisfies `‖(u · ∇) u‖₂² ≤ C ‖L‖₂` at almost
+every time, given its continuous representative `w` in `L²_σ`. -/
+private theorem exists_continuousOn_and_integrableOn_and_eq (hd : finrank ℝ E ∈ Icc 2 4)
+    (hν : 0 < ν) (h : IsNavierStokesStrongSolution ν 0 (toLpL E 2 volume v₀) a b u)
     (hL : ∀ᵐ t ∂volume.restrict (Ioo a b),
       ((toLpL E 2 volume (u t) : Lp E 2 (volume : Measure E)), L t) ∈
-        (weakLaplacianLp E E 2).graph) :
+        (weakLaplacianLp E E 2).graph) {C : ℝ}
+    (hC : ∀ᵐ t ∂volume.restrict (Ioo a b), MemLp (fun x ↦ weakFDerivL E 2 volume (u t) x
+        ((toLpL E 2 volume (u t) : Lp E 2 (volume : Measure E)) x)) 2 volume ∧
+      (eLpNorm (fun x ↦ weakFDerivL E 2 volume (u t) x
+        ((toLpL E 2 volume (u t) : Lp E 2 (volume : Measure E)) x)) 2 volume).toReal ^ 2 ≤
+        C * ‖L t‖)
+    {w : ℝ → (solenoidalLp E 2 (volume : Measure E)).toSubmodule} (hw : ContinuousOn w (Icc a b))
+    (huw : (fun t ↦ toLpL E 2 volume (u t)) =ᵐ[volume.restrict (Ioo a b)] w)
+    (hw₀ : w a = toLpL E 2 volume v₀) :
     ∃ v : ℝ → SolenoidalW1p E 2 (volume : Measure E), ContinuousOn v (Icc a b) ∧
       u =ᵐ[volume.restrict (Ioo a b)] v ∧ v a = v₀ ∧ IntegrableOn (fun r ↦ ‖L r‖ ^ 2) (Ioo a b) ∧
       IntegrableOn (fun r ↦ ∫ x, ⟪weakFDerivL E 2 volume (u r) x
@@ -399,7 +484,6 @@ private theorem exists_continuousOn_and_integrableOn_and_eq (hE : finrank ℝ E 
         gradientForm volume (v t) (v t) + 2 * ν * ∫ r in s..t, ‖L r‖ ^ 2 =
           gradientForm volume (v s) (v s) + 2 * ∫ r in s..t, ∫ x, ⟪weakFDerivL E 2 volume (u r) x
             ((toLpL E 2 volume (u r) : Lp E 2 (volume : Measure E)) x), L r x⟫_ℝ := by
-  have hd : finrank ℝ E ∈ Icc 2 4 := by rw [hE]; norm_num
   -- `L` lies in `L²(a, b; L²)`.
   have hL2 : MemLp L 2 (volume.restrict (Ioo a b)) := by
     obtain ⟨L', hL'2, hL'⟩ := h.exists_memLp_laplacian
@@ -408,14 +492,9 @@ private theorem exists_continuousOn_and_integrableOn_and_eq (hE : finrank ℝ E 
     exact (weakLaplacianLp E E 2).mem_graph_snd_inj h₂ h₁ rfl
   have hLsq : IntegrableOn (fun t ↦ ‖L t‖ ^ 2) (Ioo a b) :=
     (memLp_two_iff_integrable_sq_norm hL2.aestronglyMeasurable).1 hL2
-  -- The continuous representative in `L²_σ`, which starts at `v₀`.
-  obtain ⟨W, hW, hWu⟩ := h.exists_memLp_four_six hE
-  have hW' : MemLp W ((4 : ℝ≥0) : ℝ≥0∞) (volume.restrict (Ioo a b)) := by simpa using hW
-  obtain ⟨w, hw, huw, hw₀⟩ := h.toIsNavierStokesWeakSolution.exists_continuousOn_ae_eq_of_memLp
-    hd integrableOn_zero (by rw [hE]; norm_num) (by rw [hE]; norm_num) hW' hWu
   -- `u` solves the linear Stokes system with the force `ℙ(-(u · ∇) u)`; maximal regularity.
-  obtain ⟨c, C, hc⟩ := exists_convective_and_norm_sq_le hE h hL
-  obtain ⟨hf, hS⟩ := memLp_and_isLinearStokesSolution hE h hL2 hc
+  obtain ⟨c, hc⟩ := exists_convective_and_norm_sq_le hC
+  obtain ⟨hf, hS⟩ := memLp_and_isLinearStokesSolution hd h hL2 hc
   obtain ⟨d, v, -, -, heq, hv, huv, hva, hid, -⟩ :=
     hS.exists_memLp_hasWeakLineDerivOn hν hf hw huw hw₀
   have hint : ∀ᵐ t ∂volume.restrict (Ioo a b),
@@ -448,6 +527,36 @@ private theorem exists_continuousOn_and_integrableOn_and_eq (hE : finrank ℝ E 
   refine mul_left_cancel₀ hν.ne' ?_
   linear_combination h1
 
+/-- The hypotheses of the `H¹` energy identity in dimension three. -/
+private theorem exists_continuousOn_and_integrableOn_and_eq_of_finrank_eq_three
+    (hE : finrank ℝ E = 3) (hν : 0 < ν)
+    (h : IsNavierStokesStrongSolution ν 0 (toLpL E 2 volume v₀) a b u)
+    (hL : ∀ᵐ t ∂volume.restrict (Ioo a b),
+      ((toLpL E 2 volume (u t) : Lp E 2 (volume : Measure E)), L t) ∈
+        (weakLaplacianLp E E 2).graph) :
+    ∃ v : ℝ → SolenoidalW1p E 2 (volume : Measure E), ContinuousOn v (Icc a b) ∧
+      u =ᵐ[volume.restrict (Ioo a b)] v ∧ v a = v₀ ∧ IntegrableOn (fun r ↦ ‖L r‖ ^ 2) (Ioo a b) ∧
+      IntegrableOn (fun r ↦ ∫ x, ⟪weakFDerivL E 2 volume (u r) x
+        ((toLpL E 2 volume (u r) : Lp E 2 (volume : Measure E)) x), L r x⟫_ℝ) (Ioo a b) ∧
+      ∀ s ∈ Icc a b, ∀ t ∈ Icc a b,
+        gradientForm volume (v t) (v t) + 2 * ν * ∫ r in s..t, ‖L r‖ ^ 2 =
+          gradientForm volume (v s) (v s) + 2 * ∫ r in s..t, ∫ x, ⟪weakFDerivL E 2 volume (u r) x
+            ((toLpL E 2 volume (u r) : Lp E 2 (volume : Measure E)) x), L r x⟫_ℝ := by
+  have hd : finrank ℝ E ∈ Icc 2 4 := by rw [hE]; norm_num
+  -- The continuous representative in `L²_σ`, which starts at `v₀`.
+  obtain ⟨W, hW, hWu⟩ := h.exists_memLp_four_six hE
+  have hW' : MemLp W ((4 : ℝ≥0) : ℝ≥0∞) (volume.restrict (Ioo a b)) := by simpa using hW
+  obtain ⟨w, hw, huw, hw₀⟩ := h.toIsNavierStokesWeakSolution.exists_continuousOn_ae_eq_of_memLp
+    hd integrableOn_zero (by rw [hE]; norm_num) (by rw [hE]; norm_num) hW' hWu
+  -- `‖(u · ∇) u‖₂² ≤ 9 c³ M³ ‖L‖₂`, with `M` a bound for `‖Du‖₂`.
+  refine exists_continuousOn_and_integrableOn_and_eq hd hν h hL
+    (C := 9 * (sobolevConst 3 2 : ℝ) ^ 3 *
+      lpNorm (fun t ↦ weakFDerivL E 2 volume (u t)) ∞ (volume.restrict (Ioo a b)) ^ 3)
+    ?_ hw huw hw₀
+  filter_upwards [hL, ae_le_lpNorm_exponent_top h.memLp_weakFDerivL_top] with t ht htM
+  obtain ⟨hm, hle⟩ := SolenoidalW1p.memLp_apply_and_sq_le_of_mem_graph hE ht
+  exact ⟨hm, hle.trans (by gcongr)⟩
+
 /-- **The `H¹` energy identity of strong solutions.** Let `E` have dimension three, `ν > 0`, and
 let `u` be a strong solution of the Navier–Stokes equations on `(a, b)` with no force and initial
 value `v₀ ∈ H¹_σ(E)`, with weak Laplacian `L` at almost every time. Then `u` agrees almost
@@ -468,7 +577,8 @@ theorem exists_continuousOn_and_gradientForm_add_integral_eq (hE : finrank ℝ E
         gradientForm volume (v t) (v t) + 2 * ν * ∫ r in s..t, ‖L r‖ ^ 2 =
           gradientForm volume (v s) (v s) + 2 * ∫ r in s..t, ∫ x, ⟪weakFDerivL E 2 volume (u r) x
             ((toLpL E 2 volume (u r) : Lp E 2 (volume : Measure E)) x), L r x⟫_ℝ := by
-  obtain ⟨v, hv, huv, hva, -, -, hid⟩ := exists_continuousOn_and_integrableOn_and_eq hE hν h hL
+  obtain ⟨v, hv, huv, hva, -, -, hid⟩ :=
+    exists_continuousOn_and_integrableOn_and_eq_of_finrank_eq_three hE hν h hL
   exact ⟨v, hv, huv, hva, hid⟩
 
 /-- **The differential inequality for the enstrophy.** Let `E` have dimension three, `ν > 0`, and
@@ -492,7 +602,8 @@ theorem exists_continuousOn_and_gradientForm_add_integral_le (hE : finrank ℝ E
         gradientForm volume (v t) (v t) + ν * ∫ r in s..t, ‖L r‖ ^ 2 ≤
           gradientForm volume (v s) (v s) + 162 * (sobolevConst 3 2 : ℝ) ^ 6 / ν ^ 3 *
             ∫ r in s..t, gradientForm volume (v r) (v r) ^ 3 := by
-  obtain ⟨v, hv, huv, hva, hLsq, hcI, hid⟩ := exists_continuousOn_and_integrableOn_and_eq hE hν h hL
+  obtain ⟨v, hv, huv, hva, hLsq, hcI, hid⟩ :=
+    exists_continuousOn_and_integrableOn_and_eq_of_finrank_eq_three hE hν h hL
   refine ⟨v, hv, huv, hva, fun s hs t ht ↦ ?_⟩
   have hts : t ∈ Icc a b := ⟨hs.1.trans ht.1, ht.2⟩
   have h1 := hid s hs t hts
@@ -526,6 +637,128 @@ theorem exists_continuousOn_and_gradientForm_add_integral_le (hE : finrank ℝ E
       ((hLsq.intervalIntegrable_of_mem_Icc hs hts).const_mul ν) (hyi.const_mul _),
     intervalIntegral.integral_const_mul, intervalIntegral.integral_const_mul] at hmono
   linarith
+
+/-- The hypotheses of the `H¹` energy identity in dimension two. -/
+private theorem exists_continuousOn_and_integrableOn_and_eq_of_finrank_eq_two
+    (hE : finrank ℝ E = 2) (hν : 0 < ν)
+    (h : IsNavierStokesStrongSolution ν 0 (toLpL E 2 volume v₀) a b u)
+    (hL : ∀ᵐ t ∂volume.restrict (Ioo a b),
+      ((toLpL E 2 volume (u t) : Lp E 2 (volume : Measure E)), L t) ∈
+        (weakLaplacianLp E E 2).graph) :
+    ∃ v : ℝ → SolenoidalW1p E 2 (volume : Measure E), ContinuousOn v (Icc a b) ∧
+      u =ᵐ[volume.restrict (Ioo a b)] v ∧ v a = v₀ ∧ IntegrableOn (fun r ↦ ‖L r‖ ^ 2) (Ioo a b) ∧
+      IntegrableOn (fun r ↦ ∫ x, ⟪weakFDerivL E 2 volume (u r) x
+        ((toLpL E 2 volume (u r) : Lp E 2 (volume : Measure E)) x), L r x⟫_ℝ) (Ioo a b) ∧
+      ∀ s ∈ Icc a b, ∀ t ∈ Icc a b,
+        gradientForm volume (v t) (v t) + 2 * ν * ∫ r in s..t, ‖L r‖ ^ 2 =
+          gradientForm volume (v s) (v s) + 2 * ∫ r in s..t, ∫ x, ⟪weakFDerivL E 2 volume (u r) x
+            ((toLpL E 2 volume (u r) : Lp E 2 (volume : Measure E)) x), L r x⟫_ℝ := by
+  have hd : finrank ℝ E ∈ Icc 2 4 := by rw [hE]; norm_num
+  obtain ⟨w, hw, huw, hw₀⟩ :=
+    h.toIsNavierStokesWeakSolution.exists_continuousOn_ae_eq_of_finrank_eq_two hE integrableOn_zero
+  -- `‖(u · ∇) u‖₂² ≤ 4 N M² ‖L‖₂`, with `N` and `M` bounds for `‖u‖₂` and `‖Du‖₂`.
+  refine exists_continuousOn_and_integrableOn_and_eq hd hν h hL
+    (C := 4 * lpNorm (fun t ↦ (toLpL E 2 volume (u t) : Lp E 2 (volume : Measure E))) ∞
+      (volume.restrict (Ioo a b)) *
+      lpNorm (fun t ↦ weakFDerivL E 2 volume (u t)) ∞ (volume.restrict (Ioo a b)) ^ 2)
+    ?_ hw huw hw₀
+  filter_upwards [hL, ae_le_lpNorm_exponent_top h.memLp_top,
+    ae_le_lpNorm_exponent_top h.memLp_weakFDerivL_top] with t ht htN htM
+  obtain ⟨hm, hle⟩ := SolenoidalW1p.memLp_apply_and_sq_le_of_mem_graph_of_finrank_eq_two hE ht
+  exact ⟨hm, hle.trans (by gcongr; exact mul_nonneg four_pos.le lpNorm_nonneg)⟩
+
+/-- **The `H¹` energy identity of strong solutions in the plane.** Let `E` have dimension two,
+`ν > 0`, and let `u` be a strong solution of the Navier–Stokes equations on `(a, b)` with no force
+and initial value `v₀ ∈ H¹_σ(E)`, with weak Laplacian `L` at almost every time. Then `u` agrees
+almost everywhere on `(a, b)` with a path `v` continuous on `[a, b]` with values in `H¹_σ(E)`,
+`v a = v₀`, and for all `s, t ∈ [a, b]`
+
+`‖∇v(t)‖₂² + 2ν ∫ₛᵗ ‖L‖₂² = ‖∇v(s)‖₂²`,
+
+where `‖∇v‖₂²` is `TauCeti.SolenoidalW1p.gradientForm` on the diagonal. In the plane the convective
+term is orthogonal to the Laplacian
+(`TauCeti.SolenoidalW1p.integral_inner_eq_zero_of_mem_graph_of_finrank_eq_two`), so the nonlinear
+term of the identity in dimension three
+(`TauCeti.IsNavierStokesStrongSolution.exists_continuousOn_and_gradientForm_add_integral_eq`)
+vanishes. Since `‖∇v‖₂` is the `L²` norm of the scalar vorticity of `v`
+(`TauCeti.SolenoidalW1p.integral_sq_hilbertSchmidtNorm_weakFDeriv_eq_integral_sq`), the enstrophy
+`‖∇v(t)‖₂²` decreases in time. -/
+theorem exists_continuousOn_and_gradientForm_add_integral_eq_of_finrank_eq_two
+    (hE : finrank ℝ E = 2) (hν : 0 < ν)
+    (h : IsNavierStokesStrongSolution ν 0 (toLpL E 2 volume v₀) a b u)
+    (hL : ∀ᵐ t ∂volume.restrict (Ioo a b),
+      ((toLpL E 2 volume (u t) : Lp E 2 (volume : Measure E)), L t) ∈
+        (weakLaplacianLp E E 2).graph) :
+    ∃ v : ℝ → SolenoidalW1p E 2 (volume : Measure E), ContinuousOn v (Icc a b) ∧
+      u =ᵐ[volume.restrict (Ioo a b)] v ∧ v a = v₀ ∧
+      ∀ s ∈ Icc a b, ∀ t ∈ Icc a b,
+        gradientForm volume (v t) (v t) + 2 * ν * ∫ r in s..t, ‖L r‖ ^ 2 =
+          gradientForm volume (v s) (v s) := by
+  obtain ⟨v, hv, huv, hva, -, -, hid⟩ :=
+    exists_continuousOn_and_integrableOn_and_eq_of_finrank_eq_two hE hν h hL
+  refine ⟨v, hv, huv, hva, fun s hs t ht ↦ ?_⟩
+  have h0 : ∀ᵐ r ∂volume.restrict (Ioo a b), ∫ x, ⟪weakFDerivL E 2 volume (u r) x
+      ((toLpL E 2 volume (u r) : Lp E 2 (volume : Measure E)) x), L r x⟫_ℝ = 0 :=
+    hL.mono fun r hr ↦ SolenoidalW1p.integral_inner_eq_zero_of_mem_graph_of_finrank_eq_two hE hr
+  rw [hid s hs t ht, intervalIntegral.integral_congr_ae_restrict
+    (ae_restrict_uIoc_of_ae_restrict_Ioo hs ht h0), intervalIntegral.integral_zero, mul_zero,
+    add_zero]
+
+/-- **Decay of the enstrophy in the plane.** Let `E` have dimension two, `ν > 0`, and let `u` be a
+strong solution of the Navier–Stokes equations on `(a, b)` with no force and initial value
+`v₀ ∈ H¹_σ(E)`. Then `u` agrees almost everywhere on `(a, b)` with a path `v` continuous on
+`[a, b]` with values in `H¹_σ(E)`, `v a = v₀`, and for every `t ∈ (a, b]`
+
+`‖∇v(t)‖₂² ≤ ‖v₀‖₂² / (2ν (t - a))`,
+
+where `‖∇v‖₂²` is `TauCeti.SolenoidalW1p.gradientForm` on the diagonal: the energy equality bounds
+`2ν ∫ₐᵗ ‖∇v‖₂²` by `‖v₀‖₂²`, and `‖∇v‖₂²` decreases in time by the `H¹` energy identity in
+the plane, `exists_continuousOn_and_gradientForm_add_integral_eq_of_finrank_eq_two`, so
+`(t - a) ‖∇v(t)‖₂² ≤ ∫ₐᵗ ‖∇v‖₂²`. The bound depends on `v₀` only through its `L²` norm. -/
+theorem exists_continuousOn_and_gradientForm_le_of_finrank_eq_two (hE : finrank ℝ E = 2)
+    (hν : 0 < ν) (h : IsNavierStokesStrongSolution ν 0 (toLpL E 2 volume v₀) a b u) :
+    ∃ v : ℝ → SolenoidalW1p E 2 (volume : Measure E), ContinuousOn v (Icc a b) ∧
+      u =ᵐ[volume.restrict (Ioo a b)] v ∧ v a = v₀ ∧
+      ∀ t ∈ Ioc a b, gradientForm volume (v t) (v t) ≤
+        ‖toLpL E 2 volume v₀‖ ^ 2 / (2 * ν * (t - a)) := by
+  obtain ⟨L, -, hL⟩ := h.exists_memLp_laplacian
+  obtain ⟨v, hv, huv, hva, hid⟩ :=
+    exists_continuousOn_and_gradientForm_add_integral_eq_of_finrank_eq_two hE hν h hL
+  refine ⟨v, hv, huv, hva, fun t ht ↦ ?_⟩
+  have hat : a ≤ t := ht.1.le
+  have htI : t ∈ Icc a b := Ioc_subset_Icc_self ht
+  -- The enstrophy decreases: `‖∇v(t)‖₂² ≤ ‖∇v(r)‖₂²` for `r ∈ [a, t]`.
+  have hmono (r : ℝ) (hr : r ∈ Icc a t) :
+      gradientForm volume (v t) (v t) ≤ gradientForm volume (v r) (v r) := by
+    have := hid r ⟨hr.1, hr.2.trans htI.2⟩ t htI
+    have : 0 ≤ ∫ s in r..t, ‖L s‖ ^ 2 :=
+      intervalIntegral.integral_nonneg hr.2 fun _ _ ↦ sq_nonneg _
+    nlinarith
+  -- The energy equality of the continuous representative `toLpL ∘ v` in `L²_σ`.
+  have hw : ContinuousOn (fun r ↦ toLpL E 2 volume (v r)) (Icc a b) :=
+    (toLpL E 2 volume).continuous.comp_continuousOn hv
+  have hen := h.toIsNavierStokesWeakSolution.norm_sq_add_two_mul_integral_eq_of_finrank_eq_two hE
+    integrableOn_zero hw (huv.mono fun r hr ↦ by simp only [hr])
+    (left_mem_Icc.2 (hat.trans htI.2)) htI
+  simp only [Pi.zero_apply, inner_zero_left, intervalIntegral.integral_zero, mul_zero, add_zero,
+    hva] at hen
+  -- `(t - a) ‖∇v(t)‖₂² ≤ ∫ₐᵗ ‖∇u‖₂²`.
+  have hy : ContinuousOn (fun r ↦ gradientForm volume (v r) (v r)) (Icc a t) :=
+    ((gradientForm (volume : Measure E)).isBoundedBilinearMap.continuous.comp_continuousOn
+      ((hv.prodMk hv).mono (Icc_subset_Icc_right htI.2)))
+  have hint : (t - a) * gradientForm volume (v t) (v t) ≤
+      ∫ r in a..t, gradientForm volume (u r) (u r) := by
+    have hae : ∀ᵐ r ∂volume.restrict (Ioo a b),
+        gradientForm volume (u r) (u r) = gradientForm volume (v r) (v r) :=
+      huv.mono fun r hr ↦ by simp only [hr]
+    rw [intervalIntegral.integral_congr_ae_restrict (ae_restrict_uIoc_of_ae_restrict_Ioo
+      (left_mem_Icc.2 (hat.trans htI.2)) htI hae), ← smul_eq_mul,
+      ← intervalIntegral.integral_const]
+    exact intervalIntegral.integral_mono_on hat intervalIntegrable_const
+      (hy.intervalIntegrable_of_Icc hat) hmono
+  have hpos : 0 < 2 * ν * (t - a) := by have := sub_pos.2 ht.1; positivity
+  rw [le_div_iff₀ hpos]
+  nlinarith [sq_nonneg ‖toLpL E 2 volume (v t)‖]
 
 end IsNavierStokesStrongSolution
 

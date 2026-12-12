@@ -14,6 +14,11 @@ public import TauCeti.ModelTheory.LanguageMap
 `FirstOrder.Language.IsSaturated` requires realization of Mathlib complete one-types over
 small sets of parameters. It is monotone toward smaller cardinal bounds and invariant under
 equivalence of structures.
+
+Every complete type in finitely many variables over the complete theory of a nonempty
+structure `M` is finitely realized in `M`
+(`FirstOrder.Language.Theory.CompleteType.exists_forall_mem_typeOf`); saturation asks for the
+whole type to be realized.
 -/
 
 public section
@@ -88,5 +93,28 @@ theorem Equiv.isSaturated_iff {L : Language} {κ : Cardinal.{w}} {M N : Type*}
     [L.Structure M] [L.Structure N] (e : M ≃[L] N) :
     L.IsSaturated κ M ↔ L.IsSaturated κ N :=
   ⟨(·.of_equiv e), (·.of_equiv e.symm)⟩
+
+/-- Finitely many sentences of a complete type in finitely many variables, over the complete
+theory of a nonempty structure `M`, are realized together in `M`: the type is realized in a model
+of the theory, which is elementarily equivalent to `M`. -/
+theorem Theory.CompleteType.exists_forall_mem_typeOf.{u, v, w₁, w₂}
+    {L : Language.{u, v}} {M : Type w₁} [L.Structure M] [Nonempty M] {α : Type w₂} [Finite α]
+    (p : (L.completeTheory M).CompleteType α) (s : Finset L[[α]].Sentence)
+    (hs : (s : Set L[[α]].Sentence) ⊆ p) :
+    ∃ x : α → M, ∀ σ ∈ s, σ ∈ (L.completeTheory M).typeOf x := by
+  obtain ⟨N, v, hv⟩ := Theory.exists_modelType_is_realized_in _ p
+  have hNM : N ≅[L] M := (completeTheory.isComplete L M).models_elementarily_equivalent N M
+  -- The sentence "some tuple satisfies all the formulas of `s`".
+  let θ : L.Sentence := ((Formula.iInf fun σ : s =>
+    Formula.equivSentence.symm (σ : L[[α]].Sentence)).relabel (Sum.inr : α → Empty ⊕ α)).iExs α
+  have hNθ : N ⊨ θ := by
+    simp only [θ, Sentence.Realize, Formula.realize_iExs, Formula.realize_relabel,
+      Sum.elim_comp_inr, Formula.realize_iInf]
+    exact ⟨v, fun σ => Theory.CompleteType.mem_typeOf.1 (hv ▸ hs σ.property)⟩
+  have hMθ := (hNM.realize_sentence θ).1 hNθ
+  simp only [θ, Sentence.Realize, Formula.realize_iExs, Formula.realize_relabel,
+    Sum.elim_comp_inr, Formula.realize_iInf] at hMθ
+  obtain ⟨x, hx⟩ := hMθ
+  exact ⟨x, fun σ hσ => Theory.CompleteType.mem_typeOf.2 (hx ⟨σ, hσ⟩)⟩
 
 end FirstOrder.Language

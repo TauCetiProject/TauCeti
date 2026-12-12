@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Combinatorics.Quiver.Path.Vertices
+public import Mathlib.Combinatorics.Quiver.Symmetric
 import Mathlib.Data.List.Chain
 import Mathlib.Data.List.Nodup
 
@@ -17,7 +18,7 @@ list of `p` or of `q`, since the common meeting vertex ends `p` and starts `q`; 
 vertex lies on `p.comp q` (`Quiver.Path.junction_mem_vertices_comp`). Concatenating
 the arrows between consecutive entries of a list of vertices builds a path with that vertex list
 (`Quiver.Path.exists_vertices_eq_of_isChain`), and conversely consecutive vertices of a path are
-joined by an arrow (`Quiver.Path.isChain_vertices`).
+joined by an arrow (`Quiver.Path.isChain_vertices`). Reversing a path reverses its vertex list.
 
 A path without repeated vertices splits in at most one way through a given vertex
 (`Quiver.Path.comp_inj_of_nodup`), and its two pieces share only that vertex
@@ -44,6 +45,15 @@ theorem mem_vertices_comp {a b c : V} (p : Path a b) (q : Path b c) {v : V} :
   · exact .inl hv
   · exact .inr q.start_mem_vertices
   · exact .inr hv
+
+/-- Reversing the direction of a path reverses the order of its vertices. -/
+@[simp]
+theorem vertices_reverse [HasReverse V] {a b : V} (p : Path a b) :
+    p.reverse.vertices = p.vertices.reverse := by
+  induction p with
+  | nil => simp
+  | cons p e ih =>
+    simp [Path.reverse, ih, List.concat_eq_append]
 
 /-- **Paths from chains of arrows.** A list of vertices in which each entry is joined to the next by
 an arrow is the vertex list of a path starting at its first entry. -/
