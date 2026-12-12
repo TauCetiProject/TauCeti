@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Toric.Delzant.Labeled.Basic
 import Mathlib.LinearAlgebra.StdBasis
 import TauCeti.Algebra.Group.Pi.Lemmas
 import TauCeti.Analysis.Normed.Module.Dual.Pi
+import TauCeti.LinearAlgebra.Dimension.RankNullity
 import TauCeti.LinearAlgebra.FreeModule.Int
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Basic
 
@@ -66,10 +67,14 @@ Lerman–Tolman's smoothness criterion, unit labels do not suffice without unimo
 
 * `TauCeti.Toric.weightedSimplexNormal w`: the normals `e k` and `-w` of the weighted simplex.
 * `TauCeti.Toric.simplexSupport a`: the support constants `0` and `-a`.
+* `TauCeti.Toric.weightedSimplexWeight w`: the weights `(1, w)` of the relation between the
+  normals, indexed by `Option κ`.
 
 ## Main results
 
 * `TauCeti.Toric.linearCombination_weightedSimplexNormal`: the combinations of the real normals.
+* `TauCeti.Toric.ker_linearCombination_weightedSimplexNormal`: the relations between the real
+  normals are the multiples of `(1, w)`.
 * `TauCeti.Toric.mem_facetPolyhedron_weightedSimplex_iff`: the polyhedron is the weighted simplex.
 * `TauCeti.Toric.isBounded_facetPolyhedron_weightedSimplex`: for positive weights it is bounded.
 * `TauCeti.Toric.exists_activeSet_weightedSimplex_eq_compl`: at a vertex all constraints but one
@@ -124,6 +129,27 @@ theorem simplexSupport_none (a : ℝ) : simplexSupport (κ := κ) a none = -a :=
 theorem simplexSupport_some (a : ℝ) (k : κ) : simplexSupport a (some k) = 0 :=
   (rfl)
 
+/-- The weights `(1, w)` of the weighted projective space `ℙ(1, w)`, indexed by `Option κ`: the
+weight `1` of the homogeneous coordinate `none` and the weight `w k` of the coordinate `some k`.
+-/
+def weightedSimplexWeight (w : κ → ℕ) : Option κ → ℕ
+  | none => 1
+  | some k => w k
+
+@[simp]
+theorem weightedSimplexWeight_none (w : κ → ℕ) : weightedSimplexWeight w none = 1 :=
+  (rfl)
+
+@[simp]
+theorem weightedSimplexWeight_some (w : κ → ℕ) (k : κ) : weightedSimplexWeight w (some k) = w k :=
+  (rfl)
+
+theorem weightedSimplexWeight_ne_zero {w : κ → ℕ} (hw : ∀ k, w k ≠ 0) (o : Option κ) :
+    weightedSimplexWeight w o ≠ 0 := by
+  cases o with
+  | none => exact one_ne_zero
+  | some k => exact hw k
+
 variable [DecidableEq κ]
 
 /-- The inward facet normals of the weighted simplex in `ℝ^κ` with weights `w`: the coordinate
@@ -162,6 +188,28 @@ theorem surjective_linearCombination_weightedSimplexNormal :
   ⟨fun o ↦ o.elim 0 v, by
     rw [linearCombination_weightedSimplexNormal]
     simp⟩
+
+/-- **The normals of the weighted simplex generate `ℤ^κ`**, since the coordinate vectors are among
+them. This is the hypothesis under which the kernel torus is connected. -/
+theorem surjective_linearCombination_int_weightedSimplexNormal :
+    Function.Surjective (Fintype.linearCombination ℤ (weightedSimplexNormal w)) := fun n ↦
+  ⟨fun o ↦ o.elim 0 n, by
+    ext k
+    simp [Fintype.linearCombination_apply, Fintype.sum_option, Pi.single_apply]⟩
+
+/-- **The relation between the normals of the weighted simplex.** The relations between the real
+normals `e k` and `-w` of the weighted simplex are the multiples of `-w + ∑ k, w k e k = 0`, with
+the weights `(1, w)`. -/
+theorem ker_linearCombination_weightedSimplexNormal :
+    LinearMap.ker (Fintype.linearCombination ℝ
+        fun o ↦ (Int.castAddHom ℝ).compLeft κ (weightedSimplexNormal w o)) =
+      ℝ ∙ fun o ↦ (weightedSimplexWeight w o : ℝ) := by
+  refine LinearMap.ker_eq_span_singleton_of_finrank_eq_add_one
+    surjective_linearCombination_weightedSimplexNormal (by simp) ?_
+    fun h ↦ by simpa using congrFun h none
+  rw [LinearMap.mem_ker, linearCombination_weightedSimplexNormal]
+  ext k
+  simp
 
 /-- The functional on `ℝ^κ` taking the value `y k` on the coordinate vector `e k`. -/
 private def coordFunctional (y : κ → ℝ) : StrongDual ℝ (κ → ℝ) :=

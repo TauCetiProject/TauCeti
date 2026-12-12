@@ -12,6 +12,7 @@ public import TauCeti.CategoryTheory.Action.Restriction
 public import TauCeti.RepresentationTheory.Rep.ChangeOfGroup
 public import TauCeti.RepresentationTheory.Simple.Basic
 import TauCeti.RepresentationTheory.Quotient
+import TauCeti.RepresentationTheory.OfModule
 
 /-!
 # Restriction of representations
@@ -54,6 +55,9 @@ restriction of an intertwiner, the functor laws, naturality — is used straight
 * `Representation.isIrreducible_ofQuotient_iff`, `Rep.simple_ofQuotient_iff`: a representation
   trivial on a normal subgroup `S` is irreducible, respectively simple, exactly when the
   representation of `G ⧸ S` it factors through is.
+* `Representation.isSimpleModule_asModule_ofQuotient_ofModule'_iff`: if a normal subgroup
+  `Q` of `G` acts trivially on a `k[G]`-module `S`, then the descent of `S` to the quotient
+  group `G ⧸ Q` is simple over `k[G ⧸ Q]` if and only if `S` is simple over `k[G]`.
 
 ## Implementation notes
 
@@ -84,6 +88,24 @@ theorem _root_.Representation.isIrreducible_ofQuotient_iff {V : Type*} [AddCommG
     (ρ.ofQuotient S).IsIrreducible ↔ ρ.IsIrreducible := by
   rw [← MonoidHom.isIrreducible_comp_surjective_iff (QuotientGroup.mk' S)
     (QuotientGroup.mk'_surjective S), ρ.ofQuotient_comp_mk']
+
+open scoped MonoidAlgebra in
+/-- **The descent of a simple module is simple.** Let `Q` be a normal subgroup of `G` acting
+trivially on a `k[G]`-module `S`. Then the descent of `S` to the quotient group
+`G ⧸ Q`, on the same carrier, is simple as a `k[G ⧸ Q]`-module if and only if `S` is
+simple as a `k[G]`-module. -/
+@[simp]
+theorem _root_.Representation.isSimpleModule_asModule_ofQuotient_ofModule'_iff
+    (Q : Subgroup G) [Q.Normal] (S : Type w) [AddCommGroup S] [Module k S] [Module k[G] S]
+    [IsScalarTower k k[G] S]
+    [Representation.IsTrivial
+      ((Representation.ofModule' (k := k) (G := G) S).comp Q.subtype)] :
+    IsSimpleModule k[G ⧸ Q]
+      ((Representation.ofModule' (k := k) (G := G) S).ofQuotient Q).asModule ↔
+        IsSimpleModule k[G] S := by
+  rw [← Representation.irreducible_iff_isSimpleModule_asModule,
+    Representation.isIrreducible_ofQuotient_iff]
+  exact TauCeti.Representation.isIrreducible_ofModule'_iff S
 
 /-- An object of `Rep k G` on which a normal subgroup `S` acts trivially is simple exactly when the
 object of `Rep k (G ⧸ S)` it factors through is simple. In particular simplicity of

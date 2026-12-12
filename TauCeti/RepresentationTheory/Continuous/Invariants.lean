@@ -55,6 +55,8 @@ homomorphism `G → G ⧸ S` together with the inclusion `Xˢ ↪ X`.
   morphism to invariant vectors, as a bundled morphism and as a continuous linear map.
 * `ContRepresentation.apply_mem_invariants_restrict`: the invariants of `π|_S` are a
   `G`-stable submodule when `S` is normal.
+* `ContRepresentation.Equiv.map_invariants_restrict`: an equivalence of continuous representations
+  maps the vectors fixed by a restriction onto the vectors fixed by the same restriction.
 * `ContRepresentation.invariants_restrict_bot`,
   `ContRepresentation.invariants_restrict_top`: the two degenerate subgroups.
 * `TopRep.quotientToInvariantsMap_comp_quotientToInvariantsι`: naturality of the inclusion of the
@@ -123,6 +125,35 @@ instance [UniformSpace V] [IsTopologicalAddGroup V] [CompleteSpace V] [T2Space V
   π.isClosed_invariants.completeSpace_coe
 
 end Closed
+
+section Equiv
+
+variable {R G H V W : Type*} [Ring R] [Monoid G] [Monoid H] [AddCommGroup V] [Module R V]
+  [TopologicalSpace V] [IsTopologicalAddGroup V] [AddCommGroup W] [Module R W]
+  [TopologicalSpace W] [IsTopologicalAddGroup W]
+  {ρ : ContRepresentation R G V} {σ : ContRepresentation R G W}
+
+/-- An equivalence of continuous representations carries the vectors fixed by `H`, acting via
+`f : H →* G`, to vectors fixed by `H`, and only those. -/
+theorem Equiv.apply_mem_invariants_restrict_iff (e : ρ.Equiv σ) (f : H →* G) (v : V) :
+    e v ∈ (σ.restrict f).invariants ↔ v ∈ (ρ.restrict f).invariants := by
+  simp only [mem_invariants, restrict_apply_apply]
+  refine forall_congr' fun h ↦ ?_
+  rw [← e.coe_toContIntertwiningMap, ← e.toContIntertwiningMap.isIntertwining,
+    e.coe_toContIntertwiningMap, (EquivLike.injective e).eq_iff]
+
+/-- An equivalence of continuous representations maps the vectors fixed by `H`, acting via
+`f : H →* G`, onto the vectors fixed by `H`. -/
+theorem Equiv.map_invariants_restrict (e : ρ.Equiv σ) (f : H →* G) :
+    (ρ.restrict f).invariants.map (e.toContinuousLinearEquiv : V →ₗ[R] W) =
+      (σ.restrict f).invariants := by
+  ext w
+  refine ⟨?_, fun hw ↦ ⟨e.symm w, ?_, e.apply_symm_apply w⟩⟩
+  · rintro ⟨v, hv, rfl⟩
+    exact (e.apply_mem_invariants_restrict_iff f v).mpr hv
+  · exact (e.apply_mem_invariants_restrict_iff f (e.symm w)).mp (by rwa [e.apply_symm_apply])
+
+end Equiv
 
 variable {R G V : Type*} [Ring R] [Group G] [AddCommGroup V] [TopologicalSpace V]
   [IsTopologicalAddGroup V] [Module R V]

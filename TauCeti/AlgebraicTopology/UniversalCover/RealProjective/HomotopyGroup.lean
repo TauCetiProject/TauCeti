@@ -9,7 +9,10 @@ public import TauCeti.Algebra.Group.Equiv.Int
 public import TauCeti.AlgebraicTopology.EilenbergMacLane.Basic
 public import TauCeti.AlgebraicTopology.Sphere.HomotopyGroup
 public import TauCeti.AlgebraicTopology.UniversalCover.RealProjective.Basic
+public import TauCeti.AlgebraicTopology.UniversalCover.RealProjective.Projectivization
 public import TauCeti.Topology.Homotopy.HomotopyGroup.Covering
+
+import TauCeti.Topology.Homotopy.HomotopyGroup.Homeomorph
 
 /-!
 # The higher homotopy groups of real projective space
@@ -25,10 +28,12 @@ Through the connectivity of spheres and `πₙ(Sⁿ) ≅ ℤ` this gives, for `n
 Hence, by the general facts on groups isomorphic to `ℤ`
 (`TauCeti.not_isMulTorsion_of_addEquiv_int` and `TauCeti.not_surjective_pow_of_addEquiv_int`),
 `πₙ(RPⁿ)` is not a torsion group, no power map `a ↦ a ^ d` with `d ≠ 1` is surjective on it, and
-`RPⁿ` is not aspherical. Squaring not being surjective on `πₙ(RPⁿ)` is the hypothesis of
-Theorems 5.15 and C of Barraud, Damian, Humilière and Oancea on closed characteristics in cotangent
-bundles, for the non-orientable `RPⁿ` with `n` even. Their hypothesis for Theorem 5.10 and
-Theorem A is verified for `RPⁿ` in the module
+`RPⁿ` is not aspherical. The power maps on `πₙ` of the projectivization `ℙ ℝ (Fin (n + 1) → ℝ)`
+are not surjective either, by transport along
+`TauCeti.RealProjectiveSpace.homeomorphProjectivization`. Squaring not being surjective on
+`πₙ(RPⁿ)` is the hypothesis of Theorems 5.15 and C of Barraud, Damian, Humilière and Oancea on
+closed characteristics in cotangent bundles, for the non-orientable `RPⁿ` with `n` even. Their
+hypothesis for Theorem 5.10 and Theorem A is verified for `RPⁿ` in the module
 `TauCeti.AlgebraicTopology.Homotopy.LoopSpace.RealProjectiveSpace`.
 
 For `n = 2` the first nontrivial higher group is `π₂(RP²) ≅ ℤ`; for `n = 4` it is `π₄(RP⁴) ≅ ℤ`.
@@ -45,6 +50,8 @@ For `n = 2` the first nontrivial higher group is `π₂(RP²) ≅ ℤ`; for `n =
 * `TauCeti.RealProjectiveSpace.not_isMulTorsion_homotopyGroup`: `πₙ(RPⁿ)` is not a torsion group.
 * `TauCeti.RealProjectiveSpace.not_surjective_pow_homotopyGroup`: `a ↦ a ^ d` is not surjective on
   `πₙ(RPⁿ)` for `d ≠ 1`.
+* `TauCeti.RealProjectiveSpace.not_surjective_pow_homotopyGroup_projectivization`: the same on
+  `πₙ` of `ℙ ℝ (Fin (n + 1) → ℝ)`.
 * `TauCeti.RealProjectiveSpace.not_isAspherical`: `RPⁿ` is not aspherical for `n ≥ 2`.
 
 ## References
@@ -60,7 +67,7 @@ public section
 noncomputable section
 
 open Metric Module
-open scoped Topology Topology.Homotopy
+open scoped LinearAlgebra.Projectivization Topology Topology.Homotopy
 
 namespace TauCeti
 
@@ -116,6 +123,19 @@ theorem not_surjective_pow_homotopyGroup (x : RealProjectiveSpace (n + 2)) {d : 
     ¬ Function.Surjective fun a : π_ (n + 2) (RealProjectiveSpace (n + 2)) x ↦ a ^ d := by
   obtain ⟨e, rfl⟩ := mk_surjective (n + 2) x
   exact not_surjective_pow_of_addEquiv_int (homotopyGroupAddEquiv n e) hd
+
+/-- **No power map other than the identity is surjective on `πₙ(ℙ ℝ (Fin (n + 1) → ℝ))`** for
+`n ≥ 2`: for every point `q` and every `d ≠ 1`, the map `a ↦ a ^ d` on
+`πₙ(ℙ ℝ (Fin (n + 1) → ℝ), q) ≅ ℤ` is not surjective. -/
+theorem not_surjective_pow_homotopyGroup_projectivization (q : ℙ ℝ (Fin (n + 2 + 1) → ℝ))
+    {d : ℕ} (hd : d ≠ 1) :
+    ¬ Function.Surjective fun a : π_ (n + 2) (ℙ ℝ (Fin (n + 2 + 1) → ℝ)) q ↦ a ^ d := by
+  intro h
+  let e := homeomorphProjectivization (n + 2)
+  let φ := HomotopyGroup.homeomorphMulEquivOfEq (N := Fin (n + 2)) e (e.apply_symm_apply q)
+  refine not_surjective_pow_homotopyGroup n (e.symm q) hd fun a ↦ ?_
+  obtain ⟨b, hb⟩ := h (φ a)
+  exact ⟨φ.symm b, by simp only [← map_pow, hb, MulEquiv.symm_apply_apply]⟩
 
 /-- **Real projective space `RPⁿ` is not aspherical** for `n ≥ 2`: its `n`-th homotopy group is
 `ℤ`. -/

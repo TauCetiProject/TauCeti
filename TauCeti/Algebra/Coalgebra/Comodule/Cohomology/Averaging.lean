@@ -46,7 +46,7 @@ variable (M : Type v) [AddCommGroup M] [Module R M]
 /-- Integration in the last variable of a Hochschild cochain, with the sign for a
 degree-lowering homotopy. -/
 def signedContractLast (I : H →ₗ[R] R) (n : ℕ) :
-    cochains R H M (n + 1) →ₗ[R] cochains R H M n :=
+    hochschildCochains R H M (n + 1) →ₗ[R] hochschildCochains R H M n :=
   (-1 : R) ^ (n + 1) • LinearMap.tensorComponent I
 
 /-- The contraction is the last tensor component scaled by the cochain sign. -/
@@ -57,7 +57,7 @@ theorem signedContractLast_def (I : H →ₗ[R] R) (n : ℕ) :
 
 /-- The signed integral sends `x ⊗ a` to the scalar multiple `(-1)^(n + 1) I(a) x`. -/
 @[simp]
-theorem signedContractLast_tmul (I : H →ₗ[R] R) (n : ℕ) (x : cochains R H M n) (a : H) :
+theorem signedContractLast_tmul (I : H →ₗ[R] R) (n : ℕ) (x : hochschildCochains R H M n) (a : H) :
     signedContractLast M I n (x ⊗ₜ[R] a) = (-1 : R) ^ (n + 1) • (I a • x) := by
   simp [signedContractLast]
 
@@ -67,7 +67,8 @@ variable [Comodule R H M]
 -- Index this rule independently of the dependent cochain types in the coercions.
 @[simp]
 theorem signedContractLast_cochainsMap {N : Type v} [AddCommGroup N] [Module R N]
-    [Comodule R H N] (f : Hom R H M N) (I : H →ₗ[R] R) (n : ℕ) (z : cochains R H M (n + 1)) :
+    [Comodule R H N] (f : Hom R H M N) (I : H →ₗ[R] R) (n : ℕ)
+    (z : hochschildCochains R H M (n + 1)) :
     DFunLike.coe (F := no_index _) (α := no_index _) (signedContractLast N I n)
         (DFunLike.coe (F := no_index _) (α := no_index _) (cochainsMap f (n + 1)) z) =
       cochainsMap f n (signedContractLast M I n z) := by
@@ -76,27 +77,28 @@ theorem signedContractLast_cochainsMap {N : Type v} [AddCommGroup N] [Module R N
 
 /-- In degree zero, the homotopy measures the difference between scalar multiplication by
 `I 1` and the integral applied to the coaction. -/
--- Apply this rule before `d_zero_apply` and index it independently of the
+-- Apply this rule before `hochschildDifferential_zero_apply` and index it independently of the
 -- degree-zero cochain types in the coercions.
 @[simp↓]
-theorem signedContractLast_d_zero (I : H →ₗ[R] R) (m : M) :
+theorem signedContractLast_hochschildDifferential_zero (I : H →ₗ[R] R) (m : M) :
     DFunLike.coe (F := no_index _) (α := no_index _) (signedContractLast M I 0)
-        (DFunLike.coe (F := no_index _) (α := no_index _) (d R H M 0) m) =
+        (DFunLike.coe (F := no_index _) (α := no_index _) (hochschildDifferential R H M 0) m) =
       I 1 • m - coactComponent (M := M) I m := by
-  rw [d_zero_apply R H M m]
+  rw [hochschildDifferential_zero_apply R H M m]
   simp [signedContractLast, coactComponent_apply]
 
 /-- In positive degrees, integrating a coboundary and differentiating the integral sum to
 multiplication by the mass of the integral. The normalization `I 1 = 1` gives a contraction. -/
-theorem signedContractLast_d_add_d_signedContractLast {I : H →ₗ[R] R}
-    (hI : I.IsLeftInvariantIntegral) (n : ℕ) (z : cochains R H M (n + 1)) :
-    signedContractLast M I (n + 1) (d R H M (n + 1) z) +
-      d R H M n (signedContractLast M I n z) = I 1 • z := by
+theorem signedContractLast_hochschildDifferential_add_hochschildDifferential_signedContractLast
+    {I : H →ₗ[R] R} (hI : I.IsLeftInvariantIntegral) (n : ℕ)
+    (z : hochschildCochains R H M (n + 1)) :
+    signedContractLast M I (n + 1) (hochschildDifferential R H M (n + 1) z) +
+      hochschildDifferential R H M n (signedContractLast M I n z) = I 1 • z := by
   have hcointegral := LinearMap.isLeftInvariantIntegral_iff_isLeftCointegral.mp hI
   induction z using TensorProduct.inductionOn with
   | add x y hx hy => simpa only [map_add, smul_add, add_add_add_comm] using congrArg₂ (· + ·) hx hy
   | tmul x a =>
-    rw [d_succ_tmul]
+    rw [hochschildDifferential_succ_tmul]
     simp only [signedContractLast, LinearMap.smul_apply, map_add, map_smul, map_sub,
       LinearMap.tensorComponent_tmul, LinearMap.tensorComponent_assoc_symm,
       LinearMap.lTensor_tmul, hcointegral.tensorComponent_comul, TensorProduct.tmul_smul]
@@ -105,38 +107,42 @@ theorem signedContractLast_d_add_d_signedContractLast {I : H →ₗ[R] R}
 
 /-- Integrating a cocycle gives a primitive of its multiple by `I 1`. For a normalized
 integral this is a primitive of the original cocycle. -/
-theorem d_signedContractLast_of_cocycle {I : H →ₗ[R] R} (hI : I.IsLeftInvariantIntegral)
-    (n : ℕ) {z : cochains R H M (n + 1)} (hz : d R H M (n + 1) z = 0) :
-    d R H M n (signedContractLast M I n z) = I 1 • z := by
-  simpa [hz] using signedContractLast_d_add_d_signedContractLast M hI n z
+theorem hochschildDifferential_signedContractLast_of_cocycle {I : H →ₗ[R] R}
+    (hI : I.IsLeftInvariantIntegral) (n : ℕ) {z : hochschildCochains R H M (n + 1)}
+    (hz : hochschildDifferential R H M (n + 1) z = 0) :
+    hochschildDifferential R H M n (signedContractLast M I n z) = I 1 • z := by
+  simpa [hz] using
+    signedContractLast_hochschildDifferential_add_hochschildDifferential_signedContractLast
+      M hI n z
 
 /-- A left invariant integral of invertible mass makes the Hochschild complex of every comodule
 exact in all positive degrees. -/
 theorem exactAt_succ_of_isLeftInvariantIntegral_of_isUnit {I : H →ₗ[R] R}
     (hI : I.IsLeftInvariantIntegral) (h1 : IsUnit (I 1)) (n : ℕ) :
-    (cochainComplex R H M).ExactAt (n + 1) := by
-  refine (exactAt_cochainComplex_succ_iff R H M n).mpr fun z hz ↦ ?_
+    (hochschildComplex R H M).ExactAt (n + 1) := by
+  refine (exactAt_hochschildComplex_succ_iff R H M n).mpr fun z hz ↦ ?_
   obtain ⟨a, ha⟩ := h1
   refine ⟨(↑a⁻¹ : R) • signedContractLast M I n z, ?_⟩
-  exact (map_smul (d R H M n) _ _).trans (by
-    rw [d_signedContractLast_of_cocycle M hI n hz, ← ha, smul_smul, a.inv_mul, one_smul])
+  exact (map_smul (hochschildDifferential R H M n) _ _).trans (by
+    rw [hochschildDifferential_signedContractLast_of_cocycle M hI n hz, ← ha, smul_smul,
+      a.inv_mul, one_smul])
 
 private def fixedProjection {I : H →ₗ[R] R} (hI : IsLeftCointegral I) (h1 : I 1 = 1) :
-    cochainComplex R H M ⟶
+    hochschildComplex R H M ⟶
       (CochainComplex.single₀ (ModuleCat R)).obj (ModuleCat.of R (fixedSubcomodule R H M)) :=
   (CochainComplex.toSingle₀Equiv _ _).symm
-    (ConcreteCategory.ofHom (C := ModuleCat R) (X := (cochainComplex R H M).X 0)
+    (ConcreteCategory.ofHom (C := ModuleCat R) (X := (hochschildComplex R H M).X 0)
       (Y := ModuleCat.of R (fixedSubcomodule R H M)) (hI.isProj_coactComponent h1 M).codRestrict)
 
 private def fixedInclusion :
     (CochainComplex.single₀ (ModuleCat R)).obj (ModuleCat.of R (fixedSubcomodule R H M)) ⟶
-      cochainComplex R H M :=
+      hochschildComplex R H M :=
   (CochainComplex.fromSingle₀Equiv _ _).symm
     ⟨ConcreteCategory.ofHom (C := ModuleCat R) (X := ModuleCat.of R (fixedSubcomodule R H M))
-      (Y := (cochainComplex R H M).X 0) (fixedSubcomodule R H M).toSubmodule.subtype, by
-      rw [cochainComplex_d_succ]
-      exact ModuleCat.hom_ext (LinearMap.ext fun m ↦ d_zero_eq_zero_of_mem_fixedSubcomodule
-        m.property)⟩
+      (Y := (hochschildComplex R H M).X 0) (fixedSubcomodule R H M).toSubmodule.subtype, by
+      rw [hochschildComplex_d]
+      exact ModuleCat.hom_ext (LinearMap.ext fun m ↦
+        hochschildDifferential_zero_eq_zero_of_mem_fixedSubcomodule m.property)⟩
 
 private theorem fixedInclusion_comp_fixedProjection {I : H →ₗ[R] R} (hI : IsLeftCointegral I)
     (h1 : I 1 = 1) : fixedInclusion M ≫ fixedProjection M hI h1 = 𝟙 _ := by
@@ -150,47 +156,51 @@ private theorem fixedInclusion_comp_fixedProjection {I : H →ₗ[R] R} (hI : Is
 /-- A normalized left invariant integral retracts the Hochschild complex onto the fixed
 submodule placed in degree zero. The projection in degree zero is the Reynolds operator. -/
 def homotopyEquivFixed {I : H →ₗ[R] R} (hI : I.IsLeftInvariantIntegral) (h1 : I 1 = 1) :
-    HomotopyEquiv (cochainComplex R H M)
+    HomotopyEquiv (hochschildComplex R H M)
       ((CochainComplex.single₀ (ModuleCat R)).obj (ModuleCat.of R (fixedSubcomodule R H M))) := by
   let hI' := LinearMap.isLeftInvariantIntegral_iff_isLeftCointegral.mp hI
   let hP := hI'.isProj_coactComponent h1 M
   refine ⟨fixedProjection M hI' h1, fixedInclusion M, Homotopy.symm (Homotopy.equivSubZero.symm ?_),
     Homotopy.ofEq (fixedInclusion_comp_fixedProjection M hI' h1)⟩
   · refine Homotopy.mkCochainComplex _ (fun n ↦ ConcreteCategory.ofHom (C := ModuleCat R)
-      (X := (cochainComplex R H M).X (n + 1)) (Y := (cochainComplex R H M).X n)
+      (X := (hochschildComplex R H M).X (n + 1)) (Y := (hochschildComplex R H M).X n)
       (signedContractLast M I n)) ?_ ?_
     -- State the local equalities on explicit module objects: `simp` cannot match the
-    -- application lemmas through the dependent types involving `(cochainComplex R H M).X`.
+    -- application lemmas through the dependent types involving `(hochschildComplex R H M).X`.
     · simp only [HomologicalComplex.sub_f_apply, HomologicalComplex.id_f, HomologicalComplex.comp_f,
         fixedProjection, fixedInclusion, CochainComplex.toSingle₀Equiv_symm_apply_f_zero,
-        CochainComplex.fromSingle₀Equiv_symm_apply_f_zero, cochainComplex_d_succ]
+        CochainComplex.fromSingle₀Equiv_symm_apply_f_zero, hochschildComplex_d]
       suffices hzero : 𝟙 (ModuleCat.of R M) -
           (ModuleCat.ofHom hP.codRestrict ≫
             ModuleCat.ofHom (fixedSubcomodule R H M).toSubmodule.subtype) =
-          ModuleCat.ofHom (d R H M 0) ≫ ModuleCat.ofHom (signedContractLast M I 0) from hzero
+          ModuleCat.ofHom (hochschildDifferential R H M 0) ≫
+            ModuleCat.ofHom (signedContractLast M I 0) from hzero
       refine ModuleCat.hom_ext (LinearMap.ext fun m ↦ ?_)
       simpa only [ModuleCat.hom_sub, ModuleCat.hom_id, ModuleCat.hom_comp, ModuleCat.hom_ofHom,
         LinearMap.sub_apply, LinearMap.id_apply, LinearMap.comp_apply, Submodule.subtype_apply,
         LinearMap.IsProj.codRestrict_apply, h1, one_smul] using
-        (signedContractLast_d_zero M I m).symm
+        (signedContractLast_hochschildDifferential_zero M I m).symm
     · intro n
       simp only [HomologicalComplex.sub_f_apply, HomologicalComplex.id_f, HomologicalComplex.comp_f,
         fixedProjection, CochainComplex.toSingle₀Equiv_symm_apply_f_succ, Limits.zero_comp,
-        sub_zero, cochainComplex_d_succ]
-      suffices hsucc : 𝟙 (ModuleCat.of R (cochains R H M (n + 1))) =
-          ModuleCat.ofHom (d R H M (n + 1)) ≫ ModuleCat.ofHom (signedContractLast M I (n + 1)) +
-            ModuleCat.ofHom (signedContractLast M I n) ≫ ModuleCat.ofHom (d R H M n) from hsucc
+        sub_zero, hochschildComplex_d]
+      suffices hsucc : 𝟙 (ModuleCat.of R (hochschildCochains R H M (n + 1))) =
+          ModuleCat.ofHom (hochschildDifferential R H M (n + 1)) ≫
+              ModuleCat.ofHom (signedContractLast M I (n + 1)) +
+            ModuleCat.ofHom (signedContractLast M I n) ≫
+              ModuleCat.ofHom (hochschildDifferential R H M n) from hsucc
       refine ModuleCat.hom_ext (LinearMap.ext fun z ↦ ?_)
       simpa only [ModuleCat.hom_id, ModuleCat.hom_add, ModuleCat.hom_comp, ModuleCat.hom_ofHom,
         LinearMap.id_apply, LinearMap.add_apply, LinearMap.comp_apply, h1, one_smul] using
-        (signedContractLast_d_add_d_signedContractLast M hI n z).symm
+        (signedContractLast_hochschildDifferential_add_hochschildDifferential_signedContractLast
+          M hI n z).symm
 
 /-- In degree zero the retraction is the Reynolds projection with codomain the invariants. -/
 @[simp]
 theorem homotopyEquivFixed_hom_f_zero {I : H →ₗ[R] R} (hI : I.IsLeftInvariantIntegral)
     (h1 : I 1 = 1) :
     (homotopyEquivFixed M hI h1).hom.f 0 =
-      ConcreteCategory.ofHom (C := ModuleCat R) (X := (cochainComplex R H M).X 0)
+      ConcreteCategory.ofHom (C := ModuleCat R) (X := (hochschildComplex R H M).X 0)
         (Y := ModuleCat.of R (fixedSubcomodule R H M))
         (((LinearMap.isLeftInvariantIntegral_iff_isLeftCointegral.mp hI).isProj_coactComponent
           h1 M).codRestrict) := by
@@ -210,7 +220,7 @@ theorem homotopyEquivFixed_inv_f_zero {I : H →ₗ[R] R} (hI : I.IsLeftInvarian
     (h1 : I 1 = 1) :
     (homotopyEquivFixed M hI h1).inv.f 0 =
       ConcreteCategory.ofHom (C := ModuleCat R) (X := ModuleCat.of R (fixedSubcomodule R H M))
-        (Y := (cochainComplex R H M).X 0) (fixedSubcomodule R H M).toSubmodule.subtype := by
+        (Y := (hochschildComplex R H M).X 0) (fixedSubcomodule R H M).toSubmodule.subtype := by
   unfold homotopyEquivFixed
   exact CochainComplex.fromSingle₀Equiv_symm_apply_f_zero _ _
 
@@ -227,8 +237,8 @@ to the identity is the negative of the averaging contraction. -/
 theorem homotopyEquivFixed_homotopyHomInvId_hom_succ {I : H →ₗ[R] R}
     (hI : I.IsLeftInvariantIntegral) (h1 : I 1 = 1) (n : ℕ) :
     (homotopyEquivFixed M hI h1).homotopyHomInvId.hom (n + 1) n =
-      -ConcreteCategory.ofHom (C := ModuleCat R) (X := (cochainComplex R H M).X (n + 1))
-        (Y := (cochainComplex R H M).X n) (signedContractLast M I n) := by
+      -ConcreteCategory.ofHom (C := ModuleCat R) (X := (hochschildComplex R H M).X (n + 1))
+        (Y := (hochschildComplex R H M).X n) (signedContractLast M I n) := by
   unfold homotopyEquivFixed
   simp only [Homotopy.symm_hom]
   rw [← Homotopy.equivSubZero_apply_hom (Homotopy.equivSubZero.symm _), Equiv.apply_symm_apply,
@@ -288,13 +298,14 @@ open Comodule.Cohomology
 
 /-- Signed integration against the normalized Sweedler integral gives a primitive of every
 positive-degree cocycle of a linearly reductive bialgebra. -/
-theorem d_signedContractLast_sweedlerIntegral_of_cocycle {k : Type u} [Field k]
-    {H : Type v} [Ring H] [Bialgebra k H] (hH : IsLinearlyReductive.{u, v, u} k H)
+theorem hochschildDifferential_signedContractLast_sweedlerIntegral_of_cocycle {k : Type u}
+    [Field k] {H : Type v} [Ring H] [Bialgebra k H] (hH : IsLinearlyReductive.{u, v, u} k H)
     (M : Type v) [AddCommGroup M] [Module k M] [Comodule k H M] (n : ℕ)
-    {z : cochains k H M (n + 1)} (hz : d k H M (n + 1) z = 0) :
-    d k H M n (signedContractLast M (sweedlerIntegral hH.sSup_simpleCoefficientSubmodules_eq_top)
-      n z) = z := by
-  simpa using d_signedContractLast_of_cocycle M
+    {z : Comodule.hochschildCochains k H M (n + 1)}
+    (hz : Comodule.hochschildDifferential k H M (n + 1) z = 0) :
+    Comodule.hochschildDifferential k H M n (signedContractLast M
+      (sweedlerIntegral hH.sSup_simpleCoefficientSubmodules_eq_top) n z) = z := by
+  simpa using hochschildDifferential_signedContractLast_of_cocycle M
     (isLeftInvariantIntegral_sweedlerIntegral hH.sSup_simpleCoefficientSubmodules_eq_top) n hz
 
 /-- The positive-degree Hochschild cohomology of a linearly reductive bialgebra vanishes for

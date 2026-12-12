@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Category.ULift
 public import Mathlib.CategoryTheory.Center.Basic
 public import Mathlib.CategoryTheory.Products.Basic
 public import Mathlib.CategoryTheory.SingleObj
@@ -19,12 +20,13 @@ conjugating its component at `X` by an isomorphism `e : X ≅ Y` gives its compo
 element of the centre of `D × SingleObj G` is determined by its group components
 (`CategoryTheory.CatCenter.ext_prod_singleObj`). On a one-object category `SingleObj M`,
 `CategoryTheory.CatCenter.singleObjMulEquiv` identifies `CatCenter (SingleObj M)` with
-`Submonoid.center M`.
+`Submonoid.center M`. The equivalence `CategoryTheory.CatCenter.uliftMulEquiv` transports
+central endomorphisms across a lift of the object universe.
 -/
 
 public section
 
-universe v u
+universe w v u
 
 namespace CategoryTheory.CatCenter
 
@@ -42,6 +44,40 @@ theorem ext_prod_singleObj {D : Type*} [Category* D] [Quiver.IsThin D] {G : Type
     {z w : CatCenter (D × SingleObj G)}
     (h : ∀ x : D × SingleObj G, (z.app x).2 = (w.app x).2) : z = w :=
   CatCenter.ext _ _ fun x ↦ Prod.hom_ext (Subsingleton.elim _ _) (h x)
+
+section ULift
+
+attribute [local instance] uliftCategory
+
+/-- Lifting the objects of a category leaves its categorical center unchanged. -/
+def uliftMulEquiv (C : Type u) [Category.{v} C] : CatCenter (ULift.{w} C) ≃* CatCenter C where
+  toFun z := ⟨{
+    app X := z.app (ULift.up X)
+    naturality _ _ f := z.naturality f }⟩
+  invFun z := ⟨{
+    app X := z.app X.down
+    naturality _ _ f := z.naturality f }⟩
+  left_inv z := by
+    ext X
+    rfl
+  right_inv z := by
+    ext X
+    rfl
+  map_mul' z w := by
+    ext X
+    rfl
+
+@[simp]
+lemma uliftMulEquiv_apply_app (C : Type u) [Category.{v} C]
+    (z : CatCenter (ULift.{w} C)) (X : C) :
+    (uliftMulEquiv C z).app X = z.app (ULift.up X) := (rfl)
+
+@[simp]
+lemma uliftMulEquiv_symm_apply_app (C : Type u) [Category.{v} C]
+    (z : CatCenter C) (X : ULift.{w} C) :
+    ((uliftMulEquiv C).symm z).app X = z.app X.down := (rfl)
+
+end ULift
 
 /-- For a monoid `M`, the categorical center of `SingleObj M` is isomorphic as a monoid to
 `Submonoid.center M`. -/

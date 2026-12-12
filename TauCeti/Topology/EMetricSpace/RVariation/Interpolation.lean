@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.EMetricSpace.RVariation.Basic
-import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
+import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 
 /-!
 # Interpolation of variation
@@ -101,15 +101,10 @@ theorem tendsto_rEVariationOn_sub_of_bounded {p q : ℝ≥0} (hp : 0 < p) (hpq :
   have hp' : (0 : ℝ) < p := hp
   have hq' : (0 : ℝ) < q := hp.trans hpq
   have hpow : 0 < 1 - (p : ℝ) / q := sub_pos.2 ((div_lt_one hq').2 hpq)
-  have hCp : C ^ ((p : ℝ) / q) ≠ ⊤ := ENNReal.rpow_ne_top_of_nonneg
-    (div_nonneg hp'.le hq'.le) hC
-  have hzero := (tendsto_rEVariationOn_top_sub hlim).ennrpow_const (1 - (p : ℝ) / q)
-  rw [ENNReal.zero_rpow_of_pos hpow] at hzero
-  have hmajor := ENNReal.Tendsto.const_mul hzero (Or.inr hCp)
-  rw [mul_zero] at hmajor
-  apply tendsto_const_nhds.squeeze' hmajor (.of_forall fun _ ↦ bot_le) _
-  filter_upwards [hbound] with i hi
-  exact (rEVariationOn_le_interpolate hp hpq.le _ s).trans (by gcongr)
+  refine tendsto_const_nhds.squeeze' ((ENNReal.tendsto_rpow_mul_rpow_of_tendsto_zero
+    (tendsto_rEVariationOn_top_sub hlim) hbound hC hpow (div_nonneg hp'.le hq'.le)).congr
+    fun _ ↦ mul_comm _ _) (.of_forall fun _ ↦ bot_le)
+    (.of_forall fun _ ↦ rEVariationOn_le_interpolate hp hpq.le _ s)
 
 /-- A uniformly convergent family with uniformly bounded `p`-variation converges in
 every strictly higher `q`-variation. The limit automatically has the same `p`-variation

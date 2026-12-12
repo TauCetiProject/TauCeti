@@ -92,8 +92,7 @@ theorem effResistance_le_of_cond_le {N N' : ElectricalNetwork V} (hN : N.graph.P
     N'.effResistance a z ≤ N.effResistance a z := by
   rcases eq_or_ne a z with rfl | ha
   · simp
-  have hN' : N'.graph.Preconnected := hN.mono fun x y hxy =>
-    N'.graph_adj.2 ⟨(N.graph_adj.1 hxy).1, (N.graph_adj.1 hxy).2.trans_le (h x y)⟩
+  have hN' : N'.graph.Preconnected := hN.mono (graph_le_of_cond_le h)
   -- The minimizer `f` of the energy for `N'` has energy at least `1 / R(a ↔ z)` for `N`.
   obtain ⟨⟨f, hf, hfE⟩, -⟩ := N'.isLeast_dirichletEnergy hN' ha
   have hle : N.dirichletEnergy f ≤ N'.dirichletEnergy f := by

@@ -172,7 +172,7 @@ theorem leakySwapChain_setOf_isClosedSet_communicatingClass (hp : p ≠ 1) :
 enters the two-cycle `{1, 2}` almost surely; entrance at time zero is included. -/
 theorem ae_hittingAfter_zero_ne_top_leakySwapChain (hp : p ≠ 1) (ν : Measure (Fin 3)) :
     ∀ᵐ ω ∂markovChainLaw ν (leakySwapChain p),
-      hittingAfter (fun n ω => ω n) {1, 2} 0 ω ≠ ⊤ := by
+      Function.hittingAfter ω {1, 2} 0 ≠ ⊤ := by
   simpa only [leakySwapChain_setOf_isClosedSet_communicatingClass p hp] using
     (leakySwapChain p).ae_hittingAfter_isClosedSet_communicatingClass_ne_top ν
 

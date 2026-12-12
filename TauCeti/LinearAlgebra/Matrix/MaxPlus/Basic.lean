@@ -34,7 +34,8 @@ solutions of `mpMulVec A x = μ + x`.
 
 * `Matrix.mpMul_assoc`, `Matrix.mpOne_mpMul`, `Matrix.mpMul_mpOne`: the max-plus product is
   associative with two-sided identity `mpOne`.
-* `Matrix.mpPow_add`, `Matrix.mpPow_mul`: the exponent laws for max-plus powers.
+* `Matrix.mpPow_add`, `Matrix.mpPow_mul`, `Matrix.mpPow_right_comm`: the exponent laws for
+  max-plus powers.
 * `Matrix.mpMulVec_mpMul`, `Matrix.mpOne_mpMulVec`: `mpMulVec` is an action of the max-plus
   product, and `Matrix.mpMulVec_mono` shows it is monotone in both arguments.
 * `Matrix.mpPow_map_add`: adding `a` to every entry of `A` adds `k • a` to every entry of
@@ -229,6 +230,21 @@ theorem mpPow_mul (A : Matrix n n (WithBot R)) (k l : ℕ) :
   induction l with
   | zero => rw [Nat.mul_zero, mpPow_zero, mpPow_zero]
   | succ l ih => rw [Nat.mul_succ, mpPow_add, ih, mpPow_succ]
+
+/-- Max-plus powers of max-plus powers commute: `(A ^ k) ^ l = (A ^ l) ^ k`. -/
+theorem mpPow_right_comm (A : Matrix n n (WithBot R)) (k l : ℕ) :
+    mpPow (mpPow A k) l = mpPow (mpPow A l) k := by
+  rw [← mpPow_mul, Nat.mul_comm, mpPow_mul]
+
+/-- The diagonal entry `(i, i)` of the `k`-th max-plus power is at least `k` times the diagonal
+entry `A i i`, the weight of the loop at `i` taken `k` times. -/
+theorem nsmul_apply_self_le_mpPow_apply_self (A : Matrix n n (WithBot R)) (k : ℕ) (i : n) :
+    k • A i i ≤ mpPow A k i i := by
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    rw [succ_nsmul, mpPow_succ, mpMul_apply]
+    exact le_sup_of_le (mem_univ i) (add_le_add ih le_rfl)
 
 /-- Adding `a` to every entry of `A` adds `k • a` to every entry of `mpPow A k`. For `a = c` with
 `c : R`, this adds `c` to every finite entry of `A`, leaving the entries `⊥` unchanged, and adds

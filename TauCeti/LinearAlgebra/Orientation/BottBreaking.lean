@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Orientation.Breaking
-public import TauCeti.LinearAlgebra.Orientation.FiberProduct
+public import TauCeti.LinearAlgebra.Orientation.FiberProduct.Basic
 import TauCeti.LinearAlgebra.Exact
 
 /-!

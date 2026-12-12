@@ -10,7 +10,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Stable.BlockSum
 import TauCeti.Algebra.Group.Submonoid.Units
 import TauCeti.Algebra.Ring.Commute
-import TauCeti.GroupTheory.Commutator
+import TauCeti.GroupTheory.Commutator.Basic
 
 /-!
 # Weyl and diagonal elements of the Steinberg group
@@ -125,6 +125,13 @@ def w {i j : ι} (hij : i ≠ j) (u : Rˣ) : IndexedSteinbergGroup ι R :=
 theorem w_def {i j : ι} (hij : i ≠ j) (u : Rˣ) :
     w hij u = x hij (u : R) * x hij.symm (-(u⁻¹ : Rˣ) : R) * x hij (u : R) :=
   (rfl)
+
+/-- `x_{ji}(u) = x_{ij}(u⁻¹) w_{ij}(-u⁻¹) x_{ij}(u⁻¹)` for a unit `u`: the definition
+`w_{ij}(-u⁻¹) = x_{ij}(-u⁻¹) x_{ji}(u) x_{ij}(-u⁻¹)`, solved for its middle factor. -/
+theorem x_symm_eq_x_mul_w_mul_x {i j : ι} (hij : i ≠ j) (u : Rˣ) :
+    x hij.symm (u : R) = x hij ((u⁻¹ : Rˣ) : R) * w hij (-u⁻¹) * x hij ((u⁻¹ : Rˣ) : R) := by
+  simp only [w_def, Units.val_neg, inv_neg, inv_inv, neg_neg, ← x_inv]
+  group
 
 /-- The **diagonal element** `h_{ij}(u) = w_{ij}(u) w_{ij}(-1)` of the Steinberg group, for
 distinct indices `i ≠ j` and a unit `u`. For finite `ι` its image in `GL ι R` is the diagonal
@@ -667,9 +674,10 @@ transposition of `i` and `j`, `v_i = -u⁻¹`, `v_j = u` and `v_k = 1` otherwise
 @[simp]
 theorem toGL_w {i j : ι} (hij : i ≠ j) (u : Rˣ) :
     toGL (w hij u) = permutationGL (Equiv.swap i j) *
-      diagGL (Pi.mulSingle i (-u⁻¹) * Pi.mulSingle j u) := by
+      Matrix.GeneralLinearGroup.diagonal (Pi.mulSingle i (-u⁻¹) * Pi.mulSingle j u) := by
   ext a b
-  rw [coe_toGL_w, Units.val_mul, permutationGL_coe, diagGL_coe, Matrix.mul_diagonal]
+  rw [coe_toGL_w, Units.val_mul, permutationGL_coe, Matrix.GeneralLinearGroup.coe_diagonal_apply,
+      Matrix.mul_diagonal]
   simp only [Matrix.add_apply, Matrix.sub_apply, Matrix.single_apply, Matrix.one_apply,
     PEquiv.toMatrix_apply, Equiv.toPEquiv_apply, Option.mem_def, Option.some.injEq,
     Equiv.swap_inv, Pi.mul_apply, Units.val_mul]
@@ -679,7 +687,8 @@ theorem toGL_w {i j : ι} (hij : i ≠ j) (u : Rˣ) :
 /-- The Weyl element `w_{ij}(1)` lifts the permutation matrix of the transposition of `i` and `j`
 up to a sign: `P_{(i j)} = toGL (w_{ij}(1)) diag(v)`, where `v_i = -1` and `v_k = 1` otherwise. -/
 theorem permutationGL_swap_eq_toGL_w_mul {i j : ι} (hij : i ≠ j) :
-    permutationGL (Equiv.swap i j) = toGL (w hij (1 : Rˣ)) * diagGL (Pi.mulSingle i (-1)) := by
+    permutationGL (Equiv.swap i j) = toGL (w hij (1 : Rˣ)) *
+        Matrix.GeneralLinearGroup.diagonal (Pi.mulSingle i (-1)) := by
   rw [toGL_w, mul_assoc, ← map_mul]
   simp [← Pi.mulSingle_mul]
 
@@ -687,7 +696,8 @@ theorem permutationGL_swap_eq_toGL_w_mul {i j : ι} (hij : i ≠ j) :
 `1` elsewhere. -/
 @[simp]
 theorem toGL_h {i j : ι} (hij : i ≠ j) (u : Rˣ) :
-    toGL (h hij u) = diagGL (Pi.mulSingle i u * Pi.mulSingle j u⁻¹) := by
+    toGL (h hij u) = Matrix.GeneralLinearGroup.diagonal (Pi.mulSingle i u *
+        Pi.mulSingle j u⁻¹) := by
   -- Move the first permutation matrix past `diag(v)`; the two copies of `P_σ` then cancel.
   rw [h_def, map_mul, toGL_w, toGL_w,
     mul_diagGL_of_coe_eq_permMatrix _ _ (permutationGL_coe _), mul_assoc,
@@ -699,7 +709,8 @@ theorem toGL_h {i j : ι} (hij : i ≠ j) (u : Rˣ) :
 
 /-- Elements of the diagonal subgroup map to diagonal matrices in `GL ι R`. -/
 theorem exists_toGL_eq_diagGL {g : IndexedSteinbergGroup ι R}
-    (hg : g ∈ diagonalSubgroup ι R) : ∃ v : ι → Rˣ, toGL g = diagGL v := by
+    (hg : g ∈ diagonalSubgroup ι R) : ∃ v : ι → Rˣ, toGL g =
+        Matrix.GeneralLinearGroup.diagonal v := by
   rw [diagonalSubgroup_def] at hg
   induction hg using Subgroup.closure_induction with
   | mem _ hx =>
@@ -740,7 +751,8 @@ theorem ofFin_h {n : ℕ} {i j : Fin n} (hij : i ≠ j) (u : Rˣ) :
 at `i`, `u⁻¹` at `j` and `1` elsewhere, for any `n` with `i, j < n`. -/
 theorem toStableGL_h {i j : ℕ} (hij : i ≠ j) (u : Rˣ) {n : ℕ} (hi : i < n) (hj : j < n) :
     toStableGL R (h hij u) = StableGeneralLinearGroup.of R n
-      (diagGL (Pi.mulSingle (⟨i, hi⟩ : Fin n) u * Pi.mulSingle (⟨j, hj⟩ : Fin n) u⁻¹)) := by
+      (Matrix.GeneralLinearGroup.diagonal (Pi.mulSingle (⟨i,
+          hi⟩ : Fin n) u * Pi.mulSingle (⟨j, hj⟩ : Fin n) u⁻¹)) := by
   have hij' : (⟨i, hi⟩ : Fin n) ≠ ⟨j, hj⟩ := fun e ↦ hij (congrArg Fin.val e)
   rw [← toGL_h hij', ← toStableGL_ofFin, ofFin_h]
 
@@ -766,12 +778,12 @@ namespace IndexedSteinbergGroup
 
 variable {ι R : Type*} [CommRing R]
 
-/-- `x_{ij}(c) = x_{ji}(c⁻¹) w_{ij}(c) x_{ji}(c⁻¹)`, in the presence of a third index `k`. -/
+/-- `x_{ij}(c) = x_{ji}(c⁻¹) w_{ij}(c) x_{ji}(c⁻¹)`, in the presence of a third index `k`:
+`x_symm_eq_x_mul_w_mul_x` for the reversed pair, with `w_{ji}(-c⁻¹) = w_{ij}(c)`. -/
 private theorem x_eq_x_mul_w_mul_x {i j k : ι} (hij : i ≠ j) (hik : i ≠ k) (hjk : j ≠ k) (c : Rˣ) :
     x hij (c : R) = x hij.symm ((c⁻¹ : Rˣ) : R) * w hij c * x hij.symm ((c⁻¹ : Rˣ) : R) := by
-  rw [← w_symm_neg_inv hij hik hjk, w_def]
-  simp only [Units.val_neg, inv_neg, inv_inv, neg_neg, ← x_inv]
-  group
+  rw [← w_symm_neg_inv hij hik hjk]
+  exact x_symm_eq_x_mul_w_mul_x hij.symm c
 
 /-- **A product formula for Weyl elements.** Over a commutative ring, if `u + v = 1` for units
 `u` and `v`, then `w_{ij}(u) w_{ij}(v) = w_{ij}(u v⁻¹) w_{ij}(1)`, in the presence of a third index

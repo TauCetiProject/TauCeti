@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Convex.Continuous
 public import TauCeti.Analysis.Normed.Interpolation.CompatibleCouple
+import TauCeti.Analysis.Convex.Monotone
 
 /-!
 # The `K`-functional of a compatible couple
@@ -24,7 +25,8 @@ We prove the basic properties of `K` from Bergh–Löfström, §3.1:
   `min 1 t * ‖u‖ ≤ K(t, u) ≤ max 1 t * ‖u‖`; it is `max 1 t`-Lipschitz
   (`lipschitzWith_kFunctional`);
 * for fixed `u`, `t ↦ K(t, u)` is nonnegative, monotone and concave on `[0, ∞)`, hence continuous
-  on `(0, ∞)` (`continuousOn_kFunctional`), and `K(t, u) ≤ max 1 (t / s) * K(s, u)` for `s > 0`;
+  on `(0, ∞)` (`continuousOn_kFunctional`) with `t ↦ K(t, u) / t` antitone on `(0, ∞)`
+  (`antitoneOn_kFunctional_div`), and `K(t, u) ≤ max 1 (t / s) * K(s, u)` for `s > 0`;
 * elements of `X₀`, `X₁` and the intersection satisfy `K(t, x₀) ≤ ‖x₀‖`, `K(t, x₁) ≤ t ‖x₁‖`
   and `K(t, x) ≤ min 1 t * ‖x‖`;
 * an additive map of sum spaces restricting to maps `X₀ → Y₀`, `X₁ → Y₁` bounded by `M₀ > 0`
@@ -33,6 +35,9 @@ We prove the basic properties of `K` from Bergh–Löfström, §3.1:
 * the couple `(a X₀, b X₁)` with rescaled endpoint norms has
   `K(t, u) = ‖a‖ K_{(X₀, X₁)}(t ‖b‖ / ‖a‖, u)` for `t ≥ 0` (`kFunctional_rescale`);
 * for the couple `(X, X)`, `K(t, u) = min 1 t * ‖u‖` (`kFunctional_refl`);
+* for every `c > 1`, every `u` has near-optimal decompositions `u = a₀(s) + a₁(s)` with
+  `‖a₀(s)‖ + s ‖a₁(s)‖ ≤ c K(s, u)` (`exists_decomposition_le_mul`), and such a decomposition
+  satisfies `t ‖a₁(s)‖ ≤ c K(t, u)` for `0 < t ≤ s` (`mul_norm_le_mul_kFunctional`);
 * every `x` in the intersection has a dyadic decomposition `x = ∑ⱼ uⱼ`, `j ∈ ℤ`, with
   `‖uⱼ‖_{X₀} ≤ 4 K(2 ^ j, x)` and `2 ^ j ‖uⱼ‖_{X₁} ≤ 6 K(2 ^ j, x)`
   (`CompatibleCouple.DyadicDecomposition`, `nonempty_dyadicDecomposition`).
@@ -176,6 +181,12 @@ theorem kFunctional_le_max_mul (hs : 0 < s) (ht : 0 ≤ t) (u : C.SumSpace) :
     _ ≤ max 1 (t / s) * ‖x₀‖ + max 1 (t / s) * (s * ‖x₁‖) := by gcongr
     _ = max 1 (t / s) * (‖x₀‖ + s * ‖x₁‖) := by ring
 
+/-- For fixed `u`, `t ↦ K(t, u) / t` is antitone on `(0, ∞)`. -/
+theorem antitoneOn_kFunctional_div (u : C.SumSpace) :
+    AntitoneOn (fun t ↦ C.kFunctional t u / t) (Set.Ioi 0) :=
+  ((concaveOn_kFunctional u).subset Set.Ioi_subset_Ici_self (convex_Ioi 0)).antitoneOn_div_of_nonneg
+    fun _ ht ↦ kFunctional_nonneg ht.le
+
 /-- Changing the parameter from `s` to `t` multiplies `K` by at least `min 1 (t / s)`. -/
 theorem min_mul_kFunctional_le (hs : 0 < s) (ht : 0 ≤ t) (u : C.SumSpace) :
     min 1 (t / s) * C.kFunctional s u ≤ C.kFunctional t u := by
@@ -271,6 +282,35 @@ which it is concave. -/
 theorem continuousOn_kFunctional (u : C.SumSpace) :
     ContinuousOn (C.kFunctional · u) (Set.Ioi 0) := by
   simpa using (concaveOn_kFunctional u).continuousOn_interior
+
+/-- For every `c > 1`, every `u` has, for each `s > 0`, a near-optimal decomposition
+`u = a₀(s) + a₁(s)` with `‖a₀(s)‖ + s ‖a₁(s)‖ ≤ c K(s, u)`. -/
+theorem exists_decomposition_le_mul [T1Space V] {c : ℝ} (hc : 1 < c) (u : C.SumSpace) :
+    ∃ (a₀ : ℝ → X₀) (a₁ : ℝ → X₁), (∀ s, 0 < s → C.fstToSum (a₀ s) + C.sndToSum (a₁ s) = u) ∧
+      ∀ s, 0 < s → ‖a₀ s‖ + s * ‖a₁ s‖ ≤ c * C.kFunctional s u := by
+  have (s : ℝ) (hs : 0 < s) :
+      ∃ x₀ x₁, C.fstToSum x₀ + C.sndToSum x₁ = u ∧ ‖x₀‖ + s * ‖x₁‖ ≤ c * C.kFunctional s u := by
+    rcases eq_or_ne u 0 with rfl | hu
+    · exact ⟨0, 0, by simp, by simp [kFunctional_zero hs.le]⟩
+    have hK : 0 < C.kFunctional s u :=
+      (kFunctional_nonneg hs.le).lt_of_ne' fun h => hu ((kFunctional_eq_zero_iff hs).1 h)
+    obtain ⟨x₀, x₁, h, hlt⟩ := (kFunctional_lt_iff hs.le).1 (lt_mul_left hK hc)
+    exact ⟨x₀, x₁, h, hlt.le⟩
+  choose! a₀ a₁ ha hle using this
+  exact ⟨a₀, a₁, ha, hle⟩
+
+/-- For a decomposition `u = x₀ + x₁` with `‖x₀‖ + s ‖x₁‖ ≤ c K(s, u)` and `c ≥ 0`,
+`t ‖x₁‖ ≤ c K(t, u)` for every `0 < t ≤ s`. -/
+theorem mul_norm_le_mul_kFunctional {c : ℝ} (hc : 0 ≤ c) (ht : 0 < t) (hts : t ≤ s)
+    {x₀ : X₀} {x₁ : X₁} (hx : ‖x₀‖ + s * ‖x₁‖ ≤ c * C.kFunctional s u) :
+    t * ‖x₁‖ ≤ c * C.kFunctional t u := by
+  have hs : 0 < s := ht.trans_le hts
+  -- `K(t, u) / t` is decreasing: `t K(s, u) ≤ s K(t, u)`
+  have hK := kFunctional_le_max_mul ht hs.le u
+  rw [max_eq_right ((one_le_div ht).2 hts), div_mul_eq_mul_div, le_div_iff₀ ht] at hK
+  refine le_of_mul_le_mul_left ?_ hs
+  nlinarith [mul_le_mul_of_nonneg_left hx ht.le, mul_nonneg ht.le (norm_nonneg x₀),
+    mul_le_mul_of_nonneg_left hK hc]
 
 section Dyadic
 

@@ -11,6 +11,7 @@ public import Mathlib.Topology.Algebra.TopologicallyNilpotent
 public import Mathlib.Topology.Instances.Matrix
 import Mathlib.Analysis.Asymptotics.Lemmas
 import Mathlib.Topology.UniformSpace.Matrix
+import TauCeti.Data.Matrix.Mul
 import TauCeti.Topology.Instances.Matrix
 
 /-!
@@ -68,6 +69,10 @@ absolute row sum, the maximum norm of `|A| *ᵥ 1`.
   the largest absolute row sum, `‖A‖ = ‖|A| *ᵥ 1‖`.
 * `Matrix.isBoundedBilinearMap_mulVec`: `(A, v) ↦ A *ᵥ v` is a bounded bilinear map for the
   `L∞` operator norm.
+* `Matrix.lipschitzWith_linfty_opNNNorm_mulVec_add` and
+  `Matrix.linfty_opNNNorm_le_iff_lipschitzWith_mulVec_add`: the `L∞` operator norm `‖A‖` is a
+  Lipschitz constant of the affine map `x ↦ A x + b` in the maximum norm, and over a nontrivially
+  normed field that is a normed `ℝ`-algebra, such as `ℝ` or `ℂ`, it is the least one.
 * `Matrix.linfty_opNorm_le_card_mul_of_norm_apply_le`: entries of norm at most `c ≥ 0` give `L∞`
   operator norm at most `card n * c`.
 * `Matrix.isBoundedUnder_le_mul_tendsto_zero`, `Matrix.tendsto_zero_mul_isBoundedUnder_le`: an
@@ -191,6 +196,34 @@ theorem linfty_opNorm_le_card_mul_of_norm_apply_le {α m n : Type*} [Fintype m] 
   calc
     ∑ j, ‖A i j‖ ≤ ∑ _j : n, c := Finset.sum_le_sum fun j _ ↦ hA i j
     _ = Fintype.card n * c := by simp
+
+/-- A matrix bounded entrywise by `c |A| |B|` has `∞`-norm at most `c ‖A‖ ‖B‖`. The constant
+need not be nonnegative when the matrix has no entries. -/
+theorem linfty_opNorm_le_of_abs_le_mul_map_abs {m n p : Type*} [Fintype m] [Fintype n] [Fintype p]
+    {M : Matrix m p ℝ} {A : Matrix m n ℝ} {B : Matrix n p ℝ} {c : ℝ}
+    (hc : Nonempty m → Nonempty p → 0 ≤ c)
+    (h : ∀ i j, |M i j| ≤ c * (A.map abs * B.map abs) i j) : ‖M‖ ≤ c * ‖A‖ * ‖B‖ := by
+  rcases isEmpty_or_nonempty m with hm | hm
+  · rw [Subsingleton.elim M 0, Subsingleton.elim A 0, norm_zero, norm_zero, mul_zero, zero_mul]
+  rcases isEmpty_or_nonempty p with hp | hp
+  · rw [Subsingleton.elim M 0, Subsingleton.elim B 0, norm_zero, norm_zero, mul_zero]
+  have hc := hc hm hp
+  have hprod := Matrix.mul_apply_nonneg (A := A.map abs) (B := B.map abs)
+    (fun _ _ ↦ abs_nonneg _) (fun _ _ ↦ abs_nonneg _)
+  refine linfty_opNorm_le_of_sum_norm_le (by positivity) fun i ↦ ?_
+  calc ∑ j, ‖M i j‖ ≤ ∑ j, c * ‖(A.map abs * B.map abs) i j‖ :=
+        Finset.sum_le_sum fun j _ ↦ by
+          rw [Real.norm_eq_abs, Real.norm_of_nonneg (hprod i j)]
+          exact h i j
+    _ = c * ∑ j, ‖(A.map abs * B.map abs) i j‖ := (Finset.mul_sum _ _ _).symm
+    _ ≤ c * ‖A.map abs * B.map abs‖ :=
+        mul_le_mul_of_nonneg_left (sum_norm_le_linfty_opNorm _ i) hc
+    _ ≤ c * (‖A.map abs‖ * ‖B.map abs‖) :=
+        mul_le_mul_of_nonneg_left (linfty_opNorm_mul _ _) hc
+    _ = c * ‖A‖ * ‖B‖ := by
+        rw [linfty_opNorm_map_eq A _ norm_abs_eq_norm,
+          linfty_opNorm_map_eq B _ norm_abs_eq_norm,
+          mul_assoc]
 
 end OperatorNormBounds
 
@@ -317,6 +350,32 @@ theorem isBoundedBilinearMap_mulVec {𝕜 α m n : Type*} [CommSemiring 𝕜] [S
   smul_right c A v := mulVec_smul A c v
   bound := ⟨1, one_pos, fun A v ↦ by simpa using linfty_opNorm_mulVec A v⟩
 
+/-- The affine map `x ↦ A x + b` is `‖A‖`-Lipschitz for the maximum norm on vectors, where `‖A‖`
+is the `L∞` operator norm, the largest row sum of entry norms. -/
+theorem lipschitzWith_linfty_opNNNorm_mulVec_add {α m n : Type*} [NonUnitalSeminormedRing α]
+    [Fintype m] [Fintype n] (A : Matrix m n α) (b : m → α) :
+    LipschitzWith ‖A‖₊ fun x : n → α ↦ A *ᵥ x + b :=
+  LipschitzWith.of_dist_le_mul fun x y ↦ by
+    simpa [dist_eq_norm, mulVec_sub] using linfty_opNorm_mulVec A (x - y)
+
+/-- **The `L∞` operator norm is the least Lipschitz constant of an affine map.** Over a
+nontrivially normed field that is a normed `ℝ`-algebra, such as `ℝ` or `ℂ`, for a constant
+`K ≥ 0`, the affine map `x ↦ A x + b` is `K`-Lipschitz for the maximum norm on vectors if and only
+if `‖A‖ ≤ K`. The `ℝ`-algebra structure is needed: over `ℚ_[p]` the row `[1, 1]` has norm `2`, but
+`x ↦ x 0 + x 1` is `1`-Lipschitz by the ultrametric inequality. -/
+theorem linfty_opNNNorm_le_iff_lipschitzWith_mulVec_add {α m n : Type*}
+    [NontriviallyNormedField α] [NormedAlgebra ℝ α] [Fintype m] [Fintype n] (A : Matrix m n α)
+    (b : m → α) {K : NNReal} :
+    ‖A‖₊ ≤ K ↔ LipschitzWith K fun x : n → α ↦ A *ᵥ x + b := by
+  have h : (fun x : n → α ↦ A *ᵥ x + b) =
+      (· + b) ∘ ContinuousLinearMap.mk A.mulVecLin
+        (continuous_const.matrix_mulVec continuous_id) := by
+    ext x : 1
+    simp [← ContinuousLinearMap.coe_coe]
+  rw [h, (isometry_add_right b).lipschitzWith_iff,
+    ← ContinuousLinearMap.opNorm_le_iff_lipschitzWith, linfty_opNNNorm_eq_opNNNorm]
+  exact NNReal.coe_le_coe.symm
+
 end MulVec
 
 section Contraction
@@ -372,7 +431,7 @@ theorem isBigO_inv_sub_one_apply_of_tendsto_one {F : Type*} [SeminormedAddCommGr
     (IsBigO.fun_sum fun m _ ↦ ((isBigO_inv_apply_of_tendsto_one hg k m).mul
       (hga m l).norm_right).trans_le fun x ↦ by simp).neg_left
   refine hsum.congr' ?_ .rfl
-  filter_upwards [eventually_det_ne_zero_of_tendsto_one hg] with x hx
+  filter_upwards [hg.eventually_matrix_det_ne_zero (by simp)] with x hx
   have h : (g x)⁻¹ * (g x - 1) = 1 - (g x)⁻¹ := by
     simp [Matrix.mul_sub, Matrix.nonsing_inv_mul _ (isUnit_iff_ne_zero.2 hx)]
   rw [← Matrix.mul_apply, h]

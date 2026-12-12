@@ -10,7 +10,10 @@ public import Mathlib.Data.Matrix.Basic
 public import Mathlib.Algebra.Algebra.Subalgebra.Matrix
 public import Mathlib.LinearAlgebra.Matrix.Block
 public import Mathlib.LinearAlgebra.Matrix.Trace
+public import Mathlib.RingTheory.Nilpotent.Defs
+import Mathlib.RingTheory.Nilpotent.Basic
 import Mathlib.Tactic.NoncommRing
+import TauCeti.LinearAlgebra.Matrix.Triangular
 
 /-!
 # Matrices raising a degree and recovery of ordered unipotent coordinates
@@ -37,10 +40,13 @@ because they shift weights differently. No commutator formula is used.
 * `Matrix.RaisesDegree.mul`: degrees add under multiplication.
 * `Matrix.RaisesDegree.inv`: the inverse of a matrix raising the degree by at least `0` raises it
   by at least `0`.
-* `Matrix.RaisesDegree.trace_eq_zero`: a matrix raising the degree by a positive amount has
-  trace zero.
+* `Matrix.RaisesDegree.isNilpotent`, `Matrix.RaisesDegree.trace_eq_zero`: a matrix raising the
+  degree by a positive amount is nilpotent and has trace zero.
+* `Matrix.RaisesDegree.isUnit_one_add_of_sub_one`: adding the identity to a matrix that differs
+  from the identity by a strictly degree-raising matrix gives a unit when `2` is a unit.
 * `Matrix.RaisesDegree.of_shift`: a matrix shifting weights by `a` raises their degree by
   `degree a`.
+* `Matrix.RaisesDegree.submatrix`: the condition is preserved under reindexing.
 * `TauCeti.Matrix.raisesDegree_list_prod_sub`: the leading-degree congruence for an ordered product.
 * `TauCeti.Matrix.parameters_mem_of_list_prod_mem`: integral recovery inside a subalgebra.
 * `TauCeti.Matrix.list_prod_map_inj_of_raisesDegree`: an ordered product of graded unipotent
@@ -100,6 +106,12 @@ theorem RaisesDegree.of_shift {G : Type*} [AddCommGroup G] {wt : η → G} (degr
     RaisesDegree (degree ∘ wt) (degree a) X := by
   intro r s h
   simp [hX r s h]
+
+/-- Reindexing preserves the degree condition: if `X` raises `deg` by at least `d`, then
+`X.submatrix f f` raises `deg ∘ f` by at least `d`. -/
+theorem RaisesDegree.submatrix (hX : RaisesDegree deg d X) {η' : Type*} (f : η' → η) :
+    RaisesDegree (deg ∘ f) d (X.submatrix f f) :=
+  fun r s hrs ↦ hX (f r) (f s) hrs
 
 end Zero
 
@@ -189,6 +201,36 @@ theorem RaisesDegree.inv [CommRing A] [Fintype η] [DecidableEq η] {X : Matrix 
     exact blockTriangular_inv_of_blockTriangular hX
   · rw [nonsing_inv_apply_not_isUnit X h]
     exact BlockTriangular.zero
+
+/-- Adding a strictly degree-raising matrix to a scalar matrix does not change its determinant. -/
+theorem RaisesDegree.det_smul_one_add [CommRing A] [Fintype η] [DecidableEq η]
+    {X : Matrix η η A} (hX : RaisesDegree deg d X) (hd : 0 < d) (a : A) :
+    (a • (1 : Matrix η η A) + X).det = a ^ Fintype.card η := by
+  have hscalar : RaisesDegree deg 0 (a • (1 : Matrix η η A)) :=
+    (raisesDegree_one deg le_rfl).smul a
+  calc
+    _ = (a • (1 : Matrix η η A)).det := by
+      rw [(raisesDegree_zero_iff_blockTriangular.mp (hscalar.add (hX.mono hd.le))).det,
+        (raisesDegree_zero_iff_blockTriangular.mp hscalar).det]
+      refine Finset.prod_congr rfl fun _ _ ↦ congrArg det ?_
+      ext ⟨i, hi⟩ ⟨j, hj⟩
+      have hij := OrderDual.toDual_inj.mp (hi.trans hj.symm)
+      simp only [toBlock_apply, Matrix.add_apply,
+        hX.apply_eq_zero (r := i) (s := j) (by omega), add_zero]
+    _ = _ := by simp
+
+/-- A matrix that raises the degree by a positive amount is nilpotent. -/
+theorem RaisesDegree.isNilpotent [Semiring A] [Fintype η] [DecidableEq η] {X : Matrix η η A}
+    (hX : RaisesDegree deg d X) (hd : 0 < d) : IsNilpotent X :=
+  isNilpotent_of_apply_eq_zero_of_le (b := OrderDual.toDual ∘ deg) fun i j hij ↦
+    hX.apply_eq_zero (lt_of_le_of_lt (OrderDual.toDual_le_toDual.mp hij) (by omega))
+
+/-- If `X - 1` strictly raises the degree and `2` is a unit, then `1 + X` is a unit. -/
+theorem RaisesDegree.isUnit_one_add_of_sub_one [Ring A] [Fintype η] [DecidableEq η]
+    {X : Matrix η η A} (hX : RaisesDegree deg d (X - 1)) (hd : 0 < d)
+    (h2 : IsUnit (2 : Matrix η η A)) : IsUnit (1 + X) := by
+  have h := (hX.isNilpotent hd).isUnit_add_left_of_commute h2 (Commute.ofNat_right _ 2)
+  rwa [← one_add_one_eq_two, add_assoc, add_sub_cancel] at h
 
 /-- A matrix raising the degree by a positive amount has trace zero: its diagonal entries
 vanish. -/

@@ -39,6 +39,18 @@ public section
 
 namespace MonoidAlgebra
 
+/-- The antipode inverts the group index and applies the coefficient antipode. -/
+@[simp]
+theorem coeff_antipode {R A G : Type*} [CommSemiring R] [Semiring A] [HopfAlgebra R A]
+    [Group G] (x : MonoidAlgebra A G) (g : G) :
+    (HopfAlgebra.antipode R x).coeff g = HopfAlgebra.antipode R (x.coeff g⁻¹) := by
+  classical
+  induction x using induction_linear with
+  | zero => simp
+  | add x y hx hy => simp [hx, hy]
+  | single h r =>
+    by_cases hh : h = g⁻¹ <;> simp [inv_eq_iff_eq_inv, hh]
+
 /-- The antipode of a group algebra is involutive: `S(S(x)) = x`. This is the cocommutative case
 `TauCeti.HopfAlgebra.antipode_antipode_of_isCocomm`, which is the simp lemma. -/
 theorem antipode_antipode {k G : Type*} [CommSemiring k] [Group G] (x : MonoidAlgebra k G) :

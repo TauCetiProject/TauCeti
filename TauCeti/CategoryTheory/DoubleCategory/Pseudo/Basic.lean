@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Iso
+public import Mathlib.CategoryTheory.EqToHom
 
 /-!
 # Pseudo double categories: data, axioms, frame transport, and globular cells
@@ -54,7 +54,9 @@ avoiding heterogeneous equality or `eqToHom` casts in the axioms.
   `TauCeti.PseudoDoubleCategoryStruct.Cell.castEndpoints` also transports endpoints.
 * `TauCeti.Globular`: globular cells (cells with identity tight frames), with identity, tight
   composition, whiskering, interchange, naturality, pentagon, and triangle.
-* `TauCeti.LooseHom`: the category of loose arrows with fixed endpoints and globular cells.
+* `TauCeti.LooseHom`: the category of loose arrows with fixed endpoints and globular cells,
+  together with endpoint transport (`LooseHom.castFunctor`) and equality-frame conversion
+  (`LooseHom.globularOfEqToHom`).
 
 ## References
 
@@ -415,6 +417,30 @@ theorem vcomp_cast {a b c d e e' : D} {m : Loose a b} {n : Loose c d} {p : Loose
   subst hf₁ hg₁ hf₂ hg₂
   rfl
 
+/-- Tight composition respects heterogeneous equality of cells and equality of their boundaries. -/
+theorem vcomp_heq_of_heq {D : Type u} [Category.{v} D]
+    [PseudoDoubleCategoryStruct.{u, v, w, x} D]
+    {a b c d e e' : D} {m₁ m₂ : PseudoDoubleCategoryStruct.Loose a b}
+    {n₁ n₂ : PseudoDoubleCategoryStruct.Loose c d}
+    {p₁ p₂ : PseudoDoubleCategoryStruct.Loose e e'}
+    {f₁ f₂ : a ⟶ c} {g₁ g₂ : b ⟶ d} {f₁' f₂' : c ⟶ e} {g₁' g₂' : d ⟶ e'}
+    {fh₁ : a ⟶ e} {gh₁ : b ⟶ e'} {fh₂ : a ⟶ e} {gh₂ : b ⟶ e'}
+    {α₁ : PseudoDoubleCategoryStruct.Cell m₁ n₁ f₁ g₁}
+    {β₁ : PseudoDoubleCategoryStruct.Cell n₁ p₁ f₁' g₁'}
+    {α₂ : PseudoDoubleCategoryStruct.Cell m₂ n₂ f₂ g₂}
+    {β₂ : PseudoDoubleCategoryStruct.Cell n₂ p₂ f₂' g₂'}
+    (hm : m₁ = m₂) (hn : n₁ = n₂) (hp : p₁ = p₂)
+    (hf₁ : f₁ = f₂) (hg₁ : g₁ = g₂) (hf₁' : f₁' = f₂') (hg₁' : g₁' = g₂')
+    (hα : α₁ ≍ α₂) (hβ : β₁ ≍ β₂)
+    (heq₁ : f₁ ≫ f₁' = fh₁) (heg₁ : g₁ ≫ g₁' = gh₁)
+    (heq₂ : f₂ ≫ f₂' = fh₂) (heg₂ : g₂ ≫ g₂' = gh₂) :
+    PseudoDoubleCategoryStruct.vcomp α₁ β₁ heq₁ heg₁ ≍
+      PseudoDoubleCategoryStruct.vcomp α₂ β₂ heq₂ heg₂ := by
+  subst hm hn hp hf₁ hg₁ hf₁' hg₁' heq₁ heg₁ heq₂ heg₂
+  obtain rfl := eq_of_heq hα
+  obtain rfl := eq_of_heq hβ
+  rfl
+
 /-- Tight composition is independent of the choice of composite frames and equality proofs, up to
 heterogeneous equality. -/
 theorem vcomp_heq_vcomp {a b c d e e' : D} {m : Loose a b} {n : Loose c d} {p : Loose e e'}
@@ -422,9 +448,40 @@ theorem vcomp_heq_vcomp {a b c d e e' : D} {m : Loose a b} {n : Loose c d} {p : 
     {f₁ f₂ : a ⟶ e} {g₁ g₂ : b ⟶ e'}
     (α : Cell m n f g) (β : Cell n p f' g')
     (hf₁ : f ≫ f' = f₁) (hg₁ : g ≫ g' = g₁) (hf₂ : f ≫ f' = f₂) (hg₂ : g ≫ g' = g₂) :
-    vcomp α β hf₁ hg₁ ≍ vcomp α β hf₂ hg₂ := by
-  subst hf₁ hg₁ hf₂ hg₂
+    vcomp α β hf₁ hg₁ ≍ vcomp α β hf₂ hg₂ :=
+  vcomp_heq_of_heq rfl rfl rfl rfl rfl rfl rfl HEq.rfl HEq.rfl hf₁ hg₁ hf₂ hg₂
+
+/-- Loose composition respects heterogeneous equality of cells and equality of their boundaries. -/
+theorem hcomp_heq_of_heq {D : Type u} [Category.{v} D]
+    [PseudoDoubleCategoryStruct.{u, v, w, x} D]
+    {a b c a' b' c' : D} {m₁ m₂ : PseudoDoubleCategoryStruct.Loose a b}
+    {n₁ n₂ : PseudoDoubleCategoryStruct.Loose b c}
+    {m₁' m₂' : PseudoDoubleCategoryStruct.Loose a' b'}
+    {n₁' n₂' : PseudoDoubleCategoryStruct.Loose b' c'}
+    {f₁ f₂ : a ⟶ a'} {g₁ g₂ : b ⟶ b'} {h₁ h₂ : c ⟶ c'}
+    {α₁ : PseudoDoubleCategoryStruct.Cell m₁ m₁' f₁ g₁}
+    {β₁ : PseudoDoubleCategoryStruct.Cell n₁ n₁' g₁ h₁}
+    {α₂ : PseudoDoubleCategoryStruct.Cell m₂ m₂' f₂ g₂}
+    {β₂ : PseudoDoubleCategoryStruct.Cell n₂ n₂' g₂ h₂}
+    (hm : m₁ = m₂) (hn : n₁ = n₂) (hm' : m₁' = m₂') (hn' : n₁' = n₂')
+    (hf : f₁ = f₂) (hg : g₁ = g₂) (hh : h₁ = h₂)
+    (hα : α₁ ≍ α₂) (hβ : β₁ ≍ β₂) :
+    PseudoDoubleCategoryStruct.hcomp α₁ β₁ ≍ PseudoDoubleCategoryStruct.hcomp α₂ β₂ := by
+  subst hm hn hm' hn' hf hg hh
+  obtain rfl := eq_of_heq hα
+  obtain rfl := eq_of_heq hβ
   rfl
+
+/-- Associator cells respect equality of their three loose arrows. -/
+theorem associator_heq_of_eq {D : Type u} [Category.{v} D]
+    [PseudoDoubleCategoryStruct.{u, v, w, x} D] {a b c d : D}
+    {m m' : PseudoDoubleCategoryStruct.Loose a b}
+    {n n' : PseudoDoubleCategoryStruct.Loose b c}
+    {p p' : PseudoDoubleCategoryStruct.Loose c d}
+    (hm : m = m') (hn : n = n') (hp : p = p') :
+    PseudoDoubleCategoryStruct.associator m n p ≍
+      PseudoDoubleCategoryStruct.associator m' n' p' := by
+  subst hm hn hp; rfl
 
 @[simp]
 theorem hcomp_cast {a b c a' b' c' : D} {m : Loose a b} {m' : Loose b c}
@@ -528,6 +585,32 @@ theorem comp_assoc {a b : D} {m n p q : Loose a b}
     Globular.comp (Globular.comp α β) γ = Globular.comp α (Globular.comp β γ) :=
   PseudoDoubleCategory.vcomp_assoc α β γ _ _ _ _ _ _ _ _
 
+/-- Associativity when a globular composite is followed by an arbitrary framed cell. -/
+@[simp]
+theorem comp_vcomp {a b c d : D} {m n p : Loose a b} {q : Loose c d}
+    {f : a ⟶ c} {g : b ⟶ d} (α : Globular m n) (β : Globular n p) (γ : Cell p q f g) :
+    vcomp (Globular.comp α β) γ (Category.id_comp _) (Category.id_comp _) =
+      vcomp α (vcomp β γ (Category.id_comp _) (Category.id_comp _))
+        (Category.id_comp _) (Category.id_comp _) :=
+  PseudoDoubleCategory.vcomp_assoc α β γ _ _ _ _ _ _ _ _
+
+/-- Associativity when an arbitrary framed cell is followed by a globular composite. -/
+theorem vcomp_comp {a b c d : D} {m : Loose a b} {n p q : Loose c d}
+    {f : a ⟶ c} {g : b ⟶ d} (α : Cell m n f g) (β : Globular n p) (γ : Globular p q) :
+    vcomp α (Globular.comp β γ) (Category.comp_id _) (Category.comp_id _) =
+      vcomp (vcomp α β (Category.comp_id _) (Category.comp_id _)) γ
+        (Category.comp_id _) (Category.comp_id _) :=
+  (PseudoDoubleCategory.vcomp_assoc α β γ _ _ _ _ _ _ _ _).symm
+
+/-- Associativity for a framed cell between two globular cells. -/
+theorem vcomp_assoc {a b c d : D} {m n : Loose a b} {p q : Loose c d}
+    {f : a ⟶ c} {g : b ⟶ d} (α : Globular m n) (β : Cell n p f g) (γ : Globular p q) :
+    vcomp (vcomp α β (Category.id_comp _) (Category.id_comp _)) γ
+        (Category.comp_id _) (Category.comp_id _) =
+      vcomp α (vcomp β γ (Category.comp_id _) (Category.comp_id _))
+        (Category.id_comp _) (Category.id_comp _) :=
+  PseudoDoubleCategory.vcomp_assoc α β γ _ _ _ _ _ _ _ _
+
 @[simp]
 theorem whiskerLeft_id {a b c : D} (m : Loose a b) (n : Loose b c) :
     Globular.whiskerLeft m (Globular.id n) = Globular.id (m ⊙ n) := by
@@ -624,6 +707,98 @@ end Globular
 
 namespace PseudoDoubleCategory
 
+section Reassociate
+
+variable {D : Type u} [Category.{v} D] [PseudoDoubleCategory.{u, v, w, x} D]
+
+/-- Reassociate pasting with a globular first cell, preserving the middle cell's frames. -/
+theorem vcomp_assoc_globular_left {a b c d e f : D}
+    {m₀ m₁ : Loose a b} {m₂ : Loose c d} {m₃ : Loose e f}
+    {l : a ⟶ c} {r : b ⟶ d} {l' : c ⟶ e} {r' : d ⟶ f}
+    {l₂₃ l₁₂₃ : a ⟶ e} {r₂₃ r₁₂₃ : b ⟶ f}
+    (α : Globular m₀ m₁) (β : Cell m₁ m₂ l r) (γ : Cell m₂ m₃ l' r')
+    (hl : l ≫ l' = l₂₃) (hr : r ≫ r' = r₂₃)
+    (hl' : 𝟙 a ≫ l₂₃ = l₁₂₃) (hr' : 𝟙 b ≫ r₂₃ = r₁₂₃) :
+    vcomp α (vcomp β γ hl hr) hl' hr' =
+      vcomp (vcomp α β (Category.id_comp _) (Category.id_comp _)) γ
+        (hl.trans ((Category.id_comp _).symm.trans hl'))
+        (hr.trans ((Category.id_comp _).symm.trans hr')) := by
+  exact
+    (vcomp_assoc α β γ (Category.id_comp _) (Category.id_comp _) hl hr _ _ hl' hr').symm
+
+/-- Reassociate pasting with a globular middle cell, preserving the first cell's frames. -/
+theorem vcomp_assoc_globular_middle {a b c d e f : D}
+    {m₀ : Loose a b} {m₁ m₂ : Loose c d} {m₃ : Loose e f}
+    {l : a ⟶ c} {r : b ⟶ d} {l' l₂₃ : c ⟶ e} {r' r₂₃ : d ⟶ f}
+    {l₁₂₃ : a ⟶ e} {r₁₂₃ : b ⟶ f}
+    (α : Cell m₀ m₁ l r) (β : Globular m₁ m₂) (γ : Cell m₂ m₃ l' r')
+    (hl : 𝟙 c ≫ l' = l₂₃) (hr : 𝟙 d ≫ r' = r₂₃)
+    (hl' : l ≫ l₂₃ = l₁₂₃) (hr' : r ≫ r₂₃ = r₁₂₃) :
+    vcomp α (vcomp β γ hl hr) hl' hr' =
+      vcomp (vcomp α β (Category.comp_id _) (Category.comp_id _)) γ
+        (by simpa only [Category.id_comp] using (congrArg (l ≫ ·) hl).trans hl')
+        (by simpa only [Category.id_comp] using (congrArg (r ≫ ·) hr).trans hr') :=
+  (vcomp_assoc α β γ (Category.comp_id _) (Category.comp_id _) hl hr _ _ hl' hr').symm
+
+/-- Reassociate pasting with a globular last cell and a literal first composite frame. -/
+theorem vcomp_assoc_globular_right {a b c d e f : D}
+    {m₀ : Loose a b} {m₁ : Loose c d} {m₂ m₃ : Loose e f}
+    {l : a ⟶ c} {r : b ⟶ d} {l' l₂₃ : c ⟶ e} {r' r₂₃ : d ⟶ f}
+    {l₁₂₃ : a ⟶ e} {r₁₂₃ : b ⟶ f}
+    (α : Cell m₀ m₁ l r) (β : Cell m₁ m₂ l' r') (γ : Globular m₂ m₃)
+    (hl : l' ≫ 𝟙 e = l₂₃) (hr : r' ≫ 𝟙 f = r₂₃)
+    (hl' : l ≫ l₂₃ = l₁₂₃) (hr' : r ≫ r₂₃ = r₁₂₃) :
+    vcomp α (vcomp β γ hl hr) hl' hr' =
+      vcomp (vcomp α β rfl rfl) γ
+        (by simpa only [Category.comp_id] using (congrArg (l ≫ ·) hl).trans hl')
+        (by simpa only [Category.comp_id] using (congrArg (r ≫ ·) hr).trans hr') :=
+  (vcomp_assoc α β γ rfl rfl hl hr _ _ hl' hr').symm
+
+/-- Reassociate to the right when the middle cell is globular, retaining the last frames. -/
+theorem vcomp_assoc_right_globular_middle {a b c d e f : D}
+    {m₀ : Loose a b} {m₁ m₂ : Loose c d} {m₃ : Loose e f}
+    {l l₁₂ : a ⟶ c} {r r₁₂ : b ⟶ d} {l' : c ⟶ e} {r' : d ⟶ f}
+    {l₁₂₃ : a ⟶ e} {r₁₂₃ : b ⟶ f}
+    (α : Cell m₀ m₁ l r) (β : Globular m₁ m₂) (γ : Cell m₂ m₃ l' r')
+    (hl : l ≫ 𝟙 c = l₁₂) (hr : r ≫ 𝟙 d = r₁₂)
+    (hl' : l₁₂ ≫ l' = l₁₂₃) (hr' : r₁₂ ≫ r' = r₁₂₃) :
+    vcomp (vcomp α β hl hr) γ hl' hr' =
+      vcomp α (vcomp β γ (Category.id_comp _) (Category.id_comp _))
+        (by simpa only [Category.comp_id] using (congrArg (· ≫ l') hl).trans hl')
+        (by simpa only [Category.comp_id] using (congrArg (· ≫ r') hr).trans hr') :=
+  vcomp_assoc α β γ hl hr (Category.id_comp _) (Category.id_comp _) hl' hr' _ _
+
+/-- Reassociate to the right when the last cell is globular, retaining the middle frames. -/
+theorem vcomp_assoc_right_globular_right {a b c d e f : D}
+    {m₀ : Loose a b} {m₁ : Loose c d} {m₂ m₃ : Loose e f}
+    {l : a ⟶ c} {r : b ⟶ d} {l' : c ⟶ e} {r' : d ⟶ f}
+    {l₁₂ l₁₂₃ : a ⟶ e} {r₁₂ r₁₂₃ : b ⟶ f}
+    (α : Cell m₀ m₁ l r) (β : Cell m₁ m₂ l' r') (γ : Globular m₂ m₃)
+    (hl : l ≫ l' = l₁₂) (hr : r ≫ r' = r₁₂)
+    (hl' : l₁₂ ≫ 𝟙 e = l₁₂₃) (hr' : r₁₂ ≫ 𝟙 f = r₁₂₃) :
+    vcomp (vcomp α β hl hr) γ hl' hr' =
+      vcomp α (vcomp β γ (Category.comp_id _) (Category.comp_id _))
+        (hl.trans ((Category.comp_id _).symm.trans hl'))
+        (hr.trans ((Category.comp_id _).symm.trans hr')) :=
+  vcomp_assoc α β γ hl hr (Category.comp_id _) (Category.comp_id _) hl' hr' _ _
+
+/-- Reassociate to the right when the first cell is globular, retaining the total frames. -/
+theorem vcomp_assoc_right_globular_left {a b c d e f : D}
+    {m₀ m₁ : Loose a b} {m₂ : Loose c d} {m₃ : Loose e f}
+    {l l₁₂ : a ⟶ c} {r r₁₂ : b ⟶ d} {l' : c ⟶ e} {r' : d ⟶ f}
+    {l₁₂₃ : a ⟶ e} {r₁₂₃ : b ⟶ f}
+    (α : Globular m₀ m₁) (β : Cell m₁ m₂ l r) (γ : Cell m₂ m₃ l' r')
+    (hl : 𝟙 a ≫ l = l₁₂) (hr : 𝟙 b ≫ r = r₁₂)
+    (hl' : l₁₂ ≫ l' = l₁₂₃) (hr' : r₁₂ ≫ r' = r₁₂₃) :
+    vcomp (vcomp α β hl hr) γ hl' hr' =
+      vcomp α (vcomp β γ
+        (by simpa only [Category.id_comp] using (congrArg (· ≫ l') hl).trans hl')
+        (by simpa only [Category.id_comp] using (congrArg (· ≫ r') hr).trans hr'))
+        (Category.id_comp _) (Category.id_comp _) :=
+  vcomp_assoc α β γ hl hr _ _ hl' hr' (Category.id_comp _) (Category.id_comp _)
+
+end Reassociate
+
 variable {D : Type u} [Category.{v} D] [PseudoDoubleCategoryStruct.{u, v, w, x} D]
 
 /-- A naturality square with globular sides commutes up to heterogeneous equality before
@@ -668,6 +843,156 @@ theorem LooseHom.comp_def {a b : D} {m n p : LooseHom a b} (α : m ⟶ n) (β : 
     α ≫ β = vcomp α β (Category.id_comp _) (Category.id_comp _) :=
   Globular.comp_def α β
 
+/-- Transport the globular hom-category along equalities of its two endpoints. -/
+-- Exposed so `(LooseHom.castFunctor ha hb).obj m` reduces definitionally to `m.cast ha hb` in
+-- morphism types (such as `castFunctor_map`, `globularOfEqToHom_naturality`,
+-- `globularOfEqToHom_vcomp`, and `PrelaxTightTrans.toHomNatTrans`).
+@[expose]
+def LooseHom.castFunctor {a b a' b' : D} (ha : a = a') (hb : b = b') :
+    LooseHom a b ⥤ LooseHom a' b' where
+  obj m := m.cast ha hb
+  map α := α.castEndpoints ha hb ha hb (by subst ha; rfl) (by subst hb; rfl)
+  map_id _ := by subst ha hb; rfl
+  map_comp _ _ := by subst ha hb; rfl
+
+@[simp]
+theorem LooseHom.castFunctor_rfl (a b : D) :
+    LooseHom.castFunctor (rfl : a = a) (rfl : b = b) = 𝟭 _ :=
+  (rfl)
+
+@[simp]
+theorem LooseHom.castFunctor_obj {a b a' b' : D} (ha : a = a') (hb : b = b')
+    (m : LooseHom a b) : (LooseHom.castFunctor ha hb).obj m = m.cast ha hb :=
+  (rfl)
+
+@[simp]
+theorem LooseHom.castFunctor_map {a b a' b' : D} (ha : a = a') (hb : b = b')
+    {m n : LooseHom a b} (α : m ⟶ n) :
+    (LooseHom.castFunctor ha hb).map α =
+      α.castEndpoints ha hb ha hb (by subst ha; rfl) (by subst hb; rfl) :=
+  (rfl)
+
+/-- Endpoint transport does not change the underlying cell, up to heterogeneous equality. -/
+theorem LooseHom.castFunctor_map_heq {a b a' b' : D} (ha : a = a') (hb : b = b')
+    {m n : LooseHom a b} (α : m ⟶ n) : (LooseHom.castFunctor ha hb).map α ≍ α :=
+  Cell.castEndpoints_heq α ha hb ha hb _ _
+
+/-- Consecutive endpoint transports compose to transport along the composite equalities. -/
+@[simp]
+theorem LooseHom.castFunctor_comp_castFunctor {a b a' b' a'' b'' : D}
+    (ha : a = a') (hb : b = b') (ha' : a' = a'') (hb' : b' = b'') :
+    LooseHom.castFunctor ha hb ⋙ LooseHom.castFunctor ha' hb' =
+      LooseHom.castFunctor (ha.trans ha') (hb.trans hb') := by
+  subst ha hb ha' hb'
+  exact Functor.id_comp _
+
+/-- Regard a cell with equality frames as a globular cell by transporting its lower edge. -/
+def LooseHom.globularOfEqToHom {a b c d : D} (ha : a = c) (hb : b = d)
+    {m : LooseHom a b} {n : LooseHom c d} (α : Cell m n (eqToHom ha) (eqToHom hb)) :
+    Globular m (n.cast ha.symm hb.symm) :=
+  α.castEndpoints rfl rfl ha.symm hb.symm (eqToHom_heq_id_dom _ _ ha) (eqToHom_heq_id_dom _ _ hb)
+
+@[simp]
+theorem LooseHom.globularOfEqToHom_rfl {a b : D} {m n : LooseHom a b} (α : Globular m n) :
+    LooseHom.globularOfEqToHom rfl rfl α = α :=
+  (rfl)
+
+/-- The globular cell obtained from equality frames retains the original cell. -/
+theorem LooseHom.globularOfEqToHom_heq {a b c d : D} (ha : a = c) (hb : b = d)
+    {m : LooseHom a b} {n : LooseHom c d} (α : Cell m n (eqToHom ha) (eqToHom hb)) :
+    LooseHom.globularOfEqToHom ha hb α ≍ α :=
+  Cell.castEndpoints_heq α rfl rfl ha.symm hb.symm _ _
+
+/-- Equality-frame transport detects equality of cells. -/
+@[simp]
+theorem LooseHom.globularOfEqToHom_inj {a b c d : D} (ha : a = c) (hb : b = d)
+    {m : LooseHom a b} {n : LooseHom c d}
+    {α β : Cell m n (eqToHom ha) (eqToHom hb)} :
+    LooseHom.globularOfEqToHom ha hb α = LooseHom.globularOfEqToHom ha hb β ↔ α = β := by
+  subst ha hb
+  rfl
+
+/-- A commuting square with equality frames gives a naturality square in a hom-category. -/
+theorem LooseHom.globularOfEqToHom_naturality {a b c d : D} (ha : a = c) (hb : b = d)
+    {m m' : LooseHom a b} {n n' : LooseHom c d}
+    (α : m ⟶ m') (β : n ⟶ n')
+    (η : Cell m n (eqToHom ha) (eqToHom hb))
+    (θ : Cell m' n' (eqToHom ha) (eqToHom hb))
+    (h : vcomp α θ (Category.id_comp _) (Category.id_comp _) =
+      vcomp η β (Category.comp_id _) (Category.comp_id _)) :
+    α ≫ LooseHom.globularOfEqToHom ha hb θ =
+      LooseHom.globularOfEqToHom ha hb η ≫ (LooseHom.castFunctor ha.symm hb.symm).map β := by
+  subst ha hb
+  exact (LooseHom.comp_def α θ).trans (h.trans (LooseHom.comp_def η β).symm)
+
+/-- Vertical composition of equality-frame cells corresponds to composition of their globular
+transports in the hom-category. -/
+theorem LooseHom.globularOfEqToHom_vcomp {a b c d e e' : D}
+    (ha₁ : a = c) (hb₁ : b = d) (ha₂ : c = e) (hb₂ : d = e')
+    {m : LooseHom a b} {n : LooseHom c d} {p : LooseHom e e'}
+    (α : Cell m n (eqToHom ha₁) (eqToHom hb₁))
+    (β : Cell n p (eqToHom ha₂) (eqToHom hb₂)) :
+    LooseHom.globularOfEqToHom (ha₁.trans ha₂) (hb₁.trans hb₂)
+        (vcomp α β (eqToHom_trans ha₁ ha₂) (eqToHom_trans hb₁ hb₂)) =
+      LooseHom.globularOfEqToHom ha₁ hb₁ α ≫
+        (LooseHom.castFunctor ha₁.symm hb₁.symm).map (LooseHom.globularOfEqToHom ha₂ hb₂ β) ≫
+        eqToHom (Loose.cast_cast p ha₂.symm hb₂.symm ha₁.symm hb₁.symm) := by
+  subst ha₁ hb₁ ha₂ hb₂
+  dsimp only [LooseHom.castFunctor]
+  apply eq_of_heq
+  refine (LooseHom.globularOfEqToHom_heq _ _ _).trans ?_
+  rw [LooseHom.comp_def, LooseHom.comp_def]
+  refine (PseudoDoubleCategory.vcomp_heq_of_heq rfl rfl rfl rfl rfl rfl rfl ?_ ?_ _ _ _ _).symm
+  · exact LooseHom.globularOfEqToHom_heq _ _ _
+  · refine (PseudoDoubleCategory.vcomp_heq_of_heq rfl rfl rfl rfl rfl rfl rfl
+      ((Cell.castEndpoints_heq _ _ _ _ _ _ _).trans (LooseHom.globularOfEqToHom_heq _ _ _))
+      ((eqToHom_heq_id_dom _ _ _).trans (heq_of_eq (LooseHom.id_def _)))
+      _ _ (Category.comp_id _) (Category.comp_id _)).trans ?_
+    exact heq_of_eq (PseudoDoubleCategory.vcomp_id β)
+
 end LooseHom
+
+namespace PseudoDoubleCategory
+
+/-- A naturality square with equality globular sides commutes exactly when its cells agree
+heterogeneously. -/
+theorem vcomp_eqToHom_eq_eqToHom_vcomp_iff_heq {D : Type u} [Category.{v} D]
+    [PseudoDoubleCategory.{u, v, w, x} D] {a b c d : D}
+    {m m' : Loose a b} {n n' : Loose c d} {f : a ⟶ c} {g : b ⟶ d}
+    (hm : m = m') (hn : n = n') (α : Cell m n f g) (β : Cell m' n' f g) :
+    vcomp α (eqToHom (C := LooseHom c d) hn) (Category.comp_id f) (Category.comp_id g) =
+      vcomp (eqToHom (C := LooseHom a b) hm) β (Category.id_comp f) (Category.id_comp g) ↔
+      α ≍ β := by
+  subst hm hn
+  simp [eqToHom_refl]
+
+variable {D : Type u} [Category.{v} D] [PseudoDoubleCategory.{u, v, w, x} D]
+
+/-- Right whiskering by an identity cell preserves tight composition. -/
+theorem hcomp_vcomp_cellId {a₁ a₂ a₃ b c : D}
+    {m₁ : Loose a₁ b} {m₂ : Loose a₂ b} {m₃ : Loose a₃ b} {q : Loose b c}
+    {f₁ : a₁ ⟶ a₂} {f₂ : a₂ ⟶ a₃} {f₃ : a₁ ⟶ a₃} (hf : f₁ ≫ f₂ = f₃)
+    (α : Cell m₁ m₂ f₁ (𝟙 b)) (β : Cell m₂ m₃ f₂ (𝟙 b)) :
+    hcomp (vcomp α β hf (Category.id_comp (𝟙 b))) (cellId q) =
+      vcomp (hcomp α (cellId q)) (hcomp β (cellId q)) hf (Category.id_comp (𝟙 c)) := by
+  have hi := PseudoDoubleCategory.interchange α β (cellId q) (cellId q)
+    hf (Category.id_comp (𝟙 b)) (Category.id_comp (𝟙 c))
+  rw [PseudoDoubleCategory.vcomp_id] at hi
+  exact hi
+
+/-- Loose composition with a tight composite on the right factors as a tight composite of loose
+composites, with the second factor whiskered on the left by the identity cell on `n`. -/
+theorem hcomp_vcomp_right {a b c a' b' d' c' : D}
+    {m : Loose a b} {n : Loose a' b'} {m' : Loose b c} {n₁' : Loose b' d'} {n' : Loose b' c'}
+    {f : a ⟶ a'} {g : b ⟶ b'} {h₁ : c ⟶ d'} {h₂ : d' ⟶ c'} {h₃ : c ⟶ c'}
+    (α : Cell m n f g) (β₁ : Cell m' n₁' g h₁) (β₂ : Cell n₁' n' (𝟙 b') h₂) (hh : h₁ ≫ h₂ = h₃) :
+    hcomp α (vcomp β₁ β₂ (Category.comp_id g) hh) =
+      vcomp (hcomp α β₁) (hcomp (cellId n) β₂) (Category.comp_id f) hh := by
+  have hi := PseudoDoubleCategory.interchange α (cellId n) β₁ β₂
+    (Category.comp_id f) (Category.comp_id g) hh
+  rw [PseudoDoubleCategory.vcomp_id] at hi
+  exact hi
+
+end PseudoDoubleCategory
 
 end TauCeti

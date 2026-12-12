@@ -82,6 +82,8 @@ divisibility by its nonzerodivisors is a (pre-)valuation ring.
 * `TauCeti.PreValuationRing.of_isLocalization` and `TauCeti.ValuationRing.of_isLocalization`:
   localizations of (pre)valuation rings are (pre)valuation rings. There are instances for
   `Localization M` and for quotients `R ⧸ I`.
+* `TauCeti.ValuationRing.of_forall_exists_algebraMap_mul_eq`: a domain whose elements are fractions
+  of elements of a valuation ring mapping to it is a valuation ring.
 * `Subalgebra.preValuationRing_saturation` and `Subalgebra.valuationRing_saturation`: the
   saturation of a subalgebra with totally ordered divisibility in an ambient cancellative semiring
   (or integral domain) by its nonzerodivisors is a pre-valuation (resp. valuation) ring.
@@ -272,6 +274,28 @@ theorem of_isLocalization {R : Type*} [CommSemiring R] [PreValuationRing R] (M :
     _root_.ValuationRing S :=
   have := PreValuationRing.of_isLocalization M S
   {}
+
+/-- A domain `S` all of whose elements are fractions `a / b` of elements of a valuation ring `V`
+mapping to it, with `b` nonzero in `S`, is a valuation ring. For instance every ring between a
+valuation ring and its fraction field is one. -/
+theorem of_forall_exists_algebraMap_mul_eq {V S : Type*} [CommSemiring V]
+    [PreValuationRing V] [CommRing S] [IsDomain S] [Algebra V S]
+    (h : ∀ s : S, ∃ a b : V, algebraMap V S b ≠ 0 ∧ algebraMap V S b * s = algebraMap V S a) :
+    _root_.ValuationRing S := by
+  suffices PreValuationRing S from {}
+  refine PreValuationRing.iff_dvd_total.mpr ⟨fun s t ↦ ?_⟩
+  obtain ⟨a, b, hb, hs⟩ := h s
+  obtain ⟨c, d, hd, ht⟩ := h t
+  -- one of the cross products `a d` and `c b` divides the other in `V`
+  rcases _root_.ValuationRing.dvd_total (a * d) (c * b) with ⟨e, he⟩ | ⟨e, he⟩
+  · have he' := congrArg (algebraMap V S) he
+    simp only [map_mul] at he'
+    refine .inl ⟨algebraMap V S e, mul_left_cancel₀ (mul_ne_zero hb hd) ?_⟩
+    linear_combination algebraMap V S b * ht - algebraMap V S d * algebraMap V S e * hs + he'
+  · have he' := congrArg (algebraMap V S) he
+    simp only [map_mul] at he'
+    refine .inr ⟨algebraMap V S e, mul_left_cancel₀ (mul_ne_zero hb hd) ?_⟩
+    linear_combination algebraMap V S d * hs - algebraMap V S b * algebraMap V S e * ht + he'
 
 /-- `Localization M` of a ring with total divisibility is a valuation ring when it is a domain;
 for instance `Localization.AtPrime p` for a prime `p` of a valuation domain. -/

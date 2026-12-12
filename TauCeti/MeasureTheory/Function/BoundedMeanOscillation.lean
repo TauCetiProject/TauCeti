@@ -13,6 +13,8 @@ import TauCeti.Analysis.Normed.Group.Basic
 import TauCeti.Analysis.Normed.Module.Ball
 import TauCeti.MeasureTheory.Integral.Average.ChangeOfVariables
 import TauCeti.MeasureTheory.Integral.Average.Oscillation
+-- Proof-only: closed and open balls agree up to a null set for an additive Haar measure.
+import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 
 /-!
 # Functions of bounded and of vanishing mean oscillation
@@ -26,7 +28,8 @@ taken in `ℝ≥0∞` (`TauCeti.bmoSeminorm`). A locally integrable `f` has **bo
 oscillation** (`TauCeti.MemBMO`) when this is finite. The seminorm is the supremum of the sharp
 maximal function `f^#` (`TauCeti.bmoSeminorm_eq_iSup_sharpMaximalFunction`), it ignores
 constants, is subadditive and homogeneous, and vanishes exactly on the a.e. constant functions
-(`TauCeti.bmoSeminorm_eq_zero_iff`). Bounded functions have bounded mean oscillation, with
+(`TauCeti.bmoSeminorm_eq_zero_iff`); then every exponential average `⨍_B exp (ε ‖f - f_B‖)` over a
+ball of positive finite measure equals `1`. Bounded functions have bounded mean oscillation, with
 `‖f‖_{BMO} ≤ 2 ‖f‖_∞` (`TauCeti.bmoSeminorm_le_two_mul_eLpNorm_top`). On a seminormed group
 with a right-invariant measure the seminorm is invariant under translation, and on a
 finite-dimensional real normed space with an additive Haar measure it is invariant under dilation
@@ -62,6 +65,10 @@ easy half of Sarason's characterization.
 * `TauCeti.bmoSeminorm_eq_iSup_sharpMaximalFunction`: the seminorm is the supremum of `f^#`.
 * `TauCeti.bmoSeminorm_le_two_mul_eLpNorm_top` and `MeasureTheory.MemLp.memBMO`: `L^∞ ⊆ BMO`.
 * `TauCeti.bmoSeminorm_eq_zero_iff`: the seminorm vanishes exactly on a.e. constant functions.
+* `TauCeti.setLAverage_exp_mul_norm_sub_setAverage_eq_one_of_bmoSeminorm_eq_zero`: for a vanishing
+  BMO seminorm the exponential averages `⨍_B exp (ε ‖f - f_B‖)` equal `1`.
+* `TauCeti.setLAverage_enorm_sub_setAverage_closedBall_le_bmoSeminorm`: for an additive Haar
+  measure, the mean oscillation on a closed ball is also at most `‖f‖_{BMO}`.
 * `TauCeti.bmoSeminorm_comp_add_right`, `TauCeti.bmoSeminorm_comp_smul`: translation and
   dilation invariance, and `TauCeti.vmoModulus_comp_add_right`: translation invariance of the VMO
   modulus.
@@ -301,6 +308,18 @@ theorem bmoSeminorm_eq_zero_iff [ProperSpace X] [IsFiniteMeasureOnCompacts μ] [
   have h := (ae_restrict_iUnion_iff (fun n : ℕ => ball x₀ n) (fun y => f y = b)).2 hn
   rwa [iUnion_ball_nat, Measure.restrict_univ] at h
 
+/-- **Exponential averages of a function with vanishing BMO seminorm.** If `‖f‖_{BMO} = 0`, then
+on every ball `B` of positive finite measure `f` agrees almost everywhere with its average `f_B`,
+so `⨍_B exp (ε ‖f - f_B‖) = 1` for every `ε`. -/
+theorem setLAverage_exp_mul_norm_sub_setAverage_eq_one_of_bmoSeminorm_eq_zero {c : X} {r : ℝ}
+    (hf : AEStronglyMeasurable f (μ.restrict (ball c r))) (h : bmoSeminorm f μ = 0) (ε : ℝ)
+    (h0 : μ (ball c r) ≠ 0) (htop : μ (ball c r) ≠ ∞) :
+    ⨍⁻ x in ball c r, ENNReal.ofReal (Real.exp (ε * ‖f x - ⨍ y in ball c r, f y ∂μ‖)) ∂μ = 1 := by
+  have hae := ae_restrict_eq_setAverage_of_setLAverage_enorm_sub_setAverage_eq_zero hf htop
+    (le_antisymm ((setLAverage_enorm_sub_setAverage_le_bmoSeminorm f μ c r).trans h.le) zero_le)
+  rw [setLAverage_eq, lintegral_congr_ae (g := fun _ => 1) (hae.mono fun x hx => by simp [hx]),
+    lintegral_one, Measure.restrict_apply_univ, ENNReal.div_self h0 htop]
+
 /-! ### The VMO modulus -/
 
 /-- The **VMO modulus** of `f` with respect to `μ`: the supremum of the mean oscillations of `f`
@@ -517,6 +536,13 @@ theorem memVMO_iff : MemVMO f μ ↔ MemBMO f μ ∧ ∀ ε > 0, ∃ δ > 0, vmo
   · exact (nhdsGT_basis (0 : ℝ)).eventually_iff.2
       ⟨δ, hδ, fun r hr => (monotone_vmoModulus f μ hr.2.le).trans h⟩
 
+/-- For a function of vanishing mean oscillation, every `ε > 0` and every factor `c > 0`, there is
+a radius `r > 0` with `η_f(c r) ≤ ε`. -/
+theorem MemVMO.exists_vmoModulus_mul_le (hf : MemVMO f μ) {ε : ℝ≥0∞} (hε : 0 < ε) {c : ℝ}
+    (hc : 0 < c) : ∃ r : ℝ, 0 < r ∧ vmoModulus f μ (c * r) ≤ ε := by
+  obtain ⟨δ, hδ, h⟩ := (memVMO_iff.1 hf).2 ε hε
+  exact ⟨δ / c, div_pos hδ hc, by rwa [mul_div_cancel₀ δ hc.ne']⟩
+
 theorem MemVMO.congr_ae (hf : MemVMO f μ) (h : f =ᵐ[μ] g) : MemVMO g μ :=
   ⟨hf.1.congr_ae h, funext (vmoModulus_congr_ae h) ▸ hf.2⟩
 
@@ -728,6 +754,25 @@ theorem _root_.ContinuousLinearMap.not_memBMO {E : Type*} [NormedAddCommGroup E]
     ¬ MemBMO ℓ μ := fun h => h.bmoSeminorm_ne_top (ℓ.bmoSeminorm_eq_top hℓ)
 
 end Invariance
+
+/-! ### Closed balls -/
+
+/-- **Mean oscillation on closed balls.** For an additive Haar measure on a finite-dimensional real
+normed space, the mean oscillation of `f` on every closed ball is at most its BMO seminorm, since a
+closed ball agrees with an open ball up to a null set. -/
+theorem setLAverage_enorm_sub_setAverage_closedBall_le_bmoSeminorm {E F : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E] [BorelSpace E]
+    [FiniteDimensional ℝ E] [NormedAddCommGroup F] [NormedSpace ℝ F] (f : E → F) (μ : Measure E)
+    [μ.IsAddHaarMeasure] (c : E) (r : ℝ) :
+    ⨍⁻ y in closedBall c r, ‖f y - ⨍ z in closedBall c r, f z ∂μ‖ₑ ∂μ ≤ bmoSeminorm f μ := by
+  obtain ⟨r', hr'⟩ : ∃ r', μ.restrict (closedBall c r) = μ.restrict (ball c r') := by
+    rcases eq_or_ne r 0 with rfl | hr
+    · rcases subsingleton_or_nontrivial E with _ | _
+      · exact ⟨1, by congr 1; ext x; simp [Subsingleton.elim x c]⟩
+      · exact ⟨0, μ.restrict_closedBall_eq_restrict_ball c 0⟩
+    · exact ⟨r, μ.restrict_closedBall_eq_restrict_ball_of_ne_zero c hr⟩
+  rw [hr']
+  exact setLAverage_enorm_sub_setAverage_le_bmoSeminorm f μ c r'
 
 /-! ### Averages over concentric balls -/
 

@@ -136,10 +136,13 @@ theorem continuous_apply_of_dense_span {Z : Type*} [TopologicalSpace Z] {D : Set
 space that converges pointwise on a dense subset converges pointwise everywhere to a continuous
 semilinear map. -/
 theorem exists_tendsto_apply_of_dense {Y' : Type*} [NormedAddCommGroup Y'] [NormedSpace 𝕜₂ Y']
-    [CompleteSpace Y'] {ι : Type*} {l : Filter ι} [l.NeBot] {D : Set X} (hD : Dense D)
+    [CompleteSpace Y'] {ι : Type*} {l : Filter ι} {D : Set X} (hD : Dense D)
     {f : ι → X →SL[σ₁₂] Y'} {C : ℝ} (hbound : ∀ᶠ i in l, ‖f i‖ ≤ C)
     (htendsto : ∀ x ∈ D, ∃ y, Tendsto (fun i => f i x) l (𝓝 y)) :
     ∃ g : X →SL[σ₁₂] Y', ∀ x, Tendsto (fun i => f i x) l (𝓝 (g x)) := by
+  -- Along the bottom filter every map is a limit.
+  rcases l.eq_or_neBot with rfl | hl
+  · exact ⟨0, fun _ => tendsto_bot⟩
   have hcauchy (x : X) : Cauchy (map (fun i => f i x) l) :=
     cauchy_map_iff.2 ⟨‹_›, fun u hu => (uniformCauchySeqOn_apply_of_dense hD
       (f := fun i (_ : Unit) => f i) (s := Set.univ) (hbound.mono fun _ hi _ _ => hi)
@@ -159,7 +162,7 @@ theorem exists_tendsto_apply_of_dense {Y' : Type*} [NormedAddCommGroup Y'] [Norm
 space that converges pointwise on a set with dense `𝕜`-span converges pointwise everywhere to a
 continuous semilinear map. -/
 theorem exists_tendsto_apply_of_dense_span {Y' : Type*} [NormedAddCommGroup Y']
-    [NormedSpace 𝕜₂ Y'] [CompleteSpace Y'] {ι : Type*} {l : Filter ι} [l.NeBot] {D : Set X}
+    [NormedSpace 𝕜₂ Y'] [CompleteSpace Y'] {ι : Type*} {l : Filter ι} {D : Set X}
     (hD : Dense (Submodule.span 𝕜 D : Set X)) {f : ι → X →SL[σ₁₂] Y'} {C : ℝ}
     (hbound : ∀ᶠ i in l, ‖f i‖ ≤ C)
     (htendsto : ∀ x ∈ D, ∃ y, Tendsto (fun i => f i x) l (𝓝 y)) :
@@ -167,7 +170,7 @@ theorem exists_tendsto_apply_of_dense_span {Y' : Type*} [NormedAddCommGroup Y']
   refine exists_tendsto_apply_of_dense hD hbound fun y hy => ?_
   induction hy using Submodule.span_induction with
   | mem y hy => exact htendsto y hy
-  | zero => exact ⟨0, by simp⟩
+  | zero => exact ⟨0, by simpa using tendsto_const_nhds⟩
   | add _ _ _ _ hu hv =>
     exact ⟨_, (hu.choose_spec.add hv.choose_spec).congr fun _ => (map_add _ _ _).symm⟩
   | smul c _ _ hu =>

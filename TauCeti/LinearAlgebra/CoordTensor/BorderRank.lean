@@ -7,7 +7,9 @@ module
 
 public import Mathlib.Algebra.Polynomial.Div
 public import TauCeti.LinearAlgebra.CoordTensor.Basic
+import Mathlib.Algebra.Order.Antidiag.FinsuppEquiv
 import TauCeti.Algebra.BigOperators.Fin
+import TauCeti.Algebra.Polynomial.BigOperators
 
 /-!
 # Approximate decompositions and border rank
@@ -28,6 +30,14 @@ For the direct sum the numbers of terms add, and for the Kronecker product the d
 numbers of terms multiply. With at least one party, the degree and the number of terms may be
 raised. Consequently the border rank is at most the tensor rank and is monotone under restriction,
 and, with at least one party, it is subadditive and submultiplicative.
+
+Conversely, an approximate decomposition bounds the tensor rank, by interpolation: the coefficient
+at `X ^ h` of a product of one polynomial for each of `n` parties is a sum of products of their
+coefficients, one for each way of writing `h` as a sum of `n` degrees, and there are
+`Nat.multichoose n h` of these. So an approximate decomposition of degree `h` with `r` terms gives
+a decomposition with `Nat.multichoose n h * r` terms, and for three parties the tensor rank is at
+most `C(h + 2, 2) r`. Only the coefficients up to `X ^ h` enter, so no evaluation point is needed
+and the bound holds over every commutative semiring.
 
 With no party a tensor is a scalar, and subadditivity and submultiplicativity need a party: over
 `ℚ` the scalar `1/2` has no approximate decomposition, so its border rank is the junk value `0`,
@@ -60,13 +70,19 @@ while `1/2 + 1/2 = 1` has border rank `1`.
   `TauCeti.CoordTensor.borderRank_le_of_restrictLE`, `TauCeti.CoordTensor.borderRank_add_le`,
   `TauCeti.CoordTensor.borderRank_mul_le`: the border rank is at most the tensor rank, monotone
   under restriction, and, with at least one party, subadditive and submultiplicative.
+* `TauCeti.CoordTensor.HasBorderDecomposition.hasDecomposition_multichoose_mul`,
+  `TauCeti.CoordTensor.HasBorderDecomposition.tensorRank_le_multichoose_mul`: an approximate
+  decomposition of degree `h` with `r` terms gives a decomposition with
+  `Nat.multichoose n h * r` terms, `n` the number of parties.
+* `TauCeti.CoordTensor.HasBorderDecomposition.tensorRank_le_choose_mul`: for three parties, the
+  tensor rank is at most `C(h + 2, 2) r`.
 
 ## References
 
 * D. Bini, M. Capovani, F. Romani and G. Lotti, *O(n^2.7799) complexity for n × n approximate
   matrix multiplication*, Inform. Process. Lett. 8 (1979), 234–235.
 * M. Bläser, *Fast matrix multiplication*, Theory of Computing Library, Graduate Surveys 5 (2013),
-  Definition 6.1, Remark 6.2 and Theorem 6.3.
+  Definition 6.1, Remark 6.2, Theorem 6.3 and Lemma 6.4.
 -/
 
 public section
@@ -334,6 +350,39 @@ theorem borderRank_mul_le [Nonempty ι] (s t : CoordTensor F ι) :
   obtain ⟨h, hs⟩ := borderRank_le_iff.1 (le_refl s.borderRank)
   obtain ⟨h', ht⟩ := borderRank_le_iff.1 (le_refl t.borderRank)
   exact (hs.mul ht).borderRank_le
+
+/-- An approximate decomposition of degree `h` with `r` terms gives a decomposition with
+`Nat.multichoose n h * r` terms, where `n` is the number of parties. -/
+theorem HasBorderDecomposition.hasDecomposition_multichoose_mul {t : CoordTensor F ι} {h r : ℕ}
+    (ht : t.HasBorderDecomposition h r) :
+    t.HasDecomposition ((Fintype.card ι).multichoose h * r) := by
+  classical
+  obtain ⟨A, hA⟩ := ht
+  -- One term for each column `i` and each way `l` of writing `h` as a sum of degrees `l p`.
+  have hB := hasDecomposition_card (t := t)
+    (κ := ↥((Finset.univ : Finset ι).finsuppAntidiag h) × Fin r)
+    (fun p x l => (A p x l.2).coeff (l.1.val p)) (funext fun x => ?_)
+  · simpa [Finset.card_finsuppAntidiag_nat_eq_multichoose] using hB
+  · rw [← (hA x).1, finsetSum_coeff, Fintype.sum_prod_type_right]
+    refine Finset.sum_congr rfl fun i _ => ?_
+    rw [coeff_prod]
+    exact (Finset.sum_coe_sort _ fun l : ι →₀ ℕ => ∏ p, (A p (x p) i).coeff (l p)).symm
+
+/-- An approximate decomposition of degree `h` with `r` terms bounds the tensor rank by
+`Nat.multichoose n h * r`, where `n` is the number of parties. -/
+theorem HasBorderDecomposition.tensorRank_le_multichoose_mul {t : CoordTensor F ι} {h r : ℕ}
+    (ht : t.HasBorderDecomposition h r) :
+    t.tensorRank ≤ (Fintype.card ι).multichoose h * r := by
+  rw [tensorRank_def]
+  exact Nat.sInf_le ht.hasDecomposition_multichoose_mul
+
+/-- For three parties, an approximate decomposition of degree `h` with `r` terms bounds the tensor
+rank by `C(h + 2, 2) r` (Bläser, Lemma 6.4). -/
+theorem HasBorderDecomposition.tensorRank_le_choose_mul (hι : Fintype.card ι = 3)
+    {t : CoordTensor F ι} {h r : ℕ} (ht : t.HasBorderDecomposition h r) :
+    t.tensorRank ≤ (h + 2).choose 2 * r := by
+  have := ht.tensorRank_le_multichoose_mul
+  rwa [hι, Nat.multichoose_eq, show 3 + h - 1 = h + 2 by omega, Nat.choose_symm_add] at this
 
 end CoordTensor
 

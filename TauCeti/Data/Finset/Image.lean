@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Data.Finset.Card
 public import Mathlib.Data.Finset.Image
 public import Mathlib.Data.Fintype.Defs
 import Mathlib.Data.Finset.BooleanAlgebra
@@ -22,6 +23,9 @@ import Mathlib.Data.Finset.BooleanAlgebra
   subtype embedding exactly when it satisfies the predicate and lies in the finset.
 * `Finset.image_univ_eq_univ_iff`: `Finset.univ.image f = Finset.univ` if and only if `f` is
   surjective.
+* `Finset.subset_union_image_of_forall_mem_or_mem`,
+  `Finset.card_le_two_mul_card_of_forall_mem_or_mem`: if `c` is an involution and every element
+  `w` of `s` has `w ∈ t` or `c w ∈ t`, then `s ⊆ t ∪ t.image c`, so `#s ≤ 2 * #t`.
 -/
 
 public section
@@ -68,5 +72,22 @@ theorem mem_map_subtype {p : α → Prop} {s : Finset {a // p a}} {a : α} :
 theorem image_univ_eq_univ_iff [Fintype α] [Fintype β] {f : α → β} :
     univ.image f = univ ↔ Function.Surjective f :=
   ⟨fun h y ↦ by simpa using (Finset.ext_iff.1 h y).2 (mem_univ y), image_univ_of_surjective⟩
+
+/-- If `c` is an involution and every element `w` of `s` has `w ∈ t` or `c w ∈ t`, then `s` lies
+in `t ∪ t.image c`. -/
+theorem subset_union_image_of_forall_mem_or_mem {c : β → β} (hc : Function.Involutive c)
+    {s t : Finset β} (h : ∀ w ∈ s, w ∈ t ∨ c w ∈ t) : s ⊆ t ∪ t.image c := fun w hw ↦
+  (h w hw).elim (mem_union_left _) fun hcw ↦ mem_union_right _ (mem_image.2 ⟨_, hcw, hc w⟩)
+
+omit [DecidableEq β] in
+/-- If `c` is an involution and every element `w` of `s` has `w ∈ t` or `c w ∈ t`, then `s` has
+at most twice as many elements as `t`. -/
+theorem card_le_two_mul_card_of_forall_mem_or_mem {c : β → β} (hc : Function.Involutive c)
+    {s t : Finset β} (h : ∀ w ∈ s, w ∈ t ∨ c w ∈ t) : #s ≤ 2 * #t := by
+  classical
+  calc #s ≤ #(t ∪ t.image c) := card_le_card (subset_union_image_of_forall_mem_or_mem hc h)
+    _ ≤ #t + #(t.image c) := card_union_le _ _
+    _ ≤ #t + #t := Nat.add_le_add_left card_image_le _
+    _ = 2 * #t := by omega
 
 end Finset

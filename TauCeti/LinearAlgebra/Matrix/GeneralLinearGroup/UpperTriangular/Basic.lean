@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
--- `TauCeti.diagGL` supplies the diagonal section below.
+-- `Matrix.GeneralLinearGroup.diagonal` supplies the diagonal section below.
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 -- The upper-unitriangular subgroup is the kernel of the diagonal projection.
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.Basic
@@ -33,6 +33,8 @@ defined in `TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Borel`.
   for a ranking `b : m → α`.
 * `TauCeti.upperTriangularGroup`: the subgroup of upper-triangular elements of `GL m R`, the
   block triangular group of the identity ranking.
+* `TauCeti.val_inv_apply_self_of_mem_blockTriangularGroup`: for an injective ranking, the
+  diagonal of the inverse is the inverse of the diagonal.
 * `TauCeti.upperTriangularGroup_le_blockTriangularGroup`: for a monotone ranking, upper-triangular
   matrices are block upper triangular.
 * `TauCeti.UpperTriangularGroup.mem_comap_toGL_iff`: its preimage in `SL m R` consists of the
@@ -96,6 +98,16 @@ theorem apply_self_ne_zero_of_mem_blockTriangularGroup [Nontrivial R] {b : m →
   apply (g.isUnit.map Matrix.detMonoidHom).ne_zero
   rw [Matrix.coe_detMonoidHom, hdet]
   exact Finset.prod_eq_zero (Finset.mem_univ a) ha
+
+/-- For an injective ranking, the diagonal entries of the inverse of an element of the block
+triangular group are the inverses of its diagonal entries. -/
+theorem val_inv_apply_self_of_mem_blockTriangularGroup {K : Type*} [Field K] {b : m → α}
+    (ho : Function.Injective b) {g : GL m K} (hg : g ∈ blockTriangularGroup K b) (a : m) :
+    (↑g⁻¹ : Matrix m m K) a a = ((g : Matrix m m K) a a)⁻¹ := by
+  refine eq_inv_of_mul_eq_one_right ?_
+  rw [← (mem_blockTriangularGroup_iff.1 hg).mul_apply_self
+    (mem_blockTriangularGroup_iff.1 (inv_mem hg)) ho]
+  simp
 
 end BlockTriangular
 
@@ -197,18 +209,19 @@ theorem diag_apply_val (g : upperTriangularGroup m R) (i : m) :
 
 /-- An invertible diagonal matrix is upper triangular. -/
 theorem _root_.TauCeti.diagGL_mem_upperTriangularGroup (t : m → Rˣ) :
-    diagGL t ∈ upperTriangularGroup m R := by
-  rw [mem_iff, diagGL_coe]
+    GeneralLinearGroup.diagonal t ∈ upperTriangularGroup m R := by
+  rw [mem_iff, GeneralLinearGroup.coe_diagonal_apply]
   exact blockTriangular_diagonal _
 
 /-- The diagonal matrices give a homomorphic section of the diagonal projection. -/
 def diagonalHom : (m → Rˣ) →* upperTriangularGroup m R :=
-  (diagGL (k := R) (ι := m)).codRestrict (upperTriangularGroup m R) diagGL_mem_upperTriangularGroup
+  (GeneralLinearGroup.diagonal (R := R) (n := m)).codRestrict (upperTriangularGroup m R)
+      diagGL_mem_upperTriangularGroup
 
-/-- The element of `GL` underlying `diagonalHom t` is `diagGL t`. -/
+/-- The element of `GL` underlying `diagonalHom t` is `GeneralLinearGroup.diagonal t`. -/
 @[simp]
 theorem coe_diagonalHom (t : m → Rˣ) :
-    ((diagonalHom t : upperTriangularGroup m R) : GL m R) = diagGL t := by
+    ((diagonalHom t : upperTriangularGroup m R) : GL m R) = GeneralLinearGroup.diagonal t := by
   rw [diagonalHom, MonoidHom.codRestrict_apply]
 
 /-- Diagonal matrices form a section of the diagonal projection. -/
@@ -276,7 +289,8 @@ theorem ker_diag :
 upper-unitriangular matrix exactly when the factor equals its diagonal projection. -/
 theorem mul_inv_diagGL_mem_upperUnitriangularGroup_iff (g : upperTriangularGroup m R)
     (d : m → Rˣ) :
-    (g : GL m R) * (diagGL d)⁻¹ ∈ upperUnitriangularGroup m R ↔ diag g = d := by
+    (g : GL m R) * (GeneralLinearGroup.diagonal d)⁻¹ ∈ upperUnitriangularGroup m R ↔ diag g =
+        d := by
   simpa only [Subgroup.coe_mul, Subgroup.coe_inv, coe_diagonalHom, map_mul, map_inv,
     diag_diagonalHom, mul_inv_eq_one] using
     (diag_eq_one_iff (g := g * (diagonalHom d)⁻¹)).symm

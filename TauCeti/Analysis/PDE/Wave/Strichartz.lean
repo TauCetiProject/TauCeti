@@ -703,7 +703,7 @@ private theorem exists_eLpNorm_halfWavePropagator_comp_adjoint_self_le (hr : 2 �
           (ENNReal.HolderConjugate.one_le r' r)
     _ = _ := by
         rw [ENNReal.coe_mul, ENNReal.ofNNReal_toNNReal,
-          ENNReal.coe_toNNReal (φ.memLp_fourierInv_littlewoodPaley 0 1).eLpNorm_ne_top,
+          ENNReal.coe_toNNReal (φ.memLp_fourierInv_littlewoodPaley 0 1 one_ne_zero).eLpNorm_ne_top,
           ENNReal.ofReal_mul (by positivity)]
         ring
 

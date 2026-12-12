@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.Flat.EquationalCriterion
 public import TauCeti.Algebra.Module.ProjectiveLattice
 public import TauCeti.RingTheory.AffineGrassmannian.Lattice.Filtration
 public import TauCeti.RingTheory.LaurentSeries.Basic
@@ -37,7 +38,8 @@ the `R`-submodules `W ⊆ M_N` that multiplication by `X` preserves and whose qu
 finite projective over `R`: it sends `Λ` to its image `Λ / X ^ N R⟦X⟧^ι`. The coefficient ring is
 arbitrary; nonreduced rings are allowed. The content is that the finite projectivity of `Λ` over
 `R⟦X⟧` corresponds exactly to the finite projectivity of `M_N ⧸ W ≅ X ^ (-N) R⟦X⟧^ι / Λ` over `R`,
-which is `PowerSeries.projective_of_projective_quotient` and `PowerSeries.flat_quotient_of_flat`.
+which is `TauCeti.PowerSeries.projective_of_projective_quotient` and
+`TauCeti.PowerSeries.flat_quotient_of_flat`.
 
 Every lattice is bounded by some `N` (`TauCeti.ProjectiveLattice.exists_isBounded`), and the
 standard lattice is the only lattice bounded by `0`

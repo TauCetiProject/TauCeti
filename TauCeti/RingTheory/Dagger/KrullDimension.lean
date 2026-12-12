@@ -146,8 +146,8 @@ private theorem natCard_add_one_le_height_option {σ : Type*} [Finite σ]
   -- Only the ring structure of the automorphism `E` is used.
   rw [← AlgEquiv.coe_toRingEquiv] at hv
   set e : W (Option σ) ≃+* W (Option σ) := E.toRingEquiv
-  let N : Ideal (W (Option σ)) := M.comap e
-  have : N.IsMaximal := Ideal.comap_isMaximal_of_surjective e e.surjective
+  let N : Ideal (W (Option σ)) := M.comap (e : W (Option σ) →+* W (Option σ))
+  have : N.IsMaximal := Ideal.comap_isMaximal_of_surjective _ e.surjective
   -- `K⟨X, Y⟩† ⧸ (ω) ≅ K⟨X⟩†[Y] ⧸ (ω)` is finite free over `K⟨X⟩†`, so it is integral with going
   -- down; as `ω` is a non-zero-divisor, `N` has height at least one more than some maximal ideal
   -- of `K⟨X⟩†`.

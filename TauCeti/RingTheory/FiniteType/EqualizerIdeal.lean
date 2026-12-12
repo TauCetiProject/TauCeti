@@ -59,11 +59,11 @@ end FiniteType
 /-- If `A` is of finite type over `R`, the kernel of any `R`-algebra augmentation `x : A →ₐ[R] R`
 is finitely generated. -/
 theorem fg_ker_of_finiteType {R A : Type*} [CommSemiring R] [CommRing A] [Algebra R A]
-    [Algebra.FiniteType R A] (x : A →ₐ[R] R) : (RingHom.ker x).FG := by
-  have hker : RingHom.ker x =
+    [Algebra.FiniteType R A] (x : A →ₐ[R] R) : (RingHom.ker (x : A →+* R)).FG := by
+  have hker : RingHom.ker (x : A →+* R) =
       Ideal.span (Set.range fun s : A ↦ AlgHom.id R A s - ((Algebra.ofId R A).comp x) s) := by
     refine le_antisymm ?_ (Ideal.span_le.mpr (Set.range_subset_iff.mpr fun s ↦ ?_))
-    · exact fun s hs ↦ Ideal.subset_span ⟨s, by simp [RingHom.mem_ker.mp hs]⟩
+    · exact fun s hs ↦ Ideal.subset_span ⟨s, by simp [show x s = 0 from RingHom.mem_ker.mp hs]⟩
     · simpa using x.sub_algebraMap_apply_mem_ker s
   rw [hker]
   exact (AlgHom.id R A).fg_span_range_sub ((Algebra.ofId R A).comp x)

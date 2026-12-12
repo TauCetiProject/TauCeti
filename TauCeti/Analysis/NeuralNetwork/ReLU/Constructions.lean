@@ -33,6 +33,8 @@ This file assembles new ReLU networks from given ones, keeping track of depth an
   (`ReLUNetRealizes.append`).
   For scalar outputs this gives `a f + b f' + c` with hidden widths `d i + d' i`
   (`ReLUNetComputes.mul_add_mul_add_const`).
+* One hidden layer: a network of depth `2` and hidden width `k` computes exactly the sums
+  `∑ i, v i * σ(w i ⬝ᵥ x + b i) + c` (`reluNetComputes_depth_two_iff`).
 * Affine maps: since `t = σ(t) - σ(-t)`, an affine map `ℝⁿ → ℝᵐ` is realized at every depth
   `L + 1` with all hidden widths `m + m` (`reluNetRealizes_affine`, and
   `reluNetComputes_affine` for `m = 1`).
@@ -352,6 +354,36 @@ theorem reluNetComputes_affine (L : ℕ) (a : Fin n → ℝ) (c : ℝ) :
   convert reluNetRealizes_affine L (Matrix.of fun _ : Fin 1 => a) (fun _ => c) using 1
   funext x _
   simp [mulVec]
+
+/-- The networks of depth `2` with hidden width `k` compute exactly the functions
+`x ↦ ∑ i, v i * max 0 (w i ⬝ᵥ x + b i) + c`: one rectified unit per hidden neuron, with input
+weights `w i` and bias `b i`, combined with output weights `v i` and output bias `c`. -/
+theorem reluNetComputes_depth_two_iff {k : ℕ} {f : (Fin n → ℝ) → ℝ} :
+    ReLUNetComputes ![n, k, 1] f ↔ ∃ (w : Fin k → Fin n → ℝ) (b v : Fin k → ℝ) (c : ℝ),
+      ∀ x, f x = ∑ i, v i * max 0 (w i ⬝ᵥ x + b i) + c := by
+  rw [reluNetComputes_iff_reluNetRealizes, ← Fin.cons_vecCons,
+    reluNetRealizes_cons_iff one_ne_zero]
+  constructor
+  · rintro ⟨W, b, g', hg', hf⟩
+    obtain ⟨-, -, V, c, hV⟩ := reluNetRealizes_depth_one_iff.1 hg'
+    -- The hidden width `![k, 1] 0` unfolds to `k`, so the rows of `W` are vectors on `Fin k`.
+    refine ⟨fun i => W i, b, fun i => V 0 i, c 0, fun x => ?_⟩
+    have := congrFun (hf x) 0
+    rw [hV] at this
+    simp only [Pi.add_apply, mulVec, dotProduct] at this
+    -- `this` matches the goal up to the same unfolding of the hidden width.
+    exact this
+  · rintro ⟨w, b, v, c, hf⟩
+    refine ⟨Matrix.of (m := Fin k) w, b, fun y _ => v ⬝ᵥ y + c, reluNetRealizes_depth_one_iff.2
+      ⟨rfl, rfl, Matrix.of (n := Fin k) fun _ => v, fun _ => c, fun y => by
+        ext
+        simp only [Pi.add_apply, mulVec, dotProduct]
+        -- The two sums differ only in writing the hidden width as `k` or as `![k, 1] 0`.
+        rfl⟩,
+      fun x => funext fun _ => ?_⟩
+    simp only [mulVec, Matrix.of_apply, dotProduct]
+    -- The hidden width `![k, 1] 0` unfolds to `k`.
+    exact hf x
 
 /-- Composing a network that realizes `g : ℝⁿ → ℝᵏ` with one that computes `h : ℝᵏ → ℝ`, as in
 `ReLUNetRealizes.comp`. -/

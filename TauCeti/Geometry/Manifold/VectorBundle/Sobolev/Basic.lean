@@ -69,6 +69,12 @@ This file also records the chart-data compatibilities for derived atlases (`ofBa
 * `TauCeti.SobolevSection.chartValueL_add_ae_coord`,
   `TauCeti.SobolevSection.chartValueL_smul_ae_coord`: the chart data of a sum or a multiple are the
   coordinates of the sum or the multiple of the sections.
+* `TauCeti.SobolevSection.represents_lowerOrdersL_iff`,
+  `TauCeti.SobolevSection.represents_lowerOrderL_iff`: forgetting the highest derivatives keeps
+  the representatives; `TauCeti.SobolevSection.exists_represents_of_le` lowers the order of a
+  represented section.
+* `TauCeti.SobolevSection.exists_represents_iff_forall_memLp_repr_coord`: the sections representing
+  elements of `W^{0,p}(V) = Lᵖ(V)` are those whose chart coordinates lie in `Lᵖ`.
 
 ## References
 
@@ -468,6 +474,50 @@ theorem SobolevSection.Represents.smul (c : ℝ) {w : SobolevSection A μ p k} {
   fun i ↦ chartValueL_smul_ae_coord c (hs i)
 
 variable {A μ p k} in
+/-- Forgetting the `d` highest derivatives of `w ∈ W^{k+d,p}(V)` keeps its representatives: a
+section represents the image of `w` in `W^{k,p}(V)` exactly when it represents `w`. -/
+@[simp]
+theorem SobolevSection.represents_lowerOrdersL_iff (d : ℕ) {w : SobolevSection A μ p (k + d)}
+    {s : ∀ x, V x} :
+    Represents (A.sectionChartData.lowerOrdersL μ p k d w) s ↔ w.Represents s :=
+  forall_congr' fun i ↦ by rw [SectionChartData.chartValueL_lowerOrdersL]
+
+variable {A μ p k} in
+/-- Forgetting the highest derivative of `w ∈ W^{k+1,p}(V)` keeps its representatives: a section
+represents the image of `w` in `W^{k,p}(V)` exactly when it represents `w`. -/
+@[simp]
+theorem SobolevSection.represents_lowerOrderL_iff {w : SobolevSection A μ p (k + 1)}
+    {s : ∀ x, V x} :
+    Represents (A.sectionChartData.lowerOrderL μ p k w) s ↔ w.Represents s := by
+  rw [← SectionChartData.lowerOrdersL_one]
+  exact represents_lowerOrdersL_iff 1
+
+variable {A μ p k} in
+/-- A representative of `w ∈ W^{k+d,p}(V)` represents its image in `W^{k,p}(V)`, which forgets the
+`d` highest derivatives. -/
+theorem SobolevSection.Represents.lowerOrdersL (d : ℕ) {w : SobolevSection A μ p (k + d)}
+    {s : ∀ x, V x} (hs : w.Represents s) :
+    Represents (A.sectionChartData.lowerOrdersL μ p k d w) s :=
+  (represents_lowerOrdersL_iff d).2 hs
+
+variable {A μ p k} in
+/-- A representative of `w ∈ W^{k+1,p}(V)` represents its image in `W^{k,p}(V)`, which forgets the
+highest derivative. -/
+theorem SobolevSection.Represents.lowerOrderL {w : SobolevSection A μ p (k + 1)} {s : ∀ x, V x}
+    (hs : w.Represents s) : Represents (A.sectionChartData.lowerOrderL μ p k w) s :=
+  represents_lowerOrderL_iff.2 hs
+
+variable {A μ p} in
+/-- A section representing an element of `W^{j',p}(V)` represents an element of `W^{j,p}(V)` for
+every `j ≤ j'`: forget the highest derivatives. -/
+theorem SobolevSection.exists_represents_of_le {j j' : ℕ} (hj : j ≤ j') {s : ∀ x, V x}
+    (h : ∃ w : SobolevSection A μ p j', w.Represents s) :
+    ∃ w : SobolevSection A μ p j, w.Represents s := by
+  obtain ⟨e, rfl⟩ := Nat.exists_eq_add_of_le hj
+  obtain ⟨w, hw⟩ := h
+  exact ⟨A.sectionChartData.lowerOrdersL μ p j e w, hw.lowerOrdersL e⟩
+
+variable {A μ p k} in
 /-- A chosen section representing `w ∈ W^{k,p}(V)`. -/
 def SobolevSection.representative (w : SobolevSection A μ p k) : ∀ x, V x :=
   (exists_ae_eq_coord w).choose
@@ -477,6 +527,30 @@ variable {A μ p k} in
 theorem SobolevSection.represents_representative (w : SobolevSection A μ p k) :
     w.Represents w.representative :=
   (exists_ae_eq_coord w).choose_spec
+
+variable {A μ p} in
+/-- **`Lᵖ` sections.** A section `t` represents an element of `W^{0,p}(V) = Lᵖ(V)` exactly when, in
+every chart, the coordinates of its reading lie in `Lᵖ` of the chart image. -/
+theorem SobolevSection.exists_represents_iff_forall_memLp_repr_coord {t : ∀ x, V x} :
+    (∃ w : SobolevSection A μ p 0, w.Represents t) ↔
+      ∀ (j : Fin A.n) (m : Fin (Module.finrank ℝ F)),
+        MemLp (fun y ↦ (Module.finBasis ℝ F).repr (A.coord j t y) m) p
+          (μ.restrict (A.image j)) := by
+  refine ⟨fun ⟨w, hw⟩ j m ↦ (Lp.memLp _).ae_eq (SectionChartData.value_ae_eq_repr_coord
+    ((A.ae_eq_sectionChartData_coord_iff μ).2 (hw j)) m |>.trans
+      ((A.sectionChartData_coord_ae_eq μ j t).fun_comp fun v ↦ (Module.finBasis ℝ F).repr v m)),
+    fun ht ↦ ?_⟩
+  -- The coordinates, as elements of `Lᵖ = W^{0,p}` of the chart images, are the chart components
+  -- of a Sobolev section with the readings of `t`.
+  let v : A.sectionChartData.SobolevData μ p 0 := fun j m ↦ (ht j m).toLp _
+  have hcoord (j : Fin A.n) : A.sectionChartData.chartValueL μ p 0 j v
+      =ᵐ[μ.restrict (A.image j)] A.sectionChartData.coord j t := by
+    refine A.sectionChartData.chartValueL_ae_eq_coord μ p 0 fun m ↦ ?_
+    filter_upwards [(ht j m).coeFn_toLp, A.sectionChartData_coord_ae_eq μ j t] with y hy hy'
+    rw [Wkp.value_zero, hy', Module.Basis.coord_apply]
+    exact hy
+  exact ⟨⟨v, (A.sectionChartData.mem_sobolevSections_iff μ p 0).2 ⟨t, hcoord⟩⟩,
+    fun j ↦ (hcoord j).trans (A.sectionChartData_coord_ae_eq μ j t)⟩
 
 end Sobolev
 

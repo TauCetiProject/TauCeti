@@ -148,12 +148,14 @@ infrastructure independent of the diamond operators.
   unit `-1`; `CongruenceSubgroup.Gamma0.negOne` packages `-I` as an element of `Γ₀(N)`, with the
   simp lemmas `CongruenceSubgroup.Gamma0.coe_negOne`, `CongruenceSubgroup.Gamma0.negOne_inv` and
   `CongruenceSubgroup.Gamma0Map_negOne`;
-  `CongruenceSubgroup.neg_one_mem_Gamma1_iff`: `-I ∈ Γ₁(N) ↔ N ∣ 2`, and
+  `CongruenceSubgroup.neg_one_mem_Gamma1_iff`: `-I ∈ Γ₁(N) ↔ N ∣ 2`, so
+  `CongruenceSubgroup.neg_one_notMem_Gamma1`: `-I ∉ Γ₁(N)` for `N ≥ 3`, and
   `CongruenceSubgroup.neg_one_mem_Gamma_iff`: `-I ∈ Γ(N) ↔ N ∣ 2`.
 * `CongruenceSubgroup.T_zpow_mem_Gamma1`: every integer power of the translation matrix `T` lies
   in `Γ₁(N)`, at every level.
 * `CongruenceSubgroup.withCenter_le_Gamma0`: adjoining the centre of `SL₂(ℤ)` to a subgroup of
-  `Γ₀(N)` keeps it inside `Γ₀(N)`, since `Γ₀(N)` already contains `-I`.
+  `Γ₀(N)` keeps it inside `Γ₀(N)`, since `Γ₀(N)` already contains `-I`; in particular
+  `CongruenceSubgroup.Gamma0_withCenter`: `Γ₀(N)` is unchanged by it.
 * `CongruenceSubgroup.Gamma0_zero_index`: `Γ₀(0)` has index `0`, the value recording an infinite
   index.
 * `CongruenceSubgroup.Gamma0_one_top`: `Γ₀(1)` is the whole group.
@@ -694,6 +696,11 @@ theorem withCenter_le_Gamma0 {H : Subgroup SL(2, ℤ)} (hH : H ≤ Gamma0 N) :
     · exact one_mem _
     · exact neg_one_mem_Gamma0⟩
 
+/-- `Γ₀(N)` already contains the centre `{±I}` of `SL₂(ℤ)`, so adjoining it changes nothing. -/
+@[simp]
+theorem Gamma0_withCenter : (Gamma0 N).withCenter = Gamma0 N :=
+  le_antisymm (withCenter_le_Gamma0 le_rfl) (Gamma0 N).le_withCenter
+
 /-- `-I ∈ Γ₀(N)`, packaged as an element of the subgroup. It is the representative through
 which the diamond operator at `-1` is computed. -/
 def Gamma0.negOne (N : ℕ) : ↥(Gamma0 N) := ⟨-1, neg_one_mem_Gamma0⟩
@@ -721,6 +728,11 @@ theorem Gamma0Map_toHomUnits_negOne :
 range in which `Γ₁(N)` contains `-I`, so that all odd-weight forms for it vanish. -/
 theorem neg_one_mem_Gamma1_iff : (-1 : SL(2, ℤ)) ∈ Gamma1 N ↔ N ∣ 2 := by
   simp [Gamma1_mem, ZMod.neg_one_eq_one_iff, Nat.dvd_prime Nat.prime_two]
+
+/-- `-I ∉ Γ₁(N)` once `N ≥ 3`. -/
+theorem neg_one_notMem_Gamma1 (hN : 3 ≤ N) : (-1 : SL(2, ℤ)) ∉ Gamma1 N := fun h ↦ by
+  have := Nat.le_of_dvd two_pos (neg_one_mem_Gamma1_iff.mp h)
+  omega
 
 /-- `-I` lies in `Γ(N)` exactly when `N ∣ 2`, i.e. for `N ∈ {1, 2}`: `-I ≡ I` modulo `N`
 exactly when `N ∣ 2`. -/
@@ -1008,18 +1020,11 @@ theorem intCast_apply_one_one_eq_of_mem_Gamma0_of_eq {M : ℕ} {δ α : SL(2, �
 /-- **`Γ(lcm a b) = Γ(a) ⊓ Γ(b)`**: a matrix is congruent to the identity modulo two levels
 exactly when it is modulo their least common multiple. -/
 theorem Gamma_lcm_eq_inf (a b : ℕ) : Gamma (Nat.lcm a b) = Gamma a ⊓ Gamma b := by
-  refine le_antisymm (le_inf (Gamma_le_Gamma_of_dvd (Nat.dvd_lcm_left a b))
-    (Gamma_le_Gamma_of_dvd (Nat.dvd_lcm_right a b))) fun γ hγ ↦ ?_
-  obtain ⟨ha, hb⟩ := Subgroup.mem_inf.mp hγ
-  rw [Gamma_mem] at ha hb ⊢
-  refine ⟨?_, ?_, ?_, ?_⟩
-  · simpa using ZMod.intCast_lcm_eq_of_eq_of_eq (y := 1) (by simpa using ha.1) (by simpa using hb.1)
-  · simpa using ZMod.intCast_lcm_eq_of_eq_of_eq (y := 0) (by simpa using ha.2.1)
-      (by simpa using hb.2.1)
-  · simpa using ZMod.intCast_lcm_eq_of_eq_of_eq (y := 0) (by simpa using ha.2.2.1)
-      (by simpa using hb.2.2.1)
-  · simpa using ZMod.intCast_lcm_eq_of_eq_of_eq (y := 1) (by simpa using ha.2.2.2)
-      (by simpa using hb.2.2.2)
+  ext γ
+  simp only [Subgroup.mem_inf, Gamma_mem]
+  simp only [← Int.cast_one (R := ZMod _), ← Int.cast_zero (R := ZMod _),
+    ZMod.intCast_eq_intCast_lcm_iff]
+  tauto
 
 /-- **`Γ(a b) = Γ(a) ⊓ Γ(b)` for coprime `a` and `b`**: `Gamma_lcm_eq_inf` at coprime levels. -/
 theorem Gamma_mul_eq_inf_of_coprime {a b : ℕ} (hab : Nat.Coprime a b) :
@@ -1041,16 +1046,11 @@ theorem Gamma0_mul_eq_inf_of_coprime {a b : ℕ} (hab : Nat.Coprime a b) :
 /-- **`Γ₁(lcm a b) = Γ₁(a) ⊓ Γ₁(b)`**: the three congruences cutting out `Γ₁` hold modulo
 `lcm a b` exactly when they hold modulo both `a` and `b`. -/
 theorem Gamma1_lcm_eq_inf (a b : ℕ) : Gamma1 (Nat.lcm a b) = Gamma1 a ⊓ Gamma1 b := by
-  refine le_antisymm (le_inf (Gamma1_le_Gamma1_of_dvd (Nat.dvd_lcm_left a b))
-    (Gamma1_le_Gamma1_of_dvd (Nat.dvd_lcm_right a b))) fun γ hγ ↦ ?_
-  obtain ⟨ha, hb⟩ := Subgroup.mem_inf.mp hγ
-  rw [Gamma1_mem] at ha hb ⊢
-  refine ⟨?_, ?_, ?_⟩
-  · simpa using ZMod.intCast_lcm_eq_of_eq_of_eq (y := 1) (by simpa using ha.1) (by simpa using hb.1)
-  · simpa using ZMod.intCast_lcm_eq_of_eq_of_eq (y := 1) (by simpa using ha.2.1)
-      (by simpa using hb.2.1)
-  · simpa using ZMod.intCast_lcm_eq_of_eq_of_eq (y := 0) (by simpa using ha.2.2)
-      (by simpa using hb.2.2)
+  ext γ
+  simp only [Subgroup.mem_inf, Gamma1_mem]
+  simp only [← Int.cast_one (R := ZMod _), ← Int.cast_zero (R := ZMod _),
+    ZMod.intCast_eq_intCast_lcm_iff]
+  tauto
 
 /-- **Every matrix of `Γ₁(gcd a b)` is a product of one of `Γ₁(a)` and one of `Γ₁(b)`.** The
 subgroup `Γ₁(a)` is not normal, so this product decomposition is stronger than the equality of

@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.MetricSpace.Bounded
+public import Mathlib.Topology.MetricSpace.Lipschitz
+public import TauCeti.Topology.EMetricSpace.Bounded
 
 /-!
 # Bounded sets in metric spaces: diameters and balls far away
@@ -22,12 +24,22 @@ estimates on balls, such as mean-value inequalities, are applied near infinity. 
 property holding near infinity holds on a neighbourhood of each point near infinity
 (`Metric.eventually_cobounded_eventually_nhds`).
 
+A nonempty compact set attains its diameter at some pair of its points
+(`IsCompact.exists_mem_diam_eq_dist`), the real form of `IsCompact.exists_mem_ediam_eq_edist`.
+
 In a proper space the frontier of a bounded set is compact
 (`Bornology.IsBounded.isCompact_frontier`), as a closed subset of its compact closure.
+
+The distances from a point to the points of a bounded set `S` are bounded above
+(`Bornology.IsBounded.bddAbove_range_dist`), and when `S` is also nonempty its *circumradius*
+`x ↦ ⨆ a : S, dist x a` is `1`-Lipschitz (`Bornology.IsBounded.lipschitzWith_iSup_dist`).
 
 In a proper pseudometric space, closed balls are compact and hence totally bounded, so any
 function whose distance from a base point is uniformly bounded has totally bounded range
 (`Metric.totallyBounded_range_of_dist_le`).
+
+Finitely many points converging to a common limit have diameter tending to `0`
+(`Metric.tendsto_diam_image_finset_of_tendsto`).
 -/
 
 public section
@@ -80,9 +92,43 @@ theorem totallyBounded_range_of_dist_le [ProperSpace X] {ι : Type*} {f : ι →
   (isCompact_closedBall c M).totallyBounded.subset
     (Set.range_subset_iff.2 fun i ↦ mem_closedBall.2 (hM i))
 
+/-- Finitely many points converging to a common limit have diameter tending to `0`. -/
+theorem tendsto_diam_image_finset_of_tendsto {ι β : Type*} {l : Filter β} {z : ι → β → X}
+    {T : Finset ι} {z₀ : X} (hz : ∀ k ∈ T, Filter.Tendsto (z k) l (𝓝 z₀)) :
+    Filter.Tendsto (fun n ↦ diam ((z · n) '' T)) l (𝓝 0) := by
+  refine Metric.tendsto_nhds.2 fun ε hε ↦ ?_
+  filter_upwards [(Filter.eventually_all_finset T).2 fun k hk ↦
+    hz k hk (closedBall_mem_nhds z₀ (by positivity : 0 < ε / 3))] with n hn
+  rw [Real.dist_0_eq_abs, abs_of_nonneg diam_nonneg]
+  refine (diam_le_of_subset_closedBall (x := z₀) (r := ε / 3) (by positivity) ?_).trans_lt
+    (by linarith)
+  rintro _ ⟨k, hk, rfl⟩
+  exact hn k hk
+
 end Metric
+
+/-- A nonempty compact set in a pseudometric space attains its diameter at some pair of its
+points. -/
+theorem IsCompact.exists_mem_diam_eq_dist {X : Type*} [PseudoMetricSpace X] {s : Set X}
+    (hs : IsCompact s) (hne : s.Nonempty) : ∃ x ∈ s, ∃ y ∈ s, Metric.diam s = dist x y := by
+  obtain ⟨x, hx, y, hy, h⟩ := hs.exists_mem_ediam_eq_edist hne
+  exact ⟨x, hx, y, hy, by rw [Metric.diam, h, dist_edist]⟩
 
 /-- In a proper space the frontier of a bounded set is compact. -/
 theorem Bornology.IsBounded.isCompact_frontier {X : Type*} [PseudoMetricSpace X] [ProperSpace X]
     {s : Set X} (hs : Bornology.IsBounded s) : IsCompact (frontier s) :=
   hs.isCompact_closure.of_isClosed_subset isClosed_frontier frontier_subset_closure
+
+/-- The distances from a point to the points of a bounded set are bounded above. -/
+theorem Bornology.IsBounded.bddAbove_range_dist {X : Type*} [PseudoMetricSpace X] {S : Set X}
+    (hS : Bornology.IsBounded S) (x : X) : BddAbove (Set.range fun a : S ↦ dist x a) := by
+  obtain ⟨r, hr⟩ := hS.subset_closedBall x
+  exact ⟨r, by rintro _ ⟨a, rfl⟩; exact Metric.mem_closedBall'.1 (hr a.property)⟩
+
+/-- The circumradius `x ↦ ⨆ a : S, dist x a` of a nonempty bounded set `S` is `1`-Lipschitz. -/
+theorem Bornology.IsBounded.lipschitzWith_iSup_dist {X : Type*} [PseudoMetricSpace X]
+    {S : Set X} (hS : Bornology.IsBounded S) (hne : S.Nonempty) :
+    LipschitzWith 1 fun x : X ↦ ⨆ a : S, dist x a := by
+  have := hne.to_subtype
+  refine LipschitzWith.of_le_add fun x y ↦ ciSup_le fun a ↦ ?_
+  linarith [dist_triangle x y a, le_ciSup (hS.bddAbove_range_dist y) a]

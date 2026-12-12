@@ -34,6 +34,8 @@ separately is not stated there.
   and summability for `η/(n + 1) − arctan(η/(n + 1))`.
 * `Real.arctan_div_add_arctan_div`: the quotient form of the complementary-angle law.
 * `Real.sin_two_mul_arctan`: `sin (2 arctan x) = 2 x / (1 + x²)`.
+* `Real.exists_int_eq_arctan_tan_add`: where `cos t ≠ 0`, `t = arctan (tan t) + k π` for an
+  integer `k`.
 * `Real.tendsto_arctan_div_nhdsGT_zero`: `arctan (c / η) → (π / 2) * sign c` as `η → 0⁺`.
 * `Real.tendsto_arctan_div_of_tendsto_nhdsGT_zero`: along any filter, `arctan (f / g) → (π / 2) *
   sign c` when `f → c ≠ 0` and `g → 0⁺`.
@@ -143,6 +145,29 @@ theorem tendsto_arctan_div_nhdsGT_zero (c : ℝ) :
   rcases eq_or_ne c 0 with rfl | hc
   · simp
   · exact tendsto_arctan_div_of_tendsto_nhdsGT_zero tendsto_const_nhds hc tendsto_id
+
+/-- A real number whose cosine does not vanish differs from the arctangent of its tangent by an
+integer multiple of `π`. -/
+theorem exists_int_eq_arctan_tan_add {t : ℝ} (h : cos t ≠ 0) :
+    ∃ k : ℤ, t = arctan (tan t) + k * π := by
+  obtain ⟨k, hk⟩ : ∃ k : ℤ, k = ⌊t / π + 1 / 2⌋ := ⟨_, rfl⟩
+  have h1 := Int.floor_le (t / π + 1 / 2)
+  have h2 := Int.lt_floor_add_one (t / π + 1 / 2)
+  rw [← hk] at h1 h2
+  have hlo : -(π / 2) ≤ t - k * π := by
+    have h := mul_le_mul_of_nonneg_right h1 pi_pos.le
+    rw [add_mul, div_mul_cancel₀ _ pi_ne_zero] at h
+    linarith
+  have hhi : t - k * π < π / 2 := by
+    have h := mul_lt_mul_of_pos_right h2 pi_pos
+    rw [add_mul, add_mul, div_mul_cancel₀ _ pi_ne_zero] at h
+    linarith
+  have hne : -(π / 2) ≠ t - k * π := fun he ↦ h <| by
+    rw [show t = -(π / 2) + k * π by linarith, cos_add_int_mul_pi, cos_neg, cos_pi_div_two,
+      mul_zero]
+  refine ⟨k, ?_⟩
+  rw [← tan_periodic.sub_int_mul_eq k, arctan_tan (lt_of_le_of_ne hlo hne) hhi]
+  ring
 
 end Real
 

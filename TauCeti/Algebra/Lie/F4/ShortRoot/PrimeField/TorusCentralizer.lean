@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Lie.F4.ShortRoot.PrimeField.PreservesBracket
+public import TauCeti.Algebra.Lie.F4.ShortRoot.PrimeField.Diagonal
 import TauCeti.LinearAlgebra.Matrix.Diagonal
 
 /-!
@@ -19,15 +19,18 @@ preserves the bracket and each nonzero-weight line, it preserves these two lines
 Thus the zero-weight block is diagonal too.
 
 The bracket argument works over every commutative `𝔽₂`-algebra, including nonreduced ones.
-Identifying diagonal carrier points with the weight torus, and hence proving that the torus
-is self-centralizing, remains a separate question. No identification with the pinned simply
-connected group scheme of type `F₄` is asserted.
+The diagonal carrier points are the points of the weight torus, by
+`TauCeti.F4ShortRoot.PrimeField.range_weightTorusPoints_eq_comap_diagonalTorus`, so over an
+infinite field the weight torus is its own centralizer in the carrier points. No identification
+with the pinned simply connected group scheme of type `F₄` is asserted.
 
 ## Main declarations
 
 * `mem_centralizer_range_weightTorusPoints_iff_isDiag`: over an infinite field, a carrier point
   centralizes the weight torus exactly when its matrix is diagonal.
 * `centralizer_range_weightTorusPoints_eq_comap_diagonalTorus`: the subgroup form.
+* `centralizer_range_weightTorusPoints_eq_range`: over an infinite field, the weight torus is its
+  own centralizer.
 
 ## References
 
@@ -69,7 +72,8 @@ theorem mem_centralizer_range_weightTorusPoints_iff_apply_eq_zero_of_weightChar_
       ((x : GL (Fin 26) A) : Matrix (Fin 26) (Fin 26) A)) hcomm
     simp only [Subgroup.coe_mul, Units.val_mul, coe_weightTorusPoints,
       F4ShortRoot.coe_weightTorusPoints,
-      UniversalEnvelopingAlgebra.kostantTorusMatrix_apply, diagGL_coe] at hmatrix
+      UniversalEnvelopingAlgebra.kostantTorusMatrix_apply,
+          GeneralLinearGroup.coe_diagonal_apply] at hmatrix
     exact apply_eq_zero_of_commute_diagonal hmatrix (fun h ↦ hs (Units.ext h))
   · intro hblock
     rw [Subgroup.mem_centralizer_iff]
@@ -88,7 +92,7 @@ theorem mem_centralizer_range_weightTorusPoints_iff_apply_eq_zero_of_weightChar_
         (weightTorusPoints A s : GL (Fin 26) A) (g : GL (Fin 26) A) := by
       apply Units.ext
       rw [Units.val_mul, Units.val_mul, coe_weightTorusPoints, F4ShortRoot.coe_weightTorusPoints,
-        UniversalEnvelopingAlgebra.kostantTorusMatrix_apply, diagGL_coe]
+        UniversalEnvelopingAlgebra.kostantTorusMatrix_apply, GeneralLinearGroup.coe_diagonal_apply]
       exact hmatrix.eq
     exact (Commute.of_map (points A).subtype_injective hgeneralLinear).eq
 
@@ -125,5 +129,14 @@ theorem centralizer_range_weightTorusPoints_eq_comap_diagonalTorus :
   ext g
   simp only [mem_centralizer_range_weightTorusPoints_iff_isDiag, Subgroup.mem_comap,
     Subgroup.subtype_apply, mem_diagonalTorus_iff]
+
+variable (k) in
+/-- **Over an infinite field of characteristic two, the weight torus of the short-root carrier is
+its own centralizer** in the carrier points. -/
+theorem centralizer_range_weightTorusPoints_eq_range :
+    Subgroup.centralizer ((weightTorusPoints k).range : Set (points k)) =
+      (weightTorusPoints k).range := by
+  rw [MonoidHom.coe_range, centralizer_range_weightTorusPoints_eq_comap_diagonalTorus,
+    range_weightTorusPoints_eq_comap_diagonalTorus]
 
 end TauCeti.F4ShortRoot.PrimeField

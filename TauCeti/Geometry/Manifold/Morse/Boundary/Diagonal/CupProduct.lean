@@ -70,7 +70,11 @@ product descends to Morse cohomology; the induced product on cohomology is
 That the integral diagonal is a chain map, which needs the oriented ends of the one-dimensional
 spaces of Y-flow lines, is not proved here. The file
 `TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.Signed.Broken` reduces it, and the Leibniz rule,
-to signed counts of broken Y-flow lines.
+to signed counts of broken Y-flow lines, and
+`TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.Signed.ChainMap` proves both
+(`IsMorseSmaleTriple.signedMorseDiagonalMap_comp_signedMorseBoundary`,
+`IsMorseSmaleTriple.signedMorseCupProduct_comp_signedMorseBoundary`, in the namespace
+`TauCeti.IsAdaptedPseudoGradient`).
 
 ## Main definitions
 

@@ -64,6 +64,8 @@ rescaling by the curvature scale the smallest eigenvalue becomes nonnegative in 
 * `TauCeti.eventually_forall_neg_le_mul_of_log_pinching`: along scales tending to infinity,
   the negative curvature is eventually at most an `ε`-fraction of the scale, uniformly over
   families with common scalar and logarithmic bounds.
+* `TauCeti.le_max_exp_four_of_hamiltonIvey`: at nonnegative time the negative part is bounded
+  by the maximum of the scalar curvature and `exp 4`.
 
 ## References
 
@@ -114,6 +116,23 @@ theorem isReactionEigenvalueSolution_round (κ₀ : ℝ) :
     field_simp
     ring
   exact ⟨h, h, h⟩
+
+/-- The logarithmic Hamilton–Ivey inequality at nonnegative time bounds the negative part
+`X` of the least curvature eigenvalue by `max R (exp 4)`. -/
+theorem le_max_exp_four_of_hamiltonIvey {X R t : ℝ} (ht : 0 ≤ t)
+    (hpinch : 0 < X → 2 * X * (Real.log X + Real.log (1 + t) - 3) ≤ R) :
+    X ≤ max R (Real.exp 4) := by
+  by_cases hX : X ≤ Real.exp 4
+  · exact hX.trans (le_max_right _ _)
+  have hpos : 0 < X := (Real.exp_pos 4).trans (lt_of_not_ge hX)
+  have hlog : 4 ≤ Real.log X := by
+    simpa only [Real.log_exp] using
+      (Real.log_le_log_iff (Real.exp_pos 4) hpos).2 (le_of_not_ge hX)
+  have htlog := Real.log_nonneg (show 1 ≤ 1 + t by linarith)
+  have hXle : X ≤ R := by
+    nlinarith [hpinch hpos,
+      mul_nonneg hpos.le (show 0 ≤ Real.log X + Real.log (1 + t) - 4 by linarith)]
+  exact hXle.trans (le_max_left _ _)
 
 namespace IsReactionEigenvalueSolution
 

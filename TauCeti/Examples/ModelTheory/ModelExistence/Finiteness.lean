@@ -86,7 +86,7 @@ theorem realize_finitenessSentence_iff (M : Type w) [Language.empty.Structure M]
     realize_exactCard_iff]
   constructor
   · rintro ⟨n, _, hlt⟩
-    exact Cardinal.lt_aleph0_iff_finite.1
+    exact Cardinal.mk_lt_aleph0_iff.1
       (hlt.trans (by simpa only [Nat.cast_add, Nat.cast_one] using
         (Cardinal.natCast_lt_aleph0 (n := n + 1))))
   · intro hfin

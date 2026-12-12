@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.Jacobson.Ideal
 public import Mathlib.Topology.Algebra.Nonarchimedean.AdicTopology
 public import TauCeti.RingTheory.AdicCompletion.AlgHom
 import TauCeti.RingTheory.Ideal.Maps
+import TauCeti.Topology.Algebra.Nonarchimedean.AdicTopology.Basic
 
 /-!
 # The powers of the extended ideal in the adic completion of a ring
@@ -21,7 +22,10 @@ records the case `n = 1` (`AdicCompletion.ker_evalOneₐ_eq_map`); the general c
 the `I R̂`-adic filtration of `R̂` with the kernels of the projections, so that
 `R̂ ⧸ I ^ n R̂ ≃ R ⧸ I ^ n`. Consequently the canonical map `R → R̂` identifies `I ^ n` with the
 preimage of `I ^ n R̂`, and every element of `R̂` is congruent modulo `I ^ n R̂` to the image of an
-element of `R`, so the image of `R` is dense in `R̂` for the `I R̂`-adic topology.
+element of `R`, so the image of `R` is dense in `R̂` for the `I R̂`-adic topology. An algebra
+homomorphism `f : S →ₐ[R] S'` with `I ≤ I'.comap f` induces a map of completions
+`AdicCompletion I S → AdicCompletion I' S'`, continuous for the adic topologies of the extended
+ideals `I · AdicCompletion I S` and `I' · AdicCompletion I' S'`.
 
 If `R` is Hausdorff for the `I`-adic topology, then `R → R̂` is injective, so `R̂` has the
 exponential characteristic of `R`.
@@ -46,6 +50,9 @@ exponential characteristic of `R`.
   `n = 1`.
 * `AdicCompletion.denseRange_algebraMap`: the image of `R` is dense in `R̂` for the `I R̂`-adic
   topology.
+* `AdicCompletion.continuous_mapₐ`: for an algebra homomorphism `f : S →ₐ[R] S'` with
+  `I ≤ I'.comap f`, the induced map of completions is continuous for the adic topologies of the
+  extended ideals `I · AdicCompletion I S` and `I' · AdicCompletion I' S'`.
 * `AdicCompletion.expChar`: the `I`-adic completion of an `I`-adically Hausdorff ring has the
   exponential characteristic of the ring.
 * `AdicCompletion.isLocalHom_algebraMap_of_le_jacobson`: the canonical map `R → R̂` is a local
@@ -67,11 +74,12 @@ variable {R : Type*} [CommRing R] {I : Ideal R}
 /-- For a finitely generated ideal `I`, the kernel of the projection of the adic completion
 onto `R ⧸ I ^ n` is the extension of `I ^ n` to the completion. -/
 theorem ker_evalₐ_eq_map_pow (fg : I.FG) (n : ℕ) :
-    RingHom.ker (evalₐ I n) = (I ^ n).map (algebraMap R (AdicCompletion I R)) := by
+    RingHom.ker (evalₐ I n : AdicCompletion I R →+* R ⧸ I ^ n) =
+      (I ^ n).map (algebraMap R (AdicCompletion I R)) := by
   ext x
   trans x ∈ (eval I R n).ker
   · have eq : (I ^ n • ⊤ : Ideal R) = I ^ n := by simp
-    rw [RingHom.mem_ker, ← factor_eval_eq_evalₐ I x eq.le, LinearMap.mem_ker]
+    rw [RingHom.mem_ker, RingHom.coe_coe, ← factor_eval_eq_evalₐ I x eq.le, LinearMap.mem_ker]
     -- The factor map is the quotient equivalence from which `evalₐ` is built.
     exact map_eq_zero_iff _ (Ideal.quotientEquivAlgOfEq R eq).injective
   · simp [← pow_smul_top_eq_ker_eval fg, Ideal.smul_top_eq_map]
@@ -114,7 +122,8 @@ theorem algebraMap_mem_map_pow_iff (n : ℕ) {x : R} :
     algebraMap R (AdicCompletion I R) x ∈ (I ^ n).map (algebraMap R (AdicCompletion I R)) ↔
       x ∈ I ^ n := by
   refine ⟨fun h ↦ ?_, Ideal.mem_map_of_mem _⟩
-  have hker : (I ^ n).map (algebraMap R (AdicCompletion I R)) ≤ RingHom.ker (evalₐ I n) := by
+  have hker : (I ^ n).map (algebraMap R (AdicCompletion I R)) ≤
+      RingHom.ker (evalₐ I n : AdicCompletion I R →+* R ⧸ I ^ n) := by
     rw [Ideal.map_le_iff_le_comap]
     intro y hy
     simp [algebraMap_apply, Ideal.Quotient.eq_zero_iff_mem, hy]
@@ -142,7 +151,7 @@ theorem exists_sub_algebraMap_mem_map_pow (fg : I.FG) (n : ℕ) (x : AdicComplet
       (I ^ n).map (algebraMap R (AdicCompletion I R)) := by
   obtain ⟨y, hy⟩ := Ideal.Quotient.mk_surjective (evalₐ I n x)
   refine ⟨y, ?_⟩
-  rw [← ker_evalₐ_eq_map_pow fg, RingHom.mem_ker, map_sub, ← hy]
+  rw [← ker_evalₐ_eq_map_pow fg, RingHom.mem_ker, RingHom.coe_coe, map_sub, ← hy]
   exact sub_eq_zero.mpr (evalₐ_of I n y).symm
 
 /-- For a finitely generated ideal `I` and a module `N` over the completion `R̂` (with compatible
@@ -162,7 +171,7 @@ theorem of_smul (fg : I.FG) {N : Type*} [AddCommGroup N] [Module (AdicCompletion
         Submodule (AdicCompletion I R) N) := Submodule.smul_mem_smul hd Submodule.mem_top
     rwa [← Submodule.restrictScalars_mem R, Ideal.smul_restrictScalars,
       Submodule.restrictScalars_top] at h
-  have hx : evalₐ I n d = 0 := by rwa [← RingHom.mem_ker, ker_evalₐ_eq_map_pow fg]
+  have hx : evalₐ I n d = 0 := RingHom.mem_ker.mp ((ker_evalₐ_eq_map_pow fg n).ge hd)
   simpa [add_smul, smul_eval, hx, (Submodule.Quotient.mk_eq_zero _).mpr hm] using
     val_smul_eq_evalₐ_smul I n d (Submodule.Quotient.mk m)
 
@@ -283,6 +292,22 @@ theorem denseRange_algebraMap [TopologicalSpace (AdicCompletion I R)] (fg : I.FG
   rw [Ideal.map_pow] at hy
   refine ⟨_, hn ⟨_, neg_mem hy, ?_⟩, y, rfl⟩
   simp only [neg_sub, add_sub_cancel]
+
+/-- The map of completions induced by an algebra homomorphism `f` with `I ≤ f⁻¹ I'` is continuous
+for the adic topologies of the extended ideals, as it carries the extended ideal of `I` into that
+of `I'`. -/
+theorem continuous_mapₐ {S S' : Type*} [CommRing S] [CommRing S'] [Algebra R S] [Algebra R S']
+    {I : Ideal S} {I' : Ideal S'} (f : S →ₐ[R] S') (hf : I ≤ I'.comap f) :
+    @Continuous _ _ (I.map (algebraMap S (AdicCompletion I S))).adicTopology
+      (I'.map (algebraMap S' (AdicCompletion I' S'))).adicTopology (mapₐ f hf) := by
+  let _ := (I.map (algebraMap S (AdicCompletion I S))).adicTopology
+  let _ := (I'.map (algebraMap S' (AdicCompletion I' S'))).adicTopology
+  refine (IsAdic.continuous_iff_exists_pos_pow_map_le (f := (mapₐ f hf : AdicCompletion I S →+*
+    AdicCompletion I' S')) rfl rfl).2 ⟨1, one_pos, ?_⟩
+  rw [pow_one, Ideal.map_le_iff_le_comap, Ideal.map_le_iff_le_comap]
+  intro x hx
+  simpa [algebraMap_apply] using
+    Ideal.mem_map_of_mem (algebraMap S' (AdicCompletion I' S')) (Ideal.mem_comap.1 (hf hx))
 
 /-- The completion of an `I`-adically Hausdorff ring has the exponential characteristic of the
 ring, since the ring embeds into it. -/

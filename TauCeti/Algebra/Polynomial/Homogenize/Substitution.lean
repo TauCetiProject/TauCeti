@@ -140,6 +140,40 @@ theorem homogSubst_scalar (p : R[X]) {n : ℕ} (hp : p.natDegree ≤ n) (r : R) 
   rw [Matrix.scalar_apply, ← Matrix.smul_one_eq_diagonal, homogSubst_smul_matrix,
     homogSubst_one p hp, smul_eq_C_mul]
 
+/-- Substituting along an affine matrix `[[a, b], [0, 1]]` composes a polynomial of degree at most
+the formal degree `n` with `a X + b`: the second homogeneous variable is not rescaled. -/
+theorem homogSubst_eq_comp (p : R[X]) {n : ℕ} (hp : p.natDegree ≤ n) (a b : R) :
+    p.homogSubst n !![a, b; 0, 1] = p.comp (C a * X + C b) := by
+  rw [homogSubst_eq_sum, comp, eval₂_eq_sum_range' C (Nat.lt_succ_of_le hp)]
+  simp
+
+/-- Substituting along a diagonal matrix `[[c, 0], [0, d]]` multiplies the coefficient of `X ^ k`
+by `c ^ k * d ^ (n - k)` for `k` up to the formal degree `n`, and drops the coefficients of
+higher degree. -/
+theorem coeff_homogSubst_diagonal (p : R[X]) (n : ℕ) (c d : R) (k : ℕ) :
+    (p.homogSubst n !![c, 0; 0, d]).coeff k =
+      if k ≤ n then c ^ k * d ^ (n - k) * p.coeff k else 0 := by
+  have hterm (j : ℕ) : C (p.coeff j) * ((C c * X + C 0) ^ j * (C 0 * X + C d) ^ (n - j)) =
+      C (c ^ j * d ^ (n - j) * p.coeff j) * X ^ j := by
+    simp only [map_zero, add_zero, zero_mul, zero_add, mul_pow, ← C_pow, map_mul]
+    ring
+  rw [(homogSubst_eq_sum p n !![c, 0; 0, d]).trans (Finset.sum_congr rfl fun j _ ↦ hterm j)]
+  simp only [finsetSum_coeff, coeff_C_mul_X_pow, Finset.sum_ite_eq, Finset.mem_range,
+    Nat.lt_succ_iff]
+
+/-- Substituting along a matrix `[[a, a], [b, b]]` with two equal columns gives `(X + 1) ^ n`
+times the value at `(a, b)` of the degree-`n` homogenization of `p`. -/
+theorem homogSubst_eq_C_mul_X_add_one_pow (p : R[X]) (n : ℕ) (a b : R) :
+    p.homogSubst n !![a, a; b, b] =
+      C (MvPolynomial.aeval ![a, b] (p.homogenize n)) * (X + 1) ^ n := by
+  rw [aeval_homogenize_eq_sum,
+    Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk, map_sum, Finset.sum_mul, homogSubst_eq_sum]
+  refine Finset.sum_congr rfl fun k hk ↦ ?_
+  obtain ⟨j, rfl⟩ : ∃ j, n = k + j :=
+    ⟨n - k, (Nat.add_sub_cancel' (Nat.lt_succ_iff.mp (Finset.mem_range.mp hk))).symm⟩
+  simp [← mul_add_one, mul_pow]
+  ring
+
 /-- Substitution distributes over a product at formal degree `m + n` when the factors
 have degrees at most `m` and `n`, respectively. -/
 theorem mul_homogSubst (p q : R[X]) {m n : ℕ} (hp : p.natDegree ≤ m) (hq : q.natDegree ≤ n)
@@ -160,6 +194,23 @@ theorem map_homogSubst {S : Type*} [CommSemiring S] (φ : R →+* S)
     (p.homogSubst n M).map φ = (p.map φ).homogSubst n (M.map φ) := by
   simp only [homogSubst, ← MvPolynomial.aeval_X_one_map, MvPolynomial.map_linearSubst,
     homogenize_map]
+
+/-- The anti-diagonal matrix acts on polynomials of degree at most the formal degree `n` as
+reflection at `n`: it exchanges the two homogeneous variables. -/
+theorem homogSubst_eq_reflect {p : R[X]} {n : ℕ} (hp : p.natDegree ≤ n) :
+    p.homogSubst n !![0, 1; 1, 0] = p.reflect n := by
+  conv_rhs => rw [← homogSubst_one _ (natDegree_reflect_le.trans (max_le le_rfl hp))]
+  rw [homogSubst_eq_aeval, homogSubst_eq_aeval, aeval_homogenize_reflect]
+  simp
+
+/-- Exchanging the columns of the matrix reflects the output at the formal degree:
+`∑ pₖ (b X + a)ᵏ (d X + c)ⁿ⁻ᵏ` is `Xⁿ` times `∑ pₖ (a X + b)ᵏ (c X + d)ⁿ⁻ᵏ` at `1 / X`. -/
+theorem reflect_homogSubst (p : R[X]) (n : ℕ) (a b c d : R) :
+    (p.homogSubst n !![a, b; c, d]).reflect n = p.homogSubst n !![b, a; d, c] := by
+  rw [← homogSubst_eq_reflect (natDegree_homogSubst_le p n _), ← homogSubst_mul_matrix]
+  congr 1
+  ext i j
+  fin_cases i <;> fin_cases j <;> simp
 
 section CommRing
 

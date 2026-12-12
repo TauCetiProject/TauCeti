@@ -364,8 +364,8 @@ variable [PerfectRing S p]
 theorem isDistinguished_iff_exists_unit {ξ : 𝕎 S} :
     ξ.IsDistinguished ↔ ∃ u : (𝕎 S)ˣ, ξ = teichmuller p (ξ.coeff 0) + p * u := by
   refine ⟨fun h ↦ ?_, fun ⟨u, hu⟩ ↦ ?_⟩
-  · obtain ⟨u, hu⟩ : ∃ u : 𝕎 S, ξ = teichmuller p (ξ.coeff 0) + p * u := by
-      simpa [teichmullerCoeff_zero] using exists_eq_sum_teichmullerCoeff_add_pow_mul ξ 1
+  · obtain ⟨u, hu, -⟩ := exists_eq_teichmuller_add_natCast_mul ξ
+    rw [teichmullerCoeff_zero] at hu
     rw [hu, isDistinguished_teichmuller_add_p_mul_iff, ← isUnit_iff_isUnit_coeff_zero] at h
     exact ⟨h.unit, hu⟩
   · rw [hu, isDistinguished_teichmuller_add_p_mul_iff, ← isUnit_iff_isUnit_coeff_zero]

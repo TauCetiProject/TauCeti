@@ -78,6 +78,10 @@ diagram of a lens space are counted in `TauCeti.LowDimTopology.Heegaard.LensSpac
 * `TauCeti.HeegaardRegionSystem.EpsilonClass.epsilon_eq_zero_iff`,
   `TauCeti.HeegaardRegionSystem.EpsilonClass.epsilon_right_injective`: the difference of classes
   vanishes only on equal classes, and the classes embed into `CurveHomology`.
+* `TauCeti.HeegaardRegionSystem.epsilonClass_eq_epsilonClass_iff_of_epsilon_eq`,
+  `TauCeti.HeegaardRegionSystem.EpsilonClass.epsilon_embedding`: a map of generators along which
+  an injective homomorphism of curve homology groups carries `ε(x, y)` to `ε(f x, f y)` preserves
+  and reflects the `ε`-classes, and the induced embedding of classes transports their differences.
 * `TauCeti.HeegaardRegionSystem.isInternal_epsilonSummand`: the chain group is the internal direct
   sum of the summands.
 * `TauCeti.HeegaardRegionSystem.hatDifferential_mem_epsilonSummand`,
@@ -289,6 +293,53 @@ theorem epsilon_left_injective (d : H.EpsilonClass) :
   exact epsilon_right_injective d h
 
 end EpsilonClass
+
+section Transport
+
+variable {n' : ℕ} {Point' Region' Basepoint' : Type*}
+  {H' : HeegaardRegionSystem n' Point' Region' Basepoint'} {f : H.Generator → H'.Generator}
+
+/-- A map of generators along which an injective homomorphism of curve homology groups carries
+`ε(x, y)` to `ε(f x, f y)` preserves and reflects lying in the same `ε`-class. -/
+theorem epsilonClass_eq_epsilonClass_iff_of_epsilon_eq {F : Type*}
+    [FunLike F H.CurveHomology H'.CurveHomology]
+    [AddMonoidHomClass F H.CurveHomology H'.CurveHomology] {φ : F} (hφ : Function.Injective φ)
+    (hf : ∀ x y, H'.epsilon (f x) (f y) = φ (H.epsilon x y)) :
+    H'.epsilonClass (f x) = H'.epsilonClass (f y) ↔ H.epsilonClass x = H.epsilonClass y := by
+  rw [epsilonClass_eq_epsilonClass_iff, epsilonClass_eq_epsilonClass_iff, hf, map_eq_zero_iff _ hφ]
+
+namespace EpsilonClass
+
+/-- **Transport of the differences of `ε`-classes.** If a map `φ` of curve homology groups carries
+`ε(x, y)` to `ε(f x, f y)`, then it carries the difference of two classes to the difference of
+their images under the embedding induced by `f`. -/
+theorem epsilon_embedding
+    (hf : ∀ x y, H'.epsilonClass (f x) = H'.epsilonClass (f y) ↔
+      H.epsilonClass x = H.epsilonClass y)
+    {φ : H.CurveHomology → H'.CurveHomology}
+    (hφ : ∀ x y, H'.epsilon (f x) (f y) = φ (H.epsilon x y)) (c d : H.EpsilonClass) :
+    EpsilonClass.epsilon H' (EpsilonClass.embedding f hf c) (EpsilonClass.embedding f hf d) =
+      φ (EpsilonClass.epsilon H c d) := by
+  induction c using EpsilonClass.ind with
+  | h x =>
+    induction d using EpsilonClass.ind with
+    | h y => exact hφ x y
+
+/-- **Transport of the differences of `ε`-classes** under the identification induced by a map of
+generators meeting every class. -/
+theorem epsilon_equivOfSurjective
+    (hf : ∀ x y, H'.epsilonClass (f x) = H'.epsilonClass (f y) ↔
+      H.epsilonClass x = H.epsilonClass y)
+    (hs : Function.Surjective (H'.epsilonClass ∘ f)) {φ : H.CurveHomology → H'.CurveHomology}
+    (hφ : ∀ x y, H'.epsilon (f x) (f y) = φ (H.epsilon x y)) (c d : H.EpsilonClass) :
+    EpsilonClass.epsilon H' (EpsilonClass.equivOfSurjective f hf hs c)
+        (EpsilonClass.equivOfSurjective f hf hs d) =
+      φ (EpsilonClass.epsilon H c d) :=
+  epsilon_embedding hf hφ c d
+
+end EpsilonClass
+
+end Transport
 
 end EpsilonClass
 

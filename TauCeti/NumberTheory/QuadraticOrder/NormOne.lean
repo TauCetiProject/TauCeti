@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.QuadraticOrder.Basic
 public import TauCeti.NumberTheory.QuadraticOrder.Split.Basic
 public import TauCeti.RingTheory.Norm.Units
 public import Mathlib.NumberTheory.Pell
+import Mathlib.Algebra.QuadraticAlgebra.Int
 import Mathlib.RingTheory.Norm.Basic
 import TauCeti.Algebra.QuadraticAlgebra.Discriminant
 
@@ -154,10 +155,10 @@ theorem units_eq_one_or_neg_one_of_neg (hneg : D < 0) (h₃ : D ≠ -3) (h₄ : 
     (u : (toSubalgebra D hD)ˣ) : u = 1 ∨ u = -1 := by
   let e : (toSubalgebra D hD)ˣ ≃* (QuadraticAlgebra ℤ ((D - D ^ 2) / 4) D)ˣ :=
     Units.mapEquiv (equivToSubalgebra D hD).symm.toRingEquiv.toMulEquiv
-  rcases QuadraticAlgebra.units_eq_one_or_neg_one_of_discr_lt_neg_four
-      (by rw [parameter_discr D hD]; omega) (e u) with h | h
-  · exact .inl (e.injective (by simpa using h))
-  · exact .inr (e.injective (h.trans (Units.ext (by simp [e]))))
+  rcases (QuadraticAlgebra.Int.isUnit_iff_eq_one_or_neg_one
+      (by rw [parameter_discr D hD]; omega)).mp (e u).isUnit with h | h
+  · exact .inl (e.injective (Units.ext (by simpa using h)))
+  · exact .inr (e.injective (Units.ext (by rw [h]; simp [e])))
 
 /-- Apart from the two exceptional negative discriminants, the unit group has order two. -/
 theorem card_units_of_neg_of_ne (hneg : D < 0) (h₃ : D ≠ -3) (h₄ : D ≠ -4) :

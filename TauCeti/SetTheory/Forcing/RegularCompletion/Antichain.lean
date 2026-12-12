@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Set.Pairwise.Lattice
-public import Mathlib.Order.Zorn
 public import Mathlib.SetTheory.Cardinal.Aleph
+public import TauCeti.SetTheory.Forcing.Antichain
 public import TauCeti.SetTheory.Forcing.RegularCompletion
 
 /-!
@@ -166,20 +166,10 @@ conditions: an antichain maximal among the conditions whose image lies below `b`
 empty. -/
 theorem exists_isAntichain_iSup₂_eq (b : B) :
     ∃ A : Set P, IsAntichain (fun p q ↦ ∃ r, r ≤ p ∧ r ≤ q) A ∧ ⨆ a ∈ A, e a = b := by
-  obtain ⟨A, hA⟩ := zorn_subset {A : Set P | (∀ a ∈ A, e a ≤ b) ∧ A.PairwiseDisjoint e}
-    fun c hc hchain ↦ ⟨⋃₀ c, ⟨fun a ⟨s, hs, ha⟩ ↦ (hc hs).1 a ha,
-      (pairwiseDisjoint_sUnion hchain.directedOn).2 fun s hs ↦ (hc hs).2⟩,
-      fun _ hs ↦ subset_sUnion_of_mem hs⟩
-  refine ⟨A, e.pairwiseDisjoint_iff_isAntichain.1 hA.prop.2, le_antisymm (iSup₂_le hA.prop.1)
-    (e.le_of_forall_le_imp_le fun p hp ↦ e.le_iSup₂_iff.2 fun r hr ↦ ?_)⟩
-  -- Otherwise the strengthening `r` of `p` is incompatible with every member of `A`, so it could
-  -- be added to `A`; by maximality it is a member, but it is compatible with itself.
-  by_contra! h
-  have hins : insert r A ∈ {A : Set P | (∀ a ∈ A, e a ≤ b) ∧ A.PairwiseDisjoint e} :=
-    ⟨forall_mem_insert.2 ⟨(OrderHomClass.mono e hr).trans hp, hA.prop.1⟩,
-      hA.prop.2.insert fun a ha _ ↦ e.disjoint_iff.2 fun ⟨s, hsr, hsa⟩ ↦ h a ha s hsr hsa⟩
-  have hrA : r ∈ A := hA.eq_of_subset hins (subset_insert r A) ▸ mem_insert r A
-  exact h r hrA r le_rfl le_rfl
+  obtain ⟨A, -, hAb, hA, hc⟩ :=
+    exists_superset_isAntichain_forall_compatible IsAntichain.empty (empty_subset {p | e p ≤ b})
+  exact ⟨A, hA, le_antisymm (iSup₂_le hAb) (e.le_of_forall_le_imp_le fun p hp ↦
+    e.le_iSup₂_iff.2 fun r hr ↦ hc r ((OrderHomClass.mono e hr).trans hp))⟩
 
 /-- If every antichain of conditions is `w`-small, then every element `b` is the supremum of the
 images of a family of pairwise incompatible conditions indexed by a type in the universe `w`. The

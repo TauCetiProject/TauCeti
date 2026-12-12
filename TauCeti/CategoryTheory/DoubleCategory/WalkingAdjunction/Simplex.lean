@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.DoubleCategory.WalkingAdjunction.Basic
-public import TauCeti.CategoryTheory.Bicategory.Adjunction.Postcomp
+public import TauCeti.CategoryTheory.Bicategory.Adjunction.Postcomp.Basic
 public import TauCeti.CategoryTheory.Monad.SimplicialResolution.Augmented
 public import Mathlib.CategoryTheory.Adjunction.Opposites
 public import TauCeti.AlgebraicTopology.SimplexCategory.Augmented

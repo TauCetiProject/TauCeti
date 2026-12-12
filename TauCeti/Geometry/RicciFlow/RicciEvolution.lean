@@ -68,7 +68,7 @@ private theorem inner_hom_deriv_difference_of_ricciFlow
         (E := fun z : M ↦ TangentSpace I z →L[ℝ] TangentSpace I z →L[ℝ] ℝ) y (B y)) :=
     (cov t).contMDiff_ricciTensor
   have hC := g.contMDiff_deriv_difference_of_isLeviCivitaConnection
-    (c := id) (t := t) contMDiffAt_id hcov
+    (c := id) (t := t) mdifferentiableAt_id (Filter.Eventually.of_forall hcov)
   have hLC := g.isLeviCivitaConnection_of_apply_eq_inner (hcov t) hg
   have hpair (y : M) (a b c : TangentSpace I y) :
       inner ℝ (C y a b) c = -(cov t).bilinear B y b a c -
@@ -174,7 +174,8 @@ private theorem hasDerivAt_ricciTensor_of_ricciFlow_sum_secondDerivative
     ring
   have hd := hasDerivAt_ricciTensor_sum_of_hasDerivAt_difference (x := x) (C := C)
     (Filter.Eventually.of_forall
-      (g.hasDerivAt_difference_of_isLeviCivitaConnection (c := id) (t := t) contMDiffAt_id hcov))
+      (g.hasDerivAt_difference_of_isLeviCivitaConnection (c := id) (t := t)
+        mdifferentiableAt_id (Filter.Eventually.of_forall hcov)))
     (congrFun (hcov t).torsion x)
     (fun _ _ hX hZ ↦ g.contMDiffAt_covariantDerivative_apply_of_isLeviCivitaConnection
       (c := id) contMDiffAt_id hcov ((hX x).of_le (by simp)) ((hZ x).of_le (by simp)))

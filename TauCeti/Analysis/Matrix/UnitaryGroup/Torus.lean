@@ -14,7 +14,7 @@ import TauCeti.Algebra.Group.Subgroup.Centralizer
 import TauCeti.Analysis.Complex.Circle.Basic
 import TauCeti.Analysis.Complex.Circle.BigOperators
 import TauCeti.LinearAlgebra.Matrix.Diagonal
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Unitary
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Unitary.Basic
 
 /-!
 # The diagonal torus of the unitary group
@@ -108,7 +108,8 @@ theorem coe_unitaryTorusHom_const (a : Circle) :
 of the general linear group with the entries `z i` viewed as units of `ℂ`. -/
 @[simp]
 theorem toUnits_unitaryTorusHom (z : n → Circle) :
-    Unitary.toUnits (unitaryTorusHom n z) = diagGL fun i => Circle.toUnits (z i) :=
+    Unitary.toUnits (unitaryTorusHom n z) = GeneralLinearGroup.diagonal fun i =>
+        Circle.toUnits (z i) :=
   Units.ext <| by simp
 
 /-- The parametrization `TauCeti.unitaryTorusHom n` of the diagonal torus by `card n` circles is

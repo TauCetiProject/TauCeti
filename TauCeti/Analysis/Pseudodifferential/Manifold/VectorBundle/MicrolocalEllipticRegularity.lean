@@ -742,18 +742,18 @@ private theorem quantizeTestFunctionCLM_map_eq_smulLeftCLM {W' : Type*} [NormedA
     (hΦ : ∀ A, Φ A = (eW : W →L[ℂ] W') ∘L A ∘L (eW.symm : W' →L[ℂ] W)) {R r : ℝ}
     (ha' : (a.map Φ).toSymbol.HasNearDiagonalKernel R)
     (hcW : cW.toSymbol.HasNearDiagonalKernel r) (g : 𝓓((⊤ : Opens (CoordinateSpace n)), W')) :
-    Symbol.quantizeTestFunctionCLM ha' g = TestFunction.smulLeftCLM φ₁.contDiff
-      (Symbol.quantizeTestFunctionCLM hcW (TestFunction.smulLeftCLM ψ₁.contDiff g)) := by
+    Symbol.quantizeTestFunctionCLM ha' g = TestFunction.smulLeftCLM' φ₁.contDiff
+      (Symbol.quantizeTestFunctionCLM hcW (TestFunction.smulLeftCLM' ψ₁.contDiff g)) := by
   refine TestFunction.ext fun y ↦ ?_
-  set g₁ := TestFunction.smulLeftCLM ψ₁.contDiff g
+  set g₁ := TestFunction.smulLeftCLM' ψ₁.contDiff g
   -- Conjugating back and forth by `eW` reduces this to the chart symbol computation, with input
   -- `ψ₁ g` read in `W`.
-  rw [Symbol.quantizeTestFunctionCLM_apply, TestFunction.smulLeftCLM_apply,
+  rw [Symbol.quantizeTestFunctionCLM_apply, TestFunction.smulLeftCLM'_apply,
     Symbol.quantizeTestFunctionCLM_apply, ClassicalSymbol.toSymbol_map,
     Symbol.coefficient_map_eq_comp_comp _ _ hΦ, Symbol.quantizeSchwartzValue_comp_comp,
     quantizeSchwartzValue_eq_smul_of_sectionChartQuantization hc hcF hφ₁ hψ₁ ha hΘ hχ _
       ((g₁.hasCompactSupport.toSchwartzMap g₁.contDiff).postcompCLM (eW.symm : _ →L[ℂ] W))
-      fun z ↦ by simp [g₁, TestFunction.smulLeftCLM_apply],
+      fun z ↦ by simp [g₁, TestFunction.smulLeftCLM'_apply],
     ContinuousLinearMap.map_smul_of_tower, ClassicalSymbol.toSymbol_map,
     Symbol.coefficient_map_eq_comp_comp _ _ hΨ, Symbol.quantizeSchwartzValue_comp_comp]
   simp only [ContinuousLinearEquiv.coe_coe, ContinuousLinearEquiv.apply_symm_apply]

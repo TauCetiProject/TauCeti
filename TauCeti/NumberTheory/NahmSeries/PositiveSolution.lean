@@ -15,6 +15,7 @@ import TauCeti.Analysis.SpecialFunctions.Polylogarithm.ClosedDisc
 import TauCeti.Analysis.SpecialFunctions.Polylogarithm.Continuity
 import TauCeti.Analysis.SpecialFunctions.Polylogarithm.Holomorphy
 import TauCeti.LinearAlgebra.Matrix.PosDef.CoordinateBound
+import TauCeti.NumberTheory.Real.GoldenRatio
 
 /-!
 # The positive solution of the Nahm equations
@@ -44,6 +45,9 @@ coordinates carry the Bloch class and the dilogarithm value attached to `A`.
   coordinates.
 * `TauCeti.nahmSolution_one`, `TauCeti.nahmSolution_two`: for the scalar matrices `1` and `2` the
   positive solution is constant, equal to `1 / 2` and to the inverse `φ⁻¹` of the golden ratio.
+* `TauCeti.nahmSolution_half`, `TauCeti.nahmSolution_map_half`: for the `1 × 1` matrix `1 / 2`,
+  real or rational, the positive solution is `1 - φ⁻¹ = φ⁻²`, and
+  `TauCeti.positiveRootLift_two_nahmSolution_map_half`: its nonnegative square root is `φ⁻¹`.
 
 ## Implementation notes
 
@@ -288,6 +292,20 @@ theorem nahmEq_nahmSolution_of_existsUnique (h : ∃! x, NahmEq A x) :
 theorem nahmSolution_of_not_existsUnique (h : ¬∃! x, NahmEq A x) : nahmSolution A = 0 := by
   rw [nahmSolution, dite_eq_right h]
 
+/-- The coordinates of `TauCeti.nahmSolution A` are nonnegative, for every real matrix `A`: they
+lie in the open unit cube or are the junk value `0`. -/
+theorem nahmSolution_nonneg (A : Matrix ι ι ℝ) (i : ι) : 0 ≤ nahmSolution A i := by
+  by_cases h : ∃! x, NahmEq A x
+  · exact ((nahmEq_nahmSolution_of_existsUnique h).pos i).le
+  · simp [nahmSolution_of_not_existsUnique h]
+
+/-- The coordinates of `TauCeti.nahmSolution A` are less than `1`, for every real matrix `A`: they
+lie in the open unit cube or are the junk value `0`. -/
+theorem nahmSolution_lt_one (A : Matrix ι ι ℝ) (i : ι) : nahmSolution A i < 1 := by
+  by_cases h : ∃! x, NahmEq A x
+  · exact (nahmEq_nahmSolution_of_existsUnique h).lt_one i
+  · simp [nahmSolution_of_not_existsUnique h]
+
 /-- When the unsigned Nahm equations of `A` have exactly one solution, a point solves them exactly
 when it is `TauCeti.nahmSolution A`. -/
 theorem nahmEq_iff_eq_nahmSolution_of_existsUnique (h : ∃! y, NahmEq A y) :
@@ -349,5 +367,34 @@ theorem nahmSolution_two [DecidableEq ι] : nahmSolution (2 : Matrix ι ι ℝ) 
     rw [Finset.prod_eq_single i (fun j _ hj ↦ by simp [ofNat_apply, hj.symm]) (by simp)]
     simpa [ofNat_apply] using h₁
   exact (h.eq_nahmSolution (PosSemidef.ofNat 2)).symm
+
+open scoped goldenRatio in
+/-- For the `1 × 1` matrix `A = 1 / 2` the positive solution is `x = 1 - φ⁻¹ = φ⁻² = (3 - √5) / 2`,
+the square of the inverse of the golden ratio. -/
+theorem nahmSolution_half : nahmSolution !![(1 / 2 : ℝ)] = fun _ ↦ 1 - φ⁻¹ :=
+  (nahmEq_half_one_sub_goldenRatio_inv.eq_nahmSolution
+    ((Matrix.posDef_fin_one_iff _).2 (by norm_num)).posSemidef).symm
+
+open scoped goldenRatio in
+/-- The rational `1 × 1` matrix `A = 1 / 2` has the positive solution `1 - φ⁻¹ = φ⁻²`
+(`TauCeti.nahmSolution_half`). -/
+theorem nahmSolution_map_half :
+    nahmSolution (!![(1 / 2 : ℚ)].map ((↑) : ℚ → ℝ)) = fun _ ↦ 1 - φ⁻¹ := by
+  rw [← nahmSolution_half]
+  congr 1
+  ext i j
+  fin_cases i
+  fin_cases j
+  simp
+
+open scoped goldenRatio in
+/-- For `A = 1 / 2` and `d = 2` the positive root lift of the positive solution `1 - φ⁻¹ = φ⁻²` is
+its nonnegative square root `φ⁻¹`, not `-φ⁻¹`. -/
+theorem positiveRootLift_two_nahmSolution_map_half :
+    positiveRootLift 2 (nahmSolution (!![(1 / 2 : ℚ)].map ((↑) : ℚ → ℝ))) = fun _ ↦ φ⁻¹ := by
+  rw [nahmSolution_map_half]
+  ext
+  simp only [positiveRootLift_apply]
+  rw [Nat.cast_ofNat, ← one_div (2 : ℝ), ← Real.sqrt_eq_rpow, sqrt_one_sub_inv_goldenRatio]
 
 end TauCeti
