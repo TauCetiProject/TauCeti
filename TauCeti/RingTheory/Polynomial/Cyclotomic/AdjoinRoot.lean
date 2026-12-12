@@ -7,22 +7,36 @@ module
 
 public import Mathlib.RingTheory.Polynomial.Cyclotomic.Basic
 import Mathlib.RingTheory.Polynomial.Cyclotomic.Roots
+import Mathlib.RingTheory.RootsOfUnity.Lemmas
 
 /-!
 # The quotient of a polynomial ring by a cyclotomic polynomial
 
-For a commutative ring `R`, the root of the cyclotomic polynomial `Φ_n` in `R[X]/(Φ_n)` is an
+For a commutative ring `R`, the root `z` of the cyclotomic polynomial `Φ_n` in `R[X]/(Φ_n)` is an
 `n`-th root of unity, and `R[X]/(Φ_0)` is the zero ring, since `Φ_0 = 1`. Over `ℤ`, `Φ_n` is
 irreducible, so it is the minimal polynomial of each of its roots in a domain of characteristic
-zero, and realizing `ℤ[X]/(Φ_n)` at such a root is injective.
+zero, and realizing `ℤ[X]/(Φ_n)` at such a root is injective. For `n ≠ 0`, `ℤ[X]/(Φ_n)` is a domain
+in which `z` is a primitive `n`-th root of unity.
+
+The product `∏_{k = 1}^{n - 1} (1 - z ^ k)` is `n`, over every `R`. Over `ℤ` this is Mathlib's
+`IsPrimitiveRoot.prod_one_sub_pow_eq_order`, and the identity passes to `R` along `ℤ → R`. It holds
+even where `z` is not a primitive root: over `ZMod 2` at `n = 2`, `z = -1 = 1` has order one, and
+the identity `1 - z = 2` reads `0 = 0`.
 
 ## Main results
 
-* `Polynomial.root_adjoinRoot_cyclotomic_pow_eq_one`: the root of `Φ_n` in `R[X]/(Φ_n)` is an
-  `n`-th root of unity.
+* `Polynomial.root_adjoinRoot_cyclotomic_pow_eq_one`,
+  `Polynomial.root_adjoinRoot_cyclotomic_pow_mul_eq_one`: the root of `Φ_n` in `R[X]/(Φ_n)` is an
+  `n`-th root of unity, hence an `n k`-th root of unity.
 * `Polynomial.subsingleton_adjoinRoot_cyclotomic_zero`: `R[X]/(Φ_0)` is the zero ring.
 * `Polynomial.lift_adjoinRoot_cyclotomic_injective`: realizing `ℤ[X]/(Φ_n)` at a root of `Φ_n` in
   a domain of characteristic zero is injective.
+* `Polynomial.isDomain_adjoinRoot_cyclotomic_int`,
+  `Polynomial.isPrimitiveRoot_root_adjoinRoot_cyclotomic_int`: for `n ≠ 0`, `ℤ[X]/(Φ_n)` is a
+  domain, and its root of `Φ_n` is a primitive `n`-th root of unity.
+* `Polynomial.prod_one_sub_root_adjoinRoot_cyclotomic_pow`: `∏_{k = 1}^{n - 1} (1 - z ^ k) = n`
+  in `R[X]/(Φ_n)`. `Polynomial.prod_one_sub_root_adjoinRoot_cyclotomic_pow_mul_add` shifts the
+  exponents by a multiple `n j` of `n`.
 -/
 
 public section
@@ -36,6 +50,12 @@ variable (R n) in
 theorem root_adjoinRoot_cyclotomic_pow_eq_one : AdjoinRoot.root (cyclotomic n R) ^ n = 1 := by
   have h := AdjoinRoot.mk_eq_zero.mpr (cyclotomic.dvd_X_pow_sub_one n R)
   rwa [map_sub, map_pow, AdjoinRoot.mk_X, map_one, sub_eq_zero] at h
+
+variable (R n) in
+/-- The root of `Φ_n` in `R[X]/(Φ_n)` is also an `n k`-th root of unity. -/
+theorem root_adjoinRoot_cyclotomic_pow_mul_eq_one (k : ℕ) :
+    AdjoinRoot.root (cyclotomic n R) ^ (n * k) = 1 := by
+  rw [pow_mul, root_adjoinRoot_cyclotomic_pow_eq_one, one_pow]
 
 variable (R) in
 /-- `R[X]/(Φ_0)` is the zero ring, since `Φ_0 = 1`. -/
@@ -63,5 +83,43 @@ theorem lift_adjoinRoot_cyclotomic_injective {K : Type*} [CommRing K] [IsDomain 
   rw [AdjoinRoot.lift_mk] at hx
   rw [AdjoinRoot.mk_eq_zero, ← hmin]
   exact minpoly.isIntegrallyClosed_dvd hint (by rwa [aeval_def, algebraMap_int_eq])
+
+/-- For `n ≠ 0`, `ℤ[X]/(Φ_n)` is a domain, since `Φ_n` is irreducible over `ℤ`. -/
+instance isDomain_adjoinRoot_cyclotomic_int [NeZero n] : IsDomain (AdjoinRoot (cyclotomic n ℤ)) :=
+  AdjoinRoot.isDomain_of_prime (cyclotomic.irreducible (NeZero.pos n)).prime
+
+/-- For `n ≠ 0`, the root of `Φ_n` in `ℤ[X]/(Φ_n)` is a primitive `n`-th root of unity: it is a
+root of `Φ_n` in a domain of characteristic zero. -/
+theorem isPrimitiveRoot_root_adjoinRoot_cyclotomic_int [NeZero n] :
+    IsPrimitiveRoot (AdjoinRoot.root (cyclotomic n ℤ)) n := by
+  have : CharZero (AdjoinRoot (cyclotomic n ℤ)) := charZero_of_injective_algebraMap
+    (AdjoinRoot.of.injective_of_degree_ne_zero (degree_cyclotomic_pos n ℤ (NeZero.pos n)).ne')
+  rw [← isRoot_cyclotomic_iff, ← map_cyclotomic n (AdjoinRoot.of (cyclotomic n ℤ))]
+  exact AdjoinRoot.isRoot_root _
+
+variable (R n) in
+/-- The root `z` of `Φ_n` in `R[X]/(Φ_n)` satisfies `∏_{k = 1}^{n - 1} (1 - z ^ k) = n`. At `n = 1`
+the product is empty. -/
+theorem prod_one_sub_root_adjoinRoot_cyclotomic_pow :
+    ∏ k ∈ Finset.range (n - 1), (1 - AdjoinRoot.root (cyclotomic n R) ^ (k + 1)) = n := by
+  cases n with
+  | zero =>
+    have := subsingleton_adjoinRoot_cyclotomic_zero R
+    exact Subsingleton.elim _ _
+  | succ n =>
+    -- Over `ℤ` this is the product formula for a primitive root of unity in a domain.
+    have h := congrArg (AdjoinRoot.map (Int.castRingHom R) _ _
+      (map_cyclotomic (n + 1) (Int.castRingHom R)).symm.dvd)
+      isPrimitiveRoot_root_adjoinRoot_cyclotomic_int.prod_one_sub_pow_eq_order
+    simpa [map_prod, AdjoinRoot.map_root] using h
+
+variable (R n) in
+/-- The root `z` of `Φ_n` in `R[X]/(Φ_n)` satisfies `∏_{i = 1}^{n - 1} (1 - z ^ (n k + i)) = n`,
+since `z ^ (n k) = 1`. -/
+theorem prod_one_sub_root_adjoinRoot_cyclotomic_pow_mul_add (k : ℕ) :
+    ∏ i ∈ Finset.range (n - 1),
+      (1 - AdjoinRoot.root (cyclotomic n R) ^ (n * k + (i + 1))) = n := by
+  simp_rw [pow_add _ (n * k), root_adjoinRoot_cyclotomic_pow_mul_eq_one, one_mul]
+  exact prod_one_sub_root_adjoinRoot_cyclotomic_pow R n
 
 end Polynomial
