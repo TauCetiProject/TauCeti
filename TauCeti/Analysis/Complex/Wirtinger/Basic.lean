@@ -407,11 +407,23 @@ theorem _root_.ContDiff.continuous_conjWirtingerDeriv_apply {g : V → W} (hg : 
   continuous_iff_continuousAt.2 fun x ↦
     (hg.contDiffAt.conjWirtingerDeriv_apply (m := 0) (by simp) v).continuousAt
 
+/-- The conjugate Wirtinger derivative of a `C¹` map is continuous. -/
+theorem _root_.ContDiff.continuous_conjWirtingerDeriv {g : V → W} (hg : ContDiff ℝ 1 g) :
+    Continuous (conjWirtingerDeriv g) := by
+  rw [funext (conjWirtingerDeriv_eq_complexAntilinearPart g)]
+  exact ContinuousLinearMap.continuous_complexAntilinearPart.comp (hg.continuous_fderiv one_ne_zero)
+
 /-- The Wirtinger derivative of a `C¹` map, evaluated on a fixed vector, is continuous. -/
 theorem _root_.ContDiff.continuous_wirtingerDeriv_apply {g : V → W} (hg : ContDiff ℝ 1 g)
     (v : V) : Continuous fun z ↦ wirtingerDeriv g z v :=
   continuous_iff_continuousAt.2 fun x ↦
     (hg.contDiffAt.wirtingerDeriv_apply (m := 0) (by simp) v).continuousAt
+
+/-- The Wirtinger derivative of a `C¹` map is continuous. -/
+theorem _root_.ContDiff.continuous_wirtingerDeriv {g : V → W} (hg : ContDiff ℝ 1 g) :
+    Continuous (wirtingerDeriv g) := by
+  rw [funext (wirtingerDeriv_eq_complexLinearPart g)]
+  exact ContinuousLinearMap.continuous_complexLinearPart.comp (hg.continuous_fderiv one_ne_zero)
 
 /-- The conjugate Wirtinger derivative vanishes off the topological support. -/
 theorem conjWirtingerDeriv_of_notMem_tsupport {g : V → W} {x : V} (hx : x ∉ tsupport g) :

@@ -335,9 +335,8 @@ theorem map_comp_baseChangeSplittingAlgEquiv_symm_comp_singleAlgHom
   · intro ω
     simp [RingHom.comp_apply, conjugateMapRingEquiv_algebraMap]
   · intro c
-    simp only [RingHom.comp_apply, AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom,
-      RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom, AlgEquiv.coe_toRingEquiv,
-      conjugateMapRingEquiv_conjugateInclude,
+    simp only [RingHom.comp_apply, AlgHom.toRingHom_eq_coe, RingEquiv.toRingHom_eq_coe,
+      AlgEquiv.coe_toRingEquiv, RingHom.coe_coe, conjugateMapRingEquiv_conjugateInclude,
       baseChangeSplittingAlgEquiv_symm_singleAlgHom_conjugateInclude]
     have hinclude : IsScalarTower.toAlgHom K Ω (Ω ⊗[K] WeilRestriction K B C) =
         (includeLeft : Ω →ₐ[K] Ω ⊗[K] WeilRestriction K B C) := by
@@ -359,7 +358,7 @@ theorem map_baseChangeSplittingAlgEquiv_symm_singleAlgHom_conjugateInclude
           (conjugateInclude C (σ • τ) c)) := by
   simpa only [RingHom.comp_apply, AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom,
     RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom, AlgEquiv.coe_toRingEquiv,
-    conjugateMapRingEquiv_conjugateInclude] using
+    RingHom.coe_coe, conjugateMapRingEquiv_conjugateInclude] using
     RingHom.congr_fun (map_comp_baseChangeSplittingAlgEquiv_symm_comp_singleAlgHom σ τ)
       (conjugateInclude C τ c)
 

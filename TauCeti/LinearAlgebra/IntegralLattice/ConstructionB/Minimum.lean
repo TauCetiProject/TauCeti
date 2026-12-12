@@ -33,6 +33,7 @@ the Construction B carrier has norm at least `4` (`four_le_form_self`).
 
 * `TauCeti.ConstructionB.eight_le_sum_sq`: the bound for Construction B vectors.
 * `TauCeti.ConstructionB.four_le_form_self`: the same bound for the halved dot product.
+* `TauCeti.ConstructionB.sum_two_mul_add_one_sq`: the squared length of an odd vector `2z + 𝟙`.
 * `TauCeti.ConstructionB.card_add_eight_le_sum_sq`: the bound for the odd shifted coset.
 
 ## References
@@ -100,6 +101,14 @@ theorem four_le_form_self (hC : ∀ c ∈ C, c ≠ 0 → 8 ≤ hammingNorm c) {x
   simp_rw [← sq]
   linarith
 
+/-- **The squared length of an odd vector.** An odd integer vector `a = 2z + 𝟙` has squared
+length `∑ aᵢ² = #ι + 4 ∑ zᵢ (zᵢ + 1)`, the length plus four times a sum of products of
+consecutive integers. -/
+theorem sum_two_mul_add_one_sq (z : ι → ℤ) :
+    ∑ i, (2 * z i + 1) ^ 2 = Fintype.card ι + 4 * ∑ i, z i * (z i + 1) := by
+  have h (i : ι) : (2 * z i + 1) ^ 2 = 1 + 4 * (z i * (z i + 1)) := by ring
+  simp_rw [h, sum_add_distrib, ← mul_sum, sum_const, card_univ, nsmul_eq_mul, mul_one]
+
 /-- **The odd shifted coset of Construction B is not short.** If `C` is doubly even and the
 length is divisible by eight, every odd vector `a = 2z + 𝟙` with `z` reducing into `C` modulo two
 and `∑ aᵢ ≡ 4 (mod 8)` has squared length at least the length plus eight. -/
@@ -107,9 +116,7 @@ theorem card_add_eight_le_sum_sq (hC : BinaryCode.IsDoublyEven C) (hι : 8 ∣ F
     {z : ι → ℤ} (hz : (fun i ↦ (z i : ZMod 2)) ∈ C)
     (hsum : ∑ i, (2 * z i + 1) ≡ 4 [ZMOD 8]) :
     (Fintype.card ι : ℤ) + 8 ≤ ∑ i, (2 * z i + 1) ^ 2 := by
-  have hsq : ∑ i, (2 * z i + 1) ^ 2 = Fintype.card ι + 4 * ∑ i, z i * (z i + 1) := by
-    have h (i : ι) : (2 * z i + 1) ^ 2 = 1 + 4 * (z i * (z i + 1)) := by ring
-    simp_rw [h, sum_add_distrib, ← mul_sum, sum_const, card_univ, nsmul_eq_mul, mul_one]
+  have hsq := sum_two_mul_add_one_sq z
   have hnonneg (i : ι) : 0 ≤ z i * (z i + 1) := by
     rcases le_or_gt 0 (z i) with h | h <;> nlinarith
   have hpar : (2 : ℤ) ∣ ∑ i, z i * (z i + 1) :=

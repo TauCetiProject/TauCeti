@@ -40,7 +40,8 @@ bound variable, is evaluated.
 
 ## Main results
 
-* `Matrix.comp_vec2`: `f ∘ ![a₀, a₁] = ![f a₀, f a₁]`.
+* `Matrix.comp_vec2`: `f ∘ ![a₀, a₁] = ![f a₀, f a₁]`, and its triple analogue
+  `Matrix.comp_vec3`.
 * `Matrix.vec2_apply_apply`: `(fun i ↦ ![f, g] i y) = ![f y, g y]` for dependent functions.
 * `TauCeti.eq_of_smul_vecCons_one_eq`: rows of the form `![x, 1]` have unique first coordinates
   up to scalar rescaling.
@@ -64,6 +65,11 @@ namespace Matrix
 /-- Postcomposing a pair with a function applies the function to both entries. -/
 theorem comp_vec2 {α β : Type*} (f : α → β) (a₀ a₁ : α) : f ∘ ![a₀, a₁] = ![f a₀, f a₁] :=
   (FinVec.map_eq f ![a₀, a₁]).symm
+
+/-- Postcomposing a triple with a function applies the function to all three entries. -/
+theorem comp_vec3 {α β : Type*} (f : α → β) (a₀ a₁ a₂ : α) :
+    f ∘ ![a₀, a₁, a₂] = ![f a₀, f a₁, f a₂] :=
+  (FinVec.map_eq f ![a₀, a₁, a₂]).symm
 
 /-- Evaluating a pair of dependent functions entrywise at a point evaluates both entries. Unlike
 Mathlib's `Matrix.cons_val'`, the functions may be dependent, such as vector fields. -/

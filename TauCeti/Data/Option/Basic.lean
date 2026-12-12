@@ -13,6 +13,7 @@ public import Mathlib.Data.Option.Basic
 * `Option.unattach_bind`: forgetting subtype membership commutes with `Option.bind`.
 * `Option.unattach_inj`, `Option.unattach_map`, `Option.map_unattach_eq_map_val`: injectivity of
   `Option.unattach` and compatibility with `Option.map`.
+* `Option.elim_le`: a common upper bound of both branches bounds `Option.elim`.
 -/
 
 public section
@@ -43,5 +44,11 @@ theorem unattach_map {α β : Type*} {q : β → Prop} (o : Option α)
 theorem map_unattach_eq_map_val {α β : Type*} {p : α → Prop} (o : Option {x // p x}) (g : α → β) :
     o.unattach.map g = o.map fun x ↦ g x.val := by
   cases o <;> rfl
+
+/-- If `b` and every value of `f` lie below `c`, then so does `o.elim b f`. -/
+theorem elim_le {α β : Type*} [LE β] {b c : β} {f : α → β} (hb : b ≤ c) (hf : ∀ a, f a ≤ c)
+    (o : Option α) : o.elim b f ≤ c := by
+  cases o
+  exacts [hb, hf _]
 
 end Option
