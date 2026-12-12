@@ -60,9 +60,7 @@ def leftDualRelations : Relations k S (L V) where
   smul_mem' c z hz x hx := by
     induction c using TensorProduct.inductionOn with
     | tmul s b =>
-      have h : op s • x ∈ R := by
-        simpa only [mem_rightRelations_iff] using
-          (rightRelations R).smul_mem (op s) ((mem_rightRelations_iff R x).2 hx)
+      have h : op s • x ∈ R := Subbimodule.smul_mem' R (op s) hx
       rw [← op_unop b, BimoduleLeftDual.tensorBimoduleMap_smul_tmul_apply, hz _ h, zero_mul]
     | add a b ha hb => rw [add_smul, map_add, LinearMap.add_apply, ha, hb, zero_add]
 
@@ -77,7 +75,7 @@ open BimoduleRightDual
 
 variable [Module.Finite Sᵐᵒᵖ V] [Module.Projective Sᵐᵒᵖ V]
 local notation "e" => LinearEquiv.restrictScalars k (unopDualEvalEquiv S V)
-local notation "QDual" => BimoduleRightDual S (T ⧸ rightRelations R)
+local notation "QDual" => BimoduleRightDual S (T ⧸ Subbimodule.toSubmodule' R)
 
 /-- Mixed evaluation pulls the left-dual relation space back to the left annihilator. -/
 theorem mixedTensor_mem_leftDualRelations_iff (p : T) :

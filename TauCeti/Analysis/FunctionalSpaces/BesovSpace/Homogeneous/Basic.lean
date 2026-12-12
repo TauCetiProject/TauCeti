@@ -928,17 +928,17 @@ private theorem exists_norm_toHomogeneousBesovSpace_of_bump_le (φ' : ContDiffBu
   refine ⟨K * (2 * L), fun u ↦ ?_⟩
   obtain ⟨f', hf', hle⟩ := hKL u.block fun k ↦ (coe_block u k).symm
   -- The weighted block norms of `u`, and their window sums, as elements of `ℓ^q(ℤ)`.
-  set b := lp.normSeq u.weightedBlocks
+  set b := lp.toNorm u.weightedBlocks
   obtain ⟨w, hw, hwn⟩ := lp.exists_eq_sum_Ico_add_and_norm_le b L
   obtain ⟨v, hv, hvn⟩ := exists_toDistr_eq_and_norm_le_of_homogeneousLittlewoodPaleyBlock_eq f'
     (K • w) hf' fun j ↦ by
       rw [lp.coeFn_smul, Pi.smul_apply, smul_eq_mul, hw]
-      simpa only [b, lp.normSeq_apply, norm_weightedBlocks_apply] using hle j
+      simpa only [b, lp.toNorm_apply, norm_weightedBlocks_apply] using hle j
   rw [← ext (hv.trans (MemHomogeneousBesov.toDistr_toHomogeneousBesovSpace _).symm)]
   calc ‖v‖ ≤ ‖K • w‖ := hvn
     _ = K * ‖w‖ := by rw [norm_smul, Real.norm_of_nonneg hK]
     _ ≤ K * (2 * L * ‖b‖) := by gcongr
-    _ = K * (2 * L) * ‖u‖ := by rw [lp.norm_normSeq, norm_weightedBlocks, mul_assoc K]
+    _ = K * (2 * L) * ‖u‖ := by rw [lp.norm_toNorm, norm_weightedBlocks, mul_assoc K]
 
 variable (F) in
 /-- **Independence of the bump function.** The homogeneous Besov spaces `\dot B^s_{p,q}` built
