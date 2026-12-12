@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Discrete.Basic
+public import Mathlib.CategoryTheory.Limits.IsLimit
 
 /-!
 # Discrete categories
@@ -36,6 +37,40 @@ public section
 universe w' w v
 
 namespace CategoryTheory
+
+open Limits
+
+/-- Taking the preimage of a natural transformation under the discrete-diagram equivalence
+recovers its components. -/
+lemma piEquivalenceFunctorDiscrete_homEquiv_symm_apply {J C : Type*} [Category* C]
+    {F G : J → C}
+    (η : (piEquivalenceFunctorDiscrete J C).functor.obj F ⟶
+      (piEquivalenceFunctorDiscrete J C).functor.obj G) (j : J) :
+    (piEquivalenceFunctorDiscrete J C).fullyFaithfulFunctor.homEquiv.symm η j = η.app ⟨j⟩ := by
+  -- The forward functor turns a family of morphisms into a natural transformation with
+  -- those same components, so evaluation at `⟨j⟩` computes the `j`th morphism.
+  exact NatTrans.congr_app
+    ((piEquivalenceFunctorDiscrete J C).fullyFaithfulFunctor.homEquiv.apply_symm_apply η) ⟨j⟩
+
+/-- The limit Hom equivalence for a discrete diagram gives the composites with its projections. -/
+lemma Limits.IsLimit.piEquivalenceFunctorDiscrete_homEquiv_apply {J C : Type*} [Category* C]
+    {F : J → C} {c : Cone (Discrete.functor F)} (hc : IsLimit c) {X : C}
+    (f : X ⟶ c.pt) (j : J) :
+    (hc.homEquiv.trans ((piEquivalenceFunctorDiscrete J C).fullyFaithfulFunctor.homEquiv
+      (X := fun _ ↦ X) (Y := F)).symm) f j = f ≫ c.π.app ⟨j⟩ := by
+  exact (piEquivalenceFunctorDiscrete_homEquiv_symm_apply (F := fun _ ↦ X) (G := F)
+    (hc.homEquiv f) j).trans (by
+      simpa only [Equiv.symm_apply_apply] using (hc.homEquiv_symm_π_app (hc.homEquiv f) ⟨j⟩).symm)
+
+/-- The colimit Hom equivalence for a discrete diagram gives the composites with its inclusions. -/
+lemma Limits.IsColimit.piEquivalenceFunctorDiscrete_homEquiv_apply {J C : Type*} [Category* C]
+    {F : J → C} {c : Cocone (Discrete.functor F)} (hc : IsColimit c) {X : C}
+    (f : c.pt ⟶ X) (j : J) :
+    (hc.homEquiv.trans ((piEquivalenceFunctorDiscrete J C).fullyFaithfulFunctor.homEquiv
+      (X := F) (Y := fun _ ↦ X)).symm) f j = c.ι.app ⟨j⟩ ≫ f := by
+  exact (piEquivalenceFunctorDiscrete_homEquiv_symm_apply (F := F) (G := fun _ ↦ X)
+    (hc.homEquiv f) j).trans (by
+      simpa only [Equiv.symm_apply_apply] using (hc.ι_app_homEquiv_symm (hc.homEquiv f) ⟨j⟩).symm)
 
 /-- Dependent elimination for morphisms in a discrete category: every morphism has equal
 endpoints and equals the identity. The body is exposed so it computes definitionally at
