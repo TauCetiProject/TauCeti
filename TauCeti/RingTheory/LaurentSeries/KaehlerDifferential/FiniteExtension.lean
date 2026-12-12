@@ -370,13 +370,13 @@ noncomputable def laurentDifferentialEquiv (e : L ≃ₐ[K⸨X⸩] Level K d) :
     ((Extension.ContinuousKaehlerDifferential.equivLevelContinuousKaehlerDifferential
       K d).toLinearEquiv.restrictScalars K⸨X⸩)
 
-/-- `e.laurentDifferentialEquiv` transports along `e` via `mapSemilinear` and then identifies with
+/-- `e.laurentDifferentialEquiv` transports along `e` via `mapAlgHom` and then identifies with
 explicit level one-forms via `equivLevelContinuousKaehlerDifferential K d`. -/
 theorem laurentDifferentialEquiv_apply (e : L ≃ₐ[K⸨X⸩] Level K d)
     (ω : Extension.ContinuousKaehlerDifferential K L) :
     e.laurentDifferentialEquiv ω =
       Extension.ContinuousKaehlerDifferential.equivLevelContinuousKaehlerDifferential K d
-        (Extension.ContinuousKaehlerDifferential.mapSemilinear
+        (Extension.ContinuousKaehlerDifferential.mapAlgHom
           (e : L →ₐ[K⸨X⸩] Level K d) ω) := by
   rw [laurentDifferentialEquiv, LinearEquiv.trans_apply,
     Extension.ContinuousKaehlerDifferential.congrLinearEquiv_apply,
@@ -384,11 +384,11 @@ theorem laurentDifferentialEquiv_apply (e : L ≃ₐ[K⸨X⸩] Level K d)
 
 /-- The inverse of `e.laurentDifferentialEquiv` applies
 `(equivLevelContinuousKaehlerDifferential K d).symm` followed by
-`mapSemilinear (e.symm : Level K d →ₐ[K⸨X⸩] L)`. -/
+`mapAlgHom (e.symm : Level K d →ₐ[K⸨X⸩] L)`. -/
 theorem laurentDifferentialEquiv_symm_apply (e : L ≃ₐ[K⸨X⸩] Level K d)
     (ω : Level.ContinuousKaehlerDifferential K d) :
     e.laurentDifferentialEquiv.symm ω =
-      Extension.ContinuousKaehlerDifferential.mapSemilinear
+      Extension.ContinuousKaehlerDifferential.mapAlgHom
         (e.symm : Level K d →ₐ[K⸨X⸩] L)
         ((Extension.ContinuousKaehlerDifferential.equivLevelContinuousKaehlerDifferential
           K d).symm ω) := by
@@ -402,7 +402,7 @@ theorem laurentDifferentialEquiv_map (e : L ≃ₐ[K⸨X⸩] Level K d)
     (ω : TauCeti.ContinuousKaehlerDifferential K) :
     e.laurentDifferentialEquiv (Extension.ContinuousKaehlerDifferential.map K L ω) =
       Level.ContinuousKaehlerDifferential.map K d ω := by
-  rw [laurentDifferentialEquiv_apply, Extension.ContinuousKaehlerDifferential.mapSemilinear_map,
+  rw [laurentDifferentialEquiv_apply, Extension.ContinuousKaehlerDifferential.mapAlgHom_map,
     Extension.ContinuousKaehlerDifferential.equivLevelContinuousKaehlerDifferential_map]
 
 @[simp]
@@ -421,8 +421,8 @@ theorem laurentDifferentialEquiv_tensorEquiv (e : L ≃ₐ[K⸨X⸩] Level K d)
   induction η using TensorProduct.inductionOn with
   | tmul x ω =>
     rw [Extension.ContinuousKaehlerDifferential.tensorEquiv_tmul, laurentDifferentialEquiv_apply,
-      Extension.ContinuousKaehlerDifferential.mapSemilinear_smul,
-      Extension.ContinuousKaehlerDifferential.mapSemilinear_map, AlgEquiv.coe_toAlgHom,
+      Extension.ContinuousKaehlerDifferential.mapAlgHom_smul,
+      Extension.ContinuousKaehlerDifferential.mapAlgHom_map, AlgEquiv.coe_toAlgHom,
       ContinuousLinearEquiv.map_smul,
       Extension.ContinuousKaehlerDifferential.equivLevelContinuousKaehlerDifferential_map,
       laurentDifferentialTensorEquiv_tmul]
@@ -441,7 +441,7 @@ theorem laurentDifferentialEquiv_smul (e : L ≃ₐ[K⸨X⸩] Level K d) (x : L)
     (ω : Extension.ContinuousKaehlerDifferential K L) :
     e.laurentDifferentialEquiv (x • ω) = e x • e.laurentDifferentialEquiv ω := by
   rw [laurentDifferentialEquiv_apply, laurentDifferentialEquiv_apply,
-    Extension.ContinuousKaehlerDifferential.mapSemilinear_smul, AlgEquiv.coe_toAlgHom,
+    Extension.ContinuousKaehlerDifferential.mapAlgHom_smul, AlgEquiv.coe_toAlgHom,
     ContinuousLinearEquiv.map_smul]
 
 @[simp]
@@ -457,7 +457,7 @@ in the level parameter `u`. -/
 theorem laurentDifferentialEquiv_D (e : L ≃ₐ[K⸨X⸩] Level K d) (x : L) :
     e.laurentDifferentialEquiv (Extension.ContinuousKaehlerDifferential.D K L x) =
       Level.ContinuousKaehlerDifferential.D K d (e x) := by
-  rw [laurentDifferentialEquiv_apply, Extension.ContinuousKaehlerDifferential.mapSemilinear_D,
+  rw [laurentDifferentialEquiv_apply, Extension.ContinuousKaehlerDifferential.mapAlgHom_D,
     AlgEquiv.coe_toAlgHom,
     Extension.ContinuousKaehlerDifferential.equivLevelContinuousKaehlerDifferential_D]
 
@@ -477,7 +477,7 @@ theorem trace_laurentDifferentialEquiv (e : L ≃ₐ[K⸨X⸩] Level K d)
       Extension.ContinuousKaehlerDifferential.trace K L ω := by
   rw [laurentDifferentialEquiv_apply,
     Extension.ContinuousKaehlerDifferential.trace_equivLevelContinuousKaehlerDifferential,
-    Extension.ContinuousKaehlerDifferential.trace_mapSemilinear_algEquiv]
+    Extension.ContinuousKaehlerDifferential.trace_mapAlgHom_algEquiv]
 
 @[simp]
 theorem trace_laurentDifferentialEquiv_symm (e : L ≃ₐ[K⸨X⸩] Level K d)

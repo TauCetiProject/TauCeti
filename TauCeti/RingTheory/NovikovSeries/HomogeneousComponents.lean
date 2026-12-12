@@ -64,14 +64,9 @@ variable {R H ι : Type*} [Ring R] [AddZeroClass H] {N : H →+ ℝ}
 the coefficients at the exponents of other degrees, each of which is locally constant. -/
 theorem isClosed_gradeBy (f : H → ι) (i : ι) :
     IsClosed (gradeBy R N f i : Set (NovikovSeries R H N)) := by
-  have heq : (gradeBy R N f i : Set (NovikovSeries R H N)) =
-      ⋂ h ∈ (f ⁻¹' {i})ᶜ, {a | a.coeff h = 0} := by
-    ext a
-    simp only [SetLike.mem_coe, mem_gradeBy_iff, mem_iInter, mem_ofPred_eq]
-    exact ⟨fun ha h hh => by_contra fun hne => hh (ha (mem_support.2 hne)),
-      fun ha h hh => by_contra fun hne => mem_support.1 hh (ha h hne)⟩
-  rw [heq]
-  exact isClosed_biInter fun h _ => (isLocallyConstant_coeff h).isClosed_fiber 0
+  rw [show (gradeBy R N f i : Set (NovikovSeries R H N)) = {a | a.support ⊆ f ⁻¹' {i}} from
+    Set.ext fun _ ↦ mem_gradeBy_iff]
+  exact isClosed_setOf_support_subset _
 
 section Proj
 
