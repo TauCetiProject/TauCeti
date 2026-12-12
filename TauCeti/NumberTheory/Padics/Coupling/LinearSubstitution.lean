@@ -38,16 +38,12 @@ theorem subst_coupling_toMvPolynomial_eq_sum {Φ c η R : Type*} [Fintype Φ] [F
       ∑ i : η, ∑ j : η, C (∑ x : Φ × c, A x i ^ p ^ e * A (pr e x.1, x.2) j) *
         (X i ^ p ^ e * X j) := by
   let : ExpChar (MvPowerSeries η R) p := expChar_of_injective_ringHom C_injective p
-  have hrow (x : Φ × c) : (A.toMvPolynomial x : MvPowerSeries η R) =
-      ∑ i, C (A x i) * X i := by
-    rw [A.toMvPolynomial_eq_sum_smul_X, ← MvPolynomial.coeToMvPowerSeries.ringHom_apply, map_sum]
-    simp only [MvPolynomial.coeToMvPowerSeries.ringHom_apply, MvPolynomial.coe_smul,
-      MvPolynomial.coe_X, smul_eq_C_mul]
   rw [subst_coupling A.hasSubst_toMvPolynomial]
+  simp_rw [A.toMvPolynomial_eq_sum_smul_X, MvPolynomial.coe_sum_smul_X]
   calc
     _ = ∑ x : Φ × c, ∑ i : η, ∑ j : η,
         C (A x i ^ p ^ e) * X i ^ p ^ e * (C (A (pr e x.1, x.2) j) * X j) := by
-      simp_rw [hrow, sum_pow_char_pow p e, mul_pow, ← map_pow, Finset.sum_mul, Finset.mul_sum]
+      simp_rw [sum_pow_char_pow p e, mul_pow, ← map_pow, Finset.sum_mul, Finset.mul_sum]
     _ = ∑ i : η, ∑ j : η, ∑ x : Φ × c,
         C (A x i ^ p ^ e) * X i ^ p ^ e * (C (A (pr e x.1, x.2) j) * X j) := by
       rw [Finset.sum_comm (s := (Finset.univ : Finset (Φ × c)))]
