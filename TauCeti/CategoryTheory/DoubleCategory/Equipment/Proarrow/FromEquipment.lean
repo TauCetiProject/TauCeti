@@ -115,7 +115,7 @@ theorem companionMap₂Equiv_eq_iff {a b : D} {f g : a ⟶ b} (F : Companion f) 
       G.counit (Category.id_comp _) (Category.id_comp _),
     PseudoDoubleCategory.rightUnitorInv_vcomp, PseudoDoubleCategory.id_vcomp,
     ← PseudoDoubleCategory.leftUnitor_looseId_eq_rightUnitor_looseId,
-    ← vcomp_leftUnitorInv_eq_iff (m := F.loose),
+    ← leftUnitorInv_vcomp_inj (m := F.loose),
     PseudoDoubleCategory.vcomp_assoc_globular_left (leftUnitorInv F.loose) (leftUnitor F.loose) _
       (Category.id_comp _) (Category.id_comp _),
     PseudoDoubleCategory.leftUnitorInv_vcomp, PseudoDoubleCategory.id_vcomp,
@@ -223,9 +223,9 @@ private theorem hcomp_comp₂_counit {a b : D} {f g h : a ⟶ b} (F : Companion 
       (associator (looseId b) (looseId b) (looseId b)),
     ← PseudoDoubleCategory.globular_vcomp_vcomp (vcomp (leftUnitorInv F.loose) _ _ _)
       (associatorInv (looseId a) (looseId a) F.loose) (hcomp (hcomp β α) F.counit),
-    leftUnitorInv_vcomp_hcomp_leftUnitorInv_vcomp_associatorInv,
+    leftUnitorInv_vcomp_whiskerLeft_leftUnitorInv_vcomp_associatorInv,
     PseudoDoubleCategory.vcomp_vcomp_globular _ (associator (looseId b) (looseId b) (looseId b)),
-    associator_vcomp_hcomp_leftUnitor_vcomp_leftUnitor]
+    associator_vcomp_whiskerLeft_leftUnitor_vcomp_leftUnitor]
 
 /-- `companionMap₂Equiv` sends vertical composition in `TightBicat D` to `Globular.comp`. -/
 theorem companionMap₂Equiv_comp₂ {a b : TightBicat D} {f g h : a ⟶ b}

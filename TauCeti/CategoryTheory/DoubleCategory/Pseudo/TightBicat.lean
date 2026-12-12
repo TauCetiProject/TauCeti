@@ -118,30 +118,6 @@ private theorem leftUnitorInv_vcomp_hcomp_leftUnitorInv_associator (a : D) :
     LooseBicat.whiskerRight_def, Globular.whiskerLeft_def,
     Globular.whiskerRight_def] using h
 
-private theorem associator_vcomp_hcomp_leftUnitor_vcomp_leftUnitor (a : D) :
-    vcomp (associator (looseId a) (looseId a) (looseId a))
-        (vcomp (hcomp (cellId (looseId a)) (leftUnitor (looseId a))) (leftUnitor (looseId a))
-          (Category.id_comp _) (Category.id_comp _))
-        (Category.id_comp _) (Category.id_comp _) =
-      vcomp (hcomp (leftUnitor (looseId a)) (cellId (looseId a))) (leftUnitor (looseId a))
-        (Category.id_comp _) (Category.id_comp _) := by
-  have h :
-      (Bicategory.associator (𝟙 (⟨a⟩ : LooseBicat D))
-          (𝟙 (⟨a⟩ : LooseBicat D)) (𝟙 (⟨a⟩ : LooseBicat D))).hom ≫
-          (𝟙 (⟨a⟩ : LooseBicat D) ◁ (Bicategory.leftUnitor (𝟙 (⟨a⟩ : LooseBicat D))).hom) ≫
-          (Bicategory.leftUnitor (𝟙 (⟨a⟩ : LooseBicat D))).hom =
-        ((Bicategory.leftUnitor (𝟙 (⟨a⟩ : LooseBicat D))).hom ▷ 𝟙 (⟨a⟩ : LooseBicat D)) ≫
-          (Bicategory.leftUnitor (𝟙 (⟨a⟩ : LooseBicat D))).hom := by
-    bicategory
-  -- The coherence tactic fixes the bicategory projection as the 1-cell instance;
-  -- id_def uses the standalone CategoryStruct, so normalize just that projection.
-  simp only [LooseHom.comp_def (a := a) (b := a)] at h
-  dsimp only [Quiver.Hom, CategoryStruct.id, Bicategory.toCategoryStruct,
-    LooseBicat.categoryStruct] at h
-  simpa only [LooseBicat.leftUnitor_hom, LooseBicat.associator_hom, LooseBicat.whiskerLeft_def,
-    LooseBicat.whiskerRight_def, Globular.whiskerLeft_def,
-    Globular.whiskerRight_def] using h
-
 private theorem hcomp_comp₂_right {a b : D} {f g h k : a ⟶ b}
     (α : Cell (looseId a) (looseId b) g f) (β : Cell (looseId a) (looseId b) h g)
     (γ : Cell (looseId a) (looseId b) k h) :
@@ -230,7 +206,7 @@ private theorem comp₂_assoc_rhs {a b : D} {f g h k : a ⟶ b}
   rw [← PseudoDoubleCategory.associator_naturality γ β α]
   simp only [PseudoDoubleCategory.vcomp_assoc_right_globular_middle,
     PseudoDoubleCategory.vcomp_assoc_right_globular_right,
-    associator_vcomp_hcomp_leftUnitor_vcomp_leftUnitor]
+    PseudoDoubleCategory.associator_vcomp_whiskerLeft_leftUnitor_vcomp_leftUnitor]
 
 private theorem comp₂_assoc_aux {a b : D} {f g h k : a ⟶ b}
     (α : Cell (looseId a) (looseId b) g f) (β : Cell (looseId a) (looseId b) h g)

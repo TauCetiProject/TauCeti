@@ -1216,7 +1216,7 @@ theorem triangle_assoc_comp_right {a b c : D} (m : Loose a b) (n : Loose b c) :
     Globular.whiskerRight_def] using h
 
 /-- Tight composition with the inverse left unitor is injective. -/
-theorem vcomp_leftUnitorInv_eq_iff {a b c d : D} {m : Loose a b} {n : Loose c d}
+theorem leftUnitorInv_vcomp_inj {a b c d : D} {m : Loose a b} {n : Loose c d}
     {f : a ⟶ c} {g : b ⟶ d} (α β : Cell (looseId a ⊙ m) n f g) :
     vcomp (leftUnitorInv m) α (Category.id_comp f) (Category.id_comp g) =
         vcomp (leftUnitorInv m) β (Category.id_comp f) (Category.id_comp g) ↔
@@ -1225,7 +1225,7 @@ theorem vcomp_leftUnitorInv_eq_iff {a b c d : D} {m : Loose a b} {n : Loose c d}
     congrArg (vcomp (leftUnitorInv m) · (Category.id_comp f) (Category.id_comp g))⟩
 
 /-- Coherence for two inverse left unitors and the inverse associator. -/
-theorem leftUnitorInv_vcomp_hcomp_leftUnitorInv_vcomp_associatorInv
+theorem leftUnitorInv_vcomp_whiskerLeft_leftUnitorInv_vcomp_associatorInv
     {a b : D} (m : Loose a b) :
     vcomp
         (vcomp (leftUnitorInv m) (hcomp (cellId (looseId a)) (leftUnitorInv m))
@@ -1238,7 +1238,7 @@ theorem leftUnitorInv_vcomp_hcomp_leftUnitorInv_vcomp_associatorInv
     leftUnitorInv_vcomp_associatorInv]
 
 /-- Coherence for the associator and two left unitors on the loose identity. -/
-theorem associator_vcomp_hcomp_leftUnitor_vcomp_leftUnitor (b : D) :
+theorem associator_vcomp_whiskerLeft_leftUnitor_vcomp_leftUnitor (b : D) :
     vcomp (associator (looseId b) (looseId b) (looseId b))
         (vcomp (hcomp (cellId (looseId b)) (leftUnitor (looseId b))) (leftUnitor (looseId b))
           (Category.id_comp _) (Category.id_comp _))
