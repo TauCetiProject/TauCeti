@@ -58,8 +58,8 @@ unitary ensemble in `TauCeti.Probability.RandomMatrices.BetaEnsemble.Determinant
   `TauCeti.Probability.det_jacobiKernel`: on `[-1, 1] ^ n` the determinantal density is
   `∏ⱼ w(xⱼ) ∏_{i<j} (xᵢ - xⱼ)² / (n! ∏_{k<n} hₖ / ℓₖ²)`, and the kernel determinant
   `det [Kₙ(xᵢ, xⱼ)]` is `n!` times it.
-* `TauCeti.Probability.integral_jacobiWeight_mul_det_vandermonde_sq`: Selberg's integral in the
-  unitary case (Dyson index 2), in its Jacobi form.
+* `TauCeti.Probability.integral_prod_one_sub_rpow_mul_one_add_rpow_mul_det_vandermonde_sq`:
+  Selberg's integral in the unitary case (Dyson index 2), in its Jacobi form.
 * `TauCeti.Probability.determinantalEnsemble_jacobiEnsembleFunction`: the determinantal ensemble
   of the `ψₖ` is Lebesgue measure on `(-1, 1) ^ n` weighted by the normalized density.
 * `measureReal_determinantalEnsemble_jacobiEnsembleFunction_particleCount_eq_zero`:
@@ -280,7 +280,8 @@ theorem det_jacobiKernel (hα : -1 < α) (hβ : -1 < β) {x : Fin n → ℝ}
 `-1 < β`,
 `∫_{(-1, 1) ^ n} ∏ⱼ (1 - xⱼ) ^ α (1 + xⱼ) ^ β ∏_{i<j} (xᵢ - xⱼ)² dx = n! ∏_{k<n} hₖ / ℓₖ²`, where
 `hₖ` is the squared norm and `ℓₖ` the leading coefficient of `Pₖ^{(α,β)}`. -/
-theorem integral_jacobiWeight_mul_det_vandermonde_sq (hα : -1 < α) (hβ : -1 < β) (n : ℕ) :
+theorem integral_prod_one_sub_rpow_mul_one_add_rpow_mul_det_vandermonde_sq (hα : -1 < α)
+    (hβ : -1 < β) (n : ℕ) :
     ∫ x in Set.univ.pi fun _ : Fin n ↦ Ioo (-1 : ℝ) 1,
         (∏ j, (1 - x j) ^ α * (1 + x j) ^ β) * det (vandermonde x) ^ 2 =
       n ! * ∏ i : Fin n, jacobiNormSq α β i / (jacobi α β i).leadingCoeff ^ 2 := by
