@@ -83,17 +83,6 @@ private theorem factorial_mul_prod_multinomial [NeZero N] (α : Exponent N k n) 
       rw [← Nat.cast_prod, ← Nat.cast_mul, Nat.multinomial_spec, α.property s]
     _ = _ := by simp [ZMod.card]
 
--- The block matrix for the transposed element is the transpose of the block matrix.
-private theorem factorial_mul_letterRep (g : GL (Fin k) W) (α β : Exponent N k n) :
-    (α.val.prod fun _ j ↦ (j ! : R)) * T.letterRep n g α β =
-      (β.val.prod fun _ j ↦ (j ! : R)) *
-        T.letterRep n (GeneralLinearGroup.transposeMulEquiv _ g).unop β α := by
-  have := T.neZero
-  simp only [T.letterRep_apply, T.twistedAction_apply, polynomialAction_eq_linearSubst_transpose,
-    T.letterMatrix_unop_transposeMulEquiv, ← blockDiagonal_transpose, transpose_transpose]
-  simpa only [aeval_toMvPolynomial_eq_linearSubst, transpose_transpose] using
-    (blockDiagonal fun s ↦ T.letterMatrix s g)ᵀ.factorial_mul_coeff_aeval_toMvPolynomial α.val β.val
-
 /-- The diagonal pairing with the prescribed prime power as clearing scalar exists over
 any characteristic-zero domain when the degree in each letter is at most `T.q`. -/
 theorem nonempty_edgePairing (T : FrobeniusCycle W R N) [IsDomain R] [CharZero R]
@@ -101,18 +90,15 @@ theorem nonempty_edgePairing (T : FrobeniusCycle W R N) [IsDomain R] [CharZero R
     Nonempty (EdgePairing T k n ((T.p : R) ^ (N * (k ^ 2 * (T.e * N))))) := by
   have := T.neZero
   classical
-  have hlog : Nat.log T.p n ≤ T.e * N := by
-    rw [q_def, P_def, ← pow_mul] at hn
-    exact (Nat.log_mono_right hn).trans_eq (Nat.log_pow T.prime.one_lt _)
+  have hn' : n ≤ T.p ^ (T.e * N) := by simpa only [q_def, P_def, pow_mul] using hn
   have hk : k - 1 ≤ k ^ 2 := (Nat.sub_le _ _).trans (Nat.le_self_pow (by decide) _)
   -- Clear the denominators in the source ring, then map them to the target.
   have hb (α : Exponent N k n) (s : ZMod N) :
       ∃ a : R, (Nat.multinomial univ (fun i ↦ α.val (i, s)) : R) * a =
         (T.p : R) ^ (k ^ 2 * (T.e * N)) := by
-    obtain ⟨a, ha⟩ := T.prime.exists_multinomial_mul_eq_prime_pow T.not_isUnit_natCast_p univ
-      (fun i ↦ α.val (i, s)) (e := k ^ 2 * (T.e * N)) (by
-        rw [α.property s, card_univ, Fintype.card_fin]
-        exact Nat.mul_le_mul hk hlog)
+    obtain ⟨a, ha⟩ := T.prime.exists_multinomial_mul_eq_prime_pow_of_sum_le
+      T.not_isUnit_natCast_p univ (fun i ↦ α.val (i, s)) (by rw [α.property s]; exact hn')
+      (by simpa only [card_univ, Fintype.card_fin] using Nat.mul_le_mul_right (T.e * N) hk)
     exact ⟨T.ι 0 a, by simpa using congrArg (T.ι 0) ha⟩
   choose a ha using hb
   let w (α : Exponent N k n) := ∏ s : ZMod N, a α s
@@ -129,14 +115,14 @@ theorem nonempty_edgePairing (T : FrobeniusCycle W R N) [IsDomain R] [CharZero R
   refine ⟨⟨w, v, ?_, hvw⟩⟩
   intro g
   ext α β
-  simp only [mul_diagonal, diagonal_mul, transpose_apply]
-  apply mul_left_cancel₀ (pow_ne_zero N (Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero n)))
-  calc
-    _ = C * ((β.val.prod fun _ j ↦ (j ! : R)) *
-        T.letterRep n (GeneralLinearGroup.transposeMulEquiv _ g).unop β α) := by
-      rw [mul_left_comm, hscale]; ac_rfl
-    _ = C * ((α.val.prod fun _ j ↦ (j ! : R)) * T.letterRep n g α β) := by
-      rw [factorial_mul_letterRep g α β]
-    _ = _ := by rw [← mul_assoc C, ← hscale, mul_assoc]
+  simp only [mul_diagonal, diagonal_mul, transpose_apply, T.letterRep_apply,
+    T.twistedAction_apply, polynomialAction_eq_linearSubst_transpose,
+    T.letterMatrix_unop_transposeMulEquiv, ← blockDiagonal_transpose, transpose_transpose]
+  have hD : IsLeftRegular ((n ! : R) ^ N) := fun _ _ ↦
+    mul_left_cancel₀ (pow_ne_zero N (Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero n)))
+  have h := (blockDiagonal fun s ↦ T.letterMatrix s g)ᵀ.weight_mul_coeff_aeval_toMvPolynomial
+    α.val β.val hD (hscale α) (hscale β)
+  simpa only [aeval_toMvPolynomial_eq_linearSubst, transpose_transpose, mul_comm (w β)]
+    using h.symm
 
 end TauCeti.FrobeniusCycle
