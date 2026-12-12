@@ -15,9 +15,8 @@ public import Mathlib.Probability.Independence.Basic
 
 import Mathlib.Analysis.Complex.Circle
 import Mathlib.Analysis.RCLike.Lemmas
-import Mathlib.MeasureTheory.Function.LpSeminorm.SMul
-import Mathlib.MeasureTheory.Function.LpSeminorm.TriangleInequality
 import TauCeti.Analysis.Normed.Module.RademacherSum.ComplexSignHull
+import TauCeti.MeasureTheory.Function.LpSeminorm.ComplexSign
 import TauCeti.Probability.Distributions.Uniform.Finite.Basic
 import TauCeti.Probability.Independence.Sign
 import TauCeti.Statistics.Learning.Risk.Basic
@@ -97,35 +96,15 @@ theorem eLpNorm_sum_mul_smul_le_pi_div_two_mul_of_map_units_smul_eq [Fintype ι]
     eLpNorm (fun ω => ∑ i, (c i * r i ω) • x i) p μ ≤
       ENNReal.ofReal (π / 2) * eLpNorm (fun ω => ∑ i, (r i ω : ℂ) • x i) p μ := by
   classical
-  obtain ⟨w, hw, hwc⟩ := exists_sum_norm_le_and_sum_units_smul_eq_of_norm_le_one c hc
-  -- the sum splits along `c = ∑ ε, w ε • ε` into sign-changed copies of the real sum
-  have hdecomp : (fun ω => ∑ i, (c i * r i ω) • x i) =
-      ∑ ε, w ε • fun ω => ∑ i, (ε i • r i ω) • x i := by
-    ext ω
-    simp only [Finset.sum_apply, Pi.smul_apply, Finset.smul_sum]
-    rw [Finset.sum_comm]
-    refine Finset.sum_congr rfl fun i _ => ?_
-    rw [← hwc i, Finset.sum_mul, Finset.sum_smul]
-    refine Finset.sum_congr rfl fun ε _ => ?_
-    rw [RCLike.real_smul_eq_coe_smul (K := ℂ), smul_smul, Units.smul_def, Units.smul_def,
-      zsmul_eq_mul, zsmul_eq_mul]
-    congr 1
-    simp only [RCLike.ofReal_mul, RCLike.ofReal_intCast, Complex.coe_algebraMap]
-    ring
-  have hreal : eLpNorm (fun ω => ∑ i, (r i ω : ℂ) • x i) p μ =
-      eLpNorm (fun ω => ∑ i, r i ω • x i) p μ := by
-    simp_rw [RCLike.real_smul_eq_coe_smul (K := ℂ), Complex.coe_algebraMap]
-  have hw' : ∑ ε, ‖w ε‖ₑ ≤ ENNReal.ofReal (π / 2) := by
-    simp_rw [← ofReal_norm]
-    rw [← ENNReal.ofReal_sum_of_nonneg fun ε _ => norm_nonneg (w ε)]
-    exact ENNReal.ofReal_le_ofReal hw
-  rw [hdecomp, hreal]
-  calc eLpNorm (∑ ε, w ε • fun ω => ∑ i, (ε i • r i ω) • x i) p μ
-      ≤ ∑ ε, eLpNorm (w ε • fun ω => ∑ i, (ε i • r i ω) • x i) p μ := eLpNorm_sum_le hp
-    _ = (∑ ε, ‖w ε‖ₑ) * eLpNorm (fun ω => ∑ i, r i ω • x i) p μ := by
-        simp_rw [eLpNorm_const_smul,
-          eLpNorm_sum_units_smul_smul_eq_of_map_units_smul_eq hr (hsign _), Finset.sum_mul]
-    _ ≤ ENNReal.ofReal (π / 2) * eLpNorm (fun ω => ∑ i, r i ω • x i) p μ := by gcongr
+  have h := eLpNorm_sum_smul_le_pi_div_two_mul_of_forall_units_smul_le
+    (μ := μ) (s := Finset.univ) hp (fun i ω ↦ (r i ω : ℂ) • x i) (M :=
+      eLpNorm (fun ω ↦ ∑ i, (r i ω : ℂ) • x i) p μ) ?_ (fun i _ ↦ hc i)
+  · simpa only [Finset.sum_fn, Pi.smul_apply, smul_smul] using h
+  · intro ε
+    have heq := eLpNorm_sum_units_smul_smul_eq_of_map_units_smul_eq hr (hsign ε) x p
+    simp only [smul_assoc] at heq
+    simpa only [Finset.sum_fn, Pi.smul_apply,
+      RCLike.real_smul_eq_coe_smul (K := ℂ), Complex.coe_algebraMap] using heq.le
 
 /-- **Contraction principle for independent symmetric real random variables with complex
 coefficients.** For independent real random variables `rᵢ` with symmetric laws (for instance
