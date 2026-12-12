@@ -90,9 +90,9 @@ noncomputable def rankRingHom : TopologicalKZero 𝕜 X →+* LocallyConstant X 
   SplitK0.liftRingHom (SplitK0.lift.symm (rankHom 𝕜 X))
     (LocallyConstant.ext fun x ↦ by
       simp only [SplitK0.lift_symm_apply_obj, rankHom_of_apply, rank_tensorUnit,
-        LocallyConstant.coe_one, Pi.one_apply, Nat.cast_one])
+        FunLike.coe_one, Pi.one_apply, Nat.cast_one])
     fun A D ↦ LocallyConstant.ext fun x ↦ by
-      simp only [SplitK0.lift_symm_apply_obj, rankHom_of_apply, LocallyConstant.coe_mul,
+      simp only [SplitK0.lift_symm_apply_obj, rankHom_of_apply, FunLike.coe_mul,
         Pi.mul_apply, rank_tensorObj, Nat.cast_mul]
 
 /-- The additive homomorphism underlying `TauCeti.TopologicalKZero.rankRingHom` is

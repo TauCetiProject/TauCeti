@@ -169,7 +169,7 @@ theorem ramificationIndex_eq_ramificationIdx_integralClosure
     infer_instance
   have hcomap : (maximalIdeal (integralClosure 𝒪[K] L)).comap e = 𝓂[L] :=
     IsLocalRing.eq_maximalIdeal
-      (Ideal.comap_isMaximal_of_surjective e e.surjective)
+      (Ideal.comap_isMaximal_of_surjective (e : 𝒪[L] →+* integralClosure 𝒪[K] L) e.surjective)
   have hmax : 𝓂[L].map (e : 𝒪[L] →+* integralClosure 𝒪[K] L) =
       maximalIdeal (integralClosure 𝒪[K] L) := by
     rw [← hcomap]

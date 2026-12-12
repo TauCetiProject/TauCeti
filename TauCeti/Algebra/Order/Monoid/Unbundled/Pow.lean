@@ -56,7 +56,7 @@ theorem pow_mul_pow_le_of_le {M : Type*} [CommMonoid M] [Preorder M] [MulLeftMon
     _ = t ^ d * γ ^ (i * m * d + s) := by
         rw [← pow_mul, mul_assoc, ← pow_add, ← mul_assoc i]
     _ ≤ t ^ d * γ ^ (s * (m + 1) + d * (e * q)) :=
-        mul_le_mul_right (pow_le_pow_right_of_le_one' hγ hexp) _
+        mul_le_mul_right (pow_le_pow_right_of_le_one hγ hexp) _
     _ = t ^ d * (γ ^ s) ^ (m + 1) * γ ^ (d * (e * q)) := by
         rw [pow_add, ← pow_mul, mul_assoc]
 
