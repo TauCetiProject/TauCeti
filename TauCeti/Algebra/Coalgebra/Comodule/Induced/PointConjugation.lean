@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.PointConjugation
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.Translation
 public import TauCeti.Algebra.Coalgebra.Comodule.Induced.LeftRegular
-import TauCeti.Algebra.Coalgebra.Convolution
 
 /-!
 # Induction from a conjugate subgroup
@@ -39,10 +38,6 @@ subgroup, which is its conjugate by a representative of the longest element of t
 
 ## Main declarations
 
-* `TauCeti.HopfAlgebra.map_id_pointConjugationAlgHom_comp_comulAlgHom_comp_rightTranslationAlgHom`:
-  the identity `(ρ_g f)(x (g y g⁻¹)) = f((x g) y)` on the coordinate algebra.
-* `TauCeti.Comodule.rightTranslationHom`: right translation by a point, as an endomorphism of the
-  left regular comodule.
 * `GroupLike.rightTranslationAlgHom_mem_rightWeightSubcomodule_iff`: `ρ_g f` has right weight `χ`
   for the conjugate morphism exactly when `f` has right weight `χ` for `q`; the inverse direction
   is `GroupLike.rightTranslationAlgHom_inv_mem_rightWeightSubcomodule_iff`.
@@ -71,68 +66,6 @@ universe u v w
 
 variable {R : Type u} {H : Type v} {K : Type w}
 variable [CommRing R] [CommSemiring H] [HopfAlgebra R H]
-
-namespace TauCeti.HopfAlgebra
-
-open WithConv
-
-/-- **Right translation and conjugation by the same point.** For a point `g`, the right translate
-`ρ_g f` of a function satisfies `(ρ_g f)(x (g y g⁻¹)) = f((x g) y)`: conjugating the second
-variable of the comultiplication of `ρ_g f` gives the right translate, in the first variable, of
-the comultiplication of `f`. -/
-theorem map_id_pointConjugationAlgHom_comp_comulAlgHom_comp_rightTranslationAlgHom
-    (g : WithConv (H →ₐ[R] R)) :
-    (Algebra.TensorProduct.map (AlgHom.id R H) (pointConjugationAlgHom g)).comp
-        ((_root_.Bialgebra.comulAlgHom R H).comp (rightTranslationAlgHom g)) =
-      (Algebra.TensorProduct.map (rightTranslationAlgHom g) (AlgHom.id R H)).comp
-        (_root_.Bialgebra.comulAlgHom R H) := by
-  apply toConv_injective
-  rw [← AlgHom.comp_assoc, comp_rightTranslationAlgHom
-      (x := toConv ((Algebra.TensorProduct.map (AlgHom.id R H) (pointConjugationAlgHom g)).comp
-        (_root_.Bialgebra.comulAlgHom R H))),
-    _root_.AlgHom.toConv_comp_comulAlgHom, _root_.AlgHom.toConv_comp_comulAlgHom,
-    Algebra.TensorProduct.map_comp_includeLeft, Algebra.TensorProduct.map_comp_includeRight,
-    Algebra.TensorProduct.map_comp_includeLeft, Algebra.TensorProduct.map_comp_includeRight,
-    AlgHom.comp_id, AlgHom.comp_id,
-    comp_pointConjugationAlgHom
-      (x := toConv (Algebra.TensorProduct.includeRight : H →ₐ[R] H ⊗[R] H)),
-    comp_rightTranslationAlgHom
-      (x := toConv (Algebra.TensorProduct.includeLeft : H →ₐ[R] H ⊗[R] H))]
-  -- Both sides are now `x g y` in the convolution group of `H ⊗[R] H`-valued points.
-  simp only [mul_assoc, inv_mul_cancel, mul_one]
-
-end TauCeti.HopfAlgebra
-
-namespace TauCeti.Comodule
-
-open TauCeti.HopfAlgebra
-
-/-- **Right translation is an endomorphism of the left regular comodule.** Right translation by
-a point `g`, `(ρ_g f)(x) = f(x g)`, commutes with the left regular coaction
-`(a • f)(x) = f(a⁻¹ x)`. -/
-noncomputable def rightTranslationHom (g : WithConv (H →ₐ[R] R)) :
-    letI := leftRegular R H
-    Hom R H H H :=
-  letI := leftRegular R H
-  { toLinearMap := (rightTranslationAlgHom g).toLinearMap
-    map_coact := by
-      ext f
-      have h := AlgHom.congr_fun (map_id_rightTranslationAlgHom_comp_comulAlgHom g) f
-      simp only [AlgHom.comp_apply, Bialgebra.comulAlgHom_apply] at h
-      rw [LinearMap.comp_apply, LinearMap.comp_apply, leftRegular_coact,
-        AlgHom.toLinearMap_apply, leftRegularCoact_apply, leftRegularCoact_apply, ← h]
-      induction Coalgebra.comul (R := R) f using TensorProduct.inductionOn with
-      | tmul x y => simp
-      | add x y hx hy => simp only [map_add, hx, hy] }
-
-/-- The endomorphism `rightTranslationHom g` is right translation by `g`. -/
-@[simp]
-theorem rightTranslationHom_apply (g : WithConv (H →ₐ[R] R)) (f : H) :
-    rightTranslationHom g f = rightTranslationAlgHom g f :=
-  (rfl)
-
-end TauCeti.Comodule
-
 variable [Module.Flat R H] [Semiring K] [HopfAlgebra R K]
 
 namespace GroupLike
@@ -148,43 +81,21 @@ theorem rightTranslationAlgHom_mem_rightWeightSubcomodule_iff {χ : GroupLike R 
     rightTranslationAlgHom g f ∈
         χ.rightWeightSubcomodule (q.comp (pointConjugationBialgEquiv g).toBialgHom) ↔
       f ∈ χ.rightWeightSubcomodule q := by
+  -- The conjugate morphism is `q` after the coordinate map of conjugation by `g`.
+  have hq : ((q.comp (pointConjugationBialgEquiv g).toBialgHom).toCoalgHom : H →ₗ[R] K) =
+      (q.toCoalgHom : H →ₗ[R] K) ∘ₗ (pointConjugationAlgHom g).toLinearMap :=
+    LinearMap.ext fun x ↦ by simp [← pointConjugationBialgEquiv_toAlgHom]
   -- `(id ⊗ q c_g) Δ (ρ_g f) = (ρ_g ⊗ id) ((id ⊗ q) Δ f)`, by the identity on `H ⊗ H`.
   have key : ((q.comp (pointConjugationBialgEquiv g).toBialgHom).toCoalgHom : H →ₗ[R] K).lTensor H
       (Coalgebra.comul (rightTranslationAlgHom g f)) =
       (rightTranslationAlgHom g).toLinearMap.rTensor K
         ((q.toCoalgHom : H →ₗ[R] K).lTensor H (Coalgebra.comul f)) := by
-    have h := AlgHom.congr_fun
-      (map_id_pointConjugationAlgHom_comp_comulAlgHom_comp_rightTranslationAlgHom g) f
-    simp only [AlgHom.comp_apply, Bialgebra.comulAlgHom_apply] at h
-    have h' := congrArg ((q.toCoalgHom : H →ₗ[R] K).lTensor H) h
-    have hl (t : H ⊗[R] H) :
-        ((q.comp (pointConjugationBialgEquiv g).toBialgHom).toCoalgHom : H →ₗ[R] K).lTensor H t =
-          (q.toCoalgHom : H →ₗ[R] K).lTensor H
-            (Algebra.TensorProduct.map (AlgHom.id R H) (pointConjugationAlgHom g) t) := by
-      induction t using TensorProduct.inductionOn with
-      | tmul a b => simp [← pointConjugationBialgEquiv_toAlgHom]
-      | add x y hx hy => simp only [map_add, hx, hy]
-    have hr (t : H ⊗[R] H) :
-        (q.toCoalgHom : H →ₗ[R] K).lTensor H
-            (Algebra.TensorProduct.map (rightTranslationAlgHom g) (AlgHom.id R H) t) =
-          (rightTranslationAlgHom g).toLinearMap.rTensor K
-            ((q.toCoalgHom : H →ₗ[R] K).lTensor H t) := by
-      induction t using TensorProduct.inductionOn with
-      | tmul a b => simp
-      | add x y hx hy => simp only [map_add, hx, hy]
-    rw [hl, h', hr]
-  -- Right translation by `g⁻¹` is a left inverse of `ρ_g ⊗ id`.
-  have hinj : Function.Injective ((rightTranslationAlgHom g).toLinearMap.rTensor K) :=
-    Function.LeftInverse.injective (g := (rightTranslationAlgHom g⁻¹).toLinearMap.rTensor K)
-      fun t ↦ by
-        rw [← LinearMap.comp_apply, ← LinearMap.rTensor_comp, ← AlgHom.comp_toLinearMap]
-        have h : (rightTranslationAlgHom g⁻¹).comp (rightTranslationAlgHom g) = AlgHom.id R H :=
-          AlgHom.ext (rightTranslationAlgHom_inv_rightTranslationAlgHom g)
-        rw [h, AlgHom.toLinearMap_id, LinearMap.rTensor_id, LinearMap.id_apply]
-  have hf : rightTranslationAlgHom g f ⊗ₜ[R] (χ : K) =
-      (rightTranslationAlgHom g).toLinearMap.rTensor K (f ⊗ₜ[R] (χ : K)) := by
-    rw [LinearMap.rTensor_tmul, AlgHom.toLinearMap_apply]
-  rw [mem_rightWeightSubcomodule, mem_rightWeightSubcomodule, key, hf, hinj.eq_iff]
+    rw [hq, LinearMap.lTensor_comp_apply,
+      lTensor_pointConjugationAlgHom_comul_rightTranslationAlgHom]
+    exact LinearMap.congr_fun ((LinearMap.lTensor_comp_rTensor _ _ _).trans
+      (LinearMap.rTensor_comp_lTensor _ _ _).symm) _
+  rw [mem_rightWeightSubcomodule, mem_rightWeightSubcomodule, key, ← AlgHom.toLinearMap_apply,
+    ← LinearMap.rTensor_tmul, (rTensor_rightTranslationAlgHom_injective K g).eq_iff]
 
 /-- A function `F` satisfies `F(x (g b g⁻¹)) = χ(b) F(x)` exactly when its right translate by
 `g⁻¹` satisfies `f(x b) = χ(b) f(x)`. -/

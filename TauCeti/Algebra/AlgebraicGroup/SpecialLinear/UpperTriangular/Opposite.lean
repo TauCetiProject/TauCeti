@@ -5,19 +5,20 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.Matrix.SpecialLinearGroup
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Conjugation
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.UpperTriangular.Character
-import TauCeti.LinearAlgebra.Matrix.WeylElementFinTwo
+public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.WeylPoint
+import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.ModularGroup
 
 /-!
 # The lower-triangular subgroup of `SL₂`, as a conjugate of the upper-triangular subgroup
 
 Let `B ⊆ SL₂` be the subgroup scheme of upper-triangular matrices over a commutative ring `R`, and
-let `w = [[0, -1], [1, 0]]` be the Weyl point of `SL₂`. Conjugation by `w` is
+let `w = [[0, -1], [1, 0]]` be the Weyl point `TauCeti.SpecialLinear.weylPoint` of `SL₂`.
+Conjugation by `w` is
 
 ```text
-w [[a, b], [c, d]] w⁻¹ = [[d, -c], [-b, a]],
+w [[x₁₁, x₁₂], [x₂₁, x₂₂]] w⁻¹ = [[x₂₂, -x₂₁], [-x₁₂, x₁₁]],
 ```
 
 so `B⁻ = w B w⁻¹` is the subgroup scheme of lower-triangular matrices, the Borel subgroup opposite
@@ -33,7 +34,6 @@ The parametrization exchanges the two diagonal entries: the first diagonal chara
 
 ## Main declarations
 
-* `TauCeti.SpecialLinear.weylPoint`: the rational point `[[0, -1], [1, 0]]` of `SL₂`.
 * `TauCeti.SpecialLinear.UpperTriangular.oppositeCoordinateMap`: the coordinate morphism of
   `b ↦ w b w⁻¹`, from `O(SL₂)` to the coordinate Hopf algebra of `B`.
 * `TauCeti.SpecialLinear.UpperTriangular.oppositeCoordinateMap_eq_zero_iff`: its kernel is the
@@ -54,36 +54,12 @@ The parametrization exchanges the two diagonal entries: the first diagonal chara
 public section
 
 open WithConv
-open scoped MatrixGroups
 
 namespace TauCeti.SpecialLinear
 
 universe u w
 
-variable (R : Type u) [CommRing R]
-
-/-- The Weyl point of `SL₂`: the rational point with matrix `[[0, -1], [1, 0]]`, the image of
-`ModularGroup.S`. It normalizes the diagonal torus and represents the nontrivial element of the
-Weyl group. -/
-noncomputable def weylPoint : WithConv (coordinateHopfAlgebra R 2 →ₐ[R] R) :=
-  (pointsMulEquiv (R := R) (A := R) 2).symm ((ModularGroup.S : SL(2, ℤ)) : SL(2, R))
-
-/-- The matrix of the Weyl point is the image of `ModularGroup.S`. -/
-@[simp]
-theorem pointsMulEquiv_weylPoint :
-    pointsMulEquiv (R := R) (A := R) 2 (weylPoint R) = ((ModularGroup.S : SL(2, ℤ)) : SL(2, R)) :=
-  MulEquiv.apply_symm_apply _ _
-
-variable {A : Type w} [CommRing A] [Algebra R A]
-
-/-- The matrix of the Weyl point, extended to a commutative algebra, is `[[0, -1], [1, 0]]`. -/
-theorem coe_pointsMulEquiv_mapValue_weylPoint :
-    (pointsMulEquiv (R := R) (A := A) 2
-        (AlgHom.mapValue (H := coordinateHopfAlgebra R 2) (Algebra.ofId R A) (weylPoint R)) :
-      Matrix (Fin 2) (Fin 2) A) = !![0, -1; 1, 0] := by
-  rw [pointsMulEquiv_mapValue, pointsMulEquiv_weylPoint]
-  ext i j
-  fin_cases i <;> fin_cases j <;> simp [ModularGroup.coe_S]
+variable (R : Type u) [CommRing R] {A : Type w} [CommRing A] [Algebra R A]
 
 namespace UpperTriangular
 
@@ -120,10 +96,11 @@ theorem mem_quotientPointsSubgroup_conjugate_weylPoint_iff
   rw [← CommHopfAlgCat.extendPoint_inv_mul_mul_mem_quotientPointsSubgroup_iff_mem_conjugate,
     mem_definingPointsSubgroup_iff, UpperTriangularGroup.mem_iff,
     Matrix.SpecialLinearGroup.coe_GL_coe_matrix, HopfAlgebra.extendPoint_apply,
-    ← AlgHom.mapValue_apply, map_mul, map_mul, map_inv, Matrix.SpecialLinearGroup.coe_mul,
-    Matrix.SpecialLinearGroup.coe_mul, Matrix.SpecialLinearGroup.coe_inv,
-    coe_pointsMulEquiv_mapValue_weylPoint, Matrix.adjugate_fin_two_of, neg_neg,
-    weylElement_inv_mul_mul_fin_two]
+    ← AlgHom.mapValue_apply]
+  simp only [map_mul, map_inv]
+  -- The matrix of `w⁻¹ g w` is the inverse transpose of the matrix of `g`.
+  rw [pointsMulEquiv_mapValue_weylPoint, Matrix.SpecialLinearGroup.coe_S_inv_mul_mul_S,
+    Matrix.SpecialLinearGroup.SL2_inv_expl]
   constructor
   · intro h
     simpa using h (i := 1) (j := 0) (by decide)
@@ -149,8 +126,7 @@ theorem coe_pointsMulEquiv_comp_oppositeCoordinateMap
       ((coordinateMap R 2).hom :
           SpecialLinear.coordinateHopfAlgebra R 2 →ₐ[R] coordinateHopfAlgebra R 2).comp
         (HopfAlgebra.pointConjugationAlgHom (weylPoint R)) := by
-    rw [← HopfAlgebra.pointConjugationBialgEquiv_toAlgHom]
-    rfl
+    rw [BialgHom.comp_toAlgHom, ← HopfAlgebra.pointConjugationBialgEquiv_toAlgHom]
   have hconj : toConv (b.ofConv.comp (oppositeCoordinateMap R : _ →ₐ[R] _)) =
       AlgHom.mapValue (H := SpecialLinear.coordinateHopfAlgebra R 2) (Algebra.ofId R A)
           (weylPoint R) *
@@ -165,10 +141,13 @@ theorem coe_pointsMulEquiv_comp_oppositeCoordinateMap
     have h := (pointsMulEquiv R 2 (A := A) b).property
     rw [Subgroup.mem_comap, UpperTriangularGroup.mem_iff] at h
     simpa using h (i := 1) (j := 0) (by decide)
-  rw [hconj, map_mul, map_mul, map_inv, Matrix.SpecialLinearGroup.coe_mul,
-    Matrix.SpecialLinearGroup.coe_mul, Matrix.SpecialLinearGroup.coe_inv,
-    coe_pointsMulEquiv_mapValue_weylPoint, pointsMulEquiv_coe, Matrix.adjugate_fin_two_of,
-    neg_neg, weylElement_mul_mul_inv_fin_two, hlow, neg_zero]
+  rw [hconj]
+  simp only [map_mul, map_inv]
+  -- The matrix of `w b w⁻¹` is the inverse transpose of the matrix of `b`.
+  rw [pointsMulEquiv_mapValue_weylPoint, pointsMulEquiv_coe,
+    Matrix.SpecialLinearGroup.coe_S_mul_mul_S_inv, Matrix.SpecialLinearGroup.SL2_inv_expl]
+  ext i j
+  fin_cases i <;> fin_cases j <;> simp [hlow]
 
 /-- **The diagonal character through the opposite parametrization.** The second diagonal entry of
 the lower-triangular matrix `w b w⁻¹`, that is, the inverse of its first diagonal entry, is the

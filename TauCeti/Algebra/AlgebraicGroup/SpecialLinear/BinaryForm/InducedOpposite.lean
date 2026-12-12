@@ -26,15 +26,16 @@ form the rational `SL₂`-module `∇(n)` induced from the character `ϖⁿ` of 
 it for every `n`, over every commutative ring:
 
 * for `n = d ≥ 0` it is the module of binary forms of degree `d`: the functions are the
-  polynomials `p(b, d)` in the second column of the generic matrix `[[a, b], [c, d]]`, with `p`
-  homogeneous of degree `d` (`map_columnOrbitHom_two_one_binaryForms_eq_rightWeightSubcomodule`);
+  polynomials `p(x₁₂, x₂₂)` in the second column of the generic matrix
+  `[[x₁₁, x₁₂], [x₂₁, x₂₂]]`, with `p` homogeneous of degree `d`
+  (`map_columnOrbitHom_two_one_binaryForms_eq_rightWeightSubcomodule`);
 * for `n < 0` it is zero
   (`rightWeightSubcomodule_oppositeCoordinateMap_diagonalGroupLike_zpow_eq_bot_of_neg`).
 
 So the induced module is nonzero exactly for the dominant weights, as soon as `R` is nonzero.
-Consequently `f ↦ 1 ⊗ S (f(b, d))`, with `S` the antipode, is an isomorphism of comodules from the
-binary forms `R[x, y]_d`, with `(g • f)(v) = f(g⁻¹ v)`, onto the comodule induced from `ϖᵈ` in the
-sense of the cotensor product (`binaryFormsOppositeInducedHom`,
+Consequently `f ↦ 1 ⊗ S (f(x₁₂, x₂₂))`, with `S` the antipode, is an isomorphism of comodules from
+the binary forms `R[x, y]_d`, with `(g • f)(v) = f(g⁻¹ v)`, onto the comodule induced from `ϖᵈ` in
+the sense of the cotensor product (`binaryFormsOppositeInducedHom`,
 `binaryFormsOppositeInducedHom_bijective`). Under it the counit of Frobenius reciprocity,
 evaluation at the identity, is `f ↦ f(0, 1)` (`inducedEval_binaryFormsOppositeInducedHom`), so the
 form `yᵈ`, which spans the line of `R[x, y]_d` stable under `B` and has weight `d` there, goes to
@@ -48,7 +49,8 @@ is the inverse of the first diagonal character `χ` of `B`, which is why the sta
 phrased with `χ`: the functions above are the functions of right weight `χⁿ` for the opposite
 coordinate morphism. The results are transported from the upper-triangular subgroup
 (`TauCeti.SpecialLinear.binaryFormFunctions_eq_rightWeightSubcomodule`) by right translation by
-`w`, which sends the first column `(a, c)` of the generic matrix to its second column `(b, d)`.
+`w`, which sends the first column `(x₁₁, x₂₁)` of the generic matrix to its second column
+`(x₁₂, x₂₂)`.
 
 ## Main declarations
 
@@ -109,11 +111,11 @@ theorem rightTranslationAlgHom_weylPoint_columnOrbitHom_two_zero (f : MvPolynomi
 /-! ### Functions of weight `ϖ⁻ⁿ` -/
 
 /-- **Binary forms are the functions of weight `ϖ⁻ᵈ` for the lower-triangular subgroup.** The
-polynomials of degree `d` in the second column `(b, d)` of the generic matrix of `SL₂` are exactly
-the functions `f` with `f(g b) = ϖ(b)⁻ᵈ f(g)` for `b` in the lower-triangular subgroup `B⁻`, where
-`ϖ` is its first diagonal character. In the parametrization of `B⁻` by the upper-triangular
-subgroup, `ϖ⁻¹` is the first diagonal character `χ` of the latter. This holds over every
-commutative ring. -/
+polynomials of degree `d` in the second column `(x₁₂, x₂₂)` of the generic matrix
+`[[x₁₁, x₁₂], [x₂₁, x₂₂]]` of `SL₂` are exactly the functions `f` with `f(g b) = ϖ(b)⁻ᵈ f(g)` for
+`b` in the lower-triangular subgroup `B⁻`, where `ϖ` is its first diagonal character. In the
+parametrization of `B⁻` by the upper-triangular subgroup, `ϖ⁻¹` is the first diagonal character
+`χ` of the latter. This holds over every commutative ring. -/
 theorem map_columnOrbitHom_two_one_binaryForms_eq_rightWeightSubcomodule (d : ℕ) :
     letI := polynomialComodule R 2
     letI := Comodule.leftRegular R (coordinateHopfAlgebra R 2)
@@ -149,11 +151,11 @@ theorem rightWeightSubcomodule_oppositeCoordinateMap_diagonalGroupLike_zpow_eq_b
 
 variable (R) in
 /-- **Binary forms are induced from the lower-triangular subgroup.** The comodule morphism
-`f ↦ 1 ⊗ S (f(b, d))` from the binary forms of degree `d` to the comodule induced from the
-character `ϖᵈ` of the lower-triangular subgroup `B⁻` of `SL₂`, where `(b, d)` is the second column
-of the generic matrix and `S` the antipode. In the parametrization of `B⁻` by the upper-triangular
-subgroup, `ϖᵈ` is the character `χ⁻ᵈ` of the latter. It is bijective
-(`binaryFormsOppositeInducedHom_bijective`). -/
+`f ↦ 1 ⊗ S (f(x₁₂, x₂₂))` from the binary forms of degree `d` to the comodule induced from the
+character `ϖᵈ` of the lower-triangular subgroup `B⁻` of `SL₂`, where `(x₁₂, x₂₂)` is the second
+column of the generic matrix `[[x₁₁, x₁₂], [x₂₁, x₂₂]]` and `S` the antipode. In the
+parametrization of `B⁻` by the upper-triangular subgroup, `ϖᵈ` is the character `χ⁻ᵈ` of the
+latter. It is bijective (`binaryFormsOppositeInducedHom_bijective`). -/
 noncomputable def binaryFormsOppositeInducedHom (d : ℕ) :
     letI := polynomialComodule R 2
     letI := Comodule.groupLike (R := R) (C := UpperTriangular.coordinateHopfAlgebra R 2) (M := R)
@@ -167,7 +169,7 @@ noncomputable def binaryFormsOppositeInducedHom (d : ℕ) :
     (UpperTriangular.coordinateMap R 2).hom (weylPoint R)).comp (binaryFormsInducedHom R d)
 
 /-- The comparison `binaryFormsOppositeInducedHom` sends a binary form `f` to
-`1 ⊗ S (f(b, d))`. -/
+`1 ⊗ S (f(x₁₂, x₂₂))`, where `(x₁₂, x₂₂)` is the second column of the generic matrix. -/
 theorem coe_binaryFormsOppositeInducedHom_apply {d : ℕ} (f : binaryForms R d) :
     letI := polynomialComodule R 2
     letI := Comodule.leftRegular R (coordinateHopfAlgebra R 2)
@@ -207,7 +209,7 @@ theorem inducedEval_binaryFormsOppositeInducedHom {d : ℕ} (f : binaryForms R d
       MvPolynomial.eval ![0, 1] (f : MvPolynomial (Fin 2) R) := by
   let _ := polynomialComodule R 2
   let _ := Comodule.leftRegular R (coordinateHopfAlgebra R 2)
-  -- The function attached to the image of `f` is `f(b, d)`.
+  -- The function attached to the image of `f` is `f(x₁₂, x₂₂)`, `f` at the second column.
   have hf : (Comodule.inducedGroupLikeLeftRegularHom
       ((UpperTriangular.diagonalGroupLike R 2 0 ^ d)⁻¹) (UpperTriangular.oppositeCoordinateMap R)
         (binaryFormsOppositeInducedHom R d f) : coordinateHopfAlgebra R 2) =
