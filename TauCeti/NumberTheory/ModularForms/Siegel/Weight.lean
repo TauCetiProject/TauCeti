@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Calculus.FDeriv.Basic
 public import Mathlib.Analysis.Matrix.Normed
 public import Mathlib.RepresentationTheory.Intertwining
 public import TauCeti.RepresentationTheory.ClassicalGroups.Determinant
+public import TauCeti.RepresentationTheory.ClassicalGroups.MatrixFun
 public import TauCeti.RingTheory.MvPolynomial.BinaryMonomial
 import Mathlib.Analysis.Calculus.FDeriv.Pi
 import Mathlib.Analysis.Calculus.FDeriv.Prod
@@ -55,7 +56,6 @@ Multiplying binary forms gives an equivariant bilinear map from `ρ_{k,j} × ρ_
 
 ## Main definitions
 
-* `Representation.matrixFun`: a representation of `GL_n(R)` extended by zero to all matrices.
 * `TauCeti.SiegelModularForm.Weight`: holomorphic representations of `GL_n(ℂ)`.
 * `TauCeti.SiegelModularForm.detWeight`: the scalar weight `det ^ k`.
 * `TauCeti.SiegelModularForm.Weight.prod`: the direct sum of two weights.
@@ -67,6 +67,8 @@ Multiplying binary forms gives an equivariant bilinear map from `ρ_{k,j} × ρ_
 
 ## Main results
 
+* `TauCeti.SiegelModularForm.differentiableOn_matrixFun_of_eqOn`: a representation whose matrix
+  function agrees on the invertible matrices with a holomorphic function is a holomorphic weight.
 * `TauCeti.SiegelModularForm.Weight.differentiableAt_matrixFun`: the matrix function of a weight
   is holomorphic at every invertible matrix.
 * `TauCeti.SiegelModularForm.rho_rep_apply_apply`: the matrix coefficients of `ρ_{k,j}`.
@@ -92,44 +94,6 @@ Multiplying binary forms gives an equivariant bilinear map from `ρ_{k,j} × ρ_
 public section
 
 open Matrix MvPolynomial
-
-namespace Representation
-
-variable {R n V W : Type*} [CommSemiring R] [Fintype n] [DecidableEq n] [AddCommMonoid V]
-  [Module R V] [AddCommMonoid W] [Module R W]
-
-open scoped Classical in
-/-- The **matrix function** of a representation `ρ` of `GL_n(R)`: the endomorphism `ρ(A)` for an
-invertible matrix `A`, and `0` for a singular one. Its holomorphy on the invertible matrices is
-the holomorphy of the weight `ρ` of a Siegel modular form. -/
-noncomputable def matrixFun (ρ : Representation R (GL n R) V) (A : Matrix n n R) :
-    Module.End R V :=
-  if h : IsUnit A then ρ h.unit else 0
-
-theorem matrixFun_of_isUnit (ρ : Representation R (GL n R) V) {A : Matrix n n R}
-    (h : IsUnit A) : ρ.matrixFun A = ρ h.unit := by
-  simp [matrixFun, h]
-
-theorem matrixFun_of_not_isUnit (ρ : Representation R (GL n R) V) {A : Matrix n n R}
-    (h : ¬IsUnit A) : ρ.matrixFun A = 0 := by
-  simp [matrixFun, h]
-
-/-- On an invertible matrix the matrix function is the representation. -/
-@[simp]
-theorem matrixFun_coe (ρ : Representation R (GL n R) V) (g : GL n R) :
-    ρ.matrixFun g = ρ g := by
-  rw [matrixFun_of_isUnit ρ g.isUnit, IsUnit.unit_of_val_units]
-
-/-- The matrix function of a direct sum acts componentwise. -/
-theorem matrixFun_prod (ρ : Representation R (GL n R) V) (σ : Representation R (GL n R) W)
-    (A : Matrix n n R) : (ρ.prod σ).matrixFun A = (ρ.matrixFun A).prodMap (σ.matrixFun A) := by
-  by_cases h : IsUnit A
-  · rw [matrixFun_of_isUnit _ h, matrixFun_of_isUnit _ h, matrixFun_of_isUnit _ h]
-    ext <;> simp
-  · rw [matrixFun_of_not_isUnit _ h, matrixFun_of_not_isUnit _ h, matrixFun_of_not_isUnit _ h]
-    ext <;> simp
-
-end Representation
 
 namespace TauCeti.SiegelModularForm
 
@@ -172,28 +136,15 @@ theorem prod_rep (ρ : Weight n V) (σ : Weight n W) : (ρ.prod σ).rep = ρ.rep
 
 end Weight
 
-omit [DecidableEq n] in
-/-- An entry of a square matrix is an analytic function of the matrix. -/
-private theorem analyticAt_apply (A : Matrix n n ℂ) (i j : n) :
-    AnalyticAt ℂ (fun B : Matrix n n ℂ ↦ B i j) A :=
-  ((ContinuousLinearMap.proj (R := ℂ) (φ := fun _ : n ↦ ℂ) j).comp
-    (ContinuousLinearMap.proj (R := ℂ) (φ := fun _ : n ↦ n → ℂ) i)).analyticAt A
-
 /-- A representation whose matrix function agrees, on the invertible matrices, with a function
 that is holomorphic at every invertible matrix is a holomorphic weight. -/
-private theorem differentiableOn_matrixFun_of_eqOn (ρ : Representation ℂ (GL n ℂ) V) (v : V)
+theorem differentiableOn_matrixFun_of_eqOn (ρ : Representation ℂ (GL n ℂ) V) (v : V)
     {F : Matrix n n ℂ → V} (hF : ∀ A : Matrix n n ℂ, IsUnit A → DifferentiableAt ℂ F A)
     (hρ : ∀ g : GL n ℂ, ρ g v = F g) :
     DifferentiableOn ℂ (fun A : Matrix n n ℂ ↦ ρ.matrixFun A v) {A | IsUnit A} := by
   refine DifferentiableOn.congr (fun A hA ↦ (hF A hA).differentiableWithinAt) fun A hA ↦ ?_
   obtain ⟨g, rfl⟩ := hA
   simp [hρ]
-
-/-- The determinant to the power `k` is holomorphic at every invertible matrix. -/
-private theorem differentiableAt_det_zpow (k : ℤ) {A : Matrix n n ℂ} (hA : IsUnit A) :
-    DifferentiableAt ℂ (fun B : Matrix n n ℂ ↦ B.det ^ k) A :=
-  (AnalyticAt.matrix_det (analyticAt_apply A)).differentiableAt.zpow
-    (Or.inl ((Matrix.isUnit_iff_isUnit_det A).1 hA).ne_zero)
 
 /-- The **scalar weight** `det ^ k` of degree `g`, on `ℂ`: the representation
 `A ↦ (det A) ^ k` of `GL_g(ℂ)` (`TauCeti.detPowerRep`), whose matrix coefficients are
@@ -202,17 +153,18 @@ noncomputable def detWeight (g : ℕ) (k : ℤ) : Weight (Fin g) ℂ where
   rep := detPowerRep ℂ g k
   differentiableOn_matrixFun z :=
     differentiableOn_matrixFun_of_eqOn _ z (F := fun A ↦ A.det ^ k * z)
-      (fun _ hA ↦ (differentiableAt_det_zpow k hA).mul_const z) fun A ↦ by
+      (fun A hA ↦ ((AnalyticAt.matrix_det_zpow (fun i j ↦ analyticAt_id.matrix_apply i j)
+        ((isUnit_iff_isUnit_det A).1 hA).ne_zero k).differentiableAt.mul_const z)) fun A ↦ by
         simp [Units.val_zpow_eq_zpow_val]
 
+@[simp]
 theorem detWeight_rep (g : ℕ) (k : ℤ) : (detWeight g k).rep = detPowerRep ℂ g k :=
   (rfl)
 
 /-- The scalar weight `det ^ k` multiplies by `(det A) ^ k`. -/
-@[simp]
 theorem detWeight_rep_apply (g : ℕ) (k : ℤ) (A : GL (Fin g) ℂ) (z : ℂ) :
     (detWeight g k).rep A z = (A : Matrix (Fin g) (Fin g) ℂ).det ^ k * z := by
-  simp [detWeight_rep, Units.val_zpow_eq_zpow_val]
+  simp [Units.val_zpow_eq_zpow_val]
 
 /-! ### The weights `ρ_{k,j}` of degree two -/
 
@@ -243,8 +195,11 @@ noncomputable def rho (k : ℤ) (j : ℕ) : Weight (Fin 2) (Fin (j + 1) → ℂ)
       (polynomialAction A ((binaryFormCoeffEquiv ℂ j).symm v : MvPolynomial (Fin 2) ℂ)).coeff
         (Finsupp.single 0 (j - i : ℕ) + Finsupp.single 1 (i : ℕ))) (fun A hA ↦ ?_)
       fun g ↦ funext (rhoRep_apply_apply k j g v)
-    refine differentiableAt_pi.2 fun i ↦ (differentiableAt_det_zpow k hA).mul ?_
-    exact (AnalyticAt.coeff_polynomialAction (analyticAt_apply A) _ _).differentiableAt
+    have hM (i j : Fin 2) : AnalyticAt ℂ (fun B : Matrix (Fin 2) (Fin 2) ℂ ↦ B i j) A :=
+      analyticAt_id.matrix_apply i j
+    exact differentiableAt_pi.2 fun i ↦
+      ((AnalyticAt.matrix_det_zpow hM ((isUnit_iff_isUnit_det A).1 hA).ne_zero k).mul
+        (AnalyticAt.coeff_polynomialAction hM _ _)).differentiableAt
 
 /-- The coordinate `i` of `ρ_{k,j}(A) v` is `(det A) ^ k` times the coefficient of
 `X₀ ^ (j - i) * X₁ ^ i` in `∑ₗ vₗ (A₀₀ X₀ + A₁₀ X₁) ^ (j - l) (A₀₁ X₀ + A₁₁ X₁) ^ l`. -/
@@ -291,8 +246,8 @@ theorem rho_rep_single_of_coe_eq_diagonal (k : ℤ) (j : ℕ) {A : GL (Fin 2) �
     ext1
     rw [coe_polynomialRep_apply, Submodule.coe_smul, coe_binaryFormCoeffEquiv_symm_single, hA,
       polynomialAction_diagonal_polynomialMonomial]
-  rw [← e.apply_symm_apply (Pi.single i 1), rho_rep_binaryFormCoeffEquiv, hP, smul_smul,
-    map_smul, LinearEquiv.apply_symm_apply, hA, det_diagonal, Fin.prod_univ_two]
+  rw [← e.apply_symm_apply (Pi.single i 1), rho_rep_binaryFormCoeffEquiv, hP]
+  simp [hA, det_diagonal, smul_smul, e]
 
 /-- **`ρ_{k,j}` on diagonal matrices**: `diag(a, b)` multiplies the coordinate `i` by
 `(ab) ^ k a ^ (j - i) b ^ i`. -/
@@ -313,11 +268,9 @@ theorem rho_rep_single_zero_of_coe_eq_diagonal (k : ℤ) (j : ℕ) {A : GL (Fin 
     {t : Fin 2 → ℂ} (hA : (A : Matrix (Fin 2) (Fin 2) ℂ) = diagonal t) :
     (rho k j).rep A (Pi.single 0 1) = (t 0 ^ (k + j) * t 1 ^ k) • Pi.single 0 1 := by
   have ht : t 0 * t 1 ≠ 0 := by
-    rw [← Fin.prod_univ_two, ← det_diagonal, ← hA]
-    exact (A.isUnit.map Matrix.detMonoidHom).ne_zero
-  rw [rho_rep_single_of_coe_eq_diagonal k j hA, Fin.val_zero, Nat.sub_zero, pow_zero, mul_one,
-    mul_zpow, zpow_add₀ (left_ne_zero_of_mul ht), zpow_natCast]
-  ring_nf
+    simpa [hA] using A.det_ne_zero
+  simp [rho_rep_single_of_coe_eq_diagonal k j hA, mul_zpow, zpow_add₀ (left_ne_zero_of_mul ht)]
+  ring
 
 /-- **The central character of `ρ_{k,j}`**: the scalar matrix `c • 1` acts by `c ^ (2k + j)`. -/
 theorem rho_rep_of_coe_eq_smul_one (k : ℤ) (j : ℕ) {A : GL (Fin 2) ℂ} {c : ℂ}
@@ -330,12 +283,9 @@ theorem rho_rep_of_coe_eq_smul_one (k : ℤ) (j : ℕ) {A : GL (Fin 2) ℂ} {c :
   refine LinearMap.ext fun v ↦ ?_
   have hP : polynomialRep (Fin 2) ℂ j A (e.symm v) = c ^ j • e.symm v := by
     ext1
-    rw [coe_polynomialRep_apply, Submodule.coe_smul, hA,
-      polynomialAction_eq_linearSubst_transpose, transpose_smul, transpose_one,
-      (e.symm v).property.linearSubst_smul, linearSubst_one, AlgHom.id_apply]
-  rw [← e.apply_symm_apply v, rho_rep_binaryFormCoeffEquiv, hP, smul_smul, map_smul, hA,
-    det_smul, det_one, Fintype.card_fin, mul_one, LinearMap.smul_apply, LinearMap.id_apply,
-    zpow_add₀ hc, _root_.zpow_mul, zpow_ofNat, zpow_natCast]
+    simp [hA, polynomialAction_eq_linearSubst_transpose, (e.symm v).property.linearSubst_smul]
+  rw [← e.apply_symm_apply v, rho_rep_binaryFormCoeffEquiv, hP, hA]
+  simp [smul_smul, zpow_add₀ hc, _root_.zpow_mul, e]
 
 /-- **`ρ_{k,j}(-1) = (-1) ^ j`**: the determinant of `-1` is `1`, and `-1` acts on binary forms of
 degree `j` by `(-1) ^ j`. -/
@@ -360,20 +310,14 @@ noncomputable def rhoZeroEquiv (k : ℤ) : (rho k 0).rep.Equiv (detWeight 2 k).r
 
 /-- The **product of binary forms** in coordinates: the bilinear map sending the coordinates of
 binary forms `P` of degree `j` and `Q` of degree `j'` to the coordinates of `P * Q`, of degree
-`j + j'`. It is equivariant from `ρ_{k,j} ⊗ ρ_{k',j'}` to `ρ_{k+k',j+j'}` (`rho_rep_rhoMul`), and
+`j + j'`, given by the graded multiplication `DirectSum.gMulLHom` of the homogeneous polynomials.
+It is equivariant from `ρ_{k,j} ⊗ ρ_{k',j'}` to `ρ_{k+k',j+j'}` (`rho_rep_rhoMul`), and
 gives the product of vector-valued Siegel modular forms of degree two. -/
 noncomputable def rhoMul (j j' : ℕ) :
     (Fin (j + 1) → ℂ) →ₗ[ℂ] (Fin (j' + 1) → ℂ) →ₗ[ℂ] (Fin (j + j' + 1) → ℂ) :=
-  .mk₂ ℂ (fun v w ↦ binaryFormCoeffEquiv ℂ (j + j')
-      ⟨((binaryFormCoeffEquiv ℂ j).symm v : MvPolynomial (Fin 2) ℂ) *
-          (binaryFormCoeffEquiv ℂ j').symm w,
-        (mem_homogeneousSubmodule _ _).2 <|
-          ((binaryFormCoeffEquiv ℂ j).symm v).property.mul
-            ((binaryFormCoeffEquiv ℂ j').symm w).property⟩)
-    (fun v v' w ↦ by rw [← map_add]; congr 1; ext1; simp [add_mul])
-    (fun c v w ↦ by rw [← map_smul]; congr 1; ext1; simp)
-    (fun v w w' ↦ by rw [← map_add]; congr 1; ext1; simp [mul_add])
-    (fun c v w ↦ by rw [← map_smul]; congr 1; ext1; simp)
+  ((DirectSum.gMulLHom ℂ (fun i ↦ homogeneousSubmodule (Fin 2) ℂ i)).compl₁₂
+    (binaryFormCoeffEquiv ℂ j).symm.toLinearMap (binaryFormCoeffEquiv ℂ j').symm.toLinearMap).compr₂
+    (binaryFormCoeffEquiv ℂ (j + j')).toLinearMap
 
 /-- `rhoMul` is the product of binary forms. -/
 @[simp]
@@ -382,7 +326,7 @@ theorem coe_binaryFormCoeffEquiv_symm_rhoMul {j j' : ℕ} (v : Fin (j + 1) → �
     ((binaryFormCoeffEquiv ℂ (j + j')).symm (rhoMul j j' v w) : MvPolynomial (Fin 2) ℂ) =
       ((binaryFormCoeffEquiv ℂ j).symm v : MvPolynomial (Fin 2) ℂ) *
         (binaryFormCoeffEquiv ℂ j').symm w := by
-  simp [rhoMul]
+  simp [rhoMul, SetLike.coe_gMul]
 
 /-- **The product of binary forms is equivariant**: `ρ_{k+k',j+j'}(A)` of the product is the
 product of `ρ_{k,j}(A) v` and `ρ_{k',j'}(A) w`. -/
@@ -390,8 +334,6 @@ theorem rho_rep_rhoMul (k k' : ℤ) (j j' : ℕ) (A : GL (Fin 2) ℂ) (v : Fin (
     (w : Fin (j' + 1) → ℂ) :
     (rho (k + k') (j + j')).rep A (rhoMul j j' v w) =
       rhoMul j j' ((rho k j).rep A v) ((rho k' j').rep A w) := by
-  have hdet : (A : Matrix (Fin 2) (Fin 2) ℂ).det ≠ 0 :=
-    (A.isUnit.map Matrix.detMonoidHom).ne_zero
   set e := binaryFormCoeffEquiv ℂ (j + j')
   obtain ⟨P, rfl⟩ := (binaryFormCoeffEquiv ℂ j).surjective v
   obtain ⟨Q, rfl⟩ := (binaryFormCoeffEquiv ℂ j').surjective w
@@ -401,6 +343,6 @@ theorem rho_rep_rhoMul (k k' : ℤ) (j j' : ℕ) (A : GL (Fin 2) ℂ) (v : Fin (
   ext1
   simp only [e, LinearEquiv.symm_apply_apply, Submodule.coe_smul, coe_polynomialRep_apply,
     coe_binaryFormCoeffEquiv_symm_rhoMul, map_mul, map_smul, LinearMap.smul_apply,
-    zpow_add₀ hdet, smul_smul, mul_comm]
+    zpow_add₀ A.det_ne_zero, smul_smul, mul_comm]
 
 end TauCeti.SiegelModularForm

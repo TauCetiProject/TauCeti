@@ -40,7 +40,7 @@ theorem AnalyticAt.coeff_polynomialAction {M : E → Matrix σ σ 𝕜} {x : E}
     AnalyticAt 𝕜 (fun y ↦ (TauCeti.polynomialAction (M y) p).coeff s) x := by
   -- The coefficient is the corresponding coefficient of the substitution by the generic matrix,
   -- evaluated at the entries of `M y`.
-  set P := TauCeti.polynomialAction (Matrix.mvPolynomialX σ σ 𝕜) (map C p) with hP
+  set P := TauCeti.polynomialAction (Matrix.mvPolynomialX σ σ 𝕜) (map C p)
   refine (AnalyticAt.aeval_mvPolynomial (f := fun y (q : σ × σ) ↦ M y q.1 q.2)
     (fun q ↦ hM q.1 q.2) (P.coeff s)).congr (Filter.Eventually.of_forall fun y ↦ ?_)
   set f : MvPolynomial (σ × σ) 𝕜 →+* 𝕜 :=
@@ -49,7 +49,6 @@ theorem AnalyticAt.coeff_polynomialAction {M : E → Matrix σ σ 𝕜} {x : E}
   have hp : map f (map C p) = p := by
     rw [map_map]
     exact (congrArg (map · p) (RingHom.ext fun a ↦ by simp [f])).trans (map_id p)
+  -- Mapping the generic substitution along `f` is the substitution by `M y`.
   refine (coeff_map f P s).symm.trans ?_
-  beta_reduce
-  rw [hP, TauCeti.polynomialAction_eq_linearSubst_transpose, map_linearSubst,
-    Matrix.transpose_map, hX, hp, TauCeti.polynomialAction_eq_linearSubst_transpose]
+  simp only [P, TauCeti.map_polynomialAction, hX, hp]

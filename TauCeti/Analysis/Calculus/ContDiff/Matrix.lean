@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Calculus.ContDiff.Operations
+public import Mathlib.Analysis.Matrix.Normed
 public import Mathlib.LinearAlgebra.Matrix.Adjugate
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 import Mathlib.Topology.Algebra.Module.FiniteDimensionBilinear
@@ -23,7 +24,9 @@ entries are `C^n` has a `C^n` determinant. This is the `C^n` counterpart of Math
 (`ContDiffAt.matrix_det`); for analytic entries the determinant is analytic
 (`AnalyticAt.matrix_det`). Likewise analytic entries give analytic entries of products
 (`AnalyticAt.matrix_mul_apply`), of adjugates (`AnalyticAt.matrix_adjugate`) and, where the
-determinant does not vanish, of inverses over a normed field (`AnalyticAt.matrix_inv_apply`).
+determinant does not vanish, of inverses over a normed field (`AnalyticAt.matrix_inv_apply`) and
+of integral powers of the determinant (`AnalyticAt.matrix_det_zpow`). Conversely, a matrix-valued
+map that is analytic for the elementwise norm has analytic entries (`AnalyticAt.matrix_apply`).
 
 Each entry of the adjugate is the determinant of a matrix whose entries are entries of the
 original matrix or constants, so the adjugate of such a map again has `C^n` entries
@@ -134,6 +137,21 @@ theorem AnalyticAt.matrix_inv_apply {𝕝 : Type*} [NormedField 𝕝] [NormedAlg
     (hdet : (M x).det ≠ 0) (i j : ι) : AnalyticAt 𝕜 (fun y ↦ (M y)⁻¹ i j) x := by
   simp only [Matrix.inv_def, Ring.inverse_eq_inv', Matrix.smul_apply, smul_eq_mul]
   exact ((AnalyticAt.matrix_det hM).inv hdet).mul (AnalyticAt.matrix_adjugate hM i j)
+
+/-- An integral power of the determinant of a matrix-valued map whose entries are analytic at a
+point, and whose value there has nonzero determinant, is analytic there. -/
+theorem AnalyticAt.matrix_det_zpow {𝕝 : Type*} [NormedField 𝕝] [NormedAlgebra 𝕜 𝕝]
+    {M : E → Matrix ι ι 𝕝} {x : E} (hM : ∀ i j, AnalyticAt 𝕜 (fun y ↦ M y i j) x)
+    (hdet : (M x).det ≠ 0) (k : ℤ) : AnalyticAt 𝕜 (fun y ↦ (M y).det ^ k) x :=
+  (AnalyticAt.matrix_det hM).zpow hdet
+
+attribute [local instance] Matrix.normedAddCommGroup Matrix.normedSpace in
+/-- The entries of a matrix-valued map that is analytic at a point, for the elementwise (sup) norm
+`Matrix.normedAddCommGroup` on matrices, are analytic there. -/
+theorem AnalyticAt.matrix_apply {F m o : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+    [Fintype m] [Fintype o] {M : E → Matrix m o F} {x : E} (hM : AnalyticAt 𝕜 M x) (i : m)
+    (j : o) : AnalyticAt 𝕜 (fun y ↦ M y i j) x :=
+  analyticAt_pi_iff.1 (analyticAt_pi_iff.1 hM i) j
 
 namespace TauCeti
 

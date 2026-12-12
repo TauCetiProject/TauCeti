@@ -181,14 +181,14 @@ noncomputable def binaryFormCoeffEquiv (R : Type*) [CommSemiring R] (w : ℕ) :
 
 /-- The coordinate `i` of a binary form of degree `w` is its coefficient of
 `x ^ (w - i) * y ^ i`. -/
+@[simp]
 theorem binaryFormCoeffEquiv_apply {R : Type*} [CommSemiring R] {w : ℕ}
     (P : homogeneousSubmodule (Fin 2) R w) (i : Fin (w + 1)) :
     binaryFormCoeffEquiv R w P i =
       (P : MvPolynomial (Fin 2) R).coeff
         (Finsupp.single 0 (w - i : ℕ) + Finsupp.single 1 (i : ℕ)) := by
-  rw [binaryFormCoeffEquiv, Module.Basis.equivFun_apply, Module.Basis.repr_reindex_apply,
-    binaryFormMonomialBasis_repr_apply, Fin.revPerm_symm, Fin.revPerm_apply, Fin.val_rev,
-    Nat.add_sub_add_right, Nat.sub_sub_self (Nat.le_of_lt_succ i.is_lt)]
+  simp [binaryFormCoeffEquiv, binaryFormMonomialBasis_repr_apply, Fin.val_rev,
+    Nat.sub_sub_self i.is_le]
 
 /-- The binary form with coordinates `v` is `∑ᵢ vᵢ e_i^w`. -/
 theorem coe_binaryFormCoeffEquiv_symm_apply {R : Type*} [CommSemiring R] {w : ℕ}
@@ -197,10 +197,7 @@ theorem coe_binaryFormCoeffEquiv_symm_apply {R : Type*} [CommSemiring R] {w : �
       ∑ i : Fin (w + 1), v i • polynomialMonomial R w i := by
   rw [binaryFormCoeffEquiv, Module.Basis.equivFun_symm_apply, Submodule.coe_sum]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [Submodule.coe_smul, Module.Basis.reindex_apply, Fin.revPerm_symm, Fin.revPerm_apply,
-    coe_binaryFormMonomialBasis, Fin.val_rev, Nat.add_sub_add_right,
-    Nat.sub_sub_self (Nat.le_of_lt_succ i.is_lt),
-    polynomialMonomial_of_le (Nat.le_of_lt_succ i.is_lt)]
+  simp [polynomialMonomial_of_le i.is_le, Fin.val_rev, Nat.sub_sub_self i.is_le]
 
 /-- The standard basis vector `i` has the binary monomial `e_i^w` as its binary form. -/
 @[simp]
