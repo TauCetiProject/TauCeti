@@ -115,10 +115,7 @@ theorem mul_setIntegral_norm_sum_cpow_sq_le_integral_norm_sum_filter_sq
         rw [hscale]
         push_cast
         ring_nf
-      _ = _ := by
-        refine sum_subset (erase_subset _ _) fun n hn hn' ↦ ?_
-        have he : n = 0 := not_ne_iff.mp fun hn₀ ↦ hn' (mem_erase_of_ne_of_mem hn₀ hn)
-        simp [he, ht]
+      _ = _ := sum_erase s (by simp [ht])
   have hwindow (x : ℝ) :
       (∑ n ∈ s.erase 0 with Real.log ((n : ℕ) : ℝ) / (2 * Real.pi) ∈ Set.Ico (x - r) (x + r),
         a n) =
@@ -126,10 +123,8 @@ theorem mul_setIntegral_norm_sum_cpow_sq_le_integral_norm_sum_filter_sq
           Set.Ico (Real.exp (2 * Real.pi * (x - r))) (Real.exp (2 * Real.pi * (x + r))), a n := by
     classical
     simp only [sum_filter]
-    refine (sum_congr rfl fun n hn ↦ ?_).trans (sum_subset (erase_subset _ _) fun n hn hn' ↦ ?_)
-    swap
-    · have he : n = 0 := not_ne_iff.mp fun hn₀ ↦ hn' (mem_erase_of_ne_of_mem hn₀ hn)
-      simp [he, Set.mem_Ico, not_le.mpr (Real.exp_pos _)]
+    refine (sum_congr rfl fun n hn ↦ ?_).trans
+      (sum_erase s (by simp [Set.mem_Ico, not_le.mpr (Real.exp_pos _)]))
     have hn₀ : (0 : ℝ) < n := Nat.cast_pos.mpr (Nat.pos_of_ne_zero (ne_of_mem_erase hn))
     have hpi : 0 < 2 * Real.pi := by positivity
     have heq : Real.log (n : ℝ) / (2 * Real.pi) ∈ Set.Ico (x - r) (x + r) ↔
