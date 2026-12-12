@@ -8,29 +8,25 @@ module
 public import Mathlib.NumberTheory.NumberField.Basic
 public import Mathlib.RingTheory.DedekindDomain.SInteger
 
-import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.LinearAlgebra.Matrix.Dual
+import TauCeti.LinearAlgebra.Dual.Lemmas
+import TauCeti.LinearAlgebra.Projectivization.Basic
 import TauCeti.NumberTheory.DiophantineApproximation.Subspace.AffineProd
 import TauCeti.NumberTheory.DiophantineApproximation.Subspace.Theorem
 
 /-!
 # Finiteness of the two-variable S-unit equation
 
-For nonzero coefficients `a` and `b` in a number field, there are only finitely many pairs
-of S-units satisfying `a x + b y = 1`. Both the infinite places and the finite places in S
-enter the application of the Subspace Theorem.
-
-At each place, replace a coordinate form of maximal absolute value by the equation form
-`a X + b Y`. Its value at a solution is one. The S-unit product formula then gives the
-affine product `H(x, y)⁻¹` for the resulting system of two forms. There are finitely many
-choices of system. A solution is determined by the line it spans, since the equation fixes
-the value of the linear form on the solution to one.
+Given a finite set `S` of finite places of a number field, `finite_setOf_unit_add_unit_eq_one`
+shows that there are finitely many pairs `(x, y)` satisfying `a x + b y = 1` for which both
+coordinates have absolute value one at every finite place outside `S`. The coefficients `a`
+and `b` can be any nonzero elements of the number field.
 
 ## References
 
 * J.-H. Evertse, *Notes on Diophantine Approximation*, Theorem 11.1.6 (Lang's theorem).
-* E. Bombieri and W. Gubler, *Heights in Diophantine Geometry*, Cambridge University Press,
-  2006, Theorem 7.4.2.
+* Zannier's largest-coordinate argument, as presented by E. Bombieri and W. Gubler,
+  *Heights in Diophantine Geometry*, Cambridge University Press, 2006, proof of Theorem 7.4.2.
 -/
 
 public section
@@ -41,33 +37,37 @@ namespace TauCeti.NumberField
 
 variable {K : Type*} [Field K]
 
-/-- Replace the coordinate form at `j` by the equation form. -/
+/-- Replace the coordinate form at `j` by the equation form. This is the coordinate-replacement
+case of `TauCeti.unitEquationForms` in two variables with arbitrary coefficients. -/
 private def twoVariableForms (a b : K) (j : Fin 2) : Fin 2 → Dual K (Fin 2 → K) :=
   Function.update LinearMap.proj j (dotProductEquiv K (Fin 2) ![a, b])
 
+private theorem twoVariableEquation_apply (a b : K) (x : Fin 2 → K) :
+    dotProductEquiv K (Fin 2) ![a, b] x = a * x 0 + b * x 1 := by
+  simp [dotProductEquiv_apply_apply, dotProduct, Fin.sum_univ_two]
+
 private theorem linearIndependent_twoVariableForms (a b : Kˣ) (j : Fin 2) :
     LinearIndependent K (twoVariableForms (a : K) (b : K) j) := by
-  let e := Pi.basisFun K (Fin 2)
-  let l := dotProductEquiv K (Fin 2) ![(a : K), (b : K)]
-  have hproj : ⇑e.dualBasis = LinearMap.proj := by
-    funext i
-    ext x
-    simp [e]
-  have hcoeff : e.dualBasis.repr l j ≠ 0 := by
-    rw [Basis.dualBasis_repr]
-    fin_cases j <;> simp [e, l, dotProduct, Fin.sum_univ_two, Pi.basisFun_apply]
-  have hind := e.dualBasis.linearIndependent.update j l
-    ⟨1, one_mem _, e.dualBasis.repr l, mem_nonZeroDivisors_iff_ne_zero.mpr hcoeff,
-      by rw [one_smul, Basis.linearCombination_repr]⟩
-  simpa only [hproj, l, twoVariableForms] using hind
+  unfold twoVariableForms
+  apply Dual.linearIndependent_update_proj
+  rw [dotProductEquiv_apply_apply, dotProduct_single_one]
+  fin_cases j <;> simp
 
 private theorem prod_twoVariableForms {a b : K} {u : Fin 2 → Kˣ}
     (heq : a * (u 0 : K) + b * (u 1 : K) = 1) (v : AbsoluteValue K ℝ)
     {j : Fin 2} (hj : v (u j : K) = ⨆ i, v (u i : K)) :
     ∏ i, v (twoVariableForms a b j i (fun k ↦ (u k : K))) =
       v ((u 0 * u 1 : Kˣ) : K) / (⨆ i, v (u i : K)) := by
-  rw [← hj, Fin.prod_univ_two, Units.val_mul, map_mul]
-  fin_cases j <;> simp [twoVariableForms, dotProduct, Fin.sum_univ_two, heq]
+  change (∏ i, ((fun l : Dual K (Fin 2 → K) ↦ v (l (fun k ↦ (u k : K)))) ∘
+    twoVariableForms a b j) i) = _
+  rw [twoVariableForms, Function.comp_update, prod_update_of_mem (mem_univ j)]
+  simp only [Function.comp_apply, LinearMap.proj_apply, twoVariableEquation_apply, heq, map_one,
+    one_mul, sdiff_singleton_eq_erase]
+  have hprod : (∏ i, v (u i : K)) = v ((u 0 * u 1 : Kˣ) : K) := by
+    rw [Fin.prod_univ_two, Units.val_mul, map_mul]
+  rw [← hj, ← hprod,
+    ← prod_erase_mul univ (fun i ↦ v (u i : K)) (mem_univ j),
+    mul_div_cancel_right₀ _ ((map_ne_zero v).mpr (u j).ne_zero)]
 
 variable [NumberField K]
 
@@ -94,9 +94,11 @@ private theorem affineProd_twoVariableForms
         ∏ v ∈ S, FinitePlace.mk v ((u 0 * u 1 : Kˣ) : K) /
           (⨆ i, FinitePlace.mk v (u i : K)) := by
       congr 1
-      · exact prod_congr rfl fun v _ ↦
+      · refine prod_congr rfl fun v _ ↦ ?_
+        simpa only [InfinitePlace.coe_apply] using
           congrArg (· ^ v.mult) (prod_twoVariableForms heq v.val (hInf v))
-      · exact prod_congr rfl fun v hv ↦
+      · refine prod_congr rfl fun v hv ↦ ?_
+        simpa only [FinitePlace.coe_apply] using
           prod_twoVariableForms heq (FinitePlace.mk v).val (hFin v hv)
     _ = _ := by
       rw [← one_div]
@@ -112,7 +114,7 @@ private theorem exists_finset_submodule_of_unitEquation
   let Sfin := S.image (FinitePlace.mk (K := K))
   let P : Finset (AbsoluteValue K ℝ) :=
     (univ : Finset (InfinitePlace K)).image (fun v ↦ v.val) ∪ Sfin.image (fun v ↦ v.val)
-  let extend (j : P → Fin 2) (v : AbsoluteValue K ℝ) := if h : v ∈ P then j ⟨v, h⟩ else 0
+  let extend (j : P → Fin 2) := Function.extend Subtype.val j (fun _ ↦ 0)
   have hcover (j : P → Fin 2) :=
     exists_finset_submodule_of_approxProd_le univ Sfin
       (fun v ↦ twoVariableForms (a : K) (b : K) (extend j v))
@@ -127,11 +129,16 @@ private theorem exists_finset_submodule_of_unitEquation
     exists_eq_ciSup_of_finite (f := fun i : Fin 2 ↦ v.val (u i : K))
   have hmax {v : AbsoluteValue K ℝ} (hv : v ∈ P) :
       v (u (extend j v) : K) = ⨆ i, v (u i : K) := by
-    simpa only [extend, dite_eq_left hv] using hj ⟨v, hv⟩
+    simpa only [extend, Subtype.val_injective.extend_apply j _ ⟨v, hv⟩] using hj ⟨v, hv⟩
   have hAffine := affineProd_twoVariableForms S (a : K) (b : K) u hu heq (extend j)
-    (fun v ↦ hmax (mem_union_left _ (mem_image_of_mem _ (mem_univ v))))
-    (fun v hv ↦ hmax (mem_union_right _ (mem_image_of_mem _ (mem_image_of_mem _ hv))))
+    (fun v ↦ by
+      simpa only [InfinitePlace.coe_apply] using
+        hmax (mem_union_left _ (mem_image_of_mem _ (mem_univ v))))
+    (fun v hv ↦ by
+      simpa only [FinitePlace.coe_apply] using
+        hmax (mem_union_right _ (mem_image_of_mem _ (mem_image_of_mem _ hv))))
   have hInt (i : Fin 2) : (u i : K) ∈ (S : Set (HeightOneSpectrum (𝓞 K))).integer K :=
+    Set.val_unitEquivUnitsInteger_apply_coe _ K ⟨u i, hu i⟩ ▸
     (Set.unitEquivUnitsInteger _ _ ⟨u i, hu i⟩).val.property
   have hApprox := approxProd_le_of_affineProd_le S id
     (fun v ↦ twoVariableForms (a : K) (b : K) (extend j v)) hInt (ε := 1)
@@ -148,27 +155,38 @@ theorem finite_setOf_unit_add_unit_eq_one (S : Finset (HeightOneSpectrum (𝓞 K
   classical
   obtain ⟨T, hproper, hT⟩ := exists_finset_submodule_of_unitEquation S a b
   let vec (p : Kˣ × Kˣ) : Fin 2 → K := fun i ↦ ↑(![p.1, p.2] i)
+  have hvec₀ (p : Kˣ × Kˣ) : vec p 0 = (p.1 : K) := by simp [vec]
+  have hvec₁ (p : Kˣ × Kˣ) : vec p 1 = (p.2 : K) := by simp [vec]
+  have hne (p : Kˣ × Kˣ) : vec p ≠ 0 := fun h ↦
+    p.1.ne_zero (by simpa only [hvec₀, Pi.zero_apply] using congrFun h 0)
   refine Set.Finite.of_injOn (f := fun p ↦ K ∙ vec p) ?_ ?_ T.finite_toSet
   · rintro p ⟨h₁, h₂, hEq⟩
-    obtain ⟨W, hW, hpW⟩ := hT ![p.1, p.2] (fun i ↦ by fin_cases i <;> assumption) hEq
-    have hp0 : vec p ≠ 0 := fun h ↦ p.1.ne_zero (congrFun h 0)
+    obtain ⟨W, hW, hpW⟩ := hT ![p.1, p.2]
+      (by simpa only [Fin.forall_fin_two, Matrix.cons_val_zero, Matrix.cons_val_one] using
+        And.intro h₁ h₂)
+      (by simpa only [Matrix.cons_val_zero, Matrix.cons_val_one] using hEq)
     have hle : K ∙ vec p ≤ W := (Submodule.span_singleton_le_iff_mem _ _).mpr hpW
+    have hmin := Submodule.finrank_mono hle
+    rw [finrank_span_singleton (hne p)] at hmin
     have hdim : finrank K W < 2 := by
       simpa using Submodule.finrank_lt (hproper W hW)
-    have hspan := Submodule.eq_of_le_of_finrank_le hle (by
-      rw [finrank_span_singleton hp0]
-      omega)
+    have hspan := eq_span_singleton_of_mem_of_finrank_eq_one (by omega) hpW (hne p)
     simpa only [hspan, mem_coe] using hW
   · rintro p ⟨-, -, hp⟩ q ⟨-, -, hq⟩ heq
     have hline : K ∙ vec p = K ∙ vec q := heq
-    have hmem : vec q ∈ K ∙ vec p := hline.symm ▸ Submodule.mem_span_singleton_self (vec q)
-    obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.mp hmem
     let l := dotProductEquiv K (Fin 2) ![(a : K), (b : K)]
-    have hp' : l (vec p) = 1 := by simpa [l, vec, dotProduct, Fin.sum_univ_two] using hp
-    have hq' : l (vec q) = 1 := by simpa [l, vec, dotProduct, Fin.sum_univ_two] using hq
-    have hc1 : c = 1 := by
-      simpa only [map_smul, hp', hq', smul_eq_mul, mul_one] using congrArg l hc
-    rw [hc1, one_smul] at hc
-    exact Prod.ext (Units.ext (congrFun hc 0)) (Units.ext (congrFun hc 1))
+    have hp' : l (vec p) = 1 := by simpa only [l, twoVariableEquation_apply, hvec₀, hvec₁] using hp
+    have hq' : l (vec q) = 1 := by simpa only [l, twoVariableEquation_apply, hvec₀, hvec₁] using hq
+    let x := Projectivization.mk K (vec p) (hne p)
+    have hx : x.submodule = K ∙ vec p := Projectivization.submodule_mk _ _
+    have hpMem : vec p ∈ x.submodule := hx ▸ Submodule.mem_span_singleton_self (vec p)
+    have hqMem : vec q ∈ x.submodule := by
+      rw [hx, hline]
+      exact Submodule.mem_span_singleton_self (vec q)
+    have hvec : vec p = vec q :=
+      (Projectivization.eq_normalizedRep_of_mem_submodule hpMem hp').trans
+        (Projectivization.eq_normalizedRep_of_mem_submodule hqMem hq').symm
+    exact Prod.ext (Units.ext (by simpa only [hvec₀] using congrFun hvec 0))
+      (Units.ext (by simpa only [hvec₁] using congrFun hvec 1))
 
 end TauCeti.NumberField
