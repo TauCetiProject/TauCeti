@@ -7,7 +7,7 @@ module
 
 public import TauCeti.MeasureTheory.Integral.Bind
 public import Mathlib.Probability.Moments.Variance
-import TauCeti.Probability.Moments.Covariance
+import TauCeti.Probability.Moments.Covariance.Basic
 
 /-!
 # Means and covariances of mixtures

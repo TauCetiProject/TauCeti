@@ -33,6 +33,10 @@ dimensions of the terms and of the homology agree up to degree `n`
 (`ChainComplex.sum_range_finrank_X_eq_sum_range_finrank_homology`).  The terms in degrees above
 `n + 1` play no role.
 
+These identities need no division ring: over a ring with rank--nullity and the strong rank
+condition, such as `ℤ`, they hold for the ranks of finitely generated terms, since the cycles of a
+finitely generated term have finite rank even when they are not finitely generated.
+
 For a complex of finite-dimensional vector spaces that vanishes in all large degrees this is the
 equality of Mathlib's term and homology Euler characteristics
 (`ChainComplex.eulerChar_eq_homologyEulerChar`).  Both sides are `finsum`s, and the vanishing
@@ -95,9 +99,12 @@ theorem homologyEulerChar_eq_finsum_finrank :
 
 end Ring
 
-variable {k : Type u} [DivisionRing k] (K : ChainComplex (ModuleCat.{v} k) ℕ)
+section RankNullity
 
-/-- In degree `0`, every element is a cycle, so `dim K₀ = dim H₀(K) + dim im (K₁ ⟶ K₀)`. -/
+variable {k : Type u} [Ring k] [StrongRankCondition k] [HasRankNullity.{v} k]
+  (K : ChainComplex (ModuleCat.{v} k) ℕ)
+
+/-- In degree `0`, every element is a cycle, so `rank K₀ = rank H₀(K) + rank im (K₁ ⟶ K₀)`. -/
 theorem finrank_X_zero [Module.Finite k (K.X 0)] :
     finrank k (K.X 0) = finrank k (K.homology 0) + finrank k (LinearMap.range (K.d 1 0).hom) := by
   have h := K.finrank_X_eq_finrank_range_add_finrank_homology_add (i := 1) (ChainComplex.prev ℕ 0)
@@ -107,7 +114,7 @@ theorem finrank_X_zero [Module.Finite k (K.X 0)] :
   omega
 
 /-- In degree `n + 1`, rank--nullity for `Kₙ₊₁ ⟶ Kₙ` gives
-`dim Kₙ₊₁ = dim Hₙ₊₁(K) + dim im (Kₙ₊₂ ⟶ Kₙ₊₁) + dim im (Kₙ₊₁ ⟶ Kₙ)`. -/
+`rank Kₙ₊₁ = rank Hₙ₊₁(K) + rank im (Kₙ₊₂ ⟶ Kₙ₊₁) + rank im (Kₙ₊₁ ⟶ Kₙ)`. -/
 theorem finrank_X_succ (n : ℕ) [Module.Finite k (K.X (n + 1))] :
     finrank k (K.X (n + 1)) = finrank k (K.homology (n + 1)) +
       finrank k (LinearMap.range (K.d (n + 2) (n + 1)).hom) +
@@ -116,7 +123,7 @@ theorem finrank_X_succ (n : ℕ) [Module.Finite k (K.X (n + 1))] :
     (ChainComplex.next_nat_succ n), add_comm (finrank k (LinearMap.range _))]
 
 /-- In every degree `n`, rank--nullity gives
-`dim Kₙ = dim Hₙ(K) + dim im (Kₙ₊₁ ⟶ Kₙ) + dim im (Kₙ ⟶ Kₙ₋₁)`, where in degree `0` the last
+`rank Kₙ = rank Hₙ(K) + rank im (Kₙ₊₁ ⟶ Kₙ) + rank im (Kₙ ⟶ Kₙ₋₁)`, where in degree `0` the last
 differential is `K.d 0 0 = 0`. This is `ChainComplex.finrank_X_zero` and
 `ChainComplex.finrank_X_succ` in one formula. -/
 theorem finrank_X (n : ℕ) [Module.Finite k (K.X n)] :
@@ -131,9 +138,9 @@ theorem finrank_X (n : ℕ) [Module.Finite k (K.X n)] :
     rw [Nat.add_sub_cancel]
     exact K.finrank_X_succ n
 
-/-- If the terms of `K` through degree `n` are finite-dimensional, the alternating sums up to
-degree `n` of the dimensions of the terms and of the homology of `K` differ by the dimension of
-the boundaries `im (Kₙ₊₁ ⟶ Kₙ)` in degree `n`, with sign `(-1)ⁿ`. -/
+/-- If the terms of `K` through degree `n` are finitely generated, the alternating sums up to
+degree `n` of the ranks of the terms and of the homology of `K` differ by the rank of the
+boundaries `im (Kₙ₊₁ ⟶ Kₙ)` in degree `n`, with sign `(-1)ⁿ`. -/
 theorem sum_range_finrank_X_eq_sum_range_finrank_homology_add (n : ℕ)
     (hfinite : ∀ i ≤ n, Module.Finite k (K.X i)) :
     ∑ i ∈ Finset.range (n + 1), (-1 : ℤ) ^ i * finrank k (K.X i) =
@@ -150,10 +157,9 @@ theorem sum_range_finrank_X_eq_sum_range_finrank_homology_add (n : ℕ)
     push_cast
     ring
 
-/-- **Euler--Poincaré for a chain complex of vector spaces indexed by `ℕ`.**  If the terms of
-`K` through degree `n` are finite-dimensional and the differential `Kₙ₊₁ ⟶ Kₙ` vanishes, then
-the alternating sums up to degree `n` of the dimensions of the terms and of the homology of `K`
-agree. -/
+/-- **Euler--Poincaré for a chain complex of modules indexed by `ℕ`.**  If the terms of `K`
+through degree `n` are finitely generated and the differential `Kₙ₊₁ ⟶ Kₙ` vanishes, then the
+alternating sums up to degree `n` of the ranks of the terms and of the homology of `K` agree. -/
 theorem sum_range_finrank_X_eq_sum_range_finrank_homology {n : ℕ}
     (hfinite : ∀ i ≤ n, Module.Finite k (K.X i)) (hn : K.d (n + 1) n = 0) :
     ∑ i ∈ Finset.range (n + 1), (-1 : ℤ) ^ i * finrank k (K.X i) =
@@ -161,6 +167,10 @@ theorem sum_range_finrank_X_eq_sum_range_finrank_homology {n : ℕ}
   rw [K.sum_range_finrank_X_eq_sum_range_finrank_homology_add n hfinite, hn, ModuleCat.hom_zero,
     LinearMap.range_zero, finrank_bot]
   simp
+
+end RankNullity
+
+variable {k : Type u} [DivisionRing k] (K : ChainComplex (ModuleCat.{v} k) ℕ)
 
 /-- **Euler--Poincaré for a bounded chain complex of vector spaces.**  For a chain complex of
 finite-dimensional vector spaces indexed by `ℕ` whose terms vanish in all large degrees, Mathlib's

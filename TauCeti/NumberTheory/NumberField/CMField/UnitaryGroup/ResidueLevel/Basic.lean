@@ -6,13 +6,16 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.PrincipalLevel
-public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SplitPlace
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SplitPlace.Basic
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Residue
+import Mathlib.Topology.Algebra.Group.Units
+import TauCeti.Algebra.Group.Subgroup.Map
 import TauCeti.Algebra.Order.GroupWithZero.WithZeroInt
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Congruence.Kernel
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Lift
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Residue.Level
 import TauCeti.RingTheory.Valuation.ValuationSubring
+import TauCeti.Topology.Algebra.Group.OpenSubgroup.FiniteIndex
 
 /-!
 # Levels cut out by reduction at a family of places
@@ -144,6 +147,28 @@ theorem residueProj_eq_one_iff {w : HeightOneSpectrum (𝓞 E)}
   · simp
   · simp [one_apply_ne hij]
 
+/-- The reductions of an integral unitary matrix at conjugate places have the same order. -/
+theorem orderOf_residueProj_conjPlace (g : integralAdelicUnitaryGroup E ι)
+    (w : HeightOneSpectrum (𝓞 E)) :
+    orderOf (residueProj E ι w.conjPlace g) = orderOf (residueProj E ι w g) := by
+  have transfer (v : HeightOneSpectrum (𝓞 E)) (a : integralAdelicUnitaryGroup E ι)
+      (h : residueProj E ι v a = 1) : residueProj E ι v.conjPlace a = 1 := by
+    have hi : residueProj E ι v a⁻¹ = 1 := by rw [map_inv, h, inv_one]
+    apply residueProj_eq_one_iff.mpr
+    intro i j
+    let σ := adicCompletionCongr v v.conjPlace (complexConj E).toRingEquiv (valuation_conjPlace v)
+    have h₁ : σ ((1 : Matrix ι ι (v.adicCompletion E)) j i) =
+        (1 : Matrix ι ι (v.conjPlace.adicCompletion E)) i j := by
+      by_cases hij : i = j <;> simp [Matrix.one_apply, hij, ne_comm]
+    rw [proj_conjPlace_apply, ← h₁, ← map_sub, valued_adicCompletionCongr, ← map_inv]
+    exact residueProj_eq_one_iff.mp hi j i
+  rw [orderOf_eq_orderOf_iff]
+  intro k
+  simp only [← map_pow]
+  refine ⟨fun h ↦ ?_, transfer w (g ^ k)⟩
+  have he := congrArg (fun v ↦ residueProj E ι v (g ^ k) = 1) (conjPlace_conjPlace w)
+  exact he.mp (transfer w.conjPlace (g ^ k) h)
+
 variable (E ι) in
 /-- The **reduction** `K₀ → ∏ᵢ GL_n(k_{wᵢ})` at a family `w` of finite places. -/
 def residuePi {σ : Type*} (w : σ → HeightOneSpectrum (𝓞 E)) :
@@ -267,6 +292,30 @@ theorem coe_mem_residueLevel_iff {g : integralAdelicUnitaryGroup E ι} :
     (g : finiteAdelicUnitaryGroup E ι) ∈ residueLevel E ι w H ↔ residuePi E ι w g ∈ H :=
   mem_residueLevel_iff.trans ⟨fun ⟨_, h⟩ ↦ h, fun h ↦ ⟨g.property, h⟩⟩
 
+/-- If the level requires the identity at `w j` and the matrix reduces to the identity away from
+that conjugate pair at all tested places, its powers return to the level exactly at multiples
+of the order of its reduction at `w j`. -/
+theorem integralAdelicUnitaryGroup.pow_mem_residueLevel_iff_orderOf_residueProj_dvd
+    (g : integralAdelicUnitaryGroup E ι) (w : σ → HeightOneSpectrum (𝓞 E)) (j : σ)
+    {H : Subgroup (∀ i, GL ι (ResidueField ((w i).adicCompletionIntegers E)))}
+    (hH : ∀ a ∈ H, a j = 1)
+    (hs : ∀ i, w i ≠ w j → w i ≠ (w j).conjPlace → residueProj E ι (w i) g = 1) (k : ℕ) :
+    (g : finiteAdelicUnitaryGroup E ι) ^ k ∈ residueLevel E ι w H ↔
+      orderOf (residueProj E ι (w j) g) ∣ k := by
+  rw [← Subgroup.coe_pow, coe_mem_residueLevel_iff]
+  constructor
+  · intro hm
+    simpa only [orderOf_dvd_iff_pow_eq_one, ← map_pow, residuePi_apply] using hH _ hm
+  · intro hj
+    suffices residuePi E ι w (g ^ k) = 1 by rw [this]; exact H.one_mem
+    funext i
+    rw [residuePi_apply, Pi.one_apply, map_pow, ← orderOf_dvd_iff_pow_eq_one]
+    rcases eq_or_ne (w i) (w j) with he | he
+    · rwa [he]
+    rcases eq_or_ne (w i) (w j).conjPlace with hc | hc
+    · rwa [hc, orderOf_residueProj_conjPlace]
+    simp [hs i he hc]
+
 variable (E ι w) in
 /-- `K_H` is contained in `K₀`. -/
 theorem residueLevel_le_integralAdelicUnitaryGroup (H) :
@@ -294,6 +343,65 @@ theorem inf_supportedOn_compl_le_residueLevel :
   rw [residuePi_apply, residueProj_apply, integralProj_eq_iff.2 ((mem_supportedOn_iff.1 hgS (w i)
     (Set.notMem_compl_iff.2 (Set.mem_range_self i))).trans (map_one _).symm), map_one,
     Pi.one_apply]
+
+/-- Cutting away a set containing every residue place takes integral elements into the residue
+level, since their retained part reduces to the identity at every residue place. -/
+theorem cut_compl_mem_residueLevel {S : Set (HeightOneSpectrum (𝓞 E))}
+    (hSc : conjPlace ⁻¹' Sᶜ = Sᶜ) (hwS : Set.range w ⊆ S)
+    {g : finiteAdelicUnitaryGroup E ι} (hg : g ∈ integralAdelicUnitaryGroup E ι) :
+    cut E ι Sᶜ hSc g ∈ residueLevel E ι w H :=
+  inf_supportedOn_compl_le_residueLevel ⟨cut_mem_integralAdelicUnitaryGroup hSc hg,
+    supportedOn_mono (Set.compl_subset_compl.mpr hwS) (cut_mem_supportedOn hSc g)⟩
+
+/-- The residue level is generated by its part supported off `S` and its part centralizing
+that supported subgroup, provided `S` is conjugation-stable and contains every residue place. -/
+theorem residueLevel_le_inf_sup_inf_centralizer_supportedOn_compl
+    {S : Set (HeightOneSpectrum (𝓞 E))} (hS : conjPlace ⁻¹' S = S) (hwS : Set.range w ⊆ S) :
+    residueLevel E ι w H ≤ (residueLevel E ι w H ⊓ supportedOn E ι Sᶜ) ⊔
+      (residueLevel E ι w H ⊓ Subgroup.centralizer (supportedOn E ι Sᶜ : Set _)) := by
+  intro k hk
+  have hSc : conjPlace ⁻¹' Sᶜ = Sᶜ := by rw [Set.preimage_compl, hS]
+  have he := cut_compl_mul_cut hS k
+  have hk₁ : cut E ι Sᶜ hSc k ∈ residueLevel E ι w H :=
+    cut_compl_mem_residueLevel hSc hwS (residueLevel_le_integralAdelicUnitaryGroup E ι w H hk)
+  have hk₂ : cut E ι S hS k ∈ residueLevel E ι w H := by
+    rw [eq_inv_mul_iff_mul_eq.mpr he]
+    exact mul_mem (inv_mem hk₁) hk
+  rw [← he]
+  refine Subgroup.mul_mem_sup (Subgroup.mem_inf.mpr ⟨hk₁, cut_mem_supportedOn hSc k⟩) ?_
+  exact Subgroup.mem_inf.mpr ⟨hk₂, Subgroup.mem_centralizer_iff.mpr fun d hd ↦
+    commute_of_mem_supportedOn_of_disjoint disjoint_compl_left hd (cut_mem_supportedOn hS k)⟩
+
+open scoped Pointwise in
+/-- The part of the residue level supported off a set containing every residue place has
+finite relative index with each of its conjugates by elements supported off that set. -/
+theorem relIndex_conj_residueLevel_subgroupOf_supportedOn_compl_ne_zero
+    {S : Set (HeightOneSpectrum (𝓞 E))} (hwS : Set.range w ⊆ S)
+    (g : supportedOn E ι Sᶜ) :
+    (ConjAct.toConjAct g • (residueLevel E ι w H).subgroupOf (supportedOn E ι Sᶜ)).relIndex
+      ((residueLevel E ι w H).subgroupOf (supportedOn E ι Sᶜ)) ≠ 0 := by
+  let D := supportedOn E ι Sᶜ
+  let K₀ := integralAdelicUnitaryGroup E ι
+  have hlevel : (residueLevel E ι w H).subgroupOf D = K₀.subgroupOf D := by
+    ext d
+    exact ⟨fun hd ↦ residueLevel_le_integralAdelicUnitaryGroup E ι w H hd, fun hd ↦
+      inf_supportedOn_compl_le_residueLevel
+        ⟨hd, supportedOn_mono (Set.compl_subset_compl.mpr hwS) d.property⟩⟩
+  have hc : ConjAct.toConjAct g • K₀.subgroupOf D =
+      (ConjAct.toConjAct (g : finiteAdelicUnitaryGroup E ι) • K₀).subgroupOf D := by
+    have hconj {G : Type _} [Group G] (x : G) :
+        MulDistribMulAction.toMonoidEnd (ConjAct G) G (ConjAct.toConjAct x) =
+          ((MulAut.conj x).toMonoidHom : Monoid.End G) :=
+      MonoidHom.ext (ConjAct.toConjAct_smul_eq_mulAut_conj x)
+    rw [Subgroup.pointwise_smul_def, Subgroup.pointwise_smul_def, hconj g,
+      hconj (g : finiteAdelicUnitaryGroup E ι)]
+    simpa only [Subgroup.comap_subtype, Subgroup.subtype_apply] using
+      (Subgroup.comap_map_conj K₀ D.subtype g).symm
+  rw [hlevel, hc]
+  apply Subgroup.relIndex_comap_ne_zero D.subtype
+  exact Subgroup.relIndex_ne_zero_of_isOpen_of_isCompact
+    (by rw [Subgroup.coe_pointwise_smul]; exact (isOpen_integralAdelicUnitaryGroup E ι).smul _)
+    (isCompact_integralAdelicUnitaryGroup E ι)
 
 /-- **`K_H` contains the principal level of every ideal contained in all the `wᵢ`**: an element
 congruent to `1` modulo `NÔ` has components congruent to `1` modulo the maximal ideal at every

@@ -90,7 +90,7 @@ theorem disjoint_range_mfderiv_zeroSection_iff_injective_sectionLinearization
     ((LinearMap.disjoint_range_inl_graph_iff _).trans ?_)
   exact (injective_sectionLinearization_iff continuousAt_id
     (FiberBundle.mem_baseSet_trivializationAt F V b)
-    ((mdifferentiableAt_totalSpace _ _).1 hs).2 h0).symm
+    ((mdifferentiableAt_totalSpace_iff _ _).1 hs).2 h0).symm
 
 /-- **The graph of a section spans with the zero section at a surjective zero.** At a zero `b` of
 a section `s`, differentiable as a map into the total space, the tangent spaces of the zero section
@@ -111,7 +111,7 @@ theorem codisjoint_range_mfderiv_zeroSection_iff_surjective_sectionLinearization
     ((LinearMap.codisjoint_range_inl_graph_iff _).trans ?_)
   exact (surjective_sectionLinearization_iff continuousAt_id
     (FiberBundle.mem_baseSet_trivializationAt F V b)
-    ((mdifferentiableAt_totalSpace _ _).1 hs).2 h0).symm
+    ((mdifferentiableAt_totalSpace_iff _ _).1 hs).2 h0).symm
 
 /-- **A section meets the zero section transversally exactly at its bijective zeros.** At a zero
 `b` of a section `s`, differentiable as a map into the total space, the tangent spaces of the zero

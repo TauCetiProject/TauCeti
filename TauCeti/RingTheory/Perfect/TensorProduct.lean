@@ -121,7 +121,8 @@ theorem subtype_rTensor_injective_of_isRadical [ExpChar C p] [PerfectRing C p] {
       have r₂ := Ideal.radical_isRadical N₂
       rw [Ideal.radical_sup, (r₁.sup p r₂).radical]
       refine Ideal.sup_subtype_rTensor_injective h₁ h₂ fun x hx ↦ ?_
-      simpa [Ideal.smul_top_eq_map, r₁.map_inf p r₂] using hx
+      simp only [Ideal.smul_top_eq_map, Submodule.restrictScalars_mem] at hx ⊢
+      exact (r₁.map_inf p r₂ (algebraMap A C)).ge hx
   -- A general radical ideal is the directed union of the radicals of its finitely generated
   -- subideals.
   rw [injective_iff_map_eq_zero]
