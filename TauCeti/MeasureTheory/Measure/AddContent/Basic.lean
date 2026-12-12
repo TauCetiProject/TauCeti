@@ -319,4 +319,50 @@ end Map
 
 end AddContent
 
+namespace AddContent
+
+section Operations
+
+variable {α G : Type*} {C : Set (Set α)}
+
+instance instAdd [AddCommMonoid G] : Add (AddContent G C) where
+  add m n :=
+    { toFun := fun s => m s + n s
+      empty' := by simp
+      sUnion' := fun I hI hd hu => by
+        rw [addContent_sUnion (m := m) hI hd hu, addContent_sUnion (m := n) hI hd hu,
+          Finset.sum_add_distrib] }
+
+/-- Addition of contents is pointwise. -/
+@[simp] theorem add_apply [AddCommMonoid G] (m n : AddContent G C) (s : Set α) :
+    (m + n) s = m s + n s := by rfl
+
+instance instNeg [AddCommGroup G] : Neg (AddContent G C) where
+  neg m :=
+    { toFun := fun s => -m s
+      empty' := by simp
+      sUnion' := fun I hI hd hu => by
+        rw [addContent_sUnion (m := m) hI hd hu, Finset.sum_neg_distrib] }
+
+/-- Negation of contents is pointwise. -/
+@[simp] theorem neg_apply [AddCommGroup G] (m : AddContent G C) (s : Set α) :
+    (-m) s = -m s := by rfl
+
+end Operations
+
+/-- A nonnegative content has a small member in a sufficiently large disjoint family. -/
+theorem exists_lt_of_apply_lt_card_mul {α ι : Type*} {C : Set (Set α)}
+    (m : AddContent ℝ C) (hC : IsSetRing C) (hm : ∀ A ∈ C, 0 ≤ m A)
+    {A : ι → Set α} {s : Finset ι} (hA : ∀ i ∈ s, A i ∈ C)
+    (hdis : (s : Set ι).PairwiseDisjoint A)
+    {U : Set α} (hU : U ∈ C) (hsub : ∀ i ∈ s, A i ⊆ U)
+    {ε : ℝ} (h : m U < s.card * ε) : ∃ i ∈ s, m (A i) < ε := by
+  have hadd := addContent_biUnion_eq (m := m) hC hA hdis
+  have htotal := addContent_mono_of_nonneg (m := m) hC hm
+    (hC.biUnion_mem s hA) hU (iUnion₂_subset hsub)
+  rw [hadd] at htotal
+  exact Finset.exists_lt_of_sum_lt (by simpa using htotal.trans_lt h)
+
+end AddContent
+
 end MeasureTheory
