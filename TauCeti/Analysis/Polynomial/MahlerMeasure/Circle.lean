@@ -6,6 +6,7 @@ Authors: Bastiaan J Braams
 module
 
 public import Mathlib.Analysis.Polynomial.MahlerMeasure
+import TauCeti.Analysis.SpecialFunctions.Complex.CircleMap
 
 /-!
 # The Mahler measure of a complex polynomial as an integral over `[0, 1]`
@@ -34,14 +35,6 @@ open MeasureTheory
 
 namespace Polynomial
 
-/-- The circle map of radius `1` at angle `2π s` is `e^{2πi s}`. -/
-private theorem circleMap_two_pi_mul (s : ℝ) :
-    circleMap 0 1 (2 * Real.pi * s) = Complex.exp (2 * Real.pi * Complex.I * s) := by
-  rw [circleMap_zero, Complex.ofReal_one, one_mul]
-  congr 1
-  push_cast
-  ring
-
 /-- The function `s ↦ log ‖Q(e^{2πi s})‖` is integrable on `[0, 1]`. -/
 theorem integrableOn_log_norm_eval_exp_two_pi_I_mul (Q : ℂ[X]) :
     IntegrableOn (fun s : ℝ ↦ Real.log ‖Q.eval (Complex.exp (2 * Real.pi * Complex.I * s))‖)
@@ -50,13 +43,13 @@ theorem integrableOn_log_norm_eval_exp_two_pi_I_mul (Q : ℂ[X]) :
   rw [zero_div, div_self (by positivity)] at h
   rw [integrableOn_Icc_iff_integrableOn_Ioc, ← intervalIntegrable_iff_integrableOn_Ioc_of_le
     zero_le_one]
-  simpa only [circleMap_two_pi_mul] using h
+  simpa only [TauCeti.circleMap_zero_one_two_pi_mul] using h
 
 /-- The logarithmic Mahler measure of `Q` is `∫_{[0,1]} log ‖Q(e^{2πi s})‖ ds`. -/
 theorem integral_log_norm_eval_exp_two_pi_I_mul (Q : ℂ[X]) :
     ∫ s in Set.Icc (0 : ℝ) 1, Real.log ‖Q.eval (Complex.exp (2 * Real.pi * Complex.I * s))‖ =
       Q.logMahlerMeasure := by
-  simp_rw [← circleMap_two_pi_mul]
+  simp_rw [← TauCeti.circleMap_zero_one_two_pi_mul]
   rw [integral_Icc_eq_integral_Ioc, ← intervalIntegral.integral_of_le zero_le_one,
     intervalIntegral.integral_comp_mul_left (fun θ ↦ Real.log ‖Q.eval (circleMap 0 1 θ)‖)
       (by positivity), mul_zero, mul_one, logMahlerMeasure_def, Real.circleAverage_def,

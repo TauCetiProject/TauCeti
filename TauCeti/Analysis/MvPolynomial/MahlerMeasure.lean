@@ -12,6 +12,7 @@ public import Mathlib.MeasureTheory.Integral.TorusIntegral
 public import Mathlib.Topology.Algebra.MvPolynomial
 import TauCeti.Algebra.MvPolynomial.Equiv
 import TauCeti.Analysis.Polynomial.MahlerMeasure.Circle
+import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.MeasureTheory.MeasurableSpace.Pi.Basic
 
 /-!
@@ -39,6 +40,9 @@ coordinates `e^{2πi tᵢ}`, and the Mahler measure is `M(P) = e^{m(P)}` for `P 
   `P(e^{2πi t}) = 0` is a Lebesgue null set.
 * `MvPolynomial.integrableOn_log_norm_eval_torusPoint`: `t ↦ log ‖P(e^{2πi t})‖` is integrable on
   `[0,1]^σ`, so the integral defining `m(P)` converges.
+* `MvPolynomial.logMahlerMeasure_C`, `MvPolynomial.mahlerMeasure_C`: `m(a) = log ‖a‖` and
+  `M(a) = ‖a‖` for a constant `a`; `MvPolynomial.mahlerMeasure_nonneg`,
+  `MvPolynomial.mahlerMeasure_eq_zero_iff`: `M(P) ≥ 0`, with equality exactly for `P = 0`.
 * `MvPolynomial.logMahlerMeasure_mul_eq_add_logMahlerMeasure`, `MvPolynomial.mahlerMeasure_mul`:
   `m(PQ) = m(P) + m(Q)` for `PQ ≠ 0`, and `M(PQ) = M(P) M(Q)` for all `P, Q`.
 * `MvPolynomial.logMahlerMeasure_eq_polynomial`: in one variable, `m` and `M` are Mathlib's
@@ -153,20 +157,16 @@ private theorem leadingCoeff_map_eval_torusPoint {n : ℕ} (P : MvPolynomial (Fi
   refine ⟨h, fun h0 ↦ hy ?_⟩
   rw [← h, h0, Polynomial.leadingCoeff_zero]
 
-/-- Prepending a coordinate with `Fin.cons` is the inverse of Mathlib's
-`MeasurableEquiv.piFinSuccAbove` at `0`. -/
-private theorem cons_eq_piFinSuccAbove_symm (n : ℕ) :
-    (fun x : ℝ × (Fin n → ℝ) ↦ (Fin.cons x.1 x.2 : Fin (n + 1) → ℝ)) =
-      (MeasurableEquiv.piFinSuccAbove (fun _ : Fin (n + 1) ↦ ℝ) 0).symm :=
-  funext fun ⟨a, w⟩ ↦
-    (MeasurableEquiv.piFinSuccAbove_zero_symm_apply_eq_cons (α := fun _ ↦ ℝ) a w).symm
-
-/-- Splitting off the first coordinate of `ℝ^(n+1)` preserves volume. -/
+/-- Splitting off the first coordinate of `ℝ^(n+1)` preserves volume: main's
+`MeasureTheory.Measure.measurePreserving_finCons` for Lebesgue measure in every factor. -/
 private theorem measurePreserving_cons (n : ℕ) :
     MeasurePreserving (fun x : ℝ × (Fin n → ℝ) ↦ (Fin.cons x.1 x.2 : Fin (n + 1) → ℝ))
       (volume.prod volume) volume := by
-  rw [cons_eq_piFinSuccAbove_symm]
-  exact (volume_preserving_piFinSuccAbove (fun _ : Fin (n + 1) ↦ ℝ) 0).symm _
+  have h : (Fin.cons volume fun _ ↦ volume : Fin (n + 1) → Measure ℝ) = fun _ ↦ volume :=
+    funext fun i ↦ Fin.cases (by rw [Fin.cons_zero]) (fun j ↦ by rw [Fin.cons_succ]) i
+  convert Measure.measurePreserving_finCons (α := fun _ ↦ ℝ) volume fun _ ↦ volume using 1
+  rw [volume_pi]
+  exact congrArg Measure.pi h.symm
 
 /-- The induction step for the null set: if the leading coefficient of `P` in the first variable
 vanishes only on a null set of the torus, so does `P`. -/
@@ -203,9 +203,7 @@ private theorem integrableOn_log_norm_eval_succ {n : ℕ} (P : MvPolynomial (Fin
   set e := fun x : ℝ × (Fin n → ℝ) ↦ (Fin.cons x.1 x.2 : Fin (n + 1) → ℝ)
   set Q : (Fin n → ℝ) → Polynomial ℂ := fun y ↦ (finSuccEquiv ℂ n P).map (eval (torusPoint y))
   have hem : MeasurePreserving e (volume.prod volume) volume := measurePreserving_cons n
-  have hemb : MeasurableEmbedding e := by
-    rw [show e = _ from cons_eq_piFinSuccAbove_symm n]
-    exact MeasurableEquiv.measurableEmbedding _
+  have hemb : MeasurableEmbedding e := measurableEmbedding_finCons (α := fun _ ↦ ℝ)
   rw [← hem.integrableOn_comp_preimage hemb]
   have hpre : e ⁻¹' (Set.univ.pi fun _ : Fin (n + 1) ↦ Set.Icc (0 : ℝ) 1) =
       Set.Icc 0 1 ×ˢ Set.univ.pi fun _ : Fin n ↦ Set.Icc (0 : ℝ) 1 := by
@@ -342,6 +340,49 @@ theorem mahlerMeasure_of_ne_zero {P : MvPolynomial σ ℂ} (hP : P ≠ 0) :
 @[simp]
 theorem mahlerMeasure_zero : mahlerMeasure (0 : MvPolynomial σ ℂ) = 0 := by
   simp [mahlerMeasure]
+
+/-- The logarithmic Mahler measure of a constant `a` is `log ‖a‖`: the cube `[0,1]^σ` has
+volume `1`. -/
+@[simp]
+theorem logMahlerMeasure_C (a : ℂ) : logMahlerMeasure (C a : MvPolynomial σ ℂ) = Real.log ‖a‖ := by
+  simp [logMahlerMeasure_def, measureReal_def, Real.volume_Icc_pi]
+
+/-- The logarithmic Mahler measure of `1` is `0`. -/
+@[simp]
+theorem logMahlerMeasure_one : logMahlerMeasure (1 : MvPolynomial σ ℂ) = 0 := by
+  rw [← C_1, logMahlerMeasure_C, norm_one, Real.log_one]
+
+/-- The Mahler measure of a constant `a` is `‖a‖`. -/
+@[simp]
+theorem mahlerMeasure_C (a : ℂ) : mahlerMeasure (C a : MvPolynomial σ ℂ) = ‖a‖ := by
+  rcases eq_or_ne a 0 with rfl | ha
+  · simp
+  rw [mahlerMeasure_of_ne_zero (C_ne_zero.mpr ha), logMahlerMeasure_C,
+    Real.exp_log (norm_pos_iff.mpr ha)]
+
+/-- The Mahler measure of `1` is `1`. -/
+@[simp]
+theorem mahlerMeasure_one : mahlerMeasure (1 : MvPolynomial σ ℂ) = 1 := by
+  rw [← C_1, mahlerMeasure_C, norm_one]
+
+/-- The Mahler measure is nonnegative. -/
+theorem mahlerMeasure_nonneg (P : MvPolynomial σ ℂ) : 0 ≤ mahlerMeasure P := by
+  rcases eq_or_ne P 0 with rfl | hP
+  · simp
+  · rw [mahlerMeasure_of_ne_zero hP]
+    exact (Real.exp_pos _).le
+
+/-- The Mahler measure of a nonzero polynomial is positive. -/
+theorem mahlerMeasure_pos_of_ne_zero {P : MvPolynomial σ ℂ} (hP : P ≠ 0) :
+    0 < mahlerMeasure P := by
+  rw [mahlerMeasure_of_ne_zero hP]
+  exact Real.exp_pos _
+
+/-- The Mahler measure vanishes exactly at the zero polynomial. -/
+@[simp]
+theorem mahlerMeasure_eq_zero_iff {P : MvPolynomial σ ℂ} : mahlerMeasure P = 0 ↔ P = 0 :=
+  ⟨fun h ↦ by_contra fun hP ↦ (mahlerMeasure_pos_of_ne_zero hP).ne' h,
+    fun h ↦ h ▸ mahlerMeasure_zero⟩
 
 /-- **Additivity of `m`** (Brunault–Zudilin, p. 30): `m(PQ) = m(P) + m(Q)` for `PQ ≠ 0`. -/
 theorem logMahlerMeasure_mul_eq_add_logMahlerMeasure {P Q : MvPolynomial σ ℂ}
