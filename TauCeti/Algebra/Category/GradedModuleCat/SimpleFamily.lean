@@ -28,7 +28,7 @@ group.
 Over a field, if a homogeneous left ideal `J` of finite codimension acts by zero on every simple
 finite graded module, then a finite exhaustive family exists: every simple finite graded module
 is a shift of a simple quotient of `A ⧸ J`, and finitely many of those exist up to isomorphism
-(`TauCeti.exists_isExhaustiveGradedSimpleFamily_of_finite_quotient`). For quiver Hecke
+(`Ideal.exists_isExhaustiveGradedSimpleFamily_of_finite_quotient`). For quiver Hecke
 algebras, high powers of the dots generate such an ideal.
 -/
 
@@ -242,6 +242,12 @@ theorem IsExhaustiveGradedSimpleFamily.prop_on_pairs
 
 end Pairs
 
+end TauCeti
+
+namespace Ideal
+
+open CategoryTheory TauCeti
+
 section Quotient
 
 variable {k : Type uk} [Field k] {A : Type uA} [Ring A] [Algebra k A]
@@ -304,4 +310,4 @@ theorem exists_isExhaustiveGradedSimpleFamily_of_finite_quotient (J : Ideal A)
 
 end Quotient
 
-end TauCeti
+end Ideal

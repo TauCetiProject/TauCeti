@@ -58,7 +58,7 @@ For the finiteness up to shift, in a surjective graded image `B` of `Rₙ` the p
 every graded simple module, and the quotient `B ⧸ J` is finite over `k` by straightening, since
 its dots are nilpotent. Every graded simple module is then a shift of a simple quotient of
 `B ⧸ J`, and these are finitely many up to isomorphism
-(`TauCeti.exists_isExhaustiveGradedSimpleFamily_of_finite_quotient`).
+(`Ideal.exists_isExhaustiveGradedSimpleFamily_of_finite_quotient`).
 
 ## References
 
@@ -356,7 +356,7 @@ theorem exists_isExhaustiveGradedSimpleFamily_of_surjective {B : Type u} [Ring B
     ∃ (r : ℕ) (S : Fin r → (gradedFiniteModules ℬ).FullSubcategory),
       (∀ j, Simple (S j).obj) ∧ IsExhaustiveGradedSimpleFamily S :=
   have := finite_quotient_dotPowerIdeal f hf
-  exists_isExhaustiveGradedSimpleFamily_of_finite_quotient _ (isHomogeneous_dotPowerIdeal f)
+  Ideal.exists_isExhaustiveGradedSimpleFamily_of_finite_quotient _ (isHomogeneous_dotPowerIdeal f)
     fun _ _ _ ha x ↦ smul_eq_zero_of_mem_dotPowerIdeal f hf ha x
 
 variable (P n) in
