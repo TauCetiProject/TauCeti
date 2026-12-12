@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Convex.Strong
+public import Mathlib.Analysis.Convex.Strong.Basic
 public import Mathlib.Topology.Semicontinuity.Basic
+import Mathlib.Analysis.Convex.Strong.InnerProductSpace
 import Mathlib.Analysis.InnerProductSpace.LinearMap
 import Mathlib.Tactic.Module
 import TauCeti.Analysis.Convex.Midpoint.Basic
