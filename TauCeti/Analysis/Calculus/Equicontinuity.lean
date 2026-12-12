@@ -71,6 +71,18 @@ theorem tendstoLocallyUniformlyOn_iteratedFDeriv_zero_iff {𝕜 E F ι : Type*}
   refine ⟨fun h ↦ ?_, e.symm.isometry.uniformContinuous.comp_tendstoLocallyUniformlyOn⟩
   simpa [Function.comp_def, e] using e.isometry.uniformContinuous.comp_tendstoLocallyUniformlyOn h
 
+/-- Uniform convergence of the derivatives of order zero on compact subsets of an open set
+implies locally uniform convergence of the maps. -/
+theorem tendstoLocallyUniformlyOn_of_forall_isCompact_iteratedFDeriv_zero {𝕜 E F ι : Type*}
+    [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E] [LocallyCompactSpace E]
+    [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+    {u : ι → E → F} {v : E → F} {l : Filter ι} {s : Set E} (hs : IsOpen s)
+    (h : ∀ K, IsCompact K → K ⊆ s →
+      TendstoUniformlyOn (fun i ↦ iteratedFDeriv 𝕜 0 (u i)) (iteratedFDeriv 𝕜 0 v) l K) :
+    TendstoLocallyUniformlyOn u v l s :=
+  tendstoLocallyUniformlyOn_iteratedFDeriv_zero_iff.1
+    ((tendstoLocallyUniformlyOn_iff_forall_isCompact hs).2 fun K hKs hK ↦ h K hK hKs)
+
 /-- Locally uniform convergence of the derivatives of order `0` on the whole space is locally
 uniform convergence of the maps themselves: the case `s = univ` of
 `TauCeti.tendstoLocallyUniformlyOn_iteratedFDeriv_zero_iff`. -/

@@ -13,6 +13,7 @@ public import Mathlib.Topology.Algebra.Module.Multilinear.Topology
 public import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Pairing
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.RCLike.Lemmas
+import TauCeti.Analysis.Normed.Operator.Basic
 
 /-!
 # Continuous bilinear maps
@@ -108,6 +109,26 @@ public section
 noncomputable section
 
 namespace ContinuousLinearMap
+
+section QuadraticPullback
+
+variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+  [NormedAddCommGroup F] [NormedSpace ℝ F]
+
+/-- A quadratic pullback identity bounds the operator norm of the intervening map. -/
+theorem opNorm_le_sqrt_of_pullback_quadratic_bounds
+    (D : E →L[ℝ] F) (A : E →L[ℝ] E →L[ℝ] ℝ) (B : F →L[ℝ] F →L[ℝ] ℝ)
+    {a C : ℝ} (ha : 0 < a)
+    (hA : ∀ v : E, A v v ≤ C * ‖v‖ ^ 2)
+    (hB : ∀ w : F, a * ‖w‖ ^ 2 ≤ B w w)
+    (hmetric : ∀ v, B (D v) (D v) = A v v) :
+    ‖D‖ ≤ Real.sqrt (C / a) := by
+  apply D.opNorm_le_sqrt_of_forall_sq_norm_le
+  intro v
+  rw [div_mul_eq_mul_div, le_div_iff₀ ha, mul_comm (‖D v‖ ^ 2) a]
+  exact (hB _).trans ((hmetric v).le.trans (hA v))
+
+end QuadraticPullback
 
 /-- Every continuous `R`-linear endomorphism of a commutative semiring `R` with continuous scalar
 multiplication is its value at `1` times `ContinuousLinearMap.id R R`. -/
