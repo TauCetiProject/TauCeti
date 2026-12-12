@@ -608,9 +608,8 @@ theorem IsMinimalCosetRep.bruhatLE_mul {J : Set B} {u : W} (hu : cs.IsMinimalCos
   have hlen := cs.length_mul_of_isMinimalCosetRep hu hv
   obtain ⟨α, hα, rfl⟩ := cs.exists_isReduced u
   obtain ⟨ω, hω, rfl⟩ := cs.exists_isReduced v
-  rw [← cs.wordProd_append] at hlen ⊢
-  have hαω : cs.IsReduced (α ++ ω) := by
-    rw [CoxeterSystem.IsReduced, hlen, hα.eq, hω.eq, List.length_append]
+  have hαω := hα.append_of_length_mul hω hlen
+  rw [← cs.wordProd_append]
   exact cs.bruhatLE_wordProd_of_sublist hαω (List.sublist_append_left α ω)
 
 /-- **Minimal coset representatives are the Bruhat-least elements of their cosets.** -/
