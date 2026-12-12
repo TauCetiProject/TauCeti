@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Blowup.ExceptionalDivisor
+public import TauCeti.RingTheory.ReesAlgebra.BaseChange
 import TauCeti.AlgebraicGeometry.Blowup.BaseChange
 import TauCeti.AlgebraicGeometry.IdealSheaf.Affine
 
@@ -198,6 +199,24 @@ theorem pullback_blowupToBase_hom_ext {T : Scheme.{u}} {u v : T ⟶ pullback g I
   · simp only [Category.assoc, ← pullback.condition, reassoc_of% h]
   · rwa [Category.assoc, ← pullback.condition]
 
+/-- **The blowup of `X'` along the inverse image of the centre is the base change of the blowup
+of `X` along `V(I)`** whenever the comparison morphism `I.blowupBaseChangeHom g` is an
+isomorphism. -/
+theorem isPullback_blowupMap_of_isIso [IsIso (I.blowupBaseChangeHom g)] :
+    IsPullback (I.comap g).blowupToBase (I.blowupMap g) g I.blowupToBase :=
+  IsPullback.of_iso_pullback ⟨(I.blowupMap_blowupToBase g).symm⟩
+    (asIso (I.blowupBaseChangeHom g)) (I.blowupBaseChangeHom_fst g)
+    (I.blowupBaseChangeHom_snd g)
+
+variable {g} in
+/-- A blowup whose centre `J` equals `I.comap g` is the pullback of `I.blowup` whenever
+`I.blowupBaseChangeHom g` is an isomorphism. -/
+theorem isPullback_blowupMapOfEq_of_isIso {J : X'.IdealSheafData} (h : J = I.comap g)
+    [IsIso (I.blowupBaseChangeHom g)] :
+    IsPullback J.blowupToBase (I.blowupMapOfEq h) g I.blowupToBase := by
+  subst J
+  simpa only [blowupMapOfEq_rfl] using I.isPullback_blowupMap_of_isIso g
+
 /-! ### Flat base change -/
 
 section Flat
@@ -231,16 +250,13 @@ of `X` along `V(I)`**, for flat `g`: the square formed by the two blowups over `
 cartesian. -/
 theorem isPullback_blowupMap_of_flat :
     IsPullback (I.comap g).blowupToBase (I.blowupMap g) g I.blowupToBase :=
-  IsPullback.of_iso_pullback ⟨(I.blowupMap_blowupToBase g).symm⟩
-    (asIso (I.blowupBaseChangeHom g)) (I.blowupBaseChangeHom_fst g)
-    (I.blowupBaseChangeHom_snd g)
+  I.isPullback_blowupMap_of_isIso g
 
 variable {g} in
 /-- For flat `g`, a blowup whose centre `J` equals `I.comap g` is the pullback of `I.blowup`. -/
 theorem isPullback_blowupMapOfEq_of_flat {J : X'.IdealSheafData} (h : J = I.comap g) :
-    IsPullback J.blowupToBase (I.blowupMapOfEq h) g I.blowupToBase := by
-  subst J
-  simpa only [blowupMapOfEq_rfl] using I.isPullback_blowupMap_of_flat g
+    IsPullback J.blowupToBase (I.blowupMapOfEq h) g I.blowupToBase :=
+  I.isPullback_blowupMapOfEq_of_isIso h
 
 end Flat
 
@@ -370,20 +386,31 @@ private theorem exists_isClosedImmersion_reesAlgebra {R S : CommRingCat.{u}} (φ
   -- (`CommRingCat.ofHom_hom`), so the affine comparison has exactly the required type
   exact ⟨affineBlowupBaseChangeHom J S, inferInstance, affineBlowupBaseChangeHom_snd J S⟩
 
+private theorem exists_isIso_reesAlgebra {R S : CommRingCat.{u}} (φ : R ⟶ S)
+    (J : Ideal R) (J' : Ideal S) (hJ : J.map φ.hom = J')
+    (hinj : letI : Algebra R S := φ.hom.toAlgebra
+      Function.Injective (reesAlgebra.baseChangeHom J S)) :
+    ∃ c : Proj (reesAlgebra.grade J') ⟶
+        pullback (Proj.toSpecCoeff (reesAlgebra.grade J)) (Spec.map φ),
+      IsIso c ∧ c ≫ pullback.snd _ _ = Proj.toSpecCoeff (reesAlgebra.grade J') := by
+  subst hJ; let := φ.hom.toAlgebra
+  exact ⟨affineBlowupBaseChangeHom J S, isIso_affineBlowupBaseChangeHom_of_injective J S hinj,
+    affineBlowupBaseChangeHom_snd J S⟩
+
 /-- Over affine opens `U` of `X` and `U'` of `X'` with `g(U') ⊆ U`, the comparison of blowups is
-the base change of a closed immersion along an open immersion whose image contains the preimage
-of `U'`: the affine chart of `Bl_{I.comap g} X'` over `U'` is the pullback of the comparison along
-the open immersion `Spec Γ(X', U') ×_{Spec Γ(X, U)} Proj Γ(X, U)[I(U)t] ⟶ X' ×_X Bl_I X`, and
-over it the comparison is the closed immersion of affine blowups. -/
-private theorem exists_isPullback_blowupBaseChangeHom {U : X.Opens} {U' : X'.Opens}
-    (hU : IsAffineOpen U) (hU' : IsAffineOpen U') (e : U' ≤ g ⁻¹ᵁ U) :
-    ∃ (B : Scheme.{u}) (b : B ⟶ pullback g I.blowupToBase)
-      (c : Proj (reesAlgebra.grade ((I.comap g).ideal ⟨U', hU'⟩)) ⟶ B),
-      IsOpenImmersion b ∧ IsClosedImmersion c ∧
+the base change of an affine blowup comparison `c` along an open immersion whose image contains
+the preimage of `U'`. -/
+private theorem exists_isPullback_blowupBaseChangeHom_of_comparison {U : X.Opens} {U' : X'.Opens}
+    (hU : IsAffineOpen U) (hU' : IsAffineOpen U') (e : U' ≤ g ⁻¹ᵁ U)
+    (c : Proj (reesAlgebra.grade ((I.comap g).ideal ⟨U', hU'⟩)) ⟶
+      pullback (Proj.toSpecCoeff (reesAlgebra.grade (I.ideal ⟨U, hU⟩))) (Spec.map (g.appLE U U' e)))
+    (hcs : c ≫ pullback.snd _ _ =
+      Proj.toSpecCoeff (reesAlgebra.grade ((I.comap g).ideal ⟨U', hU'⟩))) :
+    ∃ b : pullback (Proj.toSpecCoeff (reesAlgebra.grade (I.ideal ⟨U, hU⟩)))
+        (Spec.map (g.appLE U U' e)) ⟶ pullback g I.blowupToBase,
+      IsOpenImmersion b ∧
         IsPullback ((I.comap g).blowupChart hU') c (I.blowupBaseChangeHom g) b ∧
         pullback.fst g I.blowupToBase ⁻¹' U' ⊆ Set.range b := by
-  obtain ⟨c, hc, hcs⟩ := exists_isClosedImmersion_reesAlgebra (g.appLE U U' e)
-    (I.ideal ⟨U, hU⟩) _ (I.ideal_comap_of_le g ⟨U, hU⟩ ⟨U', hU'⟩ e).symm
   have hsq : Spec.map (g.appLE U U' e) ≫ hU.fromSpec = hU'.fromSpec ≫ g :=
     IsAffineOpen.SpecMap_appLE_fromSpec g hU hU' e
   -- `Spec Γ(X', U') ×_{Spec Γ(X, U)} Proj Γ(X, U)[I(U)t]` is the base change of `Bl_I X` along
@@ -407,7 +434,7 @@ private theorem exists_isPullback_blowupBaseChangeHom {U : X.Opens} {U' : X'.Ope
       blowupBaseChangeHom_fst, hbfst, h₁]) ?_
     rw [Category.assoc, blowupBaseChangeHom_fst_assoc, comap_comp, comap_comp]
     exact (I.comap g).isEffectiveCartier_comap_blowupToBase.comap _
-  refine ⟨_, b, c, MorphismProperty.of_isPullback hbot.flip inferInstance, hc,
+  refine ⟨b, MorphismProperty.of_isPullback hbot.flip inferInstance,
     IsPullback.of_bot ?_ hcomm hbot, fun p hp ↦ ?_⟩
   · simpa [hcs] using ((I.comap g).isPullback_blowupChart_fromSpec hU').flip
   · rw [← hU'.range_fromSpec, ← Scheme.Pullback.range_fst] at hp
@@ -424,11 +451,40 @@ instance isClosedImmersion_blowupBaseChangeHom :
     (TopologicalSpace.Opens.mem_top (g (pullback.fst g I.blowupToBase p)))
   obtain ⟨U', hU', hpU', hU'U⟩ :=
     exists_isAffineOpen_mem_and_subset ((Scheme.Hom.mem_preimage g).mpr hpU)
-  obtain ⟨B, b, c, _, hc, hbc, hb⟩ := I.exists_isPullback_blowupBaseChangeHom g hU hU' hU'U
+  obtain ⟨c, hc, hcs⟩ := exists_isClosedImmersion_reesAlgebra (g.appLE U U' hU'U)
+    (I.ideal ⟨U, hU⟩) _ (I.ideal_comap_of_le g ⟨U, hU⟩ ⟨U', hU'⟩ hU'U).symm
+  obtain ⟨b, _, hbc, hb⟩ :=
+    I.exists_isPullback_blowupBaseChangeHom_of_comparison g hU hU' hU'U c hcs
   refine ⟨b.opensRange,
     Scheme.Hom.mem_opensRange.mpr (Set.mem_range.mp (hb (Set.mem_preimage.mpr hpU'))), ?_⟩
   refine (MorphismProperty.arrow_mk_iso_iff _ (morphismRestrictOpensRange _ b)).mpr ?_
   refine (MorphismProperty.arrow_mk_iso_iff _ (Arrow.isoMk hbc.isoPullback (Iso.refl _) ?_)).mp hc
+  rw [Iso.refl_hom, Category.comp_id]
+  exact hbc.isoPullback_hom_snd
+
+/-- **Local criterion for arbitrary blowup base change**: the comparison
+`Bl_{I.comap g} X' ⟶ X' ×_X Bl_I X` is an isomorphism whenever every point of `X'` has an affine
+neighbourhood `U'` mapping into an affine open `U ⊆ X` on which the Rees algebra comparison map
+`reesAlgebra.baseChangeHom (I.ideal ⟨U, hU⟩) Γ(X', U')` is injective. -/
+theorem isIso_blowupBaseChangeHom_of_forall_exists
+    (h : ∀ p : X', ∃ (U : X.Opens) (hU : IsAffineOpen U) (U' : X'.Opens) (_ : IsAffineOpen U')
+      (e : U' ≤ g ⁻¹ᵁ U), p ∈ U' ∧
+        letI : Algebra Γ(X, U) Γ(X', U') := (g.appLE U U' e).hom.toAlgebra
+        Function.Injective (reesAlgebra.baseChangeHom (I.ideal ⟨U, hU⟩) Γ(X', U'))) :
+    IsIso (I.blowupBaseChangeHom g) := by
+  rw [← MorphismProperty.isomorphisms.iff]
+  refine IsZariskiLocalAtTarget.of_forall_exists_morphismRestrict
+    (P := MorphismProperty.isomorphisms Scheme) fun p ↦ ?_
+  obtain ⟨U, hU, U', hU', hU'U, hpU', hinj⟩ := h (pullback.fst g I.blowupToBase p)
+  obtain ⟨c, hc, hcs⟩ := exists_isIso_reesAlgebra (g.appLE U U' hU'U)
+    (I.ideal ⟨U, hU⟩) _ (I.ideal_comap_of_le g ⟨U, hU⟩ ⟨U', hU'⟩ hU'U).symm hinj
+  obtain ⟨b, _, hbc, hb⟩ :=
+    I.exists_isPullback_blowupBaseChangeHom_of_comparison g hU hU' hU'U c hcs
+  refine ⟨b.opensRange,
+    Scheme.Hom.mem_opensRange.mpr (Set.mem_range.mp (hb (Set.mem_preimage.mpr hpU'))), ?_⟩
+  refine (MorphismProperty.arrow_mk_iso_iff _ (morphismRestrictOpensRange _ b)).mpr ?_
+  refine (MorphismProperty.arrow_mk_iso_iff _ (Arrow.isoMk hbc.isoPullback (Iso.refl _) ?_)).mp
+    ((MorphismProperty.isomorphisms.iff _).mpr hc)
   rw [Iso.refl_hom, Category.comp_id]
   exact hbc.isoPullback_hom_snd
 
