@@ -32,10 +32,13 @@ variable (e : Fin 2 ≃ Σ _ : Fin 2, Fin 1)
 -- The two positions survive as two occurrences of the root 2.
 example : (glnHeckePolynomial 2 ((4 : ℝ) : ℂ) (satakeBlockEigenvalues
     (lengths := fun _ : Fin 2 ↦ 1) 4 (fun _ ↦ 1) (fun _ ↦ 0) e)).roots = {2, 2} := by
-  rw [roots_glnHeckePolynomial_satakeBlockEigenvalues _ _ _ (by norm_num), Finset.map_univ_equiv]
+  have hblocks : Function.Surjective (Sigma.fst : (Σ _ : Fin 2, Fin 1) → Fin 2) :=
+    fun a ↦ ⟨⟨a, 0⟩, rfl⟩
+  rw [roots_glnHeckePolynomial_satakeBlockEigenvalues_eq_sum _ _ _ (by norm_num),
+    Finset.map_univ_equiv, Finset.image_univ_of_surjective hblocks]
   have h : satakeStringTop 4 2 1 1 0 = 2 := by
     norm_num [satakeStringTop_def, ← Real.sqrt_eq_rpow]
-  simp [h, Fintype.card_sigma]
+  simp [satakeBlockRoots_def, h, two_nsmul]
 
 -- The complementary pair with twists ±1/4.
 example :
