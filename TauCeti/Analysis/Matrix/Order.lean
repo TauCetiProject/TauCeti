@@ -34,8 +34,8 @@ convex combination of them, whose spectrum therefore lies in `[a, b]` as well.
 * `Matrix.submatrix_le_submatrix_iff`: `A.submatrix e e ≤ B.submatrix e e ↔ A ≤ B` for an
   equivalence `e`.
 * `Matrix.conjTranspose_mul_mul_le_conjTranspose_mul_mul`: rectangular congruence is monotone.
-* `Matrix.spectrum_one_sub_smul_add_smul_subset`: the real spectrum of a convex combination of
-  Hermitian matrices whose spectra lie in an interval lies in that interval.
+* `Matrix.IsHermitian.spectrum_one_sub_smul_add_smul_subset`: the real spectrum of a convex
+  combination of Hermitian matrices whose spectra lie in an interval lies in that interval.
 -/
 
 public section
@@ -93,8 +93,8 @@ theorem submatrix_le_submatrix_iff {m : Type*} (e : m ≃ n) {A B : Matrix n n �
 omit [Finite n] in
 /-- The real spectrum of a convex combination of Hermitian matrices whose real spectra lie in an
 interval `I` (an order-connected set) lies in `I`. -/
-theorem spectrum_one_sub_smul_add_smul_subset [Fintype n] [DecidableEq n] {A B : Matrix n n 𝕜}
-    (hA : A.IsHermitian) (hB : B.IsHermitian) {I : Set ℝ} (hI : I.OrdConnected)
+theorem IsHermitian.spectrum_one_sub_smul_add_smul_subset [Fintype n] [DecidableEq n]
+    {A B : Matrix n n 𝕜} (hA : A.IsHermitian) (hB : B.IsHermitian) {I : Set ℝ} (hI : I.OrdConnected)
     (hAI : spectrum ℝ A ⊆ I) (hBI : spectrum ℝ B ⊆ I) {t : ℝ} (ht : t ∈ Set.Icc (0 : ℝ) 1) :
     spectrum ℝ ((1 - t) • A + t • B) ⊆ I := by
   set C := (1 - t) • A + t • B

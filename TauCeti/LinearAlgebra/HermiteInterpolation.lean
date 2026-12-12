@@ -98,6 +98,9 @@ interpolation over arbitrary commutative rings and fields (`Polynomial.hermiteJe
   `Polynomial.ordinaryHermiteJet_bijective_of_pairwise_isUnit_sub`,
   `Polynomial.eval_iterate_derivative_smul_hermiteBasis`: the same interpolation and scaled basis
   Kronecker-delta formula with ordinary derivatives, when the required factorials are invertible.
+* `Polynomial.exists_eval_eq_and_derivative_eval_eq`: over a field of characteristic zero, a
+  polynomial with prescribed values and first derivatives at finitely many, possibly repeated,
+  nodes.
 * `Polynomial.toMatrix_hermiteJet`, `Polynomial.toLin_confluentVandermonde`,
   `Polynomial.toMatrix_hermiteJet_piBasis`,
   `Polynomial.toMatrix_hermiteJetEquiv_symm`, `Polynomial.hermiteBasis_toMatrix_degreeLT_basis`,
@@ -915,6 +918,21 @@ theorem ordinaryHermiteJet_bijective (ha : Injective a) (m : ι → ℕ)
     (hm : ∀ i, ∀ k < m i, IsUnit (k ! : K)) : Bijective (ordinaryHermiteJet a m) :=
   ordinaryHermiteJet_bijective_of_pairwise_isUnit_sub
     (fun _ _ hij => (sub_ne_zero.2 (ha.ne hij)).isUnit) m hm
+
+/-- **First-order Hermite interpolation** over a field of characteristic zero: at finitely many,
+possibly repeated, nodes `x i` there is a polynomial with the values `f (x i)` and the
+derivatives `g (x i)`. -/
+theorem exists_eval_eq_and_derivative_eval_eq [CharZero K] {κ : Type*} [Finite κ] (f g : K → K)
+    (x : κ → K) :
+    ∃ p : K[X], ∀ i, p.eval (x i) = f (x i) ∧ p.derivative.eval (x i) = g (x i) := by
+  classical
+  have := Fintype.ofFinite κ
+  obtain ⟨q, hq⟩ := (ordinaryHermiteJet_bijective (a := ((↑) : Set.range x → K))
+    Subtype.val_injective (fun _ ↦ 2)
+    (fun _ k _ ↦ (Nat.cast_ne_zero.2 k.factorial_ne_zero).isUnit)).2
+    (fun y k ↦ if (k : ℕ) = 0 then f y else g y)
+  exact ⟨q, fun i ↦ ⟨by simpa using congr_fun (congr_fun hq ⟨_, i, rfl⟩) 0,
+    by simpa using congr_fun (congr_fun hq ⟨_, i, rfl⟩) 1⟩⟩
 
 end Field
 

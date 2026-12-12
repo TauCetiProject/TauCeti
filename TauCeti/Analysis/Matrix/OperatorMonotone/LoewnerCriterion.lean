@@ -38,11 +38,12 @@ The two directions hold under weaker and different hypotheses on `I`:
 ## The argument
 
 Necessity: at the diagonal matrix `A = diag(x)` the Daleckii–Krein formula
-(`TauCeti.hasDerivAt_cfc_diagonal_add_smul`) gives the derivative of `t ↦ cfc f (A + t • J)` at
-`0` as `L ⊙ J`, where `L` is the Loewner matrix of `f` at `x`. For the all-ones matrix `J`, which
-is positive semidefinite, `L ⊙ J = L`. For small `t > 0` the spectrum of `A + t • J` stays in the
-open set `I`, so monotonicity makes the difference quotients `t⁻¹ • (cfc f (A + t • J) - cfc f A)`
-positive semidefinite, and so is their limit `L`, as the positive semidefinite cone is closed.
+(`Matrix.IsHermitian.hasDerivAt_cfc_diagonal_add_smul`) gives the derivative of
+`t ↦ cfc f (A + t • J)` at `0` as `L ⊙ J`, where `L` is the Loewner matrix of `f` at `x`. For the
+all-ones matrix `J`, which is positive semidefinite, `L ⊙ J = L`. For small `t > 0` the spectrum
+of `A + t • J` stays in the open set `I`, so monotonicity makes the difference quotients
+`t⁻¹ • (cfc f (A + t • J) - cfc f A)` positive semidefinite, and so is their limit `L`, as the
+positive semidefinite cone is closed.
 
 Sufficiency: for Hermitian `A ≤ B` with spectra in `I`, put `H = B - A`. Every point
 `A + t • H = (1 - t) • A + t • B` of the segment has spectrum in the interval `I`. There the
@@ -107,7 +108,7 @@ theorem IsMatrixMonotoneOn.posSemidef_loewnerMatrix {ι : Type*} [Fintype ι]
     exact ht k
   -- By the Daleckii–Krein formula at `A`, the derivative of `t ↦ cfc f (A + t • J)` at `0` is
   -- `L ⊙ J = L`.
-  have hD := hasDerivAt_cfc_diagonal_add_smul (𝕜 := ℂ) hJ.1 hfx
+  have hD := hJ.1.hasDerivAt_cfc_diagonal_add_smul hfx
   have hLJ : loewnerMatrix f x ⊙ J = loewnerMatrix f x := by
     ext i j
     simp [J]
@@ -140,7 +141,7 @@ theorem isMatrixMonotoneOn_of_posSemidef_loewnerMatrix (hI : I.OrdConnected)
     have h : A + t • H = (1 - t) • A + t • B := by
       rw [hH_def]
       module
-    exact h ▸ spectrum_one_sub_smul_add_smul_subset hA hB hI hAI hBI ht
+    exact h ▸ hA.spectrum_one_sub_smul_add_smul_subset hB hI hAI hBI ht
   -- On the segment, `t ↦ cfc f (A + t • H)` has a positive semidefinite derivative: by the
   -- Daleckii–Krein formula it is `U (L ⊙ Uᴴ H U) Uᴴ`, and Schur products of positive
   -- semidefinite matrices are positive semidefinite.
@@ -167,8 +168,12 @@ theorem isMatrixMonotoneOn_of_posSemidef_loewnerMatrix (hI : I.OrdConnected)
       HasDerivAt (fun s ↦ cfc f (A + s • H) a b) (D t a b) t := by
     open scoped Matrix.Norms.Elementwise in
     exact hasDerivAt_pi.1 (hasDerivAt_pi.1 (hD t ht) a) b
+  have hcont : ContinuousOn (fun s : ℝ ↦ cfc f (A + s • H)) (Icc 0 1) := by
+    open scoped Matrix.Norms.Elementwise in
+    exact fun t ht ↦ (hD t ht).continuousAt.continuousWithinAt
   have h := Matrix.posSemidef_sub_of_hasDerivAt_of_entries (convex_Icc 0 1)
-    (fun t _ ↦ (cfc_predicate f (A + t • H)).isHermitian) hentries hDpos
+    (fun t _ ↦ (cfc_predicate f (A + t • H)).isHermitian) hcont
+    (fun t ht ↦ hentries t (interior_subset ht)) (fun t ht ↦ hDpos t (interior_subset ht))
     (left_mem_Icc.2 zero_le_one) (right_mem_Icc.2 zero_le_one) zero_le_one
   rw [zero_smul, add_zero, one_smul, hH_def, add_sub_cancel] at h
   exact Matrix.le_iff.2 h

@@ -37,7 +37,7 @@ The **Daleckii–Krein formula** computes the derivative of a matrix function al
 where `L` is the Loewner matrix of `f` at `λ` and `⊙` is the Hadamard product
 (`Matrix.IsHermitian.hasDerivAt_cfc_add_smul`). At a diagonal matrix `diag(x)` with arbitrary,
 not necessarily sorted, real points `x`, the derivative is `L ⊙ H` with `L` the Loewner matrix of
-`f` at `x` (`TauCeti.hasDerivAt_cfc_diagonal_add_smul`). This is the first-order input to
+`f` at `x` (`Matrix.IsHermitian.hasDerivAt_cfc_diagonal_add_smul`). This is the first-order input to
 Loewner's characterization of matrix monotone functions by positivity of their Loewner matrices.
 
 ## The argument
@@ -101,19 +101,6 @@ theorem loewnerMatrix_congr {f g : ℝ → ℝ} {x : n → ℝ} (h : ∀ i, f (x
   rcases eq_or_ne (x j) (x i) with hij | hij
   · rw [hij, dslope_same, dslope_same, hd]
   · rw [dslope_of_ne _ hij, dslope_of_ne _ hij, slope_def_field, slope_def_field, h, h]
-
-/-- Hermite interpolation: a real polynomial with the values and the derivatives of `f` at
-finitely many points. -/
-private theorem exists_polynomial_eval_eq_deriv_eq [Finite n] (f : ℝ → ℝ) (x : n → ℝ) :
-    ∃ p : ℝ[X], ∀ i, p.eval (x i) = f (x i) ∧ p.derivative.eval (x i) = deriv f (x i) := by
-  classical
-  have := Fintype.ofFinite n
-  obtain ⟨q, hq⟩ := (ordinaryHermiteJet_bijective (a := ((↑) : Set.range x → ℝ))
-    Subtype.val_injective (fun _ ↦ 2)
-    (fun _ k _ ↦ (Nat.cast_ne_zero.2 k.factorial_ne_zero).isUnit)).2
-    (fun y k ↦ if (k : ℕ) = 0 then f y else deriv f y)
-  exact ⟨q, fun i ↦ ⟨by simpa using congr_fun (congr_fun hq ⟨_, i, rfl⟩) 0,
-    by simpa using congr_fun (congr_fun hq ⟨_, i, rfl⟩) 1⟩⟩
 
 variable [Fintype n] [DecidableEq n]
 
@@ -281,7 +268,7 @@ theorem _root_.Matrix.IsHermitian.hasDerivAt_cfc_add_smul {A H : Matrix n n 𝕜
         star (hA.eigenvectorUnitary : Matrix n n 𝕜)) 0 := by
   -- Hermite interpolation: a polynomial `p` with the values and derivatives of `f` at the
   -- eigenvalues of `A`, and hence with the same Loewner matrix there.
-  obtain ⟨p, hp⟩ := exists_polynomial_eval_eq_deriv_eq f hA.eigenvalues
+  obtain ⟨p, hp⟩ := exists_eval_eq_and_derivative_eval_eq f (deriv f) hA.eigenvalues
   rw [loewnerMatrix_congr (g := fun x ↦ p.eval x) (fun i ↦ (hp i).1.symm)
     fun i ↦ by rw [Polynomial.deriv, (hp i).2]]
   exact hasDerivAt_cfc_add_smul_of_hasDerivAt_aeval hA hH hf hp (hasDerivAt_aeval_add_smul hA H p)
@@ -291,8 +278,8 @@ let `f` be differentiable at every `x i`. Then `t ↦ cfc f (diagonal x + t • 
 at `0`, with derivative the Hadamard product `L ⊙ H` of the Loewner matrix `L` of `f` at `x`
 with `H`. Unlike `Matrix.IsHermitian.hasDerivAt_cfc_add_smul`, the points `x` are arbitrary rather
 than the sorted eigenvalues. -/
-theorem hasDerivAt_cfc_diagonal_add_smul {x : n → ℝ} {H : Matrix n n 𝕜} {f : ℝ → ℝ}
-    (hH : H.IsHermitian) (hf : ∀ i, DifferentiableAt ℝ f (x i)) :
+theorem _root_.Matrix.IsHermitian.hasDerivAt_cfc_diagonal_add_smul {x : n → ℝ}
+    {H : Matrix n n 𝕜} {f : ℝ → ℝ} (hH : H.IsHermitian) (hf : ∀ i, DifferentiableAt ℝ f (x i)) :
     HasDerivAt (fun t : ℝ ↦ cfc f (diagonal (RCLike.ofReal ∘ x) + t • H))
       (loewnerMatrix f x ⊙ H) 0 := by
   have hA : (diagonal (RCLike.ofReal ∘ x) : Matrix n n 𝕜).IsHermitian :=
@@ -301,7 +288,7 @@ theorem hasDerivAt_cfc_diagonal_add_smul {x : n → ℝ} {H : Matrix n n 𝕜} {
   -- Every eigenvalue of the diagonal matrix is one of the points `x i`.
   have hev (k : n) : ∃ i, x i = hA.eigenvalues k := by
     simpa [hspec] using hA.eigenvalues_mem_spectrum_real k
-  obtain ⟨p, hp⟩ := exists_polynomial_eval_eq_deriv_eq f x
+  obtain ⟨p, hp⟩ := exists_eval_eq_and_derivative_eval_eq f (deriv f) x
   rw [loewnerMatrix_congr (g := fun y ↦ p.eval y) (fun i ↦ (hp i).1.symm)
     fun i ↦ by rw [Polynomial.deriv, (hp i).2]]
   refine hasDerivAt_cfc_add_smul_of_hasDerivAt_aeval hA hH ?_ (fun k ↦ ?_)
