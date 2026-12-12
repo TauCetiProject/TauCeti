@@ -123,6 +123,8 @@ with a finite degree sublevel, the piece of that degree is a finitely generated 
   `X i ↦ X i * T ^ w i` is the weighted homogeneous component of weight `n`.
 * `MvPolynomial.IsWeightedHomogeneous.comp_weight`: an additive map of the weights preserves
   weighted homogeneity.
+* `MvPolynomial.IsHomogeneous.isWeightedHomogeneous_const`: a homogeneous polynomial of degree `k`
+  has weight `k • c` when every variable has weight `c`.
 * `MvPolynomial.IsWeightedHomogeneous.eval₂_eq_zero`: a polynomial of nonzero weight vanishes at
   a point whose coordinates of nonzero weight vanish.
 * `MvPolynomial.IsWeightedHomogeneous.eq_zero_of_eval₂_ne_zero`: the block form, a nonzero value
@@ -253,6 +255,14 @@ theorem IsWeightedHomogeneous.comp_weight {M N : Type*} [AddCommMonoid M] [AddCo
     {w : σ → M} {φ : MvPolynomial σ R} {m : M} (hφ : φ.IsWeightedHomogeneous w m) (r : M →+ N) :
     φ.IsWeightedHomogeneous (r ∘ w) (r m) := fun d hd ↦ by
   simp only [← hφ hd, Finsupp.weight_apply, map_finsuppSum, map_nsmul, Function.comp_apply]
+
+/-- A homogeneous polynomial of degree `k` is weighted homogeneous of weight `k • c` when every
+variable has the common weight `c`. -/
+theorem IsHomogeneous.isWeightedHomogeneous_const {M : Type*} [AddCommMonoid M]
+    {φ : MvPolynomial σ R} {k : ℕ} (hφ : φ.IsHomogeneous k) (c : M) :
+    φ.IsWeightedHomogeneous (fun _ ↦ c) (k • c) := by
+  simpa only [Function.comp_def, Pi.one_apply, multiplesHom_apply, one_nsmul] using
+    IsWeightedHomogeneous.comp_weight hφ (multiplesHom M c)
 
 /-- Weighted homogeneous components do not change under an injective additive map of the weights:
 the component of weight `r m` for the weights `r ∘ w` is the component of weight `m` for the
