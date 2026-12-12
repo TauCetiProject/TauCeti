@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.GroupTheory.GroupAction.Transitive
 public import TauCeti.GroupTheory.SpecificGroups.Sporadic.Janko.Three.Basic
 import TauCeti.Data.Nat.BitField
 import TauCeti.GroupTheory.GroupAction.Stabilizer.Sift
@@ -27,7 +28,9 @@ increasing order of the points `x`, and `TauCeti.sortedTransversalCheck` verifie
 by evaluating every word at the points of the sequence and comparing consecutive images. The words
 of a level thus lie in the corresponding member of the stabilizer chain and move `p` to distinct
 points, and `Subgroup.prod_length_le_natCard_of_transversalCheck` bounds the order below by the
-product of their numbers.
+product of their numbers. The first level has `6156` words, which send the point `0` to every
+point; this is the transitivity of the model (`TauCeti.Sporadic.J3.instIsPretransitive`), by
+`Subgroup.isPretransitive_of_transversalCheck`.
 
 The words are products of the two elements `J3.a * J3.b` and `J3.a * J3.b⁻¹`, and a word is
 stored as the sequence of its factors, one binary digit for each.
@@ -45,6 +48,7 @@ finiteness is needed separately, because `Nat.card` of an infinite group is `0`.
 
 ## Main declarations
 
+* `TauCeti.Sporadic.J3.instIsPretransitive`: the model is transitive on its `6156` points.
 * `TauCeti.Sporadic.le_natCard_J3`: the model has at least `50232960` elements.
 * `TauCeti.Sporadic.le_natCard_group_J3`: the presented group, when finite, has at least
   `50232960` elements.
@@ -453,9 +457,15 @@ private theorem length_transversal :
     ∀ i < 3, (transversal i).length = [6156, 85, 96].getD i 0 := by
   decide +kernel
 
-end J3
+/-! ### Transitivity and the lower bound -/
 
-/-! ### The lower bound -/
+/-- The permutation model of the third Janko group is transitive on its `6156` points. -/
+instance instIsPretransitive : MulAction.IsPretransitive J3 (Fin 6156) :=
+  Subgroup.isPretransitive_of_transversalCheck (by decide) (fun _ hr ↦ mem_of_mem_transversal hr)
+    (transversalCheck_eq_true_of_sortedTransversalCheck sortedTransversalCheck_eq_true)
+    (by simp [length_transversal 0 (by decide)])
+
+end J3
 
 /-- **The permutation model of the third Janko group has at least `50232960` elements**, the
 product `6156 * 85 * 96` of lower bounds for its basic orbits along the points `0, 15, 2`. -/
