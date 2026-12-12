@@ -280,6 +280,16 @@ def serreHomotopy : Fin 2 → QuiverHeckeAlgebra P 3 :=
   ![serreIdempotent P i j 1 * psi 0 * psi 1 * serreIdempotent P i j 0,
     serreIdempotent P i j 2 * psi 1 * serreIdempotent P i j 1]
 
+/-- The Serre differentials as products of idempotents and crossings. -/
+theorem serreDifferential_def : serreDifferential P i j =
+    ![serreIdempotent P i j 0 * psi 0 * serreIdempotent P i j 1,
+      serreIdempotent P i j 1 * psi 1 * psi 0 * serreIdempotent P i j 2] := (rfl)
+
+/-- The Serre homotopies as products of idempotents and crossings. -/
+theorem serreHomotopy_def : serreHomotopy P i j =
+    ![serreIdempotent P i j 1 * psi 0 * psi 1 * serreIdempotent P i j 0,
+      serreIdempotent P i j 2 * psi 1 * serreIdempotent P i j 1] := (rfl)
+
 @[simp]
 theorem serreIdempotent_zero : serreIdempotent P i j 0 = -(y 1 * psi 1 * e ![j, i, i]) := (rfl)
 

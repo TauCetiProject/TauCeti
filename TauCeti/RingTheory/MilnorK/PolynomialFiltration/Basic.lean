@@ -228,49 +228,13 @@ private theorem span_degreeLEUnits_succ (d : ℕ) :
       (ofUnit_mem_span_degreeLEUnits (polyUnit_mem_degreeLEUnits ha0 (by omega)))
       (ofUnit_mem_span_degreeLEUnits (polyUnit_mem_degreeLEUnits hb0 (by omega))))
 
-/-- Modulo the classes of polynomials of degree at most `d`, a class of a monic irreducible
-polynomial of degree `d + 1` can be moved to the right of a class of a polynomial of degree at
-most `d`. -/
-private theorem span_monicIrreducibleUnits_mul_le (d : ℕ) :
-    Submodule.span ℤ (ofUnit '' monicIrreducibleUnits F (d + 1)) *
-        Submodule.span ℤ (ofUnit '' degreeLEUnits F d) ≤
-      Submodule.span ℤ (ofUnit '' degreeLEUnits F d) *
-        Submodule.span ℤ (ofUnit '' monicIrreducibleUnits F (d + 1)) := by
-  rw [Submodule.span_mul_span, Submodule.span_le]
-  rintro _ ⟨_, ⟨v, hv, rfl⟩, _, ⟨u, hu, rfl⟩, rfl⟩
-  dsimp only
-  rw [ofUnit_mul_ofUnit_comm]
-  exact neg_mem (Submodule.mul_mem_mul (Submodule.subset_span ⟨u, hu, rfl⟩)
-    (Submodule.subset_span ⟨v, hv, rfl⟩))
-
-/-- The product of the classes of two monic irreducible polynomials of degree `d + 1` is a sum of
-products of a class of a polynomial of degree at most `d` with a class of a monic irreducible
-polynomial of degree `d + 1`: use `{e, e} = {e, -1}` for equal entries, and
-`{e₁, e₂} = {h, e₂} - {h, e₁} + {e₁, -1}` with `h = e₁ - e₂` for distinct ones. -/
-private theorem span_monicIrreducibleUnits_mul_self_le (d : ℕ) :
-    Submodule.span ℤ (ofUnit '' monicIrreducibleUnits F (d + 1)) *
-        Submodule.span ℤ (ofUnit '' monicIrreducibleUnits F (d + 1)) ≤
-      Submodule.span ℤ (ofUnit '' degreeLEUnits F d) *
-        Submodule.span ℤ (ofUnit '' monicIrreducibleUnits F (d + 1)) := by
-  rw [Submodule.span_mul_span, Submodule.span_le]
-  rintro _ ⟨_, ⟨u₁, hu₁, rfl⟩, _, ⟨u₂, hu₂, rfl⟩, rfl⟩
-  dsimp only
-  have hmem {v w : (RatFunc F)ˣ} (hv : v ∈ degreeLEUnits F d)
-      (hw : w ∈ monicIrreducibleUnits F (d + 1)) :
-      ofUnit v * ofUnit w ∈ Submodule.span ℤ (ofUnit '' degreeLEUnits F d) *
-        Submodule.span ℤ (ofUnit '' monicIrreducibleUnits F (d + 1)) :=
-    Submodule.mul_mem_mul (Submodule.subset_span ⟨v, hv, rfl⟩) (Submodule.subset_span ⟨w, hw, rfl⟩)
-  have hneg {w : (RatFunc F)ˣ} (hw : w ∈ monicIrreducibleUnits F (d + 1)) :
-      ofUnit w * ofUnit (-1) ∈ Submodule.span ℤ (ofUnit '' degreeLEUnits F d) *
-        Submodule.span ℤ (ofUnit '' monicIrreducibleUnits F (d + 1)) := by
-    rw [ofUnit_mul_ofUnit_comm]
-    exact neg_mem (hmem (neg_one_mem_degreeLEUnits d) hw)
-  by_cases h₁₂ : u₁ = u₂
-  · subst h₁₂
-    rw [ofUnit_mul_ofUnit_self]
-    exact hneg hu₁
-  obtain ⟨π₁, hm₁, hi₁, hd₁, hπ₁⟩ := hu₁
-  obtain ⟨π₂, hm₂, hi₂, hd₂, hπ₂⟩ := hu₂
+/-- Two distinct monic irreducible polynomials of degree `d + 1` differ by a nonzero polynomial of
+degree at most `d`, since their leading terms cancel. -/
+private theorem exists_mem_degreeLEUnits_eq_sub {d : ℕ} {u₁ u₂ : (RatFunc F)ˣ}
+    (hu₁ : u₁ ∈ monicIrreducibleUnits F (d + 1)) (hu₂ : u₂ ∈ monicIrreducibleUnits F (d + 1))
+    (h₁₂ : u₁ ≠ u₂) : ∃ h ∈ degreeLEUnits F d, (h : RatFunc F) = u₁ - u₂ := by
+  obtain ⟨π₁, hm₁, -, hd₁, hπ₁⟩ := hu₁
+  obtain ⟨π₂, hm₂, -, hd₂, hπ₂⟩ := hu₂
   have hπ : π₁ - π₂ ≠ 0 := sub_ne_zero.2 fun h ↦ h₁₂ (Units.ext (by rw [← hπ₁, ← hπ₂, h]))
   have hdeg : (π₁ - π₂).natDegree ≤ d := by
     have hlt := natDegree_lt_natDegree hπ (degree_sub_lt_left
@@ -278,13 +242,7 @@ private theorem span_monicIrreducibleUnits_mul_self_le (d : ℕ) :
       hm₁.ne_zero
       (by rw [hm₁.leadingCoeff, hm₂.leadingCoeff]))
     omega
-  have hsub : (u₁ : RatFunc F) - u₂ = RatFunc.polyUnit _ hπ := by
-    simp [← hπ₁, ← hπ₂]
-  rw [ofUnit_mul_ofUnit_eq_of_sub_eq hsub]
-  exact add_mem
-    (sub_mem (hmem (polyUnit_mem_degreeLEUnits hπ hdeg) ⟨π₂, hm₂, hi₂, hd₂, hπ₂⟩)
-      (hmem (polyUnit_mem_degreeLEUnits hπ hdeg) ⟨π₁, hm₁, hi₁, hd₁, hπ₁⟩))
-    (hneg ⟨π₁, hm₁, hi₁, hd₁, hπ₁⟩)
+  exact ⟨RatFunc.polyUnit _ hπ, polyUnit_mem_degreeLEUnits hπ hdeg, by simp [← hπ₁, ← hπ₂]⟩
 
 /-- The polynomial filtration exhausts `K_nᴹ(F(t))`: every rational function is a quotient of two
 polynomials, so every symbol lies in some `L_d`. -/
@@ -372,11 +330,13 @@ theorem polynomialFiltration_succ (n d : ℕ) :
           refine sup_le (sup_le (le_sup_of_le_left (pow_succ U (m + 1)).ge) le_sup_right)
             (sup_le (le_sup_of_le_right ?_) (le_sup_of_le_right ?_))
           · calc U ^ m * V * U = U ^ m * (V * U) := mul_assoc _ _ _
-              _ ≤ U ^ m * (U * V) := mul_le_mul' le_rfl (span_monicIrreducibleUnits_mul_le d)
+              _ ≤ U ^ m * (U * V) := mul_le_mul' le_rfl (span_ofUnit_image_mul_comm _ _).le
               _ = U ^ (m + 1) * V := by rw [← mul_assoc, ← pow_succ]
           · calc U ^ m * V * V = U ^ m * (V * V) := mul_assoc _ _ _
-              _ ≤ U ^ m * (U * V) :=
-                mul_le_mul' le_rfl (span_monicIrreducibleUnits_mul_self_le d)
+              _ ≤ U ^ m * (U * V) := mul_le_mul' le_rfl <|
+                (span_ofUnit_image_mul_self_le (neg_one_mem_degreeLEUnits d)
+                  fun _ h₁ _ h₂ h₁₂ ↦ exists_mem_degreeLEUnits_eq_sub h₁ h₂ h₁₂).trans
+                  (span_ofUnit_image_mul_comm _ _).le
               _ = U ^ (m + 1) * V := by rw [← mul_assoc, ← pow_succ]
   refine (polynomialFiltration_eq_pow _ _).trans ?_
   rw [span_degreeLEUnits_succ, polynomialFiltration_eq_pow, hgen]

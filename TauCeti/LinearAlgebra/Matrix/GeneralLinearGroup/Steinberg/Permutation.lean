@@ -150,7 +150,8 @@ private theorem weylClass_mul_self {a b : Fin (m + 3)} (hab : a ≠ b) :
 `t_{ab}` to `t_{σa, σb}`. -/
 private theorem cls_conj_weylClass {g : IndexedSteinbergGroup (Fin (m + 3)) R}
     (hg : g ∈ monomialSubgroup (Fin (m + 3)) R) {σ : Equiv.Perm (Fin (m + 3))}
-    {v : Fin (m + 3) → Rˣ} (hgσ : toGL g = permutationGL σ * diagGL v) {a b : Fin (m + 3)}
+    {v : Fin (m + 3) → Rˣ} (hgσ : toGL g = permutationGL σ *
+        Matrix.GeneralLinearGroup.diagonal v) {a b : Fin (m + 3)}
     (hab : a ≠ b) : cls hg * weylClass hab * (cls hg)⁻¹ = weylClass (σ.injective.ne hab) := by
   rw [weylClass, ← cls_inv, ← cls_mul, ← cls_mul]
   have hconj := mul_w_mul_inv_of_toGL_eq card_fin_add_three hg hgσ hab 1
@@ -260,7 +261,8 @@ private theorem permHom_swap {a b : Fin (m + 3)} (hab : a ≠ b) :
 private theorem exists_toGL_eq_and_cls_eq {g : IndexedSteinbergGroup (Fin (m + 3)) R}
     (hg : g ∈ monomialSubgroup (Fin (m + 3)) R) :
     ∃ (σ : Equiv.Perm (Fin (m + 3))) (v : Fin (m + 3) → Rˣ),
-      toGL g = permutationGL σ * diagGL v ∧ ∀ hg' : g ∈ monomialSubgroup (Fin (m + 3)) R,
+      toGL g = permutationGL σ * Matrix.GeneralLinearGroup.diagonal v ∧ ∀ hg' : g ∈
+          monomialSubgroup (Fin (m + 3)) R,
         cls hg' = permHom R m σ := by
   rw [monomialSubgroup_def] at hg
   induction hg using Subgroup.closure_induction with
@@ -273,7 +275,8 @@ private theorem exists_toGL_eq_and_cls_eq {g : IndexedSteinbergGroup (Fin (m + 3
     obtain ⟨σ₂, v₂, h₂, hc₂⟩ := ih₂
     rw [← monomialSubgroup_def] at hg₁ hg₂
     refine ⟨σ₁ * σ₂, (v₁ ∘ σ₂) * v₂, ?_, fun _ ↦ ?_⟩
-    · calc toGL (g₁ * g₂) = permutationGL σ₁ * (diagGL v₁ * permutationGL σ₂) * diagGL v₂ := by
+    · calc toGL (g₁ * g₂) = permutationGL σ₁ * (Matrix.GeneralLinearGroup.diagonal v₁ *
+        permutationGL σ₂) * Matrix.GeneralLinearGroup.diagonal v₂ := by
             simp only [map_mul, h₁, h₂, mul_assoc]
         _ = _ := by
           rw [diagGL_mul_permutationGL]
@@ -292,12 +295,14 @@ diagonal subgroup. -/
 private theorem mem_diagonalSubgroup_of_toGL_eq_diagGL_fin
     {g : IndexedSteinbergGroup (Fin (m + 3)) R}
     (hg : g ∈ monomialSubgroup (Fin (m + 3)) R) {v : Fin (m + 3) → Rˣ}
-    (hgv : toGL g = diagGL v) : g ∈ diagonalSubgroup (Fin (m + 3)) R := by
+    (hgv : toGL g = Matrix.GeneralLinearGroup.diagonal v) : g ∈ diagonalSubgroup (Fin (m +
+        3)) R := by
   cases subsingleton_or_nontrivial R
   · rw [Subsingleton.elim g 1]
     exact one_mem _
   obtain ⟨σ, v', hσ, hc⟩ := exists_toGL_eq_and_cls_eq hg
-  rw [hgv, ← one_mul (diagGL v), ← map_one permutationGL, permutationGL_mul_diagGL_inj] at hσ
+  rw [hgv, ← one_mul (Matrix.GeneralLinearGroup.diagonal v), ← map_one permutationGL,
+      permutationGL_mul_diagGL_inj] at hσ
   rw [← cls_eq_one_iff hg, hc, ← hσ.1, map_one]
 
 end Permutation
@@ -312,13 +317,13 @@ is a diagonal matrix lies in the diagonal subgroup `H_ι(R)`. Equivalently, the 
 of `W_ι(R)` modulo `H_ι(R)` only depends on the permutation of its monomial image. -/
 theorem mem_diagonalSubgroup_of_toGL_eq_diagGL (hι : 3 ≤ Fintype.card ι)
     {g : IndexedSteinbergGroup ι R} (hg : g ∈ monomialSubgroup ι R) {v : ι → Rˣ}
-    (hgv : toGL g = diagGL v) : g ∈ diagonalSubgroup ι R := by
+    (hgv : toGL g = Matrix.GeneralLinearGroup.diagonal v) : g ∈ diagonalSubgroup ι R := by
   obtain ⟨m, hm⟩ := Nat.exists_eq_add_of_le' hι
   -- Reindex along `ι ≃ Fin (m + 3)`, where the symmetric group is a Coxeter group.
   let e : ι ≃ Fin (m + 3) := (Fintype.equivFin ι).trans (finCongr hm)
   have hg' : congrIndex e g ∈ monomialSubgroup (Fin (m + 3)) R :=
     (map_congrIndex_monomialSubgroup e).le ⟨g, hg, rfl⟩
-  have hgv' : toGL (congrIndex e g) = diagGL (v ∘ e.symm) := by
+  have hgv' : toGL (congrIndex e g) = Matrix.GeneralLinearGroup.diagonal (v ∘ e.symm) := by
     ext a b
     simp [toGL_congrIndex, hgv, Matrix.diagonal_apply, e.symm.injective.eq_iff]
   have hH := mem_diagonalSubgroup_of_toGL_eq_diagGL_fin hg' hgv'
@@ -329,7 +334,8 @@ theorem mem_diagonalSubgroup_of_toGL_eq_diagGL (hι : 3 ≤ Fintype.card ι)
 least three elements, an element of `St_ι(R)` lies in the diagonal subgroup `H_ι(R)` exactly when
 it lies in the monomial subgroup `W_ι(R)` and its image in `GL ι R` is a diagonal matrix. -/
 theorem mem_diagonalSubgroup_iff (hι : 3 ≤ Fintype.card ι) {g : IndexedSteinbergGroup ι R} :
-    g ∈ diagonalSubgroup ι R ↔ g ∈ monomialSubgroup ι R ∧ ∃ v : ι → Rˣ, toGL g = diagGL v :=
+    g ∈ diagonalSubgroup ι R ↔ g ∈ monomialSubgroup ι R ∧ ∃ v : ι → Rˣ,
+        toGL g = Matrix.GeneralLinearGroup.diagonal v :=
   ⟨fun hg ↦ ⟨diagonalSubgroup_le_monomialSubgroup hg, exists_toGL_eq_diagGL hg⟩,
     fun ⟨hg, _, hgv⟩ ↦ mem_diagonalSubgroup_of_toGL_eq_diagGL hι hg hgv⟩
 
