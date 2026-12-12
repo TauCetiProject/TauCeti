@@ -100,18 +100,14 @@ theorem expIntegralEi_def (x : ℝ) :
 theorem expIntegralEi_zero : expIntegralEi 0 = Real.eulerMascheroniConstant := by
   simp [expIntegralEi_def]
 
-/-- `Ein(−x)` is the real number `(Ein(−x)).re` for real `x`. -/
-private theorem ofReal_re_expIntegralEin_neg (x : ℝ) :
-    ((expIntegralEin (-x : ℂ)).re : ℂ) = expIntegralEin (-x : ℂ) := by
-  rw [← Complex.ofReal_neg, expIntegralEin_ofReal, Complex.ofReal_re]
-
 /-- DLMF's logarithmic integral is `li(x) = Ei(ln x)` (DLMF 6.2.8), for every real `x`; at `x = 1`
 and for `x ≤ 0` both sides take the same junk values. -/
 theorem li_eq_expIntegralEi_log (x : ℝ) : li x = expIntegralEi (Real.log x) := by
   -- the series of `li` is the series of `−Ein(−ln x)` (DLMF 6.6.4)
   have hs : HasSum (fun n : ℕ ↦ Real.log x ^ (n + 1) / (((n : ℝ) + 1) * ((n + 1)! : ℝ)))
       (-(expIntegralEin (-(Real.log x) : ℂ)).re) := by
-    rw [← Complex.hasSum_ofReal, Complex.ofReal_neg, ofReal_re_expIntegralEin_neg]
+    rw [← Complex.hasSum_ofReal, Complex.ofReal_neg, ← Complex.ofReal_neg (Real.log x),
+      ofReal_re_expIntegralEin, Complex.ofReal_neg]
     convert (hasSum_expIntegralEin (-(Real.log x) : ℂ)).neg using 1
     funext k
     have h1 : ((-1 : ℂ) ^ k) ^ 2 = 1 := by rw [← pow_mul, mul_comm, pow_mul, neg_one_sq, one_pow]
@@ -134,7 +130,7 @@ theorem ofReal_expIntegralEi (x : ℝ) :
       -expIntegralEin (-x : ℂ) + Real.log x + Real.eulerMascheroniConstant := by
   rw [expIntegralEi_def, Real.log_abs]
   push_cast
-  rw [ofReal_re_expIntegralEin_neg]
+  rw [← Complex.ofReal_neg x, ofReal_re_expIntegralEin, Complex.ofReal_neg]
   ring
 
 /-- **DLMF 6.2.7**, lower sign: `Ei(−x) = −Ein(x) + ln x + γ`. This holds for every real `x`, with
