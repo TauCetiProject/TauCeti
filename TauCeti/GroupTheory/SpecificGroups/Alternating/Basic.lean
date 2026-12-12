@@ -8,6 +8,7 @@ module
 public import Mathlib.GroupTheory.SpecificGroups.Alternating
 public import Mathlib.GroupTheory.GroupAction.Basic
 import Mathlib.GroupTheory.GroupAction.MultipleTransitivity
+import Mathlib.GroupTheory.Index
 
 /-!
 # Basic cardinality and stabilizer properties of alternating groups
@@ -82,5 +83,18 @@ sign `1` exactly when it is the identity, since the alternating group is trivial
 theorem sign_eq_one_iff_of_card_le_two (h2 : Nat.card α ≤ 2) {σ : Perm α} :
     sign σ = 1 ↔ σ = 1 := by
   rw [← mem_alternatingGroup, alternatingGroup.eq_bot_of_card_le_two h2, Subgroup.mem_bot]
+
+/-- A transposition of distinct points is outside the alternating group. -/
+theorem swap_notMem_alternatingGroup (i j : α) (hij : i ≠ j) :
+    Equiv.swap i j ∉ alternatingGroup α := by
+  simp [mem_alternatingGroup, hij]
+
+/-- Multiplying an odd permutation by a transposition gives an even permutation. -/
+theorem mul_swap_mem_alternatingGroup_of_notMem (i j : α) (hij : i ≠ j)
+    (g : Equiv.Perm α) (hg : g ∉ alternatingGroup α) :
+    g * Equiv.swap i j ∈ alternatingGroup α := by
+  let : Nontrivial α := ⟨⟨i, j, hij⟩⟩
+  exact (Subgroup.mul_mem_iff_of_index_two alternatingGroup.index_eq_two).mpr
+    (iff_of_false hg (swap_notMem_alternatingGroup i j hij))
 
 end Equiv.Perm
