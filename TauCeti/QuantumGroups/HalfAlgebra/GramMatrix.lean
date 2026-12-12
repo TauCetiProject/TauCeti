@@ -10,17 +10,18 @@ public import TauCeti.QuantumGroups.HalfAlgebra.Basic
 public import TauCeti.RingTheory.GradedAlgebra.Generators
 
 import Mathlib.LinearAlgebra.Matrix.BilinearForm
+import TauCeti.LinearAlgebra.BilinearForm.Restrict
 import TauCeti.LinearAlgebra.Matrix.Rank
 import TauCeti.QuantumGroups.HalfAlgebra.BaseChange
-import TauCeti.QuantumGroups.HalfAlgebra.WordPairing
+import TauCeti.QuantumGroups.HalfAlgebra.Grading
 
 /-!
 # Word Gram matrices of Lusztig's half algebra
 
 The words of a fixed multidegree give a finite Gram matrix for Lusztig's form. Its rank
 equals the rank of the span of the images of those words in the half algebra.
-The skew deletion formula `freeRemove_prod_ofFn` gives orthogonality in different degrees.
-Together with `halfPairing_nondegenerate`, this lets the words detect vectors in their own degree.
+The restriction of Lusztig's form to each graded piece is nondegenerate, so the word evaluations
+detect vectors in that piece.
 
 The scalar-extension identity `freePairing_lift_ι_lift_ι` makes the Gram matrix commute
 with coefficient maps. The criterion `Matrix.rank_le_iff_forall_det_submatrix_eq_zero` then
@@ -77,30 +78,6 @@ variable (χ : I → I → K) (hχ : ∀ i j, χ i j = χ j i) (ν : I →₀ �
 local notation "degreeWordSpan" =>
   GradedAlgebra.wordSpan K (halfGenerator χ hχ) (fun i => Finsupp.single i 1)
 
-private theorem halfPairing_eq_zero_of_word_tests {x : Half χ hχ} (hx : x ∈ degreeWordSpan ν)
-    (h : ∀ w : MultidegreeWords ν, halfPairing χ hχ x (w.val.map (halfGenerator χ hχ)).prod = 0) :
-    x = 0 := by
-  apply (halfPairing_nondegenerate χ hχ).1
-  let p := LinearMap.ker (halfPairing χ hχ x)
-  suffices ⊤ ≤ p from fun y => LinearMap.mem_ker.mp (this (Submodule.mem_top : y ∈ ⊤))
-  -- Every word has a multidegree and the words span the half algebra.
-  rw [← Algebra.top_toSubmodule, ← adjoin_range_halfGenerator χ hχ,
-    ← GradedAlgebra.iSup_wordSpan (deg := fun i => Finsupp.single i (1 : ℕ))]
-  refine iSup_le fun μ => (GradedAlgebra.wordSpan_le_iff μ p).2 fun w hw => ?_
-  apply LinearMap.mem_ker.mpr
-  by_cases he : μ = ν
-  · exact h ⟨w, hw.trans he⟩
-  · refine GradedAlgebra.wordSpan_induction hx ?_ ?_ ?_ ?_
-    · intro u hu
-      rw [halfPairing_list_prod_map_halfGenerator]
-      exact freePairing_list_prod_map_ι_eq_zero_of_multidegree_ne χ
-        (fun hdeg => he (hw.symm.trans (hdeg.symm.trans hu)))
-    · simp
-    · intro a b _ _ ha hb
-      simp [ha, hb]
-    · intro c a _ ha
-      simp [ha]
-
 /-- The rank of the word Gram matrix equals the module rank of the span of the corresponding word
 images in the half algebra. -/
 theorem rank_halfWordGram :
@@ -108,24 +85,25 @@ theorem rank_halfWordGram :
   let e (w : MultidegreeWords ν) := (w.val.map (halfGenerator χ hχ)).prod
   let evaluate : Half χ hχ →ₗ[K] (MultidegreeWords ν → K) :=
     LinearMap.pi fun w => halfPairing χ hχ (e w)
-  -- The word evaluations in this degree determine a vector of the span.
-  have heval : Function.Injective (evaluate.domRestrict (degreeWordSpan ν)) := by
-    rw [← LinearMap.ker_eq_bot, Submodule.eq_bot_iff]
-    intro x hx
+  have hspan : halfGradedPiece χ hχ ν = Submodule.span K (Set.range e) :=
+    (halfGradedPiece_eq_wordSpan χ hχ ν).trans
+      (GradedAlgebra.wordSpan_single_eq_span_range K (halfGenerator χ hχ) ν)
+  -- The word evaluations in this degree determine a vector of the piece.
+  have heval : Function.Injective (evaluate.domRestrict (halfGradedPiece χ hχ ν)) := by
+    refine LinearMap.ker_eq_bot.mp (LinearMap.ker_eq_bot'.mpr fun x hx => ?_)
+    have hrefl := (isSymm_halfPairing χ hχ).isRefl
     apply Subtype.ext
-    apply halfPairing_eq_zero_of_word_tests χ hχ ν x.property
-    intro w
-    have hw := congrFun (LinearMap.mem_ker.mp hx) w
-    simp only [evaluate, LinearMap.domRestrict_apply, LinearMap.pi_apply, Pi.zero_apply] at hw
-    rw [(isSymm_halfPairing χ hχ).eq]
-    exact hw
+    refine (hrefl.restrict_span_range_nondegenerate_iff e).mp
+      (hspan ▸ halfPairing_restrict_nondegenerate χ hχ ν) x (hspan ▸ x.property) fun w => ?_
+    apply hrefl.eq_zero
+    simpa only [evaluate, LinearMap.domRestrict_apply, LinearMap.pi_apply, Pi.zero_apply] using
+      congrFun hx w
   have hcol : (halfWordGram χ ν).col = evaluate ∘ e := by
     funext w u
     simp only [Matrix.col, Matrix.transpose_apply, halfWordGram_apply, Function.comp_apply,
       evaluate, e, LinearMap.pi_apply, halfPairing_list_prod_map_halfGenerator]
   rw [← Matrix.finrank_span_range_col, hcol, Set.range_comp, ← Submodule.map_span,
-    ← GradedAlgebra.wordSpan_single_eq_span_range K (halfGenerator χ hχ) ν,
-    ← LinearMap.range_domRestrict]
+    ← hspan, ← LinearMap.range_domRestrict, ← halfGradedPiece_eq_wordSpan χ hχ ν]
   exact LinearMap.finrank_range_of_inj heval
 
 end WordSpan

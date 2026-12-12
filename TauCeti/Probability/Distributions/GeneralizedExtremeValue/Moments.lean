@@ -57,7 +57,8 @@ theorem memLp_id_generalizedExtremeValueMeasure_iff (hs : 0 < s) (m ξ : ℝ) (p
   let _ := isProbabilityMeasure_expMeasure one_pos
   by_cases hp : p = 0
   · subst p
-    simp [memLp_zero_iff_aestronglyMeasurable, aestronglyMeasurable_id]
+    have := isProbabilityMeasure_generalizedExtremeValueMeasure hs m ξ
+    simp [memLp_zero_iff, aestronglyMeasurable_id, measure_lt_top]
   by_cases hξ : ξ = 0
   · subst ξ
     simp only [generalizedExtremeValueMeasure_zero, mul_zero, zero_lt_one, iff_true]

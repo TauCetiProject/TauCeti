@@ -15,6 +15,7 @@ import TauCeti.NumberTheory.DirichletCharacter.LFunction.DerivBound
 import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.Basic
 import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.Local
 import TauCeti.NumberTheory.LFunctions.Zeros.ZeroFreeRegion.LogDeriv
+import TauCeti.NumberTheory.LFunctions.Zeros.ZeroFreeRegion.RiemannZeta
 import TauCeti.NumberTheory.LSeries.Quadratic.LandauSiegel
 
 /-!
@@ -30,6 +31,14 @@ nonprincipal character at distance at least `c / log q` from `1`, so this except
 once the width is shrunk: there is one absolute constant `c > 0` such that every zero `ρ` of every
 `L(s, χ)` satisfies `Re ρ ≤ 1 - c / ℒ(ρ)`
 (`TauCeti.LFunctions.exists_pos_re_le_one_sub_div_log_of_LFunction_eq_zero`).
+
+At bounded height this is the Landau–Page theorem with no exceptional zero: there is an absolute
+`c > 0` such that for every `T ≥ 2`, no primitive Dirichlet character of modulus `q ≤ T` has a
+zero `ρ` with `|Im ρ| ≤ T` and `Re ρ > 1 - c / log T`
+(`TauCeti.LFunctions.landau_page_bounded_height`). The principal character modulo `1` is the one
+primitive principal character, and its `L`-function is `ζ`, which has the classical zero-free
+region. The classical statement allows one exceptional zero, a simple real zero of a real
+character; here there is none.
 
 On the real segment `1 ≤ σ ≤ 1 + 1 / log q` this keeps every zero `ρ` of bounded height at
 distance `≫ 1 / log q` to the left of `σ`, and so bounds the logarithmic derivative from above,
@@ -50,6 +59,8 @@ and `‖L′/L(σ', χ)‖ ≤ -ζ′/ζ(σ') = log q + O(1)`.
 ## References
 
 * H. Davenport, *Multiplicative Number Theory*, 3rd ed., Chapters 14 and 16.
+* H. Iwaniec and E. Kowalski, *Analytic Number Theory*, Theorem 5.26 (the Landau–Page theorem,
+  with its possible exceptional zero).
 * OpenAI, *Uniform exclusion of Landau–Siegel zeros*, OpenAI mathematics release of
   1 October 2026, Theorem 1 and §1.
 -/
@@ -198,6 +209,51 @@ theorem exists_re_logDeriv_LFunction_le_mul_log :
   have hZ : k * Z σ' ≤ k * ((1 + Cζ + A) * L) := by
     refine mul_le_mul_of_nonneg_left ?_ (sq_nonneg _)
     linarith [mul_le_mul_of_nonneg_left hL.le hCζ]
+  linarith
+
+/-- **The bounded-height Landau–Page theorem, without an exceptional zero.** There is an absolute
+constant `c > 0` such that, for every `T ≥ 2`, every zero `ρ` of `L(s, χ)` with `|Im ρ| ≤ T`, for
+every primitive Dirichlet character `χ` of modulus `q ≤ T`, satisfies `Re ρ ≤ 1 - c / log T`. The
+principal character modulo `1`, whose `L`-function is `ζ`, is included. -/
+theorem landau_page_bounded_height :
+    ∃ c : ℝ, 0 < c ∧ ∀ T : ℝ, 2 ≤ T → ∀ (q : ℕ) [NeZero q], (q : ℝ) ≤ T →
+      ∀ χ : DirichletCharacter ℂ q, χ.IsPrimitive →
+        ∀ ρ : ℂ, χ.LFunction ρ = 0 → |ρ.im| ≤ T → ρ.re ≤ 1 - c / Real.log T := by
+  obtain ⟨c₀, hc₀, hfree⟩ := exists_pos_re_le_one_sub_div_log_of_LFunction_eq_zero
+  obtain ⟨cζ, hcζ, hζ⟩ := riemannZeta_zeroFreeRegion
+  refine ⟨min c₀ cζ / 4, by positivity, fun T hT q _ hqT χ hχ ρ hρ hρT ↦ ?_⟩
+  have hq : (1 : ℝ) ≤ q := Nat.one_le_cast.mpr NeZero.one_le
+  have hℒ : 0 < Real.log (q * (|ρ.im| + 3)) :=
+    Real.log_pos (by nlinarith [abs_nonneg ρ.im])
+  -- the zero lies left of `1 - min c₀ cζ / log (q (|Im ρ| + 3))`, for `ζ` and for `χ ≠ 1` alike
+  have hzero : ρ.re ≤ 1 - min c₀ cζ / Real.log (q * (|ρ.im| + 3)) := by
+    by_cases hχ₁ : χ = 1
+    · -- a primitive principal character has level `1`, and its `L`-function is `ζ`
+      have hq₁ : q = 1 := by
+        rw [isPrimitive_def, hχ₁, conductor_one] at hχ
+        exact hχ.symm
+      subst hq₁
+      rw [LFunction_modOne_eq] at hρ
+      have hρ₁ : ρ ≠ 1 := by
+        rintro rfl
+        exact riemannZeta_one_ne_zero hρ
+      rw [Nat.cast_one, one_mul] at hℒ ⊢
+      by_contra! hlt
+      exact hζ ρ hρ₁ ((sub_le_sub_left (div_le_div_of_nonneg_right (min_le_right _ _)
+        hℒ.le) 1).trans hlt.le) hρ
+    · exact (hfree q χ hχ₁ ρ hρ).trans
+        (sub_le_sub_left (div_le_div_of_nonneg_right (min_le_left _ _) hℒ.le) 1)
+  -- and `log (q (|Im ρ| + 3)) ≤ log (T (T + 3)) ≤ 4 log T`
+  have hlog : Real.log (q * (|ρ.im| + 3)) ≤ 4 * Real.log T := by
+    rw [← Real.log_rpow (by linarith), Real.rpow_ofNat]
+    refine Real.log_le_log (by positivity) ?_
+    calc (q : ℝ) * (|ρ.im| + 3) ≤ T * (T + 3) :=
+          mul_le_mul hqT (by linarith) (by positivity) (by linarith)
+      _ ≤ T * T ^ 3 := by gcongr; nlinarith [mul_le_mul hT hT (by norm_num) (by linarith)]
+      _ = T ^ 4 := by ring
+  have hc : min c₀ cζ / 4 / Real.log T ≤ min c₀ cζ / Real.log (q * (|ρ.im| + 3)) := by
+    rw [div_div]
+    exact div_le_div_of_nonneg_left (by positivity) hℒ hlog
   linarith
 
 end TauCeti.LFunctions

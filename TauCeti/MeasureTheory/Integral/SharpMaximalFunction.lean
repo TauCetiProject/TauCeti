@@ -565,8 +565,9 @@ private theorem setLIntegral_volume_czUnion_mul_rpow_le {f : (ι → ℝ) → F}
   -- `f` is locally integrable, since it lies in `L^p₀` with `p₀ ≥ 1`.
   have hloc : LocallyIntegrable f := by
     have hp₀' : ENNReal.ofReal p₀ ≠ 0 := (ENNReal.ofReal_pos.2 (zero_lt_one.trans_le hp₀)).ne'
-    refine MemLp.locallyIntegrable ((eLpNorm_lt_top_iff_lintegral_rpow_eNorm_lt_top hp₀'
-      ENNReal.ofReal_ne_top hf).2 ?_) (ENNReal.one_le_ofReal.2 hp₀)
+    refine MemLp.locallyIntegrable ((memLp_iff_eLpNorm_of_ne_zero hp₀').2
+      ((eLpNorm_lt_top_iff_lintegral_rpow_eNorm_lt_top hp₀' ENNReal.ofReal_ne_top hf).2 ?_))
+      (ENNReal.one_le_ofReal.2 hp₀)
     rw [ENNReal.toReal_ofReal (zero_le_one.trans hp₀)]
     exact hfp₀.lt_top
   -- `m t` is the measure of the Calderón–Zygmund union at height `t`, `σ t` that of `{f^# > t}`,

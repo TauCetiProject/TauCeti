@@ -26,6 +26,7 @@ agree.
 
 ## Main results
 
+* `TauCeti.map_alternatingWord`: mapping an alternating word replaces its two letters.
 * `TauCeti.prod_map_alternatingWord`: an alternating word of length `m`, evaluated through any
   family `f`. This is the shape in which a braid relation is checked against a family that is not
   yet known to satisfy it, so it cannot be routed through
@@ -70,6 +71,14 @@ agree.
 public section
 
 namespace TauCeti
+
+/-- Mapping an alternating word replaces its two letters. -/
+theorem map_alternatingWord {A B : Type*} (f : A → B) (a b : A) (n : ℕ) :
+    (CoxeterSystem.alternatingWord a b n).map f =
+      CoxeterSystem.alternatingWord (f a) (f b) n := by
+  induction n generalizing a b with
+  | zero => simp [CoxeterSystem.alternatingWord]
+  | succ n ih => simp [CoxeterSystem.alternatingWord_succ, List.concat_eq_append, ih]
 
 variable {B N : Type*} [Monoid N]
 

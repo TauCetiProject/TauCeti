@@ -169,7 +169,8 @@ theorem likelihood_eq_top_iff (y : ℕ → ℝ) : model.likelihood y 0 = ∞ ↔
     simpa only [HMM.likelihood_def, HMM.forward_zero, model, h] using tsum_prior_emission_zero
 
 /-- The exceptional observations form a null set for the model's reference measure. -/
-theorem measure_likelihood_eq_top : model.ref {v : ℝ | model.likelihood (fun _ ↦ v) 0 = ∞} = 0 := by
+theorem ref_setOf_likelihood_eq_top_eq_zero :
+    model.ref {v : ℝ | model.likelihood (fun _ ↦ v) 0 = ∞} = 0 := by
   simp only [likelihood_eq_top_iff]
   simp only [model, Set.ofPred_eq_eq_singleton]
   exact measure_singleton _
