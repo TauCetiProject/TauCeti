@@ -48,17 +48,22 @@ of `diag(x, x⁻¹)`, with their natural two-row indexing. -/
 def tensorSymPowerEigenvalues (d : ℕ) (x y : Kˣ) (a : Fin 2 × Fin (d + 1)) : Kˣ :=
   y ^ ((1 : ℤ) - 2 * (a.1 : ℕ)) * x ^ ((d : ℤ) - 2 * (a.2 : ℕ))
 
+/-- The tensor eigenvalue at an arbitrary index is the product of its two diagonal weights. -/
+theorem tensorSymPowerEigenvalues_def (d : ℕ) (x y : Kˣ) (a : Fin 2 × Fin (d + 1)) :
+    tensorSymPowerEigenvalues d x y a =
+      y ^ ((1 : ℤ) - 2 * (a.1 : ℕ)) * x ^ ((d : ℤ) - 2 * (a.2 : ℕ)) := (rfl)
+
 /-- The first row of tensor eigenvalues. -/
 @[simp]
 theorem tensorSymPowerEigenvalues_zero (d : ℕ) (x y : Kˣ) (j : Fin (d + 1)) :
     tensorSymPowerEigenvalues d x y (0, j) = y * x ^ ((d : ℤ) - 2 * (j : ℕ)) := by
-  simp [tensorSymPowerEigenvalues]
+  simp [tensorSymPowerEigenvalues_def]
 
 /-- The second row of tensor eigenvalues. -/
 @[simp]
 theorem tensorSymPowerEigenvalues_one (d : ℕ) (x y : Kˣ) (j : Fin (d + 1)) :
     tensorSymPowerEigenvalues d x y (1, j) = y⁻¹ * x ^ ((d : ℤ) - 2 * (j : ℕ)) := by
-  simp [tensorSymPowerEigenvalues]
+  simp [tensorSymPowerEigenvalues_def]
 
 variable [IsDomain K]
 
@@ -90,12 +95,12 @@ theorem tensorSymPowerEigenvalues_injective (d : ℕ) (x y : Kˣ)
   rintro ⟨i, j⟩ ⟨i', j'⟩ h
   fin_cases i <;> fin_cases i'
   · have he : x ^ ((d : ℤ) - 2 * (j : ℕ)) = x ^ ((d : ℤ) - 2 * (j' : ℕ)) := by
-      simpa [tensorSymPowerEigenvalues] using h
+      simpa [tensorSymPowerEigenvalues_def] using h
     exact Prod.ext rfl (zpow_sub_two_mul_injective d x hx he)
   · exact (tensor_rows_ne x y hy j j' (by simpa using h)).elim
   · exact (tensor_rows_ne x y hy j' j (by simpa using h.symm)).elim
   · have he : x ^ ((d : ℤ) - 2 * (j : ℕ)) = x ^ ((d : ℤ) - 2 * (j' : ℕ)) := by
-      simpa [tensorSymPowerEigenvalues] using h
+      simpa [tensorSymPowerEigenvalues_def] using h
     exact Prod.ext rfl (zpow_sub_two_mul_injective d x hx he)
 
 /-- In two finite subfields of a common field, of sizes greater than `4d + 3` and `2d + 1`
@@ -158,7 +163,7 @@ theorem charpoly_tensor_symPower_diagGL (d : ℕ) (x y : kˣ) :
   rw [Module.Basis.tensorProduct_apply, TensorProduct.map_tmul,
     stdRep_diagGL_apply_basisFun, hb, TensorProduct.smul_tmul_smul]
   congr 1
-  fin_cases i <;> simp [tensorSymPowerEigenvalues]
+  fin_cases i <;> simp [tensorSymPowerEigenvalues_def]
 
 variable {k : Type} [Field k]
 
