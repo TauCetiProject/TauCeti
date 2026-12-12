@@ -167,6 +167,19 @@ theorem opRingEquiv_symm_C (a : R) : opRingEquiv.symm (C a) = op (C a : TwistedP
 theorem opRingEquiv_symm_X : opRingEquiv.symm X = op (X : TwistedPolynomial R) :=
   OreExtension.opRingEquiv_symm_X _ _ _
 
+/-- The isomorphism with the opposite ring reverses products: it sends `op (a Tⁿ)` to
+`Tⁿ * a`. -/
+@[simp]
+theorem opRingEquiv_op_monomial (n : ℕ) (a : R) :
+    opRingEquiv (op (monomial n a : TwistedPolynomial R)) = X ^ n * C a :=
+  OreExtension.opRingEquiv_op_monomial _ _ _ n a
+
+/-- The inverse isomorphism sends `a Tⁿ` to `op (Tⁿ * a)`. -/
+@[simp]
+theorem opRingEquiv_symm_monomial (n : ℕ) (a : R) :
+    opRingEquiv.symm (monomial n a) = op (X ^ n * C a : TwistedPolynomial R) :=
+  OreExtension.opRingEquiv_symm_monomial _ _ _ n a
+
 /-- The isomorphism with the opposite ring preserves the degree of a twisted polynomial. -/
 @[simp]
 theorem natDegree_opRingEquiv (P : TwistedPolynomial R) :

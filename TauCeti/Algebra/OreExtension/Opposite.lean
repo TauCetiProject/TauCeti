@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Ring.Opposite
-public import TauCeti.Algebra.OreExtension.Degree
+public import TauCeti.Algebra.OreExtension.RightCoeff
 
 /-!
 # The opposite ring of an Ore extension over a commutative ring
@@ -31,6 +31,9 @@ The equivalence reverses products, so it sends `op (C a * Xⁿ)` to `Xⁿ * C a`
 coefficient of `Xⁿ * C a` is `σ'ⁿ a`, it preserves the degree and twists the leading coefficient
 by `σ'` (`TauCeti.OreExtension.natDegree_opRingEquiv`,
 `TauCeti.OreExtension.leadingCoeff_opRingEquiv`).
+
+The API follows, and generalises to Ore extensions, that of Mathlib's `Polynomial.opRingEquiv`
+(`Mathlib.RingTheory.Polynomial.Opposites`, by Damiano Testa) for ordinary polynomials.
 
 For a commutative differential ring `(R, ∂)` and `σ = id` this identifies the opposite of the ring
 of linear differential operators `R{T}` with the twisted polynomials for the derivation `-∂`. This
@@ -89,33 +92,13 @@ private theorem opRingHom_monomial (hσ' : ∀ a, σ' (σ a) = a) (hδ : ∀ a, 
     opRingHom hσ' hδ (monomial n a) = op (X ^ n * C a) := by
   rw [← C_mul_X_pow_eq_monomial, map_mul, map_pow, opRingHom_C, opRingHom_X, ← op_pow, ← op_mul]
 
-/-- The anti-homomorphism sends a polynomial of degree at most `n` to one of degree at most `n`
-whose coefficient in degree `n` is the `n`-th iterate of `σ'` applied to the old one. -/
-private theorem natDegree_unop_opRingHom_le_and_coeff (hσ' : ∀ a, σ' (σ a) = a)
-    (hδ : ∀ a, δ' (σ a) = -δ a) (p : OreExtension σ δ) :
-    (unop (opRingHom hσ' hδ p)).natDegree ≤ p.natDegree ∧
-      coeff (unop (opRingHom hσ' hδ p)) p.natDegree =
-        (σ' : R → R)^[p.natDegree] p.leadingCoeff := by
-  have hsum : unop (opRingHom hσ' hδ p) =
-      ∑ i ∈ p.toFinsupp.support, X ^ i * C (coeff p i) := by
-    conv_lhs => rw [← sum_monomial_eq p]
-    simp [opRingHom_monomial]
-  -- Each summand `Xⁱ * C aᵢ` has degree at most `i ≤ deg p`, and only `i = deg p` reaches the top.
-  have hi : ∀ i ∈ p.toFinsupp.support, i ≤ p.natDegree := fun i hi ↦
-    le_natDegree_of_ne_zero (by simpa only [coeff_def] using Finsupp.mem_support_iff.mp hi)
-  rw [hsum]
-  refine ⟨natDegree_le_iff.mpr fun j hj ↦ ?_, ?_⟩
-  · rw [finsetSum_coeff]
-    exact Finset.sum_eq_zero fun i hi' ↦ coeff_eq_zero_of_natDegree_lt
-      ((natDegree_X_pow_mul_C_le i _).trans_lt ((hi i hi').trans_lt hj))
-  · rw [finsetSum_coeff, Finset.sum_eq_single p.natDegree]
-    · rw [coeff_X_pow_mul_C_self, leadingCoeff_def]
-    · intro i hi' hne
-      exact coeff_eq_zero_of_natDegree_lt
-        ((natDegree_X_pow_mul_C_le i _).trans_lt (lt_of_le_of_ne (hi i hi') hne))
-    · intro hn
-      rw [Finsupp.notMem_support_iff, ← coeff_def] at hn
-      simp [hn]
+/-- The anti-homomorphism sends `p = ∑ aᵢ Xⁱ` to the right expansion `∑ Xⁱ * C aᵢ`, whose right
+coefficients are the coefficients of `p`. -/
+private theorem unop_opRingHom (hσ' : ∀ a, σ' (σ a) = a) (hδ : ∀ a, δ' (σ a) = -δ a)
+    (p : OreExtension σ δ) :
+    unop (opRingHom hσ' hδ p) = ofRightCoeff p.toFinsupp := by
+  conv_lhs => rw [← sum_monomial_eq p]
+  simp [opRingHom_monomial, ofRightCoeff_apply, Finsupp.sum, coeff_def]
 
 /-- The skew-derivation identity for the inverse direction: if `σ'` is inverse to `σ` and
 `δ' ∘ σ = -δ`, then `δ ∘ σ' = -δ'`. -/
@@ -143,9 +126,6 @@ variable (hσ : ∀ a, σ (σ' a) = a) (hσ' : ∀ a, σ' (σ a) = a) (hδ : ∀
 
 private theorem opRingEquiv_apply (x : (OreExtension σ δ)ᵐᵒᵖ) :
     opRingEquiv hσ hσ' hδ x = unop (opRingHom hσ' hδ (unop x)) := (rfl)
-
-private theorem opRingEquiv_symm_apply (q : OreExtension σ' δ') :
-    (opRingEquiv hσ hσ' hδ).symm q = opRingHom hσ (apply_inv_eq_neg hσ hδ) q := (rfl)
 
 /-- The isomorphism with the opposite ring fixes the coefficients. -/
 @[simp]
@@ -183,24 +163,16 @@ theorem opRingEquiv_symm_monomial (n : ℕ) (a : R) :
 @[simp]
 theorem natDegree_opRingEquiv (p : OreExtension σ δ) :
     (opRingEquiv hσ hσ' hδ (op p)).natDegree = p.natDegree := by
-  have hq : opRingEquiv hσ hσ' hδ (op p) = unop (opRingHom hσ' hδ p) := by
-    rw [opRingEquiv_apply, unop_op]
-  -- The inverse is the same construction with the roles of `(σ, δ)` and `(σ', δ')` exchanged.
-  have hinv : unop (opRingHom hσ (apply_inv_eq_neg hσ hδ) (unop (opRingHom hσ' hδ p))) = p := by
-    rw [← opRingEquiv_symm_apply hσ hσ' hδ, ← hq, RingEquiv.symm_apply_apply, unop_op]
-  rw [hq]
-  refine (natDegree_unop_opRingHom_le_and_coeff hσ' hδ p).1.antisymm ?_
-  calc p.natDegree
-      = (unop (opRingHom hσ (apply_inv_eq_neg hσ hδ) (unop (opRingHom hσ' hδ p)))).natDegree := by
-        rw [hinv]
-    _ ≤ _ := (natDegree_unop_opRingHom_le_and_coeff hσ (apply_inv_eq_neg hσ hδ) _).1
+  rw [opRingEquiv_apply, unop_op, unop_opRingHom, natDegree_ofRightCoeff
+    (Function.LeftInverse.injective hσ), natDegree_def]
 
 /-- **The isomorphism with the opposite ring twists the leading coefficient** by the iterate of
 `σ'` indexed by the degree. -/
 @[simp]
 theorem leadingCoeff_opRingEquiv (p : OreExtension σ δ) :
     (opRingEquiv hσ hσ' hδ (op p)).leadingCoeff = (σ' : R → R)^[p.natDegree] p.leadingCoeff := by
-  rw [leadingCoeff_def, natDegree_opRingEquiv, opRingEquiv_apply, unop_op]
-  exact (natDegree_unop_opRingHom_le_and_coeff hσ' hδ p).2
+  rw [opRingEquiv_apply, unop_op, unop_opRingHom,
+    leadingCoeff_ofRightCoeff (Function.LeftInverse.injective hσ), natDegree_def, leadingCoeff_def,
+    coeff_def, natDegree_def]
 
 end TauCeti.OreExtension
