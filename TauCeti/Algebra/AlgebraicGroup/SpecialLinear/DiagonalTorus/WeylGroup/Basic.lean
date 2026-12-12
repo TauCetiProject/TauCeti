@@ -16,16 +16,20 @@ public import TauCeti.LinearAlgebra.RootSystem.Weyl.Transport
 The Weyl group of the diagonal root datum of `SL_{r+1}` is the symmetric group on the
 `r + 1` coordinate lines. Reflections act on ordered root indices by transpositions, and
 faithfulness follows because the coroots span the cocharacter lattice. This realizes the
-identification integrally, including rank zero.
+identification integrally, including rank zero. On the character lattice, the Weyl element of a
+permutation `e` sends the standard weight `ε_k` to `ε_{e k}`;
+`TauCeti.SpecialLinear.diagonalPermCharacterAut` records this action of the symmetric group on
+the multiplicatively written character group of the diagonal torus.
 
 Over a commutative ring with cancellation by nonzero elements whose determinant-one diagonal
 torus separates coordinates, composing with the matrix normalizer computation identifies the
 normalizer quotient with this Weyl group. The root-index and character-lattice formulas specify
 the identification; in particular a normalizer class with a transposition as its coordinate
 permutation gives the corresponding reflection. The separation assumption concerns the group of
-rational points and is essential over small finite fields. No scheme-theoretic normalizer
-assertion is made here. In rank zero, both groups are trivial over any commutative ring,
-without cancellation or separation assumptions.
+rational points and is essential over small finite fields. In rank zero, both groups are trivial
+over any commutative ring, without cancellation or separation assumptions. The comparison for
+the scheme-theoretic normalizer, which needs no separation assumption, is in
+`TauCeti.Algebra.AlgebraicGroup.SpecialLinear.DiagonalTorus.WeylGroup.Scheme`.
 
 ## References
 
@@ -116,6 +120,57 @@ theorem diagonalPermMulEquivWeylGroup_smul_apply
   rw [Finsupp.sum_fintype _ _ (fun _ => zero_mul _)] at h
   simpa [diagonalRootDatum_coroot_apply, coordinatePermRootIndex_coe,
     Pi.single_apply, mul_ite, Subgroup.smul_def] using h
+
+/-- **A coordinate permutation permutes the standard weights.** The Weyl element attached to a
+permutation `e` sends the standard weight `ε_k` to `ε_{e k}`. -/
+@[simp]
+theorem diagonalPermMulEquivWeylGroup_smul_diagonalTorusWeight
+    (e : Equiv.Perm (Fin (r + 1))) (k : Fin (r + 1)) :
+    diagonalPermMulEquivWeylGroup.{u} r e •
+        Finsupp.equivFunOnFinite.symm (diagonalTorusWeight.{u} r k) =
+      Finsupp.equivFunOnFinite.symm (diagonalTorusWeight r (e k)) := by
+  ext i
+  have hne : e.symm i.down.castSucc ≠ e.symm i.down.succ :=
+    e.symm.injective.ne Fin.castSucc_lt_succ.ne
+  have h := dotPairing_diagonalTorusWeight_coroot.{u} k ⟨(_, _), hne⟩
+  simp only [dotPairing_apply, diagonalRootDatum_coroot_apply] at h
+  rw [diagonalPermMulEquivWeylGroup_smul_apply, h]
+  simp only [Finsupp.equivFunOnFinite_symm_apply_apply, diagonalTorusWeight_apply,
+    SlStd.weight_def, Equiv.eq_symm_apply]
+
+/-- **The action of coordinate permutations on the characters of the diagonal torus of
+`SL_{r+1}`.** A permutation acts on the character lattice, written multiplicatively, through
+the corresponding element of the Weyl group of the diagonal root datum. -/
+def diagonalPermCharacterAut (r : ℕ) :
+    Equiv.Perm (Fin (r + 1)) →* MulAut (Multiplicative (ULift.{u} (Fin r) →₀ ℤ)) :=
+  (MulAutMultiplicative (ULift.{u} (Fin r) →₀ ℤ)).symm.toMonoidHom.comp <|
+    (DistribMulAction.toAddAut (diagonalRootDatum.{u} r).weylGroup
+      (ULift.{u} (Fin r) →₀ ℤ)).comp (diagonalPermMulEquivWeylGroup r).toMonoidHom
+
+/-- A coordinate permutation acts on a character through its Weyl element. -/
+@[simp]
+theorem diagonalPermCharacterAut_ofAdd (e : Equiv.Perm (Fin (r + 1)))
+    (x : ULift.{u} (Fin r) →₀ ℤ) :
+    diagonalPermCharacterAut.{u} r e (Multiplicative.ofAdd x) =
+      Multiplicative.ofAdd (diagonalPermMulEquivWeylGroup.{u} r e • x) :=
+  (rfl)
+
+/-- A coordinate permutation permutes the characters of the standard weights. -/
+@[simp]
+theorem diagonalPermCharacterAut_weightCharacter (e : Equiv.Perm (Fin (r + 1)))
+    (k : Fin (r + 1)) :
+    diagonalPermCharacterAut.{u} r e (weightCharacter (diagonalTorusWeight.{u} r k)) =
+      weightCharacter (diagonalTorusWeight r (e k)) := by
+  rw [weightCharacter_def, diagonalPermCharacterAut_ofAdd,
+    diagonalPermMulEquivWeylGroup_smul_diagonalTorusWeight, weightCharacter_def]
+
+/-- Coordinate permutations act faithfully on the characters of the diagonal torus of
+`SL_{r+1}`: a permutation is determined by its action on the standard weights. -/
+theorem diagonalPermCharacterAut_injective :
+    Function.Injective (diagonalPermCharacterAut.{u} r) := by
+  intro e f hef
+  refine Equiv.ext fun k ↦ diagonalTorusWeight_injective.{u} r (weightCharacter_injective ?_)
+  rw [← diagonalPermCharacterAut_weightCharacter, hef, diagonalPermCharacterAut_weightCharacter]
 
 /-- In rank zero, the determinant-one diagonal normalizer quotient agrees with the Weyl
 group over any commutative ring: both groups are trivial. -/
