@@ -58,6 +58,15 @@ namespace TauCeti.FourTensor
 variable {V W : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
   [NormedAddCommGroup W] [InnerProductSpace ℝ W] [FiniteDimensional ℝ W] {m n : ℕ}
 
+/-- The Ricci form on an eigenvector in its orthonormal eigenbasis. -/
+theorem IsAlgebraicCurvature.ricci_eigenvectorBasis_apply {r : FourTensor V}
+    (hr : IsAlgebraicCurvature r) (hn : finrank ℝ V = n) (i : Fin n) (v : V) :
+    ricci r (hr.isSymmetric_ricciEndomorphism.eigenvectorBasis hn i) v =
+      hr.isSymmetric_ricciEndomorphism.eigenvalues hn i *
+        inner ℝ (hr.isSymmetric_ricciEndomorphism.eigenvectorBasis hn i) v := by
+  rw [← inner_ricciEndomorphism_left, hr.isSymmetric_ricciEndomorphism.apply_eigenvectorBasis,
+    real_inner_smul_left, RCLike.ofReal_real_eq_id, id]
+
 /-- The curvature operator of an element of the space of algebraic curvature tensors is
 symmetric. -/
 theorem isSymmetric_curvatureEndomorphism_coe (r : algebraicCurvatureSubmodule V) :

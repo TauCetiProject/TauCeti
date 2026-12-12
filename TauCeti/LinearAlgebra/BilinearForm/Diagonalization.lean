@@ -98,16 +98,6 @@ theorem iIsOrtho.toMatrix_eq_diagonal {R M ι : Type*} [CommSemiring R] [AddComm
     B.toMatrix b = Matrix.diagonal (fun i ↦ B (b i) (b i)) :=
   LinearMap.IsOrthoᵢ.toMatrix₂_eq_diagonal hb
 
-/-- Along an orthogonal basis, a basis vector pairs with `x` through the coordinate of `x`. -/
-theorem iIsOrtho.apply_basis_left {R M ι : Type*} [CommSemiring R] [AddCommMonoid M]
-    [Module R M] {B : LinearMap.BilinForm R M} {b : Module.Basis ι R M} (hb : B.iIsOrtho b)
-    (i : ι) (x : M) : B (b i) x = b.repr x i * B (b i) (b i) := by
-  conv_lhs => rw [← b.linearCombination_repr x, Finsupp.linearCombination_apply, Finsupp.sum,
-    map_sum]
-  simp_rw [map_smul, smul_eq_mul]
-  rw [Finset.sum_eq_single i (fun j _ hji ↦ by rw [iIsOrtho_def.mp hb i j hji.symm, mul_zero])
-    fun hi ↦ by rw [Finsupp.notMem_support_iff.mp hi, zero_mul]]
-
 /-- The Gram determinant in an orthogonal basis is the product of the self-pairings. -/
 theorem iIsOrtho.det_toMatrix {R M ι : Type*} [CommRing R] [AddCommMonoid M] [Module R M]
     [Fintype ι] [DecidableEq ι] {B : LinearMap.BilinForm R M} {b : Module.Basis ι R M}
@@ -130,17 +120,12 @@ theorem iIsOrtho.equivalent_weightedSumSquares
     B.toQuadraticMap.Equivalent
       (QuadraticMap.weightedSumSquares R (fun i ↦ B (b i) (b i))) := by
   refine ⟨{ b.equivFun with map_app' := fun x ↦ ?_ }⟩
-  have hx : B x x = ∑ i, b.repr x i * (b.repr x i * B (b i) (b i)) := by
-    calc B x x = B (∑ i, b.repr x i • b i) x := by rw [b.sum_repr]
-      _ = _ := by
-        rw [map_sum, LinearMap.sum_apply]
-        exact Finset.sum_congr rfl fun i _ ↦ by
-          rw [map_smul, LinearMap.smul_apply, hb.apply_basis_left, smul_eq_mul]
-  simp only [QuadraticMap.weightedSumSquares_apply, BilinMap.toQuadraticMap_apply, hx]
+  simp only [QuadraticMap.weightedSumSquares_apply, BilinMap.toQuadraticMap_apply,
+    hb.apply_self_eq_sum_sq x]
   exact Finset.sum_congr rfl fun i _ ↦ by
     simp only [LinearMap.toFun_eq_coe, LinearEquiv.coe_toLinearMap, Module.Basis.equivFun_apply,
       smul_eq_mul]
-    ring
+    rw [mul_comm, pow_two]
 
 open LinearMap (BilinForm)
 open Module

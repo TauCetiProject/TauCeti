@@ -66,10 +66,11 @@ All in the namespace `TauCeti.FourTensor`:
 * `twoNonnegCurvatureOperatorCone_eq_nonnegRicciCone`: the two cones agree.
 * `IsAlgebraicCurvature.scalar_eq_sectionalFinThree`: the scalar contraction is twice the
   sum of the three cyclic sectional curvatures.
-* `IsAlgebraicCurvature.sectionalFinThree_reactionTensor_of_ricci_diagonal` and
+* `IsAlgebraicCurvature.sectionalFinThree_reactionTensor_of_ricci_diagonal`,
+  `IsAlgebraicCurvature.ricci_reactionTensor_apply_self_of_ricci_diagonal_finThree`, and
   `IsAlgebraicCurvature.ricci_reactionTensor_apply_eq_zero_of_ricci_diagonal_finThree`:
   the reaction on a Ricci-diagonal basis preserves that diagonality and has cyclic sectional
-  components `2 (λ² + μν)`.
+  components `2 (λ² + μν)` and Ricci diagonal entries `(b - c)^2 + a(b + c)`.
 * `IsAlgebraicCurvature.ricci_reactionTensor_apply_self_of_ricci_apply_self_eq_zero` and
   `IsAlgebraicCurvature.ricci_reactionTensor_apply_self_nonneg_of_ricci_apply_self_eq_zero`:
   Hamilton's formula and inequality for the reaction term at a null vector of the Ricci
@@ -457,6 +458,21 @@ private theorem mixed_sectional_eq_zero_of_ricci_diagonal {r : FourTensor V}
       | exact hr.antisymm_first ..
       | exact hr.antisymm_last ..
   rw [halign, hcross j i hij.symm, neg_zero]
+
+/-- If the Ricci contraction is diagonal in a three-dimensional orthonormal basis, its reaction
+has diagonal entry `(b - c)^2 + a * (b + c)` in the direction with Ricci entry `a`, where `b`
+and `c` are the other two entries. -/
+theorem IsAlgebraicCurvature.ricci_reactionTensor_apply_self_of_ricci_diagonal_finThree
+    {r : FourTensor V} (hr : IsAlgebraicCurvature r) (e : OrthonormalBasis (Fin 3) ℝ V)
+    (hdiag : ∀ i j : Fin 3, i ≠ j → ricci r (e i) (e j) = 0) (i : Fin 3) :
+    ricci (FourTensor.reactionTensor r) (e i) (e i) =
+      (ricci r (e (i + 1)) (e (i + 1)) - ricci r (e (i + 2)) (e (i + 2))) ^ 2 +
+      ricci r (e i) (e i) * (ricci r (e (i + 1)) (e (i + 1)) +
+        ricci r (e (i + 2)) (e (i + 2))) := by
+  rw [hr.reactionTensor.ricci_apply_self_finThree e]
+  simp_rw [hr.sectionalFinThree_reactionTensor_of_ricci_diagonal e hdiag,
+    hr.ricci_apply_self_finThree e]
+  fin_cases i <;> norm_num <;> ring
 
 /-- A diagonal Ricci contraction in a three-dimensional orthonormal basis remains diagonal
 under the reaction polynomial. -/
