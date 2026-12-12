@@ -1,0 +1,231 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Algebra.GroupWithZero.NonZeroDivisors
+public import Mathlib.Algebra.Polynomial.Degree.Defs
+public import Mathlib.Algebra.Polynomial.Eval.Defs
+import Mathlib.Algebra.Polynomial.Degree.Operations
+import Mathlib.Algebra.Polynomial.Eval.Coeff
+import Mathlib.Tactic.NoncommRing
+import Mathlib.Tactic.Ring
+
+/-!
+# Pseudo-division of polynomials
+
+Let `f, g ∈ R[X]`, `m = natDegree g`, `b = lc(g)` and `δ = natDegree f + 1 - m` (natural
+subtraction). Pseudo-division produces `q, r ∈ R[X]` with `b^δ f = q g + r` and `deg r < deg g`
+for `g ≠ 0`, without dividing by `b`. The algorithm is the division loop in which each step
+multiplies by `b` instead of dividing by it: starting from `(0, f)`, for `j = δ - 1, …, 1, 0`,
+with `c` the coefficient of `X^(m + j)` in the current remainder,
+`q ← b q + c Xʲ` and `r ← b r - c Xʲ g`.
+
+The identity `b^δ f = q g + r` holds over every ring. Over a commutative ring the remainder has
+degree less than `deg g` for `g ≠ 0`, the pair `(q, r)` is the unique such pair when `b` is not a
+zero divisor, and every common divisor of `f` and `g` divides `r`. Pseudo-division commutes with a
+ring homomorphism that preserves the degrees of `f` and of `g`.
+
+For `g = 0` the loop runs `natDegree f + 1` steps, each multiplying the remainder by `0`, so the
+pseudo-remainder is `0`; the pseudo-quotient of a nonzero constant `f` by `0` is `f`.
+
+## Main definitions
+
+* `Polynomial.pseudoDivModAux f g k`: the state of the loop after `k` steps.
+* `Polynomial.pseudoQuo f g`, `Polynomial.pseudoRem f g`: the pseudo-quotient and the
+  pseudo-remainder, the state after `δ` steps.
+
+## Main results
+
+* `Polynomial.C_leadingCoeff_pow_mul_eq`: `lc(g)^δ f = pseudoQuo f g * g + pseudoRem f g`, over
+  every ring.
+* `Polynomial.degree_pseudoRem_lt`: `deg (pseudoRem f g) < deg g` for `g ≠ 0`.
+* `Polynomial.eq_pseudoQuo_of_eq`: uniqueness of `q` and `r` when `lc(g)` is not a zero divisor.
+* `Polynomial.dvd_pseudoRem`: a common divisor of `f` and `g` divides the pseudo-remainder.
+* `Polynomial.map_pseudoQuo_pseudoRem`: base change along a ring homomorphism that preserves the
+  degrees of `f` and of `g`.
+
+## References
+
+* N. Bourbaki, *Algebra II, Chapters 4–7*, Springer, 2003, Ch. IV, §1, no. 6, Proposition 10,
+  p. A.IV.10.
+* B. Mishra, *Algorithmic Algebra*, Springer, 1993, Theorem 5.2.1, p. 168.
+* F. Winkler, *Polynomial Algorithms in Computer Algebra*, Springer, 1996, Theorem 2.2.2, p. 40,
+  and Definition 2.2.1, p. 41.
+
+The definitions and the results of pseudo-division over a commutative ring are adapted from
+B. Braams, `lean-POLY` (<https://github.com/bjbraams/lean-POLY>), file
+`POLY/Division/PseudoDivision.lean`; the generalization of the identity to every ring and the
+base change are new, written with AI assistance (Claude).
+-/
+
+public section
+
+open Polynomial
+
+namespace Polynomial
+
+section Ring
+
+variable {R : Type*} [Ring R]
+
+/-- The pseudo-division loop of `f` by `g`: starting from `(0, f)`, step `k + 1` treats the index
+`j = δ - (k + 1)`, where `δ = natDegree f + 1 - natDegree g`, and replaces `(q, r)` by
+`(lc(g) q + c Xʲ, lc(g) r - c Xʲ g)` with `c` the coefficient of `X^(natDegree g + j)` in `r`. -/
+noncomputable def pseudoDivModAux (f g : R[X]) : ℕ → R[X] × R[X]
+  | 0 => (0, f)
+  | k + 1 =>
+    let j := f.natDegree + 1 - g.natDegree - (k + 1)
+    let qr := pseudoDivModAux f g k
+    let c := qr.2.coeff (g.natDegree + j)
+    (C g.leadingCoeff * qr.1 + C c * X ^ j, C g.leadingCoeff * qr.2 - C c * X ^ j * g)
+
+/-- The pseudo-quotient of `f` by `g`: the first component of the pseudo-division loop after
+`natDegree f + 1 - natDegree g` steps. -/
+noncomputable def pseudoQuo (f g : R[X]) : R[X] :=
+  (pseudoDivModAux f g (f.natDegree + 1 - g.natDegree)).1
+
+/-- The pseudo-remainder of `f` by `g`: the second component of the pseudo-division loop after
+`natDegree f + 1 - natDegree g` steps. -/
+noncomputable def pseudoRem (f g : R[X]) : R[X] :=
+  (pseudoDivModAux f g (f.natDegree + 1 - g.natDegree)).2
+
+/-- The pseudo-division loop starts from `(0, f)`. -/
+@[simp]
+theorem pseudoDivModAux_zero (f g : R[X]) : pseudoDivModAux f g 0 = (0, f) := by
+  rw [pseudoDivModAux]
+
+/-- Step `k + 1` of the pseudo-division loop, at the index `j = δ - (k + 1)`. -/
+theorem pseudoDivModAux_succ (f g : R[X]) (k : ℕ) :
+    pseudoDivModAux f g (k + 1) =
+      (C g.leadingCoeff * (pseudoDivModAux f g k).1 +
+          C ((pseudoDivModAux f g k).2.coeff
+            (g.natDegree + (f.natDegree + 1 - g.natDegree - (k + 1)))) *
+            X ^ (f.natDegree + 1 - g.natDegree - (k + 1)),
+        C g.leadingCoeff * (pseudoDivModAux f g k).2 -
+          C ((pseudoDivModAux f g k).2.coeff
+            (g.natDegree + (f.natDegree + 1 - g.natDegree - (k + 1)))) *
+            X ^ (f.natDegree + 1 - g.natDegree - (k + 1)) * g) := by
+  rw [pseudoDivModAux]
+
+/-- The defining formula of the pseudo-quotient. -/
+theorem pseudoQuo_def (f g : R[X]) :
+    pseudoQuo f g = (pseudoDivModAux f g (f.natDegree + 1 - g.natDegree)).1 := (rfl)
+
+/-- The defining formula of the pseudo-remainder. -/
+theorem pseudoRem_def (f g : R[X]) :
+    pseudoRem f g = (pseudoDivModAux f g (f.natDegree + 1 - g.natDegree)).2 := (rfl)
+
+/-- The invariant of the pseudo-division loop: after `k` steps the state `(q, r)` satisfies
+`lc(g)^k f = q g + r`. -/
+theorem C_leadingCoeff_pow_mul_eq_pseudoDivModAux (f g : R[X]) (k : ℕ) :
+    C g.leadingCoeff ^ k * f = (pseudoDivModAux f g k).1 * g + (pseudoDivModAux f g k).2 := by
+  induction k with
+  | zero => rw [pow_zero, one_mul, pseudoDivModAux_zero, zero_mul, zero_add]
+  | succ k ih =>
+    rw [pseudoDivModAux_succ, pow_succ', mul_assoc, ih]
+    noncomm_ring
+
+/-- **The pseudo-division identity.** Over every ring,
+`lc(g)^δ f = pseudoQuo f g * g + pseudoRem f g` with `δ = natDegree f + 1 - natDegree g`. -/
+theorem C_leadingCoeff_pow_mul_eq (f g : R[X]) :
+    C g.leadingCoeff ^ (f.natDegree + 1 - g.natDegree) * f = pseudoQuo f g * g + pseudoRem f g := by
+  rw [pseudoQuo_def, pseudoRem_def]
+  exact C_leadingCoeff_pow_mul_eq_pseudoDivModAux f g _
+
+/-- The pseudo-division loop commutes with a ring homomorphism `φ` that preserves the degrees of
+`f` and of `g`. -/
+theorem map_pseudoDivModAux {S : Type*} [Ring S] (φ : R →+* S) {f g : R[X]}
+    (hf : (f.map φ).natDegree = f.natDegree) (hg : (g.map φ).natDegree = g.natDegree) (k : ℕ) :
+    Prod.map (map φ) (map φ) (pseudoDivModAux f g k) =
+      pseudoDivModAux (f.map φ) (g.map φ) k := by
+  have hlc : (g.map φ).leadingCoeff = φ g.leadingCoeff := by
+    rw [leadingCoeff, hg, coeff_map, leadingCoeff]
+  induction k with
+  | zero => rw [pseudoDivModAux_zero, pseudoDivModAux_zero, Prod.map_apply, Polynomial.map_zero]
+  | succ k ih =>
+    rw [pseudoDivModAux_succ, pseudoDivModAux_succ, ← ih, hf, hg, hlc]
+    simp only [Prod.map_fst, Prod.map_snd, Prod.map_apply, Polynomial.map_add,
+      Polynomial.map_sub, Polynomial.map_mul, Polynomial.map_pow, map_C, map_X, coeff_map]
+
+/-- **Base change.** Pseudo-division commutes with a ring homomorphism `φ` that preserves the
+degrees of `f` and of `g`. -/
+theorem map_pseudoQuo_pseudoRem {S : Type*} [Ring S] (φ : R →+* S) {f g : R[X]}
+    (hf : (f.map φ).natDegree = f.natDegree) (hg : (g.map φ).natDegree = g.natDegree) :
+    (pseudoQuo f g).map φ = pseudoQuo (f.map φ) (g.map φ) ∧
+      (pseudoRem f g).map φ = pseudoRem (f.map φ) (g.map φ) := by
+  have h := map_pseudoDivModAux φ hf hg (f.natDegree + 1 - g.natDegree)
+  rw [← hf, ← hg] at h
+  rw [pseudoQuo_def, pseudoRem_def, pseudoQuo_def, pseudoRem_def, ← h, hf, hg]
+  exact ⟨rfl, rfl⟩
+
+end Ring
+
+section CommRing
+
+variable {R : Type*} [CommRing R]
+
+/-- The degree invariant of the pseudo-division loop: after `k` steps, the coefficients of the
+current remainder vanish from the index `natDegree g + (δ - k)` on (natural subtraction, so from
+`natDegree g` on once `k ≥ δ`). -/
+theorem coeff_pseudoDivModAux_eq_zero (f g : R[X]) {k d : ℕ}
+    (hd : g.natDegree + (f.natDegree + 1 - g.natDegree - k) ≤ d) :
+    (pseudoDivModAux f g k).2.coeff d = 0 := by
+  induction k generalizing d with
+  | zero =>
+    rw [pseudoDivModAux_zero]
+    exact coeff_eq_zero_of_natDegree_lt (p := f) (by omega)
+  | succ k ih =>
+    rw [pseudoDivModAux_succ, coeff_sub, coeff_C_mul, mul_assoc, coeff_C_mul,
+      coeff_X_pow_mul', ite_eq_left (by omega)]
+    rcases hd.lt_or_eq with hd | rfl
+    · rw [ih (by omega), coeff_eq_zero_of_natDegree_lt (p := g) (by omega)]
+      ring
+    · rw [Nat.add_sub_cancel]
+      exact sub_eq_zero.mpr (mul_comm _ _)
+
+/-- **Degree of the pseudo-remainder.** For `g ≠ 0` the pseudo-remainder of `f` by `g` has
+degree less than `deg g`. -/
+theorem degree_pseudoRem_lt (f : R[X]) {g : R[X]} (hg : g ≠ 0) :
+    (pseudoRem f g).degree < g.degree := by
+  rw [degree_eq_natDegree hg, degree_lt_iff_coeff_zero, pseudoRem_def]
+  intro d hd
+  exact coeff_pseudoDivModAux_eq_zero f g (by omega)
+
+/-- **Uniqueness of pseudo-division.** If the leading coefficient of `g` is not a zero divisor
+and `lc(g)^δ f = q g + r` with `deg r < deg g`, then `q` and `r` are the pseudo-quotient and the
+pseudo-remainder. -/
+theorem eq_pseudoQuo_of_eq {f g q r : R[X]} (hb : g.leadingCoeff ∈ nonZeroDivisors R)
+    (h : C g.leadingCoeff ^ (f.natDegree + 1 - g.natDegree) * f = q * g + r)
+    (hr : r.degree < g.degree) :
+    q = pseudoQuo f g ∧ r = pseudoRem f g := by
+  nontriviality R
+  have hg : g ≠ 0 := fun h ↦ nonZeroDivisors.ne_zero hb (by rw [h, leadingCoeff_zero])
+  have h' := C_leadingCoeff_pow_mul_eq f g
+  have hq : q = pseudoQuo f g := by
+    by_contra hne
+    have hsub : (q - pseudoQuo f g) * g = pseudoRem f g - r := by
+      rw [sub_mul, sub_eq_sub_iff_add_eq_add, ← h, h', add_comm]
+    have hlc : (q - pseudoQuo f g).leadingCoeff * g.leadingCoeff ≠ 0 := by
+      rw [Ne, mul_right_mem_nonZeroDivisors_eq_zero_iff hb, leadingCoeff_eq_zero]
+      exact sub_ne_zero.mpr hne
+    have hdeg := degree_mul' hlc
+    rw [hsub] at hdeg
+    have hlt : (pseudoRem f g - r).degree < g.degree :=
+      (degree_sub_le _ _).trans_lt (max_lt (degree_pseudoRem_lt f hg) hr)
+    rw [hdeg, degree_eq_natDegree (sub_ne_zero.mpr hne), degree_eq_natDegree hg] at hlt
+    exact absurd hlt (by exact_mod_cast Nat.not_lt.mpr (Nat.le_add_left _ _))
+  refine ⟨hq, ?_⟩
+  rw [hq] at h
+  exact add_left_cancel (h.symm.trans h')
+
+/-- Every common divisor of `f` and `g` divides the pseudo-remainder of `f` by `g`, since
+`pseudoRem f g = lc(g)^δ f - pseudoQuo f g * g`. -/
+theorem dvd_pseudoRem {d f g : R[X]} (hf : d ∣ f) (hg : d ∣ g) : d ∣ pseudoRem f g :=
+  (dvd_add_right (hg.mul_left _)).mp (C_leadingCoeff_pow_mul_eq f g ▸ hf.mul_left _)
+
+end CommRing
+
+end Polynomial
