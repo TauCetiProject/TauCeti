@@ -57,7 +57,7 @@ theorem covolumeBudget_add_two_mul_index_nonneg
     (g : ∀ ι, V →ₗ[ℂ] W ι) (hg : ∀ ι, Function.Injective (g ι))
     (γ : PrimePadicIso → ℂˣ) {L : (ι : PrimePadicIso) → Submodule ι.integers V}
     {L₁ L₂ : PrimePadicIso → Set V}
-    (h₁ : ∀ ι, (L { ι with iso := Complex.conjAe.toRingEquiv.trans ι.iso } : Set V) ⊆ L₁ ι)
+    (h₁ : ∀ ι, (L ι.conj : Set V) ⊆ L₁ ι)
     (h₂ : ∀ ι, (L ι : Set V) ⊆ L₂ ι)
     (hpair : ∀ ι ⦃u v⦄, u ∈ L₁ ι → v ∈ L₂ ι → ‖ι.iso ⟪g ι u, g ι v⟫_ℂ‖ ≤ 1)
     {c δ short denom volume : ℝ}

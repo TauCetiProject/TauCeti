@@ -66,8 +66,7 @@ theorem CovolumeLE.add_two_mul_index_nonneg {T C V n p : Type*} [One T] [Fintype
     (fun ι ↦ (γ ι : ℂ))
     (L₁ := fun ι ↦ {x | L.lift (t ι) x ∈ L.integral (t ι) ι.conj (by simpa using ht ι)})
     (L₂ := fun ι ↦ {x | L.lift (t ι) x ∈ L.integral (t ι) ι (ht ι)})
-    (fun ι x hx ↦ (L.mem_integralVectors_iff ι.conj).mp (by rwa [conj_def])
-      (t ι) (by simpa using ht ι))
+    (fun ι x hx ↦ (L.mem_integralVectors_iff ι.conj).mp hx (t ι) (by simpa using ht ι))
     (fun ι x hx ↦ (L.mem_integralVectors_iff ι).mp hx (t ι) (ht ι))
     hconj hint (fun ι _ _ hu hv ↦ L.norm_iso_inner_le_one (t ι) ι (ht ι) hu hv)
   have hfamily (ι : PrimePadicIso) :
