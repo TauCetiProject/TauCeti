@@ -21,8 +21,6 @@ identifies `J → M` with functions on `J × ι`; the index type `J` need not be
 * `Module.Basis.piEquivFun_apply`: each coordinate of a tuple is a basis coordinate of an entry.
 * `Module.Basis.repr_piEquivFun_symm_apply`: the tuple with prescribed coordinates has those
   basis coordinates.
-* `Module.Basis.sum_mul_repr_single`: a coordinate of a vector of `κ → R` is the combination of
-  the coordinates of the standard basis vectors.
 -/
 
 public section
@@ -47,15 +45,5 @@ noncomputable def piEquivFun (b : Basis ι R M) : (J → M) ≃ₗ[R] (J × ι �
     (j : J) (i : ι) : b.repr ((b.piEquivFun J).symm a j) i = a (j, i) := by
   have h := b.piEquivFun_apply ((b.piEquivFun J).symm a) (j, i)
   rwa [LinearEquiv.apply_symm_apply, eq_comm] at h
-
-omit [Finite ι] in
-/-- A coordinate of a vector of `κ → R` in a basis `b` is the combination of the coordinates of
-the standard basis vectors. -/
-theorem sum_mul_repr_single {κ : Type*} [Fintype κ] [DecidableEq κ] (b : Basis ι R (κ → R))
-    (v : κ → R) (i : ι) : ∑ k, v k * b.repr (Pi.single k 1) i = b.repr v i := by
-  conv_rhs => rw [← Finset.univ_sum_single v]
-  have hs (k : κ) : Pi.single k (v k) = v k • (Pi.single k 1 : κ → R) := by
-    rw [← Pi.single_smul, smul_eq_mul, mul_one]
-  simp [hs, map_sum, Finsupp.finsetSum_apply]
 
 end Module.Basis
