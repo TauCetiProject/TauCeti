@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Matrix.PosSemidef.Determinant
 
 import TauCeti.Analysis.InnerProductSpace.Gram.Hadamard
 import TauCeti.Analysis.Matrix.GramFactorization
+import TauCeti.LinearAlgebra.Matrix.ConjTranspose
 
 /-!
 # Covolume bounds for complex families in rational coordinates
@@ -106,5 +107,33 @@ theorem CovolumeLE.norm_map_det_conjTranspose_mul_mul_le (hA : A.CovolumeLE G c)
       mul_le_mul (covolumeLE_iff.mp hA τ) (covolumeLE_iff.mp hA σ)
         (norm_nonneg _) (Real.exp_nonneg _)
     _ = (Real.exp c) ^ 2 := (sq _).symm
+
+/-- The complex Gram determinant of rational columns in a rational metric is the cast of the
+rational Gram determinant. -/
+theorem det_conjTranspose_map_mul_mul_ratCast (G : Matrix m m ℚ) (Y : Matrix m n ℚ) :
+    ((Y.map (algebraMap ℚ ℂ))ᴴ * G.map (algebraMap ℚ ℂ) * Y.map (algebraMap ℚ ℂ)).det =
+      ((Yᵀ * G * Y).det : ℂ) := by
+  rw [conjTranspose_map_mul_mul (f := algebraMap ℚ ℂ) (by simp),
+    conjTranspose_eq_transpose_of_trivial, ← RingHom.mapMatrix_apply, ← RingHom.map_det,
+    eq_ratCast]
+
+/-- Rational columns have covolume at most `c` exactly when their rational Gram determinant has
+absolute value at most `exp c`: field automorphisms of `ℂ` fix rational numbers. -/
+theorem covolumeLE_map_algebraMap_iff (Y : Matrix m n ℚ) :
+    (Y.map (algebraMap ℚ ℂ)).CovolumeLE G c ↔
+      |((Yᵀ * G * Y).det : ℝ)| ≤ Real.exp c := by
+  have hσ (σ : ℂ ≃+* ℂ) : (Y.map (algebraMap ℚ ℂ)).map σ = Y.map (algebraMap ℚ ℂ) := by
+    ext i j
+    simp
+  simp only [covolumeLE_iff, hσ, det_conjTranspose_map_mul_mul_ratCast, Complex.norm_ratCast]
+  exact ⟨fun h ↦ h (RingEquiv.refl ℂ), fun h _ ↦ h⟩
+
+/-- In a positive semidefinite rational metric, the Gram determinant of rational columns is
+nonnegative. -/
+theorem det_transpose_mul_mul_nonneg (hG : (G.map (algebraMap ℚ ℂ)).PosSemidef)
+    (Y : Matrix m n ℚ) : 0 ≤ (Yᵀ * G * Y).det := by
+  have h := (hG.conjTranspose_mul_mul_same (Y.map (algebraMap ℚ ℂ))).det_nonneg
+  rw [det_conjTranspose_map_mul_mul_ratCast, ← Complex.ofReal_ratCast, Complex.zero_le_real] at h
+  exact_mod_cast h
 
 end Matrix
