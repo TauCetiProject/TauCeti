@@ -48,7 +48,17 @@ The definition, its name and the antitonicity in `r` follow Mathlib PR #38055
   monotone sequence `u` in `s` is bounded by the `r`-variation.
 * `TauCeti.rEVariationOn_le_iff`: for `0 < r < ∞`, the `r`-variation is at most `C` if and only
   if every such powered sum along a monotone sequence in `s` is at most `C`.
-* `TauCeti.rEVariationOn.mono`: the `r`-variation is monotone in the set.
+* `TauCeti.rEVariationOn_rpow_eq_iSup`, `TauCeti.rEVariationOn.sum_rpow_le`,
+  `TauCeti.rEVariationOn_rpow_le_iff`: the `r`-th power of the `r`-variation as the supremum of
+  increment `r`-th power sums.
+* `TauCeti.rEVariationOn.mono`, `TauCeti.rEVariationOn.eq_of_eqOn`, `TauCeti.rEVariationOn.empty`,
+  `TauCeti.rEVariationOn.subsingleton`, `TauCeti.rEVariationOn.edist_le`: monotonicity,
+  congruence, vanishing on subsingletons, and oscillation bound.
+* `TauCeti.rEVariationOn.rpow_add_le_union`, `TauCeti.rEVariationOn.rpow_Icc_add_Icc_le`:
+  superadditivity of the `r`-th power of the `r`-variation.
+* `TauCeti.rEVariationOn.comp_eq_of_monotoneOn`, `TauCeti.rEVariationOn.comp_eq_of_antitoneOn`,
+  `TauCeti.rEVariationOn.comp_ofDual`: invariance of the `r`-variation under monotone and antitone
+  reparametrizations.
 * `TauCeti.rEVariationOn_one`: for `[TopologicalSpace E] [WeakPseudoEMetricSpace E]`, the
   `1`-variation is `eVariationOn`.
 * `TauCeti.rEVariationOn_anti`: the `r`-variation is antitone in `r ∈ (0, ∞)`; this
@@ -66,8 +76,9 @@ The definition, its name and the antitonicity in `r` follow Mathlib PR #38055
 ## Implementation notes
 
 The definition, `rEVariationOn_zero`, `rEVariationOn_top`, `rEVariationOn_of_ne_zero_of_ne_top`,
-`rEVariationOn.sum_le`, `rEVariationOn_le_iff`, `rEVariationOn.mono` and `rEVariationOn_anti` need
-only an extended distance `[EDist E]` on `E`. The two comparisons with `eVariationOn`,
+`rEVariationOn.sum_le`, `rEVariationOn_le_iff`, `rEVariationOn_rpow_eq_iSup`, `rEVariationOn.mono`,
+`rEVariationOn.rpow_add_le_union`, `rEVariationOn.comp_eq_of_monotoneOn` and `rEVariationOn_anti`
+need only an extended distance `[EDist E]` on `E`. The two comparisons with `eVariationOn`,
 `rEVariationOn_one` and `rEVariationOn_le_eVariationOn`, take
 `[TopologicalSpace E] [WeakPseudoEMetricSpace E]`, the instances of `eVariationOn`.
 -/
@@ -149,6 +160,162 @@ theorem rEVariationOn.mono (r : ℝ≥0∞) (f : α → E) {s t : Set α} (hst :
   · exact iSup_le fun p ↦
       le_iSup_of_le (p.1, ⟨p.2.val, p.2.property.1, fun i ↦ hst (p.2.property.2 i)⟩) le_rfl
 
+/-- For `0 < r < ∞`, the `r`-th power of the `r`-variation is the supremum over finite monotone
+sequences in `s` of the sum of `r`-th powers of increments. -/
+theorem rEVariationOn_rpow_eq_iSup {r : ℝ≥0∞} (hr : r ≠ 0) (hr' : r ≠ ⊤) (f : α → E) (s : Set α) :
+    rEVariationOn r f s ^ r.toReal =
+      ⨆ p : ℕ × { u : ℕ → α // Monotone u ∧ ∀ i, u i ∈ s },
+        ∑ i ∈ Finset.range p.1, edist (f (p.2.val (i + 1))) (f (p.2.val i)) ^ r.toReal := by
+  have hrpos : 0 < r.toReal := ENNReal.toReal_pos hr hr'
+  rw [rEVariationOn_of_ne_zero_of_ne_top hr hr', ENNReal.iSup_rpow_of_pos hrpos]
+  refine iSup_congr fun p ↦ ?_
+  rw [← ENNReal.rpow_mul, inv_mul_cancel₀ hrpos.ne', ENNReal.rpow_one]
+
+/-- For `0 < r < ∞`, the sum of `r`-th powers of the first `n` increments of `f` along a monotone
+sequence `u` in `s` is at most the `r`-th power of the `r`-variation of `f` on `s`. -/
+theorem rEVariationOn.sum_rpow_le {r : ℝ≥0∞} (hr : r ≠ 0) (hr' : r ≠ ⊤) (f : α → E) {s : Set α}
+    (n : ℕ) {u : ℕ → α} (hu : Monotone u) (us : ∀ i, u i ∈ s) :
+    ∑ i ∈ Finset.range n, edist (f (u (i + 1))) (f (u i)) ^ r.toReal ≤
+      rEVariationOn r f s ^ r.toReal := by
+  rw [rEVariationOn_rpow_eq_iSup hr hr']
+  exact le_iSup_of_le (n, ⟨u, hu, us⟩) le_rfl
+
+/-- For `0 < r < ∞`, the `r`-th power of the `r`-variation of `f` on `s` is at most `C` if and only
+if the sum of `r`-th powers of increments along every finite monotone sequence in `s` is at most
+`C`. -/
+theorem rEVariationOn_rpow_le_iff {r : ℝ≥0∞} (hr : r ≠ 0) (hr' : r ≠ ⊤) {f : α → E} {s : Set α}
+    {C : ℝ≥0∞} :
+    rEVariationOn r f s ^ r.toReal ≤ C ↔ ∀ (n : ℕ) (u : ℕ → α), Monotone u → (∀ i, u i ∈ s) →
+      ∑ i ∈ Finset.range n, edist (f (u (i + 1))) (f (u i)) ^ r.toReal ≤ C := by
+  rw [rEVariationOn_rpow_eq_iSup hr hr', iSup_le_iff]
+  exact ⟨fun h n u hu us ↦ h (n, ⟨u, hu, us⟩),
+    fun h p ↦ h p.1 p.2.val p.2.property.1 p.2.property.2⟩
+
+/-- The `r`-variation depends only on the values of `f` on `s`. -/
+theorem rEVariationOn.eq_of_eqOn (r : ℝ≥0∞) {f g : α → E} {s : Set α} (h : Set.EqOn f g s) :
+    rEVariationOn r f s = rEVariationOn r g s := by
+  unfold rEVariationOn
+  split_ifs
+  · refine iSup_congr fun p ↦ ?_
+    simp_rw [h (p.property.2 _)]
+  · refine iSup_congr fun j ↦ ?_
+    rw [h j.1.property, h j.2.property]
+  · refine iSup_congr fun p ↦ ?_
+    congr 1
+    exact Finset.sum_congr rfl fun i _ ↦ by rw [h (p.2.property.2 _), h (p.2.property.2 _)]
+
+/-- The `r`-variation on the empty set is `0`. -/
+@[simp]
+theorem rEVariationOn.empty (r : ℝ≥0∞) (f : α → E) : rEVariationOn r f ∅ = 0 := by
+  unfold rEVariationOn
+  split_ifs
+  · exact le_antisymm (iSup_le fun p ↦ (p.property.2 0).elim) bot_le
+  · exact le_antisymm (iSup_le fun j ↦ j.1.property.elim) bot_le
+  · exact le_antisymm (iSup_le fun p ↦ (p.2.property.2 0).elim) bot_le
+
+/-- For `r ≠ 0`, the `r`-variation on `s` dominates `edist (f y) (f x)` for ordered `x ≤ y` in `s`.
+-/
+theorem rEVariationOn.edist_le_of_le {r : ℝ≥0∞} (hr : r ≠ 0) (f : α → E) {s : Set α} {x y : α}
+    (hx : x ∈ s) (hy : y ∈ s) (hxy : x ≤ y) : edist (f y) (f x) ≤ rEVariationOn r f s := by
+  rcases eq_or_ne r ⊤ with rfl | hr'
+  · rw [rEVariationOn_top]
+    exact le_iSup_of_le (⟨y, hy⟩, ⟨x, hx⟩) le_rfl
+  · have hrpos : 0 < r.toReal := ENNReal.toReal_pos hr hr'
+    let u : ℕ → α := fun i ↦ if i = 0 then x else y
+    have hu : Monotone u := fun i j hij ↦ by
+      dsimp [u]
+      split_ifs <;> first | exact le_rfl | exact hxy | omega
+    have hus : ∀ i, u i ∈ s := fun i ↦ by dsimp [u]; split_ifs <;> assumption
+    have h := rEVariationOn.sum_le hr hr' f 1 hu hus
+    simpa [u, ← ENNReal.rpow_mul, hrpos.ne'] using h
+
+/-- **Superadditivity of the `r`-th power of the `r`-variation.** If every point of `s` is at most
+every point of `t`, then the sum of the `r`-th powers of the `r`-variations on `s` and `t` is at
+most the `r`-th power of the `r`-variation on `s ∪ t`, for `0 < r < ∞`. -/
+theorem rEVariationOn.rpow_add_le_union {r : ℝ≥0∞} (hr : r ≠ 0) (hr' : r ≠ ⊤) (f : α → E)
+    {s t : Set α} (h : ∀ x ∈ s, ∀ y ∈ t, x ≤ y) :
+    rEVariationOn r f s ^ r.toReal + rEVariationOn r f t ^ r.toReal ≤
+      rEVariationOn r f (s ∪ t) ^ r.toReal := by
+  have hrpos : 0 < r.toReal := ENNReal.toReal_pos hr hr'
+  by_cases hs : s = ∅
+  · simp [hs, ENNReal.zero_rpow_of_pos hrpos]
+  by_cases ht : t = ∅
+  · simp [ht, ENNReal.zero_rpow_of_pos hrpos]
+  obtain ⟨x₀, hx₀⟩ := Set.ne_empty_iff_nonempty.1 hs
+  obtain ⟨y₀, hy₀⟩ := Set.ne_empty_iff_nonempty.1 ht
+  have : Nonempty (ℕ × { u : ℕ → α // Monotone u ∧ ∀ i, u i ∈ s }) :=
+    ⟨(0, ⟨fun _ ↦ x₀, monotone_const, fun _ ↦ hx₀⟩)⟩
+  have : Nonempty (ℕ × { u : ℕ → α // Monotone u ∧ ∀ i, u i ∈ t }) :=
+    ⟨(0, ⟨fun _ ↦ y₀, monotone_const, fun _ ↦ hy₀⟩)⟩
+  rw [rEVariationOn_rpow_eq_iSup hr hr' f s, rEVariationOn_rpow_eq_iSup hr hr' f t]
+  refine ENNReal.iSup_add_iSup_le ?_
+  rintro ⟨n, ⟨u, hu, us⟩⟩ ⟨m, ⟨v, hv, vt⟩⟩
+  let w : ℕ → α := fun i ↦ if i ≤ n then u i else v (i - (n + 1))
+  have hw : Monotone w := fun i j hij ↦ by
+    dsimp only [w]; split_ifs with hi hj hj
+    · exact hu hij
+    · exact h _ (us i) _ (vt _)
+    · omega
+    · exact hv (by omega)
+  have hws : ∀ i, w i ∈ s ∪ t := fun i ↦ by
+    dsimp only [w]; split_ifs; exacts [Or.inl (us i), Or.inr (vt _)]
+  have h1 : ∑ i ∈ Finset.range n, edist (f (u (i + 1))) (f (u i)) ^ r.toReal =
+      ∑ i ∈ Finset.range n, edist (f (w (i + 1))) (f (w i)) ^ r.toReal :=
+    Finset.sum_congr rfl fun i hi ↦ by
+      rw [Finset.mem_range] at hi; simp [w, hi.le, Nat.succ_le_of_lt hi]
+  have h2 : ∑ i ∈ Finset.range m, edist (f (v (i + 1))) (f (v i)) ^ r.toReal =
+      ∑ i ∈ Finset.Ico (n + 1) (n + 1 + m), edist (f (w (i + 1))) (f (w i)) ^ r.toReal := by
+    rw [Finset.sum_Ico_eq_sum_range, add_tsub_cancel_left]
+    refine Finset.sum_congr rfl fun i _ ↦ ?_
+    have h1' : ¬(n + 1 + i ≤ n) := by omega
+    have h2' : ¬(n + 1 + i + 1 ≤ n) := by omega
+    have e2' : n + 1 + i + 1 - (n + 1) = i + 1 := by omega
+    simp [w, h1', h2', e2']
+  rw [h1, h2, ← Finset.sum_union (Finset.disjoint_left.2 fun i h₁ h₂ ↦ by
+    rw [Finset.mem_range] at h₁; rw [Finset.mem_Ico] at h₂; omega)]
+  refine (Finset.sum_le_sum_of_subset fun i hi ↦ ?_).trans
+    (rEVariationOn.sum_rpow_le hr hr' f (n + 1 + m) hw hws)
+  simp only [Finset.mem_union, Finset.mem_range, Finset.mem_Ico] at hi ⊢; omega
+
+/-- Superadditivity of the `r`-th power of the `r`-variation on adjacent closed intervals. -/
+theorem rEVariationOn.rpow_Icc_add_Icc_le {r : ℝ≥0∞} (hr : r ≠ 0) (hr' : r ≠ ⊤) (f : α → E)
+    {s u t : α} (hsu : s ≤ u) (hut : u ≤ t) :
+    rEVariationOn r f (Set.Icc s u) ^ r.toReal + rEVariationOn r f (Set.Icc u t) ^ r.toReal ≤
+      rEVariationOn r f (Set.Icc s t) ^ r.toReal := by
+  rw [← Set.Icc_union_Icc_eq_Icc hsu hut]
+  exact rEVariationOn.rpow_add_le_union hr hr' f fun _ hx _ hy ↦ hx.2.trans hy.1
+
+/-- Precomposing with a monotone map cannot increase the `r`-variation. -/
+theorem rEVariationOn.comp_le_of_monotoneOn {β : Type*} [LinearOrder β] (r : ℝ≥0∞) (f : α → E)
+    {s : Set α} {t : Set β} (φ : β → α) (hφ : MonotoneOn φ t) (φst : Set.MapsTo φ t s) :
+    rEVariationOn r (f ∘ φ) t ≤ rEVariationOn r f s := by
+  unfold rEVariationOn
+  split_ifs
+  · refine iSup_le fun p ↦ le_iSup_of_le
+      ⟨φ ∘ p.val, fun i j hij ↦ hφ (p.property.2 i) (p.property.2 j) (p.property.1 hij),
+        fun i ↦ φst (p.property.2 i)⟩ le_rfl
+  · refine iSup_le fun j ↦ le_iSup_of_le (⟨φ j.1.val, φst j.1.property⟩,
+      ⟨φ j.2.val, φst j.2.property⟩) le_rfl
+  · refine iSup_le fun p ↦ le_iSup_of_le (p.1, ⟨φ ∘ p.2.val,
+      fun i j hij ↦ hφ (p.2.property.2 i) (p.2.property.2 j) (p.2.property.1 hij),
+      fun i ↦ φst (p.2.property.2 i)⟩) le_rfl
+
+/-- **Reparametrization invariance**: precomposing with a monotone map preserves the `r`-variation
+(Lyons–Caruana–Lévy, Lemma 1.6, pp. 4–5). -/
+theorem rEVariationOn.comp_eq_of_monotoneOn {β : Type*} [LinearOrder β] (r : ℝ≥0∞) (f : α → E)
+    {t : Set β} (φ : β → α) (hφ : MonotoneOn φ t) :
+    rEVariationOn r (f ∘ φ) t = rEVariationOn r f (φ '' t) := by
+  refine le_antisymm (rEVariationOn.comp_le_of_monotoneOn r f φ hφ (Set.mapsTo_image φ t)) ?_
+  cases isEmpty_or_nonempty β
+  · simp [Set.eq_empty_of_isEmpty]
+  let ψ := φ.invFunOn t
+  have ψφs : Set.EqOn (φ ∘ ψ) id (φ '' t) := (Set.surjOn_image φ t).rightInvOn_invFunOn
+  have ψts : Set.MapsTo ψ (φ '' t) t := (Set.surjOn_image φ t).mapsTo_invFunOn
+  have hψ : MonotoneOn ψ (φ '' t) := Function.monotoneOn_of_rightInvOn_of_mapsTo hφ ψφs ψts
+  have hfg : Set.EqOn ((f ∘ φ) ∘ ψ) f (φ '' t) := fun x hx ↦ congrArg f (ψφs hx)
+  rw [← rEVariationOn.eq_of_eqOn r hfg]
+  exact rEVariationOn.comp_le_of_monotoneOn r (f ∘ φ) ψ hψ ψts
+
 /-- **Monotonicity in the exponent.** For `0 < r ≤ r' < ∞`, the `r'`-variation is at most the
 `r`-variation. This generalizes Lyons–Caruana–Lévy, Lemma 1.6(2), pp. 4–5, which is stated
 for `1 ≤ r` and paths on an interval. -/
@@ -166,6 +333,172 @@ theorem rEVariationOn_anti {r r' : ℝ≥0∞} (hr : r ≠ 0) (hrr' : r ≤ r') 
   exact h.trans (rEVariationOn.sum_le hr hrtop f n hu us)
 
 end EDist
+
+section PseudoEMetricSpace
+
+variable {α E : Type*} [LinearOrder α] [PseudoEMetricSpace E]
+
+/-- The `r`-variation on a subsingleton set is `0`. -/
+@[simp]
+theorem rEVariationOn.subsingleton (r : ℝ≥0∞) (f : α → E) {s : Set α} (hs : s.Subsingleton) :
+    rEVariationOn r f s = 0 := by
+  unfold rEVariationOn
+  split_ifs with hr hr'
+  · refine le_antisymm (iSup_le fun p ↦ ?_) bot_le
+    have hsup : (Function.support fun i : ℕ ↦ edist (f (p.val (i + 1))) (f (p.val i))) = ∅ := by
+      ext i; simp [hs (p.property.2 (i + 1)) (p.property.2 i)]
+    simp [hsup]
+  · refine le_antisymm (iSup_le fun j ↦ ?_) bot_le
+    simp [hs j.1.property j.2.property]
+  · have hrpos : 0 < r.toReal := ENNReal.toReal_pos hr hr'
+    refine le_antisymm (iSup_le fun p ↦ ?_) bot_le
+    have hsum :
+        ∑ i ∈ Finset.range p.1, edist (f (p.2.val (i + 1))) (f (p.2.val i)) ^ r.toReal = 0 :=
+      Finset.sum_eq_zero fun i _ ↦ by
+        rw [hs (p.2.property.2 (i + 1)) (p.2.property.2 i), edist_self,
+          ENNReal.zero_rpow_of_pos hrpos]
+    rw [hsum, ENNReal.zero_rpow_of_pos (inv_pos.2 hrpos)]
+
+/-- For `r ≠ 0`, the `r`-variation on `s` dominates the distance between any two values on `s`
+(Lyons–Caruana–Lévy, Lemma 1.6, pp. 4–5). -/
+theorem rEVariationOn.edist_le {r : ℝ≥0∞} (hr : r ≠ 0) (f : α → E) {s : Set α} {x y : α}
+    (hx : x ∈ s) (hy : y ∈ s) : edist (f x) (f y) ≤ rEVariationOn r f s := by
+  rcases le_total x y with hxy | hyx
+  · rw [edist_comm]
+    exact rEVariationOn.edist_le_of_le hr f hx hy hxy
+  · exact rEVariationOn.edist_le_of_le hr f hy hx hyx
+
+/-- For `r ≠ 0`, the oscillation (`⊤`-variation) is at most the `r`-variation. -/
+theorem rEVariationOn_top_le {r : ℝ≥0∞} (hr : r ≠ 0) (f : α → E) (s : Set α) :
+    rEVariationOn ⊤ f s ≤ rEVariationOn r f s := by
+  rw [rEVariationOn_top]
+  exact iSup_le fun j ↦ rEVariationOn.edist_le hr f j.1.property j.2.property
+
+/-- Any finite subset of jump indices of a monotone sequence composed with an antitone map has
+cardinality bounded by the `0`-variation on the image set. -/
+private theorem card_le_rEVariationOn_zero_of_antitoneOn {β : Type*} [LinearOrder β] (f : α → E)
+    {s : Set α} {t : Set β} (φ : β → α) (hφ : AntitoneOn φ t) (φst : Set.MapsTo φ t s)
+    {u : ℕ → β} (hu : Monotone u) (ut : ∀ i, u i ∈ t) {F : Finset ℕ}
+    (hF : ∀ i ∈ F, edist (f (φ (u (i + 1)))) (f (φ (u i))) ≠ 0) :
+    (F.card : ℝ≥0∞) ≤ rEVariationOn 0 f s := by
+  rcases F.eq_empty_or_nonempty with rfl | hne
+  · simp
+  set M := F.max' hne + 1
+  let v : ℕ → α := fun i ↦ if i ≤ M then φ (u (M - i)) else φ (u 0)
+  have hv : Monotone v := fun i j hij ↦ by
+    dsimp only [v]; split_ifs with hi hj hj
+    · exact hφ (ut _) (ut _) (hu (Nat.sub_le_sub_left hij M))
+    · exact hφ (ut _) (ut _) (hu (Nat.zero_le _))
+    · omega
+    · exact le_rfl
+  have hvs : ∀ i, v i ∈ s := fun i ↦ by dsimp only [v]; split_ifs <;> exact φst (ut _)
+  have hinj : Set.InjOn (fun j ↦ M - 1 - j) (F : Set ℕ) := fun a ha b hb hab ↦ by
+    dsimp only at hab
+    have haM : a ≤ M - 1 := F.le_max' a ha
+    have hbM : b ≤ M - 1 := F.le_max' b hb
+    omega
+  have hsub : (F.image (fun j ↦ M - 1 - j) : Set ℕ) ⊆
+      Function.support fun i : ℕ ↦ edist (f (v (i + 1))) (f (v i)) := by
+    intro x hx
+    rw [Finset.mem_coe, Finset.mem_image] at hx
+    obtain ⟨j, hj, rfl⟩ := hx
+    have hjM : j ≤ M - 1 := F.le_max' j hj
+    have e1 : M - 1 - j + 1 ≤ M := by omega
+    have e2 : M - 1 - j ≤ M := by omega
+    have e3 : M - (M - 1 - j + 1) = j := by omega
+    have e4 : M - (M - 1 - j) = j + 1 := by omega
+    simp only [Function.mem_support, v, e1, e2, ↓reduceIte, e3, e4]
+    rw [edist_comm]
+    exact hF j hj
+  calc (F.card : ℝ≥0∞) = ((F.image (fun j ↦ M - 1 - j)).card : ℝ≥0∞) := by
+        rw [Finset.card_image_of_injOn hinj]
+    _ = (((F.image (fun j ↦ M - 1 - j) : Set ℕ).encard : ℕ∞) : ℝ≥0∞) := by
+        rw [Set.encard_coe_eq_coe_finsetCard]; norm_cast
+    _ ≤ (((Function.support fun i : ℕ ↦ edist (f (v (i + 1))) (f (v i))).encard : ℕ∞) :
+        ℝ≥0∞) := by gcongr
+    _ ≤ rEVariationOn 0 f s := by
+        rw [rEVariationOn_zero]
+        exact le_iSup_of_le ⟨v, hv, hvs⟩ le_rfl
+
+/-- Precomposing with an antitone map cannot increase the `0`-variation (jump count). -/
+private theorem comp_le_of_antitoneOn_zero {β : Type*} [LinearOrder β] (f : α → E)
+    {s : Set α} {t : Set β} (φ : β → α) (hφ : AntitoneOn φ t) (φst : Set.MapsTo φ t s) :
+    rEVariationOn 0 (f ∘ φ) t ≤ rEVariationOn 0 f s := by
+  rw [rEVariationOn_zero]
+  refine iSup_le fun p ↦ ?_
+  simp only [Function.comp_apply]
+  set S := Function.support fun i : ℕ ↦ edist (f (φ (p.val (i + 1)))) (f (φ (p.val i)))
+  by_cases hSf : S.Finite
+  · rw [← hSf.coe_toFinset, Set.encard_coe_eq_coe_finsetCard, ENat.toENNReal_coe]
+    exact card_le_rEVariationOn_zero_of_antitoneOn f φ hφ φst p.property.1 p.property.2
+      fun i hi ↦ hSf.mem_toFinset.1 hi
+  · rw [Set.Infinite.encard_eq hSf, ENat.toENNReal_top]
+    by_contra hlt
+    push Not at hlt
+    obtain ⟨N, hN⟩ := exists_nat_gt (rEVariationOn 0 f s).toReal
+    obtain ⟨F, hFS, hcard⟩ := Set.Infinite.exists_subset_card_eq hSf N
+    have hle : (N : ℝ≥0∞) ≤ rEVariationOn 0 f s :=
+      hcard ▸ card_le_rEVariationOn_zero_of_antitoneOn f φ hφ φst p.property.1 p.property.2
+        fun i hi ↦ hFS hi
+    have hreal : (N : ℝ) ≤ (rEVariationOn 0 f s).toReal := by
+      simpa using ENNReal.toReal_mono hlt.ne hle
+    linarith
+
+/-- Precomposing with an antitone map cannot increase the `r`-variation. -/
+theorem rEVariationOn.comp_le_of_antitoneOn {β : Type*} [LinearOrder β] (r : ℝ≥0∞) (f : α → E)
+    {s : Set α} {t : Set β} (φ : β → α) (hφ : AntitoneOn φ t) (φst : Set.MapsTo φ t s) :
+    rEVariationOn r (f ∘ φ) t ≤ rEVariationOn r f s := by
+  rcases eq_or_ne r 0 with rfl | hr0
+  · exact comp_le_of_antitoneOn_zero f φ hφ φst
+  rcases eq_or_ne r ⊤ with rfl | hr'
+  · rw [rEVariationOn_top, rEVariationOn_top]
+    exact iSup_le fun j ↦ le_iSup_of_le (⟨φ j.1.val, φst j.1.property⟩,
+      ⟨φ j.2.val, φst j.2.property⟩) le_rfl
+  · rw [rEVariationOn_le_iff hr0 hr']
+    intro n u hu ut
+    let v : ℕ → α := fun i ↦ if i ≤ n then φ (u (n - i)) else φ (u 0)
+    have hv : Monotone v := fun i j hij ↦ by
+      dsimp only [v]; split_ifs with hi hj hj
+      · exact hφ (ut _) (ut _) (hu (Nat.sub_le_sub_left hij n))
+      · exact hφ (ut _) (ut _) (hu (Nat.zero_le _))
+      · omega
+      · exact le_rfl
+    have hvs : ∀ i, v i ∈ s := fun i ↦ by dsimp only [v]; split_ifs <;> exact φst (ut _)
+    refine le_trans (le_of_eq ?_) (rEVariationOn.sum_le hr0 hr' f n hv hvs)
+    congr 1
+    rw [← Finset.sum_range_reflect]
+    refine Finset.sum_congr rfl fun i hi ↦ ?_
+    rw [Finset.mem_range] at hi
+    have h1 : i + 1 ≤ n := by omega
+    have h2 : i ≤ n := by omega
+    have e1 : n - (i + 1) = n - 1 - i := by omega
+    have e2 : n - i = n - 1 - i + 1 := by omega
+    simp only [v, h1, h2, ↓reduceIte, e1, e2, Function.comp_apply, edist_comm]
+
+/-- Precomposing with an antitone map preserves the `r`-variation. -/
+theorem rEVariationOn.comp_eq_of_antitoneOn {β : Type*} [LinearOrder β] (r : ℝ≥0∞) (f : α → E)
+    {t : Set β} (φ : β → α) (hφ : AntitoneOn φ t) :
+    rEVariationOn r (f ∘ φ) t = rEVariationOn r f (φ '' t) := by
+  refine le_antisymm (rEVariationOn.comp_le_of_antitoneOn r f φ hφ (Set.mapsTo_image φ t)) ?_
+  cases isEmpty_or_nonempty β
+  · simp [Set.eq_empty_of_isEmpty]
+  let ψ := φ.invFunOn t
+  have ψφs : Set.EqOn (φ ∘ ψ) id (φ '' t) := (Set.surjOn_image φ t).rightInvOn_invFunOn
+  have ψts : Set.MapsTo ψ (φ '' t) t := (Set.surjOn_image φ t).mapsTo_invFunOn
+  have hψ : AntitoneOn ψ (φ '' t) := Function.antitoneOn_of_rightInvOn_of_mapsTo hφ ψφs ψts
+  have hfg : Set.EqOn ((f ∘ φ) ∘ ψ) f (φ '' t) := fun x hx ↦ congrArg f (ψφs hx)
+  rw [← rEVariationOn.eq_of_eqOn r hfg]
+  exact rEVariationOn.comp_le_of_antitoneOn r (f ∘ φ) ψ hψ ψts
+
+/-- Reversing the order on the domain preserves the `r`-variation. -/
+@[simp]
+theorem rEVariationOn.comp_ofDual (r : ℝ≥0∞) (f : α → E) (s : Set α) :
+    rEVariationOn r (f ∘ OrderDual.ofDual) (OrderDual.ofDual ⁻¹' s) = rEVariationOn r f s := by
+  simpa [Equiv.image_preimage] using
+    rEVariationOn.comp_eq_of_antitoneOn r f OrderDual.ofDual (t := OrderDual.ofDual ⁻¹' s)
+      fun _ _ _ _ h ↦ h
+
+end PseudoEMetricSpace
 
 section WeakPseudoEMetricSpace
 
