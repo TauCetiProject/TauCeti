@@ -10,12 +10,14 @@ public import Mathlib.CategoryTheory.Equivalence
 /-!
 # Unit and counit of a composite equivalence
 
-The unit and counit of the composite `e.trans f` of equivalences `e : C ≌ D` and `f : D ≌ E` are
-assembled from those of `e` and `f` by whiskering. This file records their components: the unit
-at `X` is the unit of `e` at `X` followed by `e.inverse` applied to the unit of `f` at
-`e.functor.obj X`, and dually for the counit. These formulas compute the unit and counit of an
-equivalence built as a composite, without unfolding the whiskering and unitors of
-`CategoryTheory.Equivalence.trans`.
+The unit and counit isomorphisms of the composite `e.trans f` of equivalences `e : C ≌ D` and
+`f : D ≌ E` are assembled from those of `e` and `f` by whiskering. At an object `X`, the unit
+isomorphism of `e` is followed by the image under `e.inverse` of the unit isomorphism of `f` at
+`e.functor.obj X`. The counit has the dual description.
+
+The `@[simp↓]` rules compute these components before `simp` expands the natural isomorphisms
+of `CategoryTheory.Equivalence.trans` into whiskerings, associators, and unitors. The corresponding
+`@[simp, reassoc]` rules compute the components of `unit`, `unitInv`, `counit`, and `counitInv`.
 -/
 
 public section
@@ -24,16 +26,42 @@ namespace CategoryTheory.Equivalence
 
 variable {C D E : Type*} [Category* C] [Category* D] [Category* E] (e : C ≌ D) (f : D ≌ E)
 
+/-- The unit isomorphism of a composite equivalence `e.trans f` at `X` is the unit isomorphism of
+`e` at `X`, followed by `e.inverse` applied to the unit isomorphism of `f` at `e.functor.obj X`. -/
+@[simp↓]
+theorem trans_unitIso_app (X : C) :
+    (e.trans f).unitIso.app X =
+      e.unitIso.app X ≪≫ e.inverse.mapIso (f.unitIso.app (e.functor.obj X)) := by
+  ext
+  simp
+
+/-- The counit isomorphism of a composite equivalence `e.trans f` at `Y` is `f.functor` applied to
+the counit isomorphism of `e` at `f.inverse.obj Y`, followed by the counit isomorphism of `f` at
+`Y`. -/
+@[simp↓]
+theorem trans_counitIso_app (Y : E) :
+    (e.trans f).counitIso.app Y =
+      f.functor.mapIso (e.counitIso.app (f.inverse.obj Y)) ≪≫ f.counitIso.app Y := by
+  ext
+  simp
+
 /-- The unit of a composite equivalence `e.trans f` at `X` is the unit of `e` at `X`, followed by
 `e.inverse` applied to the unit of `f` at `e.functor.obj X`. -/
+@[to_dual (attr := simp, reassoc) trans_unitInv_app
+  /-- The inverse unit of a composite equivalence `e.trans f` at `X` is `e.inverse` applied to the
+  inverse unit of `f` at `e.functor.obj X`, followed by the inverse unit of `e` at `X`. -/]
 theorem trans_unit_app (X : C) :
-    (e.trans f).unit.app X = e.unit.app X ≫ e.inverse.map (f.unit.app (e.functor.obj X)) := by
-  simp [Equivalence.unit]
+    dsimp% (e.trans f).unit.app X = e.unit.app X ≫ e.inverse.map (f.unit.app (e.functor.obj X)) :=
+  congrArg Iso.hom (trans_unitIso_app e f X)
 
 /-- The counit of a composite equivalence `e.trans f` at `Y` is `f.functor` applied to the counit
 of `e` at `f.inverse.obj Y`, followed by the counit of `f` at `Y`. -/
+@[to_dual (attr := simp, reassoc) trans_counitInv_app
+  /-- The inverse counit of a composite equivalence `e.trans f` at `Y` is the inverse counit of `f`
+  at `Y`, followed by `f.functor` applied to the inverse counit of `e` at `f.inverse.obj Y`. -/]
 theorem trans_counit_app (Y : E) :
-    (e.trans f).counit.app Y = f.functor.map (e.counit.app (f.inverse.obj Y)) ≫ f.counit.app Y := by
-  simp [Equivalence.counit]
+    dsimp% (e.trans f).counit.app Y =
+      f.functor.map (e.counit.app (f.inverse.obj Y)) ≫ f.counit.app Y :=
+  congrArg Iso.hom (trans_counitIso_app e f Y)
 
 end CategoryTheory.Equivalence
