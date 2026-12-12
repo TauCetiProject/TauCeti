@@ -21,6 +21,10 @@ first, is the resultant of `g` and `f`, so up to sign the resultant of `f` and `
 assumed about `f` and `g` beyond monicity: over `ℤ`, for instance, they need not generate the unit
 ideal, and the determinant is zero when they have a common root in a domain.
 
+The map and its matrix follow Mathlib's `Polynomial.sylvesterMap` and
+`Polynomial.toMatrix_sylvesterMap'`: a linear map out of polynomials of bounded degree, and its
+matrix in the monomial bases, with the product basis of the target reindexed by `finSumFinEquiv`.
+
 ## Main definitions
 
 * `Polynomial.remainderMap` — the simultaneous remainder map `p ↦ (p %ₘ f, p %ₘ g)`.
@@ -70,14 +74,14 @@ variable {R : Type*} [CommRing R] {f g : R[X]}
 
 /-- The simultaneous remainder map `p ↦ (p %ₘ f, p %ₘ g)` from the polynomials of degree below
 `f.natDegree + g.natDegree` to the pairs of remainders modulo the monic polynomials `f` and `g`.
-On these representatives it is the map `R[X]/(f g) → R[X]/(f) × R[X]/(g)`. -/
+On these representatives it is the map `R[X]/(f g) → R[X]/(f) × R[X]/(g)`. It pairs Mathlib's
+remainder maps `modByMonicHom f` and `modByMonicHom g`, whose values have degree below that of the
+modulus. -/
 def remainderMap (hf : f.Monic) (hg : g.Monic) :
-    degreeLT R (f.natDegree + g.natDegree) →ₗ[R] degreeLT R f.natDegree × degreeLT R g.natDegree
-    where
-  toFun p := (⟨(p : R[X]) %ₘ f, modByMonic_mem_degreeLT hf _⟩,
-    ⟨(p : R[X]) %ₘ g, modByMonic_mem_degreeLT hg _⟩)
-  map_add' p q := by ext <;> simp [add_modByMonic]
-  map_smul' c p := by ext <;> simp [smul_modByMonic]
+    degreeLT R (f.natDegree + g.natDegree) →ₗ[R] degreeLT R f.natDegree × degreeLT R g.natDegree :=
+  .domRestrict (.prod
+    ((modByMonicHom f).codRestrict _ fun p ↦ by simpa using modByMonic_mem_degreeLT hf p)
+    ((modByMonicHom g).codRestrict _ fun p ↦ by simpa using modByMonic_mem_degreeLT hg p)) _
 
 @[simp]
 theorem coe_remainderMap_apply_fst (hf : f.Monic) (hg : g.Monic)

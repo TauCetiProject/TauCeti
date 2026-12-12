@@ -10,8 +10,8 @@ import TauCeti.RingTheory.Polynomial.Resultant.Remainder
 /-!
 # Examples: the simultaneous remainder matrix and its determinant
 
-The checks of HabiroCyclotomicCompletions §4.7 for the two-polynomial remainder matrix, writing
-`q` for `X`. Its column `k` holds the coefficients of the remainders of `q ^ k`: for `(1, q - 1)`
+Explicit simultaneous remainder matrices of two monic polynomials, and their determinants, writing
+`q` for `X`. The column `k` holds the coefficients of the remainders of `q ^ k`: for `(1, q - 1)`
 it is `[1]`, for `(q - 1, q + 1)` it has rows `[1, 1]` and `[1, -1]`, and for `(q - 1, q² + q + 1)`
 it has rows `[1, 1, 1]`, `[1, 0, -1]` and `[0, 1, -1]`. Over `ℤ` the absolute value of its
 determinant is that of the resultant, and for the cyclotomic factors `q - 1` and `q + 1` of
@@ -49,10 +49,9 @@ example : remainderMatrix (X - 1 : ℤ[X]) (X + 1) 1 1 = !![1, 1; 1, -1] := by
 example :
     remainderMatrix (X - 1 : ℤ[X]) (X ^ 2 + X + 1) 1 2 = !![1, 1, 1; 1, 0, -1; 0, 1, -1] := by
   have hm : (X ^ 2 + X + 1 : ℤ[X]).Monic := by monicity!
+  have hn : (X ^ 2 + X + 1 : ℤ[X]).natDegree = 2 := by compute_degree!
   have hdeg {p : ℤ[X]} (hp : p.natDegree ≤ 1) : p.degree < (X ^ 2 + X + 1).degree :=
-    degree_lt_degree <| by
-      rw [show (X ^ 2 + X + 1 : ℤ[X]).natDegree = 2 by compute_degree!]
-      omega
+    degree_lt_degree (by omega)
   have hlt {p : ℤ[X]} (hp : p.natDegree ≤ 1) : p %ₘ (X ^ 2 + X + 1) = p :=
     (modByMonic_eq_self_iff hm).2 (hdeg hp)
   have h₁ (p : ℤ[X]) : p %ₘ (X - 1) = C (p.eval 1) := by
@@ -76,8 +75,9 @@ determinant `-2`, the resultant of `q + 1` and `q - 1`. -/
 example : (remainderMatrix (X - 1 : ℤ[X]) (X + 1) 1 1).det = -2 := by
   have h := det_remainderMatrix (monic_X_sub_C (1 : ℤ)) (monic_X_add_C 1)
   rw [natDegree_X_sub_C, natDegree_X_add_C, map_one] at h
-  rw [h, show (X + 1 : ℤ[X]) = X - C (-1) by simp,
-    resultant_X_sub_C_left _ _ _ (by compute_degree!)]
+  -- `q + 1` is `q - (-1)`, so its resultant against `q - 1` is the value of `q - 1` at `-1`.
+  have hX : (X + 1 : ℤ[X]) = X - C (-1) := by simp
+  rw [h, hX, resultant_X_sub_C_left _ _ _ (by compute_degree!)]
   simp
 
 end TauCeti.Examples
