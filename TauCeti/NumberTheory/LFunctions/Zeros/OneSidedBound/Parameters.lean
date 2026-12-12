@@ -56,8 +56,10 @@ modulo `q₀`, since `d ^ 2 ≡ 1` but `d ≢ -1`.
   `Parameters.primeFactors_towerDeg_subset`, `Parameters.four_mul_dvd_d_add_one`,
   `Parameters.dvd_d_add_one_div_four`, `Parameters.q₁_dvd_norm_pow`,
   `Parameters.legendreSym_eq_one_of_dvd_q₁`, `Parameters.eleven_le_of_legendreSym_ne_one`.
-* `Parameters.thirteen_le_of_legendreSym_ne_one`: if `11` splits, every nonsplit prime is at
-  least `13`. This applies whenever `11 ∣ q₀`.
+* `Parameters.legendreSym_eq_one_of_dvd_q₀`: every divisor of the base modulus has symbol `1`.
+  In particular, `11` splits whenever `11 ∣ q₀`.
+* `Parameters.thirteen_le_of_legendreSym_ne_one`: if `11` splits, every positive integer with
+  Legendre symbol different from `1` is at least `13`.
 * `Parameters.coprime_q₁_d`, `Parameters.q₁_mul_d_dvd_q₂`, `Parameters.q₂_pos`.
 * `Parameters.two_pow_add_six_le_q₂`, `Parameters.eight_mul_two_pow_lt_q₂`: `2 ^ (s + 6) ≤ q₂ s`,
   so `8 · 2 ^ e < q₂ s` for `e ≤ s + 2`.
@@ -324,12 +326,15 @@ theorem legendreSym_eq_one_of_dvd_q₁ {n s : ℕ} (h : n ∣ P.q₁ s) : legend
     rw [Nat.cast_mul, legendreSym.mul, ha (dvd_of_mul_right_dvd h),
       hb (dvd_of_mul_left_dvd h), one_mul]
 
+/-- Every divisor of the base modulus has Legendre symbol `1`. -/
+theorem legendreSym_eq_one_of_dvd_q₀ {n : ℕ} (h : n ∣ P.q₀) : legendreSym P.d n = 1 :=
+  P.legendreSym_eq_one_of_dvd_q₁ (h.trans (P.q₀_dvd_q₁ 0))
+
 /-- A prime that does not split is a unit modulo the base level: every prime dividing the
 base level has Legendre symbol `1`. -/
 theorem isUnit_natCast_of_legendreSym_ne_one (P : Parameters) {p : ℕ} (hp : p.Prime)
     (hχ : legendreSym P.d p ≠ 1) : IsUnit (p : ZMod P.q₀) :=
-  ZMod.isUnit_prime_of_not_dvd hp
-    (fun h ↦ hχ (P.legendreSym_eq_one_of_dvd_q₁ (s := 0) (h.trans (P.q₀_dvd_q₁ 0))))
+  ZMod.isUnit_prime_of_not_dvd hp fun h ↦ hχ (P.legendreSym_eq_one_of_dvd_q₀ h)
 
 /-- Every positive integer with Legendre symbol different from `1` is at least `11`, since
 the positive integers below `11` all divide `5040`. -/

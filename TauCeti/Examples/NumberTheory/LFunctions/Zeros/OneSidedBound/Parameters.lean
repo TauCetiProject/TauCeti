@@ -34,5 +34,4 @@ example : IsLeast
     norm_num [P]
   · rintro p ⟨hp, P, hq₀, hχ⟩
     apply P.thirteen_le_of_legendreSym_ne_one _ hp.ne_zero hχ
-    exact P.legendreSym_eq_one_of_dvd_q₁ (s := 0)
-      (((by decide : 11 ∣ 18480).trans hq₀).trans (P.q₀_dvd_q₁ 0))
+    exact P.legendreSym_eq_one_of_dvd_q₀ ((by decide : 11 ∣ 18480).trans hq₀)
