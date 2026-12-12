@@ -18,7 +18,8 @@ A normed space is Grothendieck if every sequence in its continuous dual that con
 weak-star topology also converges in the weak topology to the same limit. The property is
 equivalent to the corresponding assertion for null sequences. Reflexive spaces have the property.
 It passes to continuous linear retracts, including topologically complemented submodules. Over
-`ℝ` or `ℂ`, it also passes to open quotients and surjective images of Banach spaces.
+`ℝ` or `ℂ`, it also passes to open quotients and along surjective bounded linear maps between
+Banach spaces.
 
 ## References
 
@@ -85,7 +86,8 @@ theorem isGrothendieck_iff_tendsto_zero :
     IsGrothendieck 𝕜 E ↔ ∀ u : ℕ → StrongDual 𝕜 E,
       Tendsto (fun n ↦ StrongDual.toWeakDual (u n)) atTop (𝓝 0) →
       Tendsto (fun n ↦ toWeakSpace 𝕜 (StrongDual 𝕜 E) (u n)) atTop (𝓝 0) := by
-  have hzero (y : E) : (0 : WeakDual 𝕜 E) y = 0 := (rfl)
+  have hzero (y : E) : (0 : WeakDual 𝕜 E) y = 0 := by
+    rw [← WeakDual.pairing_apply_apply, map_zero, LinearMap.zero_apply]
   rw [← map_zero (toWeakSpace 𝕜 (StrongDual 𝕜 E)),
     isGrothendieck_iff_forall_eval_tendsto_zero]
   simp only [WeakDual.tendsto_iff_forall_eval_tendsto, StrongDual.toWeakDual_apply, hzero,
@@ -94,7 +96,7 @@ theorem isGrothendieck_iff_tendsto_zero :
 
 /-- Reflexive spaces are Grothendieck. This uses the bidual evaluation argument from
 `GM.IsReflexive.isGrothendieck` in van den Bosch's formalization. -/
-theorem isGrothendieck_of_surjective_inclusionInDoubleDual
+theorem _root_.Function.Surjective.isGrothendieck_of_inclusionInDoubleDual
     (h : Function.Surjective (NormedSpace.inclusionInDoubleDual 𝕜 E)) : IsGrothendieck 𝕜 E := by
   rw [isGrothendieck_iff_forall_eval_tendsto]
   intro u u₀ hu φ
@@ -118,8 +120,7 @@ Adapted from `GM.IsGrothendieck.of_retract` in van den Bosch's formalization. -/
 theorem IsGrothendieck.of_retract (hE : IsGrothendieck 𝕜 E) (P : E →L[𝕜] F) (J : F →L[𝕜] E)
     (hPJ : Function.LeftInverse P J) : IsGrothendieck 𝕜 F := by
   exact hE.of_surjective_bidual P
-    (ContinuousLinearMap.leftInverse_precomp_of_leftInverse (G := 𝕜)
-      (ContinuousLinearMap.leftInverse_precomp_of_leftInverse (G := 𝕜) hPJ)).surjective
+    ((hPJ.precomp (G := 𝕜)).precomp (G := 𝕜)).surjective
 
 /-- A continuous linear equivalence preserves the Grothendieck property. -/
 theorem _root_.ContinuousLinearEquiv.isGrothendieck_iff (e : E ≃L[𝕜] F) :

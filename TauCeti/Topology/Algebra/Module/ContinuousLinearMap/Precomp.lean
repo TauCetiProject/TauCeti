@@ -94,7 +94,7 @@ theorem precomp_comp {H : Type*} [AddCommGroup H] [TopologicalSpace H] [Module �
   simp
 
 /-- Precomposition reverses a continuous linear splitting. -/
-theorem leftInverse_precomp_of_leftInverse {P : E →L[𝕜] F} {J : F →L[𝕜] E}
+theorem _root_.Function.LeftInverse.precomp {P : E →L[𝕜] F} {J : F →L[𝕜] E}
     (hPJ : Function.LeftInverse P J) :
     Function.LeftInverse (precomp G J : (E →L[𝕜] G) →L[𝕜] F →L[𝕜] G)
       (precomp G P) := by
