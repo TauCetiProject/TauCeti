@@ -155,6 +155,25 @@ theorem mem_definedOver_iff_mem_diamondIntegral {f : CuspForm ((Gamma1 N).map (m
     fun hf ↦ mem_definedOver_iff.mpr fun n ↦
       (hK _).mp (qExpansion_coeff_mem_of_mem_diamondIntegral hf n)⟩
 
+/-- A multiple of a nonzero cusp form defined over `K` descends to `K` exactly when its
+scalar belongs to `K`. -/
+@[simp high]
+theorem smul_mem_definedOver_iff {f : CuspForm ((Gamma1 N).map (mapGL ℝ)) k} {c : ℂ}
+    (hf : f ∈ definedOver K N k) (hf₀ : f ≠ 0) : c • f ∈ definedOver K N k ↔ c ∈ K := by
+  have hq : qExpansion 1 f ≠ 0 := fun h ↦ hf₀ <|
+    CuspForm.qExpansion_injective one_pos (one_mem_strictPeriods_Gamma1_map N)
+      (by simpa [qExpansion_zero] using h)
+  obtain ⟨n, hn⟩ := PowerSeries.exists_coeff_ne_zero_iff_ne_zero.mpr hq
+  rw [mem_definedOver_iff_mem_diamondIntegral]
+  apply smul_mem_diamondIntegral_iff_of_one_mem_span (mem_definedOver_iff_mem_diamondIntegral.mp hf)
+  let a := (qExpansion 1 f).coeff n
+  have ha : a ∈ K := mem_definedOver_iff.mp hf n
+  have hgen := Submodule.subset_span (R := K.toSubfield.toSubring)
+    (s := Set.range fun p : (ZMod N)ˣ × ℕ ↦ (qExpansion 1 (diamondOpCusp k p.1 f)).coeff p.2)
+    (Set.mem_range_self (1, n))
+  have H := Submodule.smul_mem _ (⟨a⁻¹, K.inv_mem ha⟩ : K.toSubfield.toSubring) hgen
+  simpa [Subring.smul_def, smul_eq_mul, a, hn] using H
+
 /-- **Descent of coordinates.** In a basis `b` of `S_k(Γ₁(N))` made of forms defined over `K`, a
 cusp form defined over `K` has all its coordinates in `K`. -/
 theorem _root_.Module.Basis.repr_mem_of_mem_definedOver {ι : Type*}

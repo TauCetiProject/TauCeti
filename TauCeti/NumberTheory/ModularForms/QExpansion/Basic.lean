@@ -489,6 +489,13 @@ lemma _root_.CuspForm.qExpansionCoeffₗ_apply {Γ : Subgroup (GL (Fin 2) ℝ)} 
     ModularForm.qExpansionLinearMap_apply]
   exact congrArg (fun g ↦ (qExpansion h g).coeff n) (funext (CuspForm.toModularFormₗ_apply f))
 
+/-- Fourier coefficients of cusp forms commute with complex scalar multiplication. -/
+lemma _root_.CuspForm.qExpansion_coeff_smul {Γ : Subgroup (GL (Fin 2) ℝ)} [Γ.HasDetOne]
+    (hh : 0 < h) (hΓ : h ∈ Γ.strictPeriods) {k : ℤ} (c : ℂ) (f : CuspForm Γ k) (n : ℕ) :
+    (qExpansion h ⇑(c • f)).coeff n = c * (qExpansion h f).coeff n := by
+  simpa only [CuspForm.qExpansionCoeffₗ_apply, smul_eq_mul] using
+    (CuspForm.qExpansionCoeffₗ hh hΓ k n).map_smul c f
+
 /-- **A cusp form is determined by its `q`-expansion.** The cusp-form counterpart of Mathlib's
 `ModularForm.qExpansion_injective`: a cusp form and its image under the inclusion
 `ModularFormClass.modularForm` have the same underlying function. -/

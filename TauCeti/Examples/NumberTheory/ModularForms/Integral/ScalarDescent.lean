@@ -6,14 +6,17 @@ Authors: The Tau Ceti contributors
 module
 
 import Mathlib.NumberTheory.Real.Irrational
-import TauCeti.NumberTheory.ModularForms.Integral.ScalarDescent
+import TauCeti.Algebra.CharZero.RatCast
+import TauCeti.NumberTheory.ModularForms.Integral.Rational
 import TauCeti.NumberTheory.ModularForms.LevelOne.Newform
 
 /-!
 # Rational descent and integrality on the discriminant line
 
 The first Fourier coefficient detects both the field of definition and membership in
-the integral lattice of a multiple of `Δ`. We compare `√2 Δ` and `Δ / 11`.
+the integral lattice of a multiple of `Δ`. The level-11 example in
+`TauCeti.NumberTheory.ModularForms.Integral.Lattice` supplies the integrality argument for `Δ`
+and the denominator obstruction for `Δ / 11`. Here we compare both scalars at level one.
 -/
 
 open UpperHalfPlane TauCeti TauCeti.CuspForm
@@ -28,24 +31,21 @@ example :
       (11 : ℂ)⁻¹ • Δ ∈ definedOver ⊥ 1 12 ∧
       (11 : ℂ)⁻¹ • Δ ∉ diamondIntegral (Int.castRingHom ℂ).range 1 12 := by
   intro Δ α K
-  have h₁ : (qExpansion 1 Δ).coeff 1 = 1 := by
-    rw [show ⇑Δ = _ from coe_discriminantNewform, ModularForm.discriminant_qExpansion_coeff_one]
+  have h₁ : (qExpansion 1 Δ).coeff 1 = 1 := discriminantNewform.qExpansion_coeff_one
   have hΔ : Δ ∈ diamondIntegral (Int.castRingHom ℂ).range 1 12 := by
     refine mem_diamondIntegral_iff.mpr fun d n ↦ ?_
-    rw [Subsingleton.elim d 1, diamondOpCusp_one, LinearMap.id_apply,
-      show ⇑Δ = _ from coe_discriminantNewform]
+    dsimp only [Δ]
+    rw [Subsingleton.elim d 1, diamondOpCusp_one, LinearMap.id_apply, coe_discriminantNewform]
     obtain ⟨m, hm⟩ := TauCeti.ModularForm.exists_discriminant_qExpansion_coeff_eq_intCast n
-    exact ⟨m, by rw [eq_intCast, hm]⟩
-  have hK (L : IntermediateField ℚ ℂ) : Δ ∈ definedOver L 1 12 := by
-    refine mem_definedOver_iff.mpr fun n ↦ ?_
-    obtain ⟨m, hm⟩ := qExpansion_coeff_mem_of_mem_diamondIntegral hΔ n
-    rw [← hm, eq_intCast]
-    exact intCast_mem L m
-  have hne : Δ ≠ 0 := fun h ↦ by simp [h, qExpansion_zero] at h₁
+    exact RingHom.mem_range.mpr ⟨m, by rw [eq_intCast, hm]⟩
+  have hK (L : IntermediateField ℚ ℂ) : Δ ∈ definedOver L 1 12 :=
+    mem_definedOver_iff_mem_diamondIntegral.mpr (diamondIntegral_mono (by
+      intro x hx
+      obtain ⟨m, rfl⟩ := RingHom.mem_range.mp hx
+      exact intCast_mem _ _) hΔ)
+  have hne : Δ ≠ 0 := discriminantNewform.toEigenformAwayFromLevel.ne_zero
   have hq (c : ℂ) : (qExpansion 1 ⇑(c • Δ)).coeff 1 = c := by
-    rw [← CuspForm.qExpansionCoeffₗ_apply one_pos
-      (one_mem_strictPeriods_Gamma1_map 1),
-      map_smul, CuspForm.qExpansionCoeffₗ_apply, smul_eq_mul, h₁, mul_one]
+    rw [CuspForm.qExpansion_coeff_smul one_pos (one_mem_strictPeriods_Gamma1_map 1), h₁, mul_one]
   refine ⟨hq α, (smul_mem_definedOver_iff (hK K) hne).mpr
       (IntermediateField.subset_adjoin ℚ {α} (Set.mem_singleton α)), ?_, hq _, ?_, ?_⟩
   · rw [smul_mem_definedOver_iff (hK ⊥) hne, IntermediateField.mem_bot]
@@ -53,12 +53,5 @@ example :
     refine irrational_sqrt_two ⟨q, ?_⟩
     simpa [α] using congrArg Complex.re hq
   · exact (smul_mem_definedOver_iff (hK ⊥) hne).mpr (by simp)
-  · rw [smul_mem_diamondIntegral_iff_of_one_mem_span hΔ (Submodule.subset_span ⟨1, h₁⟩)]
-    rintro ⟨m, hm⟩
-    have h11 : ((m * 11 : ℤ) : ℂ) = 1 := by
-      push_cast
-      rw [eq_intCast] at hm
-      rw [hm]
-      norm_num
-    have : m * 11 = 1 := by exact_mod_cast h11
-    omega
+  · rw [smul_mem_diamondIntegral_iff_of_one_mem_span hΔ (Submodule.subset_span ⟨(1, 1), by simpa⟩)]
+    exact inv_natCast_notMem_intCast_range (n := 11) (by decide)

@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Module.Lattice.Endomorphism
 public import TauCeti.NumberTheory.ModularForms.Integral.Diamond
 import Mathlib.LinearAlgebra.LinearIndependent.BaseChange
+import TauCeti.Algebra.CharZero.RatCast
 import TauCeti.NumberTheory.ModularForms.FiniteDimensional
 import TauCeti.NumberTheory.ModularForms.LevelOne.Newform
 
@@ -187,10 +188,8 @@ example (h : 1 * 1 ∣ 11) {f : _root_.CuspForm ((Gamma1 11).map (mapGL ℝ)) 12
     (qExpansion 1 f).coeff 1 = 11⁻¹ ∧ f ∉ diamondIntegral (Int.castRingHom ℂ).range 11 12 ∧
       (qExpansion 1 ⇑((11 : ℂ) • f)).coeff 1 = 1 ∧
       (11 : ℂ) • f ∈ diamondIntegral (Int.castRingHom ℂ).range 11 12 := by
-  have hq (c : ℂ) (g : _root_.CuspForm ((Gamma1 11).map (mapGL ℝ)) 12) :
-      (qExpansion 1 ⇑(c • g)).coeff 1 = c * (qExpansion 1 g).coeff 1 := by
-    rw [FunLike.coe_smul, ModularForm.qExpansion_smul one_pos (one_mem_strictPeriods_Gamma1_map 11),
-      PowerSeries.coeff_smul, smul_eq_mul]
+  have hq := CuspForm.qExpansion_coeff_smul (k := (12 : ℤ)) one_pos
+    (one_mem_strictPeriods_Gamma1_map 11)
   have h₁ : (qExpansion 1 f).coeff 1 = 11⁻¹ := by
     rw [hf, hq, CuspForm.qExpansion_levelRaise_one, coe_discriminantNewform,
       ModularForm.discriminant_qExpansion_coeff_one, mul_one]
@@ -198,15 +197,9 @@ example (h : 1 * 1 ∣ 11) {f : _root_.CuspForm ((Gamma1 11).map (mapGL ℝ)) 12
       discriminantNewform.toCuspForm := by
     rw [hf, smul_smul, mul_inv_cancel₀ (by norm_num), one_smul]
   refine ⟨h₁, fun hmem ↦ ?_, by rw [hq, h₁]; norm_num, mem_diamondIntegral_iff.mpr fun d n ↦ ?_⟩
-  · -- an integer `m` with `m = 1 / 11` would have `11 m = 1`
-    obtain ⟨m, hm⟩ := RingHom.mem_range.mp (qExpansion_coeff_mem_of_mem_diamondIntegral hmem 1)
+  · obtain ⟨m, hm⟩ := RingHom.mem_range.mp (qExpansion_coeff_mem_of_mem_diamondIntegral hmem 1)
     rw [h₁, eq_intCast] at hm
-    have h11 : ((m * 11 : ℤ) : ℂ) = 1 := by
-      push_cast
-      rw [hm]
-      norm_num
-    have : m * 11 = 1 := by exact_mod_cast h11
-    omega
+    exact inv_natCast_notMem_intCast_range (K := ℂ) (n := 11) (by decide) ⟨m, by simpa using hm⟩
   · -- the diamond operators of level `11` act on `V₁ Δ` through the trivial group `(ℤ/1)ˣ`
     rw [hV, CuspForm.diamondOpCusp_levelRaise h, Subsingleton.elim (ZMod.unitsMap _ d) 1,
       diamondOpCusp_one, LinearMap.id_apply, CuspForm.qExpansion_levelRaise_one,

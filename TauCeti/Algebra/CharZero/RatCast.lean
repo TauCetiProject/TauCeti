@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Rat.Cast.CharZero
+import Mathlib.Data.Rat.Lemmas
 import Mathlib.Tactic.NormNum.Basic
 
 /-!
@@ -46,6 +47,15 @@ theorem ratCast_add_ratCast_mul_injective {K : Type*} [DivisionRing K] [CharZero
   rw [Rat.cast_mul, Rat.cast_inv, inv_mul_eq_iff_eq_mul₀ hb']
   push_cast
   rw [sub_mul, sub_eq_sub_iff_add_eq_add, add_comm (_ * β), h, add_comm]
+
+/-- In characteristic zero the reciprocal of a natural number greater than one is not an integer. -/
+theorem inv_natCast_notMem_intCast_range {K : Type*} [DivisionRing K] [CharZero K] {n : ℕ}
+    (hn : 1 < n) : (n : K)⁻¹ ∉ Set.range ((↑) : ℤ → K) := by
+  rintro ⟨m, hm⟩
+  have hq : (m : ℚ) = (n : ℚ)⁻¹ := Rat.cast_injective (α := K) (by simpa using hm)
+  have hd := congrArg Rat.den hq
+  rw [Rat.den_intCast, Rat.inv_natCast_den_of_pos (by omega)] at hd
+  omega
 
 /-- An irrational element of a division ring is not an integer. -/
 theorem notMem_range_intCast_of_notMem_range_ratCast {K : Type*} [DivisionRing K] {x : K}
