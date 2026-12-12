@@ -94,16 +94,9 @@ theorem psumAlgHom_weightedHomogeneousComponent (n : ℕ) (p : MvPolynomial ℕ 
     psumAlgHom R (weightedHomogeneousComponent (· + 1) n p) =
       DirectSum.of _ n (psumAlgHom R p n) := by
   classical
-  let := weightedDecomposition R (fun r : ℕ => r + 1)
-  have h := DirectSum.map_decompose_shift (weightedHomogeneousSubmodule R (· + 1))
-    (DirectSum.summand R fun n => stableSymmetricSubmodule R n) (psumAlgHom R).toAddMonoidHom id
-    Function.injective_id
-    (fun _ x hx => (mem_weightedHomogeneousSubmodule _ _ _ _).mp hx |>.aeval_mem
-      fun r => DirectSum.of_mem_summand (r + 1) _) n p
-  have hc : (DirectSum.decompose (weightedHomogeneousSubmodule R (· + 1)) p n : MvPolynomial ℕ R) =
-      weightedHomogeneousComponent (· + 1) n p :=
-    weightedDecomposition.decompose'_apply R _ p n
-  rwa [hc, DirectSum.coe_decompose_summand] at h
+  rw [psumAlgHom, MvPolynomial.aeval_weightedHomogeneousComponent
+    (DirectSum.summand R fun n => stableSymmetricSubmodule R n)
+    (fun r => DirectSum.of_mem_summand (r + 1) _), DirectSum.coe_decompose_summand]
 
 end CommSemiring
 
@@ -236,15 +229,9 @@ theorem psumAlgEquiv_symm_of_stableEsymm (n : ℕ) :
 /-- The inverse of the power-sum presentation sends a symmetric function of degree `n` to a
 polynomial of weighted degree `n`, for the weight `X r ↦ r + 1`. -/
 theorem isWeightedHomogeneous_psumAlgEquiv_symm_of {n : ℕ} (f : stableSymmetricSubmodule R n) :
-    IsWeightedHomogeneous (· + 1) ((psumAlgEquiv R).symm (DirectSum.of _ n f)) n := by
-  set p := (psumAlgEquiv R).symm (DirectSum.of _ n f)
-  have hp : psumAlgHom R p = DirectSum.of _ n f := (psumAlgEquiv R).apply_symm_apply _
-  have h : weightedHomogeneousComponent (· + 1) n p = p := by
-    refine (psumAlgEquiv R).injective ?_
-    rw [psumAlgEquiv_apply, psumAlgEquiv_apply, psumAlgHom_weightedHomogeneousComponent, hp,
-      DirectSum.of_eq_same]
-  rw [← h]
-  exact weightedHomogeneousComponent_isWeightedHomogeneous n p
+    IsWeightedHomogeneous (· + 1) ((psumAlgEquiv R).symm (DirectSum.of _ n f)) n :=
+  isWeightedHomogeneous_of_aeval_eq_of (psumAlgHom_injective R)
+    ((psumAlgEquiv R).apply_symm_apply _)
 
 variable {R} in
 /-- **Over a `ℚ`-algebra, algebra homomorphisms out of the symmetric functions are determined by

@@ -92,6 +92,8 @@ second.
 * `TauCeti.eq_lambdaProductPoly`, `TauCeti.eq_lambdaIterationPoly`: uniqueness.
 * `TauCeti.rename_swap_lambdaProductPoly`: `Pₙ(a; b) = Pₙ(b; a)`.
 * `TauCeti.lambdaProductPoly_two`: `P₂ = a₁² b₂ + a₂ b₁² - 2 a₂ b₂`.
+* `TauCeti.aeval_lambdaProductPoly_esymm_singleton`: `Pₙ₊₁(a; b, 0, 0, …) = aₙ₊₁ bⁿ⁺¹`, the product
+  with a one-letter alphabet.
 * `TauCeti.lambdaIterationPoly_two_two`: `P_{2,2} = a₁ a₃ - a₄`.
 * `TauCeti.lambdaProductPoly_one`, `TauCeti.lambdaIterationPoly_one_left`,
   `TauCeti.lambdaIterationPoly_one_right`: the identities in degree one.
@@ -430,6 +432,39 @@ theorem lambdaProductPoly_two : lambdaProductPoly 2 =
       Multiset.esymm_cons, Multiset.esymm_zero, h₁, Nat.reduceAdd, Nat.reduceSub] at ih ⊢
     rw [← Multiset.pow_smul_esymm, ← Multiset.pow_smul_esymm, smul_eq_mul, smul_eq_mul]
     linear_combination ih
+
+/-- Substituting the one-letter alphabet `{X (Sum.inr 0)}` for the second alphabet and then
+evaluating at `g` is evaluating at `g` on the first alphabet and at the one-letter alphabet
+`{g (Sum.inr 0)}` on the second. -/
+private theorem aeval_comp_sumElim_esymm_singleton {T : Type*} [CommRing T] (g : ℕ ⊕ ℕ → T) :
+    (fun v => aeval g (Sum.elim (fun r => X (Sum.inl r) : ℕ → MvPolynomial (ℕ ⊕ ℕ) ℤ)
+      (fun r => ({X (Sum.inr 0)} : Multiset (MvPolynomial (ℕ ⊕ ℕ) ℤ)).esymm (r + 1)) v)) =
+      Sum.elim (g ∘ Sum.inl) fun r => ({g (Sum.inr 0)} : Multiset T).esymm (r + 1) := by
+  funext v
+  rcases v with r | r
+  · simp
+  · simp [← Multiset.esymm_map]
+
+/-- **The product with a one-letter alphabet**: `Pₙ₊₁(a₁, a₂, …; b, 0, 0, …) = aₙ₊₁ bⁿ⁺¹`, where
+`b, 0, 0, …` are the elementary symmetric functions of the alphabet `{b}`. It is the universal form
+of `eₙ₊₁(b s) = bⁿ⁺¹ eₙ₊₁(s)`, and in a special λ-ring it gives `λⁿ (x l) = λⁿ x lⁿ` for a line
+element `l`. -/
+theorem aeval_lambdaProductPoly_esymm_singleton {S : Type*} [CommRing S] (n : ℕ) (a : ℕ → S)
+    (b : S) :
+    aeval (Sum.elim a fun r => ({b} : Multiset S).esymm (r + 1)) (lambdaProductPoly (n + 1)) =
+      a n * b ^ (n + 1) := by
+  -- the identity between integer polynomials, with `b` a variable
+  have key : aeval (Sum.elim (fun r => X (Sum.inl r))
+      fun r => ({X (Sum.inr 0)} : Multiset (MvPolynomial (ℕ ⊕ ℕ) ℤ)).esymm (r + 1))
+      (lambdaProductPoly (n + 1)) = X (Sum.inl n) * X (Sum.inr 0) ^ (n + 1) := by
+    refine eq_of_forall_aeval_multiset_esymm_sumElim fun T _ s t => ?_
+    rw [comp_aeval_apply, aeval_comp_sumElim_esymm_singleton, Sum.elim_comp_inl,
+      aeval_lambdaProductPoly, ← Multiset.cons_zero, Multiset.product_cons, Multiset.product_zero,
+      add_zero, Multiset.map_map]
+    simp [mul_comm _ (t.esymm 1), Multiset.esymm_map_mul, mul_comm (s.esymm _)]
+  have h := congrArg (aeval (Sum.elim a fun _ => b)) key
+  rw [comp_aeval_apply, aeval_comp_sumElim_esymm_singleton, Sum.elim_comp_inl] at h
+  simpa using h
 
 end Product
 

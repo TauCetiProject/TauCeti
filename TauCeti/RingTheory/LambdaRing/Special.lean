@@ -33,6 +33,10 @@ usage they are simply *λ-rings*. Specialness is the hypothesis under which the 
 are ring homomorphisms and the γ-filtration is multiplicative, and the exterior power operations
 on `K₀` of a commutative ring are its motivating example.
 
+Multiplying by a line element `l` scales the operations of a special λ-ring:
+`λⁿ (x l) = λⁿ x lⁿ`, the universal product polynomial at the one-letter alphabet `{l}`. So the
+line elements of a special λ-ring are closed under products.
+
 In a special λ-ring the Adams operations `ψⁿ`, `n ≥ 1`, are ring endomorphisms, and
 `ψⁿ ∘ ψᵐ = ψⁿᵐ`. Since `ψⁿ x` is the universal Adams polynomial `TauCeti.lambdaAdamsPoly n` in the
 λ-operations of `x`, the product and iteration identities reduce both statements to identities
@@ -71,6 +75,12 @@ special as well, by Elliott's theorem; that case is not treated here.)
   functions with values in a special λ-ring are special.
 * `TauCeti.PreLambdaStructure.isSpecial_binomial_int`: the binomial structure on `ℤ` is special.
 * `TauCeti.PreLambdaStructure.isSpecial_iff_eq_binomial`: it is the only special structure on `ℤ`.
+* `TauCeti.PreLambdaStructure.IsSpecial.lambda_mul_of_isLine`,
+  `TauCeti.PreLambdaStructure.IsSpecial.totalSeries_mul_of_isLine`: `λⁿ (x l) = λⁿ x lⁿ` and
+  `λ_t (x l) = λ_(l t) x` for a line element `l`.
+* `TauCeti.PreLambdaStructure.IsSpecial.isLine_mul`,
+  `TauCeti.PreLambdaStructure.IsSpecial.isLine_pow`: products and powers of line elements are
+  line elements.
 * `TauCeti.PreLambdaStructure.IsSpecial.adams_mul`,
   `TauCeti.PreLambdaStructure.IsSpecial.adams_apply_one`: the Adams operations of a special λ-ring
   are multiplicative and fix `1`.
@@ -272,6 +282,43 @@ theorem isSpecial_iff_eq_binomial {Λ : PreLambdaStructure ℤ} : Λ.IsSpecial �
   refine ⟨fun h => ?_, fun h => h ▸ isSpecial_binomial_int⟩
   ext n m
   simpa using lambda_intCast_of_isLine_one h.isLine_one n m
+
+/-! ### Line elements -/
+
+/-- **The operations on a multiple of a line element**: in a special λ-ring,
+`λⁿ (x l) = λⁿ x lⁿ` for a line element `l`. -/
+theorem IsSpecial.lambda_mul_of_isLine (h : Λ.IsSpecial) {l : R} (hl : Λ.IsLine l) (n : ℕ)
+    (x : R) : Λ.lambda n (x * l) = Λ.lambda n x * l ^ n := by
+  rcases n with _ | n
+  · simp
+  -- the operations on `l` are the elementary symmetric functions of the alphabet `{l}`
+  have hl' : (fun r => Λ.lambda (r + 1) l) = fun r => ({l} : Multiset R).esymm (r + 1) :=
+    funext fun r => by
+      rcases r with _ | r
+      · simp [Multiset.esymm, Multiset.powersetCard_one]
+      · rw [hl.lambda_eq_zero (by omega), Multiset.esymm,
+          Multiset.powersetCard_eq_empty _ (by simp), Multiset.map_zero, Multiset.sum_zero]
+  rw [h.lambda_mul, hl', aeval_lambdaProductPoly_esymm_singleton]
+
+/-- In a special λ-ring, multiplying by a line element `l` rescales the total operation:
+`λ_t (x l) = λ_(l t) x`. -/
+theorem IsSpecial.totalSeries_mul_of_isLine (h : Λ.IsSpecial) {l : R} (hl : Λ.IsLine l) (x : R) :
+    Λ.totalSeries (x * l) = PowerSeries.rescale l (Λ.totalSeries x) := by
+  ext n
+  rw [coeff_totalSeries, PowerSeries.coeff_rescale, coeff_totalSeries,
+    h.lambda_mul_of_isLine hl, mul_comm]
+
+/-- In a special λ-ring the product of two line elements is a line element. -/
+theorem IsSpecial.isLine_mul (h : Λ.IsSpecial) {l l' : R} (hl : Λ.IsLine l) (hl' : Λ.IsLine l') :
+    Λ.IsLine (l * l') :=
+  Λ.isLine_iff.2 fun _ hn => by rw [h.lambda_mul_of_isLine hl', hl.lambda_eq_zero hn, zero_mul]
+
+/-- In a special λ-ring every power of a line element is a line element. -/
+theorem IsSpecial.isLine_pow (h : Λ.IsSpecial) {l : R} (hl : Λ.IsLine l) (k : ℕ) :
+    Λ.IsLine (l ^ k) := by
+  induction k with
+  | zero => simpa using h.isLine_one
+  | succ k ih => simpa [pow_succ] using h.isLine_mul ih hl
 
 /-! ### Adams operations -/
 
