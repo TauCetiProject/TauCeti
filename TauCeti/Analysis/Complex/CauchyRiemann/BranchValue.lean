@@ -10,6 +10,7 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.Integral
 import Mathlib.Analysis.Calculus.FDeriv.Measurable
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import TauCeti.Analysis.Complex.OperatorNorm
+import Mathlib.Analysis.Calculus.Deriv.Pow
 
 /-!
 # Finite energy of a Cauchy--Riemann solution near a branch value
