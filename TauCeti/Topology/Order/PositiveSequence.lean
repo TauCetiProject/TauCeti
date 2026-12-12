@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecificLimits.Basic
+import Mathlib.Topology.Order.MonotoneConvergence
 
 /-!
 # Decreasing positive minorants
