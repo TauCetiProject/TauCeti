@@ -77,7 +77,7 @@ theorem IsValuationPair.exists_blockTriangular_mul_eq_map (hR : R.IsValuationPai
     simpa [hL, rank_one] using (rank_mul_le_right L X).trans (rank_le_card_height X)
   obtain ⟨r, -, hr⟩ := TauCeti.exists_injective_nat_lt_of_apply_lt wt
   obtain ⟨W, hT, h0⟩ := hR.exists_blockTriangular_and_eq_zero_off_range X e r
-  set W' := GeneralLinearGroup.map R.subtype W
+  set W' := GeneralLinearGroup.map R.subtype W with hW'
   -- `W X = E T` with `E` the standard frame on the coordinates `e` and `T = (W X)|ₑ`.
   set T := ((W' : Matrix n n A) * X).submatrix e id
   set E : Matrix n p R := (1 : Matrix n n R).submatrix id e
@@ -100,8 +100,10 @@ theorem IsValuationPair.exists_blockTriangular_mul_eq_map (hR : R.IsValuationPai
     TauCeti.mem_blockTriangularGroup_iff.mp <|
       inv_mem (TauCeti.mem_blockTriangularGroup_iff.mpr hT)
   -- The entries of `W⁻¹` over `A` are those of `W⁻¹` over `R` (`GeneralLinearGroup.map`).
-  have hW : ((W'⁻¹ : GL n A) : Matrix n n A) = ((W⁻¹ : GL n R) : Matrix n n R).map Subtype.val :=
-    rfl
+  have hW : ((W'⁻¹ : GL n A) : Matrix n n A) = ((W⁻¹ : GL n R) : Matrix n n R).map Subtype.val := by
+    ext i j
+    rw [hW', ← Matrix.GeneralLinearGroup.map_inv]
+    exact Matrix.GeneralLinearGroup.map_apply _ _ _ _
   refine ⟨Tu⁻¹, fun _ _ h ↦ hTu' (hr _ _ h), ((W⁻¹ : GL n R) : Matrix n n R) * E,
     Eᵀ * (W : Matrix n n R), ?_, ?_⟩
   · simp only [Matrix.mul_assoc, E, transpose_submatrix, transpose_one]
