@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.KLR.GradedFinite
 public import TauCeti.RepresentationTheory.KLR.Cyclotomic.Grading
 public import TauCeti.RingTheory.Idempotents.Lifting.Grading
 

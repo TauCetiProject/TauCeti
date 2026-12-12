@@ -28,9 +28,9 @@ commutative ring. No condition on the kernel is needed.
 
 The proof is Fitting's argument in the commutative Artinian ring `K[x]`: the descending chain
 `xⁿK[x]` stabilizes, so `xᵐ = xᵐ⁺¹y` for some `m ≥ 1` and `y ∈ K[x]`, and `xᵐyᵐ` is an
-idempotent with the same image as `x`. This is the argument showing that idempotents lift modulo
-every ideal of a strongly π-regular ring, such as an Artinian ring (T. Y. Lam, *A First Course in
-Noncommutative Rings*, 2nd ed., Exercise 23.6(1), for power stabilization).
+idempotent with the same image as `x`. This is the classical Fitting-lemma approach to lifting
+idempotents over Artinian rings; see T. Y. Lam, *A First Course in Noncommutative Rings*, 2nd ed.,
+§21 (the theory of idempotents).
 
 ## Provenance
 
@@ -59,7 +59,7 @@ theorem IsIntegral.exists_isIdempotentElem_mem_adjoin_map_eq (f : F) {x : A}
   have : Module.Finite K C := Algebra.finite_adjoin_simple_of_isIntegral hx
   have : IsArtinianRing C := IsArtinianRing.of_finite K C
   let s : C := ⟨x, Algebra.self_mem_adjoin_singleton K x⟩
-  obtain ⟨n, y, hm⟩ := IsArtinianRing.exists_pow_add_two_mul_eq_pow_succ s
+  obtain ⟨n, y, hm⟩ := TauCeti.IsArtinianRing.exists_pow_add_two_mul_eq_pow_succ s
   set m := n + 1
   have hidem := (Commute.all s y).isIdempotentElem_mul_pow_of_pow_succ_mul_eq hm
   refine ⟨_, ((s * y) ^ m).property, hidem.map C.val, ?_⟩
