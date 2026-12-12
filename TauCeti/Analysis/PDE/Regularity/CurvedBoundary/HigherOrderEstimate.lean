@@ -344,9 +344,11 @@ theorem exists_value_eq_value_restrictL_and_norm_le_of_contDiff_graph (m : ℕ) 
   obtain ⟨U', U, L, ν, c₀, hΦ, hΨ, hν, himage, hx₀U', hx₀H, hΦx₀⟩ :=
     exists_isChangeOfVariables_halfSpace_of_contDiff_graph (by omega) hh₀ hr₀ hγ0
       (by exact_mod_cast hγ : ContDiff ℝ (m + 2 : ℕ) γ) hgraph
-  obtain ⟨hΨΦ, hΦΨ, hΦc, hΨc⟩ := leftInverse_and_continuous_graphFlattening_conj e hγ.continuous
+  -- `Φ = e⁻¹ ∘ G⁻¹ ∘ e` is a homeomorphism with inverse `Ψ`.
+  let χ := (e.toHomeomorph.trans (graphFlattening γ hγ.continuous).symm).trans e.symm.toHomeomorph
   have h := exists_value_eq_value_restrictL_and_norm_le_of_isChangeOfVariables (mu := mu) (W := W)
-    m hΦ hΨ hΨΦ hΦΨ hΦc hΨc hν himage hx₀U' hx₀H (by rwa [hΦx₀]) lam Lam A
+    m hΦ hΨ χ.symm_apply_apply χ.apply_symm_apply χ.continuous χ.symm.continuous hν himage hx₀U'
+    hx₀H (by rwa [hΦx₀]) lam Lam A
   rwa [hΦx₀] at h
 
 /-! ### The global estimate -/
