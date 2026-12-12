@@ -17,6 +17,9 @@ invariance under reversal and splitting the count at any nonzero entry. Finally,
 scaling every entry by a nonzero element of an ordered ring, or a list of signs by a nonzero
 sign, preserves the count.
 
+The number of sign variations is even exactly when `firstSign` and `lastSign` agree
+(`List.even_signVariations_iff_firstSign_eq_lastSign`).
+
 These are the append and scaling laws for variations of sign sequences used in
 the Sturm and Descartes counting arguments; see Basu–Pollack–Roy, *Algorithms
 in Real Algebraic Geometry*, Chapter 2.
