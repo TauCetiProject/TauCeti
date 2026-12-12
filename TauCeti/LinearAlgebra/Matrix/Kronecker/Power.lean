@@ -36,8 +36,9 @@ diagonal, and that of the matrix of an equivalence `f` is the matrix of the equi
 * `Matrix.kroneckerPower_eq_kroneckerPi`: expresses `kroneckerPower` as a constant-family
   `Matrix.kroneckerPi`.
 * `Matrix.kroneckerPower_mul`, `Matrix.kroneckerPower_one`, `Matrix.transpose_kroneckerPower`,
-  `Matrix.reindex_kroneckerPower`: the Kronecker power is multiplicative, sends `1` to `1`, and
-  commutes with transposition and reindexing.
+  `Matrix.reindex_kroneckerPower`, `Matrix.map_kroneckerPower`: the Kronecker power is
+  multiplicative, sends `1` to `1`, and commutes with transposition, reindexing and monoid
+  homomorphisms applied to the entries.
 * `Matrix.transpose_kroneckerPower_mul_self`: the Kronecker power of a matrix with `Aᵀ * A = 1`
   satisfies the same identity.
 * `Matrix.toMatrix_piTensorProductMap_mulVecLin`: the Kronecker power is the matrix of `A` acting
@@ -79,6 +80,13 @@ variable {κ}
 theorem transpose_kroneckerPower [CommMonoid R] [Fintype κ] (A : Matrix m n R) :
     (A.kroneckerPower κ)ᵀ = Aᵀ.kroneckerPower κ := by
   simp only [kroneckerPower_eq_kroneckerPi, transpose_kroneckerPi]
+
+/-- Applying a monoid homomorphism to the entries commutes with the Kronecker power. -/
+@[simp]
+theorem map_kroneckerPower [CommMonoid R] [Fintype κ] {S F : Type*} [CommMonoid S] [FunLike F R S]
+    [MonoidHomClass F R S] (A : Matrix m n R) (f : F) :
+    (A.kroneckerPower κ).map f = (A.map f).kroneckerPower κ := by
+  simp only [kroneckerPower_eq_kroneckerPi, map_kroneckerPi]
 
 /-- Reindexing the rows and columns of a Kronecker power along `Equiv.piCongrRight` is the
 Kronecker power of the reindexed matrix. -/

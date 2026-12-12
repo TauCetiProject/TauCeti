@@ -21,12 +21,16 @@ index type `ι` (the case `m = n = ι`), `GL_ι(R) × GL_ι(R)` acts on `MvPolyn
 
 `((g₁, g₂) • f)(X) = f (g₁⁻¹ * X * g₂)`.
 
+The diagonal case `(g, g)` is conjugation of the generic matrix, `f ↦ f (g⁻¹ * X * g)`. It is a left
+action of `GL_ι(R)` by algebra endomorphisms.
+
 ## Main definitions
 
 * `Matrix.mvPolynomialSubst A B`: the algebra endomorphism `f ↦ f (A * X * B)` of
   `MvPolynomial (m × n) R`.
 * `TauCeti.mvPolynomialMatrixRep R ι`: the representation of `GL ι R × GL ι R` on
   `MvPolynomial (ι × ι) R` by `(g₁, g₂) • f = f (g₁⁻¹ * X * g₂)`.
+* `Matrix.GeneralLinearGroup.conjSubst g`: the conjugation `f ↦ f (g⁻¹ * X * g)`.
 
 ## Main results
 
@@ -34,6 +38,15 @@ index type `ι` (the case `m = n = ι`), `GL_ι(R) × GL_ι(R)` acts on `MvPolyn
   `A * Z * B`.
 * `Matrix.mvPolynomialSubst_comp_mvPolynomialSubst`: composition of substitutions.
 * `MvPolynomial.IsHomogeneous.mvPolynomialSubst`: substitution preserves homogeneous components.
+* `Matrix.GeneralLinearGroup.aeval_conjSubst`: evaluating `f (g⁻¹ * X * g)` at `Z` evaluates `f` at
+  `g⁻¹ * Z * g`.
+* `Matrix.GeneralLinearGroup.conjSubst_one`, `Matrix.GeneralLinearGroup.conjSubst_mul`:
+  conjugation is a left action.
+
+The conjugation is `New.Average.conjSubst` in
+`grh/src/New/UpperBound/ElementaryDivisors/InvariantAverage.lean` of
+[lsernau/grh-lean](https://github.com/lsernau/grh-lean/tree/72fead102f663d5c7a407964a13dc0cf9d977207/grh)
+(Apache 2.0, Copyright 2026 Anthropic, PBC), with the inverse there taken through `ι`.
 -/
 
 public section
@@ -126,6 +139,55 @@ theorem mvPolynomialSubst_comp_mvPolynomialSubst (A : Matrix m m R) (B : Matrix 
     ← Matrix.map_apply (f := mvPolynomialSubst A B), hmat]
 
 end Matrix
+
+namespace Matrix.GeneralLinearGroup
+
+variable {n R : Type*} [Fintype n] [DecidableEq n] [CommSemiring R]
+
+/-- Conjugation of the generic square matrix: the algebra map sending a polynomial `ψ` in the
+entries of `X` to the polynomial `X ↦ ψ (g⁻¹ * X * g)`, the substitution
+`Matrix.mvPolynomialSubst` of `g⁻¹ * X * g`. -/
+noncomputable def conjSubst (g : GL n R) : MvPolynomial (n × n) R →ₐ[R] MvPolynomial (n × n) R :=
+  mvPolynomialSubst (↑g⁻¹ : Matrix n n R) (g : Matrix n n R)
+
+/-- Conjugation by `g` is the substitution of `g⁻¹ * X * g`. -/
+theorem conjSubst_def (g : GL n R) :
+    conjSubst g = mvPolynomialSubst (↑g⁻¹ : Matrix n n R) (g : Matrix n n R) :=
+  (rfl)
+
+/-- Conjugation replaces the variable `X (i, j)` by the entry `(i, j)` of `g⁻¹ * X * g`. -/
+@[simp]
+theorem conjSubst_X (g : GL n R) (ij : n × n) :
+    conjSubst g (X ij) =
+      ∑ st : n × n, C ((↑g⁻¹ : Matrix n n R) ij.1 st.1 * (g : Matrix n n R) st.2 ij.2) * X st := by
+  rw [conjSubst_def, mvPolynomialSubst_X, Fintype.sum_prod_type, Matrix.mul_apply,
+    Finset.sum_comm]
+  refine Finset.sum_congr rfl fun s _ ↦ ?_
+  simp only [Matrix.mul_apply, Matrix.map_apply, mvPolynomialX_apply, Finset.sum_mul, map_mul]
+  refine Finset.sum_congr rfl fun t _ ↦ ?_
+  ring
+
+/-- Evaluating the conjugate of `ψ` at a matrix `Z` over an `R`-algebra `S` evaluates `ψ` at
+`g⁻¹ * Z * g`, with `g` and `g⁻¹` mapped into `S`. -/
+theorem aeval_conjSubst {S : Type*} [CommSemiring S] [Algebra R S] (g : GL n R)
+    (Z : Matrix n n S) (ψ : MvPolynomial (n × n) R) :
+    aeval (fun ij ↦ Z ij.1 ij.2) (conjSubst g ψ) =
+      aeval (fun ij ↦ ((↑g⁻¹ : Matrix n n R).map (algebraMap R S) * Z *
+        (g : Matrix n n R).map (algebraMap R S)) ij.1 ij.2) ψ :=
+  aeval_mvPolynomialSubst _ _ Z ψ
+
+/-- Conjugation by the identity matrix is the identity. -/
+@[simp]
+theorem conjSubst_one : conjSubst (1 : GL n R) = AlgHom.id R (MvPolynomial (n × n) R) := by
+  rw [conjSubst_def, inv_one, Units.val_one, mvPolynomialSubst_one_one]
+
+/-- Conjugation is a left action: conjugating by `g` and then by `h` is conjugating by `h * g`. -/
+theorem conjSubst_mul (g h : GL n R) :
+    conjSubst (h * g) = (conjSubst h).comp (conjSubst g) := by
+  rw [conjSubst_def, conjSubst_def, conjSubst_def, mvPolynomialSubst_comp_mvPolynomialSubst,
+    _root_.mul_inv_rev, Units.val_mul, Units.val_mul]
+
+end Matrix.GeneralLinearGroup
 
 namespace MvPolynomial.IsHomogeneous
 
