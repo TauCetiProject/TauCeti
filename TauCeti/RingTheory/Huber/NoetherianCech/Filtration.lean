@@ -46,7 +46,7 @@ private theorem map_erase_faceIdeal_pow_le [DecidableEq ι]
   let _ := faceTopology f P hf p (S.erase a.val)
   let _ := faceTopology f P hf (p + 1) S
   rw [Ideal.map_pow]
-  exact pow_le_pow_left' (map_eraseRingHom_idealOfDefinition_le f P hf p S a) i
+  exact pow_le_pow_left (map_eraseRingHom_idealOfDefinition_le f P hf p S a) i
 
 /-- Restriction from a deleted face preserves every level of the face filtration. -/
 theorem cechLocalizationRestriction_erase_mem_faceFiltration [DecidableEq ι]

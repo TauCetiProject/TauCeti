@@ -47,11 +47,8 @@ theorem large (B : ℝ) : ∃ M : ℕ, 0 < M ∧ B < ∑ n ∈ M.divisors, (n : 
     have hp := Nat.pos_of_mem_divisors hn
     rw [Nat.cast_div (Nat.mem_divisors.mp hn).1 (by positivity)]
     field_simp
-  have hz : ∑ n ∈ (range N).erase 0, 1 / (n : ℝ) = ∑ n ∈ range N, 1 / (n : ℝ) := by
-    refine sum_subset (erase_subset _ _) ?_
-    intro n hn h
-    have : n = 0 := by_contra fun ht ↦ h (mem_erase.mpr ⟨ht, hn⟩)
-    simp [this]
+  have hz : ∑ n ∈ (range N).erase 0, 1 / (n : ℝ) = ∑ n ∈ range N, 1 / (n : ℝ) :=
+    sum_erase _ (by simp)
   rw [sum_congr rfl he, ← hz]
   refine sum_le_sum_of_subset_of_nonneg ?_ (fun _ _ _ ↦ by positivity)
   intro n hn
@@ -187,7 +184,7 @@ end TotientBlock
 open TotientBlock in
 /-- Even decay to zero and monotonicity of the normalized radii along multiples
 do not suffice for divergence to transfer to the totient-weighted sum. -/
-public theorem Nat.exists_not_summable_summable_mul_totient_div :
+public theorem TauCeti.exists_not_summable_summable_mul_totient_div :
     ∃ ψ : ℕ → ℝ, (∀ n, 0 ≤ ψ n ∧ ψ n ≤ 1 / 2) ∧ Tendsto ψ atTop (𝓝 0) ∧
       (∀ q n : ℕ, q ∣ n → ψ n / n ≤ ψ q / q) ∧
       ¬ Summable ψ ∧ Summable (fun n : ℕ ↦ ψ n * n.totient / n) := by
