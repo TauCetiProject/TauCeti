@@ -10,7 +10,7 @@ public import Mathlib.Basic.Real.Basic
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 public import Mathlib.LinearAlgebra.Matrix.PosDef
 import Mathlib.Algebra.BigOperators.Field
-import Mathlib.LinearAlgebra.Matrix.Nondegenerate
+import Mathlib.Algebra.Order.Star.Real
 
 /-!
 # Linear smoothers: Nadaraya–Watson, local polynomials and leave-one-out
@@ -113,6 +113,33 @@ theorem nadarayaWatson_eq_div (Y : ι → ℝ) (t : ℝ) :
     nadarayaWatson K h x Y t = (∑ i, K ((x i - t) / h) * Y i) / ∑ j, K ((x j - t) / h) := by
   simp only [nadarayaWatson_def, nadarayaWatsonWeight_def, div_mul_eq_mul_div, ← sum_div]
 
+/-- The response to a single unit observation is its Nadaraya–Watson weight. -/
+@[simp]
+theorem nadarayaWatson_single [DecidableEq ι] (j : ι) (t : ℝ) :
+    nadarayaWatson K h x (Pi.single j 1) t = nadarayaWatsonWeight K h x t j := by
+  simp [nadarayaWatson_def, Pi.single_apply]
+
+/-- The Nadaraya–Watson estimator is additive in the responses. -/
+@[simp]
+theorem nadarayaWatson_add (Y Z : ι → ℝ) (t : ℝ) :
+    nadarayaWatson K h x (Y + Z) t =
+      nadarayaWatson K h x Y t + nadarayaWatson K h x Z t := by
+  simp [nadarayaWatson_def, mul_add, sum_add_distrib]
+
+/-- The Nadaraya–Watson estimator commutes with scaling the responses. -/
+@[simp]
+theorem nadarayaWatson_smul (c : ℝ) (Y : ι → ℝ) (t : ℝ) :
+    nadarayaWatson K h x (c • Y) t = c • nadarayaWatson K h x Y t := by
+  simp [nadarayaWatson_def, mul_left_comm, mul_sum]
+
+variable {K h x} in
+/-- Each Nadaraya–Watson weight is `0` when the kernel values sum to `0`. -/
+@[simp]
+theorem nadarayaWatsonWeight_of_sum_eq_zero {t : ℝ}
+    (hK : ∑ j, K ((x j - t) / h) = 0) (i : ι) :
+    nadarayaWatsonWeight K h x t i = 0 := by
+  rw [nadarayaWatsonWeight_def, hK, div_zero]
+
 variable {K h x} in
 /-- The Nadaraya–Watson weights sum to `1` when the kernel values do not sum to `0`. -/
 theorem sum_nadarayaWatsonWeight {t : ℝ} (hK : ∑ j, K ((x j - t) / h) ≠ 0) :
@@ -157,6 +184,17 @@ theorem localPolynomialGram_def (t : ℝ) :
       diagonal (fun i ↦ K ((x i - t) / h)) * localPolynomialDesign p x t := by
   rw [localPolynomialGram]
 
+/-- The entries of the local polynomial Gram matrix are weighted moments of the design. -/
+@[simp]
+theorem localPolynomialGram_apply (t : ℝ) (j l : Fin (p + 1)) :
+    localPolynomialGram K h p x t j l =
+      ∑ i, K ((x i - t) / h) * (x i - t) ^ ((j : ℕ) + (l : ℕ)) := by
+  rw [localPolynomialGram_def, Matrix.mul_apply]
+  simp only [mul_diagonal, transpose_apply, localPolynomialDesign_apply, pow_add]
+  congr 1
+  ext i
+  ring
+
 /-- The local polynomial coefficients `β̂(t) = (Xᵀ W X)⁻¹ Xᵀ W Y` of degree `p` at `t`
 (Fan–Gijbels, (3.5)), with Mathlib's inverse, which is `0` for a singular `Xᵀ W X`. -/
 def localPolynomialCoeff (Y : ι → ℝ) (t : ℝ) : Fin (p + 1) → ℝ :=
@@ -168,6 +206,34 @@ theorem localPolynomialCoeff_def (Y : ι → ℝ) (t : ℝ) :
     localPolynomialCoeff K h p x Y t = (localPolynomialGram K h p x t)⁻¹ *ᵥ
       ((localPolynomialDesign p x t)ᵀ *ᵥ fun i ↦ K ((x i - t) / h) * Y i) := by
   rw [localPolynomialCoeff]
+
+/-- The local polynomial coefficients are additive in the responses. -/
+@[simp]
+theorem localPolynomialCoeff_add (Y Z : ι → ℝ) (t : ℝ) :
+    localPolynomialCoeff K h p x (Y + Z) t =
+      localPolynomialCoeff K h p x Y t + localPolynomialCoeff K h p x Z t := by
+  rw [localPolynomialCoeff_def, localPolynomialCoeff_def, localPolynomialCoeff_def,
+    ← mulVec_add, ← mulVec_add]
+  congr 2
+  ext i
+  simp [mul_add]
+
+/-- The local polynomial coefficients commute with scaling the responses. -/
+@[simp]
+theorem localPolynomialCoeff_smul (c : ℝ) (Y : ι → ℝ) (t : ℝ) :
+    localPolynomialCoeff K h p x (c • Y) t = c • localPolynomialCoeff K h p x Y t := by
+  rw [localPolynomialCoeff_def, localPolynomialCoeff_def, ← mulVec_smul, ← mulVec_smul]
+  congr 2
+  ext i
+  simp [mul_left_comm]
+
+variable {K h p x} in
+/-- The local polynomial coefficients vanish when the Gram matrix is singular. -/
+@[simp]
+theorem localPolynomialCoeff_of_det_eq_zero {t : ℝ}
+    (hG : (localPolynomialGram K h p x t).det = 0) (Y : ι → ℝ) :
+    localPolynomialCoeff K h p x Y t = 0 := by
+  rw [localPolynomialCoeff_def, nonsing_inv_apply_not_isUnit _ (by simp [hG]), zero_mulVec]
 
 /-- The weighted least-squares criterion `∑ i, K((x i - t)/h) (Y i - ∑ k, β k (x i - t)^k)²` of
 local polynomial regression, written with the design matrix. -/
@@ -203,13 +269,6 @@ theorem localPolynomialCriterion_add (Y : ι → ℝ) (t : ℝ) (β v : Fin (p +
     ← sum_sub_distrib, ← sum_add_distrib]
   exact sum_congr rfl fun i _ ↦ by ring
 
-/-- `v ⬝ Xᵀ W X v = ∑ i, K((x i - t)/h) ((X v) i)²`. -/
-private theorem dotProduct_localPolynomialGram_mulVec (t : ℝ) (v : Fin (p + 1) → ℝ) :
-    v ⬝ᵥ (localPolynomialGram K h p x t *ᵥ v) =
-      ∑ i, K ((x i - t) / h) * (localPolynomialDesign p x t *ᵥ v) i ^ 2 := by
-  rw [localPolynomialGram_mulVec, dotProduct_mulVec, vecMul_transpose, dotProduct]
-  exact sum_congr rfl fun i _ ↦ by ring
-
 /-- `Xᵀ W (Y - X β) = Xᵀ W Y - Xᵀ W X β`. -/
 private theorem localPolynomial_normal (Y : ι → ℝ) (t : ℝ) (β : Fin (p + 1) → ℝ) :
     ((localPolynomialDesign p x t)ᵀ *ᵥ
@@ -237,33 +296,14 @@ theorem localPolynomialCoeff_eq_iff {t : ℝ} (hG : IsUnit (localPolynomialGram 
     rw [hβ, mulVec_mulVec, nonsing_inv_mul _ hG, one_mulVec]
 
 variable {K h p x} in
-/-- For nonnegative weights, `v ⬝ Xᵀ W X v = 0` forces `Xᵀ W X v = 0`. -/
-private theorem localPolynomialGram_mulVec_eq_zero {t : ℝ} (hK : ∀ i, 0 ≤ K ((x i - t) / h))
-    {v : Fin (p + 1) → ℝ} (hv : v ⬝ᵥ (localPolynomialGram K h p x t *ᵥ v) = 0) :
-    localPolynomialGram K h p x t *ᵥ v = 0 := by
-  rw [dotProduct_localPolynomialGram_mulVec,
-    sum_eq_zero_iff_of_nonneg fun i _ ↦ mul_nonneg (hK i) (sq_nonneg _)] at hv
-  rw [localPolynomialGram_mulVec]
-  convert mulVec_zero (localPolynomialDesign p x t)ᵀ using 2
-  funext i
-  rcases mul_eq_zero.1 (hv i (mem_univ i)) with h0 | h0
-  · simp [h0]
-  · simp [pow_eq_zero_iff two_ne_zero |>.1 h0]
-
-variable {K h p x} in
 /-- For nonnegative weights and an invertible `Xᵀ W X`, the matrix `Xᵀ W X` is positive
 definite. -/
 theorem localPolynomialGram_posDef {t : ℝ} (hK : ∀ i, 0 ≤ K ((x i - t) / h))
     (hG : IsUnit (localPolynomialGram K h p x t).det) : (localPolynomialGram K h p x t).PosDef := by
-  refine posDef_iff_dotProduct_mulVec.2 ⟨?_, fun v hv ↦ ?_⟩
-  · rw [localPolynomialGram_def, ← conjTranspose_eq_transpose_of_trivial]
-    exact isHermitian_conjTranspose_mul_mul _
-      (isHermitian_diagonal_of_self_adjoint _ (IsSelfAdjoint.all _))
-  · rw [star_trivial]
-    refine (dotProduct_localPolynomialGram_mulVec K h p x t v ▸
-      sum_nonneg fun i _ ↦ mul_nonneg (hK i) (sq_nonneg _)).lt_of_ne' fun h0 ↦ hv ?_
-    exact eq_zero_of_mulVec_eq_zero (isUnit_iff_ne_zero.1 hG)
-      (localPolynomialGram_mulVec_eq_zero hK h0)
+  have hPSD := (PosSemidef.diagonal hK).conjTranspose_mul_mul_same
+    (localPolynomialDesign p x t)
+  rw [conjTranspose_eq_transpose_of_trivial, ← localPolynomialGram_def] at hPSD
+  exact hPSD.posDef_iff_det_ne_zero.2 (isUnit_iff_ne_zero.1 hG)
 
 variable {K h p x} in
 /-- **The local polynomial coefficients minimize the criterion.** If `Xᵀ W X` is invertible and
@@ -306,10 +346,12 @@ theorem localPolynomialCoeff_zero (Y : ι → ℝ) (t : ℝ) :
     localPolynomialCoeff K h 0 x Y t 0 = nadarayaWatson K h x Y t := by
   have hG : localPolynomialGram K h 0 x t = of fun _ _ ↦ ∑ i, K ((x i - t) / h) := by
     ext a b
-    simp [localPolynomialGram_def, Matrix.mul_apply, diagonal_apply, Fin.fin_one_eq_zero a,
-      Fin.fin_one_eq_zero b]
-  simp [localPolynomialCoeff_def, hG,
-    nadarayaWatson_eq_div, mulVec, dotProduct, div_eq_inv_mul, Ring.inverse_eq_inv']
+    simp [localPolynomialGram_apply, Fin.fin_one_eq_zero a, Fin.fin_one_eq_zero b]
+  let : Subsingleton (Fin (0 + 1)) := Fin.subsingleton_one
+  rw [localPolynomialCoeff_def, Matrix.inv_subsingleton, hG, mulVec_diagonal]
+  simp only [of_apply, Ring.inverse_eq_inv', mulVec, dotProduct,
+    transpose_apply, localPolynomialDesign_apply, Fin.val_zero, pow_zero, one_mul,
+    nadarayaWatson_eq_div, div_eq_inv_mul]
 
 end LocalPolynomial
 
@@ -345,12 +387,12 @@ theorem nadarayaWatson_leaveOneOut (K : ℝ → ℝ) (h : ℝ) (x Y : ι → ℝ
     (∑ j ∈ univ.erase i, nadarayaWatsonWeight K h x (x i) j * Y j) /
         (1 - nadarayaWatsonWeight K h x (x i) i) =
       nadarayaWatson K h (fun j : {j // j ≠ i} ↦ x j) (fun j ↦ Y j) (x i) := by
-  set k : ι → ℝ := fun j ↦ K ((x j - x i) / h)
+  set k : ι → ℝ := fun j ↦ K ((x j - x i) / h) with hk
   have hsub (f : ι → ℝ) : ∑ j : {j // j ≠ i}, f j = ∑ j ∈ univ.erase i, f j :=
     (sum_subtype _ (fun j ↦ by simp) f).symm
   rw [nadarayaWatson_eq_div, hsub (fun j ↦ k j * Y j), hsub k]
   simp only [nadarayaWatsonWeight_def, div_mul_eq_mul_div, ← sum_div]
-  change ((∑ j ∈ univ.erase i, k j * Y j) / ∑ j, k j) / (1 - k i / ∑ j, k j) = _
+  simp only [← hk]
   have hsum : ∑ j, k j = k i + ∑ j ∈ univ.erase i, k j := (add_sum_erase _ _ (mem_univ i)).symm
   by_cases hS : ∑ j, k j = 0
   · have hz : ∀ j ∈ univ.erase i, k j = 0 := by
