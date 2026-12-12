@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.AlgebraicGeometry.EllipticCurve.DivisionPolynomial.Basic
 public import Mathlib.AlgebraicGeometry.EllipticCurve.Projective.Point
 public import TauCeti.Analysis.Complex.ModularForms.LevelOne.JInputs
 public import TauCeti.Analysis.Complex.UpperHalfPlane.PeriodPair
@@ -12,10 +13,11 @@ public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.Pointed.Basic
 public import TauCeti.AlgebraicGeometry.EllipticCurve.NormalForms
 import Mathlib.Analysis.Calculus.InverseFunctionTheorem.Deriv
 import Mathlib.Analysis.Complex.Liouville
-import Mathlib.NumberTheory.LSeries.HurwitzZetaValues
 import Mathlib.NumberTheory.ModularForms.LevelOne.GradedRing
 import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.Basic
+import TauCeti.AlgebraicGeometry.EllipticCurve.DivisionPolynomial.Basic
 import TauCeti.AlgebraicGeometry.EllipticCurve.Weierstrass
+import TauCeti.Analysis.Complex.UpperHalfPlane.PeriodPair.Invariants
 import TauCeti.Analysis.SpecialFunctions.Elliptic.Weierstrass.Order
 
 /-!
@@ -35,7 +37,7 @@ the complex uniformization `ℂ / Λ ≃ E(ℂ)`.
 
 The discriminant of the curve is `g₂³ - 27 g₃²`. For the lattice `ℤ τ + ℤ` of a point `τ` of the
 upper half-plane, the lattice sums are Eisenstein series, `g₂ = (4 π⁴ / 3) E₄(τ)` and
-`g₃ = (8 π⁶ / 27) E₆(τ)` (by Mathlib's `tsum_eisSummand_eq_riemannZeta_mul_eisensteinSeries`), so
+`g₃ = (8 π⁶ / 27) E₆(τ)` (`UpperHalfPlane.g₂_periodPair`, `UpperHalfPlane.g₃_periodPair`), so
 the identity `E₄³ - E₆² = 1728 Δ` (`ModularForm.discriminant_eq_E₄_cube_sub_E₆_sq`) gives
 `g₂³ - 27 g₃² = (2 π)¹² Δ(τ)`, which does not vanish. Every lattice is a nonzero multiple of such a
 lattice, and rescaling a lattice by `c` multiplies `g₂` by `c⁻⁴` and `g₃` by `c⁻⁶`; so the
@@ -73,10 +75,6 @@ while it vanishes on `Λ` and nowhere else. A point `(x, y)` of the curve with `
 * `PeriodPair.isShortNF_weierstrassCurve`: the curve is in short normal form.
 * `PeriodPair.weierstrassCurve_smul`: rescaling the lattice by `c` changes the curve by the
   variable change with `u = c`.
-* `UpperHalfPlane.G_periodPair`: `G k (ℤ τ + ℤ) = 2 ζ(k) E_k(τ)` for `k ≥ 3`.
-* `UpperHalfPlane.mdifferentiable_G_periodPair`: `G k (ℤ τ + ℤ)` is holomorphic in `τ` for `k ≥ 3`;
-  hence so are `g₂(ℤ τ + ℤ)` and `g₃(ℤ τ + ℤ)` (`UpperHalfPlane.mdifferentiable_g₂_periodPair`,
-  `UpperHalfPlane.mdifferentiable_g₃_periodPair`).
 * `UpperHalfPlane.weierstrassCurve_Δ_periodPair`: the discriminant of the curve of `ℤ τ + ℤ` is
   `(2 π)¹² Δ(τ)`.
 * `UpperHalfPlane.weierstrassCurve_c₄_periodPair`,
@@ -88,6 +86,8 @@ while it vanishes on `Λ` and nowhere else. A point `(x, y)` of the curve with `
   `g₂³ - 27 g₃²`, and it is nonzero.
 * `PeriodPair.weierstrassCurve_c₄`, `PeriodPair.weierstrassCurve_c₆`: the invariants
   `c₄ = 12 g₂` and `c₆ = 216 g₃`.
+* `PeriodPair.eval_Ψ₃_weierstrassCurve`: the `3`-division polynomial of the curve is
+  `3 X⁴ - (3 / 2) g₂ X² - 3 g₃ X - g₂² / 16`.
 * `PeriodPair.weierstrassCurve_j`, `UpperHalfPlane.weierstrassCurve_j_periodPair`: the
   `j`-invariant, and its identification with the modular invariant `TauCeti.ModularForm.j`.
 * `PeriodPair.weierstrassCurve_j_eq_1728_iff`, `PeriodPair.weierstrassCurve_j_eq_zero_iff`: the
@@ -135,58 +135,6 @@ open Complex ModularForm UpperHalfPlane WeierstrassCurve
 
 open scoped Real
 
-/-! ### Lattice sums of `ℤ τ + ℤ` -/
-
-namespace UpperHalfPlane
-
-/-- For `k ≥ 3` the lattice sum `G k` of `ℤ τ + ℤ` is the Eisenstein series `2 ζ(k) E_k(τ)`. -/
-lemma G_periodPair (τ : ℍ) {k : ℕ} (hk : 3 ≤ k) :
-    τ.periodPair.G k = 2 * riemannZeta k * E hk τ := by
-  have h := tsum_eisSummand_eq_riemannZeta_mul_eisensteinSeries hk τ
-  rw [PeriodPair.G,
-    ← ((finTwoArrowEquiv ℤ).trans τ.periodPair.latticeEquivProd.symm.toEquiv).tsum_eq]
-  -- Mathlib has no evaluation lemma for `E`, which is `(1 / 2) • eisensteinSeriesSIF` by
-  -- definition; Mathlib's `EisensteinSeries.q_expansion_riemannZeta` unfolds it the same way.
-  have hE : E hk τ = (1 / 2 : ℂ) * eisensteinSeries (N := 1) 0 k τ := rfl
-  rw [hE, mul_comm 2, mul_assoc, ← mul_assoc 2, mul_one_div_cancel two_ne_zero, one_mul, ← h]
-  refine tsum_congr fun v ↦ ?_
-  simp [EisensteinSeries.eisSummand, PeriodPair.latticeEquiv_symm_apply]
-
-/-- `g₂(ℤ τ + ℤ) = (4 π⁴ / 3) E₄(τ)`. -/
-lemma g₂_periodPair (τ : ℍ) : τ.periodPair.g₂ = 4 * π ^ 4 / 3 * E₄ τ := by
-  rw [PeriodPair.g₂, G_periodPair τ (by norm_num), Nat.cast_ofNat, riemannZeta_four]
-  ring
-
-/-- `g₃(ℤ τ + ℤ) = (8 π⁶ / 27) E₆(τ)`. -/
-lemma g₃_periodPair (τ : ℍ) : τ.periodPair.g₃ = 8 * π ^ 6 / 27 * E₆ τ := by
-  have hζ : riemannZeta 6 = π ^ 6 / 945 := by
-    have h := riemannZeta_two_mul_nat (k := 3) (by norm_num)
-    norm_num [show bernoulli 6 = 1 / 42 by decide +kernel, Nat.factorial] at h
-    rw [h]
-    ring
-  rw [PeriodPair.g₃, G_periodPair τ (by norm_num), Nat.cast_ofNat, hζ]
-  ring
-
-open scoped Manifold in
-/-- For `k ≥ 3`, the lattice Eisenstein series `G_k(ℤ τ + ℤ)` is holomorphic in `τ`. -/
-lemma mdifferentiable_G_periodPair {k : ℕ} (hk : 3 ≤ k) : MDiff fun τ : ℍ ↦ τ.periodPair.G k := by
-  simp only [fun τ : ℍ ↦ G_periodPair τ hk]
-  exact mdifferentiable_const.mul (ModularFormClass.holo (E hk))
-
-open scoped Manifold in
-/-- The lattice invariant `g₂(ℤ τ + ℤ)` is holomorphic in `τ`. -/
-lemma mdifferentiable_g₂_periodPair : MDiff fun τ : ℍ ↦ τ.periodPair.g₂ := by
-  simp only [PeriodPair.g₂]
-  exact mdifferentiable_const.mul (mdifferentiable_G_periodPair (by norm_num))
-
-open scoped Manifold in
-/-- The lattice invariant `g₃(ℤ τ + ℤ)` is holomorphic in `τ`. -/
-lemma mdifferentiable_g₃_periodPair : MDiff fun τ : ℍ ↦ τ.periodPair.g₃ := by
-  simp only [PeriodPair.g₃]
-  exact mdifferentiable_const.mul (mdifferentiable_G_periodPair (by norm_num))
-
-end UpperHalfPlane
-
 /-! ### The Weierstrass curve of a period lattice -/
 
 namespace PeriodPair
@@ -231,6 +179,14 @@ lemma weierstrassCurve_c₄ : L.weierstrassCurve.c₄ = 12 * L.g₂ := by
 /-- The invariant `c₆` of the Weierstrass curve of a lattice is `216 g₃`. -/
 lemma weierstrassCurve_c₆ : L.weierstrassCurve.c₆ = 216 * L.g₃ := by
   rw [c₆_of_isShortNF, weierstrassCurve_a₆]
+  ring
+
+/-- The `3`-division polynomial of the Weierstrass curve `Y² = X³ - (g₂ / 4) X - g₃ / 4` of a
+lattice is `3 X⁴ - (3 / 2) g₂ X² - 3 g₃ X - g₂² / 16`. -/
+lemma eval_Ψ₃_weierstrassCurve (x : ℂ) :
+    L.weierstrassCurve.Ψ₃.eval x =
+      3 * x ^ 4 - 3 / 2 * L.g₂ * x ^ 2 - 3 * L.g₃ * x - L.g₂ ^ 2 / 16 := by
+  simp [WeierstrassCurve.eval_Ψ₃]
   ring
 
 /-- Rescaling the lattice by `c` changes its Weierstrass curve by the variable change
