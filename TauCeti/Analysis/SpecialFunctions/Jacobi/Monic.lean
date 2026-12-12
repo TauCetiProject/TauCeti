@@ -80,8 +80,7 @@ theorem monic_jacobiMeasure (hα : -1 < α) (hβ : -1 < β) (n : ℕ) :
     monic (jacobiMeasure α β) n = C (jacobi α β n).leadingCoeff⁻¹ * jacobi α β n := by
   have hμ := isOrthogonalityMeasure_jacobiMeasure hα hβ
   have hdeg := degree_jacobi_real (by linarith : -2 < α + β) n
-  have hlc : (jacobi α β n).leadingCoeff ≠ 0 :=
-    leadingCoeff_ne_zero.2 (ne_zero_of_coe_le_degree hdeg.ge)
+  have hlc := leadingCoeff_jacobi_ne_zero_real (by linarith : -2 < α + β) n
   refine (eq_monic hμ.integrable_pow (hμ.natCast_le_encard_support n) ?_ ?_ fun q hq => ?_).symm
   · rw [Monic, leadingCoeff_mul, leadingCoeff_C, inv_mul_cancel₀ hlc]
   · rw [natDegree_C_mul (inv_ne_zero hlc), natDegree_eq_of_degree_eq_some hdeg]
@@ -116,8 +115,7 @@ private theorem derivative_monic_jacobiMeasure_eq (hα : -1 < α) (hβ : -1 < β
 theorem derivative_monic_jacobiMeasure (hα : -1 < α) (hβ : -1 < β) (n : ℕ) :
     derivative (monic (jacobiMeasure α β) (n + 1)) =
       C ((n : ℝ) + 1) * monic (jacobiMeasure (α + 1) (β + 1)) n := by
-  have hlc : (jacobi (α + 1) (β + 1) n).leadingCoeff ≠ 0 :=
-    leadingCoeff_ne_zero.2 (ne_zero_of_coe_le_degree (degree_jacobi_real (by linarith) n).ge)
+  have hlc := leadingCoeff_jacobi_ne_zero_real (by linarith : -2 < α + 1 + (β + 1)) n
   -- Both sides are multiples of `pₙ^{α+1,β+1}`; the coefficients of `Xⁿ` identify the scalar.
   have h : derivative (monic (jacobiMeasure α β) (n + 1)) =
       C ((jacobi α β (n + 1)).leadingCoeff⁻¹ * (2⁻¹ * ((n : ℝ) + α + β + 2)) *
@@ -144,8 +142,7 @@ theorem pairing_derivative_monic_jacobiMeasure (hα : -1 < α) (hβ : -1 < β) (
   · simp
   have hN := mul_jacobiNormSq_add_one_add_one (α := α) (β := β) (n := m)
     (by linarith [m.cast_nonneg (α := ℝ)])
-  have hL : (jacobi α β (m + 1)).leadingCoeff ≠ 0 :=
-    leadingCoeff_ne_zero.2 (ne_zero_of_coe_le_degree (degree_jacobi_real (by linarith) _).ge)
+  have hL := leadingCoeff_jacobi_ne_zero_real (by linarith : -2 < α + β) (m + 1)
   rw [derivative_monic_jacobiMeasure_eq hα hβ, pairing_C_mul_left, pairing_C_mul_right,
     pairing_def, integral_jacobi_mul_jacobi_jacobiMeasure (by linarith) (by linarith),
     ite_eq_left rfl, pairing_monic_self_jacobiMeasure hα hβ]
