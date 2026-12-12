@@ -110,37 +110,6 @@ theorem norm_sq_satakeStringTop_mul_norm_sq_satakeStringTop_neg (hq : 0 < q)
     push_cast
     ring
 
-/-- The root multiset of one block in rank `N`, with one occurrence for every position
-`0 ≤ j < m` and no occurrences when `m = 0`. -/
-noncomputable def satakeBlockRoots (q : ℝ) (N : ℤ) (m : ℕ) (z : ℂ) (s : ℝ) : Multiset ℂ :=
-  ∑ j : Fin m, {satakeStringTop q N m z s * (q : ℂ) ^ (-((j : ℕ) : ℤ))}
-
-/-- Each position contributes a singleton to the multiset, even if some roots coincide. -/
-theorem satakeBlockRoots_def (q : ℝ) (N : ℤ) (m : ℕ) (z : ℂ) (s : ℝ) :
-    satakeBlockRoots q N m z s =
-      ∑ j : Fin m, {satakeStringTop q N m z s * (q : ℂ) ^ (-((j : ℕ) : ℤ))} :=
-  (rfl)
-
-/-- An empty block contributes no roots. -/
-@[simp]
-theorem satakeBlockRoots_zero (q : ℝ) (N : ℤ) (z : ℂ) (s : ℝ) :
-    satakeBlockRoots q N 0 z s = 0 := by
-  simp [satakeBlockRoots_def]
-
-/-- The number of roots of a block, counted with multiplicity, is its length. -/
-@[simp]
-theorem card_satakeBlockRoots (q : ℝ) (N : ℤ) (m : ℕ) (z : ℂ) (s : ℝ) :
-    (satakeBlockRoots q N m z s).card = m := by
-  simp [satakeBlockRoots_def, Multiset.card_sum]
-
-/-- Forgetting the multiplicities of a block recovers the string used in the root-chain
-bounds. -/
-@[simp]
-theorem toFinset_satakeBlockRoots (q : ℝ) (N : ℤ) (m : ℕ) (z : ℂ) (s : ℝ) :
-    (satakeBlockRoots q N m z s).toFinset = rootString q (satakeStringTop q N m z s) m := by
-  ext x
-  simp [satakeBlockRoots_def, Fin.exists_iff, eq_comm]
-
 section Blocks
 
 variable {ι : Type*} {n : ℕ} {lengths : ι → ℕ}
@@ -178,23 +147,10 @@ theorem rpow_mul_satakeBlockParameter (hq : 0 < q) (N : ℤ) (x : Σ a, Fin (len
     (q ^ (((N : ℝ) - 1) / 2) : ℝ) * satakeBlockParameter q z s x =
       satakeStringTop q N (lengths x.1) (z x.1) (s x.1) * (q : ℂ) ^ (-((x.2 : ℕ) : ℤ)) := by
   rw [satakeBlockParameter_apply, satakeStringTop_def]
-  let t := ((N : ℝ) + lengths x.1 - 2) / 2 - s x.1
-  have hpow : q ^ t / q ^ (x.2 : ℕ) =
-      q ^ (((N : ℝ) - 1) / 2) *
-        q ^ (((lengths x.1 : ℝ) - 1) / 2 - s x.1 - (x.2 : ℕ)) := by
-    rw [← Real.rpow_sub_natCast hq.ne', ← Real.rpow_add hq]
-    congr 1
-    dsimp only [t]
-    ring
-  symm
-  calc
-    _ = z x.1 * (q ^ t : ℝ) * (↑((q ^ (x.2 : ℕ))⁻¹) : ℂ) := by
-      simp only [t, zpow_neg, zpow_natCast, Complex.ofReal_inv, Complex.ofReal_pow]
-    _ = z x.1 * (↑(q ^ t / q ^ (x.2 : ℕ)) : ℂ) := by
-      rw [mul_assoc, ← Complex.ofReal_mul, ← div_eq_mul_inv]
-    _ = _ := by
-      rw [congrArg Complex.ofReal hpow, Complex.ofReal_mul]
-      ac_rfl
+  rw [mul_left_comm, mul_assoc, ← Complex.ofReal_zpow, ← Complex.ofReal_mul, ← Complex.ofReal_mul,
+    ← Real.rpow_add hq, ← Real.rpow_add_intCast hq.ne']
+  push_cast
+  ring_nf
 
 /-- The zeroth Hecke eigenvalue is one for every block family and scale. -/
 @[simp]
@@ -259,15 +215,15 @@ even when the family has infinitely many empty blocks. -/
 theorem roots_glnHeckePolynomial_satakeBlockEigenvalues_eq_sum [DecidableEq ι] (hq : 0 < q) :
     (glnHeckePolynomial n (q : ℂ) (satakeBlockEigenvalues q z s e)).roots =
       ∑ a ∈ (Finset.univ.map e.toEmbedding).image Sigma.fst,
-        satakeBlockRoots q n (lengths a) (z a) (s a) := by
+        rootStringMultiset q (satakeStringTop q n (lengths a) (z a) (s a)) (lengths a) := by
+  let _ := Fintype.ofEquiv (Fin n) e
   have hpositions : ((Finset.univ.map e.toEmbedding).image Sigma.fst).sigma
       (fun a ↦ (Finset.univ : Finset (Fin (lengths a)))) = Finset.univ.map e.toEmbedding := by
-    ext x
-    have hx : x ∈ Finset.univ.map e.toEmbedding := Finset.mem_map_equiv.mpr (Finset.mem_univ _)
-    exact iff_of_true (Finset.mem_sigma.mpr ⟨Finset.mem_image_of_mem _ hx, Finset.mem_univ _⟩) hx
+    simpa only [Finset.map_univ_equiv, Finset.preimage_univ] using
+      Finset.sigma_image_fst_preimage_mk (Finset.univ.map e.toEmbedding)
   rw [roots_glnHeckePolynomial_satakeBlockEigenvalues z s e hq,
     ← Multiset.sum_map_singleton (Multiset.map _ _), Multiset.map_map, Finset.sum_map_val]
-  simp only [satakeBlockRoots_def, Finset.sum_sigma', hpositions, Function.comp_apply]
+  simp only [rootStringMultiset_eq_sum, Finset.sum_sigma', hpositions, Function.comp_apply]
 
 /-- For `0 < q`, suppose `‖z a‖ = 1` on occupied blocks. All twists at `q = 1` and all zero
 twists give unitary strings. For the other occupied blocks, assume `1 < q` and

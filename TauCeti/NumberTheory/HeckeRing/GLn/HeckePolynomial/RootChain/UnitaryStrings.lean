@@ -32,6 +32,7 @@ This file proves the two root-chain consequences of such a string decomposition:
 
 * `TauCeti.rootString` and `TauCeti.mem_rootString_iff`: the finite set `{c * q ^ (-i) | i < m}`
   and its membership characterization.
+* `TauCeti.rootStringMultiset` counts each position of a string, including repeated roots.
 * `TauCeti.IsUnitaryRootString` and `TauCeti.isUnitaryRootString_iff`: the Speh-string norm
   condition `‖c‖ ^ 2 = q ^ (N + m - 2)` and its characterization.
 * `TauCeti.IsComplementaryRootString` and `TauCeti.isComplementaryRootString_iff`: the
@@ -79,6 +80,42 @@ noncomputable def rootString (q : ℝ) (c : ℂ) (m : ℕ) : Finset ℂ :=
 theorem mem_rootString_iff {q : ℝ} {c x : ℂ} {m : ℕ} :
     x ∈ rootString q c m ↔ ∃ i < m, c * (q : ℂ) ^ (-(i : ℤ)) = x := by
   simp [rootString]
+
+/-- The multiset of the `m` positions of a root string with top `c` and scale `q`. -/
+noncomputable def rootStringMultiset (q : ℝ) (c : ℂ) (m : ℕ) : Multiset ℂ :=
+  (Finset.range m).val.map fun j : ℕ ↦ c * (q : ℂ) ^ (-(j : ℤ))
+
+/-- An empty string contributes no roots. -/
+@[simp]
+theorem rootStringMultiset_zero (q : ℝ) (c : ℂ) : rootStringMultiset q c 0 = 0 := by
+  simp [rootStringMultiset]
+
+/-- The cardinality of a root string counted with multiplicity is its length. -/
+@[simp]
+theorem card_rootStringMultiset (q : ℝ) (c : ℂ) (m : ℕ) :
+    (rootStringMultiset q c m).card = m := by
+  simp [rootStringMultiset]
+
+/-- Forgetting multiplicities recovers the underlying root string. -/
+@[simp]
+theorem toFinset_rootStringMultiset (q : ℝ) (c : ℂ) (m : ℕ) :
+    (rootStringMultiset q c m).toFinset = rootString q c m := by
+  simp [rootStringMultiset, rootString, Multiset.toFinset_map]
+
+/-- A root occurs in a string precisely when it is the root at some position. -/
+@[simp]
+theorem mem_rootStringMultiset_iff {q : ℝ} {c x : ℂ} {m : ℕ} :
+    x ∈ rootStringMultiset q c m ↔ ∃ j : Fin m, c * (q : ℂ) ^ (-((j : ℕ) : ℤ)) = x := by
+  rw [← Multiset.mem_toFinset, toFinset_rootStringMultiset, mem_rootString_iff]
+  simp [Fin.exists_iff]
+
+/-- The multiset of a string is the sum of the singleton roots indexed by its positions. -/
+theorem rootStringMultiset_eq_sum (q : ℝ) (c : ℂ) (m : ℕ) :
+    rootStringMultiset q c m = ∑ j : Fin m, {c * (q : ℂ) ^ (-((j : ℕ) : ℤ))} := by
+  rw [Fin.sum_univ_eq_sum_range (fun j : ℕ ↦ ({c * (q : ℂ) ^ (-(j : ℤ))} : Multiset ℂ)),
+    rootStringMultiset, ← Multiset.sum_map_singleton (Multiset.map _ _), Multiset.map_map,
+    Finset.sum_map_val]
+  rfl
 
 /-- A string of length `m` with top `c` is a *unitary* (Speh) string for `(q, N)` when
 `‖c‖ ^ 2 = q ^ (N + m - 2)`. -/

@@ -38,7 +38,7 @@ example : (glnHeckePolynomial 2 ((4 : ℝ) : ℂ) (satakeBlockEigenvalues
     Finset.map_univ_equiv, Finset.image_univ_of_surjective hblocks]
   have h : satakeStringTop 4 2 1 1 0 = 2 := by
     norm_num [satakeStringTop_def, ← Real.sqrt_eq_rpow]
-  simp [satakeBlockRoots_def, h, two_nsmul]
+  simp [rootStringMultiset_eq_sum, h, two_nsmul]
 
 -- The complementary pair with twists ±1/4.
 example :
