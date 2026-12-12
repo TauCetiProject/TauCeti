@@ -22,9 +22,9 @@ distance comparison theorem to the identity diffeomorphism between the native me
 gives distortion factor `exp (K * |t - s|)`. The same bounds imply joint continuity of extended
 distance and propagate completeness from one time slice.
 
-The hypotheses are stated directly for the native Levi-Civita Ricci tensor and allow arbitrary
-convex time sets, including their endpoints. The distance conclusions use a global spatial
-Ricci bound; local curvature bounds and compact localization are separate results.
+The pointwise comparison allows arbitrary convex time sets, including their endpoints.
+It is available for the native Levi-Civita Ricci tensor and in a reciprocal form for the
+Ricci tensor of the bundled metrics. The distance conclusions use a global spatial Ricci bound.
 
 ## References
 
@@ -117,6 +117,24 @@ theorem inner_self_exp_bounds_of_ricci_bound {S : Set ℝ} (hS : Convex ℝ S)
     rw [← mul_assoc, he, one_mul] at h
     simpa only [c, q, neg_mul] using h
   · simpa only [c, q, mul_comm] using hu
+
+/-- If the metric pairing satisfies the diagonal Ricci equation `∂ₜ g(v,v) = -2 Ric(v,v)`
+and a quadratic Ricci bound on a convex time set, then the same exponential factor bounds the
+pairing in both time directions. -/
+theorem inner_self_le_exp_mul_and_le_exp_mul_of_ricci_bound {S : Set ℝ} (hS : Convex ℝ S)
+    (x : M) (v : TangentSpace I x)
+    (heq : ∀ t ∈ S, HasDerivWithinAt (fun τ ↦ (g τ).inner x v v)
+      (-2 * (g t).ricciTensor x v v) S t)
+    (K : ℝ)
+    (hRic : ∀ t ∈ S, |(g t).ricciTensor x v v| ≤ K * (g t).inner x v v)
+    {s t : ℝ} (hs : s ∈ S) (ht : t ∈ S) :
+    (g t).inner x v v ≤ Real.exp ((2 * K) * |t - s|) * (g s).inner x v v ∧
+      (g s).inner x v v ≤ Real.exp ((2 * K) * |t - s|) * (g t).inner x v v := by
+  have upper {a b : ℝ} (ha : a ∈ S) (hb : b ∈ S) :=
+    (inner_self_exp_bounds_of_ricci_bound g hS x v
+      (fun τ hτ ↦ by simpa only [(g τ).ricciTensor_def] using heq τ hτ) K
+      (fun τ hτ ↦ by simpa only [(g τ).ricciTensor_def] using hRic τ hτ) ha hb).2
+  exact ⟨upper hs ht, by simpa only [abs_sub_comm s t] using upper ht hs⟩
 
 /-- A Ricci quadratic bound at one point and vector bounds the metric pairing by the square of
 the exponential factor that compares lengths. -/
