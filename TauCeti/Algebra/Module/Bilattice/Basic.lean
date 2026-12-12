@@ -168,6 +168,7 @@ def scalar (B : Bilattice R K V) (r : R) : Hom B B where
   toLinearMap := algebraMap R K r • LinearMap.id
   map_mem i x hx := by simpa [algebraMap_smul] using (B.lattice i).smul_mem r hx
 
+@[simp]
 theorem toLinearMap_scalar (B : Bilattice R K V) (r : R) :
     (scalar B r).toLinearMap = algebraMap R K r • LinearMap.id := (rfl)
 

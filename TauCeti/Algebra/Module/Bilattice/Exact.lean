@@ -174,6 +174,7 @@ def Hom.subspaceLift (f : Hom B C) (S : Submodule K W) (hf : ∀ x, f x ∈ S) :
   toLinearMap := f.toLinearMap.codRestrict S hf
   map_mem i x hx := f.map_mem i x hx
 
+@[simp]
 theorem Hom.subspaceLift_toLinearMap (f : Hom B C) (S : Submodule K W)
     (hf : ∀ x, f x ∈ S) :
     (f.subspaceLift S hf).toLinearMap = f.toLinearMap.codRestrict S hf := (rfl)
@@ -240,6 +241,7 @@ def Hom.quotientLift (f : Hom B C) (S : Submodule K V)
     obtain ⟨x, hx, rfl⟩ := hx
     simpa using f.map_mem i x hx
 
+@[simp]
 theorem Hom.quotientLift_toLinearMap (f : Hom B C) (S : Submodule K V)
     (hf : S ≤ LinearMap.ker f.toLinearMap) :
     (f.quotientLift S hf).toLinearMap = S.liftQ f.toLinearMap hf := (rfl)
