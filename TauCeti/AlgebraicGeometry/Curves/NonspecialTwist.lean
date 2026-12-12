@@ -13,6 +13,7 @@ public import TauCeti.AlgebraicGeometry.LineBundle.Pullback
 public import TauCeti.AlgebraicGeometry.LineBundle.TensorProduct
 public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.RelativeDimension
 import TauCeti.AlgebraicGeometry.Curves.Cohomology.Basic
+import TauCeti.AlgebraicGeometry.Curves.Degree.Twist
 import TauCeti.AlgebraicGeometry.Curves.HighDegree
 import TauCeti.AlgebraicGeometry.LineBundle.PointSubtraction
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Degree.EulerCharacteristic
@@ -84,8 +85,6 @@ private theorem exists_positive_nonspecial_twist (K : Type u) [Field K] [Algebra
       Subsingleton (Scheme.Modules.Cohomology
         (tensorProduct L ((pullback (Limits.pullback.snd _ _)).obj M)).obj 1) := by
   let f := X ↘ Spec (.of k)
-  have : CompactSpace X := QuasiCompact.compactSpace_of_compactSpace f
-  have : QuasiSeparatedSpace X := quasiSeparatedSpace_of_quasiSeparated f
   let g := Spec.map (CommRingCat.ofHom (algebraMap k K))
   let Y := Limits.pullback g f
   let _ : Y.Over (Spec (.of K)) := ⟨Limits.pullback.fst g f⟩
@@ -101,11 +100,11 @@ private theorem exists_positive_nonspecial_twist (K : Type u) [Field K] [Algebra
     (2 * (genus : ℤ) - L.eulerDegree K).toNat
   let N := tensorProduct L ((pullback (Limits.pullback.snd g f)).obj M)
   have hdegree : N.eulerDegree K = L.eulerDegree K + M.eulerDegree k := by
-    dsimp only [N]
-    rw [← LineBundleClass.eulerDegree_mk]
-    rw [LineBundleClass.mk_tensorProduct, LineBundleClass.eulerDegree_mul_of_smooth,
-      LineBundleClass.eulerDegree_mk, LineBundleClass.eulerDegree_mk,
-      eulerDegree_pullback (IsPullback.of_hasPullback g f).flip]
+    have := SmoothOfRelativeDimension.smooth 1 f
+    simpa only [N, LineBundleClass.pullback_mk, ← LineBundleClass.mk_tensorProduct,
+      LineBundleClass.eulerDegree_mk] using
+      LineBundleClass.eulerDegree_mul_pullback (IsPullback.of_hasPullback g f).flip
+        (LineBundleClass.mk L) (LineBundleClass.mk M)
   have hlarge : 2 * (genus : ℤ) ≤ N.eulerDegree K := by
     rw [hdegree, hM]
     omega

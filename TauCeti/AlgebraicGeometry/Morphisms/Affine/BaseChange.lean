@@ -8,6 +8,7 @@ module
 public import Mathlib.AlgebraicGeometry.Morphisms.Affine
 public import Mathlib.AlgebraicGeometry.Morphisms.Separated
 public import Mathlib.AlgebraicGeometry.Pullbacks
+import TauCeti.AlgebraicGeometry.Scheme.Opens
 
 /-!
 # Affine morphisms and base-changed projection composites
@@ -23,6 +24,17 @@ public section
 universe u
 
 open CategoryTheory Limits
+
+open AlgebraicGeometry in
+/-- An affine morphism pulls a two-affine-open cover back to a two-affine-open cover. -/
+theorem AlgebraicGeometry.Scheme.Hom.exists_two_affine_opens_of_isAffineHom
+    {X Y : AlgebraicGeometry.Scheme.{u}} (f : X ⟶ Y) [AlgebraicGeometry.IsAffineHom f]
+    (h : ∃ U V : Y.Opens, AlgebraicGeometry.IsAffineOpen U ∧
+      AlgebraicGeometry.IsAffineOpen V ∧ U ⊔ V = ⊤) :
+    ∃ U V : X.Opens, AlgebraicGeometry.IsAffineOpen U ∧
+      AlgebraicGeometry.IsAffineOpen V ∧ U ⊔ V = ⊤ := by
+  obtain ⟨U, V, hU, hV, hUV⟩ := h
+  exact ⟨f ⁻¹ᵁ U, f ⁻¹ᵁ V, hU.preimage f, hV.preimage f, f.preimage_sup_eq_top hUV⟩
 
 namespace AlgebraicGeometry.Scheme.Hom
 

@@ -284,6 +284,13 @@ def pullbackTensorProductIso (f : X ⟶ Y) (L K : InvertibleSheaf Y) :
       (eqToIso (pullback_obj_obj f L).symm ⊗ᵢ eqToIso (pullback_obj_obj f K).symm) ≪≫
       (tensorProductObjIso ((pullback f).obj L) ((pullback f).obj K)).symm)
 
+/-- Taking a residue fibre commutes with tensoring line bundles. -/
+def residueFiberTensorProductIso {R : Type u} [CommRing R] {S : Scheme.{u}}
+    [S.Over (Spec (.of R))] (L M : InvertibleSheaf S) (p : PrimeSpectrum R) :
+    (L.tensorProduct M).residueFiber p ≅ (L.residueFiber p).tensorProduct (M.residueFiber p) := by
+  simp only [residueFiber_def]
+  exact pullbackTensorProductIso _ L M
+
 /-- On underlying sheaves, `pullbackTensorProductIso` is the tensor comparison of module
 pullback, read through `tensorProductObjIso` on both sides. -/
 @[simp]

@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.Curves.TwoChartModel.Classification
 public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Regular
 public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.RelativeDimension
 import TauCeti.AlgebraicGeometry.Curves.Smooth
+import TauCeti.AlgebraicGeometry.Morphisms.Affine.BaseChange
 
 /-!
 # Two affine opens covering a regular proper curve
@@ -68,5 +69,17 @@ theorem exists_two_affine_opens_of_smooth (X : Scheme.{u}) [X.Over (Spec (.of k)
   have := SmoothOfRelativeDimension.smooth 1 (X ↘ Spec (.of k))
   have := isDiscreteValuationRing_stalk_of_smooth k (X := X)
   exact X.exists_two_affine_opens (k := k)
+
+/-- An affine base change of a smooth proper connected curve is covered by two affine opens. -/
+theorem exists_two_affine_opens_of_curve_baseChange
+    {R : Type u} [CommRing R] [Algebra k R] {C X : Scheme.{u}}
+    [C.Over (Spec (.of k))] [X.Over (Spec (.of R))]
+    [IsProper (C ↘ Spec (.of k))] [SmoothOfRelativeDimension 1 (C ↘ Spec (.of k))]
+    [ConnectedSpace C] {g : X ⟶ C}
+    (hX : IsPullback g (X ↘ Spec (.of R)) (C ↘ Spec (.of k)) (Spec.algebraMap k R)) :
+    ∃ U V : X.Opens, IsAffineOpen U ∧ IsAffineOpen V ∧ U ⊔ V = ⊤ := by
+  have : IsAffineHom g := MorphismProperty.of_isPullback hX.flip
+    (isAffineHom_of_isAffine (Spec.algebraMap k R))
+  exact g.exists_two_affine_opens_of_isAffineHom (C.exists_two_affine_opens_of_smooth (k := k))
 
 end AlgebraicGeometry.Scheme

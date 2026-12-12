@@ -164,4 +164,17 @@ theorem finiteDimensional_cohomology_of_smooth_of_connected [IsProper (X ↘ Spe
   have := isDiscreteValuationRing_stalk_of_smooth k (X := X)
   exact finiteDimensional_cohomology_of_isCurveOver k M n
 
+/-- Cohomology of a quasi-coherent module on an affine base change of a fixed smooth
+proper connected curve vanishes in degrees at least two. -/
+theorem subsingleton_cohomology_of_two_le_of_curve_baseChange
+    {R : Type u} [CommRing R] [Algebra k R] {C Y : Scheme.{u}}
+    [C.Over (Spec (.of k))] [Y.Over (Spec (.of R))]
+    [IsProper (C ↘ Spec (.of k))] [SmoothOfRelativeDimension 1 (C ↘ Spec (.of k))]
+    [ConnectedSpace C] (M : Y.Modules) [M.IsQuasicoherent] {g : Y ⟶ C}
+    (hY : IsPullback g (Y ↘ Spec (.of R)) (C ↘ Spec (.of k)) (Spec.algebraMap k R))
+    (q : ℕ) (hq : 2 ≤ q) : Subsingleton (Cohomology M q) := by
+  have : IsProper (Y ↘ Spec (.of R)) := MorphismProperty.of_isPullback hY inferInstance
+  exact subsingleton_cohomology_of_two_le_of_isSeparated (R := R)
+    (Scheme.exists_two_affine_opens_of_curve_baseChange hY) M q hq
+
 end AlgebraicGeometry.Scheme.Modules
