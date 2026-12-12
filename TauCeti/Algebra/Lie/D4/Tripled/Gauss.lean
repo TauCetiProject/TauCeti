@@ -59,7 +59,8 @@ theorem rootSubgroupPoints_inl_mul_inr (i : Fin 4) (a b : A) (c : Aˣ)
   apply Units.ext
   simp only [Units.val_mul, coe_rootSubgroupPoints_inl, coe_rootSubgroupPoints_inr,
     toAdd_ofAdd, raisingMatrix_def, loweringMatrix_def, coe_weightTorusPoints,
-    kostantTorusMatrix_apply, diagGL_coe, torusCharacter_mulSingle]
+    kostantTorusMatrix_apply, Matrix.GeneralLinearGroup.coe_diagonal_apply,
+        torusCharacter_mulSingle]
   simpa only [weightTable_weight] using
     weightTable.one_add_raising_mul_one_add_lowering i a b c hc
 

@@ -139,9 +139,10 @@ theorem supSeminorm_apply_X_le_one [IsDaggerAlgebra K C] {σ : Type*} [Finite σ
   -- The pullback of a classical point of `C` is a classical point of `W`, with the same values.
   let := Ideal.Quotient.field y.asIdeal
   have := IsDaggerAlgebra.finite_quotient_of_isMaximal K y.asIdeal
-  have hy : (y.asIdeal.comap φ).IsMaximal := by
+  have hy : (y.asIdeal.comap (φ : W σ →+* C)).IsMaximal := by
     have h := ((Ideal.Quotient.mkₐ K y.asIdeal).comp φ).ker_isMaximal_of_isAlgebraic
-    have hker : RingHom.ker ((Ideal.Quotient.mkₐ K y.asIdeal).comp φ) = y.asIdeal.comap φ := by
+    have hker : RingHom.ker ((Ideal.Quotient.mkₐ K y.asIdeal).comp φ : W σ →+* C ⧸ y.asIdeal) =
+        y.asIdeal.comap (φ : W σ →+* C) := by
       ext
       simp [RingHom.mem_ker, Ideal.Quotient.eq_zero_iff_mem]
     rwa [hker] at h
@@ -154,10 +155,11 @@ coefficients of Gauss norm at most `1`. -/
 private theorem exists_monic_eval_mem_map_toTate {n : ℕ} {π : W (Fin n) →ₐ[K] C}
     (hπ : Function.Surjective π) {g : W (Fin n)} (hg : supSeminorm K (π g) ≤ 1) :
     ∃ p : (T (Fin n))[X], p.Monic ∧
-      p.eval (toTate (Fin n) K g) ∈ (RingHom.ker π).map (toTate (Fin n) K) ∧
+      p.eval (toTate (Fin n) K g) ∈
+        (RingHom.ker (π : W (Fin n) →+* C)).map (toTate (Fin n) K : W (Fin n) →+* T (Fin n)) ∧
       ∀ i, ‖p.coeff i‖ ≤ 1 := by
   have := IsDaggerAlgebra.of_surjective_washnitzerAlgebra π hπ
-  set J := (RingHom.ker π).map (toTate (Fin n) K)
+  set J := (RingHom.ker (π : W (Fin n) →+* C)).map (toTate (Fin n) K : W (Fin n) →+* T (Fin n))
   have hB : IsAffinoidAlgebra K (T (Fin n) ⧸ J) := isAffinoidAlgebra_tate.quotient J
   -- The induced map `C → T_n ⧸ I T_n` pulls classical points back to classical points.
   let ι : C →ₐ[K] T (Fin n) ⧸ J :=
@@ -262,7 +264,7 @@ private theorem exists_pow_add_sum_mem_of_toTate {σ : Type*} [Finite σ] {I : I
   have hfy : ∑ i, toTate σ K (f i) * y i = 0 := by
     have hqx := congrArg (toTate σ K) hqg
     simp only [map_add, map_pow, map_sum, map_mul, map_zero] at hqx
-    simp only [Function.comp_apply, mul_comm (e _)] at he
+    simp only [Function.comp_apply, RingHom.coe_coe, mul_comm (e _)] at he
     simp only [Fintype.sum_sum_type, Sum.elim_inl, Sum.elim_inr, f, y, map_pow, mul_sub,
       mul_neg, Finset.sum_sub_distrib, Finset.sum_neg_distrib]
     linear_combination -hpx - he - hqx
@@ -317,7 +319,8 @@ theorem exists_monic_eval₂_eq_zero_of_supSeminorm_le_one {n : ℕ} {π : W (Fi
   refine ⟨Q, hQ, ?_, hQc⟩
   have h := eval₂_at_apply (p := Q) (π : W (Fin n) →+* C) g
   rw [RingHom.coe_coe] at h
-  rw [h, RingHom.mem_ker.mp hQI]
+  rw [h]
+  exact RingHom.mem_ker.mp hQI
 
 /-- **Adjoining a root of a small monic equation.** If `f ∈ C` is a root of a monic polynomial
 over `W`, acting through `ψ : W → C`, whose coefficients have Gauss norm at most `1`, then `ψ`

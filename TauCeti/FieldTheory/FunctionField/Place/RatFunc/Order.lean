@@ -103,6 +103,25 @@ theorem ord_adicOfIrreducible_algebraMap_irreducible {q p : k[X]} (hq : Irreduci
   · rw [Nat.cast_eq_zero, multiplicity_eq_zero (.of_not_isUnit hq.not_isUnit hp.ne_zero)]
     exact fun hdiv ↦ h (hq.associated_of_dvd hp hdiv)
 
+/-- A polynomial fraction with a power of `q` as denominator is integral at
+every finite place distinct from the place of `q`. -/
+theorem algebraMap_div_pow_mem_integers_of_ne
+    {q : k[X]} (hq : Irreducible q) (r : k[X]) (n : ℕ)
+    (P : Place k (RatFunc k)) (hP : P ≠ adicOfIrreducible hq) (hinf : P ≠ infty k) :
+    algebraMap k[X] (RatFunc k) r / (algebraMap k[X] (RatFunc k) q) ^ n ∈
+      P.integers := by
+  obtain ⟨p, hp, rfl⟩ := (eq_infty_or_exists_eq_adicOfIrreducible P).resolve_left hinf
+  have hassoc : ¬Associated p q := fun h ↦
+    hP ((adicOfIrreducible_eq_adicOfIrreducible_iff hp hq).mpr h)
+  rcases eq_or_ne r 0 with rfl | hr
+  · simp
+  rw [mem_integers_iff_ord_nonneg, div_eq_mul_inv,
+    (adicOfIrreducible hp).ord_mul (RatFunc.algebraMap_ne_zero hr)
+      (inv_ne_zero (pow_ne_zero _ (RatFunc.algebraMap_ne_zero hq.ne_zero))),
+    ord_inv, ord_pow, ord_adicOfIrreducible_algebraMap_irreducible hp hq,
+    ite_eq_right hassoc, mul_zero, neg_zero, add_zero]
+  exact (mem_integers_iff_ord_nonneg _).mp (algebraMap_mem_integers_adicOfIrreducible hp r)
+
 open scoped Classical in
 /-- A squarefree polynomial has order one at the finite place of each of its irreducible factors,
 and order zero at every other finite place. -/
@@ -273,6 +292,23 @@ theorem ord_adicOfIrreducible_X_C_mul_X_zpow {c : k} (hc : c ≠ 0) (n : ℤ) :
     (adicOfIrreducible (irreducible_X (R := k))).ord (RatFunc.C c * RatFunc.X ^ n) = n := by
   simpa [RatFunc.algebraMap_eq_C] using
     ord_adicOfIrreducible_X_algebraMap_mul_X_zpow_mul_X_sub_one_zpow hc n 0
+
+/-- At zero, a nonzero inverse-power term gives `a X ^ d + b / X ^ d` order `-d`. -/
+theorem ord_adicOfIrreducible_X_laurent (a : k) {b : k} (hb : b ≠ 0) (d : ℕ) :
+    (adicOfIrreducible (irreducible_X (R := k))).ord
+      (RatFunc.C a * RatFunc.X ^ d + RatFunc.C b * (RatFunc.X ^ d)⁻¹) = -(d : ℤ) := by
+  rcases Nat.eq_zero_or_pos d with rfl | hd
+  · simp [← map_add, ← RatFunc.algebraMap_eq_C, ord_algebraMap]
+  have hr := ord_adicOfIrreducible_X_C_mul_X_zpow hb (-(d : ℤ))
+  rw [zpow_neg, zpow_natCast] at hr
+  rcases eq_or_ne a 0 with rfl | ha
+  · simpa using hr
+  have hl := ord_adicOfIrreducible_X_C_mul_X_zpow ha (d : ℤ)
+  rw [zpow_natCast] at hl
+  have hx := pow_ne_zero d (RatFunc.X_ne_zero (K := k))
+  rw [ord_add_eq_min_of_ord_ne _ (mul_ne_zero ((_root_.map_ne_zero RatFunc.C).mpr ha) hx)
+    (mul_ne_zero ((_root_.map_ne_zero RatFunc.C).mpr hb) (inv_ne_zero hx))
+    (by rw [hl, hr]; omega), hl, hr, min_eq_right (by omega)]
 
 /-- The order of `c X ^ a (X - 1) ^ b` at the place `X = 1` is `b`. -/
 theorem ord_adicOfIrreducible_X_sub_one_algebraMap_mul_X_zpow_mul_X_sub_one_zpow {c : k}

@@ -34,7 +34,7 @@ theorem exists_pow_eq_bot_of_forall_mem_pow (I : MorphismIdeal C) (R : Type*) [S
     (h : ∀ f : G ⟶ D, (∀ n : ℕ, f ∈ (I ^ n).hom G D) → f = 0) :
     ∃ n : ℕ, I ^ n = ⊥ := by
   have hpow {m n : ℕ} (hmn : m ≤ n) : I ^ n ≤ I ^ m :=
-    pow_le_pow_right_of_le_one' le_top hmn
+    pow_le_pow_right_of_le_one le_top hmn
   -- Stabilize the chain on the hom space from the separator to the coseparator.
   let filtration : ℕ →o (Submodule R (G ⟶ D))ᵒᵈ :=
     ⟨fun n ↦ (I ^ n).homSubmodule R G D, fun _ _ hmn f ↦ by

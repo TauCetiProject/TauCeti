@@ -191,12 +191,8 @@ universe u
 quasi-compact morphism over the base. -/
 theorem isSchemeTheoreticallyDominant_whiskerRight {S : Scheme.{u}} {X Y : Over S}
     (f : X ⟶ Y) (Z : Over S) [IsSchemeTheoreticallyDominant f.left] [QuasiCompact f.left]
-    [Flat Z.hom] : IsSchemeTheoreticallyDominant (f ▷ Z).left := by
-  have h : IsPullback (pullback.fst X.hom Z.hom) (f ▷ Z).left f.left
-      (pullback.fst Y.hom Z.hom) := by
-    refine IsPullback.of_bot ?_ (Over.whiskerRight_left_fst f).symm (.of_hasPullback _ _)
-    simpa only [Over.whiskerRight_left_snd, Over.w] using IsPullback.of_hasPullback X.hom Z.hom
-  exact IsSchemeTheoreticallyDominant.of_isPullback h
+    [Flat Z.hom] : IsSchemeTheoreticallyDominant (f ▷ Z).left :=
+  IsSchemeTheoreticallyDominant.of_isPullback (Over.isPullback_whiskerRight f Z)
 
 /-- Taking the fibre product on the left with a flat scheme preserves schematic dominance of a
 quasi-compact morphism over the base. -/

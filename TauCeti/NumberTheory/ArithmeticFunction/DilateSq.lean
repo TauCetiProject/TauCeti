@@ -27,6 +27,8 @@ summatory functions of the Liouville and Möbius functions.
 * `ArithmeticFunction.dilateSq`: the dilation `f_□` of `f` by squares.
 * `ArithmeticFunction.dilateSq_mul`, `ArithmeticFunction.dilateSq_one`: dilation respects the
   Dirichlet product and fixes `1`.
+* `ArithmeticFunction.support_dilateSq_subset`: dilation keeps the support in a set of indices
+  closed under squaring.
 * `ArithmeticFunction.mul_dilateSq_apply`: `(f * g_□)(n) = ∑_{d² ∣ n} f(n / d²) g(d)`.
 * `ArithmeticFunction.sum_Ioc_dilateSq_mul`:
   `∑_{0 < n ≤ N} (g_□ * f)(n) = ∑_{0 < d ≤ √N} g(d) ∑_{0 < k ≤ N / d²} f(k)`.
@@ -60,6 +62,11 @@ theorem dilateSq_apply (n : ℕ) : f.dilateSq n = if IsSquare n then f n.sqrt el
 theorem dilateSq_apply_sq (m : ℕ) : f.dilateSq (m ^ 2) = f m := by
   simp [dilateSq_apply, sq, Nat.sqrt_eq]
 
+/-- The dilation keeps the value at `1 = 1²`. -/
+@[simp]
+theorem dilateSq_apply_one : f.dilateSq 1 = f 1 := by
+  simpa only [one_pow] using f.dilateSq_apply_sq 1
+
 theorem dilateSq_apply_of_not_isSquare {n : ℕ} (hn : ¬IsSquare n) : f.dilateSq n = 0 := by
   simp [dilateSq_apply, hn]
 
@@ -70,6 +77,15 @@ theorem exists_eq_sq_of_dilateSq_apply_ne_zero {n : ℕ} (hn : f.dilateSq n ≠ 
   refine hn (f.dilateSq_apply_of_not_isSquare ?_)
   rintro ⟨m, rfl⟩
   exact h ⟨m, (sq m).symm⟩
+
+variable {f} in
+/-- **Dilation by squares keeps supports closed under squaring.** The dilation `f_□` vanishes off
+the squares `m²` of the indices `m` with `f(m) ≠ 0`. -/
+theorem support_dilateSq_subset {T : Set ℕ} (hT : ∀ m ∈ T, m ^ 2 ∈ T)
+    (hf : Function.support f ⊆ T) : Function.support f.dilateSq ⊆ T := fun n hn ↦ by
+  obtain ⟨m, rfl⟩ := f.exists_eq_sq_of_dilateSq_apply_ne_zero hn
+  rw [Function.mem_support, dilateSq_apply_sq] at hn
+  exact hT m (hf hn)
 
 end Zero
 

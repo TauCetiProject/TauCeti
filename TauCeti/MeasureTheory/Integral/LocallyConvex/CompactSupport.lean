@@ -227,7 +227,7 @@ on a fixed compact carrier. -/
       f.compactSupportIntegral μ hf + g.compactSupportIntegral μ hg := by
   refine ((eq_compactSupportIntegral_iff μ (hf.add hg)).2 fun ℓ ↦ ?_).symm
   rw [map_add, ℓ.apply_compactSupportIntegral μ f hf, ℓ.apply_compactSupportIntegral μ g hg]
-  simp only [ContinuousMap.add_apply, map_add]
+  simp only [add_apply, map_add]
   exact (integral_add (integrable_apply_of_hasCompactSupport μ ℓ hf)
     (integrable_apply_of_hasCompactSupport μ ℓ hg)).symm
 
@@ -236,7 +236,7 @@ on a fixed compact carrier. -/
     (-f).compactSupportIntegral μ hf.neg = -f.compactSupportIntegral μ hf := by
   refine ((eq_compactSupportIntegral_iff μ hf.neg).2 fun ℓ ↦ ?_).symm
   rw [map_neg, ℓ.apply_compactSupportIntegral μ f hf]
-  simp only [ContinuousMap.neg_apply, map_neg, integral_neg]
+  simp only [neg_apply, map_neg, integral_neg]
 
 /-- The compact-support integral commutes with subtraction. -/
 @[simp] theorem compactSupportIntegral_sub {f g : C(X, E)}
@@ -245,7 +245,7 @@ on a fixed compact carrier. -/
       f.compactSupportIntegral μ hf - g.compactSupportIntegral μ hg := by
   refine ((eq_compactSupportIntegral_iff μ (hf.sub hg)).2 fun ℓ ↦ ?_).symm
   rw [map_sub, ℓ.apply_compactSupportIntegral μ f hf, ℓ.apply_compactSupportIntegral μ g hg]
-  simp only [ContinuousMap.sub_apply, map_sub]
+  simp only [sub_apply, map_sub]
   exact (integral_sub (integrable_apply_of_hasCompactSupport μ ℓ hf)
     (integrable_apply_of_hasCompactSupport μ ℓ hg)).symm
 

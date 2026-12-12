@@ -101,7 +101,7 @@ an arbitrary sub-σ-algebra. This is the global form of Mathlib's
 theorem lintegral_eNorm_condExpL2_le (hm : m ≤ m0) (f : Lp ℝ 2 μ) :
     ∫⁻ x, ‖(condExpL2 ℝ ℝ hm f : α → ℝ) x‖ₑ ∂μ ≤ ∫⁻ x, ‖f x‖ₑ ∂μ := by
   obtain ⟨g, hg, hfg⟩ :=
-    lpMeas.ae_fin_strongly_measurable' hm (condExpL2 ℝ ℝ hm f) two_ne_zero ENNReal.ofNat_ne_top
+    lpMeas.ae_fin_strongly_measurable' hm (condExpL2 ℝ ℝ hm f) ENNReal.ofNat_ne_top
   have hfg' : (fun x => ‖(condExpL2 ℝ ℝ hm f : α → ℝ) x‖ₑ) =ᵐ[μ] fun x => ‖g x‖ₑ :=
     hfg.mono fun x hx => by simp only [hx]
   rw [lintegral_congr_ae hfg']

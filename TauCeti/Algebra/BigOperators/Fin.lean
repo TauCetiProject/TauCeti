@@ -49,6 +49,8 @@ The equivalence omitting the last index also reindexes sums by the preceding ind
 filtered product over `Fin (n + 1)` splits off its first index; when two such products agree and
 so do their first factors, the products over the remaining indices agree. In particular a
 product over the indices below `k.succ` splits off its first index (`Fin.prod_Iio_succ`).
+A product over `Fin i` through `Fin.castLE` is the product over the indices below `i : Fin n`
+(`Fin.prod_castLE_eq_prod_Iio`, additively `Fin.sum_castLE_eq_sum_Iio`).
 
 A product (or sum) over all subsets `s : Finset (Fin n)` splits into `∅` and nonempty subsets
 grouped by their maximum element `j : Fin n` (`Fin.prod_univ_finset_eq_mul_prod_insert_max`,
@@ -341,6 +343,18 @@ theorem eq_of_forall_sum_castLE_eq {M : Type*} [AddCommMonoid M] [IsLeftCancelAd
   rw [h i i.isLt.le] at h₁
   exact (congrArg a (Fin.ext rfl)).trans ((add_left_cancel h₁).trans (congrArg b (Fin.ext rfl)))
 
+/-- A product over `Fin i` through `Fin.castLE` is the product over the indices of `Fin n` below
+`i`. -/
+@[to_additive /-- A sum over `Fin i` through `Fin.castLE` is the sum over the indices of `Fin n`
+below `i`. -/]
+theorem prod_castLE_eq_prod_Iio {M : Type*} [CommMonoid M] {n : ℕ} (i : Fin n) (f : Fin n → M) :
+    ∏ j : Fin i, f (castLE i.isLt.le j) = ∏ j ∈ Finset.Iio i, f j := by
+  refine (Finset.prod_map Finset.univ (castLEEmb i.isLt.le) f).symm.trans
+    (congrArg (fun s : Finset (Fin n) ↦ ∏ j ∈ s, f j) ?_)
+  ext j
+  simp only [Finset.mem_map, Finset.mem_univ, true_and, castLEEmb_apply, Finset.mem_Iio]
+  exact ⟨fun ⟨k, hk⟩ ↦ hk ▸ Fin.lt_def.2 k.isLt, fun hj ↦ ⟨⟨j, hj⟩, Fin.ext rfl⟩⟩
+
 /-- A leading partial sum of a tuple in a canonically ordered monoid is at most its total. -/
 theorem sum_castLE_le_sum {M : Type*} [AddCommMonoid M] [Preorder M] [CanonicallyOrderedAdd M]
     {n k : ℕ} (hk : k ≤ n) (f : Fin n → M) :
@@ -439,6 +453,25 @@ theorem sum_sum_ite_apply_last_eq_apply_zero {X N : Type*} [Fintype X] [Decidabl
         simpa [hi] using hp
       · simp only [show ¬ (i + t ≤ i) by omega, dite_false]
         exact congrArg p.2 (Fin.ext (by simp))
+
+/-- If the total product is `1`, the partial products satisfy the same successor
+recurrence when the index wraps back to zero. -/
+@[to_additive /-- If the total sum is `0`, the partial sums satisfy the same successor
+recurrence when the index wraps back to zero. -/]
+theorem partialProd_castSucc_finRotate_eq_mul_of_prod_eq_one {M : Type*} [CommMonoid M] {n : ℕ}
+    (f : Fin n → M) (h : ∏ i, f i = 1) (i : Fin n) :
+    partialProd f (finRotate n i).castSucc = partialProd f i.castSucc * f i := by
+  cases n with
+  | zero => exact i.elim0
+  | succ n =>
+    by_cases hi : i = last n
+    · subst i
+      rw [finRotate_last, castSucc_zero, partialProd_zero, ← h, ← partialProd_last,
+        ← succ_last, partialProd_succ]
+    · have hsucc : (finRotate (n + 1) i).castSucc = i.succ := by
+        apply Fin.ext
+        simp only [val_castSucc, val_succ, coe_finRotate_of_ne_last hi]
+      rw [hsucc, partialProd_succ]
 
 /-- Deleting the entry at position `p` does not change the partial products up to `p`. -/
 @[to_additive /-- Deleting the entry at position `p` does not change the partial sums up to

@@ -95,26 +95,46 @@ theorem scalarCurvature_puncturedMetric
     (hf.contDiff.contMDiff.comp contMDiff_subtypeVal)
     (fun r ↦ (hf.apply_pos (coe_radiusDomain_pos r)).ne') p
 
-/-- The punctured standard cap has nonnegative scalar curvature in every
-sphere dimension. -/
+/-- The tangential term is a lower bound for the scalar curvature of the punctured cap. -/
+theorem tangentialTerm_le_scalarCurvature_puncturedMetric
+    (p : radiusDomain × Metric.sphere (0 : V) 1) :
+    (n : ℝ) * (n - 1) * (1 - deriv f p.1 ^ 2) / f p.1 ^ 2 ≤
+      (hf.puncturedMetric (n := n) V).scalarCurvature p := by
+  rw [hf.scalarCurvature_puncturedMetric (n := n)]
+  have h₂ := hf.deriv_deriv_nonpos (coe_radiusDomain_pos p.1).le
+  have hpos := hf.apply_pos (coe_radiusDomain_pos p.1)
+  have hradial : 2 * (n : ℝ) * deriv (deriv f) p.1 / f p.1 ≤ 0 :=
+    div_nonpos_of_nonpos_of_nonneg (mul_nonpos_of_nonneg_of_nonpos (by positivity) h₂) hpos.le
+  linarith
+
+/-- The punctured standard cap has nonnegative scalar curvature in every sphere dimension. -/
 theorem scalarCurvature_puncturedMetric_nonneg
     (p : radiusDomain × Metric.sphere (0 : V) 1) :
     0 ≤ (hf.puncturedMetric (n := n) V).scalarCurvature p := by
-  rw [hf.scalarCurvature_puncturedMetric (n := n)]
+  refine le_trans ?_ (hf.tangentialTerm_le_scalarCurvature_puncturedMetric p)
   have h₀ := hf.deriv_nonneg (coe_radiusDomain_pos p.1).le
   have h₁ := hf.deriv_le_one (coe_radiusDomain_pos p.1).le
-  have h₂ := hf.deriv_deriv_nonpos (coe_radiusDomain_pos p.1).le
-  have hpos := hf.apply_pos (coe_radiusDomain_pos p.1)
+  have hderiv : 0 ≤ 1 - deriv f p.1 ^ 2 := by nlinarith
   cases n with
   | zero => simp
   | succ n =>
     have hn : (0 : ℝ) ≤ (n + 1 : ℕ) - 1 := by simp
-    have hderiv : 0 ≤ 1 - deriv f p.1 ^ 2 := by nlinarith
-    have hfirst : 0 ≤ ((n + 1 : ℕ) : ℝ) * ((n + 1 : ℕ) - 1) *
-        (1 - deriv f p.1 ^ 2) / f p.1 ^ 2 := by positivity
-    have hsecond : 2 * ((n + 1 : ℕ) : ℝ) * deriv (deriv f) p.1 / f p.1 ≤ 0 :=
-      div_nonpos_of_nonpos_of_nonneg (by nlinarith) hpos.le
-    linarith
+    positivity
+
+/-- The punctured standard cap has positive scalar curvature when the sphere has dimension
+at least two. -/
+theorem scalarCurvature_puncturedMetric_pos
+    (hn : 2 ≤ n) (p : radiusDomain × Metric.sphere (0 : V) 1) :
+    0 < (hf.puncturedMetric (n := n) V).scalarCurvature p := by
+  have hr := coe_radiusDomain_pos p.1
+  have h₀ := hf.deriv_nonneg hr.le
+  have h₁ := hf.deriv_lt_one hr
+  have hnR : (2 : ℝ) ≤ n := by exact_mod_cast hn
+  have ht : 0 < 1 - deriv f p.1 ^ 2 :=
+    sub_pos.mpr (by simpa only [one_pow] using (sq_lt_sq₀ h₀ zero_le_one).mpr h₁)
+  have hterm : 0 < (n : ℝ) * (n - 1) * (1 - deriv f p.1 ^ 2) / f p.1 ^ 2 :=
+    div_pos (mul_pos (mul_pos (by linarith) (by linarith)) ht) (pow_pos (hf.apply_pos hr) _)
+  exact hterm.trans_le (hf.tangentialTerm_le_scalarCurvature_puncturedMetric p)
 
 /-- On a sufficiently far cylindrical end, scalar curvature is `n(n-1)/2`.
 In particular it is one for the punctured three-dimensional cap. -/

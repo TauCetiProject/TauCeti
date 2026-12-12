@@ -43,6 +43,8 @@ propagated initial error plus a sum of propagated local errors.
   small positive forcing rates.
 * `TauCeti.discrete_gronwall_prod_of_le`: the discrete Grönwall inequality in product form for a
   recursion holding for the first `N` steps.
+* `TauCeti.discrete_gronwall_prod_mul_add_sum_range`: the product form with errors normalized by
+  the product of the constants so far.
 * `TauCeti.le_mul_exp_of_le_add_mul_sum`: the discrete Grönwall inequality in sum form.
 -/
 
@@ -151,6 +153,23 @@ theorem discrete_gronwall_prod_of_le {R : Type*} [CommSemiring R] [PartialOrder 
     have hkn := Finset.mem_range.1 hk
     rw [show b' k = b k from ite_eq_left (hkn.trans_le hn),
       prod_congr rfl fun j hj ↦ hcc j (Finset.mem_Ico.1 hj).2]
+
+/-- **Discrete Grönwall inequality with normalized errors.** If
+`u (i + 1) ≤ c i * (u i + (∏ j < i, c j) * ε i)` with `0 ≤ c i` for every `i < n`, then
+`u n ≤ (∏ j < n, c j) * (u 0 + ∑ j < n, ε j)`: each error, measured in units of the product of
+the constants so far, is added once to the initial value. -/
+theorem discrete_gronwall_prod_mul_add_sum_range {R : Type*} [CommSemiring R] [PartialOrder R]
+    [IsOrderedRing R] {u c ε : ℕ → R} {n : ℕ} (hc : ∀ i < n, 0 ≤ c i)
+    (hu : ∀ i < n, u (i + 1) ≤ c i * (u i + (∏ j ∈ range i, c j) * ε i)) :
+    u n ≤ (∏ j ∈ range n, c j) * (u 0 + ∑ j ∈ range n, ε j) := by
+  refine (discrete_gronwall_prod_of_le (b := fun k ↦ c k * ((∏ j ∈ range k, c j) * ε k))
+    (by simpa [mul_add] using hu) hc le_rfl).trans_eq ?_
+  have hsum : ∀ k ∈ range n, c k * ((∏ j ∈ range k, c j) * ε k) * ∏ j ∈ Ico (k + 1) n, c j =
+      (∏ j ∈ range n, c j) * ε k := fun k hk ↦ by
+    rw [← prod_range_mul_prod_Ico c (mem_range.1 hk), prod_range_succ]
+    ring
+  rw [sum_congr rfl hsum, ← mul_sum]
+  ring
 
 /-- **Discrete Grönwall inequality in sum form.** Let `C, K ≥ 0` and let the first `n` steps
 `h k` be nonnegative. If `η k ≤ C + K ∑ j < k, h j η j` for every `k ≤ n`, then
