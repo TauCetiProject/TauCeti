@@ -28,13 +28,14 @@ variable {V : Type*} [DecidableEq V] {S : Set (Clause V)} {M : Set (Literal V)}
 /-- A propagated literal has a unit derivation from the input clauses and initial units. -/
 theorem Propagated.unitDerivable (h : Propagated S M l) :
     UnitDerivable (S ∪ (fun k ↦ ({k} : Clause V)) '' M) {l} := by
-  refine h.mem_of_isPropagationClosed
-    (N := {k | UnitDerivable (S ∪ (fun j ↦ ({j} : Clause V)) '' M) {k}}) ?_ ?_
+  refine Set.mem_ofPred_eq.mp (h.mem_of_isPropagationClosed
+    (N := {k | UnitDerivable (S ∪ (fun j ↦ ({j} : Clause V)) '' M) {k}}) ?_ ?_)
   · intro k hk
+    rw [Set.mem_ofPred_eq]
     exact UnitDerivable.of_mem (Set.mem_union_right _ (Set.mem_image_of_mem _ hk))
   · apply isPropagationClosed_iff.mpr
     intro D hD k hk ih
-    change UnitDerivable _ {k}
+    simp only [Set.mem_ofPred_eq] at ih ⊢
     rw [← Finset.sdiff_erase_self hk]
     refine UnitDerivable.sdiff (.of_mem (Set.mem_union_left _ hD)) ?_
     exact fun j hj hj' ↦ ih j hj (Finset.mem_erase.mp hj').1
@@ -79,8 +80,9 @@ theorem unitDerivable_iff_exists_subset_and_propagated_negate_of_notMem :
       (hp k hk (Finset.mem_sdiff.mp hd).2).unitDerivable
 
 /-- A literal `l` propagates from `S` and `M` exactly when `{l}` is unit derivable from
-`S` augmented by the singleton clauses from `M`. -/
-@[simp ←]
+`S` augmented by the singleton clauses from `M`. Simplification applies this in reverse
+before the image of an empty or singleton assumption set simplifies away. -/
+@[simp↓ ←]
 theorem propagated_iff_unitDerivable :
     Propagated S M l ↔ UnitDerivable (S ∪ (fun k ↦ ({k} : Clause V)) '' M) {l} := by
   refine ⟨Propagated.unitDerivable, fun h ↦ ?_⟩
