@@ -8,6 +8,7 @@ module
 public import TauCeti.RepresentationTheory.PeriodRing.Filter.Basic
 
 import TauCeti.LinearAlgebra.BilinearMap.BaseChange
+import TauCeti.LinearAlgebra.TensorProduct.Range
 
 /-!
 # Filter-based bilinear maps and tensor products of period-admissible representations
@@ -157,7 +158,7 @@ theorem periodComparisonFilter_surjective_of_bilinear (l : Filter G)
     obtain ⟨x₂, hx₂⟩ := h₂ ((1 : B) ⊗ₜ v₂)
     simpa only [hx₁, hx₂, ΦB, LinearMap.liftBaseChange_tmul, LinearMap.comp_apply,
       LinearMap.baseChangeHom_apply, one_smul, LinearMap.baseChange_tmul] using hrange x₁ x₂
-  refine ρ₃.periodComparisonFilter_surjective_of_one_tmul_mem_range l fun v₃ ↦ ?_
+  refine LinearMap.surjective_of_one_tmul_mem_range _ fun v₃ ↦ ?_
   obtain ⟨t, rfl⟩ := hsurj v₃
   induction t using TensorProduct.inductionOn with
   | add _ _ ha hb => simpa only [map_add, tmul_add] using add_mem ha hb

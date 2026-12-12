@@ -121,14 +121,6 @@ theorem periodComparisonFilter_surjective_iff_span_eq_top (ρ : Representation F
       Submodule.span B (ρ.periodInvariantsFilter B E l : Set (B ⊗[F] V)) = ⊤ := by
   rw [← LinearMap.range_eq_top, range_periodComparisonFilter]
 
-/-- If every pure tensor `1 ⊗ v` lies in the range of `periodComparisonFilter B E l`, then
-`periodComparisonFilter B E l` is surjective. -/
-theorem periodComparisonFilter_surjective_of_one_tmul_mem_range (ρ : Representation F G V)
-    (l : Filter G)
-    (h : ∀ v : V, (1 : B) ⊗ₜ[F] v ∈ LinearMap.range (ρ.periodComparisonFilter B E l)) :
-    Function.Surjective (ρ.periodComparisonFilter B E l) :=
-  LinearMap.surjective_of_one_tmul_mem_range _ h
-
 /-- Admissibility along `l` implies admissibility along every finer filter `l' ≤ l`. -/
 theorem periodComparisonFilter_surjective_of_le (ρ : Representation F G V) {l l' : Filter G}
     (hle : l' ≤ l) (h : Function.Surjective (ρ.periodComparisonFilter B E l)) :
