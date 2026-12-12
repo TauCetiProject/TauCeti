@@ -83,7 +83,7 @@ there carry no Hamiltonian perturbation.
 
 ## Floer solutions
 
-The same three statements hold for solutions `uₙ` of the Floer equation `(du - X_K)^{0,1} = 0`
+The same statements hold for solutions `uₙ` of the Floer equation `(du - X_K)^{0,1} = 0`
 for a perturbation `K = K_s ds + K_t dt` and almost complex structures `J(z, x)` tamed by `ω`,
 both depending on the domain point `z`, as at a bubbling point in the interior of a pair of pants
 or of a continuation cylinder. The data are `C²` in charts over an open set `V` containing a
