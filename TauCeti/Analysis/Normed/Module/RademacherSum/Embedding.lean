@@ -1,0 +1,160 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Analysis.Normed.Module.RademacherSum.Contraction
+public import Mathlib.MeasureTheory.Function.LpSpace.Basic
+public import Mathlib.Probability.UniformOn
+import Mathlib.MeasureTheory.Integral.Bochner.SumMeasure
+
+/-!
+# Embedding finite supremum spaces by randomization
+
+The Rademacher synthesis operator sends real coefficients `a` to the random sum
+`∑ i, ε i • (a i • x i)` in Bochner `Lᵖ` on the uniform sign cube. For finite `p ≥ 1`,
+its operator norm is exactly the Rademacher `p`-th moment of `x`. If every `x i` has
+norm at least `θ > 0`, synthesis is bounded below by `θ` times the supremum norm.
+
+In particular one can take the vectors `x i` themselves in a Bochner space. Applied
+to martingale jumps, these estimates construct finite supremum spaces inside a
+randomized Bochner space, with distortion controlled by the randomized terminal
+norm divided by a common lower bound on the jump norms.
+
+## References
+
+* T. Hytönen, J. van Neerven, M. Veraar and L. Weis, *Analysis in Banach Spaces I*,
+  §4.3, proof of Theorem 4.3.3, pp. 306–307, and the authors' errata, p. 307.
+-/
+
+public section
+
+noncomputable section
+
+open MeasureTheory ProbabilityTheory Finset
+open scoped ENNReal NNReal
+
+namespace TauCeti
+
+variable {ι E : Type*} [Fintype ι] [DecidableEq ι]
+  [MeasurableSpace (ι → ℤˣ)] [MeasurableSingletonClass (ι → ℤˣ)]
+  [NormedAddCommGroup E] [NormedSpace ℝ E]
+  {p : ℝ≥0∞} [Fact (1 ≤ p)]
+
+omit [NormedSpace ℝ E] [Fact (1 ≤ p)] in
+/-- On the uniform sign cube, the norm of the Bochner class of a signed sum is its
+Rademacher moment. -/
+theorem norm_toLp_sum_units_smul (hp0 : p ≠ 0) (hp : p ≠ ∞) (x : ι → E) :
+    ‖(MemLp.of_discrete (p := p) (μ := uniformOn (Set.univ : Set (ι → ℤˣ)))
+      (f := fun ε : ι → ℤˣ ↦ ∑ i, ε i • x i)).toLp (fun ε : ι → ℤˣ ↦ ∑ i, ε i • x i)‖ =
+      rademacherMoment p.toReal x := by
+  rw [Lp.norm_toLp, MemLp.eLpNorm_eq_integral_rpow_norm hp0 hp MemLp.of_discrete,
+    ENNReal.toReal_ofReal (by positivity), rademacherMoment_def]
+  simp only [one_div]
+  congr 1
+  rw [integral_fintype Integrable.of_finite, expect_eq_sum_div_card]
+  simp [measureReal_def, uniformOn_univ, div_eq_mul_inv, mul_comm, mul_sum]
+
+/-- The Rademacher synthesis operator from the finite real supremum space to Bochner
+`Lᵖ` on the uniform sign cube. The construction also makes sense at `p = ∞`. -/
+def rademacherSynthesis (p : ℝ≥0∞) [Fact (1 ≤ p)] (x : ι → E) :
+    PiLp ∞ (fun _ : ι ↦ ℝ) →L[ℝ]
+      Lp E p (uniformOn (Set.univ : Set (ι → ℤˣ))) :=
+  ∑ i, (PiLp.proj ∞ (fun _ : ι ↦ ℝ) i).smulRight
+    ((MemLp.of_discrete (p := p) (μ := uniformOn (Set.univ : Set (ι → ℤˣ)))
+      (f := fun ε : ι → ℤˣ ↦ ε i • x i)).toLp (fun ε : ι → ℤˣ ↦ ε i • x i))
+
+omit [DecidableEq ι] in
+/-- Synthesis has the expected random-sum representative. -/
+theorem coeFn_rademacherSynthesis (x : ι → E) (a : PiLp ∞ (fun _ : ι ↦ ℝ)) :
+    rademacherSynthesis p x a =ᵐ[uniformOn (Set.univ : Set (ι → ℤˣ))]
+      fun ε : ι → ℤˣ ↦ ∑ i, ε i • (a i • x i) := by
+  simp only [rademacherSynthesis, sum_apply,
+    ContinuousLinearMap.smulRight_apply, PiLp.proj_apply]
+  filter_upwards [Lp.coeFn_fun_finsetSum univ (fun i ↦
+    a i • (MemLp.of_discrete (p := p) (μ := uniformOn (Set.univ : Set (ι → ℤˣ)))
+      (f := fun ε : ι → ℤˣ ↦ ε i • x i)).toLp (fun ε : ι → ℤˣ ↦ ε i • x i)),
+    (Filter.eventually_all).2 (fun i ↦ Lp.coeFn_smul (a i)
+      ((MemLp.of_discrete (p := p) (μ := uniformOn (Set.univ : Set (ι → ℤˣ)))
+        (f := fun ε : ι → ℤˣ ↦ ε i • x i)).toLp (fun ε : ι → ℤˣ ↦ ε i • x i))),
+    (Filter.eventually_all).2 (fun i ↦ (MemLp.of_discrete (p := p)
+      (μ := uniformOn (Set.univ : Set (ι → ℤˣ)))
+      (f := fun ε : ι → ℤˣ ↦ ε i • x i)).coeFn_toLp)] with ε hsum hsmul hx
+  rw [hsum]
+  exact sum_congr rfl fun i _ ↦ by rw [hsmul i, Pi.smul_apply, hx i, smul_comm]
+
+/-- The norm of synthesis at a coefficient family is its weighted Rademacher moment. -/
+@[simp]
+theorem norm_rademacherSynthesis_apply (hp : p ≠ ∞) (x : ι → E)
+    (a : PiLp ∞ (fun _ : ι ↦ ℝ)) :
+    ‖rademacherSynthesis p x a‖ = rademacherMoment p.toReal (fun i ↦ a i • x i) := by
+  rw [← norm_toLp_sum_units_smul
+    (ne_of_gt (zero_lt_one.trans_le (Fact.out : 1 ≤ p))) hp]
+  apply Lp.norm_eq_norm_of_ae_eq
+  filter_upwards [coeFn_rademacherSynthesis (p := p) x a, MemLp.coeFn_toLp
+    (MemLp.of_discrete (p := p) (μ := uniformOn (Set.univ : Set (ι → ℤˣ)))
+      (f := fun ε : ι → ℤˣ ↦ ∑ i, ε i • (a i • x i)))] with ε h₁ h₂
+  rw [h₁, h₂]
+
+/-- The operator norm of Rademacher synthesis is exactly the moment of its vector family.
+Thus real coefficient contraction loses no constant, including for complex fibres viewed
+as real spaces. -/
+@[simp]
+theorem norm_rademacherSynthesis (hp : p ≠ ∞) (x : ι → E) :
+    ‖rademacherSynthesis p x‖ = rademacherMoment p.toReal x := by
+  have hp1 : 1 ≤ p.toReal := by simpa using (ENNReal.toReal_mono hp (Fact.out : 1 ≤ p))
+  apply le_antisymm
+  · refine (rademacherSynthesis p x).opNorm_le_bound
+      (rademacherMoment_nonneg _ _) fun a ↦ ?_
+    rw [norm_rademacherSynthesis_apply hp]
+    exact (rademacherMoment_smul_le hp1 (fun i ↦ PiLp.norm_apply_le a i) x).trans_eq
+      (mul_comm _ _)
+  · rcases isEmpty_or_nonempty ι with hι | hι
+    · simp [rademacherMoment_of_isEmpty (zero_lt_one.trans_le hp1).ne']
+    · let a : PiLp ∞ (fun _ : ι ↦ ℝ) := WithLp.toLp ∞ (fun _ ↦ 1)
+      have ha : ‖a‖ = 1 := by simp [a]
+      have h := (rademacherSynthesis p x).le_opNorm a
+      simpa [norm_rademacherSynthesis_apply hp, a, ha] using h
+
+omit [DecidableEq ι] in
+/-- Each coefficient is recovered in norm from synthesis, with the size of its vector as
+the lower-bound factor. -/
+theorem norm_smul_le_norm_rademacherSynthesis_apply (hp : p ≠ ∞) (x : ι → E)
+    (a : PiLp ∞ (fun _ : ι ↦ ℝ)) (i : ι) :
+    ‖a i‖ * ‖x i‖ ≤ ‖rademacherSynthesis p x a‖ := by
+  classical
+  rw [norm_rademacherSynthesis_apply hp, ← norm_smul (a i) (x i)]
+  exact norm_le_rademacherMoment (p := p.toReal)
+    (by simpa using (ENNReal.toReal_mono hp (Fact.out : 1 ≤ p))) (fun j ↦ a j • x j) i
+
+omit [DecidableEq ι] in
+/-- If the vectors have a common nonnegative lower bound, synthesis is bounded below on the
+finite supremum space by that same bound. -/
+theorem mul_norm_le_norm_rademacherSynthesis_apply (hp : p ≠ ∞) (x : ι → E)
+    {θ : ℝ≥0} (hx : ∀ i, (θ : ℝ) ≤ ‖x i‖)
+    (a : PiLp ∞ (fun _ : ι ↦ ℝ)) :
+    (θ : ℝ) * ‖a‖ ≤ ‖rademacherSynthesis p x a‖ := by
+  rcases eq_or_lt_of_le θ.coe_nonneg with hθ | hθ
+  · simp [← hθ]
+  rw [mul_comm, ← le_div_iff₀ hθ, PiLp.norm_eq_ciSup]
+  rcases isEmpty_or_nonempty ι with hι | hι
+  · simpa using div_nonneg (norm_nonneg (rademacherSynthesis p x a)) hθ.le
+  refine ciSup_le fun i ↦ (le_div_iff₀ hθ).2 ?_
+  exact (mul_le_mul_of_nonneg_left (hx i) (norm_nonneg _)).trans
+    (norm_smul_le_norm_rademacherSynthesis_apply hp x a i)
+
+omit [DecidableEq ι] in
+/-- A positive lower bound on the vectors gives a quantitative linear embedding into
+the randomized Bochner space. Combined with `norm_rademacherSynthesis`, its distortion
+is at most the Rademacher moment divided by the lower bound. -/
+theorem antilipschitzWith_rademacherSynthesis (hp : p ≠ ∞) (x : ι → E)
+    {θ : ℝ≥0} (hθ : 0 < θ) (hx : ∀ i, (θ : ℝ) ≤ ‖x i‖) :
+    AntilipschitzWith θ⁻¹ (rademacherSynthesis p x) := by
+  refine (rademacherSynthesis p x).antilipschitz_of_bound fun a ↦ ?_
+  have h := mul_norm_le_norm_rademacherSynthesis_apply hp x hx a
+  simpa only [NNReal.coe_inv, div_eq_inv_mul] using (le_div_iff₀ (NNReal.coe_pos.mpr hθ)).2
+    (by simpa only [mul_comm] using h)
+
+end TauCeti
