@@ -19,11 +19,12 @@ import TauCeti.Probability.MarkovChain.Dobrushin
 # Restricted Boltzmann machines: geometric ergodicity and contrastive divergence
 
 The input `visibleField θ h j = b j + ∑ i, W i j * h i` of visible unit `j` is bounded in absolute
-value by `A j = |b j| + ∑ i, |W i j|` for every hidden configuration `h`, because the hidden bits
-lie in `{0, 1}`. As the logistic function is increasing, every visible conditional probability
-`∏ j, sigmoid (±visibleField θ h j)` is at least `η = ∏ j, sigmoid (-A j)`, and so is every
-transition probability of the visible chain, which averages them over the hidden layer. On the
-`2 ^ m` visible configurations, the column-minimum bound on the Dobrushin coefficient then gives
+value by `A j = visibleFieldBound θ j = |b j| + ∑ i, |W i j|` for every hidden configuration `h`,
+because the hidden bits lie in `{0, 1}`. As the logistic function is increasing, every visible
+conditional probability `∏ j, sigmoid (±visibleField θ h j)` is at least
+`η = ∏ j, sigmoid (-A j)`, and so is every transition probability of the visible chain, which
+averages them over the hidden layer. On the `2 ^ m` visible configurations, the column-minimum
+bound on the Dobrushin coefficient then gives
 `dobrushinCoeff (visibleChain θ) ≤ 1 - 2 ^ m * η = 1 - minorizationConst θ`, where
 `minorizationConst θ = ∏ j, 2 * sigmoid (-A j) ∈ (0, 1]`. Since the visible chain leaves the
 visible law invariant, `k` steps of it contract the total variation distance to the visible law by
@@ -40,8 +41,10 @@ zero as `k → ∞`.
 
 ## Main definitions
 
+* `TauCeti.RestrictedBoltzmannMachine.visibleFieldBound`: the bound `|b j| + ∑ i, |W i j|` on the
+  input of visible unit `j`.
 * `TauCeti.RestrictedBoltzmannMachine.minorizationConst`: the constant
-  `∏ j, 2 * sigmoid (-(|b j| + ∑ i, |W i j|))`.
+  `∏ j, 2 * sigmoid (-visibleFieldBound θ j)`.
 * `TauCeti.RestrictedBoltzmannMachine.cdGradient`: the expected `k`-step contrastive divergence
   approximation of the gradient of the average log-likelihood.
 
@@ -50,7 +53,7 @@ zero as `k → ∞`.
 * `TauCeti.RestrictedBoltzmannMachine.minorizationConst_pos`,
   `TauCeti.RestrictedBoltzmannMachine.minorizationConst_le_one`: the constant lies in `(0, 1]`.
 * `TauCeti.RestrictedBoltzmannMachine.prod_sigmoid_le_visibleChain_real_singleton`: every
-  transition probability of the visible chain is at least `∏ j, sigmoid (-(|b j| + ∑ i, |W i j|))`.
+  transition probability of the visible chain is at least `∏ j, sigmoid (-visibleFieldBound θ j)`.
 * `TauCeti.RestrictedBoltzmannMachine.dobrushinCoeff_visibleChain_le`: the Dobrushin coefficient
   of the visible chain is at most `1 - minorizationConst θ`.
 * `TauCeti.RestrictedBoltzmannMachine.tvDist_bind_visibleChain_pow_le`: **geometric ergodicity**,
@@ -91,33 +94,47 @@ variable {ι κ : Type*} [Fintype ι] [Fintype κ]
 /-! ### A floor for the visible conditionals -/
 
 omit [Fintype ι] in
-/-- The input of visible unit `j` is bounded in absolute value by `|b j| + ∑ i, |W i j|`, whatever
-the hidden configuration, because the hidden bits lie in `{0, 1}`. -/
+/-- The bound `|b j| + ∑ i, |W i j|` on the absolute value of the input of visible unit `j`
+(`abs_visibleField_le`). -/
+def visibleFieldBound (θ : Params ι κ) (j : ι) : ℝ :=
+  |θ (Sum.inr (Sum.inl j))| + ∑ i, |θ (Sum.inl (i, j))|
+
+omit [Fintype ι] in
+theorem visibleFieldBound_def (θ : Params ι κ) (j : ι) :
+    visibleFieldBound θ j = |θ (Sum.inr (Sum.inl j))| + ∑ i, |θ (Sum.inl (i, j))| :=
+  (rfl)
+
+omit [Fintype ι] in
+/-- The bound on the input of a visible unit is nonnegative. -/
+theorem visibleFieldBound_nonneg (θ : Params ι κ) (j : ι) : 0 ≤ visibleFieldBound θ j :=
+  add_nonneg (abs_nonneg _) (Finset.sum_nonneg fun _ _ ↦ abs_nonneg _)
+
+omit [Fintype ι] in
+/-- The input of visible unit `j` is bounded in absolute value by `visibleFieldBound θ j`,
+whatever the hidden configuration, because the hidden bits lie in `{0, 1}`. -/
 theorem abs_visibleField_le (θ : Params ι κ) (h : κ → Bool) (j : ι) :
-    |visibleField θ h j| ≤ |θ (Sum.inr (Sum.inl j))| + ∑ i, |θ (Sum.inl (i, j))| := by
-  rw [visibleField_def]
+    |visibleField θ h j| ≤ visibleFieldBound θ j := by
+  rw [visibleField_def, visibleFieldBound_def]
   refine (abs_add_le _ _).trans (add_le_add le_rfl ?_)
   refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun i _ ↦ ?_)
   rw [abs_mul, abs_of_nonneg (bit_nonneg h i)]
   exact mul_le_of_le_one_right (abs_nonneg _) (bit_le_one h i)
 
-/-- Every visible conditional probability is at least `∏ j, sigmoid (-(|b j| + ∑ i, |W i j|))`. -/
+/-- Every visible conditional probability is at least `∏ j, sigmoid (-visibleFieldBound θ j)`. -/
 theorem prod_sigmoid_le_visibleKernel_real_singleton (θ : Params ι κ) (h : κ → Bool)
     (v : ι → Bool) :
-    ∏ j, sigmoid (-(|θ (Sum.inr (Sum.inl j))| + ∑ i, |θ (Sum.inl (i, j))|)) ≤
-      (visibleKernel θ h).real {v} := by
+    ∏ j, sigmoid (-visibleFieldBound θ j) ≤ (visibleKernel θ h).real {v} := by
   rw [visibleKernel_real_singleton]
   refine Finset.prod_le_prod₀ (fun j _ ↦ (sigmoid_pos _).le) fun j _ ↦ sigmoid_le ?_
   have hj := abs_le.1 (abs_visibleField_le θ h j)
   split_ifs <;> linarith [hj.1, hj.2]
 
 /-- Every transition probability of the visible chain is at least
-`∏ j, sigmoid (-(|b j| + ∑ i, |W i j|))`: it averages visible conditional probabilities over the
+`∏ j, sigmoid (-visibleFieldBound θ j)`: it averages visible conditional probabilities over the
 hidden layer. -/
 theorem prod_sigmoid_le_visibleChain_real_singleton (θ : Params ι κ) (v v' : ι → Bool) :
-    ∏ j, sigmoid (-(|θ (Sum.inr (Sum.inl j))| + ∑ i, |θ (Sum.inl (i, j))|)) ≤
-      (visibleChain θ v).real {v'} := by
-  set η := ∏ j, sigmoid (-(|θ (Sum.inr (Sum.inl j))| + ∑ i, |θ (Sum.inl (i, j))|))
+    ∏ j, sigmoid (-visibleFieldBound θ j) ≤ (visibleChain θ v).real {v'} := by
+  set η := ∏ j, sigmoid (-visibleFieldBound θ j)
   have hfloor (h : κ → Bool) : ENNReal.ofReal η ≤ visibleKernel θ h {v'} := by
     rw [← ofReal_measureReal]
     exact ENNReal.ofReal_le_ofReal (prod_sigmoid_le_visibleKernel_real_singleton θ h v')
@@ -129,55 +146,50 @@ theorem prod_sigmoid_le_visibleChain_real_singleton (θ : Params ι κ) (v v' : 
 
 /-! ### The minorization constant -/
 
-/-- The minorization constant `∏ j, 2 * sigmoid (-A j)` of the visible chain, where
-`A j = |b j| + ∑ i, |W i j|` bounds the input of visible unit `j`. It lies in `(0, 1]`, and
-`k` steps of the visible chain contract the total variation distance to the visible law by
-`(1 - minorizationConst θ) ^ k` (`tvDist_bind_visibleChain_pow_le`). -/
+/-- The minorization constant `∏ j, 2 * sigmoid (-visibleFieldBound θ j)` of the visible chain,
+where `visibleFieldBound θ j = |b j| + ∑ i, |W i j|` bounds the input of visible unit `j`. It lies
+in `(0, 1]`, and `k` steps of the visible chain contract the total variation distance to the
+visible law by `(1 - minorizationConst θ) ^ k` (`tvDist_bind_visibleChain_pow_le`). -/
 def minorizationConst (θ : Params ι κ) : ℝ :=
-  ∏ j, 2 * sigmoid (-(|θ (Sum.inr (Sum.inl j))| + ∑ i, |θ (Sum.inl (i, j))|))
+  ∏ j, 2 * sigmoid (-visibleFieldBound θ j)
 
 theorem minorizationConst_def (θ : Params ι κ) :
-    minorizationConst θ =
-      ∏ j, 2 * sigmoid (-(|θ (Sum.inr (Sum.inl j))| + ∑ i, |θ (Sum.inl (i, j))|)) :=
+    minorizationConst θ = ∏ j, 2 * sigmoid (-visibleFieldBound θ j) :=
   (rfl)
 
 /-- The minorization constant is positive. -/
 theorem minorizationConst_pos (θ : Params ι κ) : 0 < minorizationConst θ :=
   Finset.prod_pos fun _ _ ↦ mul_pos two_pos (sigmoid_pos _)
 
-/-- The minorization constant is at most one: each factor `2 * sigmoid (-A j)` is at most
-`2 * sigmoid 0 = 1`, as `A j ≥ 0`. -/
+/-- The minorization constant is at most one: each factor `2 * sigmoid (-visibleFieldBound θ j)`
+is at most `2 * sigmoid 0 = 1`, as `visibleFieldBound θ j ≥ 0`. -/
 theorem minorizationConst_le_one (θ : Params ι κ) : minorizationConst θ ≤ 1 := by
   refine Finset.prod_le_one₀ (fun _ _ ↦ (mul_pos two_pos (sigmoid_pos _)).le) fun j _ ↦ ?_
-  have hA : 0 ≤ |θ (Sum.inr (Sum.inl j))| + ∑ i, |θ (Sum.inl (i, j))| :=
-    add_nonneg (abs_nonneg _) (Finset.sum_nonneg fun _ _ ↦ abs_nonneg _)
-  have h := sigmoid_le (neg_nonpos.2 hA)
+  have h := sigmoid_le (neg_nonpos.2 (visibleFieldBound_nonneg θ j))
   rw [sigmoid_zero] at h
   linarith
 
 /-- At the zero parameter the minorization constant is one. -/
 @[simp]
 theorem minorizationConst_zero : minorizationConst (0 : Params ι κ) = 1 := by
-  simp [minorizationConst_def, sigmoid_zero]
+  simp [minorizationConst_def, visibleFieldBound_def, sigmoid_zero]
 
-/-- The minorization constant is `2 ^ m` times the floor `∏ j, sigmoid (-A j)` of the transition
-probabilities of the visible chain, `m` being the number of visible units. -/
+/-- The minorization constant is `2 ^ m` times the floor `∏ j, sigmoid (-visibleFieldBound θ j)` of
+the transition probabilities of the visible chain, `m` being the number of visible units. -/
 theorem minorizationConst_eq_two_pow_mul_prod (θ : Params ι κ) :
-    minorizationConst θ = 2 ^ Fintype.card ι *
-      ∏ j, sigmoid (-(|θ (Sum.inr (Sum.inl j))| + ∑ i, |θ (Sum.inl (i, j))|)) := by
+    minorizationConst θ = 2 ^ Fintype.card ι * ∏ j, sigmoid (-visibleFieldBound θ j) := by
   rw [minorizationConst_def, Finset.prod_mul_distrib, Finset.prod_const, Finset.card_univ]
 
 /-! ### Geometric ergodicity of the visible chain -/
 
-/-- The Dobrushin coefficient of the visible chain is at most `1 - minorizationConst θ`: each of
-the `2 ^ m` columns of the chain has least entry at least `∏ j, sigmoid (-A j)`. -/
+/-- The Dobrushin coefficient of the visible chain is at most `1 - minorizationConst θ`. -/
 theorem dobrushinCoeff_visibleChain_le (θ : Params ι κ) :
     (visibleChain θ).dobrushinCoeff ≤ 1 - minorizationConst θ := by
   classical
   refine ((visibleChain θ).dobrushinCoeff_le_one_sub_sum_iInf fun _ ↦ prob_le_one).trans ?_
   refine sub_le_sub_left ?_ _
   have hcard : (2 : ℝ) ^ Fintype.card ι = (Finset.univ : Finset (ι → Bool)).card := by
-    rw [Finset.card_univ, Fintype.card_fun, Fintype.card_bool, Nat.cast_pow, Nat.cast_ofNat]
+    simp
   rw [minorizationConst_eq_two_pow_mul_prod, hcard, ← nsmul_eq_mul, ← Finset.sum_const]
   exact Finset.sum_le_sum fun v' _ ↦
     le_ciInf fun v ↦ prod_sigmoid_le_visibleChain_real_singleton θ v v'
@@ -189,17 +201,11 @@ law. -/
 theorem tvDist_bind_visibleChain_pow_le (θ : Params ι κ) (μ : Measure (ι → Bool))
     [IsProbabilityMeasure μ] (k : ℕ) :
     tvDist (μ.bind ⇑(visibleChain θ ^ k)) (visibleLaw θ) / 2 ≤
-      (1 - minorizationConst θ) ^ k * (tvDist μ (visibleLaw θ) / 2) := by
-  have hinv : (visibleChain θ).Invariant (visibleLaw θ) := (isReversible_visibleChain θ).invariant
-  have hstep := (visibleChain θ).tvDist_pow_comp_le_mul_tvBetweenStarts (t := k) μ (visibleLaw θ)
-  rw [hinv.pow_comp] at hstep
-  have hD : (visibleChain θ).tvBetweenStarts k ≤ (1 - minorizationConst θ) ^ k := by
-    simpa only [mul_one] using
-      (Kernel.tvBetweenStarts_mul_le (κ := visibleChain θ) (t := 1) k).trans
-        (pow_le_pow_left₀ Kernel.tvBetweenStarts_nonneg (dobrushinCoeff_visibleChain_le θ) k)
-  refine hstep.trans ?_
-  rw [mul_comm]
-  exact mul_le_mul_of_nonneg_right hD (div_nonneg tvDist_nonneg two_pos.le)
+      (1 - minorizationConst θ) ^ k * (tvDist μ (visibleLaw θ) / 2) :=
+  ((isReversible_visibleChain θ).invariant.tvDist_pow_comp_le_dobrushinCoeff_pow μ k).trans <|
+    mul_le_mul_of_nonneg_right
+      (pow_le_pow_left₀ Kernel.tvBetweenStarts_nonneg (dobrushinCoeff_visibleChain_le θ) k)
+      (div_nonneg tvDist_nonneg zero_le_two)
 
 /-! ### The bias of contrastive divergence -/
 
@@ -264,10 +270,7 @@ theorem sub_cdGradient_eq_integral_gradient (θ : Params ι κ) (k : ℕ) (q : M
 /-- **The bias of contrastive divergence.** For a data law `q`, every coordinate of the
 difference between the gradient `∫ condStat θ dq - ∫ condStat θ d(visibleLaw θ)` of the average
 log-likelihood and its `k`-step contrastive divergence approximation is at most
-`(1 - minorizationConst θ) ^ k` times the total variation distance from `q` to the visible law.
-The difference is the mean of `condStat θ` after `k` steps minus its mean under the visible law;
-the coordinates of `condStat θ` lie in `[0, 1]`, so it is bounded by the total variation distance
-after `k` steps (`tvDist_bind_visibleChain_pow_le`). -/
+`(1 - minorizationConst θ) ^ k * (tvDist q (visibleLaw θ) / 2)`. -/
 theorem abs_sub_cdGradient_le (θ : Params ι κ) (k : ℕ) (q : Measure (ι → Bool))
     [IsProbabilityMeasure q] (a : (κ × ι) ⊕ ι ⊕ κ) :
     |((∫ v, condStat θ v ∂q) - (∫ v, condStat θ v ∂visibleLaw θ) - cdGradient θ k q) a| ≤
