@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Path
-import Mathlib.Topology.Subpath
+public import Mathlib.Topology.Subpath
 import TauCeti.Data.Set.Function
 import TauCeti.Topology.UnitInterval.Basic
 
@@ -29,6 +29,8 @@ import TauCeti.Topology.UnitInterval.Basic
   that set and every later parameter avoids it.
 * `Path.exists_first_mem_of_isClosed`: if a path meets a closed set, there is a first parameter in
   that set and every earlier parameter avoids it.
+* `Path.exists_subpath_range_inter_eq_pair`: a path with endpoints in a closed set and a point
+  outside it has a subpath meeting that set exactly at its endpoints.
 * `Path.exists_injective_path_range_subset_inter_eq_singleton`: an injective path that starts
   outside a closed set and meets it admits an injective path from the same source with range
   contained in the original range and meeting the closed set only at its endpoint.
@@ -196,6 +198,49 @@ theorem exists_first_mem_of_isClosed (γ : Path x y) {s : Set X} (hs : IsClosed 
     have hr_rev : t < unitInterval.symm r := by
       simpa only [unitInterval.symm_symm] using unitInterval.symm_lt_symm.mpr hr
     simpa only [symm_apply, comp_apply, unitInterval.symm_symm] using hlast _ hr_rev
+
+/-- The range of a subpath is contained in the range of its original path. -/
+theorem range_subpath_subset (γ : Path x y) (a b : unitInterval) :
+    range (γ.subpath a b) ⊆ range γ := by
+  rw [range_subpath]
+  exact image_subset_range _ _
+
+/-- A nonconstant parameter interval in an injective path gives an injective subpath. -/
+theorem injective_subpath (γ : Path x y) (hγ : Injective γ) {a b : unitInterval}
+    (hab : a ≠ b) : Injective (γ.subpath a b) :=
+  hγ.comp (Icc.convexComb_injective hab)
+
+/-- If a path starts and ends in a closed set but leaves it at `t`, there is a subpath
+containing that parameter which meets the set exactly at its endpoints. The endpoints of
+this subpath need not be distinct. -/
+theorem exists_subpath_range_inter_eq_pair (γ : Path x y) {s : Set X} (hs : IsClosed s)
+    (hx : x ∈ s) (hy : y ∈ s) {t : unitInterval} (ht : γ t ∉ s) :
+    ∃ a b : unitInterval, a < t ∧ t < b ∧ γ a ∈ s ∧ γ b ∈ s ∧
+      range (γ.subpath a b) ∩ s = {γ a, γ b} := by
+  have hclosed : IsClosed (γ ⁻¹' s) := hs.preimage γ.continuous
+  -- Take the last visit before `t` and the first visit after it.
+  obtain ⟨a, ⟨ha, has⟩, hmax⟩ :=
+    ((isCompact_Icc (a := (0 : unitInterval)) (b := t)).inter_right hclosed).exists_isMaxOn
+      ⟨0, ⟨⟨le_rfl, t.property.1⟩, by simpa using hx⟩⟩
+      continuous_id.continuousOn
+  obtain ⟨b, ⟨hb, hbs⟩, hmin⟩ :=
+    ((isCompact_Icc (a := t) (b := (1 : unitInterval))).inter_right hclosed).exists_isMinOn
+      ⟨1, ⟨⟨t.property.2, le_rfl⟩, by simpa using hy⟩⟩
+      continuous_id.continuousOn
+  have hat : a < t := lt_of_le_of_ne ha.2 (fun h ↦ ht (h ▸ has))
+  have htb : t < b := lt_of_le_of_ne hb.1 (fun h ↦ ht (h.symm ▸ hbs))
+  refine ⟨a, b, hat, htb, has, hbs, ?_⟩
+  rw [range_subpath_of_le _ _ _ (hat.trans htb).le]
+  refine Subset.antisymm ?_ ?_
+  · rintro _ ⟨⟨r, hr, rfl⟩, hrs⟩
+    rcases le_total r t with hrt | htr
+    · have hra : r ≤ a := hmax ⟨⟨r.property.1, hrt⟩, hrs⟩
+      exact Or.inl (congrArg γ (hra.antisymm hr.1))
+    · have hbr : b ≤ r := hmin ⟨⟨htr, r.property.2⟩, hrs⟩
+      exact Or.inr (mem_singleton_iff.mpr (congrArg γ (hr.2.antisymm hbr)))
+  · rintro _ (rfl | rfl)
+    · exact ⟨⟨a, ⟨le_rfl, (hat.trans htb).le⟩, rfl⟩, has⟩
+    · exact ⟨⟨b, ⟨(hat.trans htb).le, le_rfl⟩, rfl⟩, hbs⟩
 
 /-- If an injective path `γ` starts outside a closed set `s` and meets it, there is an injective
 path from `x` to some `z ∈ s` whose range lies in the range of `γ` and meets `s` only at `z`. -/
