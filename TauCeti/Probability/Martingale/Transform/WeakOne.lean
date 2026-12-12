@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Probability.Martingale.Basic
 public import TauCeti.MeasureTheory.Function.Lorentz
-import TauCeti.MeasureTheory.Function.LpSeminorm.EssBounded
+import TauCeti.MeasureTheory.Function.Lp.IntermediateExponent
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.OperatorField
 import TauCeti.Probability.Martingale.Gundy
 
@@ -41,9 +41,9 @@ that `L ≤ 2 ^ (1 / q) K ≤ 2 K`, the constant is at most `34 K`.
 At a height `t > 0` the martingale is split by its Gundy decomposition
 (`MeasureTheory.Martingale.exists_gundy_decomposition`) at the height `t / (4 K)`. The bounded
 good part is controlled in `Lᵠ` by `L¹`–`L^∞` interpolation
-(`TauCeti.eLpNorm_ofReal_rpow_le_mul_eLpNorm_one_of_ae_eNorm_le`) and then by the weak `(q, q)`
-hypothesis, the bad part by the measure of the set where it has moved, and the part of small
-variation by Markov's inequality. These contribute `6 K`, `12 K` and `8 L` to the constant. The
+(`MeasureTheory.setLIntegral_enorm_le_rpow_le`) and then by the weak `(q, q)` hypothesis, the bad
+part by the measure of the set where it has moved, and the part of small variation by Markov's
+inequality. These contribute `6 K`, `12 K` and `8 L` to the constant. The
 choice of height needs `K > 0`; the case `K = 0` follows by letting a positive bound decrease to
 zero.
 
@@ -127,30 +127,36 @@ private theorem ofReal_mul_rpow_mul_rpow_eq {q : ℝ} (hq : 1 ≤ q) {K : ℝ≥
     ENNReal.ofReal (2 * s) * ENNReal.ofReal (s ^ (-q)) * (K : ℝ≥0∞) ^ q * (c : ℝ≥0∞) ^ (q - 1) =
       2 * K := by
   have hK0' : (0 : ℝ) < K := hK0
-  rw [← ENNReal.ofReal_coe_nnreal (p := K), ← ENNReal.ofReal_coe_nnreal (p := c),
-    ENNReal.ofReal_rpow_of_nonneg K.coe_nonneg (by linarith),
-    ENNReal.ofReal_rpow_of_nonneg c.coe_nonneg (by linarith), ← ENNReal.ofReal_mul (by positivity),
-    ← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_mul (by positivity),
-    ← ENNReal.ofReal_ofNat 2, ← ENNReal.ofReal_mul (by norm_num), hc,
-    Real.div_rpow hs.le hK0'.le, Real.rpow_sub_one hs.ne', Real.rpow_sub_one hK0'.ne',
-    Real.rpow_neg hs.le]
-  congr 1
-  field_simp
+  -- The identity in `ℝ`.
+  have h : 2 * s * s ^ (-q) * (K : ℝ) ^ q * (c : ℝ) ^ (q - 1) = 2 * K := by
+    rw [hc, Real.div_rpow hs.le hK0'.le, Real.rpow_sub_one hs.ne', Real.rpow_sub_one hK0'.ne',
+      Real.rpow_neg hs.le]
+    field_simp
+  -- Both sides are finite, so it lifts to `ℝ≥0∞` through `ENNReal.toReal`.
+  rw [← ENNReal.toReal_eq_toReal_iff' (by finiteness) (by finiteness)]
+  simpa [ENNReal.toReal_ofReal, ← ENNReal.toReal_rpow, hs.le, Real.rpow_nonneg] using h
 
 /-- The good part: a process bounded by `s / K` at time `n` whose transform satisfies the weak
 `(q, q)` bound with constant `K` has `2 s μ {‖T g‖ > s} ≤ 2 K ‖g n‖₁`. -/
 private theorem mul_measure_lt_eNorm_transform_le_of_bounded {q : ℝ} (hq : 1 ≤ q) {K : ℝ≥0}
-    (hK0 : 0 < K) {s : ℝ} (hs : 0 < s) {g : ℕ → Ω → E} (hgm : AEStronglyMeasurable (g n) μ)
-    (hgle : ∀ᵐ ω ∂μ, ‖g n ω‖ₑ ≤ (s / K).toNNReal) (hg1 : eLpNorm (g n) 1 μ ≠ ∞)
+    (hK0 : 0 < K) {s : ℝ} (hs : 0 < s) {c : ℝ≥0} (hc : (c : ℝ) = s / K) {g : ℕ → Ω → E}
+    (hgm : AEStronglyMeasurable (g n) μ) (hgle : ∀ᵐ ω ∂μ, ‖g n ω‖ ≤ c)
+    (hg1 : eLpNorm (g n) 1 μ ≠ ∞)
     (hK : MemLp (g n) (ENNReal.ofReal q) μ →
       eLorentzNorm (transform z v n g) (ENNReal.ofReal q) ∞ μ ≤
         K * eLpNorm (g n) (ENNReal.ofReal q) μ) :
     ENNReal.ofReal (2 * s) * μ {ω | ENNReal.ofReal s < ‖transform z v n g ω‖ₑ} ≤
       2 * K * eLpNorm (g n) 1 μ := by
   have hq0 : 0 < q := zero_lt_one.trans_le hq
-  set c := (s / K).toNNReal
-  have hc : (c : ℝ) = s / K := Real.coe_toNNReal _ (by positivity)
-  have hgq := eLpNorm_ofReal_rpow_le_mul_eLpNorm_one_of_ae_eNorm_le hgm hgle hq
+  -- `L¹`–`L^∞` interpolation: `‖g n‖_q ^ q ≤ c ^ (q - 1) ‖g n‖₁`.
+  have hgq : eLpNorm (g n) (ENNReal.ofReal q) μ ^ q ≤
+      (c : ℝ≥0∞) ^ (q - 1) * eLpNorm (g n) 1 μ := by
+    have h := setLIntegral_enorm_le_rpow_le hgm hq0 hq (c : ℝ≥0∞)
+    rw [Measure.restrict_eq_self_of_ae_mem (hgle.mono fun ω hω ↦ eNorm_le_coe.2 hω)] at h
+    rw [eLpNorm_eq_eLpNorm' (ENNReal.ofReal_pos.2 hq0).ne' ENNReal.ofReal_ne_top hgm,
+      ENNReal.toReal_ofReal hq0.le, ← lintegral_rpow_eNorm_eq_rpow_eLpNorm' hq0,
+      eLpNorm_one_eq_lintegral_eNorm hgm]
+    simpa only [ENNReal.rpow_one] using h
   have hgmem : MemLp (g n) (ENNReal.ofReal q) μ := memLp_iff.2 <|
     (ENNReal.rpow_lt_top_iff_of_pos hq0).1 <| hgq.trans_lt <|
       ENNReal.mul_lt_top (ENNReal.rpow_lt_top_of_nonneg (by linarith) ENNReal.coe_ne_top) hg1.lt_top
@@ -236,22 +242,17 @@ private theorem mul_measure_lt_eNorm_transform_le [CompleteSpace E] [SigmaFinite
     (hu.integrable k).aestronglyMeasurable
   set N := eLpNorm (f n) 1 μ
   have hN : N ≠ ∞ := (memLp_one_iff_integrable.2 (hf.integrable n)).eLpNorm_ne_top
-  have hgle' : ∀ᵐ ω ∂μ, ‖g n ω‖ₑ ≤ (s / K).toNNReal := by
-    filter_upwards [hgle] with ω hω
-    rw [eNorm_le_coe, ← NNReal.coe_le_coe, coe_nnNorm, Real.coe_toNNReal _ (by positivity),
-      ← h2a, NNReal.coe_mul, NNReal.coe_two]
-    exact hω
-  have hA := mul_measure_lt_eNorm_transform_le_of_bounded hq hK0 hs (hmeas hg n) hgle'
+  have hA := mul_measure_lt_eNorm_transform_le_of_bounded hq hK0 hs h2a (hmeas hg n)
+    (by simpa using hgle)
     (ne_top_of_le_ne_top (ENNReal.mul_ne_top (by norm_num) hN) hg1) (hK g hg)
   have hC := mul_measure_lt_eNorm_transform_le_of_variation hz hv hvL (hmeas hh) hh0 s
   -- The bad part: `2 s = 4 K a`.
   have hta : ENNReal.ofReal (2 * s) = 4 * K * a := by
-    rw [← ENNReal.ofReal_coe_nnreal (p := a), ← ENNReal.ofReal_coe_nnreal (p := K), ha,
-      ← ENNReal.ofReal_ofNat 4, ← ENNReal.ofReal_mul (by norm_num),
-      ← ENNReal.ofReal_mul (by positivity)]
-    congr 1
+    rw [← ENNReal.toReal_eq_toReal_iff' ENNReal.ofReal_ne_top (by finiteness)]
+    simp only [ENNReal.toReal_ofReal (by positivity : (0 : ℝ) ≤ 2 * s), ENNReal.toReal_mul,
+      ENNReal.coe_toReal, ha]
     field_simp
-    ring
+    norm_num
   calc ENNReal.ofReal (2 * s) * μ {ω | ENNReal.ofReal (2 * s) < ‖transform z v n f ω‖ₑ}
       ≤ ENNReal.ofReal (2 * s) * μ {ω | ENNReal.ofReal s < ‖transform z v n g ω‖ₑ} +
           4 * K * (a * μ {ω | ∃ j ≤ n, b j ω ≠ 0}) +
