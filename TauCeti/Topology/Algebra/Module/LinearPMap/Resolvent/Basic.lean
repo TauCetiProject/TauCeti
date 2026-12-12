@@ -33,11 +33,12 @@ This file gives the graph characterization, the two inverse identities, the fact
 resolvent set is not an eigenvalue, and the fact that an operator has no proper extension sharing a
 resolvent point. An approximate solution of `(lambda • I - A) x = y` determines the resolvent up to
 the resolvent of its error (`LinearPMap.resolvent_apply_eq_sub_of_smul_sub_apply_eq`). The pointwise
-resolvent identity holds over rings, as does the second resolvent
+resolvent identity holds over rings, as do the commutation of resolvents
+(`LinearPMap.resolvent_comm`) and the second resolvent
 identity `R_{A+V}(z) - R_A(z) = R_{A+V}(z) V R_A(z)` for a perturbation `V` defined on `dom A`
 (`LinearPMap.resolvent_add_sub_apply`). Over commutative rings the first resolvent identity for
 continuous linear maps follows from Mathlib's `LinearPMap.resolventLM_sub_resolventLM`. Over
-division rings resolvents commute, and the resolvent at
+division rings the resolvent at
 `lambda` acts on an eigenvector for the eigenvalue `c` as multiplication by `(lambda - c)⁻¹`. For
 topological additive groups, an invertible continuous linear perturbation gives another resolvent.
 Over commutative rings with continuous scalar multiplication by constants, the resolvent of an
@@ -342,6 +343,27 @@ theorem resolvent_sub_resolvent_apply (hl : lambda ∈ A.continuousResolventSet)
   rw [hkey]
   abel
 
+/-- Resolvents at two points of the resolvent set commute. -/
+theorem resolvent_comm (hl : lambda ∈ A.continuousResolventSet)
+    (hm : mu ∈ A.continuousResolventSet) :
+    A.resolvent lambda ∘L A.resolvent mu = A.resolvent mu ∘L A.resolvent lambda := by
+  ext y
+  have hv := resolvent_mem_domain hl (A.resolvent mu y)
+  have hkey : mu • A.resolvent lambda (A.resolvent mu y) -
+      A ⟨A.resolvent lambda (A.resolvent mu y), hv⟩ = A.resolvent lambda y := by
+    calc mu • A.resolvent lambda (A.resolvent mu y) -
+          A ⟨A.resolvent lambda (A.resolvent mu y), hv⟩
+        = (mu - lambda) • A.resolvent lambda (A.resolvent mu y) +
+          (lambda • A.resolvent lambda (A.resolvent mu y) -
+            A ⟨A.resolvent lambda (A.resolvent mu y), hv⟩) := by
+          rw [sub_smul]
+          abel
+      _ = A.resolvent lambda y := by
+          rw [smul_sub_apply_resolvent hl, ← resolvent_sub_resolvent_apply hl hm y]
+          abel
+  rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply, ← hkey]
+  exact (resolvent_smul_sub_apply hm ⟨_, hv⟩).symm
+
 end Ring
 
 /-! ## Mathlib's algebraic resolvent -/
@@ -386,24 +408,6 @@ section DivisionRing
 
 variable {𝕜 X : Type*} [DivisionRing 𝕜] [AddCommGroup X] [TopologicalSpace X] [Module 𝕜 X]
 variable {A : X →ₗ.[𝕜] X} {lambda mu : 𝕜}
-
-/-- Resolvents at two points of the resolvent set commute. -/
-theorem resolvent_comm (hl : lambda ∈ A.continuousResolventSet)
-    (hm : mu ∈ A.continuousResolventSet) :
-    A.resolvent lambda ∘L A.resolvent mu = A.resolvent mu ∘L A.resolvent lambda := by
-  ext y
-  rcases eq_or_ne lambda mu with rfl | hne
-  · rfl
-  · have hsub : (mu - lambda) ≠ 0 := sub_ne_zero.mpr (Ne.symm hne)
-    have h1 := resolvent_sub_resolvent_apply hl hm y
-    have h2 := resolvent_sub_resolvent_apply hm hl y
-    have h3 : (mu - lambda) • A.resolvent lambda (A.resolvent mu y)
-        = (mu - lambda) • A.resolvent mu (A.resolvent lambda y) := by
-      rw [← h1, ← neg_sub lambda mu, _root_.neg_smul, ← h2]
-      abel
-    have h4 := congrArg (fun x : X => (mu - lambda)⁻¹ • x) h3
-    simpa only [ContinuousLinearMap.comp_apply, smul_smul, inv_mul_cancel₀ hsub, one_smul]
-      using h4
 
 /-- The resolvent acts on an eigenvector of `A` for the eigenvalue `c` as multiplication by
 `(lambda - c)⁻¹`. For `c = lambda` both sides vanish: a point of the resolvent set is not an
