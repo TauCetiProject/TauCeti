@@ -82,32 +82,18 @@ theorem coe_homogeneousBasis (n : ℕ) (j : Fin (n + 1)) :
 theorem mul_mem_homogeneousSubmodule {n m : ℕ} {a b : QuantumPlane q}
     (ha : a ∈ homogeneousSubmodule q n) (hb : b ∈ homogeneousSubmodule q m) :
     a * b ∈ homogeneousSubmodule q (n + m) := by
-  induction ha using Submodule.span_induction with
-  | mem a ha =>
-    obtain ⟨⟨⟨j, k⟩, hjk⟩, rfl⟩ := ha
-    induction hb using Submodule.span_induction with
-    | mem b hb =>
-      obtain ⟨⟨⟨s, t⟩, hst⟩, rfl⟩ := hb
-      rw [basis_mul_basis]
-      apply Submodule.smul_mem
-      have hjk' := Finset.mem_antidiagonal.mp hjk
-      have hst' := Finset.mem_antidiagonal.mp hst
-      have hsum : (j + s) + (k + t) = n + m := by omega
-      simpa only [hsum] using basis_mem_homogeneousSubmodule q (j + s) (k + t)
-    | zero => simp
-    | add b c _ _ hb hc =>
-      rw [mul_add]
-      exact (homogeneousSubmodule q _).add_mem hb hc
-    | smul r b _ hb =>
-      rw [mul_smul_comm]
-      exact (homogeneousSubmodule q _).smul_mem r hb
-  | zero => simp
-  | add a c _ _ ha hc =>
-    rw [add_mul]
-    exact (homogeneousSubmodule q _).add_mem ha hc
-  | smul r a _ ha =>
-    rw [smul_mul_assoc]
-    exact (homogeneousSubmodule q _).smul_mem r ha
+  have hmul : homogeneousSubmodule q n * homogeneousSubmodule q m ≤
+      homogeneousSubmodule q (n + m) := by
+    rw [homogeneousSubmodule, homogeneousSubmodule, Submodule.span_mul_span, Submodule.span_le]
+    rintro _ ⟨_, ⟨⟨⟨j, k⟩, hjk⟩, rfl⟩, _, ⟨⟨⟨s, t⟩, hst⟩, rfl⟩, rfl⟩
+    change basis q (j, k) * basis q (s, t) ∈ homogeneousSubmodule q (n + m)
+    rw [basis_mul_basis]
+    apply Submodule.smul_mem
+    have hjk' := Finset.mem_antidiagonal.mp hjk
+    have hst' := Finset.mem_antidiagonal.mp hst
+    have hsum : (j + s) + (k + t) = n + m := by omega
+    simpa only [hsum] using basis_mem_homogeneousSubmodule q (j + s) (k + t)
+  exact hmul (Submodule.mul_mem_mul ha hb)
 
 /-- The quantum plane is graded by total degree, with finite monomial bases in each degree. -/
 instance instGradedAlgebra : GradedAlgebra (homogeneousSubmodule q) where
