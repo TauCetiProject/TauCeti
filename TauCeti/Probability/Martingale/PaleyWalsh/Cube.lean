@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Martingale.PaleyWalsh.Basic
+import TauCeti.Probability.Distributions.Uniform.Finite.Basic
 
 /-!
 # Finite cubes for Paley–Walsh processes
@@ -28,8 +29,8 @@ public section
 
 noncomputable section
 
-open MeasureTheory ProbabilityTheory
-open scoped ENNReal
+open MeasureTheory ProbabilityTheory Set
+open scoped ENNReal BigOperators
 
 namespace TauCeti
 
@@ -58,5 +59,23 @@ theorem eLpNorm_paleyWalshProcess_eq_cube_of_independent {Ω E : Type*} [Measura
   eLpNorm_paleyWalshProcess_eq_cube x v n p
     (measurable_bitPrefix (n := n) fun i ↦ hr i).aemeasurable
     (map_bitPrefix_eq_uniformOn hr hind hfair n)
+
+/-- A uniform finite prefix law identifies the expected payoff of two paths with its
+finite-cube average. No regularity of the payoff function is required. -/
+theorem expect_paleyWalshProcess_pair_eq_cube {E Ω : Type*} [AddCommMonoid E] [Neg E]
+    [Fintype Ω]
+    [MeasurableSpace Ω] [MeasurableSingletonClass Ω]
+    (r : ℕ → Ω → Bool) (n : ℕ)
+    (hlaw : (uniformOn univ : Measure Ω).map (bitPrefix r n) = uniformOn univ)
+    (φ : E → E → ℝ) (x y : E) (v w : (k : ℕ) → (Fin k → Bool) → E) :
+    (𝔼 ω, φ (paleyWalshProcess r x v n ω) (paleyWalshProcess r y w n ω)) =
+      𝔼 e : Fin n → Bool, φ (paleyWalshCube x v n e) (paleyWalshCube y w n e) := by
+  rw [← TauCeti.Probability.integral_uniformOn_univ_eq_expect,
+    ← TauCeti.Probability.integral_uniformOn_univ_eq_expect]
+  simp_rw [paleyWalshProcess_eq_comp_bitPrefix, Int.toNat_natCast, Function.comp_apply]
+  exact (integral_map (measurable_of_finite _).aemeasurable
+    (f := fun e ↦ φ (paleyWalshCube x v n e) (paleyWalshCube y w n e))
+    (StronglyMeasurable.of_discrete.aestronglyMeasurable)).symm.trans
+      (by rw [hlaw])
 
 end TauCeti

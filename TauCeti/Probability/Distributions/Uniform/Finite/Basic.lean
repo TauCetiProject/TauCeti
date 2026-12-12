@@ -256,6 +256,21 @@ end Equiv
 
 namespace TauCeti.Probability
 
+/-- The uniform measure on a product of finite types is the product of their uniform
+measures. The equality also holds when one of the types is empty. -/
+theorem uniformOn_univ_prod {α β : Type*} [Finite α] [Finite β]
+    [MeasurableSpace α] [MeasurableSpace β]
+    [MeasurableSingletonClass α] [MeasurableSingletonClass β] :
+    (uniformOn (Set.univ : Set (α × β))) =
+      (uniformOn (Set.univ : Set α)).prod (uniformOn (Set.univ : Set β)) := by
+  classical
+  let := Fintype.ofFinite α
+  let := Fintype.ofFinite β
+  apply Measure.ext_of_singleton
+  rintro ⟨a, b⟩
+  rw [← Set.singleton_prod_singleton, Measure.prod_prod]
+  simp [uniformOn_univ, ENNReal.mul_inv]
+
 variable {ι : Type*} [Fintype ι] {Ω : ι → Type*} in
 /-- The uniform measure on a finite dependent product is the product of the uniform measures on
 its factors. Each factor can carry any measurable structure with measurable singletons. -/
