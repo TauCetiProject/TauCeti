@@ -15,6 +15,9 @@ For an inner fibration over a quasicategory, an edge is an equivalence precisely
 it is Cartesian and lies over an equivalence (Higher Topos Theory, Proposition 2.4.1.5).
 The dual criterion holds for coCartesian edges. Consequently both Cartesian and
 coCartesian fibrations over a quasicategory are categorical fibrations.
+
+Over a Kan complex all base edges are equivalences. A categorical fibration therefore
+admits both Cartesian and coCartesian lifts (HTT, Proposition 3.3.1.8).
 -/
 
 public section
@@ -93,6 +96,8 @@ lemma CartesianFibration.op (p : X ⟶ S) [CartesianFibration p] :
     rw [Edge.opEquiv_edge, h, show e'.edge = S.opObjEquiv e.edge from Edge.opEquiv_symm_edge _]
     exact S.opObjEquiv.symm_apply_apply _
 
+section
+
 variable [Quasicategory S] (p : X ⟶ S)
 
 /-- A categorical fibration over a quasicategory also lifts equivalences with prescribed
@@ -135,5 +140,25 @@ instance CartesianFibration.categoricalFibration [CartesianFibration p] :
       exact X.opObjEquiv.symm_apply_apply _
     · rw [show g.edge = X.opObjEquiv f.edge from Edge.opEquiv_symm_edge _]
       exact congrArg S.opObjEquiv (h.trans (Edge.opEquiv_edge e))
+
+end
+
+/-- Over a Kan complex a categorical fibration is Cartesian. Lift each base edge as an
+equivalence with prescribed target. -/
+theorem categoricalFibration_iff_cartesianFibration_of_kanComplex [KanComplex S] (p : X ⟶ S) :
+    CategoricalFibration p ↔ CartesianFibration p := by
+  refine ⟨fun h ↦ { exists_isCartesian_lift := fun {y s} e ↦ ?_ }, fun _ ↦ inferInstance⟩
+  obtain ⟨x, f, hf, he⟩ := CategoricalFibration.exists_isEquivalence_lift_target p y e
+    (Edge.isEquivalence_of_kanComplex e)
+  exact ⟨x, f, ((Edge.isEquivalence_iff_isCartesian_and_map f p).1 hf).1, he⟩
+
+/-- Over a Kan complex a categorical fibration is coCartesian. Lift each base edge as an
+equivalence with prescribed source. -/
+theorem categoricalFibration_iff_coCartesianFibration_of_kanComplex [KanComplex S] (p : X ⟶ S) :
+    CategoricalFibration p ↔ CoCartesianFibration p := by
+  refine ⟨fun h ↦ { exists_isCoCartesian_lift := fun {x t} e ↦ ?_ }, fun _ ↦ inferInstance⟩
+  obtain ⟨y, f, hf, he⟩ := CategoricalFibration.exists_isEquivalence_lift (p := p) x e
+    (Edge.isEquivalence_of_kanComplex e)
+  exact ⟨y, f, hf.isCoCartesian p, he⟩
 
 end SSet
