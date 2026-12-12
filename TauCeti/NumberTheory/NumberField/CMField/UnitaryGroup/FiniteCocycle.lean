@@ -33,8 +33,8 @@ The integrand of `I` is `ψ₀(conj c₀ · y* x)` on the compact `Ô`-module `M
 `G_f` keeps `β_f` and `λ`, so `Δ_f` is a multiplier `TauCeti.WeilData.finiteMultiplier` for the
 action of `G_f` on `𝔸_fⁿ`, whose cocycle on `e_f` is `c_f`. It is `1` when `s ∈ K₀`, as the Gauss
 sum then has one term; it has modulus one, as the Weil operators of `G_f` are isometries; and it
-is trivial once `c_f(·, s) = 1` for the `s` supported on each pair `{w, w̄}` of places, as these
-and `K₀` generate `G_f`.
+is trivial once `c_f(·, s) = 1` for the `s` supported on each pair `{w, w.conjPlace}` of places,
+as these and `K₀` generate `G_f`.
 
 ## Attribution
 
@@ -361,8 +361,8 @@ theorem norm_finiteMultiplier_cocycle (g s : finiteAdelicUnitaryGroup E n) :
   exact (pow_eq_one_iff_of_nonneg (norm_nonneg _) two_ne_zero).mp (mod_cast h3)
 
 /-- **Reduction of the triviality of `c_f` to pairs of places**: if `c_f(g, s) = 1` for every `g`
-and every `s` supported on `{w, w̄}` for a finite place `w`, then `c_f = 1`, as `K₀` and these
-elements generate `G_f`. -/
+and every `s` supported on `{w, w.conjPlace}` for a finite place `w`, then `c_f = 1`, as `K₀`
+and these elements generate `G_f`. -/
 theorem finiteMultiplier_cocycle_eq_one_of_forall_supportedOn
     (h : ∀ w : HeightOneSpectrum (𝓞 E),
       ∀ s ∈ finiteAdelicUnitaryGroup.supportedOn E n {w, w.conjPlace},
