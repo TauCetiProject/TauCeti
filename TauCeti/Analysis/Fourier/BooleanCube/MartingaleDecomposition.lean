@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.Fourier.BooleanCube.RademacherProjection
 public import Mathlib.Data.Finset.Max
-import Mathlib.Analysis.Convex.Jensen
 import TauCeti.Analysis.Convex.StrictConvexSpace
 
 /-!
@@ -120,9 +119,7 @@ theorem apply_rademacherProjection_le_finiteMean (f : (ι → ZMod 2) → E)
     Φ (rademacherProjection f x) ≤ finiteMean ℝ (fun ε ↦
       Φ (∑ j, walsh {j} ε • walshLastDifference j f (x + ε))) := by
   rw [rademacherProjection_eq_finiteMean_randomized_walshLastDifference]
-  simp only [finiteMean_def]
-  exact hΦ.map_centerMass_le (t := univ) (w := fun _ ↦ (1 : ℝ))
-    (fun _ _ ↦ zero_le_one) (by simp) (fun _ _ ↦ Set.mem_univ _)
+  exact hΦ.map_finiteMean_le (fun _ ↦ Set.mem_univ _)
 
 /-- The averaged convex observable of the first-order projection is bounded by the
 observable of the randomized Walsh differences. Translation removes the auxiliary cube

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.BigOperators.Fin
-public import Mathlib.Analysis.Convex.Combination
+public import Mathlib.Analysis.Convex.Jensen
 public import Mathlib.Topology.Algebra.Module.Basic
 import Mathlib.Tactic.Field
 import Mathlib.Tactic.Module
@@ -234,3 +234,15 @@ theorem sampleVariance_eq_mul_finiteMean_sub (x : ι → R) :
   ring
 
 end TauCeti
+
+/-- Jensen's inequality for the mean of a nonempty finite family in a convex set. -/
+theorem ConvexOn.map_finiteMean_le {R E F ι : Type*} [Field R] [LinearOrder R]
+    [IsStrictOrderedRing R] [AddCommGroup E] [AddCommGroup F] [PartialOrder F]
+    [IsOrderedAddMonoid F] [Module R E] [Module R F] [IsStrictOrderedModule R F]
+    [Fintype ι] [Nonempty ι] {s : Set E} {Φ : E → F} (hΦ : ConvexOn R s Φ)
+    {z : ι → E} (hz : ∀ i, z i ∈ s) :
+    Φ (TauCeti.finiteMean R z) ≤ TauCeti.finiteMean R (Φ ∘ z) := by
+  simp only [TauCeti.finiteMean_def]
+  exact hΦ.map_centerMass_le (t := univ) (w := fun _ ↦ (1 : R))
+    (fun _ _ ↦ zero_le_one) (by simpa using (Fintype.card_pos : 0 < Fintype.card ι))
+    (fun i _ ↦ hz i)
