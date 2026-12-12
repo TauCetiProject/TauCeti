@@ -90,6 +90,28 @@ attribute [fun_prop] measurable_dens
 
 variable {S Y : Type*} [MeasurableSpace Y]
 
+/-- States reachable in exactly `n` transitions from the support of the initial law. This set
+depends only on the model and can be used uniformly for all observation sequences. -/
+def reachableStates (M : HMM S Y) : ℕ → Set S
+  | 0 => M.init.support
+  | n + 1 => ⋃ s ∈ reachableStates M n, (M.trans s).support
+
+/-- The reachable states at time zero are the support of the initial law. -/
+@[simp] theorem reachableStates_zero (M : HMM S Y) : M.reachableStates 0 = M.init.support := by
+  rw [reachableStates]
+
+/-- A state is reachable at the next time exactly when a reachable predecessor can enter it. -/
+@[simp] theorem mem_reachableStates_succ (M : HMM S Y) {n : ℕ} {s : S} :
+    s ∈ M.reachableStates (n + 1) ↔ ∃ r ∈ M.reachableStates n, s ∈ (M.trans r).support := by
+  rw [reachableStates, Set.mem_iUnion₂]
+  simp
+
+/-- At each finite time only countably many hidden states are reachable. -/
+theorem countable_reachableStates (M : HMM S Y) (n : ℕ) : (M.reachableStates n).Countable := by
+  induction n with
+  | zero => exact M.init.support_countable
+  | succ n ih => exact ih.biUnion fun s _ ↦ (M.trans s).support_countable
+
 /-! ### Discrete observations -/
 
 section OfPMF
@@ -237,6 +259,15 @@ theorem jointDensity_congr {x x' : ℕ → S} {y y' : ℕ → Y} {n : ℕ} (hx :
       ih (fun t ht ↦ hx t (by omega)) (fun t ht ↦ hy t (by omega)),
       hx n (by omega), hx (n + 1) le_rfl, hy (n + 1) le_rfl]
 
+/-- Replacing the next state multiplies the preceding path density by the selected transition
+and emission weights. -/
+theorem jointDensity_update_succ (y : ℕ → Y) (x : ℕ → S) (s : S) (n : ℕ) :
+    M.jointDensity (Function.update x (n + 1) s) y (n + 1) =
+      M.jointDensity x y n * M.trans (x n) s * M.dens s (y (n + 1)) := by
+  rw [jointDensity_succ, M.jointDensity_congr (x' := x) (y' := y)
+    (fun t ht ↦ Function.update_of_ne (by omega) _ _) (fun _ _ ↦ rfl)]
+  simp
+
 /-- The joint density is finite. -/
 @[simp, aesop (rule_sets := [finiteness]) safe apply]
 theorem jointDensity_ne_top (x : ℕ → S) (y : ℕ → Y) (n : ℕ) : M.jointDensity x y n ≠ ∞ := by
@@ -275,6 +306,19 @@ theorem jointDensity_snoc_clamp (y : ℕ → Y) (t : ℕ) (x : Fin (t + 1) → S
     (fun i hi ↦ by simp [hcast i hi]) fun _ _ ↦ rfl, hcast t le_rfl,
     Fin.clamp_eq_last _ _ le_rfl, Fin.clamp_eq_last _ _ le_rfl]
   simp
+
+/-- Clamping a path to its terminal state preserves its joint density through that time. -/
+theorem jointDensity_eq_snoc_clamp (y : ℕ → Y) {x : ℕ → S} {n : ℕ} {s : S} (hx : x n = s) :
+    M.jointDensity x y n =
+      M.jointDensity (fun i ↦ (Fin.snoc (fun j : Fin n ↦ x j) s : Fin (n + 1) → S)
+        (Fin.clamp i n)) y n := by
+  apply M.jointDensity_congr _ fun _ _ ↦ rfl
+  intro i hi
+  rcases hi.eq_or_lt with rfl | hi'
+  · simpa [Fin.clamp_eq_last] using hx
+  · have hclamp : Fin.clamp i n = (⟨i, hi'⟩ : Fin n).castSucc :=
+      Fin.ext (by simp [Nat.min_eq_left hi'.le])
+    rw [hclamp, Fin.snoc_castSucc]
 
 end HMM
 

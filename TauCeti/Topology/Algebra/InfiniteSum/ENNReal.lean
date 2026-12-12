@@ -5,6 +5,8 @@ Authors: Codex
 -/
 module
 
+import TauCeti.Topology.Order.OrderClosed
+
 public import Mathlib.Analysis.SpecialFunctions.Pow.NNReal
 public import Mathlib.Topology.Algebra.InfiniteSum.ENNReal
 import Mathlib.Algebra.BigOperators.Fin
@@ -114,6 +116,14 @@ public section
 
 open Filter
 open scoped ENNReal NNReal Topology
+
+/-- A nonempty family of extended nonnegative reals with finite sum attains its supremum. -/
+theorem ENNReal.exists_eq_iSup_of_tsum_ne_top {ι : Type*} [Nonempty ι] {f : ι → ℝ≥0∞}
+    (hf : ∑' i, f i ≠ ∞) : ∃ i, f i = ⨆ j, f j := by
+  obtain ⟨a⟩ := ‹Nonempty ι›
+  obtain ⟨j, hj⟩ := Filter.Tendsto.exists_forall_le_of_le
+    (ENNReal.tendsto_cofinite_zero_of_tsum_ne_top hf) (show 0 ≤ f a from bot_le)
+  exact ⟨j, le_antisymm (le_iSup f j) (iSup_le hj)⟩
 
 /-- Applying `ENNReal.toReal` termwise preserves a series with finite sum. -/
 theorem HasSum.toReal {ι : Type*} {f : ι → ℝ≥0∞} {s : ℝ≥0∞}
