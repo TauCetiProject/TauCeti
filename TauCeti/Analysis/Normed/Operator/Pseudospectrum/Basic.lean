@@ -51,7 +51,8 @@ resolvent descriptions treat the spectrum separately.
 ## References
 
 * L. N. Trefethen and M. Embree, *Spectra and Pseudospectra: The Behavior of Nonnormal Matrices
-  and Operators*, Princeton University Press, 2005, §2, (2.1)–(2.6) and Theorem 2.1, pp. 13–16.
+  and Operators*, Princeton University Press, 2005, §2, (2.1)–(2.6) and Theorem 2.1, pp. 13–16;
+  Theorem 2.2, (2.16), p. 19.
 
 The Euclidean matrix versions of the perturbation and resolvent descriptions are in
 B. Braams, `lean-NASC` (<https://github.com/bjbraams/lean-NASC>),

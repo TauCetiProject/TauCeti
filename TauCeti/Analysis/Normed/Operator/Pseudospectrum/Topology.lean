@@ -19,8 +19,7 @@ import TauCeti.Topology.ConnectedComponents
 
 For a bounded operator `T` on a normed space and a real `ε`, the `ε`-pseudospectrum
 `T.pseudospectrum ε` is open, and it lies in the open ball of radius `‖T‖ + ε` about `0`, so it is
-bounded. In finite dimension it contains the open `ε`-disc about every eigenvalue. For a complex
-finite-dimensional space that is nonzero and for `ε > 0` it is nonempty.
+bounded. For a complex finite-dimensional space that is nonzero and for `ε > 0` it is nonempty.
 
 On a finite-dimensional complex space, every connected component of the `ε`-pseudospectrum
 contains an eigenvalue, so the pseudospectrum has at most `dim E` components. The proof applies
@@ -43,8 +42,7 @@ frontier, which lies outside the pseudospectrum, the resolvent has norm at most 
 ## References
 
 * L. N. Trefethen and M. Embree, *Spectra and Pseudospectra: The Behavior of Nonnormal Matrices
-  and Operators*, Princeton University Press, 2005, §2, Theorem 2.2, (2.16), p. 19, and
-  Theorem 2.4(i), p. 20.
+  and Operators*, Princeton University Press, 2005, §2, Theorem 2.4(i), p. 20.
 -/
 
 public section
