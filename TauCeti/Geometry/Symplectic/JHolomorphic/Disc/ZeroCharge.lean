@@ -132,7 +132,7 @@ theorem preimage_eq_singleton_and_zeroCharge_eq_sign {f : C(F, ℂ)} {L : F →L
   -- The disc map `z ↦ f (u (r z))` has derivative `r • D` at the centre, of determinant `r² a`.
   have hφ : HasFDerivAt (fun w : ℂ ↦ f (u (r * w))) (r • D) ((0 : 𝔻) : ℂ) := by
     have hr' : HasFDerivAt (fun w : ℂ ↦ (r : ℂ) * w) (r • ContinuousLinearMap.id ℝ ℂ) 0 := by
-      convert (hasFDerivAt_id (0 : ℂ)).const_smul r using 1
+      convert (hasFDerivAt_id (𝕜 := ℝ) (0 : ℂ)).const_smul r using 1
       funext w
       simp [real_smul]
     have hD' : HasFDerivAt (fun w ↦ f (u w)) D ((r : ℂ) * 0) := by rwa [mul_zero]

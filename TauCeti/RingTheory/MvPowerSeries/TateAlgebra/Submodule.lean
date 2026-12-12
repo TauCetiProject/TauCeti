@@ -155,7 +155,8 @@ theorem exists_finset_eq_sum_smul_isRestricted_subring_of_division [NormMulClass
   -- linear parts.
   let e := restrictedSumEquiv (R := R) (c := fun _ : ι ↦ (1 : ℝ)) (d := c)
   obtain ⟨G, hGN, hG⟩ := exists_finset_eq_sum_mul_isRestricted_subring_of_division deg hdeg hdiv
-    ((linearIdeal N).comap e)
+    ((linearIdeal N).comap
+      (e : IsRestricted.subring (R := R) (Sum.elim (fun _ : ι ↦ (1 : ℝ)) c) →+* TY))
   let s g := linearCoeff (e g)
   have hsN (g) (hg : g ∈ G) : constantCoeff (e g : MvPowerSeries ι T) = 0 ∧ s g ∈ N :=
     (hGN g hg).1
@@ -164,7 +165,7 @@ theorem exists_finset_eq_sum_smul_isRestricted_subring_of_division [NormMulClass
     rintro _ g hg rfl hne
     exact ⟨(hsN g hg).2, hne⟩
   obtain ⟨a, ha, hale⟩ := hG (e.symm (linearForm y)) (by
-    rw [Ideal.mem_comap, RingEquiv.apply_symm_apply]
+    rw [Ideal.mem_comap, RingHom.coe_coe, RingEquiv.apply_symm_apply]
     exact linearForm_mem_linearIdeal hy)
   let b g := constantCoeff (e (a g) : MvPowerSeries ι T)
   have hy' : y = ∑ g ∈ G, b g • s g := by
@@ -222,12 +223,15 @@ theorem exists_norm_sub_le_pi_isRestricted_subring_of_division [NormMulClass R]
     ∃ y ∈ N, ∀ y' ∈ N, ‖x - y‖ ≤ ‖x - y'‖ := by
   let e := restrictedSumEquiv (R := R) (c := fun _ : ι ↦ (1 : ℝ)) (d := c)
   obtain ⟨g, hg, hgle⟩ := exists_norm_sub_le_isRestricted_subring_of_division deg hdeg hdiv
-    ((linearIdeal N).comap e) (e.symm (linearForm x))
+    ((linearIdeal N).comap
+      (e : IsRestricted.subring (R := R) (Sum.elim (fun _ : ι ↦ (1 : ℝ)) c) →+* TY))
+    (e.symm (linearForm x))
   refine ⟨linearCoeff (e g), hg.2, fun y' hy' ↦ ?_⟩
   have hxy : x - linearCoeff (e g) = linearCoeff (e (e.symm (linearForm x) - g)) := by
     rw [map_sub, RingEquiv.apply_symm_apply, map_sub, linearCoeff_linearForm]
-  have hg' : e.symm (linearForm y') ∈ (linearIdeal N).comap e := by
-    rw [Ideal.mem_comap, RingEquiv.apply_symm_apply]
+  have hg' : e.symm (linearForm y') ∈ (linearIdeal N).comap
+      (e : IsRestricted.subring (R := R) (Sum.elim (fun _ : ι ↦ (1 : ℝ)) c) →+* TY) := by
+    rw [Ideal.mem_comap, RingHom.coe_coe, RingEquiv.apply_symm_apply]
     exact linearForm_mem_linearIdeal hy'
   calc ‖x - linearCoeff (e g)‖
       ≤ ‖e (e.symm (linearForm x) - g)‖ := hxy ▸ norm_linearCoeff_le _
