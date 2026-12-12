@@ -43,7 +43,8 @@ finitely generated over `R`.
   dimension the degree of the minimal polynomial of an integral element `x`, and
   `TauCeti.Algebra.finrank_adjoin_singleton_le_natDegree` bounds it by the degree of any nonzero
   polynomial killing `x`.
-* `TauCeti.Algebra.adjoin_singleton_eq_top_iff_minpoly_natDegree_eq`: an element of a
+* `TauCeti.Algebra.adjoin_singleton_eq_top_iff_minpoly_natDegree_eq` and
+  `TauCeti.Algebra.aeval_surjective_iff_minpoly_natDegree_eq`: an element of a
   finite-dimensional algebra generates it exactly when the degree of its minimal polynomial is
   the dimension.
 * `TauCeti.Algebra.fg_restrictScalars_of_forall_pow_smul_eq_zero`: over `A = R[c]`, a finitely
@@ -130,6 +131,14 @@ theorem adjoin_singleton_eq_top_iff_minpoly_natDegree_eq [Module.Finite k A] (x 
   rw [← finrank_adjoin_singleton_eq_natDegree_minpoly (Algebra.IsIntegral.isIntegral x),
     ← Algebra.toSubmodule_eq_top, Submodule.eq_top_iff_finrank_eq,
     Subalgebra.finrank_toSubmodule]
+
+/-- Over a field `k`, evaluation of polynomials at an element `x` of a finite-dimensional
+`k`-algebra `A` is surjective exactly when the degree of the minimal polynomial of `x` over `k` is
+the dimension of `A`. -/
+theorem aeval_surjective_iff_minpoly_natDegree_eq [Module.Finite k A] (x : A) :
+    Function.Surjective (aeval (R := k) x) ↔ (minpoly k x).natDegree = Module.finrank k A := by
+  rw [← AlgHom.range_eq_top, ← Algebra.adjoin_singleton_eq_range_aeval,
+    adjoin_singleton_eq_top_iff_minpoly_natDegree_eq]
 
 end Field
 
