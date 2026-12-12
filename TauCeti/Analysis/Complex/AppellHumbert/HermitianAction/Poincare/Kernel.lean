@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Complex.AppellHumbert.HermitianAction
 public import TauCeti.Analysis.Complex.AppellHumbert.PoincareSeries
 import TauCeti.Algebra.Module.ZLattice.ComapIndex
+import TauCeti.GroupTheory.QuotientGroup.LiftPeriodic
 
 /-!
 # The Poincaré kernel of a Hermitian action and its unfolding
@@ -23,8 +24,8 @@ is discrete its defining series converges to `K (x, y)`
 (`TauCeti.IsHermitianAction.poincareKernel_mem_thetaSpace`), and `K` is jointly continuous
 (`TauCeti.IsHermitianAction.continuous_poincareKernel`). On the diagonal it is the Fourier series
 `K (x, x) = ∑ l, χ (l)⁻¹ exp (-B (l, l) / 2) exp (2πi E (l, x))`
-(`TauCeti.IsHermitianAction.poincareKernel_self_eq_tsum`). Since `B` is Hermitian and
-`χ (l)⁻¹ = χ (-l)⁻¹ = ±1`, the kernel is Hermitian symmetric:
+(`TauCeti.IsHermitianAction.poincareKernel_self_eq_tsum`). Since `B` is Hermitian, the kernel is
+Hermitian symmetric (`TauCeti.AppellHumbertData.poincareSeries_hermitianPart_swap`):
 `K (y, x) = exp (B (x, x) - B (y, y)) · conj K (x, y)`
 (`TauCeti.IsHermitianAction.poincareKernel_swap`).
 For `m ∈ L` the normalised translation `N_m` fixes `K (x, ·)`
@@ -33,7 +34,8 @@ and `F (star c) z ∈ L`, the normalised translation by `F c z` acts on `K (F (s
 `F c x` as the shift `x ↦ x + z`
 (`TauCeti.IsHermitianAction.normalizedTranslate_poincareKernel_apply_map`). For `z = l ∈ L` this
 says that `x ↦ K (F (star a) x, F a x)` is `L`-periodic
-(`TauCeti.IsHermitianAction.poincareKernel_map_add`).
+(`TauCeti.IsHermitianAction.poincareKernel_map_add`), so it descends to the torus `V ⧸ L`
+(`TauCeti.IsHermitianAction.poincareKernelMapDescent`).
 
 When `R` is commutative and `c ∈ R` with `κ = c - star c`, the quadratic Gauss factor
 `exp (B (x, F (κ (star β · κ - c)) x))` descends to `κ⁻¹ L ⧸ L`
@@ -187,23 +189,12 @@ theorem poincareKernel_self_eq_tsum (x : V) :
 `conj P_{B (x, ·)} (y) = P_{B (y, ·)} (x)`. -/
 theorem poincareKernel_swap (x y : V) :
     h.poincareKernel y x = exp (B x x - B y y) * conj (h.poincareKernel x y) := by
-  -- the values `χ (l)⁻¹ = χ (-l)⁻¹ = ±1` are real
-  have hχ (l : L) : (h.appellHumbertData.semichar (-l) : ℂ)⁻¹ =
-      conj ((h.appellHumbertData.semichar l : ℂ)⁻¹) := by
-    have hneg : (h.appellHumbertData.semichar (-l) : ℂ)⁻¹ =
-        (h.appellHumbertData.semichar l : ℂ)⁻¹ := by
-      simp only [h.semichar_inv_eq_exp, NegMemClass.coe_neg, map_neg, neg_apply, neg_neg]
-    have hinv : h.appellHumbertData.semichar l = (h.appellHumbertData.semichar l)⁻¹ :=
-      eq_inv_of_mul_eq_one_left (by rw [← sq, h.semichar_apply_sq_eq_one])
-    rw [hneg, ← Circle.coe_inv, Circle.coe_inv_eq_conj, conj_conj, ← Circle.coe_inv_eq_conj,
-      ← hinv]
-  rw [poincareKernel_eq_tsum, poincareKernel_eq_tsum, conj_tsum, ← tsum_mul_left,
-    ← (Equiv.neg L).tsum_eq]
-  refine tsum_congr fun l ↦ ?_
-  rw [Equiv.neg_apply, hχ, map_mul, ← exp_conj, mul_left_comm (exp _), ← exp_add]
+  have hP := h.appellHumbertData.poincareSeries_hermitianPart_swap x y
+  simp only [complexBilinearPart_appellHumbertData, hermitianPart_appellHumbertData,
+    zero_apply, zero_div, neg_zero, exp_zero, one_mul] at hP
+  rw [poincareKernel_def, poincareKernel_def, hP, map_mul, ← exp_conj, map_neg, h.conj_apply,
+    ← mul_assoc, ← exp_add]
   congr 2
-  simp only [map_sub, map_div₀, map_ofNat, h.conj_apply, NegMemClass.coe_neg, map_add, map_neg,
-    neg_apply]
   ring
 
 end TauCeti.IsHermitianAction
@@ -241,6 +232,19 @@ theorem poincareKernel_map_add (a : R) (x : V) {l : V} (hl : l ∈ L) :
       h.poincareKernel (F (star a) x) (F a x) := by
   rw [← h.normalizedTranslate_poincareKernel_apply_map (h.map_mem (star a) hl),
     h.normalizedTranslate_poincareKernel_of_mem _ (h.map_mem a hl)]
+
+/-- For a commutative Hermitian action, the descent to the torus `V ⧸ L` of the `L`-periodic
+function `x ↦ K (F (star a) x, F a x)` (`TauCeti.IsHermitianAction.poincareKernel_map_add`). -/
+noncomputable def poincareKernelMapDescent (a : R) : V ⧸ L.toAddSubgroup → ℂ :=
+  QuotientAddGroup.liftPeriodic L.toAddSubgroup
+    (fun x ↦ h.poincareKernel (F (star a) x) (F a x)) fun x _ hl ↦ h.poincareKernel_map_add a x hl
+
+/-- The descent of `x ↦ K (F (star a) x, F a x)` takes the value `K (F (star a) x, F a x)` on the
+class of `x`. -/
+@[simp]
+theorem poincareKernelMapDescent_mk (a : R) (x : V) :
+    h.poincareKernelMapDescent a x = h.poincareKernel (F (star a) x) (F a x) :=
+  QuotientAddGroup.liftPeriodic_mk _ _ _ x
 
 /-- The quadratic Gauss factor `exp (B (x, F ((c - star c) * (star β * (c - star c) - c)) x))` on
 `(c - star c)⁻¹ L` is invariant under translation by `L`. -/
