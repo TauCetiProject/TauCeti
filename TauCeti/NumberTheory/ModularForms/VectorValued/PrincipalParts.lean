@@ -22,10 +22,14 @@ open scoped BigOperators MatrixGroups Manifold ModularForm
 
 namespace TauCetiRoadmap.PrincipalPartsOfVectorValuedModularForms
 
+/-- A complex `d`-dimensional representation of the full integral modular group. -/
 abbrev Rep (d : ℕ) := SL(2, ℤ) →* GL (Fin d) ℂ
 
+/-- The functions on the upper half-plane with values in `ℂ^d`. -/
 abbrev Values (d : ℕ) := ℍ → Fin d → ℂ
 
+/-- The analytic, modular-covariance, and cusp-growth conditions for a weak
+vector-valued modular form of integral weight `k` and representation `ρ`. -/
 def NativeWeak {d : ℕ} (k : ℤ) (ρ : Rep d) (F : Values d) : Prop :=
   (∀ j, MDifferentiable 𝓘(ℂ) 𝓘(ℂ) fun τ => F τ j) ∧
   (∀ (γ : SL(2, ℤ)) (τ : ℍ), F (γ • τ) =
@@ -35,10 +39,13 @@ def NativeWeak {d : ℕ} (k : ℤ) (ρ : Rep d) (F : Values d) : Prop :=
   ∀ j, ∀ a b C : ℝ, 0 < C → ∃ A B : ℝ, ∀ τ : ℍ,
     a ≤ τ.re → τ.re ≤ b → C ≤ τ.im → ‖F τ j‖ ≤ A * Real.exp (B * τ.im)
 
+/-- The compatibility between the weight and the action of the central element `-1`. -/
 def CentralCompatible {d : ℕ} (k : ℤ) (ρ : Rep d) : Prop :=
   ((ρ (-1) : GL (Fin d) ℂ) : Matrix (Fin d) (Fin d) ℂ) =
     ((-1 : ℂ) ^ k) • (1 : Matrix (Fin d) (Fin d) ℂ)
 
+/-- A submodule whose elements are exactly the native weak forms of weight `k` and
+representation `ρ`. -/
 def ExactWeakCarrier {d : ℕ} (k : ℤ) (ρ : Rep d)
     (W : Submodule ℂ (Values d)) : Prop := ∀ F, F ∈ W ↔ NativeWeak k ρ F
 
@@ -130,17 +137,22 @@ theorem weakSpace_exists {d : ℕ} (k : ℤ) (ρ : Rep d) :
   }
   exact ⟨W, fun F ↦ Iff.rfl⟩
 
+/-- A choice of complex exponents diagonalizing the translation matrix of `ρ`. -/
 structure Exponent {d : ℕ} (ρ : Rep d) where
+  /-- The chosen exponent for each component. -/
   value : Fin d → ℂ
   t_eq : ((ρ ModularGroup.T : GL (Fin d) ℂ) : Matrix (Fin d) (Fin d) ℂ) =
     Matrix.diagonal (fun j => Complex.exp (2 * Real.pi * Complex.I * value j))
 
+/-- Componentwise finite principal parts, including the coefficient of degree zero. -/
 abbrev PrincipalParts (d : ℕ) := Fin d → (ℕ →₀ ℂ)
 
+/-- The component of `F` after removing the exponential prescribed by `e`. -/
 def gaugeFunction {d : ℕ} {ρ : Rep d} (e : Exponent ρ)
     (F : Values d) (j : Fin d) : ℍ → ℂ :=
   fun τ => Complex.exp (-2 * Real.pi * Complex.I * e.value j * (τ : ℂ)) * F τ j
 
+/-- The Laurent coefficient of the gauged component at an integral degree. -/
 def gaugeCoeff {d : ℕ} {ρ : Rep d} (e : Exponent ρ)
     (F : Values d) (j : Fin d) (n : ℤ) : ℂ :=
   (TauCeti.UpperHalfPlane.laurentQExpansion 1 (gaugeFunction e F j)).coeff n
@@ -160,10 +172,12 @@ theorem principalSupport_finite {d : ℕ} {ρ : Rep d} (e : Exponent ρ)
   exact TauCeti.UpperHalfPlane.laurentQExpansion_coeff_eq_zero_of_lt_neg
     (h := 1) (f := gaugeFunction e F j) (k := N) (n := -(m : ℤ)) hN (by omega)
 
+/-- The finite family of nonpositive Laurent coefficients of a vector-valued function. -/
 def principalPart {d : ℕ} {ρ : Rep d} (e : Exponent ρ) (F : Values d) : PrincipalParts d :=
   fun j => Finsupp.ofSupportFinite (fun m => gaugeCoeff e F j (-(m : ℤ)))
     (principalSupport_finite e F j)
 
+/-- A linear map agreeing pointwise with extraction of the exact principal part. -/
 def ExactPrincipalMap {d : ℕ} {ρ : Rep d} (e : Exponent ρ)
     (W : Submodule ℂ (Values d)) (P : W →ₗ[ℂ] PrincipalParts d) : Prop :=
   ∀ F, P F = principalPart e F.val
@@ -379,9 +393,11 @@ theorem principalPart_linearization {d : ℕ} (k : ℤ) (ρ : Rep d) (e : Expone
   }
   exact ⟨P, fun F ↦ rfl⟩
 
+/-- A native weak form whose gauged Laurent coefficients vanish in negative degrees. -/
 def HolomorphicWeak {d : ℕ} (k : ℤ) (ρ : Rep d) (e : Exponent ρ) (Y : Values d) : Prop :=
   NativeWeak k ρ Y ∧ ∀ j n, n < 0 → gaugeCoeff e Y j n = 0
 
+/-- A submodule whose elements are exactly the gauged-holomorphic weak forms. -/
 def ExactHolomorphicCarrier {d : ℕ} (k : ℤ) (ρ : Rep d) (e : Exponent ρ)
     (H : Submodule ℂ (Values d)) : Prop := ∀ Y, Y ∈ H ↔ HolomorphicWeak k ρ e Y
 
