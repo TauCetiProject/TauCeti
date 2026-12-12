@@ -18,10 +18,11 @@ import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
 Let `A` be a connection form on a smooth principal `G`-bundle `π : P → B`
 (`TauCeti.PrincipalBundle.IsConnectionForm`), with horizontal distribution `ker A`
 (`TauCeti.PrincipalBundle.horizontalDistribution`) and curvature `F_A = dA + ½ [A ∧ A]`
-(`TauCeti.gaugeCurvature`). The connection is **flat** when `F_A = 0`. This file proves that flat
-connections are exactly those with local parallel trivializations: a connection is flat exactly
-when through every point of the total space passes a horizontal local section `s`, whose right
-translates `b ↦ s b · g` are then horizontal local sections as well.
+(`TauCeti.gaugeCurvature`). The connection is **flat** when `F_A = 0`. This file proves the
+characterization of flat connections by local parallel trivializations in terms of their sections:
+a connection is flat exactly when through every point of the total space passes a horizontal local
+section `s`, whose right translates `b ↦ s b · g` are then horizontal local sections as well. That
+`(b, g) ↦ s b · g` is a local trivialization of `P` is not proved here.
 
 A **horizontal local section** over a set `U` of the base
 (`TauCeti.PrincipalBundle.IsHorizontalSectionOn`) is a map `s : B → P`, smooth on `U`, with
@@ -30,10 +31,9 @@ translates `b ↦ s b · g` are again horizontal local sections
 (`TauCeti.PrincipalBundle.IsHorizontalSectionOn.op_smul`).
 
 **Flatness and involutivity.** For vector fields `V` and `W` which are horizontal near a point, the
-invariant formula for the exterior derivative gives `dA (V, W) = -A ([V, W])`
-(`TauCeti.PrincipalBundle.mextDeriv_apply_eq_neg_apply_mlieBracket`), and on horizontal vectors
-the curvature is `dA`
-(`TauCeti.PrincipalBundle.gaugeCurvature_apply_eq_mextDeriv_of_mem_horizontalDistribution`). So
+invariant formula for the exterior derivative gives `A ([V, W]) = -dA (V, W)`
+(`TauCeti.RoughForm.apply_mlieBracket_eq_neg_mextDeriv_of_eventually_eq_zero`), and on horizontal
+vectors the curvature is `dA` (`TauCeti.gaugeCurvature_val_eq_mextDeriv_of_apply_eq_zero`). So
 brackets of horizontal vector fields are horizontal exactly when `F_A` vanishes on horizontal
 vectors, and by the structure equation `F_A (v, w) = dA (v - (A v)♯, w - (A w)♯)` this is `F_A = 0`:
 the horizontal distribution is involutive exactly when the connection is flat
@@ -121,42 +121,12 @@ variable {B G : Type*}
   [IsManifold IB ∞ B] [LieGroup IG ∞ G] [ContMDiffFiberBundle ∞ G P IB IG]
   {A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1} {β : EG →L[ℝ] EG →L[ℝ] EG}
 
-/-- **Cartan's formula for horizontal vector fields.** For vector fields `V` and `W` which are
-horizontal for a one-form `A` near `x`, `dA (V x, W x) = -A ([V, W] x)`. -/
-theorem mextDeriv_apply_eq_neg_apply_mlieBracket {x : ManifoldTotalSpace G P}
-    {V W : Π y : ManifoldTotalSpace G P, TangentSpace (IB.prod IG) y}
-    (hV : MDifferentiableAt (IB.prod IG) (IB.prod IG).tangent
-      (fun y ↦ (V y : TangentBundle (IB.prod IG) (ManifoldTotalSpace G P))) x)
-    (hW : MDifferentiableAt (IB.prod IG) (IB.prod IG).tangent
-      (fun y ↦ (W y : TangentBundle (IB.prod IG) (ManifoldTotalSpace G P))) x)
-    (hVA : ∀ᶠ y in 𝓝 x, V y ∈ horizontalDistribution A y)
-    (hWA : ∀ᶠ y in 𝓝 x, W y ∈ horizontalDistribution A y) :
-    mextDeriv A.val x ![V x, W x] = -A.val x ![VectorField.mlieBracket (IB.prod IG) V W x] := by
-  have hzero {U : Π y : ManifoldTotalSpace G P, TangentSpace (IB.prod IG) y}
-      (hU : ∀ᶠ y in 𝓝 x, U y ∈ horizontalDistribution A y) :
-      mvfderiv (IB.prod IG) (fun y ↦ A.val y ![U y]) x = 0 := by
-    have hU' : (fun y ↦ A.val y ![U y]) =ᶠ[𝓝 x] fun _ ↦ (0 : EG) :=
-      hU.mono fun y hy ↦ mem_horizontalDistribution.1 hy
-    ext v
-    simp [mvfderiv, hU'.mfderiv_eq]
-  rw [SmoothForm.mextDeriv_apply_one hV hW, hzero hVA, hzero hWA]
-  simp
-
-/-- On vectors on which a one-form `A` vanishes, its curvature is its exterior derivative:
-`F_A (u, v) = dA (u, v)` when `A u = A v = 0`. -/
-theorem gaugeCurvature_apply_eq_mextDeriv_of_mem_horizontalDistribution [CompleteSpace EG]
-    (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆)
-    {x : ManifoldTotalSpace G P} {u v : TangentSpace (IB.prod IG) x}
-    (hu : u ∈ horizontalDistribution A x) (hv : v ∈ horizontalDistribution A x) :
-    (gaugeCurvature β A).val x ![u, v] = mextDeriv A.val x ![u, v] := by
-  rw [gaugeCurvature_val β (Lie.skew_of_eq_lie hβ) A x, mem_horizontalDistribution.1 hu,
-    mem_horizontalDistribution.1 hv, map_zero, add_zero]
-
 /-- A **horizontal local section** of `P` over a set `U` of the base, for a one-form `A`: a map
 `s : B → P`, smooth on `U`, with `π (s b) = b` for `b ∈ U`, whose differential at every point of `U`
-takes values in the horizontal distribution `ker A`. Over an open set it gives the local
-parallel trivialization `(b, g) ↦ s b · g` of `P`, whose right translates `b ↦ s b · g` are
-horizontal local sections as well (`TauCeti.PrincipalBundle.IsHorizontalSectionOn.op_smul`). -/
+takes values in the horizontal distribution `ker A`. Over an open set its right translates
+`b ↦ s b · g` are horizontal local sections as well
+(`TauCeti.PrincipalBundle.IsHorizontalSectionOn.op_smul`); they are the sections of the expected
+local parallel trivialization `(b, g) ↦ s b · g`, which is not constructed here. -/
 structure IsHorizontalSectionOn (A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1)
     (s : B → ManifoldTotalSpace G P) (U : Set B) : Prop where
   contMDiffOn : ContMDiffOn IB (IB.prod IG) ∞ s U
@@ -166,15 +136,26 @@ structure IsHorizontalSectionOn (A : SmoothForm (IB.prod IG) (ManifoldTotalSpace
 
 namespace IsHorizontalSectionOn
 
+variable {s : B → ManifoldTotalSpace G P} {U : Set B}
+
+/-- A horizontal local section over `U` is a horizontal local section over every subset of `U`. -/
+theorem mono (hs : IsHorizontalSectionOn A s U) {V : Set B} (hVU : V ⊆ U) :
+    IsHorizontalSectionOn A s V :=
+  ⟨hs.contMDiffOn.mono hVU, fun b hb ↦ hs.proj_apply b (hVU hb),
+    fun b hb ↦ hs.mfderiv_mem b (hVU hb)⟩
+
+/-- A horizontal local section over an open set `U` is differentiable at every point of `U`. -/
+theorem mdifferentiableAt (hs : IsHorizontalSectionOn A s U) (hU : IsOpen U) {b : B}
+    (hb : b ∈ U) : MDifferentiableAt IB (IB.prod IG) s b :=
+  (hs.contMDiffOn.contMDiffAt (hU.mem_nhds hb)).mdifferentiableAt (by simp)
+
 variable [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P] [FiniteDimensional ℝ EB]
-  [FiniteDimensional ℝ EG] [IB.Boundaryless] [IG.Boundaryless] [T2Space G]
-  {s : B → ManifoldTotalSpace G P} {U : Set B} {γ : ℝ → B}
+  [FiniteDimensional ℝ EG] [IB.Boundaryless] [IG.Boundaryless] [T2Space G] {γ : ℝ → B}
 
 omit [FiniteDimensional ℝ EB] [FiniteDimensional ℝ EG] [IB.Boundaryless] [IG.Boundaryless]
   [T2Space G] in
 /-- **The right translates of a horizontal local section are horizontal.** If `s` is a horizontal
-local section over an open set `U`, so is `b ↦ s b · g` for every `g`: the map `(b, g) ↦ s b · g` is
-a local parallel trivialization of `P` over `U`. -/
+local section over an open set `U`, so is `b ↦ s b · g` for every `g`. -/
 theorem op_smul (hs : IsHorizontalSectionOn A s U) (hA : IsConnectionForm A) (hU : IsOpen U)
     (g : G) : IsHorizontalSectionOn A (fun b ↦ op g • s b) U := by
   have hg : ContMDiff (IB.prod IG) (IB.prod IG) ∞ fun y : ManifoldTotalSpace G P ↦ op g • y :=
@@ -182,8 +163,7 @@ theorem op_smul (hs : IsHorizontalSectionOn A s U) (hA : IsConnectionForm A) (hU
   refine ⟨hg.comp_contMDiffOn hs.contMDiffOn, fun b hb ↦ ?_, fun b hb v ↦ ?_⟩
   · rw [ManifoldTotalSpace.proj_smul, hs.proj_apply b hb]
   · rw [← comp_def (fun y : ManifoldTotalSpace G P ↦ op g • y) s, mfderiv_comp_apply b
-      (hg.mdifferentiableAt (by simp))
-      ((hs.contMDiffOn.contMDiffAt (hU.mem_nhds hb)).mdifferentiableAt (by simp))]
+      (hg.mdifferentiableAt (by simp)) (hs.mdifferentiableAt hU hb)]
     exact hA.mfderiv_op_smul_mem_horizontalDistribution g (hs.mfderiv_mem b hb v)
 
 omit [FiniteDimensional ℝ EB] [T2Space G] in
@@ -198,8 +178,7 @@ theorem gaugeCurvature_val_eq_zero (hs : IsHorizontalSectionOn A s U)
   let U' : TopologicalSpace.Opens B := ⟨U, hU⟩
   have hsc : ContMDiff IB (IB.prod IG) ∞ (s ∘ (Subtype.val : U' → B)) :=
     hs.contMDiffOn.comp_contMDiff contMDiff_subtypeVal fun y ↦ y.property
-  have hsd : MDifferentiableAt IB (IB.prod IG) s b :=
-    (hs.contMDiffOn.contMDiffAt (hU.mem_nhds hb)).mdifferentiableAt (by simp)
+  have hsd : MDifferentiableAt IB (IB.prod IG) s b := hs.mdifferentiableAt hU hb
   -- The exterior derivative of `A` vanishes on the image of `ds`, since `s^* A = 0`.
   have hpull : (SmoothForm.mpullback _ hsc A).val = 0 := by
     funext y
@@ -235,9 +214,9 @@ theorem gaugeCurvature_val_eq_zero (hs : IsHorizontalSectionOn A s U)
     fin_cases i <;> simp
   rw [hw, ← IsConnectionForm.gaugeCurvature_apply_sub_rightFundamentalVectorField hβ hA _ ξ₀,
     ← IsConnectionForm.gaugeCurvature_apply_sub_rightFundamentalVectorField_right hβ hA _ ξ₁,
-    h₀, h₁,
-    gaugeCurvature_apply_eq_mextDeriv_of_mem_horizontalDistribution hβ (hs.mfderiv_mem b hb a₀)
-      (hs.mfderiv_mem b hb a₁),
+    h₀, h₁, gaugeCurvature_val_eq_mextDeriv_of_apply_eq_zero β A
+      (mem_horizontalDistribution.1 (hs.mfderiv_mem b hb a₀))
+      (mem_horizontalDistribution.1 (hs.mfderiv_mem b hb a₁)),
     hd]
   simp
 
@@ -250,8 +229,7 @@ is `s ∘ γ`. -/
 theorem horizontalLift_eq_comp (hs : IsHorizontalSectionOn A s U) (hA : IsConnectionForm A)
     (hU : IsOpen U) (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ) (hγU : ∀ t, γ t ∈ U) (t₀ : ℝ) :
     horizontalLift A γ t₀ (s (γ t₀)) = s ∘ γ := by
-  have hsd (t : ℝ) : MDifferentiableAt IB (IB.prod IG) s (γ t) :=
-    (hs.contMDiffOn.contMDiffAt (hU.mem_nhds (hγU t))).mdifferentiableAt (by simp)
+  have hsd (t : ℝ) : MDifferentiableAt IB (IB.prod IG) s (γ t) := hs.mdifferentiableAt hU (hγU t)
   have hγd (t : ℝ) : MDifferentiableAt 𝓘(ℝ, ℝ) IB γ t := hγ.mdifferentiableAt (by simp)
   refine (hA.eq_horizontalLift hγ (fun t ↦ (hsd t).comp t (hγd t))
     (isHorizontalMap_iff_range_mfderiv_le.2 fun t ↦ ?_) (fun t ↦ hs.proj_apply _ (hγU t)) t₀).symm
@@ -297,16 +275,17 @@ theorem isInvolutiveDistribution_horizontalDistribution_iff
         isContMDiffDistribution_iff.1 hA.isContMDiffDistribution_horizontalDistribution x
       have hd (w : horizontalDistribution A x) := ((hX.contMDiffOn_extend hxU w).contMDiffAt
         (hU.mem_nhds hxU)).mdifferentiableAt (by simp)
-      have hD (w : horizontalDistribution A x) :
-          ∀ᶠ y in 𝓝 x, hX.extend hxU w y ∈ horizontalDistribution A y :=
-        Filter.eventually_of_mem (hU.mem_nhds hxU) fun _ hy ↦ hX.extend_mem hxU w hy
+      have hD (w : horizontalDistribution A x) : ∀ᶠ y in 𝓝 x, A.val y ![hX.extend hxU w y] = 0 :=
+        Filter.eventually_of_mem (hU.mem_nhds hxU) fun _ hy ↦
+          mem_horizontalDistribution.1 (hX.extend_mem hxU w hy)
       have hbr := isInvolutiveDistribution_iff.1 hinv hU
         ((hX.contMDiffOn_extend hxU u).mdifferentiableOn (by simp))
         ((hX.contMDiffOn_extend hxU v).mdifferentiableOn (by simp))
         (fun _ hy ↦ hX.extend_mem hxU u hy) (fun _ hy ↦ hX.extend_mem hxU v hy) x hxU
-      have h := mextDeriv_apply_eq_neg_apply_mlieBracket (hd u) (hd v) (hD u) (hD v)
+      have h := RoughForm.apply_mlieBracket_eq_neg_mextDeriv_of_eventually_eq_zero
+        (A.mdifferentiableAt x) (hd u) (hd v) (hD u) (hD v)
       rwa [hX.extend_apply_self, hX.extend_apply_self, mem_horizontalDistribution.1 hbr,
-        neg_zero] at h
+        eq_comm, neg_eq_zero] at h
     ext x w
     have hw : w = ![w 0, w 1] := by
       ext i
@@ -317,12 +296,14 @@ theorem isInvolutiveDistribution_horizontalDistribution_iff
       ⟨_, mem_horizontalDistribution.2 (hA.apply_sub_rightFundamentalVectorField_eq_zero x (w 1))⟩
   · refine fun hF ↦ isInvolutiveDistribution_iff.2 fun U hU V W hV hW hVD hWD x hx ↦ ?_
     have hUx := hU.mem_nhds hx
-    have h := mextDeriv_apply_eq_neg_apply_mlieBracket (hV.mdifferentiableAt hUx)
-      (hW.mdifferentiableAt hUx) (Filter.eventually_of_mem hUx hVD)
-      (Filter.eventually_of_mem hUx hWD)
-    rw [← gaugeCurvature_apply_eq_mextDeriv_of_mem_horizontalDistribution hβ (hVD x hx)
-      (hWD x hx), hF] at h
-    exact mem_horizontalDistribution.2 (neg_eq_zero.1 (by simpa using h.symm))
+    have h := RoughForm.apply_mlieBracket_eq_neg_mextDeriv_of_eventually_eq_zero
+      (A.mdifferentiableAt x) (hV.mdifferentiableAt hUx) (hW.mdifferentiableAt hUx)
+      (Filter.eventually_of_mem hUx fun y hy ↦ mem_horizontalDistribution.1 (hVD y hy))
+      (Filter.eventually_of_mem hUx fun y hy ↦ mem_horizontalDistribution.1 (hWD y hy))
+    rw [← gaugeCurvature_val_eq_mextDeriv_of_apply_eq_zero β A
+      (mem_horizontalDistribution.1 (hVD x hx)) (mem_horizontalDistribution.1 (hWD x hx)),
+      hF] at h
+    exact mem_horizontalDistribution.2 (by simpa using h)
 
 /-- **A flat connection has horizontal local sections.** If the curvature of a connection form `A`
 vanishes, then through every point `p` of the total space passes a horizontal local section over an
@@ -358,7 +339,8 @@ theorem exists_isHorizontalSectionOn_of_gaugeCurvature_eq_zero
     exact LinearMap.mem_range_self _ _
   · rw [comp_apply, ← hu, hloc.localInverse_left_inv hloc.localInverse_mem_target, hfu]
 
-/-- **Flat connections are those with local parallel trivializations.** The curvature of a
+/-- **Flat connections are those with horizontal local sections through every point.** The
+curvature of a
 connection form vanishes exactly when through every point `p` of the total space passes a horizontal
 local section over an open neighbourhood of `π p`. -/
 theorem gaugeCurvature_eq_zero_iff_forall_exists_isHorizontalSectionOn

@@ -52,9 +52,9 @@ manifold has an Ehresmann connection (`Manifold.IsSubmersion.exists_isEhresmannC
 
 * `TauCeti.IsEhresmannConnection.restrictPreimage`: the horizontal distribution restricted to the
   preimage of an open subset is an Ehresmann connection on the restricted map.
-* `TauCeti.IsEhresmannConnection.bijective_mfderiv_comp`: a map whose differential is a bijection
-  onto the horizontal space, from a space of the dimension of the base, projects by a bijective
-  differential.
+* `TauCeti.IsEhresmannConnection.bijective_mfderiv_comp`: a map whose differential has image
+  exactly the horizontal space, from a manifold modelled on a space of the base's dimension,
+  projects by a bijective differential.
 * `TauCeti.IsEhresmannConnection.projection_apply_eq_horizontalLift`,
   `TauCeti.IsEhresmannConnection.projection_ker_apply`: the horizontal part of a tangent vector `v`
   is the horizontal lift of `df_x v`, and its vertical part is `v` minus that lift.
@@ -197,11 +197,11 @@ theorem eq_horizontalLift_iff {x : P} {v : TangentSpace J (f x)} {w : D x} :
   refine ⟨fun h ↦ h ▸ hD.mfderiv_horizontalLift x v, fun h ↦ ?_⟩
   rw [← h, hD.horizontalLift_mfderiv]
 
-/-- **A horizontal map of the dimension of the base projects to a local diffeomorphism.** Let `φ`
+/-- **A horizontal map of the dimension of the base projects with bijective differential.** Let `φ`
 be a map from a manifold modelled on a finite-dimensional space of the dimension of the base, whose
 differential at `y` has image exactly the horizontal space `D (φ y)`. Then the differential of
-`f ∘ φ` at `y` is bijective: `dφ_y` is a bijection onto `D (φ y)`, which `df` maps isomorphically
-onto the tangent space of the base. -/
+`f ∘ φ` at `y` is bijective: by dimension count `dφ_y` is a bijection onto `D (φ y)`, which `df`
+maps isomorphically onto the tangent space of the base. -/
 theorem bijective_mfderiv_comp {E' : Type*} [NormedAddCommGroup E'] [NormedSpace 𝕜 E']
     [FiniteDimensional 𝕜 E'] {H' : Type*} [TopologicalSpace H'] {I' : ModelWithCorners 𝕜 E' H'}
     {N : Type*} [TopologicalSpace N] [ChartedSpace H' N] {φ : N → P} {y : N}
