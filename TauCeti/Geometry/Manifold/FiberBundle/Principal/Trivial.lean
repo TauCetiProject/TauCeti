@@ -47,6 +47,16 @@ theorem op_trivialFiberCoord_smul_unitSection [Monoid G]
     ManifoldTotalSpace.homeomorph G (Bundle.Trivial B G) ⟨proj G (Bundle.Trivial B G) x, g⟩)
     (one_mul (trivialFiberCoord B G x))).trans (homeomorph_proj_trivialFiberCoord x)
 
+/-- The fibre coordinate `(b, g) ↦ g` of the trivial bundle `B × G` turns the right action into
+right multiplication. -/
+theorem trivialFiberCoord_op_smul [Monoid G]
+    (x : ManifoldTotalSpace G (Bundle.Trivial B G)) (g : G) :
+    trivialFiberCoord B G (op g • x) = trivialFiberCoord B G x * g := by
+  obtain ⟨p, rfl⟩ := (ManifoldTotalSpace.homeomorph G (Bundle.Trivial B G)).surjective x
+  rw [ManifoldTotalSpace.smul_homeomorph, ManifoldTotalSpace.trivialFiberCoord_homeomorph,
+    ManifoldTotalSpace.trivialFiberCoord_homeomorph]
+  exact op_smul_eq_mul g p.snd
+
 end Basic
 
 end TauCeti.PrincipalBundle

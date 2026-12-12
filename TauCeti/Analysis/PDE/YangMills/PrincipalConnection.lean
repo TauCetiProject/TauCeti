@@ -116,6 +116,12 @@ attribute [local instance] Matrix.linftyOpTopologicalSpace Matrix.linftyOpContin
 attribute [local instance 100] LieRing.ofAssociativeRing
 attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
 
+-- Expanding the concrete submodule here keeps typeclass search on its induced normed-space
+-- instances. Searching through `ClosedSubgroup.modelSpace` exhausts the instance budget.
+local notation "ModelSpace(" G ", " n ", " 𝕜 ")" =>
+  LieSubalgebra.toSubmodule
+    (lieSubalgebraOfSubgroup (I := 𝓘(ℝ, Matrix n n 𝕜)) (ClosedSubgroup.toGL G))
+
 namespace ClosedSubgroup
 
 variable {n 𝕜 E : Type*} [Fintype n] [DecidableEq n] [RCLike 𝕜] [NormedAddCommGroup E]
@@ -127,7 +133,7 @@ variable {n 𝕜 E : Type*} [Fintype n] [DecidableEq n] [RCLike 𝕜] [NormedAdd
 used privately to transport smoothness of `G.matrixLieAlgebra`-valued one-forms. -/
 private def matrixLieAlgebraRetraction :
     Matrix n n 𝕜 →L[ℝ]
-      (lieSubalgebraOfSubgroup (I := 𝓘(ℝ, Matrix n n 𝕜)) G.toGL).toSubmodule :=
+      ModelSpace(G, n, 𝕜) :=
   (G.groupLieAlgebraEquivMatrixLieAlgebra.symm.toLinearMap.comp
     (G.matrixLieAlgebra.toSubmodule.projectionOnto _
       (Submodule.exists_isCompl G.matrixLieAlgebra.toSubmodule).choose_spec)).toContinuousLinearMap
@@ -151,9 +157,9 @@ value is the canonical preimage of `A x v ∈ G.matrixLieAlgebra` under
 def smoothPotentialForm {X : Opens E} {A : E → E →L[ℝ] Matrix n n 𝕜}
     (hA : ContDiffOn ℝ ∞ A X) (_hAmem : ∀ x ∈ X, ∀ v, A x v ∈ G.matrixLieAlgebra) :
     SmoothForm 𝓘(ℝ, E) X
-      (lieSubalgebraOfSubgroup (I := 𝓘(ℝ, Matrix n n 𝕜)) G.toGL).toSubmodule 1 :=
+      ModelSpace(G, n, 𝕜) 1 :=
   SmoothForm.mapCoeff
-    (G := (lieSubalgebraOfSubgroup (I := 𝓘(ℝ, Matrix n n 𝕜)) G.toGL).toSubmodule)
+    (G := ModelSpace(G, n, 𝕜))
     G.matrixLieAlgebraRetraction (smoothOneFormOfContDiffOn hA)
 
 /-- Pointwise evaluation of `smoothPotentialForm`: at `(x, v)` it is the canonical preimage of
@@ -166,8 +172,9 @@ theorem smoothPotentialForm_apply {X : Opens E} {A : E → E →L[ℝ] Matrix n 
   rw [smoothPotentialForm, SmoothForm.coe_mapCoeff, RoughForm.mapCoeff_apply,
     smoothOneFormOfContDiffOn_apply, G.matrixLieAlgebraRetraction_apply_of_mem]
 
+-- At a smooth potential, simp can evaluate the coefficient before expanding the equivalence.
 /-- Under `groupLieAlgebraEquivMatrixLieAlgebra`, `smoothPotentialForm` evaluates to `A x v`. -/
-@[simp]
+@[simp high]
 theorem coe_groupLieAlgebraEquivMatrixLieAlgebra_smoothPotentialForm {X : Opens E}
     {A : E → E →L[ℝ] Matrix n n 𝕜} (hA : ContDiffOn ℝ ∞ A X)
     (hAmem : ∀ x ∈ X, ∀ v, A x v ∈ G.matrixLieAlgebra) (x : X) (v : E) :
@@ -180,24 +187,14 @@ theorem coe_groupLieAlgebraEquivMatrixLieAlgebra_smoothPotentialForm {X : Opens 
 at `1` recovers `smoothOneFormOfContDiffOn hA`. -/
 theorem mapCoeff_mvfderiv_smoothPotentialForm {X : Opens E} {A : E → E →L[ℝ] Matrix n n 𝕜}
     (hA : ContDiffOn ℝ ∞ A X) (hAmem : ∀ x ∈ X, ∀ v, A x v ∈ G.matrixLieAlgebra) :
-    SmoothForm.mapCoeff
-        (mvfderiv
-          𝓘(ℝ, (lieSubalgebraOfSubgroup (I := 𝓘(ℝ, Matrix n n 𝕜)) G.toGL).toSubmodule)
-          (fun k : G ↦ ((k : Matrix.unitaryGroup n 𝕜) : Matrix n n 𝕜)) 1 :
-          (lieSubalgebraOfSubgroup (I := 𝓘(ℝ, Matrix n n 𝕜)) G.toGL).toSubmodule →L[ℝ]
-            Matrix n n 𝕜)
+    SmoothForm.mapCoeff (F := ModelSpace(G, n, 𝕜)) G.matrixInclusionDeriv
         (G.smoothPotentialForm hA hAmem) =
       smoothOneFormOfContDiffOn hA := by
-  let ι : (lieSubalgebraOfSubgroup (I := 𝓘(ℝ, Matrix n n 𝕜)) G.toGL).toSubmodule →L[ℝ]
-      Matrix n n 𝕜 :=
-    mvfderiv 𝓘(ℝ, (lieSubalgebraOfSubgroup (I := 𝓘(ℝ, Matrix n n 𝕜)) G.toGL).toSubmodule)
-      (fun k : G ↦ ((k : Matrix.unitaryGroup n 𝕜) : Matrix n n 𝕜)) 1
   refine SmoothBundleForm.ext_eval₁ fun y u ↦ ?_
-  erw [SmoothForm.coe_mapCoeff ι (G.smoothPotentialForm hA hAmem),
-    RoughForm.mapCoeff_apply ι (G.smoothPotentialForm hA hAmem).val y ![u],
-    ← G.coe_groupLieAlgebraEquivMatrixLieAlgebra_apply _,
-    G.coe_groupLieAlgebraEquivMatrixLieAlgebra_smoothPotentialForm hA hAmem y u,
-    smoothOneFormOfContDiffOn_apply hA y u]
+  rw [SmoothForm.coe_mapCoeff, RoughForm.mapCoeff_apply,
+    ← G.coe_groupLieAlgebraEquivMatrixLieAlgebra_apply]
+  exact (G.coe_groupLieAlgebraEquivMatrixLieAlgebra_smoothPotentialForm hA hAmem y u).trans
+    (smoothOneFormOfContDiffOn_apply hA y u).symm
 
 /-- `smoothPotentialForm` depends only on the values of `A` on `X`. -/
 theorem smoothPotentialForm_congr {X : Opens E} {A A' : E → E →L[ℝ] Matrix n n 𝕜}
@@ -207,10 +204,9 @@ theorem smoothPotentialForm_congr {X : Opens E} {A A' : E → E →L[ℝ] Matrix
     G.smoothPotentialForm hA hAmem = G.smoothPotentialForm hA' hAmem' := by
   refine SmoothBundleForm.ext_eval₁ fun x v ↦
     G.groupLieAlgebraEquivMatrixLieAlgebra.injective <| Subtype.ext ?_
-  simp only [LieEquiv.coe_toLieHom]
-  erw [G.coe_groupLieAlgebraEquivMatrixLieAlgebra_smoothPotentialForm hA hAmem x v,
-    G.coe_groupLieAlgebraEquivMatrixLieAlgebra_smoothPotentialForm hA' hAmem' x v,
-    heq x x.property]
+  exact (G.coe_groupLieAlgebraEquivMatrixLieAlgebra_smoothPotentialForm hA hAmem x v).trans <|
+    (congrArg (fun f : E →L[ℝ] Matrix n n 𝕜 ↦ f v) (heq x x.property)).trans <|
+      (G.coe_groupLieAlgebraEquivMatrixLieAlgebra_smoothPotentialForm hA' hAmem' x v).symm
 
 /-- **The principal connection form on `Bundle.Trivial X G`** associated with a smooth
 `G.matrixLieAlgebra`-valued potential `A` on an open subset `X ⊆ E`. -/
@@ -218,11 +214,11 @@ def principalConnectionForm {X : Opens E} {A : E → E →L[ℝ] Matrix n n 𝕜
     (hA : ContDiffOn ℝ ∞ A X) (hAmem : ∀ x ∈ X, ∀ v, A x v ∈ G.matrixLieAlgebra) :
     SmoothForm
       (𝓘(ℝ, E).prod
-        𝓘(ℝ, (lieSubalgebraOfSubgroup (I := 𝓘(ℝ, Matrix n n 𝕜)) G.toGL).toSubmodule))
+        𝓘(ℝ, ModelSpace(G, n, 𝕜)))
       (ManifoldTotalSpace G (Bundle.Trivial X G))
-      (lieSubalgebraOfSubgroup (I := 𝓘(ℝ, Matrix n n 𝕜)) G.toGL).toSubmodule 1 :=
+      ModelSpace(G, n, 𝕜) 1 :=
   PrincipalBundle.unitSectionConnectionForm
-    𝓘(ℝ, (lieSubalgebraOfSubgroup (I := 𝓘(ℝ, Matrix n n 𝕜)) G.toGL).toSubmodule)
+    𝓘(ℝ, ModelSpace(G, n, 𝕜))
     G (G.smoothPotentialForm hA hAmem)
 
 /-- `principalConnectionForm` is `PrincipalBundle.unitSectionConnectionForm` of
@@ -232,7 +228,7 @@ theorem principalConnectionForm_eq_unitSectionConnectionForm {X : Opens E}
     (hAmem : ∀ x ∈ X, ∀ v, A x v ∈ G.matrixLieAlgebra) :
     G.principalConnectionForm hA hAmem =
       PrincipalBundle.unitSectionConnectionForm
-        𝓘(ℝ, (lieSubalgebraOfSubgroup (I := 𝓘(ℝ, Matrix n n 𝕜)) G.toGL).toSubmodule)
+        𝓘(ℝ, ModelSpace(G, n, 𝕜))
         G (G.smoothPotentialForm hA hAmem) :=
   (rfl)
 
@@ -275,50 +271,19 @@ theorem coe_groupLieAlgebraEquivMatrixLieAlgebra_mextDeriv_smoothPotentialForm {
         (mextDeriv (G.smoothPotentialForm hA hAmem).val x ![v, w]) : Matrix n n 𝕜) =
       fderiv ℝ A x v w - fderiv ℝ A x w v := by
   let a := G.smoothPotentialForm hA hAmem
-  let ι : (lieSubalgebraOfSubgroup (I := 𝓘(ℝ, Matrix n n 𝕜)) G.toGL).toSubmodule →L[ℝ]
-      Matrix n n 𝕜 :=
-    mvfderiv 𝓘(ℝ, (lieSubalgebraOfSubgroup (I := 𝓘(ℝ, Matrix n n 𝕜)) G.toGL).toSubmodule)
-      (fun k : G ↦ ((k : Matrix.unitaryGroup n 𝕜) : Matrix n n 𝕜)) 1
-  have hderiv : RoughForm.mapCoeff ι (mextDeriv a.val) =
-      mextDeriv (smoothOneFormOfContDiffOn hA).val := by
-    rw [← mextDeriv_mapCoeff ι (a.isSmoothForm.of_le (by simp)), ← SmoothForm.coe_mapCoeff,
-      G.mapCoeff_mvfderiv_smoothPotentialForm hA hAmem]
-  erw [G.coe_groupLieAlgebraEquivMatrixLieAlgebra_apply (mextDeriv a.val x ![v, w]),
-    ← RoughForm.mapCoeff_apply ι (mextDeriv a.val) x ![v, w], hderiv,
-    mextDeriv_smoothOneFormOfContDiffOn_apply hA x v w]
-
-/-- The differential of the matrix inclusion at `1` intertwines `GroupLieAlgebra.bracketCLM` with
-the matrix commutator `continuousCommutator`. -/
-private theorem mvfderiv_bracketCLM
-    (ξ η : (lieSubalgebraOfSubgroup (I := 𝓘(ℝ, Matrix n n 𝕜)) G.toGL).toSubmodule) :
-    (mvfderiv 𝓘(ℝ, (lieSubalgebraOfSubgroup (I := 𝓘(ℝ, Matrix n n 𝕜)) G.toGL).toSubmodule)
-        (fun k : G ↦ ((k : Matrix.unitaryGroup n 𝕜) : Matrix n n 𝕜)) 1 :
-        (lieSubalgebraOfSubgroup (I := 𝓘(ℝ, Matrix n n 𝕜)) G.toGL).toSubmodule →L[ℝ] Matrix n n 𝕜)
-        ((GroupLieAlgebra.bracketCLM
-          (E := (lieSubalgebraOfSubgroup (I := 𝓘(ℝ, Matrix n n 𝕜)) G.toGL).toSubmodule)
-          𝓘(ℝ, (lieSubalgebraOfSubgroup (I := 𝓘(ℝ, Matrix n n 𝕜)) G.toGL).toSubmodule) G) ξ η) =
-      continuousCommutator ℝ (R := Matrix n n 𝕜)
-        ((mvfderiv 𝓘(ℝ, (lieSubalgebraOfSubgroup (I := 𝓘(ℝ, Matrix n n 𝕜)) G.toGL).toSubmodule)
-          (fun k : G ↦ ((k : Matrix.unitaryGroup n 𝕜) : Matrix n n 𝕜)) 1 :
-          (lieSubalgebraOfSubgroup (I := 𝓘(ℝ, Matrix n n 𝕜)) G.toGL).toSubmodule →L[ℝ]
-            Matrix n n 𝕜) ξ)
-        ((mvfderiv 𝓘(ℝ, (lieSubalgebraOfSubgroup (I := 𝓘(ℝ, Matrix n n 𝕜)) G.toGL).toSubmodule)
-          (fun k : G ↦ ((k : Matrix.unitaryGroup n 𝕜) : Matrix n n 𝕜)) 1 :
-          (lieSubalgebraOfSubgroup (I := 𝓘(ℝ, Matrix n n 𝕜)) G.toGL).toSubmodule →L[ℝ]
-            Matrix n n 𝕜) η) := by
-  let ξ' : GroupLieAlgebra
-      𝓘(ℝ, (lieSubalgebraOfSubgroup (I := 𝓘(ℝ, Matrix n n 𝕜)) G.toGL).toSubmodule) G := ξ
-  let η' : GroupLieAlgebra
-      𝓘(ℝ, (lieSubalgebraOfSubgroup (I := 𝓘(ℝ, Matrix n n 𝕜)) G.toGL).toSubmodule) G := η
-  refine (G.coe_groupLieAlgebraEquivMatrixLieAlgebra_apply
-      ((GroupLieAlgebra.bracketCLM
-        (E := (lieSubalgebraOfSubgroup (I := 𝓘(ℝ, Matrix n n 𝕜)) G.toGL).toSubmodule)
-        𝓘(ℝ, (lieSubalgebraOfSubgroup (I := 𝓘(ℝ, Matrix n n 𝕜)) G.toGL).toSubmodule) G)
-        ξ' η')).symm.trans ?_
-  rw [GroupLieAlgebra.bracketCLM_apply, continuousCommutator_apply, ← Ring.lie_def,
-    LieEquiv.map_lie, LieSubalgebra.coe_bracket]
-  exact congrArg₂ (⁅·, ·⁆) (G.coe_groupLieAlgebraEquivMatrixLieAlgebra_apply ξ')
-    (G.coe_groupLieAlgebraEquivMatrixLieAlgebra_apply η')
+  have hmap :
+      RoughForm.mapCoeff (F := ModelSpace(G, n, 𝕜)) G.matrixInclusionDeriv a.val =
+        (smoothOneFormOfContDiffOn hA).val :=
+    (SmoothForm.coe_mapCoeff (F := ModelSpace(G, n, 𝕜)) G.matrixInclusionDeriv a).symm.trans
+      (congrArg Subtype.val (G.mapCoeff_mvfderiv_smoothPotentialForm hA hAmem))
+  have hderiv :=
+    (mextDeriv_mapCoeff (F := ModelSpace(G, n, 𝕜)) G.matrixInclusionDeriv
+      (a.isSmoothForm.of_le (by simp))).symm.trans (congrArg mextDeriv hmap)
+  exact (G.coe_groupLieAlgebraEquivMatrixLieAlgebra_apply (mextDeriv a.val x ![v, w])).trans <|
+    (RoughForm.mapCoeff_apply (F := ModelSpace(G, n, 𝕜)) G.matrixInclusionDeriv
+      (mextDeriv a.val) x ![v, w]).symm.trans <|
+    (congrArg (fun φ : RoughForm 𝓘(ℝ, E) X (Matrix n n 𝕜) 2 ↦ φ x ![v, w]) hderiv).trans <|
+    mextDeriv_smoothOneFormOfContDiffOn_apply hA x v w
 
 /-- **Curvature of the local potential**: under `groupLieAlgebraEquivMatrixLieAlgebra`, the
 principal-bundle curvature formula `da + ½ [a ∧ a]` of `G.smoothPotentialForm hA hAmem` (using the
@@ -328,41 +293,33 @@ theorem coe_groupLieAlgebraEquivMatrixLieAlgebra_gaugeCurvature_smoothPotentialF
     (hAmem : ∀ x ∈ X, ∀ v, A x v ∈ G.matrixLieAlgebra) (x : X) (v w : E) :
     (G.groupLieAlgebraEquivMatrixLieAlgebra
         ((gaugeCurvature
-          (𝔨 := (lieSubalgebraOfSubgroup (I := 𝓘(ℝ, Matrix n n 𝕜)) G.toGL).toSubmodule)
-          (GroupLieAlgebra.bracketCLM
-            (E := (lieSubalgebraOfSubgroup (I := 𝓘(ℝ, Matrix n n 𝕜)) G.toGL).toSubmodule)
-            𝓘(ℝ, (lieSubalgebraOfSubgroup (I := 𝓘(ℝ, Matrix n n 𝕜)) G.toGL).toSubmodule) G)
+          (𝔨 := ModelSpace(G, n, 𝕜))
+          (GroupLieAlgebra.bracketCLM (E := ModelSpace(G, n, 𝕜)) 𝓘(ℝ, ModelSpace(G, n, 𝕜)) G)
           (G.smoothPotentialForm hA hAmem)).val x ![v, w]) : Matrix n n 𝕜) =
       connectionCurvature ℝ A x v w := by
-  let ι : (lieSubalgebraOfSubgroup (I := 𝓘(ℝ, Matrix n n 𝕜)) G.toGL).toSubmodule →L[ℝ]
-      Matrix n n 𝕜 :=
-    mvfderiv 𝓘(ℝ, (lieSubalgebraOfSubgroup (I := 𝓘(ℝ, Matrix n n 𝕜)) G.toGL).toSubmodule)
-      (fun k : G ↦ ((k : Matrix.unitaryGroup n 𝕜) : Matrix n n 𝕜)) 1
-  let F := gaugeCurvature
-    (𝔨 := (lieSubalgebraOfSubgroup (I := 𝓘(ℝ, Matrix n n 𝕜)) G.toGL).toSubmodule)
-    (GroupLieAlgebra.bracketCLM
-      (E := (lieSubalgebraOfSubgroup (I := 𝓘(ℝ, Matrix n n 𝕜)) G.toGL).toSubmodule)
-      𝓘(ℝ, (lieSubalgebraOfSubgroup (I := 𝓘(ℝ, Matrix n n 𝕜)) G.toGL).toSubmodule) G)
-      (G.smoothPotentialForm hA hAmem)
+  let bracket := GroupLieAlgebra.bracketCLM (E := ModelSpace(G, n, 𝕜)) 𝓘(ℝ, ModelSpace(G, n, 𝕜)) G
+  let F := gaugeCurvature (𝔨 := ModelSpace(G, n, 𝕜)) bracket (G.smoothPotentialForm hA hAmem)
+  have hbracket (ξ η : ModelSpace(G, n, 𝕜)) :
+      G.matrixInclusionDeriv (bracket ξ η) =
+        continuousCommutator ℝ (R := Matrix n n 𝕜)
+          (G.matrixInclusionDeriv ξ) (G.matrixInclusionDeriv η) := by
+    simpa only [G.coe_groupLieAlgebraEquivMatrixLieAlgebra_apply] using
+      G.coe_groupLieAlgebraEquivMatrixLieAlgebra_bracketCLM ξ η
   have hcurv :
-      SmoothForm.mapCoeff ι F =
+      SmoothForm.mapCoeff (F := ModelSpace(G, n, 𝕜)) G.matrixInclusionDeriv F =
         gaugeCurvature (continuousCommutator ℝ (R := Matrix n n 𝕜))
-          (smoothOneFormOfContDiffOn hA) :=
-    (mapCoeff_gaugeCurvature
-      (𝔨 := (lieSubalgebraOfSubgroup (I := 𝓘(ℝ, Matrix n n 𝕜)) G.toGL).toSubmodule)
-      (GroupLieAlgebra.bracketCLM
-        (E := (lieSubalgebraOfSubgroup (I := 𝓘(ℝ, Matrix n n 𝕜)) G.toGL).toSubmodule)
-        𝓘(ℝ, (lieSubalgebraOfSubgroup (I := 𝓘(ℝ, Matrix n n 𝕜)) G.toGL).toSubmodule) G)
-      (continuousCommutator ℝ (R := Matrix n n 𝕜)) ι
-      G.mvfderiv_bracketCLM (G.smoothPotentialForm hA hAmem)).trans
+          (smoothOneFormOfContDiffOn hA) := by
+    exact (mapCoeff_gaugeCurvature (𝔨 := ModelSpace(G, n, 𝕜)) bracket
+      (continuousCommutator ℝ (R := Matrix n n 𝕜)) G.matrixInclusionDeriv
+      hbracket (G.smoothPotentialForm hA hAmem)).trans
       (congrArg (gaugeCurvature (continuousCommutator ℝ (R := Matrix n n 𝕜)))
         (G.mapCoeff_mvfderiv_smoothPotentialForm hA hAmem))
-  have heval : ι (F.val x ![v, w]) =
-      (gaugeCurvature (continuousCommutator ℝ (R := Matrix n n 𝕜))
-        (smoothOneFormOfContDiffOn hA)).val x ![v, w] := by
-    rw [← RoughForm.mapCoeff_apply ι F.val x ![v, w], ← SmoothForm.coe_mapCoeff ι F, hcurv]
-  erw [G.coe_groupLieAlgebraEquivMatrixLieAlgebra_apply (F.val x ![v, w]), heval,
-    gaugeCurvature_val _ (fun X Y ↦ by simp [continuousCommutator_apply])]
+  change (G.groupLieAlgebraEquivMatrixLieAlgebra (F.val x ![v, w]) : Matrix n n 𝕜) = _
+  rw [G.coe_groupLieAlgebraEquivMatrixLieAlgebra_apply,
+    ← RoughForm.mapCoeff_apply (F := ModelSpace(G, n, 𝕜)) G.matrixInclusionDeriv F.val x ![v, w],
+    ← SmoothForm.coe_mapCoeff, hcurv]
+  rw [gaugeCurvature_val (continuousCommutator ℝ (R := Matrix n n 𝕜))
+    (fun X Y ↦ by simp [continuousCommutator_apply]) (smoothOneFormOfContDiffOn hA) x v w]
   rw [mextDeriv_smoothOneFormOfContDiffOn_apply, smoothOneFormOfContDiffOn_apply,
     smoothOneFormOfContDiffOn_apply, continuousCommutator_apply, ← Ring.lie_def,
     connectionCurvature_apply]
@@ -373,19 +330,17 @@ theorem mpullback_unitSection_gaugeCurvature_principalConnectionForm_apply
     (hAmem : ∀ x ∈ X, ∀ v, A x v ∈ G.matrixLieAlgebra) (x : X) (v w : E) :
     (SmoothForm.mpullback (unitSection X G) contMDiff_unitSection
         (gaugeCurvature
-          (𝔨 := (lieSubalgebraOfSubgroup (I := 𝓘(ℝ, Matrix n n 𝕜)) G.toGL).toSubmodule)
-          (GroupLieAlgebra.bracketCLM
-            (E := (lieSubalgebraOfSubgroup (I := 𝓘(ℝ, Matrix n n 𝕜)) G.toGL).toSubmodule)
-            𝓘(ℝ, (lieSubalgebraOfSubgroup (I := 𝓘(ℝ, Matrix n n 𝕜)) G.toGL).toSubmodule) G)
+          (𝔨 := ModelSpace(G, n, 𝕜))
+          (GroupLieAlgebra.bracketCLM (E := ModelSpace(G, n, 𝕜)) 𝓘(ℝ, ModelSpace(G, n, 𝕜)) G)
           (G.principalConnectionForm hA hAmem))).val x ![v, w] =
       G.groupLieAlgebraEquivMatrixLieAlgebra.symm
         ⟨connectionCurvature ℝ A x v w,
           connectionCurvature_mem_matrixLieAlgebra
             (Filter.eventually_of_mem (X.isOpen.mem_nhds x.property) hAmem) v w⟩ := by
   refine G.groupLieAlgebraEquivMatrixLieAlgebra.eq_symm_apply.mpr (Subtype.ext ?_)
-  erw [G.principalConnectionForm_eq_unitSectionConnectionForm,
-    PrincipalBundle.mpullback_unitSection_gaugeCurvature_unitSectionConnectionForm
-      _ (G.smoothPotentialForm hA hAmem)]
+  dsimp only
+  rw [G.principalConnectionForm_eq_unitSectionConnectionForm,
+    PrincipalBundle.mpullback_unitSection_gaugeCurvature_unitSectionConnectionForm]
   exact G.coe_groupLieAlgebraEquivMatrixLieAlgebra_gaugeCurvature_smoothPotentialForm hA hAmem x v w
 
 /-! ### Gauge transformation comparison -/
@@ -397,7 +352,7 @@ def principalGaugeOfContDiffOn {X : Opens E} {O : E → Matrix n n 𝕜}
     (hO : ContDiffOn ℝ ∞ O X)
     (hOmem : ∀ x ∈ X, O x ∈ ((↑) : Matrix.unitaryGroup n 𝕜 → Matrix n n 𝕜) '' G) :
     PrincipalBundle.gaugeGroup G (Bundle.Trivial X G) 𝓘(ℝ, E)
-      𝓘(ℝ, (lieSubalgebraOfSubgroup (I := 𝓘(ℝ, Matrix n n 𝕜)) G.toGL).toSubmodule) :=
+      𝓘(ℝ, ModelSpace(G, n, 𝕜)) :=
   PrincipalBundle.trivialGauge (G.contMDiff_liftOfMemOn le_rfl hO hOmem)
 
 /-- `principalGaugeOfContDiffOn` is `PrincipalBundle.trivialGauge` of `G.liftOfMemOn hOmem`. -/
@@ -486,10 +441,8 @@ theorem mpullback_unitSection_gaugeCurvature_mpullback_gaugeMap_inv_principalCon
     (x : X) (v w : E) :
     (SmoothForm.mpullback (unitSection X G) contMDiff_unitSection
         (gaugeCurvature
-          (𝔨 := (lieSubalgebraOfSubgroup (I := 𝓘(ℝ, Matrix n n 𝕜)) G.toGL).toSubmodule)
-          (GroupLieAlgebra.bracketCLM
-            (E := (lieSubalgebraOfSubgroup (I := 𝓘(ℝ, Matrix n n 𝕜)) G.toGL).toSubmodule)
-            𝓘(ℝ, (lieSubalgebraOfSubgroup (I := 𝓘(ℝ, Matrix n n 𝕜)) G.toGL).toSubmodule) G)
+          (𝔨 := ModelSpace(G, n, 𝕜))
+          (GroupLieAlgebra.bracketCLM (E := ModelSpace(G, n, 𝕜)) 𝓘(ℝ, ModelSpace(G, n, 𝕜)) G)
           (SmoothForm.mpullback
             (gaugeMap (G.principalGaugeOfContDiffOn hO hOmem)⁻¹.val)
             (contMDiff_gaugeMap (contMDiff_of_mem_gaugeGroup
@@ -505,18 +458,17 @@ theorem mpullback_unitSection_gaugeCurvature_mpullback_gaugeMap_inv_principalCon
   have htriv :=
     mpullback_unitSection_gaugeCurvature_mpullback_gaugeMap_inv_unitSectionConnectionForm_apply
       (G.smoothPotentialForm hA hAmem) (G.contMDiff_liftOfMemOn le_rfl hO hOmem) x v w
+  let curvature := gaugeCurvature (𝔨 := ModelSpace(G, n, 𝕜))
+    (GroupLieAlgebra.bracketCLM (E := ModelSpace(G, n, 𝕜)) 𝓘(ℝ, ModelSpace(G, n, 𝕜)) G)
+    (G.smoothPotentialForm hA hAmem)
   have had := G.coe_groupLieAlgebraEquivMatrixLieAlgebra_adjointContinuousLinearMap
-    (G.liftOfMemOn hOmem x)
-    ((gaugeCurvature
-      (𝔨 := (lieSubalgebraOfSubgroup (I := 𝓘(ℝ, Matrix n n 𝕜)) G.toGL).toSubmodule)
-      (GroupLieAlgebra.bracketCLM
-        (E := (lieSubalgebraOfSubgroup (I := 𝓘(ℝ, Matrix n n 𝕜)) G.toGL).toSubmodule)
-        𝓘(ℝ, (lieSubalgebraOfSubgroup (I := 𝓘(ℝ, Matrix n n 𝕜)) G.toGL).toSubmodule) G)
-      (G.smoothPotentialForm hA hAmem)).val x ![v, w])
-  rw [G.coe_liftOfMemOn, ← G.ringInverse_eq_star_of_mem_image (hOmem x x.property),
-    G.coe_groupLieAlgebraEquivMatrixLieAlgebra_gaugeCurvature_smoothPotentialForm hA hAmem] at had
+    (G.liftOfMemOn hOmem x) (curvature.val x ![v, w])
+  rw [G.coe_liftOfMemOn, ← G.ringInverse_eq_star_of_mem_image (hOmem x x.property)] at had
   exact (congrArg (fun ζ ↦ (G.groupLieAlgebraEquivMatrixLieAlgebra ζ : Matrix n n 𝕜))
-    htriv).trans had
+    htriv).trans <| had.trans <|
+      congrArg (fun M : Matrix n n 𝕜 ↦ O x * M * (O x)⁻¹ʳ)
+        (G.coe_groupLieAlgebraEquivMatrixLieAlgebra_gaugeCurvature_smoothPotentialForm
+          hA hAmem x v w)
 
 end ClosedSubgroup
 
@@ -533,9 +485,9 @@ theorem eq_principalConnectionForm_of_mpullback_unitSection_eq
     {X : Opens E} {A : E → E →L[ℝ] Matrix n n 𝕜}
     {φ : SmoothForm
       (𝓘(ℝ, E).prod
-        𝓘(ℝ, (lieSubalgebraOfSubgroup (I := 𝓘(ℝ, Matrix n n 𝕜)) G.toGL).toSubmodule))
+        𝓘(ℝ, ModelSpace(G, n, 𝕜)))
       (ManifoldTotalSpace G (Bundle.Trivial X G))
-      (lieSubalgebraOfSubgroup (I := 𝓘(ℝ, Matrix n n 𝕜)) G.toGL).toSubmodule 1}
+      ModelSpace(G, n, 𝕜) 1}
     (hφ : PrincipalBundle.IsConnectionForm φ)
     (hA : ContDiffOn ℝ ∞ A X) (hAmem : ∀ x ∈ X, ∀ v, A x v ∈ G.matrixLieAlgebra)
     (hpot : ∀ (x : X) (v : E),

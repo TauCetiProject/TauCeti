@@ -120,17 +120,6 @@ end Equivariant
 
 section Trivial
 
-omit [IsManifold IB ∞ B] [LieGroup IG ∞ G] in
-/-- The fibre coordinate `(b, g) ↦ g` of the trivial bundle `B × G` turns the right action into
-right multiplication. -/
-theorem trivialFiberCoord_op_smul (x : ManifoldTotalSpace G (Bundle.Trivial B G))
-    (g : G) :
-    trivialFiberCoord B G (op g • x) = trivialFiberCoord B G x * g := by
-  obtain ⟨p, rfl⟩ := (ManifoldTotalSpace.homeomorph G (Bundle.Trivial B G)).surjective x
-  rw [ManifoldTotalSpace.smul_homeomorph, ManifoldTotalSpace.trivialFiberCoord_homeomorph,
-    ManifoldTotalSpace.trivialFiberCoord_homeomorph]
-  exact op_smul_eq_mul g p.snd
-
 variable (B G IB IG) in
 /-- The **trivial connection** `pr₂^* θ` on the trivial principal bundle `B × G`: the pullback of
 the left Maurer–Cartan form of `G` along the fibre coordinate `(b, g) ↦ g`. -/

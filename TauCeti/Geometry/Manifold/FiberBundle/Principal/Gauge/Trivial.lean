@@ -101,6 +101,13 @@ def trivialGauge {O : B → G} (hO : ContMDiff IB IG ∞ O) :
     simp only [trivialFiberCoord_op_smul, proj_smul]
     group
 
+/-- The value of `trivialGauge hO` is the base gauge map conjugated by the fibre coordinate. -/
+theorem trivialGauge_apply {O : B → G} (hO : ContMDiff IB IG ∞ O)
+    (x : ManifoldTotalSpace G (Bundle.Trivial B G)) :
+    (trivialGauge hO).val x =
+      (trivialFiberCoord B G x)⁻¹ * O (proj G (Bundle.Trivial B G) x) * trivialFiberCoord B G x :=
+  (rfl)
+
 /-- Evaluating `trivialGauge hO` at `(b, g)` gives `g⁻¹ * O b * g`. -/
 @[simp]
 theorem trivialGauge_apply_homeomorph {O : B → G} (hO : ContMDiff IB IG ∞ O) (b : B) (g : G) :
@@ -108,7 +115,7 @@ theorem trivialGauge_apply_homeomorph {O : B → G} (hO : ContMDiff IB IG ∞ O)
         ManifoldTotalSpace G (Bundle.Trivial B G) → G)
       (ManifoldTotalSpace.homeomorph G (Bundle.Trivial B G) ⟨b, g⟩) =
       g⁻¹ * O b * g := by
-  simp [trivialGauge]
+  simp [trivialGauge_apply]
 
 /-- Along the unit section, `trivialGauge hO` evaluates to `O`. -/
 @[simp]
@@ -143,7 +150,7 @@ theorem gaugeMap_trivialGauge_unitSection {O : B → G} (hO : ContMDiff IB IG �
 theorem trivialGauge_one :
     trivialGauge (B := B) (IB := IB) (IG := IG) (contMDiff_const (c := (1 : G))) = 1 := by
   ext x
-  simp [trivialGauge]
+  simp [trivialGauge_apply]
 
 /-- Pointwise multiplication of maps `B → G` corresponds to multiplication in the gauge group. -/
 @[simp]
@@ -151,7 +158,7 @@ theorem trivialGauge_mul {O O' : B → G} (hO : ContMDiff IB IG ∞ O) (hO' : Co
     trivialGauge (IB := IB) (IG := IG) (hO.mul hO') =
       trivialGauge (IB := IB) (IG := IG) hO * trivialGauge (IB := IB) (IG := IG) hO' := by
   ext x
-  simp only [trivialGauge, Subgroup.coe_mul, Pi.mul_apply]
+  simp only [trivialGauge_apply, Subgroup.coe_mul, Pi.mul_apply]
   group
 
 /-- Pointwise inversion of a map `B → G` corresponds to inversion in the gauge group. -/
@@ -159,7 +166,7 @@ theorem trivialGauge_mul {O O' : B → G} (hO : ContMDiff IB IG ∞ O) (hO' : Co
 theorem trivialGauge_inv {O : B → G} (hO : ContMDiff IB IG ∞ O) :
     trivialGauge (IB := IB) (IG := IG) hO.inv = (trivialGauge (IB := IB) (IG := IG) hO)⁻¹ := by
   ext x
-  simp only [trivialGauge, Subgroup.coe_inv, Pi.inv_apply]
+  simp only [trivialGauge_apply, Subgroup.coe_inv, Pi.inv_apply]
   group
 
 /-- Every gauge transformation on `Bundle.Trivial B G` is `trivialGauge` of its restriction to
@@ -180,7 +187,7 @@ theorem gaugeGroup_trivial_ext {u v : gaugeGroup G (Bundle.Trivial B G) IB IG}
     (h : ∀ b : B, u.val (unitSection B G b) = v.val (unitSection B G b)) : u = v := by
   rw [eq_trivialGauge_comp_unitSection u, eq_trivialGauge_comp_unitSection v]
   ext x
-  simp only [trivialGauge, Function.comp_apply, h]
+  simp only [trivialGauge_apply, Function.comp_apply, h]
 
 variable (B G IB IG) in
 /-- **Multiplicative equivalence between smooth maps `B → G` and the gauge group of the trivial

@@ -76,8 +76,9 @@ theorem coe_groupLieAlgebraEquivMatrixLieAlgebra_leftMaurerCartanForm (g : G)
       (g := Subtype.val) 1 (Unitary.contMDiff_val.mdifferentiableAt (by simp))
       ((φ.contMDiff_toFun 1).mdifferentiableAt (by simp)) (map_one φ) ξ
     exact (Unitary.coe_lieAlgebraEquiv_apply _).trans <|
-      (congrArg (mvfderiv IU Subtype.val 1) hmap).trans <|
-        hcomp.symm.trans (G.coe_groupLieAlgebraEquivMatrixLieAlgebra_apply ξ).symm
+      (congrArg (mvfderiv IU Subtype.val 1) hmap).trans <| hcomp.symm.trans <|
+        (G.matrixInclusionDeriv_apply ξ).symm.trans
+          (G.coe_groupLieAlgebraEquivMatrixLieAlgebra_apply ξ).symm
   refine (hone _).symm.trans <| (congrArg
     (fun ξ ↦ (Unitary.lieAlgebraEquiv (Matrix n n 𝕜) ξ : Matrix n n 𝕜)) hnat.symm).trans ?_
   exact (Unitary.coe_lieAlgebraEquiv_leftMaurerCartanForm_apply_mfderiv
