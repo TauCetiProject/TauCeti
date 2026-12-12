@@ -14,6 +14,8 @@ Pulling back both maps of a compactification gives a compactification over any n
 The induced map on interiors is itself a pullback of the original open immersion, and
 maps of compactifications pull back functorially, as pullbacks of the original maps of ambient
 schemes; in particular closed immersions of compactifications pull back to closed immersions.
+Two morphisms have equal base changes exactly when their maps of ambient schemes agree on the
+pulled-back ambient scheme (`baseChangeMap_eq_baseChangeMap_iff`).
 Scheme-theoretic density of the interior is preserved when the base change is flat, using
 Mathlib's `AlgebraicGeometry.IsSchemeTheoreticallyDominant.of_isPullback`.
 
@@ -156,6 +158,17 @@ theorem baseChangeMap_hom_h {C D : Compactification f} (h : C ⟶ D) (g : T ⟶ 
     (baseChangeMap h g).hom.h =
       pullback.map C.p g D.p g h.hom.h (𝟙 T) (𝟙 S) (by simp) (by simp) :=
   (rfl)
+
+/-- Two pulled-back morphisms of compactifications agree exactly when the original maps of
+ambient schemes agree on the pulled-back ambient scheme. -/
+theorem baseChangeMap_eq_baseChangeMap_iff {C D : Compactification f} (h₁ h₂ : C ⟶ D)
+    (g : T ⟶ S) :
+    baseChangeMap h₁ g = baseChangeMap h₂ g ↔
+      pullback.fst C.p g ≫ h₁.hom.h = pullback.fst C.p g ≫ h₂.hom.h := by
+  refine ⟨fun h ↦ by simpa using congr(($h).hom.h ≫ pullback.fst D.p g), fun h ↦ ?_⟩
+  apply ObjectProperty.hom_ext
+  apply Factorisation.Hom.ext
+  apply pullback.hom_ext <;> simp [h]
 
 /-- The pulled-back map of ambient schemes is a pullback of the original map. -/
 theorem isPullback_baseChangeMap {C D : Compactification f} (h : C ⟶ D) (g : T ⟶ S) :
