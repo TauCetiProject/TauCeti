@@ -7,6 +7,7 @@ module
 
 public import TauCeti.MeasureTheory.Measure.Haar.MultHaar
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
+import TauCeti.MeasureTheory.Integral.Lebesgue.Cumulative
 
 /-!
 # Powers of prefix integrals against `dr / r`
@@ -19,15 +20,23 @@ the absolutely continuous function `a ^ (q + 1)` gives
 (`TauCeti.setLIntegral_Ioc_multHaar_rpow_add_one`). The values are in `ℝ≥0∞`, and no
 integrability of `ψ` beyond the finiteness of `a(s)` is needed.
 
+Applied at the right endpoint of a set of scales, this formula turns a bound `k ≤ 2 a(s)`, valid
+at the scales `s` where a decreasing function `t b` falls below `a`, into a bound for `k ^ P` by an
+integral of `a ^ (P - 1) ψ` over the scales where `a < t b`
+(`TauCeti.rpow_le_setLIntegral_of_le_two_mul`).
+
 ## Main results
 
 * `TauCeti.setLIntegral_Ioc_multHaar_rpow_add_one`: `a(s) ^ (q + 1) = (q + 1) ∫₀ˢ a ^ q ψ dr / r`.
+* `TauCeti.rpow_le_setLIntegral_of_le_two_mul`: if `k ≤ 2 a(s)` whenever `t b(s) ≤ a(s)`, for an
+  antitone `b` tending to `0`, then `k ^ P ≤ 2 ^ P P ∫ a ^ (P - 1) ψ dr / r` over the `r > 0` with
+  `a(r) < t b(r)`.
 -/
 
 public section
 
-open MeasureTheory Set
-open scoped ENNReal
+open MeasureTheory Set Filter
+open scoped ENNReal Topology
 
 namespace TauCeti
 
@@ -99,5 +108,66 @@ theorem setLIntegral_Ioc_multHaar_rpow_add_one {ψ : ℝ → ℝ≥0∞} {q s : 
     ring
   rw [hprefix, hGeq (right_mem_Icc.2 hs0.le), ENNReal.ofReal_rpow_of_nonneg (hGnonneg hs0.le)
     hq1.le, hkey, ENNReal.ofReal_mul hq1.le, hrhs]
+
+/-- **Balancing the split.** Let `P > 1`, let `a(s) = ∫₀ˢ ψ(r) dr / r` be finite for every `s` and
+nonzero for some `s`, and let `b` be antitone with limit `0` at `∞`. If `k ≤ 2 a(s)` for every
+`s > 0` with `t b(s) ≤ a(s)`, then `k ^ P ≤ 2 ^ P P ∫ a ^ (P - 1) ψ dr / r`, integrated over the
+`r > 0` with `a(r) < t b(r)`. -/
+theorem rpow_le_setLIntegral_of_le_two_mul {ψ : ℝ → ℝ≥0∞}
+    (hψ : AEMeasurable ψ multHaar) {b : ℝ → ℝ≥0∞} (hb : Antitone b)
+    (hb0 : Tendsto b atTop (𝓝 0)) {P t : ℝ} (hP : 1 < P)
+    (hfin : ∀ s, ∫⁻ r in Ioc 0 s, ψ r ∂multHaar ≠ ⊤)
+    {s₁ : ℝ} (hs₁ : ∫⁻ r in Ioc 0 s₁, ψ r ∂multHaar ≠ 0) {k : ℝ≥0∞}
+    (hk : ∀ s, 0 < s → ENNReal.ofReal t * b s ≤ ∫⁻ r in Ioc 0 s, ψ r ∂multHaar →
+      k ≤ 2 * ∫⁻ r in Ioc 0 s, ψ r ∂multHaar) :
+    k ^ P ≤ 2 ^ P * ENNReal.ofReal P * ∫⁻ r in {r | 0 < r ∧
+        ∫⁻ v in Ioc 0 r, ψ v ∂multHaar < ENNReal.ofReal t * b r},
+      (∫⁻ v in Ioc 0 r, ψ v ∂multHaar) ^ (P - 1) * ψ r ∂multHaar := by
+  -- Take `s` just above the supremum `s'` of the integration set `E`, use the right-continuity
+  -- of `a` at `s'`, and write `a(s') ^ P = P ∫₀^{s'} a ^ (P - 1) ψ dr / r`.
+  set a : ℝ → ℝ≥0∞ := fun s ↦ ∫⁻ r in Ioc 0 s, ψ r ∂multHaar
+  have ha_mono : Monotone a := monotone_setLIntegral_Ioc ψ 0
+  set E : Set ℝ := {r | 0 < r ∧ a r < ENNReal.ofReal t * b r}
+  -- `E` is bounded above, since eventually `t b(r) < a(s₁) ≤ a(r)`.
+  have hE_bdd : BddAbove E := by
+    have hlim : Tendsto (fun r ↦ ENNReal.ofReal t * b r) atTop (𝓝 0) := by
+      simpa using ENNReal.Tendsto.const_mul hb0 (Or.inr ENNReal.ofReal_ne_top)
+    obtain ⟨R, hR⟩ := eventually_atTop.1 (hlim.eventually (gt_mem_nhds (pos_iff_ne_zero.2 hs₁)))
+    refine ⟨max R s₁, fun r hr ↦ ?_⟩
+    by_contra hrR
+    rw [not_le, max_lt_iff] at hrR
+    exact (hr.2.trans (hR r hrR.1.le)).not_ge (ha_mono hrR.2.le)
+  set s' := sSup E with hs'def
+  have hs'0 : 0 ≤ s' := Real.sSup_nonneg fun r hr ↦ hr.1.le
+  -- Above `s'` the hypothesis applies, and `a` is right-continuous at `s'`.
+  have hKs : k ≤ 2 * a s' := by
+    refine ge_of_tendsto (ENNReal.Tendsto.const_mul (tendsto_setLIntegral_Ioc_nhdsGT multHaar ψ 0
+      ⟨s' + 1, by linarith, hfin _⟩) (Or.inr ENNReal.ofNat_ne_top))
+      (eventually_nhdsWithin_of_forall fun s hs ↦ ?_)
+    have hs0 : 0 < s := hs'0.trans_lt hs
+    have hnot := notMem_of_csSup_lt hs hE_bdd
+    simp only [E, mem_ofPred_eq, not_and, not_lt] at hnot
+    exact hk s hs0 (hnot hs0)
+  have hpow : a s' ^ P = ENNReal.ofReal P *
+      ∫⁻ r in Ioc 0 s', a r ^ (P - 1) * ψ r ∂multHaar := by
+    have := setLIntegral_Ioc_multHaar_rpow_add_one hψ.restrict (q := P - 1) (by linarith) (hfin s')
+    rwa [sub_add_cancel] at this
+  -- Below `s'` every `r > 0` lies in `E`, and `s'` itself is null.
+  have hsub : Ioo 0 s' ⊆ E := by
+    intro r hr
+    have hne : E.Nonempty := by
+      by_contra hne
+      rw [not_nonempty_iff_eq_empty] at hne
+      rw [hs'def, hne, Real.sSup_empty] at hr
+      exact absurd hr.1 (not_lt.2 hr.2.le)
+    obtain ⟨e, he, hre⟩ := exists_lt_of_lt_csSup hne hr.2
+    exact ⟨hr.1, (ha_mono hre.le).trans_lt (he.2.trans_le (mul_le_mul_right (hb hre.le) _))⟩
+  calc k ^ P ≤ (2 * a s') ^ P := ENNReal.rpow_le_rpow hKs (by linarith)
+    _ = 2 ^ P * (ENNReal.ofReal P * ∫⁻ r in Ioo 0 s', a r ^ (P - 1) * ψ r ∂multHaar) := by
+        rw [ENNReal.mul_rpow_of_nonneg _ _ (by linarith), hpow,
+          setLIntegral_congr Ioo_ae_eq_Ioc]
+    _ ≤ 2 ^ P * (ENNReal.ofReal P * ∫⁻ r in E, a r ^ (P - 1) * ψ r ∂multHaar) :=
+        mul_le_mul_right (mul_le_mul_right (lintegral_mono_set hsub) _) _
+    _ = _ := by ring
 
 end TauCeti
