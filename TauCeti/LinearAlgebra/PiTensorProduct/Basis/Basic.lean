@@ -23,8 +23,10 @@ shows that its dimension is the product of their dimensions.
 
 * `Basis.piTensorProduct_repr_reindex`: reindexing the factors of a tensor reindexes its
   coordinates in a product basis.
-* `Basis.piTensorProduct_unitsSMul`: rescaling individual basis vectors scales a tensor basis
+* `TauCeti.piTensorProduct_unitsSMul`: rescaling individual basis vectors scales a tensor basis
   vector by the product of its factors’ units.
+* `Basis.piTensorProduct_unitsSMul_const_repr`: coordinates of any tensor in a uniformly
+  rescaled product basis.
 * `Module.finrank_piTensorProduct`: the dimension of `⨂[R] i, M i` is `∏ i, finrank R (M i)`.
 -/
 
@@ -73,15 +75,27 @@ section
 variable {ι : Type*} [Fintype ι]
 variable {κ V : ι → Type*} [∀ i, AddCommMonoid (V i)] [∀ i, Module R (V i)]
 
-/-- Rescaling each basis vector by a unit rescales each vector of the product basis by
-the product of the corresponding units. -/
+namespace TauCeti
+
+/-- Rescaling the individual basis vectors rescales the product basis by their products. -/
 @[simp]
-theorem Basis.piTensorProduct_unitsSMul (b : ∀ i, Basis (κ i) R (V i))
-    (u : ∀ i, κ i → Rˣ) :
+theorem piTensorProduct_unitsSMul (b : ∀ i, Basis (κ i) R (V i)) (u : ∀ i, κ i → Rˣ) :
     Basis.piTensorProduct (fun i ↦ (b i).unitsSMul (u i)) =
       (Basis.piTensorProduct b).unitsSMul (fun w ↦ ∏ i, u i (w i)) := by
   refine DFunLike.ext _ _ fun w ↦ ?_
   simp only [Basis.piTensorProduct_apply, Basis.unitsSMul_apply, Units.smul_def, Units.coe_prod]
-  exact (tprod R (s := V)).map_smul_univ (fun i ↦ (u i (w i) : R)) (fun i ↦ b i (w i))
+  simpa only [RingHom.id_apply] using
+    (tprod R (s := V)).map_smul_univ (fun i ↦ (u i (w i) : R)) (fun i ↦ b i (w i))
+
+end TauCeti
+
+/-- Scaling the frame in each tensor factor by the same unit multiplies the coordinate of a
+fixed tensor by the corresponding inverse power. -/
+theorem Basis.piTensorProduct_unitsSMul_const_repr {η : Type*} (b : Basis η R M) (u : Rˣ)
+    (t : ⨂[R] _ : ι, M) (w : ι → η) :
+    (Basis.piTensorProduct fun _ : ι ↦ b.unitsSMul fun _ ↦ u).repr t w =
+      ((u⁻¹ : Rˣ) : R) ^ Fintype.card ι * (Basis.piTensorProduct fun _ : ι ↦ b).repr t w := by
+  rw [TauCeti.piTensorProduct_unitsSMul, Basis.repr_unitsSMul]
+  simp [Units.smul_def]
 
 end
