@@ -24,12 +24,20 @@ has a level contained in the standard compact open subgroup.
 This is the underlying space in which one imposes a convolution eigencondition
 to define automorphic forms of a prescribed archimedean type.
 
+More loosely, a function on the adelic unitary group is automorphic
+(`TauCeti.FramedHermitianSpace.IsAutomorphicFunction`) if it is continuous and
+invariant under the rational points, with no level, smoothness or growth condition;
+bounded automorphic functions are automorphic
+(`TauCeti.FramedHermitianSpace.BoundedAutomorphicFunction.isAutomorphicFunction`).
+
 The definition follows [ShortProof], grh-lean (https://github.com/lsernau/grh-lean),
 commit `72fead102f663d5c7a407964a13dc0cf9d977207`,
 `grh/src/Lib/Adelic/AutomorphicForms/Basic.lean`
 (`New.Space.IsAutomorphic`, the boundedness clause of `New.Space.IsForm`, and
 `New.Space.formRep`). The construction here uses bounded continuous functions and
 the subrepresentation of smooth vectors. No source code is copied.
+`TauCeti.FramedHermitianSpace.IsAutomorphicFunction` follows `New.Exchange.IsAutFunction` in
+`grh/src/Lib/SiegelWeil/SingularForms/CentreCoefficients.lean` of the same revision.
 -/
 
 public section
@@ -101,6 +109,21 @@ theorem BoundedAutomorphicFunction.rationalPoint_mul (f : V.BoundedAutomorphicFu
     {γ : adelicUnitaryGroup E s} (hγ : γ ∈ V.rationalPoints) (g : adelicUnitaryGroup E s) :
     f (γ * g) = f g :=
   ((V.mem_boundedAutomorphicFunctions_iff f.val).1 f.property).1 γ hγ g
+
+/-- A function `f` on the adelic unitary group `G(s)` is **automorphic** for `V` if it is
+continuous and left invariant under the rational points `Γ_V`, that is a continuous function on
+`Γ_V \ G(s)`. No level, smoothness or growth condition is asked. -/
+structure IsAutomorphicFunction (V : FramedHermitianSpace E s) {X : Type*} [TopologicalSpace X]
+    (f : adelicUnitaryGroup E s → X) : Prop where
+  /-- An automorphic function is continuous. -/
+  continuous : Continuous f
+  /-- An automorphic function is left invariant under the rational points. -/
+  rationalPoint_mul ⦃γ : adelicUnitaryGroup E s⦄ : γ ∈ V.rationalPoints → ∀ g, f (γ * g) = f g
+
+/-- A bounded automorphic function is automorphic. -/
+theorem BoundedAutomorphicFunction.isAutomorphicFunction (f : V.BoundedAutomorphicFunction) :
+    V.IsAutomorphicFunction f :=
+  ⟨f.continuous, fun _ hγ ↦ f.rationalPoint_mul hγ⟩
 
 /-- Every bounded automorphic function is fixed by an open finite subgroup. -/
 theorem BoundedAutomorphicFunction.exists_openSubgroup (f : V.BoundedAutomorphicFunction) :
