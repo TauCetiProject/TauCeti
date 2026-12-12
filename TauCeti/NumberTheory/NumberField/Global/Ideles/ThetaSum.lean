@@ -14,6 +14,7 @@ import TauCeti.NumberTheory.GeometryOfNumbers.MinkowskiSecond
 import TauCeti.NumberTheory.NumberField.CanonicalEmbedding.MulVolume
 import TauCeti.NumberTheory.NumberField.Global.Adeles.GeneralizedIndex
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.FractionalIdeal
+import TauCeti.Topology.Algebra.Module.Submodule
 import TauCeti.Topology.MetricSpace.DiscreteAddSubgroup
 
 /-!
@@ -245,10 +246,6 @@ open scoped Classical in
 private instance (d : 𝔸ᶠ[K]ˣ) (b : 𝕀) : DiscreteTopology (thetaLattice d b) := by
   unfold thetaLattice
   infer_instance
-
-open scoped Classical in
-private instance (d : 𝔸ᶠ[K]ˣ) (b : 𝕀) : DiscreteTopology (thetaLattice d b).toAddSubgroup :=
-  inferInstanceAs (DiscreteTopology (thetaLattice d b))
 
 open scoped Classical in
 private instance (d : 𝔸ᶠ[K]ˣ) (b : 𝕀) : IsZLattice ℝ (thetaLattice d b) := by
