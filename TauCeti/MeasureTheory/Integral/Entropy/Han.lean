@@ -8,10 +8,10 @@ module
 public import Mathlib.InformationTheory.KullbackLeibler.Basic
 public import Mathlib.MeasureTheory.Constructions.Pi
 import Mathlib.InformationTheory.KullbackLeibler.DataProcessing
+import TauCeti.InformationTheory.KullbackLeibler.Basic
 import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.MeasureTheory.Function.ConditionalExpectation.Pi
 import TauCeti.MeasureTheory.Integral.Entropy.Pi
-import TauCeti.MeasureTheory.Integral.Entropy.RelativeEntropy
 import TauCeti.MeasureTheory.Integral.Pi
 
 /-!
@@ -61,7 +61,7 @@ variable {ι : Type*} [Fintype ι] {α : ι → Type*} [∀ i, MeasurableSpace (
 probability spaces, the relative entropy of the marginals of `Q` and `P` on the coordinates other
 than `i` is `∫ klFun (gᵢ) dP`, where `gᵢ x = ∫ (dQ/dP)(update x i y) dPᵢ(y)` integrates the
 density over coordinate `i`. -/
-theorem toReal_klDiv_map_restrict [DecidableEq ι] {Q : Measure (∀ i, α i)} [IsFiniteMeasure Q]
+theorem toReal_klDiv_map_restrict [DecidableEq ι] (Q : Measure (∀ i, α i)) [IsFiniteMeasure Q]
     (hQ : Q ≪ Measure.pi P) (i : ι) :
     (klDiv (Q.map (fun x j ↦ x j : (∀ i, α i) → ∀ j : {j // j ≠ i}, α j))
         (Measure.pi fun j : {j // j ≠ i} ↦ P j.val)).toReal =
@@ -93,7 +93,7 @@ theorem klDiv_map_restrict_le [DecidableEq ι] (Q : Measure (∀ i, α i)) [IsFi
 /-- **Han's inequality, real form.** For a probability measure `Q` on a product `P = ⊗ᵢ Pᵢ` of `n`
 probability measures with `D(Q ‖ P) < ∞`, the relative entropies of the marginals on all
 coordinates but one satisfy `∑ᵢ D(Q⁽ⁱ⁾ ‖ P⁽ⁱ⁾) ≤ (n - 1) D(Q ‖ P)` as real numbers. -/
-theorem sum_toReal_klDiv_map_restrict_le [DecidableEq ι] {Q : Measure (∀ i, α i)}
+theorem sum_toReal_klDiv_map_restrict_le [DecidableEq ι] (Q : Measure (∀ i, α i))
     [IsProbabilityMeasure Q] (hD : klDiv Q (Measure.pi P) ≠ ∞) :
     ∑ i, (klDiv (Q.map (fun x j ↦ x j : (∀ i, α i) → ∀ j : {j // j ≠ i}, α j))
         (Measure.pi fun j : {j // j ≠ i} ↦ P j.val)).toReal ≤
@@ -113,7 +113,7 @@ theorem sum_toReal_klDiv_map_restrict_le [DecidableEq ι] {Q : Measure (∀ i, �
   have hDi (i : ι) : (klDiv (Q.map fun x (j : {j // j ≠ i}) ↦ x j)
       (Measure.pi fun j : {j // j ≠ i} ↦ P j.val)).toReal =
         ∫ x, G i x * log (G i x) ∂Measure.pi P := by
-    rw [toReal_klDiv_map_restrict hac i, TauCeti.integral_klFun_comp (hGi i).1
+    rw [toReal_klDiv_map_restrict Q hac i, TauCeti.integral_klFun_comp (hGi i).1
       (TauCeti.integrable_marginal_mul_log_pi P hgi.1 hglog i), hG1 i, probReal_univ]
     ring
   have hD' : (klDiv Q (Measure.pi P)).toReal = ∫ x, g x * log (g x) ∂Measure.pi P := by
@@ -162,6 +162,6 @@ theorem sum_klDiv_map_restrict_le [DecidableEq ι] (Q : Measure (∀ i, α i))
   rw [hn, ← ENNReal.ofReal_toReal hD, ← ENNReal.ofReal_mul (by simpa using hι.le),
     ← Finset.sum_congr rfl fun i _ ↦ ENNReal.ofReal_toReal (hfin i),
     ← ENNReal.ofReal_sum_of_nonneg fun i _ ↦ ENNReal.toReal_nonneg]
-  exact ENNReal.ofReal_le_ofReal (sum_toReal_klDiv_map_restrict_le hD)
+  exact ENNReal.ofReal_le_ofReal (sum_toReal_klDiv_map_restrict_le Q hD)
 
 end MeasureTheory.Measure
