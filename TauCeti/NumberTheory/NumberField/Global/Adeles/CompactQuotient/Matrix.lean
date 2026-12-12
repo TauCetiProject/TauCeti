@@ -36,7 +36,7 @@ instance compactSpace_quotient_principalMatrixSubgroup (m n : Type*) :
     obtain ⟨M, rfl⟩ := QuotientAddGroup.mk'_surjective (principalMatrixSubgroup K m n) x
     obtain ⟨T, hT⟩ := (existsUnique_sub_map_mem_matrix_adeleFundamentalDomain K M).exists
     have hqT : q (T.map (algebraMap K 𝔸[K])) = 0 :=
-      (QuotientAddGroup.eq_zero_iff _).mpr ((mem_principalMatrixSubgroup K).mpr ⟨T, rfl⟩)
+      (QuotientAddGroup.eq_zero_iff _).mpr (by simp)
     refine ⟨M - T.map (algebraMap K 𝔸[K]), subset_closure hT, ?_⟩
     rw [map_sub, hqT, sub_zero]
   exact ⟨hsurj ▸ (isCompact_closure_matrix_adeleFundamentalDomain K).image continuous_quot_mk⟩

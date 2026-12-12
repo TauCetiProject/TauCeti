@@ -100,10 +100,15 @@ theorem adeleMatrixQuotientChar_injective : Function.Injective
   simpa only [adeleMatrixQuotientChar_mk] using DFunLike.congr_fun h
     (M : Matrix n n 𝔸[K] ⧸ principalMatrixSubgroup K n n)
 
+/-- Two trace characters of the matrix quotient are equal exactly when their labels are equal. -/
+@[simp] theorem adeleMatrixQuotientChar_inj {T S : Matrix n n K} :
+    adeleMatrixQuotientChar T = adeleMatrixQuotientChar S ↔ T = S :=
+  adeleMatrixQuotientChar_injective.eq_iff
+
 private theorem adeleMatrixQuotientChar_fiber {ι : Type*} (T : ι → Matrix n n K)
     (B : Matrix n n K) :
     {i | adeleMatrixQuotientChar (T i) = adeleMatrixQuotientChar B} = {i | T i = B} :=
-  Set.ext fun _ ↦ adeleMatrixQuotientChar_injective.eq_iff
+  Set.ext fun _ ↦ adeleMatrixQuotientChar_inj
 
 variable [MeasurableSpace (Matrix n n 𝔸[K] ⧸ principalMatrixSubgroup K n n)]
   [BorelSpace (Matrix n n 𝔸[K] ⧸ principalMatrixSubgroup K n n)]
