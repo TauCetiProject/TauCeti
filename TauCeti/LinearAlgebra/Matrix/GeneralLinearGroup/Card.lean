@@ -33,7 +33,7 @@ import TauCeti.Algebra.BigOperators.Finset.Range
 import TauCeti.Data.Nat.Pow
 -- Non-public: cast the finite-field order product to the coefficient field.
 import TauCeti.Data.Nat.Cast.Basic
--- Non-public: the divisibility result uses extension by the identity.
+-- Non-public: the divisibility results use extension by the identity and block unipotents.
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Elementary
 
 /-!
@@ -87,6 +87,8 @@ unit, together with an arbitrary lower block, so such matrices number
   in a field, the proportion of invertible matrices over `𝔽_q`.
 * `TauCeti.natCard_pi_GL_le`: the number of matrix tuples bounds the order of a product of
   general linear groups.
+* `TauCeti.natCard_matrix_dvd_natCard_GL_sum`: the upper block unipotent matrices embed the
+  additive group of `m × k` matrices in `GL (m ⊕ k) R`, so `#M_{m×k}(R)` divides `#GL_{m⊕k}(R)`.
 * `Function.Embedding.natCard_pi_GL_dvd`: enlarging the matrix indices increases the order of
   a product of general linear groups by an integer factor.
 * `Matrix.natCard_isUnit_toRows₁`: the `(ι ⊕ κ) × ι` matrices with invertible top square block
@@ -223,6 +225,20 @@ theorem natCard_pi_GL_le {ι n : Type*} [Fintype ι] [Fintype n] [DecidableEq n]
   calc
     _ ≤ Nat.card (∀ i, Matrix n n (R i)) := Nat.card_le_card_of_injective _ (.piMap hf)
     _ = _ := by simp only [Nat.card_pi, Matrix.card_matrix, ← Finset.prod_pow, pow_two]
+
+/-- The number of `m × k` matrices divides the order of `GL (m ⊕ k) R`: the upper block
+unipotent matrices form a subgroup in bijection with them. Both sides are `Nat.card`, which is
+`0` for infinite types. Adapted from Tau Ceti PR #49185 by sqrt-of-2. -/
+theorem natCard_matrix_dvd_natCard_GL_sum (m k R : Type*) [Fintype m] [Fintype k]
+    [DecidableEq m] [DecidableEq k] [Ring R] :
+    Nat.card (Matrix m k R) ∣ Nat.card (GL (m ⊕ k) R) := by
+  let f : Multiplicative (Matrix m k R) →* GL (m ⊕ k) R :=
+    { toFun := fun X ↦ Matrix.upperBlockGL X.toAdd
+      map_one' := Matrix.upperBlockGL_zero
+      map_mul' := fun X Y ↦ Matrix.upperBlockGL_add X.toAdd Y.toAdd }
+  have hf : Function.Injective f := fun X Y h ↦ by
+    simpa [f] using congrArg (fun g : GL (m ⊕ k) R ↦ (g : Matrix (m ⊕ k) (m ⊕ k) R).toBlocks₁₂) h
+  exact (Subgroup.card_dvd_of_injective f hf :)
 
 end TauCeti
 
