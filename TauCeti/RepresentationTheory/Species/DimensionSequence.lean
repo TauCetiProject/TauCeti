@@ -23,9 +23,10 @@ coefficient inserts the sum of two neighboring vectors. Conversely, following
 strictly increasing coordinate sums detects an interior unit that can be removed.
 
 The list `branches` records the vector at each coefficient, and `endPair` returns
-the last branch together with the sentinel.
+the final pair. The list `branchTail l p q` lists the vectors
+produced after `q`, including the terminal sentinel for a valid nonempty list.
 
-For dimension sequences the list begins with `(0, 1)` and ends with `(1, 0)`. The auxiliary
+For dimension sequences `branches` begins with `(0, 1)` and ends with `(1, 0)`. The auxiliary
 vectors `(-1, 0)` and `(0, -1)` do not contribute to the branch system.
 
 ## References
@@ -33,7 +34,9 @@ vectors `(-1, 0)` and `(0, -1)` do not contribute to the branch system.
 * P. Dowbor, C. M. Ringel and D. Simson, *Hereditary artinian rings of finite
   representation type*, LNM 832 (1980), §2, Proposition 2 and its corollary.
 * S. Oppermann, *Auslander-Reiten Theory of Representation-Directed Artinian Rings*,
-  Lemma 6.2, with the two coordinates interchanged.
+  Lemma 6.2 (with the coordinates interchanged) and Remark 6.8 (the five-term sequence).
+* A. Schofield, *Hereditary artinian rings of finite representation type and extensions
+  of simple artinian rings*, Math. Proc. Cambridge Philos. Soc. 102 (1987), 411–420.
 -/
 
 @[expose] public section
@@ -51,16 +54,31 @@ inductive IsDimensionSequence : List ℕ → Prop
 def step (p q : ℤ × ℤ) (a : ℕ) : ℤ × ℤ :=
   (a * q.1 - p.1, a * q.2 - p.2)
 
-/-- Each branch lies in the closed first quadrant, using the product order on integer pairs.
-The final state records the last branch and its successor. -/
+/-- `Valid p q l` means that every listed branch is nonnegative in the product order
+and the recurrence starting at `(p, q)` with coefficients `l` ends at `((1, 0), (0, -1))`. -/
 def Valid (p q : ℤ × ℤ) : List ℕ → Prop
   | [] => p = (1, 0) ∧ q = (0, -1)
   | a :: l => 0 ≤ q ∧ Valid q (step p q a) l
+
+/-- Without further coefficients the current pair must be the prescribed terminal pair. -/
+@[simp] theorem valid_nil_iff (p q : ℤ × ℤ) :
+    Valid p q [] ↔ p = (1, 0) ∧ q = (0, -1) := by rw [Valid]
+
+/-- Validity checks the current branch before advancing the recurrence. -/
+@[simp] theorem valid_cons_iff (p q : ℤ × ℤ) (a : ℕ) (l : List ℕ) :
+    Valid p q (a :: l) ↔ 0 ≤ q ∧ Valid q (step p q a) l := by rw [Valid]
 
 /-- Branch vectors at the successive coefficients, excluding the final sentinel. -/
 def branches (p q : ℤ × ℤ) : List ℕ → List (ℤ × ℤ)
   | [] => []
   | a :: l => q :: branches q (step p q a) l
+
+/-- The empty coefficient list contributes no branches. -/
+@[simp] theorem branches_nil (p q : ℤ × ℤ) : branches p q [] = [] := by rw [branches]
+
+/-- A nonempty list records the current branch before moving to its successor. -/
+@[simp] theorem branches_cons (p q : ℤ × ℤ) (a : ℕ) (l : List ℕ) :
+    branches p q (a :: l) = q :: branches q (step p q a) l := by rw [branches]
 
 /-- The determinant of an ordered pair of branch vectors. -/
 def det (p q : ℤ × ℤ) : ℤ := p.1 * q.2 - p.2 * q.1
@@ -82,7 +100,7 @@ recurrence after those coefficients. -/
 theorem branches_insert_head (p q : ℤ × ℤ) (a b : ℕ) (r : List ℕ) :
     branches p q ((a + 1) :: 1 :: (b + 1) :: r) =
       q :: (q + step p q a) :: step p q a :: branches (step p q a) (step q (step p q a) b) r := by
-  rw [branches, step_succ, branches, step_sum_one, branches, step_sum_succ]
+  rw [branches_cons, step_succ, branches_cons, step_sum_one, branches_cons, step_sum_succ]
 
 /-- The insertion move preserves and reflects validity, even after an arbitrary prefix. -/
 theorem valid_insert_iff (p q : ℤ × ℤ) (s t : List ℕ) (a b : ℕ) :
@@ -90,30 +108,36 @@ theorem valid_insert_iff (p q : ℤ × ℤ) (s t : List ℕ) (a b : ℕ) :
   induction s generalizing p q with
   | nil =>
     simp only [List.nil_append]
-    rw [Valid, step_succ, Valid, step_sum_one, Valid, step_sum_succ, Valid, Valid]
+    rw [valid_cons_iff, step_succ, valid_cons_iff, step_sum_one, valid_cons_iff, step_sum_succ,
+      valid_cons_iff, valid_cons_iff]
     refine ⟨fun h => ⟨h.1, h.2.2⟩, fun ⟨hq, hv, ht⟩ => ⟨hq, ?_, hv, ht⟩⟩
     exact ⟨add_nonneg hq.1 hv.1, add_nonneg hq.2 hv.2⟩
   | cons c s ih =>
-    simp only [List.cons_append, Valid, ih]
+    simp only [List.cons_append, valid_cons_iff, ih]
 
 /-- Every dimension sequence satisfies the branch recurrence with the prescribed endpoints. -/
 theorem IsDimensionSequence.valid {l : List ℕ} (h : IsDimensionSequence l) :
     Valid (-1, 0) (0, 1) l := by
   induction h with
-  | base => norm_num [Valid, step, Prod.le_def]
+  | base => norm_num [step, Prod.le_def]
   | insert s t a b _ ih => exact (valid_insert_iff _ _ s t a b).2 ih
 
 /-- There is one branch vector per coefficient. -/
 @[simp] theorem length_branches (p q : ℤ × ℤ) (l : List ℕ) :
     (branches p q l).length = l.length := by
-  induction l generalizing p q <;> simp_all [branches]
+  induction l generalizing p q <;> simp_all
 
 /-- The rank-two branch system, discarding the ordering of the recurrence. -/
 def branchSystem (l : List ℕ) : Finset (ℤ × ℤ) :=
   (branches (-1, 0) (0, 1) l).toFinset
 
+/-- Membership in the rank-two branch system is membership in the ordered branch list. -/
+@[simp] theorem mem_branchSystem {l : List ℕ} {v : ℤ × ℤ} :
+    v ∈ branchSystem l ↔ v ∈ branches (-1, 0) (0, 1) l := by
+  rw [branchSystem, List.mem_toFinset]
+
 /-- A recurrence step preserves the determinant of the ordered pair. -/
-theorem det_step (p q : ℤ × ℤ) (a : ℕ) : det q (step p q a) = det p q := by
+@[simp] theorem det_step (p q : ℤ × ℤ) (a : ℕ) : det q (step p q a) = det p q := by
   unfold det step
   dsimp
   ring
@@ -130,9 +154,9 @@ theorem Valid.det_eq {p q : ℤ × ℤ} {l : List ℕ} (h : Valid p q l) : det p
 theorem Valid.nonneg {p q v : ℤ × ℤ} {l : List ℕ} (h : Valid p q l)
     (hv : v ∈ branches p q l) : 0 ≤ v := by
   induction l generalizing p q with
-  | nil => simp [branches] at hv
+  | nil => simp at hv
   | cons a l ih =>
-    rw [branches, List.mem_cons] at hv
+    rw [branches_cons, List.mem_cons] at hv
     rcases hv with rfl | hv
     · exact h.1
     · exact ih h.2 hv
@@ -160,19 +184,19 @@ theorem Valid.pairwise_det {p q : ℤ × ℤ} {l : List ℕ} (h : Valid p q l) :
   | nil => exact List.Pairwise.nil
   | cons a l ih =>
     have htail := ih h.2
-    rw [branches, List.pairwise_cons]
+    rw [branches_cons, List.pairwise_cons]
     refine ⟨?_, htail⟩
     intro v hv
     cases l with
-    | nil => simp [branches] at hv
+    | nil => simp at hv
     | cons b l =>
       have hneg : det q (step p q a) < 0 := by
         rw [h.2.det_eq]
         decide
-      rw [branches, List.mem_cons] at hv
+      rw [branches_cons, List.mem_cons] at hv
       rcases hv with rfl | hv
       · exact hneg
-      · rw [branches, List.pairwise_cons] at htail
+      · rw [branches_cons, List.pairwise_cons] at htail
         exact det_neg_trans h.1.1 h.2.1.1 (h.2.2.nonneg hv) hneg (htail.1 v hv)
 
 /-- A valid list has no repeated branches. -/
@@ -187,9 +211,9 @@ theorem Valid.nodup {p q : ℤ × ℤ} {l : List ℕ} (h : Valid p q l) :
 theorem Valid.ne_zero {p q v : ℤ × ℤ} {l : List ℕ} (h : Valid p q l)
     (hv : v ∈ branches p q l) : v ≠ 0 := by
   induction l generalizing p q with
-  | nil => simp [branches] at hv
+  | nil => simp at hv
   | cons a l ih =>
-    rw [branches, List.mem_cons] at hv
+    rw [branches_cons, List.mem_cons] at hv
     rcases hv with rfl | hv
     · intro he
       simpa [he, det] using h.det_eq
@@ -209,15 +233,16 @@ private theorem Valid.next_pos {p q : ℤ × ℤ} {l : List ℕ} (h : Valid p q 
     ∃ b t, l = (b + 1) :: t := by
   match l with
   | [] =>
-    rw [Valid] at h
+    rw [valid_nil_iff] at h
     rw [h.1, h.2] at hs
     norm_num [ht] at hs
   | 0 :: [] =>
-    rw [Valid, Valid] at h
-    rw [show ht p = -ht (step p q 0) by simp [ht_step], h.2.2, h.2.1] at hs
+    rw [valid_cons_iff, valid_nil_iff] at h
+    have hneg : ht p = -ht (step p q 0) := by simp [ht_step]
+    rw [hneg, h.2.2, h.2.1] at hs
     norm_num [ht] at hs
   | 0 :: b :: t =>
-    rw [Valid, Valid] at h
+    rw [valid_cons_iff, valid_cons_iff] at h
     have hn : 0 ≤ ht (step p q 0) := add_nonneg h.2.1.1 h.2.1.2
     simp [ht_step] at hn
     omega
@@ -228,65 +253,71 @@ private theorem Valid.scan {p q : ℤ × ℤ} {a : ℕ} {l : List ℕ}
     (h : Valid p q ((a + 1) :: l)) (hg : ht q < ht (step p q (a + 1))) :
     ∃ (s t : List ℕ) (u v : ℕ), (a + 1) :: l = s ++ (u + 1) :: 1 :: (v + 1) :: t := by
   have hq : 0 < ht q := by
-    have hn := h.ne_zero (v := q) (by simp [branches])
+    have hn := h.ne_zero (v := q) (by simp)
     have h₁ : 0 ≤ q.1 := h.1.1
     have h₂ : 0 ≤ q.2 := h.1.2
     unfold ht
     by_contra! hnonpos
-    exact hn (Prod.ext (by change q.1 = 0; omega) (by change q.2 = 0; omega))
-  induction l generalizing p q a <;> rw [Valid] at h <;>
-    obtain ⟨b, r, he⟩ := h.2.next_pos hq (by omega) <;> cases he
-  cases b with
-  | zero =>
-    rw [Valid] at h
-    simp only [Nat.zero_add] at h
-    have hd : ht (step q (step p q (a + 1)) 1) = ht (step p q (a + 1)) - ht q := by
-      simp [ht_step]
-    obtain ⟨v, t, rfl⟩ := h.2.2.next_pos (by omega) (by omega)
-    exact ⟨[], t, a, v, rfl⟩
-  | succ b =>
-    have hg' : ht (step p q (a + 1)) < ht (step q (step p q (a + 1)) (b + 1 + 1)) := by
-      rw [ht_step q]
-      push_cast
-      nlinarith [mul_nonneg (Int.natCast_nonneg b) (le_of_lt (hq.trans hg))]
-    rename_i ih
-    obtain ⟨s, t, u, v, he⟩ := ih h.2 hg' (hq.trans hg)
-    exact ⟨(a + 1) :: s, t, u, v, congrArg (List.cons _) he⟩
+    apply hn
+    simp only [Prod.ext_iff, Prod.fst_zero, Prod.snd_zero]
+    omega
+  induction l generalizing p q a with
+  | nil =>
+    obtain ⟨b, r, he⟩ := h.2.next_pos hq (by omega)
+    cases he
+  | cons c l ih =>
+    obtain ⟨b, r, he⟩ := h.2.next_pos hq (by omega)
+    obtain ⟨rfl, rfl⟩ := List.cons.inj he
+    cases b with
+    | zero =>
+      -- At a unit the new height is the positive difference of the previous two.
+      have hd : ht (step q (step p q (a + 1)) 1) = ht (step p q (a + 1)) - ht q := by
+        simp [ht_step]
+      simp only [Nat.zero_add] at h
+      obtain ⟨v, t, rfl⟩ := h.2.2.next_pos (by omega) (by omega)
+      exact ⟨[], t, a, v, rfl⟩
+    | succ b =>
+      have hg' : ht (step p q (a + 1)) < ht (step q (step p q (a + 1)) (b + 1 + 1)) := by
+        rw [ht_step q]
+        push_cast
+        nlinarith [mul_nonneg (Int.natCast_nonneg b) (le_of_lt (hq.trans hg))]
+      obtain ⟨s, t, u, v, he⟩ := ih h.2 hg' (hq.trans hg)
+      exact ⟨(a + 1) :: s, t, u, v, congrArg (List.cons _) he⟩
 
 /-- Every valid dimension sequence is the base pair or contains an interior one
 flanked by two positive coefficients. -/
 theorem Valid.decompose {l : List ℕ} (h : Valid (-1, 0) (0, 1) l) :
     l = [0, 0] ∨ ∃ (s t : List ℕ) (a b : ℕ), l = s ++ (a + 1) :: 1 :: (b + 1) :: t := by
   match l with
-  | [] | [0] | 0 :: b :: c :: t => simp [Valid, Prod.le_def, step] at h
+  | [] | [0] | 0 :: b :: c :: t => simp [Prod.le_def, step] at h
   | [0, b] =>
     suffices b = 0 by simp [this]
-    simpa [Valid, Prod.le_def, step] using h
+    simpa [Prod.le_def, step] using h
   | (a + 1) :: t =>
     exact Or.inr (h.scan (by simp [ht, step]))
 
-/-- The recurrence with the two boundary pairs characterizes dimension sequences.
-The nonvanishing of its branch vectors follows from the terminal determinant. -/
+/-- The recurrence with the two boundary pairs characterizes dimension sequences. -/
 theorem isDimensionSequence_iff (l : List ℕ) :
     IsDimensionSequence l ↔ Valid (-1, 0) (0, 1) l := by
   refine ⟨IsDimensionSequence.valid, fun h => ?_⟩
-  induction l using WellFounded.induction (measure List.length).wf with
-  | h l ih =>
-    rcases h.decompose with rfl | ⟨s, t, a, b, rfl⟩
-    · exact .base
-    · refine .insert s t a b (ih (s ++ a :: b :: t) ?_ ((valid_insert_iff _ _ s t a b).1 h))
-      change (s ++ a :: b :: t).length < (s ++ (a + 1) :: 1 :: (b + 1) :: t).length
-      simp
+  rcases h.decompose with rfl | ⟨s, t, a, b, rfl⟩
+  · exact .base
+  · exact .insert s t a b ((isDimensionSequence_iff (s ++ a :: b :: t)).2
+      ((valid_insert_iff _ _ s t a b).1 h))
+termination_by l.length
+decreasing_by
+  subst l
+  simp
 
 /-- Consecutive vectors have determinant minus one, including the two boundary pairs. -/
 theorem Valid.isChain_det {p q : ℤ × ℤ} {l : List ℕ} (h : Valid p q l) :
     (p :: (branches p q l ++ [(0, -1)])).IsChain (fun x y => det x y = -1) := by
   induction l generalizing p q with
   | nil =>
-    rw [Valid] at h
-    simp [branches, h.1, det]
+    rw [valid_nil_iff] at h
+    simp [h.1, det]
   | cons a l ih =>
-    rw [branches, List.cons_append, List.isChain_cons_cons]
+    rw [branches_cons, List.cons_append, List.isChain_cons_cons]
     exact ⟨h.det_eq, ih h.2⟩
 
 /-- The rank-two branch system has exactly as many elements as the dimension sequence. -/
@@ -297,7 +328,7 @@ theorem IsDimensionSequence.card_branchSystem {l : List ℕ} (h : IsDimensionSeq
 /-- The branch system consists of nonzero vectors in the first quadrant. -/
 theorem IsDimensionSequence.nonneg_and_ne_zero_of_mem {l : List ℕ} (h : IsDimensionSequence l)
     {v : ℤ × ℤ} (hv : v ∈ branchSystem l) : 0 ≤ v ∧ v ≠ 0 := by
-  rw [branchSystem, List.mem_toFinset] at hv
+  rw [mem_branchSystem] at hv
   exact ⟨h.valid.nonneg hv, h.valid.ne_zero hv⟩
 
 private theorem Valid.last_mem {p q : ℤ × ℤ} {l : List ℕ} (h : Valid p q l) :
@@ -305,35 +336,72 @@ private theorem Valid.last_mem {p q : ℤ × ℤ} {l : List ℕ} (h : Valid p q 
   induction l generalizing p q with
   | nil => exact List.mem_cons.mpr (.inl h.1.symm)
   | cons a l ih =>
-    rw [branches]
+    rw [branches_cons]
     exact List.mem_cons_of_mem _ (ih h.2)
 
 /-- Both simple dimension vectors belong to every rank-two branch system. -/
 theorem IsDimensionSequence.simple_mem {l : List ℕ} (h : IsDimensionSequence l) :
     (0, 1) ∈ branchSystem l ∧ (1, 0) ∈ branchSystem l := by
-  simp only [branchSystem, List.mem_toFinset]
+  simp only [mem_branchSystem]
   constructor
   · cases l with
     | nil =>
       have hv := h.valid
-      simp [Valid] at hv
-    | cons a l => simp [branches]
+      simp at hv
+    | cons a l => simp
   · simpa using h.valid.last_mem
 
 /-- The final pair obtained by processing all coefficients of the recurrence. -/
 def endPair (p q : ℤ × ℤ) (l : List ℕ) : (ℤ × ℤ) × (ℤ × ℤ) :=
   l.foldl (fun z a => (z.2, step z.1 z.2 a)) (p, q)
 
+/-- An empty run preserves its starting pair. -/
+@[simp] theorem endPair_nil (p q : ℤ × ℤ) : endPair p q [] = (p, q) := by
+  simp [endPair]
+
+/-- The first coefficient advances the starting pair by one step. -/
+@[simp] theorem endPair_cons (p q : ℤ × ℤ) (a : ℕ) (l : List ℕ) :
+    endPair p q (a :: l) = endPair q (step p q a) l := by
+  simp [endPair]
+
+/-- Concatenating coefficient lists resumes the recurrence at the first run's final pair. -/
+theorem endPair_append (p q : ℤ × ℤ) (s t : List ℕ) :
+    endPair p q (s ++ t) = endPair (endPair p q s).1 (endPair p q s).2 t := by
+  simp [endPair, List.foldl_append]
+
+/-- Successive vectors produced *after* the current vector, including the last successor. -/
+def branchTail : List ℕ → (ℤ × ℤ) → (ℤ × ℤ) → List (ℤ × ℤ)
+  | [], _, _ => []
+  | a :: l, p, q => step p q a :: branchTail l q (step p q a)
+
+/-- No coefficient produces a successor in the empty list. -/
+@[simp] theorem branchTail_nil (p q : ℤ × ℤ) : branchTail [] p q = [] := by rw [branchTail]
+
+/-- The tail starts with the vector produced by the first coefficient. -/
+@[simp] theorem branchTail_cons (a : ℕ) (l : List ℕ) (p q : ℤ × ℤ) :
+    branchTail (a :: l) p q = step p q a :: branchTail l q (step p q a) := by rw [branchTail]
+
+/-- Restoring the current vector to the tail gives the branches followed by their successor. -/
+theorem cons_branchTail (l : List ℕ) (p q : ℤ × ℤ) :
+    q :: branchTail l p q = branches p q l ++ [(endPair p q l).2] := by
+  induction l generalizing p q with
+  | nil => simp
+  | cons a l ih => rw [branchTail_cons, ih, branches_cons, endPair_cons, List.cons_append]
+
 /-- Separating the two endpoint conditions from the coordinate inequalities. -/
 theorem valid_iff (p q : ℤ × ℤ) (l : List ℕ) :
     Valid p q l ↔ endPair p q l = ((1, 0), (0, -1)) ∧
       ∀ v ∈ branches p q l, 0 ≤ v := by
   induction l generalizing p q with
-  | nil => simp [Valid, endPair, branches]
+  | nil => simp
   | cons a l ih =>
-    rw [Valid, ih, branches, List.forall_mem_cons]
-    change _ ↔ endPair q (step p q a) l = _ ∧ _
+    rw [valid_cons_iff, ih, branches_cons, List.forall_mem_cons, endPair_cons]
     exact and_left_comm
+
+/-- For a valid list the last successor is the sentinel, outside the branch system. -/
+theorem Valid.cons_branchTail {l : List ℕ} {p q : ℤ × ℤ} (h : Valid p q l) :
+    q :: branchTail l p q = branches p q l ++ [(0, -1)] := by
+  rw [TauCeti.DimensionSequence.cons_branchTail, ((valid_iff _ _ _).1 h).1]
 
 /-- The rank-two criterion in terms of the computed branch list and its terminal pair. -/
 theorem isDimensionSequence_iff_branches (l : List ℕ) :
@@ -348,10 +416,8 @@ theorem branches_append (p q : ℤ × ℤ) (s t : List ℕ) :
     branches p q (s ++ t) =
       branches p q s ++ branches (endPair p q s).1 (endPair p q s).2 t := by
   induction s generalizing p q with
-  | nil => rfl
-  | cons a s ih =>
-    rw [List.cons_append, branches, branches, List.cons_append, ih]
-    rfl
+  | nil => simp
+  | cons a s ih => simp only [List.cons_append, branches_cons, endPair_cons, ih]
 
 /-- The insertion move adds precisely the sum of the two adjacent branches.
 The state after the prefix determines the two summands. -/
@@ -361,8 +427,9 @@ theorem branchSystem_insert (s t : List ℕ) (a b : ℕ) :
       insert (z.2 + step z.1 z.2 a) (branchSystem (s ++ a :: b :: t)) := by
   dsimp only
   ext v
-  rw [branchSystem, branchSystem, branches_append, branches_insert_head, branches_append]
-  simp only [Finset.mem_insert, List.mem_toFinset, branches, List.mem_append, List.mem_cons]
+  rw [mem_branchSystem, Finset.mem_insert, mem_branchSystem, branches_append,
+    branches_insert_head, branches_append]
+  simp only [branches_cons, List.mem_append, List.mem_cons]
   exact (or_congr Iff.rfl or_left_comm).trans or_left_comm
 
 /-- The recurrence gives a finite decision procedure without enumerating insertion histories. -/
@@ -382,53 +449,37 @@ theorem IsDimensionSequence.reverse {s : List ℕ} (h : IsDimensionSequence s) :
     simpa [List.reverse_append, List.reverse_cons, List.append_assoc] using
       IsDimensionSequence.insert r.reverse l.reverse b a h'
 
+private theorem modifyHead_append_cons (l r : List ℕ) (a : ℕ) :
+    (l ++ a :: r).modifyHead (· + 1) =
+      l.modifyHead (· + 1) ++ (a + if l = [] then 1 else 0) :: r := by
+  cases l <;> simp [List.modifyHead_cons]
+
+private theorem modifyLast_cons_add (a : ℕ) (r : List ℕ) :
+    (a :: r).modifyLast (· + 1) =
+      (a + if r = [] then 1 else 0) :: r.modifyLast (· + 1) := by
+  cases r with
+  | nil =>
+    have hempty : ([] : List ℕ).modifyLast (· + 1) = [] := by decide
+    simpa only [List.nil_append, ite_true, hempty] using List.modifyLast_concat (· + 1) a []
+  | cons b r =>
+    simpa only [List.cons_append, List.nil_append, List.cons_ne_nil, ite_false, Nat.add_zero] using
+      List.modifyLast_append_of_right_ne_nil (· + 1) [a] (b :: r) (List.cons_ne_nil _ _)
+
 /-- Insert between the last and first entries, placing the new entry first. -/
 private theorem IsDimensionSequence.insertAtEnds {s : List ℕ} (h : IsDimensionSequence s) :
     IsDimensionSequence (1 :: (s.modifyHead (· + 1)).modifyLast (· + 1)) := by
   induction h with
   | base =>
-    change IsDimensionSequence (1 :: ([1] ++ [0]).modifyLast (· + 1))
-    rw [List.modifyLast_concat]
+    simp only [List.modifyHead_cons, Nat.zero_add]
+    have hlast : ([1, 0] : List ℕ).modifyLast (· + 1) = [1, 1] :=
+      List.modifyLast_concat (· + 1) 0 [1]
+    rw [hlast]
     exact IsDimensionSequence.insert [] [] 0 0 IsDimensionSequence.base
   | insert l r a b _ ih =>
-    by_cases hr : r = []
-    · subst r
-      cases l with
-      | nil =>
-        change IsDimensionSequence (1 :: ([a + 1] ++ [b]).modifyLast (· + 1)) at ih
-        change IsDimensionSequence (1 :: ([a + 1 + 1, 1] ++ [b + 1]).modifyLast (· + 1))
-        rw [List.modifyLast_concat] at ih ⊢
-        exact IsDimensionSequence.insert [1] [] (a + 1) (b + 1) ih
-      | cons c l =>
-        change IsDimensionSequence (1 :: ((c + 1) :: l ++ [a, b]).modifyLast (· + 1)) at ih
-        change IsDimensionSequence
-          (1 :: ((c + 1) :: l ++ [a + 1, 1, b + 1]).modifyLast (· + 1))
-        rw [show (c + 1) :: l ++ [a, b] = ((c + 1) :: l ++ [a]) ++ [b] by
-          simp [List.append_assoc], List.modifyLast_concat] at ih
-        rw [show (c + 1) :: l ++ [a + 1, 1, b + 1] =
-          ((c + 1) :: l ++ [a + 1, 1]) ++ [b + 1] by simp [List.append_assoc],
-          List.modifyLast_concat]
-        simpa [List.append_assoc] using
-          IsDimensionSequence.insert (1 :: (c + 1) :: l) [] a (b + 1) (by
-            simpa [List.append_assoc] using ih)
-    · cases l with
-      | nil =>
-        change IsDimensionSequence (1 :: ([(a + 1), b] ++ r).modifyLast (· + 1)) at ih
-        change IsDimensionSequence (1 :: ([(a + 1 + 1), 1, (b + 1)] ++ r).modifyLast (· + 1))
-        rw [List.modifyLast_append_of_right_ne_nil _ _ _ hr] at ih ⊢
-        exact IsDimensionSequence.insert [1] (r.modifyLast (· + 1)) (a + 1) b ih
-      | cons c l =>
-        change IsDimensionSequence (1 :: ((c + 1) :: l ++ a :: b :: r).modifyLast (· + 1)) at ih
-        change IsDimensionSequence
-          (1 :: ((c + 1) :: l ++ (a + 1) :: 1 :: (b + 1) :: r).modifyLast (· + 1))
-        rw [show (c + 1) :: l ++ a :: b :: r = ((c + 1) :: l ++ [a, b]) ++ r by
-          simp [List.append_assoc], List.modifyLast_append_of_right_ne_nil _ _ _ hr] at ih
-        rw [show (c + 1) :: l ++ (a + 1) :: 1 :: (b + 1) :: r =
-          ((c + 1) :: l ++ [a + 1, 1, b + 1]) ++ r by simp [List.append_assoc],
-          List.modifyLast_append_of_right_ne_nil _ _ _ hr]
-        simpa [List.append_assoc] using
-          IsDimensionSequence.insert (1 :: (c + 1) :: l) (r.modifyLast (· + 1)) a b (by
-            simpa [List.append_assoc] using ih)
+    simp (disch := simp) only [modifyHead_append_cons, List.modifyLast_append_of_right_ne_nil,
+      modifyLast_cons_add, List.cons_ne_nil, ite_false, Nat.add_zero] at ih ⊢
+    simpa only [List.cons_append, Nat.add_right_comm _ 1] using
+      IsDimensionSequence.insert (1 :: l.modifyHead (· + 1)) (r.modifyLast (· + 1)) _ _ ih
 
 /-- A single left rotation preserves dimension sequences. -/
 private theorem IsDimensionSequence.rotateOne {s : List ℕ} (h : IsDimensionSequence s) :
@@ -438,10 +489,11 @@ private theorem IsDimensionSequence.rotateOne {s : List ℕ} (h : IsDimensionSeq
   | insert l r a b _ ih =>
     cases l with
     | nil =>
-      simp only [List.nil_append, List.rotate_cons_succ, List.rotate_zero] at ih ⊢
+      simp only [List.nil_append, List.rotate_cons_succ, List.rotate_zero, List.cons_append]
+        at ih ⊢
       have h' := ih.insertAtEnds
-      change IsDimensionSequence (1 :: (((b + 1) :: r) ++ [a]).modifyLast (· + 1)) at h'
-      rw [List.modifyLast_concat] at h'
+      rw [List.modifyHead_cons, ← List.cons_append (a := b + 1) (as := r) (bs := [a]),
+        List.modifyLast_concat] at h'
       exact h'
     | cons c l =>
       simp only [List.cons_append, List.rotate_cons_succ, List.rotate_zero] at ih ⊢
@@ -474,16 +526,16 @@ theorem typeG₂ : IsDimensionSequence [1, 3, 1, 3, 1, 3] ∧
       [(0, 1), (1, 1), (3, 2), (2, 1), (3, 1), (1, 0)] := by
   exact ⟨by decide, by decide⟩
 
-/-- The dimension sequence occurring in Schofield's type I₂(5) example. -/
+/-- The five-term dimension sequence of Schofield (1987), recorded in Oppermann, Remark 6.8. -/
 theorem schofield_dimensionSequence : IsDimensionSequence [1, 2, 2, 1, 3] :=
   .insert [1, 2] [] 1 2 typeB₂.1
 
-/-- The ordered branches for the right-dual sequence. -/
+/-- Ordered branches of `[1, 2, 2, 1, 3]` from Oppermann, Remark 6.8 (Schofield, 1987). -/
 theorem schofield_branches : branches (-1, 0) (0, 1) [1, 2, 2, 1, 3] =
     [(0, 1), (1, 1), (2, 1), (3, 1), (1, 0)] := by decide
 
-/-- Changing the starting point of the same cycle changes the ordered branches.
-This is the rotation used for the left-dual sequence. -/
+/-- Ordered branches of `[1, 3, 1, 2, 2]`, the rotation by three of the sequence in
+Oppermann, Remark 6.8 (Schofield, 1987). -/
 theorem schofield_rotated : IsDimensionSequence [1, 3, 1, 2, 2] ∧
     branches (-1, 0) (0, 1) [1, 3, 1, 2, 2] =
       [(0, 1), (1, 1), (3, 2), (2, 1), (1, 0)] := by
