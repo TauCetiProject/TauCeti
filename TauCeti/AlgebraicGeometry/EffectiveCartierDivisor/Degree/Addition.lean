@@ -11,9 +11,11 @@ public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Representable
 public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.RelativeDimension
 
 /-!
-# Adding a point to an effective divisor
+# Adding relative effective Cartier divisors
 
-For a proper smooth relative curve, adding the graph of a point gives a morphism from
+The product of the ideals defines addition on representing schemes of fixed-degree relative
+effective Cartier divisors. For a proper smooth relative curve, adding the graph of a point
+gives a morphism from
 `Divᵈ ×_S X` to `Divᵈ⁺¹`, whenever these divisor functors are represented. The source identifies
 with the universal divisor over `Divᵈ⁺¹`: the inverse removes the chosen point by colon
 subtraction. Consequently addition is finite flat of degree `d + 1`.
@@ -34,6 +36,40 @@ universe u
 
 namespace CategoryTheory.Functor.RepresentableBy
 
+section Sum
+
+variable {X S : Scheme.{u}} {f : X ⟶ S} [IsProper f] [RelativeDimensionLE 1 f]
+  {m n : ℕ} {M N P : Over S}
+
+/-- The morphism adding divisors of degrees `m` and `n`, defined by the product of their ideals. -/
+def effectiveCartierSum
+    (em : (relativeEffectiveCartierDegreeSubfunctor f m).toFunctor.RepresentableBy M)
+    (en : (relativeEffectiveCartierDegreeSubfunctor f n).toFunctor.RepresentableBy N)
+    (ep : (relativeEffectiveCartierDegreeSubfunctor f (m + n)).toFunctor.RepresentableBy P) :
+    M ⊗ N ⟶ P :=
+  ep.homEquiv.symm
+    ⟨(em.homEquiv (fst M N)).val * (en.homEquiv (snd M N)).val,
+      mul_mem_relativeEffectiveCartierDegreeSubfunctor_obj f
+        (em.homEquiv (fst M N)).property (en.homEquiv (snd M N)).property⟩
+
+/-- The represented sum multiplies the two divisor ideals on every test scheme. -/
+theorem homEquiv_lift_comp_effectiveCartierSum_val
+    (em : (relativeEffectiveCartierDegreeSubfunctor f m).toFunctor.RepresentableBy M)
+    (en : (relativeEffectiveCartierDegreeSubfunctor f n).toFunctor.RepresentableBy N)
+    (ep : (relativeEffectiveCartierDegreeSubfunctor f (m + n)).toFunctor.RepresentableBy P)
+    {T : Over S} (x : T ⟶ M) (y : T ⟶ N) :
+    (ep.homEquiv (lift x y ≫ em.effectiveCartierSum en ep)).val =
+      (em.homEquiv x).val * (en.homEquiv y).val := by
+  rw [ep.homEquiv_comp_val, effectiveCartierSum, Equiv.apply_symm_apply,
+    relativeEffectiveCartier_map_mul]
+  have hx := em.homEquiv_comp_val (lift x y) (fst M N)
+  have hy := en.homEquiv_comp_val (lift x y) (snd M N)
+  rw [lift_fst] at hx
+  rw [lift_snd] at hy
+  rw [← hx, ← hy]
+
+end Sum
+
 variable {X S : Scheme.{u}} {f : X ⟶ S} [IsProper f] [SmoothOfRelativeDimension 1 f]
   {d : ℕ} {H H' : Over S}
 
@@ -42,13 +78,8 @@ def effectiveCartierAddition
     (e : (relativeEffectiveCartierDegreeSubfunctor f d).toFunctor.RepresentableBy H)
     (e' : (relativeEffectiveCartierDegreeSubfunctor f (d + 1)).toFunctor.RepresentableBy H') :
     H ⊗ Over.mk f ⟶ H' :=
-  e'.homEquiv.symm
-    ⟨(e.homEquiv (fst H (Over.mk f))).val *
-      ((graphDivisorDegreeOne f).app (op (H ⊗ Over.mk f)) (snd H (Over.mk f))).val,
-      mul_mem_relativeEffectiveCartierDegreeSubfunctor_obj f
-        (e.homEquiv (fst H (Over.mk f))).property
-        ((graphDivisorDegreeOne f).app (op (H ⊗ Over.mk f))
-          (snd H (Over.mk f))).property⟩
+  e.effectiveCartierSum
+    ((RepresentableBy.yoneda (Over.mk f)).ofIso (asIso (graphDivisorDegreeOne f))) e'
 
 /-- On arbitrary test schemes, addition multiplies the ideal of the divisor by the graph ideal
 of the chosen point. -/
@@ -61,12 +92,10 @@ theorem homEquiv_lift_comp_effectiveCartierAddition_val
     Subtype.val (α := (relativeEffectiveCartierSubfunctor f).obj (op T))
       (e'.homEquiv (lift z x ≫ e.effectiveCartierAddition e')) =
       (e.homEquiv z).val * (graphDivisor f).app (op T) x := by
-  rw [e'.homEquiv_comp_val, effectiveCartierAddition, Equiv.apply_symm_apply,
-    relativeEffectiveCartier_map_mul]
-  have hz := e.homEquiv_comp_val (lift z x) (fst H (Over.mk f))
-  simp only [lift_fst] at hz
-  rw [← hz, graphDivisorDegreeOne_app_apply_val,
-    ← graphDivisor_app_eq_map_of_comp_eq (lift z x) (snd H (Over.mk f)) (lift_snd z x)]
+  rw [effectiveCartierAddition, homEquiv_lift_comp_effectiveCartierSum_val]
+  simp only [RepresentableBy.ofIso, Equiv.trans_apply, RepresentableBy.coyoneda_homEquiv,
+    Equiv.refl_apply, Iso.toEquiv_fun, Iso.app_hom, asIso_hom]
+  exact congrArg ((e.homEquiv z).val * ·) (graphDivisorDegreeOne_app_apply_val (f := f) x)
 
 variable (e : (relativeEffectiveCartierDegreeSubfunctor f d).toFunctor.RepresentableBy H)
   (e' : (relativeEffectiveCartierDegreeSubfunctor f (d + 1)).toFunctor.RepresentableBy H')
