@@ -13,6 +13,7 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SplitPlace.B
 public import TauCeti.RepresentationTheory.HeckeOperator
 import TauCeti.Algebra.Group.Semiconj
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
+import TauCeti.RingTheory.DiscreteValuationRing.FractionRing
 import TauCeti.Topology.Algebra.Group.DoubleCoset
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.ValuationSubring
 
@@ -293,10 +294,8 @@ theorem apply_mem_splitSphericalVectors {g : finiteAdelicUnitaryGroup E ι}
 variable {n : ℕ} (ρ : Representation A (finiteAdelicUnitaryGroup E (Fin n)) W)
 
 private def splitHeckeUniformizer (w : HeightOneSpectrum (𝓞 E)) : (w.adicCompletion E)ˣ :=
-  let ϖ := (IsDiscreteValuationRing.exists_irreducible (w.adicCompletionIntegers E)).choose
-  Units.mk0 (algebraMap _ _ ϖ)
-    ((map_ne_zero_iff _ (IsFractionRing.injective _ _)).2
-      (IsDiscreteValuationRing.exists_irreducible (w.adicCompletionIntegers E)).choose_spec.ne_zero)
+  (IsDiscreteValuationRing.exists_irreducible_algebraMap_eq_unit
+    (w.adicCompletionIntegers E) (w.adicCompletion E)).choose_spec.choose
 
 variable (w) in
 /-- The **Hecke operator `T_{w,j}`** of a representation `ρ` of `G_f` at a split place `w`: the
@@ -317,9 +316,10 @@ theorem splitHeckeOperator_eq {ϖ : w.adicCompletionIntegers E} {π : (w.adicCom
       doubleCosetOperator (ρ.comp (ofSplitPlace E (Fin n) w hw))
         (integralGL (w.adicCompletionIntegers E) (w.adicCompletion E) (Fin n))
         (minusculeDiag π n j) := by
-  have hϖ₀ := (IsDiscreteValuationRing.exists_irreducible (w.adicCompletionIntegers E)).choose_spec
-  rw [splitHeckeOperator, doubleCosetOperator_def, doubleCosetOperator_def,
-    doubleCoset_minusculeDiag_eq hϖ hπ hϖ₀ (by rfl)]
+  have h₀ := (IsDiscreteValuationRing.exists_irreducible_algebraMap_eq_unit
+    (w.adicCompletionIntegers E) (w.adicCompletion E)).choose_spec.choose_spec
+  rw [splitHeckeOperator, splitHeckeUniformizer, doubleCosetOperator_def, doubleCosetOperator_def,
+    doubleCoset_minusculeDiag_eq h₀.1 h₀.2 hϖ hπ]
 
 variable {ρ}
 

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SplitHecke.Basic
+import TauCeti.RingTheory.DiscreteValuationRing.FractionRing
 
 /-!
 # Commutation of Hecke operators on disjoint split pairs
@@ -58,5 +59,20 @@ theorem commute_splitHeckeOperator_of_disjoint (hv : v.conjPlace ≠ v)
   exact (splitHeckeOperator_apply_comm hw
     (supportedOn_mono (Set.subset_compl_iff_disjoint_left.mpr h)
       (ofSplitPlace_mem_supportedOn hv g)) i y).symm
+
+/-- A split-place Hecke operator at `w` commutes with any local Hecke operator along `a` whose
+function's support maps into elements supported off `{w, w.conjPlace}`. -/
+theorem commute_splitHeckeOperator_heckeOperator_of_mem_supportedOn
+    {H : Type*} [Group H] {a : H →* finiteAdelicUnitaryGroup E (Fin n)}
+    {L₀ : Subgroup H} {f : H → A}
+    (ha : ∀ h : H, f h ≠ 0 →
+      a h ∈ supportedOn E (Fin n) ({w, w.conjPlace} : Set (HeightOneSpectrum (𝓞 E)))ᶜ)
+    (i : ℕ) :
+    Commute (ρ.splitHeckeOperator w hw i) (heckeOperator (ρ.comp a) L₀ f) := by
+  obtain ⟨ϖ, π, hϖ, hπ⟩ :=
+    IsDiscreteValuationRing.exists_irreducible_algebraMap_eq_unit
+      (w.adicCompletionIntegers E) (w.adicCompletion E)
+  rw [splitHeckeOperator_eq hw ρ hϖ hπ i, doubleCosetOperator_def]
+  exact commute_heckeOperator_comp fun g _ h hh ↦ (commute_ofSplitPlace hw (ha h hh) g).symm
 
 end Representation
