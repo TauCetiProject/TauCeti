@@ -79,21 +79,10 @@ def piPairHom :
 theorem piPairHom_apply (p : (T → unitaryGroup ε) × (T → unitaryGroup ε')) :
     piPairHom ε ε' T p = blockDiagonalHom T fun τ ↦ pairHom ε ε' (p.1 τ, p.2 τ) := (rfl)
 
-omit [DecidableEq C] in
-/-- The block diagonal element of a family of unitary matrices depends continuously on the
-family. -/
-@[fun_prop]
-theorem continuous_blockDiagonalHom {ι : Type*} [Fintype ι] [DecidableEq ι] (η : ι → ℤˣ) :
-    Continuous (blockDiagonalHom (ε := η) T) := by
-  refine (unitaryGroupOf.isClosedEmbedding_val isUnit_signMatrix).continuous_iff.mpr ?_
-  simp only [Function.comp_def, val_blockDiagonalHom]
-  exact (continuous_pi fun τ ↦ (Units.continuous_val.comp continuous_subtypeVal).comp
-    (continuous_apply τ)).matrix_blockDiagonal.matrix_reindex _ _
-
 /-- The block diagonal element of a pair of families depends continuously on the pair. -/
 @[fun_prop]
 theorem continuous_piPairHom : Continuous (piPairHom ε ε' T) :=
-  (continuous_blockDiagonalHom T _).comp <| continuous_pi fun τ ↦
+  (continuous_blockDiagonalHom T).comp <| continuous_pi fun τ ↦
     (continuous_pairHom ε ε').comp (((continuous_apply τ).comp continuous_fst).prodMk
       ((continuous_apply τ).comp continuous_snd))
 
