@@ -10,7 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Image.Basic
 public import TauCeti.Algebra.HopfAlgebra.Subalgebra
 
 /-!
-# Finite generation of Hopf subalgebras
+# Approximation of commutative Hopf algebras by finite-type Hopf subalgebras
 
 Every finite subset of a commutative Hopf algebra over a field lies in the image of an
 injective morphism from a finite-type commutative Hopf algebra. A finite-dimensional regular
@@ -22,10 +22,12 @@ of commutative Hopf algebras is approximated by morphisms between finitely gener
 subalgebras of its source and target.
 
 If a coordinate morphism lands in a Noetherian algebra, a finite-type part of its source
-already detects its entire scheme-theoretic kernel. Together with the faithful flatness of
-injective morphisms, this shows that every Hopf subalgebra of a finite-type commutative Hopf
-algebra is finite type; that consequence, `CommHopfAlgCat.finiteType_of_injective`, is proved
-with the faithful flatness theorem.
+already detects its entire scheme-theoretic kernel
+(`CommHopfAlgCat.exists_finiteType_injective_kernelHopfIdeal_eq`). Together with the faithful
+flatness of injective morphisms, this shows that every Hopf subalgebra of a finite-type
+commutative Hopf algebra is finite type. That consequence is not proved in this file: it is
+`CommHopfAlgCat.finiteType_of_injective` in
+`TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Injective`, after the faithful flatness theorem.
 
 The construction reuses `Comodule.coordinateBialgHom` and the finite-dimensional subcoalgebra
 argument in `Comodule.exists_coordinateBialgHom_surjective`.
