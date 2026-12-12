@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Data.Nat.Choose.Multinomial
 public import Mathlib.RingTheory.LocalRing.Defs
-public import TauCeti.RingTheory.MvPolynomial.JetPairing.Diagonal
+public import TauCeti.RingTheory.MvPolynomial.DiagonalPairing
 public import TauCeti.RingTheory.MvPolynomial.LinearSubst
 import TauCeti.RingTheory.LocalRing.Multinomial
 import TauCeti.RingTheory.MvPolynomial.JetPairing.LinearSubstitution
@@ -46,12 +46,11 @@ private theorem weighted_coeff_linearSubst {σ R : Type*} [Fintype σ] [CommRing
       rw [← Finsupp.degree_eq_sum,
         ← Finsupp.prod_fintype d (fun _ m ↦ (m.factorial : R)) (by simp)] at hfac
       rw [← hfac, mul_assoc, hw, mul_comm]
-    have h := A.factorial_mul_coeff_aeval_toMvPolynomial a b
-    simp only [aeval_toMvPolynomial_eq_linearSubst] at h
-    apply nsmul_right_injective (Nat.factorial_ne_zero a.degree)
-    simp only [nsmul_eq_mul, ← mul_assoc, hscale a]
-    rw [hab, hscale b]
-    simpa only [mul_assoc] using congrArg (C b.degree * ·) h
+    have hD : IsLeftRegular (a.degree.factorial : R) := by
+      simpa only [IsLeftRegular, nsmul_eq_mul] using
+        (nsmul_right_injective (M := R) (Nat.factorial_ne_zero a.degree))
+    simpa only [aeval_toMvPolynomial_eq_linearSubst] using
+      A.weight_mul_coeff_aeval_toMvPolynomial a b hD (hscale a) (by rw [hab]; exact hscale b)
   · have hmono (M : Matrix σ σ R) (d : σ →₀ ℕ) :
         (linearSubst M (monomial d 1)).IsHomogeneous d.degree :=
       (isHomogeneous_monomial (1 : R) rfl).linearSubst M
@@ -89,10 +88,8 @@ theorem Nat.Prime.exists_multinomial_adjoint_weights {σ R : Type*} [Fintype σ]
       (a.degree ≤ p ^ f → (Nat.multinomial univ a : R) * w = (p : R) ^ (Fintype.card σ * f)) ∧
       (p ^ f < a.degree → w = 0) := by
     by_cases ha : a.degree ≤ p ^ f
-    · have hlog := (Nat.log_mono_right (Finsupp.degree_eq_sum a ▸ ha)).trans_eq
-        (Nat.log_pow hp.one_lt f)
-      obtain ⟨w, hw⟩ := hp.exists_multinomial_mul_eq_prime_pow hpR univ a
-        (Nat.mul_le_mul (Nat.sub_le _ _) hlog)
+    · obtain ⟨w, hw⟩ := hp.exists_multinomial_mul_eq_prime_pow_of_sum_le hpR univ a
+        (Finsupp.degree_eq_sum a ▸ ha) (Nat.mul_le_mul_right f (Nat.sub_le _ _))
       exact ⟨w, fun _ ↦ hw, fun h ↦ (h.not_ge ha).elim⟩
     · exact ⟨0, fun h ↦ (ha h).elim, fun _ ↦ rfl⟩
   choose w hnorm hzero using hw

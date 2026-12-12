@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.Order.Ring.Defs
 public import Mathlib.RingTheory.MvPolynomial.Basic
 public import Mathlib.RingTheory.MvPowerSeries.Derivative
-public import TauCeti.RingTheory.MvPolynomial.JetPairing.Diagonal
+public import TauCeti.RingTheory.MvPolynomial.DiagonalPairing
 import Mathlib.Data.Nat.Factorial.BigOperators
 import Mathlib.Tactic.Ring
 import TauCeti.Algebra.Module.Equiv.Basic
