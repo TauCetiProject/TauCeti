@@ -56,6 +56,7 @@ theorem mapOplax_id : mapOplax (𝟭 C) = OplaxDoubleFunctor.id (SpanDbl C) := b
     (fun {a b c} m n ↦ heq_of_eq ?_)
   · apply cell_ext
     simp +instances only [mapOplax_mapUnit_hom, OplaxDoubleFunctor.id, cellId_hom]
+    -- The loose identity span has apex a.of by definition.
     rfl
   · apply cell_ext
     apply SpanBicat.comp_hom_ext_apex (X := ⟨a.of⟩) (Y := ⟨b.of⟩) (Z := ⟨c.of⟩)
@@ -69,49 +70,15 @@ theorem mapOplax_id : mapOplax (𝟭 C) = OplaxDoubleFunctor.id (SpanDbl C) := b
 private theorem mapOplax_comp_mapComp (F : C ⥤ D) (G : D ⥤ E)
     {a b c : SpanDbl C} (m : Loose a b) (n : Loose b c) :
     (mapOplax (F ⋙ G)).mapComp m n = ((mapOplax F).comp (mapOplax G)).mapComp m n := by
-  have h :
-      (SpanBicat.mapComp (X := ⟨a.of⟩) (Y := ⟨b.of⟩) (Z := ⟨c.of⟩)
-        (Wₗ' := ⊤) (Wᵣ' := ⊤) (F ⋙ G) (by simp) (by simp) m n).hom =
-      G.map (SpanBicat.mapComp (X := ⟨a.of⟩) (Y := ⟨b.of⟩) (Z := ⟨c.of⟩)
-        (Wₗ' := ⊤) (Wᵣ' := ⊤) F (by simp) (by simp) m n).hom ≫
-      (SpanBicat.mapComp (X := ⟨F.obj a.of⟩) (Y := ⟨F.obj b.of⟩) (Z := ⟨F.obj c.of⟩)
-        (Wₗ' := ⊤) (Wᵣ' := ⊤) G (by simp) (by simp)
-        (Span.map (Wₗ' := ⊤) (Wᵣ' := ⊤) F (by simp) (by simp) m)
-        (Span.map (Wₗ' := ⊤) (Wᵣ' := ⊤) F (by simp) (by simp) n)).hom := by
-    apply SpanBicat.comp_hom_ext_apex
-      (X := ⟨G.obj (F.obj a.of)⟩) (Y := ⟨G.obj (F.obj b.of)⟩)
-      (Z := ⟨G.obj (F.obj c.of)⟩)
-    · have hFG := SpanBicat.mapComp_hom_πₗ (X := ⟨a.of⟩) (Y := ⟨b.of⟩) (Z := ⟨c.of⟩)
-        (Wₗ' := ⊤) (Wᵣ' := ⊤) (F ⋙ G) (by simp) (by simp) m n
-      have hF := SpanBicat.mapComp_hom_πₗ (X := ⟨a.of⟩) (Y := ⟨b.of⟩) (Z := ⟨c.of⟩)
-        (Wₗ' := ⊤) (Wᵣ' := ⊤) F (by simp) (by simp) m n
-      have hG := SpanBicat.mapComp_hom_πₗ
-        (X := ⟨F.obj a.of⟩) (Y := ⟨F.obj b.of⟩) (Z := ⟨F.obj c.of⟩)
-        (Wₗ' := ⊤) (Wᵣ' := ⊤) G (by simp) (by simp)
-        (Span.map (Wₗ' := ⊤) (Wᵣ' := ⊤) F (by simp) (by simp) m)
-        (Span.map (Wₗ' := ⊤) (Wᵣ' := ⊤) F (by simp) (by simp) n)
-      exact hFG.trans
-        ((congrArg G.map hF).symm.trans ((G.map_comp _ _).trans
-          ((congrArg (G.map _ ≫ ·) hG.symm).trans (Category.assoc _ _ _).symm)))
-    · have hFG := SpanBicat.mapComp_hom_πᵣ (X := ⟨a.of⟩) (Y := ⟨b.of⟩) (Z := ⟨c.of⟩)
-        (Wₗ' := ⊤) (Wᵣ' := ⊤) (F ⋙ G) (by simp) (by simp) m n
-      have hF := SpanBicat.mapComp_hom_πᵣ (X := ⟨a.of⟩) (Y := ⟨b.of⟩) (Z := ⟨c.of⟩)
-        (Wₗ' := ⊤) (Wᵣ' := ⊤) F (by simp) (by simp) m n
-      have hG := SpanBicat.mapComp_hom_πᵣ
-        (X := ⟨F.obj a.of⟩) (Y := ⟨F.obj b.of⟩) (Z := ⟨F.obj c.of⟩)
-        (Wₗ' := ⊤) (Wᵣ' := ⊤) G (by simp) (by simp)
-        (Span.map (Wₗ' := ⊤) (Wᵣ' := ⊤) F (by simp) (by simp) m)
-        (Span.map (Wₗ' := ⊤) (Wᵣ' := ⊤) F (by simp) (by simp) n)
-      exact hFG.trans
-        ((congrArg G.map hF).symm.trans ((G.map_comp _ _).trans
-          ((congrArg (G.map _ ≫ ·) hG.symm).trans (Category.assoc _ _ _).symm)))
   apply cell_ext
   simp +instances only [OplaxDoubleFunctor.comp_mapComp, globular_comp_hom,
     PrelaxDoubleFunctor.mapGlobular_def, cell_cast_hom, mapOplax_mapComp_hom]
   -- Reduce the mapped endpoints to compare the same apex maps in the underlying category.
   dsimp only [mapOplax, mapPrelax]
   simp only [FramedHom.map_hom, FramedHom.globularEquiv_symm_apply_hom]
-  exact h
+  exact SpanBicat.mapComp_comp_hom
+    (X := ⟨a.of⟩) (Y := ⟨b.of⟩) (Z := ⟨c.of⟩)
+    (Wₗ' := ⊤) (Wᵣ' := ⊤) (Wₗ'' := ⊤) (Wᵣ'' := ⊤) F G le_top le_top le_top le_top m n
 
 /-- The induced oplax span double functor preserves composition strictly. -/
 @[simp]
@@ -127,8 +94,8 @@ theorem mapOplax_comp (F : C ⥤ D) (G : D ⥤ E) :
     dsimp only [mapOplax, mapPrelax]
     simp +instances only [FramedHom.map_hom, FramedHom.globularEquiv_symm_apply_hom,
       SpanBicat.mapIdIso_hom_hom]
-    exact ((congrArg (fun k ↦ k ≫ 𝟙 (G.obj (F.obj a.of)))
-      (G.map_id (F.obj a.of))).trans (Category.id_comp _)).symm
+    erw [G.map_id, Category.id_comp]
+    simp only [Functor.comp_obj]
   · exact mapOplax_comp_mapComp F G m n
 
 /-- The induced pseudo span double functor preserves identity functors strictly. -/
