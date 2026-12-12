@@ -8,8 +8,9 @@ module
 public import Mathlib.Data.Fintype.CardEmbedding
 public import Mathlib.Data.Set.PowersetCard
 import TauCeti.Data.Set.PowersetCard
-import Mathlib.Algebra.BigOperators.Fin
-import Mathlib.Logic.Equiv.Fin.Basic
+import TauCeti.Data.Fintype.Card.Embedding
+import Mathlib.Algebra.BigOperators.GroupWithZero.Finset
+import Mathlib.Algebra.Order.BigOperators.Group.Finset
 
 /-!
 # Embeddings with a prescribed image of a finite subset
@@ -63,67 +64,12 @@ theorem card_embedding_map_eq_le {α β : Type*} [Fintype α] [Fintype β] {r : 
     Fintype.card_fun, Fintype.card_coe, Set.powersetCard.card_eq, Finset.card_compl,
     Nat.descFactorial_self] using Nat.card_le_card_of_injective code hinj
 
-open Finset in
-/-- Splitting an injective `(k + 1)`-tuple of labels into its first label and an injective
-`k`-tuple avoiding it: the tuples whose `p`th label satisfies `P p` are counted by first choosing
-the last `k` labels and then the first one outside their range. -/
-theorem card_filter_embedding_fin_succ {ι : Type*} [Fintype ι] [DecidableEq ι] {k : ℕ}
-    (P : Fin (k + 1) → ι → Prop) [∀ p, DecidablePred (P p)] :
-    #{a : Fin (k + 1) ↪ ι | ∀ p, P p (a p)} =
-      ∑ e : Fin k ↪ ι, if ∀ q : Fin k, P q.succ (e q) then
-        #{i : {i // i ∉ Set.range e} | P 0 i} else 0 := by
-  classical
-  rw [card_filter, ← (Equiv.embeddingFinSucc k ι).symm.sum_comp, Fintype.sum_sigma]
-  refine sum_congr rfl fun e _ ↦ ?_
-  by_cases h : ∀ q : Fin k, P q.succ (e q)
-  · simp only [h, implies_true, ↓reduceIte, card_filter]
-    refine sum_congr rfl fun i _ ↦ ?_
-    simp only [Equiv.coe_embeddingFinSucc_symm, Fin.forall_fin_succ, Fin.cons_zero,
-      Fin.cons_succ, h, implies_true, and_true]
-  · simp only [h, ↓reduceIte]
-    refine sum_eq_zero fun i _ ↦ ?_
-    simp only [Equiv.coe_embeddingFinSucc_symm, Fin.forall_fin_succ, Fin.cons_zero,
-      Fin.cons_succ, h, and_false, ↓reduceIte]
-
-open Finset Function in
-/-- For pairwise disjoint windows, an injective tuple `e` whose `q`th point lies in `B (c q)`
-uses exactly the labels assigned to `j` among those with their point in `B j`; the labels outside
-its range with their point in `B j` are the others. -/
-private theorem card_filter_notMem_range_of_forall_mem {ι S κ : Type*} [Fintype ι]
-    [DecidableEq ι] {B : κ → Set S}
-    [∀ j, DecidablePred (· ∈ B j)] (hB : Pairwise (Disjoint on B)) (x : ι → S) {k : ℕ}
-    {c : Fin k → κ} [DecidableEq κ] (e : Fin k ↪ ι) (he : ∀ q, x (e q) ∈ B (c q)) (j : κ) :
-    #{i : {i // i ∉ Set.range e} | x i ∈ B j} = #{i | x i ∈ B j} - #{q | c q = j} := by
-  classical
-  have hused : #{i | x i ∈ B j ∧ i ∈ Set.range e} = #{q | c q = j} := by
-    rw [← card_map e]
-    congr 1
-    ext i
-    simp only [mem_filter, mem_univ, true_and, mem_map, Set.mem_range]
-    constructor
-    · rintro ⟨hq, ⟨q, rfl⟩⟩
-      refine ⟨q, ?_, rfl⟩
-      by_contra hne
-      exact Set.disjoint_left.1 (hB hne) (he q) hq
-    · rintro ⟨q, hq, rfl⟩
-      exact ⟨hq ▸ he q, ⟨q, rfl⟩⟩
-  have hfree : #{i : {i // i ∉ Set.range e} | x i ∈ B j} =
-      #{i | x i ∈ B j ∧ i ∉ Set.range e} := by
-    rw [← card_map (Embedding.subtype _)]
-    congr 1
-    ext i
-    simp only [mem_map, mem_filter, mem_univ, true_and, Embedding.subtype_apply,
-      Subtype.exists, exists_and_right, exists_eq_right]
-    tauto
-  have htot := card_filter_add_card_filter_not (s := ({i | x i ∈ B j} : Finset ι))
-    (· ∈ Set.range e)
-  simp only [filter_filter] at htot
-  rw [hfree, ← htot, hused, Nat.add_sub_cancel_left]
-
 open Finset Function in
 /-- For pairwise disjoint windows `B j`, the injective `k`-tuples of labels `a` whose `p`th point
 `x (a p)` lies in the window `B (c p)` number `∏ⱼ Nⱼ (Nⱼ - 1) ⋯ (Nⱼ - kⱼ + 1)`, where
-`Nⱼ = #{i | x i ∈ B j}` and `kⱼ = #{p | c p = j}`. -/
+`Nⱼ = #{i | x i ∈ B j}` and `kⱼ = #{p | c p = j}`. This is
+`Nat.card_embedding_mem_eq_prod_descFactorial` for the cells of labels with their point in each
+window, indexed by the windows. -/
 theorem card_filter_embedding_forall_mem_eq_prod_descFactorial {ι S κ : Type*} [Fintype ι]
     [Fintype κ] [DecidableEq κ] {B : κ → Set S}
     [∀ j, DecidablePred (· ∈ B j)] (hB : Pairwise (Disjoint on B)) (x : ι → S) {k : ℕ}
@@ -131,22 +77,51 @@ theorem card_filter_embedding_forall_mem_eq_prod_descFactorial {ι S κ : Type*}
     #{a : Fin k ↪ ι | ∀ p, x (a p) ∈ B (c p)} =
       ∏ j, Nat.descFactorial #{i | x i ∈ B j} #{p | c p = j} := by
   classical
-  induction k with
-  | zero => simp
-  | succ k ih =>
-    -- Choose the last `k` labels, then the first one among the free labels in `B (c 0)`.
-    rw [card_filter_embedding_fin_succ fun p i ↦ x i ∈ B (c p),
-      sum_congr rfl fun e _ ↦ ite_congr rfl
-        (card_filter_notMem_range_of_forall_mem hB x e · (c 0)) fun _ ↦ rfl,
-      sum_ite, sum_const_zero, add_zero, sum_const, smul_eq_mul, ih fun q ↦ c q.succ]
-    -- Assigning the index `0` to `c 0` adds one factor to the falling factorial of that window.
-    have hfac (j : κ) : Nat.descFactorial #{i | x i ∈ B j} #{p | c p = j} =
-        Nat.descFactorial #{i | x i ∈ B j} #{q : Fin k | c q.succ = j} *
-          if c 0 = j then #{i | x i ∈ B j} - #{q : Fin k | c q.succ = j} else 1 := by
-      rw [Fin.card_filter_univ_succ]
-      split_ifs <;> simp [Nat.descFactorial_succ, mul_comm]
-    simp_rw [hfac, prod_mul_distrib, prod_ite_eq]
-    simp
+  -- The labels with their point in the window `B j` form pairwise disjoint cells `C j`.
+  let C : κ → Finset ι := fun j ↦ {i | x i ∈ B j}
+  have hC : Pairwise (Disjoint on C) := fun j j' h ↦
+    disjoint_filter.2 fun _ _ hi hi' ↦ Set.disjoint_left.1 (hB h) hi hi'
+  have hdisj : ((univ.image C : Finset (Finset ι)) : Set (Finset ι)).PairwiseDisjoint id := by
+    simp only [coe_image, coe_univ, Set.image_univ]
+    rintro _ ⟨j, rfl⟩ _ ⟨j', rfl⟩ hne
+    exact hC fun h ↦ hne (h ▸ rfl)
+  have hcard : Nat.card {a : Fin k ↪ ι // ∀ p, x (a p) ∈ B (c p)} =
+      Nat.card {a : Fin k ↪ ι // ∀ p, a p ∈ (C ∘ c) p} :=
+    Nat.card_congr (Equiv.subtypeEquivRight fun a ↦ by simp [C])
+  rw [← Fintype.card_subtype, ← Nat.card_eq_fintype_card, hcard,
+    Nat.card_embedding_mem_eq_prod_descFactorial (C ∘ c) (fun p ↦ mem_image_of_mem C (mem_univ _))
+      hdisj]
+  -- Distinct windows give the same cell only when both cells are empty.
+  refine prod_image' (fun j ↦ Nat.descFactorial #(C j) #{p | c p = j}) fun j _ ↦ ?_
+  rcases (C j).eq_empty_or_nonempty with hj | hj
+  · -- The indices assigned to the empty cell are those assigned to some window with no point.
+    have hfib : occCount (C ∘ c) (C j) = ∑ j' ∈ univ with C j' = C j, #{p | c p = j'} := by
+      rw [occCount_eq_card_filter, card_eq_sum_card_fiberwise (f := c)
+        (t := {j' | C j' = C j}) fun p hp ↦ by simpa using hp]
+      refine sum_congr rfl fun j' hj' ↦ ?_
+      rw [filter_filter]
+      congr 1
+      exact filter_congr fun p _ ↦ ⟨And.right, fun h ↦ ⟨by simp [h, (mem_filter.1 hj').2], h⟩⟩
+    rw [hfib, prod_congr rfl fun j' hj' ↦ by rw [(mem_filter.1 hj').2]]
+    simp only [hj, card_empty]
+    -- Both sides are `1` if no index is assigned to these windows and `0` otherwise.
+    by_cases h0 : ∀ j' ∈ ({j' | C j' = ∅} : Finset κ), #{p | c p = j'} = 0
+    · rw [sum_eq_zero h0, prod_eq_one fun j' hj' ↦ by rw [h0 j' hj', Nat.descFactorial_zero],
+        Nat.descFactorial_zero]
+    · push Not at h0
+      obtain ⟨j', hj', hne⟩ := h0
+      rw [prod_eq_zero hj' (Nat.descFactorial_eq_zero_iff_lt.2 (Nat.pos_of_ne_zero hne)),
+        Nat.descFactorial_eq_zero_iff_lt]
+      exact (Nat.pos_of_ne_zero hne).trans_le
+        (single_le_sum (f := fun j' ↦ #{p | c p = j'}) (fun _ _ ↦ Nat.zero_le _) hj')
+  · -- A nonempty cell determines its window.
+    have hCj (j' : κ) : C j' = C j ↔ j' = j := by
+      refine ⟨fun h ↦ by_contra fun hne ↦ hj.ne_empty ?_, fun h ↦ h ▸ rfl⟩
+      have hd := hC hne
+      rw [onFun, h] at hd
+      exact disjoint_self.1 hd
+    simp only [hCj, filter_eq', mem_univ, ↓reduceIte, prod_singleton, occCount_eq_card_filter,
+      comp_apply]
 
 end TauCeti
 
@@ -223,17 +198,3 @@ theorem card_filter_ofFinEmb_eq_sum_factorial {β : Type*} [Fintype β] [Decidab
   · simp [hPs]
 
 end Finset
-
-namespace Function.Embedding
-
-/-- An injective map `a` from a finite type `α` to a finite type `ι` extends to a bijection
-`α ⊕ Fin (card ι - card α) ≃ ι` that agrees with `a` on the left summand. -/
-theorem exists_equiv_sum_apply_inl {α ι : Type*} [Fintype α] [Fintype ι] (a : α ↪ ι) :
-    ∃ e : α ⊕ Fin (Fintype.card ι - Fintype.card α) ≃ ι, ∀ p, e (Sum.inl p) = a p := by
-  classical
-  have hc : Fintype.card {i // i ∉ Set.range a} = Fintype.card ι - Fintype.card α := by
-    rw [Fintype.card_subtype_compl, Set.card_range_of_injective a.injective]
-  exact ⟨(Equiv.sumCongr (Equiv.ofInjective a a.injective)
-    (Fintype.equivFinOfCardEq hc).symm).trans (Equiv.sumCompl (· ∈ Set.range a)), fun p ↦ by simp⟩
-
-end Function.Embedding

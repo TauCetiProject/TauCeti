@@ -10,7 +10,7 @@ public import TauCeti.Probability.Determinantal.PointProcess
 public import TauCeti.MeasureTheory.Measure.PointMeasure.Tuple
 public import Mathlib.Data.Fintype.CardEmbedding
 import Mathlib.Analysis.Matrix.PosDef
-import TauCeti.Data.Fintype.EmbeddingFiber
+import TauCeti.Data.Fin.Sum
 
 /-!
 # Correlation functions of finite determinantal ensembles
@@ -69,9 +69,11 @@ private theorem lintegral_comp_determinantalEnsemble_eq (hφ : ∀ i, AEMeasurab
       ∫⁻ y, ∫⁻ w, ENNReal.ofReal (RCLike.re ((Matrix.of (finiteRankKernel φ)).submatrix
         (Fin.append y w) (Fin.append y w)).det) * ((Fintype.card ι).factorial : ℝ≥0∞)⁻¹ * f y
         ∂Measure.pi (fun _ : Fin (Fintype.card ι - k) ↦ μ) ∂Measure.pi fun _ ↦ μ := by
-  have hext := a.exists_equiv_sum_apply_inl
-  rw [Fintype.card_fin] at hext
-  obtain ⟨e, he⟩ := hext
+  obtain ⟨l, e, he⟩ := a.exists_equiv_sum_fin
+  obtain rfl : l = Fintype.card ι - k := by
+    have := Fintype.card_congr e
+    simp only [Fintype.card_sum, Fintype.card_fin] at this
+    omega
   have hea (p : Fin k) : e.symm (a p) = Sum.inl p := by rw [← he, Equiv.symm_apply_apply]
   -- The labelled configuration as the chosen particles and the remaining ones.
   let T := (MeasurableEquiv.sumPiEquivProdPi fun _ : Fin k ⊕ Fin (Fintype.card ι - k) ↦ E

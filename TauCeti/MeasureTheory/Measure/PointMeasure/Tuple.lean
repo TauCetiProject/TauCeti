@@ -18,7 +18,9 @@ in the tuple keeps its multiplicity. On a measurable set its count is the number
 the tuple in the set, and reindexing the tuple by a bijection does not change it. For measurable
 singletons the mass of `{a}` is the number of indices `i` with `x i = a`, so the point measure of
 a tuple is simple exactly when the tuple is injective. The point measure `ofFinset s` of a finite
-set is the point measure of any enumeration of `s`.
+set is the point measure of any enumeration of `s`. For pairwise disjoint measurable windows
+`B j`, the factorial count moment of `ofTuple x` counts the injective choices `a` of labels
+whose `p`th point `x (a p)` lies in the window `B (c p)`.
 
 ## Main definitions
 
@@ -37,6 +39,9 @@ set is the point measure of any enumeration of `s`.
   set is the point measure of the set.
 * `TauCeti.PointMeasure.measurable_ofTuple`: the point measure of a tuple depends measurably on
   the tuple.
+* `TauCeti.PointMeasure.factorialCountMoment_ofTuple`: for pairwise disjoint measurable windows,
+  the factorial count moment is the number of injective label choices `a` with
+  `x (a p) ∈ B (c p)`.
 
 ## References
 
