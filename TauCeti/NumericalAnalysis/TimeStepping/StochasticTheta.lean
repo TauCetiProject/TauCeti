@@ -162,18 +162,6 @@ section SecondMoment
 
 variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω}
 
-/-- The iterates of `c u (n + 1) = a n u n` with `c ≠ 0` are `u n = u 0 ∏_{k < n} a k / c`. -/
-private lemma eq_mul_prod_div_of_mul_succ_eq {c : ℝ} (hc : c ≠ 0) {a u : ℕ → ℝ}
-    (hu : ∀ n, c * u (n + 1) = a n * u n) (n : ℕ) :
-    u n = u 0 * ∏ k ∈ range n, a k / c := by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    have hsucc : u (n + 1) = u n * (a n / c) := by
-      rw [mul_div_assoc', eq_div_iff hc]
-      linear_combination hu n
-    rw [hsucc, ih, prod_range_succ, mul_assoc]
-
 /-- For `ξ` with mean `0` and second moment `h`, `E ((a + σ ξ) / c)² = (a² + σ² h) / c²`. -/
 private lemma integral_sq_add_mul_div [IsProbabilityMeasure P] {ξ : Ω → ℝ} (hξ : MemLp ξ 2 P)
     (hmean : ∫ ω, ξ ω ∂P = 0) (hvar : ∫ ω, ξ ω ^ 2 ∂P = h) (a c : ℝ) :
@@ -184,11 +172,9 @@ private lemma integral_sq_add_mul_div [IsProbabilityMeasure P] {ξ : Ω → ℝ}
       (c ^ 2)⁻¹ * (a ^ 2 + ((2 * a * σ) * ξ ω + σ ^ 2 * ξ ω ^ 2)) := fun ω ↦ by ring
   have hi : Integrable (fun ω ↦ 2 * a * σ * ξ ω + σ ^ 2 * ξ ω ^ 2) P :=
     (h1.const_mul _).add (h2.const_mul _)
-  simp_rw [hexp]
-  rw [integral_const_mul, integral_add (integrable_const _) hi,
-    integral_add (h1.const_mul _) (h2.const_mul _),
-    integral_const, integral_const_mul, integral_const_mul, hmean, hvar]
-  simp
+  simp only [hexp, integral_const_mul, integral_add (integrable_const _) hi,
+    integral_add (h1.const_mul _) (h2.const_mul _), integral_const, hmean, hvar, probReal_univ,
+    smul_eq_mul, one_mul, mul_zero, zero_add]
   ring
 
 /-- **Second moments of the θ-method.** Let `ξ` be independent square-integrable increments with
@@ -204,9 +190,15 @@ theorem integral_sq_theta_eq_of_iIndepFun {ξ : ℕ → Ω → ℝ} (hξ : iInde
     ∫ ω, U n ω ^ 2 ∂P = thetaAmplification r σ θ h ^ n * x ^ 2 := by
   have := hξ.isProbabilityMeasure
   set g : ℝ → ℝ := fun y ↦ ((1 + (1 - θ) * r * h + σ * y) / (1 - θ * r * h)) ^ 2 with hg
+  have hprod (ω : Ω) (n : ℕ) : U n ω =
+      x * ∏ k ∈ range n, (1 + (1 - θ) * r * h + σ * ξ k ω) / (1 - θ * r * h) := by
+    induction n with
+    | zero => simp [hinit]
+    | succ n ih =>
+      rw [prod_range_succ, ← mul_assoc, ← ih, mul_div_assoc', eq_div_iff hden]
+      linear_combination hstep n ω
   have hU : ∀ ω, U n ω ^ 2 = x ^ 2 * ∏ k : Fin n, g (ξ k ω) := fun ω ↦ by
-    rw [eq_mul_prod_div_of_mul_succ_eq hden (u := (U · ω)) (fun n ↦ hstep n ω) n, hinit, mul_pow,
-      ← prod_pow, prod_range]
+    rw [hprod, mul_pow, ← prod_pow, prod_range]
   simp_rw [hU]
   rw [integral_const_mul, (hξ.precomp Fin.val_injective).integral_fun_prod_comp (f := fun _ ↦ g)
     (fun k ↦ (hξL2 k).aestronglyMeasurable.aemeasurable)
