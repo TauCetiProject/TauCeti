@@ -83,18 +83,14 @@ private theorem weight_mul_norm_mahlerEquiv_eval_le {r : ℝ≥0} {B : ℝ}
         mul_le_mul_of_nonneg_right ((ClassC.weight_def r n).symm ▸ hB n h) (norm_nonneg _)
 
 /-- The weighted Mahler coefficients of the evaluation of `c ∈ LA_h(E)` are bounded by
-`B p ^ (r h) ‖c‖`, for a constant `B ≥ 0` independent of `h`. -/
+`B p ^ (r h) ‖c‖`, for a constant `B` independent of `h`. -/
 private theorem exists_weight_mul_norm_mahlerEquiv_eval_le (r : ℝ≥0) :
-    ∃ B, 0 ≤ B ∧ ∀ (h : ℕ) (c : AnalyticStage p h E) (n : ℕ),
+    ∃ B, ∀ (h : ℕ) (c : AnalyticStage p h E) (n : ℕ),
       ClassC.weight p r n * ‖mahlerEquiv E (eval S c) n‖ ≤
         B * (p : ℝ) ^ ((r : ℝ) * h) * ‖c‖ := by
   obtain ⟨B, hB⟩ := exists_rpow_length_digits_mul_norm_factorial_le p r.property
-  have hB0 : 0 ≤ B := by
-    have h0 := hB 0 0
-    simp only [Nat.digits_zero, List.length_nil, CharP.cast_eq_zero, mul_zero,
-      Real.rpow_zero, Nat.zero_div, factorial_zero, Nat.cast_one, norm_one, mul_one] at h0
-    linarith
-  refine ⟨B, hB0, fun h c n ↦ (weight_mul_norm_mahlerEquiv_eval_le S hB c n).trans ?_⟩
+  have hB0 : 0 ≤ B := zero_le_one.trans (by simpa using hB 0 0)
+  refine ⟨B, fun h c n ↦ (weight_mul_norm_mahlerEquiv_eval_le S hB c n).trans ?_⟩
   refine mul_le_mul_of_nonneg_left ?_ (by positivity)
   exact (((amiceEquiv p h S).symm c).norm_coe_le_norm n).trans_eq
     ((amiceEquiv p h S).symm.norm_map c)
@@ -120,7 +116,7 @@ def toClassC : AnalyticStage p h E →L[S] ClassC p E r :=
     { toFun c := ⟨eval S c, tendsto_weight_mul_norm_mahlerEquiv_eval S r c⟩
       map_add' c d := ClassC.toContinuousMap_injective (map_add (eval S) c d)
       map_smul' a c := ClassC.toContinuousMap_injective (map_smul (eval S) a c) } <| by
-    obtain ⟨B, -, hB⟩ := exists_weight_mul_norm_mahlerEquiv_eval_le (p := p) (E := E) S r
+    obtain ⟨B, hB⟩ := exists_weight_mul_norm_mahlerEquiv_eval_le (p := p) (E := E) S r
     exact ⟨B * (p : ℝ) ^ ((r : ℝ) * h), fun c ↦ ClassC.norm_le_iff.2 (hB h c)⟩
 
 @[simp]
@@ -129,12 +125,12 @@ theorem toContinuousMap_toClassC (c : AnalyticStage p h E) :
   (rfl)
 
 variable (p E) in
-/-- **The analytic stages embed into `C^r` uniformly.** There is a constant `B`, depending only on
-`p` and `r`, with `‖c‖_{C^r} ≤ B p ^ (r h) ‖c‖` for every level `h` and every `c ∈ LA_h(E)`. -/
+/-- **The analytic stages embed into `C^r` uniformly.** There is a constant `B`, independent of the
+level `h`, with `‖c‖_{C^r} ≤ B p ^ (r h) ‖c‖` for every level `h` and every `c ∈ LA_h(E)`. -/
 theorem exists_norm_toClassC_le :
     ∃ B, ∀ (h : ℕ) (c : AnalyticStage p h E),
       ‖toClassC S r c‖ ≤ B * (p : ℝ) ^ ((r : ℝ) * h) * ‖c‖ := by
-  obtain ⟨B, -, hB⟩ := exists_weight_mul_norm_mahlerEquiv_eval_le (p := p) (E := E) S r
+  obtain ⟨B, hB⟩ := exists_weight_mul_norm_mahlerEquiv_eval_le (p := p) (E := E) S r
   exact ⟨B, fun h c ↦ ClassC.norm_le_iff.2 (hB h c)⟩
 
 end AnalyticStage

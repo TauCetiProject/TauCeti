@@ -161,6 +161,12 @@ theorem tendsto_weight_mul_norm_mahlerEquiv (f : ClassC p E r) :
     Tendsto (fun n ↦ weight p r n * ‖mahlerEquiv E f.toContinuousMap n‖) atTop (𝓝 0) :=
   f.tendsto_weight_mul_norm_mahlerEquiv'
 
+/-- For every `ε > 0`, the weighted Mahler coefficients `p ^ (r ℓ(n)) ‖aₙ(f)‖` of a function of
+class `C^r` are eventually smaller than `ε`. -/
+theorem exists_weight_mul_norm_mahlerEquiv_lt (f : ClassC p E r) {ε : ℝ} (hε : 0 < ε) :
+    ∃ N, ∀ n ≥ N, weight p r n * ‖mahlerEquiv E f.toContinuousMap n‖ < ε :=
+  eventually_atTop.1 (f.tendsto_weight_mul_norm_mahlerEquiv.eventually (gt_mem_nhds hε))
+
 /-- A continuous function `f : ℤ_p → E` underlies a function of class `C^r` exactly when its
 Mahler coefficients satisfy `p ^ (r ℓ(n)) ‖aₙ(f)‖ → 0`. -/
 theorem range_toContinuousMap :
@@ -387,11 +393,11 @@ instance {S : Type*} [SeminormedRing S] [Module S E] [IsBoundedSMul S E] :
 instance {𝕜 : Type*} [NormedField 𝕜] [NormedSpace 𝕜 E] : NormedSpace 𝕜 (ClassC p E r) where
   norm_smul_le := norm_smul_le
 
-/-- **`C^r(ℤ_p, E)` is a Banach space.** A Cauchy sequence for the `C^r` norm is Cauchy for the
-sup norm, so it converges uniformly; passing to the limit in the bounds on the weighted Mahler
-coefficients of the differences shows that the limit is of class `C^r` and that the convergence
-holds in the `C^r` norm. -/
+/-- **`C^r(ℤ_p, E)` is a Banach space**: it is complete for the `C^r` norm. -/
 instance : CompleteSpace (ClassC p E r) := by
+  -- A Cauchy sequence for the `C^r` norm is Cauchy for the sup norm, so it converges uniformly;
+  -- passing to the limit in the bounds on the weighted Mahler coefficients of the differences
+  -- shows that the limit is of class `C^r` and that the convergence holds in the `C^r` norm.
   refine Metric.complete_of_cauchySeq_tendsto fun u hu ↦ ?_
   have hdist (f g : ClassC p E r) : dist f.toContinuousMap g.toContinuousMap ≤ dist f g := by
     rw [dist_eq_norm, dist_eq_norm, ← toContinuousMap_sub]
@@ -415,14 +421,11 @@ instance : CompleteSpace (ClassC p E r) := by
     rw [toContinuousMap_sub, map_sub, sub_apply] at this
     exact this.trans (dist_eq_norm (u m) (u k) ▸ (hN m hm k hk).le)
   have hFr : Tendsto (fun n ↦ weight p r n * ‖mahlerEquiv E F n‖) atTop (𝓝 0) := by
-    refine Metric.tendsto_atTop.2 fun ε hε ↦ ?_
+    refine tendsto_order.2 ⟨fun a ha ↦ Eventually.of_forall fun n ↦
+      ha.trans_le (mul_nonneg (weight_pos r n).le (norm_nonneg _)), fun ε hε ↦ ?_⟩
     obtain ⟨N, hN⟩ := hkey (ε / 2) (half_pos hε)
-    obtain ⟨M, hM⟩ := Metric.tendsto_atTop.1 (u N).tendsto_weight_mul_norm_mahlerEquiv (ε / 2)
-      (half_pos hε)
-    refine ⟨M, fun n hn ↦ ?_⟩
-    have h1 := hM n hn
-    rw [Real.dist_0_eq_abs, abs_of_nonneg (mul_nonneg (weight_pos r n).le (norm_nonneg _))]
-      at h1 ⊢
+    obtain ⟨M, hM⟩ := (u N).exists_weight_mul_norm_mahlerEquiv_lt (half_pos hε)
+    filter_upwards [eventually_ge_atTop M] with n hn
     calc weight p r n * ‖mahlerEquiv E F n‖
         ≤ weight p r n * ‖mahlerEquiv E (u N).toContinuousMap n‖ +
             weight p r n * ‖mahlerEquiv E (u N).toContinuousMap n - mahlerEquiv E F n‖ := by
@@ -430,7 +433,7 @@ instance : CompleteSpace (ClassC p E r) := by
           refine mul_le_mul_of_nonneg_left ?_ (weight_pos r n).le
           rw [norm_sub_rev]
           exact norm_le_norm_add_norm_sub' _ _
-      _ < ε / 2 + ε / 2 := add_lt_add_of_lt_of_le h1 (hN N le_rfl n)
+      _ < ε / 2 + ε / 2 := add_lt_add_of_lt_of_le (hM n hn) (hN N le_rfl n)
       _ = ε := add_halves ε
   refine ⟨⟨F, hFr⟩, Metric.tendsto_atTop.2 fun ε hε ↦ ?_⟩
   obtain ⟨N, hN⟩ := hkey (ε / 2) (half_pos hε)
@@ -551,8 +554,7 @@ theorem hasSum_mahlerTerm (f : ClassC p E r) :
     HasSum (fun n ↦ mahlerTerm r (mahlerEquiv E f.toContinuousMap n) n) f := by
   classical
   refine Metric.tendsto_atTop.2 fun ε hε ↦ ?_
-  obtain ⟨N, hN⟩ := Metric.tendsto_atTop.1 f.tendsto_weight_mul_norm_mahlerEquiv (ε / 2)
-    (half_pos hε)
+  obtain ⟨N, hN⟩ := f.exists_weight_mul_norm_mahlerEquiv_lt (half_pos hε)
   refine ⟨Finset.range N, fun t ht ↦ (dist_eq_norm _ _).trans_lt
     ((norm_le_iff.2 fun n ↦ ?_).trans_lt (half_lt_self hε))⟩
   rw [toContinuousMap_sub, toContinuousMap_sum, map_sub, map_sum,
@@ -565,11 +567,8 @@ theorem hasSum_mahlerTerm (f : ClassC p E r) :
   · have hNn : N ≤ n := by
       by_contra h
       exact hn (ht (Finset.mem_range.2 (not_le.1 h)))
-    have := hN n hNn
-    rw [Real.dist_0_eq_abs, abs_of_nonneg (mul_nonneg (weight_pos r n).le (norm_nonneg _))]
-      at this
     rw [zero_sub, norm_neg]
-    exact this.le
+    exact (hN n hNn).le
 
 end Mahler
 
