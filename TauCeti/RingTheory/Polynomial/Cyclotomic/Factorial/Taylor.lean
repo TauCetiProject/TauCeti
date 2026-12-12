@@ -86,16 +86,17 @@ theorem polyTaylor_apply (g : R[X]) :
 @[simp]
 theorem coeff_zero_polyTaylor (g : R[X]) :
     (polyTaylor R m g).coeff 0 = AdjoinRoot.mk (cyclotomic m R) g := by
-  rw [coeff_zero_eq_eval_zero, polyTaylor_apply, eval_comp, eval_mul, eval_C, eval_sub, eval_one,
-    eval_X, sub_zero, mul_one, eval_map_algebraMap, AdjoinRoot.aeval_eq]
+  rw [coeff_zero_eq_eval_zero, polyTaylor_apply, eval_comp, eval_map_algebraMap]
+  simp
 
 /-- At `q = z_m (1 - u)` the factor `1 - q ^ (m a)` becomes `1 - (1 - u) ^ (m a)`, since
 `z_m ^ m = 1`; it is `u ∑_{i < m a} (1 - u) ^ i`. -/
 theorem polyTaylor_one_sub_X_pow_mul (a : ℕ) :
     polyTaylor R m (1 - X ^ (m * a)) = X * ∑ i ∈ range (m * a), (1 - X) ^ i := by
-  rw [map_sub, map_one, map_pow, polyTaylor_X, mul_pow, ← C_pow, pow_mul,
-    root_adjoinRoot_cyclotomic_pow_eq_one, one_pow, C_1, one_mul, ← mul_neg_geom_sum,
-    sub_sub_cancel]
+  have hz : C (AdjoinRoot.root (cyclotomic m R)) ^ (m * a) = 1 := by
+    rw [← C_pow, pow_mul, root_adjoinRoot_cyclotomic_pow_eq_one, one_pow, C_1]
+  simp only [map_sub, map_one, map_pow, polyTaylor_X, mul_pow, hz, one_mul]
+  rw [← mul_neg_geom_sum, sub_sub_cancel]
 
 /-- **Vanishing order.** `u ^ ⌊n / m⌋` divides `P_n(z_m (1 - u))`: by
 `X_sub_C_pow_dvd_factorialPoly`, `(q - z_m) ^ ⌊n / m⌋` divides `P_n`, and `q - z_m` becomes
@@ -105,11 +106,12 @@ theorem X_pow_div_dvd_polyTaylor_factorialPoly (n : ℕ) :
     X ^ (n / m) ∣ polyTaylor R m (factorialPoly R n) := by
   rcases m.eq_zero_or_pos with rfl | hm
   · simp
+  -- Over `A_m(R)`, `P_n` is divisible by `(q - z_m) ^ ⌊n / m⌋`; substitute `q = z_m (1 - u)`.
+  rw [polyTaylor_apply, map_factorialPoly, comp_eq_aeval]
   have h := map_dvd (aeval (C (AdjoinRoot.root (cyclotomic m R)) * (1 - X)))
     (X_sub_C_pow_dvd_factorialPoly hm (root_adjoinRoot_cyclotomic_pow_eq_one R m)
       (Nat.mul_div_le n m))
-  rw [map_pow, map_sub, aeval_X, aeval_C, algebraMap_eq,
-    ← map_factorialPoly (algebraMap R (AdjoinRoot (cyclotomic m R))), aeval_map_algebraMap] at h
+  rw [map_pow, map_sub, aeval_X, aeval_C, algebraMap_eq] at h
   refine (Dvd.intro_left ((-C (AdjoinRoot.root (cyclotomic m R))) ^ (n / m)) ?_).trans h
   ring
 
@@ -123,19 +125,27 @@ end PolyTaylor
 section LeadingCoefficient
 
 /-- The leading factorial Taylor factor `D_{m,l} = m ^ (2 l - 1) (l - 1)!`, for positive `m` and
-`l`. At `l = 0` the formula gives `1`. -/
-@[expose] def leadingTaylorFactor (m l : ℕ) : ℕ :=
+`l`. At `l = 0` the formula gives `1` (`leadingTaylorFactor_zero`). -/
+def leadingTaylorFactor (m l : ℕ) : ℕ :=
   m ^ (2 * l - 1) * (l - 1).factorial
+
+theorem leadingTaylorFactor_def (m l : ℕ) :
+    leadingTaylorFactor m l = m ^ (2 * l - 1) * (l - 1).factorial :=
+  (rfl)
+
+@[simp]
+theorem leadingTaylorFactor_zero (m : ℕ) : leadingTaylorFactor m 0 = 1 := by
+  simp [leadingTaylorFactor_def]
 
 @[simp]
 theorem leadingTaylorFactor_one (m : ℕ) : leadingTaylorFactor m 1 = m := by
-  simp [leadingTaylorFactor]
+  simp [leadingTaylorFactor_def]
 
 /-- The recursion `D_{m,l+1} = m ^ 2 l D_{m,l}` for `l ≠ 0`. -/
 theorem leadingTaylorFactor_succ (m : ℕ) {l : ℕ} (hl : l ≠ 0) :
     leadingTaylorFactor m (l + 1) = m ^ 2 * l * leadingTaylorFactor m l := by
   obtain ⟨l, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero hl
-  simp only [leadingTaylorFactor, Nat.add_sub_cancel, Nat.factorial_succ]
+  simp only [leadingTaylorFactor_def, Nat.add_sub_cancel, Nat.factorial_succ]
   rw [show 2 * (l + 1 + 1) - 1 = 2 * (l + 1) - 1 + 2 by omega, pow_add]
   ring
 
@@ -184,7 +194,10 @@ private theorem exists_polyTaylor_factorialPoly_eq_X_pow_mul (M L : ℕ) :
         rw [map_sub, map_one, map_pow, AdjoinRoot.mk_X, pow_add, pow_mul,
           root_adjoinRoot_cyclotomic_pow_eq_one, one_pow, one_mul]
       rw [h]
-      simp [coeff_zero_eq_eval_zero]
+      simp only [Nat.cast_add, Nat.cast_one, AddMonoidAlgebra.coeff_sum, Finsupp.coe_finsetSum,
+        Finset.sum_apply, coeff_zero_eq_eval_zero, eval_pow, eval_sub, eval_one, eval_X, sub_zero,
+        one_pow, sum_const, card_range, nsmul_eq_mul, Nat.cast_mul, mul_one, Nat.succ_eq_add_one,
+        Nat.cast_pow]
       ring
 
 /-- **The leading factorial Taylor coefficient.** The coefficient of `u ^ (l - 1)` in
@@ -196,7 +209,7 @@ theorem coeff_polyTaylor_factorialPoly_mul_sub_one (m l : ℕ) :
   · have := subsingleton_adjoinRoot_cyclotomic_zero R
     exact Subsingleton.elim _ _
   rcases l with _ | L
-  · simp [leadingTaylorFactor]
+  · simp
   obtain ⟨S, hS, hS0⟩ := exists_polyTaylor_factorialPoly_eq_X_pow_mul (R := R) M L
   rw [show (M + 1) * (L + 1) - 1 = (M + 1) * L + M by ring_nf; omega, hS, Nat.add_sub_cancel,
     coeff_X_pow_mul', ite_eq_left le_rfl, Nat.sub_self, hS0]

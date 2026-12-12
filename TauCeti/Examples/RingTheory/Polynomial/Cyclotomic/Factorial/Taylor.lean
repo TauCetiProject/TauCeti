@@ -43,7 +43,7 @@ example (m : ℕ) : polyTaylor ℤ m (1 - X) =
 
 /-- `D_{1,4} = 3! = 6`. -/
 example : leadingTaylorFactor 1 4 = 6 := by
-  decide
+  norm_num [leadingTaylorFactor_def]
 
 /-- `D_{m,1} = m` for every `m`. -/
 example (m : ℕ) : leadingTaylorFactor m 1 = m :=
@@ -51,11 +51,11 @@ example (m : ℕ) : leadingTaylorFactor m 1 = m :=
 
 /-- `D_{2,2} = 8`. -/
 example : leadingTaylorFactor 2 2 = 8 := by
-  decide
+  norm_num [leadingTaylorFactor_def]
 
 /-- The coefficient of `u` in `P_3(z_2 (1 - u))` is `D_{2,2} = 8`. -/
 example : (polyTaylor ℤ 2 (factorialPoly ℤ 3)).coeff 1 = 8 := by
-  have h : leadingTaylorFactor 2 2 = 8 := by decide
+  have h : leadingTaylorFactor 2 2 = 8 := by norm_num [leadingTaylorFactor_def]
   simpa [h] using coeff_polyTaylor_factorialPoly_mul_sub_one (R := ℤ) 2 2
 
 /-- `P_3(1 - u)` is divisible by `u ^ 3`. -/
@@ -64,7 +64,7 @@ example : X ^ 3 ∣ polyTaylor ℤ 1 (factorialPoly ℤ 3) := by
 
 /-- `P_5(z_2 (1 - u)) ≡ D_{2,3} u ^ 2 = 64 u ^ 2 (mod u ^ 3)`. -/
 example : X ^ 3 ∣ polyTaylor ℤ 2 (factorialPoly ℤ 5) - 64 * X ^ 2 := by
-  have h : leadingTaylorFactor 2 3 = 64 := by decide
+  have h : leadingTaylorFactor 2 3 = 64 := by norm_num [leadingTaylorFactor_def]
   simpa [h] using X_pow_dvd_polyTaylor_factorialPoly_sub_leadingTaylorFactor_mul (R := ℤ) 2 3
 
 /-- At order one the product `∏_{k = 1}^{0} (1 - z_1 ^ k)` is empty, and its value is one. -/
