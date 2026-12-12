@@ -90,12 +90,13 @@ theorem DenominatorLe.norm_inner_starProjection_le_exp_mul_pow {p : ℕ} [Fact p
       Real.exp (r * β) * (p : ℝ) ^ padicValNat p s.card := by
   have hbound := h.norm_card_mul_inner_starProjection_le U s hU hy hadm hy'
   have hp : (0 : ℝ) < p := Nat.cast_pos.mpr (Fact.out : p.Prime).pos
-  rw [map_mul, norm_mul, map_natCast, norm_natCast_eq_norm_padic (p := p),
-    Padic.norm_natCast_eq_zpow hs.card_pos.ne', zpow_neg, zpow_natCast, ← mul_assoc,
-    mul_comm _ (_ ^ _)⁻¹, mul_assoc, inv_mul_le_iff₀ (pow_pos hp _), mul_one, ← le_div_iff₀'
-    (Real.exp_pos _), div_eq_mul_inv, ← Real.exp_neg, neg_mul, neg_neg] at hbound
+  -- The norm of `s.card` at `ℂ_[p]` is the inverse of its `p`-part.
+  have hcard : ‖place (s.card : ℂ)‖ = ((p : ℝ) ^ padicValNat p s.card)⁻¹ := by
+    rw [map_natCast, norm_natCast_eq_norm_padic (p := p),
+      Padic.norm_natCast_eq_zpow hs.card_pos.ne', zpow_neg, zpow_natCast]
+  rw [map_mul, norm_mul, hcard, neg_mul, Real.exp_neg, ← mul_assoc, ← mul_inv] at hbound
   rw [Submodule.inner_starProjection_left_eq_right,
     (ℂ ∙ φ).starProjection_eq_self_iff.2 ((ℂ ∙ φ).starProjection_apply_mem y)]
-  exact hbound.trans_eq (mul_comm _ _)
+  simpa using (inv_mul_le_iff₀ (mul_pos (Real.exp_pos _) (pow_pos hp _))).1 hbound
 
 end TauCeti.ThetaLift

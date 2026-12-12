@@ -26,6 +26,11 @@ Summing over a finite family of such isometries, the projection of `∑ i ∈ s,
   when `f` fixes `K` pointwise.
 * `Submodule.starProjection_sum_linearIsometry_apply`: the projection of a finite sum of such
   translates is `s.card` times the projection.
+
+## References
+
+The orbit-sum projection identity is adapted from Tau Ceti PR #48137 by suii00 (the proof here
+instead uses `LinearMap.map_starProjection_eq_of_le_comap`).
 -/
 
 public section
