@@ -66,6 +66,8 @@ bases of determinantal and flag-minor algebras. For finite index types such as `
   `Matrix.leadingTerm_rename_toLex_det_submatrix_mvPolynomialX`: for the row-major
   lexicographic order, a minor of the generic matrix on sorted rows and columns is monic with
   leading term the product of its diagonal entries.
+* `Matrix.map_C_mul_mul_C`: applying an `R`-linear form to the entries of a matrix of polynomials
+  commutes with multiplying by constant matrices on both sides.
 
 ## References
 
@@ -360,5 +362,25 @@ theorem leadingTerm_rename_toLex_det_submatrix_mvPolynomialX {r : ι → m} {c :
   simp [X]
 
 end LeadingTerm
+
+section LinearForm
+
+variable {R σ m : Type*} [CommSemiring R] [Fintype m]
+
+/-- An `R`-linear form applied to the entries of a matrix of polynomials commutes with
+multiplication on both sides by constant matrices. -/
+theorem map_C_mul_mul_C (A B : Matrix m m R) (P : Matrix m m (MvPolynomial σ R))
+    (l : MvPolynomial σ R →ₗ[R] R) :
+    (A.map C * P * B.map C).map l = A * P.map l * B := by
+  have key (a b : R) (p : MvPolynomial σ R) : C a * (p * C b) = (a * b) • p := by
+    rw [smul_eq_C_mul, C_mul]
+    ring
+  ext i j
+  simp only [Matrix.map_apply, Matrix.mul_apply, Finset.sum_mul, map_sum]
+  refine Finset.sum_congr rfl fun k _ ↦ Finset.sum_congr rfl fun k' _ ↦ ?_
+  rw [mul_assoc, key, map_smul, smul_eq_mul]
+  ring
+
+end LinearForm
 
 end Matrix

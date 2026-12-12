@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import TauCeti.RingTheory.MvPolynomial.LinearSubst
 
 /-!
@@ -24,8 +23,8 @@ Transposing the matrix entries turns the transposed substitution into conjugatio
 
 ## Main results
 
-* `Matrix.GeneralLinearGroup.aeval_conjSubst`: evaluating `conjSubst g ψ` at `Z` evaluates `ψ` at
-  `g⁻¹ * Z * g`.
+* `Matrix.GeneralLinearGroup.aeval_conjSubst`: evaluating `conjSubst g ψ` at a matrix `Z` over an
+  `R`-algebra evaluates `ψ` at `g⁻¹ * Z * g`.
 * `Matrix.GeneralLinearGroup.conjSubst_one`, `Matrix.GeneralLinearGroup.conjSubst_mul`: the
   substitution is a left action, because its coefficient matrices multiply in the opposite order
   (`Matrix.GeneralLinearGroup.conjSubstMatrix_mul`) and linear substitution is a right action.
@@ -71,17 +70,19 @@ theorem conjSubst_X (g : GL n R) (ij : n × n) :
       ∑ st : n × n, C ((↑g⁻¹ : Matrix n n R) ij.1 st.1 * (g : Matrix n n R) st.2 ij.2) * X st := by
   simp [conjSubst]
 
-/-- Evaluating the conjugate of `ψ` at a matrix `Z` evaluates `ψ` at `g⁻¹ * Z * g`. -/
-theorem aeval_conjSubst (g : GL n R) (Z : Matrix n n R) (ψ : MvPolynomial (n × n) R) :
+/-- Evaluating the conjugate of `ψ` at a matrix `Z` over an `R`-algebra `S` evaluates `ψ` at
+`g⁻¹ * Z * g`, with `g` and `g⁻¹` mapped into `S`. -/
+theorem aeval_conjSubst {S : Type*} [CommSemiring S] [Algebra R S] (g : GL n R)
+    (Z : Matrix n n S) (ψ : MvPolynomial (n × n) R) :
     aeval (fun ij ↦ Z ij.1 ij.2) (conjSubst g ψ) =
-      aeval (fun ij ↦ ((↑g⁻¹ : Matrix n n R) * Z * g) ij.1 ij.2) ψ := by
+      aeval (fun ij ↦ ((↑g⁻¹ : Matrix n n R).map (algebraMap R S) * Z *
+        (g : Matrix n n R).map (algebraMap R S)) ij.1 ij.2) ψ := by
   rw [conjSubst, aeval_linearSubst]
   refine congrArg (aeval · ψ) (funext fun ij ↦ ?_)
-  simp only [Algebra.algebraMap_self, mulVec, dotProduct, Fintype.sum_prod_type,
-    Matrix.mul_apply, Finset.sum_mul]
+  simp only [mulVec, dotProduct, Fintype.sum_prod_type, Matrix.mul_apply, Finset.sum_mul]
   rw [Finset.sum_comm]
   exact Finset.sum_congr rfl fun _ _ ↦ Finset.sum_congr rfl fun _ _ ↦ by
-    simp only [Matrix.map_apply, conjSubstMatrix_apply, RingHom.id_apply]
+    simp only [Matrix.map_apply, conjSubstMatrix_apply, map_mul]
     ring
 
 /-- The coefficient matrix of conjugation by the identity is the identity. -/

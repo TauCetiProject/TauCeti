@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Weight.Levi.Schur
 public import TauCeti.LinearAlgebra.Matrix.MvPolynomial.Conjugation
+import TauCeti.LinearAlgebra.Matrix.MvPolynomial.Basic
 
 /-!
 # The block Schur map and conjugation by a Levi subgroup
@@ -109,19 +110,6 @@ theorem trace_blockSchurMap_comp_subtype [Fintype n]
   rw [blockSchurMap_comp_subtype, ← AddMonoidHom.map_trace (f := l),
     kroneckerPower_eq_kroneckerPi, trace_kroneckerPi, Finset.prod_const, Finset.card_univ,
     Fintype.card_fin, htrace]
-
-/-- A linear form applied to the entries commutes with multiplication by constant matrices. -/
-private theorem map_C_mul_mul_C {m : Type*} [Fintype m] (A B : Matrix m m R)
-    (P : Matrix m m (MvPolynomial (n × n) R)) (l : Module.Dual R (MvPolynomial (n × n) R)) :
-    (A.map C * P * B.map C).map l = A * P.map l * B := by
-  have key (a b : R) (p : MvPolynomial (n × n) R) : C a * (p * C b) = (a * b) • p := by
-    rw [smul_eq_C_mul, C_mul]
-    ring
-  ext i j
-  simp only [Matrix.map_apply, Matrix.mul_apply, Finset.sum_mul, map_sum]
-  refine Finset.sum_congr rfl fun k _ ↦ Finset.sum_congr rfl fun k' _ ↦ ?_
-  rw [mul_assoc, key, map_smul, smul_eq_mul]
-  ring
 
 end CommSemiring
 
