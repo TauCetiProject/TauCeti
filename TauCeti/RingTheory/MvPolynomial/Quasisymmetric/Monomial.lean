@@ -259,17 +259,11 @@ theorem rename_monomialQuasisymmetric_of_strictAnti {τ : Type*} [Fintype τ] [L
     Fin.rev_strictAnti.comp_strictMono (Fin.cast_strictMono α.length_reverse)
   simp only [monomialQuasisymmetric, map_sum, rename_monomial, mapDomain_finsetSum,
     mapDomain_single]
-  refine Finset.sum_nbij' (fun φ => e ∘ φ ∘ r) (fun ψ => e.symm ∘ ψ ∘ r.symm) (fun φ hφ => ?_)
-    (fun ψ hψ => ?_) (fun φ _ => ?_) (fun ψ _ => ?_) (fun φ _ => ?_)
-  · rw [Finset.mem_filter] at hφ ⊢
-    exact ⟨Finset.mem_univ _, (hf.comp_strictMono hφ.2).comp hr⟩
-  · rw [Finset.mem_filter] at hψ ⊢
-    exact ⟨Finset.mem_univ _, (he.comp_strictMono hψ.2).comp
-      (Function.strictAnti_of_rightInverse hr r.rightInverse_symm)⟩
-  · funext i
-    simp only [Function.comp_apply, Equiv.apply_symm_apply, Equiv.symm_apply_apply]
-  · funext j
-    simp only [Function.comp_apply, Equiv.apply_symm_apply, Equiv.symm_apply_apply]
+  refine Finset.sum_equiv (r.symm.arrowCongr e) (fun φ => ?_) (fun φ _ => ?_)
+  · simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+    refine ⟨fun hφ => (hf.comp_strictMono hφ).comp hr, fun hψ => ?_⟩
+    simpa [Function.comp_def] using (he.comp_strictMono hψ).comp
+      (Function.strictAnti_of_rightInverse hr r.rightInverse_symm)
   · rw [← r.sum_comp]
     simp [r]
 
