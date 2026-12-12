@@ -33,6 +33,7 @@ monoidal category.
 public noncomputable section
 
 open CategoryTheory CategoryTheory.Limits MonoidalCategory
+open scoped ZeroObject
 
 namespace TauCeti.FrobeniusModuleCat
 
@@ -50,20 +51,6 @@ def isRegularSingular (q : ℂˣ) :
 instance (q : ℂˣ) : (isRegularSingular q).IsClosedUnderIsomorphisms where
   of_iso e h := (isRegularSingular_iff_of_iso e).mp h
 
-instance (q : ℂˣ) : (isRegularSingular q).ContainsZero where
-  exists_zero := by
-    let Z := (MatrixDifferenceSystem.ofConstant q (1 : GL (Fin 0) ℂ)).toFrobeniusModule
-    have : IsEmpty (Fin (MatrixDifferenceSystem.ofConstant q (1 : GL (Fin 0) ℂ)).size) := by
-      rw [MatrixDifferenceSystem.ofConstant_size]
-      infer_instance
-    -- The carrier of `Z` is the space of functions on the empty index type `Fin 0`.
-    have : Subsingleton Z.carrier := inferInstanceAs (Subsingleton (Fin _ → meromorphicGerms ℂ 0))
-    refine ⟨Z, Limits.IsZero.mk (fun Y ↦ ⟨⟨0⟩, fun f ↦ hom_ext (ModuleCat.hom_ext
-        (LinearMap.ext fun x ↦ ?_))⟩) (fun Y ↦ ⟨⟨0⟩, fun f ↦ hom_ext (ModuleCat.hom_ext
-        (LinearMap.ext fun _ ↦ Subsingleton.elim _ _))⟩),
-      MatrixDifferenceSystem.isRegularSingular_ofConstant q (1 : GL (Fin 0) ℂ)⟩
-    rw [Subsingleton.elim x 0, map_zero, map_zero]
-
 instance (q : ℂˣ) : (isRegularSingular q).IsClosedUnderSubobjects where
   prop_of_mono {M N} f _ hN := by
     have : Mono ((forget _).map f) := inferInstance
@@ -78,9 +65,6 @@ instance (q : ℂˣ) : (isRegularSingular q).IsClosedUnderBinaryProducts :=
   ObjectProperty.isClosedUnderBinaryProducts_of_prop_biprod _ fun _ _ hM hN ↦
     IsRegularSingular.biprod hM hN
 
-instance (q : ℂˣ) : (isRegularSingular q).IsClosedUnderFiniteProducts :=
-  ObjectProperty.IsClosedUnderFiniteProducts.mk'
-
 instance (q : ℂˣ) : (isRegularSingular q).IsMonoidal where
   prop_unit := by
     refine hasInvariantLattice_of_systemMatrix_eq_map
@@ -90,6 +74,18 @@ instance (q : ℂˣ) : (isRegularSingular q).IsMonoidal where
     exact systemMatrix_tensorUnit
       (σ := (meromorphicGerms.rescale q).toRingEquiv.toRingHom)
   prop_tensor _ _ hM hN := IsRegularSingular.tensor hM hN
+
+instance (q : ℂˣ) : (isRegularSingular q).ContainsZero where
+  exists_zero :=
+    have : Mono (0 : (0 : FrobeniusModuleCat (meromorphicGerms.rescale q).toRingEquiv.toRingHom) ⟶
+        𝟙_ (FrobeniusModuleCat (meromorphicGerms.rescale q).toRingEquiv.toRingHom)) :=
+      ⟨fun g h _ ↦ (isZero_zero _).eq_of_tgt g h⟩
+    ⟨0, isZero_zero _, (isRegularSingular q).prop_of_mono
+      (0 : (0 : FrobeniusModuleCat (meromorphicGerms.rescale q).toRingEquiv.toRingHom) ⟶ 𝟙_ _)
+      (isRegularSingular q).prop_unit⟩
+
+instance (q : ℂˣ) : (isRegularSingular q).IsClosedUnderFiniteProducts :=
+  ObjectProperty.IsClosedUnderFiniteProducts.mk'
 
 instance (q : ℂˣ) : HasDuals (isRegularSingular q) where
   le_isFiniteProjective M hM := by

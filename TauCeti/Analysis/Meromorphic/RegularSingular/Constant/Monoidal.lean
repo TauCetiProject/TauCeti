@@ -319,10 +319,7 @@ private theorem braiding_tmulC (X Y : (isRegularSingular q).FullSubcategory)
 private theorem stdBasis_systemMatrix (q : ℂˣ) (X : ConstantDifferenceSystem q) :
     ((toRegularSingular q).obj X).obj.systemMatrix (stdBasis q X) =
       (MatrixDifferenceSystem.ofConstant q X.matrix).matrix := by
-  -- The realization of `X` is the module of the matrix system `ofConstant q X.matrix`, and
-  -- `stdBasis q X` is its standard basis.
-  change (MatrixDifferenceSystem.ofConstant q X.matrix).toFrobeniusModule.systemMatrix
-    (Pi.basisFun (meromorphicGerms ℂ 0) _) = _
+  dsimp only [stdBasis, toRegularSingular_obj_obj]
   exact MatrixDifferenceSystem.systemMatrix_toFrobeniusModule _
 
 /-- The system matrix of the tensor unit in its basis `1` is the realized system matrix of the
@@ -442,29 +439,28 @@ private theorem tensorObjIso_hom_tmul_basis (q : ℂˣ) (A B : ConstantDifferenc
       stdBasis q (A ⊗ B) (tensorProdEquiv A B (a, b)) := by
   rw [← tensorBasis_apply A B a b, tensorObjIso_hom_apply, Basis.equiv_apply]
 
-private theorem reindexIso_hom_basis (q : ℂˣ) {A B : ConstantDifferenceSystem q}
-    (e : Fin A.size ≃ Fin B.size) (h : B.matrix.val = A.matrix.val.reindex e e)
-    (a : Fin A.size) :
-    ((toRegularSingular q).map (reindexIso e h).hom).hom.hom.f.hom (stdBasis q A a) =
-      stdBasis q B (e a) := by
-  funext j
-  let j' : Fin B.size := j
-  -- `stdBasis` is `Pi.basisFun` and `j` is an index of `Fin B.size`.
-  change ((toRegularSingular q).map (reindexIso e h).hom).hom.hom.f.hom
-      (Pi.basisFun (meromorphicGerms ℂ 0) (Fin A.size) a) j' =
-    Pi.basisFun (meromorphicGerms ℂ 0) (Fin B.size) (e a) j'
-  rw [toRegularSingular_map_apply (reindexIso e h).hom
-    (Pi.basisFun (meromorphicGerms ℂ 0) (Fin A.size) a) j']
-  simp only [reindexIso_hom_val, matrixOfLaurentCoeffs_single, zpow_zero, one_smul,
-    Pi.basisFun_apply, Matrix.mulVec_single, Pi.single_apply]
-  split_ifs with hja <;> simp [hja, PEquiv.toMatrix_apply, Equiv.symm_apply_eq]
-
 private theorem toRegularSingular_map_stdBasis_entry (q : ℂˣ)
     {X Y : ConstantDifferenceSystem q} (u : X ⟶ Y) (s : Fin X.size) (t : Fin Y.size) :
     (((toRegularSingular q).map u).hom.hom.f.hom (stdBasis q X s) :
       Fin Y.size → meromorphicGerms ℂ 0) t = matrixOfLaurentCoeffs u.val t s :=
   (toRegularSingular_map_apply u (Pi.basisFun _ _ s) t).trans
     (by simp [Pi.basisFun_apply, Matrix.mulVec_single])
+
+private theorem reindexIso_hom_basis (q : ℂˣ) {A B : ConstantDifferenceSystem q}
+    (e : Fin A.size ≃ Fin B.size) (h : B.matrix.val = A.matrix.val.reindex e e)
+    (a : Fin A.size) :
+    ((toRegularSingular q).map (reindexIso e h).hom).hom.hom.f.hom (stdBasis q A a) =
+      stdBasis q B (e a) := by
+  refine funext fun (j : Fin B.size) ↦ ?_
+  have hrhs : (stdBasis q B (e a) : Fin B.size → meromorphicGerms ℂ 0) j =
+      if j = e a then 1 else 0 :=
+    (congrFun (Pi.basisFun_apply (meromorphicGerms ℂ 0) (Fin B.size) (e a)) j).trans
+      (Pi.single_apply (e a) 1 j)
+  refine ((toRegularSingular_map_stdBasis_entry q (reindexIso e h).hom a j).trans ?_).trans
+    hrhs.symm
+  simp only [reindexIso_hom_val, matrixOfLaurentCoeffs_single, zpow_zero, one_smul,
+    Matrix.map_apply]
+  split_ifs with hja <;> simp [hja, PEquiv.toMatrix_apply, Equiv.symm_apply_eq]
 
 private theorem tensorHom_toRegularSingular_compat (q : ℂˣ)
     {A₁ B₁ A₂ B₂ : ConstantDifferenceSystem q} (f : A₁ ⟶ B₁) (g : A₂ ⟶ B₂) :

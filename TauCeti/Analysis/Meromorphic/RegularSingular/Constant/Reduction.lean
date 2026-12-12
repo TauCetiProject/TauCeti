@@ -11,6 +11,7 @@ import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.Analysis.Matrix.Normed
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
 import TauCeti.Analysis.Analytic.DilationEquation.ConstantReduction
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.LinearAlgebra.Matrix.Resonance
 
 /-!
@@ -280,7 +281,7 @@ theorem exists_gauge_const_of_norm_lt_one
       simp
     rw [h1, ← h2, ← map_mul, hH, map_mul]
   exact ⟨(map (toMeromorphicGerms (0 : ℂ)) H)⁻¹ * G₁, C,
-    MatrixDifferenceSystem.horizontal_mul hG₁ (MatrixDifferenceSystem.horizontal_inv hH_K), hspec⟩
+    horizontal_mul hG₁ (horizontal_inv hH_K), hspec⟩
 
 end GeneralLinearGroup
 

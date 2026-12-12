@@ -244,7 +244,10 @@ noncomputable def toMatrixSystemHom {q : ℂˣ} {A B : ConstantDifferenceSystem 
     toMatrixSystemHom_val]
   exact matrixOfLaurentCoeffs_comp f g
 
-/-- Realize a constant `q`-difference system as a regular singular `q`-difference module. -/
+/-- Realize a constant `q`-difference system as a regular singular `q`-difference module.
+The body is exposed so that the carrier of `((toRegularSingular q).obj A).obj` is
+definitionally `Fin A.size → meromorphicGerms ℂ 0`, as used by `toRegularSingular_map_apply`
+and the monoidal comparison lemmas. -/
 @[expose] def toRegularSingular (q : ℂˣ) :
     ConstantDifferenceSystem q ⥤ (isRegularSingular q).FullSubcategory where
   obj A := ⟨(MatrixDifferenceSystem.ofConstant q A.matrix).toFrobeniusModule,
@@ -260,6 +263,21 @@ noncomputable def toMatrixSystemHom {q : ℂˣ} {A B : ConstantDifferenceSystem 
     rw [toMatrixSystemHom_comp]
     exact (MatrixDifferenceSystem.realization _).map_comp _ _
 
+/-- The underlying regular singular `q`-difference module of `(toRegularSingular q).obj A` is
+the realization of the constant matrix system `ofConstant q A.matrix`. -/
+@[simp] theorem toRegularSingular_obj_obj (q : ℂˣ) (A : ConstantDifferenceSystem q) :
+    ((toRegularSingular q).obj A).obj =
+      (MatrixDifferenceSystem.ofConstant q A.matrix).toFrobeniusModule := (rfl)
+
+/-- The underlying morphism in `FrobeniusModuleCat` of `(toRegularSingular q).map f` is the
+realization of `toMatrixSystemHom f`. -/
+@[simp] theorem toRegularSingular_map_hom {q : ℂˣ} {A B : ConstantDifferenceSystem q}
+    (f : A ⟶ B) :
+    ((toRegularSingular q).map f).hom =
+      (MatrixDifferenceSystem.realization
+        (meromorphicGerms.rescale q).toRingEquiv.toRingHom).map (toMatrixSystemHom f) :=
+  (rfl)
+
 /-- Evaluating the realization of a morphism `u : A ⟶ B` on a vector `v` gives multiplication by
 `matrixOfLaurentCoeffs u.val`. -/
 theorem toRegularSingular_map_apply {q : ℂˣ} {A B : ConstantDifferenceSystem q}
@@ -268,10 +286,10 @@ theorem toRegularSingular_map_apply {q : ℂˣ} {A B : ConstantDifferenceSystem 
       ((matrixOfLaurentCoeffs u.val).mulVec v) i := by
   have h1 : (((toRegularSingular q).map u).hom.hom.f.hom v : Fin B.size → meromorphicGerms ℂ 0) i =
       ((toMatrixSystemHom u).val.mulVec v) i := by
-    -- `(toRegularSingular q).map u` is `ObjectProperty.homMk` applied to the realization of
-    -- `toMatrixSystemHom u`, so its underlying linear map is the realized one.
-    change ((MatrixDifferenceSystem.realization _).map (toMatrixSystemHom u)).hom.f.hom v i = _
-    rw [MatrixDifferenceSystem.realization_map_hom_f_hom]
+    have h0 : ((toRegularSingular q).map u).hom.hom.f.hom v =
+        ((MatrixDifferenceSystem.realization _).map (toMatrixSystemHom u)).hom.f.hom v :=
+      congrArg (fun φ ↦ φ.hom.f.hom v) (toRegularSingular_map_hom u)
+    rw [congrFun h0 i, MatrixDifferenceSystem.realization_map_hom_f_hom]
     exact congrFun (Matrix.mulVecLin_apply (toMatrixSystemHom u).val v) i
   rw [h1]
   have hv : (toMatrixSystemHom u).val = matrixOfLaurentCoeffs u.val := toMatrixSystemHom_val u

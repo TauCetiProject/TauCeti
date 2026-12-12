@@ -12,13 +12,13 @@ public import TauCeti.Geometry.Manifold.Complex.StructureSheaf.MeromorphicGerm
 import Mathlib.LinearAlgebra.Eigenspace.Matrix
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
 import Mathlib.RingTheory.Polynomial.ScaleRoots
-import TauCeti.Algebra.Category.FrobeniusModuleCat.Matrix.Category
 import TauCeti.Analysis.Meromorphic.OrderFiltration
 import TauCeti.Analysis.Normed.Field.ZPowers
 import TauCeti.Geometry.Manifold.Complex.StructureSheaf.LocalRing
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Block
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Smul
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.NonzeroVectors
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Scalar
 
@@ -214,7 +214,7 @@ theorem exists_shear_charpoly_roots
         congrArg (fun f : ℂ →+* K ↦ map f P) (rescale_map_constant q)
     have hA : map ι₀ P' * map ι₀ A = map ι₀ A' * map ι₀ P' := by
       simp [A', mul_assoc]
-    exact MatrixDifferenceSystem.horizontal_mul (G := map ι₀ P') (H := G)
+    exact horizontal_mul (G := map ι₀ P') (H := G)
       (by simpa only [hP] using hA) hG
   · have hχ : (A'.val.map ev₀).charpoly = (A.val.map ev₀).charpoly := by
       rw [← val_map_apply, ← val_map_apply]
@@ -289,7 +289,7 @@ private theorem exists_shear_of_root_powers (A : GL ι 𝒪) (q : ℂˣ)
         rw [← hn, ← ht]
         simp [s']
       obtain ⟨H, D, hH, hD⟩ := ih _ hlt B s' hs' h' rfl
-      exact ⟨H * G, D, MatrixDifferenceSystem.horizontal_mul hG hH, hD⟩
+      exact ⟨H * G, D, horizontal_mul hG hH, hD⟩
 
 /-- A holomorphically invertible q-difference system admits a meromorphic gauge to a
 holomorphically invertible system whose constant term has characteristic roots in
@@ -329,6 +329,6 @@ theorem exists_shear_forall_charpoly_roots_norm_mem_Ioc
     simp only [← zpow_natCast, hcast, ← mul_assoc, ← zpow_add₀ q.ne_zero, add_neg_cancel_right]
     exact hk a ha₀
   obtain ⟨H, D, hH, hD⟩ := exists_shear_of_root_powers B q s hs h
-  exact ⟨H * G, D, MatrixDifferenceSystem.horizontal_mul hG hH, hD⟩
+  exact ⟨H * G, D, horizontal_mul hG hH, hD⟩
 
 end Matrix.GeneralLinearGroup
