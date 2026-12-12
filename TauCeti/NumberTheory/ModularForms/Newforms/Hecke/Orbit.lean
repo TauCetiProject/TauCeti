@@ -458,12 +458,17 @@ theorem exists_algHom_comp_heckeTCuspNewPiSubfieldCoefficientCharacter_eq
       σ.comp (heckeTCuspNewPiSubfieldCoefficientCharacter F f) = φ := by
   have : Fintype {f : Newform N k // f.χ ∈ s} := Fintype.ofFinite _
   -- the kernels of the newform characters meet in zero, so the prime kernel of `φ` contains one
-  have hinf : Finset.univ.inf (fun f ↦ RingHom.ker (heckeTCuspNewPiSubfieldCharacter F f)) ≤
-      RingHom.ker φ := fun T hT ↦ by
-    obtain rfl : T = 0 := eq_of_forall_heckeTCuspNewPiSubfieldCharacter_eq fun f ↦
-      ((Submodule.mem_finsetInf.mp hT) f (Finset.mem_univ f)).trans (map_zero _).symm
+  have hinf : Finset.univ.inf (fun f : {f : Newform N k // f.χ ∈ s} ↦
+      RingHom.ker (heckeTCuspNewPiSubfieldCharacter F f :
+        heckeTCuspNewPiSubfieldAlgebra F k s →+* ℂ)) ≤
+      RingHom.ker (φ : heckeTCuspNewPiSubfieldAlgebra F k s →+* ℂ) := fun T hT ↦ by
+    obtain rfl : T = 0 := by
+      refine eq_of_forall_heckeTCuspNewPiSubfieldCharacter_eq fun f ↦ ?_
+      have := Submodule.mem_finsetInf.mp hT f (Finset.mem_univ f)
+      rw [RingHom.mem_ker, RingHom.coe_coe] at this
+      rw [this, map_zero]
     exact zero_mem _
-  obtain ⟨f, -, hf⟩ := (RingHom.ker_isPrime φ).inf_le'.mp hinf
+  obtain ⟨f, -, hf⟩ := (RingHom.ker_isPrime _).inf_le'.mp hinf
   -- the character valued in `F(aₙ(f) : n)` has the kernel of the complex-valued one
   exact ⟨f, _, AlgHom.liftOfSurjective_comp _
     (heckeTCuspNewPiSubfieldCoefficientCharacter_surjective F f) φ fun T hT ↦
