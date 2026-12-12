@@ -136,6 +136,13 @@ theorem swap_eq_self {a b : Fin (k + l)} {S : ShuffleMask k l} (h : a ∈ S.val 
     S.swap a b = S :=
   Subtype.ext ((Finset.map_swap_eq_self_iff a b S.val).2 h)
 
+/-- Exchanging a selected and an unselected position changes the shuffle mask. -/
+theorem swap_ne_self {a b : Fin (k + l)} {S : ShuffleMask k l}
+    (h : a ∈ S.val ↔ b ∉ S.val) : S.swap a b ≠ S := by
+  intro he
+  have hm := (Finset.map_swap_eq_self_iff a b S.val).mp (congrArg Subtype.val he)
+  tauto
+
 /-- Exchanging two disjoint pairs of positions gives the same mask in either order. -/
 theorem swap_swap_comm {a b c d : Fin (k + l)} (h : [a, b, c, d].Nodup) (S : ShuffleMask k l) :
     (S.swap a b).swap c d = (S.swap c d).swap a b :=
