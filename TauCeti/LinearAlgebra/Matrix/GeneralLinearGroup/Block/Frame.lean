@@ -33,7 +33,7 @@ section Semiring
 variable {R a b : Type*} [Semiring R] [Fintype a] [DecidableEq a] [Fintype b] [DecidableEq b]
 
 /-- The first rows of the inverse are a left inverse of the original first columns. -/
-@[simp↓] theorem toRows₁_inv_mul_toCols₁ (k : GL (b ⊕ a) R) :
+@[simp↓] theorem toRows₁_coe_inv_mul_toCols₁ (k : GL (b ⊕ a) R) :
     k⁻¹.val.toRows₁ * k.val.toCols₁ = 1 :=
   Matrix.submatrix_mul_submatrix_eq_one Sum.inl_injective (Units.inv_mul k)
 
@@ -95,7 +95,7 @@ variable {R a b : Type*} [CommRing R] [Fintype a] [DecidableEq a] [Fintype b] [D
 /-- The first rows of the nonsingular matrix inverse are a left inverse of the first columns. -/
 @[simp↓] theorem toRows₁_inv_coe_mul_toCols₁ (k : GL (b ⊕ a) R) :
     (k.val⁻¹).toRows₁ * k.val.toCols₁ = 1 := by
-  rw [← Matrix.coe_units_inv, k.toRows₁_inv_mul_toCols₁]
+  rw [← Matrix.coe_units_inv, k.toRows₁_coe_inv_mul_toCols₁]
 
 /-- If two invertible matrices have the same last rows in their inverses, their first
 columns differ by a unique invertible change of basis, which accounts for the change in
@@ -126,7 +126,7 @@ theorem existsUnique_toCols₁_eq_mul_of_toRows₂_inv_eq (g k : GL (b ⊕ a) R)
     simp
   refine ⟨u, ⟨hcol, ?_⟩, fun v hv ↦ Units.ext ?_⟩
   · rw [← ht, Units.val_mul, det_mul, hblock, det_fromBlocks_zero₂₁, det_one, mul_one]
-  · exact Matrix.mul_right_injective_of_inv _ _ g.toRows₁_inv_mul_toCols₁ (hv.1.symm.trans hcol)
+  · exact Matrix.mul_right_injective_of_inv _ _ g.toRows₁_coe_inv_mul_toCols₁ (hv.1.symm.trans hcol)
 
 end CommRing
 

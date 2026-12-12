@@ -219,7 +219,7 @@ theorem existsUnique_areMatrixPartners_single_iff [DecidableEq (Matrix (b ⊕ a)
     have hne := right_ne_zero_of_mul (h.trans_ne hc)
     have hcol := Matrix.map_injective O.subtype_injective (Pi.support_single_subset hne)
     apply Units.ext
-    apply Matrix.mul_right_injective_of_inv _ _ k.toRows₁_inv_mul_toCols₁
+    apply Matrix.mul_right_injective_of_inv _ _ k.toRows₁_coe_inv_mul_toCols₁
     simpa only [Units.val_one, Matrix.mul_one] using hcol
   · intro hc
     refine ⟨?_, ?_⟩

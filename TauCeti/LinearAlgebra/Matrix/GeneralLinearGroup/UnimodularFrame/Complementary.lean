@@ -71,7 +71,7 @@ theorem GeneralLinearGroup.det_mul_det_eq_det_mul_det_of_toCols₁_eq_mul_of_toR
       (k : Matrix (b ⊕ a) (b ⊕ a) R).det * u.det := by
   let S := (↑k⁻¹ : Matrix (b ⊕ a) (b ⊕ a) R).toRows₁
   have hS : S * (k : Matrix (b ⊕ a) (b ⊕ a) R).toCols₁ = 1 :=
-    k.toRows₁_inv_mul_toCols₁
+    k.toRows₁_coe_inv_mul_toCols₁
   have hstack : fromRows S (↑g⁻¹ : Matrix (b ⊕ a) (b ⊕ a) R).toRows₂ =
       fromBlocks (1 : Matrix b b R) 0 0 v * (↑k⁻¹ : Matrix (b ⊕ a) (b ⊕ a) R) := by
     have he := congrArg (fromBlocks (1 : Matrix b b R) 0 0 v * ·)
