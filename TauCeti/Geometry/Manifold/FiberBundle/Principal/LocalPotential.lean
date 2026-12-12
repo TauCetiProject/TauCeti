@@ -73,6 +73,15 @@ prescribed potentials survive, and they are invariant under the action, so equiv
 Uniqueness is the previous paragraph. For the abelian group `U(1)` these are the local potentials
 `a i` of a Hermitian connection with `a j = a i + i dφ_ij` on overlaps.
 
+## Main definitions
+
+* `TauCeti.PrincipalBundle.relCoord`: the fibre coordinate `h(x) = division G (σ (π x)) x` of `x`
+  relative to a section `σ`.
+* `TauCeti.PrincipalBundle.roughSectionConnectionForm`: the rough one-form
+  `Ad(h⁻¹) (π^* a) + h^* θ` associated to a section `σ` and base one-form `a`.
+* `TauCeti.PrincipalBundle.sectionConnectionForm`: for a globally smooth section `σ` and smooth
+  base one-form `a`, `roughSectionConnectionForm` packaged as a `SmoothForm`.
+
 ## Main results
 
 * `TauCeti.PrincipalBundle.IsConnectionForm.mpullback_op_smul_apply_sub_mpullback_apply`: the
@@ -83,6 +92,11 @@ Uniqueness is the previous paragraph. For the abelian group `U(1)` these are the
   trivialization.
 * `TauCeti.PrincipalBundle.IsConnectionForm.apply_eq_of_mpullback_apply_eq`: a connection form is
   determined over a point by its local potential there.
+* `TauCeti.PrincipalBundle.isConnectionForm_sectionConnectionForm`,
+  `TauCeti.PrincipalBundle.mpullback_sectionConnectionForm`, and
+  `TauCeti.PrincipalBundle.IsConnectionForm.eq_sectionConnectionForm_of_mpullback_eq`: for a
+  globally smooth section `σ`, `sectionConnectionForm` is the unique connection form with local
+  potential `a` along `σ`.
 * `TauCeti.PrincipalBundle.existsUnique_isConnectionForm_mpullback_eq`: local potentials which
   transform correctly glue to a unique connection form.
 
@@ -234,16 +248,20 @@ section Gluing
 
 /-- The fibre coordinate of `x` relative to the section `σ`: the element `h` of the group with
 `x = σ (π x) · h`, the division map from `σ (π x)` to `x`. -/
-private def relCoord (σ : ∀ b, P b) (x : ManifoldTotalSpace G P) : G :=
+def relCoord (σ : ∀ b, P b) (x : ManifoldTotalSpace G P) : G :=
   division G (σ ((ManifoldTotalSpace.homeomorph G P).symm x).proj)
     ((ManifoldTotalSpace.homeomorph G P).symm x).snd
 
 omit [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P] in
-private theorem relCoord_homeomorph (σ : ∀ b, P b) (b : B) (p : P b) :
+/-- Evaluating `relCoord σ` on `(b, p)` gives `division G (σ b) p`. -/
+@[simp]
+theorem relCoord_homeomorph (σ : ∀ b, P b) (b : B) (p : P b) :
     relCoord σ (ManifoldTotalSpace.homeomorph G P ⟨b, p⟩) = division G (σ b) p := by
   rw [relCoord, Homeomorph.symm_apply_apply]
 
-private theorem relCoord_op_smul (σ : ∀ b, P b) (x : ManifoldTotalSpace G P) (g : G) :
+/-- The relative fibre coordinate intertwines the right bundle action with right multiplication. -/
+@[simp]
+theorem relCoord_op_smul (σ : ∀ b, P b) (x : ManifoldTotalSpace G P) (g : G) :
     relCoord σ (op g • x) = relCoord σ x * g := by
   rw [relCoord, relCoord, ManifoldTotalSpace.homeomorph_symm_smul]
   exact division_smul_right _ _ g
@@ -253,7 +271,7 @@ variable {σ : ∀ b, P b} {U : Set B}
 omit [IsManifold IB ∞ B] [ContMDiffFiberBundle ∞ G P IB IG] in
 /-- Over an open set `U` on which the section `σ` is smooth, the relative fibre coordinate is
 smooth. -/
-private theorem contMDiffAt_relCoord (hU : IsOpen U)
+theorem contMDiffAt_relCoord (hU : IsOpen U)
     (hσ : ContMDiffOn IB (IB.prod IG) ∞ (fun b ↦ ManifoldTotalSpace.homeomorph G P ⟨b, σ b⟩) U)
     {x : ManifoldTotalSpace G P} (hx : proj G P x ∈ U) :
     ContMDiffAt (IB.prod IG) IG ∞ (relCoord σ) x :=
@@ -261,9 +279,11 @@ private theorem contMDiffAt_relCoord (hU : IsOpen U)
     ((hU.preimage (ManifoldTotalSpace.contMDiff_proj ∞ G P IB IG).continuous).mem_nhds hx)
 
 variable (IG) in
-/-- The connection form with local potential `a` along the section `σ`: at `x = σ b · h` it is
-`Ad(h⁻¹) (π^* a) + h^* θ`, where `h` is the relative fibre coordinate. -/
-private def localConnectionForm (σ : ∀ b, P b) (a : RoughForm IB B EG 1) :
+/-- The rough candidate connection form `Ad(h⁻¹) (π^* a) + h^* θ` associated to a section `σ` and
+base one-form `a`, where `h = relCoord σ` is the relative fibre coordinate. For a globally smooth
+section `σ` and smooth `a`, `sectionConnectionForm` packages this as a smooth connection form with
+local potential `a`. -/
+def roughSectionConnectionForm (σ : ∀ b, P b) (a : RoughForm IB B EG 1) :
     RoughForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1 :=
   RoughForm.wedgeWith (ContinuousLinearMap.id ℝ (EG →L[ℝ] EG))
       (RoughForm.ofFunction (IB.prod IG) fun x ↦
@@ -274,31 +294,38 @@ private def localConnectionForm (σ : ∀ b, P b) (a : RoughForm IB B EG 1) :
 
 omit [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P] [IsManifold IB ∞ B]
   [ContMDiffFiberBundle ∞ G P IB IG] in
-private theorem localConnectionForm_apply_sub (a : RoughForm IB B EG 1)
+/-- Pointwise evaluation of `roughSectionConnectionForm`: at `x` with relative fibre coordinate `h`,
+`ω_x v = Ad(h⁻¹) ((π^* a)_x v) + (h^* θ)_x v`. -/
+theorem roughSectionConnectionForm_apply (a : RoughForm IB B EG 1)
     (x : ManifoldTotalSpace G P) (v : TangentSpace (IB.prod IG) x) :
-    localConnectionForm IG σ a x ![v] -
-        mpullback (F := EG) (IB.prod IG) IG (relCoord σ) (leftMaurerCartanForm IG G).val x ![v] =
-      Lie.adjointContinuousLinearMap (I := IG) (relCoord σ x)⁻¹
-        (mpullback (F := EG) (IB.prod IG) IB (proj G P) a x ![v]) := by
-  rw [localConnectionForm, Pi.add_apply, _root_.add_apply, add_sub_cancel_right,
-    RoughForm.wedgeWith_apply_zero_left, RoughForm.ofFunction_apply,
-    ContinuousLinearMap.id_apply]
-  -- `Fin.cast` along `0 + 1 = 1` reindexes the single tangent vector.
-  congr 2
+    roughSectionConnectionForm IG σ a x ![v] =
+      HAdd.hAdd (α := EG) (β := EG)
+        (Lie.adjointContinuousLinearMap (I := IG) (relCoord σ x)⁻¹
+          (mpullback (F := EG) (IB.prod IG) IB (proj G P) a x ![v]))
+        (mpullback (F := EG) (IB.prod IG) IG (relCoord σ)
+          (leftMaurerCartanForm IG G).val x ![v]) := by
+  have hcast :
+      (![v] : Fin 1 → TangentSpace (IB.prod IG) x) ∘ Fin.cast (zero_add 1).symm = ![v] :=
+    funext fun i ↦ by fin_cases i; rfl
+  rw [roughSectionConnectionForm, Pi.add_apply, _root_.add_apply,
+    RoughForm.wedgeWith_apply_zero_left,
+    RoughForm.ofFunction_apply, ContinuousLinearMap.id_apply, hcast]
+  -- Both sides agree in the model space `EG`, which is definitionally `GroupLieAlgebra IG G`.
+  rfl
 
 /-- Over an open set `U` on which the section `σ` and the form `a` are smooth, the local
 connection form is smooth. -/
-private theorem contMDiffAt_localConnectionForm (hU : IsOpen U)
+theorem contMDiffAt_roughSectionConnectionForm (hU : IsOpen U)
     (hσ : ContMDiffOn IB (IB.prod IG) ∞ (fun b ↦ ManifoldTotalSpace.homeomorph G P ⟨b, σ b⟩) U)
     {a : RoughForm IB B EG 1}
     (ha : ContMDiffOn IB (IB.prod 𝓘(ℝ, EB [⋀^Fin 1]→L[ℝ] EG)) ∞
       (fun b ↦ TotalSpace.mk' (EB [⋀^Fin 1]→L[ℝ] EG) b (a b)) U)
     {x : ManifoldTotalSpace G P} (hxU : proj G P x ∈ U) :
     ContMDiffAt (IB.prod IG) ((IB.prod IG).prod 𝓘(ℝ, (EB × EG) [⋀^Fin 1]→L[ℝ] EG)) ∞
-      (fun y ↦ TotalSpace.mk' ((EB × EG) [⋀^Fin 1]→L[ℝ] EG) y (localConnectionForm IG σ a y))
+      (fun y ↦ TotalSpace.mk' ((EB × EG) [⋀^Fin 1]→L[ℝ] EG) y (roughSectionConnectionForm IG σ a y))
       x := by
   have hrel := contMDiffAt_relCoord hU hσ hxU
-  -- As in `localConnectionForm`, the ascription reads `GroupLieAlgebra IG G` as the model `EG`.
+  -- The ascription reads `GroupLieAlgebra IG G` as the model `EG`.
   have hAd : ContMDiffAt (IB.prod IG) 𝓘(ℝ, EG →L[ℝ] EG) ∞
       (fun y ↦ show EG →L[ℝ] EG from Lie.adjointContinuousLinearMap (I := IG) (relCoord σ y)⁻¹) x :=
     (Lie.contMDiff_adjointContinuousLinearMap (I := IG) (G := G) _).comp x hrel.inv
@@ -311,41 +338,39 @@ private theorem contMDiffAt_localConnectionForm (hU : IsOpen U)
   exact ((contMDiffAt_ofFunction_iff.2 hAd).wedgeWith_form _ hpot).add_section hθ
 
 omit [IsManifold IB ∞ B] [ContMDiffFiberBundle ∞ G P IB IG] in
-/-- The local connection form reproduces the generators of fundamental vector fields. -/
-private theorem localConnectionForm_apply_rightFundamentalVectorField (a : RoughForm IB B EG 1)
+/-- At a point `x` where `relCoord σ` is differentiable, `roughSectionConnectionForm` reproduces the
+generators of fundamental vector fields. -/
+theorem roughSectionConnectionForm_apply_rightFundamentalVectorField (a : RoughForm IB B EG 1)
     {x : ManifoldTotalSpace G P} (hd : MDifferentiableAt (IB.prod IG) IG (relCoord σ) x)
     (ξ : GroupLieAlgebra IG G) :
-    localConnectionForm IG σ a x ![rightFundamentalVectorField (IB.prod IG) ξ x] = ξ := by
-  have h := localConnectionForm_apply_sub (σ := σ) a x
-    (rightFundamentalVectorField (IB.prod IG) ξ x)
-  rw [eq_add_of_sub_eq h, mpullback_apply_one, mpullback_apply_one,
+    roughSectionConnectionForm IG σ a x ![rightFundamentalVectorField (IB.prod IG) ξ x] = ξ := by
+  rw [roughSectionConnectionForm_apply, mpullback_apply_one, mpullback_apply_one,
     mfderiv_proj_rightFundamentalVectorField,
     mfderiv_rightFundamentalVectorField_of_apply_op_smul hd (relCoord_op_smul σ x),
     leftMaurerCartanForm_apply_mulInvariantVectorField,
     -- `dπ` kills the fundamental vector field, so the potential is evaluated on the zero vector.
     ContinuousAlternatingMap.map_coord_zero _ (m := ![0]) 0 rfl]
-  -- The adjoint operator is read as a linear map of the model space, where the values live.
+  -- The adjoint operator is read as a linear map of the model space `EG`.
   have key (L : EG →L[ℝ] EG) (X : EG) : L 0 + X = X := by rw [map_zero, zero_add]
   exact key _ ξ
 
 omit [IsManifold IB ∞ B] [ContMDiffFiberBundle ∞ G P IB IG] in
-/-- The local connection form is equivariant. -/
-private theorem localConnectionForm_apply_mfderiv_op_smul (a : RoughForm IB B EG 1)
+/-- When `relCoord σ` is differentiable at both `x` and `op g • x`, `roughSectionConnectionForm` is
+equivariant under right translation by `g`. -/
+theorem roughSectionConnectionForm_apply_mfderiv_op_smul (a : RoughForm IB B EG 1)
     {x : ManifoldTotalSpace G P} (g : G) (hd : MDifferentiableAt (IB.prod IG) IG (relCoord σ) x)
     (hd' : MDifferentiableAt (IB.prod IG) IG (relCoord σ) (op g • x))
     (v : TangentSpace (IB.prod IG) x) :
-    localConnectionForm IG σ a (op g • x)
+    roughSectionConnectionForm IG σ a (op g • x)
         ![mfderiv (IB.prod IG) (IB.prod IG) (fun y ↦ op g • y) x v] =
-      Lie.adjointContinuousLinearMap (I := IG) g⁻¹ (localConnectionForm IG σ a x ![v]) := by
-  have h₁ := localConnectionForm_apply_sub (σ := σ) a (op g • x)
-    (mfderiv (IB.prod IG) (IB.prod IG) (fun y ↦ op g • y) x v)
-  have h₂ := localConnectionForm_apply_sub (σ := σ) a x v
+      Lie.adjointContinuousLinearMap (I := IG) g⁻¹ (roughSectionConnectionForm IG σ a x ![v]) := by
   have hsmul : MDifferentiableAt (IB.prod IG) (IB.prod IG) (fun y ↦ op g • y) x :=
     (contMDiff_const_smul (I := IB.prod IG) (n := 1) (op g) x).mdifferentiableAt one_ne_zero
   -- The base point is invariant under the action, so the potential term is pulled back along the
   -- same projection.
+  have hproj_comp : proj G P ∘ (fun y ↦ op g • y) = proj G P := funext (proj_smul (op g))
   have hpot := mpullback_comp_at (F := EG) hsmul (ManifoldTotalSpace.mdifferentiableAt_proj _) a
-  rw [show proj G P ∘ (fun y ↦ op g • y) = proj G P from funext (proj_smul (op g))] at hpot
+  rw [hproj_comp] at hpot
   have hpot' : mpullback (F := EG) (IB.prod IG) IB (proj G P) a
         (op g • x) ![mfderiv (IB.prod IG) (IB.prod IG) (fun y ↦ op g • y) x v] =
       mpullback (F := EG) (IB.prod IG) IB (proj G P) a x ![v] := by
@@ -359,11 +384,12 @@ private theorem localConnectionForm_apply_mfderiv_op_smul (a : RoughForm IB B EG
       mfderiv_mfderiv_op_smul_of_eventually_apply_op_smul g hd hd'
         (.of_forall fun y ↦ relCoord_op_smul σ y g),
       relCoord_op_smul σ x g, leftMaurerCartanForm_apply_mfderiv_mul_right]
-  -- The adjoint operators are read as linear maps of the model space, where the values live.
+  -- The adjoint operators are read as linear maps of the model space `EG`.
   have key (L₂ L₃ : EG →L[ℝ] EG) (X X' Y Y' : EG) (hX : X = X') (hY : Y = L₃ Y') :
       (L₃.comp L₂) X + Y = L₃ (L₂ X' + Y') := by
     rw [hX, hY, ContinuousLinearMap.comp_apply, map_add]
-  rw [eq_add_of_sub_eq h₁, eq_add_of_sub_eq h₂, relCoord_op_smul σ x g, mul_inv_rev,
+  rw [roughSectionConnectionForm_apply, roughSectionConnectionForm_apply,
+    relCoord_op_smul σ x g, mul_inv_rev,
     Lie.adjointContinuousLinearMap_mul]
   exact key _ _ _ _ _ _ hpot' hθ
 
@@ -372,7 +398,7 @@ omit [IsManifold IB ∞ B] [ContMDiffFiberBundle ∞ G P IB IG] in
 smooth over open sets `U` and `U'`, and `a` and `a'` one-forms satisfying the transformation law
 at `b ∈ U ∩ U'`. Then the pullback along `σ'` of the local connection form with potential `a`
 along `σ` is `a'` at `b`. -/
-private theorem localConnectionForm_apply_mfderiv_of_sub_eq (hU : IsOpen U)
+theorem roughSectionConnectionForm_apply_mfderiv_of_sub_eq (hU : IsOpen U)
     (hσ : ContMDiffOn IB (IB.prod IG) ∞ (fun b ↦ ManifoldTotalSpace.homeomorph G P ⟨b, σ b⟩) U)
     {U' : Set B} {σ' : ∀ b, P b} (hU' : IsOpen U')
     (hσ' : ContMDiffOn IB (IB.prod IG) ∞ (fun b ↦ ManifoldTotalSpace.homeomorph G P ⟨b, σ' b⟩) U')
@@ -382,7 +408,7 @@ private theorem localConnectionForm_apply_mfderiv_of_sub_eq (hU : IsOpen U)
         a' b ![v] - mpullback (F := EG) IB IG g (leftMaurerCartanForm IG G).val b ![v] =
           Lie.adjointContinuousLinearMap (I := IG) (g b)⁻¹ (a b ![v]))
     (v : TangentSpace IB b) :
-    localConnectionForm IG σ a (ManifoldTotalSpace.homeomorph G P ⟨b, σ' b⟩)
+    roughSectionConnectionForm IG σ a (ManifoldTotalSpace.homeomorph G P ⟨b, σ' b⟩)
         ![mfderiv IB (IB.prod IG) (fun y ↦ ManifoldTotalSpace.homeomorph G P ⟨y, σ' y⟩) b v] =
       a' b ![v] := by
   set s' : B → ManifoldTotalSpace G P := fun y ↦ ManifoldTotalSpace.homeomorph G P ⟨y, σ' y⟩
@@ -397,8 +423,7 @@ private theorem localConnectionForm_apply_mfderiv_of_sub_eq (hU : IsOpen U)
     funext fun y ↦ relCoord_homeomorph σ y (σ' y)
   have hsπ : proj G P ∘ s' = id :=
     funext fun y ↦ proj_homeomorph G y (σ' y)
-  have h := localConnectionForm_apply_sub (σ := σ) a (s' b) (mfderiv IB (IB.prod IG) s' b v)
-  rw [eq_add_of_sub_eq h, ← mpullback_apply_one s',
+  rw [roughSectionConnectionForm_apply, ← mpullback_apply_one s',
     ← mpullback_comp_at hs'b (ManifoldTotalSpace.mdifferentiableAt_proj _), hsπ,
     mpullback_id, ← mpullback_apply_one s', ← mpullback_comp_at hs'b hrel, hcomp,
     relCoord_homeomorph]
@@ -407,6 +432,108 @@ private theorem localConnectionForm_apply_mfderiv_of_sub_eq (hU : IsOpen U)
     exact hrel.comp b hs'b
   exact (eq_add_of_sub_eq (htrans _ hg (.of_forall fun y ↦ (smul_division (σ y) (σ' y)).symm)
     v)).symm
+
+variable (IG) in
+/-- **The global connection form determined by a smooth global section `σ` and base one-form `a`**,
+packaging `roughSectionConnectionForm IG σ a.val` as a `SmoothForm`. -/
+def sectionConnectionForm (σ : ∀ b, P b)
+    (hσ : ContMDiff IB (IB.prod IG) ∞ (fun b ↦ ManifoldTotalSpace.homeomorph G P ⟨b, σ b⟩))
+    (a : SmoothForm IB B EG 1) :
+    SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1 :=
+  ⟨roughSectionConnectionForm IG σ a.val, by
+    have his : IsSmoothForm (IB.prod IG) ∞ (roughSectionConnectionForm (G := G) IG σ a.val) := by
+      rw [isSmoothForm_def]
+      intro x
+      exact contMDiffAt_roughSectionConnectionForm (G := G) (P := P) isOpen_univ hσ.contMDiffOn
+        a.contMDiff.contMDiffOn (mem_univ (proj G P x))
+    exact his.mem_smoothBundleForms⟩
+
+/-- The underlying rough form of `sectionConnectionForm` is `roughSectionConnectionForm`. -/
+theorem sectionConnectionForm_val
+    (hσ : ContMDiff IB (IB.prod IG) ∞ (fun b ↦ ManifoldTotalSpace.homeomorph G P ⟨b, σ b⟩))
+    (a : SmoothForm IB B EG 1) :
+    (sectionConnectionForm IG σ hσ a).val = roughSectionConnectionForm IG σ a.val :=
+  (rfl)
+
+/-- Pointwise evaluation of `sectionConnectionForm`: at `x` with relative fibre coordinate `h`,
+`ω_x v = Ad(h⁻¹) ((π^* a)_x v) + (h^* θ)_x v`. -/
+theorem sectionConnectionForm_apply
+    (hσ : ContMDiff IB (IB.prod IG) ∞ (fun b ↦ ManifoldTotalSpace.homeomorph G P ⟨b, σ b⟩))
+    (a : SmoothForm IB B EG 1) (x : ManifoldTotalSpace G P) (v : TangentSpace (IB.prod IG) x) :
+    (sectionConnectionForm IG σ hσ a).val x ![v] =
+      HAdd.hAdd (α := EG) (β := EG)
+        (Lie.adjointContinuousLinearMap (I := IG) (relCoord σ x)⁻¹
+          (mpullback (F := EG) (IB.prod IG) IB (proj G P) a.val x ![v]))
+        (mpullback (F := EG) (IB.prod IG) IG (relCoord σ)
+          (leftMaurerCartanForm IG G).val x ![v]) :=
+  roughSectionConnectionForm_apply a.val x v
+
+/-- `sectionConnectionForm IG σ hσ a` is a principal connection form on `P`. -/
+theorem isConnectionForm_sectionConnectionForm
+    (hσ : ContMDiff IB (IB.prod IG) ∞ (fun b ↦ ManifoldTotalSpace.homeomorph G P ⟨b, σ b⟩))
+    (a : SmoothForm IB B EG 1) :
+    IsConnectionForm (sectionConnectionForm IG σ hσ a) where
+  apply_rightFundamentalVectorField x ξ :=
+    roughSectionConnectionForm_apply_rightFundamentalVectorField a.val
+      ((contMDiffAt_relCoord isOpen_univ hσ.contMDiffOn (mem_univ _)).mdifferentiableAt (by simp))
+      ξ
+  apply_mfderiv_op_smul g x v :=
+    roughSectionConnectionForm_apply_mfderiv_op_smul a.val g
+      ((contMDiffAt_relCoord isOpen_univ hσ.contMDiffOn (mem_univ _)).mdifferentiableAt (by simp))
+      ((contMDiffAt_relCoord isOpen_univ hσ.contMDiffOn (mem_univ _)).mdifferentiableAt (by simp))
+      v
+
+/-- The pullback of `sectionConnectionForm IG σ hσ a` along `σ` is `a`. -/
+@[simp]
+theorem mpullback_sectionConnectionForm
+    (hσ : ContMDiff IB (IB.prod IG) ∞ (fun b ↦ ManifoldTotalSpace.homeomorph G P ⟨b, σ b⟩))
+    (a : SmoothForm IB B EG 1) :
+    SmoothForm.mpullback (fun b ↦ ManifoldTotalSpace.homeomorph G P ⟨b, σ b⟩) hσ
+      (sectionConnectionForm IG σ hσ a) = a := by
+  refine SmoothBundleForm.ext_eval₁ fun b v ↦ ?_
+  rw [SmoothForm.mpullback_apply_one, sectionConnectionForm_val]
+  refine roughSectionConnectionForm_apply_mfderiv_of_sub_eq isOpen_univ hσ.contMDiffOn isOpen_univ
+    hσ.contMDiffOn (mem_univ b) (mem_univ b) (fun g _ hg w ↦ ?_) v
+  have h1 : g =ᶠ[𝓝 b] fun _ ↦ (1 : G) :=
+    hg.mono fun y hy ↦ by
+      have hd := division_eq_iff.mpr hy.symm
+      simpa only [division_self] using hd.symm
+  have hgb : g b = 1 := h1.self_of_nhds
+  rw [h1.mpullback_eq, mpullback_const (hk := one_ne_zero), Pi.zero_apply, _root_.zero_apply,
+    sub_zero, hgb, inv_one, Lie.adjointContinuousLinearMap_one]
+  exact (ContinuousLinearMap.id_apply (R₁ := ℝ) (a.val b ![w])).symm
+
+/-- **Every connection form is determined by its local potential along a smooth global section**:
+`A = sectionConnectionForm IG σ hσ (σ^* A)`. -/
+theorem IsConnectionForm.eq_sectionConnectionForm_mpullback
+    {A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1} (hA : IsConnectionForm A)
+    (hσ : ContMDiff IB (IB.prod IG) ∞ (fun b ↦ ManifoldTotalSpace.homeomorph G P ⟨b, σ b⟩)) :
+    A = sectionConnectionForm IG σ hσ
+      (SmoothForm.mpullback (fun b ↦ ManifoldTotalSpace.homeomorph G P ⟨b, σ b⟩) hσ A) := by
+  refine SmoothBundleForm.ext_eval₁ fun x w ↦ ?_
+  have h := hA.apply_eq_of_mpullback_apply_eq
+    (isConnectionForm_sectionConnectionForm hσ
+      (SmoothForm.mpullback (fun b ↦ ManifoldTotalSpace.homeomorph G P ⟨b, σ b⟩) hσ A))
+    (s := fun b ↦ ManifoldTotalSpace.homeomorph G P ⟨b, σ b⟩) (b := proj G P x)
+    ((hσ _).mdifferentiableAt (by simp))
+    (.of_forall fun y ↦ proj_homeomorph G y (σ y))
+    (fun v ↦ by
+      have hm := congrArg (fun φ ↦ φ.val (proj G P x) ![v])
+        (mpullback_sectionConnectionForm hσ
+          (SmoothForm.mpullback (fun b ↦ ManifoldTotalSpace.homeomorph G P ⟨b, σ b⟩) hσ A))
+      simpa only [SmoothForm.coe_mpullback] using hm.symm)
+    rfl
+  exact congrArg (fun φ ↦ φ ![w]) h
+
+/-- **Uniqueness of `sectionConnectionForm`**: a connection form on `P` whose local potential
+along a smooth global section `σ` is `a` equals `sectionConnectionForm IG σ hσ a`. -/
+theorem IsConnectionForm.eq_sectionConnectionForm_of_mpullback_eq
+    {A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1} (hA : IsConnectionForm A)
+    (hσ : ContMDiff IB (IB.prod IG) ∞ (fun b ↦ ManifoldTotalSpace.homeomorph G P ⟨b, σ b⟩))
+    {a : SmoothForm IB B EG 1}
+    (ha : SmoothForm.mpullback (fun b ↦ ManifoldTotalSpace.homeomorph G P ⟨b, σ b⟩) hσ A = a) :
+    A = sectionConnectionForm IG σ hσ a :=
+  ha ▸ hA.eq_sectionConnectionForm_mpullback hσ
 
 section Glued
 
@@ -418,7 +545,8 @@ variable (IG) in
 `ρ` on the base. -/
 private def gluedForm (ρ : SmoothPartitionOfUnity ι IB B) (σ : ι → ∀ b, P b)
     (a : ι → RoughForm IB B EG 1) : RoughForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1 :=
-  fun x ↦ ∑ i ∈ ρ.finsupport (proj G P x), ρ i (proj G P x) • localConnectionForm IG (σ i) (a i) x
+  fun x ↦ ∑ i ∈ ρ.finsupport (proj G P x),
+    ρ i (proj G P x) • roughSectionConnectionForm IG (σ i) (a i) x
 
 /-- The glued form is a connection form, given sections `σ i` smooth over the open sets `U i`. -/
 private theorem isConnectionForm_gluedForm (hU : ∀ i, IsOpen (U i))
@@ -430,8 +558,8 @@ private theorem isConnectionForm_gluedForm (hU : ∀ i, IsOpen (U i))
       MDifferentiableAt (IB.prod IG) IG (relCoord (σ i)) x :=
     (contMDiffAt_relCoord (hU i) (hσ i) (hρ i hx)).mdifferentiableAt (by simp)
   refine isConnectionForm_of_apply_eq_sum_finsupport_smul (congrFun hA)
-    (fun i x hx ξ ↦ localConnectionForm_apply_rightFundamentalVectorField _ (hrel hx) ξ)
-    fun i x hx g v ↦ localConnectionForm_apply_mfderiv_op_smul _ g (hrel hx) (hrel ?_) v
+    (fun i x hx ξ ↦ roughSectionConnectionForm_apply_rightFundamentalVectorField _ (hrel hx) ξ)
+    fun i x hx g v ↦ roughSectionConnectionForm_apply_mfderiv_op_smul _ g (hrel hx) (hrel ?_) v
   rwa [proj_smul]
 
 omit [IsManifold IB ∞ B] [ContMDiffFiberBundle ∞ G P IB IG] in
@@ -450,7 +578,7 @@ private theorem mpullback_gluedForm (hU : ∀ i, IsOpen (U i))
   simp only [_root_.smul_apply]
   refine ρ.sum_finsupport_smul_eq_of_forall_eq (mem_univ _) fun i hi ↦ ?_
   have hi' : b ∈ U i := hρ.mem_of_mem_finsupport hi
-  exact localConnectionForm_apply_mfderiv_of_sub_eq (hU i) (hσ i) (hU j) (hσ j) hi' hb
+  exact roughSectionConnectionForm_apply_mfderiv_of_sub_eq (hU i) (hσ i) (hU j) (hσ j) hi' hb
     (fun g hg hgσ ↦ htrans i j g b hi' hb hg hgσ) v
 
 end Glued
@@ -493,7 +621,8 @@ theorem existsUnique_isConnectionForm_mpullback_eq [FiniteDimensional ℝ EB] [T
   let A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1 :=
     ⟨gluedForm IG ρ σ a, (isSmoothForm_sum_finsupport_smul hρ hU
       (ManifoldTotalSpace.contMDiff_proj ∞ G P IB IG)
-      fun i _ hx ↦ contMDiffAt_localConnectionForm (hU i) (hσ i) (ha i) hx).mem_smoothBundleForms⟩
+      fun i _ hx ↦
+        contMDiffAt_roughSectionConnectionForm (hU i) (hσ i) (ha i) hx).mem_smoothBundleForms⟩
   have hA : IsConnectionForm A := isConnectionForm_gluedForm hU hσ hρ rfl
   refine ⟨A, ⟨hA, fun j b hb v ↦ mpullback_gluedForm hU hσ htrans hρ hb v⟩,
     fun A' ⟨hA', hpull'⟩ ↦ ?_⟩
