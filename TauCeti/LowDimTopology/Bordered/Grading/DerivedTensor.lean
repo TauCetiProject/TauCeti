@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Homology.DG.Twisted.Coefficients
 public import TauCeti.Algebra.Homology.DG.Twisted.RowFinite.DerivedTensor
 public import TauCeti.LowDimTopology.Bordered.Grading.IntegerLift
+import TauCeti.LinearAlgebra.Finsupp.Pi
 
 /-!
 # The box tensor product with a type `D` structure is a derived tensor product
@@ -138,44 +138,6 @@ variable {X : Type uX} [Fintype X] {ind : X → ℤ} {N : TypeDStructure d ι X}
   {dM : M →ₗ[R] M} {dM' : M' →ₗ[R] M'} (hM : IsDGRightModule h ℳ dM)
   (hM' : IsDGRightModule h ℳ' dM')
 
-variable {hM hM'} in
-/-- **A morphism of DG right modules induces a cochain map of box tensor products.** Applying a
-morphism `f : M → M'` of DG right modules to every entry of a row vector is a cochain map
-`M ⊠ N → M' ⊠ N`: it preserves total degrees, and it commutes with `∂ φ = dM φ + φ ⬝ δ` since `f`
-commutes with the differentials and is right `A`-linear. -/
-noncomputable def boxCochainComplexMap (f : DGRightModuleHom hM hM') :
-    N.boxCochainComplex ℳ ind hN hM.isHomogeneous hM.isUngradedDGRightModule ⟶
-      N.boxCochainComplex ℳ' ind hN hM'.isHomogeneous hM'.isUngradedDGRightModule where
-  f n := ModuleCat.ofHom
-    ((boxCochainComplexXEquiv (N := N) (ℳ := ℳ') (hN := hN) (hdM := hM'.isHomogeneous)
-        (hM := hM'.isUngradedDGRightModule) n).symm.toLinearMap ∘ₗ
-      (LinearMap.compLeft (f.toLinearMap.restrictScalars R) X).restrict
-        (fun _ hg ↦ f.compLeft_mem_twistedTotalGrading hg) ∘ₗ
-      (boxCochainComplexXEquiv (N := N) (ℳ := ℳ) (hN := hN) (hdM := hM.isHomogeneous)
-        (hM := hM.isUngradedDGRightModule) n).toLinearMap)
-  comm' i j hij := by
-    obtain rfl : i + 1 = j := hij
-    refine ModuleCat.hom_ext (LinearMap.ext fun x ↦ ?_)
-    refine (boxCochainComplexXEquiv (i + 1)).injective (Subtype.ext ?_)
-    simp only [ModuleCat.hom_comp, ModuleCat.hom_ofHom, LinearMap.comp_apply,
-      boxCochainComplexXEquiv_d, LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply,
-      LinearMap.restrict_apply]
-    rw [N.boxDifferential_eq_twistedDifferential ℳ dM,
-      N.boxDifferential_eq_twistedDifferential ℳ' dM']
-    exact (f.compLeft_twistedDifferential N.coeff _).symm
-
-variable {hM hM'} in
-/-- Under `TauCeti.TypeDStructure.boxCochainComplexXEquiv`, the cochain map induced by a morphism
-`f` of DG right modules applies `f` to every entry. -/
-@[simp]
-theorem boxCochainComplexXEquiv_boxCochainComplexMap_f (f : DGRightModuleHom hM hM') (n : ℤ)
-    (φ : (N.boxCochainComplex ℳ ind hN hM.isHomogeneous hM.isUngradedDGRightModule).X n) :
-    (boxCochainComplexXEquiv n (((boxCochainComplexMap (N := N) (hN := hN) f).f n).hom φ) :
-        X → M') =
-      f ∘ (boxCochainComplexXEquiv n φ : X → M) := by
-  funext x
-  simp [boxCochainComplexMap]
-
 /-- **`M ⊠ N` is the twisted complex `M ⊗_A K_N`.** The identification of row vectors `X → M`
 with finitely supported ones `X →₀ M` is an isomorphism from the box tensor product to the
 row-finite twisted complex of the twisting cocycle of `N` with coefficients in `M`, since the box
@@ -216,6 +178,42 @@ theorem coefficientCochainComplexXEquiv_boxCochainComplexIsoCoefficientCochainCo
       (Finsupp.linearEquivFunOnFinite R M X).symm (boxCochainComplexXEquiv n φ) := by
   simp [boxCochainComplexIsoCoefficientCochainComplex, LinearEquiv.ofSubmodules_symm_apply]
 
+/-- Under the identifications of the terms with row vectors, the inverse of
+`TauCeti.TypeDStructure.boxCochainComplexIsoCoefficientCochainComplex` sends a finitely supported
+vector to the same vector, as a function. -/
+@[simp]
+theorem boxCochainComplexXEquiv_boxCochainComplexIsoCoefficientCochainComplex_inv_f (n : ℤ)
+    (ψ : ((N.toRowFiniteTwistingCocycle hN).coefficientCochainComplex hM).X n) :
+    (boxCochainComplexXEquiv n
+        (((boxCochainComplexIsoCoefficientCochainComplex hM).inv.f n).hom ψ) : X → M) =
+      Finsupp.linearEquivFunOnFinite R M X
+        ((N.toRowFiniteTwistingCocycle hN).coefficientCochainComplexXEquiv hM n ψ) := by
+  simp [boxCochainComplexIsoCoefficientCochainComplex]
+
+variable {hM hM'} in
+/-- **A morphism of DG right modules induces a cochain map of box tensor products.** Applying a
+morphism `f : M → M'` of DG right modules to every entry of a row vector is a cochain map
+`M ⊠ N → M' ⊠ N`: under `M ⊠ N ≅ M ⊗_A K_N` it is the coefficient map of `f` on the twisted
+complexes (`TauCeti.RowFiniteTwistingCocycle.coefficientCochainComplexMap`). -/
+noncomputable def boxCochainComplexMap (f : DGRightModuleHom hM hM') :
+    N.boxCochainComplex ℳ ind hN hM.isHomogeneous hM.isUngradedDGRightModule ⟶
+      N.boxCochainComplex ℳ' ind hN hM'.isHomogeneous hM'.isUngradedDGRightModule :=
+  (boxCochainComplexIsoCoefficientCochainComplex hM).hom ≫
+    (N.toRowFiniteTwistingCocycle hN).coefficientCochainComplexMap hM hM' f ≫
+      (boxCochainComplexIsoCoefficientCochainComplex hM').inv
+
+variable {hM hM'} in
+/-- Under `TauCeti.TypeDStructure.boxCochainComplexXEquiv`, the cochain map induced by a morphism
+`f` of DG right modules applies `f` to every entry. -/
+@[simp]
+theorem boxCochainComplexXEquiv_boxCochainComplexMap_f (f : DGRightModuleHom hM hM') (n : ℤ)
+    (φ : (N.boxCochainComplex ℳ ind hN hM.isHomogeneous hM.isUngradedDGRightModule).X n) :
+    (boxCochainComplexXEquiv n (((boxCochainComplexMap (N := N) (hN := hN) f).f n).hom φ) :
+        X → M') =
+      f ∘ (boxCochainComplexXEquiv n φ : X → M) := by
+  funext x
+  simp [boxCochainComplexMap]
+
 variable {hM hM'} in
 /-- The isomorphism `M ⊠ N ≅ M ⊗_A K_N` is natural in the DG right module: it carries the map
 induced by a morphism of DG right modules on box tensor products to its coefficient map on the
@@ -227,11 +225,7 @@ theorem boxCochainComplexMap_comp_boxCochainComplexIsoCoefficientCochainComplex_
         (boxCochainComplexIsoCoefficientCochainComplex hM').hom =
       (boxCochainComplexIsoCoefficientCochainComplex hM).hom ≫
         (N.toRowFiniteTwistingCocycle hN).coefficientCochainComplexMap hM hM' f := by
-  refine HomologicalComplex.hom_ext _ _ fun n ↦ ModuleCat.hom_ext (LinearMap.ext fun φ ↦ ?_)
-  refine ((N.toRowFiniteTwistingCocycle hN).coefficientCochainComplexXEquiv hM' n).injective
-    (Subtype.ext ?_)
-  ext x
-  simp
+  simp [boxCochainComplexMap]
 
 end Box
 
@@ -252,18 +246,13 @@ noncomputable def boxCochainFunctor :
   obj M := N.boxCochainComplex M.grading ind hN M.isDGRightModule.isHomogeneous
     M.isDGRightModule.isUngradedDGRightModule
   map f := boxCochainComplexMap f
-  map_id M := HomologicalComplex.hom_ext _ _ fun n ↦ ModuleCat.hom_ext <| LinearMap.ext fun φ ↦
-    (boxCochainComplexXEquiv n).injective <| Subtype.ext <| by
-      simp only [boxCochainComplexXEquiv_boxCochainComplexMap_f, HomologicalComplex.id_f,
-        ModuleCat.hom_id, LinearMap.id_apply]
-      ext x
-      exact DGRightModuleCat.id_apply M _
-  map_comp f g := HomologicalComplex.hom_ext _ _ fun n ↦ ModuleCat.hom_ext <| LinearMap.ext fun φ ↦
-    (boxCochainComplexXEquiv n).injective <| Subtype.ext <| by
-      simp only [HomologicalComplex.comp_f, ModuleCat.hom_comp, LinearMap.comp_apply,
-        boxCochainComplexXEquiv_boxCochainComplexMap_f]
-      ext x
-      exact DGRightModuleCat.comp_apply f g _
+  map_id M := by
+    rw [DGRightModuleCat.id_eq_id, boxCochainComplexMap,
+      RowFiniteTwistingCocycle.coefficientCochainComplexMap_id, Category.id_comp, Iso.hom_inv_id]
+  map_comp f g := by
+    simp only [DGRightModuleCat.comp_eq_comp, boxCochainComplexMap,
+      RowFiniteTwistingCocycle.coefficientCochainComplexMap_comp, Category.assoc,
+      Iso.inv_hom_id_assoc]
 
 @[simp]
 theorem boxCochainFunctor_obj (M : DGRightModuleCat.{uR, uA, uM} h) :
@@ -371,11 +360,8 @@ theorem nonempty_localizedFunctor_boxLocalizerMorphism_iso_derivedTensor
       (((N.toRowFiniteTwistingCocycle hN).coefficientLocalizerMorphism h hwf').functor ⋙ L₂) _ _
       (Functor.isoWhiskerRight (N.boxCochainFunctorIso h hN) L₂)
   -- `x ↦ 1 ⊗ x`, the standard basis of `X → A`, makes `K_N` a semi-free resolution of `A ⊠ N`:
-  -- it sends a finitely supported vector `c` to the row vector `c`.
-  have hlc (c : X →₀ A) : Finsupp.linearCombination A (Pi.basisFun A X) c = c := by
-    conv_lhs => rw [show c = (Pi.basisFun A X).repr c from
-      Finsupp.ext fun x ↦ (Pi.basisFun_repr A X c x).symm]
-    exact (Pi.basisFun A X).linearCombination_repr _
+  -- it sends a finitely supported vector `c` to the row vector `c`
+  -- (`Finsupp.linearCombination_basisFun`).
   refine (nonempty_localizedFunctor_iso_derivedTensor L₁ L₂
     (isDGLeftModule_boxDifferential h N hN) hwf' (ε := Pi.basisFun A X) (fun x ↦ ?_)
     (fun x ↦ ?_) fun c w _ hcw ↦ ?_).map fun e' ↦ e ≪≫ e'
@@ -385,7 +371,7 @@ theorem nonempty_localizedFunctor_boxLocalizerMorphism_iso_derivedTensor
     · simpa using SetLike.GradedOne.one_mem (A := 𝒜)
     · rw [Pi.single_eq_of_ne hyx]
       exact zero_mem _
-  · rw [hlc, Pi.basisFun_apply]
+  · rw [Finsupp.linearCombination_basisFun, Pi.basisFun_apply]
     ext z
     simp only [boxDifferential_apply, Pi.add_apply,
       continuationMap_single_apply (R := R) (M := A) N.coeff, op_smul_eq_mul, one_mul,
@@ -393,9 +379,10 @@ theorem nonempty_localizedFunctor_boxLocalizerMorphism_iso_derivedTensor
     simp [Pi.single_apply, apply_ite d, h.map_one_eq_zero]
   · refine ⟨Finsupp.equivFunOnFinite.symm w, 0, ?_, ?_⟩
     · apply DFunLike.coe_injective
-      rw [rowFiniteTwistedDifferential_toRowFiniteTwistingCocycle, ← hlc c, hcw]
+      rw [rowFiniteTwistedDifferential_toRowFiniteTwistingCocycle,
+        ← Finsupp.linearCombination_basisFun c, hcw]
       simp
-    · rw [hlc, map_zero, add_zero]
+    · rw [Finsupp.linearCombination_basisFun, map_zero, add_zero]
       simp
 
 end DerivedTensor
