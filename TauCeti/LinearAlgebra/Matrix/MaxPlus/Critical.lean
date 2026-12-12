@@ -286,6 +286,22 @@ theorem isCriticalCycle_iff_cycleWeight_eq_zero (h0 : IsGreatest A.cycleMeans 0)
 
 variable [Fintype n] [DecidableEq n]
 
+/-- When all cycle means are nonpositive, an arc is critical if some return walk makes
+the total weight nonnegative. The return may have length zero. -/
+theorem isCriticalArc_of_apply_add_mpPow_nonneg (h0 : 0 ∈ upperBounds A.cycleMeans)
+    {i j : n} {l : ℕ} (h : 0 ≤ A i j + A.mpPow l j i) : A.IsCriticalArc i j := by
+  rw [mpPow_apply, WithBot.add_finset_sup,
+    Finset.le_sup_iff (by simp : (⊥ : WithBot R) < 0)] at h
+  obtain ⟨w, hw, hw'⟩ := h
+  obtain ⟨-, rfl, rfl⟩ := mem_filter.mp hw
+  refine isCriticalArc_iff.mpr ⟨l, w, ?_, Fin.last l, rfl, by rw [Fin.last_add_one]⟩
+  have hw0 : A.cycleWeight w = 0 := by
+    refine le_antisymm (by simpa using (A.mem_upperBounds_cycleMeans_iff 0).mp h0 l w) ?_
+    rwa [cycleWeight_eq_walkWeight, walkWeight_snoc, add_comm]
+  have hmax : IsGreatest A.cycleMeans 0 :=
+    ⟨(A.mem_cycleMeans_iff _).mpr ⟨l, w, by simpa using hw0⟩, h0⟩
+  exact (isCriticalCycle_iff_cycleWeight_eq_zero hmax w).mpr hw0
+
 /-- If the maximum cycle mean is `0`, the diagonal entry of the Kleene plus at `i` is `0` if
 and only if `i` is a critical node. -/
 theorem kleenePlus_apply_self_eq_zero_iff (h0 : IsGreatest A.cycleMeans 0) (i : n) :
@@ -306,22 +322,6 @@ theorem kleenePlus_apply_self_eq_zero_iff (h0 : IsGreatest A.cycleMeans 0) (i : 
       at hrot
     simp only [zero_add] at hrot
     exact hrot.trans (A.mpPow_le_kleenePlus hA (Nat.succ_pos k) _ _)
-
-/-- When all cycle means are nonpositive, an arc is critical if some return walk makes
-the total weight nonnegative. The return may have length zero. -/
-theorem isCriticalArc_of_apply_add_mpPow_nonneg (h0 : 0 ∈ upperBounds A.cycleMeans)
-    {i j : n} {l : ℕ} (h : 0 ≤ A i j + A.mpPow l j i) : A.IsCriticalArc i j := by
-  rw [mpPow_apply, WithBot.add_finset_sup,
-    Finset.le_sup_iff (by simp : (⊥ : WithBot R) < 0)] at h
-  obtain ⟨w, hw, hw'⟩ := h
-  obtain ⟨-, rfl, rfl⟩ := mem_filter.mp hw
-  refine isCriticalArc_iff.mpr ⟨l, w, ?_, Fin.last l, rfl, by rw [Fin.last_add_one]⟩
-  have hw0 : A.cycleWeight w = 0 := by
-    refine le_antisymm (by simpa using (A.mem_upperBounds_cycleMeans_iff 0).mp h0 l w) ?_
-    rwa [cycleWeight_eq_walkWeight, walkWeight_snoc, add_comm]
-  have hmax : IsGreatest A.cycleMeans 0 :=
-    ⟨(A.mem_cycleMeans_iff _).mpr ⟨l, w, by simpa using hw0⟩, h0⟩
-  exact (isCriticalCycle_iff_cycleWeight_eq_zero hmax w).mpr hw0
 
 /-! ### Potentials
 
