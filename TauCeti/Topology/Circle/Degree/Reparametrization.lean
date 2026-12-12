@@ -22,53 +22,6 @@ public section
 open Set
 open scoped Real unitInterval
 
-namespace Circle
-
-/-- Continuously reparametrizing a path with its endpoints fixed preserves its swept angle. -/
-theorem angleChange_eq_of_reparam {x y x' y' : Circle} (γ : Path x y) (η : Path x' y')
-    (φ : C(I, I)) (h₀ : φ 0 = 0) (h₁ : φ 1 = 1) (h : ∀ t, η t = γ (φ t)) :
-    angleChange η = angleChange γ := by
-  obtain ⟨θ, hθ⟩ := exists_lift γ
-  rw [angleChange_eq_sub η (θ := θ ∘ φ) (θ.continuous.comp φ.continuous)
-    (fun t ↦ (hθ _).trans (h t).symm), angleChange_eq_sub γ θ.continuous hθ]
-  simp only [Function.comp_apply, h₀, h₁]
-
-/-- Continuously reparametrizing a based loop with its endpoints fixed preserves its degree. -/
-theorem degree_eq_of_reparam {x y : Circle} (γ : Path x x) (η : Path y y)
-    (φ : C(I, I)) (h₀ : φ 0 = 0) (h₁ : φ 1 = 1) (h : ∀ t, η t = γ (φ t)) :
-    degree η = degree γ := by
-  have heq := angleChange_eq_of_reparam γ η φ h₀ h₁ h
-  rw [angleChange_eq_degree_mul, angleChange_eq_degree_mul] at heq
-  exact_mod_cast mul_right_cancel₀ (by positivity : 2 * π ≠ 0) heq
-
-/-- Reversing the traversal of a path of directions and taking the opposite directions negates
-its swept angle. -/
-theorem angleChange_eq_neg_of_forall_eq_neg_symm {x y x' y' : Circle} (γ : Path x y)
-    (η : Path x' y')
-    (h : ∀ t, η t = -γ (unitInterval.symm t)) :
-    angleChange η = -angleChange γ := by
-  obtain ⟨θ, hθ⟩ := exists_lift γ
-  have hπ : exp π = (-1 : Circle) := Subtype.ext (by
-      rw [coe_exp, Complex.exp_pi_mul_I, coe_neg, coe_one])
-  have hη (t : I) : exp (θ (unitInterval.symm t) + π) = η t := by
-    rw [exp_add, hθ, hπ, h]
-    exact Subtype.ext (by simp)
-  rw [angleChange_eq_sub η (θ := fun t ↦ θ (unitInterval.symm t) + π)
-    ((θ.continuous.comp unitInterval.continuous_symm).add continuous_const) hη,
-    angleChange_eq_sub γ θ.continuous hθ, unitInterval.symm_one, unitInterval.symm_zero]
-  ring
-
-/-- Reversing the traversal of a loop of directions and taking the opposite directions negates
-its degree. -/
-theorem degree_eq_neg_of_forall_eq_neg_symm {x y : Circle} (γ : Path x x) (η : Path y y)
-    (h : ∀ t, η t = -γ (unitInterval.symm t)) :
-    degree η = -degree γ := by
-  have heq := angleChange_eq_neg_of_forall_eq_neg_symm γ η h
-  rw [angleChange_eq_degree_mul, angleChange_eq_degree_mul, ← neg_mul] at heq
-  exact_mod_cast mul_right_cancel₀ (by positivity : 2 * π ≠ 0) heq
-
-end Circle
-
 namespace ContinuousMap
 
 /-- Changing the parameter of a loop on an additive circle by a continuous map between the
