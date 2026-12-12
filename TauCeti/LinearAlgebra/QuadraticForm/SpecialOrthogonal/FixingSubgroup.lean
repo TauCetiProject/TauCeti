@@ -51,6 +51,18 @@ open TauCeti.QuadraticMap
 
 noncomputable section
 
+/-- The inverse of the polar-orthogonal splitting isometry is the inverse of the
+complementary-subspace equivalence, which splits a vector into its two components. -/
+@[simp]
+theorem IsometryEquiv.prodRestrictOfIsCompl_symm_apply {R V : Type*} [CommRing R]
+    [AddCommGroup V] [Module R V] (Q : QuadraticForm R V) {W W' : Submodule R V}
+    (hWW' : IsCompl W W') (horth : ∀ a ∈ W, ∀ c ∈ W', polar Q a c = 0) (v : V) :
+    (IsometryEquiv.prodRestrictOfIsCompl Q hWW' horth).symm v =
+      (W.prodEquivOfIsCompl W' hWW').symm v :=
+  (IsometryEquiv.prodRestrictOfIsCompl Q hWW' horth).symm_apply_eq.mpr (by
+    rw [IsometryEquiv.prodRestrictOfIsCompl_apply, ← Submodule.coe_prodEquivOfIsCompl' W W' hWW',
+      LinearEquiv.apply_symm_apply])
+
 variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M] {Q : QuadraticForm R M}
   {U C : Submodule R M} [Module.Free R U] [Module.Finite R U] [Module.Free R C] [Module.Finite R C]
 
@@ -73,9 +85,9 @@ theorem specialOrthogonalGroupExtendOfIsCompl_apply_add (h : IsCompl U C)
     (u : U) (c : C) :
     (specialOrthogonalGroupExtendOfIsCompl h horth g : M ≃ₗ[R] M) (u + c) =
       ((g : U ≃ₗ[R] U) u : M) + c := by
-  have hsymm : (IsometryEquiv.prodRestrictOfIsCompl Q h horth).symm ((u : M) + c) = (u, c) :=
-    (IsometryEquiv.prodRestrictOfIsCompl Q h horth).symm_apply_eq.mpr
-      (IsometryEquiv.prodRestrictOfIsCompl_apply Q h horth (u, c)).symm
+  have hsymm : (IsometryEquiv.prodRestrictOfIsCompl Q h horth).symm ((u : M) + c) = (u, c) := by
+    rw [IsometryEquiv.prodRestrictOfIsCompl_symm_apply, LinearEquiv.symm_apply_eq,
+      Submodule.coe_prodEquivOfIsCompl']
   simp [specialOrthogonalGroupExtendOfIsCompl, hsymm]
 
 /-- The extension of `g` acts as `g` on `U`. -/
@@ -116,27 +128,26 @@ theorem mem_range_specialOrthogonalGroupExtendOfIsCompl_iff (h : IsCompl U C)
   -- Transport `g` to the orthogonal sum `Q.restrict U ⊕ Q.restrict C`, where it preserves both
   -- summands and so is an orthogonal sum `f.1 ⊕ f.2`.
   let e := IsometryEquiv.prodRestrictOfIsCompl Q h horth
-  have hesymm (v : M) : e.symm v = (U.prodEquivOfIsCompl C h).symm v :=
-    e.symm_apply_eq.mpr (by
-      rw [IsometryEquiv.prodRestrictOfIsCompl_apply, ← Submodule.coe_prodEquivOfIsCompl' U C h,
-        LinearEquiv.apply_symm_apply])
   let g' := specialOrthogonalToOrthogonal _ (e.specialOrthogonalGroupCongr.symm g)
   have hg' (x : U × C) :
       (g' : (U × C) ≃ₗ[R] U × C) x = e.symm ((g : M ≃ₗ[R] M) (x.1 + x.2)) := by
     simp [g', e]
   obtain ⟨f, hf⟩ := (mem_range_orthogonalGroupProd_iff _ _ (g := g')).mpr
     ⟨fun u ↦ by
-      rw [hg', hesymm, Submodule.prodEquivOfIsCompl_symm_apply_snd_eq_zero]
+      rw [hg', IsometryEquiv.prodRestrictOfIsCompl_symm_apply,
+        Submodule.prodEquivOfIsCompl_symm_apply_snd_eq_zero]
       simpa using hgU u u.property,
     fun c ↦ by
-      rw [hg', hesymm, Submodule.prodEquivOfIsCompl_symm_apply_fst_eq_zero]
+      rw [hg', IsometryEquiv.prodRestrictOfIsCompl_symm_apply,
+        Submodule.prodEquivOfIsCompl_symm_apply_fst_eq_zero]
       simp [hgC c c.property]⟩
   -- The second summand `f.2` is the identity, since `g` fixes `C`.
   have hf₂ : f.2 = 1 := by
     ext c
     have := congrArg Prod.snd (congrArg (fun k : orthogonalGroup _ ↦ (k : (U × C) ≃ₗ[R] U × C)
       (0, c)) hf)
-    simp only [orthogonalGroupProd_apply, hg', hesymm, ZeroMemClass.coe_zero, zero_add,
+    simp only [orthogonalGroupProd_apply, hg', e,
+      IsometryEquiv.prodRestrictOfIsCompl_symm_apply, ZeroMemClass.coe_zero, zero_add,
       hgC c c.property, Submodule.prodEquivOfIsCompl_symm_apply_right] at this
     simpa using this
   -- Hence `det f.1 = det g' = 1`.
@@ -164,8 +175,10 @@ theorem range_specialOrthogonalGroupExtendOfIsCompl (h : IsCompl U C)
       fixingSubgroup (specialOrthogonalGroup Q) (C : Set M) := by
   ext g
   rw [mem_range_specialOrthogonalGroupExtendOfIsCompl_iff, mem_fixingSubgroup_iff]
-  refine ⟨fun hg ↦ hg.1, fun hgC ↦ ⟨hgC, fun u hu ↦ hU fun c hc ↦ ?_⟩⟩
+  refine ⟨fun hg ↦ hg.1, fun hgC ↦ ⟨hgC, fun u hu ↦ hU ?_⟩⟩
   -- Since `g` fixes `C` and preserves the polar form, it maps `U` into `C^⊥ ≤ U`.
+  rw [LinearMap.BilinForm.mem_orthogonal_iff]
+  intro c hc
   have hgc : (g : M ≃ₗ[R] M) c = c := hgC c hc
   rw [polarBilin_apply_apply, ← hgc,
     polar_apply_of_mem_orthogonalGroup (specialOrthogonalGroup_le_orthogonalGroup Q g.property),

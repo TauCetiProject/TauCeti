@@ -256,16 +256,20 @@ theorem nondegenerate_restrict_middleSpace (hQ : Q.Nondegenerate) :
   exact LinearMap.BilinForm.nondegenerate_restrict_orthogonal_of_isCompl
     (QuadraticForm.associated_isSymm R Q).isRefl hQ D.isCompl_span_middleSpace
 
+/-- Since `2` is invertible, the associated bilinear form `B` and the polar form `polar Q = 2 B`
+have the same orthogonal complements: both mean `Q`-orthogonality. -/
+private theorem orthogonal_associated_eq_orthogonal_polarBilin (P : Submodule R M) :
+    LinearMap.BilinForm.orthogonal (associated Q) P =
+      LinearMap.BilinForm.orthogonal Q.polarBilin P := by
+  ext x
+  simp only [LinearMap.BilinForm.mem_orthogonal_iff, associated_isOrtho, isOrtho_polarBilin]
+
 /-- The middle space is also the orthogonal complement of the `e±ᵢ` for the polar form
 `polar Q = 2 B`, since `2` is invertible. -/
 theorem middleSpace_eq_orthogonal_polarBilin :
     D.middleSpace = LinearMap.BilinForm.orthogonal Q.polarBilin
       (Submodule.span R (Set.range D.e ∪ Set.range D.f)) := by
-  ext x
-  simp only [mem_middleSpace_iff, LinearMap.BilinForm.orthogonal,
-    Submodule.mem_orthogonalBilin_span, Set.forall_mem_union, Set.forall_mem_range,
-    polarBilin_apply_apply, polar_eq_two_nsmul_associated, two_nsmul, ← two_mul,
-    (isUnit_of_invertible (2 : R)).mul_right_eq_zero]
+  rw [middleSpace, orthogonal_associated_eq_orthogonal_polarBilin]
 
 /-- The *Bessel space* `V_ℓ ∩ w^⊥` of a Bessel datum: the orthogonal complement of the vectors
 `e₋ℓ, …, e₋₁, e₁, …, e_ℓ` and `w`. Over a field, in finite dimension, its special orthogonal
@@ -292,10 +296,7 @@ theorem besselSpace_le_middleSpace : D.besselSpace ≤ D.middleSpace :=
 theorem besselSpace_eq_orthogonal_polarBilin :
     D.besselSpace = LinearMap.BilinForm.orthogonal Q.polarBilin
       (Submodule.span R (Set.range D.e ∪ Set.range D.f ∪ {D.w})) := by
-  ext x
-  simp only [besselSpace, LinearMap.BilinForm.orthogonal, Submodule.mem_orthogonalBilin_span,
-    polarBilin_apply_apply, polar_eq_two_nsmul_associated, two_nsmul, ← two_mul,
-    (isUnit_of_invertible (2 : R)).mul_right_eq_zero]
+  rw [besselSpace, orthogonal_associated_eq_orthogonal_polarBilin]
 
 /-- The span of the vectors `e₋ℓ, …, e₋₁, e₁, …, e_ℓ` and `w` of a Bessel datum and its Bessel
 space are complementary when `Q w` is a unit. -/
@@ -834,8 +835,8 @@ noncomputable def besselSubgroupEquiv :
   (QuadraticMap.specialOrthogonalGroupEquivFixingSubgroup
     (D.isCompl_span_besselSpace (isUnit_iff_ne_zero.mpr D.apply_w_ne_zero)).symm
     (fun u hu c hc ↦ by
-      rw [D.besselSpace_eq_orthogonal_polarBilin] at hu
-      rw [polar_comm]
+      rw [D.besselSpace_eq_orthogonal_polarBilin, LinearMap.BilinForm.mem_orthogonal_iff] at hu
+      rw [polar_comm, ← polarBilin_apply_apply]
       exact hu c hc)
     D.besselSpace_eq_orthogonal_polarBilin.ge).trans
     (MulEquiv.subgroupCongr D.besselSubgroup_eq_fixingSubgroup_span.symm)
