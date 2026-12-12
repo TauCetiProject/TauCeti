@@ -80,7 +80,9 @@ common compact support, are statements about this map.
   characterised by `BesselPotentialSpace.toTemperedDistribution_inclusionLp` and
   `BesselPotentialSpace.inclusionLp_eq_iff`, and injective
   (`BesselPotentialSpace.inclusionLp_injective`; a.e. form
-  `BesselPotentialSpace.ext_of_ae_eq_inclusionLp`). Its normal forms are
+  `BesselPotentialSpace.ext_of_ae_eq_inclusionLp`, and
+  `BesselPotentialSpace.eq_zero_iff_of_inclusionLp_ae_eq` for an element whose `Lᵖ` function is
+  continuous). Its normal forms are
   `BesselPotentialSpace.toLp_inclusion`, `BesselPotentialSpace.inclusionLp_zero`,
   `BesselPotentialSpace.inclusionLp_inclusion`, `BesselPotentialSpace.inclusionLp_copy` and
   `BesselPotentialSpace.inclusionLp_toBesselPotentialSpaceCLM`.
@@ -280,6 +282,19 @@ theorem inclusionLp_injective (hs : 0 ≤ s) :
 theorem ext_of_ae_eq_inclusionLp (hs : 0 ≤ s) {u v : H^{s, p}(E, G)}
     (huv : inclusionLp hs u =ᵐ[volume] inclusionLp hs v) : u = v :=
   inclusionLp_injective hs (Lp.ext huv)
+
+/-- An element of `H^{s,p}`, `0 ≤ s`, whose `Lᵖ` function is almost everywhere a continuous
+function `g` vanishes exactly when `g` does. -/
+theorem eq_zero_iff_of_inclusionLp_ae_eq (hs : 0 ≤ s) {u : H^{s, p}(E, G)} {g : E → G}
+    (hg : Continuous g) (hu : inclusionLp hs u =ᵐ[volume] g) : u = 0 ↔ g = 0 := by
+  constructor
+  · rintro rfl
+    rw [map_zero] at hu
+    exact Measure.eq_of_ae_eq (hu.symm.trans (Lp.coeFn_zero _ _ _)) hg continuous_zero
+  · rintro rfl
+    refine ext_of_ae_eq_inclusionLp hs ?_
+    rw [map_zero]
+    exact hu.trans (Lp.coeFn_zero _ _ _).symm
 
 /-- Elements of Bessel-potential spaces of nonnegative orders, of possibly different orders and
 exponents, have the same tempered distribution exactly when their `Lᵖ` functions agree almost

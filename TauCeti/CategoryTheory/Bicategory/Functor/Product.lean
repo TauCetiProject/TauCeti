@@ -173,12 +173,6 @@ section Sections
 
 variable {A : Type u₅} [Bicategory.{w₅, v₅} A]
 
-/-- The moving-coordinate comparison common to identity and composition cells. -/
-private theorem map₂_id_comp_cell (F : A ⥤ᵖ B) {a b : A} (f : a ⟶ b)
-    {g : F.obj a ⟶ F.obj b} (η : F.map f ⟶ g) :
-    F.map₂ (𝟙 f) ≫ η = η ≫ 𝟙 g := by
-  simp
-
 /-- A left product section commutes with applying a weak functor in its moving factor. -/
 @[simp]
 theorem sectL_comp_prod_id (F : A ⥤ᵖ B) (c : C) :
@@ -187,26 +181,26 @@ theorem sectL_comp_prod_id (F : A ⥤ᵖ B) (c : C) :
   refine Pseudofunctor.hext rfl ?_ ?_
   · intro a
     apply heq_of_eq
-    apply Iso.ext
-    rw [comp_mapId_hom, comp_mapId_hom, prod_map₂]
-    simp only [prod_mapId_hom, Bicategory.Prod.sectL_map₂,
-      Bicategory.Prod.sectL_mapId_hom, Pseudofunctor.id_mapId, Iso.refl_hom]
+    apply Iso.ext_inv
+    rw [comp_mapId_inv, comp_mapId_inv, prod_map₂]
+    simp only [prod_mapId_inv, Bicategory.Prod.sectL_map₂,
+      Bicategory.Prod.sectL_mapId_inv, Pseudofunctor.id_mapId, Iso.refl_inv]
     change
-      (F.map₂ (𝟙 (𝟙 a)) ≫ (F.mapId a).hom, 𝟙 (𝟙 c) ≫ 𝟙 (𝟙 c)) =
-        ((F.mapId a).hom ≫ 𝟙 (𝟙 (F.obj a)), 𝟙 (𝟙 c) ≫ 𝟙 (𝟙 c))
-    exact Prod.ext (map₂_id_comp_cell F (𝟙 a) (F.mapId a).hom) rfl
+      ((F.mapId a).inv ≫ F.map₂ (𝟙 (𝟙 a)), 𝟙 (𝟙 c) ≫ 𝟙 (𝟙 c)) =
+        (𝟙 (𝟙 (F.obj a)) ≫ (F.mapId a).inv, 𝟙 (𝟙 c) ≫ 𝟙 (𝟙 c))
+    exact Prod.ext (by simp) rfl
   · intro a b d f g
     apply heq_of_eq
-    apply Iso.ext
-    rw [comp_mapComp_hom, comp_mapComp_hom, prod_map₂]
-    simp only [prod_mapComp_hom, Bicategory.Prod.sectL_map₂,
-      Bicategory.Prod.sectL_mapComp_hom, Pseudofunctor.id_mapComp, Iso.refl_hom]
+    apply Iso.ext_inv
+    rw [comp_mapComp_inv, comp_mapComp_inv, prod_map₂]
+    simp only [prod_mapComp_inv, Bicategory.Prod.sectL_map₂,
+      Bicategory.Prod.sectL_mapComp_inv, Pseudofunctor.id_mapComp, Iso.refl_inv]
     change
-      (F.map₂ (𝟙 (f ≫ g)) ≫ (F.mapComp f g).hom,
-          (ρ_ (𝟙 c)).inv ≫ 𝟙 (𝟙 c ≫ 𝟙 c)) =
-        ((F.mapComp f g).hom ≫ 𝟙 (F.map f ≫ F.map g),
-          𝟙 (𝟙 c) ≫ (ρ_ (𝟙 c)).inv)
-    exact Prod.ext (map₂_id_comp_cell F (f ≫ g) (F.mapComp f g).hom) (by simp)
+      ((F.mapComp f g).inv ≫ F.map₂ (𝟙 (f ≫ g)),
+          𝟙 (𝟙 c ≫ 𝟙 c) ≫ (ρ_ (𝟙 c)).hom) =
+        (𝟙 (F.map f ≫ F.map g) ≫ (F.mapComp f g).inv,
+          (ρ_ (𝟙 c)).hom ≫ 𝟙 (𝟙 c))
+    exact Prod.ext (by simp) (by simp)
 
 /-- A right product section commutes with applying a weak functor in its moving factor. -/
 @[simp]
@@ -216,26 +210,26 @@ theorem sectR_comp_id_prod (F : A ⥤ᵖ B) (c : C) :
   refine Pseudofunctor.hext rfl ?_ ?_
   · intro a
     apply heq_of_eq
-    apply Iso.ext
-    rw [comp_mapId_hom, comp_mapId_hom, prod_map₂]
-    simp only [prod_mapId_hom, Bicategory.Prod.sectR_map₂,
-      Bicategory.Prod.sectR_mapId_hom, Pseudofunctor.id_mapId, Iso.refl_hom]
+    apply Iso.ext_inv
+    rw [comp_mapId_inv, comp_mapId_inv, prod_map₂]
+    simp only [prod_mapId_inv, Bicategory.Prod.sectR_map₂,
+      Bicategory.Prod.sectR_mapId_inv, Pseudofunctor.id_mapId, Iso.refl_inv]
     change
-      (𝟙 (𝟙 c) ≫ 𝟙 (𝟙 c), F.map₂ (𝟙 (𝟙 a)) ≫ (F.mapId a).hom) =
-        (𝟙 (𝟙 c) ≫ 𝟙 (𝟙 c), (F.mapId a).hom ≫ 𝟙 (𝟙 (F.obj a)))
-    exact Prod.ext rfl (map₂_id_comp_cell F (𝟙 a) (F.mapId a).hom)
+      (𝟙 (𝟙 c) ≫ 𝟙 (𝟙 c), (F.mapId a).inv ≫ F.map₂ (𝟙 (𝟙 a))) =
+        (𝟙 (𝟙 c) ≫ 𝟙 (𝟙 c), 𝟙 (𝟙 (F.obj a)) ≫ (F.mapId a).inv)
+    exact Prod.ext rfl (by simp)
   · intro a b d f g
     apply heq_of_eq
-    apply Iso.ext
-    rw [comp_mapComp_hom, comp_mapComp_hom, prod_map₂]
-    simp only [prod_mapComp_hom, Bicategory.Prod.sectR_map₂,
-      Bicategory.Prod.sectR_mapComp_hom, Pseudofunctor.id_mapComp, Iso.refl_hom]
+    apply Iso.ext_inv
+    rw [comp_mapComp_inv, comp_mapComp_inv, prod_map₂]
+    simp only [prod_mapComp_inv, Bicategory.Prod.sectR_map₂,
+      Bicategory.Prod.sectR_mapComp_inv, Pseudofunctor.id_mapComp, Iso.refl_inv]
     change
-      ((ρ_ (𝟙 c)).inv ≫ 𝟙 (𝟙 c ≫ 𝟙 c),
-          F.map₂ (𝟙 (f ≫ g)) ≫ (F.mapComp f g).hom) =
-        (𝟙 (𝟙 c) ≫ (ρ_ (𝟙 c)).inv,
-          (F.mapComp f g).hom ≫ 𝟙 (F.map f ≫ F.map g))
-    exact Prod.ext (by simp) (map₂_id_comp_cell F (f ≫ g) (F.mapComp f g).hom)
+      (𝟙 (𝟙 c ≫ 𝟙 c) ≫ (ρ_ (𝟙 c)).hom,
+          (F.mapComp f g).inv ≫ F.map₂ (𝟙 (f ≫ g))) =
+        ((ρ_ (𝟙 c)).hom ≫ 𝟙 (𝟙 c),
+          𝟙 (F.map f ≫ F.map g) ≫ (F.mapComp f g).inv)
+    exact Prod.ext (by simp) (by simp)
 
 end Sections
 

@@ -35,13 +35,13 @@ under the integral sign under the usual domination hypothesis.
 * `MeasureTheory.Integrable.continuous_fourier`: `𝓕 f` is continuous for integrable `f`.
 * `MeasureTheory.Integrable.continuous_fourierInv`: `𝓕⁻ f` is continuous for integrable `f`.
 * `Real.fourier_const_smul`, `Real.fourier_neg`: `𝓕 (c • f) = c • 𝓕 f` and `𝓕 (-f) = -𝓕 f`;
-  `Real.fourierInv_const_smul`: `𝓕⁻ (c • f) = c • 𝓕⁻ f`.
+  `Real.fourierInv_const_smul`, `Real.fourierInv_neg`: the same for `𝓕⁻`.
 * `Real.fourier_apply_zero`, `Real.fourierInv_apply_zero`: `𝓕 f 0 = ∫ f` and `𝓕⁻ f 0 = ∫ f`.
 * `Real.fourier_eq_zero_of_not_integrable`, `Real.fourierInv_eq_zero_of_not_integrable`: the
   Fourier integral and the inverse Fourier integral of a non-integrable function are `0`.
 * `MeasureTheory.Integrable.fourier_add`, `MeasureTheory.Integrable.fourier_sub`: the Fourier
-  integral is additive on integrable functions; `MeasureTheory.Integrable.fourierInv_add`: so is
-  the inverse Fourier integral.
+  integral is additive on integrable functions; `MeasureTheory.Integrable.fourierInv_add`,
+  `MeasureTheory.Integrable.fourierInv_sub`: so is the inverse Fourier integral.
 * `ContinuousLinearMap.fourier_comp`, `ContinuousLinearMap.fourierInv_comp`: `𝓕 (φ ∘ f) = φ ∘ 𝓕 f`
   and `𝓕⁻ (φ ∘ f) = φ ∘ 𝓕⁻ f` for a continuous linear map `φ` and integrable `f`.
 * `MeasureTheory.Integrable.fourierChar_smul`: an integrable function times a measurable phase
@@ -112,6 +112,11 @@ theorem fourierInv_const_smul (c : ℂ) (f : V → E) : 𝓕⁻ (c • f) = c �
 theorem fourier_neg (f : V → E) : 𝓕 (-f) = -𝓕 f := by
   simpa only [neg_one_smul] using fourier_const_smul (-1) f
 
+/-- The inverse Fourier integral of `-f` is `-𝓕⁻ f`. -/
+@[simp]
+theorem fourierInv_neg (f : V → E) : 𝓕⁻ (-f) = -𝓕⁻ f := by
+  simpa only [neg_one_smul] using fourierInv_const_smul (-1) f
+
 /-- The Fourier integral of a function at the frequency `0` is its integral. -/
 @[simp]
 theorem fourier_apply_zero (f : V → E) : 𝓕 f 0 = ∫ v, f v := by
@@ -166,6 +171,11 @@ theorem fourierChar_smul {α : Type*} [MeasurableSpace α] {μ : Measure α} {a 
 Fourier integrals. -/
 theorem fourier_sub (hf : Integrable f) (hg : Integrable g) : 𝓕 (f - g) = 𝓕 f - 𝓕 g := by
   rw [sub_eq_add_neg, hf.fourier_add hg.neg, Real.fourier_neg, ← sub_eq_add_neg]
+
+/-- The inverse Fourier integral of a difference of integrable functions is the difference of
+their inverse Fourier integrals. -/
+theorem fourierInv_sub (hf : Integrable f) (hg : Integrable g) : 𝓕⁻ (f - g) = 𝓕⁻ f - 𝓕⁻ g := by
+  rw [sub_eq_add_neg, hf.fourierInv_add hg.neg, Real.fourierInv_neg, ← sub_eq_add_neg]
 
 /-- The Fourier integral commutes with a continuous linear map applied to the values of an
 integrable function: the Fourier transform of `x ↦ φ (f x)` is `ξ ↦ φ (𝓕 f ξ)`. -/
@@ -261,7 +271,8 @@ theorem eLpNorm_fourier_top_le (f : V → E) : eLpNorm (𝓕 f) ∞ volume ≤ e
     exact eLpNormEssSup_le_of_ae_eNorm_bound (ae_of_all _ (enorm_fourier_apply_le_eLpNorm_one f))
   · have h : eLpNorm f 1 volume = ∞ := by
       by_contra h
-      exact hf (memLp_one_iff_integrable.1 (memLp_iff.2 (lt_top_iff_ne_top.2 h)))
+      exact hf (memLp_one_iff_integrable.1
+        ((memLp_iff_eLpNorm_of_ne_zero one_ne_zero).2 (lt_top_iff_ne_top.2 h)))
     rw [h]
     exact le_top
 
@@ -274,7 +285,8 @@ theorem _root_.ContinuousAt.enorm_sub_fourierInv_apply_le_eLpNorm_sub {u v : V �
   by_cases hvg : eLpNorm (v - g) 1 volume = ∞
   · simp [hvg]
   have hvg' : Integrable (v - g) :=
-    memLp_one_iff_integrable.1 (memLp_iff.2 (lt_top_iff_ne_top.2 hvg))
+    memLp_one_iff_integrable.1
+      ((memLp_iff_eLpNorm_of_ne_zero one_ne_zero).2 (lt_top_iff_ne_top.2 hvg))
   -- `𝓕⁻ v` is continuous, so it agrees with `u` at the continuity point `x`: otherwise they
   -- would differ on a neighbourhood of `x`, which has positive measure.
   have hcont : Continuous (𝓕⁻ v) := by

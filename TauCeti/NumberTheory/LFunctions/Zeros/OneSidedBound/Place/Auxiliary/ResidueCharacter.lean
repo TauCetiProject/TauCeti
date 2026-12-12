@@ -5,9 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.NumberTheory.MulChar.Basic
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.Auxiliary.Level
-import TauCeti.NumberTheory.NumberField.Ideal.ResidueCharacter.Basic
+public import TauCeti.NumberTheory.NumberField.Ideal.ResidueCharacter.Completion
 
 /-!
 # Residue characters at the auxiliary places
@@ -22,6 +21,8 @@ principal at the other finite places.
 ## Main definitions
 
 * `TauCeti.OneSidedBound.AdmissibleData.auxiliaryResidueChar`: the residue characters `ω`.
+* `TauCeti.OneSidedBound.AdmissibleData.completedAuxiliaryResidueChar`: `ω_w` read on the units of
+  the residue field of the completion at `w`, as a circle-valued character.
 
 ## Main results
 
@@ -31,6 +32,11 @@ principal at the other finite places.
   place.
 * `TauCeti.OneSidedBound.AdmissibleData.auxiliaryResidueChar_apply_eq_one_of_pow_q₁_eq_one`:
   `ω` is trivial on the `q₁`-torsion of every residue field.
+* `TauCeti.OneSidedBound.AdmissibleData.completedAuxiliaryResidueChar_pow_ne_one_iff`:
+  `ω_w ^ j ≠ 1` exactly when `w` is an auxiliary place and `q₂ ∤ j`.
+* The same order, support, `q₂`-power and `q₁`-torsion statements for
+  `completedAuxiliaryResidueChar`, transported by
+  `IsDedekindDomain.HeightOneSpectrum.mulCharEquivResidueFieldUnitsHom`.
 
 ## Provenance
 
@@ -112,5 +118,60 @@ theorem auxiliaryResidueChar_pow_q₂ (w : HeightOneSpectrum (𝓞 E)) :
   by_cases hw : w ∈ D.auxiliaryPrimePlaces
   · rw [← orderOf_auxiliaryResidueChar D hw, pow_orderOf_eq_one]
   · rw [D.auxiliaryResidueChar_of_notMem hw, one_pow]
+
+/-- The residue character `ω_w`, read on the residue field of the completion at `w` and
+restricted to its units, as a circle-valued character. -/
+def completedAuxiliaryResidueChar (w : HeightOneSpectrum (𝓞 E)) :
+    (IsLocalRing.ResidueField (w.adicCompletionIntegers E))ˣ →* Circle :=
+  w.mulCharEquivResidueFieldUnitsHom (D.auxiliaryResidueChar w)
+
+/-- `ω_w` read on the completion is the transport of `ω_w` by
+`HeightOneSpectrum.mulCharEquivResidueFieldUnitsHom`. -/
+theorem completedAuxiliaryResidueChar_def (w : HeightOneSpectrum (𝓞 E)) :
+    D.completedAuxiliaryResidueChar w =
+      w.mulCharEquivResidueFieldUnitsHom (D.auxiliaryResidueChar w) := (rfl)
+
+/-- At an auxiliary place, `ω_w` read on the completion has order `q₂`. -/
+theorem orderOf_completedAuxiliaryResidueChar {w : HeightOneSpectrum (𝓞 E)}
+    (hw : w ∈ D.auxiliaryPrimePlaces) :
+    orderOf (D.completedAuxiliaryResidueChar w) = P.q₂ (22 * D.e) :=
+  (MulEquiv.orderOf_eq _ _).trans (D.orderOf_auxiliaryResidueChar hw)
+
+/-- Away from the auxiliary places, `ω_w` read on the completion is trivial. -/
+@[simp]
+theorem completedAuxiliaryResidueChar_of_notMem {w : HeightOneSpectrum (𝓞 E)}
+    (hw : w ∉ D.auxiliaryPrimePlaces) : D.completedAuxiliaryResidueChar w = 1 := by
+  rw [completedAuxiliaryResidueChar_def, D.auxiliaryResidueChar_of_notMem hw, map_one]
+
+/-- `ω_w ^ j`, read on the completion, is nontrivial exactly at the auxiliary places, for the
+exponents `j` not divisible by `q₂`. -/
+theorem completedAuxiliaryResidueChar_pow_ne_one_iff (w : HeightOneSpectrum (𝓞 E)) (j : ℕ) :
+    D.completedAuxiliaryResidueChar w ^ j ≠ 1 ↔
+      w ∈ D.auxiliaryPrimePlaces ∧ ¬ P.q₂ (22 * D.e) ∣ j := by
+  by_cases hw : w ∈ D.auxiliaryPrimePlaces
+  · rw [← D.orderOf_completedAuxiliaryResidueChar hw, orderOf_dvd_iff_pow_eq_one]
+    exact (and_iff_right hw).symm
+  · simp [hw]
+
+/-- `ω_w ^ q₂`, read on the completion, is trivial at every finite place. -/
+theorem completedAuxiliaryResidueChar_pow_q₂ (w : HeightOneSpectrum (𝓞 E)) :
+    D.completedAuxiliaryResidueChar w ^ P.q₂ (22 * D.e) = 1 := by
+  rw [completedAuxiliaryResidueChar_def, ← map_pow, D.auxiliaryResidueChar_pow_q₂, map_one]
+
+/-- `ω_w` read on the completion takes the value of `ω_w` at the corresponding residue class. -/
+@[simp]
+theorem coe_completedAuxiliaryResidueChar_apply (w : HeightOneSpectrum (𝓞 E))
+    (r : (IsLocalRing.ResidueField (w.adicCompletionIntegers E))ˣ) :
+    (D.completedAuxiliaryResidueChar w r : ℂ) = D.auxiliaryResidueChar w
+      ((Units.mapEquiv (w.residueFieldEquivAdicCompletionIntegers (K := E)).toMulEquiv).symm r) :=
+  w.coe_mulCharEquivResidueFieldUnitsHom_apply _ r
+
+/-- `ω_w`, read on the completion, is trivial on the `q₁`-torsion of the residue field. -/
+theorem completedAuxiliaryResidueChar_apply_eq_one_of_pow_q₁_eq_one
+    (w : HeightOneSpectrum (𝓞 E))
+    {r : (IsLocalRing.ResidueField (w.adicCompletionIntegers E))ˣ} (hr : r ^ P.q₁ (22 * D.e) = 1) :
+    D.completedAuxiliaryResidueChar w r = 1 :=
+  w.mulCharEquivResidueFieldUnitsHom_apply_eq_one_of_pow_eq_one _
+    (fun _ ↦ D.auxiliaryResidueChar_apply_eq_one_of_pow_q₁_eq_one w) hr
 
 end TauCeti.OneSidedBound.AdmissibleData

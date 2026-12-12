@@ -361,7 +361,8 @@ theorem exists_subseq_tendsto_toWeakSpace_and_firstOrder_mem_w1p0Submodule_and_a
     (Wkp.surjective_inclusionInDoubleDual hp hp_top 2) hbdd
   have hφt := hφ.tendsto_atTop
   exact ⟨u₀, φ, hφ, hlim,
-    firstOrder_mem_w1p0Submodule_of_tendsto_toWeakSpace hlim fun n ↦ hu0 (φ n),
+    firstOrder_mem_w1p0Submodule_of_tendsto_toWeakSpace hlim
+      (Eventually.of_forall fun n ↦ hu0 (φ n)),
     ae_traceCLM_comp_add_inner_add_mul_eq_of_tendsto_toWeakSpace hp hlim
       (fun n ↦ hA (φ n)) (fun n ↦ hAΛ (φ n)) (hAlim.mono fun _ h ↦ h.comp hφt) (fun n ↦ hb (φ n))
       (fun n ↦ hbβ (φ n)) (hblim.mono fun _ h ↦ h.comp hφt) (fun n ↦ hc (φ n)) (fun n ↦ hcκ (φ n))

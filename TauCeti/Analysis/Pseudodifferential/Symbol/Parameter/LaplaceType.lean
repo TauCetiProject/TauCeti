@@ -247,7 +247,7 @@ private theorem mul_parameterWeight_sq_le_norm_ofReal_add_sub {q s μ r₀ : ℝ
     rcases hcase with h | h
     · linarith [norm_nonneg z]
     · linarith [min_le_left 1 μ]
-  have hlow := Complex.add_norm_div_four_le_norm_ofReal_sub (Q := q + s) (by linarith) hz
+  have hlow := Complex.add_norm_div_four_le_norm_ofReal_sub (Q := q + s) hz
     (hcase.imp (fun h => h.2) fun h => by linarith)
   have hw := parameterWeight_sq_le_mul_add_norm hμ hδ (q := q + s) (by linarith) hδQ
   calc (12 * (1 + μ⁻¹ + δ⁻¹))⁻¹ * parameterWeight ξ z ^ 2

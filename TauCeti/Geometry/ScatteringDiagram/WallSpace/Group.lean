@@ -58,11 +58,9 @@ groups.
 
 public section
 
-universe u
-
 namespace TauCeti.DirectedWallSpaces
 
-variable {Γ : Type} {Λ : Type*} {L : Type u} [AddCommGroup Γ] [DecidableEq Γ] [AddCommMonoid Λ]
+variable {Γ Λ L : Type*} [AddCommGroup Γ] [DecidableEq Γ] [AddCommMonoid Λ]
   [LieRing L] [LieAlgebra ℚ L] {ρ : Γ →+ Λ} {ℒ : Γ → Submodule ℚ L} [GradedLieAlgebra ℒ]
   (H : DirectedWallSpaces ρ ℒ) (d : PositiveDegrees Γ) [IsPositiveGrading d ℒ]
 
@@ -117,13 +115,7 @@ theorem commute_of_mem_wallGroup {w v : SupportedRay d} {m m' : Λ →+ ℤ}
       BCHGroup.log (L := d.truncatedLie ℒ k) (CompletedGroup.projection k θ')⁆ = 0 := by
     rw [← hxθ, ← hyθ', ← LieHom.map_lie, hlie x hx y hy, map_zero]
   rw [map_mul, map_mul]
-  -- The order-`k` group of the BCH tower is `BCHGroup (d.truncatedLie ℒ k)` by definition
-  -- (`PositiveDegrees.bchTower_obj`), so the BCH-group commutation applies to the projections;
-  -- `key` restates it for elements typed in `BCHGroup` so that `hlog` unifies with it.
-  have key (a b : BCHGroup (d.truncatedLie ℒ k)) (h : ⁅BCHGroup.log a, BCHGroup.log b⁆ = 0) :
-      Commute a b := by
-    simpa only [BCHGroup.exp_log] using BCHGroup.commute_exp_of_lie_eq_zero h
-  exact (key _ _ hlog).eq
+  exact (BCHGroup.commute_of_lie_log_eq_zero (L := d.truncatedLie ℒ k) hlog).eq
 
 /-- Wall groups with rationally proportional normals commute elementwise, even when their
 supported rays differ. Proportionality is a common nonzero integral rescaling. -/
@@ -201,7 +193,7 @@ theorem wallGroup_eq_of_ker_eq {Λ : Type*} [AddCommGroup Λ] {ρ : Γ →+ Λ}
 
 section Map
 
-variable {Γ' : Type} {Λ' : Type*} {L' : Type u} [AddCommGroup Γ'] [DecidableEq Γ']
+variable {Γ' Λ' L' : Type*} [AddCommGroup Γ'] [DecidableEq Γ']
   [AddCommMonoid Λ'] [LieRing L'] [LieAlgebra ℚ L'] {ρ' : Γ' →+ Λ'}
   {ℳ : Γ' → Submodule ℚ L'} [GradedLieAlgebra ℳ] {H' : DirectedWallSpaces ρ' ℳ}
   {e : PositiveDegrees Γ'} [IsPositiveGrading e ℳ] {T : PositiveDegreeMap d e}
@@ -216,10 +208,10 @@ theorem completedMap_mem_wallGroup (f : GradedLieHom T ℒ ℳ) {w : SupportedRa
     f.completedMap θ ∈ H'.wallGroup e v m' := by
   refine mem_wallGroup_iff.mpr fun k => ?_
   obtain ⟨x, hx, hxθ⟩ := exists_mem_raySubmodule_of_mem_wallGroup hθ (T.modulus k)
-  rw [GradedLieHom.projection_completedMap,
-    BCHGroup.log_map (f.truncatedMap k le_rfl) (CompletedGroup.projection (T.modulus k) θ),
-    ← hxθ, LieIdeal.mkQ_apply, GradedLieHom.truncatedMap_mk, ← LieIdeal.mkQ_apply]
-  exact H'.mkQ_mem_truncated_raySubmodule e k (hf x hx)
+  have hlog := f.log_projection_completedMap k θ
+  rw [← hxθ, LieIdeal.mkQ_apply, GradedLieHom.truncatedMap_mk, ← LieIdeal.mkQ_apply] at hlog
+  exact Eq.mpr (congrArg (· ∈ (H'.truncated e k).raySubmodule v m') hlog)
+    (H'.mkQ_mem_truncated_raySubmodule e k (hf x hx))
 
 /-- The image of a wall group under the map induced by a graded Lie homomorphism carrying one ray
 wall sum into another lies in the target wall group. -/

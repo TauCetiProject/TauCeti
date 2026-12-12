@@ -146,68 +146,6 @@ private theorem chartSobolevRealization_chartSobolevQuantization_eq_add
   rw [← chartSobolevToLp_apply he φ hμ hφ, ← chartSobolevToLp_apply he φ hμ hφ,
     chartSobolevToLp_chartSobolevInclusion, chartSobolevToLp_chartSobolevInclusion]
 
-/-- **The symbols in one chart.** Let `p'` be the classical symbol of a differential operator of
-order at most `2` on `ℝⁿ` with elliptic principal symbol, `c` a classical symbol of order `a`
-vanishing at the positions outside a closed set `K`, and `ψ` a compactly supported smooth function
-with `ψ = 1` on `K`. Then there is a classical symbol `c'` of order `a - 2`, vanishing outside the
-support of `ψ`, with principal symbol `σ(p')⁻¹ ∘ σ(c)`, such that for every order `μ` the
-composition `p' # c'` is `c` plus a symbol of order `μ` with compact spatial support. -/
-private theorem exists_classicalSymbol_coefficient_sharp_eq_add {κ : Type*} {k' : κ → ℕ}
-    {s' : Finset κ} {v' : ∀ α, Fin (k' α) → CoordinateSpace n}
-    {b' : κ → CoordinateSpace n → ℂ →L[ℂ] ℂ} (hb' : ∀ α ∈ s', ContDiff ℝ ∞ (b' α))
-    (hk' : ∀ α ∈ s', k' α ≤ 2)
-    (hell : (ClassicalSymbol.ofDifferentialSymbol 2 s' v' b' hb' hk').principal.IsElliptic)
-    {K : Set (CoordinateSpace n)} (hK : IsClosed K) {ψ : CoordinateSpace n → ℝ}
-    (hψ : ContDiff ℝ ∞ ψ) (hψc : HasCompactSupport ψ) (hKψ : ∀ x ∈ K, ψ x = 1) {a : ℝ}
-    (c : ClassicalSymbol n ℂ ℂ a) (hcK : ∀ x ∉ K, ∀ ξ, c.toSymbol.coefficient (x, ξ) = 0) :
-    ∃ (c' : ClassicalSymbol n ℂ ℂ (a - 2)) (hc' : c'.toSymbol.HasCompactSpatialSupport),
-      (∀ x ∉ tsupport ψ, ∀ ξ, c'.toSymbol.coefficient (x, ξ) = 0) ∧
-      (∀ x ξ, c'.principal.coefficient (x, ξ) =
-        ((ClassicalSymbol.ofDifferentialSymbol 2 s' v' b' hb' hk').principal.coefficient
-          (x, ξ)).inverse ∘L c.principal.coefficient (x, ξ)) ∧
-      ∀ μ : ℝ, ∃ (d : Symbol n ℂ ℂ μ) (_ : d.HasCompactSpatialSupport), ∀ p,
-        ((ClassicalSymbol.ofDifferentialSymbol 2 s' v' b' hb' hk').toSymbol.sharp c'.toSymbol
-          hc').coefficient p = c.toSymbol.coefficient p + d.coefficient p := by
-  have htsupp : tsupport (Complex.ofRealCLM ∘ ψ) = tsupport ψ := by
-    simp only [tsupport]
-    congr 1
-    ext x
-    simp [Function.mem_support]
-  obtain ⟨b, hb, hbψ, hbprin, hbsm⟩ :=
-    (ClassicalSymbol.ofDifferentialSymbol 2 s' v' b' hb' hk').exists_isSmoothing_sharp_sub hell c
-      hK hcK (Complex.ofRealCLM.contDiff.comp hψ) (hψc.comp_left Complex.ofReal_zero)
-      fun x hx ↦ by simp [hKψ x hx]
-  rw [htsupp] at hbψ
-  -- Transport `b` from the order `a - ↑(2 : ℕ)` to the order `a - 2`.
-  have hord : a - ((2 : ℕ) : ℝ) = a - 2 - ((0 : ℕ) : ℝ) := by push_cast; ring
-  have hc'b (p : CoordinateSpace n × CoordinateSpace n) :
-      (ClassicalSymbol.inclusion 0 hord b).toSymbol.coefficient p = b.toSymbol.coefficient p := by
-    simp [ClassicalSymbol.toSymbol_inclusion]
-  have hc'ψ : ∀ x ∉ tsupport ψ, ∀ ξ,
-      (ClassicalSymbol.inclusion 0 hord b).toSymbol.coefficient (x, ξ) = 0 :=
-    fun x hx ξ ↦ by rw [hc'b, hbψ x hx ξ]
-  have hc' := Symbol.hasCompactSpatialSupport_iff.2 ⟨_, hψc.isCompact, hc'ψ⟩
-  refine ⟨_, hc', hc'ψ, fun x ξ ↦ ?_, fun μ ↦ ?_⟩
-  · have hbx := hbprin x ξ
-    simp only [ClassicalSymbol.coefficient_principal] at hbx ⊢
-    simpa only [ClassicalSymbol.term_inclusion_zero, HomogeneousSymbol.coefficient_castDegree]
-      using hbx
-  -- The smoothing symbol `p' # c' - c`, as a symbol of order `μ`, vanishes outside `tsupport ψ`.
-  obtain ⟨d, hd⟩ := Symbol.isSmoothing_iff.1 hbsm μ
-  have hdψ : ∀ x ∉ tsupport ψ, ∀ ξ, d.coefficient (x, ξ) = 0 := fun x hx ξ ↦ by
-    have hxK : x ∉ K := fun hxK ↦ hx (subset_tsupport _ (by simp [hKψ x hxK]))
-    rw [hd]
-    simp only [Symbol.coefficient_sub, ClassicalSymbol.toSymbol_sharp, Pi.sub_apply,
-      Symbol.coefficient_inclusion, hcK x hxK ξ, sub_zero]
-    exact ClassicalSymbol.coefficient_ofDifferentialSymbol_sharp_eq_zero_of_notMem hb' hk' hb
-      (isClosed_tsupport _) hbψ hx ξ
-  refine ⟨d, Symbol.hasCompactSpatialSupport_iff.2 ⟨_, hψc.isCompact, hdψ⟩, fun ⟨x, ξ⟩ ↦ ?_⟩
-  have hbd := congrFun hd (x, ξ)
-  simp only [Symbol.coefficient_sub, ClassicalSymbol.toSymbol_sharp, Pi.sub_apply,
-    Symbol.coefficient_inclusion] at hbd
-  rw [hbd, add_sub_cancel]
-  simp only [Symbol.coefficient_sharp, hc'b]
-
 /-- **From `A^{-σ}` to `A^{-(σ + 1)}`.** Let `D` be a real differential operator of order at most
 `2` on `M` whose complexification `P` is elliptic of order `2` (Laplace type is not needed here),
 let the charts `eᵢ` and the cutoffs `φᵢ`, `θᵢ` be as in
@@ -275,8 +213,10 @@ theorem exists_negPow_add_one_chartSobolevRealization_eq_chartSobolevQuantizatio
   set A := chartSobolevRealization hμ he φ hφ (ContMDiffMap.complexifyLinearMap D.val)
     (zero_le_two : (0 : ℝ) ≤ 2)
   -- In each chart, divide `cᵢ` by `p'ᵢ` within the support of `ψᵢ`.
-  choose c' hc' hc'ψ hprin hsharp using fun i ↦ exists_classicalSymbol_coefficient_sharp_eq_add
-    (hb' i) (hk' i) (hell i) (hK i) (ψ i).contDiff (ψ i).hasCompactSupport (hKψ i) (c i) (hcK i)
+  choose c' hc' hc'ψ hprin hsharp using fun i ↦
+    ClassicalSymbol.exists_coefficient_ofDifferentialSymbol_sharp_eq_add (hb' i) (hk' i) (hell i)
+      (hK i) (ψ i).contDiff (ψ i).hasCompactSupport (hKψ i) (c i) (hcK i)
+      (μ' := a - 2) (by push_cast; ring)
   refine ⟨c', hc', hc'ψ, hprin, fun s ↦ ?_⟩
   obtain ⟨S, hS⟩ := hS s
   -- The smoothing symbols `dᵢ = p'ᵢ # c'ᵢ - cᵢ`, as symbols of order `a - 2 s`.

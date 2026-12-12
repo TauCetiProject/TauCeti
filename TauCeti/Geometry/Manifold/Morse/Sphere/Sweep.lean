@@ -38,8 +38,10 @@ global degree of the sweep below.
 * **Off the poles the sweep is an open embedding.** Two trajectories through a common point off the
   poles are equal (`TauCeti.IsAdaptedPseudoGradient.sphereHeightSweep_injOn`), and every point off
   the poles lies on a trajectory from the north to the south pole
-  (`TauCeti.IsAdaptedPseudoGradient.exists_sphereHeightSweep_eq`). The trajectory space is a sphere,
-  hence compact
+  (`TauCeti.IsAdaptedPseudoGradient.exists_sphereHeightSweep_eq`), so in positive dimension the
+  trajectory space is not empty
+  (`TauCeti.IsAdaptedPseudoGradient.nonempty_morseBrokenTrajectorySpace_sphereHeight`). It is a
+  sphere, hence compact
   (`TauCeti.IsAdaptedPseudoGradient.compactSpace_morseBrokenTrajectorySpace_sphereHeight`), so the
   sweep is a closed map, and on `(0, 1) × L` it is an open embedding into `Sⁿ`
   (`TauCeti.IsAdaptedPseudoGradient.isOpenEmbedding_sphereHeightSweep_comp_inclusion`), whose image
@@ -66,6 +68,8 @@ global degree of the sweep below.
 
 ## Main results
 
+* `TauCeti.IsAdaptedPseudoGradient.nonempty_morseBrokenTrajectorySpace_sphereHeight`: in positive
+  dimension some trajectory goes from the north to the south pole.
 * `TauCeti.IsAdaptedPseudoGradient.isOpenEmbedding_sphereHeightSweep_comp_inclusion`: the sweep
   is an open embedding on `(0, 1) × L(v, -v)`.
 * `TauCeti.IsAdaptedPseudoGradient.span_homologyMap_sphereHeightCubeSweep_eq_top`: the sweep
@@ -210,6 +214,18 @@ theorem exists_sphereHeightSweep_eq {x : sphere (0 : E) 1} (hx : x ≠ v ∧ x �
     convert h0 using 2
     simp only
     ring
+
+include hdense in
+/-- **Some trajectory goes from the north to the south pole**: in positive dimension the space
+`L(v, -v)` is not empty, since every point of the equator lies on such a trajectory. -/
+theorem nonempty_morseBrokenTrajectorySpace_sphereHeight (hn : 0 < n) :
+    Nonempty (hX.morseBrokenTrajectorySpace c v (-v)) := by
+  obtain ⟨x, hx⟩ : (0 : ℝ) ∈ range (sphereHeight v) := by
+    rw [range_sphereHeight hn]
+    exact ⟨by norm_num, by norm_num⟩
+  obtain ⟨⟨-, w⟩, -⟩ := hX.exists_sphereHeightSweep_eq hdense
+    (sphereHeight_mem_Ioo_iff.1 (by rw [hx]; exact ⟨by norm_num, by norm_num⟩))
+  exact ⟨w⟩
 
 /-- **The sweep is an open embedding off the poles.** On `(0, 1) × L(v, -v)` it is an open
 embedding into `Sⁿ`, whose image lies off the poles (see `sphereHeightSweep_mem_compl_iff`; every

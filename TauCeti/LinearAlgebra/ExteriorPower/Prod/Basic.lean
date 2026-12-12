@@ -45,6 +45,8 @@ three modules does not depend on the bracketing. Compatibility with scalar exten
 * `TauCeti.exteriorPower.prodEquivTensor_map_prodMap`: naturality in both modules.
 * `TauCeti.exteriorPower.prodEquivTensor_zero_ιMulti`, `prodEquivTensor_one_ιMulti`: in degrees
   zero and one it is the unit comparison and the direct sum comparison.
+* `ExteriorAlgebra.ι_prod_eq_map_inl_add_map_inr`: in `⋀ (M × N)`, a vector is the sum of the
+  images of its two components.
 
 ## References
 
@@ -436,3 +438,16 @@ end prodEquivTensor
 end exteriorPower
 
 end TauCeti
+
+namespace ExteriorAlgebra
+
+variable {R M N : Type*} [CommRing R] [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
+
+/-- In the exterior algebra of `M × N`, a vector `ξ` is the sum of the images of its components:
+`ι ξ = ⋀ inl (ι ξ.1) + ⋀ inr (ι ξ.2)`. -/
+theorem ι_prod_eq_map_inl_add_map_inr (ξ : M × N) :
+    ι R ξ = map (LinearMap.inl R M N) (ι R ξ.1) + map (LinearMap.inr R M N) (ι R ξ.2) := by
+  simp only [map_apply_ι, LinearMap.inl_apply, LinearMap.inr_apply, ← map_add, Prod.mk_add_mk,
+    add_zero, zero_add]
+
+end ExteriorAlgebra

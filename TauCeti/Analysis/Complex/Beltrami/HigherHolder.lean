@@ -217,24 +217,6 @@ private theorem cutoffBeurlingCkCLM_apply_of_mem
   rw [cutoffBeurlingCkCLM_apply', cutoffBeurling_apply, (bump c hr).one_of_mem_closedBall hz,
     one_smul]
 
-/-- On `ball c (r + 1)` every derivative of the cut-off Beurling operator is that of the
-Beurling transform. -/
-private theorem iteratedFDeriv_cutoffBeurlingCkCLM_of_mem
-    (h : supportedCkHolderSubmodule (E := ℂ) (F := ℂ) k α (closedBall c r)) {z : ℂ}
-    (hz : z ∈ ball c (r + 1)) (j : ℕ) :
-    iteratedFDeriv ℝ j (cutoffBeurlingCkCLM k hα hα1 hr h) z =
-      iteratedFDeriv ℝ j
-        (fun w ↦ wirtingerDeriv (cauchyTransform (h : CkHolderSpace k α ℂ ℂ)) w 1) z := by
-  rw [cutoffBeurlingCkCLM_apply']
-  exact CkHolderSpace.iteratedFDeriv_cutoff_eq _ _ _ _ _ _ _ _ _
-    ((bump c hr).eventuallyEq_one_of_mem_ball hz) j
-
-/-- The cut-off Beurling operator vanishes off `ball c (r + 2)`. -/
-private theorem cutoffBeurlingCkCLM_apply_eq_zero
-    (h : supportedCkHolderSubmodule (E := ℂ) (F := ℂ) k α (closedBall c r)) {z : ℂ}
-    (hz : r + 2 ≤ dist z c) : cutoffBeurlingCkCLM k hα hα1 hr h z = 0 := by
-  rw [cutoffBeurlingCkCLM_apply', cutoffBeurling_apply, (bump c hr).zero_of_le_dist hz, zero_smul]
-
 /-- **The linear part of the Beltrami fixed-point map on `C^{k,α}` data.** For a coefficient
 `μ` in the supported space, it is `h ↦ μ χ B h`, the product of `μ` with the cut-off Beurling
 operator `TauCeti.Beltrami.cutoffBeurlingCkCLM`. It stays in the space of data supported in

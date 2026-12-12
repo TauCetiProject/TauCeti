@@ -29,7 +29,8 @@ The places of `E` above `v` are `w` and `conj w` for any one of them `w`
 place `v` splits, `q_w = q_v`, and `(1 − ε_w q_w^{−s}) (1 − ε_{conj w} q_{conj w}^{−s}) =
 1 − q_v^{−2s}`. If `w = conj w` and `E / E⁺` is unramified at `w`, then `v` is inert, `ε_w = 1` and
 `q_w = q_v²`, so `1 − ε_w q_w^{−s} = 1 − q_v^{−2s}` again. At a ramified place `q_w = q_v` and this
-fails: in `ℚ(i)` the place above `2` gives `1 − 2^{−s} ≠ 1 − 2^{−2s}`.
+identity can fail: in `ℚ(i)` the place above `2` gives the factor `1 − 2^{−s}` where
+`1 − 2^{−2s}` would be needed, and at `s = 1` these are `1/2` and `3/4`.
 
 Hence, if `E / E⁺` is unramified at every finite place, regrouping the factors along the places of
 `E⁺` turns the Euler product of `ζ_{E⁺}` at `2s` into a product over the finite places of `E`:
