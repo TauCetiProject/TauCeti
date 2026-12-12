@@ -103,10 +103,11 @@ instance : SetLike.GradedMonoid (gradedPiece P n Λ) where
 theorem isInternal_gradedPiece (hP : P.IsHomogeneous) :
     DirectSum.IsInternal (gradedPiece P n Λ) := by
   let : Fact P.IsHomogeneous := ⟨hP⟩
-  have hker : RingHom.ker (mkAlgHom (P := P) (n := n) (Λ := Λ)) =
+  have hker : RingHom.ker (mkAlgHom (P := P) (n := n) (Λ := Λ) :
+      QuiverHeckeAlgebra P n →+* CyclotomicQuiverHeckeAlgebra P n Λ) =
       (cyclotomicIdeal P n Λ).asIdeal := by
     ext a
-    simp only [RingHom.mem_ker, mkAlgHom_eq_zero_iff, TwoSidedIdeal.mem_asIdeal]
+    simp only [RingHom.mem_ker, RingHom.coe_coe, mkAlgHom_eq_zero_iff, TwoSidedIdeal.mem_asIdeal]
   exact TauCeti.GradedAlgebra.isInternal_map (QuiverHeckeAlgebra.gradedPiece P n)
     mkAlgHom mkAlgHom_surjective (hker ▸ isHomogeneous_cyclotomicIdeal)
 
