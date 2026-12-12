@@ -57,6 +57,8 @@ function `cᵈ`.
   polynomials in the first column are exactly the functions with `f(g b) = χ(b)ᵈ f(g)`.
 * `TauCeti.SpecialLinear.rightWeightSubcomodule_diagonalGroupLike_zpow_eq_bot_of_neg`: there is no
   nonzero function with `f(g b) = χ(b)ⁿ f(g)` when `n < 0`.
+* `TauCeti.SpecialLinear.not_isOfFinOrder_diagonalGroupLike_two_zero`: the character `χ` has
+  infinite order over a nonzero ring.
 * `TauCeti.SpecialLinear.binaryFormsInducedHom`, with
   `TauCeti.SpecialLinear.binaryFormsInducedHom_bijective`: the isomorphism of comodules from the
   binary forms of degree `d` onto the comodule induced from the character `χ⁻ᵈ`.
@@ -259,6 +261,26 @@ theorem rightWeightSubcomodule_diagonalGroupLike_zpow_eq_bot_of_neg {n : ℤ} (h
     exact zero_mem _
   · rw [Subcomodule.mem_bot.mp hF]
     exact zero_mem _
+
+/-- **The first diagonal character of the upper-triangular subgroup of `SL₂` has infinite order**
+over a nonzero ring: the function `aᵈ` has weight `χᵈ`, and it is not constant for `d > 0`. So the
+powers `χⁿ`, `n : ℤ`, are pairwise distinct (`injective_zpow_iff_not_isOfFinOrder`). -/
+theorem not_isOfFinOrder_diagonalGroupLike_two_zero [Nontrivial R] :
+    ¬IsOfFinOrder (UpperTriangular.diagonalGroupLike R 2 0) := by
+  let _ := polynomialComodule R 2
+  let _ := Comodule.leftRegular R (coordinateHopfAlgebra R 2)
+  rw [isOfFinOrder_iff_pow_eq_one]
+  rintro ⟨d, hd, h⟩
+  -- The function `aᵈ` has weight `χᵈ = 1 = χ⁰`, so it is a polynomial of degree `0` in `(a, c)`.
+  have hmem : columnOrbitHom R 2 0 (MvPolynomial.X 0 ^ d) ∈ binaryFormFunctions R 0 := by
+    rw [binaryFormFunctions_eq_rightWeightSubcomodule, pow_zero, ← h,
+      ← binaryFormFunctions_eq_rightWeightSubcomodule]
+    exact mem_binaryFormFunctions.mpr ⟨_, MvPolynomial.isHomogeneous_X_pow 0 d, rfl⟩
+  obtain ⟨f, hf, hfd⟩ := mem_binaryFormFunctions.mp hmem
+  rw [columnOrbitHom_two_zero_injective hfd] at hf
+  refine hd.ne' ((MvPolynomial.isHomogeneous_X_pow 0 d).inj_right hf ?_)
+  rw [MvPolynomial.X_pow_eq_monomial]
+  exact MvPolynomial.monomial_eq_zero.not.mpr one_ne_zero
 
 /-! ### The induced comodules -/
 
