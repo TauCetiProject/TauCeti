@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Probability.Kernel.Matrix.Transition
 public import TauCeti.Probability.Process.MarkovChain
-public import Mathlib.Probability.Moments.Basic
 import TauCeti.Probability.MarkovChain.MarkovProperty
 import TauCeti.Probability.Moments.Azuma
 
@@ -107,7 +106,7 @@ theorem integral_exp_mul_sum_sub_transitionMatrix_mulVec_le [Fintype S] (κ : Ke
       (f := fun q => exp (s * F q.1) * exp (s * (g q.2 - P (q.1 (Fin.last n)))))).comp_measurable
       hpair
     simp only [Function.comp_def, Fin.val_last] at hint
-    rw [integral_mul_comp_eval_succ_markovChainLaw ν κ n (H := fun w => exp (s * F w))
+    rw [Measure.integral_mul_comp_eval_succ_markovChainLaw ν κ n (H := fun w => exp (s * F w))
       (K := fun x y => exp (s * (g y - P x))) (measurable_of_finite _) (measurable_of_finite _)
       hint]
     calc ∫ ω, exp (s * F fun i => ω i) * ∫ y, exp (s * (g y - P (ω n))) ∂κ (ω n)

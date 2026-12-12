@@ -34,7 +34,7 @@ This file proves it in the following forms.
   `𝔼[F (X j) (X (j + 1)) | X 0, …, X j] = ∫ F (X j) y dκ (X j) y` almost surely
   (`MeasureTheory.Measure.condExp_comp_eval_eval_succ_markovChainLaw`); in integral form,
   `E[H (X 0, …, X n) K (X n, X (n + 1))] = E[H (X 0, …, X n) ∫ K (X n, y) dκ (X n) y]`
-  (`TauCeti.Probability.integral_mul_comp_eval_succ_markovChainLaw`).
+  (`MeasureTheory.Measure.integral_mul_comp_eval_succ_markovChainLaw`).
 * Without conditioning, the future path is again a chain, started from the time-`n` law:
   `(markovChainLaw ν κ).map (shift α)^[n] = markovChainLaw ((κ ^ n) ∘ₘ ν) κ`
   (`MeasureTheory.Measure.markovChainLaw_map_shift_iterate`); from a state `x`, the probability
@@ -379,7 +379,8 @@ theorem _root_.MeasureTheory.Measure.condExp_comp_eval_eval_succ_markovChainLaw
 measurable function `H` of the prefix `(X 0, …, X n)` and a measurable function `K` of two states
 with `H (X 0, …, X n) K (X n, X (n + 1))` integrable,
 `E[H (X 0, …, X n) K (X n, X (n + 1))] = E[H (X 0, …, X n) ∫ K (X n, y) dκ (X n) y]`. -/
-theorem integral_mul_comp_eval_succ_markovChainLaw [SFinite ν] (n : ℕ)
+theorem _root_.MeasureTheory.Measure.integral_mul_comp_eval_succ_markovChainLaw
+    [SFinite ν] (n : ℕ)
     {H : (Fin (n + 1) → α) → ℝ} {K : α → α → ℝ} (hH : Measurable H)
     (hK : Measurable (Function.uncurry K))
     (hint : Integrable (fun ω => H (fun i => ω i) * K (ω n) (ω (n + 1))) (markovChainLaw ν κ)) :
