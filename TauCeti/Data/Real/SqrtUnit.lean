@@ -34,4 +34,10 @@ theorem sqrtUnit_pos {Q : ℝ} (hQ : 0 < Q) : 0 < (sqrtUnit hQ : ℝ) :=
 theorem sqrtUnit_sq {Q : ℝ} (hQ : 0 < Q) : (sqrtUnit hQ : ℝ) ^ 2 = Q :=
   Real.sq_sqrt hQ.le
 
+/-- The positive square root of the square of a positive real unit is that unit. -/
+@[simp]
+theorem sqrtUnit_sq_eq {q : ℝˣ} (hq : 0 < (q : ℝ)) :
+    sqrtUnit (sq_pos_of_pos hq) = q :=
+  Units.ext ((coe_sqrtUnit _).trans (Real.sqrt_sq hq.le))
+
 end Real

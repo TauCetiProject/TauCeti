@@ -86,6 +86,7 @@ noncomputable def regularShuffleRightProjector (k : ℕ) (Q : ℝ)
 
 open Classical in
 /-- The entries of `B_t`. -/
+@[simp]
 theorem regularShuffleRightProjector_apply (k : ℕ) (Q : ℝ)
     (t : Σ μ : (n + 1).Partition, StandardYoungTableau (YoungDiagram.ofPartition μ))
     (x y : ShuffleMask k (n + 1) × Equiv.Perm (Fin (n + 1))) :
@@ -137,6 +138,14 @@ theorem sum_regularShuffleRightProjector (k : ℕ) {Q : ℝ} (hQ : 0 < Q) :
       (regularRightPathProjector Q t) = 1
   rw [← map_sum, sum_regularRightPathProjector hQ]
   exact Matrix.one_kronecker_one
+
+/-- The right shuffle projectors form a complete orthogonal family at positive parameters. -/
+theorem completeOrthogonalIdempotents_regularShuffleRightProjector (k : ℕ)
+    {Q : ℝ} (hQ : 0 < Q) :
+    CompleteOrthogonalIdempotents (regularShuffleRightProjector (n := n) k Q) := by
+  classical
+  exact ⟨OrthogonalIdempotents.iff_mul_eq.mpr (regularShuffleRightProjector_mul k hQ),
+    sum_regularShuffleRightProjector k hQ⟩
 
 /-- For `q > 0`, `B_t` at `Q = q²` is the matrix of right multiplication by the path
 idempotent `e_t` for the Hecke parameter `q`, applied at every mask. -/
@@ -206,7 +215,7 @@ theorem regularShuffleYoungProjector_sq (q : ℝˣ) (hq : 0 < (q : ℝ))
       regularShuffleRep q k n
         (∑ t, seminormalPathIdempotent (additiveContent_sq_ne_zero hq) ⟨Λ, t⟩) := by
   have hQ : 0 < (q : ℝ) ^ 2 := sq_pos_of_pos hq
-  have hu : Real.sqrtUnit hQ = q := Units.ext ((Real.coe_sqrtUnit hQ).trans (Real.sqrt_sq hq.le))
+  have hu : Real.sqrtUnit hQ = q := Real.sqrtUnit_sq_eq hq
   have key : ∀ (q' : ℝˣ) (_ : q' = q)
       (hn' : ∀ d : ℕ, 0 < d → d ≤ k + (n + 1) → additiveContent ((q' : ℝ) ^ 2) d ≠ 0),
       regularShuffleRep q' k n (∑ t, seminormalPathIdempotent hn' ⟨Λ, t⟩) =
@@ -255,6 +264,14 @@ theorem sum_regularShuffleYoungProjector (k : ℕ) {Q : ℝ} (hQ : 0 < Q) :
   simp only [regularShuffleYoungProjector_of_pos _ hQ, ← map_sum]
   rw [← Fintype.sum_sigma (fun t => seminormalPathIdempotent _ t), sum_seminormalPathIdempotent,
     map_one]
+
+/-- The young shuffle projectors form a complete orthogonal family at positive parameters. -/
+theorem completeOrthogonalIdempotents_regularShuffleYoungProjector (k : ℕ)
+    {Q : ℝ} (hQ : 0 < Q) :
+    CompleteOrthogonalIdempotents (regularShuffleYoungProjector (n := n) k Q) := by
+  classical
+  exact ⟨OrthogonalIdempotents.iff_mul_eq.mpr (regularShuffleYoungProjector_mul k hQ),
+    sum_regularShuffleYoungProjector k hQ⟩
 
 /-- The Young projectors are symmetric at every parameter. -/
 @[simp]
@@ -342,21 +359,31 @@ theorem continuousOn_regularShuffleYoungProjector (k : ℕ) (Λ : (k + (n + 1)).
       ((continuous_regularShuffleMatrix i).comp Real.continuous_sqrt).continuousOn
   exact hc.smul (continuousOn_list_prod _ fun i _ => hg i)
 
+/-- At every positive parameter, each right shuffle path projector is an orthogonal projection. -/
+theorem isStarProjection_regularShuffleRightProjector (k : ℕ) {Q : ℝ} (hQ : 0 < Q)
+    (t : Σ μ : (n + 1).Partition, StandardYoungTableau (YoungDiagram.ofPartition μ)) :
+    IsStarProjection (regularShuffleRightProjector k Q t) := by
+  refine ⟨isIdempotentElem_regularShuffleRightProjector k hQ t, ?_⟩
+  simp only [IsSelfAdjoint, star_eq_conjTranspose, conjTranspose_eq_transpose_of_trivial,
+    transpose_regularShuffleRightProjector]
+
+/-- At every positive parameter, each shuffle Young projector is an orthogonal projection. -/
+theorem isStarProjection_regularShuffleYoungProjector (k : ℕ) {Q : ℝ} (hQ : 0 < Q)
+    (Λ : (k + (n + 1)).Partition) :
+    IsStarProjection (regularShuffleYoungProjector (n := n) k Q Λ) := by
+  refine ⟨isIdempotentElem_regularShuffleYoungProjector k hQ Λ, ?_⟩
+  simp only [IsSelfAdjoint, star_eq_conjTranspose, conjTranspose_eq_transpose_of_trivial,
+    transpose_regularShuffleYoungProjector]
+
 /-- At every positive parameter, `z_Λ B_t` is an orthogonal projection of the fixed Euclidean
 carrier: a symmetric idempotent matrix. -/
 theorem isStarProjection_regularShuffleYoungProjector_mul_regularShuffleRightProjector (k : ℕ)
     {Q : ℝ} (hQ : 0 < Q) (Λ : (k + (n + 1)).Partition)
     (t : Σ μ : (n + 1).Partition, StandardYoungTableau (YoungDiagram.ofPartition μ)) :
-    IsStarProjection (regularShuffleYoungProjector k Q Λ * regularShuffleRightProjector k Q t) := by
-  have hz : IsStarProjection (regularShuffleYoungProjector k Q Λ) := by
-    refine ⟨isIdempotentElem_regularShuffleYoungProjector k hQ Λ, ?_⟩
-    simp only [IsSelfAdjoint, star_eq_conjTranspose, conjTranspose_eq_transpose_of_trivial,
-      transpose_regularShuffleYoungProjector]
-  have ht : IsStarProjection (regularShuffleRightProjector k Q t) := by
-    refine ⟨isIdempotentElem_regularShuffleRightProjector k hQ t, ?_⟩
-    simp only [IsSelfAdjoint, star_eq_conjTranspose, conjTranspose_eq_transpose_of_trivial,
-      transpose_regularShuffleRightProjector]
-  exact hz.mul ht (commute_regularShuffleYoungProjector_regularShuffleRightProjector k Q Λ t)
+    IsStarProjection (regularShuffleYoungProjector k Q Λ * regularShuffleRightProjector k Q t) :=
+  (isStarProjection_regularShuffleYoungProjector k hQ Λ).mul
+    (isStarProjection_regularShuffleRightProjector k hQ t)
+    (commute_regularShuffleYoungProjector_regularShuffleRightProjector k Q Λ t)
 
 /-- `z_Λ B_t` varies continuously on the whole positive half-line, including `Q = 1`. -/
 @[fun_prop]

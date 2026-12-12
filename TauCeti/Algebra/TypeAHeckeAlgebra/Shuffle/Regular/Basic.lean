@@ -157,10 +157,6 @@ theorem regularShuffleRep_smul_T (q : Rˣ) (i : Fin (k + (n + 1) - 1)) :
     regularShuffleRep q k n ((q : R) • T q i) = regularShuffleMatrix k (q : R) i := by
   classical
   ext ⟨S, v⟩ ⟨S', w⟩
-  have hswap (S : ShuffleMask k (n + 1))
-      (h : BraidGroup.strand i ∈ S.val ↔ BraidGroup.strandSucc i ∉ S.val) :
-      S ≠ S.swap (BraidGroup.strand i) (BraidGroup.strandSucc i) :=
-    Ne.symm (ShuffleMask.swap_ne_self h)
   rw [map_smul, Matrix.smul_apply, regularShuffleRep_apply, smul_eq_mul]
   have hT : (basisTw q (permCoxeterSystem (n + 1))).repr (Tw q (permCoxeterSystem (n + 1)) w) =
       Finsupp.single w 1 := by
@@ -175,13 +171,18 @@ theorem regularShuffleRep_smul_T (q : Rˣ) (i : Fin (k + (n + 1) - 1)) :
     simp only [regularShuffleMatrix, ha, hb, Pi.single_apply, ↓reduceIte, Prod.mk.injEq]
     by_cases h1 : S' = S
     · subst h1
-      simp [hT, Finsupp.single_apply, eq_comm, hswap _ (by tauto), mul_sub, sq]
+      simp only [↓reduceIte, eq_comm, map_sub, map_smul, hT, Finsupp.smul_single,
+        smul_eq_mul, mul_one, Finsupp.single_sub, Finsupp.coe_sub, Pi.sub_apply,
+        Finsupp.single_apply, mul_sub, mul_ite, mul_zero, Units.mul_inv,
+        (ShuffleMask.swap_ne_self (S := S') (a := BraidGroup.strand i)
+          (b := BraidGroup.strandSucc i) (by tauto)).symm, false_and, true_and,
+        map_zero, Finsupp.coe_zero, Pi.zero_apply, sq]
       split_ifs <;> ring
     · by_cases h2 : S' = S.swap (BraidGroup.strand i) (BraidGroup.strandSucc i)
       · subst h2
-        have h3 : S ≠ S.swap (BraidGroup.strand i) (BraidGroup.strandSucc i) :=
-          hswap _ (by tauto)
-        simp [hT, Finsupp.single_apply, eq_comm, h3]
+        simp [hT, Finsupp.single_apply, eq_comm,
+          (ShuffleMask.swap_ne_self (S := S) (a := BraidGroup.strand i)
+            (b := BraidGroup.strandSucc i) (by tauto)).symm]
       · simp [h1, Ne.symm h1, h2, Ne.symm h2]
   · rw [shuffleRep_T_apply_of_notMem_of_mem _ ha hb]
     simp only [regularShuffleMatrix, ha, hb, Pi.single_apply, ↓reduceIte, Prod.mk.injEq]
@@ -206,17 +207,15 @@ theorem transpose_regularShuffleMatrix (s : R) (i : Fin (k + (n + 1) - 1)) :
     (regularShuffleMatrix k s i)ᵀ = regularShuffleMatrix k s i := by
   classical
   ext ⟨S, v⟩ ⟨S', w⟩
-  have hswap (S : ShuffleMask k (n + 1))
-      (h : BraidGroup.strand i ∈ S.val ↔ BraidGroup.strandSucc i ∉ S.val) :
-      S ≠ S.swap (BraidGroup.strand i) (BraidGroup.strandSucc i) :=
-    Ne.symm (ShuffleMask.swap_ne_self h)
   simp only [transpose_apply, regularShuffleMatrix, Prod.mk.injEq]
   by_cases h1 : S' = S
   · subst h1
     by_cases ha : BraidGroup.strand i ∈ S'.val <;> by_cases hb : BraidGroup.strandSucc i ∈ S'.val
     · simp [ha, hb, eq_comm]
-    · simp [ha, hb, eq_comm, hswap _ (by tauto)]
-    · simp [ha, hb, eq_comm, hswap _ (by tauto)]
+    · simp [ha, hb, eq_comm, (ShuffleMask.swap_ne_self (S := S') (a := BraidGroup.strand i)
+        (b := BraidGroup.strandSucc i) (by tauto)).symm]
+    · simp [ha, hb, eq_comm, (ShuffleMask.swap_ne_self (S := S') (a := BraidGroup.strand i)
+        (b := BraidGroup.strandSucc i) (by tauto)).symm]
     · simp only [ha, hb, ↓reduceIte]
       split_ifs
       · exact congrFun (congrFun (CoxeterSystem.transpose_heckeLeftMatrix _ _ _) v) w

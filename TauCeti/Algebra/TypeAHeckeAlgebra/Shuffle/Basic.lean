@@ -835,8 +835,8 @@ theorem shuffleRep_T_single_of_mem_of_notMem {i : Fin (k + l - 1)} {S : ShuffleM
     shuffleRep k ρ (T q i) (Pi.single S u) =
       ((q : R) - ↑q⁻¹) • (Pi.single S u : ShuffleMask k l → U) -
         Pi.single (S.swap (BraidGroup.strand i) (BraidGroup.strandSucc i)) u := by
-  have hne : S.swap (BraidGroup.strand i) (BraidGroup.strandSucc i) ≠ S := fun h ↦
-    hb (by rw [← h] at ha; simpa using ha)
+  have hne : S.swap (BraidGroup.strand i) (BraidGroup.strandSucc i) ≠ S :=
+    ShuffleMask.swap_ne_self (by tauto)
   ext M
   by_cases hM : M = S
   · subst hM
@@ -854,8 +854,8 @@ theorem shuffleRep_T_single_of_notMem_of_mem {i : Fin (k + l - 1)} {S : ShuffleM
     (ha : BraidGroup.strand i ∉ S.val) (hb : BraidGroup.strandSucc i ∈ S.val) (u : U) :
     shuffleRep k ρ (T q i) (Pi.single S u) =
       -Pi.single (S.swap (BraidGroup.strand i) (BraidGroup.strandSucc i)) u := by
-  have hne : S.swap (BraidGroup.strand i) (BraidGroup.strandSucc i) ≠ S := fun h ↦
-    ha (by rw [← h] at hb; simpa using hb)
+  have hne : S.swap (BraidGroup.strand i) (BraidGroup.strandSucc i) ≠ S :=
+    ShuffleMask.swap_ne_self (by tauto)
   ext M
   by_cases hM : M = S
   · subst hM

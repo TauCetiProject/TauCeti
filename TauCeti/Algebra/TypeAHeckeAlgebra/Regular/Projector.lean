@@ -41,11 +41,6 @@ namespace TauCeti.TypeAHeckeAlgebra
 
 open YoungTableau Matrix
 
-/-- Positive real unit parameters have nonzero additive contents at positive natural indices. -/
-theorem additiveContent_sq_ne_zero {q : ℝˣ} (hq : 0 < (q : ℝ)) {m : ℕ} :
-    ∀ d : ℕ, 0 < d → d ≤ m → additiveContent ((q : ℝ) ^ 2) d ≠ 0 :=
-  fun _ hd _ => additiveContent_natCast_ne_zero_of_pos (sq_pos_of_pos hq) hd
-
 variable {n : ℕ}
 
 private abbrev Path (n : ℕ) :=
