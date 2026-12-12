@@ -131,4 +131,76 @@ lemma isoRestrictScalarsObjOfHom_inv_hom_apply (f : k →+* K) (C : CommAlgCat.{
     (isoRestrictScalarsObjOfHom f C φ hφ).inv.hom c = c :=
   (rfl)
 
+
+/-- Restricting scalars along `RingHom.id k` is naturally isomorphic to the identity functor. -/
+noncomputable def restrictScalarsIdIso (k : Type u) [CommRing k] :
+    restrictScalars.{x} (RingHom.id k) ≅ 𝟭 (CommAlgCat.{x} k) :=
+  NatIso.ofComponents
+    (fun A ↦
+      { hom := ofHom (R := k) (X := restrictScalarsObj (RingHom.id k) A) (Y := A)
+          { toRingHom := RingHom.id _
+            commutes' := fun r ↦ algebraMap_restrictScalarsObj (RingHom.id k) A r }
+        inv := ofHom (R := k) (X := A) (Y := restrictScalarsObj (RingHom.id k) A)
+          { toRingHom := RingHom.id _
+            commutes' := fun r ↦ (algebraMap_restrictScalarsObj (RingHom.id k) A r).symm }
+        hom_inv_id := hom_ext (AlgHom.ext fun _ ↦ rfl)
+        inv_hom_id := hom_ext (AlgHom.ext fun _ ↦ rfl) })
+    fun χ ↦ hom_ext (AlgHom.ext fun a ↦ by
+      simp only [hom_comp, AlgHom.comp_apply, Functor.id_map]
+      exact restrictScalarsMap_hom_apply (RingHom.id k) χ a)
+
+/-- The forward component of `restrictScalarsIdIso k` acts as the identity on elements. -/
+@[simp]
+lemma restrictScalarsIdIso_hom_app_hom_apply (k : Type u) [CommRing k] (A : CommAlgCat.{x} k)
+    (a : A) :
+    ((restrictScalarsIdIso.{x} k).hom.app A).hom a = a :=
+  (rfl)
+
+/-- The inverse component of `restrictScalarsIdIso k` acts as the identity on elements. -/
+@[simp]
+lemma restrictScalarsIdIso_inv_app_hom_apply (k : Type u) [CommRing k] (A : CommAlgCat.{x} k)
+    (a : A) :
+    ((restrictScalarsIdIso.{x} k).inv.app A).hom a = a :=
+  (rfl)
+
+/-- Restricting scalars along a composite `g.comp f` is naturally isomorphic to restricting
+along `g` and then along `f`. -/
+noncomputable def restrictScalarsCompIso {L : Type*} [CommRing L] (f : k →+* K) (g : K →+* L) :
+    restrictScalars.{x} (g.comp f) ≅ restrictScalars.{x} g ⋙ restrictScalars.{x} f :=
+  NatIso.ofComponents
+    (fun A ↦
+      { hom := ofHom (R := k) (X := restrictScalarsObj (g.comp f) A)
+          (Y := restrictScalarsObj f (restrictScalarsObj g A))
+          { toRingHom := RingHom.id _
+            commutes' := fun r ↦
+              (algebraMap_restrictScalarsObj (g.comp f) A r).trans
+                (algebraMap_restrictScalarsObj f (restrictScalarsObj g A) r).symm }
+        inv := ofHom (R := k) (X := restrictScalarsObj f (restrictScalarsObj g A))
+          (Y := restrictScalarsObj (g.comp f) A)
+          { toRingHom := RingHom.id _
+            commutes' := fun r ↦
+              (algebraMap_restrictScalarsObj f (restrictScalarsObj g A) r).trans
+                (algebraMap_restrictScalarsObj (g.comp f) A r).symm }
+        hom_inv_id := hom_ext (AlgHom.ext fun _ ↦ rfl)
+        inv_hom_id := hom_ext (AlgHom.ext fun _ ↦ rfl) })
+    fun χ ↦ hom_ext (AlgHom.ext fun a ↦ by
+      simp only [hom_comp, AlgHom.comp_apply, Functor.comp_map]
+      exact (restrictScalarsMap_hom_apply (g.comp f) χ a).trans
+        ((restrictScalarsMap_hom_apply f (restrictScalarsMap g χ) a).trans
+          (restrictScalarsMap_hom_apply g χ a)).symm)
+
+/-- The forward component of `restrictScalarsCompIso f g` acts as the identity on elements. -/
+@[simp]
+lemma restrictScalarsCompIso_hom_app_hom_apply {L : Type*} [CommRing L] (f : k →+* K)
+    (g : K →+* L) (A : CommAlgCat.{x} L) (a : A) :
+    ((restrictScalarsCompIso.{x} f g).hom.app A).hom a = a :=
+  (rfl)
+
+/-- The inverse component of `restrictScalarsCompIso f g` acts as the identity on elements. -/
+@[simp]
+lemma restrictScalarsCompIso_inv_app_hom_apply {L : Type*} [CommRing L] (f : k →+* K)
+    (g : K →+* L) (A : CommAlgCat.{x} L) (a : A) :
+    ((restrictScalarsCompIso.{x} f g).inv.app A).hom a = a :=
+  (rfl)
+
 end CommAlgCat
