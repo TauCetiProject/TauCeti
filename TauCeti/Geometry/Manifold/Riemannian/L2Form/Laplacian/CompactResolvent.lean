@@ -16,11 +16,11 @@ import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Rellich.BesselPotential
 # Operators on `L²` forms with domain in `H²`, and the compact resolvent of the Hodge Laplacian
 
 Let `M` be a compact Riemannian manifold without boundary, modelled on `ℝⁿ`, with a smooth metric,
-and let `T` be a closed operator on the space `L²Ωᵏ(M)` of square-integrable `k`-forms with `-1`
-in its resolvent set, such as a nonnegative self-adjoint Laplacian. This file proves that if every
-element of the domain of `T` is `H²` near every point, then `T` has compact resolvent
-(`TauCeti.L2Form.hasCompactResolvent_of_isLocallySobolevAt_two`), and applies this to the Hodge
-Laplacian `Δ` on `(k + 1)`-forms of an oriented `M` of dimension `m = k + 2 + l`
+and let `T` be a closed operator on the space `L²Ωᵏ(M)` of square-integrable `k`-forms with a real
+point `λ` in its resolvent set, such as a nonnegative self-adjoint Laplacian with `λ = -1`. This
+file proves that if every element of the domain of `T` is `H²` near every point, then `T` has
+compact resolvent (`TauCeti.L2Form.hasCompactResolvent_of_isLocallySobolevAt_two`), and applies
+this to the Hodge Laplacian `Δ` on `(k + 1)`-forms of an oriented `M` of dimension `m = k + 2 + l`
 (`TauCeti.L2Form.hodgeLaplacian`), whose domain lies in `H²` by elliptic regularity: `Δ` has compact
 resolvent (`TauCeti.L2Form.hasCompactResolvent_hodgeLaplacian`), so that the space of `L²` harmonic
 forms, its kernel, is finite-dimensional (`TauCeti.L2Form.finiteDimensional_harmonicSpace`). The
@@ -39,7 +39,7 @@ metric, `β ↦ ⟪u, β⟫` (`TauCeti.L2Form.testPairing`), and this functional
 * **`H²` regularity.** If the domain of `T` lies in `H²_loc`, it lies in `H²`, by the independence
   of the Sobolev spaces of the partition
   (`TauCeti.SquareChartPartition.memSobolev_iff_forall_isLocallySobolevAt`). The resolvent
-  `(-1 - T)⁻¹`, read as a map into `H²`, has closed graph, since convergence in `L²` and in `H²`
+  `(λ - T)⁻¹`, read as a map into `H²`, has closed graph, since convergence in `L²` and in `H²`
   both give convergence against each test form, so it is bounded. This gives the estimate
   `‖u‖_{H²} ≤ C (‖u‖ + ‖T u‖)` on the domain of `T`
   (`TauCeti.L2Form.exists_norm_ofMemSobolev_two_le_of_isLocallySobolevAt_two`). For the Hodge
@@ -55,8 +55,8 @@ metric, `β ↦ ⟪u, β⟫` (`TauCeti.L2Form.testPairing`), and this functional
 
 * `TauCeti.L2Form.exists_norm_ofMemSobolev_two_le_of_isLocallySobolevAt_two`,
   `TauCeti.L2Form.hasCompactResolvent_of_isLocallySobolevAt_two`: an operator on `L²` forms with
-  `-1` in its resolvent set and domain in `H²_loc` satisfies `‖u‖_{H²} ≤ C (‖u‖ + ‖T u‖)` and has
-  compact resolvent.
+  a real point in its resolvent set and domain in `H²_loc` satisfies
+  `‖u‖_{H²} ≤ C (‖u‖ + ‖T u‖)` and has compact resolvent.
 * `TauCeti.L2Form.memSobolev_two_testPairing`, `TauCeti.L2Form.exists_norm_ofMemSobolev_two_le`:
   the domain of the Hodge Laplacian lies in `H²`, with `‖u‖_{H²} ≤ C (‖u‖ + ‖Δ u‖)`.
 * `TauCeti.L2Form.hasCompactResolvent_hodgeLaplacian`: the Hodge Laplacian on `L²` forms has
@@ -107,18 +107,18 @@ section Resolvent
 
 variable {T : L2Form 𝓘(ℝ, CoordinateSpace n) M k →ₗ.[ℝ] L2Form 𝓘(ℝ, CoordinateSpace n) M k}
 
-/-- The resolvent `(-1 - T)⁻¹` of an operator on `L²` forms whose domain lies in `H²_loc`, read as
+/-- The resolvent `(λ - T)⁻¹` of an operator on `L²` forms whose domain lies in `H²_loc`, read as
 a map into `H²`, is continuous: by the closed graph theorem, since both sides are tested against
 test forms. -/
 private theorem exists_toDistribution_eq_testPairing_resolvent
     (A : SquareChartPartition ι 𝓘(ℝ, CoordinateSpace n) (CoordinateSpace n [⋀^Fin k]→L[ℝ] ℝ)
       (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x [⋀^Fin k]→L[ℝ] Trivial M ℝ x))
-    (hT : (-1 : ℝ) ∈ T.resolventSet)
+    {lambda : ℝ} (hT : lambda ∈ T.resolventSet)
     (h2 : ∀ (u : T.domain) (x : M),
       BundleTest.IsLocallySobolevAt 2 (testPairing (u : L2Form 𝓘(ℝ, CoordinateSpace n) M k)) x) :
     ∃ Ψ : L2Form 𝓘(ℝ, CoordinateSpace n) M k →L[ℝ] A.sobolevSpace 2,
-      ∀ y, A.toDistribution 2 (Ψ y) = testPairing (T.resolvent (-1 : ℝ) y) := by
-  set R := T.resolvent (-1 : ℝ)
+      ∀ y, A.toDistribution 2 (Ψ y) = testPairing (T.resolvent lambda y) := by
+  set R := T.resolvent lambda
   have hR (y : L2Form 𝓘(ℝ, CoordinateSpace n) M k) : A.MemSobolev 2 (testPairing (R y)) :=
     A.memSobolev_iff_forall_isLocallySobolevAt.2 (h2 ⟨R y, LinearPMap.resolvent_mem_domain hT y⟩)
   let Ψ : L2Form 𝓘(ℝ, CoordinateSpace n) M k →ₗ[ℝ] A.sobolevSpace 2 :=
@@ -136,36 +136,38 @@ private theorem exists_toDistribution_eq_testPairing_resolvent
   exact ⟨⟨Ψ, hΨ⟩, fun y ↦ by simp [Ψ]⟩
 
 /-- **The `H²` estimate on a domain in `H²_loc`.** For a square chart partition of the bundle of
-`k`-forms on a compact manifold, and an operator `T` on `L²` forms with `-1` in its resolvent set
-whose domain lies in `H²_loc`, the `H²` norm of a form `u` in the domain of `T` is bounded by a
-constant times `‖u‖ + ‖T u‖`. -/
+`k`-forms on a compact manifold, and an operator `T` on `L²` forms with a real point in its
+resolvent set whose domain lies in `H²_loc`, the `H²` norm of a form `u` in the domain of `T` is
+bounded by a constant times `‖u‖ + ‖T u‖`. -/
 theorem exists_norm_ofMemSobolev_two_le_of_isLocallySobolevAt_two
     (A : SquareChartPartition ι 𝓘(ℝ, CoordinateSpace n) (CoordinateSpace n [⋀^Fin k]→L[ℝ] ℝ)
       (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x [⋀^Fin k]→L[ℝ] Trivial M ℝ x))
-    (hT : (-1 : ℝ) ∈ T.resolventSet)
+    {lambda : ℝ} (hT : lambda ∈ T.resolventSet)
     (h2 : ∀ (u : T.domain) (x : M),
       BundleTest.IsLocallySobolevAt 2 (testPairing (u : L2Form 𝓘(ℝ, CoordinateSpace n) M k)) x) :
     ∃ C : ℝ, ∀ u : T.domain,
       ‖A.ofMemSobolev 2 (A.memSobolev_iff_forall_isLocallySobolevAt.2 (h2 u))‖ ≤
         C * (‖(u : L2Form 𝓘(ℝ, CoordinateSpace n) M k)‖ + ‖T u‖) := by
   obtain ⟨Ψ, hΨ⟩ := exists_toDistribution_eq_testPairing_resolvent A hT h2
-  refine ⟨‖Ψ‖, fun u ↦ ?_⟩
-  -- `u` is the resolvent of `-u - T u`.
+  refine ⟨‖Ψ‖ * (|lambda| + 1), fun u ↦ ?_⟩
+  -- `u` is the resolvent of `λ u - T u`.
   have hu : A.ofMemSobolev 2 (A.memSobolev_iff_forall_isLocallySobolevAt.2 (h2 u)) =
-      Ψ ((-1 : ℝ) • (u : L2Form 𝓘(ℝ, CoordinateSpace n) M k) - T u) :=
+      Ψ (lambda • (u : L2Form 𝓘(ℝ, CoordinateSpace n) M k) - T u) :=
     A.toDistribution_injective 2 (by
       rw [hΨ, LinearPMap.resolvent_smul_sub_apply hT, A.toDistribution_ofMemSobolev])
-  rw [hu]
+  rw [hu, mul_assoc]
   refine (Ψ.le_opNorm _).trans (mul_le_mul_of_nonneg_left ?_ (by positivity))
   refine (norm_sub_le _ _).trans ?_
-  rw [norm_smul, norm_neg, norm_one, one_mul]
+  rw [norm_smul, Real.norm_eq_abs]
+  nlinarith [abs_nonneg lambda, norm_nonneg (u : L2Form 𝓘(ℝ, CoordinateSpace n) M k),
+    norm_nonneg (T u)]
 
 /-- **An operator on `L²` forms with domain in `H²` has compact resolvent.** On a compact
 Riemannian manifold without boundary, modelled on `ℝⁿ`, with a smooth metric, an operator `T` on
-the space `L²Ωᵏ(M)` of square-integrable `k`-forms with `-1` in its resolvent set, every element of
-whose domain is `H²` near every point, has compact resolvent. -/
+the space `L²Ωᵏ(M)` of square-integrable `k`-forms with a real point in its resolvent set, every
+element of whose domain is `H²` near every point, has compact resolvent. -/
 theorem hasCompactResolvent_of_isLocallySobolevAt_two [CompactSpace M]
-    (hT : (-1 : ℝ) ∈ T.resolventSet)
+    {lambda : ℝ} (hT : lambda ∈ T.resolventSet)
     (h2 : ∀ (u : T.domain) (x : M),
       BundleTest.IsLocallySobolevAt 2 (testPairing (u : L2Form 𝓘(ℝ, CoordinateSpace n) M k)) x) :
     T.HasCompactResolvent := by
@@ -180,14 +182,14 @@ theorem hasCompactResolvent_of_isLocallySobolevAt_two [CompactSpace M]
     (A.isCompactOperator_inclusion (by norm_num : (0 : ℝ) < 2)).comp_clm Ψ
   refine LinearPMap.HasCompactResolvent.of_isCompactOperator_resolvent hT ?_
   refine IsCompactOperator.of_norm_le_mul_norm
-    (T := (T.resolvent (-1 : ℝ)).toLinearMap) (C := C)
+    (T := (T.resolvent lambda).toLinearMap) (C := C)
     (T₀ := ((A.inclusion (by norm_num : (0 : ℝ) ≤ 2)).comp Ψ).toLinearMap) hK fun y ↦ ?_
   have hy : (A.inclusion (by norm_num : (0 : ℝ) ≤ 2)).comp Ψ y =
-      A.ofMemSobolev 0 (memSobolev_zero_testPairing A (T.resolvent (-1 : ℝ) y)) :=
+      A.ofMemSobolev 0 (memSobolev_zero_testPairing A (T.resolvent lambda y)) :=
     A.toDistribution_injective 0 (by
       rw [ContinuousLinearMap.comp_apply, SquareChartPartition.toDistribution_inclusion, hΨ,
         A.toDistribution_ofMemSobolev])
-  have h := hC (T.resolvent (-1 : ℝ) y)
+  have h := hC (T.resolvent lambda y)
   rw [← hy] at h
   exact h
 

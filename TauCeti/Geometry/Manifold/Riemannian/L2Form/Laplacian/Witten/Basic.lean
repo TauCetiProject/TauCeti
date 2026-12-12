@@ -65,9 +65,10 @@ each on its maximal domain. On an oriented boundaryless manifold:
   forms (`TauCeti.L2Form.wittenLaplacian_zero`).
 
 On a compact manifold every smooth form is compactly supported, so `Δ_t` extends the Witten
-Laplacian of all smooth forms. That its domain then consists of the forms of Sobolev class `H²`,
-and that its resolvent is compact, are statements of elliptic regularity which are not proved
-here.
+Laplacian of all smooth forms. Elliptic regularity for `Δ_t` is proved in
+`TauCeti.Geometry.Manifold.Riemannian.L2Form.Laplacian.Witten.Regularity`: its domain lies in
+`H²_loc` (`TauCeti.L2Form.isLocallySobolevAt_two_testPairing_wittenLaplacian`), and on a compact
+manifold its resolvent is compact (`TauCeti.L2Form.hasCompactResolvent_wittenLaplacian`).
 
 ## Main definitions
 
