@@ -47,8 +47,9 @@ of that action are in `TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic`.
   terms of those of `γ`.
 * `Matrix.SpecialLinearGroup.coe_mul_T_zpow`, `Matrix.SpecialLinearGroup.coe_mul_S`: explicit
   `2 × 2` matrices of `γ * T ^ n` and `γ * S` for `γ ∈ SL₂(ℤ)`.
-* `Matrix.SpecialLinearGroup.coe_S_inv_mul_mul_S`: over any commutative ring, conjugation by `S`
-  is inverse transpose, `S⁻¹ γ S = (γ⁻¹)ᵀ`.
+* `Matrix.SpecialLinearGroup.coe_S_inv_mul_mul_S`, `Matrix.SpecialLinearGroup.coe_S_mul_mul_S_inv`:
+  over any commutative ring, conjugation by `S` is inverse transpose,
+  `S⁻¹ γ S = (γ⁻¹)ᵀ = S γ S⁻¹`.
 -/
 
 public section
@@ -88,6 +89,21 @@ theorem coe_S_inv_mul_mul_S {R : Type*} [CommRing R] (γ : SL(2, R)) :
   fin_cases i <;> fin_cases j <;>
     simp [SL2_inv_expl, _root_.ModularGroup.coe_S, Matrix.mul_apply, Matrix.vecMul, dotProduct,
       Fin.sum_univ_two]
+
+/-- **Conjugation by the inverse of the modular inversion is inverse transpose too.** Every
+`γ ∈ SL₂(R)` satisfies `S γ S⁻¹ = (γ⁻¹)ᵀ`, as well as `S⁻¹ γ S = (γ⁻¹)ᵀ`
+(`coe_S_inv_mul_mul_S`): inverse transpose is an involution. -/
+theorem coe_S_mul_mul_S_inv {R : Type*} [CommRing R] (γ : SL(2, R)) :
+    ((((_root_.ModularGroup.S : SL(2, ℤ)) : SL(2, R)) * γ *
+        ((_root_.ModularGroup.S : SL(2, ℤ)) : SL(2, R))⁻¹ : SL(2, R)) : Matrix (Fin 2) (Fin 2) R) =
+      ((γ⁻¹ : SL(2, R)) : Matrix (Fin 2) (Fin 2) R)ᵀ := by
+  -- Apply `coe_S_inv_mul_mul_S` to the inverse of `S γ S⁻¹`, whose conjugate by `S⁻¹` is `γ⁻¹`.
+  have h := coe_S_inv_mul_mul_S
+    (((_root_.ModularGroup.S : SL(2, ℤ)) : SL(2, R)) * γ *
+      ((_root_.ModularGroup.S : SL(2, ℤ)) : SL(2, R))⁻¹)⁻¹
+  rw [inv_inv, conj_inv, ← mul_assoc, ← mul_assoc, inv_mul_cancel, one_mul,
+    inv_mul_cancel_right] at h
+  rw [h, Matrix.transpose_transpose]
 
 end Matrix.SpecialLinearGroup
 
