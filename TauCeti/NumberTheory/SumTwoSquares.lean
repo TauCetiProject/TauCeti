@@ -17,6 +17,9 @@ Fermat's two-square criterion, and describes the norms from the Gaussian rationa
 
 The proof uses Mathlib's `Nat.eq_sq_add_sq_iff` after clearing denominators, and
 `Rat.num_den_even_padicVal_of_even_padicVal` in the converse direction.
+
+In particular a natural number is a sum of two natural squares exactly when it is a sum of two
+rational squares (`Nat.eq_sq_add_sq_iff_rat`).
 -/
 
 public section
@@ -111,3 +114,17 @@ theorem eq_sq_add_sq_iff {a : ℚ} :
     fun ⟨ha, h⟩ ↦ exists_sq_add_sq_of_even_padicValRat ha h⟩
 
 end Rat
+
+namespace Nat
+
+/-- A natural number is a sum of two squares of natural numbers if and only if it is a sum of two
+squares of rational numbers. -/
+theorem eq_sq_add_sq_iff_rat {n : ℕ} :
+    (∃ a b : ℕ, n = a ^ 2 + b ^ 2) ↔ ∃ x y : ℚ, (n : ℚ) = x ^ 2 + y ^ 2 := by
+  refine ⟨fun ⟨a, b, h⟩ ↦ ⟨a, b, by exact_mod_cast h⟩, fun ⟨x, y, h⟩ ↦ ?_⟩
+  refine Nat.eq_sq_add_sq_iff.2 fun p hp hp4 ↦ ?_
+  have := Rat.even_padicValRat_sq_add_sq x y (Nat.prime_of_mem_primeFactors hp) hp4
+  rw [← h, padicValRat.of_nat] at this
+  simpa only [Nat.padicValNat_def] using (Int.even_natCast _).1 this
+
+end Nat
