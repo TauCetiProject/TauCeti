@@ -114,6 +114,12 @@ theorem indicatorOne_apply_of_notMem {S : Set (HeightOneSpectrum R)} {v : Height
   classical
   rw [indicatorOne_apply, ite_eq_right hv]
 
+/-- A multiplicative indicator adds to `1` the part of `a - 1` supported on `S`. -/
+theorem mulIndicator_eq_one_add_indicatorOne_mul_sub (S : Set (HeightOneSpectrum R))
+    (a : 𝔸ᶠ[R, K]) : mulIndicator S a = 1 + indicatorOne S * (a - 1) := by
+  refine ext K fun v ↦ ?_
+  by_cases hv : v ∈ S <;> simp [hv, add_apply, mul_apply, sub_apply]
+
 /-- The indicator of the empty set of places is `0`. -/
 @[simp]
 theorem indicatorOne_empty : indicatorOne (K := K) (∅ : Set (HeightOneSpectrum R)) = 0 :=
@@ -174,8 +180,9 @@ theorem indicatorOne_mul_mem_integralAdeles_iff (S : Set (HeightOneSpectrum R))
     (a : 𝔸ᶠ[R, K]) : indicatorOne S * a ∈ integralAdeles R K ↔
       ∀ v ∈ S, a v ∈ v.adicCompletionIntegers K := by
   have h : indicatorOne S * a + indicatorOne Sᶜ = mulIndicator S a := by
-    refine ext K fun v ↦ ?_
-    by_cases hv : v ∈ S <;> simp [hv, add_apply, mul_apply]
+    rw [mulIndicator_eq_one_add_indicatorOne_mul_sub, ← one_sub_indicatorOne]
+    simp only [mul_sub, mul_one, ← add_sub_assoc]
+    rw [add_comm 1]
   rw [← mulIndicator_mem_integralAdeles, ← h]
   exact ⟨fun ha ↦ add_mem ha (indicatorOne_mem_integralAdeles _), fun ha ↦ by
     simpa only [add_sub_cancel_right] using sub_mem ha (indicatorOne_mem_integralAdeles Sᶜ)⟩

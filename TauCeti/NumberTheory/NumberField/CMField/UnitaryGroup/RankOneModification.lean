@@ -7,7 +7,6 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.UnitaryTransvection
 public import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.Basic
-import Mathlib.LinearAlgebra.UnitaryGroup
 import TauCeti.Algebra.Star.Pi
 
 /-!
@@ -100,12 +99,10 @@ theorem one_add_neighborScale_mem_unitary {S : Set (HeightOneSpectrum (𝓞 E))}
   have hd : j * star j = 0 := by
     simpa only [j, FiniteAdeleRing.star_indicatorOne] using
       FiniteAdeleRing.indicatorOne_mul_indicatorOne_of_disjoint (K := E) hS
-  have hcut (z : 𝔸ᶠ[E]) : FiniteAdeleRing.mulIndicator S z = 1 + j * (z - 1) := by
-    ext w
-    by_cases hw : w ∈ S <;> simp [j, hw, FiniteAdeleRing.add_apply,
-      FiniteAdeleRing.mul_apply, FiniteAdeleRing.sub_apply]
-  have hx : (x : 𝔸ᶠ[E]) = 1 + j * ((π : 𝔸ᶠ[E]) - 1) := hcut _
-  have hxi : (↑x⁻¹ : 𝔸ᶠ[E]) = 1 + j * ((↑π⁻¹ : 𝔸ᶠ[E]) - 1) := hcut _
+  have hx : (x : 𝔸ᶠ[E]) = 1 + j * ((π : 𝔸ᶠ[E]) - 1) :=
+    FiniteAdeleRing.mulIndicator_eq_one_add_indicatorOne_mul_sub S _
+  have hxi : (↑x⁻¹ : 𝔸ᶠ[E]) = 1 + j * ((↑π⁻¹ : 𝔸ᶠ[E]) - 1) :=
+    FiniteAdeleRing.mulIndicator_eq_one_add_indicatorOne_mul_sub S _
   have hform : 1 + neighborScale S π = (x * (star x)⁻¹ : 𝔸ᶠ[E]) := by
     rw [neighborScale_def, ← star_inv, Units.coe_star, hx, hxi]
     simp only [star_add, star_mul, star_sub, star_one]
@@ -120,31 +117,20 @@ theorem neighborMatrix_mem_unitary [Fintype ι] {S : Set (HeightOneSpectrum (�
   let j := FiniteAdeleRing.indicatorOne (K := E) S
   let v := star (η * j)
   let u := neighborAxis S η e e'
-  let a := neighborScale S π
-  have hd : j * star j = 0 := by
-    simpa only [j, FiniteAdeleRing.star_indicatorOne] using
-      FiniteAdeleRing.indicatorOne_mul_indicatorOne_of_disjoint (K := E) hS
   have hv : star v * v = 0 := by
-    dsimp [v]
-    rw [star_star]
     calc
-      (η * j) * star (η * j) = (η * star η) * (j * star j) := by rw [star_mul]; ring
-      _ = 0 := by simp [hd]
+      star v * v = (η * star η) * (j * star j) := by
+        simp only [v, star_star, star_mul', mul_mul_mul_comm η j]
+      _ = 0 := by
+        simp only [j, FiniteAdeleRing.star_indicatorOne,
+          FiniteAdeleRing.indicatorOne_mul_indicatorOne_of_disjoint hS, mul_zero]
   have hu : star u ⬝ᵥ u = 1 := by
     have hu' : u = Pi.single e 1 + Pi.single e' v := by simp only [u, neighborAxis_def, v, j]
     rw [hu']
     simp [dotProduct_add, dotProduct_single, he, he.symm, hv]
-  have hs : star (1 + a) * (1 + a) = 1 :=
-    Unitary.star_mul_self_of_mem (one_add_neighborScale_mem_unitary hS π)
-  have ha : a + star a + a * star a * (star u ⬝ᵥ (1 : Matrix ι ι 𝔸ᶠ[E]) *ᵥ u) = 0 := by
-    rw [one_mulVec, hu, mul_one]
-    rw [star_add, star_one] at hs
-    linear_combination hs
-  rw [neighborMatrix_eq_unitaryTransvection]
-  apply Matrix.mem_unitaryGroup_iff'.2
-  simpa only [Matrix.mul_one] using
-    Matrix.star_unitaryTransvection_mul_mul_self_of_eq_zero (v := u)
-      (A := (1 : Matrix ι ι 𝔸ᶠ[E])) isHermitian_one ha
+  let z : unitary (𝔸ᶠ[E]) := ⟨1 + neighborScale S π, one_add_neighborScale_mem_unitary hS π⟩
+  simpa only [neighborMatrix_def, z, Subtype.coe_mk, add_sub_cancel_left] using
+    Matrix.one_add_smul_vecMulVec_star_mem_unitaryGroup u hu z
 
 /-- The rank-one entry at an arbitrary place, including overlapping conjugate supports. -/
 theorem neighborMatrix_apply_place (S : Set (HeightOneSpectrum (𝓞 E))) (π : (𝔸ᶠ[E])ˣ)
