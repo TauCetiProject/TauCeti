@@ -162,6 +162,11 @@ theorem projectiveCharpolyRev_eq_reverse_charpoly [Module.Free R M] (f : Module.
   rw [projectiveCharpolyRev_eq_charpolyRev (Module.Free.chooseBasis R M), ← Matrix.reverse_charpoly,
     charpoly_toMatrix]
 
+/-- On a free module of finite rank, `det (1 - X (c • id)) = (1 - c X) ^ rank`. -/
+theorem projectiveCharpolyRev_smul_id [Module.Free R M] (c : R) :
+    projectiveCharpolyRev (c • id : Module.End R M) = (1 - C c * X) ^ finrank R M := by
+  rw [projectiveCharpolyRev_eq_reverse_charpoly, reverse_charpoly_smul_id]
+
 /-- The constant coefficient of the reversed characteristic polynomial is `1`. -/
 @[simp]
 theorem coeff_projectiveCharpolyRev_zero (f : Module.End R M) :

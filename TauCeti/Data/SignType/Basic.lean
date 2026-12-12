@@ -48,6 +48,8 @@ distributive negation.
 * `SignType.coe_eq_neg_one_or_eq_zero_or_eq_one`: the image of a sign is `-1`, `0` or `1`.
 * `SignType.eq_and_eq_of_coe_add_mul_eq`: `a + m b = a' + m b'` in `ℤ` with `m ≥ 2` and nonzero
   signs `b`, `b'` forces `b = b'` and `a = a'`.
+* `Int.mem_range_signType_cast_iff`: an integer is the image of a sign if and only if it lies
+  between `-1` and `1`.
 -/
 
 public section
@@ -159,3 +161,17 @@ theorem eq_and_eq_of_coe_add_mul_eq {m : ℕ} (hm : 1 < m) {a a' b b' : SignType
   cases a <;> cases a' <;> cases b <;> cases b' <;> simp at hb hb' h ⊢ <;> omega
 
 end SignType
+
+namespace Int
+
+/-- An integer is the image of a sign if and only if it lies between `-1` and `1`. -/
+theorem mem_range_signType_cast_iff {x : ℤ} :
+    x ∈ Set.range SignType.cast ↔ -1 ≤ x ∧ x ≤ 1 := by
+  constructor
+  · rintro ⟨s, rfl⟩
+    cases s <;> simp
+  · intro h
+    obtain rfl | rfl | rfl : x = -1 ∨ x = 0 ∨ x = 1 := by omega
+    exacts [⟨-1, by simp⟩, ⟨0, by simp⟩, ⟨1, by simp⟩]
+
+end Int

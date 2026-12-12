@@ -61,17 +61,18 @@ private lemma walshCoeff_singleton_eq_zero_or_sq_eq_one {f : (ι → ZMod 2) →
     (i : ι) : walshCoeff f {i} = 0 ∨ walshCoeff f {i} ^ 2 = 1 := by
   -- The directional Laplacian in direction `i` is a multiple of `walsh {i}`.
   have hcoeff (S : Finset ι) (hS : S ≠ {i}) :
-      walshCoeff (fun x ↦ (f x - f (x + Pi.single i 1)) / 2) S = 0 := by
-    rw [walshCoeff_sub_add_single_div_two]
+      walshCoeff (fun x ↦ (2 : ℝ)⁻¹ • (f x - f (x + Pi.single i 1))) S = 0 := by
+    rw [walshCoeff_half_smul_sub_add_single]
     split_ifs with hi
     · refine hdeg S ?_
       by_contra! h
       exact hS (eq_singleton_iff_unique_mem.2 ⟨hi, fun j hj ↦ card_le_one.1 h j hj i hi⟩)
     · rfl
   -- Evaluating at `0` expresses the coefficient through two values of `f`.
-  have h0 := congrFun (eq_walshCoeff_smul_walsh hcoeff) 0
-  simp only [walshCoeff_sub_add_single_div_two, mem_singleton, ite_true, Pi.smul_apply,
-    walsh_zero, smul_eq_mul, mul_one, zero_add] at h0
+  have h0 := congrFun (eq_walsh_smul_walshCoeff hcoeff) 0
+  rw [walshCoeff_half_smul_sub_add_single] at h0
+  simp only [mem_singleton, ite_true,
+    walsh_zero, smul_eq_mul, one_mul, zero_add] at h0
   rw [← h0]
   rcases hf 0 with h | h <;> rcases hf (Pi.single i 1) with h' | h' <;> norm_num [h, h']
 
@@ -103,14 +104,14 @@ theorem forall_walshCoeff_eq_zero_iff_exists_eq_walsh {f : (ι → ZMod 2) → �
             card_eq_one.1 (le_antisymm hS1 (card_pos.2 (ne_empty_iff_nonempty.1 hS)))
           exact h i
     -- Then `f` is a multiple of `walsh T`, and its value at `0` is the multiplier.
-    have hfT := eq_walshCoeff_smul_walsh hzero
+    have hfT := eq_walsh_smul_walshCoeff hzero
     have h0 : f 0 = walshCoeff f T := by
       conv_lhs => rw [hfT]
       simp
     refine ⟨T, hT, ?_⟩
     rcases hf 0 with h | h
-    · exact .inl (by rw [hfT, ← h0, h, one_smul])
-    · exact .inr (by rw [hfT, ← h0, h, neg_one_smul])
+    · exact .inl (by rw [hfT, ← h0, h]; ext x; simp)
+    · exact .inr (by rw [hfT, ← h0, h]; ext x; simp)
   · rintro ⟨T, hT, rfl | rfl⟩ S hS <;>
       simp only [walshCoeff_neg, walshCoeff_walsh, neg_eq_zero, ite_eq_right_iff,
         one_ne_zero, imp_false] <;>
