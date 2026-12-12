@@ -23,7 +23,6 @@ so their cluster set is the full interval between their lower and upper limits.
 
 ## Main results
 
-
 * `TauCeti.mapClusterPt_atTop_of_frequently_le_of_frequently_ge`: a real sequence with vanishing
   increments that is frequently at most `c` and frequently at least `c` clusters at `c`.
 * `TauCeti.mapClusterPt_atTop_iff_of_tendsto_sub`: for a real sequence with vanishing increments,

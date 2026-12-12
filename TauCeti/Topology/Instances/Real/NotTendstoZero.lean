@@ -8,7 +8,13 @@ module
 public import Mathlib.Analysis.Normed.Group.Real
 import Mathlib.Tactic.Push
 
-/-! # Subsequences separated from zero -/
+/-!
+# Subsequences separated from zero
+
+A real sequence that fails to tend to zero has a subsequence, indexed by a strictly increasing
+map, whose terms all lie above some positive threshold or below its negative. Applied to
+evaluations of a functional, this gives a subsequence separated from zero on one side.
+-/
 
 public section
 

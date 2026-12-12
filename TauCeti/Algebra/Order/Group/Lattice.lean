@@ -7,7 +7,12 @@ module
 
 public import Mathlib.Algebra.Order.Group.Abs
 
-/-! # Inequalities in lattice-ordered additive groups -/
+/-!
+# Inequalities in lattice-ordered additive groups
+
+Taking the infimum with a fixed nonnegative element is subadditive on the positive cone.
+This inequality gives disjointness of finite sums whose terms are crosswise disjoint.
+-/
 
 public section
 

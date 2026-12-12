@@ -27,15 +27,14 @@ same choices. Additively, a sum of row maxima is bounded by `b` exactly when eve
 row per component has sum at most `b`.
 
 If every term of one finite sum is disjoint from every term of another, the two sums are
-disjoint. The proof uses subadditivity of absolute value and of infimum with a fixed
-nonnegative element on the positive cone.
+disjoint. In particular, summing a disjoint sequence over disjoint finite blocks gives
+disjoint block sums.
 
 ## Main results
 
 * `Finset.abs_sum_inf_abs_sum_eq_zero`: finite sums of crosswise disjoint terms are disjoint.
 * `Finset.sum_inf_le_sum_inf_of_nonneg` and `Finset.abs_sum_le_sum_abs_lattice`: subadditivity
   for taking the infimum on the positive cone and for absolute value.
-
 * `Finset.abs_sum_le_card_nsmul`: `|∑ i ∈ s, f i| ≤ #s • B` when `|f i| ≤ B` for every `i ∈ s`.
 * `Finset.card_nsmul_le_sum_sum_of_exists_le`: the total of a finite family of nonnegative
   weights bounds the cardinality of a subset times the threshold reached at each of its points.
