@@ -20,7 +20,9 @@ import TauCeti.CategoryTheory.Sites.EpiMono
 Filtered colimits of condensed modules are computed sectionwise, because on the coherent site of
 compact Hausdorff spaces the sheaf condition is a finite limit condition. Since the free condensed
 module `R[S]` on a compact Hausdorff space `S` corepresents sections over `S`
-(`CompHaus.freeModuleHomEquiv`), it is finitely presentable (`CompHaus.isFinitelyPresentable_free`).
+(`CompHaus.freeModuleHomEquiv`), it is finitely presentable (`CompHaus.isFinitelyPresentable_free`);
+this proof adapts the light-condensed `LightProfinite.isFinitelyPresentable_free`
+(`TauCeti.Condensed.Light.Colimits`).
 These free modules form a strong generator (`CondensedMod.isStrongGenerator_free`): a morphism of
 condensed modules is determined by its effect on sections, and a monomorphism that is surjective on
 sections is an isomorphism. Hence `CondensedMod.{u} R` is locally `ℵ₀`-presentable, and in

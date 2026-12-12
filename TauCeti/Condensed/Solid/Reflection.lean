@@ -34,8 +34,11 @@ properties:
 * `CondensedMod.profiniteFreeSolidificationIso`: for a profinite set `S`, the solidification of
   the free module `R[S]` is the free solid module `R[S]^solid`, naturally in `S`, compatibly with
   the solidification map `R[S] ⟶ R[S]^solid`
-  (`CondensedMod.unit_app_comp_profiniteFreeSolidificationIso_hom_app`); in particular the unit
-  at `R[S]` is an isomorphism for finite `S`.
+  (`CondensedMod.solidificationAdjunction_unit_app_comp_profiniteFreeSolidificationIso_hom_app`);
+  in particular the unit at `R[S]` is an isomorphism for finite `S`.
+
+The construction adapts the light-condensed one in `TauCeti.Condensed.Light.Solid.Reflection`
+(`TauCeti.isLightSolid_isRightAdjoint`) to condensed modules over an arbitrary ring.
 
 ## References
 
@@ -91,10 +94,6 @@ noncomputable instance reflectiveιIsSolid :
 
 variable {R}
 
-/-- An object of the full subcategory of solid condensed modules is solid. -/
-instance isSolid_obj (A : ObjectProperty.FullSubcategory (IsSolid R)) : A.obj.IsSolid :=
-  A.property
-
 /-- Composing the unit of solidification with the morphism adjoint to `g : A ⟶ B` recovers `g`:
 the unit `A ⟶ L A` is universal among morphisms from `A` to solid condensed modules. -/
 @[reassoc (attr := simp)]
@@ -106,6 +105,7 @@ theorem solidificationAdjunction_unit_app_comp_homEquiv_symm_hom {A B : Condense
 
 /-- Two morphisms from the solidification of `A` to a solid condensed module agree as soon as they
 agree after precomposition with the unit `A ⟶ L A`. -/
+@[ext]
 theorem solidification_hom_ext {A B : CondensedMod.{u} R} [B.IsSolid]
     {f g : ((solidification R).obj A).obj ⟶ B}
     (h : dsimp% (solidificationAdjunction R).unit.app A ≫ f =
@@ -128,7 +128,8 @@ private noncomputable def profiniteFreeSolidificationIsoApp (S : Profinite.{u}) 
   hom_inv_id := solidification_hom_ext (by simp)
   inv_hom_id := IsSolid.hom_ext (by simp)
 
-private theorem unit_app_comp_profiniteFreeSolidificationIsoApp_hom (S : Profinite.{u}) :
+private theorem solidificationAdjunction_unit_app_comp_profiniteFreeSolidificationIsoApp_hom
+    (S : Profinite.{u}) :
     dsimp% (solidificationAdjunction R).unit.app ((profiniteFree R).obj S) ≫
       (profiniteFreeSolidificationIsoApp S).hom = (profiniteSolidification R).app S :=
   solidificationAdjunction_unit_app_comp_homEquiv_symm_hom _
@@ -138,14 +139,14 @@ variable (R)
 /-- For a profinite set `S`, the solidification of the free condensed module `R[S]` is the free
 solid module `R[S]^solid`. Its forward map composed with the unit of solidification is the
 solidification map `R[S] ⟶ R[S]^solid`
-(`CondensedMod.unit_app_comp_profiniteFreeSolidificationIso_hom_app`). -/
+(`CondensedMod.solidificationAdjunction_unit_app_comp_profiniteFreeSolidificationIso_hom_app`). -/
 noncomputable def profiniteFreeSolidificationIso :
     profiniteFree R ⋙ solidification R ⋙ ObjectProperty.ι (IsSolid R) ≅ profiniteSolid R :=
   NatIso.ofComponents profiniteFreeSolidificationIsoApp fun f ↦ solidification_hom_ext (by
     dsimp only [Functor.comp_obj, Functor.comp_map, ObjectProperty.ι_obj]
     rw [(solidificationAdjunction R).unit_naturality_assoc,
-      unit_app_comp_profiniteFreeSolidificationIsoApp_hom,
-      reassoc_of% unit_app_comp_profiniteFreeSolidificationIsoApp_hom]
+      solidificationAdjunction_unit_app_comp_profiniteFreeSolidificationIsoApp_hom,
+      reassoc_of% solidificationAdjunction_unit_app_comp_profiniteFreeSolidificationIsoApp_hom]
     exact (profiniteSolidification R).naturality f)
 
 variable {R}
@@ -153,15 +154,28 @@ variable {R}
 /-- The unit of solidification at `R[S]`, followed by the comparison
 `CondensedMod.profiniteFreeSolidificationIso`, is the solidification map `R[S] ⟶ R[S]^solid`. -/
 @[reassoc (attr := simp)]
-theorem unit_app_comp_profiniteFreeSolidificationIso_hom_app (S : Profinite.{u}) :
+theorem solidificationAdjunction_unit_app_comp_profiniteFreeSolidificationIso_hom_app
+    (S : Profinite.{u}) :
     dsimp% (solidificationAdjunction R).unit.app ((profiniteFree R).obj S) ≫
       (profiniteFreeSolidificationIso R).hom.app S = (profiniteSolidification R).app S :=
-  unit_app_comp_profiniteFreeSolidificationIsoApp_hom S
+  solidificationAdjunction_unit_app_comp_profiniteFreeSolidificationIsoApp_hom S
+
+/-- The solidification map `R[S] ⟶ R[S]^solid`, followed by the inverse of the comparison
+`CondensedMod.profiniteFreeSolidificationIso`, is the unit of solidification at `R[S]`. -/
+@[reassoc (attr := simp)]
+theorem profiniteSolidification_app_comp_profiniteFreeSolidificationIso_inv_app
+    (S : Profinite.{u}) :
+    dsimp% (profiniteSolidification R).app S ≫ (profiniteFreeSolidificationIso R).inv.app S =
+      (solidificationAdjunction R).unit.app ((profiniteFree R).obj S) := by
+  rw [← solidificationAdjunction_unit_app_comp_profiniteFreeSolidificationIso_hom_app,
+    Category.assoc, Iso.hom_inv_id_app]
+  exact Category.comp_id _
 
 /-- For a finite profinite set `S`, the unit `R[S] ⟶ L R[S]` of solidification is an
 isomorphism. -/
 instance isIso_solidificationAdjunction_unit_app_profiniteFree (S : Profinite.{u}) [Finite S] :
     IsIso ((solidificationAdjunction R).unit.app ((profiniteFree R).obj S)) :=
-  IsIso.of_isIso_fac_right (unit_app_comp_profiniteFreeSolidificationIso_hom_app S)
+  IsIso.of_isIso_fac_right
+    (solidificationAdjunction_unit_app_comp_profiniteFreeSolidificationIso_hom_app S)
 
 end CondensedMod
