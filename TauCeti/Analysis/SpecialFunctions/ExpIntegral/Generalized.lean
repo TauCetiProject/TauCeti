@@ -54,6 +54,7 @@ integral `E₁ = Γ(0, ·)` is the case `p = 1`.
   `E₁(x) = ∫_x^∞ e^{−t}/t dt` on the real axis.
 * `TauCeti.hasDerivAt_expIntegralE_one`, `TauCeti.expIntegralE_one_conj`: `E₁′(z) = −e^{−z}/z` on
   `slitPlane`, and `E₁(conj z)` is the conjugate of `E₁(z)`.
+* `TauCeti.norm_expIntegralE_one_le`: `‖E₁(z)‖ ≤ 1/‖z‖` for `Re z ≥ 0`.
 * `TauCeti.tendsto_expIntegralE_one_atTop`: `E₁(x) → 0` as `x → +∞`.
 
 The integral representations of `E₁` hold for every `z`, as identities between Bochner integrals;
@@ -314,6 +315,28 @@ theorem expIntegralE_one_eq_exp_neg_mul_integral (z : ℂ) :
   rw [expIntegralE_one_eq_integral, ← integral_const_mul]
   refine setIntegral_congr_fun measurableSet_Ioi fun t _ ↦ ?_
   rw [neg_add, Complex.exp_add, add_comm z, mul_div_assoc]
+
+/-- `‖E₁(z)‖ ≤ 1/‖z‖` on the closed right half-plane. At `z = 0` both sides are `0`. -/
+theorem norm_expIntegralE_one_le {z : ℂ} (hz : 0 ≤ z.re) : ‖expIntegralE 1 z‖ ≤ ‖z‖⁻¹ := by
+  rcases eq_or_ne z 0 with rfl | hz0
+  · simp [expIntegralE_zero_right]
+  have hnorm (t : ℝ) (ht : 0 ≤ t) : ‖z‖ ≤ ‖(t : ℂ) + z‖ := by
+    rw [← sq_le_sq₀ (norm_nonneg _) (norm_nonneg _)]
+    simp only [Complex.sq_norm, Complex.normSq_apply, add_re, add_im, ofReal_re, ofReal_im,
+      zero_add]
+    nlinarith
+  have hI : ‖∫ t in Ioi (0 : ℝ), cexp (-(t : ℂ)) / (t + z)‖ ≤ ‖z‖⁻¹ := by
+    rw [← mul_one ‖z‖⁻¹, ← integral_exp_neg_Ioi_zero, ← integral_const_mul]
+    refine norm_integral_le_of_norm_le ((integrableOn_exp_neg_Ioi 0).const_mul _) ?_
+    filter_upwards [ae_restrict_mem measurableSet_Ioi] with t ht
+    rw [norm_div, ← Complex.ofReal_neg, Complex.norm_exp_ofReal, div_eq_mul_inv, mul_comm]
+    gcongr
+    exact hnorm t (le_of_lt ht)
+  rw [expIntegralE_one_eq_exp_neg_mul_integral, norm_mul, Complex.norm_exp, neg_re]
+  calc Real.exp (-z.re) * _ ≤ 1 * ‖z‖⁻¹ := by
+        gcongr
+        exact Real.exp_le_one_iff.2 (neg_nonpos.2 hz)
+    _ = ‖z‖⁻¹ := one_mul _
 
 /-- On the real axis `E₁(x) = ∫_x^∞ e^{−t}/t dt`, a real integral. The identity also holds at the
 junk values of both sides; the integral converges for `x > 0`. -/
