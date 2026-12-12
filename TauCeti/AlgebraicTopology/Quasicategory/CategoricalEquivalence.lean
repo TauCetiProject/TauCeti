@@ -10,7 +10,7 @@ public import Mathlib.AlgebraicTopology.Quasicategory.StrictBicategory
 public import Mathlib.AlgebraicTopology.SimplicialSet.AnodyneExtensions.Inner.PushoutProduct
 public import Mathlib.AlgebraicTopology.SimplicialSet.NerveAdjunction
 public import TauCeti.AlgebraicTopology.Quasicategory.FullyFaithful
-public import TauCeti.AlgebraicTopology.Quasicategory.HomotopyCategory
+public import TauCeti.AlgebraicTopology.Quasicategory.HomotopyCategory.Basic
 public import TauCeti.AlgebraicTopology.SimplicialSet.HoFunctorIhom
 public import TauCeti.AlgebraicTopology.SimplicialSet.Nerve.FunctorCategory
 public import TauCeti.AlgebraicTopology.SimplicialSet.WeakHomotopyEquivalence.Realization

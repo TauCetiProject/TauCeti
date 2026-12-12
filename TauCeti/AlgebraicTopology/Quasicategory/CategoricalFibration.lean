@@ -8,7 +8,7 @@ module
 public import Mathlib.AlgebraicTopology.Quasicategory.StrictSegal
 public import Mathlib.AlgebraicTopology.SimplicialSet.Monoidal
 public import Mathlib.AlgebraicTopology.SimplicialSet.NerveCodiscrete
-public import TauCeti.AlgebraicTopology.Quasicategory.HomotopyCategory
+public import TauCeti.AlgebraicTopology.Quasicategory.HomotopyCategory.Basic
 public import TauCeti.AlgebraicTopology.SimplicialSet.StrictSegal
 
 /-!
