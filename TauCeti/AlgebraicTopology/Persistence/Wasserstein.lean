@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicTopology.Persistence.Bottleneck
 public import Mathlib.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.Analysis.MeanInequalities
 import TauCeti.Basic.PEquiv
+import TauCeti.Data.Option.Basic
 import TauCeti.Topology.Algebra.InfiniteSum.PEquiv
 
 /-!
@@ -80,11 +81,6 @@ theorem qCost_def (M : Matching D E) (q : ℝ) :
         ∑' y : E.Pt, (M.symm y).elim (diagDist y.point ^ q) fun _ ↦ 0) ^ (1 / q) :=
   (rfl)
 
-/-- Splitting `Option.elim` into its two branches. -/
-private theorem elim_eq_add {α : Type*} (o : Option α) (a : ℝ≥0∞) (f : α → ℝ≥0∞) :
-    o.elim a f = o.elim a (fun _ ↦ 0) + o.elim 0 f := by
-  rcases o with _ | v <;> simp
-
 /-- The sum inside the `q`-cost, with the matched pairs read from the second diagram. -/
 private theorem tsum_add_tsum_eq_symm (M : Matching D E) (q : ℝ) :
     (∑' x : D.Pt, (M x).elim (diagDist x.point ^ q) fun y ↦ pointDist x.point y.point ^ q) +
@@ -96,13 +92,13 @@ private theorem tsum_add_tsum_eq_symm (M : Matching D E) (q : ℝ) :
       pointDist x.point y.point ^ q) = (∑' x : D.Pt, (M x).elim (diagDist x.point ^ q) fun _ ↦ 0) +
         ∑' x : D.Pt, (M x).elim 0 fun y ↦ pointDist x.point y.point ^ q := by
     rw [← tsum_add]
-    exact tsum_congr fun x ↦ elim_eq_add _ _ _
+    exact tsum_congr fun x ↦ Option.elim_eq_add _ _ _
   have hR : (∑' y : E.Pt, (M.symm y).elim (diagDist y.point ^ q) fun x ↦
       pointDist x.point y.point ^ q) =
         (∑' y : E.Pt, (M.symm y).elim (diagDist y.point ^ q) fun _ ↦ 0) +
           ∑' y : E.Pt, (M.symm y).elim 0 fun x ↦ pointDist x.point y.point ^ q := by
     rw [← tsum_add]
-    exact tsum_congr fun y ↦ elim_eq_add _ _ _
+    exact tsum_congr fun y ↦ Option.elim_eq_add _ _ _
   rw [hL, hR, M.tsum_elim_zero_comm fun x y ↦ pointDist x.point y.point ^ q]
   ring
 
