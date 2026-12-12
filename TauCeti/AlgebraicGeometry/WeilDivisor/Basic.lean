@@ -329,6 +329,12 @@ non-algebraically-closed field, use `weightedDegree` with residue-field degrees 
 lemma degree_apply (D : WeilDivisor X) : degree D = ∑ x ∈ D.support, D x :=
   rfl
 
+/-- The degree of the divisor of a finitely supported function `f : X → ℤ` is `∑ᶠ x, f x`. -/
+lemma degree_ofSupportFinite {f : X → ℤ} (hf : (Function.support f).Finite) :
+    degree (Finsupp.ofSupportFinite f hf) = ∑ᶠ x, f x := by
+  rw [degree_apply, Finsupp.ofSupportFinite_support, Finsupp.ofSupportFinite_coe,
+    finsum_eq_sum f hf]
+
 @[simp]
 lemma degree_ofPoint (x : X) : degree (ofPoint x) = 1 := by
   simp [degree, ofPoint, Finsupp.degree_single]

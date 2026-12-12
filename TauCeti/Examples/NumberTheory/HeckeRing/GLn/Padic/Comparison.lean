@@ -6,9 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.HeckeRing.GL2.DiagonalCosetDegree
-public import TauCeti.NumberTheory.HeckeRing.GLn.Degree
 public import TauCeti.NumberTheory.HeckeRing.GLn.Diagonal.Conjugation
-public import TauCeti.NumberTheory.HeckeRing.GLn.Padic.Comparison
+public import TauCeti.NumberTheory.HeckeRing.GLn.Padic.Generator
 
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Cartan.DiscreteValuationRing
 
@@ -111,7 +110,7 @@ example (n : ℕ) [NeZero n] :
     padicIntegralToRationalRingHom n p ℤ
         (pLocalSubringPadicEquiv n p ⟨heckeGen n p (Fin.rev 0), heckeGen_mem_pLocalSubring n p _⟩) =
       padicScalarUnit n p ℤ := by
-  rw [pLocalSubringPadicEquiv_heckeGen_rev_zero, ← padicScalarElem_def, val_padicScalarUnit]
+  rw [pLocalSubringPadicEquiv_heckeGen_rev_zero, val_padicScalarUnit]
 
 /-- **Rank one, integral side**: every double coset of the integral local Hecke ring of `GL₁` is
 that of `p^e` for some `e ≥ 0`. -/

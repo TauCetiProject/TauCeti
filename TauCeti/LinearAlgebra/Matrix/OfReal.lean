@@ -63,6 +63,8 @@ real and imaginary parts `X` and `Y` of a unitary matrix `X + i Y` satisfy `Xᵀ
   `a + i b` is `aᵀ Y a + bᵀ Y b`.
 * `Matrix.PosDef.map_ofReal`: a real positive definite matrix is positive definite as a complex
   matrix.
+* `TauCeti.Matrix.posDef_map_ofReal_iff`: positive definiteness over `ℝ` and over `ℂ` agree,
+  for any index type.
 * `Matrix.PosDef.map_re_conjTranspose_mul_self`: the real Gram matrix of a complex matrix with
   independent columns is positive definite.
 * `Matrix.PosSemidef.map_re`: the real part of a positive semidefinite complex matrix, over any
@@ -322,6 +324,17 @@ theorem PosDef.map_ofReal [Finite n] {Y : Matrix n n ℝ} (hY : Y.PosDef) :
       (by simpa using hY.posSemidef.dotProduct_mulVec_nonneg _)
   · exact add_pos_of_nonneg_of_pos (by simpa using hY.posSemidef.dotProduct_mulVec_nonneg _)
       (by simpa using hY.dotProduct_mulVec_pos hb)
+
+/-- A real matrix is positive definite exactly when it is positive definite as a complex matrix.
+Wendland, *Scattered Data Approximation*, Theorem 6.3. -/
+theorem _root_.TauCeti.Matrix.posDef_map_ofReal_iff {A : Matrix n n ℝ} :
+    (A.map ((↑) : ℝ → ℂ)).PosDef ↔ A.PosDef := by
+  rw [_root_.Matrix.posDef_iff_submatrix_finset, _root_.Matrix.posDef_iff_submatrix_finset]
+  refine forall_congr' fun s ↦ ?_
+  rw [_root_.Matrix.submatrix_map]
+  exact ⟨fun h ↦ by simpa only [_root_.Matrix.map_map, Function.comp_def, Complex.ofReal_re,
+    _root_.Matrix.map_id'] using h.map_re,
+    fun h ↦ h.map_ofReal⟩
 
 /-- The real Gram matrix `Re (Mᴴ M)` of a complex matrix `M` with linearly independent columns is
 positive definite. -/

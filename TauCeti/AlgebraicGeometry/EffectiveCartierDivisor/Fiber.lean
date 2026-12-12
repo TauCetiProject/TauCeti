@@ -225,7 +225,8 @@ theorem exists_eq_span_singleton_of_isEffectiveCartier_comap_fiberι [IsLocallyN
   have hqp : PrimeSpectrum.comap (algebraMap Γ(S, W) Γ(X, U)) q = p :=
     IsAffineOpen.comap_primeIdealOf_appLE W hW U hU hUW hxU
   let Q := PrimeSpectrum.preimageEquivFiber Γ(S, W) Γ(X, U) p ⟨q, hqp⟩
-  have hQ : Q.asIdeal.comap includeRight = q.asIdeal := by
+  have hQ : Q.asIdeal.comap
+      (includeRight : Γ(X, U) →ₐ[Γ(S, W)] p.asIdeal.Fiber Γ(X, U)) = q.asIdeal := by
     have := congrArg Subtype.val
       ((PrimeSpectrum.preimageEquivFiber Γ(S, W) Γ(X, U) p).symm_apply_apply ⟨q, hqp⟩)
     rwa [PrimeSpectrum.preimageEquivFiber_symm_apply_coe, PrimeSpectrum.ext_iff,
@@ -389,7 +390,8 @@ private theorem exists_mem_basicOpen_and_ideal_eq_span_singleton {I : X.IdealShe
   have hqp : PrimeSpectrum.comap (algebraMap Γ(S, W) Γ(X, U)) q = p :=
     IsAffineOpen.comap_primeIdealOf_appLE W hW U.val U.property hUW hxU
   let Q := PrimeSpectrum.preimageEquivFiber Γ(S, W) Γ(X, U) p ⟨q, hqp⟩
-  have hQ : Q.asIdeal.comap includeRight = q.asIdeal := by
+  have hQ : Q.asIdeal.comap
+      (includeRight : Γ(X, U) →ₐ[Γ(S, W)] p.asIdeal.Fiber Γ(X, U)) = q.asIdeal := by
     have := congrArg Subtype.val
       ((PrimeSpectrum.preimageEquivFiber Γ(S, W) Γ(X, U) p).symm_apply_apply ⟨q, hqp⟩)
     rwa [PrimeSpectrum.preimageEquivFiber_symm_apply_coe, PrimeSpectrum.ext_iff,
@@ -406,7 +408,8 @@ private theorem exists_mem_basicOpen_and_ideal_eq_span_singleton {I : X.IdealShe
   obtain ⟨t, htI, hIt⟩ :=
     Module.Flat.exists_mem_and_map_eq_span_singleton_of_fiber p.asIdeal hJ Q.asIdeal hIg
   obtain ⟨r, hrq, hrI⟩ := Ideal.exists_notMem_smul_le_span_singleton_of_map_le
-    (P := Q.asIdeal.comap includeRight) _ hJ hIt.le
+    (P := Q.asIdeal.comap (includeRight : Γ(X, U) →ₐ[Γ(S, W)] p.asIdeal.Fiber Γ(X, U)))
+    _ hJ hIt.le
   rw [hQ] at hrq
   have := U.property.isLocalization_basicOpen r
   refine ⟨r, ?_, algebraMap Γ(X, U) Γ(X, X.basicOpen r) t, ?_⟩
@@ -437,7 +440,7 @@ private theorem IsEffectiveCartier.isSMulRegular_fiber_of_ideal_eq_span_singleto
   -- `g`, so it is a nonzerodivisor.
   obtain ⟨g, hg, hIg⟩ := IsEffectiveCartier.exists_map_fiber_eq_span_singleton hW U hUW hφ P h Q
   rw [hIa, Ideal.map_span, Set.image_singleton, Ideal.map_span, Set.image_singleton,
-    includeRight_apply] at hIg
+    RingHom.coe_coe, includeRight_apply] at hIg
   have hreg := hg.of_span_singleton_le hIg.symm.le
   -- So `y` vanishes at `Q`.
   refine hreg.right_eq_zero_of_smul ?_

@@ -18,6 +18,10 @@ contains `2`. Modulo two, `Φ₁₂ ≡ Φ₃²`, and modulo three, `Φ₉ ≡ �
 `ℤ[q] / (Φ₃, Φ₁₂)` is `(ℤ / 2)[q] / (q² + q + 1)`: there `2q` vanishes and `q² = 1 + q`. Equal
 orders keep their integral quotient: `Φ₃` is not coprime to itself over `ℤ`. Over `ℚ`, where every
 prime is a unit, `Φ₁` and `Φ₂` are coprime, but over `ℤ` they are not.
+
+The comaximal component relation connects every order to itself, and over `ℤ` the orders `1` and
+`2`. Inside `{1, 6}` it does not connect `1` and `6`, as `Φ₁` and `Φ₆` are coprime over `ℤ`: the
+classes there are `{1}` and `{6}`. Inside `{0, 1}`, over any ring, the class of `0` is `{0}`.
 -/
 
 public section
@@ -88,5 +92,46 @@ theorem not_isCoprime_cyclotomic_one_two : ¬IsCoprime (cyclotomic 1 ℤ) (cyclo
 example : IsCoprime (cyclotomic 1 ℚ) (cyclotomic 2 ℚ) := by
   simpa using (isCoprime_cyclotomic_mul_prime_pow_iff (R := ℚ) (n := 1) one_ne_zero
     Nat.prime_two one_ne_zero).2 (by simp)
+
+/-! ### Comaximal components -/
+
+/-- The comaximal component relation connects every order, for instance `1`, to itself. -/
+example (R : Type*) [CommRing R] (S : Set ℕ) (h1 : 1 ∈ S) :
+    cycloComaximalSetoid R S ⟨1, h1⟩ ⟨1, h1⟩ :=
+  (cycloComaximalSetoid R S).iseqv.refl _
+
+/-- Over `ℤ` it connects the orders `1` and `2`, as `Φ_1` and `Φ_2` are not coprime. -/
+example (S : Set ℕ) (h1 : 1 ∈ S) (h2 : 2 ∈ S) : cycloComaximalSetoid ℤ S ⟨1, h1⟩ ⟨2, h2⟩ :=
+  cycloComaximalSetoid_apply.2 (.rel _ _ not_isCoprime_cyclotomic_one_two)
+
+/-- Inside `{1, 6}` the class of `1` is `{1}`, as `Φ_1` and `Φ_6` are coprime over `ℤ`. -/
+private theorem cycloComaximalClass_mk_one :
+    cycloComaximalClass ℤ {1, 6} (Quotient.mk _ ⟨1, by simp⟩) = {1} :=
+  (cycloComaximalClass_eq_singleton_iff (mem_cycloComaximalClass_mk _)).2 fun m hm hm1 ↦ by
+    obtain rfl : m = 6 := by simpa [hm1] using hm
+    exact isCoprime_cyclotomic_one_six.symm
+
+/-- Likewise the class of `6` in `{1, 6}` is `{6}`. -/
+example : cycloComaximalClass ℤ {1, 6} (Quotient.mk _ ⟨6, by simp⟩) = {6} :=
+  (cycloComaximalClass_eq_singleton_iff (mem_cycloComaximalClass_mk _)).2 fun m hm hm6 ↦ by
+    obtain rfl : m = 1 := by simpa [hm6] using hm
+    exact isCoprime_cyclotomic_one_six
+
+/-- The orders `1` and `6` lie in different classes of `{1, 6}`. -/
+theorem mk_one_ne_mk_six :
+    Quotient.mk (cycloComaximalSetoid ℤ {1, 6}) ⟨1, by simp⟩ ≠ Quotient.mk _ ⟨6, by simp⟩ :=
+  fun h ↦ by
+    have h6 := mem_cycloComaximalClass_mk (R := ℤ) (S := {1, 6}) (n := 6) (by simp)
+    rw [← h, cycloComaximalClass_mk_one] at h6
+    exact absurd h6 (by norm_num)
+
+/-- So the relation does not connect the orders `1` and `6` when chains must stay in `{1, 6}`. -/
+example : ¬cycloComaximalSetoid ℤ {1, 6} ⟨1, by simp⟩ ⟨6, by simp⟩ :=
+  fun h ↦ mk_one_ne_mk_six (Quotient.sound h)
+
+/-- Inside `{0, 1}` the class of `0` is `{0}`, over any ring. -/
+example (R : Type*) [CommRing R] :
+    cycloComaximalClass R {0, 1} (Quotient.mk _ ⟨0, by simp⟩) = {0} :=
+  cycloComaximalClass_eq_singleton_zero (mem_cycloComaximalClass_mk _)
 
 end TauCeti.Examples

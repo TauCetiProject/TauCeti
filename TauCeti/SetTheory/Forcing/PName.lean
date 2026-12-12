@@ -50,8 +50,9 @@ The file develops:
   names closed under subnames, and the least such family containing a given one.
 * `TauCeti.Forcing.PName.val`: the valuation of a name at a set of conditions, characterised by
   `TauCeti.Forcing.PName.mem_val_iff`.
-* `TauCeti.Forcing.PName.SubnameClosed.exists_mem_equiv_val_of_mem_val`: the valuations of a
-  subname-closed family form a transitive family of pre-sets.
+* `TauCeti.Forcing.PName.SubnameClosed.exists_mem_equiv_val_of_mem_val`,
+  `TauCeti.Forcing.PName.SubnameClosed.exists_mem_eq_mk_val_of_mem_mk_val`: the valuations of a
+  subname-closed family form a transitive family of pre-sets, and of sets.
 * `PSet.toPName`, `PSet.toPName_val_equiv`: the canonical name of a pre-set and its valuation;
   `TauCeti.Forcing.PName.subnameClosed_range_toPName`: canonical names form a subname-closed
   family.
@@ -245,6 +246,15 @@ theorem SubnameClosed.exists_mem_equiv_val_of_mem_val (hN : SubnameClosed N) (h�
     {G : Set P} {z : PSet.{w}} (hz : z ∈ τ.val G) : ∃ σ ∈ N, z.Equiv (σ.val G) := by
   obtain ⟨i, -, hi⟩ := mem_val_iff.1 hz
   exact ⟨τ.child i, hN.child_mem hτ i, hi⟩
+
+/-- The valuations of the members of a subname-closed family, as sets, form a transitive family:
+each element of such a valuation is the valuation of a member of the family. -/
+theorem SubnameClosed.exists_mem_eq_mk_val_of_mem_mk_val (hN : SubnameClosed N) (hτ : τ ∈ N)
+    {G : Set P} {z : ZFSet.{w}} (hz : z ∈ ZFSet.mk (τ.val G)) :
+    ∃ σ ∈ N, z = ZFSet.mk (σ.val G) := by
+  rw [← ZFSet.mk_out z, ZFSet.mk_mem_iff] at hz
+  obtain ⟨σ, hσ, he⟩ := hN.exists_mem_equiv_val_of_mem_val hτ hz
+  exact ⟨σ, hσ, (ZFSet.mk_out z).symm.trans (ZFSet.sound he)⟩
 
 end PName
 

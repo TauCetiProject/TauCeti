@@ -123,7 +123,7 @@ private theorem commute_map_genericMatrix_rationalCoordinateMap
   let := tautologicalComodule
   -- the rational coordinate map kills the centralizer ideal, which contains the Mumford–Tate ideal
   refine (centralizerHopfIdeal_le_ker_iff_commute_map_genericMatrix A _).mp fun x hx ↦ ?_
-  rw [RingHom.mem_ker, RingHom.toRatAlgHom_apply, rationalCoordinateMap_apply]
+  rw [RingHom.mem_ker, RingHom.coe_coe, RingHom.toRatAlgHom_apply, rationalCoordinateMap_apply]
   exact mem_rationalCoordinateKernel.mp
     (mumfordTateHopfIdeal_toIdeal_le_rationalCoordinateKernel _
       (centralizerHopfIdeal_le_mumfordTateHopfIdeal_comoduleDeligneHom b _
@@ -207,7 +207,7 @@ theorem mumfordTateHopfIdeal_comoduleDeligneHom_eq_centralizerHopfIdeal (hα : �
     (centralizerHopfIdeal_le_mumfordTateHopfIdeal_comoduleDeligneHom _ _
       (map_mulLeft_comp_tautologicalComodule_coact α) _ hA)
   have hA0 := apply_one_zero_ne_zero b hα hA
-  rw [← HopfIdeal.mem_toIdeal, ← ker_pencilPoint A hA0, RingHom.mem_ker]
+  rw [← HopfIdeal.mem_toIdeal, ← ker_pencilPoint A hA0, RingHom.mem_ker, RingHom.coe_coe]
   refine injective_pencilLift_rationalCoordinateMap b hα hA ?_
   rw [← AlgHom.comp_apply, pencilLift_comp_pencilPoint, map_zero, RingHom.toRatAlgHom_apply,
     rationalCoordinateMap_apply]

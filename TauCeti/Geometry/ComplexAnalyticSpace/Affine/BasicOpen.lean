@@ -278,8 +278,8 @@ private theorem bijective_quotientMk_comp_stalkPrecomp_finInitTop
       Germ.coe_compTendsto, topGraphEquationGerm,
       MvPolynomial.toFilterGerm_germ_polynomialToHolomorphic, Function.comp_def]
   have hK : Ideal.span {topGraphEquationGerm p z} =
-      (Ideal.span {graphEquationGerm p z.val}).map β := by
-    rw [Ideal.map_span, Set.image_singleton, hβ]
+      (Ideal.span {graphEquationGerm p z.val}).map (β : _ →+* _) := by
+    rw [Ideal.map_span, Set.image_singleton, hβ, RingHom.coe_coe]
   let e := Ideal.quotientEquiv _ _ β hK
   have hcomm (s) : Ideal.Quotient.mk _ (stalkPrecomp _ _ finInitTop contMDiff_finInitTop z
       (topStalkPrecomp (finInitTop z) s)) =

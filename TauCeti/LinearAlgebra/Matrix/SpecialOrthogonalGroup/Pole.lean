@@ -422,18 +422,11 @@ private theorem eq_of_inv_add_inv_add_inv_eq_one_add_two_div {a b c N : ℕ} (ha
   -- The equation says `1/a + 1/b + 1/c > 1`, and Mathlib's classification of the solutions of
   -- this inequality bounds `a`, then `b`, then `c`.
   have hbound : a < 3 ∧ (a = 2 → b < 4) ∧ (a = 2 → b = 3 → c < 6) := by
-    lift a to ℕ+ using by omega
-    lift b to ℕ+ using by omega
-    lift c to ℕ+ using by omega
-    have H : 1 < ADEInequality.sumInv {a, b, c} := by
-      rw [ADEInequality.sumInv_pqr, h, lt_add_iff_pos_right]
+    have H : (1 : ℚ) < 1 / a + 1 / b + 1 / c := by
+      rw [one_div, one_div, one_div, h, lt_add_iff_pos_right]
       positivity
-    refine ⟨mod_cast ADEInequality.lt_three (mod_cast hab) (mod_cast hbc) H, fun ha ↦ ?_,
-      fun ha hb ↦ ?_⟩
-    · rw [show a = 2 from PNat.coe_injective ha] at H
-      exact mod_cast ADEInequality.lt_four (mod_cast hbc) H
-    · rw [show a = 2 from PNat.coe_injective ha, show b = 3 from PNat.coe_injective hb] at H
-      exact mod_cast ADEInequality.lt_six H
+    have := (Rat.one_lt_one_div_add_one_div_add_one_div_iff a b c (by omega) hab hbc).1 H
+    omega
   obtain rfl : a = 2 := by omega
   have hN' : (N : ℚ) ≠ 0 := by positivity
   -- In each remaining case the equation is linear in `N`.

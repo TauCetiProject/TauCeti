@@ -75,7 +75,7 @@ variable {k : Type u} {A : Type v} {K : Type w}
 at some algebraically closed point annihilating that ideal. -/
 theorem exists_algHom_apply_ne_zero_of_notMem_radical (I : Ideal A) {x : A}
     (hx : x ∉ I.radical) :
-    ∃ f : A →ₐ[k] K, I ≤ RingHom.ker f ∧ f x ≠ 0 := by
+    ∃ f : A →ₐ[k] K, I ≤ RingHom.ker (f : A →+* K) ∧ f x ≠ 0 := by
   obtain ⟨m, ⟨hIm, hm⟩, hxm⟩ := Ideal.eq_jacobson_iff_notMem.mp
     ((isJacobsonRing_of_finiteType (A := k)).out (Ideal.radical_isRadical I)) x hx
   let : Field (A ⧸ m) := Ideal.Quotient.field m
@@ -90,8 +90,9 @@ theorem exists_algHom_apply_ne_zero_of_notMem_radical (I : Ideal A) {x : A}
 in the radical of an ideal exactly when every algebraically closed point annihilating the ideal
 also annihilates the element. -/
 theorem mem_radical_iff_forall_algHom_apply_eq_zero (I : Ideal A) (x : A) :
-    x ∈ I.radical ↔ ∀ f : A →ₐ[k] K, I ≤ RingHom.ker f → f x = 0 := by
-  refine ⟨fun hx f hIf ↦ RingHom.mem_ker.mp ((RingHom.ker_isPrime f).radical_le_iff.mpr hIf hx),
+    x ∈ I.radical ↔ ∀ f : A →ₐ[k] K, I ≤ RingHom.ker (f : A →+* K) → f x = 0 := by
+  refine ⟨fun hx f hIf ↦
+    RingHom.mem_ker.mp ((RingHom.ker_isPrime (f : A →+* K)).radical_le_iff.mpr hIf hx),
     fun h ↦ by_contra fun hx ↦ ?_⟩
   obtain ⟨f, hIf, hf⟩ := exists_algHom_apply_ne_zero_of_notMem_radical (k := k) (K := K) I hx
   exact hf (h f hIf)

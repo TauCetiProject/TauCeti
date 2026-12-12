@@ -29,6 +29,9 @@ endomorphism of `SL₂`.
 * `Matrix.SpecialLinearGroup.DiagonalTorusSeparatesCoordinates`: coordinate separation by the torus.
 * `Matrix.SpecialLinearGroup.diagonalTorusSeparatesCoordinates_of_exists_sq_ne_one`: a sufficient
   condition for coordinate separation over a commutative ring.
+* `Matrix.SpecialLinearGroup.center_le_diagonalTorus` and
+  `Matrix.SpecialLinearGroup.diagonalTorus_two_eq_center_iff`: the centre of `SL_n` lies in the
+  diagonal torus, and in rank two the two agree exactly when every unit has square one.
 * `Matrix.GeneralLinearGroup.exists_toGL_mul_eq`: every invertible matrix is a determinant-one
   matrix times a diagonal matrix.
 * `Matrix.GeneralLinearGroup.slFactor`: in rank two, the explicit determinant-one factor `g` of
@@ -286,6 +289,13 @@ theorem apply_self_ne_zero_of_mem_diagonalTorus [Nontrivial R] {g : SpecialLinea
   rw [coe_GL_coe_matrix] at h
   exact h.ne_zero
 
+/-- The centre of `SL_n(R)` lies in the diagonal torus: a central matrix is scalar. -/
+theorem center_le_diagonalTorus :
+    Subgroup.center (SpecialLinearGroup (Fin n) R) ≤ diagonalTorus R n := fun g hg ↦ by
+  obtain ⟨r, -, hr⟩ := mem_center_iff.mp hg
+  rw [mem_diagonalTorus_iff, ← hr, Matrix.scalar_apply]
+  exact Matrix.isDiag_diagonal _
+
 /-- The determinant-one diagonal torus separates coordinates if each pair of distinct coordinates
 receives different values under some diagonal element of determinant one. -/
 def DiagonalTorusSeparatesCoordinates (R : Type u) [CommRing R] (n : ℕ) : Prop :=
@@ -308,6 +318,46 @@ theorem diagonalTorusSeparatesCoordinates_of_exists_sq_ne_one
   · simp only [Pi.mul_apply, Units.val_mul, Finset.prod_mul_distrib,
       ← Units.coe_prod, Fintype.prod_pi_mulSingle', Units.mul_inv]
   · simpa [Pi.mulSingle_apply, hij, hij.symm, eq_inv_iff_mul_eq_one, ← sq] using ha
+
+/-- **In rank two the determinant-one diagonal torus separates the two coordinates exactly when
+some unit has square different from one.** A determinant-one diagonal matrix is `diag(a, a⁻¹)`,
+and its two entries differ exactly when `a ^ 2 ≠ 1`. Over `𝔽₂` and `𝔽₃` every unit has square
+one, so there the torus of `SL₂` does not separate coordinates. -/
+theorem diagonalTorusSeparatesCoordinates_two_iff :
+    DiagonalTorusSeparatesCoordinates R 2 ↔ ∃ a : Rˣ, a ^ 2 ≠ 1 := by
+  refine ⟨fun hsep ↦ ?_, diagonalTorusSeparatesCoordinates_of_exists_sq_ne_one⟩
+  obtain ⟨t, htprod, htne⟩ := hsep 0 1 (by decide)
+  have h01 : t 0 * t 1 = 1 := Units.ext (by simpa [Fin.prod_univ_two] using htprod)
+  exact ⟨t 0, fun hsq ↦ htne (mul_left_cancel ((sq (t 0)).symm.trans (hsq.trans h01.symm)))⟩
+
+/-- **In rank two the diagonal torus is the centre exactly when every unit has square one.** A
+determinant-one diagonal matrix is `diag(a, a⁻¹)`, which is scalar exactly when `a ^ 2 = 1`. Over
+`𝔽₂` and `𝔽₃` every unit has square one, so there the diagonal torus of `SL₂` is the centre. -/
+theorem diagonalTorus_two_eq_center_iff :
+    diagonalTorus R 2 = Subgroup.center (SpecialLinearGroup (Fin 2) R) ↔ ∀ a : Rˣ, a ^ 2 = 1 := by
+  refine ⟨fun h a ↦ ?_, fun h ↦ le_antisymm (fun g hg ↦ ?_) center_le_diagonalTorus⟩
+  · -- The matrix `diag(a, a⁻¹)` is central, hence scalar.
+    have hmem : diag2nUnit (show (0 : Fin 2) ≠ 1 by decide) a ∈ diagonalTorus R 2 := by
+      rw [mem_diagonalTorus_iff, diag2nUnit_coe]
+      exact Matrix.isDiag_diagonal _
+    obtain ⟨r, -, hr⟩ := mem_center_iff.mp (h ▸ hmem)
+    have h0 : r = a := by simpa [diag2nUnit_coe] using congrFun (congrFun hr 0) 0
+    have h1 : r = (a⁻¹ : Rˣ) := by simpa [diag2nUnit_coe] using congrFun (congrFun hr 1) 1
+    rw [sq, mul_eq_one_iff_eq_inv]
+    exact Units.ext (h0.symm.trans h1)
+  · -- A determinant-one diagonal matrix is `diag(a, a⁻¹)`, which is scalar when `a ^ 2 = 1`.
+    have hdiag := mem_diagonalTorus_iff.mp hg
+    have hdet := g.det_coe
+    rw [Matrix.det_fin_two, hdiag (show (0 : Fin 2) ≠ 1 by decide), zero_mul, sub_zero] at hdet
+    have hsq : g 0 0 ^ 2 = 1 := congrArg Units.val (h (Units.mkOfMulEqOne _ _ hdet))
+    have h11 : g 1 1 = g 0 0 :=
+      calc g.val 1 1 = g.val 0 0 ^ 2 * g.val 1 1 := by rw [hsq, one_mul]
+        _ = g.val 0 0 := by rw [sq, mul_assoc, hdet, mul_one]
+    refine mem_center_iff.mpr ⟨g 0 0, hsq, (Matrix.scalar_apply _).trans ?_⟩
+    refine Eq.trans ?_ hdiag.diagonal_diag
+    congr 1 with i
+    fin_cases i
+    exacts [rfl, h11.symm]
 
 /-- Coordinate separation implies that the unit group is nontrivial when there are at least two
 coordinates. -/

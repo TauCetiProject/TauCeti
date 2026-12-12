@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Complex.Fuchsian.Elliptic.Automorphy.Basic
+import Mathlib.Analysis.Calculus.Deriv.Pow
 
 /-!
 # Local sections of the automorphy sheaf from functions of the quotient coordinate

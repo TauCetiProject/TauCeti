@@ -40,7 +40,6 @@ Away from the real axis, `π cot (π u)` tends to `-π i` as `Im u → ∞`, and
 * `Complex.cot_pi_sub`: reflection about `π/2` negates the cotangent.
 * `Complex.cot_pi_div_two`: the cotangent vanishes at `π/2`.
 * `Complex.cot_periodic`, `Complex.cot_add_pi`: the cotangent is `π`-periodic.
-* `Complex.cot_mul_I`: the cotangent at an imaginary argument is a hyperbolic cotangent.
 * `Complex.one_div_sin_two_mul`: the cosecant of twice an angle is a difference of cotangents.
 * `TauCeti.hasSum_one_div_sub_intCast_add_one_div_intCast`: the expansion over `ℤ`.
 * `TauCeti.hasSum_pi_mul_cot_pi_mul_add_pi_mul_I`: the `q`-expansion in the upper half-plane.
@@ -97,12 +96,6 @@ theorem cot_periodic : Function.Periodic cot π := fun z ↦ by
 @[simp]
 theorem cot_add_pi (z : ℂ) : cot (z + π) = cot z :=
   cot_periodic z
-
-/-- The cotangent at an imaginary argument is a hyperbolic cotangent:
-`cot (z i) = -(cosh z / sinh z) i` for every complex `z` (both sides vanish at `z = 0`). -/
-theorem cot_mul_I (z : ℂ) : cot (z * I) = -(cosh z / sinh z) * I := by
-  rw [cot_eq_cos_div_sin, cos_mul_I, sin_mul_I, ← div_div, div_I]
-  ring
 
 /-- The cosecant at `2 * z` is the difference of the cotangents at `z` and `2 * z`,
 including the totalized values at the poles. -/

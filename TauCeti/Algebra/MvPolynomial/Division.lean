@@ -49,6 +49,8 @@ to variable elimination by minimal-exponent slicing in multihomogeneous polynomi
 * `MvPolynomial.mem_support_modMonomial`, `MvPolynomial.support_modMonomial_subset`,
   `MvPolynomial.coeff_modMonomial_of_mem_support`: support and coefficient characterization of
   `modMonomial`.
+* `MvPolynomial.isUnit_of_subsingleton_support`: over a field, a nonzero polynomial with one
+  exponent that no variable divides is a unit.
 * `MvPolynomial.vars_divMonomial_subset`, `MvPolynomial.vars_modMonomial_subset`,
   `MvPolynomial.notMem_vars_modMonomial_single`: variable-set bounds for monomial division and
   remainder.
@@ -286,5 +288,23 @@ theorem dvd_monomial_one_mul_iff_of_forall_not_X_dvd {m : σ →₀ ℕ} {g q : 
       rw [hsucc, dvd_X_mul_iff_of_not_X_dvd (hX i), ih]
 
 end NoZeroDivisors
+
+/-- Over a field, a nonzero polynomial with only one exponent that no variable `Xᵢ` divides is a
+unit: it is a nonzero constant. -/
+theorem isUnit_of_subsingleton_support {K : Type*} [Field K] {p : MvPolynomial σ K} (hp : p ≠ 0)
+    (hp1 : (p.support : Set (σ →₀ ℕ)).Subsingleton) (hX : ∀ i, ¬ X i ∣ p) : IsUnit p := by
+  classical
+  obtain ⟨e, he⟩ := exists_coeff_ne_zero hp
+  have he' : e ∈ p.support := mem_support_iff.2 he
+  -- The exponent `e` is `0`, since a nonzero coordinate `e i` would make `Xᵢ` divide `p`.
+  obtain rfl : e = 0 := by
+    refine Finsupp.ext fun i ↦ by_contra fun hi ↦ hX i (X_dvd_iff.2 fun s hs ↦ ?_)
+    rw [hp1 hs he']
+    exact hi
+  have hC : p = C (p.coeff 0) := by
+    simpa only [monomial_zero'] using
+      eq_monomial_of_support_subset_singleton (d₀ := 0) fun s hs ↦ hp1 hs he'
+  rw [hC]
+  exact (isUnit_iff_ne_zero.2 he).map C
 
 end MvPolynomial

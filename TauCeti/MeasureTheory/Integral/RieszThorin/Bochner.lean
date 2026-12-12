@@ -76,15 +76,17 @@ variable {α β X Y : Type*} {mα : MeasurableSpace α} {mβ : MeasurableSpace �
   (hq : q⁻¹ = ENNReal.ofReal (1 - θ) * q₀⁻¹ + ENNReal.ofReal θ * q₁⁻¹)
   (hν : q ≠ ∞ ∨ SigmaFinite ν)
 
-omit [NormedSpace ℂ X] [Fact (1 ≤ p₀)] [Fact (1 ≤ p₁)] [Fact (1 ≤ p)] in
+omit [NormedSpace ℂ X] [Fact (1 ≤ p)] in
 include hθ hp in
 /-- Every `f ∈ Lᵖ` is almost everywhere a sum `f₀ + f₁` with `fⱼ ∈ L^{pⱼ}`. -/
 private theorem exists_ae_eq_add (f : Lp X p μ) :
     ∃ (f₀ : Lp X p₀ μ) (f₁ : Lp X p₁ μ), ⇑f =ᵐ[μ] ⇑f₀ + ⇑f₁ :=
   let ⟨f₀, f₁, hf, _⟩ :=
-    Lp.exists_add_ae_eq_of_mem_uIcc f (mem_uIcc_of_inv_eq (Set.Ioo_subset_Icc_self hθ) hp)
+    Lp.exists_add_ae_eq_of_mem_uIcc f (zero_lt_one.trans_le Fact.out).ne'
+      (zero_lt_one.trans_le Fact.out).ne' (mem_uIcc_of_inv_eq (Set.Ioo_subset_Icc_self hθ) hp)
   ⟨f₀, f₁, hf.symm⟩
 
+omit [Fact (1 ≤ p)] in
 include h hθ hp hq hν in
 /-- The Riesz–Thorin bound for `T₀` on the simple functions in `Lᵖ`, `p < ∞`: these lie in every
 `Lʳ`. -/
@@ -97,8 +99,7 @@ private theorem eLpNorm_apply_simpleFunc_toLp_le (hp_top : p ≠ ∞) {M₀ M₁
   -- source spaces.
   set s := Function.support g
   have hs : MeasurableSet s := g.measurableSet_support
-  have hμs : μ s < ∞ := g.measure_support_lt_top_of_memLp hg
-    (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne' hp_top
+  have hμs : μ s < ∞ := g.measure_support_lt_top_of_memLp hg hp_top
   have hr (φ : SimpleFunc α X) (r : ℝ≥0∞) : MemLp (φ.restrict s) r μ := by
     rw [SimpleFunc.coe_restrict _ hs]
     exact φ.memLp_indicator hs hμs.ne
@@ -199,6 +200,7 @@ private theorem coeFn_apply_ae_eq_add_add {g f₀ a : Lp X p₀ μ} {f₁ b : Lp
   rw [hx]
   abel
 
+omit [Fact (1 ≤ p)] in
 include h hθ hp hq hν in
 /-- The Riesz–Thorin bound on the sum space for `p < ∞`. Simple `gₙ → f` in `Lᵖ` satisfy the bound
 for `T₀`. Splitting `gₙ - f` between `L^{p₀}` and `L^{p₁}` shows that `T₀ gₙ → T₀ f₀ + T₁ f₁` in
@@ -209,14 +211,13 @@ private theorem eLpNorm_add_le_of_ne_top (hp_top : p ≠ ∞) {M₀ M₁ : ℝ�
     (h₁ : ∀ f, eLpNorm (T₁ f) q₁ ν ≤ M₁ * eLpNorm f p₁ μ) {f : Lp X p μ} {f₀ : Lp X p₀ μ}
     {f₁ : Lp X p₁ μ} (hf : ⇑f =ᵐ[μ] ⇑f₀ + ⇑f₁) :
     eLpNorm (⇑(T₀ f₀) + ⇑(T₁ f₁)) q ν ≤ ↑(M₀ ^ (1 - θ) * M₁ ^ θ) * eLpNorm f p μ := by
-  have hp0 : p ≠ 0 := (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne'
   obtain ⟨g, hgp, hgf, hgn⟩ := (Lp.memLp f).exists_simpleFunc_tendsto_eLpNorm_sub_and_eLpNorm hp_top
   have hg₀ (n : ℕ) : MemLp (g n) p₀ μ := SimpleFunc.memLp_of_finite_measure_preimage p₀
-    (SimpleFunc.measure_preimage_lt_top_of_memLp hp0 hp_top _ (hgp n))
+    (SimpleFunc.measure_preimage_lt_top_of_memLp hp_top _ (hgp n))
   -- Split the errors `gₙ - f = aₙ + bₙ` with `‖aₙ‖_{p₀}, ‖bₙ‖_{p₁} ≤ ‖gₙ - f‖_p`.
   choose a b hab ha hb using fun n ↦
-    Lp.exists_add_ae_eq_of_mem_uIcc ((hgp n).toLp (g n) - f)
-      (mem_uIcc_of_inv_eq (Set.Ioo_subset_Icc_self hθ) hp)
+    Lp.exists_add_ae_eq_of_mem_uIcc ((hgp n).toLp (g n) - f) (zero_lt_one.trans_le Fact.out).ne'
+      (zero_lt_one.trans_le Fact.out).ne' (mem_uIcc_of_inv_eq (Set.Ioo_subset_Icc_self hθ) hp)
   have he (n : ℕ) : eLpNorm ((hgp n).toLp (g n) - f) p μ = eLpNorm (⇑(g n) - ⇑f) p μ :=
     eLpNorm_congr_ae ((Lp.coeFn_sub _ _).trans ((hgp n).coeFn_toLp.sub .rfl))
   have hT (n : ℕ) : ⇑(T₀ ((hg₀ n).toLp (g n))) =ᵐ[ν]
@@ -281,7 +282,9 @@ theorem eLpNorm_add_le_rpow_mul_rpow_mul_eLpNorm {M₀ M₁ : ℝ≥0}
 include h hθ hp hq hν in
 private theorem memLp_add {f : Lp X p μ} {f₀ : Lp X p₀ μ} {f₁ : Lp X p₁ μ}
     (hf : ⇑f =ᵐ[μ] ⇑f₀ + ⇑f₁) : MemLp (⇑(T₀ f₀) + ⇑(T₁ f₁)) q ν :=
-  memLp_iff.2 ((eLpNorm_add_le_rpow_mul_rpow_mul_eLpNorm T₀ T₁ h hθ hp hq hν
+  (memLp_iff_eLpNorm_of_ne_zero (zero_lt_one.trans_le
+    (one_le_of_inv_eq Fact.out Fact.out (Set.Ioo_subset_Icc_self hθ) hq)).ne').2
+  ((eLpNorm_add_le_rpow_mul_rpow_mul_eLpNorm T₀ T₁ h hθ hp hq hν
     (eLpNorm_apply_le_of_norm_le T₀ (coe_nnNorm T₀).ge)
     (eLpNorm_apply_le_of_norm_le T₁ (coe_nnNorm T₁).ge) hf).trans_lt
     (ENNReal.mul_lt_top ENNReal.coe_lt_top (Lp.eLpNorm_lt_top f)))

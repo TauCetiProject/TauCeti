@@ -272,7 +272,7 @@ private noncomputable def kernelPerturbMap (φ : C(K, ℍ)) {q₀ : ℍ} (hφ : 
 private theorem kernelPerturbMap_apply (φ : C(K, ℍ)) {q₀ : ℍ} (hφ : ∀ z, φ z ≠ q₀)
     (h : ℍ) (z : K) :
     kernelPerturbMap φ hφ h z = (2 * ⟪φ z - q₀, h⟫ - ‖h‖ ^ 2) / ‖φ z - q₀‖ ^ 2 := by
-  rw [kernelPerturbMap, ContinuousMap.add_apply, kernelPerturbLinear_apply,
+  rw [kernelPerturbMap, add_apply, kernelPerturbLinear_apply,
     kernelPerturbBilin_apply, real_inner_self_eq_norm_sq]
   ring
 
@@ -430,10 +430,10 @@ theorem hasFPowerSeriesOnBall_cauchyFueterKernel_mkD (φ : C(K, ℍ)) {q₀ : �
     funext z
     have hq_eq : q = q₀ + h := (add_sub_cancel q₀ q).symm
     have hS_z : S z = ((1 - kernelPerturbMap φ hφ h z) ^ 2)⁻¹ := by
-      rw [ContinuousMap.pow_apply, ContinuousMap.ringInverse_apply hu,
-        ContinuousMap.sub_apply, ContinuousMap.one_apply, Ring.inverse_eq_inv, inv_pow]
+      rw [pow_apply, ContinuousMap.ringInverse_apply hu,
+        sub_apply, one_apply, Ring.inverse_eq_inv, inv_pow]
     rw [hq_eq, cauchyFueterKernel_add_eq (hφ z) h]
-    simp only [Fq, ContinuousMap.add_apply, kernelZeroNumerCLM_apply, kernelDispNumerCLM_apply,
+    simp only [Fq, add_apply, kernelZeroNumerCLM_apply, kernelDispNumerCLM_apply,
       hS_z, kernelPerturbMap_apply, smul_smul, smul_sub]
     abel
   simp only [Pi.add_apply, Function.comp_apply, zero_add, sub_zero]

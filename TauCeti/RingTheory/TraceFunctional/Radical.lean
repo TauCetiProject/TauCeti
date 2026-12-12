@@ -187,7 +187,7 @@ theorem comap_traceRadical_of_surjective (f : A →ₐ[R] B)
   intro x hx y
   obtain ⟨y, rfl⟩ := hsurj y
   have heq : σ (f (x * y)) = τ (x * y) := LinearMap.congr_fun hf _
-  simpa only [map_mul] using heq.trans (hx y)
+  simpa only [map_mul, RingHom.coe_coe] using heq.trans (hx y)
 
 end LinearMap
 
@@ -197,13 +197,13 @@ variable {R A : Type*} [CommRing R] [Ring A] [Algebra R A]
 
 /-- For an algebra character, the trace radical is exactly its kernel. -/
 theorem traceRadical_eq_ker (χ : A →ₐ[R] R) :
-    χ.toLinearMap.traceRadical (fun x y ↦ by simp [mul_comm]) = RingHom.ker χ := by
+    χ.toLinearMap.traceRadical (fun x y ↦ by simp [mul_comm]) = RingHom.ker (χ : A →+* R) := by
   ext x
   constructor
   · intro hx
     simpa using hx 1
   · intro hx y
-    simp only [RingHom.mem_ker] at hx
+    simp only [RingHom.mem_ker, RingHom.coe_coe] at hx
     simp [hx]
 
 end AlgHom

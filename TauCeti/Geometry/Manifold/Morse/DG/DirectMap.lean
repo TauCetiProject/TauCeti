@@ -328,6 +328,16 @@ theorem dgMorseComplexDirectHom_def (𝓕 : DGLocalSystem Y y₀ R) :
           𝓕 :=
   (rfl)
 
+/-- The direct map is the comparison with pulled-back coefficients
+(`dgMorseComplexPullbackCollapseHom`) followed by the continuation map along `φ`. -/
+theorem dgMorseComplexDirectHom_eq_comp (𝓕 : DGLocalSystem Y y₀ R) :
+    hX₀.dgMorseComplexDirectHom φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g hg H Tm
+        T 𝓕 =
+      hX₀.dgMorseComplexPullbackCollapseHom hf₀ hdense₀ hc₀ hθ₀ g hg hθφ H Tm 𝓕 ≫
+        hX₀.dgMorseComplexContinuationHom φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθφ hθ T
+          𝓕 := by
+  rw [dgMorseComplexDirectHom_def, dgMorseComplexPullbackCollapseHom_def, Category.assoc]
+
 /-- **The continuation cocycle of the direct map**: the composite of the continuation cocycle of
 the homotopy `H` of collapse maps, from the Barraud–Cornea cocycle of `S₀` for `g ∘ θ₀` to the one
 for `θ ∘ φ`, with the continuation cocycle along `φ`, to the Barraud–Cornea cocycle of `S₁` for

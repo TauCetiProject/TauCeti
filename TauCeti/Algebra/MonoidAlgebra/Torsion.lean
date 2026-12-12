@@ -10,7 +10,7 @@ import Mathlib.GroupTheory.OrderOfElement
 public import Mathlib.RingTheory.Bialgebra.MonoidAlgebra
 import TauCeti.Algebra.MonoidAlgebra.Frobenius
 public import TauCeti.Algebra.MonoidAlgebra.NotReduced
-public import TauCeti.Algebra.MonoidAlgebra.SubgroupCharSum
+import TauCeti.Algebra.MonoidAlgebra.SubgroupCharSum
 public import TauCeti.RingTheory.Idempotents.Connected.Spectrum
 
 /-!
@@ -34,8 +34,6 @@ not reduced, and with a character of order `p`.
 
 ## Main declarations
 
-* `TauCeti.groupAlgebraSubgroupAverage`: the normalized sum of a finite subgroup.
-* `TauCeti.isIdempotentElem_groupAlgebraSubgroupAverage`: the subgroup average is idempotent.
 * `TauCeti.isMulTorsionFree_of_isReduced_monoidAlgebra_of_connectedSpace`: reducedness and
   connectedness of a group algebra force its indexing group to be torsion-free.
 * `TauCeti.pow_expChar_monoidAlgebra_eq_algebraMap`: in exponential characteristic `p`, the
@@ -57,47 +55,6 @@ open scoped MonoidAlgebra
 namespace TauCeti
 
 variable {G : Type*} [Group G]
-
-variable (k : Type*) [Field k]
-
-/-- The normalized sum of a finite subgroup: the character sum of the trivial character,
-scaled by the inverse of the subgroup order. -/
-noncomputable def groupAlgebraSubgroupAverage (P : Subgroup G) [Fintype P] : k[G] :=
-  (Fintype.card P : k)⁻¹ • subgroupCharSum (1 : G →* k) P
-
-/-- Left multiplication by a member of a finite subgroup fixes its normalized subgroup
-average. -/
-@[simp]
-theorem single_mul_groupAlgebraSubgroupAverage (P : Subgroup G) [Fintype P] (x : P) :
-    MonoidAlgebra.single (x : G) (1 : k) * groupAlgebraSubgroupAverage k P =
-      groupAlgebraSubgroupAverage k P := by
-  rw [groupAlgebraSubgroupAverage, mul_smul_comm, single_mul_subgroupCharSum]
-  simp
-
-/-- The normalized sum of a finite subgroup is idempotent. When its cardinality vanishes in the
-base field the average is `0`, since `0⁻¹ = 0`. -/
-theorem isIdempotentElem_groupAlgebraSubgroupAverage (P : Subgroup G) [Fintype P] :
-    IsIdempotentElem (groupAlgebraSubgroupAverage k P) := by
-  simpa only [groupAlgebraSubgroupAverage, Nat.card_eq_fintype_card] using
-    isIdempotentElem_inv_natCard_smul_subgroupCharSum (1 : G →* k) P
-
-/-- A finite subgroup average is nonzero when the subgroup cardinality is nonzero in the base
-field. -/
-theorem groupAlgebraSubgroupAverage_ne_zero (P : Subgroup G) [Fintype P]
-    (hP : (Fintype.card P : k) ≠ 0) :
-    groupAlgebraSubgroupAverage k P ≠ 0 := by
-  intro hzero
-  have h := congrArg (Coalgebra.counit (R := k)) hzero
-  simp [groupAlgebraSubgroupAverage, subgroupCharSum_def, hP] at h
-
-/-- The average over a nontrivial finite subgroup is not one. -/
-theorem groupAlgebraSubgroupAverage_ne_one (P : Subgroup G) [Fintype P]
-    (x : P) (hx : (x : G) ≠ 1) :
-    groupAlgebraSubgroupAverage k P ≠ 1 := by
-  intro hone
-  have hinvariant := single_mul_groupAlgebraSubgroupAverage k P x
-  rw [hone, mul_one, MonoidAlgebra.one_def] at hinvariant
-  exact hx (MonoidAlgebra.single_left_injective one_ne_zero hinvariant)
 
 /-- If a group algebra over a field is reduced and has connected prime spectrum, then the
 indexing commutative group is torsion-free. -/
@@ -126,10 +83,7 @@ theorem isMulTorsionFree_of_isReduced_monoidAlgebra_of_connectedSpace
   · let P := Subgroup.zpowers y
     have hyfinite : IsOfFinOrder y := orderOf_ne_zero_iff.mp (hy_order ▸ hp.ne_zero)
     let _ : Fintype P := Fintype.ofEquiv (Fin (orderOf y)) (finEquivZPowers hyfinite)
-    have hcard : Fintype.card P = p := by
-      have hcard' : Fintype.card P = orderOf y := by
-        simpa using (Fintype.card_congr (finEquivZPowers hyfinite)).symm
-      exact hcard'.trans hy_order
+    have hcard : Nat.card P = p := (Nat.card_zpowers y).trans hy_order
     have havg := isIdempotentElem_groupAlgebraSubgroupAverage k P
     rcases havg.eq_zero_or_eq_one_of_preconnectedSpace with hzero | hone
     · exact groupAlgebraSubgroupAverage_ne_zero k P

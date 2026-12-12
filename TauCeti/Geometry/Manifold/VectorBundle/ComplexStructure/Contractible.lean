@@ -45,6 +45,16 @@ symplectic manifold
 (`TauCeti.ContMDiffAlmostComplexStructure.contractibleSpace_compatible_frameTopology`), for bundles
 which are not tangent bundles, such as the vertical bundle of a symplectic mapping torus.
 
+The Cayley path is constant at every point where its endpoints agree
+(`TauCeti.Bundle.ContinuousComplexStructure.cayleyPath_apply_of_apply_eq`), so the contraction
+centred at `J₀` keeps the values of `J` wherever `J` agrees with `J₀`
+(`TauCeti.Bundle.tameCayleyContraction_apply_of_apply_eq`). Hence, for any set `A ⊆ B`, the tame
+and the compatible `C^n` complex structures agreeing on `A` with a given compatible `S₀` form
+contractible spaces, with no σ-compactness needed since `S₀` is the centre
+(`TauCeti.Bundle.contractibleSpace_tameComplexStructures_eqOn_frameTopology`,
+`TauCeti.Bundle.contractibleSpace_compatibleComplexStructures_eqOn_frameTopology`): the extensions
+of compatible data prescribed on a region form a contractible space.
+
 ## Main definitions
 
 * `TauCeti.Bundle.tameComplexStructures n σ`, `TauCeti.Bundle.compatibleComplexStructures n σ`:
@@ -62,6 +72,10 @@ which are not tangent bundles, such as the vertical bundle of a symplectic mappi
   `TauCeti.Bundle.contractibleSpace_compatibleComplexStructures_frameTopology`: the spaces of tame
   and of compatible `C^n` complex structures on a smooth symplectic vector bundle over a Hausdorff
   σ-compact manifold are contractible.
+* `TauCeti.Bundle.contractibleSpace_tameComplexStructures_eqOn_frameTopology`,
+  `TauCeti.Bundle.contractibleSpace_compatibleComplexStructures_eqOn_frameTopology`: the tame and
+  the compatible `C^n` complex structures agreeing with a compatible `S₀` on a set `A` form
+  contractible spaces.
 
 ## References
 
@@ -357,7 +371,93 @@ theorem coe_compatibleCayleyContraction_apply (hcover : ∀ b, ∃ i, b ∈ U i)
   intro _
   exact ContinuousMap.HomotopyRel.coe_restrictSubtype_apply ..
 
+/-- **The Cayley contraction keeps the values where a structure agrees with `S₀`.** At a point
+`b` where a tame `C^n` complex structure `S` agrees with `S₀`, every stage of the deformation
+`tameCayleyContraction` of `S` takes the value `S₀ b`. -/
+theorem tameCayleyContraction_apply_of_apply_eq (hcover : ∀ b, ∃ i, b ∈ U i) (t : unitInterval)
+    (S : tameComplexStructures IB F n σ) {b : B}
+    (hb : (S : Cₛ^n⟮IB; F →L[ℝ] F, fun b ↦ V b →L[ℝ] V b⟯) b = S₀ b) :
+    let _ := ContMDiffSection.frameTopology (I := IB) (n := n) e U hU
+    (tameCayleyContraction S₀ hS₀ h₀ e U hU hcover (t, S) :
+        Cₛ^n⟮IB; F →L[ℝ] F, fun b ↦ V b →L[ℝ] V b⟯) b = S₀ b := by
+  intro _
+  rw [coe_tameCayleyContraction_apply hS₀ h₀ e U hU hcover t S (tameComplexStructures.tames S)
+      (tameComplexStructures.apply_eq S),
+    ContinuousComplexStructure.cayleyPath_apply_of_apply_eq _ _
+      (by rw [← tameComplexStructures.apply_eq, hb, hS₀]), hS₀]
+
 end Contraction
+
+section Relative
+
+/-! ### Relative contractions
+
+Prescribing a complex structure on a subset `A ⊆ B` leaves a contractible space of extensions: the
+Cayley contraction centred at one compatible extension `S₀` is constant at the points of `A`, so it
+restricts to the structures agreeing with `S₀` on `A`. -/
+
+variable [FiniteDimensional ℝ F] [IsManifold IB ∞ B] [LocallyCompactSpace EB]
+  [ContMDiffVectorBundle ∞ F V IB] {ι : Type*}
+  (e : ι → Trivialization (F →L[ℝ] F) (π (F →L[ℝ] F) (fun b : B ↦ V b →L[ℝ] V b)))
+  [∀ i, MemTrivializationAtlas (e i)]
+  (U : ι → Opens B) (hU : ∀ i, (U i : Set B) ⊆ (e i).baseSet)
+  {S₀ : Cₛ^n⟮IB; F →L[ℝ] F, fun b ↦ V b →L[ℝ] V b⟯}
+
+/-- **Cayley-invariant structures with prescribed values form a contractible space.** Let `S₀` be
+a `C^n` complex structure on `V` equal to a continuous complex structure `J₀` compatible with `σ`,
+and let `T` be a set of `σ`-tame `C^n` complex structures containing `S₀` and mapped into itself by
+every stage of the Cayley contraction `tameCayleyContraction` centred at `S₀`. For any set
+`A ⊆ B`, the structures in `T` which agree with `S₀` on `A` form a contractible space for the
+`C^n` topology of a covering frame system of `End(V)`. -/
+theorem contractibleSpace_eqOn_frameTopology_of_tameCayleyContraction_mem
+    {J₀ : ContinuousComplexStructure F V} (hS₀ : ∀ b, S₀ b = J₀ b)
+    (h₀ : ∀ b, (σ b).Compatible (J₀.almostComplexStructureAt b)) (hcover : ∀ b, ∃ i, b ∈ U i)
+    {T : Set Cₛ^n⟮IB; F →L[ℝ] F, fun b ↦ V b →L[ℝ] V b⟯}
+    (hT : T ⊆ tameComplexStructures IB F n σ) (hS₀T : S₀ ∈ T)
+    (hmap : ∀ t (S : tameComplexStructures IB F n σ),
+      (S : Cₛ^n⟮IB; F →L[ℝ] F, fun b ↦ V b →L[ℝ] V b⟯) ∈ T →
+        (tameCayleyContraction S₀ hS₀ h₀ e U hU hcover (t, S) :
+          Cₛ^n⟮IB; F →L[ℝ] F, fun b ↦ V b →L[ℝ] V b⟯) ∈ T)
+    (A : Set B) :
+    let _ := ContMDiffSection.frameTopology (I := IB) (n := n) e U hU
+    ContractibleSpace {S ∈ T | ∀ b ∈ A, S b = S₀ b} := by
+  intro _
+  exact (contractible_iff_id_nullhomotopic _).2 ⟨_, ⟨((tameCayleyContraction S₀ hS₀ h₀ e U hU
+    hcover).restrictSubtype (P := (· ∈ tameComplexStructures IB F n σ))
+    (Q := (· ∈ {S ∈ T | ∀ b ∈ A, S b = S₀ b})) (fun _ hS ↦ hT hS.1) ⟨hS₀T, fun _ _ ↦ rfl⟩
+    fun t _ hS ↦ ⟨hmap t _ hS.1, fun b hb ↦
+      tameCayleyContraction_apply_of_apply_eq hS₀ h₀ e U hU hcover t _ (hS.2 b hb)⟩).toHomotopy⟩⟩
+
+/-- **The tame extensions of compatible prescribed data form a contractible space.** Let `S₀` be a
+`C^n` complex structure on `V` compatible with `σ`, and let `A ⊆ B` be any set. The `σ`-tame
+`C^n` complex structures on `V` which agree with `S₀` on `A` form a contractible space for the
+`C^n` topology of any covering frame system of `End(V)`. -/
+theorem contractibleSpace_tameComplexStructures_eqOn_frameTopology
+    (hS₀ : S₀ ∈ compatibleComplexStructures IB F n σ) (A : Set B) (hcover : ∀ b, ∃ i, b ∈ U i) :
+    let _ := ContMDiffSection.frameTopology (I := IB) (n := n) e U hU
+    ContractibleSpace
+      {S ∈ tameComplexStructures IB F n σ | ∀ b ∈ A, S b = S₀ b} := by
+  obtain ⟨J₀, hS₀J, h₀⟩ := hS₀
+  exact contractibleSpace_eqOn_frameTopology_of_tameCayleyContraction_mem e U hU hS₀J h₀ hcover
+    subset_rfl (mem_tameComplexStructures_of_compatible hS₀J h₀) (fun _ _ _ ↦ Subtype.property _) A
+
+/-- **The compatible extensions of prescribed data form a contractible space.** Let `S₀` be a
+`C^n` complex structure on `V` compatible with `σ`, and let `A ⊆ B` be any set. The
+`σ`-compatible `C^n` complex structures on `V` which agree with `S₀` on `A` form a contractible
+space for the `C^n` topology of any covering frame system of `End(V)`. For a closed region `A`,
+these are the compatible structures with the prescribed values of `S₀` on `A`. -/
+theorem contractibleSpace_compatibleComplexStructures_eqOn_frameTopology
+    (hS₀ : S₀ ∈ compatibleComplexStructures IB F n σ) (A : Set B) (hcover : ∀ b, ∃ i, b ∈ U i) :
+    let _ := ContMDiffSection.frameTopology (I := IB) (n := n) e U hU
+    ContractibleSpace
+      {S ∈ compatibleComplexStructures IB F n σ | ∀ b ∈ A, S b = S₀ b} := by
+  obtain ⟨J₀, hS₀J, h₀⟩ := hS₀
+  exact contractibleSpace_eqOn_frameTopology_of_tameCayleyContraction_mem e U hU hS₀J h₀ hcover
+    compatibleComplexStructures_subset_tameComplexStructures
+    (mem_compatibleComplexStructures hS₀J h₀)
+    (tameCayleyContraction_mem_compatibleComplexStructures hS₀J h₀ e U hU hcover) A
+
+end Relative
 
 section Contractible
 

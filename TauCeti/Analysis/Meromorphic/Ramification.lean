@@ -160,7 +160,7 @@ theorem ringEquivGerm_algebraMap (f : meromorphicGerms 𝕜 0) :
     ringEquivGerm 𝕜 d (algebraMap (meromorphicGerms 𝕜 0) (Ramified 𝕜 d) f) =
       pullbackPow d f := by
   simp only [RingHom.algebraMap_toAlgebra, RingHom.comp_apply, RingEquiv.toRingHom_eq_coe,
-    AlgHom.toRingHom_eq_coe, RingEquiv.coe_toRingHom, AlgHom.coe_toRingHom,
+    AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
     RingEquiv.apply_symm_apply]
 
 /-- The coordinate `u` of the ramified field. -/

@@ -12,7 +12,8 @@ public import Mathlib.AlgebraicGeometry.Birational.Composition
 # The rational map of a partial isomorphism is invertible
 
 A partial isomorphism `φ`, an isomorphism between dense opens of `X` and `Y` (Mathlib's
-`AlgebraicGeometry.Scheme.PartialIso`), has a dominant partial map, and its rational map
+`AlgebraicGeometry.Scheme.PartialIso`), has a dominant partial map (Mathlib's
+`AlgebraicGeometry.Scheme.PartialIso.isDominant_toPartialMap_hom`), and its rational map
 `φ.toRationalMap` has inverse `φ.symm.toRationalMap` on both sides.
 
 ## Main results
@@ -40,12 +41,6 @@ universe u
 namespace AlgebraicGeometry.Scheme.PartialIso
 
 variable {X Y : Scheme.{u}}
-
-/-- The partial map of a partial isomorphism is dominant: its image is a dense open. -/
-instance isDominant_toPartialMap_hom (φ : X.PartialIso Y) : IsDominant φ.toPartialMap.hom := by
-  have := Opens.isDominant_ι φ.dense_target
-  have : IsDominant (φ.iso.hom ≫ φ.target.ι) := inferInstance
-  rwa [toPartialMap_hom]
 
 /-- The partial map of a partial isomorphism followed by that of its inverse is equivalent to the
 identity. -/

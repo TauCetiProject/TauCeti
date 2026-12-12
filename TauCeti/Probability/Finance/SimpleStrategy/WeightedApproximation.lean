@@ -110,7 +110,7 @@ theorem exists_seq_simpleHolding_ae_tendsto_lintegral_mul_enorm_sub_sq
     exact (hle.trans_lt ((hbound k).trans_lt
       (ENNReal.mul_lt_top (by simp) (measure_lt_top Q univ)))).ne
   have hH₂ (k : ℕ) : MemLp (Function.uncurry H) 2 ((μ k).trim ℱ.predictable_le_prod) := by
-    rw [memLp_iff, eLpNorm_trim ℱ.predictable_le_prod hH]
+    rw [memLp_iff_eLpNorm_of_ne_zero two_ne_zero, eLpNorm_trim ℱ.predictable_le_prod hH]
     apply (eLpNorm_lt_top_iff_lintegral_rpow_eNorm_lt_top (by norm_num) (by norm_num)
       hHm.aestronglyMeasurable).2
     rw [lintegral_withDensity_eq_lintegral_mul (ν.prod Q) (hd k)
@@ -154,7 +154,7 @@ theorem exists_seq_simpleHolding_ae_tendsto_lintegral_mul_enorm_sub_sq
     apply tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds
       (by simpa using ENNReal.Tendsto.pow ENNReal.tendsto_inv_nat_nhds_zero (n := 2))
       (Eventually.of_forall fun _ ↦ bot_le)
-    exact Eventually.of_forall fun k ↦ by rw [hFnorm]; exact pow_le_pow_left' (herr k).le 2
+    exact Eventually.of_forall fun k ↦ by rw [hFnorm]; exact pow_le_pow_left (herr k).le 2
   obtain ⟨φ, hφ, hlim⟩ := TauCeti.exists_strictMono_ae_tendsto_zero_of_tendsto_lintegral
     (fun k ↦ (hFm k).aemeasurable) hFlim
   refine ⟨n ∘ φ, τ ∘ φ, a ∘ φ, C ∘ φ, fun k ↦ hτ₀ _, fun k ↦ hτ _,

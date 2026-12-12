@@ -49,6 +49,7 @@ noncomputable section
 
 open MeasureTheory ContinuousMap
 open scoped InnerProductSpace ComplexOrder CompactlySupported
+open scoped WithCStarModule
 
 namespace StarAlgHom
 

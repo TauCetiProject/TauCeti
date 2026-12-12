@@ -274,6 +274,20 @@ theorem mem_dyadicCell_of_mem_two_mul_add {n e : ℕ} (hn : 0 < n) (he : e < 2) 
   have h := mem_dyadicCell_div_two (by omega) hx
   rwa [show (2 * n + e) / 2 = n by omega] at h
 
+/-- The right halves `dyadicCell (2 * 2 ^ k + 1) = [2⁻ᵏ⁻¹, 2⁻ᵏ)` of the cells `[0, 2⁻ᵏ)` are
+pairwise disjoint. -/
+theorem pairwise_disjoint_dyadicCell_two_mul_two_pow_add_one :
+    Pairwise (Function.onFun Disjoint fun k : ℕ => dyadicCell (2 * 2 ^ k + 1)) := by
+  -- For `i < j` the cell numbered `2 * 2 ^ j + 1` lies in the left half `dyadicCell (2 * 2 ^ i)`
+  -- of `[0, 2⁻ⁱ)`, while the cell numbered `2 * 2 ^ i + 1` is its right half.
+  have h {i j : ℕ} (hij : i < j) :
+      Disjoint (dyadicCell (2 * 2 ^ i + 1)) (dyadicCell (2 * 2 ^ j + 1)) := by
+    refine Set.disjoint_of_subset_right (fun x hx => ?_) disjoint_dyadicCell_two_mul.symm
+    rw [← pow_succ']
+    exact antitone_dyadicCell_two_pow (Nat.succ_le_of_lt hij)
+      (mem_dyadicCell_of_mem_two_mul_add (Nat.two_pow_pos _) one_lt_two hx)
+  exact fun i j hij => (lt_or_gt_of_ne hij).elim h fun hji => (h hji).symm
+
 /-- A positively numbered dyadic cell is the union of its two halves. -/
 theorem dyadicCell_eq_union {n : ℕ} (hn : 0 < n) :
     dyadicCell n = dyadicCell (2 * n) ∪ dyadicCell (2 * n + 1) := by

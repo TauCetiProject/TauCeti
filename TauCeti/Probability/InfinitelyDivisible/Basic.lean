@@ -60,6 +60,8 @@ from convolution-power algebra.
   characteristic function is `(charFun μ)ⁿ`.
 * `TauCeti.IsInfinitelyDivisible.charFun_ne_zero`: the characteristic function of an infinitely
   divisible law on a finite-dimensional real inner product space has no zeros.
+* `TauCeti.iidSumLaw_map_smul_add`: for a finite measure, `iidSumLaw` of the image under
+  `x ↦ a • x + b` is the image of `iidSumLaw μ n` under `x ↦ a • x + n • b`.
 * `TauCeti.IsInfinitelyDivisible.conv`, `TauCeti.IsInfinitelyDivisible.map_smul_add`: convolutions
   and affine images of infinitely divisible laws are infinitely divisible.
 * `TauCeti.IsInfinitelyDivisible.charFun_root`: an `n`-th root of an infinitely divisible law
@@ -125,6 +127,12 @@ theorem iidSumLaw_eq_convolutionPower [MeasurableAdd₂ α] (μ : Measure α) [I
   simpa only [iidSumLaw_def, Fintype.card_fin] using
     Measure.map_sum_pi_eq_convolutionPower (ι := Fin n) μ
 
+/-- The sum law of finitely many draws from a finite measure is finite. -/
+instance isFiniteMeasure_iidSumLaw (μ : Measure α) [IsFiniteMeasure μ] (n : ℕ) :
+    IsFiniteMeasure (iidSumLaw μ n) := by
+  rw [iidSumLaw_def]
+  infer_instance
+
 instance isProbabilityMeasure_iidSumLaw (μ : Measure α) [IsProbabilityMeasure μ] (n : ℕ) :
     IsProbabilityMeasure (iidSumLaw μ n) := by
   rw [iidSumLaw_def]
@@ -174,6 +182,16 @@ theorem IsInfinitelyDivisible.conv [MeasurableAdd₂ α]
   refine ⟨μ' ∗ ν', inferInstance, ?_⟩
   simp only [iidSumLaw_eq_convolutionPower, Measure.convolutionPower_conv]
 
+/-- **Affine images of sums.** The law of the sum of `n` independent draws from the image of a
+finite measure `μ` under `x ↦ a • x + b` is the image of `iidSumLaw μ n` under
+`x ↦ a • x + n • b`. -/
+theorem iidSumLaw_map_smul_add [MeasurableAdd₂ α]
+    {M : Type*} [DistribSMul M α] [MeasurableConstSMul M α]
+    (μ : Measure α) [IsFiniteMeasure μ] (a : M) (b : α) (n : ℕ) :
+    iidSumLaw (μ.map fun x ↦ a • x + b) n = (iidSumLaw μ n).map fun x ↦ a • x + n • b := by
+  rw [iidSumLaw_eq_convolutionPower, iidSumLaw_eq_convolutionPower,
+    Measure.convolutionPower_map_smul_add]
+
 end Defs
 
 section NormedSpace
@@ -190,19 +208,9 @@ theorem IsInfinitelyDivisible.map_smul_add
   have := h.1
   refine ⟨inferInstance, fun n hn ↦ ?_⟩
   obtain ⟨ν, hν, rfl⟩ := h.2 n hn
-  let f : E →+ E := DistribSMul.toAddMonoidHom E a
-  have hf : Measurable f := measurable_id.const_smul a
-  have hoffset : n • ((n : ℝ)⁻¹ • b) = b := by
-    rw [← Nat.cast_smul_eq_nsmul ℝ, smul_smul, mul_inv_cancel₀ (Nat.cast_ne_zero.2 hn.ne'),
-      one_smul]
   refine ⟨ν.map fun x ↦ a • x + (n : ℝ)⁻¹ • b, inferInstance, ?_⟩
-  rw [iidSumLaw_eq_convolutionPower, iidSumLaw_eq_convolutionPower]
-  have hmap (c : E) : (ν.map fun x ↦ a • x + c) = (ν.map f).map (c + ·) := by
-    rw [Measure.map_map (by fun_prop) hf]
-    simp [f, Function.comp_def, add_comm]
-  rw [hmap, Measure.convolutionPower_map_add, hoffset, ← Measure.map_convolutionPower ν f hf,
-    Measure.map_map (by fun_prop) hf]
-  simp [f, Function.comp_def, add_comm]
+  rw [iidSumLaw_map_smul_add, ← Nat.cast_smul_eq_nsmul ℝ, smul_smul,
+    mul_inv_cancel₀ (Nat.cast_ne_zero.2 hn.ne'), one_smul]
 
 end NormedSpace
 

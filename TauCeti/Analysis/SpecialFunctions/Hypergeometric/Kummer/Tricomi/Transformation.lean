@@ -15,7 +15,9 @@ Kummer's second transformation relates `Complex.kummerULog a b w` to
 `Complex.kummerULog (a - b + 1) (2 - b) w` by the factor `exp ((1 - b) * w)`.
 It holds for all parameters on the logarithmic plane, and supplies the polynomial cases
 with `a - b + 1` a nonpositive integer. The identity follows from the symmetry of the
-bracket off the integers and continuity in `b`.
+bracket off the integers and continuity in `b`. On the principal branch it reads
+`U(a, b, z) = z^{1 - b} U(a - b + 1, 2 - b, z)` for every `z ≠ 0`
+(`Complex.kummerU_eq_cpow_mul_kummerU`).
 
 ## References
 
@@ -55,5 +57,12 @@ theorem kummerULog_eq_exp_mul_kummerULog_sub_add_one_two_sub (a b w : ℂ) :
   rw [kummerULog_eq_div_sin _ hc', kummerULog_eq_div_sin _ hc₂,
     kummerUBracket_sub_add_one_two_sub, hs, div_neg]
   linear_combination (-(π / sin (π * c) * kummerUBracket a c w)) * he
+
+/-- **Kummer's second transformation** (DLMF 13.2.40) on the principal branch:
+`U(a, b, z) = z^{1 - b} U(a - b + 1, 2 - b, z)` for all complex `a`, `b` and every `z ≠ 0`. -/
+theorem kummerU_eq_cpow_mul_kummerU (a b : ℂ) {z : ℂ} (hz : z ≠ 0) :
+    kummerU a b z = z ^ (1 - b) * kummerU (a - b + 1) (2 - b) z := by
+  rw [kummerU_def, kummerU_def, kummerULog_eq_exp_mul_kummerULog_sub_add_one_two_sub,
+    cpow_def_of_ne_zero hz, mul_comm (log z)]
 
 end Complex

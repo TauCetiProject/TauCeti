@@ -6,9 +6,7 @@ Authors: Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Cluster.BasedChart.OreLocalization
-public import TauCeti.Algebra.Cluster.Seed.ChartAlgebra
-public import TauCeti.Algebra.Cluster.Seed.Exchange
-public import TauCeti.Algebra.Cluster.Seed.Word
+public import TauCeti.Algebra.Cluster.Seed.ClusterAlgebra
 
 /-!
 # Cluster seeds in their generated skew field
@@ -77,10 +75,10 @@ theorem map_toOreLocalization (s : Seed c row u D) :
   refine Seed.ext (by simp) (by simp) fun a ↦ Units.ext ?_
   simp [Seed.map_monomial]
 
-variable [DecidableEq K] {s t : Seed c row u D} {k : K}
+variable {s t : Seed c row u D} {k : K}
 
 /-- An admitted mutation lifts to the skew fraction ring of the source torus. -/
-theorem IsMutation.exists_toOreLocalization (h : s.IsMutation k t) :
+theorem IsMutation.exists_toOreLocalization [DecidableEq K] (h : s.IsMutation k t) :
     ∃ v, v.map s.chart.liftOreLocalization (RingHom.injective _) = t ∧
       s.toOreLocalization.IsMutation k v := by
   have hm : (s.toOreLocalization.map s.chart.liftOreLocalization (RingHom.injective _)).IsMutation
@@ -89,7 +87,7 @@ theorem IsMutation.exists_toOreLocalization (h : s.IsMutation k t) :
 
 /-- A reachable seed uniquely lifts to the fraction model of the initial chart.
 Its chart algebra maps onto the original chart algebra for every choice of frozen inverses. -/
-theorem Reachable.existsUnique_toOreLocalization (h : s.Reachable t) :
+theorem Reachable.existsUnique_toOreLocalization [DecidableEq K] (h : s.Reachable t) :
     ∃! v, (∀ S, (v.chartAlgebra S).map s.chart.liftOreLocalization = t.chartAlgebra S) ∧
       v.map s.chart.liftOreLocalization (RingHom.injective _) = t ∧
       s.toOreLocalization.Reachable v := by
@@ -101,5 +99,34 @@ theorem Reachable.existsUnique_toOreLocalization (h : s.Reachable t) :
   refine ⟨v, ⟨fun S ↦ ?_, hv, hpath⟩, fun w hw ↦ ?_⟩
   · rw [← v.chartAlgebra_map S s.chart.liftOreLocalization (RingHom.injective _), hv]
   · exact map_injective s.chart.liftOreLocalization (RingHom.injective _) (hw.2.1.trans hv.symm)
+
+/-- The monomial of a lifted seed evaluates to the corresponding monomial of its image. -/
+theorem liftOreLocalization_monomial_of_map_eq {v : Seed c row u
+    (OreLocalization (QuantumTorus R (I →₀ ℤ) u s.form)⁰
+      (QuantumTorus R (I →₀ ℤ) u s.form))}
+    (hv : v.map s.chart.liftOreLocalization (RingHom.injective _) = t) (a : I →₀ ℤ) :
+    s.chart.liftOreLocalization (v.chart.monomial a) = (t.chart.monomial a : D) := by
+  simpa only [Seed.map_monomial, Units.coe_map, MonoidHom.coe_ofClass, AlgHom.coe_toRingHom] using
+    congrArg (fun w : Seed c row u D ↦ (w.chart.monomial a : D)) hv
+
+/-- Every normalized monomial of a reachable seed lies in the generated skew field
+`s.chart.liftOreLocalization.range`. -/
+theorem Reachable.monomial_mem_liftOreLocalization_range [DecidableEq K] {s t : Seed c row u D}
+    (h : s.Reachable t) (a : I →₀ ℤ) :
+    (t.chart.monomial a : D) ∈ s.chart.liftOreLocalization.range := by
+  obtain ⟨v, ⟨_, hv, _⟩, _⟩ := h.existsUnique_toOreLocalization
+  have hmv := liftOreLocalization_monomial_of_map_eq hv a
+  exact ⟨v.chart.monomial a, hmv⟩
+
+/-- Every cluster algebra `s.clusterAlgebra S` in a division ring `D` lies in the generated skew
+field `s.chart.liftOreLocalization.range`. -/
+theorem clusterAlgebra_le_liftOreLocalization_range [DecidableEq K] (s : Seed c row u D)
+    (S : Set {i : I // i ∉ Set.range row}) :
+    s.clusterAlgebra S ≤ s.chart.liftOreLocalization.range := by
+  refine (s.clusterAlgebra_le_iff S _).mpr ⟨fun t ht k ↦ ?_, fun j ↦ ?_, fun j _ ↦ ?_⟩
+  · exact ht.monomial_mem_liftOreLocalization_range (Finsupp.single (row k) 1)
+  · exact (Reachable.refl s).monomial_mem_liftOreLocalization_range (Finsupp.single j.val 1)
+  · rw [s.chart.monomial_inv s.isAlt]
+    exact (Reachable.refl s).monomial_mem_liftOreLocalization_range (-Finsupp.single j.val 1)
 
 end TauCeti.Seed

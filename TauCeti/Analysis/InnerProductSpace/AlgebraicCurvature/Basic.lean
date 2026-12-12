@@ -754,6 +754,17 @@ theorem isAlgebraicCurvature_constantCurvature : IsAlgebraicCurvature (constantC
   Submodule.smul_mem (algebraicCurvatureSubmodule V) _
     (isAlgebraicCurvature_kulkarniNomizu isSymm_innerₗ isSymm_innerₗ)
 
+variable (V) in
+/-- The constant-curvature tensor of the unit sphere as an element of
+`algebraicCurvatureSubmodule V`; its nonnegative multiples form the round ray. -/
+def roundTensor : algebraicCurvatureSubmodule V :=
+  ⟨constantCurvature V, mem_algebraicCurvatureSubmodule.mpr isAlgebraicCurvature_constantCurvature⟩
+
+variable (V) in
+@[simp]
+theorem coe_roundTensor : (roundTensor V : FourTensor V) = constantCurvature V :=
+  (rfl)
+
 /-- On a pair `(u, v)`, the constant-curvature tensor is the Gram determinant
 `‖u‖² ‖v‖² - ⟪u, v⟫²`. -/
 theorem constantCurvature_apply_self (u v : V) :

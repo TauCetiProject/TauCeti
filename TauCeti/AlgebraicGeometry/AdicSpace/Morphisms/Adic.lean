@@ -8,6 +8,10 @@ module
 public import TauCeti.AlgebraicGeometry.AdicSpace.PreAdicSpace.Affinoid.Comap
 public import TauCeti.AlgebraicGeometry.AdicSpace.PreAdicSpace.ChartLocally
 public import TauCeti.AlgebraicGeometry.AdicSpace.PreAdicSpace.LocallyTate
+public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.MorphismSpectral
+public import TauCeti.Topology.Spectral.LocallySpectral
+
+import TauCeti.AlgebraicGeometry.AdicSpace.PreAdicSpace.Affinoid.Complete.Open
 
 /-!
 # Adic morphisms of adic spaces
@@ -53,6 +57,8 @@ homomorphism is. Adic morphisms are thus the morphisms that restrict to the anal
   every morphism into an analytic adic space is adic.
 * `TauCeti.AdicSpace.IsAdic.iff_isAdicHom`: a morphism of affinoid adic spaces induced by a
   morphism of Huber pairs is adic exactly when its ring homomorphism is.
+* `TauCeti.AdicSpace.IsAdic.isLocallySpectralMap`: the underlying map of an adic morphism is
+  locally spectral.
 
 ## References
 
@@ -238,6 +244,45 @@ theorem IsAdic.iff_isAdicHom {A : Type u} [CommRing A]
       IsAdicHom φ.toRingHom :=
   (isAdic_iff_mapsTo_analyticPoints _).trans
     (mapsTo_analyticPoints_presentationLimitPreAdicSpaceComap_iff P _ hP P' _ hP' hsheaf _ _ _)
+
+/-- **Adic morphisms are locally spectral**: the restriction of an adic morphism between spectral
+open subspaces is a spectral map. On an affinoid chart the morphism is induced by an adic
+homomorphism of Huber pairs, and the induced map of adic spectra pulls rational subsets back to
+rational subsets (`TauCeti.Huber.Pair.Hom.isSpectralMap_spaComap`). -/
+theorem IsAdic.isLocallySpectralMap {f : X ⟶ Y} (hf : IsAdic f) :
+    IsLocallySpectralMap f.hom.base := by
+  refine .of_forall_exists fun x ↦ ?_
+  obtain ⟨U, hxU, V, -, A, _, _, _, _, S, P, hP, B, _, _, _, _, _, _, _, T, P', hP', φ, hφ,
+    hsheaf, eU, eV, hfac⟩ := (chartLocally_iff _).mp ((isAdic_iff_chartLocally f).mp hf) x
+  -- the chart inclusions `i`, `j` of `Spa(B, B⁺)` and `Spa(A, A⁺)`, and the map `c` of spectra
+  let i := eU.inv ≫ X.obj.ofRestrict U.isOpenEmbedding
+  let j := eV.inv ≫ Y.obj.ofRestrict V.isOpenEmbedding
+  let c := presentationLimitPreAdicSpaceComap φ.toRingHom φ.continuous_toRingHom φ.map_mem_plus
+    S.isRingOfIntegralElements.isPowerBounded_of_mem
+    T.isRingOfIntegralElements.isPowerBounded_of_mem hP hP' hsheaf
+  have hc : IsSpectralMap c.base := by
+    have h := φ.isSpectralMap_spaComap fun _ hJ ↦ hφ.isOpen_map hJ
+    rw [Pair.Hom.spaComap_def] at h
+    simp only [c, presentationLimitPreAdicSpaceComap_toHom,
+      presentationLimitPresheafedSpaceComap_base]
+    exact h
+  have hsq : f.hom.base ∘ i.base = j.base ∘ c.base := by
+    have h : i ≫ f.hom = c ≫ j := by simp [i, j, c, hfac]
+    funext p
+    simpa only [Function.comp_apply, PreAdicSpace.comp_base_apply] using
+      congrArg (fun m ↦ m.base p) h
+  have hmaps : Set.MapsTo f.hom.base (Set.range i.base) (Set.range j.base) := by
+    rintro _ ⟨p, rfl⟩
+    exact ⟨c.base p, (congrFun hsq p).symm⟩
+  have hx : x ∈ Set.range i.base := by
+    have h := CompleteAffinoidOpen.ofRestrictIso_hom_base T P' hP' hsheaf eU hxU
+    rw [CompleteAffinoidOpen.ofRestrictIso_hom] at h
+    exact ⟨_, h⟩
+  have := spectralSpace_of_isAffinoid (isAffinoid_presentationLimitPreAdicSpace T P' hP')
+  refine ⟨_, _, hmaps, i.isOpenEmbedding.isOpen_range, j.isOpenEmbedding.isOpen_range, hx,
+    i.isOpenEmbedding.isEmbedding.toHomeomorph.symm.isOpenEmbedding.quasiSeparatedSpace,
+    hc.isSpectralMap_restrict_range i.isOpenEmbedding.isEmbedding j.isOpenEmbedding.isEmbedding
+      hsq hmaps⟩
 
 end AdicSpace
 

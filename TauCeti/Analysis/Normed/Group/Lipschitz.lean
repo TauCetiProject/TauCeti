@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Group.Constructions
+public import Mathlib.Analysis.Normed.MulAction
 public import Mathlib.Analysis.Real.Sqrt
 public import Mathlib.Topology.MetricSpace.Lipschitz
 import Mathlib.Analysis.Normed.Group.Continuity
@@ -33,6 +34,12 @@ converges.
   `Kᵢ`-Lipschitz maps is `∑ Kᵢ`-Lipschitz.
 * `LocallyLipschitz.fun_prod`, `LocallyLipschitz.fun_sum`: a finite product (resp. sum) of locally
   Lipschitz maps is locally Lipschitz.
+* `LipschitzWith.const_smul_sub_const`: if `f` is `K`-Lipschitz, then `x ↦ c • f x - b` is
+  `‖c‖ K`-Lipschitz.
+* `LipschitzWith.of_const_smul_sub_const`: conversely, for `c ≠ 0`, if `x ↦ c • f x - b` is
+  `K`-Lipschitz, then `f` is `K / ‖c‖`-Lipschitz.
+* `TauCeti.nnNorm_mul_le_of_lipschitzWith_const_smul_sub_const`: if every Lipschitz constant of `f`
+  is at least `L`, then every Lipschitz constant of `x ↦ c • f x - b` is at least `‖c‖ L`.
 -/
 
 public section
@@ -130,5 +137,34 @@ theorem _root_.LocallyLipschitz.fun_prod {α ι F : Type*} [PseudoEMetricSpace �
   | insert i s hi ih =>
     simp only [Finset.prod_insert hi]
     exact (hu i (s.mem_insert_self i)).mul (ih fun j hj ↦ hu j (Finset.mem_insert_of_mem hj))
+
+/-- If `f` is `K`-Lipschitz, then `x ↦ c • f x - b` is `‖c‖ K`-Lipschitz. -/
+theorem _root_.LipschitzWith.const_smul_sub_const {α 𝕜 E : Type*} [PseudoEMetricSpace α]
+    [SeminormedAddGroup 𝕜] [SeminormedAddCommGroup E] [SMulZeroClass 𝕜 E] [IsBoundedSMul 𝕜 E]
+    {K : ℝ≥0} {f : α → E} (hf : LipschitzWith K f) (c : 𝕜) (b : E) :
+    LipschitzWith (‖c‖₊ * K) fun x ↦ c • f x - b := by
+  simpa using ((lipschitzWith_smul c).comp hf).sub (LipschitzWith.const b)
+
+/-- For `c ≠ 0`, if `x ↦ c • f x - b` is `K`-Lipschitz, then `f` is `K / ‖c‖`-Lipschitz. -/
+theorem _root_.LipschitzWith.of_const_smul_sub_const {α 𝕜 E : Type*} [PseudoEMetricSpace α]
+    [NormedDivisionRing 𝕜] [SeminormedAddCommGroup E] [Module 𝕜 E] [NormSMulClass 𝕜 E]
+    {K : ℝ≥0} {f : α → E} {c : 𝕜} (hc : c ≠ 0) {b : E}
+    (hf : LipschitzWith K fun x ↦ c • f x - b) : LipschitzWith (K / ‖c‖₊) f := by
+  convert hf.const_smul_sub_const c⁻¹ (-(c⁻¹ • b)) using 1
+  · rw [nnNorm_inv, div_eq_inv_mul]
+  · ext x
+    simp [smul_sub, smul_smul, hc]
+
+/-- If every Lipschitz constant of `f` is at least `L`, then every Lipschitz constant of
+`x ↦ c • f x - b` is at least `‖c‖ L`. -/
+theorem nnNorm_mul_le_of_lipschitzWith_const_smul_sub_const {α 𝕜 E : Type*}
+    [PseudoEMetricSpace α] [NormedDivisionRing 𝕜] [SeminormedAddCommGroup E] [Module 𝕜 E]
+    [NormSMulClass 𝕜 E] {f : α → E} {L K : ℝ≥0} {c : 𝕜} {b : E}
+    (hL : ∀ K', LipschitzWith K' f → L ≤ K') (hf : LipschitzWith K fun x ↦ c • f x - b) :
+    ‖c‖₊ * L ≤ K := by
+  rcases eq_or_ne c 0 with rfl | hc
+  · simp
+  rw [← le_div_iff₀' (nnNorm_pos.2 hc)]
+  exact hL _ (hf.of_const_smul_sub_const hc)
 
 end TauCeti

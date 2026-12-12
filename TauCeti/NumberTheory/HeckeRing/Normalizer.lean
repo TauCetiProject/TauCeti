@@ -51,6 +51,8 @@ For `Γ₁(N) ⊴ Γ₀(N)` it is the diamond direction of the `Γ₁(N)` Hecke 
   product, with the normalizing factor on either side.
 * `HeckeCosetModule.commute_single_of_mem_normalizer`: consequently a commutation question in
   the Hecke ring is discharged by the single coset identity `Γ(xy)Γ = Γ(yx)Γ`.
+* `HeckeCosetModule.single_pow_of_mem_normalizer`: the powers `[ΓxΓ]ᵏ = [ΓxᵏΓ]` of the basis
+  element of a normalizing `x ∈ Δ`, also when `x⁻¹ ∉ Δ`.
 * `HeckeCosetModule.unitOfMemNormalizer`: when `x ∈ Δ` normalizes `Γ` and `x⁻¹ ∈ Δ`, the basis
   elements `[ΓxΓ]` and `[Γx⁻¹Γ]` form a two-sided unit of `𝕋 Δ Γ R`, whose `k`-th power is the
   basis element `[Γxᵏ Γ]` (`HeckeCosetModule.val_unitOfMemNormalizer_pow`).
@@ -265,6 +267,17 @@ theorem commute_single_of_mem_normalizer [IsHeckeTriple Δ Γ Γ] (R : Type*) [S
   rw [Commute, SemiconjBy, single_mul_single_of_mem_normalizer R hx,
     single_mul_single_of_mem_normalizer_right R hx, hxy]
 
+/-- **Powers of a normalizing basis element**, `[ΓxΓ]ᵏ = [ΓxᵏΓ]`, over any coefficient semiring,
+when `x ∈ Δ` normalizes `Γ`. Nothing is asked of `x⁻¹`, which need not lie in `Δ`. -/
+theorem single_pow_of_mem_normalizer [IsHeckeTriple Δ Γ Γ] (R : Type*) [Semiring R]
+    (hx : (x : G) ∈ Subgroup.normalizer (Γ : Set G)) (k : ℕ) :
+    single R (HeckeCoset.mk Γ Γ x) 1 ^ k = single R (HeckeCoset.mk Γ Γ (x ^ k)) 1 := by
+  induction k with
+  | zero =>
+    rw [pow_zero, pow_zero, one_def R, HeckeCoset.one_def]
+    exact congrArg (single R · 1) (HeckeCoset.mk_congr_val (by simp))
+  | succ k ih => rw [pow_succ, ih, single_mul_single_of_mem_normalizer_right R hx, pow_succ]
+
 section Units
 
 open scoped HeckeCosetModule
@@ -295,19 +308,14 @@ theorem val_inv_unitOfMemNormalizer [IsHeckeTriple Δ Γ Γ] (R : Type*) [Semiri
     (↑(unitOfMemNormalizer R hx hxi hnorm)⁻¹ : 𝕋 Δ Γ R) =
       single R (HeckeCoset.mk Γ Γ ⟨x⁻¹, hxi⟩) 1 := (rfl)
 
-/-- The `k`-th power of `unitOfMemNormalizer` has underlying element the basis element `[Γxᵏ Γ]`. -/
+/-- The `k`-th power of `unitOfMemNormalizer` has underlying element the basis element `[Γxᵏ Γ]`,
+by `single_pow_of_mem_normalizer`. -/
 theorem val_unitOfMemNormalizer_pow [IsHeckeTriple Δ Γ Γ] (R : Type*) [Semiring R]
     {x : G} (hx : x ∈ Δ) (hxi : x⁻¹ ∈ Δ) (hnorm : x ∈ Subgroup.normalizer (Γ : Set G)) (k : ℕ) :
     (↑(unitOfMemNormalizer R hx hxi hnorm ^ k) : 𝕋 Δ Γ R) =
       single R (HeckeCoset.mk Γ Γ ⟨x ^ k, pow_mem hx k⟩) 1 := by
-  induction k with
-  | zero =>
-    rw [pow_zero, Units.val_one, one_def R, HeckeCoset.one_def]
-    exact congrArg (single R · 1) (HeckeCoset.mk_congr_val (pow_zero x).symm)
-  | succ k ih =>
-    rw [pow_succ, Units.val_mul, ih, val_unitOfMemNormalizer,
-      single_mul_single_of_mem_normalizer_right R hnorm]
-    exact congrArg (single R · 1) (HeckeCoset.mk_congr_val (pow_succ x k).symm)
+  rw [Units.val_pow_eq_pow_val, val_unitOfMemNormalizer]
+  simpa only [SubmonoidClass.mk_pow] using single_pow_of_mem_normalizer R (x := ⟨x, hx⟩) hnorm k
 
 end Units
 

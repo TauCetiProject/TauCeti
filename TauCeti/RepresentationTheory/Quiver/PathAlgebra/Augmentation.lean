@@ -57,7 +57,7 @@ theorem quotientTrivialCoeff_eq_zero_iff_exists_eq_sum
     obtain ⟨f, rfl⟩ := Ideal.Quotient.mk_surjective x
     have hf : f ∈ arrowIdeal k Q := by
       rw [← ker_trivialCoeff k Q, RingHom.mem_ker]
-      simpa only [quotientTrivialCoeff_mk] using h
+      simpa only [RingHom.coe_coe, quotientTrivialCoeff_mk] using h
     obtain ⟨z, hz, heq⟩ := exists_eq_sum_ofArrow_mul_of_mem_arrowIdeal v hf
     refine ⟨fun i b => Ideal.Quotient.mk I (z i b), fun i b => ?_, ?_⟩
     · rw [← map_mul, hz]

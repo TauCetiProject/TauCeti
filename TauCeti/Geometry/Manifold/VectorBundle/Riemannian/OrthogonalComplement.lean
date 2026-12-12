@@ -90,7 +90,7 @@ variable {X H B F : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]
   {V : B → Type*}
   [∀ x, AddCommGroup (V x)] [∀ x, Module ℝ (V x)] [∀ x, Module ℂ (V x)]
   [∀ x, IsScalarTower ℝ ℂ (V x)] [∀ x, TopologicalSpace (V x)]
-  [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)]
+  [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousConstSMul ℂ (V x)]
   [TopologicalSpace (TotalSpace F V)] [FiberBundle F V] [VectorBundle ℂ F V]
   {n : ℕ∞ω} {k : ℕ}
 
@@ -343,7 +343,7 @@ variable {X H B F : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]
   {V : B → Type*}
   [∀ x, AddCommGroup (V x)] [∀ x, Module ℝ (V x)] [∀ x, Module ℂ (V x)]
   [∀ x, IsScalarTower ℝ ℂ (V x)] [∀ x, TopologicalSpace (V x)]
-  [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)]
+  [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousConstSMul ℂ (V x)]
   [TopologicalSpace (TotalSpace F V)] [FiberBundle F V] [VectorBundle ℂ F V]
   {n : ℕ∞ω} {ι : Type*} {r : ℕ}
 
@@ -576,6 +576,8 @@ theorem trivialProdOrthogonalSpanFamilyEquiv_symm_apply
   let := g.complexInnerProductSpace hI x
   rw [ContinuousLinearEquiv.symm_apply_eq, trivialProdOrthogonalSpanFamilyEquiv_apply]
   exact (add_sub_cancel _ _).symm
+
+variable [∀ x, ContinuousSMul ℝ (V x)]
 
 variable (hon : letI : RiemannianBundle V := ⟨g.toRiemannianMetric⟩
   letI : ∀ x, InnerProductSpace ℂ (V x) := g.complexInnerProductSpace hI

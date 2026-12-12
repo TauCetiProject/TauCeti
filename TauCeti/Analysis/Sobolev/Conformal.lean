@@ -787,7 +787,8 @@ theorem isCompactOperator_restrictWeightedValue_comp_subtypeL [FiniteDimensional
       rw [hfj, Lp.norm_toLp] at hf2
       simpa using (ENNReal.le_ofReal_iff_toReal_le hjm.eLpNorm_ne_top (by norm_num)).2 hf2.le
     have hmem : MemLp (fun z ↦ χ z • ξ z) 2 volume :=
-      (hest ξ hξ).2.1.trans_lt (ENNReal.mul_lt_top ENNReal.ofReal_lt_top hjm)
+      (memLp_iff_eLpNorm_of_ne_zero two_ne_zero).2 <| (hest ξ hξ).2.1.trans_lt
+        (ENNReal.mul_lt_top ENNReal.ofReal_lt_top hjm.eLpNorm_lt_top)
     refine ⟨hmem.toLp _, ⟨ξ, hξ, hξ2, hmem.coeFn_toLp⟩, Lp.ext ?_⟩
     filter_upwards [coeFn_restrictWeightedValue K f, ae_restrict_of_ae (μ := volume.restrict U) hf,
       hRes (hmem.toLp _), ae_restrict_of_ae (ae_restrict_of_ae hmem.coeFn_toLp),

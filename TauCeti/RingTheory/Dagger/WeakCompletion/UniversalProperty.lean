@@ -91,10 +91,13 @@ private theorem exists_algHom_comp_of_eq (hπ : π ≠ 0) (hπ1 : ‖(π : K)‖
       Φ (intWashnitzerAlgebra.ofMvPolynomial (Fin n) K p) = φ (aeval x p) := by
     rw [← AlgHom.comp_apply, hΦ, ← AlgHom.comp_apply, MvPolynomial.comp_aeval]
   -- `Φ` kills the polynomial relations among the `xᵢ`, hence the ideal they generate.
-  have hI : ∀ g ∈ (RingHom.ker (aeval x)).map (intWashnitzerAlgebra.ofMvPolynomial (Fin n) K),
+  have hI : ∀ g ∈ (RingHom.ker (aeval (R := O) x : _ →+* S)).map
+      (intWashnitzerAlgebra.ofMvPolynomial (Fin n) K :
+        MvPolynomial (Fin n) O →+* intWashnitzerAlgebra (Fin n) K),
       Φ g = 0 := by
     refine fun g hg ↦ RingHom.mem_ker.1 (Ideal.map_le_iff_le_comap.2 (fun p hp ↦ ?_) hg)
-    simp [hΦp, RingHom.mem_ker.1 hp]
+    have hp' : aeval x p = 0 := RingHom.mem_ker.1 hp
+    simp [hΦp, hp']
   have hlift (g : intWashnitzerAlgebra (Fin n) K) :
       Ideal.Quotient.liftₐ _ Φ hI (Ideal.Quotient.mk _ g) = Φ g :=
     DFunLike.congr_fun (Ideal.Quotient.liftₐ_comp _ Φ hI) g

@@ -14,7 +14,7 @@ import TauCeti.RingTheory.AdicCompletion.Noetherian
 import TauCeti.RingTheory.Ideal.GoingUp
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Cofinal
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Naturality
-import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.RestrictInjective
+import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Restrict.Injective
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Roots
 import TauCeti.RingTheory.Polynomial.Monic.RootAdjacent
 
@@ -52,6 +52,8 @@ the expansion at `i` forgets the component at `-i`.
 ## Main results
 
 * `TauCeti.CycloCompletion.taylorAt_injective`: **Habiro's rigidity theorem.**
+* `TauCeti.CycloCompletion.taylorAt_pos_injective`: its case for the full completion, at the set
+  of all positive orders, over a domain that is `p`-adically separated for every prime `p`.
 * `TauCeti.CycloCompletion.isDomain_of_isCycloAdjConnected`,
   `TauCeti.CycloCompletion.isDomain_int_of_isCycloAdjConnected`: a connected cyclotomic completion
   containing a positive order at which `R` is separated as above is a domain; over `ℤ`, any
@@ -186,6 +188,16 @@ theorem taylorAt_injective [IsDomain R] {S : Set ℕ} (hS : IsCycloAdjConnected 
     (A.val : A →+* B) Subtype.val_injective ?_)
   rwa [hB, hB]
 
+/-- **Habiro's rigidity theorem for the full completion.** Let `R` be a domain over which the
+positive orders are connected, that is, `p`-adically separated for every prime `p`. Then the Taylor
+expansion of `R[q]^S`, `S` the set of all positive orders, at any root `ζ` of `Φ_n`, `n > 0`, in any
+`R`-algebra `B` containing `R` is injective. -/
+theorem taylorAt_pos_injective [IsDomain R] (hS : IsCycloAdjConnected R {m | 0 < m}) {n : ℕ}
+    (hn : 0 < n) {B : Type*} [CommRing B] [Algebra R B] [FaithfulSMul R B] {ζ : B}
+    (hζ : aeval ζ (cyclotomic n R) = 0) :
+    Function.Injective (taylorAt (S := {m | 0 < m}) hn ζ hζ) :=
+  taylorAt_injective hS hn (fun p hp _ _ ↦ isCycloAdjConnected_pos_iff.1 hS p hp) hζ
+
 /-- **A connected cyclotomic completion is a domain** (Habiro, Corollary 5.1). Over a domain `R`,
 if the set of orders `S` is connected and contains a positive order `n` at which `R` is separated
 as in `TauCeti.CycloCompletion.taylorAt_injective`, then `R[q]^S` embeds in a power series ring
@@ -207,8 +219,7 @@ theorem isDomain_of_isCycloAdjConnected [IsDomain R] {S : Set ℕ} (hS : IsCyclo
 /-- Over `ℤ`, a connected cyclotomic completion with a positive order is a domain. -/
 theorem isDomain_int_of_isCycloAdjConnected {S : Set ℕ} (hS : IsCycloAdjConnected ℤ S) {n : ℕ}
     (hn : n ∈ S) (hpos : 0 < n) : IsDomain (CycloCompletion ℤ S) :=
-  isDomain_of_isCycloAdjConnected hS hn hpos fun _ hp _ _ ↦
-    isHausdorff_span_singleton_iff_not_isUnit.2 (Nat.prime_iff_prime_int.1 hp).not_isUnit
+  isDomain_of_isCycloAdjConnected hS hn hpos fun _ hp _ _ ↦ hp.isHausdorff_int_span_singleton
 
 end CycloCompletion
 

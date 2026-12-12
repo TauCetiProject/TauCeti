@@ -61,7 +61,9 @@ lean-CKSD project (<https://github.com/bjbraams/lean-CKSD>), file
 (`TauCeti.card_filter_eq_add_hammingDist`). For a finite code `C`, the sum of the distances over the
 ordered pairs of words plus `∑_i ∑_a m_{i,a}²` is `n |C|²`, where `m_{i,a}` is the number of words
 with letter `a` at `i` and `a` ranges over any finite set of letters that contains the letters of
-`C` at `i` (`Finset.sum_sum_hammingDist_add_sum_sum_sq`); the Plotkin bound uses it.
+`C` at `i` (`Finset.sum_sum_hammingDist_add_sum_sum_sq`); the Plotkin bound uses it. Counted as
+subtypes, the support of a word has `wt x` elements and its complement `n - wt x`
+(`TauCeti.natCard_subtype_apply_ne_zero`, `TauCeti.natCard_subtype_apply_eq_zero`).
 
 This file also proves that changing one coordinate moves a word by distance at most one (exactly
 one when the value changes), that two words with a subsingleton index type are at distance at
@@ -373,6 +375,19 @@ theorem card_filter_eq_zero_add_hammingNorm {β : ι → Type*} [Fintype ι] [�
     [∀ i, DecidableEq (β i)] (x : ∀ i, β i) :
     #{i | x i = 0} + hammingNorm x = Fintype.card ι := by
   simpa using card_filter_eq_add_hammingDist x 0
+
+/-- The support of a word, as a subtype, has as many elements as the Hamming weight of the
+word. -/
+theorem natCard_subtype_apply_ne_zero {β : ι → Type*} [Fintype ι] [∀ i, Zero (β i)]
+    [∀ i, DecidableEq (β i)] (x : ∀ i, β i) : Nat.card {i // x i ≠ 0} = hammingNorm x := by
+  rw [Nat.card_eq_fintype_card, Fintype.card_subtype, hammingNorm]
+
+/-- The complement of the support of a word, as a subtype, has `card ι - wt x` elements. -/
+theorem natCard_subtype_apply_eq_zero {β : ι → Type*} [Fintype ι] [∀ i, Zero (β i)]
+    [∀ i, DecidableEq (β i)] (x : ∀ i, β i) :
+    Nat.card {i // x i = 0} = Fintype.card ι - hammingNorm x := by
+  rw [Nat.card_eq_fintype_card, Fintype.card_subtype, ← card_filter_eq_zero_add_hammingNorm x,
+    Nat.add_sub_cancel]
 
 /-- A product over the coordinates which takes the value `a` at the zero coordinates of a word
 and `b` elsewhere is `a ^ (n - wt x) * b ^ (wt x)`, where `n` is the length and `wt` is the

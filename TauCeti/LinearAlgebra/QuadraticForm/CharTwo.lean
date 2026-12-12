@@ -8,12 +8,13 @@ module
 public import Mathlib.Algebra.CharP.Two
 public import Mathlib.LinearAlgebra.Matrix.BilinearForm
 public import Mathlib.LinearAlgebra.SymplecticGroup
-public import TauCeti.LinearAlgebra.QuadraticForm.Binary
+public import TauCeti.LinearAlgebra.QuadraticForm.Binary.Basic
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Ring
 import TauCeti.Algebra.CharP.Two
+import TauCeti.LinearAlgebra.BilinearForm.Basic
 import TauCeti.LinearAlgebra.BilinearForm.Lagrangian.Basis
 import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
 import TauCeti.LinearAlgebra.BilinearForm.SymplecticBasis
@@ -37,8 +38,8 @@ The characteristic-free polar-kernel descent, product, totally isotropic dimensi
 quadratic form `[a, b]` APIs live in `TauCeti.LinearAlgebra.QuadraticForm.Radical`,
 `TauCeti.LinearAlgebra.QuadraticForm.Prod`, `TauCeti.LinearAlgebra.QuadraticForm.Isometry`,
 `TauCeti.LinearAlgebra.QuadraticForm.TotallyIsotropic`, and
-`TauCeti.LinearAlgebra.QuadraticForm.Binary`. This file builds the characteristic-two structure
-that underpins the Arf invariant:
+`TauCeti.LinearAlgebra.QuadraticForm.Binary.Basic`. This file builds the characteristic-two
+structure that underpins the Arf invariant:
 
 1. **Characteristic-two diagonals and binary forms `[a, b]`.** In characteristic two, the diagonal
    submodule of `M × M` is `(Q.prod Q)`-totally-isotropic and equals its own polar orthogonal
@@ -61,7 +62,7 @@ that underpins the Arf invariant:
    nondegenerate alternating form on a complement of the polar kernel forces that kernel to have
    even dimension. The characteristic-free normal form `[a, b]` of a nonsingular plane representing
    `a ≠ 0` is `QuadraticMap.exists_equivalent_binaryQuadraticForm_of_represents` in
-   `TauCeti.LinearAlgebra.QuadraticForm.Binary`.
+   `TauCeti.LinearAlgebra.QuadraticForm.Binary.Basic`.
 
 ## Main definitions
 
@@ -81,6 +82,11 @@ that underpins the Arf invariant:
   characteristic two, `polar Q x x = 0`, so `Q.polarBilin` is alternating.
 * `QuadraticMap.map_add_eq_polar_of_map_eq`: in characteristic two, `Q (x + y) = polar Q x y`
   when `Q x = Q y`.
+* `LinearMap.BilinForm.isAlt_iff_exists_polarBilin_eq`,
+  `LinearMap.BilinForm.toQuadraticMap_eq_iff_exists_add_polarBilin_eq`: in characteristic two, the
+  alternating bilinear forms on a projective module are exactly the polar forms of quadratic forms,
+  so two bilinear forms have the same diagonal quadratic form exactly when they differ by a polar
+  form.
 * `QuadraticMap.toMatrix_polarBilin_eq_J_iff`: in characteristic two, `toMatrix b Q.polarBilin = J`
   if and only if each half is polar-isotropic and opposite halves pair by the Kronecker delta.
 * `TauCeti.nondegenerate_polarBilin_binaryQuadraticForm`: in characteristic two, every binary form
@@ -190,6 +196,39 @@ theorem orthogonal_range_inl_add_inr_prod_self [CharP R 2] {Q : QuadraticForm R 
 end CharTwoRing
 
 end QuadraticMap
+
+namespace LinearMap.BilinForm
+
+variable {R M : Type*} [CommRing R] [CharP R 2] [AddCommGroup M] [Module R M]
+  [Module.Projective R M]
+
+/-- In characteristic two, the alternating bilinear forms on a projective module are exactly the
+polar forms of quadratic forms: `B - B.flip` is the polar form of `x ↦ B x x`. -/
+theorem isAlt_iff_exists_polarBilin_eq {A : LinearMap.BilinForm R M} :
+    A.IsAlt ↔ ∃ Q : QuadraticForm R M, Q.polarBilin = A := by
+  refine ⟨fun hA ↦ ?_, ?_⟩
+  · obtain ⟨B, rfl⟩ := hA.exists_sub_flip_eq
+    refine ⟨B.toQuadraticMap, LinearMap.ext₂ fun x y ↦ ?_⟩
+    rw [QuadraticMap.polarBilin_apply_apply, LinearMap.BilinMap.polar_toQuadraticMap,
+      LinearMap.sub_apply, LinearMap.sub_apply, LinearMap.BilinForm.flip_apply, sub_eq_add_neg,
+      TauCeti.neg_eq_self_of_charTwo R]
+  · rintro ⟨Q, rfl⟩
+    exact Q.isAlt_polarBilin
+
+/-- In characteristic two, two bilinear forms on a projective module have the same diagonal
+quadratic form exactly when they differ by the polar form of a quadratic form. -/
+theorem toQuadraticMap_eq_iff_exists_add_polarBilin_eq {B B' : LinearMap.BilinForm R M} :
+    B.toQuadraticMap = B'.toQuadraticMap ↔ ∃ Q : QuadraticForm R M, B + Q.polarBilin = B' := by
+  refine ⟨fun h ↦ ?_, ?_⟩
+  · have hA : (B' - B).IsAlt := LinearMap.BilinMap.toQuadraticMap_eq_zero.mp <| by
+      rw [LinearMap.BilinMap.toQuadraticMap_sub, h, sub_self]
+    obtain ⟨Q, hQ⟩ := isAlt_iff_exists_polarBilin_eq.mp hA
+    exact ⟨Q, by rw [hQ]; abel⟩
+  · rintro ⟨Q, rfl⟩
+    rw [LinearMap.BilinMap.toQuadraticMap_add,
+      LinearMap.BilinMap.toQuadraticMap_eq_zero.mpr Q.isAlt_polarBilin, add_zero]
+
+end LinearMap.BilinForm
 
 /-! ### Characteristic-two binary quadratic forms `[a, b]` -/
 

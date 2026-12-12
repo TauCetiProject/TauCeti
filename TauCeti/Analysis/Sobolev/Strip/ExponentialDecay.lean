@@ -238,7 +238,8 @@ theorem exists_pos_forall_eLpNorm_exp_smul_le [CompleteSpace V]
   rcases eq_or_ne (eLpNorm f p stripMeasure) ∞ with hf | hf
   · rw [hf, ENNReal.mul_top (ENNReal.coe_ne_zero.2 (Real.toNNReal_pos.2 (by positivity)).ne')]
     exact le_top
-  have hfm : MemLp f p stripMeasure := hf.lt_top
+  have hfm : MemLp f p stripMeasure :=
+    (memLp_iff_eLpNorm_of_ne_zero (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne').2 hf.lt_top
   -- The conjugated operator differs from `D` by at most `δ K`, so it is invertible with inverse
   -- at most `2 M`.
   obtain ⟨hP, hPb⟩ := memLp_and_ae_norm_le hG (hκ.of_le one_le_two) hδ.le hκ'
