@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Convex.Cone.Face.Exposed
 public import TauCeti.Geometry.Toric.Algebraic.Examples.AffineRay
 public import TauCeti.Geometry.Toric.Algebraic.Fan.Ray
-public import TauCeti.Geometry.Toric.Algebraic.Fan.Subdivision
+public import TauCeti.Geometry.Toric.Algebraic.Fan.Subdivision.Basic
 
 /-!
 # The standard affine-plane fan
