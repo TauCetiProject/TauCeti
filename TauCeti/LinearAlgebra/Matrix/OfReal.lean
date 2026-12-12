@@ -282,7 +282,7 @@ theorem PosDef.map_ofReal [Finite n] {Y : Matrix n n ℝ} (hY : Y.PosDef) :
   -- the entrywise coercion is a monotone `*`-ring map, so it preserves positive
   -- semidefiniteness; it preserves invertibility, which upgrades this to definiteness
   have hs : (Y.map Complex.ofRealHom).PosSemidef :=
-    hY.posSemidef.map Complex.ofRealHom (fun _ _ h ↦ Complex.real_le_real.2 h) fun x ↦ by simp
+    hY.posSemidef.map Complex.ofRealHom Complex.monotone_ofReal fun x ↦ by simp
   exact hs.posDef_iff_isUnit.mpr (hY.isUnit.map Complex.ofRealHom.mapMatrix)
 
 /-- A real matrix is positive definite exactly when it is positive definite as a complex matrix.
