@@ -154,6 +154,16 @@ theorem unopUnopIso_inv : (unopUnopIso D).inv = opOp D := (rfl)
 
 end TightOp
 
+-- The composite functors' semireducible object and arrow maps occur in dependent
+-- cell boundaries. Rewriting only their maps leaves mismatched endpoint types for simp.
+-- Normalize both together before projecting the opposite wrappers; this shared step is
+-- needed by the 24 cell and coherence fields of the four LooseOp comparisons below.
+local macro "normalize_dual_cell" : tactic =>
+  `(tactic| (
+    dsimp [Functor.comp, LooseOp.unlopFunctor, LooseOp.lopFunctor, LooseOp.lopHom,
+      InducedCategory.homMk, Functor.op]
+    repeat' (first | apply TightOp.cell_ext | apply LooseOp.cell_ext)))
+
 namespace LooseOp
 
 /-- Remove two loose opposites, preserving both compositions strictly. -/
@@ -165,27 +175,27 @@ def unlopUnlop : StrictPseudoDoubleFunctor (LooseOp (LooseOp D)) D where
   mapLoose m := m.unlop.unlop
   mapCell α := α.unlop.unlop
   mapCell_id m := by
-    dsimp [Functor.comp, LooseOp.unlopFunctor]
+    normalize_dual_cell
     simp
   mapCell_vcomp α β hf hg := rfl
   mapUnit a := CellIso.refl _
   mapComp m n := CellIso.refl _
   mapUnit_naturality f := by
-    dsimp [Functor.comp, LooseOp.unlopFunctor]
+    normalize_dual_cell
     simp
   mapComp_naturality α β := by
-    dsimp [Functor.comp, LooseOp.unlopFunctor]
+    normalize_dual_cell
     simp
   mapComp_assoc m n p := by
-    dsimp [Functor.comp, LooseOp.unlopFunctor]
+    normalize_dual_cell
     simp [Globular.comp_def, Globular.whiskerLeft_def, Globular.whiskerRight_def,
       PrelaxDoubleFunctor.mapGlobular_def]
   mapUnit_left m := by
-    dsimp [Functor.comp, LooseOp.unlopFunctor]
+    normalize_dual_cell
     simp [Globular.comp_def, Globular.whiskerRight_def,
       PrelaxDoubleFunctor.mapGlobular_def]
   mapUnit_right m := by
-    dsimp [Functor.comp, LooseOp.unlopFunctor]
+    normalize_dual_cell
     simp [Globular.comp_def, Globular.whiskerLeft_def,
       PrelaxDoubleFunctor.mapGlobular_def]
   mapLoose_id _ := rfl
@@ -219,47 +229,29 @@ def lopLop : StrictPseudoDoubleFunctor D (LooseOp (LooseOp D)) where
   mapLoose m := ⟨⟨m⟩⟩
   mapCell α := ⟨⟨α⟩⟩
   mapCell_id m := by
-    dsimp [Functor.comp, LooseOp.lopFunctor, LooseOp.lopHom, InducedCategory.homMk]
-    apply LooseOp.cell_ext
-    apply LooseOp.cell_ext
+    normalize_dual_cell
     simp
   mapCell_vcomp α β hf hg := rfl
   mapUnit a := CellIso.refl _
   mapComp m n := CellIso.refl _
   mapUnit_naturality f := by
-    dsimp [Functor.comp, LooseOp.lopFunctor, LooseOp.lopHom, InducedCategory.homMk]
-    apply LooseOp.cell_ext
-    apply LooseOp.cell_ext
+    normalize_dual_cell
     simp
   mapComp_naturality α β := by
-    dsimp [Functor.comp, LooseOp.lopFunctor, LooseOp.lopHom, InducedCategory.homMk]
-    apply LooseOp.cell_ext
-    apply LooseOp.cell_ext
+    normalize_dual_cell
     simp
   mapComp_assoc m n p := by
-    dsimp [Functor.comp, LooseOp.lopFunctor, LooseOp.lopHom, InducedCategory.homMk]
-    apply LooseOp.cell_ext
-    apply LooseOp.cell_ext
-    simp only [CellIso.refl_hom, Globular.comp_def, Globular.whiskerLeft_def,
-      Globular.whiskerRight_def, PrelaxDoubleFunctor.mapGlobular_def, hcomp_cellId, id_vcomp,
-      vcomp_id, LooseOp.unlop_cast, LooseOp.unlop_associator, LooseOp.unlop_associatorInv]
-    exact PseudoDoubleCategoryStruct.Cell.cast_rfl _
+    normalize_dual_cell
+    simp [Globular.comp_def, Globular.whiskerLeft_def, Globular.whiskerRight_def,
+      PrelaxDoubleFunctor.mapGlobular_def]
   mapUnit_left m := by
-    dsimp [Functor.comp, LooseOp.lopFunctor, LooseOp.lopHom, InducedCategory.homMk]
-    apply LooseOp.cell_ext
-    apply LooseOp.cell_ext
-    simp only [CellIso.refl_hom, Globular.comp_def, Globular.whiskerRight_def,
-      PrelaxDoubleFunctor.mapGlobular_def, hcomp_cellId, id_vcomp, LooseOp.unlop_cast,
-      LooseOp.unlop_leftUnitor, LooseOp.unlop_rightUnitor]
-    exact PseudoDoubleCategoryStruct.Cell.cast_rfl _
+    normalize_dual_cell
+    simp [Globular.comp_def, Globular.whiskerRight_def,
+      PrelaxDoubleFunctor.mapGlobular_def]
   mapUnit_right m := by
-    dsimp [Functor.comp, LooseOp.lopFunctor, LooseOp.lopHom, InducedCategory.homMk]
-    apply LooseOp.cell_ext
-    apply LooseOp.cell_ext
-    simp only [CellIso.refl_hom, Globular.comp_def, Globular.whiskerLeft_def,
-      PrelaxDoubleFunctor.mapGlobular_def, hcomp_cellId, id_vcomp, LooseOp.unlop_cast,
-      LooseOp.unlop_leftUnitor, LooseOp.unlop_rightUnitor]
-    exact PseudoDoubleCategoryStruct.Cell.cast_rfl _
+    normalize_dual_cell
+    simp [Globular.comp_def, Globular.whiskerLeft_def,
+      PrelaxDoubleFunctor.mapGlobular_def]
   mapLoose_id _ := rfl
   mapLoose_comp _ _ := rfl
   mapUnit_eq_eqToIso _ := (GlobularIso.eqToIso_rfl _).symm
@@ -307,57 +299,29 @@ def tightLooseToLooseTight : StrictPseudoDoubleFunctor (LooseOp D)ᵒᵖ (LooseO
   mapLoose m := ⟨⟨m.unop.unlop⟩⟩
   mapCell α := ⟨⟨α.unop.unlop⟩⟩
   mapCell_id m := by
-    dsimp [Functor.comp, LooseOp.unlopFunctor, LooseOp.lopFunctor, LooseOp.lopHom,
-      InducedCategory.homMk, Functor.op]
-    apply LooseOp.cell_ext
-    apply TightOp.cell_ext
+    normalize_dual_cell
     simp
   mapCell_vcomp α β hf hg := rfl
   mapUnit a := CellIso.refl _
   mapComp m n := CellIso.refl _
   mapUnit_naturality f := by
-    dsimp [Functor.comp, LooseOp.unlopFunctor, LooseOp.lopFunctor, LooseOp.lopHom,
-      InducedCategory.homMk, Functor.op]
-    apply LooseOp.cell_ext
-    apply TightOp.cell_ext
+    normalize_dual_cell
     simp
   mapComp_naturality α β := by
-    dsimp [Functor.comp, LooseOp.unlopFunctor, LooseOp.lopFunctor, LooseOp.lopHom,
-      InducedCategory.homMk, Functor.op]
-    apply LooseOp.cell_ext
-    apply TightOp.cell_ext
+    normalize_dual_cell
     simp
   mapComp_assoc m n p := by
-    dsimp [Functor.comp, LooseOp.unlopFunctor, LooseOp.lopFunctor, LooseOp.lopHom,
-      InducedCategory.homMk, Functor.op]
-    apply LooseOp.cell_ext
-    apply TightOp.cell_ext
-    simp only [CellIso.refl_hom, Globular.comp_def, Globular.whiskerLeft_def,
-      Globular.whiskerRight_def, PrelaxDoubleFunctor.mapGlobular_def, hcomp_cellId, id_vcomp,
-      vcomp_id, unop_id, LooseOp.unlop_cast, LooseOp.unlop_associator,
-      LooseOp.unlop_associatorInv, TightOp.unop_cast, TightOp.unop_associator,
-      TightOp.unop_associatorInv]
-    exact PseudoDoubleCategoryStruct.Cell.cast_rfl _
+    normalize_dual_cell
+    simp [Globular.comp_def, Globular.whiskerLeft_def, Globular.whiskerRight_def,
+      PrelaxDoubleFunctor.mapGlobular_def]
   mapUnit_left m := by
-    dsimp [Functor.comp, LooseOp.unlopFunctor, LooseOp.lopFunctor, LooseOp.lopHom,
-      InducedCategory.homMk, Functor.op]
-    apply LooseOp.cell_ext
-    apply TightOp.cell_ext
-    simp only [CellIso.refl_hom, Globular.comp_def, Globular.whiskerRight_def,
-      PrelaxDoubleFunctor.mapGlobular_def, hcomp_cellId, id_vcomp, unop_id, LooseOp.unlop_cast,
-      LooseOp.unlop_leftUnitor, LooseOp.unlop_leftUnitorInv, TightOp.unop_cast,
-      TightOp.unop_leftUnitor, TightOp.unop_rightUnitor]
-    exact PseudoDoubleCategoryStruct.Cell.cast_rfl _
+    normalize_dual_cell
+    simp [Globular.comp_def, Globular.whiskerRight_def,
+      PrelaxDoubleFunctor.mapGlobular_def]
   mapUnit_right m := by
-    dsimp [Functor.comp, LooseOp.unlopFunctor, LooseOp.lopFunctor, LooseOp.lopHom,
-      InducedCategory.homMk, Functor.op]
-    apply LooseOp.cell_ext
-    apply TightOp.cell_ext
-    simp only [CellIso.refl_hom, Globular.comp_def, Globular.whiskerLeft_def,
-      PrelaxDoubleFunctor.mapGlobular_def, hcomp_cellId, id_vcomp, unop_id, LooseOp.unlop_cast,
-      LooseOp.unlop_rightUnitor, LooseOp.unlop_rightUnitorInv, TightOp.unop_cast,
-      TightOp.unop_leftUnitor, TightOp.unop_rightUnitor]
-    exact PseudoDoubleCategoryStruct.Cell.cast_rfl _
+    normalize_dual_cell
+    simp [Globular.comp_def, Globular.whiskerLeft_def,
+      PrelaxDoubleFunctor.mapGlobular_def]
   mapLoose_id _ := rfl
   mapLoose_comp _ _ := rfl
   mapUnit_eq_eqToIso _ := (GlobularIso.eqToIso_rfl _).symm
@@ -391,57 +355,29 @@ def looseTightToTightLoose : StrictPseudoDoubleFunctor (LooseOp Dᵒᵖ) (LooseO
   mapLoose m := ⟨⟨m.unlop.unop⟩⟩
   mapCell α := ⟨⟨α.unlop.unop⟩⟩
   mapCell_id m := by
-    dsimp [Functor.comp, LooseOp.unlopFunctor, LooseOp.lopFunctor, LooseOp.lopHom,
-      InducedCategory.homMk, Functor.op]
-    apply TightOp.cell_ext
-    apply LooseOp.cell_ext
+    normalize_dual_cell
     simp
   mapCell_vcomp α β hf hg := rfl
   mapUnit a := CellIso.refl _
   mapComp m n := CellIso.refl _
   mapUnit_naturality f := by
-    dsimp [Functor.comp, LooseOp.unlopFunctor, LooseOp.lopFunctor, LooseOp.lopHom,
-      InducedCategory.homMk, Functor.op]
-    apply TightOp.cell_ext
-    apply LooseOp.cell_ext
+    normalize_dual_cell
     simp
   mapComp_naturality α β := by
-    dsimp [Functor.comp, LooseOp.unlopFunctor, LooseOp.lopFunctor, LooseOp.lopHom,
-      InducedCategory.homMk, Functor.op]
-    apply TightOp.cell_ext
-    apply LooseOp.cell_ext
+    normalize_dual_cell
     simp
   mapComp_assoc m n p := by
-    dsimp [Functor.comp, LooseOp.unlopFunctor, LooseOp.lopFunctor, LooseOp.lopHom,
-      InducedCategory.homMk, Functor.op]
-    apply TightOp.cell_ext
-    apply LooseOp.cell_ext
-    simp only [CellIso.refl_hom, Globular.comp_def, Globular.whiskerLeft_def,
-      Globular.whiskerRight_def, PrelaxDoubleFunctor.mapGlobular_def, hcomp_cellId, id_vcomp,
-      vcomp_id, unop_id, Quiver.Hom.unop_op, LooseOp.unlop_cast, LooseOp.unlop_associator,
-      LooseOp.unlop_associatorInv, TightOp.unop_cast, TightOp.unop_associator,
-      TightOp.unop_associatorInv]
-    exact PseudoDoubleCategoryStruct.Cell.cast_rfl _
+    normalize_dual_cell
+    simp [Globular.comp_def, Globular.whiskerLeft_def, Globular.whiskerRight_def,
+      PrelaxDoubleFunctor.mapGlobular_def]
   mapUnit_left m := by
-    dsimp [Functor.comp, LooseOp.unlopFunctor, LooseOp.lopFunctor, LooseOp.lopHom,
-      InducedCategory.homMk, Functor.op]
-    apply TightOp.cell_ext
-    apply LooseOp.cell_ext
-    simp only [CellIso.refl_hom, Globular.comp_def, Globular.whiskerRight_def,
-      PrelaxDoubleFunctor.mapGlobular_def, hcomp_cellId, id_vcomp, unop_id, Quiver.Hom.unop_op,
-      LooseOp.unlop_cast, LooseOp.unlop_leftUnitor, LooseOp.unlop_leftUnitorInv,
-      TightOp.unop_cast, TightOp.unop_leftUnitor, TightOp.unop_rightUnitor]
-    exact PseudoDoubleCategoryStruct.Cell.cast_rfl _
+    normalize_dual_cell
+    simp [Globular.comp_def, Globular.whiskerRight_def,
+      PrelaxDoubleFunctor.mapGlobular_def]
   mapUnit_right m := by
-    dsimp [Functor.comp, LooseOp.unlopFunctor, LooseOp.lopFunctor, LooseOp.lopHom,
-      InducedCategory.homMk, Functor.op]
-    apply TightOp.cell_ext
-    apply LooseOp.cell_ext
-    simp only [CellIso.refl_hom, Globular.comp_def, Globular.whiskerLeft_def,
-      PrelaxDoubleFunctor.mapGlobular_def, hcomp_cellId, id_vcomp, unop_id, Quiver.Hom.unop_op,
-      LooseOp.unlop_cast, LooseOp.unlop_rightUnitor, LooseOp.unlop_rightUnitorInv,
-      TightOp.unop_cast, TightOp.unop_leftUnitor, TightOp.unop_rightUnitor]
-    exact PseudoDoubleCategoryStruct.Cell.cast_rfl _
+    normalize_dual_cell
+    simp [Globular.comp_def, Globular.whiskerLeft_def,
+      PrelaxDoubleFunctor.mapGlobular_def]
   mapLoose_id _ := rfl
   mapLoose_comp _ _ := rfl
   mapUnit_eq_eqToIso _ := (GlobularIso.eqToIso_rfl _).symm
