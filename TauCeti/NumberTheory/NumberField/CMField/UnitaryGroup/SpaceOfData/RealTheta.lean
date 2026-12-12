@@ -39,6 +39,7 @@ vectors `Λ_V` of a hermitian space `V` with an adelic frame.
 
 * `TauCeti.WeilData.eq_zero_of_apply_dataHeisenbergRep_realVec_eq_zero`: if
   `θ(ϱ(realVec y) f) = 0` for every `y`, for a theta functional `θ` of `Λ_V`, then `f = 0`.
+* `TauCeti.WeilData.entireTheta_zero`: `Θ(0) = θ(f)`.
 * `TauCeti.WeilData.entireTheta_eq_integral`: the integral formula for `Θ`.
 * `TauCeti.WeilData.differentiable_entireTheta`: `Θ` is entire.
 * `TauCeti.WeilData.entireThetaHom_injective`: `f ↦ Θ_f` is injective for a theta functional.
@@ -52,6 +53,9 @@ The statements adapt `New.Space.eq_zero_of_apply_realVec_eq_zero`, `New.Space.en
 revision 72fead102f663d5c7a407964a13dc0cf9d977207, Apache 2.0, Copyright 2026 Anthropic, PBC).
 There the vectors are read through a fixed theta functional; here the theta functional, or any
 bounded form, is a parameter. The proofs were written independently.
+`TauCeti.WeilData.entireTheta_zero` and `TauCeti.WeilData.apply_eq_prod_of_entireTheta_smul`
+are adapted from `New.Space.entireTheta_zero` and `New.Space.theta_eq_prod_of_entireTheta_smul` in
+`grh/src/New/Derivatives/Vacuum/TightFrames.lean` at the same revision.
 
 The statements `TauCeti.WeilData.entireThetaHom`, `TauCeti.WeilData.entireThetaHom_injective`
 and `TauCeti.WeilData.entireTheta_dataVacuum_ne_zero` adapt `New.Space.entireThetaHom`,
@@ -121,6 +125,20 @@ theorem entireTheta_apply (θ : W.spaceOfData s →L[ℂ] ℂ) (f : W.spaceOfDat
     W.entireTheta θ f y =
       θ (W.dataHeisenbergRep s (W.realVec y) f) * cexp ((∑ p, (‖y p‖ : ℂ) ^ 2) / 2) :=
   (rfl)
+
+/-- **The theta function at `0`** is the value of `θ`: `Θ_f(0) = θ(f)`. -/
+@[simp]
+theorem entireTheta_zero (θ : W.spaceOfData s →L[ℂ] ℂ) (f : W.spaceOfData s) :
+    W.entireTheta θ f 0 = θ f := by
+  simp [entireTheta_apply, realVec_zero, HeisenbergDatum.Representation.zero_apply]
+
+/-- If `Θ_f(c z) = ∏ᵢ Gᵢ(μᵢ ⬝ᵥ z)` for all `z`, then `θ(f) = ∏ᵢ Gᵢ(0)`. -/
+theorem apply_eq_prod_of_entireTheta_smul (θ : W.spaceOfData s →L[ℂ] ℂ)
+    {f : W.spaceOfData s} {ι : Type*} [Fintype ι] {G : ι → ℂ → ℂ} {c : ℂ}
+    {μ : ι → InfinitePlace E × n → ℂ}
+    (h : ∀ z, W.entireTheta θ f (c • z) = ∏ i, G i (μ i ⬝ᵥ z)) :
+    θ f = ∏ i, G i 0 := by
+  simpa using h 0
 
 omit [NumberField E] [IsCMField E] [Fintype n] [DecidableEq n] in
 /-- For signs all `+1`, the holomorphic coordinates are the complex conjugates. -/
