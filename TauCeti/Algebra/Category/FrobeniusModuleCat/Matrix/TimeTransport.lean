@@ -86,6 +86,17 @@ theorem IsTimeTransport.toFunctor_map_val {G τ : Type*} [Group G] [MulAction G 
     (hB : IsTimeTransport σ A B) {a b : ActionCategory G τ} (f : a ⟶ b) :
     (hB.toFunctor.map f).val = (B f.hom a.back).val := by simp [IsTimeTransport.toFunctor]
 
+private theorem horizontal_inv {n : ℕ} (σ : R →+* R) {A₁ A₂ u : GL (Fin n) R}
+    (h : u.val.map σ * A₁.val = A₂.val * u.val) :
+    (u⁻¹).val.map σ * A₂.val = A₁.val * (u⁻¹).val := by
+  have hL : (u⁻¹).val.map σ * u.val.map σ = 1 := by
+    rw [← Matrix.map_mul, Units.inv_mul, Matrix.map_one _ (map_zero _) (map_one _)]
+  calc (u⁻¹).val.map σ * A₂.val
+      = (u⁻¹).val.map σ * (A₂.val * u.val) * (u⁻¹).val := by simp [Matrix.mul_assoc]
+    _ = ((u⁻¹).val.map σ * u.val.map σ) * A₁.val * (u⁻¹).val := by
+        rw [← h]; simp only [Matrix.mul_assoc]
+    _ = A₁.val * (u⁻¹).val := by rw [hL, Matrix.one_mul]
+
 /-- Transport along any free-group word preserves the `q`-Lax horizontal equation. -/
 theorem freeWordTransport_horizontal {ι τ : Type*} {n : ℕ} (σ : R →+* R)
     (T : ι → Equiv.Perm τ) (A : τ → GL (Fin n) R) (B : ι → τ → GL (Fin n) R)
@@ -98,18 +109,11 @@ theorem freeWordTransport_horizontal {ι τ : Type*} {n : ℕ} (σ : R →+* R)
   | of i => simpa using hhor i t
   | inv_of i =>
     simp only [freeWordTransport_of_inv, map_inv]
-    let u := B i ((T i)⁻¹ t)
     have hstep := hhor i ((T i)⁻¹ t)
     have hid : T i ((T i)⁻¹ t) = t := by
       rw [← Equiv.Perm.mul_apply, mul_inv_cancel, Equiv.Perm.one_apply]
     rw [hid] at hstep
-    have hL : (u⁻¹).val.map σ * u.val.map σ = 1 := by
-      rw [← Matrix.map_mul, Units.inv_mul, Matrix.map_one _ (map_zero _) (map_one _)]
-    calc (u⁻¹).val.map σ * (A t).val
-        = (u⁻¹).val.map σ * ((A t).val * u.val) * (u⁻¹).val := by simp [Matrix.mul_assoc]
-      _ = ((u⁻¹).val.map σ * u.val.map σ) * (A ((T i)⁻¹ t)).val * (u⁻¹).val := by
-          dsimp only [u]; rw [← hstep]; simp only [Matrix.mul_assoc]
-      _ = (A ((T i)⁻¹ t)).val * (u⁻¹).val := by rw [hL, Matrix.one_mul]
+    exact horizontal_inv σ hstep
   | mul w₁ w₂ ih₁ ih₂ =>
     rw [freeWordTransport_mul, Units.val_mul, Matrix.map_mul, Matrix.mul_assoc, ih₂ t,
       ← Matrix.mul_assoc, ih₁ (FreeGroup.lift T w₂ t), Matrix.mul_assoc, map_mul,
@@ -235,24 +239,81 @@ theorem freeWordTransport_eq_of_timeSquare {ι τ : Type*} [MulAction (Multiplic
   simpa only [wordDisp_of] using freeWordTransport_eq_of_eq_on_quotient (wordDisp (ι := ι))
     hC.cocycle (fun i x ↦ by simpa only [wordDisp_of] using hgen i x) hw t
 
+/-- Transport along any partial-homeomorphism path preserves the `q`-Lax horizontal equation
+on the path's source, assuming generator horizontality only on each `(T i).source`. -/
+theorem partialWordTransport_horizontal {ι τ : Type*} [TopologicalSpace τ] {n : ℕ}
+    (σ : R →+* R) (T : ι → OpenPartialHomeomorph τ τ) (A : τ → GL (Fin n) R)
+    (B : ι → τ → GL (Fin n) R)
+    (hhor : ∀ i, ∀ t ∈ (T i).source,
+      (B i t).val.map σ * (A t).val = (A (T i t)).val * (B i t).val)
+    (w : List (ι × Bool)) {t : τ} (ht : t ∈ (pathOpenPartialHomeomorph T w).source) :
+    (partialWordTransport T B w t).val.map σ * (A t).val =
+      (A (pathOpenPartialHomeomorph T w t)).val * (partialWordTransport T B w t).val := by
+  induction w with
+  | nil => simp [partialWordTransport, pathOpenPartialHomeomorph, Matrix.map_one]
+  | cons s L ih =>
+    rw [pathOpenPartialHomeomorph, OpenPartialHomeomorph.trans_source] at ht
+    rcases s with ⟨i, b⟩
+    dsimp only [pathOpenPartialHomeomorph, partialWordTransport] at ht ⊢
+    have ihL := ih ht.1
+    have hstep : (cond b (B i (pathOpenPartialHomeomorph T L t))
+        (B i ((T i).symm (pathOpenPartialHomeomorph T L t)))⁻¹).val.map σ *
+        (A (pathOpenPartialHomeomorph T L t)).val =
+        (A (cond b (T i) (T i).symm (pathOpenPartialHomeomorph T L t))).val *
+        (cond b (B i (pathOpenPartialHomeomorph T L t))
+          (B i ((T i).symm (pathOpenPartialHomeomorph T L t)))⁻¹).val := by
+      cases b
+      · have hz := (T i).map_target ht.2
+        have hTz := (T i).right_inv ht.2
+        have hstep' := hhor i _ hz
+        rw [hTz] at hstep'
+        simpa only [Bool.cond_false] using horizontal_inv σ hstep'
+      · simpa only [Bool.cond_true] using hhor i _ ht.2
+    rw [OpenPartialHomeomorph.trans_apply, Units.val_mul, Matrix.map_mul, Matrix.mul_assoc, ihL,
+      ← Matrix.mul_assoc, hstep, Matrix.mul_assoc]
+
 /-- On an irreducible space, any finite set of signed generator words admits a nonempty open common
 domain on which every partial word transport satisfies the `q`-Lax equation. -/
 theorem partialWordTransport_horizontal_on_commonPathDomain {ι τ : Type*} [TopologicalSpace τ]
     [IrreducibleSpace τ] {n : ℕ} (σ : R →+* R) (T : ι → OpenPartialHomeomorph τ τ)
-    (hTne : ∀ i, (T i).source.Nonempty) (Tglob : ι → Equiv.Perm τ)
-    (A : τ → GL (Fin n) R) (B : ι → τ → GL (Fin n) R)
-    (hT : ∀ i, ∀ t ∈ (T i).source, T i t = Tglob i t)
-    (hTinv : ∀ i, ∀ t ∈ (T i).target, (T i).symm t = (Tglob i)⁻¹ t)
-    (hhor : ∀ i t, (B i t).val.map σ * (A t).val = (A (Tglob i t)).val * (B i t).val)
+    (hTne : ∀ i, (T i).source.Nonempty) (A : τ → GL (Fin n) R) (B : ι → τ → GL (Fin n) R)
+    (hhor : ∀ i, ∀ t ∈ (T i).source,
+      (B i t).val.map σ * (A t).val = (A (T i t)).val * (B i t).val)
     (S : Finset (List (ι × Bool))) :
     IsOpen (commonPathDomain T S) ∧ (commonPathDomain T S).Nonempty ∧
       ∀ w ∈ S, ∀ t ∈ commonPathDomain T S,
         (partialWordTransport T B w t).val.map σ * (A t).val =
-          (A (pathOpenPartialHomeomorph T w t)).val * (partialWordTransport T B w t).val := by
-  refine ⟨isOpen_commonPathDomain T S, nonempty_commonPathDomain T hTne S, fun w hw t ht ↦ ?_⟩
-  obtain ⟨hp, hb⟩ := partialWordTransport_eq_freeWordTransport T Tglob B hT hTinv w
-    (mem_commonPathDomain.mp ht w hw)
-  rw [hp, hb]; exact freeWordTransport_horizontal σ Tglob A B hhor (FreeGroup.mk w) t
+          (A (pathOpenPartialHomeomorph T w t)).val * (partialWordTransport T B w t).val :=
+  ⟨isOpen_commonPathDomain T S, nonempty_commonPathDomain T hTne S, fun w hw _ ht ↦
+    partialWordTransport_horizontal σ T A B hhor w (mem_commonPathDomain.mp ht w hw)⟩
+
+/-- On an irreducible space, under generator `q`-Lax equations on `(T i).source`, pairwise
+commutation, and `TimeSquare` on each overlap `((T i).trans (T j)).source ∩
+((T j).trans (T i)).source`, every finite family of path words admits a nonempty open common
+domain supporting both horizontality and word independence. -/
+theorem exists_commonPathDomain_timeTransport {ι τ : Type*} [TopologicalSpace τ]
+    [IrreducibleSpace τ] {n : ℕ} (σ : R →+* R) (T : ι → OpenPartialHomeomorph τ τ)
+    (hTne : ∀ i, (T i).source.Nonempty) (A : τ → GL (Fin n) R) (B : ι → τ → GL (Fin n) R)
+    (hhor : ∀ i, ∀ t ∈ (T i).source,
+      (B i t).val.map σ * (A t).val = (A (T i t)).val * (B i t).val)
+    (hcomm : ∀ i j, ∀ t ∈ ((T i).trans (T j)).source ∩ ((T j).trans (T i)).source,
+      T j (T i t) = T i (T j t))
+    (hsq : ∀ i j, ∀ t ∈ ((T i).trans (T j)).source ∩ ((T j).trans (T i)).source,
+      TimeSquare (B i t) (B j t) (B j (T i t)) (B i (T j t)))
+    (S : Finset (List (ι × Bool))) :
+    ∃ U : Set τ, IsOpen U ∧ U.Nonempty ∧ U ⊆ commonPathDomain T S ∧
+      (∀ w ∈ S, ∀ t ∈ U,
+        (partialWordTransport T B w t).val.map σ * (A t).val =
+          (A (pathOpenPartialHomeomorph T w t)).val * (partialWordTransport T B w t).val) ∧
+      (∀ w₁ ∈ S, ∀ w₂ ∈ S,
+        wordDisp (FreeGroup.mk w₁) = wordDisp (FreeGroup.mk w₂) →
+        ∀ t ∈ U, pathOpenPartialHomeomorph T w₁ t = pathOpenPartialHomeomorph T w₂ t ∧
+          partialWordTransport T B w₁ t = partialWordTransport T B w₂ t) := by
+  obtain ⟨U, hUo, hUne, hUsub, hUeq⟩ :=
+    exists_commonPathDomain_wordDisp_eq T hTne B hcomm hsq S
+  exact ⟨U, hUo, hUne, hUsub, fun w hw _ ht ↦
+    partialWordTransport_horizontal σ T A B hhor w (mem_commonPathDomain.mp (hUsub ht) w hw),
+    hUeq⟩
 
 end TimeTransport
 
