@@ -120,13 +120,13 @@ private theorem salie_complex (hF : ringChar F ≠ 2) (ψ : AddChar F ℂ)
   split_ifs <;> simp [mul_comm]
 
 /-- Evaluation sends the difference of the two universal expressions to their difference at φ. -/
-private theorem characterEval_salie_sub {S : Type*} [CommRing S] (φ : AddChar F S)
+private theorem liftAddMonoidAlgebra_salie_sub {S : Type*} [CommRing S] (φ : AddChar F S)
     (a : F) (b : Fˣ) :
     let U := AddMonoidAlgebra ℤ F
     let χ := (quadraticChar F).ringHomComp (Int.castRingHom U)
-    let Ψ := universalChar F
+    let Ψ := AddChar.universalChar F
     let roots := univ.filter (fun y : F ↦ y ^ 2 = 4 * a * b)
-    characterEval φ (kloostermanSum χ Ψ a b -
+    φ.liftAddMonoidAlgebra (kloostermanSum χ Ψ a b -
       (quadraticChar F b : U) * gaussSum χ Ψ * ∑ y ∈ roots, Ψ y) =
       kloostermanSum ((quadraticChar F).ringHomComp (Int.castRingHom S)) φ a b -
       (quadraticChar F b : S) * gaussSum ((quadraticChar F).ringHomComp (Int.castRingHom S)) φ *
@@ -135,12 +135,13 @@ private theorem characterEval_salie_sub {S : Type*} [CommRing S] (φ : AddChar F
   simp only [map_sub, map_mul, map_intCast, kloostermanSum_def, gaussSum, MulChar.ringHomComp_apply,
     Int.coe_castRingHom]
   congr 1
-  · exact characterEval_weighted_sum φ univ (fun x : Fˣ ↦ quadraticChar F (x : F)) _
+  · exact φ.liftAddMonoidAlgebra_sum_intCast_mul_universalChar univ
+      (fun x : Fˣ ↦ quadraticChar F (x : F)) _
   · congr 1
     · congr 1
-      exact characterEval_weighted_sum φ univ (quadraticChar F) id
+      exact φ.liftAddMonoidAlgebra_sum_intCast_mul_universalChar univ (quadraticChar F) id
     · rw [map_sum]
-      exact sum_congr rfl fun x _ ↦ characterEval_universalChar φ x
+      exact sum_congr rfl fun x _ ↦ φ.liftAddMonoidAlgebra_universalChar x
 
 /-- **Salié's evaluation.** Over a finite field of odd characteristic, for a nonzero second
 frequency, the quadratic Kloosterman sum is the quadratic Gauss sum times the quadratic character
@@ -150,17 +151,17 @@ theorem kloostermanSum_quadraticChar_eq (hF : ringChar F ≠ 2) (ψ : AddChar F 
     kloostermanSum ((quadraticChar F).ringHomComp (Int.castRingHom R)) ψ a b =
       (quadraticChar F b : R) * gaussSum ((quadraticChar F).ringHomComp (Int.castRingHom R)) ψ *
         ∑ y ∈ univ.filter (fun y : F ↦ y ^ 2 = 4 * a * b), ψ y := by
-  let Ψ := universalChar F
+  let Ψ := AddChar.universalChar F
   let χ := (quadraticChar F).ringHomComp (Int.castRingHom (AddMonoidAlgebra ℤ F))
   let roots := univ.filter (fun y : F ↦ y ^ 2 = 4 * a * b)
   have hu : kloostermanSum χ Ψ a b - (quadraticChar F b : AddMonoidAlgebra ℤ F) * gaussSum χ Ψ *
       ∑ y ∈ roots, Ψ y = 0 := by
-    apply groupRing_eq_iff_characterEval_eq.mpr
+    apply AddMonoidAlgebra.eq_iff_forall_liftAddMonoidAlgebra_eq.mpr
     intro φ
-    rw [map_zero, characterEval_salie_sub φ a b, sub_eq_zero]
+    rw [map_zero, liftAddMonoidAlgebra_salie_sub φ a b, sub_eq_zero]
     exact salie_complex hF φ a b
-  have hr := congrArg (characterEval ψ) hu
-  rw [map_zero, characterEval_salie_sub ψ a b, sub_eq_zero] at hr
+  have hr := congrArg ψ.liftAddMonoidAlgebra hu
+  rw [map_zero, liftAddMonoidAlgebra_salie_sub ψ a b, sub_eq_zero] at hr
   exact hr
 
 /-- The quadratic Kloosterman sum vanishes when the product of the frequencies is a nonsquare. -/
