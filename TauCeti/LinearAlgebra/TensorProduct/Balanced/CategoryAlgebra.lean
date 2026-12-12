@@ -94,10 +94,6 @@ private theorem leftVal_leftCorner (x : C) (n : N) :
     leftVal x (leftCorner x n) = single x x (𝟙 x) • n :=
   coe_smulTopRetraction_apply _ n
 
-private theorem leftVal_injective (x : C) :
-    Function.Injective (leftVal (N := N) x) :=
-  Subtype.val_injective
-
 /-- A morphism `f : x ⟶ y` acts on the left `C`-module `x ↦ e_x N` by left multiplication by
 the matrix unit of `f`. -/
 private theorem leftVal_map {x y : C} (f : x ⟶ y) (n : (leftFunctor N).obj.obj (op y)) :

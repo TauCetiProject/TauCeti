@@ -109,10 +109,6 @@ theorem firstJetContactForm_apply (p : E × (ℝ × (E →L[ℝ] ℝ)))
     (firstJetContactForm E).val p ![v] = v.2.1 - p.2.2 v.1 :=
   firstJetContactFormFun_apply E p ![v]
 
-private theorem firstJetContactForm_toRoughForm :
-    (firstJetContactForm E).val = firstJetContactFormFun E :=
-  (rfl)
-
 /-- Evaluating the first-jet contact form on a fixed vector `v` gives a function with derivative
 `δp ↦ -δA (v.1)`: only the derivative coordinate `A` of the base point varies. -/
 private theorem hasFDerivAt_firstJetContactFormFun_apply (v : Fin 1 → E × (ℝ × (E →L[ℝ] ℝ)))
