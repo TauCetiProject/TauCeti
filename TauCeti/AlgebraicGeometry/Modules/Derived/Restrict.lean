@@ -8,6 +8,10 @@ module
 public import TauCeti.Algebra.Homology.DerivedCategory.Equivalence
 public import TauCeti.Algebra.Homology.HomotopyCategory.Functor
 public import TauCeti.AlgebraicGeometry.Modules.Restriction.Coherence
+public import TauCeti.AlgebraicGeometry.Modules.Derived.KFlat
+public import TauCeti.AlgebraicGeometry.Modules.Derived.Tensor
+public import TauCeti.Algebra.Homology.Monoidal.KFlat.MapDerivedTensor.Basic
+public import TauCeti.Algebra.Homology.Monoidal.Tensor.Map
 
 /-!
 # Derived restriction to open subschemes
@@ -36,6 +40,9 @@ derived categories; the following comparisons identify iterated restrictions wit
 * Derived restriction along an isomorphism of schemes is an equivalence, obtained from the
   equivalence `Scheme.Modules.restrictEquivalence` of categories of module sheaves; for instance
   restriction to the open `⊤` is.
+* `Scheme.Hom.derivedRestrictTensorIso`: restriction commutes with unbounded derived tensor
+  products, naturally in both inputs. It is the canonical comparison of the cochain tensor
+  isomorphism, invertible because open restriction preserves K-flat complexes.
 
 These comparisons are used to formulate the gluing of morphisms and objects of derived
 categories of module sheaves along open covers.
@@ -44,6 +51,8 @@ categories of module sheaves along open covers.
 
 * [Stacks: Lemma 20.45.2](https://stacks.math.columbia.edu/tag/0D66), where restriction of
   derived morphisms to opens is composed through these comparisons.
+* [Stacks: Lemma 36.3.9](https://stacks.math.columbia.edu/tag/08DX), tensor products of complexes
+  with quasi-coherent cohomology.
 -/
 
 public section
@@ -302,3 +311,38 @@ theorem derivedRestrictComp_homOfLE_associativity (hWV : W ≤ V) (hVU : V ≤ U
     (X.homOfLE hVU) U.ι _ _ _ (X.homOfLE_homOfLE hWV hVU) (X.homOfLE_ι hVU) (X.homOfLE_ι _)) K
 
 end TauCeti.AlgebraicGeometry.Coherent
+
+namespace AlgebraicGeometry.Scheme.Hom
+
+open Scheme.Modules
+
+variable {X Y : Scheme.{u}} [HasDerivedCategory.{w₁} X.Modules]
+  [HasDerivedCategory.{w₂} Y.Modules] (f : X ⟶ Y) [IsOpenImmersion f]
+
+/-- The canonical comparison between the derived tensor of two restrictions and the restriction
+of their derived tensor is invertible. -/
+instance isIso_mapDerivedTensorComparison_restrictFunctor :
+    IsIso ((Scheme.Modules.restrictFunctor f).mapDerivedTensorComparison
+      (Scheme.Modules.restrictFunctor f).mapCochainTensorCurriedIso.hom) :=
+  (Scheme.Modules.restrictFunctor f).isIso_mapDerivedTensorComparison_of_exists_quasiIso_isKFlat_map
+    _ fun K ↦ by
+    obtain ⟨P, g, hg, hP⟩ := K.exists_quasiIso_isKFlat_of_hasLeftResolutions
+    exact ⟨P, g, hg, inferInstance, fun _ _ ↦ inferInstance⟩
+
+/-- Open restriction commutes with the unbounded derived tensor product, naturally in both
+inputs: `K|_X ⊗ᴸ L|_X ≅ (K ⊗ᴸ L)|_X`. -/
+noncomputable def derivedRestrictTensorIso :
+    (Scheme.Modules.restrictFunctor f).derivedTensorOfMap ≅
+      (Scheme.Modules.restrictFunctor f).mapDerivedTensor :=
+  asIso ((Scheme.Modules.restrictFunctor f).mapDerivedTensorComparison
+    (Scheme.Modules.restrictFunctor f).mapCochainTensorCurriedIso.hom)
+
+/-- The open-restriction comparison is the canonical comparison induced by the cochain tensor
+comparison. -/
+@[simp]
+lemma derivedRestrictTensorIso_hom :
+    (derivedRestrictTensorIso f).hom = (Scheme.Modules.restrictFunctor f).mapDerivedTensorComparison
+      (Scheme.Modules.restrictFunctor f).mapCochainTensorCurriedIso.hom :=
+  (rfl)
+
+end AlgebraicGeometry.Scheme.Hom
