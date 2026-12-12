@@ -100,16 +100,6 @@ private theorem sum_bool_eq_singletonPairObjective (p z : ℝ) (A : Bool → ℝ
   rw [Fintype.sum_bool, hw, hw, singletonPairObjective_def]
   ring
 
-/-- The weighted two-input objective on arbitrary singleton carriers and feasible plans. -/
-theorem finiteGromovWassersteinBarycenterObjective_unique_pair (p ε : ℝ) (w : PMF Bool)
-    (μ : PMF ι) (ν : Bool → PMF κ) (A : Bool → κ × κ → ℝ) (Z : ι × ι → ℝ)
-    {F : Bool → ι × κ → ℝ} (hF : ∀ j, F j ∈ RealPlans μ (ν j)) :
-    finiteGromovWassersteinBarycenterObjective p ε w μ ν A (Z, F) =
-      (w false).toReal * |Z default - A false default| ^ p +
-      (w true).toReal * |Z default - A true default| ^ p := by
-  rw [finiteGromovWassersteinBarycenterObjective_unique p ε w μ ν A Z hF,
-    Fintype.sum_bool, add_comm]
-
 /-- At equal weights, the objective on feasible singleton plans equals the scalar pair objective. -/
 theorem finiteGromovWassersteinBarycenterObjective_unique_pair_eq (p ε : ℝ) (w : PMF Bool)
     (hw : ∀ j, (w j).toReal = 1 / 2) (μ : PMF ι) (ν : Bool → PMF κ) (A : Bool → κ × κ → ℝ)

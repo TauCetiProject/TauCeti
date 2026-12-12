@@ -140,8 +140,8 @@ variable {R : Type*} [CommRing R]
 
 /-- `diag(a, a⁻¹)` is the commutator of `diag(a, 1)` with the Weyl element `!![0, 1; -1, 0]`. -/
 theorem diagGL_eq_commutatorElement_transvectionWeylElement (a : Rˣ) :
-    diagGL ![a, a⁻¹] =
-      ⁅diagGL (Pi.mulSingle (0 : Fin 2) a),
+    GeneralLinearGroup.diagonal ![a, a⁻¹] =
+      ⁅GeneralLinearGroup.diagonal (Pi.mulSingle (0 : Fin 2) a),
         transvectionWeylElement (A := R) (zero_ne_one : (0 : Fin 2) ≠ 1)⁆ := by
   ext i j
   fin_cases i <;> fin_cases j <;>
@@ -152,7 +152,8 @@ theorem diagGL_eq_commutatorElement_transvectionWeylElement (a : Rˣ) :
 `[[1, 0], [c a⁻¹, 1]]` times the diagonal matrix `diag(a, a⁻¹)`. -/
 theorem _root_.Matrix.SpecialLinearGroup.toGL_upperLeftSection (a : Rˣ) (c : R) :
     SpecialLinearGroup.toGL (SpecialLinearGroup.upperLeftSection a c) =
-      transvectionUnit (one_ne_zero : (1 : Fin 2) ≠ 0) (c * (a⁻¹ : Rˣ)) * diagGL ![a, a⁻¹] := by
+      transvectionUnit (one_ne_zero : (1 : Fin 2) ≠ 0) (c * (a⁻¹ : Rˣ)) *
+          GeneralLinearGroup.diagonal ![a, a⁻¹] := by
   ext i j
   fin_cases i <;> fin_cases j <;>
     simp [Matrix.mul_apply, Fin.sum_univ_two, transvection, Matrix.one_apply]
@@ -167,9 +168,12 @@ theorem _root_.Matrix.SpecialLinearGroup.toGL_mem_commutatorSet_pow_three (g : S
   obtain ⟨c, hc⟩ := h10
   -- `g = [[1, 0], [c/a, 1]] · diag(a, a⁻¹) · [[1, b/a], [0, 1]]`, and each factor is a commutator.
   have hg : SpecialLinearGroup.toGL g =
-      ⁅diagGL (Pi.mulSingle (1 : Fin 2) u), transvectionUnit one_ne_zero (c * (a⁻¹ : Rˣ))⁆ *
-        ⁅diagGL (Pi.mulSingle (0 : Fin 2) a), transvectionWeylElement zero_ne_one⁆ *
-        ⁅diagGL (Pi.mulSingle (0 : Fin 2) u), transvectionUnit zero_ne_one ((a⁻¹ : Rˣ) * b)⁆ := by
+      ⁅GeneralLinearGroup.diagonal (Pi.mulSingle (1 : Fin 2) u),
+          transvectionUnit one_ne_zero (c * (a⁻¹ : Rˣ))⁆ *
+        ⁅GeneralLinearGroup.diagonal (Pi.mulSingle (0 : Fin 2) a),
+            transvectionWeylElement zero_ne_one⁆ *
+        ⁅GeneralLinearGroup.diagonal (Pi.mulSingle (0 : Fin 2) u),
+            transvectionUnit zero_ne_one ((a⁻¹ : Rˣ) * b)⁆ := by
     conv_lhs => rw [← (SpecialLinearGroup.upperLeftSection_mul_transvection_eq_iff g a).2 ha.symm]
     rw [map_mul, SpecialLinearGroup.toGL_upperLeftSection, toGL_transvection_eq_transvectionUnit,
       commutatorElement_diagGL_mulSingle_transvectionUnit,
