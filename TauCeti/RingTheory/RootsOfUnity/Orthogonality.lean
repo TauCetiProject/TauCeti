@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.ZMod.Basic
+public import Mathlib.RingTheory.RootsOfUnity.EnoughRootsOfUnity
 public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
+import Mathlib.RingTheory.IntegralDomain
 
 /-!
 # Orthogonality of the characters of `ℤ ⧸ m`
@@ -15,6 +17,10 @@ For a primitive `m`-th root of unity `ζ`, the maps `a ↦ (ζ ^ e) ^ a` are the
 `ℤ ⧸ m`. This file records their orthogonality: summing `(ζ ^ e) ^ a` over `a < m` gives `m` when
 `m ∣ e` and `0` otherwise, for natural and for integral exponents `e`, and the analogous
 statements for products over several variables.
+
+It also records the same orthogonality for a finite cyclic group `A`: a linear character `ω` of
+`A` taking a primitive `|A|`-th root of unity at a generator `a` exists as soon as the coefficients
+have enough roots of unity, and the powers `ω^i` are then the characters of `A`.
 
 ## Main results
 
@@ -31,6 +37,11 @@ statements for products over several variables.
 * `IsPrimitiveRoot.sum_prod_pow_mul_inv_pow_eq`: in a semifield, for multi-indices `α, β` with
   entries below `m`, summing `∏ᵢ (ζ ^ βᵢ * ζ⁻¹ ^ αᵢ) ^ jᵢ` over `j : ι → Fin m` gives `m ^ card ι`
   when `β = α` and zero otherwise.
+* `IsCyclic.exists_forall_mem_zpowers_isPrimitiveRoot`: a finite cyclic group `A` has a generator
+  `a` and a linear character `ω` with `ω a` a primitive `|A|`-th root of unity.
+* `IsPrimitiveRoot.sum_monoidHom_pow_eq_zero`: for such `ω`, `∑ₓ ω(x)^j = 0` when `|A| ∤ j`.
+* `IsPrimitiveRoot.sum_range_monoidHom_pow_eq_ite`: for such `ω`, `∑_{i < |A|} ω(x)^i` is `|A|`
+  at `x = 1` and zero elsewhere.
 -/
 
 public section
@@ -137,5 +148,50 @@ theorem sum_prod_pow_mul_inv_pow_eq {K : Type*} [Semifield K] {ι : Type*}
   · simp [hβα]
   · obtain ⟨i, hi⟩ := Function.ne_iff.1 hβα
     exact Finset.prod_eq_zero (Finset.mem_univ i) (by simp [hi])
+
+end IsPrimitiveRoot
+
+/-- **A faithful linear character of a finite cyclic group.** A finite cyclic group `A` has a
+generator `a` and a homomorphism `ω : A →* Mˣ` taking a primitive `|A|`-th root of unity at `a`,
+as soon as `M` has enough `|A|`-th roots of unity. -/
+theorem IsCyclic.exists_forall_mem_zpowers_isPrimitiveRoot (A M : Type*) [Group A] [IsCyclic A]
+    [Finite A] [CommMonoid M] [HasEnoughRootsOfUnity M (Nat.card A)] :
+    ∃ (a : A) (ω : A →* Mˣ),
+      (∀ x, x ∈ Subgroup.zpowers a) ∧ IsPrimitiveRoot (ω a : M) (Nat.card A) := by
+  obtain ⟨a, ha⟩ := IsCyclic.exists_generator (α := A)
+  obtain ⟨ζ, hζ⟩ := HasEnoughRootsOfUnity.exists_isPrimitiveRoot M (Nat.card A)
+  have hu := hζ.isUnit Nat.card_pos.ne'
+  have hord : orderOf hu.unit ∣ orderOf a := by
+    rw [← (hζ.isUnit_unit Nat.card_pos.ne').eq_orderOf, orderOf_eq_card_of_forall_mem_zpowers ha]
+  refine ⟨a, monoidHomOfForallMemZpowers ha hord, ha, ?_⟩
+  rwa [monoidHomOfForallMemZpowers_apply_gen, hu.unit_spec]
+
+namespace IsPrimitiveRoot
+
+variable {A : Type*} [Group A]
+
+/-- **Orthogonality for a linear character of a finite group taking a primitive root.** If a
+linear character `ω` of `A` with values in a domain takes a primitive `|A|`-th root of unity at
+some element, then the power sums `∑ₓ ω(x)^j` vanish when `|A| ∤ j`. -/
+theorem sum_monoidHom_pow_eq_zero {R : Type*} [CommRing R] [IsDomain R] [Fintype A] {a : A}
+    {ω : A →* Rˣ} (hω : IsPrimitiveRoot (ω a : R) (Nat.card A)) {j : ℕ}
+    (hj : ¬ Nat.card A ∣ j) : ∑ x, (ω x : R) ^ j = 0 := by
+  have hne : (Units.coeHom R).comp (ω ^ j) ≠ 1 := fun h1 => hj <| hω.dvd_of_pow_eq_one j <| by
+    simpa using DFunLike.congr_fun h1 a
+  simpa using sum_hom_units_eq_zero _ hne
+
+open scoped Classical in
+/-- **Orthogonality for a linear character of a finite cyclic group taking a primitive root.** If
+a linear character `ω` of `A` takes a primitive `|A|`-th root of unity at a generator `a`, then
+`∑_{i < |A|} ω(x)^i` is `|A|` at `x = 1` and zero elsewhere. -/
+theorem sum_range_monoidHom_pow_eq_ite {R : Type*} [CommSemiring R] [IsCancelMulZero R]
+    [Finite A] {a : A} {ω : A →* Rˣ} (hω : IsPrimitiveRoot (ω a : R) (Nat.card A))
+    (ha : ∀ x, x ∈ Subgroup.zpowers a) (x : A) :
+    ∑ i ∈ Finset.range (Nat.card A), (ω x : R) ^ i = if x = 1 then (Nat.card A : R) else 0 := by
+  obtain ⟨j, rfl⟩ : ∃ j : ℕ, a ^ j = x := mem_powers_iff_mem_zpowers.2 (ha x)
+  rw [map_pow, Units.val_pow_eq_pow_val, hω.sum_range_pow_pow_eq, ← orderOf_dvd_iff_pow_eq_one,
+    orderOf_eq_card_of_forall_mem_zpowers ha]
+  -- the two sides differ only in their decidability instances
+  congr
 
 end IsPrimitiveRoot
