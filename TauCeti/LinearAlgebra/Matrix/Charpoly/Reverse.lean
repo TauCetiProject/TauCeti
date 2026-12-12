@@ -13,6 +13,7 @@ import Mathlib.LinearAlgebra.Charpoly.ToMatrix
 import TauCeti.Algebra.BigOperators.Finset.Range
 import TauCeti.LinearAlgebra.Matrix.Diagonal
 import TauCeti.LinearAlgebra.Matrix.Determinant.Pencil
+import Mathlib.LinearAlgebra.Matrix.SchurComplement
 
 /-!
 # The reversed characteristic polynomial `det (1 - X A)` of a square matrix
@@ -42,6 +43,8 @@ the dimension.
   in degrees `Fintype.card ι - k` and `k` are related by `(-1) ^ Fintype.card ι * det A` and `star`.
 * `Matrix.eval_charpolyRev_eq_det_one_sub_smul`: the value of `det (1 - X A)` at `X = t` is
   `det (1 - t A)`; at `X = 1` this is `Matrix.eval_one_charpolyRev`.
+* `Matrix.aeval_charpolyRev_eq_det_one_sub_smul`: the value of `det (1 - X A)` at an element `t`
+  of an algebra is `det (1 - t A)`.
 * `Matrix.eval_charpoly_eq_pow_mul_eval_charpolyRev`: if `t s = 1`, then
   `χ_A (t) = t ^ n det (1 - s A)`.
 * `Matrix.charpolyRev_map`, `Matrix.charpolyRev_transpose`, `Matrix.charpolyRev_reindex`:
@@ -70,6 +73,8 @@ the dimension.
 * `Matrix.charpolyRev_mul_comm`: `det (1 - X A B) = det (1 - X B A)` for rectangular matrices `A`
   and `B` of transposed shapes. Unlike `Matrix.charpoly_mul_comm'`, no power of `X` corrects for
   the different sizes of `A B` and `B A`.
+* `Matrix.charpolyRev_units_conj`, `Matrix.charpolyRev_units_conj'`: conjugation by an invertible
+  matrix preserves `det (1 - X A)`.
 
 ## References
 
@@ -219,6 +224,12 @@ theorem charpolyRev_map (A : Matrix ι ι R) (f : R →+* S) :
   ext i j
   by_cases h : i = j <;> simp [h]
 
+/-- Evaluating `det (1 - X A)` at an element `t` of an `R`-algebra gives `det (1 - t A)`. -/
+theorem aeval_charpolyRev_eq_det_one_sub_smul {T : Type*} [CommRing T] [Algebra R T]
+    (A : Matrix ι ι R) (t : T) :
+    aeval t A.charpolyRev = (1 - t • A.map (algebraMap R T)).det := by
+  rw [aeval_def, eval₂_eq_eval_map, ← charpolyRev_map, eval_charpolyRev_eq_det_one_sub_smul]
+
 /-- Scaling `A` by `c` rescales the variable of `det (1 - X A)`: `det (1 - X (c A))` is
 `det (1 - X A)` evaluated at `c X`. -/
 theorem charpolyRev_smul (c : R) (A : Matrix ι ι R) :
@@ -315,6 +326,19 @@ theorem charpolyRev_mul_comm (A : Matrix ι κ R) (B : Matrix κ ι R) :
     (A * B).charpolyRev = (B * A).charpolyRev := by
   rw [charpolyRev, charpolyRev, Matrix.map_mul, Matrix.map_mul, ← smul_mul,
     det_one_sub_mul_comm, Matrix.mul_smul]
+
+/-- Conjugation by an invertible matrix preserves `det (1 - X A)`. -/
+@[simp]
+theorem charpolyRev_units_conj (M : (Matrix ι ι R)ˣ) (N : Matrix ι ι R) :
+    (M.val * N * M.val⁻¹).charpolyRev = N.charpolyRev := by
+  rw [charpolyRev_mul_comm, ← mul_assoc]
+  simp
+
+/-- Conjugation by an invertible matrix preserves `det (1 - X A)`. -/
+@[simp]
+theorem charpolyRev_units_conj' (M : (Matrix ι ι R)ˣ) (N : Matrix ι ι R) :
+    (M.val⁻¹ * N * M.val).charpolyRev = N.charpolyRev := by
+  simpa using charpolyRev_units_conj M⁻¹ N
 
 /-- **Block-triangular multiplicativity.** `det (1 - X A)` of a block upper-triangular matrix is the
 product over its diagonal blocks. -/
@@ -436,6 +460,15 @@ namespace LinearMap
 
 variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M] [Module.Free R M]
   [Module.Finite R M]
+
+/-- If an endomorphism has nonzero determinant, its reversed characteristic polynomial has
+degree equal to the rank of the module. -/
+theorem natDegree_reverse_charpoly_of_det_ne_zero {f : Module.End R M} (hf : f.det ≠ 0) :
+    f.charpoly.reverse.natDegree = Module.finrank R M := by
+  have : Nontrivial R := ⟨⟨f.det, 0, hf⟩⟩
+  let b := Module.Free.chooseBasis R M
+  rw [← charpoly_toMatrix f b, Matrix.reverse_charpoly, Module.finrank_eq_card_chooseBasisIndex]
+  exact Matrix.natDegree_charpolyRev_of_det_ne_zero (by rwa [det_toMatrix])
 
 /-- The polynomial `det (1 - X f)` of the scalar endomorphism `f = c • id` of a finite free module
 is `(1 - c X) ^ rank`. -/

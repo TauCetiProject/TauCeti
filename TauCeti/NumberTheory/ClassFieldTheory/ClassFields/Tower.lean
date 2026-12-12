@@ -7,7 +7,9 @@ module
 
 public import TauCeti.NumberTheory.ClassFieldTheory.ClassFields.RayClassField
 public import TauCeti.NumberTheory.NumberField.Global.RayClass.PurelyFinite
+public import TauCeti.FieldTheory.Galois.Restriction
 import TauCeti.NumberTheory.NumberField.Global.RayClass.ClassNumber
+import Mathlib.RingTheory.IntegralDomain
 
 /-!
 # Relative Galois groups, degrees, and norms in ray class field towers
@@ -32,6 +34,8 @@ This file reads the relative Galois theory of `rayClassField 𝔫 / rayClassFiel
   Gal(rayClassField 𝔪 / hilbertClassField K)`. When `𝔪.infinitePart = ∅`, composing with
   `residueUnitsQuotientEquivKerRayClassToClassGroup` gives the residue-unit quotient presentation
   `residueUnitsQuotientArtinEquiv` of `Gal(rayClassField 𝔪 / hilbertClassField K)`.
+  At a prime modulus this group is cyclic
+  (`isCyclic_hilbertClassField_rayClassField`).
 * Consequently `[rayClassField 𝔫 : rayClassField 𝔪] = #(classMap h).ker`
   (`finrank_rayClassField_rayClassField`), `[rayClassField 𝔪 : hilbertClassField K]` satisfies the
   relative ray class degree formula (`finrank_hilbertClassField_rayClassField_mul_index`),
@@ -72,6 +76,23 @@ theorem restrictNormalHom_rayClassArtinEquiv {𝔪 𝔫 : Modulus K} (h : 𝔪 �
   exact restrictNormalHom_rayClassArtinMap (rayClassField 𝔪) h
     (isAdmissibleModulus_rayClassField 𝔪) (isAdmissibleModulus_rayClassField 𝔫) x
 
+/-- **Restriction between ray class fields along their inclusion is the transition map**: for
+`h : 𝔪 ∣ 𝔫`, restricting `rayClassArtinEquiv 𝔫 x` along the inclusion
+`rayClassField 𝔪 ≤ rayClassField 𝔫` gives `rayClassArtinEquiv 𝔪 (classMap h x)`. This is
+`restrictNormalHom_rayClassArtinEquiv` without a chosen scalar tower. -/
+theorem restrictNormalHom_inclusion_rayClassArtinEquiv {𝔪 𝔫 : Modulus K} (h : 𝔪 ∣ 𝔫)
+    (x : RayClassGroup 𝔫) :
+    (IntermediateField.inclusion (rayClassField_mono h)).restrictNormalHom
+        (rayClassArtinEquiv 𝔫 x) =
+      rayClassArtinEquiv 𝔪 (classMap h x) := by
+  -- Make the inclusion the algebra map of a scalar tower, whose `IsScalarTower.toAlgHom` is the
+  -- inclusion itself.
+  let := (IntermediateField.inclusion (rayClassField_mono h)).toAlgebra
+  have : IsScalarTower K (rayClassField 𝔪) (rayClassField 𝔫) :=
+    IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
+  rw [← restrictNormalHom_rayClassArtinEquiv h, ← AlgHom.restrictNormalHom_toAlgHom]
+  rfl
+
 /-- **Restriction from a ray class field to the Hilbert class field** sends the Artin symbol of a
 ray class `x` to the Hilbert-class Artin symbol of its ordinary ideal class
 `rayClassToClassGroup 𝔪 x`. -/
@@ -86,43 +107,24 @@ theorem restrictNormalHom_hilbertClassField_rayClassArtinEquiv (𝔪 : Modulus K
 
 /-! ### Relative Galois groups in ray class field towers -/
 
-/-- Under `rayClassArtinEquiv 𝔫`, the kernel of `classMap h` maps onto the range of scalar
-restriction `Gal(rayClassField 𝔫 / rayClassField 𝔪) →* Gal(rayClassField 𝔫 / K)`. -/
-private theorem map_ker_classMap_rayClassArtinEquiv {𝔪 𝔫 : Modulus K} (h : 𝔪 ∣ 𝔫)
-    [Algebra (rayClassField 𝔪) (rayClassField 𝔫)]
-    [IsScalarTower K (rayClassField 𝔪) (rayClassField 𝔫)] :
-    (classMap h).ker.map (rayClassArtinEquiv 𝔫 : RayClassGroup 𝔫 →* Gal(rayClassField 𝔫/K)) =
-      (AlgEquiv.restrictScalarsHom (S := rayClassField 𝔪) (A := rayClassField 𝔫) K).range := by
-  rw [AlgEquiv.range_restrictScalarsHom_eq_ker_restrictNormalHom K (rayClassField 𝔪)
-    (rayClassField 𝔫)]
-  ext σ
-  obtain ⟨x, rfl⟩ := (rayClassArtinEquiv 𝔫).surjective σ
-  rw [Subgroup.mem_map, MonoidHom.mem_ker, restrictNormalHom_rayClassArtinEquiv h]
-  refine ⟨fun ⟨y, hy, hyx⟩ ↦ ?_, fun hx ↦ ⟨x, ?_, rfl⟩⟩
-  · obtain rfl := (rayClassArtinEquiv 𝔫).injective hyx
-    simp [MonoidHom.mem_ker.mp hy]
-  · exact MonoidHom.mem_ker.mpr ((rayClassArtinEquiv 𝔪).injective (by simpa using hx))
-
 /-- **Relative reciprocity for a pair of ray class fields**: for `h : 𝔪 ∣ 𝔫`, the Artin map of
 `rayClassField 𝔫` identifies `(classMap h).ker` with the relative Galois group
-`Gal(rayClassField 𝔫 / rayClassField 𝔪)`. -/
+`Gal(rayClassField 𝔫 / rayClassField 𝔪)`. This is `MonoidHom.kerEquivOfRestrictNormalHom` for the
+restriction square `restrictNormalHom_rayClassArtinEquiv`. -/
 def kerClassMapArtinEquiv {𝔪 𝔫 : Modulus K} (h : 𝔪 ∣ 𝔫)
     [Algebra (rayClassField 𝔪) (rayClassField 𝔫)]
     [IsScalarTower K (rayClassField 𝔪) (rayClassField 𝔫)] :
     (classMap h).ker ≃* Gal(rayClassField 𝔫/rayClassField 𝔪) :=
-  (((rayClassArtinEquiv 𝔫).subgroupMap (classMap h).ker).trans
-    (MulEquiv.subgroupCongr (map_ker_classMap_rayClassArtinEquiv h))).trans
-    (MonoidHom.ofInjective
-      (AlgEquiv.restrictScalarsHom_injective
-        (S := rayClassField 𝔪) (A := rayClassField 𝔫) K)).symm
+  (classMap h).kerEquivOfRestrictNormalHom (rayClassArtinEquiv 𝔫) (rayClassArtinEquiv 𝔪)
+    (rayClassArtinEquiv 𝔪).injective (restrictNormalHom_rayClassArtinEquiv h)
 
 /-- Restricting scalars of `kerClassMapArtinEquiv h x` to `K` recovers `rayClassArtinEquiv 𝔫 x`. -/
 @[simp]
 theorem restrictScalars_kerClassMapArtinEquiv {𝔪 𝔫 : Modulus K} (h : 𝔪 ∣ 𝔫)
     [Algebra (rayClassField 𝔪) (rayClassField 𝔫)]
     [IsScalarTower K (rayClassField 𝔪) (rayClassField 𝔫)] (x : (classMap h).ker) :
-    (kerClassMapArtinEquiv h x).restrictScalars K = rayClassArtinEquiv 𝔫 x := by
-  rw [← AlgEquiv.restrictScalarsHom_apply K]; simp [kerClassMapArtinEquiv]
+    (kerClassMapArtinEquiv h x).restrictScalars K = rayClassArtinEquiv 𝔫 x :=
+  MonoidHom.restrictScalars_kerEquivOfRestrictNormalHom _ _ _ _ _ x
 
 /-- Pointwise evaluation of `kerClassMapArtinEquiv` agrees with `rayClassArtinEquiv 𝔫`. -/
 @[simp]
@@ -197,6 +199,20 @@ theorem residueUnitsQuotientArtinEquiv_mk_apply {𝔪 : Modulus K} (h : 𝔪.inf
     residueUnitsQuotientArtinEquiv h u y = rayClassArtinEquiv 𝔪 (residueRayClass 𝔪 u) y := by
   rw [← AlgEquiv.restrictScalars_apply K, restrictScalars_residueUnitsQuotientArtinEquiv_mk]
 
+/-- The ray extension of a purely finite prime modulus over the Hilbert class field is cyclic.
+This follows from reciprocity on the quotient of the cyclic residue-unit group by global units. -/
+theorem isCyclic_hilbertClassField_rayClassField {𝔪 : Modulus K}
+    (hprime : 𝔪.finitePart.IsPrime) (hempty : 𝔪.infinitePart = ∅)
+    [Algebra (hilbertClassField K) (rayClassField 𝔪)]
+    [IsScalarTower K (hilbertClassField K) (rayClassField 𝔪)] :
+    IsCyclic Gal(rayClassField 𝔪/hilbertClassField K) := by
+  have : 𝔪.finitePart.IsMaximal :=
+    Ring.DimensionLEOne.maximalOfPrime 𝔪.finitePart_ne_bot hprime
+  let _ := Ideal.Quotient.field 𝔪.finitePart
+  exact isCyclic_of_surjective
+    ((residueUnitsQuotientArtinEquiv hempty).toMonoidHom.comp (QuotientGroup.mk' _))
+    ((residueUnitsQuotientArtinEquiv hempty).surjective.comp (QuotientGroup.mk'_surjective _))
+
 /-! ### Relative degrees and Galois norms -/
 
 section RelativeDegreesAndNorms
@@ -224,10 +240,10 @@ private theorem finrank_mul_finrank_rayClassField (M : Type*) [Field M] [Algebra
 theorem finrank_rayClassField_rayClassField {𝔪 𝔫 : Modulus K} (h : 𝔪 ∣ 𝔫)
     [Algebra (rayClassField 𝔪) (rayClassField 𝔫)]
     [IsScalarTower K (rayClassField 𝔪) (rayClassField 𝔫)] :
-    Module.finrank (rayClassField 𝔪) (rayClassField 𝔫) = Nat.card (classMap h).ker := by
-  have := isGalois_rayClassField_of_tower (K := K) (rayClassField 𝔪) (𝔫 := 𝔫)
-  have := finiteDimensional_rayClassField_of_tower (K := K) (rayClassField 𝔪) (𝔫 := 𝔫)
-  rw [← IsGalois.card_aut_eq_finrank, Nat.card_congr (kerClassMapArtinEquiv h).symm.toEquiv]
+    Module.finrank (rayClassField 𝔪) (rayClassField 𝔫) = Nat.card (classMap h).ker :=
+  (classMap h).finrank_eq_natCard_ker_of_restrictNormalHom (rayClassArtinEquiv 𝔫)
+    (rayClassArtinEquiv 𝔪) (rayClassArtinEquiv 𝔪).injective
+    (restrictNormalHom_rayClassArtinEquiv h)
 
 /-- Whenever `rayClassField 𝔫` is a `K`-tower over `rayClassField 𝔪`,
 `[rayClassField 𝔫 : rayClassField 𝔪] * #Cl_𝔪 = #Cl_𝔫`. -/

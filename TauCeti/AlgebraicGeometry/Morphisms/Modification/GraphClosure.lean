@@ -11,6 +11,7 @@ public import TauCeti.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
 public import TauCeti.AlgebraicGeometry.Scheme.KrullDimension
 public import TauCeti.AlgebraicGeometry.SchemeTheoreticImage.Basic
 public import Mathlib.AlgebraicGeometry.Morphisms.Immersion
+import Mathlib.AlgebraicGeometry.Noetherian
 
 /-!
 # The graph closure in Chow's lemma
@@ -45,10 +46,11 @@ The graph restricted to an open `V ⊆ U` whose inclusion into `U` is scheme-the
 `V` (`homOfLE_comp_opensGraph`), has the same kernel, hence the same scheme-theoretic image
 (`ker_opensGraph_homOfLE_comp`).
 
-For `q` separated and `U ⟶ X` quasi-compact, the inclusion of `U` into the graph closure is an
-open immersion. Adding an irreducibility hypothesis, this gives the dimension: over a field, for
-`X` irreducible, `U` nonempty and `f`, `q` locally of finite type, the graph closure has the
-dimension of `X`.
+For `q` quasi-separated and `U ⟶ X` quasi-compact (which hold automatically when `f` and `q` are
+locally of finite type over a field), the inclusion of `U` into the graph closure is an open
+immersion. Adding an irreducibility hypothesis, this gives the dimension: over a field, for `X`
+irreducible, `U` nonempty and `f`, `q` locally of finite type, the graph closure has the dimension
+of `X`.
 
 ## Main definitions
 
@@ -67,8 +69,7 @@ dimension of `X`.
   into `U` is scheme-theoretically dominant, the graph of the restriction of `g` to `V` has the
   same kernel as the graph of `g`.
 * `TauCeti.AlgebraicGeometry.topologicalKrullDim_graphClosure`: over a field, for `X` irreducible,
-  `U` nonempty with `U ⟶ X` quasi-compact, `q` quasi-separated and `f`, `q` locally of finite
-  type, the graph closure has the dimension of `X`.
+  `U` nonempty, and `f`, `q` locally of finite type, the graph closure has the dimension of `X`.
 * `TauCeti.AlgebraicGeometry.isModification_graphClosureFst`: for `q` proper, `U ⟶ X`
   quasi-compact and `U` dense, the projection to `X` is a modification.
 * `TauCeti.AlgebraicGeometry.isImmersion_graphClosureSnd`: for `f` separated, `q`
@@ -407,14 +408,16 @@ namespace TauCeti.AlgebraicGeometry
 
 universe u
 
-/-- **The dimension of the graph closure.** Over a field `K`, for `X` irreducible, `U` nonempty
-with quasi-compact inclusion, `f` and `q` locally of finite type and `q` quasi-separated, the
-graph closure has the topological Krull dimension of `X`. -/
+/-- **The dimension of the graph closure.** Over a field `K`, for `X` irreducible, `U` nonempty,
+and `f` and `q` locally of finite type, the graph closure has the topological Krull dimension of
+`X`. -/
 theorem topologicalKrullDim_graphClosure {K : Type u} [Field K] {X P : Scheme.{u}}
     {f : X ⟶ Spec (.of K)} {q : P ⟶ Spec (.of K)} {U : X.Opens} {g : U.toScheme ⟶ P}
-    (hg : g ≫ q = U.ι ≫ f) [QuasiCompact U.ι] [QuasiSeparated q] [LocallyOfFiniteType f]
-    [LocallyOfFiniteType q] [IrreducibleSpace X] [Nonempty U] :
+    (hg : g ≫ q = U.ι ≫ f) [LocallyOfFiniteType f] [LocallyOfFiniteType q]
+    [IrreducibleSpace X] [Nonempty U] :
     topologicalKrullDim (graphClosure f q U g hg) = topologicalKrullDim X := by
+  have := LocallyOfFiniteType.isLocallyNoetherian f
+  have := LocallyOfFiniteType.isLocallyNoetherian q
   have : IrreducibleSpace U := U.ι.isOpenEmbedding.irreducibleSpace
   rw [← topologicalKrullDim_eq_of_isOpenEmbedding_of_locallyOfFiniteType
       (graphClosureFst f q U g hg ≫ f) (toGraphClosure f q U g hg).isOpenEmbedding,

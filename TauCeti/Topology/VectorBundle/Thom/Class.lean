@@ -51,6 +51,10 @@ isomorphism of fibre pairs given by `e` at `b`
 (`Bundle.Trivialization.exists_singularCohomology_thomPairOver_fiber`), and a class over `W` in the
 top degree is determined by those restrictions
 (`Bundle.Trivialization.singularCohomology_thomPairOver_ext`).
+A continuous map `f : X → E` over `W`, nonzero off a set `S ⊆ X`, such as a section on `W`, is a
+map of pairs `(X, X ∖ S) ⟶ (E|_W, E₀|_W)` (`TauCeti.thomPairOverMapOfNeZero`), which `e` reads as
+its fibre coordinate `x ↦ (e (f x)).2` (`TauCeti.thomPairOverMapOfNeZero_comp_thomPairOverIso`);
+for a section `s` this is `TauCeti.fiberCoord`.
 In homology, a class of `(F, F ∖ {0})` read through `e` as a class of the fibre pair over `b`
 has an image in `H_d(E|_W, E₀|_W)`, `d = dim F`, which does not change as `b` moves along a path in
 `W` within the base set of `e` (in `Bundle.Trivialization`,
@@ -105,6 +109,14 @@ by the same sign
   trivializing set with prescribed restrictions to the fibres.
 * `Bundle.Trivialization.singularCohomology_thomPairOver_ext`: over a trivializing set, a class in
   the top degree is determined on the fibres.
+* `TauCeti.fiberCoord`: the fibre coordinate `x ↦ (e (s x)).2` of a section `s` in a linear
+  trivialization `e`, on a set `U` inside its base set.
+* `TauCeti.thomPairOverMapOfNeZero`: a map into the total space over `W`, nonzero off a set `S`,
+  as a map of pairs into the Thom pair of `E` over `W`.
+* `TauCeti.thomPairOverMapOfNeZero_comp`: followed by the inclusion into the Thom pair of `E`, it
+  is `TauCeti.thomPairMapOfNeZero`;
+  `TauCeti.thomPairOverMapOfNeZero_comp_thomPairOverIso`: read in a linear trivialization `e`, it
+  is the fibre coordinate of the map.
 * `singularHomologyMap_complZeroPairIso_inv_comp_fiberThomPairOverMap_eq_of_joinedIn` (in
   `Bundle.Trivialization`): in homology, the fibre classes read through a trivialization are
   constant along paths in `W` within its base set.
@@ -114,6 +126,10 @@ by the same sign
   `2 = 0` in the coefficients, fibre classes read in two trivializations agree.
 * `Bundle.Trivialization.singularHomologyMap_complZeroPairIso_hom_eq_sign_det_smul`: the maps on
   the homology of the fibre pairs induced by two linear trivializations differ by the same sign.
+* `TauCeti.fiberCohomologyEquivSelf`: with coefficients in a commutative ring `K`, the top-degree
+  cohomology of a fibre pair `(E_b, E_b ∖ {0})` is a copy of `K`.
+* `TauCeti.IsThomClass.ne_zero`: over a nonempty base, a Thom class with coefficients in a
+  nontrivial ring is nonzero.
 
 ## References
 
@@ -643,7 +659,8 @@ theorem singularHomologyMap_complZeroPairIso_hom_eq_sign_det_smul {b : B} (hb : 
   -- The fibre of `e'` at `b` is the fibre of `e` followed by the coordinate change.
   have hcomp : (e'.continuousLinearEquivAt ℝ b hb').complZeroPairIso.hom =
       (e.continuousLinearEquivAt ℝ b hb).complZeroPairIso.hom ≫
-        TopPair.ofSubsetMap (TopCat.ofHom ((e.coordChangeL ℝ e' b : F →L[ℝ] F) : C(F, F))) hf := by
+        TopPair.ofSubsetMap (TopCat.ofHom
+            (ContinuousMap.ofClass ((e.coordChangeL ℝ e' b : F →L[ℝ] F)))) hf := by
     rw [← e.continuousLinearEquivAt_trans_coordChangeL ℝ e' hb hb',
       ContinuousLinearEquiv.complZeroPairIso_trans, Iso.trans_hom]
     exact congrArg _ (ContinuousLinearEquiv.complZeroPairIso_hom _)
@@ -653,3 +670,143 @@ theorem singularHomologyMap_complZeroPairIso_hom_eq_sign_det_smul {b : B} (hb : 
 end CoordChange
 
 end Bundle.Trivialization
+
+namespace TauCeti
+
+open Set
+
+section FiberCoord
+
+variable {B : Type w} [TopologicalSpace B] {F : Type w} [NormedAddCommGroup F] [NormedSpace ℝ F]
+  {E : B → Type w} [TopologicalSpace (TotalSpace F E)] [∀ b, AddCommMonoid (E b)]
+  [∀ b, Module ℝ (E b)] [∀ b, TopologicalSpace (E b)] [FiberBundle F E] [VectorBundle ℝ F E]
+  {s : ∀ b, E b} (hs : Continuous fun b ↦ TotalSpace.mk' F b (s b))
+  (e : Trivialization F (π F E)) [e.IsLinear ℝ]
+
+/-- The fibre coordinate `x ↦ (e (s x)).2` of a section `s` in a trivialization `e`, on a set `U`
+inside the base set of `e`. -/
+def fiberCoord {U : Set B} (hUe : U ⊆ e.baseSet) : C(U, F) :=
+  ⟨fun x ↦ (e (TotalSpace.mk' F x.val (s x.val))).2,
+    continuous_snd.comp ((e.continuousOn.comp_continuous (hs.comp continuous_subtypeVal)
+      fun x ↦ e.mem_source.2 (hUe x.property)))⟩
+
+omit [NormedSpace ℝ F] [∀ b, AddCommMonoid (E b)] [∀ b, Module ℝ (E b)]
+  [∀ b, TopologicalSpace (E b)] [FiberBundle F E] [VectorBundle ℝ F E] [e.IsLinear ℝ] in
+@[simp]
+theorem fiberCoord_apply {U : Set B} (hUe : U ⊆ e.baseSet) (x : U) :
+    fiberCoord hs e hUe x = (e (TotalSpace.mk' F x.val (s x.val))).2 :=
+  (rfl)
+
+omit [∀ b, TopologicalSpace (E b)] [FiberBundle F E] [VectorBundle ℝ F E] in
+/-- The fibre coordinate vanishes exactly where the section does. -/
+theorem fiberCoord_eq_zero_iff {U : Set B} (hUe : U ⊆ e.baseSet) (x : U) :
+    fiberCoord hs e hUe x = 0 ↔ s x.val = 0 :=
+  e.snd_apply_eq_zero_iff ℝ (v := TotalSpace.mk' F x.val (s x.val)) (hUe x.property)
+
+end FiberCoord
+
+section ThomPairOverMapOfNeZero
+
+variable {B : Type w} [TopologicalSpace B] {F : Type w} [NormedAddCommGroup F] [NormedSpace ℝ F]
+  {E : B → Type w} [TopologicalSpace (TotalSpace F E)] [∀ b, AddCommMonoid (E b)]
+  [∀ b, Module ℝ (E b)] {X : Type w} [TopologicalSpace X] (f : C(X, TotalSpace F E)) {W : Set B}
+  (hfW : ∀ x, (f x).proj ∈ W) {S : Set X} (hS : ∀ x ∉ S, (f x).snd ≠ 0)
+
+/-- A continuous map `f : X → E` lying over a set `W` of the base and nonzero off a set `S ⊆ X`,
+as a map of pairs `(X, X ∖ S) ⟶ (E|_W, E₀|_W)` into the Thom pair of `E` over `W`. For a section
+`s` restricted to `W`, this is `s` as a map of pairs into the Thom pair over `W`. -/
+def thomPairOverMapOfNeZero : TopPair.ofSubset (Sᶜ : Set (TopCat.of X)) ⟶ thomPairOver F E W :=
+  TopPair.ofHom
+    (TopCat.ofHom ⟨fun x ↦ ⟨f x, hfW x⟩, f.continuous.subtype_mk _⟩)
+    (TopCat.ofHom ⟨fun x ↦ ⟨f x.val, hfW x.val, mem_zeroSectionCompl.2 (hS x.val x.property)⟩,
+      (f.continuous.comp continuous_subtypeVal).subtype_mk _⟩)
+    (by ext; rfl)
+
+omit [TopologicalSpace B] [NormedAddCommGroup F] [NormedSpace ℝ F]
+  [∀ b, Module ℝ (E b)] in
+@[simp]
+theorem thomPairOverMapOfNeZero_fst_apply (x : (TopPair.ofSubset (Sᶜ : Set (TopCat.of X))).fst) :
+    TopPair.Hom.fst (thomPairOverMapOfNeZero f hfW hS) x = ⟨f x, hfW x⟩ :=
+  (rfl)
+
+omit [TopologicalSpace B] [NormedAddCommGroup F] [NormedSpace ℝ F]
+  [∀ b, Module ℝ (E b)] in
+@[simp]
+theorem thomPairOverMapOfNeZero_snd_apply (x : (TopPair.ofSubset (Sᶜ : Set (TopCat.of X))).snd) :
+    TopPair.Hom.snd (thomPairOverMapOfNeZero f hfW hS) x =
+      ⟨f x.val, hfW x.val, mem_zeroSectionCompl.2 (hS x.val x.property)⟩ :=
+  (rfl)
+
+omit [TopologicalSpace B] [NormedAddCommGroup F] [NormedSpace ℝ F]
+  [∀ b, Module ℝ (E b)] in
+/-- Followed by the inclusion of the Thom pair over `W` into the Thom pair of `E`, the map `f` is
+the map of pairs `(X, X ∖ S) ⟶ (E, E₀)` it defines. -/
+theorem thomPairOverMapOfNeZero_comp :
+    thomPairOverMapOfNeZero f hfW hS ≫ thomPairOverMap F E (subset_univ W) ≫
+        (thomPairOverUnivIso F E).hom =
+      thomPairMapOfNeZero f hS :=
+  TopPair.hom_ext_of_fst _ (TopCat.ext fun x ↦ by
+    rw [TopPair.Hom.fst_comp, TopPair.Hom.fst_comp, ConcreteCategory.comp_apply,
+      ConcreteCategory.comp_apply, thomPairOverMapOfNeZero_fst_apply, thomPairOverMap_fst_apply,
+      thomPairOverUnivIso_hom_fst_apply, thomPairMapOfNeZero_fst]
+    rfl)
+
+include hfW hS in
+/-- Read in a linear trivialization `e` whose base set contains `W`, the fibre coordinate
+`σ x = (e (f x)).2` of `f` is nonzero off `S`. -/
+theorem mapsTo_compl_of_eq_trivialization_snd (e : Trivialization F (π F E)) [e.IsLinear ℝ]
+    (hW : W ⊆ e.baseSet) {σ : X → F} (hσ : ∀ x, σ x = (e (f x)).2) : MapsTo σ Sᶜ {0}ᶜ :=
+  fun x hx h0 ↦ (e.snd_apply_ne_zero_iff ℝ (hW (hfW x))).2 (hS x hx)
+    ((hσ x).symm.trans (mem_singleton_iff.1 h0))
+
+/-- Read in a linear trivialization `e` whose base set contains `W`, the map `f` is its fibre
+coordinate `σ x = (e (f x)).2`, as a map of pairs `(X, X ∖ S) ⟶ (F, F ∖ {0})`. -/
+theorem thomPairOverMapOfNeZero_comp_thomPairOverIso (e : Trivialization F (π F E))
+    [e.IsLinear ℝ] (hW : W ⊆ e.baseSet) (σ : C(X, F)) (hσ : ∀ x, σ x = (e (f x)).2) :
+    thomPairOverMapOfNeZero f hfW hS ≫ (e.thomPairOverIso ℝ hW).hom ≫ prodThomPairSnd W F =
+      TopPair.ofSubsetMap (TopCat.ofHom σ)
+        (mapsTo_compl_of_eq_trivialization_snd f hfW hS e hW hσ) :=
+  TopPair.hom_ext_of_fst _ (TopCat.ext fun x ↦ by
+    rw [TopPair.Hom.fst_comp, TopPair.Hom.fst_comp, ConcreteCategory.comp_apply,
+      ConcreteCategory.comp_apply, thomPairOverMapOfNeZero_fst_apply,
+      Trivialization.thomPairOverIso_hom_fst_apply, prodThomPairSnd_fst_apply]
+    exact (hσ x).symm.trans (TopPair.ofSubsetMap_fst_apply (TopCat.ofHom σ) _ x).symm)
+
+end ThomPairOverMapOfNeZero
+
+section FiberCohomology
+
+variable {B : Type w} [TopologicalSpace B] {F : Type w} [NormedAddCommGroup F] [NormedSpace ℝ F]
+  {E : B → Type w} [TopologicalSpace (TotalSpace F E)] [∀ b, AddCommMonoid (E b)]
+  [∀ b, Module ℝ (E b)] [∀ b, TopologicalSpace (E b)] [FiberBundle F E] [VectorBundle ℝ F E]
+
+variable (F E) in
+/-- The top-degree cohomology `Hʳ(E_b, E_b ∖ {0}; K, K)`, `r = dim F`, of a fibre pair is a copy of
+the coefficient ring `K`, through the preferred trivialization at `b`. -/
+def fiberCohomologyEquivSelf [FiniteDimensional ℝ F] (K : Type w) [CommRing K] (b : B) :
+    (TopPair.ofSubset (X := TopCat.of (E b)) ({0}ᶜ : Set (E b))).singularCohomology
+      (ModuleCat.of K K) K (ModuleCat.of K K) (finrank ℝ F) ≃ₗ[K] K :=
+  ((TopPair.singularCohomologyFunctor (ModuleCat.of K K) K (ModuleCat.of K K)
+    (finrank ℝ F)).mapIso ((trivializationAt F E b).continuousLinearEquivAt ℝ b
+      (mem_baseSet_trivializationAt F E b)).complZeroPairIso.op).toLinearEquiv.symm.trans
+    (singularCohomologyComplSingletonFinrankEquivSelf (ModuleCat.of K K)
+      (OpenPartialHomeomorph.refl F) (mem_univ (0 : F)))
+
+/-- **A Thom class is nonzero** over a nonempty base, with coefficients in a nontrivial commutative
+ring `K`: it restricts on every fibre to a generator of `Hʳ(E_b, E_b ∖ {0}; K, K) ≅ K`, `r = dim F`,
+which is not zero. -/
+theorem IsThomClass.ne_zero [Nonempty B] {K : Type w} [CommRing K] [Nontrivial K]
+    {u : (thomPair F E).singularCohomology (ModuleCat.of K K) K (ModuleCat.of K K) (finrank ℝ F)}
+    (hu : IsThomClass F E u) : u ≠ 0 := by
+  have := (isThomClass_iff.1 hu).1
+  rintro rfl
+  let b : B := Classical.arbitrary B
+  have h := (isThomClass_iff.1 hu).2 b
+  rw [map_zero, Submodule.span_singleton_eq_bot.2 rfl] at h
+  -- The fibre pair cohomology is a copy of `K`, and `⊥ = ⊤` would make it trivial.
+  have := (Submodule.subsingleton_iff K).1 (subsingleton_iff_bot_eq_top.1 h)
+  exact not_subsingleton K (fiberCohomologyEquivSelf F E K b).surjective.subsingleton
+
+end FiberCohomology
+
+end TauCeti

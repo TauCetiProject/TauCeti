@@ -293,18 +293,7 @@ theorem stabilizerHopfIdeal_le_ker_iff (W : Submodule k M) {A : Type*} [CommRing
       rw [hinv]
       exact h (Or.inr ⟨_, ⟨(ψ, ⟨w, hw⟩), rfl⟩, rfl⟩)
   · intro h
-    have hg : Set.MapsTo (Comodule.endOfPoint M g.ofConv) (W.baseChange A) (W.baseChange A) :=
-      fun z hz ↦ h ▸ Submodule.mem_map_of_mem hz
-    have hginv :
-        Set.MapsTo (Comodule.endOfPoint M (g⁻¹).ofConv) (W.baseChange A) (W.baseChange A) := by
-      intro z hz
-      rw [SetLike.mem_coe, ← h] at hz
-      obtain ⟨z', hz', rfl⟩ := hz
-      have hz'' := LinearMap.congr_fun (Comodule.endOfPoint_convMul M g⁻¹ g) z'
-      rw [inv_mul_cancel, Comodule.endOfPoint_convOne, LinearMap.id_apply,
-        LinearMap.comp_apply] at hz''
-      rw [← hz'']
-      exact hz'
+    obtain ⟨hg, hginv⟩ := (Comodule.map_endOfPoint_eq_iff_mapsTo M g _).mp h
     rintro _ (⟨⟨ψ, w⟩, rfl⟩ | ⟨_, ⟨⟨ψ, w⟩, rfl⟩, rfl⟩)
     · exact (mapsTo_endOfPoint_baseChange_iff W g.ofConv).mp hg ψ w w.property
     · rw [SetLike.mem_coe, RingHom.mem_ker, ← hinv]
@@ -328,7 +317,7 @@ theorem mem_quotientPointsSubgroup_stabilizerHopfIdeal_iff (W : Submodule k M)
   have hcomp : Comodule.endOfPoint M g.ofConv ∘ₗ e =
       e ∘ₗ Comodule.basePointsRepresentation M g := by
     ext m
-    simp only [e, LinearMap.comp_apply, LinearEquiv.coe_coe, TensorProduct.lid_symm_apply]
+    simp only [e, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, TensorProduct.lid_symm_apply]
     rw [Comodule.endOfPoint_tmul, one_smul,
       Comodule.endOfPoint_one_tmul_eq_one_tmul_basePointsRepresentation]
   have hker : (∀ h ∈ W.stabilizerHopfIdeal H, g.ofConv h = 0) ↔

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Distribution.SchwartzSpace.Gaussian
-public import TauCeti.NumberTheory.NumberField.CanonicalEmbedding.PoissonSummation
+public import TauCeti.NumberTheory.NumberField.CanonicalEmbedding.PoissonSummation.Basic
 public import TauCeti.NumberTheory.NumberField.CanonicalEmbedding.UnitAction
 public import TauCeti.NumberTheory.LFunctions.Theta.UnitFundamentalDomain
 import TauCeti.Topology.DiscreteSubset

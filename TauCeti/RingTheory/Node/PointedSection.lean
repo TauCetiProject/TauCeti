@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Polynomial.Degree.SmallDegree
 public import Mathlib.RingTheory.AdjoinRoot
 public import Mathlib.LinearAlgebra.Finsupp.VectorSpace
 public import Mathlib.RingTheory.Polynomial.Ideal
+public import TauCeti.RingTheory.Ideal.IsAugmentation
 
 /-!
 # The polynomial ring of a section through a node
@@ -26,7 +27,8 @@ every base, including the zero ring, so `F` is a non-zero-divisor in `A[Y][X]`. 
 `u = [X]` and `v = [Y]` satisfy `q(u, v) = q(s, t)`, and `R` is the universal `A`-algebra with
 such a pair. Evaluation at the section is the `A`-algebra map `R → A` sending `u ↦ s` and
 `v ↦ t`. Its kernel is the section ideal `J = (u - s, v - t)`, so `A → R → A` splits
-`0 → J → R → A → 0` as `A`-modules.
+`0 → J → R → A → 0` as `A`-modules. Hence `J` is a projective, hence flat, `A`-module, and its
+inclusion into `R` stays injective after tensoring over `A` with any `A`-module.
 
 On `R` the node-section matrix `Φ` (`TauCeti.BinaryQuadraticForm.sectionMatrix`) at `(u, v)` and
 `(s, t)` has determinant zero, so `Φ` and its adjugate `Ψ` compose to zero in both orders. This is
@@ -44,10 +46,16 @@ is two only over a nontrivial ring.
 * `TauCeti.PointedNodeRing.instFreePolynomial`, `TauCeti.PointedNodeRing.instFree`: `R` is free
   over `A[Y]` and over `A`.
 * `TauCeti.PointedNodeRing.coordX`, `TauCeti.PointedNodeRing.coordY`: the coordinates `u`, `v`.
+* `TauCeti.PointedNodeRing.isRegular_coordY_sub`: `v - t` is a nonzerodivisor of `R`.
 * `TauCeti.PointedNodeRing.lift`, `TauCeti.PointedNodeRing.algHom_ext`: the universal property.
 * `TauCeti.PointedNodeRing.sectionEval`: evaluation at the section `(s, t)`.
 * `TauCeti.PointedNodeRing.sectionIdeal`: the section ideal `J = (u - s, v - t)`.
 * `TauCeti.PointedNodeRing.ker_sectionEval`: the kernel of section evaluation is `J`.
+* `TauCeti.PointedNodeRing.instProjectiveSectionIdeal`: `J` is a projective, hence flat,
+  `A`-module.
+* `TauCeti.PointedNodeRing.lTensor_subtype_sectionIdeal_injective`,
+  `TauCeti.PointedNodeRing.rTensor_subtype_sectionIdeal_injective`: the inclusion `J → R` stays
+  injective after tensoring over `A` with any `A`-module.
 * `TauCeti.PointedNodeRing.sectionMatrix_mul_adjugate`,
   `TauCeti.PointedNodeRing.adjugate_mul_sectionMatrix`: `Φ * Ψ = Ψ * Φ = 0` on `R`.
 
@@ -168,6 +176,15 @@ theorem mk_C_C (a : A) :
       algebraMap A (PointedNodeRing γ δ s t) a := by
   rw [AdjoinRoot.mk_C, of_C]
 
+/-- The second section coordinate `d = v - t` is a nonzerodivisor of the pointed node ring: it is
+the image of the monic polynomial `Y - t` of `A[Y]`, and `R` is free over `A[Y]`. -/
+theorem isRegular_coordY_sub :
+    IsRegular (coordY γ δ s t - algebraMap A (PointedNodeRing γ δ s t) t) := by
+  have h := ((monic_X_sub_C t).isRegular.left.isSMulRegular).of_flat
+    (S := PointedNodeRing γ δ s t)
+  rw [map_sub, AdjoinRoot.algebraMap_eq, of_X_eq_coordY, of_C] at h
+  exact isLeftRegular_iff_isRegular.mp h.isLeftRegular
+
 /-- The coordinates of the pointed node ring satisfy `q(u, v) = q(s, t)`. -/
 theorem eval_coordX_coordY :
     (nodeForm (algebraMap A (PointedNodeRing γ δ s t) γ) (algebraMap A _ δ)).eval
@@ -277,6 +294,26 @@ theorem ker_sectionEval : RingHom.ker (sectionEval γ δ s t) = sectionIdeal γ 
 theorem mem_sectionIdeal_iff {r : PointedNodeRing γ δ s t} :
     r ∈ sectionIdeal γ δ s t ↔ sectionEval γ δ s t r = 0 := by
   rw [← ker_sectionEval, RingHom.mem_ker]
+
+/-- The section ideal is a projective, hence flat, `A`-module: it is the kernel of the `A`-algebra
+retraction `sectionEval` of the free `A`-module `R`, so `R ≃ₗ[A] A × J` by
+`AlgHom.equivProdKer`. It is not projective over `R` in general. -/
+instance instProjectiveSectionIdeal : Module.Projective A (sectionIdeal γ δ s t) :=
+  ker_sectionEval γ δ s t ▸ inferInstance
+
+/-- For every `A`-module `M`, the inclusion `M ⊗[A] J → M ⊗[A] R` of the section ideal stays
+injective; `M` need not be flat, since `J` is an `A`-direct summand of `R`. -/
+theorem lTensor_subtype_sectionIdeal_injective (M : Type*) [AddCommMonoid M] [Module A M] :
+    Function.Injective (((sectionIdeal γ δ s t).subtype.restrictScalars A).lTensor M) := by
+  rw [← ker_sectionEval]
+  exact (sectionEval γ δ s t).lTensor_subtype_ker_injective M
+
+/-- For every `A`-module `M`, the inclusion `J ⊗[A] M → R ⊗[A] M` of the section ideal stays
+injective; `M` need not be flat, since `J` is an `A`-direct summand of `R`. -/
+theorem rTensor_subtype_sectionIdeal_injective (M : Type*) [AddCommMonoid M] [Module A M] :
+    Function.Injective (((sectionIdeal γ δ s t).subtype.restrictScalars A).rTensor M) := by
+  rw [← ker_sectionEval]
+  exact (sectionEval γ δ s t).rTensor_subtype_ker_injective M
 
 /-- The node-section matrix `Φ` of the pointed node ring, at the coordinates `(u, v)` and the
 section `(s, t)`. -/

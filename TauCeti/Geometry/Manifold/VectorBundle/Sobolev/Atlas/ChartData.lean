@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Basic
+public import TauCeti.Analysis.Sobolev.Wkp.ChangeOfVariables
+public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.SectionChartData.Basic
 import Mathlib.Analysis.Normed.Operator.Banach
+import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 
 /-!
 # Change of chart data for Sobolev spaces of sections
@@ -43,6 +45,14 @@ carrying null sets to null sets are the chart transitions; the instances are in
 `TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Atlas.Equiv` (bases without boundary) and
 `TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Bordered.Atlas.Equiv` (bases with boundary).
 
+Chart data can also be compared through changes of variables between their chart images: if each
+chart image of `D` is carried into a chart image of `C` by a change of variables
+(`TauCeti.Wkp.IsChangeOfVariables`), precomposing chartwise gives a continuous linear map from the
+tuples of Sobolev functions for `C` to those for `D` (`TauCeti.SectionChartData.compChartData`).
+For instance, the chart images of a finite bundle atlas and of its image under a local
+diffeomorphism are related in this way
+(`TauCeti.Geometry.Manifold.VectorBundle.Sobolev.LocalDiffeomorph`).
+
 ## Main definitions
 
 * `TauCeti.SectionChartData.Determines C C' μ`: the readings in the charts of `C` determine those
@@ -52,12 +62,15 @@ carrying null sets to null sets are the chart transitions; the instances are in
 * `TauCeti.SectionChartData.changeAtlas`: the continuous linear map sending an element to the
   element with the same section.
 * `TauCeti.SectionChartData.atlasEquiv`: the isomorphism of Banach spaces.
+* `TauCeti.SectionChartData.compChartData`: chartwise precomposition with changes of variables.
 
 ## Main results
 
 * `TauCeti.SectionChartData.chartValueL_changeAtlas_ae`: the chart data of `changeAtlas hC h w` are
   the readings for `C'` of any section of `w`.
 * `TauCeti.SectionChartData.exists_norm_changeAtlas_le`: the norms are equivalent.
+* `TauCeti.SectionChartData.chartValueL_compChartData_ae`: the chart data of a chartwise
+  precomposition are those of the original tuple composed with the changes of variables.
 
 ## References
 
@@ -151,6 +164,50 @@ theorem Determines.coord_ae_eq (hC : C.Determines C' μ) {s t : S}
   rw [hs i hi, ht i hi, hst i hi]
 
 end Related
+
+section ChangeOfVariables
+
+variable {E : Type u} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+  [MeasurableSpace E] [BorelSpace E] {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+  {S S' : Type*} [AddCommGroup S] [Module ℝ S] [AddCommGroup S'] [Module ℝ S']
+  (C : SectionChartData E F S) (D : SectionChartData E F S') (σ : Fin D.n → Fin C.n)
+  (μ : Measure E) [μ.IsAddHaarMeasure] (p : ℝ≥0∞) [Fact (1 ≤ p)] (k : ℕ)
+  {Φ : Fin D.n → E → E} {L c : Fin D.n → ℝ}
+
+/-- **Chartwise precomposition with changes of variables.** If each `Φ i` is a change of variables
+of order `k` from the image of chart `i` of `D` into the image of chart `σ i` of `C`, precomposing
+the chart-`σ i` components of a tuple of Sobolev functions for `C` with `Φ i`
+(`TauCeti.Wkp.compL`) gives a tuple of Sobolev functions for `D`. -/
+def compChartData
+    (h : ∀ i, Wkp.IsChangeOfVariables k (D.image i) (C.image (σ i)) (Φ i) (L i) (c i)) :
+    C.SobolevData μ p k →L[ℝ] D.SobolevData μ p k :=
+  ContinuousLinearMap.pi fun i ↦
+    (ContinuousLinearMap.piMap fun _ : Fin (Module.finrank ℝ F) ↦ Wkp.compL (h i)).comp
+    (ContinuousLinearMap.proj (R := ℝ)
+      (φ := fun i : Fin C.n ↦ ∀ _ : Fin (Module.finrank ℝ F), Wkp μ (C.image i) p k) (σ i))
+
+@[simp]
+theorem compChartData_apply
+    (h : ∀ i, Wkp.IsChangeOfVariables k (D.image i) (C.image (σ i)) (Φ i) (L i) (c i))
+    (w : C.SobolevData μ p k) (i : Fin D.n) (j : Fin (Module.finrank ℝ F)) :
+    C.compChartData D σ μ p k h w i j = Wkp.compL (h i) (w (σ i) j) :=
+  (rfl)
+
+/-- Almost everywhere on the image of chart `i` of `D`, the chart data of the chartwise
+precomposition of `w` are the chart data of `w` in chart `σ i` of `C` composed with `Φ i`. -/
+theorem chartValueL_compChartData_ae [FiniteDimensional ℝ F]
+    (h : ∀ i, Wkp.IsChangeOfVariables k (D.image i) (C.image (σ i)) (Φ i) (L i) (c i))
+    (w : C.SobolevData μ p k) (i : Fin D.n) :
+    D.chartValueL μ p k i (C.compChartData D σ μ p k h w) =ᵐ[μ.restrict (D.image i)]
+      fun y ↦ C.chartValueL μ p k (σ i) w (Φ i y) := by
+  filter_upwards [D.chartValueL_apply_ae μ p k i (C.compChartData D σ μ p k h w),
+    ae_all_iff.2 fun j ↦ Wkp.value_compL_ae (h i) (w (σ i) j),
+    (h i).ae_comp (C.chartValueL_apply_ae μ p k (σ i) w)] with y h₁ h₂ h₃
+  rw [h₁, h₃]
+  simp only [compChartData_apply]
+  exact Finset.sum_congr rfl fun j _ ↦ congrArg (· • Module.finBasis ℝ F j) (h₂ j)
+
+end ChangeOfVariables
 
 variable {E : Type u} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]

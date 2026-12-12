@@ -153,14 +153,21 @@ theorem IsProperOnSupport.of_forall_subset {T : 𝓓'(Ω, F)}
   rw [hTC']
   exact hC.inter_right isClosed_dsupport
 
+/-- A map proper on a set `C`, in the sense that the part `Ω ∩ C ∩ Φ⁻¹(K)` of `C` over every
+compact `K ⊆ Ω'` is compact, is proper on the support of every distribution supported in `C`. -/
+theorem isProperOnSupport_of_dsupport_subset {C : Set E}
+    (hC : ∀ K : Set E', IsCompact K → K ⊆ Ω' → IsCompact ((Ω : Set E) ∩ C ∩ Φ ⁻¹' K))
+    {T : 𝓓'(Ω, F)} (hTC : dsupport T ⊆ C) : IsProperOnSupport T Φ Ω' :=
+  IsProperOnSupport.of_forall_subset fun K hK hKΩ' ↦ ⟨_, hC K hK hKΩ',
+    inter_subset_inter_left _ (inter_subset_inter_right _ hTC),
+    inter_subset_inter_left _ inter_subset_left⟩
+
 /-- If `Φ` is proper on the support of `T`, it is proper on the support of every distribution on
 `Ω` whose support lies in that of `T`. -/
 theorem IsProperOnSupport.mono {G : Type*} [AddCommGroup G] [Module ℝ G] [TopologicalSpace G]
     {S : 𝓓'(Ω, G)} {T : 𝓓'(Ω, F)} (hT : IsProperOnSupport T Φ Ω')
     (hST : dsupport S ⊆ dsupport T) : IsProperOnSupport S Φ Ω' :=
-  of_forall_subset fun K hK hKΩ' ↦ ⟨_, hT K hK hKΩ',
-    inter_subset_inter_left _ (inter_subset_inter_right _ hST),
-    inter_subset_inter_left _ inter_subset_left⟩
+  isProperOnSupport_of_dsupport_subset hT hST
 
 omit [TopologicalSpace E'] in
 /-- If the support of `U` lies in the union of those of `S` and `T`, then over every `K` the part
@@ -274,6 +281,24 @@ theorem pushforward_eq_cutoffPushforwardCLM {χ : 𝓓(Ω, ℝ)}
   refine pushforward_apply_of_eventuallyEq f fun x hx ↦ ?_
   filter_upwards [hχ.filter_mono (nhds_le_nhdsSet hx.2)] with y hy
   simp [hy]
+
+/-- **The pushforward of a cut-off distribution.** For a test function `χ` on `Ω`, the pushforward
+`Φ_* (χ T)` of the compactly supported distribution `χ T` is the pushforward `T ∘ (χ Φ^*)` of `T`
+cut off by `χ`. -/
+theorem pushforward_smulLeftCLM (χ : 𝓓(Ω, ℝ)) (T : 𝓓'(Ω, F))
+    (hχT : IsProperOnSupport (smulLeftCLM χ.contDiff T) Φ Ω') :
+    pushforward (smulLeftCLM χ.contDiff T) Φ hΦ hχT = cutoffPushforwardCLM χ Φ hΦ T := by
+  ext f
+  obtain ⟨θ, hθ, -⟩ := TestFunction.exists_eventually_eq_one (n := ⊤) χ.hasCompactSupport.isCompact
+    χ.tsupport_subset
+  rw [pushforward_apply_eq_cutoffCompCLM f (hθ.filter_mono (nhdsSet_mono (inter_subset_left.trans
+    (inter_subset_right.trans ((dsupport_smulLeftCLM_subset_inter _ T).trans inter_subset_left))))),
+    smulLeftCLM_apply, cutoffPushforwardCLM_apply]
+  congr 1
+  ext x
+  by_cases hx : x ∈ tsupport χ
+  · simp [TestFunction.smulLeftCLM_apply, cutoffCompCLM_apply, hθ.self_of_nhdsSet x hx]
+  · simp [TestFunction.smulLeftCLM_apply, cutoffCompCLM_apply, image_eq_zero_of_notMem_tsupport hx]
 
 /-- **Localization of the pushforward.** Over an open set `U` contained in a compact set `K`, the
 pushforward `Φ_* T` agrees with the pushforward `T ∘ (χ Φ^*)` with any cutoff `χ` equal to one near

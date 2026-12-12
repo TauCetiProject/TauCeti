@@ -50,12 +50,18 @@ bounds on `CFC.conjSqrt c⁻¹ʳ a` are equivalent to `a ≤ r • c` and `r •
 * `CFC.sqrt_smul`: `√(c • a) = √c • √a` for real `c ≥ 0`.
 * `CFC.unop_sqrt`, `CFC.op_sqrt`: the square root may be computed in `A` or in `Aᵐᵒᵖ`.
 * `Commute.cfcSqrt`: `CFC.sqrt x` commutes with every element commuting with `x`.
+* `CFC.isSelfAdjoint_conjSqrt`: conjugation by a square root preserves self-adjointness.
 * `CFC.conjSqrt_algebraMap`: `CFC.conjSqrt c (algebraMap ℝ A r) = r • c` for `0 ≤ c`.
 * `CFC.conjSqrt_le_conjSqrt_iff`: for strictly positive `c`, `CFC.conjSqrt c` reflects order.
 * `CFC.conjSqrt_le_iff`, `CFC.le_conjSqrt_iff`, `CFC.conjSqrt_ringInverse_le_iff`,
   `CFC.le_conjSqrt_ringInverse_iff`: moving `CFC.conjSqrt c` or `CFC.conjSqrt c⁻¹ʳ` across `≤`.
 * `CFC.conjSqrt_ringInverse_le_algebraMap_iff`, `CFC.algebraMap_le_conjSqrt_ringInverse_iff`:
   scalar bounds on `CFC.conjSqrt c⁻¹ʳ a` are equivalent to `a ≤ r • c` and `r • c ≤ a`.
+* `CFC.isStrictlyPositive_conjSqrt_ringInverse`, `CFC.spectrum_conjSqrt_ringInverse_subset_Ioi`:
+  `√a⁻¹ * b * √a⁻¹` is strictly positive, with spectrum in `(0, ∞)`, for strictly positive `a`
+  and `b`; `CFC.ringInverse_conjSqrt_ringInverse`: its inverse is `√a * b⁻¹ * √a`;
+  `CFC.eq_of_spectrum_conjSqrt_ringInverse_subset_one`: if its spectrum is contained in `{1}`,
+  then `a = b`.
 -/
 
 public section
@@ -68,13 +74,13 @@ section Commute
 protected theorem Commute.cfcSqrt {A : Type*} [PartialOrder A] [NonUnitalRing A]
     [TopologicalSpace A] [StarRing A] [Module ℝ A] [SMulCommClass ℝ A A] [IsScalarTower ℝ A A]
     [StarOrderedRing A] [NonUnitalContinuousFunctionalCalculus ℝ A IsSelfAdjoint]
-    [NonnegSpectrumClass ℝ A] [IsTopologicalRing A] [T2Space A] {x b : A} (h : Commute x b) :
+    [IsTopologicalRing A] [T2Space A] {x b : A} (h : Commute x b) :
     Commute (CFC.sqrt x) b :=
   h.cfcₙ_nnreal NNReal.sqrt
 
 variable {A : Type*} [PartialOrder A] [Ring A] [StarRing A] [TopologicalSpace A]
   [StarOrderedRing A] [Algebra ℝ A] [ContinuousFunctionalCalculus ℝ A IsSelfAdjoint]
-  [NonnegSpectrumClass ℝ A] [IsTopologicalRing A] [T2Space A]
+  [IsTopologicalRing A] [T2Space A]
 
 /-- The square root `√(1 - x)` commutes with every element that commutes with `x`. -/
 theorem Commute.cfcSqrt_one_sub {x b : A} (h : Commute x b) : Commute (CFC.sqrt (1 - x)) b :=
@@ -97,6 +103,7 @@ variable {A : Type*} [PartialOrder A] [NonUnitalRing A] [TopologicalSpace A] [St
   [NonUnitalContinuousFunctionalCalculus ℝ Aᵐᵒᵖ IsSelfAdjoint]
   [NonnegSpectrumClass ℝ A] [NonnegSpectrumClass ℝ Aᵐᵒᵖ] [IsSemitopologicalRing A] [T2Space A]
 
+omit [NonnegSpectrumClass ℝ A] [NonnegSpectrumClass ℝ Aᵐᵒᵖ] in
 /-- The square root in the opposite algebra `Aᵐᵒᵖ` is the square root in `A`. -/
 @[simp]
 theorem unop_sqrt (a : Aᵐᵒᵖ) : unop (sqrt a) = sqrt (unop a) := by
@@ -105,6 +112,7 @@ theorem unop_sqrt (a : Aᵐᵒᵖ) : unop (sqrt a) = sqrt (unop a) := by
     rw [← unop_mul, sqrt_mul_sqrt_self a ha]
   · rw [sqrt_of_not_nonneg ha, sqrt_of_not_nonneg (unop_nonneg.not.mpr ha), unop_zero]
 
+omit [NonnegSpectrumClass ℝ A] [NonnegSpectrumClass ℝ Aᵐᵒᵖ] in
 /-- The square root in `A` is the square root in the opposite algebra `Aᵐᵒᵖ`. -/
 @[simp]
 theorem op_sqrt (a : A) : op (sqrt a) = sqrt (op a) := by
@@ -179,13 +187,22 @@ open scoped Ring
 
 variable {A : Type*} [PartialOrder A] [Ring A] [StarRing A] [TopologicalSpace A]
   [StarOrderedRing A] [Algebra ℝ A] [ContinuousFunctionalCalculus ℝ A IsSelfAdjoint]
-  [NonnegSpectrumClass ℝ A] [IsSemitopologicalRing A] [T2Space A]
 
+/-- Conjugation by a square root preserves self-adjointness. -/
+theorem isSelfAdjoint_conjSqrt [SeparatelyContinuousMul A] {b : A} (c : A)
+    (hb : IsSelfAdjoint b := by cfc_tac) : IsSelfAdjoint (conjSqrt c b) := by
+  rw [conjSqrt_apply]
+  exact hb.conjugate_self (sqrt_nonneg c).isSelfAdjoint
+
+variable [NonnegSpectrumClass ℝ A] [IsSemitopologicalRing A] [T2Space A]
+
+omit [NonnegSpectrumClass ℝ A] in
 /-- For nonnegative `c`, conjugating a real scalar `algebraMap ℝ A r` by `√c` yields `r • c`. -/
 theorem conjSqrt_algebraMap {c : A} {r : ℝ} (hc : 0 ≤ c := by cfc_tac) :
     conjSqrt c (algebraMap ℝ A r) = r • c := by
   rw [Algebra.algebraMap_eq_smul_one, map_smul, conjSqrt_one c hc]
 
+omit [NonnegSpectrumClass ℝ A] in
 /-- For strictly positive `c`, conjugation by `√c` is order-reflecting as well as monotone:
 `√c * a * √c ≤ √c * b * √c` holds iff `a ≤ b`. -/
 theorem conjSqrt_le_conjSqrt_iff {c a b : A} (hc : IsStrictlyPositive c := by cfc_tac) :
@@ -194,30 +211,35 @@ theorem conjSqrt_le_conjSqrt_iff {c a b : A} (hc : IsStrictlyPositive c := by cf
     simpa only [conjSqrt_ringInverse_conjSqrt c _ hc] using conjSqrt_le_conjSqrt (c := c⁻¹ʳ) h,
    conjSqrt_le_conjSqrt⟩
 
+omit [NonnegSpectrumClass ℝ A] in
 /-- For strictly positive `c`, moving conjugation by `√c` to the right turns it into
 conjugation by `√(c⁻¹)`: `√c * a * √c ≤ b` iff `a ≤ √(c⁻¹) * b * √(c⁻¹)`. -/
 theorem conjSqrt_le_iff {c a b : A} (hc : IsStrictlyPositive c := by cfc_tac) :
     conjSqrt c a ≤ b ↔ a ≤ conjSqrt c⁻¹ʳ b := by
   rw [← conjSqrt_le_conjSqrt_iff hc.ringInverse, conjSqrt_ringInverse_conjSqrt c a hc]
 
+omit [NonnegSpectrumClass ℝ A] in
 /-- For strictly positive `c`, moving conjugation by `√(c⁻¹)` to the right turns it into
 conjugation by `√c`: `√(c⁻¹) * a * √(c⁻¹) ≤ b` iff `a ≤ √c * b * √c`. -/
 theorem conjSqrt_ringInverse_le_iff {c a b : A} (hc : IsStrictlyPositive c := by cfc_tac) :
     conjSqrt c⁻¹ʳ a ≤ b ↔ a ≤ conjSqrt c b := by
   rw [← conjSqrt_le_conjSqrt_iff hc, conjSqrt_conjSqrt_ringInverse c a hc]
 
+omit [NonnegSpectrumClass ℝ A] in
 /-- For strictly positive `c`, moving conjugation by `√c` to the left turns it into
 conjugation by `√(c⁻¹)`: `a ≤ √c * b * √c` iff `√(c⁻¹) * a * √(c⁻¹) ≤ b`. -/
 theorem le_conjSqrt_iff {c a b : A} (hc : IsStrictlyPositive c := by cfc_tac) :
     a ≤ conjSqrt c b ↔ conjSqrt c⁻¹ʳ a ≤ b :=
   (conjSqrt_ringInverse_le_iff hc).symm
 
+omit [NonnegSpectrumClass ℝ A] in
 /-- For strictly positive `c`, moving conjugation by `√(c⁻¹)` to the left turns it into
 conjugation by `√c`: `a ≤ √(c⁻¹) * b * √(c⁻¹)` iff `√c * a * √c ≤ b`. -/
 theorem le_conjSqrt_ringInverse_iff {c a b : A} (hc : IsStrictlyPositive c := by cfc_tac) :
     a ≤ conjSqrt c⁻¹ʳ b ↔ conjSqrt c a ≤ b :=
   (conjSqrt_le_iff hc).symm
 
+omit [NonnegSpectrumClass ℝ A] in
 /-- For strictly positive `c`, conjugating `a` by `√(c⁻¹)` is bounded above by the real scalar
 `r` iff `a ≤ r • c`. -/
 theorem conjSqrt_ringInverse_le_algebraMap_iff {c a : A} {r : ℝ}
@@ -225,12 +247,41 @@ theorem conjSqrt_ringInverse_le_algebraMap_iff {c a : A} {r : ℝ}
     conjSqrt c⁻¹ʳ a ≤ algebraMap ℝ A r ↔ a ≤ r • c := by
   rw [conjSqrt_ringInverse_le_iff hc, conjSqrt_algebraMap hc.nonneg]
 
+omit [NonnegSpectrumClass ℝ A] in
 /-- For strictly positive `c`, conjugating `a` by `√(c⁻¹)` is bounded below by the real scalar
 `r` iff `r • c ≤ a`. -/
 theorem algebraMap_le_conjSqrt_ringInverse_iff {c a : A} {r : ℝ}
     (hc : IsStrictlyPositive c := by cfc_tac) :
     algebraMap ℝ A r ≤ conjSqrt c⁻¹ʳ a ↔ r • c ≤ a := by
   rw [le_conjSqrt_ringInverse_iff hc, conjSqrt_algebraMap hc.nonneg]
+
+omit [NonnegSpectrumClass ℝ A] in
+/-- For strictly positive `a` and `b`, the congruence `√a⁻¹ * b * √a⁻¹` is strictly positive. -/
+theorem isStrictlyPositive_conjSqrt_ringInverse {a b : A}
+    (ha : IsStrictlyPositive a := by cfc_tac) (hb : IsStrictlyPositive b := by cfc_tac) :
+    IsStrictlyPositive (conjSqrt a⁻¹ʳ b) :=
+  (isStrictlyPositive_conjSqrt_iff _ _ ha.ringInverse).2 hb
+
+/-- The spectrum of `√a⁻¹ * b * √a⁻¹` lies in `(0, ∞)` for strictly positive `a` and `b`. -/
+theorem spectrum_conjSqrt_ringInverse_subset_Ioi {a b : A} (ha : IsStrictlyPositive a)
+    (hb : IsStrictlyPositive b) : spectrum ℝ (conjSqrt a⁻¹ʳ b) ⊆ Set.Ioi 0 :=
+  fun _ ↦ (isStrictlyPositive_conjSqrt_ringInverse ha hb).spectrum_pos
+
+omit [NonnegSpectrumClass ℝ A] in
+/-- For strictly positive `a`, the inverse of `√a⁻¹ * b * √a⁻¹` is `√a * b⁻¹ * √a`. -/
+theorem ringInverse_conjSqrt_ringInverse {a : A} (b : A)
+    (ha : IsStrictlyPositive a := by cfc_tac) : (conjSqrt a⁻¹ʳ b)⁻¹ʳ = conjSqrt a b⁻¹ʳ := by
+  rw [ringInverse_conjSqrt _ _ ha.ringInverse, Ring.inverse_inverse ha.isUnit]
+
+omit [NonnegSpectrumClass ℝ A] in
+/-- For strictly positive `a` and self-adjoint `b`, if the spectrum of `√a⁻¹ * b * √a⁻¹` is
+contained in `{1}`, then `a = b`. -/
+theorem eq_of_spectrum_conjSqrt_ringInverse_subset_one {a b : A}
+    (h : spectrum ℝ (conjSqrt a⁻¹ʳ b) ⊆ {1}) (ha : IsStrictlyPositive a := by cfc_tac)
+    (hb : IsSelfAdjoint b := by cfc_tac) : a = b := by
+  rw [← conjSqrt_conjSqrt_ringInverse a b ha,
+    eq_one_of_spectrum_subset_one _ h (isSelfAdjoint_conjSqrt a⁻¹ʳ hb),
+    conjSqrt_one a ha.nonneg]
 
 end ConjSqrt
 

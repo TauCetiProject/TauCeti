@@ -20,7 +20,6 @@ import TauCeti.Analysis.Asymptotics.Sum.EulerMaclaurin
 import TauCeti.Analysis.MellinTransform.UpperTail
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 import TauCeti.NumberTheory.ZetaValues
-import TauCeti.RingTheory.Binomial
 
 /-!
 # The asymptotic expansion of the power sums
@@ -171,7 +170,8 @@ private theorem sum_Ico_cpow_eq_powerSumPart_sub {α : ℂ} (hα : α ≠ -1) {k
   have hEM := sum_Icc_eq_eulerMaclaurin_of_hasDerivAt (g := g) (a := n) (n := N)
     (by exact_mod_cast hnN) hk (fun i _ => hcont i)
     (fun i _ x hx =>
-      hasDerivAt_factorial_mul_choose_mul_cpow α i (hpos (Set.Ioo_subset_Icc_self hx)))
+      hasDerivAt_factorial_mul_choose_mul_cpow α i
+        (ne_of_gt (hpos (Set.Ioo_subset_Icc_self hx))))
     ((hcont k).intervalIntegrable_of_Icc (by simpa using hnN))
   -- Pass from the integer interval `[n, N]` to the natural one.
   have hmap : (Icc n N).map Nat.castEmbedding = Icc (n : ℤ) N := by
@@ -337,7 +337,9 @@ private theorem choose_add_one_mul_div {α : ℂ} (hα : α ≠ -1) {s : ℕ} (h
     Ring.choose (α + 1) s * b / (α + 1) = Ring.choose α (s - 1) * b / s := by
   obtain ⟨t, rfl⟩ : ∃ t, s = t + 1 := ⟨s - 1, by omega⟩
   -- The absorption identity `(t + 1) C(α + 1, t + 1) = (α + 1) C(α, t)`.
-  have h := Ring.add_one_nsmul_choose_add_one_add_one α t
+  have h := _root_.Ring.choose_smul_choose (α + 1) (n := t + 1) (k := 1) (by omega)
+  simp only [Nat.choose_one_right, _root_.Ring.choose_one_right, Nat.cast_one,
+    add_sub_cancel_right, Nat.add_sub_cancel] at h
   rw [nsmul_eq_mul] at h
   push_cast at h
   have hα' : α + 1 ≠ 0 := fun h => hα (by linear_combination h)
@@ -459,7 +461,10 @@ private theorem sum_Ico_cpow_sub_eq_integral {α : ℂ} (hα : α ≠ -1) {p : �
     rw [h]
     ring
   -- The recursion `2p C(α, 2p) = C(α, 2p - 1) (α - (2p - 1))`.
-  have hrec := Ring.add_one_nsmul_choose_add_one α (2 * p - 1)
+  have hrec := _root_.Ring.choose_smul_choose α (n := 2 * p - 1 + 1)
+    (k := 2 * p - 1) (Nat.le_succ _)
+  simp only [Nat.choose_succ_self_right, _root_.Ring.choose_one_right,
+    Nat.add_sub_cancel_left] at hrec
   rw [nsmul_eq_mul, Nat.sub_add_cancel (by omega)] at hrec
   have h2p' : ((2 * p - 1 : ℕ) : ℂ) = (2 * p : ℕ) - 1 := by
     rw [Nat.cast_sub (by omega), Nat.cast_one]
@@ -509,8 +514,12 @@ private noncomputable def evenRemainder (α c : ℝ) (p : ℕ) : ℝ :=
 private theorem mul_choose_two_mul_add_one (α : ℝ) (m : ℕ) :
     ((2 * m + 1) * (2 * m + 2) : ℝ) * Ring.choose α (2 * (m + 1)) =
       Ring.choose α (2 * m) * ((α - 2 * m) * (α - (2 * m + 1))) := by
-  have hc1 := Ring.add_one_nsmul_choose_add_one α (2 * m)
-  have hc2 := Ring.add_one_nsmul_choose_add_one α (2 * m + 1)
+  have hc1 := _root_.Ring.choose_smul_choose α (n := 2 * m + 1) (k := 2 * m)
+    (Nat.le_succ _)
+  have hc2 := _root_.Ring.choose_smul_choose α (n := 2 * m + 1 + 1) (k := 2 * m + 1)
+    (Nat.le_succ _)
+  simp only [Nat.choose_succ_self_right, _root_.Ring.choose_one_right,
+    Nat.add_sub_cancel_left] at hc1 hc2
   rw [nsmul_eq_mul] at hc1 hc2
   have h2 : 2 * (m + 1) = 2 * m + 1 + 1 := by ring
   rw [h2]

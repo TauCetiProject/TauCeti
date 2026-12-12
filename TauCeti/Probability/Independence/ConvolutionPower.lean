@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Probability.Independence.InfinitePi
 public import TauCeti.MeasureTheory.Group.Convolution.Power
+import TauCeti.MeasureTheory.Constructions.Pi
 
 /-!
 # Laws of finite sums of independent random variables
@@ -24,7 +25,7 @@ public section
 noncomputable section
 
 open MeasureTheory
-open scoped MeasureTheory
+open scoped MeasureTheory NNReal ENNReal
 
 namespace ProbabilityTheory
 
@@ -74,17 +75,31 @@ theorem hasLaw_sum_pi_convolutionPower {α : Type*} [MeasurableSpace α] [AddCom
 
 variable {α : Type*} [MeasurableSpace α] [AddCommMonoid α] [MeasurableAdd₂ α]
 
-/-- Summing the coordinates of a finite product of a probability measure gives its convolution
+/-- Summing the coordinates of a finite product of a finite measure gives its convolution
 power indexed by the cardinality of the product. This includes the empty product. -/
 theorem map_sum_pi_eq_convolutionPower {ι : Type*} [Fintype ι] (μ : Measure α)
-    [IsProbabilityMeasure μ] :
+    [IsFiniteMeasure μ] :
     (Measure.pi fun _ : ι ↦ μ).map (fun x ↦ ∑ i, x i) =
       μ.convolutionPower (Fintype.card ι) := by
-  have hindep := ProbabilityTheory.iIndepFun_pi (μ := fun _ : ι ↦ μ)
-    (X := fun _ ↦ (id : α → α)) (fun _ ↦ aemeasurable_id)
-  simpa only [Finset.sum_fn, id_eq] using
-    (hindep.hasLaw_sum_convolutionPower fun i ↦
-      (measurePreserving_eval (fun _ : ι ↦ μ) i).hasLaw).map_eq
+  -- Write `μ = c • ν` with `ν` a probability law (`ν = δ₀` when `μ = 0`); both sides scale by
+  -- `c ^ Fintype.card ι`.
+  obtain ⟨c, ν, hν, rfl⟩ : ∃ (c : ℝ≥0) (ν : Measure α), IsProbabilityMeasure ν ∧ μ = c • ν := by
+    rcases eq_zero_or_neZero μ with rfl | hμ
+    · exact ⟨0, Measure.dirac 0, inferInstance, by simp⟩
+    refine ⟨(μ Set.univ).toNNReal, (μ Set.univ)⁻¹ • μ, inferInstance, ?_⟩
+    rw [ENNReal.smul_def, ENNReal.coe_toNNReal (measure_ne_top μ _), smul_smul,
+      ENNReal.mul_inv_cancel (NeZero.ne _) (measure_ne_top μ _), one_smul]
+  have hprob : (Measure.pi fun _ : ι ↦ ν).map (fun x ↦ ∑ i, x i) =
+      ν.convolutionPower (Fintype.card ι) := by
+    have hindep := ProbabilityTheory.iIndepFun_pi (μ := fun _ : ι ↦ ν)
+      (X := fun _ ↦ (id : α → α)) (fun _ ↦ aemeasurable_id)
+    simpa only [Finset.sum_fn, id_eq] using
+      (hindep.hasLaw_sum_convolutionPower fun i ↦
+        (measurePreserving_eval (fun _ : ι ↦ ν) i).hasLaw).map_eq
+  rw [Measure.pi_smul, Measure.map_smul, hprob]
+  · simp only [ENNReal.smul_def, Measure.convolutionPower_smul,
+      Finset.prod_const, Finset.card_univ, ENNReal.coe_pow]
+  · exact (Finset.measurable_sum _ fun i _ ↦ measurable_pi_apply i).aemeasurable
 
 /-- Summing an independent sequence up to a separately drawn natural-valued count gives the
 mixture of convolution powers against the count law. No finiteness assumption on that law

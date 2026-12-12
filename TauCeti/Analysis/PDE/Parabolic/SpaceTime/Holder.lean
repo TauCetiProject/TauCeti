@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.PDE.Parabolic.SpaceTime.Basic
 public import TauCeti.Analysis.Holder.Interpolation
 public import TauCeti.Analysis.Holder.Normed
+public import TauCeti.Topology.EMetricSpace.Lipschitz
 
 /-!
 # Parabolic Hölder seminorms on time slabs
@@ -83,6 +84,9 @@ slab Hölder spaces.
 * `TauCeti.HolderSpace.slabSpaceIsometryEquivLIE`, `TauCeti.HolderSpace.slabTimeReverseLIE`:
   linear isometric equivalences between slab Hölder spaces induced by spatial isometries and time
   reversal.
+* `TauCeti.HolderSpace.compLipschitzL_inclusion_compLipschitzL_slabProjIcc`,
+  `TauCeti.HolderSpace.norm_compLipschitzL_slabProjIcc`: holding a parabolic Hölder field on
+  `E × [a', b']` constant in time outside `[a', b']` extends it to a larger slab, keeping its norm.
 
 ## References
 
@@ -162,7 +166,7 @@ theorem exists_holderWith_comp_coords [NormedAddCommGroup E] [NormedAddCommGroup
       dist (f (p.space - z.1, p.time - z.2)) (f (q.space - z.1, q.time - z.2)) ≤
         C * dist p q := by
     by_cases hd : dist p q ≤ 1
-    · have ht := abs_time_sub_le_dist_of_dist_le_one p q hd
+    · have ht := (abs_time_sub_le_dist_sq p q).trans (pow_le_of_le_one dist_nonneg hd two_ne_zero)
       calc
         _ ≤ K * dist (p.space - z.1, p.time - z.2) (q.space - z.1, q.time - z.2) :=
           hf.dist_le_mul _ _
@@ -550,7 +554,7 @@ theorem mem_range_compSlabTimeL_iff (F : HolderSpace α (slab (E := E) a b) Y) :
 parabolically `α`-Hölder field on `E × [a, b]`. -/
 def ofHolderTime (hα : 0 < α) {H : ℝ≥0} {f : ℝ → Y}
     (hH : HolderOnWith H (α / 2) f (Icc a b)) : HolderSpace α (slab (E := E) a b) Y :=
-  compSlabTimeL (ofHolderOnWith (half_pos hα) isCompact_Icc hH)
+  compSlabTimeL (ofHolderOnWith (half_pos hα) (Metric.isBounded_Icc a b) hH)
 
 @[simp] theorem ofHolderTime_apply (hα : 0 < α) {H : ℝ≥0} {f : ℝ → Y}
     (hH : HolderOnWith H (α / 2) f (Icc a b)) (p : slab (E := E) a b) :
@@ -562,7 +566,7 @@ theorem norm_ofHolderTime_le (hα : 0 < α) {M H : ℝ≥0} {f : ℝ → Y}
     (hM : ∀ t ∈ Icc a b, ‖f t‖ ≤ M) (hH : HolderOnWith H (α / 2) f (Icc a b)) :
     ‖ofHolderTime (E := E) hα hH‖ ≤ (M : ℝ) + H :=
   (norm_compSlabTimeL_apply_le _).trans
-    (norm_ofHolderOnWith_le (half_pos hα) isCompact_Icc M.coe_nonneg hM hH)
+    (norm_ofHolderOnWith_le (half_pos hα) (Metric.isBounded_Icc a b) M.coe_nonneg hM hH)
 
 /-- Assemble a bounded parabolically `α`-Hölder field on `E × [a, b]` (with `0 < α`) from a map
 `f : E → ℝ → Y` bounded by `M` on `E × [a, b]`, uniformly `α`-Hölder in space on each time slice,
@@ -635,5 +639,23 @@ theorem slabTimeReverseLIE_eq_compLipschitzL {a' b' : ℝ} (T : ℝ) (ha : a' = 
     slabTimeReverseLIE T ha hb f =
       compLipschitzL _ (slabTimeReverse T ha hb).isometry.lipschitzWith f :=
   compIsometryEquivLIE_eq_compLipschitzL _ f
+
+/-- Holding a bounded Hölder map on `E × [a', b']` constant in time outside `[a', b']`, and then
+restricting it back to `E × [a', b']`, gives the original map. -/
+@[simp]
+theorem compLipschitzL_inclusion_compLipschitzL_slabProjIcc {a' b' : ℝ} (h : a' ≤ b')
+    (hs : slab (E := E) a' b' ⊆ slab a b) (f : HolderSpace α (slab (E := E) a' b') Y) :
+    compLipschitzL _ (LipschitzWith.inclusion hs)
+        (compLipschitzL _ (lipschitzWith_slabProjIcc (a := a) (b := b) h) f) = f :=
+  ext fun p ↦ by simp
+
+/-- Holding a bounded Hölder map on `E × [a', b']` constant in time outside `[a', b']`, as a map
+on the larger slab `E × [a, b]`, keeps its norm. -/
+theorem norm_compLipschitzL_slabProjIcc {a' b' : ℝ} (h : a' ≤ b')
+    (hs : slab (E := E) a' b' ⊆ slab a b) (f : HolderSpace α (slab (E := E) a' b') Y) :
+    ‖compLipschitzL _ (lipschitzWith_slabProjIcc (a := a) (b := b) h) f‖ = ‖f‖ := by
+  refine le_antisymm (norm_compLipschitzL_apply_le _ f) ?_
+  conv_lhs => rw [← compLipschitzL_inclusion_compLipschitzL_slabProjIcc h hs f]
+  exact norm_compLipschitzL_apply_le _ _
 
 end TauCeti.HolderSpace

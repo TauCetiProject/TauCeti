@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Topology.MetricSpace.Pseudo.Lemmas
 public import Mathlib.Topology.Sets.Opens
+public import Mathlib.Topology.Separation.Hausdorff
 
 /-!
 # Products of open sets
@@ -18,6 +20,11 @@ instance, as Mathlib does for `Closeds`, `Clopens`, `Compacts` and `CompactOpens
 
 * `TopologicalSpace.Opens.instSProd`: the open set `U ×ˢ V` of `X × Y`, with `coe_prod` and
   `mem_prod`.
+* `TopologicalSpace.Opens.diagonalCompl`: the complement of the diagonal of a Hausdorff space `X`,
+  as an open set of `X × X`, with `coe_diagonalCompl` and `mem_diagonalCompl`.
+* `TopologicalSpace.Opens.coe_top_prod`: the whole open set of `X × Y` is the product of the
+  whole open sets.
+* `TauCeti.prodIooOpens`: the product of a space with an open real interval.
 -/
 
 @[expose] public section
@@ -39,4 +46,40 @@ theorem coe_prod (U : Opens X) (V : Opens Y) :
 theorem mem_prod {U : Opens X} {V : Opens Y} {p : X × Y} : p ∈ U ×ˢ V ↔ p.1 ∈ U ∧ p.2 ∈ V :=
   Iff.rfl
 
+/-- The complement of the diagonal of a Hausdorff space `X`, the pairs `(x, y)` with `x ≠ y`, as
+an open set of `X × X`. -/
+def diagonalCompl (X : Type*) [TopologicalSpace X] [T2Space X] : Opens (X × X) :=
+  ⟨(Set.diagonal X)ᶜ, isClosed_diagonal.isOpen_compl⟩
+
+@[simp, norm_cast]
+theorem coe_diagonalCompl (X : Type*) [TopologicalSpace X] [T2Space X] :
+    (diagonalCompl X : Set (X × X)) = (Set.diagonal X)ᶜ :=
+  rfl
+
+@[simp]
+theorem mem_diagonalCompl [T2Space X] {p : X × X} : p ∈ diagonalCompl X ↔ p.1 ≠ p.2 :=
+  Iff.rfl
+
+/-- The whole open set of `X × Y` is the product of the whole open sets of `X` and `Y`. This is
+the hypothesis `hV` of the Schwartz kernel API for distributions on the whole product space. -/
+theorem coe_top_prod :
+    ((⊤ : Opens (X × Y)) : Set (X × Y)) = ((⊤ : Opens X) : Set X) ×ˢ ((⊤ : Opens Y) : Set Y) := by
+  simp
+
 end TopologicalSpace.Opens
+
+namespace TauCeti
+
+open Set
+
+/-- The product of a space with an open real interval, as an open subset of the product. -/
+def prodIooOpens (M : Type*) [TopologicalSpace M] (a b : ℝ) : TopologicalSpace.Opens (M × ℝ) :=
+  ⟨univ ×ˢ Ioo a b, isOpen_univ.prod isOpen_Ioo⟩
+
+/-- Membership in a product strip depends only on the real coordinate. -/
+@[simp]
+theorem mem_prodIooOpens {M : Type*} [TopologicalSpace M] {a b : ℝ} {p : M × ℝ} :
+    p ∈ prodIooOpens M a b ↔ a < p.2 ∧ p.2 < b := by
+  simp [prodIooOpens]
+
+end TauCeti

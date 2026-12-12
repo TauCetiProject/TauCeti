@@ -89,6 +89,19 @@ theorem gns_continuousLinearMap_ext (f : A →ₚ[ℂ] ℂ) {R : Type*} [Semirin
   | hp => apply isClosed_eq <;> fun_prop
   | ih c => exact h c
 
+/-- Two bounded operators on the GNS Hilbert space with the same matrix coefficients on GNS
+classes are equal. -/
+theorem eq_of_inner_toGNS_eq (f : A →ₚ[ℂ] ℂ) {S T : f.GNS →L[ℂ] f.GNS}
+    (h : ∀ a b, inner ℂ (f.toGNS a) (S (f.toGNS b)) = inner ℂ (f.toGNS a) (T (f.toGNS b))) :
+    S = T := by
+  ext v
+  refine f.denseRange_toGNS.eq_of_inner_right ℂ fun a => ?_
+  rw [← ContinuousLinearMap.adjoint_inner_left, ← ContinuousLinearMap.adjoint_inner_left]
+  congr 1
+  refine f.denseRange_toGNS.eq_of_inner_left ℂ fun b => ?_
+  rw [ContinuousLinearMap.adjoint_inner_left, ContinuousLinearMap.adjoint_inner_left]
+  exact h a b
+
 /-- A separable C⋆-algebra has separable GNS Hilbert spaces for all its positive functionals. -/
 instance (f : A →ₚ[ℂ] ℂ) [TopologicalSpace.SeparableSpace A] :
     TopologicalSpace.SeparableSpace f.GNS :=
@@ -151,6 +164,13 @@ theorem gnsNonUnitalStarAlgHom_apply_gnsVector (f : B →ₚ[ℂ] ℂ) (a : B) :
     f.gnsNonUnitalStarAlgHom a f.gnsVector = (f.toPreGNS a : f.GNS) := by
   simp [gnsVector_def]
 
+/-- The range of the unital GNS representation equals the range of the non-unital GNS
+representation. -/
+@[simp]
+theorem range_gnsStarAlgHom (f : B →ₚ[ℂ] ℂ) :
+    Set.range f.gnsStarAlgHom = Set.range f.gnsNonUnitalStarAlgHom :=
+  congrArg Set.range (funext f.gnsStarAlgHom_apply)
+
 /-- Inner products of orbit vectors in the GNS representation recover the star pairing of
 the original functional. -/
 theorem inner_gnsStarAlgHom_gnsVector (f : B →ₚ[ℂ] ℂ) (a b : B) :
@@ -171,6 +191,31 @@ theorem denseRange_gnsStarAlgHom_gnsVector (f : B →ₚ[ℂ] ℂ) :
   simpa [Function.comp_def] using
     UniformSpace.Completion.denseRange_coe.comp f.toPreGNS.surjective.denseRange
       (UniformSpace.Completion.continuous_coe f.PreGNS)
+
+/-- Two operators in the GNS commutant that agree on the cyclic vector are equal. -/
+theorem eq_of_apply_gnsVector_eq (f : B →ₚ[ℂ] ℂ) {S T : f.GNS →L[ℂ] f.GNS}
+    (hS : S ∈ Set.centralizer (Set.range f.gnsNonUnitalStarAlgHom))
+    (hT : T ∈ Set.centralizer (Set.range f.gnsNonUnitalStarAlgHom))
+    (hST : S f.gnsVector = T f.gnsVector) : S = T := by
+  ext v
+  refine f.denseRange_gnsStarAlgHom_gnsVector.induction_on v
+    (isClosed_eq S.continuous T.continuous) fun a => ?_
+  calc S (f.gnsStarAlgHom a f.gnsVector)
+      = (S * f.gnsNonUnitalStarAlgHom a) f.gnsVector := by
+        simp [gnsStarAlgHom_apply, mul_apply_eq_comp]
+    _ = f.gnsNonUnitalStarAlgHom a (S f.gnsVector) := by
+        rw [← hS _ ⟨a, rfl⟩, mul_apply_eq_comp]
+    _ = f.gnsNonUnitalStarAlgHom a (T f.gnsVector) := by rw [hST]
+    _ = (T * f.gnsNonUnitalStarAlgHom a) f.gnsVector := by
+        rw [← mul_apply_eq_comp, hT _ ⟨a, rfl⟩]
+    _ = T (f.gnsStarAlgHom a f.gnsVector) := by
+        simp [gnsStarAlgHom_apply, mul_apply_eq_comp]
+
+/-- An operator in the GNS commutant that kills the cyclic vector is zero. -/
+theorem eq_zero_of_apply_gnsVector_eq_zero (f : B →ₚ[ℂ] ℂ) {T : f.GNS →L[ℂ] f.GNS}
+    (hT : T ∈ Set.centralizer (Set.range f.gnsNonUnitalStarAlgHom))
+    (hTΩ : T f.gnsVector = 0) : T = 0 :=
+  f.eq_of_apply_gnsVector_eq hT (fun _ _ => by simp) (by simpa using hTΩ)
 
 /-- The squared norm of the canonical GNS vector is the mass of the functional. -/
 theorem norm_gnsVector_sq (f : B →ₚ[ℂ] ℂ) : (‖f.gnsVector‖ ^ 2 : ℂ) = f 1 := by

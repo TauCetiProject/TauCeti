@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
+public import Mathlib.MeasureTheory.Integral.Average
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Integral.IntegrableOn
 public import Mathlib.MeasureTheory.Measure.Typeclasses.Finite
@@ -16,6 +17,7 @@ import Mathlib.MeasureTheory.Constructions.BorelSpace.Metric
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.MeasureTheory.Measure.Real
 import Mathlib.Topology.MetricSpace.ProperSpace
+import TauCeti.Topology.Algebra.Order.Group
 
 /-!
 # The measure of a set in concentric balls
@@ -44,9 +46,14 @@ semicontinuous function of its centre `x`
 The balls about a point `z` have measures tending to `μ {z}` as the radius decreases to `0`,
 once one of them has finite measure (`TauCeti.tendsto_measure_ball_nhdsGT_zero`). Dually, the
 integrals of a function integrable on a ball over the concentric balls of smaller radius tend to
-its integral over the ball (`MeasureTheory.IntegrableOn.tendsto_integral_ball_nhdsLT`), and, for a
-locally finite measure vanishing on points, the integrals of a function integrable on a set `S`
-over the parts of `S` in the balls about a point tend to `0` with the radius
+its integral over the ball (`MeasureTheory.IntegrableOn.tendsto_integral_ball_nhdsLT`). For every
+measure and every `ℝ≥0∞`-valued function, the lower integrals over the concentric closed balls of
+smaller radius tend to the lower integral over the open ball
+(`MeasureTheory.tendsto_setLIntegral_closedBall_nhdsLT`), and so do the averages when the ball has
+finite measure or the function has finite integral over it
+(`MeasureTheory.tendsto_setLAverage_closedBall_nhdsLT`). For a locally finite measure vanishing on
+points, the integrals of a function integrable on a set `S` over the parts of `S` in the balls
+about a point tend to `0` with the radius
 (`MeasureTheory.IntegrableOn.tendsto_setIntegral_ball_nhds_zero`).
 
 ## Main results
@@ -77,6 +84,10 @@ over the parts of `S` in the balls about a point tend to `0` with the radius
   `μ {z}`.
 * `MeasureTheory.IntegrableOn.tendsto_integral_ball_nhdsLT`: as `r → R⁻`, the integral over
   `ball x r` tends to the integral over `ball x R`.
+* `MeasureTheory.tendsto_setLIntegral_closedBall_nhdsLT`: as `s → r⁻`, the lower integral over
+  `closedBall x s` tends to the lower integral over `ball x r`.
+* `MeasureTheory.tendsto_setLAverage_closedBall_nhdsLT`: as `s → r⁻`, the average over
+  `closedBall x s` tends to the average over `ball x r`.
 * `MeasureTheory.IntegrableOn.tendsto_setIntegral_ball_nhds_zero`: as `ρ → 0`, the integral over
   `S ∩ ball x ρ` of a function integrable on `S` tends to `0`.
 -/
@@ -180,11 +191,8 @@ theorem tendsto_measure_inter_ball_sdiff_ball_div_of_hasDerivWithinAt [OpensMeas
     Tendsto (fun h => μ (s ∩ (ball x₀ (r + h) \ ball x₀ r)) / ENNReal.ofReal h) (𝓝[>] 0)
       (𝓝 (ENNReal.ofReal D)) := by
   -- The quotient is the slope of `m`, written in `ℝ≥0∞`.
-  have hshift : Tendsto (fun h => r + h) (𝓝[>] 0) (𝓝[>] r) := by
-    refine tendsto_nhdsWithin_iff.2 ⟨?_, eventually_nhdsWithin_of_forall fun h (hh : 0 < h) =>
-      lt_add_of_pos_right r hh⟩
-    exact ((continuous_const.add continuous_id).tendsto' 0 r (add_zero r)).mono_left
-      nhdsWithin_le_nhds
+  have hshift : Tendsto (fun h => r + h) (𝓝[>] 0) (𝓝[>] r) :=
+    tendsto_const_add_nhdsGT_zero r
   have hslope := ((hasDerivWithinAt_iff_tendsto_slope' (lt_irrefl r)).1 hD).comp hshift
   refine ((ENNReal.continuous_ofReal.tendsto D).comp hslope).congr' ?_
   filter_upwards [self_mem_nhdsWithin] with h (hh : 0 < h)
@@ -325,6 +333,57 @@ theorem tendsto_integral_ball_nhdsLT {f : X → F} {x : X} {R : ℝ}
       rw [indicator_of_notMem fun h ↦ hz (ball_subset_ball (le_of_lt hr) h)]
 
 end MeasureTheory.IntegrableOn
+
+namespace MeasureTheory
+
+open Metric Filter Set
+open scoped ENNReal Topology
+
+variable {X : Type*} [PseudoMetricSpace X] [MeasurableSpace X]
+
+/-- The closed balls `closedBall x s` exhaust the open ball `ball x r` as `s → r⁻`, so the
+integrals of `f` over them tend to its integral over `ball x r`. -/
+theorem tendsto_setLIntegral_closedBall_nhdsLT (μ : Measure X) (f : X → ℝ≥0∞) (x : X) (r : ℝ) :
+    Tendsto (fun s => ∫⁻ y in closedBall x s, f y ∂μ) (𝓝[<] r)
+      (𝓝 (∫⁻ y in ball x r, f y ∂μ)) := by
+  -- `ball x r` is the increasing union of the closed balls `closedBall x (u n)` with `u n ↑ r`.
+  obtain ⟨u, hu_mono, hu_lt, hu_lim⟩ := exists_seq_strictMono_tendsto r
+  have hU : ⋃ n, closedBall x (u n) = ball x r := by
+    refine (iUnion_subset fun n => closedBall_subset_ball (hu_lt n)).antisymm fun y hy => ?_
+    obtain ⟨n, hn⟩ := (hu_lim.eventually (le_mem_nhds (mem_ball.1 hy))).exists
+    exact mem_iUnion.2 ⟨n, mem_closedBall.2 hn⟩
+  have hmono : Monotone fun n => closedBall x (u n) :=
+    fun _ _ hmn => closedBall_subset_closedBall (hu_mono.monotone hmn)
+  have hlim := tendsto_atTop_iSup fun _ _ hmn => lintegral_mono_set (μ := μ) (f := f) (hmono hmn)
+  rw [← setLIntegral_iUnion_of_directed f hmono.directed_le, hU] at hlim
+  refine tendsto_order.2 ⟨fun b hb => ?_, fun b hb => eventually_nhdsWithin_of_forall
+    fun s hs => (lintegral_mono_set (closedBall_subset_ball hs)).trans_lt hb⟩
+  obtain ⟨n, hn⟩ := (hlim.eventually (lt_mem_nhds hb)).exists
+  filter_upwards [Ioo_mem_nhdsLT (hu_lt n)] with s hs
+  exact hn.trans_le (lintegral_mono_set (closedBall_subset_closedBall hs.1.le))
+
+/-- If the open ball `ball x r` has finite measure or `f` has finite integral over it, the
+averages of `f` over the closed balls `closedBall x s` tend to its average over `ball x r` as
+`s → r⁻`. -/
+theorem tendsto_setLAverage_closedBall_nhdsLT {μ : Measure X} {f : X → ℝ≥0∞} {x : X} {r : ℝ}
+    (hfin : μ (ball x r) ≠ ∞ ∨ ∫⁻ y in ball x r, f y ∂μ ≠ ∞) :
+    Tendsto (fun s => ⨍⁻ y in closedBall x s, f y ∂μ) (𝓝[<] r)
+      (𝓝 (⨍⁻ y in ball x r, f y ∂μ)) := by
+  rcases eq_or_ne (μ (ball x r)) 0 with h0 | h0
+  · -- On a null ball all the averages vanish.
+    have hz (s : Set X) (hs : s ⊆ ball x r) : ⨍⁻ y in s, f y ∂μ = 0 := by
+      rw [setLAverage_eq, setLIntegral_measure_zero _ _ (measure_mono_null hs h0),
+        ENNReal.zero_div]
+    rw [hz _ Subset.rfl]
+    exact tendsto_const_nhds.congr' (eventually_nhdsWithin_of_forall fun s hs =>
+      (hz _ (closedBall_subset_ball hs)).symm)
+  have hden := tendsto_setLIntegral_closedBall_nhdsLT μ 1 x r
+  simp only [Pi.one_apply, setLIntegral_one] at hden
+  simp only [setLAverage_eq]
+  exact ENNReal.Tendsto.div (tendsto_setLIntegral_closedBall_nhdsLT μ f x r) (Or.inr h0) hden
+    hfin
+
+end MeasureTheory
 
 namespace MeasureTheory.IntegrableOn
 

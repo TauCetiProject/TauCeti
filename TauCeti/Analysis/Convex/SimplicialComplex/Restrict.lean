@@ -18,7 +18,8 @@ import TauCeti.Analysis.Convex.SimplicialComplex.Carrier
 
 For a geometric simplicial complex `K` and a set `B`, the faces of `K` all of whose vertices lie
 in `B` form a subcomplex `K.restrict B`. When `B` is convex, its underlying space lies in
-`|K| ∩ B`.
+`|K| ∩ B`. The restriction to a singleton `{x}` covers `x` exactly when `x` is a vertex of `K`
+(`Geometry.SimplicialComplex.mem_space_restrict_singleton`).
 
 When moreover `B` is an extreme subset of `|K|` (for instance a face of a convex polytope which
 `K` triangulates), the restriction triangulates exactly `|K| ∩ B`
@@ -35,7 +36,9 @@ lying in the underlying space of another one after cutting along its simplices.
 
 Both restrictions `K.restrict B` and `K.restrictConvexHull B` of a locally finite complex to a
 compact set `B` have finitely many faces (`Geometry.SimplicialComplex.finite_faces_restrict`,
-`Geometry.SimplicialComplex.finite_faces_restrictConvexHull`).
+`Geometry.SimplicialComplex.finite_faces_restrictConvexHull`). In particular, a locally finite
+complex with compact underlying space has finitely many faces
+(`Geometry.SimplicialComplex.finite_faces_of_isCompact_space`).
 
 ## Main definitions
 
@@ -174,6 +177,17 @@ theorem restrictConvexHull_eq_restrict (hB : Convex 𝕜 B) :
   ext s
   simp [hB.convexHull_subset_iff]
 
+/-- A point lies in the underlying space of the restriction of `K` to `{x}` exactly when it is a
+vertex of `K`. -/
+theorem mem_space_restrict_singleton {x : E} : x ∈ (K.restrict {x}).space ↔ x ∈ K.vertices := by
+  refine ⟨fun h => ?_, fun h => mem_space_iff.2 ⟨{x}, mem_restrict_faces.2 ⟨h, by simp⟩,
+    subset_convexHull 𝕜 _ (by simp)⟩⟩
+  obtain ⟨s, hs, -⟩ := mem_space_iff.1 h
+  obtain ⟨hsK, hsx⟩ := mem_restrict_faces.1 hs
+  obtain rfl : s = {x} := eq_singleton_iff_nonempty_unique_mem.2
+    ⟨K.nonempty_of_mem_faces hsK, fun y hy => hsx hy⟩
+  exact hsK
+
 end OrderedRing
 
 section Compact
@@ -190,6 +204,13 @@ theorem finite_faces_restrict (hK : LocallyFinite fun s : K.faces => convexHull 
   obtain ⟨v, hv⟩ := K.nonempty_of_mem_faces hs.1
   exact ⟨⟨s, hs.1⟩, ⟨v, subset_convexHull 𝕜 _ hv, hs.2 hv⟩, rfl⟩
 
+/-- A locally finite geometric complex with compact underlying space has finitely many faces. -/
+theorem finite_faces_of_isCompact_space
+    (hK : LocallyFinite fun s : K.faces => convexHull 𝕜 (s : Set E))
+    (hc : IsCompact K.space) : K.faces.Finite := by
+  have hfin := finite_faces_restrict hK hc
+  rwa [restrict_eq_self_of_space_subset Subset.rfl] at hfin
+
 /-- Only finitely many simplices of a locally finite complex lie in a compact set. -/
 theorem finite_faces_restrictConvexHull
     (hK : LocallyFinite fun s : K.faces => convexHull 𝕜 (s : Set E)) (hB : IsCompact B) :
@@ -198,10 +219,10 @@ theorem finite_faces_restrictConvexHull
 
 end Compact
 
-section LinearOrderedField
+section Extreme
 
-variable {𝕜 E : Type*} [Field 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜] [AddCommGroup E]
-  [Module 𝕜 E] {K : SimplicialComplex 𝕜 E} {B : Set E} {s : Finset E} {x : E}
+variable {𝕜 E : Type*} [Ring 𝕜] [PartialOrder 𝕜] [AddCommGroup E] [Module 𝕜 E]
+  {K : SimplicialComplex 𝕜 E} {B : Set E} {s : Finset E} {x : E}
 
 /-- If `B` is an extreme subset of `|K|`, a point of `B` in the convex hull of a face `s` of `K`
 lies in the convex hull of a face of `K.restrict B` contained in `s`. -/
@@ -231,7 +252,7 @@ theorem space_restrict_of_isExtreme (hB : IsExtreme 𝕜 K.space B) (hBc : Conve
   obtain ⟨t, -, ht, hxt⟩ := exists_subset_mem_restrict_faces hB hs hxs hxB
   exact mem_space_iff.2 ⟨t, ht, hxt⟩
 
-end LinearOrderedField
+end Extreme
 
 section Intrinsic
 

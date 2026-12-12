@@ -38,6 +38,8 @@ file proves that `κ` is an algebraic closure of `𝔽_p = ZMod p`, hence non-ca
 
 * `TauCeti.PadicAlgCl.norm_coeff_minpoly_le_one`: an element of norm at most `1` has minimal
   polynomial over `ℚ_p` with coefficients of norm at most `1`.
+* `TauCeti.PadicAlgCl.isIntegral_of_norm_le_one`: every element of `PadicAlgCl p` of norm at
+  most `1` is integral over `ℤ_p`.
 * `TauCeti.PadicAlgCl.isIntegral_padicIntToInteger`: `𝒪[PadicAlgCl p]` is integral over `ℤ_p`.
 * `PadicAlgCl.instHenselianLocalRingInteger`: `𝒪[PadicAlgCl p]` is a henselian local ring, being
   integral over the henselian ring `ℤ_p`.
@@ -106,21 +108,34 @@ theorem residue_padicIntToInteger (x : ℤ_[p]) :
   conv_rhs => rw [← ZMod.natCast_zmod_val z, map_natCast]
   simp only [hy, map_add, map_mul, map_natCast, CharP.cast_eq_zero, zero_mul, zero_add]
 
+/-- Composing the subring inclusion `𝒪[PadicAlgCl p] → PadicAlgCl p` with `padicIntToInteger p`
+recovers the `ℤ_p`-algebra structure map on `PadicAlgCl p`. -/
+theorem subtype_comp_padicIntToInteger :
+    (𝒪[PadicAlgCl p]).subtype.comp (padicIntToInteger p) = algebraMap ℤ_[p] (PadicAlgCl p) :=
+  RingHom.ext fun r ↦ by
+    rw [RingHom.comp_apply, Subring.coe_subtype, coe_padicIntToInteger,
+      IsScalarTower.algebraMap_apply ℤ_[p] ℚ_[p] (PadicAlgCl p), PadicInt.algebraMap_apply]
+
+/-- Every element of `PadicAlgCl p` of norm at most `1` is integral over `ℤ_p`: its minimal
+polynomial over `ℚ_p` has coefficients in `ℤ_p`. -/
+theorem isIntegral_of_norm_le_one {x : PadicAlgCl p} (hx : ‖x‖ ≤ 1) :
+    IsIntegral ℤ_[p] x := by
+  have hlifts : minpoly ℚ_[p] x ∈ lifts (PadicInt.Coe.ringHom (p := p)) :=
+    lifts_iff_coeff_lifts _ |>.2 fun n ↦ ⟨⟨_, norm_coeff_minpoly_le_one hx n⟩, rfl⟩
+  obtain ⟨Q, hQ, -, hQm⟩ := lifts_and_natDegree_eq_and_monic hlifts
+    (minpoly.monic (Algebra.IsIntegral.isIntegral _))
+  refine ⟨Q, hQm, ?_⟩
+  rw [IsScalarTower.algebraMap_eq ℤ_[p] ℚ_[p] (PadicAlgCl p), PadicInt.algebraMap_eq_coe_ringHom,
+    ← eval₂_map, hQ]
+  exact minpoly.aeval ℚ_[p] x
+
 /-- The valuation ring `𝒪[PadicAlgCl p]` is integral over `ℤ_p`: the minimal polynomial over `ℚ_p`
 of an element of norm at most `1` has coefficients in `ℤ_p`. -/
 theorem isIntegral_padicIntToInteger : (padicIntToInteger p).IsIntegral := by
   intro x
-  have hlifts : minpoly ℚ_[p] (x : PadicAlgCl p) ∈ lifts (PadicInt.Coe.ringHom (p := p)) :=
-    lifts_iff_coeff_lifts _ |>.2 fun n ↦
-      ⟨⟨_, norm_coeff_minpoly_le_one (Valued.integer.norm_le_one x) n⟩, rfl⟩
-  obtain ⟨Q, hQ, -, hQm⟩ := lifts_and_natDegree_eq_and_monic hlifts
-    (minpoly.monic (Algebra.IsIntegral.isIntegral _))
-  have hcomp : (𝒪[PadicAlgCl p]).subtype.comp (padicIntToInteger p) =
-      (algebraMap ℚ_[p] (PadicAlgCl p)).comp PadicInt.Coe.ringHom :=
-    RingHom.ext coe_padicIntToInteger
+  obtain ⟨Q, hQm, hQx⟩ := isIntegral_of_norm_le_one (Valued.integer.norm_le_one x)
   refine ⟨Q, hQm, Subring.subtype_injective _ ?_⟩
-  rw [map_zero, hom_eval₂, hcomp, ← eval₂_map, hQ]
-  exact minpoly.aeval ℚ_[p] _
+  rwa [map_zero, hom_eval₂, subtype_comp_padicIntToInteger]
 
 /-- The valuation ring `𝒪[PadicAlgCl p]` is a henselian local ring: it is integral over the
 henselian local ring `ℤ_p` (`TauCeti.PadicAlgCl.isIntegral_padicIntToInteger`). -/

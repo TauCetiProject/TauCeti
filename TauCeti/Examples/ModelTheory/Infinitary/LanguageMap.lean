@@ -8,7 +8,7 @@ module
 import TauCeti.ModelTheory.Infinitary.ConstantAbstraction
 import TauCeti.ModelTheory.Infinitary.LanguageMap
 import TauCeti.ModelTheory.Infinitary.QuantifierRank
-import TauCeti.ModelTheory.Infinitary.SubstBounds
+import TauCeti.ModelTheory.Infinitary.Subst.Bounds
 
 /-!
 # Regression examples: language maps on infinitary formulas

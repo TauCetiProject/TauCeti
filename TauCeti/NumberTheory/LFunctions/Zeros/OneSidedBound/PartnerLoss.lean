@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.NumberTheory.ComplexMultiplication.NumbersAtPrime
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.LocalPrimeSum
 import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.Analysis.Normed.Group.InfiniteSum
@@ -26,7 +27,15 @@ public section
 
 namespace TauCeti.OneSidedBound
 
-open Filter
+open Filter TauCeti.ComplexMultiplication
+
+/-- The reciprocal coefficient of the local prime sum is the rate `γ_p`:
+`v(π_p) ∑_{e ∈ I_p} p ^ (-e) = γ_p`. -/
+theorem localPrimeSum_inv_eq_gammaPrime (d p : ℕ) [Fact d.Prime] :
+    localPrimeSum d p (fun n ↦ (n : ℝ)⁻¹) = gammaPrime d p := by
+  have h := hasSum_div_pow_positivePartnerExponents (d := d) (p := p) 1
+  simp only [one_div, one_mul] at h
+  simp only [localPrimeSum_def, Nat.cast_pow, h.tsum_eq, mul_div_cancel₀ _ piPrimeValuation_pos.ne']
 
 /-- Subtracting a local sum of positive parts from the uncut reciprocal contribution
 leaves the local sum of the minima. All three terms use the same exponent set and
@@ -36,12 +45,13 @@ theorem mul_localPrimeSum_inv_sub_eq_localPrimeSum_min {d p : ℕ} [Fact d.Prime
     y * localPrimeSum d p (fun n ↦ (n : ℝ)⁻¹) -
         localPrimeSum d p (fun n ↦ max (y / n - w n) 0) =
       localPrimeSum d p (fun n ↦ min (y / n) (w n)) := by
+  classical
   rcases le_or_gt p 1 with hp | hp
   · obtain rfl | rfl : p = 0 ∨ p = 1 := by omega
-    · simp [localPrimeSum_def, (Fact.out : d.Prime).ne_zero.symm]
     · simp
-  simp only [localPrimeSum_def]
-  let A (e : ℕ) : Prop := 0 < e ∧ (p = d ∨ legendreSym d p = -1 ∧ Odd e)
+    · simp
+  simp only [localPrimeSum_eq_mul_tsum_indicator, Set.indicator_apply]
+  let A (e : ℕ) : Prop := e ∈ positivePartnerExponents d p
   let u (e : ℕ) : ℝ := if A e then y / (↑(p ^ e) : ℝ) else 0
   let v (e : ℕ) : ℝ := if A e then min (y / (↑(p ^ e) : ℝ)) (w (p ^ e)) else 0
   have hg : Summable (fun e : ℕ ↦ |y| * ((p : ℝ)⁻¹) ^ e) :=

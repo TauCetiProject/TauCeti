@@ -10,6 +10,7 @@ public import Mathlib.Analysis.LocallyConvex.Polar
 public import Mathlib.Analysis.Normed.Module.FiniteDimension
 public import Mathlib.LinearAlgebra.Dual.Lemmas
 public import TauCeti.Topology.Algebra.Module.FiniteDimension
+import Mathlib.Analysis.LocallyConvex.SeparatingDual
 import Mathlib.Analysis.Normed.Module.Span
 
 /-!
@@ -27,12 +28,17 @@ space and is in `TauCeti.Topology.Algebra.Module.FiniteDimension`.
 
 Two complements of the same space in a finite-dimensional space are continuously linearly
 isomorphic. This allows pointwise choices of complements to be identified with a single model.
+Any nonzero vector over `ℝ` or `ℂ` is the last basis vector `(0, 1)` of suitable linear
+coordinates `E ≃ E' × 𝕜`.
 In real dimension one, equal-norm vectors agree up to sign; in particular, a nonzero-radius
 sphere consists of two antipodal points. A one-dimensional normed space over `ℝ` or `ℂ` is
 linearly isometric to its scalars.
 
 A linear endomorphism of a finite-dimensional normed space that is bounded below by `c > 0` is
-injective, hence invertible, and its inverse is bounded by `c⁻¹`.
+injective, hence invertible, and its inverse is bounded by `c⁻¹`. Over any complete nontrivially
+normed field, the determinant of an endomorphism of a space of dimension `n` is bounded by the
+`n`-th power of its operator norm; applied to a left inverse `g` of `f`, this bounds `‖det f‖`
+below by `(‖g‖ ^ n)⁻¹`, and likewise for the Jacobians of locally inverse differentiable maps.
 
 Rescaled coordinates send any compact subset of a finite-dimensional real normed space into an
 arbitrarily small ball of `Fin n → ℝ`.
@@ -54,6 +60,8 @@ vectors span those subspaces.
   finite-dimensional.
 * `TauCeti.nonempty_continuousLinearEquiv_of_prod_continuousLinearEquiv`: complements of
   the same space in a finite-dimensional space are isomorphic.
+* `TauCeti.exists_continuousLinearEquiv_prod_apply_eq`: linear coordinates `E ≃ E' × 𝕜` sending a
+  given nonzero vector to `(0, 1)`.
 * `TauCeti.exists_isOpen_linearIndependent_span_range_eq`: a continuous family of vectors in
   subspaces of constant dimension, linearly independent at a point, spans the subspaces nearby.
 * `TauCeti.continuous_det_div_conj`: the determinant phase `det A / conj (det A)` of a continuous
@@ -67,6 +75,14 @@ vectors span those subspaces.
   identification of maps out of a coordinate space with their values on the standard basis.
 * `IsCompact.exists_continuousLinearEquiv_mapsTo_ball`: linear coordinates sending a compact set
   into a given ball around the origin.
+* `ContinuousLinearMap.norm_det_le_opNorm_pow`: over a complete nontrivially normed field,
+  `‖det f‖ ≤ ‖f‖ ^ n` in dimension `n`.
+* `ContinuousLinearMap.inv_pow_le_norm_det_of_comp_eq_id`,
+  `ContinuousLinearMap.inv_pow_le_abs_det_of_comp_eq_id`: if `g ∘L f = id` and `‖g‖ ≤ L`, then
+  `(L ^ n)⁻¹ ≤ ‖det f‖`.
+* `DifferentiableAt.inv_pow_le_norm_det_fderiv_of_comp_eventuallyEq_id`,
+  `DifferentiableAt.inv_pow_le_abs_det_fderiv_of_comp_eventuallyEq_id`: the corresponding Jacobian
+  lower bound for maps satisfying `g ∘ f =ᶠ[𝓝 x] id`.
 -/
 
 public section
@@ -137,6 +153,22 @@ theorem nonempty_continuousLinearEquiv_of_prod_continuousLinearEquiv {V W F : Ty
   have h := e.toLinearEquiv.finrank_eq.trans e'.toLinearEquiv.finrank_eq.symm
   rw [Module.finrank_prod, Module.finrank_prod] at h
   omega
+
+/-- **Linear coordinates adapted to a vector.** For a nonzero vector `ν` of a finite-dimensional
+space `E` over `ℝ` or `ℂ` and any space `E'` of one dimension less, there are linear coordinates
+`L : E ≃ E' × 𝕜` in which `ν` is the last basis vector `(0, 1)`. This construction follows
+Mathlib's `integral_bilinear_hasLineDerivAt_right_eq_neg_left_of_integrable`
+(`Mathlib/Analysis/Calculus/LineDeriv/IntegrationByParts.lean`). -/
+theorem exists_continuousLinearEquiv_prod_apply_eq {𝕜 E E' : Type*} [RCLike 𝕜]
+    [NormedAddCommGroup E] [NormedSpace 𝕜 E] [FiniteDimensional 𝕜 E]
+    [NormedAddCommGroup E'] [NormedSpace 𝕜 E'] [FiniteDimensional 𝕜 E']
+    (hE : Module.finrank 𝕜 E' + 1 = Module.finrank 𝕜 E) {ν : E} (hν : ν ≠ 0) :
+    ∃ L : E ≃L[𝕜] E' × 𝕜, L ν = (0, 1) := by
+  let L₀ : E ≃L[𝕜] E' × 𝕜 :=
+    (ContinuousLinearEquiv.ofFinrankEq (by simpa using hE)).symm
+  obtain ⟨M, hM⟩ : ∃ M : (E' × 𝕜) ≃L[𝕜] E' × 𝕜, M (L₀ ν) = (0, 1) :=
+    SeparatingDual.exists_continuousLinearEquiv_apply_eq (by simpa using hν) (by simp)
+  exact ⟨L₀.trans M, by simp [hM]⟩
 
 /-- In a one-dimensional real normed space, vectors of equal norm agree up to sign. -/
 theorem eq_or_eq_neg_of_norm_eq_of_finrank_eq_one
@@ -304,6 +336,143 @@ variable {𝕜 E ι : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜]
   LinearEquiv.piRing_symm_apply (R := 𝕜) (S := 𝕜) f v
 
 end ContinuousLinearEquiv
+
+namespace ContinuousLinearMap
+
+variable {𝕜 E : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜]
+  [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+
+/-- The determinant of a continuous linear endomorphism is bounded by a constant multiple of the
+`n`-th power of its operator norm, where `n = finrank 𝕜 E`: the determinant is continuous at `0`
+and homogeneous of degree `n`. -/
+private theorem exists_norm_det_le_mul_opNorm_pow :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ f : E →L[𝕜] E, ‖f.det‖ ≤ C * ‖f‖ ^ Module.finrank 𝕜 E := by
+  rcases Nat.eq_zero_or_pos (Module.finrank 𝕜 E) with hn | hn
+  · refine ⟨1, zero_le_one, fun f ↦ ?_⟩
+    rw [det, LinearMap.det_eq_one_of_finrank_eq_zero hn, hn, pow_zero, norm_one, one_mul]
+  have hdet0 : (0 : E →L[𝕜] E).det = 0 := by
+    rw [det, toLinearMap_zero, LinearMap.det_zero, zero_pow hn.ne']
+  -- A ball of radius `δ` around `0` on which the determinant has norm less than one.
+  obtain ⟨δ, hδ, hball⟩ := Metric.continuousAt_iff.mp
+    (continuous_det (𝕜 := 𝕜) (E := E)).continuousAt 1 one_pos
+  obtain ⟨c, hc⟩ := NormedField.exists_one_lt_norm 𝕜
+  refine ⟨(δ⁻¹ * ‖c‖) ^ Module.finrank 𝕜 E, by positivity, fun f ↦ ?_⟩
+  rcases eq_or_ne f 0 with rfl | hf
+  · rw [hdet0, norm_zero]
+    positivity
+  -- Rescale `f` into that ball and use `det (d • f) = d ^ n * det f`.
+  obtain ⟨d, hd, hdf, -, hdinv⟩ := rescale_to_shell hc hδ hf
+  have hlt : ‖d‖ ^ Module.finrank 𝕜 E * ‖f.det‖ < 1 := by
+    have h := hball (x := d • f) (by rwa [dist_zero_right])
+    rw [dist_eq_norm, hdet0, sub_zero] at h
+    simpa [det, LinearMap.det_smul] using h
+  calc ‖f.det‖ ≤ ‖d‖⁻¹ ^ Module.finrank 𝕜 E := by
+        rw [inv_pow, ← one_div, le_div_iff₀' (by positivity)]
+        exact hlt.le
+    _ ≤ (δ⁻¹ * ‖c‖ * ‖f‖) ^ Module.finrank 𝕜 E := by gcongr
+    _ = (δ⁻¹ * ‖c‖) ^ Module.finrank 𝕜 E * ‖f‖ ^ Module.finrank 𝕜 E := mul_pow _ _ _
+
+/-- **The determinant is bounded by the operator norm**: `‖det f‖ ≤ ‖f‖ ^ n` for a continuous
+linear endomorphism `f` of a normed space of finite dimension `n` over a complete nontrivially
+normed field. In infinite dimension both sides are `1`. -/
+theorem norm_det_le_opNorm_pow (f : E →L[𝕜] E) : ‖f.det‖ ≤ ‖f‖ ^ Module.finrank 𝕜 E := by
+  obtain ⟨C, hC0, hC⟩ := exists_norm_det_le_mul_opNorm_pow (𝕜 := 𝕜) (E := E)
+  set B := ‖f‖ ^ Module.finrank 𝕜 E
+  -- Applied to the powers of `f`, the bound gives `‖det f‖ ^ (k + 1) ≤ C * B ^ (k + 1)`.
+  have hpow (k : ℕ) : ‖f.det‖ ^ (k + 1) ≤ C * B ^ (k + 1) :=
+    calc ‖f.det‖ ^ (k + 1) = ‖(f ^ (k + 1)).det‖ := by
+          rw [det, det, toLinearMap_pow, map_pow, norm_pow]
+      _ ≤ C * ‖f ^ (k + 1)‖ ^ Module.finrank 𝕜 E := hC _
+      _ ≤ C * (‖f‖ ^ (k + 1)) ^ Module.finrank 𝕜 E := by
+          gcongr
+          exact norm_pow_le' f k.succ_pos
+      _ = C * B ^ (k + 1) := by simp only [B]; ring
+  by_contra! hlt
+  rcases (show 0 ≤ B by positivity).eq_or_lt with hB0 | hB0
+  · have h0 := hpow 0
+    simp [← hB0] at h0
+    simp [← hB0, h0] at hlt
+  -- The powers of `‖det f‖ / B > 1` are unbounded, but they are bounded by `C`.
+  have hr : 1 < ‖f.det‖ / B := (one_lt_div hB0).mpr hlt
+  obtain ⟨k, hk⟩ := pow_unbounded_of_one_lt C hr
+  have hk' := hk.trans (pow_lt_pow_right₀ hr k.lt_succ_self)
+  rw [div_pow, lt_div_iff₀ (by positivity)] at hk'
+  exact (hk'.trans_le (hpow k)).false
+
+/-- If `g ∘L f = id`, then `1 ≤ ‖g‖ ^ finrank 𝕜 E * ‖det f‖`. No finite-dimensionality hypothesis
+is needed: in infinite dimension `finrank 𝕜 E = 0` and `det f = 1`. -/
+theorem one_le_opNorm_pow_mul_norm_det_of_comp_eq_id {f g : E →L[𝕜] E}
+    (h : g.comp f = ContinuousLinearMap.id 𝕜 E) :
+    1 ≤ ‖g‖ ^ Module.finrank 𝕜 E * ‖f.det‖ := by
+  by_cases hfd : FiniteDimensional 𝕜 E
+  · have hdet : g.det * f.det = 1 := by
+      rw [det, det, ← LinearMap.det_comp]
+      exact (congrArg det h).trans LinearMap.det_id
+    calc (1 : ℝ) = ‖(1 : 𝕜)‖ := norm_one.symm
+      _ = ‖g.det‖ * ‖f.det‖ := by rw [← hdet, norm_mul]
+      _ ≤ ‖g‖ ^ Module.finrank 𝕜 E * ‖f.det‖ :=
+        mul_le_mul_of_nonneg_right g.norm_det_le_opNorm_pow (norm_nonneg _)
+  · rw [Module.finrank_of_not_finite hfd, pow_zero, one_mul, det,
+      LinearMap.det_eq_one_of_not_module_finite hfd, norm_one]
+
+/-- If `g ∘L f = id` and `‖g‖ ≤ L`, then `(L ^ finrank 𝕜 E)⁻¹ ≤ ‖det f‖`. -/
+theorem inv_pow_le_norm_det_of_comp_eq_id {f g : E →L[𝕜] E}
+    (h : g.comp f = ContinuousLinearMap.id 𝕜 E) {L : ℝ} (hL : ‖g‖ ≤ L) :
+    (L ^ Module.finrank 𝕜 E)⁻¹ ≤ ‖f.det‖ := by
+  have hL0 : 0 ≤ L := (norm_nonneg g).trans hL
+  have h1 : 1 ≤ L ^ Module.finrank 𝕜 E * ‖f.det‖ :=
+    (one_le_opNorm_pow_mul_norm_det_of_comp_eq_id h).trans
+      (mul_le_mul_of_nonneg_right (pow_le_pow_left₀ (norm_nonneg g) hL _) (norm_nonneg _))
+  have hpos : 0 < L ^ Module.finrank 𝕜 E := by
+    rcases (pow_nonneg hL0 (Module.finrank 𝕜 E)).eq_or_lt with hp | hp
+    · exfalso; linarith [hp ▸ h1]
+    · exact hp
+  exact (inv_le_iff_one_le_mul₀' hpos).2 h1
+
+/-- If `g ∘L f = id` on a real normed space, then `1 ≤ ‖g‖ ^ finrank ℝ E * |det f|`. -/
+theorem one_le_opNorm_pow_mul_abs_det_of_comp_eq_id {F : Type*}
+    [NormedAddCommGroup F] [NormedSpace ℝ F] {f g : F →L[ℝ] F}
+    (h : g.comp f = ContinuousLinearMap.id ℝ F) :
+    1 ≤ ‖g‖ ^ Module.finrank ℝ F * |f.det| := by
+  simpa only [Real.norm_eq_abs] using one_le_opNorm_pow_mul_norm_det_of_comp_eq_id h
+
+/-- If `g ∘L f = id` on a real normed space and `‖g‖ ≤ L`, then `(L ^ finrank ℝ F)⁻¹ ≤ |det f|`. -/
+theorem inv_pow_le_abs_det_of_comp_eq_id {F : Type*}
+    [NormedAddCommGroup F] [NormedSpace ℝ F] {f g : F →L[ℝ] F}
+    (h : g.comp f = ContinuousLinearMap.id ℝ F) {L : ℝ} (hL : ‖g‖ ≤ L) :
+    (L ^ Module.finrank ℝ F)⁻¹ ≤ |f.det| := by
+  simpa only [Real.norm_eq_abs] using inv_pow_le_norm_det_of_comp_eq_id h hL
+
+end ContinuousLinearMap
+
+namespace DifferentiableAt
+
+variable {𝕜 E : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜]
+  [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+
+/-- If `g ∘ f =ᶠ[𝓝 x] id` for maps differentiable at `x` and `f x`, and
+`‖fderiv 𝕜 g (f x)‖ ≤ L`, then `(L ^ finrank 𝕜 E)⁻¹ ≤ ‖det (fderiv 𝕜 f x)‖`. -/
+theorem inv_pow_le_norm_det_fderiv_of_comp_eventuallyEq_id {f g : E → E} {x : E} {L : ℝ}
+    (hf : DifferentiableAt 𝕜 f x) (hg : DifferentiableAt 𝕜 g (f x))
+    (hgf : g ∘ f =ᶠ[nhds x] id) (hL : ‖fderiv 𝕜 g (f x)‖ ≤ L) :
+    (L ^ Module.finrank 𝕜 E)⁻¹ ≤ ‖(fderiv 𝕜 f x).det‖ := by
+  refine ContinuousLinearMap.inv_pow_le_norm_det_of_comp_eq_id ?_ hL
+  calc (fderiv 𝕜 g (f x)).comp (fderiv 𝕜 f x)
+      = fderiv 𝕜 (g ∘ f) x := (hg.hasFDerivAt.comp x hf.hasFDerivAt).fderiv.symm
+    _ = fderiv 𝕜 (fun y ↦ y) x := hgf.fderiv_eq
+    _ = ContinuousLinearMap.id 𝕜 E := fderiv_fun_id
+
+/-- If `g ∘ f =ᶠ[𝓝 x] id` for real-differentiable maps at `x` and `f x`, and
+`‖fderiv ℝ g (f x)‖ ≤ L`, then `(L ^ finrank ℝ F)⁻¹ ≤ |det (fderiv ℝ f x)|`. -/
+theorem inv_pow_le_abs_det_fderiv_of_comp_eventuallyEq_id {F : Type*}
+    [NormedAddCommGroup F] [NormedSpace ℝ F] {f g : F → F} {x : F} {L : ℝ}
+    (hf : DifferentiableAt ℝ f x) (hg : DifferentiableAt ℝ g (f x))
+    (hgf : g ∘ f =ᶠ[nhds x] id) (hL : ‖fderiv ℝ g (f x)‖ ≤ L) :
+    (L ^ Module.finrank ℝ F)⁻¹ ≤ |(fderiv ℝ f x).det| := by
+  simpa only [Real.norm_eq_abs] using
+    hf.inv_pow_le_norm_det_fderiv_of_comp_eventuallyEq_id hg hgf hL
+
+end DifferentiableAt
 
 namespace LinearMap
 

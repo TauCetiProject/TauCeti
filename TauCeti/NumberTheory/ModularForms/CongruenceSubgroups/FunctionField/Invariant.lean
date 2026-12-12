@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.FunctionField.Basic
-import TauCeti.Analysis.Complex.Fuchsian.Arithmetic
+import TauCeti.Analysis.Complex.Fuchsian.Arithmetic.Basic
+import TauCeti.Analysis.Complex.Fuchsian.Compactification.Descend
 import TauCeti.Analysis.Complex.Fuchsian.Compactification.Extension
 
 /-!
@@ -51,30 +52,6 @@ private theorem apply_smul_of_mem_map
   obtain ⟨γ, hγ, rfl⟩ := hg
   rw [UpperHalfPlane.sl2zToPSL2R_smul, hinv γ hγ]
 
-/-- A `Γ(N)`-invariant function as a function on `X(N)`. Its value at the cusps is `0`; it only
-matters through its germs there, which do not see it. -/
-private def compactifiedOfInvariant (f : ℍ → ℂ)
-    (hinv : ∀ γ ∈ Gamma N, ∀ τ : ℍ, f (γ • τ) = f τ) :
-    ((Gamma N).map sl2zToPSL2R).CompactifiedQuotient → ℂ
-  | .ofQuotient p => Quotient.lift f (fun _ _ h ↦ by
-      obtain ⟨g, rfl⟩ := MulAction.mem_orbit_iff.mp (MulAction.orbitRel_apply.mp h)
-      exact apply_smul_of_mem_map hinv g.property _) p
-  | .ofCusp _ => 0
-
-private theorem compactifiedOfInvariant_ofQuotient_mk
-    (hinv : ∀ γ ∈ Gamma N, ∀ τ : ℍ, f (γ • τ) = f τ) (τ : ℍ) :
-    compactifiedOfInvariant f hinv (ofQuotient (Quotient.mk _ τ)) = f τ :=
-  (rfl)
-
-private theorem continuousAt_compactifiedOfInvariant_ofQuotient (hf : MDiff f)
-    (hinv : ∀ γ ∈ Gamma N, ∀ τ : ℍ, f (γ • τ) = f τ)
-    (p : MulAction.orbitRel.Quotient ((Gamma N).map sl2zToPSL2R) ℍ) :
-    ContinuousAt (compactifiedOfInvariant f hinv) (ofQuotient p) :=
-  isOpenEmbedding_ofQuotient.continuousAt_iff.mp <| Continuous.continuousAt <|
-    isQuotientMap_quotient_mk'.continuous_iff
-      (g := compactifiedOfInvariant f hinv ∘ ofQuotient) |>.mpr <|
-        hf.continuous.congr fun τ ↦ (compactifiedOfInvariant_ofQuotient_mk hinv τ).symm
-
 variable [NeZero N]
 
 /-- A bound `O(exp (c Im τ))` is a bound `O(exp (2π k Im τ / N))` for an integer `k`. -/
@@ -92,15 +69,16 @@ private theorem exists_isBigO_exp_div {c : ℝ} {g : ℍ → ℂ}
         mul_le_mul_of_nonneg_right hc τ.im_pos.le
     _ = _ := by ring
 
-/-- The function on `X(N)` is meromorphic. At the cusp of `γ • ∞` it is read in the cusp datum
-of `∞` transported by `γ`, where it is `τ ↦ f (γ • τ)`. -/
-private theorem meromorphicAt_compactifiedOfInvariant (hf : MDiff f)
+/-- The descent of `f` to `X(N)` is meromorphic. At the cusp of `γ • ∞` it is read in the cusp
+datum of `∞` transported by `γ`, where it is `τ ↦ f (γ • τ)`. -/
+private theorem meromorphicAt_descend (hf : MDiff f)
     (hinv : ∀ γ ∈ Gamma N, ∀ τ : ℍ, f (γ • τ) = f τ)
     (hgrowth : ∀ γ : SL(2, ℤ), ∃ c : ℝ,
       (fun τ : ℍ ↦ f (γ • τ)) =O[atImInfty] fun τ ↦ Real.exp (c * τ.im))
     (x : ((Gamma N).map sl2zToPSL2R).CompactifiedQuotient) :
-    RiemannSurface.MeromorphicAt (compactifiedOfInvariant f hinv) x := by
-  refine Fuchsian.meromorphicAt_of_forall_isBigO (compactifiedOfInvariant_ofQuotient_mk hinv)
+    RiemannSurface.MeromorphicAt (descend f) x := by
+  refine Fuchsian.meromorphicAt_of_forall_isBigO
+    (descend_ofQuotient_mk fun _ hg ↦ apply_smul_of_mem_map hinv hg)
     (fun τ ↦ meromorphicAt_of_eventually_mdifferentiableAt (.of_forall hf)) (fun C ↦ ?_) x
   obtain ⟨γ, rfl⟩ := (Gamma N).cuspOrbitOfSL2Z_surjective C
   obtain ⟨c, hc⟩ := hgrowth γ
@@ -123,7 +101,7 @@ def meromorphicFunctionOfGammaInvariant (f : ℍ → ℂ) (hf : MDiff f)
     (hgrowth : ∀ γ : SL(2, ℤ), ∃ c : ℝ,
       (fun τ : ℍ ↦ f (γ • τ)) =O[atImInfty] fun τ ↦ Real.exp (c * τ.im)) :
     MeromorphicFunction ((Gamma N).map sl2zToPSL2R).CompactifiedQuotient :=
-  MeromorphicFunction.ofMeromorphic (meromorphicAt_compactifiedOfInvariant hf hinv hgrowth)
+  MeromorphicFunction.ofMeromorphic (meromorphicAt_descend hf hinv hgrowth)
 
 /-- The value of `TauCeti.meromorphicFunctionOfGammaInvariant f` at the orbit of `τ` is
 `f τ`. -/
@@ -133,9 +111,11 @@ theorem meromorphicFunctionOfGammaInvariant_ofQuotient_mk (hf : MDiff f)
     (hgrowth : ∀ γ : SL(2, ℤ), ∃ c : ℝ,
       (fun τ : ℍ ↦ f (γ • τ)) =O[atImInfty] fun τ ↦ Real.exp (c * τ.im)) (τ : ℍ) :
     meromorphicFunctionOfGammaInvariant f hf hinv hgrowth (ofQuotient (Quotient.mk _ τ)) =
-      f τ :=
-  MeromorphicFunction.ofMeromorphic_apply_of_continuousAt _
-    (continuousAt_compactifiedOfInvariant_ofQuotient hf hinv _)
+      f τ := by
+  have hinv' : ∀ g ∈ (Gamma N).map sl2zToPSL2R, ∀ τ : ℍ, f (g • τ) = f τ :=
+    fun _ hg ↦ apply_smul_of_mem_map hinv hg
+  rw [meromorphicFunctionOfGammaInvariant, MeromorphicFunction.ofMeromorphic_apply_of_continuousAt _
+    (continuousAt_descend hinv' (hf τ).continuousAt), descend_ofQuotient_mk hinv']
 
 /-- The finite part of `TauCeti.meromorphicFunctionOfGammaInvariant f` at the orbit of `τ` is
 `f τ`. -/

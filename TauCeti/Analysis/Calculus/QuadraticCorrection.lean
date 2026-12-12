@@ -7,7 +7,9 @@ module
 
 public import TauCeti.Analysis.Calculus.MeanValue.Quadratic
 public import TauCeti.Analysis.Normed.Operator.QuadraticCorrection.Basic
-public import Mathlib.Analysis.Calculus.ImplicitContDiff
+public import Mathlib.Analysis.Calculus.ContDiff.Defs
+import Mathlib.Analysis.Calculus.ContDiff.Operations
+import TauCeti.Analysis.Calculus.ImplicitFunction.FixedPoint
 
 /-!
 # The quadratic correction for differentiable maps
@@ -39,16 +41,15 @@ that map is `C^n` at every `(p, x p)` with `p ∈ U` (`TauCeti.contDiffOn_of_for
 and globally `C^n` if it is so at every `(p, x p)` (`TauCeti.contDiff_of_forall_add_add_eq_zero`).
 No smoothness of `p ↦ D p` is needed, and the range of `Q p` may move with `p`.
 
-The solutions in the range of `Q p` are the zeros of `f (p, z) = z + Q p (e p + N p z)`
+The solutions in the range of `Q p` are the fixed points of `z ↦ -Q p (e p + N p z)`
 (`TauCeti.mem_range_and_add_add_eq_zero_iff`). The quadratic estimate makes
 `z ↦ Q p₀ (e p₀ + N p₀ z)` Lipschitz with constant `C L r'` on the ball of radius `r'`, for every
-`r'` between `r` and `δ`, so its derivative `A` at `x p₀` has norm at most `C L r < 1`
-(`TauCeti.norm_le_of_hasFDerivAt_apply_add_apply`), and
-the partial derivative `1 + A` of `f` in `z` is invertible by the Neumann series. For `n ≠ 0`,
-Mathlib's implicit function theorem `ContDiffAt.implicitFunction` then gives a `C^n` local
-solution, and it agrees with `x` near `p₀` because `x` is continuous
-(`TauCeti.continuousAt_of_eventually_add_add_eq_zero`). For `n = 0` the same continuity theorem,
-applied at every point near `p₀`, shows that `x` is continuous near `p₀`.
+`r'` between `r` and `δ`, so its derivative at `x p₀` has norm at most `C L r < 1`
+(`TauCeti.norm_le_of_hasFDerivAt_apply_add_apply`). For `n ≠ 0`, the smooth dependence of fixed
+points on a parameter, `ContDiffAt.contDiffAt_of_isFixedPt_of_norm_lt_one`, then shows that `x` is
+`C^n` at `p₀`, since by `TauCeti.eq_of_add_add_eq_zero` the fixed points near `x p₀` are unique.
+For `n = 0`, `TauCeti.continuousAt_of_eventually_add_add_eq_zero`, applied at every point near
+`p₀`, shows that `x` is continuous near `p₀`.
 
 ## Zeros of a map near an approximate zero
 
@@ -69,6 +70,16 @@ of `f` in the range of `Q` of norm at most `r ≤ δ` coincide when `C L r < 1`
 itself is `TauCeti.norm_sub_sub_sub_le_of_norm_hasFDerivWithin_sub_le`, so every theorem of
 `TauCeti.Analysis.Normed.Operator.QuadraticCorrection.Basic` applies to `f`. This is the Newton
 step of a gluing construction, with the approximate solution translated to the origin.
+
+The zeros outside the range of `Q` are described by their kernel components `x - Q (f' 0 x)`,
+which lie in the kernel of `f' 0`. Two zeros of norm at most `r ≤ δ` satisfy
+`(1 - C L r) ‖x - y‖ ≤ ‖(x - Q (f' 0 x)) - (y - Q (f' 0 y))‖`
+(`TauCeti.one_sub_mul_norm_sub_le_norm_sub_sub_of_apply_eq_zero`), and when `E` is complete every
+`k` in the kernel with `‖k‖ ≤ κ` is the kernel component of a zero `x` with `‖x - k‖ ≤ ρ`, as soon
+as `κ + ρ ≤ δ`, `2 C L (κ + ρ) ≤ 1` and `2 C ‖f 0‖ + C L κ² ≤ ρ`
+(`TauCeti.exists_norm_sub_le_apply_eq_zero_and_sub_apply_eq`). So the zeros near `0` form a
+Lipschitz graph over a ball in the kernel of `f' 0`: every zero near an approximate zero is
+reached by the construction once its kernel component is prescribed.
 
 ## References
 
@@ -148,43 +159,28 @@ theorem contDiffAt_of_eventually_add_add_eq_zero {n : ℕ∞ω} {p₀ : P}
     exact continuousAt_of_eventually_add_add_eq_zero hDQp hQp hNp hrδ.le hr hxp hxQp hxep
       ((hTu.continuousAt hup).comp (f := fun p' : P ↦ (p', x p))
         (continuousAt_id.prodMk continuousAt_const))
-  -- The solutions in the range of `Q p` are the zeros of `f (p, z) = z + Q p (e p + N p z)`.
-  have hzero {p : P} (hDQp : ∀ y, D p (Q p y) = y) (z : E) :
-      z + Q p (e p + N p z) = 0 ↔ z ∈ range (Q p) ∧ e p + D p z + N p z = 0 := by
-    rw [mem_range_and_add_add_eq_zero_iff hDQp]
-    exact eq_neg_iff_add_eq_zero.symm
-  have hf : ContDiffAt 𝕜 n (fun v : P × E ↦ v.2 + Q v.1 (e v.1 + N v.1 v.2)) (p₀, x p₀) :=
-    contDiffAt_snd.add hT
-  have hfu : x p₀ + Q p₀ (e p₀ + N p₀ (x p₀)) = 0 :=
-    (hzero hDQ.self_of_nhds (x p₀)).2 ⟨hxQ.self_of_nhds, hxe.self_of_nhds⟩
-  -- The derivative `A` of the fixed-point map in `z` has norm less than one.
-  have hTd := (hT.differentiableAt hn).hasFDerivAt
-  set A : E →L[𝕜] E := fderiv 𝕜 (fun v : P × E ↦ Q v.1 (e v.1 + N v.1 v.2)) (p₀, x p₀) ∘L
-    ContinuousLinearMap.inr 𝕜 P E with hAdef
-  have hA : HasFDerivAt (fun z ↦ Q p₀ (e p₀ + N p₀ z)) A (x p₀) :=
-    hTd.comp (x p₀) (hasFDerivAt_prodMk_right p₀ (x p₀))
-  have hAlt : ‖A‖ < 1 := (norm_le_of_hasFDerivAt_apply_add_apply hQ.self_of_nhds
+  -- The solutions in the range of `Q p` are the fixed points of `z ↦ -Q p (e p + N p z)`.
+  -- The derivative of `z ↦ Q p₀ (e p₀ + N p₀ z)` at `x p₀` has norm less than one.
+  have hA : HasFDerivAt (fun z ↦ Q p₀ (e p₀ + N p₀ z))
+      (fderiv 𝕜 (fun v : P × E ↦ Q v.1 (e v.1 + N v.1 v.2)) (p₀, x p₀) ∘L
+        ContinuousLinearMap.inr 𝕜 P E) (x p₀) :=
+    (hT.differentiableAt hn).hasFDerivAt.comp (x p₀) (hasFDerivAt_prodMk_right p₀ (x p₀))
+  have hAlt := (norm_le_of_hasFDerivAt_apply_add_apply hQ.self_of_nhds
     hN.self_of_nhds hA hx.self_of_nhds hrδ).trans_lt hr
-  -- Hence the partial derivative `1 + A` of `f` in `z` is invertible.
-  have hinv : (fderiv 𝕜 (fun v : P × E ↦ v.2 + Q v.1 (e v.1 + N v.1 v.2)) (p₀, x p₀) ∘L
-      ContinuousLinearMap.inr 𝕜 P E).IsInvertible := by
-    have hfd : HasFDerivAt (fun v : P × E ↦ v.2 + Q v.1 (e v.1 + N v.1 v.2))
-        (ContinuousLinearMap.snd 𝕜 P E +
-          fderiv 𝕜 (fun v : P × E ↦ Q v.1 (e v.1 + N v.1 v.2)) (p₀, x p₀)) (p₀, x p₀) :=
-      hasFDerivAt_snd.add hTd
-    rw [hfd.fderiv, ContinuousLinearMap.add_comp,
-      ContinuousLinearMap.snd_comp_inr, ← hAdef]
-    obtain ⟨w, hw⟩ := isUnit_one_sub_of_norm_lt_one (x := -A) (by rwa [norm_neg])
-    refine ⟨ContinuousLinearEquiv.unitsEquiv 𝕜 E w, ?_⟩
-    ext z
-    simp [hw]
-  -- The implicit function agrees with the continuous family `x` near `p₀`.
-  have hev : x =ᶠ[𝓝 p₀] hf.implicitFunction hn hinv := by
-    filter_upwards [(continuousAt_id.prodMk hcont).tendsto.eventually
-      (hf.eventually_apply_eq_iff_implicitFunction hn hinv), hDQ, hxQ, hxe]
-      with p hp hDQp hxQp hxep
-    exact (hp.1 (by rw [hfu]; exact (hzero hDQp (x p)).2 ⟨hxQp, hxep⟩)).symm
-  exact (hf.contDiffAt_implicitFunction hn hinv).congr_of_eventuallyEq hev
+  -- Fixed points near `x p₀` have norm at most some `r' > r` for which they are still unique.
+  obtain ⟨r', hrr', hr'δ, hr'⟩ : ∃ r' > r, r' < δ ∧ C * L * r' < 1 :=
+    ((eventually_lt_nhds hrδ).and ((continuous_const.mul continuous_id).continuousAt.eventually
+      (eventually_lt_nhds hr))).exists_gt
+  refine hT.neg.contDiffAt_of_isFixedPt_of_norm_lt_one hn
+    ((mem_range_and_add_add_eq_zero_iff hDQ.self_of_nhds).1
+      ⟨hxQ.self_of_nhds, hxe.self_of_nhds⟩).symm
+    (by rwa [fderiv_fun_neg, ContinuousLinearMap.neg_comp, norm_neg]) ?_
+  filter_upwards [continuous_snd.norm.continuousAt.eventually
+      (eventually_lt_nhds (hx.self_of_nhds.trans_lt hrr')),
+    (hDQ.and (hQ.and (hN.and (hx.and (hxQ.and hxe))))).prod_inl_nhds (x p₀)]
+    with v hv ⟨hDQp, hQp, hNp, hxp, hxQp, hxep⟩ hfix
+  obtain ⟨hvQ, hve⟩ := (mem_range_and_add_add_eq_zero_iff hDQp).2 hfix.symm
+  exact eq_of_add_add_eq_zero hDQp hQp hNp hr'δ.le hr' (hxp.trans hrr'.le) hv.le hxQp hxep hvQ hve
 
 /-- **Smooth dependence on a parameter** on an open set `U` of parameters: a family of solutions
 `x p` in the range of `Q p` for `p ∈ U`, of norm at most `r < δ` with `C L r < 1`, is `C^n` on `U`
@@ -284,6 +280,47 @@ theorem eq_of_apply_eq_zero_of_norm_hasFDerivWithin_sub_le
   TauCeti.eq_of_add_add_eq_zero (D := f' 0) (N := fun x ↦ f x - f 0 - f' 0 x) hDQ hQ
     (norm_sub_sub_sub_le_of_norm_hasFDerivWithin_sub_le hf hf') hrδ hr hx hy hxQ
     (add_add_sub_sub_eq_zero_iff.2 hxf) hyQ (add_add_sub_sub_eq_zero_iff.2 hyf)
+
+/-- **Zeros of a map are determined by their kernel components.** Let `f` have derivative `f' w`
+within the closed ball of radius `δ` around `0` at every point `w` of the ball, Lipschitz at `0`:
+`‖f' w - f' 0‖ ≤ L ‖w‖`, and let `Q` be additive with `‖Q y‖ ≤ C ‖y‖`. Two zeros `x` and `y` of
+`f` of norm at most `r ≤ δ` satisfy `(1 - C L r) ‖x - y‖ ≤ ‖(x - Q (f' 0 x)) - (y - Q (f' 0 y))‖`.
+When `Q` is a right inverse of `f' 0`, the kernel components `x - Q (f' 0 x)` lie in the kernel of
+`f' 0`, and for `C L r < 1` a zero of norm at most `r` is determined by its kernel component. -/
+theorem one_sub_mul_norm_sub_le_norm_sub_sub_of_apply_eq_zero
+    (hf : ∀ w ∈ closedBall (0 : E) δ, HasFDerivWithinAt f (f' w) (closedBall 0 δ) w)
+    (hf' : ∀ w ∈ closedBall (0 : E) δ, ‖f' w - f' 0‖ ≤ L * ‖w‖)
+    (hQ : ∀ y, ‖Q y‖ ≤ C * ‖y‖) {r : ℝ} (hrδ : r ≤ δ) {x y : E} (hx : ‖x‖ ≤ r) (hy : ‖y‖ ≤ r)
+    (hxf : f x = 0) (hyf : f y = 0) :
+    (1 - C * L * r) * ‖x - y‖ ≤ ‖(x - Q (f' 0 x)) - (y - Q (f' 0 y))‖ := by
+  refine le_trans ?_ (one_sub_mul_norm_sub_le_norm_sub_sub_of_add_add_eq_zero (D := f' 0)
+    (N := fun x ↦ f x - f 0 - f' 0 x) hQ (norm_sub_sub_sub_le_of_norm_hasFDerivWithin_sub_le hf hf')
+    (mem_closedBall_zero_iff.2 (hx.trans hrδ)) (mem_closedBall_zero_iff.2 (hy.trans hrδ))
+    (add_add_sub_sub_eq_zero_iff.2 hxf) (add_add_sub_sub_eq_zero_iff.2 hyf))
+  -- The weight `1 - C L (‖x‖ + ‖y‖) / 2` is at least `1 - C L r`.
+  have hxy : (L : ℝ) / 2 * (‖x‖ + ‖y‖) ≤ L * r := by
+    have := mul_le_mul_of_nonneg_left (add_le_add hx hy) (L.coe_nonneg)
+    linarith
+  have hC := mul_le_mul_of_nonneg_left hxy C.coe_nonneg
+  exact mul_le_mul_of_nonneg_right (by nlinarith) (norm_nonneg _)
+
+/-- **A zero of a map with a prescribed kernel component.** Let `E` be complete, let `f` have
+derivative `f' w` within the closed ball of radius `δ` around `0` at every point `w` of the ball,
+Lipschitz at `0`: `‖f' w - f' 0‖ ≤ L ‖w‖`, and let `Q` be a right inverse of `f' 0` with
+`‖Q y‖ ≤ C ‖y‖`. Let `k` lie in the kernel of `f' 0` with `‖k‖ ≤ κ`. If `κ + ρ ≤ δ`,
+`2 C L (κ + ρ) ≤ 1` and `2 C ‖f 0‖ + C L κ² ≤ ρ`, then `f` has a zero `x` with `‖x - k‖ ≤ ρ`
+whose kernel component `x - Q (f' 0 x)` is `k`. -/
+theorem exists_norm_sub_le_apply_eq_zero_and_sub_apply_eq [CompleteSpace E]
+    (hf : ∀ w ∈ closedBall (0 : E) δ, HasFDerivWithinAt f (f' w) (closedBall 0 δ) w)
+    (hf' : ∀ w ∈ closedBall (0 : E) δ, ‖f' w - f' 0‖ ≤ L * ‖w‖) (hDQ : ∀ y, f' 0 (Q y) = y)
+    (hQ : ∀ y, ‖Q y‖ ≤ C * ‖y‖) {k : E} (hk : f' 0 k = 0) {κ ρ : ℝ} (hkκ : ‖k‖ ≤ κ)
+    (hδ : κ + ρ ≤ δ) (hκρ : 2 * C * L * (κ + ρ) ≤ 1) (hρ : 2 * C * ‖f 0‖ + C * L * κ ^ 2 ≤ ρ) :
+    ∃ x, ‖x - k‖ ≤ ρ ∧ f x = 0 ∧ x - Q (f' 0 x) = k := by
+  obtain ⟨x, hx, hxe, hxk⟩ := exists_norm_sub_le_add_add_eq_zero_and_sub_apply_eq (D := f' 0)
+    (N := fun x ↦ f x - f 0 - f' 0 x) hDQ hQ
+    (norm_sub_sub_sub_le_of_norm_hasFDerivWithin_sub_le hf hf') (by simp) (map_add _) hk hkκ hδ
+    hκρ hρ
+  exact ⟨x, hx, add_add_sub_sub_eq_zero_iff.1 hxe, hxk⟩
 
 end Map
 

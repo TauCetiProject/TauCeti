@@ -37,6 +37,7 @@ in `N`.
 * `TauCeti.isStrassenPreorder_asympLE`: the asymptotic preorder of a Strassen preorder is a
   Strassen preorder.
 * `TauCeti.asympLE_of_le`: it contains the Strassen preorder.
+* `TauCeti.asympLE_zero_iff`: `a ≲ 0` exactly when `a ≤ 0`.
 * `TauCeti.asympLE_asympLE`: it is closed, `asympLE (asympLE le) = asympLE le`.
 * `TauCeti.asympLE_of_forall_exists_le`: one good exponent for every `ε > 0` suffices.
 
@@ -191,6 +192,13 @@ theorem asympLE_unaryCast_iff (hP : IsStrassenPreorder le) {m n : ℕ} :
   obtain ⟨f, hf, h⟩ := (asympLE_iff_toClasses hP).1 h
   simp only [hP.toClasses_unaryCast] at h
   exact Nat.le_of_forall_pow_le_two_pow_mul hf fun N => by exact_mod_cast h N
+
+/-- An element is asymptotically below `0` exactly when it is below `0`. -/
+theorem asympLE_zero_iff (hP : IsStrassenPreorder le) {a : R} : asympLE le a 0 ↔ le a 0 := by
+  refine ⟨fun h => ?_, asympLE_of_le hP⟩
+  obtain ⟨f, -, h⟩ := (asympLE_iff_toClasses hP).1 h
+  rw [← hP.toClasses_le_toClasses, IsStrassenPreorder.toClasses_zero]
+  simpa using h 1
 
 /-- To prove `a ≲ b` it suffices to find, for every `ε > 0`, one exponent `N ≥ 1` and some
 `k ≤ ε N` with `aᴺ ≤ 2 ^ k * bᴺ`. -/

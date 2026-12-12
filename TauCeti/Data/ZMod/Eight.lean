@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.BigOperators.Fin
+public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
 public import Mathlib.Data.ZMod.Defs
+import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Data.ZMod.Basic
 import Mathlib.Tactic.LinearCombination
 
@@ -14,16 +15,16 @@ import Mathlib.Tactic.LinearCombination
 # Diagonal residue families modulo eight
 
 The units of `ℤ/8` are `1, 3, 5, 7`, each squaring to `1`. Fix a unit `y`. Suppose two families `dᵢ`
-and `vᵢ` of the same nonzero length `N` have residues in `{y, 5y}` and `{-y, -5y}` respectively.
-Their products and sums agree only when `N ≥ 4`. A unit diagonal of a dyadic form is read modulo `8`
-through its product (the determinant square class) and its sum (the oddity). So this counting
-statement shows that a target diagonal whose entries all have the opposite residue modulo `4` forces
-rank at least four.
+and `vᵢ` of the same length `N` have residues in `{y, 5y}` and `{-y, -5y}` respectively. Their
+products and sums agree only when `4 ∣ N`, so nonempty such families have `N ≥ 4`. A unit
+diagonal of a dyadic form is read modulo `8` through its product (the determinant square class) and
+its sum (the oddity). So this counting statement shows that a target diagonal whose entries all have
+the opposite residue modulo `4` forces rank at least four.
 
 ## Main results
 
-* `ZMod.four_le_of_forall_eq_or_eq`: nonempty families in `{y, 5y}` and `{-y, -5y}` modulo `8`
-  with the same product and the same sum have at least four members.
+* `ZMod.four_dvd_card_of_forall_eq_or_eq`: finite families in `{y, 5y}` and `{-y, -5y}` modulo
+  `8` with the same product and the same sum have a multiple of four members.
 * `ZMod.add_add_eq_neg_or_eq_neg_five_mul`: the sum of three residues from `{y, 5y}` lies in
   `{-y, -5y}` modulo `8`.
 * `ZMod.four_mul_natCast`: `(4 : ZMod (2 ^ 3)) * k` equals `4` when `k` is odd and `0` when `k`
@@ -34,57 +35,58 @@ public section
 
 namespace ZMod
 
-/-- **The determinant class and oddity of a diagonal determine at least four entries.** Let the
-residues `dᵢ` all lie in `{y, 5y}` and the residues `vᵢ` all lie in `{-y, -5y}` modulo `8`, for a
-nonzero number `N` of indices. If the two families have the same product and the same sum, then
-there are at least four of them. -/
-theorem four_le_of_forall_eq_or_eq {N : ℕ} (hN : N ≠ 0) {y : ZMod (2 ^ 3)}
-    (hy : y * y = 1) {d v : Fin N → ZMod (2 ^ 3)} (hd : ∀ i, d i = y ∨ d i = 5 * y)
-    (hv : ∀ i, v i = -y ∨ v i = -(5 * y)) (hP : ∏ i, d i = ∏ i, v i)
-    (hS : ∑ i, d i = ∑ i, v i) : 4 ≤ N := by
+/-- **The determinant class and oddity of a diagonal force a multiple of four entries.** Let the
+residues `dᵢ` all lie in `{y, 5y}` and the residues `vᵢ` all lie in `{-y, -5y}` modulo `8`, for `i`
+ranging over a finset `s`. If the two families have the same product and the same sum over `s`,
+then the number of elements of `s` is divisible by four; in particular it is at least four when
+`s` is nonempty. -/
+theorem four_dvd_card_of_forall_eq_or_eq {ι : Type*} {s : Finset ι}
+    {y : ZMod (2 ^ 3)} (hy : y * y = 1) {d v : ι → ZMod (2 ^ 3)}
+    (hd : ∀ i ∈ s, d i = y ∨ d i = 5 * y) (hv : ∀ i ∈ s, v i = -y ∨ v i = -(5 * y))
+    (hP : ∏ i ∈ s, d i = ∏ i ∈ s, v i) (hS : ∑ i ∈ s, d i = ∑ i ∈ s, v i) : 4 ∣ s.card := by
   -- A product of factors `1 + e` with `2 e = 0` is `1` plus the sum of the `e`.
-  have hprod (e : Fin N → ZMod (2 ^ 3)) (he : ∀ i, 2 * e i = 0) (s : Finset (Fin N)) :
-      ∏ i ∈ s, (1 + e i) = 1 + ∑ i ∈ s, e i ∧ 2 * ∑ i ∈ s, e i = 0 := by
-    induction s using Finset.induction_on with
+  have hprod (e : ι → ZMod (2 ^ 3)) (t : Finset ι) (he : ∀ i ∈ t, 2 * e i = 0) :
+      ∏ i ∈ t, (1 + e i) = 1 + ∑ i ∈ t, e i ∧ 2 * ∑ i ∈ t, e i = 0 := by
+    induction t using Finset.cons_induction with
     | empty => simp
-    | insert a s ha ih =>
-      rw [Finset.prod_insert ha, Finset.sum_insert ha, ih.1]
+    | cons a t ha ih =>
+      obtain ⟨ih₁, ih₂⟩ := ih fun i hi ↦ he i (Finset.mem_cons_of_mem hi)
+      rw [Finset.prod_cons, Finset.sum_cons, ih₁]
       have key : ∀ x z : ZMod (2 ^ 3), 2 * x = 0 → 2 * z = 0 →
           (1 + x) * (1 + z) = 1 + (x + z) ∧ 2 * (x + z) = 0 := by decide
-      exact key _ _ (he a) ih.2
+      exact key _ _ (he a (Finset.mem_cons_self a t)) ih₂
   -- Write `y dᵢ = 1 + eᵢ` and `-y vᵢ = 1 + fᵢ`, where `eᵢ` and `fᵢ` are `0` or `4`.
-  let e : Fin N → ZMod (2 ^ 3) := fun i ↦ y * d i - 1
-  let f : Fin N → ZMod (2 ^ 3) := fun i ↦ -y * v i - 1
-  have he (i : Fin N) : 2 * e i = 0 := by
+  let e : ι → ZMod (2 ^ 3) := fun i ↦ y * d i - 1
+  let f : ι → ZMod (2 ^ 3) := fun i ↦ -y * v i - 1
+  have he (i : ι) (hi : i ∈ s) : 2 * e i = 0 := by
     have key : ∀ y a : ZMod (2 ^ 3), y * y = 1 → (a = y ∨ a = 5 * y) → 2 * (y * a - 1) = 0 := by
       decide
-    exact key y (d i) hy (hd i)
-  have hf (i : Fin N) : 2 * f i = 0 := by
+    exact key y (d i) hy (hd i hi)
+  have hf (i : ι) (hi : i ∈ s) : 2 * f i = 0 := by
     have key : ∀ y a : ZMod (2 ^ 3), y * y = 1 → (a = -y ∨ a = -(5 * y)) →
         2 * (-y * a - 1) = 0 := by decide
-    exact key y (v i) hy (hv i)
-  obtain ⟨hpe, hE⟩ := hprod e he Finset.univ
-  obtain ⟨hpf, hF⟩ := hprod f hf Finset.univ
-  have h1e (i : Fin N) : 1 + e i = y * d i := by simp [e]
-  have h1f (i : Fin N) : 1 + f i = -y * v i := by simp [f]
-  simp only [h1e, h1f, Finset.prod_mul_distrib, Finset.prod_const, Finset.card_univ,
-    Fintype.card_fin] at hpe hpf
-  have hse : y * ∑ i, d i = N + ∑ i, e i := by
+    exact key y (v i) hy (hv i hi)
+  obtain ⟨hpe, hE⟩ := hprod e s he
+  obtain ⟨hpf, hF⟩ := hprod f s hf
+  have h1e (i : ι) : 1 + e i = y * d i := by simp [e]
+  have h1f (i : ι) : 1 + f i = -y * v i := by simp [f]
+  simp only [h1e, h1f, Finset.prod_mul_distrib, Finset.prod_const] at hpe hpf
+  have hse : y * ∑ i ∈ s, d i = s.card + ∑ i ∈ s, e i := by
     simp [Finset.mul_sum, ← h1e, Finset.sum_add_distrib]
-  have hsf : -y * ∑ i, v i = N + ∑ i, f i := by
+  have hsf : -y * ∑ i ∈ s, v i = s.card + ∑ i ∈ s, f i := by
     simp [Finset.mul_sum, ← h1f, Finset.sum_add_distrib]
-  rcases Nat.even_or_odd N with hN2 | hN2
-  · -- For even `N`, the products force `∑ e = ∑ f`, and then the sums force `8 ∣ 2N`.
+  rcases Nat.even_or_odd s.card with hN2 | hN2
+  · -- For even `#s`, the products force `∑ e = ∑ f`, and then the sums force `8 ∣ 2 #s`.
     rw [hN2.neg_pow, ← hP, hpe] at hpf
-    have hef : ∑ i, e i = ∑ i, f i := add_left_cancel hpf
-    have h2N : ((2 * N : ℕ) : ZMod (2 ^ 3)) = 0 := by
+    have hef : ∑ i ∈ s, e i = ∑ i ∈ s, f i := add_left_cancel hpf
+    have h2N : ((2 * s.card : ℕ) : ZMod (2 ^ 3)) = 0 := by
       have := congrArg₂ (· + ·) hse hsf
       simp only [← hS, ← hef] at this
       push_cast
       linear_combination -this - hE
     have := (ZMod.natCast_eq_zero_iff _ _).mp h2N
     omega
-  · -- For odd `N`, the products force `-(1 + ∑ e) = 1 + ∑ f`, which is impossible.
+  · -- For odd `#s`, the products force `-(1 + ∑ e) = 1 + ∑ f`, which is impossible.
     rw [hN2.neg_pow, ← hP, neg_mul, hpe] at hpf
     have key : ∀ x z : ZMod (2 ^ 3), 2 * x = 0 → 2 * z = 0 → -(1 + x) ≠ 1 + z := by decide
     exact (key _ _ hE hF hpf).elim

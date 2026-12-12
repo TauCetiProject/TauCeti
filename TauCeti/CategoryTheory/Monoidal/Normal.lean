@@ -33,8 +33,11 @@ image of multiplication from the semidirect product defined by this action.
   laws.
 * `TauCeti.normalConjugation_one_right`, `TauCeti.normalConjugation_mul_right`, and
   `TauCeti.normalConjugation_inv_right`: conjugation acts by group automorphisms.
-* `TauCeti.normalConjugationMulEquiv` and `TauCeti.normalConjugationMulAutHom`: the action by
-  automorphisms on generalized points.
+
+The packaged internal action, together with its automorphisms of generalized points, is
+`TauCeti.GrpObj.Action.normalConjugation φ (𝟙 G)` in
+`TauCeti.CategoryTheory.Monoidal.SemidirectProduct.Normal`, which also allows conjugation along
+any internal-group homomorphism into `G`.
 
 ## References
 
@@ -108,7 +111,7 @@ theorem normalConjugation_mul_left (φ : H ⟶ G) [IsMonHom.Normal φ]
     lift (g₁ * g₂) h ≫ normalConjugation φ =
       lift g₁ (lift g₂ h ≫ normalConjugation φ) ≫ normalConjugation φ := by
   apply (cancel_mono φ).1
-  simp
+  simp only [Category.assoc, lift_normalConjugation_comp]
   group
 
 /-- Conjugation preserves multiplication in a normal subgroup object. -/
@@ -129,59 +132,5 @@ theorem normalConjugation_inv_right (φ : H ⟶ G) [IsMonHom.Normal φ]
   apply (cancel_mono φ).1
   simp only [Category.assoc, lift_normalConjugation_comp, GrpObj.inv_comp]
   group
-
-/-- Conjugation commutes with precomposition of generalized points. -/
-theorem comp_normalConjugation (φ : H ⟶ G) [IsMonHom.Normal φ]
-    {Y : C} (f : Y ⟶ X) (g : X ⟶ G) (h : X ⟶ H) :
-    f ≫ lift g h ≫ normalConjugation φ =
-      lift (f ≫ g) (f ≫ h) ≫ normalConjugation φ := by
-  rw [← Category.assoc, comp_lift]
-
-/-- Conjugation by an ambient generalized point, as an automorphism of the normal subgroup's
-generalized-point group. Its inverse is conjugation by the inverse ambient point. -/
-noncomputable def normalConjugationMulEquiv (φ : H ⟶ G) [IsMonHom.Normal φ]
-    (g : X ⟶ G) : (X ⟶ H) ≃* (X ⟶ H) where
-  toFun h := lift g h ≫ normalConjugation φ
-  invFun h := lift g⁻¹ h ≫ normalConjugation φ
-  left_inv h := by
-    dsimp
-    rw [← normalConjugation_mul_left φ g⁻¹ g h, inv_mul_cancel,
-      normalConjugation_one_left]
-  right_inv h := by
-    dsimp
-    rw [← normalConjugation_mul_left φ g g⁻¹ h, mul_inv_cancel,
-      normalConjugation_one_left]
-  map_mul' h₁ h₂ := normalConjugation_mul_right φ g h₁ h₂
-
-/-- Applying the conjugation automorphism is `normalConjugation` on the pair of generalized
-points. -/
-@[simp]
-theorem normalConjugationMulEquiv_apply (φ : H ⟶ G) [IsMonHom.Normal φ]
-    (g : X ⟶ G) (h : X ⟶ H) :
-    normalConjugationMulEquiv φ g h = lift g h ≫ normalConjugation φ := (rfl)
-
-/-- The inverse conjugation automorphism is conjugation by the inverse ambient point. -/
-@[simp]
-theorem normalConjugationMulEquiv_symm_apply (φ : H ⟶ G) [IsMonHom.Normal φ]
-    (g : X ⟶ G) (h : X ⟶ H) :
-    (normalConjugationMulEquiv φ g).symm h = lift g⁻¹ h ≫ normalConjugation φ := (rfl)
-
-/-- The ambient generalized-point group acts on the normal subgroup's generalized points by
-conjugation. This is the action homomorphism used by the external semidirect product. -/
-noncomputable def normalConjugationMulAutHom (φ : H ⟶ G) [IsMonHom.Normal φ] :
-    (X ⟶ G) →* MulAut (X ⟶ H) where
-  toFun := normalConjugationMulEquiv φ
-  map_one' := by
-    ext h
-    exact normalConjugation_one_left φ h
-  map_mul' g₁ g₂ := by
-    ext h
-    exact normalConjugation_mul_left φ g₁ g₂ h
-
-/-- The action homomorphism evaluates as the canonical internal conjugation factor. -/
-@[simp]
-theorem normalConjugationMulAutHom_apply (φ : H ⟶ G) [IsMonHom.Normal φ]
-    (g : X ⟶ G) (h : X ⟶ H) :
-    normalConjugationMulAutHom φ g h = lift g h ≫ normalConjugation φ := (rfl)
 
 end TauCeti

@@ -123,6 +123,15 @@ section
 
 variable [CompleteSpace V]
 
+/-- The Riesz representative of an invariant continuous linear functional is fixed by the
+unitary action. -/
+theorem toDual_symm_mem_invariants (hπ : IsUnitary π) (ℓ : StrongDual 𝕜 V)
+    (hℓ : ∀ g v, ℓ (π g v) = ℓ v) : (InnerProductSpace.toDual 𝕜 V).symm ℓ ∈ π.invariants := by
+  refine (π.mem_invariants _).2 fun g ↦ ?_
+  apply eq_of_norm_le_re_inner_eq_norm_sq (𝕜 := 𝕜) (by rw [hπ.norm_map])
+  rw [inner_re_symm, InnerProductSpace.toDual_symm_apply, hℓ, ← InnerProductSpace.toDual_symm_apply,
+    inner_self_eq_norm_sq]
+
 /-- The adjoint of a unitary action operator is a left inverse. -/
 theorem adjoint_comp_self (hπ : IsUnitary π) (g : G) :
     (ContinuousLinearMap.adjoint (π g)).comp (π g) = 1 :=
@@ -222,6 +231,14 @@ theorem adjoint_eq_inv (hπ : IsUnitary π) (g : G) :
 @[simp]
 theorem star_eq_inv (hπ : IsUnitary π) (g : G) : star (π g) = π g⁻¹ := by
   rw [ContinuousLinearMap.star_eq_adjoint, hπ.adjoint_eq_inv]
+
+omit [CompleteSpace V] in
+/-- Conjugating a bounded linear operator by a unitary group action preserves the operator-norm
+bound on vectors. -/
+theorem norm_conj_apply_le (hπ : IsUnitary π) (R : V →L[𝕜] V) (g : G) (v : V) :
+    ‖π g (R (π g⁻¹ v))‖ ≤ ‖R‖ * ‖v‖ := by
+  rw [hπ.norm_map]
+  simpa only [hπ.norm_map] using R.le_opNorm (π g⁻¹ v)
 
 end IsUnitary
 

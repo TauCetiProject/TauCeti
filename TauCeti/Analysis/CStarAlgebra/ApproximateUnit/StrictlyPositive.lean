@@ -29,6 +29,7 @@ import TauCeti.Analysis.CStarAlgebra.PositiveLinearFunctional.Decomposition
 import TauCeti.Analysis.InnerProductSpace.Positive.VectorFunctional
 import TauCeti.Analysis.LocallyConvex.Mazur
 import TauCeti.Analysis.Normed.Operator.Dense
+import TauCeti.Analysis.Normed.Ring.Lipschitz
 import TauCeti.Topology.Instances.NNReal
 
 /-!
@@ -361,48 +362,20 @@ theorem strictlyPositiveApproximateUnit_mul_mul_mem_range (h : A) (n : ℕ) (a :
 /-- For every `a ∈ closure (h * A)`, `strictlyPositiveApproximateUnit h n * a → a` in norm. -/
 theorem tendsto_strictlyPositiveApproximateUnit_mul_of_mem_closure_range_mul_left {h : A}
     (hh : 0 ≤ h) {a : A} (ha : a ∈ closure (Set.range fun b : A => h * b)) :
-    Tendsto (fun n => strictlyPositiveApproximateUnit h n * a) atTop (𝓝 a) := by
-  let K : Submodule ℂ A := (LinearMap.range (LinearMap.mul ℂ A h)).topologicalClosure
-  have hrange : (LinearMap.range (LinearMap.mul ℂ A h) : Set A) = Set.range fun b : A => h * b := by
-    ext x
-    simp [LinearMap.mem_range]
-  have hK : (K : Set A) = closure (Set.range fun b : A => h * b) := by
-    rw [Submodule.topologicalClosure_coe, hrange]
-  have haK : a ∈ K := by
-    rw [← SetLike.mem_coe, hK]
-    exact ha
-  have hdense : Dense (((↑) : K → A) ⁻¹' Set.range fun b : A => h * b) := by
-    rw [Subtype.dense_iff]
-    intro x hx
-    rw [hK] at hx
-    refine closure_mono (fun y hy => ?_) hx
-    exact ⟨⟨y, hK.symm ▸ subset_closure hy⟩, hy, rfl⟩
-  refine ContinuousLinearMap.tendsto_apply_of_dense hdense (C := 1)
-    (f := fun n => (ContinuousLinearMap.mul ℂ A (strictlyPositiveApproximateUnit h n)).comp
-      K.subtypeL)
-    (g := K.subtypeL)
-    (.of_forall fun n => by
-      refine (ContinuousLinearMap.opNorm_comp_le _ _).trans ?_
-      exact (mul_le_mul (ContinuousLinearMap.opNorm_mul_apply_le ℂ A _) K.norm_subtypeL_le
-        (norm_nonneg K.subtypeL) (norm_nonneg _)).trans <| by simp)
-    ?_ ⟨a, haK⟩
-  rintro ⟨_, -⟩ ⟨b, rfl⟩
-  simpa [mul_assoc] using (tendsto_strictlyPositiveApproximateUnit_mul_self hh).mul_const b
+    Tendsto (fun n => strictlyPositiveApproximateUnit h n * a) atTop (𝓝 a) :=
+  tendsto_map'_iff.mp <| TauCeti.tendsto_mul_right_of_mem_closure_range_mul_left
+    (K := 1) (eventually_map.mpr (.of_forall fun n => by
+      exact_mod_cast norm_strictlyPositiveApproximateUnit_le_one h n))
+    (tendsto_map'_iff.mpr (tendsto_strictlyPositiveApproximateUnit_mul_self hh)) ha
 
 /-- For every `a ∈ closure (A * h)`, `a * strictlyPositiveApproximateUnit h n → a` in norm. -/
 theorem tendsto_mul_strictlyPositiveApproximateUnit_of_mem_closure_range_mul_right {h : A}
     (hh : 0 ≤ h) {a : A} (ha : a ∈ closure (Set.range fun b : A => b * h)) :
-    Tendsto (fun n => a * strictlyPositiveApproximateUnit h n) atTop (𝓝 a) := by
-  have ha' : star a ∈ closure (Set.range fun b : A => h * b) := by
-    rw [← hh.isSelfAdjoint.image_star_range_mul_right]
-    exact continuous_star.continuousOn.image_closure (Set.mem_image_of_mem star ha)
-  have hlim := (continuous_star.tendsto _).comp
-    (tendsto_strictlyPositiveApproximateUnit_mul_of_mem_closure_range_mul_left hh ha')
-  rw [star_star] at hlim
-  refine hlim.congr fun n => ?_
-  dsimp only [Function.comp_apply]
-  rw [star_mul, star_star,
-    (IsSelfAdjoint.of_nonneg (strictlyPositiveApproximateUnit_nonneg h n)).star_eq]
+    Tendsto (fun n => a * strictlyPositiveApproximateUnit h n) atTop (𝓝 a) :=
+  tendsto_map'_iff.mp <| TauCeti.tendsto_mul_left_of_mem_closure_range_mul_right
+    (K := 1) (eventually_map.mpr (.of_forall fun n => by
+      exact_mod_cast norm_strictlyPositiveApproximateUnit_le_one h n))
+    (tendsto_map'_iff.mpr (tendsto_mul_strictlyPositiveApproximateUnit_self hh)) ha
 
 omit [StarOrderedRing A] in
 private theorem eq_zero_of_forall_re_apply_pos {h : A}

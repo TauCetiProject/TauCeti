@@ -120,6 +120,13 @@ theorem coe_typeAGraphConjugator_mulVec (r : ℕ) (w : Fin (r + 1) → A) :
   ext i
   simp [mulVec, dotProduct, typeAGraphConjugator_apply, ite_mul]
 
+/-- In dimension three the signed reversal matrix acts by `w ↦ (w 2, -w 1, w 0)`. -/
+theorem coe_typeAGraphConjugator_two_mulVec (w : Fin 3 → A) :
+    (typeAGraphConjugator 2 A : Matrix (Fin 3) (Fin 3) A) *ᵥ w = ![w 2, -w 1, w 0] := by
+  rw [coe_typeAGraphConjugator_mulVec]
+  ext i
+  fin_cases i <;> simp
+
 /-- The bilinear pairing for the signed reversal form in arbitrary dimension. -/
 theorem dotProduct_typeAGraphConjugator_mulVec (r : ℕ) (v w : Fin (r + 1) → A) :
     v ⬝ᵥ ((typeAGraphConjugator r A : Matrix (Fin (r + 1)) (Fin (r + 1)) A) *ᵥ w) =

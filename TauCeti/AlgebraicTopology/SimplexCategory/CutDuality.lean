@@ -5,10 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.AlgebraicTopology.SimplicialObject.II
 public import Mathlib.CategoryTheory.IsoCat
 public import TauCeti.AlgebraicTopology.SimplexCategory.Augmented
 public import TauCeti.AlgebraicTopology.SimplexCategory.EndpointPreserving
+public import TauCeti.AlgebraicTopology.SimplicialObject.II
+import TauCeti.Order.Hom.Adjoint
 
 /-!
 # The duality between finite ordinals and their chains of cuts
@@ -53,31 +54,6 @@ the greatest `j` with `β j ≤ i` satisfies the same condition, so it is the in
 public section
 
 open CategoryTheory Opposite Simplicial
-
-namespace SimplexCategory
-
-namespace II
-
-/-- The Galois condition characterizing `II.map' f`: the elements below `II.map' f x` are the
-`i` with `f i < x`. -/
-@[simp]
-lemma castSucc_lt_map'_iff {n m : ℕ} (f : Fin (n + 1) →o Fin (m + 1)) (x : Fin (m + 2))
-    (i : Fin (n + 1)) : i.castSucc < map' f x ↔ (f i).castSucc < x := by
-  constructor
-  · intro h
-    by_contra! hx
-    rw [map'] at h
-    exact h.not_ge (Finset.min'_le _ _ ((castSucc_mem_finset_iff f x i).2 hx))
-  · intro h
-    by_contra! hle
-    obtain ⟨y, hy⟩ := Fin.eq_castSucc_of_ne_last (hle.trans_lt (Fin.castSucc_lt_last i)).ne
-    rw [← hy, Fin.castSucc_le_castSucc_iff] at hle
-    exact h.not_ge (((map'_eq_castSucc_iff f x y).1 hy.symm).1.trans
-      (Fin.castSucc_le_castSucc_iff.2 (f.monotone hle)))
-
-end II
-
-end SimplexCategory
 
 namespace TauCeti.SimplexCategory
 
@@ -142,32 +118,22 @@ lemma cutOrderHom_comp (f : Fin n →o Fin m) (g : Fin m →o Fin p) :
 
 /-! ### The inverse of the cut map -/
 
-/-- The elements `j` with `β j ≤ i`, whose greatest element defines `uncutOrderHom`; it contains
-`0` when `β 0 = 0`. -/
-private lemma filter_le_castSucc_nonempty (β : Fin (n + 1) →o Fin (m + 1)) (h₀ : β 0 = 0)
-    (i : Fin m) : (Finset.univ.filter fun j ↦ β j ≤ i.castSucc).Nonempty :=
-  Finset.filter_nonempty_iff.2 ⟨0, Finset.mem_univ _, by simp [h₀]⟩
-
-/-- The greatest `j` with `β j ≤ i` is not the greatest vertex, since `β` preserves it. -/
-private lemma max'_filter_le_castSucc_ne_last (β : Fin (n + 1) →o Fin (m + 1)) (h₀ : β 0 = 0)
-    (h : β (Fin.last n) = Fin.last m) (i : Fin m) :
-    (Finset.univ.filter fun j ↦ β j ≤ i.castSucc).max' (filter_le_castSucc_nonempty β h₀ i) ≠
-      Fin.last n := fun he ↦ by
-  have hmem := Finset.max'_mem _ (filter_le_castSucc_nonempty β h₀ i)
-  rw [he] at hmem
-  simp [h] at hmem
-
 /-- For a monotone map `β : Fin (n + 1) →o Fin (m + 1)` preserving both endpoints, the monotone
 map `Fin m →o Fin n` sending `i` to the greatest `j` with `β j ≤ i`. It is the inverse of
 `cutOrderHom` (`cutOrderHom_uncutOrderHom`, `uncutOrderHom_cutOrderHom`). -/
 def uncutOrderHom (β : Fin (n + 1) →o Fin (m + 1)) (h₀ : β 0 = 0)
     (h : β (Fin.last n) = Fin.last m) : Fin m →o Fin n where
-  toFun i := ((Finset.univ.filter fun j ↦ β j ≤ i.castSucc).max'
-      (filter_le_castSucc_nonempty β h₀ i)).castPred (max'_filter_le_castSucc_ne_last β h₀ h i)
-  monotone' i i' hii' := by
-    rw [Fin.castPred_le_castPred_iff]
-    exact Finset.max'_subset _ fun j ↦ by
-      simpa using fun hj ↦ hj.trans (Fin.castSucc_le_castSucc_iff.2 hii')
+  toFun i := (β.rightAdjoint h₀ i.castSucc).castPred
+    (β.rightAdjoint_ne_top h₀ h i.castSucc_ne_last)
+  monotone' _ _ hii' := Fin.castPred_le_castPred_iff.mpr
+    ((β.rightAdjoint h₀).monotone (Fin.castSucc_le_castSucc_iff.mpr hii'))
+
+/-- Embedding `uncutOrderHom β h₀ h i` via `Fin.castSucc` recovers
+`β.rightAdjoint h₀ i.castSucc`. -/
+private lemma castSucc_uncutOrderHom (β : Fin (n + 1) →o Fin (m + 1)) (h₀ : β 0 = 0)
+    (h : β (Fin.last n) = Fin.last m) (i : Fin m) :
+    (uncutOrderHom β h₀ h i).castSucc = β.rightAdjoint h₀ i.castSucc :=
+  Fin.castSucc_castPred _ (β.rightAdjoint_ne_top h₀ h i.castSucc_ne_last)
 
 /-- The Galois condition characterizing `uncutOrderHom β h₀ h`: it lies below `j` exactly when
 `i < β j`. -/
@@ -175,16 +141,7 @@ def uncutOrderHom (β : Fin (n + 1) →o Fin (m + 1)) (h₀ : β 0 = 0)
 lemma castSucc_uncutOrderHom_lt_iff (β : Fin (n + 1) →o Fin (m + 1)) (h₀ : β 0 = 0)
     (h : β (Fin.last n) = Fin.last m) (i : Fin m) (j : Fin (n + 1)) :
     (uncutOrderHom β h₀ h i).castSucc < j ↔ i.castSucc < β j := by
-  have hi : (uncutOrderHom β h₀ h i).castSucc =
-      (Finset.univ.filter fun j ↦ β j ≤ i.castSucc).max' (filter_le_castSucc_nonempty β h₀ i) :=
-    Fin.castSucc_castPred _ (max'_filter_le_castSucc_ne_last β h₀ h i)
-  rw [hi, Finset.max'_lt_iff]
-  simp only [Finset.mem_filter, Finset.mem_univ, true_and]
-  refine ⟨fun H ↦ ?_, fun H s hs ↦ ?_⟩
-  · by_contra! hj
-    exact (H j hj).false
-  · by_contra! hjs
-    exact (H.trans_le (β.monotone hjs)).not_ge hs
+  rw [castSucc_uncutOrderHom, ← not_le, OrderHom.le_rightAdjoint_iff, not_le]
 
 /-- `uncutOrderHom β h₀ h i` is the unique `a` satisfying the Galois condition. -/
 lemma eq_uncutOrderHom_apply_iff (β : Fin (n + 1) →o Fin (m + 1)) (h₀ : β 0 = 0)
@@ -202,7 +159,7 @@ lemma uncutOrderHom_id (h₀ : (OrderHom.id : Fin (n + 1) →o Fin (n + 1)) 0 = 
     (h : (OrderHom.id : Fin (n + 1) →o Fin (n + 1)) (Fin.last n) = Fin.last n) :
     uncutOrderHom OrderHom.id h₀ h = OrderHom.id := by
   ext i : 2
-  exact ((eq_uncutOrderHom_apply_iff _ h₀ h i i).2 fun j ↦ Iff.rfl).symm
+  exact Fin.castSucc_inj.mp (by simp [castSucc_uncutOrderHom, OrderHom.rightAdjoint_id])
 
 lemma uncutOrderHom_comp (β : Fin (n + 1) →o Fin (m + 1)) (γ : Fin (m + 1) →o Fin (p + 1))
     (hβ₀ : β 0 = 0) (hβ : β (Fin.last n) = Fin.last m) (hγ₀ : γ 0 = 0)
@@ -210,8 +167,8 @@ lemma uncutOrderHom_comp (β : Fin (n + 1) →o Fin (m + 1)) (γ : Fin (m + 1) �
     (h : (γ.comp β) (Fin.last n) = Fin.last p) :
     uncutOrderHom (γ.comp β) h₀ h = (uncutOrderHom β hβ₀ hβ).comp (uncutOrderHom γ hγ₀ hγ) := by
   ext i : 2
-  refine ((eq_uncutOrderHom_apply_iff _ h₀ h i _).2 fun j ↦ ?_).symm
-  simp
+  exact Fin.castSucc_inj.mp
+    (by simp [castSucc_uncutOrderHom, OrderHom.rightAdjoint_comp hβ₀ hγ₀ h₀])
 
 @[simp]
 lemma cutOrderHom_uncutOrderHom (β : Fin (n + 1) →o Fin (m + 1)) (h₀ : β 0 = 0)
@@ -356,5 +313,66 @@ def cutIsoCat : IsoCat AugmentedSimplexCategoryᵒᵖ EndpointPreserving where
   inverse := uncut
   unit_eq := cut_comp_uncut.symm
   counit_eq := uncut_comp_cut
+
+/-- The cut functor sends opposite simplex cofaces to endpoint-preserving codegeneracies. -/
+@[simp]
+lemma cut_map_δ_op {n : ℕ} (i : Fin (n + 2)) :
+    cut.map (X := op (.of ⦋n + 1⦌)) (Y := op (.of ⦋n⦌))
+      (Quiver.Hom.op (_root_.SimplexCategory.δ i)) =
+      EndpointPreserving.σ (n := n + 1) i :=
+  eq_of_heq ((Functor.hcongr_hom inclusion_op_comp_cut
+    (Quiver.Hom.op (_root_.SimplexCategory.δ i))).trans
+      (heq_of_eq (II.toEndpointPreserving_map_δ_op i)))
+
+/-- The cut functor sends opposite simplex codegeneracies to endpoint-preserving inner
+cofaces. -/
+@[simp]
+lemma cut_map_σ_op {n : ℕ} (i : Fin (n + 1)) :
+    cut.map (X := op (.of ⦋n⦌)) (Y := op (.of ⦋n + 1⦌))
+      (Quiver.Hom.op (_root_.SimplexCategory.σ i)) = EndpointPreserving.δ i :=
+  eq_of_heq ((Functor.hcongr_hom inclusion_op_comp_cut
+    (Quiver.Hom.op (_root_.SimplexCategory.σ i))).trans
+      (heq_of_eq (II.toEndpointPreserving_map_σ_op i)))
+
+/-- The cut functor sends the opposite initial augmentation to the terminal map `toZero`.
+It lives in the root namespace of Mathlib's `AugmentedSimplexCategory`, as dot notation on
+its explicit argument requires. -/
+@[simp]
+lemma _root_.AugmentedSimplexCategory.cut_map_to_op (X : AugmentedSimplexCategory) :
+    cut.map (WithInitial.starInitial.to X).op =
+      EndpointPreserving.toZero (EndpointPreserving.mk X.card) :=
+  EndpointPreserving.hom_ext' (by
+    ext i : 2
+    exact Subsingleton.elim (α := Fin 1) _ _)
+
+/-- The inverse cut functor sends endpoint-preserving inner cofaces to opposite simplex
+codegeneracies. -/
+@[simp]
+lemma uncut_map_δ {n : ℕ} (i : Fin (n + 1)) :
+    uncut.map (EndpointPreserving.δ i) =
+      (Quiver.Hom.op (_root_.SimplexCategory.σ i) :
+        op (WithInitial.of ⦋n⦌) ⟶ op (WithInitial.of ⦋n + 1⦌)) := by
+  rw [← cut_map_σ_op i]
+  exact Functor.congr_hom cut_comp_uncut
+    (X := op (.of ⦋n⦌)) (Y := op (.of ⦋n + 1⦌)) (Quiver.Hom.op (_root_.SimplexCategory.σ i))
+
+/-- The inverse cut functor sends endpoint-preserving codegeneracies to opposite simplex
+cofaces. -/
+@[simp]
+lemma uncut_map_σ_succ {n : ℕ} (i : Fin (n + 2)) :
+    uncut.map (EndpointPreserving.σ (n := n + 1) i) =
+      (Quiver.Hom.op (_root_.SimplexCategory.δ i) :
+        op (WithInitial.of ⦋n + 1⦌) ⟶ op (WithInitial.of ⦋n⦌)) := by
+  rw [← cut_map_δ_op i]
+  exact Functor.congr_hom cut_comp_uncut
+    (X := op (.of ⦋n + 1⦌)) (Y := op (.of ⦋n⦌)) (Quiver.Hom.op (_root_.SimplexCategory.δ i))
+
+/-- The inverse cut functor sends the terminal map `toZero` to the opposite initial
+augmentation. -/
+@[simp]
+lemma uncut_map_toZero (X : EndpointPreserving) :
+    uncut.map (EndpointPreserving.toZero X) =
+      (WithInitial.starInitial.to (ofCard X.obj.len)).op :=
+  Quiver.Hom.unop_inj (WithInitial.starInitial.hom_ext _ _)
 
 end TauCeti.AugmentedSimplexCategory

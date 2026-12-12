@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Abelian.FunctorCategory
+public import Mathlib.CategoryTheory.Abelian.Projective.Resolution
 public import Mathlib.CategoryTheory.Adjunction.Evaluation
 public import Mathlib.CategoryTheory.Limits.FunctorCategory.EpiMono
 public import Mathlib.CategoryTheory.Preadditive.Projective.Basic
@@ -21,7 +23,7 @@ corepresentable functor `c ↦ ∐_{X ⟶ c} V`, left adjoint to evaluation at `
 
 Every functor `M : C ⥤ A` is a quotient of the coproduct, over the objects `X` of `C`, of these
 functors at projective presentations of `M.obj X`
-(`CategoryTheory.epi_sigmaDescEvaluationLeftAdjointProjectivePresentation`). So if `A` has enough
+(`CategoryTheory.epi_sigmaDescEvaluationLeftAdjoint`). So if `A` has enough
 projectives and pushouts, so does `C ⥤ A` (`CategoryTheory.functorCategoryEnoughProjectives`); for
 abelian `A` this gives projective resolutions of functors by coproducts of free corepresentable
 functors, for instance of coefficient systems for the homology of a small category.
@@ -41,6 +43,8 @@ universe v u v' u'
 
 namespace CategoryTheory
 
+section
+
 variable {C : Type u} [Category.{v} C] {A : Type u'} [Category.{v'} A]
   [∀ a b : C, HasCoproductsOfShape (a ⟶ b) A]
 
@@ -54,33 +58,29 @@ instance preservesProjectiveObjects_evaluationLeftAdjoint (X : C)
 
 variable [HasColimitsOfShape (Discrete C) A]
 
-/-- The morphism from the coproduct over the objects `X` of `C` of the free corepresentable
-functors on projective presentations of `M.obj X` to `M`; on the summand of `X` it is adjoint to
-the presentation `Projective.π (M.obj X)`. -/
-def sigmaDescEvaluationLeftAdjointProjectivePresentation [EnoughProjectives A] (M : C ⥤ A) :
-    (∐ fun X : C ↦ (evaluationLeftAdjoint A X).obj (Projective.over (M.obj X))) ⟶ M :=
-  Sigma.desc fun X ↦ ((evaluationAdjunctionRight A X).homEquiv _ _).symm (Projective.π (M.obj X))
+/-- The map from the coproduct of free corepresentables on `V X` to `M` whose component on
+`X` is adjoint to `f X : V X ⟶ M.obj X`. -/
+def sigmaDescEvaluationLeftAdjoint {M : C ⥤ A} {V : C → A} (f : ∀ X, V X ⟶ M.obj X) :
+    (∐ fun X : C ↦ (evaluationLeftAdjoint A X).obj (V X)) ⟶ M :=
+  Sigma.desc fun X ↦ ((evaluationAdjunctionRight A X).homEquiv _ _).symm (f X)
 
 @[reassoc (attr := simp)]
-lemma ι_sigmaDescEvaluationLeftAdjointProjectivePresentation [EnoughProjectives A] (M : C ⥤ A)
-    (X : C) :
-    Sigma.ι (fun X : C ↦ (evaluationLeftAdjoint A X).obj (Projective.over (M.obj X))) X ≫
-        sigmaDescEvaluationLeftAdjointProjectivePresentation M =
-      ((evaluationAdjunctionRight A X).homEquiv _ _).symm (Projective.π (M.obj X)) :=
+lemma ι_sigmaDescEvaluationLeftAdjoint {M : C ⥤ A} {V : C → A}
+    (f : ∀ X, V X ⟶ M.obj X) (X : C) :
+    Sigma.ι (fun X : C ↦ (evaluationLeftAdjoint A X).obj (V X)) X ≫
+      sigmaDescEvaluationLeftAdjoint f = ((evaluationAdjunctionRight A X).homEquiv _ _).symm
+        (f X) :=
   Sigma.ι_comp_desc _ _
 
-instance epi_sigmaDescEvaluationLeftAdjointProjectivePresentation [EnoughProjectives A]
-    (M : C ⥤ A) : Epi (sigmaDescEvaluationLeftAdjointProjectivePresentation M) := by
-  suffices ∀ c, Epi ((sigmaDescEvaluationLeftAdjointProjectivePresentation M).app c) from
-    NatTrans.epi_of_epi_app _
+/-- Objectwise epimorphisms induce an epimorphism from the coproduct of free corepresentables. -/
+instance epi_sigmaDescEvaluationLeftAdjoint {M : C ⥤ A} {V : C → A}
+    (f : ∀ X, V X ⟶ M.obj X) [∀ X, Epi (f X)] : Epi (sigmaDescEvaluationLeftAdjoint f) := by
+  suffices ∀ c, Epi ((sigmaDescEvaluationLeftAdjoint f).app c) from NatTrans.epi_of_epi_app _
   intro c
-  -- The presentation of `M.obj c` factors through the component at `c`, through the summand of
-  -- `c` and its coefficient at the identity of `c`.
+  -- The map `f c` factors through the identity coefficient in the summand indexed by `c`.
   refine epi_of_epi_fac (f := (evaluationAdjunctionRight A c).unit.app _ ≫
-    (Sigma.ι (fun X : C ↦ (evaluationLeftAdjoint A X).obj (Projective.over (M.obj X))) c).app c)
-    (h := Projective.π (M.obj c)) ?_
-  rw [Category.assoc, ← NatTrans.comp_app, ι_sigmaDescEvaluationLeftAdjointProjectivePresentation]
-  -- The component at `c` is evaluation at `c`, the right adjoint, applied to the transpose.
+    (Sigma.ι (fun X : C ↦ (evaluationLeftAdjoint A X).obj (V X)) c).app c) (h := f c) ?_
+  rw [Category.assoc, ← NatTrans.comp_app, ι_sigmaDescEvaluationLeftAdjoint]
   exact ((evaluationAdjunctionRight A c).homEquiv_unit _ _ _).symm.trans
     (Equiv.apply_symm_apply _ _)
 
@@ -91,6 +91,19 @@ instance functorCategoryEnoughProjectives [EnoughProjectives A] [HasPushouts A] 
   presentation M := ⟨{
     p := _
     projective := Projective.of_isColimit_cofan (coproductIsCoproduct _)
-    f := sigmaDescEvaluationLeftAdjointProjectivePresentation M }⟩
+    f := sigmaDescEvaluationLeftAdjoint (fun X ↦ Projective.π (M.obj X)) }⟩
+
+end
+
+variable {C : Type u} [Category.{v} C] {A : Type u'} [Category.{v'} A]
+
+/-- An abelian functor category admits projective resolutions when the coefficient category
+has enough projectives and coproducts of size `max u v`. -/
+instance functorCategoryHasProjectiveResolutions [Abelian A] [EnoughProjectives A]
+    [HasCoproducts.{max u v} A] : HasProjectiveResolutions (C ⥤ A) := by
+  have : HasCoproducts.{u} A := hasCoproducts_shrink.{u, v}
+  have : HasCoproducts.{v} A := hasCoproducts_shrink.{v, u}
+  have : EnoughProjectives (C ⥤ A) := functorCategoryEnoughProjectives
+  infer_instance
 
 end CategoryTheory

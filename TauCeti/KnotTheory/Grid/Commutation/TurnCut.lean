@@ -8,6 +8,10 @@ module
 public import TauCeti.KnotTheory.Grid.Commutation.Decomposition
 public import TauCeti.KnotTheory.Grid.Commutation.InitialPentagon.Decomposition
 
+import TauCeti.Data.Finset.Basic
+import TauCeti.KnotTheory.Grid.CyclicInterval.Rotate
+import TauCeti.KnotTheory.Grid.CyclicInterval.Subdivision
+
 /-!
 # Composite domains cut at the turn point
 
@@ -408,14 +412,12 @@ theorem toPentagonRectangle_mem_pentagonRectangleDecompositions
     D.toPentagonRectangle hright hturn ∈ G.pentagonRectangleDecompositions C x z := by
   rw [mem_rectangleInitialPentagonDecompositions, mem_unblockedRectangles,
     mem_initialPentagons] at hD
-  have hunion := congrArg Multiset.toFinset
+  have hsub := Multiset.subset_of_le
     ((GridPentagonBetween.ofRightEq D.first hright hturn).coveredSquares_val_add_val_turnCut
-      D.pentagon)
-  simp only [Multiset.toFinset_add, Finset.val_toFinset,
-    GridPentagonBetween.ofRightEq_toGridRectangleBetween,
-    GridRectangleInitialPentagonDecomposition.pentagon_toGridRectangleBetween] at hunion
-  have hX := Finset.disjoint_union_left.mp
-    (hunion ▸ Finset.disjoint_union_left.mpr ⟨hD.1.2, hD.2.2⟩)
+      D.pentagon).le
+  simp only [GridPentagonBetween.ofRightEq_toGridRectangleBetween,
+    GridRectangleInitialPentagonDecomposition.pentagon_toGridRectangleBetween] at hsub
+  have hX := Finset.disjoint_of_val_add_val_subset hsub hD.1.2 hD.2.2
   rw [mem_pentagonRectangleDecompositions, mem_pentagons,
     (G.swapColumns C.column b).mem_unblockedRectangles, ← G.disjoint_map_swapColumns_XSet_iff]
   simp only [GridRectangleInitialPentagonDecomposition.toPentagonRectangle,
@@ -435,14 +437,12 @@ theorem toRectangleInitialPentagon_mem_rectangleInitialPentagonDecompositions
   rw [mem_pentagonRectangleDecompositions, mem_pentagons,
     (G.swapColumns C.column b).mem_unblockedRectangles,
     ← G.disjoint_map_swapColumns_XSet_iff] at hE
-  have hunion := congrArg Multiset.toFinset
+  have hsub := Multiset.subset_of_le
     (E.pentagon.coveredSquares_val_add_val_turnCut
-      (E.toRectangleInitialPentagon hleft hturn).pentagon)
-  simp only [Multiset.toFinset_add, Finset.val_toFinset,
-    GridRectangleInitialPentagonDecomposition.pentagon_toGridRectangleBetween,
-    GridPentagonRectangleDecomposition.toRectangleInitialPentagon] at hunion
-  have hX := Finset.disjoint_union_left.mp
-    (hunion ▸ Finset.disjoint_union_left.mpr ⟨hE.1.2, hE.2.2⟩)
+      (E.toRectangleInitialPentagon hleft hturn).pentagon).symm.le
+  simp only [GridRectangleInitialPentagonDecomposition.pentagon_toGridRectangleBetween,
+    GridPentagonRectangleDecomposition.toRectangleInitialPentagon] at hsub
+  have hX := Finset.disjoint_of_val_add_val_subset hsub hE.1.2 hE.2.2
   rw [mem_rectangleInitialPentagonDecompositions, mem_unblockedRectangles, mem_initialPentagons,
     GridRectangleInitialPentagonDecomposition.pentagon_toGridRectangleBetween]
   simp only [GridPentagonRectangleDecomposition.toRectangleInitialPentagon]
@@ -458,14 +458,12 @@ theorem toInitialPentagonRectangle_mem_initialPentagonRectangleDecompositions
     D.toInitialPentagonRectangle hleft hturn ∈
       G.initialPentagonRectangleDecompositions C x z := by
   rw [mem_rectanglePentagonDecompositions, mem_unblockedRectangles, mem_pentagons] at hD
-  have hunion := congrArg Multiset.toFinset
+  have hsub := Multiset.subset_of_le
     ((D.toInitialPentagonRectangle hleft hturn).pentagon.coveredSquares_val_add_val_turnCut
-      D.pentagon)
-  simp only [Multiset.toFinset_add, Finset.val_toFinset,
-    GridInitialPentagonRectangleDecomposition.pentagon_toGridRectangleBetween,
-    GridRectanglePentagonDecomposition.toInitialPentagonRectangle] at hunion
-  have hX := Finset.disjoint_union_left.mp
-    (hunion ▸ Finset.disjoint_union_left.mpr ⟨hD.1.2, hD.2.2⟩)
+      D.pentagon).le
+  simp only [GridInitialPentagonRectangleDecomposition.pentagon_toGridRectangleBetween,
+    GridRectanglePentagonDecomposition.toInitialPentagonRectangle] at hsub
+  have hX := Finset.disjoint_of_val_add_val_subset hsub hD.1.2 hD.2.2
   rw [mem_initialPentagonRectangleDecompositions, mem_initialPentagons,
     (G.swapColumns C.column b).mem_unblockedRectangles, ← G.disjoint_map_swapColumns_XSet_iff,
     GridInitialPentagonRectangleDecomposition.pentagon_toGridRectangleBetween]
@@ -483,15 +481,14 @@ theorem toRectanglePentagon_mem_rectanglePentagonDecompositions
     (G.swapColumns C.column b).mem_unblockedRectangles,
     ← G.disjoint_map_swapColumns_XSet_iff,
     GridInitialPentagonRectangleDecomposition.pentagon_toGridRectangleBetween] at hE
-  have hunion := congrArg Multiset.toFinset
-    (E.pentagon.coveredSquares_val_add_val_turnCut (E.toRectanglePentagon hright hturn).pentagon)
-  simp only [Multiset.toFinset_add, Finset.val_toFinset,
-    GridInitialPentagonRectangleDecomposition.toRectanglePentagon,
+  have hsub := Multiset.subset_of_le
+    (E.pentagon.coveredSquares_val_add_val_turnCut
+      (E.toRectanglePentagon hright hturn).pentagon).symm.le
+  simp only [GridInitialPentagonRectangleDecomposition.toRectanglePentagon,
     GridRectanglePentagonDecomposition.pentagon,
     GridInitialPentagonRectangleDecomposition.pentagon_toGridRectangleBetween,
-    GridPentagonBetween.ofRightEq_toGridRectangleBetween] at hunion
-  have hX := Finset.disjoint_union_left.mp
-    (hunion ▸ Finset.disjoint_union_left.mpr ⟨hE.1.2, hE.2.2⟩)
+    GridPentagonBetween.ofRightEq_toGridRectangleBetween] at hsub
+  have hX := Finset.disjoint_of_val_add_val_subset hsub hE.1.2 hE.2.2
   rw [mem_rectanglePentagonDecompositions, mem_unblockedRectangles, mem_pentagons]
   simp only [GridInitialPentagonRectangleDecomposition.toRectanglePentagon,
     GridRectanglePentagonDecomposition.pentagon,

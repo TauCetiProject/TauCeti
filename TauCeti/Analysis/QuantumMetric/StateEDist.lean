@@ -146,8 +146,8 @@ theorem lowerSemicontinuous_stateEDist :
     LowerSemicontinuous (fun p : WeakDual ℝ E × WeakDual ℝ E => L.stateEDist p.1 p.2) := by
   simp only [stateEDist_def]
   exact lowerSemicontinuous_iSup fun a => lowerSemicontinuous_iSup fun _ =>
-    ((WeakDual.eval_continuous a).comp continuous_fst |>.edist
-      ((WeakDual.eval_continuous a).comp continuous_snd)).lowerSemicontinuous
+    ((WeakDual.continuous_eval continuous_id a).comp continuous_fst |>.edist
+      ((WeakDual.continuous_eval continuous_id a).comp continuous_snd)).lowerSemicontinuous
 
 /-- A sublevel set of the state distance is weak-star closed, jointly in both functionals. -/
 theorem isClosed_setOf_stateEDist_le (r : ℝ≥0∞) :
@@ -264,11 +264,8 @@ theorem tendsto_weakDual_of_stateEDist_tendsto_zero {ι : Type*} {l : Filter ι}
     {φ : ι → WeakDual ℝ V} {ψ : WeakDual ℝ V} {C : ℝ}
     (hbound : ∀ᶠ i in l, ‖WeakDual.toStrongDual (φ i)‖ ≤ C)
     (h : Tendsto (fun i => L.stateEDist (φ i) ψ) l (𝓝 0)) : Tendsto φ l (𝓝 ψ) := by
-  rw [tendsto_iff_forall_eval_tendsto_topDualPairing]
+  rw [WeakDual.tendsto_iff_forall_eval_tendsto]
   intro a
-  have hpair (χ : WeakDual ℝ V) : topDualPairing ℝ V χ a = χ a :=
-    (topDualPairing_apply (WeakDual.toStrongDual χ) a).trans (WeakDual.toStrongDual_apply χ a)
-  simp only [hpair]
   have hfinite (x : V) (hx : x ∈ L.domain) : Tendsto (fun i => φ i x) l (𝓝 (ψ x)) := by
     let := L.weakDualEMetricSpace
     let : TopologicalSpace (WeakDual ℝ V) :=

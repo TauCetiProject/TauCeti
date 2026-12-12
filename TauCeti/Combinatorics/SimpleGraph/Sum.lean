@@ -5,12 +5,15 @@ Authors: Claude
 -/
 module
 
+public import Mathlib.Combinatorics.SimpleGraph.Subgraph
 public import Mathlib.Combinatorics.SimpleGraph.Sum
+
+import TauCeti.Combinatorics.SimpleGraph.Subgraph
 
 /-!
 # Disjoint sums of graphs
 
-Four gaps in Mathlib's `SimpleGraph.sum` API.
+Five gaps in Mathlib's `SimpleGraph.sum` API.
 
 `SimpleGraph.sum` has no `DecidableRel` instance in Mathlib. Consequently, even when adjacency in
 both summands is decidable, `(G ⊕g H).edgeFinset` is not expressible without supplying an
@@ -31,6 +34,14 @@ no evaluation lemmas. `SimpleGraph.coe_edgeSetSumEquiv_symm_inl` and
 its image under the corresponding inclusion, which is how a product over the edges of `G ⊕g H`
 splits into products over the edges of `G` and of `H`.
 
+Nor does Mathlib describe the subgraphs of a disjoint sum: `SimpleGraph.subgraphSumEquiv` says they
+are the pairs of subgraphs of `G` and `H`, and `SimpleGraph.ncard_edgeSet_subgraphSumEquiv_symm`
+that the edge counts of such a pair add up.
+
+The supremum of graphs mapped by `Function.Embedding.sigmaMk` gives an indexed disjoint
+union. Its adjacency is the original adjacency within each fiber, and there are no edges
+between different fibers. This form supports decompositions such as deletion of a path-tree root.
+
 ## Main results
 
 * `TauCeti.instDecidableRelSumAdj` — adjacency in a disjoint sum is decidable;
@@ -38,7 +49,11 @@ splits into products over the edges of `G` and of `H`.
   summands;
 * `TauCeti.sum_bot_bot` — a disjoint sum of edgeless graphs is edgeless;
 * `SimpleGraph.coe_edgeSetSumEquiv_symm_inl`, `SimpleGraph.coe_edgeSetSumEquiv_symm_inr` — the
-  edges of the two summands sit in the disjoint sum through the two inclusions.
+  edges of the two summands sit in the disjoint sum through the two inclusions;
+* `SimpleGraph.subgraphSumEquiv`, `SimpleGraph.ncard_edgeSet_subgraphSumEquiv_symm` — subgraphs of
+  `G ⊕g H` are pairs of subgraphs of `G` and `H`, and their edge counts add.
+* `SimpleGraph.degree_sum_inl`, `SimpleGraph.degree_sum_inr` — the degree of a vertex of a
+  disjoint sum is its degree in its summand.
 -/
 
 public section
@@ -97,3 +112,102 @@ theorem _root_.SimpleGraph.coe_edgeSetSumEquiv_symm_inr (e : H.edgeSet) :
   rfl
 
 end TauCeti
+
+namespace SimpleGraph
+
+variable {V W : Type*}
+
+/-- Subgraphs of the disjoint sum `G ⊕g H` correspond to pairs of subgraphs of `G` and `H`: a
+subgraph is sent to its preimages along the two inclusions, and a pair to the union of its
+images. -/
+@[expose, simps]
+def subgraphSumEquiv (G : SimpleGraph V) (H : SimpleGraph W) :
+    (G ⊕g H).Subgraph ≃ G.Subgraph × H.Subgraph where
+  toFun M := (M.comap Embedding.sumInl.toHom, M.comap Embedding.sumInr.toHom)
+  invFun A := A.1.map Embedding.sumInl.toHom ⊔ A.2.map Embedding.sumInr.toHom
+  left_inv M := by
+    ext x
+    · cases x <;> simp
+    · rename_i y
+      have := @M.adj_sub x y
+      cases x <;> cases y <;> simp_all [Relation.Map]
+  right_inv A := by
+    obtain ⟨A, B⟩ := A
+    ext x
+    · simp
+    · simpa [Relation.Map] using @A.adj_sub x
+    · simp
+    · simpa [Relation.Map] using @B.adj_sub x
+
+/-- The number of edges of the subgraph of `G ⊕g H` assembled from subgraphs `A` of `G` and `B` of
+`H` with finitely many edges is the sum of their numbers of edges. -/
+theorem ncard_edgeSet_subgraphSumEquiv_symm {G : SimpleGraph V} {H : SimpleGraph W}
+    {A : G.Subgraph} {B : H.Subgraph} (hA : A.edgeSet.Finite) (hB : B.edgeSet.Finite) :
+    ((G.subgraphSumEquiv H).symm (A, B)).edgeSet.ncard = A.edgeSet.ncard + B.edgeSet.ncard := by
+  have hA' : (A.map (Embedding.sumInl (H := H)).toHom).edgeSet.Finite := by
+    rw [Subgraph.edgeSet_map]
+    exact hA.image _
+  have hB' : (B.map (Embedding.sumInr (G := G)).toHom).edgeSet.Finite := by
+    rw [Subgraph.edgeSet_map]
+    exact hB.image _
+  rw [subgraphSumEquiv_symm_apply, Subgraph.edgeSet_sup, Set.ncard_union_eq ?_ hA' hB',
+    Subgraph.ncard_edgeSet_map _ _ Sum.inl_injective.injOn,
+    Subgraph.ncard_edgeSet_map _ _ Sum.inr_injective.injOn]
+  rw [Subgraph.edgeSet_map, Subgraph.edgeSet_map, Set.disjoint_left]
+  rintro _ ⟨e, -, rfl⟩ ⟨f, -, h⟩
+  induction e using Sym2.ind
+  induction f using Sym2.ind
+  simp at h
+
+/-- Within one fiber, the supremum of graphs mapped into a sigma type has exactly the
+adjacency of that fiber. -/
+@[simp↓]
+theorem iSup_map_sigmaMk_adj {ι : Type*} {V : ι → Type*} (G : ∀ i, SimpleGraph (V i))
+    (i : ι) (u v : V i) :
+    (⨆ j, (G j).map (Function.Embedding.sigmaMk j)).Adj ⟨i, u⟩ ⟨i, v⟩ ↔ (G i).Adj u v := by
+  constructor
+  · intro h
+    obtain ⟨j, h⟩ := iSup_adj.1 h
+    obtain ⟨u', v', huv, hu, hv⟩ := (map_adj _ _ _ _).1 h
+    cases hu
+    cases hv
+    exact huv
+  · intro h
+    exact iSup_adj.2 ⟨i, (map_adj _ _ _ _).2 ⟨u, v, h, rfl, rfl⟩⟩
+
+/-- The supremum of graphs mapped into separate sigma fibers has no edge between
+vertices with different indices. -/
+@[simp↓]
+theorem not_adj_iSup_map_sigmaMk_of_fst_ne {ι : Type*} {V : ι → Type*}
+    (G : ∀ i, SimpleGraph (V i)) {p q : Σ i, V i} (h : p.1 ≠ q.1) :
+    ¬ (⨆ i, (G i).map (Function.Embedding.sigmaMk i)).Adj p q := by
+  intro hpq
+  obtain ⟨i, hi⟩ := iSup_adj.1 hpq
+  obtain ⟨u, v, _, rfl, rfl⟩ := (map_adj _ _ _ _).1 hi
+  exact h rfl
+
+/-- The degree of a vertex of the left summand in a disjoint sum is its degree in the summand. -/
+@[simp]
+theorem degree_sum_inl {G : SimpleGraph V} {H : SimpleGraph W} (v : V)
+    [Fintype (G.neighborSet v)] [Fintype ((G ⊕g H).neighborSet (.inl v))] :
+    (G ⊕g H).degree (.inl v) = G.degree v := by
+  let : Fintype ((G ⊕g H).neighborSet (Embedding.sumInl (G := G) (H := H) v)) :=
+    inferInstanceAs (Fintype ((G ⊕g H).neighborSet (.inl v)))
+  refine Embedding.degree_eq_of_neighborSet_subset_range
+    (f := Embedding.sumInl (G := G) (H := H)) (v := v) ?_
+  rw [Embedding.sumInl_apply, neighborSet_sum_inl]
+  exact Set.image_subset_range _ _
+
+/-- The degree of a vertex of the right summand in a disjoint sum is its degree in the summand. -/
+@[simp]
+theorem degree_sum_inr {G : SimpleGraph V} {H : SimpleGraph W} (w : W)
+    [Fintype (H.neighborSet w)] [Fintype ((G ⊕g H).neighborSet (.inr w))] :
+    (G ⊕g H).degree (.inr w) = H.degree w := by
+  let : Fintype ((G ⊕g H).neighborSet (Embedding.sumInr (G := G) (H := H) w)) :=
+    inferInstanceAs (Fintype ((G ⊕g H).neighborSet (.inr w)))
+  refine Embedding.degree_eq_of_neighborSet_subset_range
+    (f := Embedding.sumInr (G := G) (H := H)) (v := w) ?_
+  rw [Embedding.sumInr_apply, neighborSet_sum_inr]
+  exact Set.image_subset_range _ _
+
+end SimpleGraph

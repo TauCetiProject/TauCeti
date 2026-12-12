@@ -138,17 +138,23 @@ theorem isField_globalSections_of_isReduced_of_connectedSpace
     ⟨Modules.isIntegral_baseRingToGlobalSections X k⟩
   exact TauCeti.isField_of_isAlgebraic_of_isReduced_of_connectedSpace k Γ(X, ⊤)
 
+/-- Over an algebraically closed field `k`, a reduced connected universally closed scheme has
+only constant global functions: the map `k → Γ(X, 𝒪_X)` is bijective. -/
+theorem bijective_baseRingToGlobalSections_of_isAlgClosed_of_isReduced_of_connectedSpace
+    [IsAlgClosed k] [IsReduced X] [ConnectedSpace X] :
+    Function.Bijective (Modules.baseRingToGlobalSections k X) := by
+  let _ := (X.isField_globalSections_of_isReduced_of_connectedSpace k).toField
+  let _ : Algebra k Γ(X, ⊤) := (Modules.baseRingToGlobalSections k X).toAlgebra
+  have : Algebra.IsIntegral k Γ(X, ⊤) :=
+    ⟨Modules.isIntegral_baseRingToGlobalSections X k⟩
+  exact IsAlgClosed.algebraMap_bijective_of_isIntegral (k := k) (K := Γ(X, ⊤))
+
 /-- Over an algebraically closed field, a reduced connected universally closed scheme has
 only constant global functions. -/
 theorem appTop_bijective_of_isAlgClosed_of_isReduced_of_connectedSpace
     [IsAlgClosed k] [IsReduced X] [ConnectedSpace X] :
     Function.Bijective (X ↘ Spec (.of k)).appTop := by
-  let _ := (X.isField_globalSections_of_isReduced_of_connectedSpace k).toField
-  let _ : Algebra k Γ(X, ⊤) := (Modules.baseRingToGlobalSections k X).toAlgebra
-  have : Algebra.IsIntegral k Γ(X, ⊤) :=
-    ⟨Modules.isIntegral_baseRingToGlobalSections X k⟩
-  have h : Function.Bijective (Modules.baseRingToGlobalSections k X) :=
-    IsAlgClosed.algebraMap_bijective_of_isIntegral (k := k) (K := Γ(X, ⊤))
+  have h := X.bijective_baseRingToGlobalSections_of_isAlgClosed_of_isReduced_of_connectedSpace k
   have hcomp : (Modules.baseRingToGlobalSections k X) =
       (X ↘ Spec (.of k)).appTop.hom.comp (Scheme.ΓSpecIso (.of k)).inv.hom := by
     ext c

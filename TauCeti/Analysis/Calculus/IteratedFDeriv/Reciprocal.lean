@@ -11,6 +11,7 @@ import Mathlib.Analysis.Calculus.Deriv.ZPow
 import Mathlib.Data.Nat.Factorial.BigOperators
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
 public import Mathlib.Analysis.RCLike.Basic
+public import TauCeti.Analysis.Calculus.IteratedFDeriv.Prod
 
 /-!
 # Iterated derivatives of reciprocals
@@ -21,11 +22,13 @@ the normalized time `t / p` of a circle of period `p`, or a cutoff divided by an
 as in microlocal elliptic regularity.
 
 In one variable, the `k`-th derivative of `x ↦ c / x` is `(-1)^k k! c / x^(k+1)`
-(`TauCeti.iteratedDeriv_const_div`), so the norm of the `k`-th iterated derivative of `x ↦ x⁻¹`
-is `k! / ‖x‖^(k+1)` (`TauCeti.norm_iteratedFDeriv_inv`); on `𝕜 = ℝ` or `ℂ`, so is that of its
-real iterated derivative (`TauCeti.norm_iteratedFDeriv_real_inv`). Consequently, for `|c| ≤ R` and
-`ε ≤ |x|`, the `k`-th derivative of `x ↦ c / x` is at most `k! R / ε^(k+1)`, and its derivative
-in `c` is at most `k! / ε^(k+1)` (`TauCeti.norm_iteratedDeriv_const_div_le`,
+(`TauCeti.iteratedDeriv_const_div`), and that of `x ↦ c / (x - a)` is
+`(-1)^k k! c / (x - a)^(k+1)` (`TauCeti.iteratedDeriv_const_div_sub`). So the norm of the `k`-th
+iterated derivative of `x ↦ x⁻¹` is `k! / ‖x‖^(k+1)` (`TauCeti.norm_iteratedFDeriv_inv`); on
+`𝕜 = ℝ` or `ℂ`, so is that of its real iterated derivative
+(`TauCeti.norm_iteratedFDeriv_real_inv`). Consequently, for `|c| ≤ R` and `ε ≤ |x|`, the `k`-th
+derivative of `x ↦ c / x` is at most `k! R / ε^(k+1)`, and its derivative in `c` is at most
+`k! / ε^(k+1)` (`TauCeti.norm_iteratedDeriv_const_div_le`,
 `TauCeti.norm_deriv_iteratedDeriv_const_div_le`). The `k`-th derivative is linear in `c`, so all
 of its derivatives of order at least two in `c` vanish
 (`TauCeti.iteratedDeriv_add_two_iteratedDeriv_const_div`).
@@ -37,6 +40,16 @@ For a real or complex function `p` of class `C^k` with `ε ≤ ‖p x‖`, `0 < 
 if the derivatives of order at most `n` of `p` are bounded by `A t` and `c t ≤ ‖p y‖` for a scale
 `t > 0`, then those of `p⁻¹` are bounded by `Q / t` with `Q` depending only on `n`, `A` and `c`
 (`TauCeti.exists_norm_iteratedFDeriv_inv_le_div`).
+
+When `0 < ε ≤ 1` and `1 ≤ C`, the bounds `(k!)^2 C^k / ε^(k+1)` are at least one and grow fast
+enough in `k` that `k + 1` times one of them is at most the next
+(`TauCeti.one_le_factorial_sq_mul_pow_div_pow`,
+`TauCeti.succ_mul_factorial_sq_mul_pow_div_pow_le`). Consequently, under the same conditions, if
+`1 ≤ k` and the derivatives of order at most `k` of a function `g` with values in a normed algebra
+`A` obey these bounds, then the `k`-th iterated derivative of the fibrewise multiplication
+`(b, t) ↦ (b, t * g b)` has norm at most `(k!)^2 C^k (R + 1) / ε^(k+1)` where `‖t‖ ≤ R`
+(`TauCeti.norm_iteratedFDeriv_fst_prodMk_snd_mul_comp_fst_le_of_factorial_sq_mul_pow_div_pow`).
+For `g = p⁻¹` this bounds the derivatives of the normalization `(b, t) ↦ (b, t / p b)`.
 
 ## References
 
@@ -64,6 +77,14 @@ theorem iteratedDeriv_const_div (k : ℕ) (c x : 𝕜) :
     iter_deriv_inv]
   rw [show (-1 - k : ℤ) = -((k + 1 : ℕ) : ℤ) by push_cast; ring, zpow_neg, zpow_natCast]
   ring
+
+/-- The `k`-th derivative of `x ↦ c / (x - a)` is `(-1)^k k! c / (x - a)^(k+1)`. At `x = a` both
+sides vanish, with the conventions `0⁻¹ = 0` and `c / 0 = 0`. -/
+@[simp]
+theorem iteratedDeriv_const_div_sub (k : ℕ) (c a x : 𝕜) :
+    iteratedDeriv k (fun y ↦ c / (y - a)) x = (-1) ^ k * k ! * c / (x - a) ^ (k + 1) := by
+  rw [congrFun (iteratedDeriv_comp_sub_const (n := k) (f := fun y ↦ c / y) (s := a)) x,
+    iteratedDeriv_const_div]
 
 /-- The `k`-th derivative of `x ↦ c / x ^ m` is
 `(-1)^k (m.ascFactorial k) c / x ^ (m + k)`. At `x = 0` with `m + k > 0` both sides
@@ -237,5 +258,77 @@ theorem exists_norm_iteratedFDeriv_inv_le_div {𝕜 : Type*} [RCLike 𝕜] (n : 
           (pow_le_pow_of_le_one hε.le hε1 (by omega))
 
 end Reciprocal
+
+section FiberwiseMul
+
+/-- The bound `(k!)^2 C^k / ε^(k+1)` of `TauCeti.norm_iteratedFDeriv_inv_comp_le` is at least one
+when `0 < ε ≤ 1` and `1 ≤ C`. -/
+theorem one_le_factorial_sq_mul_pow_div_pow (k : ℕ) {ε C : ℝ} (hε : 0 < ε) (hε₁ : ε ≤ 1)
+    (hC : 1 ≤ C) : 1 ≤ (k ! : ℝ) ^ 2 * C ^ k / ε ^ (k + 1) := by
+  rw [one_le_div (by positivity)]
+  calc ε ^ (k + 1) ≤ 1 := pow_le_one₀ hε.le hε₁
+    _ ≤ (k ! : ℝ) ^ 2 * C ^ k :=
+      one_le_mul_of_one_le_of_one_le (one_le_pow₀ (by exact_mod_cast k.factorial_pos))
+        (one_le_pow₀ hC)
+
+/-- For `0 < ε ≤ 1` and `1 ≤ C`, `k + 1` times the bound `(k!)^2 C^k / ε^(k+1)` of
+`TauCeti.norm_iteratedFDeriv_inv_comp_le` is at most the bound of order `k + 1`. -/
+theorem succ_mul_factorial_sq_mul_pow_div_pow_le (k : ℕ) {ε C : ℝ} (hε : 0 < ε)
+    (hε₁ : ε ≤ 1) (hC : 1 ≤ C) :
+    ((k + 1 : ℕ) : ℝ) * ((k ! : ℝ) ^ 2 * C ^ k / ε ^ (k + 1)) ≤
+      ((k + 1) ! : ℝ) ^ 2 * C ^ (k + 1) / ε ^ (k + 1 + 1) := by
+  have hk : (1 : ℝ) ≤ (k + 1 : ℕ) := by exact_mod_cast Nat.le_add_left 1 k
+  calc ((k + 1 : ℕ) : ℝ) * ((k ! : ℝ) ^ 2 * C ^ k / ε ^ (k + 1))
+      ≤ ((k + 1 : ℕ) : ℝ) * ((k ! : ℝ) ^ 2 * C ^ (k + 1) / ε ^ (k + 1 + 1)) := by
+        gcongr _ * (_ * ?_ / ?_)
+        · exact pow_le_pow_right₀ hC k.le_succ
+        · exact pow_le_pow_of_le_one hε.le hε₁ (k + 1).le_succ
+    _ ≤ ((k + 1 : ℕ) : ℝ) * ((k + 1 : ℕ) * ((k ! : ℝ) ^ 2 * C ^ (k + 1) / ε ^ (k + 1 + 1))) := by
+        gcongr
+        exact le_mul_of_one_le_left (by positivity) hk
+    _ = ((k + 1) ! : ℝ) ^ 2 * C ^ (k + 1) / ε ^ (k + 1 + 1) := by
+        rw [Nat.factorial_succ]
+        push_cast
+        ring
+
+variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] {E : Type*} [NormedAddCommGroup E]
+  [NormedSpace 𝕜 E] {A : Type*} [NormedRing A] [NormedAlgebra 𝕜 A] {g : E → A} {k : ℕ}
+  {z : E × A}
+
+/-- **Derivative bound for a fibrewise multiplication by a reciprocal-type function.** For
+`g : E → A` of class `C^k` with `1 ≤ k`, if `‖z.2‖ ≤ R` and `‖D^j g (z.1)‖ ≤ (j!)^2 C^j / ε^(j+1)`
+for all `j ≤ k`, with `0 < ε ≤ 1` and `1 ≤ C`, as for `g = p⁻¹` in
+`TauCeti.norm_iteratedFDeriv_inv_comp_le`, then the `k`-th iterated derivative of
+`w ↦ (w.1, w.2 * g w.1)` on `E × A` has norm at most `(k!)^2 C^k (R + 1) / ε^(k+1)` at `z`. -/
+theorem norm_iteratedFDeriv_fst_prodMk_snd_mul_comp_fst_le_of_factorial_sq_mul_pow_div_pow
+    (hg : ContDiff 𝕜 k g) (hk : 1 ≤ k) {R ε C : ℝ} (hz : ‖z.2‖ ≤ R) (hε : 0 < ε)
+    (hε₁ : ε ≤ 1) (hC : 1 ≤ C)
+    (hD : ∀ j, j ≤ k → ‖iteratedFDeriv 𝕜 j g z.1‖ ≤ (j ! : ℝ) ^ 2 * C ^ j / ε ^ (j + 1)) :
+    ‖iteratedFDeriv 𝕜 k (fun w : E × A ↦ (w.1, w.2 * g w.1)) z‖ ≤
+      (k ! : ℝ) ^ 2 * C ^ k * (R + 1) / ε ^ (k + 1) := by
+  have hR : 0 ≤ R := (norm_nonneg _).trans hz
+  refine (norm_iteratedFDeriv_fst_prodMk_snd_mul_comp_fst_le hg hk z).trans ?_
+  obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' hk
+  -- The bound `X` on the last derivative of `g`, which dominates the previous one.
+  set X : ℝ := ((m + 1) ! : ℝ) ^ 2 * C ^ (m + 1) / ε ^ (m + 1 + 1) with hX
+  have hX₁ : 1 ≤ X := one_le_factorial_sq_mul_pow_div_pow (m + 1) hε hε₁ hC
+  have hlast : ‖iteratedFDeriv 𝕜 (m + 1) g z.1‖ ≤ X := hD (m + 1) le_rfl
+  have hprev : ((m + 1 : ℕ) : ℝ) * ‖iteratedFDeriv 𝕜 m g z.1‖ ≤ X :=
+    calc ((m + 1 : ℕ) : ℝ) * ‖iteratedFDeriv 𝕜 m g z.1‖
+        ≤ ((m + 1 : ℕ) : ℝ) * ((m ! : ℝ) ^ 2 * C ^ m / ε ^ (m + 1)) := by
+          gcongr
+          exact hD m m.le_succ
+      _ ≤ X := succ_mul_factorial_sq_mul_pow_div_pow_le m hε hε₁ hC
+  refine max_le ?_ ?_
+  · calc (1 : ℝ) ≤ X := hX₁
+      _ ≤ X * (R + 1) := le_mul_of_one_le_right (by positivity) (by linarith)
+      _ = _ := by rw [hX]; ring
+  · rw [Nat.add_sub_cancel]
+    calc ‖z.2‖ * ‖iteratedFDeriv 𝕜 (m + 1) g z.1‖ +
+          ((m + 1 : ℕ) : ℝ) * ‖iteratedFDeriv 𝕜 m g z.1‖
+        ≤ R * X + X := by gcongr
+      _ = _ := by rw [hX]; ring
+
+end FiberwiseMul
 
 end TauCeti

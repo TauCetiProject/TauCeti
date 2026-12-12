@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Valuation.ValuationSubring
-public import TauCeti.Algebra.Group.Hom.TwistedNorm
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori
+public import TauCeti.Algebra.Group.Hom.TwistedNorm.Basic
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.Basic
 -- `Finset.isFixedPt_sum_range_iterate_of_isPeriodicPt`: an additive endomorphism fixes a periodic
 -- orbit sum; `RingHom.pow_apply_eq_self_of_sum_range_pow_apply_eq_one`: an element whose orbit sum
 -- of length `n` is `1` is fixed by `σ ^ n`.

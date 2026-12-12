@@ -12,6 +12,9 @@ public import Mathlib.Analysis.BoxIntegral.Basic
 
 Box integrals against the volume (or any scalar box-additive map) can be moved along a linear
 isometry, so that results can pass to the completion of the codomain.
+
+The file also defines `BoxIntegral.Prepartition.withTags` and evaluates the integral sum over a
+tagged prepartition with a single box.
 -/
 
 public section
@@ -20,8 +23,57 @@ noncomputable section
 
 open BoxIntegral MeasureTheory
 
+namespace BoxIntegral.Prepartition
+
+open scoped Classical in
+/-- Equip a prepartition with tags in the ambient closed box, using its upper corner for boxes
+outside the prepartition. -/
+def withTags {ι : Type*} {J : Box ι}
+    (p : Prepartition J) (t : ∀ K ∈ p, Box.Icc J) : TaggedPrepartition J :=
+  let tag (K : Box ι) : Box.Icc J := if hK : K ∈ p then t K hK else ⟨J.upper, J.upper_mem_Icc⟩
+  { toPrepartition := p
+    tag K := tag K
+    tag_mem_Icc K := (tag K).property }
+
+/-- Adding tags leaves the underlying prepartition unchanged. -/
+@[simp] theorem withTags_toPrepartition
+    {ι : Type*} {J : Box ι} (p : Prepartition J) (t : ∀ K ∈ p, Box.Icc J) :
+    (p.withTags t).toPrepartition = p := by
+  rw [withTags]
+
+/-- On member boxes, adding tags uses the supplied tag. -/
+@[simp] theorem withTags_tag_of_mem
+    {ι : Type*} {J : Box ι} (p : Prepartition J) (t : ∀ K ∈ p, Box.Icc J)
+    {K : Box ι} (hK : K ∈ p) :
+    (p.withTags t).tag K = t K hK := by
+  rw [withTags]
+  simp only [dite_eq_left hK]
+
+/-- Adding tags preserves membership in the prepartition. -/
+@[simp] theorem mem_withTags_iff
+    {ι : Type*} {J : Box ι} (p : Prepartition J) (t : ∀ K ∈ p, Box.Icc J) {K : Box ι} :
+    K ∈ p.withTags t ↔ K ∈ p :=
+  Iff.rfl
+
+end BoxIntegral.Prepartition
+
 variable {ι E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [NormedAddCommGroup F] [NormedSpace ℝ F]
+
+/-- The tagged prepartition consisting of one box `J` has the untagged prepartition `{J}`. -/
+@[simp]
+theorem BoxIntegral.TaggedPrepartition.single_toPrepartition {I J : Box ι} (hJ : J ≤ I)
+    {x : ι → ℝ} (h : x ∈ Box.Icc I) :
+    (TaggedPrepartition.single I J hJ x h).toPrepartition = Prepartition.single I J hJ :=
+  rfl
+
+/-- The integral sum over the tagged prepartition consisting of one box `J` tagged at `x` is the
+single Riemann term `vol J (f x)`. -/
+@[simp]
+theorem BoxIntegral.integralSum_single {I J : Box ι} (f : (ι → ℝ) → E) (vol : ι →ᵇᵃ E →L[ℝ] F)
+    (hJ : J ≤ I) {x : ι → ℝ} (h : x ∈ Box.Icc I) :
+    integralSum f vol (TaggedPrepartition.single I J hJ x h) = vol J (f x) := by
+  simp [integralSum, Prepartition.single_boxes]
 
 /-- A linear map commutes with the integral sum of a function against the scalar box-additive map
 `vol.toSMul` over a tagged prepartition: the sums of `e ∘ g` are the images under `e` of those of

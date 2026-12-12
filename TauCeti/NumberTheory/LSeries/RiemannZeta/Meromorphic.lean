@@ -32,10 +32,12 @@ other zero lies in the open critical strip `0 < Re s < 1`.
 
 * `TauCeti.meromorphic_riemannZeta`: `riemannZeta` is meromorphic on `ℂ`.
 * `TauCeti.meromorphicOrderAt_riemannZeta_one`: `meromorphicOrderAt riemannZeta 1 = -1`.
+* `TauCeti.not_analyticAt_riemannZeta_one`: `riemannZeta` is not analytic at `1`.
 * `TauCeti.meromorphicOrderAt_riemannZeta_pos_iff`:
   `0 < meromorphicOrderAt riemannZeta s ↔ riemannZeta s = 0`.
 * `TauCeti.zeroFreeRightOf_riemannZeta_iff`:
   `ZeroFreeRightOf σ riemannZeta ↔ ∀ s, σ < Re s → riemannZeta s ≠ 0`.
+* `TauCeti.zeroFreeRightOf_one_riemannZeta`: `riemannZeta` is zero-free right of `1`.
 * `TauCeti.analyticOnNhd_riemannZeta_closedBall`: analyticity on `closedBall c r` for
   `r < |Im c|`.
 * `TauCeti.re_lt_one_of_riemannZeta_eq_zero`: every zero of `riemannZeta` has `Re s < 1`.
@@ -84,6 +86,12 @@ theorem meromorphicOrderAt_riemannZeta_one :
   simpa using (meromorphic_riemannZeta 1).meromorphicOrderAt_eq_neg_one_of_tendsto_sub_smul
     one_ne_zero riemannZeta_residue_one
 
+/-- The Riemann zeta function is not analytic at its pole `1`. -/
+theorem not_analyticAt_riemannZeta_one : ¬ AnalyticAt ℂ riemannZeta 1 := fun h ↦ by
+  have h0 := h.meromorphicOrderAt_nonneg
+  rw [meromorphicOrderAt_riemannZeta_one] at h0
+  exact absurd h0 (by decide)
+
 /-- The Riemann zeta function has positive meromorphic order at `s` if and only if
 `riemannZeta s = 0`. -/
 @[simp]
@@ -100,6 +108,12 @@ theorem zeroFreeRightOf_riemannZeta_iff {σ : ℝ} :
     ZeroFreeRightOf σ riemannZeta ↔ ∀ s : ℂ, σ < s.re → riemannZeta s ≠ 0 :=
   zeroFreeRightOf_iff.trans <| forall₂_congr fun _ _ => by
     rw [← not_lt, meromorphicOrderAt_riemannZeta_pos_iff]
+
+/-- `riemannZeta` is zero-free right of `1`: it has no zero with `1 < re s`
+(`riemannZeta_ne_zero_of_one_le_re`). The pole at `1` lies on the boundary line, outside this
+half-plane. -/
+theorem zeroFreeRightOf_one_riemannZeta : ZeroFreeRightOf 1 riemannZeta :=
+  zeroFreeRightOf_riemannZeta_iff.2 fun _ hs ↦ riemannZeta_ne_zero_of_one_le_re hs.le
 
 /-- The Riemann zeta function is analytic on every closed disc `closedBall c r` with
 `r < |c.im|`, since such a disc does not contain the pole `1`. -/

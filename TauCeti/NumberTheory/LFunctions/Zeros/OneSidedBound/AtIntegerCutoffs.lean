@@ -68,7 +68,8 @@ theorem eventually_primeRemainder_natCast_le_of_totalRemainder_bound (P : Parame
     exact Nat.floor_le_of_le hmax
   have hm₀ : (0 : ℝ) < m := (sqrt_pos.mpr (Nat.cast_pos.mpr hx₀)).trans_le hm
   exact ⟨x₁, Nat.cast_pos.mpr hx₁, log b, log_natCast_nonneg _, m, hlog₁, hlogb, hm,
-    P.primeRemainder_le_of_totalRemainder_bound hclass (Nat.cast_pos.mpr ha)
-      (Nat.cast_pos.mpr hx₀) (Nat.cast_pos.mpr hx₁) hN hm₀ hcard hrem⟩
+    P.primeRemainder_le_of_totalRemainder_bound (Nat.cast_pos.mpr ha) hm₀ hcard
+      (P.totalRemainder_eq_primeRemainder hclass (Nat.cast_nonneg _) (Nat.cast_pos.mpr hx₀)
+        (Nat.cast_pos.mpr hx₁) hN) hrem⟩
 
 end TauCeti.OneSidedBound.Parameters

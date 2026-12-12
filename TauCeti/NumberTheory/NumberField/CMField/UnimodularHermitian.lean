@@ -8,7 +8,10 @@ module
 public import Mathlib.LinearAlgebra.Matrix.Hermitian
 public import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.Basic
 public import TauCeti.NumberTheory.NumberField.CMField.Completion.Hermitian
-import TauCeti.NumberTheory.NumberField.CMField.ResidueField
+import TauCeti.NumberTheory.NumberField.CMField.IntegralAdeleNorm
+import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
+import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Profinite
+import TauCeti.RingTheory.Hilbert90.Unitary
 
 /-!
 # Orthonormal bases of unimodular hermitian matrices over the integral finite adeles
@@ -46,8 +49,16 @@ The proof is place by place.
 * `Matrix.IsHermitian.exists_conjTranspose_mul_mul_eq_one_of_forall_conjPlace_eq`: a hermitian
   matrix over `Ô` with unit determinant satisfies `kᴴ * b * k = 1` for some `k` over `Ô`, when
   every place fixed by conjugation is odd and unramified over `E⁺`.
-* `Matrix.IsHermitian.exists_conjTranspose_mul_mul_eq_one_of_isPrimitiveRoot`: the same when
-  `E` contains a primitive fourth and a primitive seventh root of unity.
+* `Matrix.IsHermitian.exists_eq_one_add_mul_sub_one_conjTranspose_mul_mul_eq_one`: when `E`
+  contains a primitive fourth and a primitive seventh root of unity, `gᴴ * b * g = 1` for some
+  `g = 1 + W * (b - 1)` over `Ô`, an orthonormal basis congruent to `1` modulo `b - 1`.
+* `Matrix.IsHermitian.exists_conjTranspose_mul_mul_eq_one_of_isPrimitiveRoot`: the same without
+  the congruence, that is `kᴴ * b * k = 1` for an invertible `k` over `Ô`.
+
+The congruent version is not proved place by place: it is the case of the trivial automorphism of
+Hilbert's Theorem 90 for unitary groups over the profinite ring `Ô`
+(`TauCeti.TameHilbert90.exists_fixed_orthonormal_frame`), which needs some `c ∈ Ô` with
+`c - conj c` invertible (`NumberField.IsCMField.exists_isUnit_sub_star_integralAdeles`).
 
 ## References
 
@@ -55,8 +66,16 @@ The proof is place by place.
   unimodular hermitian lattices over local rings of integers.
 * `grh-lean`, https://github.com/lsernau/grh-lean, file `src/Lib/Adelic/Witt/WittTheorem.lean`
   (declaration `New.exists_orthonormal_Ô`); Apache 2.0, Copyright 2026 Anthropic, PBC. The
-  statement, under the `5040` condition, follows that declaration; the proof here, place by place
-  through Gram–Schmidt over the local rings `O_w`, is independent of that code.
+  statement of `exists_conjTranspose_mul_mul_eq_one_of_isPrimitiveRoot`, under the `5040`
+  condition, follows that declaration; its proof here is derived from the ported frame lemma
+  `exists_eq_one_add_mul_sub_one_conjTranspose_mul_mul_eq_one` below. The proof of
+  `exists_conjTranspose_mul_mul_eq_one_of_forall_conjPlace_eq`, place by place through
+  Gram–Schmidt over the local rings `O_w`, is independent of that code.
+* `exists_eq_one_add_mul_sub_one_conjTranspose_mul_mul_eq_one` is ported from
+  `leanprover-community/riemann-hypothesis` at commit `bc0e48a9c6` (Apache 2.0; it descends from
+  `lsernau/grh-lean`), file `src/Lib/GaloisRep/Hilbert90/UnitaryGroups.lean`
+  (`New.exists_orthonormal_frame_Ô`), recast on Tau Ceti's `integralAdeles` and the `ζ₄`, `ζ₇`
+  hypotheses.
 -/
 
 public section
@@ -211,6 +230,21 @@ theorem exists_conjTranspose_mul_mul_eq_one_of_forall_conjPlace_eq [Fintype ι] 
       ValuationSubring.subtype_apply] using congrFun (congrFun (hplace w) i) j
   exact ⟨IsUnit.of_mul_eq_one_right _ hkb, hkb⟩
 
+/-- **Orthonormal frames congruent to `1` modulo `b - 1`.** If the CM field `E` contains a
+primitive fourth and a primitive seventh root of unity, every hermitian matrix `b` over the
+integral finite adeles `Ô` whose determinant is a unit of `Ô` satisfies `gᴴ * b * g = 1` for a
+matrix `g = 1 + W * (b - 1)` over `Ô`. -/
+theorem exists_eq_one_add_mul_sub_one_conjTranspose_mul_mul_eq_one [Fintype ι] [DecidableEq ι]
+    {b : Matrix ι ι (integralAdeles (𝓞 E) E)} (hb : b.IsHermitian) {ζ₄ ζ₇ : E}
+    (h₄ : IsPrimitiveRoot ζ₄ 4) (h₇ : IsPrimitiveRoot ζ₇ 7) (hdet : IsUnit b.det) :
+    ∃ g W : Matrix ι ι (integralAdeles (𝓞 E) E), g = 1 + W * (b - 1) ∧ gᴴ * b * g = 1 := by
+  -- the case `τ = id` of the orthonormal frames of Hilbert's Theorem 90 for unitary groups
+  obtain ⟨c, hc⟩ := exists_isUnit_sub_star_integralAdeles h₄ h₇
+  obtain ⟨g, ⟨W, hg⟩, -, hframe⟩ := TauCeti.TameHilbert90.exists_fixed_orthonormal_frame
+    (τ := RingHom.id _) (p := 1) (pow_one _) (e := 1) (by simp) (fun _ ↦ rfl) rfl hc
+    ((isUnit_iff_isUnit_det b).2 hdet) hb (by simp)
+  exact ⟨g, W, hg, hframe⟩
+
 /-- **Unimodular hermitian matrices over the integral finite adeles have orthonormal bases, under
 the `5040` condition.** If the CM field `E` contains a primitive fourth and a primitive seventh
 root of unity (for instance a primitive `5040`-th root of unity), every hermitian matrix `b` over
@@ -221,12 +255,8 @@ theorem exists_conjTranspose_mul_mul_eq_one_of_isPrimitiveRoot [Fintype ι] [Dec
     {ζ₄ ζ₇ : E}
     (h₄ : IsPrimitiveRoot ζ₄ 4) (h₇ : IsPrimitiveRoot ζ₇ 7)
     (hdet : IsUnit b.det) :
-    ∃ k : Matrix ι ι (integralAdeles (𝓞 E) E), IsUnit k ∧ kᴴ * b * k = 1 :=
-  hb.exists_conjTranspose_mul_mul_eq_one_of_forall_conjPlace_eq
-    (fun w h ↦ (two_notMem_and_exists_sub_notMem_of_isPrimitiveRoot h₄ h₇ w.asIdeal
-      (HeightOneSpectrum.map_asIdeal_of_conjPlace_eq h)).1)
-    (fun w h ↦ (two_notMem_and_exists_sub_notMem_of_isPrimitiveRoot h₄ h₇ w.asIdeal
-      (HeightOneSpectrum.map_asIdeal_of_conjPlace_eq h)).2)
-    hdet
+    ∃ k : Matrix ι ι (integralAdeles (𝓞 E) E), IsUnit k ∧ kᴴ * b * k = 1 := by
+  obtain ⟨k, -, -, hk⟩ := hb.exists_eq_one_add_mul_sub_one_conjTranspose_mul_mul_eq_one h₄ h₇ hdet
+  exact ⟨k, IsUnit.of_mul_eq_one_right _ hk, hk⟩
 
 end Matrix.IsHermitian

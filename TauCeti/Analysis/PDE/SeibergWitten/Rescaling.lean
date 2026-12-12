@@ -52,8 +52,13 @@ uniform bounds on the blown-up fields, is in
 
 ## Main results
 
+* `TauCeti.SeibergWitten.mul_sqrt_mul_sqrt_two_eq_one` and
+  `TauCeti.SeibergWitten.tendsto_nhds_zero_of_sq_mul_eq`: the length scale satisfies `h √r √2 = 1`,
+  and `h → 0` as `r → ∞`.
 * `TauCeti.SeibergWitten.smul_add_hodgeStar_smul_eq_iff`: the curvature equation at parameter `r`
   for `F` is the flat curvature equation for `h² F` with forcing `h² η`, when `h² r = 1 / 2`.
+* `TauCeti.SeibergWitten.tendsto_sq_smul_of_norm_le`: the blown-up forcing `h² η` of bounded
+  forcings tends to zero as `r → ∞`.
 * `TauCeti.SeibergWitten.sum_sum_covariantDeriv_comp_add_smul_eq_zero_iff` and
   `TauCeti.SeibergWitten.add_hodgeStar_extDeriv_comp_add_smul_eq_iff`: the Dirac and curvature
   equations of the blown-up fields at `y` are those of the original fields at `x₀ + h • y`.
@@ -90,6 +95,38 @@ variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [Fact (fin
 local instance instFiniteDimensionalRealRescaling : FiniteDimensional ℝ V :=
   .of_fact_finrank_eq_succ 3
 
+/-! ### The length scale -/
+
+/-- The parameter `r` is positive at the length scale `h`, `h ^ 2 * r = 1 / 2`. -/
+theorem pos_of_sq_mul_eq {h r : ℝ} (hr : h ^ 2 * r = 1 / 2) : 0 < r :=
+  pos_of_mul_pos_right (by rw [hr]; norm_num) (sq_nonneg h)
+
+/-- At the length scale `h = (2 r)^(-1/2)` of the parameter `r`, `h √r √2 = 1`. -/
+theorem mul_sqrt_mul_sqrt_two_eq_one {h r : ℝ} (hh : 0 < h) (hr : h ^ 2 * r = 1 / 2) :
+    h * √r * √2 = 1 := by
+  refine (pow_eq_one_iff_of_nonneg (by positivity) two_ne_zero).1 ?_
+  rw [mul_pow, mul_pow, Real.sq_sqrt (pos_of_sq_mul_eq hr).le, Real.sq_sqrt zero_le_two]
+  linarith
+
+/-- At the length scale `h = (2 r)^(-1/2)` of the parameter `r`, a distance `c / √r` is `c √2 h`. -/
+theorem div_sqrt_eq_mul_sqrt_two_mul {h r : ℝ} (hh : 0 < h) (hr : h ^ 2 * r = 1 / 2) (c : ℝ) :
+    c / √r = c * √2 * h := by
+  rw [div_eq_iff (Real.sqrt_pos.2 (pos_of_sq_mul_eq hr)).ne']
+  linear_combination -c * mul_sqrt_mul_sqrt_two_eq_one hh hr
+
+/-- Along a filter on which `r → ∞`, the length scales `h = (2 r)^(-1/2)` tend to zero. -/
+theorem tendsto_nhds_zero_of_sq_mul_eq {I : Type*} {l : Filter I} {h r : I → ℝ}
+    (hh : ∀ᶠ i in l, 0 < h i) (hr : ∀ᶠ i in l, h i ^ 2 * r i = 1 / 2)
+    (hrl : Tendsto r l atTop) : Tendsto h l (𝓝 0) := by
+  have hsq : Tendsto (fun i ↦ h i ^ 2) l (𝓝 0) := by
+    have hlim := (tendsto_inv_atTop_zero.comp hrl).const_mul (1 / 2 : ℝ)
+    rw [mul_zero] at hlim
+    refine hlim.congr' (hr.mono fun i hi ↦ ?_)
+    rw [Function.comp_apply, eq_comm, eq_mul_inv_iff_mul_eq₀ (pos_of_sq_mul_eq hi).ne', hi]
+  have hsqrt := hsq.sqrt
+  rw [Real.sqrt_zero] at hsqrt
+  exact hsqrt.congr' (hh.mono fun i hi ↦ Real.sqrt_sq hi.le)
+
 /-! ### The equations under rescaling -/
 
 /-- **The curvature equation under rescaling.** If `h² r = 1 / 2`, the large-parameter curvature
@@ -113,6 +150,20 @@ theorem smul_add_hodgeStar_smul_eq_iff {h r : ℝ} (hr : h ^ 2 * r = 1 / 2) (ω 
   rw [quadraticTwoForm_sqrt_smul o ρ hkl hr₀, Submodule.coe_smul, map_smul, ← smul_add, h₈, h₂,
     ← smul_smul, ← smul_smul, ← smul_sub, ← smul_sub, (smul_right_injective _ hh).eq_iff]
 
+/-- **The blown-up forcing tends to zero.** If `h i ^ 2 * r i = 1 / 2`, `r i → ∞` along `l` and
+the forcings `η i` are bounded by `K`, the blown-up forcing `h i ^ 2 • η i = η i / (2 r i)` tends
+to zero along `l`. -/
+theorem tendsto_sq_smul_of_norm_le {τ F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    {l : Filter τ} {h r : τ → ℝ} {η : τ → F} {K : ℝ} (hr : ∀ i, h i ^ 2 * r i = 1 / 2)
+    (hrl : Tendsto r l atTop) (hη : ∀ i, ‖η i‖ ≤ K) :
+    Tendsto (fun i ↦ h i ^ 2 • η i) l (𝓝 0) := by
+  -- Since `h² = 1 / (2 r)`, the factor `h²` tends to zero, and `η` is bounded.
+  have hh2 : Tendsto (fun i ↦ h i ^ 2) l (𝓝 0) := by
+    refine ((tendsto_const_nhds (x := (1 / 2 : ℝ))).div_atTop hrl).congr' ?_
+    filter_upwards [hrl.eventually_gt_atTop 0] with i hi
+    exact ((eq_div_iff hi.ne').2 (hr i)).symm
+  exact hh2.zero_smul_isBoundedUnder_le (isBoundedUnder_of ⟨K, hη⟩)
+
 variable {ν κ : Type*} [Fintype ν] [Fintype κ]
 
 omit [Fact (finrank ℝ V = 4)] [FiniteDimensional ℂ W] in
@@ -128,6 +179,16 @@ theorem sum_sum_covariantDeriv_comp_add_smul_eq_zero_iff {h : ℝ} (hh : h ≠ 0
   simp only [covariantDeriv_comp_add_smul, FunLike.coe_smul, Pi.smul_apply, Complex.real_smul,
     mul_smul, ← Finset.smul_sum, smul_eq_zero, Complex.ofReal_eq_zero, hh, false_or]
 
+/-- **The curvature of the blown-up connection.** Pulling a connection form `b` back along
+`z ↦ x₀ + h • z`, which turns it into `z ↦ h • b (x₀ + h • z)`, multiplies its real curvature
+`F = -db`, read as a two-vector, by `h²`. -/
+theorem alternatingFormEquiv_symm_neg_extDeriv_comp_add_smul (h : ℝ)
+    (b : V → V [⋀^Fin 1]→L[ℝ] ℝ) (x₀ y : V) :
+    (alternatingFormEquiv V 2).symm (-extDeriv (fun z ↦ h • b (x₀ + h • z)) y) =
+      h ^ 2 • (alternatingFormEquiv V 2).symm (-extDeriv b (x₀ + h • y)) := by
+  rw [← Pi.smul_def, extDeriv_fun_smul, extDeriv_comp_add_smul, smul_smul, ← sq,
+    ← smul_neg, map_smul]
+
 /-- **The curvature equation of the blown-up connection.** If `h² r = 1 / 2`, the curvature
 `F = i F_a = -db` of a connection form `b` solves the large-parameter equation
 `F + ⋆F = (r / 4) ω - q(√r ψ) - η` at `x₀ + h • y` exactly when the curvature of the blown-up
@@ -142,11 +203,7 @@ theorem add_hodgeStar_extDeriv_comp_add_smul_eq_iff {h r : ℝ} (hr : h ^ 2 * r 
       (alternatingFormEquiv V 2).symm (-extDeriv b (x₀ + h • y)) +
           o.hodgeStar hkl ((alternatingFormEquiv V 2).symm (-extDeriv b (x₀ + h • y))) =
         (r / 4) • ω - (quadraticTwoForm o ρ hkl (((√r : ℝ) : ℂ) • ψ) : ⋀[ℝ]^2 V) - η := by
-  have hF : (alternatingFormEquiv V 2).symm (-extDeriv (fun z ↦ h • b (x₀ + h • z)) y) =
-      h ^ 2 • (alternatingFormEquiv V 2).symm (-extDeriv b (x₀ + h • y)) := by
-    rw [← Pi.smul_def, extDeriv_fun_smul, extDeriv_comp_add_smul, smul_smul, ← sq,
-      ← smul_neg, map_smul]
-  rw [hF]
+  rw [alternatingFormEquiv_symm_neg_extDeriv_comp_add_smul]
   exact smul_add_hodgeStar_smul_eq_iff hkl hr ω _ η ψ
 
 /-! ### Gauge invariance of the flat limiting equations -/

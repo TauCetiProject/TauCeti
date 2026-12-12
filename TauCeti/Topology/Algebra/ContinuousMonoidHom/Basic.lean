@@ -9,6 +9,7 @@ public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 public import Mathlib.Topology.Algebra.Group.Quotient
 public import Mathlib.Analysis.Complex.Basic
 public import TauCeti.Algebra.Group.Subgroup.Ker
+public import TauCeti.Algebra.GroupAction.TypeTags
 public import TauCeti.Topology.Algebra.Group.Units
 public import TauCeti.GroupTheory.GroupAction.FixedPoints
 public import TauCeti.GroupTheory.OrderOfElement.Basic
@@ -28,7 +29,9 @@ identity, and composition laws, and the continuous lift through a quotient by a 
 `Subgroup.quotientContinuousMonoidHomEquiv` identifies continuous homomorphisms out of the quotient
 with those whose kernels contain the normal subgroup.
 Named compatibility proofs describe subgroup inclusions and composition of scalar/coefficient maps
-for pullbacks of cochains; composition uses Mathlib's semiconjugacy API.
+for pullbacks of cochains; composition uses Mathlib's semiconjugacy API. A continuous homomorphism
+compatible with actions on a monoid `M` is likewise compatible with the identity of `Additive M`
+(`ContinuousMonoidHom.id_additive_smul_of_smul_eq`).
 `Subgroup.fixedPoints_subtype_quotientMk_smul` records compatibility of the quotient map with the
 inclusion of additive fixed points, without a continuity assumption on the action.
 Values of a continuous homomorphism from a compact monoid to a discrete left-cancellative monoid
@@ -37,13 +40,16 @@ A homomorphism, multiplicative or additive, from a group with continuous left tr
 kernel is continuous for every topology on the target; for a multiplicative homomorphism into a
 discrete target, continuity is equivalent to openness of the kernel. The projections of a product of
 topological monoids onto its factors are packaged as `ContinuousMonoidHom.proj`, next to Mathlib's
-`ContinuousMonoidHom.fst` and `ContinuousMonoidHom.snd`. Inverses and integer powers of continuous
-homomorphisms into a commutative topological group are computed pointwise, and the multiplicative
-isomorphism underlying a continuous multiplicative isomorphism has the same underlying function. A
-topologically embedded continuous group homomorphism is also packaged as a continuous
-multiplicative equivalence with its range, with forward and inverse computation rules. The file
-also records the agreement of finite order before and after forgetting continuity, and the open
-kernel of a finite-order continuous character into the units of a `T1` commutative integral domain.
+`ContinuousMonoidHom.fst` and `ContinuousMonoidHom.snd`. Continuous homomorphisms into a commutative
+topological monoid carry the `IsOneApply` and `IsMulApply` instances, so Mathlib's generic `FunLike`
+evaluation API (`FunLike.evalMonoidHom`, `prod_apply`) computes them pointwise. Inverses and integer
+powers of continuous homomorphisms into a commutative topological group are computed pointwise too,
+and the multiplicative isomorphism underlying a continuous multiplicative isomorphism has the same
+underlying function. A topologically embedded continuous group homomorphism is also packaged as a
+continuous multiplicative equivalence with its range, with forward and inverse computation rules.
+The file also records the agreement of finite order before and after forgetting continuity, and the
+open kernel of a finite-order continuous character into the units of a `T1` commutative integral
+domain.
 Kernels of continuous homomorphisms into a `T1` monoid are closed, so on a compact group the
 common kernel of a family of them is approximated from outside by the common kernels of its
 finite subfamilies, and the range of a continuous homomorphism out of a compact group into a
@@ -263,15 +269,29 @@ theorem _root_.ContinuousMonoidHom.ker_inv {A E : Type*} [Group A] [TopologicalS
     (f⁻¹).ker = f.ker :=
   MonoidHom.ker_inv f.toMonoidHom
 
+/-- The trivial continuous homomorphism into a topological monoid is `1` pointwise, so the generic
+`FunLike` evaluation API (`one_apply`, `FunLike.evalMonoidHom`) applies to it. -/
+@[to_additive /-- The trivial continuous additive homomorphism into a topological additive monoid
+is `0` pointwise. -/]
+instance _root_.ContinuousMonoidHom.instIsOneApply {A E : Type*} [Monoid A] [TopologicalSpace A]
+    [Monoid E] [TopologicalSpace E] : IsOneApply (A →ₜ* E) :=
+  ⟨ContinuousMonoidHom.one_toFun A E⟩
+
+/-- Products of continuous homomorphisms into a commutative topological monoid are computed
+pointwise, so the generic `FunLike` lemmas such as `prod_apply` apply to them. -/
+@[to_additive /-- Sums of continuous additive homomorphisms into a commutative additive
+topological monoid are computed pointwise. -/]
+instance _root_.ContinuousMonoidHom.instIsMulApply {A E : Type*} [Monoid A] [TopologicalSpace A]
+    [CommMonoid E] [TopologicalSpace E] [ContinuousMul E] : IsMulApply (A →ₜ* E) :=
+  ⟨ContinuousMonoidHom.mul_apply⟩
+
 /-- Integer powers of continuous homomorphisms into a commutative topological group are computed
 pointwise. -/
 @[simp]
 theorem _root_.ContinuousMonoidHom.zpow_apply {A E : Type*} [Monoid A] [TopologicalSpace A]
     [CommGroup E] [TopologicalSpace E] [IsTopologicalGroup E] (f : A →ₜ* E) (n : ℤ) (a : A) :
     (f ^ n) a = f a ^ n :=
-  map_zpow
-    (⟨⟨fun g : A →ₜ* E ↦ g a, by simp [ContinuousMonoidHom.one_toFun]⟩,
-      fun g h ↦ ContinuousMonoidHom.mul_apply g h a⟩ : (A →ₜ* E) →* E) f n
+  map_zpow (FunLike.evalMonoidHom (A →ₜ* E) a) f n
 
 -- The three definitions below are exposed: downstream, `TopRep.res` objects taken along them have
 -- to be definitionally the ones taken along the bare `Subgroup.subtype`, `Subgroup.inclusion` and
@@ -299,6 +319,16 @@ theorem id_subgroupSubtype_smul (M : Type*) [AddZero M] [SMul G M]
     (S : Subgroup G) (s : S) (m : M) :
     (AddMonoidHom.id M) (subgroupSubtype S s • m) = s • (AddMonoidHom.id M) m :=
   rfl
+
+/-- A continuous homomorphism `φ` compatible with the actions on `M` is compatible with them on
+`Additive M` in the form `TauCeti.ContCohomology.explicitMap2` asks of the identity coefficient
+map. -/
+theorem _root_.ContinuousMonoidHom.id_additive_smul_of_smul_eq {H' G' M' : Type*} [Monoid H']
+    [Monoid G'] [TopologicalSpace H'] [TopologicalSpace G'] [Monoid M']
+    [MulDistribMulAction H' M'] [MulDistribMulAction G' M'] (φ : H' →ₜ* G')
+    (hφ : ∀ (h : H') (m : M'), h • m = φ h • m) (h : H') (m : Additive M') :
+    AddMonoidHom.id (Additive M') (φ h • m) = h • AddMonoidHom.id (Additive M') m := by
+  simpa using congrArg (@Additive.ofMul M') (hφ h m.toMul).symm
 
 /-- The inclusion of a subgroup into a larger subgroup, both carrying the subspace topology, as a
 continuous homomorphism. -/
@@ -366,6 +396,12 @@ theorem _root_.Subgroup.inverseConjugationHom_apply [SeparatelyContinuousMul G] 
   apply Subtype.ext
   change ((MulAut.conjNormal g⁻¹ : MulAut N) n : G) = _
   simp
+
+/-- Inverse conjugation by `g` on a normal subgroup is `MulAut.conjNormal g⁻¹`. -/
+theorem _root_.Subgroup.inverseConjugationHom_apply_eq_conjNormal_inv [SeparatelyContinuousMul G]
+    (N : Subgroup G) [N.Normal] (g : G) (n : N) :
+    _root_.Subgroup.inverseConjugationHom N g n = MulAut.conjNormal g⁻¹ n :=
+  (rfl)
 
 /-- Inverse conjugation by the identity is the identity continuous homomorphism. -/
 @[simp]

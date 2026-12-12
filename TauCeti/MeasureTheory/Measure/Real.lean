@@ -28,6 +28,10 @@ determines the measure outright.
 
 * `MeasureTheory.Measure.measureReal_le_sum_div_of_le` — a bound by a finite sum divided by a
   nonzero constant passes to real-valued measures when each summand is finite;
+* `MeasureTheory.Measure.measureReal_iUnion_fintype_le_card_mul` — a uniform bound on the real
+  measures of a finite family gives a bound on the real measure of its union;
+* `MeasureTheory.Measure.measureReal_eq_sum_indicator_one_mul` — on a finite space, the real
+  mass of a set is the sum of the masses of its points;
 * `MeasureTheory.sum_measureReal_preimage_singleton_inter` — the measurable fibres of a map into
   a finite type split the mass of every set of finite measure;
 * `MeasureTheory.measureReal_iUnion` — the real measure is countably additive on disjoint
@@ -58,6 +62,14 @@ open scoped Pointwise ENNReal
 
 namespace MeasureTheory.Measure
 
+/-- The real measure of a finite union is at most the number of sets times a uniform bound
+on their real measures. -/
+theorem measureReal_iUnion_fintype_le_card_mul {Ω ι : Type*} [MeasurableSpace Ω] [Fintype ι]
+    (μ : Measure Ω) {E : ι → Set Ω} {c : ℝ} (h : ∀ i, μ.real (E i) ≤ c) :
+    μ.real (⋃ i, E i) ≤ Fintype.card ι * c := by
+  refine (measureReal_iUnion_fintype_le E).trans ?_
+  simpa using (Finset.sum_le_sum (fun i (_ : i ∈ Finset.univ) ↦ h i))
+
 /-- A bound by a finite sum of measures divided by a nonzero constant passes to real-valued
 measures when each summand is finite. -/
 theorem measureReal_le_sum_div_of_le {Ω ι : Type*} [MeasurableSpace Ω]
@@ -67,6 +79,15 @@ theorem measureReal_le_sum_div_of_le {Ω ι : Type*} [MeasurableSpace Ω]
     P.real s ≤ (∑ i ∈ I, P.real (t i)) / c.toReal := by
   simpa only [ENNReal.toReal_div, ENNReal.toReal_sum ht, measureReal_def] using
     ENNReal.toReal_mono (ENNReal.div_ne_top (ENNReal.sum_ne_top.mpr ht) hc) h
+
+/-- On a finite space with measurable singletons, the real mass of a set under a finite measure is
+the sum of the masses of its points: `μ s = ∑ x, 𝟙_s x μ {x}`. -/
+theorem measureReal_eq_sum_indicator_one_mul {Ω : Type*} [Fintype Ω] [MeasurableSpace Ω]
+    [MeasurableSingletonClass Ω] (μ : Measure Ω) [IsFiniteMeasure μ] (s : Set Ω) :
+    μ.real s = ∑ x, s.indicator 1 x * μ.real {x} := by
+  classical
+  simp only [indicator_apply, Pi.one_apply, ite_mul, one_mul, zero_mul, ← Finset.sum_filter,
+    sum_measureReal_singleton, Finset.coe_filter, Finset.mem_univ, true_and, ofPred_mem_eq]
 
 /-- **The folded law.** Folding keeps the nonnegative half of `μ` in place and reflects its
 negative half onto the positive half-line. -/

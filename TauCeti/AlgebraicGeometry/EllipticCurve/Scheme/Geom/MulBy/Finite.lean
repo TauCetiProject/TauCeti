@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.QuasiFinite
-public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.FieldPoints
-import Mathlib.AlgebraicGeometry.AlgClosed.Basic
+public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.FieldPoints.Basic
 import Mathlib.AlgebraicGeometry.ZariskisMainTheorem
+import TauCeti.AlgebraicGeometry.RationalPoint.Over
 import TauCeti.AlgebraicGeometry.ResidueField
 import TauCeti.Topology.JacobsonSpace
 
@@ -77,26 +77,27 @@ private theorem finite_preimage_range_mulBy_left {K : Type u} [Field K] [IsAlgCl
     · have : IsEmpty {x : 𝟙_ (Over (Spec (.of K))) ⟶ Over.mk E.structureMap // x ^ n = s} :=
         ⟨fun x ↦ h ⟨x.val, x.property⟩⟩
       infer_instance
-  -- a closed point `z` of the fibre is the image of the `K`-point `pointOfClosedPoint z`, and
-  -- `[n]` sends that point to `σ`, as both are `K`-points with the same image
+  -- Multiplication by `n` sends the rational point at a fibre point to `σ`.
+  have : LocallyOfFiniteType (Over.mk E.structureMap).hom :=
+    inferInstanceAs (LocallyOfFiniteType E.structureMap)
   refine Set.finite_coe_iff.mp (Finite.of_injective (β := {x : 𝟙_ (Over (Spec (.of K))) ⟶
     Over.mk E.structureMap // x ^ n = s})
-    (fun z ↦ ⟨Over.homMk (pointOfClosedPoint E.structureMap z.val z.property.2)
-      (by simpa using pointOfClosedPoint_comp E.structureMap z.val z.property.2), ?_⟩) ?_)
-  · have hsec (x : 𝟙_ (Over (Spec (.of K))) ⟶ Over.mk E.structureMap) :
-        x.left ≫ E.structureMap = 𝟙 _ := by simpa using x.w
-    rw [← comp_mulBy]
-    ext1
-    refine ext_of_apply_closedPoint_eq E.structureMap (hsec _) (hsec s) ?_
-    simp only [Over.comp_left, Over.homMk_left, s]
+    (fun z ↦ ⟨TauCeti.RationalPoint.pointOfClosedPoint z.val z.property.2, ?_⟩) ?_)
+  · rw [← comp_mulBy]
+    apply TauCeti.RationalPoint.point_ext
+    simp only [Over.comp_left, s, Over.homMk_left]
     obtain ⟨a, ha⟩ := z.property.1
-    exact (Scheme.Hom.comp_apply ..).trans ((congrArg _ (pointOfClosedPoint_apply ..)).trans
+    have hp := TauCeti.RationalPoint.pointOfClosedPoint_apply (A := Over.mk E.structureMap)
+      z.val z.property.2 (IsLocalRing.closedPoint K)
+    exact (Scheme.Hom.comp_apply ..).trans ((congrArg _ hp).trans
       (ha.symm.trans (congrArg σ (Subsingleton.elim _ _))))
   · intro z z' h
-    have := congrArg (fun x ↦ x.val.left (IsLocalRing.closedPoint K)) h
-    simp only [Over.homMk_left] at this
-    exact Subtype.ext ((pointOfClosedPoint_apply ..).symm.trans
-      (this.trans (pointOfClosedPoint_apply ..)))
+    have hpt := congrArg (fun x ↦ x.val.left (IsLocalRing.closedPoint K)) h
+    have hp := TauCeti.RationalPoint.pointOfClosedPoint_apply (A := Over.mk E.structureMap)
+      z.val z.property.2 (IsLocalRing.closedPoint K)
+    have hp' := TauCeti.RationalPoint.pointOfClosedPoint_apply (A := Over.mk E.structureMap)
+      z'.val z'.property.2 (IsLocalRing.closedPoint K)
+    exact Subtype.ext (hp.symm.trans (hpt.trans hp'))
 
 variable {S : Scheme.{u}} (E : EllipticCurveGeom S)
 

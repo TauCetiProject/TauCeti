@@ -12,6 +12,7 @@ public import TauCeti.RingTheory.LaurentSeries.KaehlerDifferential.Residue
 
 import TauCeti.LinearAlgebra.Trace.RestrictScalars
 import TauCeti.RingTheory.Derivation.Determinant
+import TauCeti.RingTheory.LaurentSeries.LogDeriv
 
 /-!
 # Differential traces and residues on formally étale Laurent extensions

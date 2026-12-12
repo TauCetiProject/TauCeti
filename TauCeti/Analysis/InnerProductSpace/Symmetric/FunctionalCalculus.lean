@@ -41,8 +41,10 @@ calculus of a Hermitian matrix.
 * `LinearMap.IsSymmetric.cfc_eq_sum`: the spectral sum formula over any ordered eigenbasis.
 * `LinearMap.IsSymmetric.isSymmetric_cfc`, `LinearMap.IsSymmetric.cfc_congr`,
   `LinearMap.IsSymmetric.cfc_id`, `LinearMap.IsSymmetric.cfc_add`,
-  `LinearMap.IsSymmetric.cfc_mul`, `LinearMap.IsSymmetric.cfc_comp`: the algebraic laws of the
-  calculus.
+  `LinearMap.IsSymmetric.cfc_mul`, `LinearMap.IsSymmetric.cfc_pow`,
+  `LinearMap.IsSymmetric.cfc_comp`: the algebraic laws of the calculus.
+* `LinearMap.IsSymmetric.cfc_eq_comp_cfc_div`: `f(T) = T g(T)` for `g t = f t / t` when
+  `f 0 = 0`.
 * `LinearMap.IsSymmetric.isPositive_cfc_iff`: `f(T)` is positive if and only if `f` is
   nonnegative at the eigenvalues of `T`.
 * `LinearMap.IsSymmetric.comp_cfc_eq_cfc_comp` and `LinearMap.IsSymmetric.commute_cfc`:
@@ -188,6 +190,23 @@ theorem cfc_add (hT : T.IsSymmetric) (f g : ℝ → ℝ) : hT.cfc (f + g) = hT.c
 theorem cfc_mul (hT : T.IsSymmetric) (f g : ℝ → ℝ) : hT.cfc (f * g) = hT.cfc f * hT.cfc g :=
   ((hT.eq_cfc_iff _).mpr fun _ _ hx ↦ by
     simp [hT.cfc_apply_of_apply_eq_smul _ hx, smul_smul, mul_comm]).symm
+
+/-- **Power law.** The functional calculus commutes with powers: `(fᵏ)(T) = f(T)ᵏ`. -/
+theorem cfc_pow (hT : T.IsSymmetric) (f : ℝ → ℝ) (k : ℕ) : hT.cfc (f ^ k) = hT.cfc f ^ k := by
+  induction k with
+  | zero => simp
+  | succ k ih => rw [pow_succ, hT.cfc_mul, ih, pow_succ]
+
+/-- A function `f` with `f 0 = 0` factors through `T`: `f(T) = T g(T)` for `g t = f t / t`. -/
+theorem cfc_eq_comp_cfc_div (hT : T.IsSymmetric) {f : ℝ → ℝ} (hf : f 0 = 0) :
+    hT.cfc f = T ∘ₗ hT.cfc (fun t ↦ f t / t) := by
+  have h : f = (fun t ↦ t) * fun t ↦ f t / t := by
+    funext t
+    rcases eq_or_ne t 0 with rfl | ht
+    · simp [hf]
+    · simp [mul_div_cancel₀ _ ht]
+  calc hT.cfc f = hT.cfc ((fun t ↦ t) * fun t ↦ f t / t) := congrArg _ h
+    _ = _ := by rw [hT.cfc_mul, hT.cfc_id', mul_eq_comp]
 
 /-- Composition of functions corresponds to iterating the functional calculus:
 `(g ∘ f)(T) = g(f(T))`. -/

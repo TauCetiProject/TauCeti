@@ -56,6 +56,8 @@ line through `x` at `i` and zero elsewhere, which is `Sᵢ`.
 * `TauCeti.exists_iso_simpleRep_of_simple`: over an acyclic quiver every simple representation is
   isomorphic to some `Sᵢ`.
 * `TauCeti.exists_eq_smul_simpleRepGenerator`: `(Sᵢ)ᵢ` is the line spanned by the generator.
+* `TauCeti.simpleRep_obj_hom_ext_generator`: two module maps out of `(Sᵢ)ᵢ` agree when they agree
+  on the generator.
 * `TauCeti.hom_simpleRep_eq_zero_iff` and `TauCeti.simpleRep_hom_eq_zero_iff`: a morphism into or
   out of `Sᵢ` is detected by its component at `i`.
 * `TauCeti.dimVector_simpleRep`: the dimension vector of `Sᵢ` is `Pi.single i 1`.
@@ -132,7 +134,7 @@ instance finiteDimensional_simpleRep_obj (i a : Q) :
 variable (k)
 
 /-- The vector space that the vertex simple `Sᵢ` puts at `i` is the base field. -/
-noncomputable def simpleRepSelfEquiv (i : Q) : (simpleRep k Q i).obj ((Paths.of Q).obj i) ≃ₗ[k] k :=
+noncomputable def simpleRepSelfEquiv (i : Q) : (simpleRep k Q i).obj i ≃ₗ[k] k :=
   (eqToIso (simpleRep_obj_self i)).toLinearEquiv
 
 /-- The canonical generator of the line `(Sᵢ)ᵢ`: the element corresponding to `1 : k`. -/
@@ -152,6 +154,17 @@ theorem exists_eq_smul_simpleRepGenerator {i : Q} (x : (simpleRep k Q i).obj ((P
   refine ⟨simpleRepSelfEquiv k i x, ?_⟩
   rw [simpleRepGenerator, ← LinearEquiv.map_smul, smul_eq_mul, mul_one,
     LinearEquiv.symm_apply_apply]
+
+variable {k} in
+/-- Two morphisms of modules out of the line `(Sᵢ)ᵢ` of a vertex simple agree as soon as they agree
+on the generator. -/
+theorem simpleRep_obj_hom_ext_generator {i : Q} {M : ModuleCat.{u} k}
+    {f g : (simpleRep k Q i).obj ((Paths.of Q).obj i) ⟶ M}
+    (h : f (simpleRepGenerator k i) = g (simpleRepGenerator k i)) : f = g := by
+  refine ModuleCat.hom_ext (LinearMap.ext fun y ↦ ?_)
+  obtain ⟨c, rfl⟩ := exists_eq_smul_simpleRepGenerator k y
+  simp only [map_smul]
+  exact congrArg (c • ·) h
 
 /-- The generator of `(Sᵢ)ᵢ` is nonzero. -/
 theorem simpleRepGenerator_ne_zero (i : Q) : simpleRepGenerator k i ≠ 0 := by
@@ -325,8 +338,8 @@ theorem simpleRepHom_app_of_ne {i : Q} {M : QuiverRep k Q} (x : M.obj ((Paths.of
 @[simp]
 theorem simpleRepHom_app_generator {i : Q} {M : QuiverRep k Q} (x : M.obj ((Paths.of Q).obj i))
     (hx : ∀ {a : Q} (p : Quiver.Path i a), p.length ≠ 0 → M.map p x = 0) :
-    (simpleRepHom x hx).app ((Paths.of Q).obj i) (simpleRepGenerator k i) = x := by
-  have happ : (simpleRepHom x hx).app ((Paths.of Q).obj i)
+    (simpleRepHom x hx).app i (simpleRepGenerator k i) = x := by
+  have happ : (simpleRepHom x hx).app i
       = eqToHom (simpleRep_obj_self i) ≫
         ModuleCat.ofHom (LinearMap.toSpanSingleton k (M.obj ((Paths.of Q).obj i))
           (M.map (𝟙 ((Paths.of Q).obj i)) x)) := dite_eq_left rfl
@@ -351,7 +364,9 @@ theorem isIso_simpleRepHom {i : Q} {M : QuiverRep k Q} (x : M.obj ((Paths.of Q).
       = LinearMap.toSpanSingleton k (M.obj ((Paths.of Q).obj i)) x (simpleRepSelfEquiv k i y) := by
     intro y
     obtain ⟨c, rfl⟩ := exists_eq_smul_simpleRepGenerator k y
-    simp [LinearMap.toSpanSingleton_apply]
+    simp only [map_smul, LinearMap.toSpanSingleton_apply, simpleRepSelfEquiv_apply_generator,
+      smul_eq_mul, mul_one]
+    exact congrArg (c • ·) (simpleRepHom_app_generator x hx)
   have hisoi : IsIso ((simpleRepHom x hx).app ((Paths.of Q).obj i)) := by
     rw [ConcreteCategory.isIso_iff_bijective]
     constructor

@@ -7,10 +7,12 @@ module
 
 public import TauCeti.Analysis.Normed.Module.FiniteDimension
 public import TauCeti.Geometry.Manifold.DeRham.Basic
-public import TauCeti.Geometry.Manifold.DifferentialForm.Closed
+public import TauCeti.Geometry.Manifold.DifferentialForm.Closed.Basic
 public import TauCeti.Geometry.Manifold.DifferentialForm.Naturality
+public import TauCeti.Geometry.Manifold.VectorBundle.ZeroSection
 public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.Liouville
 public import TauCeti.Geometry.Symplectic.Lagrangian.Exact
+import TauCeti.Geometry.Manifold.VectorBundle.Scalar
 
 /-!
 # Graphs of one-forms in a cotangent bundle
@@ -34,7 +36,12 @@ tangent-image predicates of `TauCeti.Geometry.Symplectic.Lagrangian.Manifold`:
 
 In particular the zero section of `T*M` is a Lagrangian map
 (`TauCeti.CotangentBundle.isLagrangianMap_zeroSection`), and so is the graph of the differential
-`df` of a smooth function (`TauCeti.CotangentBundle.isLagrangianMap_section_mextDerivₗ`).
+`df` of a smooth function (`TauCeti.CotangentBundle.isLagrangianMap_section_mextDerivₗ`). Along
+the zero section, `ω` pairs the tangent vector `d0_x(w)` of the zero section with a tangent vector
+`ξ` of `T*M` to the value at `w` of the vertical part of `ξ`, its fibre component in the canonical
+splitting `T_(0_x)(T*M) ≅ T_x M × T*_x M` of `TauCeti.Bundle.zeroSectionTangentEquiv`
+(`TauCeti.CotangentBundle.eval₂_symplecticForm_mfderiv_zeroSection`). So `ω` identifies the normal
+space of the zero section with the cotangent fibre, with the positive sign of `ω = -dλ`.
 
 The same holds after pushing graphs along a smooth map `q : T*M → N` which pulls a two-form `σ`
 back to `ω` and lifts the bundle projection, such as the quotient of `T*M` by a lattice family:
@@ -60,6 +67,8 @@ Lagrangian with primitive `0` (`TauCeti.CotangentBundle.isExactLagrangianMap_zer
 * `TauCeti.CotangentBundle.isLagrangianMap_comp_section_iff`: the graph of `α` pushed along a
   symplectic map lifting the bundle projection is Lagrangian iff `dα = 0`.
 * `TauCeti.CotangentBundle.isLagrangianMap_zeroSection`: the zero section is Lagrangian.
+* `TauCeti.CotangentBundle.eval₂_symplecticForm_mfderiv_zeroSection`: along the zero section, `ω`
+  pairs `d0_x(w)` with `ξ` to the vertical part of `ξ` evaluated at `w`.
 * `TauCeti.CotangentBundle.isLagrangianMap_section_mextDerivₗ`: the graph of `df` is Lagrangian.
 * `TauCeti.CotangentBundle.isExactLagrangianMap_section_iff`: the graph of `α` is exact Lagrangian
   with primitive `h` iff `α = dh`.
@@ -90,6 +99,16 @@ namespace CotangentBundle
 variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
   {I : ModelWithCorners ℝ E H} {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
   [IsManifold I ∞ M]
+
+/-- **The graphs of the multiples of a one-form form a smooth family.** For a smooth one-form `θ`,
+the map `(s, x) ↦ s θ_x` from `ℝ × M` to the cotangent bundle is smooth. -/
+theorem contMDiff_smul_section (θ : SmoothForm I M ℝ 1) :
+    ContMDiff (𝓘(ℝ).prod I) (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) ∞ fun q : ℝ × M ↦
+      TotalSpace.mk' (E →L[ℝ] ℝ) (E := fun y : M ↦ TangentSpace I y →L[ℝ] ℝ) q.2
+        (SmoothForm.degreeOneEquiv (q.1 • θ) q.2) := by
+  refine (contMDiff_fst.smul_totalSpace (𝕜' := ℝ) (n := ∞)
+    ((SmoothForm.degreeOneEquiv θ).contMDiff.comp contMDiff_snd)).congr fun q ↦ ?_
+  simp [map_smul]
 
 /-- **The graph of a one-form pulls the symplectic form back to minus its derivative.** The
 section of the cotangent bundle defined by a smooth one-form `α` pulls the canonical symplectic
@@ -159,6 +178,24 @@ theorem isLagrangianMap_comp_section_iff (hσ : σ.IsNondegenerate)
   · rw [finrank_prod, ContinuousLinearMap.dual_finrank_eq, two_mul]
 
 end Quotient
+
+/-- **The canonical form along the zero section.** At the zero covector over `x`, the canonical
+symplectic form pairs the differential `d0_x(w)` of the zero section with any tangent vector `ξ`
+of `T*M` to `p(w)`, where `p ∈ T*_x M` is the vertical part of `ξ` in the canonical splitting
+`T_(0_x)(T*M) ≅ T_x M × T*_x M`. -/
+theorem eval₂_symplecticForm_mfderiv_zeroSection (x : M) (w : TangentSpace I x)
+    (ξ : TangentSpace (I.prod 𝓘(ℝ, E →L[ℝ] ℝ))
+      (zeroSection (E →L[ℝ] ℝ) (fun y : M ↦ TangentSpace I y →L[ℝ] ℝ) x)) :
+    SmoothBundleForm.eval₂ (symplecticForm I M)
+        (zeroSection (E →L[ℝ] ℝ) (fun y : M ↦ TangentSpace I y →L[ℝ] ℝ) x)
+        (mfderiv I (I.prod 𝓘(ℝ, E →L[ℝ] ℝ))
+          (zeroSection (E →L[ℝ] ℝ) (fun y : M ↦ TangentSpace I y →L[ℝ] ℝ)) x w) ξ =
+      (TauCeti.Bundle.zeroSectionTangentEquiv (I := I) x ξ).2 w := by
+  rw [eval₂_symplecticForm, TauCeti.Bundle.zeroSectionTangentEquiv_apply,
+    symmL_trivializationAt_self, TauCeti.Bundle.mfderiv_zeroSection]
+  refine (strongDualCotangentSymplecticForm_apply (V := E) _ _).trans ?_
+  -- The first factor inclusion `w ↦ (w, 0)` has zero second component.
+  exact sub_zero _
 
 variable [FiniteDimensional ℝ E]
 

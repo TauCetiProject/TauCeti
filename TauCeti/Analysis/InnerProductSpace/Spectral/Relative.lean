@@ -125,7 +125,7 @@ theorem exists_linearEquiv_euclideanSpace_apply_apply (hg : g.IsSymm)
   refine ⟨e, fun x y ↦ ?_⟩
   suffices h : g.compl₁₂ (e : _ →ₗ[ℝ] V) e = innerₗ _ from congr($h x y)
   refine ext_basis (EuclideanSpace.basisFun (Fin (finrank ℝ V)) ℝ).toBasis fun i j ↦ ?_
-  simp only [compl₁₂_apply, LinearEquiv.coe_coe, e, Basis.equiv_apply, Equiv.refl_apply]
+  simp only [compl₁₂_apply, LinearEquiv.coe_toLinearMap, e, Basis.equiv_apply, Equiv.refl_apply]
   simp only [b', Basis.unitsSMul_apply, c, Units.smul_def, Units.val_mk0, map_smul,
     LinearMap.smul_apply, smul_eq_mul, innerₗ_apply_apply, OrthonormalBasis.coe_toBasis,
     EuclideanSpace.basisFun_apply, EuclideanSpace.inner_single_left, PiLp.single_apply]
@@ -178,11 +178,11 @@ private theorem exists_euclidean_model (hg : g.IsSymm) (hpos : ∀ v, v ≠ 0 �
     (symmCompOfNondegenerate_left_apply _ TauCeti.nondegenerate_inner y x).symm
   have hge : g.compl₁₂ (e : E →ₗ[ℝ] V) (e : E →ₗ[ℝ] V) = innerₗ E := by
     ext x y
-    rw [compl₁₂_apply, LinearEquiv.coe_coe, he, innerₗ_apply_apply]
+    rw [compl₁₂_apply, LinearEquiv.coe_toLinearMap, he, innerₗ_apply_apply]
   refine ⟨e, T, fun x y ↦ ?_, he, fun x y ↦ ?_, fun Ω ↦ ?_⟩
   · rw [← hT, real_inner_comm, ← hT]
     exact hq.eq (e x) (e y)
-  · rw [← hT, compl₁₂_apply, LinearEquiv.coe_coe]
+  · rw [← hT, compl₁₂_apply, LinearEquiv.coe_toLinearMap]
   · rw [← map_relativeSpectralSubspace_compl₁₂ e, hge]
     congr 1
     rw [relativeSpectralSubspace_def, Module.End.pointSpectralSubspace_eq_iSup]

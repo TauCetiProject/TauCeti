@@ -224,6 +224,18 @@ theorem wordSeminorm_mono (X : ι → LeftInvariantDerivation I G) {k l : ℕ} (
     (v : lieSmoothVectors I π) : wordSeminorm I π X k v ≤ wordSeminorm I π X l v :=
   Seminorm.endWordSeminorm_mono _ _ hkl v
 
+/-- A family obtained by selecting elements of another family has its word seminorm bounded
+by the larger family's word seminorm times the number of words in the selected family. -/
+theorem wordSeminorm_subfamily_le {κ : Type*} [Fintype κ]
+    (X : ι → LeftInvariantDerivation I G) (Y : κ → LeftInvariantDerivation I G)
+    (a : κ → ι) (ha : ∀ j, Y j = X (a j)) (m : ℕ) (v : lieSmoothVectors I π) :
+    wordSeminorm I π Y m v ≤
+      (Fintype.card (BoundedWord κ m) : ℝ) * wordSeminorm I π X m v := by
+  obtain rfl : Y = fun j ↦ X (a j) := funext ha
+  rw [wordSeminorm_eq_endWordSeminorm, wordSeminorm_eq_endWordSeminorm]
+  exact Seminorm.endWordSeminorm_subfamily_le _
+    (fun i ↦ lieSmoothVectorsDerivative I π (X i)) a m v
+
 /-- **The derivative estimate along a family element.** `P_k(dπ(X_i) v) ≤ P_{k+1}(v)` for the
 word seminorms along any family `X`. -/
 theorem wordSeminorm_lieSmoothVectorsDerivative_le (X : ι → LeftInvariantDerivation I G)

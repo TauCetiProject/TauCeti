@@ -307,17 +307,19 @@ theorem hasDerivAt_toContinuousMap [CompleteSpace E] (hs : 1 / 2 < s) (h : s + 1
       (toContinuousMap T hs (derivative T h a) x) x := by
   have ht : 1 / 2 < t := by linarith
   simp_rw [toContinuousMap_apply]
-  have hder (n : ℤ) (y : ℝ) : HasDerivAt (fun z : ℝ ↦ fourier n (z : AddCircle T) • a.coeff n)
-      ((2 * π * I * n / T * fourier n (y : AddCircle T)) • a.coeff n) y :=
-    (hasDerivAt_fourier T n y).smul_const (a.coeff n)
+  have hder (n : ℤ) (y : ℝ) : HasDerivAt (fun z : ℝ ↦ AddCircle.fourier n (z : AddCircle T) •
+      a.coeff n)
+      ((2 * π * I * n / T * AddCircle.fourier n (y : AddCircle T)) • a.coeff n) y :=
+    (AddCircle.hasDerivAt_fourier T n y).smul_const (a.coeff n)
   have hbound (n : ℤ) (y : ℝ) :
-      ‖(2 * π * I * n / T * fourier n (y : AddCircle T)) • a.coeff n‖ ≤
+      ‖(2 * π * I * n / T * AddCircle.fourier n (y : AddCircle T)) • a.coeff n‖ ≤
         ‖(derivative T h a).coeff n‖ := by
-    rw [coeff_derivative, mul_comm, ← smul_smul, norm_smul, fourier_apply, Circle.norm_coe,
+    rw [coeff_derivative, mul_comm, ← smul_smul, norm_smul, AddCircle.fourier_apply,
+        Circle.norm_coe,
       one_mul]
   convert hasDerivAt_tsum (y₀ := 0) (summable_norm_coeff hs (derivative T h a)) hder hbound
     ((summable_norm_coeff ht a).of_norm_bounded fun n ↦ by
-      rw [norm_smul, fourier_apply, Circle.norm_coe, one_mul]) x using 1
+      rw [norm_smul, AddCircle.fourier_apply, Circle.norm_coe, one_mul]) x using 1
   exact tsum_congr fun n ↦ by rw [coeff_derivative, smul_smul, mul_comm]
 
 /-- **Integration by parts on the circle.** The derivative is skew-adjoint for the inner product

@@ -7,14 +7,18 @@ module
 
 public import TauCeti.Analysis.PDE.EnergyForm.HyperplaneReflection
 public import TauCeti.Analysis.PDE.Regularity.ConstantCoefficientDecay
+import TauCeti.Analysis.InnerProductSpace.HalfSpace
 import TauCeti.Analysis.InnerProductSpace.Transvection
 import TauCeti.Analysis.PDE.Ellipticity.ConormalShear
 import TauCeti.Analysis.PDE.EnergyForm.ConstantCoefficient
 import TauCeti.Analysis.PDE.EnergyForm.Restriction
 import TauCeti.MeasureTheory.Function.Lp.Restriction
-import TauCeti.MeasureTheory.Integral.Average
+import TauCeti.MeasureTheory.Integral.Average.InnerProduct
+import TauCeti.MeasureTheory.Integral.Average.Comparison
 import TauCeti.MeasureTheory.Measure.Haar.InnerProductSpace
+import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 import TauCeti.MeasureTheory.Measure.InterBall
+import TauCeti.MeasureTheory.Measure.OpenPos
 
 /-!
 # Decay estimates at a flat boundary for constant coefficients
@@ -33,6 +37,20 @@ with `C` depending only on `n`, `λ` and `Λ`:
 * `∫_{B_ρ⁺} ‖∇u - p_ρ‖² ≤ C (ρ / r)^(n + 2) ∫_{B_r⁺} ‖∇u - t ν‖²` for every real `t`, where `p_ρ`
   is the multiple of `ν` closest to `∇u` in `L²(B_ρ⁺)`
   (`TauCeti.PDE.exists_setIntegral_ball_inter_norm_gradient_sub_inner_setAverage_div_smul_sq_le`).
+
+The first estimate also holds on balls whose centres need not lie on the hyperplane: for
+`B(x₀, R) ⊆ U` with `x₀` anywhere, every `z ∈ B(x₀, R / 4)` and `0 ≤ ρ ≤ R / 4`,
+
+* `∫_{B(z, ρ)} ‖∇u‖² ≤ C (ρ / R)ⁿ ∫_{B(x₀, R)} ‖∇u‖²`
+  (`TauCeti.PDE.exists_setIntegral_ball_norm_gradient_sq_le_of_forall_energyFormH1_inf_eq_zero`),
+  and in averaged form
+  `⨍_{B(z, ρ)} ‖∇u‖² ≤ C ⨍_{B(x₀, R)} ‖∇u‖²`
+  (`TauCeti.PDE.exists_setAverage_ball_norm_gradient_sq_le_of_forall_energyFormH1_inf_eq_zero`).
+
+This is the bound on the frozen problem that the Caffarelli–Peral and Byun–Wang approach to
+`W^{1,p}` estimates needs at balls near the boundary: it bounds the averages of `‖∇u‖²` over all
+balls `B(z, ρ)` with `z ∈ B(x₀, R / 4)` and `0 < ρ ≤ R / 4` by a fixed multiple of its average over
+`B(x₀, R)`, wherever the hyperplane lies.
 
 Only multiples of the normal are compared with `∇u`: `t ν` is the gradient of `t (⟪x, ν⟫ - c₀)`,
 which vanishes on the hyperplane. These are the decay estimates of the frozen problem at boundary
@@ -54,11 +72,22 @@ odd reflection of `u ∘ P` solves `-div(B ∇w) = 0` on a whole ball centred at
 on balls apply. As `P`, `P⁻¹` and their transposes have norm at most `κ = 1 + Λ / λ`, these
 transfer back to `u`; radii with `κ² ρ > r` are handled by the trivial estimate.
 
+For a ball `B(z, ρ)` near the boundary, with `t` the signed distance of `z` from the hyperplane,
+there are three cases. If `|t| ≤ ρ`, then `B(z, ρ) ⊆ B(z', 2ρ)` for the foot `z'` of the
+perpendicular from `z`, and the half-ball estimate at `z'` applies; `∇u` vanishes outside `H`. If
+`t < -ρ`, then `B(z, ρ)` lies outside `H` and carries no mass. If `t > ρ`, then `B(z, s) ⊆ H` for
+`s = min t (R / 4)`: the interior estimate on balls bounds the mass on `B(z, ρ)` by that on
+`B(z, s)`, which the first case at radius `t` bounds when `t ≤ R / 4`.
+
 ## References
 
 * M. Giaquinta, L. Martinazzi, *An Introduction to the Regularity Theory for Elliptic Systems,
   Harmonic Maps and Minimal Graphs*, 2nd ed., Chapter 5.
 * D. Gilbarg, N. S. Trudinger, *Elliptic PDE of Second Order*, Theorem 8.33 and its proof.
+* L. A. Caffarelli, I. Peral, *On W^{1,p} estimates for elliptic equations in divergence form*,
+  Comm. Pure Appl. Math. **51** (1998), 1–21.
+* S.-S. Byun, L. Wang, *Elliptic equations with BMO coefficients in Reifenberg domains*, Comm. Pure
+  Appl. Math. **57** (2004), 1283–1310.
 -/
 
 public section
@@ -481,8 +510,8 @@ private theorem energyFormH1_sub_compHyperplaneReflectionL_eq_zero (hν : ν ≠
     simp only [hint, Pi.zero_apply]
   have hr := energyFormH1_reflectPrincipal_sub_compHyperplaneReflectionL (mu := volume)
     (U := ⟨ball z R, isOpen_ball⟩) (H := H) hν hH (mapsTo_hyperplaneReflection_ball hz R) hcoeff
-    hvan (ℓ := 0) (fun v => (heq v).trans (zero_apply _).symm) v
-  exact (congrFun (congrFun he _) _).symm.trans (hr.trans (zero_apply _))
+    hvan (ℓ := 0) heq v
+  exact (congrFun (congrFun he _) _).symm.trans hr
 
 /-- **Back to `u`.** If `∇h = K (∇u ∘ P)` on `B(z, r / κ)` for the shear `P` and its transpose
 `K`, both of norm at most `κ`, then for every real `t`,
@@ -587,33 +616,6 @@ private theorem setIntegral_ball_inter_norm_gradient_sub_sq_le_of_boundaryShear
           (Filter.Eventually.of_forall fun _ => by positivity)
           (Filter.Eventually.of_forall (hpre.trans inter_subset_left))) (by positivity)
 
-/-- The constants of the shear: for `λ ‖ξ‖² ≤ ξᵀ A ξ` and `|ηᵀ A ξ| ≤ Λ ‖η‖ ‖ξ‖` with `λ > 0`, the
-conormal shear vector is orthogonal to `ν`, and the shear, its inverse and their transposes have
-norm at most `1 + Λ / λ`. -/
-private theorem boundaryShear_constants {lam Lam : ℝ} (hlam : 0 < lam) (hν : ν ≠ 0)
-    (hA : ∀ ξ : EuclideanSpace ℝ ι, lam * ‖ξ‖ ^ 2 ≤ A.toQuadraticForm' ξ)
-    (hA' : ∀ η ξ : EuclideanSpace ℝ ι, |η ⬝ᵥ (A *ᵥ ξ)| ≤ Lam * ‖η‖ * ‖ξ‖) :
-    ⟪ν, conormalShearVector A ν⟫_ℝ = 0 ∧ matrixBilinearForm A ν ν ≠ 0 ∧ 0 ≤ Lam ∧
-      ‖transvectionL ν (conormalShearVector A ν)‖ ≤ 1 + Lam / lam ∧
-      ‖transvectionL ν (-conormalShearVector A ν)‖ ≤ 1 + Lam / lam ∧
-      ‖transvectionL (conormalShearVector A ν) ν‖ ≤ 1 + Lam / lam ∧
-      ‖transvectionL (conormalShearVector A ν) (-ν)‖ ≤ 1 + Lam / lam := by
-  have hq : 0 < matrixBilinearForm A ν ν := by
-    have h := hA ν
-    rw [toQuadraticForm'_apply, ← matrixBilinearForm_apply] at h
-    exact lt_of_lt_of_le (by have := norm_pos_iff.2 hν; positivity) h
-  have hN := norm_mul_norm_conormalShearVector_le hlam hν hA hA'
-  have h0 : 0 ≤ Lam / lam := (by positivity : (0 : ℝ) ≤ ‖ν‖ * _).trans hN
-  have hN' : 1 + ‖conormalShearVector A ν‖ * ‖ν‖ ≤ 1 + Lam / lam := by
-    rw [mul_comm]; linarith
-  refine ⟨inner_conormalShearVector_right_eq_zero hν hq.ne', hq.ne', ?_, ?_, ?_, ?_, ?_⟩
-  · have h := mul_nonneg h0 hlam.le
-    rwa [div_mul_cancel₀ _ hlam.ne'] at h
-  · exact (norm_transvectionL_le _ _).trans (by linarith)
-  · exact (norm_transvectionL_le _ _).trans (by rw [norm_neg]; linarith)
-  · exact (norm_transvectionL_le _ _).trans hN'
-  · exact (norm_transvectionL_le _ _).trans (by rw [norm_neg]; exact hN')
-
 /-- **The reflected sheared solution.** With `κ = 1 + Λ / λ`, there are a constant matrix `B` with
 ellipticity constants `λ / κ²` and `Λ κ²`, a linear map `M` fixing `ν` and a weak solution `w` of
 `-div(B ∇w) = 0` on `B(z, r / κ)`, odd under the reflection, whose ball integrals control the
@@ -647,7 +649,14 @@ private theorem exists_boundaryReflection {lam Lam : ℝ} (hlam : 0 < lam)
   · exact this (by simpa using hA) (abs_dotProduct_coefficientSymmetricPart_mulVec_le hA')
       (fun v => (energyFormH1_const_coefficientSymmetricPart A _ v).trans (hu v))
       (coefficientSymmetricPart_isSymm A)
-  obtain ⟨hs, hq, hLam, hL, hL', hK, hK'⟩ := boundaryShear_constants hlam hν hA hA'
+  have hq := (matrixBilinearForm_self_pos hlam hν hA).ne'
+  have hs := inner_conormalShearVector_right_eq_zero hν hq
+  have hL := norm_transvectionL_conormalShearVector_right_le hlam hν hA hA'
+  have hL' := norm_transvectionL_neg_conormalShearVector_right_le hlam hν hA hA'
+  have hK := norm_transvectionL_conormalShearVector_left_le hlam hν hA hA'
+  have hK' := norm_transvectionL_neg_conormalShearVector_left_le hlam hν hA hA'
+  rw [transvectionL_neg_left] at hK'
+  have hLam := nonneg_of_abs_dotProduct_mulVec_le hν (hA' ν ν)
   set κ := 1 + Lam / lam
   have hκ : 0 < κ := by positivity
   have hAs' : ∀ η ξ : EuclideanSpace ℝ ι, matrixBilinearForm A η ξ = matrixBilinearForm A ξ η :=
@@ -673,7 +682,7 @@ private theorem exists_boundaryReflection {lam Lam : ℝ} (hlam : 0 < lam)
           measurableSet_ball).quasiMeasurePreserving.ae hgh0),
       ae_restrict_of_ae_restrict_of_subset inter_subset_left hgrad, ae_restrict_mem hsub]
       with y h1 h2 h3 h4 hy
-    rw [W1p.gradient_sub, h1, Pi.sub_apply, h2,
+    rw [map_sub, h1, Pi.sub_apply, h2,
       h3 ((inner_hyperplaneReflection_lt_iff hν c₀).2 ((hH y).1 hy.2)), map_zero, sub_zero, h4]
   refine ⟨_, _, _, fun ξ => (toQuadraticForm'_pullbackPrincipal_boundaryShear_bounds (z := z)
     hlam hs hA hA' hLam hκ hK hK' ξ).1, fun ξ =>
@@ -752,7 +761,7 @@ theorem exists_setIntegral_ball_inter_norm_gradient_sq_le {lam Lam : ℝ} (hlam 
   set D := 2 ^ n * √(Lam * κ ^ 2 / (lam / κ ^ 2)) ^ n
   refine ⟨2 * (κ ^ 2) ^ (n + 2) * D + (κ ^ 2) ^ n + 1, by positivity, ?_⟩
   intro U H A ν z c₀ r ρ u hA hA' hν hH hz hball hu0 hu hρ hρr
-  obtain ⟨-, -, hLam, -⟩ := boundaryShear_constants hlam hν hA hA'
+  have hLam := nonneg_of_abs_dotProduct_mulVec_le hν (hA' ν ν)
   have hI : 0 ≤ ∫ x in ball z r ∩ H, ‖W1p.gradient u x‖ ^ 2 :=
     setIntegral_nonneg (measurableSet_ball.inter H.isOpen.measurableSet) fun _ _ => by positivity
   rcases hρ.eq_or_lt with rfl | hρ0
@@ -815,7 +824,7 @@ theorem exists_setIntegral_ball_inter_norm_gradient_sub_inner_setAverage_div_smu
   set D := 2 ^ (3 * n + 10) * (n + 1) ^ 2 * √(Lam * κ ^ 2 / (lam / κ ^ 2)) ^ (n + 2)
   refine ⟨2 * (κ ^ 2) ^ (n + 2 + 2) * D + (κ ^ 2) ^ (n + 2) + 1, by positivity, ?_⟩
   intro U H A ν z c₀ r ρ u hA hA' hν hH hz hball hu0 hu hρ hρr t
-  obtain ⟨-, -, hLam, -⟩ := boundaryShear_constants hlam hν hA hA'
+  have hLam := nonneg_of_abs_dotProduct_mulVec_le hν (hA' ν ν)
   have hI : 0 ≤ ∫ x in ball z r ∩ H, ‖W1p.gradient u x - t • ν‖ ^ 2 :=
     setIntegral_nonneg (measurableSet_ball.inter H.isOpen.measurableSet) fun _ _ => by positivity
   rcases hρ.eq_or_lt with rfl | hρ0
@@ -857,6 +866,247 @@ theorem exists_setIntegral_ball_inter_norm_gradient_sub_inner_setAverage_div_smu
         (by positivity)
 
 end Decay
+
+/-! ### Balls near the boundary -/
+
+section NearBoundary
+
+omit [DecidableEq ι] in
+/-- A function in `H¹(U)` that vanishes on `U ∖ H`, for the half-space `H = {x | c₀ < ⟪x, ν⟫}`,
+carries no gradient mass outside `H`: `∫_S ‖∇u‖² = ∫_{S ∩ H} ‖∇u‖²` for measurable `S ⊆ U`. -/
+private theorem setIntegral_inter_norm_gradient_sq_eq {U H : Opens (EuclideanSpace ℝ ι)}
+    {ν : EuclideanSpace ℝ ι} {c₀ : ℝ} {u : W1p volume U 2} (hν : ν ≠ 0)
+    (hH : ∀ x, x ∈ H ↔ c₀ < ⟪x, ν⟫_ℝ)
+    (hu0 : ∀ᵐ x ∂volume.restrict U, x ∉ H → W1p.value u x = 0)
+    {S : Set (EuclideanSpace ℝ ι)} (hS : MeasurableSet S) (hSU : S ⊆ U) :
+    ∫ x in S ∩ H, ‖W1p.gradient u x‖ ^ 2 = ∫ x in S, ‖W1p.gradient u x‖ ^ 2 := by
+  refine (setIntegral_eq_of_subset_of_ae_sdiff_eq_zero hS.nullMeasurableSet
+    inter_subset_left ?_).symm
+  filter_upwards [(ae_restrict_iff' U.isOpen.measurableSet).1
+      (W1p.gradient_ae_eq_zero_of_value_ae_eq_zero_of_inner_lt hH hu0),
+    measure_eq_zero_iff_ae_notMem.1 (Measure.addHaar_setOf_inner_eq volume hν c₀)]
+    with x hx hxeq hxS
+  have hle : ⟪x, ν⟫_ℝ ≤ c₀ := not_lt.1 fun h => hxS.2 ⟨hxS.1, (hH x).2 h⟩
+  rw [hx (hSU hxS.1) (hle.lt_of_ne hxeq), norm_zero, zero_pow two_ne_zero]
+
+omit [DecidableEq ι] in
+/-- The `L²` mass of the weak gradient over a subset of `B(x₀, R) ⊆ U` is at most its mass over
+`B(x₀, R)`. -/
+private theorem setIntegral_norm_gradient_sq_le_of_subset_ball {U : Opens (EuclideanSpace ℝ ι)}
+    {x₀ : EuclideanSpace ℝ ι} {R : ℝ} {u : W1p volume U 2} (hball : ball x₀ R ⊆ U)
+    {S : Set (EuclideanSpace ℝ ι)} (hS : S ⊆ ball x₀ R) :
+    ∫ x in S, ‖W1p.gradient u x‖ ^ 2 ≤ ∫ x in ball x₀ R, ‖W1p.gradient u x‖ ^ 2 := by
+  have hint : IntegrableOn (fun x ↦ ‖W1p.gradient u x‖ ^ 2) (ball x₀ R) := by
+    simpa using (Lp.memLp (W1p.gradient u)).integrableOn_norm_sub_sq_of_subset hball
+      measure_ball_lt_top.ne 0
+  exact setIntegral_mono_set hint (Filter.Eventually.of_forall fun _ => by positivity)
+    (Filter.Eventually.of_forall hS)
+
+/-- The boundary step: on a ball `B(z, σ)` whose centre lies within `σ` of the hyperplane
+`⟪x, ν⟫ = c₀`, the `L²` mass of `∇u` in `H` decays like `σⁿ`, by the decay estimate at the foot of
+the perpendicular from `z`. -/
+private theorem exists_setIntegral_ball_inter_norm_gradient_sq_le_of_abs_le {lam Lam : ℝ}
+    (hlam : 0 < lam) :
+    ∃ C : ℝ, 0 < C ∧ ∀ {U H : Opens (EuclideanSpace ℝ ι)} {A : Matrix ι ι ℝ}
+      {ν x₀ z : EuclideanSpace ℝ ι} {c₀ R σ : ℝ} {u : W1p volume U 2},
+      (∀ ξ : EuclideanSpace ℝ ι, lam * ‖ξ‖ ^ 2 ≤ A.toQuadraticForm' ξ) →
+      (∀ η ξ : EuclideanSpace ℝ ι, |η ⬝ᵥ (A *ᵥ ξ)| ≤ Lam * ‖η‖ * ‖ξ‖) → ν ≠ 0 →
+      (∀ x, x ∈ H ↔ c₀ < ⟪x, ν⟫_ℝ) → ball x₀ R ⊆ U →
+      (∀ᵐ x ∂volume.restrict U, x ∉ H → W1p.value u x = 0) →
+      (∀ v : W1p0 volume (U ⊓ H) 2, energyFormH1 (fun _ => A) 0 0 (W1p.restrictL inf_le_left u)
+        (v : W1p volume (U ⊓ H) 2) = 0) →
+      z ∈ ball x₀ (R / 4) → 0 ≤ σ → σ ≤ R / 4 → |⟪z, ν⟫_ℝ - c₀| ≤ σ * ‖ν‖ →
+      ∫ x in ball z σ ∩ H, ‖W1p.gradient u x‖ ^ 2 ≤
+        C * (σ / R) ^ Fintype.card ι * ∫ x in ball x₀ R, ‖W1p.gradient u x‖ ^ 2 := by
+  obtain ⟨C₀, hC₀, hdecay⟩ := exists_setIntegral_ball_inter_norm_gradient_sq_le (Lam := Lam)
+    (ι := ι) hlam
+  refine ⟨4 ^ Fintype.card ι * C₀, by positivity, ?_⟩
+  intro U H A ν x₀ z c₀ R σ u hA hA' hν hH hball hu0 hu hz hσ hσR hzσ
+  have hR : 0 < R := by linarith [dist_nonneg.trans_lt (mem_ball.1 hz)]
+  -- The foot `z'` of the perpendicular from `z` lies on the hyperplane, within `σ` of `z`.
+  obtain ⟨z', hz'ν, hzz'⟩ := exists_inner_eq_and_dist_eq hν z c₀
+  replace hzz' : dist z z' ≤ σ := hzz'.trans_le ((div_le_iff₀ (norm_pos_iff.2 hν)).2 hzσ)
+  have hball' : ball z' (R / 2) ⊆ ball x₀ R := ball_subset_ball' (by
+    linarith [dist_triangle z' z x₀, dist_comm z z', mem_ball.1 hz])
+  have hint : IntegrableOn (fun x ↦ ‖W1p.gradient u x‖ ^ 2) (ball z' (2 * σ) ∩ H) := by
+    simpa using (Lp.memLp (W1p.gradient u)).integrableOn_norm_sub_sq_of_subset
+      (inter_subset_left.trans (((ball_subset_ball (by linarith)).trans hball').trans hball))
+      measure_ball_inter_ne_top 0
+  calc ∫ x in ball z σ ∩ H, ‖W1p.gradient u x‖ ^ 2
+      ≤ ∫ x in ball z' (2 * σ) ∩ H, ‖W1p.gradient u x‖ ^ 2 :=
+        setIntegral_mono_set hint (Filter.Eventually.of_forall fun _ => by positivity)
+          (Filter.Eventually.of_forall
+            (inter_subset_inter_left _ (ball_subset_ball' (by linarith))))
+    _ ≤ C₀ * (2 * σ / (R / 2)) ^ Fintype.card ι *
+          ∫ x in ball z' (R / 2) ∩ H, ‖W1p.gradient u x‖ ^ 2 :=
+        hdecay hA hA' hν hH hz'ν (hball'.trans hball)
+          hu0 hu (by positivity) (by linarith)
+    _ ≤ C₀ * (2 * σ / (R / 2)) ^ Fintype.card ι * ∫ x in ball x₀ R, ‖W1p.gradient u x‖ ^ 2 :=
+        mul_le_mul_of_nonneg_left (setIntegral_norm_gradient_sq_le_of_subset_ball hball
+          (inter_subset_left.trans hball')) (by positivity)
+    _ = 4 ^ Fintype.card ι * C₀ * (σ / R) ^ Fintype.card ι *
+          ∫ x in ball x₀ R, ‖W1p.gradient u x‖ ^ 2 := by
+        rw [show 2 * σ / (R / 2) = 4 * (σ / R) by field_simp; ring, mul_pow]
+        ring
+
+/-- The interior step: on a ball `B(z, ρ)` whose centre lies in `H` at distance `t > ρ` from the
+hyperplane, the interior decay estimate on `B(z, s) ⊆ H`, `s = min t (R / 4)`, combines with the
+boundary step at radius `t`, or with the trivial bound when `s = R / 4`. -/
+private theorem exists_setIntegral_ball_norm_gradient_sq_le_of_mul_lt {lam Lam : ℝ}
+    (hlam : 0 < lam) :
+    ∃ C : ℝ, 0 < C ∧ ∀ {U H : Opens (EuclideanSpace ℝ ι)} {A : Matrix ι ι ℝ}
+      {ν x₀ z : EuclideanSpace ℝ ι} {c₀ R ρ : ℝ} {u : W1p volume U 2},
+      (∀ ξ : EuclideanSpace ℝ ι, lam * ‖ξ‖ ^ 2 ≤ A.toQuadraticForm' ξ) →
+      (∀ η ξ : EuclideanSpace ℝ ι, |η ⬝ᵥ (A *ᵥ ξ)| ≤ Lam * ‖η‖ * ‖ξ‖) → ν ≠ 0 →
+      (∀ x, x ∈ H ↔ c₀ < ⟪x, ν⟫_ℝ) → ball x₀ R ⊆ U →
+      (∀ᵐ x ∂volume.restrict U, x ∉ H → W1p.value u x = 0) →
+      (∀ v : W1p0 volume (U ⊓ H) 2, energyFormH1 (fun _ => A) 0 0 (W1p.restrictL inf_le_left u)
+        (v : W1p volume (U ⊓ H) 2) = 0) →
+      z ∈ ball x₀ (R / 4) → 0 ≤ ρ → ρ ≤ R / 4 → ρ * ‖ν‖ < ⟪z, ν⟫_ℝ - c₀ →
+      ∫ x in ball z ρ, ‖W1p.gradient u x‖ ^ 2 ≤
+        C * (ρ / R) ^ Fintype.card ι * ∫ x in ball x₀ R, ‖W1p.gradient u x‖ ^ 2 := by
+  obtain ⟨C₀, hC₀, hbdry⟩ :=
+    exists_setIntegral_ball_inter_norm_gradient_sq_le_of_abs_le (Lam := Lam) (ι := ι) hlam
+  set n := Fintype.card ι
+  set D := 2 ^ n * √(Lam / lam) ^ n
+  refine ⟨(D + 1) * (C₀ + 4 ^ n), by positivity, ?_⟩
+  intro U H A ν x₀ z c₀ R ρ u hA hA' hν hH hball hu0 hu hz hρ hρR hgt
+  have hν' : 0 < ‖ν‖ := norm_pos_iff.2 hν
+  have hR : 0 < R := by linarith [dist_nonneg.trans_lt (mem_ball.1 hz)]
+  have hpos : 0 < ⟪z, ν⟫_ℝ - c₀ := (mul_nonneg hρ hν'.le).trans_lt hgt
+  set t := (⟪z, ν⟫_ℝ - c₀) / ‖ν‖
+  set s := min t (R / 4)
+  have hs0 : 0 < s := lt_min (div_pos hpos hν') (by positivity)
+  have hρs : ρ ≤ s := le_min (by rw [le_div_iff₀ hν']; exact hgt.le) hρR
+  have hzs : ball z s ⊆ ball x₀ R := ball_subset_ball' (by
+    linarith [mem_ball.1 hz, min_le_right t (R / 4)])
+  have hsH : ball z s ⊆ U ⊓ H := fun x hx => ⟨(hzs.trans hball) hx, (hH x).2
+    (ball_subset_setOf_lt_inner hν (by
+      linarith [(le_div_iff₀ hν').1 (min_le_left t (R / 4))]) hx)⟩
+  -- The interior estimate for the restriction of `u` to `U ∩ H`, read on `u`.
+  have hint : ∀ {r}, ball z r ⊆ U ⊓ H → ∫ x in ball z r, ‖W1p.gradient
+      (W1p.restrictL inf_le_left u) x‖ ^ 2 = ∫ x in ball z r, ‖W1p.gradient u x‖ ^ 2 :=
+    fun hr => integral_congr_ae ((ae_restrict_of_ae_restrict_of_subset hr
+      (W1p.gradient_restrictL_ae inf_le_left u)).mono fun x hx => congrArg (‖·‖ ^ 2) hx)
+  have hinterior := setIntegral_ball_norm_gradient_sq_le_of_forall_energyFormH1_eq_zero hlam hA
+    (fun ξ => by
+      rw [Matrix.toQuadraticForm'_apply]
+      nlinarith [le_abs_self (ξ ⬝ᵥ (A *ᵥ ξ)), hA' ξ ξ]) hu hsH hρ hρs
+  rw [hint ((ball_subset_ball hρs).trans hsH), hint hsH] at hinterior
+  have hmass : ∫ x in ball z s, ‖W1p.gradient u x‖ ^ 2 ≤
+      (C₀ + 4 ^ n) * (s / R) ^ n * ∫ x in ball x₀ R, ‖W1p.gradient u x‖ ^ 2 := by
+    rcases le_total t (R / 4) with htR | htR
+    · have hst : s = t := min_eq_left htR
+      rw [← setIntegral_inter_norm_gradient_sq_eq hν hH hu0 measurableSet_ball (hzs.trans hball)]
+      calc _ ≤ C₀ * (s / R) ^ n * ∫ x in ball x₀ R, ‖W1p.gradient u x‖ ^ 2 :=
+            hbdry hA hA' hν hH hball hu0 hu hz hs0.le (min_le_right _ _)
+              ((abs_of_pos hpos).trans_le (by rw [hst, div_mul_cancel₀ _ hν'.ne']))
+        _ ≤ _ := by gcongr; linarith [(by positivity : (0 : ℝ) ≤ 4 ^ n)]
+    · calc _ ≤ ∫ x in ball x₀ R, ‖W1p.gradient u x‖ ^ 2 :=
+            setIntegral_norm_gradient_sq_le_of_subset_ball hball hzs
+        _ = 4 ^ n * (s / R) ^ n * ∫ x in ball x₀ R, ‖W1p.gradient u x‖ ^ 2 := by
+            have hsq : s = R / 4 := min_eq_right htR
+            rw [hsq, ← mul_pow, show 4 * (R / 4 / R) = 1 by field_simp, one_pow, one_mul]
+        _ ≤ _ := by gcongr; linarith
+  calc _ ≤ D * (ρ / s) ^ n * ∫ x in ball z s, ‖W1p.gradient u x‖ ^ 2 := hinterior
+    _ ≤ D * (ρ / s) ^ n * ((C₀ + 4 ^ n) * (s / R) ^ n *
+          ∫ x in ball x₀ R, ‖W1p.gradient u x‖ ^ 2) := by gcongr
+    _ = D * (C₀ + 4 ^ n) * (ρ / R) ^ n * ∫ x in ball x₀ R, ‖W1p.gradient u x‖ ^ 2 := by
+        rw [show ρ / R = ρ / s * (s / R) by field_simp, mul_pow]
+        ring
+    _ ≤ _ := by gcongr; linarith
+
+/-- **Decay of the `L²` mass of the gradient on balls near a flat boundary, for constant
+coefficients.** Let `n` be the dimension and `0 < λ`. There is `C > 0`, depending only on `n`, `λ`
+and `Λ`, with the following property. Let `H = {x | c₀ < ⟪x, ν⟫}` with `ν ≠ 0`, and let `A` be a
+matrix with `λ ‖ξ‖² ≤ ξᵀ A ξ` and `|ηᵀ A ξ| ≤ Λ ‖η‖ ‖ξ‖`. Let `u ∈ H¹(U)` vanish on `U ∖ H`, where
+`ball x₀ R ⊆ U`, and solve `-div(A ∇u) = 0` weakly on `U ∩ H`. Then for every `z ∈ B(x₀, R / 4)`
+and `0 ≤ ρ ≤ R / 4`,
+
+`∫_{B(z, ρ)} ‖∇u‖² ≤ C (ρ / R)ⁿ ∫_{B(x₀, R)} ‖∇u‖²`.
+
+Neither `x₀` nor `z` need lie on the hyperplane, and `B(z, ρ)` may meet it or not. -/
+theorem exists_setIntegral_ball_norm_gradient_sq_le_of_forall_energyFormH1_inf_eq_zero {lam Lam : ℝ}
+    (hlam : 0 < lam) :
+    ∃ C : ℝ, 0 < C ∧ ∀ {U H : Opens (EuclideanSpace ℝ ι)} {A : Matrix ι ι ℝ}
+      {ν x₀ z : EuclideanSpace ℝ ι} {c₀ R ρ : ℝ} {u : W1p volume U 2},
+      (∀ ξ : EuclideanSpace ℝ ι, lam * ‖ξ‖ ^ 2 ≤ A.toQuadraticForm' ξ) →
+      (∀ η ξ : EuclideanSpace ℝ ι, |η ⬝ᵥ (A *ᵥ ξ)| ≤ Lam * ‖η‖ * ‖ξ‖) → ν ≠ 0 →
+      (∀ x, x ∈ H ↔ c₀ < ⟪x, ν⟫_ℝ) → ball x₀ R ⊆ U →
+      (∀ᵐ x ∂volume.restrict U, x ∉ H → W1p.value u x = 0) →
+      (∀ v : W1p0 volume (U ⊓ H) 2, energyFormH1 (fun _ => A) 0 0 (W1p.restrictL inf_le_left u)
+        (v : W1p volume (U ⊓ H) 2) = 0) →
+      z ∈ ball x₀ (R / 4) → 0 ≤ ρ → ρ ≤ R / 4 →
+      ∫ x in ball z ρ, ‖W1p.gradient u x‖ ^ 2 ≤
+        C * (ρ / R) ^ Fintype.card ι * ∫ x in ball x₀ R, ‖W1p.gradient u x‖ ^ 2 := by
+  obtain ⟨C₁, hC₁, hbdry⟩ :=
+    exists_setIntegral_ball_inter_norm_gradient_sq_le_of_abs_le (Lam := Lam) (ι := ι) hlam
+  obtain ⟨C₂, hC₂, hint⟩ :=
+    exists_setIntegral_ball_norm_gradient_sq_le_of_mul_lt (Lam := Lam) (ι := ι) hlam
+  refine ⟨C₁ + C₂, by positivity, ?_⟩
+  intro U H A ν x₀ z c₀ R ρ u hA hA' hν hH hball hu0 hu hz hρ hρR
+  have hR : 0 < R := by linarith [dist_nonneg.trans_lt (mem_ball.1 hz)]
+  have hmass := setIntegral_inter_norm_gradient_sq_eq hν hH hu0 measurableSet_ball
+    ((ball_subset_ball' (by linarith [mem_ball.1 hz]) : ball z ρ ⊆ ball x₀ R).trans hball)
+  rcases le_or_gt (⟪z, ν⟫_ℝ - c₀) (ρ * ‖ν‖) with hle | hgt
+  · rcases le_or_gt (-(ρ * ‖ν‖)) (⟪z, ν⟫_ℝ - c₀) with hge | hlt
+    · -- `z` lies within `ρ` of the hyperplane.
+      rw [← hmass]
+      calc _ ≤ C₁ * (ρ / R) ^ Fintype.card ι * ∫ x in ball x₀ R, ‖W1p.gradient u x‖ ^ 2 :=
+            hbdry hA hA' hν hH hball hu0 hu hz hρ hρR (abs_le.2 ⟨hge, hle⟩)
+        _ ≤ _ := by gcongr; linarith
+    · -- `B(z, ρ)` lies below the hyperplane, where `∇u` vanishes.
+      have hempty : ball z ρ ∩ H = ∅ := eq_empty_of_forall_notMem fun x hx =>
+        lt_asymm ((hH x).1 hx.2)
+          (closedBall_subset_setOf_inner_lt (by linarith) (ball_subset_closedBall hx.1))
+      rw [← hmass, hempty, Measure.restrict_empty, integral_zero_measure]
+      positivity
+  · -- `z` lies in `H` at distance more than `ρ` from the hyperplane.
+    calc _ ≤ C₂ * (ρ / R) ^ Fintype.card ι * ∫ x in ball x₀ R, ‖W1p.gradient u x‖ ^ 2 :=
+          hint hA hA' hν hH hball hu0 hu hz hρ hρR hgt
+      _ ≤ _ := by gcongr; linarith
+
+/-- **The gradient's `L²` averages on balls near a flat boundary, for constant coefficients.** Let
+`n` be the dimension and `0 < λ`. There is `C > 0`, depending only on `n`, `λ` and `Λ`, with the
+following property. Let `H = {x | c₀ < ⟪x, ν⟫}` with `ν ≠ 0`, and let `A` be a matrix with
+`λ ‖ξ‖² ≤ ξᵀ A ξ` and `|ηᵀ A ξ| ≤ Λ ‖η‖ ‖ξ‖`. Let `u ∈ H¹(U)` vanish on `U ∖ H`, where
+`ball x₀ R ⊆ U`, and solve `-div(A ∇u) = 0` weakly on `U ∩ H`. Then for every `z ∈ B(x₀, R / 4)`
+and `0 < ρ ≤ R / 4`,
+
+`⨍_{B(z, ρ)} ‖∇u‖² ≤ C ⨍_{B(x₀, R)} ‖∇u‖²`.
+
+This is the counterpart near a flat boundary of the interior bound
+`TauCeti.PDE.setAverage_ball_norm_gradient_sq_le_of_forall_energyFormH1_eq_zero`: it bounds the
+averages of `‖∇u‖²` over all balls `B(z, ρ)` with `z ∈ B(x₀, R / 4)` and `0 < ρ ≤ R / 4` by a fixed
+multiple of its average over `B(x₀, R)`, uniformly in the position of the hyperplane. -/
+theorem exists_setAverage_ball_norm_gradient_sq_le_of_forall_energyFormH1_inf_eq_zero {lam Lam : ℝ}
+    (hlam : 0 < lam) :
+    ∃ C : ℝ, 0 < C ∧ ∀ {U H : Opens (EuclideanSpace ℝ ι)} {A : Matrix ι ι ℝ}
+      {ν x₀ z : EuclideanSpace ℝ ι} {c₀ R ρ : ℝ} {u : W1p volume U 2},
+      (∀ ξ : EuclideanSpace ℝ ι, lam * ‖ξ‖ ^ 2 ≤ A.toQuadraticForm' ξ) →
+      (∀ η ξ : EuclideanSpace ℝ ι, |η ⬝ᵥ (A *ᵥ ξ)| ≤ Lam * ‖η‖ * ‖ξ‖) → ν ≠ 0 →
+      (∀ x, x ∈ H ↔ c₀ < ⟪x, ν⟫_ℝ) → ball x₀ R ⊆ U →
+      (∀ᵐ x ∂volume.restrict U, x ∉ H → W1p.value u x = 0) →
+      (∀ v : W1p0 volume (U ⊓ H) 2, energyFormH1 (fun _ => A) 0 0 (W1p.restrictL inf_le_left u)
+        (v : W1p volume (U ⊓ H) 2) = 0) →
+      z ∈ ball x₀ (R / 4) → 0 < ρ → ρ ≤ R / 4 →
+      ⨍ x in ball z ρ, ‖W1p.gradient u x‖ ^ 2 ≤ C * ⨍ x in ball x₀ R, ‖W1p.gradient u x‖ ^ 2 := by
+  obtain ⟨C, hC, hmass⟩ :=
+    exists_setIntegral_ball_norm_gradient_sq_le_of_forall_energyFormH1_inf_eq_zero (Lam := Lam)
+      (ι := ι) hlam
+  refine ⟨C, hC, ?_⟩
+  intro U H A ν x₀ z c₀ R ρ u hA hA' hν hH hball hu0 hu hz hρ hρR
+  have hR : 0 < R := by linarith [dist_nonneg.trans_lt (mem_ball.1 hz)]
+  have h := hmass hA hA' hν hH hball hu0 hu hz hρ.le hρR
+  have hvol := volume.addHaar_real_ball_div_addHaar_real_ball x₀ z hR hρ
+  rw [finrank_euclideanSpace] at hvol
+  have hmρ : 0 < volume.real (ball z ρ) := measureReal_ball_pos volume z hρ
+  have ht : volume.real (ball x₀ R) = (R / ρ) ^ Fintype.card ι * volume.real (ball z ρ) := by
+    rw [← inv_div ρ R, inv_pow, ← hvol, inv_div, div_mul_cancel₀ _ hmρ.ne']
+  refine (setAverage_le_mul_mul_setAverage_of_setIntegral_le hmρ (by positivity) ht h).trans_eq ?_
+  rw [mul_assoc C, ← mul_pow, div_mul_div_cancel₀ hR.ne', div_self hρ.ne', one_pow, mul_one]
+
+end NearBoundary
 
 end PDE
 

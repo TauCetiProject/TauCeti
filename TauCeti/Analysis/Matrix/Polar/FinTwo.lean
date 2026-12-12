@@ -400,8 +400,9 @@ def polarSegmentHomotopy :
           ProjectiveSpecialLinearGroup (Fin 2) 𝕜)).comp
           (polarRetraction (Fin 2) 𝕜))
       ((toPSL : specialUnitaryGroup (Fin 2) 𝕜 →* ProjectiveSpecialLinearGroup (Fin 2) 𝕜).range) :=
-  descendHomotopyRel (SpecialLinearGroup.polarSegmentHomotopy 𝕜)
-    fun s k g _ => SpecialLinearGroup.polarSegmentHomotopy_toSL_mul s k g
+  (descendHomotopyRel (SpecialLinearGroup.polarSegmentHomotopy 𝕜)
+    fun s k g _ => SpecialLinearGroup.polarSegmentHomotopy_toSL_mul s k g).cast rfl
+      (by rw [polarRetraction_eq_descendRetraction])
 
 /-- The normalized-segment homotopy of `PSL(2, 𝕜)` is induced by that of `SL(2, 𝕜)`. -/
 @[simp]

@@ -40,6 +40,7 @@ this bijection additive; the zero and the negation are those the carrier already
 * `TauCeti.Isogeny.Hom.ofIsogeny_add_ofIsogeny`: the sum of two isogenies whose tautological
   points do not cancel is the isogeny with pullback `CoordinatePullback.add`.
 * `TauCeti.Isogeny.Hom.add_comp`: composition is additive in the outer morphism.
+* `TauCeti.Isogeny.Hom.compRightHom_injective`: precomposition by a nonzero morphism is injective.
 
 ## Provenance
 
@@ -304,6 +305,13 @@ omit [W₂.IsElliptic] in
 @[simp]
 theorem compRightHom_apply [W₃.IsElliptic] (f : Hom W₁ W₂) (g : Hom W₂ W₃) :
     compRightHom f g = g.comp f := (rfl)
+
+omit [W₂.IsElliptic] in
+/-- **Precomposition by a nonzero morphism is injective**, since a composite vanishes only when
+a factor does. -/
+theorem compRightHom_injective [W₃.IsElliptic] {f : Hom W₁ W₂} (hf : f ≠ 0) :
+    Function.Injective (compRightHom (W₃ := W₃) f) :=
+  (injective_iff_map_eq_zero _).mpr fun _ hg ↦ (comp_eq_zero_iff.mp hg).resolve_right hf
 
 omit [W₂.IsElliptic] in
 /-- **Composition is `ℤ`-linear in the outer morphism.** -/

@@ -9,6 +9,7 @@ public import Mathlib.Geometry.Euclidean.Volume.Measure
 public import Mathlib.MeasureTheory.Measure.Regular
 public import TauCeti.MeasureTheory.Measure.Hausdorff
 import TauCeti.Analysis.InnerProductSpace.OfLinearIsometry
+import TauCeti.Geometry.Euclidean.Volume.UnitBall
 import TauCeti.MeasureTheory.Constructions.BorelSpace.Basic
 import TauCeti.MeasureTheory.Covering.HausdorffDensity
 import TauCeti.MeasureTheory.Measure.Haar.InnerProductSpace
@@ -37,7 +38,11 @@ normalization.
 
 In every dimension `k` the normalizing constant is `ω_k / 2 ^ k`, where `ω_k` is the volume of the
 unit ball of `EuclideanSpace ℝ (Fin k)`: `μHE[k] = (ω_k / 2 ^ k) • μH[k]` on every extended metric
-space (`TauCeti.euclideanHausdorffMeasure_eq_smul_hausdorffMeasure`). On `EuclideanSpace ℝ (Fin k)`
+space (`TauCeti.euclideanHausdorffMeasure_eq_smul_hausdorffMeasure`). This constant is `1` exactly
+for `k ≤ 1` (`EuclideanSpace.volume_ball_div_two_pow_eq_one_iff`): for `k ≥ 2` the unit ball misses
+the corners of the cube `(-1, 1) ^ k`, so `ω_k < 2 ^ k` (`TauCeti.unitBallVolume_lt_two_pow`),
+and `μHE[k]` is strictly smaller than `μH[k]` on every set of positive finite measure
+(`TauCeti.euclideanHausdorffMeasure_lt_hausdorffMeasure`). On `EuclideanSpace ℝ (Fin k)`
 itself, the density comparison of `TauCeti.MeasureTheory.Covering.HausdorffDensity` applied to
 volume gives one inequality, and the isodiametric inequality the other
 (`EuclideanSpace.volume_eq_smul_hausdorffMeasure`). In this normalization the density comparison
@@ -289,6 +294,14 @@ theorem volume_eq_smul_hausdorffMeasure (k : ℕ) :
       (eventually_mem_nhdsWithin.mono fun r (hr : 0 < r) =>
         (volume_closedBall_eq_div_mul x hr.le).ge).frequently
 
+/-- The normalizing constant `ω_k / 2 ^ k` of `μHE[k]` against `μH[k]`, where `ω_k` is the volume
+of the unit ball of `EuclideanSpace ℝ (Fin k)`, is `1` exactly in dimensions `0` and `1`. -/
+theorem volume_ball_div_two_pow_eq_one_iff {k : ℕ} :
+    volume (ball (0 : EuclideanSpace ℝ (Fin k)) 1) / 2 ^ k = 1 ↔ k ≤ 1 := by
+  rw [ENNReal.div_eq_one_iff (by simp) (by simp), ← TauCeti.unitBallVolume_def]
+  refine ⟨fun h => not_lt.1 fun hk => (TauCeti.unitBallVolume_lt_two_pow hk).ne h, fun hk => ?_⟩
+  interval_cases k <;> simp
+
 end EuclideanSpace
 
 namespace TauCeti
@@ -319,6 +332,21 @@ theorem euclideanHausdorffMeasure_eq_smul_hausdorffMeasure (k : ℕ) :
     exact measure_ball_lt_top.ne (hvol.trans (by
       rw [htop]; exact ENNReal.mul_top (EuclideanSpace.volume_ball_div_two_pow_ne_zero k)))
   exact (ENNReal.mul_left_inj hB0 hBtop).1 (hdef.trans hvol)
+
+/-- In dimension `k ≥ 2`, the Euclidean Hausdorff measure `μHE[k]` of a set of positive finite
+measure is strictly smaller than its raw Hausdorff measure `μH[k]`, since the normalizing constant
+`ω_k / 2 ^ k` is less than `1` (`TauCeti.unitBallVolume_lt_two_pow`). -/
+theorem euclideanHausdorffMeasure_lt_hausdorffMeasure {k : ℕ} (hk : 2 ≤ k) {s : Set X}
+    (h0 : μHE[k] s ≠ 0) (htop : μHE[k] s ≠ ∞) : μHE[k] s < μH[k] s := by
+  rw [euclideanHausdorffMeasure_eq_smul_hausdorffMeasure, _root_.smul_apply,
+    smul_eq_mul] at h0 htop ⊢
+  have hω : volume (ball (0 : EuclideanSpace ℝ (Fin k)) 1) / 2 ^ k < 1 :=
+    (ENNReal.div_lt_iff (by simp) (by simp)).2 (by
+      simpa [unitBallVolume_def] using unitBallVolume_lt_two_pow hk)
+  have hH0 : μH[k] s ≠ 0 := right_ne_zero_of_mul h0
+  have hHtop : μH[k] s ≠ ∞ := fun h => htop (by
+    rw [h, ENNReal.mul_top (EuclideanSpace.volume_ball_div_two_pow_ne_zero k)])
+  simpa using ENNReal.mul_lt_mul_left hH0 hHtop hω
 
 end TauCeti
 
@@ -578,6 +606,21 @@ theorem isometry_smul_add_coe (c : ℝ) :
     Isometry fun y : (ℝ ∙ ν)ᗮ => c • ν + (y : F) :=
   (isometry_add_left (c • ν)).comp isometry_subtypeVal
 
+/-- Translating the orthogonal complement by `c • ν` parametrizes the hyperplane at signed
+distance `c` for a unit normal `ν`. -/
+theorem range_smul_add_coe_orthogonal (hν : ‖ν‖ = 1) (c : ℝ) :
+    range (fun y : (ℝ ∙ ν)ᗮ ↦ c • ν + (y : F)) = {x | ⟪x, ν⟫ = c} := by
+  ext x
+  refine ⟨?_, fun hx => ?_⟩
+  · rintro ⟨y, rfl⟩
+    have hy : ⟪(y : F), ν⟫ = 0 := Submodule.mem_orthogonal_singleton_iff_inner_left.1 y.property
+    simp [inner_add_left, real_inner_smul_left, hν, hy]
+  · have hy : x - c • ν ∈ (ℝ ∙ ν)ᗮ := by
+      rw [Submodule.mem_orthogonal_singleton_iff_inner_left, inner_sub_left,
+        real_inner_smul_left, real_inner_self_eq_norm_sq, hν, hx.out]
+      ring
+    exact ⟨⟨x - c • ν, hy⟩, by simp⟩
+
 variable [FiniteDimensional ℝ F] [MeasurableSpace F] [BorelSpace F]
 
 /-- **Hausdorff measure on a hyperplane.** For a unit vector `ν`, the `(n - 1)`-dimensional
@@ -589,21 +632,10 @@ theorem euclideanHausdorffMeasure_restrict_setOf_inner_eq (hν : ‖ν‖ = 1) (
   have hν0 : ν ≠ 0 := norm_ne_zero_iff.1 (hν ▸ one_ne_zero)
   have : Nontrivial F := ⟨⟨ν, 0, hν0⟩⟩
   have : Fact (finrank ℝ F = finrank ℝ F - 1 + 1) := ⟨(Nat.sub_add_cancel finrank_pos).symm⟩
-  have hrange : range (fun y : (ℝ ∙ ν)ᗮ => c • ν + (y : F)) = {x | ⟪x, ν⟫ = c} := by
-    ext x
-    refine ⟨?_, fun hx => ?_⟩
-    · rintro ⟨y, rfl⟩
-      have hy : ⟪(y : F), ν⟫ = 0 := Submodule.mem_orthogonal_singleton_iff_inner_left.1 y.property
-      simp [inner_add_left, real_inner_smul_left, hν, hy]
-    · have hy : x - c • ν ∈ (ℝ ∙ ν)ᗮ := by
-        rw [Submodule.mem_orthogonal_singleton_iff_inner_left, inner_sub_left,
-          real_inner_smul_left, real_inner_self_eq_norm_sq, hν, hx.out]
-        ring
-      exact ⟨⟨x - c • ν, hy⟩, by simp⟩
   rw [← InnerProductSpace.euclideanHausdorffMeasure_eq_volume,
     Submodule.finrank_orthogonal_span_singleton (n := finrank ℝ F - 1) hν0,
     (isometry_smul_add_coe c).map_euclideanHausdorffMeasure]
-  exact congrArg _ hrange.symm
+  exact congrArg _ (range_smul_add_coe_orthogonal hν c).symm
 
 /-- **A hyperplane has infinite Hausdorff measure.** For a unit vector `ν` of a space of dimension
 `n ≥ 2`, the hyperplane `{x | ⟪x, ν⟫ = c}` has infinite `μHE[n - 1]` measure. -/

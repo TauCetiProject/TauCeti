@@ -6,12 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Flow.Periodic
+public import TauCeti.Geometry.Manifold.MFDeriv.Chart.Variation
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Manifold
-import TauCeti.Analysis.Calculus.BumpFunction.IntervalIntegral
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Bounds
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.PeriodicBump
-import TauCeti.Geometry.Manifold.MFDeriv.Chart.Variation
-import TauCeti.Geometry.Manifold.MFDeriv.Curve
 import TauCeti.Geometry.Manifold.MFDeriv.Parametric.Integral
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Periodic
 
@@ -66,6 +64,13 @@ Lagrangians (`TauCeti.SmoothTwoForm.IsNondegenerate.isLagrangianPathActionCritic
 
 ## Main results
 
+* `TauCeti.SmoothTwoForm.apply_mfderiv_sinChartVariation`,
+  `TauCeti.SmoothTwoForm.IsNondegenerate.apply_sub_hamiltonianVectorField`,
+  `TauCeti.SmoothTwoForm.IsNondegenerate.continuous_apply_sub_hamiltonianVectorField`,
+  `TauCeti.SmoothTwoForm.IsNondegenerate.continuous_mul_apply_curveVelocity_sub`,
+  `TauCeti.SmoothTwoForm.IsNondegenerate.exists_pos_apply_and_eventually_add_smul_mem_target`:
+  pointwise, continuity, and test-direction lemmas for the first-variation integrand along chart
+  variations.
 * `TauCeti.SmoothTwoForm.IsNondegenerate.hasDerivAt_sub_intervalIntegral`: the first variation
   formula, from the variation of the area term.
 * `TauCeti.SmoothTwoForm.intervalIntegral_apply_sub_hamiltonianVectorField_eq_zero`: the first
@@ -88,13 +93,162 @@ public section
 
 noncomputable section
 
-open Function Set Filter MeasureTheory
+open Bundle Function Set Filter MeasureTheory
 open scoped Manifold Interval Topology ContDiff
 
 namespace TauCeti
 
 variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
   {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
+
+/-! ### First-variation integrand and chart-variation helpers -/
+
+section VariationHelpers
+
+variable [IsManifold I ∞ M] {σ : SmoothTwoForm I M}
+
+/-- Along the chart variation `TauCeti.Manifold.sinChartVariation` of a `C^n` curve `γ`, `n ≥ 1`,
+for `C^n` data, the integrand `σ(∂_t w - X_{H_t}(w), ∂_s w)` of the first variation of an action
+functional at `s = 0` is `φ t` times the pairing of `γ' - X_{H_t}` with the tangent vector of chart
+coordinates `e` at `γ t`. -/
+theorem SmoothTwoForm.apply_mfderiv_sinChartVariation [I.Boundaryless] {H : ℝ → M → ℝ}
+    {γ : ℝ → M} {x₀ : M} {J : Set ℝ} {φ : ℝ → ℝ} {e : E} {n : ℕ∞} (hn : 1 ≤ n) (hJo : IsOpen J)
+    (hJ : ∀ t ∈ J, γ t ∈ (extChartAt I x₀).source)
+    (hT : ∀ t ∈ J, ∀ c : ℝ, |c| ≤ 1 →
+      extChartAt I x₀ (γ t) + (c * φ t) • e ∈ (extChartAt I x₀).target)
+    (hφ : ContDiff ℝ n φ) (hφJ : tsupport φ ⊆ J) (hγ : ContMDiff 𝓘(ℝ, ℝ) I n γ) (t : ℝ) :
+    σ.val (Manifold.sinChartVariation I γ x₀ J φ e (0, t))
+        ![mfderiv 𝓘(ℝ, ℝ × ℝ) I (Manifold.sinChartVariation I γ x₀ J φ e) (0, t) (0, 1) -
+            σ.hamiltonianVectorField (H t) (Manifold.sinChartVariation I γ x₀ J φ e (0, t)),
+          mfderiv 𝓘(ℝ, ℝ × ℝ) I (Manifold.sinChartVariation I γ x₀ J φ e) (0, t) (1, 0)] =
+      φ t * σ.val (γ t) ![Manifold.curveVelocity I γ t - σ.hamiltonianVectorField (H t) (γ t),
+        (trivializationAt E (TangentSpace I) x₀).symmL ℝ (γ t) e] := by
+  have : IsManifold I n M := IsManifold.of_le (n := ∞) (WithTop.coe_le_coe.2 le_top)
+  have hn1 : (1 : WithTop ℕ∞) ≤ n := by exact_mod_cast hn
+  have hw0 : ∀ t, Manifold.sinChartVariation I γ x₀ J φ e (0, t) = γ t :=
+    Manifold.sinChartVariation_zero hJ
+  have hwd : MDifferentiableAt 𝓘(ℝ, ℝ × ℝ) I (Manifold.sinChartVariation I γ x₀ J φ e) (0, t) :=
+    (Manifold.contMDiff_sinChartVariation hJo hJ hT hφ hφJ hγ (0, t)).mdifferentiableAt
+      (zero_lt_one.trans_le hn1).ne'
+  have hv : mfderiv 𝓘(ℝ, ℝ × ℝ) I (Manifold.sinChartVariation I γ x₀ J φ e) (0, t) (0, 1) =
+      Manifold.curveVelocity I γ t := by
+    rw [← Manifold.curveVelocity_eq_mfderiv_snd
+      (f := fun a b ↦ Manifold.sinChartVariation I γ x₀ J φ e (a, b)) hwd, funext hw0]
+  -- first the base point `w (0, t) = γ t` and the velocity `∂_t w (0, t) = γ'(t)`
+  trans σ.val (γ t) ![Manifold.curveVelocity I γ t - σ.hamiltonianVectorField (H t) (γ t),
+    mfderiv 𝓘(ℝ, ℝ × ℝ) I (Manifold.sinChartVariation I γ x₀ J φ e) (0, t) (1, 0)]
+  · rw [hv, hw0 t]
+  -- then the variation field
+  by_cases htJ : t ∈ J
+  · rw [Manifold.mfderiv_sinChartVariation_of_mem hJo hJ (hφ.of_le hn1) hφJ ((hγ t).of_le hn1)
+        hwd htJ,
+      ← SmoothBundleForm.eval₂_apply, SmoothBundleForm.eval₂_smul_right,
+      SmoothBundleForm.eval₂_apply, smul_eq_mul]
+  · have hφt : φ t = 0 := image_eq_zero_of_notMem_tsupport fun h' ↦ htJ (hφJ h')
+    rw [Manifold.mfderiv_sinChartVariation_of_notMem hwd htJ, hφt, zero_mul]
+    exact (σ.val (γ t)).map_coord_zero 1 rfl
+
+namespace SmoothTwoForm.IsNondegenerate
+
+/-- **The test direction of a first variation argument.** For a nondegenerate `σ` on a manifold
+without boundary and a nonzero tangent vector `v` at `x₀`, there is a chart vector `e` such that
+`σ(v, ·)` is positive on the tangent vector at `x₀` of coordinates `e` in the tangent-bundle
+trivialization at `x₀`, and, near `x₀`, the points displaced by `c • e` with `|c| ≤ 1` stay in the
+target of the extended chart at `x₀`. -/
+theorem exists_pos_apply_and_eventually_add_smul_mem_target [I.Boundaryless]
+    (h : σ.IsNondegenerate) {x₀ : M} {v : TangentSpace I x₀} (hv : v ≠ 0) :
+    ∃ e : E, 0 < σ.val x₀ ![v, (trivializationAt E (TangentSpace I) x₀).symmL ℝ x₀ e] ∧
+      ∀ᶠ x in 𝓝 x₀, x ∈ (extChartAt I x₀).source ∧
+        ∀ c : ℝ, |c| ≤ 1 → extChartAt I x₀ x + c • e ∈ (extChartAt I x₀).target := by
+  -- a tangent vector `u` at `x₀` pairing positively with `v`
+  obtain ⟨u, hu⟩ : ∃ u : TangentSpace I x₀, 0 < σ.val x₀ ![v, u] := by
+    obtain ⟨u, hu⟩ : ∃ u, SmoothBundleForm.eval₂ σ x₀ v u ≠ 0 := by
+      by_contra hcon
+      exact hv (SmoothTwoForm.isNondegenerate_iff_separatingLeft.mp h x₀ _
+        fun u ↦ not_not.mp (not_exists.mp hcon u))
+    rw [SmoothBundleForm.eval₂_apply] at hu
+    refine ⟨σ.val x₀ ![v, u] • u, ?_⟩
+    rw [← SmoothBundleForm.eval₂_apply, SmoothBundleForm.eval₂_smul_right,
+      SmoothBundleForm.eval₂_apply, smul_eq_mul]
+    exact mul_self_pos.mpr hu
+  -- a ball of radius `2ρ` around `ψ x₀` in the target of the extended chart `ψ` at `x₀`
+  obtain ⟨ρ, hρ, hball⟩ :
+      ∃ ρ > 0, Metric.ball (extChartAt I x₀ x₀) (2 * ρ) ⊆ (extChartAt I x₀).target := by
+    obtain ⟨ε, hε, hb⟩ :=
+      Metric.isOpen_iff.mp (isOpen_extChartAt_target (I := I) x₀) _ (mem_extChartAt_target x₀)
+    exact ⟨ε / 2, by positivity, by rwa [mul_div_cancel₀ _ two_ne_zero]⟩
+  -- the chart vector `e`, shorter than `ρ`, of the tangent vector `κ • u` at `x₀`
+  set e₀ : E := (trivializationAt E (TangentSpace I) x₀).continuousLinearMapAt ℝ x₀ u
+  set κ : ℝ := ρ / (‖e₀‖ + 1)
+  have hκ : 0 < κ := by positivity
+  have he : ‖κ • e₀‖ < ρ := by
+    rw [norm_smul, Real.norm_of_nonneg hκ.le, div_mul_eq_mul_div, div_lt_iff₀ (by positivity)]
+    nlinarith [norm_nonneg e₀]
+  refine ⟨κ • e₀, ?_, ?_⟩
+  · rw [map_smul, Bundle.Trivialization.symmL_continuousLinearMapAt _
+      (FiberBundle.mem_baseSet_trivializationAt' x₀), ← SmoothBundleForm.eval₂_apply,
+      SmoothBundleForm.eval₂_smul_right, SmoothBundleForm.eval₂_apply, smul_eq_mul]
+    exact mul_pos hκ hu
+  -- near `x₀`, the point `ψ x` lies within `ρ` of `ψ x₀`, and `c • e` is shorter than `ρ`
+  filter_upwards [(isOpen_extChartAt_source (I := I) x₀).mem_nhds (mem_extChartAt_source x₀),
+    (continuousAt_extChartAt (I := I) x₀).preimage_mem_nhds (Metric.ball_mem_nhds _ hρ)]
+    with x hx hxρ
+  refine ⟨hx, fun c hc ↦ hball (Metric.mem_ball.mpr ?_)⟩
+  have hce : ‖c • κ • e₀‖ ≤ ‖κ • e₀‖ := by
+    rw [norm_smul, Real.norm_eq_abs]
+    exact mul_le_of_le_one_left (norm_nonneg _) hc
+  calc dist (extChartAt I x₀ x + c • κ • e₀) (extChartAt I x₀ x₀)
+      ≤ dist (extChartAt I x₀ x) (extChartAt I x₀ x₀) + ‖c • κ • e₀‖ := by
+        rw [dist_eq_norm, dist_eq_norm, add_sub_right_comm]
+        exact norm_add_le _ _
+    _ < ρ + ρ := add_lt_add_of_lt_of_le hxρ (hce.trans he.le)
+    _ = 2 * ρ := by ring
+
+variable [FiniteDimensional ℝ E] (h : σ.IsNondegenerate)
+include h
+
+/-- Pairing `a - X_f` with `b` under `σ`: `σ(a - X_f, b) = -σ(b, a) - df(b)`. This is the
+integrand of the first variation of the action functional. -/
+theorem apply_sub_hamiltonianVectorField (f : M → ℝ) (x : M) (a b : TangentSpace I x) :
+    σ.val x ![a - σ.hamiltonianVectorField f x, b] = -σ.val x ![b, a] - mvfderiv I f x b := by
+  rw [← SmoothBundleForm.eval₂_apply, ← SmoothBundleForm.eval₂_apply, ← flat_apply, map_sub,
+    sub_apply, flat_apply, flat_apply, h.eval₂_hamiltonianVectorField, SmoothBundleForm.eval₂_swap]
+
+/-- For a jointly `C¹` time-dependent Hamiltonian `H` and a `C¹` map `w` of the plane, the
+integrand `t ↦ σ(∂_t w - X_{H_t}(w), ∂_s w)` of the first variation of an action functional,
+taken at `(s₀, t)`, is continuous. -/
+theorem continuous_apply_sub_hamiltonianVectorField {H : ℝ → M → ℝ}
+    (hH : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ) 1 (Function.uncurry H)) {w : ℝ × ℝ → M}
+    (hw : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 w) (s₀ : ℝ) :
+    Continuous fun t ↦ σ.val (w (s₀, t))
+      ![mfderiv 𝓘(ℝ, ℝ × ℝ) I w (s₀, t) (0, 1) - σ.hamiltonianVectorField (H t) (w (s₀, t)),
+        mfderiv 𝓘(ℝ, ℝ × ℝ) I w (s₀, t) (1, 0)] :=
+  ((((σ.isSmoothForm.of_le (by simp)).continuous_apply_mfderiv hw (1, 0) (0, 1)).comp
+    (continuous_const.prodMk continuous_id)).neg.sub
+    (Manifold.continuous_mvfderiv_apply_mfderiv hH hw s₀)).congr fun t ↦
+    (h.apply_sub_hamiltonianVectorField (H t) (w (s₀, t)) _ _).symm
+
+/-- Along the chart variation `TauCeti.Manifold.sinChartVariation` of a `C^n` curve `γ`, `n ≥ 1`,
+for `C^n` data, the pairing of `γ' - X_{H_t}` with the tangent vectors of chart coordinates `e`,
+weighted by the profile `φ`, is continuous. -/
+theorem continuous_mul_apply_curveVelocity_sub [I.Boundaryless] {H : ℝ → M → ℝ}
+    (hH : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ) 1 (Function.uncurry H)) {γ : ℝ → M} {x₀ : M}
+    {J : Set ℝ} {φ : ℝ → ℝ} {e : E} {n : ℕ∞} (hn : 1 ≤ n) (hJo : IsOpen J)
+    (hJ : ∀ t ∈ J, γ t ∈ (extChartAt I x₀).source)
+    (hT : ∀ t ∈ J, ∀ c : ℝ, |c| ≤ 1 →
+      extChartAt I x₀ (γ t) + (c * φ t) • e ∈ (extChartAt I x₀).target)
+    (hφ : ContDiff ℝ n φ) (hφJ : tsupport φ ⊆ J) (hγ : ContMDiff 𝓘(ℝ, ℝ) I n γ) :
+    Continuous fun t ↦ φ t * σ.val (γ t) ![Manifold.curveVelocity I γ t -
+      σ.hamiltonianVectorField (H t) (γ t), (trivializationAt E (TangentSpace I) x₀).symmL ℝ
+        (γ t) e] :=
+  have : IsManifold I n M := IsManifold.of_le (n := ∞) (WithTop.coe_le_coe.2 le_top)
+  (h.continuous_apply_sub_hamiltonianVectorField hH
+    ((Manifold.contMDiff_sinChartVariation hJo hJ hT hφ hφJ hγ).of_le (by exact_mod_cast hn))
+    0).congr fun t ↦ σ.apply_mfderiv_sinChartVariation hn hJo hJ hT hφ hφJ hγ t
+
+end SmoothTwoForm.IsNondegenerate
+
+end VariationHelpers
 
 /-! ### The first variation formula -/
 
@@ -402,11 +556,13 @@ theorem curveVelocity_eq_hamiltonianVectorField_of_forall_integral_mul_eq_zero [
       exact (mul_le_mul hc1 φ.le_one φ.nonneg zero_le_one).trans_eq (one_mul 1))
   -- `φ g` is continuous for the bumps `φ` near `t₀`, with `∫₀¹ φ g = 0` for those supported in
   -- `(0, 1)`, so `g t₀ = 0`; but `g t₀ > 0`
-  refine he.ne' (eq_zero_of_intervalIntegral_contDiffBump_mul_eq_zero (g := g) zero_lt_one ht₀ hδ
+  refine he.ne' (eq_zero_of_intervalIntegral_contDiffBump_mul_eq_zero (g := g)
+    zero_ne_one (by simpa only [uIcc_of_le zero_le_one] using ht₀) hδ
     (fun φ hφ ↦ (h.continuous_mul_apply_curveVelocity_sub hH hn Metric.isOpen_ball
       (hJ subset_rfl) (hT φ subset_rfl) φ.contDiff hφ hγ).continuousOn)
     fun φ hφ ↦ hint (Metric.isOpen_ball.inter isOpen_Ioo) inter_subset_right
-      (hJ inter_subset_left) (hT φ inter_subset_left) φ.contDiff hφ)
+      (hJ inter_subset_left) (hT φ inter_subset_left) φ.contDiff
+        (by simpa only [uIoo_of_le zero_le_one] using hφ))
 
 end SmoothTwoForm.IsNondegenerate
 

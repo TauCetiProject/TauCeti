@@ -11,7 +11,7 @@ public import Mathlib.RingTheory.Spectrum.Maximal.Defs
 import Mathlib.RingTheory.Flat.Basic
 import Mathlib.RingTheory.SimpleModule.Basic
 import TauCeti.RingTheory.Etale.Idempotent
-import TauCeti.RingTheory.IntegralClosure.Pi
+import TauCeti.RingTheory.IntegralClosure.ReducedArtinian
 import TauCeti.RingTheory.Smooth.IntegralClosure
 import TauCeti.RingTheory.Unramified.Field
 
@@ -192,9 +192,7 @@ noncomputable def equivPiIntegralClosureQuotient :
     C ≃ₐ[A] ∀ m : MaximalSpectrum (K ⊗[R] S), integralClosure A ((K ⊗[R] S) ⧸ m.asIdeal) :=
   (AlgEquiv.ofBijective (toIntegralClosureTensor A R K S C)
     (bijective_toIntegralClosureTensor A R K S C)).trans <|
-    (((IsArtinianRing.equivPi (K ⊗[R] S)).restrictScalars A).mapIntegralClosure).trans <|
-      TauCeti.integralClosurePiAlgEquiv A
-        (fun m : MaximalSpectrum (K ⊗[R] S) ↦ (K ⊗[R] S) ⧸ m.asIdeal)
+    IsArtinianRing.integralClosureEquivPi A (K ⊗[R] S)
 
 variable {A R K S C} in
 /-- Evaluating `TauCeti.IsIntegralClosure.equivPiIntegralClosureQuotient` at a maximal ideal `m` of
@@ -203,7 +201,7 @@ variable {A R K S C} in
 theorem coe_equivPiIntegralClosureQuotient_apply (c : C) (m : MaximalSpectrum (K ⊗[R] S)) :
     (equivPiIntegralClosureQuotient A R K S C c m : (K ⊗[R] S) ⧸ m.asIdeal) =
       Ideal.Quotient.mk m.asIdeal (1 ⊗ₜ[R] algebraMap C S c) := by
-  simp [equivPiIntegralClosureQuotient, AlgEquiv.restrictScalars_apply]
+  simp [equivPiIntegralClosureQuotient]
 
 end EquivPi
 

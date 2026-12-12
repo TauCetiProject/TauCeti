@@ -18,9 +18,11 @@ The trivial bundle `Bundle.Trivial B F` has the single global trivialization
 `Bundle.Trivial.trivialization B F`, so a map into its total space is smooth (or differentiable at
 a point) exactly when its base map and its fibre map into `F` are; in particular its constant
 sections are smooth, the underlying `F`-valued function of a smooth section is smooth
-(`ContMDiffSection.contMDiff_coe_trivial`), and a section is differentiable at a point exactly when
-its fibre map is (`Bundle.Trivial.mdifferentiableAt_section_iff`). `Bundle.Trivial.homeomorphProd`
-upgrades to a `C^n` diffeomorphism `Bundle.Trivial.diffeomorphProd` between
+(`ContMDiffSection.contMDiff_coe_trivial`), a fixed continuous linear map applied fibrewise is
+smooth on the total space (`Bundle.Trivial.contMDiff_totalSpace_map`), and a section is
+differentiable at a point exactly when its fibre map is
+(`Bundle.Trivial.mdifferentiableAt_section_iff`). `Bundle.Trivial.homeomorphProd` upgrades to a
+`C^n` diffeomorphism `Bundle.Trivial.diffeomorphProd` between
 `TotalSpace F (Bundle.Trivial B F)` and `B × F`. When the fibre `W` is instead a finite-dimensional
 Hausdorff topological module over a complete nontrivially normed field `𝕜` without a fixed norm,
 `TauCeti.TrivialModel 𝕜 W` supplies `Fin (Module.finrank 𝕜 W) → 𝕜` as a nominal coordinate model
@@ -69,6 +71,12 @@ theorem contMDiff_mk_iff {b : M → B} {f : M → F} :
       ContMDiff J I n b ∧ ContMDiff J 𝓘(𝕜, F) n f :=
   (forall_congr' fun _ ↦ contMDiffAt_mk_iff).trans forall_and
 
+/-- The fibre coordinate `TotalSpace.snd` of the total space of the trivial bundle is smooth. -/
+theorem contMDiff_snd :
+    ContMDiff (I.prod 𝓘(𝕜, F)) 𝓘(𝕜, F) n fun p : TotalSpace F (Trivial B F) ↦ p.snd :=
+  ((contMDiff_mk_iff (b := fun p : TotalSpace F (Trivial B F) ↦ p.proj)
+    (f := fun p ↦ p.snd)).1 contMDiff_id).2
+
 /-- A section of the trivial bundle is differentiable at a point exactly when its fibre map into
 `F` is differentiable there. -/
 theorem mdifferentiableAt_section_iff {σ : B → F} {x : B} :
@@ -101,6 +109,15 @@ omit [TopologicalSpace B] in
 protected theorem smul_one (σ : B → 𝕜) : (σ • (1 : B → 𝕜) : Π y : B, Trivial B 𝕜 y) = σ :=
   funext fun _ ↦ mul_one _
 
+variable {F' : Type*} [NormedAddCommGroup F'] [NormedSpace 𝕜 F'] in
+/-- A fixed continuous linear map `L : F →L[𝕜] F'` applied fibrewise is a smooth map between the
+total spaces of the trivial bundles `B × F` and `B × F'`. -/
+theorem contMDiff_totalSpace_map (L : F →L[𝕜] F') :
+    ContMDiff (I.prod 𝓘(𝕜, F)) (I.prod 𝓘(𝕜, F')) n
+      (fun p : TotalSpace F (Trivial B F) ↦
+        TotalSpace.mk' F' (E := Trivial B F') p.proj (L p.snd)) :=
+  contMDiff_mk_iff.2 ⟨Bundle.contMDiff_proj _, L.contMDiff.comp contMDiff_snd⟩
+
 /-- The underlying `F`-valued function of a smooth section of the trivial bundle is smooth. -/
 theorem _root_.ContMDiffSection.contMDiff_coe_trivial (s : Cₛ^n⟮I; F, Trivial B F⟯) :
     ContMDiff I 𝓘(𝕜, F) n (fun x ↦ (s x : F)) :=
@@ -118,9 +135,8 @@ def diffeomorphProd :
   invFun q := ⟨q.1, q.2⟩
   left_inv _ := rfl
   right_inv _ := rfl
-  contMDiff_toFun := (Bundle.contMDiff_proj (Trivial B F)).prodMk
-    ((contMDiff_mk_iff (f := fun p : TotalSpace F (Trivial B F) ↦ p.snd)).mp contMDiff_id).2
-  contMDiff_invFun := contMDiff_mk_iff.mpr ⟨contMDiff_fst, contMDiff_snd⟩
+  contMDiff_toFun := (Bundle.contMDiff_proj (Trivial B F)).prodMk Trivial.contMDiff_snd
+  contMDiff_invFun := contMDiff_mk_iff.mpr ⟨contMDiff_fst, _root_.contMDiff_snd⟩
 
 /-- Forward formula for `Bundle.Trivial.diffeomorphProd`. -/
 @[simp]

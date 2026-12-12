@@ -125,7 +125,7 @@ theorem wedgeFamily_comp_perm (α : Fin k → RoughForm I M ℝ 1) (σ : Equiv.P
     wedgeFamily (α ∘ σ) = (Equiv.Perm.sign σ : ℝ) • wedgeFamily α := by
   funext x
   refine ContinuousAlternatingMap.ext fun v ↦ ?_
-  rw [Pi.smul_apply, ContinuousAlternatingMap.smul_apply, wedgeFamily_apply, wedgeFamily_apply,
+  rw [Pi.smul_apply, _root_.smul_apply, wedgeFamily_apply, wedgeFamily_apply,
     smul_eq_mul, ← det_permute]
   -- Permuting the rows of `(α i x ![v j])` by `σ` gives the matrix of the family `α ∘ σ`.
   rfl
@@ -135,7 +135,7 @@ theorem wedgeFamily_smul (c : Fin k → ℝ) (α : Fin k → RoughForm I M ℝ 1
     wedgeFamily (fun i ↦ c i • α i) = (∏ i, c i) • wedgeFamily α := by
   funext x
   refine ContinuousAlternatingMap.ext fun v ↦ ?_
-  rw [Pi.smul_apply, ContinuousAlternatingMap.smul_apply, wedgeFamily_apply, wedgeFamily_apply,
+  rw [Pi.smul_apply, _root_.smul_apply, wedgeFamily_apply, wedgeFamily_apply,
     smul_eq_mul, ← det_mul_column]
   -- Scaling the `i`-th row of `(α i x ![v j])` by `c i` gives the matrix of the family `c i • α i`.
   rfl

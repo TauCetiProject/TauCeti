@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.MvPolynomial.Funext
+public import Mathlib.RingTheory.MvPolynomial.DeterminantalIdeal
 public import Mathlib.Topology.Instances.Matrix
 public import TauCeti.LinearAlgebra.Matrix.MvPolynomial.Basic
 public import TauCeti.LinearAlgebra.Matrix.Rank
@@ -21,7 +22,10 @@ polynomial in the entries of `Z`, with integer coefficients, and so is each mino
 closed: they pass from a set of matrices to every point of the zero locus of the polynomials
 vanishing on that set. Over a field with continuous ring operations and closed points, such as
 `ℂ`, they are also closed in the usual topology. The Zariski closure is expressed through
-Mathlib's `MvPolynomial.zeroLocus` and `MvPolynomial.vanishingIdeal`.
+Mathlib's `MvPolynomial.zeroLocus` and `MvPolynomial.vanishingIdeal`. Conversely, the vanishing of
+the minors of a fixed size cuts out exactly a rank bound: the zero locus of Mathlib's determinantal
+ideal of `t`-minors of the generic matrix is the set of matrices of rank less than the
+cardinality of `t`, the determinantal variety.
 
 The same holds for a linear family `φ : V →ₗ[K] M →ₗ[K] N` of linear maps between
 finite-dimensional spaces, read in the coordinates of a basis of the parameter space `V`: the
@@ -37,6 +41,8 @@ of the elements whose centralizer has minimal dimension.
 * `Matrix.rank_le_of_mem_zeroLocus_vanishingIdeal` and
   `Matrix.rank_pow_le_of_mem_zeroLocus_vanishingIdeal`: a bound on the rank of a matrix, or of its
   `j`-th power, holding on a set of matrices holds on its Zariski closure.
+* `Matrix.uncurry_mem_zeroLocus_determinantalIdeal_iff`: the zero locus of the ideal of `t`-minors
+  of the generic matrix consists of the matrices of rank less than `card t`.
 * `Matrix.isClosed_setOfPred_rank_le` and `Matrix.isClosed_setOfPred_rank_pow_le`: the matrices of
   rank at most `r`, and the square matrices `Z` with `rank (Z ^ j) ≤ r`, form closed sets.
 * `Matrix.isOpen_setOfPred_mulVec_surjective`: full row rank is an open condition on matrices.
@@ -77,6 +83,38 @@ theorem rank_le_of_mem_zeroLocus_vanishingIdeal [Finite n] {m : Type*} [Finite m
   rintro - ⟨Z, hZ, rfl⟩
   exact (aeval_det_submatrix_mvPolynomialX (Z : Matrix m n K) a b).trans
     (rank_le_iff_forall_det_submatrix_eq_zero.1 (hS Z hZ) a b)
+
+omit [Fintype n] [DecidableEq n] in
+/-- **The determinantal variety.** A matrix lies in the zero locus of the determinantal ideal of
+`t`-minors of the generic matrix exactly when its rank is less than the cardinality of `t`. For
+`t = Fin (r + 1)` this is the set of matrices of rank at most `r`. -/
+theorem uncurry_mem_zeroLocus_determinantalIdeal_iff [Finite n] {m t : Type*} [Finite m]
+    [Fintype t] [DecidableEq t] {Y : Matrix m n K} :
+    Function.uncurry Y ∈ zeroLocus K (determinantalIdeal k m n t) ↔ Y.rank < Fintype.card t := by
+  -- Membership in the zero locus is the vanishing of every `t`-minor of `Y`.
+  have hmem : Function.uncurry Y ∈ zeroLocus K (determinantalIdeal k m n t) ↔
+      ∀ (row : t → m) (col : t → n), (Y.submatrix row col).det = 0 := by
+    -- `Function.uncurry Y` is by definition `ij ↦ Y ij.1 ij.2`, at which each generic minor
+    -- evaluates to the corresponding minor of `Y`.
+    have hminor (row : t → m) (col : t → n) :
+        aeval (Function.uncurry Y) (mvPolynomialMinor k row col) = (Y.submatrix row col).det :=
+      aeval_mvPolynomialMinor k Y row col
+    rw [determinantalIdeal_eq_span_determinantalMinors, zeroLocus_span]
+    refine ⟨fun h row col ↦ hminor row col ▸ h _ (mem_determinantalMinors.2 ⟨row, col, rfl⟩), ?_⟩
+    intro h p hp
+    obtain ⟨row, col, rfl⟩ := mem_determinantalMinors.1 hp
+    exact (hminor row col).trans (h row col)
+  rw [hmem]
+  refine ⟨fun h ↦ not_le.1 fun ht ↦ ?_, fun h row col ↦ by_contra fun hdet ↦ ?_⟩
+  · -- A nonzero minor of size `card t`, reindexed by `t`, is a nonzero `t`-minor.
+    obtain ⟨r, c, hrc⟩ := le_rank_iff_exists_det_submatrix_ne_zero.1 ht
+    let e := Fintype.equivFin t
+    refine hrc ?_
+    rw [← det_submatrix_equiv_self e, submatrix_submatrix]
+    exact h _ _
+  · -- A nonzero `t`-minor bounds the rank from below by `card t`.
+    have := Fintype.ofFinite n
+    exact h.not_ge ((rank_of_det_ne_zero hdet).symm.trans_le (rank_submatrix_le Y row col))
 
 /-- **Rank bounds are Zariski closed.** If `rank (Z ^ j) ≤ r` for every matrix `Z` of a set `S`,
 then `rank (Y ^ j) ≤ r` for every `Y` on which all polynomials vanishing on `S` vanish. -/
@@ -154,6 +192,22 @@ variable {K V M N ι : Type*} [Field K] [AddCommGroup V] [Module K V] [AddCommGr
   [Module K M] [AddCommGroup N] [Module K N] [Finite ι] (φ : V →ₗ[K] M →ₗ[K] N)
   (b : Module.Basis ι K V)
 
+/-- The matrices of a linear family are evaluations of a polynomial matrix in the coordinates
+of the parameter. -/
+theorem exists_map_eval_eq_toMatrix {κ κ' : Type*} [Fintype κ] [DecidableEq κ]
+    [Finite κ'] (bM : Module.Basis κ K M) (bN : Module.Basis κ' K N) :
+    ∃ P : Matrix κ' κ (MvPolynomial ι K), ∀ x : V,
+      P.map (eval (b.equivFun x)) = toMatrix bM bN (φ x) := by
+  classical
+  let := Fintype.ofFinite ι
+  refine ⟨Matrix.of fun r c ↦ ∑ j, C (toMatrix bM bN (φ (b j)) r c) * X j, fun x ↦ ?_⟩
+  have hx : toMatrix bM bN (φ x) = ∑ j, b.equivFun x j • toMatrix bM bN (φ (b j)) := by
+    conv_lhs => rw [← b.sum_equivFun x]
+    simp only [map_sum, map_smul]
+  rw [hx]
+  ext r c
+  simp [Matrix.sum_apply, mul_comm]
+
 /-- The minors of the matrices of a linear family of linear maps are polynomials in the
 coordinates of the parameter: for bases `bM` and `bN` and row and column selections `r` and `c`,
 some polynomial `q` evaluates at the `b`-coordinates of `x` to the minor of the matrix of `φ x`. -/
@@ -162,17 +216,9 @@ theorem exists_eval_eq_det_submatrix {κ κ' : Type*} [Fintype κ] [DecidableEq 
     (c : Fin p → κ) :
     ∃ q : MvPolynomial ι K, ∀ x : V,
       eval (b.equivFun x) q = ((toMatrix bM bN (φ x)).submatrix r c).det := by
-  have := Fintype.ofFinite ι
-  refine ⟨(Matrix.of fun i j ↦
-    ∑ l, C (toMatrix bM bN (φ (b l)) (r i) (c j)) * X l).det, fun x ↦ ?_⟩
-  -- The matrix of `φ x` is linear in the coordinates of `x`.
-  have hx : toMatrix bM bN (φ x) = ∑ l, b.equivFun x l • toMatrix bM bN (φ (b l)) := by
-    conv_lhs => rw [← b.sum_equivFun x]
-    simp only [map_sum, map_smul]
-  rw [RingHom.map_det, hx]
-  congr 1
-  ext i j
-  simp [Matrix.sum_apply, mul_comm]
+  obtain ⟨P, hP⟩ := φ.exists_map_eval_eq_toMatrix b bM bN
+  refine ⟨(P.submatrix r c).det, fun x ↦ ?_⟩
+  rw [RingHom.map_det, RingHom.mapMatrix_apply, ← Matrix.submatrix_map, hP]
 
 variable [FiniteDimensional K M] [FiniteDimensional K N]
 

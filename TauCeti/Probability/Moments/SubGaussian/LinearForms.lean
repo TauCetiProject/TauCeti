@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.Moments.SubGaussian.Vector
 import TauCeti.Analysis.Normed.Group.Real
+import TauCeti.Probability.Moments.Sample.Mean
 
 /-!
 # Linear forms of independent sub-Gaussian coordinates
@@ -27,6 +28,10 @@ exponential moment bound `exp (K r² ‖w‖² / 2)`.
 * `ProbabilityTheory.iIndepFun.integral_exp_mul_dotProduct_le`,
   `ProbabilityTheory.iIndepFun.integral_exp_mul_sum_elim_re_im_dotProduct_le`: exponential moment
   bounds for the real and the split complex dot products.
+* `ProbabilityTheory.iIndepFun.hasSubgaussianMGF_matrix_dotProduct`,
+  `ProbabilityTheory.iIndepFun.integral_matrix_dotProduct_sq`: for a random matrix with
+  independent entries, the variance proxy of a unit linear form of a row and the second moment
+  of a linear form of a row.
 
 ## References
 
@@ -106,5 +111,36 @@ theorem integral_exp_mul_sum_elim_re_im_dotProduct_le {Z : ι → Ω → ℂ} (h
   congr 1; push_cast
   simp only [Complex.sq_norm, Complex.normSq_apply, u, Fintype.sum_sum_type, ← sq,
     Finset.sum_add_distrib, ← Finset.sum_mul]; ring
+
+/-- If the entries of a random matrix are independent and those of row `i` have variance proxy
+`c`, then every unit linear form of row `i` has variance proxy `c`. -/
+theorem hasSubgaussianMGF_matrix_dotProduct
+    {m n : Type*} [Fintype n] {A : Ω → Matrix m n ℝ}
+    (hindep : iIndepFun (fun ij : m × n ↦ fun ω ↦ A ω ij.1 ij.2) P) (i : m)
+    {c : ℝ≥0} (hsub : ∀ j, HasSubgaussianMGF (fun ω ↦ A ω i j) c P)
+    {x : EuclideanSpace ℝ n} (hx : ‖x‖ = 1) :
+    HasSubgaussianMGF (fun ω ↦ A ω i ⬝ᵥ x) c P := by
+  have hproxy : ∑ j, ‖x j‖₊ ^ 2 * c = c := by
+    apply NNReal.coe_injective
+    simp only [NNReal.coe_sum, NNReal.coe_mul, NNReal.coe_pow, coe_nnNorm, Real.norm_eq_abs,
+      sq_abs, ← Finset.sum_mul, ← EuclideanSpace.real_norm_sq_eq, hx, one_pow, one_mul]
+  simpa only [hproxy] using
+    (hindep.precomp (g := fun j : n ↦ (i, j)) fun _ _ h ↦ congrArg Prod.snd h)
+      |>.hasSubgaussianMGF_dotProduct hsub x
+
+/-- If the entries of a random matrix are independent and those of row `i` are centered and
+square-integrable, then the second moment of a linear form `A_i ⬝ᵥ x` of row `i` is
+`∑ j, x j ^ 2 * E[A_ij²]`. -/
+theorem integral_matrix_dotProduct_sq
+    {m n : Type*} [Fintype n] {A : Ω → Matrix m n ℝ}
+    (hindep : iIndepFun (fun ij : m × n ↦ fun ω ↦ A ω ij.1 ij.2) P) (i : m)
+    (hL2 : ∀ j, MemLp (fun ω ↦ A ω i j) 2 P) (hmean : ∀ j, ∫ ω, A ω i j ∂P = 0)
+    (x : n → ℝ) :
+    ∫ ω, (A ω i ⬝ᵥ x) ^ 2 ∂P = ∑ j, x j ^ 2 * ∫ ω, A ω i j ^ 2 ∂P := by
+  have : IsProbabilityMeasure P := hindep.isProbabilityMeasure
+  simp only [dotProduct, mul_comm (A _ _ _) (x _)]
+  exact TauCeti.integral_sq_sum_mul_of_pairwise_indepFun hL2 hmean
+    (fun _ _ hjk ↦ (hindep.precomp (g := fun j : n ↦ (i, j))
+      fun _ _ h ↦ congrArg Prod.snd h).indepFun hjk) x
 
 end ProbabilityTheory.iIndepFun

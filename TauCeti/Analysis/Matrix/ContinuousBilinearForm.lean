@@ -9,6 +9,8 @@ public import TauCeti.Topology.Algebra.Module.BilinearForm
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.LinearAlgebra.Matrix.SesquilinearForm
 public import Mathlib.LinearAlgebra.QuadraticForm.Basic
+public import Mathlib.Analysis.Matrix.Normed
+import Mathlib.Analysis.Normed.Module.FiniteDimension
 import Mathlib.Analysis.Calculus.Deriv.Comp
 import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.Analysis.Calculus.FDeriv.Linear
@@ -27,6 +29,11 @@ of continuous bilinear forms applies to paths of matrices.
 ## Main definitions
 
 * `Matrix.toContinuousLinearMap₂'`: the continuous bilinear form of a square matrix.
+* `ContinuousLinearMap.toMatrix₂'`: the matrix of a continuous bilinear form on `n → 𝕜`, as a
+  continuous linear map; its entries are the values on standard basis vectors
+  (`ContinuousLinearMap.toMatrix₂'_apply`), and it is inverse to `Matrix.toContinuousLinearMap₂'`
+  (`ContinuousLinearMap.toMatrix₂'_toContinuousLinearMap₂'`,
+  `Matrix.toContinuousLinearMap₂'_toMatrix₂'`).
 
 ## Main results
 
@@ -136,3 +143,62 @@ theorem continuousOn_toContinuousLinearMap₂' {X : Type*} [TopologicalSpace X]
 end ContinuousBilinearForm
 
 end Matrix
+
+noncomputable section
+
+variable {n : Type*} [Fintype n] [DecidableEq n]
+variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜]
+
+private local instance : NormedAddCommGroup ((n → 𝕜) →L[𝕜] 𝕜) :=
+  ContinuousLinearMap.toNormedAddCommGroup
+private local instance : NormedSpace 𝕜 ((n → 𝕜) →L[𝕜] 𝕜) :=
+  ContinuousLinearMap.toNormedSpace
+private local instance : NormedAddCommGroup ((n → 𝕜) →L[𝕜] (n → 𝕜) →L[𝕜] 𝕜) :=
+  ContinuousLinearMap.toNormedAddCommGroup
+private local instance : NormedSpace 𝕜 ((n → 𝕜) →L[𝕜] (n → 𝕜) →L[𝕜] 𝕜) :=
+  ContinuousLinearMap.toNormedSpace
+
+namespace ContinuousLinearMap
+
+variable (n 𝕜) in
+/-- The matrix `(B (eᵢ, eⱼ))ᵢⱼ` of a continuous bilinear form `B` on `n → 𝕜`, as a continuous
+linear map. It is `toMatrix'` of the underlying bilinear form, and it is inverse to
+`Matrix.toContinuousLinearMap₂'`. -/
+def toMatrix₂' :
+    ((n → 𝕜) →L[𝕜] (n → 𝕜) →L[𝕜] 𝕜) →L[𝕜] Matrix n n 𝕜 :=
+  (show ((n → 𝕜) →L[𝕜] (n → 𝕜) →L[𝕜] 𝕜) →ₗ[𝕜] Matrix n n 𝕜 from
+    { toFun := fun B ↦ B.toBilinForm.toMatrix'
+      map_add' := by intro B C; ext i j; simp [LinearMap.BilinForm.toMatrix'_apply]
+      map_smul' := by intro c B; ext i j; simp [LinearMap.BilinForm.toMatrix'_apply] }
+    ).toContinuousLinearMap
+
+theorem toMatrix₂'_eq_toMatrix' (B : (n → 𝕜) →L[𝕜] (n → 𝕜) →L[𝕜] 𝕜) :
+    toMatrix₂' n 𝕜 B = B.toBilinForm.toMatrix' := (rfl)
+
+@[simp]
+theorem toMatrix₂'_apply (B : (n → 𝕜) →L[𝕜] (n → 𝕜) →L[𝕜] 𝕜) (i j : n) :
+    toMatrix₂' n 𝕜 B i j = B (Pi.single i 1) (Pi.single j 1) := by
+  simp [toMatrix₂', LinearMap.BilinForm.toMatrix'_apply]
+
+/-- The matrix of the bilinear form of `M` is `M`. -/
+@[simp]
+theorem toMatrix₂'_toContinuousLinearMap₂' (M : Matrix n n 𝕜) :
+    toMatrix₂' n 𝕜 M.toContinuousLinearMap₂' = M := by
+  ext i j
+  simp [Matrix.mulVec_single, single_dotProduct]
+
+end ContinuousLinearMap
+
+/-- The bilinear form of the matrix of `B` is `B`. -/
+@[simp]
+theorem Matrix.toContinuousLinearMap₂'_toMatrix₂'
+    (B : (n → 𝕜) →L[𝕜] (n → 𝕜) →L[𝕜] 𝕜) :
+    (ContinuousLinearMap.toMatrix₂' n 𝕜 B).toContinuousLinearMap₂' = B := by
+  have h : (ContinuousLinearMap.toMatrix₂' n 𝕜 B).toContinuousLinearMap₂'.toBilinForm =
+      B.toBilinForm := by
+    rw [Matrix.toBilinForm_toContinuousLinearMap₂', ContinuousLinearMap.toMatrix₂'_eq_toMatrix']
+    exact Matrix.toBilin'_toMatrix' _
+  ext x y
+  exact LinearMap.congr_fun₂ h x y
+
+end

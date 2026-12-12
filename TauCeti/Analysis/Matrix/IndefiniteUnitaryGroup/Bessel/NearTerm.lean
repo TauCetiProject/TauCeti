@@ -5,12 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.CStarAlgebra.Matrix
+public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.FrameDilation
 import TauCeti.Analysis.Matrix.DeterminantBound.CrossGram
+import TauCeti.Analysis.Matrix.EuclideanLin
 import TauCeti.LinearAlgebra.Matrix.ConjTranspose
 import TauCeti.LinearAlgebra.Matrix.DotProduct
-import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Graded.Basic
 
 /-!
 # Cross Gram bounds for nearby Bessel frames
@@ -31,23 +31,18 @@ of [grh-lean][short-proof].
 public section
 
 open TauCeti WithLp
-open scoped InnerProductSpace Matrix.Norms.L2Operator
+open scoped InnerProductSpace
 
 namespace Matrix
 
 variable {𝕜 X : Type*} [RCLike 𝕜] [Fintype X] [DecidableEq X] {r : ℕ}
 
-/-- The normalized split form is norm nonincreasing on Euclidean vectors. -/
-private theorem norm_toLp_splitGram_mulVec_le (v : BesselIndex r X → 𝕜) :
-    ‖toLp 2 (splitGram r (middleGram (κ := X) (1 : 𝕜)) *ᵥ v)‖ ≤ ‖toLp 2 v‖ := by
-  let J := splitGram r (middleGram (κ := X) (1 : 𝕜))
-  have hJmem : J ∈ unitary (Matrix (BesselIndex r X) (BesselIndex r X) 𝕜) := by
-    rw [← submatrix_equiv_mem_unitary (e₁ := gradedSplitEquiv X r) (e₂ := gradedSplitEquiv X r),
-      ← gradedGram_eq_submatrix_splitGram]
-    exact gradedGram_one_mem_unitary
-  have hJ : ‖J‖ = 1 := CStarRing.norm_coe_unitary ⟨J, hJmem⟩
-  simpa only [hJ, one_mul, PiLp.coe_symm_continuousLinearEquiv, ofLp_toLp] using
-    J.l2_opNorm_mulVec (toLp 2 v)
+/-- The normalized split form is a Hermitian involution, so its columns are orthonormal. -/
+private theorem conjTranspose_splitGram_middleGram_one_mul_self {R : Type*} [Ring R] [StarRing R] :
+    (splitGram r (middleGram (κ := X) (1 : R)))ᴴ *
+      splitGram r (middleGram (κ := X) (1 : R)) = 1 := by
+  rw [(isHermitian_splitGram (isHermitian_middleGram (star_one R))).eq]
+  exact splitGram_middleGram_one_mul_self
 
 /-- The negative member of a normalized Bessel frame has Euclidean norm at least one because
 its self-pairing for the split form is `−1`. -/
@@ -66,9 +61,9 @@ theorem one_le_norm_col_besselFrame_last
   have hv : ⟪toLp 2 v, toLp 2 (J *ᵥ v)⟫_𝕜 = -1 := by
     rw [EuclideanSpace.inner_toLp_toLp, dotProduct_comm,
       ← conjTranspose_mul_mul_apply Y J Y, hy, hzz]
-  have h := (norm_inner_le_norm (𝕜 := 𝕜) (toLp 2 v) (toLp 2 (J *ᵥ v))).trans
-    (mul_le_mul_of_nonneg_left (norm_toLp_splitGram_mulVec_le v) (norm_nonneg _))
-  rw [hv, norm_neg, norm_one] at h
+  have h := norm_inner_le_norm (𝕜 := 𝕜) (toLp 2 v) (toLp 2 (J *ᵥ v))
+  rw [hv, norm_neg, norm_one,
+    norm_toLp_mulVec_of_conjTranspose_mul_self conjTranspose_splitGram_middleGram_one_mul_self] at h
   nlinarith [norm_nonneg (toLp 2 v), sq_nonneg (‖toLp 2 v‖ - 1)]
 
 /-- The Euclidean norm of a frame column scales by the norm of its dilation factor. -/
@@ -140,11 +135,9 @@ private theorem exists_frameGram_eq_conjTranspose_mul
       rw [he]
       exact (norm_col_mul_besselFrameDilation _ d i).trans_le
         (mul_le_mul_of_nonneg_left (hM i) (norm_nonneg _))
-    have h : ‖toLp 2 ((J * (C * g)).col (besselFrame i))‖ ≤
-        ‖toLp 2 ((C * g).col (besselFrame i))‖ := by
-      rw [col_mul_eq_mulVec_col]
-      exact norm_toLp_splitGram_mulVec_le _
-    simpa only [col_submatrix_eq_comp, Function.comp_id] using h.trans hV
+    rw [col_submatrix_eq_comp, Function.comp_id,
+      norm_toLp_col_mul_of_conjTranspose_mul_self conjTranspose_splitGram_middleGram_one_mul_self]
+    exact hV
 
 /-- If the normalized columns of `y` and `y * D * g * D⁻¹` have Euclidean norm at most `L`,
 where `D` is the frame dilation, the isotropic scales `d i.castSucc` are self-adjoint, and the

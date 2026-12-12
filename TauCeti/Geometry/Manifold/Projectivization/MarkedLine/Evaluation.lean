@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Manifold.Projectivization.Map
 public import TauCeti.Geometry.Manifold.Projectivization.MarkedLine
 import Mathlib.Analysis.Normed.Module.FiniteDimension
-import Mathlib.LinearAlgebra.Projectivization.Independence
 import Mathlib.Geometry.Manifold.MFDeriv.SpecificFunctions
 import TauCeti.LinearAlgebra.Pi
 
@@ -32,6 +31,8 @@ order `ω` (`TauCeti.contMDiffOn_markedLineEval`). Its derivative at `[A]`, read
 derivative of the projection `𝕜²ⁿ⁺² ∖ 0 → ℙ²ⁿ⁺¹`, is the derivative `TauCeti.markedPointsMFDeriv`
 of the evaluation in homogeneous coordinates (`TauCeti.mfderiv_markedLineEval_mfderivMk`), by the
 derivative of linear projections `Projectivization.mfderiv_linearProjection_mfderivMk`.
+A marked line is determined by its three marked points, so the evaluation is injective on the
+space of marked lines (`TauCeti.injOn_markedLineEval`).
 
 Let `H = ℙ(ker φ)` be a hyperplane and `p ≠ q` points off `H`. Then:
 
@@ -52,6 +53,16 @@ transfers, along the projection, of `TauCeti.range_markedPointsMFDeriv_markedLin
 the derivative of the projection (`Projectivization.ker_mfderivMk`); the single point is
 `TauCeti.mem_ker_markedLineIncidence_iff_map` with `TauCeti.ker_markedLineIncidence`.
 
+This model is the tangent space of `H` as a submanifold. An injective linear map `f : 𝕜ᵐ⁺¹ → 𝕜ⁿ⁺¹`
+with range `ker φ` induces an embedding `Projectivization.map f` of `ℙᵐ` onto `H`
+(`Projectivization.isSmoothEmbedding_map` over `ℝ` or `ℂ`), and the range of its derivative at the
+point `x` sent to `h` is the model `T_h H`
+(`TauCeti.range_mfderiv_map_eq_map_mfderivMk_markedLine`, by `Projectivization.range_mfderiv_map`).
+So the two transversality statements hold with the tangent space of `H × {p} × {q}` at the image
+point taken to be the range of the derivative of this embedding, times `0 × 0`
+(`TauCeti.range_mfderiv_markedLineEval_sup_range_mfderiv_map_eq_top`,
+`TauCeti.comap_mfderiv_markedLineEval_range_mfderiv_map_eq_bot`).
+
 Only lines with three distinct marked points are treated. The compactification of this space by
 stable maps with contracted components, on which the evaluation is defined everywhere, is not
 constructed here, and orientations are not treated.
@@ -60,12 +71,18 @@ constructed here, and orientations are not treated.
 
 * `TauCeti.markedLineSpace`: the space of lines with three distinct marked points.
 * `TauCeti.markedLineEval`: the evaluation at the three marked points.
+* `TauCeti.injOn_markedLineEval`: the evaluation is injective on the space of marked lines.
 * `TauCeti.contMDiffOn_markedLineEval`, `TauCeti.mfderiv_markedLineEval_mfderivMk`: its smoothness
   and its derivative.
 * `TauCeti.markedLineSpace_inter_preimage_markedLineEval`,
   `TauCeti.range_mfderiv_markedLineEval_sup_eq_top`,
   `TauCeti.comap_mfderiv_markedLineEval_eq_bot`: it meets `H × {p} × {q}` transversally in a single
   point.
+* `TauCeti.range_mfderiv_map_eq_map_mfderivMk_markedLine`: the tangent space of `H`, embedded by a
+  linear map, at the marked point.
+* `TauCeti.range_mfderiv_markedLineEval_sup_range_mfderiv_map_eq_top`,
+  `TauCeti.comap_mfderiv_markedLineEval_range_mfderiv_map_eq_bot`: transversality to the embedded
+  `H × {p} × {q}`.
 
 ## References
 
@@ -166,6 +183,22 @@ theorem markedLineSpace_subset_linearProjectionDomain {t : Fin 2 → 𝕜} (ht :
   rw [mem_linearProjectionDomain_iff, markedLineValue_apply]
   exact (map_ne_zero_iff _ ((mem_markedLineSpace_iff x).1 hx)).2 ht
 
+/-- **A marked line is determined by its marked points**: the evaluation is injective on the space
+of marked lines. Two injective linear maps `K² → Kⁿ⁺¹` whose induced maps agree at `[0 : 1]`,
+`[1 : 1]` and `[1 : 0]` differ by a nonzero scalar
+(`TauCeti.exists_smul_eq_of_map_eq_of_map_eq_of_map_eq`). -/
+theorem injOn_markedLineEval : InjOn (markedLineEval 𝕜 n) (markedLineSpace 𝕜 n) := by
+  intro x hx y hy hxy
+  induction x using Projectivization.ind with | h v hv =>
+  induction y using Projectivization.ind with | h w hw =>
+  have hA := (mk_mem_markedLineSpace_iff hv).1 hx
+  have hB := (mk_mem_markedLineSpace_iff hw).1 hy
+  rw [markedLineEval_mk hv hA, markedLineEval_mk hw hB, Prod.mk.injEq, Prod.mk.injEq] at hxy
+  obtain ⟨c, hc⟩ := exists_smul_eq_of_map_eq_of_map_eq_of_map_eq hA hB hxy.1 hxy.2.1 hxy.2.2
+  rw [mk_eq_mk_iff]
+  refine ⟨c, (markedLineCoords 𝕜 n).injective ?_⟩
+  rw [Units.smul_def, map_smul, ← Units.smul_def, hc]
+
 /-- **The evaluation of marked lines is `C^r`** on the space of marked lines, for every `r`; for
 `r = ω` it is analytic there. -/
 theorem contMDiffOn_markedLineEval (r : ℕ∞ω) :
@@ -248,10 +281,8 @@ theorem markedLineSpace_inter_preimage_markedLineEval {p q : ℙ 𝕜 (Fin (n + 
         (((LinearMap.ker φ).projectivization : Set _) ×ˢ {p} ×ˢ {q}) =
       {mk 𝕜 v₀ hv₀} := by
   rw [mem_projectivization_iff_rep_mem, LinearMap.mem_ker] at hp hq
-  have hpq' : LinearIndependent 𝕜 ![p.rep, q.rep] := by
-    rw [← independent_mk_iff_LinearIndependent p.rep_ne_zero q.rep_ne_zero, mk_rep, mk_rep]
-    exact (independent_pair_iff_ne p q).2 hpq
-  have hM := mk_mem_markedLineSpace_of_eq_markedLine hpq' hp hq hv₀ h₀
+  have hM := mk_mem_markedLineSpace_of_eq_markedLine (linearIndependent_pair_iff_ne.2 hpq) hp hq
+    hv₀ h₀
   ext x
   obtain ⟨v, hv, rfl⟩ : ∃ v, ∃ hv : v ≠ 0, mk 𝕜 v hv = x := ⟨x.rep, x.rep_ne_zero, mk_rep x⟩
   simp only [mem_inter_iff, mem_preimage, Set.mem_prod, mem_singleton_iff,
@@ -327,5 +358,70 @@ theorem comap_mfderiv_markedLineEval_eq_bot (hvw : LinearIndependent 𝕜 ![v, w
   rw [Submodule.mem_bot, ← ContinuousLinearMap.coe_coe, ← LinearMap.mem_ker, ker_mfderivMk hv₀,
     hu]
   exact smul_mem _ _ (mem_span_singleton_self v₀)
+
+/-! ### Transversality to the embedded hyperplane -/
+
+variable {m : ℕ} {f : (Fin (m + 1) → 𝕜) →ₗ[𝕜] Fin (n + 1) → 𝕜} {x : ℙ 𝕜 (Fin (m + 1) → 𝕜)}
+
+/-- **The tangent space of the embedded hyperplane at the marked point.** Let `f : 𝕜ᵐ⁺¹ → 𝕜ⁿ⁺¹` be
+injective with range `ker φ`, so that `Projectivization.map f` embeds `ℙᵐ` onto the hyperplane
+`H = ℙ(ker φ)`, and let `x` be sent to the point `h` of the marked line `[A₀]` on `H`. Then the
+range of the derivative of this embedding at `x` is the image of `ker φ` under the derivative of
+the projection at `A₀ [0 : 1]`, the model of `T_h H` used in
+`TauCeti.range_mfderiv_markedLineEval_sup_eq_top` and `TauCeti.comap_mfderiv_markedLineEval_eq_bot`.
+-/
+theorem range_mfderiv_map_eq_map_mfderivMk_markedLine (hvw : LinearIndependent 𝕜 ![v, w])
+    (hv : φ v ≠ 0) (hw : φ w ≠ 0) {v₀ : Fin (2 * n + 1 + 1) → 𝕜} (hv₀ : v₀ ≠ 0)
+    (h₀ : markedLineCoords 𝕜 n v₀ = markedLine φ v w) (hf : Injective f)
+    (hfφ : LinearMap.range f = LinearMap.ker φ)
+    (hx : map f hf x = (markedLineEval 𝕜 n (mk 𝕜 v₀ hv₀)).1) :
+    LinearMap.range (mfderiv 𝓘(𝕜, Fin m → 𝕜) 𝓘(𝕜, Fin n → 𝕜) (map f hf) x).toLinearMap =
+      (LinearMap.ker φ).map (mfderivMk (markedLine φ v w (Pi.single 1 1))).toLinearMap := by
+  have hA := (mk_mem_markedLineSpace_iff hv₀).1
+    (mk_mem_markedLineSpace_of_eq_markedLine hvw hv hw hv₀ h₀)
+  have hu : markedLine φ v w (Pi.single 1 1) ≠ 0 := by
+    rw [← h₀]
+    exact (map_ne_zero_iff _ hA).2 (by simp)
+  rw [markedLineEval_mk hv₀ hA, map_mk] at hx
+  simp only [h₀] at hx
+  rw [range_mfderiv_map f hf hu hx, hfφ]
+
+/-- **The evaluation of marked lines is transverse to the embedded `H × {p} × {q}`.** Let
+`Projectivization.map f` embed `ℙᵐ` onto the hyperplane `H = ℙ(ker φ)`, for `f` injective with
+range `ker φ`, and let `x` be sent to the point `h` of the marked line `[A₀]` through `p = [v]` and
+`q = [w]` on `H`. Then the range of the derivative of the evaluation at `[A₀]` and the tangent space
+`T_x ℙᵐ × 0 × 0` of `H × {p} × {q}`, embedded by the derivative of `Projectivization.map f`, span
+the tangent space `T_h ℙⁿ × T_p ℙⁿ × T_q ℙⁿ`. -/
+theorem range_mfderiv_markedLineEval_sup_range_mfderiv_map_eq_top
+    (hvw : LinearIndependent 𝕜 ![v, w]) (hv : φ v ≠ 0) (hw : φ w ≠ 0)
+    {v₀ : Fin (2 * n + 1 + 1) → 𝕜} (hv₀ : v₀ ≠ 0) (h₀ : markedLineCoords 𝕜 n v₀ = markedLine φ v w)
+    (hf : Injective f) (hfφ : LinearMap.range f = LinearMap.ker φ)
+    (hx : map f hf x = (markedLineEval 𝕜 n (mk 𝕜 v₀ hv₀)).1) :
+    LinearMap.range (mfderiv 𝓘(𝕜, Fin (2 * n + 1) → 𝕜)
+        (ModelWithCorners.prod 𝓘(𝕜, Fin n → 𝕜)
+        (ModelWithCorners.prod 𝓘(𝕜, Fin n → 𝕜) 𝓘(𝕜, Fin n → 𝕜)))
+        (markedLineEval 𝕜 n) (mk 𝕜 v₀ hv₀)).toLinearMap ⊔
+        (LinearMap.range
+          (mfderiv 𝓘(𝕜, Fin m → 𝕜) 𝓘(𝕜, Fin n → 𝕜) (map f hf) x).toLinearMap).prod ⊥ = ⊤ := by
+  rw [range_mfderiv_map_eq_map_mfderivMk_markedLine hvw hv hw hv₀ h₀ hf hfφ hx]
+  exact range_mfderiv_markedLineEval_sup_eq_top hvw hv hw hv₀ h₀
+
+/-- **The marked line meets the embedded `H × {p} × {q}` in an isolated point.** In the setting of
+`TauCeti.range_mfderiv_markedLineEval_sup_range_mfderiv_map_eq_top`, only the zero tangent vector
+at `[A₀]` is sent by the derivative of the evaluation into the tangent space of `H × {p} × {q}`,
+embedded by the derivative of `Projectivization.map f`. -/
+theorem comap_mfderiv_markedLineEval_range_mfderiv_map_eq_bot
+    (hvw : LinearIndependent 𝕜 ![v, w]) (hv : φ v ≠ 0) (hw : φ w ≠ 0)
+    {v₀ : Fin (2 * n + 1 + 1) → 𝕜} (hv₀ : v₀ ≠ 0) (h₀ : markedLineCoords 𝕜 n v₀ = markedLine φ v w)
+    (hf : Injective f) (hfφ : LinearMap.range f = LinearMap.ker φ)
+    (hx : map f hf x = (markedLineEval 𝕜 n (mk 𝕜 v₀ hv₀)).1) :
+    ((LinearMap.range
+        (mfderiv 𝓘(𝕜, Fin m → 𝕜) 𝓘(𝕜, Fin n → 𝕜) (map f hf) x).toLinearMap).prod ⊥).comap
+        (mfderiv 𝓘(𝕜, Fin (2 * n + 1) → 𝕜)
+          (ModelWithCorners.prod 𝓘(𝕜, Fin n → 𝕜)
+          (ModelWithCorners.prod 𝓘(𝕜, Fin n → 𝕜) 𝓘(𝕜, Fin n → 𝕜)))
+          (markedLineEval 𝕜 n) (mk 𝕜 v₀ hv₀)).toLinearMap = ⊥ := by
+  rw [range_mfderiv_map_eq_map_mfderivMk_markedLine hvw hv hw hv₀ h₀ hf hfφ hx]
+  exact comap_mfderiv_markedLineEval_eq_bot hvw hv hw hv₀ h₀
 
 end TauCeti

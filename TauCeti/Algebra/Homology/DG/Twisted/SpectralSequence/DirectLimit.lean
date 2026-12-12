@@ -65,7 +65,11 @@ the matrices of the actions of the classes of the entries
 `TauCeti.ContinuationCocycle.indexClassicalComplexIso_hom_comp_indexCohomologyMap`), and the
 classical homology functor is isomorphic to their homology
 (`TauCeti.ContinuationSystem.indexCohomologyHomologyNatIso`). The convergence of the colimit
-(Theorem 3.49(ii)) is not treated.
+(Theorem 3.49(ii)) is treated in its vanishing case, for coefficients whose cohomology is bounded
+below, in `TauCeti.Algebra.Homology.DG.Twisted.DirectLimit.BoundedBelow`, and, under a common lower
+bound on the indices with coefficients in degrees `≤ 0`, the later pages of the colimit are
+identified with the direct limits of the graded pieces of the abutments in
+`TauCeti.Algebra.Homology.DG.Twisted.SpectralSequence.Convergence`.
 
 For a constant continuation system both functors have identity maps
 (`TauCeti.ContinuationSystem.indexSpectralSequenceFunctor_const_map`,
@@ -207,6 +211,16 @@ noncomputable def indexSpectralSequenceFunctorObjPageXIso (i : ι) (r : ℤ) (hr
       (((S.m i).indexSpectralSequence dM hM).page r).X pq :=
   ((S.m i).indexSpectralSequence dM hM).reindexPageXIso 0 (Equiv.refl _) (fun _ _ _ ↦ by simp)
     (by lia) r r hr (by lia) pq pq rfl
+
+/-- The differentials of `indexSpectralSequenceFunctor` are those of the index spectral sequences,
+under the identifications `indexSpectralSequenceFunctorObjPageXIso` of their terms. -/
+theorem indexSpectralSequenceFunctor_obj_page_d (i : ι) (r : ℤ) (hr : 3 ≤ r) (a b : ℤ × ℤ) :
+    (((S.indexSpectralSequenceFunctor hM h𝒜).obj i).page r hr).d a b =
+      (S.indexSpectralSequenceFunctorObjPageXIso hM h𝒜 i r hr a).hom ≫
+        (((S.m i).indexSpectralSequence dM hM).page r (by omega)).d a b ≫
+          (S.indexSpectralSequenceFunctorObjPageXIso hM h𝒜 i r hr b).inv :=
+  SpectralSequence.reindex_page_d_eq 0 (Equiv.refl _) (fun _ _ _ ↦ by simp) (by lia) _ r r hr
+    (by lia) a b a b rfl rfl
 
 /-- **The maps of `indexSpectralSequenceFunctor` are those of the continuation cocycles**: on the
 terms of the pages, identified with those of the index spectral sequences by

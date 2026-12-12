@@ -23,8 +23,16 @@ at infinity is uniformly approximated by continuous compactly supported maps `χ
 norm (`Continuous.exists_hasCompactSupport_norm_sub_le`), where `0 ≤ χ ≤ 1` is a compactly
 supported Urysohn cutoff equal to `1` on a compact set outside which `‖ψ‖ < ε`.
 
+Along a compact exhaustion `K` of an `R1Space`, Urysohn cutoffs `ψ n` equal to `1` on `K n` and
+with topological support in the interior of `K (n + 1)` increase with `n`
+(`CompactExhaustion.exists_monotone_cutoff`).
+
 In a completely regular space, every point `x` of an open set `U` carries an `RCLike`-valued Urysohn
 function `g` with `‖g‖ ≤ 1`, `g x = 1` and `g = 0` off `U` (`TauCeti.exists_bump_of_isOpen`).
+
+A cutoff `0 ≤ φ ≤ 1` equal to `1` on `K` and to `0` off `U` differs from the indicator of any `s`
+with `K ⊆ s ⊆ U` by at most the indicator of `U \ K`
+(`TauCeti.abs_indicator_one_sub_le_indicator_sdiff`).
 -/
 
 public section
@@ -72,7 +80,48 @@ theorem Continuous.exists_hasCompactSupport_norm_sub_le {X E : Type*} [Topologic
       refine (mul_le_of_le_one_left (norm_nonneg _) (by linarith [(hχI x).1])).trans ?_
       exact (mem_ball_zero_iff.1 (hK hx)).le
 
+/-- Increasing Urysohn cutoffs along a compact exhaustion `K` of an `R1Space`: a
+monotone sequence of compactly supported continuous functions `ψ n` with values in `[0, 1]` such
+that `ψ n = 1` on `K n` and `tsupport (ψ n) ⊆ interior (K (n + 1))`. -/
+theorem CompactExhaustion.exists_monotone_cutoff {X : Type*} [TopologicalSpace X] [R1Space X]
+    (K : CompactExhaustion X) :
+    ∃ ψ : ℕ → C(X, ℝ), (∀ n, HasCompactSupport (ψ n)) ∧
+      (∀ n, tsupport (ψ n) ⊆ interior (K (n + 1))) ∧ (∀ n x, ψ n x ∈ Icc 0 1) ∧
+      (∀ n, EqOn (ψ n) 1 (K n)) ∧ ∀ x, Monotone fun n ↦ ψ n x := by
+  -- a compact exhaustion gives every point a compact neighborhood
+  have : WeaklyLocallyCompactSpace X :=
+    ⟨fun x ↦ (K.exists_mem_nhds x).elim fun n hn ↦ ⟨K n, K.isCompact n, hn⟩⟩
+  have h (n : ℕ) := exists_continuousMap_one_of_isCompact_subset_isOpen (K.isCompact n)
+    isOpen_interior (K.subset_interior_succ n)
+  choose ψ h_one h_cpt h_supp h_mem using h
+  refine ⟨ψ, h_cpt, h_supp, h_mem, h_one, fun x ↦ monotone_nat_of_le_succ fun n ↦ ?_⟩
+  by_cases hx : x ∈ tsupport (ψ n)
+  · rw [h_one (n + 1) (interior_subset (h_supp n hx))]
+    exact (h_mem n x).2
+  · rw [image_eq_zero_of_notMem_tsupport hx]
+    exact (h_mem (n + 1) x).1
+
 namespace TauCeti
+
+/-- A function `φ` with values in `[0, 1]`, equal to `1` on `K` and to `0` outside `U`, differs
+from the indicator of any `s` with `K ⊆ s ⊆ U` by at most the indicator of `U \ K`. -/
+theorem abs_indicator_one_sub_le_indicator_sdiff {α : Type*} {s K U : Set α} {φ : α → ℝ}
+    (hKs : K ⊆ s) (hsU : s ⊆ U) (hφK : EqOn φ 1 K) (hφU : EqOn φ 0 Uᶜ)
+    (hφ01 : ∀ x, φ x ∈ Icc 0 1) (x : α) :
+    |s.indicator 1 x - φ x| ≤ (U \ K).indicator 1 x := by
+  by_cases hxK : x ∈ K
+  · rw [indicator_of_notMem fun h : x ∈ U \ K ↦ h.2 hxK]
+    simp [hKs hxK, hφK hxK]
+  by_cases hxU : x ∈ U
+  · rw [indicator_of_mem (mem_sdiff_of_mem hxU hxK), Pi.one_apply, abs_le]
+    have := hφ01 x
+    by_cases hxs : x ∈ s
+    · simp only [hxs, indicator_of_mem, Pi.one_apply, mem_Icc] at this ⊢
+      constructor <;> linarith
+    · simp only [hxs, not_false_eq_true, indicator_of_notMem, mem_Icc] at this ⊢
+      constructor <;> linarith
+  · have hxs : x ∉ s := fun h ↦ hxU (hsU h)
+    simp [hxs, hxU, hφU hxU]
 
 /-- An Urysohn function at `x`: `‖g‖ ≤ 1`, `g x = 1`, and `g` vanishes off the open set `U ∋ x`. -/
 theorem exists_bump_of_isOpen {X 𝕜 : Type*} [TopologicalSpace X] [CompletelyRegularSpace X]

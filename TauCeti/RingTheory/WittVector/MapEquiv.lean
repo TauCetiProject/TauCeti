@@ -18,10 +18,13 @@ acting on Witt coordinates by `e`, with inverse induced by `e.symm`. It upgrades
 ## Main definitions
 
 * `WittVector.mapEquiv`: the ring isomorphism of Witt vectors induced by a ring isomorphism.
+* `RingHom.wittVectorMapAlgHom`, `RingHom.wittVectorMapAlgHom_apply`: promote `WittVector.map f`
+  to an `R`-algebra homomorphism when it commutes with the `R`-algebra structure maps.
 
 ## Main results
 
 * `WittVector.map_comp`: `W(g ∘ f) = W(g) ∘ W(f)`.
+* `WittVector.toRingHom_mapEquiv`: the underlying ring homomorphism of `mapEquiv e` is `map e`.
 -/
 
 public section
@@ -49,6 +52,11 @@ theorem mapEquiv_apply (e : R ≃+* S) (x : WittVector p R) :
   (rfl)
 
 @[simp]
+theorem toRingHom_mapEquiv (e : R ≃+* S) :
+    (mapEquiv (p := p) e : WittVector p R →+* WittVector p S) = map (e : R →+* S) :=
+  RingHom.ext fun _ ↦ mapEquiv_apply e _
+
+@[simp]
 theorem mapEquiv_symm (e : R ≃+* S) : (mapEquiv e).symm = mapEquiv (p := p) e.symm :=
   (rfl)
 
@@ -57,3 +65,28 @@ theorem coeff_mapEquiv (e : R ≃+* S) (x : WittVector p R) (n : ℕ) :
   map_coeff _ x n
 
 end WittVector
+
+namespace RingHom
+
+/-- The functorial Witt-vector map `WittVector p K →+* WittVector p L` promoted to an `R`-algebra
+homomorphism when it commutes with the `R`-algebra structure maps. -/
+noncomputable def wittVectorMapAlgHom {p : ℕ} [Fact p.Prime] {R K L : Type*} [CommRing R]
+    [CommRing K] [CommRing L] [Algebra R (WittVector p K)] [Algebra R (WittVector p L)]
+    (f : K →+* L)
+    (hf : ∀ r : R, WittVector.map f (algebraMap R (WittVector p K) r) =
+      algebraMap R (WittVector p L) r) :
+    WittVector p K →ₐ[R] WittVector p L where
+  toRingHom := WittVector.map f
+  commutes' := hf
+
+/-- Applying `RingHom.wittVectorMapAlgHom` agrees with `WittVector.map`. -/
+@[simp]
+theorem wittVectorMapAlgHom_apply {p : ℕ} [Fact p.Prime] {R K L : Type*} [CommRing R]
+    [CommRing K] [CommRing L] [Algebra R (WittVector p K)] [Algebra R (WittVector p L)]
+    (f : K →+* L)
+    (hf : ∀ r : R, WittVector.map f (algebraMap R (WittVector p K) r) =
+      algebraMap R (WittVector p L) r) (x : WittVector p K) :
+    f.wittVectorMapAlgHom hf x = WittVector.map f x := by
+  rfl
+
+end RingHom

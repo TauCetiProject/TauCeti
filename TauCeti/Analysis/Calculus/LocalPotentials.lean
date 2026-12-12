@@ -58,6 +58,15 @@ theorem eventually_sub_eq_sub_of_hasFDerivAt {g₁ g₂ : E → F} {z : E}
   rw [Pi.sub_apply, Pi.sub_apply] at this
   rw [sub_eq_sub_iff_sub_eq_sub, this]
 
+/-- A map whose derivative near `z` is a fixed continuous linear map `L` is a translate of `L`
+near `z`: it is a potential of the constant field `L`, as is `L` itself. -/
+theorem exists_eventually_eq_add_of_hasFDerivAt {g : E → F} {L : E →L[ℝ] F} {z : E}
+    (hd : ∀ᶠ y in 𝓝 z, HasFDerivAt g L y) : ∃ c, ∀ᶠ y in 𝓝 z, g y = L y + c := by
+  refine ⟨g z - L z, ?_⟩
+  filter_upwards [eventually_sub_eq_sub_of_hasFDerivAt (φ := fun _ ↦ L) hd
+    (.of_forall fun y ↦ L.hasFDerivAt)] with y hy
+  exact eq_add_of_sub_eq' (sub_eq_sub_iff_sub_eq_sub.1 hy)
+
 /-- Every field has local potentials on the empty domain. -/
 @[simp]
 theorem hasLocalPotentials_empty : HasLocalPotentials ∅ φ := by

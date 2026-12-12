@@ -6,12 +6,16 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SpecialFunctions.Complex.PolarCoord
+public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
+import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import Mathlib.MeasureTheory.Constructions.HaarToSphere
 import Mathlib.MeasureTheory.Group.Integral
+import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.Tactic.Module
 import TauCeti.Analysis.SpecialFunctions.Complex.CircleMap
+import TauCeti.Analysis.SpecialFunctions.Integrals.FourierCharacter
 import TauCeti.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
 import TauCeti.Topology.MetricSpace.Annulus
 
@@ -33,7 +37,12 @@ with the angular variable running over `[0, π]`. The complex polar pullback wit
 integrable on the polar chart exactly when the planar function is integrable
 (`TauCeti.integrableOn_comp_complexPolarCoord_symm_iff`). For a radial function,
 `TauCeti.integral_fun_norm_complex` reduces the integral over `ℂ` to `2π` times its radial
-integral against `r`.
+integral against `r`; for instance, the integral of `(1 + |w|²)⁻¹` over the closed disc of
+radius `a` is `π log (1 + a²)` (`TauCeti.setIntegral_closedBall_inv_one_add_sq_norm`).
+For a function of `|w|²` times a monomial `w ^ a * conj w ^ b`,
+`TauCeti.integral_fun_sq_norm_mul_pow_mul_conj_pow` separates the angle from the radius: the
+integral vanishes unless `a = b`, and is then `π` times an integral in `t = |w|²`;
+`TauCeti.setIntegral_ball_fun_sq_norm_mul_pow_mul_conj_pow` is the same on a disc about `0`.
 
 The identity `LinearMap.apply_exp_circleMap_sub_swap` evaluates the alternating part of a
 bilinear pairing on the radial and angular vectors as its value on `1` and `Complex.I`,
@@ -301,5 +310,117 @@ theorem integral_fun_norm_complex (f : ℝ → F) :
   rw [integral_fun_norm_addHaar volume f, Complex.finrank_real_complex,
     Complex.volume_real_ball 0 zero_le_one, ← Nat.cast_smul_eq_nsmul ℝ, smul_smul]
   norm_num
+
+/-- The integral of `(1 + |w|²)⁻¹` over the closed disc `|w| ≤ a` of `ℂ` is `π log (1 + a²)`. -/
+theorem setIntegral_closedBall_inv_one_add_sq_norm {a : ℝ} (ha : 0 ≤ a) :
+    ∫ w in Metric.closedBall (0 : ℂ) a, (1 + ‖w‖ ^ 2)⁻¹ = π * Real.log (1 + a ^ 2) := by
+  set f : ℝ → ℝ := (Iic a).indicator fun r ↦ (1 + r ^ 2)⁻¹
+  have hf : (Metric.closedBall (0 : ℂ) a).indicator (fun w ↦ (1 + ‖w‖ ^ 2)⁻¹) =
+      fun w ↦ f ‖w‖ := by
+    funext w
+    by_cases h : ‖w‖ ≤ a <;> simp [f, h]
+  rw [← integral_indicator Metric.isClosed_closedBall.measurableSet, hf, integral_fun_norm_complex]
+  -- The radial integral is `∫₀ᵃ r / (1 + r²) dr = log (1 + a²) / 2`.
+  have hrad : ∫ r in Ioi (0 : ℝ), r • f r = Real.log (1 + a ^ 2) / 2 := by
+    have hind : (fun r ↦ r • f r) = (Iic a).indicator fun r ↦ r * (1 + r ^ 2)⁻¹ := by
+      funext r
+      by_cases h : r ≤ a <;> simp [f, h]
+    rw [hind, setIntegral_indicator measurableSet_Iic, Ioi_inter_Iic,
+      ← intervalIntegral.integral_of_le ha]
+    have hderiv (r : ℝ) : HasDerivAt (fun r ↦ Real.log (1 + r ^ 2) / 2)
+        (r * (1 + r ^ 2)⁻¹) r := by
+      have h := (((hasDerivAt_pow 2 r).const_add 1).log (by positivity)).div_const 2
+      convert h using 1
+      field_simp
+      norm_num
+      ring
+    have hcont : Continuous fun r : ℝ ↦ r * (1 + r ^ 2)⁻¹ :=
+      continuous_id.mul ((by fun_prop : Continuous fun r : ℝ ↦ 1 + r ^ 2).inv₀ fun r ↦ by
+        positivity)
+    rw [intervalIntegral.integral_eq_sub_of_hasDerivAt (fun r _ ↦ hderiv r)
+      (hcont.intervalIntegrable _ _)]
+    simp
+  rw [hrad, smul_eq_mul]
+  ring
+
+open scoped ComplexConjugate
+
+/-- Polar coordinates on `ℂ` for a function of `|w|²` times a monomial `w ^ a * conj w ^ b`: the
+integral vanishes unless `a = b`, and for `a = b` it is `π` times the integral of `g t * t ^ a`
+over `t > 0`. No integrability is assumed. When `a = b`, nonintegrability on one side implies
+nonintegrability on the other, so both integrals are `0`. For `a ≠ b`, the integral vanishes
+without any integrability assumption. -/
+theorem integral_fun_sq_norm_mul_pow_mul_conj_pow (g : ℝ → ℂ) (a b : ℕ) :
+    ∫ w : ℂ, g (‖w‖ ^ 2) * w ^ a * conj w ^ b =
+      if a = b then π * ∫ t in Ioi (0 : ℝ), g t * t ^ a else 0 := by
+  -- In polar coordinates the integrand is a product of a radial and an angular factor.
+  have hprod : ∀ p ∈ Ioi (0 : ℝ) ×ˢ Ioo (-π) π,
+      p.1 • (g (‖Complex.polarCoord.symm p‖ ^ 2) * Complex.polarCoord.symm p ^ a *
+        conj (Complex.polarCoord.symm p) ^ b) =
+      ((p.1 : ℂ) * (g (p.1 ^ 2) * (p.1 : ℂ) ^ (a + b))) *
+        (exp (p.2 * I) ^ a * exp (-(p.2 * I)) ^ b) := by
+    rintro ⟨r, θ⟩ -
+    have hw : Complex.polarCoord.symm (r, θ) = r * exp (θ * I) := by
+      rw [Complex.polarCoord_symm_apply, exp_mul_I, ofReal_cos, ofReal_sin]
+    have hc : conj (Complex.polarCoord.symm (r, θ)) = r * exp (-(θ * I)) := by
+      rw [hw, map_mul, conj_ofReal, ← exp_conj, map_mul, conj_ofReal, conj_I, mul_neg]
+    rw [norm_polarCoord_symm, sq_abs, hc, hw, real_smul]
+    ring
+  -- The radial integral in the variable `t = r ^ 2`.
+  have hrad : ∫ r in Ioi (0 : ℝ), (r : ℂ) * (g (r ^ 2) * (r : ℂ) ^ (a + a)) =
+      2⁻¹ * ∫ t in Ioi (0 : ℝ), g t * t ^ a := by
+    rw [← integral_comp_rpow_Ioi (fun t : ℝ ↦ g t * (t : ℂ) ^ a) two_ne_zero,
+      ← integral_const_mul]
+    refine setIntegral_congr_fun measurableSet_Ioi fun r _ ↦ ?_
+    have h1 : (2 : ℝ) - 1 = 1 := by norm_num
+    simp only [Real.rpow_two, h1, Real.rpow_one, abs_two, real_smul]
+    push_cast
+    ring
+  have hang : ∫ θ in Ioo (-π) π, exp (θ * I) ^ a * exp (-(θ * I)) ^ b =
+      if a = b then (2 * π : ℂ) else 0 := by
+    have hexp (θ : ℝ) : exp (θ * I) ^ a * exp (-(θ * I)) ^ b =
+        exp ((((a : ℤ) - b : ℤ) : ℂ) * θ * I) := by
+      rw [← exp_natCast_mul, ← exp_natCast_mul, ← exp_add]
+      congr 1
+      push_cast
+      ring
+    simp_rw [hexp]
+    rw [← integral_Ioc_eq_integral_Ioo,
+      ← intervalIntegral.integral_of_le (neg_le_self Real.pi_nonneg),
+      integral_cexp_intCast_mul_mul_I]
+    simp only [sub_eq_zero, Nat.cast_inj]
+  rw [← Complex.integral_comp_polarCoord_symm, _root_.polarCoord_target,
+    setIntegral_congr_fun (measurableSet_Ioi.prod measurableSet_Ioo) hprod,
+    Measure.volume_eq_prod,
+    setIntegral_prod_mul (fun r : ℝ ↦ (r : ℂ) * (g (r ^ 2) * (r : ℂ) ^ (a + b)))
+      (fun θ : ℝ ↦ exp (θ * I) ^ a * exp (-(θ * I)) ^ b),
+    hang]
+  split_ifs with h
+  · subst h
+    rw [hrad]
+    ring
+  · rw [mul_zero]
+
+/-- The integral over the disc `|w| < R` of a function of `|w|²` times a monomial
+`w ^ a * conj w ^ b` vanishes unless `a = b`, and for `a = b` it is `π` times the integral of
+`g t * t ^ a` over `0 < t < R ^ 2`. No integrability is assumed. -/
+theorem setIntegral_ball_fun_sq_norm_mul_pow_mul_conj_pow (g : ℝ → ℂ) (a b : ℕ) {R : ℝ}
+    (hR : 0 ≤ R) :
+    ∫ w in Metric.ball (0 : ℂ) R, g (‖w‖ ^ 2) * w ^ a * conj w ^ b =
+      if a = b then π * ∫ t in Ioo (0 : ℝ) (R ^ 2), g t * t ^ a else 0 := by
+  have hind : (Metric.ball (0 : ℂ) R).indicator (fun w ↦ g (‖w‖ ^ 2) * w ^ a * conj w ^ b) =
+      fun w ↦ (Iio (R ^ 2)).indicator g (‖w‖ ^ 2) * w ^ a * conj w ^ b := by
+    funext w
+    by_cases h : ‖w‖ < R
+    · rw [indicator_of_mem (mem_ball_zero_iff.2 h),
+        indicator_of_mem (pow_lt_pow_left₀ h (norm_nonneg w) two_ne_zero)]
+    · rw [indicator_of_notMem (mt mem_ball_zero_iff.1 h), indicator_of_notMem
+        (not_lt.2 (pow_le_pow_left₀ hR (not_lt.1 h) 2)), zero_mul, zero_mul]
+  have hind' : (fun t : ℝ ↦ (Iio (R ^ 2)).indicator g t * (t : ℂ) ^ a) =
+      (Iio (R ^ 2)).indicator fun t : ℝ ↦ g t * (t : ℂ) ^ a := by
+    exact funext fun t ↦ (indicator_mul_left (Iio (R ^ 2)) g (fun t : ℝ ↦ (t : ℂ) ^ a)).symm
+  rw [← integral_indicator Metric.isOpen_ball.measurableSet, hind,
+    integral_fun_sq_norm_mul_pow_mul_conj_pow, hind', setIntegral_indicator measurableSet_Iio,
+    Ioi_inter_Iio]
 
 end TauCeti

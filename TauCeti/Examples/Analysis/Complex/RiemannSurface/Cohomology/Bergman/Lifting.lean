@@ -64,7 +64,7 @@ def sphereCover := chosenDiscCover (X := OnePoint ℂ)
 /-- The selected native middle cocycle literally reads one at infinity. -/
 theorem sphere_exists_representative_eq_one :
     ∃ i j, (∞ : OnePoint ℂ) ∈ sphereCover.level 3 i ⊓ sphereCover.level 3 j ∧
-      BergmanSpace.representative (sphereCover.constantCocycle.val i j)
+      WeightedBergmanSpace.representative (sphereCover.constantCocycle.val i j)
         (sphereCover.chart₂ i ∞) = 1 :=
   sphereCover.exists_representative_constantCocycle_eq_one ∞
 
@@ -112,11 +112,11 @@ def disconnectedCover := chosenDiscCover (X := (OnePoint ℂ) ⊕ (OnePoint ℂ)
 theorem disconnected_exists_representative_eq_one :
     (∃ i j, (Sum.inl ∞ : (OnePoint ℂ) ⊕ (OnePoint ℂ)) ∈
       disconnectedCover.level 3 i ⊓ disconnectedCover.level 3 j ∧
-      BergmanSpace.representative (disconnectedCover.constantCocycle.val i j)
+      WeightedBergmanSpace.representative (disconnectedCover.constantCocycle.val i j)
         (disconnectedCover.chart₂ i (Sum.inl ∞)) = 1) ∧
     (∃ i j, (Sum.inr ∞ : (OnePoint ℂ) ⊕ (OnePoint ℂ)) ∈
       disconnectedCover.level 3 i ⊓ disconnectedCover.level 3 j ∧
-      BergmanSpace.representative (disconnectedCover.constantCocycle.val i j)
+      WeightedBergmanSpace.representative (disconnectedCover.constantCocycle.val i j)
         (disconnectedCover.chart₂ i (Sum.inr ∞)) = 1) :=
   ⟨disconnectedCover.exists_representative_constantCocycle_eq_one _,
     disconnectedCover.exists_representative_constantCocycle_eq_one _⟩

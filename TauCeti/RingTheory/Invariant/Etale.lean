@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.Etale.Locus
 public import TauCeti.RingTheory.Invariant.Free
 public import TauCeti.RingTheory.Invariant.Localization
+import TauCeti.RingTheory.Etale.Locus
 import TauCeti.RingTheory.Invariant.Basic
 import TauCeti.RingTheory.Invariant.PrimeAvoidance
 
@@ -141,8 +142,7 @@ private theorem isEtaleAt_fixedPoints_of_inertia_eq_bot [Finite G] (q : Ideal B)
   have : Algebra.FormallyEtale (FixedPoints.subring B G) (Localization.Away (r : B)) :=
     .of_equiv ((IsLocalization.algEquiv (Submonoid.powers (r : B)) S
       (Localization.Away (r : B))).restrictScalars (FixedPoints.subring B G))
-  exact Algebra.mem_etaleLocus_iff.mp (Algebra.basicOpen_subset_etaleLocus_iff.mpr this
-    ((PrimeSpectrum.mem_basicOpen _ ⟨q, ‹_›⟩).mpr hrq))
+  exact Algebra.isEtaleAt_of_formallyEtale_away_of_notMem q hrq
 
 /-- **The quotient by a finite group is étale at points with trivial inertia.** Let a finite
 group `G` act on a commutative ring `B`, and let `R → B` be injective with image the invariants
@@ -163,7 +163,7 @@ theorem isEtaleAt_of_inertia_eq_bot {R : Type*} [CommRing R] [Algebra R B] [SMul
         IsScalarTower.algebraMap_apply (FixedPoints.subring B G) B (Localization.AtPrime q)]
       simp [RingHom.algebraMap_toAlgebra, Algebra.algebraMap_ofSubsemiring_apply, he]
   have : Algebra.FormallyEtale R (FixedPoints.subring B G) :=
-    .of_equiv (AlgEquiv.ofRingEquiv (f := e) fun r ↦ by simp [RingHom.algebraMap_toAlgebra])
+    .of_equiv (AlgEquiv.ofCommutes (e := e) fun r ↦ by simp [RingHom.algebraMap_toAlgebra])
   exact Algebra.FormallyEtale.comp R (FixedPoints.subring B G) (Localization.AtPrime q)
 
 end Ideal

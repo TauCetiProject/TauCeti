@@ -27,11 +27,15 @@ finite measure (`Continuous.integrable_of_compactSpace`, `ContinuousMap.integrab
 product with an integrable function against any measure
 (`MeasureTheory.Integrable.mul_continuous_of_compactSpace`). When the finite measure is positive on
 nonempty open sets, a continuous `u` with `∫ ⟪u, u⟫ dμ = 0` vanishes
-(`Continuous.eq_zero_of_integral_inner_self_eq_zero`). Integration against a finite
+(`Continuous.eq_zero_of_integral_inner_self_eq_zero`), and a pointwise bound
+`u + v ≤ C (p + q)` between continuous real functions integrates to the same bound on integrals
+(`TauCeti.integral_add_integral_le_mul_of_forall_le`). Integration against a finite
 measure is Lipschitz, hence continuous, in the integrand for the sup norm on `C(X, E)`
 (`MeasureTheory.Measure.lipschitzWith_integral_continuousMap`,
 `TauCeti.continuous_integral_continuousMap`). This is what lets an identity between integrals
-pass from a dense subset of `C(X, E)` to all of it.
+pass from a dense subset of `C(X, E)` to all of it. Consequently, integrating a jointly continuous
+function of a parameter and of `x ∈ X` gives a continuous function of the parameter
+(`TauCeti.continuous_parametric_integral_of_compactSpace`).
 
 For `𝕜 = ℝ` or `ℂ`, integration against a finite measure is a positive linear functional on
 `C(X, 𝕜)` (`ContinuousMap.integralPositiveLinearMap`), the compact-space, `𝕜`-valued counterpart of
@@ -92,6 +96,19 @@ theorem Continuous.eq_zero_of_integral_inner_self_eq_zero {𝕜 E : Type*} [RCLi
   by_contra hx
   exact ((hu.norm.pow 2).integral_pos_of_hasCompactSupport_nonneg_ne_zero (μ := μ) (x := x)
     (.of_compactSpace _) (fun _ ↦ sq_nonneg _) (by simpa using hx)).ne' h
+
+/-- On a compact space, a pointwise bound `u + v ≤ C (p + q)` between continuous real functions
+integrates to `∫ u + ∫ v ≤ C (∫ p + ∫ q)` against a finite measure. This is how pointwise bounds on
+a value and on its derivative give a bound on squared `H¹` norms. -/
+theorem TauCeti.integral_add_integral_le_mul_of_forall_le {μ : Measure X} [IsFiniteMeasure μ]
+    {u v p q : X → ℝ} (hu : Continuous u) (hv : Continuous v) (hp : Continuous p)
+    (hq : Continuous q) {C : ℝ} (h : ∀ x, u x + v x ≤ C * (p x + q x)) :
+    ∫ x, u x ∂μ + ∫ x, v x ∂μ ≤ C * (∫ x, p x ∂μ + ∫ x, q x ∂μ) := by
+  rw [← integral_add hu.integrable_of_compactSpace hv.integrable_of_compactSpace,
+    ← integral_add hp.integrable_of_compactSpace hq.integrable_of_compactSpace,
+    ← integral_const_mul]
+  exact integral_mono (hu.add hv).integrable_of_compactSpace
+    (continuous_const.mul (hp.add hq)).integrable_of_compactSpace h
 
 end Integrable
 
@@ -170,6 +187,15 @@ measure is a continuous function of the integrand for the topology of uniform co
 theorem TauCeti.continuous_integral_continuousMap {μ : Measure X} [IsFiniteMeasure μ] :
     Continuous fun f : C(X, E) ↦ ∫ x, f x ∂μ :=
   μ.lipschitzWith_integral_continuousMap.continuous
+
+/-- Integrating a jointly continuous function `f y x` in `x` against a finite measure on a compact
+space gives a continuous function of the parameter `y`: `y ↦ f y` is continuous for the sup norm,
+and so is integration. -/
+theorem TauCeti.continuous_parametric_integral_of_compactSpace {Y : Type*} [TopologicalSpace Y]
+    (μ : Measure X) [IsFiniteMeasure μ] {f : Y → X → E} (hf : Continuous (Function.uncurry f)) :
+    Continuous fun y ↦ ∫ x, f y x ∂μ :=
+  ((continuous_integral_continuousMap (μ := μ)).comp
+    (ContinuousMap.curry ⟨_, hf⟩).continuous).congr fun y ↦ by simp
 
 end LipschitzIntegral
 

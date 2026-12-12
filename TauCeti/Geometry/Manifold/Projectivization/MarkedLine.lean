@@ -29,10 +29,11 @@ marked line `A₀ = TauCeti.markedLine φ v w`, the line through `p` and `q` mar
 (`TauCeti.existsUnique_markedLine`). This file proves that the evaluation is transverse to
 `H × {p} × {q}` there, at the level of derivatives. Here `T_h H` is taken to be the image of
 `ker φ` under the derivative of the projection at `u`, which models the tangent space of `H` at
-`h`, `H` being the image of the punctured cone `ker φ ∖ 0`; its identification with the tangent
-space of a submanifold structure on `H` is not proved here. The points `p` and `q` contribute the
-zero tangent spaces, so `T_h H × 0 × 0` plays the role of the tangent space of `H × {p} × {q}`
-at the image point, and:
+`h`, `H` being the image of the punctured cone `ker φ ∖ 0`; it is the range of the derivative of
+the linear embedding of `ℙⁿ⁻¹` onto `H` at the preimage of `h`, as shown in
+`TauCeti.Geometry.Manifold.Projectivization.MarkedLine.Evaluation`. The points `p` and `q`
+contribute the zero tangent spaces, so `T_h H × 0 × 0` plays the role of the tangent space of
+`H × {p} × {q}` at the image point, and:
 
 * **Transversality**: the range of the derivative and `T_h H × 0 × 0` span the tangent space
   `T_h ℙⁿ × T_p ℙⁿ × T_q ℙⁿ` (`TauCeti.range_markedPointsMFDeriv_markedLine_sup_eq_top`);

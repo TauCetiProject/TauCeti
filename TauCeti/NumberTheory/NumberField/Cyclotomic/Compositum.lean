@@ -6,8 +6,11 @@ Authors: Chris Birkbeck
 module
 
 public import Mathlib.NumberTheory.Cyclotomic.Gal
+import TauCeti.FieldTheory.Galois.Restriction
 import TauCeti.FieldTheory.IntermediateField.Adjoin.EqTop
 public import TauCeti.NumberTheory.NumberField.Cyclotomic.Finrank
+import TauCeti.GroupTheory.Commutator.Basic
+import TauCeti.NumberTheory.Cyclotomic.Basic
 import TauCeti.RingTheory.RootsOfUnity.PrimitiveRoots
 
 /-!
@@ -28,6 +31,9 @@ character — are *jointly* bijective:
   `Gal(M/L) → (ZMod m)ˣ` is bijective.
 * `IsCyclotomicExtension.restrictNormalHom_prod_autToPow_injective`: the joint restriction
   is faithful (no arithmetic hypothesis needed).
+* `IsCyclotomicExtension.exists_restrictNormal_eq_and_autToPow_eq`: without any disjointness of
+  `L` and `K(μ_m)`, the restriction to `L` of an automorphism of `M` may be changed by any
+  element of the commutator subgroup of `Gal(L/K)` without changing its cyclotomic character.
 * `IsCyclotomicExtension.galEquivProd`: that map packaged as a `MulEquiv`, with
   `IsCyclotomicExtension.galEquivProd_apply` computing both of its components, and
   `IsCyclotomicExtension.restrictNormal_galEquivProd_symm` together with
@@ -43,7 +49,9 @@ The two general prerequisites this rests on are stated where they belong rather 
 the degree identity `[M : K] = φ m` is `IsCyclotomicExtension.finrank_eq_totient` in
 `TauCeti.NumberTheory.NumberField.Cyclotomic.Finrank`, and the compositum step
 `K(ζ) ⊔ L = ⊤` is `TauCeti.IntermediateField.adjoin_sup_fieldRange_eq_top` in
-`TauCeti.FieldTheory.IntermediateField.Adjoin.EqTop`.
+`TauCeti.FieldTheory.IntermediateField.Adjoin.EqTop`, with its form `K(μ_S) ⊔ L = ⊤` for
+`M = L(μ_S)` being `IsCyclotomicExtension.adjoin_sup_fieldRange_eq_top` in
+`TauCeti.NumberTheory.Cyclotomic.Basic`.
 
 ## Implementation notes
 
@@ -200,10 +208,7 @@ theorem isGalois_of_isGalois_of_isCyclotomicExtension (S : Set ℕ) [IsCyclotomi
   have : Algebra.IsIntegral K M := Algebra.IsIntegral.trans L
   -- The roots of unity of the orders in `S` generate an `S`-cyclotomic, hence Galois,
   -- extension of `K` inside `M`.
-  have : IsCyclotomicExtension S K
-      (IntermediateField.adjoin K {b : M | ∃ n ∈ S, n ≠ 0 ∧ b ^ n = 1}) :=
-    IntermediateField.isCyclotomicExtension_adjoin_of_exists_isPrimitiveRoot S K M
-      fun _ hn hn0 ↦ IsCyclotomicExtension.exists_isPrimitiveRoot L M hn hn0
+  have := isCyclotomicExtension_adjoin S K L (F := M)
   have : IsGalois K (IntermediateField.adjoin K {b : M | ∃ n ∈ S, n ≠ 0 ∧ b ^ n = 1}) :=
     IsCyclotomicExtension.isGalois S K _
   have : Normal K ((IsScalarTower.toAlgHom K L M).fieldRange) :=
@@ -212,13 +217,36 @@ theorem isGalois_of_isGalois_of_isCyclotomicExtension (S : Set ℕ) [IsCyclotomi
       (IntermediateField.adjoin K {b : M | ∃ n ∈ S, n ≠ 0 ∧ b ^ n = 1} ⊔
         (IsScalarTower.toAlgHom K L M).fieldRange : IntermediateField K M) :=
     IntermediateField.normal_sup K M _ _
-  rw [TauCeti.IntermediateField.adjoin_sup_fieldRange_eq_top K L M
-    (IntermediateField.adjoin_eq_top_of_algebra _ _
-      ((IsCyclotomicExtension.iff_adjoin_eq_top S L M).1 ‹_›).2)] at hsup
+  rw [adjoin_sup_fieldRange_eq_top S K L M] at hsup
   have : Normal K M := Normal.of_algEquiv (h := hsup) IntermediateField.topEquiv
   have : Algebra.IsSeparable L M := IsCyclotomicExtension.isSeparable S L M
   have : Algebra.IsSeparable K M := Algebra.IsSeparable.trans K L M
   exact ⟨⟩
+
+/-- **Changing the restriction by a commutator.** Let `ρ₀ ∈ Gal(M/K)` and let `σ ∈ Gal(L/K)` agree
+with the restriction of `ρ₀` to `L` modulo the commutator subgroup of `Gal(L/K)`. Then some
+automorphism of `M = L(μ_m)` over `K` restricts to `σ` on `L` and has the same cyclotomic character
+as `ρ₀`.
+
+No hypothesis on `L ∩ K(μ_m)` is needed, which is the point: that intersection is abelian over `K`,
+so it is fixed by the commutator subgroup and does not distinguish `σ` from `ρ₀|_L`. When `m` is
+coprime to the discriminant of `L`, every pair of coordinates is realised, by `galEquivProd`. -/
+theorem exists_restrictNormal_eq_and_autToPow_eq {ζ : M} (hζ : IsPrimitiveRoot ζ m)
+    {σ : Gal(L/K)} (ρ₀ : Gal(M/K)) (hσ : σ * (ρ₀.restrictNormal L)⁻¹ ∈ commutator Gal(L/K)) :
+    ∃ ρ : Gal(M/K), ρ.restrictNormal L = σ ∧ hζ.autToPow K ρ = hζ.autToPow K ρ₀ := by
+  have := isGalois_of_isGalois_of_isCyclotomicExtension K L M {m}
+  let f := (AlgEquiv.restrictNormalHom L).prod (hζ.autToPow K)
+  -- The image of the joint restriction projects onto `Gal(L/K)`, so it contains
+  -- `(σ * (ρ₀|_L)⁻¹, 1)`, and multiplying by the image of `ρ₀` gives `(σ, autToPow ρ₀)`.
+  have hsurj : Function.Surjective (Prod.fst ∘ f.range.subtype) := fun g ↦ by
+    obtain ⟨ρ, rfl⟩ := AlgEquiv.restrictNormalHom_surjective (F := K) (K₁ := L) M g
+    exact ⟨⟨f ρ, ρ, rfl⟩, rfl⟩
+  have hc := Subgroup.commutator_le_goursatFst hsurj hσ
+  rw [Subgroup.mem_goursatFst] at hc
+  obtain ⟨ρ, hρ⟩ := f.range.mul_mem hc ⟨ρ₀, rfl⟩
+  simp only [f, MonoidHom.prod_apply, Prod.mk_mul_mk, inv_mul_cancel_right, one_mul,
+    Prod.mk.injEq, AlgEquiv.restrictNormalHom_apply_eq_restrictNormal] at hρ
+  exact ⟨ρ, hρ⟩
 
 /-! The remaining results are arithmetic: they need the discriminant of `L`, hence number
 fields rather than bare characteristic-zero fields. Only the *base* fields `K` and `L` carry

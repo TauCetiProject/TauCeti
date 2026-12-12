@@ -18,10 +18,14 @@ Riemann form `E` (`TauCeti.AppellHumbertData`).
 **Positivity.** The Riemann form is *positive* (`TauCeti.AppellHumbertData.IsPositive`) if
 `E (i u, u) > 0` for `u ≠ 0`; equivalently, the Hermitian form `H (u, v) = E (i u, v) + i E (u, v)`
 of `E` is positive definite. A positive Riemann form is nondegenerate
-(`TauCeti.AppellHumbertData.IsPositive.nondegenerate`), and on a finite-dimensional space
+(`ContinuousLinearMap.HasPositiveRiemannForm.nondegenerate`,
+`TauCeti.AppellHumbertData.IsPositive.nondegenerate`), and on a finite-dimensional space
 `E (i u, u)` is bounded below by a positive multiple of `‖u‖²`
 (`TauCeti.AppellHumbertData.IsPositive.exists_pos_mul_sq_le`, from the coercivity of positive
-continuous bilinear forms, `IsCompact.exists_pos_forall_mul_norm_sq_le`).
+continuous bilinear forms, `IsCompact.exists_pos_forall_mul_norm_sq_le`). Positivity is preserved
+by pull-back along injective maps (`ContinuousLinearMap.HasPositiveRiemannForm.pullbackForm`),
+and it survives subtracting the pull-back of any form along maps close to `0`
+(`ContinuousLinearMap.HasPositiveRiemannForm.eventually_sub_pullbackForm`).
 
 **The parts of `B`.** The form `B` is real linear in its first and complex linear in its second
 variable. Its part that is complex linear in both variables,
@@ -34,7 +38,11 @@ the diagonal is `Re (B - B₁) (u, u) = π E (i u, u)`. For a positive datum thi
 
 * `TauCeti.AppellHumbertData.IsPositive`: positivity of the Riemann form.
 * `ContinuousLinearMap.HasPositiveRiemannForm`: positivity of the Riemann form of a continuous
-  `(ℝ, ℂ)`-bilinear form, with `TauCeti.AppellHumbertData.isPositive_iff_hasPositiveRiemannForm`.
+  `(ℝ, ℂ)`-bilinear form, with `TauCeti.AppellHumbertData.isPositive_iff_hasPositiveRiemannForm`;
+  a positive Riemann form is nondegenerate
+  (`ContinuousLinearMap.HasPositiveRiemannForm.nondegenerate`).
+* `TauCeti.AppellHumbertData.IsPositive.torusChar_eq_one_iff`: for a positive datum the character
+  `TauCeti.AppellHumbertData.torusChar l` of `V ⧸ L` is trivial only for `l = 0`.
 * `TauCeti.AppellHumbertData.IsAmpleType`: positive data whose semicharacter has finite order.
 * `TauCeti.AppellHumbertData.complexBilinearPart`, `TauCeti.AppellHumbertData.hermitianPart`: the
   complex bilinear part of `B` and the rest.
@@ -78,10 +86,20 @@ def HasPositiveRiemannForm (B : V →L[ℝ] V →L[ℂ] ℂ) : Prop :=
 theorem hasPositiveRiemannForm_iff {B : V →L[ℝ] V →L[ℂ] ℂ} :
     B.HasPositiveRiemannForm ↔ ∀ u : V, u ≠ 0 → 0 < B.riemannForm (I • u) u := Iff.rfl
 
+/-- A positive Riemann form is nondegenerate: `E (i u, u) > 0` rules out a nonzero `u` pairing to
+zero with every vector, on either side. -/
+theorem HasPositiveRiemannForm.nondegenerate {B : V →L[ℝ] V →L[ℂ] ℂ}
+    (hB : B.HasPositiveRiemannForm) : B.riemannForm.Nondegenerate := by
+  refine ⟨fun u hu ↦ ?_, fun u hu ↦ ?_⟩ <;> by_contra h <;> have := hB u h
+  · rw [riemannForm_swap, hu] at this
+    simp at this
+  · rw [hu] at this
+    exact this.false
+
 /-- The sum of two forms with positive Riemann form has positive Riemann form. -/
 theorem HasPositiveRiemannForm.add {B B' : V →L[ℝ] V →L[ℂ] ℂ} (hB : B.HasPositiveRiemannForm)
     (hB' : B'.HasPositiveRiemannForm) : (B + B').HasPositiveRiemannForm := fun u hu ↦ by
-  rw [riemannForm_add, LinearMap.add_apply, LinearMap.add_apply]
+  rw [map_add, LinearMap.add_apply, LinearMap.add_apply]
   exact add_pos (hB u hu) (hB' u hu)
 
 /-- A positive natural multiple of a form with positive Riemann form has positive Riemann form. -/
@@ -89,6 +107,14 @@ theorem HasPositiveRiemannForm.nsmul {B : V →L[ℝ] V →L[ℂ] ℂ} (hB : B.H
     {n : ℕ} (hn : n ≠ 0) : (n • B).HasPositiveRiemannForm := fun u hu ↦ by
   rw [riemannForm_nsmul, LinearMap.smul_apply, LinearMap.smul_apply]
   exact nsmul_pos (hB u hu) hn
+
+/-- The pull-back of a form with positive Riemann form along an injective continuous complex linear
+map has positive Riemann form. -/
+theorem HasPositiveRiemannForm.pullbackForm {B : V →L[ℝ] V →L[ℂ] ℂ}
+    (hB : B.HasPositiveRiemannForm) {g : V →L[ℂ] V} (hg : Function.Injective g) :
+    (B.pullbackForm g).HasPositiveRiemannForm := fun u hu ↦ by
+  rw [riemannForm_pullbackForm, map_smul]
+  exact hB (g u) fun h0 ↦ hu (hg (h0.trans (map_zero g).symm))
 
 /-- The real bilinear form `(u, v) ↦ E (i u, v)` attached to the Riemann form `E` of `B`, as a
 continuous bilinear form on the finite-dimensional space `V`. -/
@@ -111,6 +137,33 @@ theorem HasPositiveRiemannForm.exists_pos_mul_sq_le [FiniteDimensional ℂ V]
     (b := fun _ ↦ riemannFormI B) continuousOn_const fun _ _ u hu ↦ by
       simpa only [riemannFormI_apply] using hB u hu
   exact ⟨c, hc, fun u ↦ by simpa only [riemannFormI_apply] using hle () rfl u⟩
+
+/-- Positivity of the Riemann form is stable under subtracting the pull-back
+(`ContinuousLinearMap.pullbackForm`) of any form `A` along continuous complex linear maps close to
+`0`, on a finite-dimensional space. -/
+theorem HasPositiveRiemannForm.eventually_sub_pullbackForm [FiniteDimensional ℂ V]
+    {B : V →L[ℝ] V →L[ℂ] ℂ} (hB : B.HasPositiveRiemannForm) (A : V →L[ℝ] V →L[ℂ] ℂ) :
+    ∀ᶠ e : V →L[ℂ] V in nhds 0, (B - A.pullbackForm e).HasPositiveRiemannForm := by
+  obtain ⟨c, hc, hle⟩ := hB.exists_pos_mul_sq_le
+  have h_lim : Filter.Tendsto (fun e : V →L[ℂ] V ↦ ‖A‖ * ‖e‖ ^ 2) (nhds 0) (nhds 0) := by
+    simpa using (tendsto_norm_zero.pow 2).const_mul ‖A‖
+  filter_upwards [h_lim.eventually (gt_mem_nhds (mul_pos hc Real.pi_pos))] with e he u hu
+  have hu2 : 0 < ‖u‖ ^ 2 := pow_pos (norm_pos_iff.mpr hu) 2
+  have h_eu : ‖e u‖ ≤ ‖e‖ * ‖u‖ := e.le_opNorm u
+  -- `|E_A (e (i u), e u)| ≤ ‖A‖ ‖e‖² ‖u‖² / π < c ‖u‖² ≤ E_B (i u, u)`
+  have h_bound := (abs_le.mp (A.abs_riemannForm_le (e (I • u)) (e u))).2
+  rw [show ‖e (I • u)‖ = ‖e u‖ by rw [map_smul, norm_smul, norm_I, one_mul]] at h_bound
+  have h_eu2 : ‖A‖ * ‖e u‖ * ‖e u‖ ≤ ‖A‖ * ‖e‖ ^ 2 * ‖u‖ ^ 2 := by
+    have := mul_le_mul h_eu h_eu (norm_nonneg _) (by positivity)
+    nlinarith [norm_nonneg A]
+  have h_lt : ‖A‖ * ‖e‖ ^ 2 * ‖u‖ ^ 2 / π < c * ‖u‖ ^ 2 := by
+    rw [div_lt_iff₀ Real.pi_pos]
+    nlinarith
+  rw [riemannForm_sub, LinearMap.sub_apply, LinearMap.sub_apply, riemannForm_pullbackForm]
+  have := hle u
+  have : ‖A‖ * ‖e u‖ * ‖e u‖ / π ≤ ‖A‖ * ‖e‖ ^ 2 * ‖u‖ ^ 2 / π :=
+    div_le_div_of_nonneg_right h_eu2 Real.pi_pos.le
+  linarith
 
 /-- On a finite-dimensional space, if `B` has positive Riemann form and `A` is any continuous
 `(ℝ, ℂ)`-bilinear form, then `m • B - A` has positive Riemann form for all sufficiently large
@@ -234,11 +287,25 @@ theorem IsAmpleType.sub {D D' : AppellHumbertData L} (hD : D.IsAmpleType) (hD' :
 
 /-- A positive Riemann form is nondegenerate. -/
 theorem IsPositive.nondegenerate (hD : D.IsPositive) : D.riemannForm.Nondegenerate := by
-  refine ⟨fun u hu ↦ ?_, fun u hu ↦ ?_⟩ <;> by_contra h <;> have := hD.pos h
-  · rw [D.riemannForm_swap, hu] at this
-    simp at this
-  · rw [hu] at this
-    exact this.false
+  rw [riemannForm_eq_form_riemannForm]
+  exact (isPositive_iff_hasPositiveRiemannForm.mp hD).nondegenerate
+
+/-- For a positive datum, the character `D.torusChar l` is trivial only for `l = 0`: otherwise it
+takes the value `-1` at a point `g` with `E (l, g) = 1 / 2`. -/
+theorem IsPositive.torusChar_eq_one_iff (hD : D.IsPositive) {l : L} :
+    D.torusChar l = 1 ↔ l = 0 := by
+  refine ⟨fun hl ↦ ?_, by rintro rfl; ext q; induction q using QuotientAddGroup.induction_on; simp⟩
+  by_contra hl0
+  obtain ⟨v, hv⟩ : ∃ v, D.riemannForm l v ≠ 0 := by
+    by_contra! hzero
+    exact hl0 (Subtype.ext (hD.nondegenerate.1 _ hzero))
+  have hg : 2 * π * D.riemannForm l ((2 * D.riemannForm l v)⁻¹ • v) = π := by
+    rw [map_smul, smul_eq_mul]
+    field_simp
+  have h1 := congrArg (fun χ : AddChar (V ⧸ L.toAddSubgroup) Circle ↦
+    (χ ((2 * D.riemannForm l v)⁻¹ • v : V) : ℂ)) hl
+  simp only [torusChar_mk, one_apply, Circle.coe_one, Circle.coe_exp, hg, exp_pi_mul_I] at h1
+  norm_num at h1
 
 /-! ### The parts of the form -/
 

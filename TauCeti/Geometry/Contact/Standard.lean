@@ -12,7 +12,7 @@ public import TauCeti.Geometry.Contact.Reeb
 public import TauCeti.Geometry.Manifold.Distribution
 public import TauCeti.Geometry.Symplectic.StandardCompatible
 public import Mathlib.Analysis.InnerProductSpace.PiL2
-import TauCeti.Geometry.Manifold.DifferentialForm.Closed
+import TauCeti.Geometry.Manifold.DifferentialForm.Closed.Basic
 import TauCeti.Geometry.Manifold.DifferentialForm.Wedge.Leibniz
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 
@@ -53,7 +53,9 @@ In every dimension, let `V` be a real inner product space and give `V × V × �
 coordinates
 (`TauCeti.mextDeriv_innerProductContactForm_apply`), and its kernel at `(q, p, z)` consists of
 the vectors
-`(u, v, w)` with `w = ⟪p, u⟫` (`TauCeti.mem_kerDistribution_innerProductContactForm`). The proof of
+`(u, v, w)` with `w = ⟪p, u⟫` (`TauCeti.mem_kerDistribution_innerProductContactForm`). For finite
+dimensional `V` its Reeb vector field is the constant field `∂_z = (0, 0, 1)`
+(`TauCeti.reebVectorField_innerProductContactForm`). The proof of
 contactness tests a kernel vector `(u, v, w)` against the kernel vectors `(0, u, 0)` and
 `(v, 0, ⟪p, v⟫)`, on which `dα` takes the values `‖u‖²` and `-‖v‖²`.
 
@@ -121,7 +123,7 @@ theorem standardContactForm_apply (p : ℝ × ℝ × ℝ)
     (v : TangentSpace 𝓘(ℝ, ℝ × ℝ × ℝ) p) :
     standardContactForm.val p ![v] = v.2.2 - p.1 * v.2.1 := by
   simp only [standardContactForm, standardNegXDy, SmoothForm.add_toRoughForm, Pi.add_apply,
-    ContinuousAlternatingMap.add_apply, ContinuousAlternatingMap.smul_apply,
+    _root_.add_apply, _root_.smul_apply,
     SmoothForm.const_apply_one]
   rw [standardDz_apply, standardDy_apply, smul_eq_mul, neg_mul, ← sub_eq_add_neg,
     Matrix.cons_val_zero (α := ℝ × ℝ × ℝ) v ![]]
@@ -140,7 +142,7 @@ theorem mextDeriv_standardContactForm_apply (p : ℝ × ℝ × ℝ)
     mextDeriv_fun_smul_apply
       (contDiff_fst.neg.contMDiff.contMDiffAt.mdifferentiableAt one_ne_zero)
       ((SmoothForm.const standardDy).mdifferentiableAt p), hdy]
-  simp only [SmoothForm.const_apply_one, Pi.zero_apply, ContinuousAlternatingMap.coe_zero,
+  simp only [SmoothForm.const_apply_one, Pi.zero_apply, FunLike.coe_zero,
     mul_zero, add_zero]
   rw [standardDy_apply, standardDy_apply, mvfderiv_neg_fst, mvfderiv_neg_fst,
     Matrix.cons_val_zero (α := ℝ × ℝ × ℝ) v ![], Matrix.cons_val_zero (α := ℝ × ℝ × ℝ) w ![]]
@@ -389,6 +391,22 @@ theorem isContactForm_innerProductContactForm : (innerProductContactForm V).IsCo
   -- The zero tangent vector is by definition the zero of `V × V × ℝ`.
   exact Prod.ext h₁ (Prod.ext h₂ hv)
 
+/-- The Reeb vector field of the standard contact form `dz - ⟪p, dq⟫` on `V × V × ℝ` is the
+constant vector field `∂_z = (0, 0, 1)`. -/
+@[simp]
+theorem reebVectorField_innerProductContactForm [FiniteDimensional ℝ V] (x : V × V × ℝ) :
+    (innerProductContactForm V).reebVectorField x = ((0, 0, 1) : V × V × ℝ) := by
+  -- Name `∂_z` as a tangent vector at `x`, so that the Reeb equations can be evaluated on it.
+  obtain ⟨e, he⟩ : ∃ e : TangentSpace 𝓘(ℝ, V × V × ℝ) x, e = ((0, 0, 1) : V × V × ℝ) :=
+    ⟨_, rfl⟩
+  rw [← he]
+  refine ((isContactForm_innerProductContactForm V).eq_reebVectorField_iff.2
+    ⟨?_, fun w ↦ ?_⟩).symm
+  · rw [innerProductContactForm_apply, he]
+    simp
+  · rw [mextDeriv_innerProductContactForm_apply, he]
+    simp [stdSymplecticForm_apply]
+
 /-- On `ℝ^(2n+1) = ℝⁿ × ℝⁿ × ℝ`, the standard contact form is `dz - Σᵢ pᵢ dqᵢ`. -/
 theorem innerProductContactForm_euclideanSpace_apply {n : ℕ}
     (x : EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n) × ℝ)
@@ -452,7 +470,7 @@ theorem mpullback_innerProductContactForm_smul (c : ℝ) :
     (ContinuousLinearMap.fst ℝ V (V × ℝ)).prod (c • ContinuousLinearMap.snd ℝ V (V × ℝ))
   exact mpullback_innerProductContactForm_linear_eq V L (by funext x; simp [L]) _
     fun x w ↦ by
-      rw [SmoothForm.smul_toRoughForm, Pi.smul_apply, ContinuousAlternatingMap.smul_apply,
+      rw [SmoothForm.smul_toRoughForm, Pi.smul_apply, _root_.smul_apply,
         innerProductContactForm_apply]
       obtain ⟨a, b, d⟩ := w
       simp [L, inner_smul_left, mul_sub]

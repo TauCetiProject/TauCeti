@@ -33,7 +33,8 @@ image of a compact sphere and is compact. Second countability passes to `ℙ K V
 quotient map. When `V` has real dimension greater than one, its nonzero vectors form a
 path-connected space, so `ℙ K V` is path-connected; over `ℝ` or `ℂ` the only other nonzero case is
 a real line, whose projectivization is a point. Hence `ℙ 𝕜 V` is path-connected, and in particular
-connected, for every nonzero normed space `V` over `ℝ` or `ℂ`.
+connected, for every nonzero normed space `V` over a normed field `𝕜` that is a normed
+`ℝ`-algebra, such as `ℝ` or `ℂ`.
 
 Finally, over a field with continuous multiplication and inversion, the standard affine charts
 `Projectivization.affineChart i` of `ℙ K (Fin (n + 1) → K)` are homeomorphisms from the open sets
@@ -44,12 +45,16 @@ of projective space.
 
 * `Projectivization.isOpen_linearProjectionDomain`: the points where a continuous linear map does
   not vanish form an open set.
+* `Projectivization.continuousOn_normalizedRep`: the representative normalized by a continuous
+  linear form depends continuously on the point where the form does not vanish.
 * `Projectivization.isClosed_setOfPred_mem_submodule`: for a T₁ space `V` whose projective space
   is Hausdorff, the incidence relation is closed in `ℙ K V × V`.
 * `ContinuousLinearEquiv.mapProjectivization`: a continuous semilinear equivalence
   `V ≃SL[σ] W` induces a homeomorphism `ℙ K V ≃ₜ ℙ L W`.
 * `Projectivization.continuousAt_linearProjection`: the map induced by a linear map depends
   jointly continuously on the linear map and the point, where it is defined.
+* `Projectivization.continuous_map_family`: the maps induced by a jointly continuous family of
+  injective linear maps depend jointly continuously on the parameter and the point.
 * `Projectivization.mk'_eq_mk'_iff_forall_strongDual`: when continuous linear forms separate
   points, two nonzero vectors span the same line iff all the `2 × 2` minors
   `f v * g w - f w * g v` vanish.
@@ -63,7 +68,7 @@ of projective space.
 * `Projectivization.pathConnectedSpace_of_one_lt_rank`: `ℙ K V` is path-connected when `V` has
   real dimension greater than one, for any division ring `K`.
 * `Projectivization.instPathConnectedSpace`: `ℙ 𝕜 V` is path-connected for a nonzero normed space
-  `V` over `ℝ` or `ℂ`.
+  `V` over a normed field that is a normed `ℝ`-algebra, such as `ℝ` or `ℂ`.
 * `Projectivization.isOpen_affineOpen`: the standard affine opens are open, and
   `Projectivization.isPreconnected_affineOpen`: over a preconnected field they are preconnected.
 * `Projectivization.affineOpenPartialHomeomorph`: the standard affine chart as an open partial
@@ -226,6 +231,19 @@ theorem continuousAt_linearProjection {T W : Type*} [TopologicalSpace T] [AddCom
     fun x ↦ ?_
   simp [mk'_eq_mk, linearProjection_mk _ _ x.property]
 
+/-- **Families of maps induced on projective spaces.** For injective linear maps `f t : V → W`
+such that `f t v` depends jointly continuously on `t` and `v`, the map `(t, [v]) ↦ [f t v]` is
+continuous on `T × ℙ K V`, provided scalar multiplication by units of `K` is continuous on `V`. -/
+theorem continuous_map_family {T W : Type*} [TopologicalSpace T] [AddCommGroup W] [Module K W]
+    [TopologicalSpace W] {f : T → V →ₗ[K] W} (hf : ∀ t, Function.Injective (f t))
+    (hc : Continuous fun p : T × V ↦ f p.1 p.2) :
+    Continuous fun p : T × ℙ K V ↦ map (f p.1) (hf p.1) p.2 := by
+  rw [(IsOpenQuotientMap.id.prodMap isOpenQuotientMap_mk').isQuotientMap.continuous_iff]
+  -- On representatives the map is `(t, v) ↦ [f t v]`.
+  refine (continuous_mk (hc.comp (continuous_fst.prodMk (continuous_subtypeVal.comp
+    continuous_snd))) fun x ↦ (map_ne_zero_iff _ (hf x.1)).2 x.2.property).congr fun x ↦ ?_
+  simp [mk'_eq_mk, map_mk]
+
 /-- Projective space is second countable when the vector space is. -/
 instance instSecondCountableTopology [SecondCountableTopology V] :
     SecondCountableTopology (ℙ K V) :=
@@ -234,6 +252,29 @@ instance instSecondCountableTopology [SecondCountableTopology V] :
   isOpenQuotientMap_mk'.secondCountableTopology
 
 end Topology
+
+section NormalizedRep
+
+variable {K V : Type*} [DivisionRing K] [TopologicalSpace K] [ContinuousInv₀ K] [AddCommGroup V]
+  [Module K V] [TopologicalSpace V] [ContinuousSMul K V]
+
+/-- **The normalized representative is continuous** on the open set of points where the continuous
+linear form `f` does not vanish (`Projectivization.isOpen_linearProjectionDomain`). It is therefore
+a nowhere-vanishing continuous section of the tautological line `x ↦ x.submodule` over that set. -/
+theorem continuousOn_normalizedRep {f : V →ₗ[K] K} (hf : Continuous f) :
+    ContinuousOn (normalizedRep f) (linearProjectionDomain f) := by
+  intro x hx
+  obtain ⟨v, rfl⟩ := isOpenQuotientMap_mk'.surjective x
+  refine ContinuousAt.continuousWithinAt ?_
+  rw [← isOpenQuotientMap_mk'.continuousAt_comp_iff]
+  -- Read through the quotient map, the normalized representative is `v ↦ (f v)⁻¹ • v`.
+  have hfv : f v.val ≠ 0 := by
+    simpa [mk'_eq_mk, mk_mem_linearProjectionDomain_iff] using hx
+  refine (((hf.comp continuous_subtypeVal).continuousAt.inv₀ hfv).smul
+    continuous_subtypeVal.continuousAt).congr (Filter.Eventually.of_forall fun w ↦ ?_)
+  simp [mk'_eq_mk]
+
+end NormalizedRep
 
 section Field
 
@@ -330,20 +371,22 @@ theorem pathConnectedSpace_of_one_lt_rank {K V : Type*} [DivisionRing K] [AddCom
     (fun x ↦ ⟨⟨x.rep, mem_compl_singleton_iff.2 x.rep_ne_zero⟩, x.mk_rep⟩)
     (continuous_mk continuous_subtypeVal _)
 
-variable {𝕜 V : Type*} [RCLike 𝕜] [NormedAddCommGroup V] [NormedSpace 𝕜 V]
+variable {𝕜 V : Type*} [NormedField 𝕜] [NormedAlgebra ℝ 𝕜] [NormedAddCommGroup V]
+  [NormedSpace 𝕜 V]
 
-/-- **Projective space is path-connected** for a nonzero normed space `V` over `ℝ` or `ℂ`, hence
-connected. In real dimension greater than one this is `pathConnectedSpace_of_one_lt_rank`;
-otherwise `V` is a line and `ℙ 𝕜 V` is a single point. In particular `ℂℙⁿ` and `ℝℙⁿ` are
-connected for every `n`, including the point `n = 0`. -/
+/-- **Projective space is path-connected** for a nonzero normed space `V` over a normed field `𝕜`
+that is a normed `ℝ`-algebra, such as `ℝ` or `ℂ`, hence connected. In real dimension greater than
+one this is `pathConnectedSpace_of_one_lt_rank`; otherwise `V` is a real line and `ℙ 𝕜 V` is a
+single point. In particular `ℂℙⁿ` and `ℝℙⁿ` are connected for every `n`, including the point
+`n = 0`. -/
 instance instPathConnectedSpace [Nontrivial V] : PathConnectedSpace (ℙ 𝕜 V) := by
   let _ : NormedSpace ℝ V := .restrictScalars ℝ 𝕜 V
+  have _ := IsScalarTower.restrictScalars ℝ 𝕜 V
   by_cases h : 1 < Module.rank ℝ V
   · exact pathConnectedSpace_of_one_lt_rank h
-  -- A real spanning vector of `V` also spans it over `𝕜`.
-  obtain ⟨v₀, hv₀⟩ := rank_le_one_iff.1 (not_lt.1 h)
-  have := subsingleton_of_rank_le_one (K := 𝕜) (rank_le_one_iff.2
-    ⟨v₀, fun v ↦ (hv₀ v).imp' (algebraMap ℝ 𝕜) fun r hr ↦ by rw [algebraMap_smul, hr]⟩)
+  -- The rank of `V` over `𝕜` is at most its real rank.
+  have := TauCeti.projectivization_subsingleton_iff_rank_le_one.2
+    ((Module.rank_top_le_rank_of_isScalarTower ℝ 𝕜 V).trans (not_lt.1 h))
   exact ⟨inferInstance, fun x y ↦ Subsingleton.elim x y ▸ Joined.refl x⟩
 
 end Connected

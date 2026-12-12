@@ -14,6 +14,7 @@ import TauCeti.AlgebraicTopology.Cohomology.Additivity.Basic
 import TauCeti.AlgebraicTopology.Cohomology.Point
 import TauCeti.Geometry.Manifold.ContMDiff.Contraction
 import TauCeti.Geometry.Manifold.DeRham.DisjointUnion
+import TauCeti.Geometry.Manifold.Instances.Icc
 import TauCeti.Geometry.Manifold.Topology
 
 /-!
@@ -163,7 +164,7 @@ theorem bijective_deRhamHom_of_starConvex_image_extChartAt {x : M} {U : Topologi
   obtain ⟨F, hF, hF₀, hF₁⟩ := exists_contMDiff_contraction_of_starConvex_image_extChartAt
     (n := ⊤) hU c hc
   exact bijective_deRhamHom_of_contraction I U (F := fun p ↦ F (p.2.val, p.1))
-    (hF.comp ((contMDiff_subtypeVal_Icc.comp contMDiff_snd).prodMk contMDiff_fst))
+    (hF.comp contMDiff_subtypeVal_snd_prodMk_fst)
     (fun z ↦ hF₀ z) (fun z ↦ hF₁ z) k
 
 omit [SigmaCompactSpace M] in

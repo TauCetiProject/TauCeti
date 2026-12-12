@@ -53,6 +53,7 @@ expansion are `CovariantDerivative.apply_eq_sectionPrincipalCoefficient_add_zero
 * `CovariantDerivative.expansionCoefficient_self`: the top coefficient is the leading coefficient,
   independent of the connections.
 * `CovariantDerivative.contMDiff_expansionCoefficient`: the coefficients are smooth bundle maps.
+* `CovariantDerivative.expansionCoefficient_domDomCongr`: the coefficients are symmetric.
 * `CovariantDerivative.apply_eq_sum_expansionCoefficient`: the expansion
   `(P σ)(x) = ∑_{j ≤ m} A_j((∇ʲσ)(x))`.
 
@@ -293,6 +294,26 @@ theorem contMDiff_expansionCoefficient
   | succ m ih =>
     rcases eq_or_ne j (m + 1) with rfl | hj
     · simpa using contMDiff_sectionLeadingCoefficient P hθ
+    · simpa [expansionCoefficient_of_ne cov covT P hj] using ih (cov.lowerOrderRemainder covT P)
+
+/-- **The coefficients of the expansion are symmetric**: permuting the arguments of a tensor `a`
+does not change the value of `A_{j,x}` on it. So `A_{j,x}` only depends on the symmetrization of
+`a`, and factors through the symmetric tensors `Sym^j(T*_xM) ⊗ V_x`. -/
+theorem expansionCoefficient_domDomCongr
+    (P : differentialOperators ℝ C^∞⟮I, M; ℝ⟯ Cₛ^∞⟮I; F, V⟯ Cₛ^∞⟮I; F', W⟯ m) (j : ℕ) (x : M)
+    (τ : Equiv.Perm (Fin j))
+    (a : ContinuousMultilinearMap ℝ (fun _ : Fin j ↦ TangentSpace I x) (V x)) :
+    cov.expansionCoefficient covT P j x (a.domDomCongr τ) =
+      cov.expansionCoefficient covT P j x a := by
+  -- Each coefficient is the leading coefficient of `P` or of a lower-order remainder, or zero.
+  induction m with
+  | zero =>
+    rcases eq_or_ne j 0 with rfl | hj
+    · simpa using sectionLeadingCoefficient_domDomCongr _ P τ a
+    · simp [expansionCoefficient_eq_zero_of_lt cov covT P (Nat.pos_of_ne_zero hj)]
+  | succ m ih =>
+    rcases eq_or_ne j (m + 1) with rfl | hj
+    · simpa using sectionLeadingCoefficient_domDomCongr _ P τ a
     · simpa [expansionCoefficient_of_ne cov covT P hj] using ih (cov.lowerOrderRemainder covT P)
 
 /-- **The expansion of a differential operator through connections.** For an operator `P` of order

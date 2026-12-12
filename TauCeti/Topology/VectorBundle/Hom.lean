@@ -26,7 +26,10 @@ continuous family of linear maps between the model fibres
 Consequently a continuous fibrewise linear equivalence, or one whose underlying continuous linear
 maps form a continuous Hom-bundle section, gives a homeomorphism of total spaces
 (`TauCeti.bundleHomeomorph`, `TauCeti.bundleHomeomorphOfHom`): continuity of the inverse need not
-be supplied separately.
+be supplied separately. So a section is continuous exactly when its image under a continuous
+fibrewise linear equivalence is (`TauCeti.continuous_totalSpaceMk_iff_bundleHomeomorph`), and the
+inverse equivalence carries continuous sections to continuous sections
+(`TauCeti.continuous_totalSpaceMk_bundle_symm`).
 
 We also prove local continuity of inversion for Hom-bundle sections with a Banach model
 source. This local result does not require finite rank or invertibility away from the
@@ -42,7 +45,9 @@ base set (`TauCeti.continuousOn_inCoordinates`).
 Real-linear Hom bundles, and more generally Hom bundles over a normed field extension, carry
 the larger scalar field on their values whenever the target bundle does.
 `Bundle.ContinuousLinearMap.vectorBundleOfNormedAlgebra` registers this structure on the existing
-Hom atlas; the source bundle needs only the smaller field.
+Hom atlas; the source bundle needs only the smaller field. Restricting scalars from `𝕝` to `𝕜`
+commutes with the Hom-bundle coordinate change `continuousLinearMapCoordChange`
+(`Bundle.Pretrivialization.restrictScalars_continuousLinearMapCoordChange_apply`).
 
 For two vector bundle cores, a section of Mathlib's Hom bundle between them is continuous
 exactly when it is continuous in every pair of a source chart and a target chart, on their
@@ -56,7 +61,9 @@ In the trivializations at a point, the coordinate expression of a bilinear fibre
 the coordinates of two fibre vectors is the coordinate of its value on them
 (`ContinuousLinearMap.inCoordinates_apply_continuousLinearMapAt₂`); for a bilinear fibre map with
 values in a fixed space this is its value on the two fibre vectors
-(`ContinuousLinearMap.inCoordinates_apply_continuousLinearMapAt₂_eq_apply`).
+(`ContinuousLinearMap.inCoordinates_apply_continuousLinearMapAt₂_eq_apply`). Conversely, the
+Hom-bundle vector with coordinates `T` in these trivializations sends a fibre vector to the vector
+whose coordinates are `T` applied to its coordinates (`TauCeti.hom_trivializationAt_symm_apply`).
 
 Read in the trivializations of a fibrewise product bundle `E₂ ×ᵇ E₃`, a linear map into the
 product is the `prod` of the readings of its two components, at every point of both base sets
@@ -72,6 +79,37 @@ public section
 
 open Bundle FiberBundle Set
 open scoped Topology
+
+namespace Bundle.Pretrivialization
+
+variable {B 𝕜 𝕝 F₁ F₂ : Type*} [TopologicalSpace B]
+  [NontriviallyNormedField 𝕜] [NontriviallyNormedField 𝕝] [NormedAlgebra 𝕜 𝕝]
+  [NormedAddCommGroup F₁] [NormedSpace 𝕜 F₁] [NormedSpace 𝕝 F₁] [IsScalarTower 𝕜 𝕝 F₁]
+  [NormedAddCommGroup F₂] [NormedSpace 𝕜 F₂] [NormedSpace 𝕝 F₂] [IsScalarTower 𝕜 𝕝 F₂]
+  {V₁ V₂ : B → Type*}
+  [∀ x, AddCommGroup (V₁ x)] [∀ x, Module 𝕜 (V₁ x)] [∀ x, Module 𝕝 (V₁ x)]
+  [∀ x, AddCommGroup (V₂ x)] [∀ x, Module 𝕜 (V₂ x)] [∀ x, Module 𝕝 (V₂ x)]
+  [TopologicalSpace (TotalSpace F₁ V₁)] [TopologicalSpace (TotalSpace F₂ V₂)]
+
+/-- Restricting scalars on the model Hom space commutes with a coordinate change. -/
+theorem restrictScalars_continuousLinearMapCoordChange_apply
+    {e₁ e₁' : Trivialization F₁ (π F₁ V₁)} {e₂ e₂' : Trivialization F₂ (π F₂ V₂)}
+    [e₁.IsLinear 𝕜] [e₁.IsLinear 𝕝] [e₁'.IsLinear 𝕜] [e₁'.IsLinear 𝕝]
+    [e₂.IsLinear 𝕜] [e₂.IsLinear 𝕝] [e₂'.IsLinear 𝕜] [e₂'.IsLinear 𝕝]
+    (b : B) (L : F₁ →L[𝕝] F₂) :
+    (continuousLinearMapCoordChange (RingHom.id 𝕝) e₁ e₁' e₂ e₂' b L).restrictScalars 𝕜 =
+      continuousLinearMapCoordChange (RingHom.id 𝕜) e₁ e₁' e₂ e₂' b (L.restrictScalars 𝕜) := by
+  ext v
+  simp only [continuousLinearMapCoordChange, ContinuousLinearEquiv.coe_coe,
+    ContinuousLinearEquiv.arrowCongrSL_apply, ContinuousLinearEquiv.symm_symm,
+    ContinuousLinearMap.comp_apply, ContinuousLinearMap.coe_restrictScalars']
+  have h₁ (v : F₁) : (e₁'.coordChangeL 𝕝 e₁ b) v = (e₁'.coordChangeL 𝕜 e₁ b) v :=
+    DFunLike.congr_fun (Trivialization.restrictScalars_coordChangeL 𝕜 𝕝 e₁' e₁) v
+  have h₂ (v : F₂) : (e₂.coordChangeL 𝕝 e₂' b) v = (e₂.coordChangeL 𝕜 e₂' b) v :=
+    DFunLike.congr_fun (Trivialization.restrictScalars_coordChangeL 𝕜 𝕝 e₂ e₂') v
+  rw [h₁, h₂]
+
+end Bundle.Pretrivialization
 
 section OfInCoordinates
 
@@ -508,6 +546,23 @@ theorem bundleHomeomorph_symm_apply (e : ∀ x, E₁ x ≃L[𝕜] E₂ x)
     (p : TotalSpace F₂ E₂) : (bundleHomeomorph e he).symm p = ⟨p.proj, (e p.proj).symm p.snd⟩ :=
   (rfl)
 
+/-- **Sections through a continuous fibrewise linear equivalence**: a section `ψ` of `E₁` is
+continuous exactly when its image `x ↦ e x (ψ x)` is a continuous section of `E₂`. -/
+theorem continuous_totalSpaceMk_iff_bundleHomeomorph (e : ∀ x, E₁ x ≃L[𝕜] E₂ x)
+    (he : Continuous (fun p : TotalSpace F₁ E₁ ↦ TotalSpace.mk' F₂ p.proj (e p.proj p.snd)))
+    {ψ : ∀ x, E₁ x} :
+    Continuous (fun x ↦ TotalSpace.mk' F₁ x (ψ x)) ↔
+      Continuous (fun x ↦ TotalSpace.mk' F₂ x (e x (ψ x))) :=
+  (bundleHomeomorph e he).comp_continuous_iff.symm
+
+/-- **Inverse images of continuous sections**: for a continuous fibrewise linear equivalence `e`,
+a continuous section `φ` of `E₂` gives the continuous section `x ↦ (e x).symm (φ x)` of `E₁`. -/
+theorem continuous_totalSpaceMk_bundle_symm (e : ∀ x, E₁ x ≃L[𝕜] E₂ x)
+    (he : Continuous (fun p : TotalSpace F₁ E₁ ↦ TotalSpace.mk' F₂ p.proj (e p.proj p.snd)))
+    {φ : ∀ x, E₂ x} (hφ : Continuous (fun x ↦ TotalSpace.mk' F₂ x (φ x))) :
+    Continuous (fun x ↦ TotalSpace.mk' F₁ x ((e x).symm (φ x))) :=
+  (bundleHomeomorph e he).symm.continuous.comp hφ
+
 end
 
 section
@@ -715,6 +770,22 @@ theorem Bundle.Trivialization.continuousLinearEquivAt_continuousLinearMap (e : T
     ContinuousLinearEquiv.arrowCongr_apply]
   rw [e.symmL_apply hx.1, Trivialization.continuousLinearEquivAt_symm_apply]
   simp [Trivialization.continuousLinearMapAt_apply_of_mem 𝕜 d hx.2]
+
+/-- Read in the preferred trivializations at `x₀`, the value at `v ∈ V x` of the Hom-bundle vector
+with coordinates `T` is `T` applied to the coordinates of `v`. -/
+theorem TauCeti.hom_trivializationAt_symm_apply {x₀ x : B}
+    (hV : x ∈ (trivializationAt F V x₀).baseSet) (hL : x ∈ (trivializationAt G L x₀).baseSet)
+    (T : F →L[𝕜] G) (v : V x) :
+    (trivializationAt G L x₀
+        ⟨x, (trivializationAt (F →L[𝕜] G) (fun x ↦ V x →L[𝕜] L x) x₀).symm x T v⟩).2 =
+      T (trivializationAt F V x₀ ⟨x, v⟩).2 := by
+  -- `T` is the reading of `(trivializationAt _ _ x₀).symm x T` in the trivializations at `x₀`.
+  have hT : (trivializationAt (F →L[𝕜] G) (fun x ↦ V x →L[𝕜] L x) x₀
+      ⟨x, (trivializationAt (F →L[𝕜] G) (fun x ↦ V x →L[𝕜] L x) x₀).symm x T⟩).2 = T := by
+    rw [Trivialization.apply_mk_symm _ (by exact ⟨hV, hL⟩)]
+  rw [hom_trivializationAt_apply, ContinuousLinearMap.inCoordinates_eq hV hL] at hT
+  conv_rhs => rw [← hT]
+  simp [hV]
 
 end HomFrame
 

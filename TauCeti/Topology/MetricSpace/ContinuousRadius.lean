@@ -11,6 +11,8 @@ public import Mathlib.Topology.MetricSpace.HausdorffDistance
 public import Mathlib.Topology.Metrizable.Uniformity
 public import Mathlib.Topology.UniformSpace.Compact
 
+import TauCeti.Topology.MetricSpace.HausdorffDistance
+
 /-!
 # Continuous radii for covers and diagonal neighbourhoods
 
@@ -189,7 +191,7 @@ theorem exists_continuousOn_forall_dist_lt {M : Type*} [PseudoMetricSpace M] {U 
     · exact infDist_nonneg
     · exact zero_le_one
   · split_ifs with hne
-    · exact (hU.isClosed_compl.notMem_iff_infDist_pos hne).mp fun h ↦ h hx
+    · exact hU.infDist_compl_pos hne hx
     · exact one_pos
   · split_ifs at hy with hne
     · exact ball_infDist_compl_subset (mem_ball.2 hy)

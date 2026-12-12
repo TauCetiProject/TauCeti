@@ -209,7 +209,7 @@ noncomputable def prodTotalProj (n : ℕ) : r.prodTotal →ₗ[Aᵐᵒᵖ] r.ter
 
 private theorem prodTotalProj_eq_val (n : ℕ) (y : r.prodTotal) :
     r.prodTotalProj n y = (r.prodTotalEquiv y).val ⟨n⟩ := by
-  dsimp only [prodTotalProj]; rw [LinearMap.comp_apply, LinearEquiv.coe_coe]
+  dsimp only [prodTotalProj]; rw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
   exact GradedModuleCat.productπ_apply
     (fun k : ULift.{u} ℕ ↦ toGradedModuleCat ((r.term k.down).shift (k.down : ℤ)))
     ⟨n⟩ (r.prodTotalEquiv y)
@@ -829,7 +829,7 @@ private noncomputable def truncProdToProdTotal :
 private theorem truncProdToProdTotal_apply (x : r.truncProd) (n : ℕ) :
     r.prodTotalProj n (r.truncProdToProdTotal x) = r.partialFst n (x.val ⟨n + 1⟩).2 := by
   simp only [prodTotalProj_eq_val, truncProdToProdTotal, LinearMap.comp_apply,
-    LinearMap.restrictScalars_apply, LinearEquiv.coe_coe, LinearEquiv.apply_symm_apply]
+    LinearMap.restrictScalars_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply]
   rw [InternalGrading.productLiftLinear_apply]
   simp only [LinearMap.comp_apply, LinearMap.restrictScalars_apply, LinearMap.snd_apply]
   rw [InternalGrading.productEval_apply]

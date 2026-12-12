@@ -46,6 +46,9 @@ operators bounded.
 * `MeasureTheory.exists_continuous_norm_le_support_subset_integral_norm_sub_le`: a function bounded
   by `M` and vanishing outside a closed set `K` is approximated in `L¹(ν)` by continuous functions
   bounded by `M` vanishing outside a given neighbourhood of `K`.
+* `MeasureTheory.IntegrableOn.exists_continuous_setIntegral_norm_sub_le`: on a set of finite
+  measure for a regular measure on a normal, weakly locally compact `R₁` space, a function
+  integrable on the set is approximated in `L¹` on it by continuous functions.
 * `TauCeti.BoundedBorelFunction.eq_of_forall_ofContinuousMap_eq`: on a compact normal space, two
   maps on bounded Borel symbols that are Lipschitz for `L¹` distances against finite weakly
   regular measures and agree on continuous symbols are equal.
@@ -165,6 +168,18 @@ theorem exists_continuous_norm_le_support_subset_integral_norm_sub_le {ν : Meas
     exact hx (by simp [hχU hxU])
   · exact (integral_mono_of_nonneg (.of_forall fun _ ↦ norm_nonneg _) (hf.sub hgi).norm
       (.of_forall hfχ)).trans hgε
+
+/-- **Continuous approximation on a set of finite measure.** For a regular measure `ν` on a
+normal, weakly locally compact `R₁` space, a function integrable on a set `s` with `ν s < ∞` is
+approximated in `L¹(s, ν)` by continuous functions integrable on `s`. -/
+theorem IntegrableOn.exists_continuous_setIntegral_norm_sub_le {X : Type*} [TopologicalSpace X]
+    [NormalSpace X] [R1Space X] [WeaklyLocallyCompactSpace X] [MeasurableSpace X] [BorelSpace X]
+    {ν : Measure X} [ν.Regular] {f : X → E} {s : Set X} (hf : IntegrableOn f s ν) (hs : ν s ≠ ⊤)
+    {ε : ℝ} (hε : 0 < ε) :
+    ∃ g : X → E, Continuous g ∧ IntegrableOn g s ν ∧ ∫ x in s, ‖f x - g x‖ ∂ν ≤ ε := by
+  have := Measure.Regular.restrict_of_measure_ne_top hs
+  obtain ⟨g, -, hfg, hgc, hgi⟩ := Integrable.exists_hasCompactSupport_integral_sub_le hf hε
+  exact ⟨g, hgc, hgi, hfg⟩
 
 end MeasureTheory
 

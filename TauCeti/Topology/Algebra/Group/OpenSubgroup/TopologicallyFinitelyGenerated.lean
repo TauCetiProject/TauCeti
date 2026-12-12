@@ -8,7 +8,7 @@ module
 import Mathlib.GroupTheory.GroupAction.Quotient
 public import Mathlib.GroupTheory.Index
 public import Mathlib.Topology.Algebra.OpenSubgroup
-public import TauCeti.Topology.Algebra.Group.Generation
+public import TauCeti.Topology.Algebra.Group.Generation.Basic
 import TauCeti.Topology.Algebra.Group.OpenNormalSubgroup
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.FiniteIndex
 

@@ -10,8 +10,10 @@ public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.RepresentationTheory.Basic
 public import Mathlib.RingTheory.LocalRing.RingHom.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.NonzeroVectors.Pi
+import Batteries.Data.Fin.Fold
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Lift
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.PrescribedRowColumn
+import TauCeti.SetTheory.Cardinal.Finite
 
 /-!
 # Direct and mirror data modulo `N`, and the operator `Up`
@@ -80,12 +82,22 @@ remaining term with a direct lift or a lift by `Ψ_row`, moved by an integral ma
 * `TauCeti.ThetaLift.gluedChain_eq_smul_directChain`: on ramified vectors, the first `p` glued
   double lifts of a chain are `∏_{i<p} (d_i · #prim_i · ∏_{j<2i+2} γ_j)` times the first `2p`
   direct lifts after `Up^p`.
+* `TauCeti.ThetaLift.GluingClasses`: the tuples of middle residue vectors.
+* `TauCeti.ThetaLift.gluedChainSummand`: the chain for a fixed tuple of middle residue vectors.
+* `TauCeti.ThetaLift.gluedChain_eq_smul_sum_gluedChainSummand`: expansion of a glued chain over
+  tuples of middle residue vectors, with its common scalar factored out. The cardinality lemmas
+  `TauCeti.ThetaLift.card_gluingClasses_eq_pow_sum`, `TauCeti.ThetaLift.card_gluingClasses_le`,
+  and `TauCeti.ThetaLift.card_gluingClasses_fun_le` control the multiplicity by the middle ranks.
 
 ## References
 
 * The formal proof whose route this follows: the folder `grh` of
   https://github.com/lsernau/grh-lean at commit 72fead102f663d5c7a407964a13dc0cf9d977207
-  (Apache 2.0), file `src/New/UpperBound/Objects/LiftLawsModuloN.lean`.
+  (Apache 2.0), file `src/New/UpperBound/Objects/LiftLawsModuloN.lean`; the expansion of glued
+  chains over residue vectors follows `src/New/UpperBound/Divisibility/ChainDatumExpansion.lean`
+  at the same commit (Copyright 2026 Anthropic, PBC).
+* The expansion of glued chains over residue vectors: Adapted from Tau Ceti PR #49220 by
+  sqrt-of-2.
 -/
 
 public section
@@ -246,9 +258,9 @@ end UpFamily
 
 section UpOperator
 
-variable {k A F R : Type*} [CommRing k] [CommRing A] [CommRing F] [Algebra A F] [Monoid R]
+variable {k A F R : Type*} [CommSemiring k] [CommRing A] [CommRing F] [Algebra A F] [Monoid R]
   [Fintype R] [DecidableEq R] {m : Type*} [Fintype m] [DecidableEq m] {V : Type*}
-  [AddCommGroup V] [Module k V]
+  [AddCommMonoid V] [Module k V]
 
 /-- The operator `Up = π(D) ∑_y ψ(y_l) π(g_y)` on a representation `π` of `GL_m(F)`, the sum over
 the vectors `y` of `m → R` whose entry at `l` is a unit. Here `g` is an integral family, in the
@@ -700,6 +712,145 @@ theorem gluedChain_succ (π : ∀ j, Representation k (GL (m j) F) (V j)) (D : �
 
 end Chain
 
+/-! ### Expanding a chain of glued theta lifts
+
+Choose one residue vector in the middle space of each double lift. With the choices fixed,
+the chain is a composition of single-datum lifts and translations, with no residue sums left.
+Summing over the tuples of choices recovers the glued chain, with its common scalar factored out.
+This expansion allows bounds on individual chains to be combined, with multiplicity controlled
+by the ranks of the middle spaces rather than the ranks of the spaces of matrices.
+
+The expansion and its count are the finite residue calculation in
+`New/UpperBound/Divisibility/ChainDatumExpansion.lean` of lsernau/grh-lean (`72fead1`),
+`New.Data.IsChainDatum.gluedTensor_eq_sum_translates` and `New.Data.card_gluingClasses_le`.
+-/
+
+section GluingExpansion
+
+/-- A gluing class chooses one vector with entries in `R` in the middle space of each of the
+first `p` double lifts, whose middle index types are `m (2 * i + 1)`. -/
+abbrev GluingClasses (R : Type*) (m : ℕ → Type*) (p : ℕ) := ∀ i : Fin p, m (2 * i + 1) → R
+
+variable {k F R : Type*} [CommRing F] [Mul R] [AddCommMonoid R] [DecidableEq R]
+  {m : ℕ → Type*} [∀ j, Fintype (m j)] [∀ j, DecidableEq (m j)] {V : ℕ → Type*}
+
+section Summand
+
+variable [Semiring k] [∀ j, AddCommMonoid (V j)] [∀ j, Module k (V j)]
+  (π : ∀ j, Representation k (GL (m j) F) (V j)) (D : ∀ j, GL (m j) F)
+  (L : ∀ j, (Matrix (m (j + 1)) (m j) R → k) → (V j →ₗ[k] V (j + 1)))
+  (l : ∀ j, m j) (ψ : R → k)
+
+/-- The summand of a glued chain with a specified residue vector at each middle space.
+The scalar factors of the double lifts are not included. -/
+def gluedChainSummand (p : ℕ) (y : GluingClasses R m p) : V 0 →ₗ[k] V (2 * p) :=
+  Fin.dfoldl p (fun i ↦ V 0 →ₗ[k] V (2 * (i : ℕ)))
+    (fun i acc ↦ π (2 * i + 2) (D (2 * i + 2)) ∘ₗ
+      L (2 * i + 1) (charDatum ψ (l (2 * i + 2)) (y i)) ∘ₗ
+      L (2 * i) (lastColDatum k (l (2 * i)) (y i)) ∘ₗ acc) LinearMap.id
+
+/-- The chain summand with no double lifts is the identity. -/
+@[simp]
+theorem gluedChainSummand_zero (y : GluingClasses R m 0) :
+    gluedChainSummand π D L l ψ 0 y = LinearMap.id := by
+  rw [gluedChainSummand, Fin.dfoldl_zero]
+
+/-- Appending a residue vector appends the corresponding pair of single lifts and the
+translation on the final space. -/
+@[simp]
+theorem gluedChainSummand_succ (p : ℕ) (y : GluingClasses R m (p + 1)) :
+    gluedChainSummand π D L l ψ (p + 1) y =
+      π (2 * p + 2) (D (2 * p + 2)) ∘ₗ
+        L (2 * p + 1) (charDatum ψ (l (2 * p + 2)) (y (Fin.last p))) ∘ₗ
+        L (2 * p) (lastColDatum k (l (2 * p)) (y (Fin.last p))) ∘ₗ
+        gluedChainSummand π D L l ψ p (Fin.init y) := by
+  -- The shorter fold uses the prefix `Fin.init y`, i.e. `fun i ↦ y i.castSucc`.
+  exact Fin.dfoldl_succ_last (α := fun i ↦ V 0 →ₗ[k] V (2 * (i : ℕ))) _ _
+
+end Summand
+
+section Expansion
+
+variable [CommRing k] [Fintype R] [∀ j, AddCommGroup (V j)] [∀ j, Module k (V j)]
+  (π : ∀ j, Representation k (GL (m j) F) (V j)) (D : ∀ j, GL (m j) F)
+  (L : ∀ j, (Matrix (m (j + 1)) (m j) R → k) →ₗ[k] V j →ₗ[k] V (j + 1))
+  (l : ∀ j, m j) (ψ : R → k)
+
+/-- Expanding the residue sum in each glued double lift gives one term per tuple of middle
+residue vectors, with the product of the double-lift scalars common to all terms. -/
+theorem gluedChain_eq_smul_sum_gluedChainSummand (d : ℕ → k) (p : ℕ) :
+    gluedChain π D L l ψ d p =
+      (∏ i ∈ range p, d i) • ∑ y, gluedChainSummand π D (fun j T ↦ L j T) l ψ p y := by
+  classical
+  induction p with
+  | zero => simp
+  | succ p ih =>
+    ext v
+    -- Separate the last residue vector from the choices in the earlier double lifts.
+    rw [gluedChain_succ, prod_range_succ, ih]
+    calc
+      _ = ((∏ i ∈ range p, d i) * d p) •
+          ∑ y : GluingClasses R m p, ∑ z : m (2 * p + 1) → R,
+            gluedChainSummand π D (fun j T ↦ L j T) l ψ (p + 1) (Fin.snoc y z) v := by
+        simp only [gluedChainSummand_succ, Fin.snoc_last, Fin.init_snoc, LinearMap.sum_apply,
+          LinearMap.smul_apply, LinearMap.comp_apply, gluedLift_apply, map_smul, map_sum,
+          smul_smul, Finset.smul_sum, mul_comm (∏ i ∈ range p, d i)]
+      _ = _ := by
+        rw [LinearMap.smul_apply, LinearMap.sum_apply, ← (Fin.snocEquiv _).sum_comp]
+        simp only [Fintype.sum_prod_type_right, Fin.snocEquiv_apply]
+        -- The two `Fin.snoc` terms use the same residue family: casting a prefix index
+        -- with `Fin.castSucc` preserves its value, and `Fin.last p` has value `p`.
+        rfl
+
+end Expansion
+
+end GluingExpansion
+
+/-! The number of gluing classes, with no section variables. -/
+
+section GluingCount
+
+/-- The exact number of terms in the residue expansion is the residue cardinality raised to
+the sum of the finite middle ranks, using `Nat.card` (zero on infinite types). -/
+theorem card_gluingClasses_eq_pow_sum {R : Type*} (m : ℕ → Type*) (p : ℕ)
+    [∀ i : Fin p, Finite (m (2 * i + 1))] :
+    Nat.card (GluingClasses R m p) = Nat.card R ^ (∑ i : Fin p, Nat.card (m (2 * i + 1))) := by
+  rw [GluingClasses, Nat.card_pi]
+  simp only [Nat.card_fun, Finset.prod_pow_eq_pow_sum]
+
+/-- A uniform bound `n` on the middle ranks of `p` double lifts bounds `Nat.card` of the gluing
+classes by `(max 1 (Nat.card R)) ^ (p * n)`. `Nat.card` is zero on infinite types, so this counts
+the gluing classes only when there are finitely many (for instance when `R` and the middle ranks
+are finite). The base is `Nat.card R` for a finite nonempty residue type and `1` when
+`Nat.card R` is zero. -/
+theorem card_gluingClasses_le {R : Type*} (m : ℕ → Type*) {p n : ℕ}
+    (hm : ∀ i : Fin p, Nat.card (m (2 * i + 1)) ≤ n) :
+    Nat.card (GluingClasses R m p) ≤ max 1 (Nat.card R) ^ (p * n) := by
+  have hsum : (∑ i : Fin p, Nat.card (m (2 * i + 1))) ≤ p * n := by
+    simpa [nsmul_eq_mul] using Finset.sum_le_card_nsmul univ _ n (fun i _ ↦ hm i)
+  rw [GluingClasses, Nat.card_pi]
+  calc
+    _ ≤ ∏ i : Fin p, max 1 (Nat.card R) ^ Nat.card (m (2 * i + 1)) := by
+      apply Finset.prod_le_prod
+      intro i _
+      exact TauCeti.natCard_fun_le.trans (Nat.pow_le_pow_left (le_max_right _ _) _)
+    _ ≤ _ := by
+      rw [Finset.prod_pow_eq_pow_sum]
+      exact Nat.pow_le_pow_right (lt_of_lt_of_le Nat.zero_lt_one (le_max_left _ _)) hsum
+
+/-- For residue vectors with entries in `P → 𝔽`, a uniform bound `n` on the middle ranks gives
+at most `#𝔽 ^ (#P * p * n)` gluing classes for `p` double lifts. All cardinalities are `Nat.card`,
+so the inequality also holds for infinite index types. -/
+theorem card_gluingClasses_fun_le {P 𝔽 : Type*} [Finite 𝔽] [Nonempty 𝔽]
+    (m : ℕ → Type*) {p n : ℕ} (hm : ∀ i : Fin p, Nat.card (m (2 * i + 1)) ≤ n) :
+    Nat.card (GluingClasses (P → 𝔽) m p) ≤ Nat.card 𝔽 ^ (Nat.card P * p * n) := by
+  have hbase : max 1 (Nat.card (P → 𝔽)) ≤ Nat.card 𝔽 ^ Nat.card P :=
+    max_le (pow_pos Nat.card_pos _) TauCeti.natCard_fun_le
+  simpa only [← pow_mul, mul_assoc] using
+    (card_gluingClasses_le (R := P → 𝔽) m hm).trans (Nat.pow_le_pow_left hbase (p * n))
+
+end GluingCount
+
 section ChainPlaces
 
 variable {k A F P 𝔽 : Type*} [CommRing k] [CommRing A] [CommRing F] [Algebra A F] [Field 𝔽]
@@ -711,40 +862,46 @@ variable {k A F P 𝔽 : Type*} [CommRing k] [CommRing A] [CommRing F] [Algebra 
   {γ : ℕ → k} {φ : V 0}
 
 omit [DecidableEq P] [Fintype 𝔽] in
-/-- Chains of lifts obeying the lift laws keep ramified vectors ramified. -/
-theorem isRamified_directChain
-    (hL : ∀ j, LiftLaw red (π j) (π (j + 1)) (D j) (D (j + 1)) (l j) (l (j + 1)) (L j) (γ j))
-    (hφ : IsRamified red (π 0) φ) (n : ℕ) : IsRamified red (π n) (directChain L l n φ) := by
+/-- The first `n` direct lifts keep ramified vectors ramified if these lifts obey the lift
+laws. -/
+theorem isRamified_directChain (n : ℕ)
+    (hL : ∀ j < n, LiftLaw red (π j) (π (j + 1)) (D j) (D (j + 1)) (l j) (l (j + 1)) (L j) (γ j))
+    (hφ : IsRamified red (π 0) φ) : IsRamified red (π n) (directChain L l n φ) := by
   induction n with
   | zero => simpa using hφ
-  | succ n ih => simpa using (hL n).isRamified_apply ih _
+  | succ n ih =>
+    simpa using (hL n n.lt_succ_self).isRamified_apply
+      (ih fun j hj ↦ hL j (Nat.lt_succ_of_lt hj)) _
 
 /-- **`Up` passes through a chain of direct lifts.** On a ramified vector, `Up` after the first
 `n` direct lifts is `γ_0 ⋯ γ_{n-1}` times the chain after `Up`, for `Up`-families `G j` at
-every level. -/
-theorem upOperator_directChain
-    (hL : ∀ j, LiftLaw red (π j) (π (j + 1)) (D j) (D (j + 1)) (l j) (l (j + 1)) (L j) (γ j))
-    {G : ∀ j, (m j → P → 𝔽) → GL (m j) A} (hG : ∀ j, IsUpFamily red (l j) (G j))
-    (hφ : IsRamified red (π 0) φ) (ψ : (P → 𝔽) → k) (n : ℕ) :
+levels `0` through `n`. -/
+theorem upOperator_directChain (n : ℕ)
+    (hL : ∀ j < n, LiftLaw red (π j) (π (j + 1)) (D j) (D (j + 1)) (l j) (l (j + 1)) (L j) (γ j))
+    {G : ∀ j, (m j → P → 𝔽) → GL (m j) A} (hG : ∀ j ≤ n, IsUpFamily red (l j) (G j))
+    (hφ : IsRamified red (π 0) φ) (ψ : (P → 𝔽) → k) :
     upOperator (π n) (D n) (l n) (G n) ψ (directChain L l n φ) =
       (∏ j ∈ range n, γ j) • directChain L l n (upOperator (π 0) (D 0) (l 0) (G 0) ψ φ) := by
   induction n with
   | zero => simp
   | succ n ih =>
-    rw [directChain_succ, LinearMap.comp_apply, LinearMap.comp_apply,
-      (hL n).upOperator_directDatum (hG n) (hG (n + 1)) (isRamified_directChain hL hφ n), ih,
-      map_smul, smul_smul, prod_range_succ, mul_comm]
+    have hprefix (j : ℕ) (hj : j < n) := hL j (Nat.lt_succ_of_lt hj)
+    have hp := isRamified_directChain n hprefix hφ
+    have hUp := (hL n n.lt_succ_self).upOperator_directDatum (hG n n.le_succ) (hG (n + 1) le_rfl) hp
+    simp only [directChain_succ, LinearMap.comp_apply, hUp,
+      ih hprefix (fun j hj ↦ hG j (hj.trans n.le_succ)), map_smul, smul_smul, prod_range_succ_comm]
 
-/-- **Glued double lifts as direct lifts after a power of `Up`.** For a chain of lifts obeying the
-lift laws with factors `γ_j`, a ramified vector `φ` and an `Up`-family `g` at level `0`, the
-composite of the first `p` glued double lifts
+/-- **Glued double lifts as direct lifts after a power of `Up`.** Suppose the first `2 * p`
+lifts obey the lift laws with factors `γ_j`. Given a ramified vector `φ` and an `Up`-family `g`
+at level `0`, the composite of the first `p` glued double lifts
 `d_i · π(D) ∑_y L_{2i+1}(char_y) ∘ L_{2i}(lastCol_y)` takes `φ` to
 `∏_{i<p} (d_i · #prim_i · ∏_{j<2i+2} γ_j)` times the first `2p` direct lifts of `Up^p φ`, where
 `#prim_i` is the number of vectors of `m_{2i+1} → P → 𝔽` nonzero at every place. -/
-theorem gluedChain_eq_smul_directChain [IsLocalHom red] (hred : Function.Surjective red)
-    (hL : ∀ j, LiftLaw red (π j) (π (j + 1)) (D j) (D (j + 1)) (l j) (l (j + 1)) (L j) (γ j))
+theorem gluedChain_eq_smul_directChain [IsLocalHom red] (hred : Function.Surjective red) (p : ℕ)
+    (hL : ∀ j < 2 * p,
+      LiftLaw red (π j) (π (j + 1)) (D j) (D (j + 1)) (l j) (l (j + 1)) (L j) (γ j))
     {g : (m 0 → P → 𝔽) → GL (m 0) A} (hg : IsUpFamily red (l 0) g)
-    (hφ : IsRamified red (π 0) φ) (ψ : (P → 𝔽) → k) (d : ℕ → k) (p : ℕ) :
+    (hφ : IsRamified red (π 0) φ) (ψ : (P → 𝔽) → k) (d : ℕ → k) :
     gluedChain π D L l ψ d p φ =
       (∏ i ∈ range p, (d i * #(piNonzeroVectors (m (2 * i + 1)) P 𝔽) *
         ∏ j ∈ range (2 * i + 2), γ j)) •
@@ -761,12 +918,13 @@ theorem gluedChain_eq_smul_directChain [IsLocalHom red] (hred : Function.Surject
   induction p with
   | zero => simp
   | succ p ih =>
+    have hprefix (j : ℕ) (hj : j < 2 * p) := hL j (by omega)
     have hp := hφ.upOperator_pow (D 0) (l 0) g ψ p
-    have h := (hL (2 * p)).gluedLift_apply_eq_smul hred (hL (2 * p + 1)) (hG' (2 * p))
-      (isRamified_directChain hL hp (2 * p)) ψ
-    rw [upOperator_directChain hL hG' hp, hG'0] at h
-    rw [gluedChain_succ, LinearMap.smul_apply, LinearMap.comp_apply, ih, map_smul, h, pow_succ',
-      mul_apply_eq_comp]
+    have h := (hL (2 * p) (by omega)).gluedLift_apply_eq_smul hred (hL (2 * p + 1) (by omega))
+      (hG' (2 * p)) (isRamified_directChain (2 * p) hprefix hp) ψ
+    rw [upOperator_directChain (2 * p) hprefix (fun j _ ↦ hG' j) hp, hG'0] at h
+    rw [gluedChain_succ, LinearMap.smul_apply, LinearMap.comp_apply, ih hprefix, map_smul, h,
+      pow_succ', mul_apply_eq_comp]
     simp only [map_smul, smul_smul, prod_range_succ]
     congr 1
     ring

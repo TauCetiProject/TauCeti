@@ -183,26 +183,29 @@ private theorem comul_serre_e {i j : ι} (hij : i ≠ j)
     (hfac : quantumFactorial (q ^ D.symmetrizer i) (D.serreLength i j) ≠ 0) :
     serreSum D q (comulElemE D q) i j = 0 := by
   let U := QuantizedEnvelopingAlgebra D q
-  refine serreSum_add D q (x := fun l => e D q l ⊗ₜ[K] (1 : U))
-    (y := fun l => simpleK D q l ⊗ₜ[K] e D q l) hij hfac (comulElemE_summand_comm D q i)
-    ?_ ?_ ?_ ?_
-  · rw [Algebra.TensorProduct.tmul_mul_tmul, Algebra.TensorProduct.tmul_mul_tmul, mul_one, one_mul,
+  have hcross (a b : ι) :
+      (simpleK D q a ⊗ₜ[K] e D q a) * (e D q b ⊗ₜ[K] (1 : U)) =
+        (q ^ D.symmetrizer a) ^ D.cartan a b •
+          ((e D q b ⊗ₜ[K] (1 : U)) * (simpleK D q a ⊗ₜ[K] e D q a)) := by
+    rw [Algebra.TensorProduct.tmul_mul_tmul, Algebra.TensorProduct.tmul_mul_tmul, mul_one, one_mul,
       simpleK_mul_e, TensorProduct.smul_tmul']
-  · rw [Algebra.TensorProduct.tmul_mul_tmul, Algebra.TensorProduct.tmul_mul_tmul, one_mul, mul_one,
-      e_mul_simpleK, zpow_neg, zpow_symmetrizer_cartan_comm, ← zpow_neg, TensorProduct.smul_tmul']
-  · simpa only [Algebra.TensorProduct.includeLeft_apply, map_zero] using
+  have hleft : serreSum D q (fun l => e D q l ⊗ₜ[K] (1 : U)) i j = 0 := by
+    simpa only [Algebra.TensorProduct.includeLeft_apply, map_zero] using
       (map_serreSum (Algebra.TensorProduct.includeLeft : U →ₐ[K] U ⊗[K] U)
         D q (e D q) i j).symm.trans (congrArg _ (serreE_eq_zero D q hij))
-  · have hterm : serreSum D q (fun l => simpleK D q l ⊗ₜ[K] e D q l) i j =
-        (simpleK D q j * simpleK D q i ^ D.serreLength i j) ⊗ₜ[K] serreSum D q (e D q) i j := by
-      rw [serreSum_def, serreSum_def, TensorProduct.tmul_sum]
-      refine sum_congr rfl fun r hr => ?_
-      rw [quantumDividedPower_tmul_right, quantumDividedPower_tmul_right,
-        Algebra.TensorProduct.tmul_mul_tmul, Algebra.TensorProduct.tmul_mul_tmul,
-        ((commute_simpleK_simpleK D q i j).pow_left r).eq, mul_assoc (simpleK D q j),
-        ← pow_add, Nat.add_sub_of_le (Nat.lt_succ_iff.mp (mem_range.mp hr)),
-        ← TensorProduct.tmul_smul]
-    rw [hterm, serreE_eq_zero D q hij, TensorProduct.tmul_zero]
+  have hright : serreSum D q (fun l => simpleK D q l ⊗ₜ[K] e D q l) i j =
+      (simpleK D q j * simpleK D q i ^ D.serreLength i j) ⊗ₜ[K] serreSum D q (e D q) i j := by
+    rw [serreSum_def, serreSum_def, TensorProduct.tmul_sum]
+    refine sum_congr rfl fun r hr => ?_
+    rw [quantumDividedPower_tmul_right, quantumDividedPower_tmul_right,
+      Algebra.TensorProduct.tmul_mul_tmul, Algebra.TensorProduct.tmul_mul_tmul,
+      ((commute_simpleK_simpleK D q i j).pow_left r).eq, mul_assoc (simpleK D q j),
+      ← pow_add, Nat.add_sub_of_le (Nat.lt_succ_iff.mp (mem_range.mp hr)),
+      ← TensorProduct.tmul_smul]
+  unfold comulElemE
+  rw [serreSum_add D q hij hfac (comulElemE_summand_comm D q i) (hcross i j)
+    (by rw [← zpow_symmetrizer_cartan_comm D q j i]; exact hcross j i),
+    hleft, hright, serreE_eq_zero D q hij, TensorProduct.tmul_zero, add_zero]
 
 private theorem comul_serre_f {i j : ι} (hij : i ≠ j)
     (hfac : quantumFactorial (q ^ D.symmetrizer i) (D.serreLength i j) ≠ 0) :
@@ -392,7 +395,7 @@ theorem comulAlgHom_antipodeLinearEquiv (x : QuantizedEnvelopingAlgebra D q) :
         (TensorProduct.comm K _ _ (comulAlgHom D q hserre x)) := by
   let := hopfAlgebra D q hserre
   simpa only [hopfAlgebra_antipode D q hserre, hopfAlgebra_toBialgebra, bialgebra_comul,
-    AlgHom.toLinearMap_apply, LinearEquiv.coe_coe] using
+    AlgHom.toLinearMap_apply, LinearEquiv.coe_toLinearMap] using
     TauCeti.HopfAlgebra.antipode_comul_antidistrib_apply (R := K) x
 
 /-- Existence and characterization of the bijective antipode on `bialgebra D q hserre`. -/

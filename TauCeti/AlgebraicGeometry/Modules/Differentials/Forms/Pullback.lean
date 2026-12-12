@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.Modules.Differentials.Pullback
 public import TauCeti.AlgebraicGeometry.Modules.ExteriorPower.Pullback.Coherence
 public import TauCeti.AlgebraicGeometry.Modules.GlobalSections
 public import TauCeti.AlgebraicGeometry.Scheme.SpecOver
+public import TauCeti.AlgebraicGeometry.VectorBundle.Determinant.Pullback
 public import Mathlib.RepresentationTheory.Basic
 
 /-!
@@ -36,6 +37,10 @@ pullback reverses composition, the left action is by inverse pullback,
 pullback fixes every global `p`-form (`mem_ker_differentialFormsRepresentation_iff`). For the
 global two-forms on a surface this is the condition defining symplectic automorphisms.
 
+On smooth schemes, the canonical line `det Ω_{X/R}` pulls back along any `f` whose cotangent map is
+an isomorphism, such as an open immersion: `f^* det Ω_{Y/R} ≅ det Ω_{X/R}`, the pullback comparison
+of determinants followed by the determinant of the cotangent map.
+
 ## Main declarations
 
 * `TauCeti.AlgebraicGeometry.differentialFormsPullbackHom`: the morphism `f^* Ωᵖ_{Y/R} ⟶ Ωᵖ_{X/R}`,
@@ -45,6 +50,8 @@ global two-forms on a surface this is the condition defining symplectic automorp
   `p`-forms, with `differentialFormsPullback_id` and `differentialFormsPullback_comp`;
 * `TauCeti.AlgebraicGeometry.differentialFormsRepresentation`: the representation of the
   automorphism group of `X` over `Spec R` on global `p`-forms by inverse pullback.
+* `TauCeti.AlgebraicGeometry.pullbackDetRelativeDifferentialsIso`: the isomorphism
+  `f^* det Ω_{Y/R} ≅ det Ω_{X/R}` along a morphism with invertible cotangent map.
 
 ## References
 
@@ -224,6 +231,58 @@ theorem differentialFormsPullbackHom_one (f : X ⟶ Y) [f.IsOver (Spec (.of R))]
     ((congrArg (· ≫ _) (eqToHom_refl _ _)).trans (Category.id_comp _))
 
 end Sheaf
+
+section CanonicalLine
+
+variable {R : Type u} [CommRing R] {X Y : Scheme.{u}} [X.Over (Spec (.of R))]
+  [Y.Over (Spec (.of R))] [Smooth (X ↘ Spec (.of R))] [Smooth (Y ↘ Spec (.of R))]
+
+variable (R) in
+/-- **Pullback of the canonical line.** Along a morphism `f : X ⟶ Y` over `Spec R` whose cotangent
+map `f^* Ω_{Y/R} ⟶ Ω_{X/R}` is an isomorphism, such as an open immersion, the canonical line
+pulls back to the canonical line: `f^* det Ω_{Y/R} ≅ det Ω_{X/R}`. It is the pullback comparison of
+determinants `FiniteLocallyFreeSheaf.pullbackDetIso` followed by the determinant of the cotangent
+map. -/
+def pullbackDetRelativeDifferentialsIso (f : X ⟶ Y) [f.IsOver (Spec (.of R))]
+    [IsIso (cotangentMap R f)] :
+    (InvertibleSheaf.pullback f).obj (FiniteLocallyFreeSheaf.relativeDifferentials R Y).det ≅
+      (FiniteLocallyFreeSheaf.relativeDifferentials R X).det :=
+  FiniteLocallyFreeSheaf.pullbackDetIso f _ ≪≫
+    eqToIso (FiniteLocallyFreeSheaf.determinantCore_obj _).symm ≪≫
+    (FiniteLocallyFreeSheaf.determinantCore X).mapIso
+      (Core.isoMk (x := ⟨(FiniteLocallyFreeSheaf.pullback f).obj
+          (FiniteLocallyFreeSheaf.relativeDifferentials R Y)⟩)
+        (y := ⟨FiniteLocallyFreeSheaf.relativeDifferentials R X⟩)
+        (ObjectProperty.isoMk _
+          (eqToIso (by
+              rw [FiniteLocallyFreeSheaf.pullback_obj_obj,
+                FiniteLocallyFreeSheaf.relativeDifferentials_obj]) ≪≫
+            asIso (cotangentMap R f) ≪≫
+            eqToIso (FiniteLocallyFreeSheaf.relativeDifferentials_obj R X).symm))) ≪≫
+    eqToIso (FiniteLocallyFreeSheaf.determinantCore_obj _)
+
+variable (R) in
+/-- `pullbackDetRelativeDifferentialsIso` is the pullback comparison of determinants followed by
+the determinant of the cotangent map, regarded as an isomorphism of finite locally free sheaves. -/
+lemma pullbackDetRelativeDifferentialsIso_def (f : X ⟶ Y) [f.IsOver (Spec (.of R))]
+    [IsIso (cotangentMap R f)] :
+    pullbackDetRelativeDifferentialsIso R f =
+      FiniteLocallyFreeSheaf.pullbackDetIso f _ ≪≫
+        eqToIso (FiniteLocallyFreeSheaf.determinantCore_obj _).symm ≪≫
+        (FiniteLocallyFreeSheaf.determinantCore X).mapIso
+          (Core.isoMk (x := ⟨(FiniteLocallyFreeSheaf.pullback f).obj
+              (FiniteLocallyFreeSheaf.relativeDifferentials R Y)⟩)
+            (y := ⟨FiniteLocallyFreeSheaf.relativeDifferentials R X⟩)
+            (ObjectProperty.isoMk _
+              (eqToIso (by
+                  rw [FiniteLocallyFreeSheaf.pullback_obj_obj,
+                    FiniteLocallyFreeSheaf.relativeDifferentials_obj]) ≪≫
+                asIso (cotangentMap R f) ≪≫
+                eqToIso (FiniteLocallyFreeSheaf.relativeDifferentials_obj R X).symm))) ≪≫
+        eqToIso (FiniteLocallyFreeSheaf.determinantCore_obj _) :=
+  (rfl)
+
+end CanonicalLine
 
 section GlobalSections
 

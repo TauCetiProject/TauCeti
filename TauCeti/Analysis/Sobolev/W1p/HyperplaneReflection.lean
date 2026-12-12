@@ -8,7 +8,9 @@ module
 public import TauCeti.Analysis.InnerProductSpace.HyperplaneReflection
 public import TauCeti.Analysis.Normed.Affine.Isometry.Basic
 public import TauCeti.Analysis.Sobolev.W1p.ChangeOfVariables
+import TauCeti.Analysis.Sobolev.W1p.ContDiff
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
+import TauCeti.Analysis.Sobolev.W1p.Density
 import TauCeti.Analysis.Sobolev.W1p.Extension
 import TauCeti.Analysis.Sobolev.W1p.Localization
 import TauCeti.Analysis.Sobolev.W1p.VanishingBoundary
@@ -58,6 +60,8 @@ vanishes near `∂B` its extension by zero lies in `W^{1,p}_0(U ∩ H)`
   gradient.
 * `TauCeti.W1p.restrictL_sub_compHyperplaneReflectionL_mem_w1p0Submodule`: the restriction of
   `φ - φ ∘ ρ` to `U ∩ H` has zero boundary values when `φ` does.
+* `TauCeti.W1p.restrictL_mem_w1p0Submodule_of_odd`: a whole-space function odd with respect to
+  `ρ` restricts to a function with zero boundary values on `H`.
 * `TauCeti.W1p0.restrictSubCompHyperplaneReflectionL`: the bounded operator
   `φ ↦ (φ - φ ∘ ρ)|_{U ∩ H}` from `W^{1,p}_0(U)` to `W^{1,p}_0(U ∩ H)`, and
   `TauCeti.W1p.value_restrictL_sub_compHyperplaneReflectionL_ae` and
@@ -178,9 +182,7 @@ theorem W1p.value_sub_compHyperplaneReflectionL_ae (hp : p ≠ ⊤) (hν : ν �
       W1p.value (u - W1p.compHyperplaneReflectionL hp ν c hU u) x = W1p.value u x := by
     filter_upwards [W1p.value_sub_ae u (W1p.compHyperplaneReflectionL hp ν c hU u),
       W1p.value_compHyperplaneReflectionL_ae hp hU u, hρ] with x h1 h2 h3 hxH
-    have hρH : hyperplaneReflection ν c x ∉ H := fun h =>
-      lt_asymm ((inner_hyperplaneReflection_lt_iff hν c).2 ((hH x).1 hxH)) ((hH _).1 h)
-    rw [h1, Pi.sub_apply, h2, h3 hρH, sub_zero]
+    rw [h1, Pi.sub_apply, h2, h3 (hyperplaneReflection_notMem hν hH hxH), sub_zero]
   filter_upwards [ae_restrict_of_ae_restrict_of_subset inter_subset_left h,
     ae_restrict_mem (U ⊓ H).isOpen.measurableSet] with x hx hxUH
   exact hx (Opens.mem_inf.1 hxUH).2
@@ -211,7 +213,7 @@ theorem W1p.gradient_sub_compHyperplaneReflectionL_ae_of_value_ae_eq_zero (hp : 
       W1p.gradient_compHyperplaneReflectionL_ae hp hU u, hρ] with x h1 h2 h3 hxH
     have hρK : hyperplaneReflection ν c x ∉ K := fun h =>
       not_le.2 ((inner_hyperplaneReflection_lt_iff hν c).2 ((hH x).1 hxH)) h
-    rw [W1p.gradient_sub, h1, Pi.sub_apply, h2, h3 hρK, map_zero, sub_zero]
+    rw [map_sub, h1, Pi.sub_apply, h2, h3 hρK, map_zero, sub_zero]
   filter_upwards [ae_restrict_of_ae_restrict_of_subset inter_subset_left h,
     ae_restrict_mem (U ⊓ H).isOpen.measurableSet] with x hx hxUH
   exact hx (Opens.mem_inf.1 hxUH).2
@@ -243,7 +245,7 @@ theorem W1p.gradient_restrictL_sub_compHyperplaneReflectionL_ae (hp : p ≠ ⊤)
   have hU' : ∀ᵐ x ∂mu.restrict U,
       W1p.gradient (u - W1p.compHyperplaneReflectionL hp ν c hU u) x =
         W1p.gradient u x - (ℝ ∙ ν)ᗮ.reflection (W1p.gradient u (hyperplaneReflection ν c x)) := by
-    rw [W1p.gradient_sub]
+    rw [map_sub]
     filter_upwards [Lp.coeFn_sub (W1p.gradient u)
         (W1p.gradient (W1p.compHyperplaneReflectionL hp ν c hU u)),
       W1p.gradient_compHyperplaneReflectionL_ae hp hU u] with x h1 h2
@@ -264,7 +266,7 @@ theorem W1p.gradient_sub_compHyperplaneReflectionL_restrictL_ae (hp : p ≠ ⊤)
   have hVU' : (V : Set E) ⊆ U := SetLike.coe_subset_coe.mpr hVU
   have hsub : ∀ {W : Opens E} (f g : W1p mu W p),
       ⇑(W1p.gradient (f - g)) =ᵐ[mu.restrict W] ⇑(W1p.gradient f) - ⇑(W1p.gradient g) :=
-    fun f g => W1p.gradient_sub f g ▸ Lp.coeFn_sub _ _
+    fun f g => map_sub W1p.gradient f g ▸ Lp.coeFn_sub _ _
   have hres := W1p.gradient_restrictL_ae hVU u
   -- The same agreement at the reflected point, since the reflection preserves `V` and `mu`.
   have hresρ : ∀ᵐ x ∂mu.restrict V,
@@ -378,6 +380,35 @@ theorem W1p.restrictL_sub_compHyperplaneReflectionL_mem_w1p0Submodule (hp : p �
   exact w1p0Submodule_subset_of_isClosed
     ((w1p0Submodule mu (U ⊓ H) p).isClosed.preimage T.continuous)
     (restrictL_sub_compHyperplaneReflectionL_ofTestFunction_mem hp hH hU) hφ
+
+/-- **An odd whole-space Sobolev function has zero boundary values on a half-space.** Let
+`H = {x | c < ⟪x, ν⟫}` and let `ρ` be the reflection in its boundary hyperplane. If
+`w ∈ W^{1,p}(E)`, `p < ∞`, is odd with respect to `ρ`, that is `w (ρ x) = -w x` almost everywhere,
+then its restriction to `H` lies in `W^{1,p}_0(H)`. -/
+theorem W1p.restrictL_mem_w1p0Submodule_of_odd (hp : p ≠ ⊤) (hH : ∀ x, x ∈ H ↔ c < ⟪x, ν⟫_ℝ)
+    (w : W1p mu ⊤ p) (hw : ∀ᵐ x ∂mu, W1p.value w (hyperplaneReflection ν c x) = -W1p.value w x) :
+    W1p.restrictL (le_top : H ≤ ⊤) w ∈ w1p0Submodule mu H p := by
+  have hU : MapsTo (hyperplaneReflection ν c) ((⊤ : Opens E) : Set E) ((⊤ : Opens E) : Set E) :=
+    fun _ _ => trivial
+  -- `w - w ∘ ρ = 2 w`, and the reflected difference has zero boundary values on `⊤ ⊓ H = H`.
+  have h2 : w - W1p.compHyperplaneReflectionL hp ν c hU w = (2 : ℝ) • w := by
+    refine W1p.ext_value (Lp.ext ?_)
+    have hc := W1p.value_compHyperplaneReflectionL_ae hp hU w
+    have hs := W1p.value_sub_ae w (W1p.compHyperplaneReflectionL hp ν c hU w)
+    have hm := W1p.value_smul_ae (2 : ℝ) w
+    rw [Measure.ae_restrict_coe_opens_top] at hc hs hm
+    rw [Filter.EventuallyEq, Measure.ae_restrict_coe_opens_top]
+    filter_upwards [hc, hs, hm, hw] with x h1 h2 h3 h4
+    rw [h2, h3, Pi.sub_apply, h1, h4, Pi.smul_apply, smul_eq_mul]
+    ring
+  have key := W1p.restrictL_sub_compHyperplaneReflectionL_mem_w1p0Submodule (H := H) hp hH hU
+    (W1p.mem_w1p0Submodule_top hp w)
+  rw [h2, map_smul] at key
+  -- `⊤ ⊓ H` also occurs in the proof `inf_le_left` inside `key`, so neither `rw` nor `simp` can
+  -- rewrite it to `H`; the cast `▸` transports `key` along `top_inf_eq H` as a whole.
+  have key' : (2 : ℝ) • W1p.restrictL (le_top : H ≤ ⊤) w ∈ w1p0Submodule mu H p :=
+    top_inf_eq H ▸ key
+  simpa using (w1p0Submodule mu H p).smul_mem (2⁻¹ : ℝ) key'
 
 /-- The bounded operator `φ ↦ (φ - φ ∘ ρ)|_{U ∩ H}` from `W^{1,p}_0(U)` to `W^{1,p}_0(U ∩ H)`,
 where `ρ` is the reflection in the boundary hyperplane of the half-space
@@ -553,7 +584,7 @@ theorem W1p.gradient_sub_compHyperplaneReflectionL_ae (hp : p ≠ ⊤)
   filter_upwards [Lp.coeFn_sub (W1p.gradient u)
       (W1p.gradient (W1p.compHyperplaneReflectionL hp ν c hU u)),
     W1p.gradient_compHyperplaneReflectionL_ae hp hU u] with x h1 h2
-  rw [W1p.gradient_sub, h1, Pi.sub_apply, h2]
+  rw [map_sub, h1, Pi.sub_apply, h2]
 
 /-- **The gradient of the odd reflection is odd.** For `u ∈ W^{1,p}(U)`, the weak gradient of
 the odd reflection `w = u - u ∘ ρ` satisfies `∇w ∘ ρ = -R ∘ ∇w` almost everywhere on `U`, where
@@ -595,7 +626,7 @@ theorem W1p.ae_norm_gradient_sub_compHyperplaneReflectionL_sub_smul_sq_le (hp : 
   have h5' : ⟪x, ν⟫_ℝ ≠ c := h5
   have hG0 : ∀ y, 0 ≤ (H : Set E).indicator (fun y => ‖W1p.gradient u y - t • ν‖ ^ 2) y :=
     indicator_nonneg fun _ _ => by positivity
-  rw [W1p.gradient_sub, h1, Pi.sub_apply, h2]
+  rw [map_sub, h1, Pi.sub_apply, h2]
   rcases h5'.lt_or_gt with hlt | hgt
   · have hρH : ρ x ∈ H := (hH _).2 ((inner_hyperplaneReflection_lt_iff hν c).1
       (by rwa [hyperplaneReflection_hyperplaneReflection]))
@@ -690,7 +721,7 @@ theorem W1p.memLp_sub_compHyperplaneReflectionL (hp : p ≠ ⊤) (hν : ν ≠ 0
   have hval : W1p.value (u - W1p.compHyperplaneReflectionL hp ν c hU u)
       =ᵐ[mu.restrict U] fun x => (H : Set E).indicator (W1p.value u) x -
         (H : Set E).indicator (fun y => id (W1p.value u y)) (hyperplaneReflection ν c x) := by
-    rw [W1p.value_sub]
+    rw [map_sub]
     refine ((Lp.coeFn_sub _ _).trans ?_).trans
       (sub_comp_hyperplaneReflection_ae_eq_indicator hUm hU (T := id) rfl hu0)
     filter_upwards [W1p.value_compHyperplaneReflectionL_ae hp hU u] with x hx

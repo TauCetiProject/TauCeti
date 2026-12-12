@@ -39,8 +39,9 @@ theorem linearIndependent_zpow_iff (e : M ≃ₗ[R] M) (v : M) :
       h.comp (fun n : ℕ ↦ (n : ℤ)) Nat.cast_injective
   · intro h
     classical
-    apply linearIndependent_iff_finset_linearIndependent.mpr
+    apply linearIndependent_iff_linearIndepOn_finset.mpr
     intro s
+    unfold LinearIndepOn
     obtain ⟨m, hm⟩ := s.exists_ge
     have hnonneg (i : s) : 0 ≤ (i : ℤ) - m := sub_nonneg.mpr (hm i i.property)
     have hinj : Function.Injective (fun i : s ↦ ((i : ℤ) - m).toNat) := by
@@ -50,7 +51,8 @@ theorem linearIndependent_zpow_iff (e : M ≃ₗ[R] M) (v : M) :
       exact Subtype.ext (by omega)
     convert (h.comp _ hinj).map_injOn (e ^ m).toLinearMap (e ^ m).injective.injOn using 1
     ext i
-    simp only [Function.comp_apply, coe_coe, ← zpow_natCast, Int.toNat_of_nonneg (hnonneg i)]
+    simp only [Function.comp_apply, coe_toLinearMap, ← zpow_natCast,
+      Int.toNat_of_nonneg (hnonneg i)]
     rw [← mul_apply_eq_comp, ← zpow_add, add_sub_cancel]
 
 end LinearEquiv

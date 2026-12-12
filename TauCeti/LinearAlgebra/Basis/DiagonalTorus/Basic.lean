@@ -184,6 +184,11 @@ theorem torusCharacter_mul (s t : κ → Rˣ) (μ : κ → ℤ) :
     torusCharacter (s * t) μ = torusCharacter s μ * torusCharacter t μ := by
   simp [torusCharacter, mul_zpow, prod_mul_distrib]
 
+/-- A character takes inverse values at inverse points. -/
+theorem torusCharacter_inv (s : κ → Rˣ) (μ : κ → ℤ) :
+    torusCharacter s⁻¹ μ = (torusCharacter s μ)⁻¹ := by
+  simp [torusCharacter, prod_inv_distrib]
+
 /-- At a point supported on the single coordinate `c`, a character is the `μ c`-th power of the
 value there: the other coordinates contribute the factor `1`. -/
 @[simp] theorem torusCharacter_mulSingle [DecidableEq κ] (c : κ) (z : Rˣ) (μ : κ → ℤ) :
@@ -505,7 +510,8 @@ theorem basisDiagonal_intertwine_of_map_basis (b : Basis ι R M) (v w : ι → R
     (hvw : ∀ i, w (τ i) = v i) :
     θ * basisDiagonal b v = basisDiagonal b w * θ := by
   refine LinearEquiv.toLinearMap_injective (b.ext fun i => ?_)
-  simp only [LinearEquiv.coe_coe, _root_.mul_apply_eq_comp, basisDiagonal_basis, map_smul, hθ, hvw]
+  simp only [LinearEquiv.coe_toLinearMap, _root_.mul_apply_eq_comp, basisDiagonal_basis, map_smul,
+      hθ, hvw]
   rw [smul_smul, smul_smul, mul_comm]
 
 /-- Conjugating a diagonal automorphism by a compatible basis automorphism acting by scalar
@@ -526,7 +532,7 @@ theorem conj_basisDiagonal_of_map_basis (b : Basis ι R M) (v w : ι → Rˣ) (c
 theorem basisDiagonal_mul (b : Basis ι R M) (w v : ι → Rˣ) :
     basisDiagonal b (w * v) = basisDiagonal b w * basisDiagonal b v := by
   refine LinearEquiv.toLinearMap_injective (b.ext fun i => ?_)
-  simp only [LinearEquiv.coe_coe, basisDiagonal_basis, LinearEquiv.mul_eq_trans,
+  simp only [LinearEquiv.coe_toLinearMap, basisDiagonal_basis, LinearEquiv.mul_eq_trans,
     LinearEquiv.trans_apply, Pi.mul_apply, Units.val_mul, map_smul]
   rw [smul_smul, mul_comm]
 

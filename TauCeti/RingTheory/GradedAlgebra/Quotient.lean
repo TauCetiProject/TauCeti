@@ -110,7 +110,7 @@ theorem quotientPiece_le_iff_of_eq_span {i : ι} {s : Set A} (hs : 𝒜 i = Subm
 
 /-- A piece vanishes in the quotient exactly when it is contained in `I`. -/
 theorem quotientPiece_eq_bot_iff {i : ι} : quotientPiece 𝒜 I i = ⊥ ↔ ∀ y ∈ 𝒜 i, y ∈ I := by
-  simp [← le_bot_iff, quotientPiece_def, IsConcreteLE.le_iff, Ideal.Quotient.eq_zero_iff_mem]
+  simp [← le_bot_iff, quotientPiece_def, IsMemLE.le_iff_mem_imp_mem, Ideal.Quotient.eq_zero_iff_mem]
 
 /-- Multiplication adds degrees, as an inclusion of products of pieces. -/
 theorem quotientPiece_mul_quotientPiece_le [Add ι] [SetLike.GradedMul 𝒜] (m n : ι) :

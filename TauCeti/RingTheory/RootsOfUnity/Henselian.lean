@@ -26,6 +26,8 @@ Injectivity needs `n` to be invertible.
   every `n`.
 * `TauCeti.rootsOfUnityResidue_bijective` and `TauCeti.rootsOfUnityEquivResidueField`: reduction
   is a bijection, and the resulting isomorphism with the roots of unity of the residue field.
+* `TauCeti.rootsOfUnityEquivResidueField_symm_mkOfPowEq`: its inverse sends the reduction of a
+  root of unity back to it.
 
 ## References
 
@@ -94,5 +96,16 @@ theorem coe_rootsOfUnityEquivResidueField {n : ℕ}
     ((rootsOfUnityEquivResidueField hn ζ : (ResidueField R)ˣ) : ResidueField R) =
       residue R ((ζ : Rˣ) : R) :=
   coe_rootsOfUnityResidue n ζ
+
+/-- The inverse of `rootsOfUnityEquivResidueField` sends the reduction of an `n`-th root of unity
+`x` of `R` back to `x`. -/
+@[simp]
+theorem rootsOfUnityEquivResidueField_symm_mkOfPowEq {n : ℕ} [NeZero n] (hn : IsUnit (n : R))
+    {x : R} (hx : x ^ n = 1) :
+    (rootsOfUnityEquivResidueField hn).symm
+        (rootsOfUnity.mkOfPowEq (residue R x) (by rw [← map_pow, hx, map_one])) =
+      rootsOfUnity.mkOfPowEq x hx := by
+  rw [MulEquiv.symm_apply_eq]
+  exact Subtype.ext (Units.ext (by simp))
 
 end TauCeti

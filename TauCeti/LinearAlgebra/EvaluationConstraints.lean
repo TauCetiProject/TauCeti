@@ -49,6 +49,8 @@ integrality is claimed: over `𝒪_E` instead of `E` interpolation fails in gene
 * `TauCeti.exists_mem_evaluationConstraints_apply_eq_iff_dvd`: some constrained row has `k`-th
   coordinate `r` if and only if `g_k ∣ r`.
 * `TauCeti.map_proj_evaluationConstraints`: the `k`-th coordinate image is the ideal `(g_k)`.
+* `TauCeti.map_proj_evaluationConstraints_eq_top`: if no constraint forces the `k`-th coordinate to
+  vanish, the `k`-th coordinate projection is surjective.
 
 ## References
 
@@ -120,6 +122,12 @@ theorem evaluationConstraints_union [DecidableEq ι] (J J' : Finset ι) :
 /-- Imposing more evaluation conditions gives a smaller module. -/
 theorem evaluationConstraints_antitone : Antitone (evaluationConstraints ev V) :=
   fun _ _ hJ _ hF j hj => hF j (hJ hj)
+
+variable {ev V} in
+/-- Enlarging the constraining subspaces at the indices of `J` gives a larger module. -/
+theorem evaluationConstraints_mono {W : ι → Submodule E (κ → E)} {J : Finset ι}
+    (h : ∀ j ∈ J, V j ≤ W j) : evaluationConstraints ev V J ≤ evaluationConstraints ev W J :=
+  fun _ hF j hj => h j hj (hF j hj)
 
 end Constraints
 
@@ -259,6 +267,17 @@ theorem map_proj_evaluationConstraints {J : Finset ι} (hx : Set.InjOn x J)
   ext r
   simpa [Ideal.mem_span_singleton] using
     exists_mem_evaluationConstraints_apply_eq_iff_dvd (V := V) hx hker k r
+
+/-- If `ev j t = x j` for `j ∈ J` with the `x j` pairwise distinct, and no constraint forces the
+`k`-th coordinate to vanish, then every element of `R` is the `k`-th coordinate of some row of the
+evaluation constraint module. -/
+theorem map_proj_evaluationConstraints_eq_top {J : Finset ι} (hx : Set.InjOn x J)
+    (hev : ∀ j ∈ J, ev j t = x j) {k : κ} (h : ∀ j ∈ J, ∃ v ∈ V j, v k ≠ 0) :
+    (evaluationConstraints ev V J).map (LinearMap.proj k) = ⊤ := by
+  obtain ⟨F, hF, hFk⟩ :=
+    exists_mem_evaluationConstraints_apply_eq_coordinateImageGenerator (V := V) hx hev k
+  rw [coordinateImageGenerator_eq_one h] at hFk
+  exact eq_top_iff.2 fun r _ => ⟨r • F, Submodule.smul_mem _ r hF, by simp [hFk]⟩
 
 end CoordinateImage
 

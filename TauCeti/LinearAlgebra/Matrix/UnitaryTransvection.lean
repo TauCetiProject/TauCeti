@@ -8,7 +8,9 @@ module
 public import Mathlib.LinearAlgebra.Matrix.BilinearForm
 public import Mathlib.LinearAlgebra.Matrix.Hermitian
 public import Mathlib.LinearAlgebra.Transvection.Basic
+public import Mathlib.LinearAlgebra.UnitaryGroup
 public import TauCeti.LinearAlgebra.Matrix.OneSubVecMulVec
+import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.Group.Hom.Defs
 import TauCeti.Algebra.Star.Pi
 import TauCeti.LinearAlgebra.Matrix.ConjTranspose
@@ -67,6 +69,8 @@ are in `TauCeti/LinearAlgebra/Matrix/SpecialLinearGroup/Isometry/Transvection.le
   `Matrix.unitaryTransvection_mul_unitaryTransvection_star_param_eq_one_of_eq_zero`: for
   `σ = starRingEnd R` and a Hermitian Gram matrix `A`, `τ_{v,a}` preserves the form and is inverted
   by `τ_{v,star a}` when `a + star a + a star a B(v, v) = 0`.
+* `Matrix.conjTranspose_unitaryTransvection_mul_mul_of_isotropic`: for Hermitian `A` and isotropic
+  `v`, `(τ_{v,a})ᴴ * A * τ_{v,a} = A + (a + star a) • (A * vecMulVec v (star v) * A)`.
 * `Matrix.unitaryTransvection_mulVec_of_dotProduct_eq_zero` and
   `Matrix.unitaryTransvection_sub_mulVec_eq`: `τ_{v,a}` fixes every `x` with `B(v, x) = 0`, and
   if `a B(x - y, y) = 1`, then `τ_{x - y,a}` sends `y` to `x`.
@@ -123,7 +127,7 @@ theorem unitaryTransvection_mulVec_of_dotProduct_eq_zero (a : R) {x : n → R}
 theorem toLin'_unitaryTransvection (a : R) :
     toLin' (Q.unitaryTransvection σ v a) = LinearMap.transvection (a • toBilin' Q (σ ∘ v)) v := by
   refine LinearMap.ext fun x ↦ ?_
-  rw [toLin'_apply, unitaryTransvection_mulVec, LinearMap.transvection.apply,
+  rw [toLin'_apply', mulVecLin_apply, unitaryTransvection_mulVec, LinearMap.transvection.apply,
     LinearMap.smul_apply, toBilin'_apply', smul_eq_mul]
 
 /-- **The product of two transvections or quasi-reflections along the same vector**:
@@ -139,7 +143,8 @@ theorem unitaryTransvection_mul_unitaryTransvection_eq (a b : R) :
   have hc : a + b + b * toBilin' Q (σ ∘ v) v * a = a + b + a * b * ((σ ∘ v) ⬝ᵥ (Q *ᵥ v)) := by
     rw [toBilin'_apply']
     ring
-  simp only [toLin'_mul, toLin'_unitaryTransvection, h]
+  rw [toLin'_apply', mulVecLin_mul, ← toLin'_apply', ← toLin'_apply']
+  simp only [toLin'_unitaryTransvection, h]
   rw [LinearMap.transvection.comp_smul_smul, hc]
 
 /-- **The parameter of a transvection along an isotropic vector is additive.** If `B(v, v) = 0`,
@@ -230,6 +235,21 @@ theorem unitaryTransvection_mul_unitaryTransvection_star_param_eq_one_of_eq_zero
   rw [unitaryTransvection_mul_unitaryTransvection_eq, TauCeti.starRingEnd_comp_eq_star, ha,
     unitaryTransvection_zero]
 
+/-- **Gram matrix of an isotropic unitary transvection** for a Hermitian form `A`:
+`(τ_{v,a})ᴴ * A * τ_{v,a} = A + (a + star a) • (A * vecMulVec v (star v) * A)`. -/
+theorem conjTranspose_unitaryTransvection_mul_mul_of_isotropic (hA : A.IsHermitian)
+    (hv : star v ⬝ᵥ A *ᵥ v = 0) (a : R) :
+    (A.unitaryTransvection (starRingEnd R) v a)ᴴ * A *
+        A.unitaryTransvection (starRingEnd R) v a =
+      A + (a + star a) • (A * vecMulVec v (star v) * A) := by
+  have h := transpose_map_unitaryTransvection_mul_mul (v := v) (Q := A)
+    (σ := starRingEnd R) starRingEnd_self_apply
+    (by rw [one_smul, transpose_map_starRingEnd, hA.eq]) a
+  have hrank : vecMulVec (A *ᵥ v) (star v ᵥ* A) = A * vecMulVec v (star v) * A := by
+    rw [← mul_vecMulVec, ← vecMulVec_mul, Matrix.mul_assoc]
+  simpa only [transpose_map_starRingEnd, TauCeti.starRingEnd_comp_eq_star, one_mul,
+    starRingEnd_apply, hrank, hv, mul_zero, add_zero] using h
+
 end StarRing
 
 section CommRing
@@ -254,6 +274,19 @@ theorem det_unitaryTransvection (hv : (σ ∘ v) ⬝ᵥ (Q *ᵥ v) = 0) (a : R) 
   rw [det_unitaryTransvection_eq, hv, mul_zero, add_zero]
 
 end CommRing
+
+/-- The rank-one update `1 + (z - 1) v vᴴ` is unitary when `v` has Hermitian square one
+and `z` is a unitary scalar. -/
+theorem one_add_smul_vecMulVec_star_mem_unitaryGroup {S : Type*} [CommRing S] [StarRing S]
+    (v : n → S) (hv : star v ⬝ᵥ v = 1) (z : unitary S) :
+    1 + ((z : S) - 1) • vecMulVec v (star v) ∈ unitaryGroup n S := by
+  rw [mem_unitaryGroup_iff']
+  have h : (z : S) - 1 + star ((z : S) - 1) +
+      ((z : S) - 1) * star ((z : S) - 1) * (star v ⬝ᵥ (1 : Matrix n n S) *ᵥ v) = 0 := by
+    simp only [one_mulVec, hv, mul_one, star_sub, star_one]
+    linear_combination Unitary.mul_star_self_of_mem z.property
+  simpa only [unitaryTransvection_def, Matrix.mul_one, TauCeti.starRingEnd_comp_eq_star,
+    vecMul_one] using star_unitaryTransvection_mul_mul_self_of_eq_zero isHermitian_one h
 
 section Field
 

@@ -72,6 +72,11 @@ theorem isClosed_rangeClosure : IsClosed (R.rangeClosure : Set H) :=
 theorem mem_rangeClosure_iff {x : H} : x ∈ R.rangeClosure ↔ x ∈ closure (Set.range R) := by
   rw [← SetLike.mem_coe, rangeClosure, Submodule.topologicalClosure_coe, coe_range]
 
+/-- A closed set containing every value of a linear map contains each point of its range closure. -/
+theorem mem_of_mem_rangeClosure_of_forall {S : Set H} (hS : IsClosed S)
+    (h : ∀ u, R u ∈ S) {x : H} (hx : x ∈ R.rangeClosure) : x ∈ S :=
+  closure_minimal (Set.range_subset_iff.2 h) hS (R.mem_rangeClosure_iff.1 hx)
+
 /-- The closure of the range of `R` is the smallest closed subspace containing every `R u`. -/
 theorem rangeClosure_le_of_isClosed {S : Submodule 𝕜 H} (hS : IsClosed (S : Set H))
     (h : ∀ u, R u ∈ S) : R.rangeClosure ≤ S :=
@@ -297,5 +302,11 @@ theorem rangeClosureCongr_symm_toRangeClosure {R' : D →ₗ[𝕜] H'}
     (R.rangeClosureCongr R' h h').symm (R'.toRangeClosure u) = R.toRangeClosure u := by
   rw [rangeClosureCongr, LinearEquiv.extend_symm_eq, LinearEquiv.refl_symm,
     LinearEquiv.refl_apply]
+
+/-- The isomorphism between the range closure of `R` and itself is the identity. -/
+@[simp]
+theorem rangeClosureCongr_self (h h' : ∃ C, ∀ u, ‖R u‖ ≤ C * ‖R u‖) :
+    R.rangeClosureCongr R h h' = ContinuousLinearEquiv.refl 𝕜 _ :=
+  ContinuousLinearEquiv.coe_injective (rangeClosure_ext _ fun u ↦ by simp)
 
 end LinearMap

@@ -11,6 +11,8 @@ import Mathlib.Analysis.LocallyConvex.Separation
 import Mathlib.Analysis.Normed.Module.HahnBanach
 import Mathlib.Analysis.RCLike.Lemmas
 import Mathlib.MeasureTheory.Function.AEEqOfIntegral
+import Mathlib.MeasureTheory.Function.StronglyMeasurable.Lp
+import TauCeti.MeasureTheory.Function.StronglyMeasurable.AEScalarTests
 
 /-!
 # Weak integrals in closed convex sets
@@ -30,7 +32,9 @@ statements about weak integrals that need only scalar tests, so that both the Bo
 * **Convex detection:** on a semifinite measure space, an a.e. strongly measurable, weakly
   integrable `f` takes values almost everywhere in a closed convex set `C` as soon as, on every
   measurable set of finite positive measure, `f` has a weak average in `C`
-  (`TauCeti.ae_mem_of_weak_set_averages`).
+  (`TauCeti.ae_mem_of_weak_set_averages`). On an arbitrary measure space the same holds when
+  `0 ∈ C` (`TauCeti.ae_mem_of_weak_set_averages_of_zero_mem`): the scalar tests make `f` vanish
+  almost everywhere off a set on which the measure is σ-finite, hence semifinite.
 
 Convexity is over `ℝ`. Over `ℂ` the separation theorems test with real parts of complex
 functionals.
@@ -180,5 +184,33 @@ theorem ae_mem_of_weak_set_averages
     filter_upwards [hgood, ae_restrict_of_ae hfg, ae_restrict_mem ht] with a ha hfa hat
     exact htB hat (by rwa [hfa] at ha)
   exact ht0 (by simpa using hfalse)
+
+/-- **Convex detection by weak set averages on an arbitrary measure space.** Let `f` be a.e.
+strongly measurable with integrable scalar evaluations, and let `C` be a closed convex set
+containing `0`. If on every measurable set of finite positive measure `f` has a weak average lying
+in `C`, then `f` takes values almost everywhere in `C`. The condition `0 ∈ C` cannot be dropped:
+for the measure giving a single point infinite mass there are no sets of finite positive measure,
+so `f = 0` satisfies the hypotheses for every closed convex set `C`. -/
+theorem ae_mem_of_weak_set_averages_of_zero_mem
+    (hfm : AEStronglyMeasurable f μ) (hf : ∀ ℓ : StrongDual 𝕜 X, Integrable (fun a ↦ ℓ (f a)) μ)
+    (hC : Convex ℝ C) (hCc : IsClosed C) (hzero : (0 : X) ∈ C)
+    (hav : ∀ s, MeasurableSet s → μ s ≠ 0 → μ s < ∞ → ∃ y ∈ C,
+      ∀ ℓ : StrongDual 𝕜 X, ℓ y = ⨍ a in s, ℓ (f a) ∂μ) :
+    ∀ᵐ a ∂μ, f a ∈ C := by
+  -- The scalar tests make `f` vanish almost everywhere off a set `t` on which `μ` is σ-finite.
+  have hσ : AEFinStronglyMeasurable f μ := aefinStronglyMeasurable_iff_scalar_tests.2
+    ⟨(aestronglyMeasurable_iff_scalar_tests.1 hfm).1, fun ℓ ↦ (hf ℓ).aefinStronglyMeasurable⟩
+  have ht := hσ.measurableSet
+  refine ae_of_ae_restrict_of_ae_restrict_compl hσ.sigmaFiniteSet ?_ ?_
+  · -- On `t` the restricted measure is σ-finite, hence semifinite.
+    refine ae_mem_of_weak_set_averages (fun s hs h0 ↦ ?_) hfm.restrict
+      (fun ℓ ↦ (hf ℓ).restrict) hC hCc fun s hs h0 hfin ↦ ?_
+    · obtain ⟨u, hu, hus, hu0, hufin⟩ :=
+        Measure.exists_subset_measure_lt_top hs (pos_iff_ne_zero.2 h0)
+      exact ⟨u, hus, hu, hu0.ne', hufin⟩
+    · rw [Measure.restrict_apply hs] at h0 hfin
+      simpa only [Measure.restrict_restrict hs] using hav _ (hs.inter ht) h0 hfin
+  · filter_upwards [hσ.ae_eq_zero_compl] with a ha
+    simpa only [ha, Pi.zero_apply] using hzero
 
 end TauCeti

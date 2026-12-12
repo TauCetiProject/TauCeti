@@ -9,7 +9,7 @@ public import TauCeti.NumberTheory.NumberField.HermitianBundle.Degree.Line
 public import TauCeti.RingTheory.FractionalIdeal.Section
 
 import Mathlib.RingTheory.Flat.TorsionFree
-import TauCeti.NumberTheory.NumberField.FractionalIdeal
+import TauCeti.NumberTheory.NumberField.FractionalIdeal.Basic
 import TauCeti.NumberTheory.NumberField.RingOfIntegers.Norm
 import TauCeti.RingTheory.FractionalIdeal.Norm
 import TauCeti.RingTheory.Ideal.Norm.AbsNorm

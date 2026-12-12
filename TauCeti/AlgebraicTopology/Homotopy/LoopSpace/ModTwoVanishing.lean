@@ -47,8 +47,10 @@ homology `H~_*(Ω²X; 𝔽₂)` does not vanish
 (`TauCeti.exists_nontrivial_reducedSingularHomology_doubleLoopSpace`): when `π₂(X, x) ≠ 0` it is
 nonzero in degree zero, since `Ω²X` is not path connected. In the source's proof, the map
 `i_{Q*} : H_*(Q; i_Q^*𝓕 ⊗ 𝔽₂) → H_*(𝓛₀Q; 𝓕 ⊗ 𝔽₂)` for `𝓕 = C_*(Ω𝓛₀Q)` is identified with the
-map `H_*(Ω²Q; 𝔽₂) → H_*(pt; 𝔽₂)`, whose kernel is `H~_*(Ω²Q; 𝔽₂)`; that identification is not
-formalized here.
+map `H_*(Ω²Q; 𝔽₂) → H_*(pt; 𝔽₂)`, whose kernel is `H~_*(Ω²Q; 𝔽₂)`; that identification is
+`TauCeti.BrownModel.kernelHomologyMapDirectMapConstContractibleLoopIso`, and the resulting nonzero
+mod-two kernel of `i_{Q*}` is
+`TauCeti.BrownModel.exists_ne_zero_homologyMap_directMap_constContractibleLoop_zmod_two`.
 
 ## Main results
 

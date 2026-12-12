@@ -147,7 +147,7 @@ noncomputable def relatorEval (r : R) : H2 G (ZMod p) →+ ZMod p where
   toFun x := Multiplicative.toAdd (Additive.toMul (h2DualEquiv hRc hR e htrivF htriv x)
     (r : R ⧸ (pLowerCentralStep p R).subgroupOf R))
   map_zero' := by simp
-  map_add' x y := by simp [toMul_add, ContinuousMonoidHom.mul_apply, toAdd_mul]
+  map_add' x y := by simp [toMul_add, toAdd_mul]
 
 /-- The defining equation of `TauCeti.freeProP.relatorEval`: the value at the class of `r` of the
 character of `R ⧸ Rᵖ[R, F]` attached to `x` by `TauCeti.h2DualEquiv`. -/
@@ -216,7 +216,7 @@ private theorem explicitCup11_eq_h2QuotientEquiv_transgression {a b : Z1 (freePr
       h2QuotientEquiv e htrivF htriv (transgression (freeProP p X) (ZMod p) R hRc
         ⟨hh.negRestrict haR hbR, hh.negRestrict_mem_H1ConjInvariants haR hbR⟩) := by
   have hfix : ∀ (g : G) (m : FixedPoints.addSubgroup R (ZMod p)),
-      (FixedPoints.addSubgroup R (ZMod p)).subtype ((e.symm : G →ₜ* freeProP p X ⧸ R) g • m) =
+      (FixedPoints.addSubgroup R (ZMod p)).subtype (e.symm.toContinuousMonoidHom g • m) =
         g • (FixedPoints.addSubgroup R (ZMod p)).subtype m := fun g m ↦
     (congrArg Subtype.val (quotient_smul_fixedPoints_addSubgroup_eq_of_smul_eq htrivF
       (e.symm g) m)).trans (htriv g m).symm
@@ -225,14 +225,14 @@ private theorem explicitCup11_eq_h2QuotientEquiv_transgression {a b : Z1 (freePr
       (hac : ∀ f, (a : freeProP p X → ZMod p) f = (c : G → ZMod p) (e f))
       (haR : ∀ n : R, (a : freeProP p X → ZMod p) n = 0) :
       explicitMap1 (freeProP p X ⧸ R) (FixedPoints.addSubgroup R (ZMod p)) G (ZMod p)
-        (e.symm : G →ₜ* freeProP p X ⧸ R) (FixedPoints.addSubgroup R (ZMod p)).subtype
+        e.symm.toContinuousMonoidHom (FixedPoints.addSubgroup R (ZMod p)).subtype
         continuous_of_discreteTopology hfix ((descendZ1 a haR : Z1 _ _) : H1 _ _) =
       (c : H1 G (ZMod p)) := by
     rw [explicitMap1_mk]
     refine congrArg (fun z : Z1 G (ZMod p) => (z : H1 G (ZMod p)))
       (Subtype.ext (funext fun g ↦ ?_))
     obtain ⟨f, hf⟩ := QuotientGroup.mk_surjective (e.symm g)
-    have hef : (e.symm : G →ₜ* freeProP p X ⧸ R) g = (f : freeProP p X ⧸ R) := hf.symm
+    have hef : e.symm.toContinuousMonoidHom g = (f : freeProP p X ⧸ R) := hf.symm
     rw [cocyclesMap1_apply, hef, AddSubgroup.coe_subtype, coe_descendZ1_apply_mk, hac, ← hef]
     exact congrArg _ (e.apply_symm_apply g)
   have hpair : ∀ (m x : FixedPoints.addSubgroup R (ZMod p)),
@@ -246,7 +246,7 @@ private theorem explicitCup11_eq_h2QuotientEquiv_transgression {a b : Z1 (freePr
   rw [hh.transgression_negRestrict continuous_mul (smul_mul_smul_of_smul_eq_self htrivF) hRc haR
       hbR, h2QuotientEquiv_apply, explicitMap2_explicitCup11 (freeProP p X ⧸ R) _ _ _ _ _ _ G
       (ZMod p) (ZMod p) (ZMod p) AddMonoidHom.mul continuous_mul
-      (smul_mul_smul_of_smul_eq_self htriv) (e.symm : G →ₜ* freeProP p X ⧸ R)
+      (smul_mul_smul_of_smul_eq_self htriv) e.symm.toContinuousMonoidHom
       (FixedPoints.addSubgroup R (ZMod p)).subtype (FixedPoints.addSubgroup R (ZMod p)).subtype
       (FixedPoints.addSubgroup R (ZMod p)).subtype continuous_of_discreteTopology
       continuous_of_discreteTopology continuous_of_discreteTopology hfix hfix hfix hpair,
@@ -265,10 +265,10 @@ theorem relatorEval_explicitCup11 (r : R) (a b : H1 G (ZMod p)) :
           (smul_mul_smul_of_smul_eq_self htriv) a b) =
       -degreeOneForm (gradedMk p (freeProP p X) 1
           ⟨r, (pLowerCentralSeries_one_eq_proPFrattini Fact.out).symm.le (hR r.property)⟩)
-        (((e : freeProP p X ⧸ R →ₜ* G).comp
+        ((e.toContinuousMonoidHom.comp
           (Subgroup.quotientMkContinuousMonoidHom R)).continuousZModDualMap (H1EquivOfSmulEqSelf
             htriv a))
-        (((e : freeProP p X ⧸ R →ₜ* G).comp
+        ((e.toContinuousMonoidHom.comp
           (Subgroup.quotientMkContinuousMonoidHom R)).continuousZModDualMap
             (H1EquivOfSmulEqSelf htriv b)) := by
   induction a using QuotientAddGroup.induction_on with
@@ -277,7 +277,7 @@ theorem relatorEval_explicitCup11 (r : R) (a b : H1 G (ZMod p)) :
   | _ d =>
   have := freeProP.subsingleton_H2_zmod (p := p) (X := X)
   set φ : freeProP p X →ₜ* G :=
-    (e : freeProP p X ⧸ R →ₜ* G).comp (Subgroup.quotientMkContinuousMonoidHom R) with hφ
+    e.toContinuousMonoidHom.comp (Subgroup.quotientMkContinuousMonoidHom R) with hφ
   -- The pullback to `F` of a cocycle on `G`, as a cocycle; it vanishes on `R`.
   let pull (c : Z1 G (ZMod p)) : Z1 (freeProP p X) (ZMod p) :=
     (Z1EquivOfSmulEqSelf htrivF).symm
@@ -371,10 +371,10 @@ theorem relatorFunctional_cupFp (r : R) (a b : cohomFp p G 1) :
     relatorFunctional hRc hR e r (cupFp p G a b) =
       -degreeOneForm (gradedMk p (freeProP p X) 1
           ⟨r, (pLowerCentralSeries_one_eq_proPFrattini Fact.out).symm.le (hR r.property)⟩)
-        (((e : freeProP p X ⧸ R →ₜ* G).comp
+        ((e.toContinuousMonoidHom.comp
           (Subgroup.quotientMkContinuousMonoidHom R)).continuousZModDualMap
             (cohomFpLinearEquivContinuousZModDual p G a))
-        (((e : freeProP p X ⧸ R →ₜ* G).comp
+        ((e.toContinuousMonoidHom.comp
           (Subgroup.quotientMkContinuousMonoidHom R)).continuousZModDualMap
             (cohomFpLinearEquivContinuousZModDual p G b)) := by
   let _ := trivialZModAction p (freeProP p X)

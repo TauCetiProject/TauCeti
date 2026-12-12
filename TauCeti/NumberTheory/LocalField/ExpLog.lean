@@ -9,7 +9,7 @@ public import TauCeti.NumberTheory.LocalField.Exponential
 public import TauCeti.NumberTheory.LocalField.Logarithm
 import Mathlib.Topology.Algebra.Polynomial
 import TauCeti.Algebra.Order.Monoid.Unbundled.Pow
-import TauCeti.RingTheory.PowerSeries.Log
+import TauCeti.RingTheory.PowerSeries.Log.Basic
 import TauCeti.RingTheory.PowerSeries.Trunc
 import TauCeti.RingTheory.Valuation.Polynomial.Weighted
 import TauCeti.Topology.Algebra.ValuativeRel.HasSum

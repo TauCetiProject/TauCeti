@@ -8,7 +8,10 @@ module
 public import TauCeti.RingTheory.Perfectoid.Cyclotomic.Level
 public import TauCeti.RingTheory.WittVector.RegularSequence
 
+import Mathlib.RingTheory.WittVector.Complete
 import Mathlib.RingTheory.WittVector.Identities
+import TauCeti.RingTheory.Regular.PrimePair
+import TauCeti.RingTheory.WittVector.Teichmuller.Coeff
 
 /-!
 # Regularity of the cyclotomic periods
@@ -34,6 +37,10 @@ it is not a unit.
   nonzerodivisors.
 * `TauCeti.Perfectoid.mk_natCast_mem_nonZeroDivisors_quotient_span_xi`: `p` is a nonzerodivisor
   on `W(S) ⧸ (ξ)`.
+* `TauCeti.Perfectoid.isWeaklyRegular_natCast_xi`: over any perfect ring `S` of characteristic `p`,
+  if `ξ` is regular modulo `p` in `W(S)`, then `[p, ξ]` is a weakly regular sequence on `W(S)`.
+* `TauCeti.Perfectoid.isSMulRegular_xi`: `ξ` is regular modulo `p` when `ε ^ (1 / p) - 1` is a
+  nonzerodivisor of `S`.
 * `PreTilt.isRegular_natCast_mu`, `PreTilt.isRegular_natCast_xi`,
   `PreTilt.isRegular_natCast_xiTilde`, `PreTilt.isRegular_natCast_xiLevel`,
   `PreTilt.isRegular_natCast_xiTildeLevel`: the regular pairs.
@@ -96,6 +103,44 @@ theorem mk_natCast_mem_nonZeroDivisors_quotient_span_xi (hε : ε ≠ 1) :
 
 end Domain
 
+/-- If `ξ` is regular modulo `p` in `W(S)`, then `[p, ξ]` is a weakly regular sequence on `W(S)`. -/
+theorem isWeaklyRegular_natCast_xi (p : ℕ) [Fact p.Prime] {S : Type*} [CommRing S] [CharP S p]
+    [PerfectRing S p] (ε : S)
+    (hξ : IsSMulRegular (WittVector p S ⧸ Ideal.span {(p : WittVector p S)}) (xi p ε)) :
+    IsWeaklyRegular (WittVector p S) [(p : WittVector p S), xi p ε] :=
+  isWeaklyRegular_pair_of_dvd_mul_left
+    WittVector.isRegular_natCast.left.isSMulRegular fun x h ↦
+      Ideal.mem_span_singleton.mp (Ideal.Quotient.eq_zero_iff_mem.mp (hξ (by
+        dsimp only
+        rw [smul_zero, Algebra.smul_def, Ideal.Quotient.algebraMap_eq, ← map_mul,
+          Ideal.Quotient.eq_zero_iff_mem, Ideal.mem_span_singleton]
+        exact h)))
+
+/-- `ξ` is regular modulo `p` when `ε ^ (1 / p) - 1` is a nonzerodivisor of `S`. Under
+`W(S) ⧸ p ≃+* S` the image of `ξ` is `∑_{j < p} ε ^ (j / p)`, and multiplying it by
+`ε ^ (1 / p) - 1` gives `(ε ^ (1 / p) - 1) ^ p`. -/
+theorem isSMulRegular_xi (p : ℕ) [Fact p.Prime] {S : Type*} [CommRing S] [CharP S p]
+    [PerfectRing S p] (ε : S)
+    (hε : (_root_.frobeniusEquiv S p).symm ε - 1 ∈ nonZeroDivisors S) :
+    IsSMulRegular (WittVector p S ⧸ Ideal.span {(p : WittVector p S)})
+      (xi p ε) := by
+  set x := (_root_.frobeniusEquiv S p).symm ε
+  have hc : constantCoeff (xi p ε) = ∑ j ∈ Finset.range p, x ^ j := by
+    simp only [xi_eq, map_sum, map_pow]
+    simp [x, teichmuller_coeff_zero]
+  have hmem : ∑ j ∈ Finset.range p, x ^ j ∈ nonZeroDivisors S := by
+    have h : (x - 1) * ∑ j ∈ Finset.range p, x ^ j = (x - 1) ^ p := by
+      rw [mul_geom_sum, sub_pow_char, one_pow]
+    exact (mul_mem_nonZeroDivisors.mp (h ▸ pow_mem hε p)).2
+  intro a b hab
+  obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective a
+  obtain ⟨b, rfl⟩ := Ideal.Quotient.mk_surjective b
+  simp only [Algebra.smul_def, Ideal.Quotient.algebraMap_eq, ← map_mul] at hab
+  have h : constantCoeff (xi p ε * a) = constantCoeff (xi p ε * b) :=
+    congrArg (quotientPEquiv (p := p) (k := S)) hab
+  rw [map_mul, map_mul, hc, mul_cancel_left_mem_nonZeroDivisors hmem] at h
+  exact (quotientPEquiv (p := p) (k := S)).injective h
+
 end TauCeti.Perfectoid
 
 namespace PreTilt
@@ -141,7 +186,7 @@ theorem isRegular_natCast_xiTilde (ε : PreTilt A p)
       (PreTilt.untilt ((_root_.frobeniusEquiv (PreTilt A p) p).symm ε)) p) :
     IsRegular (WittVector p (PreTilt A p)) [(p : WittVector p (PreTilt A p)), xiTilde p ε] := by
   refine isRegular_natCast_cons_singleton_of_map_eq_zero _ (mem_nonZeroDivisors_of_ne_zero ?_)
-    (fontaineThetaShifted A p) (fontaineThetaShifted_xiTilde_eq_zero ε hε)
+    (TauCeti.WittVector.fontaineThetaShifted A p 1) (fontaineThetaShifted_one_xiTilde_eq_zero ε hε)
   rw [xiTilde_eq, WittVector.frobeniusEquiv_apply, coeff_frobenius_charP]
   exact pow_ne_zero p (coeff_zero_xi_ne_zero p (ε.ne_one_of_isPrimitiveRoot hε))
 
@@ -152,11 +197,11 @@ theorem isRegular_natCast_xiTildeLevel (ε : PreTilt A p)
     IsRegular (WittVector p (PreTilt A p))
       [(p : WittVector p (PreTilt A p)), xiTildeLevel p ε r] := by
   refine isRegular_natCast_cons_singleton_of_map_eq_zero _ (mem_nonZeroDivisors_of_ne_zero ?_)
-    (fontaineThetaShifted A p) ?_
+    (TauCeti.WittVector.fontaineThetaShifted A p 1) ?_
   · rw [← iterate_frobeniusEquiv_xiLevel, WittVector.frobeniusEquiv_apply, iterate_frobenius_coeff]
     exact pow_ne_zero _ (coeff_zero_xiLevel_ne_zero p (ε.ne_one_of_isPrimitiveRoot hε) r)
   · obtain ⟨c, hc⟩ := xiTilde_dvd_xiTildeLevel p ε hr
-    rw [hc, map_mul, fontaineThetaShifted_xiTilde_eq_zero ε hε, zero_mul]
+    rw [hc, map_mul, fontaineThetaShifted_one_xiTilde_eq_zero ε hε, zero_mul]
 
 end RegularPairs
 

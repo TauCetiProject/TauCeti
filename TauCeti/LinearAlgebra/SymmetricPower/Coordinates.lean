@@ -56,7 +56,7 @@ open Finset Module
 
 universe v w
 
-variable {R : Type} {M : Type v} {κ : Type w} {n : ℕ}
+variable {R : Type*} {M : Type v} {κ : Type w} {n : ℕ}
 
 namespace SymmetricPower
 

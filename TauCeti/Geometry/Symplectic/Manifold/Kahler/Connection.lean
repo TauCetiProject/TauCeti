@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Manifold.Kahler
 public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.CompatibleMetric
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Basic
-public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.ComplexStructure
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.ComplexStructure.Basic
 public import TauCeti.Geometry.Symplectic.Manifold.Nijenhuis.CovariantDerivative
 import TauCeti.Geometry.Manifold.DifferentialForm.VectorField
 import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Metric
@@ -152,8 +152,7 @@ theorem hom_eq_zero_iff_isClosed_and_nijenhuis_eq_zero
         funext i
         fin_cases i <;> rfl
       rw [hv, J.mextDeriv_kahlerTwoForm_eq_cyclic hJ ht hm]
-      simp only [h, zero_apply, inner_zero_left, add_zero, ContinuousAlternatingMap.coe_zero,
-        Pi.zero_apply]
+      simp only [h, zero_apply, inner_zero_left, add_zero]
     · funext x
       apply ContinuousLinearMap.ext
       intro u
@@ -168,7 +167,7 @@ theorem hom_eq_zero_iff_isClosed_and_nijenhuis_eq_zero
     intro v
     let w := cov.hom cov J.toEndomorphism x u v
     have h := J.two_inner_hom_eq_nijenhuis_add_mextDeriv_sub hJ ht hm x u v w
-    simp only [hc x, hn, ContinuousAlternatingMap.coe_zero, Pi.zero_apply,
+    simp only [hc x, hn, Pi.zero_apply,
       zero_apply, inner_zero_left, add_zero, sub_zero] at h
     suffices inner ℝ w w = 0 by simpa only [zero_apply] using
       (inner_self_eq_zero.mp this)

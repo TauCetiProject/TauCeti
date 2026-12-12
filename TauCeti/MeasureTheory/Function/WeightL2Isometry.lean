@@ -8,6 +8,8 @@ module
 public import Mathlib.MeasureTheory.Function.L2Space
 public import Mathlib.MeasureTheory.Measure.WithDensity
 import Mathlib.MeasureTheory.Function.SpecialFunctions.Basic
+import TauCeti.Analysis.Real.Sqrt
+import TauCeti.MeasureTheory.Measure.AEMeasurable
 import TauCeti.MeasureTheory.Measure.WithDensity
 
 /-!
@@ -26,9 +28,19 @@ reference measure and back.
 
 The construction is purely measure-theoretic, so it is stated over an arbitrary `MeasurableSpace`.
 
+Two weights with `w > 0` and `w' w = 1` almost everywhere give spaces in duality: multiplication
+by `w'` carries `L²(w'·μ; E)` isometrically onto `L²(w·μ; E)`, and the inner product of `w' g`
+with `f` in `L²(w·μ; E)` is the unweighted pairing `∫ ⟪g, f⟫ dμ`. For complete `E`, the Riesz
+representation of `L²(w·μ; E)` then identifies `L²(w'·μ; E)` with the antilinear dual of
+`L²(w·μ; E)` under that pairing, which is the duality between Sobolev-type spaces of opposite
+exponents; this file proves the pairing identity, and the identification is assembled where it is
+used (for instance in `TauCeti.FourierRestrictionSpace.dualEquiv`).
+
 ## Main definitions
 
 * `TauCeti.weightL2Isometry` — the isometric equivalence `L²(w·μ; E) ≃ₗᵢ[𝕜] L²(μ; E)`.
+* `TauCeti.weightL2MulIsometry` — for `w' w = 1`, multiplication by `w'`, an isometric equivalence
+  `L²(w'·μ; E) ≃ₗᵢ[𝕜] L²(w·μ; E)`.
 
 ## Main statements
 
@@ -36,6 +48,11 @@ The construction is purely measure-theoretic, so it is stated over an arbitrary 
   `L²(μ)` seminorm of `√w · g` equals the `L²(w·μ)` seminorm of `g`.
 * `TauCeti.coeFn_weightL2Isometry` — the forward map is multiplication by `√w`.
 * `TauCeti.coeFn_weightL2Isometry_symm` — the inverse map is multiplication by `(√w)⁻¹`.
+* `TauCeti.coeFn_weightL2MulIsometry` — the map `weightL2MulIsometry` is multiplication by `w'`.
+* `TauCeti.coeFn_weightL2MulIsometry_symm` — its inverse is multiplication by `w`.
+* `TauCeti.inner_weightL2MulIsometry_left` — the inner product of `w' g` with `f` in `L²(w·μ; E)`
+  is the unweighted pairing `∫ ⟪g, f⟫ dμ`.
+* `TauCeti.integrable_inner_of_mul_eq_one` — this pairing converges absolutely.
 -/
 
 public section
@@ -137,5 +154,94 @@ theorem coeFn_weightL2Isometry_symm (hwpos : ∀ᵐ x ∂μ, 0 < w x) (hwm : AEM
     (weightL2Isometry 𝕜 μ w hwpos hwm).symm g =ᵐ[μ] fun x => (√(w x))⁻¹ • (g : α → E) x :=
   (MemLp.coeFn_toLp (memLp_inv_sqrt_smul μ w hwpos hwm g)).filter_mono
     (absolutelyContinuous_withDensity_ofReal hwm hwpos).ae_le
+
+/-- **Multiplication by the reciprocal weight.** If `w > 0` and `w' w = 1` almost everywhere, then
+multiplication by `w'` is a linear isometric equivalence `L²(w'·μ; E) ≃ₗᵢ[𝕜] L²(w·μ; E)`. Both
+spaces are carried onto `L²(μ; E)` by multiplication by the square roots of their weights. -/
+noncomputable def weightL2MulIsometry (w' : α → ℝ) (hwpos : ∀ᵐ x ∂μ, 0 < w x)
+    (hwm : AEMeasurable w μ) (hww' : ∀ᵐ x ∂μ, w' x * w x = 1) :
+    Lp E 2 (μ.withDensity fun x => ENNReal.ofReal (w' x)) ≃ₗᵢ[𝕜]
+      Lp E 2 (μ.withDensity fun x => ENNReal.ofReal (w x)) :=
+  (weightL2Isometry 𝕜 μ w' (ae_pos_of_ae_mul_eq_one hwpos hww')
+      (hwm.of_ae_mul_eq_one hww')).trans
+    (weightL2Isometry 𝕜 μ w hwpos hwm).symm
+
+/-- The isometry `weightL2MulIsometry` is multiplication by `w'`. -/
+theorem coeFn_weightL2MulIsometry (w' : α → ℝ) (hwpos : ∀ᵐ x ∂μ, 0 < w x)
+    (hwm : AEMeasurable w μ) (hww' : ∀ᵐ x ∂μ, w' x * w x = 1)
+    (g : Lp E 2 (μ.withDensity fun x => ENNReal.ofReal (w' x))) :
+    weightL2MulIsometry 𝕜 μ w w' hwpos hwm hww' g =ᵐ[μ] fun x => w' x • (g : α → E) x := by
+  have hw'pos := ae_pos_of_ae_mul_eq_one hwpos hww'
+  have hw'm := hwm.of_ae_mul_eq_one hww'
+  filter_upwards [coeFn_weightL2Isometry_symm 𝕜 μ w hwpos hwm
+      (weightL2Isometry 𝕜 μ w' hw'pos hw'm g),
+    coeFn_weightL2Isometry 𝕜 μ w' hw'pos hw'm g, hwpos, hw'pos, hww'] with x h₁ h₂ hx hx' hxx
+  -- `(√w)⁻¹ = √w'`, so the scalar is `√w' √w' = w'`.
+  rw [weightL2MulIsometry, LinearIsometryEquiv.trans_apply, h₁, h₂, smul_smul,
+    inv_eq_of_mul_eq_one_right (Real.sqrt_mul_sqrt_of_mul_eq_one hx.le hxx),
+    Real.mul_self_sqrt hx'.le]
+
+/-- The inverse of `weightL2MulIsometry` is multiplication by `w`. -/
+theorem coeFn_weightL2MulIsometry_symm (w' : α → ℝ) (hwpos : ∀ᵐ x ∂μ, 0 < w x)
+    (hwm : AEMeasurable w μ) (hww' : ∀ᵐ x ∂μ, w' x * w x = 1)
+    (f : Lp E 2 (μ.withDensity fun x => ENNReal.ofReal (w x))) :
+    (weightL2MulIsometry 𝕜 μ w w' hwpos hwm hww').symm f =ᵐ[μ] fun x => w x • (f : α → E) x := by
+  have hw'pos := ae_pos_of_ae_mul_eq_one hwpos hww'
+  have hw'm := hwm.of_ae_mul_eq_one hww'
+  filter_upwards [coeFn_weightL2Isometry_symm 𝕜 μ w' hw'pos hw'm
+      (weightL2Isometry 𝕜 μ w hwpos hwm f),
+    coeFn_weightL2Isometry 𝕜 μ w hwpos hwm f, hwpos, hww'] with x h₁ h₂ hx hxx
+  -- `(√w')⁻¹ = √w`, so the scalar is `√w √w = w`.
+  rw [weightL2MulIsometry, LinearIsometryEquiv.symm_trans, LinearIsometryEquiv.trans_apply,
+    LinearIsometryEquiv.symm_symm, h₁, h₂, smul_smul,
+    inv_eq_of_mul_eq_one_left (Real.sqrt_mul_sqrt_of_mul_eq_one hx.le hxx),
+    Real.mul_self_sqrt hx.le]
+
+end TauCeti
+
+namespace TauCeti
+
+variable {𝕜 E α : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
+  [NormedSpace ℝ E] [IsScalarTower ℝ 𝕜 E] [MeasurableSpace α] {μ : Measure α} {w w' : α → ℝ}
+
+open scoped InnerProductSpace
+
+/-- Under the weight isometries for `w` and `w'`, with `w' w = 1`, the pointwise inner product
+becomes the unweighted one: `⟪√w' g, √w f⟫ = ⟪g, f⟫`. -/
+private theorem inner_weightL2Isometry_ae_eq (hwpos : ∀ᵐ x ∂μ, 0 < w x)
+    (hwm : AEMeasurable w μ) (hww' : ∀ᵐ x ∂μ, w' x * w x = 1)
+    (g : Lp E 2 (μ.withDensity fun x => ENNReal.ofReal (w' x)))
+    (f : Lp E 2 (μ.withDensity fun x => ENNReal.ofReal (w x))) :
+    (fun x => ⟪weightL2Isometry 𝕜 μ w' (ae_pos_of_ae_mul_eq_one hwpos hww')
+        (hwm.of_ae_mul_eq_one hww') g x,
+        weightL2Isometry 𝕜 μ w hwpos hwm f x⟫_𝕜) =ᵐ[μ] fun x => ⟪g x, f x⟫_𝕜 := by
+  filter_upwards [coeFn_weightL2Isometry 𝕜 μ w' (ae_pos_of_ae_mul_eq_one hwpos hww')
+      (hwm.of_ae_mul_eq_one hww') g,
+    coeFn_weightL2Isometry 𝕜 μ w hwpos hwm f, hwpos, hww'] with x hg hf hx hxx
+  simp only [hg, hf, RCLike.real_smul_eq_coe_smul (K := 𝕜), inner_smul_real_left,
+    inner_smul_real_right, smul_smul, ← RCLike.ofReal_mul,
+    Real.sqrt_mul_sqrt_of_mul_eq_one hx.le hxx, RCLike.ofReal_one, one_smul]
+
+/-- **The unweighted pairing.** If `w > 0` and `w' w = 1` almost everywhere, the inner product of
+`w' g` with `f` in `L²(w·μ; E)` is `∫ ⟪g, f⟫ dμ`. So, for complete `E`, the Riesz representation
+of `L²(w·μ; E)` identifies `L²(w'·μ; E)` with the antilinear dual of `L²(w·μ; E)` under this
+pairing. -/
+theorem inner_weightL2MulIsometry_left (hwpos : ∀ᵐ x ∂μ, 0 < w x) (hwm : AEMeasurable w μ)
+    (hww' : ∀ᵐ x ∂μ, w' x * w x = 1)
+    (g : Lp E 2 (μ.withDensity fun x => ENNReal.ofReal (w' x)))
+    (f : Lp E 2 (μ.withDensity fun x => ENNReal.ofReal (w x))) :
+    ⟪weightL2MulIsometry 𝕜 μ w w' hwpos hwm hww' g, f⟫_𝕜 = ∫ x, ⟪g x, f x⟫_𝕜 ∂μ := by
+  rw [weightL2MulIsometry, LinearIsometryEquiv.trans_apply,
+    LinearIsometryEquiv.inner_map_eq_flip, LinearIsometryEquiv.symm_symm, L2.inner_def]
+  exact integral_congr_ae (inner_weightL2Isometry_ae_eq hwpos hwm hww' g f)
+
+/-- If `w > 0` and `w' w = 1` almost everywhere, the pointwise inner product of `g ∈ L²(w'·μ; E)`
+and `f ∈ L²(w·μ; E)` is `μ`-integrable, by the Cauchy–Schwarz inequality. -/
+theorem integrable_inner_of_mul_eq_one (hwpos : ∀ᵐ x ∂μ, 0 < w x) (hwm : AEMeasurable w μ)
+    (hww' : ∀ᵐ x ∂μ, w' x * w x = 1)
+    (g : Lp E 2 (μ.withDensity fun x => ENNReal.ofReal (w' x)))
+    (f : Lp E 2 (μ.withDensity fun x => ENNReal.ofReal (w x))) :
+    Integrable (fun x => ⟪g x, f x⟫_𝕜) μ :=
+  (L2.integrable_inner _ _).congr (inner_weightL2Isometry_ae_eq hwpos hwm hww' g f)
 
 end TauCeti

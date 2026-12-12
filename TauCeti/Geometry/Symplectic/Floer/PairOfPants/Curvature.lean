@@ -9,7 +9,10 @@ public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Curvature
 public import TauCeti.Geometry.Symplectic.Floer.Manifold
 import TauCeti.Analysis.SpecialFunctions.SmoothTransition
 import TauCeti.Geometry.Manifold.ContMDiff.Prod
+import TauCeti.Geometry.Symplectic.Floer.Manifold.Integral
+import TauCeti.Geometry.Symplectic.Floer.Manifold.Pullback
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Rectangle
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Integral
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.Basic
 import TauCeti.MeasureTheory.Integral.Bochner.Set
 import Mathlib.MeasureTheory.Group.Integral
@@ -200,13 +203,6 @@ private theorem endChart_mem_preimage_truncationAt {R : Puncture → ℝ} (hR : 
       (by rwa [re_endCoord_endChart])
     linarith [hR r]
 
-/-- The end chart sends the part `0 < ±s ≤ R` of the end `q`, at every angle, into the truncation
-`S_R`. -/
-private theorem endChart_mem_preimage_truncation {q : Puncture} {R : ℝ} {z : ℝ × ℝ}
-    (hz₀ : 0 < q.endSign * z.1) (hzR : q.endSign * z.1 ≤ R) :
-    endChart q z ∈ Complex.equivRealProdCLM.symm ⁻¹' truncation R :=
-  truncationAt_const R ▸ endChart_mem_preimage_truncationAt (fun _ ↦ hz₀.le.trans hzR) hz₀ hzR
-
 /-- For nonnegative heights `R`, the end piece of `q` up to the height `R q` lies in the truncation
 at heights `R`. -/
 private theorem image_endPiece_subset {R : Puncture → ℝ} (hR : ∀ r, 0 ≤ R r) (q : Puncture) :
@@ -290,8 +286,7 @@ private theorem hamiltonianCurvature_perturbationPullback_endChart (ω : SmoothT
           stdComplexLineImag) z x =
       q.endSign * deriv smoothTransition (q.endSign * z.1 - 1) * H q z.2 x := by
   have hHt : DifferentiableAt ℝ (fun t ↦ H q t x) z.2 :=
-    (((hHs q).contMDiffAt.comp (f := fun t : ℝ ↦ (t, x)) z.2
-      (contMDiffAt_id.prodMk contMDiffAt_const)).contDiffAt).differentiableAt one_ne_zero
+    (hHs q).contMDiffAt.differentiableAt_slice_fst (t := z.2) (x := x) one_ne_zero
   rw [perturbationPullback_endChart, perturbationPullback_endChart,
     equivRealProdCLM_symm_stdComplexLineReal, equivRealProdCLM_symm_stdComplexLineImag,
     ω.hamiltonianCurvature_pairOfPantsEndComponent (hH q) hz hHt]
@@ -664,13 +659,11 @@ theorem sum_mul_integral_le_setIntegral_hamiltonianCurvature_pairOfPantsPerturba
   have hsub (q : Puncture) : endChart q '' endStrip q ⊆ thricePuncturedSphereReal := by
     rintro _ ⟨ζ, hζ, rfl⟩
     exact endChart_mem_thricePuncturedSphereReal (endSign_mul_pos_of_mem_endStrip hζ).le
-  have hmeas (q : Puncture) : MeasurableSet (endChart q '' endStrip q) :=
-    measurable_image_of_fderivWithin (measurableSet_endStrip q)
-      (fun ζ _ ↦ (hasFDerivAt_endChart q ζ).hasFDerivWithinAt) (injOn_endChart q)
   -- The curvature is supported in the images of the strips of the ends.
   rw [setIntegral_eq_of_subset_of_forall_sdiff_eq_zero
       isOpen_thricePuncturedSphereReal.measurableSet (iUnion_subset hsub) fun z hz ↦ ?_,
-    integral_iUnion_fintype hmeas pairwise_disjoint_image_endChart fun q ↦ hR.mono_set (hsub q)]
+    integral_iUnion_fintype measurableSet_image_endChart_endStrip pairwise_disjoint_image_endChart
+      fun q ↦ hR.mono_set (hsub q)]
   · exact Finset.sum_le_sum fun q _ ↦
       endSign_mul_integral_le_setIntegral_image_endChart ω hH hHs (hh q) (hhH q) hu
   · have hlt (q : Puncture) : (positiveEndCoord q z).1 < 1 := by

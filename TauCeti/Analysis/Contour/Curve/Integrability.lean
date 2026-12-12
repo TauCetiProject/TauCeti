@@ -26,6 +26,8 @@ continuity on any set containing that image.
   is interval-integrable when `f` is continuous on the curve image.
 * `AbsolutelyContinuousOnInterval.intervalIntegrable_deriv_smul_comp_of_mapsTo` — the same
   conclusion from continuity on an ambient set containing the curve.
+* `IntervalIntegrable.norm_intervalIntegral_deriv_smul_le` — a norm bound by the integrated
+  speed times a uniform bound on the trace, using `MeasureTheory.norm_integral_le_of_norm_le`.
 
 The proof uses Mathlib's `IntervalIntegrable.smul_continuousOn`, after
 `AbsolutelyContinuousOnInterval.intervalIntegrable_deriv_of_finiteDimensional` supplies
@@ -38,7 +40,8 @@ noncomputable section
 
 namespace TauCeti.Contour
 
-open MeasureTheory Set
+open MeasureTheory Set _root_.intervalIntegral
+open scoped Interval
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
 variable {γ : ℝ → ℂ} {f : ℂ → E} {a b : ℝ}
@@ -59,6 +62,20 @@ theorem _root_.AbsolutelyContinuousOnInterval.intervalIntegrable_deriv_smul_comp
     (hγs : MapsTo γ (uIcc a b) s) :
     IntervalIntegrable (fun t ↦ deriv γ t • f (γ t)) volume a b :=
   hγ.intervalIntegrable_deriv_smul_comp (hf.mono (image_subset_iff.mpr hγs))
+
+/-- If the velocity of `γ` is interval-integrable and `‖f‖ ≤ M` on its trace, then the norm
+of the contour integral of `f` is bounded by the integrated speed times `M`. No continuity of
+`f` is needed. -/
+theorem _root_.IntervalIntegrable.norm_intervalIntegral_deriv_smul_le
+    {M : ℝ} (hγ : IntervalIntegrable (deriv γ) volume a b)
+    (hM : ∀ z ∈ γ '' uIcc a b, ‖f z‖ ≤ M) :
+    ‖∫ t in a..b, deriv γ t • f (γ t)‖ ≤ (∫ t in Ι a b, ‖deriv γ t‖) * M := by
+  have hbound : ∀ᵐ t ∂volume.restrict (Ι a b), ‖deriv γ t • f (γ t)‖ ≤ ‖deriv γ t‖ * M := by
+    refine ae_restrict_of_forall_mem measurableSet_uIoc fun t ht ↦ ?_
+    rw [norm_smul]
+    exact mul_le_mul_of_nonneg_left (hM _ ⟨t, uIoc_subset_uIcc ht, rfl⟩) (norm_nonneg _)
+  rw [norm_integral_eq_norm_integral_uIoc, ← MeasureTheory.integral_mul_const]
+  exact MeasureTheory.norm_integral_le_of_norm_le (hγ.norm.mul_const M).def' hbound
 
 end TauCeti.Contour
 

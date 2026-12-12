@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Group.MinimalAxioms
 public import TauCeti.Algebra.Group.CrossedModule.Equivariant
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Nonabelian.ExactSequence
+public import TauCeti.Topology.Algebra.Group.CrossedModule
 
 /-!
 # Degree-zero continuous cohomology of a crossed module
@@ -281,26 +282,6 @@ end Group
 
 end ZeroCocycle
 
-section ContinuousBoundary
-
-variable [DiscreteTopology T] [TopologicalSpace H] (M : CrossedModule T H)
-
-/-- The boundary of a crossed module with discrete source, as a continuous homomorphism. -/
-def continuousBoundary : T →ₜ* H :=
-  { M.boundary with continuous_toFun := continuous_of_discreteTopology }
-
-@[simp]
-theorem continuousBoundary_apply (t : T) : M.continuousBoundary t = M.boundary t :=
-  (rfl)
-
-/-- The equivariance of the boundary, stated as the compatibility of the pair
-`(ContinuousMonoidHom.id G, M.continuousBoundary)` taken by `TauCeti.NonabelianH1.map`. -/
-theorem continuousBoundary_smul [M.IsEquivariant G] (g : G) (t : T) :
-    M.continuousBoundary (ContinuousMonoidHom.id G g • t) = g • M.continuousBoundary t :=
-  IsEquivariant.boundary_smul g t
-
-end ContinuousBoundary
-
 section H0
 
 variable [DiscreteTopology T] [ContinuousSMul G T]
@@ -476,7 +457,9 @@ theorem mem_range_toH1_iff [TopologicalSpace H] {c : NonabelianH1 G T} :
     have hu : u = (z * ZeroCocycle.coboundary G M a).cocycle := by
       rw [ZeroCocycle.mul_coboundary_cocycle]
       exact Cocycle.ext fun g ↦ by rw [ha g, Cocycle.twist_apply]
-    exact ⟨_, fun g ↦ by rw [Cocycle.map_apply, hu]; exact (z * _).boundary_cocycle g⟩
+    exact ⟨_, fun g ↦ by
+      rw [Cocycle.map_apply, hu, continuousBoundary_apply, ContinuousMonoidHom.coe_id, id_eq]
+      exact (z * _).boundary_cocycle g⟩
   · rintro ⟨h, hh⟩
     exact ⟨mk ⟨h, u, fun g ↦ by simpa using hh g⟩, rfl⟩
 
@@ -547,7 +530,7 @@ variable [TopologicalSpace H] [ContinuousMul H] [ContinuousSMul G H] [Topologica
 `H⁰(G, T → H) → Qᴳ` is bijective. -/
 theorem toFixedPoints_bijective (hE : IsGroupExtension G M.continuousBoundary p) :
     Function.Bijective (toFixedPoints (G := G) (M := M) p.toMonoidHom hE.map_smul_right
-      fun t ↦ by simpa using hE.mulExact.apply_apply_eq_one t) := by
+      hE.mulExact.apply_boundary_eq_one) := by
   refine ⟨(injective_iff_map_eq_one _).mpr fun x hx ↦ ?_, fun ⟨q, hq⟩ ↦ ?_⟩
   · induction x using induction_on with | mk z =>
     obtain ⟨t, ht⟩ := (hE.mulExact z.elem).mp (congrArg Subtype.val hx)
@@ -556,12 +539,11 @@ theorem toFixedPoints_bijective (hE : IsGroupExtension G M.continuousBoundary p)
     simp [z.boundary_cocycle, ← ht]
   · obtain ⟨h, rfl⟩ := hE.surjective q
     -- The values `h⁻¹ * g • h` lie in the kernel of `p`, so they lift to a cocycle of `T`.
-    have hmem (g : G) : (1 : Cocycle G H).twist h g ∈ Set.range M.continuousBoundary :=
+    have hmem (g : G) : h⁻¹ * g • h ∈ Set.range M.continuousBoundary :=
       (hE.mulExact _).mp <| by simp [hE.map_smul_right, (FixedPoints.mem_subgroup _ _ _).mp hq g]
-    refine ⟨mk ⟨h, ((1 : Cocycle G H).twist h).liftOfMemRange M.continuousBoundary
-      hE.isEmbedding hE.compatible_left hmem, fun g ↦ ?_⟩, rfl⟩
-    simpa only [continuousBoundary_apply, Cocycle.twist_apply, Cocycle.one_apply, mul_one] using
-      Cocycle.apply_liftOfMemRange _ hE.isEmbedding hE.compatible_left _ hmem g
+    refine ⟨mk ⟨h, Cocycle.connecting hE.compatible_left hE.isEmbedding h hmem, fun g ↦ ?_⟩, rfl⟩
+    simpa only [continuousBoundary_apply] using
+      Cocycle.apply_connecting hE.compatible_left hE.isEmbedding hmem g
 
 /-- When `1 → T → H → Q → 1` is a short exact sequence of `G`-groups, `H⁰(G, T → H)` is the group
 `Qᴳ` of invariants of the cokernel. -/

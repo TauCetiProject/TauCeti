@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.SesquilinearForm.Orthogonal
+public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Basic
 public import Mathlib.Topology.Separation.Basic
 
 /-!
@@ -15,15 +16,37 @@ For any sesquilinear pairing `B : M₁ →ₛₗ[I₁] M₂ →ₛₗ[I₂] M` i
 the orthogonal complement `S.orthogonalBilin B` of a submodule `S : Submodule R₁ M₁` is closed
 whenever `B x` is continuous for every `x ∈ S`.
 
+For the continuous dual pairing `topDualPairing` over `T1` scalars, taking the closure of
+a submodule does not change its continuous annihilator.
+
 ## Main results
 
 * `Submodule.isClosed_orthogonalBilin`: the orthogonal complement `S.orthogonalBilin B` is closed
   when `B x` is continuous for all `x ∈ S` and `M` is `T₁`.
+* `Submodule.orthogonalBilin_topologicalClosure_topDualPairing_flip`: a submodule and its
+  closure have the same continuous annihilator.
 -/
 
 public section
 
 namespace Submodule
+
+/-- Closing a submodule does not change its continuous annihilator over `T1` scalars. -/
+@[simp]
+theorem orthogonalBilin_topologicalClosure_topDualPairing_flip
+    {𝕜 V : Type*} [CommSemiring 𝕜] [TopologicalSpace 𝕜] [ContinuousAdd 𝕜]
+    [ContinuousConstSMul 𝕜 𝕜] [T1Space 𝕜] [AddCommMonoid V] [TopologicalSpace V]
+    [ContinuousAdd V] [Module 𝕜 V] [ContinuousConstSMul 𝕜 V] (S : Submodule 𝕜 V) :
+    S.topologicalClosure.orthogonalBilin (topDualPairing 𝕜 V).flip =
+      S.orthogonalBilin (topDualPairing 𝕜 V).flip := by
+  refine le_antisymm (Submodule.orthogonalBilin_le S.le_topologicalClosure) (fun f hf ↦ ?_)
+  simp only [mem_orthogonalBilin, LinearMap.flip_apply, topDualPairing_apply] at hf ⊢
+  have hker : S ≤ LinearMap.ker (f : V →ₗ[𝕜] 𝕜) := by
+    intro x hx
+    simpa only [LinearMap.mem_ker, ContinuousLinearMap.coe_coe] using hf x hx
+  intro x hx
+  simpa only [LinearMap.mem_ker, ContinuousLinearMap.coe_coe] using
+    S.topologicalClosure_minimal hker f.isClosed_ker hx
 
 variable {R R₁ R₂ M M₁ M₂ : Type*}
   [CommSemiring R] [CommSemiring R₁] [CommSemiring R₂]

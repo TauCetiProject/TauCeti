@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.Distribution.FourierMultiplier
 public import Mathlib.Analysis.Distribution.SchwartzSpace.Basic
-public import TauCeti.Analysis.Calculus.BumpFunction.LittlewoodPaley
+public import TauCeti.Analysis.Calculus.BumpFunction.LittlewoodPaley.Inhomogeneous
 import Mathlib.Analysis.Calculus.ContDiff.Bounds
 import TauCeti.Analysis.Distribution.SchwartzSpace.Convolution
 import TauCeti.Analysis.Distribution.SchwartzSpace.Cutoff
@@ -28,7 +28,9 @@ of order `N` with constant `A`,
 
 then each piece is supported in `closedBall 0 (2^j φ.rOut)` and its derivatives satisfy the
 scale-invariant bounds `‖D^k (ψⱼ • m) ξ‖ ≤ C A 2^{-jk}` for `k ≤ N`, with `C` depending only on
-`φ` and `N`, uniformly over the normed real codomain of `m`. On the annulus carrying `ψⱼ`, the
+`φ` and `N`, uniformly over the normed real codomain of `m`. These bounds only need `m` to be of
+class `C^N` away from the origin, in which case the pieces are `C^N` functions with compact
+support rather than Schwartz functions. On the annulus carrying `ψⱼ`, the
 Leibniz rule pairs the factor `2^{-ji}` from `i` derivatives of `ψⱼ` with the factor
 `‖ξ‖^{-(k-i)} ≈ 2^{-j(k-i)}` from the remaining derivatives of `m`.
 
@@ -50,8 +52,11 @@ partial sums of the Fourier multipliers `𝓕⁻ (ψⱼ • 𝓕 f)` are the low
   function.
 * `ContDiffBump.inhomogeneousLittlewoodPaleySchwartz`: the piece `ψⱼ` of the inhomogeneous
   partition, as a complex Schwartz function.
-* `ContDiffBump.exists_norm_iteratedFDeriv_littlewoodPaleyPiece_le`: the scale-invariant
-  derivative bounds for the pieces of a symbol satisfying Mihlin's condition.
+* `ContDiffBump.contDiff_littlewoodPaley_smul`: the piece `ψⱼ • m` of a symbol of class `Cⁿ` away
+  from the origin is of class `Cⁿ` on the whole space.
+* `ContDiffBump.exists_norm_iteratedFDeriv_littlewoodPaley_smul_le`: the scale-invariant
+  derivative bounds for the pieces of a symbol of class `C^N` satisfying Mihlin's condition of
+  order `N`.
 * `SchwartzMap.exists_eqOn_annulus_of_contDiffOn`: a symbol smooth away from the origin agrees
   with a Schwartz function on every annulus `1 ≤ ‖ξ‖ ≤ θ`.
 * `SchwartzMap.fourierMultiplierCLM_inhomogeneousLittlewoodPaley_apply_eq_integral`: each
@@ -82,10 +87,10 @@ section FiniteDimensional
 
 variable [FiniteDimensional ℝ E] (φ : ContDiffBump (0 : E)) {m : E → F}
 
-/-- The product `ψⱼ • m` of a Littlewood–Paley cutoff with a function smooth away from the origin
-is smooth: near the origin it vanishes identically. -/
-private lemma contDiff_littlewoodPaley_smul (hm : ContDiffOn ℝ ∞ m {0}ᶜ) (j : ℤ) :
-    ContDiff ℝ ∞ (fun ξ ↦ φ.littlewoodPaley j ξ • m ξ) := by
+/-- The product `ψⱼ • m` of a Littlewood–Paley cutoff with a function of class `Cⁿ` away from the
+origin is of class `Cⁿ` on the whole space: near the origin it vanishes identically. -/
+theorem contDiff_littlewoodPaley_smul {n : ℕ∞} (hm : ContDiffOn ℝ n m {0}ᶜ) (j : ℤ) :
+    ContDiff ℝ n (fun ξ ↦ φ.littlewoodPaley j ξ • m ξ) := by
   refine contDiff_iff_contDiffAt.2 fun ξ ↦ ?_
   rcases eq_or_ne ξ 0 with rfl | hξ
   · refine contDiffAt_const (c := (0 : F)).congr_of_eventuallyEq ?_
@@ -152,12 +157,13 @@ private lemma norm_iteratedFDeriv_le_of_mem_tsupport_littlewoodPaley {A : ℝ} (
 
 /-- The derivative bound for a single order `k`, with an explicit constant built from bounds `B i`
 on the derivatives of the cutoffs. -/
-private lemma norm_iteratedFDeriv_littlewoodPaleyPiece_le (hm : ContDiffOn ℝ ∞ m {0}ᶜ) {k : ℕ}
+private lemma norm_iteratedFDeriv_littlewoodPaley_smul_le {k : ℕ}
+    (hm : ContDiffOn ℝ k m {0}ᶜ)
     {B : ℕ → ℝ} (hB0 : ∀ i, 0 ≤ B i) (hB : ∀ i (j : ℤ) (ξ : E),
       ‖iteratedFDeriv ℝ i (φ.littlewoodPaley j) ξ‖ ≤ B i / (2 ^ j) ^ i)
     {A : ℝ} (hA : 0 ≤ A) (hmA : ∀ l ≤ k, ∀ ξ ≠ 0, ‖iteratedFDeriv ℝ l m ξ‖ ≤ A / ‖ξ‖ ^ l)
     (j : ℤ) (ξ : E) :
-    ‖iteratedFDeriv ℝ k (φ.littlewoodPaleyPiece hm j) ξ‖ ≤
+    ‖iteratedFDeriv ℝ k (fun ξ ↦ φ.littlewoodPaley j ξ • m ξ) ξ‖ ≤
       (∑ i ∈ Finset.range (k + 1), (k.choose i : ℝ) * B i * (2 / φ.rIn) ^ (k - i)) * A /
         (2 ^ j) ^ k := by
   have hC : 0 ≤ (∑ i ∈ Finset.range (k + 1), (k.choose i : ℝ) * B i * (2 / φ.rIn) ^ (k - i)) *
@@ -166,7 +172,6 @@ private lemma norm_iteratedFDeriv_littlewoodPaleyPiece_le (hm : ContDiffOn ℝ �
     refine div_nonneg (mul_nonneg (Finset.sum_nonneg fun i _ ↦ ?_) hA) (by positivity)
     have := hB0 i
     positivity
-  rw [coe_littlewoodPaleyPiece]
   by_cases hξ : ξ ∈ tsupport (φ.littlewoodPaley j)
   swap
   · -- Off the support of the cutoff the piece vanishes near `ξ`.
@@ -177,10 +182,9 @@ private lemma norm_iteratedFDeriv_littlewoodPaleyPiece_le (hm : ContDiffOn ℝ �
     (mul_pos (zpow_pos two_pos _) φ.rIn_pos).trans_le (φ.tsupport_littlewoodPaley_subset j hξ).1
   have hU : IsOpen ({0}ᶜ : Set E) := isOpen_compl_singleton
   have hξU : ξ ∈ ({0}ᶜ : Set E) := norm_pos_iff.1 hξ0
-  -- The Leibniz rule on the open set `E \ {0}`, where `m` is smooth.
+  -- The Leibniz rule on the open set `E \ {0}`, where `m` is of class `Cᵏ`.
   have hleib := norm_iteratedFDerivWithin_smul_le
-    (φ.contDiff_littlewoodPaley j (n := ⊤)).contDiffOn hm hU.uniqueDiffOn hξU
-    (n := k) (mod_cast le_top)
+    (φ.contDiff_littlewoodPaley j (n := k)).contDiffOn hm hU.uniqueDiffOn hξU le_rfl
   simp only [iteratedFDerivWithin_of_isOpen _ hU hξU] at hleib
   refine hleib.trans ?_
   rw [Finset.sum_mul, Finset.sum_div]
@@ -201,17 +205,19 @@ private lemma norm_iteratedFDeriv_littlewoodPaleyPiece_le (hm : ContDiffOn ℝ �
         simp only [Nat.add_sub_cancel_left]
         field_simp
 
-/-- **Littlewood–Paley pieces of a Mihlin symbol.** Let `m` be smooth on `E \ {0}` and satisfy
-Mihlin's condition of order `N` with constant `A ≥ 0`: `‖D^k m ξ‖ ≤ A / ‖ξ‖^k` for `k ≤ N` and
-`ξ ≠ 0`. Then every Littlewood–Paley piece `ψⱼ • m`, which is supported in
+/-- **Littlewood–Paley pieces of a Mihlin symbol.** Let `m` be of class `C^N` on `E \ {0}` and
+satisfy Mihlin's condition of order `N` with constant `A ≥ 0`: `‖D^k m ξ‖ ≤ A / ‖ξ‖^k` for `k ≤ N`
+and `ξ ≠ 0`. Then every Littlewood–Paley piece `ψⱼ • m`, which is supported in
 `closedBall 0 (2^j φ.rOut)`, satisfies `‖D^k (ψⱼ • m) ξ‖ ≤ C A / 2^{jk}` for `k ≤ N`, where `C`
-depends only on `φ` and `N`, uniformly over the normed real codomain of `m`. -/
-theorem exists_norm_iteratedFDeriv_littlewoodPaleyPiece_le (N : ℕ) :
+depends only on `φ` and `N`, uniformly over the normed real codomain of `m`. For a symbol smooth
+away from the origin, the piece is the Schwartz function `φ.littlewoodPaleyPiece hm j`
+(`ContDiffBump.coe_littlewoodPaleyPiece`). -/
+theorem exists_norm_iteratedFDeriv_littlewoodPaley_smul_le (N : ℕ) :
     ∃ C, 0 ≤ C ∧ ∀ {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
-      {m : E → F} (hm : ContDiffOn ℝ ∞ m {0}ᶜ) {A : ℝ}, 0 ≤ A →
+      {m : E → F}, ContDiffOn ℝ N m {0}ᶜ → ∀ {A : ℝ}, 0 ≤ A →
       (∀ k ≤ N, ∀ ξ ≠ 0, ‖iteratedFDeriv ℝ k m ξ‖ ≤ A / ‖ξ‖ ^ k) →
         ∀ (j : ℤ), ∀ k ≤ N, ∀ ξ,
-          ‖iteratedFDeriv ℝ k (φ.littlewoodPaleyPiece hm j) ξ‖ ≤ C * A / (2 ^ j) ^ k := by
+          ‖iteratedFDeriv ℝ k (fun ξ ↦ φ.littlewoodPaley j ξ • m ξ) ξ‖ ≤ C * A / (2 ^ j) ^ k := by
   choose B hB0 hB using φ.exists_norm_iteratedFDeriv_littlewoodPaley_le
   set c : ℕ → ℝ := fun k ↦
     ∑ i ∈ Finset.range (k + 1), (k.choose i : ℝ) * B i * (2 / φ.rIn) ^ (k - i)
@@ -220,7 +226,7 @@ theorem exists_norm_iteratedFDeriv_littlewoodPaleyPiece_le (N : ℕ) :
     exact Finset.sum_nonneg fun i _ ↦ by have := hB0 i; positivity
   refine ⟨∑ k ∈ Finset.range (N + 1), c k, Finset.sum_nonneg fun k _ ↦ hc0 k,
     fun {F} _ _ {m} hm {A} hA hmA j k hk ξ ↦ ?_⟩
-  refine (φ.norm_iteratedFDeriv_littlewoodPaleyPiece_le hm hB0 hB hA
+  refine (φ.norm_iteratedFDeriv_littlewoodPaley_smul_le (hm.of_le (mod_cast hk)) hB0 hB hA
     (fun l hl ↦ hmA l (hl.trans hk)) j ξ).trans ?_
   gcongr
   exact Finset.single_le_sum (fun k _ ↦ hc0 k) (Finset.mem_range.2 (Nat.lt_succ_of_le hk))

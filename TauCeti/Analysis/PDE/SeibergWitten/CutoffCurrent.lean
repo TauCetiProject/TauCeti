@@ -87,7 +87,10 @@ rule `∂bar_a (h α) = α ∂bar_(a - a') h + h ∂bar_(a') α` for a second co
 (`covariantDBar_mul`), so the quotient of two holomorphic sections is holomorphic for the
 difference of their connections where the denominator does not vanish
 (`covariantDBar_sub_eq_zero_of_mul`), and everywhere if the zeros of the denominator have dense
-complement (`covariantDBar_sub_eq_zero_of_dense`).
+complement (`covariantDBar_sub_eq_zero_of_dense`). The failure of `∇_a α` to intertwine `J` with
+`i` is `∇_a α ∘ J - i ∇_a α = -2 i ∂bar_a α` (`covariantDeriv_comp_sub_I_smul_eq`), so for a
+real-linear map `L` near `J`, `‖∇_a α ∘ L - i ∇_a α‖ ≤ 2 ‖∂bar_a α‖ + ‖∇_a α‖ ‖L - J‖`
+(`norm_covariantDeriv_comp_sub_I_smul_le`).
 
 On a pair of vectors the cutoff current is an explicit combination of the curvature and of the
 covariant derivative: with `s = |α|²` and `χ'` the derivative of `χ`,
@@ -280,7 +283,7 @@ theorem covariantPhaseForm_apply_eq_div (h : α x ≠ 0) (v : E) :
     covariantPhaseForm b α x (fun _ ↦ v) =
       (conj (α x) * covariantDeriv b α x v).im / normSq (α x) := by
   have hn := (normSq_pos.2 h).ne'
-  rw [covariantPhaseForm_apply, ContinuousAlternatingMap.add_apply, phaseForm_apply,
+  rw [covariantPhaseForm_apply, add_apply, phaseForm_apply,
     covariantDeriv_apply]
   simp only [smul_eq_mul, real_smul, add_re, add_im, mul_im, mul_re, conj_re, conj_im, ofReal_re,
     ofReal_im, I_re, I_im, inv_re, inv_im]
@@ -306,7 +309,7 @@ theorem covariantDeriv_sub_phaseForm_mul (hu : ∀ᶠ y in 𝓝 x, ‖u y‖ = 1
     covariantDeriv (b - phaseForm u) (u * α) x = u x • covariantDeriv b α x := by
   ext v
   simp only [covariantDeriv_apply, fderiv_mul hud hα, Pi.sub_apply,
-    ContinuousAlternatingMap.sub_apply, _root_.add_apply, _root_.smul_apply,
+    sub_apply, _root_.add_apply, _root_.smul_apply,
     smul_eq_mul, Pi.mul_apply, real_smul, ofReal_sub, fderiv_apply_eq_mul_I_mul_phaseForm hu v]
   ring
 
@@ -496,15 +499,15 @@ theorem covariantDeriv_comp {y : F} (hα : DifferentiableAt ℝ α (f y))
 
 /-- **The covariant derivative under an affine dilation.** Pulling a pair `(b, α)` back along
 `z ↦ x₀ + c • z`, which turns the connection form into `z ↦ c • b (x₀ + c • z)`, multiplies the
-covariant derivative by `c`. No differentiability is needed. -/
-theorem covariantDeriv_comp_add_smul (x₀ : E) (c : ℝ) (b : E → E [⋀^Fin 1]→L[ℝ] ℝ)
-    (α : E → ℂ) (y : E) :
+covariant derivative by `c`. The section may take values in any complex normed space, such as a
+spinor module. No differentiability is needed. -/
+theorem covariantDeriv_comp_add_smul {W : Type*} [NormedAddCommGroup W] [NormedSpace ℂ W]
+    (x₀ : E) (c : ℝ) (b : E → E [⋀^Fin 1]→L[ℝ] ℝ) (α : E → W) (y : E) :
     covariantDeriv (fun z ↦ c • b (x₀ + c • z)) (fun z ↦ α (x₀ + c • z)) y =
       c • covariantDeriv b α (x₀ + c • y) := by
   ext v
-  simp only [covariantDeriv_apply, fderiv_comp_add_smul, FunLike.coe_smul, Pi.smul_apply,
-    ContinuousAlternatingMap.smul_apply, Complex.real_smul, smul_eq_mul, Complex.ofReal_mul]
-  ring
+  simp only [covariantDeriv_apply, fderiv_comp_add_smul,
+    smul_apply, smul_eq_mul, smul_add, mul_smul]
 
 end Pullback
 
@@ -532,7 +535,7 @@ theorem integral_cutoffCurrent_closedBall {α : ℂ → ℂ} {b : ℂ → ℂ [�
     ((hω.comp (continuous_circleMap z₀ r)).eval
       (continuous_pi fun _ ↦ (continuous_circleMap 0 r).mul continuous_const)).intervalIntegrable
       _ _
-  simp_rw [cutoffCurrent_apply, ContinuousAlternatingMap.sub_apply]
+  simp_rw [cutoffCurrent_apply, sub_apply]
   rw [integral_sub (hint hτ) (hint hb),
     integral_extDeriv_closedBall hr fun z _ ↦ hτ.contDiffAt,
     integral_extDeriv_closedBall hr fun z _ ↦ hb.contDiffAt,
@@ -581,10 +584,10 @@ theorem cutoffCurrent_apply_pair (hα : ContDiffAt ℝ 2 α x) (hb : Differentia
     have hsplit : cutoffPhaseForm χ b α = (fun y ↦ χ (normSq (α y))) • covariantPhaseForm b α :=
       funext fun y ↦ cutoffPhaseForm_apply χ b α y
     rw [cutoffCurrent_apply, hsplit, extDeriv_function_smul hc.differentiableAt hτ, hdτ,
-      hc.fderiv, ContinuousAlternatingMap.sub_apply, ContinuousAlternatingMap.add_apply,
+      hc.fderiv, sub_apply, add_apply,
       alternatizeUncurryFin_apply_pair]
     have hn := (normSq_pos.2 h).ne'
-    simp only [ContinuousAlternatingMap.smul_apply, ContinuousLinearMap.smulRight_apply,
+    simp only [smul_apply, ContinuousLinearMap.smulRight_apply,
       _root_.smul_apply, ContinuousLinearMap.comp_apply, innerSL_apply_apply, Complex.inner,
       smul_eq_mul, real_smul, nsmul_eq_mul, Nat.cast_ofNat, covariantPhaseForm_apply_eq_div h,
       covariantDeriv_apply, mul_re, mul_im, add_re, add_im, conj_re, conj_im, ofReal_re,
@@ -601,7 +604,7 @@ theorem cutoffPhaseForm_id_apply_eq_im (b : E → E [⋀^Fin 1]→L[ℝ] ℝ) (�
     cutoffPhaseForm id b α x (fun _ ↦ v) = (conj (α x) * covariantDeriv b α x v).im := by
   by_cases h : α x = 0
   · simp [h]
-  · rw [cutoffPhaseForm_apply, ContinuousAlternatingMap.smul_apply,
+  · rw [cutoffPhaseForm_apply, smul_apply,
       covariantPhaseForm_apply_eq_div h, id, smul_eq_mul]
     field_simp [(normSq_pos.2 h).ne']
 
@@ -614,8 +617,8 @@ private theorem cutoffPhaseForm_id_eq (b : E → E [⋀^Fin 1]→L[ℝ] ℝ) (α
   ext v
   have hv : v = fun _ ↦ v 0 := funext fun i ↦ by rw [Subsingleton.elim i 0]
   rw [hv, cutoffPhaseForm_id_apply_eq_im]
-  simp only [covariantDeriv_apply, Pi.add_apply, Pi.smul_apply', ContinuousAlternatingMap.add_apply,
-    ContinuousAlternatingMap.smul_apply, imOneForm_apply, _root_.smul_apply, smul_eq_mul,
+  simp only [covariantDeriv_apply, Pi.add_apply, Pi.smul_apply', add_apply,
+    smul_apply, imOneForm_apply, _root_.smul_apply, smul_eq_mul,
     Complex.real_smul, normSq_apply, mul_add, add_im, mul_im, mul_re, conj_re, conj_im, I_re, I_im,
     ofReal_re, ofReal_im]
   ring
@@ -667,12 +670,12 @@ theorem extDeriv_cutoffPhaseForm_id_apply_pair (hα : ContDiffAt ℝ 2 α x)
     simp_rw [normSq_eq_norm_sq]
     exact hα₁.hasFDerivAt.norm_sq
   rw [cutoffPhaseForm_id_eq, extDeriv_add h₁.differentiableAt (hs.differentiableAt.smul hb),
-    extDeriv_function_smul hs.differentiableAt hb, ContinuousAlternatingMap.add_apply,
-    ContinuousAlternatingMap.add_apply, extDeriv_apply_pair, h₁.fderiv, hs.fderiv,
+    extDeriv_function_smul hs.differentiableAt hb, add_apply,
+    add_apply, extDeriv_apply_pair, h₁.fderiv, hs.fderiv,
     alternatizeUncurryFin_apply_pair]
   -- The `conj α d²α` terms cancel by the symmetry of `d²α`.
   simp only [ContinuousLinearMap.comp_apply, _root_.add_apply, imOneForm_apply, _root_.smul_apply,
-    ContinuousLinearMap.smulRight_apply, ContinuousAlternatingMap.smul_apply,
+    ContinuousLinearMap.smulRight_apply, smul_apply,
     ContinuousLinearEquiv.coe_coe, conjCLE_apply, innerSL_apply_apply, Complex.inner, smul_eq_mul,
     Complex.real_smul, nsmul_eq_mul, Nat.cast_ofNat, covariantDeriv_apply, hsymm.eq v w]
   simp only [mul_re, mul_im, add_re, add_im, conj_re, conj_im, I_re, I_im, ofReal_re, ofReal_im,
@@ -819,6 +822,35 @@ theorem covariantDBar_eq_zero_iff (b : E → E [⋀^Fin 1]→L[ℝ] ℝ) (α : E
   · simp only [covariantDBar_apply, h v, zero_apply]
     linear_combination covariantDeriv b α x v * I_sq / 2
 
+/-- For an almost complex structure `J`, the failure `∇_a α ∘ J - i ∇_a α` of `∇_a α` to intertwine
+`J` with `i` is `-2 i ∂bar_a α`. -/
+theorem covariantDeriv_comp_sub_I_smul_eq (b : E → E [⋀^Fin 1]→L[ℝ] ℝ) (α : E → ℂ) (x : E) :
+    (covariantDeriv b α x).comp (LinearMap.toContinuousLinearMap J.toLinearMap) -
+        I • covariantDeriv b α x = (-2 * I) • covariantDBar J b α x := by
+  ext v
+  simp only [_root_.sub_apply, ContinuousLinearMap.comp_apply,
+    LinearMap.coe_toContinuousLinearMap', _root_.smul_apply, smul_eq_mul, covariantDBar_apply]
+  linear_combination covariantDeriv b α x (J v) * I_sq
+
+/-- **The defect of `∇_a α` for a structure near `J`.** For a continuous real-linear map `L` and an
+almost complex structure `J`,
+
+`‖∇_a α ∘ L - i ∇_a α‖ ≤ 2 ‖∂bar_a α‖ + ‖∇_a α‖ ‖L - J‖`. -/
+theorem norm_covariantDeriv_comp_sub_I_smul_le (b : E → E [⋀^Fin 1]→L[ℝ] ℝ) (α : E → ℂ) (x : E)
+    (L : E →L[ℝ] E) :
+    ‖(covariantDeriv b α x).comp L - I • covariantDeriv b α x‖ ≤
+      2 * ‖covariantDBar J b α x‖ +
+        ‖covariantDeriv b α x‖ * ‖L - LinearMap.toContinuousLinearMap J.toLinearMap‖ := by
+  set Jc := LinearMap.toContinuousLinearMap J.toLinearMap
+  have h : (covariantDeriv b α x).comp L - I • covariantDeriv b α x =
+      ((covariantDeriv b α x).comp Jc - I • covariantDeriv b α x) +
+        (covariantDeriv b α x).comp (L - Jc) := by
+    rw [ContinuousLinearMap.comp_sub]
+    abel
+  rw [h, covariantDeriv_comp_sub_I_smul_eq]
+  refine (norm_add_le _ _).trans (add_le_add ?_ (ContinuousLinearMap.opNorm_comp_le _ _))
+  rw [norm_smul, norm_mul, norm_neg, Complex.norm_two, norm_I, mul_one]
+
 /-- **Naturality of `∂bar_a α`.** If the derivative of `f` at `y` intertwines a structure `J'` on
 `F` with `J`, then `∂bar_a α` of the pulled-back pair `(f^* b, α ∘ f)` at `y` is `∂bar_a α` of
 `(b, α)` at `f y` composed with the derivative of `f`. -/
@@ -853,12 +885,21 @@ theorem norm_covariantDeriv_sub_covariantDBar_le (hJ : ∀ v, ‖J v‖ = ‖v�
         · exact ((covariantDeriv b α x).le_opNorm (J v)).trans_eq (by rw [hJ])
     _ = ‖covariantDeriv b α x‖ * ‖v‖ := by ring
 
-/-- `∂bar_a α` of a `C¹` section for a continuous connection form is continuous. -/
-theorem continuous_covariantDBar {b : E → E [⋀^Fin 1]→L[ℝ] ℝ} (hα : ContDiff ℝ 1 α)
-    (hb : Continuous b) : Continuous (covariantDBar J b α) := by
+omit J in
+/-- `∂bar_a α` of a `C¹` section for a continuous connection form, taken at each point `x` for the
+structure `J x` of a continuous family of almost complex structures, is continuous. -/
+theorem continuous_covariantDBar_of_continuous {J : E → AlmostComplexStructure E}
+    (hJ : Continuous fun x ↦ LinearMap.toContinuousLinearMap (J x).toLinearMap)
+    {b : E → E [⋀^Fin 1]→L[ℝ] ℝ} (hα : ContDiff ℝ 1 α) (hb : Continuous b) :
+    Continuous fun x ↦ covariantDBar (J x) b α x := by
   have h := continuous_covariantDeriv hα hb
   unfold covariantDBar
   fun_prop
+
+/-- `∂bar_a α` of a `C¹` section for a continuous connection form is continuous. -/
+theorem continuous_covariantDBar {b : E → E [⋀^Fin 1]→L[ℝ] ℝ} (hα : ContDiff ℝ 1 α)
+    (hb : Continuous b) : Continuous (covariantDBar J b α) :=
+  continuous_covariantDBar_of_continuous (J := fun _ ↦ J) continuous_const hα hb
 
 /-- The correction one-form `E = 2 χ(|α|²) Re (α⁻¹ ∂bar_a α) ∘ J`. -/
 def cutoffDBarForm (χ : ℝ → ℝ) (b : E → E [⋀^Fin 1]→L[ℝ] ℝ) (α : E → ℂ) (x : E) :
@@ -904,9 +945,9 @@ theorem cutoffPhaseForm_eq_twistedDifferential_add {H : ℝ → ℝ}
   rw [hc]
   ext v
   obtain ⟨w, rfl⟩ : ∃ w, v = fun _ ↦ w := ⟨v 0, funext fun i ↦ by fin_cases i; rfl⟩
-  simp only [ContinuousAlternatingMap.add_apply, J.twistedDifferential_apply, cutoffDBarForm_apply,
+  simp only [add_apply, J.twistedDifferential_apply, cutoffDBarForm_apply,
     hd.fderiv, covariantDBar_apply, J.apply_apply, map_neg, cutoffPhaseForm_apply,
-    ContinuousAlternatingMap.smul_apply, covariantPhaseForm_apply, phaseForm_apply,
+    smul_apply, covariantPhaseForm_apply, phaseForm_apply,
     _root_.smul_apply, ContinuousLinearMap.comp_apply, innerSL_apply_apply, Complex.inner,
     covariantDeriv_apply, smul_eq_mul, real_smul, nsmul_eq_mul, Nat.cast_ofNat]
   by_cases h : α x = 0
@@ -947,7 +988,7 @@ theorem covariantDBar_mul {h : E → ℂ} (b' : E → E [⋀^Fin 1]→L[ℝ] ℝ
   ext v
   simp only [covariantDBar_apply, covariantDeriv_apply, fderiv_mul hh hα, Pi.mul_apply,
     _root_.add_apply, _root_.smul_apply, smul_eq_mul, real_smul, Pi.sub_apply,
-    ContinuousAlternatingMap.sub_apply, ofReal_sub]
+    sub_apply, ofReal_sub]
   ring
 
 /-- **The quotient of two holomorphic sections is holomorphic.** If `∂bar_a (h α') = 0`,

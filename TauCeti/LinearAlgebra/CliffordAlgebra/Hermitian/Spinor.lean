@@ -93,14 +93,14 @@ theorem exists_sesqForm_map_eq_map_conjStar (hQ : ∀ v, Q v = -‖v‖ ^ 2)
       T.symm (ρ a x) = J.fockAction hQJ hQnd a (T.symm x) := by
     have h := congr($hT (ρF a) x)
     simp only [AlgEquiv.trans_apply, AlgEquiv.symm_apply_apply, LinearEquiv.conjAlgEquiv_apply,
-      LinearMap.comp_apply, LinearEquiv.coe_coe] at h
+      LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] at h
     rw [h, LinearEquiv.symm_apply_apply, AlgEquiv.ofBijective_apply]
   -- The Fock metric, read through `T⁻¹`.
   let G := Matrix.toLinearMapₛₗ₂ (starRingEnd ℂ) b.ExteriorAlgebra b.ExteriorAlgebra
     (1 : Matrix (Finset (Fin ℓ)) (Finset (Fin ℓ)) ℂ)
   refine ⟨(G.comp T.symm.toLinearMap).compl₂ T.symm.toLinearMap,
     ⟨⟨fun x y ↦ ?_⟩, ⟨fun x ↦ ?_⟩⟩, fun x hx ↦ ?_, fun a x y ↦ ?_⟩
-  all_goals simp only [LinearMap.compl₂_apply, LinearMap.comp_apply, LinearEquiv.coe_coe]
+  all_goals simp only [LinearMap.compl₂_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
   · exact Matrix.star_toLinearMapₛₗ₂_one_apply b.ExteriorAlgebra (T.symm x) (T.symm y)
   · exact Matrix.toLinearMapₛₗ₂_one_self_nonneg b.ExteriorAlgebra (T.symm x)
   · rw [Ne, Matrix.toLinearMapₛₗ₂_one_self_eq_zero_iff, LinearEquiv.map_eq_zero_iff]

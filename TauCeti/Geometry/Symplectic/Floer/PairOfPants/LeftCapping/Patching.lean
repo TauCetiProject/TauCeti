@@ -5,13 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.LeftCapping
-public import TauCeti.Geometry.Symplectic.Floer.Linearization.Pullback
+public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.LeftCapping.Domain
 public import TauCeti.Geometry.Symplectic.Floer.SemiFredholm.Adjoint
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Calculus.ContDiff.Bounds
-import TauCeti.Analysis.Complex.Basic
-import TauCeti.Analysis.Complex.RealChart
 import TauCeti.Analysis.SpecialFunctions.SmoothTransition
 import TauCeti.Geometry.Symplectic.Floer.SemiFredholm.Patching
 import TauCeti.Topology.Compactness.Normed
@@ -51,6 +48,9 @@ steps that do not depend on the domain are shared with the pair of pants through
 The end estimates along the input-exchange family capped at `0` are supplied in
 `TauCeti.Geometry.Symplectic.Floer.PairOfPants.LeftCapping.Adjoint`.
 
+The geometry of the capped surface, its two end charts and its cores `Σ_T`, is in
+`TauCeti.Geometry.Symplectic.Floer.PairOfPants.LeftCapping.Domain`.
+
 ## References
 
 * D. McDuff and D. Salamon, *J-holomorphic curves and symplectic topology*, 2nd ed., Section 3.1
@@ -70,240 +70,101 @@ open Floer
 
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V] {c : ℝ}
 
-/-! ### The ends of the capped surface -/
-
-/-- The capped surface `ℂ ∖ {1}`, in real coordinates. -/
-private def cappedDomain : Set (ℝ × ℝ) := {z | Complex.equivRealProdCLM.symm z ≠ 1}
-
-private theorem mem_cappedDomain {z : ℝ × ℝ} :
-    z ∈ cappedDomain ↔ Complex.equivRealProdCLM.symm z ≠ 1 :=
-  Iff.rfl
-
-private theorem isOpen_cappedDomain : IsOpen cappedDomain :=
-  isOpen_ne_fun Complex.equivRealProdCLM.symm.continuous continuous_const
-
-/-- The longitudinal coordinate of the end `e` of the capped surface: on the input end at `1`
-(`true`) the first positive end coordinate of the pair of pants, on the output end (`false`) the
-first positive end coordinate of the output end recentred at `c`. -/
-private noncomputable def cappedEndCoord (c : ℝ) : Bool → ℝ × ℝ → ℝ
-  | true, z => (positiveEndCoord one z).1
-  | false, z => (positiveEndCoord inf (z - (c, 0))).1
-
-/-- The chart of the end `e` of the capped surface: the positive end chart `φ'_1` on the input
-end, and `c + φ'_∞` on the output end. -/
-private noncomputable def cappedEndChart (c : ℝ) : Bool → ℝ × ℝ → ℝ × ℝ
-  | true => positiveEndChart one
-  | false => fun ζ ↦ positiveEndChart inf ζ + (c, 0)
-
-/-- The longitudinal coordinate recovers the first coordinate of a point of the end chart. -/
-private theorem cappedEndCoord_cappedEndChart (e : Bool) (ζ : ℝ × ℝ) :
-    cappedEndCoord c e (cappedEndChart c e ζ) = ζ.1 := by
-  cases e <;> simp [cappedEndCoord, cappedEndChart]
-
-private theorem contDiff_cappedEndChart (e : Bool) {n : WithTop ℕ∞} :
-    ContDiff ℝ n (cappedEndChart c e) := by
-  cases e
-  · exact (contDiff_positiveEndChart inf n).add contDiff_const
-  · exact contDiff_positiveEndChart one n
-
-/-- Away from `c`, the coordinate of the output end exceeds `r` exactly off the closed disc
-`‖w - c‖ ≤ 2 exp (2πr)`. -/
-private theorem lt_cappedEndCoord_false_iff {r : ℝ} {z : ℝ × ℝ}
-    (hz : Complex.equivRealProdCLM.symm z ≠ c) :
-    r < cappedEndCoord c false z ↔
-      2 * Real.exp (2 * π * r) < ‖Complex.equivRealProdCLM.symm z - c‖ := by
-  rw [cappedEndCoord, lt_fst_positiveEndCoord_inf_iff,
-    TauCeti.Complex.equivRealProdCLM_symm_sub_prodMk_zero]
-  rw [TauCeti.Complex.equivRealProdCLM_symm_sub_prodMk_zero]
-  exact sub_ne_zero.2 hz
-
-/-- On the closed disc `‖w - c‖ ≤ 2 exp (2πr)` with `r ≥ 0`, the coordinate of the output end is at
-most `r`. -/
-private theorem cappedEndCoord_false_le {r : ℝ} (hr : 0 ≤ r) {z : ℝ × ℝ}
-    (hz : ‖Complex.equivRealProdCLM.symm z - c‖ ≤ 2 * Real.exp (2 * π * r)) :
-    cappedEndCoord c false z ≤ r := by
-  rw [cappedEndCoord, fst_positiveEndCoord, endSign_inf, neg_one_mul]
-  refine neg_re_endCoord_inf_le hr ?_
-  rwa [TauCeti.Complex.equivRealProdCLM_symm_sub_prodMk_zero]
-
-/-- Away from `1`, the coordinate of the input end is at most `r` exactly off the open disc
-`‖w - 1‖ < exp (-2πr) / 2`. -/
-private theorem cappedEndCoord_true_le_iff {r : ℝ} {z : ℝ × ℝ} (hz : z ∈ cappedDomain) :
-    cappedEndCoord c true z ≤ r ↔
-      Real.exp (-(2 * π * r)) / 2 ≤ ‖Complex.equivRealProdCLM.symm z - 1‖ := by
-  rw [cappedEndCoord, fst_positiveEndCoord, endSign_one, one_mul,
-    re_endCoord_le_iff (by decide) (by rw [endCenter_one]; exact hz), endCenter_one]
-
-/-- A point lies beyond the height `0` on at most one end of the capped surface. -/
-private theorem cappedEndCoord_nonpos_of_ne (hc₀ : 0 ≤ c) (hc₁ : c ≤ 1) {e e' : Bool}
-    (hee' : e ≠ e') {z : ℝ × ℝ} (h : 0 < cappedEndCoord c e z) : cappedEndCoord c e' z ≤ 0 := by
-  have h₂ := Complex.norm_sub_ofReal_le_norm_sub_one_add_one hc₀ (by linarith)
-    (Complex.equivRealProdCLM.symm z)
-  cases e <;> cases e' <;> simp only [ne_eq, not_true_eq_false] at hee'
-  · -- Beyond `0` on the output end, `‖w - c‖ > 2`, so `‖w - 1‖ > 1`.
-    have h₁ := two_lt_norm_sub_of_pos_fst_positiveEndCoord_inf_sub h
-    rw [cappedEndCoord, fst_positiveEndCoord, endSign_one, one_mul]
-    exact re_endCoord_nonpos_of_le_norm_sub_endCenter (by decide) (by rw [endCenter_one]; linarith)
-  · -- Beyond `0` on the input end, `‖w - 1‖ < 1/2`, so `‖w - c‖ < 3/2`.
-    have h₁ := norm_sub_one_lt_of_pos_fst_positiveEndCoord_one h
-    refine cappedEndCoord_false_le le_rfl ?_
-    simp only [mul_zero, Real.exp_zero, mul_one]
-    linarith
-
-/-- The coordinate of the input end is smooth on the capped surface. -/
-private theorem contDiffAt_cappedEndCoord_true {z : ℝ × ℝ} (hz : z ∈ cappedDomain)
-    {n : WithTop ℕ∞} : ContDiffAt ℝ n (cappedEndCoord c true) z :=
-  contDiffAt_fst_positiveEndCoord one (by rw [endCenter_one]; exact hz)
-
-/-- The coordinate of the output end is smooth away from `c`. -/
-private theorem contDiffAt_cappedEndCoord_false {z : ℝ × ℝ}
-    (hz : Complex.equivRealProdCLM.symm z ≠ c) {n : WithTop ℕ∞} :
-    ContDiffAt ℝ n (cappedEndCoord c false) z := by
-  have h : Complex.equivRealProdCLM.symm (z - (c, 0)) ≠ inf.endCenter := by
-    rw [TauCeti.Complex.equivRealProdCLM_symm_sub_prodMk_zero, endCenter_inf]
-    exact sub_ne_zero.2 hz
-  exact (contDiffAt_fst_positiveEndCoord inf h).comp z (contDiffAt_id.sub contDiffAt_const)
-
-/-! ### The core of the capped surface -/
-
-/-- The core `Σ_T` of the capped surface: the annulus `exp (-2πT) / 2 ≤ |w - 1|`,
-`|w - c| ≤ 2 exp (2πT)` bounded by the circles `s = T` of the two ends. -/
-private def cappedCore (c T : ℝ) : Set (ℝ × ℝ) :=
-  {z | Real.exp (-(2 * π * T)) / 2 ≤ ‖Complex.equivRealProdCLM.symm z - 1‖ ∧
-    ‖Complex.equivRealProdCLM.symm z - c‖ ≤ 2 * Real.exp (2 * π * T)}
-
-private theorem isCompact_cappedCore (c T : ℝ) : IsCompact (cappedCore c T) := by
-  have hball : IsCompact (Complex.equivRealProdCLM.symm ⁻¹'
-      Metric.closedBall (c : ℂ) (2 * Real.exp (2 * π * T))) :=
-    Complex.equivRealProdCLM.symm.toHomeomorph.isCompact_preimage.2
-      (isCompact_closedBall _ _)
-  refine hball.of_isClosed_subset ?_ fun z hz ↦ ?_
-  · exact (isClosed_le continuous_const (continuous_norm.comp
-      (Complex.equivRealProdCLM.symm.continuous.sub continuous_const))).inter
-      (isClosed_le (continuous_norm.comp
-        (Complex.equivRealProdCLM.symm.continuous.sub continuous_const)) continuous_const)
-  · simpa [dist_eq_norm] using hz.2
-
-private theorem cappedCore_mono (c : ℝ) : Monotone (cappedCore c) := fun T T' h z hz ↦
-  ⟨le_trans (by gcongr) hz.1, hz.2.trans (by gcongr)⟩
-
-private theorem cappedCore_subset (c T : ℝ) : cappedCore c T ⊆ cappedDomain := fun z hz h1 ↦ by
-  have := hz.1
-  rw [h1, sub_self, norm_zero] at this
-  linarith [Real.exp_pos (-(2 * π * T))]
-
-/-- For `T ≥ 0`, a point lies in the core `Σ_T` exactly when it lies in the capped surface and its
-coordinate on each end is at most `T`. -/
-private theorem mem_cappedCore_iff {T : ℝ} (hT : 0 ≤ T) {z : ℝ × ℝ} :
-    z ∈ cappedCore c T ↔ z ∈ cappedDomain ∧ ∀ e, cappedEndCoord c e z ≤ T := by
-  constructor
-  · intro hz
-    refine ⟨cappedCore_subset c T hz, fun e ↦ ?_⟩
-    cases e
-    · exact cappedEndCoord_false_le hT hz.2
-    · exact (cappedEndCoord_true_le_iff (cappedCore_subset c T hz)).2 hz.1
-  rintro ⟨hzU, hle⟩
-  refine ⟨(cappedEndCoord_true_le_iff hzU).1 (hle true), ?_⟩
-  · rcases eq_or_ne (Complex.equivRealProdCLM.symm z) c with hzc | hzc
-    · rw [hzc, sub_self, norm_zero]
-      positivity
-    · exact not_lt.1 fun h ↦ (not_le.2 ((lt_cappedEndCoord_false_iff hzc).2 h)) (hle false)
-
 /-! ### Cutoffs on the capped surface -/
 
 /-- The cutoff `β_e = ψ(2 (s_e - R₀) - 1)` of the end `e`, for the smooth transition function `ψ`.
 It vanishes to first order where `s_e ≤ R₀`, and it is `1` where `s_e ≥ R₀ + 1`. -/
-private noncomputable def cappedEndCutoff (c R₀ : ℝ) (e : Bool) (z : ℝ × ℝ) : ℝ :=
+private noncomputable def collarCutoff (c R₀ : ℝ) (e : Bool) (z : ℝ × ℝ) : ℝ :=
   Real.smoothTransition (2 * (cappedEndCoord c e z - R₀) - 1)
 
-private theorem cappedEndCutoff_eq_zero {R₀ : ℝ} {e : Bool} {z : ℝ × ℝ}
-    (h : cappedEndCoord c e z ≤ R₀) : cappedEndCutoff c R₀ e z = 0 :=
+private theorem collarCutoff_eq_zero {R₀ : ℝ} {e : Bool} {z : ℝ × ℝ}
+    (h : cappedEndCoord c e z ≤ R₀) : collarCutoff c R₀ e z = 0 :=
   Real.smoothTransition.zero_of_nonpos (by linarith)
 
-private theorem cappedEndCutoff_eq_one {R₀ : ℝ} {e : Bool} {z : ℝ × ℝ}
-    (h : R₀ + 1 ≤ cappedEndCoord c e z) : cappedEndCutoff c R₀ e z = 1 :=
+private theorem collarCutoff_eq_one {R₀ : ℝ} {e : Bool} {z : ℝ × ℝ}
+    (h : R₀ + 1 ≤ cappedEndCoord c e z) : collarCutoff c R₀ e z = 1 :=
   Real.smoothTransition.one_of_one_le (by linarith)
 
-private theorem cappedEndCutoff_nonneg (R₀ : ℝ) (e : Bool) (z : ℝ × ℝ) :
-    0 ≤ cappedEndCutoff c R₀ e z :=
+private theorem collarCutoff_nonneg (R₀ : ℝ) (e : Bool) (z : ℝ × ℝ) :
+    0 ≤ collarCutoff c R₀ e z :=
   Real.smoothTransition.nonneg _
 
-private theorem cappedEndCutoff_le_one (R₀ : ℝ) (e : Bool) (z : ℝ × ℝ) :
-    cappedEndCutoff c R₀ e z ≤ 1 :=
+private theorem collarCutoff_le_one (R₀ : ℝ) (e : Bool) (z : ℝ × ℝ) :
+    collarCutoff c R₀ e z ≤ 1 :=
   Real.smoothTransition.le_one _
 
 /-- For `R₀ ≥ 0`, at a point of the capped surface either the cutoff of the end `e` vanishes
 nearby, or the coordinate of the end is smooth there. Near `c`, where the coordinate of the output
 end is not smooth, the cutoff of the output end vanishes. -/
-private theorem cappedEndCutoff_eventuallyEq_zero_or_contDiffAt {R₀ : ℝ} (hR₀ : 0 ≤ R₀)
+private theorem collarCutoff_eventuallyEq_zero_or_contDiffAt {R₀ : ℝ} (hR₀ : 0 ≤ R₀)
     (e : Bool) {z : ℝ × ℝ} (hz : z ∈ cappedDomain) :
-    cappedEndCutoff c R₀ e =ᶠ[𝓝 z] 0 ∨ ∀ n : WithTop ℕ∞, ContDiffAt ℝ n (cappedEndCoord c e) z := by
+    collarCutoff c R₀ e =ᶠ[𝓝 z] 0 ∨ ∀ n : WithTop ℕ∞, ContDiffAt ℝ n (cappedEndCoord c e) z := by
   cases e
   · rcases eq_or_ne (Complex.equivRealProdCLM.symm z) c with hzc | hzc
     · refine .inl ?_
       have hopen : IsOpen {w : ℝ × ℝ | ‖Complex.equivRealProdCLM.symm w - c‖ < 2} :=
         isOpen_lt (by fun_prop) continuous_const
       filter_upwards [hopen.mem_nhds (by simp [hzc])] with w hw
-      refine cappedEndCutoff_eq_zero ((cappedEndCoord_false_le le_rfl ?_).trans hR₀)
+      refine collarCutoff_eq_zero ((cappedEndCoord_false_le le_rfl ?_).trans hR₀)
       simp only [mul_zero, Real.exp_zero, mul_one]
       exact hw.le
     · exact .inr fun n ↦ contDiffAt_cappedEndCoord_false hzc
   · exact .inr fun n ↦ contDiffAt_cappedEndCoord_true hz
 
 /-- The derivative of the cutoff of the end `e` where the coordinate of the end is smooth. -/
-private theorem hasFDerivAt_cappedEndCutoff (R₀ : ℝ) {e : Bool} {z : ℝ × ℝ}
+private theorem hasFDerivAt_collarCutoff (R₀ : ℝ) {e : Bool} {z : ℝ × ℝ}
     (hs : ContDiffAt ℝ 1 (cappedEndCoord c e) z) :
-    HasFDerivAt (cappedEndCutoff c R₀ e)
+    HasFDerivAt (collarCutoff c R₀ e)
       (deriv Real.smoothTransition (2 * (cappedEndCoord c e z - R₀) - 1) •
         (2 : ℝ) • fderiv ℝ (cappedEndCoord c e) z) z :=
   (((hs.differentiableAt one_ne_zero).hasFDerivAt.sub_const R₀).const_mul 2 |>.sub_const
     1).smoothTransition
 
 /-- The cutoff of an end is smooth on the capped surface, for `R₀ ≥ 0`. -/
-private theorem contDiffAt_cappedEndCutoff {R₀ : ℝ} (hR₀ : 0 ≤ R₀) (e : Bool) {z : ℝ × ℝ}
-    (hz : z ∈ cappedDomain) {n : ℕ∞} : ContDiffAt ℝ n (cappedEndCutoff c R₀ e) z := by
-  rcases cappedEndCutoff_eventuallyEq_zero_or_contDiffAt hR₀ e hz with h | h
+private theorem contDiffAt_collarCutoff {R₀ : ℝ} (hR₀ : 0 ≤ R₀) (e : Bool) {z : ℝ × ℝ}
+    (hz : z ∈ cappedDomain) {n : ℕ∞} : ContDiffAt ℝ n (collarCutoff c R₀ e) z := by
+  rcases collarCutoff_eventuallyEq_zero_or_contDiffAt hR₀ e hz with h | h
   · exact contDiffAt_const (c := (0 : ℝ)).congr_of_eventuallyEq h
   · exact Real.smoothTransition.contDiff.contDiffAt.comp z
       ((contDiffAt_const.mul ((h n).sub contDiffAt_const)).sub contDiffAt_const)
 
 /-- Off the collar `R₀ ≤ s_e ≤ R₀ + 1`, the derivative of the cutoff of the end `e` vanishes. -/
-private theorem mem_Icc_of_fderiv_cappedEndCutoff_ne_zero {R₀ : ℝ} (hR₀ : 0 ≤ R₀) {e : Bool}
-    {z : ℝ × ℝ} (hz : z ∈ cappedDomain) (h : fderiv ℝ (cappedEndCutoff c R₀ e) z ≠ 0) :
+private theorem mem_Icc_of_fderiv_collarCutoff_ne_zero {R₀ : ℝ} (hR₀ : 0 ≤ R₀) {e : Bool}
+    {z : ℝ × ℝ} (hz : z ∈ cappedDomain) (h : fderiv ℝ (collarCutoff c R₀ e) z ≠ 0) :
     cappedEndCoord c e z ∈ Icc R₀ (R₀ + 1) := by
-  rcases cappedEndCutoff_eventuallyEq_zero_or_contDiffAt hR₀ e hz with h₀ | h₀
+  rcases collarCutoff_eventuallyEq_zero_or_contDiffAt hR₀ e hz with h₀ | h₀
   · exact absurd ((hasFDerivAt_const (0 : ℝ) z).congr_of_eventuallyEq h₀).fderiv h
-  rw [(hasFDerivAt_cappedEndCutoff R₀ (h₀ 1)).fderiv] at h
+  rw [(hasFDerivAt_collarCutoff R₀ (h₀ 1)).fderiv] at h
   refine ⟨?_, ?_⟩ <;> by_contra! h'
   · exact h (by rw [Real.smoothTransition.deriv_of_nonpos (by linarith), zero_smul])
   · exact h (by rw [Real.smoothTransition.deriv_of_one_le (by linarith), zero_smul])
 
 /-- Where the coordinate of the end is at most `R₀`, the cutoff of the end has derivative zero. -/
-private theorem fderiv_cappedEndCutoff_eq_zero {R₀ : ℝ} (hR₀ : 0 ≤ R₀) {e : Bool} {z : ℝ × ℝ}
+private theorem fderiv_collarCutoff_eq_zero {R₀ : ℝ} (hR₀ : 0 ≤ R₀) {e : Bool} {z : ℝ × ℝ}
     (hz : z ∈ cappedDomain) (h : cappedEndCoord c e z ≤ R₀) :
-    fderiv ℝ (cappedEndCutoff c R₀ e) z = 0 := by
+    fderiv ℝ (collarCutoff c R₀ e) z = 0 := by
   by_contra h'
-  have := (mem_Icc_of_fderiv_cappedEndCutoff_ne_zero hR₀ hz h').1
+  have := (mem_Icc_of_fderiv_collarCutoff_ne_zero hR₀ hz h').1
   -- At `s_e = R₀` the cutoff has derivative `ψ'(-1) = 0`.
   have hs : cappedEndCoord c e z = R₀ := le_antisymm h this
-  rcases cappedEndCutoff_eventuallyEq_zero_or_contDiffAt hR₀ e hz with h₀ | h₀
+  rcases collarCutoff_eventuallyEq_zero_or_contDiffAt hR₀ e hz with h₀ | h₀
   · exact h' ((hasFDerivAt_const (0 : ℝ) z).congr_of_eventuallyEq h₀).fderiv
-  · exact h' (by rw [(hasFDerivAt_cappedEndCutoff R₀ (h₀ 1)).fderiv, hs,
+  · exact h' (by rw [(hasFDerivAt_collarCutoff R₀ (h₀ 1)).fderiv, hs,
       Real.smoothTransition.deriv_of_nonpos (by linarith), zero_smul])
 
 /-- The cutoff `1 - ∑_e β_e` of the core of the capped surface. -/
 private noncomputable def cappedCoreCutoff (c R₀ : ℝ) (z : ℝ × ℝ) : ℝ :=
-  1 - ∑ e, cappedEndCutoff c R₀ e z
+  1 - ∑ e, collarCutoff c R₀ e z
 
 private theorem contDiffAt_cappedCoreCutoff {R₀ : ℝ} (hR₀ : 0 ≤ R₀) {z : ℝ × ℝ}
     (hz : z ∈ cappedDomain) {n : ℕ∞} : ContDiffAt ℝ n (cappedCoreCutoff c R₀) z :=
-  contDiffAt_const.sub (ContDiffAt.sum fun e _ ↦ contDiffAt_cappedEndCutoff hR₀ e hz)
+  contDiffAt_const.sub (ContDiffAt.sum fun e _ ↦ contDiffAt_collarCutoff hR₀ e hz)
 
 private theorem fderiv_cappedCoreCutoff {R₀ : ℝ} (hR₀ : 0 ≤ R₀) {z : ℝ × ℝ}
     (hz : z ∈ cappedDomain) :
-    fderiv ℝ (cappedCoreCutoff c R₀) z = -∑ e, fderiv ℝ (cappedEndCutoff c R₀ e) z := by
-  have hd (e : Bool) : DifferentiableAt ℝ (cappedEndCutoff c R₀ e) z :=
-    (contDiffAt_cappedEndCutoff hR₀ e hz (n := 1)).differentiableAt one_ne_zero
+    fderiv ℝ (cappedCoreCutoff c R₀) z = -∑ e, fderiv ℝ (collarCutoff c R₀ e) z := by
+  have hd (e : Bool) : DifferentiableAt ℝ (collarCutoff c R₀ e) z :=
+    (contDiffAt_collarCutoff hR₀ e hz (n := 1)).differentiableAt one_ne_zero
   unfold cappedCoreCutoff
   rw [fderiv_const_sub, fderiv_fun_sum fun e _ ↦ hd e]
 
@@ -313,10 +174,10 @@ variable (hc₀ : 0 ≤ c) (hc₁ : c ≤ 1)
 include hc₀ hc₁
 
 /-- At a point beyond `R₀ ≥ 0` on the end `e`, the cutoff of the other end vanishes. -/
-private theorem cappedEndCutoff_eq_zero_of_ne {R₀ : ℝ} (hR₀ : 0 ≤ R₀) {e e' : Bool}
+private theorem collarCutoff_eq_zero_of_ne {R₀ : ℝ} (hR₀ : 0 ≤ R₀) {e e' : Bool}
     (hee' : e ≠ e') {z : ℝ × ℝ} (h : R₀ < cappedEndCoord c e z) :
-    cappedEndCutoff c R₀ e' z = 0 :=
-  cappedEndCutoff_eq_zero ((cappedEndCoord_nonpos_of_ne hc₀ hc₁ hee' (by linarith)).trans hR₀)
+    collarCutoff c R₀ e' z = 0 :=
+  collarCutoff_eq_zero ((cappedEndCoord_nonpos_of_ne hc₀ hc₁ hee' (by linarith)).trans hR₀)
 
 /-- At most one end cutoff is nonzero, so the core cutoff lies in `[0, 1]`. -/
 private theorem cappedCoreCutoff_mem_Icc {R₀ : ℝ} (hR₀ : 0 ≤ R₀) (z : ℝ × ℝ) :
@@ -324,11 +185,11 @@ private theorem cappedCoreCutoff_mem_Icc {R₀ : ℝ} (hR₀ : 0 ≤ R₀) (z : 
   by_cases h : ∃ e, R₀ < cappedEndCoord c e z
   · obtain ⟨e, he⟩ := h
     rw [cappedCoreCutoff, Finset.sum_eq_single e (fun e' _ he' ↦
-      cappedEndCutoff_eq_zero_of_ne hc₀ hc₁ hR₀ (Ne.symm he') he) (by simp)]
-    exact ⟨by linarith [cappedEndCutoff_le_one (c := c) R₀ e z],
-      by linarith [cappedEndCutoff_nonneg (c := c) R₀ e z]⟩
+      collarCutoff_eq_zero_of_ne hc₀ hc₁ hR₀ (Ne.symm he') he) (by simp)]
+    exact ⟨by linarith [collarCutoff_le_one (c := c) R₀ e z],
+      by linarith [collarCutoff_nonneg (c := c) R₀ e z]⟩
   · push Not at h
-    simp [cappedCoreCutoff, cappedEndCutoff_eq_zero (h _)]
+    simp [cappedCoreCutoff, collarCutoff_eq_zero (h _)]
 
 private theorem abs_cappedCoreCutoff_le_one {R₀ : ℝ} (hR₀ : 0 ≤ R₀) (z : ℝ × ℝ) :
     |cappedCoreCutoff c R₀ z| ≤ 1 :=
@@ -338,15 +199,15 @@ private theorem abs_cappedCoreCutoff_le_one {R₀ : ℝ} (hR₀ : 0 ≤ R₀) (z
 private theorem cappedCoreCutoff_eq_zero {R₀ : ℝ} (hR₀ : 0 ≤ R₀) {e : Bool} {z : ℝ × ℝ}
     (h : R₀ + 1 ≤ cappedEndCoord c e z) : cappedCoreCutoff c R₀ z = 0 := by
   rw [cappedCoreCutoff, Finset.sum_eq_single e (fun e' _ he' ↦
-    cappedEndCutoff_eq_zero_of_ne hc₀ hc₁ hR₀ (Ne.symm he') (by linarith)) (by simp),
-    cappedEndCutoff_eq_one h, sub_self]
+    collarCutoff_eq_zero_of_ne hc₀ hc₁ hR₀ (Ne.symm he') (by linarith)) (by simp),
+    collarCutoff_eq_one h, sub_self]
 
 /-- Where the derivative of an end cutoff is nonzero, the point lies in `Σ_{R₀ + 1}`. -/
-private theorem mem_cappedCore_of_fderiv_cappedEndCutoff_ne_zero {R₀ : ℝ} (hR₀ : 0 < R₀)
+private theorem mem_cappedCore_of_fderiv_collarCutoff_ne_zero {R₀ : ℝ} (hR₀ : 0 < R₀)
     {e : Bool} {z : ℝ × ℝ} (hz : z ∈ cappedDomain)
-    (h : fderiv ℝ (cappedEndCutoff c R₀ e) z ≠ 0) : z ∈ cappedCore c (R₀ + 1) := by
-  obtain ⟨h₁, h₂⟩ := mem_Icc_of_fderiv_cappedEndCutoff_ne_zero hR₀.le hz h
-  refine (mem_cappedCore_iff (by linarith)).2 ⟨hz, fun e' ↦ ?_⟩
+    (h : fderiv ℝ (collarCutoff c R₀ e) z ≠ 0) : z ∈ cappedCore c (R₀ + 1) := by
+  obtain ⟨h₁, h₂⟩ := mem_Icc_of_fderiv_collarCutoff_ne_zero hR₀.le hz h
+  refine (mem_cappedCore_iff_forall_cappedEndCoord_le (by linarith)).2 ⟨hz, fun e' ↦ ?_⟩
   rcases eq_or_ne e e' with rfl | hee'
   · exact h₂
   · have := cappedEndCoord_nonpos_of_ne hc₀ hc₁ hee' (z := z) (by linarith)
@@ -358,33 +219,33 @@ private theorem mem_cappedCore_of_fderiv_cappedCoreCutoff_ne_zero {R₀ : ℝ} (
     z ∈ cappedCore c (R₀ + 1) := by
   rw [fderiv_cappedCoreCutoff hR₀.le hz, neg_ne_zero] at h
   obtain ⟨e, -, he⟩ := Finset.exists_ne_zero_of_sum_ne_zero h
-  exact mem_cappedCore_of_fderiv_cappedEndCutoff_ne_zero hc₀ hc₁ hR₀ hz he
+  exact mem_cappedCore_of_fderiv_collarCutoff_ne_zero hc₀ hc₁ hR₀ hz he
 
 omit hc₀ hc₁ in
 /-- On `Σ_{R₀}` the core cutoff is `1` to first order. -/
 private theorem cappedCoreCutoff_eq_one_and_fderiv_eq_zero {R₀ : ℝ} (hR₀ : 0 ≤ R₀) {z : ℝ × ℝ}
     (hz : z ∈ cappedCore c R₀) :
     cappedCoreCutoff c R₀ z = 1 ∧ fderiv ℝ (cappedCoreCutoff c R₀) z = 0 := by
-  obtain ⟨hzU, hle⟩ := (mem_cappedCore_iff hR₀).1 hz
-  refine ⟨by simp [cappedCoreCutoff, cappedEndCutoff_eq_zero (hle _)], ?_⟩
+  obtain ⟨hzU, hle⟩ := (mem_cappedCore_iff_forall_cappedEndCoord_le hR₀).1 hz
+  refine ⟨by simp [cappedCoreCutoff, collarCutoff_eq_zero (hle _)], ?_⟩
   rw [fderiv_cappedCoreCutoff hR₀ hzU, neg_eq_zero]
-  exact Finset.sum_eq_zero fun e _ ↦ fderiv_cappedEndCutoff_eq_zero hR₀ hzU (hle e)
+  exact Finset.sum_eq_zero fun e _ ↦ fderiv_collarCutoff_eq_zero hR₀ hzU (hle e)
 
 omit [FiniteDimensional ℝ V] hc₀ hc₁ in
 /-- The cut-off field `β_e η` of the end `e` is supported where `s_e ≥ R₀`. -/
-private theorem tsupport_cappedEndCutoff_smul_subset {R₀ : ℝ} (hR₀ : 0 ≤ R₀) {e : Bool}
+private theorem tsupport_collarCutoff_smul_subset {R₀ : ℝ} (hR₀ : 0 ≤ R₀) {e : Bool}
     {η : ℝ × ℝ → V →L[ℝ] ℝ}
     (hηU : tsupport η ⊆ cappedDomain) :
-    tsupport (fun z ↦ cappedEndCutoff c R₀ e z • η z) ⊆
+    tsupport (fun z ↦ collarCutoff c R₀ e z • η z) ⊆
       {z | z ∈ cappedDomain ∧ R₀ ≤ cappedEndCoord c e z} := by
   intro z hz
   have hzU : z ∈ cappedDomain := hηU (tsupport_smul_subset_right _ _ hz)
   refine ⟨hzU, le_of_not_gt fun h ↦ notMem_tsupport_iff_eventuallyEq.2 ?_ hz⟩
-  rcases cappedEndCutoff_eventuallyEq_zero_or_contDiffAt hR₀ e hzU (c := c) with h₀ | h₀
+  rcases collarCutoff_eventuallyEq_zero_or_contDiffAt hR₀ e hzU (c := c) with h₀ | h₀
   · filter_upwards [h₀] with w hw
     simp [hw]
   · filter_upwards [(h₀ 0).continuousAt.eventually (Iio_mem_nhds h)] with w hw
-    simp [cappedEndCutoff_eq_zero (le_of_lt hw)]
+    simp [collarCutoff_eq_zero (le_of_lt hw)]
 
 omit [FiniteDimensional ℝ V] in
 /-- The cut-off field `(1 - ∑_e β_e) η` of the core is supported in `Σ_{R₀ + 1}`. -/
@@ -394,54 +255,17 @@ private theorem tsupport_cappedCoreCutoff_smul_subset {R₀ : ℝ} (hR₀ : 0 �
     tsupport (fun z ↦ cappedCoreCutoff c R₀ z • η z) ⊆ cappedCore c (R₀ + 1) := by
   intro z hz
   have hzU : z ∈ cappedDomain := hηU (tsupport_smul_subset_right _ _ hz)
-  refine (mem_cappedCore_iff (by linarith)).2 ⟨hzU, fun e ↦ le_of_not_gt fun h ↦
-    notMem_tsupport_iff_eventuallyEq.2 ?_ hz⟩
+  refine (mem_cappedCore_iff_forall_cappedEndCoord_le (by linarith)).2
+    ⟨hzU, fun e ↦ le_of_not_gt fun h ↦ notMem_tsupport_iff_eventuallyEq.2 ?_ hz⟩
   have hs : ContDiffAt ℝ 0 (cappedEndCoord c e) z := by
-    rcases cappedEndCutoff_eventuallyEq_zero_or_contDiffAt hR₀ e hzU (c := c) with h₀ | h₀
+    rcases collarCutoff_eventuallyEq_zero_or_contDiffAt hR₀ e hzU (c := c) with h₀ | h₀
     · -- The cutoff of the end `e` is `1` at `z`, so it does not vanish near `z`.
-      exact absurd (h₀.eq_of_nhds) (by rw [cappedEndCutoff_eq_one (by linarith)]; norm_num)
+      exact absurd (h₀.eq_of_nhds) (by rw [collarCutoff_eq_one (by linarith)]; norm_num)
     · exact h₀ 0
   filter_upwards [hs.continuousAt.eventually (Ioi_mem_nhds h)] with w hw
   simp [cappedCoreCutoff_eq_zero hc₀ hc₁ hR₀ (le_of_lt hw)]
 
 end Geometry
-
-/-! ### Covector fields read on the ends -/
-
-/-- The coordinate of each end is bounded above on a compact subset of the capped surface. -/
-private theorem exists_forall_cappedEndCoord_le {K : Set (ℝ × ℝ)} (hK : IsCompact K)
-    (hKU : K ⊆ cappedDomain) (e : Bool) : ∃ N, ∀ z ∈ K, cappedEndCoord c e z ≤ N := by
-  cases e
-  · simpa only [cappedEndCoord] using exists_forall_fst_positiveEndCoord_inf_sub_le hK
-  · obtain ⟨N, hN⟩ := hK.exists_bound_of_continuousOn (f := cappedEndCoord c true)
-      fun z hz ↦ (contDiffAt_cappedEndCoord_true (hKU hz) (n := 0)).continuousAt.continuousWithinAt
-    exact ⟨N, fun z hz ↦ (Real.le_norm_self _).trans (hN z hz)⟩
-
-omit [FiniteDimensional ℝ V] in
-/-- If `J` is `C¹` along `u` and `u` is `C¹` on the capped surface, a `C¹` covector field with
-compact support in the capped surface has integrable `W^{1,2}` energy density in the chart of each
-end, read as the pulled-back form, over every half-cylinder `(a, ∞) × [0, 1]`: it vanishes far out
-on the end. -/
-private theorem integrableOn_sobolevDensity_covectorPullback_cappedEndChart
-    {J : ℝ × ℝ → V → V →L[ℝ] V} {u : ℝ × ℝ → V}
-    (hJ : ∀ z ∈ cappedDomain, ContDiffAt ℝ 1 (Function.uncurry J) (z, u z))
-    (hu : ∀ z ∈ cappedDomain, ContDiffAt ℝ 1 u z) {η : ℝ × ℝ → V →L[ℝ] ℝ}
-    (hη : ContDiff ℝ 1 η) (hηc : HasCompactSupport η) (hηU : tsupport η ⊆ cappedDomain)
-    (e : Bool) (a : ℝ) :
-    IntegrableOn (sobolevDensity (covectorPullback (cappedEndChart c e) J u η))
-      (Ioi a ×ˢ Icc 0 1) := by
-  obtain ⟨N, hN⟩ := exists_forall_cappedEndCoord_le (c := c) hηc.isCompact hηU e
-  refine integrableOn_sobolevDensity_of_eventuallyEq_zero
-    (continuous_sobolevDensity
-      (contDiff_covectorPullback (contDiff_cappedEndChart e) hJ hu hη hηU)) (N := N)
-    (fun ζ hζN ↦ ?_) a
-  filter_upwards [(isOpen_lt continuous_const continuous_fst).mem_nhds hζN] with ζ' hζ'
-  have h₀ : η (cappedEndChart c e ζ') = 0 := by
-    refine image_eq_zero_of_notMem_tsupport fun h ↦ ?_
-    have := hN _ h
-    rw [cappedEndCoord_cappedEndChart] at this
-    linarith
-  simp [covectorPullback_apply, h₀]
 
 /-! ### The formal adjoint on cut-off covector fields -/
 
@@ -449,7 +273,7 @@ private theorem integrableOn_sobolevDensity_covectorPullback_cappedEndChart
 of the pulled-back form, in the chart of the end `e`, of covector fields supported beyond the
 height `R_e` of that end, against a weight `w`, then for `R_e < R₀` the energy of a covector field
 beyond `R₀ + 1` on that end is controlled by the `w`-weighted norm of `D^* (β_e η)`. -/
-private theorem setIntegral_sobolevDensity_covectorPullback_le_of_cappedEndCutoff
+private theorem setIntegral_sobolevDensity_covectorPullback_le_of_collarCutoff
     (ω : SymplecticForm V) (hc₀ : 0 ≤ c) (hc₁ : c ≤ 1) {J : ℝ × ℝ → V → V →L[ℝ] V}
     {Ks Kt : ℝ × ℝ → V → ℝ} {u : ℝ × ℝ → V}
     (hJ : ∀ z ∈ cappedDomain, ContDiffAt ℝ 1 (Function.uncurry J) (z, u z))
@@ -464,49 +288,49 @@ private theorem setIntegral_sobolevDensity_covectorPullback_le_of_cappedEndCutof
           sobolevDensity (covectorPullback (cappedEndChart c e) J u η) ζ ≤
         Ce * ∫ z, w z * ‖ω.floerLinearizationAdjoint J Ks Kt u η z‖ ^ 2)
     {M B Λ : ℝ}
-    (hM : ∀ z ∈ cappedCore c (R₀ + 1), ‖fderiv ℝ (cappedEndCutoff c R₀ e) z‖ ≤ M)
-    (hB : ∀ z ∈ cappedCore c (R₀ + 1), ‖J z (u z)‖ ≤ B) (hΛ₀ : 0 ≤ Λ)
+    (hM : ∀ z ∈ cappedCore c (R₀ + 1), ‖fderiv ℝ (collarCutoff c R₀ e) z‖ ≤ M)
+    (hB : ∀ z ∈ cappedCore c (R₀ + 1), ‖J z (u z)‖ ≤ B)
     (hΛ : ∀ z ∈ cappedCore c (R₀ + 1), w z ≤ Λ) {η : ℝ × ℝ → V →L[ℝ] ℝ}
     (hη : ContDiff ℝ 2 η) (hηc : HasCompactSupport η) (hηU : tsupport η ⊆ cappedDomain) :
     ∫ ζ in Ioi (R₀ + 1) ×ˢ Icc (0 : ℝ) 1,
         sobolevDensity (covectorPullback (cappedEndChart c e) J u η) ζ ≤
       max Ce 0 * (2 * (∫ z, w z * ‖ω.floerLinearizationAdjoint J Ks Kt u η z‖ ^ 2) +
         2 * (M * (1 + B)) ^ 2 * Λ * ∫ z in cappedCore c (R₀ + 1), ‖η z‖ ^ 2) := by
-  have hβη : ContDiff ℝ 2 fun z ↦ cappedEndCutoff c R₀ e z • η z :=
+  have hβη : ContDiff ℝ 2 fun z ↦ collarCutoff c R₀ e z • η z :=
     (ContinuousLinearMap.lsmul ℝ ℝ).contDiff_of_tsupport_subset_right
-      (fun z hz ↦ (contDiffAt_cappedEndCutoff (by linarith) e hz).contDiffWithinAt)
+      (fun z hz ↦ (contDiffAt_collarCutoff (by linarith) e hz).contDiffWithinAt)
       hη.contDiffOn isOpen_cappedDomain hηU
   have hD₀ : 0 ≤ ∫ z, w z * ‖ω.floerLinearizationAdjoint J Ks Kt u
-      (fun z ↦ cappedEndCutoff c R₀ e z • η z) z‖ ^ 2 :=
+      (fun z ↦ collarCutoff c R₀ e z • η z) z‖ ^ 2 :=
     integral_nonneg fun z ↦ by have := hw z; positivity
   calc _ = ∫ ζ in Ioi (R₀ + 1) ×ˢ Icc (0 : ℝ) 1, sobolevDensity (covectorPullback
-        (cappedEndChart c e) J u fun z ↦ cappedEndCutoff c R₀ e z • η z) ζ := by
+        (cappedEndChart c e) J u fun z ↦ collarCutoff c R₀ e z • η z) ζ := by
         refine setIntegral_congr_fun (measurableSet_Ioi.prod measurableSet_Icc) fun ζ hζ ↦ ?_
         refine (sobolevDensity_congr_of_eventuallyEq ?_).symm
         filter_upwards [(isOpen_lt continuous_const continuous_fst).mem_nhds hζ.1] with ζ' hζ'
-        rw [covectorPullback_fun_smul, cappedEndCutoff_eq_one
+        rw [covectorPullback_fun_smul, collarCutoff_eq_one
           (by rw [cappedEndCoord_cappedEndChart]; exact le_of_lt hζ'), one_smul]
     _ ≤ ∫ ζ in Ioi 2 ×ˢ Icc (0 : ℝ) 1, sobolevDensity (covectorPullback
-        (cappedEndChart c e) J u fun z ↦ cappedEndCutoff c R₀ e z • η z) ζ :=
+        (cappedEndChart c e) J u fun z ↦ collarCutoff c R₀ e z • η z) ζ :=
         setIntegral_mono_set (integrableOn_sobolevDensity_covectorPullback_cappedEndChart hJ hu
-          (hβη.of_le one_le_two) (hηc.mono (support_smul_subset_right (cappedEndCutoff c R₀ e) η))
+          (hβη.of_le one_le_two) (hηc.mono (support_smul_subset_right (collarCutoff c R₀ e) η))
           ((tsupport_smul_subset_right _ _).trans hηU) e 2)
           (ae_of_all _ fun ζ ↦ sobolevDensity_nonneg _ ζ)
           (.of_forall fun _ hζ ↦ prod_mono (Ioi_subset_Ioi (by linarith)) subset_rfl hζ)
     _ ≤ Ce * ∫ z, w z * ‖ω.floerLinearizationAdjoint J Ks Kt u
-          (fun z ↦ cappedEndCutoff c R₀ e z • η z) z‖ ^ 2 :=
-        hend hβη (hηc.mono (support_smul_subset_right (cappedEndCutoff c R₀ e) η)) fun z hz ↦ by
-          obtain ⟨hzU, hzR⟩ := tsupport_cappedEndCutoff_smul_subset (by linarith) hηU hz
+          (fun z ↦ collarCutoff c R₀ e z • η z) z‖ ^ 2 :=
+        hend hβη (hηc.mono (support_smul_subset_right (collarCutoff c R₀ e) η)) fun z hz ↦ by
+          obtain ⟨hzU, hzR⟩ := tsupport_collarCutoff_smul_subset (by linarith) hηU hz
           exact ⟨hzU, hRe.trans_le hzR⟩
     _ ≤ _ := (mul_le_mul_of_nonneg_right (le_max_left _ _) hD₀).trans
         (mul_le_mul_of_nonneg_left
           (ω.integral_mul_norm_floerLinearizationAdjoint_fun_smul_sq_le
           isOpen_cappedDomain hJ hKs hKt hu (isCompact_cappedCore c (R₀ + 1))
-          (fun z hz ↦ contDiffAt_cappedEndCutoff (by linarith) e hz)
-          (fun z _ ↦ abs_le.2 ⟨by linarith [cappedEndCutoff_nonneg (c := c) R₀ e z],
-            cappedEndCutoff_le_one R₀ e z⟩)
-          (fun z hz ↦ mem_cappedCore_of_fderiv_cappedEndCutoff_ne_zero hc₀ hc₁ (by linarith) hz)
-          hM hB hw hwc hΛ₀ hΛ (hη.of_le one_le_two) hηc hηU) (le_max_right _ _))
+          (fun z hz ↦ contDiffAt_collarCutoff (by linarith) e hz)
+          (fun z _ ↦ abs_le.2 ⟨by linarith [collarCutoff_nonneg (c := c) R₀ e z],
+            collarCutoff_le_one R₀ e z⟩)
+          (fun z hz ↦ mem_cappedCore_of_fderiv_collarCutoff_ne_zero hc₀ hc₁ (by linarith) hz)
+          hM hB hw hwc hΛ (hη.of_le one_le_two) hηc hηU) (le_max_right _ _))
 
 /-! ### Patching -/
 
@@ -549,7 +373,7 @@ private theorem exists_forall_sum_setIntegral_add_setIntegral_le_of_capped_aux
     fun z hz ↦ ((hJ z (hKU hz)).continuousAt.comp₂ continuousAt_id
       (hu z (hKU hz)).continuousAt).continuousWithinAt
   obtain ⟨M, hMe, hMc⟩ := hK.exists_forall_norm_fderiv_le
-    (fun e z hz ↦ contDiffAt_cappedEndCutoff (by linarith) e (hKU hz))
+    (fun e z hz ↦ contDiffAt_collarCutoff (by linarith) e (hKU hz))
     fun z hz ↦ fderiv_cappedCoreCutoff (by linarith) (hKU hz)
   obtain ⟨Λ, hΛ₀, hΛ⟩ := hK.exists_forall_le_and_one_le_mul_of_continuousOn (hwc.mono hKU)
     fun z hz ↦ hwS z (hKU hz)
@@ -566,8 +390,8 @@ private theorem exists_forall_sum_setIntegral_add_setIntegral_le_of_capped_aux
   have hX : 0 ≤ X := integral_nonneg fun z ↦ by have := hw z; positivity
   have hY : 0 ≤ Y := setIntegral_nonneg hK.measurableSet fun _ _ ↦ sq_nonneg _
   -- The ends and the core, through their cutoffs.
-  have hends (e : Bool) := ω.setIntegral_sobolevDensity_covectorPullback_le_of_cappedEndCutoff
-    hc₀ hc₁ (J := J') hJ hKs hKt hu hw hwc hR₀ e (hR e) (hend e) (hMe e) hB hΛ₀
+  have hends (e : Bool) := ω.setIntegral_sobolevDensity_covectorPullback_le_of_collarCutoff
+    hc₀ hc₁ (J := J') hJ hKs hKt hu hw hwc hR₀ e (hR e) (hend e) (hMe e) hB
     (fun z hz ↦ (hΛ z hz).1) hη hηc hηU
   have hcore : ∫ z in cappedCore c R₀, sobolevDensity η z ≤
       C₀ * (Λ * (2 * X + 2 * c' ^ 2 * Λ * Y) + Y) :=
@@ -585,7 +409,7 @@ private theorem exists_forall_sum_setIntegral_add_setIntegral_le_of_capped_aux
         (fun z hz ↦ contDiffAt_cappedCoreCutoff (by linarith) hz)
         (fun z _ ↦ abs_cappedCoreCutoff_le_one hc₀ hc₁ (by linarith) z)
         (fun z hz ↦ mem_cappedCore_of_fderiv_cappedCoreCutoff_ne_zero hc₀ hc₁ (by linarith) hz)
-        hMc hB hw hwc hΛ₀ (fun z hz ↦ (hΛ z hz).1) (hη.of_le one_le_two) hηc hηU)
+        hMc hB hw hwc (fun z hz ↦ (hΛ z hz).1) (hη.of_le one_le_two) hηc hηU)
   -- Summing the pieces.
   exact sum_add_le_mul_add_of_weight (fun e ↦ le_max_right (C e) 0) hC₀ hΛ₀ hX hY hends hcore
 
@@ -652,8 +476,7 @@ theorem
             ‖Complex.equivRealProdCLM.symm z - c‖ ≤ 2 * Real.exp (2 * π * (T + 1))},
             ‖η z‖ ^ 2) := by
   -- Index the ends by `Bool`, with `true` the input end at `1`. Membership in `cappedDomain` is
-  -- by definition `Complex.equivRealProdCLM.symm z ≠ 1` (`mem_cappedDomain`), so the hypotheses
-  -- on the capped surface apply as stated.
+  -- `Complex.equivRealProdCLM.symm z ≠ 1` (`mem_cappedDomain`), which converts the hypotheses.
   let Ce : Bool → ℝ := fun e ↦ if e then Cin else Cout
   let Re : Bool → ℝ := fun e ↦ if e then Rin else Rout
   have hend (e : Bool) ⦃η : ℝ × ℝ → V →L[ℝ] ℝ⦄ (hη : ContDiff ℝ 2 η)
@@ -664,19 +487,23 @@ theorem
         Ce e * ∫ z, w z * ‖ω.floerLinearizationAdjoint
           (fun w y ↦ (J w y).toLinearMap.toContinuousLinearMap) Ks Kt u η z‖ ^ 2 := by
     cases e
-    · simpa only [Ce, cappedEndChart, Bool.false_eq_true, ↓reduceIte] using hendOut hη hηc
-        (by simpa only [Re, mem_cappedDomain, cappedEndCoord, Bool.false_eq_true, ↓reduceIte]
-          using hηR)
-    · simpa only [Ce, cappedEndChart, ↓reduceIte] using hendIn hη hηc
-        (by simpa only [Re, mem_cappedDomain, cappedEndCoord, ↓reduceIte] using hηR)
+    · simpa only [Ce, cappedEndChart_false, Bool.false_eq_true, ↓reduceIte] using hendOut hη hηc
+        (by simpa only [Re, mem_cappedDomain, cappedEndCoord_false, Bool.false_eq_true,
+          ↓reduceIte] using hηR)
+    · simpa only [Ce, cappedEndChart_true, ↓reduceIte] using hendIn hη hηc
+        (by simpa only [Re, mem_cappedDomain, cappedEndCoord_true, ↓reduceIte] using hηR)
   obtain ⟨C', hC', T, hT, hest⟩ := exists_forall_sum_setIntegral_add_setIntegral_le_of_forall_le
     (K := cappedCore c) (isCompact_cappedCore c) (cappedCore_mono c) (r := 1)
     (S := cappedDomain) (R := Re)
     (G := fun e η ↦ covectorPullback (cappedEndChart c e)
       (fun w y ↦ (J w y).toLinearMap.toContinuousLinearMap) u η) fun _ hR₀ hR ↦
-      ω.exists_forall_sum_setIntegral_add_setIntegral_le_of_capped_aux hc₀ hc₁ hJ hKs hKt hu hc
-        hw hwc hwS hend hR₀ hR
+      ω.exists_forall_sum_setIntegral_add_setIntegral_le_of_capped_aux hc₀ hc₁
+        (fun z hz ↦ hJ z (mem_cappedDomain.1 hz)) (fun z hz ↦ hKs z (mem_cappedDomain.1 hz))
+        (fun z hz ↦ hKt z (mem_cappedDomain.1 hz)) (fun z hz ↦ hu z (mem_cappedDomain.1 hz))
+        (fun z hz ↦ hc z (mem_cappedDomain.1 hz)) hw (hwc.mono fun _ ↦ mem_cappedDomain.1)
+        (fun z hz ↦ hwS z (mem_cappedDomain.1 hz)) hend hR₀ hR
   refine ⟨C', hC', T, hT, fun η hη hηc hηU ↦ ?_⟩
-  simpa only [Fintype.sum_bool, cappedEndChart, cappedCore] using hest hη hηc hηU
+  simpa only [Fintype.sum_bool, cappedEndChart_true, cappedEndChart_false, cappedCore_eq_setOf]
+    using hest hη hηc fun _ hz ↦ mem_cappedDomain.2 (hηU hz)
 
 end TauCeti.SymplecticForm

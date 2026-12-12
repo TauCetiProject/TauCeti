@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Group.Hom.Basic
+public import Mathlib.Algebra.GroupWithZero.Action.Hom
+public import Mathlib.Algebra.Module.Defs
 public import Mathlib.Algebra.Order.Archimedean.Basic
 public import Mathlib.Data.Set.Finite.Basic
 public import Mathlib.Order.Interval.Set.Infinite
@@ -22,6 +24,13 @@ If the target is moreover Archimedean, every upper set `{h | C ≤ N h}` of such
 `N` is large: a second homomorphism with infinitely many values already takes infinitely many
 values on it. This produces series of increasing period that meet infinitely many fibres of a
 degree map.
+
+For homomorphisms `N` and `N'` into an Archimedean linearly ordered field, the positive values of
+`N` are positive for `N'` exactly when `N` vanishes or `N'` is a positive multiple of `N`
+(`AddMonoidHom.forall_pos_imp_pos_iff`). So a homomorphism into such a field is determined, up to
+a positive factor, by the set of elements on which it is positive.
+This inclusion of positive sets restricts along any homomorphism into the source
+(`AddMonoidHom.forall_pos_imp_pos_comp`).
 -/
 
 public section
@@ -71,3 +80,46 @@ theorem AddMonoidHom.infinite_image_setOf_le {H G ι : Type*} [AddGroup H] [AddC
   obtain ⟨m, hm⟩ := key h
   have hδtm : δ ((t * m) • u) = 0 := by simp [mul_nsmul, hδt]
   simpa only [map_add, hδtm, add_zero] using hm (t * m) (Nat.le_mul_of_pos_left m ht)
+
+/-- **Homomorphisms with nested positive sets are proportional.** For homomorphisms `N` and `N'`
+from an additive group to an Archimedean linearly ordered field, every element on which `N` is
+positive has positive value under `N'` exactly when `N` vanishes or `N'` is a positive multiple of
+`N`. -/
+theorem AddMonoidHom.forall_pos_imp_pos_iff {H K : Type*} [AddGroup H] [Field K] [LinearOrder K]
+    [IsStrictOrderedRing K] [Archimedean K] {N N' : H →+ K} :
+    (∀ h, 0 < N h → 0 < N' h) ↔ N = 0 ∨ ∃ c : K, 0 < c ∧ N' = c • N := by
+  refine ⟨fun hpos => ?_, ?_⟩
+  · by_cases hN : N = 0
+    · exact .inl hN
+    obtain ⟨u, hu⟩ := N.exists_pos_of_ne_zero hN
+    have hu' := hpos u hu
+    -- A rational below the ratio `N h / N u` is below `N' h / N' u`: if `q = a / b` with `b > 0`,
+    -- the element `b • h - a • u` has positive value under `N`, hence under `N'`.
+    have hrat (h : H) (q : ℚ) (hq : (q : K) < N h / N u) : (q : K) < N' h / N' u := by
+      have hden : (0 : K) < q.den := mod_cast q.pos
+      have hval (F : H →+ K) : F (q.den • h - q.num • u) = q.den * F h - q.num * F u := by
+        simp [nsmul_eq_mul, zsmul_eq_mul]
+      rw [Rat.cast_def, div_lt_div_iff₀ hden hu] at hq
+      have hg := hpos (q.den • h - q.num • u) (by rw [hval]; linarith)
+      rw [hval] at hg
+      rw [Rat.cast_def, div_lt_div_iff₀ hden hu']
+      linarith
+    have hle (h : H) : N h / N u ≤ N' h / N' u :=
+      le_of_forall_rat_lt_imp_le fun q hq => (hrat h q hq).le
+    refine .inr ⟨N' u / N u, div_pos hu' hu, AddMonoidHom.ext fun h => ?_⟩
+    have heq : N h / N u = N' h / N' u :=
+      (hle h).antisymm (by simpa [neg_div] using hle (-h))
+    rw [div_eq_div_iff hu.ne' hu'.ne'] at heq
+    rw [AddMonoidHom.smul_apply, smul_eq_mul]
+    field_simp
+    linarith
+  · rintro (rfl | ⟨c, hc, rfl⟩) h hh
+    · simp at hh
+    · simpa using mul_pos hc hh
+
+/-- **Nested positive sets restrict.** If `N'` is positive wherever `N` is, the same holds for
+their composites with any homomorphism `f`, for instance for their restrictions to a subgroup. -/
+theorem AddMonoidHom.forall_pos_imp_pos_comp {H K G : Type*} [AddZeroClass H] [AddZeroClass K]
+    [AddZeroClass G] [LT G] {N N' : H →+ G} (hN : ∀ h, 0 < N h → 0 < N' h) (f : K →+ H) :
+    ∀ k, 0 < N.comp f k → 0 < N'.comp f k :=
+  fun k ↦ hN (f k)

@@ -55,7 +55,7 @@ theorem exists_extended_cocycle_of_middle
       (∀ i j k, ∀ x ∈ U i ∩ U j ∩ U k, ζ i j x + g i j x • ζ j k x = ζ i k x) ∧
       (∀ i, MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ) (η i) (W' i)) ∧
       (∀ i j, ∀ x ∈ W' i ⊓ W' j, ζ i j x =
-        BergmanSpace.representative (ξ.val i j) (e i x) + g i j x • η j x - η i x) := by
+        WeightedBergmanSpace.representative (ξ.val i j) (e i x) + g i j x • η j x - η i x) := by
   have : CompactSpace X := by
     have hsub : (univ : Set X) ⊆ ⋃ i, closure (W i : Set X) := by
       intro x _
@@ -64,7 +64,7 @@ theorem exists_extended_cocycle_of_middle
     exact ⟨(isCompact_iUnion hKW).of_isClosed_subset isClosed_univ hsub⟩
   have hVU (i : ι) : (W' i : Set X) ⊆ U i :=
     fun x hx ↦ hWU i (subset_closure (h' i hx))
-  let f : ι → ι → X → ℂ := fun i j x ↦ BergmanSpace.representative (ξ.val i j) (e i x)
+  let f : ι → ι → X → ℂ := fun i j x ↦ WeightedBergmanSpace.representative (ξ.val i j) (e i x)
   have hf (i j : ι) : MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ) (f i j) (W' i ⊓ W' j) :=
     mdifferentiableOn_representative_comp_chart (he i)
       (inf_subset_source (subset_source_of_le hW h') i j) (ξ.val i j)
@@ -114,8 +114,8 @@ theorem middleProjection_surjective
     (S := W' i) (f := η i) (he i) (hKI i) (hIW i)
     (fun x hx ↦ hW i (h' i (hIW i hx))) (hη i)
   have hneg (i : ι) (x : X) (hx : x ∈ W'' i) :
-      BergmanSpace.representative ((-H) i) (e i x) = -η i x := by
-    rw [Pi.neg_apply, BergmanSpace.representative_neg _
+      WeightedBergmanSpace.representative ((-H) i) (e i x) = -η i x := by
+    rw [Pi.neg_apply, WeightedBergmanSpace.representative_neg _
       ((e i).map_mem_imageOpens (hW i (h' i (h'' i hx))) hx), hH i x hx]
   have ht : (Z, ξ.val, -H) ∈ compatibleTriples g hW h' h'' := by
     rw [mem_compatibleTriples_iff]

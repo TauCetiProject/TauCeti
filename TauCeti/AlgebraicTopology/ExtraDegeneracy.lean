@@ -17,13 +17,17 @@ This file supplements `Mathlib.AlgebraicTopology.ExtraDegeneracy` with:
 * `ExtraDegeneracy.constAugment`, `ExtraDegeneracy.constSection`,
   `ExtraDegeneracy.constSection_comp_constAugment`: the natural retraction of
   `SimplicialObject.const C ⋙ alternatingFaceMapComplex C` onto `ChainComplex.single₀ C`.
+* `ExtraDegeneracy.homotopy_zero`, `ExtraDegeneracy.homotopy_succ`: degree-`0` and
+  positive-degree contracting homotopy identities for an arbitrary extra degeneracy in a
+  preadditive category.
 -/
 
 public noncomputable section
 
 universe v u
 
-open CategoryTheory Limits
+open CategoryTheory Limits Opposite
+open scoped Simplicial
 
 namespace CategoryTheory.SimplicialObject.Augmented.ExtraDegeneracy
 
@@ -93,5 +97,30 @@ lemma constSection_comp_constAugment {C : Type u} [Category.{v} C] [Preadditive 
   rw [NatTrans.comp_app, HomologicalComplex.comp_f, constSection_app, constAugment_app,
     ChainComplex.fromSingle₀Equiv_symm_apply_f_zero,
     AlgebraicTopology.AlternatingFaceMapComplex.ε_app_f_zero]; simp
+
+/-- Degree-`0` contracting homotopy identity for an extra degeneracy on an augmented simplicial
+object in a preadditive category. -/
+lemma homotopy_zero {C : Type u} [Category.{v} C] [Preadditive C]
+    {X : SimplicialObject.Augmented C} (ed : ExtraDegeneracy X) :
+    (X.hom.app (op ⦋0⦌) ≫ ed.s' : X.left _⦋0⦌ ⟶ X.left _⦋0⦌) +
+      (ed.s 0 ≫ (AlgebraicTopology.AlternatingFaceMapComplex.obj X.left).d 1 0 :
+        X.left _⦋0⦌ ⟶ X.left _⦋0⦌) =
+      𝟙 (X.left _⦋0⦌) := by
+  rw [AlgebraicTopology.AlternatingFaceMapComplex.obj_d_eq]
+  simp [Fin.sum_univ_two, ed.s_comp_δ₀, ed.s₀_comp_δ₁]
+
+/-- Positive-degree contracting homotopy identity for an extra degeneracy on an augmented simplicial
+object in a preadditive category. -/
+lemma homotopy_succ {C : Type u} [Category.{v} C] [Preadditive C]
+    {X : SimplicialObject.Augmented C} (ed : ExtraDegeneracy X) (m : ℕ) :
+    ((AlgebraicTopology.AlternatingFaceMapComplex.obj X.left).d (m + 1) m ≫ ed.s m :
+        X.left _⦋m + 1⦌ ⟶ X.left _⦋m + 1⦌) +
+      (ed.s (m + 1) ≫ (AlgebraicTopology.AlternatingFaceMapComplex.obj X.left).d (m + 2) (m + 1) :
+        X.left _⦋m + 1⦌ ⟶ X.left _⦋m + 1⦌) =
+      𝟙 (X.left _⦋m + 1⦌) := by
+  rw [AlgebraicTopology.AlternatingFaceMapComplex.obj_d_eq,
+    AlgebraicTopology.AlternatingFaceMapComplex.obj_d_eq]
+  simp [Fin.sum_univ_succ (n := m + 2), Preadditive.sum_comp, Preadditive.comp_sum,
+    ed.s_comp_δ₀, ed.s_comp_δ, pow_succ]
 
 end CategoryTheory.SimplicialObject.Augmented.ExtraDegeneracy

@@ -52,6 +52,9 @@ it is determined by the values (`TauCeti.C1Jet.ext_value`) and the jets are exac
   continuous linear maps.
 * `TauCeti.C1Jet.evalCLM`, `TauCeti.C1Jet.derivEvalCLM`: evaluation of the value and of the
   derivative at a point, continuous linear maps of norm at most one.
+* `TauCeti.C1Jet.id`: the identity jet.
+* `TauCeti.C1Jet.ofHasFDerivWithinAt`: a jet from a continuous value and derivative, given an
+  extension with that within-derivative on `K`, without convexity or uniqueness assumptions.
 * `TauCeti.C1Jet.ofContDiffOn`: the jet `(f, fderivWithin ℝ f K)` of a function `C¹` on `K`.
 
 ## Main results
@@ -244,6 +247,20 @@ theorem value_mk (f : C(K, V)) (D : C(K, E →L[ℝ] V)) (h) :
 theorem deriv_mk (f : C(K, V)) (D : C(K, E →L[ℝ] V)) (h) :
     (mk f D h : C1Jet 𝕜 K V).deriv = D :=
   (rfl)
+
+variable (K) in
+/-- The identity jet, with value the inclusion of `K` and derivative the identity on `E`. -/
+def id [CompleteSpace E] : C1Jet ℝ K E :=
+  mk ⟨Subtype.val, continuous_subtypeVal⟩ (.const K (ContinuousLinearMap.id ℝ E))
+    fun x y _ => by simp [integral_const, probReal_univ]
+
+@[simp]
+theorem value_id_apply [CompleteSpace E] (x : K) : (id K).value x = (x : E) := by
+  simp [id]
+
+@[simp]
+theorem deriv_id_apply [CompleteSpace E] (x : K) : (id K).deriv x = ContinuousLinearMap.id ℝ E := by
+  simp [id]
 
 @[simp]
 theorem value_zero : (0 : C1Jet 𝕜 K V).value = 0 :=
@@ -473,23 +490,49 @@ theorem ext_value [CompleteSpace V] (hK : Convex ℝ K) (hKu : UniqueDiffOn ℝ 
   refine ext h (ContinuousMap.ext fun x ↦ ?_)
   rw [← j.fderivWithin_eq hK hKu hg, ← j'.fderivWithin_eq hK hKu (fun y ↦ (hg y).trans (by rw [h]))]
 
+/-- A continuous value and derivative form a jet if an extension of the value has that
+within-derivative at every point of `K`. No convexity or uniqueness of derivatives is needed. -/
+def ofHasFDerivWithinAt [CompleteSpace V] (f : C(K, V)) (D : C(K, E →L[ℝ] V))
+    {g : E → V} (hg : ∀ x : K, g x = f x)
+    (hD : ∀ x : K, HasFDerivWithinAt g (D x) K x) : C1Jet 𝕜 K V :=
+  mk f D fun x y h ↦ by
+    classical
+    let D' : E → E →L[ℝ] V := fun z ↦ if hz : z ∈ K then D ⟨z, hz⟩ else 0
+    have hD' (z : K) : D' z = D z := dite_eq_left z.property
+    have hDc : ContinuousOn D' K := by
+      rw [continuousOn_iff_continuous_domRestrict]
+      exact D.continuous.congr fun z ↦ (hD' z).symm
+    have hftc := ((convex_segment (x : E) y).starConvex (left_mem_segment ℝ _ _))
+      |>.sub_eq_intervalIntegral_lineMap_apply (hDc.mono h)
+        (fun z hz ↦ hD' ⟨z, h hz⟩ ▸ (hD ⟨z, h hz⟩).mono h) (right_mem_segment ℝ _ _)
+    rw [intervalIntegral_eq_integral_unitInterval, hg y, hg x] at hftc
+    rw [hftc]
+    exact integral_congr_ae (.of_forall fun t ↦
+      congrArg (fun L : E →L[ℝ] V ↦ L ((y : E) - x))
+        (hD' ⟨lineMap (x : E) y (t : ℝ), h (lineMap_mem_segment ℝ _ _ t.property)⟩))
+
+@[simp]
+theorem value_ofHasFDerivWithinAt [CompleteSpace V] (f : C(K, V))
+    (D : C(K, E →L[ℝ] V)) {g : E → V} (hg : ∀ x : K, g x = f x)
+    (hD : ∀ x : K, HasFDerivWithinAt g (D x) K x) :
+    (ofHasFDerivWithinAt f D hg hD : C1Jet 𝕜 K V).value = f :=
+  (rfl)
+
+@[simp]
+theorem deriv_ofHasFDerivWithinAt [CompleteSpace V] (f : C(K, V))
+    (D : C(K, E →L[ℝ] V)) {g : E → V} (hg : ∀ x : K, g x = f x)
+    (hD : ∀ x : K, HasFDerivWithinAt g (D x) K x) :
+    (ofHasFDerivWithinAt f D hg hD : C1Jet 𝕜 K V).deriv = D :=
+  (rfl)
+
 variable (𝕜) in
 /-- The jet `(f, fderivWithin ℝ f K)` of a function that is `C¹` on a set `K` with unique
 within-derivatives. -/
 def ofContDiffOn [CompleteSpace V] (hKu : UniqueDiffOn ℝ K) {f : E → V}
     (hf : ContDiffOn ℝ 1 f K) : C1Jet 𝕜 K V :=
-  mk ⟨K.domRestrict f, hf.continuousOn.domRestrict⟩
+  ofHasFDerivWithinAt ⟨K.domRestrict f, hf.continuousOn.domRestrict⟩
     ⟨K.domRestrict (fderivWithin ℝ f K), (hf.continuousOn_fderivWithin hKu le_rfl).domRestrict⟩
-    fun x y h ↦ by
-      -- The fundamental theorem of calculus along the segment `[x, y]`, which is star-convex
-      -- with respect to `x`, with the derivative within `K` restricted to the segment.
-      have hftc := ((convex_segment (x : E) y).starConvex (left_mem_segment ℝ _ _))
-        |>.sub_eq_intervalIntegral_lineMap_apply
-          ((hf.continuousOn_fderivWithin hKu le_rfl).mono h)
-          (fun z hz ↦ ((hf.differentiableOn one_ne_zero z (h hz)).hasFDerivWithinAt).mono h)
-          (right_mem_segment ℝ _ _)
-      rw [intervalIntegral_eq_integral_unitInterval] at hftc
-      exact hftc
+    (fun _ ↦ rfl) fun x ↦ (hf.differentiableOn one_ne_zero x x.property).hasFDerivWithinAt
 
 @[simp]
 theorem value_ofContDiffOn_apply [CompleteSpace V] (hKu : UniqueDiffOn ℝ K) {f : E → V}

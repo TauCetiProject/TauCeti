@@ -96,7 +96,7 @@ noncomputable def map (P : SpinPolarizationData Q₁) (e : Q₁.IsometryEquiv Q�
     lineCoordinate := P.lineCoordinate ∘ₗ (eS P.line).symm.toLinearMap
     lineCoordinate_injective := P.lineCoordinate_injective.comp (eS P.line).symm.injective
     lineCoordinate_sq z := by
-      rw [LinearMap.comp_apply, LinearEquiv.coe_coe, P.lineCoordinate_sq, ← e.map_app, he]
+      rw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, P.lineCoordinate_sq, ← e.map_app, he]
     line_orthogonal_W z x := by
       rw [← he P.line z, ← he P.W x, e.polar_apply, P.line_orthogonal_W]
     line_orthogonal_W' z y := by

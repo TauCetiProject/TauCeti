@@ -42,6 +42,8 @@ the index vanishes without a nondegeneracy assumption.
   quadratic form is nonnegative at an interior local minimum of a `C¹` function.
 * `TauCeti.manifoldMorseIndex_const` and `TauCeti.manifoldMorseIndex_eq_zero_of_isLocalMin`: the
   index vanishes for a constant function and at an interior local minimum of a `C¹` function.
+* `TauCeti.manifoldMorseIndex_eq_zero_or_eq_finrank_of_finrank_eq_one`: in dimension one every
+  Morse index is `0` or `1`.
 * `TauCeti.manifoldMorseIndex_transContinuousLinearEquiv`: invariance under an equivalent choice
   of model space.
 * `TauCeti.manifoldMorseIndex_neg_add_manifoldMorseIndex_eq_finrank`: the complementary-index
@@ -130,6 +132,14 @@ theorem manifoldMorseIndex_le_finrank :
     manifoldMorseIndex I f x ≤ Module.finrank ℝ E :=
   morseIndex_le_finrank
 
+/-- **Morse indices in dimension one.** On a manifold modelled on a space of dimension `1`, every
+Morse index is `0` or the dimension. -/
+theorem manifoldMorseIndex_eq_zero_or_eq_finrank_of_finrank_eq_one
+    (hE : Module.finrank ℝ E = 1) (f : M → ℝ) (x : M) :
+    manifoldMorseIndex I f x = 0 ∨ manifoldMorseIndex I f x = Module.finrank ℝ E := by
+  have : manifoldMorseIndex I f x ≤ Module.finrank ℝ E := manifoldMorseIndex_le_finrank
+  omega
+
 /-- On a manifold modelled on a zero-dimensional space every Morse index is `0`. -/
 @[simp]
 theorem manifoldMorseIndex_eq_zero_of_subsingleton [Subsingleton E] :
@@ -211,6 +221,16 @@ theorem manifoldMorseIndex_neg_add_manifoldMorseIndex_eq_finrank
     manifoldMorseIndex I (-f) x + manifoldMorseIndex I f x = Module.finrank ℝ E := by
   exact TauCeti.manifoldMorseIndex_neg_add_manifoldMorseIndex_eq_finrank
     (((isManifoldNondegenerateCriticalPoint_iff I).mp h).hessianQuadraticForm_nondegenerate)
+
+/-- At two nondegenerate critical points, the sums of the Morse indices of a function and its
+negation agree, which turns index inequalities for `-f` into reversed ones for `f`. -/
+theorem manifoldMorseIndex_neg_add_manifoldMorseIndex_eq {y : M}
+    (hx : IsManifoldNondegenerateCriticalPoint I f x)
+    (hy : IsManifoldNondegenerateCriticalPoint I f y) :
+    manifoldMorseIndex I (-f) x + manifoldMorseIndex I f x =
+      manifoldMorseIndex I (-f) y + manifoldMorseIndex I f y := by
+  rw [hx.manifoldMorseIndex_neg_add_manifoldMorseIndex_eq_finrank,
+    hy.manifoldMorseIndex_neg_add_manifoldMorseIndex_eq_finrank]
 
 /-- If the Morse index of `f` drops by one from a nondegenerate critical point `x` to another one
 `y`, then the Morse index of `-f` rises by one from `x` to `y`. -/

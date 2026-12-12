@@ -141,12 +141,9 @@ instance subsingleton_H'_succ_of_isFlasque
 instance subsingleton_H_succ_of_isFlasque
     (F : Sheaf (Opens.grothendieckTopology X) AddCommGrpCat.{u})
     [TopCat.Presheaf.IsFlasque F.obj] (n : ℕ) :
-    Subsingleton (_root_.CategoryTheory.Sheaf.H.{u} F (n + 1)) := by
-  have := subsingleton_H'_succ_of_isFlasque F n (⊤ : Opens X)
-  exact Function.Injective.subsingleton
-    (f := ConcreteCategory.hom
-      (F.cohomologyPresheafObjIsoH (n + 1) isTerminalTop).inv)
-    ((ConcreteCategory.bijective_of_isIso _).injective)
+    Subsingleton (_root_.CategoryTheory.Sheaf.H.{u} F (n + 1)) :=
+  (F.subsingleton_H_iff_subsingleton_H' (n + 1) isTerminalTop).2
+    (subsingleton_H'_succ_of_isFlasque F n ⊤)
 
 /-- A skyscraper sheaf of abelian groups is flasque. -/
 instance isFlasque_skyscraperSheaf (p₀ : X) (A : AddCommGrpCat.{u})

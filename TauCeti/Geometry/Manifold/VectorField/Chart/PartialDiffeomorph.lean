@@ -30,6 +30,8 @@ partial diffeomorphism onto an open subset of the normed space, such as a straig
 * `PartialDiffeomorph.exists_contMDiff_mfderiv_apply_eq`: a compactly supported vector field on
   the target of a partial diffeomorphism into a normed space is the image of a vector field on the
   manifold, of the same regularity, vanishing off the preimage of its support.
+* `PartialDiffeomorph.exists_contMDiff_mfderiv_apply_apply_eq`: the same for a compactly supported
+  linear family of vector fields, transplanted to a linear family.
 * `PartialDiffeomorph.mfderiv_symm_apply_eq_of_mfderiv_apply_eq`: the inverse of a partial
   diffeomorphism carrying `X` to `Y` carries `Y` to `X` on its target.
 -/
@@ -101,6 +103,52 @@ theorem exists_contMDiff_mfderiv_apply_eq {m : ℕ∞ω} (Φ : PartialDiffeomorp
   · simp only [W, hx, ↓reduceIte]
     rw [VectorField.mpullback_apply]
     exact (Φ.isInvertible_mfderiv hn hx).self_apply_inverse _
+
+/-- **Transplanting a linear family of vector fields through a partial diffeomorphism.** Let `Φ` be
+a `C^n` partial diffeomorphism from `M` onto an open subset of a normed space `V`, and let
+`Z : V → (F →L[ℝ] V)` be a `C^m` family of linear maps with compact support in the target of `Φ`,
+where `m + 1 ≤ n`. Then there is a family `W x : F →L[ℝ] T_x M`, linear in the parameter `w ∈ F`,
+such that every `x ↦ W x w` is a `C^m` vector field on `M` which `Φ` carries to `z ↦ Z z w`, and
+`W` vanishes outside the compact set `Φ⁻¹ (tsupport Z)`. On the source of `Φ` it is
+`W x = (dΦ_x)⁻¹ ∘ Z (Φ x)`. -/
+theorem exists_contMDiff_mfderiv_apply_apply_eq {m : ℕ∞ω} (Φ : PartialDiffeomorph I 𝓘(ℝ, V) M V n)
+    (hmn : m + 1 ≤ n) {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {Z : V → F →L[ℝ] V}
+    (hZ : ContDiff ℝ m Z) (hc : HasCompactSupport Z) (hsupp : tsupport Z ⊆ Φ.target) :
+    ∃ W : (x : M) → F →L[ℝ] TangentSpace I x,
+      (∀ w : F, CMDiff m (fun x ↦ (⟨x, W x w⟩ : TangentBundle I M))) ∧
+      (∀ x ∈ Φ.source, ∀ w : F, mfderiv I 𝓘(ℝ, V) Φ x (W x w) = Z (Φ x) w) ∧
+      ∀ x ∉ Φ.symm '' tsupport Z, W x = 0 := by
+  classical
+  have hn : n ≠ 0 := ne_bot_of_le_ne_bot (by simp) hmn
+  set W : (x : M) → F →L[ℝ] TangentSpace I x := fun x ↦
+    if x ∈ Φ.source then
+      ((mfderiv I 𝓘(ℝ, V) Φ x).inverse : V →L[ℝ] TangentSpace I x).comp (Z (Φ x))
+    else 0 with hWdef
+  have hWΦ (x : M) (hx : x ∈ Φ.source) (w : F) : mfderiv I 𝓘(ℝ, V) Φ x (W x w) = Z (Φ x) w := by
+    simp only [hWdef, hx, ↓reduceIte]
+    exact (Φ.isInvertible_mfderiv hn hx).self_apply_inverse _
+  have hK : Φ.symm '' tsupport Z ⊆ Φ.source := image_subset_iff.2 fun z hz ↦ Φ.map_target (hsupp hz)
+  refine ⟨W, fun w ↦ ?_, hWΦ, fun x hx ↦ ?_⟩
+  · -- For each `w`, `x ↦ W x w` is the transplant of the field `z ↦ Z z w` through `Φ`, which is
+    -- determined on the source by injectivity of `dΦ_x` and vanishes off it.
+    have hts : tsupport (fun z ↦ Z z w) ⊆ tsupport Z :=
+      tsupport_comp_subset (g := fun L : F →L[ℝ] V ↦ L w) (by simp) Z
+    obtain ⟨W', hW', hW'0, hW'Φ⟩ := Φ.exists_contMDiff_mfderiv_apply_eq hmn
+      (hZ.clm_apply contDiff_const) (hc.comp_left (g := fun L : F →L[ℝ] V ↦ L w) (by simp))
+      (hts.trans hsupp)
+    have hWW' (x : M) : W x w = W' x := by
+      by_cases hx : x ∈ Φ.source
+      · exact (Φ.isInvertible_mfderiv hn hx).injective (by rw [hWΦ x hx, hW'Φ x hx])
+      · have hx' : x ∉ Φ.symm '' tsupport (fun z ↦ Z z w) := fun h ↦ hx (hK (image_mono hts h))
+        simp only [hWdef, hx, ↓reduceIte, hW'0 x hx', zero_apply]
+    simpa only [hWW'] using hW'
+  · by_cases hxs : x ∈ Φ.source
+    · -- At a point of the source outside `Φ⁻¹ (tsupport Z)`, the family `Z` vanishes at `Φ x`.
+      have hZx : Z (Φ x) = 0 :=
+        image_eq_zero_of_notMem_tsupport fun h ↦ hx ⟨Φ x, h, Φ.left_inv hxs⟩
+      simp only [hWdef, hxs, ↓reduceIte, hZx]
+      exact ContinuousLinearMap.comp_zero _
+    · simp only [hWdef, hxs, ↓reduceIte]
 
 end Transplant
 

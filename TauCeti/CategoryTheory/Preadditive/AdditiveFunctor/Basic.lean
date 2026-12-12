@@ -18,6 +18,8 @@ public import Mathlib.CategoryTheory.ObjectProperty.Kernels
 public import Mathlib.CategoryTheory.Preadditive.AdditiveFunctor
 public import Mathlib.CategoryTheory.Preadditive.Biproducts
 public import Mathlib.CategoryTheory.Preadditive.FunctorCategory
+public import Mathlib.CategoryTheory.Simple
+public import TauCeti.CategoryTheory.Preadditive.Mono
 
 import Mathlib.CategoryTheory.Abelian.GrothendieckAxioms.FunctorCategory
 import Mathlib.CategoryTheory.Limits.FunctorCategory.Finite
@@ -72,8 +74,12 @@ target is different.
   morphisms.
 * `CategoryTheory.Functor.additive_biproduct`, `CategoryTheory.Functor.additive_sigma`: finite
   biproducts and finite coproducts of additive functors are additive.
-* `CategoryTheory.Functor.additive_of_epi`: a quotient of an additive functor
-  `C ⥤ AddCommGrpCat` is additive.
+* `CategoryTheory.Functor.additive_of_epi_app` and `CategoryTheory.Functor.additive_of_mono`:
+  quotients of additive functors by pointwise epimorphisms, and subfunctors of additive functors,
+  are additive; `CategoryTheory.Functor.additive_of_epi` is the case of an epimorphism of functors
+  to abelian groups.
+* `CategoryTheory.AdditiveFunctor.simple_obj_iff`: simplicity can be checked in the ambient
+  functor category.
 * `TauCeti.additiveFunctor_isClosedUnderLimitsOfShape`,
   `TauCeti.additiveFunctor_isClosedUnderColimitsOfShape`: additive functors are closed under the
   limits and colimits of the target, together with instances for zero, kernels, cokernels and
@@ -129,15 +135,25 @@ instance additive_sigma {J : Type*} [Finite J] (P : J → C ⥤ D) [HasCoproduct
   have := HasBiproduct.of_hasCoproduct P
   additive_of_iso (biproduct.isoCoproduct P)
 
-/-- A quotient of an additive functor `C ⥤ AddCommGrpCat` is additive: every element of a value
-of the quotient lifts to the additive functor. -/
+/-- A subfunctor of an additive functor is additive. -/
+theorem additive_of_mono {F G : C ⥤ D} [G.Additive]
+    (i : F ⟶ G) [∀ Y, Mono (i.app Y)] : F.Additive where
+  map_add {X Y f g} := by
+    apply (cancel_mono (i.app Y)).mp
+    simp only [Preadditive.add_comp, i.naturality, Functor.map_add, Preadditive.comp_add]
+
+/-- A quotient of an additive functor by a pointwise epimorphism is additive. -/
+theorem additive_of_epi_app {F G : C ⥤ D} [F.Additive]
+    (q : F ⟶ G) [∀ X, Epi (q.app X)] : G.Additive where
+  map_add {X Y f g} := by
+    apply (cancel_epi (q.app X)).mp
+    simp only [Preadditive.comp_add, ← q.naturality, Functor.map_add, Preadditive.add_comp]
+
+/-- A quotient of an additive functor `C ⥤ AddCommGrpCat` by an epimorphism of functors is
+additive: an epimorphism of functors to abelian groups is a pointwise epimorphism. -/
 theorem additive_of_epi {F G : C ⥤ AddCommGrpCat.{v}} [F.Additive] (q : F ⟶ G) [Epi q] :
-    G.Additive where
-  map_add {Z W a b} := by
-    ext x
-    obtain ⟨y, rfl⟩ := (AddCommGrpCat.epi_iff_surjective (q.app Z)).1 inferInstance x
-    simp only [AddCommGrpCat.hom_add_apply, ← NatTrans.naturality_apply, Functor.map_add,
-      _root_.map_add]
+    G.Additive :=
+  additive_of_epi_app q
 
 end Functor
 
@@ -190,6 +206,10 @@ instance [HasFiniteLimits A] : (additiveFunctor D A).IsClosedUnderFiniteLimits w
 /-- Finite colimits of additive functors are additive when the target has finite colimits. -/
 instance [HasFiniteColimits A] : (additiveFunctor D A).IsClosedUnderFiniteColimits where
 
+/-- Additive functors have colimits of every size supported by the target category. -/
+instance [HasColimitsOfSize.{w, w'} A] : HasColimitsOfSize.{w, w'} (D ⥤+ A) where
+  has_colimits_of_shape _ _ := inferInstance
+
 /-- Additive functors have filtered colimits of every size supported by the target category. -/
 instance [HasFilteredColimitsOfSize.{w, w'} A] : HasFilteredColimitsOfSize.{w, w'} (D ⥤+ A) where
   HasColimitsOfShape _ _ _ := inferInstance
@@ -238,6 +258,38 @@ end Closure
 end TauCeti
 
 namespace CategoryTheory.AdditiveFunctor
+
+section Simple
+
+variable {C D : Type*} [Category* C] [Category* D] [Preadditive C] [Preadditive D]
+  [HasEqualizers D]
+
+/-- The inclusion of additive functors into all functors preserves monomorphisms, because it
+preserves kernels. -/
+instance preservesMonomorphisms_forget : (forget C D).PreservesMonomorphisms :=
+  have := (additiveFunctor C D).preservesKernels_ι
+  Functor.preservesMonomorphisms_of_preservesKernels _
+
+/-- Simplicity of an additive functor is equivalent to simplicity in the ambient functor category.
+Every subfunctor of an additive functor is additive. -/
+theorem simple_obj_iff (F : C ⥤+ D) : Simple F.obj ↔ Simple F := by
+  constructor
+  · intro hF
+    have : Simple ((forget C D).obj F) := by simpa only [forget_obj] using hF
+    exact (forget C D).simple_of_simple_obj F
+  · intro hF
+    refine ⟨fun {G} i _ ↦ ?_⟩
+    have (Y : C) : Mono (i.app Y) := NatTrans.mono_app_of_hasEqualizers i Y
+    let G' : C ⥤+ D := ⟨G, (additiveFunctor_iff G).mpr (Functor.additive_of_mono i)⟩
+    let j : G' ⟶ F := ObjectProperty.homMk i
+    have hmap : (forget C D).map j = i := by
+      simp only [forget_map, j, ObjectProperty.homMk_hom]
+    have : Mono j :=
+      (forget C D).mono_of_mono_map (f := j) (by simpa only [hmap] using (inferInstance : Mono i))
+    rw [← hmap, isIso_iff_of_reflects_iso j (forget C D), ne_eq, Functor.map_eq_zero_iff]
+    exact Simple.mono_isIso_iff_nonzero j
+
+end Simple
 
 variable {D : Type*} [Category* D] [Preadditive D] {A : Type*} [Category* A] [Preadditive A]
 

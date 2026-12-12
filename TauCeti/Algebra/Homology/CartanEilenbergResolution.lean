@@ -206,6 +206,9 @@ def kernels (K : ChainComplex C ℕ) : ℕ → ChainComplex C ℕ
   | 0 => K
   | p + 1 => kernel (coverπ (kernels K p))
 
+@[simp]
+lemma kernels_zero (K : ChainComplex C ℕ) : kernels K 0 = K := rfl
+
 /-- The inclusion of the `(p + 1)`-st successive kernel into the cover of the `p`-th one. -/
 def kernelsι (K : ChainComplex C ℕ) (p : ℕ) : kernels K (p + 1) ⟶ cover (kernels K p) :=
   kernel.ι (coverπ (kernels K p))

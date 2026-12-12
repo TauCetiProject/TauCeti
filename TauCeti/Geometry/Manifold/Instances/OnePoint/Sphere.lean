@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.Instances.OnePoint.FubiniStudy
 public import TauCeti.Geometry.Manifold.Instances.OnePoint.RoundSphere
 public import TauCeti.Geometry.Manifold.Orientation.Sphere
 public import TauCeti.Geometry.Manifold.Riemannian.Sphere.Basic
+import TauCeti.Analysis.InnerProductSpace.Euclidean.CrossProduct
 import TauCeti.Analysis.InnerProductSpace.Sphere.Stereographic
 import TauCeti.Geometry.Manifold.DifferentialForm.Integration.RiemannSphere
 import TauCeti.Geometry.Manifold.Orientation.Pullback
@@ -64,7 +65,10 @@ absolute value, which pulls back to `4π |ω_FS|`, and `ω_FS` has total measure
 For `E = ℝ³`, the north pole `v = (0, 0, 1)` and the isometry `z ↦ (Re z, -Im z, 0)`
 (`OnePoint.sphereCoordsIsometry`), `σ` is the Pauli model `OnePoint.homeomorphSphere`
 (`OnePoint.diffeomorphSphere_sphereCoordsIsometry_apply`), so the Pauli model is an analytic
-diffeomorphism.
+diffeomorphism. Here `ε = -1` for the standard orientation of `ℝ³`, so the outward-normal area form
+pulls back to `+4π ω_FS`: the Pauli model carries the outward orientation of the sphere to its
+complex orientation
+(`OnePoint.mpullback_diffeomorphSphere_sphereCoordsIsometry_sphereVolumeForm`).
 
 ## Main definitions
 
@@ -89,6 +93,8 @@ diffeomorphism.
   `OnePoint.toHomeomorph_diffeomorphSphere_sphereCoordsIsometry`,
   `OnePoint.diffeomorphSphere_sphereCoordsIsometry_symm_apply`: for the north pole and
   `sphereCoordsIsometry`, `σ` is the Pauli model `homeomorphSphere`.
+* `OnePoint.mpullback_diffeomorphSphere_sphereCoordsIsometry_sphereVolumeForm`: for the standard
+  orientation of `ℝ³`, the outward-normal area form pulls back along the Pauli model to `4π ω_FS`.
 
 ## References
 
@@ -649,7 +655,7 @@ theorem mpullback_diffeomorphSphere_sphereVolumeForm :
     (eval₂_fubiniStudyForm x 1 Complex.I)
   simp only [map_one, one_mul, Complex.I_im, mul_one] at h2
   have hF : F ![(1 : ℂ), Complex.I] = 0 := by
-    rw [ContinuousAlternatingMap.sub_apply, ContinuousAlternatingMap.smul_apply, h1, h2,
+    rw [_root_.sub_apply, _root_.smul_apply, h1, h2,
       volumeForm_mvfderiv_coe_toSphere, smul_eq_mul, sub_self]
   refine ContinuousAlternatingMap.toAlternatingMap_injective
     ((AlternatingMap.map_basis_eq_zero_iff
@@ -791,6 +797,20 @@ theorem diffeomorphSphere_sphereCoordsIsometry_symm_apply
     (diffeomorphSphere (homeomorphSphere ∞) sphereCoordsIsometry).symm p =
       homeomorphSphere.symm p :=
   (diffeomorphSphere _ _).toEquiv.symm_apply_eq.2 (by simp)
+
+/-- **The Pauli model carries the outward orientation to the complex orientation.** For the
+standard orientation of `ℝ³`, the outward-normal area form of the unit sphere pulls back along the
+Pauli model to `4π ω_FS`, a positive multiple of the Fubini–Study form: the frame
+`((0, 0, 1), (1, 0, 0), (0, -1, 0))` of the north pole and the images of `1` and `i` has volume
+`-1`. -/
+theorem mpullback_diffeomorphSphere_sphereCoordsIsometry_sphereVolumeForm :
+    mpullback 𝓘(ℝ, ℂ) (𝓡 2) (diffeomorphSphere (homeomorphSphere ∞) sphereCoordsIsometry)
+        (EuclideanSpace.basisFun (Fin 3) ℝ).toBasis.orientation.sphereVolumeForm.val =
+      (4 * Real.pi) • fubiniStudyForm.val := by
+  rw [mpullback_diffeomorphSphere_sphereVolumeForm,
+    EuclideanSpace.volumeForm_basisFun_orientation_three, coe_sphereCoordsIsometry_apply,
+    coe_sphereCoordsIsometry_apply, coe_homeomorphSphere, sphereCoords_infty]
+  norm_num [crossProduct, dotProduct, Fin.sum_univ_three]
 
 end Pauli
 

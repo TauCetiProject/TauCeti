@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Quaternion.Cauchy.Concentration
 public import TauCeti.MeasureTheory.Integral.DivergenceTheorem.Box
+import TauCeti.MeasureTheory.Constructions.Pi.Restriction
 
 /-!
 # The cut-off flux and the box Cauchy–Fueter formulas
@@ -58,16 +59,13 @@ private theorem boxBoundarySum_cauchyFueterCutoffField {ε : ℝ} (hε : 0 < ε)
   let D (i : Fin 4) (x : Fin 4 → ℝ) :=
     (fderiv ℝ (cauchyFueterCutoffField ε q₀ (F i)) (dq x)).comp dq
   have hae : (fun x ↦ ∑ i, D i x (Pi.single i 1)) =ᵐ[volume.restrict (Icc a b)]
-      (fun x ↦ cauchyFueterCutoffDensity ε (dq x) q₀ • f (dq x)) := by
-    rw [volume_pi, ← Measure.restrict_congr_set Measure.univ_pi_Ioo_ae_eq_Icc]
-    exact (ae_restrict_mem (isOpen_set_pi finite_univ fun _ _ ↦ isOpen_Ioo).measurableSet).mono
-      fun x hx ↦ hdiv _ (mem_image_of_mem _ hx)
+      (fun x ↦ cauchyFueterCutoffDensity ε (dq x) q₀ • f (dq x)) :=
+    ae_restrict_Icc_mem_pi_Ioo.mono fun x hx ↦ hdiv _ (mem_image_of_mem _ hx)
   have hi : IntegrableOn (fun x ↦ cauchyFueterCutoffDensity ε (dq x) q₀ • f (dq x))
       (Icc a b) :=
     (integrable_cauchyFueterCutoffDensity hε q₀).integrableOn.smul_continuousOn
       (hc.comp dq.continuous.continuousOn (fun _ hx ↦ mem_image_of_mem _ hx)) isCompact_Icc
-  have h := integral_divergence_of_hasFDerivAt_off_countable' a b hab
-    (fun i x ↦ cauchyFueterCutoffField ε q₀ (F i) (dq x)) D ∅ countable_empty
+  have h := integral_divergence_eq_boxBoundarySum hab (D := D) countable_empty
     (fun i ↦ (continuousOn_cauchyFueterCutoffField ε (hF i)).comp
       dq.continuous.continuousOn (fun _ hx ↦ mem_image_of_mem _ hx))
     (fun x hx i ↦
@@ -75,7 +73,7 @@ private theorem boxBoundarySum_cauchyFueterCutoffField {ε : ℝ} (hε : 0 < ε)
         (fun hp ↦ hFd _ (mem_image_of_mem _ hx.1) hp i)).hasFDerivAt.comp x dq.hasFDerivAt)
     (hi.congr hae.symm)
   rw [integral_congr_ae hae] at h
-  simpa only [boxBoundarySum_def] using h.symm
+  exact h.symm
 
 /-- The divergence theorem for the cut-off left Cauchy–Fueter field on a coordinate box.
 The right side is the radial-density integral whose limit gives `2π² • f q₀` when `q₀`

@@ -5,13 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Group.Fin.Basic
 public import Mathlib.Algebra.Ring.Parity
 public import Mathlib.Data.Fintype.Card
 
 /-!
-# Parity counts on initial segments
+# Parity on initial segments
 
-The odd indices of `Fin n` are in bijection with the indices of `Fin (n / 2)`.
+The odd indices of `Fin n` are in bijection with the indices of `Fin (n / 2)`. A Boolean sequence
+on `Fin (k + 1)` whose consecutive values differ takes its initial value exactly at the even
+indices (`Fin.apply_eq_apply_zero_iff_even`).
 -/
 
 public section
@@ -37,5 +40,30 @@ namespace Fin
       rw [heval]
       exact (by omega : 2 * (i.val / 2) + 1 = i.val)
   rw [← he, Finset.card_map, Finset.card_univ, Fintype.card_fin]
+
+/-- **A Boolean sequence whose consecutive values differ alternates**: it takes its initial value
+exactly at the even indices. -/
+theorem apply_eq_apply_zero_iff_even {k : ℕ} {b : Fin (k + 1) → Bool}
+    (hb : ∀ t : Fin k, b t.castSucc ≠ b t.succ) (t : Fin (k + 1)) :
+    b t = b 0 ↔ Even (t : ℕ) := by
+  induction t using Fin.induction with
+  | zero => simp
+  | succ t ih =>
+    -- Consecutive values are complements, so each step flips both the value and the parity.
+    have hflip : b t.succ = !b t.castSucc := Bool.eq_not_iff.mpr (hb t).symm
+    simp [hflip, Nat.even_add_one, Bool.eq_not_iff, ih]
+
+/-- In an even cyclic index set, addition preserves parity exactly for even shifts. -/
+lemma even_val_add_nat {n : ℕ} [NeZero n] (t : Fin (2 * n)) (m : ℕ) :
+    Even (t + Fin.ofNat (2 * n) m).val ↔ (Even t.val ↔ Even m) := by
+  have hd : 2 ∣ 2 * n := dvd_mul_right 2 n
+  rw [Nat.even_iff, Fin.val_add, Fin.val_ofNat, Nat.mod_mod_of_dvd _ hd, Nat.add_mod,
+    Nat.mod_mod_of_dvd _ hd, ← Nat.add_mod, Nat.even_iff, Nat.even_iff, Nat.add_mod]; omega
+
+/-- In an even cyclic index set, subtraction preserves parity exactly for even shifts. -/
+lemma even_val_sub_nat {n : ℕ} [NeZero n] (t : Fin (2 * n)) (m : ℕ) :
+    Even (t - Fin.ofNat (2 * n) m).val ↔ (Even t.val ↔ Even m) := by
+  have h := even_val_add_nat (t - Fin.ofNat (2 * n) m) m
+  rw [sub_add_cancel] at h; tauto
 
 end Fin

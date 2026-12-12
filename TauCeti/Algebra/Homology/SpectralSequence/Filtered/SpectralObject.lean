@@ -52,7 +52,7 @@ commuting with the transition maps (`CochainComplex.spectralObjectMap_eq_of_homo
 * `CochainComplex.cokernelFiltrationFunctorMapIso`: the cokernel of a transition map of the
   functor of a filtration is the cokernel of the inclusion of subcomplexes.
 * `CochainComplex.cokernelFiltrationFunctorMapIsoOfIsColimit`: when the pieces of a filtration
-  are represented by monomorphisms `X p ⟶ K`, that cokernel is any cokernel of `X p ⟶ X (p + 1)`.
+  are represented by monomorphisms `X p ⟶ K`, that cokernel is any cokernel of `X p ⟶ X q`.
 * `CochainComplex.spectralObjectHIso`: `H^n(f)` is the cohomology of the mapping cone of
   `F.map f`.
 * `CochainComplex.spectralObjectHIsoCokernel`: for a monomorphism `F.map f`, `H^n(f)` is the
@@ -471,6 +471,15 @@ lemma coe_le_coe_of_eq_add_one {i₁ i₂ q : ℤ} (hi₁ : i₁ = q) (hi₂ : i
 abbrev _root_.TauCeti.eIntHomOfLE {a b : ℤ} (h : a ≤ b) : (a : EInt) ⟶ (b : EInt) :=
   homOfLE (WithBotTop.coe_le_coe.mpr h)
 
+/-- A functor out of `EInt` sends the composite of `TauCeti.eIntHomOfLE hab` and
+`TauCeti.eIntHomOfLE hbc` to the image of `TauCeti.eIntHomOfLE (hab.trans hbc)`. -/
+@[reassoc]
+lemma _root_.CategoryTheory.Functor.map_eIntHomOfLE_comp {D : Type*} [Category* D]
+    (G : EInt ⥤ D) {a b c : ℤ} (hab : a ≤ b) (hbc : b ≤ c) :
+    G.map (TauCeti.eIntHomOfLE hab) ≫ G.map (TauCeti.eIntHomOfLE hbc) =
+      G.map (TauCeti.eIntHomOfLE (hab.trans hbc)) := by
+  rw [← G.map_comp, homOfLE_comp]
+
 variable (F : EInt ⥤ CochainComplex C ℤ)
 
 /-- The spectral sequence of a functor `F : EInt ⥤ CochainComplex C ℤ`, starting on page `2`
@@ -540,39 +549,39 @@ end
 variable {X : ℤ → CochainComplex C ℤ} (ι : ∀ p, X p ⟶ K) [∀ p, Mono (ι p)]
   (hFι : ∀ p, F p = Subobject.mk (ι p))
 
-/-- Under `CochainComplex.filtrationFunctorObjIsoOfEqMk`, the transition map `F_p ⟶ F_{p+1}` of
-the functor of the filtration is any map `X p ⟶ X (p + 1)` compatible with the inclusions. -/
+/-- Under `CochainComplex.filtrationFunctorObjIsoOfEqMk`, the transition map `F_p ⟶ F_q` of the
+functor of the filtration, for `p ≤ q`, is any map `X p ⟶ X q` compatible with the inclusions. -/
 @[reassoc]
-lemma filtrationFunctor_map_comp_objIsoOfEqMk_hom (p : ℤ) (f : X p ⟶ X (p + 1))
-    (hf : f ≫ ι (p + 1) = ι p) :
-    (filtrationFunctor F hF).map (homOfLE (coe_le_coe_of_eq_add_one (rfl : p = p) rfl)) ≫
-        (filtrationFunctorObjIsoOfEqMk F hF (ι (p + 1)) (hFι (p + 1))).hom =
+lemma filtrationFunctor_map_comp_objIsoOfEqMk_hom {p q : ℤ} (hpq : p ≤ q) (f : X p ⟶ X q)
+    (hf : f ≫ ι q = ι p) :
+    (filtrationFunctor F hF).map (TauCeti.eIntHomOfLE hpq) ≫
+        (filtrationFunctorObjIsoOfEqMk F hF (ι q) (hFι q)).hom =
       (filtrationFunctorObjIsoOfEqMk F hF (ι p) (hFι p)).hom ≫ f := by
-  rw [← cancel_mono (ι (p + 1))]
+  rw [← cancel_mono (ι q)]
   simp only [Category.assoc, filtrationFunctorObjIsoOfEqMk_hom_comp, hf,
     filtrationFunctor_map_comp_arrow]
 
 /-- When each piece `F p` of a filtration is represented by a monomorphism `ι p : X p ⟶ K`, the
-graded piece `F_{p+1}/F_p`, the cokernel of the transition map of the functor of the filtration,
-is the target of any cokernel `g` of a map `X p ⟶ X (p + 1)` compatible with the inclusions. -/
-noncomputable def cokernelFiltrationFunctorMapIsoOfIsColimit (p : ℤ) (f : X p ⟶ X (p + 1))
-    (hf : f ≫ ι (p + 1) = ι p) {Q : CochainComplex C ℤ} (g : X (p + 1) ⟶ Q) (hfg : f ≫ g = 0)
-    (hg : IsColimit (CokernelCofork.ofπ g hfg)) :
-    cokernel ((filtrationFunctor F hF).map
-      (homOfLE (coe_le_coe_of_eq_add_one (rfl : p = p) rfl))) ≅ Q :=
+quotient `F_q/F_p` for `p ≤ q`, the cokernel of the transition map of the functor of the
+filtration, is the target of any cokernel `g` of a map `X p ⟶ X q` compatible with the inclusions.
+For `q = p + 1` this is the graded piece `F_{p+1}/F_p`. -/
+noncomputable def cokernelFiltrationFunctorMapIsoOfIsColimit {p q : ℤ} (hpq : p ≤ q)
+    (f : X p ⟶ X q) (hf : f ≫ ι q = ι p) {Q : CochainComplex C ℤ} (g : X q ⟶ Q)
+    (hfg : f ≫ g = 0) (hg : IsColimit (CokernelCofork.ofπ g hfg)) :
+    cokernel ((filtrationFunctor F hF).map (TauCeti.eIntHomOfLE hpq)) ≅ Q :=
   cokernel.mapIso _ f (filtrationFunctorObjIsoOfEqMk F hF (ι p) (hFι p))
-      (filtrationFunctorObjIsoOfEqMk F hF (ι (p + 1)) (hFι (p + 1)))
-      (filtrationFunctor_map_comp_objIsoOfEqMk_hom F hF ι hFι p f hf) ≪≫
+      (filtrationFunctorObjIsoOfEqMk F hF (ι q) (hFι q))
+      (filtrationFunctor_map_comp_objIsoOfEqMk_hom F hF ι hFι hpq f hf) ≪≫
     (colimit.isColimit _).coconePointUniqueUpToIso hg
 
 /-- The isomorphism `CochainComplex.cokernelFiltrationFunctorMapIsoOfIsColimit` identifies the
 cokernel projection with `g`. -/
 @[reassoc (attr := simp)]
-lemma π_cokernelFiltrationFunctorMapIsoOfIsColimit_hom (p : ℤ) (f : X p ⟶ X (p + 1))
-    (hf : f ≫ ι (p + 1) = ι p) {Q : CochainComplex C ℤ} (g : X (p + 1) ⟶ Q) (hfg : f ≫ g = 0)
+lemma π_cokernelFiltrationFunctorMapIsoOfIsColimit_hom {p q : ℤ} (hpq : p ≤ q) (f : X p ⟶ X q)
+    (hf : f ≫ ι q = ι p) {Q : CochainComplex C ℤ} (g : X q ⟶ Q) (hfg : f ≫ g = 0)
     (hg : IsColimit (CokernelCofork.ofπ g hfg)) :
-    cokernel.π _ ≫ (cokernelFiltrationFunctorMapIsoOfIsColimit F hF ι hFι p f hf g hfg hg).hom =
-      (filtrationFunctorObjIsoOfEqMk F hF (ι (p + 1)) (hFι (p + 1))).hom ≫ g := by
+    cokernel.π _ ≫ (cokernelFiltrationFunctorMapIsoOfIsColimit F hF ι hFι hpq f hf g hfg hg).hom =
+      (filtrationFunctorObjIsoOfEqMk F hF (ι q) (hFι q)).hom ≫ g := by
   rw [cokernelFiltrationFunctorMapIsoOfIsColimit, Iso.trans_hom, ← Category.assoc,
     cokernel.mapIso_hom, cokernel.π_desc, Category.assoc]
   congr 1

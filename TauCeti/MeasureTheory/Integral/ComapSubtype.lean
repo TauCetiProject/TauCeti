@@ -19,8 +19,8 @@ Bochner integral bridges `lintegral_subtype_comap`, `integrableOn_iff_comap_subt
 
 This file completes that bridge in three directions:
 
-1. **`AEStronglyMeasurable`, `eLpNorm` and `MemLp` on `μ.comap (↑)`**: exact subtype counterparts
-   of `μ.restrict s`.
+1. **`AEStronglyMeasurable`, `eLpNorm`, `MemLp` and set integrals on `μ.comap (↑)`**: exact
+   subtype counterparts of `μ.restrict s`.
 2. **Agreement with ambient integrals and norms**: when `f =ᵐ[μ.restrict sᶜ] 0`, strong
    measurability, `lintegral`, `eLpNorm`, `MemLp`, `Integrable`, and the Bochner integral against
    `μ` on `α` agree with those of `x : s ↦ f x` against `μ.comap (↑)` on `s`.
@@ -33,6 +33,8 @@ This file completes that bridge in three directions:
 * `MeasureTheory.aestronglyMeasurable_restrict_iff_comap_subtypeVal`,
   `MeasureTheory.eLpNorm_comp_subtypeVal`, `MeasureTheory.memLp_restrict_iff_comap_subtypeVal`:
   restriction-to-subtype equivalences.
+* `MeasureTheory.setIntegral_subtype`: the Bochner integral over a set of the subtype is the
+  integral over its image.
 * `MeasureTheory.aestronglyMeasurable_iff_comap_subtypeVal_of_ae_eq_zero`,
   `MeasureTheory.lintegral_eq_subtype_comap_of_ae_eq_zero`,
   `MeasureTheory.eLpNorm_eq_comap_subtypeVal_of_ae_eq_zero`,
@@ -40,6 +42,11 @@ This file completes that bridge in three directions:
   `MeasureTheory.integrable_iff_comap_subtypeVal_of_ae_eq_zero`,
   `MeasureTheory.integral_eq_subtype_comap_of_ae_eq_zero`: agreement with ambient quantities when
   `f =ᵐ[μ.restrict sᶜ] 0`, together with the two-carrier congruence corollaries `*_congr`.
+* `MeasureTheory.indicator_ae_eq_of_restrict_compl_ae_eq_zero'`,
+  `MeasureTheory.setLIntegral_eq_lintegral_of_ae_restrict_compl_eq_zero`,
+  `MeasureTheory.integrable_iff_integrableOn_of_ae_restrict_compl_eq_zero`: the ambient indicator
+  and set lower Lebesgue integral statements for any `s`, and the integrability statement for a
+  null-measurable `s`.
 -/
 
 public section
@@ -87,9 +94,51 @@ theorem memLp_restrict_iff_comap_subtypeVal {ε : Type*} [TopologicalSpace ε] [
     (MeasurableEmbedding.subtypeVal hs).memLp_map_measure_iff]
   rfl
 
+/-- The Bochner integral over a set `t` of the subtype `s` against `μ.comap (↑)` is the integral
+over its image against `μ`. This is the Bochner counterpart of Mathlib's `setLIntegral_subtype`. -/
+theorem setIntegral_subtype {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    (hs : MeasurableSet s) (t : Set s) (f : α → E) :
+    ∫ x in t, f x ∂(μ.comap ((↑) : s → α)) = ∫ x in (↑) '' t, f x ∂μ := by
+  have h := (MeasurableEmbedding.subtypeVal hs).setIntegral_map (μ := μ.comap ((↑) : s → α)) f
+    ((↑) '' t)
+  rw [map_comap_subtypeVal hs, Measure.restrict_restrict_of_subset (Subtype.coe_image_subset s t),
+    Set.preimage_image_eq t Subtype.val_injective] at h
+  exact h.symm
+
 end RestrictBridge
 
 section AmbientAgreement
+
+/-- Version of `MeasureTheory.indicator_ae_eq_of_restrict_compl_ae_eq_zero` for an arbitrary set:
+if `f` vanishes `μ.restrict sᶜ`-almost everywhere, then `s.indicator f` agrees `μ`-almost
+everywhere with `f`. -/
+theorem indicator_ae_eq_of_restrict_compl_ae_eq_zero' {β : Type*} [Zero β] {f : α → β}
+    (hf : f =ᵐ[μ.restrict sᶜ] 0) :
+    s.indicator f =ᵐ[μ] f := by
+  filter_upwards [ae_imp_of_ae_restrict hf] with x hx
+  by_cases hxs : x ∈ s
+  · exact Set.indicator_of_mem hxs f
+  · rw [Set.indicator_of_notMem hxs, hx (Set.mem_compl hxs), Pi.zero_apply]
+
+/-- If `f` vanishes `μ.restrict sᶜ`-almost everywhere on the complement of a set `s`, its set
+lower Lebesgue integral on `s` equals its ambient lower Lebesgue integral. -/
+theorem setLIntegral_eq_lintegral_of_ae_restrict_compl_eq_zero {f : α → ℝ≥0∞}
+    (hf : f =ᵐ[μ.restrict sᶜ] 0) :
+    ∫⁻ x in s, f x ∂μ = ∫⁻ x, f x ∂μ := by
+  refine le_antisymm (setLIntegral_le_lintegral s f) ?_
+  -- Split the ambient integral over `s ∪ sᶜ`; the part over `sᶜ` vanishes.
+  calc ∫⁻ x, f x ∂μ = ∫⁻ x in s ∪ sᶜ, f x ∂μ := by rw [Set.union_compl_self, Measure.restrict_univ]
+    _ ≤ ∫⁻ x in s, f x ∂μ + ∫⁻ x in sᶜ, f x ∂μ := lintegral_union_le f s sᶜ
+    _ = ∫⁻ x in s, f x ∂μ := by rw [lintegral_congr_ae hf, Pi.zero_def, lintegral_zero, add_zero]
+
+/-- If `f` vanishes `μ.restrict sᶜ`-almost everywhere outside a null-measurable set `s`, then `f`
+is integrable on `α` if and only if it is integrable on `s`. -/
+theorem integrable_iff_integrableOn_of_ae_restrict_compl_eq_zero {ε : Type*} [TopologicalSpace ε]
+    [ESeminormedAddMonoid ε] {f : α → ε} (hs : NullMeasurableSet s μ)
+    (hf : f =ᵐ[μ.restrict sᶜ] 0) :
+    Integrable f μ ↔ IntegrableOn f s μ :=
+  (integrable_congr (indicator_ae_eq_of_restrict_compl_ae_eq_zero' hf)).symm.trans
+    (integrable_indicator_iff₀ hs)
 
 /-- A function vanishing `μ`-almost everywhere outside a measurable set `s` is almost everywhere
 strongly measurable on `α` if and only if its restriction to `s` is almost everywhere strongly
@@ -116,9 +165,9 @@ theorem aestronglyMeasurable_comap_subtypeVal_congr {β : Type*} [TopologicalSpa
 lower Lebesgue integral equals its integral on `(s, μ.comap (↑))`. -/
 theorem lintegral_eq_subtype_comap_of_ae_eq_zero (hs : MeasurableSet s) {f : α → ℝ≥0∞}
     (hf : f =ᵐ[μ.restrict sᶜ] 0) :
-    ∫⁻ x, f x ∂μ = ∫⁻ x : s, f x ∂(μ.comap ((↑) : s → α)) := by
-  rw [← lintegral_congr_ae (indicator_ae_eq_of_restrict_compl_ae_eq_zero hs hf),
-    lintegral_indicator hs, lintegral_subtype_comap hs]
+    ∫⁻ x, f x ∂μ = ∫⁻ x : s, f x ∂(μ.comap ((↑) : s → α)) :=
+  (setLIntegral_eq_lintegral_of_ae_restrict_compl_eq_zero hf).symm.trans
+    (lintegral_subtype_comap hs f).symm
 
 /-- Independence of the carrier for the lower Lebesgue integral of `f : α → ℝ≥0∞` vanishing almost
 everywhere outside `s₁` and `s₂`. -/
@@ -168,15 +217,15 @@ theorem memLp_comap_subtypeVal_congr {ε : Type*} [TopologicalSpace ε] [ESemino
 /-- If `f` vanishes `μ`-almost everywhere outside a measurable set `s`, ambient integrability is
 equivalent to integrability on `(s, μ.comap (↑))`. -/
 theorem integrable_iff_comap_subtypeVal_of_ae_eq_zero {ε : Type*} [TopologicalSpace ε]
-    [ENormedAddMonoid ε] (hs : MeasurableSet s) {f : α → ε} (hf : f =ᵐ[μ.restrict sᶜ] 0) :
-    Integrable f μ ↔ Integrable (fun x : s ↦ f x) (μ.comap ((↑) : s → α)) := by
-  rw [← integrable_congr (indicator_ae_eq_of_restrict_compl_ae_eq_zero hs hf),
-    integrable_indicator_iff hs, integrableOn_iff_comap_subtypeVal hs]
-  rfl
+    [ESeminormedAddMonoid ε] (hs : MeasurableSet s) {f : α → ε} (hf : f =ᵐ[μ.restrict sᶜ] 0) :
+    Integrable f μ ↔ Integrable (fun x : s ↦ f x) (μ.comap ((↑) : s → α)) :=
+  (integrable_iff_integrableOn_of_ae_restrict_compl_eq_zero hs.nullMeasurableSet hf).trans
+    (integrableOn_iff_comap_subtypeVal hs)
 
 /-- Independence of the carrier for integrability of a function vanishing almost everywhere outside
 `s₁` and `s₂`. -/
-theorem integrable_comap_subtypeVal_congr {ε : Type*} [TopologicalSpace ε] [ENormedAddMonoid ε]
+theorem integrable_comap_subtypeVal_congr {ε : Type*} [TopologicalSpace ε]
+    [ESeminormedAddMonoid ε]
     (hs₁ : MeasurableSet s₁) (hs₂ : MeasurableSet s₂) {f : α → ε}
     (hf₁ : f =ᵐ[μ.restrict s₁ᶜ] 0) (hf₂ : f =ᵐ[μ.restrict s₂ᶜ] 0) :
     Integrable (fun x : s₁ ↦ f x) (μ.comap ((↑) : s₁ → α)) ↔

@@ -9,7 +9,6 @@ public import TauCeti.Geometry.Symplectic.Floer.EndLinearization.Chart
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.LeftCapping.Patching
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.LeftCapping.Sobolev
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.SemiFredholm
-import TauCeti.Analysis.Complex.Basic
 import TauCeti.Analysis.Complex.RealChart
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Output
 import TauCeti.Geometry.Symplectic.Floer.SemiFredholm.Patching
@@ -72,18 +71,6 @@ namespace TauCeti.SymplecticForm
 open Floer
 
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V] {c : ℝ}
-
-/-- The chart `c + φ'_∞` of the output end maps the part `s > 0` into the capped surface: there
-`|w - c| = 2 exp (2πs) > 2`. -/
-private theorem equivRealProdCLM_symm_positiveEndChart_inf_add_ne_one (hc₀ : 0 ≤ c) (hc₁ : c ≤ 1)
-    {ζ : ℝ × ℝ} (hζ : 0 < ζ.1) :
-    Complex.equivRealProdCLM.symm (positiveEndChart inf ζ + (c, 0)) ≠ 1 := by
-  intro h1
-  rw [TauCeti.Complex.equivRealProdCLM_symm_add_prodMk_zero] at h1
-  have hn := norm_equivRealProdCLM_symm_positiveEndChart_inf ζ.1 ζ.2
-  rw [Prod.mk.eta, eq_sub_of_add_eq h1] at hn
-  linarith [Complex.norm_one_sub_ofReal_le_one hc₀ (by linarith),
-    Real.one_lt_exp_iff.2 (by positivity : 0 < 2 * π * ζ.1)]
 
 /-- The weighted square norm of the formal adjoint of the capped datum on a `C¹` covector field
 with compact support in the capped surface is integrable, for a weight continuous there. -/
@@ -175,7 +162,7 @@ private theorem exists_forall_setIntegral_covectorPullback_le_capped_one (ω : S
     (le_max_right R 0).trans_lt (hηR hz).2
   have hηS : tsupport η ⊆
       {z | z ∈ thricePuncturedSphereReal ∧ R < (positiveEndCoord one z).1} := fun z hz ↦
-    ⟨mem_thricePuncturedSphereReal_of_pos_fst_positiveEndCoord_one (hηU hz) (hpos z hz),
+    ⟨mem_thricePuncturedSphereReal_of_pos_fst_positiveEndCoord (hpos z hz),
       (le_max_left R 0).trans_lt (hηR hz).2⟩
   have hint :=
     integrable_mul_norm_floerLinearizationAdjoint_sq_cappedExchangePerturbation (c := c) ω hH hHs
@@ -185,7 +172,7 @@ private theorem exists_forall_setIntegral_covectorPullback_le_capped_one (ω : S
       ‖Complex.equivRealProdCLM.symm z - one.endCenter‖ ^ 2 ≤
         5 * (cappedCylindricalWeight z)⁻¹ := by
     rw [endCenter_one]
-    exact norm_sub_one_sq_le_inv_cappedCylindricalWeight (hηU hz) (hpos z hz)
+    exact norm_sub_one_sq_le_inv_cappedCylindricalWeight (hpos z hz)
   calc _ ≤ ∫ ζ in Ioi 0 ×ˢ Icc (0 : ℝ) 1, sobolevDensity (covectorPullback (positiveEndChart one)
         (fun w y ↦ (J w y).toLinearMap.toContinuousLinearMap) u η) ζ :=
         setIntegral_mono_set
@@ -288,12 +275,13 @@ private theorem exists_forall_setIntegral_covectorPullback_le_capped_inf_chart
       (w := fun z ↦ 4 * π ^ 2 * ‖Complex.equivRealProdCLM.symm z - c‖ ^ 2) hX
       (contDiff_uncurry_positiveEndHamiltonian (hHs inf)) hx hnd hJe hJex
       (fun ζ _ ↦ ((contDiff_positiveEndChart inf 3).add contDiff_const).contDiffAt)
-      (fun ζ _ ↦ by rw [fderiv_add_const]; exact isComplexLinearMap_fderiv_positiveEndChart inf ζ)
+      (fun ζ _ ↦ by
+        rw [← cappedEndChart_false]; exact isComplexLinearMap_fderiv_cappedEndChart c false ζ)
       (fun ζ _ ↦ by rw [fderiv_add_const]; exact fderiv_positiveEndChart_ne_zero inf ζ)
       (fun s t ↦ by simp only [positiveEndChart_add_one])
-      (fun a ha b hb hab ↦ (injOn_positiveEndChart inf 0).mono
-        (Set.prod_mono (subset_univ _) (by rw [zero_add]; exact Ioo_subset_Ico_self)) ha hb
-        (add_right_cancel hab))
+      (by
+        rw [← cappedEndChart_false]
+        exact (injOn_cappedEndChart false).mono (prod_mono (subset_univ _) Ioo_subset_Ico_self))
       (fun ζ hζ ↦ hJeq ζ (hR₁.trans hζ.le))
       (fun ζ hζ ↦ by
         rw [perturbationPullback_positiveEndChart_inf_add_cappedExchangePerturbation (by linarith)

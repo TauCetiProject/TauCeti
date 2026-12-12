@@ -23,6 +23,8 @@ seen inside `F p`.
   projection `F^p ⟶ gr^p` to the quotient map (`cokernel_π_grIsoOfAntitone_hom`).
 * `CategoryTheory.FilteredObject.card_step_eq_card_mul_card_gr`:
   `|F p| = |F (p + 1)| · |gr^p|`.
+* `CategoryTheory.FilteredObject.isZero_gr_ofAntitone_const`: the graded pieces of a constant
+  filtration vanish.
 -/
 
 public section
@@ -73,5 +75,12 @@ theorem card_step_eq_card_mul_card_gr (p : ℤ) :
   rw [Submodule.card_eq_card_quotient_mul_card ((F (p + 1)).comap (F p).subtype),
     Nat.card_congr (Submodule.comapSubtypeEquivOfLe (hF (Int.le_add_one le_rfl))).toEquiv,
     Nat.card_congr (grIsoOfAntitone F hF p).toLinearEquiv.toEquiv]
+
+/-- The graded pieces of the constant filtration `F^p = N` of a module by a submodule `N`
+vanish. -/
+theorem isZero_gr_ofAntitone_const (N : Submodule R M) (p : ℤ) :
+    IsZero ((gr p).obj (ofAntitone (fun _ : ℤ ↦ N) antitone_const)) :=
+  haveI := Submodule.Quotient.subsingleton_iff.mpr (Submodule.comap_subtype_self N)
+  IsZero.of_iso (ModuleCat.isZero_of_subsingleton _) (grIsoOfAntitone _ antitone_const p)
 
 end CategoryTheory.FilteredObject

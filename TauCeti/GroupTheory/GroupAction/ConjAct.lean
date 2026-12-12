@@ -8,14 +8,17 @@ module
 public import Mathlib.GroupTheory.GroupAction.ConjAct
 public import Mathlib.Algebra.Group.Subgroup.Pointwise
 public import Mathlib.Algebra.GroupWithZero.Action.End
+public import Mathlib.Data.ZMod.Defs
 import Mathlib.Algebra.Group.Subgroup.Actions
+import TauCeti.Data.ZMod.MonoidHomEquiv
 import Mathlib.Tactic.Group
 
 /-!
 # Conjugation of homomorphisms and subgroups
 
 A normal subgroup `N` of `G` carries the conjugation action `MulAut.conjNormal` of the whole of
-`G`. Conjugation by an element of `N` itself is inner, so a homomorphism `ψ : N →* M` to a
+`G`. Its kernel is the centralizer of `N`, and it carries `N` itself onto the inner automorphisms
+of `N`. Conjugation by an element of `N` itself is inner, so a homomorphism `ψ : N →* M` to a
 *commutative* monoid cannot see it: conjugate elements of `N` have the same image in `M`.
 
 Dually, conjugation by `c` cannot move an element commuting with `c`, so such an element lies
@@ -35,25 +38,46 @@ Monoid homomorphisms into a group carry the conjugation action in their codomain
 Precomposition induces pullback on the quotient by this action, with identity and composition
 laws. Postcomposition by a target homomorphism is likewise functorial on the quotient, and a
 source isomorphism transports classes by pullback along its inverse. Source automorphisms act on
-that quotient by pullback along their inverses.
+that quotient by pullback along their inverses. A homomorphism from the cyclic group `ℤ/Nℤ` is
+determined by its value at the generator, so its class is the conjugacy class of that value.
+
+Source automorphisms already act on monoid homomorphisms themselves, by the based action
+`φ • ρ = ρ ∘ φ⁻¹`. It commutes with conjugation in the codomain, so the quotient map to conjugacy
+classes is equivariant. An inner automorphism `MulAut.conj g` acts on homomorphisms into a group
+by conjugation by `(ρ g)⁻¹` in the target, and fixes `ρ` exactly when `ρ g` commutes with every
+value of `ρ`.
 
 ## Main statements
 
+* `MonoidHom.instMulActionMulAut`: the based action `φ • ρ = ρ ∘ φ⁻¹` of `MulAut G` on `G →* K`.
+* `MonoidHom.conj_smul`: an inner automorphism acts by conjugation in the target.
+* `MonoidHom.conj_smul_eq_self_iff`: `MulAut.conj g` fixes `ρ` iff `ρ g` commutes with the image.
+* `MonoidHom.forall_conj_smul_eq_self_iff`: all inner automorphisms fix `ρ` iff the values of `ρ`
+  commute pairwise.
 * `MonoidHom.ConjugacyClass`: monoid homomorphisms modulo simultaneous conjugation.
+* `MonoidHom.conjugacyClass_eq_iff_isConj_mzmod`: two homomorphisms from `ℤ/Nℤ` are conjugate
+  exactly when their values at the generator are.
 * `MonoidHom.ConjugacyClass.pullback_id` and `MonoidHom.ConjugacyClass.pullback_comp`:
   identity and composition of pullbacks.
 * `MonoidHom.ConjugacyClass.postcomp`: the map of conjugacy classes induced by a target
   homomorphism, with identity and composition laws.
 * `MonoidHom.ConjugacyClass.congr`: transport of conjugacy classes along a source isomorphism.
 * `ConjAct.toConjAct_smul_eq_self_iff`: conjugation by `u` fixes `a` iff `u` and `a` commute.
+* `ConjAct.units_smul_eq_self_iff`: conjugation by a unit `u` of a monoid fixes `a` iff `u` and
+  `a` commute.
 * `ConjAct.mk_eq_mk_iff_isConj`: conjugation orbits are the classes of `IsConj`.
 * `MonoidHom.map_conjNormal_val`: a homomorphism from a normal subgroup to a commutative monoid is
   unchanged by conjugation by an element of that subgroup.
 * `MonoidHom.map_conjNormal_eq_of_inv_mul_mem`: composed with conjugation by `g`, such a
   homomorphism depends only on the coset `g N`.
+* `MulAut.ker_conjNormal`: the kernel of conjugation on a normal subgroup is its centralizer.
+* `MulAut.map_conjNormal_self_eq_range_conj`: conjugation carries a normal subgroup onto its
+  inner automorphisms.
 * `MulAut.conjNormal_pow_conjNormal_pow`: if `x ^ l ∈ N`, conjugating by `x ^ i` and then by
   `x ^ j` (`i j : Fin l`) agrees with conjugating by `x ^ (i + j)`, up to an inner automorphism of
   `N` by a power of `x ^ l`.
+* `MulAut.conjNormal_conjNormal_of_mul_self_eq_one`: conjugation by `c` with `c * c = 1` is an
+  involution of every normal subgroup.
 * `Subgroup.conjugationAction`: the explicit conjugation action on a normal subgroup.
 * `Subgroup.inv_mul_mul_mem_conjAct_smul_iff`: conjugation preserves subgroup membership.
 * `Subgroup.mem_conjAct_smul_iff`: membership in a conjugate `g H g⁻¹`.
@@ -86,6 +110,12 @@ theorem ConjAct.toConjAct_smul_eq_self_iff {G : Type*} [Group G] (u a : G) :
     ConjAct.toConjAct u • a = a ↔ Commute u a := by
   rw [ConjAct.toConjAct_smul, mul_inv_eq_iff_eq_mul, commute_iff_eq]
 
+/-- A unit `u` of a monoid `M` fixes `a : M` under conjugation if and only if `u` and `a`
+commute in `M`. -/
+theorem ConjAct.units_smul_eq_self_iff {M : Type*} [Monoid M] (u : ConjAct Mˣ) (a : M) :
+    u • a = a ↔ Commute ((ConjAct.ofConjAct u : Mˣ) : M) a := by
+  rw [ConjAct.units_smul_def, Units.mul_inv_eq_iff_eq_mul, commute_iff_eq]
+
 /-- Two elements of a group lie in one orbit of the conjugation action exactly when they are
 conjugate. -/
 theorem ConjAct.mk_eq_mk_iff_isConj {G : Type*} [Group G] {x y : G} :
@@ -94,6 +124,67 @@ theorem ConjAct.mk_eq_mk_iff_isConj {G : Type*} [Group G] {x y : G} :
   Quotient.eq''.trans (by rw [ConjAct.orbitRel_conjAct])
 
 namespace MonoidHom
+
+section MulAutAction
+
+variable {G K : Type*} [Monoid G] [Monoid K]
+
+/-- The **based action** of source automorphisms on homomorphisms, `φ • ρ = ρ ∘ φ⁻¹`. -/
+instance instMulActionMulAut : MulAction (MulAut G) (G →* K) where
+  smul φ ρ := ρ.comp φ.symm.toMonoidHom
+  one_smul _ := rfl
+  mul_smul _ _ _ := rfl
+
+/-- The based action is precomposition with the inverse automorphism. -/
+theorem mulAut_smul_def (φ : MulAut G) (ρ : G →* K) : φ • ρ = ρ.comp φ.symm.toMonoidHom :=
+  rfl
+
+/-- The based action on values. -/
+@[simp]
+theorem mulAut_smul_apply (φ : MulAut G) (ρ : G →* K) (x : G) : (φ • ρ) x = ρ (φ.symm x) :=
+  rfl
+
+/-- The based action is precomposition with the group inverse of the automorphism. -/
+theorem mulAut_smul_eq_comp_inv (φ : MulAut G) (ρ : G →* K) : φ • ρ = ρ.comp φ⁻¹.toMonoidHom :=
+  rfl
+
+end MulAutAction
+
+section InnerAction
+
+variable {G K : Type*} [Group G]
+
+/-- An inner automorphism fixes a homomorphism exactly when the image of the conjugating element
+commutes with the whole image. -/
+theorem conj_smul_eq_self_iff [Monoid K] (g : G) (ρ : G →* K) :
+    MulAut.conj g • ρ = ρ ↔ ∀ x : G, Commute (ρ g) (ρ x) := by
+  rw [MonoidHom.ext_iff]
+  refine forall_congr' fun x ↦ ?_
+  -- `(MulAut.conj g • ρ) x = ρ g⁻¹ * ρ x * ρ g`. The target `K` is only a monoid, so `ρ g⁻¹` is
+  -- cancelled as the inverse of the unit `ρ.toHomUnits g`.
+  have h : ρ g⁻¹ = ↑(ρ.toHomUnits g)⁻¹ := by rw [← map_inv, coe_toHomUnits]
+  rw [commute_iff_eq, eq_comm (a := ρ g * ρ x)]
+  simp [h, mul_assoc, Units.inv_mul_eq_iff_eq_mul]
+
+/-- All inner automorphisms fix a homomorphism exactly when its values commute pairwise. -/
+theorem forall_conj_smul_eq_self_iff [Monoid K] (ρ : G →* K) :
+    (∀ g : G, MulAut.conj g • ρ = ρ) ↔ ∀ a b : G, Commute (ρ a) (ρ b) := by
+  simp only [conj_smul_eq_self_iff]
+
+/-- For a commutative target, inner automorphisms act trivially on homomorphisms. -/
+@[simp]
+theorem conj_smul_eq_self_of_commMonoid [CommMonoid K] (g : G) (ρ : G →* K) :
+    MulAut.conj g • ρ = ρ :=
+  (conj_smul_eq_self_iff g ρ).mpr fun _ ↦ Commute.all _ _
+
+/-- An inner automorphism acts on homomorphisms into a group by conjugation in the target:
+`MulAut.conj g • ρ = conj (ρ g)⁻¹ ∘ ρ`. -/
+theorem conj_smul [Group K] (g : G) (ρ : G →* K) :
+    MulAut.conj g • ρ = (MulAut.conj (ρ g)⁻¹).toMonoidHom.comp ρ := by
+  ext x
+  simp [mul_assoc]
+
+end InnerAction
 
 section ConjugacyClass
 
@@ -118,6 +209,10 @@ instance instConjActMulAction : MulAction (ConjAct K) (G →* K) where
 theorem conjAct_smul_def (k : ConjAct K) (ρ : G →* K) :
     k • ρ = (MulAut.conj (ConjAct.ofConjAct k)).toMonoidHom.comp ρ := rfl
 
+/-- The based action of source automorphisms commutes with conjugation in the target. -/
+instance instSMulCommClassMulAutConjAct : SMulCommClass (MulAut G) (ConjAct K) (G →* K) where
+  smul_comm _ _ _ := rfl
+
 /-- Monoid homomorphisms modulo simultaneous conjugation in the codomain. -/
 abbrev ConjugacyClass (G K : Type*) [Monoid G] [Group K] :=
   MulAction.orbitRel.Quotient (ConjAct K) (G →* K)
@@ -140,6 +235,13 @@ theorem conjugacyClass_eq_iff {ρ σ : G →* K} :
     exact ⟨ConjAct.ofConjAct k, hk.symm⟩
   · rintro ⟨k, hk⟩
     exact ⟨ConjAct.toConjAct k, by rw [conjAct_smul_def, ConjAct.ofConjAct_toConjAct, ← hk]⟩
+
+/-- Two homomorphisms from `ℤ/Nℤ` are conjugate exactly when their values at the generator are. -/
+theorem conjugacyClass_eq_iff_isConj_mzmod {N : ℕ} {ρ σ : Multiplicative (ZMod N) →* K} :
+    ρ.conjugacyClass = σ.conjugacyClass ↔ IsConj (ρ (.ofAdd 1)) (σ (.ofAdd 1)) := by
+  rw [conjugacyClass_eq_iff, isConj_comm, isConj_iff]
+  refine ⟨fun ⟨k, hk⟩ ↦ ⟨k, by rw [hk]; simp⟩, fun ⟨k, hk⟩ ↦ ⟨k, ext_mzmod ?_⟩⟩
+  simp [hk]
 
 namespace ConjugacyClass
 
@@ -294,10 +396,11 @@ instance : MulAction (MulAut G) (ConjugacyClass G K) where
 theorem smul_def (φ : MulAut G) (c : ConjugacyClass G K) :
     φ • c = pullback φ.symm.toMonoidHom c := (rfl)
 
-/-- Precomposition by the inverse describes the action on a representative. -/
+/-- The quotient map from homomorphisms to conjugacy classes is equivariant for source
+automorphisms. -/
 @[simp]
 theorem smul_conjugacyClass (φ : MulAut G) (ρ : G →* K) :
-    φ • ρ.conjugacyClass = (ρ.comp φ.symm.toMonoidHom).conjugacyClass :=
+    φ • ρ.conjugacyClass = (φ • ρ).conjugacyClass :=
   pullback_conjugacyClass _ _
 
 /-- Postcomposition in the target commutes with the action of source automorphisms. -/
@@ -312,7 +415,7 @@ theorem orbit_conjugacyClass_one (H : Subgroup (MulAut G)) :
   ext c
   constructor
   · rintro ⟨φ, rfl⟩
-    simp [Subgroup.smul_def]
+    simp [Subgroup.smul_def, mulAut_smul_def]
   · rintro rfl
     exact MulAction.mem_orbit_self _
 
@@ -362,6 +465,32 @@ end MonoidHom
 
 namespace MulAut
 
+section ConjNormal
+
+variable {G : Type*} [Group G] (N : Subgroup G) [N.Normal]
+
+/-- **The kernel of conjugation on a normal subgroup is its centralizer.** -/
+theorem ker_conjNormal :
+    (conjNormal : G →* MulAut N).ker = Subgroup.centralizer (N : Set G) := by
+  ext g
+  simp only [MonoidHom.mem_ker, MulEquiv.ext_iff, one_apply, Subtype.ext_iff, conjNormal_apply,
+    mul_inv_eq_iff_eq_mul, Subgroup.mem_centralizer_iff, SetLike.mem_coe, Subtype.forall]
+  exact forall₂_congr fun _ _ ↦ eq_comm
+
+/-- Conjugation by an element of a normal subgroup `N` is the inner automorphism of `N` it
+defines. -/
+@[simp]
+theorem conjNormal_comp_subtype :
+    (conjNormal : G →* MulAut N).comp N.subtype = (conj : N →* MulAut N) :=
+  MonoidHom.ext fun _ ↦ conjNormal_val
+
+/-- **Conjugation carries a normal subgroup onto its inner automorphisms.** -/
+theorem map_conjNormal_self_eq_range_conj :
+    N.map (conjNormal : G →* MulAut N) = (conj : N →* MulAut N).range := by
+  rw [← conjNormal_comp_subtype, MonoidHom.range_comp, N.range_subtype]
+
+end ConjNormal
+
 /-- **Powers of `x` conjugate a normal subgroup modulo `x ^ l`.** If `x ^ l ∈ N`, then for
 `i j : Fin l` conjugation by `x ^ j` followed by `x ^ i` is conjugation by `x ^ (i + j)` (the sum
 taken in `Fin l`) followed by the inner automorphism of `N` by `(x ^ l) ^ ((i + j) / l)`. -/
@@ -382,6 +511,11 @@ theorem conjNormal_pow_conjNormal_pow {G : Type*} [Group G] {N : Subgroup G} [N.
           ((x ^ l) ^ (((i : ℕ) + j) / l) * x ^ ((i + j : Fin l) : ℕ))⁻¹ := by rw [hpow]
     _ = (x ^ l) ^ (((i : ℕ) + j) / l) * (x ^ ((i + j : Fin l) : ℕ) * (h : G) *
           (x ^ ((i + j : Fin l) : ℕ))⁻¹) * ((x ^ l) ^ (((i : ℕ) + j) / l))⁻¹ := by group
+
+/-- Conjugating a normal subgroup twice by an element `c` with `c * c = 1` is the identity. -/
+theorem conjNormal_conjNormal_of_mul_self_eq_one {G : Type*} [Group G] {N : Subgroup G}
+    [N.Normal] {c : G} (hc : c * c = 1) (h : N) : conjNormal c (conjNormal c h) = h := by
+  rw [← mul_apply, ← map_mul, hc, map_one, one_apply]
 
 end MulAut
 
@@ -550,8 +684,7 @@ theorem Subgroup.stabilizer_conjNormal_injective {G X : Type*} [Group G] [MulAct
     Subtype.ext (eq_of_smul_eq_smul (α := X) fun y ↦ ?_)
   rw [MonoidHom.comp_apply, Subgroup.coe_subtype] at hh
   obtain ⟨n, rfl⟩ := exists_smul_eq N x y
-  have hcomm : (h : G) * n = n * h := by
-    have hc := congrArg (fun f : MulAut N ↦ ((f n : N) : G)) hh
-    simpa only [MulAut.conjNormal_apply, MulAut.one_apply, mul_inv_eq_iff_eq_mul] using hc
+  have hcomm : (h : G) * n = n * h :=
+    (Subgroup.mem_centralizer_iff.1 ((MulAut.ker_conjNormal N).le hh) n n.property).symm
   rw [OneMemClass.coe_one, subgroup_smul_def, ← mul_smul, hcomm, mul_smul,
     mem_stabilizer_iff.mp h.property, one_smul]

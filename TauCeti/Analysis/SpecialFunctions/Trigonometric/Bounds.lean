@@ -15,15 +15,20 @@ import TauCeti.Analysis.SpecialFunctions.Hyperbolic
 
 The sine of `x * π / l` is positive for real `0 < x < l` (in particular `sin (π / x) > 0` for
 `x > 1`), the sine of `π * x` is positive for `0 < x < 1`, and the cosine of `π / x` is positive for
-real `x > 2`.
+real `x > 2`; for `x > 6` it exceeds `cos (π / 6) = √3 / 2`
+(`TauCeti.sqrt_three_div_two_lt_cos_pi_div`).
 The sine of `π * x` is nonzero for nonzero `x ∈ (-1, 1)`, a criterion used to detect nonflat
-Schwarz–Christoffel turns. The sine exceeds `1/2` on `(π/6, 5π/6)`. The sine is nonpositive
+Schwarz–Christoffel turns. The sine exceeds `1/2` on `(π/6, 5π/6)`, and the cosine is at least
+`1/2` on `[-π/3, π/3]` (`TauCeti.two_inv_le_cos_of_abs_le`). The sine is nonpositive
 on `[π, 2π]` and negative on `(π, 2π)`. For real `a < 1` the quantity `1 - a sin² θ` is
 positive, a bound `a sin² φ < 1` with `φ ≤ π / 2` gives `a sin² θ < 1` for `|θ| ≤ φ`, and
 `1 - k² ≤ 1 - k² sin² θ ≤ 1` for every real `k`. Jordan's inequality gives `θ ≤ π / 2 * sin θ` on
-`[0, π / 2]`. Cosine is positive strictly between two
+`[0, π / 2]`, and `sin (π t) ^ 2 ≤ 4 t (1 - t)` on `[0, 1]`
+(`TauCeti.sin_pi_mul_sq_le_four_mul_mul_one_sub`). Cosine is positive strictly between two
 angles in `[-π/2, π/2]`, in either orientation (`TauCeti.cos_pos_of_mem_uIoo`). On
 `(-π / 2, π / 2)` the square of the sine is less than `1`, so `sin (x / 2) ^ 2 < 1` for `|x| < π`.
+Every open interval of length greater than `π` contains a zero of cosine
+(`TauCeti.exists_cos_eq_zero_of_pi_lt_sub`).
 If `cos (2πr) < cos (2πx)` with `r ≥ 0`, then `x` lies within `r` of an integer
 (`TauCeti.exists_abs_sub_int_lt_of_cos_lt`).
 
@@ -46,7 +51,12 @@ which yields the vertical-line lower bound `|Real.sin z.re| * Real.cosh z.im ≤
 (`Complex.abs_sin_re_mul_cosh_im_le_norm_sin`) and the reciprocal exponential decay bound
 `‖(Complex.sin z)⁻¹‖ ≤ 2 / |Real.sin z.re| * Real.exp (-|z.im|)` (`Complex.norm_inv_sin_le`).
 This gives the uniform vertical-line bound `‖Complex.cot z‖ ≤ 2 / |Real.sin z.re|`
-(`Complex.norm_cot_le_two_div_abs_sin_re`).
+(`Complex.norm_cot_le_two_div_abs_sin_re`). For `n : ℕ`, `‖sin (n z)‖ ≤ e^{n |Im z|}`
+(`Complex.norm_sin_natCast_mul_le`). The squared norm of the complex cosine is
+`Real.cos z.re ^ 2 + Real.sinh z.im ^ 2` (`Complex.sq_norm_cos`), so
+`|Real.sinh z.im| ≤ ‖Complex.cos z‖` (`Complex.abs_sinh_im_le_norm_cos`), and
+`‖Complex.cos z‖ ^ 2 + ‖Complex.sin z‖ ^ 2 = Real.cosh (2 * z.im)`
+(`Complex.sq_norm_cos_add_sq_norm_sin`).
 -/
 
 public section
@@ -102,6 +112,14 @@ theorem cos_pos_of_mem_uIoo {a b θ : ℝ}
     (ha : |a| ≤ π / 2) (hb : |b| ≤ π / 2) (hθ : θ ∈ Set.uIoo a b) :
     0 < cos θ :=
   cos_pos_of_mem_Ioo (Set.uIoo_subset_Ioo (abs_le.mp ha) (abs_le.mp hb) hθ)
+
+/-- Every open interval of length greater than `π` contains a zero of cosine. -/
+theorem exists_cos_eq_zero_of_pi_lt_sub {u v : ℝ} (h : π < v - u) :
+    ∃ w ∈ Set.Ioo u v, cos w = 0 := by
+  obtain ⟨n, hn, _⟩ := existsUnique_add_zsmul_mem_Ioc pi_pos (π / 2) u
+  rw [zsmul_eq_mul] at hn
+  refine ⟨π / 2 + n * π, ⟨hn.1, hn.2.trans_lt (by linarith)⟩, ?_⟩
+  rw [add_comm, cos_add_pi_div_two, sin_int_mul_pi, neg_zero]
 
 /-- The sine is nonpositive on `[π, 2π]`. -/
 theorem sin_nonpos_of_pi_le_of_le_two_pi {x : ℝ} (hpx : π ≤ x) (hxp : x ≤ 2 * π) : sin x ≤ 0 := by
@@ -210,6 +228,11 @@ theorem two_inv_lt_sin_of_mem_Ioo {θ : ℝ} (hθ : θ ∈ Set.Ioo (π / 6) (5 *
   rw [sin_pi_div_six] at this
   nlinarith [mul_pos hs hc]
 
+/-- On `[-π/3, π/3]`, `cos x ≥ 1/2`. -/
+theorem two_inv_le_cos_of_abs_le {x : ℝ} (hx : |x| ≤ π / 3) : 2⁻¹ ≤ cos x := by
+  rw [← cos_abs x, ← one_div, ← cos_pi_div_three]
+  exact cos_le_cos_of_nonneg_of_le_pi (abs_nonneg x) (by linarith [pi_pos]) hx
+
 /-- For a real denominator greater than one, the sine of `π / x` is positive. -/
 theorem sin_pi_div_pos {x : ℝ} (hx : 1 < x) : 0 < sin (π / x) := by
   simpa only [one_mul] using sin_mul_pi_div_pos one_pos hx
@@ -219,6 +242,13 @@ theorem cos_pi_div_pos {x : ℝ} (hx : 2 < x) : 0 < cos (π / x) := by
   have hx₀ : 0 < x := by linarith
   refine cos_pos_of_mem_Ioo ⟨by linarith [div_pos pi_pos hx₀, pi_pos], ?_⟩
   rwa [div_lt_div_iff_of_pos_left pi_pos hx₀ two_pos]
+
+/-- For a real denominator greater than six, the cosine of `π / x` exceeds
+`cos (π / 6) = √3 / 2`. -/
+theorem sqrt_three_div_two_lt_cos_pi_div {x : ℝ} (hx : 6 < x) : √3 / 2 < cos (π / x) := by
+  rw [← cos_pi_div_six]
+  exact cos_lt_cos_of_nonneg_of_le_pi (div_pos pi_pos (by linarith)).le (by linarith [pi_pos])
+    (div_lt_div_of_pos_left pi_pos (by norm_num) hx)
 
 /-- If `α, β > 0`, `γ ≥ 0` and `α + β + γ < π`, then `(cos α cos β + cos γ) / (sin α sin β) > 1`.
 Indeed `cos α cos β - sin α sin β = -cos (π - α - β)`, and `cos (π - α - β) < cos γ` because
@@ -260,6 +290,27 @@ theorem exists_abs_sub_int_lt_of_cos_lt {x r : ℝ} (hr₀ : 0 ≤ r)
 theorem le_pi_div_two_mul_sin {θ : ℝ} (h0 : 0 ≤ θ) (h1 : θ ≤ π / 2) : θ ≤ π / 2 * sin θ := by
   calc θ = π / 2 * (2 / π * θ) := by field_simp
     _ ≤ π / 2 * sin θ := by gcongr; exact mul_le_sin h0 h1
+
+/-- Jordan's inequality about the midpoint `1 / 2` gives `sin (π t) ^ 2 ≤ 4 t (1 - t)` for
+`t ∈ [0, 1]`, with equality at `t = 0, 1 / 2, 1`. -/
+theorem sin_pi_mul_sq_le_four_mul_mul_one_sub {t : ℝ} (ht₀ : 0 ≤ t) (ht₁ : t ≤ 1) :
+    sin (π * t) ^ 2 ≤ 4 * t * (1 - t) := by
+  have ht : |t - 1 / 2| ≤ 1 / 2 := abs_le.mpr ⟨by linarith, by linarith⟩
+  have hJ := mul_abs_le_abs_sin (x := π * (t - 1 / 2)) (by
+    rw [abs_mul, abs_of_pos pi_pos]
+    nlinarith [pi_pos])
+  rw [abs_mul, abs_of_pos pi_pos, ← mul_assoc, div_mul_cancel₀ _ pi_ne_zero] at hJ
+  have hJ2 : (2 * |t - 1 / 2|) ^ 2 ≤ sin (π * (t - 1 / 2)) ^ 2 := by
+    rw [← sq_abs (sin _)]
+    exact pow_le_pow_left₀ (by positivity) hJ 2
+  -- Shifting by the midpoint turns the sine into `cos (π (t - 1 / 2))` via `sin_add_pi_div_two`,
+  -- and `cos² = 1 - sin²` brings in the Jordan bound at `π (t - 1 / 2)`.
+  have hphase : sin (π * t) = cos (π * (t - 1 / 2)) := by
+    rw [← sin_add_pi_div_two]
+    congr 1
+    ring
+  rw [hphase, cos_sq']
+  nlinarith [sq_abs (t - 1 / 2)]
 
 /-- **The parameters of the hyperbolic law of cosines.** Positive angles `α, β` and `γ ≥ 0` with
 `α + β + γ < π` determine `K` with `K sin α sin β = cos α cos β + cos γ` and `t > 1` with
@@ -320,16 +371,46 @@ theorem norm_sin_le_exp_abs_im (z : ℂ) : ‖sin z‖ ≤ Real.exp |z.im| := by
   rw [Complex.sin, norm_div, norm_mul, norm_I, mul_one, show ‖(2 : ℂ)‖ = 2 by norm_num]
   exact (div_le_iff₀ two_pos).mpr ((norm_sub_le _ _).trans (by linarith))
 
+/-- The norm of the complex cosine is bounded by the exponential of the absolute imaginary part. -/
+theorem norm_cos_le_exp_abs_im (z : ℂ) : ‖cos z‖ ≤ Real.exp |z.im| := by
+  simpa [sin_pi_div_two_sub] using norm_sin_le_exp_abs_im ((Real.pi : ℂ) / 2 - z)
+
+/-- The norm of `sin (n z)` is bounded by the `n`-th power of the exponential of `|Im z|`. -/
+theorem norm_sin_natCast_mul_le (n : ℕ) (z : ℂ) : ‖sin (n * z)‖ ≤ Real.exp |z.im| ^ n := by
+  refine (norm_sin_le_exp_abs_im _).trans_eq ?_
+  rw [← Real.exp_natCast_mul]
+  simp [abs_mul]
+
+/-- The squared norm of the complex cosine is `Real.cos z.re ^ 2 + Real.sinh z.im ^ 2`. -/
+theorem sq_norm_cos (z : ℂ) : ‖cos z‖ ^ 2 = Real.cos z.re ^ 2 + Real.sinh z.im ^ 2 := by
+  rw [Complex.sq_norm, cos_eq, normSq_apply]
+  simp only [sub_re, mul_re, sub_im, mul_im, ← ofReal_cos, ← ofReal_cosh, ← ofReal_sin,
+    ← ofReal_sinh, ofReal_re, ofReal_im, I_re, I_im]
+  nlinarith [Real.cosh_sq z.im, Real.sin_sq_add_cos_sq z.re]
+
+/-- The squared norms of the complex cosine and sine add up to `Real.cosh (2 * z.im)`. -/
+theorem sq_norm_cos_add_sq_norm_sin (z : ℂ) :
+    ‖cos z‖ ^ 2 + ‖sin z‖ ^ 2 = Real.cosh (2 * z.im) := by
+  rw [sq_norm_cos, Complex.sq_norm, sin_eq, normSq_apply, Real.cosh_two_mul]
+  simp only [add_re, mul_re, add_im, mul_im, ← ofReal_cos, ← ofReal_cosh, ← ofReal_sin,
+    ← ofReal_sinh, ofReal_re, ofReal_im, I_re, I_im]
+  linear_combination (1 + Real.sinh z.im ^ 2) * Real.sin_sq_add_cos_sq z.re +
+    (Real.sin z.re ^ 2 - 1) * Real.cosh_sq z.im
+
+/-- The norm of the complex cosine is at least `|Real.sinh z.im|`. -/
+theorem abs_sinh_im_le_norm_cos (z : ℂ) : |Real.sinh z.im| ≤ ‖cos z‖ := by
+  rw [← abs_norm, ← sq_le_sq, sq_norm_cos]
+  exact le_add_of_nonneg_left (sq_nonneg _)
+
 /-- On a vertical line with `Real.sin z.re ≠ 0`, the norm of cotangent is bounded independently
 of the imaginary part. -/
 theorem norm_cot_le_two_div_abs_sin_re {z : ℂ} (hz : Real.sin z.re ≠ 0) :
     ‖cot z‖ ≤ 2 / |Real.sin z.re| := by
-  have hc : ‖cos z‖ ≤ Real.exp |z.im| := by
-    simpa [sin_pi_div_two_sub] using norm_sin_le_exp_abs_im ((Real.pi : ℂ) / 2 - z)
   calc
     ‖cot z‖ = ‖cos z‖ * ‖(sin z)⁻¹‖ := by rw [cot_eq_cos_div_sin, div_eq_mul_inv, norm_mul]
     _ ≤ Real.exp |z.im| * (2 / |Real.sin z.re| * Real.exp (-|z.im|)) :=
-      mul_le_mul hc (norm_inv_sin_le hz) (norm_nonneg _) (Real.exp_pos _).le
+      mul_le_mul (norm_cos_le_exp_abs_im z) (norm_inv_sin_le hz) (norm_nonneg _)
+        (Real.exp_pos _).le
     _ = 2 / |Real.sin z.re| := by rw [mul_left_comm, ← Real.exp_add]; simp
 
 end Complex

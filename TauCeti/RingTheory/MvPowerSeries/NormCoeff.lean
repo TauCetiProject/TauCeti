@@ -11,6 +11,8 @@ public import Mathlib.RingTheory.MvPowerSeries.Derivative
 public import Mathlib.RingTheory.MvPowerSeries.Inverse
 import Mathlib.Analysis.Normed.Ring.Ultra
 import Mathlib.Data.Finsupp.WellFounded
+import TauCeti.Algebra.Order.Antidiag.Finsupp.Basic
+import TauCeti.Analysis.Normed.Ring.Basic
 
 /-!
 # Geometric coefficient bounds for multivariate power series
@@ -29,6 +31,10 @@ the ultrametric inequality bounds it by its largest term. The same recursion bou
 a series whose constant coefficient is a unit `u`: if `‖u⁻¹‖ ‖coeff t φ‖ ≤ ∏ i, s i ^ t i` for
 every `t ≠ 0`, then the coefficients of the inverse `invOfUnit φ u` are bounded by
 `‖u⁻¹‖ ∏ i, s i ^ t i`.
+
+The ultrametric inequality also selects a term: for a nonempty finite product, a lower bound on
+the norm of its coefficient at `γ` is a lower bound on the product of the norms of coefficients of
+the factors at exponents adding up to `γ`.
 
 These bounds control the matrix coefficients of substitution operators on Tate algebras, such as
 the slash operators of Möbius transformations acting on the coefficient modules of `p`-adic
@@ -53,6 +59,17 @@ families of automorphic forms.
   coefficient bounds multiply.
 * `MvPowerSeries.norm_coeff_X_le_one` and `MvPowerSeries.norm_coeff_pderiv_le`: the variables have
   coefficients in the closed unit ball, and a partial derivative keeps a uniform bound.
+* `TauCeti.exists_le_prod_nnNorm_coeff_of_le_nnNorm_coeff_prod`: for a nonempty finite product, a
+  lower bound on the norm of a coefficient is a lower bound on the product of the norms of
+  coefficients of the factors at exponents adding up to the same exponent.
+
+## References
+
+* `TauCeti.exists_le_prod_nnNorm_coeff_of_le_nnNorm_coeff_prod` adapts the witness extraction in
+  `New.CMLattice.leastValLE_of_copySubst` in `src/New/Derivatives/Sharpness/LeastValuation.lean`
+  of <https://github.com/leanprover-community/riemann-hypothesis/tree/3ad0b4b58709>, stated there
+  over `ℂ_[p]` for products of substitutions of copies; here the factors are arbitrary series over
+  every ultrametric seminormed commutative ring.
 -/
 
 public section
@@ -273,3 +290,41 @@ theorem norm_coeff_invOfUnit_le_prod_pow (hs : ∀ i, 0 ≤ s i) {φ : MvPowerSe
 end Inverse
 
 end MvPowerSeries
+
+namespace TauCeti
+
+open MvPowerSeries Finset
+
+open scoped NNReal in
+/-- **Selecting one term of a coefficient of a product.** Over an ultrametric seminormed
+commutative ring, for a nonempty finite product `∏ i ∈ t, G i`, a lower bound `r` on the norm of
+its coefficient at `γ` is a lower bound on `∏ i ∈ t, ‖coeff (β i) (G i)‖₊` for some exponents
+`β i` that add up to `γ`. `‖1‖ = 1` is not needed.
+
+This adapts the witness extraction in `New.CMLattice.leastValLE_of_copySubst` in
+`src/New/Derivatives/Sharpness/LeastValuation.lean` of
+<https://github.com/leanprover-community/riemann-hypothesis/tree/3ad0b4b58709>, which selects one
+term of a coefficient of a product of substitutions of copies over `ℂ_[p]`; here the factors are
+arbitrary series over every ultrametric seminormed commutative ring. -/
+theorem exists_le_prod_nnNorm_coeff_of_le_nnNorm_coeff_prod {σ R ι : Type*} [SeminormedCommRing R]
+    [IsUltrametricDist R] (G : ι → MvPowerSeries σ R) {t : Finset ι} (ht : t.Nonempty)
+    {γ : σ →₀ ℕ} {r : ℝ≥0} (h : r ≤ ‖coeff γ (∏ i ∈ t, G i)‖₊) :
+    ∃ β : ι → σ →₀ ℕ, ∑ i ∈ t, β i = γ ∧ r ≤ ∏ i ∈ t, ‖coeff (β i) (G i)‖₊ := by
+  classical
+  obtain ⟨i₀, hi₀⟩ := ht
+  -- One term of the sum that gives the coefficient of the product is as large as the sum.
+  rw [coeff_prod] at h
+  obtain ⟨β, hβ, h_max⟩ : ∃ β ∈ finsuppAntidiag t γ,
+      ‖∑ β ∈ finsuppAntidiag t γ, ∏ i ∈ t, coeff (β i) (G i)‖ ≤ ‖∏ i ∈ t, coeff (β i) (G i)‖ :=
+    IsUltrametricDist.exists_norm_finsetSum_le_of_nonempty
+      ⟨_, t.single_mem_finsuppAntidiag hi₀ γ⟩ fun β ↦ ∏ i ∈ t, coeff (β i) (G i)
+  -- That term is bounded by the product of the norms of its factors.
+  have h_prod : ‖∏ i ∈ t, coeff (β i) (G i)‖ ≤ ∏ i ∈ t, ‖coeff (β i) (G i)‖ :=
+    norm_prod_le_prod_norm_of_nonempty ⟨i₀, hi₀⟩ fun i ↦ coeff (β i) (G i)
+  refine ⟨β, (mem_finsuppAntidiag.1 hβ).1, NNReal.coe_le_coe.mp ?_⟩
+  rw [← NNReal.coe_le_coe, coe_nnNorm] at h
+  rw [NNReal.coe_prod]
+  simp only [coe_nnNorm]
+  exact h.trans (h_max.trans h_prod)
+
+end TauCeti

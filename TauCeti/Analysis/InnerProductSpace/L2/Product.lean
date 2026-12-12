@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Function.AEEqOfIntegral
 public import Mathlib.MeasureTheory.Function.L2Space
 public import TauCeti.MeasureTheory.Function.Lp.Product
 public import TauCeti.MeasureTheory.Integral.Prod.Basic
+import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreserving.Equiv
 
 /-!
 # Pointwise products of `L²` functions on a product measure
@@ -48,6 +49,10 @@ complex `L²` spaces.
 
 * `MeasureTheory.Lp.inner_prodMul` — the inner product of two tensors factors as a product of inner
   products.
+* `MeasureTheory.Lp.norm_prodMul` — the tensor construction is norm-multiplicative, so
+  `MeasureTheory.Lp.prodMul_eq_zero_iff`: a tensor vanishes exactly when one of its factors does.
+* `MeasureTheory.Lp.norm_prodKernel` — the product kernel is norm-multiplicative as well.
+* `MeasureTheory.Lp.inner_prodKernel` — the inner product of two product kernels factors.
 * `Orthonormal.prodMul` — products of orthonormal families are orthonormal.
 * `HilbertBasis.orthogonal_span_range_prodMul_eq_bot` — the basis tensors have trivial orthogonal
   complement.
@@ -59,6 +64,12 @@ complex `L²` spaces.
   rectangles are total in `L²` of a finite measure on a product space.
 * `HilbertBasis.prod_apply` — the `(i, j)` basis vector is the tensor `b₁ i ⊗ b₂ j`;
   `HilbertBasis.coeFn_prod` gives its a.e. representative.
+
+## References
+
+* `MeasureTheory.Lp.inner_prodKernel` (the inner-product factorization in the proof of
+  `norm_prodKernelL2`) and `MeasureTheory.Lp.norm_prodKernel` (`norm_prodKernelL2`) are adapted
+  from TauCetiProject/TauCeti#50819 by sqrt-of-2.
 -/
 
 public section
@@ -92,6 +103,17 @@ theorem inner_prodMul [SFinite μ] [SFinite ν] (F₁ F₂ : Lp 𝕜 2 μ) (G₁
             (fun y => inner 𝕜 (G₁ y) (G₂ y))
     _ = inner 𝕜 F₁ F₂ * inner 𝕜 G₁ G₂ := by rw [← L2.inner_def, ← L2.inner_def]
 
+/-- The inner product of two product kernels factors as the product of the inner products of
+the kernels. -/
+@[simp]
+theorem inner_prodKernel {γ δ : Type*} {mγ : MeasurableSpace γ} {mδ : MeasurableSpace δ}
+    {ξ : Measure γ} {η : Measure δ} [SFinite μ] [SFinite ν] [SFinite ξ] [SFinite η]
+    (K₁ K₂ : Lp 𝕜 2 (μ.prod ν)) (L₁ L₂ : Lp 𝕜 2 (ξ.prod η)) :
+    inner 𝕜 (prodKernel K₁ L₁) (prodKernel K₂ L₂) = inner 𝕜 K₁ K₂ * inner 𝕜 L₁ L₂ := by
+  rw [prodKernel_eq_compMeasurePreserving, prodKernel_eq_compMeasurePreserving]
+  simpa only [compMeasurePreservingₗᵢ_apply] using ((compMeasurePreservingₗᵢ (E := 𝕜) (p := 2) 𝕜 _
+    (measurePreserving_prodProdProdComm μ ξ ν η)).inner_map_map _ _).trans (inner_prodMul _ _ _ _)
+
 end MeasureTheory.Lp
 
 /-- **Orthonormality of the tensor family.** If `b` and `c` are orthonormal families of `L²(μ)` and
@@ -116,6 +138,25 @@ theorem norm_prodMul [SFinite μ] [SFinite ν] (F : Lp 𝕜 2 μ) (G : Lp 𝕜 2
   rw [← sq_eq_sq₀ (norm_nonneg _) (by positivity), mul_pow]
   exact_mod_cast (by simpa only [inner_self_eq_norm_sq_to_K] using inner_prodMul F F G G :
     ((‖prodMul F G‖ : ℝ) : 𝕜) ^ 2 = ((‖F‖ : ℝ) : 𝕜) ^ 2 * ((‖G‖ : ℝ) : 𝕜) ^ 2)
+
+/-- The `L²` norm of the product kernel is the product of the norms of the two kernels. -/
+@[simp] theorem norm_prodKernel {γ δ : Type*} {mγ : MeasurableSpace γ} {mδ : MeasurableSpace δ}
+    {ξ : Measure γ} {η : Measure δ} [SFinite μ] [SFinite ν] [SFinite ξ] [SFinite η]
+    (K : Lp 𝕜 2 (μ.prod ν)) (L : Lp 𝕜 2 (ξ.prod η)) : ‖prodKernel K L‖ = ‖K‖ * ‖L‖ := by
+  rw [prodKernel_eq_compMeasurePreserving, norm_compMeasurePreserving, norm_prodMul]
+
+/-- A tensor vanishes exactly when one of its factors does. -/
+@[simp]
+theorem prodMul_eq_zero_iff [SFinite μ] [SFinite ν] {F : Lp 𝕜 2 μ} {G : Lp 𝕜 2 ν} :
+    prodMul F G = 0 ↔ F = 0 ∨ G = 0 := by
+  rw [← norm_eq_zero, norm_prodMul, mul_eq_zero, norm_eq_zero, norm_eq_zero]
+
+/-- The product kernel vanishes exactly when one of the two kernels does. -/
+@[simp]
+theorem prodKernel_eq_zero_iff {γ δ : Type*} {mγ : MeasurableSpace γ} {mδ : MeasurableSpace δ}
+    {ξ : Measure γ} {η : Measure δ} [SFinite μ] [SFinite ν] [SFinite ξ] [SFinite η]
+    {K : Lp 𝕜 2 (μ.prod ν)} {L : Lp 𝕜 2 (ξ.prod η)} : prodKernel K L = 0 ↔ K = 0 ∨ L = 0 := by
+  rw [← norm_eq_zero, norm_prodKernel, mul_eq_zero, norm_eq_zero, norm_eq_zero]
 
 end MeasureTheory.Lp
 
@@ -152,22 +193,8 @@ theorem setIntegral_prod_eq_zero_of_forall_inner {h : Lp 𝕜 2 (μ.prod ν)}
     {B : Set β} (hB : MeasurableSet B) (hνB : ν B ≠ ⊤) :
     ∫ p in A ×ˢ B, h p ∂(μ.prod ν) = 0 := by
   -- The product of the two indicator vectors is the indicator of the rectangle.
-  set F : Lp 𝕜 2 μ := indicatorConstLp 2 hA hμA (1 : 𝕜)
-  set G : Lp 𝕜 2 ν := indicatorConstLp 2 hB hνB (1 : 𝕜)
-  have hFc : ⇑F =ᵐ[μ] A.indicator fun _ => (1 : 𝕜) := indicatorConstLp_coeFn
-  have hGc : ⇑G =ᵐ[ν] B.indicator fun _ => (1 : 𝕜) := indicatorConstLp_coeFn
-  calc ∫ p in A ×ˢ B, h p ∂(μ.prod ν)
-      = ∫ p, (A ×ˢ B).indicator (fun q => h q) p ∂(μ.prod ν) :=
-        (integral_indicator (hA.prod hB)).symm
-    _ = ∫ p, inner 𝕜 ((prodMul F G) p) (h p) ∂(μ.prod ν) := by
-        refine integral_congr_ae ?_
-        filter_upwards [coeFn_prodMul F G, ae_of_ae_fst (β := β) (ν := ν) hFc,
-          ae_of_ae_snd (α := α) (μ := μ) hGc] with p hp hpF hpG
-        rw [hp, hpF, hpG]
-        by_cases h1 : p.1 ∈ A <;> by_cases h2 : p.2 ∈ B <;>
-          simp [Set.mem_prod, h1, h2]
-    _ = inner 𝕜 (prodMul F G) h := (L2.inner_def _ _).symm
-    _ = 0 := hz F G
+  have := hz (indicatorConstLp 2 hA hμA (1 : 𝕜)) (indicatorConstLp 2 hB hνB (1 : 𝕜))
+  rwa [prodMul_indicatorConstLp, mul_one, L2.inner_indicatorConstLp_one] at this
 
 /-- **Orthogonality kills the part of a measurable set inside a finite-measure box.** -/
 private theorem setIntegral_inter_prod_eq_zero [SFinite ν] {h : Lp 𝕜 2 (μ.prod ν)}

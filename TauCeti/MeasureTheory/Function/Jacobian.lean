@@ -13,8 +13,10 @@ public import Mathlib.MeasureTheory.Function.LocallyIntegrable
 public import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
 public import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 import TauCeti.Analysis.Calculus.FDeriv.Equiv
+import TauCeti.Analysis.Normed.Module.FiniteDimension
 import TauCeti.Analysis.Calculus.InverseFunctionTheorem
 import TauCeti.MeasureTheory.Function.LpSeminorm.AddMeasure
+import TauCeti.MeasureTheory.Measure.LocallyNull
 
 /-!
 # Change of variables: pushforward bounds, `Lᵖ` bounds and affine invariance of set integrals
@@ -43,6 +45,11 @@ differentiable left inverse `g` on `t` still controls the pushforward of `μ` on
 bound on `|det Dg|` or on `‖Dg‖ ^ n` along `f '' s`
 (`MeasureTheory.map_restrict_le_smul_restrict_of_leftInvOn`,
 `MeasureTheory.map_restrict_le_smul_restrict_of_leftInvOn_of_norm_fderiv_le`).
+
+A differentiable bijection `f` of the whole space pushes the measure with density `p` with respect
+to `μ` forward to the measure with density `q` whenever `p = |det f'| * q ∘ f`
+(`Differentiable.map_withDensity_eq_withDensity`). In particular, if `|det f'| = 1`, then `f`
+preserves `μ` (`Differentiable.measurePreserving_of_abs_det_fderiv_eq_one`).
 
 Such a pushforward bound `μ.map f ≤ C • ν` gives the `eLpNorm` estimate for precomposition with
 `f` (`MeasureTheory.eLpNorm_comp_le_of_map_le_smul`). For a change of variables no upper bound on
@@ -77,12 +84,19 @@ a permutation of the vertices of a simplex, acts on integrals over it.
 * `MeasureTheory.lintegral_image_ofReal_le_of_abs_det_mul_le`: a pointwise bound
   `|det f'| * F ∘ f ≤ G` on `s` bounds the lower integral of `F` over `f '' s` by that of `G`
   over `s`.
+* `MeasureTheory.setIntegral_le_sum_setIntegral_add_setIntegral_of_subset_union_iUnion_image`:
+  the integral of `F` over a set covered by a remainder `K` and the images of finitely many charts
+  is bounded by the integrals of the pointwise bounds on `K` and on the charts' domains.
 * `MeasureTheory.map_restrict_le_smul_restrict_image`: the pushforward of `μ` on `s` is at most
   `c⁻¹ μ` on `f '' s`.
 * `MeasureTheory.map_restrict_le_smul_restrict_of_differentiableOn`: the same for `f`
   differentiable on an open set `s` and mapping it into `t`, with `μ` on `t` as the target.
 * `MeasureTheory.map_addHaar_le_smul_of_leftInverse`: the pushforward `μ.map f` is at most `J • μ`
   when `f` admits a differentiable left inverse `g` with `|det (fderiv ℝ g)| ≤ J`.
+* `Differentiable.map_withDensity_eq_withDensity`: a differentiable bijection `f` pushes the
+  measure with density `p` to the measure with density `q` when `p = |det f'| * q ∘ f`.
+* `Differentiable.measurePreserving_of_abs_det_fderiv_eq_one`: a differentiable bijection with
+  Jacobian determinant `± 1` preserves `μ`.
 * `MeasureTheory.map_restrict_le_smul_restrict_of_leftInvOn`,
   `MeasureTheory.map_restrict_le_smul_restrict_of_leftInvOn_of_norm_fderiv_le`: pushforward bounds
   on `s` for an almost-everywhere measurable `f` from a differentiable left inverse `g` on an open
@@ -151,6 +165,45 @@ theorem lintegral_image_ofReal_le_of_abs_det_mul_le (hs : NullMeasurableSet s μ
   rw [← ENNReal.ofReal_mul (abs_nonneg _)]
   exact ENNReal.ofReal_le_ofReal (h x hx)
 
+/-- **Integrals over a set covered by a remainder and chart images.** Let `U` be covered by a
+measurable set `K` and the images `φ i '' s` of finitely many maps, each injective and
+differentiable on a null-measurable set `s ⊆ t`. Let `0 ≤ F`, with `F ≤ D` on `K` and
+`|det φ_i'| * F ∘ φ_i ≤ G_i` on `s`, where `D` is integrable on `K` and each `G_i` is
+nonnegative and integrable on `t`. Then `∫_U F ≤ ∑ i ∫_t G_i + ∫_K D`. -/
+theorem setIntegral_le_sum_setIntegral_add_setIntegral_of_subset_union_iUnion_image
+    {ι : Type*} [Fintype ι] {U K : Set E} {φ : ι → E → E} {φ' : ι → E → E →L[ℝ] E} {F D : E → ℝ}
+    {G : ι → E → ℝ} (hU : U ⊆ K ∪ ⋃ i, φ i '' s) (hK : MeasurableSet K)
+    (hs : NullMeasurableSet s μ) (hst : s ⊆ t)
+    (hφ' : ∀ i, ∀ x ∈ s, HasFDerivWithinAt (φ i) (φ' i x) s x) (hφ : ∀ i, InjOn (φ i) s)
+    (hF0 : ∀ x, 0 ≤ F x) (hFD : ∀ x ∈ K, F x ≤ D x) (hD : IntegrableOn D K μ)
+    (hFG : ∀ i, ∀ x ∈ s, |(φ' i x).det| * F (φ i x) ≤ G i x) (hG0 : ∀ i x, 0 ≤ G i x)
+    (hG : ∀ i, IntegrableOn (G i) t μ) :
+    ∫ x in U, F x ∂μ ≤ ∑ i, ∫ x in t, G i x ∂μ + ∫ x in K, D x ∂μ := by
+  have hD0 : ∀ᵐ x ∂μ.restrict K, 0 ≤ D x :=
+    ae_restrict_of_forall_mem hK fun x hx ↦ (hF0 x).trans (hFD x hx)
+  have hGs : 0 ≤ ∑ i, ∫ x in t, G i x ∂μ :=
+    Finset.sum_nonneg fun i _ ↦ integral_nonneg (hG0 i)
+  have hDs : 0 ≤ ∫ x in K, D x ∂μ := integral_nonneg_of_ae hD0
+  -- Without integrability the left side vanishes.
+  by_cases hF : IntegrableOn F U μ
+  swap
+  · rw [integral_undef hF]
+    exact add_nonneg hGs hDs
+  -- Compare lower integrals over the cover.
+  rw [← ENNReal.ofReal_le_ofReal_iff (add_nonneg hGs hDs),
+    ofReal_integral_eq_lintegral_ofReal hF (ae_of_all _ hF0), add_comm,
+    ENNReal.ofReal_add hDs hGs, ENNReal.ofReal_sum_of_nonneg fun i _ ↦ integral_nonneg (hG0 i),
+    ofReal_integral_eq_lintegral_ofReal hD hD0]
+  refine (lintegral_mono_set hU).trans <| (lintegral_union_le _ _ _).trans
+    (add_le_add ?_ ((lintegral_iUnion_le _ _).trans ?_))
+  · exact lintegral_mono_ae ((ae_restrict_iff' hK).2
+      (ae_of_all _ fun x hx ↦ ENNReal.ofReal_le_ofReal (hFD x hx)))
+  · rw [tsum_fintype]
+    refine Finset.sum_le_sum fun i _ ↦
+      (lintegral_image_ofReal_le_of_abs_det_mul_le μ hs (hφ' i) (hφ i) (hFG i)).trans ?_
+    rw [ofReal_integral_eq_lintegral_ofReal (hG i) (ae_of_all _ (hG0 i))]
+    exact lintegral_mono_set hst
+
 /-- **Pushforward bound from a Jacobian lower bound.** If `f` is injective and differentiable on
 a null-measurable set `s`, and `c ≤ |det f'|` on `s` with `c > 0`, then `f` pushes `μ` restricted to
 `s` forward to at most `c⁻¹` times `μ` restricted to `f '' s`. -/
@@ -211,6 +264,30 @@ theorem map_addHaar_le_smul_of_leftInverse {g : E → E} {J : ℝ} (hf : AEMeasu
         setLIntegral_mono' ht fun y _ ↦ ENNReal.ofReal_le_ofReal (hJ y)
     _ = (ENNReal.ofReal J • μ) t := by simp
 
+/-- **Change of variables for densities.** A differentiable bijection `f` pushes the measure with
+density `p` with respect to an additive Haar measure `μ` forward to the measure with density `q`
+whenever `p = |det f'| * q ∘ f`. No measurability of `p` or `q` is needed. -/
+theorem _root_.Differentiable.map_withDensity_eq_withDensity (hf : Differentiable ℝ f)
+    (hb : Function.Bijective f) {p q : E → ℝ≥0∞}
+    (hpq : ∀ x, p x = ENNReal.ofReal |(fderiv ℝ f x).det| * q (f x)) :
+    (μ.withDensity p).map f = μ.withDensity q := by
+  ext s hs
+  have hs' : MeasurableSet (f ⁻¹' s) := hf.continuous.measurable hs
+  rw [Measure.map_apply hf.continuous.measurable hs, withDensity_apply _ hs',
+    withDensity_apply _ hs]
+  conv_rhs => rw [← hb.surjective.image_preimage s]
+  rw [lintegral_image_eq_lintegral_abs_det_fderiv_mul μ hs'
+    (fun x _ ↦ (hf x).hasFDerivAt.hasFDerivWithinAt) hb.injective.injOn]
+  simp only [hpq]
+
+/-- **A differentiable bijection with Jacobian determinant `± 1` preserves volume**, that is,
+every additive Haar measure. -/
+theorem _root_.Differentiable.measurePreserving_of_abs_det_fderiv_eq_one
+    (hf : Differentiable ℝ f) (hb : Function.Bijective f)
+    (hdet : ∀ x, |(fderiv ℝ f x).det| = 1) : MeasurePreserving f μ μ := by
+  refine ⟨hf.continuous.measurable, ?_⟩
+  simpa using hf.map_withDensity_eq_withDensity μ hb (p := 1) (q := 1) fun x ↦ by simp [hdet]
+
 /-- **Pushforward bound from a differentiable left inverse.** If `f` is almost everywhere
 measurable on `s`, `g` is differentiable on an open set `t`, `f` maps `s` into `t` with
 `g (f x) = x` on `s`, and `|det (fderiv ℝ g (f x))| ≤ M` on `s`, then `f` pushes `μ` restricted
@@ -254,7 +331,7 @@ theorem map_restrict_le_smul_restrict_of_leftInvOn_of_norm_fderiv_le {g : E → 
     (hmaps : MapsTo f s t) (hgf : LeftInvOn g f s) (hL : ∀ x ∈ s, ‖fderiv ℝ g (f x)‖ ≤ L) :
     (μ.restrict s).map f ≤ ENNReal.ofReal (L ^ Module.finrank ℝ E) • μ.restrict t :=
   map_restrict_le_smul_restrict_of_leftInvOn μ hf ht hg hmaps hgf fun x hx ↦
-    (fderiv ℝ g (f x)).abs_det_le_opNorm_pow.trans
+    ((Real.norm_eq_abs _).ge.trans (fderiv ℝ g (f x)).norm_det_le_opNorm_pow).trans
       (pow_le_pow_left₀ (norm_nonneg _) (hL x hx) _)
 
 /-- **Null sets pull back along a map with invertible derivative.** If `f` is injective and
@@ -288,12 +365,11 @@ theorem ae_restrict_comp_of_leftInvOn {P : E → Prop} {g : E → E} (hs : Measu
     (ht : MeasurableSet t) (hg : DifferentiableOn ℝ g t) (hmaps : MapsTo f s t)
     (hinv : ∀ x ∈ s, g (f x) = x) (h : ∀ᵐ y ∂μ.restrict t, P y) :
     ∀ᵐ x ∂μ.restrict s, P (f x) := by
-  rw [ae_iff, Measure.restrict_apply' ht] at h
-  rw [ae_iff, Measure.restrict_apply' hs]
-  refine measure_mono_null ?_
-    (addHaar_image_eq_zero_of_differentiableOn_of_addHaar_eq_zero μ (hg.mono inter_subset_right) h)
-  rintro x ⟨hP, hx⟩
-  exact ⟨f x, ⟨hP, hmaps hx⟩, hinv x hx⟩
+  rw [ae_restrict_iff' ht] at h
+  rw [ae_restrict_iff' hs]
+  exact ae_comp_of_leftInvOn_of_image_null (fun N hN h0 ↦
+    addHaar_image_eq_zero_of_differentiableOn_of_addHaar_eq_zero μ (hg.mono hN) h0) hmaps
+    (fun x hx ↦ hinv x hx) h
 
 /-! ### Jacobian bounds on compact sets and `Lᵖ` bounds for precomposition -/
 
@@ -494,34 +570,35 @@ theorem setIntegral_comp_of_image_eq (T : E →ᴬ[ℝ] E) (hμ : μ s ≠ ∞)
     rw [hT] at h
     exact ENNReal.ofReal_eq_one.1 ((ENNReal.mul_eq_right h₀ hμ).1 h.symm)
   -- Hence `T` preserves `μ`, and it is a measurable embedding.
-  have hmp := measurePreserving_of_abs_det_eq_one μ T habs
+  have hmp := (measurePreserving_iff_abs_det_eq_one μ T).2 habs
   have hpre : T ⁻¹' s = s := by simpa [hT] using hinj.preimage_image s
   rw [← hmp.setIntegral_preimage_emb (T.continuous.measurableEmbedding hinj) g s, hpre]
 
 end ContinuousAffineMap
 
-/-- **A lower bound for the Jacobian determinant.** If a bijection `φ` of a finite-dimensional real
-normed space is differentiable at `x`, its inverse is differentiable at `φ x`, and
-`‖Dφ⁻¹(φ x)‖ ≤ L`, then `|det Dφ(x)| ≥ L^{-n}` in dimension `n`. -/
+/-- **A lower bound for the Jacobian determinant.** If a bijection `φ` of a real normed space is
+differentiable at `x`, its inverse is differentiable at `φ x`, and `‖Dφ⁻¹(φ x)‖ ≤ L`, then
+`|det Dφ(x)| ≥ L^{-n}` in dimension `n`. -/
 theorem Equiv.inv_pow_le_abs_det_fderiv {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    [FiniteDimensional ℝ E] (φ : E ≃ E) {x : E} (hφ : DifferentiableAt ℝ φ x)
+    (φ : E ≃ E) {x : E} (hφ : DifferentiableAt ℝ φ x)
     (hψ : DifferentiableAt ℝ φ.symm (φ x)) {L : ℝ} (hL : ‖fderiv ℝ φ.symm (φ x)‖ ≤ L) :
     (L ^ Module.finrank ℝ E)⁻¹ ≤ |(fderiv ℝ φ x).det| := by
   have h := φ.det_fderiv_symm_mul_det_fderiv (y := φ x) (by rwa [φ.symm_apply_apply]) hψ
   rw [φ.symm_apply_apply] at h
   have hle : |(fderiv ℝ φ.symm (φ x)).det| ≤ L ^ Module.finrank ℝ E :=
-    (ContinuousLinearMap.abs_det_le_opNorm_pow _).trans (pow_le_pow_left₀ (norm_nonneg _) hL _)
+    ((Real.norm_eq_abs _).ge.trans (ContinuousLinearMap.norm_det_le_opNorm_pow _)).trans
+      (pow_le_pow_left₀ (norm_nonneg _) hL _)
   have hpos : 0 < |(fderiv ℝ φ.symm (φ x)).det| := abs_pos.2 (left_ne_zero_of_mul_eq_one h)
   rw [eq_inv_of_mul_eq_one_left (by rw [← abs_mul, mul_comm, h, abs_one] :
     |(fderiv ℝ φ x).det| * |(fderiv ℝ φ.symm (φ x)).det| = 1)]
   exact inv_anti₀ hpos hle
 
-/-- **A uniform lower bound for the Jacobian determinant.** If a bijection `φ` of a
-finite-dimensional real normed space and its inverse are differentiable and `‖Dφ⁻¹‖ ≤ L`
-everywhere, then `|det Dφ| ≥ (max 1 L)^{-n}` everywhere, in dimension `n`. The bound is positive
-and depends only on `L` and `n`. -/
+/-- **A uniform lower bound for the Jacobian determinant.** If a bijection `φ` of a real normed
+space and its inverse are differentiable and `‖Dφ⁻¹‖ ≤ L` everywhere, then
+`|det Dφ| ≥ (max 1 L)^{-n}` everywhere, in dimension `n`. The bound is positive and depends only
+on `L` and `n`. -/
 theorem Equiv.inv_max_one_pow_le_abs_det_fderiv {E : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] [FiniteDimensional ℝ E] (φ : E ≃ E) (hφ : Differentiable ℝ φ)
+    [NormedSpace ℝ E] (φ : E ≃ E) (hφ : Differentiable ℝ φ)
     (hψ : Differentiable ℝ φ.symm) {L : ℝ} (hL : ∀ y, ‖fderiv ℝ φ.symm y‖ ≤ L) (x : E) :
     (max 1 L ^ Module.finrank ℝ E)⁻¹ ≤ |(fderiv ℝ φ x).det| :=
   φ.inv_pow_le_abs_det_fderiv (hφ x) (hψ _) ((hL _).trans (le_max_right 1 L))

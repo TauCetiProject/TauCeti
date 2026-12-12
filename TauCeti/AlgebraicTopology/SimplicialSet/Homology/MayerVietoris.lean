@@ -58,6 +58,9 @@ of singular homology for an open cover by two sets is obtained from such a squar
 * `SSet.mayerVietorisShortComplexMap`: the map of Mayer–Vietoris short exact sequences induced by
   a map of pushout squares.
 * `SSet.mayerVietorisδ_naturality`: the connecting morphism is natural in maps of pushout squares.
+* `SSet.mayerVietorisShortComplexCoefficientMap`, `SSet.mayerVietorisδ_coefficient_naturality`:
+  the map of Mayer–Vietoris short exact sequences induced by a morphism of coefficients, and the
+  naturality of the connecting morphism in the coefficients.
 * `SSet.quasiIso_chainComplexMap_of_isPushout`: a map of pushout squares that induces
   quasi-isomorphisms on chains at three corners induces one at the fourth.
 * `SSet.quasiIso_chainComplexMap_homOfLE_inf_of_bicartSq`: for a bicartesian square of subcomplexes
@@ -416,6 +419,68 @@ lemma homologyπ_mayerVietorisδ_of_chain_lifts (sq : IsPushout t l r b) {A : C}
 end SSet
 
 namespace SSet
+
+section CoefficientNaturality
+
+variable {C : Type u} [Category.{v} C] [HasCoproducts.{w} C] [Abelian C] {R R' : C}
+  (φ : R ⟶ R') {X₁ X₂ X₃ X₄ : SSet.{w}} {t : X₁ ⟶ X₂} {l : X₁ ⟶ X₃} {r : X₂ ⟶ X₄}
+  {b : X₃ ⟶ X₄} (sq : IsPushout t l r b)
+
+/-- The morphism of Mayer–Vietoris short complexes `C(X₁) ⟶ C(X₂) ⊞ C(X₃) ⟶ C(X₄)` of chain
+complexes induced by a morphism of coefficients. -/
+def mayerVietorisShortComplexCoefficientMap :
+    (sq.map ((chainComplexFunctor C).obj R)).shortComplex ⟶
+      (sq.map ((chainComplexFunctor C).obj R')).shortComplex where
+  τ₁ := ((chainComplexFunctor C).map φ).app X₁
+  τ₂ := biprod.map (((chainComplexFunctor C).map φ).app X₂)
+    (((chainComplexFunctor C).map φ).app X₃)
+  τ₃ := ((chainComplexFunctor C).map φ).app X₄
+  comm₁₂ := by
+    -- Expose the two `f` maps to check the square on both biproduct projections.
+    change ((chainComplexFunctor C).map φ).app X₁ ≫
+        biprod.lift (chainComplexMap t R') (-chainComplexMap l R') =
+      biprod.lift (chainComplexMap t R) (-chainComplexMap l R) ≫
+        biprod.map (((chainComplexFunctor C).map φ).app X₂)
+          (((chainComplexFunctor C).map φ).app X₃)
+    apply biprod.hom_ext <;> simp [chainComplexMap]
+  comm₂₃ := by
+    -- Expose the two `g` maps to check the square on both biproduct inclusions.
+    change biprod.map (((chainComplexFunctor C).map φ).app X₂)
+          (((chainComplexFunctor C).map φ).app X₃) ≫
+        biprod.desc (chainComplexMap r R') (chainComplexMap b R') =
+      biprod.desc (chainComplexMap r R) (chainComplexMap b R) ≫
+        ((chainComplexFunctor C).map φ).app X₄
+    apply biprod.hom_ext' <;> simp [chainComplexMap]
+
+@[simp]
+lemma mayerVietorisShortComplexCoefficientMap_τ₁ :
+    (mayerVietorisShortComplexCoefficientMap φ sq).τ₁ = ((chainComplexFunctor C).map φ).app X₁ := by
+  rw [mayerVietorisShortComplexCoefficientMap.eq_def]
+
+@[simp]
+lemma mayerVietorisShortComplexCoefficientMap_τ₂ :
+    (mayerVietorisShortComplexCoefficientMap φ sq).τ₂ =
+      biprod.map (((chainComplexFunctor C).map φ).app X₂)
+        (((chainComplexFunctor C).map φ).app X₃) := by
+  rw [mayerVietorisShortComplexCoefficientMap.eq_def]
+
+@[simp]
+lemma mayerVietorisShortComplexCoefficientMap_τ₃ :
+    (mayerVietorisShortComplexCoefficientMap φ sq).τ₃ = ((chainComplexFunctor C).map φ).app X₄ := by
+  rw [mayerVietorisShortComplexCoefficientMap.eq_def]
+
+/-- **The Mayer–Vietoris connecting morphism is natural in the coefficients.** -/
+@[reassoc]
+lemma mayerVietorisδ_coefficient_naturality [Mono t] (n m : ℕ) (h : m + 1 = n) :
+    mayerVietorisδ R sq n m h ≫
+        HomologicalComplex.homologyMap (((chainComplexFunctor C).map φ).app X₁) m =
+      HomologicalComplex.homologyMap (((chainComplexFunctor C).map φ).app X₄) n ≫
+        mayerVietorisδ R' sq n m h := by
+  rw [mayerVietorisδ_def R sq n m h, mayerVietorisδ_def R' sq n m h]
+  exact HomologicalComplex.HomologySequence.δ_naturality
+    (mayerVietorisShortComplexCoefficientMap φ sq) _ _ n m h
+
+end CoefficientNaturality
 
 section ModuleCycleEvaluation
 

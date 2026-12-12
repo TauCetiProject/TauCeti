@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.Continuous.ContinuousRep.Induced
+public import TauCeti.RepresentationTheory.Continuous.ContinuousRep.Induced.Basic
 public import TauCeti.RepresentationTheory.Continuous.ContinuousRep.Operations
 
 /-!

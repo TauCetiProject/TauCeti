@@ -13,7 +13,7 @@ public import TauCeti.AlgebraicGeometry.AdicThickeningSystem.Spf
 public import TauCeti.Examples.AlgebraicGeometry.Morphisms.Thickening
 public import TauCeti.NumberTheory.Padics.RingHoms
 public import TauCeti.RingTheory.AdicCompletion.Topology
-public import TauCeti.RingTheory.PowerSeries.AdicComplete
+public import TauCeti.RingTheory.PowerSeries.Adic.Complete
 public import TauCeti.RingTheory.RegularLocalRing.PowerSeries
 public import TauCeti.RingTheory.Spectrum.Prime.Finite
 public import TauCeti.Topology.Algebra.Nonarchimedean.AdicTopology.Basic

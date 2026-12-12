@@ -7,7 +7,11 @@ module
 
 public import TauCeti.Geometry.Manifold.Morse.Stable.ParametrizedPair.Basic
 import Mathlib.Analysis.Calculus.DerivativeTest
+import TauCeti.Analysis.Normed.Module.Prod
 import TauCeti.Geometry.Manifold.Boundary.LocalModels
+import TauCeti.Geometry.Manifold.IsManifold.Prod
+import TauCeti.Geometry.Manifold.MFDeriv.Parametric.Chart
+import TauCeti.Geometry.Manifold.TangentCone.Preimage
 
 /-!
 # Parametrized intersections are manifolds, with endpoints at transverse edge points
@@ -26,14 +30,14 @@ are endpoints.
   `W^u_{X₀}(a)` and carried by the derivative of `(λ, y) ↦ Φ λ y` into the tangent space of
   `W^s_{X₁}(b)` (`TauCeti.IsAdaptedPseudoGradient.parametrizedPairTangent`) form a space of
   dimension `ind a - ind b + 1` wherever the family is transverse
-  (`finrank_parametrizedPairTangent_add_manifoldMorseIndex`).
+  (`finrank_parametrizedPairTangent_add_manifoldMorseIndex`), spanned there by the tangent cone of
+  the parametrized set (`span_mtangentConeAt_univ_prod_unstableSet_inter_preimage_stableSet`).
 * **Slice charts.** Near each point `z` of the parametrized intersection at which the family is
   transverse, the set of pairs `(λ, y)` with `y ∈ W^u_{X₀}(a)` and `Φ λ y ∈ W^s_{X₁}(b)`, with `λ`
   unrestricted, is flattened onto this tangent space by a chart of the maximal atlas of `ℝ × M`
-  (the slice-chart theorem listed below). It is the cut of `ℝ × W^u_{X₀}(a)` by the zero set of
-  the normal coordinates of `W^s_{X₁}(b)` read along `(λ, y) ↦ Φ λ y`, and transversality of the
-  family at `z` makes this cut transverse
-  (`TauCeti.exists_isSliceChart_inter_preimage_of_span_mtangentConeAt_sup_ker_eq_top`).
+  (the slice-chart theorem listed below). It is the cut of `ℝ × W^u_{X₀}(a)` by the preimage of
+  `W^s_{X₁}(b)` under `(λ, y) ↦ Φ λ y`, which transversality of the family at `z` makes a
+  transverse preimage (`TauCeti.exists_isSliceChart_inter_preimage_of_map_sup_eq_top`).
 * **Away from the edges** the points with `0 < λ < 1` of a Morse–Smale family therefore form a
   `C¹` manifold of dimension `ind a - ind b + 1`
   (`IsParametrizedMorseSmalePair.exists_parametrizedPairSlice_fst_mem_Ioo_isManifold`).
@@ -43,6 +47,14 @@ are endpoints.
   intersection near `z`. Cutting by `0 ≤ λ ≤ 1` leaves a half-open arc: `z` has a neighbourhood in
   the parametrized intersection homeomorphic to `[0, δ)`, with `z` corresponding to `0`
   (`exists_homeomorph_Ico_of_edge`).
+* **Rigid points.** When `ind b = ind a + 1` and `(λ, y) ↦ Φ λ y` is smooth, the derivative of the
+  normal coordinates of `W^s_{X₁}(b)` along the family is onto and injective on
+  `ℝ × T W^u_{X₀}(a)`, so it does not vanish in the parameter direction. By the implicit function
+  theorem, near a point `z = (λ₀, y₀)` the pairs `(λ, y)` with `Φ λ y ∈ W^s_{X₁}(b)` are then the
+  graph of a function `Λ` of the point, over a set `Z ∋ y₀` of `M` flattened by a chart, of
+  dimension `n - ind a` and transverse to `W^u_{X₀}(a)`
+  (`IsParametrizedMorseSmalePair.exists_isSliceChart_graph`). This reduces gluing at the
+  configurations broken at the source to gluing into a transverse set of `M`.
 
 For the transition maps of a family of continuations, the one-dimensional parametrized
 intersections are the spaces of digon trajectories between critical points of equal index, and
@@ -60,10 +72,14 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 * `finrank_parametrizedPairTangent_add_manifoldMorseIndex`: its dimension at transverse points.
 * `exists_isSliceChart_univ_prod_unstableSet_inter_preimage_stableSet`: slice charts of the
   unrestricted parametrized set at transverse points.
+* `span_mtangentConeAt_univ_prod_unstableSet_inter_preimage_stableSet`: the tangent cone of the
+  unrestricted parametrized set spans `parametrizedPairTangent` at transverse points.
 * `IsParametrizedMorseSmalePair.exists_parametrizedPairSlice_fst_mem_Ioo_isManifold`: the points
   of the parametrized intersection with `0 < λ < 1` form a manifold.
 * `exists_homeomorph_Ico_of_edge`: transverse edge points of a one-dimensional parametrized
   intersection are endpoints.
+* `IsParametrizedMorseSmalePair.exists_isSliceChart_graph`: near a rigid point the parameter is a
+  function of the point, over a flattened set transverse to `W^u_{X₀}(a)`.
 
 ## References
 
@@ -146,21 +162,12 @@ theorem finrank_parametrizedPairTangent_add_manifoldMorseIndex
   set S := Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX₁.flow.stableSet b) (Φ z.1 z.2))
   set d : ℝ × E →ₗ[ℝ] E := (mfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) (uncurry Φ) z).toLinearMap
   -- The tangent space is the kernel of the onto map `W → E ⧸ S` induced by the derivative.
-  set g : W →ₗ[ℝ] E ⧸ S := S.mkQ ∘ₗ d ∘ₗ W.subtype
-  have hg : LinearMap.range g = ⊤ := LinearMap.range_eq_top.2
-    (Submodule.surjective_mkQ_comp_comp_subtype_of_map_sup_eq_top htr)
-  have hker : (LinearMap.ker g).map W.subtype = hX₀.parametrizedPairTangent hX₁ Φ a b z := by
-    have hkerg : LinearMap.ker g = (S.comap d).comap W.subtype := by
-      ext v
-      simp [g, Submodule.Quotient.mk_eq_zero]
-    rw [hkerg, Submodule.map_comap_subtype, parametrizedPairTangent_def]
-    -- `W`, `S` and `d` are the local names of the pieces of `parametrizedPairTangent_def`.
-    rfl
-  have hrn := LinearMap.finrank_range_add_finrank_ker g
-  rw [hg, finrank_top, ← Submodule.finrank_map_subtype_eq, hker,
-    hX₁.finrank_quotient_span_mtangentConeAt_stableSet hzs,
-    hX₀.finrank_prod_span_mtangentConeAt_unstableSet hf₀ hzu] at hrn
-  omega
+  have h := Submodule.finrank_inf_comap_add_finrank_quotient_of_map_sup_eq_top (W := W) (S := S)
+    (d := d) htr
+  rw [hX₁.finrank_quotient_span_mtangentConeAt_stableSet hzs,
+    hX₀.finrank_prod_span_mtangentConeAt_unstableSet hf₀ hzu] at h
+  rw [parametrizedPairTangent_def]
+  exact h.trans (add_comm _ _)
 
 /-! ### Slice charts -/
 
@@ -180,23 +187,6 @@ private theorem exists_isSliceChart_univ_prod_unstableSet (hX₀ : IsAdaptedPseu
   · rw [Submodule.prod_coe, Submodule.top_coe]
     exact (isSliceChart_univ_iff.2 (subset_univ _)).prod hs
 
-omit [FiniteDimensional ℝ E] [IsManifold 𝓘(ℝ, E) ∞ M] [CompactSpace M] [T2Space M] in
-/-- The normal coordinates `P ∘ ψ` of a slice chart `ψ`, read along `(λ, y) ↦ Φ λ y`, are `C¹`
-where defined, with derivative `P ∘ dψ ∘ dΦ`. -/
-private theorem contMDiffOn_and_hasMFDerivAt_comp_uncurry {C : Type*} [NormedAddCommGroup C]
-    [NormedSpace ℝ C] (hΦ : ContMDiff (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) 1 (uncurry Φ))
-    {ψ : OpenPartialHomeomorph M E} (hψ : ψ ∈ IsManifold.maximalAtlas 𝓘(ℝ, E) 1 M)
-    (hzψ : uncurry Φ z ∈ ψ.source) (P : E →L[ℝ] C) :
-    ContMDiffOn (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, C) 1 (fun w ↦ P (ψ (uncurry Φ w)))
-        (uncurry Φ ⁻¹' ψ.source) ∧
-      HasMFDerivAt (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, C) (fun w ↦ P (ψ (uncurry Φ w))) z
-        (P.comp ((mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) ψ (uncurry Φ z)).comp
-          (mfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) (uncurry Φ) z))) :=
-  ⟨P.contMDiff.comp_contMDiffOn ((contMDiffOn_of_mem_maximalAtlas hψ).comp hΦ.contMDiffOn
-      fun _ hw ↦ hw),
-    P.hasMFDerivAt.comp z ((mdifferentiableAt_of_mem_maximalAtlas hψ hzψ).hasMFDerivAt.comp z
-      (hΦ.mdifferentiableAt one_ne_zero).hasMFDerivAt)⟩
-
 /-- The tangent space of `ℝ × W^u_{X₀}(a)` at `z` is `ℝ × T W^u_{X₀}(a)`. -/
 private theorem span_mtangentConeAt_univ_prod_unstableSet (hX₀ : IsAdaptedPseudoGradient f₀ X₀)
     (hz : z.2 ∈ hX₀.flow.unstableSet a) :
@@ -207,67 +197,14 @@ private theorem span_mtangentConeAt_univ_prod_unstableSet (hX₀ : IsAdaptedPseu
   rw [span_mtangentConeAt_prod (by simp) (subset_closure hz), mtangentConeAt_eq_tangentConeAt,
     tangentConeAt_univ, Submodule.span_univ]
 
-/-- **The cut is transverse.** Let `ψ` be a slice chart of `W^s_{X₁}(b)` at `Φ z` and `P` a
-surjection whose kernel is its model subspace, so that `W^s_{X₁}(b)` is the zero set of `P ∘ ψ`
-near `Φ z`. If the family is transverse at `z`, the derivative `P ∘ dψ ∘ dΦ` of `P ∘ ψ ∘ Φ` at `z`
-is onto, its kernel is the preimage of the tangent space of `W^s_{X₁}(b)`, and with
-`ℝ × T W^u_{X₀}(a)` it spans `ℝ × E`. -/
-private theorem range_eq_top_and_sup_ker_eq_top_of_isSliceChart
-    {hX₀ : IsAdaptedPseudoGradient f₀ X₀} {hX₁ : IsAdaptedPseudoGradient f₁ X₁}
-    (hz : z ∈ hX₀.parametrizedPairSlice hX₁ Φ a b)
-    (htr : (((⊤ : Submodule ℝ ℝ).prod
-        (Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX₀.flow.unstableSet a) z.2))).map
-          (mfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) (uncurry Φ) z).toLinearMap : Submodule ℝ E) ⊔
-      Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX₁.flow.stableSet b) (Φ z.1 z.2)) = ⊤)
-    {ψ : OpenPartialHomeomorph M E} {L : Submodule ℝ E}
-    (hψ : ψ ∈ IsManifold.maximalAtlas 𝓘(ℝ, E) 1 M) (hzψ : Φ z.1 z.2 ∈ ψ.source)
-    (hs : IsSliceChart ψ (L : Set E) (hX₁.flow.stableSet b)) {C : Type*} [AddCommGroup C]
-    [Module ℝ C] {P : E →ₗ[ℝ] C} (hP : Surjective P) (hPL : LinearMap.ker P = L) :
-    LinearMap.range ((P ∘ₗ (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) ψ (Φ z.1 z.2)).toLinearMap) ∘ₗ
-        (mfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) (uncurry Φ) z).toLinearMap) = ⊤ ∧
-      (⊤ : Submodule ℝ ℝ).prod
-          (Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX₀.flow.unstableSet a) z.2)) ⊔
-        (Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX₁.flow.stableSet b) (Φ z.1 z.2))).comap
-          ((mfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) (uncurry Φ) z).toLinearMap) = ⊤ ∧
-      LinearMap.ker ((P ∘ₗ (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) ψ (Φ z.1 z.2)).toLinearMap) ∘ₗ
-          (mfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) (uncurry Φ) z).toLinearMap) =
-        (Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX₁.flow.stableSet b) (Φ z.1 z.2))).comap
-          ((mfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) (uncurry Φ) z).toLinearMap) := by
-  obtain ⟨-, -, hzs⟩ := mem_parametrizedPairSlice.1 hz
-  -- Name the derivatives as linear maps of the model spaces, which their tangent spaces are.
-  set W := (⊤ : Submodule ℝ ℝ).prod
-    (Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX₀.flow.unstableSet a) z.2))
-  set d : ℝ × E →ₗ[ℝ] E := (mfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) (uncurry Φ) z).toLinearMap
-  set dψ : E →ₗ[ℝ] E := (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) ψ (Φ z.1 z.2)).toLinearMap
-  -- `dψ` is invertible, and the kernel of `P ∘ dψ` is the tangent space of `W^s(b)`.
-  have hp : LinearMap.range (P ∘ₗ dψ) = ⊤ := LinearMap.range_eq_top.2
-    (hP.comp (isInvertible_mfderiv_chart hψ hzψ).surjective)
-  have hker : LinearMap.ker (P ∘ₗ dψ) =
-      Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX₁.flow.stableSet b) (Φ z.1 z.2)) := by
-    rw [LinearMap.ker_comp, hPL,
-      hs.span_mtangentConeAt_eq_comap one_ne_zero hψ L.isClosed_of_finiteDimensional hzψ hzs]
-    -- `dψ` is this derivative, read as a linear map of the model space.
-    rfl
-  -- Transversality moves through the surjection `P ∘ dψ` (`LinearMap.map_eq_top_iff`).
-  have hW : W.map ((P ∘ₗ dψ) ∘ₗ d) = ⊤ := by
-    rw [Submodule.map_comp, LinearMap.map_eq_top_iff hp, hker]
-    exact htr
-  have hrange : LinearMap.range ((P ∘ₗ dψ) ∘ₗ d) = ⊤ := eq_top_iff.2 (hW ▸ LinearMap.map_le_range)
-  have hsup := (LinearMap.map_eq_top_iff hrange).1 hW
-  have hker₂ : LinearMap.ker ((P ∘ₗ dψ) ∘ₗ d) =
-      (Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX₁.flow.stableSet b) (Φ z.1 z.2))).comap d := by
-    rw [LinearMap.ker_comp, hker]
-  rw [hker₂] at hsup
-  exact ⟨hrange, hsup, hker₂⟩
-
 /-- **Slice charts of the unrestricted parametrized set.** For `(λ, y) ↦ Φ λ y` of class `C¹`,
 near a point `z` of the parametrized intersection from `a` to `b` at which the family is transverse,
 a chart of the maximal atlas of `ℝ × M` flattens the set of pairs `(λ, y)` with
 `y ∈ W^u_{X₀}(a)` and `Φ λ y ∈ W^s_{X₁}(b)`, the parameter `λ` being unrestricted, onto its
 tangent space `hX₀.parametrizedPairTangent hX₁ Φ a b z`.
 
-The set is the transverse cut of `ℝ × W^u_{X₀}(a)` by the zero set of the normal coordinates of
-`W^s_{X₁}(b)` along `(λ, y) ↦ Φ λ y`. -/
+The set is the cut of `ℝ × W^u_{X₀}(a)` by the preimage of `W^s_{X₁}(b)` under the transverse
+map `(λ, y) ↦ Φ λ y` (`TauCeti.exists_isSliceChart_inter_preimage_of_map_sup_eq_top`). -/
 theorem exists_isSliceChart_univ_prod_unstableSet_inter_preimage_stableSet
     (hX₀ : IsAdaptedPseudoGradient f₀ X₀) {hX₁ : IsAdaptedPseudoGradient f₁ X₁}
     (hf₀ : IsMorse 𝓘(ℝ, E) f₀)
@@ -282,62 +219,53 @@ theorem exists_isSliceChart_univ_prod_unstableSet_inter_preimage_stableSet
       IsSliceChart q (hX₀.parametrizedPairTangent hX₁ Φ a b z : Set (ℝ × E))
         (univ ×ˢ hX₀.flow.unstableSet a ∩ uncurry Φ ⁻¹' hX₁.flow.stableSet b) := by
   obtain ⟨-, hzu, hzs⟩ := mem_parametrizedPairSlice.1 hz
-  -- Read `ℝ × M` as a manifold modelled on the vector space `ℝ × E`, as the cutting lemma
-  -- `exists_isSliceChart_inter_preimage_of_span_mtangentConeAt_sup_ker_eq_top` needs.
-  let _ : ChartedSpace (ℝ × E) (ℝ × M) := prodChartedSpace ℝ ℝ E M
-  have : IsManifold 𝓘(ℝ, ℝ × E) 1 (ℝ × M) := by
-    rw [modelWithCornersSelf_prod]; exact (inferInstance : IsManifold (𝓘(ℝ).prod 𝓘(ℝ, E)) 1 (ℝ × M))
+  -- Read `ℝ × M` as a manifold modelled on the vector space `ℝ × E`, as the cutting theorem
+  -- `exists_isSliceChart_inter_preimage_of_map_sup_eq_top` needs.
+  let _ := chartedSpaceProd ℝ E ℝ M
+  have : IsManifold 𝓘(ℝ, ℝ × E) 1 (ℝ × M) := isManifold_chartedSpaceProd
   obtain ⟨L₁, q₁, hzq₁, hq₁, hs₁⟩ := exists_isSliceChart_univ_prod_unstableSet hX₀ hf₀ hzu
-  rw [← modelWithCornersSelf_prod] at hq₁
-  -- Near `Φ z`, `W^s(b)` is the zero set of the normal coordinates `P ∘ ψ` of a slice chart `ψ`.
   obtain ⟨L₂, ψ, -, hyψ, hψ, hs₂⟩ :=
     hX₁.exists_isSliceChart_stableSet (hX₁.mfderiv_eq_zero_of_mem_stableSet hzs) hzs
-  have hψ₁ := IsManifold.maximalAtlas_subset_of_le (m := 1) (n := ∞) (by simp) hψ
-  obtain ⟨C, hC⟩ := L₂.exists_isCompl
-  set P : E →ₗ[ℝ] C := C.projectionOnto L₂ hC.symm
-  have hU : IsOpen (uncurry Φ ⁻¹' ψ.source) := ψ.open_source.preimage hΦ.continuous
-  obtain ⟨hgs, hg⟩ := contMDiffOn_and_hasMFDerivAt_comp_uncurry hΦ hψ₁ hyψ P.toContinuousLinearMap
-  rw [← modelWithCornersSelf_prod] at hgs hg
-  obtain ⟨hrange, hsup, hker⟩ := range_eq_top_and_sup_ker_eq_top_of_isSliceChart hz htr hψ₁ hyψ hs₂
-    (Submodule.projectionOnto_surjective hC.symm) (Submodule.ker_projectionOnto hC.symm)
-  -- Cut `ℝ × W^u(a)` by the zero set of `g = P ∘ ψ ∘ Φ`, whose derivative is `P ∘ dψ ∘ dΦ`.
-  set g : ℝ × M → C := fun w ↦ P.toContinuousLinearMap (ψ (uncurry Φ w))
-  have hlin : (mvfderiv 𝓘(ℝ, ℝ × E) g z).toLinearMap =
-      (P ∘ₗ (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) ψ (Φ z.1 z.2)).toLinearMap) ∘ₗ
-        (mfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) (uncurry Φ) z).toLinearMap :=
-    LinearMap.ext fun v ↦ by
-      rw [ContinuousLinearMap.coe_coe, mvfderiv_apply_eq_mfderiv_apply, hg.mfderiv]
-      -- Both sides apply `P` to `dψ (dΦ v)`. The composites typecheck only through the
-      -- identification of the tangent spaces of `E` with `E`, which blocks rewriting with
-      -- `comp_apply`, so `exact` applies them.
-      exact congrFun (LinearMap.coe_toContinuousLinearMap' P) _
-  have hkerg : (mvfderiv 𝓘(ℝ, ℝ × E) g z).ker =
-      (Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX₁.flow.stableSet b) (Φ z.1 z.2))).comap
-        ((mfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) (uncurry Φ) z).toLinearMap) :=
-    (congrArg LinearMap.ker hlin).trans hker
   have hW := span_mtangentConeAt_univ_prod_unstableSet hX₀ hzu
-  rw [← modelWithCornersSelf_prod] at hW
-  have hgz : g z = 0 := by
-    simp only [g, LinearMap.coe_toContinuousLinearMap']
-    rw [← LinearMap.mem_ker, Submodule.ker_projectionOnto]
-    exact (hs₂.mem_iff hyψ).1 hzs
-  have hc (K : Submodule ℝ (ℝ × E)) : K.ClosedComplemented :=
-    .of_finiteDimensional_quotient (Submodule.isClosed_of_finiteDimensional _)
-  obtain ⟨q, hzq, hq, hsq⟩ :=
-    exists_isSliceChart_inter_preimage_of_span_mtangentConeAt_sup_ker_eq_top one_ne_zero hq₁ hs₁
-      hzq₁ hU hyψ hgs hgz (by rw [hlin]; exact hrange) (by rw [hW, hkerg]; exact hsup) (hc _)
-      (hc _) (hc _)
-  rw [hW, hkerg] at hsq
-  -- Where `Φ` lands in the source of `ψ`, the cut is the parametrized set.
-  refine ⟨q.restr (uncurry Φ ⁻¹' ψ.source), by rw [q.restr_source' _ hU]; exact ⟨hzq, hyψ⟩, ?_,
-    isSliceChart_iff.2 fun w hw ↦ ?_⟩
-  · have hmem := restr_mem_maximalAtlas (contDiffGroupoid 1 𝓘(ℝ, ℝ × E)) hq hU
-    rwa [modelWithCornersSelf_prod] at hmem
-  rw [q.restr_source' _ hU] at hw
-  refine (and_congr_right fun _ ↦ (hs₂.mem_iff hw.2).trans ?_).trans (hsq.mem_iff hw.1)
-  rw [← Submodule.ker_projectionOnto hC.symm, SetLike.mem_coe, LinearMap.mem_ker, mem_preimage,
-    mem_singleton_iff]
-  simp only [g, P, LinearMap.coe_toContinuousLinearMap']
+  rw [← modelWithCornersSelf_prod] at hq₁ hΦ hW htr
+  obtain ⟨q, hzq, hq, hs⟩ := exists_isSliceChart_inter_preimage_of_map_sup_eq_top le_rfl hΦ hq₁ hs₁
+    hzq₁ (IsManifold.maximalAtlas_subset_of_le (m := 1) (n := ∞) (by simp) hψ) hs₂ hyψ hzs
+    (by rw [hW]; exact htr)
+  rw [hW, modelWithCornersSelf_prod] at hs
+  rw [modelWithCornersSelf_prod] at hq
+  exact ⟨q, hzq, hq, hs⟩
+
+/-- **The tangent space of the unrestricted parametrized set.** For `(λ, y) ↦ Φ λ y` of class
+`C¹`, at a point `z` of the parametrized intersection from `a` to `b` at which the family is
+transverse, the tangent cone of the set of pairs `(λ, y)` with `y ∈ W^u_{X₀}(a)` and
+`Φ λ y ∈ W^s_{X₁}(b)` spans the tangent space `hX₀.parametrizedPairTangent hX₁ Φ a b z`. -/
+theorem span_mtangentConeAt_univ_prod_unstableSet_inter_preimage_stableSet
+    (hX₀ : IsAdaptedPseudoGradient f₀ X₀) {hX₁ : IsAdaptedPseudoGradient f₁ X₁}
+    (hf₀ : IsMorse 𝓘(ℝ, E) f₀)
+    (hΦ : ContMDiff (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) 1 (uncurry Φ))
+    (hz : z ∈ hX₀.parametrizedPairSlice hX₁ Φ a b)
+    (htr : (((⊤ : Submodule ℝ ℝ).prod
+        (Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX₀.flow.unstableSet a) z.2))).map
+          (mfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) (uncurry Φ) z).toLinearMap : Submodule ℝ E) ⊔
+      Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX₁.flow.stableSet b) (Φ z.1 z.2)) = ⊤) :
+    Submodule.span ℝ (mtangentConeAt (𝓘(ℝ).prod 𝓘(ℝ, E))
+        (univ ×ˢ hX₀.flow.unstableSet a ∩ uncurry Φ ⁻¹' hX₁.flow.stableSet b) z) =
+      hX₀.parametrizedPairTangent hX₁ Φ a b z := by
+  obtain ⟨-, hzu, hzs⟩ := mem_parametrizedPairSlice.1 hz
+  -- Read `ℝ × M` as a manifold modelled on the vector space `ℝ × E`, as the cutting theorem
+  -- `span_mtangentConeAt_inter_preimage_of_map_sup_eq_top` needs.
+  let _ := chartedSpaceProd ℝ E ℝ M
+  have : IsManifold 𝓘(ℝ, ℝ × E) 1 (ℝ × M) := isManifold_chartedSpaceProd
+  obtain ⟨L₁, q₁, hzq₁, hq₁, hs₁⟩ := exists_isSliceChart_univ_prod_unstableSet hX₀ hf₀ hzu
+  obtain ⟨L₂, ψ, -, hyψ, hψ, hs₂⟩ :=
+    hX₁.exists_isSliceChart_stableSet (hX₁.mfderiv_eq_zero_of_mem_stableSet hzs) hzs
+  have hW := span_mtangentConeAt_univ_prod_unstableSet hX₀ hzu
+  rw [← modelWithCornersSelf_prod] at hq₁ hΦ hW htr
+  have h := span_mtangentConeAt_inter_preimage_of_map_sup_eq_top le_rfl hΦ hq₁ hs₁ hzq₁
+    ⟨mem_univ _, hzu⟩ (IsManifold.maximalAtlas_subset_of_le (m := 1) (n := ∞) (by simp) hψ) hs₂
+    hyψ hzs (by rw [hW]; exact htr)
+  rw [hW, modelWithCornersSelf_prod] at h
+  exact h
 
 namespace IsParametrizedMorseSmalePair
 
@@ -433,7 +361,7 @@ private theorem contMDiffAt_and_injective_mfderiv_symm {q : OpenPartialHomeomorp
   refine ⟨h₁, ?_⟩
   -- Read `ℝ × M` as a manifold modelled on the vector space `ℝ × E`, where
   -- `isInvertible_mfderiv_chart_symm` applies.
-  let _ : ChartedSpace (ℝ × E) (ℝ × M) := prodChartedSpace ℝ ℝ E M
+  let _ := chartedSpaceProd ℝ E ℝ M
   rw [← modelWithCornersSelf_prod] at hq ⊢
   exact (isInvertible_mfderiv_chart_symm hq hx).injective
 
@@ -600,6 +528,161 @@ theorem exists_homeomorph_Ico_of_edge (hX₀ : IsAdaptedPseudoGradient f₀ X₀
         ⟨q y - q z, K.sub_mem ((hs.mem_iff hys).1 ⟨⟨mem_univ _, hyu⟩, hys'⟩) hx₀K⟩
     have ht' : t • w = q y - q z := by simpa using congrArg Subtype.val ht
     exact ⟨t, by rw [ht', add_sub_cancel]⟩
+
+/-! ### Rigid points: the parameter as a function of the point -/
+
+namespace IsParametrizedMorseSmalePair
+
+variable {hX₀ : IsAdaptedPseudoGradient f₀ X₀} {hX₁ : IsAdaptedPseudoGradient f₁ X₁}
+
+/-- **The derivative at a rigid point.** Let `ψ` be a slice chart of `W^s_{X₁}(b)` at `Φ z` and
+`P` a surjection whose kernel is its model subspace. At a point `z` of the parametrized
+intersection from `a` to `b` of a Morse–Smale family, with `ind b = ind a + 1`, the derivative
+`P ∘ dψ ∘ dΦ` of the normal coordinates `P ∘ ψ ∘ Φ` is onto, and injective on `ℝ × T W^u(a)`. -/
+private theorem surjective_and_eq_zero_of_rigid (h : IsParametrizedMorseSmalePair hX₀ hX₁ Φ)
+    (hf₀ : IsMorse 𝓘(ℝ, E) f₀)
+    (hab : manifoldMorseIndex 𝓘(ℝ, E) f₁ b = manifoldMorseIndex 𝓘(ℝ, E) f₀ a + 1)
+    (hz : z ∈ hX₀.parametrizedPairSlice hX₁ Φ a b)
+    {ψ : OpenPartialHomeomorph M E} {L : Submodule ℝ E}
+    (hψ : ψ ∈ IsManifold.maximalAtlas 𝓘(ℝ, E) 1 M) (hzψ : Φ z.1 z.2 ∈ ψ.source)
+    (hs : IsSliceChart ψ (L : Set E) (hX₁.flow.stableSet b)) {C : Type*} [AddCommGroup C]
+    [Module ℝ C] {P : E →ₗ[ℝ] C} (hP : Surjective P) (hPL : LinearMap.ker P = L) :
+    Surjective ((P ∘ₗ (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) ψ (Φ z.1 z.2)).toLinearMap) ∘ₗ
+        (mfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) (uncurry Φ) z).toLinearMap) ∧
+      ∀ v ∈ (⊤ : Submodule ℝ ℝ).prod
+          (Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX₀.flow.unstableSet a) z.2)),
+        ((P ∘ₗ (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) ψ (Φ z.1 z.2)).toLinearMap) ∘ₗ
+          (mfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) (uncurry Φ) z).toLinearMap) v = 0 → v = 0 := by
+  obtain ⟨-, hzu, hzs⟩ := mem_parametrizedPairSlice.1 hz
+  set W := (⊤ : Submodule ℝ ℝ).prod
+    (Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX₀.flow.unstableSet a) z.2))
+  set S := Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX₁.flow.stableSet b) (Φ z.1 z.2))
+  set d : ℝ × E →ₗ[ℝ] E := (mfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) (uncurry Φ) z).toLinearMap
+  obtain ⟨hrange, -, hker⟩ :=
+    range_eq_top_and_sup_ker_eq_top_of_isSliceChart le_rfl hψ hzψ hs hzs (W := W) (d := d)
+      (h.map_sup_span_mtangentConeAt_eq_top hz) hP hPL
+  refine ⟨LinearMap.range_eq_top.1 hrange, fun v hvW hv ↦ ?_⟩
+  -- The derivative followed by the quotient by `T W^s(b)` is onto from `ℝ × T W^u(a)`, between
+  -- spaces of the same dimension `1 + ind a = ind b`.
+  have hdim : Module.finrank ℝ W = Module.finrank ℝ (E ⧸ S) := by
+    rw [hX₀.finrank_prod_span_mtangentConeAt_unstableSet hf₀ hzu,
+      hX₁.finrank_quotient_span_mtangentConeAt_stableSet hzs, hab, add_comm]
+  have hv' : v ∈ S.comap d := hker ▸ hv
+  exact Submodule.eq_zero_of_map_sup_eq_top_of_finrank_eq (d := d)
+    (h.map_sup_span_mtangentConeAt_eq_top hz) hdim hvW hv'
+
+/-- **Normal coordinates of `W^s(b)` along the family at a rigid point.** At a point `(s₀, y₀)` of
+the parametrized intersection from `a` to `b` of a Morse–Smale family, with `ind b = ind a + 1`,
+there are a space `C` of dimension `ind b`, an open set `O ∋ (s₀, χ y₀)` of `ℝ × E`, for `χ` the
+extended chart at `y₀`, and a smooth map `H : O → C` such that for `w ∈ O`, `H w = 0` exactly when
+`Φ w.1 (χ⁻¹ w.2) ∈ W^s_{X₁}(b)`. Its derivative `A` at `(s₀, χ y₀)` is onto, and injective on
+`ℝ × T W^u_{X₀}(a)`. -/
+private theorem exists_normalCoord_of_rigid (h : IsParametrizedMorseSmalePair hX₀ hX₁ Φ)
+    (hf₀ : IsMorse 𝓘(ℝ, E) f₀) (hΦ : ContMDiff (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) ∞ (uncurry Φ))
+    (hab : manifoldMorseIndex 𝓘(ℝ, E) f₁ b = manifoldMorseIndex 𝓘(ℝ, E) f₀ a + 1) {s₀ : ℝ}
+    {y₀ : M} (hz : (s₀, y₀) ∈ hX₀.parametrizedPairSlice hX₁ Φ a b) :
+    ∃ (C : Submodule ℝ E) (H : ℝ × E → C) (O : Set (ℝ × E)) (A : ℝ × E →L[ℝ] C),
+      IsOpen O ∧ (s₀, extChartAt 𝓘(ℝ, E) y₀ y₀) ∈ O ∧ ContDiffOn ℝ ∞ H O ∧
+      HasFDerivAt H A (s₀, extChartAt 𝓘(ℝ, E) y₀ y₀) ∧ Surjective A ∧
+      (∀ v ∈ (⊤ : Submodule ℝ ℝ).prod
+        (Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX₀.flow.unstableSet a) y₀)), A v = 0 → v = 0) ∧
+      Module.finrank ℝ C = manifoldMorseIndex 𝓘(ℝ, E) f₁ b ∧
+      ∀ w ∈ O, w.2 ∈ (extChartAt 𝓘(ℝ, E) y₀).target ∧
+        (H w = 0 ↔ Φ w.1 ((extChartAt 𝓘(ℝ, E) y₀).symm w.2) ∈ hX₁.flow.stableSet b) := by
+  obtain ⟨-, -, hys⟩ := mem_parametrizedPairSlice.1 hz
+  -- Near `Φ s₀ y₀`, `W^s(b)` is the zero set of the normal coordinates `P ∘ ψ` of a slice chart.
+  obtain ⟨L₂, ψ, hL₂, hyψ, hψ, hs₂⟩ :=
+    hX₁.exists_isSliceChart_stableSet (hX₁.mfderiv_eq_zero_of_mem_stableSet hys) hys
+  obtain ⟨C, hC⟩ := L₂.exists_isCompl
+  set P : E →ₗ[ℝ] C := C.projectionOnto L₂ hC.symm
+  obtain ⟨hOH, hH, hHd⟩ :=
+    isOpen_and_contDiffOn_and_hasFDerivAt_chart_comp_extChartAt_symm (by simp) hΦ hψ hyψ
+      P.toContinuousLinearMap
+  obtain ⟨hAs, hAi⟩ := surjective_and_eq_zero_of_rigid h hf₀ hab hz
+    (IsManifold.maximalAtlas_subset_of_le (by simp) hψ) hyψ hs₂
+    (Submodule.projectionOnto_surjective hC.symm) (Submodule.ker_projectionOnto hC.symm)
+  refine ⟨C, _, _, _, hOH, ⟨mem_extChartAt_target y₀, by simpa using hyψ⟩, hH, hHd, hAs, hAi,
+    by have := Submodule.finrank_add_eq_of_isCompl hC; omega, fun w hw ↦ ⟨hw.1, ?_⟩⟩
+  rw [hs₂.mem_iff hw.2, ← Submodule.ker_projectionOnto hC.symm, SetLike.mem_coe, LinearMap.mem_ker]
+  simp [P]
+
+/-- **Near a rigid point, the parameter is a function of the point.** Let the family be
+Morse–Smale with `(λ, y) ↦ Φ λ y` smooth, and `z = (λ₀, y₀)` a point of the parametrized
+intersection from `a` to `b` with `ind b = ind a + 1`, so that the intersection is rigid there.
+Then near `z` the pairs `(λ, y)` with `Φ λ y ∈ W^s_{X₁}(b)` form the graph of a function `Λ` over
+a set `Z ∋ y₀` of `M` which a chart of the maximal atlas flattens onto a subspace of dimension
+`n - ind a`, transverse to `W^u_{X₀}(a)` at `y₀`; `Λ` is continuous on `Z`, with `Λ y₀ = λ₀` and
+values in any prescribed neighbourhood `O` of `λ₀`.
+
+So `Z` is the set swept near `y₀` by the preimages `(Φ λ)⁻¹ (W^s_{X₁}(b))`, `λ` near `λ₀`: it has
+one dimension more than each of them, and transversality of the family at `z` is transversality
+of `Z` to `W^u_{X₀}(a)`. -/
+theorem exists_isSliceChart_graph (h : IsParametrizedMorseSmalePair hX₀ hX₁ Φ)
+    (hf₀ : IsMorse 𝓘(ℝ, E) f₀) (hΦ : ContMDiff (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) ∞ (uncurry Φ))
+    (hab : manifoldMorseIndex 𝓘(ℝ, E) f₁ b = manifoldMorseIndex 𝓘(ℝ, E) f₀ a + 1)
+    (hz : z ∈ hX₀.parametrizedPairSlice hX₁ Φ a b) {O : Set ℝ} (hO : O ∈ 𝓝 z.1) :
+    ∃ (Λ : M → ℝ) (Z : Set M) (L : Submodule ℝ E) (φ : OpenPartialHomeomorph M E),
+      φ ∈ IsManifold.maximalAtlas 𝓘(ℝ, E) ∞ M ∧ IsSliceChart φ (L : Set E) Z ∧
+      z.2 ∈ φ.source ∧ z.2 ∈ Z ∧
+      Module.finrank ℝ L + manifoldMorseIndex 𝓘(ℝ, E) f₀ a = Module.finrank ℝ E ∧
+      Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) Z z.2) ⊔
+        Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX₀.flow.unstableSet a) z.2) = ⊤ ∧
+      ContinuousOn Λ Z ∧ Λ z.2 = z.1 ∧
+      (∀ y ∈ Z, Λ y ∈ O ∧ Φ (Λ y) y ∈ hX₁.flow.stableSet b) ∧
+      ∀ᶠ w in 𝓝 z, Φ w.1 w.2 ∈ hX₁.flow.stableSet b → w.2 ∈ Z ∧ Λ w.2 = w.1 := by
+  obtain ⟨s₀, y₀⟩ := z
+  obtain ⟨-, hyu, hys⟩ := mem_parametrizedPairSlice.1 hz
+  set χ := extChartAt 𝓘(ℝ, E) y₀
+  -- `W^s(b)` read along the family is the zero set of `H`; solve `ℓ ∘ H = 0` for the parameter.
+  obtain ⟨C, H, OH, A, hOH, hw₀, hH, hHd, hAs, hAi, hC, hHs⟩ :=
+    exists_normalCoord_of_rigid h hf₀ hΦ hab hz
+  obtain ⟨ℓ, C', Q, hℓ, hQℓ, hrange, hdisj, hK⟩ :=
+    A.exists_range_comp_prod_eq_top_and_disjoint_ker hAs hAi
+  have hH₀ : H (s₀, χ y₀) = 0 := (hHs _ hw₀).2.2 (by simpa [χ] using hys)
+  obtain ⟨Λc, V, hV, hu₀V, hΛc, hΛc₀, hΛcd, hVg, hVuniq⟩ :=
+    hH.exists_isOpen_contDiffOn_implicitParameter hOH hw₀ (by simp) hHd hH₀ ℓ hℓ
+  -- Keep the points with parameter in `O`; the remaining coordinates `Q ∘ H` cut out `Z`.
+  set Vt := V ∩ Λc ⁻¹' interior O
+  have hVt : IsOpen Vt := hΛc.continuousOn.isOpen_inter_preimage hV isOpen_interior
+  have hu₀Vt : χ y₀ ∈ Vt :=
+    ⟨hu₀V, by rw [mem_preimage, hΛc₀]; exact mem_interior_iff_mem_nhds.2 hO⟩
+  have hGd : HasFDerivAt (fun u ↦ Q (H (Λc u, u)))
+      (Q ∘L A ∘L (-(ℓ ∘L A ∘L .inr ℝ ℝ E)).prod (.id ℝ E)) (χ y₀) := by
+    have hHd' : HasFDerivAt H A (Λc (χ y₀), χ y₀) := by rw [hΛc₀]; exact hHd
+    exact Q.hasFDerivAt.comp _ (HasFDerivAt.comp (f := fun u ↦ (Λc u, u)) _ hHd'
+      (hΛcd.prodMk (hasFDerivAt_id _)))
+  have hG₀ : Q (H (Λc (χ y₀), χ y₀)) = 0 := by rw [hΛc₀, hH₀, map_zero]
+  obtain ⟨φ, hφ, hyφ, hcut, hspan⟩ := exists_isSliceChart_chart_inter_preimage_zero (by simp) hVt
+    hu₀Vt (Q.contDiff.comp_contDiffOn ((hH.comp (hΛc.prodMk contDiffOn_id) fun x hx ↦
+      (hVg x hx).1).mono inter_subset_left)) hGd hG₀ hrange
+    (.of_finiteDimensional_quotient (Submodule.isClosed_of_finiteDimensional _))
+  -- `Z` has dimension `n + 1 - ind b = n - ind a`, by `hK`.
+  refine ⟨fun y ↦ Λc (χ y), _, _, φ, hφ, hcut, hyφ, ⟨⟨mem_extChartAt_source y₀, hu₀Vt⟩, hG₀⟩,
+    by omega, ?_, (hΛc.continuousOn.mono fun u (hu : u ∈ Vt) ↦ hu.1).comp
+      ((continuousOn_extChartAt y₀).mono fun y hy ↦ hy.1.1) fun y hy ↦ hy.1.2, hΛc₀, ?_, ?_⟩
+  · rw [hspan]
+    refine Submodule.eq_top_of_disjoint _ _ ?_ hdisj
+    rw [hX₀.finrank_span_mtangentConeAt_unstableSet hf₀ hyu]
+    omega
+  · -- On `Z`, `H (Λc (χ y), χ y)` is killed by `Q` and by `ℓ`, so it vanishes.
+    rintro y ⟨⟨hyχ, hyV, hyO⟩, hy0⟩
+    have hy := (hHs _ (hVg _ hyV).1).2.1 (hQℓ _ hy0 (hVg _ hyV).2)
+    rw [χ.left_inv hyχ] at hy
+    exact ⟨interior_subset hyO, hy⟩
+  · -- Near `(s₀, y₀)`, a pair `w` with `Φ w ∈ W^s(b)` has `H = 0`, so `w.1 = Λc (χ w.2)`.
+    have hκ : ContinuousAt (fun w : ℝ × M ↦ (w.1, χ w.2)) (s₀, y₀) :=
+      continuousAt_fst.prodMk (ContinuousAt.comp (f := Prod.snd) (x := (s₀, y₀))
+        (continuousAt_extChartAt (I := 𝓘(ℝ, E)) y₀) continuousAt_snd)
+    filter_upwards [hκ.tendsto.eventually hVuniq, hκ.preimage_mem_nhds (hOH.mem_nhds hw₀),
+      continuousAt_snd.preimage_mem_nhds ((continuousOn_extChartAt y₀).isOpen_inter_preimage
+        (isOpen_extChartAt_source y₀) hVt |>.mem_nhds ⟨mem_extChartAt_source y₀, hu₀Vt⟩)]
+      with w hwΛ hwO hwU hws
+    have hH0 : H (w.1, χ w.2) = 0 := (hHs _ hwO).2.2 (by rwa [χ.left_inv hwU.1])
+    have hw₁ : w.1 = Λc (χ w.2) := hwΛ (by simp [hH0])
+    have hG0 : Q (H (Λc (χ w.2), χ w.2)) = 0 := by rw [← hw₁, hH0, map_zero]
+    exact ⟨⟨hwU, hG0⟩, hw₁.symm⟩
+
+end IsParametrizedMorseSmalePair
 
 end IsAdaptedPseudoGradient
 

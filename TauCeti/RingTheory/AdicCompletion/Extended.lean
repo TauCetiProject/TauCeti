@@ -36,6 +36,8 @@ Noetherian or finite-generation hypotheses. This bridges module-level exactness 
   `Algebra.linearMap R S`, and `R`-algebra homomorphisms.
 * `AdicCompletion.mapₐ_ofId_injective`: injectivity of `AdicCompletion.mapₐ (Algebra.ofId R S)` for
   a module-finite faithful extension `S` of a Noetherian ring `R`.
+* `AdicCompletion.mapₐ_surjective`: surjectivity of `AdicCompletion.mapₐ f hf` when `f` is
+  surjective modulo `I'` and `I' ≤ I.map f`.
 
 ## References
 
@@ -182,18 +184,34 @@ theorem mapₐ_ofId_injective [FaithfulSMul R S] [IsNoetherianRing R] [Module.Fi
     Function.Injective (mapₐ (Algebra.ofId R S) hle) := by
   let f := Algebra.linearMap R S
   have hf : Function.Injective f := FaithfulSMul.algebraMap_injective R S
-  obtain ⟨k, hk⟩ := Ideal.exists_pow_inf_eq_pow_smul I (LinearMap.range f)
-  have hmap : Function.Injective (map I f) :=
-    map_injective_of_comap_pow_smul_top_le (k := k) fun n r hr ↦ by
-      rw [← Submodule.comap_map_eq_of_injective hf (I ^ n • ⊤ : Submodule R R),
-        Submodule.map_smul'', Submodule.map_top]
-      refine (smul_mono_right _ inf_le_right : I ^ n • (I ^ k • ⊤ ⊓ LinearMap.range f) ≤ _) ?_
-      have hnk : I ^ (n + k) • ⊤ ⊓ LinearMap.range f = I ^ n • (I ^ k • ⊤ ⊓ LinearMap.range f) := by
-        simpa only [Nat.add_sub_cancel] using hk (n + k) (Nat.le_add_left k n)
-      exact hnk ▸ ⟨Submodule.mem_comap.mp hr, ⟨r, rfl⟩⟩
+  have hmap : Function.Injective (map I f) := map_injective_of_injective I hf
   have hcomp : ⇑(mapₐ (Algebra.ofId R S) hle) = ⇑(mapAlgebraMapLinearEquiv I S S) ∘ ⇑(map I f) :=
     funext fun x ↦ (mapAlgebraMapLinearEquiv_map_algebraLinearMap I x).symm
   exact hcomp ▸ (mapAlgebraMapLinearEquiv I S S).injective.comp hmap
+
+/-- The map of completions `mapₐ f hf` is surjective when `f` is surjective modulo `I'` and
+`I' ≤ I.map f`. -/
+theorem mapₐ_surjective {I : Ideal S} {I' : Ideal S'} (f : S →ₐ[R] S') (hf : I ≤ I'.comap f)
+    (hsurj : Function.Surjective (Ideal.Quotient.mk I' ∘ f)) (hI' : I' ≤ I.map f) :
+    Function.Surjective (mapₐ f hf) := by
+  obtain rfl : I' = I.map f := le_antisymm hI' (Ideal.map_le_iff_le_comap.mpr hf)
+  let _ : Algebra S S' := f.toRingHom.toAlgebra
+  have hmkQ : Function.Surjective
+      ((I • ⊤ : Submodule S S').mkQ ∘ₗ Algebra.linearMap S S') := by
+    intro y
+    obtain ⟨a, rfl⟩ := Submodule.mkQ_surjective _ y
+    obtain ⟨s, hs⟩ := hsurj (Ideal.Quotient.mk (I.map f) a)
+    refine ⟨s, ?_⟩
+    suffices f s - a ∈ I.map f.toRingHom by
+      simpa [Submodule.Quotient.eq, Ideal.smul_top_eq_map, RingHom.algebraMap_toAlgebra]
+    exact Ideal.Quotient.eq.mp hs
+  have hmap := map_surjective_of_mkQ_comp_surjective hmkQ
+  have hcomp : ⇑(mapₐ f hf) =
+      ⇑(mapAlgebraMapLinearEquiv I S' S') ∘ ⇑(map I (Algebra.linearMap S S')) :=
+    funext fun x ↦ by
+      rw [Function.comp_apply, mapAlgebraMapLinearEquiv_map_algebraLinearMap]
+      exact mapₐ_congr (R₁ := R) (R₂ := S) (fun _ ↦ rfl) x
+  exact hcomp ▸ (mapAlgebraMapLinearEquiv I S' S').surjective.comp hmap
 
 end Algebra
 

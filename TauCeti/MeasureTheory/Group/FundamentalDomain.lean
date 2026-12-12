@@ -5,6 +5,7 @@ Authors: Chris Birkbeck
 -/
 module
 
+public import Mathlib.GroupTheory.Commensurable
 public import Mathlib.GroupTheory.GroupAction.ConjAct
 public import Mathlib.MeasureTheory.Group.FundamentalDomain
 
@@ -54,6 +55,9 @@ only along a null frontier, is itself a fundamental domain.
 * `MeasureTheory.IsFundamentalDomain.congr_set`: a set a.e. equal to a fundamental domain is one.
 * `MeasureTheory.IsFundamentalDomain.measure_le_of_aedisjoint_smul`: a set a.e. disjoint from its
   nonidentity translates has measure at most that of a fundamental domain.
+* `MeasureTheory.IsFundamentalDomain.setLIntegral_le_of_pairwise_aedisjoint`: the integral of an
+  invariant weight over a set with pairwise a.e. disjoint translates is at most its integral over
+  a fundamental domain.
 * `MeasureTheory.IsFundamentalDomain.measure_le_of_subset_iUnion_smul`: a fundamental domain has
   measure at most that of any set whose translates cover it.
 * `MeasureTheory.covolume_pos`, `MeasureTheory.covolume_conjAct_smul`,
@@ -61,6 +65,12 @@ only along a null frontier, is itself a fundamental domain.
   positive, invariant under conjugation, and multiplied by the index on passing to a subgroup.
 * `MeasureTheory.covolume_eq_index_mul_covolume`: the same multiplicativity at finite index, with
   the index as a natural number.
+* `MeasureTheory.covolume_le_covolume_of_le`: passing to a subgroup does not decrease the covolume.
+* `MeasureTheory.covolume_ne_top_iff_of_le`: a subgroup has finite covolume exactly when the
+  larger group does and the index is finite.
+* `Subgroup.Commensurable.relIndex_mul_covolume_eq`: commensurable subgroups `Γ`, `Δ` have
+  `[Γ : Γ ∩ Δ] · covol Γ = [Δ : Γ ∩ Δ] · covol Δ`, both sides being the covolume of `Γ ∩ Δ`; so
+  finite nonzero covolumes of commensurable subgroups are in rational ratio.
 * `MeasureTheory.covolume_smul_measure`: for an invariant measure, scaling the measure by `c`
   scales the covolume by `c`.
 
@@ -377,6 +387,25 @@ theorem IsFundamentalDomain.measure_le_of_aedisjoint_smul {G α : Type*} [Group 
     fun g ↦ (measurePreserving_smul g μ).quasiMeasurePreserving).mono fun _ _ h ↦
       h.mono inter_subset_left inter_subset_left
 
+/-- **Integrals over a set with disjoint translates are bounded by integrals over a fundamental
+domain.** For an invariant weight `f`, the integral of `f` over a null-measurable set `t` whose
+translates are pairwise a.e. disjoint is at most its integral over any fundamental domain `s`. -/
+@[to_additive /-- **Integrals over a set with disjoint translates are bounded by integrals over an
+additive fundamental domain.** For an invariant weight `f`, the integral of `f` over a
+null-measurable set `t` whose translates are pairwise a.e. disjoint is at most its integral over
+any additive fundamental domain `s`. -/]
+theorem IsFundamentalDomain.setLIntegral_le_of_pairwise_aedisjoint {G α : Type*} [Group G]
+    [MulAction G α] [MeasurableSpace α] [Countable G] [MeasurableConstSMul G α] {μ : Measure α}
+    [SMulInvariantMeasure G α μ] {s t : Set α} (hs : IsFundamentalDomain G s μ)
+    (ht : NullMeasurableSet t μ) (hd : Pairwise (fun g g' : G ↦ AEDisjoint μ (g • t) (g' • t)))
+    {f : α → ℝ≥0∞} (hf : ∀ (g : G) (x : α), f (g • x) = f x) :
+    ∫⁻ x in t, f x ∂μ ≤ ∫⁻ x in s, f x ∂μ := by
+  rw [hs.setLIntegral_eq_tsum' f t]
+  simp only [hf]
+  rw [← lintegral_iUnion₀ (fun g ↦ (ht.smul g).inter hs.nullMeasurableSet)
+    (hd.mono fun _ _ h ↦ h.mono inter_subset_left inter_subset_left)]
+  exact lintegral_mono_set (iUnion_subset fun _ ↦ inter_subset_right)
+
 /-- **A fundamental domain is no larger than a set whose translates cover it.** If the translates
 of `t` cover a fundamental domain `s`, for instance because they cover the whole space, then
 `μ s ≤ μ t`. -/
@@ -448,6 +477,34 @@ theorem covolume_eq_index_mul_covolume {G α : Type*} [Group G] [MulAction G α]
   rw [covolume_eq_card_mul_covolume h, ENat.card_eq_coe_natCard, ENat.toENNReal_coe,
     Subgroup.index]
 
+/-- **Covolume is antitone**: for a measure invariant under subgroups `Δ ≤ Γ` with `Γ` countable,
+the covolume of `Γ` is at most that of `Δ`. If `Γ` has a fundamental domain, the index `[Γ : Δ]`
+is at least `1`; otherwise the covolume of `Γ` is `0` by convention. -/
+theorem covolume_le_covolume_of_le {G α : Type*} [Group G] [MulAction G α]
+    [MeasurableSpace α] {μ : Measure α} {Γ Δ : Subgroup G} [MeasurableConstSMul Γ α]
+    [SMulInvariantMeasure Γ α μ] [Countable Γ] (h : Δ ≤ Γ) :
+    covolume Γ α μ ≤ covolume Δ α μ := by
+  by_cases hΓ : HasFundamentalDomain Γ α μ
+  swap
+  · simp [covolume, hΓ]
+  rw [covolume_eq_card_mul_covolume h]
+  refine le_mul_of_one_le_left' ?_
+  have : ENat.card (Γ ⧸ Δ.subgroupOf Γ) ≠ 0 := by simp
+  exact_mod_cast Order.one_le_iff_ne_zero.mpr this
+
+/-- **Finite covolume and finite index**: for a measure invariant under subgroups `Δ ≤ Γ` with `Γ`
+countable, having a fundamental domain and nonzero covolume, `Δ` has finite covolume exactly when
+`Γ` has finite covolume and `Δ` has finite index in `Γ`. -/
+theorem covolume_ne_top_iff_of_le {G α : Type*} [Group G] [MulAction G α]
+    [MeasurableSpace α] {μ : Measure α} {Γ Δ : Subgroup G} [MeasurableConstSMul Γ α]
+    [SMulInvariantMeasure Γ α μ] [Countable Γ] [HasFundamentalDomain Γ α μ] (h : Δ ≤ Γ)
+    (hΓ : covolume Γ α μ ≠ 0) :
+    covolume Δ α μ ≠ ∞ ↔ covolume Γ α μ ≠ ∞ ∧ (Δ.subgroupOf Γ).FiniteIndex := by
+  have hcard : (ENat.card (Γ ⧸ Δ.subgroupOf Γ) : ℝ≥0∞) ≠ 0 := by simp
+  rw [covolume_eq_card_mul_covolume h, Subgroup.finiteIndex_iff_finite_quotient,
+    ← ENat.card_lt_top, Ne, ENNReal.mul_eq_top]
+  simp [hcard, hΓ, and_comm, lt_top_iff_ne_top]
+
 /-- **Covolume scales with the measure**: multiplying the measure by `c` multiplies the covolume
 by `c`. -/
 @[to_additive (attr := simp) addCovolume_smul_measure /-- **Covolume scales with the measure**:
@@ -468,3 +525,28 @@ theorem covolume_smul_measure {G α : Type*} [Group G] [MulAction G α] [Measura
     simp [covolume, h, h']
 
 end MeasureTheory
+
+namespace Subgroup.Commensurable
+
+open MeasureTheory
+open scoped ENNReal
+
+/-- **Covolumes of commensurable subgroups**: for commensurable subgroups `Γ`, `Δ`, both countable,
+leaving the measure invariant and having fundamental domains,
+`[Γ : Γ ∩ Δ] · covol Γ = [Δ : Γ ∩ Δ] · covol Δ`; both sides are the covolume of `Γ ∩ Δ`. So one
+covolume is finite exactly when the other is, and when finite and nonzero they are in rational
+ratio. -/
+theorem relIndex_mul_covolume_eq {G α : Type*} [Group G] [MulAction G α] [MeasurableSpace α]
+    {μ : Measure α} {Γ Δ : Subgroup G} [MeasurableConstSMul Γ α] [SMulInvariantMeasure Γ α μ]
+    [Countable Γ] [HasFundamentalDomain Γ α μ] [MeasurableConstSMul Δ α]
+    [SMulInvariantMeasure Δ α μ] [Countable Δ] [HasFundamentalDomain Δ α μ]
+    (h : Commensurable Γ Δ) :
+    (Δ.relIndex Γ : ℝ≥0∞) * covolume Γ α μ = Γ.relIndex Δ * covolume Δ α μ := by
+  have : (Γ ⊓ Δ).IsFiniteRelIndex Γ := ⟨by rw [inf_relIndex_left]; exact h.right.relIndex_ne_zero⟩
+  have : (Γ ⊓ Δ).IsFiniteRelIndex Δ := ⟨by rw [inf_relIndex_right]; exact h.left.relIndex_ne_zero⟩
+  calc (Δ.relIndex Γ : ℝ≥0∞) * covolume Γ α μ = covolume (Γ ⊓ Δ : Subgroup G) α μ := by
+        rw [covolume_eq_index_mul_covolume inf_le_left, ← relIndex, inf_relIndex_left]
+    _ = Γ.relIndex Δ * covolume Δ α μ := by
+        rw [covolume_eq_index_mul_covolume inf_le_right, ← relIndex, inf_relIndex_right]
+
+end Subgroup.Commensurable
