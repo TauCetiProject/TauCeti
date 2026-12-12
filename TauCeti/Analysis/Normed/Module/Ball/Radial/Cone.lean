@@ -53,6 +53,8 @@ The cone over a continuous map `u` of unit spheres is likewise bundled as a cont
   the origin, and relation to `TauCeti.sphereCone`.
 * `TauCeti.sphereCone_smul_coe`: the cone sends `r • u` to `r • f u` for `r ≥ 0`.
 * `TauCeti.sphereCone_smul`: the cone is positively homogeneous.
+* `TauCeti.mapsTo_sphereCone_closedBall`: the cone over a sphere map into an open ball of positive
+  radius about zero sends the closed unit ball into that ball.
 * `TauCeti.continuous_sphereCone`: the cone over a continuous bounded map is continuous.
 * `TauCeti.sphereCone_eq_norm_smul_sphereDirection`: the cone in terms of the direction map
   `TauCeti.sphereDirection`.
@@ -160,6 +162,20 @@ theorem norm_sphereCone_le {c : ℝ} (hc : ∀ u, ‖f u‖ ≤ c) (x : E) :
   · simp
   rw [sphereCone_smul_coe hr.le, norm_smul, norm_smul, norm_eq_of_mem_sphere u, mul_one, mul_comm]
   exact mul_le_mul_of_nonneg_right (hc u) (norm_nonneg _)
+
+/-- The cone over a sphere map into an open ball of positive radius maps the closed unit ball
+into the same open ball. -/
+theorem mapsTo_sphereCone_closedBall {R : ℝ} (hR : 0 < R) (hf : ∀ u, f u ∈ ball 0 R) :
+    MapsTo (sphereCone f) (closedBall (0 : E) 1) (ball 0 R) := by
+  intro x hx
+  rcases eq_zero_or_exists_eq_smul_coe_sphere x with rfl | ⟨r, hr, u, rfl⟩
+  · rw [sphereCone_zero]
+    exact mem_ball_self hR
+  have hr₁ : r ≤ 1 := by
+    simpa [mem_closedBall_zero_iff, norm_smul, Real.norm_of_nonneg hr.le,
+      norm_eq_of_mem_sphere u] using hx
+  rw [sphereCone_smul_coe hr.le, mem_ball_zero_iff, norm_smul, Real.norm_of_nonneg hr.le]
+  exact (mul_le_of_le_one_left (norm_nonneg _) hr₁).trans_lt (mem_ball_zero_iff.mp (hf u))
 
 /-- **The cone over a bounded Lipschitz map is Lipschitz.** If `‖f u‖ ≤ a` for every unit vector
 `u` and `f` is `b`-Lipschitz for the distance the unit sphere inherits from `E`, then the cone over

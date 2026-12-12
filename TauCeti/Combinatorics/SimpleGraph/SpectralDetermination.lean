@@ -17,6 +17,7 @@ import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Multiplicity
 import TauCeti.Combinatorics.SimpleGraph.Bipartite.Basic
 import TauCeti.Combinatorics.SimpleGraph.CycleGraph
 import TauCeti.Combinatorics.SimpleGraph.Degree
+import TauCeti.Combinatorics.SimpleGraph.DistanceRegular.Cycle
 import TauCeti.Combinatorics.SimpleGraph.Finite
 
 /-!
@@ -359,10 +360,10 @@ theorem isDeterminedByAdjSpectrum_cycleGraph (n : ℕ) :
   obtain ⟨m, rfl⟩ : ∃ m, n = m + 3 := ⟨n - 3, by omega⟩
   have hreg : (cycleGraph (m + 3)).IsRegularOfDegree 2 := fun _ ↦ cycleGraph_degree_three_le
   intro K _ h
-  obtain ⟨e⟩ := (hreg.of_adjSpectrum_eq h.symm).nonempty_iso_cycleGraph
+  obtain ⟨k, ⟨e⟩⟩ := exists_iso_cycleGraph
     (hreg.connected_of_adjSpectrum_eq connected_cycleGraph_add_one h.symm)
-  -- Rewrite only the outer `Fintype.card`, which does not occur in the type of `K`.
-  rw [Fintype.card_fin (Fintype.card (Fin (m + 3)))] at e
-  exact ⟨e.trans (by rw [Fintype.card_fin])⟩
+    (hreg.of_adjSpectrum_eq h.symm)
+  obtain rfl : k = m + 3 := by simpa using (Fintype.card_congr e.toEquiv).symm
+  exact ⟨e⟩
 
 end SimpleGraph

@@ -10,6 +10,8 @@ public import TauCeti.Analysis.Complex.Schwarz
 import Mathlib.Analysis.Analytic.CPolynomialDef
 import Mathlib.Analysis.Analytic.OfScalars
 import Mathlib.Tactic.FinCases
+import Mathlib.Analysis.Analytic.IsolatedZeros
+import Mathlib.Analysis.Calculus.Deriv.Pow
 
 /-!
 # Worked examples for Schwarz's lemma, Cauchy's inequality and Taylor remainders

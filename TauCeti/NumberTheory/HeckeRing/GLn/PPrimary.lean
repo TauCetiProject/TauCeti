@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.HeckeRing.Degree
 public import TauCeti.NumberTheory.HeckeRing.GLn.PrimeDecomposition
 public import TauCeti.NumberTheory.HeckeRing.Map.Submonoid
 

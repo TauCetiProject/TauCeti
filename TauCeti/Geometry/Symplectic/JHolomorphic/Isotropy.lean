@@ -83,8 +83,10 @@ private theorem mfderiv_eq_zero_of_forall_apply_rotation_eq (hu : MDifferentiabl
     {z₀ : ℂ} (hrot : ∀ (θ : ℝ) z, u (z₀ + Complex.exp (θ * Complex.I) * (z - z₀)) = u z) :
     mfderiv 𝓘(ℝ, ℂ) I u z₀ = 0 := by
   set ρ : ℂ → ℂ := fun z ↦ z₀ - (z - z₀)
+  have hρ' : HasFDerivAt ρ (-ContinuousLinearMap.id ℝ ℂ) z₀ :=
+    ((hasFDerivAt_id z₀).sub_const z₀).const_sub z₀
   have hρ : HasMFDerivAt 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ρ z₀ (-ContinuousLinearMap.id ℝ ℂ) :=
-    hasMFDerivAt_iff_hasFDerivAt.2 (((hasFDerivAt_id z₀).sub_const z₀).const_sub z₀)
+    hasMFDerivAt_iff_hasFDerivAt.2 hρ'
   have hρz : ρ z₀ = z₀ := by simp [ρ]
   have huρ : u ∘ ρ = u := funext fun z ↦ by
     simpa [ρ, Complex.exp_pi_mul_I, sub_eq_add_neg] using hrot Real.pi z

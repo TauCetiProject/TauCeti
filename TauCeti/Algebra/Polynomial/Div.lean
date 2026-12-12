@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Polynomial.Div
+public import Mathlib.RingTheory.Ideal.Span
 import Mathlib.Algebra.Polynomial.Degree.Lemmas
 import Mathlib.Algebra.Polynomial.RingDivision
 import Mathlib.RingTheory.Ideal.Quotient.Basic
@@ -21,7 +22,13 @@ particular, if `p` and `q` also agree at an index where `p` has a left-regular c
 Over a ring, division by a monic `Φ` of degree `k` sends polynomials of degree less than `k + N`
 to quotients of degree less than `N`, and a polynomial that is a multiple of `Φ` modulo an element
 `t` has remainder divisible by `t`. If moreover that polynomial is monic, then `t` is a unit or `Φ`
-has degree at most its degree.
+has degree at most its degree. The quotient of `p` by `X - a` has the coefficients
+`∑ₖ aᵏ p_{n + k + 1}` of synthetic division.
+
+Over a commutative ring, a divisor `f` of a monic polynomial, for instance a monic `f`, can be
+cancelled against constants that are not zero divisors: if `f` divides `c p`, it divides `p`. So if
+the ideal `(f, g)` contains such a constant, `f` and `g` behave like coprime polynomials: `f * g`
+divides every common multiple of `f` and `g`.
 
 Over a ring, the remainder of `p` modulo `X ^ n` is its truncation below degree `n`: it keeps the
 coefficients of `p` in degrees `< n` and has no others. Over a commutative ring this reads the
@@ -30,16 +37,25 @@ representative, in degrees `< n`.
 
 ## Main results
 
+* `Polynomial.Monic.exists_leftInverse_mul`: multiplication by a monic polynomial commuting
+  with constants has a coefficient-linear left inverse, also over noncommutative rings.
 * `Polynomial.eq_of_dvd_of_natDegree_le_of_coeff_eq`: a polynomial `q` divisible by `p` with
   invertible leading coefficient, `q.natDegree ≤ p.natDegree`, and agreeing with `p` at a
   left-regular coefficient equals `p`.
 * `Polynomial.degree_divByMonic_lt_of_degree_lt`: if `deg q < deg Φ + N` then `deg (q /ₘ Φ) < N`.
+* `Polynomial.coeff_divByMonic_X_sub_C_eq_sum_range`: synthetic division by `X - a`, the
+  coefficients of the quotient as sums over `k < deg p`.
 * `Polynomial.C_dvd_modByMonic_of_dvd_sub_mul`: if `q ≡ Φ a` modulo `t`, then `t` divides the
   remainder of `q` modulo `Φ`.
 * `Polynomial.Monic.isUnit_or_natDegree_le_of_C_dvd_sub_mul`: if a monic `f` satisfies `f ≡ Φ a`
   modulo `t` with `Φ` monic, then `t` is a unit or `deg Φ ≤ deg f`.
 * `Polynomial.coeff_modByMonic_X_pow`, `Polynomial.coeff_modByMonic_X_pow_of_le`: the
   coefficients of the remainder of `p` modulo `X ^ n`.
+* `Polynomial.Monic.dvd_of_dvd_C_mul`: a divisor `f` of a monic polynomial dividing `c p`, for
+  `c` not a zero divisor, divides `p`.
+* `Polynomial.Monic.mul_dvd_of_C_mem_span_pair`: if `(f, g)` contains a constant that is not a
+  zero divisor and `f` divides a monic polynomial, then `f * g` divides every common multiple of
+  `f` and `g`.
 -/
 
 public section
@@ -80,6 +96,25 @@ section Ring
 
 variable {R : Type*} [Ring R]
 
+/-- Multiplication by a monic polynomial commuting with constants has an `R`-linear left
+inverse, even when `R` is noncommutative. -/
+theorem Monic.exists_leftInverse_mul {p : R[X]} (hp : p.Monic)
+    (hc : ∀ a : R, Commute p (C a)) :
+    ∃ l : R[X] →ₗ[R] R[X], ∀ f : R[X], l (p * f) = f := by
+  nontriviality R
+  let l : R[X] →ₗ[R] R[X] :=
+    { toFun := fun f => f /ₘ p
+      map_add' := fun f g => (div_modByMonic_unique (f /ₘ p + g /ₘ p)
+        (f %ₘ p + g %ₘ p) hp ⟨by
+          rw [mul_add, add_add_add_comm, modByMonic_add_div, modByMonic_add_div],
+          (degree_add_le _ _).trans_lt (max_lt
+            (degree_modByMonic_lt f hp) (degree_modByMonic_lt g hp))⟩).1
+      map_smul' := fun a f => (div_modByMonic_unique (a • (f /ₘ p))
+        (a • (f %ₘ p)) hp ⟨by
+          simp only [smul_eq_C_mul, (hc a).left_comm, ← mul_add, modByMonic_add_div],
+          (degree_smul_le _ _).trans_lt (degree_modByMonic_lt f hp)⟩).1 }
+  exact ⟨l, fun f => mul_divByMonic_cancel_left f hp⟩
+
 /-- Dividing a polynomial of degree less than `deg Φ + N` by the monic `Φ` leaves a quotient of
 degree less than `N`. -/
 theorem degree_divByMonic_lt_of_degree_lt [Nontrivial R] {q Φ : R[X]} {N : ℕ} (hΦ : Φ.Monic)
@@ -108,6 +143,21 @@ theorem coeff_modByMonic_X_pow_of_le (p : R[X]) {n k : ℕ} (hk : n ≤ k) :
   refine coeff_eq_zero_of_degree_lt ((degree_modByMonic_lt p (monic_X_pow n)).trans_le ?_)
   rw [degree_X_pow]
   exact_mod_cast hk
+
+/-- **Synthetic division by `X - a`.** The coefficient of `Xⁿ` in the quotient of `p` by `X - a`
+is `∑ₖ aᵏ p_{n + k + 1}`, the sum over `k < deg p`. This is `Polynomial.coeff_divByMonic_X_sub_C`
+with the summation index shifted to start at `0` and a range of summation that does not depend
+on `n`. -/
+theorem coeff_divByMonic_X_sub_C_eq_sum_range (p : R[X]) (a : R) (n : ℕ) :
+    (p /ₘ (X - C a)).coeff n = ∑ k ∈ Finset.range p.natDegree, a ^ k * p.coeff (n + k + 1) := by
+  rw [coeff_divByMonic_X_sub_C, ← Finset.Ico_add_one_right_eq_Icc, Finset.sum_Ico_eq_sum_range,
+    Nat.add_sub_add_right]
+  -- The terms with `n + k + 1 > deg p` vanish.
+  refine (Finset.sum_congr rfl fun k _ ↦ ?_).trans
+    (Finset.sum_subset (Finset.range_subset_range.2 (Nat.sub_le _ _)) fun k _ hk ↦ ?_)
+  · rw [Nat.add_sub_cancel_left, add_right_comm]
+  · rw [Finset.mem_range, not_lt] at hk
+    rw [coeff_eq_zero_of_natDegree_lt (by omega), mul_zero]
 
 end Ring
 
@@ -142,6 +192,34 @@ theorem Monic.isUnit_or_natDegree_le_of_C_dvd_sub_mul {f Φ a : R[X]} {t : R} (h
   have := congrArg natDegree hmap
   rw [hf.natDegree_map, (hΦ.map φ).natDegree_mul' ha, hΦ.natDegree_map] at this
   omega
+
+/-- A divisor `f` of a monic polynomial `F`, for instance `F` itself, cancels constants that are
+not zero divisors: if `f` divides `C c * p`, then `f` divides `p`. -/
+theorem Monic.dvd_of_dvd_C_mul {F f p : R[X]} (hF : F.Monic) (hf : f ∣ F) {c : R}
+    (hc : IsLeftRegular c) (h : f ∣ C c * p) : f ∣ p := by
+  -- Writing `F = f k`, the monic `F` divides `C c * (p * k)`, hence `p * k`, and the cofactor `k`
+  -- cancels as it is not a zero divisor, since `F` is not.
+  obtain ⟨k, rfl⟩ := hf
+  have hpk : f * k ∣ C c * (p * k) := by
+    rw [← mul_assoc]
+    exact mul_dvd_mul_right h k
+  rw [← modByMonic_eq_zero_iff_dvd hF, ← smul_eq_C_mul, smul_modByMonic] at hpk
+  have := (modByMonic_eq_zero_iff_dvd hF).1
+    (hc.isSMulRegular.polynomial (hpk.trans (smul_zero c).symm))
+  rw [mul_comm f, mul_comm p] at this
+  exact hF.isRegular.left.of_mul.dvd_cancel_left.1 this
+
+/-- If `f` divides a monic polynomial `F` and the ideal `(f, g)` contains a constant `c` that is
+not a zero divisor, then `f * g` divides every common multiple of `f` and `g`. -/
+theorem Monic.mul_dvd_of_C_mem_span_pair {F f g x : R[X]} (hF : F.Monic) (hf : f ∣ F) {c : R}
+    (hc : IsLeftRegular c) (hfg : C c ∈ Ideal.span {f, g}) (hfx : f ∣ x) (hgx : g ∣ x) :
+    f * g ∣ x := by
+  obtain ⟨a, b, hab⟩ := Ideal.mem_span_pair.1 hfg
+  obtain ⟨h, rfl⟩ := hgx
+  rw [mul_comm g]
+  refine mul_dvd_mul_right (hF.dvd_of_dvd_C_mul hf hc ?_) g
+  rw [← hab, add_mul, mul_assoc b]
+  exact dvd_add ((dvd_mul_left f a).mul_right h) (hfx.mul_left b)
 
 end CommRing
 

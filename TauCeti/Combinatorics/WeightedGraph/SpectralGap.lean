@@ -50,6 +50,8 @@ spectral relaxation of the normalized cut problem.
   and the spectral gap is at most `n / (n - 1)`; for `n ≥ 2` it is moreover an eigenvalue of
   `𝓛`, positive exactly when the graph of positive weights is connected.
 * `TauCeti.WeightedGraph.fiedlerValue_spec`: these five statements together.
+* `TauCeti.WeightedGraph.fiedlerValue_le_one`: two distinct vertices joined by no edge bound the
+  spectral gap by `1`.
 
 Connectivity enters through
 `TauCeti.WeightedGraph.rank_normalizedLaplacian_add_card_connectedComponent`: the rank of `𝓛` and
@@ -292,6 +294,12 @@ private theorem fiedlerValue_le_zero_of_graphVolume_eq_zero {W : Matrix V V ℝ}
   refine (fiedlerValue_le hW hg hgd).trans_eq ?_
   rw [← cutWeight_eq_dotProduct_laplacian_mulVec, hcut, zero_div]
 
+/-- A vertex of degree `0` makes the spectral gap at most `0`. -/
+theorem fiedlerValue_nonpos_of_degree_eq_zero {W : Matrix V V ℝ} (hW : IsWeightedGraph W) {v : V}
+    (h : degree W v = 0) : fiedlerValue W ≤ 0 :=
+  (fiedlerValue_le_zero_of_graphVolume_eq_zero hW (singleton_nonempty v)
+    (by rw [graphVolume_def, sum_singleton, h])).2
+
 /-- **The spectral relaxation of the normalized cut.** The spectral gap of a weighted graph is
 at most the normalized cut of every nonempty proper set of vertices. When `S` and its
 complement have positive volume, the test function is `1 / vol S` on `S` and `-1 / vol Sᶜ` off
@@ -315,15 +323,9 @@ theorem dotProduct_normalizedLaplacian_mulVec_sqrt_mul {W : Matrix V V ℝ}
     (fun i ↦ √(degree W i) * g i) ⬝ᵥ
       (normalizedLaplacian W *ᵥ fun i ↦ √(degree W i) * g i) =
       g ⬝ᵥ (laplacian W *ᵥ g) := by
-  have hs (i : V) : √(degree W i) ≠ 0 := (Real.sqrt_pos.2 (hdeg i)).ne'
-  have hD : diagonal (fun i ↦ (√(degree W i))⁻¹) *ᵥ (fun i ↦ √(degree W i) * g i) = g := by
-    ext i
-    rw [mulVec_diagonal, ← mul_assoc, inv_mul_cancel₀ (hs i), one_mul]
-  rw [normalizedLaplacian_def, ← mulVec_mulVec, ← mulVec_mulVec, hD, dotProduct_mulVec]
-  congr 1
-  ext i
-  rw [vecMul_diagonal]
-  field_simp [hs i]
+  have hD := diagonal_inv_sqrt_degree_mulVec_sqrt_mul hdeg g
+  rw [normalizedLaplacian_def, ← mulVec_mulVec, ← mulVec_mulVec, hD, dotProduct_mulVec,
+    ← mulVec_transpose, diagonal_transpose, hD]
 
 /-- **The spectral gap is the second smallest eigenvalue of the normalized Laplacian.** For a
 weighted graph with positive degrees on at least two vertices, the spectral gap is the
@@ -337,10 +339,7 @@ theorem fiedlerValue_eq_eigenvalues₀ {W : Matrix V V ℝ} (hW : IsWeightedGrap
   have hss (i : V) : √(degree W i) * √(degree W i) = degree W i :=
     Real.mul_self_sqrt (hdeg i).le
   -- `√d` is a nonzero vector in the kernel of `𝓛`.
-  have hker : normalizedLaplacian W *ᵥ (fun i ↦ √(degree W i)) = 0 := by
-    classical
-    exact ((finrank_ker_normalizedLaplacian hW).1 _).2 fun i j _ ↦ by
-      rw [div_self (hs i).ne', div_self (hs j).ne']
+  have hker := normalizedLaplacian_mulVec_sqrt_degree hdeg
   have hs0 : (fun i ↦ √(degree W i)) ≠ 0 := fun h ↦ by
     obtain ⟨i⟩ : Nonempty V := Fintype.card_pos_iff.mp (by omega)
     exact (hs i).ne' (congrFun h i)
@@ -426,20 +425,6 @@ theorem fiedlerValue_pos_iff {W : Matrix V V ℝ} (hW : IsWeightedGraph W)
     ← SimpleGraph.card_connectedComponent_eq_one_iff, Nat.card_eq_fintype_card, Fin.val_mk]
   constructor <;> intro h <;> omega
 
-/-- The trace `∑ᵢ (1 - Wᵢᵢ / dᵢ)` of the normalized Laplacian of a weighted graph is at most the
-number of vertices; a vertex of degree `0` contributes `0`. -/
-theorem trace_normalizedLaplacian_le {W : Matrix V V ℝ} (hW : IsWeightedGraph W) :
-    (normalizedLaplacian W).trace ≤ Fintype.card V := by
-  rw [trace]
-  refine (sum_le_sum fun i _ ↦ (?_ : diag (normalizedLaplacian W) i ≤ 1)).trans_eq (by simp)
-  rcases (degree_nonneg (hW.nonneg i)).eq_or_lt with hd | hd
-  · simp [← hd]
-  have h2 : (√(degree W i))⁻¹ * (√(degree W i))⁻¹ = (degree W i)⁻¹ := by
-    rw [← mul_inv, Real.mul_self_sqrt hd.le]
-  rw [diag_apply, normalizedLaplacian_apply, laplacian_apply_self, mul_right_comm, h2,
-    inv_mul_le_iff₀ hd, mul_one]
-  linarith [hW.nonneg i i]
-
 /-- With positive degrees on `n` vertices, the spectral gap is at most `n / (n - 1)`: for
 `n ≥ 2` the `n - 1` eigenvalues of `𝓛` other than the smallest are at least the spectral gap,
 and their sum is the trace, at most `n`; for `n ≤ 1` both sides are `0`. -/
@@ -464,14 +449,51 @@ theorem fiedlerValue_le_card_div {W : Matrix V V ℝ} (hW : IsWeightedGraph W)
   have hgap : ((Fintype.card V : ℝ) - 1) * c ≤ (normalizedLaplacian W).trace := by
     rw [← RCLike.re_to_real (x := trace _), ← hP.isHermitian.sum_eigenvalues₀_eq_re_trace]
     refine le_of_eq_of_le ?_ (sum_le_sum fun i _ ↦ h i)
-    simp only [sum_sub_distrib, sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul,
-      sum_ite_eq', mem_univ, ↓reduceIte]
-    ring
+    simp [sum_sub_distrib, sub_mul]
   have hn : (0 : ℝ) < Fintype.card V - 1 := by
     have : (2 : ℝ) ≤ Fintype.card V := by exact_mod_cast hV
     linarith
   rw [fiedlerValue_eq_eigenvalues₀ hW hdeg hV, le_div_iff₀ hn, mul_comm]
   exact hgap.trans (trace_normalizedLaplacian_le hW)
+
+/-- **A missing edge bounds the spectral gap by `1`.** If two distinct vertices `s`, `t` of a
+weighted graph have `W s t = 0`, then the spectral gap is at most `1`
+(Chung, Lemma 1.7(iii)). -/
+theorem fiedlerValue_le_one {W : Matrix V V ℝ} (hW : IsWeightedGraph W) {s t : V} (hst : s ≠ t)
+    (h : W s t = 0) : fiedlerValue W ≤ 1 := by
+  rcases (degree_nonneg (hW.nonneg s)).eq_or_lt with hs | hs
+  · exact (fiedlerValue_nonpos_of_degree_eq_zero hW hs.symm).trans zero_le_one
+  rcases (degree_nonneg (hW.nonneg t)).eq_or_lt with ht | ht
+  · exact (fiedlerValue_nonpos_of_degree_eq_zero hW ht.symm).trans zero_le_one
+  -- With positive degrees, use the test function `e_s / d_s - e_t / d_t`.
+  set a := (degree W s)⁻¹
+  set b := (degree W t)⁻¹
+  have ha : degree W s * a = 1 := mul_inv_cancel₀ hs.ne'
+  have hb : degree W t * b = 1 := mul_inv_cancel₀ ht.ne'
+  set g : V → ℝ := Pi.single s a - Pi.single t b
+  have hgs : g s = a := by simp [g, hst]
+  have hg : g ≠ 0 := fun h0 ↦ (inv_pos.2 hs).ne' (hgs.symm.trans (congrFun h0 s))
+  have hgd : ∑ i, degree W i * g i = 0 := by
+    rw [← dotProduct]
+    simp only [g, dotProduct_sub, dotProduct_single, ha, hb, sub_self]
+  have hsq : ∑ i, degree W i * g i ^ 2 = a + b := by
+    have hdiag : g ⬝ᵥ (diagonal (degree W) *ᵥ g) = a + b := calc
+      _ = a * (a * degree W s) + b * (b * degree W t) := by
+        simp [g, mulVec_sub, dotProduct_sub, hst, hst.symm]
+      _ = a + b := by linear_combination a * ha + b * hb
+    simpa [dotProduct, mulVec_diagonal, pow_two, mul_comm, mul_left_comm] using hdiag
+  have hnum : g ⬝ᵥ (laplacian W *ᵥ g) =
+      a ^ 2 * (degree W s - W s s) + b ^ 2 * (degree W t - W t t) := calc
+    _ = a * (a * (degree W s - W s s)) + b * (b * (degree W t - W t t)) := by
+      simp [g, sub_dotProduct, mulVec_sub, dotProduct_sub, laplacian_apply_self,
+        laplacian_apply_of_ne W hst, laplacian_apply_of_ne W hst.symm, hW.symm.apply s t, h]
+    _ = _ := by ring
+  have hpos : 0 < a + b := add_pos (inv_pos.2 hs) (inv_pos.2 ht)
+  refine (fiedlerValue_le hW hg hgd).trans ?_
+  rw [hnum, hsq, div_le_one hpos]
+  have h1 : a ^ 2 * degree W s = a := by linear_combination a * ha
+  have h2 : b ^ 2 * degree W t = b := by linear_combination b * hb
+  linarith [mul_nonneg (sq_nonneg a) (hW.nonneg s s), mul_nonneg (sq_nonneg b) (hW.nonneg t t)]
 
 /-- **The spectral gap of a weighted graph.** For a weighted graph with positive degrees on
 `n ≥ 2` vertices, the spectral gap is an eigenvalue of the normalized Laplacian `𝓛`, and every
