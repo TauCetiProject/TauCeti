@@ -250,6 +250,33 @@ public theorem toBlocks₁₁_mul_of_toBlocks₂₁_eq_zero {β : Type*} [NonUni
 
 end ToBlocksMul
 
+section ToBlocksMulFrames
+
+variable {n o k p q α : Type*} [Fintype k] [AddCommMonoid α] [Mul α]
+
+/-- The upper-left block of a product is the product of the first rows and first columns. -/
+public theorem toBlocks₁₁_mul_eq_toRows₁_mul_toCols₁
+    (B : Matrix (n ⊕ o) k α) (C : Matrix k (p ⊕ q) α) :
+    (B * C).toBlocks₁₁ = B.toRows₁ * C.toCols₁ := by
+  ext i j
+  simp only [toBlocks₁₁, of_apply, Matrix.mul_apply, toRows₁_apply, toCols₁_apply]
+
+/-- The lower-left block of a product is the product of the last rows and first columns. -/
+public theorem toBlocks₂₁_mul_eq_toRows₂_mul_toCols₁
+    (B : Matrix (n ⊕ o) k α) (C : Matrix k (p ⊕ q) α) :
+    (B * C).toBlocks₂₁ = B.toRows₂ * C.toCols₁ := by
+  ext i j
+  simp only [toBlocks₂₁, of_apply, Matrix.mul_apply, toRows₂_apply, toCols₁_apply]
+
+/-- The lower-right block of a product is the product of the last rows and last columns. -/
+public theorem toBlocks₂₂_mul_eq_toRows₂_mul_toCols₂
+    (B : Matrix (n ⊕ o) k α) (C : Matrix k (p ⊕ q) α) :
+    (B * C).toBlocks₂₂ = B.toRows₂ * C.toCols₂ := by
+  ext i j
+  simp only [toBlocks₂₂, of_apply, Matrix.mul_apply, toRows₂_apply, toCols₂_apply]
+
+end ToBlocksMulFrames
+
 section ToBlocksMulVec
 
 variable {m n l o α : Type*} [NonUnitalNonAssocSemiring α]

@@ -5,11 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.BigOperators.Finprod
-public import Mathlib.GroupTheory.Coset.Defs
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.FrameSection
 public import TauCeti.LinearAlgebra.Matrix.MatchedFunctions.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Frame
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UnimodularFrame.Complementary
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UnimodularFrame.WeightedCosetSum
 import TauCeti.LinearAlgebra.Matrix.MatchedFunctions.Evaluation
 
@@ -36,7 +34,7 @@ open TauCeti (unimodularFrames mem_unimodularFrames_iff)
 namespace Subring.AreMatrixPartners
 
 /-- Split integral normalizations identify the only potentially contributing cosets. -/
-private theorem finsum_eq_of_normalizations
+private theorem frameSection_eq_of_normalizations
     {A C b a : Type*} [CommRing A] [CommSemiring C]
     [Fintype b] [Fintype a] [DecidableEq b] [DecidableEq a]
     {O : Subring A} {χ : MulChar A C} {Φ : Matrix a (b ⊕ a) A → C}
@@ -51,8 +49,8 @@ private theorem finsum_eq_of_normalizations
       X * B = 1 ∧ X.map O.subtype = v.valᵀ * x) →
     (∃ (u : GL b A) (Y : Matrix (b ⊕ a) b O) (L : Matrix b (b ⊕ a) O),
       L * Y = 1 ∧ Y.map O.subtype = y * u.val) →
-    (∑ᶠ q, χ (r q).val.det * Φ ((r q).valᵀ * x)) =
-      χ k.val.det * (∑ᶠ q, χ (s q).val.det * Ψ (y * (s q).val)) := by
+    xᵀ.frameSection r (fun g ↦ χ g.val.det) (fun Z ↦ Φ Zᵀ) =
+      χ k.val.det * y.frameSection s (fun g ↦ χ g.val.det) Ψ := by
   intro x y ⟨v, X, B, hB, hX⟩ ⟨u, Y, L, hL, hY⟩
   have hΦ (Z : Matrix (b ⊕ a) a A) (hZ : Φ Zᵀ ≠ 0) :
       ∃ U ∈ unimodularFrames O (b ⊕ a) a, U.map O.subtype = Z := by
@@ -72,20 +70,20 @@ private theorem finsum_eq_of_normalizations
   have hXT : Xᵀ ∈ unimodularFrames O (b ⊕ a) a :=
     mem_unimodularFrames_iff.mpr ⟨Bᵀ, by rw [← transpose_mul, hB, transpose_one]⟩
   obtain ⟨X', hX'mem, hX', hrow⟩ :=
-    xᵀ.exists_mem_unimodularFrames_and_finsum_eq O.subtype_injective hr (fun g ↦ χ g.val.det)
-      (fun Z ↦ Φ Zᵀ) hΦ v hXT ((transpose_normalization X v).mpr hX)
+    xᵀ.exists_mem_unimodularFrames_and_frameSection_eq O.subtype_injective hr
+      (fun g ↦ χ g.val.det) (fun Z ↦ Φ Zᵀ) hΦ v hXT ((transpose_normalization X v).mpr hX)
   obtain ⟨B', hB'⟩ := mem_unimodularFrames_iff.mp hX'mem
   obtain ⟨Y', hY'mem, hY', hcol⟩ :=
-    y.exists_mem_unimodularFrames_and_finsum_eq O.subtype_injective hs (fun g ↦ χ g.val.det)
-      Ψ hΨ u (mem_unimodularFrames_iff.mpr ⟨L, hL⟩) hY
+    y.exists_mem_unimodularFrames_and_frameSection_eq O.subtype_injective hs
+      (fun g ↦ χ g.val.det) Ψ hΨ u (mem_unimodularFrames_iff.mpr ⟨L, hL⟩) hY
   obtain ⟨L', hL'⟩ := mem_unimodularFrames_iff.mp hY'mem
   have hX'' := (transpose_normalization X'ᵀ (r (QuotientGroup.mk v))).mp
     (by simpa only [transpose_transpose] using hX')
   have hB'' : X'ᵀ * B'ᵀ = 1 := by rw [← transpose_mul, hB', transpose_one]
   have hmatch := h.mul_apply_map_eq_of_toCols₁_eq_mul_of_toRows₂_inv_eq_mul k hL' hB'' hY' hX''
   rw [det_transpose] at hmatch
-  rw [hcol]
-  simpa only [transpose_map, transpose_mul, transpose_transpose] using hrow.trans hmatch
+  rw [hrow, hcol, ← transpose_map]
+  exact hmatch
 
 /-- For matched data, the section sum of the last rows of `k⁻¹`, with each representative acting
 on the left by its transpose, is `χ(det k)` times the section sum of the first columns of `k`.
@@ -93,7 +91,7 @@ Each sum uses a representative of every left coset modulo the corresponding inte
 linear group, weighted by `χ` of the representative's determinant. The two sets of representatives
 are independent. If the blocks have no integral completion after changes of frame, all summands on
 both sides vanish. -/
-theorem finsum_transpose_toRows₂_inv_eq_det_mul_finsum_toCols₁
+theorem frameSection_transpose_toRows₂_inv_eq_det_mul_frameSection_toCols₁
     {A C b a : Type*} [CommRing A] [CommSemiring C]
     [Fintype b] [Fintype a] [DecidableEq b] [DecidableEq a]
     {O : Subring A} {χ : MulChar A C} {Φ : Matrix a (b ⊕ a) A → C}
@@ -102,8 +100,8 @@ theorem finsum_transpose_toRows₂_inv_eq_det_mul_finsum_toCols₁
     {r : GL a A ⧸ (GeneralLinearGroup.map O.subtype).range → GL a A}
     {s : GL b A ⧸ (GeneralLinearGroup.map O.subtype).range → GL b A}
     (hr : ∀ q, QuotientGroup.mk (r q) = q) (hs : ∀ q, QuotientGroup.mk (s q) = q) :
-    (∑ᶠ q, χ (r q).val.det * Φ ((r q).valᵀ * k⁻¹.val.toRows₂)) =
-      χ k.val.det * (∑ᶠ q, χ (s q).val.det * Ψ (k.val.toCols₁ * (s q).val)) := by
+    k⁻¹.val.toRows₂ᵀ.frameSection r (fun g ↦ χ g.val.det) (fun Z ↦ Φ Zᵀ) =
+      χ k.val.det * k.val.toCols₁.frameSection s (fun g ↦ χ g.val.det) Ψ := by
   let liftGL := GeneralLinearGroup.map O.subtype (n := b ⊕ a)
   have rows (g : GL (b ⊕ a) O) :
       (liftGL g)⁻¹.val.toRows₂ = g⁻¹.val.toRows₂.map O.subtype := by
@@ -117,7 +115,7 @@ theorem finsum_transpose_toRows₂_inv_eq_det_mul_finsum_toCols₁
   by_cases he : ∃ g : GL (b ⊕ a) O, (liftGL g)⁻¹.val.toRows₂ * k.val.toCols₁ = 0
   · obtain ⟨g, hg⟩ := he
     obtain ⟨u, v, hu, hv⟩ := ((liftGL g).exists_toCols₁_eq_mul_and_toRows₂_inv_eq_mul_iff k).mpr hg
-    refine finsum_eq_of_normalizations h k hr hs
+    refine frameSection_eq_of_normalizations h k hr hs
       ⟨(GeneralLinearGroup.transposeMulEquiv a v).unop, g⁻¹.val.toRows₂, g.val.toCols₂,
         g.toRows₂_inv_mul_toCols₂, ?_⟩
       ⟨u, g.val.toCols₁, g⁻¹.val.toRows₁, g.toRows₁_inv_mul_toCols₁, (cols g).symm.trans hu⟩
@@ -138,6 +136,7 @@ theorem finsum_transpose_toRows₂_inv_eq_det_mul_finsum_toCols₁
       rw [cols, Subring.coe_subtype, hg, ← Matrix.mul_assoc] at hz
       exact ⟨g, by simpa only [Matrix.mul_assoc, Units.mul_inv, Matrix.mul_one, Matrix.zero_mul]
         using congrArg (· * (s q)⁻¹.val) hz⟩
-    simp only [hrow, hcol, mul_zero, finsum_zero]
+    simp only [frameSection_def, transpose_mul, transpose_transpose, hrow, hcol, mul_zero,
+      finsum_zero]
 
 end Subring.AreMatrixPartners

@@ -23,15 +23,6 @@ namespace Matrix
 
 variable {R b a : Type*} [Fintype b] [Fintype a] [DecidableEq b] [DecidableEq a]
 
-/-- The last rows of `k⁻¹` annihilate the first columns of `k`. -/
-@[simp]
-theorem GeneralLinearGroup.toRows₂_inv_mul_toCols₁ [Semiring R] (k : GL (b ⊕ a) R) :
-    k⁻¹.val.toRows₂ * k.val.toCols₁ = 0 := by
-  calc
-    _ = (k⁻¹.val * k.val).toBlocks₂₁ :=
-      submatrix_mul_equiv _ _ Sum.inr (Equiv.refl _) Sum.inl
-    _ = 0 := by rw [Units.inv_mul, toBlocks₂₁_one]
-
 variable [CommRing R]
 
 /-- A split column frame and a split row frame that annihilates it have a common invertible
@@ -58,47 +49,6 @@ theorem exists_toCols₁_eq_and_toRows₂_inv_eq (Y : Matrix (b ⊕ a) b R)
   rw [h]
   ext i j
   simp [Matrix.mul_apply, Matrix.one_apply]
-
-/-- The column frames and the complementary inverse row frames of two invertible matrices
-are related by independent changes of basis exactly when the cross pairing vanishes. -/
-theorem GeneralLinearGroup.exists_toCols₁_eq_mul_and_toRows₂_inv_eq_mul_iff
-    (g k : GL (b ⊕ a) R) :
-    (∃ (u : GL b R) (v : GL a R),
-      g.val.toCols₁ = k.val.toCols₁ * u.val ∧ g⁻¹.val.toRows₂ = v.val * k⁻¹.val.toRows₂) ↔
-    g⁻¹.val.toRows₂ * k.val.toCols₁ = 0 := by
-  refine ⟨?_, fun h ↦ ?_⟩
-  · rintro ⟨u, v, -, hv⟩
-    rw [hv, Matrix.mul_assoc, k.toRows₂_inv_mul_toCols₁, Matrix.mul_zero]
-  let t := g⁻¹ * k
-  have h₂₁ : t.val.toBlocks₂₁ = 0 := by
-    simp only [t, Units.val_mul]
-    -- The lower-left block and the two frames are submatrices picked out by the sum inclusions.
-    exact (submatrix_mul_equiv _ _ Sum.inr (Equiv.refl _) Sum.inl).symm.trans h
-  have ht : t.val = fromBlocks t.val.toBlocks₁₁ t.val.toBlocks₁₂ 0 t.val.toBlocks₂₂ := by
-    rw [← h₂₁, fromBlocks_toBlocks]
-  have hd : IsUnit (t.val.toBlocks₁₁.det * t.val.toBlocks₂₂.det) := by
-    rw [← det_fromBlocks_zero₂₁ _ t.val.toBlocks₁₂, ← ht]
-    exact t.det.isUnit
-  have hunit := (Commute.all _ _).isUnit_mul_iff.mp hd
-  let u := GeneralLinearGroup.mk'' _ hunit.1
-  let v := GeneralLinearGroup.mk'' _ hunit.2
-  have hu : u.val = t.val.toBlocks₁₁ := GeneralLinearGroup.val_mk'' _ _
-  have hv : v.val = t.val.toBlocks₂₂ := GeneralLinearGroup.val_mk'' _ _
-  have hcol : k.val.toCols₁ = g.val.toCols₁ * u.val := by
-    rw [← mul_inv_cancel_left g k, Units.val_mul, toCols₁_mul]
-    -- Use the upper-triangular shape of `g⁻¹ * k` for its first columns.
-    have he : t.val.toCols₁ = fromRows u.val 0 :=
-      toCols₁_eq_fromRows_iff.mpr ⟨hu.symm, h₂₁⟩
-    rw [he, ← fromCols_toCols g.val, fromCols_mul_fromRows, Matrix.mul_zero, add_zero,
-      toCols₁_fromCols]
-  refine ⟨u⁻¹, v, ?_, ?_⟩
-  · rw [hcol, Matrix.mul_assoc, Units.mul_inv, Matrix.mul_one]
-  · have he : t.val.toRows₂ = fromCols 0 v.val := by
-      nth_rw 1 [ht]
-      rw [← fromRows_fromCols_eq_fromBlocks, toRows₂_fromRows, hv]
-    have htk : g⁻¹ = t * k⁻¹ := (mul_inv_cancel_right _ _).symm
-    rw [htk, Units.val_mul, toRows₂_mul, he, ← fromRows_toRows k⁻¹.val,
-      fromCols_mul_fromRows, Matrix.zero_mul, zero_add, toRows₂_fromRows]
 
 /-- The determinant ratio of two invertible completions depends only on the changes of bases
 in their complementary columns and inverse rows. The changes need not be given as units. -/

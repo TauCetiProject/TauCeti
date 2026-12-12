@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.BigOperators.Finprod
-public import Mathlib.GroupTheory.Coset.Defs
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.FrameSection
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UnimodularFrame.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UnimodularFrame.Coset
 
@@ -29,7 +28,7 @@ open TauCeti (unimodularFrames exists_mem_unimodularFrames_mul_eq_map_iff_mk_eq_
 frame over `R`. Then a weighted sum of evaluations at `X * r q` supported on such images
 reduces to the term for the coset of `u`. The frame at the chosen representative of that
 coset is also the image of a unimodular frame over `R`. -/
-theorem exists_mem_unimodularFrames_and_finsum_eq
+theorem exists_mem_unimodularFrames_and_frameSection_eq
     {R S m n C : Type*} [CommRing R] [CommRing S] [Fintype m] [Fintype n] [DecidableEq n]
     [NonUnitalNonAssocSemiring C]
     (X : Matrix m n S) {f : R →+* S} (hf : Function.Injective f)
@@ -40,13 +39,13 @@ theorem exists_mem_unimodularFrames_and_finsum_eq
     (hXu : Y.map f = X * u.val) :
     ∃ Z ∈ unimodularFrames R m n,
       Z.map f = X * (r (QuotientGroup.mk u)).val ∧
-      (∑ᶠ q, w (r q) * φ (X * (r q).val)) = w (r (QuotientGroup.mk u)) * φ (Z.map f) := by
+      X.frameSection r w φ = w (r (QuotientGroup.mk u)) * φ (Z.map f) := by
   let q₀ : GL n S ⧸ (GeneralLinearGroup.map f).range := QuotientGroup.mk u
   have hcoset (q) := exists_mem_unimodularFrames_mul_eq_map_iff_mk_eq_mk
     hf hY (g' := r q) hXu.symm
   obtain ⟨Z, hZ, hZX⟩ := (hcoset q₀).mpr (hr q₀)
   refine ⟨Z, hZ, hZX.symm, ?_⟩
-  rw [← hZX]
+  rw [frameSection_def, ← hZX]
   apply finsum_eq_single _ q₀
   intro q hq
   by_contra hne

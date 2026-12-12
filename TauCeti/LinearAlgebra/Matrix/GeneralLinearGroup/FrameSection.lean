@@ -13,12 +13,12 @@ import TauCeti.GroupTheory.Coset.Basic
 /-!
 # Local sections obtained by summing over changes of frame
 
-A local section sums a column datum on `Xg` over left cosets `gH`, weighted by a character
-at `g`. On data with finitely many contributing cosets, the section is additive. If the datum
-transforms by the inverse character under `H`, the sum is independent of the representatives,
-and changes of frame act by the inverse character on the resulting section. The subgroup in
-the local field application is the integral general linear group, and the character is applied
-to determinants.
+A local section sums a column datum on `Xg` over left cosets `gH`, with a weight at `g`.
+On data with finitely many contributing cosets, the section is additive. When the weight is a
+character and the datum transforms by the inverse character under `H`, the sum is independent of
+the representatives, and changes of frame act by the inverse character on the resulting section.
+In the local field application, the subgroup is the integral general linear group and the character
+is applied to determinants.
 
 The local section is that of `New.localSection` in lsernau/grh-lean,
 [`grh/src/New/Determinant/Exchange/MatchingPartners.lean` at `72fead1`][source].
@@ -32,19 +32,28 @@ namespace Matrix
 
 open GeneralLinearGroup
 
-variable {R C m n : Type*} [Semiring R] [Semiring C] [Fintype n] [DecidableEq n]
+variable {R C m n : Type*} [Semiring R] [Fintype n] [DecidableEq n]
 
-/-- The character-weighted coset sum of a datum at a frame. The representatives are explicit
-so the same choice can be used for several data, even if they are not covariant. -/
+section Weighted
+
+variable [AddCommMonoid C] [Mul C]
+
+/-- The weighted coset sum of a datum at a frame. The weight need not be multiplicative.
+The representatives are explicit so the same choice can be used for several data, even if
+they are not covariant. -/
 noncomputable def frameSection (X : Matrix m n R) {H : Subgroup (GL n R)}
-    (r : GL n R ⧸ H → GL n R) (χ : GL n R →* C) (Ψ : Matrix m n R → C) : C :=
-  ∑ᶠ q, χ (r q) * Ψ (X * (r q : Matrix n n R))
+    (r : GL n R ⧸ H → GL n R) (w : GL n R → C) (Ψ : Matrix m n R → C) : C :=
+  ∑ᶠ q, w (r q) * Ψ (X * (r q : Matrix n n R))
 
 /-- Evaluate the local section as a weighted sum over the chosen representatives. -/
 theorem frameSection_def (X : Matrix m n R) {H : Subgroup (GL n R)}
-    (r : GL n R ⧸ H → GL n R) (χ : GL n R →* C) (Ψ : Matrix m n R → C) :
-    X.frameSection r χ Ψ = ∑ᶠ q, χ (r q) * Ψ (X * (r q : Matrix n n R)) :=
+    (r : GL n R ⧸ H → GL n R) (w : GL n R → C) (Ψ : Matrix m n R → C) :
+    X.frameSection r w Ψ = ∑ᶠ q, w (r q) * Ψ (X * (r q : Matrix n n R)) :=
   (rfl)
+
+end Weighted
+
+variable [Semiring C]
 
 /-- The section of the zero datum is zero for every choice of representatives. -/
 @[simp] theorem frameSection_zero (X : Matrix m n R) {H : Subgroup (GL n R)}
