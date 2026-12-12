@@ -75,9 +75,9 @@ theorem coordinateIsoGLTwo_hom_multiplier :
       rw [multiplierPoints_pointsMulEquiv, ofConv_toConv, BialgHom.coe_toAlgHom]
     _ = _ := by
       rw [← det_pointsMulEquivGLTwo, ← pointsMulEquiv_matrixProjection R A p]
-      simp -index only [CommHopfAlgCat.Hom.mapPointsFunctor_app_apply,
+      simp only [CommHopfAlgCat.Hom.mapPointsFunctor_app_apply _ A p,
         Matrix.GeneralLinearGroup.val_det_apply, GeneralLinear.pointsMulEquiv_apply,
-        ← GeneralLinear.point_apply_determinantGroupLike, AlgHom.comp_apply, p]
-      simp only [BialgHom.coe_toAlgHom, coordinateIsoGLTwo_hom_matrixProjection R]
+        ← GeneralLinear.point_apply_determinantGroupLike, AlgHom.comp_apply, p,
+        BialgHom.coe_toAlgHom, coordinateIsoGLTwo_hom_matrixProjection R]
 
 end TauCeti.SymplecticSimilitude
