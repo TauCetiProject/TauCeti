@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.CubicDiscriminant
 public import Mathlib.Algebra.Polynomial.Homogenize
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 public import TauCeti.RingTheory.MvPolynomial.LinearSubst
 
 /-!
@@ -237,6 +238,20 @@ theorem smul_c : (g • P).c = ↑(GeneralLinearGroup.det g)⁻¹ *
 theorem smul_d : (g • P).d = ↑(GeneralLinearGroup.det g)⁻¹ *
     (P.a * g 1 0 ^ 3 + P.b * g 1 0 ^ 2 * g 1 1 + P.c * g 1 0 * g 1 1 ^ 2 + P.d * g 1 1 ^ 3) :=
   rfl
+
+open TauCeti in
+/-- Scaling the second row by a unit scales the leading coefficient by its inverse. -/
+theorem diagGL_one_left_smul_a (u : Rˣ) :
+    (diagGL ![1, u] • P).a = ↑u⁻¹ * P.a := by
+  rw [smul_a, det_diagGL_one_left]
+  simp [diagGL_apply]
+
+open TauCeti in
+/-- Scaling the second row by a unit preserves the second coefficient under the twist. -/
+theorem diagGL_one_left_smul_b (u : Rˣ) :
+    (diagGL ![1, u] • P).b = P.b := by
+  rw [smul_b, det_diagGL_one_left]
+  simp [diagGL_apply, mul_comm P.b, ← mul_assoc]
 
 /-- Every acting matrix fixes the zero binary cubic. -/
 @[simp] protected theorem smul_zero (g : GL (Fin 2) R) : g • (0 : Cubic R) = 0 := by
