@@ -56,7 +56,8 @@ germs of analytic and meromorphic functions are compared with the functions them
   `iteratedDeriv n f a / n!` into a normed field).
 * `TauCeti.derivative_taylorSeries`: formal differentiation of `taylorSeries f a` gives
   `taylorSeries (deriv f) a`.
-* `TauCeti.taylorSeries_comp`, `TauCeti.taylorSeries_comp_mul_left`: the Taylor series of a
+* `TauCeti.taylorSeries_comp`, `TauCeti.taylorSeries_comp_mul_left`,
+  `TauCeti.taylorSeries_comp_mul_left_zero`: the Taylor series of a
   composition `F ∘ φ` of scalar analytic functions is the formal substitution of the Taylor series
   of `φ - φ a` into that of `F`, specializing to `PowerSeries.rescale` for left multiplication.
 
@@ -488,5 +489,11 @@ theorem taylorSeries_comp_mul_left {f : 𝕜 → 𝕜} {c : 𝕜} (hf : Analytic
       taylorSeries_const, taylorSeries_const, taylorSeries_sub_const]
     simp [PowerSeries.smul_eq_C_mul]
   simpa only [Function.comp_def, hsub, PowerSeries.rescale_eq_subst] using h
+
+/-- `TauCeti.taylorSeries_comp_mul_left` at the origin: the Taylor series at `0` of
+`z ↦ f (c * z)` is `PowerSeries.rescale c` of that of `f`. -/
+theorem taylorSeries_comp_mul_left_zero {f : 𝕜 → 𝕜} {c : 𝕜} (hf : AnalyticAt 𝕜 f 0) :
+    taylorSeries (fun z ↦ f (c * z)) 0 = PowerSeries.rescale c (taylorSeries f 0) := by
+  simpa using taylorSeries_comp_mul_left (a := 0) (c := c) (by simpa using hf)
 
 end TauCeti
