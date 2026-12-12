@@ -178,7 +178,7 @@ theorem IsCountablyGenerated.exists_isStrictlyPositive [CompleteSpace E]
   have hgen (x : s) (b : A) (v : E) : φ (rankOneIdeal A (b • (x : E)) v) = 0 := by
     have hθ : rankOneIdeal A (y x) (y x) * rankOneIdeal A (b • y x) v =
         rankOneIdeal A (b • (x : E)) v := by
-      rw [rankOneIdeal_mul_rankOneIdeal, inner_op_smul_right, (semigroupAction A E).mul_smul,
+      rw [rankOneIdeal_mul_rankOneIdeal, inner_smul_right, (semigroupAction A E).mul_smul,
         hy x]
     rw [← hθ]
     exact hmul x _
