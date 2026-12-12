@@ -117,6 +117,11 @@ theorem measurableSet_componentCoset (C : componentGroup G) :
     MeasurableSet (componentCoset G C) :=
   (isClopen_componentCoset G C).isClosed.measurableSet
 
+/-- The identity component of `G` is measurable. -/
+theorem measurableSet_identityComponent :
+    MeasurableSet (identityComponent G : Set G.toSubgroup) :=
+  componentCoset_one G ▸ measurableSet_componentCoset G 1
+
 /-- Distinct components are disjoint. -/
 theorem pairwise_disjoint_componentCoset : Pairwise (Function.onFun Disjoint (componentCoset G)) :=
   pairwise_disjoint_fiber _
@@ -151,12 +156,13 @@ theorem preimage_mul_right_componentCoset (g : G.toSubgroup) (C : componentGroup
 
 /-- Every component of `G` has normalized Haar mass `c⁻¹`, where `c` is the number of
 components. -/
+@[simp]
 theorem haarProb_componentCoset (C : componentGroup G) :
     haarProb G.toSubgroup (componentCoset G C) = (numComponents G : ℝ≥0∞)⁻¹ := by
   obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective C
   have : (identityComponent G).FiniteIndex := Subgroup.finiteIndex_of_finite_quotient
   rw [componentCoset_mk, measure_smul, numComponents_eq_index,
-    Subgroup.measure_eq_inv_index _ (by simpa using measurableSet_componentCoset G 1)]
+    Subgroup.measure_eq_inv_index _ (measurableSet_identityComponent G)]
 
 /-! ### The component measures -/
 
@@ -197,15 +203,14 @@ theorem integral_componentMeasure {E : Type*} [NormedAddCommGroup E] [NormedSpac
 instance isProbabilityMeasure_componentMeasure (C : componentGroup G) :
     IsProbabilityMeasure (componentMeasure G C) := by
   rw [componentMeasure_def]
-  exact ProbabilityTheory.cond_isProbabilityMeasure (by
-    simp [haarProb_componentCoset])
+  exact ProbabilityTheory.cond_isProbabilityMeasure (by simp)
 
 /-- A component measure gives its own component mass one. -/
 @[simp]
 theorem componentMeasure_componentCoset (C : componentGroup G) :
     componentMeasure G C (componentCoset G C) = 1 := by
   rw [componentMeasure_apply, inter_self, haarProb_componentCoset,
-    ENNReal.mul_inv_cancel (by exact_mod_cast (numComponents_pos G).ne')
+    ENNReal.mul_inv_cancel (by simp)
       (ENNReal.natCast_ne_top _)]
 
 /-- A component measure is carried by its component: almost every point lies in it. -/
@@ -218,7 +223,7 @@ theorem ae_mem_componentCoset (C : componentGroup G) :
 `G` is `c⁻¹ ∑_C μ_C`, the average of the component measures over the `c` components. -/
 theorem haarProb_eq_inv_smul_sum_componentMeasure [Fintype (componentGroup G)] :
     haarProb G.toSubgroup = (numComponents G : ℝ≥0∞)⁻¹ • ∑ C, componentMeasure G C := by
-  have hc : (numComponents G : ℝ≥0∞) ≠ 0 := by exact_mod_cast (numComponents_pos G).ne'
+  have hc : (numComponents G : ℝ≥0∞) ≠ 0 := by simp
   simp only [componentMeasure_eq_smul_restrict, ← Finset.smul_sum, smul_smul,
     ENNReal.inv_mul_cancel hc (ENNReal.natCast_ne_top _), one_smul]
   rw [← Measure.sum_fintype, ← Measure.restrict_iUnion (pairwise_disjoint_componentCoset G)
@@ -231,7 +236,7 @@ theorem integral_haarProb_eq_inv_smul_sum_integral_componentMeasure [Fintype (co
     (hf : Integrable f (haarProb G.toSubgroup)) :
     ∫ g, f g ∂haarProb G.toSubgroup =
       (numComponents G : ℝ)⁻¹ • ∑ C, ∫ g, f g ∂componentMeasure G C := by
-  have hc : (numComponents G : ℝ) ≠ 0 := by exact_mod_cast (numComponents_pos G).ne'
+  have hc : (numComponents G : ℝ) ≠ 0 := by simp
   simp only [integral_componentMeasure, ← Finset.smul_sum, smul_smul, inv_mul_cancel₀ hc,
     one_smul]
   rw [← integral_iUnion_fintype (measurableSet_componentCoset G)
@@ -283,7 +288,7 @@ theorem componentMeasure_one :
     componentMeasure G 1 =
       (haarProb (identityComponent G)).map (identityComponent G).subtype := by
   have hemb : MeasurableEmbedding (identityComponent G).subtype :=
-    .subtypeVal (by simpa using measurableSet_componentCoset G 1)
+    .subtypeVal (measurableSet_identityComponent G)
   rw [haarProb_identityComponent, Measure.map_smul, hemb.map_comap, Subgroup.coe_subtype,
     Subtype.range_coe, componentMeasure_eq_smul_restrict, componentCoset_one]
   exact hemb.measurable.aemeasurable
@@ -305,7 +310,7 @@ theorem integral_componentMeasure_mk {E : Type*} [NormedAddCommGroup E] [NormedS
       ∫ x, f (g * (x : G.toSubgroup)) ∂haarProb (identityComponent G) := by
   have hemb : MeasurableEmbedding fun x : identityComponent G ↦ g * (x : G.toSubgroup) :=
     (MeasurableEquiv.mulLeft g).measurableEmbedding.comp
-      (.subtypeVal (by simpa using measurableSet_componentCoset G 1))
+      (.subtypeVal (measurableSet_identityComponent G))
   rw [componentMeasure_mk, hemb.integral_map]
 
 /-- **Connected groups.** If `G` is connected, its unique component measure is its normalized Haar
@@ -326,7 +331,7 @@ theorem componentMeasure_mk_eq_dirac [Finite G.toSubgroup] (g : G.toSubgroup) :
   have hg := haarProb_componentCoset G g
   rw [hC] at hg
   rw [componentMeasure_eq_smul_restrict, hC, Measure.restrict_singleton, hg, smul_smul,
-    ENNReal.mul_inv_cancel (by exact_mod_cast (numComponents_pos G).ne')
+    ENNReal.mul_inv_cancel (by simp)
       (ENNReal.natCast_ne_top _), one_smul]
 
 end TauCeti.SatoTate

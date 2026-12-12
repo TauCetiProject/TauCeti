@@ -44,8 +44,9 @@ of the normalized Haar measure of `G`, pulled back to `G⁰`.
 
 ## Main results
 
-* `TauCeti.SatoTate.numComponents_pos`, `TauCeti.SatoTate.numComponents_eq_index`: the number of
-  components is positive and is the index of `G⁰`.
+* `TauCeti.SatoTate.numComponents_pos`, `TauCeti.SatoTate.numComponents_ne_zero`,
+  `TauCeti.SatoTate.numComponents_eq_index`: the number of components is positive and is the
+  index of `G⁰`.
 * `TauCeti.SatoTate.numComponents_eq_one_iff`: `G` is connected exactly when it has one component.
 * `TauCeti.SatoTate.numComponents_eq_natCard`: a finite `G` has `|G|` components.
 * `TauCeti.SatoTate.numComponents_uSpClosed_two`: `USp(2) = SU(2)` is connected.
@@ -95,6 +96,11 @@ theorem numComponents_eq_index : numComponents G = (identityComponent G).index :
 theorem numComponents_pos : 0 < numComponents G :=
   Nat.card_pos
 
+/-- The number of components of a closed subgroup of `U(d)` is nonzero. -/
+@[simp]
+theorem numComponents_ne_zero : numComponents G ≠ 0 :=
+  (numComponents_pos G).ne'
+
 /-- A closed subgroup of `U(d)` has exactly one component exactly when it is connected. -/
 theorem numComponents_eq_one_iff : numComponents G = 1 ↔ ConnectedSpace G.toSubgroup := by
   rw [Subgroup.connectedSpace_iff_subsingleton_quotient_connectedComponentOfOne, numComponents_def,
@@ -123,7 +129,7 @@ theorem haarProb_identityComponent :
     exact Subgroup.finiteIndex_of_finite_quotient
   rw [comap_haarProb_eq_inv_index_smul _ continuous_subtypeVal Subtype.val_injective,
     Subgroup.range_subtype, smul_smul, ← numComponents_eq_index,
-    ENNReal.mul_inv_cancel (by exact_mod_cast (numComponents_pos G).ne') (ENNReal.natCast_ne_top _),
+    ENNReal.mul_inv_cancel (by simp) (ENNReal.natCast_ne_top _),
     one_smul]
 
 end TauCeti.SatoTate
