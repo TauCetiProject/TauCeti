@@ -133,7 +133,8 @@ private theorem exists_seminorm_localFourier_zero_le (hAΩ : MapsTo A Ω Ω')
     ContinuousLinearMap.adjoint_injective_iff_denseRange.2 hA.denseRange
   obtain ⟨ε, hε, χ, hχ1, hχΓ⟩ := exists_cutoff_eqOn_one_forall_notMem (A†) hΓ hcone hΓ0
     (K.isCompact.image A.continuous) (image_subset_iff.2 fun x hx ↦ hAΩ (hKΩ hx))
-    isClosed_singleton (mem_singleton 0) forall_smul_mem_singleton_zero fun y _ η hη h0 ↦
+    isClosed_singleton (mem_singleton 0)
+    (TauCeti.isConic_iff.mp (TauCeti.isConic_singleton_zero ℝ _)) fun y _ η hη h0 ↦
       hΓ0 _ hη ((map_eq_zero_iff _ hinj).1 (mem_singleton_iff.1 h0))
   obtain ⟨L, _, _, hL⟩ :=
     ZLattice.exists_forall_add_mem_eq_zero_of_isBounded χ.hasCompactSupport.isCompact.isBounded

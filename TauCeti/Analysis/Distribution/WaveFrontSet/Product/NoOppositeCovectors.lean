@@ -151,7 +151,7 @@ theorem exists_mem_nhds_noOppositeCovectorsOn {x : E} (hx : x ∈ Ω)
     · obtain ⟨φ, hφ, Γ, hΓ, hνΓ, hcone, hdecay⟩ := isMicrolocallySmoothAt_iff.1
         (isMicrolocallySmoothAt_neg_of_not_isMicrolocallySmoothAt hx hx hν0 (h ν) hS)
       exact ⟨{y | φ y ≠ 0}, (isOpen_ne_fun φ.continuous continuous_const).mem_nhds hφ, -Γ,
-        hΓ.neg, Set.mem_neg.2 hνΓ, TauCeti.forall_smul_mem_neg hcone,
+        hΓ.neg, Set.mem_neg.2 hνΓ, TauCeti.isConic_iff.mp (TauCeti.isConic_iff.mpr hcone).neg,
         Or.inr fun y hy ζ hζ ↦
           isMicrolocallySmoothAt_iff.2 ⟨φ, hy, Γ, hΓ, Set.mem_neg.1 hζ, hcone, hdecay⟩⟩
   choose! V hV G hG hνG hcone hVG using hloc
@@ -258,7 +258,8 @@ private theorem NoOppositeCovectorsOn.exists_isOpen_cone_forall_one_add_norm_pow
     obtain ⟨Γ, hΓ, hνΓ, hcone, hdecay⟩ :=
       exists_isOpen_cone_forall_one_add_norm_pow_mul_norm_localFourier_le_of_isCompact hK hTν
     obtain ⟨r, C, hC0, hC⟩ := hdecay (N + kS)
-    refine ⟨-Γ, hΓ.neg, Set.mem_neg.2 hνΓ, TauCeti.forall_smul_mem_neg hcone, r, CS * C,
+    refine ⟨-Γ, hΓ.neg, Set.mem_neg.2 hνΓ,
+      TauCeti.isConic_iff.mp (TauCeti.isConic_iff.mpr hcone).neg, r, CS * C,
       by positivity, fun φ' hφ' B hB η hη ↦ ?_⟩
     have hT' := hC φ' hφ' B hB (-η) (Set.mem_neg.1 hη)
     rw [norm_neg] at hT'

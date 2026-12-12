@@ -467,7 +467,8 @@ theorem waveFrontSet_cutoffProduct_subset_of_cones {φ : 𝓓(Ω, ℂ)}
   exact isMicrolocallySmoothAt_cutoffProduct_of_notMem_add h
     (insert_eq (0 : E) Γ₁ ▸ isClosed_singleton.union h₁)
     (insert_eq (0 : E) Γ₂ ▸ isClosed_singleton.union h₂) (mem_insert _ _) (mem_insert _ _)
-    (TauCeti.forall_smul_mem_insert_zero hc₁) (TauCeti.forall_smul_mem_insert_zero hc₂)
+    (TauCeti.isConic_iff.mp (TauCeti.isConic_iff.mpr hc₁).insert_zero)
+    (TauCeti.isConic_iff.mp (TauCeti.isConic_iff.mpr hc₂).insert_zero)
     (TauCeti.forall_neg_mem_insert_zero_imp_eq_zero hopp)
     (fun x hx ξ hwf ↦ mem_insert_of_mem _ (hS x hx ξ hwf))
     (fun x hx ξ hwf ↦ mem_insert_of_mem _ (hT x hx ξ hwf)) hx hζ
@@ -498,7 +499,8 @@ theorem waveFrontSet_cutoffProduct_subset {φ : 𝓓(Ω, ℂ)}
   have hsub := waveFrontSet_cutoffProduct_subset_of_cones h
     (isClosed_insert_zero_image_snd_waveFrontSet_inter hK φ.tsupport_subset S)
     (isClosed_insert_zero_image_snd_waveFrontSet_inter hK φ.tsupport_subset T)
-    (TauCeti.forall_smul_mem_insert_zero (hcone S)) (TauCeti.forall_smul_mem_insert_zero (hcone T))
+    (TauCeti.isConic_iff.mp (TauCeti.isConic_iff.mpr (hcone S)).insert_zero)
+    (TauCeti.isConic_iff.mp (TauCeti.isConic_iff.mpr (hcone T)).insert_zero)
     (TauCeti.forall_neg_mem_insert_zero_imp_eq_zero hopp)
     (fun x hx ξ hwf ↦ mem_insert_of_mem _ ⟨(x, ξ), ⟨hwf, hx, mem_univ _⟩, rfl⟩)
     (fun x hx ξ hwf ↦ mem_insert_of_mem _ ⟨(x, ξ), ⟨hwf, hx, mem_univ _⟩, rfl⟩)
@@ -987,7 +989,8 @@ private theorem exists_mem_nhds_notMem_add {x ζ : E} (hx : x ∈ Ω)
       (singleton_subset_iff.2 hx) R
   have hcone (R : 𝓓'(Ω, ℂ)) : ∀ t : ℝ, 0 < t → ∀ ξ ∈ insert 0 {ξ | (x, ξ) ∈ R.waveFrontSet},
       t • ξ ∈ insert 0 {ξ | (x, ξ) ∈ R.waveFrontSet} :=
-    TauCeti.forall_smul_mem_insert_zero fun t ht ξ hξ ↦ (smul_mem_waveFrontSet_iff ht).2 hξ
+    TauCeti.isConic_iff.mp (TauCeti.IsConic.insert_zero (𝕜 := ℝ)
+      (TauCeti.isConic_iff.mpr fun t ht ξ hξ ↦ (smul_mem_waveFrontSet_iff ht).2 hξ))
   have hopp := TauCeti.forall_neg_mem_insert_zero_imp_eq_zero (Γ₁ := {ξ | (x, ξ) ∈ S.waveFrontSet})
     (Γ₂ := {ξ | (x, ξ) ∈ T.waveFrontSet})
     fun ξ hξ hξ' ↦ (noOppositeCovectorsOn_singleton_iff.1 h ξ hξ hξ').elim

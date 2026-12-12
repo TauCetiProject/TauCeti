@@ -212,7 +212,8 @@ private theorem exists_seminorm_localFourier_zero_pullbackInl_le
     ∃ p : Seminorm ℂ (WaveFrontSpace W Γ), Continuous p ∧ ∀ u : WaveFrontSpace W Γ, ∀ ψ ∈ Q,
       ‖(u.toDistribution.pullbackInl hU (notMem_waveFrontSet hN u)).localFourier ψ 0‖ ≤ p u := by
   obtain ⟨ε, hε, δ, hδ, χ, hχ1, hχΓ⟩ := exists_cutoff_forall_notMem hU hΓ hcone hΓ0 K.isCompact
-    hKU isClosed_singleton (mem_singleton 0) forall_smul_mem_singleton_zero
+    hKU isClosed_singleton (mem_singleton 0)
+    (TauCeti.isConic_iff.mp (TauCeti.isConic_singleton_zero ℝ _))
     (disjoint_prod_zero_pullbackInlCone hΓ0 hN hKU)
   obtain ⟨L, _, _, hL⟩ :=
     ZLattice.exists_forall_add_mem_eq_zero_of_isBounded χ.hasCompactSupport.isCompact.isBounded
