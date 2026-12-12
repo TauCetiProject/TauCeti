@@ -49,6 +49,25 @@ namespace HeckeRing.GL2.Eigenform
 
 variable {N : ℕ} [NeZero N] {k : ℤ}
 
+/-- The quadratic expression in `p^(-s)` formed from the Fourier coefficient at `p` and the
+zero-extended nebentypus. At a prime of a normalized eigenform, it is the Euler denominator. -/
+def eulerFactorDenom (f : Eigenform N k) (p : ℕ) (s : ℂ) : ℂ :=
+  1 - (qExpansion 1 f.toCuspForm).coeff p * (p : ℂ) ^ (-s) +
+    (MulChar.ofUnitHom f.χ : DirichletCharacter ℂ N) p * (p : ℂ) ^ (k - 1) *
+      (p : ℂ) ^ (-2 * s)
+
+/-- The Euler denominator in terms of the Fourier coefficient and the nebentypus. -/
+theorem eulerFactorDenom_def (f : Eigenform N k) (p : ℕ) (s : ℂ) :
+    f.eulerFactorDenom p s = 1 - (qExpansion 1 f.toCuspForm).coeff p * (p : ℂ) ^ (-s) +
+      (MulChar.ofUnitHom f.χ : DirichletCharacter ℂ N) p * (p : ℂ) ^ (k - 1) *
+        (p : ℂ) ^ (-2 * s) := (rfl)
+
+/-- At a bad prime the Euler denominator has no quadratic term. -/
+theorem eulerFactorDenom_of_not_coprime (f : Eigenform N k) {p : ℕ} (hp : ¬p.Coprime N)
+    (s : ℂ) :
+    f.eulerFactorDenom p s = 1 - (qExpansion 1 f.toCuspForm).coeff p * (p : ℂ) ^ (-s) := by
+  simp [eulerFactorDenom_def, MulChar.map_nonunit _ (mt (ZMod.isUnit_iff_coprime _ _).mp hp)]
+
 /-- The quadratic Euler factors of a normalized full Hecke eigenform have product equal to
 its coefficient L-series on `Re s > (k+1)/2`. The zero-extended character makes the factors
 linear at bad primes. -/
