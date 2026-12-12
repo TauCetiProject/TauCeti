@@ -39,7 +39,6 @@ private theorem higher_power {f : ArithmeticFunction ℝ} {k p : ℕ} (hc : Cont
     (hp : Nat.Prime p) (a : ℕ) :
     harmonic f (p ^ (a + 2)) ≤ majorant k a / (p : ℝ) ^ 2 := by
   have hp' : (2 : ℝ) ≤ p := by exact_mod_cast hp.two_le
-  have hp0 : 0 < (p : ℝ) := by linarith
   have hh := hc p hp (a + 2) (by omega)
   push_cast at hh
   have ht : f (p ^ (a + 2)) ≤ ((a : ℝ) + 3) ^ (k + 1) := by

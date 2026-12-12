@@ -264,6 +264,18 @@ instance instIsAbelianGaloisHostField (s : ℕ) : IsAbelianGalois P.baseField (P
 instance instIsCMFieldHostField (s : ℕ) : IsCMField (P.hostField s) :=
   IsCMField.of_isAbelianGalois (P.hostField s)
 
+/-- An automorphism of the host that fixes the image of `P.baseRoot` is not complex conjugation,
+which negates it. -/
+theorem ne_complexConj_of_apply_baseRoot (s : ℕ) {σ : P.hostField s ≃ₐ[ℚ] P.hostField s}
+    (hσ : σ (algebraMap P.baseField _ P.baseRoot) = algebraMap P.baseField _ P.baseRoot) :
+    σ ≠ (IsCMField.complexConj (P.hostField s)).restrictScalars ℚ := by
+  rintro rfl
+  have hneg : ((IsCMField.complexConj (P.hostField s)).restrictScalars ℚ)
+      (algebraMap P.baseField _ P.baseRoot) = -algebraMap P.baseField _ P.baseRoot := by
+    simp [IsCMField.complexConj_algebraMap]
+  rw [hneg, CharZero.neg_eq_self_iff, map_eq_zero] at hσ
+  exact P.coe_baseRoot_ne_zero (by simp [hσ])
+
 /-- Integral points of the host of norm one to its maximal real subfield are powers of
 its chosen cyclotomic generator. -/
 theorem exists_hostRoot_pow_eq_of_isIntegral_of_mul_complexConj_eq_one (s : ℕ)
