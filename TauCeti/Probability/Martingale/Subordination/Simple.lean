@@ -6,11 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.InnerProductSpace.Burkholder.Support
-public import Mathlib.Probability.Martingale.Basic
+public import TauCeti.Probability.Martingale.Difference.Hilbert
 import Mathlib.MeasureTheory.SpecificCodomains.Pi
 import TauCeti.MeasureTheory.Function.SimpleFunc.Basic
-import TauCeti.MeasureTheory.Function.ConditionalExpectation.OperatorField
-import TauCeti.MeasureTheory.Function.Holder
+import TauCeti.Probability.Martingale.Basic
 import TauCeti.MeasureTheory.Function.Lp.Norm
 
 /-!
@@ -28,7 +27,8 @@ measurable functions of the preceding finite-range states. The two affine errors
 Hölder's inequality justify splitting their integrals.
 `MeasureTheory.Martingale.integral_burkholderU_le_initial_of_subordinate_increments`
 compares the terminal expected Burkholder function with its initial expectation. Initial
-norm domination makes this a nonpositive integrable majorant for the terminal norm bound. Finally,
+norm domination makes this an integrable majorant with nonpositive integral for the terminal
+norm bound. Finally,
 `TauCeti.rpow_sub_mul_rpow_le_burkholderU` and
 `MeasureTheory.MemLp.eLpNorm_le_mul_of_ae_le_majorant_of_integral_nonpos` give the norm bound.
 The coefficient's optimality is not asserted here.
@@ -61,20 +61,6 @@ variable {Ω H K : Type*} {m : MeasurableSpace Ω} {μ : Measure Ω}
   [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H]
   [NormedAddCommGroup K] [InnerProductSpace ℝ K] [CompleteSpace K]
   {F : Filtration ℕ m} {f : ℕ → Ω → H} {g : ℕ → Ω → K}
-
-private theorem integrable_inner_increment_and_integral_eq_zero
-    {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E]
-    {u : ℕ → Ω → E} (hu : Martingale u F μ) {i j : ℕ} (hij : i ≤ j)
-    [SigmaFinite (μ.trim (F.le i))] {a : Ω → E}
-    (ha : StronglyMeasurable[F i] a) (ha_top : MemLp a ∞ μ) :
-    Integrable (fun ω ↦ inner ℝ (a ω) (u j ω - u i ω)) μ ∧
-      ∫ ω, inner ℝ (a ω) (u j ω - u i ω) ∂μ = 0 := by
-  have hint := ha_top.integrable_inner_of_holderConjugate (𝕜 := ℝ)
-    (memLp_one_iff_integrable.2 ((hu.integrable j).sub (hu.integrable i)))
-  have hce := ((hu.integrable j).isRelativeCondExp_condExp (hm := F.le i)).congr_right
-    (hu.condExp_ae_eq hij)
-  exact ⟨hint, hce.integral_inner_sub_eq_zero (𝕜 := ℝ)
-    (hu.integrable j).sigmaIntegrable ha.aestronglyMeasurable⟩
 
 private theorem integral_burkholderU_le_of_subordinate_increment_sigmaFinite
     (hf : Martingale f F μ) (hg : Martingale g F μ) {p : ℝ} (hp : 1 < p)
@@ -125,12 +111,8 @@ private theorem integral_burkholderU_le_of_subordinate_increment
   by_cases hσ : SigmaFinite (μ.trim (F.le i))
   · exact hf.integral_burkholderU_le_of_subordinate_increment_sigmaFinite hg hp hij hfi hfj
       hgi hgj hsub
-  · have hzeroF : f i =ᵐ[μ] 0 := by
-      simpa only [condExp_of_not_sigmaFinite (F.le i) hσ] using
-        (hf.condExp_ae_eq (le_refl i)).symm
-    have hzeroG : g i =ᵐ[μ] 0 := by
-      simpa only [condExp_of_not_sigmaFinite (F.le i) hσ] using
-        (hg.condExp_ae_eq (le_refl i)).symm
+  · have hzeroF := hf.ae_eq_zero_of_not_sigmaFinite hσ
+    have hzeroG := hg.ae_eq_zero_of_not_sigmaFinite hσ
     have hUi : (fun ω ↦ burkholderU p ‖f i ω‖ ‖g i ω‖) =ᵐ[μ] 0 := by
       filter_upwards [hzeroF, hzeroG] with ω hfω hgω
       simp [hfω, hgω]
