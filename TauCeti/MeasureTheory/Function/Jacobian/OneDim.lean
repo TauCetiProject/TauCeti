@@ -8,9 +8,11 @@ module
 public import Mathlib.MeasureTheory.Function.JacobianOneDim
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import Mathlib.Analysis.Calculus.Darboux
+import Mathlib.Analysis.Calculus.Monotone
 import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.IntegrationByParts
+import Mathlib.MeasureTheory.Measure.Hausdorff
 
 /-!
 # Change of variables on an interval with a nonvanishing derivative
@@ -22,6 +24,13 @@ this: by Darboux's theorem the derivative has a constant sign on `s`, so `f` is 
 there. Hence the integral of `g` over `f '' s` is the integral of `|f'| • g ∘ f` over `s`
 (`MeasureTheory.integral_image_eq_integral_abs_deriv_smul_of_ne_zero`). No continuity of the
 derivative is needed.
+
+A monotone function needs no differentiability hypothesis at all once it maps null sets to null
+sets: then `∫_{range f} g = ∫ f' · g ∘ f` for every `g : ℝ → [0, ∞]`
+(`MeasureTheory.setLIntegral_range_eq_lintegral_deriv_mul_of_monotone`), since `f` is
+differentiable almost everywhere and maps the null set where it is not to a null set. Lipschitz
+surjections satisfy this, with `∫ g = ∫ f' · g ∘ f`
+(`MeasureTheory.lintegral_eq_lintegral_deriv_mul_of_monotone`).
 
 If moreover `f` runs on `[t₁, t₂]` from one of `a`, `b` to the other while staying strictly
 between them, then `f` maps `(t₁, t₂)` onto `(a, b)`, and the integral of `g` from `a` to `b` is
@@ -45,7 +54,7 @@ space by `intervalIntegral.integral_zero_one_eq_integral_sin_smul_comp_cos`. It 
 public section
 
 open Set
-open scoped ENNReal
+open scoped ENNReal NNReal
 
 namespace MeasureTheory
 
@@ -67,6 +76,40 @@ theorem integral_image_eq_integral_abs_deriv_smul_of_ne_zero (hs : Convex ℝ s)
     · exact (strictMonoOn_of_hasDerivWithinAt_pos hs hc hi
         fun x hx ↦ hpos x (interior_subset hx)).injOn
   exact integral_image_eq_integral_abs_deriv_smul hs.ordConnected.measurableSet hf' hinj g
+
+/-- **Change of variables along a monotone map with Lusin's property `(N)`.** If `f : ℝ → ℝ` is
+monotone and maps null sets to null sets, then `∫_{range f} g = ∫ f' · g ∘ f` for every
+`g : ℝ → [0, ∞]`, with `f'` the derivative `deriv f`, which exists almost everywhere. -/
+theorem setLIntegral_range_eq_lintegral_deriv_mul_of_monotone (hmono : Monotone f)
+    (hnull : ∀ s, volume s = 0 → volume (f '' s) = 0) (g : ℝ → ℝ≥0∞) :
+    ∫⁻ y in range f, g y = ∫⁻ x, ENNReal.ofReal (deriv f x) * g (f x) := by
+  set D : Set ℝ := {x | DifferentiableAt ℝ f x}
+  have hD : volume Dᶜ = 0 := ae_iff.1 hmono.ae_differentiableAt
+  -- the part of the range missed by `f '' D` lies in the null set `f '' Dᶜ`
+  have hfD : range f =ᵐ[volume] f '' D := by
+    refine ae_eq_set.2 ⟨measure_mono_null ?_ (hnull _ hD), ?_⟩
+    · rintro _ ⟨⟨x, rfl⟩, hy⟩
+      exact ⟨x, fun hx ↦ hy ⟨x, hx, rfl⟩, rfl⟩
+    · rw [sdiff_eq_empty.2 (image_subset_range f D), measure_empty]
+  calc ∫⁻ y in range f, g y = ∫⁻ y in f '' D, g y := setLIntegral_congr hfD
+    _ = ∫⁻ x in D, ENNReal.ofReal (deriv f x) * g (f x) :=
+        lintegral_image_eq_lintegral_deriv_mul_of_monotoneOn
+          (measurableSet_of_differentiableAt ℝ f)
+          (fun x hx ↦ hx.hasDerivAt.hasDerivWithinAt) (hmono.monotoneOn D) g
+    _ = ∫⁻ x, ENNReal.ofReal (deriv f x) * g (f x) := by
+        rw [Measure.restrict_eq_self_of_ae_mem hmono.ae_differentiableAt]
+
+/-- **Change of variables along a monotone Lipschitz surjection.** If `f : ℝ → ℝ` is monotone,
+Lipschitz and surjective, then `∫ g = ∫ f' · g ∘ f` for every `g : ℝ → [0, ∞]`, with `f'` the
+derivative `deriv f`, which exists almost everywhere. -/
+theorem lintegral_eq_lintegral_deriv_mul_of_monotone {K : ℝ≥0} (hmono : Monotone f)
+    (hlip : LipschitzWith K f) (hsurj : Function.Surjective f) (g : ℝ → ℝ≥0∞) :
+    ∫⁻ y, g y = ∫⁻ x, ENNReal.ofReal (deriv f x) * g (f x) := by
+  rw [← setLIntegral_univ, ← hsurj.range_eq]
+  refine setLIntegral_range_eq_lintegral_deriv_mul_of_monotone hmono (fun s hs ↦ ?_) g
+  -- a Lipschitz map sends null sets to null sets
+  have := hlip.lipschitzOnWith (s := s) |>.hausdorffMeasure_image_le zero_le_one
+  rwa [hausdorffMeasure_real, hs, mul_zero, nonpos_iff_eq_zero] at this
 
 /-- **The substitution `s = ρ²` in a radial integral against `ρ dρ`.** For any `J : ℝ → [0, ∞]`,
 `∫_0^√c J(ρ²) ρ dρ = (1 / 2) ∫_0^c J(s) ds`. -/

@@ -79,29 +79,14 @@ theorem IsMeanRepresentation.ofReal_kFunctional_le (hu : C.IsMeanRepresentation 
   by_cases hfin : (∫⁻ r in s, ‖C.interFst (u r)‖ₑ ∂multHaar) +
       ENNReal.ofReal t * ∫⁻ r in sᶜ, ‖C.interSnd (u r)‖ₑ ∂multHaar = ∞
   · rw [hfin]; exact le_top
-  have h₀ : IntegrableOn (fun r ↦ C.interFst (u r)) s multHaar :=
-    ⟨C.interFst.continuous.comp_aestronglyMeasurable hu.aestronglyMeasurable.restrict,
-      hasFiniteIntegral_iff_eNorm.2 (lt_top_iff_ne_top.2 (ENNReal.add_ne_top.1 hfin).1)⟩
-  have h₁ : IntegrableOn (fun r ↦ C.interSnd (u r)) sᶜ multHaar :=
-    ⟨C.interSnd.continuous.comp_aestronglyMeasurable hu.aestronglyMeasurable.restrict,
-      hasFiniteIntegral_iff_eNorm.2 (ENNReal.lt_top_of_mul_ne_top_right
-        (ENNReal.add_ne_top.1 hfin).2 (ENNReal.ofReal_pos.2 ht).ne')⟩
-  have hdecomp :
-      C.fstToSum (∫ r in s, C.interFst (u r) ∂multHaar) +
-        C.sndToSum (∫ r in sᶜ, C.interSnd (u r) ∂multHaar) = x := by
-    have hfst := (C.fstToSum.restrictScalars ℝ).integral_comp_comm h₀
-    have hsnd := (C.sndToSum.restrictScalars ℝ).integral_comp_comm h₁
-    simp only [ContinuousLinearMap.coe_restrictScalars', ← C.fstToSum_interFst] at hfst hsnd
-    rw [← hfst, ← hsnd]
-    exact (integral_add_compl hs hu.integrable).trans hu.integral_eq
-  calc ENNReal.ofReal (C.kFunctional t x)
-      ≤ ‖∫ r in s, C.interFst (u r) ∂multHaar‖ₑ +
-          ENNReal.ofReal t * ‖∫ r in sᶜ, C.interSnd (u r) ∂multHaar‖ₑ := by
+  obtain ⟨x₀, x₁, hx, h₀, h₁⟩ := hu.exists_decomposition_le hs (ENNReal.add_ne_top.1 hfin).1
+    (ENNReal.lt_top_of_mul_ne_top_right (ENNReal.add_ne_top.1 hfin).2
+      (ENNReal.ofReal_pos.2 ht).ne').ne
+  calc ENNReal.ofReal (C.kFunctional t x) ≤ ‖x₀‖ₑ + ENNReal.ofReal t * ‖x₁‖ₑ := by
         rw [← ofReal_norm, ← ofReal_norm, ← ENNReal.ofReal_mul ht.le,
           ← ENNReal.ofReal_add (norm_nonneg _) (mul_nonneg ht.le (norm_nonneg _))]
-        exact ENNReal.ofReal_le_ofReal (kFunctional_le ht.le hdecomp)
-    _ ≤ _ := add_le_add (eNorm_integral_le_lintegral_eNorm _)
-      (mul_le_mul_right (eNorm_integral_le_lintegral_eNorm _) _)
+        exact ENNReal.ofReal_le_ofReal (kFunctional_le ht.le hx)
+    _ ≤ _ := add_le_add h₀ (mul_le_mul_right h₁ _)
 
 /-- The K-functional at `t` is bounded by the prefix integral of the first endpoint norm up to
 any split point `s` plus `t` times the tail integral of the second endpoint norm from `s` on, for
