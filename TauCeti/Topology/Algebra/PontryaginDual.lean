@@ -8,6 +8,7 @@ module
 public import Mathlib.Topology.Algebra.PontryaginDual
 public import TauCeti.Topology.Algebra.ContinuousMonoidHom.Polish
 public import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
+public import TauCeti.Topology.ContinuousMap.Precomp
 import TauCeti.Topology.Circle.Arc
 
 /-!
@@ -67,6 +68,21 @@ noncomputable section
 namespace PontryaginDual
 
 variable {A : Type*} [Monoid A] [TopologicalSpace A]
+
+/-- A homomorphism that lifts every compact set exactly induces the compact-open topology
+on the dual through character precomposition. -/
+theorem isInducing_map_of_compact_lifting {B : Type*} [Monoid B] [TopologicalSpace B]
+    (q : A →ₜ* B)
+    (hq : ∀ K : Set B, IsCompact K → ∃ L : Set A, IsCompact L ∧ q '' L = K) :
+    Topology.IsInducing (PontryaginDual.map q) := by
+  apply Topology.IsInducing.of_comp (f := PontryaginDual.map q)
+    (g := ContinuousMonoidHom.toContinuousMap) (PontryaginDual.map q).continuous
+    (ContinuousMonoidHom.isInducing_toContinuousMap A Circle).continuous
+  change Topology.IsInducing
+    (fun χ : B →ₜ* Circle => χ.toContinuousMap.comp q.toContinuousMap)
+  exact (ContinuousMap.isInducing_precomp_of_compact_lifting
+    (X := Circle) q.toContinuousMap hq).comp
+    (ContinuousMonoidHom.isInducing_toContinuousMap B Circle)
 
 /-- Multiplication of characters is pointwise. -/
 @[simp]
