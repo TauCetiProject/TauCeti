@@ -361,10 +361,7 @@ theorem IsNondegenerate.integral_floerEnergyDensity_exchangePerturbation
   rw [← himage] at hE hA
   have hEv := integrableOn_of_integrableOn_image_exchangeMap hc hs hE
     fun w hw ↦ ω.floerEnergyDensity_comp_exchangeMap hK hp hc hu hw
-  have hAv := integrableOn_of_integrableOn_image_exchangeMap hc hs hA
-    fun w hw ↦ ω.eval₂_mfderiv_comp_stdComplexLine
-      ((contDiff_exchangeMap c).differentiable two_ne_zero w)
-      (mdifferentiableAt_exchangeMap hc hu hw)
+  have hAv := (ω.integrableOn_area_image_exchangeMap_iff hc hu hs subset_rfl).1 hA
   -- The end loops of `u ∘ Φ_c` are eventually those of `u` on the recentred ends.
   have hxv (q : Puncture) (t : ℝ) : Tendsto (fun R : ℝ ↦ (u ∘ exchangeMap c)
       (Complex.equivRealProdCLM (q.cylindricalEndLift (↑(q.endSign * R) + ↑t * Complex.I))))
