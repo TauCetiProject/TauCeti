@@ -136,9 +136,8 @@ theorem mulDefect_apply (f : Additive (G.X ⟶ H.X)) :
 theorem exact_homPoints_mulDefect : Function.Exact (homPoints G H) (mulDefect G H) := by
   intro f
   have key : mulDefect G H f = 0 ↔ IsMonHom f.toMul := by
-    rw [isMonHom_iff_mul_hom, ← lift_fst_comp_snd_comp, ← Hom.mul_def]
-    rw [mulDefect_apply]
-    rw [sub_sub, sub_eq_zero, ← ofMul_mul, Additive.ofMul.injective.eq_iff]
+    rw [isMonHom_iff_mul_hom]
+    simp [sub_sub, sub_eq_zero, ← ofMul_mul, Hom.mul_def]
   rw [key]
   refine ⟨fun _ ↦ ⟨homMk f.toMul, by simp⟩, ?_⟩
   rintro ⟨φ, rfl⟩
@@ -238,9 +237,9 @@ variable {D}
 
 @[simp]
 theorem yonedaComparison_tmul {G H : CommGrp C} (d : D) (φ : G ⟶ H) :
-    yonedaComparison D G H (d ⊗ₜ φ) = d • (localizedYoneda D).map φ := by
-  rw [yonedaComparison, LinearMap.liftBaseChange_tmul, AddMonoidHom.coe_toIntLinearMap,
-    Functor.mapAddHom_apply]
+    yonedaComparison D G H (d ⊗ₜ φ) = d • (localizedYoneda D).map φ :=
+  -- `Functor.mapAddHom` applied to `φ` is `Functor.map φ` by definition.
+  LinearMap.liftBaseChange_tmul _ _ _ _
 
 section Comparison
 
@@ -281,10 +280,8 @@ private theorem evalId_yonedaComparison (y : D ⊗[ℤ] (G ⟶ H)) :
     evalId G H (yonedaComparison D G H y) = (homPoints G H).toIntLinearMap.baseChange D y := by
   refine LinearMap.congr_fun (f := evalId G H ∘ₗ yonedaComparison D G H)
     (AlgebraTensorModule.ext fun d φ ↦ ?_) y
-  rw [LinearMap.comp_apply, yonedaComparison_tmul, map_smul, evalId_apply,
-    localizedYoneda_map_app_tmul, smul_tmul', smul_eq_mul, _root_.mul_one,
-    LinearMap.baseChange_tmul]
-  simp
+  rw [LinearMap.comp_apply, yonedaComparison_tmul, map_smul, evalId_apply]
+  simp [smul_tmul']
 
 theorem yonedaComparison_injective [Module.Flat ℤ D] :
     Function.Injective (yonedaComparison D G H) := by
@@ -299,24 +296,16 @@ private theorem lTensor_pointsPrecomp_evalId
     (α : (localizedYoneda D).obj G ⟶ (localizedYoneda D).obj H) {T : C} (t : T ⟶ G.X) :
     (pointsPrecomp H t).toIntLinearMap.lTensor D (evalId G H α) =
       (α.app (op T)).hom (1 ⊗ₜ .ofMul t) := by
-  rw [app_tmul α (op T) 1 (.ofMul t), one_smul, localizedYoneda_obj_map, Quiver.Hom.unop_op,
-    toMul_ofMul, ModuleCat.hom_ofHom, LinearMap.baseChange_eq_lTensor]
-
-/-- The multiplication defect as a `ℤ`-linear map is the corresponding combination of
-precompositions. -/
-private theorem toIntLinearMap_mulDefect :
-    (mulDefect G H).toIntLinearMap = (pointsPrecomp H μ[G.X]).toIntLinearMap -
-      (pointsPrecomp H (fst G.X G.X)).toIntLinearMap -
-        (pointsPrecomp H (snd G.X G.X)).toIntLinearMap := by
-  ext f
-  simp
+  rw [app_tmul α (op T) 1 (.ofMul t)]
+  simp [LinearMap.baseChange_eq_lTensor]
 
 private theorem lTensor_mulDefect_evalId
     (α : (localizedYoneda D).obj G ⟶ (localizedYoneda D).obj H) :
     (mulDefect G H).toIntLinearMap.lTensor D (evalId G H α) = 0 := by
-  rw [toIntLinearMap_mulDefect, LinearMap.lTensor_sub, LinearMap.lTensor_sub, LinearMap.sub_apply,
-    LinearMap.sub_apply, lTensor_pointsPrecomp_evalId, lTensor_pointsPrecomp_evalId,
-    lTensor_pointsPrecomp_evalId]
+  -- `toIntLinearMap` is additive, being Mathlib's linear equivalence `addMonoidHomLequivInt`.
+  rw [mulDefect, ← addMonoidHomLequivInt_apply ℤ, map_sub, map_sub]
+  simp only [addMonoidHomLequivInt_apply, LinearMap.lTensor_sub, LinearMap.sub_apply]
+  rw [lTensor_pointsPrecomp_evalId, lTensor_pointsPrecomp_evalId, lTensor_pointsPrecomp_evalId]
   -- On the universal pair of points, `μ` is the product `fst * snd`, so the defect cancels.
   simp [← map_sub, ← tmul_sub, MonObj.mul_eq_mul]
 
