@@ -5,14 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.NumberTheory.LSeries.DirichletContinuation
 public import Mathlib.NumberTheory.NumberField.ClassNumber
 public import Mathlib.NumberTheory.NumberField.Discriminant.Defs
 public import Mathlib.NumberTheory.NumberField.InfinitePlace.TotallyRealComplex
 public import Mathlib.NumberTheory.NumberField.Units.Regulator
+public import TauCeti.NumberTheory.Multiquadratic.Quadratic.Character
+public import TauCeti.NumberTheory.Multiquadratic.Quadratic.Discriminant
+public import TauCeti.NumberTheory.NumberField.Discriminant.Basic
 import TauCeti.NumberTheory.LSeries.Quadratic.EffectiveSiegel
-import TauCeti.NumberTheory.Multiquadratic.Quadratic.Character
-import TauCeti.NumberTheory.Multiquadratic.Quadratic.Discriminant
-import TauCeti.NumberTheory.NumberField.Discriminant.Basic
 import TauCeti.NumberTheory.NumberField.Quadratic.DedekindZeta
 
 /-!
@@ -39,6 +40,8 @@ Since `log |D| ≤ |D| ^ ε / ε`, the bounds give `h R ≥ c ε D ^ (1 / 2 - ε
 
 ## Main results
 
+* `TauCeti.NumberField.fundamentalDiscriminantChar_LFunction_one_lower_bound`:
+  `L(1, χ_D) ≥ c / log |D|` for the character `χ_D` of every quadratic field.
 * `TauCeti.NumberField.real_classNumber_mul_regulator_lower_bound`: `h R ≥ c √D / log D` for real
   quadratic fields.
 * `TauCeti.NumberField.imaginary_classNumber_div_log_lower_bound`: `h ≥ c √|D| / log |D|` for
@@ -60,6 +63,23 @@ namespace TauCeti.NumberField
 
 universe u
 
+/-- **Siegel's theorem for the character of a quadratic field.** There is an absolute constant
+`c > 0` such that every quadratic field `K` of discriminant `D` satisfies `c / log |D| ≤ L(1, χ_D)`,
+read for the real part of `L(1, χ_D)`. This is `TauCeti.quadratic_LFunction_one_lower_bound` applied
+to `χ_D` at its level `|D|`. -/
+theorem fundamentalDiscriminantChar_LFunction_one_lower_bound :
+    ∃ c > 0, ∀ (K : Type u) [Field K] [NumberField K] (hK : finrank ℚ K = 2),
+      c / Real.log |(discr K : ℝ)| ≤ (DirichletCharacter.LFunction
+        ((fundamentalDiscriminantChar (discr K) (isFundamentalDiscr_discr hK)).ringHomComp
+          (Int.castRingHom ℂ)) 1).re := by
+  obtain ⟨c, hc, hS⟩ := quadratic_LFunction_one_lower_bound
+  refine ⟨c, hc, fun K _ _ hK ↦ ?_⟩
+  have hfd := isFundamentalDiscr_discr hK
+  have hχ := hS _ ((fundamentalDiscriminantChar (discr K) hfd).ringHomComp (Int.castRingHom ℂ))
+    ((fundamentalDiscriminantChar_isQuadratic hfd).comp _)
+    (ringHomComp_fundamentalDiscriminantChar_discr_ne_one hK)
+  rwa [Nat.cast_natAbs, Int.cast_abs] at hχ
+
 /-- **Siegel's lower bound for real quadratic class numbers and regulators.** There is an absolute
 constant `c > 0` such that every real quadratic field `K` of discriminant `D` satisfies
 `c √D / log D ≤ h R`, where `h` is the class number and `R` the regulator of `K`. -/
@@ -67,15 +87,10 @@ theorem real_classNumber_mul_regulator_lower_bound :
     ∃ c > 0, ∀ (K : Type u) [Field K] [NumberField K] [IsTotallyReal K], finrank ℚ K = 2 →
       c * √|(discr K : ℝ)| / Real.log |(discr K : ℝ)| ≤
         classNumber K * NumberField.Units.regulator K := by
-  obtain ⟨c, hc, hS⟩ := quadratic_LFunction_one_lower_bound
+  obtain ⟨c, hc, hS⟩ := fundamentalDiscriminantChar_LFunction_one_lower_bound.{u}
   refine ⟨c / 2, by positivity, fun K _ _ _ hK ↦ ?_⟩
-  have hfd := isFundamentalDiscr_discr hK
-  have := hfd.neZero_natAbs
-  have hχ := hS _ ((fundamentalDiscriminantChar (discr K) hfd).ringHomComp (Int.castRingHom ℂ))
-    ((fundamentalDiscriminantChar_isQuadratic hfd).comp _)
-    (ringHomComp_fundamentalDiscriminantChar_discr_ne_one hK)
-  rw [Nat.cast_natAbs, Int.cast_abs, LFunction_one_eq_two_mul_classNumber_mul_regulator_div hK,
-    Complex.ofReal_re] at hχ
+  have hχ := hS K hK
+  rw [LFunction_one_eq_two_mul_classNumber_mul_regulator_div hK, Complex.ofReal_re] at hχ
   have hD : 0 < √|(discr K : ℝ)| := sqrt_abs_cast_discr_pos K
   calc c / 2 * √|(discr K : ℝ)| / Real.log |(discr K : ℝ)|
       = √|(discr K : ℝ)| * (c / Real.log |(discr K : ℝ)|) / 2 := by ring
@@ -91,20 +106,15 @@ theorem real_classNumber_mul_regulator_lower_bound :
 theorem imaginary_classNumber_div_log_lower_bound :
     ∃ c > 0, ∀ (K : Type u) [Field K] [NumberField K] [IsTotallyComplex K], finrank ℚ K = 2 →
       c * √|(discr K : ℝ)| / Real.log |(discr K : ℝ)| ≤ classNumber K := by
-  obtain ⟨c, hc, hS⟩ := quadratic_LFunction_one_lower_bound
+  obtain ⟨c, hc, hS⟩ := fundamentalDiscriminantChar_LFunction_one_lower_bound.{u}
   refine ⟨c / Real.pi, div_pos hc Real.pi_pos, fun K _ _ _ hK ↦ ?_⟩
-  have hfd := isFundamentalDiscr_discr hK
-  have := hfd.neZero_natAbs
-  have hχ := hS _ ((fundamentalDiscriminantChar (discr K) hfd).ringHomComp (Int.castRingHom ℂ))
-    ((fundamentalDiscriminantChar_isQuadratic hfd).comp _)
-    (ringHomComp_fundamentalDiscriminantChar_discr_ne_one hK)
-  rw [Nat.cast_natAbs, Int.cast_abs] at hχ
   calc c / Real.pi * √|(discr K : ℝ)| / Real.log |(discr K : ℝ)|
       = √|(discr K : ℝ)| * (c / Real.log |(discr K : ℝ)|) / Real.pi := by ring
     _ ≤ √|(discr K : ℝ)| * (DirichletCharacter.LFunction
-          ((fundamentalDiscriminantChar (discr K) hfd).ringHomComp (Int.castRingHom ℂ)) 1).re /
-            Real.pi := by
+          ((fundamentalDiscriminantChar (discr K) (isFundamentalDiscr_discr hK)).ringHomComp
+            (Int.castRingHom ℂ)) 1).re / Real.pi := by
         gcongr
+        exact hS K hK
     _ ≤ classNumber K := sqrt_mul_LFunction_one_re_div_le_classNumber hK
 
 end TauCeti.NumberField
