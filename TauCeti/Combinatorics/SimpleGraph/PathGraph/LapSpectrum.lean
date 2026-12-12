@@ -30,10 +30,14 @@ polynomial, and which has as many elements as the vertex count, is the whole Lap
 - `TauCeti.pathCosVec` : the `j`-th cosine vector of `pathGraph n`.
 - `SimpleGraph.lapMatrix_pathGraph_mulVec_pathCosVec` : the cosine vectors are eigenvectors.
 - `SimpleGraph.lapSpectrum_pathGraph` : `L(Pₙ)` has spectrum `{2 - 2 cos (π j / n) | j < n}`.
+- `SimpleGraph.algebraicConnectivity_pathGraph` : `a(Pₙ) = 2 - 2 cos (π / n)` for `n ≥ 2`.
+- `SimpleGraph.ncard_isWeakNodalDomain_pathCosVec_one` : the Fiedler vector `pathCosVec n 1` has exactly two weak nodal domains, attaining the bound of LaplacianEigenvaluesOfGraphs 6.3 at `k = 2`.
 
 ## References
 
 * A. E. Brouwer and W. H. Haemers, *Spectra of Graphs*, Springer Universitext (2012), §1.4.4.
+* M. Fiedler, *Algebraic connectivity of graphs*, Czechoslovak Math. J. 23 (1973), 298–305.
+* M. Fiedler, *A property of eigenvectors of nonnegative symmetric matrices and its application to graph theory*, Czechoslovak Math. J. 25 (1975), 619–633.
 -/
 
 public section
@@ -170,5 +174,225 @@ theorem lapSpectrum_pathGraph (n : ℕ) :
   intro μ hμ
   obtain ⟨j, hj, rfl⟩ := Multiset.mem_map.1 hμ
   exact hmem (Multiset.mem_range.1 hj)
+
+/-- **A weak nodal domain of `ψ`** (LaplacianEigenvaluesOfGraphs 6.3): a set of vertices
+maximal among those that induce a connected subgraph and on which `ψ` takes no two values of
+opposite strict signs. -/
+def IsWeakNodalDomain {V : Type*} (G : SimpleGraph V) (ψ : V → ℝ) (D : Set V) : Prop :=
+  Maximal (fun D : Set V => (G.induce D).Connected ∧ ∀ x ∈ D, ∀ y ∈ D, 0 ≤ ψ x * ψ y) D
+
+private lemma pathCosVec_one_eq {n : ℕ} (x : Fin n) :
+    pathCosVec n 1 x = cos (π * (2 * (x : ℕ) + 1) / (2 * n)) := by
+  rw [pathCosVec_apply]
+  congr 1
+  push_cast
+  rw [div_mul_eq_mul_div, mul_one]
+
+private lemma pathCosVec_one_angle_lt_pi {n : ℕ} (hn : 0 < n) (x : Fin n) :
+    π * (2 * (x : ℕ) + 1) / (2 * n) < π := by
+  have hn0 : (0 : ℝ) < n := by exact_mod_cast hn
+  rw [div_lt_iff₀ (by linarith [hn0] : (0 : ℝ) < 2 * n)]
+  have hlt : ((2 * (x : ℕ) + 1 : ℕ) : ℝ) < 2 * n := by
+    have := x.isLt
+    exact_mod_cast (by omega)
+  have h := mul_lt_mul_of_pos_left hlt pi_pos
+  nlinarith [h]
+
+private lemma pathCosVec_one_pos {n : ℕ} {x : Fin n} (hx : 2 * (x : ℕ) + 1 < n) :
+    0 < pathCosVec n 1 x := by
+  have hn : (0 : ℝ) < n := by exact_mod_cast Nat.zero_lt_of_lt x.isLt
+  rw [pathCosVec_one_eq]
+  apply cos_pos_of_mem_Ioo
+  refine ⟨?_, ?_⟩
+  · have hpos : 0 < π * (2 * (x : ℕ) + 1) / (2 * n) := by
+      apply div_pos _ (by linarith [hn])
+      apply mul_pos pi_pos
+      exact_mod_cast Nat.succ_pos _
+    linarith [pi_pos]
+  · rw [div_lt_iff₀ (by linarith [hn] : (0 : ℝ) < 2 * n)]
+    have hlt : ((2 * (x : ℕ) + 1 : ℕ) : ℝ) < n := by exact_mod_cast hx
+    have h := mul_lt_mul_of_pos_left hlt pi_pos
+    nlinarith [h]
+
+private lemma pathCosVec_one_neg {n : ℕ} {x : Fin n} (hx : n < 2 * (x : ℕ) + 1) :
+    pathCosVec n 1 x < 0 := by
+  have hn : (0 : ℝ) < n := by exact_mod_cast Nat.zero_lt_of_lt x.isLt
+  rw [pathCosVec_one_eq]
+  have hθ1 : π / 2 < π * (2 * (x : ℕ) + 1) / (2 * n) := by
+    rw [lt_div_iff₀ (by linarith [hn] : (0 : ℝ) < 2 * n)]
+    have hgt : (n : ℝ) < ((2 * (x : ℕ) + 1 : ℕ) : ℝ) := by exact_mod_cast hx
+    have h := mul_lt_mul_of_pos_left hgt pi_pos
+    nlinarith [h]
+  have hθ2 : π * (2 * (x : ℕ) + 1) / (2 * n) < π :=
+    pathCosVec_one_angle_lt_pi (Nat.zero_lt_of_lt x.isLt) x
+  have h := cos_pos_of_mem_Ioo (x := π - π * (2 * (x : ℕ) + 1) / (2 * n))
+    ⟨by linarith [pi_pos], by linarith [pi_pos]⟩
+  rw [Real.cos_pi_sub] at h
+  linarith
+
+private lemma pathCosVec_one_eq_zero {n : ℕ} {x : Fin n} (hx : 2 * (x : ℕ) + 1 = n) :
+    pathCosVec n 1 x = 0 := by
+  have hn : (0 : ℝ) < n := by exact_mod_cast Nat.zero_lt_of_lt x.isLt
+  rw [pathCosVec_one_eq]
+  have hθ : π * (2 * (x : ℕ) + 1) / (2 * n) = π / 2 := by
+    rw [div_eq_iff (mul_ne_zero (by norm_num) (ne_of_gt hn))]
+    have hcast : ((2 * (x : ℕ) + 1 : ℕ) : ℝ) = n := by exact_mod_cast hx
+    rw [hcast]
+    ring
+  rw [hθ, Real.cos_pi_div_two]
+
+private lemma pathCosVec_one_nonneg {n : ℕ} {x : Fin n} (hx : 2 * (x : ℕ) + 1 ≤ n) :
+    0 ≤ pathCosVec n 1 x := by
+  rcases lt_or_eq_of_le hx with h | h
+  · exact (pathCosVec_one_pos h).le
+  · rw [pathCosVec_one_eq_zero h]
+
+private lemma pathCosVec_one_nonpos {n : ℕ} {x : Fin n} (hx : n ≤ 2 * (x : ℕ) + 1) :
+    pathCosVec n 1 x ≤ 0 := by
+  rcases lt_or_eq_of_le hx with h | h
+  · exact (pathCosVec_one_neg h).le
+  · rw [pathCosVec_one_eq_zero h.symm]
+
+private lemma reachable_induce_pathGraph {n : ℕ} {D : Set (Fin n)} {a : Fin n} (ha : a ∈ D) :
+    ∀ (m : ℕ) (ham : (a : ℕ) ≤ m), ∀ (hm : m < n)
+      (hseg : ∀ k : ℕ, (a : ℕ) ≤ k → k ≤ m → ∀ hk : k < n, (⟨k, hk⟩ : Fin n) ∈ D),
+      ((pathGraph n).induce D).Reachable ⟨a, ha⟩ ⟨⟨m, hm⟩, hseg m ham le_rfl hm⟩ := by
+  intro m ham
+  induction m, ham using Nat.le_induction with
+  | base =>
+    intro hm hseg
+    exact ⟨Walk.nil⟩
+  | succ m ham ih =>
+    intro hm hseg
+    have hm' : m < n := by omega
+    have hstep := ih hm' (fun k hk1 hk2 hk ↦ hseg k hk1 (by omega) hk)
+    have hadj : ((pathGraph n).induce D).Adj
+        ⟨⟨m, hm'⟩, hseg m ham le_rfl hm'⟩
+        ⟨⟨m + 1, hm⟩, hseg (m + 1) (ham.trans (Nat.le_succ m)) le_rfl hm⟩ := by
+      show (pathGraph n).Adj ⟨m, hm'⟩ ⟨m + 1, hm⟩
+      rw [pathGraph_adj]
+      exact Or.inl (by simp)
+    exact hstep.trans hadj.reachable
+
+private lemma connected_induce_pathGraph_nonneg {n : ℕ} (hn : 2 ≤ n) :
+    ((pathGraph n).induce {x : Fin n | 2 * (x : ℕ) + 1 ≤ n}).Connected := by
+  refine ⟨⟨⟨⟨0, by omega⟩, by simp only [Set.mem_setOf_eq]; omega⟩⟩, ?_⟩
+  intro u v
+  have hreach : ∀ w : {x : Fin n | 2 * (x : ℕ) + 1 ≤ n},
+      ((pathGraph n).induce {x : Fin n | 2 * (x : ℕ) + 1 ≤ n}).Reachable
+        ⟨⟨0, by omega⟩, by simp only [Set.mem_setOf_eq]; omega⟩ w := by
+    intro w
+    have hw2 : 2 * (w.1 : ℕ) + 1 ≤ n := w.2
+    exact reachable_induce_pathGraph (a := ⟨0, by omega⟩)
+      (by simp only [Set.mem_setOf_eq]; omega) (w.1 : ℕ) (Nat.zero_le _) w.1.isLt
+      (fun k _ hk2 _ ↦ by simp only [Set.mem_setOf_eq]; omega)
+  exact (hreach u).symm.trans (hreach v)
+
+private lemma connected_induce_pathGraph_nonpos {n : ℕ} (hn : 2 ≤ n) :
+    ((pathGraph n).induce {x : Fin n | n ≤ 2 * (x : ℕ) + 1}).Connected := by
+  refine ⟨⟨⟨⟨n - 1, by omega⟩, by simp only [Set.mem_setOf_eq]; omega⟩⟩, ?_⟩
+  intro u v
+  have hreach : ∀ w : {x : Fin n | n ≤ 2 * (x : ℕ) + 1},
+      ((pathGraph n).induce {x : Fin n | n ≤ 2 * (x : ℕ) + 1}).Reachable w
+        ⟨⟨n - 1, by omega⟩, by simp only [Set.mem_setOf_eq]; omega⟩ := by
+    intro w
+    have hw2 : n ≤ 2 * (w.1 : ℕ) + 1 := w.2
+    exact reachable_induce_pathGraph (a := w.1) w.2 (n - 1) (by
+      have := w.1.isLt
+      omega) (by omega)
+      (fun k hk1 _ _ ↦ by simp only [Set.mem_setOf_eq]; omega)
+  exact (hreach u).trans (hreach v).symm
+
+private lemma isWeakNodalDomain_pathCosVec_one_nonneg {n : ℕ} (hn : 2 ≤ n) :
+    IsWeakNodalDomain (pathGraph n) (pathCosVec n 1) {x : Fin n | 2 * (x : ℕ) + 1 ≤ n} := by
+  refine ⟨⟨connected_induce_pathGraph_nonneg hn, ?_⟩, ?_⟩
+  · intro x hx y hy
+    exact mul_nonneg (pathCosVec_one_nonneg hx) (pathCosVec_one_nonneg hy)
+  · intro E hE hDE y hy
+    show 2 * (y : ℕ) + 1 ≤ n
+    by_contra hc
+    push_neg at hc
+    have h0E : (⟨0, by omega⟩ : Fin n) ∈ E :=
+      hDE (by simp only [Set.mem_setOf_eq]; omega)
+    have h := hE.2 _ h0E _ hy
+    have h0pos : 0 < pathCosVec n 1 ⟨0, by omega⟩ := pathCosVec_one_pos (by omega)
+    have hyneg : pathCosVec n 1 y < 0 := pathCosVec_one_neg hc
+    have := mul_neg_of_pos_of_neg h0pos hyneg
+    linarith
+
+private lemma isWeakNodalDomain_pathCosVec_one_nonpos {n : ℕ} (hn : 2 ≤ n) :
+    IsWeakNodalDomain (pathGraph n) (pathCosVec n 1) {x : Fin n | n ≤ 2 * (x : ℕ) + 1} := by
+  refine ⟨⟨connected_induce_pathGraph_nonpos hn, ?_⟩, ?_⟩
+  · intro x hx y hy
+    exact mul_nonneg_of_nonpos_of_nonpos (pathCosVec_one_nonpos hx)
+      (pathCosVec_one_nonpos hy)
+  · intro E hE hDE y hy
+    show n ≤ 2 * (y : ℕ) + 1
+    by_contra hc
+    push_neg at hc
+    have htE : (⟨n - 1, by omega⟩ : Fin n) ∈ E :=
+      hDE (by simp only [Set.mem_setOf_eq]; omega)
+    have h := hE.2 _ htE _ hy
+    have htneg : pathCosVec n 1 ⟨n - 1, by omega⟩ < 0 := pathCosVec_one_neg (by omega)
+    have hypos : 0 < pathCosVec n 1 y := pathCosVec_one_pos hc
+    have := mul_neg_of_neg_of_pos htneg hypos
+    linarith
+
+/-- **The weak nodal domains of the Fiedler vector of the path**: for `n ≥ 2`, the weak nodal
+domains of `pathCosVec n 1` are exactly the initial segment `{x | 2x + 1 ≤ n}`, where the
+vector is nonnegative, and the final segment `{x | n ≤ 2x + 1}`, where it is nonpositive. At
+odd `n` the middle vertex, where the vector vanishes, lies in both. -/
+theorem isWeakNodalDomain_pathCosVec_one {n : ℕ} (hn : 2 ≤ n) (D : Set (Fin n)) :
+    IsWeakNodalDomain (pathGraph n) (pathCosVec n 1) D ↔
+      D = {x : Fin n | 2 * (x : ℕ) + 1 ≤ n} ∨ D = {x : Fin n | n ≤ 2 * (x : ℕ) + 1} := by
+  constructor
+  · intro hD
+    by_cases hpos : ∃ x ∈ D, 0 < pathCosVec n 1 x
+    · left
+      obtain ⟨x, hxD, hxpos⟩ := hpos
+      have hsub : D ⊆ {x : Fin n | 2 * (x : ℕ) + 1 ≤ n} := by
+        intro y hy
+        show 2 * (y : ℕ) + 1 ≤ n
+        have h := hD.1.2 x hxD y hy
+        have hy0 : 0 ≤ pathCosVec n 1 y := by
+          by_contra hc
+          push_neg at hc
+          have := mul_neg_of_pos_of_neg hxpos hc
+          linarith
+        by_contra hc
+        push_neg at hc
+        exact absurd (pathCosVec_one_neg hc) (not_lt.2 hy0)
+      exact Set.Subset.antisymm hsub (hD.2 (isWeakNodalDomain_pathCosVec_one_nonneg hn) hsub)
+    · right
+      push_neg at hpos
+      have hsub : D ⊆ {x : Fin n | n ≤ 2 * (x : ℕ) + 1} := by
+        intro y hy
+        show n ≤ 2 * (y : ℕ) + 1
+        by_contra hc
+        push_neg at hc
+        exact absurd (pathCosVec_one_pos hc) (not_lt.2 (hpos y hy))
+      exact Set.Subset.antisymm hsub (hD.2 (isWeakNodalDomain_pathCosVec_one_nonpos hn) hsub)
+  · rintro (rfl | rfl)
+    · exact isWeakNodalDomain_pathCosVec_one_nonneg hn
+    · exact isWeakNodalDomain_pathCosVec_one_nonpos hn
+
+/-- **The Fiedler vector of the path has exactly two weak nodal domains** (the `k = 2` check
+of LaplacianEigenvaluesOfGraphs 6.3). -/
+theorem ncard_isWeakNodalDomain_pathCosVec_one {n : ℕ} (hn : 2 ≤ n) :
+    {D | IsWeakNodalDomain (pathGraph n) (pathCosVec n 1) D}.ncard = 2 := by
+  have hset : {D | IsWeakNodalDomain (pathGraph n) (pathCosVec n 1) D}
+      = {{x : Fin n | 2 * (x : ℕ) + 1 ≤ n}, {x : Fin n | n ≤ 2 * (x : ℕ) + 1}} := by
+    ext D
+    simp only [Set.mem_setOf_eq, Set.mem_insert_iff, Set.mem_singleton_iff]
+    exact isWeakNodalDomain_pathCosVec_one hn D
+  rw [hset]
+  apply Set.ncard_pair
+  intro hEq
+  have h0 : (⟨0, by omega⟩ : Fin n) ∈ {x : Fin n | 2 * (x : ℕ) + 1 ≤ n} := by
+    simp only [Set.mem_setOf_eq]
+    omega
+  rw [hEq] at h0
+  simp only [Set.mem_setOf_eq] at h0
+  omega
 
 end SimpleGraph
