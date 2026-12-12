@@ -375,10 +375,10 @@ theorem logPartition_add_le [NeZero ν] (hT : AEMeasurable T ν)
     logPartition ν T (η + v) ≤ logPartition ν T η + c := by
   have h := add_mem_naturalParameterSpace hT hv hη
   rw [mem_naturalParameterSpace] at hη h
-  rw [logPartition_def, logPartition_def, ← log_exp c, add_comm (log _) (log (exp c)),
-    ← log_mul (exp_pos _).ne' (integral_exp_pos hη).ne', ← integral_const_mul]
-  refine log_le_log (integral_exp_pos h) (integral_mono_ae h (hη.const_mul _) ?_)
-  exact ae_exp_inner_add_le hv η
+  have hle := log_le_log (integral_exp_pos h)
+    (integral_mono_ae h (hη.const_mul (exp c)) (ae_exp_inner_add_le hv η))
+  rwa [integral_const_mul, log_mul (exp_pos _).ne' (integral_exp_pos hη).ne', log_exp, add_comm c,
+    ← logPartition_def, ← logPartition_def] at hle
 
 end Direction
 

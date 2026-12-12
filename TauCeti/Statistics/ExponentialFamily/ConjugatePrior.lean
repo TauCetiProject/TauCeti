@@ -46,6 +46,8 @@ This file decides when the conjugate measure can be normalized.
 
 ## Main results
 
+* `TauCeti.aemeasurable_conjugateDensity`: the conjugate density is almost everywhere measurable
+  with respect to `volume`.
 * `TauCeti.conjugatePriorMeasure_eq_zero_iff`: the conjugate measure vanishes exactly when the
   natural parameter space has empty interior.
 * `TauCeti.exists_conjugateDensity_le_exp_neg_mul_norm`: for `n₀ > 0` and `x₀ ∈ 𝒳`, the conjugate
@@ -161,7 +163,32 @@ theorem exists_conjugateDensity_le_exp_neg_mul_norm [FiniteDimensional ℝ E]
   · rw [conjugateDensity_of_notMem hθ]
     exact zero_le
 
+/-- The conjugate density is continuous on the interior of the natural parameter space. -/
+private theorem continuousOn_conjugateDensity [FiniteDimensional ℝ E] (ν : Measure E) (n₀ : ℝ)
+    (x₀ : E) :
+    ContinuousOn (conjugateDensity ν n₀ x₀) (interior (naturalParameterSpace ν id)) := by
+  have hM : ContinuousOn (logPartition ν id) (interior (naturalParameterSpace ν id)) :=
+    analyticOnNhd_logPartition.continuousOn
+  have hg : ContinuousOn (fun θ ↦ ENNReal.ofReal (exp (n₀ * ⟪x₀, θ⟫ - n₀ * logPartition ν id θ)))
+      (interior (naturalParameterSpace ν id)) :=
+    ENNReal.continuous_ofReal.comp_continuousOn (continuous_exp.comp_continuousOn
+      ((by fun_prop : Continuous fun θ : E ↦ n₀ * ⟪x₀, θ⟫).continuousOn.sub
+        (continuousOn_const.mul hM)))
+  exact hg.congr fun θ hθ ↦ conjugateDensity_of_mem (interior_subset hθ)
+
 variable [FiniteDimensional ℝ E] [BorelSpace E] [(volume : Measure E).IsAddHaarMeasure]
+
+/-- The conjugate density is almost everywhere measurable: off the frontier of the convex natural
+parameter space, which is null, it agrees with its restriction to the interior, where it is
+continuous. -/
+theorem aemeasurable_conjugateDensity (ν : Measure E) (n₀ : ℝ) (x₀ : E) :
+    AEMeasurable (conjugateDensity ν n₀ x₀) volume := by
+  have hs := isOpen_interior (s := naturalParameterSpace ν id)
+  refine ((aemeasurable_indicator_iff hs.measurableSet).2
+    ((continuousOn_conjugateDensity ν n₀ x₀).aemeasurable hs.measurableSet)).congr ?_
+  refine (indicator_ae_eq_of_ae_eq_set (interior_ae_eq_of_null_frontier
+    ((convex_naturalParameterSpace ν id).addHaar_frontier volume))).trans (.of_eq ?_)
+  rw [conjugateDensity_def, indicator_indicator, inter_self]
 
 /-- On a ball inside the interior of the natural parameter space, the conjugate density has
 positive integral. -/
@@ -169,19 +196,12 @@ private theorem setLIntegral_ball_conjugateDensity_pos (ν : Measure E) (n₀ : 
     {θ₁ : E} {r : ℝ} (hr : 0 < r)
     (hB : Metric.ball θ₁ r ⊆ interior (naturalParameterSpace ν id)) :
     0 < ∫⁻ θ in Metric.ball θ₁ r, conjugateDensity ν n₀ x₀ θ := by
-  set g : E → ℝ≥0∞ := fun θ ↦ ENNReal.ofReal (exp (n₀ * ⟪x₀, θ⟫ - n₀ * logPartition ν id θ))
-  rw [setLIntegral_congr_fun (g := g) measurableSet_ball
-    fun θ hθ ↦ conjugateDensity_of_mem (interior_subset (hB hθ))]
-  have hM : ContinuousOn (logPartition ν id) (interior (naturalParameterSpace ν id)) :=
-    analyticOnNhd_logPartition.continuousOn
-  have hg : ContinuousOn g (interior (naturalParameterSpace ν id)) :=
-    ENNReal.continuous_ofReal.comp_continuousOn (continuous_exp.comp_continuousOn
-      ((by fun_prop : Continuous fun θ : E ↦ n₀ * ⟪x₀, θ⟫).continuousOn.sub
-        (continuousOn_const.mul hM)))
   refine pos_iff_ne_zero.2 fun h0 ↦ (Metric.measure_ball_pos volume θ₁ hr).ne' ?_
-  rw [lintegral_eq_zero_iff' ((hg.mono hB).aemeasurable measurableSet_ball),
+  rw [lintegral_eq_zero_iff'
+      (((continuousOn_conjugateDensity ν n₀ x₀).mono hB).aemeasurable measurableSet_ball),
     Filter.EventuallyEq, ae_restrict_iff' measurableSet_ball] at h0
   refine measure_eq_zero_iff_ae_notMem.2 (h0.mono fun θ hθ hθB ↦ ?_)
+  rw [Pi.zero_apply, conjugateDensity_of_mem (interior_subset (hB hθB))] at hθ
   exact (ENNReal.ofReal_pos.2 (exp_pos _)).ne' (hθ hθB)
 
 /-- The conjugate measure vanishes exactly when the natural parameter space has empty interior. -/
@@ -296,7 +316,7 @@ theorem pos_of_conjugatePriorMeasure_lt_top [Nontrivial E]
   have hF0 (θ : E) : F 0 ≤ F θ + F (-θ) := by
     have hmid := hconv.2 (mem_univ θ) (mem_univ (-θ)) (by norm_num : (0 : ℝ) ≤ 1 / 2)
       (by norm_num : (0 : ℝ) ≤ 1 / 2) (by norm_num)
-    rw [smul_neg, ← sub_eq_add_neg, sub_self, smul_eq_mul, smul_eq_mul] at hmid
+    simp only [smul_eq_mul, smul_neg, add_neg_cancel] at hmid
     have hg : 2 * g 0 ≤ g θ + g (-θ) := by
       simp only [g, inner_zero_right, inner_neg_right]
       nlinarith [mul_le_mul_of_nonpos_left hmid hn]
