@@ -316,6 +316,36 @@ lemma pullbackCompIsoId_inv_app {f : X ⟶ Y} {g : Y ⟶ X} (h : f ≫ g = 𝟙 
       (pullbackId X).inv.app M ≫ (pullbackCongr h).inv.app M ≫ (pullbackComp f g).inv.app M :=
   (rfl)
 
+/-- Composing the pullback comparison of a square with a section of its left map agrees with
+the pullback composition comparison along the composite section and the right map. -/
+theorem pullbackCompIsoOfCommSq_section_hom_app {W X Y Z : Scheme.{u}}
+    {i : W ⟶ X} {j : W ⟶ Y} {k : X ⟶ Y} {p : X ⟶ W} {r : Y ⟶ Z} {b : W ⟶ Z}
+    (hj : j = i ≫ k) (w : CommSq k p r b) (hi : i ≫ p = 𝟙 W)
+    (h : j ≫ r = b) (M : Z.Modules) :
+    (pullbackCongr hj).hom.app ((pullback r).obj M) ≫
+        (pullbackComp i k).inv.app ((pullback r).obj M) ≫
+        (pullback i).map ((pullbackCompIsoOfCommSq w).hom.app M) ≫
+        (pullbackCompIsoId hi).hom.app ((pullback b).obj M) =
+      (pullbackComp j r).hom.app M ≫ (pullbackCongr h).hom.app M := by
+  have hunit (a : W ⟶ W) (ha : a = 𝟙 W) :
+      (pullbackComp a b).inv.app M ≫
+        (pullbackCongr ha).hom.app ((pullback b).obj M) ≫
+          (pullbackId W).hom.app ((pullback b).obj M) = eqToHom (by rw [ha]; simp) := by
+    subst a
+    simp only [pullbackCongr, eqToIso.hom, eqToHom_refl]
+    rw [NatTrans.id_app]
+    exact (congrArg ((pullbackComp (𝟙 W) b).inv.app M ≫ ·)
+      (Category.id_comp ((pullbackId W).hom.app ((pullback b).obj M)))).trans
+      (pseudofunctor_right_unitality_app b M)
+  simp only [pullbackCompIsoOfCommSq_hom_app, pullbackCompIsoId_hom_app, Functor.map_comp,
+    Category.assoc]
+  rw [pullbackComp_inv_app_comp_pullback_map_pullbackComp_hom_app_assoc,
+    pullbackComp_inv_app_comp_pullback_map_pullbackCongr_hom_app_assoc,
+    pullbackComp_inv_app_comp_pullback_map_pullbackComp_inv_app_assoc,
+    Iso.inv_hom_id_app_assoc, hunit (i ≫ p) hi,
+    pullbackCongr_hom_app_comp_pullbackComp_hom_app_assoc]
+  simp only [pullbackCongr, eqToIso.hom, eqToHom_app, eqToHom_trans]
+
 /-- For equal sections `s = s'` of `p`, the identifications `M ≅ s^* p^* M` and `M ≅ s'^* p^* M`
 agree through `s^* = s'^*`. -/
 @[reassoc]

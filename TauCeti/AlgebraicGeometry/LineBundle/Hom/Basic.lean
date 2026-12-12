@@ -120,6 +120,12 @@ theorem mono_of_ne_zero_to_unit
   (SheafOfModules.forget _).mono_of_mono_map
     (PresheafOfModules.mono_of_injective fun V ↦ L.app_injective_of_ne_zero_to_unit φ hφ V.unop)
 
+/-- A nonzero morphism between line bundles on an integral scheme is a monomorphism. -/
+theorem mono_of_ne_zero (B : InvertibleSheaf X) {φ : L.obj ⟶ B.obj} (hφ : φ ≠ 0) : Mono φ :=
+  (mono_twistedToUnit_iff L B φ).mp
+    ((tensorProduct L B.dual).mono_of_ne_zero_to_unit _
+      (mt (twistedToUnit_eq_zero_iff L B φ).mp hφ))
+
 end
 
 variable {X : Scheme.{u}} (L : InvertibleSheaf X) [IsIntegral X]

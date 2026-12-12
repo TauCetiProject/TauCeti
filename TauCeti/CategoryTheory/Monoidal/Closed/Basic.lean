@@ -78,6 +78,15 @@ theorem MonoidalClosed.pre_eqToHom_app [MonoidalClosed C] {A B : C} (h : A = B) 
   subst h
   simp only [eqToHom_refl, MonoidalClosed.pre_id, NatTrans.id_app]
 
+/-- Equal composites induce equal composites of internal-Hom precomposition maps. -/
+theorem MonoidalClosed.pre_app_comp_eq_of_comp_eq [MonoidalClosed C]
+    {A B D E : C} {a : A ⟶ B} {b : B ⟶ E} {c : A ⟶ D} {d : D ⟶ E}
+    (h : a ≫ b = c ≫ d) (N : C) :
+    (MonoidalClosed.pre b).app N ≫ (MonoidalClosed.pre a).app N =
+      (MonoidalClosed.pre d).app N ≫ (MonoidalClosed.pre c).app N := by
+  have hn := congrArg (fun k ↦ (MonoidalClosed.pre k).app N) h
+  simpa only [MonoidalClosed.pre_map, NatTrans.comp_app] using hn
+
 section Zero
 
 variable [HasZeroMorphisms C] [BraidedCategory C] [MonoidalClosed C]

@@ -263,6 +263,12 @@ instance : (InvertibleSheaf.toFiniteLocallyFree X).Full :=
 instance : (InvertibleSheaf.toFiniteLocallyFree X).Faithful :=
   ObjectProperty.faithful_ιOfLE _
 
+/-- Viewing an invertible sheaf as finite locally free preserves its underlying module. -/
+@[simp]
+theorem InvertibleSheaf.toFiniteLocallyFree_obj_obj (L : InvertibleSheaf X) :
+    ((InvertibleSheaf.toFiniteLocallyFree X).obj L).obj = L.obj :=
+  (rfl)
+
 /-- The trivial invertible sheaf, as a finite locally free sheaf, is the free sheaf on `PUnit`. -/
 def InvertibleSheaf.trivialIsoFree :
     (InvertibleSheaf.toFiniteLocallyFree X).obj (InvertibleSheaf.trivial X) ≅
