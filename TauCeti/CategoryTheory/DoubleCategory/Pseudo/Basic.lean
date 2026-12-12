@@ -54,7 +54,9 @@ avoiding heterogeneous equality or `eqToHom` casts in the axioms.
   `TauCeti.PseudoDoubleCategoryStruct.Cell.castEndpoints` also transports endpoints.
 * `TauCeti.Globular`: globular cells (cells with identity tight frames), with identity, tight
   composition, whiskering, interchange, naturality, pentagon, and triangle.
-* `TauCeti.LooseHom`: the category of loose arrows with fixed endpoints and globular cells.
+* `TauCeti.LooseHom`: the category of loose arrows with fixed endpoints and globular cells,
+  together with endpoint transport (`LooseHom.castFunctor`) and equality-frame conversion
+  (`LooseHom.globularOfEqToHom`).
 
 ## References
 
@@ -840,6 +842,113 @@ theorem LooseHom.id_def {a b : D} (m : LooseHom a b) : 𝟙 m = cellId m :=
 theorem LooseHom.comp_def {a b : D} {m n p : LooseHom a b} (α : m ⟶ n) (β : n ⟶ p) :
     α ≫ β = vcomp α β (Category.id_comp _) (Category.id_comp _) :=
   Globular.comp_def α β
+
+/-- Transport the globular hom-category along equalities of its two endpoints. -/
+-- Exposed so `(LooseHom.castFunctor ha hb).obj m` reduces definitionally to `m.cast ha hb` in
+-- morphism types (such as `castFunctor_map`, `globularOfEqToHom_naturality`,
+-- `globularOfEqToHom_vcomp`, and `PrelaxTightTrans.toHomNatTrans`).
+@[expose]
+def LooseHom.castFunctor {a b a' b' : D} (ha : a = a') (hb : b = b') :
+    LooseHom a b ⥤ LooseHom a' b' where
+  obj m := m.cast ha hb
+  map α := α.castEndpoints ha hb ha hb (by subst ha; rfl) (by subst hb; rfl)
+  map_id _ := by subst ha hb; rfl
+  map_comp _ _ := by subst ha hb; rfl
+
+@[simp]
+theorem LooseHom.castFunctor_rfl (a b : D) :
+    LooseHom.castFunctor (rfl : a = a) (rfl : b = b) = 𝟭 _ :=
+  (rfl)
+
+@[simp]
+theorem LooseHom.castFunctor_obj {a b a' b' : D} (ha : a = a') (hb : b = b')
+    (m : LooseHom a b) : (LooseHom.castFunctor ha hb).obj m = m.cast ha hb :=
+  (rfl)
+
+@[simp]
+theorem LooseHom.castFunctor_map {a b a' b' : D} (ha : a = a') (hb : b = b')
+    {m n : LooseHom a b} (α : m ⟶ n) :
+    (LooseHom.castFunctor ha hb).map α =
+      α.castEndpoints ha hb ha hb (by subst ha; rfl) (by subst hb; rfl) :=
+  (rfl)
+
+/-- Endpoint transport does not change the underlying cell, up to heterogeneous equality. -/
+theorem LooseHom.castFunctor_map_heq {a b a' b' : D} (ha : a = a') (hb : b = b')
+    {m n : LooseHom a b} (α : m ⟶ n) : (LooseHom.castFunctor ha hb).map α ≍ α :=
+  Cell.castEndpoints_heq α ha hb ha hb _ _
+
+/-- Consecutive endpoint transports compose to transport along the composite equalities. -/
+@[simp]
+theorem LooseHom.castFunctor_comp_castFunctor {a b a' b' a'' b'' : D}
+    (ha : a = a') (hb : b = b') (ha' : a' = a'') (hb' : b' = b'') :
+    LooseHom.castFunctor ha hb ⋙ LooseHom.castFunctor ha' hb' =
+      LooseHom.castFunctor (ha.trans ha') (hb.trans hb') := by
+  subst ha hb ha' hb'
+  exact Functor.id_comp _
+
+/-- Regard a cell with equality frames as a globular cell by transporting its lower edge. -/
+def LooseHom.globularOfEqToHom {a b c d : D} (ha : a = c) (hb : b = d)
+    {m : LooseHom a b} {n : LooseHom c d} (α : Cell m n (eqToHom ha) (eqToHom hb)) :
+    Globular m (n.cast ha.symm hb.symm) :=
+  α.castEndpoints rfl rfl ha.symm hb.symm (eqToHom_heq_id_dom _ _ ha) (eqToHom_heq_id_dom _ _ hb)
+
+@[simp]
+theorem LooseHom.globularOfEqToHom_rfl {a b : D} {m n : LooseHom a b} (α : Globular m n) :
+    LooseHom.globularOfEqToHom rfl rfl α = α :=
+  (rfl)
+
+/-- The globular cell obtained from equality frames retains the original cell. -/
+theorem LooseHom.globularOfEqToHom_heq {a b c d : D} (ha : a = c) (hb : b = d)
+    {m : LooseHom a b} {n : LooseHom c d} (α : Cell m n (eqToHom ha) (eqToHom hb)) :
+    LooseHom.globularOfEqToHom ha hb α ≍ α :=
+  Cell.castEndpoints_heq α rfl rfl ha.symm hb.symm _ _
+
+/-- Equality-frame transport detects equality of cells. -/
+@[simp]
+theorem LooseHom.globularOfEqToHom_inj {a b c d : D} (ha : a = c) (hb : b = d)
+    {m : LooseHom a b} {n : LooseHom c d}
+    {α β : Cell m n (eqToHom ha) (eqToHom hb)} :
+    LooseHom.globularOfEqToHom ha hb α = LooseHom.globularOfEqToHom ha hb β ↔ α = β := by
+  subst ha hb
+  rfl
+
+/-- A commuting square with equality frames gives a naturality square in a hom-category. -/
+theorem LooseHom.globularOfEqToHom_naturality {a b c d : D} (ha : a = c) (hb : b = d)
+    {m m' : LooseHom a b} {n n' : LooseHom c d}
+    (α : m ⟶ m') (β : n ⟶ n')
+    (η : Cell m n (eqToHom ha) (eqToHom hb))
+    (θ : Cell m' n' (eqToHom ha) (eqToHom hb))
+    (h : vcomp α θ (Category.id_comp _) (Category.id_comp _) =
+      vcomp η β (Category.comp_id _) (Category.comp_id _)) :
+    α ≫ LooseHom.globularOfEqToHom ha hb θ =
+      LooseHom.globularOfEqToHom ha hb η ≫ (LooseHom.castFunctor ha.symm hb.symm).map β := by
+  subst ha hb
+  exact (LooseHom.comp_def α θ).trans (h.trans (LooseHom.comp_def η β).symm)
+
+/-- Vertical composition of equality-frame cells corresponds to composition of their globular
+transports in the hom-category. -/
+theorem LooseHom.globularOfEqToHom_vcomp {a b c d e e' : D}
+    (ha₁ : a = c) (hb₁ : b = d) (ha₂ : c = e) (hb₂ : d = e')
+    {m : LooseHom a b} {n : LooseHom c d} {p : LooseHom e e'}
+    (α : Cell m n (eqToHom ha₁) (eqToHom hb₁))
+    (β : Cell n p (eqToHom ha₂) (eqToHom hb₂)) :
+    LooseHom.globularOfEqToHom (ha₁.trans ha₂) (hb₁.trans hb₂)
+        (vcomp α β (eqToHom_trans ha₁ ha₂) (eqToHom_trans hb₁ hb₂)) =
+      LooseHom.globularOfEqToHom ha₁ hb₁ α ≫
+        (LooseHom.castFunctor ha₁.symm hb₁.symm).map (LooseHom.globularOfEqToHom ha₂ hb₂ β) ≫
+        eqToHom (Loose.cast_cast p ha₂.symm hb₂.symm ha₁.symm hb₁.symm) := by
+  subst ha₁ hb₁ ha₂ hb₂
+  dsimp only [LooseHom.castFunctor]
+  apply eq_of_heq
+  refine (LooseHom.globularOfEqToHom_heq _ _ _).trans ?_
+  rw [LooseHom.comp_def, LooseHom.comp_def]
+  refine (PseudoDoubleCategory.vcomp_heq_of_heq rfl rfl rfl rfl rfl rfl rfl ?_ ?_ _ _ _ _).symm
+  · exact LooseHom.globularOfEqToHom_heq _ _ _
+  · refine (PseudoDoubleCategory.vcomp_heq_of_heq rfl rfl rfl rfl rfl rfl rfl
+      ((Cell.castEndpoints_heq _ _ _ _ _ _ _).trans (LooseHom.globularOfEqToHom_heq _ _ _))
+      ((eqToHom_heq_id_dom _ _ _).trans (heq_of_eq (LooseHom.id_def _)))
+      _ _ (Category.comp_id _) (Category.comp_id _)).trans ?_
+    exact heq_of_eq (PseudoDoubleCategory.vcomp_id β)
 
 end LooseHom
 
