@@ -181,8 +181,8 @@ private lemma isFinite_and_flat_and_surjective_baseChange_mulBy_left {n : ℤ} (
     rw [← toOverHom_mulBy_toAbelianVariety]
     exact ⟨hf.1, hfl, hf.2⟩
   · -- The fibre over `s` has relative dimension zero, where `[n]` is the identity.
-    rw [mulBy_eq_id_of_relativeDimension_eq_zero _ fun t ↦ by
-      rw [relativeDimension_baseChange, S.fromSpecResidueField_apply, h], Over.id_left]
+    rw [mulBy_eq_id_of_relativeDimension_eq_zero _ fun t ↦
+      (A.relativeDimension_baseChange_fromSpecResidueField s t).trans h, Over.id_left]
     exact ⟨inferInstance, inferInstance, inferInstance⟩
 
 variable {A} {n : ℤ}
