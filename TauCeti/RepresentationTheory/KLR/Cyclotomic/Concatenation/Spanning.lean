@@ -21,9 +21,10 @@ initial strands with a quiver Hecke algebra on the final strands
 (`TauCeti.KLR.CyclotomicQuiverHeckeAlgebra.span_psi_mul_concat_eq_top`), the image of the same
 statement for quiver Hecke algebras
 (`TauCeti.KLR.QuiverHeckeAlgebra.span_psi_mul_concat_eq_top`). For `m = 1` the shuffles are the
-cycles `sₐ sₐ₊₁ ⋯ sₙ₋₁`, so `R^Λₙ₊₁` is generated as a right `R^Λₙ ⊗ k[y]`-module by the `n + 1`
-elements `ψₐ ψₐ₊₁ ⋯ ψₙ₋₁`. On fixed content this is the module `R^Λ(β + αᵢ)e(β, i)` through which
-the induction functor `Fᵢ` between cyclotomic quotients is defined.
+cycles `sₐ sₐ₊₁ ⋯ sₙ₋₁`, so `R^Λₙ₊₁` is generated as a right `R^Λₙ ⊗ R₁`-module by the `n + 1`
+elements `ψₐ ψₐ₊₁ ⋯ ψₙ₋₁`, where `R₁ = ⊕ᵢ k[y]e(i)`. On fixed content this is the module
+`R^Λ(β + αᵢ)e(β, i)` through which the induction functor `Fᵢ` between cyclotomic quotients is
+defined.
 
 ## References
 
