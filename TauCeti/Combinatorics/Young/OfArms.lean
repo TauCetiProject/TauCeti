@@ -26,6 +26,11 @@ A symmetric Young diagram is determined by the arm lengths of its diagonal cells
 * `YoungDiagram.ofArms_injective`, `YoungDiagram.exists_ofArms_eq`: `T ↦ ofArms T` is a bijection
   onto the symmetric Young diagrams.
 * `YoungDiagram.card_ofArms`: `ofArms T` has `∑_{t ∈ T} (2t + 1)` cells.
+* `YoungDiagram.frobeniusCoordinates_ofArms`, `YoungDiagram.durfeeSize_ofArms`: the Frobenius
+  coordinates of `ofArms T` are `(t, t)` for `t ∈ T` in decreasing order, and its Durfee size is
+  `#T`.
+* `YoungDiagram.ofArms_toFinset_map_fst_frobeniusCoordinates`: a symmetric diagram is `ofArms` of
+  the set of its arm coordinates.
 
 The construction is adapted from B. Braams, `lean-COMB` (<https://github.com/bjbraams/lean-COMB>),
 file `COMB/Partitions/SelfConjugate.lean`.
@@ -139,15 +144,20 @@ theorem ofArms_inj {T T' : Finset ℕ} : ofArms T = ofArms T' ↔ T = T' :=
 
 /-! ### Every symmetric diagram is `ofArms T` -/
 
-/-- The arm lengths of the diagonal cells of `μ`. -/
-private def diagArms (μ : YoungDiagram) : Finset ℕ :=
-  (range μ.durfeeSize).image fun k ↦ armLength μ (k, k)
+/-- The set of arm coordinates of `μ` is the image of the diagonal indices under the arm
+length. -/
+private theorem toFinset_map_fst_frobeniusCoordinates (μ : YoungDiagram) :
+    (μ.frobeniusCoordinates.map Prod.fst).toFinset =
+      (range μ.durfeeSize).image fun k ↦ armLength μ (k, k) := by
+  ext t
+  simp [mem_frobeniusCoordinates]
 
 /-- The diagonal arm lengths at least `e` correspond to the diagonal cells with arm length at
 least `e`, since the arm lengths strictly decrease down the diagonal. -/
-private theorem card_filter_diagArms (μ : YoungDiagram) (e : ℕ) :
-    #{t ∈ diagArms μ | e ≤ t} = #{k ∈ range μ.durfeeSize | e ≤ armLength μ (k, k)} := by
-  rw [diagArms, filter_image, card_image_of_injOn]
+private theorem card_filter_image_armLength (μ : YoungDiagram) (e : ℕ) :
+    #{t ∈ (range μ.durfeeSize).image (fun k ↦ armLength μ (k, k)) | e ≤ t} =
+      #{k ∈ range μ.durfeeSize | e ≤ armLength μ (k, k)} := by
+  rw [filter_image, card_image_of_injOn]
   apply μ.strictAntiOn_armLength_diag.injOn.mono
   intro k hk
   exact mem_range.mp (mem_filter.mp hk).1
@@ -181,11 +191,14 @@ private theorem lt_card_filter_armLength_iff (μ : YoungDiagram) {i e : ℕ} :
     rw [card_range] at this
     omega
 
-/-- A symmetric Young diagram is the symmetric diagram with its diagonal arm lengths. -/
-private theorem ofArms_diagArms (μ : YoungDiagram) (hμ : μ.transpose = μ) :
-    ofArms (diagArms μ) = μ := by
-  have key (i e : ℕ) : (i, i + e) ∈ ofArms (diagArms μ) ↔ (i, i + e) ∈ μ := by
-    rw [mem_ofArms_add, armCount, card_filter_diagArms, lt_card_filter_armLength_iff,
+/-- A symmetric Young diagram is the symmetric diagram whose diagonal arms are its arm
+coordinates. -/
+theorem ofArms_toFinset_map_fst_frobeniusCoordinates {μ : YoungDiagram} (hμ : μ.transpose = μ) :
+    ofArms (μ.frobeniusCoordinates.map Prod.fst).toFinset = μ := by
+  have key (i e : ℕ) :
+      (i, i + e) ∈ ofArms (μ.frobeniusCoordinates.map Prod.fst).toFinset ↔ (i, i + e) ∈ μ := by
+    rw [toFinset_map_fst_frobeniusCoordinates, mem_ofArms_add, armCount,
+      card_filter_image_armLength, lt_card_filter_armLength_iff,
       μ.mk_mem_iff_of_le (Nat.le_add_right i e)]
     exact and_congr_right fun _ ↦ by omega
   refine SetLike.ext fun ⟨i, j⟩ ↦ ?_
@@ -200,21 +213,52 @@ private theorem ofArms_diagArms (μ : YoungDiagram) (hμ : μ.transpose = μ) :
 
 /-- Every symmetric Young diagram is `ofArms T` for some finite set `T` of naturals. -/
 theorem exists_ofArms_eq (μ : YoungDiagram) (hμ : μ.transpose = μ) : ∃ T, ofArms T = μ :=
-  ⟨diagArms μ, ofArms_diagArms μ hμ⟩
+  ⟨_, ofArms_toFinset_map_fst_frobeniusCoordinates hμ⟩
+
+/-! ### The Frobenius coordinates of `ofArms T` -/
+
+/-- The arm coordinates of `ofArms T` are the elements of `T`. -/
+@[simp]
+theorem toFinset_map_fst_frobeniusCoordinates_ofArms (T : Finset ℕ) :
+    ((ofArms T).frobeniusCoordinates.map Prod.fst).toFinset = T :=
+  ofArms_injective (ofArms_toFinset_map_fst_frobeniusCoordinates (transpose_ofArms T))
+
+/-- The Durfee size of `ofArms T` is the number of elements of `T`. -/
+@[simp]
+theorem durfeeSize_ofArms (T : Finset ℕ) : (ofArms T).durfeeSize = #T := by
+  conv_rhs => rw [← toFinset_map_fst_frobeniusCoordinates_ofArms T]
+  rw [List.toFinset_card_of_nodup (sortedGT_map_fst_frobeniusCoordinates _).nodup,
+    List.length_map, length_frobeniusCoordinates]
+
+/-- In the symmetric diagram `ofArms T`, the leg of a diagonal cell is as long as its arm. -/
+private theorem legLength_ofArms_diag (T : Finset ℕ) (k : ℕ) :
+    legLength (ofArms T) (k, k) = armLength (ofArms T) (k, k) := by
+  have h := legLength_transpose (μ := ofArms T) (c := (k, k))
+  rwa [transpose_ofArms, Prod.swap_prod_mk] at h
+
+/-- The Frobenius coordinates of `ofArms T` are the pairs `(t, t)` for `t ∈ T`, in decreasing
+order. -/
+@[simp]
+theorem frobeniusCoordinates_ofArms (T : Finset ℕ) :
+    (ofArms T).frobeniusCoordinates = (T.sort (· ≥ ·)).map fun t ↦ (t, t) := by
+  have hfst : (ofArms T).frobeniusCoordinates.map Prod.fst = T.sort (· ≥ ·) :=
+    (sortedGT_map_fst_frobeniusCoordinates _).eq_of_mem_iff (sortedGT_sort T) fun t ↦ by
+      rw [← List.mem_toFinset, toFinset_map_fst_frobeniusCoordinates_ofArms, mem_sort]
+  rw [← hfst, List.map_map]
+  conv_lhs => rw [← List.map_id (ofArms T).frobeniusCoordinates]
+  refine List.map_congr_left fun p hp ↦ ?_
+  obtain ⟨k, -, rfl⟩ := (mem_frobeniusCoordinates _).mp hp
+  simp [legLength_ofArms_diag]
 
 /-- The number of cells of `ofArms T` is `∑_{t ∈ T} (2t + 1)`. -/
 @[simp]
 theorem card_ofArms (T : Finset ℕ) : (ofArms T).card = ∑ t ∈ T, (2 * t + 1) := by
-  have hT : diagArms (ofArms T) = T :=
-    ofArms_injective (ofArms_diagArms (ofArms T) (transpose_ofArms T))
-  conv_rhs => rw [← hT]
-  rw [diagArms, sum_image (by simpa only [coe_range] using
+  conv_rhs => rw [← toFinset_map_fst_frobeniusCoordinates_ofArms T,
+    toFinset_map_fst_frobeniusCoordinates]
+  rw [sum_image (by simpa only [coe_range] using
     (ofArms T).strictAntiOn_armLength_diag.injOn), card_eq_sum_hookLength_diag]
   refine sum_congr rfl fun k _ ↦ ?_
-  -- In a symmetric diagram the diagonal legs are the diagonal arms.
-  have hleg := legLength_transpose (μ := ofArms T) (c := (k, k))
-  rw [transpose_ofArms, Prod.swap_prod_mk] at hleg
-  rw [hookLength_def, hleg]
+  rw [hookLength_def, legLength_ofArms_diag]
   ring
 
 end YoungDiagram

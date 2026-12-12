@@ -192,7 +192,8 @@ theorem hasProd_oddDistincts (R : Type*) [CommSemiring R] [TopologicalSpace R] :
     HasProd (fun i : ℕ ↦ (1 + X ^ (2 * i + 1) : R⟦X⟧))
       (PowerSeries.mk fun n ↦ (#(oddDistincts n) : R)) := by
   apply WithPiTopology.hasProd_of_hasProd_bot
-  let : TopologicalSpace R := ⊥
+  -- Introduce the goal's discrete topology `⊥` on `R` as the local instance.
+  intro _
   have : DiscreteTopology R := discreteTopology_bot R
   exact hasProd_oddDistincts_of_t2Space R
 

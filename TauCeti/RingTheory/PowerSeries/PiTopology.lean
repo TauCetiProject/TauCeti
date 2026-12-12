@@ -138,7 +138,8 @@ theorem hasProd_of_hasProd_bot {R ι : Type*} [CommSemiring R] [TopologicalSpace
     (h : let : TopologicalSpace R := ⊥; HasProd f g L) : HasProd f g L := by
   have hc : ∀ d, Filter.Tendsto (fun s : Finset ι ↦ coeff d (∏ i ∈ s, f i))
       L.filter (pure (coeff d g)) := by
-    let : TopologicalSpace R := ⊥
+    -- Take the discrete topology `⊥` bound in `h` as the local instance.
+    extract_lets _ at h
     have : DiscreteTopology R := discreteTopology_bot R
     have hcoeff := (tendsto_iff_coeff_tendsto R _ _ _).mp h
     simpa only [nhds_discrete] using hcoeff
