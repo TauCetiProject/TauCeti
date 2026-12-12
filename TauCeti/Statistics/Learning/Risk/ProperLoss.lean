@@ -17,9 +17,8 @@ When the true label probabilities are `p`, the excess expected logarithmic loss 
 label of positive probability is always assigned finite loss. The log-sum inequality
 `TauCeti.sum_mul_log_div_le_of_nonneg` then gives optimality of the truthful report.
 
-For the Brier loss, the excess expected loss is the sum of squared coordinate errors.
-In particular, the truthful report uniquely minimizes the expected loss even among unrestricted
-real reports.
+For the Brier loss, the excess expected loss is the sum of squared coordinate errors
+for any real report, even outside the probability simplex.
 
 ## References
 
@@ -37,25 +36,30 @@ variable {ι : Type*} [Fintype ι] {p q : ι → ℝ}
 
 /-- Cross entropy equals entropy plus the finite relative-entropy sum whenever the report is
 nonzero on the support of the weights. The identity does not require normalization. -/
-theorem crossEntropy_eq_entropy_add_relEntropy (hsupp : ∀ i, q i = 0 → p i = 0) :
+theorem neg_sum_mul_log_eq_neg_sum_mul_log_add_sum_mul_log_div
+    (hsupp : ∀ i, q i = 0 → p i = 0) :
     -(∑ i, p i * log (q i)) =
       -(∑ i, p i * log (p i)) + ∑ i, p i * log (p i / q i) := by
   simp_rw [mul_log_div_of_zero_imp _ _ (hsupp _), sum_sub_distrib]
   abel
 
-/-- Reporting the true probabilities minimizes the expected logarithmic loss among nonnegative
-reports of the same total mass that are positive on the support of the truth. -/
-theorem entropy_le_crossEntropy (hp : ∀ i, 0 ≤ p i) (hq : ∀ i, 0 ≤ q i)
-    (hmass : ∑ i, p i = ∑ i, q i) (hsupp : ∀ i, q i = 0 → p i = 0) :
+/-- Reporting the true nonnegative weights minimizes logarithmic loss among nonnegative reports
+of at most the same total mass that are positive on the support of the truth. -/
+theorem neg_sum_mul_log_le_neg_sum_mul_log (hp : ∀ i, 0 ≤ p i) (hq : ∀ i, 0 ≤ q i)
+    (hmass : ∑ i, q i ≤ ∑ i, p i) (hsupp : ∀ i, q i = 0 → p i = 0) :
     -(∑ i, p i * log (p i)) ≤ -(∑ i, p i * log (q i)) := by
-  rw [crossEntropy_eq_entropy_add_relEntropy hsupp, le_add_iff_nonneg_right]
+  rw [neg_sum_mul_log_eq_neg_sum_mul_log_add_sum_mul_log_div hsupp, le_add_iff_nonneg_right]
   have h := sum_mul_log_div_le_of_nonneg (s := univ) (fun i _ ↦ hp i) (fun i _ ↦ hq i)
     (fun i _ ↦ hsupp i)
-  simpa only [hmass, log_div_self, mul_zero] using h
+  refine le_trans (mul_nonneg (sum_nonneg fun i _ ↦ hp i) ?_) h
+  rcases (sum_nonneg (s := univ) fun i _ ↦ hq i).eq_or_lt with hQ | hQ
+  · simp [← hQ]
+  · exact log_nonneg ((one_le_div hQ).2 hmass)
 
 /-- The expected Brier loss of a report minus that of the true probabilities is its squared
 Euclidean error. The report can be any real vector. -/
-theorem brierScore_sub_eq [DecidableEq ι] (hp : ∑ i, p i = 1) (q : ι → ℝ) :
+theorem sum_mul_sum_sub_ite_sq_sub_sum_mul_sum_sub_ite_sq_eq_sum_sub_sq
+    [DecidableEq ι] (hp : ∑ i, p i = 1) (q : ι → ℝ) :
     (∑ j, p j * ∑ k, (q k - if k = j then 1 else 0) ^ 2) -
       (∑ j, p j * ∑ k, (p k - if k = j then 1 else 0) ^ 2) = ∑ k, (q k - p k) ^ 2 := by
   -- Isolate the contribution of the observed label to the squared loss.
