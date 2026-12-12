@@ -60,9 +60,11 @@ Integrating against `dt / t` is integrating `t⁻¹ f(t)` over `(0, ∞)`
 absolutely continuous (`TauCeti.multHaar_absolutelyContinuous_volume_Ioi`,
 `TauCeti.volume_Ioi_absolutelyContinuous_multHaar`) and share the same almost-everywhere filter
 (`TauCeti.ae_multHaar_eq_ae_volume_Ioi`), converting `Lᵖ(0, ∞)` seminorms into weighted
-`Lᵖ(dt / t)` seminorms (`TauCeti.eLpNorm_volume_Ioi_eq_eLpNorm_multHaar`). An interval `[a, b]`
-with `0 < a` has finite mass (`TauCeti.multHaar_Icc_lt_top`), so for `1 ≤ p` a function with
-`t ↦ t ^ c ‖f(t)‖` in `Lᵖ(dt / t)` on `[a, b]` is integrable on it
+`Lᵖ(dt / t)` seminorms (`TauCeti.eLpNorm_volume_Ioi_eq_eLpNorm_multHaar`). An almost everywhere
+measurable `ℝ≥0∞`-valued function that does not vanish `dt / t`-almost everywhere has a nonzero
+integral over some `(0, s]` (`TauCeti.exists_setLIntegral_Ioc_multHaar_ne_zero`). An interval
+`[a, b]` with `0 < a` has finite mass (`TauCeti.multHaar_Icc_lt_top`), so for `1 ≤ p` a function
+with `t ↦ t ^ c ‖f(t)‖` in `Lᵖ(dt / t)` on `[a, b]` is integrable on it
 (`TauCeti.integrableOn_Icc_multHaar_of_memLp_rpow_mul_norm`). The `p`-th power of an
 `Lᵖ(dt / t)` seminorm is an integral over `(0, ∞)`, with the weight `t ^ (a p - 1)` for
 `t ↦ t ^ a f(t)` (`TauCeti.eLpNorm_multHaar_rpow_eq_setLIntegral`,
@@ -70,7 +72,9 @@ with `0 < a` has finite mass (`TauCeti.multHaar_Icc_lt_top`), so for `1 ≤ p` a
 bounds between weighted integrals (`TauCeti.setLIntegral_rpow_weight_le_of_eLpNorm_multHaar_le`).
 A right-continuous function on `(0, ∞)` has `dt / t`-essential supremum equal to its pointwise
 supremum (`TauCeti.essSup_multHaar_eq_iSup_Ioi`). Half-line power integrals evaluate explicitly
-(`TauCeti.lintegral_Iic_multHaar_rpow`, `TauCeti.lintegral_Ici_multHaar_rpow_neg`). In
+(`TauCeti.lintegral_Iic_multHaar_rpow`, `TauCeti.lintegral_Ici_multHaar_rpow_neg`), and so do
+power integrals over the heights `t` with `g ≤ c t`
+(`TauCeti.lintegral_indicator_le_ofReal_mul_rpow_neg_multHaar`). In
 particular the Mellin transform `mellin f s = ∫_0^∞ t^(s-1) f(t) dt` is the integral of
 `t^s f(t)` against `dt / t` (`TauCeti.integral_multHaar_cpow_smul`), and Mathlib's
 `MellinConvergent` is the integrability of `t^s f(t)` against `dt / t`
@@ -212,6 +216,19 @@ theorem ae_eventually_mem_Icc_inv_natCast_add_one_multHaar :
 theorem multHaar_restrict_Ioi_of_nonpos {a : ℝ} (ha : a ≤ 0) :
     multHaar.restrict (Ioi a) = multHaar :=
   Measure.restrict_eq_self_of_ae_mem (ae_pos_multHaar.mono fun _ ht ↦ ha.trans_lt ht)
+
+/-- An almost everywhere measurable function `ψ : ℝ → ℝ≥0∞` that does not vanish
+`dt / t`-almost everywhere has a nonzero prefix integral `∫₀ˢ ψ(r) dr / r`. -/
+theorem exists_setLIntegral_Ioc_multHaar_ne_zero {ψ : ℝ → ℝ≥0∞} (hψ : AEMeasurable ψ multHaar)
+    (hψ0 : ¬ψ =ᵐ[multHaar] 0) : ∃ s, ∫⁻ r in Ioc 0 s, ψ r ∂multHaar ≠ 0 := by
+  by_contra hcon
+  push Not at hcon
+  refine hψ0 ?_
+  -- `ψ` vanishes almost everywhere on each `(0, n]`, and these intervals exhaust `(0, ∞)`.
+  have h := (ae_restrict_iUnion_iff (fun n : ℕ ↦ Ioc 0 (n : ℝ)) _).2
+    fun n ↦ (lintegral_eq_zero_iff' hψ.restrict).1 (hcon n)
+  rwa [iUnion_Ioc_eq_Ioi_self_iff.2 fun x _ ↦ exists_nat_ge x,
+    multHaar_restrict_Ioi_of_nonpos le_rfl] at h
 
 instance : NullSingletonClass multHaar := by
   rw [multHaar_def]
@@ -790,6 +807,18 @@ theorem lintegral_Ici_multHaar_rpow_neg {θ t : ℝ} (hθ : 0 < θ) (ht : 0 < t)
     inter_eq_self_of_subset_left (Ici_subset_Ioi.2 ht), ← Measure.restrict_congr_set Ioi_ae_eq_Ici,
     lintegral_ofReal_rpow_Ioi_of_lt (by linarith) ht, sub_add_cancel, neg_div_neg_eq,
     div_eq_mul_inv]
+
+/-- `∫_{c t ≥ g} t ^ (-γ) dt / t = c ^ γ / γ · g ^ (-γ)` for `c, γ > 0` and every `g : ℝ≥0∞`. -/
+theorem lintegral_indicator_le_ofReal_mul_rpow_neg_multHaar {c γ : ℝ} (hc : 0 < c)
+    (hγ : 0 < γ) (g : ℝ≥0∞) :
+    ∫⁻ t, {t : ℝ | g ≤ ENNReal.ofReal (c * t)}.indicator
+      (fun t ↦ ENNReal.ofReal (t ^ (-γ))) t ∂multHaar = ENNReal.ofReal (c ^ γ / γ) * g ^ (-γ) := by
+  have hT : MeasurableSet {t : ℝ | g ≤ ENNReal.ofReal (c * t)} :=
+    measurableSet_le measurable_const (by fun_prop)
+  have hint := lintegral_indicator_le_ofReal_rpow_Ioi (s := -γ - 1) (by linarith) hc g
+  rw [sub_add_cancel, neg_neg] at hint
+  rw [← hint, lintegral_indicator hT, setLIntegral_multHaar_rpow hT, lintegral_indicator hT,
+    Measure.restrict_restrict hT]
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 

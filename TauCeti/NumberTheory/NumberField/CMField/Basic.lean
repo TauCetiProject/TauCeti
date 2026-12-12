@@ -467,3 +467,16 @@ theorem NumberField.IsCMField.map_mem_unitaryGroup {E : Type*} [Field E] [CharZe
     γ.map φ ∈ Matrix.unitaryGroup n ℂ :=
   Matrix.map_mem_unitary φ (fun x ↦ complexEmbedding_complexConj E φ x)
     (Matrix.mem_unitaryGroup_iff'.mpr (by simpa only [Matrix.star_eq_conjTranspose] using hγ))
+
+namespace NumberField.InfinitePlace
+
+open _root_.NumberField.IsCMField
+
+/-- At an infinite place of a CM field, an element `u` with `u * conj u = 1` has size one. -/
+theorem apply_eq_one_of_mul_complexConj_eq_one {E : Type*} [Field E] [CharZero E] [IsCMField E]
+    [Algebra.IsIntegral ℚ E] (v : InfinitePlace E) {u : E} (hu : u * complexConj E u = 1) :
+    v u = 1 := by
+  have hu' : v u * v u = 1 := by simpa using congrArg v hu
+  exact (sq_eq_sq₀ (apply_nonneg v u) zero_le_one).mp (by simpa [sq] using hu')
+
+end NumberField.InfinitePlace
