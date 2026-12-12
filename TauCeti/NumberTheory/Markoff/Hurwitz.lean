@@ -199,6 +199,13 @@ theorem markoffHurwitzMove_zero (a : R) (i : Fin (n + 2)) :
   · simp [Finset.prod_const]
   · simp [hj]
 
+/-- A Vieta move sends a tuple to the origin only if the tuple is the origin. -/
+@[simp]
+theorem markoffHurwitzMove_eq_zero_iff {a : R} {i : Fin (n + 2)} {x : Fin (n + 2) → R} :
+    markoffHurwitzMove a i x = 0 ↔ x = 0 := by
+  conv_lhs => rw [← markoffHurwitzMove_zero a i]
+  exact (Function.LeftInverse.injective (markoffHurwitzMove_markoffHurwitzMove a i)).eq_iff
+
 /-- A Vieta move commutes with ring homomorphisms, with the coefficient mapped. -/
 theorem comp_markoffHurwitzMove (a : R) (i : Fin n) (x : Fin n → R) (f : R →+* S) :
     f ∘ markoffHurwitzMove a i x = markoffHurwitzMove (f a) i (f ∘ x) := by
@@ -254,6 +261,36 @@ theorem markoffHurwitzMove_three (i : Fin 3) (x : Fin 3 → R) :
   ext j
   obtain rfl | h := eq_or_ne j i
   · rw [markoffHurwitzMove_apply_self_fin_three, markoffVieta_apply_self]
+  · simp [h]
+
+/-! ## Scaling the coordinates -/
+
+/-- Scaling every coordinate by `u` multiplies the Markoff–Hurwitz form by `u²`, after
+multiplying the coefficient by `u ^ n`. -/
+theorem markoffHurwitzForm_smul (a u : R) (x : Fin (n + 2) → R) :
+    markoffHurwitzForm a (u • x) = u ^ 2 * markoffHurwitzForm (a * u ^ n) x := by
+  simp only [markoffHurwitzForm, Pi.smul_apply, smul_eq_mul, mul_pow, prod_mul_distrib,
+    prod_const, card_univ, Fintype.card_fin, ← mul_sum]
+  ring
+
+/-- Scaling every coordinate by `u` carries the level set of coefficient `a * u ^ n` and level
+`k` into the level set of coefficient `a` and level `u² k`. -/
+theorem smul_mem_markoffHurwitzSet {a u k : R} {x : Fin (n + 2) → R}
+    (hx : x ∈ markoffHurwitzSet (n + 2) (a * u ^ n) k) :
+    u • x ∈ markoffHurwitzSet (n + 2) a (u ^ 2 * k) := by
+  rw [mem_markoffHurwitzSet_iff_markoffHurwitzForm_eq, markoffHurwitzForm_smul,
+    mem_markoffHurwitzSet_iff_markoffHurwitzForm_eq.mp hx]
+
+/-- Scaling every coordinate by `u` intertwines the Vieta moves of coefficient `a` with those of
+coefficient `a * u ^ n`. -/
+theorem markoffHurwitzMove_smul (a u : R) (i : Fin (n + 2)) (x : Fin (n + 2) → R) :
+    markoffHurwitzMove a i (u • x) = u • markoffHurwitzMove (a * u ^ n) i x := by
+  ext j
+  obtain rfl | h := eq_or_ne j i
+  · simp only [markoffHurwitzMove_apply_self, Pi.smul_apply, smul_eq_mul, prod_mul_distrib,
+      prod_const, card_erase_of_mem (mem_univ j), card_univ, Fintype.card_fin,
+      show n + 2 - 1 = n + 1 by omega]
+    ring
   · simp [h]
 
 /-! ## Sign changes and the generated group -/
