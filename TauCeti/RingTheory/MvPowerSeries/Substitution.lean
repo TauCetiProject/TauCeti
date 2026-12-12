@@ -69,6 +69,8 @@ uniformities are shadowed, so the evaluation the statement is about is never re-
   `MvPowerSeries.hasSubst_of_constantCoeff_zero`.
 * `Matrix.hasSubst_toMvPolynomial`: matrix rows give a valid linear substitution when there
   are finitely many rows and columns, by `Matrix.toMvPolynomial_constantCoeff`.
+* `MvPowerSeries.map_subst_toMvPolynomial`: mapping coefficients in a matrix substitution maps
+  both the series and the matrix.
 * `MvPowerSeries.constantCoeff_subst_of_constantCoeff_zero` : substituting a family of series
   without constant term preserves the constant coefficient.
 * `MvPowerSeries.hasSubst_finTwo` : two substitutable series form a substitution family `![x, y]`
@@ -171,6 +173,17 @@ theorem hasSubst_toMvPolynomial {σ τ R : Type*} [CommRing R] [Finite σ] [Fint
 end Matrix
 
 namespace MvPowerSeries
+
+/-- Mapping the coefficients of a matrix substitution maps both the series and the matrix. -/
+theorem map_subst_toMvPolynomial {σ η R S : Type*} [Finite σ] [Fintype η]
+    [CommRing R] [CommRing S] (f : R →+* S) (F : MvPowerSeries σ R) (A : Matrix σ η R) :
+    map f (F.subst (fun x ↦ (A.toMvPolynomial x : MvPowerSeries η R))) =
+      (map f F).subst (fun x ↦ ((A.map f).toMvPolynomial x : MvPowerSeries η S)) := by
+  rw [map_subst A.hasSubst_toMvPolynomial]
+  congr 1
+  funext x
+  ext n
+  simp only [Matrix.toMvPolynomial_map, coeff_map, MvPolynomial.coeff_coe, MvPolynomial.coeff_map]
 
 open WithPiTopology
 

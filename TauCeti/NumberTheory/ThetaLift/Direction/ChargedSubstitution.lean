@@ -10,6 +10,7 @@ public import Mathlib.Topology.Algebra.Valued.NormedValued
 public import TauCeti.NumberTheory.Padics.Coupling.NormalForm
 import TauCeti.NumberTheory.Padics.Coupling.DirectionSubstitution
 public import TauCeti.NumberTheory.ThetaLift.Direction.NormBudget
+import TauCeti.RingTheory.MvPowerSeries.NormCoeff
 import TauCeti.Topology.Algebra.Valued.NormedValued
 
 /-!
@@ -80,10 +81,10 @@ theorem C_dvd_subst_coupling_chargedDirectionSeries [CommRing R]
       ((chargedDirectionMatrix p w β).toMvPolynomial x : MvPowerSeries (Φ × ρ × κ) R) := by
     funext x
     rcases x with ⟨t, r, k⟩
-    rw [chargedDirectionSeries_def, chargedDirectionMatrix_toMvPolynomial]
-    change _ = MvPolynomial.coeToMvPowerSeries.ringHom _
-    simp only [MvPolynomial.smul_eq_C_mul, map_sum, map_mul,
-      MvPolynomial.coeToMvPowerSeries.ringHom_apply, MvPolynomial.coe_C, MvPolynomial.coe_X]
+    rw [chargedDirectionSeries_def, chargedDirectionMatrix_toMvPolynomial,
+      ← MvPolynomial.coeToMvPowerSeries.ringHom_apply, map_sum]
+    simp only [MvPolynomial.coeToMvPowerSeries.ringHom_apply, MvPolynomial.coe_smul,
+      MvPolynomial.coe_X, smul_eq_C_mul]
   rw [hforms]
   exact C_dvd_subst_coupling_chargedDirectionMatrix_of_dvd_pairings hp hπ pr e w β hpair
 
