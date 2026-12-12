@@ -35,9 +35,6 @@ systems give isomorphic complexes
 In the namespace `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale`:
 
 * `twistedMorseComplex`: the Morse complex with coefficients in `L`.
-* `twistedMorseComplexHomOfMem`: degreewise maps from a cochain complex into it, given by linear
-  maps to the chains that land in the right degrees; `isIso_twistedMorseComplexHomOfMem`: they are
-  isomorphisms when those maps are bijective onto those degrees.
 * `twistedMorseComplexToChains`, `twistedMorseComplexOfChains`: its terms read among all chains,
   and the part of a chain in a given degree.
 * `projective_twistedMorseComplex_X`: its terms are projective when the fibres of `L` are.
@@ -87,14 +84,14 @@ differential is the restriction of the twisted boundary
 (`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.twistedMorseBoundary_comp_twistedMorseBoundary`).
 Its cohomology in degree `-n` is the Morse homology of `(f, X)` in degree `n` with coefficients in
 `L`. -/
-noncomputable def twistedMorseComplex : CochainComplex (ModuleCat.{max v w} R) ℤ :=
+@[expose] noncomputable def twistedMorseComplex : CochainComplex (ModuleCat.{max v w} R) ℤ :=
   gradedCochainComplex _ (hX.twistedMorseBoundary 𝔬 L hf) (isHomogeneous_twistedMorseBoundary hf)
     fun _ c ↦ h.twistedMorseBoundary_twistedMorseBoundary hf 𝔬 L c
 
 variable (𝔬 L) in
 /-- The term of degree `n` of the Morse complex with coefficients in `L` is the module of families
 supported on the critical points of Morse index `-n`. -/
-noncomputable def twistedMorseComplexXEquiv (n : ℤ) :
+@[expose] noncomputable def twistedMorseComplexXEquiv (n : ℤ) :
     (h.twistedMorseComplex hf 𝔬 L).X n ≃ₗ[R] twistedMorseGrading (E := E) f L n :=
   gradedCochainComplexXEquiv n
 
@@ -159,79 +156,6 @@ degrees, where the complex itself vanishes. -/
 theorem isZero_homology_twistedMorseComplex_of_pos {n : ℤ} (hn : 0 < n) :
     Limits.IsZero ((h.twistedMorseComplex hf 𝔬 L).homology n) :=
   ShortComplex.isZero_homology_of_isZero_X₂ _ (h.isZero_twistedMorseComplex_X_of_pos hf hn)
-
-section HomOfMem
-
--- Linear maps `g i` from the terms of a cochain complex `C` to the chains, landing in degree `j`
--- of the Morse complex with coefficients in `L` when `i + a = j`.
-variable {C : CochainComplex (ModuleCat.{max v w} R) ℤ} {a : ℤ}
-  (g : ∀ i, C.X i →ₗ[R] ((p : criticalPoints 𝓘(ℝ, E) f) → L.obj (FundamentalGroupoid.mk (p : M))))
-  (hg : ∀ {i j : ℤ}, i + a = j → ∀ x, g i x ∈ twistedMorseGrading f L j)
-
-variable (𝔬) in
-/-- **Degreewise maps into the Morse complex with coefficients in `L`, with an offset.** Given
-linear maps `g i` from the terms of a cochain complex `C` to the chains with coefficients in `L`,
-whose values on the term of degree `i` lie in degree `j` of the Morse complex when `i + a = j`, the
-map from the term of degree `i` of `C` to the term of degree `j` of the Morse complex: `g i` when
-`i + a = j`, and zero otherwise. -/
-noncomputable def twistedMorseComplexHomOfMem (i j : ℤ) :
-    C.X i ⟶ (h.twistedMorseComplex hf 𝔬 L).X j :=
-  ModuleCat.ofHom <| if hij : i + a = j then
-      (h.twistedMorseComplexXEquiv hf 𝔬 L j).symm.toLinearMap ∘ₗ (g i).codRestrict _ (hg hij)
-    else 0
-
-/-- When `i + a = j`, the degreewise map `twistedMorseComplexHomOfMem` is `g i`, read through
-`twistedMorseComplexXEquiv`. -/
-theorem twistedMorseComplexXEquiv_twistedMorseComplexHomOfMem {i j : ℤ} (hij : i + a = j)
-    (x : C.X i) :
-    (h.twistedMorseComplexXEquiv hf 𝔬 L j ((h.twistedMorseComplexHomOfMem hf 𝔬 g hg i j).hom x) :
-        (p : criticalPoints 𝓘(ℝ, E) f) → L.obj (FundamentalGroupoid.mk (p : M))) =
-      g i x := by
-  simp only [twistedMorseComplexHomOfMem, dite_eq_left hij]
-  exact congrArg Subtype.val ((h.twistedMorseComplexXEquiv hf 𝔬 L j).apply_symm_apply _)
-
-/-- Outside the degrees `i + a = j`, the degreewise map `twistedMorseComplexHomOfMem` is zero. -/
-theorem twistedMorseComplexHomOfMem_eq_zero {i j : ℤ} (hij : i + a ≠ j) :
-    h.twistedMorseComplexHomOfMem hf 𝔬 g hg i j = 0 := by
-  rw [twistedMorseComplexHomOfMem, dite_eq_right hij]
-  exact ModuleCat.ofHom_zero
-
-/-- **The degreewise maps `twistedMorseComplexHomOfMem` commute with the differentials** when the
-maps `g i` carry the differential of `C` to the twisted boundary. -/
-theorem d_comp_twistedMorseComplexHomOfMem
-    (hd : ∀ i x, g (i + 1) ((C.d i (i + 1)).hom x) = hX.twistedMorseBoundary 𝔬 L hf (g i x))
-    {i i' j j' : ℤ} (hi : i + 1 = i') (hj : j + 1 = j') :
-    C.d i i' ≫ h.twistedMorseComplexHomOfMem hf 𝔬 g hg i' j' =
-      h.twistedMorseComplexHomOfMem hf 𝔬 g hg i j ≫ (h.twistedMorseComplex hf 𝔬 L).d j j' := by
-  subst hi hj
-  by_cases hij : i + a = j
-  · ext x : 2
-    refine (h.twistedMorseComplexXEquiv hf 𝔬 L (j + 1)).injective (Subtype.ext ?_)
-    rw [ModuleCat.hom_comp, ModuleCat.hom_comp, LinearMap.comp_apply, LinearMap.comp_apply,
-      twistedMorseComplexXEquiv_d_of_add_one_eq _ _ rfl,
-      h.twistedMorseComplexXEquiv_twistedMorseComplexHomOfMem hf g hg hij,
-      h.twistedMorseComplexXEquiv_twistedMorseComplexHomOfMem hf g hg (by omega), hd]
-  · rw [h.twistedMorseComplexHomOfMem_eq_zero hf g hg hij,
-      h.twistedMorseComplexHomOfMem_eq_zero hf g hg (by omega), Limits.comp_zero,
-      Limits.zero_comp]
-
-/-- **The degreewise maps `twistedMorseComplexHomOfMem` are isomorphisms when `i + a = j`**,
-provided each `g i` is injective and, for `i + a = j`, every chain of degree `j` of the Morse
-complex is a value of `g i`. -/
-theorem isIso_twistedMorseComplexHomOfMem (hinj : ∀ i, Function.Injective (g i))
-    (hsurj : ∀ {i j : ℤ}, i + a = j → ∀ c ∈ twistedMorseGrading f L j, ∃ x, g i x = c)
-    {i j : ℤ} (hij : i + a = j) :
-    IsIso (h.twistedMorseComplexHomOfMem hf 𝔬 g hg i j) := by
-  refine (ConcreteCategory.isIso_iff_bijective _).2 ⟨fun x y hxy ↦ hinj i ?_, fun z ↦ ?_⟩
-  · rw [← h.twistedMorseComplexXEquiv_twistedMorseComplexHomOfMem hf g hg hij,
-      ← h.twistedMorseComplexXEquiv_twistedMorseComplexHomOfMem hf g hg hij]
-    exact congrArg (fun z ↦ (h.twistedMorseComplexXEquiv hf 𝔬 L j z :
-      (p : criticalPoints 𝓘(ℝ, E) f) → L.obj (FundamentalGroupoid.mk (p : M)))) hxy
-  · obtain ⟨x, hx⟩ := hsurj hij _ (h.twistedMorseComplexXEquiv hf 𝔬 L j z).property
-    refine ⟨x, (h.twistedMorseComplexXEquiv hf 𝔬 L j).injective (Subtype.ext ?_)⟩
-    rw [h.twistedMorseComplexXEquiv_twistedMorseComplexHomOfMem hf g hg hij, hx]
-
-end HomOfMem
 
 variable (𝔬 L) in
 /-- The term of degree `n` of the Morse complex with coefficients in `L`, read among all chains:

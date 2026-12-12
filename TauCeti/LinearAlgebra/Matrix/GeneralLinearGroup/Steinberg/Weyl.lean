@@ -10,7 +10,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Stable.BlockSum
 import TauCeti.Algebra.Group.Submonoid.Units
 import TauCeti.Algebra.Ring.Commute
-import TauCeti.GroupTheory.Commutator
+import TauCeti.GroupTheory.Commutator.Basic
 
 /-!
 # Weyl and diagonal elements of the Steinberg group

@@ -7,7 +7,9 @@ module
 
 public import TauCeti.Analysis.PDE.Vortex.AmplitudeForm
 import Mathlib.Analysis.Calculus.ContDiff.WithLp
+import Mathlib.Analysis.Complex.CauchyIntegral
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
+import TauCeti.Analysis.Calculus.ContDiff.Bounds
 import TauCeti.Analysis.Complex.Polynomial.ProdSub
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Comparison
 import TauCeti.Analysis.PDE.Regularity.PlanarGradientEstimate
@@ -16,12 +18,13 @@ import TauCeti.Analysis.SpecialFunctions.Exp.Deriv
 import TauCeti.Combinatorics.Pigeonhole.Scales
 
 /-!
-# Uniform first-order bounds for plane vortices
+# Uniform derivative bounds for plane vortices
 
 Let `x` be a smooth plane vortex with the degree-`m` end framing, and write `α` for its section, so
 that `|α|² = 4 (p² + q²)` in the coordinates `x = (b₁, b₂, p, q)`. This file proves that the
 gauge-invariant first-order quantities of `x`, the gradient of `|α|²`, the covariant derivative
-`d_a α` and the energy density, are bounded on the whole plane by constants depending only on `m`,
+`d_a α` and the energy density, and the derivatives of every order of `|α|²`, are bounded on the
+whole plane by constants depending only on `m` (and the order),
 uniformly over all vortices of degree `m`, that is over the whole noncompact space of divisors of
 degree `m`, collisions and clusters of zeros included. The derivatives of `x` itself are not bounded
 uniformly, since a framed gauge transformation changes the connection coefficients `b₁, b₂`:
@@ -31,7 +34,8 @@ uniformly, since a framed gauge transformation changes the connection coefficien
   `TauCeti.Vortex.exists_norm_fderiv_normSq_le`);
 * `|d_a α (v)| ≤ K |v|` (`TauCeti.Vortex.exists_norm_covariantDerivative_le`);
 * the energy density `|F_a|² + |d_a α|² + (1 - |α|²)²` is at most `K`
-  (`TauCeti.Vortex.exists_energyDensity_le`).
+  (`TauCeti.Vortex.exists_energyDensity_le`);
+* for every order `n`, `‖Dⁿ |α|²‖ ≤ K` (`TauCeti.Vortex.exists_norm_iteratedFDeriv_normSq_le`).
 
 Away from the zeros these bounds also follow from the exponential decay of
 `TauCeti.Analysis.PDE.Vortex.UniformDerivativeDecay`, which holds at a fixed distance from the
@@ -61,6 +65,20 @@ depends only on `m`. Since `4 |α|² |d_a α (1)|² ≤ 2 |∇ |α|²|²`
 (`TauCeti.Vortex.mul_sq_norm_covariantDerivative_one_le`), `|d_a α|` is bounded where `α ≠ 0`, and
 at the finitely many zeros by continuity.
 
+**Higher orders.** On the disc of radius `4 R` the absorbed amplitude solves
+`Δ U = (exp (2 U) |f_N|² - 1) / 8`, and `|U|` is bounded on the closed disc of radius `3 R`. Every
+derivative of `|f_N|²` is bounded there in terms of `m` and `R` alone, since the near zeros lie
+within `R` of `z₀` (`TauCeti.exists_norm_iteratedFDeriv_sq_norm_prod_sub_le`). If the derivatives
+of `U` of order at most `n` are bounded on a closed disc about `z₀`, the Leibniz and Faà di Bruno
+bounds bound the derivative of order `n` of the right side of the equation there, and the
+interior estimate for Poisson's equation
+(`TauCeti.norm_iteratedFDeriv_succ_le_of_norm_iteratedFDeriv_laplacian_le`) bounds the derivative
+of order `n + 1` of `U` on a smaller disc. The radii `2 R + R / 2 ⁿ` stay above `2 R`, so by
+induction every derivative of `U` at `z₀` is bounded by a constant depending only on `m`, `R` and
+the order, and then so is every derivative of `|α|² = exp (2 U) |f_N|²` at `z₀`. These are the
+bounds on the derivatives of `|α|²` that the comparison of a split vortex with its clusters takes
+as hypotheses (`TauCeti.Vortex.exists_forall_le_norm_iteratedFDeriv_log_norm_sq_le_mul_exp`).
+
 ## Main results
 
 All in the namespace `TauCeti.Vortex`, for a degree `m`, with a constant `K` depending only on `m`,
@@ -70,6 +88,8 @@ for every smooth plane vortex `x` with the degree-`m` end framing and every poin
 * `exists_norm_fderiv_normSq_le`: `|∇ |α|²| (z) ≤ K`.
 * `exists_norm_covariantDerivative_le`: `|d_a α (v)| ≤ K |v|` at `z`.
 * `exists_energyDensity_le`: the energy density at `z` is at most `K`.
+* `exists_norm_iteratedFDeriv_normSq_le`: for every order `n`, `‖Dⁿ |α|²‖ (z) ≤ K`, with `K`
+  depending only on `m` and `n`.
 
 The disc bound behind them is public as well: `abs_add_log_norm_prod_sub_le` bounds the absorbed
 amplitude `U` on the disc of radius `3 R` by a constant depending only on `card D` and `R`.
@@ -142,6 +162,19 @@ private theorem amplitudeBound_nonneg (m : ℕ) {R : ℝ} (hR : 1 ≤ R) : 0 ≤
   add_nonneg (mul_nonneg (by positivity) (Real.log_nonneg (by nlinarith))) (by positivity)
 
 /-- The absorbed amplitude `u + log |∏_{a ∈ F} (w - a)|` has the Laplacian of `u` off the points of
+`F`, which is `(exp (2 u) |f|² - 1) / 8` when `u` solves the regularized scalar equation for
+`N + F`. -/
+private theorem laplacian_add_log_norm_prod_sub_eq {N F : Multiset ℂ} {u : ℂ → ℝ}
+    (hu : ContDiff ℝ ∞ u)
+    (hΔ : ∀ z, Δ u z =
+      (Real.exp (2 * u z) * ‖((N + F).map fun a ↦ z - a).prod‖ ^ 2 - 1) / 8) {w : ℂ}
+    (hw : (F.map fun a ↦ w - a).prod ≠ 0) :
+    Δ (u + fun w : ℂ ↦ Real.log ‖(F.map fun a ↦ w - a).prod‖) w =
+      (Real.exp (2 * u w) * ‖((N + F).map fun a ↦ w - a).prod‖ ^ 2 - 1) / 8 := by
+  rw [(hu.contDiffAt.of_le (by simp)).laplacian_add ((contDiffAt_log_norm_prod_sub hw).of_le
+    (by simp)), (harmonicAt_log_norm_prod_sub hw).2.self_of_nhds, Pi.zero_apply, add_zero, hΔ]
+
+/-- The absorbed amplitude `u + log |∏_{a ∈ F} (w - a)|` has the Laplacian of `u` off the points of
 `F`, which lies in `[-1 / 8, 0]` when `u` solves the regularized scalar equation for `N + F` with
 `exp (2 u) |f|² ≤ 1`. -/
 private theorem laplacian_add_log_norm_prod_sub_mem_Icc {N F : Multiset ℂ} {u : ℂ → ℝ}
@@ -152,8 +185,7 @@ private theorem laplacian_add_log_norm_prod_sub_mem_Icc {N F : Multiset ℂ} {u 
     (hw : (F.map fun a ↦ w - a).prod ≠ 0) :
     -(1 / 8) ≤ Δ (u + fun w : ℂ ↦ Real.log ‖(F.map fun a ↦ w - a).prod‖) w ∧
       Δ (u + fun w : ℂ ↦ Real.log ‖(F.map fun a ↦ w - a).prod‖) w ≤ 0 := by
-  rw [(hu.contDiffAt.of_le (by simp)).laplacian_add ((contDiffAt_log_norm_prod_sub hw).of_le
-    (by simp)), (harmonicAt_log_norm_prod_sub hw).2.self_of_nhds, Pi.zero_apply, hΔ]
+  rw [laplacian_add_log_norm_prod_sub_eq hu hΔ hw]
   constructor <;> nlinarith [hle w, Real.exp_pos (2 * u w),
     sq_nonneg ‖((N + F).map fun a ↦ w - a).prod‖]
 
@@ -272,6 +304,17 @@ private theorem localBound_nonneg (m : ℕ) {R : ℝ} (hR : 1 ≤ R) : 0 ≤ loc
   unfold localBound
   positivity
 
+/-- If no point of `D` lies in the annulus `R ≤ |z₀ - a| < 4 R`, then `D` splits into the points
+within `R` of `z₀` and those at distance at least `4 R`. -/
+private theorem exists_eq_add_of_annulus {D : Multiset ℂ} {z₀ : ℂ} {R : ℝ}
+    (hann : ∀ a ∈ D, ¬(R ≤ ‖z₀ - a‖ ∧ ‖z₀ - a‖ < 4 * R)) :
+    ∃ N F : Multiset ℂ, D = N + F ∧ (∀ a ∈ N, ‖z₀ - a‖ < R) ∧ ∀ a ∈ F, 4 * R ≤ ‖z₀ - a‖ :=
+  ⟨D.filter (‖z₀ - ·‖ < R), D.filter (¬‖z₀ - ·‖ < R), (Multiset.filter_add_not _ D).symm,
+    fun a ha ↦ (Multiset.mem_filter.1 ha).2, fun a ha ↦ by
+      obtain ⟨haD, ha⟩ := Multiset.mem_filter.1 ha
+      by_contra h
+      exact hann a haD ⟨not_lt.1 ha, not_le.1 h⟩⟩
+
 /-- **The local estimate.** Let `u` solve the regularized scalar equation
 `Δ u = (exp (2 u) |f|² - 1) / 8`, `f(w) = ∏_{a ∈ D} (w - a)`, with `u + m log |z| → 0` at infinity
 and `exp (2 u) |f|² ≤ 1`. If no point of `D` lies in the annulus `R ≤ |z₀ - a| < 4 R`, `R ≥ 1`, then
@@ -285,13 +328,7 @@ private theorem norm_fderiv_le_localBound_mul {D : Multiset ℂ} {u : ℂ → �
     ‖fderiv ℝ (fun w ↦ Real.exp (2 * u w) * ‖(D.map fun a ↦ w - a).prod‖ ^ 2) z₀‖ ≤
       localBound (Multiset.card D) R * (Real.exp (u z₀) * ‖(D.map fun a ↦ z₀ - a).prod‖) := by
   -- Split the zeros into the near ones, within `R` of `z₀`, and the far ones, beyond `4 R`.
-  obtain ⟨N, F, rfl, hN, hF⟩ : ∃ N F : Multiset ℂ, D = N + F ∧ (∀ a ∈ N, ‖z₀ - a‖ < R) ∧
-      ∀ a ∈ F, 4 * R ≤ ‖z₀ - a‖ :=
-    ⟨D.filter (‖z₀ - ·‖ < R), D.filter (¬‖z₀ - ·‖ < R), (Multiset.filter_add_not _ D).symm,
-      fun a ha ↦ (Multiset.mem_filter.1 ha).2, fun a ha ↦ by
-        obtain ⟨haD, ha⟩ := Multiset.mem_filter.1 ha
-        by_contra h
-        exact hann a haD ⟨not_lt.1 ha, not_le.1 h⟩⟩
+  obtain ⟨N, F, rfl, hN, hF⟩ := exists_eq_add_of_annulus hann
   set m := Multiset.card (N + F)
   set ε := amplitudeBound m R with hε_def
   set U : ℂ → ℝ := u + fun w ↦ Real.log ‖(F.map fun a ↦ w - a).prod‖ with hU_def
@@ -350,6 +387,42 @@ private theorem contDiff_apply_and_equation_eq_zero {x : ℂ → EuclideanSpace 
   ⟨hxi, (hxi 2).differentiable (by simp), (hxi 3).differentiable (by simp),
     fun w ↦ ⟨by simp [hsol w], by simp [hsol w]⟩⟩
 
+/-- **Amplitude form of a framed plane vortex.** A smooth plane vortex `x` with the degree-`m`
+end framing has, up to a framed gauge, the amplitude form `α = exp u · f`, where
+`f(w) = ∏_{a ∈ D} (w - a)`, `card D = m`, and `u` is smooth and solves the regularized scalar
+equation with the boundary condition `u + m log |z| → 0`. Then `|α| = exp u · |f|` and
+`|α|² = exp (2 u) |f|² ≤ 1`. -/
+private theorem exists_amplitude_of_framed {x : ℂ → EuclideanSpace ℝ (Fin 4)} {m : ℕ}
+    (hx : ContDiff ℝ ∞ x) (hsol : ∀ z, equation x z = 0)
+    (hframe : Tendsto (fun z ↦ sectionValue x z * ((z / (‖z‖ : ℂ)) ^ m)⁻¹) (cocompact ℂ) (𝓝 1)) :
+    ∃ (D : Multiset ℂ) (u : ℂ → ℝ), Multiset.card D = m ∧ ContDiff ℝ ∞ u ∧
+      (∀ z, Δ u z = (Real.exp (2 * u z) * ‖(D.map fun a ↦ z - a).prod‖ ^ 2 - 1) / 8) ∧
+      Tendsto (fun z ↦ u z + Multiset.card D * Real.log ‖z‖) (cocompact ℂ) (𝓝 0) ∧
+      (∀ w, Real.exp (2 * u w) * ‖(D.map fun a ↦ w - a).prod‖ ^ 2 ≤ 1) ∧
+      (∀ w, ‖sectionValue x w‖ = Real.exp (u w) * ‖(D.map fun a ↦ w - a).prod‖) ∧
+      ∀ w, 4 * (x w 2 ^ 2 + x w 3 ^ 2) =
+        Real.exp (2 * u w) * ‖(D.map fun a ↦ w - a).prod‖ ^ 2 := by
+  obtain ⟨hxi, hp, hq, hhol⟩ := contDiff_apply_and_equation_eq_zero hx hsol
+  obtain ⟨⟨D, hm⟩, hD⟩ :=
+    exists_sym_isZeroMultiplicity_sectionValue (k := ⊤) le_top (hxi 0) (hxi 1) hp hq hhol hframe
+  subst hm
+  simp only [Sym.coe_mk] at hD
+  obtain ⟨u, hu, hΔ, hbc, g, hg⟩ := exists_framedGaugeGroup_smul_amplitudeField_eq hx hsol hframe hD
+  have hsv (w : ℂ) := (exp_mul_norm_eq_norm_sectionValue hg w).symm
+  have hs (w : ℂ) : 4 * (x w 2 ^ 2 + x w 3 ^ 2) =
+      Real.exp (2 * u w) * ‖(D.map fun a ↦ w - a).prod‖ ^ 2 := by
+    rw [← sq_norm_sectionValue, hsv w, mul_pow, sq (Real.exp _), ← Real.exp_add, ← two_mul]
+  refine ⟨D, u, rfl, hu, hΔ, hbc, fun w ↦ ?_, hsv, hs⟩
+  rw [← hs]
+  exact normSq_le_one_of_tendsto_sectionValue_mul_inv_pow (hx.of_le (by simp)) hsol hframe w
+
+/-- Of the annuli `4ᵏ ≤ |z - a| < 4ᵏ⁺¹`, `k ≤ card D`, one contains no point of `D`. -/
+private theorem exists_le_card_forall_not_annulus (D : Multiset ℂ) (z : ℂ) :
+    ∃ k ≤ Multiset.card D, ∀ a ∈ D, ¬((4 : ℝ) ^ k ≤ ‖z - a‖ ∧ ‖z - a‖ < 4 * 4 ^ k) := by
+  obtain ⟨k, hk, hann⟩ := Multiset.exists_le_card_forall_notMem_Ico_pow D (‖z - ·‖)
+    (b := (4 : ℝ)) (by norm_num)
+  exact ⟨k, hk, fun a ha h ↦ hann a ha ⟨h.1, by rw [pow_succ, mul_comm]; exact h.2⟩⟩
+
 /-- **Uniform bound on the gradient of `|α|²` relative to `|α|`.** For every degree `m` there is a
 constant `K ≥ 0` such that every smooth plane vortex with the degree-`m` end framing satisfies
 `|∇ |α|²| ≤ K |α|` on the whole plane. -/
@@ -361,27 +434,10 @@ theorem exists_norm_fderiv_normSq_le_mul_norm_sectionValue (m : ℕ) :
   refine ⟨∑ k ∈ Finset.range (m + 1), localBound m (4 ^ k),
     Finset.sum_nonneg fun k _ ↦ localBound_nonneg m (one_le_pow₀ (by norm_num)),
     fun x hx hsol hframe z ↦ ?_⟩
-  obtain ⟨hxi, hp, hq, hhol⟩ := contDiff_apply_and_equation_eq_zero hx hsol
-  obtain ⟨⟨D, hm⟩, hD⟩ :=
-    exists_sym_isZeroMultiplicity_sectionValue (k := ⊤) le_top (hxi 0) (hxi 1) hp hq hhol hframe
-  subst hm
-  simp only [Sym.coe_mk] at hD
-  obtain ⟨u, hu, hΔ, hbc, g, hg⟩ := exists_framedGaugeGroup_smul_amplitudeField_eq hx hsol hframe hD
-  -- `|α|² = exp (2 u) |f|²` for the amplitude form `α = g · exp u · f`.
-  have hs (w : ℂ) : 4 * (x w 2 ^ 2 + x w 3 ^ 2) =
-      Real.exp (2 * u w) * ‖(D.map fun a ↦ w - a).prod‖ ^ 2 := by
-    rw [← sq_norm_sectionValue, ← exp_mul_norm_eq_norm_sectionValue hg w, mul_pow, sq (Real.exp _),
-      ← Real.exp_add, ← two_mul]
-  have hle (w : ℂ) : Real.exp (2 * u w) * ‖(D.map fun a ↦ w - a).prod‖ ^ 2 ≤ 1 := by
-    rw [← hs]
-    exact normSq_le_one_of_tendsto_sectionValue_mul_inv_pow (hx.of_le (by simp)) hsol hframe w
-  -- Choose a radius `R = 4ᵏ`, `k ≤ m`, whose annulus `R ≤ |z - a| < 4 R` is free of zeros.
-  obtain ⟨k, hk, hann⟩ := Multiset.exists_le_card_forall_notMem_Ico_pow D (‖z - ·‖)
-    (b := (4 : ℝ)) (by norm_num)
-  have h := norm_fderiv_le_localBound_mul hu hΔ hbc hle (z₀ := z) (R := 4 ^ k)
-    (one_le_pow₀ (by norm_num)) fun a ha h ↦
-      hann a ha ⟨h.1, by rw [pow_succ, mul_comm]; exact h.2⟩
-  rw [funext hs, ← exp_mul_norm_eq_norm_sectionValue hg z]
+  obtain ⟨D, u, rfl, hu, hΔ, hbc, hle, hsv, hs⟩ := exists_amplitude_of_framed hx hsol hframe
+  obtain ⟨k, hk, hann⟩ := exists_le_card_forall_not_annulus D z
+  have h := norm_fderiv_le_localBound_mul hu hΔ hbc hle (one_le_pow₀ (by norm_num)) hann
+  rw [funext hs, hsv z]
   exact h.trans (mul_le_mul_of_nonneg_right (Finset.single_le_sum
     (f := fun j ↦ localBound (Multiset.card D) (4 ^ j))
     (fun j _ ↦ localBound_nonneg _ (one_le_pow₀ (by norm_num)))
@@ -451,5 +507,232 @@ theorem exists_energyDensity_le (m : ℕ) :
     (by linarith)
     (by simpa using h x hx hsol hframe z 1)).trans_eq ?_
   ring
+
+/-! ### Uniform bounds of every order -/
+
+open scoped Nat
+
+/-- **The derivatives of `exp (2 U)`.** If `|U (w)| ≤ ε` and the derivatives of order at most `n` of
+`U` at `w` are at most `C`, the derivatives of order at most `n` of `exp (2 U)` at `w` are at most
+`n! exp (2 ε) max 1 (2 C) ^ (n + 1)`. -/
+private theorem norm_iteratedFDeriv_exp_two_mul_le {U : ℂ → ℝ} {w : ℂ} {n : ℕ}
+    (hU : ContDiffAt ℝ n U w) {ε C : ℝ} (hε : |U w| ≤ ε)
+    (hC : ∀ i ≤ n, ‖iteratedFDeriv ℝ i U w‖ ≤ C) :
+    ∀ i ≤ n, ‖iteratedFDeriv ℝ i (fun y ↦ Real.exp (2 * U y)) w‖ ≤
+      n ! * Real.exp (2 * ε) * max 1 (2 * C) ^ (n + 1) := by
+  intro i hi
+  have hC₀ : 0 ≤ C := (norm_nonneg _).trans (hC 0 (Nat.zero_le _))
+  set M := max 1 (2 * C)
+  have hM : 1 ≤ M := le_max_left _ _
+  have h2U : ContDiffAt ℝ i (fun y ↦ 2 * U y) w :=
+    (contDiffAt_const.mul hU).of_le (by exact_mod_cast hi)
+  have hD (j : ℕ) (hj : j ≤ i) : ‖iteratedFDeriv ℝ j (fun y ↦ 2 * U y) w‖ ≤ 2 * C := by
+    rw [show (fun y ↦ 2 * U y) = fun y ↦ (2 : ℝ) • U y by funext y; rw [smul_eq_mul],
+      iteratedFDeriv_const_smul_apply' (hU.of_le (by exact_mod_cast hj.trans hi)), norm_smul,
+      Real.norm_two]
+    exact mul_le_mul_of_nonneg_left (hC j (hj.trans hi)) (by norm_num)
+  refine (h2U.norm_iteratedFDeriv_exp_comp_le (by positivity) fun j _ hj ↦ hD j hj).trans ?_
+  have h1 : max (2 * C) ((2 * C) ^ i) ≤ M ^ (n + 1) := by
+    refine max_le ((le_max_right 1 (2 * C)).trans (le_self_pow₀ hM (by omega))) ?_
+    exact (pow_le_pow_left₀ (by positivity) (le_max_right 1 (2 * C)) i).trans
+      (pow_le_pow_right₀ hM (by omega))
+  have h2 : Real.exp (2 * U w) ≤ Real.exp (2 * ε) :=
+    Real.exp_le_exp.2 (by linarith [le_abs_self (U w)])
+  gcongr
+
+/-- If `U` is smooth near every point of an open set `s`, then `exp (2 U)` is `Cⁿ` on `s`. -/
+private theorem contDiffOn_exp_two_mul {U : ℂ → ℝ} {s : Set ℂ} {n : ℕ}
+    (hU : ∀ w ∈ s, ContDiffAt ℝ ∞ U w) : ContDiffOn ℝ n (fun y ↦ Real.exp (2 * U y)) s :=
+  fun w hw ↦ ((Real.contDiff_exp.contDiffAt.comp w (contDiffAt_const.mul (hU w hw))).of_le
+    (by simp)).contDiffWithinAt
+
+/-- The derivatives of `(g - 1) / 8` are at most `(‖Dⁿ g‖ + 1) / 8`. -/
+private theorem norm_iteratedFDeriv_sub_one_div_eight_le {g : ℂ → ℝ} {w : ℂ} {n : ℕ}
+    (hg : ContDiffAt ℝ n g w) :
+    ‖iteratedFDeriv ℝ n (fun y ↦ (g y - 1) / 8) w‖ ≤ (‖iteratedFDeriv ℝ n g w‖ + 1) / 8 := by
+  rcases Nat.eq_zero_or_pos n with rfl | hn
+  · simp only [norm_iteratedFDeriv_zero, Real.norm_eq_abs, abs_div]
+    rw [abs_of_pos (by norm_num : (0 : ℝ) < 8)]
+    gcongr
+    exact (abs_sub _ _).trans (by simp)
+  · rw [show (fun y ↦ (g y - 1) / 8) = fun y ↦ (8⁻¹ : ℝ) • (g y - 1) by
+        funext y; rw [smul_eq_mul, div_eq_inv_mul],
+      iteratedFDeriv_const_smul_apply' (hg.sub contDiffAt_const),
+      fun_iteratedFDeriv_sub_apply hg contDiffAt_const, iteratedFDeriv_const_of_ne hn.ne',
+      Pi.zero_apply, sub_zero, norm_smul]
+    rw [Real.norm_eq_abs, abs_of_pos (by norm_num : (0 : ℝ) < 8⁻¹)]
+    linarith [norm_nonneg (iteratedFDeriv ℝ n g w)]
+
+/-- **The derivatives of `exp (2 U) P`.** If `U` and `P` are smooth near every point of an open set
+`s ∋ y`, `|U (y)| ≤ ε`, and the derivatives of order at most `n` of `U` and `P` at `y` are at most
+`C` and `Q`, the derivative of order `n` of `exp (2 U) P` at `y` is at most
+`2 ^ n n! exp (2 ε) max 1 (2 C) ^ (n + 1) Q`. -/
+private theorem norm_iteratedFDeriv_exp_two_mul_mul_le {U P : ℂ → ℝ} {s : Set ℂ} (hs : IsOpen s)
+    {y : ℂ} (hy : y ∈ s) {n : ℕ} (hU : ∀ w ∈ s, ContDiffAt ℝ ∞ U w)
+    (hP : ∀ w ∈ s, ContDiffAt ℝ ∞ P w) {ε C Q : ℝ} (hε : |U y| ≤ ε)
+    (hC : ∀ i ≤ n, ‖iteratedFDeriv ℝ i U y‖ ≤ C) (hQ : ∀ i ≤ n, ‖iteratedFDeriv ℝ i P y‖ ≤ Q) :
+    ‖iteratedFDeriv ℝ n (fun w ↦ Real.exp (2 * U w) * P w) y‖ ≤
+      2 ^ n * (n ! * Real.exp (2 * ε) * max 1 (2 * C) ^ (n + 1)) * Q := by
+  have h := norm_iteratedFDeriv_smul_le_of_uniform_bounds hs hy (contDiffOn_exp_two_mul hU)
+    (fun w hw ↦ ((hP w hw).of_le (by simp)).contDiffWithinAt)
+    (norm_iteratedFDeriv_exp_two_mul_le ((hU y hy).of_le (by simp)) hε hC) hQ n le_rfl
+  simpa only [smul_eq_mul] using h
+
+/-- **The derivatives of the Laplacian.** Under the hypotheses of
+`norm_iteratedFDeriv_exp_two_mul_mul_le`, if `Δ U = (exp (2 U) P - 1) / 8` on `s`, the derivative
+of order `n` of `Δ U` at `y` is at most `(2 ^ n n! exp (2 ε) max 1 (2 C) ^ (n + 1) Q + 1) / 8`. -/
+private theorem norm_iteratedFDeriv_laplacian_le_of_eq {U P : ℂ → ℝ} {s : Set ℂ} (hs : IsOpen s)
+    {y : ℂ} (hy : y ∈ s) {n : ℕ} (hU : ∀ w ∈ s, ContDiffAt ℝ ∞ U w)
+    (hP : ∀ w ∈ s, ContDiffAt ℝ ∞ P w)
+    (hΔ : ∀ w ∈ s, Δ U w = (Real.exp (2 * U w) * P w - 1) / 8) {ε C Q : ℝ} (hε : |U y| ≤ ε)
+    (hC : ∀ i ≤ n, ‖iteratedFDeriv ℝ i U y‖ ≤ C) (hQ : ∀ i ≤ n, ‖iteratedFDeriv ℝ i P y‖ ≤ Q) :
+    ‖iteratedFDeriv ℝ n (Δ U) y‖ ≤
+      (2 ^ n * (n ! * Real.exp (2 * ε) * max 1 (2 * C) ^ (n + 1)) * Q + 1) / 8 := by
+  rw [((Filter.eventuallyEq_of_mem (hs.mem_nhds hy) fun w hw ↦ hΔ w hw).iteratedFDeriv ℝ
+    n).self_of_nhds]
+  refine (norm_iteratedFDeriv_sub_one_div_eight_le
+    (((Real.contDiff_exp.contDiffAt.comp y (contDiffAt_const.mul (hU y hy))).mul
+      (hP y hy)).of_le (by simp))).trans ?_
+  simp only [Function.comp_def]
+  exact div_le_div_of_nonneg_right
+    (by linarith [norm_iteratedFDeriv_exp_two_mul_mul_le hs hy hU hP hε hC hQ]) (by norm_num)
+
+/-- **The bootstrap.** Let `U` be smooth on the disc of radius `4 R` about `z₀`, with
+`Δ U = (exp (2 U) P - 1) / 8` there, `|U| ≤ ε` on the closed disc of radius `3 R`, and let the
+derivatives of order at most `n` of `P` be at most `Q` on that closed disc. Then the derivatives of
+order at most `n` of `U` are bounded on the closed disc of radius `2 R + R / 2 ^ n` by a constant
+depending only on `n`, `R`, `ε` and `Q`. The step from `n` to `n + 1` is the interior estimate for
+Poisson's equation (`TauCeti.norm_iteratedFDeriv_succ_le_of_norm_iteratedFDeriv_laplacian_le`) on
+discs of radius `R / (3 · 2 ^ (n + 1))`, with the Leibniz and Faà di Bruno bounds for the derivative
+of order `n` of the right side. -/
+private theorem exists_norm_iteratedFDeriv_le_of_laplacian_eq (n : ℕ) {R : ℝ} (hR : 0 < R)
+    (ε Q : ℝ) :
+    ∃ C, ∀ (U P : ℂ → ℝ) (z₀ : ℂ),
+      (∀ w ∈ ball z₀ (4 * R), ContDiffAt ℝ ∞ U w) →
+      (∀ w ∈ ball z₀ (4 * R), ContDiffAt ℝ ∞ P w) →
+      (∀ w ∈ ball z₀ (4 * R), Δ U w = (Real.exp (2 * U w) * P w - 1) / 8) →
+      (∀ w ∈ closedBall z₀ (3 * R), |U w| ≤ ε) →
+      (∀ i ≤ n, ∀ w ∈ closedBall z₀ (3 * R), ‖iteratedFDeriv ℝ i P w‖ ≤ Q) →
+      ∀ i ≤ n, ∀ w ∈ closedBall z₀ (2 * R + R / 2 ^ n), ‖iteratedFDeriv ℝ i U w‖ ≤ C := by
+  induction n with
+  | zero =>
+    refine ⟨ε, fun U P z₀ _ _ _ hU _ i hi w hw ↦ ?_⟩
+    obtain rfl : i = 0 := by omega
+    rw [norm_iteratedFDeriv_zero, Real.norm_eq_abs]
+    exact hU w (closedBall_subset_closedBall (by norm_num; linarith) hw)
+  | succ n ih =>
+    obtain ⟨C, hC⟩ := ih
+    set ρ := R / (3 * 2 ^ (n + 1)) with hρ_def
+    set K := (2 ^ n * (n ! * Real.exp (2 * ε) * max 1 (2 * C) ^ (n + 1)) * Q + 1) / 8
+    refine ⟨max C (8 * C / ρ + 340 * K * ρ), fun U P z₀ hU hP hΔ hUε hPQ i hi w hw ↦ ?_⟩
+    have hρ : 0 < ρ := by positivity
+    have h2n : (1 : ℝ) ≤ 2 ^ n := one_le_pow₀ (by norm_num)
+    have hr : 2 * R + R / 2 ^ (n + 1) + 3 * ρ = 2 * R + R / 2 ^ n := by
+      rw [hρ_def]
+      field_simp
+      ring
+    have hr3 : 2 * R + R / 2 ^ n ≤ 3 * R := by
+      have : R / 2 ^ n ≤ R := div_le_self hR.le h2n
+      linarith
+    have hsub : closedBall z₀ (2 * R + R / 2 ^ (n + 1)) ⊆ closedBall z₀ (2 * R + R / 2 ^ n) :=
+      closedBall_subset_closedBall (by linarith)
+    have hin (y : ℂ) (hy : y ∈ closedBall w (3 * ρ)) : y ∈ closedBall z₀ (2 * R + R / 2 ^ n) := by
+      rw [mem_closedBall] at hy hw ⊢
+      linarith [dist_triangle y w z₀]
+    have h3 (y : ℂ) (hy : y ∈ closedBall z₀ (2 * R + R / 2 ^ n)) : y ∈ closedBall z₀ (3 * R) :=
+      closedBall_subset_closedBall hr3 hy
+    have h4 (y : ℂ) (hy : y ∈ closedBall z₀ (2 * R + R / 2 ^ n)) : y ∈ ball z₀ (4 * R) :=
+      closedBall_subset_ball (by linarith) (h3 y hy)
+    have hCn := hC U P z₀ hU hP hΔ hUε fun j hj ↦ hPQ j (by omega)
+    rcases Nat.lt_or_eq_of_le hi with hi | rfl
+    · exact (hCn i (by omega) w (hsub hw)).trans (le_max_left _ _)
+    refine (norm_iteratedFDeriv_succ_le_of_norm_iteratedFDeriv_laplacian_le (ρ := ρ) (ε := C)
+      (K := K) (fun y hy ↦ (hU y (h4 y (hin y hy))).of_le (by simp)) hρ
+      (fun y hy ↦ hCn n le_rfl y (hin y (ball_subset_ball (by linarith) hy |>
+        ball_subset_closedBall))) (fun y hy ↦ ?_)).trans (le_max_right _ _)
+    -- The derivative of order `n` of the right side of the equation at `y`.
+    have hy := hin y (ball_subset_closedBall hy)
+    exact norm_iteratedFDeriv_laplacian_le_of_eq isOpen_ball (h4 y hy) hU hP hΔ (hUε y (h3 y hy))
+      (fun j hj ↦ hCn j hj y hy) fun j hj ↦ hPQ j (by omega) y (h3 y hy)
+
+/-- **The local estimate of every order.** For a degree `m`, an order `n` and a radius `R ≥ 1` there
+is a constant `B ≥ 0` with the following property. Let `u` solve the regularized scalar equation
+`Δ u = (exp (2 u) |f|² - 1) / 8`, `f(w) = ∏_{a ∈ D} (w - a)`, `card D = m`, with `u + m log |z| → 0`
+at infinity and `exp (2 u) |f|² ≤ 1`. If no point of `D` lies in the annulus
+`R ≤ |z₀ - a| < 4 R`, then the derivative of order `n` of `exp (2 u) |f|²` at `z₀` is at most
+`B`. -/
+private theorem exists_norm_iteratedFDeriv_le_of_annulus (m n : ℕ) {R : ℝ} (hR : 1 ≤ R) :
+    ∃ B, 0 ≤ B ∧ ∀ (D : Multiset ℂ) (u : ℂ → ℝ) (z₀ : ℂ), Multiset.card D = m →
+      ContDiff ℝ ∞ u →
+      (∀ z, Δ u z = (Real.exp (2 * u z) * ‖(D.map fun a ↦ z - a).prod‖ ^ 2 - 1) / 8) →
+      Tendsto (fun z ↦ u z + Multiset.card D * Real.log ‖z‖) (cocompact ℂ) (𝓝 0) →
+      (∀ z, Real.exp (2 * u z) * ‖(D.map fun a ↦ z - a).prod‖ ^ 2 ≤ 1) →
+      (∀ a ∈ D, ¬(R ≤ ‖z₀ - a‖ ∧ ‖z₀ - a‖ < 4 * R)) →
+      ‖iteratedFDeriv ℝ n (fun w ↦ Real.exp (2 * u w) * ‖(D.map fun a ↦ w - a).prod‖ ^ 2) z₀‖ ≤
+        B := by
+  have hR₀ : 0 < R := by linarith
+  obtain ⟨Q₀, hQ₀, hQ₀b⟩ := exists_norm_iteratedFDeriv_sq_norm_prod_sub_le n (4 * R)
+  set ε := amplitudeBound m R
+  set Q := Q₀ ^ m
+  obtain ⟨C, hC⟩ := exists_norm_iteratedFDeriv_le_of_laplacian_eq n hR₀ ε Q
+  refine ⟨2 ^ n * (n ! * Real.exp (2 * ε) * max 1 (2 * C) ^ (n + 1)) * Q, by positivity,
+    fun D u z₀ hm hu hΔ hbc hle hann ↦ ?_⟩
+  -- Split the zeros into the near ones, within `R` of `z₀`, and the far ones, beyond `4 R`.
+  obtain ⟨N, F, rfl, hN, hF⟩ := exists_eq_add_of_annulus hann
+  set U : ℂ → ℝ := u + fun w ↦ Real.log ‖(F.map fun a ↦ w - a).prod‖ with hU_def
+  set P : ℂ → ℝ := fun w ↦ ‖(N.map fun a ↦ w - a).prod‖ ^ 2
+  have hF₀ (w : ℂ) (hw : w ∈ ball z₀ (4 * R)) := prod_sub_ne_zero_of_mem_ball hF hw
+  have hz₀ : z₀ ∈ ball z₀ (4 * R) := mem_ball_self (by linarith)
+  have hUs (w : ℂ) (hw : w ∈ ball z₀ (4 * R)) : ContDiffAt ℝ ∞ U w :=
+    hu.contDiffAt.add (contDiffAt_log_norm_prod_sub (hF₀ w hw))
+  have hPs : ContDiff ℝ ∞ P :=
+    (((differentiable_prod_sub N).contDiff (n := ∞)).restrict_scalars ℝ).norm_sq ℝ
+  -- On the disc of radius `4 R`, `exp (2 u) |f|² = exp (2 U) P`, and `Δ U = (exp (2 U) P - 1) / 8`.
+  have hsplit (w : ℂ) (hw : w ∈ ball z₀ (4 * R)) :
+      Real.exp (2 * u w) * ‖((N + F).map fun a ↦ w - a).prod‖ ^ 2 = Real.exp (2 * U w) * P w :=
+    (exp_two_mul_add_log_norm_prod_sub_mul_sq (hF₀ w hw)).symm
+  have hΔU (w : ℂ) (hw : w ∈ ball z₀ (4 * R)) :
+      Δ U w = (Real.exp (2 * U w) * P w - 1) / 8 := by
+    rw [hU_def, laplacian_add_log_norm_prod_sub_eq hu hΔ (hF₀ w hw), hsplit w hw]
+  have hUε (w : ℂ) (hw : w ∈ closedBall z₀ (3 * R)) : |U w| ≤ ε := by
+    have h := abs_add_log_norm_prod_sub_le hu hΔ hbc hle hR hN hF hw
+    rw [hm] at h
+    exact h
+  have hPQ (i : ℕ) (hi : i ≤ n) (w : ℂ) (hw : w ∈ closedBall z₀ (3 * R)) :
+      ‖iteratedFDeriv ℝ i P w‖ ≤ Q := by
+    refine (hQ₀b N w (fun a ha ↦ ?_) i hi).trans (pow_le_pow_right₀ hQ₀
+      (hm ▸ Multiset.card_le_card (Multiset.le_add_right N F)))
+    have := norm_sub_le_norm_sub_add_norm_sub w z₀ a
+    rw [← dist_eq_norm w z₀] at this
+    linarith [mem_closedBall.1 hw, hN a ha]
+  have hCz := hC U P z₀ hUs (fun w _ ↦ hPs.contDiffAt) hΔU hUε hPQ
+  have heq : (fun w ↦ Real.exp (2 * u w) * ‖((N + F).map fun a ↦ w - a).prod‖ ^ 2) =ᶠ[𝓝 z₀]
+      fun w ↦ Real.exp (2 * U w) * P w :=
+    Filter.eventuallyEq_of_mem (isOpen_ball.mem_nhds hz₀) hsplit
+  rw [(heq.iteratedFDeriv ℝ n).self_of_nhds]
+  exact norm_iteratedFDeriv_exp_two_mul_mul_le isOpen_ball hz₀ hUs (fun w _ ↦ hPs.contDiffAt)
+    (hUε z₀ (mem_closedBall_self (by linarith)))
+    (fun j hj ↦ hCz j hj z₀ (mem_closedBall_self (by positivity)))
+    fun j hj ↦ hPQ j hj z₀ (mem_closedBall_self (by linarith))
+
+/-- **Uniform bounds on the derivatives of `|α|²` of every order.** For every degree `m` and order
+`n` there is a constant `K ≥ 0` such that every smooth plane vortex with the degree-`m` end framing
+satisfies `‖Dⁿ |α|²‖ ≤ K` on the whole plane. -/
+theorem exists_norm_iteratedFDeriv_normSq_le (m n : ℕ) :
+    ∃ K, 0 ≤ K ∧ ∀ x : ℂ → EuclideanSpace ℝ (Fin 4), ContDiff ℝ ∞ x →
+      (∀ z, equation x z = 0) →
+      Tendsto (fun z ↦ sectionValue x z * ((z / (‖z‖ : ℂ)) ^ m)⁻¹) (cocompact ℂ) (𝓝 1) →
+      ∀ z, ‖iteratedFDeriv ℝ n (fun w ↦ 4 * (x w 2 ^ 2 + x w 3 ^ 2)) z‖ ≤ K := by
+  have h (k : ℕ) := exists_norm_iteratedFDeriv_le_of_annulus m n
+    (one_le_pow₀ (by norm_num : (1 : ℝ) ≤ 4) : (1 : ℝ) ≤ 4 ^ k)
+  choose B hB₀ hB using h
+  refine ⟨∑ k ∈ Finset.range (m + 1), B k, Finset.sum_nonneg fun k _ ↦ hB₀ k,
+    fun x hx hsol hframe z ↦ ?_⟩
+  obtain ⟨D, u, rfl, hu, hΔ, hbc, hle, -, hs⟩ := exists_amplitude_of_framed hx hsol hframe
+  obtain ⟨k, hk, hann⟩ := exists_le_card_forall_not_annulus D z
+  have h := hB k D u z rfl hu hΔ hbc hle hann
+  rw [funext hs]
+  exact h.trans (Finset.single_le_sum (f := B) (fun j _ ↦ hB₀ j)
+    (Finset.mem_range.2 (Nat.lt_succ_of_le hk)))
 
 end TauCeti.Vortex

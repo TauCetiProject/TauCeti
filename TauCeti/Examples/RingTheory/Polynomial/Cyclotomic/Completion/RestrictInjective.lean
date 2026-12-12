@@ -97,7 +97,7 @@ example : Function.Injective (reduce (g := fun k : ℕ ↦ (cyclotomic 1 ℤ * c
 example : Function.Injective
     (restrict ℤ (Set.singleton_subset_iff.2 (Set.mem_insert 1 {2}) : ({1} : Set ℕ) ⊆ {1, 2})) :=
   restrict_injective_of_isCycloAdjConnected
-    (isCycloAdjConnected_pair_iff.2
+    (Relation.isChainConnectedOn_pair_iff.2
       (cycloAdjacent_int_iff.2 (.inr ⟨2, Nat.prime_two, 1, one_pos, .inr rfl⟩)))
     (Set.singleton_nonempty 1) _
 

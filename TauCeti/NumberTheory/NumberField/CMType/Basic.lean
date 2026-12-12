@@ -418,6 +418,12 @@ theorem StarCompCommute.of_ringEquiv [StarCompCommute E] (e : E ≃+* E₀) : St
     simp only [RingHom.comp_assoc, ← RingHom.star_comp_right]
     exact StarCompCommute.star_comp σ (φ.comp e.toRingHom)
 
+/-- Postcomposing with an endomorphism of `ℂ` keeps an embedding non-real. -/
+theorem StarCompCommute.star_comp_ne [StarCompCommute E] (σ : ℂ →+* ℂ) {φ : E →+* ℂ}
+    (hφ : star φ ≠ φ) : star (σ.comp φ) ≠ σ.comp φ := by
+  rw [star_comp]
+  exact fun h ↦ hφ (RingHom.ext fun x ↦ σ.injective (RingHom.congr_fun h x))
+
 /-- On a CM field, complex conjugation commutes with every ring endomorphism of `ℂ` on
 embeddings (`RingHom.star_comp`). -/
 instance instStarCompCommuteOfIsCMField {K : Type*} [Field K] [CharZero K]

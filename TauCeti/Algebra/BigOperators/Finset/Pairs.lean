@@ -44,6 +44,8 @@ by `ℕ`, and the positions of `Fin n` form the initial segment of length `n.cho
 
 * `TauCeti.sum_fin_product_eq_sum_antidiagonal`: a sum over the pairs of `Fin n × Fin n` with
   coordinate sum `d < n`, as a sum over the antidiagonal `antidiagonal d` in `ℕ × ℕ`.
+* `TauCeti.sum_finStrictUpper_eq_sum_range_sum_Ico`: a sum over the strictly increasing pairs of
+  `Fin n` as the iterated sum over `i < n` and `i < j < n`.
 * `TauCeti.sum_symmetric_pairs`: a symmetric double sum is its diagonal plus twice the sum
   over strictly increasing pairs.
 * `TauCeti.sum_univ_prod_eq_sum_lt_add_swap`: a sum over all ordered pairs of a function vanishing
@@ -181,6 +183,24 @@ open Finset
 
 /-- Strictly increasing pairs of indices in `Fin n`. -/
 abbrev FinStrictUpper (n : ℕ) := {p : Fin n × Fin n // p.1 < p.2}
+
+/-- A sum over the strictly increasing pairs `i < j` of `Fin n` is the iterated sum over `i < n`
+and `i < j < n`. -/
+theorem sum_finStrictUpper_eq_sum_range_sum_Ico {M : Type*} [AddCommMonoid M] (n : ℕ)
+    (f : ℕ → ℕ → M) :
+    ∑ p : FinStrictUpper n, f p.val.1 p.val.2 = ∑ i ∈ range n, ∑ j ∈ Ico (i + 1) n, f i j := by
+  classical
+  rw [← Finset.sum_subtype (univ.filter fun x : Fin n × Fin n ↦ x.1 < x.2)
+      (by simp) (fun x : Fin n × Fin n ↦ f x.1 x.2),
+    Finset.sum_filter, Fintype.sum_prod_type]
+  simp only [Fin.lt_def]
+  rw [Fin.sum_univ_eq_sum_range (fun i ↦ ∑ j : Fin n, if i < (j : ℕ) then f i j else 0)]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [Fin.sum_univ_eq_sum_range (fun j ↦ if i < j then f i j else 0), ← Finset.sum_filter]
+  congr 1
+  ext j
+  simp only [Finset.mem_filter, Finset.mem_range, Finset.mem_Ico]
+  omega
 
 /-- The strictly upper positions in size `n + 1` consist of the first row off the diagonal
 and the strictly upper positions in the trailing block. -/

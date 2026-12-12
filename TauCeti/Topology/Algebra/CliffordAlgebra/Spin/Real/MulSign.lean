@@ -22,6 +22,8 @@ subspace topology of `Spin(n)` and the discrete topology of `ℤ/2`
 ## Main results
 
 * `CliffordAlgebra.continuous_realCliffordSpinMulSign`: the multiplication is continuous.
+* `CliffordAlgebra.isEmbedding_realCliffordSpinMulSign_one`: the signs `ε ↦ μ (1, ε)` embed `ℤ/2`
+  in `Spin(n)`.
 -/
 
 public section
@@ -37,5 +39,12 @@ theorem continuous_realCliffordSpinMulSign : Continuous (realCliffordSpinMulSign
       g.1 * (realCliffordSpinDoubleCoverZero n).inl g.2 :=
     continuous_fst.mul (continuous_of_discreteTopology.comp continuous_snd)
   exact h.congr fun g ↦ (realCliffordSpinMulSign_apply n g.1 g.2).symm
+
+/-- The signs `ε ↦ μ (1, ε)` form an embedded copy of `ℤ/2` in `Spin(n)`. -/
+theorem isEmbedding_realCliffordSpinMulSign_one :
+    Topology.IsEmbedding fun ε : Multiplicative (ZMod 2) ↦ realCliffordSpinMulSign n (1, ε) := by
+  simp only [realCliffordSpinMulSign_apply, one_mul]
+  exact (continuous_of_discreteTopology.isClosedEmbedding
+    (realCliffordSpinDoubleCoverZero n).inl_injective).isEmbedding
 
 end CliffordAlgebra

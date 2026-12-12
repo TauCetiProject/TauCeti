@@ -14,6 +14,7 @@ import all Mathlib.MeasureTheory.Constructions.Pi
 import TauCeti.Algebra.BigOperators.Group.Finset.Equiv
 import TauCeti.MeasureTheory.Constructions.BorelSpace.Order
 import TauCeti.MeasureTheory.MeasurableSpace.Pi.Basic
+import TauCeti.MeasureTheory.Measure.Prod
 
 /-!
 # Coordinate projections of finite product measures
@@ -34,7 +35,10 @@ the reverse direction (`MeasurableEquiv.piFinSuccAbove_zero_symm_apply_eq_cons`)
 `Fin.cons` carries the product of a measure `μ` on `α 0` with the product measure `Measure.pi ν`
 on `∀ i : Fin n, α i.succ` to the product measure `Measure.pi (Fin.cons μ ν)` on
 `∀ i : Fin (n + 1), α i`; this is Mathlib's `MeasureTheory.measurePreserving_piFinSuccAbove` at
-`0`, stated for `Fin.cons`.
+`0`, stated for `Fin.cons`. Applied to both points of a pair, it carries
+`(μ ⊗ μ) ⊗ (Measure.pi ν ⊗ Measure.pi ν)` to the square of `Measure.pi (Fin.cons μ ν)`, which
+splits an integral over pairs of points into one over pairs of first coordinates and one over pairs
+of remaining coordinates.
 
 **Currying.** A product measure over the pairs `⟨i, j⟩` of a sigma type is the product over `i`
 of the product measures over `j`: `MeasurableEquiv.piCurry` carries one to the other. Mathlib has
@@ -96,7 +100,9 @@ the product measure to `(μ 0 ⊗ μ 2) ⊗ (μ 1 ⊗ μ 3)`.
 **Nonzero products.** A finite product of nonzero σ-finite measures is nonzero, since its total
 mass is the product of the nonzero total masses of the factors. Mathlib has no such `NeZero`
 instance for `Measure.pi`. Likewise a finite product of measures that are each zero or a
-probability measure is zero or a probability measure.
+probability measure is zero or a probability measure. The factors `Fin.tail μ i = μ i.succ` of
+the tail of a family of σ-finite or probability measures are again σ-finite or probability
+measures.
 
 **Boxes without σ-finiteness.** A finite product measure gives a box `Set.univ.pi s` at most the
 product of the measures of its sides, for arbitrary factors and sides. Mathlib's
@@ -129,6 +135,8 @@ product volumes `volume ⊗ volume` on the factors `α i × β i`, combining Mat
   embedding is measure preserving;
 * `MeasureTheory.Measure.measurePreserving_finCons` — prepending a coordinate with `Fin.cons` is
   measure preserving;
+* `MeasureTheory.Measure.measurePreserving_finCons_prod` — prepending first coordinates to both
+  points of a pair is measure preserving;
 * `TauCeti.measurePreserving_piCurry` — currying a product measure over a sigma type is measure
   preserving;
 * `TauCeti.measurePreserving_pi_fiberwise` — applying measure-preserving maps to disjoint fibres
@@ -332,6 +340,23 @@ theorem _root_.MeasureTheory.Measure.measurePreserving_finCons {n : ℕ}
     (measurePreserving_piFinSuccAbove (Fin.cons μ ν : ∀ i, Measure (α i)) 0).symm
   exact h.congr measurable_id.comp_finCons <| .of_forall fun p ↦
     MeasurableEquiv.piFinSuccAbove_zero_symm_apply_eq_cons p.1 p.2
+
+/-- **Prepending first coordinates to a pair of points.** Applying `Fin.cons` in each factor,
+`((a, a'), (y, y')) ↦ (Fin.cons a y, Fin.cons a' y')` carries
+`(μ.prod μ).prod ((Measure.pi ν).prod (Measure.pi ν))` to the square of
+`Measure.pi (Fin.cons μ ν)`: the two `Fin.cons` maps of
+`MeasureTheory.Measure.measurePreserving_finCons`, after regrouping the factors with
+`MeasureTheory.measurePreserving_prodProdProdComm`. -/
+theorem _root_.MeasureTheory.Measure.measurePreserving_finCons_prod {n : ℕ}
+    {α : Fin (n + 1) → Type*} [∀ i, MeasurableSpace (α i)] (μ : Measure (α 0))
+    (ν : ∀ i : Fin n, Measure (α i.succ)) [SigmaFinite μ] [∀ i, SigmaFinite (ν i)] :
+    MeasurePreserving
+      (fun z : (α 0 × α 0) × ((∀ i : Fin n, α i.succ) × (∀ i : Fin n, α i.succ)) ↦
+        ((Fin.cons z.1.1 z.2.1 : ∀ i, α i), (Fin.cons z.1.2 z.2.2 : ∀ i, α i)))
+      ((μ.prod μ).prod ((Measure.pi ν).prod (Measure.pi ν)))
+      ((Measure.pi (Fin.cons μ ν)).prod (Measure.pi (Fin.cons μ ν))) :=
+  have h := Measure.measurePreserving_finCons μ ν
+  (h.prod h).comp (measurePreserving_prodProdProdComm _ _ _ _)
 
 /-- **Currying a finite product measure.** A product measure indexed by the pairs `⟨i, j⟩` with
 `j : κ i` is carried by `MeasurableEquiv.piCurry` to the product over `i` of the product measures
@@ -753,6 +778,20 @@ instance instIsZeroOrProbabilityMeasurePi {ι : Type*} [Fintype ι] {α : ι →
     exact Or.inl (Finset.prod_eq_zero (Finset.mem_univ i) hi)
   · exact Or.inr (Finset.prod_eq_one fun i _ ↦
       (IsZeroOrProbabilityMeasure.measure_univ (μ := μ i)).resolve_left fun hi ↦ h ⟨i, hi⟩)
+
+/-- The factors of `Fin.tail μ` are σ-finite when those of `μ` are: `Fin.tail μ i` unfolds to
+`μ i.succ`. -/
+instance instSigmaFiniteFinTail {n : ℕ} {α : Fin (n + 1) → Type*} [∀ i, MeasurableSpace (α i)]
+    (μ : ∀ i, Measure (α i)) [∀ i, SigmaFinite (μ i)] (i : Fin n) :
+    SigmaFinite (Fin.tail μ i) :=
+  inferInstanceAs (SigmaFinite (μ i.succ))
+
+/-- The factors of `Fin.tail μ` are probability measures when those of `μ` are: `Fin.tail μ i`
+unfolds to `μ i.succ`. -/
+instance instIsProbabilityMeasureFinTail {n : ℕ} {α : Fin (n + 1) → Type*}
+    [∀ i, MeasurableSpace (α i)] (μ : ∀ i, Measure (α i)) [∀ i, IsProbabilityMeasure (μ i)]
+    (i : Fin n) : IsProbabilityMeasure (Fin.tail μ i) :=
+  inferInstanceAs (IsProbabilityMeasure (μ i.succ))
 
 variable {ι : Type*} [Finite ι] {α : ι → Type*} [∀ i, MeasurableSpace (α i)]
 

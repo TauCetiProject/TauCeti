@@ -41,6 +41,8 @@ bundle along such a morphism is
 * `AlgebraicGeometry.Scheme.Hom.isSectionLift_id`,
   `AlgebraicGeometry.Scheme.Hom.IsSectionLift.comp`: the identity map is a lift of the identity
   morphism, and lifts compose.
+* `AlgebraicGeometry.Scheme.Hom.isSectionLift_appTop`: pull-back of global functions is a lift
+  between the structure sheaves.
 * `AlgebraicGeometry.Scheme.Hom.IsSectionLift.map_smul`,
   `AlgebraicGeometry.Scheme.Hom.IsSectionLift.map_base_smul`: a lift of `f` is semilinear over
   `f.appTop`, and linear over `R` when `f` is a morphism over `Spec R`.
@@ -51,6 +53,9 @@ bundle along such a morphism is
   `AlgebraicGeometry.Scheme.Hom.IsSectionLift.exists_eq_base_smul`: two lifts to an invertible
   sheaf differ by a unit global function of the source, and by an element of `R` when the source is
   a scheme over `Spec R` all of whose global functions come from `R`.
+* `AlgebraicGeometry.Scheme.Hom.IsSectionLift.nonvanishingLocus_apply`: for a lift `Φ` of `f`
+  between invertible sheaves, the nonvanishing locus of `Φ s` is the preimage under `f` of that of
+  `s`.
 * `TauCeti.AlgebraicGeometry.exists_isSectionLift_iff`: a lift of `f` from a line bundle `L` to a
   line bundle `L'` exists exactly when `[L'] = f^* [L]`.
 * `TauCeti.AlgebraicGeometry.exists_linearMap_isSectionLift_iff`: for `f` over `Spec R`, an
@@ -108,6 +113,17 @@ theorem isSectionLift_id (M : X.Modules) : IsSectionLift (𝟙 X) M M id :=
   ⟨(Scheme.Modules.pullbackId X).app M, fun s ↦ by
     rw [pullbackSectionsLE_top]
     exact (pullbackSections_id M ⊤ s).symm⟩
+
+open MonoidalCategory in
+/-- Pull-back of global functions along a morphism `f` is a lift of `f` from the structure sheaf to
+the structure sheaf. -/
+theorem isSectionLift_appTop (f : X' ⟶ X) :
+    f.IsSectionLift (𝟙_ X.Modules) (𝟙_ X'.Modules) f.appTop := by
+  refine isSectionLift_iff.2 ⟨Scheme.Modules.pullbackObjUnitIso f, fun r ↦ ?_⟩
+  have h := pullbackObjUnitIso_hom_app_pullbackSections_ε f ⊤ r
+  simp only [Scheme.Modules.sectionsFunctor_ε] at h
+  rw [pullbackSectionsLE_top]
+  exact h.symm
 
 namespace IsSectionLift
 
@@ -189,6 +205,16 @@ theorem isSectionLift_iff_exists_units_eq_smul
   rintro ⟨u, hu⟩
   obtain rfl : Ψ = _ := funext hu
   exact hΦ.units_smul u
+
+/-- A lift `Φ` of a morphism `f` between invertible sheaves pulls nonvanishing loci back: the locus
+where `Φ s` does not vanish is the preimage under `f` of the locus where `s` does not vanish. -/
+theorem nonvanishingLocus_apply [TauCeti.AlgebraicGeometry.SheafOfModules.isInvertible X M]
+    [TauCeti.AlgebraicGeometry.SheafOfModules.isInvertible X' M']
+    (hΦ : f.IsSectionLift M M' Φ) (s : Γ(M, ⊤)) :
+    M'.nonvanishingLocus (Φ s) = f ⁻¹ᵁ M.nonvanishingLocus s := by
+  obtain ⟨e, he⟩ := isSectionLift_iff.1 hΦ
+  rw [he, Scheme.Modules.nonvanishingLocus_hom_app,
+    Scheme.Hom.nonvanishingLocus_pullbackSectionsLE, top_inf_eq]
 
 section Proportional
 

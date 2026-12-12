@@ -35,7 +35,8 @@ covariant tensor, making it independent of any choice of basis.
   canonical covariant tensor is `∑ᵢ bᵢ ⊗ b'ᵢ`, where `b'` is the dual basis of `b` for the inner
   product.
 * `LinearMap.BilinMap.metricTrace_eq_sum`: in an orthonormal basis, the metric trace is the sum of
-  the diagonal values.
+  the diagonal values, so it is at most the dimension times a bound on these
+  (`LinearMap.BilinMap.norm_metricTrace_le`).
 * `LinearMap.BilinMap.metricTrace_eq_sum_dualBasis`: in an arbitrary basis, the metric trace pairs
   the basis with its metric dual basis.
 * `LinearMap.BilinMap.metricTrace_eq_sum_inv_gram`: in an arbitrary basis, the metric trace
@@ -104,6 +105,14 @@ theorem metricTrace_eq_sum {ι : Type*} [Fintype ι] (B : BilinMap ℝ W N)
     (b : OrthonormalBasis ι ℝ W) : metricTrace B = ∑ i, B (b i) (b i) := by
   rw [metricTrace_apply, InnerProductSpace.canonicalCovariantTensor_eq_sum W b, map_sum]
   simp only [TensorProduct.lift.tmul]
+
+/-- The metric trace of a bilinear map with values in a normed space is at most the dimension
+times a bound on its diagonal values in an orthonormal basis. -/
+theorem norm_metricTrace_le {G : Type*} [SeminormedAddCommGroup G] [NormedSpace ℝ G] {ι : Type*}
+    [Fintype ι] (B : BilinMap ℝ W G) (b : OrthonormalBasis ι ℝ W) {C : ℝ}
+    (hB : ∀ i, ‖B (b i) (b i)‖ ≤ C) : ‖metricTrace B‖ ≤ Module.finrank ℝ W * C := by
+  rw [metricTrace_eq_sum B b, Module.finrank_eq_card_basis b.toBasis]
+  simpa using norm_sum_le_of_le Finset.univ fun i _ ↦ hB i
 
 /-- On a real inner product line, the metric trace is the value on any unit vector
 in both slots. -/

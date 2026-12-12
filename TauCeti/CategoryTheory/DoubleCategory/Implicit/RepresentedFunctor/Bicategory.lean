@@ -230,7 +230,9 @@ private theorem generatorPrelax_whiskerRight {a b c : O₁}
   exact (Cell.cast_heq ..).trans (hc'.trans (Cell.cast_heq ..).symm)
 
 include hF in
-private theorem map_generator_leftUnitor_heq {a b : O₁} (f : @Quiver.Hom O₁ H₁ a b) :
+/-- A representation-preserving double functor preserves the generator left unitor square,
+with the mapped boundaries identified by heterogeneous equality. -/
+theorem map_generator_leftUnitor_heq {a b : O₁} (f : @Quiver.Hom O₁ H₁ a b) :
     F.map (@CategoryTheory.Bicategory.leftUnitor R₁.GeneratorBicategory
       (inferInstance) ⟨a⟩ ⟨b⟩ f).hom.hom.cell ≍
       (@CategoryTheory.Bicategory.leftUnitor R₂.GeneratorBicategory
@@ -262,7 +264,9 @@ private theorem map_generator_leftUnitor_heq {a b : O₁} (f : @Quiver.Hom O₁ 
   exact hc'
 
 include hF in
-private theorem map_generator_rightUnitor_heq {a b : O₁} (f : @Quiver.Hom O₁ H₁ a b) :
+/-- A representation-preserving double functor preserves the generator right unitor square,
+with the mapped boundaries identified by heterogeneous equality. -/
+theorem map_generator_rightUnitor_heq {a b : O₁} (f : @Quiver.Hom O₁ H₁ a b) :
     F.map (@CategoryTheory.Bicategory.rightUnitor R₁.GeneratorBicategory
       (inferInstance) ⟨a⟩ ⟨b⟩ f).hom.hom.cell ≍
       (@CategoryTheory.Bicategory.rightUnitor R₂.GeneratorBicategory

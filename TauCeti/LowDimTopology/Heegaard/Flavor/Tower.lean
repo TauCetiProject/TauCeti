@@ -11,6 +11,7 @@ public import TauCeti.LowDimTopology.Heegaard.Grading
 import Mathlib.Algebra.Order.Floor.Semiring
 import Mathlib.Tactic.Linarith
 import TauCeti.Algebra.DirectSum.Component
+import TauCeti.Algebra.Module.GradedModule.Polynomial
 
 /-!
 # The graded flavor homologies and the bottom of the tower in `HF⁺`
@@ -31,7 +32,9 @@ locates the bottom of the image of `HF^∞` in `HF⁺`.
 * **`HF⁺` is bounded below.** A nonzero chain of `CF⁺ = CF^∞ ⧸ CF⁻` involves some `U ^ k x` with
   `k < 0`, of degree `gr(x) - 2 k ≥ gr(x) + 2`. So the degree of a nonzero homogeneous class of
   `HF⁺` is `gr(x) + 2 (k + 1)` for some generator `x` and some `k : ℕ`
-  (`IsMaslovGrading.exists_eq_add_two_mul_of_mem_plusHomologyGrading_piece`).
+  (`IsMaslovGrading.exists_eq_add_two_mul_of_mem_plusHomologyGrading_piece`). Dually, `HF⁻` is
+  bounded above: a nonzero homogeneous class of `HF⁻` has degree `gr(x) - 2 k`
+  (`IsMaslovGrading.exists_eq_sub_two_mul_of_mem_minusHomologyGrading_piece`).
 * **The bottom of the tower.** The degrees of the nonzero homogeneous classes in the image of
   `HF^∞ → HF⁺` form the set `IsMaslovGrading.towerDegrees`. It is nonempty exactly when the image
   is nonzero (`IsMaslovGrading.towerDegrees_nonempty_iff`), that is when `HF⁻` has positive rank
@@ -92,10 +95,14 @@ so the normalization of the absolute grading is not part of this file. As in
   `HF⁻ → HF^∞ → HF⁺` have degree `0`.
 * `IsMaslovGrading.exists_eq_add_two_mul_of_mem_plusHomologyGrading_piece`: the degrees of the
   nonzero homogeneous classes of `HF⁺`.
+* `IsMaslovGrading.exists_eq_sub_two_mul_of_mem_minusHomologyGrading_piece`: the degrees of the
+  nonzero homogeneous classes of `HF⁻`.
 * `TauCeti.HeegaardRegionSystem.IsMaslovGrading.towerDegrees_nonempty_iff`: the tower degrees are
   nonempty exactly when the image of `HF^∞` in `HF⁺` is nonzero.
 * `TauCeti.HeegaardRegionSystem.IsMaslovGrading.isLeast_towerBottom`: the bottom of the tower is
   the least tower degree.
+* `TauCeti.HeegaardRegionSystem.IsMaslovGrading.towerBottom_eq_of_towerDegrees_eq`: the bottom of
+  the tower depends only on the tower degrees.
 * `TauCeti.HeegaardRegionSystem.IsMaslovGrading.add_two_mem_towerDegrees`: the tower degrees go up
   in steps of two.
 * `TauCeti.HeegaardRegionSystem.IsMaslovGrading.towerBottom_add_const`: shifting the grading by `c`
@@ -140,6 +147,14 @@ theorem isHomogeneous_minusDifferential_minusGrading (h : H.IsMaslovGrading χ g
   rw [minusGrading_piece]
   exact h.isHomogeneous_minusDifferential
 
+/-- The infinity differential, as a map over `(ZMod 2)[X]`, has degree `-1` for the grading
+`TauCeti.HeegaardRegionSystem.infinityGrading` of `CF^∞`. -/
+theorem isHomogeneous_infinityDifferential_infinityGrading (h : H.IsMaslovGrading χ gr) :
+    LinearMap.IsHomogeneous ((H.infinityDifferential χ).restrictScalars (ZMod 2)[X])
+      (H.infinityGrading (ZMod 2) gr).piece (H.infinityGrading (ZMod 2) gr).piece (-1) := by
+  rw [infinityGrading_piece]
+  exact h.isHomogeneous_infinityDifferential.restrictScalars _
+
 variable (hd) in
 /-- The **grading of `HF⁻`** by a Maslov grading `gr`: its piece of degree `q` consists of the
 classes of cycles of `CF⁻` of degree `q`, in which `U ^ k x` has degree `gr(x) - 2 k`. -/
@@ -153,8 +168,7 @@ classes of cycles of `CF^∞` of degree `q`, in which `U ^ k x` has degree `gr(x
 integer `k`. -/
 noncomputable def infinityHomologyGrading (h : H.IsMaslovGrading χ gr) :
     InternalGrading (ZMod 2) (H.infinityHomology χ hd) ℚ :=
-  (H.infinityGrading (ZMod 2) gr).homology
-    (by rw [infinityGrading_piece]; exact h.isHomogeneous_infinityDifferential.restrictScalars _)
+  (H.infinityGrading (ZMod 2) gr).homology h.isHomogeneous_infinityDifferential_infinityGrading
     (restrictScalars_infinityDifferential_comp_self_eq_zero hd)
 
 variable (hd) in
@@ -165,6 +179,26 @@ noncomputable def plusHomologyGrading (h : H.IsMaslovGrading χ gr) :
     InternalGrading (ZMod 2) (H.plusHomology χ hd) ℚ :=
   (H.plusGrading (ZMod 2) gr).homology h.isHomogeneous_plusDifferential
     (plusDifferential_comp_self_eq_zero hd)
+
+/-- The grading of `HF⁻` is the grading of the homology of `CF⁻` with its grading by `gr`. -/
+theorem minusHomologyGrading_def (h : H.IsMaslovGrading χ gr) :
+    h.minusHomologyGrading hd =
+      (H.minusGrading (ZMod 2) gr).homology h.isHomogeneous_minusDifferential_minusGrading hd :=
+  (rfl)
+
+/-- The grading of `HF^∞` is the grading of the homology of `CF^∞` with its grading by `gr`. -/
+theorem infinityHomologyGrading_def (h : H.IsMaslovGrading χ gr) :
+    h.infinityHomologyGrading hd =
+      (H.infinityGrading (ZMod 2) gr).homology h.isHomogeneous_infinityDifferential_infinityGrading
+        (restrictScalars_infinityDifferential_comp_self_eq_zero hd) :=
+  (rfl)
+
+/-- The grading of `HF⁺` is the grading of the homology of `CF⁺` with its grading by `gr`. -/
+theorem plusHomologyGrading_def (h : H.IsMaslovGrading χ gr) :
+    h.plusHomologyGrading hd =
+      (H.plusGrading (ZMod 2) gr).homology h.isHomogeneous_plusDifferential
+        (plusDifferential_comp_self_eq_zero hd) :=
+  (rfl)
 
 /-- A class of `HF⁻` has degree `q` exactly when it is the class of a cycle of degree `q`. -/
 theorem mem_minusHomologyGrading_piece_iff (h : H.IsMaslovGrading χ gr) {q : ℚ}
@@ -212,6 +246,20 @@ theorem X_smul_mem_plusHomologyGrading_piece (h : H.IsMaslovGrading χ gr) {q : 
     {y : H.plusHomology χ hd} (hy : y ∈ (h.plusHomologyGrading hd).piece q) :
     (X : (ZMod 2)[X]) • y ∈ (h.plusHomologyGrading hd).piece (q - 2) :=
   X_smul_mem_plusGrading_homology_piece _ _ hy
+
+/-- **`U ^ k` lowers the degree of `HF⁻` by `2 k`.** -/
+theorem X_pow_smul_mem_minusHomologyGrading_piece (h : H.IsMaslovGrading χ gr) {q : ℚ}
+    {y : H.minusHomology χ hd} (hy : y ∈ (h.minusHomologyGrading hd).piece q) (k : ℕ) :
+    (X : (ZMod 2)[X]) ^ k • y ∈ (h.minusHomologyGrading hd).piece (q - 2 * k) := by
+  simpa only [nsmul_eq_mul, mul_comm] using
+    InternalGrading.X_pow_smul_mem_piece (fun _ _ => h.X_smul_mem_minusHomologyGrading_piece) k hy
+
+/-- **`U ^ k` lowers the degree of `HF⁺` by `2 k`.** -/
+theorem X_pow_smul_mem_plusHomologyGrading_piece (h : H.IsMaslovGrading χ gr) {q : ℚ}
+    {y : H.plusHomology χ hd} (hy : y ∈ (h.plusHomologyGrading hd).piece q) (k : ℕ) :
+    (X : (ZMod 2)[X]) ^ k • y ∈ (h.plusHomologyGrading hd).piece (q - 2 * k) := by
+  simpa only [nsmul_eq_mul, mul_comm] using
+    InternalGrading.X_pow_smul_mem_piece (fun _ _ => h.X_smul_mem_plusHomologyGrading_piece) k hy
 
 /-- The grading of `HF⁻` is the grading `TauCeti.InternalGrading.homology` of the homology of the
 minus differential, in the form consumed by the generic degree computations outside this module. -/
@@ -271,6 +319,19 @@ theorem exists_eq_add_two_mul_of_mem_plusHomologyGrading_piece (h : H.IsMaslovGr
     rw [show c = 0 from Subtype.ext (hcc' ▸ (Submodule.Quotient.mk_eq_zero _).mpr hm), map_zero]
   obtain ⟨x, -, k, hk⟩ := exists_eq_add_two_mul_of_notMem_minusLattice hc' hc'0
   exact ⟨x, k, hk⟩
+
+/-- **The degrees of `HF⁻` are bounded above.** A nonzero class of `HF⁻` of degree `q` has
+`q = gr(x) - 2 k` for a generator `x` and some `k : ℕ`: it is the class of a nonzero cycle of
+`CF⁻` of degree `q`, which has a nonzero term `U ^ k x`, of degree `gr(x) - 2 k`. -/
+theorem exists_eq_sub_two_mul_of_mem_minusHomologyGrading_piece (h : H.IsMaslovGrading χ gr)
+    {q : ℚ} {a : H.minusHomology χ hd} (ha : a ∈ (h.minusHomologyGrading hd).piece q)
+    (ha0 : a ≠ 0) : ∃ (x : H.Generator) (k : ℕ), q = gr x - 2 * k := by
+  obtain ⟨z, hz, rfl⟩ := h.mem_minusHomologyGrading_piece_iff.mp ha
+  have hz0 : (z : H.Generator →₀ (ZMod 2)[X]) ≠ 0 := fun h0 => ha0 <| by
+    rw [show z = 0 from Subtype.ext h0, map_zero]
+  obtain ⟨x, hx⟩ := Finsupp.ne_iff.mp hz0
+  obtain ⟨k, hk⟩ := Finset.ne_empty_iff_nonempty.1 (mt Polynomial.support_eq_empty.1 hx)
+  exact ⟨x, k, (mem_minusGradedPiece_iff.mp hz x k (Polynomial.mem_support_iff.1 hk)).symm⟩
 
 variable (hd) in
 /-- The **degrees of the tower** in `HF⁺`: the degrees `q` of the nonzero homogeneous classes of
@@ -364,6 +425,18 @@ theorem towerBottom_eq_of_isLeast (h : H.IsMaslovGrading χ gr) {q : ℚ}
 theorem towerBottom_eq_zero_of_range_eq_bot (h : H.IsMaslovGrading χ gr)
     (h0 : LinearMap.range (H.infinityToPlus hd) = ⊥) : h.towerBottom hd = 0 := by
   rw [towerBottom, dite_eq_right (by rw [h.towerDegrees_nonempty_iff, not_not]; exact h0)]
+
+/-- **The bottom of the tower depends only on the tower degrees**: two Maslov gradings, possibly
+of different diagrams, with the same tower degrees have the same bottom of the tower. -/
+theorem towerBottom_eq_of_towerDegrees_eq {n' : ℕ} {Point' Region' Basepoint' : Type*}
+    {H' : HeegaardRegionSystem n' Point' Region' Basepoint'} [Fintype Point'] [DecidableEq Region']
+    [Fintype Region'] [Fintype Basepoint'] {χ' : Region' → ℤ} {gr' : H'.Generator → ℚ}
+    {hd' : H'.minusDifferential χ' ∘ₗ H'.minusDifferential χ' = 0} (h : H.IsMaslovGrading χ gr)
+    (h' : H'.IsMaslovGrading χ' gr') (e : h.towerDegrees hd = h'.towerDegrees hd') :
+    h.towerBottom hd = h'.towerBottom hd' := by
+  by_cases hne : (h.towerDegrees hd).Nonempty
+  · exact (h'.towerBottom_eq_of_isLeast (e ▸ h.isLeast_towerBottom hne)).symm
+  · rw [towerBottom, towerBottom, dite_eq_right hne, dite_eq_right (e ▸ hne)]
 
 /-- **Dividing a homogeneous class by `U` in a fixed degree.** If `U • w = y` for a class `y` of
 `HF⁺` of degree `q`, then `U` times the component of `w` of degree `q + 2` is already `y`. -/

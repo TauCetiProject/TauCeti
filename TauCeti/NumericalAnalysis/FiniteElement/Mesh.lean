@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Convex.SimplicialComplex.Glue
+public import TauCeti.NumericalAnalysis.FiniteElement.Cell
 public import Mathlib.Analysis.Convex.Topology
 import TauCeti.Analysis.Convex.Combination
 import TauCeti.Analysis.Convex.Measure
@@ -158,6 +159,11 @@ theorem interior_closedInterior_subset_domainOpens (i : Fin M.numCells) :
   rw [coe_domainOpens]
   exact interior_mono (M.closedInterior_subset_domain i)
 
+/-- The open cell of each cell of a mesh lies in the open mesh domain. -/
+theorem cellOpen_le_domainOpens (i : Fin M.numCells) : (M.cell i).cellOpen ≤ M.domainOpens := by
+  rw [← SetLike.coe_subset_coe, Affine.Simplex.coe_cellOpen]
+  exact M.interior_closedInterior_subset_domainOpens i
+
 /-- The closed mesh region is the closure of its open domain. -/
 theorem closure_domainOpens :
     closure (M.domainOpens : Set (EuclideanSpace ℝ (Fin d))) = M.domain := by
@@ -292,6 +298,19 @@ theorem IsQuasiUniform.diam_le_mul_diam {d : ℕ} {T : ℕ → SimplicialMesh d}
     (h : IsQuasiUniform T τ) (n : ℕ) (i j : Fin (T n).numCells) :
     Metric.diam ((T n).cell i).closedInterior ≤ τ * Metric.diam ((T n).cell j).closedInterior :=
   ((T n).diam_le_meshSize i).trans (h n j)
+
+/-- In a quasi-uniform family, the reciprocal of each cell diameter is bounded by the
+reciprocal mesh size times the absolute value of the quasi-uniformity parameter. -/
+theorem IsQuasiUniform.inv_diam_le_mul_inv_meshSize {d : ℕ} {T : ℕ → SimplicialMesh d} {τ : ℝ}
+    (h : IsQuasiUniform T τ) (n : ℕ) (i : Fin (T n).numCells) :
+    (Metric.diam ((T n).cell i).closedInterior)⁻¹ ≤ |τ| * (T n).meshSize⁻¹ := by
+  by_cases hd : 0 < Metric.diam ((T n).cell i).closedInterior
+  · have hh := hd.trans_le ((T n).diam_le_meshSize i)
+    have hcomp := h.mono (le_abs_self τ) n i
+    field_simp
+    simpa only [mul_comm] using hcomp
+  · rw [le_antisymm (le_of_not_gt hd) Metric.diam_nonneg, inv_zero]
+    positivity [(T n).meshSize_nonneg]
 
 namespace SimplicialMesh
 

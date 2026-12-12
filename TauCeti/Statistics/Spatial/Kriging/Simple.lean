@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Probability.Moments.Covariance
 public import TauCeti.Analysis.Matrix.PosSemidef.Block
+public import TauCeti.MeasureTheory.Function.L2Space.RealQuadratic
 public import TauCeti.MeasureTheory.Integral.Bochner.Finset
 public import TauCeti.Probability.RandomField.Basic
 
@@ -31,6 +32,9 @@ vector of means.
 
 ## Main results
 
+* `TauCeti.affineMSE_smul_measure`, `TauCeti.isBestAffinePredictor_smul_measure_iff`: scaling
+  the measure scales the mean squared error and, for a positive finite factor, preserves the
+  best affine predictors.
 * `TauCeti.affineMSE_eq`: `E(Z(x₀) − c − wᵀ𝐙)² = (m(x₀) − c − wᵀ𝐦)² + k₀ − 2wᵀ𝐤 + wᵀ𝐊w`.
 * `TauCeti.exists_obsCov_mulVec_eq_crossCov`: `𝐤` lies in the column space of `𝐊`, whatever
   the rank of `𝐊`.
@@ -42,6 +46,10 @@ vector of means.
   `TauCeti.exists_isBestAffinePredictor_of_memLp` gives existence for general `Y` and `ψ`.
 * `TauCeti.isBestAffinePredictor_bestAffineWeights`, `TauCeti.integral_predictionError`: the
   chosen predictor is best, and its error has mean zero.
+* `TauCeti.IsBestAffinePredictor.integral_mul_eq_zero`,
+  `TauCeti.integral_predictionError_mul`: the normal equations, the error of a best affine
+  predictor is orthogonal to every affine combination of the observations; for centred variables
+  the intercept is zero (`TauCeti.IsBestAffinePredictor.eq_zero_of_integral_eq_zero`).
 * `TauCeti.isBestAffinePredictor_simpleKriging`: for nonsingular `𝐊` the best affine predictor
   is `m(x₀) + 𝐤ᵀ𝐊⁻¹(𝐙 − 𝐦)`, with mean squared error the simple kriging variance
   `k₀ − 𝐤ᵀ𝐊⁻¹𝐤 ≤ k₀`.
@@ -121,6 +129,11 @@ theorem affineMSE_def (P : Measure Ω) (Y : ι → Ω → ℝ) (ψ : Ω → ℝ)
     affineMSE P Y ψ c w = ∫ ω, (ψ ω - c - ∑ i, w i * Y i ω) ^ 2 ∂P :=
   (rfl)
 
+/-- Scaling the measure by `r` scales the mean squared error by `r` (by `0` for `r = ∞`). -/
+theorem affineMSE_smul_measure (r : ENNReal) (P : Measure Ω) (Y : ι → Ω → ℝ) (ψ : Ω → ℝ) (c : ℝ)
+    (w : ι → ℝ) : affineMSE (r • P) Y ψ c w = r.toReal * affineMSE P Y ψ c w := by
+  rw [affineMSE_def, affineMSE_def, integral_smul_measure, smul_eq_mul]
+
 /-- `c + ∑ wᵢ Yᵢ` is a **best affine predictor** of `ψ`: its mean squared error is least among
 all affine predictors `c' + ∑ w'ᵢ Yᵢ`. -/
 def IsBestAffinePredictor (P : Measure Ω) (Y : ι → Ω → ℝ) (ψ : Ω → ℝ) (c : ℝ) (w : ι → ℝ) :
@@ -131,6 +144,15 @@ theorem isBestAffinePredictor_iff_forall_le {P : Measure Ω} {Y : ι → Ω → 
     {c : ℝ} {w : ι → ℝ} :
     IsBestAffinePredictor P Y ψ c w ↔ ∀ c' w', affineMSE P Y ψ c w ≤ affineMSE P Y ψ c' w' :=
   Iff.rfl
+
+/-- Best affine predictors do not change when the measure is scaled by a positive finite
+constant. -/
+theorem isBestAffinePredictor_smul_measure_iff {P : Measure Ω} {r : ENNReal} (hr : r ≠ 0)
+    (hr' : r ≠ ⊤)
+    {Y : ι → Ω → ℝ} {ψ : Ω → ℝ} {c : ℝ} {w : ι → ℝ} :
+    IsBestAffinePredictor (r • P) Y ψ c w ↔ IsBestAffinePredictor P Y ψ c w := by
+  simp only [isBestAffinePredictor_iff_forall_le, affineMSE_smul_measure]
+  exact forall₂_congr fun c' w' ↦ mul_le_mul_iff_right₀ (ENNReal.toReal_pos hr hr')
 
 /-- A chosen best affine predictor of `ψ` from `Y`, as intercept and weights. It is best for
 square-integrable `Y` and `ψ` by `isBestAffinePredictor_bestAffineWeights`; the choice is
@@ -172,6 +194,29 @@ theorem affineMSE_eq (hZ : IsSecondOrderField Z P) (c : ℝ) (w : ι → ℝ) :
   simp only [Pi.pow_apply] at hmom
   rw [hmean] at hmom
   linarith
+
+omit [IsProbabilityMeasure P] in
+/-- **The mean squared error of a centred field**: for a centred second-order
+field `ε` under a finite measure, `E(ε(x₀) − wᵀε)² = k₀ − 2wᵀ𝐤 + wᵀ𝐊w`. -/
+theorem affineMSE_zero_eq_of_integral_eq_zero [IsFiniteMeasure P] {ε : T → Ω → ℝ}
+    (hε : IsSecondOrderField ε P) (hc : ∀ t, P[ε t] = 0) (w : ι → ℝ) :
+    affineMSE P (fun i ↦ ε (x i)) (ε x₀) 0 w =
+      Var[ε x₀; P] - 2 * (w ⬝ᵥ crossCov P ε x x₀) + w ⬝ᵥ obsCov P ε x *ᵥ w := by
+  have hY : ∀ i, MemLp (ε (x i)) 2 P := fun i ↦ hε.memLp (x i)
+  have hS : MemLp (fun ω ↦ ∑ i, w i * ε (x i) ω) 2 P :=
+    memLp_finsetSum _ fun i _ ↦ (hY i).const_mul (w i)
+  have hmean : P[fun ω ↦ ε x₀ ω - ∑ i, w i * ε (x i) ω] = 0 := by
+    rw [integral_sub ((hε.memLp x₀).integrable one_le_two) (hS.integrable one_le_two),
+      integral_sum_mul (fun i ↦ (hY i).integrable one_le_two)]
+    simp [hc]
+  rw [affineMSE_def]
+  simp only [sub_zero]
+  rw [← variance_of_integral_eq_zero (X := fun ω ↦ ε x₀ ω - ∑ i, w i * ε (x i) ω)
+      ((hε.memLp x₀).sub hS).aemeasurable hmean,
+    variance_fun_sub (hε.memLp x₀) hS,
+    covariance_fun_sum_right (fun i ↦ (hY i).const_mul (w i)) (hε.memLp x₀),
+    ← dotProduct_obsCov_mulVec hε]
+  simp [covariance_const_mul_left, covariance_comm (ε x₀), dotProduct]
 
 /-- **Completing the square**: if `𝐊v = 𝐤`, the mean squared error of `c + wᵀ𝐙` is
 `(m(x₀) − c − wᵀ𝐦)² + (k₀ − vᵀ𝐤) + (w − v)ᵀ𝐊(w − v)`. -/
@@ -360,5 +405,54 @@ theorem integral_predictionError {Y : ι → Ω → ℝ} (hY : ∀ i, MemLp (Y i
   rw [integral_sub_sub_sum_mul (fun i ↦ (hY i).integrable one_le_two)
     (hψ.integrable one_le_two), hc]
   ring
+
+omit [IsProbabilityMeasure P] in
+/-- The error of the best affine predictor chosen under any law `P'` is square integrable under
+`P`, for observations and predictand that are square integrable under `P`. -/
+theorem memLp_predictionError {P : Measure Ω} [IsFiniteMeasure P] {Y : ι → Ω → ℝ}
+    (hY : ∀ i, MemLp (Y i) 2 P) {ψ : Ω → ℝ} (hψ : MemLp ψ 2 P) (P' : Measure Ω) :
+    MemLp (predictionError P' Y ψ) 2 P :=
+  memLp_sub_sub_sum_mul hY hψ _ _
+
+omit [IsProbabilityMeasure P] in
+/-- **The normal equations of best affine prediction**: the error of a best affine predictor is
+orthogonal in `L²` to every affine combination `c' + ∑ uᵢ Yᵢ` of the observations. -/
+theorem IsBestAffinePredictor.integral_mul_eq_zero [IsFiniteMeasure P] {Y : ι → Ω → ℝ}
+    {ψ : Ω → ℝ} {c : ℝ}
+    {w : ι → ℝ} (h : IsBestAffinePredictor P Y ψ c w) (hY : ∀ i, MemLp (Y i) 2 P)
+    (hψ : MemLp ψ 2 P) (c' : ℝ) (u : ι → ℝ) :
+    ∫ ω, (ψ ω - c - ∑ i, w i * Y i ω) * (c' + ∑ i, u i * Y i ω) ∂P = 0 := by
+  have hd : MemLp (fun ω ↦ c' + ∑ i, u i * Y i ω) 2 P :=
+    memLp_const_add_sum_mul hY c' u
+  refine (memLp_sub_sub_sum_mul hY hψ c w).integral_mul_eq_zero_of_forall_integral_sq_le hd
+    fun t ↦ ?_
+  -- Moving along the line is the change of predictor `(c - t c', w - t • u)`.
+  refine (h (c - t * c') (w - t • u)).trans_eq (integral_congr_ae (ae_of_all _ fun ω ↦ ?_))
+  simp only [Pi.sub_apply, Pi.smul_apply, smul_eq_mul, sub_mul, Finset.sum_sub_distrib,
+    mul_assoc, ← Finset.mul_sum]
+  ring
+
+/-- The error of the chosen best affine predictor is orthogonal in `L²` to every affine
+combination of the observations. -/
+theorem integral_predictionError_mul {Y : ι → Ω → ℝ} (hY : ∀ i, MemLp (Y i) 2 P) {ψ : Ω → ℝ}
+    (hψ : MemLp ψ 2 P) (c' : ℝ) (u : ι → ℝ) :
+    ∫ ω, predictionError P Y ψ ω * (c' + ∑ i, u i * Y i ω) ∂P = 0 :=
+  (isBestAffinePredictor_bestAffineWeights hY hψ).integral_mul_eq_zero hY hψ c' u
+
+/-- A best affine predictor of a centred predictand from centred observations has zero
+intercept. -/
+theorem IsBestAffinePredictor.eq_zero_of_integral_eq_zero {Y : ι → Ω → ℝ} {ψ : Ω → ℝ} {c : ℝ}
+    {w : ι → ℝ} (h : IsBestAffinePredictor P Y ψ c w) (hY : ∀ i, MemLp (Y i) 2 P)
+    (hψ : MemLp ψ 2 P) (hcY : ∀ i, P[Y i] = 0) (hcψ : P[ψ] = 0) : c = 0 := by
+  rw [((isBestAffinePredictor_iff_of_memLp hY hψ c w).1 h).2, hcψ, funext hcY, dotProduct_zero',
+    sub_zero]
+
+/-- For a centred predictand and centred observations, the error of the chosen best affine
+predictor is `ψ − ∑ wᵢ Yᵢ`, with no intercept. -/
+theorem predictionError_apply_of_integral_eq_zero {Y : ι → Ω → ℝ} (hY : ∀ i, MemLp (Y i) 2 P)
+    {ψ : Ω → ℝ} (hψ : MemLp ψ 2 P) (hcY : ∀ i, P[Y i] = 0) (hcψ : P[ψ] = 0) (ω : Ω) :
+    predictionError P Y ψ ω = ψ ω - ∑ i, (bestAffineWeights P Y ψ).2 i * Y i ω := by
+  rw [predictionError_apply, (isBestAffinePredictor_bestAffineWeights hY
+    hψ).eq_zero_of_integral_eq_zero hY hψ hcY hcψ, sub_zero]
 
 end TauCeti

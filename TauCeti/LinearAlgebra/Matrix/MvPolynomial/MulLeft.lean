@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.MvPolynomial.PDeriv
 public import Mathlib.LinearAlgebra.Matrix.MvPolynomial
 public import Mathlib.Order.Hom.PowersetCard
 public import Mathlib.RingTheory.MvPolynomial.DeterminantalIdeal
@@ -35,6 +36,8 @@ This is the action of matrices on the rows of the polynomial model of the dual W
 
 * `Matrix.aeval_mvPolynomialMulLeft`, `Matrix.mvPolynomialMulLeft_mul` and
   `Matrix.map_mvPolynomialMulLeft`: evaluation, composition and change of coefficients.
+* `Matrix.pderiv_mvPolynomialMulLeft`: the chain rule, summed over the rows in the
+  differentiated column.
 * `Matrix.mvPolynomialMulLeft_diagonal`: a diagonal matrix rescales the rows.
 * `Matrix.mvPolynomialMulLeft_mvPolynomialMinor`: a square `g` multiplies a maximal minor by
   `det g`.
@@ -69,6 +72,30 @@ theorem mvPolynomialMulLeft_def (z : Matrix m' m R) :
 theorem mvPolynomialMulLeft_X (z : Matrix m' m R) (p : m' × n) :
     mvPolynomialMulLeft z (X p) = ∑ a, C (z p.1 a) * X (a, p.2) := by
   simp [mvPolynomialMulLeft_def, Matrix.mul_apply]
+
+/-- In the chain rule for substituting `g * X`, differentiation with respect to the variable
+`X i` only uses derivatives of the input polynomial in column `i.2`. -/
+theorem pderiv_mvPolynomialMulLeft [Fintype m'] (g : Matrix m' m R) (i : m × n)
+    (q : MvPolynomial (m' × n) R) :
+    pderiv i (g.mvPolynomialMulLeft q) =
+      ∑ a, g a i.1 • g.mvPolynomialMulLeft (pderiv (a, i.2) q) := by
+  classical
+  induction q using MvPolynomial.induction_on with
+  | C r => simp
+  | add q r hq hr => simp [hq, hr, smul_add, Finset.sum_add_distrib]
+  | mul_X q j hq =>
+    -- Only the substituted variables in the differentiated column contribute.
+    have hX : pderiv i (g.mvPolynomialMulLeft (X j)) =
+        if j.2 = i.2 then C (g j.1 i.1) else 0 := by
+      by_cases h : j.2 = i.2 <;>
+        simp [mvPolynomialMulLeft_X, pderiv_X, Pi.single_apply, Prod.ext_iff, h, mul_ite]
+    simp only [map_mul, Derivation.leibniz, hq, map_add, smul_eq_mul, smul_add, hX,
+      Finset.sum_add_distrib, Finset.mul_sum]
+    congr 1
+    · by_cases h : j.2 = i.2 <;>
+        simp [pderiv_X, Pi.single_apply, Prod.ext_iff, h, eq_comm, smul_ite,
+          smul_eq_C_mul, mul_comm]
+    · exact Finset.sum_congr rfl fun a _ ↦ mul_smul_comm _ _ _
 
 /-- Evaluating `f (z * X)` at a matrix `Y` over an `R`-algebra evaluates `f` at `z * Y`. -/
 theorem aeval_mvPolynomialMulLeft {S : Type*} [CommSemiring S] [Algebra R S] (z : Matrix m' m R)

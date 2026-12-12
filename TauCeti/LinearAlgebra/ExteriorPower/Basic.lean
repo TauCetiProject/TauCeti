@@ -11,6 +11,7 @@ public import Mathlib.LinearAlgebra.ExteriorPower.Basis
 public import Mathlib.RingTheory.Flat.Basic
 import Mathlib.Data.Fintype.Order
 import TauCeti.Algebra.Module.LinearMap.Defs
+import TauCeti.LinearAlgebra.LinearIndependent.Cons
 import TauCeti.LinearAlgebra.LinearIndependent.Fin
 import TauCeti.LinearAlgebra.TensorPower.Flat
 
@@ -117,6 +118,8 @@ by vectors of that submodule does not change the product.
   `v ↦ m ∧ v` with values in degree `n + 1`; it squares to zero
   (`TauCeti.ExteriorAlgebra.wedgeLeft_comp_wedgeLeft`), and
   `TauCeti.ExteriorAlgebra.wedgeLeftₗ` is exterior multiplication as a bilinear map.
+* `TauCeti.ExteriorAlgebra.exists_ne_zero_wedgeLeft_eq_zero`: over a field, exterior
+  multiplication by a nonzero vector kills a nonzero `(k + 1)`-vector when `k < dim V`.
 * `TauCeti.ExteriorAlgebra.ι_mul_ι_mem_exteriorPower_two`: a product of two vectors lies in
   `⋀² M`.
 * `ExteriorAlgebra.ι_mul_ιMulti`: prepending a vector to a pure wedge in `ExteriorAlgebra R M`.
@@ -934,6 +937,24 @@ def wedgeLeftₗ (n : ℕ) : M →ₗ[R] ⋀[R]^n M →ₗ[R] ⋀[R]^(n + 1) M :
 @[simp]
 theorem wedgeLeftₗ_apply (n : ℕ) (m : M) : wedgeLeftₗ R M n m = wedgeLeft m n :=
   (rfl)
+
+section Field
+
+variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V]
+
+/-- **Exterior multiplication by a nonzero vector kills a nonzero `(k + 1)`-vector** when
+`k < dim V`: for `v₁, …, vₖ` completing `x` to a linearly independent family, the `(k + 1)`-vector
+`x ∧ v₁ ∧ ⋯ ∧ vₖ` is nonzero and `x ∧ x ∧ v₁ ∧ ⋯ ∧ vₖ = 0`. -/
+theorem exists_ne_zero_wedgeLeft_eq_zero {x : V} (hx : x ≠ 0) {k : ℕ}
+    (hk : k < Module.rank K V) :
+    ∃ ω : ⋀[K]^(k + 1) V, ω ≠ 0 ∧ wedgeLeft x (k + 1) ω = 0 := by
+  obtain ⟨v, hv⟩ := exists_linearIndependent_cons_of_ne_zero_of_lt_rank hx hk
+  refine ⟨exteriorPower.ιMulti K (k + 1) (Fin.cons x v),
+    (exteriorPower.ιMulti_ne_zero_iff _).2 hv, ?_⟩
+  rw [wedgeLeft_ιMulti]
+  exact AlternatingMap.map_eq_zero_of_eq _ _ (i := 0) (j := 1) (by simp) (by simp)
+
+end Field
 
 end ExteriorAlgebra
 

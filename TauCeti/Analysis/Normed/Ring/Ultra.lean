@@ -145,7 +145,7 @@ theorem IsUltrametricDist.norm_intCast_le_norm_one {R : Type*} [SeminormedRing R
 
 /-- In a seminormed ring whose seminorm is power-multiplicative and ultrametric, every element
 integral over `ℤ` has norm at most `1`. This is the norm analogue of
-`IsNonarchimedean.apply_le_one_of_isIntegral_int`, and like it a case of
+`AbsoluteValue.apply_le_one_of_isIntegral_int`, and like it a case of
 `IsNonarchimedean.apply_le_one_of_isIntegral_of_isPowMul`. -/
 theorem IsUltrametricDist.norm_le_one_of_isIntegral {R : Type*} [SeminormedRing R]
     [IsUltrametricDist R] (hR : IsPowMul (‖·‖ : R → ℝ)) {x : R} (hx : IsIntegral ℤ x) :

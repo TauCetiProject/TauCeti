@@ -33,6 +33,12 @@ For finite-support conclusions it suffices that the right field has finitely str
 measurable orbits. Neither completeness nor operator-norm measurability is needed. Addition
 and scalar multiplication of orbits use the native strong-measurability arithmetic lemmas.
 
+An operator field with strongly measurable orbits is bounded on a separable set of vectors by a
+measurable function: there is a
+measurable `a : S → ℕ` with `‖A s y‖ ≤ a s ‖y‖` for all `y` in the set
+(`MeasureTheory.exists_measurable_norm_apply_le_mul`), although `s ↦ ‖A s‖` need not be
+measurable. Take for `a s` the least `k` with `‖A s d‖ ≤ k ‖d‖` on a countable dense subset.
+
 `AEStronglyMeasurable.bilin_apply` evaluates an a.e. strongly measurable bilinear operator
 field on two a.e. strongly measurable vectors.
 
@@ -147,5 +153,31 @@ theorem AEStronglyMeasurable.exists_stronglyMeasurable_almost_norming {G : S →
   exact ⟨x, hx, hxc, hx1, hG.ae_eq_mk.mono fun s hs ↦ by rw [hs]; exact hxG s⟩
 
 end Norming
+
+section Bound
+
+variable {S 𝕜 E F : Type*} [MeasurableSpace S] [NontriviallyNormedField 𝕜]
+  [SeminormedAddCommGroup E] [NormedSpace 𝕜 E] [SeminormedAddCommGroup F] [NormedSpace 𝕜 F]
+
+/-- **A measurable bound on a separable set.** An operator field `A : S → E →L[𝕜] F` whose orbits
+`s ↦ A s x` are strongly measurable admits, on any separable set `T` of vectors, a measurable
+pointwise bound: there is a measurable `a : S → ℕ` with `‖A s y‖ ≤ a s * ‖y‖` for all `s` and all
+`y ∈ T`. The operator norm `s ↦ ‖A s‖` itself need not be measurable. -/
+theorem exists_measurable_norm_apply_le_mul {A : S → E →L[𝕜] F}
+    (hA : ∀ x, StronglyMeasurable (fun s ↦ A s x)) {T : Set E} (hT : IsSeparable T) :
+    ∃ a : S → ℕ, Measurable a ∧ ∀ s, ∀ y ∈ T, ‖A s y‖ ≤ a s * ‖y‖ := by
+  classical
+  obtain ⟨D, hD, hTD⟩ := hT
+  have hex (s : S) : ∃ k : ℕ, ∀ d ∈ D, ‖A s d‖ ≤ k * ‖d‖ :=
+    ⟨⌈‖A s‖⌉₊, fun d _ ↦ (A s).le_of_opNorm_le (Nat.le_ceil _) d⟩
+  refine ⟨fun s ↦ Nat.find (hex s), measurable_find hex fun k ↦ ?_, fun s y hy ↦ ?_⟩
+  · simp only [ofPred_forall]
+    exact MeasurableSet.biInter hD fun d _ ↦
+      _root_.measurableSet_le (hA d).norm.measurable measurable_const
+  · have hcl : IsClosed {y : E | ‖A s y‖ ≤ Nat.find (hex s) * ‖y‖} :=
+      isClosed_le (by fun_prop) (by fun_prop)
+    exact closure_minimal (fun d hd ↦ Nat.find_spec (hex s) d hd) hcl (hTD hy)
+
+end Bound
 
 end MeasureTheory

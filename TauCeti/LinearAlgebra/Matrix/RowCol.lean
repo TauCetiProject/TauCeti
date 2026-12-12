@@ -8,7 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Matrix.RowCol
 
 /-!
-# Columns of matrices
+# Rows and columns of matrices
 
 `Matrix.updateCol_mul_updateCol_apply_self` computes the replaced column of a product of matrices
 with the same column replaced, when the new column of the right factor is `1` at that index and
@@ -16,6 +16,8 @@ supported on a set of rows together with it. `Matrix.eq_transpose_of_fin_one` wr
 one column as the transpose of the row matrix of that column.
 `Matrix.submatrix_zero_succAbove_of_vecCons` and `Matrix.submatrix_succ_succAbove_of_vecCons`
 delete a column of the matrix `(v, A)` obtained by prepending a column `v` to `A`.
+`Matrix.mul_of_label_eq_of_label_mul` assembles an intertwining identity row by row when the
+left multiplier preserves the row labels.
 -/
 
 public section
@@ -74,5 +76,26 @@ theorem submatrix_succ_succAbove_of_vecCons {m R : Type*} (v : m → R) {p : ℕ
       of fun r ↦ vecCons (v r) (A.submatrix id i.succAbove r) := by
   ext r c
   cases c using Fin.cases <;> simp
+
+/-- Row selection preserves a matrix intertwining identity if the left multiplier has no
+entries between distinct row labels and zero absorbs multiplication on the left. The right
+multiplier can be rectangular and need not preserve labels. -/
+theorem mul_of_label_eq_of_label_mul {R m n p ι : Type*} [AddCommMonoid R] [Mul R]
+    [Fintype m] [Fintype p] (L : Matrix m m R) (Q : Matrix p n R)
+    (label : m → ι) (A : ι → Matrix m n R) (B : ι → Matrix m p R)
+    (hzero : ∀ a : R, 0 * a = 0)
+    (hL : ∀ i j, label i ≠ label j → L i j = 0) (h : ∀ t, L * A t = B t * Q) :
+    L * of (fun i j ↦ A (label i) i j) = of (fun i j ↦ B (label i) i j) * Q := by
+  refine Matrix.ext fun i j ↦ ?_
+  calc
+    (L * of (fun i j ↦ A (label i) i j)) i j = (L * A (label i)) i j := by
+      simp only [Matrix.mul_apply, of_apply]
+      refine Finset.sum_congr rfl fun k _ ↦ ?_
+      by_cases hk : label i = label k
+      · rw [hk]
+      · simp only [hL i k hk, hzero]
+    _ = (B (label i) * Q) i j := by rw [h]
+    _ = (of (fun i j ↦ B (label i) i j) * Q) i j := by
+      simp only [Matrix.mul_apply, of_apply]
 
 end Matrix

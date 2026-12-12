@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Calculus.BumpFunction.FiniteDimension
 public import Mathlib.Analysis.Distribution.TemperateGrowth
+public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import Mathlib.Analysis.Calculus.BumpFunction.Normed
 import TauCeti.Algebra.BigOperators.Finset.BoundedOverlap
 import TauCeti.Analysis.Calculus.BumpFunction.Basic
@@ -39,7 +40,11 @@ For the inhomogeneous partition `ψ₀ = φ, ψ₁, ψ₂, …` summing to `1` o
 * `ContDiffBump.exists_rOut_lt_two_pow_mul_rIn`: `φ.rOut < 2^N φ.rIn` for some `N`.
 * `ContDiffBump.littlewoodPaley`: the dyadic cutoff `ψⱼ`.
 * `ContDiffBump.littlewoodPaley_apply_eq_littlewoodPaley_zero_apply`: `ψⱼ` is the rescaling
-  `ψ₀ (2^{-j} ·)`.
+  `ψ₀ (2^{-j} ·)`, and so the cutoff `(2π‖ξ‖)^s ψⱼ ξ` weighted by a Riesz symbol is `(2^j)^s` times
+  the rescaling of `(2π‖ξ‖)^s ψ₀ ξ`
+  (`ContDiffBump.rpow_mul_littlewoodPaley_eq_rpow_mul_littlewoodPaley_zero`). These weighted
+  cutoffs multiply by adding the orders
+  (`ContDiffBump.rpow_mul_littlewoodPaley_mul_rpow_mul_littlewoodPaley`).
 * `ContDiffBump.littlewoodPaley_apply_zero`: `ψⱼ 0 = 0`.
 * `ContDiffBump.sum_littlewoodPaley_Ioc`: the telescoping partial sums.
 * `ContDiffBump.littlewoodPaley_eq_zero_of_notMem_Ioc`: if `2^a φ.rOut ≤ ‖ξ‖ ≤ 2^b φ.rIn`, only
@@ -232,6 +237,32 @@ theorem littlewoodPaley_apply_eq_littlewoodPaley_zero_apply (j : ℤ) (ξ : E) :
     congr 2
     ring
   simp only [littlewoodPaley_apply, zpow_zero, inv_one, smul_smul, h, one_mul]
+
+/-- **Dyadic scaling of the Riesz-weighted cutoffs.** The cutoff weighted by `(2π‖ξ‖)^s` at scale
+`2^j` is the one at scale `1`, rescaled to frequency `2^j` and multiplied by `(2^j)^s`:
+`(2π‖ξ‖)^s ψⱼ ξ = (2^j)^s ((2π‖2^{-j} ξ‖)^s ψ₀ (2^{-j} ξ))`. -/
+theorem rpow_mul_littlewoodPaley_eq_rpow_mul_littlewoodPaley_zero (s : ℝ) (j : ℤ) (ξ : E) :
+    (2 * Real.pi * ‖ξ‖) ^ s * φ.littlewoodPaley j ξ =
+      ((2 : ℝ) ^ j) ^ s * ((2 * Real.pi * ‖((2 : ℝ) ^ j)⁻¹ • ξ‖) ^ s *
+        φ.littlewoodPaley 0 (((2 : ℝ) ^ j)⁻¹ • ξ)) := by
+  have h2 : (0 : ℝ) < 2 ^ j := zpow_pos two_pos j
+  rw [← φ.littlewoodPaley_apply_eq_littlewoodPaley_zero_apply, norm_smul,
+    Real.norm_of_nonneg (inv_nonneg.2 h2.le),
+    Real.mul_rpow (x := 2 * Real.pi) (y := ((2 : ℝ) ^ j)⁻¹ * ‖ξ‖) (by positivity) (by positivity),
+    Real.mul_rpow (inv_nonneg.2 h2.le) (norm_nonneg ξ),
+    Real.mul_rpow (x := 2 * Real.pi) (by positivity) (norm_nonneg ξ), Real.inv_rpow h2.le]
+  field_simp
+
+/-- **Products of Riesz-weighted cutoffs.** The weights multiply, including at the origin, where
+the cutoffs vanish: `(2π‖ξ‖)^t ψᵢ ξ · (2π‖ξ‖)^s ψⱼ ξ = (2π‖ξ‖)^{s + t} ψᵢ ξ ψⱼ ξ`. -/
+theorem rpow_mul_littlewoodPaley_mul_rpow_mul_littlewoodPaley (s t : ℝ) (i j : ℤ) (ξ : E) :
+    (2 * Real.pi * ‖ξ‖) ^ t * φ.littlewoodPaley i ξ *
+        ((2 * Real.pi * ‖ξ‖) ^ s * φ.littlewoodPaley j ξ) =
+      (2 * Real.pi * ‖ξ‖) ^ (s + t) * (φ.littlewoodPaley i ξ * φ.littlewoodPaley j ξ) := by
+  rcases eq_or_ne ξ 0 with rfl | hξ
+  · simp
+  · rw [Real.rpow_add (by positivity)]
+    ring
 
 /-- The partial sums of the Littlewood–Paley cutoffs telescope:
 `∑_{a < j ≤ b} ψⱼ ξ = φ (2^{-b} ξ) - φ (2^{-a} ξ)`. -/

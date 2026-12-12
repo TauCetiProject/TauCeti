@@ -63,6 +63,9 @@ is nonzero because `α_V` is injective, so it is a unit, and `α_V` is bijective
   is the `B`-span of `D_B(V)`.
 * `Representation.periodComparison_surjective_trivial`: the comparison map is surjective for the
   trivial representation.
+* `Representation.periodAction_smul`: the diagonal action is `B`-semilinear along the action of
+  `G` on `B`; in particular (`Representation.periodAction_smul_of_smul_eq`) `ρ.periodAction B g`
+  commutes with multiplication by an element of `B` fixed by `g`.
 * `Representation.periodAction_baseChange`: base change of an intertwining map commutes with
   `Representation.periodAction`.
 * `Representation.periodAction_eq_baseChange_of_smul_eq`,
@@ -127,6 +130,13 @@ theorem periodAction_tmul (g : G) (b : B) (v : V) :
     ρ.periodAction B g (b ⊗ₜ v) = (g • b) ⊗ₜ ρ g v :=
   (rfl)
 
+-- Not `@[simp]`: `simp` already proves it from `map_smulₛₗ` and
+-- `MulSemiringAction.toRingHom_apply`.
+/-- The diagonal action is `B`-semilinear along the action of `g` on `B`. -/
+theorem periodAction_smul (g : G) (b : B) (x : B ⊗[F] V) :
+    ρ.periodAction B g (b • x) = (g • b) • ρ.periodAction B g x :=
+  map_smulₛₗ _ b x
+
 /-- Applying `periodAction` is `TensorProduct.map` of the action on `B` and `ρ g`. -/
 theorem periodAction_apply (g : G) (x : B ⊗[F] V) :
     ρ.periodAction B g x =
@@ -165,6 +175,11 @@ theorem periodAction_eq_baseChange_of_smul_eq {g : G} (hg : ∀ b : B, g • b =
   have hid : (MulSemiringAction.toAlgHom F B g).toLinearMap = LinearMap.id :=
     LinearMap.ext hg
   rw [periodAction_apply, hid, LinearMap.baseChange_eq_lTensor, LinearMap.lTensor_def]
+
+/-- `ρ.periodAction B g` commutes with multiplication by an element `u : B` fixed by `g`. -/
+theorem periodAction_smul_of_smul_eq {g : G} {u : B} (hu : g • u = u) (x : B ⊗[F] V) :
+    ρ.periodAction B g (u • x) = u • ρ.periodAction B g x := by
+  rw [periodAction_smul, hu]
 
 /-- If `g : G` acts trivially on `B` and fixes a `B`-spanning subset `S` of `B ⊗[F] V`, then
 `(ρ g).baseChange B = LinearMap.id`. -/

@@ -76,6 +76,6 @@ theorem coind_mem_coindIntegralAt (σ : Representation k H W) {j : G →* H}
   intro x
   have heq : b⁻¹ * u * a * ((x * u) * a)⁻¹ = (x * b)⁻¹ := by group
   have hm : σ (b⁻¹ * u * a) (σ ((x * u) * a)⁻¹ (f.val (x * u))) ∈ S := hu (hf (x * u))
-  simpa only [← mul_apply_eq_comp, ← map_mul, heq, coind_apply_coe_apply] using hm
+  simpa only [← mul_apply_eq_comp, ← map_mul, heq, coe_coind_apply] using hm
 
 end Representation

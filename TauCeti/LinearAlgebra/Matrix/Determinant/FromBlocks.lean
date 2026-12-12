@@ -19,7 +19,9 @@ Mathlib computes the determinant of a block triangular matrix `[[A, B], [0, D]]`
 `[[A, 0], [C, D]]` (`Matrix.det_fromBlocks_zero₂₁`, `Matrix.det_fromBlocks_zero₁₂`). This file adds
 the antidiagonal case: with square blocks of size `n`, `det [[0, B], [C, 0]] = (-1)ⁿ det B det C`.
 It follows by factoring `[[0, B], [C, 0]] = [[B, 0], [0, C]] * J * [[1, 0], [0, -1]]`, where the
-standard symplectic matrix `J` has determinant `1`.
+standard symplectic matrix `J` has determinant `1`. A block matrix `[[A, B], [B, A]]` is conjugate
+by the unipotent `[[1, 0], [1, 1]]` to `[[A + B, B], [0, A - B]]`, so its determinant is
+`det (A + B) * det (A - B)`; this computes the spectra of 2-lifts of graphs.
 
 It also computes two block determinants in which one pair of opposite blocks has a single nonzero
 entry. If the off-diagonal blocks of `[[Z, C], [C', W]]` have the single entries `c` and `c'` at
@@ -33,6 +35,7 @@ principal minors of order `n`.
 
 * `Matrix.det_fromBlocks_zero₁₁_zero₂₂`: the determinant of an antidiagonal block matrix
   `[[0, B], [C, 0]]` with square blocks of size `n` is `(-1)ⁿ det B det C`.
+* `Matrix.det_fromBlocks_eq_det_add_mul_det_sub`: `det [[A, B], [B, A]] = det (A + B) det (A - B)`.
 * `Matrix.det_fromBlocks_single₁₂_single₂₁`: the determinant of a block matrix whose off-diagonal
   blocks each have a single entry on the diagonal.
 * `Matrix.det_fromBlocks_single₁₁_single₂₂`: the determinant of a block matrix whose diagonal blocks
@@ -76,6 +79,19 @@ theorem det_fromBlocks_zero₁₁_zero₂₂ (B C : Matrix l l R) :
   rw [h]
   simp [det_J, det_fromBlocks_zero₂₁, det_neg]
   ring
+
+/-- The determinant of a block matrix `[[A, B], [B, A]]` with square blocks is
+`det (A + B) * det (A - B)`. -/
+theorem det_fromBlocks_eq_det_add_mul_det_sub (A B : Matrix l l R) :
+    (fromBlocks A B B A).det = (A + B).det * (A - B).det := by
+  -- `[[A, B], [B, A]] = [[1, 0], [1, 1]] * [[A + B, B], [0, A - B]] * [[1, 0], [-1, 1]]`.
+  have h : fromBlocks A B B A =
+      fromBlocks 1 0 1 1 * fromBlocks (A + B) B 0 (A - B) * fromBlocks 1 0 (-1) 1 := by
+    simp only [fromBlocks_multiply, fromBlocks_inj, one_mul, zero_mul, add_zero, mul_one,
+      mul_zero, mul_neg]
+    refine ⟨?_, ?_, ?_, ?_⟩ <;> abel
+  rw [h, det_mul, det_mul, det_fromBlocks_zero₁₂, det_fromBlocks_zero₂₁, det_fromBlocks_zero₁₂]
+  simp
 
 /-! ### Block matrices with single-entry blocks -/
 

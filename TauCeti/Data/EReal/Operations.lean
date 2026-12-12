@@ -17,9 +17,10 @@ are defined for every extended real `a`, are never of the form `∞ - ∞`, and 
 subtraction in the ways recorded here. The file also records that adding a finite extended
 nonnegative real to a real number is real addition, that the positive part `EReal.toENNReal` is
 left adjoint to the coercion from `ℝ≥0∞`, so that this coercion commutes with infima, that a
-nonnegative real bound on the image of `x : ℝ≥0∞` is the bound `x ≤ ENNReal.ofReal r`, how
-combinations `s a + t b - r` with real weights and subtrahend behave, and that negation
-distributes over a nonnegative combination in `ℝ≥0∞` read in `EReal`. The named
+nonnegative real bound on the image of `x : ℝ≥0∞` is the bound `x ≤ ENNReal.ofReal r`, that a
+real function bounded above minus an `ℝ≥0∞`-valued function finite somewhere has a real
+supremum, how combinations `s a + t b - r` with real weights and subtrahend behave, and that
+negation distributes over a nonnegative combination in `ℝ≥0∞` read in `EReal`. The named
 inclusion `WithTop.toEReal` embeds real heights with a possible top value into `EReal` without
 installing a coercion; it is additive. Finally, the adjunction `a + b ≤ c ↔ b ≤ c - a` is
 recorded for arbitrary operands, with `c - a` replaced by `⊤` in the cases `c = ⊤` or `a = ⊥`, a
@@ -64,9 +65,14 @@ from `x ≤ y + δ` for every positive real `δ`.
   bound;
 * `TauCeti.EReal.coe_ennreal_le_coe_iff_le_ofReal` — a nonnegative real bound `(x : EReal) ≤ r` on
   `x : ℝ≥0∞` is the bound `x ≤ ENNReal.ofReal r`;
+* `TauCeti.EReal.coe_ennreal_eq_coe_iff` — the `EReal` image of `x : ℝ≥0∞` is a real number `t`
+  exactly when `0 ≤ t` and `x = ENNReal.ofReal t`;
 * `TauCeti.EReal.le_neg_coe_ennreal_of_forall_ofReal_le` — a bound `a ≤ -d` by an extended
   nonnegative real `d` follows from the bounds `a ≤ -s` at the real thresholds `s` with
   `ofReal s ≤ d`;
+* `TauCeti.EReal.exists_iSup_coe_sub_coe_ennreal_eq_coe` — the supremum `⨆ y, f y - g y` of a
+  real function `f` bounded above minus an `ℝ≥0∞`-valued function `g` finite somewhere is a real
+  number;
 * `EReal.coe_mul_add_coe_mul_eq_top` — a combination `s a + t b` with positive real weights is `⊤`
   when neither `a` nor `b` is `⊥` and one of them is `⊤`;
 * `EReal.coe_mul_add_coe_mul_eq_top_of_ne_or_ne` — the same conclusion when one of `a` and `b`
@@ -498,6 +504,16 @@ theorem coe_ennreal_le_coe_iff_le_ofReal {x : ℝ≥0∞} {r : ℝ} (hr : 0 ≤ 
     (x : EReal) ≤ r ↔ x ≤ ENNReal.ofReal r := by
   rw [← EReal.coe_ennreal_le_coe_ennreal_iff, EReal.coe_ennreal_ofReal, max_eq_left hr]
 
+/-- The `EReal` image of `x : ℝ≥0∞` is a real number `t` exactly when `t` is nonnegative and
+`x = ENNReal.ofReal t`. -/
+theorem coe_ennreal_eq_coe_iff {x : ℝ≥0∞} {t : ℝ} :
+    (x : EReal) = t ↔ 0 ≤ t ∧ x = ENNReal.ofReal t := by
+  refine ⟨fun h ↦ ?_, fun ⟨ht, hx⟩ ↦ ?_⟩
+  · have ht : 0 ≤ t := by exact_mod_cast h ▸ EReal.coe_ennreal_nonneg x
+    refine ⟨ht, ?_⟩
+    rw [← EReal.coe_ennreal_eq_coe_ennreal_iff, h, EReal.coe_ennreal_ofReal, max_eq_left ht]
+  · rw [hx, EReal.coe_ennreal_ofReal, max_eq_left ht]
+
 /-- An extended real that is at most `-s` for every real `s` with `ENNReal.ofReal s ≤ d` is at
 most `-d`. For `d = ∞` the hypothesis covers every real `s`, and the conclusion is `a = ⊥`. -/
 theorem le_neg_coe_ennreal_of_forall_ofReal_le {a : EReal} {d : ℝ≥0∞}
@@ -511,6 +527,19 @@ theorem le_neg_coe_ennreal_of_forall_ofReal_le {a : EReal} {d : ℝ≥0∞}
     rw [← EReal.coe_ennreal_le_coe_ennreal_iff, EReal.coe_ennreal_ofReal]
     exact max_le hzd.le (EReal.coe_ennreal_nonneg d)
   simpa using h (-z) hle
+
+/-- If `f` is bounded above and `g` is finite somewhere, then `⨆ y, f y - g y` is a real number. -/
+theorem exists_iSup_coe_sub_coe_ennreal_eq_coe {α : Type*} {f : α → ℝ} {g : α → ℝ≥0∞} {M : ℝ}
+    (hf : ∀ x, f x ≤ M) (hg : ∃ x, g x ≠ ∞) : ∃ c : ℝ, ⨆ y, ((f y : EReal) - g y) = c := by
+  obtain ⟨x₀, hx₀⟩ := hg
+  have hbot : ⨆ y, ((f y : EReal) - g y) ≠ ⊥ :=
+    ne_bot_of_le_ne_bot (by rw [coe_sub_coe_ennreal_of_ne_top hx₀]; exact EReal.coe_ne_bot _)
+      (le_iSup (fun y => (f y : EReal) - g y) x₀)
+  have htop : ⨆ y, ((f y : EReal) - g y) ≠ ⊤ :=
+    ne_top_of_le_ne_top (EReal.coe_ne_top M) <| iSup_le fun y =>
+      coe_sub_coe_ennreal_le_of_coe_sub_toReal_le fun _ => EReal.coe_le_coe_iff.2
+        ((sub_le_self _ ENNReal.toReal_nonneg).trans (hf y))
+  exact ⟨_, (EReal.coe_toReal htop hbot).symm⟩
 
 end TauCeti.EReal
 

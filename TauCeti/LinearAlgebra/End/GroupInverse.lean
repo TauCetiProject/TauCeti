@@ -41,6 +41,9 @@ in `TauCeti.LinearAlgebra.LinearMap.HodgeDecomposition`.
 * `LinearMap.apply_groupInverse_apply`, `LinearMap.groupInverse_apply_apply`:
   `f f^# = f^# f = 1 - Π`.
 * `LinearMap.groupInverse_eq_iff`: the characterization of `f^# x`.
+* `LinearMap.groupInverse_add_projection_comp_add_projection`,
+  `LinearMap.add_projection_comp_groupInverse_add_projection`: `f + Π` is invertible, with inverse
+  `f^# + Π`.
 * `LinearMap.ker_groupInverse`, `LinearMap.range_groupInverse`: `f^#` has the kernel and the range
   of `f`; in particular `f^# = 0` exactly when `f = 0` (`LinearMap.groupInverse_eq_zero_iff`).
 * `LinearMap.projection_comp_of_comp_eq`, `LinearMap.groupInverse_comp_of_comp_eq`: a linear map
@@ -169,6 +172,32 @@ theorem range_groupInverse : range (f.groupInverse h) = range f := by
 the group inverse vanishes, is everything. -/
 theorem groupInverse_eq_zero_iff : f.groupInverse h = 0 ↔ f = 0 := by
   rw [← ker_eq_top, ker_groupInverse, ker_eq_top]
+
+/-- **`f^# + Π` is a left inverse of `f + Π`.** Adding the projection `Π` onto `ker f` along
+`range f` to `f` gives an invertible map, whose inverse is `f^# + Π`: indeed
+`(f^# + Π) (f + Π) = (1 - Π) + 0 + 0 + Π = 1`, as `f^#` kills `ker f` and `Π` kills `range f`. For
+the Laplacian of an elliptic complex, `Π` is the projection onto the harmonic sections, and this
+inverts the Laplacian modulo an operator of finite rank. -/
+theorem groupInverse_add_projection_comp_add_projection :
+    (f.groupInverse h + (ker f).projection (range f) h.symm) ∘ₗ
+        (f + (ker f).projection (range f) h.symm) = id := by
+  ext x
+  have hp := Submodule.projection_apply_mem h.symm x
+  -- `f^# (f x) = x - Π x`, `f^# (Π x) = 0`, `Π (f x) = 0` and `Π (Π x) = Π x`.
+  simp [groupInverse_apply_apply, groupInverse_apply_of_mem_ker h hp,
+    Submodule.projection_apply_of_mem_right h.symm (mem_range_self f x),
+    Submodule.projection_apply_of_mem_left h.symm hp]
+
+/-- **`f^# + Π` is a right inverse of `f + Π`.** The counterpart of
+`LinearMap.groupInverse_add_projection_comp_add_projection`: `(f + Π) (f^# + Π) = 1`. -/
+theorem add_projection_comp_groupInverse_add_projection :
+    (f + (ker f).projection (range f) h.symm) ∘ₗ
+        (f.groupInverse h + (ker f).projection (range f) h.symm) = id := by
+  ext x
+  have hp := Submodule.projection_apply_mem h.symm x
+  -- `f (f^# x) = x - Π x`, `f (Π x) = 0`, `Π (f^# x) = 0` and `Π (Π x) = Π x`.
+  simp [apply_groupInverse_apply, projection_groupInverse, mem_ker.1 hp,
+    Submodule.projection_apply_of_mem_left h.symm hp]
 
 /-- **Intertwining the kernel projections.** If `T : M → N` intertwines `f` and `f'`, both with
 complementary range and kernel, then `T` intertwines the projections onto their kernels along their

@@ -24,7 +24,8 @@ An image equality on a patch restricts to a preimage equality on any smaller pat
 
 A map `g : α → β` that agrees on `s` with an equivalence `s ≃ t` is a bijection from `s` onto `t`
 (`Equiv.bijOn_of_coe_eq`). This is a converse to `Set.BijOn.equiv`, which turns a bijection
-between sets into an equivalence of the subtypes.
+between sets into an equivalence of the subtypes, and `Set.BijOn.equiv_apply` says that this
+equivalence acts as the map.
 
 An injective map `f : α → β` identifies `β` with the sum of `α` and the complement of the range
 of `f` (`Equiv.ofInjectiveSumCompl`).
@@ -119,3 +120,14 @@ theorem ofPreimageEquiv_apply_of_eq {α β γ : Type*} {f : α → γ} {g : β �
   rfl
 
 end Equiv
+
+namespace Set.BijOn
+
+variable {α β : Type*} {s : Set α} {t : Set β} {f : α → β}
+
+/-- The equivalence `h.equiv f : s ≃ t` given by a bijection `f` from `s` onto `t` acts as `f`. -/
+@[simp]
+theorem equiv_apply (h : BijOn f s t) (x : s) : (h.equiv f x : β) = f x := by
+  simp only [BijOn.equiv, Equiv.ofBijective_apply, MapsTo.val_restrict_apply]
+
+end Set.BijOn

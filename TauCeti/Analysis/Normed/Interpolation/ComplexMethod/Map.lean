@@ -31,6 +31,9 @@ spaces `[X₀, X₁]_θ` (`TauCeti.CompatibleCouple.ComplexMethodSpace`), define
   Lemma 4.2.3), that form reduces to elementary admissible functions; it is carried out for the
   Bessel potentials in `TauCeti.CompatibleCouple.exists_besselPotentialSpace_complexMethod_map`
   through `TauCeti.CompatibleCouple.ComplexMethodSpace.exists_map_of_forall_elementaryStripTraces`.
+  Finite combinations `z ↦ ∑ i ∈ s, φ i z • K i` of maps of sum spaces restricting to the
+  endpoints, with entire coefficients bounded on the closed strip, are bounded analytic families
+  (`IsBoundedAnalyticFamily.sum_smul`).
 * `ComplexMethodSpace.map`: the constant families (`IsBoundedAnalyticFamily.const`). Continuous
   linear maps `T₀ : X₀ → Y₀`, `T₁ : X₁ → Y₁` that agree on the intersection, with norms at most
   `M₀, M₁ ≥ 0`, induce a map `[X₀, X₁]_θ → [Y₀, Y₁]_θ` of norm at most `M₀ ^ (1 - θ) * M₁ ^ θ`
@@ -153,6 +156,47 @@ theorem const (T₀ : X₀ →L[ℂ] Y₀) (T₁ : X₁ →L[ℂ] Y₁)
 
 variable {T : ℂ → C.SumSpace →L[ℂ] D.SumSpace} {T₀ : ℝ → X₀ →L[ℂ] Y₀}
   {T₁ : ℝ → X₁ →L[ℂ] Y₁}
+
+omit [T1Space V] [T1Space W] in
+/-- **Finite combinations with entire coefficients.** Maps `K i : X₀ + X₁ → Y₀ + Y₁` of sum spaces
+restricting to `K₀ i : X₀ → Y₀` and `K₁ i : X₁ → Y₁`, combined with entire coefficients `φ i`
+bounded on the closed strip, form the bounded analytic family `z ↦ ∑ i ∈ s, φ i z • K i`, with
+boundary operators `t ↦ ∑ i ∈ s, φ i (t * I) • K₀ i` and `t ↦ ∑ i ∈ s, φ i (1 + t * I) • K₁ i`. -/
+theorem sum_smul {ι : Type*} (s : Finset ι) {φ : ι → ℂ → ℂ} (hφ : ∀ i, Differentiable ℂ (φ i))
+    (hb : ∀ i, ∃ M, ∀ z ∈ verticalClosedStrip 0 1, ‖φ i z‖ ≤ M)
+    (K : ι → C.SumSpace →L[ℂ] D.SumSpace) (K₀ : ι → X₀ →L[ℂ] Y₀) (K₁ : ι → X₁ →L[ℂ] Y₁)
+    (h₀ : ∀ i x, K i (C.fstToSum x) = D.fstToSum (K₀ i x))
+    (h₁ : ∀ i x, K i (C.sndToSum x) = D.sndToSum (K₁ i x)) :
+    IsBoundedAnalyticFamily (fun z => ∑ i ∈ s, φ i z • K i)
+      (fun t => ∑ i ∈ s, φ i (t * I) • K₀ i) (fun t => ∑ i ∈ s, φ i (1 + t * I) • K₁ i) := by
+  choose M hM using hb
+  -- the family is the image of the entire map `z ↦ (φ i z)ᵢ` under a continuous linear map
+  have hdiff : Differentiable ℂ fun z => ∑ i ∈ s, φ i z • K i := by
+    have h := (∑ i : s, (ContinuousLinearMap.proj i : (s → ℂ) →L[ℂ] ℂ).smulRight
+      (K i)).differentiable.comp (differentiable_pi.2 fun i : s => hφ i)
+    convert h using 1
+    funext z
+    simpa using (Finset.sum_coe_sort s fun i => φ i z • K i).symm
+  have hline (j : ℂ) (i : ι) : Continuous fun t : ℝ => φ i (j + t * I) :=
+    (hφ i).continuous.comp (by fun_prop)
+  refine
+    { differentiableOn := hdiff.differentiableOn
+      continuousOn_apply := fun x => (hdiff.continuous.clm_apply continuous_const).continuousOn
+      exists_norm_le :=
+        ⟨_, fun z hz => ContinuousLinearMap.norm_sum_smul_le s K fun i => hM i z hz⟩
+      continuous_fst := fun x => ?_
+      continuous_snd := fun x => ?_
+      exists_norm_fst_le :=
+        ⟨_, fun t => ContinuousLinearMap.norm_sum_smul_le s K₀ fun i => hM i (t * I) (by simp)⟩
+      exists_norm_snd_le :=
+        ⟨_, fun t =>
+          ContinuousLinearMap.norm_sum_smul_le s K₁ fun i => hM i (1 + t * I) (by simp)⟩
+      apply_mul_I := fun t x => by simp [h₀]
+      apply_one_add_mul_I := fun t x => by simp [h₁] }
+  · simpa using continuous_finsetSum s fun i _ =>
+      (hline 0 i).smul (continuous_const : Continuous fun _ : ℝ => K₀ i x)
+  · simpa using continuous_finsetSum s fun i _ =>
+      (hline 1 i).smul (continuous_const : Continuous fun _ : ℝ => K₁ i x)
 
 /-- The action of the boundary operators of a bounded analytic family on boundary traces,
 `(g₀, g₁) ↦ (t ↦ T₀ t (g₀ t), t ↦ T₁ t (g₁ t))`. -/
@@ -559,6 +603,23 @@ theorem norm_ofInter_le_rpow_mul_rpow {θ : ℝ} (hθ : θ ∈ Icc 0 1) (x : C.i
     (fun _ => by simp [T₀, norm_smul, mul_comm]) (fun _ => by simp [T₁, norm_smul, mul_comm])
     (ofInter θ e)).trans (mul_le_of_le_one_right (by positivity)
       ((norm_ofInter_le hθ e).trans_eq (by simp [e])))
+
+/-- For `0 ≤ θ < 1`, convergence in `X₀` together with eventually bounded errors in `X₁`
+gives convergence in `[X₀, X₁]_θ`: by `norm_ofInter_le_rpow_mul_rpow`, the `θ`-norm of the error
+is at most `‖x i - y‖_{X₀} ^ (1 - θ) * M ^ θ`. -/
+theorem tendsto_ofInter_of_tendsto_norm_interFst_sub {θ : ℝ} (hθ : θ ∈ Ico 0 1) {ι : Type*}
+    {l : Filter ι} {x : ι → C.inter} {y : C.inter} {M : ℝ}
+    (h₀ : Tendsto (fun i ↦ ‖C.interFst (x i - y)‖) l (𝓝 0))
+    (h₁ : ∀ᶠ i in l, ‖C.interSnd (x i - y)‖ ≤ M) :
+    Tendsto (fun i ↦ ofInter θ (x i)) l (𝓝 (ofInter θ y)) := by
+  rw [tendsto_iff_norm_sub_tendsto_zero]
+  have hpow : Tendsto (fun i ↦ ‖C.interFst (x i - y)‖ ^ (1 - θ) * M ^ θ) l (𝓝 0) := by
+    simpa only [zero_mul] using (h₀.rpow_const_nhds_zero (sub_pos.2 hθ.2)).mul_const _
+  refine squeeze_zero' (Eventually.of_forall fun _ ↦ norm_nonneg _) ?_ hpow
+  filter_upwards [h₁] with i hi
+  rw [← map_sub]
+  exact (norm_ofInter_le_rpow_mul_rpow ⟨hθ.1, hθ.2.le⟩ _).trans
+    (mul_le_mul_of_nonneg_left (Real.rpow_le_rpow (norm_nonneg _) hi hθ.1) (by positivity))
 
 /-- On `X₀ ∩ X₁`, the `[X₀, X₁]_0` norm coincides with the `X₀` norm. -/
 @[simp] theorem norm_ofInter_zero (x : C.inter) : ‖ofInter 0 x‖ = ‖C.interFst x‖ :=

@@ -1,0 +1,230 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Algebra.Cluster.Seed.Exchange
+public import TauCeti.Algebra.MvPolynomial.Laurent.Exchange
+
+import TauCeti.Algebra.Cluster.ExchangeData.Regular
+import TauCeti.Algebra.MvPolynomial.Laurent.Regular
+
+/-!
+# Generating classical seeds and regular mutation
+
+At unit parameter one, a seed chart in an ambient semiring is a Laurent chart. A
+generating chart extends to an identification of the ambient semiring with the total quotient
+of the Laurent ring. Such charts can mutate exactly when their formal numerator is regular.
+The Laurent exchange involution identifies the new chart with the old total quotient.
+Over a commutative ring, admissibility in the zero-column directions therefore suffices for
+mutation in every direction.
+-/
+
+public section
+
+namespace TauCeti.Seed
+
+open LaurentRing
+
+variable {𝕂 R I K B : Type*} [CommMonoidWithZero 𝕂] [CommSemiring R] [Fintype I]
+  [DecidableEq I] [Semiring B] [Algebra R B]
+  {c : CoefficientSystem 𝕂 R} {row : K ↪ I}
+
+local notation "T" => TotalQuotient (LaurentRing R I)
+
+/-- At unit parameter one, a based seed chart evaluates the ordinary Laurent ring. -/
+noncomputable def laurentChart (s : Seed c row 1 B) : LaurentRing R I →ₐ[R] B :=
+  (BasedChart.untwistedEquiv (fun _ _ ↦ one_zpow _) s.chart).val
+
+/-- The Laurent chart evaluates a monomial at the corresponding based monomial. -/
+@[simp] theorem laurentChart_single (s : Seed c row 1 B) (a : I →₀ ℤ) (r : R) :
+    s.laurentChart (AddMonoidAlgebra.single a r) = r • (s.chart.monomial a : B) :=
+  BasedChart.untwistedEquiv_apply_single _ _ _ _
+
+/-- The Laurent chart sends each variable to the corresponding seed coordinate. -/
+@[simp] theorem laurentChart_X (s : Seed c row 1 B) (i : I) :
+    s.laurentChart (X i) = (s.chart.monomial (Finsupp.single i 1) : B) := by
+  simp [X_def]
+
+/-- The Laurent chart of a seed is injective. -/
+theorem laurentChart_injective (s : Seed c row 1 B) : Function.Injective s.laurentChart :=
+  (BasedChart.untwistedEquiv (fun _ _ ↦ one_zpow _) s.chart).property
+
+/-- A seed chart generates its ambient semiring when it identifies that semiring with the
+total quotient of the Laurent ring via the chart embedding. -/
+def IsGenerating (s : Seed c row 1 B) : Prop :=
+  ∃ e : T ≃ₐ[R] B, ∀ p : LaurentRing R I, e (algebraMap (LaurentRing R I) T p) = s.laurentChart p
+
+/-- A generating chart is the restriction of a unique equivalence from the total quotient. -/
+theorem isGenerating_iff_existsUnique (s : Seed c row 1 B) :
+    s.IsGenerating ↔ ∃! e : T ≃ₐ[R] B,
+      ∀ p : LaurentRing R I, e (algebraMap (LaurentRing R I) T p) = s.laurentChart p := by
+  constructor
+  · intro ⟨e, he⟩
+    refine ⟨e, he, fun f hf ↦ ?_⟩
+    apply AlgEquiv.coe_toAlgHom_injective
+    apply IsLocalization.algHom_ext (regulars (LaurentRing R I))
+    apply AlgHom.ext
+    intro p
+    simpa only [AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, Algebra.algHom,
+      IsScalarTower.toAlgHom_apply] using (hf p).trans (he p).symm
+  · exact ExistsUnique.exists
+
+/-- Construct the classical seed on an injective Laurent chart, with zero form and weights. -/
+noncomputable def ofLaurentChart (d : ExchangeData 𝕂 row) (hd : d.IsNormalized c)
+    (f : LaurentRing R I →ₐ[R] B) (hf : Function.Injective f) : Seed c row 1 B where
+  state := d
+  isNormalized := hd
+  form := 0
+  isAlt := LinearMap.BilinForm.isAlt_zero
+  weights := 0
+  compatibility := by simp [Matrix.isColumnCompatible_iff]
+  chart := (BasedChart.untwistedEquiv (fun _ _ ↦ one_zpow _)).symm ⟨f, hf⟩
+
+/-- The seed constructed on a Laurent chart has the given exchange data. -/
+@[simp] theorem ofLaurentChart_state (d : ExchangeData 𝕂 row) (hd : d.IsNormalized c)
+    (f : LaurentRing R I →ₐ[R] B) (hf : Function.Injective f) :
+    (ofLaurentChart d hd f hf).state = d :=
+  (rfl)
+
+/-- The classical Laurent chart has zero compatible form. -/
+@[simp] theorem ofLaurentChart_form (d : ExchangeData 𝕂 row) (hd : d.IsNormalized c)
+    (f : LaurentRing R I →ₐ[R] B) (hf : Function.Injective f) :
+    (ofLaurentChart d hd f hf).form = 0 :=
+  (rfl)
+
+/-- The classical Laurent chart has zero compatibility weights. -/
+@[simp] theorem ofLaurentChart_weights (d : ExchangeData 𝕂 row) (hd : d.IsNormalized c)
+    (f : LaurentRing R I →ₐ[R] B) (hf : Function.Injective f) :
+    (ofLaurentChart d hd f hf).weights = 0 :=
+  (rfl)
+
+/-- Recover the given Laurent chart from its classical seed. -/
+@[simp] theorem laurentChart_ofLaurentChart (d : ExchangeData 𝕂 row) (hd : d.IsNormalized c)
+    (f : LaurentRing R I →ₐ[R] B) (hf : Function.Injective f) :
+    (ofLaurentChart d hd f hf).laurentChart = f := by
+  rw [laurentChart, ofLaurentChart]
+  exact congrArg Subtype.val
+    ((BasedChart.untwistedEquiv (fun _ _ ↦ one_zpow _)).apply_symm_apply ⟨f, hf⟩)
+
+/-- The classical seed in the canonical total quotient chart of a normalized state. -/
+noncomputable def ofTotalQuotient (d : ExchangeData 𝕂 row) (hd : d.IsNormalized c) :
+    Seed c row 1 T :=
+  ofLaurentChart d hd (Algebra.algHom R (LaurentRing R I) T)
+    (by simpa only [Algebra.algHom, IsScalarTower.coe_toAlgHom'] using
+      FaithfulSMul.algebraMap_injective (LaurentRing R I) T)
+
+/-- The canonical total quotient chart realizes the given exchange state. -/
+@[simp] theorem ofTotalQuotient_state (d : ExchangeData 𝕂 row) (hd : d.IsNormalized c) :
+    (ofTotalQuotient d hd).state = d := by
+  rw [ofTotalQuotient, ofLaurentChart_state]
+
+/-- The canonical total quotient chart has zero compatible form. -/
+@[simp] theorem ofTotalQuotient_form (d : ExchangeData 𝕂 row) (hd : d.IsNormalized c) :
+    (ofTotalQuotient d hd).form = 0 := by
+  rw [ofTotalQuotient, ofLaurentChart_form]
+
+/-- The canonical total quotient chart has zero compatibility weights. -/
+@[simp] theorem ofTotalQuotient_weights (d : ExchangeData 𝕂 row) (hd : d.IsNormalized c) :
+    (ofTotalQuotient d hd).weights = 0 := by
+  rw [ofTotalQuotient, ofLaurentChart_weights]
+
+/-- In the canonical seed, the Laurent chart is the total quotient embedding. -/
+@[simp] theorem laurentChart_ofTotalQuotient (d : ExchangeData 𝕂 row) (hd : d.IsNormalized c) :
+    (ofTotalQuotient d hd).laurentChart = Algebra.algHom R (LaurentRing R I) T := by
+  rw [ofTotalQuotient, laurentChart_ofLaurentChart]
+
+/-- The canonical classical seed generates its total quotient ambient. -/
+theorem isGenerating_ofTotalQuotient (d : ExchangeData 𝕂 row) (hd : d.IsNormalized c) :
+    (ofTotalQuotient d hd).IsGenerating := by
+  refine ⟨AlgEquiv.refl, fun p ↦ ?_⟩
+  simp only [AlgEquiv.coe_refl, id_eq, laurentChart_ofTotalQuotient, Algebra.algHom,
+    IsScalarTower.toAlgHom_apply]
+
+/-- The classical exchange element evaluates the formal numerator times the inverse variable. -/
+theorem exchangeElement_eq_laurentChart (s : Seed c row 1 B) (k : K) :
+    s.exchangeElement k = s.laurentChart
+      (rename Subtype.val (s.state.exchangeNumerator c k) *
+        (↑((unitX (row k) : (LaurentRing R I)ˣ)⁻¹))) := by
+  rw [ExchangeData.rename_exchangeNumerator_mul_inv_unitX, map_sum, exchangeElement_def]
+  simp only [laurentChart_single]
+
+/-- In a generating chart, an exchange element is a unit exactly when its formal numerator is
+regular. -/
+theorem IsGenerating.isUnit_exchangeElement_iff {s : Seed c row 1 B} (hs : s.IsGenerating)
+    (k : K) : IsUnit (s.exchangeElement k) ↔ IsRegular (s.state.exchangeNumerator c k) := by
+  obtain ⟨e, he⟩ := hs
+  rw [exchangeElement_eq_laurentChart, ← he, isUnit_map_iff, TotalQuotient.isUnit_algebraMap_iff,
+    isRegular_mul_iff, isRegular_rename_iff Subtype.val_injective]
+  exact and_iff_left ((unitX (R := R) (row k))⁻¹).isRegular
+
+/-- A generating seed has a mutation in direction `k` exactly when its formal numerator is
+regular. -/
+theorem IsGenerating.exists_isMutation_iff {s : Seed c row 1 B} [DecidableEq K]
+    (hs : s.IsGenerating) (k : K) :
+    (∃ t, s.IsMutation k t) ↔ IsRegular (s.state.exchangeNumerator c k) :=
+  (s.exists_isMutation_iff k).trans (hs.isUnit_exchangeElement_iff k)
+
+/-- A generating seed has a unique mutation in direction `k` exactly when its formal numerator
+is regular. -/
+theorem IsGenerating.existsUnique_isMutation_iff {s : Seed c row 1 B} [DecidableEq K]
+    (hs : s.IsGenerating) (k : K) :
+    (∃! t, s.IsMutation k t) ↔ IsRegular (s.state.exchangeNumerator c k) :=
+  ⟨fun ⟨t, ht, _⟩ ↦ (hs.exists_isMutation_iff k).mp ⟨t, ht⟩,
+    fun hE ↦ s.existsUnique_isMutation k ((hs.isUnit_exchangeElement_iff k).mpr hE)⟩
+
+/-- The Laurent chart after mutation is the restriction of the original total quotient
+identification composed with the exchange automorphism. -/
+theorem IsMutation.laurentChart_eq {s t : Seed c row 1 B} [DecidableEq K] {k : K}
+    (h : s.IsMutation k t) (e : T ≃ₐ[R] B)
+    (he : ∀ p : LaurentRing R I, e (algebraMap (LaurentRing R I) T p) = s.laurentChart p)
+    (hE : IsRegular (s.state.exchangeNumerator c k)) :
+    t.laurentChart =
+      ((exchangeEquiv (row k) (s.state.exchangeNumerator c k) hE).trans e).toAlgHom.comp
+        (Algebra.algHom R (LaurentRing R I) T) := by
+  apply LaurentRing.algHom_ext
+  intro i
+  simp only [laurentChart_X, AlgHom.comp_apply, Algebra.algHom, IsScalarTower.toAlgHom_apply,
+    AlgEquiv.coe_toAlgHom, AlgEquiv.trans_apply]
+  by_cases hi : i = row k
+  · subst i
+    rw [h.coordinate_eq, exchangeEquiv_X_self, he, exchangeElement_eq_laurentChart]
+  · rw [h.coordinate_eq_of_ne i hi, exchangeEquiv_X_of_ne _ _ _ hi, he, laurentChart_X]
+
+/-- A mutation of a generating chart again generates the ambient semiring. -/
+theorem IsMutation.isGenerating {s t : Seed c row 1 B} [DecidableEq K] {k : K}
+    (h : s.IsMutation k t) (hs : s.IsGenerating) : t.IsGenerating := by
+  have hE := (hs.isUnit_exchangeElement_iff k).mp h.isUnit_exchangeElement
+  obtain ⟨e, he⟩ := hs
+  refine ⟨(exchangeEquiv (row k) (s.state.exchangeNumerator c k) hE).trans e, fun p ↦ ?_⟩
+  exact (DFunLike.congr_fun (h.laurentChart_eq e he hE) p).symm
+
+/-- For a generating seed, admissibility is equivalent to regularity of the scalar
+exchange values on zero columns. -/
+theorem IsGenerating.admissible_iff {s : Seed c row 1 B} (hs : s.IsGenerating) :
+    s.Admissible ↔ ∀ k, (∀ i, s.state.exchange.matrix i k = 0) →
+      IsRegular (s.state.valueAtOne c k) := by
+  rw [Seed.admissible_iff]
+  refine forall_congr' fun k ↦ forall_congr' fun hk ↦ ?_
+  rw [← s.isUnit_exchangeElement_iff_of_column_eq_zero hk,
+    hs.isUnit_exchangeElement_iff,
+    s.state.isRegular_exchangeNumerator_iff_of_column_eq_zero c hk]
+
+section CommRing
+
+variable {C : Type*} [CommRing C] [Algebra C B] {cC : CoefficientSystem 𝕂 C}
+
+/-- Every exchange of an admissible generating seed over a commutative ring can be performed. -/
+theorem IsGenerating.isUnit_exchangeElement {s : Seed cC row 1 B} (hs : s.IsGenerating)
+    (ha : s.Admissible) (k : K) : IsUnit (s.exchangeElement k) := by
+  by_cases hk : ∀ i, s.state.exchange.matrix i k = 0
+  · exact (s.isUnit_exchangeElement_iff_of_column_eq_zero hk).mpr (Seed.admissible_iff.mp ha k hk)
+  · obtain ⟨i, hi⟩ := not_forall.mp hk
+    exact (hs.isUnit_exchangeElement_iff k).mpr
+      (s.state.isRegular_exchangeNumerator_of_matrix_ne_zero cC hi)
+
+end CommRing
+
+end TauCeti.Seed

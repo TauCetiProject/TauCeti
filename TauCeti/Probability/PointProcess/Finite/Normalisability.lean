@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.PointProcess.Finite.PoissonConfigLaw
+public import TauCeti.Probability.PointProcess.Finite.Poisson.ConfigLaw
 public import TauCeti.Probability.PointProcess.Finite.Stability
 import TauCeti.Analysis.SpecialFunctions.Exp.ENNReal.Series
 import TauCeti.MeasureTheory.Constructions.Pi

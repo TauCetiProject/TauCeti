@@ -13,6 +13,7 @@ public import TauCeti.Topology.Algebra.CliffordAlgebra.Spin.SpinC.Basic
 public import TauCeti.Topology.VectorBundle.Associated.Bilinear
 public import TauCeti.Topology.VectorBundle.Associated.Equiv
 public import TauCeti.Topology.VectorBundle.Associated.Metric
+public import TauCeti.Topology.VectorBundle.Associated.Pullback
 public import TauCeti.Topology.VectorBundle.SpinStructure.Basic
 import Mathlib.Topology.Algebra.Module.Star
 
@@ -83,6 +84,23 @@ isomorphism `⋀² W^ε_x ≃ L_x` of `s` to those of `t`. So equivalent `Spin�
 isomorphic half-spinor bundles and determinant lines, compatibly with Clifford multiplication and
 with the determinant pairing.
 
+**Pullbacks and isometries.** The pullback `f^* s` of a `Spinᶜ` structure along a continuous map
+`f : Y → X` (`TauCeti.OrthonormalFrameLift.pullback`) has the pulled-back principal bundle, so its
+half-spinors and determinant line at `y` are identified with those of `s` at `f y` by
+`[p, ψ] ↦ [p, ψ]`, a linear isometry (`TauCeti.AssociatedBundle.pullbackLinearIsometryEquiv`). A
+point of the pulled-back principal bundle has the vector frame of the same point over `f y`
+(`TauCeti.SpinCStructure.vectorFrame_pullback`), so these isometries intertwine Clifford
+multiplication by `v ∈ (f *ᵖ E) y = E (f y)`
+(`TauCeti.SpinCStructure.cliffordMul_pullbackLinearIsometryEquiv`) and carry the determinant
+pairing and the isomorphism `⋀² W^ε ≃ L` of `f^* s` to those of `s`. The transport `s.map Φ hΦ`
+of `s` along fibrewise isometries `Φ x : E x ≃ E' x` (`TauCeti.OrthonormalFrameLift.map`) keeps
+the principal bundle and precomposes the vector frames with `(Φ x)⁻¹`
+(`TauCeti.SpinCStructure.vectorFrame_map`), so on the common half-spinor bundles its Clifford
+multiplication by `Φ x v` is that of `s` by `v` (`TauCeti.SpinCStructure.cliffordMul_map`).
+Together with the equivalences above, this is the naturality of the spinor bundles and of Clifford
+multiplication under bundle isometries covered by an equivalence of `Spinᶜ` structures, and under
+pullback, as for a product `S¹ × Y` with a `Spinᶜ` structure pulled back from `Y`.
+
 ## Main definitions
 
 * `Orientation.HalfSpinModel o hQ b ρ hρ ε`: the eigenspace `S^ε` with its action of `Spinᶜ(4)`.
@@ -124,6 +142,13 @@ with the determinant pairing.
 * `OrthonormalFrameLift.Equiv.halfSpinorDetAlternatingMap_comp_associatedContinuousLinearEquiv`,
   `OrthonormalFrameLift.Equiv.exteriorPowerHalfSpinorEquiv_map_associatedContinuousLinearEquiv`, in
   `TauCeti`: equivalences of `Spinᶜ` structures preserve the determinant of the half-spinors.
+* `TauCeti.SpinCStructure.cliffordMul_pullbackLinearIsometryEquiv`: Clifford multiplication is
+  natural under pullback.
+* `TauCeti.SpinCStructure.halfSpinorDetAlternatingMap_comp_pullbackLinearIsometryEquiv`,
+  `TauCeti.SpinCStructure.exteriorPowerHalfSpinorEquiv_map_pullbackLinearIsometryEquiv`: the
+  determinant of the half-spinors is natural under pullback.
+* `TauCeti.SpinCStructure.cliffordMul_map`: Clifford multiplication is natural under transport
+  along fibrewise isometries.
 
 ## References
 
@@ -949,5 +974,182 @@ theorem exteriorPowerHalfSpinorEquiv_map_associatedContinuousLinearEquiv (φ : s
   exact halfSpinorDetAlternatingMap_comp_associatedContinuousLinearEquiv φ h₂ ω ψ
 
 end OrthonormalFrameLift.Equiv
+
+/-! ### Pullback and transport of the half-spinor bundles -/
+
+namespace OrthonormalFrameLift
+
+variable {X : Type*} [TopologicalSpace X] {F : Type*} {E : X → Type w}
+  [TopologicalSpace (TotalSpace F E)]
+  [∀ x, NormedAddCommGroup (E x)] [∀ x, InnerProductSpace ℝ (E x)] {n : ℕ}
+  {G : Type*} [Group G] [TopologicalSpace G] {ρ : G →* (Fin n → ℝ) ≃ₗ[ℝ] (Fin n → ℝ)}
+  {Y : Type*} [TopologicalSpace Y] {K : Type*} [FunLike K Y X] [ContinuousMapClass K Y X]
+  {𝕜 : Type*} [NontriviallyNormedField 𝕜] {M : Type*} [NormedAddCommGroup M] [NormedSpace 𝕜 M]
+  [DistribMulAction G M] [SMulCommClass G 𝕜 M] [ContinuousSMul G M] [IsIsometricSMul G M]
+
+/-- The isometric pullback comparison sends `[p, v]` to `[p, v]` on the classes of the principal
+bundle of the pullback `f^* s` of a lift. That bundle is `f *ᵖ s.P` only after unfolding
+`TauCeti.OrthonormalFrameLift.pullback`, so
+`TauCeti.AssociatedBundle.pullbackLinearIsometryEquiv_mk` does not rewrite these classes. -/
+@[simp]
+theorem pullbackLinearIsometryEquiv_mk_pullback (s : OrthonormalFrameLift F E n G ρ) (f : K)
+    {y : Y} (p : s.P (f y)) (v : M) :
+    AssociatedBundle.pullbackLinearIsometryEquiv 𝕜 f y
+        (AssociatedBundle.mk G (P := (s.pullback f).P) p v) =
+      AssociatedBundle.mk G (P := s.P) p v :=
+  AssociatedBundle.pullbackLinearIsometryEquiv_mk f y p v
+
+end OrthonormalFrameLift
+
+namespace SpinCStructure
+
+variable {X : Type*} [TopologicalSpace X] {F : Type*} {E : X → Type w}
+  [TopologicalSpace (TotalSpace F E)]
+  [∀ x, NormedAddCommGroup (E x)] [∀ x, InnerProductSpace ℝ (E x)]
+  {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
+  [Fact (finrank ℝ V = 4)] {Q : QuadraticForm ℝ V}
+  {o : Orientation ℝ V (Fin 4)} {hQ : ∀ v, Q v = -‖v‖ ^ 2}
+  {b : OrthonormalBasis (Fin 4) ℝ V}
+  {W : Type*} [NormedAddCommGroup W] [InnerProductSpace ℂ W] [FiniteDimensional ℂ W]
+  {ρ : CliffordAlgebra Q →ₐ[ℝ] Module.End ℂ W}
+  {hρ : ∀ v, LinearMap.adjoint (ρ (ι Q v)) = -ρ (ι Q v)} {ε : ℂ}
+
+/-- The proof that the standard form on `ℝ⁴` is nonzero, on which `Spinᶜ(4)` depends. -/
+local notation "hpos" => QuadraticMap.Nondegenerate.ne_zero (nondegenerate_realCliffordForm 4 0)
+local notation "SpinC" => spinCGroup (realCliffordForm 4 0) hpos
+
+section Pullback
+
+variable {Y : Type*} [TopologicalSpace Y] {K : Type*} [FunLike K Y X] [ContinuousMapClass K Y X]
+
+omit [Fact (finrank ℝ V = 4)] in
+/-- **The vector frames of a pullback**: the vector frame of a point `p` of the pulled-back
+principal bundle over `y` is the vector frame of `p` as a point over `f y`, on the fibre
+`(f *ᵖ E) y = E (f y)`. -/
+@[simp]
+theorem vectorFrame_pullback (s : SpinCStructure F E 4) (f : K) {y : Y} (p : s.P (f y)) :
+    vectorFrame (s.pullback f) b (x := y) p = s.vectorFrame b p := by
+  simp only [vectorFrame, OrthonormalFrameLift.frameAt_pullback]
+  -- The two sides differ only in the instances of the pullback fibre `(f *ᵖ E) y`.
+  rfl
+
+/-- **Clifford multiplication is natural under pullback.** The isometric comparison
+`[p, ψ] ↦ [p, ψ]` from the half-spinors of the pullback `f^* s` at `y` to those of `s` at `f y`
+(`TauCeti.AssociatedBundle.pullbackLinearIsometryEquiv`) intertwines Clifford multiplication by
+`v ∈ (f *ᵖ E) y = E (f y)`. -/
+@[simp]
+theorem cliffordMul_pullbackLinearIsometryEquiv (s : SpinCStructure F E 4) (f : K) {ε' : ℂ}
+    (hε : ε' = -ε) {y : Y} (v : E (f y))
+    (ψ : halfSpinorBundle o hQ b ρ hρ ε (s.pullback f) y) :
+    s.cliffordMul o hQ b ρ hρ hε (f y) v (AssociatedBundle.pullbackLinearIsometryEquiv ℂ f y ψ) =
+      AssociatedBundle.pullbackLinearIsometryEquiv ℂ f y
+        (cliffordMul (s.pullback f) o hQ b ρ hρ hε y v ψ) := by
+  obtain ⟨p⟩ := s.nonempty_P (f y)
+  obtain ⟨ψ, rfl⟩ := (AssociatedBundle.mk_bijective (G := SpinC) (P := (s.pullback f).P)
+    (F := o.HalfSpinModel hQ b ρ hρ ε) p).2 ψ
+  rw [OrthonormalFrameLift.pullbackLinearIsometryEquiv_mk_pullback, cliffordMul_mk,
+    cliffordMul_mk (s.pullback f) hε (x := y) p v ψ,
+    OrthonormalFrameLift.pullbackLinearIsometryEquiv_mk_pullback, vectorFrame_pullback]
+  -- The two sides differ only in the instances of the pullback fibre `(f *ᵖ E) y`.
+  rfl
+
+/-- **The determinant pairing of the half-spinors is natural under pullback**: the isometric
+comparisons `[p, ψ] ↦ [p, ψ]` of half-spinors and of determinant lines from the pullback `f^* s`
+at `y` to `s` at `f y` (`TauCeti.AssociatedBundle.pullbackLinearIsometryEquiv`) carry the
+determinant pairing `W^ε_y × W^ε_y → L_y` of `f^* s`
+(`TauCeti.SpinCStructure.halfSpinorDetAlternatingMap`) to that of `s`. -/
+theorem halfSpinorDetAlternatingMap_comp_pullbackLinearIsometryEquiv (s : SpinCStructure F E 4)
+    (f : K) (h₂ : finrank ℂ (eigenspace (ρ (chirality Q o)) ε) = 2)
+    (ω : o.HalfSpinModel hQ b ρ hρ ε [⋀^Fin 2]→ₗ[ℂ] ℂ) {y : Y}
+    (ψ : Fin 2 → halfSpinorBundle o hQ b ρ hρ ε (s.pullback f) y) :
+    s.halfSpinorDetAlternatingMap h₂ ω (f y)
+        (AssociatedBundle.pullbackLinearIsometryEquiv ℂ f y ∘ ψ) =
+      AssociatedBundle.pullbackLinearIsometryEquiv ℂ f y
+        (halfSpinorDetAlternatingMap h₂ (s.pullback f) ω y ψ) := by
+  obtain ⟨p⟩ := s.nonempty_P (f y)
+  -- Read the two half-spinors in the common frame `p`.
+  choose ψ' hψ' using fun i ↦ (AssociatedBundle.mk_bijective (G := SpinC)
+    (P := (s.pullback f).P) (F := o.HalfSpinModel hQ b ρ hρ ε) p).2 (ψ i)
+  obtain rfl : (fun i ↦ AssociatedBundle.mk SpinC (P := (s.pullback f).P) p (ψ' i)) = ψ :=
+    funext hψ'
+  -- `simp` cannot rewrite under the composite, whose classes are of `(s.pullback f).P` and only
+  -- typecheck as arguments of the comparison after unfolding it to `f *ᵖ s.P`.
+  have hcomp : AssociatedBundle.pullbackLinearIsometryEquiv ℂ f y ∘
+      (fun i ↦ AssociatedBundle.mk SpinC (P := (s.pullback f).P) p (ψ' i)) =
+        fun i ↦ AssociatedBundle.mk SpinC (P := s.P) p (ψ' i) :=
+    funext fun i ↦ OrthonormalFrameLift.pullbackLinearIsometryEquiv_mk_pullback s f p (ψ' i)
+  rw [hcomp, halfSpinorDetAlternatingMap_mk,
+    halfSpinorDetAlternatingMap_mk h₂ (s.pullback f) ω (x := y) p ψ',
+    OrthonormalFrameLift.pullbackLinearIsometryEquiv_mk_pullback]
+
+/-- **The determinant of the half-spinors is natural under pullback**: the isomorphisms
+`⋀² W^ε ≃ L` of `f^* s` at `y` and of `s` at `f y`
+(`TauCeti.SpinCStructure.exteriorPowerHalfSpinorEquiv`) correspond under the isometric
+comparisons of half-spinors and of determinant lines
+(`TauCeti.AssociatedBundle.pullbackLinearIsometryEquiv`). -/
+theorem exteriorPowerHalfSpinorEquiv_map_pullbackLinearIsometryEquiv (s : SpinCStructure F E 4)
+    (f : K) (h₂ : finrank ℂ (eigenspace (ρ (chirality Q o)) ε) = 2)
+    {ω : o.HalfSpinModel hQ b ρ hρ ε [⋀^Fin 2]→ₗ[ℂ] ℂ} (hω : ω ≠ 0) {y : Y}
+    (ξ : ⋀[ℂ]^2 (halfSpinorBundle o hQ b ρ hρ ε (s.pullback f) y)) :
+    s.exteriorPowerHalfSpinorEquiv h₂ hω (f y) (exteriorPower.map 2
+        (AssociatedBundle.pullbackLinearIsometryEquiv (P := s.P) ℂ f y).toLinearEquiv.toLinearMap
+        ξ) =
+      AssociatedBundle.pullbackLinearIsometryEquiv ℂ f y
+        (exteriorPowerHalfSpinorEquiv h₂ (s.pullback f) hω y ξ) := by
+  -- Both sides are linear in `ξ`, and agree on the products `ψ₁ ∧ ψ₂`.
+  refine LinearMap.congr_fun (f := (s.exteriorPowerHalfSpinorEquiv h₂ hω (f y)).toLinearMap ∘ₗ
+    exteriorPower.map 2
+      (AssociatedBundle.pullbackLinearIsometryEquiv (P := s.P) ℂ f y).toLinearEquiv.toLinearMap)
+    (g := (AssociatedBundle.pullbackLinearIsometryEquiv (P := s.P)
+        (F := DeterminantModel 4) ℂ f y).toLinearEquiv.toLinearMap ∘ₗ
+      (exteriorPowerHalfSpinorEquiv h₂ (s.pullback f) hω y).toLinearMap)
+    (exteriorPower.linearMap_ext (AlternatingMap.ext fun ψ ↦ ?_)) ξ
+  simp only [LinearMap.compAlternatingMap_apply, LinearMap.comp_apply,
+    exteriorPower.map_apply_ιMulti, LinearEquiv.coe_toLinearMap,
+    LinearIsometryEquiv.coe_toLinearEquiv, exteriorPowerHalfSpinorEquiv_ιMulti]
+  -- `simp` leaves the right side unevaluated: its composite only typechecks after unfolding
+  -- `(s.pullback f).P` to `f *ᵖ s.P`, so it is matched by unification.
+  exact (halfSpinorDetAlternatingMap_comp_pullbackLinearIsometryEquiv s f h₂ ω ψ).trans
+    (congrArg (AssociatedBundle.pullbackLinearIsometryEquiv ℂ f y)
+      (exteriorPowerHalfSpinorEquiv_ιMulti h₂ (s.pullback f) hω ψ).symm)
+
+end Pullback
+
+section Map
+
+variable {F' : Type*} {E' : X → Type w} [TopologicalSpace (TotalSpace F' E')]
+  [∀ x, NormedAddCommGroup (E' x)] [∀ x, InnerProductSpace ℝ (E' x)]
+  {Φ : ∀ x, E x ≃ₗᵢ[ℝ] E' x}
+  {hΦ : Continuous fun v : TotalSpace F E ↦ (⟨v.proj, Φ v.proj v.snd⟩ : TotalSpace F' E')}
+
+omit [Fact (finrank ℝ V = 4)] in
+/-- **The vector frames of a transport**: transporting `s` along fibrewise isometries
+`Φ x : E x ≃ E' x` (`TauCeti.OrthonormalFrameLift.map`) keeps its principal bundle and precomposes
+each vector frame `κ_p` with `(Φ x)⁻¹`. -/
+@[simp]
+theorem vectorFrame_map (s : SpinCStructure F E 4) {x : X} (p : s.P x) :
+    vectorFrame (s.map Φ hΦ) b p = (Φ x).symm.trans (s.vectorFrame b p) := by
+  simp only [vectorFrame, OrthonormalFrameLift.frameAt_map, LinearIsometryEquiv.symm_trans]
+  exact (LinearIsometryEquiv.trans_assoc _ _ _).symm
+
+/-- **Clifford multiplication is natural under isometries.** The transport `s.map Φ hΦ` of `s`
+along fibrewise isometries `Φ x : E x ≃ E' x` has the half-spinor bundles of `s`, and on them
+Clifford multiplication by `Φ x v` is Clifford multiplication of `s` by `v`. -/
+@[simp]
+theorem cliffordMul_map (s : SpinCStructure F E 4) {ε' : ℂ} (hε : ε' = -ε) {x : X} (v : E x)
+    (ψ : s.halfSpinorBundle o hQ b ρ hρ ε x) :
+    cliffordMul (s.map Φ hΦ) o hQ b ρ hρ hε x (Φ x v) ψ = s.cliffordMul o hQ b ρ hρ hε x v ψ := by
+  obtain ⟨p, ψ, rfl⟩ := AssociatedBundle.exists_mk ψ
+  -- The principal bundle of `s.map Φ hΦ` is `s.P` only after unfolding `map`, so its frame
+  -- formula is applied by unification rather than by `rw`.
+  refine (cliffordMul_mk (s.map Φ hΦ) hε (x := x) p (Φ x v) ψ).trans ?_
+  rw [vectorFrame_map, LinearIsometryEquiv.trans_apply, LinearIsometryEquiv.symm_apply_apply,
+    cliffordMul_mk]
+  -- The two sides are the same class, read in `(s.map Φ hΦ).P` and in `s.P`.
+  rfl
+
+end Map
+
+end SpinCStructure
 
 end TauCeti

@@ -92,6 +92,13 @@ theorem singularSupport_subset_iUnion (W : ι → Set V) (hclosed : ∀ i, IsClo
   · exact Set.mem_iUnion.mpr ⟨i, intrinsicFrontier_subset (hclosed i) hxi⟩
   · exact Set.mem_iUnion.mpr ⟨i, hxi⟩
 
+/-- A point off every member of a closed wall family avoids its singular support. -/
+theorem notMem_singularSupport_of_forall_notMem {W : ι → Set V} {x : V}
+    (hclosed : ∀ i, IsClosed (W i)) (hx : ∀ i, x ∉ W i) : x ∉ singularSupport W := by
+  intro hs
+  obtain ⟨i, hi⟩ := mem_iUnion.mp (singularSupport_subset_iUnion W hclosed hs)
+  exact hx i hi
+
 /-- Restricting or reindexing a wall family introduces no new singular points. -/
 theorem singularSupport_comp_subset {κ : Type*} (W : ι → Set V) (f : κ → ι) :
     singularSupport (W ∘ f) ⊆ singularSupport W := by
@@ -99,6 +106,23 @@ theorem singularSupport_comp_subset {κ : Type*} (W : ι → Set V) (f : κ → 
   rcases mem_singularSupport.mp hx with ⟨j, hj⟩ | ⟨j, k, hne, hj, hk⟩
   · exact mem_singularSupport.mpr (Or.inl ⟨f j, hj⟩)
   · exact mem_singularSupport.mpr (Or.inr ⟨f j, f k, hne, hj, hk⟩)
+
+/-- Inside a region, the singular support is determined by the closed walls that meet it. -/
+theorem sdiff_singularSupport_subtype (W : ι → Set V) (U : Set V)
+    (hclosed : ∀ i, IsClosed (W i)) :
+    U \ singularSupport (fun i : {i | (W i ∩ U).Nonempty} => W i) =
+      U \ singularSupport W := by
+  have hindex {x : V} (hx : x ∈ U) (i : ι) (hxi : x ∈ W i) :
+      i ∈ {j | (W j ∩ U).Nonempty} := ⟨x, hxi, hx⟩
+  ext x
+  refine ⟨fun ⟨hx, hreg⟩ => ⟨hx, ?_⟩, fun ⟨hx, hreg⟩ => ⟨hx, fun hs =>
+    hreg (singularSupport_comp_subset W Subtype.val hs)⟩⟩
+  intro hs
+  apply hreg
+  rw [mem_singularSupport] at hs ⊢
+  rcases hs with ⟨i, hi⟩ | ⟨i, j, hne, hi, hj⟩
+  · exact Or.inl ⟨⟨i, hindex hx i (intrinsicFrontier_subset (hclosed i) hi)⟩, hi⟩
+  · exact Or.inr ⟨⟨i, hindex hx i hi⟩, ⟨j, hindex hx j hj⟩, hne, hi, hj⟩
 
 /-- The singular support of finitely many closed walls is closed in finite
 dimension. No polyhedral or codimension hypothesis is needed. -/
@@ -110,6 +134,19 @@ theorem isClosed_singularSupport [FiniteDimensional ℝ V] [Finite ι]
     isClosed_intrinsicFrontier (affineSpan ℝ (W i)).isClosed_of_finiteDimensional).union
     (isClosed_iUnion_of_finite fun i => isClosed_iUnion_of_finite fun j =>
       isClosed_iUnion_of_finite fun _ => (hclosed i).inter (hclosed j))
+
+/-- A regular point has a ball disjoint from the singular support and every wall
+that does not contain the point. -/
+theorem exists_ball_subset_compl_singularSupport_and_walls [FiniteDimensional ℝ V] [Finite ι]
+    {W : ι → Set V} (hclosed : ∀ i, IsClosed (W i)) {p : V} (hp : p ∉ singularSupport W) :
+    ∃ r > 0, Metric.ball p r ⊆ (singularSupport W)ᶜ ∧
+      ∀ i, p ∉ W i → Metric.ball p r ⊆ (W i)ᶜ := by
+  have hregular := (isClosed_singularSupport W hclosed).isOpen_compl.mem_nhds hp
+  have hwalls := (locallyFinite_of_finite W).iInter_compl_mem_nhds hclosed p
+  obtain ⟨r, hr, hball⟩ := Metric.mem_nhds_iff.mp (Filter.inter_mem hregular hwalls)
+  refine ⟨r, hr, fun _ hx => (hball hx).1, ?_⟩
+  intro i hi x hx
+  exact Set.mem_iInter₂.mp (hball hx).2 i hi
 
 /-- The singular support of finitely many codimension-one polyhedra has a
 finite affine cover of codimension at least two. The cover is obtained from

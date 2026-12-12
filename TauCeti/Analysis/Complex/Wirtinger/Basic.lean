@@ -56,6 +56,8 @@ Their comparison with the Levi form is in `TauCeti.Analysis.Complex.Wirtinger.Le
 * `TauCeti.fderiv_apply_one_add_I_smul_fderiv_apply_I`: in one variable,
   `∂ₛ g + i ∂ₜ g = 2 \bar∂g`, and `TauCeti.I_smul_fderiv_apply_one_sub_fderiv_apply_I`:
   `i ∂ₛ g - ∂ₜ g = 2 i \bar∂g`.
+* `TauCeti.conjWirtingerDeriv_apply_one_eq_of_fderiv_one_add_I_smul_fderiv_I_eq`:
+  `u_s + i u_t = a` says that `\bar∂u = a / 2`.
 * `TauCeti.norm_wirtingerDeriv_apply_le`, `TauCeti.norm_conjWirtingerDeriv_apply_le`: both
   Wirtinger derivatives are bounded by the real derivative, `‖∂g(x) v‖ ≤ ‖Dg(x)‖ ‖v‖`.
 * `TauCeti.coe_wirtingerDeriv_eq_complexLinearPart`,
@@ -228,6 +230,15 @@ theorem fderiv_apply_one_add_I_smul_fderiv_apply_I (u : ℂ → W) (z : ℂ) :
     fderiv ℝ u z 1 + I • fderiv ℝ u z I = (2 : ℂ) • conjWirtingerDeriv u z 1 := by
   rw [conjWirtingerDeriv_apply, smul_smul, mul_inv_cancel₀ two_ne_zero, one_smul, smul_eq_mul,
     mul_one]
+
+/-- The equation `u_s + i u_t = a` says that the conjugate Wirtinger derivative of `u` is
+`a / 2`. -/
+theorem conjWirtingerDeriv_apply_one_eq_of_fderiv_one_add_I_smul_fderiv_I_eq {u : ℂ → W} {z : ℂ}
+    {a : W}
+    (h : fderiv ℝ u z 1 + I • fderiv ℝ u z I = a) :
+    conjWirtingerDeriv u z 1 = (2 : ℂ)⁻¹ • a := by
+  rw [← h, fderiv_apply_one_add_I_smul_fderiv_apply_I, smul_smul, inv_mul_cancel₀ two_ne_zero,
+    one_smul]
 
 /-- In one variable `i ∂ₛ g - ∂ₜ g = 2 i \bar∂g`, the integrand of the rectangle form of the
 Cauchy–Green formula. This holds for the totalized derivative, with no differentiability

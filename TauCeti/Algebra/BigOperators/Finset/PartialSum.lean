@@ -38,6 +38,8 @@ This file contains basic facts about finite partial sums.
   prefix sums, which are monotone in the length for nonnegative tuples.
 * `TauCeti.prefixSum_eq_sum_castLE`, `TauCeti.prefixSum_comp_rev`: up to `n`, prefix sums are sums
   over the first indices, and prefix sums of a reversed tuple are suffix sums.
+* `TauCeti.prefixSum_comp_rev_eq_sum_sub`: a reversed prefix sum is the total minus the
+  complementary prefix sum.
 * `TauCeti.prefixSum_sub_neg_comp_rev`: the complementary prefix sum of the reversed,
   negated tuple is the original prefix sum minus the total sum.
 * `TauCeti.prod_filter_val_lt_eq_prod_range`, `TauCeti.sum_filter_val_lt_eq_sum_range`: the
@@ -214,6 +216,13 @@ theorem prefixSum_sub_neg_comp_rev {G : Type*} [AddCommGroup G] (k : ℕ) (x : F
     simpa only [prefixSum_def, not_lt] using
       sum_filter_add_sum_filter_not univ (fun i : Fin n ↦ i.val < min k n) x
   rw [← prefixSum_min k x, ← hsplit, sub_add_cancel_left]
+
+/-- The prefix sum of a reversed tuple is the total sum minus the complementary prefix sum. -/
+theorem prefixSum_comp_rev_eq_sum_sub {G : Type*} [AddCommGroup G] (k : ℕ) (x : Fin n → G) :
+    prefixSum k (fun i ↦ x i.rev) = ∑ i, x i - prefixSum (n - k) x := by
+  have h := prefixSum_sub_neg_comp_rev (n - k) x
+  rw [Nat.sub_sub_eq_min, min_comm n k, prefixSum_min] at h
+  simpa only [prefixSum, sum_neg_distrib, neg_eq_iff_eq_neg, neg_sub] using h
 
 /-- The product of a sequence `f : ℕ → N` over the indices `i : Fin n` with `i < k` is its
 partial product over `range`, capped at `n`. -/

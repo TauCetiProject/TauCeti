@@ -17,6 +17,7 @@ import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import Mathlib.Analysis.SpecialFunctions.SmoothTransition
 import TauCeti.Analysis.Calculus.FDeriv.Norm
 import TauCeti.Analysis.Calculus.Gradient
+import TauCeti.Analysis.InnerProductSpace.Calculus
 import TauCeti.Analysis.SpecialFunctions.Pow.Scaling
 import TauCeti.Analysis.InnerProductSpace.Harmonic.Isometry
 
@@ -1123,8 +1124,8 @@ theorem laplacian_log_norm_of_ne {x : E} (hx : x ≠ 0) :
     simp
   rw [hcomp, ContDiffAt.laplacian_comp (q := fun y : E ↦ ‖y‖ ^ 2)
     ((Real.contDiffAt_log.2 ht).div_const _) (contDiff_norm_sq ℝ).contDiffAt, laplacian_norm_sq,
-    hlog, norm_gradient_eq_norm_fderiv]
-  simp [fderiv_norm_sq_apply, RCLike.norm_nsmul ℝ, innerSL_apply_norm]
+    hlog, norm_gradient_eq_norm_fderiv, norm_fderiv_norm_sq]
+  simp
   field_simp
   ring
 

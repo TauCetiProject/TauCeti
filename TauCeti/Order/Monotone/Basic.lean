@@ -45,6 +45,10 @@ A function on a linearly ordered domain that decreases on `s ∩ (-∞, a]` and 
 on `s ∩ [a, ∞)` attains its global minimum on `s` at `a` (`TauCeti.le_of_antitoneOn_monotoneOn`),
 strictly so away from `a` when both halves are strict (`TauCeti.lt_of_strictAntiOn_strictMonoOn`).
 
+A function on a linearly ordered domain that takes one value on `(-∞, a]` and a different value on
+`[b, ∞)`, such as a profile going from `0` to `1`, has `a ≤ b`
+(`TauCeti.le_of_forall_le_eq_of_forall_ge_eq`).
+
 ## Main results
 
 * `Set.Nontrivial.not_strictMonoOn_and_strictAntiOn`: no function is both strictly monotone and
@@ -68,6 +72,8 @@ strictly so away from `a` when both halves are strict (`TauCeti.lt_of_strictAnti
   `s ∩ Ici a` with `a ∈ s`, then `f a ≤ f x` for all `x ∈ s`.
 * `TauCeti.lt_of_strictAntiOn_strictMonoOn`: if `f` is strictly antitone on `s ∩ Iic a` and
   strictly monotone on `s ∩ Ici a` with `a ∈ s`, then `f a < f x` for all `x ∈ s` with `x ≠ a`.
+* `TauCeti.le_of_forall_le_eq_of_forall_ge_eq`: if `f = c` on `Iic a` and `f = d` on `Ici b`
+  with `c ≠ d`, then `a ≤ b`.
 -/
 
 public section
@@ -195,5 +201,11 @@ theorem lt_of_strictAntiOn_strictMonoOn {α β : Type*} [LinearOrder α] [Preord
     f a < f x :=
   hne.lt_or_gt.elim (fun h ↦ hanti ⟨hx, h.le⟩ ⟨ha, le_rfl⟩ h)
     (fun h ↦ hmono ⟨ha, le_rfl⟩ ⟨hx, h.le⟩ h)
+
+/-- A function on a linear order which is `c` on `(-∞, a]` and `d ≠ c` on `[b, ∞)`, such as a
+profile which is `0` for `s ≤ a` and `1` for `s ≥ b`, has `a ≤ b`. -/
+theorem le_of_forall_le_eq_of_forall_ge_eq {α β : Type*} [LinearOrder α] {f : α → β} {a b : α}
+    {c d : β} (hc : ∀ x ≤ a, f x = c) (hd : ∀ x ≥ b, f x = d) (hcd : c ≠ d) : a ≤ b :=
+  le_of_not_gt fun h ↦ hcd ((hc b h.le).symm.trans (hd b le_rfl))
 
 end TauCeti

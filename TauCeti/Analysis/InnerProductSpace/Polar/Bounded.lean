@@ -47,6 +47,8 @@ on `T`.
 * `ContinuousLinearMap.polarFactor_unitary_conj`,
   `ContinuousLinearMap.commute_polarFactor_of_mem_unitary`: unitary conjugation and commutation for
   the polar factor of an endomorphism.
+* `ContinuousLinearMap.polarFactor_comp_eq_comp_polarFactor_of_mem_unitary`: unitaries carrying
+  `T` to `T'` carry the polar factor of `T` to that of `T'`.
 * `ContinuousLinearMap.polarFactor_smul`: the polar factor of `c T` is `(c / ‖c‖) U`.
 * `ContinuousLinearMap.modulus_adjoint`: `|T†| = T U†`.
 * `ContinuousLinearMap.polarFactor_adjoint`: the polar factor of `T†` is `U†`.
@@ -242,6 +244,23 @@ theorem commute_polarFactor_of_mem_unitary {u T : E →L[𝕜] E} (hu : u ∈ un
     (h : Commute u T) : Commute u T.polarFactor := by
   rw [commute_unitary_iff_star_right_conjugate hu, ← polarFactor_unitary_conj hu T,
     (commute_unitary_iff_star_right_conjugate hu).1 h]
+
+/-- **Polar factors of intertwined operators.** If unitaries `u` of `E` and `v` of `F` carry `T`
+to `T'`, `T' ∘ u = v ∘ T`, then they carry the polar factor of `T` to that of `T'`. -/
+theorem polarFactor_comp_eq_comp_polarFactor_of_mem_unitary {T T' : E →L[𝕜] F}
+    {u : E →L[𝕜] E} {v : F →L[𝕜] F} (hu : u ∈ unitary (E →L[𝕜] E))
+    (hv : v ∈ unitary (F →L[𝕜] F)) (h : T' ∘L u = v ∘L T) :
+    T'.polarFactor ∘L u = v ∘L T.polarFactor := by
+  let e₁ : F ≃ₗᵢ[𝕜] F := Unitary.linearIsometryEquiv ⟨v, hv⟩
+  let e₂ : E ≃ₗᵢ[𝕜] E := Unitary.linearIsometryEquiv ⟨u, hu⟩
+  have he₁ : (e₁ : F →L[𝕜] F) = v := Unitary.coe_linearIsometryEquiv_apply ⟨v, hv⟩
+  have he₂ : (e₂ : E →L[𝕜] E) = u := Unitary.coe_linearIsometryEquiv_apply ⟨u, hu⟩
+  have hT' : T' = (e₁ : F →L[𝕜] F) ∘L T ∘L (e₂.symm : E →L[𝕜] E) := by
+    ext x
+    simpa [← he₁, ← he₂] using congr($h (e₂.symm x))
+  rw [hT', polarFactor_conj, ← he₁, ← he₂]
+  ext x
+  simp
 
 /-- The polar factor of the zero operator is zero. -/
 @[simp]

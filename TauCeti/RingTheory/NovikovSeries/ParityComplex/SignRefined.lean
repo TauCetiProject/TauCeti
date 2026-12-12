@@ -8,6 +8,8 @@ module
 public import TauCeti.Algebra.Ring.Int.Units
 public import TauCeti.RingTheory.NovikovSeries.OrbitZeta.ReturnWord
 public import TauCeti.RingTheory.NovikovSeries.ParityComplex.Cancellation
+public import TauCeti.RingTheory.NovikovSeries.ParityComplex.Dual
+import TauCeti.Algebra.Homology.ReidemeisterTorsion.Periodic.Rescale
 
 /-!
 # The sign-refined parity torsion and its death and birth identities
@@ -47,9 +49,25 @@ generally a rescaling of the generators by signed deck monomials
 (`TauCeti.NovikovSeries.signRefinedParityComplexTorsionClass_eq_of_parityMatrix_apply_eq`),
 replacing `g` by `-g` (`TauCeti.NovikovSeries.signRefinedParityComplexTorsion_neg_generator`), and
 shifting all degrees by an even integer
-(`TauCeti.NovikovSeries.signRefinedParityComplexTorsionClass_shift_of_even`). The law for a shift by
-an odd integer (`TauCeti.NovikovSeries.parityComplexTorsionClass_shift_of_odd` for the parity
-torsion class) is not proved here for the sign-refined class.
+(`TauCeti.NovikovSeries.signRefinedParityComplexTorsionClass_shift_of_even`). An odd shift
+exchanges the even and odd generators and takes the componentwise inverse of the class
+(`TauCeti.NovikovSeries.signRefinedParityComplexTorsionClass_shift_of_odd`). These statements do not
+follow from those for the parity torsion class: that class only absorbs a sign common to all
+residue fields of `Q`, while the sign `(-1) ^ (r₀ r₁)` relating the two torsions can differ between
+them.
+
+Reading the counts of `D` with the arrows reversed inverts the sign-refined torsion componentwise,
+exactly and with no sign, as it does the parity torsion
+(`TauCeti.NovikovSeries.parityComplexTorsion_transpose`): in each residue field of `Q`
+transposition exchanges the ranks `r₀` and `r₁` without changing their product. This holds for
+the dual complex, the transpose `Dᵀ` with the degrees `-deg`
+(`TauCeti.NovikovSeries.signRefinedParityComplexTorsion_transpose`,
+`TauCeti.NovikovSeries.signRefinedParityComplexTorsionClass_transpose`), and for the reversed
+complex `TauCeti.NovikovSeries.reverseMatrix D`, which also reverses the exponents and the periods
+(`TauCeti.NovikovSeries.signRefinedParityComplexTorsion_reverseMatrix`). Both are cases of one
+statement about index-graded matrices whose parity matrix is the transpose of the image of that of
+`D` under a ring homomorphism
+(`signRefinedParityComplexTorsion_eq_componentwiseInv_of_parityMatrix_eq_transpose`).
 
 At the death of a pair `p`, `q` joined by a unit entry `a = D p q`, the sign-refined torsion
 changes by `a` read in the kernel of `ψ`, inverted when `p` is odd, up to a single sign `s = ±1` of
@@ -79,6 +97,12 @@ unchanged at the death
 field components of `Q` at once. Read backwards, the same identities are those at the birth of the
 pair, with the roles of the two sides exchanged.
 
+When the degrees of the generators lie in the fundamental interval `[0, ψ g)`, replacing `g` by
+`g + k₀`, with `k₀ ∈ ker ψ`, keeps the ranks of the differentials of the parity complex in every
+residue field of `Q`. So it multiplies the sign-refined parity torsion in each residue field by the
+same power of the image of `e^(k₀)` as the parity torsion, with no sign
+(`TauCeti.NovikovSeries.exists_mk_signRefinedParityComplexTorsion_add_ker`).
+
 ## Main definitions
 
 * `TauCeti.NovikovSeries.signRefinedParityComplexTorsion`: the sign-refined parity torsion.
@@ -99,6 +123,15 @@ pair, with the roles of the two sides exchanged.
   `TauCeti.NovikovSeries.signRefinedParityComplexTorsionClass_shift_of_even`: independence of the
   enumeration, order, reference lifts and orientations of the generators, of the sign of `g`, and
   of an even shift of the degrees.
+* `TauCeti.NovikovSeries.signRefinedParityComplexTorsionClass_shift_of_odd`: an odd shift of the
+  degrees takes the componentwise inverse of the class.
+* `signRefinedParityComplexTorsion_eq_componentwiseInv_of_parityMatrix_eq_transpose`,
+  `TauCeti.NovikovSeries.signRefinedParityComplexTorsion_transpose`,
+  `TauCeti.NovikovSeries.signRefinedParityComplexTorsionClass_transpose`,
+  `TauCeti.NovikovSeries.signRefinedParityComplexTorsion_reverseMatrix`: the dual and the reversed
+  complexes have the componentwise inverse sign-refined torsion.
+* `TauCeti.NovikovSeries.exists_mk_signRefinedParityComplexTorsion_add_ker`: replacing `g` by
+  `g + k₀` multiplies each residue component by a power of the image of `e^(k₀)`.
 * `TauCeti.NovikovSeries.exists_signRefinedParityComplexTorsion_eq_of_cancel_odd`,
   `TauCeti.NovikovSeries.exists_signRefinedParityComplexTorsion_eq_of_cancel_even`: the
   sign-refined parity torsion at the death of a pair, up to a global sign.
@@ -118,6 +151,8 @@ pair, with the roles of the two sides exchanged.
 
 * V. Turaev, *Introduction to combinatorial torsions*, Birkhäuser 2001, §I.18 (sign-refined
   torsions).
+* J. Milnor, *Whitehead torsion*, Bull. Amer. Math. Soc. 72 (1966), §3 (the torsion of the dual
+  complex).
 * M. Hutchings, *Reidemeister torsion in generalized Morse theory*, Forum Math. 14 (2002),
   209–244, §3.
 * Y.-J. Lee, *Reidemeister torsion in Floer–Novikov theory and counting pseudo-holomorphic tori,
@@ -325,6 +360,26 @@ theorem signRefinedParityComplexTorsionClass_shift_of_even {k : ℤ} (hk : Even 
       rw [parityMatrix_add_const]
       simp
 
+/-- **The sign-refined parity torsion class under an odd shift.** Shifting the degrees of all
+generators by an odd integer `k` does not change the parity matrix but exchanges the even and odd
+generators, which replaces the sign-refined parity torsion class by its componentwise inverse:
+each nonzero field component is inverted and the zero ones are kept. -/
+theorem signRefinedParityComplexTorsionClass_shift_of_odd {k : ℤ} (hk : Odd k)
+    {hD' : ∀ i k', D i k' ∈ gradeBy R N ψ (deg i + k + 1 - (deg k' + k))} :
+    signRefinedParityComplexTorsionClass ψ g (fun i ↦ deg i + k) D hg hψ hD' hDD Q =
+      TauCeti.TorsionClass.componentwiseInv _
+        (signRefinedParityComplexTorsionClass ψ g deg D hg hψ hD hDD Q) := by
+  have he (i : ι) : ((deg i + k : ℤ) : ZMod 2) = (deg i : ZMod 2) + 1 := by
+    rw [Int.cast_add, (ZMod.intCast_eq_one_iff_odd).2 hk]
+  have hP₁ (i k' : ι) (h : parityMatrix ψ g deg D i k' ≠ 0) :
+      ((deg k' : ℤ) : ZMod 2) + 1 = (deg i : ZMod 2) + 1 + 1 := by
+    rw [intCast_deg_eq_add_one_of_parityMatrix_ne_zero hψ hD i k' h]
+  rw [signRefinedParityComplexTorsionClass_eq_gradedMatrixSignRefinedTorsionClass,
+    signRefinedParityComplexTorsionClass_eq_gradedMatrixSignRefinedTorsionClass,
+    ← gradedMatrixSignRefinedTorsionClass_add_one (hD' := hP₁)]
+  exact gradedMatrixSignRefinedTorsionClass_eq_of_apply_eq_mul_mul he 1
+    (fun i k' ↦ by rw [parityMatrix_add_const]; simp) fun i ↦ by simp
+
 /-- Without generators the sign-refined parity torsion class is `1`. -/
 @[simp]
 theorem signRefinedParityComplexTorsionClass_of_isEmpty [IsEmpty ι] :
@@ -341,6 +396,107 @@ theorem signRefinedParityComplexTorsionClass_eq_zero_of_card_ne
   rw [signRefinedParityComplexTorsionClass_def,
     signRefinedParityComplexTorsion_eq_zero_of_card_ne ψ hg hψ hD hDD Q h,
     TauCeti.TorsionClass.mk_zero]
+
+/-! ### The dual and the reversed complexes -/
+
+/-- **A transposed parity matrix, sign-refined.** Let `D'` be an index-graded matrix for an index
+character `ψ'` and degrees `deg'` of the same parities as `deg`, whose parity matrix is the
+transpose of the image of the parity matrix of `D` under a ring homomorphism `h` between the
+Novikov series on the kernels. If `Q` is an algebra over both rings, compatibly with `h`, then the
+sign-refined parity torsion of `D'` is the componentwise inverse of that of `D`, with no sign: the
+components on which the parity complex is acyclic are inverted, and the others stay `0`. -/
+theorem signRefinedParityComplexTorsion_eq_componentwiseInv_of_parityMatrix_eq_transpose
+    {N' : H →+ ℝ} {ψ' : H →+ ℤ} {deg' : ι → ℤ} {D' : Matrix ι ι (NovikovSeries R H N')}
+    {hg' : ∀ h, ψ' g ∣ ψ' h} {hψ' : ∀ h, Even (ψ' h)}
+    {hD' : ∀ i k, D' i k ∈ gradeBy R N' ψ' (deg' i + 1 - deg' k)} {hDD' : D' * D' = 0}
+    (hdeg : ∀ i, (deg' i : ZMod 2) = deg i)
+    (h : NovikovSeries R ψ.ker (N.comp ψ.ker.subtype) →+*
+      NovikovSeries R ψ'.ker (N'.comp ψ'.ker.subtype))
+    (hM : parityMatrix ψ' g deg' D' = ((parityMatrix ψ g deg D).map h)ᵀ)
+    [Algebra (NovikovSeries R ψ'.ker (N'.comp ψ'.ker.subtype)) Q]
+    (hQ : ∀ a, algebraMap _ Q (h a) = algebraMap _ Q a) :
+    signRefinedParityComplexTorsion ψ' g deg' D' hg' hψ' hD' hDD' Q =
+      IsArtinianRing.componentwiseInv
+        (signRefinedParityComplexTorsion ψ g deg D hg hψ hD hDD Q) := by
+  have hP := intCast_deg_eq_add_one_of_parityMatrix_ne_zero (g := g) hψ hD
+  have hPP := parityMatrix_mul_self_eq_zero hg hD hDD
+  rw [signRefinedParityComplexTorsion_def, signRefinedParityComplexTorsion_def,
+    componentwiseSignRefinedParityTorsion_gradedMatrixComplex_congr (funext hdeg) hM
+      (hD := gradedMatrix_degree_transpose (gradedMatrix_degree_map hP (map_zero _)))
+      (hDD := by rw [← transpose_mul, gradedMatrix_map_mul_map_eq_zero hPP, transpose_zero]),
+    componentwiseSignRefinedParityTorsion_gradedMatrixComplex_transpose h (hD := hP)
+      (hDD := hPP)]
+  congr 2
+  exact RingHom.ext hQ
+
+/-- **The sign-refined torsion of the dual complex.** The sign-refined parity torsion of the
+transpose of `D`, with the degrees `-deg`, is the componentwise inverse of that of `D`, with no
+sign. -/
+theorem signRefinedParityComplexTorsion_transpose
+    {hD' : ∀ i k, Dᵀ i k ∈ gradeBy R N ψ (-deg i + 1 - -deg k)} {hDD' : Dᵀ * Dᵀ = 0} :
+    signRefinedParityComplexTorsion ψ g (fun i ↦ -deg i) Dᵀ hg hψ hD' hDD' Q =
+      IsArtinianRing.componentwiseInv
+        (signRefinedParityComplexTorsion ψ g deg D hg hψ hD hDD Q) :=
+  signRefinedParityComplexTorsion_eq_componentwiseInv_of_parityMatrix_eq_transpose ψ hg hψ hD hDD
+    Q (fun _ ↦ by simp) (RingHom.id _)
+    (by rw [parityMatrix_transpose, RingHom.coe_id, Matrix.map_id]) fun _ ↦ rfl
+
+/-- **The sign-refined torsion class of the dual complex.** The sign-refined parity torsion class
+of the transpose of `D`, with the degrees `-deg`, is the componentwise inverse of that of `D`. -/
+theorem signRefinedParityComplexTorsionClass_transpose
+    {hD' : ∀ i k, Dᵀ i k ∈ gradeBy R N ψ (-deg i + 1 - -deg k)} {hDD' : Dᵀ * Dᵀ = 0} :
+    signRefinedParityComplexTorsionClass ψ g (fun i ↦ -deg i) Dᵀ hg hψ hD' hDD' Q =
+      TauCeti.TorsionClass.componentwiseInv _
+        (signRefinedParityComplexTorsionClass ψ g deg D hg hψ hD hDD Q) := by
+  rw [signRefinedParityComplexTorsionClass_def, signRefinedParityComplexTorsionClass_def,
+    signRefinedParityComplexTorsion_transpose ψ hg hψ hD hDD Q,
+    TauCeti.TorsionClass.componentwiseInv_mk]
+
+/-- **The sign-refined torsion of the reversed complex.** Let `Q` be a reduced Artinian algebra
+over the Novikov series of `ker ψ` and over those of `ker (-ψ)` with the reversed periods,
+compatibly with the reversal `e^k ↦ e^(-k)` between them (`TauCeti.NovikovSeries.kerReverse`).
+Then the sign-refined parity torsion of the reversed matrix of `D`, for the index character `-ψ`
+and the degrees `-deg`, is the componentwise inverse of that of `D`, with no sign. -/
+theorem signRefinedParityComplexTorsion_reverseMatrix {hg' : ∀ h, (-ψ) g ∣ (-ψ) h}
+    {hψ' : ∀ h, Even ((-ψ) h)}
+    {hD' : ∀ i k, reverseMatrix D i k ∈ gradeBy R (-N) (-ψ) (-deg i + 1 - -deg k)}
+    {hDD' : reverseMatrix D * reverseMatrix D = 0}
+    [Algebra (NovikovSeries R (-ψ).ker ((-N).comp (-ψ).ker.subtype)) Q]
+    (hQ : ∀ a, algebraMap _ Q (kerReverse R N ψ a) = algebraMap _ Q a) :
+    signRefinedParityComplexTorsion (-ψ) g (fun i ↦ -deg i) (reverseMatrix D) hg' hψ' hD' hDD'
+        Q =
+      IsArtinianRing.componentwiseInv
+        (signRefinedParityComplexTorsion ψ g deg D hg hψ hD hDD Q) :=
+  signRefinedParityComplexTorsion_eq_componentwiseInv_of_parityMatrix_eq_transpose ψ hg hψ hD hDD
+    Q (fun _ ↦ by simp) _ (parityMatrix_reverseMatrix ψ g deg D) hQ
+
+/-! ### Changing the generator -/
+
+-- The sign-refined torsions are compared in the residue fields of `Q`.
+attribute [local instance] Ideal.Quotient.field in
+/-- **Changing the generator `g` by an element of `ker ψ`.** Let the degrees of the generators lie
+in the fundamental interval `[0, ψ g)`. Replacing `g` by `g + k₀`, with `k₀ ∈ ker ψ`, multiplies the
+sign-refined parity torsion in each residue field `Q ⧸ m` of `Q` by a power of the image of
+`e^(k₀)`, as it does the parity torsion
+(`TauCeti.NovikovSeries.exists_mk_parityComplexTorsion_add_ker`), with no additional sign: there
+the change rescales the sources of one differential by units
+(`TauCeti.NovikovSeries.exists_toMatrix_matrixBaseChange_parityComplex_add_ker`), which keeps the
+ranks of the differentials. -/
+theorem exists_mk_signRefinedParityComplexTorsion_add_ker (hdeg : ∀ i, deg i ∈ Set.Ico 0 (ψ g))
+    (k₀ : ψ.ker) (hg' : ∀ h, ψ (g + k₀) ∣ ψ h) (m : MaximalSpectrum Q) :
+    ∃ r : ℕ, Ideal.Quotient.mk m.asIdeal
+        (signRefinedParityComplexTorsion ψ (g + k₀) deg D hg' hψ hD hDD Q) =
+      Ideal.Quotient.mk m.asIdeal (algebraMap (NovikovSeries R ψ.ker (N.comp ψ.ker.subtype)) Q
+        (single k₀ 1)) ^ r *
+        Ideal.Quotient.mk m.asIdeal (signRefinedParityComplexTorsion ψ g deg D hg hψ hD hDD Q) := by
+  obtain ⟨w, h₀₁, h₁₀, hw⟩ :=
+    exists_toMatrix_matrixBaseChange_parityComplex_add_ker ψ hg hψ hD hDD Q hdeg k₀ hg' m
+  obtain ⟨J, hJ⟩ := exists_signRefinedParityTorsion_eq_inv_prod_mul_of_toMatrix_eq_mul_diagonal
+    h₀₁ h₁₀
+  obtain ⟨r, hr⟩ := hw J
+  refine ⟨r, ?_⟩
+  rw [signRefinedParityComplexTorsion_def, signRefinedParityComplexTorsion_def,
+    mk_componentwiseSignRefinedParityTorsion, mk_componentwiseSignRefinedParityTorsion, hJ, hr]
 
 /-! ### The death and birth of a pair of generators -/
 

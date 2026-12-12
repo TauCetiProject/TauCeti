@@ -10,6 +10,8 @@ public import Mathlib.MeasureTheory.Measure.Trim
 public import Mathlib.MeasureTheory.Measure.OpenPos
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Order
 public import Mathlib.Topology.Order.Compact
+public import TauCeti.MeasureTheory.Measure.Restrict.Partition
+import Mathlib.MeasureTheory.MeasurableSpace.Constructions
 import Mathlib.Order.SuccPred.IntervalSucc
 
 /-!
@@ -30,6 +32,8 @@ import Mathlib.Order.SuccPred.IntervalSucc
 * `MeasureTheory.MeasurePreserving.piecewise` — gluing two measure-preserving maps `f` and `g`
   along a set `s` preserves the measure when both pull a measurable set back to `s`; for
   instance, swapping the coordinates of a product `μ.prod μ` exactly off a swap-invariant set.
+* `MeasureTheory.MeasurePreserving.of_countable_fibers` — gluing measure-preserving maps between
+  corresponding fibers of measurable countable-valued index maps preserves the measure.
 * `MeasureTheory.MeasurePreserving.isFixedPt_of_strictMono` — a strictly increasing map of a
   densely ordered space preserving a locally finite measure of full support fixes every point
   between two of its fixed points.
@@ -97,6 +101,23 @@ theorem piecewise {s : Set α} {t : Set β} {_ : DecidablePred (· ∈ s)}
       ((hg.measurable hu).diff hs),
     hfu, hgu, hf.measure_preimage (hu.inter ht).nullMeasurableSet,
     hg.measure_preimage (hu.diff ht).nullMeasurableSet, measure_inter_add_sdiff u ht]
+
+/-- Gluing measure-preserving maps between corresponding fibres gives a measure-preserving map. -/
+theorem of_countable_fibers {ι : Type*} [MeasurableSpace ι] [MeasurableSingletonClass ι]
+    [Countable ι] {iα : α → ι} {iβ : β → ι} (hi : Measurable iα) (hj : Measurable iβ)
+    {F : ι → α → β}
+    (hf : ∀ i, MeasurePreserving (F i) (μ.restrict (iα ⁻¹' {i})) (ν.restrict (iβ ⁻¹' {i}))) :
+    MeasurePreserving (fun x ↦ F (iα x) x) μ ν := by
+  have hm : Measurable (fun x ↦ F (iα x) x) :=
+    (measurable_from_prod_countable_left (f := fun p : α × ι ↦ F p.2 p.1)
+      (fun i ↦ (hf i).measurable)).comp (measurable_id.prodMk hi)
+  refine ⟨hm, ?_⟩
+  rw [← μ.sum_restrict_preimage_singleton hi, Measure.map_sum hm.aemeasurable,
+    ← ν.sum_restrict_preimage_singleton hj]
+  congr 1
+  funext i
+  exact ((hf i).congr hm ((μ.ae_restrict_preimage_singleton hi i).mono fun x hx ↦ by
+    simp only [hx])).map_eq
 
 section StrictMono
 

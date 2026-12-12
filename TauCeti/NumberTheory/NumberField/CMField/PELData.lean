@@ -66,6 +66,7 @@ containing `p` and `β - b`. For a subring `R ⊆ E` containing `𝓞_E`, `D` is
 ## Main results
 
 * `TauCeti.eventually_hasPadding`: every large enough natural number is a padded norm of `c`.
+* `TauCeti.PELData.one_lt_paddedNorm`, `TauCeti.PELData.paddedNorm_ne_zero`: `1 < r` and `r ≠ 0`.
 * `TauCeti.PELData.lagrangian_le_dualTorsion`: `Λ ⊆ T`.
 * `TauCeti.PELData.dualTorsion_le_levelTorsion`: `𝔑` kills `T`.
 * `TauCeti.PELData.rTorsion_le_lagrangian`: `T[r] ⊆ Λ`.
@@ -269,6 +270,14 @@ structure PELData (Φ : CMType E) (φ₀ : Φ) (n : Type v) [Fintype n] where
 namespace PELData
 
 variable {Φ : CMType E} {φ₀ : Φ} {n : Type v} [Fintype n] (D : PELData E Φ φ₀ n)
+
+/-- `1 < r`, as `r ≥ 3`. -/
+theorem one_lt_paddedNorm : 1 < D.paddedNorm :=
+  Nat.lt_of_lt_of_le (by decide) D.three_le_paddedNorm
+
+/-- `r ≠ 0`, as `r ≥ 3`. -/
+theorem paddedNorm_ne_zero : D.paddedNorm ≠ 0 :=
+  Nat.ne_zero_of_lt D.one_lt_paddedNorm
 
 /-- `Λ ⊆ T`. -/
 theorem lagrangian_le_dualTorsion : D.lagrangian ≤ D.dualTorsion := by

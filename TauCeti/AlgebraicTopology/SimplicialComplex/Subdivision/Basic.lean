@@ -300,6 +300,13 @@ theorem subdivisionFace_mem
   (ofSubdivisionVertex K p).property
 
 omit [LinearOrder α] in
+/-- A vertex of the subdivision is determined by its face of `K`. -/
+theorem subdivisionFace_injective : Function.Injective (subdivisionFace K) := fun p q h ↦ by
+  have h' : ofSubdivisionVertex K p = ofSubdivisionVertex K q :=
+    Subtype.ext (by rwa [← subdivisionFace_def, ← subdivisionFace_def])
+  rw [← toLinearExtension_ofSubdivisionVertex K p, ← toLinearExtension_ofSubdivisionVertex K q, h']
+
+omit [LinearOrder α] in
 /-- A finite set of faces of `K` spans a face of the barycentric subdivision exactly when it is
 nonempty and every two of its faces are nested. -/
 theorem mem_orderedBarycentricSubdivision_iff
@@ -345,10 +352,15 @@ theorem subdivisionFace_subdivisionBarycenter (τ : TauCeti.SetLike.Face K) :
   rw [subdivisionBarycenter, subdivisionFace_toLinearExtension]
 
 omit [LinearOrder α] in
+/-- Distinct faces of `K` have distinct barycenters in the barycentric subdivision. -/
+theorem subdivisionBarycenter_injective : Function.Injective (subdivisionBarycenter K) :=
+  fun σ τ h ↦ Subtype.ext (by simpa using congrArg (subdivisionFace K) h)
+
+omit [LinearOrder α] in
 /-- Barycenters of larger faces are larger in the linear extension of inclusion. -/
 theorem strictMono_subdivisionBarycenter : StrictMono (subdivisionBarycenter K) := fun σ τ h ↦
-  lt_of_le_of_ne (le_of_subdivisionFace_subset K (by simpa using h.le)) fun h' ↦ h.ne
-    (Subtype.ext (by simpa using congrArg (subdivisionFace K) h'))
+  lt_of_le_of_ne (le_of_subdivisionFace_subset K (by simpa using h.le)) fun h' ↦
+    h.ne (subdivisionBarycenter_injective K h')
 
 omit [LinearOrder α] in
 /-- A vertex of the barycentric subdivision can be adjoined to every face of the subdivision

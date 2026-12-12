@@ -302,11 +302,8 @@ instance tateFunctor_hasFlatValues (G : C ⥤ AddCommGrpCat.{w}) :
 @[simp]
 theorem tateFunctor_apply_inv_nsmul (G : C ⥤ AddCommGrpCat.{w}) {c : C}
     (χ : G.tateFunctor.obj c) (n : ℕ) :
-    n • χ.val (n : ℚ)⁻¹ = 0 := by
-  by_cases hn : n = 0
-  · simp [hn]
-  · rw [← _root_.map_nsmul, nsmul_eq_mul, mul_inv_cancel₀ (Nat.cast_ne_zero.mpr hn)]
-    exact AddMonoidHom.mem_ker.mp χ.property
+    n • χ.val (n : ℚ)⁻¹ = 0 :=
+  TauCeti.nsmul_apply_inv_natCast_eq_zero (AddMonoidHom.mem_ker.mp χ.property) n
 
 /-- The Tate short complex `0 → G.tateFunctor → G.homRatFunctor → G → 0` is short exact
 if and only if every value `G.obj c` is `ℕ`-divisible. -/

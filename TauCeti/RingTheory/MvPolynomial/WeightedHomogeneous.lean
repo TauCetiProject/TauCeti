@@ -251,6 +251,18 @@ theorem IsWeightedHomogeneous.comp_weight {M N : Type*} [AddCommMonoid M] [AddCo
     φ.IsWeightedHomogeneous (r ∘ w) (r m) := fun d hd ↦ by
   simp only [← hφ hd, Finsupp.weight_apply, map_finsuppSum, map_nsmul, Function.comp_apply]
 
+/-- Casting natural variable weights and the degree to integers preserves the weighted
+homogeneous submodule. -/
+@[simp]
+theorem weightedHomogeneousSubmodule_natCast (w : σ → ℕ) (n : ℕ) :
+    weightedHomogeneousSubmodule R (fun i ↦ (w i : ℤ)) (n : ℤ) =
+      weightedHomogeneousSubmodule R w n := by
+  ext p
+  have hcast (e : σ →₀ ℕ) :
+      Finsupp.weight (fun i ↦ (w i : ℤ)) e = (Finsupp.weight w e : ℤ) :=
+    Finsupp.weight_comp (Nat.castAddMonoidHom ℤ) w e
+  simp only [mem_weightedHomogeneousSubmodule, IsWeightedHomogeneous, hcast, Nat.cast_inj]
+
 /-- **Evaluation at homogeneous elements is graded.** If `g i ∈ 𝒜 (w i)` for a graded ring `𝒜`,
 then evaluating at `g` the weighted homogeneous component of weight `m` of a polynomial `φ`, for
 the weights `w`, gives the component of degree `m` of the evaluation of `φ`. -/
@@ -322,6 +334,17 @@ theorem coeff_aeval_C_X_mul_X_pow (w : σ → ℕ) (φ : MvPolynomial σ R) (n :
       weightedHomogeneousComponent w n φ := by
   simpa only [Polynomial.C_mul_X_pow_eq_monomial, ← Polynomial.single_eq_monomial,
     aeval_X_left_apply] using coeff_aeval_single w (X : σ → MvPolynomial σ R) φ n
+
+/-- A formal scaling identity detects weighted homogeneity over any commutative semiring. -/
+theorem isWeightedHomogeneous_of_aeval_C_X_mul_X_pow_eq {w : σ → ℕ}
+    {φ : MvPolynomial σ R} {n : ℕ}
+    (h : aeval (fun i ↦ Polynomial.C (X i) * Polynomial.X ^ w i) φ =
+      Polynomial.C φ * Polynomial.X ^ n) :
+    φ.IsWeightedHomogeneous w n := by
+  have hcomp := congrArg (fun p => p.coeff n) h
+  rw [coeff_aeval_C_X_mul_X_pow, Polynomial.coeff_C_mul_X_pow] at hcomp
+  simp only [ite_true] at hcomp
+  simpa only [hcomp] using weightedHomogeneousComponent_isWeightedHomogeneous (w := w) n φ
 
 /-- For integer weights `w`, the substitution `X i ↦ x i * T ^ w i` vanishes exactly when every
 weighted homogeneous component of `φ` vanishes at `x`. -/

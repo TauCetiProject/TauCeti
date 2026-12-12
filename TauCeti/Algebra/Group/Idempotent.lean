@@ -19,7 +19,8 @@ conjugating an idempotent by a unit gives an idempotent, as does conjugating by 
 inverse pair such as `1 + N` and `1 - N` for a square-zero element `N` of a ring.
 
 In a semigroup, an element `s` commuting with an idempotent `p` gives the element `s * p` of the
-corner `p * M * p` (`IsIdempotentElem.mul_mul_mul_of_commute`).
+corner `p * M * p` (`IsIdempotentElem.mul_mul_mul_of_commute`), and `p * (s * p) = s * p`
+(`IsIdempotentElem.mul_mul_eq_mul_of_commute`).
 
 If the families `f` and `g` differ from a family of idempotents `e` at finitely many places, so does
 their product `f * g` (`Set.Finite.mul_ne_of_isIdempotentElem`).
@@ -37,6 +38,11 @@ variable {M : Type*} [Semigroup M] {p s : M}
 theorem mul_mul_mul_of_commute (hp : IsIdempotentElem p) (hsp : Commute s p) :
     p * (s * p) * p = s * p := by
   simp only [mul_assoc, hsp.symm.left_comm, hp.eq]
+
+/-- If `s` commutes with an idempotent `p`, then `p * (s * p) = s * p`. -/
+theorem mul_mul_eq_mul_of_commute (hp : IsIdempotentElem p) (hsp : Commute s p) :
+    p * (s * p) = s * p := by
+  rw [← mul_assoc, ← hsp.eq, mul_assoc, hp.eq]
 
 end Semigroup
 

@@ -47,6 +47,10 @@ moment maps of Hamiltonian group actions are equivariant.
   `g ↦ (Ad*_g ν) ξ` in the direction `η` is `ν ⁅ξ, η⁆`.
 * `TauCeti.Lie.isSemisimpleRepresentation_adjointRepresentation_comp_subtype`: the adjoint
   representation of a compact subgroup is semisimple.
+* `TauCeti.Lie.coadjointRepresentation_apply_mem_dualAnnihilator`,
+  `TauCeti.Lie.eq_zero_of_forall_coadjointRepresentation_apply_lie_eq_zero`: if `Ad_g` and
+  `Ad_{g⁻¹}` preserve a subspace `S`, then `Ad*_g` preserves the annihilator `S°` and the
+  nondegeneracy on `S` of Kirillov forms.
 
 ## References
 
@@ -219,6 +223,37 @@ theorem isSemisimpleRepresentation_adjointRepresentation_comp_subtype {K : Subgr
   exact (LinearMap.continuous_of_finiteDimensional f).comp
     (((contMDiff_adjointContinuousLinearMap (I := I) (G := G)).continuous.comp
       continuous_subtypeVal).clm_apply continuous_const)
+
+/-! ### Subspaces preserved by the adjoint action -/
+
+omit [FiniteDimensional ℝ E] in
+/-- If `Ad_{g⁻¹}` maps `S` into itself, then the coadjoint action `Ad*_g ν = ν ∘ Ad_{g⁻¹}` maps the
+annihilator `S°` into itself. -/
+theorem coadjointRepresentation_apply_mem_dualAnnihilator {S : Submodule ℝ (GroupLieAlgebra I G)}
+    {g : G} (hg : ∀ Z ∈ S, adjointContinuousLinearMap (I := I) g⁻¹ Z ∈ S)
+    {ν : Module.Dual ℝ (GroupLieAlgebra I G)} (hν : ν ∈ S.dualAnnihilator) :
+    coadjointRepresentation ℝ I G g ν ∈ S.dualAnnihilator := by
+  rw [Submodule.mem_dualAnnihilator] at hν ⊢
+  intro Z hZ
+  rw [coadjointRepresentation_apply]
+  exact hν _ (hg Z hZ)
+
+/-- **The coadjoint action preserves nondegenerate Kirillov forms.** If `Ad_g` and `Ad_{g⁻¹}` map
+`S` into itself and the Kirillov form `(Z, Z') ↦ ν ⁅Z, Z'⁆` is nondegenerate on `S`, then so is
+the Kirillov form of `Ad*_g ν`: `Ad_{g⁻¹}` is a Lie algebra automorphism mapping `S` onto `S`. -/
+theorem eq_zero_of_forall_coadjointRepresentation_apply_lie_eq_zero
+    {S : Submodule ℝ (GroupLieAlgebra I G)} {g : G}
+    (hg : ∀ Z ∈ S, adjointContinuousLinearMap (I := I) g Z ∈ S)
+    (hg' : ∀ Z ∈ S, adjointContinuousLinearMap (I := I) g⁻¹ Z ∈ S)
+    {ν : Module.Dual ℝ (GroupLieAlgebra I G)} (hν : ∀ Z ∈ S, (∀ Z' ∈ S, ν ⁅Z, Z'⁆ = 0) → Z = 0)
+    {Z : GroupLieAlgebra I G} (hZ : Z ∈ S)
+    (h0 : ∀ Z' ∈ S, coadjointRepresentation ℝ I G g ν ⁅Z, Z'⁆ = 0) : Z = 0 := by
+  have h : adjointContinuousLinearMap (I := I) g⁻¹ Z = 0 := by
+    refine hν _ (hg' Z hZ) fun W hW ↦ ?_
+    have hW' := h0 _ (hg W hW)
+    rwa [coadjointRepresentation_apply, adjointContinuousLinearMap_lie,
+      adjointContinuousLinearMap_inv_adjointContinuousLinearMap] at hW'
+  rw [← adjointContinuousLinearMap_adjointContinuousLinearMap_inv g Z, h, map_zero]
 
 end Smooth
 

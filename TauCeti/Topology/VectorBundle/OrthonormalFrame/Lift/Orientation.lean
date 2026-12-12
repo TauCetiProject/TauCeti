@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.InnerProductSpace.SpecialOrthogonal
 public import TauCeti.LinearAlgebra.Orientation.Basic
 public import TauCeti.Topology.VectorBundle.OrthonormalFrame.Lift.Basic
 
@@ -28,6 +29,10 @@ chosen.
 * `TauCeti.OrthonormalFrameLift.fiberOrientation_eq_map_frameAt`: when the structure group acts by
   transformations of positive determinant, every frame over a point carries the model orientation
   to the fibre orientation.
+* `TauCeti.OrthonormalFrameLift.fiberOrientation_eq_iff_frameDivision_mem_specialOrthogonalGroup`:
+  when the structure group acts by transformations of positive determinant, two lifts induce the
+  same orientation of a fibre exactly when their frames there differ by a special orthogonal
+  transformation.
 * `TauCeti.OrthonormalFrameLift.fiberOrientation_neg`: reversing the model orientation reverses
   every fibre orientation.
 * `TauCeti.OrthonormalFrameLift.Equiv.fiberOrientation_eq`: when the structure group
@@ -92,6 +97,21 @@ theorem fiberOrientation_eq_map_frameAt (s : OrthonormalFrameLift F E n G ρ)
   obtain ⟨g, hg⟩ : ∃ g, PrincipalBundle.division G p₀ p = g := ⟨_, rfl⟩
   obtain rfl : op g • p₀ = p := hg ▸ PrincipalBundle.smul_division p₀ p
   rw [map_frameAt_op_smul s o p₀ (hρ g)]
+
+/-- If `G` acts by transformations of positive determinant, **two lifts induce the same
+orientation of a fibre exactly when their frames there differ by a special orthogonal
+transformation**. -/
+theorem fiberOrientation_eq_iff_frameDivision_mem_specialOrthogonalGroup
+    (hρ : ∀ g, 0 < (LinearEquiv.det (ρ g) : ℝ)) {s t : OrthonormalFrameLift F E n G ρ}
+    (o : Orientation ℝ (EuclideanSpace ℝ (Fin n)) (Fin n)) {x : X} (p : s.P x) (p' : t.P x) :
+    s.fiberOrientation o x = t.fiberOrientation o x ↔
+      OrthonormalFrameBundle.frameDivision (s.frameAt p) (t.frameAt p') ∈
+        specialOrthogonalGroup (EuclideanSpace ℝ (Fin n)) := by
+  rw [s.fiberOrientation_eq_map_frameAt hρ o p, t.fiberOrientation_eq_map_frameAt hρ o p', eq_comm,
+    Orientation.map_eq_map_iff_det_pos o _ _ (by simp), mem_specialOrthogonalGroup_iff_det_pos]
+  congr! 3
+  ext v
+  simp
 
 /-- Reversing the model orientation reverses the induced orientation of every fibre. -/
 @[simp]

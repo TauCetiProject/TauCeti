@@ -10,6 +10,7 @@ public import Mathlib.NumberTheory.LSeries.RiemannZeta
 public import Mathlib.NumberTheory.Harmonic.ZetaAsymp
 public import Mathlib.NumberTheory.LSeries.SumCoeff
 import Mathlib.Analysis.PSeriesComplex
+import Mathlib.Analysis.Real.Pi.Bounds
 import Mathlib.NumberTheory.LSeries.HurwitzZetaValues
 import Mathlib.NumberTheory.LSeries.DirichletContinuation
 import Mathlib.NumberTheory.LSeries.Linearity
@@ -55,6 +56,9 @@ Siegel's theorem on real zeros.
 * `TauCeti.norm_riemannZeta_le`, `TauCeti.norm_riemannZeta_le_two`, and
   `TauCeti.riemannZeta_re_le_two`: `‖ζ(s)‖ ≤ Re ζ(Re s)` for `Re s > 1`, and `‖ζ(s)‖ ≤ 2` and
   `Re ζ(s) ≤ 2` for `Re s ≥ 2`;
+* `TauCeti.norm_riemannZeta_sub_one_le`, `TauCeti.two_sub_pi_sq_div_six_le_riemannZeta_re` and
+  `TauCeti.riemannZeta_re_pos_of_two_le_re`: `‖ζ(s) - 1‖ ≤ Re ζ(Re s) - 1` for `Re s > 1`, so
+  `Re ζ(s) ≥ 2 - π² / 6 > 0` for `Re s ≥ 2`;
 * `TauCeti.one_lt_riemannZeta_re` and `TauCeti.strictAntiOn_riemannZeta_re`: `1 < Re ζ(σ)` for
   real `σ > 1`, and `σ ↦ Re ζ(σ)` is strictly decreasing on `(1, ∞)`.
 * `TauCeti.tendsto_sub_one_mul_riemannZeta_nhdsGT`: `(x - 1) ζ(x) → 1` as real `x → 1⁺`.
@@ -135,18 +139,34 @@ theorem hasSum_pnat_rpow_neg_inv_sub_one_add_riemannZeta₀_re {s : ℝ} (hs : 1
     ← ofReal_inv, ofReal_re] at h
   exact Equiv.pnatEquivNat.symm.hasSum_iff.mp (by simpa [Function.comp_def] using h)
 
+private theorem norm_one_div_nat_add_one_cpow (s : ℂ) (n : ℕ) :
+    ‖(1 : ℂ) / ((n : ℂ) + 1) ^ s‖ = ((n : ℝ) + 1) ^ (-s.re) := by
+  have hcast : ((n : ℂ) + 1) = (((n : ℝ) + 1 : ℝ) : ℂ) := by norm_cast
+  rw [one_div, norm_inv, hcast, norm_cpow_eq_rpow_re_of_pos (by positivity),
+    ← Real.rpow_neg (by positivity)]
+
 /-- On `Re s > 1`, `‖ζ(s)‖` is bounded by `Re ζ(Re s)`. -/
 theorem norm_riemannZeta_le {s : ℂ} (hs : 1 < s.re) :
     ‖riemannZeta s‖ ≤ (riemannZeta s.re).re := by
+  rw [zeta_eq_tsum_one_div_nat_add_one_cpow hs]
+  exact tsum_of_norm_bounded (hasSum_nat_add_one_rpow_neg_riemannZeta_re hs)
+    fun n ↦ (norm_one_div_nat_add_one_cpow s n).le
+
+/-- On `Re s > 1`, `‖ζ(s) - 1‖` is bounded by `Re ζ(Re s) - 1`: both are controlled by the series
+`∑ n⁻ˢ` with its term `n = 1` removed. -/
+theorem norm_riemannZeta_sub_one_le {s : ℂ} (hs : 1 < s.re) :
+    ‖riemannZeta s - 1‖ ≤ (riemannZeta s.re).re - 1 := by
   have hsum := hasSum_nat_add_one_rpow_neg_riemannZeta_re hs
-  have hnorm : (fun n : ℕ ↦ ‖(1 : ℂ) / ((n : ℂ) + 1) ^ s‖) =
-      fun n : ℕ ↦ ((n : ℝ) + 1) ^ (-s.re) := by
-    funext n
-    have hcast : ((n : ℂ) + 1) = (((n : ℝ) + 1 : ℝ) : ℂ) := by norm_cast
-    rw [one_div, norm_inv, hcast, norm_cpow_eq_rpow_re_of_pos (by positivity),
-      ← Real.rpow_neg (by positivity)]
-  rw [zeta_eq_tsum_one_div_nat_add_one_cpow hs, ← hsum.tsum_eq, ← hnorm]
-  exact norm_tsum_le_tsum_norm (hnorm ▸ hsum.summable)
+  have hc : HasSum (fun n : ℕ ↦ (1 : ℂ) / ((n : ℂ) + 1) ^ s) (riemannZeta s) := by
+    rw [zeta_eq_tsum_one_div_nat_add_one_cpow hs]
+    exact (Summable.of_norm (by simpa only [norm_one_div_nat_add_one_cpow] using
+      hsum.summable)).hasSum
+  have hc1 := (hasSum_nat_add_iff' 1).mpr hc
+  have hr1 := (hasSum_nat_add_iff' 1).mpr hsum
+  simp only [range_one, sum_singleton, CharP.cast_eq_zero, zero_add, one_cpow, div_one,
+    Real.one_rpow] at hc1 hr1
+  rw [← hc1.tsum_eq]
+  exact tsum_of_norm_bounded hr1 fun n ↦ (norm_one_div_nat_add_one_cpow s (n + 1)).le
 
 /-- For real `σ > 1`, `1 < Re ζ(σ)`: the term `n = 1` of `∑ n ^ (-σ)` is `1` and the term `n = 2`
 is positive. -/
@@ -178,6 +198,26 @@ theorem norm_riemannZeta_le_two {s : ℂ} (hs : 2 ≤ s.re) : ‖riemannZeta s�
 /-- On `Re s ≥ 2`, `Re ζ(s) ≤ 2`. -/
 theorem riemannZeta_re_le_two {s : ℂ} (hs : 2 ≤ s.re) : (riemannZeta s).re ≤ 2 :=
   (re_le_norm (riemannZeta s)).trans (norm_riemannZeta_le_two hs)
+
+/-- On `Re s ≥ 2`, `Re ζ(s) ≥ 2 - π² / 6`, which is positive: `ζ(s)` lies within `ζ(2) - 1` of
+`1`. -/
+theorem two_sub_pi_sq_div_six_le_riemannZeta_re {s : ℂ} (hs : 2 ≤ s.re) :
+    2 - Real.pi ^ 2 / 6 ≤ (riemannZeta s).re := by
+  have hs1 : 1 < s.re := one_lt_two.trans_le hs
+  have hζ2 : (riemannZeta s.re).re ≤ Real.pi ^ 2 / 6 := by
+    have h2 : (riemannZeta ((2 : ℝ) : ℂ)).re = Real.pi ^ 2 / 6 := by
+      rw [ofReal_ofNat, riemannZeta_two]; norm_cast
+    rcases hs.eq_or_lt with h | h
+    · rw [← h, h2]
+    · exact h2 ▸ (strictAntiOn_riemannZeta_re (Set.mem_Ioi.mpr one_lt_two) hs1 h).le
+  have hre := (abs_le.mp (abs_re_le_norm (riemannZeta s - 1))).1
+  rw [sub_re, one_re] at hre
+  linarith [norm_riemannZeta_sub_one_le hs1]
+
+/-- On `Re s ≥ 2`, `Re ζ(s) > 0`. -/
+theorem riemannZeta_re_pos_of_two_le_re {s : ℂ} (hs : 2 ≤ s.re) : 0 < (riemannZeta s).re :=
+  lt_of_lt_of_le (by nlinarith [Real.pi_lt_d2, Real.pi_pos])
+    (two_sub_pi_sq_div_six_le_riemannZeta_re hs)
 
 /-- **The residue of `ζ` at `1` along the reals.** `(x - 1) ζ(x) → 1` as the real variable `x`
 tends to `1` from the right. -/

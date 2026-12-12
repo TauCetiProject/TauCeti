@@ -5,12 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Matrix.MeasurableSpace
-public import TauCeti.MeasureTheory.Constructions.Polish.Units
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Basic
-public import TauCeti.NumberTheory.NumberField.Countable
-public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.BorelSpace
-public import TauCeti.Topology.MetricSpace.Polish.Matrix
+public import TauCeti.NumberTheory.NumberField.Global.Adeles.BorelSpace
 import TauCeti.MeasureTheory.Group.Measure
 
 /-!
@@ -41,6 +37,9 @@ coefficient in quotient integrals expressed as class sums.
 * `TauCeti.finiteAdelicUnitaryGroup.haar_integralAdelicUnitaryGroup`: `vol(K₀) = 1`.
 * `TauCeti.IsUnitaryLevel.haar_eq_inv_relIndex`: `vol(K) = [K₀ : K]⁻¹` for every level `K`, with
   the real-valued form `TauCeti.IsUnitaryLevel.haar_real_eq_inv_relIndex`.
+* Instances: `G_f` and `G(s) = G_∞(s) × G_f` (`TauCeti.adelicUnitaryGroup`) are second countable,
+  and multiplication on `G(s)` is measurable. As `G_f` is also locally compact, it is σ-compact,
+  so its Haar measure is σ-finite (`MeasureTheory.Measure.IsHaarMeasure.sigmaFinite`).
 
 ## Attribution
 
@@ -110,6 +109,10 @@ instance : (haar E ι).IsHaarMeasure := by
   rw [haar_def]
   infer_instance
 
+/-- `G_f` is second countable, as a subspace of `GL_n(𝔸_f)`. -/
+instance : SecondCountableTopology (finiteAdelicUnitaryGroup E ι) :=
+  TopologicalSpace.Subtype.secondCountableTopology _
+
 variable (E ι) in
 /-- **The normalisation of the Haar measure of `G_f`**: `vol(K₀) = 1`. -/
 @[simp]
@@ -126,6 +129,20 @@ theorem haar_real_integralAdelicUnitaryGroup :
   simp [measureReal_def]
 
 end finiteAdelicUnitaryGroup
+
+namespace adelicUnitaryGroup
+
+variable {s : ι → ℤˣ}
+
+/-- `G(s)` is second countable, as a subspace of `GL_n(E_∞) × GL_n(𝔸_f)`. -/
+instance : SecondCountableTopology (adelicUnitaryGroup E s) :=
+  TopologicalSpace.Subtype.secondCountableTopology _
+
+/-- Multiplication on `G(s)` is measurable for its Borel σ-algebra. -/
+instance : MeasurableMul (adelicUnitaryGroup E s) :=
+  ContinuousMul.measurableMul
+
+end adelicUnitaryGroup
 
 namespace IsUnitaryLevel
 

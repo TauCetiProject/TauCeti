@@ -39,7 +39,7 @@ projection to that factor, is bijective (`TauCeti.resCoindToHom_bijective_of_tra
 identifies the units of a semi-local algebra `K_v ⊗[K] L ≃ ∏_{w ∣ v} L_w` with a representation
 coinduced from a decomposition group.
 
-Mathlib's coinduced action is evaluated by `Representation.coind_apply_coe_apply`:
+Mathlib's coinduced action is evaluated by `Representation.coe_coind_apply`:
 `(h • f) h₁ = f (h₁ * h)`. Coinduction along an open map whose image has finite index preserves
 representations with open kernel (`Representation.isOpen_ker_coind`): the kernel of the
 coinduced action contains the open set of `x` with `t x t⁻¹ ∈ φ(ker ρ)` for `t` in a finite set of
@@ -105,12 +105,6 @@ section Apply
 
 variable {k G H V : Type*} [Semiring k] [Monoid G] [Monoid H] [AddCommMonoid V] [Module k V]
 
--- Not `@[simp]`: simp first unfolds the action `coind φ ρ h` through `Representation.coind_apply`,
--- so the left-hand side is not in simp-normal form (`simpNF`).
-/-- The coinduced action translates the argument of a function: `(h • f) h₁ = f (h₁ * h)`. -/
-theorem coind_apply_coe_apply (φ : G →* H) (ρ : Representation k G V) (f : coindV φ ρ)
-    (h h₁ : H) : ((coind φ ρ h) f).val h₁ = f.val (h₁ * h) :=
-  rfl
 
 end Apply
 
@@ -141,9 +135,9 @@ theorem conj_coind_range_subtype (g : G) :
       coind ι.range.subtype (ρ.comp (MonoidHom.ofInjective hι).symm.toMonoidHom) g := by
   ext f x
   -- Both sides evaluate to `f.val (x * g)`; a plain `simp` would first unfold `coind` through
-  -- `Representation.coind_apply` and miss `coind_apply_coe_apply`.
+  -- `Representation.coind_apply` and miss `coe_coind_apply`.
   simp only [LinearEquiv.conj_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-    LinearEquiv.ofEq_symm, LinearEquiv.coe_ofEq_apply, coind_apply_coe_apply]
+    LinearEquiv.ofEq_symm, LinearEquiv.coe_ofEq_apply, coe_coind_apply]
 
 end Range
 
@@ -187,11 +181,11 @@ theorem coindSupport_coind_apply (f : σ.coindV H.subtype) (g : G) :
   constructor
   · rintro ⟨x, hx, rfl⟩
     refine ⟨(↑(x * g)⁻¹ : G ⧸ H), coindSupport_mk_inv_mem_iff.2 ?_, ?_⟩
-    · simpa only [mem_support, coind_apply_coe_apply] using hx
+    · simpa only [mem_support, coe_coind_apply] using hx
     · simp only [MulAction.Quotient.smul_coe, smul_eq_mul, mul_inv_rev, mul_inv_cancel_left]
   · rintro ⟨q, ⟨x, hx, rfl⟩, rfl⟩
     refine ⟨x * g⁻¹, ?_, ?_⟩
-    · simpa only [mem_support, coind_apply_coe_apply, inv_mul_cancel_right] using hx
+    · simpa only [mem_support, coe_coind_apply, inv_mul_cancel_right] using hx
     · simp only [MulAction.Quotient.smul_coe, smul_eq_mul, mul_inv_rev, inv_inv]
 
 end Support
@@ -245,7 +239,7 @@ theorem mem_weightSpace_coind_comp_subtype_iff {K : Subgroup H} {χ : K →* k} 
     f ∈ weightSpace ((coind φ ρ).comp K.subtype) χ ↔
       ∀ (h : K) h₁, f.val (h₁ * h) = χ h • f.val h₁ := by
   simp only [mem_weightSpace, MonoidHom.coe_comp, Function.comp_apply, Subgroup.coe_subtype,
-    Subtype.ext_iff, funext_iff, coind_apply_coe_apply, Submodule.coe_smul, Pi.smul_apply]
+    Subtype.ext_iff, funext_iff, coe_coind_apply, Submodule.coe_smul, Pi.smul_apply]
 
 end WeightSpace
 
@@ -260,7 +254,7 @@ theorem stabilizer_coind_eq (f : coindV φ ρ) :
     (coind φ ρ).stabilizer f = TauCeti.rightTranslationStabilizer f.val := by
   ext h
   simp only [mem_stabilizer, TauCeti.mem_rightTranslationStabilizer, Subtype.ext_iff, funext_iff,
-    coind_apply_coe_apply]
+    coe_coind_apply]
 
 end Stabilizer
 

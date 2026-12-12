@@ -313,6 +313,11 @@ theorem contMDiff_sphereHeight {m : WithTop ℕ∞} (v : sphere (0 : E) 1) :
   rw [sphereHeight_eq_innerSL_comp]
   exact (innerSL ℝ (v : E)).contMDiff.comp contMDiff_coe_sphere
 
+/-- The height function is continuous. -/
+theorem continuous_sphereHeight (v : sphere (0 : E) 1) : Continuous (sphereHeight v) := by
+  rw [sphereHeight_eq_innerSL_comp]
+  exact (innerSL ℝ (v : E)).continuous.comp continuous_subtypeVal
+
 /-- The critical points of the height function are exactly the north and south poles. -/
 @[simp]
 theorem mvfderiv_sphereHeight_eq_zero_iff (v x : sphere (0 : E) 1) :

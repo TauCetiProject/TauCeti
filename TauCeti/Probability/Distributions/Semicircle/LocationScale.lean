@@ -84,6 +84,11 @@ theorem ae_mem_Icc_semicircleReal (a : ℝ) (v : ℝ≥0) :
   filter_upwards [ae_mem_Ioo_semicircleMeasure] with x hx
   constructor <;> nlinarith [Real.sqrt_nonneg (v : ℝ), hx.1, hx.2]
 
+/-- A semicircle variable lies almost surely below the upper support edge `a + 2√v`. -/
+theorem ae_le_add_two_mul_sqrt_semicircleReal (a : ℝ) (v : ℝ≥0) :
+    ∀ᵐ x ∂semicircleReal a v, x ≤ a + 2 * Real.sqrt v := by
+  filter_upwards [ae_mem_Icc_semicircleReal a v] with x hx using hx.2
+
 /-- Restriction to the support interval leaves the semicircle law unchanged. -/
 @[simp]
 theorem restrict_Icc_semicircleReal (a : ℝ) (v : ℝ≥0) :
@@ -100,6 +105,18 @@ theorem support_semicircleReal (a : ℝ) (v : ℝ≥0) :
     ← image_image (a + ·) (2 * Real.sqrt v * ·), image_mul_left_Icc (by positivity) (by norm_num),
     image_const_add_Icc]
   simp [sub_eq_add_neg]
+
+/-- A real point above the upper edge `a + 2√v` is outside the support of `semicircleReal a v`. -/
+theorem notMem_support_semicircleReal_of_lt {a x : ℝ} {v : ℝ≥0}
+    (hx : a + 2 * Real.sqrt v < x) : x ∉ (semicircleReal a v).support := by
+  rw [support_semicircleReal]
+  exact fun h ↦ h.2.not_gt hx
+
+/-- A real point below the lower edge `a - 2√v` is outside the support of `semicircleReal a v`. -/
+theorem notMem_support_semicircleReal_of_lt_sub {a x : ℝ} {v : ℝ≥0}
+    (hx : x < a - 2 * Real.sqrt v) : x ∉ (semicircleReal a v).support := by
+  rw [support_semicircleReal]
+  exact fun h ↦ h.1.not_gt hx
 
 /-- The centre/variance semicircle law has compact support. -/
 theorem isCompact_support_semicircleReal (a : ℝ) (v : ℝ≥0) :

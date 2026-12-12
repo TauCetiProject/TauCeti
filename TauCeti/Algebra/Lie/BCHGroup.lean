@@ -166,6 +166,42 @@ theorem exp_lowerCentralQuotientι_bch (c : ℕ) (x y : L ⧸ LieModule.lowerCen
     (UniversalEnvelopingAlgebra.isNilpotent_mk_ι ℚ 𝔣 c _).map_exp]
   simp [f]
 
+open scoped Pointwise in
+open TauCeti.UniversalEnvelopingAlgebra in
+open _root_.UniversalEnvelopingAlgebra (ι lift lift_ι_apply) in
+/-- The associative exponential preserves BCH products if the representation kills all
+products of `c + 1` represented Lie elements.
+
+Adapted from `Mei/Algebra/Lie/BCH/Exp.lean` in
+[yuma-mizuno-lean/Mei](https://github.com/yuma-mizuno-lean/Mei), commit
+`b8e87a259d4a511370e5f8365cc9bc604614d979` (Apache 2.0). -/
+theorem _root_.LieHom.exp_map_bch [LieRing.IsNilpotent L]
+    {A : Type*} [Ring A] [Algebra ℚ A] (f : L →ₗ⁅ℚ⁆ A) {c : ℕ}
+    (hf : Set.range f ^ (c + 1) ⊆ {0}) (x y : L) :
+    IsNilpotent.exp (f (bch x y)) = IsNilpotent.exp (f x) * IsNilpotent.exp (f y) := by
+  let J := (HopfIdeal.augmentation ℚ (_root_.UniversalEnvelopingAlgebra ℚ L)).toIdeal
+  let ρ := lift ℚ f
+  have hι (v : L) : ρ (ι ℚ v) = f v := lift_ι_apply _ f v
+  have hrange : ρ '' Set.range (ι ℚ : L →ₗ⁅ℚ⁆ _) = Set.range f := by
+    rw [← Set.range_comp]
+    exact congrArg Set.range (funext hι)
+  have hker : J ^ (c + 1) ≤ RingHom.ker ρ.toRingHom := by
+    rw [augmentation_toIdeal_pow_eq_span_range_ι_pow, Ideal.span_le]
+    intro u hu
+    apply RingHom.mem_ker.mpr
+    apply Set.mem_singleton_iff.mp (hf _)
+    rw [← hrange, ← Set.image_pow ρ]
+    exact Set.mem_image_of_mem ρ hu
+  let q := Ideal.Quotient.liftₐ (J ^ (c + 1)) ρ (fun u hu => RingHom.mem_ker.mp (hker hu))
+  let p := LieIdeal.mkQ (LieModule.lowerCentralSeries ℚ L L c)
+  have hq (v : L) : q (lowerCentralQuotientι ℚ L c (p v)) = f v := by
+    simp only [p, LieIdeal.mkQ_apply, lowerCentralQuotientι_mk]
+    exact (Ideal.Quotient.liftₐ_apply _ _ _ _).trans (hι v)
+  have h := congrArg q (exp_lowerCentralQuotientι_bch L c (p x) (p y))
+  rw [← p.map_bch] at h
+  simpa only [map_mul, IsNilpotent.map_exp (isNilpotent_lowerCentralQuotientι ℚ L c _), hq]
+    using h
+
 end Enveloping
 
 section Laws

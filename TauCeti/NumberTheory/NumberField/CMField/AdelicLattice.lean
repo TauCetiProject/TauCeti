@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.Basic
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.Lattice
+import TauCeti.LinearAlgebra.Matrix.ConjTranspose
 import TauCeti.LinearAlgebra.Matrix.Congruence
 import TauCeti.LinearAlgebra.Matrix.Range
 
@@ -29,6 +30,8 @@ of `M` is `B u` with `[det u] = [L : M]`
 
 * `NumberField.IsCMField.genIndex_star`: the generalised index is invariant under complex
   conjugation.
+* `NumberField.IsCMField.genIndex_det_conjTranspose_mul_mul`: `[det (Bᴴ H B)] = [det H]` for an
+  integral `B` with an integral left inverse.
 * `NumberField.IsCMField.gramDet`: the Gram determinant `det(B^*B)` of an adelic matrix.
 * `NumberField.IsCMField.latticeDiscriminant`: the discriminant of a lattice of rank `r`.
 * `NumberField.IsCMField.latticeDiscriminant_span_col`: the discriminant computed from any basis.
@@ -105,6 +108,26 @@ theorem genIndex_gramDet_mul (B : Matrix κ (Fin r) 𝔸ᶠ[E]) (M : Matrix (Fin
     genIndex E (gramDet (B * M)) = genIndex E M.det ^ 2 * genIndex E (gramDet B) := by
   rw [gramDet_mul, map_mul, map_mul, finiteAdeleConj_apply, genIndex_star]
   ring
+
+/-- Conjugating by a matrix with entries in `Ô` and a left inverse with entries in `Ô` preserves
+the generalised index of the determinant: if `B : ν × ι` and `B' : ι × ν` have entries in `Ô`,
+`B' B = 1` and `#ι = #ν`, then `[det (Bᴴ H B)] = [det H]` for every `ν × ν` matrix `H`. -/
+theorem genIndex_det_conjTranspose_mul_mul {ν ι : Type*} [Fintype ν] [DecidableEq ν] [Fintype ι]
+    [DecidableEq ι] {B : Matrix ν ι 𝔸ᶠ[E]} {B' : Matrix ι ν 𝔸ᶠ[E]}
+    (hB : ∀ i j, B i j ∈ integralAdeles (𝓞 E) E)
+    (hB' : ∀ i j, B' i j ∈ integralAdeles (𝓞 E) E) (h : B' * B = 1)
+    (hcard : Fintype.card ι = Fintype.card ν) (H : Matrix ν ν 𝔸ᶠ[E]) :
+    genIndex E (det (Bᴴ * H * B)) = genIndex E (det H) := by
+  let e : ι ≃ ν := Fintype.equivOfCardEq hcard
+  -- reindex `B` to the square `ν × ν` matrix `B.submatrix id e.symm`, with the left inverse
+  -- `B'.submatrix e.symm id`, so that it has a determinant
+  have h₀ : B'.submatrix e.symm id * B.submatrix id e.symm = 1 := by
+    simpa [h] using submatrix_mul_equiv B' B e.symm (Equiv.refl ν) e.symm
+  have hB₀ : genIndex E (det (B.submatrix id e.symm)) = 1 :=
+    genIndex_det_eq_one_of_mul_eq_one (fun i j ↦ by rw [submatrix_apply]; exact hB _ _)
+      (fun i j ↦ by rw [submatrix_apply]; exact hB' _ _) (mul_eq_one_comm.1 h₀)
+  rw [← det_submatrix_equiv_self e.symm, ← conjTranspose_submatrix_id_mul_mul_submatrix_id]
+  simp only [det_mul, det_conjTranspose, map_mul, genIndex_star, hB₀, one_mul, mul_one]
 
 /-- Two matrices over the finite adeles whose columns span the same `Ô`-submodule, the first with
 a left inverse, have Gram determinants of the same generalised index. -/

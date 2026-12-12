@@ -9,15 +9,18 @@ public import Mathlib.NumberTheory.NumberField.AdeleRing
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.Basic
 
 import Mathlib.Topology.Algebra.Group.Units
-import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
+import TauCeti.Algebra.Group.Units.Countable
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Units
+import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 import TauCeti.Topology.Algebra.ContinuousMulEquiv
 
 /-!
 # Basic API for ideles
 
 This file records the relation between Mathlib's diagonal embeddings into the idele group and the
-adele ring. In particular, principal-idele membership can be tested on the underlying adele.
+adele ring. When the adele ring is nontrivial, `NumberField.IdeleGroup.principalSubgroupEquiv`
+identifies the units of the fraction field with the principal ideles. Membership in this subgroup
+can be tested on the underlying adele.
 
 It also defines the finite component `NumberField.IdeleGroup.toFiniteIdele` of an idele, a unit of
 the finite adele ring, and the idele `NumberField.IdeleGroup.ofFiniteIdele` with a given finite
@@ -75,6 +78,26 @@ namespace NumberField.IdeleGroup
 
 variable (R : Type*) [CommRing R] [IsDedekindDomain R]
 variable (K : Type*) [Field K] [Algebra R K] [IsFractionRing R K]
+
+/-- The diagonal embedding of field units is injective when the adele ring is nontrivial. -/
+theorem unitEmbedding_injective [Nontrivial (AdeleRing R K)] :
+    Function.Injective (unitEmbedding R K) :=
+  Units.map_injective (algebraMap K (AdeleRing R K)).injective
+
+/-- The diagonal embedding identifies field units with the group of principal ideles. -/
+def principalSubgroupEquiv [Nontrivial (AdeleRing R K)] : Kˣ ≃* principalSubgroup R K :=
+  MonoidHom.ofInjective (unitEmbedding_injective R K)
+
+/-- The equivalence with principal ideles acts by the diagonal embedding. -/
+@[simp]
+theorem coe_principalSubgroupEquiv_apply [Nontrivial (AdeleRing R K)] (u : Kˣ) :
+    (principalSubgroupEquiv R K u : IdeleGroup R K) = unitEmbedding R K u :=
+  MonoidHom.ofInjective_apply (unitEmbedding_injective R K)
+
+variable {R K} in
+/-- The group of principal ideles is countable when the fraction field is countable. -/
+instance instCountablePrincipalSubgroup [Countable K] : Countable (principalSubgroup R K) :=
+  (Set.countable_range (unitEmbedding R K)).to_subtype
 
 /-- An idele is principal exactly when its underlying adele lies in the diagonal copy of the
 fraction field. -/

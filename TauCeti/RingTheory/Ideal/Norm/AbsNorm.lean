@@ -10,10 +10,10 @@ public import Mathlib.RingTheory.DedekindDomain.Ideal.Lemmas
 public import Mathlib.RingTheory.Ideal.Norm.AbsNorm
 public import Mathlib.RingTheory.LocalRing.ResidueField.Defs
 public import Mathlib.RingTheory.Localization.AtPrime.Basic
+public import Mathlib.RingTheory.RamificationInertia.Inertia
 import Mathlib.LinearAlgebra.Quotient.Pi
 import Mathlib.RingTheory.DedekindDomain.Factorization
 import Mathlib.RingTheory.Ideal.Int
-import Mathlib.RingTheory.RamificationInertia.Inertia
 import TauCeti.Algebra.CharZero.ModuleFinite
 import TauCeti.LinearAlgebra.Pi
 import TauCeti.Data.Int.Cast.Basic
@@ -31,8 +31,9 @@ contains no natural number prime to its absolute norm, and for any nonzero ideal
 domain its absolute norm factors as the product over all height-one primes of the residue
 cardinality raised to the prime multiplicity. In a Dedekind domain that is infinite and finite
 over `ℤ`, each prime factor of an ideal lies over a prime factor `p` of its absolute norm, with
-multiplicity at most the exponent of `p` in the norm. Over `ℤ` itself, the absolute norm of the
-ideal `(n)` is `|n|`.
+multiplicity at most the exponent of `p` in the norm. An ideal of prime absolute norm `p` is a
+maximal ideal over `p` with residue field `𝔽_p`. Over `ℤ` itself, the absolute norm of the ideal
+`(n)` is `|n|`.
 
 The cardinality of the quotient of a submodule `p` by a submodule `N` of `p` is the index of the
 image of `N` in `p`, as additive subgroups of the ambient module.
@@ -96,6 +97,8 @@ nonzero `s`, so the index `Submodule.cardQuot` is multiplicative along this chai
   of a height-one prime, stays nonzero when cast into characteristic zero.
 * `Ideal.natCast_notMem_of_coprime_absNorm`: a natural number prime to the absolute norm of a
   proper ideal does not lie in it.
+* `Finset.disjoint_setOf_natCast_mem_of_coprime_prod_absNorm`: prime support whose norm product
+  is coprime to a natural number is disjoint from the primes containing that number.
 * `Ideal.finprod_pow_count_eq_absNorm`: for a nonzero ideal `J` of a Dedekind domain `R`, the
   absolute norm equals `∏ᶠ v, (#(R ⧸ v)) ^ count v J`.
 * `Ideal.hasFiniteMulSupport_pow_count`: for a nonzero ideal `J`, every family `v ↦ f v ^ count v J`
@@ -104,6 +107,10 @@ nonzero `s`, so the index `Submodule.cardQuot` is multiplicative along this chai
   `Nat.Prime.count_normalizedFactors_le_factorization`: in a Dedekind domain that is infinite and
   finite over `ℤ`, a prime factor of an ideal `I` lies over a prime factor `p` of the norm of `I`,
   with multiplicity at most the exponent of `p` in the norm.
+* `Ideal.ne_bot_of_prime_absNorm`, `Ideal.isMaximal_of_prime_absNorm`,
+  `Ideal.liesOver_span_absNorm_of_prime`, `Ideal.inertiaDeg_int_eq_one_of_prime_absNorm`: in a
+  Dedekind domain, an ideal of prime absolute norm `p` is a nonzero maximal ideal over `p` of
+  residue degree one over `ℤ`.
 * `IsDedekindDomain.HeightOneSpectrum.absNorm_eq_natCard_residueField`: the norm of a
   height-one prime is the cardinality of the residue field of its localisation.
 * `IsDedekindDomain.HeightOneSpectrum.finite_residueField`: this residue field is finite over a
@@ -270,7 +277,6 @@ theorem finite_submodule_cardQuot_eq {R M : Type*} [CommRing R] [AddCommGroup M]
     Finite {N : Submodule R M // N.cardQuot = i} := by
   let B : Submodule R M := Ideal.span {(i : R)} • ⊤
   have : Finite (M ⧸ B) := Module.finite_of_finite (R ⧸ Ideal.span {(i : R)})
-  have : Finite (Submodule R (M ⧸ B)) := Finite.of_injective SetLike.coe SetLike.coe_injective
   exact Finite.of_equiv _ (subtypeCardQuotQuotientEquiv (R := R) (M := M) i).symm
 
 /-- The index of a product of submodules of a finite dependent family is the product of
@@ -497,6 +503,46 @@ theorem _root_.Nat.Prime.count_normalizedFactors_le_factorization [DecidableEq (
     ((hp.pow_dvd_iff_le_factorization hn).1 hnorm)
 
 end Ideal
+
+namespace Ideal
+
+variable {S : Type*} [CommRing S] [IsDedekindDomain S] {v : Ideal S}
+
+/-- An ideal of prime absolute norm is nonzero. -/
+theorem ne_bot_of_prime_absNorm (hv : (absNorm v).Prime) : v ≠ ⊥ := by
+  rintro rfl
+  exact Nat.not_prime_zero (by simpa using hv)
+
+/-- In a Dedekind domain, an ideal of prime absolute norm is maximal. -/
+theorem isMaximal_of_prime_absNorm (hv : (absNorm v).Prime) : v.IsMaximal :=
+  (isPrime_of_irreducible_absNorm hv).isMaximal (ne_bot_of_prime_absNorm hv)
+
+/-- An ideal of prime absolute norm `p` lies over the rational prime `p`. -/
+theorem liesOver_span_absNorm_of_prime (hv : (absNorm v).Prime) :
+    v.LiesOver (span {(absNorm v : ℤ)}) :=
+  ⟨span_singleton_absNorm hv⟩
+
+/-- In a Dedekind domain that is infinite and finite over `ℤ`, an ideal of prime absolute norm `p`
+has residue degree one over `ℤ`: its residue field is `𝔽_p`. -/
+theorem inertiaDeg_int_eq_one_of_prime_absNorm [Infinite S] [Module.Finite ℤ S]
+    (hv : (absNorm v).Prime) : v.inertiaDeg ℤ = 1 := by
+  have := liesOver_span_absNorm_of_prime hv
+  have := isMaximal_of_prime_absNorm hv
+  exact Nat.pow_right_injective hv.two_le ((pow_inertiaDeg (absNorm v) v).trans (pow_one _).symm)
+
+end Ideal
+
+open IsDedekindDomain in
+/-- If the product of the prime norms is coprime to `M`, none of the primes contain the image of
+`M` in the Dedekind domain. This generalizes the separation argument in
+`New.Data.normQ_mem_and_notMem_of_mem_Q` of lsernau/grh-lean (revision `72fead1`). -/
+theorem Finset.disjoint_setOf_natCast_mem_of_coprime_prod_absNorm {R : Type*} [CommRing R]
+    [IsDedekindDomain R] (Q : Finset (HeightOneSpectrum R)) {M : ℕ}
+    (hM : (∏ w ∈ Q, w.asIdeal.absNorm).Coprime M) :
+    Disjoint (Q : Set (HeightOneSpectrum R)) {w | (M : R) ∈ w.asIdeal} := by
+  refine Set.disjoint_left.mpr fun w hw ↦ ?_
+  have h := Nat.coprime_prod_left_iff.mp hM w hw
+  exact Ideal.natCast_notMem_of_coprime_absNorm w.isPrime.ne_top h.symm
 
 namespace IsDedekindDomain.HeightOneSpectrum
 

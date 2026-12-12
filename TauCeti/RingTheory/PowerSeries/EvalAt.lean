@@ -93,7 +93,7 @@ coefficient rings here may have nilpotents.
   additively and multiplicatively in the series; `PowerSeries.IsRestricted.evalAt_smul` and
   `PowerSeries.IsRestricted.evalAt_sum` record the compatibility with scalars and finite sums.
 * `PowerSeries.IsRestricted.evalAtHom`: evaluation at such `b` as a ring homomorphism on the
-  restricted series.
+  restricted series, so that `PowerSeries.IsRestricted.evalAt_pow` evaluates powers.
 * `PowerSeries.evalAt_eq_zero_iff_of_isUnit_X_pow_mul_finprod_eq`: zeros in the closed disc of a
   series factored as `u * (X ^ a * ∏ᶠ m, g m)` with `u` a restricted unit.
 * `PowerSeries.evalScalar_monomial`, `PowerSeries.evalScalar_at_zero`,
@@ -664,6 +664,12 @@ noncomputable def IsRestricted.evalAtHom (hb : ‖b‖ ≤ c) :
 theorem IsRestricted.evalAtHom_apply (hb : ‖b‖ ≤ c) (f : IsRestricted.subring (R := R) c) :
     IsRestricted.evalAtHom R hb f = (f : R⟦X⟧).evalAt b :=
   (rfl)
+
+/-- Evaluation at a point of norm at most `c` commutes with powers of a series restricted at `c`. -/
+theorem IsRestricted.evalAt_pow (hf : f.IsRestricted c) (n : ℕ) (hb : ‖b‖ ≤ c) :
+    (f ^ n).evalAt b = f.evalAt b ^ n := by
+  simpa only [IsRestricted.evalAtHom_apply, SubmonoidClass.coe_pow] using
+    map_pow (IsRestricted.evalAtHom R hb) ⟨f, hf⟩ n
 
 end Restricted
 

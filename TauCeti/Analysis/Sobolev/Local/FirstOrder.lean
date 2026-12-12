@@ -422,10 +422,8 @@ theorem _root_.Module.Basis.memW1pLoc_iff_apply {E F ι : Type*} [NormedAddCommG
       · exact (hu' i₀).locallyIntegrableOn
     let coordCLM : ι → E →L[ℝ] ℝ := fun i => (b.coord i).toContinuousLinearMap
     let Du : E → E →L[ℝ] F := fun x => ∑ i, (coordCLM i).smulRight (u' i x)
-    have hDu_apply : ∀ i x, Du x (b i) = u' i x := fun i x => by
-      simp [Du, coordCLM, b.coord_apply, b.repr_self, Finsupp.single_apply]
     have hDu : HasWeakFDerivOn μ Ω u Du :=
-      b.hasWeakFDerivOn_of_forall huLoc fun i => by simpa only [hDu_apply] using hu' i
+      b.hasWeakFDerivOn_sum_smulRight huLoc hu'
     have hDuLp : MemLpLoc p Ω Du μ :=
       MemLpLoc.sum Finset.univ fun i _ =>
         (hu'Lp i).clm_comp (ContinuousLinearMap.smulRightL ℝ ℝ ℝ E F (coordCLM i))

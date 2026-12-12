@@ -64,6 +64,7 @@ the summation index. The weighted sum is again a single binomial coefficient,
 * `Nat.add_choose_mul_mul_eq_mul_pred_mul_choose`: marking one element in each block of a partition.
 * `Nat.add_ascFactorial_mul_multichoose`: a rising factorial absorbed into a multiset
   coefficient, `(r + k)⁽ᵐ⁾ * multichoose r k = r⁽ᵐ⁾ * multichoose (r + m) k`.
+* `Nat.multichoose_mul_factorial_mul_factorial`: `(n + 1) multichoose k · n! · k! = (n + k)!`.
 * `Nat.mem_filter_range_not_dvd_choose`: among `k ≤ n`, the condition `p ∤ n choose k` alone
   decides membership, since `n choose k = 0` for `k > n`.
 * `Nat.add_one_mul_choose_succ_add_sub_mul_choose`: the weighted Pascal identity
@@ -139,6 +140,10 @@ theorem two_mul_choose_two_add_mul (a b : ℕ) : 2 * a.choose 2 + a * b = a * (a
   · have := add_one_mul_choose_eq a 1
     simp only [choose_one_right, Nat.add_right_comm a 1 b, Nat.add_sub_cancel] at this ⊢
     linarith
+
+/-- Twice the second binomial coefficient is the product of two consecutive natural numbers. -/
+theorem two_mul_choose_two (k : ℕ) : 2 * k.choose 2 = k * (k - 1) := by
+  simpa using two_mul_choose_two_add_mul k 0
 
 /-- `2 C(i, 2) + i (n - i) = (n - 1) i` for `i ≤ n`, that is `i(i-1) + i(n-i) = i(n-1)`. -/
 theorem two_mul_choose_two_add_mul_sub {n i : ℕ} (hi : i ≤ n) :
@@ -264,6 +269,12 @@ theorem add_ascFactorial_mul_multichoose (r m k : ℕ) :
       rw [ascFactorial_mul_ascFactorial, ascFactorial_mul_ascFactorial, add_comm k m]
     _ = k ! * (r.ascFactorial m * (r + m).multichoose k) := by
       rw [ascFactorial_eq_factorial_mul_choose' (r + m) k, multichoose_eq]; ring
+
+/-- Multichoose numbers with factorials cleared: `(n + 1) multichoose k · n! · k! = (n + k)!`. -/
+theorem multichoose_mul_factorial_mul_factorial (n k : ℕ) :
+    (n + 1).multichoose k * (n ! * k !) = (n + k)! := by
+  rw [multichoose_eq, show n + 1 + k - 1 = n + k by omega, ← mul_assoc]
+  exact add_choose_mul_factorial_mul_factorial _ _
 
 /-- **Vandermonde's convolution weighted by a falling factorial of the summation index.**
 

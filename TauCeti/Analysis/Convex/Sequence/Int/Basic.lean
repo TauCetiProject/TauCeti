@@ -477,6 +477,15 @@ theorem coe_le_intSupportingValue_iff {c σ : ℝ} :
   rw [EReal.le_sub_iff_add_le (.inl (EReal.coe_ne_bot _)) (.inl (EReal.coe_ne_top _)),
     ← EReal.coe_add, ← WithTop.toEReal_coe, WithTop.toEReal_le_toEReal_iff]
 
+/-- An affine minorant touching a height has intercept equal to the supporting value. -/
+theorem intSupportingValue_eq_of_forall_le_of_eq {c σ : ℝ} {i : ℤ}
+    (hle : ∀ n : ℤ, ((c + σ * n : ℝ) : WithTop ℝ) ≤ a n)
+    (hi : a i = ((c + σ * i : ℝ) : WithTop ℝ)) :
+    intSupportingValue a σ = c := by
+  refine le_antisymm ((intSupportingValue_le a σ i).trans_eq ?_)
+    (coe_le_intSupportingValue_iff.mpr hle)
+  rw [hi, WithTop.toEReal_coe, ← EReal.coe_sub, add_sub_cancel_right]
+
 /-- Increasing the heights increases every supporting value. -/
 theorem intSupportingValue_mono (hab : a ≤ b) (σ : ℝ) :
     intSupportingValue a σ ≤ intSupportingValue b σ :=

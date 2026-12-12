@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.Sheaves.KSheaf
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Compact
+public import TauCeti.AlgebraicTopology.Singular.LocalHomology.HalfSpace
 public import TauCeti.Topology.Sets.Compacts
 
 /-!
@@ -57,6 +58,8 @@ while `H₀(S¹, S¹ ∖ (K₁ ∪ K₂)) = H₀(S¹)` is not zero.
   K-presheaf is a K-sheaf.
 * `TauCeti.orientationKSheaf`: the orientation K-sheaf of a manifold, as an object of
   `TopCat.KSheaf`.
+* `TauCeti.isKSheaf_localHomologyKPresheaf_halfSpace`: for a manifold with boundary, the local
+  homology K-presheaf in the dimension is a K-sheaf, with zero stalks at the boundary points.
 
 ## References
 
@@ -192,5 +195,28 @@ lemma orientationKSheaf_obj :
   (rfl)
 
 end Manifold
+
+section HalfSpace
+
+variable {Λ : Type w} [Ring Λ] (N : ModuleCat.{w} Λ) {M : Type w} [TopologicalSpace M] [T2Space M]
+  {E : Type w} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  {f : StrongDual ℝ E} {n : ℕ}
+
+/-- **Local homology of a manifold with boundary in the dimension is a K-sheaf.** For a
+Hausdorff space `M` charted on the half-space `{x | 0 ≤ f x}` of a real normed space of
+dimension `n`, with `f ≠ 0`, the local homology K-presheaf `K ↦ Hₙ(M, M ∖ K)`, with coefficients
+in a module, is a K-sheaf. Its stalks are the local orientations at the interior points and
+vanish at the boundary points
+(`TauCeti.isZero_localHomology_singleton_of_mem_source_halfSpace_of_eq_zero`), so it is a model
+for the orientation sheaf `o_(M rel ∂)` of `M` relative to its boundary; this file does not
+identify it with `j_! o_(M ∖ ∂M)`. -/
+theorem isKSheaf_localHomologyKPresheaf_halfSpace [ChartedSpace ↥{x : E | 0 ≤ f x} M]
+    (hf : f ≠ 0) (hn : Module.finrank ℝ E = n) :
+    (localHomologyKPresheaf N M n).IsKSheaf :=
+  have := ChartedSpace.locallyCompactSpace ↥{x : E | 0 ≤ f x} M
+  isKSheaf_localHomologyKPresheaf_of_isZero N fun K ↦
+    isZero_localHomology_of_isCompact_halfSpace N hf hn K.isCompact (Nat.lt_succ_self n)
+
+end HalfSpace
 
 end TauCeti

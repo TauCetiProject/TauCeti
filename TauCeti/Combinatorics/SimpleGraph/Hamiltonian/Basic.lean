@@ -11,7 +11,7 @@ public import Mathlib.Combinatorics.SimpleGraph.Hamiltonian
 # Basic results about Hamiltonian walks
 
 These results describe Hamiltonian paths obtained by deleting a vertex from a Hamiltonian path or
-cycle.
+cycle, and show that being Hamiltonian is invariant under graph isomorphism.
 
 ## Main results
 
@@ -19,6 +19,7 @@ cycle.
   vertex of a nontrivial Hamiltonian path gives a Hamiltonian path on the remaining vertices.
 * `SimpleGraph.Walk.IsHamiltonianCycle.exists_isHamiltonian_walk_induce_ne`: deleting the base
   vertex of a Hamiltonian cycle gives a Hamiltonian path on the remaining vertices.
+* `SimpleGraph.Iso.isHamiltonian_iff`: isomorphic graphs are Hamiltonian together.
 -/
 
 public section
@@ -68,4 +69,15 @@ theorem IsHamiltonianCycle.exists_isHamiltonian_walk_induce_ne
   exact ⟨a, b, q, hq⟩
 
 end Walk
+
+/-- Isomorphic graphs are Hamiltonian together. -/
+theorem Iso.isHamiltonian_iff {W : Type*} [Fintype W] [DecidableEq W] {H : SimpleGraph W}
+    (e : G ≃g H) : G.IsHamiltonian ↔ H.IsHamiltonian := by
+  have hcard := Fintype.card_congr e.toEquiv
+  refine ⟨fun hG hW ↦ ?_, fun hH hV ↦ ?_⟩
+  · obtain ⟨a, p, hp⟩ := hG (hcard ▸ hW)
+    exact ⟨e a, p.map e.toHom, hp.map e.bijective⟩
+  · obtain ⟨a, p, hp⟩ := hH (hcard ▸ hV)
+    exact ⟨e.symm a, p.map e.symm.toHom, hp.map e.symm.bijective⟩
+
 end SimpleGraph

@@ -27,6 +27,8 @@ members of concrete families of distributions.
   its normalized density.
 * `TauCeti.tilted_withDensity`: tilting a measure with density `g` multiplies `g` by the
   normalized weight, so a tilted law with a density again has an explicit density.
+* `TauCeti.tilted_apply_eq_div`: the mass of a set under a tilted measure is the exponential
+  moment restricted to the set over the full exponential moment.
 * `TauCeti.tilted_singleton`: the mass of a singleton under a tilted measure, which identifies
   tilted laws on countable spaces; `TauCeti.tilted_dirac` records that point masses are fixed.
 * `TauCeti.measurable_tilted` and `MeasureTheory.Measure.measurable_tilted`: a jointly measurable
@@ -56,6 +58,20 @@ theorem tilted_withDensity {μ : Measure α} {g : α → ℝ≥0∞} (hg : AEMea
 theorem tilted_singleton [MeasurableSingletonClass α] (μ : Measure α) (f : α → ℝ) (a : α) :
     μ.tilted f {a} = ENNReal.ofReal (exp (f a) / ∫ x, exp (f x) ∂μ) * μ {a} := by
   rw [tilted_apply' _ _ (measurableSet_singleton a), lintegral_singleton]
+
+/-- The mass of a set under a tilted measure is the exponential moment restricted to the set,
+divided by the full exponential moment. -/
+theorem tilted_apply_eq_div {μ : Measure α} [SFinite μ] {f : α → ℝ}
+    (hf : Integrable (fun x ↦ exp (f x)) μ) (s : Set α) :
+    μ.tilted f s =
+      (∫⁻ x in s, ENNReal.ofReal (exp (f x)) ∂μ) / ∫⁻ x, ENNReal.ofReal (exp (f x)) ∂μ := by
+  rcases eq_zero_or_neZero μ with rfl | _
+  · simp
+  have hZ : 0 < ∫ x, exp (f x) ∂μ := integral_exp_pos hf
+  rw [tilted_apply, ← ofReal_integral_eq_lintegral_ofReal hf
+    (ae_of_all _ fun x ↦ (exp_pos _).le)]
+  simp only [ENNReal.ofReal_div_of_pos hZ, ENNReal.div_eq_inv_mul]
+  exact lintegral_const_mul' _ _ (ENNReal.inv_ne_top.2 (ENNReal.ofReal_pos.2 hZ).ne')
 
 /-- A point mass is unchanged by every tilt. -/
 @[simp]

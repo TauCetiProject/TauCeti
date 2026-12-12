@@ -117,6 +117,13 @@ theorem algebraMapInv_freeHalfScale (c : I → R) (x : FreeAlgebra R I) :
     algebraMapInv (freeHalfScale c x) = algebraMapInv x :=
   DFunLike.congr_fun (show algebraMapInv.comp (freeHalfScale c) = algebraMapInv by ext; simp) x
 
+/-- A diagonal scaling multiplies a word by the product of the scalars of its letters. -/
+theorem freeHalfScale_list_prod (c : I → R) (u : List I) :
+    freeHalfScale c (u.map (ι R)).prod = (u.map c).prod • (u.map (ι R)).prod := by
+  induction u with
+  | nil => simp
+  | cons j u ih => simp [ih, smul_smul, mul_comm]
+
 /-- Diagonal scalings commute with word reversal. -/
 theorem star_freeHalfScale (c : I → R) (x : FreeAlgebra R I) :
     star (freeHalfScale c x) = freeHalfScale c (star x) := by
@@ -187,6 +194,18 @@ theorem freeRemove_freeHalfScale (i : I) (c : I → R) (x : FreeAlgebra R I) :
     simp only [map_mul, SigmaDerivation.leibniz, hx, hy, map_add, smul_add, mul_smul_comm,
       smul_mul_assoc, freeHalfScale_comm c (χ i)]
   | add x y hx hy => simp [hx, hy]
+
+/-- The left skew derivatives commute with relabelling the generators along an injective map
+`f : J → I`, for the bicharacter pulled back along `f`: `L_(f j) (f x) = f (L_j x)`. -/
+theorem freeRemove_lift_ι_comp {J : Type*} [DecidableEq J] {f : J → I}
+    (hf : Function.Injective f) (j : J) (x : FreeAlgebra R J) :
+    freeRemove χ (f j) (lift R (ι R ∘ f) x) =
+      lift R (ι R ∘ f) (freeRemove (fun a b ↦ χ (f a) (f b)) j x) := by
+  induction x using FreeAlgebra.induction_ι_mul with
+  | one => simp
+  | smul r x hx => simp [hx]
+  | add x y hx hy => simp [hx, hy]
+  | ι_mul k x hx => simp [freeRemove_ι_mul, hx, hf.eq_iff, apply_ite]
 
 /-- In rank one, `Lᵢ θᵢⁿ⁺¹ = (1 + χ i i + ⋯ + χ i iⁿ) θᵢⁿ`. -/
 theorem freeRemove_ι_pow_succ (i : I) (n : ℕ) :

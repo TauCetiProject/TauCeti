@@ -12,6 +12,9 @@ public import TauCeti.AlgebraicGeometry.LineBundle.Functoriality
 public import TauCeti.AlgebraicGeometry.LineBundle.Hom.Basic
 public import TauCeti.AlgebraicGeometry.Modules.Dual
 public import Mathlib.AlgebraicGeometry.Morphisms.Proper
+public import Mathlib.AlgebraicGeometry.Geometrically.Integral
+public import Mathlib.FieldTheory.IsAlgClosed.Basic
+import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 
 /-!
 # Line bundles under extension of the base field
@@ -35,7 +38,10 @@ of the affine real conic `x² + y² = 1` has order two, while its base change to
 whose Picard group is trivial.
 
 This gives the injectivity of `Pic(X)` into the `k`-points of the relative Picard sheaf,
-in particular for curves without rational points.
+in particular for curves without rational points. For a universally closed, quasi-separated
+morphism with geometrically integral fibres, it also shows that a line-bundle class is trivial on
+every residue fibre exactly when it is trivial on every geometric fibre
+(`TauCeti.AlgebraicGeometry.LineBundleClass.fiberwise_trivial_iff_geometrically_fiberwise_trivial`).
 
 ## References
 
@@ -145,5 +151,34 @@ theorem pullback_injective {T : Scheme.{u}} {fY : Y ⟶ T} {φ : T ⟶ Spec (.of
   exact pullback_injective_of_algebraMap (K := T.residueField t) H' hab
 
 end
+
+/-- For a universally closed, quasi-separated morphism with geometrically integral fibres,
+triviality on the residue fibres is equivalent to triviality on all geometric fibres: pass from a
+residue field to its algebraic closure with `LineBundleClass.pullback_injective`. -/
+theorem fiberwise_trivial_iff_geometrically_fiberwise_trivial {X S : Scheme.{u}}
+    (c : LineBundleClass X) (f : X ⟶ S) [UniversallyClosed f]
+    [QuasiSeparated f] [GeometricallyIntegral f] :
+    (∀ t, pullback (f.fiberι t) c = 1) ↔
+      ∀ (K : Type u) [Field K] [IsAlgClosed K] (b : Spec (.of K) ⟶ S),
+        pullback (Limits.pullback.fst f b) c = 1 := by
+  refine ⟨fun hc _ _ _ b ↦ c.pullback_eq_one_of_fiberwise_trivial f hc b, fun hc t ↦ ?_⟩
+  let p := f.fiberToSpecResidueField t
+  let k := S.residueField t
+  let K := AlgebraicClosure k
+  let b : Spec (.of K) ⟶ Spec k := Spec.map (CommRingCat.ofHom (algebraMap k K))
+  let i := Limits.pullback.fst p b
+  let j := Limits.pullback.snd p b
+  have H : IsPullback i j p b := IsPullback.of_hasPullback p b
+  have : UniversallyClosed p :=
+    universallyClosed_snd f (S.fromSpecResidueField t)
+  have : QuasiSeparated p :=
+    inferInstanceAs (QuasiSeparated (Limits.pullback.snd f (S.fromSpecResidueField t)))
+  -- The geometric fibre over `b` is the base change of the residue fibre along `b`.
+  let e : Limits.pullback p b ⟶ Limits.pullback f (b ≫ S.fromSpecResidueField t) :=
+    (Limits.pullbackLeftPullbackSndIso f (S.fromSpecResidueField t) b).hom
+  have he : e ≫ Limits.pullback.fst f (b ≫ S.fromSpecResidueField t) = i ≫ f.fiberι t :=
+    Limits.pullbackLeftPullbackSndIso_hom_fst f (S.fromSpecResidueField t) b
+  apply LineBundleClass.pullback_injective (k := k) (fX := p) H
+  rw [pullback_one, pullback_comp, ← he, ← pullback_comp, hc, pullback_one]
 
 end TauCeti.AlgebraicGeometry.LineBundleClass

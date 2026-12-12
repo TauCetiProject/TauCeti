@@ -85,10 +85,10 @@ variable (P : FiniteEmbeddingProblem.{u, v, u} G)
 /-- The class of the pullback extension in canonical continuous `H²(G, ker α)`, with the
 conjugation action restricted along `π`. -/
 noncomputable def obstruction :
-    haveI := P.isMulCommutative_ker hcomm
+    haveI := IsMulCommutative.of_setLike_mul_comm hcomm
     letI := P.kernelAction hcomm
     continuousCohomology 2 (ofDiscreteModule ℤ G (Additive P.α.ker)) := by
-  haveI := P.isMulCommutative_ker hcomm
+  haveI := IsMulCommutative.of_setLike_mul_comm hcomm
   letI := P.kernelAction hcomm
   letI := P.continuousSMul_kernelAction hcomm
   exact ContCohomology.explicitH2AddEquivContinuousCohomology G (Additive P.α.ker)
@@ -98,7 +98,7 @@ noncomputable def obstruction :
 comparison isomorphism from explicit continuous `H²` to canonical continuous `H²`. -/
 theorem obstruction_def :
     P.obstruction hcomm =
-      haveI := P.isMulCommutative_ker hcomm
+      haveI := IsMulCommutative.of_setLike_mul_comm hcomm
       letI := P.kernelAction hcomm
       letI := P.continuousSMul_kernelAction hcomm
       ContCohomology.explicitH2AddEquivContinuousCohomology G (Additive P.α.ker)
@@ -109,7 +109,7 @@ theorem obstruction_def :
 continuous cohomology obstruction vanishes. -/
 theorem exists_isSolution_iff_obstruction_eq_zero :
     (∃ β : G →* P.E, P.IsSolution β) ↔ P.obstruction hcomm = 0 := by
-  have := P.isMulCommutative_ker hcomm
+  have := IsMulCommutative.of_setLike_mul_comm hcomm
   let := P.kernelAction hcomm
   let := P.continuousSMul_kernelAction hcomm
   let X := P.pullbackExtension hcomm
@@ -131,7 +131,7 @@ omit [TopologicalSpace P.Q] [DiscreteTopology P.Q] in
 /-- Vanishing of canonical continuous `H²` for the actual kernel module solves the embedding
 problem. -/
 theorem exists_isSolution_of_subsingleton_continuousCohomology_two
-    (h : haveI := P.isMulCommutative_ker hcomm
+    (h : haveI := IsMulCommutative.of_setLike_mul_comm hcomm
       letI := P.kernelAction hcomm
       Subsingleton (continuousCohomology 2 (ofDiscreteModule ℤ G (Additive P.α.ker)))) :
     ∃ β : G →* P.E, P.IsSolution β := by
@@ -157,7 +157,7 @@ theorem hasElementaryAbelianSolutions_of_subsingleton_continuousCohomology_two {
   let : DiscreteTopology P.E := ⟨rfl⟩
   let : TopologicalSpace P.Q := ⊥
   let : DiscreteTopology P.Q := ⟨rfl⟩
-  have := P.isMulCommutative_ker hcomm
+  have := IsMulCommutative.of_setLike_mul_comm hcomm
   let := P.kernelAction hcomm
   let := P.continuousSMul_kernelAction hcomm
   apply P.exists_isSolution_of_subsingleton_continuousCohomology_two hcomm

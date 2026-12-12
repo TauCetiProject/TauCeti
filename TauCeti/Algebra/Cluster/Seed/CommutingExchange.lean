@@ -109,12 +109,9 @@ variable [DecidableEq K]
 /-- Exchanging the first distinguished coordinate fixes the common coefficient algebra. -/
 theorem IsMutation.pairCoefficientAlgebra_eq (h : s.IsMutation i t)
     (j : K) : t.pairCoefficientAlgebra i j = s.pairCoefficientAlgebra i j := by
-  let A : Set (I →₀ ℤ) := {a | a (row i) = 0 ∧ a (row j) = 0}
-  have hAgree : Set.EqOn (fun a ↦ (t.chart.monomial a : B)) (fun a ↦ (s.chart.monomial a : B)) A :=
-    fun a ha ↦ congrArg Units.val (h.monomial_eq_of_apply_eq_zero ha.1)
-  ext b
-  simpa only [mem_pairCoefficientAlgebra_iff] using
-    Iff.of_eq (congrArg (fun T : Set B ↦ b ∈ Submodule.span R T) hAgree.image_eq)
+  rw [pairCoefficientAlgebra, pairCoefficientAlgebra]
+  exact h.subalgebra_eq_of_apply_eq_zero _ fun a ha ↦ by
+    simpa [pairDegree_apply] using congrArg Prod.fst ha
 
 omit [DecidableEq K] in
 private theorem grade_pair_swap (s : Seed c row u B) (ε δ m n : ℤ) :

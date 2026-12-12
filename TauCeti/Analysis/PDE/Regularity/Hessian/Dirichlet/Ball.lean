@@ -98,7 +98,7 @@ private theorem forall_frontier_exists_contDiff_graph_of_eq_ball (x₀ : WithLp 
         e x = 0 ∧ 0 < h₀ ∧ 0 < r₀ ∧ φ 0 = 0 ∧ ContDiff ℝ 2 φ ∧
           ∀ z ∈ normalCylinder h₀ r₀, (e.symm z ∈ Omega ↔ φ z.snd < z.fst) := fun x hx => by
   rw [hΩ] at hx
-  obtain ⟨e, φ, h₀, r₀, h1, h2, h3, h4, h5, h6⟩ :=
+  obtain ⟨e, φ, h₀, r₀, h1, h2, h3, h4, h5, -, h6⟩ :=
     exists_contDiff_graph_of_mem_frontier_ball x₀ hR (k := 2) hx
   refine ⟨e, φ, h₀, r₀, h1, h2, h3, h4, by exact_mod_cast h5, fun z hz => ?_⟩
   rw [← SetLike.mem_coe, hΩ]

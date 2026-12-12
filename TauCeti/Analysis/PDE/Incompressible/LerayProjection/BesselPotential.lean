@@ -6,7 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.Incompressible.LerayProjection.Complex
+public import TauCeti.Analysis.Sobolev.BesselPotential.Complexification
 public import TauCeti.Analysis.Sobolev.BesselPotential.FourierOperatorMultiplier
+public import TauCeti.Analysis.Sobolev.BesselPotential.FourierTruncation
+import TauCeti.Analysis.PDE.Incompressible.LerayProjection.Basic
+import TauCeti.Analysis.PDE.Incompressible.Solenoidal
+import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.Basic
 
 /-!
 # The Leray projection on the Bessel-potential spaces `Hˢ`
@@ -45,6 +50,11 @@ projection of a real square integrable field, in any `Hˢ` containing it, is the
 * `BesselPotentialSpace.lerayProjectionCLM_eq_self_iff` and
   `BesselPotentialSpace.lerayProjectionCLM_eq_zero_iff`: the solenoidal fields and the gradients of
   `Hˢ` on the Fourier side.
+* `BesselPotentialSpace.lerayProjectionCLM_truncationCLM` and
+  `BesselPotentialSpace.lerayProjectionCLM_complexConjCLM`: `ℙ` commutes with the Fourier
+  truncations and with conjugation, so it maps real fields to real fields.
+* `BesselPotentialSpace.trace_fderiv_eq_zero_of_lerayProjectionCLM_eq_self`: for
+  `s > d / 2 + 1`, the real continuous representative of a field fixed by `ℙ` is divergence-free.
 
 ## References
 
@@ -58,7 +68,7 @@ public section
 
 noncomputable section
 
-open MeasureTheory WithLp
+open MeasureTheory Module WithLp
 open FourierTransform
 open scoped ENNReal InnerProductSpace
 
@@ -201,5 +211,62 @@ theorem toDistr_lerayProjectionCLM_eq_besselPotential {u : H^{s}(E, E_ℂ)} {v :
       besselPotential E E_ℂ r (lerayProjectionCLM s u).toDistr := by
   simp only [lerayProjectionCLM_eq_fourierOperatorMultiplierCLM]
   exact toDistr_fourierOperatorMultiplierCLM_eq_besselPotential _ h
+
+/-- The Leray projection is symmetric. -/
+theorem inner_lerayProjectionCLM_left (u v : H^{s}(E, E_ℂ)) :
+    ⟪lerayProjectionCLM s u, v⟫_ℂ = ⟪u, lerayProjectionCLM s v⟫_ℂ :=
+  isStarProjection_lerayProjectionCLM.isSelfAdjoint.isSymmetric u v
+
+/-- The Leray projection commutes with the Fourier truncations. -/
+theorem lerayProjectionCLM_truncationCLM (N : ℝ) (u : H^{s}(E, E_ℂ)) :
+    lerayProjectionCLM r (truncationCLM N r s u) =
+      truncationCLM N r s (lerayProjectionCLM s u) := by
+  rw [lerayProjectionCLM_eq_fourierOperatorMultiplierCLM,
+    lerayProjectionCLM_eq_fourierOperatorMultiplierCLM, fourierOperatorMultiplierCLM_truncationCLM]
+
+/-! ### Real fields -/
+
+/-- **The Leray projection commutes with conjugation**, so it maps real fields to real fields. -/
+theorem lerayProjectionCLM_complexConjCLM (u : H^{s}(E, E_ℂ)) :
+    lerayProjectionCLM s (complexConjCLM E s u) = complexConjCLM E s (lerayProjectionCLM s u) := by
+  refine injective_toLp E E_ℂ s 2 ?_
+  rw [toLp_lerayProjectionCLM, toLp_complexConjCLM, toLp_complexConjCLM, toLp_lerayProjectionCLM,
+    complexLerayProjection_conj_compLp]
+
+/-- The Leray projection commutes with the real part. -/
+theorem lerayProjectionCLM_complexRealPartCLM (u : H^{s}(E, E_ℂ)) :
+    lerayProjectionCLM s (complexRealPartCLM E s u) =
+      complexRealPartCLM E s (lerayProjectionCLM s u) :=
+  map_complexRealPartCLM lerayProjectionCLM_complexConjCLM u
+
+/-- **Fields fixed by the Leray projection are divergence-free.** If `ℙu = u` for `u ∈ Hˢ`,
+`s > d / 2 + 1`, with real continuous representative `U`, then `div U = 0` everywhere. -/
+theorem trace_fderiv_eq_zero_of_lerayProjectionCLM_eq_self
+    (hs : (finrank ℝ E : ℝ) + 2 < 2 * s) {u : H^{s}(E, E_ℂ)} {U : E → E}
+    (hu : ∀ x, toZeroAtInfty (by linarith) u x = complexificationOfRealₗᵢ E (U x))
+    (hP : lerayProjectionCLM s u = u) (x : E) : LinearMap.trace ℝ E (fderiv ℝ U x) = 0 := by
+  have hs0 : (finrank ℝ E : ℝ) < 2 * s := by linarith
+  have h0 : 0 ≤ s := nonneg_of_finrank_lt_two_mul hs0
+  have hU : ContDiff ℝ 1 U :=
+    contDiff_of_toZeroAtInfty_eq_complexificationOfReal hs0 (by push_cast; linarith) hu
+  have hU2 : MemLp U 2 volume := memLp_two_of_toZeroAtInfty_eq_complexificationOfReal hs0 hu
+  have hL : inclusionLp h0 u = (complexificationOfRealₗᵢ E).compLpₗᵢ 2 volume (hU2.toLp U) := by
+    rw [inclusionLp_eq_compLp_toLp_of_toZeroAtInfty_eq_complexificationOfReal hs0 hu,
+      ← ContinuousLinearMap.compLpL_apply, ← LinearIsometry.toContinuousLinearMap_compLpₗᵢ,
+      LinearIsometry.coe_toContinuousLinearMap]
+  have hsol : hU2.toLp U ∈ solenoidalLp E 2 volume := by
+    rw [← lerayProjection_eq_self_iff]
+    apply ((complexificationOfRealₗᵢ E).compLpₗᵢ 2 (volume : Measure E)).injective
+    rw [← complexLerayProjection_compLpₗᵢ_complexificationOfRealₗᵢ, ← hL,
+      ← inclusionLp_lerayProjectionCLM h0 u, hP]
+  have hweak : IsSolenoidalOn volume ⊤ U := by
+    rw [isSolenoidalOn_iff]
+    refine ⟨(hU2.locallyIntegrable one_le_two).locallyIntegrableOn _, fun φ ↦ ?_⟩
+    rw [mem_solenoidalLp_iff_integral_inner_eq_zero] at hsol
+    rw [← hsol φ]
+    refine integral_congr_ae ?_
+    filter_upwards [hU2.coeFn_toLp] with y hy
+    rw [hy]
+  exact hU.contDiffOn.isSolenoidalOn_iff.1 hweak x (by simp)
 
 end BesselPotentialSpace

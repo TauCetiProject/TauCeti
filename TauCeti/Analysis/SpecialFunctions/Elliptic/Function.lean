@@ -19,7 +19,8 @@ The elliptic functions for `L` form the `ℂ`-subalgebra `PeriodPair.ellipticSub
 functions `ℂ → ℂ`, with constants, sums and products taken pointwise (Lang, *Elliptic Functions*,
 Chapter 1, §2, p. 8). They are also closed under negation, subtraction, inversion
 (`PeriodPair.IsEllipticFunction.inv`), division (`PeriodPair.IsEllipticFunction.div`),
-translation (`PeriodPair.IsEllipticFunction.comp_add_const`) and reflection
+logarithmic differentiation (`PeriodPair.IsEllipticFunction.logDeriv`), translation
+(`PeriodPair.IsEllipticFunction.comp_add_const`) and reflection
 (`PeriodPair.IsEllipticFunction.comp_neg`).
 -/
 
@@ -85,6 +86,11 @@ protected theorem inv (hf : L.IsEllipticFunction f) : L.IsEllipticFunction f⁻�
 protected theorem div (hf : L.IsEllipticFunction f) (hg : L.IsEllipticFunction g) :
     L.IsEllipticFunction (f / g) :=
   ⟨hf.meromorphic.div hg.meromorphic, fun l hl ↦ (hf.periodic l hl).div (hg.periodic l hl)⟩
+
+/-- The logarithmic derivative `f′ / f` of an elliptic function for `L` is elliptic. -/
+protected theorem logDeriv (hf : L.IsEllipticFunction f) : L.IsEllipticFunction (logDeriv f) := by
+  rw [logDeriv]
+  exact hf.deriv.div hf
 
 /-- A translate `z ↦ f (z + a)` of an elliptic function for `L` is elliptic. -/
 protected theorem comp_add_const (hf : L.IsEllipticFunction f) (a : ℂ) :

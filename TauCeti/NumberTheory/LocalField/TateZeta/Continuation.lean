@@ -52,8 +52,9 @@ functions, so some `𝓕f` is Tate's test vector for `ω⁻¹`, and the equation
 
 ## Main results
 
-* `TauCeti.TateZeta.localZetaIntegral_eq_sum_of_forall_valuationShell`: the finite shell
-  expansion.
+* `TauCeti.TateZeta.integrable_of_forall_valuationShell`,
+  `TauCeti.TateZeta.localZetaIntegral_eq_sum_of_forall_valuationShell`: absolute convergence for
+  every `s` and the finite shell expansion.
 * `TauCeti.TateZeta.exists_differentiable_localZetaIntegral_eq_add`:
   `z(s, ω; f) = P(s) + f(0) z(s, ω; 1_𝒪)` on `re s + r > 0` with `P` entire.
 * `TauCeti.TateZeta.exists_differentiable_eqOn_localZetaIntegral_of_ramified`,
@@ -96,6 +97,32 @@ local notation "𝔷[" ν "]" => localZetaIntegral ν (fun x ↦ (normalizedAbso
 /-- The Fourier transform `f ↦ ∫ ψ(x y) f(x) dμ(x)` with Tate's kernel. -/
 local notation "𝓕[" ψ ", " μ "]" => Fourier.fourierIntegral ψ⁻¹ μ
 
+omit [MeasurableSpace K] [BorelSpace K] in
+/-- A function vanishing on the valuation shells outside `[a, b)` vanishes off their union. -/
+private theorem apply_eq_zero_of_notMem_biUnion_valuationShell {g : K → ℂ} {a b : ℤ}
+    (hgab : ∀ n, n < a ∨ b ≤ n → ∀ x ∈ valuationShell K n, g x = 0) {x : Kˣ}
+    (hx : x ∉ ⋃ n ∈ Finset.Ico a b, valuationShell K n) : g x = 0 := by
+  have hn : (normalizedValuation K x).toAdd < a ∨ b ≤ (normalizedValuation K x).toAdd := by
+    by_contra! h
+    exact hx (mem_biUnion (Finset.mem_Ico.2 h) (mem_valuationShell.2 rfl))
+  exact hgab _ hn x (mem_valuationShell.2 rfl)
+
+/-- **Absolute convergence away from `0`.** If a continuous `g` vanishes on the valuation shells
+`v_K(x) = n` for `n < a` and for `n ≥ b`, the integrand `g(x) ω(x) |x| ^ s` of `z(s, ω; g)` is
+integrable for every `s`. -/
+theorem integrable_of_forall_valuationShell (ν : Measure Kˣ) [IsFiniteMeasureOnCompacts ν]
+    (ω : Kˣ →ₜ* ℂˣ) {g : K → ℂ} (hg : Continuous g) {a b : ℤ}
+    (hgab : ∀ n, n < a ∨ b ≤ n → ∀ x ∈ valuationShell K n, g x = 0) (s : ℂ) :
+    Integrable (fun x : Kˣ ↦ g x * (ω x : ℂ) * ((normalizedAbsoluteValue K x : ℝ) : ℂ) ^ s) ν := by
+  have hF : Continuous fun x : Kˣ ↦
+      g x * (ω x : ℂ) * ((normalizedAbsoluteValue K x : ℝ) : ℂ) ^ s := by
+    simp_rw [← coe_normalizedAbsCpowCharacter_apply]
+    exact ((hg.comp Units.continuous_val).mul (Units.continuous_val.comp ω.continuous)).mul
+      (Units.continuous_val.comp (normalizedAbsCpowCharacter K s).continuous)
+  refine hF.integrable_of_hasCompactSupport (HasCompactSupport.intro
+    ((Finset.Ico a b).isCompact_biUnion fun n _ ↦ isCompact_valuationShell n) fun x hx ↦ ?_)
+  rw [apply_eq_zero_of_notMem_biUnion_valuationShell hgab hx, zero_mul, zero_mul]
+
 /-- **Finite shell expansion.** If a continuous `g` vanishes on the valuation shells `v_K(x) = n`
 for `n < a` and for `n ≥ b`, then for every `s`,
 `z(s, ω; g) = ∑_{a ≤ n < b} (∫_{v_K(x) = n} g ω dν) (q ^ (-s)) ^ n`. -/
@@ -105,24 +132,15 @@ theorem localZetaIntegral_eq_sum_of_forall_valuationShell (ν : Measure Kˣ) [ν
     𝔷[ν] ω g s = ∑ n ∈ Finset.Ico a b,
       (∫ x in valuationShell K n, g x * (ω x : ℂ) ∂ν) * ((Nat.card 𝓀[K] : ℂ) ^ (-s)) ^ n := by
   set F : Kˣ → ℂ := fun x ↦ g x * (ω x : ℂ) * ((normalizedAbsoluteValue K (x : K) : ℝ) : ℂ) ^ s
-  have hF : Continuous F := by
-    have h : F = fun x : Kˣ ↦ g x * (ω x : ℂ) * (normalizedAbsCpowCharacter K s x : ℂ) := by
-      ext x
-      rw [coe_normalizedAbsCpowCharacter_apply]
-    rw [h]
-    exact ((hg.comp Units.continuous_val).mul (Units.continuous_val.comp ω.continuous)).mul
-      (Units.continuous_val.comp (normalizedAbsCpowCharacter K s).continuous)
+  have hF : Integrable F ν := integrable_of_forall_valuationShell ν ω hg hgab s
   set S := ⋃ n ∈ Finset.Ico a b, valuationShell K n
   have hS : ∀ x ∉ S, F x = 0 := fun x hx ↦ by
-    have hn : (normalizedValuation K x).toAdd < a ∨ b ≤ (normalizedValuation K x).toAdd := by
-      by_contra! h
-      exact hx (mem_biUnion (Finset.mem_Ico.2 h) (mem_valuationShell.2 rfl))
     simp only [F]
-    rw [hgab _ hn x (mem_valuationShell.2 rfl), zero_mul, zero_mul]
+    rw [apply_eq_zero_of_notMem_biUnion_valuationShell hgab hx, zero_mul, zero_mul]
   rw [localZetaIntegral_def, ← setIntegral_eq_integral_of_forall_compl_eq_zero hS,
     integral_biUnion_finset _ (fun n _ ↦ measurableSet_valuationShell n)
       (fun m _ n _ hmn ↦ pairwise_disjoint_valuationShell hmn)
-      (fun n _ ↦ hF.continuousOn.integrableOn_compact (isCompact_valuationShell n))]
+      (fun n _ ↦ hF.integrableOn)]
   refine Finset.sum_congr rfl fun n _ ↦ ?_
   rw [← integral_mul_const]
   refine setIntegral_congr_fun (measurableSet_valuationShell n) fun x hx ↦ ?_

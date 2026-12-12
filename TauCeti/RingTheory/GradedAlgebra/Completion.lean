@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.GradedAlgebra.Basic
+public import Mathlib.RingTheory.GradedAlgebra.RingHom
 public import Mathlib.RingTheory.PowerSeries.Basic
 
 /-!
@@ -31,6 +31,8 @@ of the series with finitely many nonzero coefficients.
 * `TauCeti.gradedComponentSeries`: the power series of homogeneous components of an element of
   `A`, an algebra homomorphism `A →ₐ[R] PowerSeries A`.
 * `TauCeti.toGradedCompletion`: the comparison map `A →ₐ[R] gradedCompletion 𝒜`.
+* `GradedRingHom.mapGradedCompletion`: the ring homomorphism of completions induced by a graded
+  ring homomorphism, applied to each coefficient.
 
 ## Main results
 
@@ -43,6 +45,8 @@ of the series with finitely many nonzero coefficients.
 * `TauCeti.mem_range_gradedComponentSeries_iff` and `TauCeti.mem_range_toGradedCompletion_iff`:
   **the image of `A` in its completion consists of the series with finitely many nonzero
   coefficients.**
+* `GradedRingHom.mapGradedCompletion_toGradedCompletion`: the induced map of completions extends
+  the graded ring homomorphism.
 
 ## References
 
@@ -196,3 +200,64 @@ theorem mem_range_toGradedCompletion_iff {f : gradedCompletion 𝒜} :
   simp only [AlgHom.mem_range, Subtype.ext_iff, coe_toGradedCompletion_apply]
 
 end TauCeti
+
+/-! ### Functoriality -/
+
+namespace GradedRingHom
+
+open TauCeti PowerSeries
+
+variable {R S T A B C : Type*} [CommSemiring R] [CommSemiring S] [CommSemiring T]
+  [Semiring A] [Semiring B] [Semiring C] [Algebra R A] [Algebra S B] [Algebra T C]
+  {𝒜 : ℕ → Submodule R A} {ℬ : ℕ → Submodule S B} {𝒞 : ℕ → Submodule T C}
+
+section GradedMonoid
+
+variable [SetLike.GradedMonoid 𝒜] [SetLike.GradedMonoid ℬ] [SetLike.GradedMonoid 𝒞]
+
+/-- **The map of completions induced by a graded ring homomorphism** `f : 𝒜 →+*ᵍ ℬ`: it applies
+`f` to each term of a formal sum `∑ₙ aₙ`, which keeps the term of index `n` in degree `n`. As a map
+of power series it is `PowerSeries.map f`. -/
+noncomputable def mapGradedCompletion (f : 𝒜 →+*ᵍ ℬ) :
+    gradedCompletion 𝒜 →+* gradedCompletion ℬ :=
+  (PowerSeries.map (f : A →+* B)).restrict (gradedCompletion 𝒜) (gradedCompletion ℬ)
+    fun g hg => (mem_gradedCompletion_iff ℬ).2 fun n => by
+      rw [coeff_map]
+      exact Graded.map_mem f ((mem_gradedCompletion_iff 𝒜).1 hg n)
+
+/-- As a power series, the image of a formal sum applies `f` to each coefficient. -/
+@[simp]
+theorem coe_mapGradedCompletion_apply (f : 𝒜 →+*ᵍ ℬ) (g : gradedCompletion 𝒜) :
+    (f.mapGradedCompletion g : PowerSeries B) = PowerSeries.map (f : A →+* B) g :=
+  (rfl)
+
+/-- The identity graded ring homomorphism induces the identity of the completion. -/
+@[simp]
+theorem mapGradedCompletion_id :
+    (GradedRingHom.id 𝒜).mapGradedCompletion = RingHom.id (gradedCompletion 𝒜) :=
+  RingHom.ext fun g => Subtype.ext <| PowerSeries.ext fun n => by
+    simp only [coe_mapGradedCompletion_apply, coeff_map, toRingHom_eq_toRingHom, toRingHom_id,
+      RingHom.id_apply]
+
+/-- **The induced maps of completions are functorial.** -/
+theorem mapGradedCompletion_comp (g : ℬ →+*ᵍ 𝒞) (f : 𝒜 →+*ᵍ ℬ) :
+    (g.comp f).mapGradedCompletion = g.mapGradedCompletion.comp f.mapGradedCompletion :=
+  RingHom.ext fun x => Subtype.ext <| PowerSeries.ext fun n => by
+    simp only [coe_mapGradedCompletion_apply, coeff_map, toRingHom_eq_toRingHom, coe_toRingHom,
+      coe_comp, Function.comp_apply, RingHom.coe_comp]
+
+end GradedMonoid
+
+/-- **The map of completions extends the graded ring homomorphism**: on the series of homogeneous
+components of `a`, it gives the series of homogeneous components of `f a`, because `f` sends the
+component of `a` of degree `n` to the component of `f a` of degree `n`. -/
+@[simp]
+theorem mapGradedCompletion_toGradedCompletion [GradedAlgebra 𝒜] [GradedAlgebra ℬ]
+    (f : 𝒜 →+*ᵍ ℬ) (a : A) :
+    f.mapGradedCompletion (toGradedCompletion 𝒜 a) = toGradedCompletion ℬ (f a) :=
+  Subtype.ext <| PowerSeries.ext fun n => by
+    simpa only [coe_mapGradedCompletion_apply, coe_toGradedCompletion_apply, coeff_map,
+      coeff_gradedComponentSeries, toRingHom_eq_toRingHom, coe_toRingHom] using
+      map_directSumDecompose 𝒜 ℬ f
+
+end GradedRingHom

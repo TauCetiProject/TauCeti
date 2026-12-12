@@ -80,7 +80,8 @@ space `Lᵠ` is separable, so the sequential Banach–Alaoglu theorem gives ever
 of coefficients that is only bounded, such as the zero-order coefficients of a family of elliptic
 operators, is made to converge. Testing against indicators of sets of finite measure shows that
 weak-* limits keep almost everywhere bounds (`MeasureTheory.Lp.ae_le_of_tendsto_integral_mul`,
-`MeasureTheory.Lp.ae_ge_of_tendsto_integral_mul`), and Hölder's inequality shows that a bounded
+`MeasureTheory.Lp.ae_ge_of_tendsto_integral_mul`,
+`MeasureTheory.Lp.ae_abs_le_of_tendsto_integral_mul`), and Hölder's inequality shows that a bounded
 weak-* convergent sequence paired with a strongly convergent one converges
 (`MeasureTheory.Lp.tendsto_integral_mul_of_tendsto_eLpNorm_sub`).
 
@@ -106,6 +107,8 @@ weak-* convergent sequence paired with a strongly convergent one converges
   subsequences of bounded sequences in `Lᵖ`, for `1 < p ≤ ∞` on a separable measure space.
 * `MeasureTheory.Lp.tendsto_integral_mul_of_tendsto_eLpNorm_sub`: `∫ c n v n → ∫ c₀ v₀` when
   `c n → c₀` weak-* boundedly and `v n → v₀` in norm.
+* `MeasureTheory.Lp.tendsto_setIntegral_mul_of_tendsto_eLpNorm_sub`: the same over a set `S` of
+  finite measure, when `v n → v₀` in `Lʳ` for some `r` at least the conjugate exponent.
 
 ## References
 
@@ -553,6 +556,66 @@ theorem tendsto_integral_mul_of_tendsto_eLpNorm_sub {ι : Type*} {l : Filter ι}
   rw [← integral_add h₁ (memLp_one_iff_integrable.1 ((hc' n).fun_mul hv₀))]
   congr 1 with x
   ring
+
+omit [SigmaFinite μ] [Fact (1 ≤ p)] in
+open Filter NNReal in
+/-- **Weak-* convergence against strong convergence, on a set of finite measure.** If
+`‖c n‖_p ≤ C`, `∫ c n ψ → ∫ c₀ ψ` for every `ψ ∈ Lᵠ`, and `v n → v₀` in `Lʳ` for some `r ≥ q`,
+then `∫_S c n v n → ∫_S c₀ v₀` for every measurable set `S` of finite measure. -/
+theorem tendsto_setIntegral_mul_of_tendsto_eLpNorm_sub {ι : Type*} {l : Filter ι}
+    {c : ι → α → ℝ} {C : ℝ≥0} (hc : ∀ n, eLpNorm (c n) p μ ≤ C) {c₀ : α → ℝ}
+    (hlim : ∀ ψ : Lp ℝ q μ, Tendsto (fun n => ∫ x, c n x * ψ x ∂μ) l
+      (nhds (∫ x, c₀ x * ψ x ∂μ)))
+    {r : ℝ≥0∞} (hqr : q ≤ r) {v : ι → α → ℝ} (hv : ∀ n, MemLp (v n) r μ) {v₀ : α → ℝ}
+    (hv₀ : MemLp v₀ r μ) (hvlim : Tendsto (fun n => eLpNorm (v n - v₀) r μ) l (nhds 0))
+    {S : Set α} (hS : MeasurableSet S) (hμS : μ S ≠ ∞) :
+    Tendsto (fun n => ∫ x in S, c n x * v n x ∂μ) l (nhds (∫ x in S, c₀ x * v₀ x ∂μ)) := by
+  have : IsFiniteMeasure (μ.restrict S) := isFiniteMeasure_restrict.2 hμS
+  -- On `S`, which has finite measure, convergence in `Lʳ` gives convergence in `Lᵠ`.
+  have hind {w : α → ℝ} (hw : MemLp w r μ) : MemLp (S.indicator w) q μ :=
+    (memLp_indicator_iff_restrict hS.nullMeasurableSet).2 ((hw.restrict S).mono_exponent hqr)
+  have hexp : 0 ≤ 1 / q.toReal - 1 / r.toReal := by
+    rcases eq_or_ne r ∞ with rfl | hr
+    · simp
+    have hq : 0 < q.toReal :=
+      ENNReal.toReal_pos (zero_lt_one.trans_le Fact.out).ne' (ne_top_of_le_ne_top hr hqr)
+    exact sub_nonneg.2 (one_div_le_one_div_of_le hq (ENNReal.toReal_mono hr hqr))
+  have hK := ENNReal.Tendsto.mul_const hvlim (Or.inr (ENNReal.rpow_ne_top_of_nonneg hexp hμS))
+  rw [zero_mul] at hK
+  have hlimS := tendsto_integral_mul_of_tendsto_eLpNorm_sub hc hlim (fun n => hind (hv n))
+    (hind hv₀) (tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hK (fun _ => bot_le)
+      fun n => ?_)
+  · -- Multiplying by the indicator of `S` restricts the integral to `S`.
+    have hset (d w : α → ℝ) : ∫ x, d x * S.indicator w x ∂μ = ∫ x in S, d x * w x ∂μ := by
+      simp_rw [← Set.indicator_mul_right]
+      exact integral_indicator hS
+    simpa only [hset] using hlimS
+  · rw [← Set.indicator_sub', eLpNorm_indicator_eq_eLpNorm_restrict hS.nullMeasurableSet]
+    calc eLpNorm (v n - v₀) q (μ.restrict S)
+        ≤ eLpNorm (v n - v₀) r (μ.restrict S) *
+            μ.restrict S Set.univ ^ (1 / q.toReal - 1 / r.toReal) :=
+          eLpNorm_le_eLpNorm_mul_rpow_measure_univ hqr
+            ((hv n).sub hv₀).aestronglyMeasurable.restrict
+      _ ≤ eLpNorm (v n - v₀) r μ * μ S ^ (1 / q.toReal - 1 / r.toReal) := by
+          rw [Measure.restrict_apply_univ]
+          gcongr
+          exact Measure.restrict_le_self
+
+omit [Fact (1 ≤ q)] [p.HolderConjugate q] in
+open Filter in
+/-- **Weak-* limits keep bounds on the absolute value.** On a σ-finite measure space, if
+`|u n| ≤ κ` almost everywhere for every `n` and `∫ u n ψ → ∫ H ψ` for every `ψ ∈ Lᵠ`, then
+`|H| ≤ κ` almost everywhere. -/
+theorem ae_abs_le_of_tendsto_integral_mul {ι : Type*} {l : Filter ι} [l.NeBot] {u : ι → α → ℝ}
+    (hu : ∀ n, MemLp (u n) p μ) {H : α → ℝ} (hH : MemLp H p μ)
+    (hlim : ∀ ψ : Lp ℝ q μ, Tendsto (fun n => ∫ x, u n x * ψ x ∂μ) l
+      (nhds (∫ x, H x * ψ x ∂μ)))
+    {κ : ℝ} (hκ : ∀ n, ∀ᵐ x ∂μ, |u n x| ≤ κ) : ∀ᵐ x ∂μ, |H x| ≤ κ := by
+  filter_upwards [ae_le_of_tendsto_integral_mul hu hH hlim fun n => (hκ n).mono fun _ hx =>
+      le_of_abs_le hx,
+    ae_ge_of_tendsto_integral_mul hu hH hlim fun n => (hκ n).mono fun _ hx =>
+      neg_le_of_abs_le hx] with x h₁ h₂
+  exact abs_le.2 ⟨h₂, h₁⟩
 
 /-- **Representation of functionals on `(Lᵠ)ᶥ`.** Let `b` be a finite orthonormal basis of a real
 inner product space `E`. A continuous functional `Λ` on `(Lᵠ)ᶥ` is `g ↦ ∑ᵢ ∫ ⟪H, bᵢ⟫ gᵢ` for a

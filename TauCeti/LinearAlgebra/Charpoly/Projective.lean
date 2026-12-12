@@ -42,7 +42,8 @@ If `π : R ^ n → M` and `σ : M → R ^ n` split `M` off a free module, then
 (`LinearMap.projectiveCharpolyRev_eq_charpolyRev_toMatrix`). Through this description:
 
 * its value at `t` is the determinant of `1 - t f` (`LinearMap.eval_projectiveCharpolyRev`), so
-  its value at `0` is `1` (`LinearMap.eval_zero_projectiveCharpolyRev`), and
+  its value at `0` is `1` (`LinearMap.eval_zero_projectiveCharpolyRev`) and it is nonzero over a
+  nontrivial ring (`LinearMap.projectiveCharpolyRev_ne_zero`), and
   its coefficient in degree one is minus the trace `LinearMap.projectiveTrace` of `f`
   (`LinearMap.coeff_projectiveCharpolyRev_one`);
 * it commutes with base change (`LinearMap.projectiveCharpolyRev_baseChange`);
@@ -168,6 +169,12 @@ theorem coeff_projectiveCharpolyRev_zero (f : Module.End R M) :
   obtain ⟨n, π, σ, -, -, h⟩ := Module.Finite.exists_comp_eq_id_of_projective R M
   rw [projectiveCharpolyRev_eq_charpolyRev_toMatrix (Pi.basisFun R (Fin n)) π σ h,
     coeff_zero_eq_eval_zero, Matrix.eval_charpolyRev]
+
+/-- Over a nontrivial ring the reversed characteristic polynomial is nonzero, since its constant
+coefficient is `1`. -/
+theorem projectiveCharpolyRev_ne_zero [Nontrivial R] (f : Module.End R M) :
+    projectiveCharpolyRev f ≠ 0 := fun h ↦ by
+  simpa [h] using coeff_projectiveCharpolyRev_zero f
 
 /-- The value at `t` of the reversed characteristic polynomial `det (1 - X f)` is the
 determinant of `1 - t f`. -/
@@ -331,7 +338,7 @@ theorem natDegree_projectiveCharpolyRev_eq_finrank_iff [Nontrivial R] [Module.Fr
   · -- a vanishing leading coefficient would make the polynomial zero, but its constant term is `1`
     have hlead : (projectiveCharpolyRev f).leadingCoeff = 0 := by
       rw [leadingCoeff, h, hc, hdet, mul_zero]
-    simpa [leadingCoeff_eq_zero.1 hlead] using coeff_projectiveCharpolyRev_zero f
+    exact projectiveCharpolyRev_ne_zero f (leadingCoeff_eq_zero.1 hlead)
   · rwa [hc, Ne, hunit.mul_right_eq_zero]
 
 /-- On a free module over a nontrivial ring, the degree of `det (1 - X f)` is the rank when `f`

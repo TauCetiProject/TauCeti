@@ -56,6 +56,9 @@ both pairings become the two sides of the weighted adjoint identity
 
 * `OpenPartialHomeomorph.integral_inner_sectionChartQuantization_weightedAdjoint`: the chart
   quantization of the weighted adjoint symbol is a formal adjoint of the chart quantization.
+* `OpenPartialHomeomorph.integrable_inner_sectionChartQuantization_apply`,
+  `OpenPartialHomeomorph.integrable_inner_apply_sectionChartQuantization`: the pairings of a chart
+  quantization between bundles with smooth sections are integrable.
 * `sectionChartQuantization_weightedAdjoint_sub_mem_sectionSmoothingPseudodifferentialOperators`,
   in the namespace `OpenPartialHomeomorph`:
   near the support of the output cutoff, an asymptotic sum of the weighted adjoint expansion has
@@ -160,6 +163,65 @@ end OpenPartialHomeomorph
 
 end Smoothing
 
+/-! ### Integrability of pairings with chart quantizations -/
+
+section Integrable
+
+variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] [FiniteDimensional ℂ V]
+  {E : M → Type*} [TopologicalSpace (TotalSpace V E)] [∀ x, AddCommGroup (E x)]
+  [∀ x, Module ℝ (E x)] [∀ x, Module ℂ (E x)] [∀ x, TopologicalSpace (E x)] [FiberBundle V E]
+  [VectorBundle ℝ V E] [VectorBundle ℂ V E] [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)]
+  {W : Type*} [NormedAddCommGroup W] [NormedSpace ℂ W] [FiniteDimensional ℂ W]
+  {F : M → Type*} [TopologicalSpace (TotalSpace W F)] [∀ x, NormedAddCommGroup (F x)]
+  [∀ x, InnerProductSpace ℝ (F x)] [∀ x, Module ℂ (F x)] [FiberBundle W F] [VectorBundle ℝ W F]
+  [VectorBundle ℂ W F] [ContMDiffVectorBundle ∞ W F 𝓘(ℝ, CoordinateSpace n)]
+  [IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ W F] {m : ℝ}
+
+namespace OpenPartialHomeomorph
+
+variable [T2Space M] {e : OpenPartialHomeomorph M (CoordinateSpace n)}
+  (he : e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
+  (t : Trivialization V (π V E)) [MemTrivializationAtlas t]
+  (t' : Trivialization W (π W F)) [MemTrivializationAtlas t']
+  [MeasurableSpace M] [BorelSpace M] {μ : Measure M} {ρ : CoordinateSpace n → ℝ}
+
+include he
+
+/-- The pairing `x ↦ ⟪Op_e(a) s (x), s' (x)⟫` of a chart quantization between bundles with a smooth
+section is integrable, for a measure with a continuous chart density. This is the bundle
+counterpart of `OpenPartialHomeomorph.integrable_inner_chartQuantization_apply`. -/
+theorem integrable_inner_sectionChartQuantization_apply (hρ : ContinuousOn ρ e.target)
+    (hμ : (μ.restrict e.source).map e =
+      (volume.restrict e.target).withDensity fun y ↦ ENNReal.ofReal (ρ y))
+    (φ ψ : 𝓓(⟨e.target, e.open_target⟩, ℝ)) (hφ : e.symm '' tsupport φ ⊆ t'.baseSet)
+    (hψ : e.symm '' tsupport ψ ⊆ t.baseSet) (a : ClassicalSymbol n V W m)
+    (s : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) (s' : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯) :
+    Integrable (fun x ↦ ⟪e.sectionChartQuantization he t t' φ ψ hφ hψ a s x, s' x⟫) μ :=
+  have := IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle
+    (IB := 𝓘(ℝ, CoordinateSpace n)) (n := ∞) (F := W) (V := F)
+  integrable_of_support_subset_symm_image hμ hρ
+    (ContMDiffSection.continuous_inner _ _).continuousOn φ.hasCompactSupport.isCompact
+    φ.tsupport_subset fun x hx ↦ tsupport_sectionChartQuantization_subset he t t' φ ψ hφ hψ a s
+      ((e.sectionChartQuantization he t t' φ ψ hφ hψ a s).mem_tsupport_of_ne_zero
+        fun h ↦ hx (by simp [h]))
+
+/-- The pairing `x ↦ ⟪s (x), Op_e(a) s' (x)⟫` of a smooth section with a chart quantization between
+bundles is integrable, for a measure with a continuous chart density. This is the bundle
+counterpart of `OpenPartialHomeomorph.integrable_inner_apply_chartQuantization`. -/
+theorem integrable_inner_apply_sectionChartQuantization (hρ : ContinuousOn ρ e.target)
+    (hμ : (μ.restrict e.source).map e =
+      (volume.restrict e.target).withDensity fun y ↦ ENNReal.ofReal (ρ y))
+    (φ ψ : 𝓓(⟨e.target, e.open_target⟩, ℝ)) (hφ : e.symm '' tsupport φ ⊆ t'.baseSet)
+    (hψ : e.symm '' tsupport ψ ⊆ t.baseSet) (a : ClassicalSymbol n V W m)
+    (s : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯) (s' : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) :
+    Integrable (fun x ↦ ⟪s x, e.sectionChartQuantization he t t' φ ψ hφ hψ a s' x⟫) μ :=
+  (integrable_inner_sectionChartQuantization_apply he t t' hρ hμ φ ψ hφ hψ a s' s).congr
+    (Eventually.of_forall fun _ ↦ real_inner_comm _ _)
+
+end OpenPartialHomeomorph
+
+end Integrable
+
 /-! ### Formal adjoints for Hermitian metrics -/
 
 section Metric
@@ -190,10 +252,10 @@ omit [∀ x, IsScalarTower ℝ ℂ (E x)] in
 /-- In the chart and the frame, the pairing of `t⁻¹ (χ X)` with a section `s` is the weighted
 pairing of `X` with the reading `χ · t (s ∘ e⁻¹)` of `s`. -/
 private theorem mul_inner_symmL_smul_eq_re_inner
-    (hgρ : ∀ y ∈ e.target, ∀ v w : V, RCLike.re (inner ℂ v (g y w)) =
-      ρ y * ⟪t.symmL ℂ (e.symm y) v, t.symmL ℂ (e.symm y) w⟫)
-    {χ : 𝓓(⟨e.target, e.open_target⟩, ℝ)} (hχ : e.symm '' tsupport χ ⊆ t.baseSet) (X : V)
-    (s : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) {y : CoordinateSpace n} (hy : y ∈ e.target) :
+    {χ : 𝓓(⟨e.target, e.open_target⟩, ℝ)} (hχ : e.symm '' tsupport χ ⊆ t.baseSet)
+    (hgρ : ∀ y ∈ tsupport χ, ∀ v w : V, RCLike.re (inner ℂ v (g y w)) =
+      ρ y * ⟪t.symmL ℂ (e.symm y) v, t.symmL ℂ (e.symm y) w⟫) (X : V)
+    (s : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) (y : CoordinateSpace n) :
     ρ y * ⟪t.symmL ℂ (e.symm y) (χ y • X), s (e.symm y)⟫ =
       RCLike.re (inner ℂ X (g y (e.sectionCutoffPushforwardSchwartz he t χ hχ s y))) := by
   rw [sectionCutoffPushforwardSchwartz_apply]
@@ -202,7 +264,8 @@ private theorem mul_inner_symmL_smul_eq_re_inner
   -- Over the support of `χ` the frame `t` is defined, so `s = t⁻¹ (t s)` there.
   have hb : e.symm y ∈ t.baseSet := hχ ⟨y, subset_tsupport _ hχy, rfl⟩
   conv_lhs => rw [← t.symmL_continuousLinearMapAt (R := ℂ) hb (s (e.symm y))]
-  rw [← hgρ y hy, (g y).map_smul_of_tower, RCLike.real_smul_eq_coe_smul (K := ℂ) (χ y) X,
+  rw [← hgρ y (subset_tsupport _ hχy), (g y).map_smul_of_tower,
+    RCLike.real_smul_eq_coe_smul (K := ℂ) (χ y) X,
     RCLike.real_smul_eq_coe_smul (K := ℂ) (χ y) (g y _), inner_smul_real_left,
     inner_smul_real_right]
 
@@ -210,14 +273,16 @@ omit [∀ x, IsScalarTower ℝ ℂ (E x)] in
 /-- The pairing of a section `s` with `t⁻¹ (χ X)`, read in the chart and the frame: the mirror
 image of `mul_inner_symmL_smul_eq_re_inner`. -/
 private theorem mul_inner_apply_symmL_smul_eq_re_inner
-    (hgρ : ∀ y ∈ e.target, ∀ v w : V, RCLike.re (inner ℂ v (g y w)) =
-      ρ y * ⟪t.symmL ℂ (e.symm y) v, t.symmL ℂ (e.symm y) w⟫)
-    {χ : 𝓓(⟨e.target, e.open_target⟩, ℝ)} (hχ : e.symm '' tsupport χ ⊆ t.baseSet) (X : V)
-    (s : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) {y : CoordinateSpace n} (hy : y ∈ e.target) :
+    {χ : 𝓓(⟨e.target, e.open_target⟩, ℝ)} (hχ : e.symm '' tsupport χ ⊆ t.baseSet)
+    (hgρ : ∀ y ∈ tsupport χ, ∀ v w : V, RCLike.re (inner ℂ v (g y w)) =
+      ρ y * ⟪t.symmL ℂ (e.symm y) v, t.symmL ℂ (e.symm y) w⟫) (X : V)
+    (s : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) (y : CoordinateSpace n) :
     ρ y * ⟪s (e.symm y), t.symmL ℂ (e.symm y) (χ y • X)⟫ =
       RCLike.re (inner ℂ (e.sectionCutoffPushforwardSchwartz he t χ hχ s y) (g y X)) := by
-  rw [real_inner_comm, mul_inner_symmL_smul_eq_re_inner he t hgρ hχ X s hy, hgρ y hy, hgρ y hy,
-    real_inner_comm]
+  by_cases hy : y ∈ tsupport χ
+  · rw [real_inner_comm, mul_inner_symmL_smul_eq_re_inner he t hχ hgρ X s y, hgρ y hy, hgρ y hy,
+      real_inner_comm]
+  · simp [sectionCutoffPushforwardSchwartz_apply, image_eq_zero_of_notMem_tsupport hy]
 
 end Reading
 
@@ -230,8 +295,8 @@ omit [∀ x, IsScalarTower ℝ ℂ (E x)] [∀ x, IsScalarTower ℝ ℂ (F x)] i
 /-- **The formal adjoint of a chart quantization between bundles is the chart quantization of the
 weighted adjoint symbol.** Let `μ` read in the chart `e` as `ρ(y) dy`, and let `g` and `k` be
 smooth weights on `V` and `W`, with `g(y)` invertible, reading the density and the fibre metrics of
-`E` and `F` in the frames `t` and `t'` over the chart target:
-`Re ⟪v, g(y) w⟫ = ρ(y) ⟪t⁻¹ v, t⁻¹ w⟫` and `Re ⟪v, k(y) w⟫ = ρ(y) ⟪t'⁻¹ v, t'⁻¹ w⟫` at `e⁻¹ y`.
+`E` and `F` in the frames `t` and `t'`: `Re ⟪v, g(y) w⟫ = ρ(y) ⟪t⁻¹ v, t⁻¹ w⟫` at `e⁻¹ y` on the
+support of `ψ`, and `Re ⟪v, k(y) w⟫ = ρ(y) ⟪t'⁻¹ v, t'⁻¹ w⟫` at `e⁻¹ y` on the support of `φ`.
 For a classical symbol `a` with compact spatial support, let `a^♯ = g⁻¹ (k† a)*` be its weighted
 adjoint symbol (`TauCeti.ClassicalSymbol.weightedAdjoint`). Then the chart quantization of `a^♯`
 from `F` to `E`, localized by `ψ` and `φ`, is a formal adjoint of the chart quantization of `a`
@@ -245,14 +310,14 @@ theorem integral_inner_sectionChartQuantization_weightedAdjoint [MeasurableSpace
     (hρ : AEMeasurable ρ (volume.restrict e.target)) (hρ0 : ∀ y ∈ e.target, 0 ≤ ρ y)
     (hμ : (μ.restrict e.source).map e =
       (volume.restrict e.target).withDensity fun y ↦ ENNReal.ofReal (ρ y))
+    (φ ψ : 𝓓(⟨e.target, e.open_target⟩, ℝ)) (hφ : e.symm '' tsupport φ ⊆ t'.baseSet)
+    (hψ : e.symm '' tsupport ψ ⊆ t.baseSet)
     {g : CoordinateSpace n → V →L[ℂ] V} (hg : ContDiff ℝ ∞ g) (hgi : ∀ y, (g y).IsInvertible)
     {k : CoordinateSpace n → W →L[ℂ] W} (hk : ContDiff ℝ ∞ k)
-    (hgρ : ∀ y ∈ e.target, ∀ v w : V, RCLike.re (inner ℂ v (g y w)) =
+    (hgρ : ∀ y ∈ tsupport ψ, ∀ v w : V, RCLike.re (inner ℂ v (g y w)) =
       ρ y * ⟪t.symmL ℂ (e.symm y) v, t.symmL ℂ (e.symm y) w⟫)
-    (hkρ : ∀ y ∈ e.target, ∀ v w : W, RCLike.re (inner ℂ v (k y w)) =
-      ρ y * ⟪t'.symmL ℂ (e.symm y) v, t'.symmL ℂ (e.symm y) w⟫)
-    (φ ψ : 𝓓(⟨e.target, e.open_target⟩, ℝ)) (hφ : e.symm '' tsupport φ ⊆ t'.baseSet)
-    (hψ : e.symm '' tsupport ψ ⊆ t.baseSet) {a : ClassicalSymbol n V W m}
+    (hkρ : ∀ y ∈ tsupport φ, ∀ v w : W, RCLike.re (inner ℂ v (k y w)) =
+      ρ y * ⟪t'.symmL ℂ (e.symm y) v, t'.symmL ℂ (e.symm y) w⟫) {a : ClassicalSymbol n V W m}
     (ha : a.toSymbol.HasCompactSpatialSupport) (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯)
     (v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯) :
     ∫ x, ⟪e.sectionChartQuantization he t t' φ ψ hφ hψ a u x, v x⟫ ∂μ =
@@ -281,7 +346,7 @@ theorem integral_inner_sectionChartQuantization_weightedAdjoint [MeasurableSpace
       (fun y hy ↦ by
         rw [sectionChartQuantization_apply_of_mem he t t' φ ψ hφ hψ a u (e.map_target hy),
           e.right_inv hy]
-        exact mul_inner_symmL_smul_eq_re_inner he t' hkρ hφ _ v hy)
+        exact mul_inner_symmL_smul_eq_re_inner he t' hφ hkρ _ v y)
       fun y hy ↦ by simp [w₂, image_eq_zero_of_notMem_tsupport fun h ↦ hy (φ.tsupport_subset h)]
   -- Likewise `∫ ⟪u, Op_e(a^♯) v⟫ dμ = ∫ Re ⟪w₁, g Op(a^♯) w₂⟫ dy`.
   have h₂ : ∫ x, ⟪u x, e.sectionChartQuantization he t' t ψ φ hψ hφ d v x⟫ ∂μ =
@@ -291,7 +356,7 @@ theorem integral_inner_sectionChartQuantization_weightedAdjoint [MeasurableSpace
       (fun y hy ↦ by
         rw [sectionChartQuantization_apply_of_mem he t' t ψ φ hψ hφ d v (e.map_target hy),
           e.right_inv hy]
-        exact mul_inner_apply_symmL_smul_eq_re_inner he t hgρ hψ _ u hy)
+        exact mul_inner_apply_symmL_smul_eq_re_inner he t hψ hgρ _ u y)
       fun y hy ↦ by simp [w₁, image_eq_zero_of_notMem_tsupport fun h ↦ hy (ψ.tsupport_subset h)]
   -- Both integrands have compact support, and on `ℝⁿ` the weighted adjoint identity applies.
   have hint₁ : Integrable fun y ↦
@@ -383,8 +448,9 @@ private theorem isFormalAdjoint_smul_comp_comp_smul_sub_sectionChartQuantization
       (ContMDiffSection.isCompact_tsupport_smul_function_of_hasCompactSupport_of_normedAlgebra
         hΦ _)))
       (ContMDiffSection.integrable_inner (.inr hc₂)),
-    e.integral_inner_sectionChartQuantization_weightedAdjoint he t t' hρ hρ0 hμe hg hgi hk hgρ
-      hkρ ψ φ hψ hφ hp s σ]
+    e.integral_inner_sectionChartQuantization_weightedAdjoint he t t' hρ hρ0 hμe ψ φ hψ hφ hg hgi
+      hk (fun y hy ↦ hgρ y (φ.tsupport_subset hy)) (fun y hy ↦ hkρ y (ψ.tsupport_subset hy)) hp s
+      σ]
   congr 1
   -- The cutoffs are real, so they move from one side of the pairing to the other.
   calc ∫ x, ⟪(Ψ • P (Φ • s)) x, σ x⟫ ∂μ

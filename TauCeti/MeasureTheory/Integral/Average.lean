@@ -66,6 +66,8 @@ inner product spaces (`InnerProduct`), change of variables and scalar multiples 
   everywhere inequality.
 * `TauCeti.setLAverage_enorm_eq_ofReal_setAverage_norm`: the mean of the extended norm of an
   integrable function over a set is the `ENNReal.ofReal` of the mean of its norm.
+* `TauCeti.ofReal_setAverage_norm_le_setLAverage_enorm`: without integrability, the
+  `ENNReal.ofReal` of the mean of the norm is still at most the mean of the extended norm.
 * `TauCeti.ofReal_setAverage_norm_rpow`: the same for the power `‖h‖ ^ k`, `k ≥ 0`.
 * `ContinuousLinearMap.average_apply`: an average of continuous linear maps, applied to a vector,
   is the average of the applications.
@@ -179,6 +181,15 @@ theorem setLAverage_enorm_eq_ofReal_setAverage_norm {μ : Measure α} {s : Set �
     ⨍⁻ x in s, ‖g x‖ₑ ∂μ = ENNReal.ofReal (⨍ x in s, ‖g x‖ ∂μ) := by
   rw [setLAverage_eq, ofReal_setAverage hg.norm (ae_of_all _ fun _ => norm_nonneg _)]
   simp only [ofReal_norm]
+
+omit [NormedSpace ℝ E] in
+/-- The `ENNReal.ofReal` of the mean of the norm of a function over a set is at most the mean of
+its extended norm. Unlike `TauCeti.setLAverage_enorm_eq_ofReal_setAverage_norm`, this needs no
+integrability. -/
+theorem ofReal_setAverage_norm_le_setLAverage_enorm (μ : Measure α) (g : α → E) (s : Set α) :
+    ENNReal.ofReal (⨍ x in s, ‖g x‖ ∂μ) ≤ ⨍⁻ x in s, ‖g x‖ₑ ∂μ := by
+  simpa only [Real.eNorm_of_nonneg (average_nonneg fun _ ↦ norm_nonneg _), eNorm_norm] using
+    enorm_setAverage_le_setLAverage μ (fun x ↦ ‖g x‖) s
 
 omit [NormedSpace ℝ E] in
 /-- The `ENNReal.ofReal` of the mean of `‖h‖ ^ k` over a set, for `k ≥ 0` and `‖h‖ ^ k`

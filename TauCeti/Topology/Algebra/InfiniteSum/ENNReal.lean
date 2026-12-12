@@ -10,6 +10,7 @@ public import Mathlib.Topology.Algebra.InfiniteSum.ENNReal
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Analysis.Normed.Group.InfiniteSum
 import Mathlib.Data.Fin.Tuple.Basic
+import Mathlib.Data.Nat.Choose.Sum
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.Basic.ENNReal.Real
 import TauCeti.Data.ENNReal.Inv
@@ -61,6 +62,8 @@ bound in the Caffarelli–Peral approach to `W^{1,p}` estimates.
 * `ENNReal.rpow_le_one_add_mul_tsum_indicator`: `tᵖ ≤ 1 + Nᵖ ∑ₖ N^{kp} 1{Nᵏ < t}`.
 * `ENNReal.tsum_indicator_le_mul_rpow`: `∑ₖ N^{kp} 1{Nᵏ < t} ≤ (1 - N⁻ᵖ)⁻¹ tᵖ`.
 * `ENNReal.sum_range_pow_sub_le_inv_one_sub`: `∑_{j ≤ m} a ^ (m - j) ≤ (1 - a)⁻¹`.
+* `ENNReal.one_add_pow_eq_tsum_descFactorial`: the binomial expansion of `(1 + s) ^ a` in the
+  falling factorials of `a`, `(1 + s) ^ a = ∑ₖ a (a - 1) ⋯ (a - k + 1) sᵏ / k!`.
 * `ENNReal.prod_tsum`: `∏ i, ∑' y, f i y = ∑' x : ∀ i, κ i, ∏ i, f i (x i)`.
 * `ENNReal.tsum_encard_sep_eq_mul`: regrouping a `tsum` over `A` by fiber `encard`.
 * `ENNReal.tsum_le_tsum_mul_encard`: if `v i ≤ w (f i)` for every `i`, then
@@ -254,6 +257,18 @@ theorem ENNReal.sum_range_pow_sub_le_inv_one_sub (a : ℝ≥0∞) (m : ℕ) :
   simp only [add_tsub_cancel_right] at hreflect
   rw [hreflect]
   exact sum_le_tsum _
+
+/-- The binomial expansion of `(1 + s) ^ a` in the falling factorials of `a`:
+`(1 + s) ^ a = ∑ₖ a (a - 1) ⋯ (a - k + 1) sᵏ / k!`, where the terms with `k > a` vanish. For a
+random count `a`, integrating this writes the moment `𝔼 (1 + s) ^ a` as the series of the factorial
+moments of `a` weighted by `sᵏ / k!`. -/
+theorem ENNReal.one_add_pow_eq_tsum_descFactorial (s : ℝ≥0∞) (a : ℕ) :
+    (1 + s) ^ a = ∑' k, (a.descFactorial k : ℝ≥0∞) * (s ^ k / k.factorial) := by
+  rw [tsum_eq_sum (s := Finset.range (a + 1)) fun k hk ↦ ?_, add_comm, add_pow]
+  · refine Finset.sum_congr rfl fun k _ ↦ ?_
+    rw [Nat.descFactorial_eq_factorial_mul_choose, Nat.cast_mul, one_pow, mul_one,
+      mul_right_comm, ENNReal.mul_div_cancel (by simp [Nat.factorial_ne_zero]) (by simp)]
+  · rw [Nat.descFactorial_eq_zero_iff_lt.2 (by simpa using hk), Nat.cast_zero, zero_mul]
 
 private theorem ENNReal.prod_tsum_fin :
     ∀ {m : ℕ} {κ : Fin m → Type*} (f : ∀ i, κ i → ℝ≥0∞),

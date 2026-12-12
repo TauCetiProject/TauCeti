@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.LimitOrbit
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.Regularity
-import TauCeti.Analysis.SpecialFunctions.SmoothLowerTruncation
+import TauCeti.Geometry.Manifold.ContMDiff.HalfCylinder
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Germ
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Translation
 import TauCeti.Geometry.Symplectic.Floer.Rotation
@@ -49,7 +49,8 @@ counterpart at `+∞`) its orbits. All of these are in the namespace
 The compactness theorem asks for maps smooth on the whole cylinder, while the ends of punctured
 domains, read in end coordinates, are only smooth on a half-cylinder `s > a`. Reparametrizing `s`
 by a smooth `θ` with values in `(a, ∞)` which is the identity beyond some `m < b` gives maps
-`uₖ(θ(s), t)`, smooth on the whole cylinder, which agree with the `uₖ` for `s > m`. Their
+`uₖ(θ(s), t)`, smooth on the whole cylinder, which agree with the `uₖ` for `s > m`
+(`TauCeti.exists_contMDiff_periodic_eq_of_contMDiffOn_Ioi_prod`). Their
 translates by `(Rₖ, 0)` have the same germs as those of the `uₖ` near every point eventually, so
 they have the same limit, bubbling points and energies.
 
@@ -170,10 +171,9 @@ omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] in
 point `y` with `m < y.1 + R`. -/
 private theorem eventuallyEq_comp_add_of_lt {X : Type*} {u u' : ℝ × ℝ → X} {m : ℝ}
     (h : ∀ z, m < z.1 → u' z = u z) {R : ℝ} {y : ℝ × ℝ} (hy : m < y.1 + R) :
-    (fun w ↦ u' (w + (R, 0))) =ᶠ[𝓝 y] fun w ↦ u (w + (R, 0)) := by
-  filter_upwards [(continuous_fst.tendsto y).eventually (lt_mem_nhds (sub_lt_iff_lt_add.2 hy))]
-    with w hw
-  exact h _ (by simp only [Prod.fst_add]; linarith)
+    (fun w ↦ u' (w + (R, 0))) =ᶠ[𝓝 y] fun w ↦ u (w + (R, 0)) :=
+  eventuallyEq_nhds_of_forall_lt_fst (m := m - R)
+    (fun w hw ↦ h _ (by simp only [Prod.fst_add]; linarith)) (sub_lt_iff_lt_add.2 hy)
 
 omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] in
 /-- If `u'ₖ` agrees with `uₖ` for `s > m` and `Rₖ → ∞`, then near every point the translates of
@@ -246,25 +246,18 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_fderiv_off_translates_add_Ic
     exists_pos_forall_tendstoLocallyUniformlyOn_fderiv_off_translates_add_Ici_of_contMDiff hω hH
       hHper hJ hJt hJper he he_inj
   refine ⟨δ, hδ, fun a b u R E₀ hR hab hu hper hfl hint hE ↦ ?_⟩
-  -- Reparametrize `s` by `θ`, which takes values in `(a, ∞)` and is the identity beyond `m < b`.
-  obtain ⟨m₁, m, ham₁, hm, hmb⟩ : ∃ m₁ m, a < m₁ ∧ m₁ < m ∧ m < b :=
-    ⟨(2 * a + b) / 3, (a + 2 * b) / 3, by linarith, by linarith, by linarith⟩
-  set θ := smoothLowerTruncation m₁ m
-  set u' : ℕ → ℝ × ℝ → M := fun k z ↦ u k (θ z.1, z.2)
-  have hu' (k : ℕ) (z : ℝ × ℝ) (hz : m < z.1) : u' k z = u k z := by
-    simp only [u', θ, smoothLowerTruncation_of_right_le hm hz.le]
-  have hgerm (k : ℕ) (z : ℝ × ℝ) (hz : b ≤ z.1) : u' k =ᶠ[𝓝 z] u k := by
-    filter_upwards [(continuous_fst.tendsto z).eventually (lt_mem_nhds (hmb.trans_le hz))]
-      with w hw using hu' k w hw
+  -- Smooth maps on the whole cylinder which agree with the `uₖ` beyond a level `m < b`.
+  obtain ⟨m, ham, hmb⟩ := exists_between hab
+  choose u' hu'C hper' hu' using fun k ↦
+    exists_contMDiff_periodic_eq_of_contMDiffOn_Ioi_prod ham (hu k) (hper k)
+  have hgerm (k : ℕ) (z : ℝ × ℝ) (hz : b ≤ z.1) : u' k =ᶠ[𝓝 z] u k :=
+    eventuallyEq_nhds_of_forall_lt_fst (hu' k) (hmb.trans_le hz)
   have hρ (k : ℕ) : EqOn (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) (u k))
       (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) (u' k)) (Ici b ×ˢ Ico 0 1) :=
     fun z hz ↦ (ω.floerEnergyDensity_congr_of_eventuallyEq _ _ (hgerm k z hz.1)).symm
   have hmeas : MeasurableSet (Ici b ×ˢ Ico (0 : ℝ) 1) := measurableSet_Ici.prod measurableSet_Ico
   obtain ⟨φ, Z, v, hφ, hZ, hcard, hconc, hvC1, hvper, hconv, hpt, hdconv, hvfl, hvint, hvE⟩ :=
-    h1 hR (b := b) (u := u') (fun k ↦ (hu k).comp_contMDiff
-        (((contDiff_smoothLowerTruncation m₁ m).comp contDiff_fst).prodMk contDiff_snd).contMDiff
-          fun z ↦ ⟨ham₁.trans_le (le_smoothLowerTruncation hm.le _), mem_univ _⟩)
-      (fun k s t ↦ hper k (θ s) t)
+    h1 hR (b := b) (u := u') hu'C hper'
       (fun k z hz ↦ ω.isComplexLinearMap_perturbedMFDeriv_of_eventuallyEq _ _ (hgerm k z hz)
         (by simpa only [(hgerm k z hz).eq_of_nhds] using hfl k z hz))
       (fun k ↦ (hint k).congr_fun (hρ k) hmeas)

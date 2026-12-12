@@ -31,9 +31,10 @@ neighbourhood of all of `i(Q)` whose differential carries `ξ` onto `ξ'`. The d
 *admissible* when `A q ∘ d i_q = d g_q`, `A q` induces `c q` on contact lines, and `A q` carries
 the Levi form of `ξ` to that of `ξ'` through `c q`. Such data force `i` to be isotropic, since
 `A q` carries `d i_q (T_q Q)` onto `d g_q (T_q Q) ⊆ ξ' (g q)` and `c q` is injective. Neither `Q`
-nor the neighbourhoods need be compact. The intended source of such data is local contact forms
-over open sets where the contact lines are trivial; constructing them there, compatibly with a
-common `B`, is not done here.
+nor the neighbourhoods need be compact. Such data come from local contact forms over open sets
+where the contact lines are trivial; they are built there, compatibly with a common `B`, in
+`TauCeti.Geometry.Contact.Isotropic.Distribution`, which proves the isotropic neighbourhood theorem
+(`TauCeti.SmoothEmbedding.exists_partialDiffeomorph_comp_eq_map_mfderiv_eq_of_isHorizontalMap`).
 
 **Admissible data agreeing on the Levi orthogonal form a convex set.** By the neighbourhood
 theorem with prescribed first-order data
@@ -57,7 +58,7 @@ this is the gluing of `TauCeti.Geometry.Contact.Legendrian.Glue`.
 
 The resulting `φ` is not claimed to induce `c` on contact lines along `i(Q)`, since the
 neighbourhood theorem with prescribed first-order data does not control the differential of `φ`
-along `i(Q)`. This file does not build the local data from local contact forms.
+along `i(Q)`.
 
 ## Main results
 
@@ -318,11 +319,12 @@ theorem exists_partialDiffeomorph_comp_eq_map_mfderiv_eq_of_local_leviOrthogonal
     (S := isotropicDataSet J ξ ξ' i g c B)
     (convex_isotropicDataSet hξ hξ' hF hdim hgh (hg.of_le (by simp)) hc) hloc
   have hAξ (q : Q) := eq_comap_of_mem_isotropicDataSet (hc q) (hAm q)
-  exact i.exists_partialDiffeomorph_comp_eq_map_mfderiv_eq hξ.isContMDiffDistribution hξ'
+  exact (i.exists_partialDiffeomorph_comp_eq_map_mfderiv_eq hξ.isContMDiffDistribution hξ'
     (fun q ↦ hξ.bijective_distributionLeviForm (i q)) hg hgi hA
     (fun q ↦ isInvertible_of_mem_isotropicDataSet hξ hdim (hc q) (hAm q))
     (fun q ↦ comp_mfderiv_of_mem_isotropicDataSet (hAm q)) hAξ
-    fun q u v ↦ distributionLeviForm_restrict_of_mem_isotropicDataSet (hAm q) (hAξ q) u v
+    fun q u v ↦ distributionLeviForm_restrict_of_mem_isotropicDataSet (hAm q) (hAξ q) u v).imp
+    fun _ h ↦ ⟨h.1, h.2.1, h.2.2.1⟩
 
 end SmoothEmbedding
 
