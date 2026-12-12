@@ -10,7 +10,6 @@ public import TauCeti.RingTheory.Huber.TopologicallyFiniteType.Flat
 
 import TauCeti.RingTheory.AdicCompletion.AlgHom
 import TauCeti.RingTheory.Flat.LocalCriterion
-import TauCeti.RingTheory.Huber.Restricted.Reduction
 import TauCeti.RingTheory.Huber.TopologicallyFiniteType.Saturated
 
 /-!
@@ -71,50 +70,18 @@ private abbrev PolyCompletion (n : ℕ) : Type _ :=
   AdicCompletion ((Ideal.span {ϖ}).map (MvPolynomial.C (σ := Fin n)))
     (MvPolynomial (Fin n) O)
 
-/-- An `O`-algebra homomorphism carries `ϖ` to `ϖ`. -/
-private theorem span_le_comap {S T : Type*} [CommRing S] [CommRing T] [Algebra O S]
-    [Algebra O T] (φ : S →ₐ[O] T) :
-    Ideal.span {algebraMap O S ϖ} ≤ (Ideal.span {algebraMap O T ϖ}).comap φ := by
-  rw [Ideal.span_le, Set.singleton_subset_iff, SetLike.mem_coe, Ideal.mem_comap,
-    AlgHom.commutes]
-  exact Ideal.mem_span_singleton_self _
-
-/-- An `O`-algebra homomorphism out of `O[X₁, …, Xₙ]` carries `ϖ` into every ideal containing
-`ϖ`. -/
-private theorem map_C_le_comap {S : Type*} [CommRing S] [Algebra O S] {n : ℕ}
-    (φ : MvPolynomial (Fin n) O →ₐ[O] S) {J : Ideal S} (hJ : algebraMap O S ϖ ∈ J) :
-    (Ideal.span {ϖ}).map (MvPolynomial.C (σ := Fin n)) ≤ J.comap φ := by
-  rw [Ideal.map_span, Set.image_singleton, Ideal.span_le, Set.singleton_subset_iff,
-    SetLike.mem_coe, Ideal.mem_comap, MvPolynomial.algHom_C]
-  exact hJ
-
 /-- The variable `Xᵢ` of `O⟨X₁, …, Xₙ⟩`. -/
 private noncomputable abbrev polyX {n : ℕ} (i : Fin n) : PolyCompletion ϖ n :=
   algebraMap (MvPolynomial (Fin n) O) (PolyCompletion ϖ n) (MvPolynomial.X i)
-
-private theorem map_C_eq (n : ℕ) :
-    ((Ideal.span {ϖ}).map (MvPolynomial.C (σ := Fin n))).map
-        (algebraMap (MvPolynomial (Fin n) O) (PolyCompletion ϖ n)) =
-      Ideal.span {algebraMap O (PolyCompletion ϖ n) ϖ} := by
-  refine (Ideal.map_map _ _).trans ((Ideal.map_span _ _).trans ?_)
-  rw [Set.image_singleton]
-  rfl
-
-private theorem fg_map_C (n : ℕ) : ((Ideal.span {ϖ}).map (MvPolynomial.C (σ := Fin n))).FG :=
-  Ideal.FG.map (Submodule.fg_span_singleton ϖ) MvPolynomial.C
 
 /-- An `O`-algebra homomorphism out of `O⟨X₁, …, Xₙ⟩` into a `ϖ`-adically separated `O`-algebra
 is determined by its values on the variables. -/
 private theorem polyCompletion_algHom_ext {T : Type*} [CommRing T] [Algebra O T]
     [IsHausdorff (Ideal.span {algebraMap O T ϖ}) T] {n : ℕ} {φ₁ φ₂ : PolyCompletion ϖ n →ₐ[O] T}
     (h : ∀ i, φ₁ (polyX ϖ i) = φ₂ (polyX ϖ i)) :
-    φ₁ = φ₂ := by
-  have hle (φ : PolyCompletion ϖ n →ₐ[O] T) := (map_C_eq ϖ n).trans_le (span_le_comap ϖ φ)
-  have hX : φ₁.comp (IsScalarTower.toAlgHom O _ (PolyCompletion ϖ n)) =
-      φ₂.comp (IsScalarTower.toAlgHom O _ (PolyCompletion ϖ n)) :=
-    MvPolynomial.algHom_ext fun i ↦ h i
-  exact AlgHom.toRingHom_injective <| AdicCompletion.ringHom_ext (fg_map_C ϖ n)
-    (hle φ₁) (hle φ₂) (RingHom.ext fun p ↦ DFunLike.congr_fun hX p)
+    φ₁ = φ₂ :=
+  AdicCompletion.mvPolynomial_algHom_ext (Submodule.fg_span_singleton ϖ)
+    (by rw [Ideal.map_span, Set.image_singleton]) h
 
 variable {A : Type*} [CommRing A] [Algebra O A]
 
@@ -125,9 +92,8 @@ variable {n : ℕ}
 /-- The inclusion `O⟨X₁, …, Xₙ⟩ → O⟨X₁, …, Xₙ, Y⟩`. -/
 private noncomputable def renameCastSucc (n : ℕ) :
     PolyCompletion ϖ n →ₐ[O] PolyCompletion ϖ (n + 1) :=
-  mapₐ (MvPolynomial.rename (R := O) Fin.castSucc) <| map_C_le_comap ϖ _ <| by
-    rw [MvPolynomial.algebraMap_eq]
-    exact Ideal.mem_map_of_mem _ (Ideal.mem_span_singleton_self ϖ)
+  mapₐ (MvPolynomial.rename (R := O) Fin.castSucc) <| by
+    simp [Ideal.map_span]
 
 /-- The variable `Y` of `O⟨X₁, …, Xₙ, Y⟩`. -/
 private noncomputable abbrev varY (n : ℕ) : PolyCompletion ϖ (n + 1) :=
@@ -177,9 +143,10 @@ private noncomputable def awayPoint (π : PolyCompletion ϖ n →ₐ[O] A) (f : 
 /-- The map `O⟨X₁, …, Xₙ, Y⟩ → A⟨f⁻¹⟩` sending `Xᵢ` to `π(Xᵢ)` and `Y` to `f⁻¹`. -/
 private noncomputable def toAway (π : PolyCompletion ϖ n →ₐ[O] A) (f : A) :
     PolyCompletion ϖ (n + 1) →ₐ[O] AwayCompletion ϖ f :=
-  mapₐ (MvPolynomial.aeval (awayPoint ϖ π f)) <| map_C_le_comap ϖ _ <| by
-    rw [IsScalarTower.algebraMap_apply O A]
-    exact Ideal.mem_map_of_mem _ (Ideal.mem_span_singleton_self _)
+  mapₐ (MvPolynomial.aeval (awayPoint ϖ π f)) <| by
+    rw [Ideal.map_span, Ideal.map_span, Set.image_singleton, Set.image_singleton,
+      ← IsScalarTower.algebraMap_apply]
+    simp
 
 private theorem toAway_polyX (π : PolyCompletion ϖ n →ₐ[O] A) (f : A) (i : Fin (n + 1)) :
     toAway ϖ π f (polyX ϖ i) =
@@ -190,8 +157,7 @@ private theorem toAway_comp_renameCastSucc (π : PolyCompletion ϖ n →ₐ[O] A
     (toAway ϖ π f).comp (renameCastSucc ϖ n) =
       (IsScalarTower.toAlgHom O A (AwayCompletion ϖ f)).comp π :=
   polyCompletion_algHom_ext ϖ fun i ↦ by
-    rw [AlgHom.comp_apply, AlgHom.comp_apply, renameCastSucc_polyX, toAway_polyX, awayPoint,
-      Fin.snoc_castSucc, IsScalarTower.coe_toAlgHom', ← IsScalarTower.algebraMap_apply]
+    simp [renameCastSucc_polyX, toAway_polyX, awayPoint, ← IsScalarTower.algebraMap_apply]
 
 private theorem toAway_renameCastSucc (π : PolyCompletion ϖ n →ₐ[O] A) (f : A)
     (x : PolyCompletion ϖ n) :
@@ -205,9 +171,10 @@ private theorem presentationIdeal_le_ker {π : PolyCompletion ϖ n →ₐ[O] A} 
   · rw [Ideal.mem_comap, RingHom.mem_ker, toAway_renameCastSucc,
       RingHom.mem_ker.mp hx, _root_.map_zero]
   · rw [Ideal.span_le, Set.singleton_subset_iff, SetLike.mem_coe, RingHom.mem_ker, map_sub,
-      map_mul, map_one, toAway_renameCastSucc, hg, toAway_polyX, awayPoint, Fin.snoc_last,
-      IsScalarTower.algebraMap_apply A (Localization.Away f), ← map_mul,
-      IsLocalization.Away.mul_invSelf, map_one, sub_self]
+      map_mul, map_one, sub_eq_zero]
+    simp only [toAway_renameCastSucc, hg, toAway_polyX, awayPoint, Fin.snoc_last]
+    rw [IsScalarTower.algebraMap_apply A (Localization.Away f), ← map_mul,
+      IsLocalization.Away.mul_invSelf, map_one]
 
 /-- The presented algebra `O⟨X₁, …, Xₙ, Y⟩ ⧸ (𝔞, g Y - 1)`. -/
 private abbrev Presented (π : PolyCompletion ϖ n →ₐ[O] A) (g : PolyCompletion ϖ n) : Type _ :=
@@ -233,11 +200,7 @@ private noncomputable def ofPresented {π : PolyCompletion ϖ n →ₐ[O] A}
 private theorem ofPresented_apply {π : PolyCompletion ϖ n →ₐ[O] A}
     (hπ : Function.Surjective π) (g x : PolyCompletion ϖ n) :
     ofPresented ϖ hπ g (π x) = Ideal.Quotient.mk _ (renameCastSucc ϖ n x) := by
-  have : (Ideal.quotientKerAlgEquivOfSurjective hπ).symm (π x) = Ideal.Quotient.mk _ x := by
-    rw [AlgEquiv.symm_apply_eq]
-    rfl
-  simp only [ofPresented, AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, this,
-    Ideal.quotient_map_mkₐ, Ideal.Quotient.mkₐ_eq_mk]
+  simp [ofPresented]
 
 private theorem ofPresented_mul_varY {π : PolyCompletion ϖ n →ₐ[O] A}
     (hπ : Function.Surjective π) {f : A} {g : PolyCompletion ϖ n} (hg : π g = f) :
@@ -277,9 +240,8 @@ omit [IsDomain O] [ValuationRing O] in
 /-- `O⟨X₁, …, Xₙ⟩` is topologically of finite presentation, in its inverse-limit form. -/
 private theorem isTopologicallyFinitePresentation_polyCompletion (n : ℕ) :
     IsTopologicallyFinitePresentation O (PolyCompletion ϖ n) :=
-  (isTopologicallyFinitePresentation_restrictedMvPowerSeriesCompletion O n).of_algEquiv
-    (restrictedMvPowerSeriesCompletionEquivAdicCompletion
-      (IsCompleteRankOneBase.isAdic (O := O) (ϖ := ϖ)) (Submodule.fg_span_singleton ϖ))
+  isTopologicallyFinitePresentation_adicCompletion_mvPolynomial
+    (IsCompleteRankOneBase.isAdic (O := O) (ϖ := ϖ)) (Submodule.fg_span_singleton ϖ) n
 
 omit [IsDomain O] [ValuationRing O] in
 private theorem isTopologicallyFinitePresentation_presented {π : PolyCompletion ϖ n →ₐ[O] A}
@@ -298,7 +260,7 @@ private noncomputable def awayToPresented' {π : PolyCompletion ϖ n →ₐ[O] A
       (awayToPresented ϖ hπ hg : Localization.Away f →+* Presented ϖ π g) (by
         rw [Ideal.map_le_iff_le_comap, Ideal.map_span, Set.image_singleton,
           ← IsScalarTower.algebraMap_apply]
-        exact span_le_comap ϖ (awayToPresented ϖ hπ hg)) with
+        simp) with
     commutes' := fun r ↦ by
       simp [AdicCompletion.algebraMap_apply, AdicCompletion.liftOfComplete_of] }
 
@@ -326,8 +288,12 @@ private theorem presentedToAway_comp_awayToPresented' {π : PolyCompletion ϖ n 
     (hπ : Function.Surjective π) (hker : (RingHom.ker π).FG) {f : A} {g : PolyCompletion ϖ n}
     (hg : π g = f) :
     (presentedToAway ϖ hg).comp (awayToPresented' ϖ hπ hker hg) = AlgHom.id O _ := by
-  have hle (φ : AwayCompletion ϖ f →ₐ[O] AwayCompletion ϖ f) :=
-    (map_algebraMap_eq ϖ f).trans_le (span_le_comap ϖ φ)
+  have hle (φ : AwayCompletion ϖ f →ₐ[O] AwayCompletion ϖ f) :
+      ((Ideal.span {algebraMap O A ϖ}).map (algebraMap A (Localization.Away f))).map
+          (algebraMap (Localization.Away f) (AwayCompletion ϖ f)) ≤
+        (Ideal.span {algebraMap O (AwayCompletion ϖ f) ϖ}).comap φ := by
+    rw [map_algebraMap_eq]
+    simp
   refine AlgHom.toRingHom_injective <| AdicCompletion.ringHom_ext (fg_map_algebraMap ϖ f)
     (hle _) (hle (AlgHom.id O _)) (IsLocalization.ringHom_ext (Submonoid.powers f) ?_)
   refine RingHom.ext fun a ↦ ?_
@@ -350,21 +316,6 @@ end Presentation
 variable [IsDomain O] [ValuationRing O] [TopologicalSpace O] [NonarchimedeanRing O]
   [IsCompleteRankOneBase O ϖ]
 
-omit [IsDomain O] [ValuationRing O] in
-include ϖ in
-/-- An algebra topologically of finite presentation is a quotient of some
-`lim_m (O ⧸ ϖ ^ m)[X₁, …, Xₙ]` by a finitely generated ideal. -/
-private theorem exists_polyCompletion_presentation (hA : IsTopologicallyFinitePresentation O A) :
-    ∃ (n : ℕ) (π : PolyCompletion ϖ n →ₐ[O] A), Function.Surjective π ∧ (RingHom.ker π).FG := by
-  obtain ⟨n, π, hπ, hker⟩ := (isTopologicallyFinitePresentation_iff O A).mp hA
-  let e := restrictedMvPowerSeriesCompletionEquivAdicCompletion (k := n)
-    (IsCompleteRankOneBase.isAdic (O := O) (ϖ := ϖ)) (Submodule.fg_span_singleton ϖ)
-  refine ⟨n, π.comp e.symm.toAlgHom, hπ.comp e.symm.surjective, ?_⟩
-  have h : (RingHom.ker π).comap e.symm.toAlgHom = (RingHom.ker π).map e.toRingEquiv :=
-    Ideal.comap_symm e.toRingEquiv
-  rw [← AlgHom.comap_ker, h]
-  exact Ideal.FG.map hker e.toRingEquiv.toRingHom
-
 /-- **Completed localisations of algebras topologically of finite presentation are topologically
 of finite presentation.** If `A` is topologically of finite presentation over `O` and `f ∈ A`,
 then so is the `ϖ`-adic completion `A⟨f⁻¹⟩` of `A_f`: it is
@@ -375,29 +326,11 @@ theorem IsTopologicallyFinitePresentation.adicCompletion_localizationAway
     IsTopologicallyFinitePresentation O
       (AdicCompletion ((Ideal.span {algebraMap O A ϖ}).map (algebraMap A (Localization.Away f)))
         (Localization.Away f)) := by
-  obtain ⟨n, π, hπ, hker⟩ := exists_polyCompletion_presentation ϖ hA
+  obtain ⟨n, π, hπ, hker⟩ := (isTopologicallyFinitePresentation_iff_adicCompletion_mvPolynomial
+    (IsCompleteRankOneBase.isAdic (O := O) (ϖ := ϖ)) (Submodule.fg_span_singleton ϖ)).mp hA
   obtain ⟨g, hg⟩ := hπ f
   exact (isTopologicallyFinitePresentation_presented ϖ hker g).of_algEquiv
     (presentedEquiv ϖ hπ hker hg)
-
-/-- Modulo `ϖ ^ m`, the completed localisation `A⟨f⁻¹⟩` is the localisation `A_f`. -/
-private noncomputable def awayQuotientEquiv (f : A) (m : ℕ) :
-    (AwayCompletion ϖ f ⧸
-        Ideal.span {algebraMap O A ϖ} ^ m • (⊤ : Submodule A (AwayCompletion ϖ f))) ≃ₗ[A]
-      (Localization.Away f ⧸
-        Ideal.span {algebraMap O A ϖ} ^ m • (⊤ : Submodule A (Localization.Away f))) :=
-  let J := (Ideal.span {algebraMap O A ϖ}).map (algebraMap A (Localization.Away f))
-  have hJ : (Ideal.span {algebraMap O A ϖ} ^ m).map (algebraMap A (AwayCompletion ϖ f)) =
-      (J ^ m).map (algebraMap (Localization.Away f) (AwayCompletion ϖ f)) :=
-    (congrArg (Ideal.map · _)
-      (IsScalarTower.algebraMap_eq A (Localization.Away f) (AwayCompletion ϖ f))).trans
-      ((Ideal.map_map _ _).symm.trans (congrArg _ (Ideal.map_pow _ _ _)))
-  (Submodule.quotEquivOfEq _ _ (by rw [Ideal.smul_top_eq_map, hJ])).trans <|
-    (Submodule.Quotient.restrictScalarsEquiv A _).trans <|
-    ((AdicCompletion.quotientMapPowAlgEquiv (fg_map_algebraMap ϖ f) m).toLinearEquiv.restrictScalars
-      A).trans <|
-    (Submodule.Quotient.restrictScalarsEquiv A _).symm.trans <|
-    Submodule.quotEquivOfEq _ _ (by rw [Ideal.smul_top_eq_map, Ideal.map_pow])
 
 /-- **Completed localisations of algebras topologically of finite presentation are flat.** If `A`
 is topologically of finite presentation over `O` and `f ∈ A`, then the `ϖ`-adic completion
@@ -411,7 +344,8 @@ theorem IsTopologicallyFinitePresentation.flat_adicCompletion_localizationAway
   refine (hA.flat_iff_forall_flat_quotient ϖ (hA.adicCompletion_localizationAway ϖ f)
     (M := AwayCompletion ϖ f)).mpr fun m ↦ ?_
   exact Module.Flat.of_linearEquiv
-    ((awayQuotientEquiv ϖ f m).extendScalarsOfSurjective Ideal.Quotient.mk_surjective)
+    ((AdicCompletion.quotientPowSMulTopEquiv (Submodule.fg_span_singleton _)
+      m).extendScalarsOfSurjective Ideal.Quotient.mk_surjective)
 
 /-- **Completed localisations of algebras topologically of finite presentation are flat.** Let `A`
 be topologically of finite presentation over `O`, carrying its `ϖ`-adic topology. Then the
