@@ -56,6 +56,15 @@ defines the complex orientation of `(V, J)` (`TauCeti.AlmostComplexStructure.ori
 Taming a fixed `J` is an open condition on `ω`, so this is the input for the local constancy of the
 tangent symplectic orientations of a symplectic manifold.
 
+The complex orientation of a direct sum `J₁ ⊕ J₂` is the product of the complex orientations
+(`TauCeti.AlmostComplexStructure.orientation_prod`). More generally, let `i : W → V` and
+`q : V → Q` be complex linear with `ker q ≤ range i`, and let `l` be a section of `q` that is
+only real linear. Then the splitting `(w, ν) ↦ i w + l ν` of `V` carries the product of the
+complex orientations of `W` and `Q` to that of `V`
+(`TauCeti.AlmostComplexStructure.map_prod_orientation_of_ker_le_range`): it differs from a
+complex-linear splitting by a shear of `W × Q`. This compares the orientation of an ambient
+tangent space with those of an almost complex submanifold and of its normal space.
+
 This is the linear model for the orientation of a symplectic manifold, read on each tangent
 space, and the product law computes the orientation of a product such as
 `(ℝ², ds ∧ dt) × (V, ω)`.
@@ -92,6 +101,12 @@ space, and the product law computes the orientation of a product such as
 * `TauCeti.AlmostComplexStructure.orientation_ofComplexModule`: on a complex vector space, the
   complex orientation of multiplication by `i` is the canonical orientation
   `TauCeti.complexOrientation`.
+* `TauCeti.AlmostComplexStructure.orientation_prod`: the complex orientation of a direct sum
+  `J₁ ⊕ J₂` is the product of the complex orientations.
+* `TauCeti.AlmostComplexStructure.map_prod_orientation_of_ker_le_range`: along an exact sequence
+  `W → V → Q` of complex-linear maps, every splitting `W × Q ≃ V` given by a real-linear section
+  of `V → Q` carries the product of the complex orientations of `W` and `Q` to the complex
+  orientation of `V`.
 * `Module.Basis.orientation_eq_finTwoProd_of_apply_one_eq`: on the plane `ℝ × ℝ`, every complex
   frame `(e, (-e₂, e₁))` is positive for the orientation of the standard basis.
 
@@ -483,6 +498,86 @@ theorem orientation_ofComplexModule (E : Type*) [AddCommGroup E] [Module ℂ E] 
   congr 1
   exact Basis.eq_of_apply_eq fun i ↦ by
     simp only [b, he, Basis.reindex_apply, Equiv.symm_trans_apply]
+
+/-- **The complex orientation of a direct sum** `J₁ ⊕ J₂` (`TauCeti.AlmostComplexStructure.prod`)
+is the product of the complex orientations of `J₁` and `J₂`, the directions of `V` before those
+of `W`. -/
+theorem orientation_prod (J₁ : AlmostComplexStructure V) (J₂ : AlmostComplexStructure W)
+    {m n : ℕ} (hm : finrank ℝ V = m) (hn : finrank ℝ W = n) (hmn : finrank ℝ (V × W) = m + n) :
+    (J₁.prod J₂).orientation hmn = (J₁.orientation hm).prod (J₂.orientation hn) hm hn := by
+  obtain ⟨ω₁, h₁⟩ := J₁.exists_tames
+  obtain ⟨ω₂, h₂⟩ := J₂.exists_tames
+  rw [orientation_eq_of_tames (SymplecticForm.prod_tames h₁ h₂) hmn,
+    SymplecticForm.orientation_prod, orientation_eq_of_tames h₁, orientation_eq_of_tames h₂]
+
+section Splitting
+
+variable {Q : Type*} [AddCommGroup Q] [Module ℝ Q] [FiniteDimensional ℝ Q]
+  {j : AlmostComplexStructure W} {J : AlmostComplexStructure V} {K : AlmostComplexStructure Q}
+  {i : W →ₗ[ℝ] V} {l : Q →ₗ[ℝ] V}
+
+omit [FiniteDimensional ℝ V] [FiniteDimensional ℝ W] [FiniteDimensional ℝ Q] in
+/-- A splitting `(w, ν) ↦ i w + l ν` with `i` complex linear and `J (l ν) - l (K ν)` in the
+range of `i` becomes complex linear for `j ⊕ K` after a shear `(w, ν) ↦ (w + s ν, ν)`: take
+`s ν = j (d ν) / 2`, where `i (d ν) = J (l ν) - l (K ν)`. -/
+private theorem exists_isComplexLinearMap_shear_trans (T : (W × Q) ≃ₗ[ℝ] V)
+    (hT : ∀ p, T p = i p.1 + l p.2) (hi : IsComplexLinearMap j J i)
+    (hl : ∀ ν, J (l ν) - l (K ν) ∈ LinearMap.range i) :
+    ∃ s : Q →ₗ[ℝ] W, IsComplexLinearMap (j.prod K) J (s.shear.trans T).toLinearMap := by
+  -- The defect `δ ν = J (l ν) - l (K ν)` is `i (d ν)`, `d ν` the first coordinate of `T⁻¹ (δ ν)`.
+  set δ : Q →ₗ[ℝ] V := J.toLinearMap ∘ₗ l - l ∘ₗ K.toLinearMap
+  have hd : ∀ ν, i (T.symm (δ ν)).1 = δ ν := fun ν ↦ by
+    obtain ⟨w, hw⟩ := hl ν
+    have hw' : T.symm (δ ν) = (w, 0) := by
+      rw [LinearEquiv.symm_apply_eq, hT, map_zero, add_zero]
+      exact hw.symm
+    rw [hw']
+    exact hw
+  have hij : ∀ w, i (j w) = J (i w) := (isComplexLinearMap_iff_apply _ _ _).1 hi
+  refine ⟨(1 / 2 : ℝ) • (j.toLinearMap ∘ₗ LinearMap.fst ℝ W Q ∘ₗ T.symm.toLinearMap ∘ₗ δ),
+    (isComplexLinearMap_iff_apply _ _ _).2 fun p ↦ ?_⟩
+  -- After the shear the map is `(w, ν) ↦ i w + J (δ ν) / 2 + l ν`.
+  have hS : ∀ q : W × Q, ((((1 / 2 : ℝ) • (j.toLinearMap ∘ₗ LinearMap.fst ℝ W Q ∘ₗ
+      T.symm.toLinearMap ∘ₗ δ)).shear.trans T).toLinearMap q) =
+        i q.1 + (1 / 2 : ℝ) • J (δ q.2) + l q.2 := fun q ↦ by
+    simp only [LinearEquiv.coe_toLinearMap, LinearEquiv.trans_apply, LinearMap.shear_apply, hT,
+      LinearMap.smul_apply, LinearMap.comp_apply, LinearMap.fst_apply, map_add, map_smul]
+    rw [hij, hd]
+  rw [hS, hS]
+  simp only [prod_apply, δ, LinearMap.sub_apply, LinearMap.comp_apply, map_add, map_sub, map_smul,
+    map_neg, apply_apply, hij]
+  module
+
+/-- **The complex orientation splits along an exact sequence.** Let `i : W → V` and
+`q : V → Q` be complex linear for almost complex structures `j`, `J` and `K`, with
+`ker q ≤ range i`, and let `l` be a real-linear section of `q`, `q (l ν) = ν`. If
+`(w, ν) ↦ i w + l ν` is a linear equivalence `T : W × Q ≃ V`, then `T` carries the product of the
+complex orientations of `j` and `K` to the complex orientation of `J`.
+
+The section `l` need not be complex linear: `J (l ν) - l (K ν)` lies in `ker q`, hence in the
+range of `i`, so `T` differs from a complex-linear equivalence by a shear of `W × Q`, which
+preserves orientations. For an embedded pseudoholomorphic curve, with `i` the differential and `q`
+the projection to the normal space, this says that the complex orientation of the ambient tangent
+space is the orientation of the curve followed by the complex orientation of the normal space,
+for every choice of complement of the tangent space. -/
+theorem map_prod_orientation_of_ker_le_range {q : V →ₗ[ℝ] Q} (T : (W × Q) ≃ₗ[ℝ] V)
+    (hT : ∀ p, T p = i p.1 + l p.2) (hi : IsComplexLinearMap j J i)
+    (hq : IsComplexLinearMap J K q) (hqi : LinearMap.ker q ≤ LinearMap.range i)
+    (hl : ∀ ν, q (l ν) = ν) {m n : ℕ} (hm : finrank ℝ W = m) (hn : finrank ℝ Q = n)
+    (hmn : finrank ℝ V = m + n) :
+    Orientation.map (Fin (m + n)) T ((j.orientation hm).prod (K.orientation hn) hm hn) =
+      J.orientation hmn := by
+  -- `q (J (l ν) - l (K ν)) = K ν - K ν = 0`.
+  have hl' : ∀ ν, J (l ν) - l (K ν) ∈ LinearMap.range i := fun ν ↦ hqi <| by
+    rw [LinearMap.mem_ker, map_sub, (isComplexLinearMap_iff_apply _ _ _).1 hq, hl, hl, sub_self]
+  have hprod : finrank ℝ (W × Q) = m + n := by rw [finrank_prod, hm, hn]
+  obtain ⟨s, hs⟩ := exists_isComplexLinearMap_shear_trans T hT hi hl'
+  rw [← orientation_prod j K hm hn hprod,
+    ← Orientation.map_shear s ((j.prod K).orientation hprod) (by simp [hprod]),
+    ← Orientation.map_trans]
+  exact map_orientation hs hprod
+
+end Splitting
 
 end AlmostComplexStructure
 
