@@ -17,6 +17,8 @@ import TauCeti.LinearAlgebra.Matrix.Submatrix.Basic
 The first columns of an invertible matrix and the last rows of its inverse give
 complementary column and row frames. These lemmas describe how the frames change
 under left multiplication and under independent changes of basis in the two blocks.
+The two first-block inverse identities follow `New.invFirstRows_mul_firstCols` in
+[`grh-lean`](https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/Lib/General/LinearAlgebra/PartnerAlgebra.lean#L94-L99).
 The comparison of two completions follows `New.Exchange.exists_firstCols_eq_mul_of_invLastRows_eq`
 in `grh-lean`, `grh/src/New/Determinant/Chain/SquareLaw.lean` at revision `72fead1`.
 -/
@@ -32,6 +34,18 @@ namespace Matrix.GeneralLinearGroup
 section Semiring
 
 variable {R a b : Type*} [Semiring R] [Fintype a] [DecidableEq a] [Fintype b] [DecidableEq b]
+
+/-- The first rows of the inverse are a left inverse of the original first columns. -/
+@[simp↓] theorem toRows₁_coe_inv_mul_toCols₁ (k : GL (b ⊕ a) R) :
+    k⁻¹.val.toRows₁ * k.val.toCols₁ = 1 := by
+  have hr : k⁻¹.val.toRows₁ = k⁻¹.val.submatrix Sum.inl id := by
+    ext i j
+    simp only [toRows₁_apply, submatrix_apply, id_eq]
+  have hc : k.val.toCols₁ = k.val.submatrix id Sum.inl := by
+    ext i j
+    simp only [toCols₁_apply, submatrix_apply, id_eq]
+  rw [hr, hc]
+  exact Matrix.submatrix_mul_submatrix_eq_one Sum.inl_injective (Units.inv_mul k)
 
 /-- Left multiplication transforms the inverse's last rows by right multiplication by the
 inverse of the left factor. -/
@@ -151,16 +165,22 @@ theorem existsUnique_toCols₁_eq_mul_of_toRows₂_inv_eq (g k : GL (b ⊕ a) R)
   obtain ⟨u, -, hcol, -⟩ :=
     (k.exists_toCols₁_eq_mul_and_toRows₂_inv_eq_mul_iff g).mpr
       (by rw [← h, g.toRows₂_inv_mul_toCols₁])
-  -- The first rows and columns restrict the inverse identity along `Sum.inl`.
-  have hleft : g⁻¹.val.toRows₁ * g.val.toCols₁ = 1 :=
-    submatrix_mul_submatrix_eq_one Sum.inl_injective (Units.inv_mul g)
   refine ⟨u, ⟨hcol, ?_⟩, fun v hv ↦ Units.ext ?_⟩
   · have hrow : k⁻¹.val.toRows₂ = (1 : Matrix a a R) * g⁻¹.val.toRows₂ := by
       simpa only [Matrix.one_mul] using h.symm
     simpa only [det_one, one_mul] using
       k.det_mul_det_eq_det_mul_det_of_toCols₁_eq_mul_of_toRows₂_inv_eq_mul g u.val 1 hcol hrow
-  · exact Matrix.mul_right_injective_of_inv _ _ hleft (hv.1.symm.trans hcol)
+  · exact Matrix.mul_right_injective_of_inv _ _ g.toRows₁_coe_inv_mul_toCols₁ (hv.1.symm.trans hcol)
 
 end CommRing
 
 end Matrix.GeneralLinearGroup
+
+/-- For a matrix with unit determinant, the first rows of its inverse are a left inverse
+of its first columns. -/
+@[simp↓] theorem Matrix.toRows₁_inv_mul_toCols₁ {R a b : Type*} [CommRing R]
+    [Fintype a] [DecidableEq a] [Fintype b] [DecidableEq b]
+    (M : Matrix (b ⊕ a) (b ⊕ a) R) (hM : IsUnit M.det) :
+    M⁻¹.toRows₁ * M.toCols₁ = 1 := by
+  obtain ⟨k, rfl⟩ := M.isUnit_iff_isUnit_det.mpr hM
+  rw [← Matrix.coe_units_inv, GeneralLinearGroup.toRows₁_coe_inv_mul_toCols₁]
