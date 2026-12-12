@@ -112,7 +112,7 @@ theorem simultaneousRemainder_injective (hN : IsLeftRegular (N : R)) :
   refine (injective_iff_map_eq_zero _).2 fun y hy ↦ ?_
   obtain ⟨g, rfl⟩ := AdjoinRoot.mk_surjective y
   rw [AdjoinRoot.mk_eq_zero, ← prod_pnat_dvd_cyclotomic_eq_X_pow_sub_one]
-  refine prod_dvd_of_prod_dvd_X_pow_sub_one hN (fun m _ ↦ cyclotomic.monic _ R)
+  refine prod_dvd_of_prod_dvd_X_pow_sub_one hN
     (dvd_of_eq (prod_pnat_dvd_cyclotomic_eq_X_pow_sub_one R N)) fun m _ ↦ ?_
   rw [← AdjoinRoot.mk_eq_zero, ← simultaneousRemainder_mk, hy, Pi.zero_apply]
 

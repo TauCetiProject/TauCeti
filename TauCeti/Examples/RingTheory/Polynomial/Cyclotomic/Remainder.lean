@@ -39,9 +39,7 @@ example (x : ℤ[X]) (h1 : X - 1 ∣ x) (h2 : X + 1 ∣ x) : X ^ 2 - 1 ∣ x := 
     ring
   rw [← e]
   refine prod_dvd_of_prod_dvd_X_pow_sub_one (N := 2)
-    (IsRegular.of_ne_zero (by norm_num : ((2 : ℕ) : ℤ) ≠ 0)).left
-    (fun i _ ↦ by fin_cases i; exacts [monic_X_sub_C 1, monic_X_add_C 1]) (dvd_of_eq e)
-    fun i _ ↦ ?_
+    (IsRegular.of_ne_zero (by norm_num : ((2 : ℕ) : ℤ) ≠ 0)).left (dvd_of_eq e) fun i _ ↦ ?_
   fin_cases i <;> simpa
 
 /-- At order three, `E_3` sends `q` to `z_3`. -/

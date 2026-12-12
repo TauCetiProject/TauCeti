@@ -20,7 +20,7 @@ whenever `f * g` divides `X ^ N - 1`.
 
 When `N` is a unit, `f` and `g` are therefore coprime; this also follows from the separability of
 `X ^ N - 1` (`Polynomial.separable_X_pow_sub_C_unit`). When `N` is only assumed not to be a zero
-divisor of `R`, for instance for `N ≥ 1` over a ring that is torsion-free as a `ℤ`-module, monic
+divisor of `R`, for instance for `N ≥ 1` over a ring that is torsion-free as a `ℤ`-module, the
 factors still behave like pairwise coprime polynomials for divisibility: if each factor of a
 product dividing `X ^ N - 1` divides `x`, so does the product.
 Over `ℤ` the factors `X - 1` and `X + 1` of `X ^ 2 - 1` generate the ideal `(2, X - 1)`, so they
@@ -30,8 +30,8 @@ are not coprime, but a common multiple of them is still a multiple of `X ^ 2 - 1
 
 * `Polynomial.C_natCast_mem_span_pair_of_mul_dvd_X_pow_sub_one`: if `f * g` divides
   `X ^ N - 1`, then `N ∈ (f, g)`.
-* `Polynomial.prod_dvd_of_prod_dvd_X_pow_sub_one`: if `N` is not a zero divisor, monic factors
-  `f i` with `∏ f i ∣ X ^ N - 1` all dividing `x` have their product dividing `x`.
+* `Polynomial.prod_dvd_of_prod_dvd_X_pow_sub_one`: if `N` is not a zero divisor, factors `f i`
+  with `∏ f i ∣ X ^ N - 1` all dividing `x` have their product dividing `x`.
 -/
 
 public section
@@ -55,22 +55,26 @@ theorem C_natCast_mem_span_pair_of_mul_dvd_X_pow_sub_one {f g : R[X]} {N : ℕ}
   exact Ideal.mem_span_pair.2 ⟨X * derivative (g * Q) - C (N : R) * (g * Q),
     X * derivative f * Q, by linear_combination (-X) * hd + C (N : R) * hQ⟩
 
-/-- **Monic factors of `X ^ N - 1` divide jointly.** If `N` is not a zero divisor of `R` and the
-monic polynomials `f i`, `i ∈ s`, have a product dividing `X ^ N - 1`, then the product divides
-every common multiple of the `f i`. The factors need not be coprime: over `ℤ`, the ideal
+/-- **Factors of `X ^ N - 1` divide jointly.** If `N` is not a zero divisor of `R` and the
+polynomials `f i`, `i ∈ s`, have a product dividing `X ^ N - 1`, then the product divides every
+common multiple of the `f i`. The factors need not be coprime: over `ℤ`, the ideal
 `(X - 1, X + 1)` is `(2, X - 1)`. -/
 theorem prod_dvd_of_prod_dvd_X_pow_sub_one {ι : Type*} {s : Finset ι} {f : ι → R[X]} {N : ℕ}
-    {x : R[X]} (hN : IsLeftRegular (N : R)) (hf : ∀ i ∈ s, (f i).Monic)
-    (hs : ∏ i ∈ s, f i ∣ X ^ N - 1) (hx : ∀ i ∈ s, f i ∣ x) : ∏ i ∈ s, f i ∣ x := by
+    {x : R[X]} (hN : IsLeftRegular (N : R)) (hs : ∏ i ∈ s, f i ∣ X ^ N - 1)
+    (hx : ∀ i ∈ s, f i ∣ x) : ∏ i ∈ s, f i ∣ x := by
   classical
+  have hmonic : (X ^ N - 1 : R[X]).Monic := by
+    rcases eq_or_ne N 0 with rfl | hN0
+    · -- `0` is not a zero divisor only in the zero ring.
+      have : Subsingleton R := isLeftRegular_zero_iff_subsingleton.1 (by simpa using hN)
+      exact monic_of_subsingleton _
+    · exact monic_X_pow_sub_one hN0
   induction s using Finset.induction_on with
   | empty => simp
   | insert i s hi ih =>
     rw [Finset.prod_insert hi] at hs ⊢
-    have hi' := Finset.mem_insert_self i s
-    exact (hf i hi').mul_dvd_of_C_mem_span_pair hN
-      (C_natCast_mem_span_pair_of_mul_dvd_X_pow_sub_one hs) (hx i hi')
-      (ih (fun j hj ↦ hf j (Finset.mem_insert_of_mem hj)) (dvd_of_mul_left_dvd hs)
-        fun j hj ↦ hx j (Finset.mem_insert_of_mem hj))
+    exact hmonic.mul_dvd_of_C_mem_span_pair (dvd_of_mul_right_dvd hs) hN
+      (C_natCast_mem_span_pair_of_mul_dvd_X_pow_sub_one hs) (hx i (Finset.mem_insert_self i s))
+      (ih (dvd_of_mul_left_dvd hs) fun j hj ↦ hx j (Finset.mem_insert_of_mem hj))
 
 end Polynomial
