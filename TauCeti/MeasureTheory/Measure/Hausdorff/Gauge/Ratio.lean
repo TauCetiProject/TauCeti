@@ -73,7 +73,7 @@ theorem mkMetric_zero_of_tendsto_gaugeRatio_zero (hf : f 0 = 0) (hg : ∀ r > 0,
 
 /-- Every nonzero natural power is a dimension gauge. -/
 theorem isDimensionGauge_pow {k : ℕ} (hk : k ≠ 0) : IsDimensionGauge (fun r : ℝ≥0 ↦ r ^ k) :=
-  ⟨zero_pow hk, fun _ hr ↦ pow_pos hr _, fun _ _ hab ↦ pow_le_pow_left' hab _, by fun_prop⟩
+  ⟨zero_pow hk, fun _ hr ↦ pow_pos hr _, fun _ _ hab ↦ pow_le_pow_left hab _, by fun_prop⟩
 
 /-- The native power-gauge measure is Hausdorff measure, including in dimension zero. -/
 theorem mkMetric_extendedGauge_pow (k : ℕ) :
