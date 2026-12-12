@@ -740,6 +740,17 @@ theorem comp_toPrelaxDoubleFunctor (F : StrictPseudoDoubleFunctor D E)
     (F.comp G).toPrelaxDoubleFunctor = F.toPrelaxDoubleFunctor.comp G.toPrelaxDoubleFunctor :=
   (rfl)
 
+/-- A composite strict double functor is the identity if its tight functor and its actions
+on loose arrows and cells are those of the identity. -/
+theorem comp_eq_id {F : StrictPseudoDoubleFunctor D E} {G : StrictPseudoDoubleFunctor E D}
+    (hF : F.toFunctor ⋙ G.toFunctor = 𝟭 D)
+    (hloose : ∀ {a b : D} (m : Loose a b), HEq (G.mapLoose (F.mapLoose m)) m)
+    (hcell : ∀ {a b c d : D} {m : Loose a b} {n : Loose c d} {f : a ⟶ c} {g : b ⟶ d}
+      (α : Cell m n f g), HEq (G.mapCell (F.mapCell α)) α) : F.comp G = id D := by
+  apply ext_toPrelax
+  rw [comp_toPrelaxDoubleFunctor, id_toPrelaxDoubleFunctor]
+  exact PrelaxDoubleFunctor.hext hF hloose hcell
+
 @[simp]
 theorem id_comp (F : StrictPseudoDoubleFunctor D E) : (id D).comp F = F :=
   ext_toPrelax (PrelaxDoubleFunctor.id_comp _)
