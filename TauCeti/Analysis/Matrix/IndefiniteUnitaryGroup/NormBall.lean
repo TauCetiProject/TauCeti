@@ -66,8 +66,10 @@ Bochner integral of `(2 / ‖j s‖) ^ c` for integers `c > 2 d` under either in
   `Matrix.unitaryGroupOf.integral_div_norm_pow_le_of_isMulRightInvariant`: for an integer
   `c > 2 d`, `∫ (2 / ‖j s‖) ^ c ∂ν ≤ 2 ^ c 3 ^ d c / (c - 2 d) * ν.real {s | ‖j s - 1‖ ≤ 1}`
   under left and right invariance, respectively.
-* `Matrix.unitaryGroupOf.integrable_div_norm_pow_of_isMulRightInvariant`: in the right-invariant
-  case, `s ↦ (2 / ‖j s‖) ^ c` is integrable for continuous `j` when that ball has finite measure.
+* `Matrix.unitaryGroupOf.integrable_div_norm_pow` and
+  `Matrix.unitaryGroupOf.integrable_div_norm_pow_of_isMulRightInvariant`: if that ball has finite
+  measure, `s ↦ (2 / ‖j s‖) ^ c` is integrable, for left invariance with an a.e. measurable norm
+  or for right invariance with continuous `j`.
 * `Matrix.unitaryGroupOf.integrable_norm_rpow_neg`: for a left-invariant measure on
   `unitaryGroupOf J` that is finite on compact sets, `g ↦ ‖g‖ ^ (-A)` is integrable for `A > 2 d`.
 
@@ -356,6 +358,20 @@ theorem integral_div_norm_pow_le_of_isMulRightInvariant (ν : Measure S) [ν.IsM
   refine integral_div_norm_pow_le_of_lintegral_le ν (fun s ↦ (j s : GL n 𝕜))
     (div_nonneg (by positivity) (sub_pos.mpr hc').le) ?_
   simpa only [mul_one] using lintegral_norm_mul_rpow_neg_le_of_isMulRightInvariant ν hJ j 1 hc'
+
+/-- For a unitary matrix `J` and a left-invariant measure `ν`, the scaled inverse power
+`s ↦ (2 / ‖j s‖) ^ c` is integrable when the matrix operator norm of `j s` is a.e. measurable,
+the pulled-back unit ball about `1` has finite measure, and `c > 2 d`, where `d` is the real
+matrix dimension. -/
+theorem integrable_div_norm_pow (ν : Measure S) [ν.IsMulLeftInvariant]
+    (hJ : J ∈ unitary (Matrix n n 𝕜)) {j : S →* unitaryGroupOf J}
+    (hj : AEMeasurable (fun s ↦ ‖(((j s : unitaryGroupOf J) : GL n 𝕜) : Matrix n n 𝕜)‖) ν)
+    (hν : ν {s | ‖(((j s : unitaryGroupOf J) : GL n 𝕜) : Matrix n n 𝕜) - 1‖ ≤ 1} ≠ ⊤) {c : ℕ}
+    (hc : 2 * finrank ℝ (Matrix n n 𝕜) < c) :
+    Integrable (fun s ↦ (2 / ‖(((j s : unitaryGroupOf J) : GL n 𝕜) : Matrix n n 𝕜)‖) ^ c) ν := by
+  simp only [div_norm_pow_eq_mul_rpow_neg _ c]
+  simpa only [one_mul] using (integrable_and_integral_norm_mul_rpow_neg_le ν hJ j 1
+    (by simpa only [one_mul] using hj) hν (A := c) (by exact_mod_cast hc)).1.const_mul (2 ^ c)
 
 variable [TopologicalSpace S]
 
