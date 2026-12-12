@@ -323,7 +323,7 @@ theorem characterExponent_normalizedAbsCpowCharacter (s : ℂ) :
 theorem characterExponent_mul (ω χ : Kˣ →ₜ* ℂˣ) :
     characterExponent K (ω * χ) = characterExponent K ω + characterExponent K χ := by
   refine (characterExponent_eq_iff _ _).2 fun x ↦ ?_
-  rw [ContinuousMonoidHom.mul_apply, Units.val_mul, norm_mul,
+  rw [mul_apply, Units.val_mul, norm_mul,
     norm_coe_apply_eq_rpow_characterExponent, norm_coe_apply_eq_rpow_characterExponent,
     Real.rpow_add (coe_normalizedAbsoluteValue_pos x)]
 
