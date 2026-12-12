@@ -5,12 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Homology.DerivedCategory.Ext.EnoughProjectives
+public import TauCeti.Algebra.Category.GradedModuleCat.CartanMap.ExtEuler.Betti
 public import TauCeti.Algebra.Category.GradedModuleCat.CartanMap.Idempotent.Matrix
-public import TauCeti.Algebra.Category.GradedModuleCat.Free
-public import TauCeti.Algebra.Category.GradedModuleCat.LinearResolution.Betti
-public import TauCeti.Algebra.DualNumber.Basic
+public import TauCeti.Algebra.Category.GradedModuleCat.DualNumberResolution
 public import TauCeti.Algebra.Polynomial.Laurent.Coeff
-public import TauCeti.Algebra.TrivSqZeroExt.Grading
 public import TauCeti.RingTheory.TrivSqZeroExt
 
 /-!
@@ -18,19 +17,21 @@ public import TauCeti.RingTheory.TrivSqZeroExt
 
 Grade the dual numbers `A = k[ε]` with `ε` in degree one, the grading
 `TauCeti.trivSqZeroExtGrading k k k` of the trivial square-zero extension `k ⊕ k`. The residue
-module `S = A/(ε)` is concentrated in degree zero, and multiplication by `ε` gives the periodic
-graded projective resolution
+module `S = A/(ε)` (`TauCeti.degreeOneDualNumberResidue`) is concentrated in degree zero, and
+multiplication by `ε` gives the periodic graded projective resolution
+(`TauCeti.degreeOneDualNumberResolution`)
 
 ```text
 ⋯ ⟶ A{2} --ε--> A{1} --ε--> A ⟶ S ⟶ 0
 ```
 
-whose `n`th term `A{n}` is generated in internal degree `n`. So the resolution is linear, and in
-particular minimal. In the basis `[A]` of `K₀^gr(proj A)` its Betti Poincaré series is
-`∑ₙ qⁿ tⁿ`: it is supported on the diagonal and has infinitely many terms, and each coefficient
-is the class of a single term, so no finite resolution is needed to define it. A definition read
-off a finite resolution would have no value here: already the ungraded residue field has no finite
-projective resolution (`TauCeti.not_admitsFiniteResolution_dualNumberResidue`).
+whose `n`th term `A{n}` is generated in internal degree `n`. So the resolution is linear
+(`TauCeti.isLinear_degreeOneDualNumberResolution`), and in particular minimal. In the basis
+`[A]` of `K₀^gr(proj A)` its Betti Poincaré series is `∑ₙ qⁿ tⁿ`: it is supported on the
+diagonal and has infinitely many terms, and each coefficient is the class of a single term, so no
+finite resolution is needed to define it. A definition read off a finite resolution would have no
+value here: already the ungraded residue field has no finite projective resolution
+(`TauCeti.not_admitsFiniteResolution_dualNumberResidue`).
 
 In the bases `[A]` and `[S]` the graded Cartan matrix is the one-by-one matrix `1 + q`, because the
 regular module has the graded composition factors `S` and `S{1}`; at `q = 1` it is the ungraded
@@ -42,26 +43,21 @@ Cartan matrix `2` of `TauCeti.cartanMatrix_dualNumber`. The alternating Euler id
 These are the dual-number checks of the Betti Poincaré series and of the Betti form of the
 graded Cartan identity. With `ε` in degree two instead (`TauCeti.dualNumberIntegerGrade`), the
 same periodic resolution has terms `A{2n}` (`TauCeti.dualNumberGradedResolution_termObj`),
-generated in degree `2n` rather than `n`.
+generated in degree `2n` rather than `n`. Both are cases of
+`TauCeti.dualNumberPeriodicResolution`.
 
 ## Main definitions
 
-* `TauCeti.degreeOneDualNumberResidue`: the graded residue module `S = A/(ε)`.
-* `TauCeti.degreeOneDualNumberResolution`: the `ε`-periodic graded projective resolution of `S`,
-  with `n`th term `A{n}` (`TauCeti.degreeOneDualNumberResolution_termObj`).
 * `TauCeti.degreeOneDualNumberProjectiveBasis` and `TauCeti.degreeOneDualNumberResidueBasis`: the
   bases `[A]` of `K₀^gr(proj A)` and `[S]` of `G₀^gr(mod A)` over `ℤ[q,q⁻¹]`.
 
 ## Main results
 
-* `TauCeti.isLinear_degreeOneDualNumberResolution` and
-  `TauCeti.isMinimal_degreeOneDualNumberResolution`: the periodic resolution is linear and
-  minimal.
 * `TauCeti.bettiPoincarePowerSeries_degreeOneDualNumberResolution`: its Betti Poincaré series is
   `∑ₙ qⁿ tⁿ`.
 * `TauCeti.gradedCartanMatrix_degreeOneDualNumber`: the graded Cartan matrix is `1 + q`.
-* `TauCeti.gradedCartanMatrix_trunc_mul_bettiPoincarePowerSeries_degreeOneDualNumber`: the
-  identity `C(q) · B(q, -1) = 1` in `ℤ⟦q⟧`, with `B(q, -1) = ∑ₙ (-q)ⁿ`.
+* `gradedCartanMatrix_trunc_mul_diagonalBettiPoincarePowerSeries_eq_one_degreeOneDualNumber`, in
+  the namespace `TauCeti`: the identity `C(q) · B(q, -1) = 1` in `ℤ⟦q⟧`, with `B(q, -1) = ∑ₙ (-q)ⁿ`.
 
 ## References
 
@@ -82,101 +78,6 @@ namespace TauCeti
 open CategoryTheory TrivSqZeroExt DualNumber LaurentPolynomial
 
 universe u
-
-section CommRing
-
-variable (k : Type u) [CommRing k]
-
-/-- The **graded residue module** `S = k[ε]/(ε)` for `ε` in degree one: the graded head `A / A₊`
-of the regular module, concentrated in degree zero. -/
-abbrev degreeOneDualNumberResidue : GradedModuleCat.{u} (trivSqZeroExtGrading k k k) :=
-  gradedPositiveMulQuotient (trivSqZeroExtGrading k k k)
-    (SetLike.one_mem_graded (trivSqZeroExtGrading k k k))
-
-/-- The left ideal `A₊` generated by the elements of positive degree consists of the dual numbers
-with vanishing constant term. -/
-private theorem mem_gradedPositiveMulIdeal_one_iff {x : DualNumber k} :
-    x ∈ gradedPositiveMulIdeal (trivSqZeroExtGrading k k k) 1 ↔ fst x = 0 := by
-  constructor
-  · intro hx
-    -- an element of `A₊` has no degree-zero component, and that component is `inl x.fst`
-    have h := decompose_eq_zero_of_mem_gradedPositiveMulIdeal
-      (fun _ => trivSqZeroExtGrading_eq_bot_of_neg) (SetLike.one_mem_graded _) hx le_rfl
-    rw [coe_decompose_trivSqZeroExtGrading_zero] at h
-    exact inl_injective (by rw [h, inl_zero])
-  · intro hx
-    obtain ⟨y, rfl⟩ := fst_eq_zero_iff_eps_dvd.1 hx
-    rw [mul_comm]
-    exact Ideal.mul_mem_left _ y (by
-      simpa using mul_mem_gradedPositiveMulIdeal (e := 1) (trivSqZeroExtGrading k k k) one_pos
-        (inr_mem_trivSqZeroExtGrading_one (S := k) (R := k) (1 : k)))
-
-/-- **The `ε`-periodic graded projective resolution** `⋯ ⟶ A{2} ⟶ A{1} ⟶ A ⟶ S ⟶ 0` of the
-graded residue module, for `ε` in degree one. Every differential is multiplication by `ε`, and
-the `n`th term is `A{n}` (`TauCeti.degreeOneDualNumberResolution_termObj`). -/
-def degreeOneDualNumberResolution :
-    GradedProjectiveResolution.{u, u, u, u} (trivSqZeroExtGrading k k k)
-      (degreeOneDualNumberResidue k).grading where
-  X _ := DualNumber k
-  grading n :=
-    ((GradedModuleCat.regular (𝒜 := trivSqZeroExtGrading k k k)).shiftObj (n : ℤ)).grading
-  gradedSMul n :=
-    ((GradedModuleCat.regular (𝒜 := trivSqZeroExtGrading k k k)).shiftObj (n : ℤ)).gradedSMul
-  projective _ := inferInstanceAs (Module.Projective (DualNumber k) (DualNumber k))
-  d _ := LinearMap.toSpanSingleton _ _ ε
-  π := gradedPositiveMulQuotientMkOne (trivSqZeroExtGrading k k k)
-  isHomogeneous_d n := LinearMap.isHomogeneous_def.2 fun p x hx => by
-    have hx' : x ∈ trivSqZeroExtGrading k k k (p - (n + 1 : ℕ)) := by
-      simpa [sub_eq_add_neg] using hx
-    have hε : (ε : DualNumber k) ∈ trivSqZeroExtGrading k k k 1 :=
-      inr_mem_trivSqZeroExtGrading_one (1 : k)
-    have h := SetLike.GradedMul.mul_mem hx' hε
-    -- multiplying by `ε` raises the internal degree `p - (n + 1)` by one
-    have hdeg : p - (n + 1 : ℕ) + 1 = p + 0 + -(n : ℤ) := by omega
-    rw [hdeg] at h
-    simpa using h
-  isHomogeneous_π := LinearMap.isHomogeneous_def.2 fun p x hx =>
-    (mem_gradedPositiveMulQuotient_piece_iff _).2 ⟨⟨x, by simp⟩, by simpa using hx, by simp⟩
-  surjective_π y := by
-    obtain ⟨x, rfl⟩ := gradedPositiveMulQuotientMk_surjective _ y
-    exact ⟨x, by simp⟩
-  exact_d_π x := by
-    rw [gradedPositiveMulQuotientMkOne_apply, gradedPositiveMulQuotientMk_eq_zero_iff,
-      mem_gradedPositiveMulIdeal_one_iff, fst_eq_zero_iff_eps_dvd]
-    refine ⟨fun ⟨y, hy⟩ => ⟨y, ?_⟩, fun ⟨y, hy⟩ => ⟨y, ?_⟩⟩
-    · rw [LinearMap.toSpanSingleton_apply, smul_eq_mul, mul_comm]
-      exact hy.symm
-    · rw [← hy, LinearMap.toSpanSingleton_apply, smul_eq_mul, mul_comm]
-  exact_d_d _ := dualNumber_mul_eps_exact
-
-/-- The `n`th term of the periodic graded resolution is the shifted regular module `A{n}`. -/
-theorem degreeOneDualNumberResolution_termObj (n : ℕ) :
-    (degreeOneDualNumberResolution k).termObj n =
-      (GradedModuleCat.regular (𝒜 := trivSqZeroExtGrading k k k)).shiftObj (n : ℤ) :=
-  (rfl)
-
-/-- Every differential of the periodic graded resolution is multiplication by `ε`. -/
-private theorem degreeOneDualNumberResolution_d_apply (n : ℕ)
-    (x : (degreeOneDualNumberResolution k).X (n + 1)) :
-    (degreeOneDualNumberResolution k).d n x = ((ε : DualNumber k) • x : DualNumber k) :=
-  mul_comm (G := DualNumber k) x ε
-
-instance (n : ℕ) : Module.Finite (DualNumber k) ((degreeOneDualNumberResolution k).X n) :=
-  inferInstanceAs (Module.Finite (DualNumber k) (DualNumber k))
-
-/-- **The periodic graded resolution is linear**: its `n`th term `A{n}` is generated by `1`, in
-internal degree `n`. -/
-theorem isLinear_degreeOneDualNumberResolution : (degreeOneDualNumberResolution k).IsLinear :=
-  GradedProjectiveResolution.isLinear_iff.2 fun n =>
-    GradedModuleCat.isGeneratedInDegree_regular_shiftObj (𝒜 := trivSqZeroExtGrading k k k) n
-
-/-- **The periodic graded resolution is minimal**: every differential is multiplication by `ε`,
-which has positive degree. -/
-theorem isMinimal_degreeOneDualNumberResolution : (degreeOneDualNumberResolution k).IsMinimal :=
-  (isLinear_degreeOneDualNumberResolution k).isMinimal fun _ =>
-    trivSqZeroExtGrading_eq_bot_of_neg
-
-end CommRing
 
 section Field
 
@@ -230,24 +131,6 @@ theorem degreeOneDualNumberResidueBasis_apply (i : Unit) :
 
 /-! ### The Betti Poincaré series -/
 
-/-- The `n`th term `A{n}` of the periodic resolution has class `qⁿ [A]`. -/
-private theorem of_finiteProjectiveTerm_degreeOneDualNumberResolution (n : ℕ) :
-    LaurentK0.of.{u} (gradedFiniteProjectiveModulesExactStructure (trivSqZeroExtGrading k k k))
-        ((degreeOneDualNumberResolution k).finiteProjectiveTerm n) =
-      (T (n : ℤ) : LaurentPolynomial ℤ) • degreeOneDualNumberProjectiveBasis k () := by
-  -- the regular module is the graded ideal generated by `1`
-  let e : GradedModuleCat.regular (𝒜 := trivSqZeroExtGrading k k k) ≅
-      GradedModuleCat.ofIdeal (trivSqZeroExtGrading k k k) (Ideal.span {1})
-        (Ideal.isHomogeneous_span_singleton _ ⟨0, SetLike.one_mem_graded _⟩) :=
-    GradedModuleCat.isoMk (LinearEquiv.ofTop _ Ideal.span_singleton_one).symm fun p x => by
-      rw [GradedModuleCat.mem_ofIdeal_piece_iff, GradedModuleCat.regular_grading_piece,
-        LinearEquiv.coe_ofTop_symm_apply]
-  rw [degreeOneDualNumberProjectiveBasis_apply, ← laurentK0_projective_of_shiftObj]
-  exact LaurentK0.of_congr _ (ObjectProperty.isoMk _ (eqToIso (by
-    rw [GradedProjectiveResolution.finiteProjectiveTerm_obj,
-      degreeOneDualNumberResolution_termObj, GradedModuleCat.shiftFunctor_obj]) ≪≫
-    (GradedModuleCat.shiftFunctor (n : ℤ)).mapIso e))
-
 /-- **The Betti Poincaré series of the residue field is `∑ₙ qⁿ tⁿ`**, for the dual numbers with
 `ε` in degree one, in the basis `[A]`. Its support is the diagonal, and it has infinitely many
 terms. -/
@@ -255,12 +138,19 @@ theorem bettiPoincarePowerSeries_degreeOneDualNumberResolution (i : Unit) :
     (degreeOneDualNumberResolution k).bettiPoincarePowerSeries
         (degreeOneDualNumberProjectiveBasis k) i =
       PowerSeries.mk fun n => T (n : ℤ) := by
-  obtain rfl : i = () := rfl
+  -- the regular module is the graded ideal generated by `1`
+  let e : GradedModuleCat.regular (𝒜 := trivSqZeroExtGrading k k k) ≅
+      GradedModuleCat.ofIdeal (trivSqZeroExtGrading k k k) (Ideal.span {1})
+        (Ideal.isHomogeneous_span_singleton _ ⟨0, SetLike.one_mem_graded _⟩) :=
+    GradedModuleCat.isoMk (LinearEquiv.ofTop _ Ideal.span_singleton_one).symm fun p x => by
+      rw [GradedModuleCat.mem_ofIdeal_piece_iff, GradedModuleCat.regular_grading_piece,
+        LinearEquiv.coe_ofTop_symm_apply]
   ext n : 1
-  rw [GradedProjectiveResolution.coeff_bettiPoincarePowerSeries,
-    of_finiteProjectiveTerm_degreeOneDualNumberResolution, LinearEquiv.map_smul,
-    Module.Basis.repr_self, Finsupp.smul_single, Finsupp.single_eq_same, smul_eq_mul, mul_one,
-    PowerSeries.coeff_mk]
+  rw [GradedProjectiveResolution.coeff_bettiPoincarePowerSeries_of_iso_shiftObj _ _
+    (degreeOneDualNumberProjectiveBasis_apply k ())
+    (eqToIso (degreeOneDualNumberResolution_termObj k n) ≪≫
+      (GradedModuleCat.shiftFunctor (n : ℤ)).mapIso e) i, PowerSeries.coeff_mk]
+  simp
 
 /-! ### The graded Cartan matrix -/
 
@@ -297,31 +187,43 @@ theorem gradedCartanMatrix_degreeOneDualNumber :
 /-- **The Betti form of the graded Cartan identity for the dual numbers.** With `ε` in degree
 one, the graded Cartan matrix `1 + q`, truncated into `ℤ⟦q⟧`, times the Betti Poincaré series
 of the residue field evaluated at `t = -1`, the series `∑ₙ (-q)ⁿ` read off its diagonal, is `1`.
-It has the shape of `TauCeti.gradedCartanMatrix_trunc_mul_diagonalBettiPoincarePowerSeries_eq_one`
-for linear resolutions, computed directly: `(1 + q) · ∑ₙ (-q)ⁿ = 1` in `ℤ⟦q⟧`. -/
-theorem gradedCartanMatrix_trunc_mul_bettiPoincarePowerSeries_degreeOneDualNumber :
+This is `TauCeti.gradedCartanMatrix_trunc_mul_diagonalBettiPoincarePowerSeries_eq_one` for the
+linear periodic resolution (`TauCeti.isLinear_degreeOneDualNumberResolution`); by
+`TauCeti.gradedCartanMatrix_degreeOneDualNumber` and
+`TauCeti.bettiPoincarePowerSeries_degreeOneDualNumberResolution` it reads
+`(1 + q) · ∑ₙ (-q)ⁿ = 1` in `ℤ⟦q⟧`. -/
+theorem gradedCartanMatrix_trunc_mul_diagonalBettiPoincarePowerSeries_eq_one_degreeOneDualNumber :
     (gradedCartanMatrix (trivSqZeroExtGrading k k k) (degreeOneDualNumberProjectiveBasis k)
           (degreeOneDualNumberResidueBasis k)).map (fun p ↦ (p.trunc : PowerSeries ℤ)) *
         Matrix.of (fun i j : Unit ↦ PowerSeries.rescale (-1 : ℤ) (PowerSeries.mk fun n ↦
           (PowerSeries.coeff n (bettiPoincarePowerSeriesMatrix
             (fun _ : Unit ↦ degreeOneDualNumberResolution k)
             (degreeOneDualNumberProjectiveBasis k) i j)).coeff n)) = 1 := by
-  ext i j : 1
-  simp only [Matrix.mul_apply, Finset.univ_unique, Finset.sum_singleton, Matrix.map_apply,
-    gradedCartanMatrix_degreeOneDualNumber, Matrix.of_apply, bettiPoincarePowerSeriesMatrix_apply,
-    bettiPoincarePowerSeries_degreeOneDualNumberResolution, PowerSeries.coeff_mk, T_apply,
-    Matrix.one_apply_eq]
-  -- `C(q) = 1 + q` truncates to `1 + q`, and `B(q, -1) = ∑ₙ (-q)ⁿ`
-  have htrunc : ((1 + T 1 : LaurentPolynomial ℤ).trunc : PowerSeries ℤ) = 1 + PowerSeries.X := by
-    rw [show (1 + T 1 : LaurentPolynomial ℤ) = Polynomial.toLaurent (1 + Polynomial.X) by simp,
-      Polynomial.trunc_toLaurent, Polynomial.coe_add, Polynomial.coe_one, Polynomial.coe_X]
-  rw [htrunc]
-  ext n : 1
-  rcases n with _ | n
-  · rw [add_mul, one_mul, map_add, PowerSeries.coeff_zero_X_mul, add_zero,
-      PowerSeries.coeff_rescale, PowerSeries.coeff_mk]
-    simp
-  · simp [add_mul, PowerSeries.coeff_succ_X_mul, pow_succ]
+  have := hasExt_of_enoughProjectives.{u} (GradedModuleCat.{u} (trivSqZeroExtGrading k k k))
+  have hneg : ∀ p < 0, trivSqZeroExtGrading k k k p = ⊥ :=
+    fun _ => trivSqZeroExtGrading_eq_bot_of_neg
+  have he : CompleteOrthogonalIdempotents fun _ : Unit => (1 : DualNumber k) :=
+    CompleteOrthogonalIdempotents.unique_iff.2 rfl
+  have he₀ : ∀ _ : Unit, (1 : DualNumber k) ∈ trivSqZeroExtGrading k k k 0 :=
+    fun _ => SetLike.one_mem_graded _
+  -- the residue basis is the simple-class basis of the general theorem
+  have hself (i : Unit) : (degreeOneDualNumberResidue k).smulGradedDimension 1 ≠ 0 := by
+    refine ne_of_eq_of_ne ?_ one_ne_zero
+    simpa using smulGradedDimension_gradedIdempotentHead hneg he.toOrthogonalIdempotents he₀
+      (trivSqZeroExtGrading_zero_le_span k) i i one_ne_zero
+  have hS := isExhaustiveGradedSimpleFamily_gradedIdempotentHead (hcomplete := he) hneg he₀
+    (trivSqZeroExtGrading_zero_le_span k)
+  have hb : degreeOneDualNumberResidueBasis k = gradedSimpleClassBasisOfNeZero _
+      (fun _ => IsIdempotentElem.one) he₀ Subsingleton.pairwise hself
+      hS :=
+    Module.Basis.eq_of_apply_eq fun i => by
+      rw [degreeOneDualNumberResidueBasis_apply, gradedSimpleClassBasisOfNeZero_apply]
+  rw [hb]
+  exact gradedCartanMatrix_trunc_mul_diagonalBettiPoincarePowerSeries_eq_one _ _ he₀
+    (fun _ => Ideal.isHomogeneous_span_singleton _ ⟨0, SetLike.one_mem_graded _⟩) _ hself hS _
+    (degreeOneDualNumberProjectiveBasis_apply k) _
+    (fun _ => isLinear_degreeOneDualNumberResolution k) hneg
+    (fun _ _ hp => gradedPositiveMulQuotient_piece_eq_bot hneg IsIdempotentElem.one _ hp)
 
 end Field
 
