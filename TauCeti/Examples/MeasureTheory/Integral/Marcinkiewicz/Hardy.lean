@@ -26,8 +26,9 @@ and on the power `t ↦ t ^ (-1 / p)`, which lies in weak `Lᵖ` but not in `L�
   `L^∞` with constant `1` (`hardyAverage_ae_le_eLpNormEssSup`). So `A = B = 1`, and the weak bound
   reads `‖hardyAverage f‖_{p, ∞} ≤ p' ‖f‖_{p, ∞}` (`eLorentzNorm_hardyAverage_le`).
 * The power `t ↦ t ^ (-1 / p)` has weak `Lᵖ` gauge `1` (`TauCeti.eLorentzNorm_rpow_neg_inv_Ioi`)
-  and infinite `Lᵖ` norm (`TauCeti.not_memLp_rpow_neg_inv_smul_Ioi`), so the strong form of the theorem does not
-  apply to it, while the weak form does (`TauCeti.memLorentz_rpow_neg_inv_smul_Ioi`).
+  and infinite `Lᵖ` norm (`TauCeti.eLpNorm_rpow_neg_inv_smul_Ioi`), so the strong form does not
+  apply to it (`TauCeti.not_memLp_rpow_neg_inv_smul_Ioi`), while the weak form does
+  (`TauCeti.memLorentz_rpow_neg_inv_smul_Ioi`).
 * `hardyAverage` maps it to `p'` times itself (`hardyAverage_rpow_neg_inv`), so its image has weak
   gauge exactly `p'` (`eLorentzNorm_hardyAverage_rpow_neg_inv`), and `p'` is the least constant
   in the weak bound for `hardyAverage` (`isLeast_eLorentzNorm_hardyAverage_le`).
