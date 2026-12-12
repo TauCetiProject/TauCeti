@@ -12,6 +12,7 @@ import Mathlib.RingTheory.RootsOfUnity.Complex
 import TauCeti.Analysis.Complex.RootsOfUnity.SlitPlane
 import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.SpecialFunctions.Polylogarithm.Holomorphy
+import TauCeti.Analysis.SpecialFunctions.Polylogarithm.Nonpositive
 import TauCeti.RingTheory.RootsOfUnity.PartialFractions
 
 /-!
