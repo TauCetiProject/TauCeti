@@ -27,7 +27,7 @@ which form the deck group `TauCeti.FlatKleinBottle.DeckGroup`, Mathlib's semidir
 (`SemidirectProduct`, with both factors written multiplicatively) in which the glide `m`, the
 `right` factor, acts on the translation `n`, the `left` factor, by `(-1)ᵐ`. The deck group acts
 freely and properly discontinuously by isometries of the Euclidean metric, so
-`TauCeti.instIsManifoldQuotient` makes its orbit space a smooth surface, and the Euclidean metric
+`MulAction.instIsManifoldQuotient` makes its orbit space a smooth surface, and the Euclidean metric
 descends to it (`Bundle.ContMDiffRiemannianMetric.quotient`). The flat Klein bottle
 `TauCeti.FlatKleinBottle` is this orbit space with the descended metric. The projection
 `TauCeti.FlatKleinBottle.mk : ℂ → K` is a surjective covering map and a local Riemannian isometry

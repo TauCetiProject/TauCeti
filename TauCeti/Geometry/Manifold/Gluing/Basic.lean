@@ -38,9 +38,8 @@ upgrades to a `C^n` diffeomorphism (`TauCeti.diffeomorphOfForallIsLocalDiffeomor
 particular the identity `C^n` diffeomorphism between two charted-space structures on `M` for which
 every `φ j` is a local diffeomorphism (`TauCeti.diffeomorphOfForallIsLocalDiffeomorph`).
 
-The gluing condition has the local-deck-transformation shape of
-`IsLocalHomeomorph.isManifold_chartedSpaceOfRightInverse` in
-`TauCeti/Geometry/Manifold/Instances/Quotient.lean`.
+The gluing condition has the shape of Mathlib's `ContMDiffTransitions`, the hypothesis of
+`IsLocalHomeomorph.isManifold_of_rightInverse`.
 
 ## Main declarations
 
@@ -77,8 +76,8 @@ statements that invert the embedding of a given piece assume that piece is nonem
 
 * John M. Lee, *Introduction to Smooth Manifolds*, second edition, Graduate Texts in
   Mathematics 218, Springer, 2013, Chapter 1 (the smooth manifold chart lemma).
-* `IsLocalHomeomorph.isManifold_chartedSpaceOfRightInverse` in
-  `TauCeti/Geometry/Manifold/Instances/Quotient.lean`, whose construction is adapted here.
+* `IsLocalHomeomorph.isManifold_of_rightInverse` in
+  `Mathlib/Geometry/Manifold/ContMDiffTransitions.lean`, whose construction is adapted here.
 -/
 
 public section
