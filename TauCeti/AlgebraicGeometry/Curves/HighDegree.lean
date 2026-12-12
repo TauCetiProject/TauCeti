@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.RelativeDimension
 public import TauCeti.AlgebraicGeometry.Scheme.DiscreteValuationStalk
 public import TauCeti.AlgebraicGeometry.Geometrically.FunctionField
 public import TauCeti.AlgebraicGeometry.LineBundle.HighDegree
+import TauCeti.AlgebraicGeometry.Curves.Cohomology.Disconnected.Basic
 
 /-!
 # High-degree line bundles on smooth proper curves
@@ -82,6 +83,18 @@ theorem subsingleton_cohomology_one_of_smooth_of_two_mul_genus_sub_two_lt_eulerD
   have := hDVR
   exact subsingleton_cohomology_one_of_two_mul_genus_sub_two_lt_eulerDegree
     hcoheight hF hk L hL
+
+/-- All positive-degree cohomology vanishes for a line bundle of degree greater than
+`2g - 2` on a smooth proper geometrically connected curve over a field. -/
+theorem subsingleton_cohomology_of_smooth_of_two_mul_genus_sub_two_lt_eulerDegree_of_pos
+    (L : InvertibleSheaf X)
+    (hL : 2 * (finrank k (Scheme.Modules.Cohomology (trivial X).obj 1) : ℤ) - 2 <
+      L.eulerDegree k) (n : ℕ) (hn : 0 < n) :
+    Subsingleton (Scheme.Modules.Cohomology L.obj n) := by
+  rcases n with _ | _ | n
+  · omega
+  · exact subsingleton_cohomology_one_of_smooth_of_two_mul_genus_sub_two_lt_eulerDegree L hL
+  · exact Scheme.Modules.subsingleton_cohomology_of_two_le_of_smooth k L.obj _ (by omega)
 
 /-- On a smooth proper geometrically connected curve over any field, a line bundle of degree
 above `2g - 2` has exactly `deg L + 1 - g` independent sections. The equality is over the integers
