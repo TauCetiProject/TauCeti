@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.Basic
 import TauCeti.Analysis.InnerProductSpace.GramSchmidt.BlockTriangular
+import TauCeti.LinearAlgebra.Matrix.Range
 
 /-!
 # Matrices over the adeles of a CM field
@@ -130,17 +131,15 @@ variable {E : Type*} [Field E] [CharZero E] [Algebra.IsIntegral ℚ E] [IsCMFiel
 `b ∈ GL_p(E_∞)` block upper triangular for a ranking `wt` of its columns by a preorder. -/
 theorem exists_blockTriangular_infiniteAdeleRing_conjTranspose_mul_self_eq_one
     (wt : p → α) {X : Matrix ι p (InfiniteAdeleRing E)} {L : Matrix p ι (InfiniteAdeleRing E)}
-    (hL : L * X = (1 : Matrix p p (InfiniteAdeleRing E))) :
+    (hL : L * X = 1) :
     ∃ b : GL p (InfiniteAdeleRing E), (b : Matrix p p (InfiniteAdeleRing E)).BlockTriangular wt ∧
-      (X * (b : Matrix p p (InfiniteAdeleRing E)))ᴴ * (X * (b : Matrix p p _)) =
-        (1 : Matrix p p (InfiniteAdeleRing E)) := by
+      (X * (b : Matrix p p (InfiniteAdeleRing E)))ᴴ * (X * (b : Matrix p p (InfiniteAdeleRing E))) =
+        1 := by
   -- At each infinite place the frame is left invertible, so Gram–Schmidt applies there.
   have hinj (w : InfinitePlace E) :
-      Function.Injective (X.map (infiniteAdeleToComplex E w)).mulVec := by
-    refine Function.LeftInverse.injective
-      (g := (L.map (infiniteAdeleToComplex E w)).mulVec) fun v ↦ ?_
-    rw [mulVec_mulVec, ← Matrix.map_mul, hL, Matrix.map_one _ (map_zero _) (map_one _),
-      one_mulVec]
+      Function.Injective (X.map (infiniteAdeleToComplex E w)).mulVec :=
+    mulVec_injective_of_mul_eq_one (L := L.map (infiniteAdeleToComplex E w)) <| by
+      rw [← Matrix.map_mul, hL, Matrix.map_one _ (map_zero _) (map_one _)]
   choose b hb hbX using fun w ↦
     exists_blockTriangular_conjTranspose_mul_self_eq_one_of_injective wt (hinj w)
   -- Glue the changes of basis over the infinite places.
@@ -151,8 +150,11 @@ theorem exists_blockTriangular_infiniteAdeleRing_conjTranspose_mul_self_eq_one
   have horth : (X * B)ᴴ * (X * B) = 1 := ext_map_infiniteAdeleToComplex fun w ↦ by
     rw [Matrix.map_mul, conjTranspose_map _ (infiniteAdeleToComplex_star w), Matrix.map_mul, hB,
       hbX w, Matrix.map_one _ (map_zero _) (map_one _)]
-  have htri : B.BlockTriangular wt := fun i j hij ↦
-    (infiniteAdeleHomeomorphPi E).symm_apply_eq.mpr <| funext fun w ↦ by simp [hb w hij]
+  have htri : B.BlockTriangular wt := fun i j hij ↦ by
+    simp only [B, of_apply, (infiniteAdeleHomeomorphPi E).symm_apply_eq]
+    ext w
+    simp [hb w hij]
+  -- `(X B)ᴴ X` is a left inverse of the square matrix `B`, hence also a right inverse.
   have hinv : B * ((X * B)ᴴ * X) = 1 :=
     mul_eq_one_comm.mp (by rw [Matrix.mul_assoc, horth])
   exact ⟨Units.mkOfMulEqOne B _ hinv, htri, horth⟩
