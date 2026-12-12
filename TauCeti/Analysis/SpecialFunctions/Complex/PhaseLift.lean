@@ -135,6 +135,7 @@ theorem surjective (h : IsPhaseLift L f) : Function.Surjective f := by
   ring
 
 /-- A phase lift is continuous. -/
+@[continuity, fun_prop]
 theorem continuous (h : IsPhaseLift L f) : Continuous f :=
   (f.continuous_iff_surjective).2 h.surjective
 
@@ -211,12 +212,11 @@ theorem isPhaseLift_mul_exp (l : ℂ) :
     IsPhaseLift (LinearMap.mul ℝ ℂ (exp (-(π : ℂ) * l * I)))
       (CircleDeg1Lift.translate (Multiplicative.ofAdd (-l.re))) := by
   refine isPhaseLift_iff.2 fun φ ↦ ⟨Real.exp (π * l.im), Real.exp_pos _, ?_⟩
-  rw [LinearMap.mul_apply', ofReal_exp, ← Complex.exp_add, ← Complex.exp_add]
+  rw [LinearMap.mul_apply', ofReal_exp, ← Complex.exp_add, ← Complex.exp_add,
+    CircleDeg1Lift.translate_apply]
   congr 1
-  apply Complex.ext
-  · simp
-  · simp
-    ring
+  push_cast
+  linear_combination ((π : ℂ) * I) * re_add_im l - ((π : ℂ) * l.im) * I_sq
 
 /-! ### Existence of phase lifts -/
 
@@ -235,6 +235,7 @@ theorem beltramiLift_def (μ : Metric.ball (0 : ℂ) 1) (φ : ℝ) :
   (rfl)
 
 /-- `beltramiLift μ φ` depends continuously on `μ` and `φ` together. -/
+@[continuity, fun_prop]
 theorem continuous_beltramiLift_apply :
     Continuous fun q : Metric.ball (0 : ℂ) 1 × ℝ ↦ beltramiLift q.1 q.2 := by
   simp_rw [beltramiLift_def]

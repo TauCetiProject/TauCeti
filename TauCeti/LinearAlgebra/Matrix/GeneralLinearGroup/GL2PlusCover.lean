@@ -222,6 +222,7 @@ instance : Group GL2PlusCover where
   inv_mul_cancel g := GL2PlusCover.ext (inv_mul_cancel _) g.isPhaseLift.isUnit.val_inv_mul
 
 /-- Every phase map is continuous. -/
+@[continuity, fun_prop]
 theorem continuous_phaseMap (g : GL2PlusCover) : Continuous g.phaseMap :=
   g.isPhaseLift.continuous
 
@@ -372,12 +373,16 @@ theorem ofComplex_zero : ofComplex 0 = 1 :=
   GL2PlusCover.ext (by simp) (CircleDeg1Lift.ext fun φ ↦ by simp)
 
 theorem ofComplex_add (l l' : ℂ) : ofComplex (l + l') = ofComplex l * ofComplex l' := by
-  refine GL2PlusCover.ext ?_ (CircleDeg1Lift.ext fun φ ↦ by simp; ring)
-  rw [proj_mul, ofComplex_proj, ofComplex_proj, ofComplex_proj, ← map_mul]
-  congr 1
-  apply Units.ext
-  rw [Units.val_mul, Units.val_mk0, Units.val_mk0, Units.val_mk0, ← Complex.exp_add]
-  ring_nf
+  refine GL2PlusCover.ext ?_ (CircleDeg1Lift.ext fun φ ↦ ?_)
+  · rw [proj_mul, ofComplex_proj, ofComplex_proj, ofComplex_proj, ← map_mul]
+    congr 1
+    apply Units.ext
+    rw [Units.val_mul, Units.val_mk0, Units.val_mk0, Units.val_mk0, ← Complex.exp_add]
+    congr 1
+    ring
+  · simp only [phaseMap_mul, ofComplex_phaseMap, CircleDeg1Lift.mul_apply,
+      CircleDeg1Lift.translate_apply, add_re]
+    ring
 
 /-- The embedding `λ ↦ (exp (-iπλ), φ ↦ φ - Re λ)` of `ℂ` as a homomorphism. -/
 def ofComplexHom : ℂ →+ Additive GL2PlusCover where

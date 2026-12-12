@@ -58,6 +58,7 @@ namespace Matrix.GLPos
 
 /-- The image of a fixed `z` under the action of `T ∈ GL⁺(2, ℝ)` on `ℂ` depends continuously on
 `T`. -/
+@[continuity, fun_prop]
 theorem continuous_toComplexEnd_apply (z : ℂ) :
     Continuous fun T : GLPos (Fin 2) ℝ ↦ toComplexEnd T z := by
   simp_rw [toComplexEnd_def]
@@ -84,29 +85,31 @@ theorem continuous_of_continuous_toComplexEnd_apply {X : Type*} [TopologicalSpac
   · exact continuous_im.comp' hI -- entry `(1, 1)`: `(L I).im`
 
 /-- The coefficient `a` of `T z = a z + b conj z` depends continuously on `T`. -/
-theorem continuous_complexCoeff_toComplexEnd :
-    Continuous fun T : GLPos (Fin 2) ℝ ↦ LinearMap.complexCoeff (toComplexEnd T) := by
+@[continuity, fun_prop]
+theorem _root_.Continuous.complexCoeff_toComplexEnd {X : Type*} [TopologicalSpace X]
+    {f : X → GLPos (Fin 2) ℝ} (hf : Continuous f) :
+    Continuous fun x ↦ LinearMap.complexCoeff (toComplexEnd (f x)) := by
   simp_rw [LinearMap.complexCoeff_def]
-  -- The combinators produce the same function up to beta reduction.
-  exact ((continuous_toComplexEnd_apply 1).sub
-    (continuous_const.mul (continuous_toComplexEnd_apply I))).div_const 2
+  fun_prop
 
 /-- The coefficient `b` of `T z = a z + b conj z` depends continuously on `T`. -/
-theorem continuous_conjCoeff_toComplexEnd :
-    Continuous fun T : GLPos (Fin 2) ℝ ↦ LinearMap.conjCoeff (toComplexEnd T) := by
+@[continuity, fun_prop]
+theorem _root_.Continuous.conjCoeff_toComplexEnd {X : Type*} [TopologicalSpace X]
+    {f : X → GLPos (Fin 2) ℝ} (hf : Continuous f) :
+    Continuous fun x ↦ LinearMap.conjCoeff (toComplexEnd (f x)) := by
   simp_rw [LinearMap.conjCoeff_def]
-  -- The combinators produce the same function up to beta reduction.
-  exact ((continuous_toComplexEnd_apply 1).add
-    (continuous_const.mul (continuous_toComplexEnd_apply I))).div_const 2
+  fun_prop
 
 /-- The Beltrami coefficient `b / a` of `T z = a z + b conj z` depends continuously on `T`. -/
-theorem continuous_beltramiCoeff_toComplexEnd :
-    Continuous fun T : GLPos (Fin 2) ℝ ↦
-      LinearMap.beltramiCoeff (toComplexEnd T) (det_toComplexEnd_pos T) := by
+@[continuity, fun_prop]
+theorem _root_.Continuous.beltramiCoeff_toComplexEnd {X : Type*} [TopologicalSpace X]
+    {f : X → GLPos (Fin 2) ℝ} (hf : Continuous f) :
+    Continuous fun x ↦
+      LinearMap.beltramiCoeff (toComplexEnd (f x)) (det_toComplexEnd_pos (f x)) := by
   refine continuous_induced_rng.2 ?_
   simp_rw [Function.comp_def, LinearMap.beltramiCoeff_def]
-  exact continuous_conjCoeff_toComplexEnd.div₀ continuous_complexCoeff_toComplexEnd
-    fun T ↦ LinearMap.complexCoeff_ne_zero (det_toComplexEnd_pos T)
+  exact hf.conjCoeff_toComplexEnd.div₀ hf.complexCoeff_toComplexEnd
+    fun x ↦ LinearMap.complexCoeff_ne_zero (det_toComplexEnd_pos (f x))
 
 /-- `GL⁺(2, ℝ)` through the coefficients `(a, μ)` of `T z = a (z + μ conj z)`: a homeomorphism
 onto the pairs of a nonzero `a` and a `μ` in the open unit disc. -/
@@ -118,9 +121,7 @@ def coeffHomeomorph : GLPos (Fin 2) ℝ ≃ₜ {z : ℂ // z ≠ 0} × Metric.ba
     (TauCeti.det_mul_mul_wirtingerPartsCLM_one_pos p.1.property (mem_ball_zero_iff.1 p.2.property))
   left_inv T := by simp
   right_inv p := by simp
-  continuous_toFun :=
-    (continuous_complexCoeff_toComplexEnd.subtype_mk _).prodMk
-      continuous_beltramiCoeff_toComplexEnd
+  continuous_toFun := by fun_prop
   continuous_invFun := by
     -- The action of `(a, μ)` on `ℂ` is `z ↦ a z + a μ conj z`, continuous in `(a, μ)`.
     have h (z : ℂ) : Continuous fun p : {z : ℂ // z ≠ 0} × Metric.ball (0 : ℂ) 1 ↦
@@ -160,10 +161,9 @@ theorem toProd_def (g : GL2PlusCover) :
     toProd g = (g.proj, ⟨g.phaseMap, g.continuous_phaseMap⟩) :=
   (rfl)
 
-theorem toProd_injective : Function.Injective toProd := fun _ _ e ↦
-  -- `toProd g` is the pair `(g.proj, g.phaseMap)`, by definition.
-  GL2PlusCover.ext (congrArg Prod.fst e)
-    (CircleDeg1Lift.ext fun φ ↦ DFunLike.congr_fun (congrArg Prod.snd e) φ)
+theorem toProd_injective : Function.Injective toProd := fun _ _ e ↦ by
+  simp only [toProd_def, Prod.mk.injEq, ContinuousMap.mk.injEq] at e
+  exact GL2PlusCover.ext e.1 (DFunLike.coe_injective e.2)
 
 /-- The topology induced from `GL⁺(2, ℝ) × C(ℝ, ℝ)`, with the compact-open topology on
 `C(ℝ, ℝ)`. -/
@@ -174,13 +174,18 @@ theorem isEmbedding_toProd : IsEmbedding toProd :=
   ⟨⟨rfl⟩, toProd_injective⟩
 
 /-- The projection `(T, f) ↦ T` is continuous. -/
-theorem continuous_proj : Continuous proj :=
-  -- `toProd g` is the pair `(g.proj, g.phaseMap)`, by definition.
-  continuous_fst.comp isEmbedding_toProd.continuous
+@[continuity, fun_prop]
+theorem continuous_proj : Continuous proj := by
+  simpa only [Function.comp_def, toProd_def] using
+    continuous_fst.comp isEmbedding_toProd.continuous
 
 /-- The phase map depends continuously on the element and the phase together. -/
-theorem continuous_phaseMap_apply : Continuous fun p : GL2PlusCover × ℝ ↦ p.1.phaseMap p.2 :=
-  continuous_eval.comp ((continuous_snd.comp isEmbedding_toProd.continuous).prodMap continuous_id)
+@[continuity, fun_prop]
+theorem continuous_phaseMap_apply : Continuous fun p : GL2PlusCover × ℝ ↦ p.1.phaseMap p.2 := by
+  have h : Continuous fun p : GL2PlusCover × ℝ ↦ (toProd p.1).2 p.2 := by
+    have := isEmbedding_toProd.continuous
+    fun_prop
+  simpa only [toProd_def, ContinuousMap.coe_mk] using h
 
 /-- The projection as a continuous homomorphism. -/
 def projContinuousHom : GL2PlusCover →ₜ* Matrix.GLPos (Fin 2) ℝ where
@@ -191,9 +196,9 @@ theorem projContinuousHom_toMonoidHom : projContinuousHom.toMonoidHom = projHom 
   (rfl)
 
 @[simp]
-theorem coe_projContinuousHom : ⇑projContinuousHom = proj :=
-  -- `projContinuousHom` has the underlying map of `projHom`, by definition.
-  coe_projHom
+theorem coe_projContinuousHom : ⇑projContinuousHom = proj := by
+  rw [← coe_projHom, ← projContinuousHom_toMonoidHom, ContinuousMonoidHom.coe_toMonoidHom,
+    MonoidHom.coe_ofClass]
 
 /-! ### The parametrization by `ℂ` and the unit disc -/
 
@@ -211,19 +216,20 @@ def coordHomeomorph : ℂ × Metric.ball (0 : ℂ) 1 ≃ₜ GL2PlusCover where
   toEquiv := coordEquiv
   continuous_toFun := by
     rw [Equiv.toFun_as_coe, funext coordEquiv_apply]
-    refine isEmbedding_toProd.continuous_iff.2 (Continuous.prodMk ?_ ?_)
+    refine isEmbedding_toProd.continuous_iff.2 ?_
+    simp only [Function.comp_def, toProd_def]
+    refine Continuous.prodMk ?_ ?_
     · simp_rw [proj_ofComplex_mul_beltrami]
       exact Matrix.GLPos.coeffHomeomorph.symm.continuous.comp
         ((Continuous.subtype_mk (by fun_prop) _).prodMk continuous_snd)
     · refine ContinuousMap.continuous_of_continuous_uncurry _ ?_
-      simp only [Function.uncurry_def, phaseMap_mul, ofComplex_phaseMap, beltrami_phaseMap]
-      -- By definition `(f * g) φ = f (g φ)` and `translate (ofAdd x) φ = x + φ`.
-      exact (continuous_re.comp (continuous_fst.comp continuous_fst)).neg.add
-        (continuous_beltramiLift_apply.comp ((continuous_snd.comp continuous_fst).prodMk
-          continuous_snd))
+      simp only [Function.uncurry_def, ContinuousMap.coe_mk, phaseMap_mul,
+        CircleDeg1Lift.mul_apply, ofComplex_phaseMap, CircleDeg1Lift.translate_apply,
+        beltrami_phaseMap]
+      fun_prop
   continuous_invFun := by
     rw [Equiv.invFun_as_coe, funext coordEquiv_symm_apply, funext coords_def]
-    have hμ := Matrix.GLPos.continuous_beltramiCoeff_toComplexEnd.comp continuous_proj
+    have hμ := continuous_proj.beltramiCoeff_toComplexEnd
     have harg : Continuous fun g : GL2PlusCover ↦
         arg (1 + LinearMap.beltramiCoeff _ (Matrix.GLPos.det_toComplexEnd_pos g.proj)) :=
       continuousOn_arg.comp_continuous (continuous_const.add (continuous_subtypeVal.comp hμ))
@@ -231,8 +237,7 @@ def coordHomeomorph : ℂ × Metric.ball (0 : ℂ) 1 ≃ₜ GL2PlusCover where
           (LinearMap.beltramiCoeff _ (Matrix.GLPos.det_toComplexEnd_pos g.proj)).property)
     have hlog : Continuous fun g : GL2PlusCover ↦
         Real.log ‖(Matrix.GLPos.toComplexEnd g.proj).complexCoeff‖ :=
-      (continuous_norm.comp (Matrix.GLPos.continuous_complexCoeff_toComplexEnd.comp
-        continuous_proj)).log fun g ↦
+      (continuous_norm.comp continuous_proj.complexCoeff_toComplexEnd).log fun g ↦
           norm_ne_zero_iff.2 (LinearMap.complexCoeff_ne_zero (Matrix.GLPos.det_toComplexEnd_pos _))
     have h0 : Continuous fun g : GL2PlusCover ↦ g.phaseMap 0 :=
       continuous_phaseMap_apply.comp (continuous_id.prodMk continuous_const)
@@ -252,6 +257,7 @@ theorem coordHomeomorph_symm_apply (g : GL2PlusCover) : coordHomeomorph.symm g =
   coordEquiv_symm_apply g
 
 /-- The embedding of `ℂ` is continuous. -/
+@[continuity, fun_prop]
 theorem continuous_ofComplex : Continuous ofComplex := by
   have h := coordHomeomorph.continuous.comp
     (continuous_id.prodMk (continuous_const (y := (0 : Metric.ball (0 : ℂ) 1))))
@@ -300,12 +306,11 @@ theorem isCoveringMap_projHom : IsCoveringMap projHom := by
 
 private theorem continuous_mul_gl2PlusCover :
     Continuous fun p : GL2PlusCover × GL2PlusCover ↦ p.1 * p.2 := by
-  refine isEmbedding_toProd.continuous_iff.2 (Continuous.prodMk ?_ ?_)
-  -- Products are componentwise, by definition.
-  · exact (continuous_proj.comp continuous_fst).mul (continuous_proj.comp continuous_snd)
-  · exact ContinuousMap.continuous_comp'.comp
-      (((continuous_snd.comp isEmbedding_toProd.continuous).comp continuous_snd).prodMk
-        ((continuous_snd.comp isEmbedding_toProd.continuous).comp continuous_fst))
+  refine isEmbedding_toProd.continuous_iff.2 ?_
+  simp only [Function.comp_def, toProd_def, proj_mul]
+  refine Continuous.prodMk (by fun_prop) (ContinuousMap.continuous_of_continuous_uncurry _ ?_)
+  simp only [Function.uncurry_def, ContinuousMap.coe_mk, phaseMap_mul, CircleDeg1Lift.mul_apply]
+  fun_prop
 
 instance : ContinuousMul GL2PlusCover :=
   ⟨continuous_mul_gl2PlusCover⟩
@@ -323,7 +328,8 @@ instance instIsTopologicalGroup : IsTopologicalGroup GL2PlusCover where
 
 /-- **`GL2PlusCover` is the universal covering group of `GL⁺(2, ℝ)`**: it is continuously
 isomorphic to `TauCeti.UniversalCover (1 : GL⁺(2, ℝ))`, and the isomorphism commutes with the
-projections (`TauCeti.GL2PlusCover.proj_continuousMulEquivUniversalCover`). -/
+projections (`TauCeti.GL2PlusCover.proj_continuousMulEquivUniversalCover`,
+`TauCeti.GL2PlusCover.proj_continuousMulEquivUniversalCover_symm`). -/
 def continuousMulEquivUniversalCover :
     GL2PlusCover ≃ₜ* UniversalCover (1 : Matrix.GLPos (Fin 2) ℝ) :=
   isCoveringMap_projContinuousHom.continuousMulEquivUniversalCover
@@ -341,5 +347,12 @@ theorem proj_continuousMulEquivUniversalCover (g : GL2PlusCover) :
   rw [UniversalCover.coe_projHom, coe_projContinuousHom] at h
   rw [continuousMulEquivUniversalCover_def]
   exact h
+
+/-- The inverse isomorphism with the universal covering group commutes with the projections. -/
+@[simp]
+theorem proj_continuousMulEquivUniversalCover_symm
+    (x : UniversalCover (1 : Matrix.GLPos (Fin 2) ℝ)) :
+    (continuousMulEquivUniversalCover.symm x).proj = x.proj := by
+  rw [← proj_continuousMulEquivUniversalCover, ContinuousMulEquiv.apply_symm_apply]
 
 end TauCeti.GL2PlusCover
