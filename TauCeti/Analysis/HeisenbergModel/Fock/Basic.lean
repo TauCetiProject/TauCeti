@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Complex.Circle
 public import TauCeti.Analysis.HeisenbergModel.WeilOperators
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup
+public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.NoncompactPart
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Complex
 public import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.SecondCountable
 import TauCeti.Analysis.Matrix.DeterminantBound.L2OpNorm
@@ -73,6 +74,10 @@ jointly continuous representation `ω_ε` of `U(ε)` on the Fock space `𝓕(ε)
   `‖ω_ε(u)‖ ≤ ‖e‖ ‖u‖^{|ι|}`, and the joint continuity of `ω_ε`.
 * `TauCeti.Fock.weilRep_vacuum_apply_zero`: the overlap of `ω_ε(u) e` with the vacuum is
   `(ω_ε(u) e)(0) = det(u₋₋)⁻¹`.
+* `Matrix.compactPart_mem_blockDiagonalSubalgebra`,
+  `Matrix.compactPart_eq_self_iff_mem_blockDiagonalSubalgebra`: the `ε`-compact part of any matrix
+  lies in `blockDiagonalSubalgebra ε`, and a matrix equals its own `ε`-compact part iff it lies
+  there.
 
 ## Provenance
 
@@ -201,6 +206,31 @@ theorem diagonal_mem_blockDiagonalSubalgebra (ε : ι → ℤˣ) (d : ι → ℂ
   rw [mem_blockDiagonalSubalgebra_iff_apply_eq_zero]
   intro i j hij
   exact Matrix.diagonal_apply_ne d fun h ↦ hij (congrArg ε h)
+
+/-- The `ε`-compact part of any matrix lies in `TauCeti.Fock.blockDiagonalSubalgebra ε`. -/
+@[simp]
+theorem _root_.Matrix.compactPart_mem_blockDiagonalSubalgebra (ε : ι → ℤˣ) (x : Matrix ι ι ℂ) :
+    Matrix.compactPart ε x ∈ blockDiagonalSubalgebra ε := by
+  rw [mem_blockDiagonalSubalgebra_iff_apply_eq_zero]
+  intro i j hij
+  simp [hij]
+
+/-- A matrix equals its own `Matrix.compactPart ε` if and only if it lies in
+`TauCeti.Fock.blockDiagonalSubalgebra ε`. -/
+theorem _root_.Matrix.compactPart_eq_self_iff_mem_blockDiagonalSubalgebra {ε : ι → ℤˣ}
+    {x : Matrix ι ι ℂ} :
+    Matrix.compactPart ε x = x ↔ x ∈ blockDiagonalSubalgebra ε :=
+  ⟨fun h ↦ h ▸ Matrix.compactPart_mem_blockDiagonalSubalgebra ε x, fun hx ↦ by
+    ext i j
+    by_cases hsign : ε i = ε j
+    · simp [hsign]
+    · simp [hsign, mem_blockDiagonalSubalgebra_iff_apply_eq_zero.1 hx i j hsign]⟩
+
+/-- A matrix in `TauCeti.Fock.blockDiagonalSubalgebra ε` equals its own `Matrix.compactPart ε`. -/
+theorem _root_.Matrix.compactPart_eq_self_of_mem_blockDiagonalSubalgebra {ε : ι → ℤˣ}
+    {x : Matrix ι ι ℂ} (hx : x ∈ blockDiagonalSubalgebra ε) :
+    Matrix.compactPart ε x = x :=
+  Matrix.compactPart_eq_self_iff_mem_blockDiagonalSubalgebra.2 hx
 
 /-- For the sign vector `ε = 1` the block diagonal algebra is everything: the sign
 matrix `diag 1` is the identity, which commutes with every matrix. -/
