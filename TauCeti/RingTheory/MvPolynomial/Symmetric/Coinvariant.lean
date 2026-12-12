@@ -13,6 +13,7 @@ public import Mathlib.RingTheory.GradedAlgebra.Homogeneous.Ideal
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import Mathlib.RingTheory.Polynomial.Vieta
 public import Mathlib.RingTheory.LocalRing.RingHom.Basic
+public import Mathlib.RingTheory.Jacobson.Radical
 public import Mathlib.RingTheory.MvPolynomial.Ideal
 import TauCeti.RingTheory.MvPolynomial.Ideal
 
@@ -37,7 +38,9 @@ by the Vieta expansion of `∏ⱼ (t + Xⱼ)`, and its `(n - 1)`-st power is an 
 nonzero over a nonzero ring. Hence every class with zero augmentation is nilpotent,
 and over a local coefficient ring the coinvariant algebra in finitely many variables is local.
 Over a field, every proper subspace stable under multiplication by the variables therefore lies
-in the kernel of the augmentation.
+in the kernel of the augmentation. For any compatible algebra action whose submodules are
+stable under the variables, the Jacobson radical contains exactly the proper submodules, and
+the head is simple.
 
 In `n + 1` variables the elementary symmetric polynomials of the first `n` variables become the
 powers of `-xₙ` (`PolynomialCoinvariant.mk_rename_castSucc_esymm`). Hence the first `n`
@@ -47,6 +50,13 @@ module of the nilHecke algebra to its last strand.
 
 The comparison with the Hilbert ideal of the dual permutation representation is in
 `TauCeti.RepresentationTheory.SymmetricAlgebra.Coinvariant.Permutation`.
+
+## Main results on compatible actions
+
+* `PolynomialCoinvariant.le_jacobson_iff_of_forall_mk_X_mul_mem`: a submodule is proper exactly
+  when it lies in the Jacobson radical.
+* `PolynomialCoinvariant.isSimpleModule_quotient_jacobson_of_forall_mk_X_mul_mem`: the head is
+  simple.
 
 ## References
 
@@ -443,6 +453,76 @@ theorem augmentation_eq_zero_of_forall_mk_X_mul_mem {K : Type*} [Field K]
   obtain ⟨u, rfl⟩ := isUnit_of_map_unit augmentation v (isUnit_iff_ne_zero.2 hv₀)
   refine hp₁ (eq_top_iff.2 fun g _ ↦ ?_)
   simpa using mul_mem_of_forall_mk_X_mul_mem hp (g * ↑u⁻¹) _ hv
+
+section CompatibleAction
+
+variable {K A : Type*} [Field K] [Ring A] [Algebra K A]
+  [Module A (PolynomialCoinvariant K σ)] [IsScalarTower K A (PolynomialCoinvariant K σ)]
+  (hX : ∀ (N : Submodule A (PolynomialCoinvariant K σ)) r q,
+    q ∈ N → mk K σ (X r) * q ∈ N)
+
+include hX
+
+/-- Every proper submodule of a compatible action with variable-stable submodules lies in the
+augmentation kernel. -/
+theorem augmentation_eq_zero_of_mem_submodule_of_forall_mk_X_mul_mem
+    {N : Submodule A (PolynomialCoinvariant K σ)} (hN : N ≠ ⊤)
+    {q : PolynomialCoinvariant K σ} (hq : q ∈ N) :
+    augmentation q = 0 := by
+  exact augmentation_eq_zero_of_forall_mk_X_mul_mem
+    (p := N.restrictScalars K) (fun r q hv => hX N r q hv)
+    (fun h => hN ((Submodule.restrictScalars_eq_top_iff K _ _).1 h)) hq
+
+/-- **The radical of a compatible action with variable-stable submodules is a maximal
+submodule.** -/
+theorem isCoatom_jacobson_of_forall_mk_X_mul_mem :
+    IsCoatom (Module.jacobson A (PolynomialCoinvariant K σ)) := by
+  let J : Submodule A (PolynomialCoinvariant K σ) := sSup {N | N ≠ ⊤}
+  have hle : J.restrictScalars K ≤ LinearMap.ker
+      (augmentation (R := K) (σ := σ)).toLinearMap := by
+    rw [Submodule.restrictScalars_sSup]
+    apply sSup_le
+    rintro _ ⟨N, hN, rfl⟩ q hq
+    exact augmentation_eq_zero_of_mem_submodule_of_forall_mk_X_mul_mem hX hN hq
+  have hJ : J ≠ ⊤ := by
+    intro h
+    have h1 : (1 : PolynomialCoinvariant K σ) ∈ J := by simp [h]
+    have hz := hle h1
+    simp at hz
+  have ha : IsCoatom J := isCoatom_iff_ge_of_le.2
+    ⟨hJ, fun N hN _ => le_sSup hN⟩
+  have heq : Module.jacobson A (PolynomialCoinvariant K σ) = J := by
+    apply le_antisymm (sInf_le ha)
+    apply le_sInf
+    intro N hN
+    exact le_of_eq ((hN.le_iff_eq hJ).1 (le_sSup hN.ne_top))
+  exact heq.symm ▸ ha
+
+/-- A submodule of a compatible action with variable-stable submodules is proper exactly when it
+lies in the radical. -/
+theorem le_jacobson_iff_of_forall_mk_X_mul_mem
+    {N : Submodule A (PolynomialCoinvariant K σ)} :
+    N ≤ Module.jacobson A (PolynomialCoinvariant K σ) ↔ N ≠ ⊤ := by
+  constructor
+  · intro hN heq
+    exact (isCoatom_jacobson_of_forall_mk_X_mul_mem hX).ne_top (top_le_iff.1 (heq ▸ hN))
+  · intro hN
+    have : Module.Finite A
+        (PolynomialCoinvariant K σ) := .of_restrictScalars_finite K _ _
+    obtain ⟨M, hM, hNM⟩ := (eq_top_or_exists_le_coatom N).resolve_left hN
+    have hJM : Module.jacobson A
+        (PolynomialCoinvariant K σ) ≤ M := sInf_le hM
+    exact hNM.trans (le_of_eq
+      (((isCoatom_jacobson_of_forall_mk_X_mul_mem hX).le_iff_eq hM.ne_top).1 hJM))
+
+/-- **The head of a compatible action with variable-stable submodules is simple.** -/
+theorem isSimpleModule_quotient_jacobson_of_forall_mk_X_mul_mem :
+    IsSimpleModule A
+      (PolynomialCoinvariant K σ ⧸
+        Module.jacobson A (PolynomialCoinvariant K σ)) :=
+  isSimpleModule_iff_isCoatom.2 (isCoatom_jacobson_of_forall_mk_X_mul_mem hX)
+
+end CompatibleAction
 
 end Finite
 
