@@ -71,9 +71,9 @@ theorem tendsto_nhds_iff_truncate {ι : Type*} {l : Filter ι} {T : ι → Local
     filter_upwards [htr (u.length + 1)] with i hi
     exact truncate_eq_truncate_iff.1 hi u (Nat.lt_succ_self _)
 
-/-- Truncation at a fixed height is locally constant for the local topology. For `h ≥ 2`, there
-are infinitely many potential addresses of depth less than `h`, but agreement at the finitely many
-reached vertices of depth less than `h` suffices. -/
+/-- Truncation at a fixed height is locally constant for the local topology. Each fiber
+`{T : LocallyFiniteTree | T.truncate h = t}` is open, so `truncate h` is continuous for any topology
+on `PlaneTree Unit`. -/
 theorem isLocallyConstant_truncate (h : ℕ) : IsLocallyConstant (truncate h) := by
   rw [IsLocallyConstant.iff_eventually_eq]
   intro S
