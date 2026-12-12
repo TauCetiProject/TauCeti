@@ -90,7 +90,8 @@ def leadingSetoid : Setoid {ij : I × I // ij.1 ≠ ij.2} where
   iseqv := ⟨fun _ ↦ Or.inl rfl, by
     rintro a b (rfl | ⟨h, hab⟩)
     · exact Or.inl rfl
-    · exact Or.inr ⟨by simpa [← hab] using (D.zero_comm _ _).mp h, by simp [← hab]⟩,
+    · exact Or.inr
+        ⟨by simpa [← hab] using (D.isGeneralizedCartan.zero_comm _ _).mp h, by simp [← hab]⟩,
     by
     rintro a b c (rfl | ⟨ha, hab⟩) hbc
     · exact hbc
