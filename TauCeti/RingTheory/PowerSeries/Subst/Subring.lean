@@ -28,7 +28,10 @@ isogenies of elliptic curves:
 * `PowerSeries.coeff_two_mem_of_mem_substSubring`: if moreover `coeff 1 y` is right-regular, an
   element of `𝒪⟦y⟧` with vanishing linear coefficient has quadratic coefficient in `𝒪`.
 * `PowerSeries.subst_map_subtype_injective`: for `y ≠ 0` over a ring without zero divisors,
-  `g ↦ g (y)` is injective on `𝒪⟦X⟧`.
+  `g ↦ g (y)` is injective on `𝒪⟦X⟧`; by `PowerSeries.subst_map_subtype_injective_of_isUnit` it is
+  injective over any commutative ring when `coeff 1 y` is a unit.
+* `PowerSeries.map_subtype_subst_map_subtype_subst`: `g (u (y)) = (g (u)) (y)` for `g, u ∈ 𝒪⟦X⟧`
+  with `constantCoeff u = 0`.
 * `PowerSeries.subst_mem_substSubring` and `PowerSeries.rescale_mem_substSubring`: if `h ∈ 𝒪⟦y⟧`
   has nilpotent (for instance zero) constant term, then `g (h) ∈ 𝒪⟦y⟧` for every `g ∈ 𝒪⟦X⟧`;
   hence `𝒪⟦y⟧` is closed under `f ↦ f (a X)` whenever `y (a X) ∈ 𝒪⟦y⟧`.
@@ -158,6 +161,22 @@ theorem subst_map_subtype_injective [NoZeroDivisors K] (hy₀ : constantCoeff y 
     (map_injective 𝒪.subtype Subtype.val_injective)
   rwa [coe_substAlgHom] at h
 
+/-- If the linear coefficient of `y` is a unit, then `g ↦ g (y)` is injective on `𝒪⟦X⟧`, over any
+commutative ring: substituting the compositional inverse of `y` recovers `g`. -/
+theorem subst_map_subtype_injective_of_isUnit (hy₀ : constantCoeff y = 0)
+    (hy₁ : IsUnit (coeff 1 y)) :
+    Function.Injective fun g : 𝒪⟦X⟧ ↦ (g.map 𝒪.subtype).subst y := by
+  have hy : HasSubst y := HasSubst.of_constantCoeff_zero' hy₀
+  have hz : HasSubst (y.substInvOfIsUnit hy₁) := HasSubst.substInvOfIsUnit y hy₁
+  have key (g : 𝒪⟦X⟧) :
+      PowerSeries.subst (y.substInvOfIsUnit hy₁) ((g.map 𝒪.subtype).subst y) =
+        g.map 𝒪.subtype := by
+    rw [subst_comp_subst_apply hy hz, subst_substInvOfIsUnit_right y hy₀ hy₁, X_subst]
+  intro g g' hgg'
+  refine map_injective 𝒪.subtype Subtype.val_injective ?_
+  rw [← key g, ← key g']
+  exact congrArg (PowerSeries.subst (y.substInvOfIsUnit hy₁)) hgg'
+
 /-- **Unit criterion in `𝒪⟦y⟧`.** If `f ∈ 𝒪⟦y⟧` has constant term equal to a unit of `𝒪`, then `f`
 is invertible in `𝒪⟦y⟧`. -/
 theorem exists_mul_eq_one_of_mem_substSubring {hy₀ : constantCoeff y = 0} {f : K⟦X⟧}
@@ -217,6 +236,18 @@ theorem mem_of_rescale_mul_pow {hy₀ : constantCoeff y = 0} (hy₁ : coeff 1 y 
     a ∈ 𝒪 :=
   mem_of_rescale_mem_substSubring hy₁ hy'₁
     (rescale_mem_substSubring_of_mul_pow hθ hθ' hθ_rescale hy_rescale)
+
+/-- **Composition in `𝒪⟦y⟧`.** For `u ∈ 𝒪⟦X⟧` with zero constant term, substituting `u (y)` into
+`g ∈ 𝒪⟦X⟧` is substituting `y` into `g (u)`, which again has coefficients in `𝒪`. -/
+theorem map_subtype_subst_map_subtype_subst (hy₀ : constantCoeff y = 0) {u : 𝒪⟦X⟧}
+    (hu₀ : constantCoeff u = 0) (g : 𝒪⟦X⟧) :
+    (g.map 𝒪.subtype).subst ((u.map 𝒪.subtype).subst y : K⟦X⟧) =
+      (PowerSeries.map 𝒪.subtype (g.subst u)).subst y := by
+  have hmap : PowerSeries.map 𝒪.subtype (g.subst u) =
+      (g.map 𝒪.subtype).subst (u.map 𝒪.subtype) :=
+    map_subst (HasSubst.of_constantCoeff_zero' hu₀) g
+  rw [hmap, subst_comp_subst_apply (HasSubst.of_constantCoeff_zero' (by
+    rw [constantCoeff_map, hu₀, map_zero])) (HasSubst.of_constantCoeff_zero' hy₀)]
 
 /-- **Substitution stays in `𝒪⟦y⟧`.** If `h ∈ 𝒪⟦y⟧` can be substituted (its constant term is
 nilpotent, for instance zero), then `g (h) ∈ 𝒪⟦y⟧` for every `g ∈ 𝒪⟦X⟧`. -/
