@@ -5,7 +5,7 @@ Authors: Codex
 -/
 module
 
-public import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.LocalConvergence
+public import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.LocalConvergence.Basic
 public import Mathlib.MeasureTheory.Constructions.Polish.Basic
 import TauCeti.MeasureTheory.Measure.SetwiseLimit
 import Mathlib.MeasureTheory.Constructions.KolmogorovExtension

@@ -6,10 +6,10 @@ Authors: Codex
 module
 
 public import TauCeti.Probability.Gibbs.Potential.APriori
-public import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.LocalConvergence
+public import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.LocalConvergence.Basic
 public import Mathlib.MeasureTheory.Constructions.Polish.Basic
 import TauCeti.Probability.Gibbs.Potential.MarginalBounds
-import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.LocalCompactness
+import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.LocalConvergence.Compactness
 
 /-!
 # Relative compactness of Gibbs measures
@@ -39,7 +39,7 @@ namespace TauCeti.Potential
 /-- The union of the Gibbs probability measures of a family of absolutely summable potentials
 with uniformly bounded site seminorms has compact closure for local convergence. The bound
 at each site may depend on the site. -/
-public theorem isCompact_closure_iUnion_gibbsSet
+public theorem isCompact_closure_iUnion_gibbsMeasures
     {Γ I E κ : Type*} [Group Γ] [MulAction Γ I] [Countable I] [DecidableEq I]
     [TopologicalSpace E] [MeasurableSpace E] [StandardBorelSpace E]
     (Φ : κ → Potential I E) (ρ : Measure E) [IsFiniteMeasure ρ] [NeZero ρ]
