@@ -6,17 +6,18 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Orientation.DualLine
+public import TauCeti.LinearAlgebra.Orientation.Basic
 
 /-!
 # Orientation lines along linear equivalences
 
 Let `f : E ≃ₗ[ℝ] F` be a linear equivalence of finite-dimensional real normed spaces. An
 orientation `ω` of `E` is carried by `f` to the orientation `f_* ω` of `F`
-(`LinearEquiv.mapOrientation`, the image `Orientation.map` of `ω` read with the `dim F` vectors
-indexed by `Fin (dim F)`). The orientations of a space select the isomorphisms of its integral
-orientation line `o_E = H_m(E, E ∖ {0}; ℤ)`, `m = dim E`, with `ℤ`
-(`Orientation.localHomologyIso`), and this file identifies the orientation lines of `E` and `F`
-along `f`:
+(`LinearEquiv.mapOrientation`, in `TauCeti.LinearAlgebra.Orientation.Basic`: the image
+`Orientation.map` of `ω` read with the `dim F` vectors indexed by `Fin (dim F)`). The
+orientations of a space select the isomorphisms of its integral orientation line
+`o_E = H_m(E, E ∖ {0}; ℤ)`, `m = dim E`, with `ℤ` (`Orientation.localHomologyIso`), and this file
+identifies the orientation lines of `E` and `F` along `f`:
 
 * **The integral orientation lines** (`LinearEquiv.orientationModuleEquiv`). The identification
   `o_E ≃ o_F` is the isomorphism selected by an orientation `ω` of `E` followed by the inverse of
@@ -30,15 +31,19 @@ along `f`:
 * **The scalar extensions and their duals** (`LinearEquiv.dualOrientationModuleIso`). Extending
   scalars to a commutative ring `k`, the identification carries the trivialization
   `k ⊗ o_E ≃ k` of `ω` to the trivialization of `f_* ω`
-  (`LinearEquiv.baseChangeOrientationModuleEquiv_mapOrientation_baseChange`), and its dual inverse
+  (`LinearEquiv.baseChangeOrientationModuleEquiv_baseChange_orientationModuleEquiv`), and its dual
+  inverse
   is an isomorphism `(k ⊗ o_E)^∨ ≅ (k ⊗ o_F)^∨` of the dual orientation lines, the coefficient
   modules of the classes `[E]` and `[F]` of `TauCeti.dualOrientationClass`. It sends the
   trivialization of `ω`, a functional on `k ⊗ o_E`, to the trivialization of `f_* ω`
-  (`LinearEquiv.dualOrientationModuleIso_hom_baseChangeOrientationModuleEquiv`).
+  (`LinearEquiv.dualOrientationModuleIso_hom_baseChangeOrientationModuleEquiv`), and its inverse
+  carries the trivialization of `f_* ω` back to that of `ω`
+  (`LinearEquiv.dualOrientationModuleIso_inv_baseChangeOrientationModuleEquiv`).
 
 The identifications are functorial: the identity of `E` gives the identity
-(`LinearEquiv.orientationModuleEquiv_refl`), and a composite of linear equivalences gives the
-composite of the identifications (`LinearEquiv.orientationModuleEquiv_trans`).
+(`LinearEquiv.orientationModuleEquiv_refl`), a composite of linear equivalences gives the
+composite of the identifications (`LinearEquiv.orientationModuleEquiv_trans`), and the inverse of
+a linear equivalence gives the inverse identification (`LinearEquiv.orientationModuleEquiv_symm`).
 
 For implicit atlases these identify the orientation line of the obstruction space
 `E_B = ⊕_(α ∈ B) E_α` with that of any other presentation of it, such as the product
@@ -46,7 +51,6 @@ For implicit atlases these identify the orientation line of the obstruction spac
 
 ## Main definitions
 
-* `LinearEquiv.mapOrientation`: the orientation `f_* ω` of `F`.
 * `LinearEquiv.orientationModuleEquiv`: the identification `o_E ≃ o_F`.
 * `LinearEquiv.dualOrientationModuleIso`: the identification `(k ⊗ o_E)^∨ ≅ (k ⊗ o_F)^∨`.
 
@@ -54,10 +58,12 @@ For implicit atlases these identify the orientation line of the obstruction spac
 
 * `LinearEquiv.localHomologyIso_hom_orientationModuleEquiv`: the identification carries the
   isomorphism with `ℤ` selected by `ω` to the one selected by `f_* ω`, for every `ω`.
-* `LinearEquiv.dualOrientationModuleIso_hom_baseChangeOrientationModuleEquiv`: the dual
-  identification carries the trivialization of `ω` to the trivialization of `f_* ω`.
-* `LinearEquiv.orientationModuleEquiv_refl`, `LinearEquiv.orientationModuleEquiv_trans`:
-  functoriality.
+* `LinearEquiv.dualOrientationModuleIso_hom_baseChangeOrientationModuleEquiv`,
+  `LinearEquiv.dualOrientationModuleIso_inv_baseChangeOrientationModuleEquiv`: the dual
+  identification carries the trivialization of `ω` to the trivialization of `f_* ω`, and its
+  inverse carries it back.
+* `LinearEquiv.orientationModuleEquiv_refl`, `LinearEquiv.orientationModuleEquiv_trans`,
+  `LinearEquiv.orientationModuleEquiv_symm`: functoriality.
 
 ## References
 
@@ -79,41 +85,6 @@ namespace LinearEquiv
 
 variable {E F G : Type w} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F]
   [NormedSpace ℝ F] [NormedAddCommGroup G] [NormedSpace ℝ G]
-
-/-! ### Transported orientations -/
-
-/-- **The orientation `f_* ω` carried by a linear equivalence `f : E ≃ₗ[ℝ] F`**: the image of an
-orientation `ω` of `E` under `f` (`Orientation.map`), with its `dim F` vectors indexed by
-`Fin (dim F)` through `dim E = dim F`. -/
-def mapOrientation (f : E ≃ₗ[ℝ] F) :
-    Orientation ℝ E (Fin (finrank ℝ E)) ≃ Orientation ℝ F (Fin (finrank ℝ F)) :=
-  (Orientation.map _ f).trans (Orientation.reindex ℝ F (finCongr f.finrank_eq))
-
-/-- The orientation `f_* ω` is the image `Orientation.map` of `ω` under `f`, reindexed along
-`Fin (dim E) ≃ Fin (dim F)`. -/
-theorem mapOrientation_apply (f : E ≃ₗ[ℝ] F) (ω : Orientation ℝ E (Fin (finrank ℝ E))) :
-    f.mapOrientation ω = Orientation.reindex ℝ F (finCongr f.finrank_eq) (ω.map _ f) :=
-  (rfl)
-
-/-- Transporting the opposite orientation gives the opposite orientation. -/
-@[simp]
-theorem mapOrientation_neg (f : E ≃ₗ[ℝ] F) (ω : Orientation ℝ E (Fin (finrank ℝ E))) :
-    f.mapOrientation (-ω) = -f.mapOrientation ω := by
-  rw [mapOrientation_apply, mapOrientation_apply, Orientation.map_neg, Orientation.reindex_neg]
-
-/-- The identity carries every orientation to itself. -/
-@[simp]
-theorem mapOrientation_refl (ω : Orientation ℝ E (Fin (finrank ℝ E))) :
-    (LinearEquiv.refl ℝ E).mapOrientation ω = ω := by
-  rw [mapOrientation_apply, Orientation.map_refl, Equiv.refl_apply, finCongr_refl,
-    Orientation.reindex_refl, Equiv.refl_apply]
-
-/-- Transporting along a composite is transporting along each factor. -/
-theorem mapOrientation_trans (f : E ≃ₗ[ℝ] F) (g : F ≃ₗ[ℝ] G)
-    (ω : Orientation ℝ E (Fin (finrank ℝ E))) :
-    (f.trans g).mapOrientation ω = g.mapOrientation (f.mapOrientation ω) := by
-  rw [mapOrientation_apply, mapOrientation_apply, mapOrientation_apply, Orientation.map_trans,
-    Orientation.map_reindex, Orientation.reindex_finCongr_reindex_finCongr]
 
 /-! ### The integral orientation lines -/
 
@@ -179,6 +150,18 @@ theorem orientationModuleEquiv_trans (f : E ≃ₗ[ℝ] F) (g : F ≃ₗ[ℝ] G)
   rw [← mapOrientation_trans] at hg
   exact (h.trans hf.symm).trans hg.symm
 
+/-- The identification of the orientation lines along the inverse of a linear equivalence is the
+inverse of the identification. -/
+@[simp]
+theorem orientationModuleEquiv_symm (f : E ≃ₗ[ℝ] F) :
+    f.symm.orientationModuleEquiv = f.orientationModuleEquiv.symm := by
+  have h := orientationModuleEquiv_trans f.symm f
+  rw [LinearEquiv.symm_trans_self, orientationModuleEquiv_refl] at h
+  ext x
+  apply f.orientationModuleEquiv.injective
+  rw [LinearEquiv.apply_symm_apply]
+  exact (LinearEquiv.congr_fun h x).symm
+
 /-! ### Scalar extensions and dual orientation lines -/
 
 variable (k : Type w) [CommRing k]
@@ -188,8 +171,8 @@ variable (k : Type w) [CommRing k]
 (`Orientation.baseChangeOrientationModuleEquiv`) after the identification is the trivialization
 `k ⊗ o_E ≃ k` selected by `ω`. -/
 @[simp]
-theorem baseChangeOrientationModuleEquiv_mapOrientation_baseChange (f : E ≃ₗ[ℝ] F)
-    (ω : Orientation ℝ E (Fin (finrank ℝ E))) (y : k ⊗[ℤ] orientationModule E) :
+theorem baseChangeOrientationModuleEquiv_baseChange_orientationModuleEquiv
+    (f : E ≃ₗ[ℝ] F) (ω : Orientation ℝ E (Fin (finrank ℝ E))) (y : k ⊗[ℤ] orientationModule E) :
     baseChangeOrientationModuleEquiv k (f.mapOrientation ω)
         (f.orientationModuleEquiv.baseChange ℤ k _ _ y) =
       baseChangeOrientationModuleEquiv k ω y := by
@@ -235,7 +218,21 @@ theorem dualOrientationModuleIso_hom_baseChangeOrientationModuleEquiv (f : E ≃
       (baseChangeOrientationModuleEquiv k (f.mapOrientation ω)).toLinearMap := by
   refine LinearMap.ext fun y ↦ ?_
   rw [dualOrientationModuleIso_hom_apply, LinearEquiv.coe_toLinearMap,
-    LinearEquiv.coe_toLinearMap, ← baseChangeOrientationModuleEquiv_mapOrientation_baseChange k f ω,
+    LinearEquiv.coe_toLinearMap,
+    ← baseChangeOrientationModuleEquiv_baseChange_orientationModuleEquiv k f ω,
     LinearEquiv.apply_symm_apply]
+
+/-- **The inverse identification of the dual orientation lines carries the trivialization of
+`f_* ω` to the trivialization of `ω`**, both read as functionals on the scalar extensions of the
+orientation lines. -/
+@[simp]
+theorem dualOrientationModuleIso_inv_baseChangeOrientationModuleEquiv (f : E ≃ₗ[ℝ] F)
+    (ω : Orientation ℝ E (Fin (finrank ℝ E))) :
+    (f.dualOrientationModuleIso k).inv.hom
+        (baseChangeOrientationModuleEquiv k (f.mapOrientation ω)).toLinearMap =
+      (baseChangeOrientationModuleEquiv k ω).toLinearMap := by
+  refine LinearMap.ext fun y ↦ ?_
+  rw [dualOrientationModuleIso_inv_apply, LinearEquiv.coe_toLinearMap,
+    LinearEquiv.coe_toLinearMap, baseChangeOrientationModuleEquiv_baseChange_orientationModuleEquiv]
 
 end LinearEquiv
