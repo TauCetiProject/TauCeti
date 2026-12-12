@@ -702,6 +702,37 @@ theorem neg_mfderiv_riemannianExp_radial_mem_expDomain [T2Space M] {p : M}
     ← riemannianExp_def, ← riemannianExp_smul, neg_one_smul] at hadd
   exact hadd.symm
 
+/-- At a collision with opposite arrival velocities, the radial geodesic in the first
+direction continues to time `2` and returns to the base point. -/
+theorem two_smul_mem_expDomain_and_riemannianExp_eq_of_opposite_radial_velocities
+    [T2Space M] {p : M} {v w : TangentSpace I p}
+    (hv : v ∈ expDomain I M p) (hw : w ∈ expDomain I M p)
+    (heq : riemannianExp I M p v = riemannianExp I M p w)
+    (hvel : (mfderiv 𝓘(ℝ, TangentSpace I p) I (riemannianExp I M p) v v : E) =
+      -(mfderiv 𝓘(ℝ, TangentSpace I p) I (riemannianExp I M p) w w : E)) :
+    (2 : ℝ) • v ∈ expDomain I M p ∧ riemannianExp I M p ((2 : ℝ) • v) = p := by
+  have h1 := mem_expDomain_iff.mp hv
+  have hterminal := curveVelocityWithin_maximalGeodesic_one hv
+  have hpoint : maximalGeodesic I M p v 1 = riemannianExp I M p w :=
+    (riemannianExp_def p v).symm.trans heq
+  let u : E := -(mfderiv 𝓘(ℝ, TangentSpace I p) I (riemannianExp I M p) w w : E)
+  have hback : u ∈ expDomain I M (maximalGeodesic I M p v 1) :=
+    Eq.mpr (congrArg (fun x : M ↦ u ∈ expDomain I M x) hpoint)
+      (neg_mfderiv_riemannianExp_radial_mem_expDomain hw)
+  have h2 : (1 : ℝ) + 1 ∈ geodesicInterval I M p v := by
+    rw [← mem_geodesicInterval_maximalGeodesic_iff h1, ← mem_expDomain_iff, hterminal, hvel]
+    exact hback
+  have htwo : (2 : ℝ) ∈ geodesicInterval I M p v := by
+    simpa only [one_add_one_eq_two] using h2
+  refine ⟨mem_geodesicInterval_iff_smul_mem_expDomain.mp htwo, ?_⟩
+  calc
+    _ = maximalGeodesic I M p v (1 + 1) := by rw [riemannianExp_smul, one_add_one_eq_two]
+    _ = riemannianExp I M (maximalGeodesic I M p v 1) u := by
+      rw [maximalGeodesic_add h1 h2, hterminal, hvel]
+      exact (riemannianExp_def _ _).symm
+    _ = p := (congrArg (fun x : M ↦ riemannianExp I M x u) hpoint).trans
+      (riemannianExp_neg_mfderiv_riemannianExp_radial hw)
+
 end Boundaryless
 
 /-! ### Completeness at a point -/
