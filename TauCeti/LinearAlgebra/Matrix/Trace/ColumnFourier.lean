@@ -46,11 +46,18 @@ def columnFourier (ψ : AddChar R S) (f : Matrix b (a ⊕ t) R → S)
   ψ.fourierTransform (fun v ↦ f (fromCols x v))
     ((traceLinearMap t R R).comp (mulLeftLinearMap t R z))
 
+/-- The column transform is the finite Fourier transform of the datum on completions of `x`,
+evaluated at the trace functional associated to `z`. -/
+theorem columnFourier_def (ψ : AddChar R S) (f : Matrix b (a ⊕ t) R → S)
+    (x : Matrix b a R) (z : Matrix t b R) :
+    ψ.columnFourier f x z = ψ.fourierTransform (fun v ↦ f (fromCols x v))
+      ((traceLinearMap t R R).comp (mulLeftLinearMap t R z)) := (rfl)
+
 /-- The partial Fourier transform is the sum over completions of the fixed block of columns. -/
 theorem columnFourier_apply (ψ : AddChar R S) (f : Matrix b (a ⊕ t) R → S)
     (x : Matrix b a R) (z : Matrix t b R) :
     ψ.columnFourier f x z = ∑ v : Matrix b t R, f (fromCols x v) * ψ (z * v).trace := by
-  simp only [columnFourier, fourierTransform_apply, LinearMap.comp_apply, traceLinearMap_apply,
+  simp only [columnFourier_def, fourierTransform_apply, LinearMap.comp_apply, traceLinearMap_apply,
     mulLeftLinearMap_apply]
 
 /-- The partial Fourier transform of the zero datum is zero. -/
