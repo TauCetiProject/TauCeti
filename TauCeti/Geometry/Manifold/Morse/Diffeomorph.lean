@@ -289,7 +289,7 @@ variable [IsManifold 𝓘(ℝ, E) ∞ M] [IsManifold 𝓘(ℝ, E) ∞ M'] [IsMan
 and `g' ∘ Ψ = g`, pulling the product chart `φ × ψ` for the separated sum of `f'` and `g'` back
 along `σ × Ψ` gives the product of the pulled-back charts `φ ∘ σ` and `ψ ∘ Ψ`. -/
 theorem pullback_prod : (φ.prod ψ).pullback hfg = (φ.pullback hf).prod (ψ.pullback hg) := by
-  refine MorseChart.ext ?_ ?_ ?_
+  ext1
   · refine OpenPartialHomeomorph.ext _ _ (fun w ↦ ?_) (fun w ↦ ?_) ?_
     · simp
     · simp

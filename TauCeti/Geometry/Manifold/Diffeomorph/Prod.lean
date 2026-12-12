@@ -251,6 +251,9 @@ theorem mfderiv_prodCongrChartedSpaceProd_apply (hn : n ≠ 0) (z : M × N)
       (mfderiv 𝓘(𝕜, E) 𝓘(𝕜, E) h₁ z.1 v.1, mfderiv 𝓘(𝕜, E') 𝓘(𝕜, E') h₂ z.2 v.2) := by
   rw [coe_prodCongrChartedSpaceProd, modelWithCornersSelf_prod,
     mfderiv_prodMap ((h₁.mdifferentiable hn) z.1) ((h₂.mdifferentiable hn) z.2)]
+  -- `v` lies in the tangent space of `𝓘(𝕜, E × E')`, while `prodMap` acts on the product of the
+  -- tangent spaces of `𝓘(𝕜, E)` and `𝓘(𝕜, E')`; these are defeq but not syntactically equal, so
+  -- `ContinuousLinearMap.coe_prodMap'` cannot be rewritten and `rfl` unfolds `prodMap` instead.
   rfl
 
 /-- **The pullback of a product vector field along a product of diffeomorphisms** is the product

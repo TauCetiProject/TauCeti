@@ -98,6 +98,7 @@ namespace MorseChart
 
 /-- **Extensionality of Morse charts**: two Morse charts at the same point with the same chart,
 coordinates and weights are equal, their other fields being propositions. -/
+@[ext]
 theorem ext {φ ψ : MorseChart E f x} (h₁ : φ.toChart = ψ.toChart) (h₂ : φ.coord = ψ.coord)
     (h₃ : φ.weight = ψ.weight) : φ = ψ := by
   obtain ⟨⟨⟩⟩ := φ
