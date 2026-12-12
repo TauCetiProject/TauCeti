@@ -259,8 +259,9 @@ theorem mem_twistedDual_piece_iff (d : ℤ) (φ : twistedDual ω hω M) :
 theorem twistedDual_apply_eq_apply_decompose {d : ℤ} {φ : twistedDual ω hω M}
     (hφ : φ ∈ (twistedDual ω hω M).grading.piece d) (m : M) :
     φ m = φ (DirectSum.decompose M.grading.piece m (-d) : M) :=
-  M.grading.map_eq_map_decompose (twistedDualEquiv ω hω M φ).toAddMonoidHom
-    (fun _ x hx hq ↦ (mem_twistedDual_piece_iff ω hω M d φ).1 hφ _ x hx hq) m
+  M.grading.dualPiece_apply_eq_apply_decompose
+    ((M.grading.mem_dualPiece_iff d _).2
+      ((mem_twistedDual_piece_iff ω hω M d φ).1 hφ)) m
 
 /-! ### Transposes of morphisms -/
 
@@ -353,16 +354,17 @@ private theorem mem_piece_iff_eval {p : ℤ} {x : M} :
   -- Every component of `x` of degree `r ≠ p` is killed by all functionals, hence vanishes.
   have hcomp (r : ℤ) (hr : r ≠ p) : (DirectSum.decompose M.grading.piece x r : M) = 0 := by
     refine (Module.forall_dual_apply_eq_zero_iff k _).1 fun ψ ↦ ?_
-    let proj : M →ₗ[k] M := (M.grading.piece r).subtype ∘ₗ
-      DirectSum.component k ℤ (fun q ↦ M.grading.piece q) r ∘ₗ
-        (DirectSum.decomposeLinearEquiv M.grading.piece).toLinearMap
-    have hproj (m : M) : proj m = DirectSum.decompose M.grading.piece m r := rfl
-    have hφ : (twistedDualEquiv ω hω M).symm (ψ ∘ₗ proj) ∈
-        (twistedDual ω hω M).grading.piece (-r) := by
-      rw [mem_twistedDual_piece_iff]
-      intro q m hm hq
-      simp [hproj, DirectSum.decompose_of_mem_ne _ hm (by omega : q ≠ r)]
-    simpa [hproj] using h (-r) _ hφ (by omega)
+    let φ := (M.grading.dualPieceEquiv (-r)).symm
+      (ψ ∘ₗ (M.grading.piece (- -r)).subtype)
+    have hφ : (twistedDualEquiv ω hω M).symm φ ∈
+        (twistedDual ω hω M).grading.piece (-r) :=
+      (mem_twistedDual_piece_iff ω hω M (-r) _).2
+        ((M.grading.mem_dualPiece_iff (-r) _).1 φ.property)
+    have heval := h (-r) _ hφ (by omega)
+    rw [twistedDualEquiv_symm_apply, InternalGrading.dualPieceEquiv_symm_apply,
+      LinearMap.comp_apply, Submodule.subtype_apply] at heval
+    exact (congrArg (fun t : ℤ ↦ ψ (DirectSum.decompose M.grading.piece x t : M))
+      (neg_neg r)).symm.trans heval
   classical
   rw [← DirectSum.sum_support_decompose M.grading.piece x]
   refine Submodule.sum_mem _ fun r _ ↦ ?_
@@ -416,11 +418,8 @@ theorem finrank_smul_twistedDual_piece {e : A} (he₀ : e ∈ 𝒜 0) (hωe : un
     Module.finrank K ↥(e • (twistedDual ω hω M).grading.piece d) =
       Module.finrank K ↥(e • M.grading.piece (-d)) := by
   -- `E m = e • m_(-d)`, through the projection onto the degree-`(-d)` piece.
-  let proj : M →ₗ[K] M := (M.grading.piece (-d)).subtype ∘ₗ
-    DirectSum.component K ℤ (fun q ↦ M.grading.piece q) (-d) ∘ₗ
-      (DirectSum.decomposeLinearEquiv M.grading.piece).toLinearMap
-  have hproj (m : M) : proj m = DirectSum.decompose M.grading.piece m (-d) := rfl
-  let E : M →ₗ[K] M := DistribSMul.toLinearMap K M e ∘ₗ proj
+  let E : M →ₗ[K] M := DistribSMul.toLinearMap K M e ∘ₗ
+    (M.grading.piece (-d)).subtype ∘ₗ M.grading.projection (-d)
   have he : LinearMap.IsHomogeneous (DistribSMul.toLinearMap K M e) M.grading.piece
       M.grading.piece 0 :=
     LinearMap.isHomogeneous_def.2 fun p x hx ↦ by
@@ -429,15 +428,15 @@ theorem finrank_smul_twistedDual_piece {e : A} (he₀ : e ∈ 𝒜 0) (hωe : un
   have hE (m : M) : E m = DirectSum.decompose M.grading.piece (e • m) (-d) := by
     have h := he.map_decompose (-d) m
     rw [add_zero] at h
-    simpa [E, hproj] using h
+    simpa [E] using h
   have hrange : LinearMap.range E = e • M.grading.piece (-d) := by
     ext x
     simp only [LinearMap.mem_range, Submodule.mem_smul_pointwise_iff_exists]
     constructor
     · rintro ⟨m, rfl⟩
-      exact ⟨_, (DirectSum.decompose M.grading.piece m (-d)).property, by simp [E, hproj]⟩
+      exact ⟨_, (DirectSum.decompose M.grading.piece m (-d)).property, by simp [E]⟩
     · rintro ⟨y, hy, rfl⟩
-      exact ⟨y, by simp [E, hproj, DirectSum.decompose_of_mem_same _ hy]⟩
+      exact ⟨y, by simp [E, DirectSum.decompose_of_mem_same _ hy]⟩
   have hdual : (e • (twistedDual ω hω M).grading.piece d).map
       (twistedDualEquiv ω hω M).toLinearMap = LinearMap.range E.dualMap := by
     ext ψ
@@ -449,13 +448,14 @@ theorem finrank_smul_twistedDual_piece {e : A} (he₀ : e ∈ 𝒜 0) (hωe : un
       rw [LinearMap.dualMap_apply, twistedDualEquiv_apply, twistedDualEquiv_apply,
         twistedDual_smul_apply, hωe, hE, ← twistedDual_apply_eq_apply_decompose ω hω M hφ]
     · rintro ⟨χ, rfl⟩
-      let φ : twistedDual ω hω M := (twistedDualEquiv ω hω M).symm (χ ∘ₗ proj)
-      have hφ : φ ∈ (twistedDual ω hω M).grading.piece d := by
-        rw [mem_twistedDual_piece_iff]
-        intro q m hm hq
-        simp [φ, hproj, DirectSum.decompose_of_mem_ne _ hm hq]
-      refine ⟨e • φ, ⟨φ, hφ, rfl⟩, LinearMap.ext fun m ↦ ?_⟩
-      simp [φ, hωe, hproj, ← hE, E]
+      let φ := (M.grading.dualPieceEquiv d).symm (χ ∘ₗ (M.grading.piece (-d)).subtype)
+      have hφ : (twistedDualEquiv ω hω M).symm φ ∈
+          (twistedDual ω hω M).grading.piece d :=
+        (mem_twistedDual_piece_iff ω hω M d _).2
+          ((M.grading.mem_dualPiece_iff d _).1 φ.property)
+      refine ⟨e • (twistedDualEquiv ω hω M).symm φ, ⟨_, hφ, rfl⟩,
+        LinearMap.ext fun m ↦ ?_⟩
+      simp [φ, InternalGrading.dualPieceEquiv_symm_apply, hωe, ← hE, E]
   rw [← LinearEquiv.finrank_map_eq (twistedDualEquiv ω hω M), hdual,
     LinearMap.finrank_range_dualMap_eq_finrank_range, hrange]
 
