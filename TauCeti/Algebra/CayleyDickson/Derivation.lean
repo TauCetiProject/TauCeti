@@ -107,7 +107,8 @@ variable (D : derivationLieAlgebra R (CayleyDickson ℍ[R]))
 
 /-- **Trace-zero values**: `trace (D x) = 0`.
 
-Proved by instantiating `DegreeTwoAlgebraData.trace_derivation_apply_eq_zero`. -/
+The linear functional `trace ∘ D` satisfies the separation hypothesis `f y • y ∈ R • 1`,
+so it vanishes; see `DegreeTwoAlgebraData.trace_derivation_apply_eq_zero`. -/
 theorem trace_derivation_apply_eq_zero (x : CayleyDickson ℍ[R]) :
     trace ((D : Module.End R (CayleyDickson ℍ[R])) x) = 0 :=
   degreeTwoAlgebraData.trace_derivation_apply_eq_zero D x
@@ -120,7 +121,8 @@ theorem derivation_apply_mem_imaginary (x : CayleyDickson ℍ[R]) :
 
 /-- **Commutation with conjugation**: `D (star x) = star (D x)`.
 
-Proved by instantiating `DegreeTwoAlgebraData.derivation_apply_conj`. -/
+Since `D` has trace-zero values, `star (D x) = −D x = D (star x)`;
+see `DegreeTwoAlgebraData.derivation_apply_conj`. -/
 @[simp]
 theorem derivation_apply_star (x : CayleyDickson ℍ[R]) :
     (D : Module.End R (CayleyDickson ℍ[R])) (star x) =
