@@ -18,10 +18,10 @@ second variable, both iterated integrals of `Ψ (φ x) t` are the finite sum ove
 `φ` of the integral of `Ψ y` weighted by `ν (φ ⁻¹' {y})`.
 
 On a finite type every function with measurable fibres is a simple function, so this applies to
-every function of countably many strongly measurable functions on a finite measure space
-(`MeasureTheory.lintegral_lintegral_swap_of_finite`), as when transferring an inequality fibrewise
-from `E` to the Bochner space `Lᵖ(T; E)`. By contrast,
-Tonelli's theorem `MeasureTheory.lintegral_lintegral_swap` needs an s-finite measure.
+every function of countably many strongly measurable functions on a finite type, with an
+arbitrary measure (`MeasureTheory.lintegral_lintegral_swap_of_finite`), as when transferring an
+inequality fibrewise from `E` to the Bochner space `Lᵖ(T; E)`. By contrast, Tonelli's theorem
+`MeasureTheory.lintegral_lintegral_swap` needs an s-finite measure.
 -/
 
 public section
@@ -58,7 +58,7 @@ namespace MeasureTheory
 
 variable {α β T : Type*} [MeasurableSpace α] [MeasurableSpace T] {ν : Measure α} {μ : Measure T}
 
-/-- **Tonelli's theorem on a finite space.** If the first variable, ranging over a finite space,
+/-- **Tonelli's theorem on a finite type.** If the first variable, ranging over a finite type,
 enters only through the values `f k x` of countably many strongly measurable functions, the order
 of integration can be exchanged. Neither measure needs to be σ-finite. -/
 theorem lintegral_lintegral_swap_of_finite [Finite α] {ι : Type*} [Countable ι]
