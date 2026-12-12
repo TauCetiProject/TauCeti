@@ -46,8 +46,8 @@ subgroup `E` every root of `E` lying in a finitely generated subgroup.
   `Subgroup.fg_iff_exists_fin_monoidHom`: finite-generation characterizations via homomorphisms from
   finite powers of `ℤ` or `Multiplicative ℤ`.
 
-* `Subgroup.FG.of_le` and `AddSubgroup.FG.of_le`: a subgroup of a finitely generated subgroup of
-  a commutative group is finitely generated. This is the relative form of Mathlib's instances
+* `Subgroup.FG.of_le` and `AddSubgroup.FG.of_le`: a subgroup of a finitely generated commutative
+  subgroup `K` of any group is finitely generated. This is the relative form of Mathlib's instances
   `CommGroup.isMulFG_subgroup` and `AddCommGroup.isAddFG_addSubgroup`, which treat a subgroup of a
   finitely generated ambient group.
 * `IsMulFG.ulift` and `IsAddFG.ulift`: universe lifts preserve finite generation.
@@ -106,15 +106,6 @@ them is ported: all are now in Mathlib** — as `CommGroup.isMulFG_subgroup`, `I
 instance `AddMonoid.FG.to_moduleFinite_int`, and `Module.Finite.iff_addGroup_fg` composed with
 `AddGroup.fg_iff_mul_fg`. The source predates those additions, some of which its own author
 upstreamed, so check Mathlib again before porting anything further from it.
-
-**Concurrent work upstream.** The open Mathlib pull request
-[mathlib4#40791](https://github.com/leanprover-community/mathlib4/pull/40791) ("dirichlet's s-unit
-theorem", by `vvvv-ops`, open since 2026-06-19) carries file-local helpers
-`Subgroup.fg_of_fg_commGroup` and `CommGroup.fg_of_fg_ker_of_fg_range` in
-`Mathlib/RingTheory/DedekindDomain/SUnit.lean`. Both are now covered by Mathlib's
-`CommGroup.isMulFG_subgroup` and `IsMulFG.of_ker_le`, the latter needing no commutativity, so
-nothing here depends on that pull request; `Subgroup.fg_of_fg_map_of_fg_inf_ker` has no
-counterpart there or in Mathlib.
 -/
 
 public section
@@ -126,14 +117,16 @@ instance (priority := 100) Group.instFGOfIsCyclic (G : Type*) [Group G] [IsCycli
   obtain ⟨g, hg⟩ := isCyclic_iff_exists_zpowers_eq_top.mp ‹_›
   exact Group.fg_iff.mpr ⟨{g}, Subgroup.zpowers_eq_closure g ▸ hg, Set.finite_singleton g⟩
 
-/-- **A subgroup of a finitely generated subgroup of a commutative group is finitely generated.**
+open IsMulCommutative IsAddCommutative in
+/-- **A subgroup of a finitely generated commutative subgroup is finitely generated.**
 The relative form of Mathlib's instance `CommGroup.isMulFG_subgroup`, and the analogue of
-Mathlib's `Submodule.FG.of_le` over a Noetherian ring. -/
-@[to_additive /-- **An additive subgroup of a finitely generated additive subgroup of an additive
-commutative group is finitely generated.** The relative form of Mathlib's instance
-`AddCommGroup.isAddFG_addSubgroup`. -/]
-theorem Subgroup.FG.of_le {G : Type*} [CommGroup G] {H K : Subgroup G} (hK : K.FG) (h : H ≤ K) :
-    H.FG :=
+Mathlib's `Submodule.FG.of_le` over a Noetherian ring. Only `K` needs to be commutative, so this
+applies in particular to every subgroup of a commutative group. -/
+@[to_additive /-- **An additive subgroup of a finitely generated commutative additive subgroup is
+finitely generated.** The relative form of Mathlib's instance
+`AddCommGroup.isAddFG_addSubgroup`. Only `K` needs to be commutative. -/]
+theorem Subgroup.FG.of_le {G : Type*} [Group G] {H K : Subgroup G} [IsMulCommutative K]
+    (hK : K.FG) (h : H ≤ K) : H.FG :=
   have : Group.FG K := (Group.fg_iff_subgroup_fg K).mpr hK
   (Group.fg_iff_subgroup_fg H).mp <| Group.fg_of_surjective
     (f := (H.subgroupOfEquivOfLe h).toMonoidHom) (H.subgroupOfEquivOfLe h).surjective
