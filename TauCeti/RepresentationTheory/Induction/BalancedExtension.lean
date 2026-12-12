@@ -405,12 +405,18 @@ noncomputable def _root_.MonoidHom.indEquivBalancedExtension :
 
 /-- The representation equivalence of the balanced extension with the induced
 representation, on a generator of the induced representation: the generator
-`IndV.mk φ _ h m` maps to the balanced tensor of the inverse monomial `single h⁻¹ 1`
-with `m`. -/
+`IndV.mk φ _ h m`, which is by definition the coinvariant class of the pure tensor
+`single h 1 ⊗ₜ[k] m`, maps to the balanced tensor of the inverse monomial
+`single h⁻¹ 1` with `m`. The statement is in the simp normal form the `simpNF`
+linter requires: the left-hand side is the coinvariant-class form of the generator,
+not the `IndV.mk` abbreviation. -/
 @[simp]
 theorem _root_.MonoidHom.indEquivBalancedExtension_mk (h : G) (m : M) :
     MonoidHom.indEquivBalancedExtension φ
-        (Representation.IndV.mk φ (Representation.ofModule' (k := k) (G := H) M) h m) =
+        (Representation.Coinvariants.mk
+          (Representation.tprod ((Representation.leftRegular k G).comp φ)
+            (Representation.ofModule' (k := k) (G := H) M))
+          ((MonoidAlgebra.single h (1 : k) : k[G]) ⊗ₜ[k] m)) =
       BalancedExtension.tmul (MonoidAlgebra.mapDomainRingHom k φ)
         (MonoidAlgebra.single h⁻¹ 1) m := by
   have hsymm : ∀ x : BalancedExtension (MonoidAlgebra.mapDomainRingHom k φ) M,
