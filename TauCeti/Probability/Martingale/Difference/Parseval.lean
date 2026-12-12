@@ -163,8 +163,10 @@ theorem eLpNorm_sq_eq_add_tsum {ℱ : Filtration ℤ m} [SigmaFiniteFiltration �
   congr 1
   refine tsum_congr fun j ↦ ?_
   by_cases hj : j ≤ n
-  · simp [τ, min_eq_left (show j - 1 ≤ n by omega), hj]
-  · simp [τ, min_eq_right (show n ≤ j by omega),
-      min_eq_right (show n ≤ j - 1 by omega), hj]
+  · have hj_prev : j - 1 ≤ n := by omega
+    simp [τ, min_eq_left hj_prev, hj]
+  · have hnj : n ≤ j := by omega
+    have hnj_prev : n ≤ j - 1 := by omega
+    simp [τ, min_eq_right hnj, min_eq_right hnj_prev, hj]
 
 end TauCeti.MartingaleOnCover
