@@ -89,4 +89,11 @@ theorem propagated_iff_unitDerivable :
   obtain ⟨D, hD, hs, hp⟩ := unitDerivable_iff_exists_subset_and_propagated_negate_of_notMem.mp h
   exact propagated_of_unit_subset hD (hs (Finset.mem_singleton_self _)) hp
 
+/-- Without initial assumptions, unit resolution refutes `S` exactly when the negations of
+all literals of some clause in `S` propagate from the empty set. -/
+theorem unitDerivable_empty_iff_exists_forall_propagated_negate :
+    UnitDerivable S ∅ ↔ ∃ D ∈ S, ∀ k ∈ D, Propagated S ∅ k.negate := by
+  simpa using unitDerivable_iff_exists_subset_and_propagated_negate_of_notMem
+    (S := S) (M := ∅) (C := ∅)
+
 end TauCeti.Propositional
