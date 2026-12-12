@@ -219,7 +219,6 @@ theorem IsGood.isExcellent [Nonempty V] {δ η : ℝ} (hη : η ≤ δ * (1 - 2 
             rw [(mem_filter.1 hb).2] at this
             exact this
       _ = #B₀ * (η * #A) := by simp
-  have hB₀' : (0 : ℝ) < #B₀ := by exact_mod_cast hB₀.card_pos
   have key : (#F : ℝ) * ((1 - 2 * δ) * #B₀) < δ * #A * ((1 - 2 * δ) * #B₀) := by
     nlinarith [mul_le_mul_of_nonneg_right hη (by positivity : (0 : ℝ) ≤ #A * #B₀)]
   exact lt_of_mul_lt_mul_right key (by positivity)
