@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Projectivization.LineBundle.Cohomology
 public import TauCeti.Geometry.Manifold.Projectivization.LineBundle.Sum
 import TauCeti.Algebra.Category.ModuleCat.Biproducts
+import TauCeti.Algebra.Category.ModuleCat.Finrank
 import TauCeti.CategoryTheory.Limits.Shapes.Biproduct.Basic
 
 /-!
@@ -235,6 +236,18 @@ instance (q : ℕ)
   have := ModuleCat.finite_biproduct fun i ↦ holomorphicSectionCechCohomology
     𝓘(ℂ, Fin n → ℂ) ℂ (twistCore (𝕜 := ℂ) (n := n) (k i)).Fiber q
   exact Module.Finite.equiv (twistSumCechIso n k q).symm.toLinearEquiv
+
+/-- In every degree, the dimension of the cohomology of a split holomorphic bundle on
+`ℂℙⁿ` is the sum of the dimensions of the summand cohomologies when these are finite. -/
+theorem finrank_holomorphicSectionCechCohomology_twistSumCore (q : ℕ)
+    [∀ i, FiniteDimensional ℂ (holomorphicSectionCechCohomology 𝓘(ℂ, Fin n → ℂ) ℂ
+      (twistCore (𝕜 := ℂ) (n := n) (k i)).Fiber q)] :
+    Module.finrank ℂ (holomorphicSectionCechCohomology 𝓘(ℂ, Fin n → ℂ) (κ → ℂ)
+      (twistSumCore (𝕜 := ℂ) (n := n) k).Fiber q) =
+        ∑ i, Module.finrank ℂ (holomorphicSectionCechCohomology 𝓘(ℂ, Fin n → ℂ) ℂ
+          (twistCore (𝕜 := ℂ) (n := n) (k i)).Fiber q) := by
+  classical
+  rw [(twistSumCechIso n k q).toLinearEquiv.finrank_eq, ModuleCat.finrank_biproduct]
 
 variable {k}
 

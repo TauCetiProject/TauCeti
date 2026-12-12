@@ -17,7 +17,8 @@ has dimension `max(2 - n, 0)`, so one class survives at `n = 1` and none at `n =
 open CategoryTheory Limits Projectivization TauCeti
 open scoped Manifold
 
-/-- The cohomology of the rank-two bundle `𝒪(n-3) ⊕ 𝒪(n)` vanishes exactly when `2 ≤ n`. -/
+/-- The first cohomology of `𝒪(n-3) ⊕ 𝒪(n)` has dimension `2 - n` and vanishes exactly
+when `2 ≤ n`. -/
 example (n : ℕ) :
     let k := fun b : Bool ↦ if b then (n : ℤ) - 3 else n
     let H := holomorphicSectionCechCohomology 𝓘(ℂ, Fin 1 → ℂ) (Bool → ℂ)

@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Projectivization.LineBundle.Cohomology.Sum
-import TauCeti.Algebra.Category.ModuleCat.Finrank
 
 /-!
 # First cohomology of split holomorphic bundles on the projective line
@@ -44,8 +43,6 @@ theorem finrank_holomorphicSectionCechCohomology_one_twistSumCore {ι : Type} [F
     (k : ι → ℤ) :
     Module.finrank ℂ (holomorphicSectionCechCohomology 𝓘(ℂ, Fin 1 → ℂ) (ι → ℂ)
       (twistSumCore (𝕜 := ℂ) (n := 1) k).Fiber 1) = ∑ i, (-k i - 1).toNat := by
-  classical
-  rw [(twistSumCechIso 1 k 1).toLinearEquiv.finrank_eq, ModuleCat.finrank_biproduct]
-  simp
+  simp [finrank_holomorphicSectionCechCohomology_twistSumCore]
 
 end Projectivization
