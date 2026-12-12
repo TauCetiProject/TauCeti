@@ -85,4 +85,8 @@ theorem ne_zero_iff (u v : W) : R u v ≠ 0 ↔ cs.BruhatLE u v := by
   · exact fun h => Classical.byContradiction fun huv => h (hR.zero_of_not_bruhatLE u v huv)
   · exact fun huv => (hR.monic huv).ne_zero
 
+/-- An R-polynomial vanishes exactly outside Bruhat order. -/
+theorem eq_zero_iff (u v : W) : R u v = 0 ↔ ¬cs.BruhatLE u v := by
+  simpa only [not_not] using not_congr (hR.ne_zero_iff u v)
+
 end TauCeti.RConditions
