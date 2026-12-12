@@ -74,9 +74,9 @@ theorem discr_cyclotomic_eq_numberField_discr (n : ℕ) (K : Type*) [Field K]
   -- `ℤ[ζₙ]` is the ring of integers, so `ζₙ` is an integral primitive element of index `1`.
   have h := (TauCeti.NumberField.IntegralPrimitiveElement.ofAdjoinEqTop
     (IsCyclotomicExtension.Rat.adjoin_singleton_eq_top hζ)).discr_minpoly_eq_index_sq_mul_discr
-  rwa [TauCeti.NumberField.IntegralPrimitiveElement.index_ofAdjoinEqTop, Nat.cast_one, one_pow,
-    one_mul, TauCeti.NumberField.IntegralPrimitiveElement.coe_ofAdjoinEqTop,
-    hζ.minpoly_toInteger] at h
+  rw [TauCeti.NumberField.IntegralPrimitiveElement.index_ofAdjoinEqTop,
+    TauCeti.NumberField.IntegralPrimitiveElement.coe_ofAdjoinEqTop, hζ.minpoly_toInteger] at h
+  simpa using h
 
 /-- **Discriminant of `Φₙ`** (Prasolov, §3.3.5): for every `n`,
 `Disc(Φₙ) = (-1)^{φ(n)/2} (n^{φ(n)} / ∏_{p ∣ n} p^{φ(n)/(p-1)})`, the quotient being exact in `ℕ`.
@@ -127,11 +127,15 @@ theorem intCast_resultant_cyclotomic {K : Type*} [CommRing K] [IsDomain K] {ζ :
   have hsplit : (cyclotomic n K).Splits := by
     rw [cyclotomic_eq_prod_X_sub_primitiveRoots hζ]
     exact Splits.prod fun μ _ ↦ Splits.X_sub_C μ
-  rw [← eq_intCast (algebraMap ℤ K), ← resultant_map_map, map_cyclotomic, hdeg,
-    resultant_eq_prod_eval _ _ _ natDegree_map_le hsplit, (cyclotomic.monic n K).leadingCoeff,
-    one_pow, one_mul, cyclotomic_eq_prod_X_sub_primitiveRoots hζ, roots_prod_X_sub_C,
-    Finset.prod_map_val]
-  simp [aeval_def, eval₂_eq_eval_map]
+  -- Map the resultant to `K`, where `Φₙ` stays monic and splits with the primitive roots as roots.
+  have hres : ((resultant (cyclotomic n ℤ) g : ℤ) : K) =
+      resultant (cyclotomic n K) (g.map (algebraMap ℤ K)) (cyclotomic n K).natDegree
+        g.natDegree := by
+    rw [← eq_intCast (algebraMap ℤ K), ← resultant_map_map, map_cyclotomic, hdeg]
+  have hroots : (cyclotomic n K).roots = (primitiveRoots n K).val := by
+    rw [cyclotomic_eq_prod_X_sub_primitiveRoots hζ, roots_prod_X_sub_C]
+  rw [hres, resultant_eq_prod_eval _ _ _ natDegree_map_le hsplit, hroots]
+  simp [(cyclotomic.monic n K).leadingCoeff, aeval_def, eval₂_eq_eval_map]
 
 /-- **Sign of resultants with `Φₙ`** (Prasolov, §3.3.6, for `g = Φₘ`): for `n ≥ 3` and every
 `g ∈ ℤ[X]`, `Res(Φₙ, g) ≥ 0`. The primitive `n`-th roots of unity are not real and come in pairs
@@ -140,7 +144,8 @@ absolute values. -/
 theorem resultant_cyclotomic_nonneg {n : ℕ} (hn : 2 < n) (g : ℤ[X]) :
     0 ≤ resultant (cyclotomic n ℤ) g := by
   have h := intCast_resultant_cyclotomic (Complex.isPrimitiveRoot_exp n (by omega)) g
-  rw [Complex.prod_eq_ofReal_prod_normSq (fun z hz ↦ ?_) (fun z hz ↦ ?_) (aeval_conj_int g)] at h
+  rw [Complex.prod_eq_ofReal_prod_normSq (fun z hz ↦ ?_) (fun z hz ↦ ?_)
+    (fun z _ ↦ aeval_conj_int g z)] at h
   · have h' : ((resultant (cyclotomic n ℤ) g : ℤ) : ℝ) =
         ∏ z ∈ primitiveRoots n ℂ with 0 < z.im, Complex.normSq (aeval z g) :=
       Complex.ofReal_injective (by rw [Complex.ofReal_intCast]; exact h)

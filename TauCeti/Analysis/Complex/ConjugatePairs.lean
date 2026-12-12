@@ -39,16 +39,17 @@ open ComplexConjugate
 namespace Complex
 
 /-- If a finite set `s` of complex numbers is stable under conjugation and contains no real
-number, and `f` commutes with conjugation, then `∏ z ∈ s, f z` is the real number
+number, and `f` commutes with conjugation on `s`, then `∏ z ∈ s, f z` is the real number
 `∏ z ∈ s with 0 < z.im, normSq (f z)`. -/
 theorem prod_eq_ofReal_prod_normSq {s : Finset ℂ} (hs : ∀ z ∈ s, conj z ∈ s)
-    (hre : ∀ z ∈ s, z.im ≠ 0) {f : ℂ → ℂ} (hf : ∀ z, f (conj z) = conj (f z)) :
+    (hre : ∀ z ∈ s, z.im ≠ 0) {f : ℂ → ℂ} (hf : ∀ z ∈ s, f (conj z) = conj (f z)) :
     ∏ z ∈ s, f z = ((∏ z ∈ s with 0 < z.im, normSq (f z) : ℝ) : ℂ) := by
   rw [← Finset.prod_filter_mul_prod_filter_not s (fun z ↦ 0 < z.im)]
   -- Conjugation maps the points with negative imaginary part onto those with positive part.
   have h : ∏ z ∈ s with ¬ 0 < z.im, f z = ∏ z ∈ s with 0 < z.im, conj (f z) := by
     refine Finset.prod_nbij' conj conj (fun z hz ↦ ?_) (fun z hz ↦ ?_)
-      (fun z _ ↦ conj_conj z) (fun z _ ↦ conj_conj z) (fun z _ ↦ by rw [hf, conj_conj])
+      (fun z _ ↦ conj_conj z) (fun z _ ↦ conj_conj z)
+      (fun z hz ↦ by rw [hf z (Finset.mem_filter.1 hz).1, conj_conj])
     · simp only [Finset.mem_filter] at hz ⊢
       refine ⟨hs z hz.1, ?_⟩
       rw [conj_im]
