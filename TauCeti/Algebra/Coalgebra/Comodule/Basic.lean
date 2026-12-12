@@ -118,6 +118,23 @@ theorem coact_coassoc_symm :
       (coact (R := R) (C := C) (M := M)).rTensor C ∘ₗ coact (R := R) (C := C) (M := M) :=
   LinearMap.ext coassoc_symm_apply
 
+/-- Coassociativity of a coaction `m ↦ ∑ m₀ ⊗ m₁`, read through three linear maps:
+`∑ e(m₀) ⊗ f(m₁) ⊗ g(m₂)` may be computed by first applying `g` to the coefficients `m₁` of `m`,
+and then `e ⊗ f` to the coaction of `m₀`. -/
+theorem lTensor_map_comp_comul_rTensor_coact {D E M' : Type*} [AddCommMonoid D] [Module R D]
+    [AddCommMonoid E] [Module R E] [AddCommMonoid M'] [Module R M']
+    (e : M →ₗ[R] M') (f : C →ₗ[R] D) (g : C →ₗ[R] E) (m : M) :
+    (TensorProduct.map f g ∘ₗ Coalgebra.comul).lTensor M' (e.rTensor C (coact m)) =
+      TensorProduct.assoc R M' D E
+        ((TensorProduct.map e f ∘ₗ coact).rTensor E (g.lTensor M (coact m))) := by
+  have h₁ (s : M ⊗[R] C) : (TensorProduct.map e f ∘ₗ coact).rTensor E (g.lTensor M s) =
+      TensorProduct.map (TensorProduct.map e f) g ((coact (R := R) (C := C)).rTensor C s) := by
+    rw [← LinearMap.comp_apply, LinearMap.rTensor_comp_lTensor, LinearMap.map_rTensor]
+  have h₂ (s : M ⊗[R] C) : (TensorProduct.map f g ∘ₗ Coalgebra.comul).lTensor M' (e.rTensor C s) =
+      TensorProduct.map e (TensorProduct.map f g) (Coalgebra.comul.lTensor M s) := by
+    rw [← LinearMap.comp_apply, LinearMap.lTensor_comp_rTensor, LinearMap.map_lTensor]
+  rw [h₁, h₂, ← TensorProduct.map_map_assoc, coassoc_apply]
+
 /-- Contracting the coaction against the counit recovers the vector. -/
 theorem rid_lTensor_counit_coact (m : M) :
     TensorProduct.rid R M (Coalgebra.counit.lTensor M (coact (R := R) (C := C) (M := M) m)) =
@@ -291,6 +308,19 @@ theorem map_coact_apply (f : Hom R C M N) (m : M) :
     TensorProduct.map f.toLinearMap LinearMap.id (coact (R := R) (C := C) (M := M) m) =
       coact (R := R) (C := C) (M := N) (f m) :=
   LinearMap.congr_fun (map_coact_eq f) m
+
+/-- Comodule morphisms preserve the vectors `m` with `∑ m₀ ⊗ g(m₁) = m ⊗ χ`: the image of a
+vector spanning a line stable under a subgroup spans a line on which the subgroup acts through the
+same character. -/
+theorem lTensor_coact_apply_eq_tmul {E : Type*} [AddCommMonoid E] [Module R E] (φ : Hom R C M N)
+    {g : C →ₗ[R] E} {m : M} {χ : E} (h : g.lTensor M (coact m) = m ⊗ₜ[R] χ) :
+    g.lTensor N (coact (φ m)) = φ m ⊗ₜ[R] χ := by
+  have hφ : g.lTensor N ∘ₗ TensorProduct.map φ.toLinearMap LinearMap.id =
+      TensorProduct.map φ.toLinearMap LinearMap.id ∘ₗ g.lTensor M := by
+    rw [LinearMap.lTensor_comp_map, LinearMap.map_comp_lTensor, LinearMap.comp_id,
+      LinearMap.id_comp]
+  rw [← φ.map_coact_apply, ← LinearMap.comp_apply, hφ, LinearMap.comp_apply, h,
+    TensorProduct.map_tmul, LinearMap.id_apply, Hom.coe_toLinearMap]
 
 /-- A comodule morphism commutes with taking a coaction component. -/
 @[simp]
