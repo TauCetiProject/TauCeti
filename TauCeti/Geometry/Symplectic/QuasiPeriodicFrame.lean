@@ -11,6 +11,7 @@ import Mathlib.Analysis.SpecialFunctions.SmoothTransition
 import TauCeti.Analysis.Matrix.Cartan.Realify.Basic
 import TauCeti.Analysis.Matrix.Exponential.Realify
 import TauCeti.Analysis.Matrix.UnitaryGroup.Connected
+import TauCeti.Analysis.Normed.Algebra.Exponential
 import TauCeti.Geometry.Symplectic.ConleyZehnder
 import TauCeti.Geometry.Symplectic.WittExtension
 import TauCeti.LinearAlgebra.BilinearForm.Isometry
@@ -114,7 +115,7 @@ theorem exists_contDiff_symplectic_path (Q : V →L[ℝ] V) (hQ : ∀ u v, ω (Q
     simp [L]
   have hexp : ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞)
       (exp : Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) ℝ → _) :=
-    contDiff_iff_contDiffAt.2 fun x ↦ (exp_analytic (𝕂 := ℝ) x).contDiffAt
+    NormedSpace.contDiff_exp ℝ
   have hβ := Real.smoothTransition.contDiff (n := ⊤)
   refine ⟨fun s ↦ L (exp (Real.smoothTransition s • X) * exp (Real.smoothTransition s • Y)),
     L.contDiff.comp ((hexp.comp (hβ.smul contDiff_const)).mul
@@ -155,9 +156,9 @@ theorem exists_contDiff_frame_comp_add_one {F : Type*} [NormedAddCommGroup F]
     (TauCeti.BilinForm.isIsometry_iff.2 hP).toIsometryGroup ω.nondegenerate.1
   let ρ : ω.toBilinForm.isometryGroup →* V →L[ℝ] V :=
     { toFun c := ((c : V ≃ₗ[ℝ] V).toContinuousLinearEquiv : V →L[ℝ] V)
-      map_one' := rfl
-      map_mul' _ _ := rfl }
-  have hρa (c : ω.toBilinForm.isometryGroup) (v : V) : ρ c v = (c : V ≃ₗ[ℝ] V) v := rfl
+      map_one' := by ext; simp
+      map_mul' _ _ := by ext; simp }
+  have hρa (c : ω.toBilinForm.isometryGroup) (v : V) : ρ c v = (c : V ≃ₗ[ℝ] V) v := by simp [ρ]
   have hρ (c : ω.toBilinForm.isometryGroup) (u v : V) : ω (ρ c u) (ρ c v) = ω u v :=
     LinearMap.mem_isometryGroup_iff.1 c.property u v
   have hP' : P = ρ b := by ext v; simp [hρa, b]
@@ -177,7 +178,8 @@ theorem exists_contDiff_frame_comp_add_one {F : Type*} [NormedAddCommGroup F]
     exact ((contDiff_const.clm_comp (hg.comp (by fun_prop))).contDiffAt).congr_of_eventuallyEq
       hev.symm
   · -- A composite of maps in the isometry group of `ω` and a linear symplectomorphism.
-    have hρi (c : ω.toBilinForm.isometryGroup) : (ρ c).IsInvertible := ⟨_, rfl⟩
+    have hρi (c : ω.toBilinForm.isometryGroup) : (ρ c).IsInvertible :=
+      ContinuousLinearMap.isInvertible_equiv
     have hgρ (s : ℝ) : ∃ c, ρ c = g s :=
       ⟨(TauCeti.BilinForm.isIsometry_iff.2 (hgω s)).toIsometryGroup ω.nondegenerate.1, by
         ext v; simp [hρa]⟩
