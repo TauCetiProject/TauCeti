@@ -29,7 +29,9 @@ both conditions by evaluating every word at the points of the sequence and compa
 images. The words of a level thus lie in the corresponding member of the stabilizer chain and move
 `p` to distinct points, and `Subgroup.prod_length_le_natCard_of_transversalCheck` bounds the order
 below by the product of their numbers. The first level has `1782` words, which send the point `0`
-to every point; this is the transitivity of the model.
+to every point; this is the transitivity of the model. The second level has `416` words, which
+fix the point `0` and send the point `1` to the points `1`, …, `416`, so these points lie in one
+orbit of the stabilizer of the point `0` (`TauCeti.Sporadic.Suz.mem_orbit_stabilizer_zero_one`).
 
 The words were found by a computer search in the Cayley graph of the model. They are private
 computation data: only the kernel-checked evaluations of the words at the seven points enter the
@@ -46,6 +48,8 @@ infinite group is `0`.
 ## Main declarations
 
 * `TauCeti.Sporadic.Suz.instIsPretransitive`: the model is transitive on its `1782` points.
+* `TauCeti.Sporadic.Suz.mem_orbit_stabilizer_zero_one`: the points `1`, …, `416` lie in the orbit
+  of the point `1` under the stabilizer of the point `0`.
 * `TauCeti.Sporadic.le_natCard_Suz`: the model has at least `448345497600` elements.
 * `TauCeti.Sporadic.le_natCard_group_Suz`: the presented group, when finite, has at least
   `448345497600` elements.
@@ -356,6 +360,29 @@ instance instIsPretransitive : IsPretransitive Suz (Fin 1782) :=
       rw [List.toFinset_card_of_nodup hnodup, List.length_map, hlen, Fintype.card_fin])
     obtain ⟨r, hr, rfl⟩ := List.mem_map.1 (List.mem_toFinset.1 (huniv ▸ Finset.mem_univ x))
     exact ⟨⟨r, mem_of_mem_transversal hr⟩, by rw [Subgroup.mk_smul, basePoint_zero]⟩
+
+/-! ### The second basic orbit -/
+
+/-- The finite check: the elements of the second level send the point `1` to the points `1`, …,
+`416`, in this order. -/
+private theorem map_transversal_one_apply_one :
+    (transversal 1).map (fun r ↦ (r 1).val) = List.range' 1 416 := by
+  decide +kernel
+
+/-- Each of the points `1`, …, `416` lies in the orbit of the point `1` under the stabilizer of
+the point `0` in the permutation model of the Suzuki sporadic group. -/
+theorem mem_orbit_stabilizer_zero_one {x : Fin 1782} (hx : x ≠ 0) (hle : x ≤ 416) :
+    x ∈ orbit (stabilizer Suz (0 : Fin 1782)) 1 := by
+  have hmem : x.val ∈ (transversal 1).map fun r ↦ (r 1).val := by
+    rw [map_transversal_one_apply_one, List.mem_range'_1]
+    exact ⟨Nat.one_le_iff_ne_zero.2 (Fin.val_ne_zero_iff.2 hx), Nat.lt_succ_of_le hle⟩
+  obtain ⟨r, hr, hrx⟩ := List.mem_map.1 hmem
+  have hfix := (sortedTransversalCheck_eq_true_iff.1 sortedTransversalCheck_eq_true 1
+    (by decide)).2.1 r hr 0 Nat.zero_lt_one
+  refine mem_orbit_iff.mpr
+    ⟨⟨⟨r, mem_of_mem_transversal hr⟩, mem_stabilizer_iff.mpr ?_⟩, Fin.ext ?_⟩
+  · simpa only [Subgroup.mk_smul, basePoint_zero] using hfix
+  · simpa only [Subgroup.mk_smul, Equiv.Perm.smul_def] using hrx
 
 end Suz
 

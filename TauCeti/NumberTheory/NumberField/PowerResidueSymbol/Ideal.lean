@@ -275,7 +275,8 @@ theorem powerResidueSymbolIdeal_mk_of_pow_eq_one (h𝔞 : (absNorm 𝔞).Coprime
 theorem map_powerResidueSymbolIdeal {L : Type*} [Field L] [NumberField L]
     [HasEnoughRootsOfUnity (𝓞 L) n] (𝔞 : Ideal (𝓞 K)) (σ : 𝓞 K ≃+* 𝓞 L) (α : 𝓞 K) :
     σ (powerResidueSymbolIdeal 𝔞 n (Quotient.mk 𝔞 α)) =
-      powerResidueSymbolIdeal (𝔞.map σ) n (Quotient.mk (𝔞.map σ) (σ α)) := by
+      powerResidueSymbolIdeal (𝔞.map (σ : 𝓞 K →+* 𝓞 L)) n
+        (Quotient.mk (𝔞.map (σ : 𝓞 K →+* 𝓞 L)) (σ α)) := by
   induction 𝔞 using UniqueFactorizationMonoid.induction_on_prime generalizing α with
   | h₁ =>
     -- At the zero ideal both symbols are the trivial character.
@@ -288,11 +289,12 @@ theorem map_powerResidueSymbolIdeal {L : Type*} [Field L] [NumberField L]
   | h₃ 𝔞 P h𝔞 hP ih =>
     have hP₀ : P ≠ ⊥ := hP.ne_zero
     have : P.IsMaximal := (isPrime_of_prime hP).isMaximal hP₀
-    have hσ {𝔟 : Ideal (𝓞 K)} (h𝔟 : 𝔟 ≠ ⊥) : 𝔟.map σ ≠ ⊥ :=
-      (map_eq_bot_iff_of_injective σ.injective).not.mpr h𝔟
+    have hσ {𝔟 : Ideal (𝓞 K)} (h𝔟 : 𝔟 ≠ ⊥) : 𝔟.map (σ : 𝓞 K →+* 𝓞 L) ≠ ⊥ :=
+      (map_eq_bot_iff_of_injective (f := (σ : 𝓞 K →+* 𝓞 L)) σ.injective).not.mpr h𝔟
     rw [Ideal.map_mul, powerResidueSymbolIdeal_mul_right hP₀ h𝔞,
       powerResidueSymbolIdeal_mul_right (hσ hP₀) (hσ h𝔞), map_mul, ih,
-      powerResidueSymbolIdeal_of_isMaximal P, powerResidueSymbolIdeal_of_isMaximal (P.map σ),
+      powerResidueSymbolIdeal_of_isMaximal P,
+      powerResidueSymbolIdeal_of_isMaximal (P.map (σ : 𝓞 K →+* 𝓞 L)),
       map_powerResidueSymbol P σ]
 
 /-- For `n = 2`, a quadratic nonresidue modulo `P` has symbol `1` at `P ^ 2`, although it is not
