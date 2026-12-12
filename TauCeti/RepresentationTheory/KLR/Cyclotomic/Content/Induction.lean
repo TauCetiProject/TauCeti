@@ -50,7 +50,7 @@ variable {I : Type u₁} {k : Type u₂} [Fintype I] [DecidableEq I] [CommRing k
 
 /-- Cyclotomic induction `R^Λ(β + ν)e(β,ν) ⊗_{R^Λ(β)} -`.
 For `ν = Finsupp.single i 1`, this is the unshifted cyclotomic functor `Fᵢ`. -/
-abbrev induction :
+abbrev inductionFunctor :
     ModuleCat.{v} (isIdempotentElem_mkAlgHom_contentIdempotent
       (P := P) (n := β.degree) (Λ := Λ) β).Corner ⥤
     ModuleCat.{max u₁ u₂ v} (isIdempotentElem_mkAlgHom_contentIdempotent
@@ -60,7 +60,7 @@ abbrev induction :
     (RingHomClass.toRingHom (contentInductionMap P Λ β.degree ν.degree β ν))
 
 /-- Frobenius reciprocity for cyclotomic induction and unshifted restriction. -/
-def inductionAdjunction : induction.{u₁, u₂, max u₁ u₂ v} P Λ β ν ⊣ restriction P Λ β ν :=
+def inductionAdjunction : inductionFunctor.{u₁, u₂, max u₁ u₂ v} P Λ β ν ⊣ restriction P Λ β ν :=
   (IsIdempotentElem.Induction.adjunction
     (isIdempotentElem_contentConcatIdempotent P Λ β.degree ν.degree β ν)
     (RingHomClass.toRingHom (contentInductionMap P Λ β.degree ν.degree β ν))).ofNatIsoRight
@@ -78,7 +78,7 @@ variable {P Λ β ν}
 original module by the restriction inclusion. This is not a simp lemma: simplification
 unfolds the composite restriction functor in its left-hand side. -/
 theorem restrictionInclusion_inductionAdjunction_homEquiv_apply
-    (f : (induction P Λ β ν).obj M ⟶ N) (m : M) :
+    (f : (inductionFunctor P Λ β ν).obj M ⟶ N) (m : M) :
     restrictionInclusion P Λ β ν N ((inductionAdjunction P Λ β ν).homEquiv M N f m) =
       f (IsIdempotentElem.Induction.tmul
         (isIdempotentElem_contentConcatIdempotent P Λ β.degree ν.degree β ν)
