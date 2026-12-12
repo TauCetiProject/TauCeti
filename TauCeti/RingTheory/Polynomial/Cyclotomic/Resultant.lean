@@ -35,9 +35,9 @@ and `3` the resultant is `± 4 = ± 2 ^ φ(3)`, while the ideal contains `2`.
 
 ## Main results
 
-* `TauCeti.natAbs_resultant_cyclotomic_mul_prime_pow`: `|Res(Φ_n, Φ_{n p ^ e})| = p ^ φ(n)` for a
+* `Nat.natAbs_resultant_cyclotomic_mul_prime_pow`: `|Res(Φ_n, Φ_{n p ^ e})| = p ^ φ(n)` for a
   prime `p` and `e ≠ 0`.
-* `TauCeti.natAbs_resultant_cyclotomic`: `|Res(Φ_m, Φ_n)| = cycloAdjIndex m n ^ φ(gcd(m, n))`.
+* `Nat.natAbs_resultant_cyclotomic`: `|Res(Φ_m, Φ_n)| = cycloAdjIndex m n ^ φ(gcd(m, n))`.
 
 ## References
 
@@ -50,9 +50,9 @@ and `3` the resultant is `± 4 = ± 2 ^ φ(3)`, while the ideal contains `2`.
 
 public section
 
-open Polynomial
+open Polynomial TauCeti
 
-namespace TauCeti
+namespace Nat
 
 /-- For a prime `p` and `e ≠ 0`, the resultant of `Φ_n` and `Φ_{n p ^ e}` over `ℤ` is
 `± p ^ φ(n)`. -/
@@ -100,4 +100,4 @@ theorem natAbs_resultant_cyclotomic (m n : ℕ) :
     rw [cycloAdjIndex_self_mul_prime_pow hm hp ha.ne', Nat.gcd_eq_left (dvd_mul_right m _)]
     exact natAbs_resultant_cyclotomic_mul_prime_pow m hp ha.ne'
 
-end TauCeti
+end Nat
