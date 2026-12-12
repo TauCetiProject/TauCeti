@@ -289,7 +289,7 @@ theorem exists_eq_fourier_mul_exp [Fact (0 < T)] (f : C(AddCircle T, ℂ))
   let eg : C(AddCircle T, ℂ) := ⟨fun x => Complex.exp (g x), by fun_prop⟩
   have heg : ∀ x, eg x ≠ 0 := fun _ => Complex.exp_ne_zero _
   have hfeq (x : AddCircle T) : f x = (AddCircle.fourier (T := T) d * eg) x := by
-    rw [ContinuousMap.mul_apply]
+    rw [mul_apply]
     exact hfg x
   have hd_eq : f.windingNumber hf = d := by
     rw [windingNumber_congr (g := AddCircle.fourier (T := T) d * eg) hf
@@ -468,8 +468,9 @@ private theorem pushedRootsProd_apply (M : Multiset ℂ) (δ : ℝ) (x : AddCirc
     pushedRootsProd (T := T) M δ x =
       (M.map fun r => AddCircle.fourier (T := T) 1 x - pushUnitCircleRoot r δ).prod := by
   have hprod : ∀ S : Multiset C(AddCircle T, ℂ), S.prod x = (S.map (· x)).prod :=
-    ((Pi.evalMonoidHom (fun _ : AddCircle T => ℂ) x).comp coeFnMonoidHom).map_multiset_prod
-  simp [pushedRootsProd, hprod, Function.comp_def]
+    ((Pi.evalMonoidHom (fun _ : AddCircle T => ℂ) x).comp
+      (FunLike.coeMonoidHom C(AddCircle T, ℂ) (AddCircle T) (fun _ ↦ ℂ))).map_multiset_prod
+  simp [pushedRootsProd, hprod]
 
 private theorem pushedRootsProd_apply_ne_zero (M : Multiset ℂ) {δ : ℝ} (hδ0 : 0 < δ)
     (hδ1 : δ < 1) (x : AddCircle T) :
@@ -534,7 +535,7 @@ private theorem exists_norm_sub_lt_windingNumber_ne_of_eq_fourier_mul_eval [Fact
             r).prod) := by
       rw [(IsAlgClosed.splits P).eval_eq_prod_roots, ← Multiset.cons_erase hz₀_mem,
         Multiset.map_cons, Multiset.prod_cons]
-    simp only [rootPushFamily, ContinuousMap.mul_apply, ContinuousMap.sub_apply,
+    simp only [rootPushFamily, mul_apply, sub_apply,
       ContinuousMap.const_apply, mul_zero, add_zero, Complex.ofReal_one, one_mul,
       pushedRootsProd_apply, pushUnitCircleRoot, sub_zero, ite_self, hP x, hsplit]
     ring

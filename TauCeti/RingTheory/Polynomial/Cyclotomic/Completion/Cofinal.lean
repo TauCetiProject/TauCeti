@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Basic
-public import TauCeti.RingTheory.Polynomial.FamilyLimit
+public import TauCeti.RingTheory.Polynomial.FamilyLimit.Basic
 import TauCeti.Algebra.Group.Pow
 import TauCeti.RingTheory.AdjoinRoot.Basic
 

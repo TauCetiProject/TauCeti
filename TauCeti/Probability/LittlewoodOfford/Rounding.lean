@@ -7,6 +7,7 @@ module
 
 public import Mathlib.NumberTheory.Zsqrtd.GaussianInt
 public import TauCeti.Probability.LittlewoodOfford.Concentration
+public import TauCeti.Probability.LittlewoodOfford.ControlledSecondMoment
 import TauCeti.Analysis.Complex.GridCover
 
 /-!
@@ -42,6 +43,14 @@ on a fixed lattice whose concentration probability is large.
   within `h` of `(2 β)⁻¹ v` in every coordinate and satisfies
   `p_{β,x}(v) ≤ exp(π (1 / 2 + T n h)²) P_1(V) + n P(|x| > T)`, where `P_1` is computed for the
   conditional measure `ν[|closedBall 0 T]` (the zero measure if the disc `|x| ≤ T` is null).
+* `TauCeti.Probability.exists_smallBallProb_le_mul_ofReal_exp_mul_concentrationProb_cond_add`: the
+  same reduction at the radius `β / s` for `s > 0`: the lattice vector lies within `h` of
+  `s v / (2 β)`, at the cost of a factor `(1 + 2 s)²` in front of the bound. With `s = 50`, a
+  `24`-net of the lattice vectors gives a `β`-net of the weights when `h ≤ 1` and `β > 0`.
+* `TauCeti.Probability.HasControlledSecondMoment.exists_div_le_concentrationProb_cond`: for steps
+  with `κ`-controlled second moment, `T > 0`, `h > 0`, `s > 0`, `T n h ≤ 1 / 2` and
+  `2 (1 + 2 s)² n κ ≤ p T²`, a walk with `p_{β,x}(v) ≥ p` has such a lattice vector `V` with
+  `P_1(V) ≥ p / (2 (1 + 2 s)² exp π)`.
 
 ## References
 
@@ -140,5 +149,99 @@ theorem exists_smallBallProb_le_ofReal_exp_mul_concentrationProb_cond_add (ν : 
   refine (smallBallProb_le_ofReal_exp_mul_concentrationProb_of_sum_norm_sub_le _ hbdd _ hsum
     β).trans (ENNReal.ofReal_le_ofReal ?_)
   exact mul_le_mul_of_nonneg_right (exp_le_exp.2 hexp) (concentrationProb_nonneg _ _ _)
+
+/-- **Reduction at the radius `β / s`.** Let `ν` be a probability measure on `ℂ`, let `h > 0` and
+`s > 0`, let `β` be any real number, and let `n` be the number of weights. Some vector `V` of the
+Gaussian lattice `h (ℤ + ℤ i)ⁿ`, with coordinates `Vᵢ = h gᵢ` for Gaussian integers `gᵢ`, lies
+within `h` of `s v / (2 β)` in every coordinate and satisfies
+`p_{β,x}(v) ≤ (1 + 2 s)² (exp(π (1 / 2 + T n h)²) P_1(V) + n P(|x| > T))`, where `P_1(V)` is the
+concentration probability for the conditional measure `ν[|closedBall 0 T]` (the zero measure if
+the disc `|x| ≤ T` is null). For `β > 0` the disc of radius `β` is covered by at most `(1 + 2 s)²`
+discs of radius `β / s`, at which the weights are rounded. For `β < 0` the bound is trivial, since
+`p_{β,x}(v) = 0`. For `β = 0` the vector `s v / (2 β)` is `0` by the convention `x / 0 = 0`, and
+the bound is the radius-`0` case of
+`TauCeti.Probability.exists_smallBallProb_le_ofReal_exp_mul_concentrationProb_cond_add`, weakened
+by the factor `(1 + 2 s)² ≥ 1`. For `s = 1` the statement is that theorem weakened by the factor
+`(1 + 2 s)² = 9`. For `β > 0`, a larger `s` makes nets of lattice vectors at a fixed scale useful:
+if `‖Vᵢ - V'ᵢ‖ ≤ s / 2 - h` for every `i`, then `‖vᵢ - (2 β / s) V'ᵢ‖ ≤ β`, so a net of the lattice
+vectors at the scale `s / 2 - h` yields a `β`-net of the weights, while the factor `(1 + 2 s)²`
+does not depend on the number of weights. -/
+theorem exists_smallBallProb_le_mul_ofReal_exp_mul_concentrationProb_cond_add (ν : Measure ℂ)
+    [IsProbabilityMeasure ν] (T : ℝ) {h : ℝ} (hh : 0 < h) (v : ι → ℂ) (β : ℝ) {s : ℝ}
+    (hs : 0 < s) :
+    ∃ g : ι → GaussianInt, (∀ i, ‖s * v i / (2 * β) - h * (g i : ℂ)‖ ≤ h) ∧
+      smallBallProb ν v β ≤ ENNReal.ofReal ((1 + 2 * s) ^ 2) *
+        (ENNReal.ofReal (rexp (π * (1 / 2 + T * Fintype.card ι * h) ^ 2) *
+          concentrationProb (ν[|closedBall 0 T]) 1 fun i ↦ h * (g i : ℂ)) +
+          Fintype.card ι * ν (closedBall 0 T)ᶜ) := by
+  obtain ⟨g, hg, hle⟩ :=
+    exists_smallBallProb_le_ofReal_exp_mul_concentrationProb_cond_add ν T hh v (β / s)
+  refine ⟨g, fun i ↦ ?_, ?_⟩
+  · have hv : v i / (2 * ((β / s : ℝ) : ℂ)) = s * v i / (2 * β) := by
+      push_cast
+      rw [mul_div_assoc', div_div_eq_mul_div, mul_comm (v i)]
+    exact hv ▸ hg i
+  rcases lt_trichotomy β 0 with hβ | rfl | hβ
+  · simp [hβ]
+  · -- At radius `0` no covering is needed, and the factor `(1 + 2 s)²` is at least `1`.
+    rw [zero_div] at hle
+    exact hle.trans (le_mul_of_one_le_left zero_le
+      (ENNReal.one_le_ofReal.2 (one_le_pow₀ (by linarith))))
+  · have hR : 2 * β / (β / s) = 2 * s := by field_simp
+    calc smallBallProb ν v β
+        ≤ ENNReal.ofReal ((1 + 2 * β / (β / s)) ^ 2) * smallBallProb ν v (β / s) :=
+          smallBallProb_le_mul_smallBallProb ν v β (div_pos hβ hs)
+      _ ≤ _ := by
+          rw [hR]
+          gcongr
+
+/-- **Lattice weights with a large concentration probability.** Let the steps have a law `ν` with
+`κ`-controlled second moment, let `n` be the number of weights, let `β` be any real number, and
+let `T > 0`, `h > 0`, `s > 0` and `p` satisfy `T n h ≤ 1 / 2` and `2 (1 + 2 s)² n κ ≤ p T²`. If
+the walk with weights `v` has small ball probability `p_{β,x}(v) ≥ p`, then some vector `V` of the
+Gaussian lattice `h (ℤ + ℤ i)ⁿ`, with coordinates `Vᵢ = h gᵢ`, lies within `h` of `s v / (2 β)` in
+every coordinate and has concentration probability `P_1(V) ≥ p / (2 (1 + 2 s)² exp π)` for the
+steps conditioned on `|x| ≤ T`. For `β > 0` this is the reduction with which Tao and Vu open the
+proof of their inverse Littlewood–Offord theorem, at the radius `β / s` and with the truncation
+level `T` large enough for the tail `n P(|x| > T) ≤ n κ / T²` to be at most `p / (2 (1 + 2 s)²)`.
+For `β < 0`, `p_{β,x}(v) = 0`, so the hypothesis forces `p ≤ 0` and the bound on `P_1(V)` is
+trivial. For `β = 0` the vector `s v / (2 β)` is `0` by the convention `x / 0 = 0`. -/
+theorem HasControlledSecondMoment.exists_div_le_concentrationProb_cond {ν : Measure ℂ}
+    [IsProbabilityMeasure ν] {κ : ℝ} (hν : HasControlledSecondMoment ν κ) {T h β s p : ℝ}
+    (hT : 0 < T) (hh : 0 < h) (hTh : T * Fintype.card ι * h ≤ 1 / 2) (hs : 0 < s)
+    (hκ : 2 * (1 + 2 * s) ^ 2 * Fintype.card ι * κ ≤ p * T ^ 2) {v : ι → ℂ}
+    (hp : ENNReal.ofReal p ≤ smallBallProb ν v β) :
+    ∃ g : ι → GaussianInt, (∀ i, ‖s * v i / (2 * β) - h * (g i : ℂ)‖ ≤ h) ∧
+      p / (2 * (1 + 2 * s) ^ 2 * rexp π) ≤
+        concentrationProb (ν[|closedBall 0 T]) 1 fun i ↦ h * (g i : ℂ) := by
+  obtain ⟨g, hg, hle⟩ :=
+    exists_smallBallProb_le_mul_ofReal_exp_mul_concentrationProb_cond_add ν T hh v β hs
+  refine ⟨g, hg, ?_⟩
+  set P := concentrationProb (ν[|closedBall 0 T]) 1 fun i ↦ h * (g i : ℂ)
+  have hP : 0 ≤ P := concentrationProb_nonneg _ _ _
+  have hκ0 := hν.pos
+  -- Since `0 ≤ T n h ≤ 1 / 2`, the exponential factor is at most `exp π`.
+  have hE : rexp (π * (1 / 2 + T * Fintype.card ι * h) ^ 2) ≤ rexp π := by
+    have h0 : 0 ≤ T * Fintype.card ι * h := by positivity
+    refine exp_le_exp.2 (mul_le_of_le_one_right pi_pos.le ?_)
+    nlinarith
+  -- Chebyshev's inequality bounds the truncation loss by `n κ / T²`.
+  have htail : (Fintype.card ι : ℝ≥0∞) * ν (closedBall 0 T)ᶜ ≤
+      ENNReal.ofReal (Fintype.card ι * (κ / T ^ 2)) := by
+    rw [ENNReal.ofReal_mul (Nat.cast_nonneg _), ENNReal.ofReal_natCast]
+    gcongr
+    exact hν.measure_compl_closedBall_le hT
+  have hreal : p ≤ (1 + 2 * s) ^ 2 * (rexp π * P + Fintype.card ι * (κ / T ^ 2)) := by
+    have h₁ : ENNReal.ofReal p ≤ ENNReal.ofReal ((1 + 2 * s) ^ 2) *
+        (ENNReal.ofReal (rexp π * P) + ENNReal.ofReal (Fintype.card ι * (κ / T ^ 2))) := by
+      refine hp.trans (hle.trans ?_)
+      gcongr
+    rwa [← ENNReal.ofReal_add (by positivity) (by positivity),
+      ← ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_le_ofReal_iff (by positivity)] at h₁
+  have hloss : (1 + 2 * s) ^ 2 * (Fintype.card ι * (κ / T ^ 2)) ≤ p / 2 := by
+    rw [mul_div_assoc', mul_div_assoc', div_le_div_iff₀ (by positivity) two_pos]
+    nlinarith
+  rw [div_le_iff₀ (by positivity)]
+  nlinarith
 
 end TauCeti.Probability

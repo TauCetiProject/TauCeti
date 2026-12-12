@@ -68,6 +68,11 @@ The third holds for any invertible Gram matrix `J` and self-adjoint unit `ρ`:
   unitary group, then `(x - 1) / ρ` has size `i + 4`
   (`TauCeti.GramSize.LengthsDifferLe.smul_sub_one_mem_matsOfSize`): `x` is close to `1`.
 
+The third statement rests on the estimate that `J⁻¹ Mᴴ J` has size `i + 4` when `M` has size `i`
+(`TauCeti.GramSize.gram_inv_mul_conjTranspose_mul_gram_mem_matsOfSize`), which also shows that the
+inverse of an isometry of size `i` has size `i + 4`
+(`TauCeti.GramSize.inv_mem_matsOfSize_of_mem_unitaryGroupOf`).
+
 The proof of the first statement splits a vector `ω` orthogonal below `a` as
 `ω = ω₀ + ⟨e_a, ω⟩ ζ` along the dual `ζ`, with `ω₀` orthogonal below `a + 1`. The component `ω₀`
 is compared by hypothesis; its lift `ω₀'` is congruent to `ω₀` only below `a + 1`, and its
@@ -274,6 +279,28 @@ theorem IsHead.star {j : ℕ} {p : ℕ → Aˣ} (h : S.IsHead j p) : S.IsHead j 
   rw [hprod, ← star_inv, Units.coe_star, S.star_mem_iff]
   exact h l hl
 
+/-! ### Inverses of isometries -/
+
+section Unitary
+
+variable (S)
+
+/-- For a matrix `M` of size `i`, the matrix `J⁻¹ Mᴴ J` has size `i + 4`. -/
+theorem gram_inv_mul_conjTranspose_mul_gram_mem_matsOfSize {M : Matrix ι ι A} {i : ℕ}
+    (hM : M ∈ S.matsOfSize i) : J⁻¹ * Mᴴ * J ∈ S.matsOfSize (i + 4) := by
+  have h₁ := S.mul_mem_matsOfSize S.gram_inv_mem_matsOfSize
+    ((S.conjTranspose_mem_matsOfSize_iff).mpr hM)
+  exact S.mem_matsOfSize_of_le (S.mul_mem_matsOfSize h₁ S.gram_mem_matsOfSize) (by omega)
+
+/-- The inverse of an isometry of size `i` of an invertible Gram matrix has size `i + 4`. -/
+theorem inv_mem_matsOfSize_of_mem_unitaryGroupOf (hJ : IsUnit J) {x : GL ι A}
+    (hx : x ∈ unitaryGroupOf J) {i : ℕ} (h : (x : Matrix ι ι A) ∈ S.matsOfSize i) :
+    ((x⁻¹ : GL ι A) : Matrix ι ι A) ∈ S.matsOfSize (i + 4) := by
+  rw [val_inv_of_mem_unitaryGroupOf hJ hx]
+  exact S.gram_inv_mul_conjTranspose_mul_gram_mem_matsOfSize h
+
+end Unitary
+
 /-! ### Comparing the lengths at two points -/
 
 variable {e : ℕ → ι → A} {ρ : Aˣ} {g g' : GL ι A}
@@ -285,7 +312,7 @@ private theorem star_dotProduct_mulVec_mem_of_inducedLengthLe (hg : g ∈ unitar
     (hω : ∀ b < a, star (e b) ⬝ᵥ J *ᵥ ω = 0) (hωg : S.LengthLeAt g i ω) :
     star (e a) ⬝ᵥ J *ᵥ ω ∈ S.ofSize (c + i + 3) := by
   obtain ⟨e₁, he₁, he₁g⟩ := h
-  rw [star_dotProduct_mulVec_eq_of_sub_mem_span (by rintro _ ⟨b, hb, rfl⟩; exact hω b hb) he₁,
+  rw [star_dotProduct_eq_of_sub_mem_span (by rintro _ ⟨b, hb, rfl⟩; exact hω b hb) he₁,
     ← mem_unitaryGroupOf_iff_forall_dotProduct.mp (inv_mem hg)]
   exact S.star_dotProduct_mulVec_mem (lengthLeAt_iff.mp he₁g) (lengthLeAt_iff.mp hωg)
 
@@ -327,7 +354,7 @@ private theorem inv_mul_mem_of_add_eq_sub [Nonempty ι] (hJ : J.IsHermitian)
       (by rintro _ ⟨b', hb', rfl⟩; exact he b hb b' (Nat.le_of_lt_succ hb')) hsp
     simpa [mulVec_sub, hω₀ b (by omega)] using h0
   have hζζ'ω₀' : star ζ ⬝ᵥ J *ᵥ ω₀' = star ζ' ⬝ᵥ J *ᵥ ω₀' :=
-    star_dotProduct_mulVec_eq_of_sub_mem_span (by rintro _ ⟨b, hb, rfl⟩; exact hω₀' b hb) hζζ'
+    star_dotProduct_eq_of_sub_mem_span (by rintro _ ⟨b, hb, rfl⟩; exact hω₀' b hb) hζζ'
   -- Read at `g⁻¹` and `g'⁻¹`, which preserve the form, `μ` is a difference of two nearby values.
   have hμ' : μ = star (((g⁻¹ : GL ι A) : Matrix ι ι A) *ᵥ ζ) ⬝ᵥ
       J *ᵥ (((g⁻¹ : GL ι A) : Matrix ι ι A) *ᵥ ω₀) -
@@ -463,10 +490,7 @@ theorem LengthsDifferLe.smul_sub_one_mem_matsOfSize (hJ : IsUnit J) {x : GL ι A
     rw [hxJ]
     simp [hM, hρ', Matrix.mul_sub, Matrix.sub_mul, hJJ, star_eq_conjTranspose, smul_sub]
   rw [hkey, neg_mem_matsOfSize_iff]
-  have h₁ := S.mul_mem_matsOfSize S.gram_inv_mem_matsOfSize
-    ((S.conjTranspose_mem_matsOfSize_iff).mpr hMS)
-  have h₂ := S.mul_mem_matsOfSize h₁ S.gram_mem_matsOfSize
-  exact S.mem_matsOfSize_of_le h₂ (by omega)
+  exact S.gram_inv_mul_conjTranspose_mul_gram_mem_matsOfSize hMS
 
 end GramSize
 

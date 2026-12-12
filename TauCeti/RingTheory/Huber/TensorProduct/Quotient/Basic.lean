@@ -219,8 +219,7 @@ theorem ker_map (hφ : IsOpenQuotientMap φ) (hψ : IsOpenQuotientMap ψ) :
     have hr : (toCompletion A B C).comp ((includeRight : C →ₐ[A] B ⊗[A] C) : C →+* B ⊗[A] C) =
         inr A B C := RingHom.ext fun c ↦ by simp
     rw [Algebra.TensorProduct.ker_mapRingHom_id hφA hψA hφ.surjective hψ.surjective,
-      Ideal.map_sup, AlgHom.coe_ideal_map, AlgHom.coe_ideal_map, Ideal.map_map, Ideal.map_map,
-      hl, hr]
+      Ideal.map_sup, Ideal.map_map, Ideal.map_map, hl, hr]
   refine le_antisymm (fun x hx ↦ ?_) fun x hx ↦ ?_
   · let _ := tensorTopology A B C
     let _ := tensorTopology A B' C'

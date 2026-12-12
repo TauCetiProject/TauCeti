@@ -19,7 +19,9 @@ as `s` grows (`MeasureTheory.Lp.vanishingOn_anti`), is everything for `s = ∅`
 (`MeasureTheory.Lp.vanishingOn_empty`) and turns unions into intersections
 (`MeasureTheory.Lp.vanishingOn_union`). Splitting along a null measurable set `t` decomposes it
 as `vanishingOn (s ∪ t) ⊔ vanishingOn (s ∪ tᶜ)`
-(`MeasureTheory.Lp.vanishingOn_union_sup_vanishingOn_union_compl`). It is the kernel of the
+(`MeasureTheory.Lp.vanishingOn_union_sup_vanishingOn_union_compl`), so if the sections vanishing
+off `s` have infinite rank, so do those vanishing off `s \ t` or off `s ∩ t`
+(`MeasureTheory.Lp.not_finite_vanishingOn_compl_diff_or_inter`). It is the kernel of the
 cut-off to `s` (`MeasureTheory.Lp.mem_vanishingOn_iff_indicatorMultiplication_eq_zero`), and the
 cut-off to the complement of `s` lands in it
 (`MeasureTheory.Lp.indicatorMultiplication_compl_mem_vanishingOn`).
@@ -101,6 +103,21 @@ theorem vanishingOn_union_sup_vanishingOn_union_compl {s t : Set α} (ht : NullM
   filter_upwards [Lp.coeFn_add (h₁.toLp _) (h₂.toLp _), h₁.coeFn_toLp, h₂.coeFn_toLp]
     with x hx hx₁ hx₂
   rw [hx, Pi.add_apply, hx₁, hx₂, add_comm, indicator_self_add_compl_apply]
+
+/-- **Infinite rank survives a split.** If the sections vanishing off `s` do not form a finite
+module, then for a null measurable set `t` the sections vanishing off `s \ t`, or those vanishing
+off `s ∩ t`, do not form a finite module: the first module is the sum of the other two. -/
+theorem not_finite_vanishingOn_compl_diff_or_inter {s t : Set α} (ht : NullMeasurableSet t μ)
+    (h : ¬ Module.Finite 𝕜 (vanishingOn 𝕜 F p μ sᶜ)) :
+    ¬ Module.Finite 𝕜 (vanishingOn 𝕜 F p μ (s \ t)ᶜ) ∨
+      ¬ Module.Finite 𝕜 (vanishingOn 𝕜 F p μ (s ∩ t)ᶜ) := by
+  by_contra! hfin
+  obtain ⟨_, _⟩ := hfin
+  have hsplit : vanishingOn 𝕜 F p μ sᶜ =
+      vanishingOn 𝕜 F p μ (s \ t)ᶜ ⊔ vanishingOn 𝕜 F p μ (s ∩ t)ᶜ := by
+    rw [sdiff_eq, compl_inter, compl_inter, compl_compl]
+    exact (vanishingOn_union_sup_vanishingOn_union_compl ht).symm
+  exact h (hsplit ▸ inferInstance)
 
 section Indicator
 

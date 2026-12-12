@@ -201,7 +201,7 @@ theorem symPowerMatrixCoeff_mem_algebraicFunctionsDegreeLE
         polynomialAction_eq_linearSubst_transpose, polynomialAction_eq_linearSubst_transpose]
       exact hm
     simp [LinearMap.trace_eq_matrix_trace K b, LinearMap.toMatrix_mul, Matrix.trace,
-      Matrix.mul_apply, hc, Finset.sum_apply]
+      Matrix.mul_apply, hc]
   rw [h]
   refine Submodule.sum_mem _ fun s _ ↦ Submodule.sum_mem _ fun t _ ↦ Submodule.smul_mem _ _ ?_
   rw [polynomialAction_eq_linearSubst_transpose, ← prod_map_X_eq_monomial, map_multiset_prod,
@@ -250,8 +250,9 @@ private theorem polynomialRestriction_X_pow_not_mem
     polynomialRestriction K G (X (0, 0) ^ (m + 1)) ∉ algebraicFunctionsDegreeLE K G m := by
   intro h
   obtain ⟨Q, hQ, hQe⟩ := (mem_algebraicFunctionsDegreeLE_iff K G).mp h
-  have hker : X (0, 0) ^ (m + 1) - Q ∈ RingHom.ker (polynomialRestriction K G) := by
-    rw [RingHom.mem_ker, map_sub, hQe, sub_self]
+  have hker : X (0, 0) ^ (m + 1) - Q ∈
+      RingHom.ker (polynomialRestriction K G : MvPolynomial (Fin 2 × Fin 2) K →+* C(G, K)) := by
+    rw [RingHom.mem_ker, map_sub, RingHom.coe_coe, hQe, sub_self]
   rw [ker_polynomialRestriction_fin_two K hG, Ideal.mem_span_singleton'] at hker
   obtain ⟨S, hS⟩ := hker
   let c : Fin 2 × Fin 2 → MvPolynomial Unit K := fun ij ↦ ![![X (), 1], ![-1, 0]] ij.1 ij.2

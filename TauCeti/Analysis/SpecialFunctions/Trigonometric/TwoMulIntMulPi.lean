@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 
 /-!
-# `sin` and `cos` at `2kπ ± x`, `|sin|` at `x + kπ`, `cos` at `x - kπ`, and complex `cos` at `kπ`
+# `sin` and `cos` shifted by integer multiples of `π`, and at half-odd multiples of `π`
 
 Mathlib's `Real.cos_eq_cos_iff` describes the solutions of `cos x = cos y` in the form
 `y = 2 k π + x` or `y = 2 k π − x` with `k : ℤ`, while its periodicity lemmas
@@ -19,7 +19,8 @@ an integer multiple of `π` only changes the sign of the sine, so `|sin (x + k �
 (<https://github.com/bjbraams/lean-DLMF>), file
 `DLMF/AsymptoticApproximations/Basics/OrderSymbols.lean`. Likewise, at a multiple `y` of `π`,
 where `sin y = 0`, `cos (x - y) = cos x cos y`. Finally, `cos (k π) = (−1)ᵏ` holds for
-the complex cosine as for the real one.
+the complex cosine as for the real one, and at the half-odd multiples `(k + 1/2)π` of `π`,
+`cos ((k + 1/2)π) = 0` and `sin ((k + 1/2)π) = (−1)ᵏ`.
 
 ## Main results
 
@@ -30,6 +31,8 @@ the complex cosine as for the real one.
 * `Real.abs_sin_add_int_mul_pi`: `|sin (x + k π)| = |sin x|`.
 * `Real.cos_sub_of_sin_eq_zero`: `cos (x - y) = cos x cos y` at a multiple `y` of `π`.
 * `Complex.cos_int_mul_pi`: `cos (k π) = (−1)ᵏ` for complex `cos`.
+* `Complex.cos_intCast_add_one_half_mul_pi`, `Complex.sin_intCast_add_one_half_mul_pi`:
+  `cos ((k + 1/2)π) = 0` and `sin ((k + 1/2)π) = (−1)ᵏ` for complex `cos` and `sin`.
 -/
 
 public section
@@ -76,5 +79,13 @@ open scoped Real
 /-- `cos (n π) = (−1)ⁿ` for an integer `n`, the complex form of Mathlib's `Real.cos_int_mul_pi`. -/
 theorem cos_int_mul_pi (n : ℤ) : cos (n * π) = (-1) ^ n := by
   simpa using congrArg ((↑) : ℝ → ℂ) (Real.cos_int_mul_pi n)
+
+/-- `cos ((k + 1/2) π) = 0` for an integer `k`. -/
+theorem cos_intCast_add_one_half_mul_pi (k : ℤ) : cos (((k : ℂ) + 1 / 2) * π) = 0 := by
+  rw [add_mul, one_div_mul_eq_div, cos_add_pi_div_two, sin_int_mul_pi, neg_zero]
+
+/-- `sin ((k + 1/2) π) = (−1)ᵏ` for an integer `k`. -/
+theorem sin_intCast_add_one_half_mul_pi (k : ℤ) : sin (((k : ℂ) + 1 / 2) * π) = (-1) ^ k := by
+  rw [add_mul, one_div_mul_eq_div, sin_add_pi_div_two, cos_int_mul_pi]
 
 end Complex

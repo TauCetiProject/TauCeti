@@ -58,6 +58,8 @@ tangent vector is the value of the metric dual of a smooth one-form.
   metric dual of a one-form `σ` is the metric dual of the covariant derivative of `σ`.
 * `TauCeti.SmoothForm.codifferential_apply_eq_neg_sum_leviCivitaConnection`: the codifferential
   of a two-form is `(d*F)(v) = -∑ᵢ (∇_{eᵢ} F)(eᵢ, v)`.
+* `TauCeti.SmoothForm.mextDerivₗ_one_apply_eq_inner_leviCivitaConnection`: the exterior derivative
+  of a one-form is `dσ(u, w) = ⟪∇_u σ♯, w⟫ - ⟪∇_w σ♯, u⟫`.
 
 ## References
 
@@ -167,6 +169,26 @@ private theorem wedge_hodgeStar_eq_neg_hodgeStar_interiorMetricDual {l : ℕ}
     _root_.smul_apply, smul_eq_mul, neg_one_mul, Orientation.formHodgeStar_apply_comp_cast,
     Pi.neg_apply, _root_.neg_apply, RoughForm.hodgeStar_apply]
 
+/-- **The exterior derivative of a one-form through the Levi-Civita connection**: for a smooth
+one-form `σ` with metric dual `σ♯`, `dσ(u, w) = ⟪∇_u σ♯, w⟫ - ⟪∇_w σ♯, u⟫`. -/
+theorem mextDerivₗ_one_apply_eq_inner_leviCivitaConnection (σ : SmoothForm I M ℝ 1) (x : M)
+    (u w : TangentSpace I x) :
+    (mextDerivₗ I 1 σ).val x ![u, w] =
+      ⟪leviCivitaConnection I M (RoughForm.metricDual σ.val) x u, w⟫ -
+        ⟪leviCivitaConnection I M (RoughForm.metricDual σ.val) x w, u⟫ := by
+  set Y := RoughForm.metricDual σ.val
+  have hσ : σ.val = fun y ↦ ContinuousAlternatingMap.ofSubsingleton ℝ (TangentSpace I y) ℝ
+      (0 : Fin 1) (innerSL ℝ (Y y)) :=
+    funext fun y ↦ RoughForm.apply_eq_ofSubsingleton_innerSL_metricDual (α := σ.val)
+  have hY : MDiffAt (T% Y) x := σ.mdifferentiableAt_metricDual x
+  -- `dσ` is the alternation of `∇σ`, and `∇σ` is `u ↦ ⟪∇_u σ♯, ·⟫`.
+  rw [mextDerivₗ_apply, hσ,
+    (leviCivitaConnection I M).mextDeriv_ofSubsingleton_of_torsion_eq_zero
+      (by rw [torsion_leviCivitaConnection_eq_zero]; rfl) (MDifferentiableAt.innerSL_bundle hY),
+    (isMetricCompatible_leviCivitaConnection I).hom_trivial_innerSL hY,
+    (isMetricCompatible_leviCivitaConnection I).hom_trivial_innerSL hY]
+  simp only [innerSL_apply_apply]
+
 /-- `⟨dσ, F⟩ = ∑ᵢ F(eᵢ, ∇_{eᵢ} σ♯)` in every orthonormal basis `(eᵢ)`. -/
 private theorem alternatingFormInner_mextDeriv_eq_sum (σ : SmoothForm I M ℝ 1)
     (F : SmoothForm I M ℝ 2) (x : M) {ι : Type*} [Fintype ι]
@@ -179,27 +201,20 @@ private theorem alternatingFormInner_mextDeriv_eq_sum (σ : SmoothForm I M ℝ 1
     (ContinuousAlternatingMap.ofSubsingletonLIE (𝕜 := ℝ) (E := TangentSpace I x) (F := ℝ)
       (ι := Fin 1) 0).toContinuousLinearEquiv.toContinuousLinearMap ∘L
         (innerSL ℝ (E := TangentSpace I x)) ∘L (leviCivitaConnection I M Y x)
-  have hσ : σ.val = fun y ↦ ContinuousAlternatingMap.ofSubsingleton ℝ (TangentSpace I y) ℝ
-      (0 : Fin 1) (innerSL ℝ (Y y)) :=
-    funext fun y ↦ RoughForm.apply_eq_ofSubsingleton_innerSL_metricDual (α := σ.val)
-  have hY : MDiffAt (T% Y) x := σ.mdifferentiableAt_metricDual x
-  -- `dσ` is the alternation of `∇σ`, and metric compatibility makes `∇σ` be `u ↦ ⟪∇_u Y, ·⟫`.
+  -- `dσ` is the alternation of `u ↦ ⟪∇_u Y, ·⟫`.
   have hd : (mextDerivₗ I 1 σ).val x = ContinuousAlternatingMap.alternatizeUncurryFin f := by
     ext v
     have hv : v = ![v 0, v 1] := (FinVec.etaExpand_eq v).symm
-    rw [mextDerivₗ_apply, hσ, hv,
-      (leviCivitaConnection I M).mextDeriv_ofSubsingleton_of_torsion_eq_zero
-        (by rw [torsion_leviCivitaConnection_eq_zero]; rfl) (MDifferentiableAt.innerSL_bundle hY),
-      (isMetricCompatible_leviCivitaConnection I).hom_trivial_innerSL hY,
-      (isMetricCompatible_leviCivitaConnection I).hom_trivial_innerSL hY,
+    rw [hv, mextDerivₗ_one_apply_eq_inner_leviCivitaConnection,
       ContinuousAlternatingMap.alternatizeUncurryFin_apply, Fin.sum_univ_two]
-    simp only [f, ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
+    simp only [f, Y, ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
       LinearIsometryEquiv.coe_toContinuousLinearEquiv,
       ContinuousAlternatingMap.ofSubsingletonLIE_apply,
       ContinuousAlternatingMap.ofSubsingleton_apply_apply, Matrix.cons_val_zero,
       Matrix.cons_val_one, Fin.removeNth, Fin.val_zero, Fin.val_one, pow_zero, pow_one, one_smul,
       neg_one_smul, sub_eq_add_neg, Fin.succAbove_zero, Fin.succ_zero_eq_one,
       Fin.one_succAbove_zero]
+    rw [innerSL_apply_apply, innerSL_apply_apply]
   rw [hd, alternatingFormInner_alternatizeUncurryFin b]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   have hf : f (b i) = ContinuousAlternatingMap.ofSubsingleton ℝ (TangentSpace I x) ℝ (0 : Fin 1)

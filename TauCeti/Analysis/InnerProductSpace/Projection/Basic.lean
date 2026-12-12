@@ -99,6 +99,9 @@ AIQ-Kitware DKPS formalization (Apache-2.0; Jon Crall and GPT-6).
 * `Submodule.starProjection_starProjection_apply`: `P_U (P_U x) = P_U x`.
 * `Submodule.orthogonalProjectionOnto_comp_subtypeL`: restricting the orthogonal projection
   onto `U` to `U` itself gives the identity map.
+* `Submodule.norm_comp_orthogonalProjectionOnto`,
+  `Submodule.norm_comp_starProjection_eq_norm_comp_subtypeL`: composing with an orthogonal
+  projection has the operator norm of the restriction to the projected subspace.
 * `Submodule.orthogonalProjectionOnto_coe_add`,
   `Submodule.orthogonalProjectionOnto_orthogonal_coe_add`: for `x ∈ U` and `y ∈ Uᗮ`, the
   projections of `x + y` onto `U` and `Uᗮ` are `x` and `y`.
@@ -153,6 +156,9 @@ AIQ-Kitware DKPS formalization (Apache-2.0; Jon Crall and GPT-6).
   onto the line spanned by `ν` does not increase norms, in a seminormed inner product space.
 * `TauCeti.apply_starProjection_singleton`: a linear map `ℓ` at the projection onto the line
   `𝕜 ∙ ν` is `⟪ν, a⟫ • ℓ (ν / ‖ν‖²)`.
+* `TauCeti.inner_mul_inner_eq_inner_self_mul_inner_starProjection`: the pairing of two
+  projections onto a line, multiplied by the squared norm of its spanning vector, equals the
+  product of the two pairings with that vector.
 * `TauCeti.eventually_linearIndependent_starProjection_apply`,
   `TauCeti.eventually_linearIndependent_and_span_starProjection`: projected bases of a
   continuously varying family of subspaces stay linearly independent, and stay bases under a
@@ -579,6 +585,33 @@ theorem orthogonalProjectionOnto_comp_subtypeL :
   ext u
   exact congrArg Subtype.val (U.orthogonalProjectionOnto_mem_subspace_eq_self u)
 
+section Norm
+
+variable {F : Type*} [SeminormedAddCommGroup F] [NormedSpace 𝕜 F]
+
+/-- Extending an operator on a subspace by precomposing with the orthogonal projection
+does not change its norm. -/
+@[simp]
+theorem norm_comp_orthogonalProjectionOnto (S : U →L[𝕜] F) :
+    ‖S ∘L U.orthogonalProjectionOnto‖ = ‖S‖ := by
+  apply le_antisymm
+  · exact (opNorm_comp_le _ _).trans
+      (mul_le_of_le_one_right (norm_nonneg _) U.orthogonalProjectionOnto_norm_le)
+  · apply opNorm_le_bound _ (norm_nonneg _) fun u => ?_
+    simpa only [comp_apply, U.orthogonalProjectionOnto_mem_subspace_eq_self, norm_coe] using
+      (S ∘L U.orthogonalProjectionOnto).le_opNorm (u : E)
+
+/-- The norm of an operator composed with an orthogonal projection is its norm restricted to
+the projected subspace. -/
+theorem norm_comp_starProjection_eq_norm_comp_subtypeL (T : E →L[𝕜] F) :
+    ‖T ∘L U.starProjection‖ = ‖T ∘L U.subtypeL‖ := by
+  have h : T ∘L U.starProjection = (T ∘L U.subtypeL) ∘L U.orthogonalProjectionOnto := by
+    ext x
+    simp only [comp_apply, starProjection_apply, subtypeL_apply]
+  rw [h, U.norm_comp_orthogonalProjectionOnto]
+
+end Norm
+
 /-- The orthogonal projection onto `U` of `x + y`, with `x ∈ U` and `y ∈ Uᗮ`, is `x`. -/
 theorem orthogonalProjectionOnto_coe_add (x : U) (y : Uᗮ) :
     U.orthogonalProjectionOnto ((x : E) + y) = x := by
@@ -947,6 +980,20 @@ theorem apply_starProjection_singleton {M F : Type*} [AddCommMonoid M] [Module �
     [FunLike F E M] [LinearMapClass F 𝕜 E M] (ℓ : F) (ν a : E) :
     ℓ ((𝕜 ∙ ν).starProjection a) = ⟪ν, a⟫_𝕜 • ℓ (((‖ν‖ : 𝕜) ^ 2)⁻¹ • ν) := by
   rw [Submodule.starProjection_singleton, RCLike.ofReal_pow, div_eq_mul_inv, ← smul_smul, map_smul]
+
+/-- The pairing of two projections onto the span of `v`, multiplied by `⟪v, v⟫`, is the
+product of the corresponding pairings with `v`. -/
+theorem inner_mul_inner_eq_inner_self_mul_inner_starProjection (v x y : E) :
+    ⟪x, v⟫_𝕜 * ⟪v, y⟫_𝕜 =
+      ⟪v, v⟫_𝕜 * ⟪(𝕜 ∙ v).starProjection x, (𝕜 ∙ v).starProjection y⟫_𝕜 := by
+  by_cases hv : v = 0
+  · simp [hv]
+  have hn : (↑‖v‖ : 𝕜) ≠ 0 := by
+    exact_mod_cast norm_ne_zero_iff.mpr hv
+  simp only [Submodule.starProjection_singleton, inner_smul_left, inner_smul_right,
+    map_div₀, RCLike.conj_ofReal, inner_conj_symm, inner_self_eq_norm_sq_to_K]
+  push_cast
+  field_simp
 
 /-- Fewer than `dim E` vectors have a common nonzero orthogonal vector: the orthogonal complement
 of their span is nontrivial. -/

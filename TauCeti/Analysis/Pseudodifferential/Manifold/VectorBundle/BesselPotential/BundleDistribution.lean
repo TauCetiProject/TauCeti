@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.BesselPotential.Basic
-public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.DensityTranspose
-import TauCeti.Geometry.Manifold.VectorBundle.Section.LocalSobolev.BundleMap
+public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.DensityTranspose.LocalRegularity
 
 /-!
 # Local `H^{s,p}` regularity of pseudodifferential operators on distributional sections
@@ -33,19 +32,15 @@ This file proves that this action loses `m` orders of local `H^{s,p}` regularity
 The corresponding statements for the transpose action `T ↦ T ∘ P` on functionals on the bundle
 tests of `F` are `TauCeti.BundleTest.IsLocallyMemSobolevAt.sectionPseudodifferentialDualCLM` and
 `TauCeti.IsSectionClassicalElliptic.isLocallyMemSobolevAt_sectionPseudodifferentialDualCLM_iff`.
-They transfer to the action on distributional sections as follows. Choose smooth fibre metrics on
-`E` and `F` invariant under multiplication by `i` and a Riemannian metric on `M`, with Riemannian
-density `ρ`, and let `Q : Γ(F) → Γ(E)` be the formal adjoint of `P`, a classical pseudodifferential
-operator of order `m`, elliptic when `P` is
-(`TauCeti.isSectionClassicalElliptic_iff_of_isFormalAdjoint`).
-The density transpose of `P` is `Q` read through the bundle isomorphisms `v ↦ ⟪v, ·⟫ ρ` of `E` and
-`F` with their dual-density bundles
-(`TauCeti.BundleTest.densityTranspose_sectionPseudodifferentialCLM_eq_of_isFormalAdjoint`), so
-`P u` is the transpose `S ↦ S ∘ Q` applied to `u` read as a functional on the tests of `E`, read
-back as a distributional section of `F`
-(`TauCeti.BundleTest.exists_extendBundleDistributionCLM_sectionPseudodifferentialCLM_eq`). Smooth
-bundle isomorphisms do not change local `H^{s,p}`
-regularity (`TauCeti.BundleTest.isLocallyMemSobolevAt_localOperatorDualCLM_mapLinearMap_iff`).
+They transfer to the action on distributional sections because, for any invariant notion of local
+regularity such as being `H^{s,p}` near a point, `P u` behaves like the transpose of a functional
+with the regularity of `u` by a classical pseudodifferential operator `Q : Γ(F) → Γ(E)` of order
+`m`, elliptic when `P` is (`TauCeti.BundleTest.exists_isLocallyAt_extendBundleDistributionCLM_iff`,
+with `Q` a formal adjoint of `P`; packaged as
+`TauCeti.BundleTest.IsLocallyAt.extendBundleDistributionCLM_sectionPseudodifferentialCLM` and
+`TauCeti.IsSectionClassicalElliptic.isLocallyAt_of_extendBundleDistributionCLM`). The Besov and
+Hölder–Zygmund counterparts are in
+`TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Besov.BundleDistribution`.
 
 ## References
 
@@ -60,8 +55,8 @@ public section
 
 noncomputable section
 
-open Bundle MeasureTheory
-open scoped ContDiff Manifold ENNReal RealInnerProductSpace CompactConvergenceCLM
+open Bundle
+open scoped ContDiff Manifold ENNReal CompactConvergenceCLM
 
 namespace TauCeti.BundleTest
 
@@ -83,32 +78,6 @@ variable {n : ℕ} [NeZero n] {M : Type*} [TopologicalSpace M]
   {P : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯} {m : ℝ}
   {s : ℝ} {p : ℝ≥0∞} [Fact (1 ≤ p)]
 
-/-- On the local `H^{s,p}` scale, the action of `P` on distributional sections of `E` behaves like
-the transpose by an operator `Q : Γ(F) → Γ(E)` of the same order, elliptic when `P` is, on
-functionals on the tests of `E` corresponding to the distributional sections. -/
-private theorem exists_isLocallyMemSobolevAt_extendBundleDistributionCLM_iff
-    (hP : P ∈ sectionClassicalPseudodifferentialOperators m) (hp : 1 < p)
-    (hp_top : p ≠ (∞ : ℝ≥0∞)) :
-    ∃ Q : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯,
-      ∃ hQ : Q ∈ sectionClassicalPseudodifferentialOperators m,
-      (IsSectionClassicalElliptic m P → IsSectionClassicalElliptic m Q) ∧
-      ∃ e : BundleDistribution 𝓘(ℝ, CoordinateSpace n) M V E →L[ℝ]
-          (BundleTest 𝓘(ℝ, CoordinateSpace n) V E →L_c[ℝ] ℝ),
-        (∀ u s x, IsLocallyMemSobolevAt s p (e u) x ↔ IsLocallyMemSobolevAt s p u x) ∧
-        ∀ u s x, IsLocallyMemSobolevAt s p
-            ((sectionPseudodifferentialCLM P hP).extendBundleDistributionCLM u) x ↔
-          IsLocallyMemSobolevAt s p (sectionPseudodifferentialDualCLM Q hQ (e u)) x := by
-  obtain ⟨Q, hQ, hσ, ϕ, hϕ, ψ, hψ, hPu⟩ :=
-    exists_extendBundleDistributionCLM_sectionPseudodifferentialCLM_eq hP
-  refine ⟨Q, hQ, fun h ↦ by
-    simpa only [isSectionClassicalElliptic_iff, isSectionClassicalEllipticAt_iff, hσ] using h, _,
-    fun u s x ↦ isLocallyMemSobolevAt_localOperatorDualCLM_mapLinearMap_iff hϕ
-      (contMDiff_bundle_symm ϕ hϕ) (fun x v ↦ (ϕ x).apply_symm_apply v) hp hp_top,
-    fun u s x ↦ ?_⟩
-  rw [hPu]
-  exact isLocallyMemSobolevAt_localOperatorDualCLM_mapLinearMap_iff (contMDiff_bundle_symm ψ hψ)
-    hψ (fun x v ↦ (ψ x).symm_apply_apply v) hp hp_top
-
 /-- **Pseudodifferential operators lose their order on distributional sections.** Let
 `1 < p < ∞`. If a distributional section `u` of `E` is `H^{s,p}` near `x`, then its image `P u`
 under a classical pseudodifferential operator `P : Γ(E) → Γ(F)` of order `m` is `H^{s - m,p}` near
@@ -118,10 +87,13 @@ theorem IsLocallyMemSobolevAt.extendBundleDistributionCLM_sectionPseudodifferent
     {u : BundleDistribution 𝓘(ℝ, CoordinateSpace n) M V E} {x : M}
     (h : IsLocallyMemSobolevAt s p u x) :
     IsLocallyMemSobolevAt (s - m) p
-      ((sectionPseudodifferentialCLM P hP).extendBundleDistributionCLM u) x := by
-  obtain ⟨Q, hQ, -, e, he, hPe⟩ := exists_isLocallyMemSobolevAt_extendBundleDistributionCLM_iff
-    hP hp hp_top
-  exact (hPe u (s - m) x).2 (((he u s x).2 h).sectionPseudodifferentialDualCLM hQ hp hp_top)
+      ((sectionPseudodifferentialCLM P hP).extendBundleDistributionCLM u) x :=
+  isLocallyMemSobolevAt_def.2 <| (isLocallyMemSobolevAt_def.1 h
+    ).extendBundleDistributionCLM_sectionPseudodifferentialCLM hP
+    (Distribution.isInvariantLocalRegularity_isLocallyMemSobolevAt s hp hp_top)
+    (Distribution.isInvariantLocalRegularity_isLocallyMemSobolevAt (s - m) hp hp_top)
+    fun _ hQ _ hT ↦ isLocallyMemSobolevAt_def.1 <|
+      (isLocallyMemSobolevAt_def.2 hT).sectionPseudodifferentialDualCLM hQ hp hp_top
 
 end TauCeti.BundleTest
 
@@ -157,11 +129,14 @@ theorem isLocallyMemSobolevAt_of_extendBundleDistributionCLM
     {u : BundleDistribution 𝓘(ℝ, CoordinateSpace n) M V E} {x : M}
     (h : IsLocallyMemSobolevAt (s - m) p
       ((sectionPseudodifferentialCLM P hP).extendBundleDistributionCLM u) x) :
-    IsLocallyMemSobolevAt s p u x := by
-  obtain ⟨Q, hQ, hQe, e, he, hPu⟩ := exists_isLocallyMemSobolevAt_extendBundleDistributionCLM_iff
-    hP hp hp_top
-  exact (he u s x).1 ((hQe hPe).isLocallyMemSobolevAt_of_sectionPseudodifferentialDualCLM hQ hp
-    hp_top ((hPu u (s - m) x).1 h))
+    IsLocallyMemSobolevAt s p u x :=
+  isLocallyMemSobolevAt_def.2 <| hPe.isLocallyAt_of_extendBundleDistributionCLM hP
+    (Distribution.isInvariantLocalRegularity_isLocallyMemSobolevAt s hp hp_top)
+    (Distribution.isInvariantLocalRegularity_isLocallyMemSobolevAt (s - m) hp hp_top)
+    (fun _ hQ hQe _ hT ↦ isLocallyMemSobolevAt_def.1 <|
+      hQe.isLocallyMemSobolevAt_of_sectionPseudodifferentialDualCLM hQ hp hp_top
+        (isLocallyMemSobolevAt_def.2 hT))
+    (isLocallyMemSobolevAt_def.1 h)
 
 /-- **Elliptic operators lose exactly their order on distributional sections.** On a σ-compact
 manifold of positive dimension, let `P : Γ(E) → Γ(F)` be an elliptic classical pseudodifferential

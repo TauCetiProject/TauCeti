@@ -25,7 +25,7 @@ import TauCeti.MeasureTheory.Integral.Average.Tendsto
 import TauCeti.MeasureTheory.Integral.MinkowskiIntegral
 import TauCeti.MeasureTheory.OuterMeasure.BorelCantelli
 import TauCeti.Probability.ConditionalProbability
-import TauCeti.Probability.Moments.Covariance
+import TauCeti.Probability.Moments.Covariance.Basic
 
 /-!
 # The mean squared distance between two independent copies and nonzero-variance bounds
@@ -60,7 +60,8 @@ measure is a probability measure) tends to zero in measure when the variances te
 
 On a probability space, the standardized variable `(X - E[X]) / √Var[X]` has mean `0`, and second
 moment `1` when the variance is nonzero: these are the normalizations under which central and
-local limit theorems are stated.
+local limit theorems are stated. Its mean absolute deviation `E|X - E[X]|` is at most its standard
+deviation `√Var[X]`.
 
 ## Main statements
 
@@ -90,6 +91,9 @@ local limit theorems are stated.
   every state bounds the variance under a probability measure `μ` by `c` times that under `ν`.
 * `TauCeti.variance_indicator_one`: the indicator of a measurable set `s` has variance
   `μ s (1 - μ s)` under a probability measure.
+* `TauCeti.exists_variance_ne_zero_of_forall_measureReal_singleton_lt_one`: on a finite
+  probability space with measurable singletons and no atom of full mass, some real function has
+  nonzero variance.
 * `TauCeti.integral_eq_zero_of_evariance_ne_top` and `TauCeti.lintegral_enorm_sq_le_evariance`:
   under a measure of infinite mass, a function of finite extended variance has integral `0`, and
   the lower integral of `‖X‖ₑ ^ 2` is at most the extended variance of `X`.
@@ -134,6 +138,8 @@ local limit theorems are stated.
 * `TauCeti.integral_sub_integral_div_sqrt_variance` and
   `TauCeti.integral_sub_integral_div_sqrt_variance_sq`: the standardized variable
   `(X - E[X]) / √Var[X]` has mean `0` and, when the variance is nonzero, second moment `1`.
+* `TauCeti.integral_abs_sub_integral_le_sqrt_variance`: the mean absolute deviation is at most
+  the standard deviation, `E|X - E[X]| ≤ √Var[X]`.
 -/
 
 public section
@@ -424,6 +430,19 @@ theorem variance_indicator_one {Ω : Type*} [MeasurableSpace Ω] {μ : Measure �
   rw [variance_eq_sub hX, hsq, integral_indicator_one hs]
   ring
 
+/-- On a finite probability space with measurable singletons and no atom of full mass, some real
+function has nonzero variance: the indicator of a state of mass `p ∈ (0, 1)` has variance
+`p (1 - p)`. -/
+theorem exists_variance_ne_zero_of_forall_measureReal_singleton_lt_one {Ω : Type*} [Finite Ω]
+    [MeasurableSpace Ω] [MeasurableSingletonClass Ω] (μ : Measure Ω) [IsProbabilityMeasure μ]
+    (h : ∀ x, μ.real {x} < 1) : ∃ f : Ω → ℝ, variance f μ ≠ 0 := by
+  let := Fintype.ofFinite Ω
+  obtain ⟨x, -, hx⟩ := Finset.exists_ne_zero_of_sum_ne_zero
+    (s := Finset.univ) (f := fun x => μ.real {x}) (by simp [sum_measureReal_singleton])
+  refine ⟨({x} : Set Ω).indicator 1, ?_⟩
+  rw [variance_indicator_one (measurableSet_singleton x)]
+  exact mul_ne_zero hx (sub_ne_zero.mpr (h x).ne')
+
 section EVarianceNeTop
 
 variable {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} {X : Ω → ℝ}
@@ -531,6 +550,20 @@ theorem integral_sub_integral_div_sqrt_variance_sq {X : Ω → ℝ} (hX : AEMeas
   rw [integral_div, ← variance_eq_integral hX, Real.sq_sqrt (variance_nonneg _ _), div_self hvar]
 
 end VarianceNeZero
+
+/-- The mean absolute deviation of a square-integrable real random variable is at most its
+standard deviation: `E|X - E[X]| ≤ √Var[X]`. -/
+theorem integral_abs_sub_integral_le_sqrt_variance {Ω : Type*} [MeasurableSpace Ω]
+    {μ : Measure Ω} [IsProbabilityMeasure μ] {X : Ω → ℝ} (hX : MemLp X 2 μ) :
+    ∫ ω, |X ω - μ[X]| ∂μ ≤ √Var[X; μ] := by
+  -- `(E |X - E X|)² ≤ E (X - E X)² = Var X`, since the variance of `|X - E X|` is nonnegative
+  have hZ : MemLp (fun ω ↦ |X ω - μ[X]|) 2 μ := (hX.sub (memLp_const _)).abs
+  have h := variance_nonneg (fun ω ↦ |X ω - μ[X]|) μ
+  rw [variance_eq_sub hZ] at h
+  simp only [Pi.pow_apply, sq_abs] at h
+  refine (le_abs_self _).trans (Real.abs_le_sqrt ?_)
+  rw [variance_eq_integral hX.aestronglyMeasurable.aemeasurable]
+  linarith
 
 end TauCeti
 

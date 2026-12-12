@@ -181,9 +181,10 @@ theorem forall_orbitTorusOperator_comp_equivRealProdCLM_symm_eq_zero_iff
   · rw [← equivRealProdCLM.apply_symm_apply p,
       orbitTorusOperator_comp_equivRealProdCLM_symm_apply hνμ, h, mul_zero]
 
-/-- Twists of a map on the plane along a translation `a`, read in the real coordinates: the
+/-- Twists of a map on the plane along a translation `a`, read in the real coordinates: `v` is
+twisted by `ε` along `a` exactly when `v ∘ equivRealProdCLM.symm` is twisted by `ε` along the
 translation by `(Re a, Im a)`. -/
-private theorem comp_equivRealProdCLM_symm_twist_iff {a : ℂ} {ε : ℝ} :
+theorem comp_equivRealProdCLM_symm_twist_iff {a : ℂ} {ε : ℝ} :
     (∀ p, (v ∘ equivRealProdCLM.symm) (p + (a.re, a.im)) =
         ε • (v ∘ equivRealProdCLM.symm) p) ↔ ∀ z, v (z + a) = ε • v z := by
   have h (p : ℝ × ℝ) : equivRealProdCLM.symm (p + (a.re, a.im)) =

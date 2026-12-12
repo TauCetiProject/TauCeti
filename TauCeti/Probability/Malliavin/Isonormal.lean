@@ -16,9 +16,10 @@ import Mathlib.Probability.Distributions.Gaussian.Fernique
 import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Basic
 import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Independence
 import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
+import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Independence
 import TauCeti.Analysis.InnerProductSpace.Isometry
 import TauCeti.Probability.Distributions.Gaussian.Multivariate
-import TauCeti.Probability.RandomField.GaussianField
+import TauCeti.Probability.RandomField.GaussianField.Basic
 
 /-!
 # Isonormal Gaussian processes
@@ -42,6 +43,10 @@ of measurable random variables on a probability space `(Ω, P)` that is jointly 
 * `TauCeti.IsIsonormal.covariance_eq`: the covariance of `W h` and `W g` is `⟪h, g⟫`.
 * `TauCeti.IsIsonormal.ae_eq_add`: `W (a • h + b • g) = a * W h + b * W g` almost surely.
 * `TauCeti.IsIsonormal.indepFun_iff`: `W h` and `W g` are independent exactly when `⟪h, g⟫ = 0`.
+* `TauCeti.IsIsonormal.iIndepFun_iff`: the coordinates `W (e i)` along a family `e` are mutually
+  independent exactly when `e` is pairwise orthogonal.
+* `TauCeti.IsIsonormal.hasLaw_pi`: along a finite orthonormal family `e`, the vector
+  `(W (e i))ᵢ` has independent standard Gaussian coordinates.
 * `TauCeti.isIsonormal_inner_stdGaussian`: on a finite-dimensional inner product space with its
   standard Gaussian measure, the coordinates `x ↦ ⟪h, x⟫` form an isonormal process.
 * `TauCeti.exists_isIsonormal`: every real inner product space `H` carries an isonormal process
@@ -214,6 +219,29 @@ theorem indepFun_iff (hW : IsIsonormal W P) (h g : H) :
   rw [← hW.covariance_eq]
   exact ⟨fun hi ↦ hi.covariance_eq_zero (hW.memLp_two h) (hW.memLp_two g),
     hW.isGaussianProcess.hasGaussianLaw_prodMk.indepFun_of_covariance_eq_zero⟩
+
+/-- **Mutual independence.** The coordinates `W (e i)` along a family `e` are mutually independent
+exactly when the vectors `e i` are pairwise orthogonal. -/
+theorem iIndepFun_iff (hW : IsIsonormal W P) {ι : Type*} {e : ι → H} :
+    iIndepFun (fun i ↦ W (e i)) P ↔ Pairwise fun i j ↦ ⟪e i, e j⟫ = 0 := by
+  refine ⟨fun h i j hij ↦ (hW.indepFun_iff (e i) (e j)).1 (h.indepFun hij), fun he ↦ ?_⟩
+  -- View `i ↦ W (e i)` as a family of one-point processes `Unit → Ω → ℝ`, jointly Gaussian
+  -- because they are coordinates of `W`.
+  have hX : IsGaussianProcess (fun (p : (_ : ι) × Unit) ω ↦ W (e p.1) ω) P :=
+    hW.isGaussianProcess.comp_right fun p : (_ : ι) × Unit ↦ e p.1
+  have hind := hX.iIndepFun_of_covariance_eq_zero (X := fun i (_ : Unit) ↦ W (e i))
+    (fun _ _ ↦ (hW.measurable _).aemeasurable)
+    (fun i j hij _ _ ↦ by rw [hW.covariance_eq]; exact he hij)
+  exact hind.comp (fun _ f ↦ f ()) fun _ ↦ measurable_pi_apply _
+
+/-- **Orthonormal coordinates are independent standard Gaussians.** Along a finite orthonormal
+family `e`, the vector `(W (e i))ᵢ` has law `N(0, 1)^ι`. -/
+theorem hasLaw_pi (hW : IsIsonormal W P) {ι : Type*} [Fintype ι] {e : ι → H}
+    (he : Orthonormal ℝ e) :
+    HasLaw (fun ω i ↦ W (e i) ω) (Measure.pi fun _ : ι ↦ gaussianReal 0 1) P := by
+  refine (hW.iIndepFun_iff.2 he.2).hasLaw_pi fun i ↦ ?_
+  have hn : ‖e i‖₊ = 1 := NNReal.eq (he.1 i)
+  simpa [hn] using hW.hasLaw (e i)
 
 end IsIsonormal
 

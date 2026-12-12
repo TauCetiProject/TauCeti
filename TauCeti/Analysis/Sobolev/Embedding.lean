@@ -568,7 +568,8 @@ theorem W1p.memLp_value_of_mem_w1p0Submodule (hpstar : pstar ≠ ∞)
     (hexp : pstar⁻¹ + (finrank ℝ E : ℝ≥0∞)⁻¹ = p⁻¹)
     {u : W1p mu Omega p} (hu : u ∈ w1p0Submodule mu Omega p) :
     MemLp (W1p.value u : E → ℝ) pstar (mu.restrict Omega) :=
-  lt_of_le_of_lt (W1p.eLpNorm_value_le_mul_enorm_gradient hpstar hexp hu) (by finiteness)
+  (memLp_iff_eLpNorm_of_ne_zero (zero_lt_one.trans_le (one_le_of_inv_add_eq_inv hexp)).ne').2 <|
+    lt_of_le_of_lt (W1p.eLpNorm_value_le_mul_enorm_gradient hpstar hexp hu) (by finiteness)
 
 /-- The `p⋆`-integrability of an element of `W^{1,p}_0(Ω)`, packaged for the subtype. -/
 theorem W1p0.memLp_value (hpstar : pstar ≠ ∞)
@@ -614,7 +615,9 @@ def W1p0.toLpL {r : ℝ≥0∞} [Fact (1 ≤ r)] {C : ℝ≥0}
       eLpNorm (W1p.value (u : W1p mu Omega p) : E → ℝ) r (mu.restrict Omega) ≤
         C * ‖(u : W1p mu Omega p)‖ₑ) :
     W1p0 mu Omega p →L[ℝ] Lp ℝ r (mu.restrict Omega) :=
-  (W1p0.toLpₗ fun u => memLp_iff.2 ((h u).trans_lt (by finiteness))).mkContinuous C fun u => by
+  (W1p0.toLpₗ fun u => (memLp_iff_eLpNorm_of_ne_zero
+      (zero_lt_one.trans_le (Fact.out : 1 ≤ r)).ne').2
+        ((h u).trans_lt (by finiteness))).mkContinuous C fun u => by
     rw [W1p0.toLpₗ_apply, Lp.norm_toLp]
     simpa only [ENNReal.toReal_mul, ENNReal.coe_toReal, toReal_eNorm, Submodule.norm_coe] using
       ENNReal.toReal_mono (by finiteness) (h u)
@@ -763,7 +766,8 @@ theorem W1p.memLp_value_of_mem_w1p0Submodule_of_mem_Icc (hpstar : pstar ≠ ∞)
     (hexp : pstar⁻¹ + (finrank ℝ E : ℝ≥0∞)⁻¹ = p⁻¹) {q : ℝ≥0∞} (hq : q ∈ Icc p pstar)
     {u : W1p (volume : Measure E) Omega p} (hu : u ∈ w1p0Submodule volume Omega p) :
     MemLp (W1p.value u : E → ℝ) q (volume.restrict Omega) :=
-  lt_of_le_of_lt (W1p.eLpNorm_value_le_max_mul_enorm hpstar hexp hq hu) (by finiteness)
+  (memLp_iff_eLpNorm_of_ne_zero (zero_lt_one.trans_le ((Fact.out : 1 ≤ p).trans hq.1)).ne').2 <|
+    lt_of_le_of_lt (W1p.eLpNorm_value_le_max_mul_enorm hpstar hexp hq hu) (by finiteness)
 
 /-- **The Sobolev embedding `W^{1,p}_0(Ω) → L^q(Ω)`** for the Lebesgue measure and
 `p ≤ q ≤ p⋆`, where `1 ≤ p` and the Sobolev conjugate `p⋆ < ∞` satisfies `1/p⋆ + 1/n = 1/p`, as a

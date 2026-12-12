@@ -27,7 +27,9 @@ Moore paths from `b`, the generator `x` going to a chain `g(x)`. A map `φ : B �
 (`TauCeti.MoorePathFrom.map`). Pushing `M` forward along them gives the cocycle `C_*(Ωφ) ∘ m` on the
 same generators, the generator `x` going to `φ_* g(x)`; pushing chains forward along
 `P_b B → P_{b'} B'` is semilinear over `C_*(Ωφ)`
-(`TauCeti.cubicalChainModuleLinearMap_moorePathFromMap_linearCombination`).
+(`TauCeti.cubicalChainModuleLinearMap_moorePathFromMap_linearCombination`), also for the
+Koszul-signed extensions of families of chains, through which homotopies given on generators act
+(`TauCeti.cubicalChainModuleLinearMap_moorePathFromMap_rowFiniteSignedMap`).
 
 When the Moore loop map `Ωφ : Ω_b B → Ω_{b'} B'` is a weak homotopy equivalence, for instance when
 `φ` itself is one (`ContinuousMap.IsWeakHomotopyEquivalence.mooreLoopSpaceMap`), this is a Brown
@@ -86,6 +88,30 @@ universe u
 namespace TauCeti
 
 /-! ### Brown models along maps -/
+
+section SignedMap
+
+variable {B B' : Type u} [TopologicalSpace B] [TopologicalSpace B'] {b : B} {b' : B'} {H : Type*}
+  {R : Type u} [CommRing R]
+
+/-- **Pushing chains forward along `φ` intertwines the signed extensions**: the push-forward along
+`P_b B → P_{b'} B'` of the signed extension of a family `k` of chains is the signed extension of
+the pushed-forward family, with the coefficients mapped by `C_*(Ωφ)`. -/
+theorem cubicalChainModuleLinearMap_moorePathFromMap_rowFiniteSignedMap {P : Type*}
+    (φ : C(B, B')) (hb : φ b = b') (k : P → cubicalChainModule (MoorePathFrom B b) H R)
+    (u : P →₀ loopChainAlgebra B b R) :
+    cubicalChainModuleLinearMap (G' := H) R (MoorePathFrom.map φ hb)
+        (rowFiniteSignedMap (R := R) (A := loopChainAlgebra B b R)
+          (𝒜 := cubicalChainGrading (MooreLoopSpace B b) R) k u) =
+      rowFiniteSignedMap (R := R) (A := loopChainAlgebra B' b' R)
+        (𝒜 := cubicalChainGrading (MooreLoopSpace B' b') R)
+        (fun x ↦ cubicalChainModuleLinearMap R (MoorePathFrom.map φ hb) (k x))
+        (Finsupp.mapRange (loopChainMap R φ hb) (map_zero _) u) :=
+  map_rowFiniteSignedMap_of_map_smul (loopChainMap R φ hb)
+    (cubicalChainModuleLinearMap (G' := H) R (MoorePathFrom.map φ hb)).toAddMonoidHom
+    (cubicalChainModuleLinearMap_moorePathFromMap_smul φ hb) k u
+
+end SignedMap
 
 namespace BrownModel
 

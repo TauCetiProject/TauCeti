@@ -26,6 +26,13 @@ For opposite functors, `φ` lifts `f` through `p` iff `φ.op` lifts `f.op` throu
 (`IsHomLift.op`, `IsHomLift.of_op`, `IsHomLift.op_iff`), and dually `φ.unop` lifts `f.unop`
 through `p` iff `φ` lifts `f` through `p.op` (`IsHomLift.unop`, `IsHomLift.of_unop`,
 `IsHomLift.unop_iff`).
+
+For a strictly commuting square `w : F ⋙ q = p ⋙ f`, `F` carries `p`-lifts of `u` to
+`q`-lifts of `f.map u` (`IsHomLift.map_of_comp_eq`, `IsHomLift.map_lift_id_of_comp_eq`), and when
+`f` is faithful it reflects lifts along known endpoint equalities (`IsHomLift.of_map_of_comp_eq`).
+Additional helpers transport lifts along equal objects in a natural transformation
+(`IsHomLift.of_app_eq`) and across `Equivalence.changeFunctor` (`IsHomLift.changeFunctor_unit`,
+`IsHomLift.changeFunctor_counit`).
 -/
 
 public section
@@ -134,6 +141,68 @@ lemma of_unop {R S : 𝒮ᵒᵖ} {a b : 𝒳ᵒᵖ} (f : R ⟶ S) (φ : a ⟶ b)
 lemma unop_iff {R S : 𝒮ᵒᵖ} {a b : 𝒳ᵒᵖ} (f : R ⟶ S) (φ : a ⟶ b) :
     p.IsHomLift f.unop φ.unop ↔ p.op.IsHomLift f φ :=
   ⟨fun _ => of_unop f φ, fun _ => inferInstance⟩
+
+section SquareLifts
+
+variable {𝒯 𝒴 : Type*} [Category* 𝒯] [Category* 𝒴] {q : 𝒴 ⥤ 𝒯}
+
+/-- A commuting square `w : F ⋙ q = p ⋙ f` carries a `p`-lift of `u` to a `q`-lift of
+`f.map u`. -/
+lemma map_of_comp_eq {F : 𝒳 ⥤ 𝒴} {f : 𝒮 ⥤ 𝒯} (w : F ⋙ q = p ⋙ f) {R S : 𝒮} {a b : 𝒳}
+    (u : R ⟶ S) (φ : a ⟶ b) [p.IsHomLift u φ] : q.IsHomLift (f.map u) (F.map φ) := by
+  subst_hom_lift p u φ
+  refine IsHomLift.of_commsq q (f.map (p.map φ)) (F.map φ) (Functor.congr_obj w _)
+    (Functor.congr_obj w _) ?_
+  simpa using (eqToIso w).hom.naturality φ
+
+/-- A commuting square `w : F ⋙ q = p ⋙ f` sends vertical morphisms over `S` to vertical
+morphisms over `f.obj S`. -/
+lemma map_lift_id_of_comp_eq {F : 𝒳 ⥤ 𝒴} {f : 𝒮 ⥤ 𝒯} (w : F ⋙ q = p ⋙ f) {S : 𝒮} {a b : 𝒳}
+    (φ : a ⟶ b) [p.IsHomLift (𝟙 S) φ] : q.IsHomLift (𝟙 (f.obj S)) (F.map φ) := by
+  simpa using map_of_comp_eq w (𝟙 S) φ
+
+/-- When `f` is faithful, a commuting square `w : F ⋙ q = p ⋙ f` reflects `IsHomLift` along
+known endpoint equalities. -/
+lemma of_map_of_comp_eq {F : 𝒳 ⥤ 𝒴} {f : 𝒮 ⥤ 𝒯} [f.Faithful] (w : F ⋙ q = p ⋙ f)
+    {R S : 𝒮} {a b : 𝒳} (u : R ⟶ S) (φ : a ⟶ b) (ha : p.obj a = R) (hb : p.obj b = S)
+    [q.IsHomLift (f.map u) (F.map φ)] : p.IsHomLift u φ := by
+  subst ha hb
+  have : q.IsHomLift (f.map (p.map φ)) (F.map φ) := map_of_comp_eq w (p.map φ) φ
+  have hmap : f.map (p.map φ) = f.map u :=
+    (IsHomLift.fac q (f.map (p.map φ)) (F.map φ)).trans
+      (IsHomLift.fac q (f.map u) (F.map φ)).symm
+  exact (f.map_injective hmap) ▸ IsHomLift.map (p := p) φ
+
+end SquareLifts
+
+/-- Transport `p.IsHomLift (α.app A) φ` along an equality `A = B`. -/
+lemma of_app_eq {C : Type*} [Category* C] {F G : C ⥤ 𝒮} (α : F ⟶ G) {A B : C} {a b : 𝒳}
+    {φ : a ⟶ b} (h : A = B) (hφ : p.IsHomLift (α.app A) φ) : p.IsHomLift (α.app B) φ := by
+  subst h
+  exact hφ
+
+section ChangeFunctor
+
+omit p
+
+/-- Transport a lift of a morphism along the unit component of an equivalence when replacing its
+forward functor by an equal one via `Equivalence.changeFunctor`. -/
+lemma changeFunctor_unit {𝒴 : Type*} [Category* 𝒴] {p : 𝒳 ⥤ 𝒮} (e : 𝒳 ≌ 𝒴) {G : 𝒳 ⥤ 𝒴}
+    (h : e.functor = G) {R S : 𝒮} (u : R ⟶ S) (x : 𝒳) (hu : p.IsHomLift u (e.unit.app x)) :
+    p.IsHomLift u ((e.changeFunctor (eqToIso h)).unit.app x) := by
+  subst h
+  simpa using hu
+
+/-- Transport a lift of a morphism along the counit component of an equivalence when replacing its
+forward functor by an equal one via `Equivalence.changeFunctor`. -/
+lemma changeFunctor_counit {𝒯 𝒴 : Type*} [Category* 𝒯] [Category* 𝒴] {q : 𝒴 ⥤ 𝒯}
+    (e : 𝒳 ≌ 𝒴) {G : 𝒳 ⥤ 𝒴} (h : e.functor = G) {R S : 𝒯} (u : R ⟶ S) (y : 𝒴)
+    (hc : q.IsHomLift u (e.counit.app y)) :
+    q.IsHomLift u ((e.changeFunctor (eqToIso h)).counit.app y) := by
+  subst h
+  simpa using hc
+
+end ChangeFunctor
 
 end IsHomLift
 

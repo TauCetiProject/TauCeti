@@ -22,6 +22,7 @@ public import TauCeti.LinearAlgebra.Basis.Semilinear
 -- Private: `Subspace.dual_finrank_eq` is used only inside proofs.
 import Mathlib.LinearAlgebra.Dual.Lemmas
 import TauCeti.Topology.Algebra.Module.Multilinear.ModuleTopology
+import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 
 /-!
 # Finite-dimensional topological vector spaces
@@ -44,7 +45,8 @@ continuous, the continuous dual `E →L[𝕜] 𝕜` has the same dimension as `E
 `ContinuousLinearMap.dual_finrank_eq`.
 For a basis `b` of the continuous dual, `Module.Basis.predualVector` represents coordinate `i`
 as evaluation at a primal vector (`Module.Basis.apply_predualVector`), through the inverse
-double-dual evaluation map.
+double-dual evaluation map. Every vector `v` is the combination `∑ᵢ bᵢ(v) • b.predualVector i` of
+these vectors (`Module.Basis.sum_apply_smul_predualVector`).
 
 A continuous linear map into a finite-dimensional Hausdorff topological vector space, from a space
 of the same `finrank`, is invertible as soon as it is injective
@@ -123,6 +125,9 @@ vector space is surjective, since its range is finite-dimensional and therefore 
 `LinearMap.surjective_of_denseRange`. For an algebra map `f : A → B` with dense range into a
 topological `K`-algebra, this makes `A ⧸ (J ∩ A) → B ⧸ J` bijective whenever `B ⧸ J` is Hausdorff
 and `A ⧸ (J ∩ A)` is finite over `K`: `Ideal.quotientMapₐ_bijective_of_denseRange`.
+A dense-range linear map into a finite-dimensional Hausdorff space sends spanning sets to
+spanning sets over the larger field, even when it is only linear over the smaller ring:
+`DenseRange.span_image_eq_top`.
 
 A linear map `Λ` vanishing on the kernel of a continuous linear map `J` into a finite-dimensional
 Hausdorff topological vector space is continuous, since it factors through the finite-dimensional
@@ -236,6 +241,41 @@ theorem det_toMatrixCLM {ι : Type*} [Fintype ι] [DecidableEq ι] (b : Module.B
     (f : E →L[𝕜] E) : (toMatrixCLM b f).det = LinearMap.det (f : E →ₗ[𝕜] E) :=
   LinearMap.det_toMatrix b _
 
+
+/-- Matrix coordinates preserve composition. -/
+theorem toMatrixCLM_comp {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (b : Module.Basis ι 𝕜 E) (A B : E →L[𝕜] E) :
+    toMatrixCLM b (A.comp B) = toMatrixCLM b A * toMatrixCLM b B := by
+  simp only [toMatrixCLM_apply, toLinearMap_comp, LinearMap.toMatrix_comp b b b]
+
+end ContinuousLinearMap
+
+namespace ContinuousLinearMap
+
+variable {𝕜 V : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜]
+  [NormedAddCommGroup V] [NormedSpace 𝕜 V] [FiniteDimensional 𝕜 V]
+
+/-- Forgetting continuity commutes with the total inverse of a finite-dimensional
+endomorphism, including its zero value at a nonunit. -/
+@[simp] theorem toLinearMap_inverse (A : V →L[𝕜] V) :
+    A.inverse.toLinearMap = Ring.inverse A.toLinearMap := by
+  have h := map_ringInverse (Module.End.toContinuousLinearMap (𝕜 := 𝕜) V).symm A
+  -- The finite-dimensional endomorphism equivalence forgets continuity certificates.
+  change (Ring.inverse A).toLinearMap = Ring.inverse A.toLinearMap at h
+  simpa only [ContinuousLinearMap.ringInverse_eq_inverse] using h
+
+/-- Matrix coordinates commute with the total inverse, including at singular operators. -/
+theorem toMatrixCLM_inverse {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (b : Module.Basis ι 𝕜 V) (A : V →L[𝕜] V) :
+    toMatrixCLM b A.inverse = (toMatrixCLM b A)⁻¹ := by
+  simp only [toMatrixCLM_apply, toLinearMap_inverse, LinearMap.toMatrix_ringInverse]
+
+/-- Matrix coordinates of composition with a total inverse. -/
+theorem toMatrixCLM_comp_inverse {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (b : Module.Basis ι 𝕜 V) (A B : V →L[𝕜] V) :
+    toMatrixCLM b (A.comp B.inverse) = toMatrixCLM b A * (toMatrixCLM b B)⁻¹ := by
+  rw [toMatrixCLM_comp, toMatrixCLM_inverse]
+
 end ContinuousLinearMap
 
 namespace Module.Basis
@@ -259,6 +299,21 @@ theorem apply_predualVector (b : Basis ι 𝕜 (F →L[𝕜] 𝕜)) (i : ι) (�
     LinearMap.toContinuousLinearMap_coe, Basis.coord_apply, ContinuousLinearMap.coe_coe] using
     Module.apply_evalEquiv_symm_apply 𝕜 F ℓ.toLinearMap
       ((b.coord i).comp LinearMap.toContinuousLinearMap.toLinearMap)
+
+/-- **Reconstruction from a basis of the continuous dual.** A vector is the combination of the
+primal coordinate vectors with the values at it of the basis functionals. -/
+theorem sum_apply_smul_predualVector [Fintype ι] (b : Basis ι 𝕜 (F →L[𝕜] 𝕜)) (v : F) :
+    ∑ i, b i v • b.predualVector i = v := by
+  classical
+  let w := (b.map LinearMap.toContinuousLinearMap.symm).dualBasis.map (Module.evalEquiv 𝕜 F).symm
+  have hw (i : ι) : w i = b.predualVector i := by
+    simp only [w, predualVector, Basis.map_apply]
+    congr 1
+    ext f
+    simp
+  have hrepr (i : ι) : w.repr v i = b i v := by
+    simp [w]
+  simpa only [hrepr, hw] using w.sum_repr v
 
 end Module.Basis
 
@@ -749,6 +804,20 @@ theorem surjective_of_denseRange {f : E →ₗ[𝕜] F} (hf : DenseRange f) :
 
 end LinearMap
 
+/-- A dense-range linear map sends a spanning set to a spanning set over the larger field in a
+finite-dimensional Hausdorff target. -/
+theorem DenseRange.span_image_eq_top {R 𝕜 E F : Type*} [Semiring R]
+    [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜] [SMul R 𝕜]
+    [AddCommMonoid E] [Module R E] [AddCommGroup F] [Module R F] [Module 𝕜 F]
+    [IsScalarTower R 𝕜 F] [TopologicalSpace F] [IsTopologicalAddGroup F] [T2Space F]
+    [ContinuousSMul 𝕜 F] [FiniteDimensional 𝕜 F] {f : E →ₗ[R] F} (hf : DenseRange f)
+    {t : Set E} (ht : Submodule.span R t = ⊤) : Submodule.span 𝕜 (f '' t) = ⊤ := by
+  have himage := Submodule.image_span_subset_span f t
+  rw [ht, Submodule.top_coe, Set.image_univ] at himage
+  let P := Submodule.span 𝕜 (f '' t)
+  have hd : Dense (P : Set F) := hf.mono (himage.trans (Submodule.span_subset_span R 𝕜 _))
+  exact SetLike.coe_injective (P.isClosed_of_finiteDimensional.dense_iff.mp hd)
+
 namespace LinearMap
 
 variable {𝕜 X F G : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜]
@@ -829,7 +898,7 @@ range into a topological `K`-algebra, and `J` an ideal of `B` with `B ⧸ J` Hau
 theorem Ideal.quotientMapₐ_bijective_of_denseRange {K A B : Type*} [NontriviallyNormedField K]
     [CompleteSpace K] [CommRing A] [Algebra K A] [CommRing B] [Algebra K B] [TopologicalSpace B]
     [IsTopologicalRing B] [ContinuousSMul K B] {f : A →ₐ[K] B} (hf : DenseRange f) (J : Ideal B)
-    [T2Space (B ⧸ J)] [Module.Finite K (A ⧸ J.comap f)] :
+    [T2Space (B ⧸ J)] [Module.Finite K (A ⧸ J.comap (f : A →+* B))] :
     Function.Bijective (Ideal.quotientMapₐ J f le_rfl) := by
   have : ContinuousSMul K (B ⧸ J) := continuousSMul_of_algebraMap K (B ⧸ J) <| by
     rw [IsScalarTower.algebraMap_eq K B (B ⧸ J), RingHom.coe_comp, Ideal.Quotient.algebraMap_eq]

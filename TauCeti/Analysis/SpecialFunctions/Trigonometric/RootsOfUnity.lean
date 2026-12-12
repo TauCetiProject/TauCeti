@@ -1,0 +1,132 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Complex
+
+/-!
+# Real and imaginary parts of sums of roots of unity
+
+For a positive natural number `n` and an integer `d`, the numbers `exp (2πi k d / n)`,
+`0 ≤ k < n`, run through the `d`-th powers of the `n`-th roots of unity. Their sum is `n` when
+`n ∣ d` and `0` otherwise. This file records the real and imaginary parts of this identity,
+the discrete orthogonality relations
+
+`∑_{k < n} cos (2π k d / n) = n · [n ∣ d]` and `∑_{k < n} sin (2π k d / n) = 0`,
+
+which diagonalize real circulant matrices such as the adjacency matrix of a cycle graph. It
+also records the smallest real part of an `n`-th root of unity for odd `n`: every
+`cos (2π k / n)` is at least `-cos (π / n)`, the value at `k = (n ± 1) / 2`.
+
+## Main results
+
+* `Real.sum_range_cos_two_pi_mul_mul_div`: `∑_{k < n} cos (2π k d / n)` is `n` if `n ∣ d` and
+  `0` otherwise.
+* `Real.sum_range_sin_two_pi_mul_mul_div`: `∑_{k < n} sin (2π k d / n) = 0`.
+* `Real.neg_cos_pi_div_le_cos_two_pi_mul_div`: for odd `n`, `-cos (π / n) ≤ cos (2π k / n)`.
+-/
+
+public section
+
+open Finset
+
+namespace Real
+
+/-- If `n` does not divide `d`, then `2π d / n` is not an integer multiple of `2π`. -/
+private theorem two_pi_mul_div_ne_int_mul_two_pi {n : ℕ} (hn : 0 < n) {d : ℤ}
+    (hd : ¬(n : ℤ) ∣ d) (q : ℤ) : 2 * π * d / n ≠ q * (2 * π) := by
+  intro h
+  refine hd ⟨q, ?_⟩
+  have h' : (d : ℝ) = n * q := by
+    field_simp at h
+    linarith
+  exact_mod_cast h'
+
+/-- The half-angle `n * (2π d / n) / 2` in `Real.sum_cos` and `Real.sum_sin` is `d π`. -/
+private theorem nat_mul_two_pi_mul_div_div_two {n : ℕ} (hn : 0 < n) (d : ℝ) :
+    n * (2 * π * d / n) / 2 = d * π := by
+  field_simp
+
+/-- **Discrete orthogonality of cosines.** For a natural number `n` and an integer `d`,
+`∑_{k < n} cos (2π k d / n)` is `n` when `n ∣ d` and `0` otherwise. -/
+theorem sum_range_cos_two_pi_mul_mul_div (n : ℕ) (d : ℤ) :
+    ∑ k ∈ range n, cos (2 * π * k * d / n) = if (n : ℤ) ∣ d then (n : ℝ) else 0 := by
+  rcases Nat.eq_zero_or_pos n with rfl | hn
+  · simp
+  split_ifs with hd
+  · obtain ⟨q, rfl⟩ := hd
+    have (k : ℕ) : cos (2 * π * k * ((n : ℝ) * q) / n) = 1 := by
+      rw [show 2 * π * k * ((n : ℝ) * q) / n = ((k * q : ℤ) : ℝ) * (2 * π) by
+        push_cast
+        field_simp]
+      exact cos_int_mul_two_pi _
+    simp [this]
+  · have h := sum_cos n (two_pi_mul_div_ne_int_mul_two_pi hn hd) 0
+    rw [nat_mul_two_pi_mul_div_div_two hn, sin_int_mul_pi, zero_mul, zero_div] at h
+    rw [← h]
+    exact sum_congr rfl fun k _ ↦ by ring_nf
+
+/-- **Discrete orthogonality of sines.** For a natural number `n` and an integer `d`,
+`∑_{k < n} sin (2π k d / n) = 0`. -/
+theorem sum_range_sin_two_pi_mul_mul_div (n : ℕ) (d : ℤ) :
+    ∑ k ∈ range n, sin (2 * π * k * d / n) = 0 := by
+  rcases Nat.eq_zero_or_pos n with rfl | hn
+  · simp
+  by_cases hd : (n : ℤ) ∣ d
+  · obtain ⟨q, rfl⟩ := hd
+    refine sum_eq_zero fun k _ ↦ ?_
+    rw [show 2 * π * k * ((n * q : ℤ) : ℝ) / n = ((2 * k * q : ℤ) : ℝ) * π by
+      push_cast
+      field_simp]
+    exact sin_int_mul_pi _
+  · have h := sum_sin n (two_pi_mul_div_ne_int_mul_two_pi hn hd) 0
+    rw [nat_mul_two_pi_mul_div_div_two hn, sin_int_mul_pi, zero_mul, zero_div] at h
+    rw [← h]
+    exact sum_congr rfl fun k _ ↦ by ring_nf
+
+/-- **The smallest real part of an odd root of unity.** For odd `n` and every integer `k`,
+`-cos (π / n) ≤ cos (2π k / n)`; equality holds at `k = (n ± 1) / 2`. -/
+theorem neg_cos_pi_div_le_cos_two_pi_mul_div {n : ℕ} (hn : Odd n) (k : ℤ) :
+    -cos (π / n) ≤ cos (2 * π * k / n) := by
+  have hn0 : 0 < n := hn.pos
+  have hnR : (0 : ℝ) < n := by exact_mod_cast hn0
+  -- Reduce `k` modulo `n` to `r ∈ [0, n)`.
+  set r := k % n with hr
+  have hr0 : 0 ≤ r := Int.emod_nonneg _ (by omega)
+  have hrn : r < n := Int.emod_lt_of_pos _ (by omega)
+  have hk : cos (2 * π * k / n) = cos (2 * π * r / n) := by
+    rw [← Int.emod_add_mul_ediv k n, ← hr]
+    rw [show 2 * π * ((r + n * (k / n) : ℤ) : ℝ) / n = 2 * π * r / n + ((k / n : ℤ) : ℝ) * (2 * π)
+      by push_cast; field_simp]
+    exact cos_add_int_mul_two_pi _ _
+  rw [hk]
+  -- `2r ≠ n` as `n` is odd; compare `2π r / n` with `π`.
+  have hrn' : 2 * r ≠ n := by
+    obtain ⟨m, rfl⟩ := hn
+    omega
+  rcases lt_or_gt_of_ne hrn' with h | h
+  · -- Here `π - 2π r / n ∈ [π / n, π]`.
+    have h' : (2 * r + 1 : ℝ) ≤ n := by exact_mod_cast (show 2 * r + 1 ≤ n by omega)
+    rw [show cos (2 * π * r / n) = -cos (π - 2 * π * r / n) by rw [cos_pi_sub, neg_neg],
+      neg_le_neg_iff]
+    apply cos_le_cos_of_nonneg_of_le_pi (by positivity)
+    · have : 0 ≤ 2 * π * r / n :=
+        div_nonneg (mul_nonneg (by positivity) (by exact_mod_cast hr0)) hnR.le
+      linarith
+    · rw [le_sub_iff_add_le, ← add_div, div_le_iff₀ hnR]
+      nlinarith [pi_pos]
+  · -- Here `2π r / n - π ∈ [π / n, π)`.
+    have h' : (n + 1 : ℝ) ≤ 2 * r := by exact_mod_cast (show n + 1 ≤ 2 * r by omega)
+    have hrn'' : (r : ℝ) < n := by exact_mod_cast hrn
+    rw [show cos (2 * π * r / n) = -cos (2 * π * r / n - π) by rw [cos_sub_pi, neg_neg],
+      neg_le_neg_iff]
+    apply cos_le_cos_of_nonneg_of_le_pi (by positivity)
+    · rw [sub_le_iff_le_add, div_le_iff₀ hnR]
+      nlinarith [pi_pos]
+    · rw [le_sub_iff_add_le, div_add' _ _ _ hnR.ne', div_le_div_iff_of_pos_right hnR]
+      nlinarith [pi_pos]
+
+end Real

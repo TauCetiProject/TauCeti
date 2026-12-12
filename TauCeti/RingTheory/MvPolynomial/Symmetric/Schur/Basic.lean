@@ -8,6 +8,9 @@ module
 public import Mathlib.Data.Fintype.EquivFin
 public import Mathlib.RingTheory.MvPolynomial.Homogeneous
 public import TauCeti.Combinatorics.Young.Kostka
+import TauCeti.Algebra.BigOperators.Fin
+import TauCeti.Algebra.Order.BigOperators.Sum.ByParts
+import TauCeti.Combinatorics.Young.Diagram
 
 /-!
 # Schur polynomials
@@ -75,6 +78,9 @@ involution, and it lives downstream in
   partitions of `n` only sees the partitions with at most `N` rows.
 * `TauCeti.isHomogeneous_diagramSchurPoly` and `TauCeti.isHomogeneous_schurPoly`: a Schur
   polynomial is homogeneous of degree the number of cells of its shape.
+* `TauCeti.BoundedSSYT.sum_mul_rowLen_rev_le_sum_mul_weight`: against an antitone vector, the
+  weight of a bounded tableau of shape `μ` pairs to at least the lowest weight, the row lengths of
+  `μ` in reverse order.
 
 ## References
 
@@ -149,6 +155,55 @@ theorem prod_pow_weight_eq_prod_cells {M : Type*} [CommMonoid M]
 theorem weight_le_rowLen_zero (T : BoundedSSYT N μ) (i : Fin N) : weight T i ≤ μ.rowLen 0 := by
   rw [weight_apply]
   exact T.val.content_le_rowLen_zero i
+
+/-- **The lowest weight minimises the pairing with an antitone vector.** For an antitone
+`c : Fin N → R`, the pairing of `c` with the weight of a bounded tableau of shape `μ` is at least
+its pairing with the lowest weight, the row lengths of `μ` read in reverse order. In other words,
+on the diagonal matrix `diag(t ^ c 0, …, t ^ c (N - 1))` the lowest weight has the smallest
+exponent of `t`. -/
+theorem sum_mul_rowLen_rev_le_sum_mul_weight {R : Type*} [Ring R] [PartialOrder R]
+    [IsOrderedRing R] (T : BoundedSSYT N μ) {c : Fin N → R} (hc : Antitone c) :
+    ∑ i, c i * (μ.rowLen (Fin.rev i) : R) ≤ ∑ i, c i * (T.weight i : R) := by
+  cases N with
+  | zero => simp
+  | succ n =>
+  have hT (x : ℕ × ℕ) (hx : x ∈ μ.cells) : T.val x.1 x.2 < n + 1 :=
+    entry_lt T ((YoungDiagram.mem_cells _).mp hx)
+  have hμ : μ.colLen 0 ≤ n + 1 := by
+    by_contra h
+    exact (isEmpty_of_lt_colLen (not_le.mp h)).false T
+  -- Abel summation, after reading both sides backwards: the partial sums of the weight read from
+  -- the largest letter are bounded by those of the row lengths, and the totals agree
+  set f : ℕ → R := fun i => (SemistandardYoungTableau.content T.val (n - i) : R)
+  set g : ℕ → R := fun i => (μ.rowLen i : R)
+  have hfg (k : ℕ) (hk : k ≤ n + 1) : ∑ i ∈ range k, f i ≤ ∑ i ∈ range k, g i := by
+    have h := SemistandardYoungTableau.sum_content_sub_le_sum_take_rowLens T.val hT hk
+    rw [YoungDiagram.sum_take_rowLens_eq_card_filter_fst,
+      ← YoungDiagram.sum_range_rowLen_eq_card_filter_fst] at h
+    simp only [f, g, ← Nat.cast_sum, Nat.add_sub_cancel] at h ⊢
+    exact Nat.mono_cast h
+  have hsum : ∑ i ∈ range (n + 1), f i = ∑ i ∈ range (n + 1), g i := by
+    have h := T.sum_weight
+    rw [Fin.sum_univ_eq_sum_range_sub] at h
+    simp only [f, g, ← Nat.cast_sum, ← YoungDiagram.card_eq_sum_range_rowLen μ hμ]
+    simpa [weight_apply] using congrArg (Nat.cast (R := R)) h
+  -- both sides read backwards, with the weights `w i = c (n - i)`
+  set w : ℕ → R := fun i => c ⟨n - i, Nat.lt_succ_of_le (Nat.sub_le n i)⟩
+  have hlhs : ∑ i, c i * (μ.rowLen (Fin.rev i) : R) = ∑ i ∈ range (n + 1), w i * g i := by
+    rw [Fin.sum_univ_eq_sum_range_sub]
+    refine sum_congr rfl fun i hi => ?_
+    have hi : n + 1 - (n - i + 1) = i := by have := mem_range.mp hi; omega
+    simp only [w, g, Fin.val_rev, hi]
+  have hrhs : ∑ i, c i * (T.weight i : R) = ∑ i ∈ range (n + 1), w i * f i := by
+    rw [Fin.sum_univ_eq_sum_range_sub]
+    simp only [w, f, weight_apply]
+  -- the weights `c 0 - w i` are nonnegative and antitone in `i`
+  have habel := TauCeti.sum_range_smul_le_sum_range_smul (w := fun i => c 0 - w i) hfg
+    (fun i hi => sub_le_sub_left (hc (Fin.mk_le_mk.mpr (by omega))) _) (by simp [w])
+  simp only [smul_eq_mul, sub_mul, sum_sub_distrib, ← mul_sum, hsum,
+    sub_le_sub_iff_left] at habel
+  rw [hlhs, hrhs]
+  exact habel
 
 /-- **Boundedness is not an extra condition on a content extended by zero**: a letter outside the
 alphabet would have to occur in the content, where the extension puts a zero. -/

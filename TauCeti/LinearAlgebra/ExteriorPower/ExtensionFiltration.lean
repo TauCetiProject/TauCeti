@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.Module.Projective
 public import TauCeti.LinearAlgebra.ExteriorPower.Prod.Basic
 import Mathlib.LinearAlgebra.TensorProduct.RightExactness
-import TauCeti.LinearAlgebra.Alternating.Conormal
+import TauCeti.LinearAlgebra.Alternating.Conormal.Basic
 import TauCeti.LinearAlgebra.ExteriorPower.WedgePairing
 
 /-!

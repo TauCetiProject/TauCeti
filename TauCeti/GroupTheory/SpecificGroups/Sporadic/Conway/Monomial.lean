@@ -47,6 +47,8 @@ this subgroup and one further isometry is not proved here.
   code, written multiplicatively.
 * `TauCeti.Sporadic.Co0.coordPermHom`: the coordinate permutations `π_σ` for the Golay permutation
   automorphisms `σ`.
+* `TauCeti.Sporadic.Co0.signChangeHom_single` and `TauCeti.Sporadic.Co0.coordPermHom_single`:
+  their values on the coordinate vectors.
 * `TauCeti.Sporadic.Co0.coordPermHom_mul_signChangeHom_mul_inv`: the conjugation formula
   `π_σ ε_c π_σ⁻¹ = ε_{σ • c}`.
 * `TauCeti.Sporadic.Co0.monomialHom`: the homomorphism from the semidirect product
@@ -56,6 +58,9 @@ this subgroup and one further isometry is not proved here.
   `1002795171840`.
 * `TauCeti.Sporadic.Co0.mem_monomialSubgroup_iff`: the monomial subgroup consists exactly of the
   isometries of `Λ` that are signed coordinate changes.
+* `TauCeti.Sporadic.Co0.signChangeHom_mem_monomialSubgroup` and
+  `TauCeti.Sporadic.Co0.coordPermHom_mem_monomialSubgroup`: the sign changes and the coordinate
+  permutations lie in the monomial subgroup.
 * `TauCeti.Sporadic.Co0.signChangeHom_ofAdd_one`: the sign change by the all-ones word is `-1`.
 
 ## References
@@ -249,6 +254,18 @@ theorem signChangeHom_apply (c : Multiplicative BinaryGolay.code.toAddSubgroup)
     signChangeHom c x i = if (c.toAdd : Fin 24 → ZMod 2) i = 0 then x i else -x i :=
   signChange_apply _ x i
 
+/-- The sign change `ε_c` multiplies the coordinate vector `a eⱼ` by the sign of `c` at `j`. -/
+@[simp]
+theorem signChangeHom_single (c : Multiplicative BinaryGolay.code.toAddSubgroup) (j : Fin 24)
+    (a : ℚ) :
+    signChangeHom c (Pi.single j a) =
+      Pi.single j (if (c.toAdd : Fin 24 → ZMod 2) j = 0 then a else -a) := by
+  funext k
+  rw [signChangeHom_apply]
+  obtain rfl | hk := eq_or_ne k j
+  · rw [Pi.single_eq_same, Pi.single_eq_same]
+  · rw [Pi.single_eq_of_ne hk, Pi.single_eq_of_ne hk, neg_zero, ite_self]
+
 /-- **The coordinate permutations by Golay permutation automorphisms.** For a coordinate
 permutation `σ` preserving the Golay code, `π_σ : x ↦ x ∘ σ⁻¹` is an isometry of the Leech
 lattice, and `σ ↦ π_σ` is a homomorphism. -/
@@ -268,6 +285,15 @@ def coordPermHom : AdditiveCode.permutationAut BinaryGolay.code.toAddSubgroup �
 theorem coordPermHom_apply (σ : AdditiveCode.permutationAut BinaryGolay.code.toAddSubgroup)
     (x : Fin 24 → ℚ) (i : Fin 24) : coordPermHom σ x i = x ((σ : Equiv.Perm (Fin 24)).symm i) := by
   simp [coordPermHom, ofSignedEquiv_apply, signedEquiv_apply]
+
+/-- The coordinate permutation `π_σ` carries the coordinate vector `a eⱼ` to `a e_{σ j}`. -/
+@[simp]
+theorem coordPermHom_single (σ : AdditiveCode.permutationAut BinaryGolay.code.toAddSubgroup)
+    (j : Fin 24) (a : ℚ) :
+    coordPermHom σ (Pi.single j a) = Pi.single ((σ : Equiv.Perm (Fin 24)) j) a := by
+  funext k
+  rw [coordPermHom_apply, Pi.single_apply, Pi.single_apply]
+  exact if_congr (Equiv.symm_apply_eq _) rfl rfl
 
 /-- **The conjugation formula** `π_σ ε_c π_σ⁻¹ = ε_{σ • c}`. -/
 theorem coordPermHom_mul_signChangeHom_mul_inv
@@ -343,6 +369,20 @@ noncomputable def monomialSubgroup : Subgroup Co0 := monomialHom.range
 
 /-- The monomial subgroup is the range of `monomialHom`. -/
 theorem monomialSubgroup_def : monomialSubgroup = monomialHom.range := (rfl)
+
+/-- The sign change by a Golay codeword lies in the monomial subgroup. -/
+@[simp]
+theorem signChangeHom_mem_monomialSubgroup (c : Multiplicative BinaryGolay.code.toAddSubgroup) :
+    signChangeHom c ∈ monomialSubgroup :=
+  ⟨SemidirectProduct.inl c, SemidirectProduct.lift_inl _ _ _ c⟩
+
+/-- The coordinate permutation by a Golay permutation automorphism lies in the monomial
+subgroup. -/
+@[simp]
+theorem coordPermHom_mem_monomialSubgroup
+    (σ : AdditiveCode.permutationAut BinaryGolay.code.toAddSubgroup) :
+    coordPermHom σ ∈ monomialSubgroup :=
+  ⟨SemidirectProduct.inr σ, SemidirectProduct.lift_inr _ _ _ σ⟩
 
 /-- The monomial subgroup is isomorphic to the semidirect product `2¹² ⋊ Aut(𝒢)` of the Golay
 code by its permutation automorphism group, which is `M₂₄` by

@@ -6,9 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Valuation.ValuationSubring
+public import TauCeti.Algebra.GroupAction.DiagonalOrbits
 public import TauCeti.NumberTheory.HeckeRing.GLn.FractionRing
 public import TauCeti.RepresentationTheory.HeckeAlgebra.FunctionAlgebra
+public import TauCeti.RepresentationTheory.HeckeOperator
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Cartan.Symmetric
+import TauCeti.RepresentationTheory.HeckeAlgebra.Level
 
 /-!
 # Gelfand's trick for `GL_n` over a valuation subring
@@ -31,6 +34,8 @@ Combining the symmetrizing right factor over a valuation pair
   `(GL n F, integralGL O F n)`.
 * `Subgroup.IsHeckeFunction.heckeOp_comm_integralGL`: commutativity of spherical Hecke operators
   on `integralGL O F n`-fixed vectors.
+* `Representation.doubleCosetOperator_apply_comm_integralGL`: commutativity of the double coset
+  operators of `integralGL O F n` on `integralGL O F n`-fixed vectors.
 * `Subgroup.HeckeFunctionAlgebra.instCommSemiringIntegralGL`: the algebra of Hecke functions of
   `(GL n F, integralGL O F n)` over a commutative semiring is commutative.
 
@@ -127,6 +132,27 @@ theorem Subgroup.IsHeckeFunction.heckeOp_comm_integralGL {A W F : Type*} [CommSe
     π.heckeOp (integralGL O F n) f (π.heckeOp (integralGL O F n) f' v) =
       π.heckeOp (integralGL O F n) f' (π.heckeOp (integralGL O F n) f v) :=
   hf.heckeOp_comm hf' hv inverseTranspose O.exists_inverseTranspose_inv_mem_doubleCoset
+
+/-- **Gelfand's trick for double coset operators of `GL_n(F)` over a valuation subring `O`.** If
+every double coset of `K = integralGL O F n` is a finite union of left cosets, then on `K`-fixed
+vectors the double coset operators `[K g K]` and `[K g' K]` commute. -/
+theorem Representation.doubleCosetOperator_apply_comm_integralGL {A W F : Type*} [CommSemiring A]
+    [AddCommMonoid W] [Module A W] [Field F] (O : ValuationSubring F)
+    [TauCeti.FiniteStabilizerOrbits (GL n F) (GL n F ⧸ integralGL O F n)]
+    {π : Representation A (GL n F) W} {v : W} (hv : ∀ k ∈ integralGL O F n, π k v = v)
+    (g g' : GL n F) :
+    π.doubleCosetOperator (integralGL O F n) g
+        (π.doubleCosetOperator (integralGL O F n) g' v) =
+      π.doubleCosetOperator (integralGL O F n) g'
+        (π.doubleCosetOperator (integralGL O F n) g v) := by
+  have hg := (integralGL O F n).isHeckeFunction_indicator_doubleCoset (A := A) g
+  have hg' := (integralGL O F n).isHeckeFunction_indicator_doubleCoset (A := A) g'
+  rw [doubleCosetOperator_def, doubleCosetOperator_def,
+    heckeOperator_apply_eq_heckeOp _ hg.finite_support,
+    heckeOperator_apply_eq_heckeOp _ hg'.finite_support,
+    heckeOperator_apply_eq_heckeOp _ hg.finite_support,
+    heckeOperator_apply_eq_heckeOp _ hg'.finite_support]
+  exact hg.heckeOp_comm_integralGL O hg' hv
 
 /-- **Gelfand's trick (commutativity of the Hecke algebra) for `GL_n(F)` over a valuation subring
 `O`.** The algebra of Hecke functions of `(GL n F, integralGL O F n)` over a commutative semiring

@@ -7,7 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Measure.Tight
 public import Mathlib.MeasureTheory.Measure.WithDensity
-import Mathlib.Topology.UrysohnsLemma
+import TauCeti.Topology.UrysohnsLemma
 
 /-!
 # Tightness after weighting by a positive continuous function
@@ -84,8 +84,7 @@ private lemma exists_weight_of_iSup_measure_ne_top [R1Space α] [OpensMeasurable
         ∫⁻ x in A, w x ∂μ ≤ ENNReal.ofReal ((1 / 2) ^ N * 2) := by
   let K := CompactExhaustion.choice α
   -- Cutoffs `0 ≤ f k ≤ 1`, equal to one on `K k` and supported in `K (k + 1)`.
-  choose f hfK _ hfV hfr using fun k : ℕ ↦ exists_continuousMap_one_of_isCompact_subset_isOpen
-    (K.isCompact k) isOpen_interior (K.subset_interior_succ k)
+  obtain ⟨f, -, hfV, hfr, hfK, -⟩ := K.exists_monotone_cutoff
   -- The weight is `∑ a k f k`, where `a k = (1 / 4) ^ k / (M k + 1)` and `M k` bounds the masses
   -- of `K (k + 1)`.
   let M : ℕ → ℝ := fun k ↦ (⨆ μ ∈ S, μ (K (k + 1))).toReal

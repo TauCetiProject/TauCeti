@@ -71,21 +71,6 @@ namespace TauCeti.ValuationSpectrum
 variable {A : Type v} [CommRing A] [UniformSpace A] [IsTopologicalRing A] [IsTateRing A]
   (P : PairOfDefinition A) {Aplus : Subring A}
 
-/-- A finite product of rational opens in the category of opens contained in `W` is rational.
-The product is their intersection. -/
-private theorem prod_mem_spaRationalOpens {W : Opens ↥(spa Aplus)} {n : ℕ}
-    (U : Fin (n + 1) → Set.Iic W) (hU : ∀ i, (U i).val ∈ spaRationalOpens Aplus) :
-    (∏ᶜ U).val ∈ spaRationalOpens Aplus := by
-  let V : Set.Iic W := ⟨Finset.univ.inf fun i ↦ (U i).val, Set.mem_Iic.2
-    ((Finset.inf_le (Finset.mem_univ (0 : Fin (n + 1)))).trans (Set.mem_Iic.1 (U 0).property))⟩
-  have hV : V ⟶ ∏ᶜ U := Pi.lift fun i ↦ homOfLE (Subtype.mk_le_mk.2
-    (Finset.inf_le (Finset.mem_univ i)))
-  have e : (∏ᶜ U).val = Finset.univ.inf fun i ↦ (U i).val :=
-    le_antisymm (Finset.le_inf fun i _ ↦ Subtype.coe_le_coe.2 (leOfHom (Pi.π U i)))
-      (Subtype.coe_le_coe.2 (leOfHom hV) : V.val ≤ (∏ᶜ U).val)
-  rw [e]
-  exact finsetInf_mem_spaRationalOpens _ fun i _ ↦ hU i
-
 section Complete
 
 variable [IsUniformAddGroup A] [CompleteSpace A] [T2Space A]

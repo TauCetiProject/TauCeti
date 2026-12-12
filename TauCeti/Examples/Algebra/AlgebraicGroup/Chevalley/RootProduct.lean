@@ -13,8 +13,9 @@ import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.Rational
 # Empty and rank-one root-product charts
 
 Check the empty parameter scheme and the positive and negative one-root charts on the
-simply connected datum of type A₁. These are closed immersions over `ℤ`, so the checks
-include arbitrary scalar extension.
+simply connected datum of type A₁. Each check states `IsClosedImmersion` over `ℤ` only;
+stability under base change follows from the general theory of closed immersions and is not
+checked in this file.
 -/
 
 public section

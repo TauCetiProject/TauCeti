@@ -57,6 +57,8 @@ a ring `A`, then `L` is the fraction field of the `A`-algebra they generate.
   semiring are determined by their values on a generating set.
 * `TauCeti.IntermediateField.algEquiv_ext_of_adjoin_eq_top`: two algebra isomorphisms agreeing on
   a generating set are equal.
+* `TauCeti.IntermediateField.ringHom_ext_of_adjoin_eq_top`: ring homomorphisms into any semiring
+  are determined by their values on the base field and on a generating set.
 * `TauCeti.IntermediateField.algEquiv_eq_one_of_adjoin_eq_top` and
   `TauCeti.IntermediateField.algEquiv_eq_one_iff_of_adjoin_eq_top`: an automorphism is `1` if and
   only if it fixes each element of a generating set.
@@ -146,6 +148,24 @@ set generating `E` over `F`. -/
 theorem algEquiv_eq_one_iff_of_adjoin_eq_top (htop : IntermediateField.adjoin F s = ⊤)
     {σ : E ≃ₐ[F] E} : σ = 1 ↔ ∀ x ∈ s, σ x = x :=
   ⟨fun h x _ ↦ by rw [h, AlgEquiv.one_apply], algEquiv_eq_one_of_adjoin_eq_top htop⟩
+
+/-- **Two ring homomorphisms agreeing on the base and on a generating set are equal.** If `s`
+generates `E` over `F` and ring homomorphisms `f, g : E →+* M` (into any semiring `M`) agree on the
+image of `F` and on every element of `s`, then `f = g`. Unlike
+`TauCeti.IntermediateField.algHom_ext_of_adjoin_eq_top`, the maps need not be `F`-linear: they may
+act on `F` by any common ring homomorphism, as an extension of a field automorphism does. -/
+theorem ringHom_ext_of_adjoin_eq_top {M : Type*} [Semiring M]
+    (htop : IntermediateField.adjoin F s = ⊤) {f g : E →+* M}
+    (hF : f.comp (algebraMap F E) = g.comp (algebraMap F E)) (hs : ∀ x ∈ s, f x = g x) :
+    f = g :=
+  RingHom.eq_of_eqOn_subfield_top fun x _ ↦ by
+    have hx : x ∈ (IntermediateField.adjoin F s).toSubfield := by
+      rw [htop]
+      trivial
+    rw [IntermediateField.adjoin_toSubfield] at hx
+    refine RingHom.eqOn_field_closure (Set.EqOn.union ?_ hs) hx
+    rintro _ ⟨c, rfl⟩
+    exact congr($hF c)
 
 /-- **Generating sets transport along semilinear ring isomorphisms.** Let `f : E ≃+* E'` be a ring
 isomorphism carrying `F` into `F'` along a ring homomorphism `σ : F →+* F'`, as a Galois

@@ -147,6 +147,15 @@ theorem _root_.LinearMap.BilinForm.toBilinForm_toContinuousBilinearMap
     (B : LinearMap.BilinForm 𝕜 V) : B.toContinuousBilinearMap.toBilinForm = B :=
   rfl
 
+/-- Forgetting continuity from the continuous bilinear map recovers the original form. -/
+@[simp]
+theorem _root_.LinearMap.BilinForm.toLinearMap₁₂_toContinuousBilinearMap
+    {𝕜 V : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜]
+    [AddCommGroup V] [Module 𝕜 V] [TopologicalSpace V] [IsTopologicalAddGroup V]
+    [ContinuousSMul 𝕜 V] [FiniteDimensional 𝕜 V] [T2Space V]
+    (B : LinearMap.BilinForm 𝕜 V) : B.toContinuousBilinearMap.toLinearMap₁₂ = B :=
+  (rfl)
+
 section
 
 variable {𝕜 E : Type*} [NormedField 𝕜] [AddCommGroup E] [Module 𝕜 E] [TopologicalSpace E]

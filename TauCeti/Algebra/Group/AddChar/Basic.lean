@@ -20,6 +20,7 @@ import TauCeti.RingTheory.RootsOfUnity.Endomorphism
 ## Main results
 
 * `AddChar.map_sum_eq_prod`: an additive character turns finite sums into products.
+* `AddChar.map_sum_apply_sum_eq_prod`: a bicharacter turns two finite sums into a double product.
 * `AddChar.apply_eq_prod_single`: an additive character of a finite product of additive monoids is
   the product of its values on the components.
 * `AddChar.map_mul_map_neg`, `AddChar.map_neg_mul_map`: `ψ a * ψ (-a) = 1` for a character of an
@@ -69,6 +70,14 @@ theorem AddChar.map_sum_eq_prod {ι A M : Type*} [AddCommMonoid A] [CommMonoid M
   induction s using Finset.cons_induction with
   | empty => simp
   | cons a s ha ih => rw [Finset.sum_cons, map_add_eq_mul, ih, Finset.prod_cons]
+
+/-- Evaluating a bicharacter on two finite sums gives the product of its values over all
+pairs of summands. -/
+theorem AddChar.map_sum_apply_sum_eq_prod {ι κ A B M : Type*}
+    [AddCommMonoid A] [AddCommMonoid B] [CommMonoid M] (ψ : AddChar A (AddChar B M))
+    (s : Finset ι) (t : Finset κ) (f : ι → A) (g : κ → B) :
+    ψ (∑ i ∈ s, f i) (∑ j ∈ t, g j) = ∏ i ∈ s, ∏ j ∈ t, ψ (f i) (g j) := by
+  simp only [AddChar.map_sum_eq_prod, prod_apply]
 
 /-- An additive character of a finite product of additive monoids is the product of its values on
 the components: `φ b = ∏ i, φ (Pi.single i (b i))`. -/

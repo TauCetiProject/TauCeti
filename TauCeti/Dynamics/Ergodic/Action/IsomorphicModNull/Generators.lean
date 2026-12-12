@@ -18,8 +18,8 @@ single systems given by the generator `1 +ᵥ ·`: a map through its iterates, a
 through its integer powers. For the almost-everywhere inverse maps this is
 `TauCeti.isIsomorphismModNullVAdd_nat_iff` and `TauCeti.isIsomorphismModNullVAdd_int_iff`, from
 the corresponding statements for factor maps (`TauCeti.isFactorMapVAdd_nat_iff`,
-`TauCeti.isFactorMapVAdd_int_iff`). For measurable generators, isomorphism mod 0 of the actions
-is the conull-set notion `TauCeti.IsIsomorphicModNull` of the generators
+`TauCeti.isFactorMapVAdd_int_iff`). Isomorphism mod 0 of the actions is the conull-set notion
+`TauCeti.IsIsomorphicModNull` of the generators
 (`TauCeti.isIsomorphicModNullVAdd_nat_iff`, `TauCeti.isIsomorphicModNullVAdd_int_iff`).
 -/
 
@@ -51,19 +51,17 @@ theorem isIsomorphismModNullVAdd_nat_iff
       ⟨(isFactorMapVAdd_nat_iff hX).2 hf, (isFactorMapVAdd_nat_iff hY).2 hg, hl, hr⟩⟩
 
 /-- **`ℕ`-actions are isomorphic mod 0 exactly when their generators are.** For additive actions
-of `ℕ` whose generators `1 +ᵥ ·` are measurable and quasi-measure-preserving, the actions are
-isomorphic mod 0 exactly when the single systems `1 +ᵥ ·` are isomorphic mod 0 through conull
-invariant sets. -/
-theorem isIsomorphicModNullVAdd_nat_iff (hXm : Measurable ((1 : ℕ) +ᵥ · : X → X))
+of `ℕ` whose generators `1 +ᵥ ·` are quasi-measure-preserving, the actions are isomorphic mod 0
+exactly when the single systems `1 +ᵥ ·` are isomorphic mod 0 through conull invariant sets. -/
+theorem isIsomorphicModNullVAdd_nat_iff
     (hX : QuasiMeasurePreserving ((1 : ℕ) +ᵥ · : X → X) μ μ)
-    (hYm : Measurable ((1 : ℕ) +ᵥ · : Y → Y))
     (hY : QuasiMeasurePreserving ((1 : ℕ) +ᵥ · : Y → Y) ν ν) :
     IsIsomorphicModNullVAdd ℕ μ ν ↔
       IsIsomorphicModNull ((1 : ℕ) +ᵥ · : X → X) μ ((1 : ℕ) +ᵥ · : Y → Y) ν := by
   rw [isIsomorphicModNullVAdd_iff]
   constructor
   · rintro ⟨f, g, h⟩
-    refine (isIsomorphicModNull_iff_exists_ae hXm hX hYm hY).2 ⟨h.toMod0MeasureIso, ?_⟩
+    refine (isIsomorphicModNull_iff_exists_ae hX hY).2 ⟨h.toMod0MeasureIso, ?_⟩
     simpa only [IsIsomorphismModNullVAdd.toMod0MeasureIso_toFun] using
       ((isFactorMapVAdd_nat_iff hX).1 h.isFactorMapVAdd).comp_ae_eq
   · intro h
@@ -96,13 +94,12 @@ theorem isIsomorphismModNullVAdd_int_iff
       ⟨(isFactorMapVAdd_int_iff hX hX').2 hf, (isFactorMapVAdd_int_iff hY hY').2 hg, hl, hr⟩⟩
 
 /-- **Invertible systems are isomorphic mod 0 exactly when their `ℤ`-actions are.** For additive
-actions of `ℤ` whose parameters `1 +ᵥ ·` and `-1 +ᵥ ·` are quasi-measure-preserving and whose
-generators `1 +ᵥ ·` are measurable, the actions are isomorphic mod 0 exactly when the single
-systems `1 +ᵥ ·` are isomorphic mod 0 through conull invariant sets. -/
-theorem isIsomorphicModNullVAdd_int_iff (hXm : Measurable ((1 : ℤ) +ᵥ · : X → X))
+actions of `ℤ` whose parameters `1 +ᵥ ·` and `-1 +ᵥ ·` are quasi-measure-preserving, the actions
+are isomorphic mod 0 exactly when the single systems `1 +ᵥ ·` are isomorphic mod 0 through conull
+invariant sets. -/
+theorem isIsomorphicModNullVAdd_int_iff
     (hX : QuasiMeasurePreserving ((1 : ℤ) +ᵥ · : X → X) μ μ)
     (hX' : QuasiMeasurePreserving ((-1 : ℤ) +ᵥ · : X → X) μ μ)
-    (hYm : Measurable ((1 : ℤ) +ᵥ · : Y → Y))
     (hY : QuasiMeasurePreserving ((1 : ℤ) +ᵥ · : Y → Y) ν ν)
     (hY' : QuasiMeasurePreserving ((-1 : ℤ) +ᵥ · : Y → Y) ν ν) :
     IsIsomorphicModNullVAdd ℤ μ ν ↔
@@ -110,7 +107,7 @@ theorem isIsomorphicModNullVAdd_int_iff (hXm : Measurable ((1 : ℤ) +ᵥ · : X
   rw [isIsomorphicModNullVAdd_iff]
   constructor
   · rintro ⟨f, g, h⟩
-    refine (isIsomorphicModNull_iff_exists_ae hXm hX hYm hY).2 ⟨h.toMod0MeasureIso, ?_⟩
+    refine (isIsomorphicModNull_iff_exists_ae hX hY).2 ⟨h.toMod0MeasureIso, ?_⟩
     simpa only [IsIsomorphismModNullVAdd.toMod0MeasureIso_toFun] using
       ((isFactorMapVAdd_int_iff hX hX').1 h.isFactorMapVAdd).comp_ae_eq
   · intro h

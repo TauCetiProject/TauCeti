@@ -1,0 +1,106 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Probability.Distributions.Poisson.Basic
+public import TauCeti.Probability.InfinitelyDivisible.Exponent
+
+/-!
+# The Lévy–Khintchine triplet of a Poisson law
+
+The Poisson law of mean `r`, pushed to `ℝ`, has the triplet `(r, 0, r δ₁)`. The drift is `r`, not
+`0`, because the jump `1` lies inside the truncation `|x| ≤ 1`: the exponent is
+`ψ(u) = i r u + r (e^{iu} - 1 - i u) = r (e^{iu} - 1)`. A law on `ℝ` has this triplet exactly when
+it is the Poisson law of mean `r`.
+
+## Main definitions
+
+* `TauCeti.LevyTriplet.poisson r`: the triplet `(r, 0, r δ₁)`.
+
+## Main results
+
+* `TauCeti.LevyTriplet.exponent_poisson`: its exponent is `r (e^{iu} - 1)`.
+* `TauCeti.hasLevyTriplet_map_cast_poissonMeasure`: the Poisson law of mean `r` has triplet
+  `(r, 0, r δ₁)`.
+* `TauCeti.hasLevyTriplet_poisson_iff`: a law has triplet `(r, 0, r δ₁)` iff it is the Poisson
+  law of mean `r`.
+* `TauCeti.LevyTriplet.smul_poisson`: `c • (r, 0, r δ₁) = (c r, 0, c r δ₁)`.
+
+## References
+
+* A. Klenke, *Probability Theory*, 2nd ed., Springer, 2014, Theorem 15.12(xi) for the Poisson
+  characteristic function `exp (r (e^{iu} - 1))`, and Remark 16.18 for the change of truncation.
+  Klenke truncates with `1_{|x| < 1}`, for which the drift of the Poisson law is `0`.
+-/
+
+public section
+
+noncomputable section
+
+open MeasureTheory ProbabilityTheory Complex
+open scoped NNReal
+
+namespace TauCeti
+
+namespace LevyTriplet
+
+/-- The triplet `(r, 0, r δ₁)`, the triplet of the Poisson law of mean `r`. The drift is `r`
+because the jump `1` lies inside the truncation `|x| ≤ 1`. -/
+def poisson (r : ℝ≥0) : LevyTriplet where
+  drift := r
+  gaussVar := 0
+  levyMeasure := r • Measure.dirac 1
+  measure_zero := by simp
+  lintegral_min_lt_top := by simp [lintegral_smul_measure]
+
+variable (r : ℝ≥0)
+
+/-- The drift of `(r, 0, r δ₁)` is `r`. -/
+@[simp]
+theorem poisson_drift : (poisson r).drift = r :=
+  (rfl)
+
+/-- The Gaussian variance of `(r, 0, r δ₁)` is `0`. -/
+@[simp]
+theorem poisson_gaussVar : (poisson r).gaussVar = 0 :=
+  (rfl)
+
+/-- The Lévy measure of `(r, 0, r δ₁)` is `r δ₁`. -/
+@[simp]
+theorem poisson_levyMeasure : (poisson r).levyMeasure = r • Measure.dirac 1 :=
+  (rfl)
+
+/-- The exponent of `(r, 0, r δ₁)` is `ψ(u) = r (e^{iu} - 1)`. -/
+@[simp]
+theorem exponent_poisson (u : ℝ) : (poisson r).exponent u = r * (cexp (u * I) - 1) := by
+  simp only [exponent_def, poisson_drift, poisson_gaussVar, poisson_levyMeasure,
+    integral_smul_nnreal_measure, integral_dirac, levyIntegrand_def, Real.truncOne_eq_ite, abs_one,
+    le_refl, ↓reduceIte, NNReal.smul_def, Complex.real_smul]
+  push_cast [mul_one]
+  ring
+
+/-- Scaling `(r, 0, r δ₁)` by `c` gives `(c r, 0, c r δ₁)`. -/
+@[simp]
+theorem smul_poisson (c : ℝ≥0) : c • poisson r = poisson (c * r) := by
+  ext <;> simp [smul_smul]
+
+end LevyTriplet
+
+/-- The Poisson law of mean `r`, pushed to `ℝ`, has the triplet `(r, 0, r δ₁)`. -/
+theorem hasLevyTriplet_map_cast_poissonMeasure (r : ℝ≥0) :
+    HasLevyTriplet ((poissonMeasure r).map (Nat.cast : ℕ → ℝ)) (LevyTriplet.poisson r) :=
+  hasLevyTriplet_iff.2 fun u ↦ by
+    rw [charFun_map_cast_poissonMeasure, LevyTriplet.exponent_poisson]
+
+/-- A measure on `ℝ` has the triplet `(r, 0, r δ₁)` iff it is the Poisson law of mean `r`, pushed
+to `ℝ`. -/
+@[simp]
+theorem hasLevyTriplet_poisson_iff {μ : Measure ℝ} {r : ℝ≥0} :
+    HasLevyTriplet μ (LevyTriplet.poisson r) ↔ μ = (poissonMeasure r).map (Nat.cast : ℕ → ℝ) :=
+  ⟨fun h ↦ h.measure_eq (hasLevyTriplet_map_cast_poissonMeasure r),
+    fun h ↦ h ▸ hasLevyTriplet_map_cast_poissonMeasure r⟩
+
+end TauCeti

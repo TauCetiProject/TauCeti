@@ -23,7 +23,8 @@ In a seminormed group, `Metric.infDist x s` is the infimum of the norms `‖x - 
 (`Metric.infDist_eq_iInf_norm_sub`); for a set containing `0`, such as a pointed cone, it is at
 most the norm, `infDist x s ≤ ‖x‖` (`Metric.infDist_le_norm_of_zero_mem`). A bound
 `r ≤ C * dist x y` at every point `y` of a nonempty set passes to `r ≤ C * infDist x s`
-(`Metric.le_mul_infDist`); this is how quasi-optimality estimates against every element of a
+(`Metric.le_mul_infDist`, and `Metric.le_mul_infDist_add_mul_infDist` for a bound involving two
+sets); this is how quasi-optimality estimates against every element of a
 subspace become estimates against the distance to it. On a bounded set the distance to the
 complement is bounded (`Bornology.IsBounded.exists_forall_infDist_compl_le`), and at a point of an
 open set with nonempty complement it is positive (`IsOpen.infDist_compl_pos`).
@@ -38,6 +39,9 @@ approach a compact set `Z`, points `y i ∈ A i` have a cluster point in `Z`
 (`Metric.exists_mem_mapClusterPt_of_tendsto_hausdorffEDist`), so a closed condition holding at the
 points `y i` holds at some point of `Z`. If the `A i` eventually lie in a closed set `F`, then so
 does `Z` (`Metric.subset_of_tendsto_hausdorffEDist`).
+The Hausdorff extended distance between `range T` and `range S` is
+`max (⨆ x, ⨅ y, edist (T x) (S y)) (⨆ y, ⨅ x, edist (T x) (S y))`
+(`Metric.hausdorffEDist_range_eq_max`).
 
 The distance functions to two sets with finite Hausdorff extended distance differ pointwise by at
 most their Hausdorff distance (`Metric.abs_infDist_sub_infDist_le_hausdorffDist`). For nonempty
@@ -135,6 +139,18 @@ theorem le_mul_infDist {X : Type*} [PseudoMetricSpace X] {x : X} {s : Set X} {r 
   · obtain ⟨y, hy⟩ := hs
     exact (h y hy).trans (mul_le_mul_of_nonpos_left (infDist_le_dist_of_mem hy) hC.le)
 
+/-- The two-set form of `Metric.le_mul_infDist`: a bound `r ≤ C * dist x y + D * dist x' y'`
+holding for all points `y ∈ s` and `y' ∈ t` of nonempty sets passes to
+`r ≤ C * infDist x s + D * infDist x' t`. -/
+theorem le_mul_infDist_add_mul_infDist {X Y : Type*} [PseudoMetricSpace X]
+    [PseudoMetricSpace Y] {x : X} {x' : Y} {s : Set X} {t : Set Y} {r C D : ℝ} (hs : s.Nonempty)
+    (ht : t.Nonempty) (h : ∀ y ∈ s, ∀ y' ∈ t, r ≤ C * dist x y + D * dist x' y') :
+    r ≤ C * infDist x s + D * infDist x' t := by
+  have h' : ∀ y' ∈ t, r - C * infDist x s ≤ D * dist x' y' := fun y' hy' ↦ by
+    have := le_mul_infDist hs fun y hy ↦ sub_le_iff_le_add.2 (h y hy y' hy')
+    linarith
+  linarith [le_mul_infDist ht h']
+
 /-- On a bounded set the distance to the complement is bounded. If the complement is empty the
 distance is `0`; otherwise it is at most the distance to any point of the complement. -/
 theorem _root_.Bornology.IsBounded.exists_forall_infDist_compl_le {X : Type*} [PseudoMetricSpace X]
@@ -209,6 +225,14 @@ theorem subset_of_tendsto_hausdorffEDist [l.NeBot] {A : ι → Set X} {Z F : Set
   filter_upwards [hAF] with i hi
   exact (infEDist_anti hi).trans (hausdorffEDist_comm (s := A i) ▸
     infEDist_le_hausdorffEDist_of_mem hz)
+
+omit [PseudoEMetricSpace X] in
+/-- The Hausdorff edistance between two ranges, expressed using their cross distances. -/
+theorem hausdorffEDist_range_eq_max {Y Z : Type*} [PseudoEMetricSpace Z] (T : X → Z) (S : Y → Z) :
+    hausdorffEDist (range T) (range S) =
+      max (⨆ x, ⨅ y, edist (T x) (S y)) (⨆ y, ⨅ x, edist (T x) (S y)) := by
+  simp only [hausdorffEDist_def, iSup_range, infEDist, iInf_range]
+  simp_rw [edist_comm (S _) (T _)]
 
 /-- The distance functions to two sets differ by at most their Hausdorff distance, when their
 Hausdorff extended distance is finite. -/

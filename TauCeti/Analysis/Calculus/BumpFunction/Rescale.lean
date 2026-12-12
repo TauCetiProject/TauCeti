@@ -36,6 +36,9 @@ derivative of any `C¹` compactly supported function is finite
   are rescalings of each other.
 * `ContDiffBump.fderiv_normed_apply_eq_of_rOut_div_rIn_eq`: the corresponding rescaling of the
   directional derivatives.
+* `ContDiffBump.fderiv_normed_eq_zero_of_norm_lt`,
+  `ContDiffBump.continuous_fderiv_normed_apply`: the derivative of a normalized bump vanishes on
+  the ball of its inner radius, and its directional derivatives are continuous.
 * `ContDiffBump.norm_fderiv_normed_le_of_rOut_div_rIn_eq`: the sup bound of the derivative of a
   normalized bump scales like `c ^ (n + 1)` under rescaling by `c`.
 * `ContDiffBump.lintegral_eNorm_mul_eNorm_fderiv_normed_apply_eq`: the first moment of a
@@ -48,7 +51,7 @@ public section
 noncomputable section
 
 open ContinuousLinearMap MeasureTheory
-open scoped ENNReal NNReal
+open scoped ENNReal NNReal Topology
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
@@ -74,6 +77,20 @@ theorem apply_eq_apply_smul_of_rOut_div_rIn_eq [HasContDiffBump E] (φ ψ : Cont
     φ x = ψ ((ψ.rIn / φ.rIn) • x) := by
   rw [φ.apply, ψ.apply, h, sub_zero, sub_zero, smul_smul,
     show ψ.rIn⁻¹ * (ψ.rIn / φ.rIn) = φ.rIn⁻¹ by field_simp [ψ.rIn_pos.ne']]
+
+/-- A normalized bump is constant on the ball of its inner radius, so its derivative vanishes
+there. -/
+theorem fderiv_normed_eq_zero_of_norm_lt [HasContDiffBump E] [MeasurableSpace E] {μ : Measure E}
+    (η : ContDiffBump (0 : E)) {y : E} (hy : ‖y‖ < η.rIn) : fderiv ℝ (η.normed μ) y = 0 := by
+  have h : η.normed μ =ᶠ[𝓝 y] fun _ ↦ 1 / ∫ z, η z ∂μ := by
+    filter_upwards [Metric.isOpen_ball.mem_nhds (mem_ball_zero_iff.2 hy)] with z hz
+    rw [normed_def, η.one_of_mem_closedBall (Metric.ball_subset_closedBall hz)]
+  rw [h.fderiv_eq, fderiv_const_apply]
+
+/-- The directional derivative `y ↦ ∂ᵥ η y` of a normalized bump is continuous. -/
+theorem continuous_fderiv_normed_apply [HasContDiffBump E] [MeasurableSpace E] {μ : Measure E}
+    (η : ContDiffBump (0 : E)) (v : E) : Continuous fun y ↦ fderiv ℝ (η.normed μ) y v :=
+  (η.contDiff_normed (n := 1)).continuous_fderiv_apply_const one_ne_zero v
 
 variable [FiniteDimensional ℝ E]
 

@@ -89,6 +89,11 @@ theorem char_mem_CharacterField (χ : (ZMod N)ˣ →* ℂˣ) (u : (ZMod N)ˣ) :
     (χ u : ℂ) ∈ CharacterField χ :=
   IntermediateField.subset_adjoin ℚ _ ⟨u, rfl⟩
 
+/-- An algebra map from `ℂ` to itself fixing the character field of `χ` fixes `χ`. -/
+theorem units_map_comp_char_eq_self (χ : (ZMod N)ˣ →* ℂˣ) (σ : ℂ →ₐ[CharacterField χ] ℂ) :
+    (Units.map (σ : ℂ →* ℂ)).comp χ = χ :=
+  MonoidHom.ext fun u ↦ Units.ext (by simpa using σ.commutes ⟨χ u, char_mem_CharacterField χ u⟩)
+
 /-- A field contains `CharacterField χ` exactly when it contains every value of `χ`. -/
 @[simp]
 theorem CharacterField_le_iff (χ : (ZMod N)ˣ →* ℂˣ) (K : IntermediateField ℚ ℂ) :

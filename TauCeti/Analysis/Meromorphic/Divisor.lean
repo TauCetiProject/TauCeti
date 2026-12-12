@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Ring.Periodic
 public import Mathlib.Analysis.Meromorphic.Divisor
 public import Mathlib.Topology.Algebra.InfiniteSum.Real
 import TauCeti.Analysis.Meromorphic.Order
@@ -63,8 +64,14 @@ of support finite and bounds sums over their subsets by the corresponding closed
   whose closure lies in the meromorphic domain.
 * `MeromorphicOn.divisor_congr_nhdsNE` and `Filter.EventuallyEq.divisor_eq` — divisor congruence
   from punctured-neighbourhood or neighbourhood-of-set germ equality.
-* `MeromorphicOn.negPart_divisor_apply_eq_zero_iff` — at `z ∈ U`, `(divisor f U)⁻ z = 0` iff
-  `0 ≤ meromorphicOrderAt f z`.
+* `MeromorphicOn.negPart_divisor_apply_eq_toNat` — the pole divisor `(divisor f U)⁻ z` is the
+  pole order `(-divisor f U z).toNat`.
+* `MeromorphicOn.negPart_divisor_apply_eq_zero_iff` and
+  `MeromorphicOn.toNat_neg_divisor_apply_eq_zero_iff` — at `z ∈ U`, `(divisor f U)⁻ z = 0`, or
+  equivalently `(-divisor f U z).toNat = 0`, iff `0 ≤ meromorphicOrderAt f z`.
+* `MeromorphicOn.toNat_neg_divisor_deriv` — a pole of order `k` of `f` is a pole of order `k + 1`
+  of `deriv f`, and `deriv f` has no other poles.
+* `Function.Periodic.divisor` — a period of `f` is a period of its divisor on the whole space.
 * `MeromorphicOn.divisor_neg`, `AnalyticOnNhd.negPart_divisor_add_right`, and
   `AnalyticOnNhd.negPart_divisor_add_left` — invariance of divisors under negation and of pole
   divisors under adding an analytic function (without meromorphicity hypotheses on the other
@@ -447,3 +454,50 @@ theorem AnalyticOnNhd.negPart_divisor_add_left
     (MeromorphicOn.divisor (f + g) U)⁻ = (MeromorphicOn.divisor g U)⁻ := by
   rw [add_comm]
   exact hf.negPart_divisor_add_right g
+
+/-- The pole divisor `(MeromorphicOn.divisor f U)⁻` at `z` is the pole order
+`(-MeromorphicOn.divisor f U z).toNat`. -/
+theorem MeromorphicOn.negPart_divisor_apply_eq_toNat (f : 𝕜 → E) (U : Set 𝕜) (z : 𝕜) :
+    (MeromorphicOn.divisor f U)⁻ z = ((-MeromorphicOn.divisor f U z).toNat : ℤ) := by
+  rw [Function.locallyFinsuppWithin.negPart_apply, negPart_def, Int.toNat_eq_max]
+
+/-- At a point `z ∈ U` of a meromorphic domain, `f` has no pole at `z` (its divisor is not
+negative there) iff `f` has nonnegative meromorphic order at `z`. -/
+theorem MeromorphicOn.toNat_neg_divisor_apply_eq_zero_iff {z : 𝕜}
+    (hf : MeromorphicOn f U) (hz : z ∈ U) :
+    (-MeromorphicOn.divisor f U z).toNat = 0 ↔ 0 ≤ meromorphicOrderAt f z := by
+  rw [← hf.negPart_divisor_apply_eq_zero_iff hz, negPart_divisor_apply_eq_toNat,
+    Int.natCast_eq_zero]
+
+/-- The pole order of the derivative of a meromorphic function: a pole of order `k` of `f` is a
+pole of order `k + 1` of `deriv f`, and `deriv f` has no other poles. -/
+theorem MeromorphicOn.toNat_neg_divisor_deriv [CharZero 𝕜] [CompleteSpace E]
+    (hf : MeromorphicOn f U) (z : 𝕜) :
+    (-MeromorphicOn.divisor (deriv f) U z).toNat =
+      if (-MeromorphicOn.divisor f U z).toNat = 0 then 0
+      else (-MeromorphicOn.divisor f U z).toNat + 1 := by
+  by_cases hz : z ∈ U
+  swap
+  · simp [hz]
+  by_cases h : 0 ≤ meromorphicOrderAt f z
+  · -- Off the poles of `f`, `f` agrees near `z` with an analytic function, and so does `deriv f`.
+    obtain ⟨g, hg, hfg⟩ := (hf z hz).meromorphicOrderAt_nonneg_iff.1 h
+    have h' : 0 ≤ meromorphicOrderAt (deriv f) z := by
+      rw [meromorphicOrderAt_congr hfg.nhdsNE_deriv]
+      exact hg.deriv.meromorphicOrderAt_nonneg
+    rw [(hf.toNat_neg_divisor_apply_eq_zero_iff hz).2 h,
+      (hf.deriv.toNat_neg_divisor_apply_eq_zero_iff hz).2 h', ite_eq_left rfl]
+  · rw [MeromorphicOn.divisor_apply hf.deriv hz, MeromorphicOn.divisor_apply hf hz]
+    obtain ⟨n, hn⟩ := WithTop.ne_top_iff_exists.1 (not_le.1 h).ne_top
+    have hneg : n < 0 := WithTop.coe_lt_coe.1 (hn ▸ not_le.1 h)
+    rw [← hn, meromorphicOrderAt_deriv_eq_sub_one (by exact_mod_cast hneg.ne) hn.symm,
+      WithTop.untop₀_coe, WithTop.untop₀_coe]
+    split_ifs <;> omega
+
+/-- A period of a function `f` on `𝕜` is a period of its divisor on `𝕜`. -/
+theorem Function.Periodic.divisor {c : 𝕜} (h : Function.Periodic f c) :
+    Function.Periodic (MeromorphicOn.divisor f univ) c := fun z ↦ by
+  have h' := MeromorphicOn.divisor_fun_comp_add_const_eq_divisor (U := univ) (c := c) (x := z + c)
+    (f := f)
+  rw [univ_add (singleton_nonempty c), add_sub_cancel_right, funext h] at h'
+  exact h'.symm

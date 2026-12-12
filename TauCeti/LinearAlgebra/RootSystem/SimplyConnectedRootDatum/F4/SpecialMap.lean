@@ -297,6 +297,12 @@ def f4SpecialIsogenyTorusMap {A : Type*} [CommRing A]
     (s : Fin 4 → Aˣ) : Fin 4 → Aˣ :=
   ![s 3 ^ 2, s 2 ^ 2, s 1, s 0]
 
+/-- The special torus map reverses the four coordinates and squares the two that move to the
+first two places. -/
+theorem f4SpecialIsogenyTorusMap_def {A : Type*} [CommRing A] (s : Fin 4 → Aˣ) :
+    f4SpecialIsogenyTorusMap s = ![s 3 ^ 2, s 2 ^ 2, s 1, s 0] :=
+  (rfl)
+
 /-- Applying the special torus map twice is coordinatewise squaring. -/
 @[simp] theorem f4SpecialIsogenyTorusMap_apply_apply
     {A : Type*} [CommRing A] (s : Fin 4 → Aˣ) :

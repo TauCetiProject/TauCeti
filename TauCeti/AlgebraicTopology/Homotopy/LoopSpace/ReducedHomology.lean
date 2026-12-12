@@ -19,7 +19,9 @@ pointed space: the path components of `Ω²X` are the elements of `π₂(X, x)`,
 zeroth homology `H~₀(Ω²X; R)` is the coproduct of copies of `R` indexed by the nontrivial
 elements of `π₂(X, x)`, the generator at `a` being `[γ] - [1]` for a double loop `γ` of class `a`.
 If `π₂(X, x)` is nontrivial, `H~₀(Ω²X; R)` therefore contains a copy of `R`; for `R = ℤ` this is
-an infinite cyclic subgroup.
+an infinite cyclic subgroup. Over a ring with the strong rank condition, such as a field or `ℤ`, the
+rank of `H~₀(Ω²X; R)` is the number of nontrivial elements of `π₂(X, x)`, one less than its order
+when it is finite.
 
 For context, the positive-degree part is proved in other files. In positive degrees reduced and
 ordinary homology agree (`TauCeti.reducedSingularHomologySuccIso`), and if `π_j(X, x)` vanishes
@@ -62,6 +64,12 @@ The path components of `Ω²X` and `ΩᴹΩᴹX` are identified with the element
   `TauCeti.MooreLoopSpace.exists_injective_doubleReducedHomology₀`: if `π₂(X, x)` is nontrivial,
   the reduced zeroth homology of the double loop space with coefficients in a ring `R` contains a
   copy of `R`, so an infinite cyclic subgroup for `R = ℤ`.
+* `TauCeti.rank_doubleLoopSpaceReducedHomology₀`,
+  `TauCeti.MooreLoopSpace.rank_doubleReducedHomology₀`: over a ring with the strong rank
+  condition, the rank of the reduced zeroth homology of the double loop space is the number of
+  nontrivial elements of `π₂(X, x)`; `TauCeti.finrank_doubleLoopSpaceReducedHomology₀` and
+  `TauCeti.MooreLoopSpace.finrank_doubleReducedHomology₀` give `|π₂(X, x)| - 1` when `π₂(X, x)` is
+  finite.
 
 ## References
 
@@ -209,5 +217,57 @@ theorem exists_injective_doubleReducedHomology₀ (x : X) [Nontrivial (π_ 2 X x
 end MooreLoopSpace
 
 end Ring
+
+/-! ### The rank of reduced zeroth homology -/
+
+section Rank
+
+variable {R : Type u} [Ring R] [StrongRankCondition R] {X : Type u} [TopologicalSpace X]
+
+/-- **The rank of the reduced zeroth homology of the double loop space** is the number of
+nontrivial elements of `π₂(X, x)`: with coefficients in a ring with the strong rank condition,
+such as a field or `ℤ`, `H~₀(Ω²X; R)` is free on the classes `[γ] - [1]`, one for each nontrivial
+element of `π₂(X, x)`. -/
+theorem rank_doubleLoopSpaceReducedHomology₀ (x : X) :
+    Module.rank R ((reducedSingularHomologyFunctor (ModuleCat.of R R) 0).obj
+      (TopCat.of (Ω (Ω X x) (Path.refl x)))) = Cardinal.mk {a : π_ 2 X x // a ≠ 1} := by
+  rw [rank_reducedSingularHomologyFunctor_zero (Path.refl (Path.refl x))]
+  exact Cardinal.mk_congr ((zerothHomotopyDoubleLoopSpaceEquiv x).subtypeEquiv fun c ↦ by
+    rw [← zerothHomotopyDoubleLoopSpaceEquiv_mk_refl x,
+      (zerothHomotopyDoubleLoopSpaceEquiv x).injective.ne_iff])
+
+/-- **The dimension of the reduced zeroth homology of the double loop space.** Over a ring with the
+strong rank condition, `H~₀(Ω²X; R)` has rank one less than the order of `π₂(X, x)` when this group
+is finite; when it is infinite, both sides are `0`. -/
+theorem finrank_doubleLoopSpaceReducedHomology₀ (x : X) :
+    Module.finrank R ((reducedSingularHomologyFunctor (ModuleCat.of R R) 0).obj
+      (TopCat.of (Ω (Ω X x) (Path.refl x)))) = Nat.card (π_ 2 X x) - 1 := by
+  rw [finrank_reducedSingularHomologyFunctor_zero (Path.refl (Path.refl x)),
+    Nat.card_congr (zerothHomotopyDoubleLoopSpaceEquiv x)]
+
+namespace MooreLoopSpace
+
+/-- **The rank of the reduced zeroth homology of the double Moore loop space** is the number of
+nontrivial elements of `π₂(X, x)`, over a ring with the strong rank condition. -/
+theorem rank_doubleReducedHomology₀ (x : X) :
+    Module.rank R ((reducedSingularHomologyFunctor (ModuleCat.of R R) 0).obj
+      (TopCat.of (MooreLoopSpace (MooreLoopSpace X x) 1))) =
+      Cardinal.mk {a : π_ 2 X x // a ≠ 1} := by
+  rw [rank_reducedSingularHomologyFunctor_zero (1 : MooreLoopSpace (MooreLoopSpace X x) 1)]
+  exact Cardinal.mk_congr ((zerothHomotopyDoubleEquiv x).subtypeEquiv fun c ↦ by
+    rw [← zerothHomotopyDoubleEquiv_mk_one x, (zerothHomotopyDoubleEquiv x).injective.ne_iff])
+
+/-- **The dimension of the reduced zeroth homology of the double Moore loop space.** Over a ring
+with the strong rank condition, it has rank one less than the order of `π₂(X, x)` when this group is
+finite; when it is infinite, both sides are `0`. -/
+theorem finrank_doubleReducedHomology₀ (x : X) :
+    Module.finrank R ((reducedSingularHomologyFunctor (ModuleCat.of R R) 0).obj
+      (TopCat.of (MooreLoopSpace (MooreLoopSpace X x) 1))) = Nat.card (π_ 2 X x) - 1 := by
+  rw [finrank_reducedSingularHomologyFunctor_zero (1 : MooreLoopSpace (MooreLoopSpace X x) 1),
+    Nat.card_congr (zerothHomotopyDoubleEquiv x)]
+
+end MooreLoopSpace
+
+end Rank
 
 end TauCeti

@@ -242,7 +242,7 @@ theorem exists_norm_toLp_le_norm_chartReading_zero
     ext x
     simp
   have hw (i : ι) : eLpNorm ((e i).cutoffPushforwardSchwartz (he i) (ψ i) u) 2 volume ≠ ⊤ :=
-    ((e i).cutoffPushforwardSchwartz (he i) (ψ i) u).memLp 2 volume |>.eLpNorm_ne_top
+    ((e i).cutoffPushforwardSchwartz (he i) (ψ i) u).memLp 2 two_ne_zero volume |>.eLpNorm_ne_top
   have hle : eLpNorm u 2 μ ≤
       ∑ i, C i * eLpNorm ((e i).cutoffPushforwardSchwartz (he i) (ψ i) u) 2 volume := by
     calc eLpNorm u 2 μ

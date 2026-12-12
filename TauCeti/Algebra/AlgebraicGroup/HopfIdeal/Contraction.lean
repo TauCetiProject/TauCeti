@@ -166,7 +166,7 @@ private theorem comapOfSurjective_contractHopfIdeal_le (J : HopfIdeal K (baseCha
         (ConcreteCategory.bijective_of_isIso e.hom).2 ≤
       contractHopfIdeal (J.comapOfSurjective (baseChangeMap (K := K) e.hom).hom
         (ConcreteCategory.bijective_of_isIso ((baseChangeFunctor (K := K)).mapIso e).hom).2) := by
-  rw [le_contractHopfIdeal_iff, baseChangeHopfIdeal_comapOfIso]
+  rw [le_contractHopfIdeal_iff, baseChangeHopfIdeal_comapOfSurjective]
   exact HopfIdeal.comapOfSurjective_mono _ _ (baseChangeHopfIdeal_contractHopfIdeal_le J)
 
 /-- **Contraction is invariant under isomorphisms**: pulling the contraction of `J` back along an
