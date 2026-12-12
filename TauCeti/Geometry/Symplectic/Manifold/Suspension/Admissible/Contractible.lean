@@ -42,7 +42,10 @@ analogues on `X_φ` of the admissible almost complex structures of Hutchings and
 `J ↦ J_X` is a homeomorphism onto its image for the `C^n` topologies
 (`TauCeti.SmoothMappingTorus.isEmbedding_blockOfCompatible_frameTopology`), the set of block
 structures is contractible for the `C^n` topology on `C^n` almost complex structures on `X_φ`
-(`TauCeti.SmoothMappingTorus.contractibleSpace_compatibleBlockStructures_frameTopology`). So
+(`TauCeti.SmoothMappingTorus.contractibleSpace_compatibleBlockStructures_frameTopology`). Every
+smooth almost complex structure sending `∂_s` to `T`, preserving `V` and compatible with `Ω` is,
+at every regularity `n`, one of these block structures
+(`TauCeti.SmoothMappingTorus.toContMDiff_mem_compatibleBlockStructures`). So
 choices of such structures can always be joined, and families of them deformed to a given one,
 through block structures with `ω_v`-compatible vertical part, continuously in every `C^n` topology.
 
@@ -72,6 +75,8 @@ without σ-compactness of `M`.
   `contractibleSpace_tameComplexStructures_suspensionVertical_frameTopology` and
   `contractibleSpace_compatibleComplexStructures_suspensionVertical_frameTopology`: the `ω_v`-tame
   and the `ω_v`-compatible `C^n` complex structures on `V` form contractible spaces.
+* `TauCeti.SmoothMappingTorus.toContMDiff_mem_compatibleBlockStructures`: a smooth almost complex
+  structure sending `∂_s` to `T`, preserving `V` and compatible with `Ω` is such a block structure.
 * `TauCeti.SmoothMappingTorus.blockOfCompatible_apply_inj`: two block structures agree at a point
   exactly when their vertical parts do.
 * `TauCeti.SmoothMappingTorus.isEmbedding_blockOfCompatible_frameTopology`: taking block
@@ -201,6 +206,48 @@ theorem mem_compatibleBlockStructures_iff {hσn : σ.IsNondegenerate}
             (nondegenerate_restrict_bilinFormAt_mpullback_snd_fiberForm hσn q)),
         J.toEndomorphism = blockSection φ S :=
   Iff.rfl
+
+/-- **Smooth block structures compatible with `Ω` have compatible vertical part.** Let `σ` be
+nondegenerate. A smooth almost complex structure `J` on `X_φ` which sends `∂_s` to the suspension
+vector field `T`, preserves the vertical bundle `V` and is compatible with `Ω = ds ∧ dt + σ_v`,
+viewed as a `C^n` almost complex structure, is the block structure of an `ω_v`-compatible `C^n`
+complex structure on `V`. -/
+theorem toContMDiff_mem_compatibleBlockStructures (hσn : σ.IsNondegenerate)
+    {J : SmoothAlmostComplexStructure (𝓘(ℝ).prod (𝓘(ℝ).prod I))
+      (UnitAddCircle × SmoothMappingTorus φ)}
+    (hs : ∀ q, J q ((Manifold.tangentSpaceProdEquiv q).symm ((1 : ℝ), 0)) =
+      (Manifold.tangentSpaceProdEquiv q).symm ((0 : ℝ), timeVectorField φ q.2))
+    (hV : ∀ q ξ, ξ ∈ suspensionVerticalSubspace φ q → J q ξ ∈ suspensionVerticalSubspace φ q)
+    (hc : (suspensionForm φ σ hσ).Compatible J) :
+    J.toContMDiff n ∈ compatibleBlockStructures (hσ := hσ) φ n hσn := by
+  obtain ⟨S, hS⟩ := (exists_eq_blockSection_iff (J.toContMDiff n).toEndomorphism).2 <| by
+    simp only [SmoothAlmostComplexStructure.toContMDiff_toEndomorphism_apply]
+    exact ⟨hs, fun q ↦ apply_symm_zero_timeVectorField (hs q), hV⟩
+  -- The vertical part `S` acts as `J` on vertical vectors.
+  have hSJ (q : UnitAddCircle × SmoothMappingTorus φ) (v : suspensionVerticalSubspace φ q) :
+      (S q v : TangentSpace (𝓘(ℝ).prod (𝓘(ℝ).prod I)) q) = J q v := by
+    rw [← blockSection_apply_of_mem S q v.property, ← hS]
+    exact J.toContMDiff_apply n q v
+  let K : Bundle.ContinuousComplexStructure (Fin (finrank ℝ E) → ℝ)
+      (fun q : UnitAddCircle × SmoothMappingTorus φ ↦ suspensionVerticalSubspace φ q) :=
+    { toFun := fun q ↦ S q
+      comp_self := fun q ↦ ContinuousLinearMap.ext fun v ↦ Subtype.ext <| by
+        rw [ContinuousLinearMap.comp_apply, hSJ, hSJ, SmoothAlmostComplexStructure.apply_apply]
+        rfl
+      continuous := S.contMDiff.continuous }
+  refine ⟨S, Bundle.mem_compatibleComplexStructures (J := K) (fun _ ↦ rfl) fun q ↦ ?_, hS⟩
+  -- On vertical vectors `Ω` is `ω_v`, so the compatibility of `J` with `Ω` restricts to `V`.
+  simp only [SymplecticForm.compatible_iff, SymplecticForm.invariant_iff, SymplecticForm.Tames,
+    SmoothTwoForm.restrictSymplecticForm_apply,
+    Bundle.ContinuousComplexStructure.almostComplexStructureAt_apply]
+  refine ⟨fun v w ↦ ?_, fun v hv ↦ ?_⟩
+  · have h := SmoothTwoForm.invariant_iff.1 hc.invariant q v w
+    rwa [← hSJ q v, ← hSJ q w,
+      eval₂_suspensionForm_of_mem_suspensionVerticalSubspace (S q v).property (S q w).property,
+      eval₂_suspensionForm_of_mem_suspensionVerticalSubspace v.property w.property] at h
+  · have h := SmoothTwoForm.tames_iff.1 hc.tames q v (by simpa using hv)
+    rwa [← hSJ q v,
+      eval₂_suspensionForm_of_mem_suspensionVerticalSubspace v.property (S q v).property] at h
 
 variable (φ) in
 /-- The block `C^n` almost complex structure of an `ω_v`-compatible `C^n` complex structure on the
