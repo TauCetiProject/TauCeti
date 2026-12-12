@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.MoorePenrose
 public import Mathlib.Analysis.Matrix.Normed
+public import Mathlib.LinearAlgebra.Matrix.Rank
 import TauCeti.Analysis.Matrix.Frobenius
 
 /-!
@@ -42,6 +43,8 @@ inverse-Wishart matrix.
   and `Matrix.moorePenroseInverse_eq_inv`: it is involutive, commutes with the conjugate
   transpose, and is the inverse of an invertible square matrix.
 * `Matrix.moorePenroseInverse_conjTranspose_mul_self_mul_conjTranspose`: `A⁺ = (Aᴴ A)⁺ Aᴴ`.
+* `Matrix.isStarProjection_mul_moorePenroseInverse`, `Matrix.rank_mul_moorePenroseInverse`: `A A⁺`
+  is a star projection, and it has the rank of `A`.
 * `Matrix.moorePenroseInverse_eq_conjTranspose_mul_inv` and
   `Matrix.moorePenroseInverse_eq_inv_mul_conjTranspose`: the full-row-rank and full-column-rank
   formulas.
@@ -202,6 +205,21 @@ theorem moorePenroseInverse_eq_inv_mul_conjTranspose {A : Matrix m n 𝕜} (h : 
       Matrix.mul_assoc]
   · rw [hL]
     exact isHermitian_one
+
+/-- `A A⁺` is a star projection: it is Hermitian and idempotent. -/
+theorem isStarProjection_mul_moorePenroseInverse (A : Matrix m n 𝕜) :
+    IsStarProjection (A * A.moorePenroseInverse) where
+  isIdempotentElem := by
+    rw [IsIdempotentElem, ← Matrix.mul_assoc, mul_moorePenroseInverse_mul_self]
+  isSelfAdjoint := (isHermitian_mul_moorePenroseInverse A).isSelfAdjoint
+
+/-- The projection `A A⁺` has the rank of `A`. -/
+@[simp]
+theorem rank_mul_moorePenroseInverse (A : Matrix m n 𝕜) :
+    (A * A.moorePenroseInverse).rank = A.rank := by
+  refine (rank_mul_le_left _ _).antisymm ?_
+  conv_lhs => rw [← mul_moorePenroseInverse_mul_self A]
+  exact rank_mul_le_left _ _
 
 open scoped Matrix.Norms.Frobenius in
 /-- When `A Aᴴ` is invertible, the squared Frobenius norm of the Moore–Penrose inverse of `A` is
