@@ -68,7 +68,9 @@ theorem apply_eq_mul_of_mem_extremePoints_stateSpace (he : IsOrderUnitNorm e)
     simp only [k, sub_apply, toStrongDual_apply]
     ring
   have hsφ := ((mem_extremePoints.1 hφ).2 s hs t ht hseg).1
-  have hx : (g e)⁻¹ * g x = φ x := DFunLike.congr_fun hsφ x
+  have hx : (g e)⁻¹ * g x = φ x := by
+    simpa only [s, StrongDual.toWeakDual_apply, smul_apply, smul_eq_mul] using
+      DFunLike.congr_fun hsφ x
   simpa only [← mul_assoc, mul_inv_cancel₀ hge.ne', one_mul] using
     congrArg (g e * ·) hx
 
