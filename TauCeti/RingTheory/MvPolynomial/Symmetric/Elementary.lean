@@ -792,4 +792,15 @@ theorem esymm_option_succ (R σ : Type*) [CommSemiring R] [Fintype σ] (k : ℕ)
   simp only [esymm_eq_multiset_esymm, ← Multiset.esymm_map (rename some)]
   simp [univ_option, Finset.insertNone, Multiset.esymm_cons, add_comm]
 
+open MvPolynomial in
+/-- The elementary-symmetric recursion after separating the last variable of `Fin (n + 1)`.
+This is the index transport of `esymm_option_succ` used by the last-strand tensor model. -/
+theorem esymm_fin_succ (R : Type*) [CommSemiring R] (n k : ℕ) :
+    esymm (Fin (n + 1)) R (k + 1) =
+      rename Fin.castSucc (esymm (Fin n) R (k + 1)) +
+        X (Fin.last n) * rename Fin.castSucc (esymm (Fin n) R k) := by
+  have h := congrArg (rename finSuccEquivLast.symm) (esymm_option_succ R (Fin n) k)
+  simpa only [rename_esymm, map_add, map_mul, rename_rename, rename_X,
+    Function.comp_def, finSuccEquivLast_symm_some, finSuccEquivLast_symm_none] using h
+
 end TauCeti

@@ -539,11 +539,9 @@ theorem mk_rename_castSucc_esymm (r : ℕ) :
   induction r with
   | zero => simp
   | succ r ih =>
-    have h := congrArg (fun p ↦ mk R (Fin (n + 1)) (rename finSuccEquivLast.symm p))
-      (esymm_option_succ R (Fin n) r)
-    simp only [rename_esymm, mk_of_isSymmetric (esymm_isSymmetric _ _ _), constantCoeff_esymm,
-      Nat.add_one_ne_zero, ite_false, map_zero, map_add, map_mul, rename_rename, rename_X,
-      Function.comp_def, finSuccEquivLast_symm_some, finSuccEquivLast_symm_none, ih] at h
+    have h := congrArg (mk R (Fin (n + 1))) (esymm_fin_succ R n r)
+    simp only [mk_of_isSymmetric (esymm_isSymmetric _ _ _), constantCoeff_esymm,
+      Nat.add_one_ne_zero, ite_false, map_zero, map_add, map_mul, ih] at h
     linear_combination -h
 
 /-- A symmetric polynomial in the first `n` variables lies, in the coinvariant algebra of
