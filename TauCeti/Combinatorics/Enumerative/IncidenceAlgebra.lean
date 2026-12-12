@@ -122,12 +122,10 @@ theorem mu_eq_mu_of_Icc {a b : α} {c d : β} (e : Set.Icc a b ≃o Set.Icc c d)
   by_cases hab : a ≤ b
   · have hcd : c ≤ d := (e ⟨a, le_rfl, hab⟩).prop.1.trans (e ⟨a, le_rfl, hab⟩).prop.2
     -- `e` sends the least and greatest elements of `[a, b]` to those of `[c, d]`.
-    have hc : e ⟨a, le_rfl, hab⟩ = ⟨c, le_rfl, hcd⟩ := le_antisymm
-      (e.le_symm_apply.1 (Subtype.mk_le_mk.2 (e.symm ⟨c, le_rfl, hcd⟩).prop.1))
-      (Subtype.mk_le_mk.2 (e ⟨a, le_rfl, hab⟩).prop.1)
-    have hd : e ⟨b, hab, le_rfl⟩ = ⟨d, hcd, le_rfl⟩ := le_antisymm
-      (Subtype.mk_le_mk.2 (e ⟨b, hab, le_rfl⟩).prop.2)
-      (e.symm_apply_le.1 (Subtype.mk_le_mk.2 (e.symm ⟨d, hcd, le_rfl⟩).prop.2))
+    have hc : e ⟨a, le_rfl, hab⟩ = ⟨c, le_rfl, hcd⟩ :=
+      e.map_bot' (fun x => x.prop.1) fun y => y.prop.1
+    have hd : e ⟨b, hab, le_rfl⟩ = ⟨d, hcd, le_rfl⟩ :=
+      e.map_top' (fun x => x.prop.2) fun y => y.prop.2
     calc mu 𝕜 a b = mu 𝕜 (⟨a, le_rfl, hab⟩ : Set.Icc a b) ⟨b, hab, le_rfl⟩ :=
           (mu_subtype (s := Set.Icc a b) ⟨a, le_rfl, hab⟩ ⟨b, hab, le_rfl⟩).symm
       _ = mu 𝕜 (e ⟨a, le_rfl, hab⟩) (e ⟨b, hab, le_rfl⟩) := (e.mu_map _ _).symm

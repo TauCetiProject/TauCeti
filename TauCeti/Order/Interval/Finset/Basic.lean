@@ -17,8 +17,8 @@ Every closed interval `[a, b]` together with the open lower ray `(-∞, a)` cove
 ray `(-∞, b]`, and the two pieces are disjoint whenever `a ≤ b`. Also records the two-element
 successor interval `Icc a (Order.succ a) = {a, Order.succ a}` and cardinality decrease for nested
 closed intervals `Icc a₁ b₁ ⊂ Icc a₂ b₂`, and that an order embedding with order-connected
-range maps open and half-open intervals onto intervals of the same kind. It also counts elements
-below a point and shows that this count separates points in different gaps of a finset.
+range maps open intervals and intervals `Ico x y` onto intervals of the same kind. It also counts
+elements below a point and shows that this count separates points in different gaps of a finset.
 
 ## Main results
 
