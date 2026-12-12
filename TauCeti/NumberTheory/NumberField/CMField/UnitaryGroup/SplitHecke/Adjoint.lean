@@ -10,6 +10,7 @@ import TauCeti.GroupTheory.DoubleCoset.Inv
 import TauCeti.NumberTheory.HeckeRing.GLn.ValuationSubring
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SplitHecke.Commute
 import TauCeti.RepresentationTheory.HeckeAlgebra.Level
+import TauCeti.RingTheory.DiscreteValuationRing.FractionRing
 
 /-!
 # Adjointness of split Hecke operators
@@ -81,11 +82,11 @@ theorem splitHeckeOperator_adjoint {W' Z : Type*} [AddCommMonoid W'] [Module A W
       B (ρ (ofSplitPlace E (Fin n) w hw g) x) (ρ' (ofSplitPlace E (Fin n) w hw g) y) = B x y) :
     B (ρ.splitHeckeOperator w hw j v) v' =
       B v (ρ'.splitHeckeOperator w.conjPlace (conjPlace_conjPlace_ne hw) j v') := by
-  obtain ⟨ϖ, hϖ⟩ := IsDiscreteValuationRing.exists_irreducible (w.adicCompletionIntegers E)
-  let π := Units.mk0 (algebraMap _ (w.adicCompletion E) ϖ)
-    ((map_ne_zero_iff _ (IsFractionRing.injective _ _)).2 hϖ.ne_zero)
-  rw [splitHeckeOperator_eq hw ρ hϖ (π := π) rfl, splitHeckeOperator_conjPlace_apply hw hϖ
-    (π := π) rfl j hv', doubleCosetOperator_def, doubleCosetOperator_def]
+  obtain ⟨ϖ, π, hϖ, hπ⟩ :=
+    IsDiscreteValuationRing.exists_irreducible_algebraMap_eq_unit
+      (w.adicCompletionIntegers E) (w.adicCompletion E)
+  rw [splitHeckeOperator_eq hw ρ hϖ hπ, splitHeckeOperator_conjPlace_apply hw hϖ
+    hπ j hv', doubleCosetOperator_def, doubleCosetOperator_def]
   set O := w.adicCompletionIntegers E
   set K := integralGL O (w.adicCompletion E) (Fin n)
   set η := minusculeDiag π n j

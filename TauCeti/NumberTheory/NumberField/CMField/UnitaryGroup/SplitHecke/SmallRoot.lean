@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SplitHecke.B
 
 import Mathlib.Analysis.Complex.ExponentialBounds
 import TauCeti.RepresentationTheory.HeckeOperator.Norm
+import TauCeti.RingTheory.DiscreteValuationRing.FractionRing
 
 /-!
 # Hecke polynomials at split places have no small roots on bounded vectors
@@ -66,7 +67,9 @@ theorem norm_splitHeckeOperator_apply_le (hv : v ∈ ρ.splitSphericalVectors w 
     (hρv : ∀ g, ‖ρ g v‖ ≤ ‖v‖) {j : ℕ} (hj : j ≤ n) :
     ‖ρ.splitHeckeOperator w hw j v‖ ≤
       gaussianBinomial (Nat.card (𝓞 E ⧸ w.asIdeal) : ℝ) n j * ‖v‖ := by
-  obtain ⟨ϖ, π, hϖ, hπ⟩ := exists_irreducible_algebraMap_eq_unit w
+  obtain ⟨ϖ, π, hϖ, hπ⟩ :=
+    IsDiscreteValuationRing.exists_irreducible_algebraMap_eq_unit
+      (w.adicCompletionIntegers E) (w.adicCompletion E)
   -- `T_{w,j}` is a double coset operator whose double coset has `[n, j]_q` single cosets
   rw [mem_splitSphericalVectors_iff_mem_weightSpace] at hv
   rw [splitHeckeOperator_eq hw ρ hϖ hπ]

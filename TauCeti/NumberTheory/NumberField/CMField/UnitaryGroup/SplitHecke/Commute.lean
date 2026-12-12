@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SplitHecke.DisjointPlaces
 import TauCeti.NumberTheory.HeckeRing.GLn.ValuationSubring
 import TauCeti.RepresentationTheory.HeckeOperator.Pullback
+import TauCeti.RingTheory.DiscreteValuationRing.FractionRing
 
 /-!
 # Commutation of the split Hecke operators
@@ -112,9 +113,9 @@ theorem exists_splitHeckeOperator_apply_eq_doubleCosetOperator_of_pair_eq
         (integralGL (w.adicCompletionIntegers E) (w.adicCompletion E) (Fin n)) g x := by
   have hK : sphericalSubgroup E (Fin n) u hu = sphericalSubgroup E (Fin n) w hw := by
     rw [sphericalSubgroup_eq, sphericalSubgroup_eq, hP]
-  obtain ⟨ϖ, hϖ⟩ := IsDiscreteValuationRing.exists_irreducible (u.adicCompletionIntegers E)
-  let π := Units.mk0 (algebraMap _ (u.adicCompletion E) ϖ)
-    ((IsFractionRing.injective _ _).ne hϖ.ne_zero)
+  obtain ⟨ϖ, π, hϖ, hπ⟩ :=
+    IsDiscreteValuationRing.exists_irreducible_algebraMap_eq_unit
+      (u.adicCompletionIntegers E) (u.adicCompletion E)
   obtain ⟨g', hg'⟩ : ofSplitPlace E (Fin n) u hu (minusculeDiag π n j) ∈
       (ofSplitPlace E (Fin n) w hw).range := by
     rw [range_ofSplitPlace_eq_supportedOn hw, ← hP]
@@ -122,7 +123,7 @@ theorem exists_splitHeckeOperator_apply_eq_doubleCosetOperator_of_pair_eq
   refine ⟨g', fun x hx ↦ ?_⟩
   have hx' : x ∈ ρ.splitSphericalVectors u hu := by
     rwa [splitSphericalVectors_eq_of_pair_eq hw hu hP]
-  rw [splitHeckeOperator_eq hu ρ hϖ (π := π) rfl,
+  rw [splitHeckeOperator_eq hu ρ hϖ hπ,
     doubleCosetOperator_comp_ofSplitPlace_apply hu hx', hK, ← hg',
     doubleCosetOperator_comp_ofSplitPlace_apply hw hx]
 

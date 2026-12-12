@@ -442,19 +442,6 @@ namespace finiteAdelicUnitaryGroup
 variable {E : Type*} [Field E] [NumberField E] [IsCMField E]
   {ι : Type*} [Fintype ι] [DecidableEq ι]
 
-/-- A group homomorphism `a : H →* G_f` with left inverse `r : G_f →* H` is a **local retraction
-at `S`** if `a` lands in `supportedOn E ι (S ∪ conjPlace ⁻¹' S)`, `r ∘ a = id`, and `r.ker`
-consists of the elements trivial on `S ∪ conjPlace ⁻¹' S`. -/
-structure IsLocalRetraction {H : Type*} [Group H]
-    (a : H →* finiteAdelicUnitaryGroup E ι) (r : finiteAdelicUnitaryGroup E ι →* H)
-    (S : Set (HeightOneSpectrum (𝓞 E))) : Prop where
-  /-- The section `a` lands in elements supported on `S ∪ conjPlace ⁻¹' S`. -/
-  map_mem_supportedOn : ∀ h : H, a h ∈ supportedOn E ι (S ∪ conjPlace ⁻¹' S)
-  /-- `r` is a left inverse to `a`. -/
-  leftInverse : ∀ h : H, r (a h) = h
-  /-- The kernel of `r` is the subgroup of elements supported off `S ∪ conjPlace ⁻¹' S`. -/
-  ker_eq : r.ker = supportedOn E ι (S ∪ conjPlace ⁻¹' S)ᶜ
-
 /-- At a split place `w`, the split-place embedding `ofSplitPlace E ι w hw` and projection
 `proj E ι w` form a local retraction at `{w}`. -/
 theorem isLocalRetraction_ofSplitPlace (w : HeightOneSpectrum (𝓞 E)) (hw : w.conjPlace ≠ w) :
