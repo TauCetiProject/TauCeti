@@ -10,7 +10,6 @@ import TauCeti.Analysis.Normed.Module.Dual.Bidual
 import TauCeti.Analysis.Normed.Operator.RingOpNorm.OpenMapping
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Precomp
 import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
-import TauCeti.Topology.Algebra.Module.Spaces.WeakDual
 
 /-!
 # The Grothendieck property
@@ -86,9 +85,10 @@ theorem isGrothendieck_iff_tendsto_zero :
     IsGrothendieck 𝕜 E ↔ ∀ u : ℕ → StrongDual 𝕜 E,
       Tendsto (fun n ↦ StrongDual.toWeakDual (u n)) atTop (𝓝 0) →
       Tendsto (fun n ↦ toWeakSpace 𝕜 (StrongDual 𝕜 E) (u n)) atTop (𝓝 0) := by
+  have hzero (y : E) : (0 : WeakDual 𝕜 E) y = 0 := (rfl)
   rw [← map_zero (toWeakSpace 𝕜 (StrongDual 𝕜 E)),
     isGrothendieck_iff_forall_eval_tendsto_zero]
-  simp only [WeakDual.tendsto_iff_forall_eval_tendsto, StrongDual.toWeakDual_apply, zero_apply,
+  simp only [WeakDual.tendsto_iff_forall_eval_tendsto, StrongDual.toWeakDual_apply, hzero,
     tendsto_toWeakSpace_iff_forall_eval_tendsto]
   simp only [map_zero]
 
