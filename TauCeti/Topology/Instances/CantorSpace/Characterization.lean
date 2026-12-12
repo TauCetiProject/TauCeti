@@ -307,12 +307,12 @@ theorem nonempty_homeomorph_cantor_iff (X : Type*) [TopologicalSpace X] :
 section Order
 
 variable {α : Type*} [ConditionallyCompleteLinearOrder α] [TopologicalSpace α] [OrderTopology α]
-  [DenselyOrdered α] [SecondCountableTopology α] {K : Set α}
+  [DenselyOrdered α] [SecondCountableTopology α]
 
 /-- In a second countable densely ordered conditionally complete linear order, a set is
 homeomorphic to Cantor space `ℕ → Bool` if and only if it is nonempty, compact and perfect and has
 empty interior. -/
-theorem nonempty_homeomorph_cantor_iff_of_orderTopology :
+theorem nonempty_homeomorph_cantor_iff_of_orderTopology (K : Set α) :
     Nonempty (K ≃ₜ (ℕ → Bool)) ↔ K.Nonempty ∧ IsCompact K ∧ Perfect K ∧ interior K = ∅ := by
   refine ⟨fun h ↦ ?_, fun ⟨hne, hK, hperf, hint⟩ ↦ ?_⟩
   · obtain ⟨hne, hK, -, htd, hperf⟩ := (nonempty_homeomorph_cantor_iff K).1 h
@@ -335,8 +335,8 @@ end Order
 
 /-- A set of real numbers is homeomorphic to Cantor space `ℕ → Bool` if and only if it is
 nonempty, compact and perfect and has empty interior. -/
-theorem nonempty_homeomorph_cantor_iff_of_real {K : Set ℝ} :
+theorem nonempty_homeomorph_cantor_iff_of_real (K : Set ℝ) :
     Nonempty (K ≃ₜ (ℕ → Bool)) ↔ K.Nonempty ∧ IsCompact K ∧ Perfect K ∧ interior K = ∅ :=
-  nonempty_homeomorph_cantor_iff_of_orderTopology
+  nonempty_homeomorph_cantor_iff_of_orderTopology K
 
 end TauCeti
