@@ -86,7 +86,7 @@ theorem ratFuncTransferResidue_infty (n : ℕ) :
   simp [ratFuncTransferResidue]
 
 /-- The term of Weil reciprocity at the finite place indexed by a monic irreducible polynomial `π`
-is `N_π ∂_π`. This is not a simp lemma: main's simp lemma
+is `N_π ∂_π`. This is not a simp lemma: the simp lemma
 `TauCeti.Place.ratFuncEquivMonicIrreducible_some` rewrites its left-hand side first. -/
 theorem ratFuncTransferResidue_ratFuncEquivMonicIrreducible_some {n : ℕ}
     (π : {π : F[X] // π.Monic ∧ Irreducible π}) (y : degree (RatFunc F) (n + 1)) :
