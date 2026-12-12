@@ -9,6 +9,7 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.NNReal
 public import Mathlib.Basic.Real.ConjExponents
 public import Mathlib.Topology.Algebra.InfiniteSum.ENNReal
 
+import Mathlib.Analysis.MeanInequalities
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 
 /-!
@@ -24,7 +25,9 @@ The `ℓ^p` norm of a finite family `f` with `∑ fᵢ ^ p < ∞` is attained by
 These weights are explicit functions of `f`, so they remain measurable when `f` depends
 measurably on a parameter; this is what norming a mixed norm `Lʳ(ℓ^p)` requires. Every `ℓ^p` sum
 is the supremum of such finite sums with the terms truncated at finite heights
-(`ENNReal.tsum_rpow_eq_iSup_sum_min_rpow`).
+(`ENNReal.tsum_rpow_eq_iSup_sum_min_rpow`). Hölder's inequality for a finite sum whose second factor
+carries the power `p - 1` reads `∑ᵢ xᵢ yᵢ ^ (p - 1) ≤ ‖x‖ₚ ‖y‖ₚ ^ (p - 1)`, including `p = 1`
+(`ENNReal.sum_mul_rpow_sub_one_le`).
 -/
 
 public section
@@ -121,6 +124,18 @@ theorem sum_rpow_sub_one_mul_inv_rpow_le_one {ι : Type*} {s : Finset ι} {f : �
   simp_rw [mul_rpow_of_nonneg _ _ hpq.symm.nonneg, ← rpow_mul, hpq.sub_one_mul_conj, inv_rpow,
     ← rpow_mul, one_div_mul_cancel hpq.symm.ne_zero, rpow_one, ← Finset.sum_mul]
   exact ENNReal.mul_inv_le_one _
+
+/-- **Hölder's inequality against a power.** For `1 ≤ p` and finite families `x`, `y`,
+`∑ᵢ xᵢ yᵢ ^ (p - 1) ≤ (∑ᵢ xᵢ ^ p) ^ (1 / p) (∑ᵢ yᵢ ^ p) ^ ((p - 1) / p)`. -/
+theorem sum_mul_rpow_sub_one_le {ι : Type*} (s : Finset ι) (x y : ι → ℝ≥0∞) {p : ℝ}
+    (hp : 1 ≤ p) :
+    ∑ i ∈ s, x i * y i ^ (p - 1) ≤
+      (∑ i ∈ s, x i ^ p) ^ p⁻¹ * (∑ i ∈ s, y i ^ p) ^ ((p - 1) / p) := by
+  rcases hp.eq_or_lt with rfl | hp1
+  · simp
+  have hpq : p.HolderConjugate (p / (p - 1)) := (Real.holderConjugate_iff_eq_conjExponent hp1).2 rfl
+  refine (inner_le_Lp_mul_Lq s x (fun i ↦ y i ^ (p - 1)) hpq).trans_eq ?_
+  simp only [← rpow_mul, hpq.sub_one_mul_conj, one_div, inv_div]
 
 /-- An `ℓ^p` sum is the supremum of its finite partial sums with every term truncated at a
 finite height. -/
