@@ -69,6 +69,9 @@ uniformities are shadowed, so the evaluation the statement is about is never re-
   `MvPowerSeries.hasSubst_of_constantCoeff_zero`.
 * `Matrix.hasSubst_toMvPolynomial`: matrix rows give a valid linear substitution when there
   are finitely many rows and columns, by `Matrix.toMvPolynomial_constantCoeff`.
+* `Matrix.coe_toMvPolynomial`: as a power series, a matrix row is `∑ j, C (A i j) * X j`.
+* `MvPowerSeries.map_subst_toMvPolynomial` : mapping the coefficients of a matrix substitution
+  maps both the series and the matrix.
 * `MvPowerSeries.constantCoeff_subst_of_constantCoeff_zero` : substituting a family of series
   without constant term preserves the constant coefficient.
 * `MvPowerSeries.hasSubst_finTwo` : two substitutable series form a substitution family `![x, y]`
@@ -148,6 +151,11 @@ The proof is not the source's. That one establishes continuity of `subst` for th
 topologies (its own `MvPowerSeries.continuous_subst'`) and applies uniqueness there; refining the
 source topology to the discrete one instead lets Mathlib's own `MvPowerSeries.continuous_subst` do
 the work, so no new continuity lemma is needed.
+
+`Matrix.coe_toMvPolynomial` and `MvPowerSeries.map_subst_toMvPolynomial` are ported from the idle
+TauCetiProject/TauCeti#48621 by sqrt-of-2, where they support the coupling divisibility adapted
+from `New.dvd_subst_coupling` in `grh/src/New/Derivatives/Divisibility/Count.lean` of `grh-lean`
+(https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC).
 -/
 
 public section
@@ -170,7 +178,28 @@ theorem hasSubst_toMvPolynomial {σ τ R : Type*} [CommRing R] [Finite σ] [Fint
     MvPowerSeries.HasSubst fun i ↦ (A.toMvPolynomial i : MvPowerSeries τ R) :=
   MvPowerSeries.hasSubst_coe A.toMvPolynomial_constantCoeff
 
+/-- As a power series, the linear form of row `i` of `A` is `∑ j, C (A i j) * X j`. -/
+theorem coe_toMvPolynomial {σ τ R : Type*} [CommSemiring R] [Fintype τ] (A : Matrix σ τ R)
+    (i : σ) : (A.toMvPolynomial i : MvPowerSeries τ R) =
+      ∑ j, MvPowerSeries.C (A i j) * MvPowerSeries.X j := by
+  rw [← MvPolynomial.coeToMvPowerSeries.ringHom_apply]
+  simp only [toMvPolynomial, ← MvPolynomial.C_mul_X_eq_monomial, map_sum, map_mul]
+  simp only [MvPolynomial.coeToMvPowerSeries.ringHom_apply, MvPolynomial.coe_C,
+    MvPolynomial.coe_X]
+
 end Matrix
+
+namespace MvPowerSeries
+
+/-- Mapping the coefficients of a matrix substitution maps both the series and the matrix. -/
+theorem map_subst_toMvPolynomial {σ τ R S : Type*} [Finite σ] [Fintype τ] [CommRing R]
+    [CommRing S] (f : R →+* S) (F : MvPowerSeries σ R) (A : Matrix σ τ R) :
+    (F.subst fun i ↦ (A.toMvPolynomial i : MvPowerSeries τ R)).map f =
+      (F.map f).subst fun i ↦ ((A.map f).toMvPolynomial i : MvPowerSeries τ S) := by
+  rw [map_subst A.hasSubst_toMvPolynomial]
+  simp only [Matrix.coe_toMvPolynomial, map_sum, map_mul, map_C, map_X, Matrix.map_apply]
+
+end MvPowerSeries
 
 namespace MvPowerSeries
 

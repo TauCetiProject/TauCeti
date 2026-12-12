@@ -185,12 +185,10 @@ theorem exists_direction_matrices_with_integral_charged_subst
       have hne (hex : DirectionPairExempt (mark t) (mark (pr e t)) i.1 j.1) : False :=
         (hw e he heB t r i.1 j.1 hex).elim (fun h ↦ h hi) (fun h ↦ h hj)
       simpa only [β, dotProduct] using hg e (by simp [E, he, heB]) t i.1 j.1 hne i.2 j.2
-    have hdiv := (C_dvd_iff_dvd_coeff _ _).mp
-      (C_dvd_subst_coupling_chargedDirectionSeries Fact.out hπ pr e β _ hpair) d'
-    obtain ⟨u, hu⟩ := hdiv
     rw [← map_coupling v.valuationSubring.subtype p pr e,
-      ← map_subst (hasSubst_of_constantCoeff_zero hZ₀), coeff_map, hu, map_mul, norm_mul]
-    exact mul_le_of_le_one_right (norm_nonneg _) (hnorm u)
+      ← map_subst (hasSubst_of_constantCoeff_zero hZ₀)]
+    exact norm_coeff_map_le_of_C_dvd v.valuationSubring.subtype hnorm
+      (C_dvd_subst_coupling_chargedDirectionSeries Fact.out hπ pr e β _ hpair) d'
   · simpa only [v, E, NormedField.valuation_apply, coe_nnNorm] using hdet
 
 end TauCeti
