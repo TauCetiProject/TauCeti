@@ -22,9 +22,10 @@ For homogeneous parameters over any commutative ring `k`, every simple object of
 of graded modules over the finite-colour quiver Hecke algebra `Rₙ` is a finitely generated
 `k`-module; over a field it is finite-dimensional. The same holds for every graded algebra onto
 which `Rₙ` maps by a surjective graded algebra map, such as the fixed-content algebras `R(ν)`
-through `TauCeti.KLR.QuiverHeckeAlgebra.contentProjection`. Finite-dimensionality of graded
-simple modules is the starting point for their classification and for the graded Grothendieck
-group of finite-dimensional `R(ν)`-modules.
+through `TauCeti.KLR.QuiverHeckeAlgebra.contentProjection`. Over a field there are moreover only
+finitely many graded simple modules up to isomorphism and internal shift. Both facts are the
+starting point for the classification of graded simple modules and for the graded Grothendieck
+group of finite-dimensional `R(ν)`-modules, which is free on their classes.
 
 ## Main results
 
@@ -34,6 +35,10 @@ group of finite-dimensional `R(ν)`-modules.
   `k`.
 * `TauCeti.KLR.QuiverHeckeAlgebra.finite_of_simple_content`: graded simple `R(ν)`-modules are
   finite over `k`.
+* `TauCeti.KLR.QuiverHeckeAlgebra.exists_isExhaustiveGradedSimpleFamily_of_surjective`,
+  `TauCeti.KLR.QuiverHeckeAlgebra.exists_isExhaustiveGradedSimpleFamily`,
+  `TauCeti.KLR.QuiverHeckeAlgebra.exists_isExhaustiveGradedSimpleFamily_content`: over a field,
+  finitely many simple graded modules exhaust all of them up to shift.
 
 ## Implementation notes
 
@@ -48,11 +53,18 @@ module-finite by straightening
 (`TauCeti.KLR.QuiverHeckeAlgebra.finite_of_surjective_of_finite_adjoin_y`). A simple graded module
 is cyclic over that image. Neither the polynomial representation nor the basis theorem is used.
 
+For the finiteness up to shift, in a surjective graded image `B` of `Rₙ` the products
+`yᵣ^(nD) e(i) z` with `z` homogeneous span a homogeneous two-sided ideal `J`. It acts by zero on
+every graded simple module, and the quotient `B ⧸ J` is finite over `k` by straightening, since
+its dots are nilpotent. Every graded simple module is then a shift of a composition factor of
+`B ⧸ J`
+(`TauCeti.exists_isExhaustiveGradedSimpleFamily_of_finite_quotient`).
+
 ## References
 
 * M. Khovanov and A. Lauda, *A diagrammatic approach to categorification of quantum groups I*,
-  §2.5, where finite-dimensionality of graded simple modules is deduced from the finiteness of
-  `R(ν)` over its centre.
+  §2.5, where finite-dimensionality of graded simple modules, and the finiteness of their number
+  up to shift, are deduced from the finiteness of `R(ν)` over its centre.
 -/
 
 public section
@@ -259,6 +271,113 @@ theorem finite_of_simple_content (ν : I →₀ ℕ)
   rw [← GradedAlgHom.coe_toAlgHom, contentProjection_toAlgHom]
   exact IsIdempotentElem.compressAlgHom_surjective _ _ _
 
+/-! ### The dot-power ideal -/
+
+/-- The left ideal of `B` spanned by the products `f (yᵣ^(nD) e(i)) z` with `z` homogeneous. It
+is a homogeneous two-sided ideal of finite codimension acting by zero on every graded simple
+module. -/
+private def dotPowerIdeal : Ideal B :=
+  Ideal.span {x | ∃ (r : Fin n) (i : Fin n → I) (z : B), SetLike.IsHomogeneousElem ℬ z ∧
+    x = f (y r ^ (n * ∏ c, A.symmetrizer c) * e i) * z}
+
+private theorem isHomogeneous_dotPowerIdeal : (dotPowerIdeal f).IsHomogeneous ℬ := by
+  refine Ideal.homogeneous_span ℬ _ ?_
+  rintro _ ⟨r, i, z, hz, rfl⟩
+  exact SetLike.IsHomogeneousElem.mul
+    ⟨_, GradedFunLike.map_mem f (y_pow_mul_e_mem_gradedPiece P r i _)⟩ hz
+
+/-- The dot-power ideal is two-sided, since the homogeneous elements are closed under products and
+span `B`. -/
+private instance : (dotPowerIdeal f).IsTwoSided where
+  mul_mem_of_left b hx := by
+    classical
+    induction hx using Submodule.span_induction with
+    | mem x hx =>
+      obtain ⟨r, i, z, hz, rfl⟩ := hx
+      rw [← DirectSum.sum_support_decompose ℬ b, Finset.mul_sum]
+      exact sum_mem fun p _ ↦ Ideal.subset_span
+        ⟨r, i, z * _, hz.mul ⟨p, SetLike.coe_mem _⟩, mul_assoc _ _ _⟩
+    | zero => rw [zero_mul]; exact zero_mem _
+    | add x x' _ _ hx hx' => rw [add_mul]; exact add_mem hx hx'
+    | smul a x _ hx => rw [smul_eq_mul, mul_assoc]; exact Ideal.mul_mem_left _ a hx
+
+/-- The quotient of `B` by the dot-power ideal is a finite `k`-module: its dots are nilpotent, so
+straightening applies. -/
+private theorem finite_quotient_dotPowerIdeal (hf : Function.Surjective f) :
+    Module.Finite k (B ⧸ dotPowerIdeal f) := by
+  let g := (Ideal.Quotient.mkₐ k (dotPowerIdeal f)).comp f.toAlgHom
+  refine finite_of_surjective_of_finite_adjoin_y g
+    ((Ideal.Quotient.mkₐ_surjective k _).comp hf) ?_
+  refine .of_fg ((Set.finite_range _).fg_adjoin_of_pairwise_commute ?_ ?_)
+  · rintro _ ⟨r, rfl⟩ _ ⟨t, rfl⟩ -
+    exact (commute_y r t).map g
+  · rintro _ ⟨r, rfl⟩
+    refine ⟨Polynomial.X ^ (n * ∏ c, A.symmetrizer c), Polynomial.monic_X_pow _, ?_⟩
+    rw [Polynomial.eval₂_X_pow, Function.comp_apply, ← map_pow, ← mul_one (y r ^ _), ← sum_e,
+      Finset.mul_sum, map_sum]
+    refine Finset.sum_eq_zero fun i _ ↦ ?_
+    rw [AlgHom.comp_apply, Ideal.Quotient.mkₐ_eq_mk, Ideal.Quotient.eq_zero_iff_mem]
+    exact Ideal.subset_span ⟨r, i, 1, SetLike.isHomogeneousElem_one ℬ, (mul_one _).symm⟩
+
+/-- The dot-power ideal acts by zero on every graded simple module. -/
+private theorem smul_eq_zero_of_mem_dotPowerIdeal (hf : Function.Surjective f)
+    {M : GradedModuleCat.{u} ℬ} [Simple M] {a : B} (ha : a ∈ dotPowerIdeal f) (x : M) :
+    a • x = 0 := by
+  induction ha using Submodule.span_induction with
+  | mem a ha =>
+    obtain ⟨r, i, z, -, rfl⟩ := ha
+    rw [map_mul, mul_smul, mul_smul, y_pow_smul_eq_zero f hf]
+  | zero => exact zero_smul _ x
+  | add a b _ _ ha hb => rw [add_smul, ha, hb, add_zero]
+  | smul a b _ hb => rw [smul_eq_mul, mul_smul, hb, smul_zero]
+
 end Simple
+
+end TauCeti.KLR.QuiverHeckeAlgebra
+
+/-! ### Finitely many graded simple modules up to shift -/
+
+namespace TauCeti.KLR.QuiverHeckeAlgebra
+
+open CategoryTheory
+
+universe u uI uk
+
+variable {I : Type uI} {k : Type uk} [Fintype I] [DecidableEq I] [Field k]
+  {A : SymmetrizableDatum I} {P : Parameters A k} {n : ℕ} [Fact P.IsHomogeneous]
+
+/-- **Finitely many graded simple modules over graded images of quiver Hecke algebras.** For
+homogeneous parameters over a field `k`, let `f` be a surjective graded algebra map from the
+finite-colour quiver Hecke algebra `Rₙ` onto a graded algebra `B`. Then finitely many simple finite
+graded `B`-modules exhaust all of them up to isomorphism and internal shift. -/
+theorem exists_isExhaustiveGradedSimpleFamily_of_surjective {B : Type u} [Ring B] [Algebra k B]
+    {ℬ : ℤ → Submodule k B} [GradedAlgebra ℬ] (f : gradedPiece P n →ₐᵍ[k] ℬ)
+    (hf : Function.Surjective f) :
+    ∃ (r : ℕ) (S : Fin r → (gradedFiniteModules ℬ).FullSubcategory),
+      (∀ j, Simple (S j).obj) ∧ IsExhaustiveGradedSimpleFamily S :=
+  have := finite_quotient_dotPowerIdeal f hf
+  exists_isExhaustiveGradedSimpleFamily_of_finite_quotient _ (isHomogeneous_dotPowerIdeal f)
+    fun _ _ _ ha x ↦ smul_eq_zero_of_mem_dotPowerIdeal f hf ha x
+
+variable (P n) in
+/-- **Finitely many graded simple quiver Hecke modules.** For homogeneous parameters over a field,
+finitely many simple finite graded modules over the finite-colour quiver Hecke algebra `Rₙ`
+exhaust all of them up to isomorphism and internal shift. -/
+theorem exists_isExhaustiveGradedSimpleFamily :
+    ∃ (r : ℕ) (S : Fin r → (gradedFiniteModules (gradedPiece P n)).FullSubcategory),
+      (∀ j, Simple (S j).obj) ∧ IsExhaustiveGradedSimpleFamily S :=
+  exists_isExhaustiveGradedSimpleFamily_of_surjective (GradedAlgHom.id k (gradedPiece P n))
+    Function.surjective_id
+
+/-- **Finitely many graded simple modules over fixed-content quiver Hecke algebras.** For
+homogeneous parameters over a field, finitely many simple finite graded `R(ν)`-modules exhaust all
+of them up to isomorphism and internal shift. -/
+theorem exists_isExhaustiveGradedSimpleFamily_content (ν : I →₀ ℕ) :
+    ∃ (r : ℕ) (S : Fin r →
+        (gradedFiniteModules (contentGradedPiece P (n := n) ν)).FullSubcategory),
+      (∀ j, Simple (S j).obj) ∧ IsExhaustiveGradedSimpleFamily S := by
+  refine exists_isExhaustiveGradedSimpleFamily_of_surjective (contentProjection P ν) ?_
+  rw [← GradedAlgHom.coe_toAlgHom, contentProjection_toAlgHom]
+  exact IsIdempotentElem.compressAlgHom_surjective _ _ _
 
 end TauCeti.KLR.QuiverHeckeAlgebra
