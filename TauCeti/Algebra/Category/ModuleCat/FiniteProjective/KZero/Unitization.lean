@@ -75,6 +75,8 @@ algebra share one universe, as the maps of `TauCeti.KZero` require.
 * `TauCeti.relativeKZero.mapScalars_map`: change of scalars is natural.
 * `TauCeti.relativeKZero.mapScalars_injective`, `TauCeti.relativeKZero.mapScalars_surjective`,
   `TauCeti.relativeKZero.mapScalars_bijective`: change of scalars is bijective.
+* `TauCeti.relativeKZero.equivKZero_mapScalars`: for a unital algebra, the identifications of both
+  relative `K₀`-groups with `K₀(B)` commute with the change of scalars.
 
 ## References
 
@@ -118,6 +120,15 @@ theorem KZero.map_fstHom_map_algebraMap (x : KZero R) :
     KZero.map (fstHom R A : Unitization R A →+* R)
       (KZero.map (algebraMap R (Unitization R A)) x) = x := by
   simp
+
+/-- The augmentation is a left inverse of the scalar inclusion on matrices: the scalar part of a
+matrix over `R`, included into `A⁺`, is the matrix itself. -/
+@[simp]
+theorem _root_.Matrix.map_fstHom_map_algebraMap {R A : Type*} [CommSemiring R]
+    [NonUnitalSemiring A] [Module R A] [IsScalarTower R A A] [SMulCommClass R A A] {m n : Type*}
+    (M : Matrix m n R) :
+    (M.map (algebraMap R (Unitization R A))).map (fstHom R A : Unitization R A →+* R) = M :=
+  Matrix.ext fun _ _ ↦ by simp
 
 /-- The zero algebra has trivial relative `K₀`: its forced unitization is `R`, through the
 augmentation. -/
@@ -205,9 +216,7 @@ theorem exists_kZeroEquiv_sub_kZeroEquiv_eq {x : KZero (Unitization R A)}
 
 /-- **Relative classes with a standard scalar part.** Every relative class is `[f] - [1ₙ]` for an
 idempotent matrix `f` over `A⁺` whose scalar part is the block matrix `0 ⊕ 1ₙ`, so that `f` is
-congruent to `0 ⊕ 1ₙ` modulo `A`. Starting from `[e] - [s(ε(e))]`, with `p = ε(e)`, the block
-`p ⊕ (1 - p)` is equivalent to `1ₙ`, so an invertible scalar matrix conjugates
-`(e ⊕ s(1 - p)) ⊕ 0ₙ` to an idempotent with scalar part `0 ⊕ 1ₙ`. -/
+congruent to `0 ⊕ 1ₙ` modulo `A`. -/
 theorem exists_kZeroEquiv_sub_kZeroEquiv_one_eq {x : KZero (Unitization R A)}
     (hx : x ∈ relativeKZero R A) :
     ∃ (m n : ℕ) (f : Matrix (Fin m ⊕ Fin n) (Fin m ⊕ Fin n) (Unitization R A))
@@ -217,10 +226,13 @@ theorem exists_kZeroEquiv_sub_kZeroEquiv_one_eq {x : KZero (Unitization R A)}
           IdempotentMonoid.kZeroEquiv _ (GrothendieckAddGroup.of
             (IdempotentMonoid.mk (1 : Matrix (Fin n) (Fin n) (Unitization R A)) .one)) = x := by
   obtain ⟨n, e, he, rfl⟩ := exists_kZeroEquiv_sub_kZeroEquiv_eq hx
+  -- Write the class as `[e] - [s(ε(e))]` and let `p = ε(e)`. The block `p ⊕ (1 - p)` is equivalent
+  -- to `1ₙ`, so an invertible scalar matrix conjugates `(e ⊕ s(1 - p)) ⊕ 0ₙ` to an idempotent with
+  -- scalar part `0 ⊕ 1ₙ`.
   set ε := (fstHom R A : Unitization R A →+* R)
   set s := algebraMap R (Unitization R A)
-  have hεs {m k : Type} (M : Matrix m k R) : (M.map s).map ε = M := by
-    rw [Matrix.map_map]; exact Matrix.ext fun i j ↦ by simp [ε, s]
+  have hεs {m k : Type} (M : Matrix m k R) : (M.map s).map ε = M :=
+    Matrix.map_fstHom_map_algebraMap M
   obtain ⟨p, hpe⟩ : ∃ p, e.map ε = p := ⟨_, rfl⟩
   have hp : IsIdempotentElem p := hpe ▸ he.matrix_map ε
   let σ := (finSumFinEquiv : Fin n ⊕ Fin n ≃ Fin (n + n)).symm
@@ -251,7 +263,7 @@ theorem exists_kZeroEquiv_sub_kZeroEquiv_one_eq {x : KZero (Unitization R A)}
           IdempotentMonoid.mk ((1 - p).map s) (hp.one_sub.matrix_map s) := by
       rw [← IdempotentMonoid.mk_add_mk_one_sub (hp.matrix_map s)]
       congr 1
-      · exact IdempotentMonoid.mk_congr_matrix _ _ (by rw [← hpe, Matrix.map_map]; rfl)
+      · exact IdempotentMonoid.mk_congr_matrix _ _ (by rw [← hpe, Matrix.map_map, RingHom.coe_comp])
       · refine IdempotentMonoid.mk_congr_matrix _ _ ?_
         rw [← RingHom.mapMatrix_apply, ← RingHom.mapMatrix_apply, map_sub, map_one]
     rw [IdempotentMonoid.kZeroEquiv_of, IdempotentMonoid.kZeroEquiv_of,
@@ -276,10 +288,9 @@ private theorem exists_idempotentEquivalent_map_fst_eq {ι : Type*} [Fintype ι]
       y * e = y := by
   set ε := (fstHom R A : Unitization R A →+* R)
   set s := algebraMap R (Unitization R A)
-  have hεs (M : Matrix ι ι R) : (M.map s).map ε = M := by
-    rw [Matrix.map_map]; exact Matrix.ext fun i j ↦ by simp [ε, s]
+  have hεs (M : Matrix ι ι R) : (M.map s).map ε = M := Matrix.map_fstHom_map_algebraMap M
   obtain ⟨p, hpe⟩ : ∃ p, e.map ε = p := ⟨_, rfl⟩
-  have hf : e.map (s.comp ε) = p.map s := by rw [← hpe, Matrix.map_map]; rfl
+  have hf : e.map (s.comp ε) = p.map s := by rw [← hpe, Matrix.map_map, RingHom.coe_comp]
   rw [hf] at h ⊢
   rw [hpe]
   obtain ⟨x, y, hxy, hyx, hex, hxf, -, hye⟩ := Matrix.idempotentEquivalent_iff.1 h
@@ -433,8 +444,7 @@ private theorem exists_map_fst_eq_and_map_mapScalars_eq {ι κ : Type*}
     Matrix.ext fun i j ↦ by simpa using hy₂ i j⟩
 
 /-- An idempotent matrix `e` over `A⁺` and its scalar part `s(ε(e))`, included into `A⁺`, are
-equivalent as soon as they become equivalent after the change of scalars to `S`: the equivalence
-over `S` can be chosen with scalar parts coming from `R`, and then it lifts entrywise. -/
+equivalent if they become equivalent after the change of scalars to `S`. -/
 private theorem idempotentEquivalent_of_map_mapScalars {ι : Type*} [Fintype ι]
     {e : Matrix ι ι (Unitization R A)} (he : IsIdempotentElem e)
     (h : Matrix.IdempotentEquivalent
@@ -455,6 +465,7 @@ private theorem idempotentEquivalent_of_map_mapScalars {ι : Type*} [Fintype ι]
     rw [Matrix.map_map, ← RingHom.coe_comp, fstHom_comp_mapScalars, RingHom.coe_comp,
       ← Matrix.map_map]
   rw [← hS] at h
+  -- The equivalence over `S` can be chosen with scalar parts coming from `R`, and then it lifts.
   obtain ⟨x, y, hx, hy, hxy, hyx, hex, hxf, hfy, hye⟩ :=
     exists_idempotentEquivalent_map_fst_eq h
   rw [hS] at hyx hxf hfy
@@ -463,45 +474,43 @@ private theorem idempotentEquivalent_of_map_mapScalars {ι : Type*} [Fintype ι]
   rw [← hε] at hX₁ hY₁
   rw [← hψ] at hX₂ hY₂
   have hsε : (e.map (s.comp ε)).map ε = e.map ε := by
-    rw [Matrix.map_map]; exact Matrix.ext fun i j ↦ by simp [ε, s]
+    rw [RingHom.coe_comp, ← Matrix.map_map]
+    exact Matrix.map_fstHom_map_algebraMap _
   refine Matrix.idempotentEquivalent_iff.2 ⟨X, Y, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
     refine matrix_eq_of_map_fst_eq_of_map_mapScalars_eq (S := S) ?_ ?_ <;>
     simp only [← hε, ← hψ, Matrix.map_mul, hX₁, hX₂, hY₁, hY₂, hsε, (he.matrix_map ε).eq, hxy,
       hyx, hex, hxf, hfy, hye]
 
-/-- **Relative `K₀` does not depend on the scalar ring: injectivity.** If a relative class
-`[e] - [s(ε(e))]` vanishes after the change of scalars, then `e ⊕ 1ₖ` and `s(ε(e)) ⊕ 1ₖ` become
-equivalent over `S` for some `k` (`TauCeti.IdempotentMonoid.toKZero_mk_eq_toKZero_mk_iff`), hence
-already over `R`. -/
+/-- **Relative `K₀` does not depend on the scalar ring: injectivity.** For an algebra `R → S`
+and an `S`-algebra `A`, the change of scalars `relativeKZero R A → relativeKZero S A` is
+injective. -/
 theorem mapScalars_injective :
     Function.Injective (mapScalars S : relativeKZero R A →+ relativeKZero S A) := by
   refine (injective_iff_map_eq_zero _).2 fun x hx ↦ ?_
   obtain ⟨n, e, he, hxe⟩ := exists_kZeroEquiv_sub_kZeroEquiv_eq x.property
+  -- After the change of scalars, `e ⊕ 1ₖ` and `s(ε(e)) ⊕ 1ₖ` are equivalent for some `k`.
   have h0 := congrArg Subtype.val hx
   rw [coe_mapScalars_apply, ← hxe, map_sub, KZero.map_kZeroEquiv_of_mk,
-    KZero.map_kZeroEquiv_of_mk, ZeroMemClass.coe_zero, sub_eq_zero,
-    IdempotentMonoid.kZeroEquiv_of, IdempotentMonoid.kZeroEquiv_of,
-    IdempotentMonoid.toKZero_mk_eq_toKZero_mk_iff] at h0
+    KZero.map_kZeroEquiv_of_mk, ZeroMemClass.coe_zero,
+    IdempotentMonoid.kZeroEquiv_sub_kZeroEquiv_eq_zero_iff] at h0
   obtain ⟨k, hk⟩ := h0
-  have he₁ : IsIdempotentElem
-      (Matrix.fromBlocks e 0 0 (1 : Matrix (Fin k) (Fin k) (Unitization R A))) :=
-    he.fromBlocks_zero₁₂_zero₂₁ .one
-  have key := idempotentEquivalent_of_map_mapScalars (S := S) he₁ (by
-    simpa only [Matrix.fromBlocks_map, Matrix.map_zero, Matrix.map_one, map_zero, map_one]
-      using hk)
+  -- That equivalence descends to `R`.
+  have key := idempotentEquivalent_of_map_mapScalars (S := S)
+    (he.fromBlocks_zero₁₂_zero₂₁
+      (.one : IsIdempotentElem (1 : Matrix (Fin k) (Fin k) (Unitization R A))))
+  simp only [Matrix.fromBlocks_map, Matrix.map_zero, Matrix.map_one, map_zero, map_one] at key
   apply Subtype.ext
-  rw [ZeroMemClass.coe_zero, ← hxe, sub_eq_zero, IdempotentMonoid.kZeroEquiv_of,
-    IdempotentMonoid.kZeroEquiv_of, IdempotentMonoid.toKZero_mk_eq_toKZero_mk_iff]
-  exact ⟨k, by simpa only [Matrix.fromBlocks_map, Matrix.map_zero, Matrix.map_one, map_zero,
-    map_one] using key⟩
+  rw [ZeroMemClass.coe_zero, ← hxe, IdempotentMonoid.kZeroEquiv_sub_kZeroEquiv_eq_zero_iff]
+  exact ⟨k, key hk⟩
 
-/-- **Relative `K₀` does not depend on the scalar ring: surjectivity.** A relative class over `S`
-is `[f] - [1ₙ]` with `f` congruent to `0 ⊕ 1ₙ` modulo `A`
-(`relativeKZero.exists_kZeroEquiv_sub_kZeroEquiv_one_eq`). The scalar part of `f` comes from `R`,
-so `f` is the change of scalars of an idempotent matrix over the forced unitization over `R`. -/
+/-- **Relative `K₀` does not depend on the scalar ring: surjectivity.** For an algebra `R → S`
+and an `S`-algebra `A`, every relative class over `S` is the change of scalars of a relative class
+over `R`. -/
 theorem mapScalars_surjective :
     Function.Surjective (mapScalars S : relativeKZero R A →+ relativeKZero S A) := by
   rintro ⟨y, hy⟩
+  -- Write the class as `[f] - [1ₙ]` with scalar part `0 ⊕ 1ₙ`. That scalar part comes from `R`, so
+  -- `f` is the change of scalars of an idempotent matrix over the forced unitization over `R`.
   obtain ⟨m, n, f, hf, hfε, rfl⟩ := exists_kZeroEquiv_sub_kZeroEquiv_one_eq hy
   have hE : IsIdempotentElem
       (Matrix.fromBlocks 0 0 0 1 : Matrix (Fin m ⊕ Fin n) (Fin m ⊕ Fin n) R) :=
@@ -615,6 +624,19 @@ theorem coe_equivKZero_symm_apply (z : KZero B) :
       KZero.map ((prodAlgEquiv R B).symm : B × R →+* Unitization R B)
         ((KZero.prodEquiv B R).symm (z, 0)) :=
   (rfl)
+
+/-- The identifications of relative `K₀` with `K₀(B)` commute with the change of scalars: for an
+algebra `R → S` and a unital `S`-algebra `B`, a relative class over `R` and its change of scalars
+to `S` have the same image in `K₀(B)`. -/
+theorem equivKZero_mapScalars {S : Type u} [CommRing S] [Algebra R S] [Algebra S B]
+    [IsScalarTower R S B] (x : relativeKZero R B) :
+    equivKZero S B (mapScalars S x) = equivKZero R B x := by
+  -- `(r, b) ↦ r • 1 + b` on `Unitization S B` restricts to the same map on `Unitization R B`.
+  have h : (lift (NonUnitalAlgHom.id S B) : Unitization S B →+* B).comp
+      (Unitization.mapScalars R S B : Unitization R B →+* Unitization S B) =
+      (lift (NonUnitalAlgHom.id R B) : Unitization R B →+* B) :=
+    RingHom.ext fun y ↦ by simp [← IsScalarTower.algebraMap_apply]
+  rw [equivKZero_apply, equivKZero_apply, coe_mapScalars_apply, KZero.map_map, h]
 
 end Unital
 

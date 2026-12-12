@@ -21,8 +21,8 @@ instances.
 
 For a unital complex algebra `B`, both groups are identified with `K₀(B)`
 (`TauCeti.relativeKZero.equivKZero`), through `(r, b) ↦ r • 1 + b` on either unitization, and the
-isomorphism becomes the identity of `K₀(B)`. For `B = ℂ` this is the `K₀` part of the roadmap's
-check that the comparison for `A = ℂ` is the identity.
+isomorphism becomes the identity of `K₀(B)` (`TauCeti.relativeKZero.equivKZero_mapScalars`). In
+particular, for `B = ℂ` the comparison is the identity of `K₀(ℂ)`.
 -/
 
 namespace TauCeti
@@ -43,16 +43,16 @@ example {A B : Type} [NonUnitalRing A] [Module ℂ A] [IsScalarTower ℂ A A] [S
   simp only [relativeKZero.mapScalarsEquiv_apply, relativeKZero.mapScalars_map]
 
 /-- For a unital complex algebra `B`, the isomorphism is the identity of `K₀(B)` once both groups
-are identified with `K₀(B)`: after the change of scalars, `(r, b) ↦ r • 1 + b` on
-`Unitization ℂ B` is the same map on `Unitization ℤ B`. -/
+are identified with `K₀(B)`. -/
 example {B : Type} [Ring B] [Algebra ℂ B] (x : relativeKZero ℤ B) :
     relativeKZero.equivKZero ℂ B (relativeKZero.mapScalarsEquiv ℂ x) =
       relativeKZero.equivKZero ℤ B x := by
-  have h : (Unitization.lift (NonUnitalAlgHom.id ℂ B) : Unitization ℂ B →+* B).comp
-      (Unitization.mapScalars ℤ ℂ B : Unitization ℤ B →+* Unitization ℂ B) =
-      (Unitization.lift (NonUnitalAlgHom.id ℤ B) : Unitization ℤ B →+* B) :=
-    RingHom.ext fun y ↦ by simp
-  simp only [relativeKZero.equivKZero_apply, relativeKZero.mapScalarsEquiv_apply,
-    relativeKZero.coe_mapScalars_apply, KZero.map_map, h]
+  rw [relativeKZero.mapScalarsEquiv_apply, relativeKZero.equivKZero_mapScalars]
+
+/-- For `B = ℂ` the comparison is the identity of `K₀(ℂ)`. -/
+example (x : relativeKZero ℤ ℂ) :
+    relativeKZero.equivKZero ℂ ℂ (relativeKZero.mapScalarsEquiv ℂ x) =
+      relativeKZero.equivKZero ℤ ℂ x := by
+  rw [relativeKZero.mapScalarsEquiv_apply, relativeKZero.equivKZero_mapScalars]
 
 end TauCeti
