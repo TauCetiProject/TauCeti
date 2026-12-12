@@ -250,8 +250,9 @@ namespace mappingPath
 second projection. The comparison factors through the two evaluations of the
 equivalence associated to a point of the mapping path object. -/
 theorem isWeakHomotopyEquivalence_map_snd [Y.Quasicategory] (f : X ⟶ Y)
-    (h : ∀ x y : X _⦋0⦌, IsWeakHomotopyEquivalence (rightMappingSpace.map x y f))
-    (x y : (mappingPath f) _⦋0⦌) :
+    (x y : (mappingPath f) _⦋0⦌)
+    (h : IsWeakHomotopyEquivalence
+      (rightMappingSpace.map ((fst f).app _ x) ((fst f).app _ y) f)) :
     IsWeakHomotopyEquivalence (rightMappingSpace.map x y (snd f)) := by
   have hfst : IsWeakHomotopyEquivalence (rightMappingSpace.map x y (fst f)) :=
     isWeakHomotopyEquivalence_of_rlp_monomorphisms (rightMappingSpace.rlp_map (rlp_fst f) x y)
@@ -263,7 +264,6 @@ theorem isWeakHomotopyEquivalence_map_snd [Y.Quasicategory] (f : X ⟶ Y)
     have H : IsWeakHomotopyEquivalence
         (rightMappingSpace.map x y (path f ≫ isom.endpoint Y 0)) := by
       rw [← (isPullback f).w, rightMappingSpace.map_comp]
-      have := h ((fst f).app _ x) ((fst f).app _ y)
       infer_instance
     rw [rightMappingSpace.map_comp] at H
     have := he 0
