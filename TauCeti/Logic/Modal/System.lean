@@ -17,10 +17,13 @@ Each of T, 4, B and 5 is a Geach schema. `ModalSystem.axioms_eq_geachSystemAxiom
 expresses the extra axioms of each system as the union of the corresponding schemas.
 Thus results for arbitrary sets of Geach parameters specialize to the six systems.
 
+`ModalSystem.frameClass` gives the corresponding classes of Kripke frames.
+Every equivalence frame meets the conditions of all six systems.
+
 ## References
 
 * Richard Zach, *Boxes and Diamonds*, Fall 2025, Table 2.1 and Definition 3.29.
-  Here S5 uses T and 5.
+  Here S5 uses T and 5. See also Corollary 2.8 and Theorem 4.17 for the frame classes.
 * James Garson, *Modal Logic*, Stanford Encyclopedia of Philosophy, §9.
 -/
 
@@ -181,6 +184,44 @@ def geachParameters : ModalSystem → Set (ℕ × ℕ × ℕ × ℕ)
 theorem axioms_eq_geachSystemAxioms (L : ModalSystem) :
     L.axioms = (geachSystemAxioms L.geachParameters : Set (Formula α)) := by
   cases L <;> simp [geachSystemAxioms_def]
+
+/-- The class of frames for each system. The type of worlds may be empty. -/
+def frameClass : ModalSystem → (W : Type*) → (W → W → Prop) → Prop
+  | K, _, _ => True
+  | T, _, R => ∀ x, R x x
+  | K4, _, R => ∀ x y z, R x y → R y z → R x z
+  | S4, _, R => (∀ x, R x x) ∧ ∀ x y z, R x y → R y z → R x z
+  | KTB, _, R => (∀ x, R x x) ∧ ∀ x y, R x y → R y x
+  | S5, _, R => Equivalence R
+
+variable (W : Type*) (R : W → W → Prop)
+
+@[simp] theorem frameClass_K : K.frameClass W R := (True.intro)
+
+@[simp] theorem frameClass_T : T.frameClass W R ↔ ∀ x, R x x := (Iff.rfl)
+
+@[simp] theorem frameClass_K4 :
+    K4.frameClass W R ↔ ∀ x y z, R x y → R y z → R x z := (Iff.rfl)
+
+@[simp] theorem frameClass_S4 :
+    S4.frameClass W R ↔ (∀ x, R x x) ∧ ∀ x y z, R x y → R y z → R x z := (Iff.rfl)
+
+@[simp] theorem frameClass_KTB :
+    KTB.frameClass W R ↔ (∀ x, R x x) ∧ ∀ x y, R x y → R y x := (Iff.rfl)
+
+@[simp] theorem frameClass_S5 : S5.frameClass W R ↔ Equivalence R := (Iff.rfl)
+
+/-- Every S5 frame belongs to the frame class of each of the six systems. -/
+theorem frameClass_of_equivalence (L : ModalSystem) {W : Type*} {R : W → W → Prop}
+    (hR : Equivalence R) : L.frameClass W R := by
+  have ht : ∀ x y z, R x y → R y z → R x z := fun _ _ _ => hR.trans
+  cases L with
+  | K => exact frameClass_K W R
+  | T => exact (frameClass_T W R).mpr hR.refl
+  | K4 => exact (frameClass_K4 W R).mpr ht
+  | S4 => exact (frameClass_S4 W R).mpr ⟨hR.refl, ht⟩
+  | KTB => exact (frameClass_KTB W R).mpr ⟨hR.refl, fun _ _ => hR.symm⟩
+  | S5 => exact (frameClass_S5 W R).mpr hR
 
 end ModalSystem
 
