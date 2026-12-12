@@ -10,7 +10,7 @@ public import TauCeti.Analysis.Sobolev.Strip.Basic
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Normed.Operator.Compact.Basic
-import TauCeti.Analysis.Sobolev.Poincare.TransverseBoundary
+import TauCeti.Analysis.Sobolev.Trace.Interval
 import TauCeti.MeasureTheory.Function.Lp.FrechetKolmogorov
 import TauCeti.MeasureTheory.Measure.Haar.Prod.Basic
 
@@ -269,7 +269,8 @@ theorem isCompactOperator_restrictValue_comp_subtypeL [FiniteDimensional ℝ V]
     simpa using
       (ENNReal.le_ofReal_iff_toReal_le (memLp_jet ξ.property 2).eLpNorm_ne_top zero_le_one).2 h
   have hmem : MemLp (fun z ↦ χ z • (ξ : ℝ × ℝ → V) z) 2 volume :=
-    (hest _ hc).2.1.trans_lt (hξ1.trans_lt ENNReal.one_lt_top)
+    (memLp_iff_eLpNorm_of_ne_zero two_ne_zero).2 <|
+      (hest _ hc).2.1.trans_lt (hξ1.trans_lt ENNReal.one_lt_top)
   refine ⟨_, ⟨hmem.toLp _, ⟨ξ, hc, hξ1, hmem.coeFn_toLp⟩, rfl⟩, ?_⟩
   rw [ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply, coe_toJetClosure]
   rw [dist_eq_norm, Lp.norm_def, eLpNorm_congr_ae (restrictValue_sub_ae_eq ξ hmem)]
