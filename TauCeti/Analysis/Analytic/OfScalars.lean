@@ -43,8 +43,8 @@ field, complete or not, two scalar series that converge on a disc `‖z‖ < r` 
 same function have the same coefficients (`TauCeti.eq_of_forall_norm_lt_hasSum_mul_pow`; for
 convergence at every point, `TauCeti.eq_of_forall_hasSum_mul_pow`).
 
-For real coefficients, the series also has an explicit Taylor expansion at each real `x`
-with `|x| < R`, with coefficients `∑ₙ (n choose k) aₙ x^(n-k)`
+Over a complete nontrivially normed field, the Taylor expansion at each `y` with `‖y‖ < R`
+has coefficients `∑ₙ (n choose k) cₙ y^(n-k)`
 (`TauCeti.hasFPowerSeriesOnBall_ofScalars_tsum_choose`). This expansion is adapted from
 B. Braams, `lean-COMB` (<https://github.com/bjbraams/lean-COMB>), file
 `COMB/Asymptotics/Pringsheim.lean`, `hasFPowerSeriesOnBall_ofScalars_tsum_choose`.
@@ -446,34 +446,28 @@ theorem summable_choose_mul_mul_pow {a : ℕ → ℝ} {x : ℝ}
   simp only [← Complex.ofReal_natCast, ← Complex.ofReal_pow, ← Complex.ofReal_mul] at hf
   exact Complex.summable_ofReal.1 hf
 
-/-- **Taylor expansion at a real point.** Let the real `x` satisfy `|x| < R`, the radius of
-convergence of `f(z) = ∑ aₙ zⁿ`, with real coefficients. Then `f` has at `x` the power series
-`∑ₖ bₖ (z - x)ᵏ`, `bₖ = ∑ₙ (n choose k) aₙ x^(n-k)`, on the ball of radius `R - |x|`. -/
-theorem hasFPowerSeriesOnBall_ofScalars_tsum_choose {a : ℕ → ℝ} {x : ℝ}
-    (hxR : ENNReal.ofReal |x| < (ofScalars ℂ fun n ↦ (a n : ℂ)).radius) :
-    HasFPowerSeriesOnBall (fun z : ℂ ↦ ∑' n, (a n : ℂ) * z ^ n)
-      (ofScalars ℂ fun k ↦ ((∑' n, (n.choose k : ℝ) * a n * x ^ (n - k) : ℝ) : ℂ)) (x : ℂ)
-      ((ofScalars ℂ fun n ↦ (a n : ℂ)).radius - ENNReal.ofReal |x|) := by
-  set p := ofScalars ℂ fun n ↦ (a n : ℂ)
-  have hxn : (‖(x : ℂ)‖₊ : ℝ≥0∞) = ENNReal.ofReal |x| := by
-    rw [Complex.nnNorm_real, ← ENNReal.ofReal_coe_nnreal, coe_nnNorm, Real.norm_eq_abs]
-  have hr : 0 < p.radius := pos_of_gt hxR
-  -- the series of `f` recentred at `x` is the change of origin of `p` to `x`
-  have h := (p.hasFPowerSeriesOnBall hr).changeOrigin (y := (x : ℂ)) (by rwa [hxn])
-  rw [zero_add, hxn] at h
+end RealCoefficients
+
+open FormalMultilinearSeries in
+/-- Inside the ball of convergence of `∑ cₙ zⁿ` of radius `R`, the Taylor expansion at `y`
+has coefficients `∑ₙ (n choose k) cₙ y^(n-k)` and represents the sum on the ball of radius
+`R - ‖y‖` about `y`. -/
+theorem hasFPowerSeriesOnBall_ofScalars_tsum_choose
+    {𝕂 : Type*} [NontriviallyNormedField 𝕂] [CompleteSpace 𝕂] {c : ℕ → 𝕂} {y : 𝕂}
+    (hy : ‖y‖ₑ < (ofScalars 𝕂 c).radius) :
+    HasFPowerSeriesOnBall (fun z ↦ ∑' n, c n * z ^ n)
+      (ofScalars 𝕂 fun k ↦ ∑' n, (n.choose k : 𝕂) * c n * y ^ (n - k)) y
+      ((ofScalars 𝕂 c).radius - ‖y‖ₑ) := by
+  set p := ofScalars 𝕂 c
+  have h := (p.hasFPowerSeriesOnBall (pos_of_gt hy)).changeOrigin (y := y) hy
+  rw [zero_add] at h
   convert h using 1
   · funext z
     simp only [FormalMultilinearSeries.sum, p, ofScalars_apply_eq, smul_eq_mul]
-  -- its `k`-th coefficient is the sum of the change-of-origin series evaluated at `x` and `1`
-  rw [← ofScalars_coeff (p.changeOrigin x)]
+  rw [← ofScalars_coeff (p.changeOrigin y)]
   congr 1
   funext k
-  have hf := hasSum_choose_mul_mul_pow_changeOrigin_ofScalars
-    (c := fun n ↦ (a n : ℂ)) (y := (x : ℂ)) (by rwa [eNorm_eq_nnNorm, hxn]) k
-  simp only [← Complex.ofReal_natCast, ← Complex.ofReal_pow, ← Complex.ofReal_mul] at hf
-  rw [Complex.ofReal_tsum, hf.tsum_eq, coeff, Pi.one_def]
-
-end RealCoefficients
+  exact (hasSum_choose_mul_mul_pow_changeOrigin_ofScalars hy k).tsum_eq
 
 open FormalMultilinearSeries in
 /-- **Uniqueness of coefficients on a disc.** Two scalar power series that converge on the disc

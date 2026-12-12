@@ -70,7 +70,10 @@ theorem summable_mul_add_pow_of_hasFPowerSeriesOnBall {a : ℕ → ℝ} (ha : �
   have hrad := hg.r_le
   -- By uniqueness the power series of `g` at `x` has the coefficients `bₖ`.
   rw [(hg.hasFPowerSeriesAt.congr heq).eq_formalMultilinearSeries
-    (hasFPowerSeriesOnBall_ofScalars_tsum_choose hxR').hasFPowerSeriesAt] at hrad
+    (hasFPowerSeriesOnBall_ofScalars_tsum_choose (c := fun n ↦ (a n : ℂ)) (y := (x : ℂ))
+      (by rwa [← ofReal_norm, Complex.norm_real, Real.norm_eq_abs])).hasFPowerSeriesAt] at hrad
+  simp only [← Complex.ofReal_natCast, ← Complex.ofReal_pow, ← Complex.ofReal_mul,
+    ← Complex.ofReal_tsum] at hrad
   have hb0 : ∀ k, 0 ≤ ∑' n, (n.choose k : ℝ) * a n * x ^ (n - k) :=
     fun k ↦ tsum_nonneg fun n ↦ by positivity [ha n]
   have hbs : Summable fun k ↦ (∑' n, (n.choose k : ℝ) * a n * x ^ (n - k)) * s ^ k := by
