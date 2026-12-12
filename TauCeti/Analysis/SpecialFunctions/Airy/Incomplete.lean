@@ -56,8 +56,9 @@ differentiation under the integral sign, satisfies `w'' − z w = f_z(a) − 1`.
 
 Adapted from B. Braams, `lean-DLMF` (<https://github.com/bjbraams/lean-DLMF>), file
 `DLMF/Airy/Incomplete.lean` (`incompleteAiryAi`, `incompleteAiryAi_endpoint_derivative`,
-`incompleteAiryAi_complete_limit`, `incompleteAiryAi_split`), whose contour starts on the unit
-circle; here it starts at `0`, and the ray integrals are those of
+`incompleteAiryAi_complete_limit`, `incompleteAiryAi_split`), whose finite segment starts on the
+unit circle; here the finite segment starts at `0`, so the full contour runs from `∞ e^{−πi/3}`
+through `0` to `a`, and the ray integrals are those of
 `TauCeti.Analysis.SpecialFunctions.Airy.RayIntegral`.
 -/
 
@@ -108,6 +109,7 @@ theorem hasDerivAt_incompleteAiryAi_endpoint (a z : ℂ) :
   exact (h.const_add _).const_mul _
 
 /-- The incomplete Airy function is entire in the endpoint `a`. -/
+@[fun_prop]
 theorem differentiable_incompleteAiryAi_endpoint (z : ℂ) :
     Differentiable ℂ fun a => incompleteAiryAi a z :=
   fun a => (hasDerivAt_incompleteAiryAi_endpoint a z).differentiableAt
@@ -244,6 +246,7 @@ theorem incompleteAiryAi_ode (a z : ℂ) :
   linear_combination (2 * π * I)⁻¹ * hk + (2 * π * I)⁻¹ * mul_inv_cancel₀ hπ
 
 /-- The incomplete Airy function is entire in `z`. -/
+@[fun_prop]
 theorem differentiable_incompleteAiryAi (a : ℂ) : Differentiable ℂ (incompleteAiryAi a) := by
   rw [funext (incompleteAiryAi_eq_scorerHi a)]
   exact (by fun_prop : Differentiable ℂ fun w => cexp (2 * π * I / 3) *
@@ -252,11 +255,11 @@ theorem differentiable_incompleteAiryAi (a : ℂ) : Differentiable ℂ (incomple
 
 /-- **The value at the origin**: `Ai(0, 0) = e^{πi/6} Ai(0)/√3`. The segment vanishes, and the
 ray integral is `π e^{−πi/3} Hi(0)` with `Hi(0) = (2/√3) Ai(0)`. -/
+@[simp]
 theorem incompleteAiryAi_zero_zero : incompleteAiryAi 0 0 = cexp (π * I / 6) * airyAi 0 / √3 := by
   have hπ : (π : ℂ) ≠ 0 := ofReal_ne_zero.mpr Real.pi_ne_zero
-  have h3 : (√3 : ℂ) ^ 2 = 3 := by rw [← ofReal_pow, Real.sq_sqrt (by norm_num)]; norm_num
-  have h3' : (√3 : ℂ) ≠ 0 := by
-    exact_mod_cast (Real.sqrt_pos.mpr (by norm_num : (0 : ℝ) < 3)).ne'
+  have h3 := sq_ofReal_sqrt_three
+  have h3' := ofReal_sqrt_ne_zero (by norm_num : (0 : ℝ) < 3)
   rw [incompleteAiryAi_eq_scorerHi, mul_zero, scorerHi_zero_eq_two_div_three_mul_airyBi_zero,
     airyBi_zero_eq_cpow_mul_airyAi_zero, ofNat_cpow_one_half, exp_two_pi_mul_I_div_three,
     exp_pi_mul_I_div_six]
