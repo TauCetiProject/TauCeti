@@ -250,6 +250,11 @@ variable {E' H' N E'' H'' P : Type*} [NormedAddCommGroup E'] [NormedSpace 𝕜 E
   [NormedAddCommGroup E''] [NormedSpace 𝕜 E''] [TopologicalSpace H'']
   {K : ModelWithCorners 𝕜 E'' H''} [TopologicalSpace P] [ChartedSpace H'' P]
 
+/-- A map whose manifold derivative is injective everywhere is differentiable. -/
+theorem mdifferentiable_of_forall_injective_mfderiv {f : M → N}
+    (hf : ∀ x, Function.Injective (mfderiv I J f x)) : MDifferentiable I J f :=
+  fun x ↦ mdifferentiableAt_of_mfderiv_injective (hf x)
+
 /-- If `g ∘ f` has injective differential at `x`, where `f` is differentiable at `x` and `g` at
 `f x`, then `f` has injective differential at `x`: by the chain rule,
 `d(g ∘ f)_x = dg_(f x) ∘ df_x`. -/
