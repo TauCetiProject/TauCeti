@@ -28,23 +28,23 @@ indexed by `ℤ / f′`. In the notation `(w · y)_x = y_{w⁻¹ x}` for the act
 vectors:
 
 * the digits `α′_k = s₁⁻¹ ⋯ s_k⁻¹ μ_k`, that is `α′_k(x) = μ_k(s_k ⋯ s₁ x)`, which satisfy
-  `α′_{k + f} = s_τ⁻¹ α′_k`;
+  `α′_{k + i f} = s_τ⁻ⁱ α′_k`;
 * the exponents `a′⁽ʲ⁾ = ∑_{i < f′} p ^ i α′_{i - j}`.
 
 The exponents are permuted by Frobenius: `p a′⁽ʲ⁾ ≡ a′⁽ʲ⁺¹⁾` modulo `p ^ f′ - 1`, and
-`a′⁽ʲ⁺ᶠ⁾ = s_τ a′⁽ʲ⁾`, so multiplication by `q = p ^ f` permutes the `n` exponents `a′⁽ʲ⁾_x`
+`a′⁽ʲ⁺ᵏᶠ⁾ = s_τ ^ k a′⁽ʲ⁾`, so multiplication by `q = p ^ f` permutes the `n` exponents `a′⁽ʲ⁾_x`
 modulo `p ^ f′ - 1` through `s_τ`. This is why the direct sum of the characters extends from
 inertia to the Weil group.
 
 The *orientation* of `(s, μ)` at `j ∈ ℤ / f′` is the permutation
 `s′_{or,j} = s₁⁻¹ s₂⁻¹ ⋯ s_{f′-1-j}⁻¹`, with `j` represented in `[0, f′)`; it satisfies
-`s′_{or,j+f} = s_τ s′_{or,j}`. When `μ` lies in the lowest alcove, that is
-`0 < μ_k a - μ_k b < p` for all `k` and all `a < b` (for a presentation `(s, λ)` of a type
-`τ(s, λ + η)`, this says `λ` is `0`-deep), the orientation is the unique permutation that sorts
-the exponent vector: `s′_{or,j}⁻¹ a′⁽ʲ⁾` is strictly decreasing, and no other permutation makes
-it decreasing. Moreover `s′_{or,-j}⁻¹ α′_j = s_j⁻¹ μ_j`. The orientation conjugates the
-Frobenius matrices of Kisin modules with descent data of type `τ(s, μ)` into their normalized
-form, and its exponents enter the monodromy equations.
+`s′_{or,j+kf} = s_τ ^ k s′_{or,j}`. When `μ - η` lies in the lowest alcove, with
+`η = (n - 1, …, 1, 0)`, that is `0 < μ_k a - μ_k b < p` for all `k` and all `a < b` (for a
+presentation `(s, λ)` of a type `τ(s, λ + η)`, this says `λ` is `0`-deep), the orientation is the
+unique permutation that sorts the exponent vector: `s′_{or,j}⁻¹ a′⁽ʲ⁾` is strictly decreasing,
+and no other permutation makes it decreasing. Moreover `s′_{or,-j}⁻¹ α′_j = s_j⁻¹ μ_j`. The
+orientation conjugates the Frobenius matrices of Kisin modules with descent data of type
+`τ(s, μ)` into their normalized form, and its exponents enter the monodromy equations.
 
 ## Main definitions
 
@@ -57,12 +57,12 @@ form, and its exponents enter the monodromy equations.
 
 * `TauCeti.TamePresentation.pow_mul_typeExponent_modEq`: `p ^ m a′⁽ʲ⁾ ≡ a′⁽ʲ⁺ᵐ⁾` modulo
   `p ^ f′ - 1`.
-* `TauCeti.TamePresentation.typeExponent_add_f`: `a′⁽ʲ⁺ᶠ⁾ = s_τ a′⁽ʲ⁾`.
-* `TauCeti.TamePresentation.orientation_add_f`: `s′_{or,j+f} = s_τ s′_{or,j}`.
-* `TauCeti.TamePresentation.strictAnti_typeExponent_comp_orientation`: in the lowest alcove,
-  `s′_{or,j}⁻¹ a′⁽ʲ⁾` is strictly decreasing.
-* `TauCeti.TamePresentation.antitone_typeExponent_comp_iff`: in the lowest alcove, the
-  orientation is the only permutation sorting `a′⁽ʲ⁾` decreasingly.
+* `TauCeti.TamePresentation.typeExponent_add_mul_f`: `a′⁽ʲ⁺ᵏᶠ⁾ = s_τ ^ k a′⁽ʲ⁾`.
+* `TauCeti.TamePresentation.orientation_add_mul_f`: `s′_{or,j+kf} = s_τ ^ k s′_{or,j}`.
+* `TauCeti.TamePresentation.strictAnti_typeExponent_comp_orientation`: when `μ - η` is in the
+  lowest alcove, `s′_{or,j}⁻¹ a′⁽ʲ⁾` is strictly decreasing.
+* `TauCeti.TamePresentation.antitone_typeExponent_comp_iff`: when `μ - η` is in the lowest
+  alcove, the orientation is the only permutation sorting `a′⁽ʲ⁾` decreasingly.
 * `TauCeti.TamePresentation.exponentDigit_orientation_neg`: `s′_{or,-j}⁻¹ α′_j = s_j⁻¹ μ_j`.
 
 ## References
@@ -129,16 +129,24 @@ theorem exponentDigit_natCast (s : ZMod f → Perm (Fin n)) (μ : ZMod f → Fin
     (x : Fin n) : exponentDigit s μ k x = μ k (partialPerm s k x) := by
   rw [exponentDigit_def, ZMod.val_natCast, natCast_mod_niveau, partialPerm_mod_niveau]
 
+/-- Shifting the index of the digits by `i f` moves the argument by `s_τ ^ i`:
+`α′_{k + i f} = s_τ⁻ⁱ α′_k`. -/
+theorem exponentDigit_add_mul_f (s : ZMod f → Perm (Fin n)) (μ : ZMod f → Fin n → ℤ)
+    (k : ZMod (niveau s)) (i : ℕ) (x : Fin n) :
+    exponentDigit s μ (k + i * f) x = exponentDigit s μ k ((typePerm s ^ i) x) := by
+  rcases eq_or_ne f 0 with rfl | hf
+  · simp [typePerm_def]
+  have : NeZero f := ⟨hf⟩
+  rw [← ZMod.natCast_zmod_val k, ← Nat.cast_mul, ← Nat.cast_add, exponentDigit_natCast,
+    exponentDigit_natCast, mul_comm, partialPerm_add_mul]
+  simp
+
 /-- Shifting the index of the digits by `f` moves the argument by `s_τ`:
 `α′_{k + f} = s_τ⁻¹ α′_k`. -/
 theorem exponentDigit_add_f (s : ZMod f → Perm (Fin n)) (μ : ZMod f → Fin n → ℤ)
     (k : ZMod (niveau s)) (x : Fin n) :
     exponentDigit s μ (k + f) x = exponentDigit s μ k (typePerm s x) := by
-  rcases eq_or_ne f 0 with rfl | hf
-  · simp [typePerm_def]
-  have : NeZero f := ⟨hf⟩
-  rw [← ZMod.natCast_zmod_val k, ← Nat.cast_add, exponentDigit_natCast, exponentDigit_natCast,
-    partialPerm_add, Perm.mul_apply, Nat.cast_add, ZMod.natCast_self, add_zero]
+  simpa using exponentDigit_add_mul_f s μ k 1 x
 
 /-- If distinct entries of every `μ_j` differ by less than `p`, so do distinct entries of every
 digit vector `α′_k`. -/
@@ -175,17 +183,24 @@ theorem pow_mul_typeExponent_modEq (p : ℕ) (s : ZMod f → Perm (Fin n)) (μ :
   rw [e, e]
   exact h
 
+/-- Shifting the index of the exponents by `k f` moves the argument by `s_τ⁻ᵏ`:
+`a′⁽ʲ⁺ᵏᶠ⁾ = s_τ ^ k a′⁽ʲ⁾`. -/
+theorem typeExponent_add_mul_f (p : ℕ) (s : ZMod f → Perm (Fin n)) (μ : ZMod f → Fin n → ℤ)
+    (j : ZMod (niveau s)) (k : ℕ) (x : Fin n) :
+    typeExponent p s μ (j + k * f) x = typeExponent p s μ j ((typePerm s ^ k)⁻¹ x) := by
+  simp only [typeExponent_def]
+  refine sum_congr rfl fun i _ => ?_
+  have h := exponentDigit_add_mul_f s μ (i - (j + k * f)) k ((typePerm s ^ k)⁻¹ x)
+  simp only [sub_add_eq_sub_sub, sub_add_cancel, Perm.coe_inv, Equiv.apply_symm_apply] at h
+  rw [Perm.coe_inv, h, sub_sub]
+
 /-- Shifting the index of the exponents by `f` moves the argument by `s_τ⁻¹`:
 `a′⁽ʲ⁺ᶠ⁾ = s_τ a′⁽ʲ⁾`. Together with `pow_mul_typeExponent_modEq`, multiplication by `p ^ f`
 permutes the entries of `a′⁽ʲ⁾` modulo `p ^ f′ - 1` through `s_τ`. -/
 theorem typeExponent_add_f (p : ℕ) (s : ZMod f → Perm (Fin n)) (μ : ZMod f → Fin n → ℤ)
     (j : ZMod (niveau s)) (x : Fin n) :
     typeExponent p s μ (j + f) x = typeExponent p s μ j ((typePerm s)⁻¹ x) := by
-  simp only [typeExponent_def]
-  refine sum_congr rfl fun i _ => ?_
-  have h := exponentDigit_add_f s μ (i - (j + f)) ((typePerm s)⁻¹ x)
-  rw [Perm.coe_inv, Equiv.apply_symm_apply, sub_add_eq_sub_sub, sub_add_cancel] at h
-  rw [Perm.coe_inv, h, sub_sub]
+  simpa using typeExponent_add_mul_f p s μ j 1 x
 
 /-! ### The orientation -/
 
@@ -202,18 +217,23 @@ theorem orientation_def (s : ZMod f → Perm (Fin n)) (j : ZMod (niveau s)) :
 theorem orientation_neg_one (s : ZMod f → Perm (Fin n)) : orientation s (-1) = 1 := by
   simp [orientation_def]
 
-/-- `s′_{or,j+f} = s_τ s′_{or,j}`. -/
-theorem orientation_add_f (s : ZMod f → Perm (Fin n)) (j : ZMod (niveau s)) :
-    orientation s (j + f) = typePerm s * orientation s j := by
+/-- `s′_{or,j+kf} = s_τ ^ k s′_{or,j}`. -/
+theorem orientation_add_mul_f (s : ZMod f → Perm (Fin n)) (j : ZMod (niveau s)) (k : ℕ) :
+    orientation s (j + k * f) = typePerm s ^ k * orientation s j := by
   rcases eq_or_ne f 0 with rfl | hf
   · simp [typePerm_def]
   have : NeZero f := ⟨hf⟩
   have h : (-1 - j : ZMod (niveau s)) =
-      (((-1 - (j + f)).val + f : ℕ) : ZMod (niveau s)) := by
-    rw [Nat.cast_add, ZMod.natCast_zmod_val]
+      (((-1 - (j + k * f)).val + f * k : ℕ) : ZMod (niveau s)) := by
+    push_cast [ZMod.natCast_zmod_val]
     ring
-  rw [orientation_def, orientation_def, h, ZMod.val_natCast, partialPerm_mod_niveau,
-    partialPerm_add, mul_inv_rev, mul_inv_cancel_left]
+  rw [orientation_def, orientation_def, h, ZMod.val_natCast]
+  simp [partialPerm_add_mul]
+
+/-- `s′_{or,j+f} = s_τ s′_{or,j}`. -/
+theorem orientation_add_f (s : ZMod f → Perm (Fin n)) (j : ZMod (niveau s)) :
+    orientation s (j + f) = typePerm s * orientation s j := by
+  simpa using orientation_add_mul_f s j 1
 
 /-- At the orientation, the top digit of `a′⁽ʲ⁾` is `μ` at the index `f′ - 1 - j`:
 `α′_{-1-j}(s′_{or,j} x) = μ_{-1-j}(x)`. -/
@@ -224,11 +244,12 @@ private theorem exponentDigit_orientation (s : ZMod f → Perm (Fin n)) (μ : ZM
 
 /-- **The orientation sorts the exponents** (BHHMS23, Remark 2.3.6). If
 `0 < μ_k a - μ_k b < p` for every `k` and all `a < b`, then `s′_{or,j}⁻¹ a′⁽ʲ⁾`, the vector
-`x ↦ a′⁽ʲ⁾(s′_{or,j} x)`, is strictly decreasing. Its top base-`p` digit is `μ_{f′-1-j}`, which is
-strictly decreasing, and the lower digits of two entries differ by less than `p`. -/
+`x ↦ a′⁽ʲ⁾(s′_{or,j} x)`, is strictly decreasing. -/
 theorem strictAnti_typeExponent_comp_orientation [NeZero f] {p : ℕ} (s : ZMod f → Perm (Fin n))
     {μ : ZMod f → Fin n → ℤ} (hμ : ∀ j a b, a < b → 0 < μ j a - μ j b ∧ μ j a - μ j b < p)
     (j : ZMod (niveau s)) : StrictAnti (typeExponent p s μ j ∘ orientation s j) := by
+  -- The top base-`p` digit of `s′_{or,j}⁻¹ a′⁽ʲ⁾` is `μ_{f′-1-j}`, which is strictly decreasing,
+  -- and the lower digits of two entries differ by less than `p`.
   intro x y hxy
   obtain ⟨N, hN⟩ : ∃ N, niveau s = N + 1 := Nat.exists_eq_add_one_of_ne_zero (NeZero.ne _)
   -- Split off the top digit, of index `N = f′ - 1`.
@@ -286,8 +307,8 @@ theorem exponentDigit_orientation_neg [NeZero f] (s : ZMod f → Perm (Fin n))
   have h : (-1 - -((m + 1 : ℕ) : ZMod (niveau s))) = (m : ZMod (niveau s)) := by
     push_cast
     ring
-  rw [orientation_def, h, ZMod.val_natCast, partialPerm_mod_niveau, exponentDigit_natCast,
-    ZMod.val_natCast, natCast_mod_niveau, partialPerm_succ, Perm.mul_apply, Perm.coe_inv,
-    Equiv.apply_symm_apply]
+  rw [orientation_def, h]
+  -- Keep the index `m + 1` a single cast, so that `exponentDigit_natCast` applies to it.
+  simp [partialPerm_succ, -Nat.cast_add, -ZMod.natCast_val]
 
 end TauCeti.TamePresentation
