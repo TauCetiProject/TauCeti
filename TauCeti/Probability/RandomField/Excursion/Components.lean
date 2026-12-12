@@ -11,6 +11,7 @@ public import Mathlib.Topology.Connected.Basic
 public import TauCeti.Probability.RandomField.Excursion.Upcrossings
 import Mathlib.Topology.Order.IntermediateValue
 import Mathlib.Order.Interval.Set.Basic
+import TauCeti.Topology.ConnectedComponents
 
 /-!
 # Components of a one-dimensional excursion set
@@ -46,6 +47,9 @@ The hypothesis `g 0 ≠ u` cannot be dropped: for `g t = t`, `u = 0` and `L = 1`
 
 ## References
 
+The definition `excursionComponents` follows `MSSS/RandomFields/Excursion.lean` of B. Braams,
+`lean-MSSS`, <https://github.com/bjbraams/lean-MSSS>.
+
 * R. J. Adler and J. E. Taylor, *Random Fields and Geometry*, Springer Monographs in
   Mathematics, Springer, 2007, (11.1.5), p. 265.
 -/
@@ -66,6 +70,7 @@ def excursionComponents (g : ℝ → ℝ) (u L : ℝ) : Set (Set ℝ) :=
 variable {g : ℝ → ℝ} {u L : ℝ}
 
 /-- The defining property of the components of the excursion set. -/
+@[simp]
 theorem mem_excursionComponents {c : Set ℝ} :
     c ∈ excursionComponents g u L ↔
       ∃ t ∈ {t ∈ Icc 0 L | u ≤ g t}, c = connectedComponentIn {t ∈ Icc 0 L | u ≤ g t} t := by
@@ -101,10 +106,7 @@ private theorem sInf_mem_connectedComponentIn (hd : ∀ t ∈ Icc 0 L, Different
     ContinuousOn.preimage_isClosed_of_isClosed
       (fun s hs => (hd s hs).continuousAt.continuousWithinAt) isClosed_Icc isClosed_Ici
   have hcS : c ⊆ S := connectedComponentIn_subset S t
-  have hc : IsClosed c := by
-    refine closure_subset_iff_isClosed.1 ((isPreconnected_connectedComponentIn.closure
-      ).subset_connectedComponentIn (subset_closure (mem_connectedComponentIn ht))
-      (closure_minimal hcS hS))
+  have hc : IsClosed c := hS.connectedComponentIn
   have hbdd : BddBelow c := ⟨0, fun s hs => (hcS hs).1.1⟩
   set a := sInf c
   have haC : a ∈ c := hc.csInf_mem ⟨t, mem_connectedComponentIn ht⟩ hbdd
