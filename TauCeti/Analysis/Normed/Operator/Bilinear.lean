@@ -49,8 +49,11 @@ scalar homomorphisms (for instance sesquilinear), the sum `∑ i ∈ s, A (u i) 
 `‖A‖ * ∑ i ∈ s, ‖u i‖ * ‖v i‖` (`ContinuousLinearMap.norm_sum_apply_apply_le`); along a finite
 orthonormal basis taken twice, this is the dimension times `‖A‖`. Every value satisfies the
 Young-type bound `‖B u v‖ ≤ ‖B‖ * ((c⁻¹ * ‖u‖ ^ 2 + c * ‖v‖ ^ 2) / 2)` for `c > 0`
-(`ContinuousLinearMap.norm_apply_apply_le_mul_add_sq`), and an `RCLike`-valued sesquilinear (or
-bilinear) form `a` satisfies `|RCLike.re (a u u)| ≤ ‖a‖ * ‖u‖ ^ 2`
+(`ContinuousLinearMap.norm_apply_apply_le_mul_add_sq`). Along a family of finite sequences,
+the sums `∑ᵢ Dᵢ (uᵢ) (vᵢ)` of such maps with bounded norms tend to zero when the `uᵢ` vanish
+uniformly and `∑ᵢ ‖vᵢ‖` stays bounded
+(`ContinuousLinearMap.tendsto_sum_apply_apply_of_tendsto_norm`). An `RCLike`-valued sesquilinear
+(or bilinear) form `a` satisfies `|RCLike.re (a u u)| ≤ ‖a‖ * ‖u‖ ^ 2`
 (`ContinuousLinearMap.abs_re_apply_self_le`).
 
 For a continuous bilinear map `B : G × V → H`, the expression `B(A ∘ D, v)` is linear in each of
@@ -438,6 +441,32 @@ theorem norm_apply_apply_le_mul_add_sq {σ₂₃ : 𝕜₂ →+* 𝕜₃} [RingH
   have h := two_mul_le_add_mul_sq (a := ‖u‖) (b := ‖v‖) (inv_pos.2 hc)
   rw [inv_inv] at h
   linarith
+
+open Filter Topology in
+/-- Sums `∑ᵢ Dₖᵢ (uₖᵢ) (vₖᵢ)` of continuous maps of two variables, semilinear in each argument with
+respect to isometric scalar homomorphisms and of norm at most `C`, tend to zero when the `uₖᵢ`
+vanish uniformly in `i` and the total norms `∑ᵢ ‖vₖᵢ‖` stay at most `V`. -/
+theorem tendsto_sum_apply_apply_of_tendsto_norm {σ₂₃ : 𝕜₂ →+* 𝕜₃} [RingHomIsometric σ₂₃]
+    {ι : Type*} {l : Filter ι} {n : ι → ℕ} {D : ι → ℕ → E →SL[σ₁₃] F →SL[σ₂₃] G}
+    {u : ι → ℕ → E} {v : ι → ℕ → F} {C V : ℝ} (hD : ∀ k, ∀ i < n k, ‖D k i‖ ≤ C)
+    (hV : ∀ k, ∑ i ∈ Finset.range (n k), ‖v k i‖ ≤ V)
+    (hu : Tendsto (fun k ↦ ‖fun i : Fin (n k) ↦ u k i‖) l (𝓝 0)) :
+    Tendsto (fun k ↦ ∑ i ∈ Finset.range (n k), D k i (u k i) (v k i)) l (𝓝 0) := by
+  refine squeeze_zero_norm (fun k ↦ ?_)
+    (by simpa using (hu.const_mul (max C 0)).mul_const (max V 0))
+  calc ‖∑ i ∈ Finset.range (n k), D k i (u k i) (v k i)‖
+      ≤ ∑ i ∈ Finset.range (n k), max C 0 * ‖fun i : Fin (n k) ↦ u k i‖ * ‖v k i‖ :=
+        norm_sum_le_of_le _ fun i hi ↦ by
+          have hi := Finset.mem_range.1 hi
+          refine ((D k i).le_opNorm₂ _ _).trans ?_
+          gcongr
+          · exact (hD k i hi).trans (le_max_left _ _)
+          · exact norm_le_pi_norm (fun j : Fin (n k) ↦ u k j) ⟨i, hi⟩
+    _ = max C 0 * ‖fun i : Fin (n k) ↦ u k i‖ * ∑ i ∈ Finset.range (n k), ‖v k i‖ := by
+        rw [Finset.mul_sum]
+    _ ≤ _ := by
+        gcongr
+        exact (hV k).trans (le_max_left _ _)
 
 end Semilinear₂
 
