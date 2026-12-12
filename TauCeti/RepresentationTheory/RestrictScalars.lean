@@ -69,9 +69,10 @@ theorem restrictScalars_prod (ρ : Representation k G V) (σ : Representation k 
 
 section IntertwiningRestrictScalars
 
-variable {S : Type*} [CommSemiring S] [Algebra S k] {V₁ V₂ : Type*} [AddCommMonoid V₁]
-  [Module k V₁] [Module S V₁] [IsScalarTower S k V₁] [AddCommMonoid V₂] [Module k V₂]
-  [Module S V₂] [IsScalarTower S k V₂]
+variable {S : Type*} [Semiring S] {V₁ V₂ : Type*} [AddCommMonoid V₁]
+  [Module k V₁] [Module S V₁] [AddCommMonoid V₂] [Module k V₂]
+  [Module S V₂] [LinearMap.CompatibleSMul V₁ V₁ S k] [LinearMap.CompatibleSMul V₂ V₂ S k]
+  [LinearMap.CompatibleSMul V₁ V₂ S k]
   {ρ₁ : Representation k G V₁} {ρ₂ : Representation k G V₂}
 
 /-- The intertwining map between scalar-restricted representations induced by a linear map
