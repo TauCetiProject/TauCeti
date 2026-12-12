@@ -65,8 +65,9 @@ central scalar (`LinearMap.comp_smulLeft`).
 
 A submodule fixed pointwise by an endomorphism `f` is invariant under `f`
 (`Submodule.le_comap_of_fixed`). If `f` maps `p` into `p ⊔ q` and leaves `q` invariant, then so
-does each power of `f` (`Submodule.le_comap_pow_of_le_comap_sup`). A submodule invariant under
-two endomorphisms is invariant under their difference
+does each power of `f` (`Submodule.le_comap_pow_of_le_comap_sup`), and a submodule invariant
+under `T` is invariant under `T - c` for every scalar `c` (`Submodule.le_comap_sub_algebraMap`).
+A submodule invariant under two endomorphisms is invariant under their difference
 (`Module.End.invtSubmodule_inf_invtSubmodule_le_invtSubmodule_sub`).
 -/
 
@@ -288,6 +289,13 @@ theorem le_comap_pow_of_le_comap_sup {R V : Type*} [Semiring R] [AddCommMonoid V
     (hq : q ≤ q.comap f) (k : ℕ) : p ≤ (p ⊔ q).comap (f ^ k) :=
   le_sup_left.trans <|
     (p ⊔ q).le_comap_pow_of_le_comap (sup_le hp (hq.trans (comap_mono le_sup_right))) k
+
+/-- A submodule stable under an endomorphism `T` is stable under `T - c` for every scalar `c`. -/
+theorem le_comap_sub_algebraMap {R V : Type*} [CommRing R] [AddCommGroup V] [Module R V]
+    {p : Submodule R V} {T : Module.End R V} (hT : p ≤ p.comap T) (c : R) :
+    p ≤ p.comap (T - algebraMap R (Module.End R V) c) := fun x hx ↦ by
+  rw [mem_comap, LinearMap.sub_apply, Module.algebraMap_end_apply]
+  exact sub_mem (hT hx) (p.smul_mem c hx)
 
 end Submodule
 

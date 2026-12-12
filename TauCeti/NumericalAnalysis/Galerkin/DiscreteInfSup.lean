@@ -23,6 +23,8 @@ is `α ‖v‖ ≤ ‖(A v).comp Y.subtypeL‖` for every `v ∈ X`.
 
 ## Main results
 
+* `ContinuousLinearMap.injective_restrict_iff`: for finite-dimensional `X`, the discrete operator
+  is injective if and only if the discrete inf-sup condition holds with some `α > 0`.
 * `ContinuousLinearMap.sub_mul_norm_le_norm_starProjection_of_le_re_inner`: a test operator
   gives a discrete inf-sup bound on a real or complex inner product space.
 * `ContinuousLinearMap.bijective_restrict_iff`: for finite-dimensional `X` and `Y`, the discrete
@@ -55,6 +57,22 @@ section CompleteField
 variable {𝕜 V W : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜]
   [NormedAddCommGroup V] [NormedSpace 𝕜 V] [NormedAddCommGroup W] [NormedSpace 𝕜 W]
 
+/-- **Injectivity is the discrete inf-sup condition.** For a finite-dimensional trial space
+`X ≤ V`, the discrete operator `v ↦ (A v).comp Y.subtypeL` from `X` to `Y⋆` is injective if and
+only if the discrete inf-sup condition holds with some `α > 0`. -/
+theorem injective_restrict_iff (A : V →L[𝕜] StrongDual 𝕜 W) (X : Submodule 𝕜 V)
+    (Y : Submodule 𝕜 W) [FiniteDimensional 𝕜 X] :
+    Injective (fun v : X ↦ (A v).comp Y.subtypeL) ↔
+      ∃ α > 0, ∀ v : X, α * ‖v‖ ≤ ‖(A v).comp Y.subtypeL‖ := by
+  -- The discrete operator, bundled as a linear map.
+  let T : X →ₗ[𝕜] StrongDual 𝕜 Y :=
+    (precomp 𝕜 Y.subtypeL ∘L A ∘L X.subtypeL : X →L[𝕜] StrongDual 𝕜 Y)
+  have hTv (v : X) : T v = (A v).comp Y.subtypeL := by simp [T]
+  simp_rw [← hTv, ← antilipschitzWith_iff_exists_mul_le_norm]
+  rw [T.injective_iff_antilipschitz]
+  exact ⟨fun ⟨K, _, hK⟩ ↦ ⟨K, hK⟩,
+    fun ⟨K, hK⟩ ↦ ⟨K + 1, by positivity, fun x y ↦ (hK x y).trans (by gcongr; simp)⟩⟩
+
 /-- **Discrete well-posedness.** For finite-dimensional subspaces `X ≤ V` and `Y ≤ W`, the
 discrete operator `v ↦ (A v).comp Y.subtypeL` from `X` to `Y⋆` is bijective if and only if
 `finrank X = finrank Y` and the discrete inf-sup condition holds with some `α > 0`. -/
@@ -65,19 +83,12 @@ theorem bijective_restrict_iff (A : V →L[𝕜] StrongDual 𝕜 W) (X : Submodu
   -- The discrete operator, bundled as a linear map.
   let T : X →ₗ[𝕜] StrongDual 𝕜 Y :=
     (precomp 𝕜 Y.subtypeL ∘L A ∘L X.subtypeL : X →L[𝕜] StrongDual 𝕜 Y)
-  have hTv (v : X) : T v = (A v).comp Y.subtypeL := by simp [T]
+  have hT : (fun v : X ↦ (A v).comp Y.subtypeL) = T := funext fun v ↦ by simp [T]
   have hdim : finrank 𝕜 (StrongDual 𝕜 Y) = finrank 𝕜 Y :=
     (LinearMap.toContinuousLinearMap (𝕜 := 𝕜) (E := Y) (F' := 𝕜)).symm.finrank_eq.trans
       Subspace.dual_finrank_eq
   -- In finite dimension, injectivity of `T` is the discrete inf-sup condition.
-  have hinj : Injective T ↔ ∃ α > 0, ∀ v : X, α * ‖v‖ ≤ ‖(A v).comp Y.subtypeL‖ := by
-    simp_rw [← hTv, ← antilipschitzWith_iff_exists_mul_le_norm]
-    rw [T.injective_iff_antilipschitz]
-    exact ⟨fun ⟨K, _, hK⟩ ↦ ⟨K, hK⟩,
-      fun ⟨K, hK⟩ ↦ ⟨K + 1, by positivity, fun x y ↦ (hK x y).trans (by gcongr; simp)⟩⟩
-  have hT : (fun v : X ↦ (A v).comp Y.subtypeL) = T :=
-    funext fun v ↦ (hTv v).symm
-  rw [hT, ← hinj]
+  rw [← injective_restrict_iff, hT]
   refine ⟨fun h ↦ ⟨(LinearEquiv.ofBijective T h).finrank_eq.trans hdim, h.1⟩,
     fun ⟨hd, h⟩ ↦ ⟨h, (LinearMap.injective_iff_surjective_of_finrank_eq_finrank
       (hd.trans hdim.symm)).1 h⟩⟩

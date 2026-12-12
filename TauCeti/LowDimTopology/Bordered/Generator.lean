@@ -174,6 +174,16 @@ theorem generatorChain_eq_zero_or_eq_one (x : H.Generator) (q : Point) :
     H.generatorChain x q = 0 ∨ H.generatorChain x q = 1 :=
   Set.indicator_eq_zero_or_self _ _ _
 
+/-- The `0`-chain of a generator is the sum of the unit chains at its points. -/
+theorem generatorChain_eq_sum_single [DecidableEq Point] (x : H.Generator) :
+    H.generatorChain x = ∑ j, Pi.single (x.point j) 1 := by
+  funext q
+  rw [generatorChain_apply, Finset.sum_apply, Finset.sum_eq_single (H.beta q)]
+  · simp [Pi.single_apply, eq_comm]
+  · intro j _ hj
+    exact Pi.single_eq_of_ne (fun h => hj (by simp [h])) 1
+  · simp
+
 /-- Pairing the `0`-chain of a generator with a function on intersection points sums the
 function over the points of the generator. Only the zero and one scalar laws are needed, so
 the values may lie in any commutative additive monoid with a zero-preserving `ℤ`-action. -/
@@ -576,6 +586,24 @@ theorem gluePoint_glueLeft_glueRight (x : (glue H₁ H₂ e).Generator) :
   ext j
   obtain ⟨j, rfl⟩ := finSumFinEquiv.surjective j
   cases j <;> simp
+
+/-- At an intersection point of the first diagram, the `0`-chain of a generator of the glued
+diagram is that of the generator of the first diagram cut out of it. -/
+theorem glue_generatorChain_inl (x : (glue H₁ H₂ e).Generator) (p : Point₁) :
+    (glue H₁ H₂ e).generatorChain x (.inl p) = H₁.generatorChain (glueLeft e x) p := by
+  classical
+  rw [HeegaardIntersectionSystem.generatorChain_eq_sum_single_betaPoint,
+    ← gluePoint_glueLeft_glueRight, H₁.generatorChain_eq_sum_single, Fin.sum_univ_add]
+  simp [Pi.single_apply, -inl_glueLeftPoint, -inr_glueRightPoint]
+
+/-- At an intersection point of the second diagram, the `0`-chain of a generator of the glued
+diagram is that of the generator of the second diagram cut out of it. -/
+theorem glue_generatorChain_inr (x : (glue H₁ H₂ e).Generator) (p : Point₂) :
+    (glue H₁ H₂ e).generatorChain x (.inr p) = H₂.generatorChain (glueRight e x) p := by
+  classical
+  rw [HeegaardIntersectionSystem.generatorChain_eq_sum_single_betaPoint,
+    ← gluePoint_glueLeft_glueRight, H₂.generatorChain_eq_sum_single, Fin.sum_univ_add]
+  simp [Pi.single_apply, -inl_glueLeftPoint, -inr_glueRightPoint]
 
 theorem glueLeft_generatorOfBetaPoint (x₁ : H₁.Generator) (x₂ : H₂.Generator)
     (hα : Function.Bijective ((glue H₁ H₂ e).alpha ∘ gluePoint x₁ x₂)) :

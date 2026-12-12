@@ -226,16 +226,8 @@ theorem truth_liftAt {n' m : ℕ} (φ : Language.set.BoundedFormula α n) (v : �
       Function.comp_id]
   | imp _ _ ih₁ ih₂ => simp only [mapTermRel, truth_imp, ih₁ _ hmn, ih₂ _ hmn]
   | @all k _ ih =>
-    have h : k + 1 + n' = k + n' + 1 := by omega
-    simp only [mapTermRel, truth_all, truth_castLE_of_eq h, ih _ (hmn.trans k.le_succ)]
-    refine iInf_congr fun d ↦ congrArg _ (funext (Fin.lastCases ?_ fun i ↦ ?_))
-    · simp only [Function.comp_apply, Fin.val_last, Fin.snoc_last]
-      refine (congrArg _ (Fin.ext ?_)).trans (Fin.snoc_last _ _)
-      split_ifs <;> simp; omega
-    · simp only [Function.comp_apply, Fin.snoc_castSucc]
-      refine (congrArg _ (Fin.ext ?_)).trans (Fin.snoc_castSucc _ _ _)
-      simp only [Fin.val_castSucc, Fin.val_cast]
-      split_ifs <;> simp
+    simp only [mapTermRel, truth_all, truth_castLE_of_eq (Nat.add_right_comm k 1 n'),
+      ih _ (hmn.trans k.le_succ), snoc_comp_liftAt_index hmn]
 
 /-- Lifting the last bound variable leaves it unused. -/
 @[simp]

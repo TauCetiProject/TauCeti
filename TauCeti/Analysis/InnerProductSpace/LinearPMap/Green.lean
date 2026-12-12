@@ -36,7 +36,10 @@ satisfies
 
 for `f ∈ H` and `u ∈ D(A)`. It is self-adjoint and compact, its range is `D(A) ∩ (ker A)ᗮ`, its
 norm is at most `c⁻¹`, and it acts on an eigenvector of `A` with nonzero eigenvalue `μ` as
-multiplication by `μ⁻¹`. If `ker A = H` then `G = 0`.
+multiplication by `μ⁻¹`. If `ker A = H` then `G = 0`. For nonnegative `A` its norm is exactly the
+inverse of the first positive eigenvalue of `A`
+(`LinearPMap.norm_greenOperator_eq_inv_firstPositiveEigenvalue`, in
+`TauCeti.Analysis.InnerProductSpace.LinearPMap.Spectral.FirstPositiveEigenvalue`).
 
 ## Main results
 
@@ -262,10 +265,7 @@ by `μ⁻¹`. -/
 theorem greenOperator_apply_of_apply_eq_smul (x : A.domain) {μ : ℂ} (hμ : μ ≠ 0)
     (hx : A x = μ • (x : H)) : A.greenOperator hA h x = μ⁻¹ • (x : H) := by
   have := h.hasOrthogonalProjection_ker
-  -- An eigenvector for a nonzero eigenvalue lies in the range, hence is orthogonal to the kernel.
-  have hxK : (x : H) ∈ A.kerᗮ := by
-    rw [← inv_smul_smul₀ hμ (x : H), ← hx]
-    exact Submodule.smul_mem _ _ (hA.isFormalAdjoint.apply_mem_orthogonal_ker x)
+  have hxK := hA.isFormalAdjoint.mem_orthogonal_ker_of_apply_eq_smul x hμ hx
   have hGA := A.greenOperator_apply_apply hA h x
   rw [hx, ContinuousLinearMap.map_smul, (A.ker.starProjection_apply_eq_zero_iff).2 hxK,
     sub_zero] at hGA

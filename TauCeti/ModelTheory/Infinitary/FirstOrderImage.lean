@@ -29,8 +29,6 @@ omitting types theorem, specialize to first-order logic.
 
 ## Main results
 
-* `FirstOrder.Language.BoundedFormula.toInf_injective`: the embedding of finitary formulas is
-  injective.
 * `FirstOrder.Language.Fragment.mem_firstOrder_iff`: the members of the first-order image are
   exactly the images of finitary formulas.
 * `FirstOrder.Language.Fragment.formationClosed_firstOrder`: the first-order image is
@@ -115,29 +113,6 @@ private theorem exists_toInf_eq_mapBound :
     obtain ⟨ψ, h⟩ := exists_toInf_eq_mapBound φ
       (Fin.snoc (fun i => (f i).castSucc) (Fin.last k))
     exact ⟨ψ.all, by rw [toInf_all, toInf_all, mapBound_all, h]⟩
-
-/-- The embedding of finitary formulas into the infinitary syntax is injective. -/
-theorem toInf_injective :
-    Function.Injective (toInf : L.BoundedFormula α n → L.BoundedFormulaInf ι α n) := by
-  intro φ ψ h
-  induction φ with
-  | falsum => cases ψ <;> simp_all
-  | equal t₁ t₂ => cases ψ <;> simp_all
-  | rel R ts => cases ψ <;> simp_all
-  | imp φ₁ φ₂ ih₁ ih₂ =>
-    cases ψ <;> simp only [toInf_imp, toInf_falsum, toInf_equal, toInf_rel, toInf_all,
-      reduceCtorEq, BoundedFormulaInf.imp.injEq] at h
-    rw [ih₁ h.1, ih₂ h.2]
-  | all φ ih =>
-    cases ψ <;> simp only [toInf_imp, toInf_falsum, toInf_equal, toInf_rel, toInf_all,
-      reduceCtorEq, BoundedFormulaInf.all.injEq] at h
-    rw [ih h]
-
-/-- Two finitary formulas have the same infinitary embedding exactly when they are equal. -/
-@[simp]
-theorem toInf_inj {φ ψ : L.BoundedFormula α n} :
-    (φ.toInf : L.BoundedFormulaInf ι α n) = ψ.toInf ↔ φ = ψ :=
-  toInf_injective.eq_iff
 
 end BoundedFormula
 

@@ -47,6 +47,8 @@ Viewing `ℍ` as a real manifold, every `g ∈ GL(2, ℝ)` acts, antiholomorphic
 * `UpperHalfPlane.comp_ofComplex_comp_coe_smul_ofComplex`: composing `f ∘ ofComplex` with the
   Möbius transformation `w ↦ g • ofComplex w` of `ℂ` gives `τ ↦ f (g • τ)` read through
   `ofComplex`.
+* `TauCeti.UpperHalfPlane.contDiffAt_comp_psl_smul`: precomposition with the Möbius
+  transformation of `g ∈ PSL(2, ℝ)` preserves regularity of class `Cⁿ`, read through `ofComplex`.
 * `Matrix.ProjectiveSpecialLinearGroup.smulDeriv_mul`: the chain rule
   `(q₁ * q₂)' z = q₁' (q₂ • z) * q₂' z`, and
   `Matrix.ProjectiveSpecialLinearGroup.smulDeriv_inv` for the inverse.
@@ -333,3 +335,20 @@ theorem comp_ofComplex_comp_coe_smul_ofComplex {g : GL (Fin 2) ℝ} (f : ℍ →
   simp [ofComplex_apply]
 
 end UpperHalfPlane
+
+namespace TauCeti.UpperHalfPlane
+
+/-- If `f` is `Cⁿ` at `g • z`, read through `ofComplex`, then so is `τ ↦ f (g • τ)` at `z`, for
+every `g ∈ PSL(2, ℝ)`. -/
+theorem contDiffAt_comp_psl_smul {n : WithTop ℕ∞} (g : PSL(2, ℝ)) {f : ℍ → ℂ} {z : ℍ}
+    (hf : ContDiffAt ℝ n (f ∘ ofComplex) (g • z : ℍ)) :
+    ContDiffAt ℝ n ((fun τ ↦ f (g • τ)) ∘ ofComplex) z := by
+  induction g using QuotientGroup.induction_on with | _ a =>
+  simp only [pslMk_smul, ← mapGL_smul] at hf ⊢
+  rw [← comp_ofComplex_comp_coe_smul_ofComplex]
+  refine ContDiffAt.comp (z : ℂ) ?_
+    ((analyticAt_smul (g := mapGL ℝ a) (by simp) z).contDiffAt.restrict_scalars ℝ)
+  rw [ofComplex_apply]
+  exact hf
+
+end TauCeti.UpperHalfPlane

@@ -710,15 +710,13 @@ theorem dgMorseMaxComponent_homologyMap_dgMorseComplexCollapseHom_eq_zero_iff
     hX.dgMorseMaxComponent hf hdense hθ₁ hc S 𝓕 hmax k
         ((homologyMap (hX.dgMorseComplexCollapseHom hf hdense hθ₀ hθ₁ hc H T 𝓕) k).hom α) = 0 ↔
       hX.dgMorseMaxComponent hf hdense hθ₀ hc S 𝓕 hmax k α = 0 := by
-  -- The class of the track is a unit of `H₀(Ω_{y₀} Y; R)`, so it acts bijectively.
-  have hu := (((Group.isUnit (MooreLoopSpace.fundamentalGroupHom y₀
-    (H.mooreTrackLoop (hθ₀ xmax) (hθ₁ xmax)))).map (MonoidAlgebra.of R _)).map
-      (groupAlgebraToLoopChainCohomology Y y₀ R)).map
-        𝓕.isDGRightModule.cohomologyAction.toRingHom
-  rw [AlgHom.toRingHom_eq_coe, RingHom.coe_coe] at hu
+  -- The class of the track is a unit of `H₀(Ω_{y₀} Y; R)`, so it acts injectively.
   rw [← Submodule.coe_eq_zero,
     coe_dgMorseMaxComponent_homologyMap_dgMorseComplexCollapseHom (hMS := hMS),
-    map_eq_zero_iff _ (Module.End.isUnit_iff _ |>.1 hu.unop).injective, Submodule.coe_eq_zero]
+    map_eq_zero_iff _ (𝓕.isDGRightModule.injective_cohomologyAction_of_isUnit
+      (((Group.isUnit (MooreLoopSpace.fundamentalGroupHom y₀
+        (H.mooreTrackLoop (hθ₀ xmax) (hθ₁ xmax)))).map (MonoidAlgebra.of R _)).map _)),
+    Submodule.coe_eq_zero]
 
 end IsAdaptedPseudoGradient
 

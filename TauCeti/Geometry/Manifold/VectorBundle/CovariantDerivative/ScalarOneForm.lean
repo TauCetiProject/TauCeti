@@ -121,6 +121,16 @@ theorem addOneForm_smulRightOneForm_apply [FiberBundle F V] (cov : _root_.Covari
     cov.addOneForm (smulRightOneForm θ J) σ x v = cov σ x v + θ.val x ![v] • J x (σ x) := by
   simp [addOneForm_apply]
 
+/-- **The twisted connection commutes with `J` wherever `∇` does.** If `∇_v (J σ) = J ∇_v σ` at
+`x`, then `(∇ + θ ⊗ J)_v (J σ) = J (∇ + θ ⊗ J)_v σ` there. -/
+theorem addOneForm_smulRightOneForm_apply_comm [FiberBundle F V]
+    (cov : _root_.CovariantDerivative I F V) (θ : SmoothForm I M ℝ 1)
+    (J : Π x : M, V x →L[ℝ] V x) {σ : Π x : M, V x} {x : M} {v : TangentSpace I x}
+    (h : cov (fun y ↦ J y (σ y)) x v = J x (cov σ x v)) :
+    cov.addOneForm (smulRightOneForm θ J) (fun y ↦ J y (σ y)) x v =
+      J x (cov.addOneForm (smulRightOneForm θ J) σ x v) := by
+  rw [addOneForm_smulRightOneForm_apply, addOneForm_smulRightOneForm_apply, h, map_add, map_smul]
+
 /-- **Curvature of a connection twisted by a scalar one-form.** Let `J` be a field of
 endomorphisms of `V` and `θ` a smooth real one-form. If `J σ` is differentiable at `x` with
 `∇_v (J σ) = J ∇_v σ` there, then the curvature of `∇ + θ ⊗ J` is

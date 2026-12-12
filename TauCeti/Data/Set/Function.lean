@@ -24,6 +24,8 @@ import Mathlib.Data.Sym.Sym2
   and only if it is injective on that preimage and `t` is contained in its range.
 * `Set.BijOn.preimage_eq_of_injective`: an injective map carrying `s` bijectively onto `t` has
   `f ⁻¹' t = s`.
+* `Set.BijOn.insert_exchange`: exchanging a point of the domain of a bijection for another point
+  with the same image keeps a bijection.
 * `Set.EqOn.eq_of_notMem`: functions that agree on `s` and both vanish off `s` are equal.
 * `Set.exists_subset_one_side_of_involutive`: chooses a one-sided section above a set `S ⊆ range f`
   disjoint from the fixed points of an involution `conj`.
@@ -96,6 +98,23 @@ theorem bijOn_preimage_iff {t : Set β} :
 theorem BijOn.preimage_eq_of_injective {t : Set β} (h : BijOn f s t)
     (hf : Function.Injective f) : f ⁻¹' t = s := by
   rw [← h.image_eq, preimage_image_eq _ hf]
+
+-- `Insert.insert`, since `insert` would resolve to `Set.BijOn.insert` in this namespace.
+/-- Exchanging the point `a` of a domain `insert a s` of a bijection for a point `b` with the same
+image keeps a bijection onto the same set. -/
+theorem BijOn.insert_exchange {t : Set β} {a b : α} (h : BijOn f (Insert.insert a s) t)
+    (ha : a ∉ s) (hf : f b = f a) : BijOn f (Insert.insert b s) t := by
+  have hb : b ∉ s := fun hb ↦ ha (h.injOn (mem_insert_of_mem a hb) (mem_insert a s) hf ▸ hb)
+  refine ⟨?_, ?_, fun y hy => ?_⟩
+  · rintro x (rfl | hx)
+    · exact hf ▸ h.mapsTo (mem_insert a s)
+    · exact h.mapsTo (mem_insert_of_mem a hx)
+  · rw [injOn_insert hb, hf]
+    exact (injOn_insert ha).mp h.injOn
+  · obtain ⟨x, hx, rfl⟩ := h.surjOn hy
+    rcases hx with rfl | hx
+    · exact ⟨b, mem_insert b s, hf⟩
+    · exact ⟨x, mem_insert_of_mem b hx, rfl⟩
 
 /-- Functions that agree on `s` and both vanish off `s` are equal. -/
 theorem EqOn.eq_of_notMem [Zero β] {g : α → β} (hfg : EqOn f g s) (hf : ∀ x ∉ s, f x = 0)

@@ -11,6 +11,7 @@ import Mathlib.Analysis.Analytic.Uniqueness
 import Mathlib.Analysis.Complex.CauchyIntegral
 import Mathlib.Analysis.Normed.Module.Convex
 import TauCeti.Analysis.Complex.Conformal.Moebius
+import TauCeti.Analysis.Complex.Schwarz
 
 /-!
 # Schur parameters and Schur's uniqueness theorem
@@ -32,9 +33,13 @@ is `0`. Two Schur functions with the same Schur parameters agree on the open uni
 
 * `TauCeti.IsSchurFunction.isSchurSequence_schurParam`: the Schur parameters of a Schur function
   form a Schur sequence.
-* `TauCeti.IsSchurFunction.natCast_le_analyticOrderAt_sub_of_schurParam_eq`: if the first `n`
-  Schur parameters of two Schur functions agree, then their difference vanishes to order at least
-  `n` at `0`.
+* `TauCeti.analyticOrderAt_schurUnstep_sub_schurUnstep`: for `‖γ‖ ≠ 1`, the inverse Schur step
+  at `γ` raises the order of vanishing at `0` of a difference by exactly one.
+* `TauCeti.IsSchurFunction.natCast_le_analyticOrderAt_sub_iff_schurParam_eq`: the first `n`
+  Schur parameters of two Schur functions agree exactly when their difference vanishes to order at
+  least `n` at `0`.
+* `TauCeti.IsSchurFunction.norm_sub_le_two_mul_pow_of_schurParam_eq`: if the first `n` Schur
+  parameters of two Schur functions agree, their difference is at most `2 * ‖z‖ ^ n` on the disc.
 * `TauCeti.IsSchurFunction.eqOn_of_schurParam_eq`: Schur's uniqueness theorem, two Schur functions
   with the same Schur parameters agree on the open unit disc.
 
@@ -214,31 +219,61 @@ theorem IsSchurFunction.isSchurSequence_schurParam {f : ℂ → ℂ} (hf : IsSch
 
 /-! ### Uniqueness -/
 
+/-- Near `0`, the difference of the inverse Schur steps at `γ` of two functions analytic at `0` is
+`z` times an analytic factor with value `1 - conj γ * γ` at `0`, times their difference. -/
+private theorem exists_schurUnstep_sub_schurUnstep_eventuallyEq (γ : ℂ) {f g : ℂ → ℂ}
+    (hf : AnalyticAt ℂ f 0) (hg : AnalyticAt ℂ g 0) :
+    ∃ a : ℂ → ℂ, AnalyticAt ℂ a 0 ∧ a 0 = 1 - (starRingEnd ℂ) γ * γ ∧
+      schurUnstep γ f - schurUnstep γ g =ᶠ[𝓝 0] id * (a * (f - g)) := by
+  set D : (ℂ → ℂ) → ℂ → ℂ := fun h z ↦ 1 - (starRingEnd ℂ) (-γ) * (z * h z)
+  have hD : ∀ h : ℂ → ℂ, AnalyticAt ℂ h 0 → AnalyticAt ℂ (D h) 0 ∧ D h 0 ≠ 0 := fun h hh ↦
+    ⟨by fun_prop, by simp [D]⟩
+  refine ⟨fun z ↦ (1 - (starRingEnd ℂ) (-γ) * -γ) / (D f z * D g z),
+    analyticAt_const.div ((hD f hf).1.mul (hD g hg).1) (mul_ne_zero (hD f hf).2 (hD g hg).2),
+    by simp [D], ?_⟩
+  -- `schurUnstep γ` is the Moebius formula centred at `-γ` applied to `z * f z`.
+  filter_upwards [(hD f hf).1.continuousAt.eventually_ne (hD f hf).2,
+    (hD g hg).1.continuousAt.eventually_ne (hD g hg).2] with z hfz hgz
+  simp only [Pi.sub_apply, Pi.mul_apply, id, schurUnstep_eq_unitDiscMoebiusFormula]
+  rw [unitDiscMoebiusFormula_sub_unitDiscMoebiusFormula (-γ) hfz hgz]
+  simp only [D]
+  ring
+
 /-- If `f` and `g` are analytic at `0`, then the difference of their inverse Schur steps at `γ`
 vanishes at `0` to an order at least one more than the order of `f - g`. -/
 theorem analyticOrderAt_sub_add_one_le_analyticOrderAt_schurUnstep_sub_schurUnstep (γ : ℂ)
     {f g : ℂ → ℂ} (hf : AnalyticAt ℂ f 0) (hg : AnalyticAt ℂ g 0) :
     analyticOrderAt (f - g) 0 + 1 ≤
       analyticOrderAt (schurUnstep γ f - schurUnstep γ g) 0 := by
-  set D : (ℂ → ℂ) → ℂ → ℂ := fun h z ↦ 1 - (starRingEnd ℂ) (-γ) * (z * h z)
-  have hD : ∀ h : ℂ → ℂ, AnalyticAt ℂ h 0 → AnalyticAt ℂ (D h) 0 ∧ D h 0 ≠ 0 := fun h hh ↦
-    ⟨by fun_prop, by simp [D]⟩
-  set c : ℂ → ℂ := fun z ↦ z * ((1 - (starRingEnd ℂ) (-γ) * -γ) / (D f z * D g z))
-  have hc : AnalyticAt ℂ c 0 :=
-    analyticAt_id.mul (analyticAt_const.div ((hD f hf).1.mul (hD g hg).1)
-      (mul_ne_zero (hD f hf).2 (hD g hg).2))
-  -- `schurUnstep γ` is the Moebius formula centred at `-γ` applied to `z * f z`.
-  have hev : schurUnstep γ f - schurUnstep γ g =ᶠ[𝓝 0] c * (f - g) := by
-    filter_upwards [(hD f hf).1.continuousAt.eventually_ne (hD f hf).2,
-      (hD g hg).1.continuousAt.eventually_ne (hD g hg).2] with z hfz hgz
-    simp only [Pi.sub_apply, Pi.mul_apply, schurUnstep_eq_unitDiscMoebiusFormula]
-    rw [unitDiscMoebiusFormula_sub_unitDiscMoebiusFormula (-γ) hfz hgz]
-    simp only [c, D]
-    ring
-  have hc₀ : 1 ≤ analyticOrderAt c 0 :=
-    Order.one_le_iff_ne_zero.mpr (hc.analyticOrderAt_ne_zero.mpr (by simp [c]))
-  rw [analyticOrderAt_congr hev, analyticOrderAt_mul hc (hf.sub hg), add_comm]
-  exact add_le_add hc₀ le_rfl
+  obtain ⟨a, ha, -, hev⟩ := exists_schurUnstep_sub_schurUnstep_eventuallyEq γ hf hg
+  rw [analyticOrderAt_congr hev, analyticOrderAt_mul analyticAt_id (ha.mul (hf.sub hg)),
+    analyticOrderAt_mul ha (hf.sub hg), analyticOrderAt_id, add_comm 1]
+  exact add_le_add le_add_self le_rfl
+
+/-- For `‖γ‖ ≠ 1` and `f`, `g` analytic at `0`, the difference of the inverse Schur steps at `γ`
+vanishes at `0` to order exactly one more than `f - g`. -/
+theorem analyticOrderAt_schurUnstep_sub_schurUnstep {γ : ℂ} (hγ : ‖γ‖ ≠ 1) {f g : ℂ → ℂ}
+    (hf : AnalyticAt ℂ f 0) (hg : AnalyticAt ℂ g 0) :
+    analyticOrderAt (schurUnstep γ f - schurUnstep γ g) 0 = analyticOrderAt (f - g) 0 + 1 := by
+  obtain ⟨a, ha, ha₀, hev⟩ := exists_schurUnstep_sub_schurUnstep_eventuallyEq γ hf hg
+  have ha₀' : a 0 ≠ 0 := by
+    rw [ha₀, Complex.conj_mul', sub_ne_zero, ne_comm]
+    exact_mod_cast (pow_eq_one_iff_of_nonneg (norm_nonneg γ) two_ne_zero).not.mpr hγ
+  rw [analyticOrderAt_congr hev, analyticOrderAt_mul analyticAt_id (ha.mul (hf.sub hg)),
+    analyticOrderAt_mul ha (hf.sub hg), ha.analyticOrderAt_eq_zero.mpr ha₀', zero_add,
+    analyticOrderAt_id, add_comm]
+
+/-- Near `0`, the difference of two Schur functions with the same value `f 0` in the open unit
+disc is the difference of the inverse Schur steps at `f 0` of their Schur steps. -/
+private theorem IsSchurFunction.sub_eventuallyEq_schurUnstep_sub_schurUnstep {f g : ℂ → ℂ}
+    (hf : IsSchurFunction f) (hg : IsSchurFunction g) (h₀ : f 0 = g 0) (hγ : ‖f 0‖ < 1) :
+    f - g =ᶠ[𝓝 0]
+      TauCeti.schurUnstep (f 0) (TauCeti.schurStep f) -
+        TauCeti.schurUnstep (f 0) (TauCeti.schurStep g) := by
+  filter_upwards [isOpen_ball.mem_nhds (mem_ball_self zero_lt_one)] with z hz
+  have hgz := eqOn_schurUnstep_schurStep hg.mapsTo (h₀ ▸ hγ) hz
+  rw [← h₀] at hgz
+  rw [Pi.sub_apply, Pi.sub_apply, eqOn_schurUnstep_schurStep hf.mapsTo hγ hz, hgz]
 
 /-- If the first `n` Schur parameters of two Schur functions agree, then their difference
 vanishes to order at least `n` at `0`. -/
@@ -254,18 +289,11 @@ theorem IsSchurFunction.natCast_le_analyticOrderAt_sub_of_schurParam_eq {f g : �
     rcases (hf.norm_apply_le_one hmem).lt_or_eq with hγ | hγ
     · have ih' := ih hf.schurStep hg.schurStep fun k hk ↦ by
         simpa only [schurParam_succ] using h (k + 1) (by omega)
-      have hev : f - g =ᶠ[𝓝 0]
-          TauCeti.schurUnstep (f 0) (TauCeti.schurStep f) -
-            TauCeti.schurUnstep (f 0) (TauCeti.schurStep g) := by
-        filter_upwards [isOpen_ball.mem_nhds hmem] with z hz
-        have hgz := eqOn_schurUnstep_schurStep hg.mapsTo (h₀ ▸ hγ) hz
-        rw [← h₀] at hgz
-        rw [Pi.sub_apply, Pi.sub_apply, eqOn_schurUnstep_schurStep hf.mapsTo hγ hz, hgz]
-      rw [analyticOrderAt_congr hev, Nat.cast_succ]
+      rw [analyticOrderAt_congr (hf.sub_eventuallyEq_schurUnstep_sub_schurUnstep hg h₀ hγ),
+        Nat.cast_succ]
       exact (add_le_add ih' le_rfl).trans
         (analyticOrderAt_sub_add_one_le_analyticOrderAt_schurUnstep_sub_schurUnstep _
-          (hf.schurStep.differentiableOn.analyticAt (isOpen_ball.mem_nhds hmem))
-          (hg.schurStep.differentiableOn.analyticAt (isOpen_ball.mem_nhds hmem)))
+          (hf.schurStep.analyticAt hmem) (hg.schurStep.analyticAt hmem))
     · have hev : f - g =ᶠ[𝓝 0] 0 := by
         filter_upwards [isOpen_ball.mem_nhds hmem] with z hz
         rw [Pi.sub_apply, hf.eqOn_const_of_norm_apply_zero_eq_one hγ hz,
@@ -273,6 +301,56 @@ theorem IsSchurFunction.natCast_le_analyticOrderAt_sub_of_schurParam_eq {f g : �
         simp [h₀]
       rw [analyticOrderAt_congr hev, analyticOrderAt_zero]
       exact le_top
+
+/-- If the difference of two Schur functions vanishes to order at least `n` at `0`, then their
+first `n` Schur parameters agree. -/
+theorem IsSchurFunction.schurParam_eq_of_natCast_le_analyticOrderAt_sub {f g : ℂ → ℂ}
+    (hf : IsSchurFunction f) (hg : IsSchurFunction g) {n : ℕ}
+    (h : (n : ℕ∞) ≤ analyticOrderAt (f - g) 0) {k : ℕ} (hk : k < n) :
+    schurParam f k = schurParam g k := by
+  induction n generalizing f g k with
+  | zero => exact absurd hk k.not_lt_zero
+  | succ n ih =>
+    have hmem : (0 : ℂ) ∈ ball (0 : ℂ) 1 := mem_ball_self zero_lt_one
+    have h₀ : f 0 = g 0 := by
+      refine sub_eq_zero.mp (apply_eq_zero_of_analyticOrderAt_ne_zero (f := f - g) ?_)
+      exact (lt_of_lt_of_le (by exact_mod_cast n.succ_pos) h).ne'
+    rcases (hf.norm_apply_le_one hmem).lt_or_eq with hγ | hγ
+    · cases k with
+      | zero => rw [schurParam_zero, schurParam_zero, h₀]
+      | succ k =>
+        rw [schurParam_succ, schurParam_succ]
+        refine ih hf.schurStep hg.schurStep ?_ (by omega)
+        rwa [analyticOrderAt_congr (hf.sub_eventuallyEq_schurUnstep_sub_schurUnstep hg h₀ hγ),
+          analyticOrderAt_schurUnstep_sub_schurUnstep hγ.ne
+            (hf.schurStep.analyticAt hmem) (hg.schurStep.analyticAt hmem),
+          Nat.cast_succ, ENat.add_le_add_iff_right ENat.one_ne_top] at h
+    · have hev : f =ᶠ[𝓝 0] g := by
+        filter_upwards [isOpen_ball.mem_nhds hmem] with z hz
+        rw [hf.eqOn_const_of_norm_apply_zero_eq_one hγ hz,
+          hg.eqOn_const_of_norm_apply_zero_eq_one (h₀ ▸ hγ) hz, Function.const_apply,
+          Function.const_apply, h₀]
+      rw [schurParam_congr hev]
+
+/-- The first `n` Schur parameters of two Schur functions agree exactly when their difference
+vanishes to order at least `n` at `0`. -/
+theorem IsSchurFunction.natCast_le_analyticOrderAt_sub_iff_schurParam_eq {f g : ℂ → ℂ}
+    (hf : IsSchurFunction f) (hg : IsSchurFunction g) {n : ℕ} :
+    (n : ℕ∞) ≤ analyticOrderAt (f - g) 0 ↔ ∀ k < n, schurParam f k = schurParam g k :=
+  ⟨fun h _ hk ↦ hf.schurParam_eq_of_natCast_le_analyticOrderAt_sub hg h hk,
+    hf.natCast_le_analyticOrderAt_sub_of_schurParam_eq hg⟩
+
+/-- If the first `n` Schur parameters of two Schur functions agree, then their difference is at
+most `2 * ‖z‖ ^ n` at each point `z` of the open unit disc. -/
+theorem IsSchurFunction.norm_sub_le_two_mul_pow_of_schurParam_eq {f g : ℂ → ℂ}
+    (hf : IsSchurFunction f) (hg : IsSchurFunction g) {n : ℕ}
+    (h : ∀ k < n, schurParam f k = schurParam g k) {z : ℂ} (hz : z ∈ ball (0 : ℂ) 1) :
+    ‖f z - g z‖ ≤ 2 * ‖z‖ ^ n := by
+  have hle : ∀ w ∈ ball (0 : ℂ) 1, ‖(f - g) w‖ ≤ 2 := fun w hw ↦
+    (norm_sub_le _ _).trans (by linarith [hf.norm_apply_le_one hw, hg.norm_apply_le_one hw])
+  simpa using Complex.norm_le_mul_div_pow_of_le_analyticOrderAt
+    (hf.differentiableOn.sub hg.differentiableOn) hle
+    (hf.natCast_le_analyticOrderAt_sub_of_schurParam_eq hg h) hz
 
 /-- Schur's uniqueness theorem: two Schur functions with the same Schur parameters agree on the
 open unit disc (Simon, *OPUC on one foot*, Lemma 3.2). -/

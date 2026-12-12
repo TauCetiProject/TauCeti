@@ -504,6 +504,19 @@ theorem stalkOrder_iSup {ι : Sort*} (I : ι → X.IdealSheafData) (x : X) :
     (⨆ i, I i).stalkOrder x = ⨅ i, (I i).stalkOrder x := by
   simp [stalkOrder]
 
+/-- The `n`-th power of an ideal sheaf has at least `n` times its stalk order. -/
+theorem nsmul_stalkOrder_le_stalkOrder_pow (I : X.IdealSheafData) (n : ℕ) (x : X) :
+    n • I.stalkOrder x ≤ (I ^ n).stalkOrder x := by
+  rw [stalkOrder_def, stalkOrder_def, stalkIdeal_pow]
+  exact Ideal.nsmul_localOrder_le_localOrder_pow _ n
+
+/-- **Stalk order of an inverse image.** At a point where `g` induces an isomorphism of local
+rings, the inverse image of `I` along `g` has the stalk order of `I` at the image point. -/
+theorem stalkOrder_comap_of_isIso_stalkMap {Y : Scheme.{u}} (I : Y.IdealSheafData) (g : X ⟶ Y)
+    (x : X) [IsIso (g.stalkMap x)] : (I.comap g).stalkOrder x = I.stalkOrder (g x) := by
+  rw [stalkOrder_def, stalkIdeal_comap, stalkOrder_def]
+  exact Ideal.localOrder_map_equiv _ (asIso (g.stalkMap x)).commRingCatIsoToRingEquiv
+
 /-- **Stalkwise principal ideal sheaves on affine schemes with semilocal coordinate rings are
 globally principal.** -/
 theorem exists_eq_ofIdealTop_span_singleton_of_stalkIdeal {Z : Scheme.{u}} [IsAffine Z]

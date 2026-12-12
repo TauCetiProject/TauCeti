@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.TensorProduct.Tower
 public import Mathlib.RingTheory.Ideal.Defs
+public import TauCeti.LinearAlgebra.TensorProduct.Tower
 
 /-!
 # Tensoring a module with an ideal and scalar-unit equivalences
@@ -21,6 +22,9 @@ Hence `idealMul` is an `S`-linear equivalence whenever `algebraMap R S t` is a u
 (`idealMulEquivOfIsUnit`), and more generally its base change `AlgebraTensorModule.lTensor K N`
 along any `S`-algebra `K` in which `algebraMap R K t` is a unit is a `K`-linear equivalence
 `N ⊗[S] (M ⊗[R] I) ≃ₗ[K] N ⊗[S] M` (`lTensorIdealMulEquivOfIsUnit`).
+
+Its proofs go through the general `lTensorEquivOfCompEqSmul` in
+`TauCeti.LinearAlgebra.TensorProduct.Tower`.
 
 ## References
 
@@ -136,12 +140,8 @@ theorem lTensor_idealSection_comp_lTensor_idealMul {I : Ideal R} {t : R} (ht : t
     AlgebraTensorModule.lTensor K N (idealSection R S M ht) ∘ₗ
         AlgebraTensorModule.lTensor K N (idealMul R S M I) =
       algebraMap R K t • LinearMap.id := by
-  apply TensorProduct.AlgebraTensorModule.ext
-  intro n y
-  have hcomp := LinearMap.congr_fun (idealSection_comp_idealMul R S M ht) y
-  simp only [LinearMap.comp_apply, LinearMap.smul_apply, LinearMap.id_apply] at hcomp ⊢
-  rw [AlgebraTensorModule.lTensor_tmul, AlgebraTensorModule.lTensor_tmul, hcomp, tmul_smul,
-    ← algebraMap_smul K (algebraMap R S t), ← IsScalarTower.algebraMap_apply R S K t]
+  rw [lTensor_comp_lTensor_eq_smul_id K N (idealSection_comp_idealMul R S M ht),
+    ← IsScalarTower.algebraMap_apply R S K t]
 
 /-- After tensoring on the left with a `K`-module `N` over `S`, composing `idealSection` followed
 by `idealMul` equals scalar multiplication by `algebraMap R K t`. -/
@@ -149,26 +149,17 @@ theorem lTensor_idealMul_comp_lTensor_idealSection {I : Ideal R} {t : R} (ht : t
     AlgebraTensorModule.lTensor K N (idealMul R S M I) ∘ₗ
         AlgebraTensorModule.lTensor K N (idealSection R S M ht) =
       algebraMap R K t • LinearMap.id := by
-  apply TensorProduct.AlgebraTensorModule.ext
-  intro n m
-  have hcomp := LinearMap.congr_fun (idealMul_comp_idealSection R S M ht) m
-  simp only [LinearMap.comp_apply, LinearMap.smul_apply, LinearMap.id_apply] at hcomp ⊢
-  rw [AlgebraTensorModule.lTensor_tmul, AlgebraTensorModule.lTensor_tmul, hcomp, tmul_smul,
-    ← algebraMap_smul K (algebraMap R S t), ← IsScalarTower.algebraMap_apply R S K t]
+  rw [lTensor_comp_lTensor_eq_smul_id K N (idealMul_comp_idealSection R S M ht),
+    ← IsScalarTower.algebraMap_apply R S K t]
 
 /-- If `t ∈ I` maps to a unit in `K`, then tensoring `idealMul : M ⊗[R] I →ₗ[S] M` on the left
 with any `K`-module `N` over `S` yields a `K`-linear equivalence
 `N ⊗[S] (M ⊗[R] I) ≃ₗ[K] N ⊗[S] M`. -/
 noncomputable def lTensorIdealMulEquivOfIsUnit {I : Ideal R} {t : R} (ht : t ∈ I)
     (hu : IsUnit (algebraMap R K t)) : N ⊗[S] (M ⊗[R] I) ≃ₗ[K] N ⊗[S] M :=
-  LinearEquiv.ofLinearMap (AlgebraTensorModule.lTensor K N (idealMul R S M I))
-    ((hu.unit⁻¹ : Kˣ) • AlgebraTensorModule.lTensor K N (idealSection R S M ht))
-    (by
-      rw [LinearMap.comp_smul, lTensor_idealMul_comp_lTensor_idealSection, ← smul_assoc,
-        Units.smul_def, smul_eq_mul, IsUnit.val_inv_mul, one_smul])
-    (by
-      rw [LinearMap.smul_comp, lTensor_idealSection_comp_lTensor_idealMul, ← smul_assoc,
-        Units.smul_def, smul_eq_mul, IsUnit.val_inv_mul, one_smul])
+  lTensorEquivOfCompEqSmul K N (idealMul R S M I) (idealSection R S M ht)
+    (idealSection_comp_idealMul R S M ht) (idealMul_comp_idealSection R S M ht)
+    (by rwa [← IsScalarTower.algebraMap_apply R S K t])
 
 @[simp]
 theorem lTensorIdealMulEquivOfIsUnit_toLinearMap {I : Ideal R} {t : R} (ht : t ∈ I)
@@ -188,14 +179,18 @@ theorem lTensorIdealMulEquivOfIsUnit_apply {I : Ideal R} {t : R} (ht : t ∈ I)
 theorem lTensorIdealMulEquivOfIsUnit_symm_apply {I : Ideal R} {t : R} (ht : t ∈ I)
     (hu : IsUnit (algebraMap R K t)) (x : N ⊗[S] M) :
     (lTensorIdealMulEquivOfIsUnit R S K M N ht hu).symm x =
-      (hu.unit⁻¹ : Kˣ) • AlgebraTensorModule.lTensor K N (idealSection R S M ht) x := by
-  simp [lTensorIdealMulEquivOfIsUnit]
+      (hu.unit⁻¹ : Kˣ) • AlgebraTensorModule.lTensor K N (idealSection R S M ht) x :=
+  lTensorEquivOfCompEqSmul_symm_apply_of_val_eq K N _ _ _ _ _ hu.unit
+    (by rw [IsUnit.unit_spec, IsScalarTower.algebraMap_apply R S K t]) x
 
 /-- If `t ∈ I` maps to a unit in `K`, then `lTensor K N (idealMul R S M I)` is bijective. -/
 theorem bijective_lTensor_idealMul_of_isUnit {I : Ideal R} {t : R} (ht : t ∈ I)
     (hu : IsUnit (algebraMap R K t)) :
-    Function.Bijective (AlgebraTensorModule.lTensor K N (idealMul R S M I)) :=
-  (lTensorIdealMulEquivOfIsUnit R S K M N ht hu).bijective
+    Function.Bijective (AlgebraTensorModule.lTensor K N (idealMul R S M I)) := by
+  rw [show ⇑(AlgebraTensorModule.lTensor K N (idealMul R S M I)) =
+      ⇑(lTensorIdealMulEquivOfIsUnit R S K M N ht hu) from
+    funext fun x ↦ (lTensorIdealMulEquivOfIsUnit_apply R S K M N ht hu x).symm]
+  exact (lTensorIdealMulEquivOfIsUnit R S K M N ht hu).bijective
 
 end BaseChange
 

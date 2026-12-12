@@ -18,10 +18,13 @@ public import TauCeti.Probability.Distributions.Gaussian.ProperComplex.Moments
 public import TauCeti.Probability.Distributions.Gaussian.ProperComplex.Product
 public import TauCeti.Probability.Distributions.Gaussian.Product
 public import TauCeti.Probability.Distributions.MatrixNormal.Basic
+public import TauCeti.Probability.Distributions.Wishart.Inverse.Basic
 public import TauCeti.Probability.Distributions.Wishart.Moments
 public import TauCeti.Probability.Independence.Matrix
 
 import TauCeti.Probability.Distributions.Gaussian.ProperComplex.MixedMoments
+import TauCeti.Probability.Distributions.Wishart.Agreement
+import TauCeti.Probability.Distributions.Wishart.Inverse.Moments
 
 /-!
 # Ginibre matrices and Gaussian Gram matrices
@@ -49,6 +52,11 @@ which we reuse instead of redefining.
   independent standard Gaussians.
 * `TauCeti.Probability.map_columns_ginibreReal`: its columns are independent standard Gaussian
   vectors.
+* `TauCeti.Probability.map_wishartGram_columns_ginibreReal`: the Gram sum of the columns of a
+  real Ginibre matrix has the Wishart law, and `TauCeti.Probability.coe_wishartGram_columns`
+  identifies that Gram sum with `X Xᵀ`.
+* `TauCeti.Probability.inverseWishartMeasure_eq_map_ginibreReal`: for `m ≤ n`, the inverse of that
+  Gram sum has the inverse-Wishart law.
 * `TauCeti.Probability.gaussianGramReal_eq_map_ginibreReal`: the real Gaussian Gram law is the
   pushforward of the real Ginibre law under `X ↦ X * Xᵀ`.
 * `TauCeti.Probability.map_apply_ginibreComplex` and
@@ -73,6 +81,10 @@ which we reuse instead of redefining.
   positive semidefinite matrices.
 * `TauCeti.Probability.integral_trace_gaussianGramReal`: the expected trace of the Wishart-defined
   real Gaussian Gram law is `m * n`.
+* `TauCeti.Probability.integrable_trace_inv_mul_transpose_self_ginibreReal` and
+  `TauCeti.Probability.integral_trace_inv_mul_transpose_self_ginibreReal`: for a real Ginibre
+  `m × n` matrix `X` with `m + 2 ≤ n`, the trace of `(X Xᵀ)⁻¹` is integrable with mean
+  `m / (n - m - 1)`.
 * `TauCeti.Probability.integral_trace_re_gaussianGramComplex`: the expected trace of the Gram
   matrix of an `m × n` complex Ginibre matrix is `m * n`.
 -/
@@ -160,20 +172,54 @@ theorem map_columns_ginibreReal (m n : ℕ) :
     ext i
     simp)
 
+/-- The Gram sum of the columns of `X`, as a symmetric matrix, is `X Xᵀ`. -/
+theorem coe_wishartGram_columns {m n : ℕ} (X : Matrix (Fin m) (Fin n) ℝ) :
+    ((wishartGram fun j ↦ WithLp.toLp 2 fun i ↦ X i j :
+        selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) ℝ)) : Matrix (Fin m) (Fin m) ℝ) =
+      X * Xᵀ := by
+  ext i k
+  simp [Matrix.mul_apply, Matrix.transpose_apply, coe_wishartGram, Matrix.sum_apply,
+    Matrix.vecMulVec_apply]
+
+/-- The Gram sum of the columns of a matrix is measurable in the matrix. -/
+theorem measurable_wishartGram_columns {m n : ℕ} :
+    Measurable fun X : Matrix (Fin m) (Fin n) ℝ ↦ wishartGram fun j ↦ WithLp.toLp 2 fun i ↦ X i j :=
+  measurable_wishartGram.comp (by fun_prop)
+
+/-- The Gram sum of the columns of a real Ginibre matrix has the Wishart law of identity scale. -/
+theorem map_wishartGram_columns_ginibreReal (m n : ℕ) :
+    (ginibreReal m n).map (fun X ↦ wishartGram fun j ↦ WithLp.toLp 2 fun i ↦ X i j) =
+      wishartGramMeasure n (1 : Matrix (Fin m) (Fin m) ℝ) := by
+  rw [wishartGramMeasure_eq_map_pi, ← map_columns_ginibreReal,
+    Measure.map_map measurable_wishartGram (by fun_prop)]
+  rfl
+
+/-- The inverse of the Gram sum of the columns of a matrix is measurable in the matrix. -/
+theorem measurable_symmetricInv_wishartGram_columns {m n : ℕ} :
+    Measurable fun X : Matrix (Fin m) (Fin n) ℝ ↦
+      symmetricInv (wishartGram fun j ↦ WithLp.toLp 2 fun i ↦ X i j) :=
+  measurable_symmetricInv.comp measurable_wishartGram_columns
+
+/-- For `m ≤ n`, the inverse of the Gram sum of the columns of a real Ginibre `m × n` matrix has
+the inverse-Wishart law of identity scale. -/
+theorem inverseWishartMeasure_eq_map_ginibreReal {m n : ℕ} (hmn : m ≤ n) :
+    inverseWishartMeasure n (1 : Matrix (Fin m) (Fin m) ℝ) =
+      (ginibreReal m n).map fun X ↦
+        symmetricInv (wishartGram fun j ↦ WithLp.toLp 2 fun i ↦ X i j) := by
+  rw [inverseWishartMeasure_def, inv_one,
+    ← wishartGramMeasure_eq_nonsingularWishartMeasure Matrix.PosDef.one hmn,
+    ← map_wishartGram_columns_ginibreReal,
+    Measure.map_map measurable_symmetricInv measurable_wishartGram_columns]
+  rfl
+
 /-- The real Gaussian Gram law is the pushforward of the real Ginibre law under
 `X ↦ X * Xᵀ`. -/
 theorem gaussianGramReal_eq_map_ginibreReal (m n : ℕ) :
     gaussianGramReal m n =
       (ginibreReal m n).map fun X ↦ X * Xᵀ := by
-  rw [gaussianGramReal_def, wishartGramMeasure_eq_map_pi,
-    Measure.map_map measurable_subtypeVal measurable_wishartGram]
-  rw [← map_columns_ginibreReal m n]
-  rw [Measure.map_map (by fun_prop) (by fun_prop)]
-  congr 1
-  funext X
-  ext i k
-  simp [Matrix.mul_apply, Matrix.transpose_apply, coe_wishartGram, Matrix.sum_apply,
-    Matrix.vecMulVec_apply]
+  rw [gaussianGramReal_def, ← map_wishartGram_columns_ginibreReal,
+    Measure.map_map measurable_subtypeVal measurable_wishartGram_columns]
+  exact congrArg (fun f ↦ Measure.map f _) (funext coe_wishartGram_columns)
 
 /-- The complex Gaussian Gram law: the law of `X * Xᴴ` for `X` with the complex Ginibre law. -/
 def gaussianGramComplex (m n : ℕ) : Measure (Matrix (Fin m) (Fin m) ℂ) :=
@@ -408,6 +454,38 @@ theorem integral_trace_gaussianGramReal (m n : ℕ) :
     (integral_trace_mul_wishartGramMeasure Matrix.PosSemidef.one
       (⟨1, Matrix.isSymm_one⟩ :
         selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) ℝ)) n)
+
+/-- The trace of the inverse of the Gram sum of the columns of `X` is the trace of `(X Xᵀ)⁻¹`. -/
+theorem symmetricTrace_symmetricInv_wishartGram_columns (X : Matrix (Fin m) (Fin n) ℝ) :
+    symmetricTrace m (symmetricInv (wishartGram fun j ↦ WithLp.toLp 2 fun i ↦ X i j)) =
+      (X * Xᵀ)⁻¹.trace := by
+  rw [symmetricTrace_apply, coe_symmetricInv, coe_wishartGram_columns]
+
+/-- For `m + 2 ≤ n`, the trace of the inverse of `X Xᵀ` is integrable against the real Ginibre
+law. -/
+theorem integrable_trace_inv_mul_transpose_self_ginibreReal (hmn : m + 2 ≤ n) :
+    Integrable (fun X : Matrix (Fin m) (Fin n) ℝ ↦ (X * Xᵀ)⁻¹.trace) (ginibreReal m n) := by
+  have h := (integrable_map_measure (μ := ginibreReal m n)
+    (symmetricTrace m).continuous.aestronglyMeasurable
+    measurable_symmetricInv_wishartGram_columns.aemeasurable).1 (by
+      rw [← inverseWishartMeasure_eq_map_ginibreReal (by omega)]
+      exact (symmetricTrace m).integrable_comp
+        (integrable_id_inverseWishartMeasure PosDef.one (by exact_mod_cast (by omega : m + 1 < n))))
+  simpa only [Function.comp_def, symmetricTrace_symmetricInv_wishartGram_columns] using h
+
+/-- **The mean of the inverse Gram matrix of a real Ginibre matrix.** For `m + 2 ≤ n`, the mean
+of the trace of `(X Xᵀ)⁻¹` against the real Ginibre law on `m × n` matrices is `m / (n - m - 1)`.
+-/
+theorem integral_trace_inv_mul_transpose_self_ginibreReal (hmn : m + 2 ≤ n) :
+    ∫ X, (X * Xᵀ)⁻¹.trace ∂ginibreReal m n = m / (n - m - 1) := by
+  have hlt : (m : ℝ) + 1 < n := by exact_mod_cast (by omega : m + 1 < n)
+  simp_rw [← symmetricTrace_symmetricInv_wishartGram_columns]
+  rw [← integral_map (μ := ginibreReal m n) measurable_symmetricInv_wishartGram_columns.aemeasurable
+      (symmetricTrace m).continuous.aestronglyMeasurable,
+    ← inverseWishartMeasure_eq_map_ginibreReal (by omega),
+    (symmetricTrace m).integral_comp_comm (integrable_id_inverseWishartMeasure PosDef.one hlt),
+    integral_id_inverseWishartMeasure PosDef.one hlt, map_smul, symmetricTrace_apply]
+  simp [div_eq_inv_mul]
 
 /-- The expected trace of the Gaussian Gram matrix of an `m × n` complex Ginibre matrix is
 `m * n`; the trace is real, so we take its real part. -/
