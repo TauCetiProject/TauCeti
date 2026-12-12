@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.PiL2
+public import TauCeti.Analysis.Normed.Lp.PiLp.Topology
 public import TauCeti.Statistics.Semiparametric.ModelPaths
 import Mathlib.Analysis.Calculus.TangentCone.Real
 
@@ -97,13 +98,16 @@ theorem efficientInfluence_mem (F : PathFamily 𝓜 P ν ι)
   rw [← ClosedSubmodule.mem_toSubmodule_iff, efficientInfluence_def]
   exact starProjection_apply_mem _ _
 
+private theorem inner_starProjection_tangentSpace_of_mem (v : Lp ℝ 2 P)
+    {g : Lp ℝ 2 P} (hg : g ∈ F.tangentSpace) :
+    ⟪F.tangentSpace.toSubmodule.starProjection v, g⟫_ℝ = ⟪v, g⟫_ℝ := by
+  rw [inner_starProjection_left_eq_right, starProjection_eq_self_iff.mpr hg]
+
 /-- The canonical gradient represents the derivative in every tangent direction. -/
 theorem inner_efficientInfluence_of_mem {g : Lp ℝ 2 P} (hg : g ∈ F.tangentSpace) (j : κ) :
     ⟪efficientInfluence F ψ' j, g⟫_ℝ = ψ' g j := by
-  rw [efficientInfluence_def, inner_starProjection_left_eq_right,
-    starProjection_eq_self_iff.mpr ((ClosedSubmodule.mem_toSubmodule_iff _ _).mpr hg),
-    InnerProductSpace.toDual_symm_apply]
-  rfl
+  rw [efficientInfluence_def, inner_starProjection_tangentSpace_of_mem _ hg,
+    InnerProductSpace.toDual_symm_apply, ContinuousLinearMap.comp_apply, EuclideanSpace.coe_proj]
 
 /-- The canonical gradient is an influence function. -/
 theorem isInfluenceFunction_efficientInfluence (F : PathFamily 𝓜 P ν ι)
@@ -118,8 +122,7 @@ theorem isInfluenceFunction_iff_starProjection :
       ∀ j, F.tangentSpace.toSubmodule.starProjection (φ j) = efficientInfluence F ψ' j := by
   constructor
   · intro hφ j
-    apply eq_starProjection_of_mem_orthogonal
-      ((ClosedSubmodule.mem_toSubmodule_iff _ _).mpr (efficientInfluence_mem F ψ' j))
+    apply eq_starProjection_of_mem_orthogonal (efficientInfluence_mem F ψ' j)
     rw [F.tangentSpace_def, Measure.mem_orthogonal_tangentSpace_iff]
     rintro g ⟨i, rfl⟩
     rw [real_inner_comm, inner_sub_left,
@@ -128,35 +131,29 @@ theorem isInfluenceFunction_iff_starProjection :
   · intro hφ
     refine isInfluenceFunction_iff.mpr fun i j ↦ ?_
     have hi := F.score_mem_tangentSpace i
-    rw [← inner_efficientInfluence_of_mem hi j, ← hφ j, inner_starProjection_left_eq_right,
-      starProjection_eq_self_iff.mpr ((ClosedSubmodule.mem_toSubmodule_iff _ _).mpr hi)]
+    rw [← inner_efficientInfluence_of_mem hi j, ← hφ j,
+      inner_starProjection_tangentSpace_of_mem _ hi]
 
 /-- Every influence function represents the derivative on the entire tangent space. -/
 theorem IsInfluenceFunction.apply_eq_inner (hφ : IsInfluenceFunction F ψ' φ)
     {g : Lp ℝ 2 P} (hg : g ∈ F.tangentSpace) (j : κ) :
     ψ' g j = ⟪φ j, g⟫_ℝ := by
   rw [← inner_efficientInfluence_of_mem hg j, ← isInfluenceFunction_iff_starProjection.mp hφ j,
-    inner_starProjection_left_eq_right,
-    starProjection_eq_self_iff.mpr ((ClosedSubmodule.mem_toSubmodule_iff _ _).mpr hg)]
+    inner_starProjection_tangentSpace_of_mem _ hg]
 
 /-- An influence function taking values in the tangent space is the canonical gradient. -/
 theorem IsInfluenceFunction.eq_efficientInfluence (hφ : IsInfluenceFunction F ψ' φ)
     (hmem : ∀ j, φ j ∈ F.tangentSpace) : φ = efficientInfluence F ψ' := by
   funext j
-  have hj := (ClosedSubmodule.mem_toSubmodule_iff _ _).mpr (hmem j)
-  simpa only [starProjection_eq_self_iff.mpr hj] using
+  simpa only [starProjection_eq_self_iff.mpr (hmem j)] using
     isInfluenceFunction_iff_starProjection.mp hφ j
 
 /-- Two pathwise derivatives of the same parameter values have the same canonical gradient. -/
-theorem HasPathwiseDerivative.efficientInfluence_eq [ContinuousSMul ℝ (EuclideanSpace ℝ κ)]
+theorem HasPathwiseDerivative.efficientInfluence_eq
     {value : ι → ℝ → EuclideanSpace ℝ κ}
     {ψ₂' : Lp ℝ 2 P →L[ℝ] EuclideanSpace ℝ κ} (h₁ : HasPathwiseDerivative F value ψ')
     (h₂ : HasPathwiseDerivative F value ψ₂') :
     efficientInfluence F ψ' = efficientInfluence F ψ₂' := by
-  let e := PiLp.continuousLinearEquiv 2 ℝ (fun _ : κ ↦ ℝ)
-  have : T2Space (EuclideanSpace ℝ κ) := e.toHomeomorph.isEmbedding.t2Space
-  have : ContinuousAdd (EuclideanSpace ℝ κ) :=
-    e.toHomeomorph.isInducing.continuousAdd e.toLinearEquiv.toAddEquiv
   refine IsInfluenceFunction.eq_efficientInfluence ?_ (efficientInfluence_mem F ψ')
   refine isInfluenceFunction_iff.mpr fun i j ↦ ?_
   have hscore : ψ₂' (F.score i) = ψ' (F.score i) :=
@@ -176,62 +173,57 @@ theorem norm_sq_eq_efficientInfluence_add (hφ : IsInfluenceFunction F ψ' φ) (
 has mean zero since it belongs to the tangent space of probability paths. -/
 def efficientCovariance (F : PathFamily 𝓜 P ν ι) (ψ' : Lp ℝ 2 P →L[ℝ] EuclideanSpace ℝ κ) :
     Matrix κ κ ℝ :=
-  Matrix.gram ℝ (efficientInfluence F ψ')
+  P.informationMatrix (efficientInfluence F ψ')
 
 theorem efficientCovariance_def (F : PathFamily 𝓜 P ν ι)
     (ψ' : Lp ℝ 2 P →L[ℝ] EuclideanSpace ℝ κ) :
     efficientCovariance F ψ' = Matrix.gram ℝ (efficientInfluence F ψ') :=
-  (rfl)
+  Measure.informationMatrix_def _
 
 /-- Each covariance entry is the inner product of two coordinates of the canonical gradient. -/
 @[simp]
 theorem efficientCovariance_apply (F : PathFamily 𝓜 P ν ι)
     (ψ' : Lp ℝ 2 P →L[ℝ] EuclideanSpace ℝ κ) (i j : κ) :
-    efficientCovariance F ψ' i j = ⟪efficientInfluence F ψ' i, efficientInfluence F ψ' j⟫_ℝ := by
-  rw [efficientCovariance_def, Matrix.gram_apply]
+    efficientCovariance F ψ' i j = ⟪efficientInfluence F ψ' i, efficientInfluence F ψ' j⟫_ℝ :=
+  Measure.informationMatrix_apply _ i j
 
 /-- The efficient covariance is positive semidefinite, including for redundant coordinates. -/
 theorem posSemidef_efficientCovariance (F : PathFamily 𝓜 P ν ι)
     (ψ' : Lp ℝ 2 P →L[ℝ] EuclideanSpace ℝ κ) :
-    (efficientCovariance F ψ').PosSemidef := by
-  rw [efficientCovariance_def]
-  exact Matrix.posSemidef_gram ℝ _
+    (efficientCovariance F ψ').PosSemidef :=
+  Measure.posSemidef_informationMatrix _
 
 /-- The second-moment matrix of any influence function dominates the efficient covariance in
 the Loewner order. -/
 theorem posSemidef_gram_sub_efficientCovariance (hφ : IsInfluenceFunction F ψ' φ) :
     (Matrix.gram ℝ φ - efficientCovariance F ψ').PosSemidef := by
   have hproj := funext (isInfluenceFunction_iff_starProjection.mp hφ)
-  have hgram := Matrix.gram_starProjection_orthogonal_sub_of_le
-    (bot_le : ⊥ ≤ F.tangentSpace.toSubmodule) φ
-  simp only [bot_orthogonal_eq_top, starProjection_top, ContinuousLinearMap.id_apply,
-    starProjection_bot, zero_apply, sub_zero] at hgram
-  rw [efficientCovariance_def, ← hproj,
-    sub_eq_iff_eq_add.mpr ((sub_eq_iff_eq_add.mp hgram).trans (add_comm _ _))]
-  exact Matrix.posSemidef_gram ℝ _
+  rw [efficientCovariance_def, ← hproj, F.tangentSpace_def,
+    ← Measure.informationMatrix_sub_efficientInformationMatrix_eq_gram P (range F.score) φ,
+    ← Measure.informationMatrix_def (P := P) φ, sub_sub_cancel]
+  exact Measure.posSemidef_efficientInformationMatrix _ _
 
-/-- In a nonzero tangent space the squared norm of the scalar canonical gradient is the least
-upper bound of the squared derivative per unit squared norm over nonzero tangent directions.
-This is the Cramér–Rao ratio for directions realized by one-dimensional submodels. -/
+/-- In a nonzero tangent space the squared norm of the `j`-th canonical-gradient coordinate is
+the least upper bound of the squared coordinate derivative divided by the squared norm over all
+nonzero directions in the closed tangent space. When a direction is a path score, this ratio is
+the one-dimensional Cramér–Rao bound for that coordinate along the path. -/
 theorem isLUB_cramerRao_efficientInfluence (F : PathFamily 𝓜 P ν ι)
-    (ψ' : Lp ℝ 2 P →L[ℝ] EuclideanSpace ℝ (Fin 1)) (hT : ∃ i, F.score i ≠ 0) :
-    IsLUB {r | ∃ g ∈ F.tangentSpace.toSubmodule, g ≠ 0 ∧
-        r = ⟪efficientInfluence F ψ' 0, g⟫_ℝ ^ 2 / ‖g‖ ^ 2}
-      (‖efficientInfluence F ψ' 0‖ ^ 2) := by
-  let v := efficientInfluence F ψ' 0
+    (ψ' : Lp ℝ 2 P →L[ℝ] EuclideanSpace ℝ κ) (j : κ) (hT : ∃ i, F.score i ≠ 0) :
+    IsLUB {r | ∃ g ∈ F.tangentSpace, g ≠ 0 ∧
+        r = ⟪efficientInfluence F ψ' j, g⟫_ℝ ^ 2 / ‖g‖ ^ 2}
+      (‖efficientInfluence F ψ' j‖ ^ 2) := by
+  let v := efficientInfluence F ψ' j
   have hupper : ∀ g : Lp ℝ 2 P, g ≠ 0 → ⟪v, g⟫_ℝ ^ 2 / ‖g‖ ^ 2 ≤ ‖v‖ ^ 2 := by
     intro g hg
     apply (div_le_iff₀ (by positivity)).mpr
     rw [← mul_pow, ← sq_abs ⟪v, g⟫_ℝ]
     exact pow_le_pow_left₀ (abs_nonneg _) (abs_real_inner_le_norm _ _) _
-  have hmem : ‖v‖ ^ 2 ∈ {r | ∃ g ∈ F.tangentSpace.toSubmodule, g ≠ 0 ∧
+  have hmem : ‖v‖ ^ 2 ∈ {r | ∃ g ∈ F.tangentSpace, g ≠ 0 ∧
       r = ⟪v, g⟫_ℝ ^ 2 / ‖g‖ ^ 2} := by
     by_cases hv : v = 0
     · obtain ⟨i, hi⟩ := hT
-      exact ⟨F.score i, (ClosedSubmodule.mem_toSubmodule_iff _ _).mpr (F.score_mem_tangentSpace i),
-        hi, by simp [hv]⟩
-    · refine ⟨v, (ClosedSubmodule.mem_toSubmodule_iff _ _).mpr (efficientInfluence_mem F ψ' 0),
-        hv, ?_⟩
+      exact ⟨F.score i, F.score_mem_tangentSpace i, hi, by simp [hv]⟩
+    · refine ⟨v, efficientInfluence_mem F ψ' j, hv, ?_⟩
       rw [real_inner_self_eq_norm_sq, pow_two (‖v‖ ^ 2), mul_div_cancel_right₀ _ (by positivity)]
   exact IsGreatest.isLUB ⟨hmem, fun _ ⟨g, _, hg, hr⟩ ↦ hr ▸ hupper g hg⟩
 
