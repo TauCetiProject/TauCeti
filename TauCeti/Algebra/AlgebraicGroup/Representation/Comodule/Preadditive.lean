@@ -43,6 +43,14 @@ instance : (toComodule.{u, v, w} R H).Additive :=
 
 variable {R H}
 
+/-- Forgetting the comodule of a point-representation map retains its underlying function. -/
+theorem forget₂_map_toComodule_map_coe {V W : PointRepresentationCat.{u, v, w} R H}
+    (f : V ⟶ W) :
+    HEq (⇑((forget₂ (ComoduleCat R H) (ModuleCat R)).map ((toComodule R H).map f)).hom)
+      (⇑f) := by
+  rw [ComoduleCat.forget₂_moduleCat_map]
+  exact heq_of_eq (congrArg DFunLike.coe (eq_of_heq (toComodule_map_toLinearMap R H f)))
+
 /-- The sum of equivariant maps is the sum of their underlying linear maps. -/
 @[simp]
 theorem toLinearMap_add {V W : PointRepresentationCat.{u, v, w} R H} (f g : V ⟶ W) :

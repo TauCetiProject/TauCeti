@@ -50,9 +50,9 @@ theorem _root_.CategoryTheory.ShortComplex.pointRepresentationCat_exact_iff_func
     S.Exact ↔ Function.Exact S.f S.g := by
   rw [← S.exact_map_iff_of_faithful (toComodule R H),
     ShortComplex.comoduleCat_exact_iff_function_exact]
-  -- The comodule functor retains the carrier and linear map; the coercions of its
-  -- morphisms and of the module forgetful functor therefore evaluate to the original map.
-  rfl
+  exact Iff.of_eq (congrArg₂ (fun f g ↦ Function.Exact f g)
+    (eq_of_heq (forget₂_map_toComodule_map_coe S.f))
+    (eq_of_heq (forget₂_map_toComodule_map_coe S.g)))
 
 /-- An equivariant map is a monomorphism exactly when it is injective on vectors. -/
 theorem mono_iff_injective {V W : PointRepresentationCat.{u, v, w} R H} (f : V ⟶ W) :
@@ -60,9 +60,8 @@ theorem mono_iff_injective {V W : PointRepresentationCat.{u, v, w} R H} (f : V �
   rw [← (toComodule R H).mono_map_iff_mono,
     ← (forget₂ (ComoduleCat.{u, v, w} R H) (ModuleCat.{w} R)).mono_map_iff_mono,
     ModuleCat.mono_iff_injective]
-  -- The comodule functor retains the carrier and linear map; the coercions of its
-  -- morphisms and of the module forgetful functor therefore evaluate to the original map.
-  rfl
+  exact Iff.of_eq (congrArg Function.Injective
+    (eq_of_heq (forget₂_map_toComodule_map_coe f)))
 
 omit [Module.Flat R H] in
 /-- An equivariant map is an epimorphism exactly when it is surjective on vectors. -/
@@ -71,9 +70,8 @@ theorem epi_iff_surjective {V W : PointRepresentationCat.{u, v, w} R H} (f : V �
   rw [← (toComodule R H).epi_map_iff_epi,
     ← (forget₂ (ComoduleCat.{u, v, w} R H) (ModuleCat.{w} R)).epi_map_iff_epi,
     ModuleCat.epi_iff_surjective]
-  -- The comodule functor retains the carrier and linear map; the coercions of its
-  -- morphisms and of the module forgetful functor therefore evaluate to the original map.
-  rfl
+  exact Iff.of_eq (congrArg Function.Surjective
+    (eq_of_heq (forget₂_map_toComodule_map_coe f)))
 
 /-- A coefficient sequence is short exact exactly when its linear maps are exact, injective
 at the first term, and surjective at the last term. -/

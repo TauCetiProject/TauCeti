@@ -35,6 +35,7 @@ and coordinate algebra lie in the same universe, as in the comodule cohomology l
 public noncomputable section
 
 open CategoryTheory
+open scoped TensorProduct
 
 namespace TauCeti.PointRepresentationCat
 
@@ -138,15 +139,28 @@ theorem cohomologyFunctor_map (n : ℕ) {V W : PointRepresentationCat.{u, v, v} 
       HomologicalComplex.homologyMap
         (Comodule.Cohomology.cochainComplexMap ((toComodule R H).map f)) n := (rfl)
 
+/-- Point-invariant vectors are precisely the fixed vectors of the associated comodule. -/
+def invariantsEquivFixed (V : PointRepresentationCat.{u, v, w} R H) :
+    V.representation.invariants ≃ₗ[R]
+      Comodule.fixedSubcomodule R H ((toComodule R H).obj V) :=
+  (LinearEquiv.ofEq _ _
+    (HopfAlgebra.PointRepresentation.invariants_eq_toSubmodule_fixedSubcomodule
+      V.representation)).trans
+    (Comodule.fixedSubcomodule R H ((toComodule R H).obj V)).toSubmoduleEquiv.symm
+
+/-- The comparison of invariant and fixed vectors preserves the underlying vector. -/
+@[simp]
+theorem invariantsEquivFixed_apply_coe (V : PointRepresentationCat.{u, v, w} R H)
+    (m : V.representation.invariants) :
+    (eqToHom (toComodule_obj_toSemimoduleCat R H V))
+      (invariantsEquivFixed R H V m).val = m.val := (rfl)
+
 /-- Degree-zero cohomology is naturally the module of vectors fixed by all algebra-valued
 points. -/
 def cohomologyZeroIso : cohomologyFunctor R H 0 ≅ invariantsFunctor R H :=
   NatIso.ofComponents
     (fun V ↦ Comodule.Cohomology.cohomologyZeroIso R H ((toComodule R H).obj V) ≪≫
-      (Comodule.fixedSubcomodule R H ((toComodule R H).obj V)).toSubmoduleEquiv.toModuleIso ≪≫
-      (LinearEquiv.ofEq _ _
-        (HopfAlgebra.PointRepresentation.invariants_eq_toSubmodule_fixedSubcomodule
-          V.representation).symm).toModuleIso)
+      (invariantsEquivFixed R H V).symm.toModuleIso)
     (by
       intro V W f
       have h := Comodule.Cohomology.homologyMap_comp_cohomologyZeroIso_hom
@@ -225,27 +239,42 @@ theorem mapShortComplex₃_exact {i j : ℕ} (hij : i + 1 = j) :
         exact (map_cochainComplexFunctor_shortExact R H hS).comp_δ i j hij)).Exact :=
   Comodule.Cohomology.mapShortComplex₃_exact (hS.map_of_exact (toComodule R H)) hij
 
+open Comodule.Cohomology in
+/-- In degree zero, lift a point-invariant vector to `y` in the middle representation.
+If the image of `x` is the coaction defect of `y`, the connecting map sends the vector to
+its degree-one cohomology class represented by `x`. -/
+theorem δ_zero_apply (z : S.X₃.representation.invariants) (y : S.X₂) (hy : S.g y = z.val)
+    (x : S.X₁ ⊗[R] H)
+    (hx : S.f.toLinearMap.rTensor H x =
+      Comodule.coact (R := R) (C := H) y - y ⊗ₜ[R] 1) :
+    (δ R H hS 0 1 rfl).hom (((cohomologyZeroIso R H).inv.app S.X₃).hom z) =
+      (((cochainComplexFunctor R H).obj S.X₁).homologyπ 1).hom
+        (Comodule.Cohomology.cocyclesMk (n := 1)
+          ((eqToHom (cochainComplexFunctor_obj_X R H S.X₁ 1).symm).hom x)
+          (by
+            -- Transporting a cochain changes only its bundled carrier, so the comodule
+            -- cocycle criterion applies to the given equation for the coaction defect.
+            exact hochschildDifferential_eq_zero_of_cochainsMap_eq_hochschildDifferential
+              (i := 0) (hS.map_of_exact (toComodule R H)).comoduleCat_injective_f
+              (Comodule.Cohomology.cochainsMap_one_eq_hochschildDifferential_zero_iff.2 hx))) := by
+  rw [δ_eq_comodule]
+  exact Comodule.Cohomology.δ_zero_apply (hS.map_of_exact (toComodule R H))
+    (invariantsEquivFixed R H S.X₃ z) y hy x hx
+
 /-- A point-invariant vector lifts to a point-invariant vector exactly when its
 connecting image vanishes. -/
 theorem δ_zero_eq_zero_iff (z : S.X₃.representation.invariants) :
     (δ R H hS 0 1 rfl).hom (((cohomologyZeroIso R H).inv.app S.X₃).hom z) = 0 ↔
       ∃ y : S.X₂.representation.invariants, S.g y = z.val := by
-  let e (V : PointRepresentationCat.{u, v, v} R H) :
-      V.representation.invariants ≃ₗ[R] Comodule.fixedSubcomodule R H
-        ((toComodule R H).obj V) :=
-    (LinearEquiv.ofEq _ _
-      (HopfAlgebra.PointRepresentation.invariants_eq_toSubmodule_fixedSubcomodule
-        V.representation)).trans
-      (Comodule.fixedSubcomodule R H ((toComodule R H).obj V)).toSubmoduleEquiv.symm
-  -- The inverse comparison is the comodule inverse after the carrier-preserving `e`.
+  -- The inverse comparison is the comodule inverse after the carrier-preserving comparison.
   refine (Comodule.Cohomology.δ_zero_eq_zero_iff
-    (hS.map_of_exact (toComodule R H)) (e S.X₃ z)).trans ?_
+    (hS.map_of_exact (toComodule R H)) (invariantsEquivFixed R H S.X₃ z)).trans ?_
   constructor
   · rintro ⟨y, hy⟩
-    refine ⟨(e S.X₂).symm y, ?_⟩
+    refine ⟨(invariantsEquivFixed R H S.X₂).symm y, ?_⟩
     exact congrArg Subtype.val hy
   · rintro ⟨y, hy⟩
-    refine ⟨e S.X₂ y, Subtype.ext ?_⟩
+    refine ⟨invariantsEquivFixed R H S.X₂ y, Subtype.ext ?_⟩
     exact hy
 
 omit hS in
