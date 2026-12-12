@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Convex.SimplicialComplex.Basic
 public import Mathlib.Analysis.Convex.Topology
+public import Mathlib.LinearAlgebra.AffineSpace.FiniteDimensional
 
 /-!
 # Vertices and underlying spaces of geometric simplicial complexes
@@ -50,5 +51,14 @@ theorem isClosed_space_of_locallyFinite {𝕜 E : Type*} [Field 𝕜] [LinearOrd
     (hK : LocallyFinite fun s : K.faces => convexHull 𝕜 (s : Set E)) : IsClosed K.space := by
   rw [space, Set.biUnion_eq_iUnion]
   exact hK.isClosed_iUnion fun s => s.val.finite_toSet.isClosed_convexHull 𝕜
+
+/-- The affine dimension of a face plus one is its number of vertices. -/
+theorem finrank_direction_affineSpan_add_one {𝕜 E : Type*} [Field 𝕜] [PartialOrder 𝕜]
+    [AddCommGroup E] [Module 𝕜 E] {K : SimplicialComplex 𝕜 E} {s : Finset E}
+    (hs : s ∈ K.faces) :
+    Module.finrank 𝕜 (affineSpan 𝕜 (s : Set E)).direction + 1 = s.card := by
+  have := (K.nonempty_of_mem_faces hs).coe_sort
+  rw [direction_affineSpan, ← Finset.setOfPred_mem, ← Subtype.range_coe_subtype]
+  simpa using (K.indep hs).finrank_vectorSpan_add_one
 
 end Geometry.SimplicialComplex

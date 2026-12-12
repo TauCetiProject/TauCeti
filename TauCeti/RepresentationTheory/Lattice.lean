@@ -12,6 +12,7 @@ public import TauCeti.Algebra.Module.Lattice
 public import TauCeti.Algebra.Module.LocalizedModule.Lift
 public import TauCeti.RepresentationTheory.BaseChange
 public import TauCeti.RepresentationTheory.RestrictScalars
+public import TauCeti.RepresentationTheory.Subrepresentation
 
 /-!
 # Lattices with equivalent localizations
@@ -217,5 +218,46 @@ theorem TauCeti.exists_isFullLattice_subrepresentation (K : Type*) [Field K] [Al
     (top_le_iff.mp (b.span_eq ▸ Submodule.span_mono ?_))
   rintro _ ⟨i, rfl⟩
   exact ⟨(1, i), by simp⟩
+
+
+section StableLatticeChoice
+
+variable {K : Type*} [Field K] [Algebra O K] [IsFractionRing O K] {G : Type*} [Monoid G]
+  [Finite G] {V : Type*} [AddCommGroup V] [Module K V] [Module O V] [IsScalarTower O K V]
+  [FiniteDimensional K V]
+
+/-- A choice of `G`-stable full `O`-lattice in a finite-dimensional representation over `K`,
+from `TauCeti.exists_isFullLattice_subrepresentation`. The representation is unbundled, with
+its `O`-module structure and scalar tower as independent instance arguments, matching
+`TauCeti.exists_isFullLattice_subrepresentation`: the lattice can therefore be taken in a
+representation whose carrier already carries an `O`-module structure (for example `K` itself
+via `Algebra.toModule`, or a tensor product via `TensorProduct.leftModule`). -/
+noncomputable def Representation.stableLattice (ρ : Representation K G V) :
+    Subrepresentation (ρ.restrictScalars O) :=
+  Classical.choose (TauCeti.exists_isFullLattice_subrepresentation (O := O) K ρ)
+
+/-- The chosen stable lattice is a full lattice. -/
+instance Representation.stableLattice_isFullLattice (ρ : Representation K G V) :
+    Submodule.IsFullLattice (R := O) K (Representation.stableLattice ρ).toSubmodule :=
+  Classical.choose_spec (TauCeti.exists_isFullLattice_subrepresentation (O := O) K ρ)
+
+end StableLatticeChoice
+
+section FullLatticeProd
+
+variable {K : Type*} [Field K] [Algebra O K] [IsFractionRing O K] {G : Type*} [Monoid G]
+  {V W : Type*} [AddCommGroup V] [Module K V] [Module O V] [IsScalarTower O K V]
+  [AddCommGroup W] [Module K W] [Module O W] [IsScalarTower O K W]
+  {ρ : Representation K G V} {σ : Representation K G W}
+
+/-- The product of two full lattices is a full lattice. -/
+instance Subrepresentation.isFullLattice_prod
+    (Lρ : Subrepresentation (ρ.restrictScalars O)) (Lσ : Subrepresentation (σ.restrictScalars O))
+    [Lρ.toSubmodule.IsFullLattice K] [Lσ.toSubmodule.IsFullLattice K] :
+    (Lρ.prod Lσ).toSubmodule.IsFullLattice K := by
+  rw [Subrepresentation.toSubmodule_prod]
+  exact inferInstance
+
+end FullLatticeProd
 
 end StableLattice
