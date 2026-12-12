@@ -39,32 +39,31 @@ open scoped ENNReal NNReal
 
 namespace Affine.Simplex
 
-variable {ι : Type*} [Fintype ι] {n k : ℕ}
+variable {ι : Type*} [Fintype ι] {n : ℕ}
 
 /-- If polynomial evaluations on a closed simplex are bounded by `D` times the intrinsic
 L² norm, every polynomial weight of the same degree bound representing evaluation at a
-point of the simplex is bounded pointwise by `D²`. -/
+point of the simplex is bounded pointwise by `D²`. It suffices to assume the
+evaluation bound and the reproducing identity for the weight itself. -/
 theorem norm_polynomial_moment_weight_apply_le (K : Simplex ℝ (EuclideanSpace ℝ ι) n)
     {D : ℝ} (hD : 0 ≤ D)
-    (hbound : ∀ f ∈ polynomialsDegLE ι k, ∀ x ∈ K.closedInterior,
-      ‖f x‖ ≤ D * (eLpNorm f 2 (μHE[n].restrict K.closedInterior)).toReal)
+    {g : EuclideanSpace ℝ ι → ℝ} (hg : AEStronglyMeasurable g (μHE[n].restrict K.closedInterior))
+    (hbound : ∀ x ∈ K.closedInterior,
+      ‖g x‖ ≤ D * (eLpNorm g 2 (μHE[n].restrict K.closedInterior)).toReal)
     {a : EuclideanSpace ℝ ι} (ha : a ∈ K.closedInterior)
-    {g : EuclideanSpace ℝ ι → ℝ} (hg : g ∈ polynomialsDegLE ι k)
-    (hrep : ∀ f ∈ polynomialsDegLE ι k,
-      (∫ x in K.closedInterior, g x * f x ∂μHE[n]) = f a)
+    (hrep : (∫ x in K.closedInterior, g x * g x ∂μHE[n]) = g a)
     {x : EuclideanSpace ℝ ι} (hx : x ∈ K.closedInterior) :
     ‖g x‖ ≤ D ^ 2 := by
   let u := (eLpNorm g 2 (μHE[n].restrict K.closedInterior)).toReal
   have hsq : u ^ 2 = g a := by
-    rw [← integral_norm_sq_eq_toReal_eLpNorm_sq
-      (contDiff_of_mem_polynomialsDegLE (n := 0) hg).continuous.aestronglyMeasurable]
-    simpa only [Real.norm_eq_abs, sq_abs, ← pow_two] using hrep g hg
+    rw [← integral_norm_sq_eq_toReal_eLpNorm_sq hg]
+    simpa only [Real.norm_eq_abs, sq_abs, ← pow_two] using hrep
   have hu : u ≤ D := by
-    have h := (le_abs_self (g a)).trans (hbound g hg a ha)
+    have h := (Real.le_norm_self (g a)).trans (hbound a ha)
     rw [← hsq] at h
     have hu₀ : 0 ≤ u := ENNReal.toReal_nonneg
     nlinarith [mul_nonneg hu₀ hD]
-  calc ‖g x‖ ≤ D * u := hbound g hg x hx
+  calc ‖g x‖ ≤ D * u := hbound x hx
     _ ≤ D ^ 2 := by rw [pow_two]; exact mul_le_mul_of_nonneg_left hu hD
 
 /-- Fix a reference simplex of dimension `m` in `d`-dimensional Euclidean space.
@@ -80,7 +79,7 @@ theorem exists_norm_polynomial_moment_weight_apply_le_on_map_cellMap {d m : ℕ}
       ∀ a ∈ S, ∀ g ∈ polynomialsDegLE (Fin d) k,
         (∀ f ∈ polynomialsDegLE (Fin d) k, (∫ x in S, g x * f x ∂μHE[m]) = f a) →
         ∀ x ∈ S, ‖g x‖ ≤ C / K.cellDiam ^ m := by
-  obtain ⟨C, hC, href⟩ := F.exists_norm_apply_le_lpNorm k (p := 2) (by norm_num)
+  obtain ⟨C, hC, href⟩ := F.exists_norm_apply_le_mul_lpNorm k (p := 2) (by norm_num)
   let b := 4 * Metric.diam (fullSimplex d) * |σ|
   have hb : 0 ≤ b := by positivity [Metric.diam_nonneg (s := fullSimplex d)]
   refine ⟨C ^ 2 * b ^ m, mul_nonneg (sq_nonneg C) (pow_nonneg hb _),
@@ -91,10 +90,11 @@ theorem exists_norm_polynomial_moment_weight_apply_le_on_map_cellMap {d m : ℕ}
     simpa only [L, coe_nnNorm, b, abs_of_pos hσ] using K.norm_cellJacobian_symm_le_of_cellDiam_le hK
   have hweight := (F.map K.cellMap K.cellMap_injective).norm_polynomial_moment_weight_apply_le
     (D := C * ((L : ℝ) ^ m) ^ (1 / 2 : ℝ)) (by positivity)
-    (fun _ hf _ hx ↦ by
+    (contDiff_of_mem_polynomialsDegLE (n := 0) hg).continuous.aestronglyMeasurable
+    (fun x hx ↦ by
       simpa only [one_div, ENNReal.toReal_inv, ENNReal.toReal_ofNat] using
-        F.norm_apply_le_lpNorm_map K.antilipschitzWith_cellMap hC href hf hx)
-    ha hg hrep hx
+        F.norm_apply_le_mul_lpNorm_map K.antilipschitzWith_cellMap hC href hg hx)
+    ha (hrep g hg) hx
   calc
     ‖g x‖ ≤ (C * ((L : ℝ) ^ m) ^ (1 / 2 : ℝ)) ^ 2 := hweight
     _ = C ^ 2 * (L : ℝ) ^ m := by

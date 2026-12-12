@@ -7,6 +7,8 @@ module
 
 public import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.Conformity
 public import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.Moments.Facet
+import TauCeti.Analysis.Sobolev.Wkp.Polynomial
+import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.Moments.Bounds
 
 /-!
@@ -100,7 +102,7 @@ theorem exists_scottZhangNodeFunctional (hk : 0 < k) (hp : p ≠ ⊤)
         exact ⟨i, j, ha, fun h ↦ (hb h).elim⟩
     obtain ⟨i, j, ha, hj⟩ := hchoose
     obtain ⟨g, hg, T, hT, hrep, -⟩ := (M.cell i).exists_polynomial_facet_moment_functional
-      finrank_euclideanSpace_fin hp j k ha
+      (μ := volume) finrank_euclideanSpace_fin hp j k ha
     exact ⟨_, .facet i j ha hj ⟨g, hg⟩ T hT fun f u hu ↦ hrep f.val f.property u hu⟩
   · obtain ⟨i, α, hα⟩ := (M.mem_globalNodes k).mp a.property
     have ha : a.val ∈ (M.cell i).closedInterior := hα ▸ (M.cell i).node_mem_closedInterior hk α
@@ -256,9 +258,16 @@ theorem exists_norm_scottZhangNodeFunctional_apply_le (hp : p ≠ ⊤) (σ : ℝ
     refine ⟨i, ha, fun hσ u ↦ ?_⟩
     let K := M.cell i
     let v := W1p.restrictL (M.cellOpen_le_domainOpens i) u
-    have hweight := (K.integral_cell_moment_eq_eval_iff (k := k) a g T hT).mpr
-      (fun f hf u hu ↦ hrep ⟨f, hf⟩ u hu)
-    have hbound := hcell K hσ a ha g.val g.property hweight (W1p.value v)
+    let μ : Measure (EuclideanSpace ℝ (Fin (n + 1))) := volume.restrict K.cellOpen
+    have hweight := (integral_moment_eq_eval_iff
+      (R := fun (u : Lp ℝ p μ) (f : polynomialsDegLE _ k) ↦ u =ᵐ[μ] f)
+      a.val g.val hT (fun _ _ h ↦ h) (fun f ↦ by
+        have hf := (contDiff_of_mem_polynomialsDegLE (n := 0) f.property).continuous.continuousOn
+          |>.memLp_restrict_of_subset_isCompact (μ := volume) K.isCompact_closedInterior
+            K.cellOpen.isOpen.measurableSet K.cellOpen_subset_closedInterior p
+        exact ⟨hf.toLp f, hf.coeFn_toLp⟩)).mpr hrep
+    have hbound := hcell K hσ a ha g.val g.property
+      (fun f hf ↦ hweight ⟨f, hf⟩) (W1p.value v)
     rw [Nat.cast_add, Nat.cast_one] at hbound
     simp only [ContinuousLinearMap.comp_apply, hT]
     have hdiam := Real.rpow_nonneg K.cellDiam_nonneg (-(n + 1 : ℝ) * p⁻¹.toReal)
@@ -272,9 +281,20 @@ theorem exists_norm_scottZhangNodeFunctional_apply_le (hp : p ≠ ⊤) (σ : ℝ
     let K := M.cell i
     let v := W1p.restrictL (M.cellOpen_le_domainOpens i) u
     simp only [ContinuousLinearMap.comp_apply, hT]
-    have hweight := (K.integral_facet_moment_eq_eval_iff (k := k) finrank_euclideanSpace_fin
-      (hp := hp) j a g T hT).mpr (fun f hf u hu ↦ hrep ⟨f, hf⟩ u hu)
-    refine (hfacet K hσ j a ha g.val g.property hweight v).trans ?_
+    have hB : Bornology.IsBounded (K.cellOpen : Set (EuclideanSpace ℝ (Fin (n + 1)))) := by
+      rw [K.coe_cellOpen]
+      exact K.isBounded_interior_closedInterior
+    have hweight := (integral_moment_eq_eval_iff
+      (R := fun (w : W1p volume K.cellOpen p) (f : polynomialsDegLE _ k) ↦
+        W1p.value w =ᵐ[volume.restrict (K.cellOpen : Set _)] f)
+      a.val g.val hT
+      (fun _ f h ↦ K.facetTrace_ae_eq_of_continuousOn finrank_euclideanSpace_fin hp j
+        (contDiff_of_mem_polynomialsDegLE (n := 0) f.property).continuous.continuousOn h)
+      (fun f ↦ by
+        refine ⟨Wkp.polynomialL hB 1 k f, ?_⟩
+        simpa only [Wkp.value_one] using
+          Wkp.value_polynomialL_ae (mu := volume) (p := p) hB 1 k f)).mpr hrep
+    refine (hfacet K hσ j a ha g.val g.property (fun f hf ↦ hweight ⟨f, hf⟩) v).trans ?_
     exact mul_le_mul_of_nonneg_right
       (mul_le_mul_of_nonneg_right (le_max_right _ _) (Real.rpow_nonneg K.cellDiam_nonneg _))
       (add_nonneg (norm_nonneg _) (mul_nonneg K.cellDiam_nonneg (norm_nonneg _)))

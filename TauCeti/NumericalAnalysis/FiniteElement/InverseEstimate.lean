@@ -13,7 +13,7 @@ import Mathlib.MeasureTheory.Function.LpSeminorm.Monotonicity
 import TauCeti.Analysis.Calculus.IteratedFDeriv.InverseEstimate
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Lp
 import TauCeti.Analysis.SpecialFunctions.Pow.Scaling
-import TauCeti.Geometry.Euclidean.Volume.Measure
+import TauCeti.MeasureTheory.Measure.Hausdorff
 
 /-!
 # Local inverse estimates and discrete trace inequalities on shape-regular cells

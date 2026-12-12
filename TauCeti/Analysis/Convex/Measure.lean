@@ -8,9 +8,6 @@ module
 public import Mathlib.Analysis.Convex.Measure
 public import Mathlib.Geometry.Euclidean.Volume.Measure
 public import TauCeti.Analysis.Normed.Affine.Simplex
-public import Mathlib.MeasureTheory.Measure.WithDensity
-
-import Mathlib.Analysis.Normed.Affine.AddTorsorBases
 import TauCeti.Algebra.Order.Field.Basic
 import TauCeti.Analysis.Convex.Combination
 import TauCeti.Analysis.Convex.Topology

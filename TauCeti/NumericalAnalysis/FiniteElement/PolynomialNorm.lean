@@ -7,11 +7,9 @@ module
 
 public import TauCeti.Analysis.MvPolynomial.PolynomialSpace
 public import TauCeti.NumericalAnalysis.FiniteElement.Cell
-import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
 import TauCeti.Analysis.Calculus.IteratedFDeriv.InverseEstimate
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Lp
 import TauCeti.Geometry.Euclidean.Volume.Measure
-import TauCeti.MeasureTheory.Measure.Hausdorff
 
 /-!
 # Intrinsic Lᵖ norms of polynomials on simplices
@@ -20,7 +18,7 @@ Degree-bounded polynomials provide Lᵖ representatives on closed simplices for 
 reproduction and inverse estimates. For `1 ≤ p ≤ ∞`, their intrinsic Lᵖ norm also controls
 pointwise evaluation, including on the boundary. The reference bound uses
 `TauCeti.exists_eLpNorm_iteratedFDeriv_le_mul_eLpNorm_iteratedFDeriv` at derivative order zero.
-The transfer uses `AntilipschitzWith.eLpNorm_comp_restrict_smul_hausdorffMeasure_le`.
+The transfer uses `AntilipschitzWith.eLpNorm_comp_restrict_euclideanHausdorffMeasure_le`.
 -/
 
 public section
@@ -53,7 +51,7 @@ theorem memLp_euclideanHausdorffMeasure_of_mem_polynomialsDegLE
 /-- A bound on pointwise polynomial evaluation by the intrinsic Lᵖ seminorm on a closed
 `n`-simplex with constant `C` gives the bound with constant `C * (L ^ n) ^ (1 / p).toReal`
 on its image under an affine map with inverse Lipschitz constant `L`. -/
-theorem norm_apply_le_lpNorm_map {κ : Type*} [Fintype κ]
+theorem norm_apply_le_mul_lpNorm_map {κ : Type*} [Fintype κ]
     (K : Simplex ℝ (EuclideanSpace ℝ ι) n) {k : ℕ} {p : ℝ≥0∞}
     {A : EuclideanSpace ℝ ι →ᵃ[ℝ] EuclideanSpace ℝ κ} {L : ℝ≥0}
     (hA : AntilipschitzWith L A) {C : ℝ} (hC : 0 ≤ C)
@@ -63,13 +61,12 @@ theorem norm_apply_le_lpNorm_map {κ : Type*} [Fintype κ]
     {x : EuclideanSpace ℝ κ} (hx : x ∈ (K.map A hA.injective).closedInterior) :
     ‖f x‖ ≤ C * ((L : ℝ) ^ (n : ℕ)) ^ (1 / p).toReal *
       (eLpNorm f p (μHE[n].restrict (K.map A hA.injective).closedInterior)).toReal := by
-  let c := Measure.addHaarScalarFactor (volume : Measure (EuclideanSpace ℝ (Fin n))) μH[(n : ℝ)]
   have hnorm : eLpNorm (f ∘ A) p (μHE[n].restrict K.closedInterior) ≤
       ((L : ℝ≥0∞) ^ (n : ℝ)) ^ (1 / p).toReal *
         eLpNorm f p (μHE[n].restrict (K.map A hA.injective).closedInterior) := by
-    simp only [Measure.euclideanHausdorffMeasure_def, closedInterior_map]
-    exact (hA.domRestrict K.closedInterior).eLpNorm_comp_restrict_smul_hausdorffMeasure_le
-      (c := c) A.continuous_of_finiteDimensional.aemeasurable n.cast_nonneg p
+    rw [closedInterior_map]
+    exact (hA.domRestrict K.closedInterior).eLpNorm_comp_restrict_euclideanHausdorffMeasure_le
+      n A.continuous_of_finiteDimensional.aemeasurable p
   have hfin : eLpNorm f p (μHE[n].restrict (K.map A hA.injective).closedInterior) ≠ ∞ :=
     MemLp.eLpNorm_ne_top
       ((K.map A hA.injective).memLp_euclideanHausdorffMeasure_of_mem_polynomialsDegLE hf p)
@@ -90,7 +87,7 @@ theorem norm_apply_le_lpNorm_map {κ : Type*} [Fintype κ]
 /-- On a fixed closed simplex of any dimension, the intrinsic Hausdorff Lᵖ norm for
 `1 ≤ p ≤ ∞` bounds pointwise evaluation. The constant is uniform over polynomials of
 degree at most `k` and all points of the closed simplex. -/
-theorem exists_norm_apply_le_lpNorm (K : Simplex ℝ (EuclideanSpace ℝ ι) n) (k : ℕ)
+theorem exists_norm_apply_le_mul_lpNorm (K : Simplex ℝ (EuclideanSpace ℝ ι) n) (k : ℕ)
     {p : ℝ≥0∞} (hp : 1 ≤ p) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ f ∈ polynomialsDegLE ι k, ∀ x ∈ K.closedInterior,
       ‖f x‖ ≤ C * (eLpNorm f p (μHE[n].restrict K.closedInterior)).toReal := by
@@ -119,6 +116,6 @@ theorem exists_norm_apply_le_lpNorm (K : Simplex ℝ (EuclideanSpace ℝ ι) n) 
   refine ⟨(C : ℝ) * ((L : ℝ) ^ n) ^ (1 / p).toReal, by positivity, fun f hf x hx ↦ ?_⟩
   have hmap : R.map K.cellMap hL.injective = K := K.refSimplex_map_cellMap
   rw [← hmap] at hx ⊢
-  exact R.norm_apply_le_lpNorm_map hL C.coe_nonneg href hf hx
+  exact R.norm_apply_le_mul_lpNorm_map hL C.coe_nonneg href hf hx
 
 end Affine.Simplex
