@@ -24,7 +24,7 @@ until one knows that a derivation of `𝕆` lands in the imaginary octonions and
 form; that is what this file proves first. It then writes down fourteen independent derivations
 and shows that there are no others, so that `Der 𝕆 ≅ 𝔰𝔩₃ × R³ × R³` and `finrank (Der 𝕆) = 14`.
 
-Let `D` be a derivation of `TauCeti.Octonion R`. Applying `D` to the rank-two equation
+Let `D` be a derivation of `TauCeti.Octonion R`. Applying `D` to the degree-two equation
 `x² = tr x · x - N x · 1` and to the polarization
 `x * conj y + y * conj x = ⟨x, y⟩ · 1` of the norm gives one
 identity in `𝕆`,
@@ -160,7 +160,7 @@ variable {R : Type*} [CommRing R] (D : derivationLieAlgebra R (Octonion R))
 
 /-! ### The split octonions as a degree-two algebra with the separation property -/
 
-/-- The split octonions as a rank-two algebra with the separation property, instantiating
+/-- The split octonions as a degree-two algebra with the separation property, instantiating
 the generic derivation skewness chain from `TauCeti.Algebra.Lie.Derivation.Skewness`.
 The five axioms — `mul_self`, `conj_eq_trace_smul_one_sub`, `mul_conj_add_mul_conj`,
 `eq_zero_of_forall_smul_self_eq_smul_one`, and faithfulness of the scalar action on `1` —
