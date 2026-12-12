@@ -27,7 +27,8 @@ biasing is the exponential tilting of `μ` by `q * log x` (`powerBias_eq_tilted`
 density `f` whose product with `x ^ q` is proportional to another probability density `g` has the
 law with density `g` as its power bias (`powerBias_withDensity_ofReal`); this is the form in which
 family identities are proved. More generally, if weighting `μ` by `x ^ q` gives `c • ν` for a
-probability measure `ν`, then `ν` is the power bias (`powerBias_eq_of_withDensity_eq_smul`).
+constant `c ≠ 0, ∞` and a probability measure `ν`, then `ν` is the power bias
+(`powerBias_eq_of_withDensity_eq_smul`).
 
 ## References
 
