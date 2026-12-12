@@ -18,6 +18,7 @@ public import TauCeti.LinearAlgebra.Unimodular
 public import TauCeti.RingTheory.LocalRing.Residue
 import Mathlib.Algebra.Module.Shrink
 import TauCeti.Algebra.Module.Projective.Schanuel
+import TauCeti.RingTheory.Ideal.IsPrincipal
 import TauCeti.RingTheory.Ideal.Operations
 import TauCeti.RingTheory.LocalRing.ResidueField.Pi
 
@@ -79,6 +80,8 @@ Splitting off these summands one at a time shows that `M` is free.
   possibly noncommutative local ring is free, for any `AddCommMonoid` module.
 * `Submodule.exists_mem_notMem_maximalIdeal_smul_span`: a set spanning a nonzero finitely
   generated submodule `N` over a local ring has an element outside `𝔪 • N`.
+* `Ideal.FG.isPrincipal_of_flat_of_isLocalRing`: a finitely generated flat ideal of a local ring
+  is principal.
 
 ## References
 
@@ -443,3 +446,14 @@ theorem Submodule.exists_mem_notMem_maximalIdeal_smul_span {R M : Type*} [CommRi
   by_contra! hall
   exact hne (Submodule.eq_bot_of_le_smul_of_le_jacobson _ _ hfg (Submodule.span_le.mpr hall)
     (Ideal.jacobson_bot (R := R) ▸ IsLocalRing.maximalIdeal_le_jacobson ⊥))
+
+/-- A finitely generated flat ideal of a local ring is principal: a finite flat module over a
+local ring is free (`Module.free_of_flat_of_isLocalRing`, Stacks Tag 00NZ), and a free ideal is
+principal (`Ideal.isPrincipal_of_free`). See H. Lombardi and C. Quitté, *Commutative algebra:
+constructive methods. Finite projective modules*,
+[arXiv:1605.04832v4](https://arxiv.org/abs/1605.04832v4), Proposition VIII-4.1 (p. 460). -/
+theorem Ideal.FG.isPrincipal_of_flat_of_isLocalRing {R : Type*} [CommRing R] [IsLocalRing R]
+    {I : Ideal R} (hI : I.FG) [Module.Flat R I] : I.IsPrincipal :=
+  have : Module.Finite R I := Module.Finite.iff_fg.2 hI
+  have : Module.Free R I := Module.free_of_flat_of_isLocalRing
+  I.isPrincipal_of_free

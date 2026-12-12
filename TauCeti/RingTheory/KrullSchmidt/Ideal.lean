@@ -19,7 +19,7 @@ Without local endomorphism rings this gives indecomposable modules that are not 
 their direct sums: over a Dedekind domain whose class group has an element of order two, an
 invertible non-principal ideal `I` with `I ⊕ I ≅ R ⊕ R` is indecomposable, as is `R`
 (`TauCeti.isIndecomposableModule_self_of_isDomain`). Such an ideal is not free, since it is not
-principal (`TauCeti.LocallyFree.not_free_of_not_isPrincipal`).
+principal (`Ideal.isPrincipal_of_free`).
 
 ## Main results
 
