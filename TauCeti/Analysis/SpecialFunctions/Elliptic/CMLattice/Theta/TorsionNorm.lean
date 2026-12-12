@@ -224,13 +224,6 @@ theorem norm_map_torsionValue_translatedTheta {R : Type*} [SeminormedRing R] [No
 
 /-! ### Halving points -/
 
-/-- The halving point `t / 2 ^ j` is a torsion point: `2 ^ (j + 1) (t / 2 ^ j) = 2 t ∈ Λ`. -/
-theorem _root_.PeriodPair.two_pow_succ_mul_div_two_pow_mem (ht : 2 * t ∈ L.lattice) (j : ℕ) :
-    ((2 ^ (j + 1) : ℕ) : ℂ) * (t / 2 ^ j) ∈ L.lattice := by
-  have hmul : ((2 ^ (j + 1) : ℕ) : ℂ) * (t / 2 ^ j) = 2 * t := by
-    push_cast; rw [pow_succ]; field_simp
-  rwa [hmul]
-
 /-- Projective separation at halving points: if `2 ^ j * v ∈ Λ`, then the 2×2 determinant of the
 squared torsion-value pairs at `t / 2 ^ j` and `v` has ultrametric norm `1`. -/
 theorem norm_det_twistedTranslate_zero_sq_div_two_pow (h : L.IsNormalizedPointed t a₁)
@@ -260,7 +253,7 @@ theorem norm_det_twistedTranslate_zero_sq_div_two_pow (h : L.IsNormalizedPointed
     rw [WeierstrassCurve.map_iterate_orderTwoFormDoubling] at this
     simpa only [Prod.map_apply, map_pow] using this
   refine WeierstrassCurve.norm_det_eq_one_of_iterate_orderTwoFormDoubling hc
-    (hnorm_pair (pow_ne_zero _ two_ne_zero) (two_pow_succ_mul_div_two_pow_mem h.two_mul_mem j)).le
+    (hnorm_pair (pow_ne_zero _ two_ne_zero) (L.two_pow_succ_mul_div_two_pow_mem h.two_mul_mem j)).le
     (hnorm_pair (pow_ne_zero _ two_ne_zero) (by simpa using hv))
     (by rw [hiter, mul_div_cancel₀ t (pow_ne_zero j two_ne_zero)]
         exact hnorm_pair two_ne_zero (by simpa using h.two_mul_mem))
@@ -287,7 +280,7 @@ theorem norm_twistedTranslate_translatedTheta_div_two_pow_succ
     (L.translatedTheta t) 0)‖
   set b := ‖ι ((ZLattice.sigmaSignData L.lattice).twistedTranslate t L.reducedSigma 0)‖
   have ha : a ≤ 1 := h.norm_twistedTranslate_translatedTheta_zero_le_one ι hdisc
-    (pow_ne_zero _ two_ne_zero) (two_pow_succ_mul_div_two_pow_mem h.two_mul_mem (i + 1))
+    (pow_ne_zero _ two_ne_zero) (L.two_pow_succ_mul_div_two_pow_mem h.two_mul_mem (i + 1))
   have hb : b ^ 2 ≤ 1 := pow_le_one₀ (norm_nonneg _)
     (h.norm_twistedTranslate_reducedSigma_zero_le_one ι hdisc two_ne_zero
       (by simpa using h.two_mul_mem))
@@ -310,7 +303,7 @@ theorem norm_twistedTranslate_reducedSigma_div_two_pow
   set a := ‖ι ((ZLattice.sigmaSignData L.lattice).twistedTranslate (t / 2 ^ i) L.reducedSigma 0)‖
   set b := ‖ι ((ZLattice.sigmaSignData L.lattice).twistedTranslate (2 * t) (L.translatedTheta t) 0)‖
   have ha : a ≤ 1 := h.norm_twistedTranslate_reducedSigma_zero_le_one ι hdisc
-    (pow_ne_zero _ two_ne_zero) (two_pow_succ_mul_div_two_pow_mem h.two_mul_mem i)
+    (pow_ne_zero _ two_ne_zero) (L.two_pow_succ_mul_div_two_pow_mem h.two_mul_mem i)
   have hb : b ^ 2 ≤ 1 := pow_le_one₀ (norm_nonneg _)
     (h.norm_twistedTranslate_translatedTheta_zero_le_one ι hdisc one_ne_zero
       (by simpa using h.two_mul_mem))

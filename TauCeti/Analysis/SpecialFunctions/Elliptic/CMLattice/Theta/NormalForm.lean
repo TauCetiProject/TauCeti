@@ -143,10 +143,8 @@ theorem exists_eq_translatedTheta_pow_mul_eval_of_even (h : L.IsNormalizedPointe
 
 end IsNormalizedPointed
 
-/-- **Taylor series of the normal form.** Let `t ∉ Λ`. If `f = θ ^ m (P₀(x) + y P₁(x))` off
-`-t + Λ`, where `θ = L.translatedTheta t`, `x = L.translatedX t` and `y = L.translatedY t a₁`, then
-the Taylor series of `f` at `0` is `θ ^ m (P₀(x) + y P₁(x))`, computed from the Taylor series of
-`θ`, `x` and `y` at `0`. -/
+/-- **Taylor series of the normal form.** If `t ∉ Λ` and `f = θ ^ m (P₀(x) + y P₁(x))` off
+`-t + Λ`, the Taylor series of `f` at `0` is that formula in the Taylor series of `θ`, `x`, `y`. -/
 theorem taylorSeries_eq_translatedTheta_pow_mul_aeval_add (L : PeriodPair) {t : ℂ} (a₁ : ℂ)
     (ht : t ∉ L.lattice) {m : ℕ} {f : ℂ → ℂ} {P₀ P₁ : ℂ[X]}
     (h_eq : ∀ z, z + t ∉ L.lattice → f z = L.translatedTheta t z ^ m *
