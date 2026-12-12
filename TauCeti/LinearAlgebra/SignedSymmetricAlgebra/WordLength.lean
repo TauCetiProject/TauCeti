@@ -58,7 +58,7 @@ theorem lengthPiece_eq_map (n : ℕ) :
 
 /-- The defining Koszul ideal is homogeneous for word length. -/
 theorem isHomogeneous_ker_quotient_length :
-    (RingHom.ker (quotient G)).IsHomogeneous
+    (RingHom.ker (quotient G : TensorAlgebra R V →+* SignedSym G)).IsHomogeneous
       (fun n : ℕ => (TensorAlgebra.ι R (M := V)).range ^ n) := by
   apply RingQuot.isHomogeneous_ker_mkAlgHom
   intro a b hab

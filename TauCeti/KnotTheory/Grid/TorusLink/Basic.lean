@@ -78,18 +78,19 @@ private theorem isCycle_finRotate_torus : (finRotate (p + 1 + (q + 1))).IsCycle 
   isCycle_finRotate_of_le (by omega)
 
 /-- The cyclic shift of the columns of a torus link grid moves every column. -/
-private theorem support_finRotate_torus : (finRotate (p + 1 + (q + 1))).support = Finset.univ :=
-  support_finRotate_of_le (by omega)
+private theorem support_finRotate_torus :
+    (finRotate (p + 1 + (q + 1))).supportFinset = Finset.univ :=
+  supportFinset_finRotate_of_le (by omega)
 
 /-- The cyclic shift of the columns of a torus link grid is a cycle of length the grid number. -/
 private theorem card_support_finRotate_torus :
-    (finRotate (p + 1 + (q + 1))).support.card = p + 1 + (q + 1) := by
+    (finRotate (p + 1 + (q + 1))).supportFinset.card = p + 1 + (q + 1) := by
   rw [support_finRotate_torus, Finset.card_univ, Fintype.card_fin]
 
 /-- The shift `q + 1` of the `X` markings of a torus link grid is not a multiple of the grid
 number, which is what makes the shifted diagonal disjoint from the diagonal. -/
 private theorem not_card_dvd_torus :
-    ¬(finRotate (p + 1 + (q + 1))).support.card ∣ q + 1 := by
+    ¬(finRotate (p + 1 + (q + 1))).supportFinset.card ∣ q + 1 := by
   rw [card_support_finRotate_torus]
   exact Nat.not_dvd_of_pos_of_lt q.succ_pos (by omega)
 
@@ -107,7 +108,7 @@ def torusLink : GridDiagram (p + 1 + (q + 1)) where
   disjoint := by
     intro c h
     have hx : finRotate (p + 1 + (q + 1)) c ≠ c :=
-      Equiv.Perm.mem_support.mp (by rw [support_finRotate_torus]; exact Finset.mem_univ c)
+      Equiv.Perm.mem_supportFinset_iff.mp (by rw [support_finRotate_torus]; exact Finset.mem_univ c)
     refine not_card_dvd_torus p q ?_
     rw [← (isCycle_finRotate_torus p q).orderOf]
     exact ((isCycle_finRotate_torus p q).pow_apply_eq_self_iff hx).mp (by simpa using h.symm)

@@ -128,7 +128,7 @@ theorem forces_map_orderIso_iff (π : P ≃o Q) {N : Set (PName.{u, w} P)}
     {M : Set (PName.{u', w} Q)} {g : N → M} (hg : Function.Surjective g)
     (hgπ : ∀ τ, (g τ).val = τ.val.map π) (φ : Language.set.BoundedFormula α n) (v : α → N)
     (xs : Fin n → N) : Forces M φ (g ∘ v) (g ∘ xs) (π p) ↔ Forces N φ v xs p :=
-  forces_map_iff (π : P →o Q)
+  forces_map_iff (OrderHom.ofClass π)
     (fun _ _ ⟨s, hsp, hsp'⟩ ↦ ⟨π.symm s, π.symm_apply_le.2 hsp, π.symm_apply_le.2 hsp'⟩)
     (fun q ↦ ⟨π.symm q, (π.apply_symm_apply q).le⟩) hg hgπ φ v xs
 
