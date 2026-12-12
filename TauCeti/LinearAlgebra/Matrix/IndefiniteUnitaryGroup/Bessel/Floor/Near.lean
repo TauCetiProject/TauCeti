@@ -54,7 +54,7 @@ variable {R : Type*} [CommRing R] [StarRing R] {ϱ : ℕ} {κ : Type*} [Fintype 
 /-! ### Near points -/
 
 /-- A point `g` is **near (for the floor) at `j`** for a set `K`: its orbit under `Q_j`, the right
-coset `Q_j g` (`MulAction.orbit_subgroup_eq_rightCoset`), meets `K`. This is unrelated to the
+coset `Q_j g` (`orbit_subgroup_eq_rightCoset`), meets `K`. This is unrelated to the
 nearness of filling data. -/
 def IsFloorNear (K : Set (unitaryGroupOf (splitGram ϱ T))) (j : ℕ)
     (g : unitaryGroupOf (splitGram ϱ T)) : Prop :=
