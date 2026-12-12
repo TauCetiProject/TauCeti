@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.Projection.Basic
 import Mathlib.Analysis.Normed.Module.FiniteDimension
 import TauCeti.Analysis.Normed.Group.Prod
+import TauCeti.Analysis.InnerProductSpace.Projection.Completeness
 
 /-!
 # Projection onto a subspace enlarged by finitely many vectors
@@ -31,6 +32,8 @@ is controlled by the projection onto `W` and the pairings with the `aᵢ`: there
   `finrank (W ⊔ span (range v))ᗮ ≥ finrank Wᗮ - card ι` for a finite family `v : ι → E`. In a
   finite-dimensional space these finranks are codimensions, so adjoining `v` lowers the
   codimension of `W` by at most `card ι`.
+* `Submodule.norm_starProjection_sup_span_singleton_sq`: for `g ∈ Kᗮ`,
+  `‖P_{K ⊔ ℝ ∙ g} ε‖² = ‖P_K ε‖² + ⟪g, ε⟫² / ‖g‖²`.
 * `Submodule.exists_sq_norm_starProjection_sup_span_le`: the coercivity bound on
   `W ⊔ span {aᵢ | i ∈ N}`.
 -/
@@ -82,6 +85,32 @@ theorem finrank_orthogonal_sub_card_le_finrank_orthogonal_sup_span {ι : Type*} 
   omega
 
 end RCLike
+
+section OrthogonalDirection
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+  (K : Submodule ℝ E) [K.HasOrthogonalProjection]
+
+/-- Adjoining to `K` a direction `g` orthogonal to it: the squared norm of the projection onto
+`K ⊔ ℝ ∙ g` is `‖P_K ε‖² + ⟪g, ε⟫² / ‖g‖²` (the second term is `0` when `g = 0`). -/
+theorem norm_starProjection_sup_span_singleton_sq {g : E}
+    [(K ⊔ ℝ ∙ g).HasOrthogonalProjection] (hg : g ∈ Kᗮ) (ε : E) :
+    ‖(K ⊔ ℝ ∙ g).starProjection ε‖ ^ 2 = ‖K.starProjection ε‖ ^ 2 + ⟪g, ε⟫ ^ 2 / ‖g‖ ^ 2 := by
+  have hKL : K.IsOrtho (ℝ ∙ g) :=
+    ((isOrtho_iff_le).2 ((span_singleton_le_iff_mem g Kᗮ).2 hg)).symm
+  have h0 : ⟪K.starProjection ε, (ℝ ∙ g).starProjection ε⟫ = 0 :=
+    hKL.inner_eq (K.starProjection_apply_mem ε) ((ℝ ∙ g).starProjection_apply_mem ε)
+  have hsing : ‖(ℝ ∙ g).starProjection ε‖ ^ 2 = ⟪g, ε⟫ ^ 2 / ‖g‖ ^ 2 := by
+    rw [starProjection_singleton]
+    simp only [norm_smul, mul_pow, Real.norm_eq_abs, sq_abs,
+      RCLike.ofReal_real_eq_id, id_eq]
+    rcases eq_or_ne g 0 with rfl | hg0
+    · simp
+    · field_simp [norm_ne_zero_iff.2 hg0]
+  rw [hKL.starProjection_sup]
+  simp only [add_apply, norm_add_sq_real, h0, hsing, mul_zero, add_zero]
+
+end OrthogonalDirection
 
 variable {E ι : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
 

@@ -8,6 +8,13 @@ module
 public import Mathlib.Analysis.Matrix.Order
 public import Mathlib.Analysis.Normed.Group.Continuity
 
+/-!
+# Weighted Hermitian norm comparisons
+
+This file compares a Hermitian quadratic form with the coordinate supremum norm under
+explicit lower and upper Loewner bounds, including the zero-dimensional case.
+-/
+
 namespace TauCetiRoadmap.VectorValuedModularFunctions
 
 open Matrix
@@ -47,8 +54,13 @@ private lemma lower_quadratic_bound {n : ℕ} (H : Matrix (Fin n) (Fin n) ℂ)
   have h := (Matrix.le_iff.mp hm).re_dotProduct_nonneg v
   rw [← sub_nonneg]
   convert h using 1
-  simp [hermitianQuadratic, Matrix.sub_mulVec, Matrix.smul_mulVec,
-    Matrix.one_mulVec, dotProduct, Finset.mul_sum]
+  simp only [hermitianQuadratic, dotProduct, Pi.star_apply, RCLike.star_def,
+    Complex.re_sum, Complex.mul_re, Complex.conj_re, Complex.conj_im, neg_mul,
+    sub_neg_eq_add, Finset.mul_sum, Complex.coe_smul, sub_mulVec, smul_mulVec,
+    one_mulVec, Pi.sub_apply, Pi.smul_apply, Complex.real_smul, map_sum,
+    RCLike.mul_re, RCLike.conj_re, RCLike.re_to_complex, Complex.sub_re,
+    Complex.ofReal_re, Complex.ofReal_im, zero_mul, sub_zero, RCLike.conj_im,
+    RCLike.im_to_complex, Complex.sub_im, Complex.mul_im, add_zero]
   rw [← Finset.sum_sub_distrib]
   apply Finset.sum_congr rfl
   intro i _
@@ -62,8 +74,13 @@ private lemma upper_quadratic_bound {n : ℕ} (H : Matrix (Fin n) (Fin n) ℂ)
   have h := (Matrix.le_iff.mp hM).re_dotProduct_nonneg v
   rw [← sub_nonneg]
   convert h using 1
-  simp [hermitianQuadratic, Matrix.sub_mulVec, Matrix.smul_mulVec,
-    Matrix.one_mulVec, dotProduct, Finset.mul_sum]
+  simp only [Finset.mul_sum, hermitianQuadratic, dotProduct, Pi.star_apply,
+    RCLike.star_def, Complex.re_sum, Complex.mul_re, Complex.conj_re,
+    Complex.conj_im, neg_mul, sub_neg_eq_add, Complex.coe_smul, sub_mulVec,
+    smul_mulVec, one_mulVec, Pi.sub_apply, Pi.smul_apply, Complex.real_smul,
+    map_sum, RCLike.mul_re, RCLike.conj_re, RCLike.re_to_complex,
+    Complex.sub_re, Complex.ofReal_re, Complex.ofReal_im, zero_mul, sub_zero,
+    RCLike.conj_im, RCLike.im_to_complex, Complex.sub_im, Complex.mul_im, add_zero]
   rw [← Finset.sum_sub_distrib]
   apply Finset.sum_congr rfl
   intro i _

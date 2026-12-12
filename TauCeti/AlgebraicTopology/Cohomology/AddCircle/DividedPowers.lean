@@ -301,14 +301,15 @@ elements of positive degree of the even exterior algebra on `H¹(Tⁿ; ℤ)`. -/
 def evenSingularCohomologyPiAugmentationIdeal :
     Ideal (⨁ i, ((TopCat.of (Fin n → AddCircle p)).singularCohomology (𝟙_ (ModuleCat.{0} ℤ)) ℤ
       (𝟙_ (ModuleCat.{0} ℤ)) (2 * i) : Type)) :=
-  (evenAugmentationIdeal ℤ _).map (evenSingularCohomologyPiRingEquiv p n)
+  (evenAugmentationIdeal ℤ _).map (RingHomClass.toRingHom (evenSingularCohomologyPiRingEquiv p n))
 
 /-- The ideal of classes of positive degree is the image under
 `AddCircle.evenSingularCohomologyPiRingEquiv` of the ideal of elements of positive degree of the
 even exterior algebra on `H¹(Tⁿ; ℤ)`. -/
 theorem evenSingularCohomologyPiAugmentationIdeal_def :
     evenSingularCohomologyPiAugmentationIdeal p n =
-      (evenAugmentationIdeal ℤ _).map (evenSingularCohomologyPiRingEquiv p n) := by
+      (evenAugmentationIdeal ℤ _).map
+        (RingHomClass.toRingHom (evenSingularCohomologyPiRingEquiv p n)) := by
   rw [evenSingularCohomologyPiAugmentationIdeal]
 
 /-- A class lies in the ideal of positive degree exactly when its component in degree zero

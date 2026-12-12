@@ -195,8 +195,8 @@ private theorem comp_liftRingHomOp (e₁ e₂ : R ≃+* Rᵐᵒᵖ)
     apply ringHom_ext
     ext r
     simp only [φ, RingHom.comp_apply, RingHom.op_apply_apply, RingEquiv.toRingHom_eq_coe,
-      RingEquiv.coe_toRingHom, RingEquiv.opOp_symm_apply, liftRingHomOp_numeratorRingHom, unop_op,
-      h, RingHom.id_apply]
+      liftRingHomOp_numeratorRingHom, unop_op, h, RingHom.id_apply]
+    rfl
   exact RingHom.congr_fun hφ x
 
 /-- An anti-automorphism preserving the denominators in both directions extends to the Ore

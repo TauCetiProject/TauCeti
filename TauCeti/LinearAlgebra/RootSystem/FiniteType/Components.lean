@@ -60,14 +60,14 @@ theorem isFiniteType_of_forall_connectedComponent [Finite B] {A : Matrix B B ℤ
   have hd_eq (C : (diagramGraph A).ConnectedComponent) (y : C.supp) : d y.val = dC C y := by
     rcases y with ⟨yv, rfl⟩; rfl
   have hdiag : ∀ i, A i i = 2 := fun i ↦ by
-    have h := (hcomp ((diagramGraph A).connectedComponentMk i)).apply_self ⟨i, rfl⟩
+    have h := (hcomp ((diagramGraph A).connectedComponentMk i)).isGeneralizedCartan.diag ⟨i, rfl⟩
     rwa [Matrix.submatrix_apply] at h
   have hle : ∀ i j, i ≠ j → A i j ≤ 0 := fun i j hij ↦ by
     by_cases hA : A i j = 0
     · exact hA.le
     · have hadj : (diagramGraph A).Adj i j :=
         diagramGraph_adj.mpr ⟨hij, hA, fun hji ↦ hA (hzero j i hji)⟩
-      have h := (hcomp _).apply_le_zero_of_ne (i := ⟨i, rfl⟩)
+      have h := (hcomp _).isGeneralizedCartan.offDiag_nonpos (i := ⟨i, rfl⟩)
         (j := ⟨j, (SimpleGraph.ConnectedComponent.connectedComponentMk_eq_of_adj hadj).symm⟩)
         (ne_of_apply_ne Subtype.val hij)
       rwa [Matrix.submatrix_apply] at h
@@ -92,7 +92,8 @@ theorem isFiniteType_iff_forall_connectedComponent [Finite B] {A : Matrix B B �
       (∀ i j, A i j = 0 → A j i = 0) ∧
         ∀ C : (diagramGraph A).ConnectedComponent,
           IsFiniteType (A.submatrix (Subtype.val : C.supp → B) Subtype.val) :=
-  ⟨fun h ↦ ⟨fun _ _ ↦ h.apply_eq_zero_symm, fun _ ↦ h.submatrix Subtype.val_injective⟩,
+  ⟨fun h ↦ ⟨fun _ _ ↦ (h.isGeneralizedCartan.zero_comm _ _).mp,
+      fun _ ↦ h.submatrix Subtype.val_injective⟩,
     fun ⟨hzero, hcomp⟩ ↦ isFiniteType_of_forall_connectedComponent hzero hcomp⟩
 
 end Components

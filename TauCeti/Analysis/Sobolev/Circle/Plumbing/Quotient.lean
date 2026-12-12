@@ -151,8 +151,8 @@ theorem map_span_neckEvaluationStalkEquiv :
     filter_upwards [hm.continuousAt.tendsto.eventually (hm0.symm ▸ hfactor)] with w hw
     simpa only [Function.comp_apply, neckEvaluationWithParameters_apply,
       neckEvaluation_fst_mul_snd, neckSmoothingMap_apply, Pi.mul_apply, m] using hw
-  rw [Ideal.map_span, Set.image_singleton, RingEquiv.toRingHom_eq_coe,
-    RingEquiv.coe_toRingHom, heq, Ideal.span_singleton_mul_right_unit hunit]
+  rw [Ideal.map_span, Set.image_singleton, RingEquiv.coe_toRingHom, heq,
+    Ideal.span_singleton_mul_right_unit hunit]
 
 /-- The isomorphism of node quotient local rings induced by the ambient Hardy neck map.
 It is pullback from `XY = b(σ(t),t)` to `xy = σ(t)` and fixes germs from the parameter. -/

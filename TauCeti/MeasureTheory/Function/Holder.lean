@@ -624,7 +624,8 @@ theorem _root_.MeasureTheory.MemLp.const_mul_norm_rpow_mul_norm_rpow {α E F : T
     {f : α → E} {g : α → F} (hf : MemLp f ∞ μ) (hg : MemLp g 2 μ) (K : ℝ) {θ : ℝ}
     (hθ0 : 0 ≤ θ) (hθ1 : θ ≤ 1) :
     MemLp (fun t ↦ K * ‖f t‖ ^ (1 - θ) * ‖g t‖ ^ (1 + θ)) (2 / ENNReal.ofReal (1 + θ)) μ := by
-  have hg' := hg.norm_rpow_div (ENNReal.ofReal (1 + θ))
+  have hg' :=
+    hg.norm_rpow_div (q := ENNReal.ofReal (1 + θ)) (.inl two_ne_zero) ENNReal.ofReal_ne_top
   rw [ENNReal.toReal_ofReal (by linarith)] at hg'
   refine hg'.of_le_mul (c := |K| * lpNorm f ∞ μ ^ (1 - θ)) ?_ ?_
   · exact (aestronglyMeasurable_const.mul ((continuous_norm.rpow_const

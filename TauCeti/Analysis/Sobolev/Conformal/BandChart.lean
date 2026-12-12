@@ -466,15 +466,16 @@ theorem eLpNorm_inv_smul_comp_bandCoord {h : ℝ × ℝ → W}
 `Lᵖ` function on the strip. -/
 theorem memLp_smul_comp_chart {g : ℝ × ℝ → W} (hg : MemLp g p μ) :
     MemLp (fun ζ ↦ a ζ • g (Φ.chart ζ)) p StripSobolev.stripMeasure := by
-  rw [memLp_iff, ha.eLpNorm_smul_comp_chart hg.aestronglyMeasurable]
-  exact hg
+  rw [memLp_iff_eLpNorm_of_ne_zero ha.ne_zero, ha.eLpNorm_smul_comp_chart hg.aestronglyMeasurable]
+  exact hg.eLpNorm_lt_top
 
 /-- Reading an `Lᵖ` function on the strip in the band coordinates and dividing by an `Lᵖ` scale
 gives an `Lᵖ(μ)` function on `U`. -/
 theorem memLp_inv_smul_comp_bandCoord {h : ℝ × ℝ → W} (hh : MemLp h p StripSobolev.stripMeasure) :
     MemLp (fun z ↦ (a (Φ.bandCoord z))⁻¹ • h (Φ.bandCoord z)) p μ := by
-  rw [memLp_iff, ha.eLpNorm_inv_smul_comp_bandCoord hh.aestronglyMeasurable]
-  exact hh
+  rw [memLp_iff_eLpNorm_of_ne_zero ha.ne_zero,
+    ha.eLpNorm_inv_smul_comp_bandCoord hh.aestronglyMeasurable]
+  exact hh.eLpNorm_lt_top
 
 variable [Fact (1 ≤ p)]
 
@@ -960,6 +961,22 @@ theorem continuous_transferCoeff {ρ β : ℝ × ℝ → ℝ} (hβ : ContDiff �
   unfold transferCoeff
   simp only [hκeq]
   fun_prop (disch := first | exact hr0 | exact hr0 _)
+
+/-- For an open set `S` of the plane, a weight `ρ` continuous on `S` and a continuous cutoff `β`
+supported in `S` away from the center of the chart, `√ρ β` read in the chart is continuous. This is
+the continuity hypothesis of `continuous_transferCoeff`. -/
+theorem continuous_sqrt_chart_mul {S : Set (ℝ × ℝ)} {ρ β : ℝ × ℝ → ℝ} (hS : IsOpen S)
+    (hρ : ContinuousOn ρ S) (hβ : Continuous β) (hβS : ∀ z ∈ tsupport β, z ≠ Φ.center → z ∈ S) :
+    Continuous fun ζ ↦ √(ρ (Φ.chart ζ)) * β (Φ.chart ζ) := by
+  refine continuous_iff_continuousAt.2 fun ζ ↦
+    ContinuousAt.comp (g := fun w ↦ √(ρ w) * β w) ?_ Φ.continuous_chart.continuousAt
+  by_cases hw : Φ.chart ζ ∈ S
+  · exact (Real.continuous_sqrt.continuousAt.comp
+      (hρ.continuousAt (hS.mem_nhds hw))).mul hβ.continuousAt
+  · have hβw : Φ.chart ζ ∉ tsupport β := fun h ↦ hw (hβS _ h (Φ.chart_ne_center ζ))
+    refine (continuousAt_const (y := (0 : ℝ))).congr ?_
+    filter_upwards [notMem_tsupport_iff_eventuallyEq.1 hβw] with y hy
+    simp [hy]
 
 end Jet
 

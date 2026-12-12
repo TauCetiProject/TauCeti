@@ -171,6 +171,15 @@ theorem _root_.NumberField.IdeleGroup.coe_toFiniteIdele_ideleExtension_ideleNorm
   rw [ideleExtension_ideleNormMap_eq_mul_complexConj_smul, map_mul, toFiniteIdele_smul,
     units_map_finiteAdeleGaloisAction_complexConj, Units.val_mul, Units.coe_star]
 
+/-- The finite part of a norm-one idele of a CM field is a unitary finite adele. -/
+theorem toFiniteIdele_mem_unitary_of_mem_normOneIdeles {L : Type*} [Field L] [NumberField L]
+    [IsCMField L] {x : IdeleGroup (𝓞 L) L} (hx : x ∈ normOneIdeles (maximalRealSubfield L) L) :
+    (IdeleGroup.toFiniteIdele (𝓞 L) L x : FiniteAdeleRing (𝓞 L) L) ∈
+      unitary (FiniteAdeleRing (𝓞 L) L) := by
+  have h := IdeleGroup.coe_toFiniteIdele_ideleExtension_ideleNormMap x
+  rw [mem_normOneIdeles_iff.mp hx, map_one, map_one, Units.val_one] at h
+  exact Unitary.mem_iff_self_mul_star.mpr h.symm
+
 /-- The finite part of the conjugate of an idele of a CM field is the conjugate of its finite
 part. -/
 @[simp]

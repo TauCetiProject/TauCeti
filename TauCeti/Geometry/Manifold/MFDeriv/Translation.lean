@@ -170,7 +170,8 @@ theorem comp_const_sub {u : E → M} {z c : E} {f' : E →L[ℝ] F}
     (h : HasMFDerivAt 𝓘(ℝ, E) I u (c - z) f') :
     HasMFDerivAt 𝓘(ℝ, E) I (fun w ↦ u (c - w)) z (-f') :=
   -- The reflection has derivative `-id`, and `f'` composed with `-id` is `-f'`.
-  (h.comp z ((hasFDerivAt_id z).const_sub c).hasMFDerivAt).congr_mfderiv (f'.comp_neg _)
+  (h.comp z ((hasFDerivAt_id (𝕜 := ℝ) z).const_sub c).hasMFDerivAt).congr_mfderiv
+    (f'.comp_neg _)
 
 end HasMFDerivAt
 

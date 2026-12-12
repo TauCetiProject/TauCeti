@@ -106,6 +106,11 @@ commutative group of morphisms of group objects into the commutative group objec
 noncomputable instance instAddCommGroupHom (A B : CommGrp C) : AddCommGroup (A ⟶ B) :=
   (InducedCategory.homEquiv.trans Additive.ofMul).addCommGroup
 
+/-- The group object underlying a commutative group object is commutative: it has the same carrier
+and the same group law. -/
+instance isCommMonObj_forget₂Grp_obj_X (A : CommGrp C) : IsCommMonObj ((forget₂Grp C).obj A).X :=
+  inferInstanceAs (IsCommMonObj A.X)
+
 variable {A B : CommGrp C}
 
 /-- Construct a morphism `A ⟶ B` of commutative group objects from a homomorphism of group objects
@@ -174,7 +179,6 @@ theorem intCast_hom_hom_hom (A : CommGrp C) (n : ℤ) :
 
 /-- The natural number `n` in the endomorphism ring of a commutative group object `A` is
 multiplication by `n`: the `n`-th power of the identity of `A.X` for the group law on points. -/
-@[simp]
 theorem natCast_hom_hom_hom (A : CommGrp C) (n : ℕ) :
     (n : End A).asHom.hom.hom.hom = 𝟙 A.X ^ n := by
   rw [← Int.cast_natCast, intCast_hom_hom_hom, zpow_natCast]
@@ -260,7 +264,6 @@ theorem mapCommGrp_map_intCast (A : CommGrp C) (n : ℤ) :
 
 /-- A braided functor takes multiplication by a natural number `n` on a commutative group object `A`
 to multiplication by `n` on the image of `A`. -/
-@[simp]
 theorem mapCommGrp_map_natCast (A : CommGrp C) (n : ℕ) :
     F.mapCommGrp.map (n : End A).asHom = (n : End (F.mapCommGrp.obj A)).asHom := by
   simpa only [Int.cast_natCast] using F.mapCommGrp_map_intCast A n

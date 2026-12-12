@@ -187,7 +187,7 @@ noncomputable def lift (Y : Matrix ι κ S) (hY : A.frobeniusMul q Y = Y) :
     A.FrobeniusFixedTupleAlgebra q κ →ₐ[R] S :=
   Ideal.Quotient.liftₐ _ (aeval fun x ↦ Y x.1 x.2) fun f hf ↦ by
     refine RingHom.mem_ker.mp ((Ideal.span_le (I := RingHom.ker
-      (aeval (R := R) fun x : ι × κ ↦ Y x.1 x.2))).mpr ?_ hf)
+      (aeval (R := R) fun x : ι × κ ↦ Y x.1 x.2 : MvPolynomial (ι × κ) R →+* S))).mpr ?_ hf)
     rintro _ ⟨x, rfl⟩
     have h := congrFun₂ hY x.1 x.2
     rw [frobeniusMul_def, Matrix.mul_apply] at h

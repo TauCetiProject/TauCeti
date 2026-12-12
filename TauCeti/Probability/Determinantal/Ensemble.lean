@@ -9,6 +9,7 @@ public import TauCeti.MeasureTheory.Integral.Determinant.Andreief
 public import TauCeti.MeasureTheory.Integral.Kernel.FiniteRank
 import TauCeti.MeasureTheory.Measure.WithDensity
 import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
+import TauCeti.MeasureTheory.MeasurableSpace.Embedding
 import Mathlib.Analysis.Matrix.MeasurableSpace
 
 /-!
@@ -81,15 +82,35 @@ theorem determinantalDensity_eq_re_det_finiteRankKernel_div_factorial (φ : ι �
         (Fintype.card ι).factorial := by
   rw [determinantalDensity_def, det_finiteRankKernel, RCLike.ofReal_re]
 
+/-- Relabelling the particles by a bijection `e : ι ≃ κ` with another finite index type: the
+density at `x ∘ e` is the kernel determinant at `x` over `n!`. -/
+theorem determinantalDensity_comp_equiv {κ : Type*} [Fintype κ] [DecidableEq κ]
+    (φ : ι → E → 𝕜) (e : ι ≃ κ) (x : κ → E) :
+    determinantalDensity φ (x ∘ e) =
+      RCLike.re ((Matrix.of (finiteRankKernel φ)).submatrix x x).det /
+        (Fintype.card ι).factorial := by
+  have hM : (Matrix.of fun i j ↦ finiteRankKernel φ ((x ∘ e) i) ((x ∘ e) j)) =
+      ((Matrix.of (finiteRankKernel φ)).submatrix x x).submatrix e e :=
+    Matrix.ext fun i j ↦ by
+      simp only [Matrix.of_apply, Matrix.submatrix_apply, Function.comp_apply]
+  rw [determinantalDensity_eq_re_det_finiteRankKernel_div_factorial, hM,
+    Matrix.det_submatrix_equiv_self]
+
+/-- The kernel determinant is `n!` times the density: `det [K(xᵢ, xⱼ)] = n! ρ(x)` for
+`n = Fintype.card ι`. -/
+theorem det_finiteRankKernel_eq_factorial_mul_determinantalDensity (φ : ι → E → 𝕜)
+    (x : ι → E) :
+    det (Matrix.of fun i j ↦ finiteRankKernel φ (x i) (x j)) =
+      ((Fintype.card ι).factorial * determinantalDensity φ x : ℝ) := by
+  rw [det_finiteRankKernel, determinantalDensity_def, mul_div_cancel₀ _ (by positivity)]
+
 /-- The density is invariant under relabelling particles. -/
 @[simp]
 theorem determinantalDensity_comp_perm (φ : ι → E → 𝕜) (σ : Equiv.Perm ι) (x : ι → E) :
     determinantalDensity φ (x ∘ σ) = determinantalDensity φ x := by
-  simp only [determinantalDensity_eq_re_det_finiteRankKernel_div_factorial, Function.comp_apply]
-  have h := Matrix.det_submatrix_equiv_self σ
-    (Matrix.of fun i j ↦ finiteRankKernel φ (x i) (x j))
-  simpa only [Matrix.submatrix, Matrix.of_apply] using
-    congrArg (fun z ↦ RCLike.re z / (Fintype.card ι).factorial) h
+  rw [determinantalDensity_comp_equiv,
+    determinantalDensity_eq_re_det_finiteRankKernel_div_factorial]
+  simp only [Matrix.submatrix, Matrix.of_apply]
 
 section Measure
 
@@ -167,11 +188,11 @@ theorem measurePreserving_comp_perm_determinantalEnsemble (μ : Measure E) [Sigm
     (φ : ι → E → 𝕜) (σ : Equiv.Perm ι) :
     MeasurePreserving (fun x : ι → E ↦ x ∘ σ) (determinantalEnsemble μ φ)
       (determinantalEnsemble μ φ) := by
-  let e := MeasurableEquiv.piCongrLeft (fun _ : ι ↦ E) σ.symm
-  have he : (e : (ι → E) → (ι → E)) = (fun x ↦ x ∘ σ) := by
-    funext x i
-    simp [e, MeasurableEquiv.coe_piCongrLeft, Equiv.piCongrLeft_apply]
-  have hp := measurePreserving_piCongrLeft (fun _ : ι ↦ μ) σ.symm
+  let e := MeasurableEquiv.arrowCongr' σ.symm (.refl E)
+  have he : (e : (ι → E) → (ι → E)) = (fun x ↦ x ∘ σ) :=
+    MeasurableEquiv.coe_arrowCongr'_symm_refl σ
+  have hp := measurePreserving_arrowCongr' (fun _ : ι ↦ μ) (fun _ ↦ μ) σ.symm (.refl E)
+    fun _ ↦ .id μ
   refine ⟨he ▸ e.measurable, ?_⟩
   rw [← he, determinantalEnsemble_def, e.map_withDensity, hp.map_eq]
   congr 1

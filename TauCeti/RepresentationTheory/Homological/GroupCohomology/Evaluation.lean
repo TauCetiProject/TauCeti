@@ -95,6 +95,12 @@ theorem H1Eval_H1π_eq_zero_iff_of_eq_one {g : G} (hg : A.ρ g = 1) (c : cocycle
   rw [H1Eval_H1π_eq_zero_iff, hg]
   simp [eq_comm]
 
+/-- If `g` acts trivially, two one-cocycles of the same class take the same value at `g`. -/
+theorem apply_eq_apply_of_H1π_eq {g : G} (hg : A.ρ g = 1) {c c' : cocycles₁ A}
+    (h : H1π A c = H1π A c') : c g = c' g := by
+  exact sub_eq_zero.1 ((H1Eval_H1π_eq_zero_iff_of_eq_one hg (c - c')).1
+    (by rw [map_sub, h, sub_self, map_zero]))
+
 /-- **Evaluations of a class restricting to `0`.** If a class restricts to `0` on a subgroup `S`,
 its evaluation at every element of `S` is `0`. -/
 theorem H1Eval_eq_zero_of_resNatTrans_app_eq_zero {S : Subgroup G} {x : H1 A}

@@ -161,6 +161,6 @@ theorem mdifferentiableAt_apply_apply_of_hasDerivAt_family
     MDiffAt (fun y ↦ h y (V y) (W y)) x := by
   have hreg := (contMDiffAt_of_hasDerivAt_family (m := 1) hb (by norm_num) hh).mdifferentiableAt
     one_ne_zero
-  simpa [mdifferentiableAt_section] using hreg.clm_bundle_apply₂ hV hW
+  simpa [mdifferentiableAt_section_iff] using hreg.clm_bundle_apply₂ hV hW
 
 end TauCeti.Manifold
