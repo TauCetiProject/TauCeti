@@ -21,24 +21,18 @@ open TauCeti.AlgebraicGeometry TauCeti.RiemannSurface
 
 namespace TauCeti.Examples.RiemannSurface
 
-/-- Twisting `𝒪(-3P) ⊕ 𝒪` by `nP` on the sphere gives first cohomology of dimension
-`max(2 - n, 0)`. -/
+/-- Twisting `𝒪(-3P) ⊕ 𝒪` by `nP` on the sphere gives `h¹ = max(2 - n, 0)`, in particular
+`h¹ = 1` at `n = 1`. The first cohomology vanishes exactly from the second twist onwards. -/
 example (P : OnePoint ℂ) (n : ℕ) :
-    Module.finrank ℂ (splitDivisorCechCohomology
-      (fun b : Bool ↦ (if b then (-3 : ℤ) • WeilDivisor.ofPoint P else 0) +
-        n • WeilDivisor.ofPoint P) 1) = 2 - n := by
-  rw [finrank_splitDivisorCechCohomology_one, Fintype.sum_bool]
-  simp [map_nsmul, map_zsmul]
+    let A := fun b : Bool ↦ (if b then (-3 : ℤ) • WeilDivisor.ofPoint P else 0) +
+      n • WeilDivisor.ofPoint P
+    Module.finrank ℂ (splitDivisorCechCohomology A 1) = 2 - n ∧
+      (IsZero (splitDivisorCechCohomology A 1) ↔ 2 ≤ n) := by
+  intro A
+  rw [isZero_splitDivisorCechCohomology_iff]
+  simp only [ModuleCat.isZero_iff_subsingleton, ← Module.finrank_zero_iff (R := ℂ)]
+  simp [A, Bool.forall_bool, map_nsmul, map_zsmul]
   omega
-
-/-- At the first twist the negative summand still contributes a class. From the second
-twist onwards both summands have vanishing first cohomology. -/
-example (P : OnePoint ℂ) (n : ℕ) :
-    IsZero (splitDivisorCechCohomology
-      (fun b : Bool ↦ (if b then (-3 : ℤ) • WeilDivisor.ofPoint P else 0) +
-        n • WeilDivisor.ofPoint P) 1) ↔ 2 ≤ n := by
-  rw [isZero_splitDivisorCechCohomology_one_sphere_iff]
-  simp [Bool.forall_bool, map_nsmul, map_zsmul]
 
 variable {X : Type} [TopologicalSpace X] [ChartedSpace ℂ X]
 
@@ -48,9 +42,9 @@ example (n : ℕ) :
   rw [smul_zero, analyticGenus_eq_finrank_divisorCechCohomology]
 
 /-- The zero bundle has vanishing cohomology even before twisting. -/
-example (A : Empty → WeilDivisor X) (q : ℕ) :
+example {ι : Type*} [IsEmpty ι] (A : ι → WeilDivisor X) (q : ℕ) :
     IsZero (splitDivisorCechCohomology A q) := by
-  simp [isZero_splitDivisorCechCohomology_iff]
+  simp
 
 /-- On the empty surface every twist has zero cohomology. -/
 example [IsEmpty X] {ι : Type*} [Finite ι] (A : ι → WeilDivisor X) (q : ℕ) :
