@@ -36,12 +36,18 @@ characters are exactly its shifts by units. A power `ψ ^ b` with `b` prime to t
 such a shift by a unit, for any additive character `ψ` of a finite ring.
 
 For Mathlib's character `AddChar.zmodChar n hζ : i ↦ ζ ^ i` of `ZMod n`, this file also records
-that its order, as a monoid hom out of `Multiplicative (ZMod n)`, is the order of `ζ`.
+that its order, as a monoid hom out of `Multiplicative (ZMod n)`, is the order of `ζ`, and that
+every additive character of `ZMod p` with values in `B` is such a character with values in `A`
+composed with an injective ring homomorphism `A →+* B` whose image contains a primitive `p`-th
+root of unity.
 
 ## Main results
 
 * `AddChar.orderOf_toMonoidHom_zmodChar`: the character `i ↦ ζ ^ i` of `ZMod n` has the order of
   `ζ`.
+* `AddChar.exists_compAddChar_zmodChar_eq`: along an injective ring homomorphism `σ : A →+* B`
+  whose image contains a primitive `p`-th root of unity, every `ψ : AddChar (ZMod p) B` is `σ`
+  composed with a character `AddChar.zmodChar p` with values in `A`.
 * `AddChar.IsPrimitive.ne_one`: a primitive additive character on a nontrivial ring is
   nontrivial.
 * `AddChar.IsPrimitive.mulShift_eq_one_iff`: the shift of a primitive character by `a` is
@@ -165,6 +171,25 @@ theorem orderOf_toMonoidHom_zmodChar {C : Type*} [CommMonoid C] {n : ℕ} [NeZer
     simpa [zmodChar_apply, TauCeti.pow_val_one hζ, ← pow_mul] using this
   · simp only [MonoidHom.pow_apply, toMonoidHom_apply, zmodChar_apply, MonoidHom.one_apply]
     rw [← pow_mul, pow_mul', h, one_pow]
+
+/-- Along an injective ring homomorphism `σ : A → B` whose image contains a primitive `p`-th root
+of unity, every additive character `ψ` of `ZMod p` with values in `B` comes from a character
+`x ↦ ζ₀ ^ x` with values in `A`, where `σ ζ₀ = ψ 1`. -/
+theorem exists_compAddChar_zmodChar_eq {p : ℕ} [NeZero p] {A B : Type*} [CommRing A]
+    [CommRing B] [IsDomain B] {σ : A →+* B} (hσ : Function.Injective σ) {ζ : A}
+    (hζ : IsPrimitiveRoot (σ ζ) p) (ψ : AddChar (ZMod p) B) :
+    ∃ (ζ₀ : A) (h : ζ₀ ^ p = 1), σ ζ₀ = ψ 1 ∧
+      σ.toMonoidHom.compAddChar (AddChar.zmodChar p h) = ψ := by
+  obtain ⟨j, -, hj⟩ := hζ.eq_pow_of_pow_eq_one (ψ.pow_char_eq_one p 1)
+  have hζ₀ : (ζ ^ j) ^ p = 1 := hσ <| by
+    rw [map_pow, map_pow, ← pow_mul, mul_comm, pow_mul, hζ.pow_eq_one, one_pow, map_one]
+  have hσζ₀ : σ (ζ ^ j) = ψ 1 := by rw [map_pow, hj]
+  refine ⟨ζ ^ j, hζ₀, hσζ₀, ?_⟩
+  ext x
+  have hx : ψ x = ψ 1 ^ x.val := by
+    simpa only [nsmul_one, ZMod.natCast_zmod_val] using ψ.map_nsmul_eq_pow x.val 1
+  simp only [MonoidHom.coe_compAddChar, Function.comp_apply, AddChar.zmodChar_apply,
+    RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass, map_pow, hσζ₀, hx]
 
 variable {R R' : Type*} [CommRing R] [Nontrivial R] [CommMonoid R']
 
