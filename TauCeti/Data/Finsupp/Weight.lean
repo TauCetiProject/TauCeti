@@ -95,6 +95,8 @@ the full variable type is infinite.
   natural-valued exponents, this is the degree in that block.
 * `Finsupp.weight_pi_single_snd_apply`: the same for the blocks of the second factor, read off
   componentwise from the vector-valued weight `Pi.single l 1` of the coordinates in block `l`.
+* `Finsupp.weight_sigma_pi_single_snd_apply`: the same for the blocks `(i, l)` of a sigma type
+  `Σ i, ι i × κ i`, read off from the weight `Pi.single i (Pi.single l 1)`.
 * `Finsupp.weight_ite_eq_mapDomain_apply`: the indicator weight of a fibre of `b : σ → τ` is the
   corresponding value of `Finsupp.mapDomain b`.
 * `Finsupp.weight_ite_sumElim_eq_add_mapDomain_apply`: for the block map `Sum.elim id b` on
@@ -389,6 +391,30 @@ theorem weight_pi_single_snd_apply {ι κ R : Type*} [Fintype ι] [DecidableEq �
       classical
       simp [Finsupp.weight_single, Finsupp.single_apply]
     · simp [Finsupp.weight_single, Ne.symm hl]
+
+/-- For the vector-valued weight `Pi.single i (Pi.single l 1)` of the coordinate `⟨i, (a, l)⟩` of
+`Σ i, ι i × κ i`, recording its block `l` of the second factor over `i`, the component at `(i, l)`
+of the weight of `e` is the sum of the coefficients of `e` in that block; for natural-valued
+exponents, this is the degree in that block. -/
+theorem weight_sigma_pi_single_snd_apply {Φ R : Type*} {ι κ : Φ → Type*} [∀ i, Fintype (ι i)]
+    [DecidableEq Φ] [∀ i, DecidableEq (κ i)] [Semiring R] (e : (Σ i, ι i × κ i) →₀ R) (i : Φ)
+    (l : κ i) :
+    weight (fun p : Σ i, ι i × κ i ↦ (Pi.single p.1 (Pi.single p.2.2 1) : ∀ i, κ i → R)) e i l =
+      ∑ a, e ⟨i, (a, l)⟩ := by
+  induction e using Finsupp.induction_linear with
+  | zero => simp
+  | add f g hf hg => simp only [map_add, Pi.add_apply, hf, hg, Finsupp.add_apply,
+      Finset.sum_add_distrib]
+  | single p n =>
+    obtain ⟨j, b, h⟩ := p
+    classical
+    by_cases hj : j = i
+    · subst hj
+      by_cases hl : h = l
+      · subst hl
+        simp [Finsupp.weight_single, Finsupp.single_apply]
+      · simp [Finsupp.weight_single, Ne.symm hl]
+    · simp [Finsupp.weight_single, Ne.symm hj]
 
 end Finsupp
 

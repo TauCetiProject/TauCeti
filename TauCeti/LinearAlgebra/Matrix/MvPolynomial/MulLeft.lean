@@ -49,6 +49,8 @@ This is the action of matrices on the rows of the polynomial model of the dual W
   `Matrix.prodMvPolynomialMulLeft_one`, `Matrix.prodMvPolynomialMulLeft_mul`, and
   `Matrix.prodMvPolynomialMulLeft_rename`: definition, identity, composition, and evaluation of
   `Matrix.prodMvPolynomialMulLeft` on variables and on single-place renamed polynomials.
+* `Matrix.aeval_prodMvPolynomialMulLeft`, `Matrix.eval_prodMvPolynomialMulLeft`: evaluating
+  `f (z * X)` at a family of matrices `Y` evaluates `f` at the family `z τ * Y τ`.
 -/
 
 public section
@@ -236,5 +238,26 @@ theorem prodMvPolynomialMulLeft_rename {Φ : Type*} {m m' n : Φ → Type*} [∀
     intro ⟨b, i⟩
     simp [mvPolynomialMulLeft_X, map_sum, map_mul]
   exact AlgHom.congr_fun h f
+
+/-- Evaluating `f (z * X)` at a family of matrices `Y` over an `R`-algebra evaluates `f` at the
+family `z τ * Y τ`. -/
+theorem aeval_prodMvPolynomialMulLeft {Φ : Type*} {m m' n : Φ → Type*} [∀ τ, Fintype (m τ)]
+    {S : Type*} [CommSemiring S] [Algebra R S] (z : ∀ τ : Φ, Matrix (m' τ) (m τ) R)
+    (Y : ∀ τ : Φ, Matrix (m τ) (n τ) S) (f : MvPolynomial (Σ τ : Φ, m' τ × n τ) R) :
+    aeval (fun p ↦ Y p.1 p.2.1 p.2.2) (prodMvPolynomialMulLeft z f) =
+      aeval (fun p ↦ ((z p.1).map (algebraMap R S) * Y p.1) p.2.1 p.2.2) f := by
+  rw [← AlgHom.comp_apply]
+  congr 1
+  refine algHom_ext fun p ↦ ?_
+  simp [Matrix.mul_apply]
+
+/-- Evaluating `f (z * X)` at a family of matrices `Y` over `R` evaluates `f` at the family
+`z τ * Y τ`. -/
+theorem eval_prodMvPolynomialMulLeft {Φ : Type*} {m m' n : Φ → Type*} [∀ τ, Fintype (m τ)]
+    (z : ∀ τ : Φ, Matrix (m' τ) (m τ) R) (Y : ∀ τ : Φ, Matrix (m τ) (n τ) R)
+    (f : MvPolynomial (Σ τ : Φ, m' τ × n τ) R) :
+    eval (fun p ↦ Y p.1 p.2.1 p.2.2) (prodMvPolynomialMulLeft z f) =
+      eval (fun p ↦ (z p.1 * Y p.1) p.2.1 p.2.2) f := by
+  simpa using aeval_prodMvPolynomialMulLeft z Y f
 
 end Matrix

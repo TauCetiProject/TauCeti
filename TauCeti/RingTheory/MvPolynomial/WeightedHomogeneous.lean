@@ -133,6 +133,8 @@ with a finite degree sublevel, the piece of that degree is a finitely generated 
   blocks of degree zero simultaneously preserves the value.
 * `MvPolynomial.isWeightedHomogeneous_pi_single_snd_iff`: weighted homogeneity for the weights
   `Pi.single l 1` prescribes the degree of every monomial in every block `l`.
+* `MvPolynomial.isWeightedHomogeneous_sigma_pi_single_snd_iff`: the same for the blocks `(i, l)`
+  of a sigma type `Σ i, ι i × κ i` and the weights `Pi.single i (Pi.single l 1)`.
 * `MvPolynomial.iInf_support_weight_mul`: without zero divisors, the least `ℝ≥0∞`-weight of a
   monomial of a product is the sum of the least weights for the factors.
 * `MvPolynomial.IsWeightedHomogeneous.weightedHomogeneousComponent_mul_right`: the weighted
@@ -504,6 +506,20 @@ theorem isWeightedHomogeneous_pi_single_snd_iff {ι κ : Type*} [Fintype ι] [De
   refine ⟨fun hF m hm l ↦ ?_, fun hF m hm ↦ funext fun l ↦ ?_⟩
   · rw [← Finsupp.weight_pi_single_snd_apply, hF (mem_support_iff.mp hm)]
   · rw [Finsupp.weight_pi_single_snd_apply, hF m (mem_support_iff.mpr hm)]
+
+/-- **Degrees in all the blocks of a sigma type at once.** Give the variable `X ⟨i, (a, l)⟩` the
+weight `Pi.single i (Pi.single l 1) : ∀ i, κ i → ℕ`. A polynomial is weighted homogeneous of weight
+`d : ∀ i, κ i → ℕ` for these weights exactly when each of its monomials has degree `d i l` in the
+variables of every block `(i, l)`. -/
+theorem isWeightedHomogeneous_sigma_pi_single_snd_iff {Φ : Type*} {ι κ : Φ → Type*}
+    [∀ i, Fintype (ι i)] [DecidableEq Φ] [∀ i, DecidableEq (κ i)]
+    {F : MvPolynomial (Σ i, ι i × κ i) R} {d : ∀ i, κ i → ℕ} :
+    F.IsWeightedHomogeneous
+        (fun p : Σ i, ι i × κ i ↦ (Pi.single p.1 (Pi.single p.2.2 1) : ∀ i, κ i → ℕ)) d ↔
+      ∀ m ∈ F.support, ∀ i l, ∑ a, m ⟨i, (a, l)⟩ = d i l := by
+  refine ⟨fun hF m hm i l ↦ ?_, fun hF m hm ↦ funext fun i ↦ funext fun l ↦ ?_⟩
+  · rw [← Finsupp.weight_sigma_pi_single_snd_apply, hF (mem_support_iff.mp hm)]
+  · rw [Finsupp.weight_sigma_pi_single_snd_apply, hF m (mem_support_iff.mpr hm)]
 
 section TopWeight
 
