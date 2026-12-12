@@ -10,7 +10,6 @@ public import Mathlib.RingTheory.PowerSeries.Derivative
 public import Mathlib.RingTheory.PowerSeries.Evaluation
 public import Mathlib.Topology.Algebra.Nonarchimedean.AdicTopology
 public import TauCeti.RingTheory.PowerSeries.CoeffProd
-import TauCeti.Topology.Algebra.InfiniteSum.Sigma
 
 /-!
 # Infinite sums, products, and the `(X)`-adic topology on power series
@@ -40,7 +39,6 @@ factors that can affect it. Over a discrete commutative ring, the coefficientwis
 * `PowerSeries.WithPiTopology.one_add_tsum_pow_succ_mul_one_sub_of_constantCoeff_eq_zero`: the
   geometric series `1 + ∑_{j ≥ 0} f ^ (j + 1)` inverts `1 - f` when `f` has constant coefficient
   `0`.
-* `TauCeti.hasSum_couplings_sq`: the square of a lacunary power series, regrouped by index gap.
 -/
 
 public section
@@ -185,55 +183,3 @@ theorem one_add_tsum_pow_succ_mul_one_sub_of_constantCoeff_eq_zero {R : Type*} [
   exact tsum_pow_mul_one_sub_of_constantCoeff_eq_zero h
 
 end PowerSeries.WithPiTopology
-
-namespace TauCeti
-
-open Filter PowerSeries
-open scoped PowerSeries.WithPiTopology Topology
-
-/-- Squaring `Y = ∑ⱼ X^(p^j)` gives monomials of degree `(p^e + 1) * p^j`, with multiplicity
-one for gap `e = 0` and two for positive gaps. This is a coefficientwise sum, and the identity
-holds without assumptions about the characteristic of the coefficient semiring. The
-coefficient multiplicities generalize `New.coeff_primePowerSeries_univ_sq` in
-`grh/src/Lib/General/Algebra/SeriesCongruences.lean` of
-[lsernau/grh-lean](https://github.com/lsernau/grh-lean/tree/72fead102f663d5c7a407964a13dc0cf9d977207). -/
-theorem hasSum_couplings_sq {R : Type*} [Semiring R] [TopologicalSpace R]
-    [IsTopologicalSemiring R] {p : ℕ} (hp : 1 < p) {Y : R⟦X⟧}
-    (hY : HasSum (fun j : ℕ ↦ (X : R⟦X⟧) ^ p ^ j) Y) :
-    HasSum (fun (ej : ℕ × ℕ) ↦ (if ej.1 = 0 then 1 else 2 : R⟦X⟧) *
-      X ^ ((p ^ ej.1 + 1) * p ^ ej.2)) (Y ^ 2) := by
-  rw [pow_two]
-  let f (ij : ℕ × ℕ) : R⟦X⟧ := X ^ (p ^ ij.1 + p ^ ij.2)
-  have hprod : HasSum f (Y * Y) := by
-    rw [PowerSeries.WithPiTopology.hasSum_iff_hasSum_coeff]
-    intro n
-    let square (k : ℕ) := range k ×ˢ range k
-    have hpartial := (hY.tendsto_sum_nat.mul hY.tendsto_sum_nat).comp
-      (tendsto_card_atTop_atTop (α := ℕ × ℕ))
-    have hcoeff := ((PowerSeries.WithPiTopology.continuous_coeff R n).tendsto _).comp hpartial
-    rw [HasSum, SummationFilter.unconditional_filter]
-    refine hcoeff.congr' ?_
-    filter_upwards [eventually_ge_atTop (square n),
-      tendsto_card_atTop_atTop.eventually (eventually_ge_atTop n)] with s hs hcard
-    simp only [Function.comp_apply, sum_mul_sum, ← pow_add]
-    rw [← sum_product (f := f), map_sum]
-    -- In degree `n`, both finite sums have stabilized on the square of side `n`.
-    have hzero (ij : ℕ × ℕ) (hij : ij ∉ square n) : coeff n (f ij) = 0 := by
-      have h₁ : ij.1 < p ^ ij.1 := Nat.lt_pow_self hp
-      have h₂ : ij.2 < p ^ ij.2 := Nat.lt_pow_self hp
-      simp only [square, mem_product, mem_range] at hij
-      have hne : n ≠ p ^ ij.1 + p ^ ij.2 := by omega
-      simp only [f, coeff_X_pow, ite_eq_right hne]
-    have hsub : square n ⊆ square s.card := product_subset_product
-      (range_mono hcard) (range_mono hcard)
-    exact sum_congr_of_eq_on_inter
-      (fun ij _ hij ↦ hzero ij (fun hmem ↦ hij (hs hmem)))
-      (fun ij _ hij ↦ hzero ij (fun hmem ↦ hij (hsub hmem))) (fun _ _ _ ↦ rfl)
-  refine hprod.sum_fiberwise_nat_pair_gap.congr_fun ?_
-  intro ⟨e, j⟩
-  have hdeg : (p ^ e + 1) * p ^ j = p ^ j + p ^ (j + e) := by ring
-  by_cases he : e = 0
-  · simp [f, he, two_mul]
-  · simp [f, he, hdeg, add_comm (p ^ (j + e)), two_mul]
-
-end TauCeti

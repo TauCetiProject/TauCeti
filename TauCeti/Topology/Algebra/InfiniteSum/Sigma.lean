@@ -78,8 +78,9 @@ theorem HasSum.sum_fiberwise_nat_pair_gap {A : Type*} [AddCommMonoid A] [Topolog
       else f (ej.2, ej.2 + ej.1) + f (ej.2 + ej.1, ej.2)) a := by
   let g (v : ℕ × ℕ) := (max v.1 v.2 - min v.1 v.2, min v.1 v.2)
   have hset (ej : ℕ × ℕ) : {v | g v = ej} = ↑(Nat.gapFiber ej.1 ej.2) := by
+    rcases ej with ⟨e, j⟩
     ext v
-    exact Nat.mem_gapFiber.symm
+    simp only [Set.mem_ofPred_eq, Finset.mem_coe, Nat.mem_gapFiber, g]
   have hg (ej : ℕ × ℕ) : {v | g v = ej}.Finite :=
     hset ej ▸ (Nat.gapFiber ej.1 ej.2).finite_toSet
   refine (h.sum_fiberwise_of_finite g hg).congr_fun fun ⟨e, j⟩ ↦ ?_
