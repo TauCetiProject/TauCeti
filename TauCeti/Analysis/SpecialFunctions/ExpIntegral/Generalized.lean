@@ -268,6 +268,11 @@ theorem expIntegralE_zero_left (z : ℂ) : expIntegralE 0 z = cexp (-z) / z := b
 theorem expIntegralE_one_left (z : ℂ) : expIntegralE 1 z = upperIncompleteGamma 0 z := by
   rw [expIntegralE_def, sub_self, cpow_zero, one_mul]
 
+/-- `E₁(e^w) = Γ(0, e^w)` on the whole logarithmic plane. -/
+theorem expIntegralELog_one_left (w : ℂ) :
+    expIntegralELog 1 w = upperIncompleteGammaLog 0 w := by
+  rw [expIntegralELog_def, sub_self, zero_mul, Complex.exp_zero, one_mul]
+
 /-- The junk value `E_p(0) = 0`, for every `p`. DLMF's value `1/(p − 1)` for `Re p > 1` is the
 limit of `E_p` at `0`, not its value there. -/
 @[simp]
