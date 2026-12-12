@@ -15,6 +15,7 @@ import Mathlib.RingTheory.Nakayama
 import TauCeti.RingTheory.Ideal.GoingDown
 import TauCeti.RingTheory.Ideal.LiesOver
 import TauCeti.RingTheory.KrullDimension.Quotient
+import TauCeti.RingTheory.LocalRing.Quotient
 
 /-!
 # Krull dimension and the fibres of a ring homomorphism
@@ -74,6 +75,8 @@ Mathlib's `PrimeSpectrum.preimageOrderIsoFiber` identifies that fibre with `Spec
   Noetherian local ring, preserves the Krull dimension.
 * `TauCeti.ringKrullDim_quotient_map_maximalIdeal_quotient`: dividing the base by an ideal `J`
   with `R ⧸ J` local does not change the closed fibre.
+* `TauCeti.ringKrullDim_eq_quotient_add_of_flat`: a flat local homomorphism with Noetherian
+  target preserves the drop in Krull dimension modulo an ideal.
 
 ## References
 
@@ -324,7 +327,7 @@ theorem ringKrullDim_le_ringKrullDim_add_of_ringKrullDim_fiber_le [IsNoetherianR
   · exact Ideal.height_le_ringKrullDim_of_ne_top Ideal.IsPrime.ne_top'
   · exact h _
 
-open IsLocalRing in
+open _root_.IsLocalRing in
 /-- The closed fibre `S ⧸ 𝔪S` of a finite nonzero algebra `S` over a local ring `(R, 𝔪)` has Krull
 dimension zero: it is a nonzero finite algebra over the residue field, hence Artinian. -/
 theorem ringKrullDim_quotient_map_maximalIdeal_eq_zero [IsLocalRing R] [Module.Finite R S]
@@ -345,7 +348,7 @@ theorem ringKrullDim_quotient_map_maximalIdeal_eq_zero [IsLocalRing R] [Module.F
   have : IsArtinianRing (S ⧸ I) := .of_finite (R ⧸ maximalIdeal R) _
   exact ringKrullDimZero_iff_ringKrullDim_eq_zero.mp inferInstance
 
-open IsLocalRing in
+open _root_.IsLocalRing in
 /-- For a local homomorphism of local rings `R → S` with `S` Noetherian, the Krull dimension of
 `S` is at most the Krull dimension of `R` plus that of the closed fibre `S ⧸ 𝔪_R S`. -/
 @[stacks 00OM "for the maximal ideals"]
@@ -361,7 +364,7 @@ theorem ringKrullDim_le_ringKrullDim_add_ringKrullDim_quotient_map_maximalIdeal 
     Ideal.map_le_iff_le_comap.mpr (maximalIdeal_comap (algebraMap R S)).ge
   exact (Ideal.isPrime_map_quotientMk_of_isPrime hle).ne_top
 
-open IsLocalRing in
+open _root_.IsLocalRing in
 /-- A homomorphism of local rings `R → S` with `dim S = dim R + dim S ⧸ 𝔪_R S` is local: otherwise
 `𝔪_R S = S`, and the closed fibre `S ⧸ 𝔪_R S` is the zero ring, of dimension `⊥`. -/
 theorem isLocalHom_of_ringKrullDim_eq_ringKrullDim_add_ringKrullDim_quotient_map_maximalIdeal
@@ -375,7 +378,7 @@ theorem isLocalHom_of_ringKrullDim_eq_ringKrullDim_add_ringKrullDim_quotient_map
   exact absurd (h ▸ ringKrullDim_nonneg_of_nontrivial) (by simp)
 
 variable (R) in
-open IsLocalRing in
+open _root_.IsLocalRing in
 /-- **The dimension formula for local homomorphisms with going down.** For a local homomorphism
 `R → S` of local rings satisfying going down, for instance a flat one, with `S` Noetherian, the
 Krull dimension of `S` is the Krull dimension of `R` plus that of the closed fibre `S ⧸ 𝔪_R S`. -/
@@ -395,7 +398,7 @@ theorem ringKrullDim_eq_ringKrullDim_add_ringKrullDim_quotient_map_maximalIdeal 
   rw [← maximalIdeal_height_eq_ringKrullDim, ← maximalIdeal_height_eq_ringKrullDim,
     ← maximalIdeal_height_eq_ringKrullDim, h, WithBot.coe_add]
 
-open IsLocalRing in
+open _root_.IsLocalRing in
 /-- Along a homomorphism of local rings satisfying going down, for instance a flat one, with `S`
 Noetherian, under which the maximal ideal of `R` generates the maximal ideal of `S`, so that the
 closed fibre is a field, the Krull dimensions of `R` and `S` agree. -/
@@ -409,7 +412,7 @@ theorem ringKrullDim_eq_of_hasGoingDown_of_map_maximalIdeal_eq [IsLocalRing R] [
     ringKrullDim_eq_zero_of_isField ((Ideal.Quotient.maximal_ideal_iff_isField_quotient _).mp
       (maximalIdeal.isMaximal S)), add_zero]
 
-open IsLocalRing in
+open _root_.IsLocalRing in
 /-- Dividing the base of a local `R`-algebra `S` by an ideal `J`, with `R ⧸ J` local, does not
 change the closed fibre: the closed fibre of `R ⧸ J → S ⧸ J S` has the Krull dimension of the
 closed fibre `S ⧸ 𝔪_R S` of `R → S`. -/
@@ -427,5 +430,26 @@ theorem ringKrullDim_quotient_map_maximalIdeal_quotient [IsLocalRing R] (J : Ide
   rw [← map_maximalIdeal_of_surjective _ Ideal.Quotient.mk_surjective, Ideal.map_map, hcomp,
     ← Ideal.map_map]
   exact ringKrullDim_eq_of_ringEquiv (DoubleQuot.quotQuotEquivQuotOfLE (Ideal.map_mono hJ))
+
+open _root_.IsLocalRing in
+/-- A flat local homomorphism with Noetherian target preserves the drop in Krull dimension modulo
+a proper ideal: if `dim R = dim (R ⧸ K) + d`, then `dim S = dim (S ⧸ K S) + d`. -/
+theorem ringKrullDim_eq_quotient_add_of_flat [IsLocalRing R] [IsLocalRing S] [IsNoetherianRing S]
+    [IsLocalHom (algebraMap R S)] [Module.Flat R S] {K : Ideal R} (hK : K ≠ ⊤)
+    {d : WithBot ℕ∞} (hdim : ringKrullDim R = ringKrullDim (R ⧸ K) + d) :
+    ringKrullDim S = ringKrullDim (S ⧸ K.map (algebraMap R S)) + d := by
+  have hKR : K ≤ maximalIdeal R := le_maximalIdeal hK
+  have hKS : K.map (algebraMap R S) ≤ maximalIdeal S :=
+    (Ideal.map_mono hKR).trans (map_maximalIdeal_le _)
+  have : IsLocalRing (R ⧸ K) := TauCeti.isLocalRing_quotient hK
+  have : IsLocalRing (S ⧸ K.map (algebraMap R S)) :=
+    TauCeti.isLocalRing_quotient (ne_top_of_le_ne_top (maximalIdeal.isMaximal S).ne_top hKS)
+  have : Module.Flat (R ⧸ K) (S ⧸ K.map (algebraMap R S)) :=
+    Module.Flat.of_linearEquiv (Algebra.TensorProduct.quotIdealMapEquivQuotTensor S K).toLinearEquiv
+  have hR := ringKrullDim_eq_ringKrullDim_add_ringKrullDim_quotient_map_maximalIdeal R (S := S)
+  have hRK := ringKrullDim_eq_ringKrullDim_add_ringKrullDim_quotient_map_maximalIdeal
+    (R ⧸ K) (S := S ⧸ K.map (algebraMap R S))
+  rw [ringKrullDim_quotient_map_maximalIdeal_quotient] at hRK
+  rw [hR, hdim, add_right_comm, ← hRK]
 
 end TauCeti

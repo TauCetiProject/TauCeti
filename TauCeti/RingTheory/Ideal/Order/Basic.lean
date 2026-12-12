@@ -73,6 +73,25 @@ theorem natCast_le_localOrder_iff (I : Ideal R) (n : ℕ) :
   · intro h
     exact le_iSup_of_le n (le_iSup_of_le h le_rfl)
 
+/-- An ideal has finite order `n` exactly when it lies in `𝔪^n` and not in `𝔪^(n + 1)`. -/
+theorem localOrder_eq_natCast_iff (I : Ideal R) (n : ℕ) :
+    I.localOrder = n ↔ I ≤ maximalIdeal R ^ n ∧ ¬ I ≤ maximalIdeal R ^ (n + 1) := by
+  refine ⟨fun h ↦ ⟨(natCast_le_localOrder_iff I n).mp h.ge, fun h1 ↦ ?_⟩, fun ⟨h1, h2⟩ ↦ ?_⟩
+  · have hle := (natCast_le_localOrder_iff I (n + 1)).mpr h1
+    rw [h, Nat.cast_le] at hle
+    omega
+  · have hlt : I.localOrder < (n : ℕ∞) + 1 := by
+      refine lt_of_not_ge fun hge ↦ h2 ?_
+      rw [← Nat.cast_add_one, natCast_le_localOrder_iff] at hge
+      exact hge
+    exact le_antisymm (Order.le_of_lt_add_one hlt) ((natCast_le_localOrder_iff I n).mpr h1)
+
+/-- A principal ideal has order `1` exactly when its generator lies in `𝔪 \ 𝔪²`. -/
+theorem localOrder_span_singleton_eq_one_iff (x : R) :
+    (span {x}).localOrder = 1 ↔ x ∈ maximalIdeal R ∧ x ∉ maximalIdeal R ^ 2 := by
+  simpa only [Nat.cast_one, pow_one, span_singleton_le_iff_mem] using
+    localOrder_eq_natCast_iff (span {x}) 1
+
 /-- Inclusion of ideals reverses their local orders. -/
 theorem localOrder_anti {I J : Ideal R} (h : I ≤ J) : J.localOrder ≤ I.localOrder := by
   apply ENat.forall_natCast_le_iff_le.mp
@@ -236,6 +255,17 @@ theorem localOrder_eq_top_iff_eq_bot [IsNoetherianRing R] (I : Ideal R) :
     Ideal.iInf_pow_eq_bot_of_isLocalRing _ (maximalIdeal.isMaximal R).ne_top, le_bot_iff]
 
 end Local
+
+/-- A local homomorphism of local rings does not decrease ideal order. -/
+theorem localOrder_le_localOrder_map {R S : Type*} [CommRing R] [CommRing S]
+    [IsLocalRing R] [IsLocalRing S] (I : Ideal R) (f : R →+* S) [IsLocalHom f] :
+    I.localOrder ≤ (I.map f).localOrder := by
+  refine ENat.forall_natCast_le_iff_le.mp fun n hn ↦ ?_
+  rw [natCast_le_localOrder_iff] at hn ⊢
+  calc
+    I.map f ≤ (maximalIdeal R ^ n).map f := Ideal.map_mono hn
+    _ = (maximalIdeal R).map f ^ n := Ideal.map_pow f _ n
+    _ ≤ maximalIdeal S ^ n := Ideal.pow_right_mono (IsLocalRing.map_maximalIdeal_le f) n
 
 /-- A ring equivalence between local rings preserves ideal order. -/
 @[simp]
