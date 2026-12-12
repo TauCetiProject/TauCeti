@@ -12,6 +12,7 @@ public import TauCeti.Probability.Distributions.Gamma.Cdf
 import Mathlib.Analysis.Complex.Isometry
 import TauCeti.Analysis.SpecialFunctions.Exp.Half
 import TauCeti.MeasureTheory.Integral.Exp.Decay
+import TauCeti.MeasureTheory.Integral.Exp.OfReal
 import TauCeti.MeasureTheory.Integral.PolarCoord
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 import TauCeti.Probability.Distributions.Gaussian.ProperComplex.MixedMoments
@@ -178,12 +179,6 @@ private theorem inv_sqrt_pi_mul_factorial_mul_self (k : ℕ) :
     (√(Real.pi * k !))⁻¹ * (√(Real.pi * k !))⁻¹ = (Real.pi * k !)⁻¹ := by
   rw [← mul_inv, Real.mul_self_sqrt (by positivity)]
 
-/-- The complex form `∫_s e^{-t} t ^ k dt` of a real Euler integral. -/
-private theorem integral_ofReal_exp_neg_mul_pow (s : Set ℝ) (k : ℕ) :
-    ∫ t in s, (Real.exp (-t) : ℂ) * (t : ℂ) ^ k = ((∫ t in s, t ^ k * Real.exp (-t) : ℝ) : ℂ) := by
-  rw [← integral_complex_ofReal]
-  exact integral_congr_ae (.of_forall fun t ↦ by push_cast; ring)
-
 /-- Each Ginibre function is square integrable on `ℂ`. -/
 theorem memLp_two_ginibreFunction (k : ℕ) : MemLp (ginibreFunction k) 2 := by
   refine (memLp_two_iff_integrable_sq_norm (continuous_ginibreFunction k).aestronglyMeasurable).2 ?_
@@ -285,10 +280,6 @@ theorem ginibreKernel_mul_left {u : ℂ} (hu : ‖u‖ = 1) (n : ℕ) (z w : ℂ
     simp
   linear_combination (ginibreFunction k z * star (ginibreFunction k w)) * h
 
-/-- The cancellation `c e^{-a} e^a = c`. -/
-private theorem mul_exp_neg_mul_exp (c a : ℝ) : c * Real.exp (-a) * Real.exp a = c := by
-  rw [mul_assoc, ← Real.exp_add, neg_add_cancel, Real.exp_zero, mul_one]
-
 /-- The one-point density of the complex Ginibre kernel is at most `π⁻¹`, the density of the
 infinite Ginibre process: `K(z, z) ≤ π⁻¹`, since a truncated exponential series of a nonnegative
 number is at most its exponential. -/
@@ -298,7 +289,7 @@ theorem re_ginibreKernel_self_le (n : ℕ) (z : ℂ) : (ginibreKernel n z z).re 
       ≤ Real.pi⁻¹ * Real.exp (-‖z‖ ^ 2) * Real.exp (‖z‖ ^ 2) := by
         gcongr
         exact Real.sum_le_exp_of_nonneg (sq_nonneg _) n
-    _ = Real.pi⁻¹ := mul_exp_neg_mul_exp _ _
+    _ = Real.pi⁻¹ := by rw [Real.exp_neg, inv_mul_cancel_right₀ (Real.exp_ne_zero _)]
 
 /-! ### The infinite Ginibre kernel -/
 
@@ -320,8 +311,8 @@ theorem tendsto_re_ginibreKernel_self (z : ℂ) :
   -- The diagonal is `π⁻¹ e^{-|z|²}` times the partial sums of the exponential series of `|z|²`.
   have h := (NormedSpace.expSeries_div_hasSum_exp (‖z‖ ^ 2)).tendsto_sum_nat.const_mul
     (Real.pi⁻¹ * Real.exp (-‖z‖ ^ 2))
-  rw [← Real.exp_eq_exp_ℝ, mul_exp_neg_mul_exp] at h
-  simpa only [ginibreKernel_self, ofReal_re] using h
+  rw [← Real.exp_eq_exp_ℝ, Real.exp_neg, inv_mul_cancel_right₀ (Real.exp_ne_zero _)] at h
+  simpa only [ginibreKernel_self, ofReal_re, Real.exp_neg] using h
 
 /-- The squared modulus of the infinite Ginibre kernel is `π⁻² e^{-|z - w|²}`. -/
 private theorem norm_sq_infiniteGinibreKernel (z w : ℂ) :
