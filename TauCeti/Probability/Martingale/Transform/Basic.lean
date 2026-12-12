@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Martingale.Difference.Conditional
-import Mathlib.Algebra.BigOperators.Intervals
 
 /-!
 # Scalar martingale transforms
@@ -16,8 +15,9 @@ For scalar multipliers `v` and a process `f` indexed by `ℕ`, the scalar transf
 For predictable multipliers this is the martingale transform. The initial value is included.
 The transform agrees almost everywhere with the transform reconstructed from any later
 terminal value of a martingale. Fixed-horizon bounds pass to conditional-expectation
-martingales, and the `Lᵖ` distance between transforms is bounded by the distances of their
-initial terms and transformed increments.
+martingales with the same constant controlling the transform by the `Lᵖ` seminorm of the input
+function `g`. For `1 ≤ p`, the `Lᵖ` distance between transforms is bounded by the distances of
+their initial terms and transformed increments.
 
 ## References
 
@@ -83,6 +83,38 @@ theorem scalarTransform_comp_apply {Ω' : Type*} (v : ℕ → Ω → 𝕜) (f : 
 
 end ScalarTransform
 
+section Refinement
+
+variable [AddCommGroup E] [Semiring 𝕜] [Module 𝕜 E]
+  {m : MeasurableSpace Ω} {μ : Measure Ω}
+
+/-- If across each stage `[t k, t (k + 1))` of a refinement the new multipliers act on the
+increments of `g` as `v k` does, and `g` recovers `f` at the end of each stage, then the scalar
+transforms agree at the ends of the stages. -/
+theorem scalarTransform_ae_eq_of_stages {v w : ℕ → Ω → 𝕜} {f g : ℕ → Ω → E}
+    {t : ℕ → ℕ} {n : ℕ} (ht : Monotone t) (ht0 : t 0 = 0) (hw0 : w 0 = v 0)
+    (hstep : ∀ k ≤ n, ∀ i, t k ≤ i → i < t (k + 1) → ∀ ω,
+      w (i + 1) ω • (g (i + 1) ω - g i ω) = v k ω • (g (i + 1) ω - g i ω))
+    (hfg : ∀ k ≤ n, f k =ᵐ[μ] g (t (k + 1))) :
+    ∀ k ≤ n, scalarTransform v f k =ᵐ[μ] scalarTransform w g (t (k + 1)) := by
+  -- across stage `k` the transform of `g` increases by `v k` times the increment of `g`
+  have hadd (k : ℕ) (hk : k ≤ n) (ω : Ω) : scalarTransform w g (t (k + 1)) ω =
+      scalarTransform w g (t k) ω + v k ω • (g (t (k + 1)) ω - g (t k) ω) := by
+    rw [scalarTransform_eq_add_sum_Ico w g (ht k.le_succ) ω, Finset.sum_congr rfl
+      fun i hi => hstep k hk i (Finset.mem_Ico.1 hi).1 (Finset.mem_Ico.1 hi).2 ω,
+      ← Finset.smul_sum, Finset.sum_Ico_sub (fun i => g i ω) (ht k.le_succ)]
+  intro k hk
+  induction k with
+  | zero =>
+    filter_upwards [hfg 0 hk] with ω hω
+    rw [hadd 0 hk ω, ht0, scalarTransform_zero, scalarTransform_zero, hw0, ← smul_add,
+      add_sub_cancel, hω]
+  | succ k ih =>
+    filter_upwards [ih (by omega), hfg k (by omega), hfg (k + 1) hk] with ω h₁ h₂ h₃
+    rw [scalarTransform_succ, hadd (k + 1) hk ω, h₁, h₂, h₃]
+
+end Refinement
+
 /-- The scalar transform vanishes at a point where every level of the process vanishes. -/
 theorem scalarTransform_apply_eq_zero [AddCommGroup E] [SMulZeroClass 𝕜 E] (v : ℕ → Ω → 𝕜)
     {f : ℕ → Ω → E} {ω : Ω} (hf : ∀ k, f k ω = 0) (n : ℕ) : scalarTransform v f n ω = 0 := by
@@ -133,7 +165,8 @@ theorem _root_.MeasureTheory.Martingale.ae_scalarTransform_condExp_eq
   rw [← condDiff_eq_jumpDiff, hx j ((Nat.lt_succ_iff.mp (Finset.mem_range.mp hj)).trans hn)]
 
 /-- A fixed-horizon scalar transform bound for all martingales gives the same bound for
-conditional-expectation martingales. Coefficients need not be predictable. -/
+conditional-expectation martingales, controlled by the `Lᵖ` seminorm of the input function `g`.
+Coefficients need not be predictable. -/
 theorem _root_.MeasureTheory.Filtration.eLpNorm_scalarTransform_condExp_le
     [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E] [SMul 𝕜 E]
     {m : MeasurableSpace Ω} (F : Filtration ℕ m) (μ : Measure Ω)

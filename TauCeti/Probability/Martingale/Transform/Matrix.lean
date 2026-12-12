@@ -13,8 +13,8 @@ public import TauCeti.Probability.Martingale.Difference.Matrix
 
 On a finite discrete sample space with a finite measure, a scalar transform of the conditional
 expectations of a terminal function agrees almost everywhere with a scalar matrix applied to
-that function.
-The matrix depends on the measure, filtration and coefficients, and is independent of the
+that function at a fixed horizon.
+The matrix depends on the horizon, measure, filtration and coefficients, and is independent of the
 Banach fibre. This permits interpolating the same finite transform between different fibres
 and exponents.
 
@@ -67,5 +67,25 @@ theorem ae_scalarTransform_condExp_eq_sum_smul [Fintype K] [DiscreteMeasurableSp
     sum_smul, mul_smul, algebraMap_smul]
   rw [sum_comm]
   exact sum_congr rfl fun j _ ↦ by rw [← smul_sum, hx j, TauCeti.condDiff_eq_jumpDiff]
+
+end MeasureTheory.Filtration
+
+namespace MeasureTheory.Filtration
+
+variable {K 𝕜 : Type*} {mK : MeasurableSpace K}
+  [NormedRing 𝕜] [NormedAlgebra ℝ 𝕜] [CompleteSpace 𝕜]
+
+/-- Almost everywhere, a column of the transform matrix is the transform of the conditional
+expectations of the singleton indicator at that column's index. -/
+theorem ae_scalarTransformCoeff_eq [Finite K] [DiscreteMeasurableSpace K]
+    (F : Filtration ℕ mK) (μ : Measure K) [IsFiniteMeasure μ]
+    (v : ℕ → K → 𝕜) (n : ℕ) (y : K) :
+    (fun x ↦ F.scalarTransformCoeff μ v n x y) =ᵐ[μ]
+      TauCeti.scalarTransform v (fun j ↦ μ[Set.indicator {y} (fun _ ↦ (1 : 𝕜)) | F j]) n := by
+  classical
+  let _ := Fintype.ofFinite K
+  filter_upwards [F.ae_scalarTransform_condExp_eq_sum_smul μ v n
+    (Set.indicator {y} (fun _ ↦ (1 : 𝕜)))] with x hx
+  simpa [Set.indicator, smul_eq_mul] using hx.symm
 
 end MeasureTheory.Filtration

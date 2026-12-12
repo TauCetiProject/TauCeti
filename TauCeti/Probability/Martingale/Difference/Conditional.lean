@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Martingale.Difference.Basic
-public import Mathlib.Probability.Martingale.Basic
+public import TauCeti.Probability.Martingale.Basic
 
 /-!
 # Conditional differences
@@ -78,9 +78,9 @@ theorem _root_.MeasureTheory.Martingale.ae_condDiff_eq_jumpDiff {f : ℕ → K �
 
 variable [CompleteSpace E]
 
-/-- For a martingale on a finite space, each difference is its own conditional difference. -/
-theorem _root_.MeasureTheory.Martingale.ae_condDiff_jumpDiff_eq [DiscreteMeasurableSpace K]
-    [Finite K] [IsFiniteMeasure ν]
+/-- Almost everywhere, simultaneously at all indices, each martingale difference is its own
+conditional difference. -/
+theorem _root_.MeasureTheory.Martingale.ae_condDiff_jumpDiff_eq
     {f : ℕ → K → E} (hf : Martingale f F ν) :
     ∀ᵐ x ∂ν, ∀ j, condDiff ν F (jumpDiff f j) j x = jumpDiff f j x := by
   rw [ae_all_iff]
@@ -88,22 +88,12 @@ theorem _root_.MeasureTheory.Martingale.ae_condDiff_jumpDiff_eq [DiscreteMeasura
   cases j with
   | zero =>
     have hd : jumpDiff f 0 = f 0 := funext (jumpDiff_zero f)
-    have h₀ := condExp_of_stronglyMeasurable (μ := ν) (F.le 0) (hf.stronglyMeasurable 0)
-      Integrable.of_finite
-    exact .of_forall fun x ↦ by simp [hd, h₀]
+    filter_upwards [hf.condExp_ae_eq (i := 0) le_rfl] with x hx
+    simpa only [condDiff_zero, hd] using hx
   | succ j =>
     have hd : jumpDiff f (j + 1) = f (j + 1) - f j := funext (jumpDiff_succ f j)
-    -- `E_{j+1}` fixes `f (j + 1) - f j`.
-    have hj := condExp_of_stronglyMeasurable (μ := ν) (F.le (j + 1))
-      ((hf.stronglyMeasurable (j + 1)).sub ((hf.stronglyMeasurable j).mono (F.mono j.le_succ)))
-      Integrable.of_finite
-    -- `E_j (f (j + 1) - f j) = f j - f j = 0`.
-    have h₁ := hf.condExp_ae_eq (i := j) (j := j + 1) j.le_succ
-    have h₂ : ν[f j | F j] = f j :=
-      condExp_of_stronglyMeasurable (F.le _) (hf.stronglyMeasurable _) Integrable.of_finite
-    have h₃ := condExp_sub (m := F j) (μ := ν) (Integrable.of_finite (f := f (j + 1)))
-      (Integrable.of_finite (f := f j))
-    filter_upwards [h₁, h₃] with x hx₁ hx₃
-    simp only [condDiff_succ, hd, hj, hx₃, Pi.sub_apply, hx₁, h₂, sub_self, sub_zero]
+    filter_upwards [hf.condExp_sub_ae_eq j.le_succ le_rfl,
+      hf.condExp_sub_ae_eq le_rfl j.le_succ] with x hx hy
+    simp only [condDiff_succ, hd, hx, hy, Pi.sub_apply, sub_self, sub_zero]
 
 end TauCeti

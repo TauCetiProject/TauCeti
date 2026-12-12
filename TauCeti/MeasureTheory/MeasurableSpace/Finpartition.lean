@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.MeasurableSpace.CountablyGenerated
 public import TauCeti.Order.Partition.Finpartition
+public import TauCeti.Order.Setoid.Partition.Split
 import Mathlib.MeasureTheory.MeasurableSpace.Constructions
 
 /-!
@@ -17,6 +18,9 @@ refinements, and the fibres of a measurable map to a finite type) and shows that
 measurability passes from a finer finite partition to a coarser one. It also makes the canonical
 map from a point to its finite-partition index measurable and packages the canonical finite
 partitions of a countably generated measurable space as `Finpartition`s.
+
+`TauCeti.OneSplitPartitions` describes measurable partition chains that split one part at each
+step; such chains can be transported along measurable embeddings.
 -/
 
 public section
@@ -220,3 +224,60 @@ theorem measurableSet_of_mem_of_le {u : Set Ω} {P Q : Finpartition u}
     hQ q (Finset.mem_filter.1 hq).1
 
 end Finpartition
+
+namespace TauCeti
+
+variable {Ω : Type*} [MeasurableSpace Ω]
+
+/-- `P 0, …, P N` are finite partitions of `s` into nonempty measurable sets, each refining the
+previous one and having exactly one more part. Thus each step splits one part into two and keeps
+the others. The values `P j` for `j > N` are not constrained. -/
+structure OneSplitPartitions (s : Set Ω) (N : ℕ) (P : ℕ → Finset (Set Ω)) : Prop where
+  measurableSet_of_mem : ∀ j ≤ N, ∀ A ∈ P j, MeasurableSet A
+  nonempty_of_mem : ∀ j ≤ N, ∀ A ∈ P j, A.Nonempty
+  subset_of_mem : ∀ j ≤ N, ∀ A ∈ P j, A ⊆ s
+  existsUnique_mem : ∀ j ≤ N, ∀ ω ∈ s, ∃! A, A ∈ P j ∧ ω ∈ A
+  card_succ : ∀ j < N, (P (j + 1)).card = (P j).card + 1
+  exists_superset_of_mem : ∀ j < N, ∀ A ∈ P (j + 1), ∃ B ∈ P j, A ⊆ B
+
+/-- One-split partitions of `s` are carried by a measurable embedding `e` to one-split partitions
+of `e '' s`. -/
+theorem OneSplitPartitions.image {Ω' : Type*} [MeasurableSpace Ω'] [DecidableEq (Set Ω)]
+    {e : Ω' → Ω} (he : MeasurableEmbedding e) {s : Set Ω'} {N : ℕ} {P : ℕ → Finset (Set Ω')}
+    (hP : OneSplitPartitions s N P) :
+    OneSplitPartitions (e '' s) N fun j ↦ (P j).image (e '' ·) where
+  measurableSet_of_mem j hj A hA := by
+    obtain ⟨A', hA', rfl⟩ := Finset.mem_image.1 hA
+    exact he.measurableSet_image' (hP.measurableSet_of_mem j hj A' hA')
+  nonempty_of_mem j hj A hA := by
+    obtain ⟨A', hA', rfl⟩ := Finset.mem_image.1 hA
+    exact (hP.nonempty_of_mem j hj A' hA').image e
+  subset_of_mem j hj A hA := by
+    obtain ⟨A', hA', rfl⟩ := Finset.mem_image.1 hA
+    exact image_mono (hP.subset_of_mem j hj A' hA')
+  existsUnique_mem j hj ω hω := by
+    obtain ⟨x, hx, rfl⟩ := hω
+    obtain ⟨A, ⟨hA, hxA⟩, huniq⟩ := hP.existsUnique_mem j hj x hx
+    refine ⟨e '' A, ⟨Finset.mem_image_of_mem _ hA, mem_image_of_mem e hxA⟩, ?_⟩
+    rintro B ⟨hB, hxB⟩
+    obtain ⟨B', hB', rfl⟩ := Finset.mem_image.1 hB
+    rw [huniq B' ⟨hB', he.injective.mem_set_image.1 hxB⟩]
+  card_succ j hj := by
+    simp only [Finset.card_image_of_injective _ (image_injective.2 he.injective),
+      hP.card_succ j hj]
+  exists_superset_of_mem j hj A hA := by
+    obtain ⟨A', hA', rfl⟩ := Finset.mem_image.1 hA
+    obtain ⟨B, hB, hAB⟩ := hP.exists_superset_of_mem j hj A' hA'
+    exact ⟨e '' B, Finset.mem_image_of_mem _ hB, image_mono hAB⟩
+
+/-- A chain of single splits of measurable partitions of the whole space is a
+`TauCeti.OneSplitPartitions` of `univ`. -/
+theorem oneSplitPartitions_univ {N : ℕ} {R : ℕ → Finset (Set Ω)} {S : ℕ → Set Ω}
+    (hR : ∀ i ≤ N, (∀ A ∈ R i, MeasurableSet A) ∧
+      Setoid.IsPartition (R i : Set (Set Ω))) (hRs : ∀ i < N, IsSplit (R i) (R (i + 1)) (S i)) :
+    OneSplitPartitions univ N R :=
+  ⟨fun j hj => (hR j hj).1, fun j hj _ hA => Setoid.nonempty_of_mem_partition (hR j hj).2 hA,
+    fun _ _ _ _ => subset_univ _, fun j hj ω _ => (hR j hj).2.2 ω, fun j hj => (hRs j hj).card_eq,
+    fun j hj => (hRs j hj).exists_superset⟩
+
+end TauCeti

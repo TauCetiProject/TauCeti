@@ -21,6 +21,7 @@ including the initial value at `j = 0`.
 public section
 
 open MeasureTheory Finset
+open scoped ENNReal NNReal
 
 namespace TauCeti
 
@@ -47,29 +48,43 @@ theorem ae_sum_diffCoeff_smul_eq [DiscreteMeasurableSpace K] [Fintype K]
     [IsFiniteMeasure ν] (g : ℕ → K → E) :
     ∀ᵐ x ∂ν, ∀ j, ∑ y, diffCoeff ν F j x y • g j y = condDiff ν F (g j) j x := by
   classical
-  have hproj (i : ℕ) : ∀ᵐ x ∂ν, ∀ y : K,
-      ν[fun z ↦ (Pi.single z (1 : ℝ) : K → ℝ) | F i] x y =
-        ν[Set.indicator {y} (fun _ ↦ (1 : ℝ)) | F i] x := by
-    rw [ae_all_iff]
-    intro y
-    have hind : (fun z : K ↦ (Pi.single z (1 : ℝ) : K → ℝ) y) =
-        Set.indicator {y} (fun _ ↦ (1 : ℝ)) := by
-      funext z
-      simp [Pi.single_apply, Set.indicator, eq_comm]
-    have h := (ContinuousLinearMap.proj y : (K → ℝ) →L[ℝ] ℝ).comp_condExp_comm
-      (m := F i) (μ := ν) (f := fun z ↦ (Pi.single z (1 : ℝ) : K → ℝ))
-      Integrable.of_finite
-    simp only [Function.comp_def, ContinuousLinearMap.proj_apply, hind] at h
-    filter_upwards [h] with x hx using hx
   rw [ae_all_iff]
   intro j
   filter_upwards [condExp_ae_eq_sum_smul ν (F j) (g j),
-    condExp_ae_eq_sum_smul ν (F (j - 1)) (g j), hproj j, hproj (j - 1)]
-    with x h₁ h₂ h₃ h₄
+    condExp_ae_eq_sum_smul ν (F (j - 1)) (g j)] with x h₁ h₂
   simp only [diffCoeff_def, condDiff_def, h₁, h₂]
-  simp_rw [h₃, h₄]
   split_ifs
   · simp
   · simp [sub_smul, Finset.sum_sub_distrib]
+
+/-- **The difference matrix at the exponent `∞`.** For every Banach space `X`, the matrix of
+`u ↦ (E₀ u, E₁ u - E₀ u, …, Eₙ u - E_{n-1} u)` maps `L^∞(ν; X)` to `L^∞(ν ⊗ count; X)` with
+constant `2`, by conditional expectation contraction and the triangle inequality. -/
+theorem eLpNorm_sum_diffCoeff_smul_top_le [DiscreteMeasurableSpace K] [Fintype K]
+    [IsFiniteMeasure ν] (n : ℕ) (u : K → E) :
+    eLpNorm (fun z : K × Fin (n + 1) ↦ ∑ y, diffCoeff ν F z.2 z.1 y • u y) ∞
+      (ν.prod Measure.count) ≤ 2 * eLpNorm u ∞ ν := by
+  have hcond : ∀ᵐ x ∂ν, ∀ j, ‖ν[u | F j] x‖ₑ ≤ eLpNorm u ∞ ν := by
+    rw [ae_all_iff]
+    intro j
+    filter_upwards [ae_le_eLpNormEssSup (f := ν[u | F j]) (μ := ν)] with x hx
+    rw [← eLpNorm_exponent_top (.of_discrete : AEStronglyMeasurable ν[u | F j] ν)] at hx
+    exact hx.trans (eLpNorm_condExp_le_eLpNorm u le_top)
+  have hdiff : ∀ᵐ x ∂ν, ∀ j, ‖condDiff ν F u j x‖ₑ ≤ 2 * eLpNorm u ∞ ν := by
+    filter_upwards [hcond] with x hx j
+    cases j with
+    | zero =>
+      simpa only [condDiff_zero, two_mul] using
+        (hx 0).trans (le_self_add : eLpNorm u ∞ ν ≤ eLpNorm u ∞ ν + eLpNorm u ∞ ν)
+    | succ j =>
+      rw [condDiff_succ, two_mul]
+      exact eNorm_sub_le.trans (add_le_add (hx (j + 1)) (hx j))
+  rw [eLpNorm_exponent_top (by fun_prop)]
+  refine eLpNormEssSup_le_of_ae_eNorm_bound ?_
+  filter_upwards [Measure.quasiMeasurePreserving_fst.ae
+    (ae_sum_diffCoeff_smul_eq (ν := ν) (F := F) fun _ ↦ u),
+    Measure.quasiMeasurePreserving_fst.ae hdiff] with z hz hz'
+  rw [hz z.2]
+  exact hz' z.2
 
 end TauCeti

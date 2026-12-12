@@ -43,7 +43,7 @@ scalar matrix.
   `a` up to null sets, `μ[f | a]` is almost everywhere the sum over the cells of the indicator of
   the average of `f` over each cell.
 * `TauCeti.condExp_ae_eq_sum_smul`: on a finite discrete space, `μ[g | m]` is almost everywhere
-  `x ↦ ∑ y, μ[fun z ↦ Pi.single z 1 | m] x y • g y`.
+  `x ↦ ∑ y, μ[Set.indicator {y} (fun _ ↦ 1) | m] x • g y`.
 -/
 
 public section
@@ -130,17 +130,19 @@ end AePartition
 
 section Matrix
 
-variable {α F : Type*} [Fintype α] [DecidableEq α] [MeasurableSpace α] [DiscreteMeasurableSpace α]
+variable {α F : Type*} [Fintype α] [MeasurableSpace α] [DiscreteMeasurableSpace α]
   [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F]
 
 /-- **The conditional expectation on a finite discrete space is a scalar matrix.** For a finite
 measure `μ` and a sub-σ-algebra `m`, the conditional expectation of every function `g` with values
 in a real Banach space is almost everywhere `x ↦ ∑ y, a x y • g y`, where
-`a = μ[fun z ↦ Pi.single z 1 | m]` is the conditional expectation of the point masses. The matrix
+`a x y = μ[Set.indicator {y} (fun _ ↦ 1) | m] x` is the conditional expectation of each
+singleton indicator. The matrix
 `a` depends neither on `g` nor on its target space. -/
 theorem condExp_ae_eq_sum_smul (μ : Measure α) [IsFiniteMeasure μ] (m : MeasurableSpace α)
     (g : α → F) :
-    μ[g | m] =ᵐ[μ] fun x ↦ ∑ y, μ[fun z ↦ (Pi.single z (1 : ℝ) : α → ℝ) | m] x y • g y := by
+    μ[g | m] =ᵐ[μ] fun x ↦ ∑ y, μ[Set.indicator {y} (fun _ ↦ (1 : ℝ)) | m] x • g y := by
+  classical
   -- `g` is the image of the point masses under the linear map `c ↦ ∑ y, c y • g y`.
   set L : (α → ℝ) →L[ℝ] F := ∑ y, (ContinuousLinearMap.proj y).smulRight (g y)
   have hL (c : α → ℝ) : L c = ∑ y, c y • g y := by simp [L]
@@ -150,8 +152,23 @@ theorem condExp_ae_eq_sum_smul (μ : Measure α) [IsFiniteMeasure μ] (m : Measu
   have h := L.comp_condExp_comm (m := m) (μ := μ) (f := fun z ↦ (Pi.single z (1 : ℝ) : α → ℝ))
     Integrable.of_finite
   rw [hg] at h
-  filter_upwards [h] with x hx
+  have hproj : ∀ᵐ x ∂μ, ∀ y : α,
+      μ[fun z ↦ (Pi.single z (1 : ℝ) : α → ℝ) | m] x y =
+        μ[Set.indicator {y} (fun _ ↦ (1 : ℝ)) | m] x := by
+    rw [ae_all_iff]
+    intro y
+    have hind : (fun z : α ↦ (Pi.single z (1 : ℝ) : α → ℝ) y) =
+        Set.indicator {y} (fun _ ↦ (1 : ℝ)) := by
+      funext z
+      simp [Pi.single_apply, Set.indicator, eq_comm]
+    have hp := (ContinuousLinearMap.proj y : (α → ℝ) →L[ℝ] ℝ).comp_condExp_comm
+      (m := m) (μ := μ) (f := fun z ↦ (Pi.single z (1 : ℝ) : α → ℝ))
+      Integrable.of_finite
+    simp only [Function.comp_def, ContinuousLinearMap.proj_apply, hind] at hp
+    filter_upwards [hp] with x hx using hx
+  filter_upwards [h, hproj] with x hx hp
   rw [← hx, Function.comp_apply, hL]
+  simp_rw [hp]
 
 end Matrix
 
