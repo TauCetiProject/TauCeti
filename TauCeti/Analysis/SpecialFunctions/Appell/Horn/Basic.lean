@@ -43,7 +43,9 @@ this bounds `(β)ₖ (β′)₋ₖ` by `C σ^(2|k|)`; for `G₃` it bounds `(α)
 Analyticity then follows from `Complex.analyticOnNhd_tsum_mul_pow_mul_pow`.
 
 Adapted from `lean-DLMF` (https://github.com/bjbraams/lean-DLMF),
-`DLMF/GeneralizedHypergeometric/Appell/SeriesAndDifferentialEquations.lean`.
+`DLMF/GeneralizedHypergeometric/Appell/SeriesAndDifferentialEquations.lean`; the coefficient
+recurrences are adapted from `DLMF/GeneralizedHypergeometric/Appell/HornDifferentialEquations.lean`
+of the same project.
 
 ## Main definitions
 
@@ -51,13 +53,21 @@ Adapted from `lean-DLMF` (https://github.com/bjbraams/lean-DLMF),
   symbol `(a)ₖ` when neither `a` nor `a + k` is a nonpositive integer.
 * `Complex.hornG3Domain`: the domain `‖x‖ + ‖y‖ < 1/4`.
 * `Complex.hornG2`, `Complex.hornG3`: Horn's series.
+* `Complex.hornG2Coeff`, `Complex.hornG3Coeff`: their coefficients.
 
 The bidisc `Complex.appellBidisc` comes from `TauCeti.Analysis.SpecialFunctions.Appell.Domains`.
 
 ## Main results
 
-* `Complex.pochZ_add_one`: the shift recurrence away from a zero shifted parameter.
+* `Complex.pochZ_add_one`: the shift recurrence away from a zero shifted parameter, and
+  `Complex.pochZ_add_one_of_forall_ne`: at every index, for `a` not a positive integer.
 * `Complex.summable_hornG2`, `Complex.summable_hornG3`: absolute convergence.
+* `Complex.hornG2_eq_tsum`, `Complex.hornG3_eq_tsum`: the series as double power series in the
+  coefficients `Complex.hornG2Coeff`, `Complex.hornG3Coeff`, with
+  `Complex.summable_norm_hornG2Coeff`, `Complex.summable_norm_hornG3Coeff` and the symmetries
+  `Complex.hornG2Coeff_swap`, `Complex.hornG3Coeff_swap`.
+* `Complex.hornG2Coeff_recurrence_left`, `Complex.hornG3Coeff_recurrence_left`: the coefficient
+  recurrences in the first index, from `Γ(z + 1) = z Γ(z)`.
 * `Complex.analyticOnNhd_hornG2`, `Complex.analyticOnNhd_hornG3`: analyticity.
 -/
 
@@ -98,6 +108,20 @@ theorem pochZ_add_one (a : ℂ) (k : ℤ) (h : a + k ≠ 0) :
 theorem pochZ_eq_zero_of_add_eq_neg_natCast {a : ℂ} {k : ℤ} {j : ℕ}
     (h : a + k = -j) : pochZ a k = 0 := by
   simp [pochZ_def, h, Gamma_neg_nat_eq_zero]
+
+/-- The shift recurrence for the integer-index Gamma quotient holds for every index `k` when `a`
+is not a positive integer: where `a + k = 0`, the parameter `a = -k` is a nonpositive integer
+and both sides vanish. -/
+theorem pochZ_add_one_of_forall_ne {a : ℂ} (ha : ∀ n : ℕ, a ≠ n + 1) (k : ℤ) :
+    pochZ a (k + 1) = (a + k) * pochZ a k := by
+  by_cases h : a + k = 0
+  · rw [h, zero_mul]
+    obtain ⟨j, rfl | rfl⟩ := Int.eq_nat_or_neg k
+    · rw [show a = -(j : ℂ) by push_cast at h; linear_combination h, pochZ_neg_natCast_left]
+    · rcases j with _ | j
+      · rw [show a = -((0 : ℕ) : ℂ) by simpa using h, pochZ_neg_natCast_left]
+      · exact absurd (by push_cast at h; linear_combination h) (ha j)
+  · exact pochZ_add_one a k h
 
 /-- At index zero the Gamma quotient is `1` away from the nonpositive integers. -/
 @[simp] theorem pochZ_zero {a : ℂ} (ha : ∀ m : ℕ, a ≠ -m) : pochZ a 0 = 1 := by
@@ -350,6 +374,46 @@ theorem analyticOnNhd_hornG2 (a a' b b' : ℂ) :
   simp_rw [hornG2_def]
   exact analyticOnNhd_tsum_mul_pow_mul_pow_div hs q ⟨by linarith, by linarith⟩
 
+/-- The coefficient of `xᵐ yⁿ` in `G₂(α, α′; β, β′; x, y)`. -/
+def hornG2Coeff (a a' b b' : ℂ) (p : ℕ × ℕ) : ℂ :=
+  (ascPochhammer ℂ p.1).eval a * (ascPochhammer ℂ p.2).eval a' * pochZ b ((p.2 : ℤ) - p.1) *
+    pochZ b' ((p.1 : ℤ) - p.2) / (p.1 ! * p.2 ! : ℂ)
+
+/-- `G₂` as the double power series with coefficients `Complex.hornG2Coeff`. -/
+theorem hornG2_eq_tsum (a a' b b' x y : ℂ) :
+    hornG2 a a' b b' x y = ∑' p : ℕ × ℕ, hornG2Coeff a a' b b' p * x ^ p.1 * y ^ p.2 :=
+  (hornG2_def a a' b b' x y).trans (tsum_congr fun p => by rw [hornG2Coeff]; ring)
+
+/-- The double power series of `G₂` converges absolutely on the bidisc. -/
+theorem summable_norm_hornG2Coeff (a a' b b' : ℂ) {x y : ℂ} (h : (x, y) ∈ appellBidisc) :
+    Summable fun p : ℕ × ℕ => ‖hornG2Coeff a a' b b' p * x ^ p.1 * y ^ p.2‖ :=
+  (summable_hornG2 h).congr fun p => by rw [hornG2Coeff]; ring_nf
+
+/-- The coefficients of `G₂` are symmetric under swapping the two variables together with the
+two pairs of parameters. -/
+theorem hornG2Coeff_swap (a a' b b' : ℂ) (m n : ℕ) :
+    hornG2Coeff a a' b b' (m, n) = hornG2Coeff a' a b' b (n, m) := by
+  simp only [hornG2Coeff]
+  ring
+
+/-- The first-index recurrence
+`(m + 1)(β + n − m − 1) c_{m+1,n} = (α + m)(β′ + m − n) c_{m,n}` of the coefficients of `G₂`,
+when neither `β` nor `β′` is a positive integer. -/
+theorem hornG2Coeff_recurrence_left (a a' : ℂ) {b b' : ℂ} (hb : ∀ n : ℕ, b ≠ n + 1)
+    (hb' : ∀ n : ℕ, b' ≠ n + 1) (m n : ℕ) :
+    (m + 1 : ℂ) * (b + n - m - 1) * hornG2Coeff a a' b b' (m + 1, n) =
+      (a + m) * (b' + m - n) * hornG2Coeff a a' b b' (m, n) := by
+  have h₁ := pochZ_add_one_of_forall_ne hb ((n : ℤ) - (m + 1))
+  have h₂ := pochZ_add_one_of_forall_ne hb' ((m : ℤ) - n)
+  rw [show (n : ℤ) - (m + 1) + 1 = n - m by ring] at h₁
+  rw [show (m : ℤ) - n + 1 = (m + 1 : ℕ) - n by push_cast; ring] at h₂
+  have hm : (m ! : ℂ) ≠ 0 := Nat.cast_ne_zero.2 m.factorial_ne_zero
+  have hn : (n ! : ℂ) ≠ 0 := Nat.cast_ne_zero.2 n.factorial_ne_zero
+  simp only [hornG2Coeff, h₁, h₂, ascPochhammer_succ_eval, Nat.factorial_succ]
+  push_cast
+  field_simp
+  ring
+
 /-! ### Horn's `G₃` -/
 
 /-- Horn's `G₃(α, α′; x, y)` (DLMF 16.14.6), for `α, α′ ∉ ℤ`. -/
@@ -404,5 +468,45 @@ theorem analyticOnNhd_hornG3 (a a' : ℂ) :
         linarith)
   simp_rw [hornG3_def]
   exact analyticOnNhd_tsum_mul_pow_mul_pow_div hs q ⟨by linarith, by linarith⟩
+
+/-- The coefficient of `xᵐ yⁿ` in `G₃(α, α′; x, y)`. -/
+def hornG3Coeff (a a' : ℂ) (p : ℕ × ℕ) : ℂ :=
+  pochZ a (2 * (p.2 : ℤ) - p.1) * pochZ a' (2 * (p.1 : ℤ) - p.2) / (p.1 ! * p.2 ! : ℂ)
+
+/-- `G₃` as the double power series with coefficients `Complex.hornG3Coeff`. -/
+theorem hornG3_eq_tsum (a a' x y : ℂ) :
+    hornG3 a a' x y = ∑' p : ℕ × ℕ, hornG3Coeff a a' p * x ^ p.1 * y ^ p.2 :=
+  (hornG3_def a a' x y).trans (tsum_congr fun p => by rw [hornG3Coeff]; ring)
+
+/-- The double power series of `G₃` converges absolutely on `‖x‖ + ‖y‖ < 1/4`. -/
+theorem summable_norm_hornG3Coeff (a a' : ℂ) {x y : ℂ} (h : (x, y) ∈ hornG3Domain) :
+    Summable fun p : ℕ × ℕ => ‖hornG3Coeff a a' p * x ^ p.1 * y ^ p.2‖ :=
+  (summable_hornG3 h).congr fun p => by rw [hornG3Coeff]; ring_nf
+
+/-- The coefficients of `G₃` are symmetric under swapping the two variables together with the
+two parameters. -/
+theorem hornG3Coeff_swap (a a' : ℂ) (m n : ℕ) :
+    hornG3Coeff a a' (m, n) = hornG3Coeff a' a (n, m) := by
+  simp only [hornG3Coeff]
+  ring
+
+/-- The first-index recurrence
+`(m + 1)(α + 2n − m − 1) c_{m+1,n} = (α′ + 2m − n)(α′ + 2m − n + 1) c_{m,n}` of the
+coefficients of `G₃`, when neither `α` nor `α′` is a positive integer. -/
+theorem hornG3Coeff_recurrence_left {a a' : ℂ} (ha : ∀ n : ℕ, a ≠ n + 1)
+    (ha' : ∀ n : ℕ, a' ≠ n + 1) (m n : ℕ) :
+    (m + 1 : ℂ) * (a + 2 * n - m - 1) * hornG3Coeff a a' (m + 1, n) =
+      (a' + 2 * m - n) * (a' + 2 * m - n + 1) * hornG3Coeff a a' (m, n) := by
+  have h₁ := pochZ_add_one_of_forall_ne ha (2 * (n : ℤ) - (m + 1))
+  have h₂ := pochZ_add_one_of_forall_ne ha' (2 * (m : ℤ) - n)
+  have h₃ := pochZ_add_one_of_forall_ne ha' (2 * (m : ℤ) - n + 1)
+  rw [show 2 * (n : ℤ) - (m + 1) + 1 = 2 * n - m by ring] at h₁
+  rw [show 2 * (m : ℤ) - n + 1 + 1 = 2 * (m + 1 : ℕ) - n by push_cast; ring, h₂] at h₃
+  have hm : (m ! : ℂ) ≠ 0 := Nat.cast_ne_zero.2 m.factorial_ne_zero
+  have hn : (n ! : ℂ) ≠ 0 := Nat.cast_ne_zero.2 n.factorial_ne_zero
+  simp only [hornG3Coeff, h₁, h₃, Nat.factorial_succ]
+  push_cast
+  field_simp
+  ring
 
 end Complex
