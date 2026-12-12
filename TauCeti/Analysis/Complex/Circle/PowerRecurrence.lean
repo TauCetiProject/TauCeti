@@ -36,7 +36,8 @@ theorem frequently_mul_norm_pow_le_re_pow {ι : Type*} [Finite ι] (z : ι → �
     exact hcont.continuousAt.tendsto.eventually_const_lt (by simpa using hc)
   refine ((mapClusterPt_one_atTop_pow u).frequently hU).mono fun n hn i ↦ ?_
   have hi : c ≤ ((u i : ℂ) ^ n).re := by simpa using (hn i).le
-  have hpolar : (‖z i‖ : ℂ) * (u i : ℂ) = z i := norm_mul_exp_arg_mul_I _
+  have hpolar : (‖z i‖ : ℂ) * (u i : ℂ) = z i := by
+    simpa only [u, Circle.coe_exp] using norm_mul_exp_arg_mul_I (z i)
   calc
     _ ≤ ‖z i‖ ^ n * ((u i : ℂ) ^ n).re := by rw [mul_comm c]; gcongr
     _ = _ := by rw [← re_ofReal_mul, ofReal_pow, ← mul_pow, hpolar]
