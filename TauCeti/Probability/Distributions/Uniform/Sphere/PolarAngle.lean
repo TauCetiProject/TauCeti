@@ -19,7 +19,7 @@ point `x` with a unit vector `η` has the density `c_n (1 - t²)^{(n-3)/2}` on `
 
 * `TauCeti.Probability.polarConstant_pos`: `c_n > 0` for `n ≥ 2`.
 * `TauCeti.Probability.integral_inner_uniformSphereMeasure`: the polar-angle density,
-  `∫ f(⟪η, x⟫) dσ(x) = c_n ∫_{-1}^{1} f(t) (1 - t²)^{(n-3)/2} dt`.
+  `∫ f(⟪η, x⟫) dσ(x) = c_n • ∫_{-1}^{1} (1 - t²)^{(n-3)/2} • f(t) dt`.
 
 ## References
 
@@ -87,14 +87,15 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
   [MeasurableSpace E] [BorelSpace E]
 
 /-- **The polar-angle density.** For a real inner product space of dimension `n ≥ 2`, a unit
-vector `η` and `f` a.e.-strongly measurable on `(-1, 1)`,
-`∫ f(⟪η, x⟫) dσ(x) = c_n ∫_{-1}^{1} f(t) (1 - t²)^{(n-3)/2} dt`, where `σ` is the uniform law on
-the unit sphere (Vilenkin–Klimyk, §9.1.9). -/
+vector `η` and `f` valued in a real normed space and a.e.-strongly measurable on `(-1, 1)`,
+`∫ f(⟪η, x⟫) dσ(x) = c_n • ∫_{-1}^{1} (1 - t²)^{(n-3)/2} • f(t) dt`, where `σ` is the uniform
+law on the unit sphere (Vilenkin–Klimyk, §9.1.9). -/
 theorem integral_inner_uniformSphereMeasure (hn : 2 ≤ Module.finrank ℝ E) {η : E} (hη : ‖η‖ = 1)
-    {f : ℝ → ℝ} (hf : AEStronglyMeasurable f (volume.restrict (Ioo (-1) 1))) :
+    {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    {f : ℝ → F} (hf : AEStronglyMeasurable f (volume.restrict (Ioo (-1) 1))) :
     ∫ x : sphere (0 : E) 1, f ⟪η, (x : E)⟫_ℝ ∂uniformSphereMeasure E =
-      polarConstant (Module.finrank ℝ E) *
-        ∫ t in Ioo (-1 : ℝ) 1, f t * (1 - t ^ 2) ^ (((Module.finrank ℝ E : ℝ) - 3) / 2) := by
+      polarConstant (Module.finrank ℝ E) •
+        ∫ t in Ioo (-1 : ℝ) 1, (1 - t ^ 2) ^ (((Module.finrank ℝ E : ℝ) - 3) / 2) • f t := by
   set n := Module.finrank ℝ E
   set a : ℝ := ((n : ℝ) - 1) / 2
   let W (t : ℝ) := (1 - t ^ 2) ^ (((n : ℝ) - 3) / 2)
@@ -125,17 +126,17 @@ theorem integral_inner_uniformSphereMeasure (hn : 2 ≤ Module.finrank ℝ E) {�
       rw [← hmap]
       exact (integral_map hmeas.aemeasurable (hmap ▸ hf.mono_ac hac)).symm
     _ = ∫ t, (Ioo (-1 : ℝ) 1).indicator
-          (fun t ↦ (ProbabilityTheory.beta (1 / 2) a)⁻¹ * (f t * W t)) t := by
+          (fun t ↦ (ProbabilityTheory.beta (1 / 2) a)⁻¹ • (W t • f t)) t := by
       rw [integral_withDensity_eq_integral_toReal_smul hd hfinite]
       refine integral_congr_ae (Filter.Eventually.of_forall fun t ↦ ?_)
       by_cases ht : t ∈ Ioo (-1 : ℝ) 1
       · have hbase : 0 ≤ 1 - t ^ 2 := by nlinarith [ht.1, ht.2]
         simp only [d]
         rw [indicator_of_mem ht, indicator_of_mem ht,
-          ENNReal.toReal_ofReal (div_nonneg (Real.rpow_nonneg hbase _) hβ.le), smul_eq_mul]
-        ring
+          ENNReal.toReal_ofReal (div_nonneg (Real.rpow_nonneg hbase _) hβ.le),
+          smul_smul, div_eq_mul_inv, mul_comm]
       · simp [d, ht]
     _ = _ := by
-      rw [integral_indicator measurableSet_Ioo, integral_const_mul, polarConstant_eq_inv_beta]
+      rw [integral_indicator measurableSet_Ioo, integral_smul, polarConstant_eq_inv_beta]
 
 end TauCeti.Probability
