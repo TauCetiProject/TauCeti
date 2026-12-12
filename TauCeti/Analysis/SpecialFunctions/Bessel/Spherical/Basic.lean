@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SpecialFunctions.Bessel.HalfOrder
+public import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
 import TauCeti.Algebra.Ring.Parity
 import TauCeti.Analysis.SpecialFunctions.Pow.TwoDivPi
 import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.SquareArgument
@@ -60,7 +61,17 @@ and `y_n` (DLMF 10.47.1), and the modified equation `z² w′′ + 2z w′ − (
 * `Complex.modifiedSphericalBesselI1_eq_besselI`, `Complex.modifiedSphericalBesselI2_eq_besselI`:
   DLMF 10.47.7 and 10.47.8;
 * `Complex.sphericalBesselJ_ode`, `Complex.sphericalBesselY_ode`: DLMF 10.47.1;
-* `Complex.modifiedSphericalBesselI1_ode`, `Complex.modifiedSphericalBesselI2_ode`: DLMF 10.47.2.
+* `Complex.modifiedSphericalBesselI1_ode`, `Complex.modifiedSphericalBesselI2_ode`: DLMF 10.47.2;
+* `Complex.sphericalBessel_ode_linearCombination`: linearity of the spherical equations;
+* `Complex.sphericalBesselJ_add_sphericalBesselY_ode`,
+  `Complex.modifiedSphericalBesselI1_add_modifiedSphericalBesselI2_ode`: arbitrary linear
+  combinations solve the respective equations, including at zero;
+* `Complex.sphericalBesselJ_I_mul`, `Complex.sphericalBesselY_I_mul`: interrelations at `iz`;
+* `Complex.sphericalBesselJ_neg`, `Complex.sphericalBesselY_neg`,
+  `Complex.modifiedSphericalBesselI1_neg`, `Complex.modifiedSphericalBesselI2_neg`: reflection;
+* `Complex.analyticAt_sphericalBesselJ`, `Complex.analyticAt_modifiedSphericalBesselI1`:
+  entire functions; `Complex.analyticAt_sphericalBesselY`,
+  `Complex.analyticAt_modifiedSphericalBesselI2`: analyticity off zero.
 
 ## References
 
@@ -123,6 +134,84 @@ theorem modifiedSphericalBesselI1_def (n : ℕ) (z : ℂ) :
 theorem modifiedSphericalBesselI2_def (n : ℕ) (z : ℂ) :
     modifiedSphericalBesselI2 n z = (Real.sqrt Real.pi : ℂ) / 2 * (z / 2) ^ (-((n : ℤ) + 1)) *
       regularizedHGFun 0 {1 / 2 - (n : ℂ)} ((z / 2) ^ 2) := by rfl
+
+/-- `j_n(iz) = iⁿ i⁽¹⁾_n(z)`, that is `i⁽¹⁾_n(z) = i^{−n} j_n(iz)` (DLMF §10.47(iv)). -/
+theorem sphericalBesselJ_I_mul (n : ℕ) (z : ℂ) :
+    sphericalBesselJ n (I * z) = I ^ n * modifiedSphericalBesselI1 n z := by
+  rw [sphericalBesselJ_def, modifiedSphericalBesselI1_def, mul_div_assoc]
+  simp only [mul_pow, I_sq, neg_one_mul, neg_neg]
+  ring
+
+/-- `y_n(iz) = i^{n+1} i⁽²⁾_n(z)` (DLMF §10.47(iv)); at `z = 0` both sides are `0`. -/
+theorem sphericalBesselY_I_mul (n : ℕ) (z : ℂ) :
+    sphericalBesselY n (I * z) = I ^ (n + 1) * modifiedSphericalBesselI2 n z := by
+  have hI : I ^ (-((n : ℤ) + 1)) = (-1) ^ (n + 1) * I ^ (n + 1) := by
+    rw [← Int.negSucc_eq, zpow_negSucc, ← inv_pow, inv_I, neg_pow]
+  simp only [sphericalBesselY_def, modifiedSphericalBesselI2_def, mul_div_assoc,
+    mul_zpow, hI, mul_pow, I_sq, neg_one_mul, neg_neg]
+  ring_nf
+  simp only [mul_comm n 2, (even_two_mul n).neg_one_pow, mul_one]
+
+/-- `j_n(−z) = (−1)ⁿ j_n(z)` (DLMF §10.47(v)). -/
+@[simp] theorem sphericalBesselJ_neg (n : ℕ) (z : ℂ) :
+    sphericalBesselJ n (-z) = (-1) ^ n * sphericalBesselJ n z := by
+  rw [sphericalBesselJ_def, sphericalBesselJ_def, neg_div, neg_sq, neg_pow]
+  ring
+
+/-- `y_n(−z) = (−1)^{n+1} y_n(z)` (DLMF §10.47(v)). -/
+@[simp] theorem sphericalBesselY_neg (n : ℕ) (z : ℂ) :
+    sphericalBesselY n (-z) = (-1) ^ (n + 1) * sphericalBesselY n z := by
+  simp only [sphericalBesselY_def, neg_div, neg_sq]
+  rw [← Int.negSucc_eq]
+  simp only [zpow_negSucc, neg_pow (z / 2), mul_inv, ← inv_pow, inv_neg_one]
+  ring
+
+/-- `i⁽¹⁾_n(−z) = (−1)ⁿ i⁽¹⁾_n(z)` (DLMF §10.47(v)). -/
+@[simp] theorem modifiedSphericalBesselI1_neg (n : ℕ) (z : ℂ) :
+    modifiedSphericalBesselI1 n (-z) = (-1) ^ n * modifiedSphericalBesselI1 n z := by
+  rw [modifiedSphericalBesselI1_def, modifiedSphericalBesselI1_def, neg_div, neg_sq, neg_pow]
+  ring
+
+/-- `i⁽²⁾_n(−z) = (−1)^{n+1} i⁽²⁾_n(z)` (DLMF §10.47(v)). -/
+@[simp] theorem modifiedSphericalBesselI2_neg (n : ℕ) (z : ℂ) :
+    modifiedSphericalBesselI2 n (-z) = (-1) ^ (n + 1) * modifiedSphericalBesselI2 n z := by
+  simp only [modifiedSphericalBesselI2_def, neg_div, neg_sq]
+  rw [← Int.negSucc_eq]
+  simp only [zpow_negSucc, neg_pow (z / 2), mul_inv, ← inv_pow, inv_neg_one]
+  ring
+
+/-- `j_n` is entire. -/
+theorem analyticAt_sphericalBesselJ (n : ℕ) (z : ℂ) : AnalyticAt ℂ (sphericalBesselJ n) z := by
+  rw [funext (sphericalBesselJ_def n)]
+  have hF := (analyticAt_regularizedHGFun_zero (b := {(n : ℂ) + 3 / 2}) (-(z / 2) ^ 2)).comp
+    (f := fun w : ℂ => -(w / 2) ^ 2) (by fun_prop)
+  exact (analyticAt_const.mul ((by fun_prop : AnalyticAt ℂ (fun w : ℂ => w / 2) z).pow n)).mul hF
+
+/-- `y_n` is holomorphic off `0`. -/
+theorem analyticAt_sphericalBesselY (n : ℕ) {z : ℂ} (hz : z ≠ 0) :
+    AnalyticAt ℂ (sphericalBesselY n) z := by
+  rw [funext (sphericalBesselY_def n)]
+  have hF := (analyticAt_regularizedHGFun_zero (b := {1 / 2 - (n : ℂ)}) (-(z / 2) ^ 2)).comp
+    (f := fun w : ℂ => -(w / 2) ^ 2) (by fun_prop)
+  exact (analyticAt_const.mul ((by fun_prop : AnalyticAt ℂ (fun w : ℂ => w / 2) z).zpow
+    (div_ne_zero hz two_ne_zero))).mul hF
+
+/-- `i⁽¹⁾_n` is entire. -/
+theorem analyticAt_modifiedSphericalBesselI1 (n : ℕ) (z : ℂ) :
+    AnalyticAt ℂ (modifiedSphericalBesselI1 n) z := by
+  rw [funext (modifiedSphericalBesselI1_def n)]
+  have hF := (analyticAt_regularizedHGFun_zero (b := {(n : ℂ) + 3 / 2}) ((z / 2) ^ 2)).comp
+    (f := fun w : ℂ => (w / 2) ^ 2) (by fun_prop)
+  exact (analyticAt_const.mul ((by fun_prop : AnalyticAt ℂ (fun w : ℂ => w / 2) z).pow n)).mul hF
+
+/-- `i⁽²⁾_n` is holomorphic off `0`. -/
+theorem analyticAt_modifiedSphericalBesselI2 (n : ℕ) {z : ℂ} (hz : z ≠ 0) :
+    AnalyticAt ℂ (modifiedSphericalBesselI2 n) z := by
+  rw [funext (modifiedSphericalBesselI2_def n)]
+  have hF := (analyticAt_regularizedHGFun_zero (b := {1 / 2 - (n : ℂ)}) ((z / 2) ^ 2)).comp
+    (f := fun w : ℂ => (w / 2) ^ 2) (by fun_prop)
+  exact (analyticAt_const.mul ((by fun_prop : AnalyticAt ℂ (fun w : ℂ => w / 2) z).zpow
+    (div_ne_zero hz two_ne_zero))).mul hF
 
 /-- For `z ≠ 0`, the order-zero spherical Bessel function of the first kind is `sin z / z`
 (DLMF 10.49.3). -/
@@ -333,6 +422,66 @@ theorem modifiedSphericalBesselI2_ode (n : ℕ) (z : ℂ) :
     (-((n : ℤ) + 1)) (by push_cast; ring) (f := modifiedSphericalBesselI2 n) (funext fun w => by
       rw [modifiedSphericalBesselI2_def, show (w / 2) ^ 2 = 1 / 4 * w ^ 2 by ring]) hz
   push_cast at h
+  linear_combination h
+
+/-- Linear combinations of `C²` solutions of the spherical equation are solutions.
+The sign parameter `s = 1` gives DLMF 10.47.1, and `s = -1` gives DLMF 10.47.2. -/
+theorem sphericalBessel_ode_linearCombination {f g : ℂ → ℂ} {n : ℕ} {s z : ℂ}
+    (hf : ContDiffAt ℂ 2 f z) (hg : ContDiffAt ℂ 2 g z)
+    (hfode : z ^ 2 * deriv^[2] f z + 2 * z * deriv f z +
+      (s * z ^ 2 - n * (n + 1)) * f z = 0)
+    (hgode : z ^ 2 * deriv^[2] g z + 2 * z * deriv g z +
+      (s * z ^ 2 - n * (n + 1)) * g z = 0) (a b : ℂ) :
+    z ^ 2 * deriv^[2] (fun w => a * f w + b * g w) z +
+      2 * z * deriv (fun w => a * f w + b * g w) z +
+      (s * z ^ 2 - n * (n + 1)) * (a * f z + b * g z) = 0 := by
+  have key (k : ℕ) (hk : k ≤ 2) :
+      iteratedDeriv k (fun w => a * f w + b * g w) z =
+        a * iteratedDeriv k f z + b * iteratedDeriv k g z := by
+    rw [iteratedDeriv_fun_add ((contDiffAt_const.mul hf).of_le (by exact_mod_cast hk))
+      ((contDiffAt_const.mul hg).of_le (by exact_mod_cast hk))]
+    simp only [iteratedDeriv_const_mul_field]
+  have h1 := key 1 (by norm_num)
+  have h2 := key 2 le_rfl
+  simp only [iteratedDeriv_eq_iterate, Function.iterate_one] at h1 h2
+  rw [h1, h2]
+  linear_combination a * hfode + b * hgode
+
+/-- Every linear combination of `j_n` and `y_n` satisfies the spherical Bessel equation
+(DLMF 10.47.1), including at the totalized value at zero. -/
+theorem sphericalBesselJ_add_sphericalBesselY_ode (n : ℕ) (a b z : ℂ) :
+    z ^ 2 * deriv^[2] (fun w => a * sphericalBesselJ n w + b * sphericalBesselY n w) z +
+      2 * z * deriv (fun w => a * sphericalBesselJ n w + b * sphericalBesselY n w) z +
+      (z ^ 2 - n * (n + 1)) * (a * sphericalBesselJ n z + b * sphericalBesselY n z) = 0 := by
+  rcases eq_or_ne z 0 with rfl | hz
+  · rcases n with _ | n
+    · simp
+    · rw [sphericalBesselY_def, zero_div, zero_zpow _ (by omega)]
+      simp [sphericalBesselJ_def]
+  simpa only [one_mul] using sphericalBessel_ode_linearCombination (s := 1)
+    (analyticAt_sphericalBesselJ n z).contDiffAt (analyticAt_sphericalBesselY n hz).contDiffAt
+    (by simpa only [one_mul] using sphericalBesselJ_ode n z)
+    (by simpa only [one_mul] using sphericalBesselY_ode n z) a b
+
+/-- Every linear combination of `i⁽¹⁾_n` and `i⁽²⁾_n` satisfies the modified spherical
+Bessel equation (DLMF 10.47.2), including at the totalized value at zero. -/
+theorem modifiedSphericalBesselI1_add_modifiedSphericalBesselI2_ode (n : ℕ) (a b z : ℂ) :
+    z ^ 2 * deriv^[2]
+        (fun w => a * modifiedSphericalBesselI1 n w + b * modifiedSphericalBesselI2 n w) z +
+      2 * z * deriv
+        (fun w => a * modifiedSphericalBesselI1 n w + b * modifiedSphericalBesselI2 n w) z -
+      (z ^ 2 + n * (n + 1)) *
+        (a * modifiedSphericalBesselI1 n z + b * modifiedSphericalBesselI2 n z) = 0 := by
+  rcases eq_or_ne z 0 with rfl | hz
+  · rcases n with _ | n
+    · simp
+    · rw [modifiedSphericalBesselI2_def, zero_div, zero_zpow _ (by omega)]
+      simp [modifiedSphericalBesselI1_def]
+  have h := sphericalBessel_ode_linearCombination (s := -1)
+    (analyticAt_modifiedSphericalBesselI1 n z).contDiffAt
+    (analyticAt_modifiedSphericalBesselI2 n hz).contDiffAt
+    (n := n) (by linear_combination modifiedSphericalBesselI1_ode n z)
+    (by linear_combination modifiedSphericalBesselI2_ode n z) a b
   linear_combination h
 
 end Complex
