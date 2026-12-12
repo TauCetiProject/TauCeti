@@ -12,11 +12,10 @@ public import Mathlib.Analysis.Calculus.FDeriv.Defs
 public import Mathlib.Analysis.Normed.Module.ContinuousInverse
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.Calculus.FDeriv.Comp
-import Mathlib.Analysis.SpecialFunctions.SmoothTransition
+import TauCeti.Analysis.SpecialFunctions.SmoothTransition.Stage
 import TauCeti.Geometry.Symplectic.Annulus.Collar.Normalization
 import TauCeti.Geometry.Symplectic.Annulus.Segment.JetRemoval
 import TauCeti.Geometry.Symplectic.Annulus.Segment.Straightening
-import TauCeti.Topology.Instances.Real.Strip
 
 /-!
 # Normalizing a diffeomorphism of the strip near the boundary of the square
@@ -37,8 +36,8 @@ to the boundary. The deformation does not move `h` away from the boundary of the
 prescribed `η > 0` every map of the family agrees with `h` at the points `(x, y)` with
 `η ≤ y ≤ 1 - η` and `|x - round x| ≥ η`.
 
-The deformation runs in three stages, joined by smooth changes of time
-(`Real.smoothTransition`), so the whole family is `C^n` jointly in the time and the point.
+The deformation runs in three stages, joined by the smooth changes of time `TauCeti.stageTime`,
+so the whole family is `C^n` jointly in the time and the point.
 
 * **The collars.** `TauCeti.exists_isotopy_eq_self_on_strip_collars` deforms `h` into a map `g`
   equal to the identity on collars of the two lines. Its deformation fixes every segment that `h`
@@ -51,10 +50,10 @@ The deformation runs in three stages, joined by smooth changes of time
   deforms `g ∘ K_1` into a map equal to the identity near the segments. Its deformation fixes every
   point that `g ∘ K_1` fixes, so the collars stay fixed.
 
-The three families are joined additively: with the times `σᵢ(t) = smoothTransition(3 t - i)`, the
-family `A(σ₀(t)) + (B(σ₁(t)) - B(0)) + (C(σ₂(t)) - C(0))` runs through `A`, then `B`, then `C`,
-because each stage ends where the next one begins and at every time at most one of the three times
-`σᵢ(t)` lies strictly between `0` and `1`.
+The three families are joined additively by `TauCeti.exists_contDiff_join_three`: with the stage
+times `σᵢ = TauCeti.stageTime 3 i`, the family `A(σ₀(t)) + (B(σ₁(t)) - B(0)) + (C(σ₂(t)) - C(0))`
+runs through `A`, then `B`, then `C`, because each stage ends where the next one begins and at
+every time at most one of the three times `σᵢ(t)` lies strictly between `0` and `1`.
 
 In the proof that a diffeomorphism of the closed annulus preserving orientation and each boundary
 component is isotopic to the identity, this is the step before Smale's theorem, which applies to
@@ -164,71 +163,6 @@ private theorem exists_isSquareMap_straightening {n : ℕ∞} (hn : 1 ≤ n) {g 
     exacts [(hC 1 ⟨zero_le_one, le_rfl⟩).2.1 p (hcollar p hp (Or.inl hpδ)),
       (hC 1 ⟨zero_le_one, le_rfl⟩).2.1 p (hcollar p hp (Or.inr hpδ)), hC1 p hp hpδ]
 
-/-! ### Joining the stages -/
-
-/-- At every time `t`, at most one of the three stage times `σᵢ(t) = smoothTransition (3 t - i)`,
-`i = 0, 1, 2`, lies strictly between `0` and `1`; the earlier ones are `1` and the later ones
-`0`. -/
-private theorem smoothTransition_stages (t : ℝ) :
-    (Real.smoothTransition (3 * t - 1) = 0 ∧ Real.smoothTransition (3 * t - 2) = 0) ∨
-      (Real.smoothTransition (3 * t) = 1 ∧ Real.smoothTransition (3 * t - 2) = 0) ∨
-      (Real.smoothTransition (3 * t) = 1 ∧ Real.smoothTransition (3 * t - 1) = 1) := by
-  rcases le_total (3 * t) 1 with h1 | h1
-  · exact Or.inl ⟨Real.smoothTransition.zero_of_nonpos (by linarith),
-      Real.smoothTransition.zero_of_nonpos (by linarith)⟩
-  rcases le_total (3 * t) 2 with h2 | h2
-  · exact Or.inr (Or.inl ⟨Real.smoothTransition.one_of_one_le h1,
-      Real.smoothTransition.zero_of_nonpos (by linarith)⟩)
-  · exact Or.inr (Or.inr ⟨Real.smoothTransition.one_of_one_le h1,
-      Real.smoothTransition.one_of_one_le (by linarith)⟩)
-
-/-- Three jointly `C^n` families `A`, `B`, `C` of maps of the plane, each ending where the next
-begins, through maps with a property `Q`, join into one jointly `C^n` family from `A 0` to `C 1`
-through maps with the property `Q`: the family
-`t ↦ A(σ₀(t)) + (B(σ₁(t)) - B(0)) + (C(σ₂(t)) - C(0))`, for the stage times
-`σᵢ(t) = smoothTransition (3 t - i)`. -/
-private theorem exists_join {n : ℕ∞} {A B C : ℝ → ℝ × ℝ → ℝ × ℝ}
-    (hA : ContDiff ℝ n fun q : ℝ × ℝ × ℝ ↦ A q.1 q.2)
-    (hB : ContDiff ℝ n fun q : ℝ × ℝ × ℝ ↦ B q.1 q.2)
-    (hC : ContDiff ℝ n fun q : ℝ × ℝ × ℝ ↦ C q.1 q.2) (hAB : A 1 = B 0) (hBC : B 1 = C 0)
-    {Q : (ℝ × ℝ → ℝ × ℝ) → Prop} (hQA : ∀ s ∈ Icc (0 : ℝ) 1, Q (A s))
-    (hQB : ∀ s ∈ Icc (0 : ℝ) 1, Q (B s)) (hQC : ∀ s ∈ Icc (0 : ℝ) 1, Q (C s)) :
-    ∃ H : ℝ → ℝ × ℝ → ℝ × ℝ, (ContDiff ℝ n fun q : ℝ × ℝ × ℝ ↦ H q.1 q.2) ∧ H 0 = A 0 ∧
-      H 1 = C 1 ∧ ∀ t, Q (H t) := by
-  have hσI (u : ℝ) : Real.smoothTransition u ∈ Icc (0 : ℝ) 1 :=
-    ⟨Real.smoothTransition.nonneg _, Real.smoothTransition.le_one _⟩
-  -- The displacement of a stage from its start, at a `C^n` time `σ`.
-  have hstage (F : ℝ → ℝ × ℝ → ℝ × ℝ) (hF : ContDiff ℝ n fun q : ℝ × ℝ × ℝ ↦ F q.1 q.2)
-      (c : ℝ) : ContDiff ℝ n fun q : ℝ × ℝ × ℝ ↦
-        F (Real.smoothTransition (3 * q.1 - c)) q.2 - F 0 q.2 :=
-    (hF.comp (((Real.smoothTransition.contDiff.comp
-      ((contDiff_const.mul contDiff_id).sub contDiff_const)).comp contDiff_fst).prodMk
-        contDiff_snd)).sub (hF.comp (contDiff_const.prodMk contDiff_snd))
-  obtain ⟨H, hH⟩ : ∃ H : ℝ → ℝ × ℝ → ℝ × ℝ, ∀ t p, H t p = A 0 p +
-      (A (Real.smoothTransition (3 * t - 0)) p - A 0 p) +
-      (B (Real.smoothTransition (3 * t - 1)) p - B 0 p) +
-      (C (Real.smoothTransition (3 * t - 2)) p - C 0 p) := ⟨_, fun _ _ ↦ rfl⟩
-  refine ⟨H, ?_, funext fun p ↦ ?_, funext fun p ↦ ?_, fun t ↦ ?_⟩
-  · simp only [hH]
-    exact (((hA.comp (contDiff_const.prodMk contDiff_snd)).add (hstage A hA 0)).add
-      (hstage B hB 1)).add (hstage C hC 2)
-  · simp [hH, Real.smoothTransition.zero_of_nonpos]
-  · norm_num [hH, Real.smoothTransition.one_of_one_le, hAB, hBC]
-  -- At every time the family is one of `A`, `B` and `C`, at a time in `[0, 1]`.
-  rcases smoothTransition_stages t with ⟨h1, h2⟩ | ⟨h0, h2⟩ | ⟨h0, h1⟩
-  · convert hQA _ (hσI (3 * t - 0)) using 1
-    funext p
-    rw [hH, h1, h2]
-    abel
-  · convert hQB _ (hσI (3 * t - 1)) using 1
-    funext p
-    rw [hH, sub_zero, h0, h2, hAB]
-    abel
-  · convert hQC _ (hσI (3 * t - 2)) using 1
-    funext p
-    rw [hH, sub_zero, h0, h1, hAB, hBC]
-    abel
-
 /-! ### The deformation -/
 
 /-- **Normalizing a diffeomorphism of the strip near the boundary of the square.** Let `h` be a
@@ -286,7 +220,7 @@ theorem exists_isotopy_eq_self_near_strip_collars_and_segments {n : ℕ∞} (hn 
     (g := A 1 ∘ K 1) (hBc.comp (contDiff_prodMk_right 1))
     ((hAs 1 h1).1.comp (hK 1 h1).1 hgd (hKd 1))
     (fun p hp hpδ ↦ by rw [comp_apply, (hK 1 h1).2 p (Or.inr hpδ), hA1 p hp hpδ]) hjet hη
-  obtain ⟨H, hHc, hH0, hH1, hH⟩ := exists_join (B := fun s ↦ A 1 ∘ K s)
+  obtain ⟨H, hHc, hH0, hH1, hH⟩ := exists_contDiff_join_three (B := fun s ↦ A 1 ∘ K s)
     (Q := fun f ↦ IsSquareMap f ∧
       ∀ p : ℝ × ℝ, η ≤ p.2 → p.2 ≤ 1 - η → η ≤ |p.1 - round p.1| → f p = h p)
     (hAc.of_le (by exact_mod_cast le_self_add)) hBc hCc (by simp [hK0]) hC0.symm

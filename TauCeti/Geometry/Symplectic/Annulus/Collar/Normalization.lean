@@ -12,9 +12,8 @@ import Mathlib.Analysis.Calculus.BumpFunction.InnerProduct
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.Calculus.FDeriv.Comp
 import Mathlib.Analysis.Calculus.FDeriv.Prod
-import Mathlib.Analysis.SpecialFunctions.SmoothTransition
 import TauCeti.Analysis.Calculus.FDeriv.Prod
-import TauCeti.Analysis.Normed.Operator.Prod
+import TauCeti.Analysis.SpecialFunctions.SmoothTransition.Stage
 import TauCeti.Geometry.Symplectic.Annulus.Collar.JetRemoval
 import TauCeti.Geometry.Symplectic.Annulus.Collar.Straightening
 import TauCeti.Topology.Instances.Real.Strip
@@ -34,8 +33,8 @@ fixes pointwise: there `h` is tangent to the identity at the ends `(x₀, 0)` an
 jet corrections below fix the vertical line `x = x₀`, and the straightenings fix every point that
 the map they straighten fixes.
 
-The deformation runs in three stages, joined by smooth changes of time
-(`Real.smoothTransition`), so the whole family is `C^n` jointly in the time and the point.
+The deformation runs in three stages, joined by the smooth changes of time `TauCeti.stageTime`,
+so the whole family is `C^n` jointly in the time and the point.
 
 * **Jet removal.** Precomposing with the jet corrections of
   `TauCeti.exists_stripJetCorrection_hasFDerivAt_comp_one`, first along the line `y = 0` and then,
@@ -195,26 +194,6 @@ private theorem IsStripMap.bijOn {f : ℝ × ℝ → ℝ × ℝ} (hf : IsStripMa
 
 /-! ### Jet removal along both lines -/
 
-/-- A map fixing the line `y = 0` and the segment `{x₀} × [0, 1]` pointwise is tangent to the
-identity at their common point `(x₀, 0)`. -/
-private theorem fderiv_mk_zero_eq_id {h : ℝ × ℝ → ℝ × ℝ} {x₀ : ℝ}
-    (hh : DifferentiableAt ℝ h (x₀, 0)) (h₀ : ∀ x : ℝ, h (x, 0) = (x, 0))
-    (hseg : ∀ y ∈ Icc (0 : ℝ) 1, h (x₀, y) = (x₀, y)) :
-    fderiv ℝ h (x₀, 0) = ContinuousLinearMap.id ℝ (ℝ × ℝ) := by
-  have h₁ : fderiv ℝ h (x₀, 0) (1, 0) = (1, 0) := by
-    rw [fderiv_apply_mk_one_zero hh]
-    simpa only [h₀] using (hasDerivAt_prodMk_left x₀ (0 : ℝ)).deriv
-  -- The vertical direction is the one-sided derivative along the segment.
-  have h0 : (0 : ℝ) ∈ Icc (0 : ℝ) 1 := left_mem_Icc.2 zero_le_one
-  have h₂ : fderiv ℝ h (x₀, 0) (0, 1) = (0, 1) :=
-    (uniqueDiffOn_Icc zero_lt_one 0 h0).eq_deriv _
-      ((hasDerivAt_slice_right hh).hasDerivWithinAt (s := Icc 0 1))
-      ((hasDerivAt_prodMk_right x₀ (0 : ℝ)).hasDerivWithinAt.congr (fun y hy ↦ hseg y hy)
-        (hseg 0 h0))
-  refine ContinuousLinearMap.ext fun v ↦ ?_
-  rw [← Prod.mk.eta (p := v), ContinuousLinearMap.apply_mk_eq_smul_add_smul, h₁, h₂]
-  simp
-
 /-- Jet removal along the line `y = 0` for a map fixing both boundary lines: a jointly `C^n` family
 of maps `K_s` fixing both lines, equal to the identity off the collar `|y| < η`, such that
 `h ∘ K_1` is tangent to the identity along the line `y = 0`. -/
@@ -230,16 +209,15 @@ private theorem exists_isStripMap_jetCorrection {n : ℕ∞} (hn : 1 ≤ n)
     exists_stripJetCorrection_hasFDerivAt_comp_one (by exact_mod_cast hn) hh hhs.add_int
       hhs.mk_zero hhs.mapsTo
       (fun x ↦ hhs.isInvertible _ ⟨mem_univ _, le_rfl, zero_le_one⟩) hη
+  -- Where `h` is tangent to the identity, the data are `α = 0` and `β = 1`, and the
+  -- correction fixes the vertical line.
+  have hline (x₀ : ℝ) (hx₀ : fderiv ℝ h (x₀, 0) = ContinuousLinearMap.id ℝ (ℝ × ℝ)) (s y : ℝ) :
+      stripJetCorrection α β w ε s (x₀, y) = (x₀, y) := by
+    obtain ⟨hα₀, hβ₀⟩ : α x₀ = 0 ∧ β x₀ = 1 := by simpa [hx₀] using hαβ x₀
+    exact stripJetCorrection_mk_of_eq hα₀ hβ₀ y
   refine ⟨stripJetCorrection α β w ε, contDiff_stripJetCorrection hα hβ
     (hw.of_le (by exact_mod_cast le_top)) ε,
-    stripJetCorrection_zero α β w ε, fun s hs ↦ ?_, hjet, fun x₀ hx₀ s y ↦ ?_⟩
-  swap
-  · -- Where `h` is tangent to the identity, the data are `α = 0` and `β = 1`, and the
-    -- correction fixes the vertical line.
-    have hαβ₀ := hαβ x₀
-    rw [hx₀, ContinuousLinearMap.id_apply, Prod.mk.injEq] at hαβ₀
-    simp [stripJetCorrection_apply, stripEdgeShear_apply, stripEdgeScaling_apply, hαβ₀.1,
-      hαβ₀.2]
+    stripJetCorrection_zero α β w ε, fun s hs ↦ ?_, hjet, hline⟩
   obtain ⟨hbij, hpre, hid, hinv⟩ := hK s hs
   exact ⟨{ add_int := stripJetCorrection_add_int hαp hβp
            mk_zero := stripJetCorrection_mk_zero hw0
@@ -319,11 +297,13 @@ private theorem exists_isStripMap_jetCorrections {n : ℕ∞} (hn : 1 ≤ n) {h 
     rw [(hK 1 ⟨zero_le_one, le_rfl⟩).2 _ (hp'.le.trans (le_abs_self _))]
   · -- Both corrections fix the vertical line through `x₀`, since `h` and its reflection
     -- `ρ ∘ h ∘ ρ` fix the line `y = 0` and the segment `{x₀} × [0, 1]`.
-    have hD := fderiv_mk_zero_eq_id (hhd _) hhs.mk_zero hseg
-    have hD' := fderiv_mk_zero_eq_id (h := stripFlip ∘ h ∘ stripFlip) (x₀ := x₀)
+    have h0 : (0 : ℝ) ∈ Icc (0 : ℝ) 1 := left_mem_Icc.2 zero_le_one
+    have hD := fderiv_eq_id_of_forall_apply_mk_eq zero_lt_one (hhd _) hhs.mk_zero hseg h0
+    have hD' := fderiv_eq_id_of_forall_apply_mk_eq (u := stripFlip ∘ h ∘ stripFlip) (a := x₀)
+      zero_lt_one
       ((contDiff_stripFlip.comp (hh.comp contDiff_stripFlip)).differentiable (by simp) _)
       (fun x ↦ by simp [stripFlip_mk, hhs.mk_one]) (fun y hy ↦ by
-        simp [stripFlip_mk, hseg (1 - y) ⟨by linarith [hy.2], by linarith [hy.1]⟩])
+        simp [stripFlip_mk, hseg (1 - y) ⟨by linarith [hy.2], by linarith [hy.1]⟩]) h0
     simp only [comp_apply, stripFlip_mk]
     rw [hK'seg x₀ hD' s, stripFlip_mk, sub_sub_cancel, hKseg x₀ hD s, hseg y hy]
 
@@ -492,57 +472,31 @@ private theorem exists_isStripMap_stripCollarsStraightening {n : ℕ∞} (hn : 1
 
 /-! ### The deformation -/
 
-/-- The change of time of the `i`-th stage of the deformation, running from `0` to `1` while
-`3 t` runs from `i` to `i + 1`. -/
-private def stageTime (i : ℕ) (t : ℝ) : ℝ :=
-  Real.smoothTransition (3 * t - i)
-
-private theorem stageTime_mem_Icc (i : ℕ) (t : ℝ) : stageTime i t ∈ Icc (0 : ℝ) 1 :=
-  ⟨Real.smoothTransition.nonneg _, Real.smoothTransition.le_one _⟩
-
-private theorem contDiff_stageTime {n : ℕ∞} (i : ℕ) : ContDiff ℝ n (stageTime i) :=
-  Real.smoothTransition.contDiff.comp ((contDiff_const.mul contDiff_id).sub contDiff_const)
-
-private theorem stageTime_zero (i : ℕ) : stageTime i 0 = 0 :=
-  Real.smoothTransition.zero_of_nonpos (by simp)
-
-private theorem stageTime_one {i : ℕ} (hi : i ≤ 2) : stageTime i 1 = 1 :=
-  Real.smoothTransition.one_of_one_le (by
-    have : (i : ℝ) ≤ 2 := by exact_mod_cast hi
-    linarith)
-
-/-- A stage has finished once the next one has started. -/
-private theorem stageTime_eq_one_of_ne_zero {i : ℕ} {t : ℝ} (h : stageTime (i + 1) t ≠ 0) :
-    stageTime i t = 1 := by
-  refine Real.smoothTransition.one_of_one_le ?_
-  by_contra hlt
-  exact h (Real.smoothTransition.zero_of_nonpos (by push_cast; linarith))
-
 /-- At every time the deformation is in one of its three stages, each running through maps of
 the kind `IsStripMap`. -/
 private theorem isStripMap_stripCollarsStraightening_stageTime {ε₁ ε₂ : ℝ}
     {G : ℝ → ℝ × ℝ → ℝ × ℝ} (hG : ∀ s ∈ Icc (0 : ℝ) 1, IsStripMap (G s))
     (hT : ∀ s ∈ Icc (0 : ℝ) 1, IsStripMap (stripCollarsStraightening ε₁ ε₂ (G 1) s 0) ∧
       IsStripMap (stripCollarsStraightening ε₁ ε₂ (G 1) 1 s)) (t : ℝ) :
-    IsStripMap (stripCollarsStraightening ε₁ ε₂ (G (stageTime 0 t)) (stageTime 1 t)
-      (stageTime 2 t)) := by
-  rcases eq_or_ne (stageTime 1 t) 0 with h1 | h1
+    IsStripMap (stripCollarsStraightening ε₁ ε₂ (G (stageTime 3 0 t)) (stageTime 3 1 t)
+      (stageTime 3 2 t)) := by
+  rcases eq_or_ne (stageTime 3 1 t) 0 with h1 | h1
   · -- The jet removal: the straightenings have not started.
-    have h2 : stageTime 2 t = 0 := by
+    have h2 : stageTime 3 2 t = 0 := by
       by_contra h2
       have := stageTime_eq_one_of_ne_zero h2
       rw [h1] at this
       exact zero_ne_one this
     rw [h1, h2, stripCollarsStraightening_zero_zero]
-    exact hG _ (stageTime_mem_Icc 0 t)
+    exact hG _ (stageTime_mem_Icc 3 0 t)
   rw [stageTime_eq_one_of_ne_zero h1]
-  rcases eq_or_ne (stageTime 2 t) 0 with h2 | h2
+  rcases eq_or_ne (stageTime 3 2 t) 0 with h2 | h2
   · -- The straightening near `y = 0`.
     rw [h2]
-    exact (hT _ (stageTime_mem_Icc 1 t)).1
+    exact (hT _ (stageTime_mem_Icc 3 1 t)).1
   · -- The straightening near `y = 1`.
     rw [stageTime_eq_one_of_ne_zero h2]
-    exact (hT _ (stageTime_mem_Icc 2 t)).2
+    exact (hT _ (stageTime_mem_Icc 3 2 t)).2
 
 /-- **Normalizing a diffeomorphism of the strip near both boundary lines.** Let `h` be a
 `C^(n + 1)` map of the plane, `n ≥ 1`, commuting with the deck translations
@@ -580,27 +534,27 @@ theorem exists_isotopy_eq_self_on_strip_collars {n : ℕ∞} (hn : 1 ≤ n) {h :
   obtain ⟨ε₁, hε₁, ε₂, hε₂, h2ε₁, h2ε₂, hT⟩ := exists_isStripMap_stripCollarsStraightening hn
     (contDiff_slice hGc 1) (hG 1 ⟨zero_le_one, le_rfl⟩).1 hG₀ hG₁ hη₀ hη₀1
   have hHc : ContDiff ℝ n fun q : ℝ × ℝ × ℝ ↦ stripCollarsStraightening ε₁ ε₂
-      (G (stageTime 0 q.1)) (stageTime 1 q.1) (stageTime 2 q.1) q.2 :=
-    contDiff_stripCollarsStraightening (F := fun t ↦ G (stageTime 0 t))
-      (hGc.comp (((contDiff_stageTime 0).comp contDiff_fst).prodMk contDiff_snd))
-      (contDiff_stageTime 1) (contDiff_stageTime 2)
-  refine ⟨fun t ↦ stripCollarsStraightening ε₁ ε₂ (G (stageTime 0 t)) (stageTime 1 t)
-    (stageTime 2 t), min ε₁ ε₂, by positivity, hHc, ?_, fun t _ ↦ ?_, fun p hp hp' ↦ ?_⟩
+      (G (stageTime 3 0 q.1)) (stageTime 3 1 q.1) (stageTime 3 2 q.1) q.2 :=
+    contDiff_stripCollarsStraightening (F := fun t ↦ G (stageTime 3 0 t))
+      (hGc.comp (((contDiff_stageTime 3 0).comp contDiff_fst).prodMk contDiff_snd))
+      (contDiff_stageTime 3 1) (contDiff_stageTime 3 2)
+  refine ⟨fun t ↦ stripCollarsStraightening ε₁ ε₂ (G (stageTime 3 0 t)) (stageTime 3 1 t)
+    (stageTime 3 2 t), min ε₁ ε₂, by positivity, hHc, ?_, fun t _ ↦ ?_, fun p hp hp' ↦ ?_⟩
   · simp only [stageTime_zero, stripCollarsStraightening_zero_zero, hG0]
   · have hs := isStripMap_stripCollarsStraightening_stageTime (fun s hs ↦ (hG s hs).1) hT t
     refine ⟨hs.add_int, hs.mk_zero, hs.mk_one, hs.bijOn ((contDiff_slice
-      (F := fun t ↦ stripCollarsStraightening ε₁ ε₂ (G (stageTime 0 t)) (stageTime 1 t)
-        (stageTime 2 t)) hHc t).continuous),
+      (F := fun t ↦ stripCollarsStraightening ε₁ ε₂ (G (stageTime 3 0 t)) (stageTime 3 1 t)
+        (stageTime 3 2 t)) hHc t).continuous),
       hs.isInvertible, fun p hp₁ hp₂ ↦ ?_, fun x₀ hseg y hy ↦
         stripCollarsStraightening_of_apply_eq _ _ (hGseg x₀ hseg _ y hy)⟩
     have hp₁' : min η (1 / 2) ≤ p.2 := (min_le_left _ _).trans hp₁
     have hp₂' : p.2 ≤ 1 - min η (1 / 2) := hp₂.trans (by linarith [min_le_left η (1 / 2)])
     beta_reduce
     rw [stripCollarsStraightening_apply_of_mem hε₁ hε₂ _ _ _ (by linarith) (by linarith)]
-    exact (hG _ (stageTime_mem_Icc 0 t)).2 p hp₁' hp₂'
+    exact (hG _ (stageTime_mem_Icc 3 0 t)).2 p hp₁' hp₂'
   · -- At time `1` both straightenings are complete.
-    simp only [stageTime_one (by norm_num : 0 ≤ 2), stageTime_one (by norm_num : 1 ≤ 2),
-      stageTime_one le_rfl]
+    simp only [stageTime_one (by norm_num : 0 < 3), stageTime_one (by norm_num : 1 < 3),
+      stageTime_one (by norm_num : 2 < 3)]
     rcases hp' with hp' | hp'
     · exact stripCollarsStraightening_one_one_of_le hε₁ hε₂ _ hp.2.1
         (hp'.trans (min_le_left _ _)) (by linarith [min_le_left ε₁ ε₂, hη₀1])

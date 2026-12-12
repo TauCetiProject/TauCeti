@@ -371,16 +371,6 @@ theorem hasFDerivAt_comp_stripSegmentJetCorrection_one_zero_mk {h : ℝ × ℝ �
 
 /-! ### The inverse horizontal jet -/
 
-/-- A map fixing the segment `{0} × [0, 1]` pointwise has differential fixing its direction
-`(0, 1)` at the points of the segment where it is differentiable. -/
-private theorem fderiv_zero_mk_apply_zero_one {h : ℝ × ℝ → ℝ × ℝ} {y : ℝ}
-    (hh : DifferentiableAt ℝ h (0, y)) (hseg : ∀ y ∈ Icc (0 : ℝ) 1, h (0, y) = (0, y))
-    (hy : y ∈ Icc (0 : ℝ) 1) : fderiv ℝ h (0, y) (0, 1) = (0, 1) := by
-  have h₁ := (hasDerivAt_slice_right hh).hasDerivWithinAt (s := Icc 0 1)
-  have h₂ : HasDerivWithinAt (fun s ↦ h (0, s)) ((0 : ℝ), (1 : ℝ)) (Icc 0 1) y :=
-    (hasDerivAt_prodMk_right (0 : ℝ) y).hasDerivWithinAt.congr (fun s hs ↦ hseg s hs) (hseg y hy)
-  exact (uniqueDiffOn_Icc zero_lt_one y hy).eq_deriv _ h₁ h₂
-
 /-- A map equal to the identity on the collars `ℝ × [0, δ]` and `ℝ × [1 - δ, 1]` of the strip has
 differential fixing the horizontal direction `(1, 0)` at the points `(0, y)` of the collars. -/
 private theorem fderiv_zero_mk_apply_one_zero_of_collar {h : ℝ × ℝ → ℝ × ℝ} {y δ : ℝ}
@@ -406,7 +396,7 @@ private theorem fst_fderiv_zero_mk_apply_one_zero_pos {h : ℝ × ℝ → ℝ ×
   have hb₀ (z : ℝ) (hz : z ∈ Icc (0 : ℝ) 1) : (fderiv ℝ h (0, z) (1, 0)).1 ≠ 0 := fun h0 ↦ by
     have heq : fderiv ℝ h (0, z) (1, 0) =
         fderiv ℝ h (0, z) ((fderiv ℝ h (0, z) (1, 0)).2 • (0, 1)) := by
-      rw [map_smul, fderiv_zero_mk_apply_zero_one (hd _) hseg hz]
+      rw [map_smul, fderiv_apply_zero_one_of_forall_apply_mk_eq zero_lt_one (hd _) hseg hz]
       ext <;> simp [h0]
     simpa using congrArg Prod.fst ((hinv z hz).injective heq)
   have hc : Continuous fun z : ℝ ↦ (fderiv ℝ h (0, z) (1, 0)).1 :=
@@ -441,7 +431,7 @@ theorem exists_fderiv_zero_mk_apply_eq {n : WithTop ℕ∞} {h : ℝ × ℝ → 
     exact ((hh.fderiv_right le_rfl).comp (contDiff_const.prodMk contDiff_id)).clm_apply
       contDiff_const
   have hcol (y : ℝ) (hy : y ∈ Icc (0 : ℝ) 1) : fderiv ℝ h (0, y) (0, 1) = (0, 1) :=
-    fderiv_zero_mk_apply_zero_one (hd _) hseg hy
+    fderiv_apply_zero_one_of_forall_apply_mk_eq zero_lt_one (hd _) hseg hy
   have hN₁ (y : ℝ) (hy : y ∈ Icc (0 : ℝ) 1) (hyc : y ≤ δ ∨ 1 - δ ≤ y) : N y = (1, 0) := by
     rw [hN]
     exact fderiv_zero_mk_apply_one_zero_of_collar (hd _) hcollar hy hyc
@@ -644,7 +634,8 @@ theorem exists_stripSegmentJetCorrection_hasFDerivAt_comp_one {n : WithTop ℕ�
     · exact stripSegmentJetCorrection_of_eq (hcol _ hp).1 (hcol _ hp).2
   · exact hasFDerivAt_comp_stripSegmentJetCorrection_one_zero_mk
       ((hh.differentiable (by simp)) _)
-      (fderiv_zero_mk_apply_zero_one ((hh.differentiable (by simp)) _) hseg hy) (hjet y hy)
+      (fderiv_apply_zero_one_of_forall_apply_mk_eq zero_lt_one ((hh.differentiable (by simp)) _)
+        hseg hy) (hjet y hy)
       (hα.differentiable hn0 y) (hβ.differentiable hn0 y) hP0 hP1
 
 end TauCeti
