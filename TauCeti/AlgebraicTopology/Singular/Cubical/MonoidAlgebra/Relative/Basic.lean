@@ -189,17 +189,8 @@ theorem IsRepresentingChain.sub_cubicalChainDifferential_add {n : ℕ}
       (a - cubicalChainDifferential X k e + cubicalChainSumMap k (ContinuousMap.subtypeVal A) b)
       μ := by
   obtain ⟨c, rfl, hc⟩ := ha
-  obtain ⟨e, rfl⟩ :
-      ∃ e₀ : NormalizedCubicalChain X k (n + 1), cubicalChainLof X k (n + 1) e₀ = e := by
-    rcases (mem_cubicalChainGrading_iff _ k).1 he with rfl | ⟨m, y, hm, rfl⟩
-    · exact ⟨0, map_zero _⟩
-    · obtain rfl : m = n + 1 := by omega
-      exact ⟨y, rfl⟩
-  obtain ⟨b, rfl⟩ : ∃ b₀ : NormalizedCubicalChain A k n, cubicalChainLof A k n b₀ = b := by
-    rcases (mem_cubicalChainGrading_iff _ k).1 hb with rfl | ⟨m, y, hm, rfl⟩
-    · exact ⟨0, map_zero _⟩
-    · obtain rfl : m = n := by omega
-      exact ⟨y, rfl⟩
+  obtain ⟨e, rfl⟩ := exists_cubicalChainLof_eq he (n + 1) (neg_neg _).symm
+  obtain ⟨b, rfl⟩ := exists_cubicalChainLof_eq hb n (neg_neg _).symm
   -- The boundary `∂ e` is a relative cycle representing the zero class.
   have hdd : ((normalizedCubicalChainComplex k).obj (TopPair.ofSubset A).fst).d n (n - 1)
       (((normalizedCubicalChainComplex k).obj (TopPair.ofSubset A).fst).d (n + 1) n e) = 0 :=

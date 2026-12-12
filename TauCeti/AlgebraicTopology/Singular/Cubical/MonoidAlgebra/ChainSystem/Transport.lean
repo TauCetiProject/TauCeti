@@ -102,24 +102,9 @@ open NormalizedCubicalChain
 
 section Transport
 
-/-- On a finite set graded by `ind`, comparing indices is well founded. -/
-private theorem wellFounded_ind_lt {P : Type*} [Finite P] (ind : P → ℤ) :
-    WellFounded fun z x : P ↦ ind z < ind x :=
-  haveI : IsTrans P fun z x ↦ ind z < ind x := ⟨fun _ _ _ ↦ lt_trans⟩
-  haveI : Std.Irrefl fun z x : P ↦ ind z < ind x := ⟨fun _ ↦ lt_irrefl _⟩
-  Finite.wellFounded_of_trans_of_irrefl _
-
 variable {P : Type*} [Fintype P] {ind : P → ℤ} {M : P → P → Type*}
   [∀ x y, TopologicalSpace (M x y)] {ι : ∀ x y z, C(M x y × M y z, M x z)} {R : Type*}
   [CommRing R]
-
-/-- A sum over the generators of index less than `t` is the sum over all generators, when the
-summand vanishes at the others. -/
-private theorem sum_subtype_ind_lt {A : Type*} [AddCommMonoid A] (t : ℤ) (f : P → A)
-    (hf : ∀ z, t ≤ ind z → f z = 0) : ∑ z : {z // ind z < t}, f z.val = ∑ z, f z := by
-  rw [← Fintype.sum_subtype_add_sum_subtype (fun z ↦ ind z < t) f,
-    Finset.sum_eq_zero (s := (Finset.univ : Finset {z // ¬ind z < t}))
-      fun z _ ↦ hf z.val (not_lt.1 z.property), add_zero]
 
 /-- A graded family of chains satisfying the twisting equation at the pairs whose source has index
 less than `t`, as a twisting chain system on the generators of index less than `t`. -/
@@ -134,8 +119,10 @@ private def TwistingChainSystem.restrictLt (s : ∀ x y, normalizedCubicalChainA
   twisting z w := by
     rw [hst z.val z.property w.val, twistingChainSum_def, twistingChainSum_def]
     -- The generators `v` of index at least `t` contribute nothing, as `s z v` vanishes.
-    refine (sum_subtype_ind_lt t (fun v ↦ (ind z.val - ind v).negOnePow •
-      cubicalChainSumPairing R (ι z.val v w.val) (s z.val v) (s v w.val)) fun v hv ↦ ?_).symm
+    rw [← Finset.sum_subtype (Finset.univ.filter fun v ↦ ind v < t) (by simp)
+      fun v ↦ (ind z.val - ind v).negOnePow •
+        cubicalChainSumPairing R (ι z.val v w.val) (s z.val v) (s v w.val)]
+    refine (Finset.sum_filter_of_ne fun v _ hv' ↦ not_le.1 fun (hv : t ≤ ind v) ↦ hv' ?_).symm
     rw [eq_zero_of_mem_cubicalChainGrading_of_pos _ _ (by omega) (hs z.val v), map_zero,
       LinearMap.zero_apply, smul_zero]
 
@@ -147,7 +134,8 @@ variable (S : TwistingChainSystem ind ι R) {h : ∀ x y, normalizedCubicalChain
 source. -/
 private def transportChain (h : ∀ x y, normalizedCubicalChainAlgebra (M x y) R) :
     ∀ x y, normalizedCubicalChainAlgebra (M x y) R :=
-  (wellFounded_ind_lt ind).fix (C := fun x ↦ ∀ y, normalizedCubicalChainAlgebra (M x y) R)
+  (Finite.wellFounded_of_trans_of_irrefl (InvImage (· < ·) ind)).fix
+    (C := fun x ↦ ∀ y, normalizedCubicalChainAlgebra (M x y) R)
     fun x rec y ↦ S.chain x y - cubicalChainDifferential (M x y) R (h x y) +
       ∑ z, cubicalChainSumPairing R (ι x z y) (S.chain x z) (h z y) +
       ∑ z, (ind x - ind z - 1).negOnePow • cubicalChainSumPairing R (ι x z y) (h x z)
@@ -201,7 +189,7 @@ include hh in
 /-- The chains of the transport are homogeneous of the degrees of a twisting chain system. -/
 private theorem transportChain_mem :
     ∀ x y, transportChain S h x y ∈ cubicalChainGrading (M x y) R (ind y - ind x + 1) := fun x ↦
-  (wellFounded_ind_lt ind).induction (C := fun x ↦
+  (Finite.wellFounded_of_trans_of_irrefl (InvImage (· < ·) ind)).induction (C := fun x ↦
       ∀ y, transportChain S h x y ∈ cubicalChainGrading (M x y) R (ind y - ind x + 1))
     x fun x ih y ↦ by
     rw [transportChain_eq_dite]
@@ -226,8 +214,10 @@ private theorem continuationChainSum_subtype (s' : ∀ x y, normalizedCubicalCha
         a b =
       continuationChainSum ind ind ι ι R S.chain s' h a b.val := by
   rw [continuationChainSum_def, continuationChainSum_def]
-  refine congrArg _ (sum_subtype_ind_lt t (fun z ↦ (ind a - ind z - 1).negOnePow •
-    cubicalChainSumPairing R (ι a z b.val) (h a z) (s' z b.val)) fun z hz ↦ ?_)
+  rw [← Finset.sum_subtype (Finset.univ.filter fun z ↦ ind z < t) (by simp)
+    fun z ↦ (ind a - ind z - 1).negOnePow •
+      cubicalChainSumPairing R (ι a z b.val) (h a z) (s' z b.val)]
+  refine congrArg _ (Finset.sum_filter_of_ne fun z _ hz' ↦ not_le.1 fun (hz : t ≤ ind z) ↦ hz' ?_)
   simp [eq_zero_of_le hh hh₀ (ha.trans hz)]
 
 include hh hh₀ in
@@ -240,7 +230,7 @@ private theorem cubicalChainDifferential_transportChain
       ι x z y (ι x w z (a, b), c) = ι x w y (a, ι w z y (b, c))) :
     ∀ x y, cubicalChainDifferential (M x y) R (transportChain S h x y) =
       twistingChainSum ind ι R (transportChain S h) x y := fun x ↦
-  (wellFounded_ind_lt ind).induction (C := fun x ↦ ∀ y,
+  (Finite.wellFounded_of_trans_of_irrefl (InvImage (· < ·) ind)).induction (C := fun x ↦ ∀ y,
       cubicalChainDifferential (M x y) R (transportChain S h x y) =
         twistingChainSum ind ι R (transportChain S h) x y)
     x fun x ih y ↦ by
@@ -267,11 +257,13 @@ private theorem cubicalChainDifferential_transportChain
         abel)
     dsimp only [restrictLt] at key
     rw [continuationChainSum_subtype S hh hh₀ _ le_rfl] at key
-    rw [sum_subtype_ind_lt (ind x) (fun z ↦ (ind x - ind z - 1).negOnePow •
-      cubicalChainSumPairing R (ι x z y) (S.chain x z - transportChain S h x z)
-        (transportChain S h z y)) fun z hz ↦ by
-      rw [S.chain_eq_zero_of_le hz, eq_zero_of_mem_cubicalChainGrading_of_pos _ _ (by omega)
-        (hmem x z), sub_zero, map_zero, LinearMap.zero_apply, smul_zero]] at key
+    rw [← Finset.sum_subtype (Finset.univ.filter fun z ↦ ind z < ind x) (by simp)
+      fun z ↦ (ind x - ind z - 1).negOnePow •
+        cubicalChainSumPairing R (ι x z y) (S.chain x z - transportChain S h x z)
+          (transportChain S h z y),
+      Finset.sum_filter_of_ne fun z _ hz' ↦ not_le.1 fun (hz : ind x ≤ ind z) ↦ hz' (by
+        rw [S.chain_eq_zero_of_le hz, eq_zero_of_mem_cubicalChainGrading_of_pos _ _ (by omega)
+          (hmem x z), sub_zero, map_zero, LinearMap.zero_apply, smul_zero])] at key
     -- The boundary of the continuation sum is the difference of the two twisting sums.
     have hσ (z : P) : (ind z - ind x + 1).negOnePow = -(ind x - ind z).negOnePow :=
       Int.negOnePow_eq_neg_of_odd_sub ⟨ind z - ind x, by ring⟩
@@ -328,9 +320,10 @@ between generators of equal index, then `S'` is the transport of `S` along these
 theorem Homotopy.eq_transport {S' : TwistingChainSystem ind ι R} (T : S.Homotopy S')
     (hT : ∀ x y, ind x = ind y → T.chain x y = 0) :
     S' = S.transport T.chain T.mem_graded hT hι := by
-  refine TwistingChainSystem.ext fun x ↦ (wellFounded_ind_lt ind).induction
-    (C := fun x ↦ ∀ y, S'.chain x y = (S.transport T.chain T.mem_graded hT hι).chain x y)
-    x fun x ih y ↦ ?_
+  refine TwistingChainSystem.ext fun x ↦
+    (Finite.wellFounded_of_trans_of_irrefl (InvImage (· < ·) ind)).induction
+      (C := fun x ↦ ∀ y, S'.chain x y = (S.transport T.chain T.mem_graded hT hι).chain x y)
+      x fun x ih y ↦ ?_
   have hS' : S'.chain x y = S.chain x y - cubicalChainDifferential (M x y) R (T.chain x y) +
       continuationChainSum ind ind ι ι R S.chain S'.chain T.chain x y := by
     rw [T.homotopy]
@@ -404,6 +397,7 @@ theorem homotopyTransportSingle_chain :
   (rfl)
 
 /-- The chain of the replacement at `(x₀, y₀)` is `s x₀ y₀ - ∂ c`. -/
+@[simp]
 theorem transportSingle_chain_self :
     (S.transportSingle c hc hxy₀ hι).chain x₀ y₀ =
       S.chain x₀ y₀ - cubicalChainDifferential (M x₀ y₀) R c := by
