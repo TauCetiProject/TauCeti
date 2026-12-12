@@ -44,9 +44,9 @@ distributions (`TauCeti.CompactOpensAddContent.pushforward_mem_invariants`).
   along `x ↦ g • x`.
 * `TauCeti.CompactOpensAddContent.pushforward_compactOpensAddContentRep`: pushforward along an
   equivariant cocompact map commutes with translation.
-* `TauCeti.equivDual_compactOpensAddContentRep`, `TauCeti.equivDual_mem_invariants_iff`:
-  translation of distributions is the dual of the translation of test functions, and invariant
-  distributions are invariant finitely additive functions.
+* `TauCeti.equivDual_compactOpensAddContentRep`, `TauCeti.equivDual_mem_invariants_iff`,
+  `TauCeti.map_equivDual_invariants`: translation of distributions is the dual of the translation
+  of test functions, and invariant distributions are invariant finitely additive functions.
 
 ## References
 
@@ -164,6 +164,17 @@ theorem equivDual_mem_invariants_iff [T2Space X] (μ : CompactOpensAddContent R 
       μ ∈ (compactOpensAddContentRep R G R X).invariants := by
   simp only [Representation.mem_invariants, ← equivDual_compactOpensAddContentRep,
     (CompactOpensAddContent.equivDual R X).injective.eq_iff]
+
+variable (R G X) in
+/-- On a Hausdorff space, the identification of finitely additive functions with distributions
+carries the translation-invariant finitely additive functions onto the invariant distributions. -/
+theorem map_equivDual_invariants [T2Space X] :
+    (compactOpensAddContentRep R G R X).invariants.map
+        (CompactOpensAddContent.equivDual R X : CompactOpensAddContent R X →ₗ[R] _) =
+      (compactlySupportedRep R G X R).dual.invariants := by
+  ext L
+  simpa [Submodule.map_equiv_eq_comap_symm] using
+    (equivDual_mem_invariants_iff (G := G) ((CompactOpensAddContent.equivDual R X).symm L)).symm
 
 /-- Pushforward along a `G`-equivariant cocompact map carries invariant finitely additive functions,
 that is invariant distributions, to invariant ones. -/
