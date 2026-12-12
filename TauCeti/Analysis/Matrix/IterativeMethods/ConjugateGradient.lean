@@ -226,10 +226,11 @@ theorem IsCGIterate.exists_sub_inv_mulVec_eq_aeval_mulVec (hA : IsUnit A)
     · simp
     · rw [natDegree_mul_X hq0]
       exact (natDegree_lt_iff_degree_lt hq0).2 hq
-  · have hr : b - A *ᵥ x₀ = -(A *ᵥ (x₀ - A⁻¹ *ᵥ b)) := by
+  · -- `A e₀ = −r₀`, so `(1 − q(A) A) e₀ = e₀ + q(A) r₀ = e₀ + (x − x₀)`.
+    have hr : A *ᵥ (x₀ - A⁻¹ *ᵥ b) = -(b - A *ᵥ x₀) := by
       rw [mulVec_sub, mulVec_nonsing_inv_mulVec ((isUnit_iff_isUnit_det A).1 hA), neg_sub]
-    rw [map_sub, map_one, map_mul, aeval_X, sub_mulVec, one_mulVec, ← mulVec_mulVec, ← neg_neg
-      (A *ᵥ _), ← hr, mulVec_neg, hqx]
+    rw [map_sub, map_one, map_mul, aeval_X, sub_mulVec, one_mulVec, ← mulVec_mulVec, hr,
+      mulVec_neg, hqx]
     abel
 
 /-- **Polynomial optimality.** For invertible `A`, the error of a `k`-th conjugate gradient iterate
