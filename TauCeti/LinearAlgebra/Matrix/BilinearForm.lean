@@ -11,11 +11,14 @@ public import Mathlib.LinearAlgebra.BilinearForm.IsometryEquiv
 public import Mathlib.LinearAlgebra.Matrix.BilinearForm
 import Mathlib.LinearAlgebra.Determinant
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Algebra.DirectSum.Internal
 import TauCeti.Algebra.Group.Even
 import TauCeti.LinearAlgebra.BilinearForm.Dual.Basis
 import TauCeti.LinearAlgebra.BilinearForm.LinearIndependent
+import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
 import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
 import TauCeti.LinearAlgebra.Matrix.Symmetric
+import TauCeti.LinearAlgebra.Matrix.ToLin
 
 /-!
 # Bilinear forms attached to matrices
@@ -38,10 +41,12 @@ coordinates of a vector are recovered from its pairings with the basis vectors t
 Gram matrix.
 
 The Gram matrix of a family of vectors that is not a basis is used in the same way. A family whose
-Gram matrix is `c` times a matrix of unit determinant, for a non-zero-divisor `c`, is a basis of
-its span. An isometry `Matrix.toBilin' G ≅ Matrix.toBilin' G'` turns a family with Gram matrix `G`
-into one with Gram matrix `G'` and the same span, and the Gram determinant of the span of two
-orthogonal such families is determined up to squares by their Gram matrices.
+Gram matrix has a non-zero-divisor determinant is a basis of its span, so the Gram determinant in
+any finite basis of its span differs from that determinant by a unit square. An isometry
+`Matrix.toBilin' G ≅ Matrix.toBilin' G'` turns a family with Gram matrix `G` into one with Gram
+matrix `G'` and the same span. Exchanging a block orthogonal to a common submodule `T` scales the
+Gram determinant of the sum by the ratio of the block determinants up to a unit square. More
+precisely, both Gram determinants factor through a common scalar, even when `T` is not free.
 
 Gram determinants transform by the square of the coordinate-map determinant, and reindexing a
 basis does not change them. Consequently, the Gram determinants of equivalent bilinear forms, in
@@ -68,7 +73,7 @@ by a Gram matrix.
   bilinear pairings agree on a family whose images under an injective ring homomorphism span the
   extended coordinate space.
 * `Matrix.isAlt_toBilin'_transpose_mul_mul`: rectangular pullback preserves alternation.
-* `Matrix.sum_sum_transpose_mul_mul_apply_mul`: a bilinear map summed against the entries of
+* `Matrix.sum_sum_transpose_mul_mul_smul_apply`: a bilinear map summed against the entries of
   `Wᵀ A W` on vectors `eₖ` is the bilinear map summed against the entries of `A` on the vectors
   `∑ₖ Wᵢₖ eₖ`.
 * `Matrix.isAlt_toBilin'_iff`: alternation is skew-symmetry and a zero diagonal over any
@@ -86,10 +91,13 @@ by a Gram matrix.
   nondegenerate form in a basis and in its `B`-dual basis are inverse to each other.
 * `LinearMap.BilinForm.dualBasis_apply_eq_sum_inv_toMatrix_smul`: the `B`-dual basis is obtained
   from the basis by the inverse Gram matrix.
-* `LinearMap.BilinForm.Nondegenerate.repr_eq_sum_inv_toMatrix₂_mul_apply`: the coordinates of a
+* `LinearMap.repr_eq_sum_inv_toMatrix₂_mul_apply` and
+  `LinearMap.BilinForm.Nondegenerate.repr_eq_sum_inv_toMatrix₂_mul_apply`: the coordinates of a
   vector in a basis are its pairings with the basis, contracted against the inverse Gram matrix.
-* `LinearMap.BilinForm.separatingLeft_of_toMatrix_mul_eq_smul`: over a domain, a form whose Gram
-  matrix has a right inverse up to a nonzero scalar is nondegenerate.
+* `LinearMap.BilinForm.separatingLeft_of_toMatrix_mul_eq_smul` and
+  `LinearMap.BilinForm.nondegenerate_of_toMatrix_mul_eq_smul`: a form whose Gram matrix has a right
+  inverse up to a non-zero-divisor is left-separating over any commutative semiring, and
+  nondegenerate over any commutative ring.
 * `LinearMap.BilinForm.nondegenerate_iff_det_toMatrix'_ne_zero`: over a domain, a form on `n → R`
   is nondegenerate exactly when the determinant of its Gram matrix is nonzero.
 * `LinearMap.BilinForm.apply_inv_toMatrix'_mulVec`: pairing with the inverse Gram matrix applied
@@ -125,9 +133,12 @@ by a Gram matrix.
   an approximate isometry agree up to a square and a factor in `1 + 2rR`.
 * `LinearMap.BilinForm.exists_span_range_eq_of_equivalent_toBilin'`: an isometry of Gram forms
   replaces a family by another of the prescribed Gram matrix with the same span.
-* `LinearMap.BilinForm.exists_det_toMatrix_eq_of_eq_span`: the Gram determinant of the span of two
-  orthogonal blocks; `LinearMap.BilinForm.isSquare_mul_det_mul_det_of_eq_span` compares it before
-  and after one block is exchanged.
+* `LinearMap.BilinForm.exists_det_toMatrix_eq_unit_sq_mul_det_of_eq_span`: the Gram determinant
+  of the span of a family whose Gram matrix has a non-zero-divisor determinant differs from that
+  determinant by a unit square.
+* `LinearMap.BilinForm.exists_det_toMatrix_eq_unit_sq_mul_det_mul_of_eq_sup` and
+  `LinearMap.BilinForm.isSquare_mul_det_mul_det_of_eq_span`: exchanging a block orthogonal to a
+  common submodule gives Gram determinants with a common factor up to unit squares.
 -/
 
 public section
@@ -148,25 +159,19 @@ end RingHom
 
 namespace Matrix
 
-/-- Two square matrices over a commutative ring `R` are equal if their bilinear pairings
+/-- Two square matrices over a non-associative semiring `R` are equal if their bilinear pairings
 `v x ⬝ᵥ (A *ᵥ v y)` agree on a family `v : X → (m → R)` whose images under an injective ring
-homomorphism `φ : R →+* K` span `m → K`. -/
-theorem eq_of_dotProduct_mulVec_eq_of_span_range_comp {R K m X : Type*} [CommRing R] [CommRing K]
-    [Fintype m] {φ : R →+* K} (hφ : Function.Injective φ) {v : X → m → R}
+homomorphism `φ : R →+* K` into a commutative semiring `K` span `m → K`. -/
+theorem eq_of_dotProduct_mulVec_eq_of_span_range_comp {R K m X : Type*} [NonAssocSemiring R]
+    [CommSemiring K] [Fintype m] {φ : R →+* K} (hφ : Function.Injective φ) {v : X → m → R}
     (hspan : Submodule.span K (Set.range fun x ↦ φ ∘ v x) = ⊤) {A B : Matrix m m R}
     (h : ∀ x y, v x ⬝ᵥ (A *ᵥ v y) = v x ⬝ᵥ (B *ᵥ v y)) : A = B := by
   classical
-  suffices hAB : (A - B).map φ = 0 by
-    rw [← sub_eq_zero]
-    exact Matrix.map_injective hφ (hAB.trans (Matrix.map_zero φ (map_zero φ)).symm)
-  refine (Matrix.toLinearMap₂' K).injective (LinearMap.ext_on_range hspan
-    fun x ↦ LinearMap.ext_on_range hspan fun y ↦ ?_)
-  have hD : v x ⬝ᵥ ((A - B) *ᵥ v y) = 0 := by
-    rw [sub_mulVec, dotProduct_sub, h x y, sub_self]
-  have hmap : (A - B).map φ *ᵥ (φ ∘ v y) = φ ∘ ((A - B) *ᵥ v y) :=
-    funext fun i ↦ (RingHom.map_mulVec φ _ _ i).symm
-  simp only [toLinearMap₂'_apply', map_zero, LinearMap.zero_apply]
-  rw [hmap, ← RingHom.map_dotProduct, hD, map_zero]
+  refine Matrix.map_injective hφ ((Matrix.toLinearMap₂' K).injective <|
+    LinearMap.ext_on_range hspan fun x ↦ LinearMap.ext_on_range hspan fun y ↦ ?_)
+  have hmap (M : Matrix m m R) : M.map φ *ᵥ (φ ∘ v y) = φ ∘ (M *ᵥ v y) :=
+    funext fun i ↦ (RingHom.map_mulVec φ M (v y) i).symm
+  simp only [toLinearMap₂'_apply', hmap, ← RingHom.map_dotProduct, h x y]
 
 /-- Over a nontrivial commutative semiring `R`, the standard form `∑ i, x i * y i` on `n → R` is
 alternating only when `n` is empty: it takes the value `1 ≠ 0` on every standard basis vector. -/
@@ -196,20 +201,20 @@ nondegenerate. -/
 theorem nondegenerate_toBilin_one {n R M : Type*} [Fintype n] [DecidableEq n] [CommSemiring R]
     [AddCommMonoid M] [Module R M] (b : Module.Basis n R M) :
     (Matrix.toBilin b (1 : Matrix n n R)).Nondegenerate := by
-  refine ⟨fun x hx ↦ b.repr.injective ?_, fun y hy ↦ b.repr.injective ?_⟩
-  · ext i
-    have hi := hx (b i)
-    rw [toBilin_one_apply] at hi
-    simpa [Finsupp.single_apply] using hi
-  · ext i
-    have hi := hy (b i)
-    rw [toBilin_one_apply] at hi
-    simpa [Finsupp.single_apply] using hi
+  have hsep : (Matrix.toBilin b (1 : Matrix n n R)).SeparatingLeft := fun x hx ↦
+    b.repr.injective <| Finsupp.ext fun i ↦ by
+      have hi := hx (b i)
+      rw [toBilin_one_apply] at hi
+      simpa [Finsupp.single_apply] using hi
+  exact ⟨hsep, fun y hy ↦ hsep y fun x ↦ by
+    rw [((Matrix.isSymm_toBilin_iff_isSymm b).mpr Matrix.isSymm_one).eq]
+    exact hy x⟩
 
-/-- Over a linearly ordered commutative ring, the identity-matrix bilinear form in a finite basis
-has nonnegative diagonal values. -/
-theorem toBilin_one_apply_self_nonneg {n R M : Type*} [Fintype n] [DecidableEq n] [CommRing R]
-    [LinearOrder R] [IsOrderedRing R] [AddCommMonoid M] [Module R M]
+/-- Over a linearly ordered commutative semiring satisfying `ExistsAddOfLE` (in particular any
+linearly ordered commutative ring), the identity-matrix bilinear form in a finite basis has
+nonnegative diagonal values. -/
+theorem toBilin_one_apply_self_nonneg {n R M : Type*} [Fintype n] [DecidableEq n] [CommSemiring R]
+    [LinearOrder R] [IsOrderedRing R] [ExistsAddOfLE R] [AddCommMonoid M] [Module R M]
     (b : Module.Basis n R M) (x : M) :
     0 ≤ Matrix.toBilin b (1 : Matrix n n R) x x := by
   rw [toBilin_one_apply]
@@ -217,7 +222,7 @@ theorem toBilin_one_apply_self_nonneg {n R M : Type*} [Fintype n] [DecidableEq n
 
 section BilinearAlternation
 
-variable {R I J : Type*} [CommSemiring R] [DecidableEq I] [Fintype I]
+variable {R I : Type*} [CommSemiring R] [DecidableEq I] [Fintype I]
 
 /-- In any finite basis, the bilinear form of a matrix is alternating exactly when its
 coordinate form is alternating. -/
@@ -231,11 +236,11 @@ theorem isAlt_toBilin_iff {M : Type*} [AddCommMonoid M] [Module R M]
   exact (h y).symm.trans (hA y)
 
 /-- Pulling back an alternating matrix form along a rectangular matrix preserves alternation. -/
-theorem isAlt_toBilin'_transpose_mul_mul [DecidableEq J] [Fintype J]
+theorem isAlt_toBilin'_transpose_mul_mul {J : Type*} [DecidableEq J] [Fintype J]
     {Λ : Matrix I I R} (hΛ : Λ.toBilin'.IsAlt) (E : Matrix I J R) :
     (Eᵀ * Λ * E).toBilin'.IsAlt := by
   rw [← Matrix.toBilin'_comp]
-  exact fun x ↦ hΛ (E.toLin' x)
+  exact fun x ↦ hΛ (E.mulVecLin x)
 
 /-- Every diagonal entry of an alternating matrix form is zero, over any commutative semiring. -/
 theorem apply_self_eq_zero_of_isAlt_toBilin' {Λ : Matrix I I R}
@@ -248,26 +253,29 @@ section BilinearSum
 
 /-- Summing a bilinear map `B` against the entries of `Wᵀ A W` on a family of vectors `e` is
 summing it against the entries of `A` on the vectors `∑ₖ Wᵢₖ eₖ`. -/
-theorem sum_sum_transpose_mul_mul_apply_mul {R M I J : Type*} [CommSemiring R] [AddCommMonoid M]
-    [Module R M] [Fintype I] [Fintype J] (A : Matrix I I R) (W : Matrix I J R)
-    (B : M →ₗ[R] M →ₗ[R] R) (e : J → M) :
-    ∑ k, ∑ l, (Wᵀ * A * W) k l * B (e k) (e l) =
-      ∑ i, ∑ j, A i j * B (∑ k, W i k • e k) (∑ l, W j l • e l) := by
-  have hcomm (f : J → J → I → I → R) :
-      ∑ k, ∑ l, ∑ j, ∑ i, f k l j i = ∑ i, ∑ j, ∑ k, ∑ l, f k l j i :=
-    calc ∑ k, ∑ l, ∑ j, ∑ i, f k l j i = ∑ k, ∑ l, ∑ i, ∑ j, f k l j i :=
-          Finset.sum_congr rfl fun _ _ => Finset.sum_congr rfl fun _ _ => Finset.sum_comm
-      _ = ∑ k, ∑ i, ∑ l, ∑ j, f k l j i := Finset.sum_congr rfl fun _ _ => Finset.sum_comm
-      _ = ∑ i, ∑ k, ∑ l, ∑ j, f k l j i := Finset.sum_comm
-      _ = ∑ i, ∑ k, ∑ j, ∑ l, f k l j i :=
-          Finset.sum_congr rfl fun _ _ => Finset.sum_congr rfl fun _ _ => Finset.sum_comm
-      _ = ∑ i, ∑ j, ∑ k, ∑ l, f k l j i := Finset.sum_congr rfl fun _ _ => Finset.sum_comm
-  simp only [map_sum, map_smul, LinearMap.sum_apply, LinearMap.smul_apply,
-    smul_eq_mul, Matrix.mul_apply, Matrix.transpose_apply, Finset.mul_sum, Finset.sum_mul]
-  rw [hcomm]
-  refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => ?_
-  rw [Finset.sum_comm]
-  exact Finset.sum_congr rfl fun _ _ => Finset.sum_congr rfl fun _ _ => by ring
+theorem sum_sum_transpose_mul_mul_smul_apply {R M N I J : Type*} [CommSemiring R]
+    [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module R N] [Fintype I] [Fintype J]
+    (A : Matrix I I R) (W : Matrix I J R) (B : M →ₗ[R] M →ₗ[R] N) (e : J → M) :
+    ∑ k, ∑ l, (Wᵀ * A * W) k l • B (e k) (e l) =
+      ∑ i, ∑ j, A i j • B (∑ k, W i k • e k) (∑ l, W j l • e l) := by
+  simp only [map_sum, map_smul, LinearMap.sum_apply, LinearMap.smul_apply, Matrix.mul_apply,
+    Matrix.transpose_apply, Finset.sum_mul, Finset.sum_smul, Finset.smul_sum, smul_smul]
+  calc
+    ∑ k, ∑ l, ∑ j, ∑ i, (W i k * A i j * W j l) • B (e k) (e l)
+        = ∑ k, ∑ l, ∑ i, ∑ j, (W i k * A i j * W j l) • B (e k) (e l) :=
+          Finset.sum_congr rfl fun _ _ ↦ Finset.sum_congr rfl fun _ _ ↦ Finset.sum_comm
+    _ = ∑ k, ∑ i, ∑ l, ∑ j, (W i k * A i j * W j l) • B (e k) (e l) :=
+          Finset.sum_congr rfl fun _ _ ↦ Finset.sum_comm
+    _ = ∑ i, ∑ k, ∑ l, ∑ j, (W i k * A i j * W j l) • B (e k) (e l) := Finset.sum_comm
+    _ = ∑ i, ∑ k, ∑ j, ∑ l, (W i k * A i j * W j l) • B (e k) (e l) :=
+          Finset.sum_congr rfl fun _ _ ↦ Finset.sum_congr rfl fun _ _ ↦ Finset.sum_comm
+    _ = ∑ i, ∑ j, ∑ k, ∑ l, (W i k * A i j * W j l) • B (e k) (e l) :=
+          Finset.sum_congr rfl fun _ _ ↦ Finset.sum_comm
+    _ = ∑ i, ∑ j, ∑ l, ∑ k, (A i j * (W j l * W i k)) • B (e k) (e l) := by
+          refine Finset.sum_congr rfl fun _ _ ↦ Finset.sum_congr rfl fun _ _ ↦ ?_
+          rw [Finset.sum_comm]
+          refine Finset.sum_congr rfl fun _ _ ↦ Finset.sum_congr rfl fun _ _ ↦ ?_
+          congr 1; ring
 
 end BilinearSum
 
@@ -362,49 +370,75 @@ theorem dualBasis_apply_eq_sum_inv_toMatrix_smul (B : LinearMap.BilinForm K V)
   simp_rw [← toMatrix_apply, toMatrix_dualBasis, ← Matrix.transpose_nonsing_inv,
     Matrix.transpose_apply]
 
-/-- **Coordinates from pairings.** For a nondegenerate bilinear form `B` and a basis `b`, the
-`k`-th coordinate of a vector `v` is `Σ_l B^(kl) B(b l, v)`, where `B^(kl)` is the inverse of the
-Gram matrix `B_ij = B(b i, b j)`. -/
-theorem Nondegenerate.repr_eq_sum_inv_toMatrix₂_mul_apply {B : LinearMap.BilinForm K V}
-    (hB : B.Nondegenerate) (b : Basis ι K V) (v : V) (k : ι) :
-    b.repr v k = ∑ l, (LinearMap.toMatrix₂ b b B)⁻¹ k l * B (b l) v := by
-  set G := LinearMap.toMatrix₂ b b B
-  -- The coordinate vector `c` of `v` satisfies `G c = r`, with `r` the pairings `B(b l, v)`.
-  set c : ι → K := fun k ↦ b.repr v k
-  set r : ι → K := fun l ↦ B (b l) v
-  have hG : IsUnit G.det :=
-    isUnit_iff_ne_zero.2 ((LinearMap.nondegenerate_iff_det_ne_zero b).1 hB)
+/-- **Coordinates from pairings.** For a bilinear pairing `B : M₁ →ₗ[R] M₂ →ₗ[R] R` whose Gram
+matrix `G = toMatrix₂ b₁ b₂ B` in finite bases `b₁`, `b₂` has unit determinant, the `k`-th
+coordinate of `v : M₂` in `b₂` is `∑ l, G⁻¹ k l * B (b₁ l) v`. -/
+theorem _root_.LinearMap.repr_eq_sum_inv_toMatrix₂_mul_apply {R M₁ M₂ ι : Type*} [CommRing R]
+    [AddCommMonoid M₁] [Module R M₁] [AddCommMonoid M₂] [Module R M₂] [Fintype ι] [DecidableEq ι]
+    {B : M₁ →ₗ[R] M₂ →ₗ[R] R} (b₁ : Basis ι R M₁) (b₂ : Basis ι R M₂)
+    (hB : IsUnit (LinearMap.toMatrix₂ b₁ b₂ B).det) (v : M₂) (k : ι) :
+    b₂.repr v k = ∑ l, (LinearMap.toMatrix₂ b₁ b₂ B)⁻¹ k l * B (b₁ l) v := by
+  set G := LinearMap.toMatrix₂ b₁ b₂ B
+  set c : ι → R := fun p ↦ b₂.repr v p
+  set r : ι → R := fun l ↦ B (b₁ l) v
   have hGc : G *ᵥ c = r := by
     ext l
-    conv_rhs => simp only [r]; rw [← b.sum_repr v]
+    conv_rhs => simp only [r]; rw [← b₂.sum_repr v]
     simp only [Matrix.mulVec, dotProduct, G, LinearMap.toMatrix₂_apply, c, map_sum, map_smul,
       smul_eq_mul]
     exact Finset.sum_congr rfl fun p _ ↦ mul_comm _ _
   have hc : c = G⁻¹ *ᵥ r := by
-    rw [← hGc, Matrix.mulVec_mulVec, Matrix.nonsing_inv_mul _ hG, Matrix.one_mulVec]
+    rw [← hGc, Matrix.mulVec_mulVec, Matrix.nonsing_inv_mul _ hB, Matrix.one_mulVec]
   exact congrFun hc k
 
-section Domain
+/-- **Coordinates from pairings.** For a nondegenerate bilinear form `B` over a field and a basis
+`b`, the `k`-th coordinate of a vector `v` is `∑ l, B^(kl) B(b l, v)`, where `B^(kl)` is the
+inverse of the Gram matrix `B_ij = B(b i, b j)`. -/
+theorem Nondegenerate.repr_eq_sum_inv_toMatrix₂_mul_apply {K V ι : Type*} [Field K]
+    [AddCommMonoid V] [Module K V] [Fintype ι] [DecidableEq ι] {B : LinearMap.BilinForm K V}
+    (hB : B.Nondegenerate) (b : Basis ι K V) (v : V) (k : ι) :
+    b.repr v k = ∑ l, (LinearMap.toMatrix₂ b b B)⁻¹ k l * B (b l) v :=
+  LinearMap.repr_eq_sum_inv_toMatrix₂_mul_apply b b
+    (isUnit_iff_ne_zero.2 ((LinearMap.nondegenerate_iff_det_ne_zero b).1 hB)) v k
 
-variable {R M n : Type*} [CommRing R] [IsDomain R] [AddCommGroup M] [Module R M] [Fintype n]
-  [DecidableEq n]
+/-- A bilinear form whose Gram matrix in some finite basis has a right inverse up to a
+non-zero-divisor `c` is left-separating, over any commutative semiring. -/
+theorem separatingLeft_of_toMatrix_mul_eq_smul {R M n : Type*} [CommSemiring R] [AddCommMonoid M]
+    [Module R M] [Fintype n] [DecidableEq n] {B : LinearMap.BilinForm R M} (b : Basis n R M)
+    {H : Matrix n n R} {c : R} (hc : c ∈ nonZeroDivisors R) (hH : B.toMatrix b * H = c • 1) :
+    B.SeparatingLeft := by
+  intro x hx
+  apply b.repr.injective
+  ext i
+  have h0 : (b.repr x) ᵥ* B.toMatrix b = 0 := by
+    ext j
+    have hj := hx (b j)
+    conv_lhs at hj => rw [← b.sum_repr x]
+    simpa [vecMul, dotProduct, toMatrix_apply, map_sum, map_smul, smul_eq_mul,
+      -Basis.sum_repr] using hj
+  have h1 : (b.repr x) ᵥ* (B.toMatrix b * H) = 0 := by
+    rw [← Matrix.vecMul_vecMul, h0, Matrix.zero_vecMul]
+  rw [hH, Matrix.vecMul_smul, Matrix.vecMul_one] at h1
+  simpa using mem_nonZeroDivisors_iff_left.mp hc (b.repr x i) (congrFun h1 i)
 
-/-- A bilinear form whose Gram matrix in some basis, times some matrix, is a nonzero scalar matrix
-is nondegenerate: its Gram determinant divides a power of a nonzero element of a domain. -/
-theorem separatingLeft_of_toMatrix_mul_eq_smul {B : LinearMap.BilinForm R M} (b : Basis n R M)
-    {H : Matrix n n R} {c : R} (hc : c ≠ 0) (hH : B.toMatrix b * H = c • 1) : B.SeparatingLeft := by
-  refine ((nondegenerate_iff_det_ne_zero b).mpr fun h ↦ ?_).1
-  have := congrArg Matrix.det hH
-  rw [Matrix.det_mul, h, zero_mul, Matrix.det_smul, Matrix.det_one, mul_one] at this
-  exact pow_ne_zero _ hc this.symm
+/-- A bilinear form whose Gram matrix in some finite basis has a right inverse up to a
+non-zero-divisor `c` is nondegenerate, over any commutative ring. -/
+theorem nondegenerate_of_toMatrix_mul_eq_smul {R M n : Type*} [CommRing R] [AddCommMonoid M]
+    [Module R M] [Fintype n] [DecidableEq n] {B : LinearMap.BilinForm R M} (b : Basis n R M)
+    {H : Matrix n n R} {c : R} (hc : c ∈ nonZeroDivisors R) (hH : B.toMatrix b * H = c • 1) :
+    B.Nondegenerate := by
+  -- For a finite square matrix over a commutative ring, left separation implies right separation.
+  let := Module.addCommMonoidToAddCommGroup R (M := M)
+  rw [← nondegenerate_toMatrix_iff b, Matrix.nondegenerate_iff_separatingLeft,
+    separatingLeft_toMatrix_iff]
+  exact separatingLeft_of_toMatrix_mul_eq_smul b hc hH
 
 /-- A bilinear form on `n → R` over a domain is nondegenerate if and only if the determinant of its
 Gram matrix is nonzero. -/
-theorem nondegenerate_iff_det_toMatrix'_ne_zero {B : LinearMap.BilinForm R (n → R)} :
+theorem nondegenerate_iff_det_toMatrix'_ne_zero {R n : Type*} [CommRing R] [IsDomain R] [Fintype n]
+    [DecidableEq n] {B : LinearMap.BilinForm R (n → R)} :
     B.Nondegenerate ↔ (toMatrix' B).det ≠ 0 := by
   rw [← Matrix.nondegenerate_iff_det_ne_zero, nondegenerate_toMatrix'_iff]
-
-end Domain
 
 /-- If the Gram matrix `A` of a bilinear form `B` on `n → R` has unit determinant, pairing with
 `A⁻¹ y` is the dot product with `y`: `B (x, A⁻¹ y) = x ⬝ᵥ y`. -/
@@ -453,20 +487,12 @@ theorem toMatrix_collectedBasis_mul_toMatrix_collectedBasis {M o : Type*} [AddCo
   have := Matrix.blockDiagonal'_smul c (1 : ∀ i, Matrix (α i) (α i) R)
   rwa [Matrix.blockDiagonal'_one] at this
 
-end CollectedBasis
-
-section Dual
-
-open LinearMap (BilinForm)
-
-variable {R M₁ M₂ ι κ : Type*} [CommRing R] [AddCommGroup M₁] [Module R M₁] [AddCommGroup M₂]
-  [Module R M₂] [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq κ]
-
+open scoped DirectSum in
 /-- If two forms are pairwise orthogonal across a family of submodules `N i` of which `M` is the
 internal direct sum, finitely many of them nonzero, and their Gram matrices in some basis of each
 nonzero `N i` multiply to `c • 1`, then so do their Gram matrices in some basis of `M`. -/
 theorem exists_basis_toMatrix_mul_toMatrix_eq_smul_of_isInternal {M : Type*} {o : Type u}
-    [AddCommGroup M] [Module R M] [DecidableEq o] {B D : BilinForm R M} {N : o → Submodule R M}
+    [AddCommMonoid M] [Module R M] [DecidableEq o] {B D : BilinForm R M} {N : o → Submodule R M}
     (hN : DirectSum.IsInternal N) (hfin : {i | N i ≠ ⊥}.Finite)
     (hB : ∀ i i', i ≠ i' → ∀ x ∈ N i, ∀ y ∈ N i', B x y = 0)
     (hD : ∀ i i', i ≠ i' → ∀ x ∈ N i, ∀ y ∈ N i', D x y = 0) {c : R}
@@ -474,11 +500,12 @@ theorem exists_basis_toMatrix_mul_toMatrix_eq_smul_of_isInternal {M : Type*} {o 
       (B.restrict (N i)).toMatrix d * (D.restrict (N i)).toMatrix d = c • 1) :
     ∃ (β : Type u) (_ : Fintype β) (_ : DecidableEq β) (b : Basis β R M),
       B.toMatrix b * D.toMatrix b = c • 1 := by
+  classical
   have : Finite {i // N i ≠ ⊥} := hfin.to_subtype
   have : Fintype {i // N i ≠ ⊥} := Fintype.ofFinite _
   choose α _ _ d hd using fun i : {i // N i ≠ ⊥} ↦ hd i i.property
   have hP : DirectSum.IsInternal fun i : {i // N i ≠ ⊥} ↦ N i :=
-    DirectSum.isInternal_ne_bot_iff.mpr hN
+    DirectSum.isInternal_ne_bot_iff'.mpr hN
   refine ⟨_, inferInstance, inferInstance, hP.collectedBasis d,
     toMatrix_collectedBasis_mul_toMatrix_collectedBasis hP ?_ ?_ d hd⟩
   · exact fun i i' hii ↦ hB i i' fun h ↦ hii (Subtype.ext h)
@@ -487,10 +514,11 @@ theorem exists_basis_toMatrix_mul_toMatrix_eq_smul_of_isInternal {M : Type*} {o 
 /-- The version of `exists_basis_toMatrix_mul_toMatrix_eq_smul_of_isInternal` for the
 restrictions of the forms to the supremum of finitely many members `N i`, `i ∈ s`, of an
 independent family of submodules. -/
-theorem exists_basis_restrict_biSup_toMatrix_mul_toMatrix_eq_smul {M : Type*} {o : Type u}
-    [AddCommGroup M] [Module R M] {B D : BilinForm R M} {N : o → Submodule R M}
-    (hN : iSupIndep N) (hB : ∀ i i', i ≠ i' → ∀ x ∈ N i, ∀ y ∈ N i', B x y = 0)
-    (hD : ∀ i i', i ≠ i' → ∀ x ∈ N i, ∀ y ∈ N i', D x y = 0) {s : Set o} (hs : s.Finite) {c : R}
+theorem exists_basis_restrict_biSup_toMatrix_mul_toMatrix_eq_smul {R M : Type*} {o : Type u}
+    [CommRing R] [AddCommMonoid M] [Module R M] {B D : BilinForm R M} {N : o → Submodule R M}
+    {s : Set o} (hs : s.Finite) (hN : iSupIndep fun i : s ↦ N i)
+    (hB : ∀ i ∈ s, ∀ i' ∈ s, i ≠ i' → ∀ x ∈ N i, ∀ y ∈ N i', B x y = 0)
+    (hD : ∀ i ∈ s, ∀ i' ∈ s, i ≠ i' → ∀ x ∈ N i, ∀ y ∈ N i', D x y = 0) {c : R}
     (hd : ∀ i ∈ s, ∃ (α : Type u) (_ : Fintype α) (_ : DecidableEq α) (d : Basis α R (N i)),
       (B.restrict (N i)).toMatrix d * (D.restrict (N i)).toMatrix d = c • 1) :
     ∃ (β : Type u) (_ : Fintype β) (_ : DecidableEq β) (b : Basis β R ↥(⨆ i ∈ s, N i)),
@@ -510,13 +538,26 @@ theorem exists_basis_restrict_biSup_toMatrix_mul_toMatrix_eq_smul {M : Type*} {o
     ext a a'
     simp only [toMatrix_apply, restrict_apply, LinearMap.domRestrict_apply, d', Basis.map_apply,
       Submodule.comapSubtypeEquivOfLe_symm_apply]
-  have hP := DirectSum.isInternal_biSup_submodule_of_iSupIndep s (hN.comp Subtype.val_injective)
+  -- Over a ring the module structure supplies additive inverses for the direct-sum criterion.
+  let := Module.addCommMonoidToAddCommGroup R (M := M)
+  have hP := DirectSum.isInternal_biSup_submodule_of_iSupIndep s hN
   refine ⟨_, inferInstance, inferInstance, hP.collectedBasis d',
     toMatrix_collectedBasis_mul_toMatrix_collectedBasis hP ?_ ?_ d' fun i ↦ ?_⟩
-  · exact fun i i' hii x hx y hy ↦ hB i i' (fun h ↦ hii (Subtype.ext h)) _ hx _ hy
-  · exact fun i i' hii x hx y hy ↦ hD i i' (fun h ↦ hii (Subtype.ext h)) _ hx _ hy
+  · exact fun i i' hii x hx y hy ↦
+      hB i i.property i' i'.property (fun h ↦ hii (Subtype.ext h)) _ hx _ hy
+  · exact fun i i' hii x hx y hy ↦
+      hD i i.property i' i'.property (fun h ↦ hii (Subtype.ext h)) _ hx _ hy
   · rw [hgram, hgram]
     exact hd i
+
+end CollectedBasis
+
+section Dual
+
+open LinearMap (BilinForm)
+
+variable {R M₁ M₂ ι κ : Type*} [CommRing R] [AddCommMonoid M₁] [Module R M₁] [AddCommMonoid M₂]
+  [Module R M₂] [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq κ]
 
 /-- One direction of `LinearMap.BilinForm.equivalent_iff_equivalent_of_toMatrix_mul_eq_smul`. If
 `e` is an isometry with matrix `P`, the contragredient map, with matrix the inverse transpose of
@@ -572,7 +613,7 @@ section Alternating
 open LinearMap (BilinForm)
 
 /-- The Gram matrix of an alternating bilinear form is of the form `Z - Zᵀ`. -/
-theorem exists_toMatrix_eq_sub_transpose_of_isAlt {R M ι : Type*} [CommRing R] [AddCommGroup M]
+theorem exists_toMatrix_eq_sub_transpose_of_isAlt {R M ι : Type*} [CommRing R] [AddCommMonoid M]
     [Module R M] [Fintype ι] [DecidableEq ι] (b : Basis ι R M) {D : BilinForm R M}
     (hD : D.IsAlt) : ∃ Z : Matrix ι ι R, D.toMatrix b = Z - Zᵀ := by
   let : LinearOrder ι := LinearOrder.lift' (Fintype.equivFin ι) (Fintype.equivFin ι).injective
@@ -581,7 +622,7 @@ theorem exists_toMatrix_eq_sub_transpose_of_isAlt {R M ι : Type*} [CommRing R] 
   rcases lt_trichotomy i j with h | rfl | h
   · simp [toMatrix_apply, Function.swap, h, h.not_gt]
   · simp [toMatrix_apply, hD.self_eq_zero]
-  · simp [toMatrix_apply, Function.swap, h, h.not_gt, ← hD.neg_eq (b j) (b i)]
+  · simp [toMatrix_apply, Function.swap, h, h.not_gt, (LinearMap.IsAlt.neg hD (b j) (b i)).symm]
 
 end Alternating
 
@@ -606,12 +647,12 @@ theorem toMatrix_reindex {R M ι κ : Type*} [CommSemiring R] [AddCommMonoid M] 
   ext i j
   simp [toMatrix_apply]
 
-variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M] {B : BilinForm R M}
+variable {R M : Type*} [CommRing R] [AddCommMonoid M] [Module R M] {B : BilinForm R M}
 
 /-- Pulling back a bilinear form along a linear map multiplies its Gram determinant by the
 square of the coordinate-map determinant. The source and target bases use the same arbitrary
 finite index type; no symmetry or nondegeneracy is required. -/
-theorem det_toMatrix_comp {N ι : Type*} [AddCommGroup N] [Module R N]
+theorem det_toMatrix_comp {N ι : Type*} [AddCommMonoid N] [Module R N]
     [Fintype ι] [DecidableEq ι] (b : Basis ι R M) (c : Basis ι R N)
     (C : BilinForm R N) (f : M →ₗ[R] N) :
     ((C.comp f f).toMatrix b).det =
@@ -637,7 +678,7 @@ theorem det_toMatrix_reindex {ι ι' : Type*} [Fintype ι] [DecidableEq ι] [Fin
 /-- The Gram determinants of equivalent bilinear forms differ by the square of a unit. This
 holds over any commutative ring, including for singular and nonsymmetric forms, in any
 caller-provided finite bases; their index types need not be the same. -/
-theorem Equivalent.exists_det_eq_unit_sq_mul_det {N ι κ : Type*} [AddCommGroup N] [Module R N]
+theorem Equivalent.exists_det_eq_unit_sq_mul_det {N ι κ : Type*} [AddCommMonoid N] [Module R N]
     [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq κ] {C : BilinForm R N}
     (h : B.Equivalent C) (b : Basis ι R M) (c : Basis κ R N) :
     ∃ u : Rˣ, (B.toMatrix b).det = (u : R) ^ 2 * (C.toMatrix c).det := by
@@ -649,14 +690,17 @@ theorem Equivalent.exists_det_eq_unit_sq_mul_det {N ι κ : Type*} [AddCommGroup
   have hform : B = C.comp e.toLinearEquiv.toLinearMap e.toLinearEquiv.toLinearMap := by
     ext x y
     simp [e.map_app]
-  refine ⟨(e.toLinearEquiv.isUnit_det b c').unit, ?_⟩
+  have hunit : IsUnit (LinearMap.toMatrix b c' e.toLinearEquiv.toLinearMap).det :=
+    (LinearMap.isUnit_det_toMatrix_iff_bijective b c' e.toLinearEquiv.toLinearMap).mpr
+      e.toLinearEquiv.bijective
+  refine ⟨hunit.unit, ?_⟩
   conv_lhs => rw [hform]
   rw [det_toMatrix_comp b c', IsUnit.unit_spec, det_toMatrix_reindex]
 
 /-- The product of Gram determinants of equivalent bilinear forms is a square. This holds over
 any commutative ring, including for singular and nonsymmetric forms, in any caller-provided
 finite bases; their index types need not be the same. -/
-theorem Equivalent.isSquare_det_mul_det {N ι κ : Type*} [AddCommGroup N] [Module R N]
+theorem Equivalent.isSquare_det_mul_det {N ι κ : Type*} [AddCommMonoid N] [Module R N]
     [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq κ] {C : BilinForm R N}
     (h : B.Equivalent C) (b : Basis ι R M) (c : Basis κ R N) :
     IsSquare ((B.toMatrix b).det * (C.toMatrix c).det) := by
@@ -679,7 +723,7 @@ also carries the self-pairings modulo `2 * (a * r)`. Then in any bases of the sa
 determinants `d` of `B` and `d'` of `C` satisfy `c ^ 2 * d = (1 + 2 r t) * d'` for some `c` and
 `t`. -/
 theorem IsSymm.exists_sq_mul_det_toMatrix_eq_of_dvd_sub {N : Type*}
-    [AddCommGroup N] [Module R N] {C : BilinForm R N} (hB : B.IsSymm) (hC : C.IsSymm)
+    [AddCommMonoid N] [Module R N] {C : BilinForm R N} (hB : B.IsSymm) (hC : C.IsSymm)
     {a r : R} (h2 : 2 ∣ r) {ι₀ : Type*} [Fintype ι₀]
     [DecidableEq ι₀] (b₀ : Basis ι₀ R N) {H : Matrix ι₀ ι₀ R} (hH : C.toMatrix b₀ * H = a • 1)
     (φ : N →ₗ[R] M) (h₁ : ∀ x y, a * r ∣ C x y - B (φ x) (φ y))
@@ -719,15 +763,18 @@ section GramFamily
 
 open LinearMap (BilinForm)
 
-variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M] {B : BilinForm R M}
+section Semiring
+
+variable {R M : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M] {B : BilinForm R M}
 
 /-- **Transporting a family along an isometry of Gram forms.** If a family `v` has Gram matrix
 `G`, and the forms `Matrix.toBilin' G` and `Matrix.toBilin' G'` are isometric, then some family `v'`
 spanning the same submodule as `v` has Gram matrix `G'`. -/
-theorem exists_span_range_eq_of_equivalent_toBilin' {ι : Type*} [Fintype ι] [DecidableEq ι]
-    {v : ι → M} {G G' : Matrix ι ι R} (hG : ∀ i j, B (v i) (v j) = G i j)
+theorem exists_span_range_eq_of_equivalent_toBilin' {ι κ : Type*} [Fintype ι] [DecidableEq ι]
+    [Fintype κ] [DecidableEq κ] {v : ι → M} {G : Matrix ι ι R} {G' : Matrix κ κ R}
+    (hG : ∀ i j, B (v i) (v j) = G i j)
     (h : (Matrix.toBilin' G).Equivalent (Matrix.toBilin' G')) :
-    ∃ v' : ι → M, (∀ i j, B (v' i) (v' j) = G' i j) ∧
+    ∃ v' : κ → M, (∀ i j, B (v' i) (v' j) = G' i j) ∧
       Submodule.span R (Set.range v') = Submodule.span R (Set.range v) := by
   obtain ⟨ψ⟩ := h
   -- `Φ` sends a coordinate vector to the corresponding combination of `v`.
@@ -737,8 +784,8 @@ theorem exists_span_range_eq_of_equivalent_toBilin' {ι : Type*} [Fintype ι] [D
       LinearMap.sum_apply, LinearMap.smul_apply, smul_eq_mul, hG]
     rw [Finset.sum_comm]
     simp only [Finset.mul_sum]
-    exact Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ by ring
-  let b := (Pi.basisFun R ι).map ψ.symm.toLinearEquiv
+    exact Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ mul_comm (y i) _
+  let b := (Pi.basisFun R κ).map ψ.symm.toLinearEquiv
   refine ⟨fun i ↦ Φ (b i), fun i j ↦ ?_, ?_⟩
   · simp [b, hΦ, Matrix.toBilin'_single]
   · rw [Set.range_comp' Φ b, ← Submodule.map_span, b.span_eq, Submodule.map_top,
@@ -753,56 +800,153 @@ theorem IsRefl.apply_sum_elim_eq_mul_fromBlocks (hB : B.IsRefl) {c : R} {ι κ :
     B (Sum.elim v t i) (Sum.elim v t j) = c * Matrix.fromBlocks A 0 0 G i j := by
   rcases i with i | i <;> rcases j with j | j <;> simp [hA, hG, hvt, hB _ _ (hvt _ _)]
 
-/-- **The Gram determinant of the span of two orthogonal blocks.** Let `v` and `t` be mutually
-orthogonal families with Gram matrices `c * A` and `c * G`, where `c` is a non-zero-divisor and
-`A` and `G` have unit determinants. Then in every basis of the span of `v` and `t` of size `n`, the
-Gram determinant is `c ^ n * det A * det G` times a square. -/
-theorem exists_det_toMatrix_eq_of_eq_span [Nontrivial R] (hB : B.IsRefl) {c : R}
-    (hc : c ∈ nonZeroDivisors R) {p m : ℕ} {v : Fin p → M} {t : Fin m → M}
-    {A : Matrix (Fin p) (Fin p) R} {G : Matrix (Fin m) (Fin m) R}
-    (hA : ∀ i j, B (v i) (v j) = c * A i j) (hG : ∀ i j, B (t i) (t j) = c * G i j)
-    (hvt : ∀ i j, B (v i) (t j) = 0) (hAu : IsUnit A.det) (hGu : IsUnit G.det)
-    {P : Submodule R M} (hP : P = Submodule.span R (Set.range (Sum.elim v t))) {n : ℕ}
-    (d : Basis (Fin n) R P) :
-    ∃ r : R, ((B.restrict P).toMatrix d).det = r ^ 2 * (c ^ n * (A.det * G.det)) := by
-  classical
-  have hu := hB.apply_sum_elim_eq_mul_fromBlocks hA hG hvt
-  have hli := linearIndependent_of_isUnit_det hc hu
-    (by rw [Matrix.det_fromBlocks_zero₂₁]; exact hAu.mul hGu)
-  -- The concatenated family is a basis of `P`, in which the Gram matrix is block diagonal.
-  let b : Basis (Fin p ⊕ Fin m) R P := (Basis.span hli).map (LinearEquiv.ofEq _ _ hP.symm)
-  have hb : (B.restrict P).toMatrix b = c • Matrix.fromBlocks A 0 0 G := by
+end Semiring
+
+variable {R M : Type*} [CommRing R] [AddCommMonoid M] [Module R M] {B : BilinForm R M}
+
+/-- **The Gram determinant of the span of a regular family.** If a finite family `v` has Gram
+matrix `G` whose determinant is a non-zero-divisor, then in every finite basis of the span of `v`,
+the Gram determinant differs from `det G` by the square of a unit. -/
+theorem exists_det_toMatrix_eq_unit_sq_mul_det_of_eq_span {ι ν : Type*} [Fintype ι] [DecidableEq ι]
+    [Fintype ν] [DecidableEq ν] {v : ι → M} {G : Matrix ι ι R} (hG : ∀ i j, B (v i) (v j) = G i j)
+    (hGd : G.det ∈ nonZeroDivisors R) {P : Submodule R M} (hP : P = Submodule.span R (Set.range v))
+    (d : Basis ν R P) :
+    ∃ u : Rˣ, ((B.restrict P).toMatrix d).det = (u : R) ^ 2 * G.det := by
+  have hli : LinearIndependent R v := B.linearIndependent_of_det_mem_nonZeroDivisors hG hGd
+  let b : Basis ι R P := (Basis.span hli).map (LinearEquiv.ofEq _ _ hP.symm)
+  have hb : (B.restrict P).toMatrix b = G := by
     ext i j
-    simp [toMatrix_apply, b, Basis.span_apply, hu]
-  have hcard : Fintype.card (Fin p ⊕ Fin m) = n := by
-    rw [← finrank_eq_card_basis b, finrank_eq_card_basis d, Fintype.card_fin]
-  let e : Fin p ⊕ Fin m ≃ Fin n := Fintype.equivFinOfCardEq hcard
-  refine ⟨((b.reindex e).toMatrix d).det, ?_⟩
-  rw [det_toMatrix_eq_det_sq_mul_det (b.reindex e) d, det_toMatrix_reindex, hb, Matrix.det_smul,
-    Matrix.det_fromBlocks_zero₂₁, hcard]
+    simp [toMatrix_apply, b, Basis.span_apply, hG]
+  rw [← hb]
+  exact (Equivalent.refl (B.restrict P)).exists_det_eq_unit_sq_mul_det d b
+
+section Stabilization
+
+variable {ι ν : Type*} [Fintype ι] [DecidableEq ι] [Fintype ν] [DecidableEq ν]
+  {v : ι → M} {G : Matrix ι ι R} {T P : Submodule R M}
+
+/-- Coordinates along `v` and the remainder in `T` give a direct sum decomposition of `P`. -/
+private theorem exists_equiv_of_sup_ortho
+    (hG : ∀ i j, B (v i) (v j) = G i j) (hGd : G.det ∈ nonZeroDivisors R)
+    (hvt : ∀ i, ∀ x ∈ T, B (v i) x = 0) (hP : P = Submodule.span R (Set.range v) ⊔ T) :
+    ∃ e : ((ι → R) × ↥T) ≃ₗ[R] ↥P,
+      ∀ z, (e z).val = Fintype.linearCombination R v z.1 + z.2.val := by
+  let f := Fintype.linearCombination R v
+  have hf : LinearMap.range f = Submodule.span R (Set.range v) := Fintype.range_linearCombination ..
+  let g := (f.coprod T.subtype).codRestrict P fun z ↦ by
+    rw [hP, ← hf]
+    exact Submodule.add_mem_sup (LinearMap.mem_range_self f z.1) z.2.property
+  refine ⟨LinearEquiv.ofBijective g ⟨?_, ?_⟩, fun _ ↦ rfl⟩
+  · rintro ⟨x, t⟩ ⟨y, s⟩ h
+    have he : f x + t.val = f y + s.val := congrArg Subtype.val h
+    have hpair (i : ι) (w : ι → R) : B (v i) (f w) = (G *ᵥ w) i := by
+      simp [f, Fintype.linearCombination_apply, map_sum, map_smul, hG, mulVec, dotProduct, mul_comm]
+    have hxy : x = y := Matrix.mulVec_injective_of_det_mem_nonZeroDivisors hGd <| funext fun i ↦ by
+      simpa [map_add, hvt i _ t.property, hvt i _ s.property, hpair] using congrArg (B (v i)) he
+    subst y
+    -- A module over a ring has additive cancellation even with only an additive monoid instance.
+    let := Module.addCommMonoidToAddCommGroup R (M := M)
+    exact Prod.ext rfl (Subtype.ext (add_left_cancel he))
+  · intro p
+    have hp : p.val ∈ Submodule.span R (Set.range v) ⊔ T := hP ▸ p.property
+    rw [← hf] at hp
+    obtain ⟨_, ⟨x, rfl⟩, t, ht, he⟩ := Submodule.mem_sup.mp hp
+    exact ⟨(x, ⟨t, ht⟩), Subtype.ext he⟩
+
+/-- Adjoining the standard form on `ι → R` leaves the determinant unchanged. Regrouping the
+summands then splits off the Gram determinant of `v`, up to a unit square. -/
+private theorem exists_det_toMatrix_eq_of_stabilization
+    (hG : ∀ i j, B (v i) (v j) = G i j) (hvt : ∀ i, ∀ x ∈ T, B (v i) x = 0)
+    (e : ((ι → R) × ↥T) ≃ₗ[R] ↥P)
+    (he : ∀ z, (e z).val = Fintype.linearCombination R v z.1 + z.2.val)
+    (d : Basis ν R P) {κ : Type*} [Fintype κ] [DecidableEq κ] (b : Basis κ R (↥T × (ι → R))) :
+    ∃ u : Rˣ, ((B.restrict P).toMatrix d).det = (u : R) ^ 2 * (G.det *
+      (Matrix.of fun i j ↦ B (b i).1.val (b j).1.val + (b i).2 ⬝ᵥ (b j).2).det) := by
+  let a := Pi.basisFun R ι
+  let f := LinearMap.fst R (↥P) (ι → R)
+  let g := LinearMap.snd R (↥P) (ι → R)
+  let C := ((B.restrict P).comp f f) + (Matrix.toBilin' (1 : Matrix ι ι R)).comp g g
+  have hC (x y) : C x y = B x.1.val y.1.val + x.2 ⬝ᵥ y.2 := by
+    simp [C, f, g, comp_apply, Matrix.toBilin'_apply']
+  have h₁ : C.toMatrix (d.prod a) = Matrix.fromBlocks ((B.restrict P).toMatrix d) 0 0
+      (1 : Matrix ι ι R) := by
+    ext (i | i) (j | j) <;> simp [toMatrix_apply, hC, a, Matrix.one_apply, Pi.single_apply, eq_comm]
+  -- Regroup the summands as `(ι → R) × (T × (ι → R))` to use the given basis of the last two.
+  let E := (LinearEquiv.prodAssoc R (ι → R) (↥T) (ι → R)).symm.trans
+    (e.prodCongr (.refl R (ι → R)))
+  have hE (z) : E z = (e (z.1, z.2.1), z.2.2) := rfl
+  have hort (i : ι) (j : κ) := hvt i _ (b j).1.property
+  have h₂ : C.toMatrix ((a.prod b).map E) = Matrix.fromBlocks G 0
+      (Matrix.of fun i j ↦ B (b i).1.val (v j))
+      (Matrix.of fun i j ↦ B (b i).1.val (b j).1.val + (b i).2 ⬝ᵥ (b j).2) := by
+    ext (i | i) (j | j) <;> simp [toMatrix_apply, hC, a, hE, he, hG, hort]
+  obtain ⟨u, hu⟩ := (Equivalent.refl C).exists_det_eq_unit_sq_mul_det (d.prod a) ((a.prod b).map E)
+  rw [h₁, h₂, Matrix.det_fromBlocks_zero₁₂, Matrix.det_one, mul_one,
+    Matrix.det_fromBlocks_zero₁₂] at hu
+  exact ⟨u, hu⟩
+
+end Stabilization
+
+/-- **Exchanging a block orthogonal to a common submodule.** Let `v` and `v'` have Gram matrices
+`c • A` and `c • A'`, where `c`, `det A` and `det A'` are non-zero-divisors. Suppose both families
+are left-orthogonal to `T`. In arbitrary finite bases of `P = span v ⊔ T` and `P' = span v' ⊔ T`,
+the Gram determinants are `q * det A` and `q * det A'` up to unit squares, with the same `q`.
+In particular, multiplying each by the other block's determinant gives equal results up to a
+unit square. No symmetry of `B` or freeness of `T` is required. -/
+theorem exists_det_toMatrix_eq_unit_sq_mul_det_mul_of_eq_sup {c : R}
+    (hc : c ∈ nonZeroDivisors R) {ι ν ν' : Type*} [Fintype ι] [DecidableEq ι] [Fintype ν]
+    [DecidableEq ν] [Fintype ν'] [DecidableEq ν'] {v v' : ι → M} {A A' : Matrix ι ι R}
+    (hA : ∀ i j, B (v i) (v j) = c * A i j) (hA' : ∀ i j, B (v' i) (v' j) = c * A' i j)
+    (hAd : A.det ∈ nonZeroDivisors R) (hA'd : A'.det ∈ nonZeroDivisors R) {T : Submodule R M}
+    (hvt : ∀ i, ∀ x ∈ T, B (v i) x = 0) (hv't : ∀ i, ∀ x ∈ T, B (v' i) x = 0)
+    {P P' : Submodule R M} (hP : P = Submodule.span R (Set.range v) ⊔ T)
+    (hP' : P' = Submodule.span R (Set.range v') ⊔ T) (d : Basis ν R P) (d' : Basis ν' R P') :
+    ∃ (q : R) (r s : Rˣ), ((B.restrict P).toMatrix d).det = (r : R) ^ 2 * (q * A.det) ∧
+      ((B.restrict P').toMatrix d').det = (s : R) ^ 2 * (q * A'.det) := by
+  have hG : ∀ i j, B (v i) (v j) = (c • A) i j := hA
+  have hG' : ∀ i j, B (v' i) (v' j) = (c • A') i j := hA'
+  have hreg {X : Matrix ι ι R} (hX : X.det ∈ nonZeroDivisors R) :
+      (c • X).det ∈ nonZeroDivisors R := by
+    rw [Matrix.det_smul]
+    exact mul_mem (pow_mem hc _) hX
+  obtain ⟨e, he⟩ := exists_equiv_of_sup_ortho hG (hreg hAd) hvt hP
+  obtain ⟨e', he'⟩ := exists_equiv_of_sup_ortho hG' (hreg hA'd) hv't hP'
+  -- Although `T` need not be free, `T × (ι → R)` is isomorphic to `P`. Use the same basis twice.
+  let b := d.map (e.symm.trans (LinearEquiv.prodComm R _ _))
+  obtain ⟨r, hr⟩ := exists_det_toMatrix_eq_of_stabilization hG hvt e he d b
+  obtain ⟨s, hs⟩ := exists_det_toMatrix_eq_of_stabilization hG' hv't e' he' d' b
+  refine ⟨c ^ Fintype.card ι *
+    (Matrix.of fun i j ↦ B (b i).1.val (b j).1.val + (b i).2 ⬝ᵥ (b j).2).det, r, s, ?_, ?_⟩
+  · rw [hr, Matrix.det_smul, mul_right_comm (c ^ Fintype.card ι)]
+  · rw [hs, Matrix.det_smul, mul_right_comm (c ^ Fintype.card ι)]
 
 /-- **Exchanging a block of an orthogonal sum.** Let `v` and `v'` be families with Gram matrices
-`c * A` and `c * A'`, both orthogonal to a family `t` with Gram matrix `c * G`, where `c` is a
-non-zero-divisor and `A`, `A'` and `G` have unit determinants. If `u * det A * det A'` is a square,
-then so is `u` times the Gram determinants of the spans `P` of `v` and `t` and `P'` of `v'` and
-`t`, in any bases of the same size. -/
-theorem isSquare_mul_det_mul_det_of_eq_span [Nontrivial R] (hB : B.IsRefl) {c u : R}
-    (hc : c ∈ nonZeroDivisors R) {p m : ℕ} {v v' : Fin p → M} {t : Fin m → M}
-    {A A' : Matrix (Fin p) (Fin p) R} {G : Matrix (Fin m) (Fin m) R}
-    (hA : ∀ i j, B (v i) (v j) = c * A i j)
-    (hA' : ∀ i j, B (v' i) (v' j) = c * A' i j) (hG : ∀ i j, B (t i) (t j) = c * G i j)
-    (hvt : ∀ i j, B (v i) (t j) = 0) (hv't : ∀ i j, B (v' i) (t j) = 0) (hAu : IsUnit A.det)
-    (hA'u : IsUnit A'.det) (hGu : IsUnit G.det) (hu : IsSquare (u * A.det * A'.det))
+`c • A` and `c • A'`, both left-orthogonal to a family `t`, where `c`, `det A` and `det A'` are
+non-zero-divisors. If `u * det A * det A'` is a square, then so is `u` times the product of the
+Gram determinants of the spans `P` of `v` and `t` and `P'` of `v'` and `t`, in any finite bases. -/
+theorem isSquare_mul_det_mul_det_of_eq_span {c u : R}
+    (hc : c ∈ nonZeroDivisors R) {ι κ ν ν' : Type*} [Fintype ι] [DecidableEq ι]
+    [Fintype ν] [DecidableEq ν] [Fintype ν'] [DecidableEq ν']
+    {v v' : ι → M} {t : κ → M} {A A' : Matrix ι ι R}
+    (hA : ∀ i j, B (v i) (v j) = c * A i j) (hA' : ∀ i j, B (v' i) (v' j) = c * A' i j)
+    (hvt : ∀ i j, B (v i) (t j) = 0) (hv't : ∀ i j, B (v' i) (t j) = 0)
+    (hAd : A.det ∈ nonZeroDivisors R) (hA'd : A'.det ∈ nonZeroDivisors R)
+    (hu : IsSquare (u * A.det * A'.det))
     {P P' : Submodule R M} (hP : P = Submodule.span R (Set.range (Sum.elim v t)))
-    (hP' : P' = Submodule.span R (Set.range (Sum.elim v' t))) {n : ℕ}
-    (d : Basis (Fin n) R P) (d' : Basis (Fin n) R P') :
+    (hP' : P' = Submodule.span R (Set.range (Sum.elim v' t)))
+    (d : Basis ν R P) (d' : Basis ν' R P') :
     IsSquare (u * ((B.restrict P).toMatrix d).det * ((B.restrict P').toMatrix d').det) := by
-  obtain ⟨r, hr⟩ := exists_det_toMatrix_eq_of_eq_span hB hc hA hG hvt hAu hGu hP d
-  obtain ⟨r', hr'⟩ := exists_det_toMatrix_eq_of_eq_span hB hc hA' hG hv't hA'u hGu hP' d'
-  obtain ⟨s, hs⟩ := hu
-  refine ⟨r * r' * c ^ n * G.det * s, ?_⟩
-  rw [hr, hr']
-  linear_combination (r * r' * c ^ n * G.det) ^ 2 * hs
+  have horth (w : ι → M) (hwt : ∀ i j, B (w i) (t j) = 0) (i : ι) (x : M)
+      (hx : x ∈ Submodule.span R (Set.range t)) : B (w i) x = 0 :=
+    B.apply_eq_zero_of_mem_span (by rintro _ rfl _ ⟨j, rfl⟩; exact hwt i j)
+      (Submodule.mem_span_singleton_self _) hx
+  rw [Set.Sum.elim_range, Submodule.span_union] at hP hP'
+  obtain ⟨q, r, s, hr, hs⟩ := exists_det_toMatrix_eq_unit_sq_mul_det_mul_of_eq_sup hc hA hA'
+    hAd hA'd (horth v hvt) (horth v' hv't) hP hP' d d'
+  obtain ⟨x, hx⟩ := hu
+  refine ⟨(r : R) * s * q * x, ?_⟩
+  rw [hr, hs]
+  linear_combination ((r : R) * s * q) ^ 2 * hx
 
 end GramFamily
 
