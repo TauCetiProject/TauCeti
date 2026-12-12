@@ -6,9 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.SignedSymmetricAlgebra.Derivation
+import Mathlib.Algebra.GroupWithZero.Indicator
 import Mathlib.GroupTheory.GroupAction.Ring
-import Mathlib.Tactic.LinearCombination
-import Mathlib.Tactic.Module
 import TauCeti.RingTheory.GradedAlgebra.SignedDerivation.Generators
 
 /-!
@@ -22,8 +21,7 @@ endomorphism with `ι_φ x = φ x` on generators satisfying the Koszul-signed Le
 
 `ι_φ (a * b) = ι_φ a * b + (-1) ^ (k * p) • (a * ι_φ b)` for `a` of degree `p`.
 
-It is the odd derivation `TauCeti.SignedSym.liftDerivation` when `k` is Koszul-odd and the even
-derivation `TauCeti.SignedSym.liftEvenDerivation` when `k` is Koszul-even. Contractions shift degree
+It is the derivation `TauCeti.SignedSym.liftDerivation` extending `φ`. Contractions shift degree
 by `k`, supercommute, `ι_φ ι_ψ = (-1) ^ (k * l) ι_ψ ι_φ` for `ψ` of degree `l`, and an odd
 contraction squares to zero. On the exterior algebra (all of `V` odd) these are the interior
 products, and on the symmetric algebra (all of `V` even) the directional derivatives.
@@ -56,7 +54,7 @@ what makes the sum over all orbits in that bracket finite coefficient by coeffic
 * `TauCeti.SignedSym.isHomogeneous_contractLeft`: the contraction has degree `k`.
 * `TauCeti.SignedSym.contractLeft_contractLeft_comm`: contractions supercommute, and
   `TauCeti.SignedSym.contractLeft_contractLeft_self_of_odd`: odd contractions square to zero.
-* `TauCeti.SignedSym.pderiv_generator_basis_self`,
+* `TauCeti.SignedSym.pderiv_generator_basis`, `TauCeti.SignedSym.pderiv_generator_basis_self`,
   `TauCeti.SignedSym.pderiv_generator_basis_of_ne`, `TauCeti.SignedSym.pderiv_mul`:
   `∂x_j/∂x_i = δ_ij` and the Leibniz rule.
 * `TauCeti.SignedSym.pderiv_pderiv_comm`: partial derivatives supercommute, and
@@ -100,34 +98,24 @@ private theorem isHomogeneous_algebraMap_comp {φ : V →ₗ[R] R} {k : ι}
 variable (φ : V →ₗ[R] R) {k : ι} (hφ : ∀ ⦃p : ι⦄ ⦃x : V⦄, x ∈ G.piece p → p + k ≠ 0 → φ x = 0)
 
 /-- The **left contraction** `ι_φ` of `A(V)` with a linear form `φ : V → R` of degree `k`, that
-is, vanishing on `G.piece p` whenever `p + k ≠ 0`. It is the odd derivation extending `φ` when `k`
-is Koszul-odd and the even derivation extending `φ` when `k` is Koszul-even; in both cases it
-satisfies the Leibniz rule `TauCeti.SignedSym.contractLeft_mul` with the sign `(-1) ^ (k * p)`. -/
+is, vanishing on `G.piece p` whenever `p + k ≠ 0`: the derivation extending `φ`, which satisfies
+the Leibniz rule `TauCeti.SignedSym.contractLeft_mul` with the sign `(-1) ^ (k * p)`. -/
 noncomputable def contractLeft : SignedSym G →ₗ[R] SignedSym G :=
-  if hk : (-1 : ℤˣ) ^ k = -1 then
-    liftDerivation (Algebra.linearMap R (SignedSym G) ∘ₗ φ) (isHomogeneous_algebraMap_comp hφ) hk
-  else
-    liftEvenDerivation (Algebra.linearMap R (SignedSym G) ∘ₗ φ) (isHomogeneous_algebraMap_comp hφ)
-      ((Int.units_eq_one_or _).resolve_right hk)
+  liftDerivation (Algebra.linearMap R (SignedSym G) ∘ₗ φ) (isHomogeneous_algebraMap_comp hφ)
 
 /-- The contraction evaluates the linear form on generators. -/
 @[simp]
 theorem contractLeft_generator (x : V) :
     contractLeft φ hφ (generator G x) = algebraMap R (SignedSym G) (φ x) := by
-  unfold contractLeft
-  split_ifs <;> simp
+  simp [contractLeft]
 
 /-- **The Koszul-signed Leibniz rule**: for `a` of degree `p`,
 `ι_φ (a * b) = ι_φ a * b + (-1) ^ (k * p) • (a * ι_φ b)`. -/
 theorem contractLeft_mul {p : ι} {a : SignedSym G} (ha : a ∈ signedSymPiece G p)
     (b : SignedSym G) :
     contractLeft φ hφ (a * b) =
-      contractLeft φ hφ a * b + ((-1 : ℤˣ) ^ (k * p)) • (a * contractLeft φ hφ b) := by
-  unfold contractLeft
-  split_ifs with hk
-  · rw [liftDerivation_mul _ _ ha, uzpow_mul, hk]
-  · rw [liftEvenDerivation_mul, uzpow_mul, (Int.units_eq_one_or _).resolve_right hk, one_uzpow,
-      one_smul]
+      contractLeft φ hφ a * b + ((-1 : ℤˣ) ^ (k * p)) • (a * contractLeft φ hφ b) :=
+  liftDerivation_mul _ ha b
 
 /-- The contraction annihilates the unit. -/
 @[simp]
@@ -141,11 +129,8 @@ theorem contractLeft_algebraMap (r : R) : contractLeft φ hφ (algebraMap R _ r)
 
 /-- The contraction shifts degree by `k`. -/
 theorem isHomogeneous_contractLeft :
-    LinearMap.IsHomogeneous (contractLeft φ hφ) (signedSymPiece G) (signedSymPiece G) k := by
-  unfold contractLeft
-  split_ifs
-  · exact isHomogeneous_liftDerivation _ _
-  · exact isHomogeneous_liftEvenDerivation _ _
+    LinearMap.IsHomogeneous (contractLeft φ hφ) (signedSymPiece G) (signedSymPiece G) k :=
+  isHomogeneous_liftDerivation _
 
 /-- **Uniqueness of the contraction**: a linear endomorphism of `A(V)` satisfying the
 Koszul-signed Leibniz rule of degree `k` and evaluating `φ` on generators is `ι_φ`. -/
@@ -164,28 +149,18 @@ theorem contractLeft_contractLeft_comm (ψ : V →ₗ[R] R) {l : ι}
     (hψ : ∀ ⦃p : ι⦄ ⦃x : V⦄, x ∈ G.piece p → p + l ≠ 0 → ψ x = 0) (a : SignedSym G) :
     contractLeft φ hφ (contractLeft ψ hψ a) =
       ((-1 : ℤˣ) ^ (k * l)) • contractLeft ψ hψ (contractLeft φ hφ a) := by
-  -- The graded commutator is a signed Leibniz map of degree `k + l` vanishing on generators.
-  set D : SignedSym G →ₗ[R] SignedSym G := contractLeft φ hφ ∘ₗ contractLeft ψ hψ -
-    ((-1 : ℤˣ) ^ (k * l)) • (contractLeft ψ hψ ∘ₗ contractLeft φ hφ)
-  have hDa (c : SignedSym G) : D c = contractLeft φ hφ (contractLeft ψ hψ c) -
-      ((-1 : ℤˣ) ^ (k * l)) • contractLeft ψ hψ (contractLeft φ hφ c) := by
-    rw [LinearMap.sub_apply, LinearMap.comp_apply, ← LinearMap.comp_apply (contractLeft ψ hψ)]
-    exact congrArg _ (LinearMap.smul_apply _ _ c)
-  suffices h : D = 0 by
-    rw [← sub_eq_zero, ← hDa, h, LinearMap.zero_apply]
-  refine eq_zero_of_signedLeibniz_of_adjoin_eq_top (𝒜 := signedSymPiece G)
-    (s := fun p => (-1 : ℤˣ) ^ ((k + l) * p)) (fun {p a} ha c => ?_) (adjoin_range_generator G)
-    (Set.forall_mem_range.2 fun x => by simp [hDa, Units.smul_def])
-  have hψa := (isHomogeneous_contractLeft ψ hψ).map_mem ha
-  have hφa := (isHomogeneous_contractLeft φ hφ).map_mem ha
-  rw [hDa, hDa, hDa, contractLeft_mul ψ hψ ha, contractLeft_mul φ hφ ha, map_add, map_add,
-    map_zsmul_unit, map_zsmul_unit, contractLeft_mul φ hφ hψa, contractLeft_mul φ hφ ha,
-    contractLeft_mul ψ hψ hφa, contractLeft_mul ψ hψ ha, sub_mul, smul_mul_assoc, mul_sub,
-    mul_smul_comm]
-  -- Expand the signs as integers; the two mixed terms cancel since `(-1) ^ (k * l)` squares to `1`.
-  simp only [mul_add, add_mul, uzpow_add, mul_comm l k, Units.smul_def, Units.val_mul]
-  linear_combination (norm := module) Int.units_coe_mul_self ((-1 : ℤˣ) ^ (k * l)) •
-    (-(((-1 : ℤˣ) ^ (l * p) : ℤˣ) : ℤ) • (contractLeft φ hφ a * contractLeft ψ hψ c))
+  -- The graded commutator is a signed Leibniz map vanishing on generators.
+  have h := eq_zero_of_signedLeibniz_of_adjoin_eq_top (𝒜 := signedSymPiece G)
+    (comp_sub_smul_comp_mul_of_leibniz (signedSymPiece G) ((-1 : ℤˣ) ^ (k * l))
+      (isHomogeneous_contractLeft φ hφ).map_mem (isHomogeneous_contractLeft ψ hψ).map_mem
+      (contractLeft_mul φ hφ) (contractLeft_mul ψ hψ)
+      (fun p => by rw [mul_add, uzpow_add, mul_comm ((-1 : ℤˣ) ^ (k * p))])
+      (fun p => by rw [mul_add, uzpow_add, mul_comm l k, mul_comm ((-1 : ℤˣ) ^ (l * p))]))
+    (adjoin_range_generator G) (Set.forall_mem_range.2 fun x => by
+      change contractLeft φ hφ (contractLeft ψ hψ (generator G x)) -
+        ((-1 : ℤˣ) ^ (k * l)) • contractLeft ψ hψ (contractLeft φ hφ (generator G x)) = 0
+      simp [Units.smul_def])
+  exact sub_eq_zero.1 (LinearMap.congr_fun h a)
 
 /-- **An odd contraction squares to zero**: `ι_φ ι_φ = 0` when `φ` has Koszul-odd degree. -/
 theorem contractLeft_contractLeft_self_of_odd (hk : (-1 : ℤˣ) ^ k = -1) (a : SignedSym G) :
@@ -230,11 +205,19 @@ theorem pderiv_generator_basis_self (i : Σ p, α p) :
     DirectSum.IsInternal.collectedBasis_coe] at h
 
 /-- `∂x_j/∂x_i = 0` for `j ≠ i`. -/
+@[simp]
 theorem pderiv_generator_basis_of_ne {i j : Σ p, α p} (h : j ≠ i) :
     pderiv b i (generator G (b j.1 j.2)) = 0 := by
   have h' := pderiv_generator b i (G.isInternal.collectedBasis b j)
   rwa [Module.Basis.repr_self, Finsupp.single_eq_of_ne h.symm, map_zero,
     DirectSum.IsInternal.collectedBasis_coe] at h'
+
+/-- `∂x_j/∂x_i = δ_ij`. -/
+theorem pderiv_generator_basis [DecidableEq (Σ p, α p)] (i j : Σ p, α p) :
+    pderiv b i (generator G (b j.1 j.2)) = if j = i then 1 else 0 := by
+  split_ifs with h
+  · rw [h, pderiv_generator_basis_self]
+  · exact pderiv_generator_basis_of_ne b h
 
 /-- **The Leibniz rule** for the partial derivative along `x_i`: for `a` of degree `p`,
 `∂(a * c) = ∂a * c + (-1) ^ (i.1 * p) • (a * ∂c)`. -/
@@ -274,37 +257,38 @@ the basis is infinite. -/
 theorem finite_setOf_pderiv_ne_zero (a : SignedSym G) : {i | pderiv b i a ≠ 0}.Finite := by
   -- Homogeneous elements, by induction on words in homogeneous generators.
   have key : ∀ {p : ι} {a : SignedSym G}, a ∈ signedSymPiece G p →
-      {i | pderiv b i a ≠ 0}.Finite := fun {p a} ha =>
+      (Function.support fun i => pderiv b i a).Finite := fun {p a} ha =>
     (homogeneous_induction G
-      (P := fun p a => a ∈ signedSymPiece G p ∧ {i | pderiv b i a ≠ 0}.Finite)
+      (P := fun p a => a ∈ signedSymPiece G p ∧ (Function.support fun i => pderiv b i a).Finite)
       ⟨SetLike.GradedOne.one_mem, by simp⟩
       (fun p x hx => ⟨generator_mem_signedSymPiece G hx,
-        ((G.isInternal.collectedBasis b).repr x).support.finite_toSet.subset fun i hi =>
-          Finsupp.mem_support_iff.2 fun h => hi (by simp [pderiv_generator, h])⟩)
+        ((G.isInternal.collectedBasis b).repr x).hasFiniteSupport.subset <| by
+          simp only [pderiv_generator]
+          exact Function.support_comp_subset (map_zero _) _⟩)
       (fun p q a c ha hc => ⟨SetLike.GradedMul.mul_mem ha.1 hc.1,
-        (ha.2.union hc.2).subset fun i hi => by
-          by_contra h
-          simp only [Set.mem_union, Set.mem_ofPred_eq, not_or, not_not] at h
-          exact hi (by rw [pderiv_mul b i ha.1 c, h.1, h.2]; simp [Units.smul_def])⟩)
+        (ha.2.union hc.2).subset <| by
+          simp only [pderiv_mul b _ ha.1 c]
+          exact (Function.support_add _ _).trans <| Set.union_subset_union
+            (Function.support_mul_subset_left _ _)
+            ((Function.support_smul_subset_right (fun i : Σ p, α p => (-1 : ℤˣ) ^ (i.1 * p))
+                fun i => a * pderiv b i c).trans
+              (Function.support_mul_subset_right (fun _ => a) fun i => pderiv b i c))⟩)
       (fun _ => ⟨zero_mem _, by simp⟩)
-      (fun _ a c ha hc => ⟨add_mem ha.1 hc.1, (ha.2.union hc.2).subset fun i hi => by
-        by_contra h
-        simp only [Set.mem_union, Set.mem_ofPred_eq, not_or, not_not] at h
-        exact hi (by rw [map_add, h.1, h.2, add_zero])⟩)
-      (fun _ r a ha => ⟨Submodule.smul_mem _ r ha.1, ha.2.subset fun i hi => by
-        by_contra h
-        rw [Set.mem_ofPred_eq, not_not] at h
-        exact hi (by rw [map_smul, h, smul_zero])⟩)
+      (fun _ a c ha hc => ⟨add_mem ha.1 hc.1, (ha.2.union hc.2).subset <| by
+        simp only [map_add]
+        exact Function.support_add _ _⟩)
+      (fun _ r a ha => ⟨Submodule.smul_mem _ r ha.1, ha.2.subset <| by
+        simp only [map_smul]
+        exact Function.support_const_smul_subset r fun i => pderiv b i a⟩)
       ha).2
   -- A general element is the finite sum of its homogeneous components.
   classical
   rw [← DirectSum.sum_support_decompose (signedSymPiece G) a]
   refine (Set.Finite.biUnion
     (DFinsupp.support (DirectSum.decompose (signedSymPiece G) a)).finite_toSet fun p _ =>
-      key (DirectSum.decompose (signedSymPiece G) a p).property).subset fun i hi => ?_
-  by_contra h
-  simp only [Set.mem_iUnion, Set.mem_ofPred_eq, not_exists, not_not] at h
-  exact hi (by rw [map_sum]; exact Finset.sum_eq_zero fun p hp => h p hp)
+      key (DirectSum.decompose (signedSymPiece G) a p).property).subset ?_
+  simp only [map_sum]
+  exact Finset.support_sum _ _
 
 end PartialDerivative
 
