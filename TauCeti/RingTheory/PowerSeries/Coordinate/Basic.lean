@@ -322,7 +322,7 @@ theorem map_ker_constantCoeff_substAlgEquiv (φ : FormalCoordinate R) :
     (RingHom.ker (constantCoeff (R := R))).map φ.substAlgEquiv =
       RingHom.ker (constantCoeff (R := R)) := by
   simpa only [comap_ker_constantCoeff_substAlgEquiv] using
-    Ideal.map_comap_of_surjective φ.substAlgEquiv φ.substAlgEquiv.surjective
+    Ideal.map_comap_of_surjective (φ.substAlgEquiv : R⟦X⟧ →+* R⟦X⟧) φ.substAlgEquiv.surjective
       (RingHom.ker (constantCoeff (R := R)))
 
 /-- The map `φ ↦ σ_φ` from formal coordinates to the opposite of the automorphism group of `R⟦X⟧`.

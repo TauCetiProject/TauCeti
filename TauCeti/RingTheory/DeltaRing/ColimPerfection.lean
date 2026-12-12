@@ -158,7 +158,7 @@ theorem frobeniusEquiv_symm_mk (n : ℕ) (x : A) :
     (isPerfect p A).frobeniusEquiv.symm (IterateColimit.mk (frobenius p A) n x) =
       IterateColimit.mk (frobenius p A) (n + 1) x := by
   rw [RingEquiv.symm_apply_eq, IsPerfect.frobeniusEquiv_apply, frobenius_eq_ringEquiv,
-    RingEquiv.coe_toRingHom, ← ringEquiv_symm_mk, RingEquiv.apply_symm_apply]
+    RingHom.coe_coe, ← ringEquiv_symm_mk, RingEquiv.apply_symm_apply]
 
 /-- The inverse of the Frobenius lift of `colim_φ A` sends `of x` to `mk 1 x`. -/
 @[simp]
@@ -182,14 +182,14 @@ private noncomputable def liftRingHom (g : A →+* P) (hg : IsDeltaMap p g) :
     ColimPerfection p A →+* P :=
   RingHom.IterateColimit.lift (frobenius p A)
     (fun n ↦ ((hP.frobeniusEquiv.symm : P →+* P) ^ n).comp g) fun n x ↦ by
-      simp only [RingHom.comp_apply, RingHom.coe_pow, RingEquiv.coe_toRingHom,
+      simp only [RingHom.comp_apply, RingHom.coe_pow, RingHom.coe_coe,
         Function.iterate_succ_apply, hg.map_frobenius, IsPerfect.frobeniusEquiv_symm_frobenius]
 
 private theorem liftRingHom_mk (g : A →+* P) (hg : IsDeltaMap p g) (n : ℕ) (x : A) :
     liftRingHom hP g hg (IterateColimit.mk (frobenius p A) n x) =
       hP.frobeniusEquiv.symm^[n] (g x) := by
   refine (lift_mk _ _ n x).trans ?_
-  rw [RingHom.comp_apply, RingHom.coe_pow, RingEquiv.coe_toRingHom]
+  rw [RingHom.comp_apply, RingHom.coe_pow, RingHom.coe_coe]
 
 private theorem isDeltaMap_liftRingHom (g : A →+* P) (hg : IsDeltaMap p g) :
     IsDeltaMap p (liftRingHom hP g hg) := ⟨fun z ↦ by
