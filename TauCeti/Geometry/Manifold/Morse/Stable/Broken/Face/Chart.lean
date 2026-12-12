@@ -686,9 +686,12 @@ theorem exists_homeomorph_Ico_prod_ball_morseBrokenTrajectorySpace (h : hX.IsMor
   obtain ⟨Ξ, O₁, Λ, hO₁, hw₀, hcont, hinj, hnonneg, hzero, hΛ, hΞΛ, hbdry⟩ :=
     exists_reading hf hc hdense h hpx hxr ha hb
   have := h.compactSpace_morseBrokenTrajectorySpace hf hc p r
-  obtain ⟨O, δ, χ, hO, hwO, hOO₁, hδ, hχ⟩ :=
-    exists_homeomorph_Ico_prod_ball_of_injOn hO₁ hw₀ hcont hinj hnonneg hzero hΛ hΞΛ
-  exact ⟨O, δ, χ, hO, hwO, hδ, fun w ↦ (hχ w).symm ▸ hbdry w (hOO₁ w.property)⟩
+  -- The trajectory space is compact, so `O₁` contains a compact neighbourhood of `a ⋆ b`.
+  obtain ⟨N, hNw, hNO₁, hNc⟩ := local_compact_nhds (hO₁.mem_nhds hw₀)
+  obtain ⟨O, δ, χ, hO, hwO, hON, hδ, hχ⟩ :=
+    exists_homeomorph_Ico_prod_ball_of_injOn hNw hNc (hcont.mono hNO₁) (hinj.mono hNO₁)
+      (fun ρ hρ ↦ hnonneg ρ (hNO₁ hρ)) hzero hΛ hΞΛ
+  exact ⟨O, δ, χ, hO, hwO, hδ, fun w ↦ (hχ w).symm ▸ hbdry w (hNO₁ (hON w.property))⟩
 
 include hf hc hdense in
 /-- **Local collars of the trajectory space at its once-broken trajectories.** Let `X` satisfy
@@ -710,11 +713,11 @@ theorem exists_isCollar_of_mem_morseBrokenTrajectorySpaceFaceInterior (h : hX.Is
   obtain ⟨x, a, b, ha, hb, hab⟩ := (hX.mem_morseBrokenTrajectorySpaceFaceInterior hc).1 hw
   have hpx := h.manifoldMorseIndex_lt_of_mem_morseBrokenTrajectorySpace hf a.property
   have hxr := h.manifoldMorseIndex_lt_of_mem_morseBrokenTrajectorySpace hf b.property
-  obtain ⟨O, δ, χ, hO, hwO, hδ, hχ⟩ := exists_homeomorph_Ico_prod_ball_morseBrokenTrajectorySpace
+  obtain ⟨O, δ, χ, hO, hwO, -, hχ⟩ := exists_homeomorph_Ico_prod_ball_morseBrokenTrajectorySpace
     hf hc hdense h (m₁ := manifoldMorseIndex 𝓘(ℝ, E) f p - manifoldMorseIndex 𝓘(ℝ, E) f x - 1)
     (m₂ := manifoldMorseIndex 𝓘(ℝ, E) f x - manifoldMorseIndex 𝓘(ℝ, E) f r - 1) (by omega)
     (by omega) ha hb
-  obtain ⟨col, hcol, hpos⟩ := exists_isCollar_of_homeomorph_Ico_prod_ball hO hδ χ hχ
+  obtain ⟨col, hcol, hpos⟩ := exists_isCollar_of_homeomorph_Ico_prod_ball hO χ hχ
   exact ⟨_, hO.preimage continuous_subtypeVal,
     show (w : hX.morseBrokenTrajectorySpace c p r) ∈ O from hab ▸ hwO, col, hcol, hpos⟩
 
