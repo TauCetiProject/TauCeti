@@ -150,7 +150,7 @@ noncomputable def doubleFoldFiberEquiv {x : X} (hx : x ∉ U) :
         (hp.symm.trans (doubleFold_ι ⟨i⟩ y)))⟩
 
 @[simp]
-theorem doubleFoldFiberEquiv_apply {x : X} (hx : x ∉ U) (b : Bool) :
+theorem doubleFoldFiberEquiv_apply_coe {x : X} (hx : x ∉ U) (b : Bool) :
     (doubleFoldFiberEquiv hx b).val = (doubleGlueData X U).toGlueData.ι ⟨b⟩ x := (rfl)
 
 /-- A point of the relation between the charts `i` and `j` of the double is a point of the

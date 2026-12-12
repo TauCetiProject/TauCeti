@@ -62,6 +62,6 @@ theorem exists_diffeomorph_doubleFold_fiber_zero :
   let : DiscreteTopology {p // doubleFold U p = 0} := ChartedSpace.discreteTopology (Fin 0 → ℝ) _
   let e := doubleFoldFiberEquiv (U := U) (x := 0) (by simp [U])
   exact ⟨⟨e, contMDiff_of_discreteTopology, contMDiff_of_discreteTopology⟩,
-    doubleFoldFiberEquiv_apply _⟩
+    doubleFoldFiberEquiv_apply_coe _⟩
 
 end TauCeti.RegularFiberExamples
