@@ -8,7 +8,7 @@ module
 public import Mathlib.MeasureTheory.Covering.Vitali
 public import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 import Mathlib.Order.LiminfLimsup
-import Mathlib.Tactic.Linarith
+import TauCeti.Topology.MetricSpace.Pseudo.Lemmas
 
 /-!
 # Finite disjoint expanded balls
@@ -31,20 +31,6 @@ open scoped Topology ENNReal
 
 namespace MeasureTheory
 
-private theorem exists_small_ball_inside {E : Type*} [PseudoMetricSpace E]
-    {c : ℕ → E} {r : ℕ → ℝ} (hr : Tendsto r atTop (𝓝 0)) {x : E} {U : Set E} (hU : IsOpen U)
-    (hx : x ∈ U) (hf : ∃ᶠ n in atTop, x ∈ closedBall (c n) (r n)) (G : ℕ) :
-    ∃ n, G ≤ n ∧ x ∈ closedBall (c n) (r n) ∧ closedBall (c n) (r n) ⊆ U := by
-  obtain ⟨ε, hε, hsub⟩ := Metric.isOpen_iff.mp hU x hx
-  have hm : 0 < ε / 2 := half_pos hε
-  obtain ⟨n, hn, hG, hs⟩ :=
-    (hf.and_eventually ((eventually_ge_atTop G).and (hr.eventually (gt_mem_nhds hm)))).exists
-  refine ⟨n, hG, hn, fun y hy ↦ ?_⟩
-  have h₁ := mem_closedBall.mp hn
-  have h₂ := mem_closedBall.mp hy
-  rw [dist_comm x (c n)] at h₁
-  exact hsub (mem_ball.mpr (by linarith [dist_triangle y (c n) x]))
-
 private theorem exists_finite_inside {E : Type*} [PseudoMetricSpace E] [MeasurableSpace E]
     (μ : Measure E) {c : ℕ → E} {r : ℕ → ℝ} (hr : Tendsto r atTop (𝓝 0))
     (U : Set E) (hU : IsOpen U) (G : ℕ)
@@ -63,7 +49,7 @@ private theorem exists_finite_inside {E : Type*} [PseudoMetricSpace E] [Measurab
       ⟨Finset.range_mono h (Finset.mem_filter.mp hn).1, (Finset.mem_filter.mp hn).2⟩, hx⟩
   have hae : U ≤ᵐ[μ] ⋃ N, partialUnion N := by
     filter_upwards [hf] with x h hx
-    obtain ⟨n, hG, hin, hsub⟩ := exists_small_ball_inside hr hU hx (h hx) G
+    obtain ⟨n, hG, hin, hsub⟩ := Metric.exists_closedBall_subset_of_frequently_mem hr hU hx (h hx) G
     exact Set.mem_iUnion.mpr ⟨n+1, Set.mem_iUnion₂.mpr
       ⟨n, Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (Nat.lt_succ_self _), hG, hsub⟩, hin⟩⟩
   have hl := (ENNReal.half_lt_self hpos hfin).trans_le (measure_mono_ae hae)
@@ -73,7 +59,8 @@ private theorem exists_finite_inside {E : Type*} [PseudoMetricSpace E] [Measurab
 
 /-- In a finite-dimensional real normed space with Haar measure, finite pairwise disjoint
 closed balls beyond any cutoff capture at least the fraction `1 / (2 * 4 ^ dim)` of the
-open parent set, assuming it has finite measure. The centers and expanded radii may be arbitrary. -/
+open parent set `U` of finite measure. The radii must tend to zero and the limsup must cover
+almost every point of `U`. No further conditions on the centers or radii are required. -/
 theorem exists_finset_disjoint_closedBall_of_limsup
     {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
     [MeasurableSpace E] [BorelSpace E] (μ : Measure E) [μ.IsAddHaarMeasure]

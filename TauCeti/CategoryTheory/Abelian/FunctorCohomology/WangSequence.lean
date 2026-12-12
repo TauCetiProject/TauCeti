@@ -432,8 +432,6 @@ noncomputable def wangSub (M : TimesBNat C ⥤ AddCommGrpCat.{w}) :
         (wangSubHom_single M (d, SingleObj.star _) _ _).trans <| by
           have hmap : ((incl C ⋙ M).map f.fst) x = M.map ((incl C).map f.fst) x := rfl
           rw [hmap, map_incl_map_shiftHom_apply, Nat.add_right_comm]
-          -- Reduces `(c, PUnit.unit).1` to `c`.
-          rfl
     have hr : ((ind.{w} C).obj (incl C ⋙ M)).map f
         (wangSubHom M (c, SingleObj.star _) (Finsupp.single k x)) =
         Finsupp.single (k + Multiplicative.toAdd f.snd)

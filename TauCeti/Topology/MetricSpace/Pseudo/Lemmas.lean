@@ -124,3 +124,28 @@ theorem tendsto_of_dist_pow_le_of_tendsto_zero {ι : Type*} {l : Filter ι} {x :
   exact lt_of_pow_lt_pow_left₀ n hε.le (hi.trans_lt hgi)
 
 end TauCeti
+
+namespace Metric
+
+open Filter Set Topology
+
+/-- If shrinking closed balls contain a point of an open set infinitely often,
+then some such ball beyond any given cutoff is contained in the open set. -/
+theorem exists_closedBall_subset_of_frequently_mem {E : Type*} [PseudoMetricSpace E]
+    {c : ℕ → E} {r : ℕ → ℝ} (hr : Tendsto r atTop (𝓝 0)) {x : E} {U : Set E} (hU : IsOpen U)
+    (hx : x ∈ U) (hf : ∃ᶠ n in atTop, x ∈ closedBall (c n) (r n)) (G : ℕ) :
+    ∃ n, G ≤ n ∧ x ∈ closedBall (c n) (r n) ∧ closedBall (c n) (r n) ⊆ U := by
+  obtain ⟨ε, hε, hsub⟩ := Metric.isOpen_iff.mp hU x hx
+  have hm : 0 < ε / 2 := half_pos hε
+  obtain ⟨n, hn, hG, hs⟩ :=
+    (hf.and_eventually ((eventually_ge_atTop G).and (hr.eventually (gt_mem_nhds hm)))).exists
+  refine ⟨n, hG, hn, fun y hy ↦ ?_⟩
+  have h₁ := mem_closedBall.mp hn
+  have h₂ := mem_closedBall.mp hy
+  rw [dist_comm x (c n)] at h₁
+  apply hsub
+  apply mem_ball.mpr
+  exact (dist_triangle y (c n) x).trans_lt ((add_le_add h₂ h₁).trans_lt
+    ((add_lt_add hs hs).trans_eq (add_halves ε)))
+
+end Metric
