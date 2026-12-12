@@ -525,6 +525,10 @@ theorem inv_Gamma_sub_natCast (s : ℝ) (n : ℕ) :
   rw [inv_Gamma_eq_ascPochhammer_mul_inv_Gamma_add, sub_add_cancel,
     descPochhammer_eval_eq_ascPochhammer, hs]
 
+/-- A positive real number is not a nonpositive integer. -/
+theorem ne_neg_natCast_of_pos {x : ℝ} (hx : 0 < x) (m : ℕ) : x ≠ -(m : ℝ) := by
+  linarith [Nat.cast_nonneg (α := ℝ) m]
+
 /-- A nonzero real number strictly greater than `-1` is not a nonpositive integer. -/
 theorem ne_neg_natCast_of_neg_one_lt_of_ne_zero {σ : ℝ} (hσ₀ : -1 < σ) (hσ : σ ≠ 0) (n : ℕ) :
     σ ≠ -(n : ℝ) := fun hn ↦

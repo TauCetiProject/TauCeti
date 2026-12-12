@@ -579,9 +579,7 @@ theorem antitoneOn_deriv_digamma : AntitoneOn (deriv digamma) (Ioi 0) := by
 /-- On the positive real axis, the derivative of digamma satisfies `ψ′(x + 1) ≤ 1/x`. -/
 theorem deriv_digamma_add_one_le {x : ℝ} (hx : 0 < x) :
     deriv digamma (x + 1) ≤ 1 / x := by
-  have hreg : ∀ m : ℕ, x + 1 ≠ -(m : ℝ) := fun m h ↦ by
-    linarith [m.cast_nonneg (α := ℝ)]
-  rw [← (hasSum_deriv_digamma hreg).tsum_eq]
+  rw [← (hasSum_deriv_digamma (ne_neg_natCast_of_pos (by linarith : 0 < x + 1))).tsum_eq]
   refine Real.tsum_le_of_sum_range_le (fun n ↦ by positivity) fun N ↦ ?_
   have htel := Finset.sum_range_sub' (fun n : ℕ ↦ 1 / (x + n)) N
   have hle (n : ℕ) : 1 / (x + 1 + n) ^ 2 ≤
@@ -603,7 +601,7 @@ theorem tendsto_deriv_digamma_atTop : Tendsto (deriv digamma) atTop (𝓝 0) := 
   refine squeeze_zero' ?_ ?_
     (tendsto_inv_atTop_zero.comp (tendsto_atTop_add_const_right atTop (-1) tendsto_id))
   · filter_upwards [eventually_gt_atTop (1 : ℝ)] with x hx
-    exact (deriv_digamma_pos (fun m h ↦ by linarith [m.cast_nonneg (α := ℝ)])).le
+    exact (deriv_digamma_pos (ne_neg_natCast_of_pos (zero_lt_one.trans hx))).le
   · filter_upwards [eventually_gt_atTop (1 : ℝ)] with x hx
     simpa only [Function.comp_apply, id_eq, ← sub_eq_add_neg, sub_add_cancel, one_div] using
       deriv_digamma_add_one_le (sub_pos.mpr hx)

@@ -10,6 +10,7 @@ public import TauCeti.Analysis.SpecialFunctions.Gamma.Polygamma
 import Mathlib.Analysis.PSeries
 import Mathlib.NumberTheory.LSeries.HurwitzZetaValues
 import TauCeti.Analysis.SpecificLimits.ReciprocalSeries
+import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.SpecialFunctions.Gamma.GaussSeries
 import TauCeti.NumberTheory.LSeries.RiemannZeta.Basic
 
@@ -56,27 +57,15 @@ open scoped Real ENNReal
 
 namespace Complex
 
-/-- A positive real number is not a pole of `ψ`. -/
-private theorem ne_neg_natCast_of_pos {x : ℝ} (hx : 0 < x) : ∀ m : ℕ, x ≠ -m := fun m h => by
-  linarith [Nat.cast_nonneg (α := ℝ) m]
-
 /-- Gauss' series `ψ′(x) = ∑ₙ 1/(x + n)²` at `x > 0`. -/
 private theorem hasSum_deriv_digamma_of_pos {x : ℝ} (hx : 0 < x) :
     HasSum (fun n : ℕ => 1 / (x + n) ^ 2) (deriv Real.digamma x) :=
-  Real.hasSum_deriv_digamma (ne_neg_natCast_of_pos hx)
+  Real.hasSum_deriv_digamma (Real.ne_neg_natCast_of_pos hx)
 
 /-- At `x > 0`, the trigamma function `ψ′(x)` is the real value `deriv Real.digamma x`. -/
 private theorem polygamma_one_ofReal_of_pos {x : ℝ} (hx : 0 < x) :
     polygamma 1 x = ((deriv Real.digamma x : ℝ) : ℂ) := by
-  rw [polygamma_ofReal 1 (ne_neg_natCast_of_pos hx), iteratedDeriv_one]
-
-/-- The recurrence `ψ′(x) = 1/x² + ψ′(x + 1)` at `x > 0`. -/
-private theorem deriv_digamma_eq_add {x : ℝ} (hx : 0 < x) :
-    deriv Real.digamma x = 1 / x ^ 2 + deriv Real.digamma (x + 1) := by
-  have h := Real.deriv_digamma_apply_add_nat (ne_neg_natCast_of_pos hx) 1
-  simp only [Nat.cast_one, sum_range_one, Nat.cast_zero, add_zero] at h
-  rw [one_div]
-  linarith
+  rw [polygamma_ofReal 1 (Real.ne_neg_natCast_of_pos hx), iteratedDeriv_one]
 
 /-! ### The alternating series -/
 
@@ -96,7 +85,8 @@ private theorem sum_range_neg_one_pow_deriv_digamma (N : ℕ) :
       have hnext : 2 * (M + 1) = 2 * M + 1 + 1 := by omega
       rw [hnext, sum_range_succ, sum_range_succ, ih,
         sum_range_succ, e1, e2]
-      have hd := deriv_digamma_eq_add (x := 2 * (M : ℝ) + 1) (by positivity)
+      have hd := Real.deriv_digamma_eq_inv_sq_add_deriv_digamma_add_one
+        (Real.ne_neg_natCast_of_pos (x := 2 * (M : ℝ) + 1) (by positivity))
       push_cast
       linear_combination -hd
   obtain ⟨M, rfl | rfl⟩ := Nat.even_or_odd' N
@@ -125,9 +115,9 @@ private theorem tendsto_sum_range_neg_one_pow_deriv_digamma :
       deriv Real.digamma (((N - 1 : ℕ) : ℝ) + 1)) atTop (𝓝 0) := by
     refine squeeze_zero (fun N => ?_) (fun N => ?_) hT
     · split_ifs
-      exacts [le_rfl, (Real.deriv_digamma_pos (ne_neg_natCast_of_pos (by positivity))).le]
+      exacts [le_rfl, (Real.deriv_digamma_pos (Real.ne_neg_natCast_of_pos (by positivity))).le]
     · split_ifs
-      exacts [(Real.deriv_digamma_pos (ne_neg_natCast_of_pos (by positivity))).le, le_rfl]
+      exacts [(Real.deriv_digamma_pos (Real.ne_neg_natCast_of_pos (by positivity))).le, le_rfl]
   simpa [neg_div] using hA.neg.sub hE
 
 /-- The partial sums of DLMF 5.16.1 are real. -/
@@ -162,7 +152,7 @@ private theorem summable_one_div_mul_deriv_digamma :
   have hs : Summable fun k : ℕ => 1 / ((k : ℝ) + 1) ^ 2 := by
     simpa using (summable_nat_add_iff 1).mpr (Real.summable_one_div_nat_pow.mpr one_lt_two)
   refine Summable.of_nonneg_of_le (fun k => mul_nonneg (by positivity)
-    (Real.deriv_digamma_pos (ne_neg_natCast_of_pos (by positivity))).le) (fun k => ?_) hs
+    (Real.deriv_digamma_pos (Real.ne_neg_natCast_of_pos (by positivity))).le) (fun k => ?_) hs
   calc 1 / ((k : ℝ) + 1) * deriv Real.digamma ((k : ℝ) + 2) ≤ 1 / ((k : ℝ) + 1) * (1 / (k + 1)) :=
         mul_le_mul_of_nonneg_left (by simpa only [add_assoc, one_add_one_eq_two] using
           Real.deriv_digamma_add_one_le (x := (k : ℝ) + 1) (by positivity)) (by positivity)
@@ -234,9 +224,10 @@ private theorem tsum_ite_ofReal (j : ℕ) :
       tsum_ofReal_scaled_gauss j (by positivity : (0 : ℝ) < j + 1)
   rw [htail, ← ENNReal.ofReal_add (by positivity)
     (mul_nonneg (by positivity)
-      (Real.deriv_digamma_pos (ne_neg_natCast_of_pos (by positivity))).le)]
+      (Real.deriv_digamma_pos (Real.ne_neg_natCast_of_pos (by positivity))).le)]
   congr 1
-  have hrec := deriv_digamma_eq_add (x := (j : ℝ) + 1) (by positivity)
+  have hrec := Real.deriv_digamma_eq_inv_sq_add_deriv_digamma_add_one
+    (Real.ne_neg_natCast_of_pos (x := (j : ℝ) + 1) (by positivity))
   have hnext : (j : ℝ) + 1 + 1 = j + 2 := by ring
   rw [hnext] at hrec
   rw [hrec, mul_add, one_div_mul_one_div, ← pow_succ']
@@ -247,7 +238,8 @@ private theorem tsum_one_div_mul_deriv_digamma :
       ∑' j : ℕ, 1 / ((j : ℝ) + 1) ^ 3 := by
   set a : ℕ → ℝ := fun k => 1 / ((k : ℝ) + 1) * deriv Real.digamma ((k : ℝ) + 2)
   have ha0 (k : ℕ) : 0 ≤ a k :=
-    mul_nonneg (by positivity) (Real.deriv_digamma_pos (ne_neg_natCast_of_pos (by positivity))).le
+    mul_nonneg (by positivity)
+      (Real.deriv_digamma_pos (Real.ne_neg_natCast_of_pos (by positivity))).le
   have hzS : Summable fun j : ℕ => 1 / ((j : ℝ) + 1) ^ 3 := by
     simpa using (summable_nat_add_iff 1).mpr (Real.summable_one_div_nat_pow.mpr (by norm_num))
   set L : ℝ≥0∞ := ∑' k, ENNReal.ofReal (a k) with hL
