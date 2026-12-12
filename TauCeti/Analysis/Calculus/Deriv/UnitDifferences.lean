@@ -22,7 +22,7 @@ open Set
 
 /-- A unit-step difference along a finite progression is a value of the derivative
 inside that step. -/
-theorem ContinuousOn.exists_deriv_eq_unit_sub {f D : ℝ → ℝ} {x : ℝ} {N i : ℕ}
+theorem ContinuousOn.exists_hasDerivAt_eq_unit_sub {f D : ℝ → ℝ} {x : ℝ} {N i : ℕ}
     (hf : ContinuousOn f (Icc x (x + N)))
     (hD : ∀ t ∈ Ioo x (x + N), HasDerivAt f (D t) t) (hi : i < N) :
     ∃ c ∈ Ioo (x + i) (x + (i + 1 : ℕ)), D c = f (x + (i + 1 : ℕ)) - f (x + i) := by
@@ -46,7 +46,7 @@ theorem ContinuousOn.unit_sub_mem_of_hasDerivAt {f D : ℝ → ℝ} {x : ℝ} {N
     (hD : ∀ t ∈ Ioo x (x + N), HasDerivAt f (D t) t)
     (hb : MapsTo D (Ioo x (x + N)) s) (hi : i < N) :
     f (x + (i + 1 : ℕ)) - f (x + i) ∈ s := by
-  obtain ⟨c, hc, he⟩ := hf.exists_deriv_eq_unit_sub hD hi
+  obtain ⟨c, hc, he⟩ := hf.exists_hasDerivAt_eq_unit_sub hD hi
   rw [← he]
   have hir : (i + 1 : ℝ) ≤ N := by exact_mod_cast hi
   apply hb
@@ -61,8 +61,8 @@ theorem MonotoneOn.unit_sub_of_hasDerivAt {f D : ℝ → ℝ} {x : ℝ} {N : ℕ
   intro i hi j hj hij
   rcases eq_or_lt_of_le hij with rfl | hij
   · exact le_rfl
-  obtain ⟨c, hc, he⟩ := hf.exists_deriv_eq_unit_sub hD hi
-  obtain ⟨d, hd, hd'⟩ := hf.exists_deriv_eq_unit_sub hD hj
+  obtain ⟨c, hc, he⟩ := hf.exists_hasDerivAt_eq_unit_sub hD hi
+  obtain ⟨d, hd, hd'⟩ := hf.exists_hasDerivAt_eq_unit_sub hD hj
   have hjr : (j + 1 : ℝ) ≤ N := by exact_mod_cast hj
   have hijr : (i + 1 : ℝ) ≤ j := by exact_mod_cast hij
   dsimp only

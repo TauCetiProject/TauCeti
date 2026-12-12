@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.CircleMethod.AdditiveCharacter
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Cotangent
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.Bounds
 
 /-!
 # Reciprocals of additive-character differences
@@ -26,15 +27,18 @@ open Complex
 
 namespace TauCeti
 
+/-- For `0 < t < 1`, the additive character differs from `1`. -/
+theorem one_sub_expTwoPiI_ne_zero {t : ℝ} (ht : 0 < t) (ht1 : t < 1) :
+    1 - expTwoPiI t ≠ 0 := by
+  rw [← norm_ne_zero_iff, norm_sub_rev, norm_expTwoPiI_sub_one]
+  have hs := sin_pi_mul_pos_of_pos_of_lt_one ht ht1
+  positivity
+
 /-- For `0 < t < 1`, the reciprocal of `1 - e(t)` has real part `1/2` and
 imaginary part `cot (π t)/2`. -/
 theorem inv_one_sub_expTwoPiI {t : ℝ} (ht : 0 < t) (ht1 : t < 1) :
     (1 - expTwoPiI t)⁻¹ = 1 / 2 + (Real.cot (Real.pi * t) : ℂ) * I / 2 := by
-  have hs : Real.sin (Real.pi * t) ≠ 0 :=
-    (Real.sin_pos_of_pos_of_lt_pi (by positivity) (by nlinarith [Real.pi_pos])).ne'
-  have he : 1 - expTwoPiI t ≠ 0 := by
-    rw [← norm_ne_zero_iff, norm_sub_rev, norm_expTwoPiI_sub_one]
-    positivity
+  have he := one_sub_expTwoPiI_ne_zero ht ht1
   have hc := Complex.cot_pi_eq_exp_ratio (t : ℂ)
   rw [← Complex.ofReal_mul, ← Complex.ofReal_cot, ← expTwoPiI_def] at hc
   field_simp [he] at hc ⊢
@@ -44,17 +48,13 @@ theorem inv_one_sub_expTwoPiI {t : ℝ} (ht : 0 < t) (ht1 : t < 1) :
 theorem norm_inv_one_sub_expTwoPiI {t : ℝ} (ht : 0 < t) (ht1 : t < 1) :
     ‖(1 - expTwoPiI t)⁻¹‖ = 1 / (2 * Real.sin (Real.pi * t)) := by
   rw [norm_inv, norm_sub_rev, norm_expTwoPiI_sub_one, abs_of_pos
-    (Real.sin_pos_of_pos_of_lt_pi (by positivity) (by nlinarith [Real.pi_pos])), one_div]
+    (sin_pi_mul_pos_of_pos_of_lt_one ht ht1), one_div]
 
 /-- For `0 < t < 1`, subtracting the reciprocal of `1 - e(t)` from `1`
 has the same norm `1/(2 sin (π t))` as the reciprocal itself. -/
 theorem norm_one_sub_inv_one_sub_expTwoPiI {t : ℝ} (ht : 0 < t) (ht1 : t < 1) :
     ‖1 - (1 - expTwoPiI t)⁻¹‖ = 1 / (2 * Real.sin (Real.pi * t)) := by
-  have he : 1 - expTwoPiI t ≠ 0 := by
-    rw [← norm_ne_zero_iff, norm_sub_rev, norm_expTwoPiI_sub_one]
-    have hs := Real.sin_pos_of_pos_of_lt_pi (mul_pos Real.pi_pos ht)
-      (mul_lt_of_lt_one_right Real.pi_pos ht1)
-    positivity
+  have he := one_sub_expTwoPiI_ne_zero ht ht1
   calc
     ‖1 - (1 - expTwoPiI t)⁻¹‖ = ‖-expTwoPiI t * (1 - expTwoPiI t)⁻¹‖ := by
       congr 1

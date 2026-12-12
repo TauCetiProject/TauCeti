@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.CircleMethod.AdditiveCharacter.Reciprocal
 public import TauCeti.Analysis.SpecialFunctions.Trigonometric.Cotangent.Bounds
 public import TauCeti.Analysis.Calculus.Deriv.UnitDifferences
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Cotangent.Basic
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.Bounds
 import Mathlib.Algebra.BigOperators.Module
 import Mathlib.Analysis.Convex.Jensen
 import Mathlib.Analysis.Convex.SpecificFunctions.Deriv
@@ -55,11 +56,7 @@ theorem norm_sum_range_le_of_expTwoPiI_step {δ : ℕ → ℝ} {z : ℕ → ℂ}
         (∑ i ∈ range n, |Real.cot (Real.pi * δ (i + 1)) - Real.cot (Real.pi * δ i)|) / 2 := by
   let q i := (1 - expTwoPiI (δ i))⁻¹
   have hq i (hi : i ≤ n) : q i * (z i - z (i + 1)) = z i := by
-    have he : 1 - expTwoPiI (δ i) ≠ 0 := by
-      rw [← norm_ne_zero_iff, norm_sub_rev, norm_expTwoPiI_sub_one]
-      have hs := Real.sin_pos_of_pos_of_lt_pi (mul_pos Real.pi_pos (hδ i hi).1)
-        (mul_lt_of_lt_one_right Real.pi_pos (hδ i hi).2)
-      positivity
+    have he := one_sub_expTwoPiI_ne_zero (hδ i hi).1 (hδ i hi).2
     rw [hstep i hi, ← mul_one_sub, mul_left_comm, inv_mul_cancel₀ he, mul_one]
   have hsum : ∑ i ∈ range (n + 2), z i = q 0 * z 0 + (1 - q n) * z (n + 1) +
       ∑ i ∈ range n, (q (i + 1) - q i) * z (i + 1) := by
@@ -129,7 +126,7 @@ theorem norm_sum_range_expTwoPiI_le_cot {f : ℕ → ℝ} {N : ℕ} {θ : ℝ}
       push_cast; ring
     rw [harg] at h
     exact_mod_cast h
-  have hsp := Real.sin_pos_of_pos_of_lt_pi hpθ hpθπ
+  have hsp := sin_pi_mul_pos_of_pos_of_lt_one hθ hθ1
   have hsin i (hi : i ≤ n) :
       2 * Real.sin (Real.pi * θ) ≤ 2 * Real.sin (Real.pi * δ i) := by
     have hs := strictConcaveOn_sin_Icc.concaveOn.min_le_of_mem_Icc

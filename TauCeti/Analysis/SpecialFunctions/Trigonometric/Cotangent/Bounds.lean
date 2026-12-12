@@ -11,9 +11,10 @@ import Mathlib.Algebra.BigOperators.Intervals
 /-!
 # Real cotangent bounds
 
-The cotangent decreases strictly between consecutive poles. On `(0, π)` its symmetric
-absolute bound and its comparison with the reciprocal give the constants in first-derivative
-estimates for exponential sums.
+The cotangent decreases strictly on `(0, π)`. Its symmetric absolute bound and its
+comparison with the reciprocal give the constants in first-derivative estimates for
+exponential sums. The total cotangent variation of a monotone or antitone sequence in
+`(0, 1)` is bounded by twice a common bound on the absolute cotangents.
 -/
 
 public section
