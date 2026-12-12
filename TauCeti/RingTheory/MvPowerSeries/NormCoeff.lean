@@ -68,10 +68,8 @@ families of automorphic forms.
 
 ## References
 
-* `MvPowerSeries.norm_coeff_map_le_of_C_dvd` is ported from the idle TauCetiProject/TauCeti#48621
-  by sqrt-of-2, where it serves the coupling divisibility adapted from `New.dvd_subst_coupling`
-  in `grh/src/New/Derivatives/Divisibility/Count.lean` of `grh-lean`
-  (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC).
+* `MvPowerSeries.norm_coeff_map_le_of_C_dvd` is adapted from TauCetiProject/TauCeti#48621 by
+  sqrt-of-2.
 * `TauCeti.exists_le_prod_nnNorm_coeff_of_le_nnNorm_coeff_prod` adapts the witness extraction in
   `New.CMLattice.leastValLE_of_copySubst` in `src/New/Derivatives/Sharpness/LeastValuation.lean`
   of <https://github.com/leanprover-community/riemann-hypothesis/tree/3ad0b4b58709>, stated there

@@ -9,8 +9,8 @@ public import Mathlib.Analysis.Normed.Algebra.Ultra
 public import Mathlib.Topology.Algebra.Valued.NormedValued
 public import TauCeti.NumberTheory.Padics.Coupling.NormalForm
 public import TauCeti.NumberTheory.ThetaLift.Direction.NormBudget
-import Mathlib.Algebra.CharP.Algebra
-import TauCeti.RingTheory.MvPowerSeries.Dvd
+import TauCeti.NumberTheory.Padics.Coupling.LinearSubstitution
+import TauCeti.RingTheory.MvPowerSeries.Substitution
 import TauCeti.Topology.Algebra.Valued.NormedValued
 
 /-!
@@ -76,48 +76,38 @@ theorem C_dvd_subst_coupling_chargedDirectionSeries [CommRing R]
       π ∣ ∑ a, β t i a ^ p ^ e * β (pr e t) j a) :
     C π ∣ (coupling p pr e : MvPowerSeries (Φ × (ρ × n)) R).subst
       (chargedDirectionSeries p β w) := by
-  refine C_dvd_of_map_mk_eq_zero_of_prime hp hπ ?_
-  intro hchar
-  let I : Ideal R := Ideal.span {π}
-  set q : R →+* R ⧸ I := Ideal.Quotient.mk (Ideal.span {π})
-  let : ExpChar (R ⧸ I) p := .prime hp
-  have hp₀ : (p : R ⧸ I) = 0 := CharP.cast_eq_zero _ _
-  let : ExpChar (MvPowerSeries (Φ × ρ × κ) (R ⧸ I)) p := expChar_of_injective_ringHom C_injective p
-  let a (t : Φ) (r : ρ) (i : κ) (k : n) := (p : R ⧸ I) ^ w t r i * q (β t i k)
-  have hpair₀ (t : Φ) (r : ρ) (i j : κ) :
-      ∑ k, a t r i k ^ p ^ e * a (pr e t) r j k = 0 := by
-    by_cases h₁ : w t r i = 0
-    · by_cases h₂ : w (pr e t) r j = 0
-      · simpa only [a, h₁, h₂, pow_zero, one_mul, map_sum, map_mul, map_pow] using
-          Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.mem_span_singleton.mpr (hpair t r i j h₁ h₂))
-      · simp [a, zero_pow h₂]
-    · simp only [a, hp₀, zero_pow h₁, zero_mul, zero_pow (pow_ne_zero _ hp.ne_zero),
-        sum_const_zero]
-  -- Group together all entries in the same row before applying the pairing congruence.
-  have hrow (t : Φ) (r : ρ) :
-      (∑ k : n, ∑ j : κ, ∑ i : κ, (C (a t r i k ^ p ^ e) * X (t, r, i) ^ p ^ e) *
-        (C (a (pr e t) r j k) * X (pr e t, r, j)) :
-        MvPowerSeries (Φ × ρ × κ) (R ⧸ I)) = 0 := by
-    rw [Finset.sum_comm]
-    refine Finset.sum_eq_zero fun j _ ↦ ?_
-    rw [Finset.sum_comm]
-    refine Finset.sum_eq_zero fun i _ ↦ ?_
-    calc
-      _ = C (∑ k, a t r i k ^ p ^ e * a (pr e t) r j k) *
-          (X (t, r, i) ^ p ^ e * X (pr e t, r, j)) := by
-        rw [map_sum, Finset.sum_mul]
-        refine Finset.sum_congr rfl fun k _ ↦ ?_
-        rw [C.map_mul (a t r i k ^ p ^ e) (a (pr e t) r j k)]
-        ac_rfl
-      _ = 0 := by simp [hpair₀]
-  rw [map_subst (hasSubst_of_constantCoeff_zero (by simp)), map_coupling]
-  simp only [map_chargedDirectionSeries]
-  rw [subst_coupling (hasSubst_of_constantCoeff_zero (by simp))]
-  have hform (t : Φ) (r : ρ) (k : n) :
-      chargedDirectionSeries p (fun t i k ↦ q (β t i k)) w (t, r, k) =
-        ∑ i, C (a t r i k) * X (t, r, i) := chargedDirectionSeries_def ..
-  simp only [Fintype.sum_prod_type, hform, sum_pow_char_pow p e, mul_pow,
-    ← C.map_pow, Finset.sum_mul, Finset.mul_sum, hrow, sum_const_zero]
+  classical
+  -- The entry at row `(t, r, k)` and column `(t', r', i)` vanishes unless `t' = t`, `r' = r`.
+  let A : Matrix (Φ × (ρ × n)) (Φ × ρ × κ) R := Matrix.of fun x y ↦
+    if y.1 = x.1 ∧ y.2.1 = x.2.1 then (p : R) ^ w x.1 x.2.1 y.2.2 * β x.1 y.2.2 x.2.2 else 0
+  have hrow (x : Φ × (ρ × n)) :
+      chargedDirectionSeries p β w x = (A.toMvPolynomial x : MvPowerSeries (Φ × ρ × κ) R) := by
+    rw [chargedDirectionSeries_def, Matrix.coe_toMvPolynomial_eq_sum]
+    simp only [A, Matrix.of_apply, Fintype.sum_prod_type, ite_and, apply_ite C, map_zero,
+      ite_mul, zero_mul, Finset.sum_ite_irrel, Finset.sum_const_zero, Finset.sum_ite_eq',
+      Finset.mem_univ, ite_true]
+  rw [show chargedDirectionSeries p β w = _ from funext hrow]
+  refine C_dvd_subst_coupling_of_dvd_pairings hp hπ pr e A ?_
+  rintro ⟨τ, r, i⟩ ⟨σ, s, j⟩
+  have hq : p ^ e ≠ 0 := pow_ne_zero _ hp.ne_zero
+  simp only [A, Matrix.of_apply, Fintype.sum_prod_type, ite_and, ite_pow, zero_pow hq, ite_mul,
+    zero_mul, Finset.sum_ite_irrel, Finset.sum_const_zero, Finset.sum_ite_eq, Finset.mem_univ,
+    ite_true]
+  by_cases h₁ : σ = pr e τ
+  swap
+  · simp only [h₁, ite_false, mul_zero, Finset.sum_const_zero, dvd_zero]
+  by_cases h₂ : s = r
+  swap
+  · simp only [h₂, ite_false, ite_self, mul_zero, Finset.sum_const_zero, dvd_zero]
+  subst h₁ h₂
+  simp only [ite_true]
+  by_cases hi : w τ s i = 0
+  · by_cases hj : w (pr e τ) s j = 0
+    · simpa only [hi, hj, pow_zero, one_mul] using hpair τ s i j hi hj
+    exact Finset.dvd_sum fun k _ ↦
+      ((hπ.trans (dvd_pow_self _ hj)).mul_right _).mul_left _
+  exact Finset.dvd_sum fun k _ ↦
+    (dvd_pow ((hπ.trans (dvd_pow_self _ hi)).mul_right _) hq).mul_right _
 
 open Matrix
 

@@ -19,7 +19,9 @@ Substitute the linear forms given by the rows of a matrix `A` into a coupling. I
 characteristic `p`, Frobenius expands the result into the monomials `X i ^ p ^ e * X j`, whose
 coefficients are the contractions of the Frobenius-powered column `i` of `A` with the partner
 column `j`. So if every such contraction is divisible by a divisor `π` of the prime `p`, the
-substituted coupling is divisible by `C π`, by reduction modulo `π`.
+substituted coupling is divisible by `C π`, by reduction modulo `π`. This divisibility feeds the
+coefficient bounds for coupling substitutions in the normal-form and jet-pairing estimates, and
+the charged direction substitution `TauCeti.chargedDirectionSeries`.
 
 ## Main results
 
@@ -30,10 +32,10 @@ substituted coupling is divisible by `C π`, by reduction modulo `π`.
 
 ## References
 
-The expansion and the pairing criterion adapt `New.dvd_subst_coupling` in
+The expansion and the pairing criterion are adapted from `New.dvd_subst_coupling` in
 `grh/src/New/Derivatives/Divisibility/Count.lean` of `grh-lean`
-(https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC), at `72fead1`.
-They are ported from the idle TauCetiProject/TauCeti#48621 by sqrt-of-2.
+(https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC), at `72fead1`,
+and TauCetiProject/TauCeti#48621 by sqrt-of-2.
 -/
 
 public section
@@ -56,7 +58,7 @@ theorem subst_coupling_toMvPolynomial_eq_sum {p : ℕ} [ExpChar R p]
   calc
     _ = ∑ x : Φ × c, ∑ i : η, ∑ j : η,
         C (A x i ^ p ^ e) * X i ^ p ^ e * (C (A (pr e x.1, x.2) j) * X j) := by
-      simp_rw [Matrix.coe_toMvPolynomial, sum_pow_char_pow p e, mul_pow, ← map_pow,
+      simp_rw [Matrix.coe_toMvPolynomial_eq_sum, sum_pow_char_pow p e, mul_pow, ← map_pow,
         Finset.sum_mul, Finset.mul_sum]
     _ = ∑ i : η, ∑ j : η, ∑ x : Φ × c,
         C (A x i ^ p ^ e) * X i ^ p ^ e * (C (A (pr e x.1, x.2) j) * X j) := by
