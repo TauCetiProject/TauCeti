@@ -29,7 +29,7 @@ boundary that the perimeter of a regular superlevel set measures.
 
 ## Main results
 
-* `HasFDerivAt.not_hasDensityAt_interior_setOf_lt_zero`: at a point with nonzero derivative, the
+* `HasFDerivAt.not_hasDensityAt_zero_interior_setOf_lt`: at a point with nonzero derivative, the
   interior of the superlevel set does not have density zero.
 * `HasFDerivAt.mem_essentialBoundary_setOf_lt`: a point with nonzero derivative is an essential
   boundary point of the superlevel set through it.
@@ -57,7 +57,7 @@ namespace HasFDerivAt
 /-- At a point where `u` has a nonzero derivative, the interior of the superlevel set
 `{y | u x < u y}` does not have density zero: every small ball `ball x ρ` contains a ball of
 radius proportional to `ρ` on which `u > u x`. -/
-theorem not_hasDensityAt_interior_setOf_lt_zero (hu : HasFDerivAt u L x) (hL : L ≠ 0) :
+theorem not_hasDensityAt_zero_interior_setOf_lt (hu : HasFDerivAt u L x) (hL : L ≠ 0) :
     ¬HasDensityAt μ (interior {y | u x < u y}) x 0 := by
   -- A unit vector `e` along which `u` increases at the rate `c = L e > 0`.
   obtain ⟨e, he, hc⟩ : ∃ e : E, ‖e‖ = 1 ∧ 0 < L e := by
@@ -112,7 +112,7 @@ through it.** Against an additive Haar measure, if `u` has a nonzero derivative 
 from `x` is needed. -/
 theorem mem_essentialBoundary_setOf_lt (hu : HasFDerivAt u L x) (hL : L ≠ 0) :
     x ∈ essentialBoundary μ {y | u x < u y} := by
-  refine mem_essentialBoundary.2 ⟨fun h1 ↦ ?_, fun h0 ↦ hu.not_hasDensityAt_interior_setOf_lt_zero
+  refine mem_essentialBoundary.2 ⟨fun h1 ↦ ?_, fun h0 ↦ hu.not_hasDensityAt_zero_interior_setOf_lt
     hL (mem_essentialExterior.1 (essentialExterior_anti interior_subset h0))⟩
   -- The open set `T = interior {y | u y < u x}` is disjoint from the superlevel set, so the latter
   -- having density one would give `T` density zero, which the same argument for `-u` excludes.
@@ -124,7 +124,7 @@ theorem mem_essentialBoundary_setOf_lt (hu : HasFDerivAt u L x) (hL : L ≠ 0) :
   have hT : x ∈ essentialExterior μ T := by
     rw [← essentialInterior_compl isOpen_interior.measurableSet.nullMeasurableSet]
     exact essentialInterior_mono hsub h1
-  have hneg := hu.neg.not_hasDensityAt_interior_setOf_lt_zero (μ := μ) (neg_ne_zero.2 hL)
+  have hneg := hu.neg.not_hasDensityAt_zero_interior_setOf_lt (μ := μ) (neg_ne_zero.2 hL)
   simp only [Pi.neg_apply, neg_lt_neg_iff] at hneg
   exact hneg (mem_essentialExterior.1 hT)
 

@@ -9,8 +9,8 @@ public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.Calculus.Gradient.Basic
 public import Mathlib.Geometry.Euclidean.Volume.Measure
 public import TauCeti.Analysis.InnerProductSpace.Projection.LipschitzGraph
-import Mathlib.Analysis.Calculus.ContDiff.Comp
-import Mathlib.Analysis.Calculus.MeanValue
+import Mathlib.Analysis.Calculus.ContDiff.RCLike
+import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.InnerProductSpace.Projection.Basic
 import TauCeti.MeasureTheory.Measure.Haar.Lipschitz
 
@@ -18,10 +18,11 @@ import TauCeti.MeasureTheory.Measure.Haar.Lipschitz
 # Regular level sets have locally finite surface measure
 
 Let `u` be a real function on a finite-dimensional real inner product space `E` of dimension `n`.
-Near a point `x₀` at which `u` is `C¹` with nonzero gradient, the level set `{x | u x = u x₀}`
-is a Lipschitz graph over the hyperplane `(ℝ ∙ ∇u(x₀))ᗮ` orthogonal to the gradient, with
-slope as small as we like (`ContDiffAt.exists_isOrthogonalLipschitzGraph_setOf_eq_inter_ball`).
-Indeed, by the mean value inequality, for two points `x, y` of the level set close to `x₀`,
+Near a point `x₀` at which `u` is strictly differentiable with nonzero gradient (for instance,
+`C¹` with nonzero gradient), the level set `{x | u x = u x₀}` is a Lipschitz graph over the
+hyperplane `(ℝ ∙ ∇u(x₀))ᗮ` orthogonal to the gradient, with slope as small as we like
+(`HasStrictFDerivAt.exists_isOrthogonalLipschitzGraph_setOf_eq_inter_ball`).
+Indeed, by strict differentiability, for two points `x, y` of the level set close to `x₀`,
 `|⟪∇u(x₀), y - x⟫| = |u y - u x - Du(x₀) (y - x)|` is small compared with `‖∇u(x₀)‖ ‖y - x‖`, so
 every chord of the level set is almost orthogonal to `∇u(x₀)`.
 
@@ -35,16 +36,16 @@ makes regular superlevel sets have locally finite perimeter.
 
 ## Main results
 
-* `ContDiffAt.exists_isOrthogonalLipschitzGraph_setOf_eq_inter_ball`: near a regular point, a
-  level set is an orthogonal `L`-Lipschitz graph over the hyperplane orthogonal to the gradient,
-  for every slope `L > 0`.
+* `HasStrictFDerivAt.exists_isOrthogonalLipschitzGraph_setOf_eq_inter_ball`: near a regular
+  point, a level set is an orthogonal `K`-Lipschitz graph over the hyperplane orthogonal to the
+  gradient, for every slope `K > 0`.
 * `ContDiffOn.euclideanHausdorffMeasure_setOf_eq_inter_ne_top`: a regular level set of a `C¹`
   function has finite `Hⁿ⁻¹` measure in each compact subset of the domain.
 
 ## References
 
 * L. C. Evans, R. F. Gariepy, *Measure Theory and Fine Properties of Functions*, revised
-  edition, §3.3 (the implicit function theorem for Lipschitz graphs).
+  edition, §3.3 (the area formula, which computes the surface measure of Lipschitz graphs).
 -/
 
 public section
@@ -54,65 +55,51 @@ open scoped NNReal ENNReal Topology RealInnerProductSpace Gradient
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {u : E → ℝ} {x₀ : E}
 
-namespace ContDiffAt
+namespace HasStrictFDerivAt
 
-/-- **Regular level sets are locally flat Lipschitz graphs.** If `u` is `C¹` near `x₀` with
-nonzero derivative at `x₀`, then for every slope `L > 0` there is `r > 0` such that the part of
-the level set `{x | u x = u x₀}` in `ball x₀ r` is an orthogonal `L`-Lipschitz graph over the
+/-- **Regular level sets are locally flat Lipschitz graphs.** If `u` is strictly differentiable at
+`x₀` with nonzero derivative, then for every slope `K > 0` there is `r > 0` such that the part of
+the level set `{x | u x = u x₀}` in `ball x₀ r` is an orthogonal `K`-Lipschitz graph over the
 hyperplane orthogonal to the gradient `∇u(x₀)`. -/
 theorem exists_isOrthogonalLipschitzGraph_setOf_eq_inter_ball [CompleteSpace E]
-    (hu : ContDiffAt ℝ 1 u x₀) (hx₀ : fderiv ℝ u x₀ ≠ 0) {L : ℝ≥0} (hL : 0 < L) :
-    ∃ r > 0, IsOrthogonalLipschitzGraph (ℝ ∙ ∇ u x₀)ᗮ ({x | u x = u x₀} ∩ ball x₀ r) L := by
-  set Λ := fderiv ℝ u x₀
-  set θ : ℝ := L / (1 + L)
-  have hΛ : 0 < ‖Λ‖ := norm_pos_iff.2 hx₀
-  have hθ : 0 < θ := div_pos (NNReal.coe_pos.2 hL) (by positivity)
-  -- Near `x₀`, `u` is differentiable with derivative within `θ ‖Λ‖` of `Λ`.
-  have hdiff : ∀ᶠ y in 𝓝 x₀, DifferentiableAt ℝ u y :=
-    (hu.eventually (by simp)).mono fun y hy ↦ hy.differentiableAt one_ne_zero
-  have hclose : ∀ᶠ y in 𝓝 x₀, ‖fderiv ℝ u y - Λ‖ < θ * ‖Λ‖ := by
-    have hcont := hu.continuousAt_fderiv one_ne_zero
-    exact (hcont.eventually (ball_mem_nhds Λ (mul_pos hθ hΛ))).mono fun y hy ↦ by
-      rwa [dist_eq_norm] at hy
-  obtain ⟨r, hr, hr'⟩ := Metric.eventually_nhds_iff_ball.1 (hdiff.and hclose)
+    {L : E →L[ℝ] ℝ} (hu : HasStrictFDerivAt u L x₀) (hL : L ≠ 0) {K : ℝ≥0} (hK : 0 < K) :
+    ∃ r > 0, IsOrthogonalLipschitzGraph (ℝ ∙ ∇ u x₀)ᗮ ({x | u x = u x₀} ∩ ball x₀ r) K := by
+  set θ : ℝ := K / (1 + K)
+  have hL' : 0 < ‖L‖ := norm_pos_iff.2 hL
+  have hθ : 0 < θ := div_pos (NNReal.coe_pos.2 hK) (by positivity)
+  -- Near `(x₀, x₀)`, strict differentiability bounds `u x - u y - L (x - y)` by `θ ‖L‖ ‖x - y‖`.
+  obtain ⟨r, hr, hr'⟩ := Metric.eventually_nhds_iff_ball.1 (hu.isLittleO.def (mul_pos hθ hL'))
   refine ⟨r, hr, isOrthogonalLipschitzGraph_of_normalChord_le_mul_dist fun x hx y hy ↦ ?_⟩
-  -- The mean value inequality bounds the normal part of the chord `x - y`.
-  have hmv := (convex_ball x₀ r).norm_image_sub_le_of_norm_fderiv_le' (fun z hz ↦ (hr' z hz).1)
-    (fun z hz ↦ (hr' z hz).2.le) hy.2 hx.2
+  -- On the level set this bounds the normal part of the chord `x - y`.
+  have hchord := hr' (x, y) (by rw [← ball_prod_same]; exact ⟨hx.2, hy.2⟩)
   have hux : u x = u y := hx.1.trans hy.1.symm
-  rw [hux, sub_self, zero_sub, norm_neg] at hmv
-  have hg : ∇ u x₀ ≠ 0 := by
-    rwa [Ne, ← (InnerProductSpace.toDual ℝ E).map_eq_zero_iff, toDual_gradient]
-  have hnorm : ‖∇ u x₀‖ = ‖Λ‖ := by
-    rw [← (InnerProductSpace.toDual ℝ E).norm_map, toDual_gradient]
-  have hinner : ⟪∇ u x₀, x - y⟫ = Λ (x - y) := by
-    rw [← InnerProductSpace.toDual_apply_apply, toDual_gradient]
-  have hproj : ‖(ℝ ∙ ∇ u x₀)ᗮᗮ.starProjection (x - y)‖ = ‖Λ (x - y)‖ / ‖Λ‖ := by
+  simp only [hux, sub_self, zero_sub, norm_neg] at hchord
+  have hΛ : fderiv ℝ u x₀ = L := hu.hasFDerivAt.fderiv
+  have hproj : ‖(ℝ ∙ ∇ u x₀)ᗮᗮ.starProjection (x - y)‖ = ‖L (x - y)‖ / ‖L‖ := by
     simp only [Submodule.orthogonal_orthogonal]
     rw [Submodule.starProjection_singleton, norm_smul, norm_div, RCLike.norm_ofReal,
-      hinner, ← hnorm, abs_of_pos (pow_pos (norm_pos_iff.2 hg) 2)]
+      inner_gradient_left, norm_gradient_eq_norm_fderiv, hΛ, abs_of_pos (pow_pos hL' 2)]
     field_simp
-  rw [hproj, div_le_iff₀ hΛ, dist_eq_norm]
-  calc ‖Λ (x - y)‖ ≤ θ * ‖Λ‖ * ‖x - y‖ := hmv
-    _ = θ * ‖x - y‖ * ‖Λ‖ := by ring
+  rw [hproj, div_le_iff₀ hL', dist_eq_norm]
+  calc ‖L (x - y)‖ ≤ θ * ‖L‖ * ‖x - y‖ := hchord
+    _ = θ * ‖x - y‖ * ‖L‖ := by ring
 
-end ContDiffAt
+end HasStrictFDerivAt
 
 namespace ContDiffOn
 
 variable [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
 
 /-- Near a regular point, the level set through it has finite `Hⁿ⁻¹` measure in a small ball. -/
-private theorem exists_euclideanHausdorffMeasure_setOf_eq_inter_ball_ne_top
-    (hu : ContDiffAt ℝ 1 u x₀) (hx₀ : fderiv ℝ u x₀ ≠ 0) :
+private theorem exists_euclideanHausdorffMeasure_setOf_eq_inter_ball_ne_top {L : E →L[ℝ] ℝ}
+    (hu : HasStrictFDerivAt u L x₀) (hL : L ≠ 0) :
     ∃ r > 0, μHE[finrank ℝ E - 1] ({x | u x = u x₀} ∩ ball x₀ r) ≠ ∞ := by
-  obtain ⟨r, hr, hgraph⟩ := hu.exists_isOrthogonalLipschitzGraph_setOf_eq_inter_ball hx₀ one_pos
+  obtain ⟨r, hr, hgraph⟩ := hu.exists_isOrthogonalLipschitzGraph_setOf_eq_inter_ball hL one_pos
   refine ⟨r, hr, ne_top_of_le_ne_top ?_
     (hgraph.antilipschitzWith_domRestrict_orthogonalProjectionOnto
       |>.le_euclideanHausdorffMeasure_image_of_domRestrict _)⟩
   set S := (ℝ ∙ ∇ u x₀)ᗮ
-  have hg : ∇ u x₀ ≠ 0 := by
-    rwa [Ne, ← (InnerProductSpace.toDual ℝ E).map_eq_zero_iff, toDual_gradient]
+  have hg : ∇ u x₀ ≠ 0 := mt gradient_eq_zero_iff.1 (hu.hasFDerivAt.fderiv.symm ▸ hL)
   -- The projected level set lies in a ball of the hyperplane `S`, of dimension `n - 1`.
   have hsub : S.orthogonalProjectionOnto '' ({x | u x = u x₀} ∩ ball x₀ r) ⊆
       ball (S.orthogonalProjectionOnto x₀) r := by
@@ -141,8 +128,8 @@ theorem euclideanHausdorffMeasure_setOf_eq_inter_ne_top {U : Set E} (hu : ContDi
     have hux : ContDiffAt ℝ 1 u x := hu.contDiffAt (hU.mem_nhds hxU)
     obtain ⟨r, hr, hfin⟩ : ∃ r > 0, ν (ball x r) ≠ ∞ := by
       by_cases hxt : u x = t
-      · obtain ⟨r, hr, hfin⟩ := exists_euclideanHausdorffMeasure_setOf_eq_inter_ball_ne_top hux
-          (hreg x hxU hxt)
+      · obtain ⟨r, hr, hfin⟩ := exists_euclideanHausdorffMeasure_setOf_eq_inter_ball_ne_top
+          (hux.hasStrictFDerivAt_fderiv one_ne_zero) (hreg x hxU hxt)
         refine ⟨r, hr, ?_⟩
         rwa [Measure.restrict_apply measurableSet_ball, inter_comm, ← hxt]
       · -- Off the level, a small ball misses the level set.
