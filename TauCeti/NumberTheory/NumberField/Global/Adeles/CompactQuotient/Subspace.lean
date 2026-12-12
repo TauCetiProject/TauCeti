@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.CompactQuotient
 import TauCeti.LinearAlgebra.Matrix.DotProduct
+import TauCeti.LinearAlgebra.Pi
 import TauCeti.LinearAlgebra.Pi.Map
 import TauCeti.Topology.Algebra.GroupAction.Quotient
 
@@ -34,6 +35,8 @@ compactness holds for all subspaces of `K^ι`.
 
 * `Submodule.adelicPoints_le_iff`: `Z(𝔸)` lies in an `𝔸[K]`-submodule exactly when the images
   of the vectors of `Z` do.
+* `Submodule.adelicPoints_pi_bot`: the adelic points of the subspace of vectors vanishing on
+  `S ⊆ ι` are the adelic vectors vanishing on `S`, for `ι` finite.
 * `Submodule.star_comp_dotProduct_mulVec_comp_eq_zero`: the sesquilinear pairing of a matrix
   over `K` that vanishes on `Z` vanishes, after mapping the matrix to `R`, on the images of
   `Z(𝔸)` under a ring homomorphism `F : 𝔸[K] →+* R` whose composite
@@ -89,6 +92,19 @@ theorem adelicPoints_le_iff {Z : Submodule K (ι → K)} {N : Submodule 𝔸[K] 
 theorem adelicPoints_mono {Z W : Submodule K (ι → K)} (h : Z ≤ W) :
     Z.adelicPoints ≤ W.adelicPoints :=
   adelicPoints_le_iff.mpr fun _ hz ↦ algebraMap_comp_mem_adelicPoints (h hz)
+
+/-- For `ι` finite, the adelic points of the subspace of the vectors vanishing on `S ⊆ ι` are
+the adelic vectors vanishing on `S`. -/
+theorem adelicPoints_pi_bot [Finite ι] (S : Set ι) :
+    (pi S fun _ ↦ ⊥ : Submodule K (ι → K)).adelicPoints = pi S fun _ ↦ ⊥ := by
+  rw [adelicPoints, map_coe]
+  exact span_image_map_pi_bot (algebraMap K 𝔸[K]) S
+
+/-- For `ι` finite, an adelic vector is an adelic point of the subspace of the vectors vanishing
+on `S ⊆ ι` if and only if it vanishes on `S`. -/
+theorem mem_adelicPoints_pi_bot_iff [Finite ι] {S : Set ι} {a : ι → 𝔸[K]} :
+    a ∈ (pi S fun _ ↦ (⊥ : Submodule K K)).adelicPoints ↔ ∀ r ∈ S, a r = 0 := by
+  simp [adelicPoints_pi_bot, mem_pi]
 
 open Matrix in
 /-- If the pairing `(u, v) ↦ star u ⬝ᵥ J *ᵥ v` of a matrix `J` over `K` vanishes on `Z`, and the

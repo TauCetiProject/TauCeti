@@ -113,7 +113,7 @@ torus, is the diagonal matrix of the coordinate characters. -/
 private theorem pointsMulEquiv_toConv_diagonalTorusCoordinateMap :
     pointsMulEquiv N
         (toConv (diagonalTorusCoordinateMap (R := R) (N := N)).hom.toAlgHom) =
-      diagGL genericDiagonal := by
+      Matrix.GeneralLinearGroup.diagonal genericDiagonal := by
   have h := mapPointsFunctor_diagonalTorusCoordinateMap_app (R := R) (N := N)
     (CommAlgCat.of R (MonoidAlgebra R (Multiplicative (ULift.{u} (Fin N) →₀ ℤ))))
     (toConv (AlgHom.id R _))
@@ -130,13 +130,13 @@ private theorem pointsMulEquiv_toConv_domCongr_comp_diagonalTorusCoordinateMap
     (w : Multiplicative (ULift.{u} (Fin N) →₀ ℤ) ≃* Multiplicative (ULift.{u} (Fin N) →₀ ℤ)) :
     pointsMulEquiv N (toConv ((MonoidAlgebra.domCongr R R w).toAlgHom.comp
         (diagonalTorusCoordinateMap (R := R) (N := N)).hom.toAlgHom)) =
-      diagGL (mapGenericDiagonal w) := by
+      Matrix.GeneralLinearGroup.diagonal (mapGenericDiagonal w) := by
   have hmap := pointsMulEquiv_mapValue (R := R) (n := N)
     (MonoidAlgebra.domCongr R R w).toAlgHom
     (toConv (diagonalTorusCoordinateMap (R := R) (N := N)).hom.toAlgHom)
   rw [AlgHom.mapValue_apply, ofConv_toConv] at hmap
   rw [hmap, pointsMulEquiv_toConv_diagonalTorusCoordinateMap, map_diagGL]
-  refine congrArg diagGL (funext fun i ↦ Units.ext ?_)
+  refine congrArg Matrix.GeneralLinearGroup.diagonal (funext fun i ↦ Units.ext ?_)
   simp [coe_genericDiagonal, coe_mapGenericDiagonal]
 
 /-- Inverse conjugation by a rational point `g`, evaluated at the generic point of the diagonal
@@ -148,7 +148,7 @@ private theorem pointsMulEquiv_toConv_diagonalTorusCoordinateMap_comp_pointConju
       Matrix.GeneralLinearGroup.map
           (algebraMap R (MonoidAlgebra R (Multiplicative (ULift.{u} (Fin N) →₀ ℤ))))
           (pointsMulEquiv (R := R) (A := R) N g)⁻¹ *
-        diagGL genericDiagonal *
+        Matrix.GeneralLinearGroup.diagonal genericDiagonal *
         (Matrix.GeneralLinearGroup.map
           (algebraMap R (MonoidAlgebra R (Multiplicative (ULift.{u} (Fin N) →₀ ℤ))))
           (pointsMulEquiv (R := R) (A := R) N g)⁻¹)⁻¹ := by
@@ -172,11 +172,11 @@ private theorem map_inv_mul_diagGL_genericDiagonal_mul_of_comp_eq
     Matrix.GeneralLinearGroup.map
           (algebraMap R (MonoidAlgebra R (Multiplicative (ULift.{u} (Fin N) →₀ ℤ))))
           (pointsMulEquiv (R := R) (A := R) N g)⁻¹ *
-        diagGL genericDiagonal *
+        Matrix.GeneralLinearGroup.diagonal genericDiagonal *
         (Matrix.GeneralLinearGroup.map
           (algebraMap R (MonoidAlgebra R (Multiplicative (ULift.{u} (Fin N) →₀ ℤ))))
           (pointsMulEquiv (R := R) (A := R) N g)⁻¹)⁻¹ =
-      diagGL (mapGenericDiagonal w) := by
+      Matrix.GeneralLinearGroup.diagonal (mapGenericDiagonal w) := by
   rw [← pointsMulEquiv_toConv_diagonalTorusCoordinateMap_comp_pointConjugationAlgHom, hg,
     pointsMulEquiv_toConv_domCongr_comp_diagonalTorusCoordinateMap]
 
@@ -313,12 +313,14 @@ theorem exists_characterRelabel_eq_of_mem_weylGroup_diagonalTorusCoordinateMap
       genericDiagonal_injective.ne hij⟩
   -- Its diagonal factor commutes with the generic diagonal matrix; its permutation factor
   -- relabels the entries.
-  have hconj : h * diagGL genericDiagonal * h⁻¹ = diagGL fun i ↦ genericDiagonal (ρ⁻¹ i) := by
+  have hconj : h * Matrix.GeneralLinearGroup.diagonal genericDiagonal * h⁻¹ =
+      Matrix.GeneralLinearGroup.diagonal fun i ↦ genericDiagonal (ρ⁻¹ i) := by
     rw [hdρ, diagGL_mul_permutationGL_mul_diagGL_mul_inv]
   -- Comparing diagonal entries, `w` sends the coordinate character of `i` to that of `ρ⁻¹ i`.
   have hent (i : Fin N) : w (Multiplicative.ofAdd (Finsupp.single (ULift.up i) 1)) =
       Multiplicative.ofAdd (Finsupp.single (ULift.up (ρ⁻¹ i)) 1) := by
-    have hi := congrArg Units.val (congrFun (diagGL_injective (hconj.symm.trans hpt)) i)
+    have hi := congrArg Units.val (congrFun (Matrix.GeneralLinearGroup.diagonal_injective
+        (hconj.symm.trans hpt)) i)
     rw [coe_genericDiagonal, coe_mapGenericDiagonal] at hi
     exact (MonoidAlgebra.single_left_injective (R := R) one_ne_zero hi).symm
   -- The coordinate characters generate the character lattice.

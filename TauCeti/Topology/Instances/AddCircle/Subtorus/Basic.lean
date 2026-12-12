@@ -14,9 +14,13 @@ public import TauCeti.Topology.Algebra.Module.Matrix
 An integer matrix gives a continuous additive map of tori. We retain the matrix, since
 it also determines the pullback of a Fourier character. Different parametrizations can
 have the same image, even when their kernels differ.
+
+## References
+
+T. Tao, *Higher Order Fourier Analysis*, §1.1.2, p. 16, and Exercise 1.1.22.
 -/
 
-@[expose] public section
+public section
 
 namespace TauCeti
 
@@ -36,60 +40,105 @@ variable {d : Type*} (S : Subtorus d)
 noncomputable def toHom : UnitAddTorus (Fin S.n) →+ UnitAddTorus d :=
   (S.M.smulVecHom UnitAddCircle).toAddMonoidHom
 
+/-- Evaluating the parametrization gives the matrix action on the source torus. -/
+@[simp] theorem toHom_apply (x : UnitAddTorus (Fin S.n)) :
+    S.toHom x = S.M.smulVecHom UnitAddCircle x := (rfl)
+
+/-- Each output coordinate is the integer linear combination given by the corresponding row. -/
+theorem toHom_apply_apply (x : UnitAddTorus (Fin S.n)) (i : d) :
+    S.toHom x i = ∑ j, S.M i j • x j := by
+  rw [toHom_apply, Matrix.smulVecHom_apply]
+
 /-- The subgroup traced out by the parametrization. -/
-noncomputable def carrier : AddSubgroup (UnitAddTorus d) := S.toHom.range
+noncomputable def range : AddSubgroup (UnitAddTorus d) := S.toHom.range
+
+theorem range_eq : S.range = S.toHom.range := (rfl)
+
+/-- A point belongs to the range precisely when it has a preimage. -/
+@[simp] theorem mem_range {x : UnitAddTorus d} :
+    x ∈ S.range ↔ ∃ u, S.toHom u = x := Iff.rfl
+
+/-- Every parametrized point belongs to the range. -/
+theorem toHom_mem_range (u : UnitAddTorus (Fin S.n)) : S.toHom u ∈ S.range :=
+  S.mem_range.mpr ⟨u, rfl⟩
+
+/-- The underlying set of the image subgroup is the range of the parametrization. -/
+theorem coe_range : (S.range : Set (UnitAddTorus d)) = Set.range S.toHom := (rfl)
 
 /-- The parametrization is continuous in all source coordinates. -/
-theorem continuous_toHom : Continuous S.toHom :=
+@[fun_prop] theorem continuous_toHom : Continuous S.toHom :=
   (S.M.smulVecHom UnitAddCircle).continuous
 
+/-- Continuous maps to a unit torus are measurable even for infinitely many coordinates. -/
+theorem measurable_unitAddTorus_of_continuous {X : Type*} [TopologicalSpace X]
+    [MeasurableSpace X] [OpensMeasurableSpace X] {f : X → UnitAddTorus d}
+    (hf : Continuous f) : Measurable f :=
+  Measurable.of_eval fun i ↦ ((continuous_apply i).comp hf).measurable
+
+/-- The parametrizing homomorphism is measurable for any ambient index type. -/
+@[fun_prop] theorem measurable_toHom : Measurable S.toHom :=
+  measurable_unitAddTorus_of_continuous S.continuous_toHom
+
 /-- The image is compact, even for an infinite ambient index type. -/
-theorem isCompact_carrier : IsCompact (S.carrier : Set (UnitAddTorus d)) :=
-  isCompact_range S.continuous_toHom
+theorem isCompact_range : IsCompact (S.range : Set (UnitAddTorus d)) := by
+  rw [coe_range]
+  exact _root_.isCompact_range S.continuous_toHom
 
 /-- The image is connected, even when the map has nontrivial kernel. -/
-theorem isConnected_carrier : IsConnected (S.carrier : Set (UnitAddTorus d)) :=
-  isConnected_range S.continuous_toHom
+theorem isConnected_range : IsConnected (S.range : Set (UnitAddTorus d)) := by
+  rw [coe_range]
+  exact _root_.isConnected_range S.continuous_toHom
 
 variable (d : Type*)
 
 /-- The zero subgroup, parametrized by the torus on no coordinates. -/
-def bot : Subtorus d := ⟨0, fun _ _ ↦ 0⟩
+abbrev bot : Subtorus d := ⟨0, fun _ _ ↦ 0⟩
+
+/-- The zero parametrization has no source coordinates. -/
+@[simp] theorem bot_n : (bot d).n = 0 := (rfl)
+
+/-- Every entry of the zero parametrization is zero. -/
+@[simp] theorem bot_M (i : d) (j : Fin 0) : (bot d).M i j = 0 := (rfl)
 
 /-- The parametrization on no coordinates has trivial image. -/
-theorem bot_carrier : (bot d).carrier = ⊥ := by
+@[simp] theorem range_bot : (bot d).range = ⊥ := by
   apply bot_unique
-  rintro _ ⟨x, rfl⟩
-  have hx : x = 0 := by
-    exact @Subsingleton.elim (UnitAddTorus (Fin 0)) _ _ _
-  rw [hx, map_zero]
+  intro x hx
+  obtain ⟨u, rfl⟩ := (bot d).mem_range.mp hx
+  have hu : u = 0 := @Subsingleton.elim (UnitAddTorus (Fin 0)) _ _ _
+  rw [hu, map_zero]
   exact AddSubgroup.zero_mem _
 
 variable [Fintype d]
 
 /-- The whole torus, with source coordinates numbered using a finite enumeration. -/
-noncomputable def top : Subtorus d := ⟨Fintype.card d,
+noncomputable abbrev top : Subtorus d := ⟨Fintype.card d,
   fun i j ↦ if Fintype.equivFin d i = j then 1 else 0⟩
 
+/-- The full parametrization has one source coordinate for each ambient coordinate. -/
+@[simp] theorem top_n : (top d).n = Fintype.card d := (rfl)
+
+/-- The matrix of the full parametrization selects the corresponding source coordinate. -/
+@[simp] theorem top_M (i : d) (j : Fin (Fintype.card d)) :
+    (top d).M i j = if Fintype.equivFin d i = j then 1 else 0 := (rfl)
+
 /-- The full parametrization simply reindexes coordinates. -/
-theorem top_toHom (x : UnitAddTorus (Fin (Fintype.card d))) (i : d) :
+@[simp] theorem toHom_top_apply (x : UnitAddTorus (Fin (Fintype.card d))) (i : d) :
     (top d).toHom x i = x (Fintype.equivFin d i) := by
-  let A : Matrix d (Fin (Fintype.card d)) ℤ :=
-    fun i j ↦ if Fintype.equivFin d i = j then 1 else 0
-  refine (A.smulVecHom_apply UnitAddCircle x i).trans ?_
-  dsimp only [A]
-  rw [Fintype.sum_eq_single (Fintype.equivFin d i)]
+  rw [toHom_apply_apply, Fintype.sum_eq_single (Fintype.equivFin d i)]
   · simp
   · intro j hj
     simp [Ne.symm hj]
 
 /-- Every point has a preimage under the full parametrization. -/
-theorem top_carrier : (top d).carrier = ⊤ := by
+@[simp] theorem range_top : (top d).range = ⊤ := by
   apply top_unique
   intro x _
+  apply (top d).mem_range.mpr
   refine ⟨fun j ↦ x ((Fintype.equivFin d).symm j), ?_⟩
   funext i
-  exact (top_toHom d (fun j ↦ x ((Fintype.equivFin d).symm j)) i).trans (by simp)
+  rw [toHom_top_apply]
+  simp
 
 end Subtorus
 end TauCeti

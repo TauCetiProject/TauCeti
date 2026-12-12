@@ -13,7 +13,8 @@ public import TauCeti.Topology.Category.TopCat.GlueData
 Gluing two copies of a topological space `X` along an open subset `U` by the identity gives the
 gluing data `TauCeti.doubleGlueData X U`. Two points of the glued space coming from the charts
 are equal exactly when they are images of the same point of `X`, lying in `U` if the charts
-differ (`TauCeti.doubleGlueData_ι_eq_iff`).
+differ (`TauCeti.doubleGlueData_ι_eq_iff`). The fold map sends both images back to the original
+point of `X`.
 
 Each chart of the double is an open copy of `X`, but the double is Hausdorff only when `X` is
 Hausdorff and `U` is closed (`TauCeti.t2Space_doubleGlueData_iff`). The failure happens at the
@@ -31,6 +32,9 @@ homeomorphic to `ℂ` but not Hausdorff.
 * `TauCeti.doubleGlueData`: two copies of `X` glued along `U` by the identity.
 * `TauCeti.doubleGlueData_ι_eq_iff`, `TauCeti.mem_doubleGlueData_chartRel_iff`: the gluing
   relation.
+* `TauCeti.doubleFold` restricts to the identity on each copy of `X`.
+* `TauCeti.doubleFoldFiberEquiv` identifies the fibre over a point outside `U` with `Bool`,
+  one point from each copy.
 * `TauCeti.t2Space_doubleGlueData_iff`: the double is Hausdorff exactly when `X` is Hausdorff and
   `U` is closed.
 * `TauCeti.not_isClosed_doubleGlueData_chartRel`: a point of `closure U` outside `U` makes the
@@ -47,7 +51,7 @@ homeomorphic to `ℂ` but not Hausdorff.
 
 public section
 
-open CategoryTheory TopologicalSpace Set Topology Filter
+open CategoryTheory CategoryTheory.Limits TopologicalSpace Set Topology Filter
 
 universe u
 
@@ -118,6 +122,36 @@ theorem doubleGlueData_ι_eq_iff {i j : (doubleGlueData X U).J} {x y : X} :
     exact ⟨hx.symm.trans hy, hx ▸ hz⟩
   · rintro ⟨rfl, h⟩
     exact ⟨⟨x, h⟩, rfl, rfl⟩
+
+/-- The fold map from the double of `X` along `U` to `X`, equal to the identity on both
+copies. -/
+noncomputable def doubleFold (U : Opens X) : C((doubleGlueData X U).toGlueData.glued, X) :=
+  (Multicoequalizer.desc (doubleGlueData X U).toGlueData.diagram (TopCat.of X)
+    (fun _ ↦ 𝟙 (TopCat.of X)) (by rintro ⟨i, j⟩; rfl)).hom
+
+@[simp]
+theorem doubleFold_ι (i : (doubleGlueData X U).J) (x : X) :
+    doubleFold U ((doubleGlueData X U).toGlueData.ι i x) = x :=
+  ConcreteCategory.congr_hom (Multicoequalizer.π_desc (doubleGlueData X U).toGlueData.diagram
+    (TopCat.of X) (fun _ ↦ 𝟙 (TopCat.of X)) _ i) x
+
+/-- Away from the gluing locus, the fibre of the fold map consists of one point from each
+copy of `X`. -/
+noncomputable def doubleFoldFiberEquiv {x : X} (hx : x ∉ U) :
+    Bool ≃ {p // doubleFold U p = x} :=
+  Equiv.ofBijective (fun b ↦ ⟨(doubleGlueData X U).toGlueData.ι ⟨b⟩ x, doubleFold_ι _ _⟩) <| by
+    constructor
+    · intro i j h
+      exact congrArg ULift.down
+        ((doubleGlueData_ι_eq_iff.mp (congrArg Subtype.val h)).2.resolve_right hx)
+    · rintro ⟨p, hp⟩
+      obtain ⟨⟨i⟩, y, rfl⟩ := (doubleGlueData X U).ι_jointly_surjective p
+      exact ⟨i, Subtype.ext (congrArg ((doubleGlueData X U).toGlueData.ι ⟨i⟩)
+        (hp.symm.trans (doubleFold_ι ⟨i⟩ y)))⟩
+
+@[simp]
+theorem doubleFoldFiberEquiv_apply_coe {x : X} (hx : x ∉ U) (b : Bool) :
+    (doubleFoldFiberEquiv hx b).val = (doubleGlueData X U).toGlueData.ι ⟨b⟩ x := (rfl)
 
 /-- A point of the relation between the charts `i` and `j` of the double is a point of the
 diagonal of `X`, lying in `U` if `i ≠ j`. -/
