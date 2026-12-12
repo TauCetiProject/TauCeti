@@ -38,6 +38,8 @@ on their degrees at the addresses of length less than `h`.
   `T` of depth at most `h` (`TauCeti.LocallyFiniteTree.mem_vertices_truncate`).
 * `TauCeti.LocallyFiniteTree.truncate_eq_truncate_iff`: two trees have the same truncation at
   height `h` exactly when they have the same degrees at the addresses of length less than `h`;
+  `TauCeti.LocallyFiniteTree.truncate_eq_truncate_of_le` lowers the finite cutoff at which two
+  trees have equal truncations;
   `TauCeti.LocallyFiniteTree.truncate_eq_of_val_eq_on_isVertex` shows that agreement at the
   reached vertices suffices. Trees with the same truncations at every height are equal
   (`TauCeti.LocallyFiniteTree.eq_of_forall_truncate_eq`), and
@@ -237,6 +239,13 @@ theorem truncate_eq_truncate_iff {h : ℕ} {T T' : LocallyFiniteTree} :
     split_ifs with hu
     · exact heq u hu
     · rfl
+
+/-- If `T.truncate k = S.truncate k` (`he`) and `h ≤ k` (`hk`), then the truncations of `T` and
+`S` also agree at the lower finite cutoff `h`. -/
+theorem truncate_eq_truncate_of_le {T S : LocallyFiniteTree} {h k : ℕ}
+    (hk : h ≤ k) (he : T.truncate k = S.truncate k) : T.truncate h = S.truncate h := by
+  rw [truncate_eq_truncate_iff] at he ⊢
+  exact fun u hu ↦ he u (lt_of_lt_of_le hu hk)
 
 /-- If `T` and `S` assign the same degree to every vertex of `S` of depth less than `h`, then
 their truncations at height `h` agree. Thus only values at reached addresses of depth below the

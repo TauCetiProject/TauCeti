@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.Tree.Plane.LocallyFinite
-public import TauCeti.Combinatorics.Tree.Plane.Lukasiewicz
+import TauCeti.Combinatorics.Tree.Plane.Lukasiewicz
 public import Mathlib.Topology.LocallyConstant.Basic
 
 /-!
@@ -27,6 +27,8 @@ instance is installed on finite plane trees.
   including the discrete one.
 * `TauCeti.LocallyFiniteTree.isClopen_setOf_truncate_eq`: every truncation cylinder
   `{T | T.truncate h = t}` is clopen.
+* `TauCeti.LocallyFiniteTree.hasBasis_nhds_truncate`: the cylinders of trees whose truncations at
+  a finite height agree with those of `S` form a neighborhood basis at `S`.
 * `TauCeti.LocallyFiniteTree.countable_and_isTopologicalBasis_range_setOf_truncate_eq`: the range
   of the truncation cylinders `{T | T.truncate p.1 = p.2}` over `p : ℕ × PlaneTree Unit` is
   countable and forms a topological basis.
@@ -83,6 +85,30 @@ theorem isClopen_setOf_truncate_eq (h : ℕ) (t : PlaneTree Unit) :
     IsClopen {T : LocallyFiniteTree | T.truncate h = t} :=
   (isLocallyConstant_truncate h).isClopen_fiber t
 
+/-- The centered truncation cylinders `{T | T.truncate h = S.truncate h}`, indexed by the finite
+cutoff `h : ℕ`, form a basis of the neighborhood filter at `S`. -/
+theorem hasBasis_nhds_truncate (S : LocallyFiniteTree) :
+    (𝓝 S).HasBasis (fun _ : ℕ ↦ True)
+      (fun h ↦ {T : LocallyFiniteTree | T.truncate h = S.truncate h}) := by
+  rw [Filter.hasBasis_iff]
+  intro U
+  constructor
+  · intro hU
+    by_contra! hno
+    have hcyl (h : ℕ) : ∃ T : LocallyFiniteTree, T.truncate h = S.truncate h ∧ T ∉ U := by
+      have hns : ¬{T : LocallyFiniteTree | T.truncate h = S.truncate h} ⊆ U := hno h trivial
+      simpa only [Set.not_subset, Set.mem_ofPred_eq] using hns
+    choose T htr hTU using hcyl
+    have hlim : Tendsto T atTop (𝓝 S) := tendsto_nhds_iff_truncate.2 fun h ↦ by
+      filter_upwards [eventually_ge_atTop h] with k hk
+      exact truncate_eq_truncate_of_le hk (htr k)
+    have hev : ∀ᶠ k in atTop, T k ∈ U := hlim hU
+    obtain ⟨k, hk⟩ := hev.exists
+    exact hTU k hk
+  · rintro ⟨h, -, hsub⟩
+    exact mem_of_superset
+      ((isClopen_setOf_truncate_eq h (S.truncate h)).isOpen.mem_nhds (by rfl)) hsub
+
 /-- The range of the cylinders `{T : LocallyFiniteTree | T.truncate p.1 = p.2}`, indexed by
 `p : ℕ × PlaneTree Unit`, is countable and forms a topological basis for the local topology. -/
 theorem countable_and_isTopologicalBasis_range_setOf_truncate_eq :
@@ -95,18 +121,8 @@ theorem countable_and_isTopologicalBasis_range_setOf_truncate_eq :
   · rintro _ ⟨⟨h, t⟩, rfl⟩
     exact (isClopen_setOf_truncate_eq h t).isOpen
   · intro S U hSU hU
-    by_contra! hno
-    have hcyl (h : ℕ) : ∃ T : LocallyFiniteTree, T.truncate h = S.truncate h ∧ T ∉ U := by
-      have hns : ¬{T : LocallyFiniteTree | T.truncate h = S.truncate h} ⊆ U :=
-        hno _ ⟨⟨h, S.truncate h⟩, rfl⟩ rfl
-      simpa only [Set.not_subset, Set.mem_ofPred_eq] using hns
-    choose T htr hTU using hcyl
-    have hlim : Tendsto T atTop (𝓝 S) := tendsto_nhds_iff_truncate.2 fun h ↦ by
-      filter_upwards [eventually_ge_atTop h] with k hk
-      exact truncate_eq_truncate_iff.2 fun u hu ↦
-        truncate_eq_truncate_iff.1 (htr k) u (lt_of_lt_of_le hu hk)
-    have hev : ∀ᶠ k in atTop, T k ∈ U := hlim (hU.mem_nhds hSU)
-    obtain ⟨k, hk⟩ := hev.exists
-    exact hTU k hk
+    obtain ⟨h, -, hsub⟩ := (hasBasis_nhds_truncate S).mem_iff.1 (hU.mem_nhds hSU)
+    exact ⟨{T : LocallyFiniteTree | T.truncate h = S.truncate h},
+      ⟨⟨h, S.truncate h⟩, rfl⟩, rfl, hsub⟩
 
 end TauCeti.LocallyFiniteTree
