@@ -221,28 +221,13 @@ noncomputable def liftObstruction (ha : a ≫ f = i ≫ h) :
       (liftDerivationSheaf i a f)) :=
   Sheaf.NonabelianH1.mk (liftTorsor i a f h ha)
 
-/-- A lift over the open `⊤` of `T'` is a lift. -/
-private noncomputable def ofTop
-    (c : ThickeningLift (i ∣_ ⊤) ((i ⁻¹ᵁ ⊤).ι ≫ a) f ((⊤ : T'.Opens).ι ≫ h)) :
-    ThickeningLift i a f h where
-  hom := T'.topIso.inv ≫ c.hom
-  comp_hom := by
-    have hk : i ≫ T'.topIso.inv = (T.topIso.inv ≫
-        T.homOfLE (Scheme.Hom.preimage_top i).ge) ≫ i ∣_ ⊤ := by
-      rw [← cancel_mono (⊤ : T'.Opens).ι]
-      simp only [Category.assoc, morphismRestrict_ι, Scheme.homOfLE_ι_assoc,
-        Scheme.toIso_inv_ι_assoc, Scheme.toIso_inv_ι, Category.comp_id]
-    rw [reassoc_of% hk, c.comp_hom, Scheme.homOfLE_ι_assoc, Scheme.toIso_inv_ι_assoc]
-  hom_comp := by
-    rw [Category.assoc, c.hom_comp]
-    simp
-
 variable (i a f h) in
 /-- **The obstruction vanishes if and only if `a` lifts.** -/
 theorem liftObstruction_eq_one_iff (ha : a ≫ f = i ≫ h) :
     liftObstruction i a f h ha = 1 ↔ Nonempty (ThickeningLift i a f h) := by
   rw [liftObstruction, Sheaf.NonabelianH1.mk_eq_one_iff, liftTorsor_sheaf, liftSheaf_obj]
-  refine ⟨fun ⟨s, _⟩ ↦ ⟨ofTop (s (op ⊤))⟩, fun ⟨b⟩ ↦ ⟨fun U ↦ b.restrict U.unop, ?_⟩⟩
+  refine ⟨fun ⟨s, _⟩ ↦ ⟨ThickeningLift.equivLiftPresheafObjTop.symm (s (op ⊤))⟩,
+    fun ⟨b⟩ ↦ ⟨fun U ↦ b.restrict U.unop, ?_⟩⟩
   intro U V g
   exact ThickeningLift.restrictLE_restrict g.unop.le b
 

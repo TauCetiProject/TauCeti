@@ -8,6 +8,7 @@ module
 public import Mathlib.AlgebraicGeometry.Group.Affine
 public import Mathlib.AlgebraicGeometry.Morphisms.FormallyUnramified
 public import Mathlib.AlgebraicGeometry.Morphisms.Smooth
+import TauCeti.AlgebraicGeometry.GroupScheme.Infinitesimal.Basic
 import TauCeti.AlgebraicGeometry.GroupScheme.Tangent.Power
 import TauCeti.AlgebraicGeometry.TangentSpace.NontrivialLift
 
@@ -16,7 +17,9 @@ import TauCeti.AlgebraicGeometry.TangentSpace.NontrivialLift
 
 When an integer vanishes in the base ring, the corresponding power map sends each first-order
 point at the identity to the constant identity point. For smooth group schemes of positive
-relative dimension over a local ring this obstructs formal unramifiedness.
+relative dimension over a local ring this obstructs formal unramifiedness. When the index
+vanishes on the base, formal unramifiedness of the power map forces the structure morphism
+to be formally unramified.
 -/
 
 public section
@@ -59,5 +62,41 @@ theorem not_formallyUnramified_zpow_of_intCast_eq_zero {R : Type u} [CommRing R]
   refine hxNe (hEq.trans ?_)
   rw [CategoryTheory.Hom.one_def, Over.comp_left, Over.toUnit_left]
   rfl
+
+/-- When the index vanishes on the base, formal unramifiedness of multiplication forces
+the structure morphism of the group scheme to be formally unramified. -/
+theorem formallyUnramified_hom_of_formallyUnramified_zpow_left {S : Scheme.{u}}
+    (G : Over S) [CommGrpObj G] {n : ℤ} (hn : (n : Γ(S, ⊤)) = 0)
+    [FormallyUnramified (𝟙 G ^ n).left] : FormallyUnramified G.hom := by
+  refine FormallyUnramified.of_hom_ext G.hom fun R R₀ φ hφ hker x y hred hbase ↦ ?_
+  let i := Spec.map φ
+  have : IsFirstOrderThickening i := (IsFirstOrderThickening.SpecMap_iff φ hφ).2
+    (by rwa [← pow_two])
+  let h := y ≫ G.hom
+  let x' : Over.mk h ⟶ G := Over.homMk x hbase
+  let y' : Over.mk h ⟶ G := Over.homMk y
+  let ρ : (Over.mk h ⟶ G) →* (Over.mk (i ≫ h) ⟶ G) :=
+    ((yonedaMonObj G).map (Quiver.Hom.op (Over.homMk i))).hom
+  have H : ρ x' = ρ y' := by
+    let j : Over.mk (i ≫ h) ⟶ Over.mk h := Over.homMk i
+    calc
+      ρ x' = j ≫ x' := yonedaMonObj_map_homMk_apply G i h x'
+      _ = j ≫ y' := Over.OverMorphism.ext hred
+      _ = ρ y' := (yonedaMonObj_map_homMk_apply G i h y').symm
+  have hdmem : x' / y' ∈ infinitesimalPoints G i h := by
+    rw [infinitesimalPoints_eq_ker]
+    exact (ρ.div_mem_ker_iff).2 H
+  let d : infinitesimalPoints G i h := ⟨x' / y', hdmem⟩
+  have hn' : (n : Γ(Spec R, ⊤)) = 0 := by
+    simpa only [map_intCast, map_zero] using congrArg h.appTop.hom hn
+  have hd : (x' / y') ^ n = 1 :=
+    congrArg Subtype.val (zpow_infinitesimalPoints_eq_one i h G hn' d)
+  have he : x' ^ n = y' ^ n := by rwa [div_zpow, div_eq_one] at hd
+  refine FormallyUnramified.hom_ext i (IsFirstOrderThickening.isNilpotent_ker i)
+    (𝟙 G ^ n).left hred ?_
+  calc
+    x ≫ (𝟙 G ^ n).left = (x' ^ n).left := (Over.zpow_left x' n).symm
+    _ = (y' ^ n).left := congrArg Over.Hom.left he
+    _ = y ≫ (𝟙 G ^ n).left := Over.zpow_left y' n
 
 end TauCeti.GroupScheme

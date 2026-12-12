@@ -42,6 +42,8 @@ formally étale, lifts are unique for every `T'`, not only for affine `T'`.
 
 ## Main results
 
+* `TauCeti.AlgebraicGeometry.ThickeningLift.equivOverHom`: lifts are points in the slice with
+  prescribed restriction.
 * `TauCeti.AlgebraicGeometry.ThickeningLift.instAddTorsor`: when a lift exists, the lifts form a
   torsor under `LiftDerivation i a f`.
 * `TauCeti.AlgebraicGeometry.exists_thickeningLift_restrict`: for `f` smooth, every point of `T'`
@@ -525,5 +527,125 @@ theorem exists_thickeningLift_restrict [Smooth f] [IsFirstOrderThickening i] (h 
     exact IsOpenImmersion.lift_fac _ _ _
   · rw [Category.assoc, ← f.resLE_comp_ι hVW, ← Category.assoc, hl₂]
     exact IsOpenImmersion.lift_fac _ _ _
+
+namespace ThickeningLift
+
+/-- A lift over `S` is a point over the thickened test scheme with prescribed restriction. -/
+def equivOverHom {T T' S : Scheme.{u}} (i : T ⟶ T') (h : T' ⟶ S) {X : Over S}
+    (a : Over.mk (i ≫ h) ⟶ X) : ThickeningLift i a.left X.hom h ≃
+      {x : Over.mk h ⟶ X // (Over.homMk i : Over.mk (i ≫ h) ⟶ Over.mk h) ≫ x = a} where
+  toFun b := ⟨Over.homMk b.hom b.hom_comp, Over.OverMorphism.ext b.comp_hom⟩
+  invFun x := ⟨x.val.left, congrArg Over.Hom.left x.property, Over.w x.val⟩
+  left_inv _ := ThickeningLift.ext rfl
+  right_inv _ := Subtype.ext (Over.OverMorphism.ext rfl)
+
+/-- The point associated to a lift has the same underlying scheme morphism. -/
+@[simp]
+theorem equivOverHom_apply_val_left {T T' S : Scheme.{u}} {i : T ⟶ T'} {h : T' ⟶ S}
+    {X : Over S} {a : Over.mk (i ≫ h) ⟶ X} (b : ThickeningLift i a.left X.hom h) :
+    ((equivOverHom i h a b).val).left = b.hom := by
+  simp only [equivOverHom, Equiv.coe_fn_mk, Over.homMk_left]
+
+/-- Restricting the point associated to a lift gives the prescribed point. -/
+@[simp]
+theorem equivOverHom_apply_restrict {T T' S : Scheme.{u}} {i : T ⟶ T'} {h : T' ⟶ S}
+    {X : Over S} {a : Over.mk (i ≫ h) ⟶ X} (b : ThickeningLift i a.left X.hom h) :
+    (Over.homMk i : Over.mk (i ≫ h) ⟶ Over.mk h) ≫ (equivOverHom i h a b).val = a :=
+  (equivOverHom i h a b).property
+
+/-- The lift associated to a point has the same underlying scheme morphism. -/
+@[simp]
+theorem equivOverHom_symm_apply_hom {T T' S : Scheme.{u}} {i : T ⟶ T'} {h : T' ⟶ S}
+    {X : Over S} {a : Over.mk (i ≫ h) ⟶ X}
+    (x : {x : Over.mk h ⟶ X // (Over.homMk i : Over.mk (i ≫ h) ⟶ Over.mk h) ≫ x = a}) :
+    ((equivOverHom i h a).symm x).hom = x.val.left := by
+  -- The inverse uses the underlying arrow as the first field of the lift itself.
+  rfl
+
+variable {T T' X Y S : Scheme.{u}} {i : T ⟶ T'} {a : T ⟶ X}
+  {a' : T ⟶ Y} {f : X ⟶ S} {g : Y ⟶ S} {h : T' ⟶ S}
+
+/-- Compose a lift with a morphism over the base. -/
+def postcomp (b : ThickeningLift i a f h) (q : X ⟶ Y) (hq : q ≫ g = f)
+    (ha : a ≫ q = a') : ThickeningLift i a' g h where
+  hom := b.hom ≫ q
+  comp_hom := by rw [← Category.assoc, b.comp_hom, ha]
+  hom_comp := by rw [Category.assoc, hq, b.hom_comp]
+
+/-- The morphism underlying the postcomposition of a lift. -/
+@[simp]
+theorem postcomp_hom (b : ThickeningLift i a f h) (q : X ⟶ Y) (hq : q ≫ g = f) :
+    ∀ ha : a ≫ q = a', (b.postcomp q hq ha).hom = b.hom ≫ q := by
+  intro ha
+  rw [postcomp]
+
+/-- The lift associated to a composite point is the postcomposition of the original lift. -/
+theorem equivOverHom_symm_apply_postcomp {G H : Over S}
+    {x₀ : Over.mk (i ≫ h) ⟶ G} {y₀ : Over.mk (i ≫ h) ⟶ H}
+    (x : {x : Over.mk h ⟶ G //
+      (Over.homMk i : Over.mk (i ≫ h) ⟶ Over.mk h) ≫ x = x₀})
+    (q : G ⟶ H) (hq : x₀ ≫ q = y₀) :
+    ((equivOverHom i h x₀).symm x).postcomp q.left (Over.w q)
+        (congrArg Over.Hom.left hq) =
+      (equivOverHom i h y₀).symm ⟨x.val ≫ q, by rw [← Category.assoc, x.property, hq]⟩ := by
+  apply ThickeningLift.ext
+  rw [postcomp_hom, equivOverHom_symm_apply_hom, equivOverHom_symm_apply_hom, Over.comp_left]
+
+/-- An affine combination of three lifts sends a section to the corresponding
+alternating sum of its three pullbacks. -/
+theorem hom_vsub_vadd_appLE [IsFirstOrderThickening i]
+    (b₁ b₂ b₃ : ThickeningLift i a f h) {V : X.Opens} {U : T'.Opens}
+    (e₁ : U ≤ b₁.hom ⁻¹ᵁ V) (e₂ : U ≤ b₂.hom ⁻¹ᵁ V)
+    (e₃ : U ≤ b₃.hom ⁻¹ᵁ V) (e : U ≤ ((b₁ -ᵥ b₂ : LiftDerivation i a f) +ᵥ b₃).hom ⁻¹ᵁ V)
+    (x : Γ(X, V)) :
+    ((b₁ -ᵥ b₂ : LiftDerivation i a f) +ᵥ b₃).hom.appLE V U e x =
+      b₁.hom.appLE V U e₁ x - b₂.hom.appLE V U e₂ x + b₃.hom.appLE V U e₃ x := by
+  rw [hom_vadd_appLE _ _ e₃, coe_vsub_apply, add_comm]
+
+/-- Postcomposition over the base preserves the affine combination of three first-order lifts. -/
+theorem postcomp_vsub_vadd [IsFirstOrderThickening i] (b₁ b₂ b₃ : ThickeningLift i a f h)
+    (q : X ⟶ Y) (hq : q ≫ g = f) (ha : a ≫ q = a') :
+    ((b₁ -ᵥ b₂ : LiftDerivation i a f) +ᵥ b₃).postcomp q hq ha =
+      ((b₁.postcomp q hq ha -ᵥ b₂.postcomp q hq ha : LiftDerivation i a' g) +ᵥ
+        b₃.postcomp q hq ha) := by
+  apply ThickeningLift.ext
+  refine Scheme.Hom.ext_of_appLE_eq_appLE (hom_base_eq _ _) fun V U e e' x ↦ ?_
+  have e₁ : U ≤ (b₁.postcomp q hq ha).hom ⁻¹ᵁ V := le_preimage_hom _ _ e
+  have e₂ : U ≤ (b₂.postcomp q hq ha).hom ⁻¹ᵁ V := le_preimage_hom _ _ e
+  have e₃ : U ≤ (b₃.postcomp q hq ha).hom ⁻¹ᵁ V := le_preimage_hom _ _ e
+  rw [hom_vsub_vadd_appLE _ _ _ e₁ e₂ e₃]
+  simp only [postcomp_hom, Scheme.Hom.comp_preimage] at e e₁ e₂ e₃
+  simpa only [postcomp_hom, Scheme.Hom.comp_preimage, Scheme.Hom.comp_appLE,
+    CommRingCat.comp_apply] using
+    hom_vsub_vadd_appLE b₁ b₂ b₃ e₁ e₂ e₃ e (q.app V x)
+
+local notation "j[" i ", " h "]" => (Over.homMk i : Over.mk (i ≫ h) ⟶ Over.mk h)
+
+/-- Composition in the slice preserves affine combinations of first-order lifts. -/
+theorem equivOverHom_vsub_vadd_comp {T T' S : Scheme.{u}} (i : T ⟶ T')
+    (h : T' ⟶ S) [IsFirstOrderThickening i] {G H : Over S}
+    {x₀ : Over.mk (i ≫ h) ⟶ G} {y₀ : Over.mk (i ≫ h) ⟶ H}
+    {x₁ x₂ x₃ : Over.mk h ⟶ G} (h₁ : j[i, h] ≫ x₁ = x₀)
+    (h₂ : j[i, h] ≫ x₂ = x₀) (h₃ : j[i, h] ≫ x₃ = x₀)
+    (q : G ⟶ H) (hq : x₀ ≫ q = y₀) :
+    (equivOverHom i h x₀
+      (((equivOverHom i h x₀).symm ⟨x₁, h₁⟩ -ᵥ (equivOverHom i h x₀).symm ⟨x₂, h₂⟩ :
+        LiftDerivation i x₀.left G.hom) +ᵥ (equivOverHom i h x₀).symm ⟨x₃, h₃⟩)).val ≫ q =
+      (equivOverHom i h y₀
+        (((equivOverHom i h y₀).symm ⟨x₁ ≫ q, by rw [← Category.assoc, h₁, hq]⟩ -ᵥ
+            (equivOverHom i h y₀).symm ⟨x₂ ≫ q, by rw [← Category.assoc, h₂, hq]⟩ :
+            LiftDerivation i y₀.left H.hom) +ᵥ
+          (equivOverHom i h y₀).symm ⟨x₃ ≫ q, by rw [← Category.assoc, h₃, hq]⟩)).val := by
+  apply Over.OverMorphism.ext
+  rw [Over.comp_left, equivOverHom_apply_val_left,
+    equivOverHom_apply_val_left]
+  simpa only [postcomp_hom,
+    equivOverHom_symm_apply_postcomp _ _ hq] using
+    congrArg hom
+      (postcomp_vsub_vadd ((equivOverHom i h x₀).symm ⟨x₁, h₁⟩)
+        ((equivOverHom i h x₀).symm ⟨x₂, h₂⟩) ((equivOverHom i h x₀).symm ⟨x₃, h₃⟩)
+        q.left (Over.w q) (congrArg Over.Hom.left hq))
+
+end ThickeningLift
 
 end TauCeti.AlgebraicGeometry

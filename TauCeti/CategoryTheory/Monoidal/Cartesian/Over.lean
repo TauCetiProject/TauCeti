@@ -22,6 +22,8 @@ for restricting group operations to a subscheme covered by sections.
 Multiplicative morphisms between slices over different bases preserve products of points; when
 the target is a group object they preserve identities, and between group objects they preserve
 inversion. These statements require only a category with pullbacks.
+The underlying morphism of an integer power of a point is the point followed by the power map
+(`CategoryTheory.Over.zpow_left`).
 
 Left whiskering in `Over S` is base change of the right factor along the second product
 projection, as expressed by `CategoryTheory.Over.isPullback_whiskerLeft`.
@@ -60,6 +62,11 @@ namespace CategoryTheory.Over
 variable {C : Type*} [Category* C] [HasPullbacks C] {S : C}
 
 open scoped Obj
+
+/-- The underlying morphism of a power of a point is its composite with the power map. -/
+theorem zpow_left {G B : Over S} [GrpObj G] (x : B ⟶ G) (n : ℤ) :
+    (x ^ n).left = x.left ≫ (𝟙 G ^ n).left := by
+  rw [← Over.comp_left, GrpObj.comp_zpow, Category.comp_id]
 
 /-- The transpose along `Over.map p ⊣ Over.pullback p` of a pair of points of base changes,
 followed by the lax-monoidal comparison of `Over.pullback p`, is the pair of their transposes. -/

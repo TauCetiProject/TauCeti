@@ -91,6 +91,17 @@ theorem isInvertibleOn_iff_forall_residueField_ne_zero :
     ((X.evaluation_ne_zero_iff_mem_basicOpen x trivial (n : Γ(X, ⊤))).trans
       (X.mem_basicOpen (n : Γ(X, ⊤)) x trivial)).symm
 
+/-- An integer is a unit in the global sections exactly when it is nonzero in every residue
+field. -/
+theorem isUnit_intCast_top_iff_forall_residueField_ne_zero (m : ℤ) :
+    IsUnit (m : Γ(X, ⊤)) ↔ ∀ x : X, (m : X.residueField x) ≠ 0 := by
+  have h := (isInvertibleOn_iff_isUnit m.natAbs X).symm.trans
+    (isInvertibleOn_iff_forall_residueField_ne_zero m.natAbs X)
+  cases m with
+  | ofNat a => simpa only [Int.ofNat_eq_natCast, Int.natAbs_natCast, Int.cast_natCast] using h
+  | negSucc a =>
+    simpa only [Int.natAbs_negSucc, Int.cast_negSucc, IsUnit.neg_iff, neg_ne_zero] using h
+
 /-- The residue characteristic must not divide the order. For characteristic zero this
 condition says precisely that the order is nonzero. -/
 theorem isInvertibleOn_iff_forall_ringChar_not_dvd :

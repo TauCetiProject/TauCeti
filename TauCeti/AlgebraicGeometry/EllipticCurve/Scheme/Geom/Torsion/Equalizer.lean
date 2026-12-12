@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.Torsion
 public import Mathlib.AlgebraicGeometry.Morphisms.Separated
-import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.Torsion.Unramified
+import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.Torsion.Etale.Locus
 import TauCeti.AlgebraicGeometry.EqualizerCarrier
 import TauCeti.AlgebraicGeometry.Morphisms.FormallyUnramified
 
@@ -19,9 +19,9 @@ field of `S`. Two points `x y : Z ⟶ E` with values in some `Z` over `S`, both 
 multiplication by `n`, agree on an open and closed subscheme of `Z`. The equalizer of `x` and `y`
 is closed in `Z` because `E` is separated over `S` (Mathlib's
 `isClosedImmersion_equalizer_ι_left`). It is open because `x` and `y` factor through the torsion
-scheme `E[n]`, which is formally unramified and locally of finite type over `S`
-(`EllipticCurveGeom.formallyUnramified_torsion_hom`), and the equalizer of two morphisms into
-such a scheme is open (`isOpenImmersion_equalizer_ι_left`).
+scheme `E[n]`, which is étale over `S`
+(`EllipticCurveGeom.etale_torsion_hom_of_forall_intCast_ne_zero`). The equalizer of two morphisms
+into such a scheme is open (`isOpenImmersion_equalizer_ι_left`).
 
 Applied to `[d]x` and the zero point, this makes each condition `[d]x = 0` open and closed
 inside the closed locus where `[n]x = 0`. So the locus where a point is killed by `n`, and at no
@@ -73,7 +73,7 @@ theorem isOpenImmersion_equalizer_ι_left_of_mulBy_eq_one
     (hn : ∀ s : S, (n : S.residueField s) ≠ 0) {x y : Z ⟶ Over.mk E.structureMap}
     (hx : x ≫ E.mulBy n = 1) (hy : y ≫ E.mulBy n = 1) :
     IsOpenImmersion (equalizer.ι x y).left := by
-  have := E.formallyUnramified_torsion_hom hn
+  have := E.etale_torsion_hom_of_forall_intCast_ne_zero hn
   obtain ⟨x, rfl⟩ := (exists_comp_torsionι_iff x).mpr hx
   obtain ⟨y, rfl⟩ := (exists_comp_torsionι_iff y).mpr hy
   -- As `E[n] ⟶ E` is a monomorphism, the equalizer of the two points of `E` is the equalizer of

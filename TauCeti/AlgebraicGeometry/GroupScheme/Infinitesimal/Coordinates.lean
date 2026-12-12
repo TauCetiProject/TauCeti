@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.Limits
-public import Mathlib.CategoryTheory.Monoidal.Cartesian.Grp
-public import Mathlib.CategoryTheory.Monoidal.Cartesian.Over
+public import TauCeti.AlgebraicGeometry.GroupScheme.Infinitesimal.Basic
 public import TauCeti.AlgebraicGeometry.Morphisms.Etale.Coordinates
 public import TauCeti.CategoryTheory.Monoidal.Cartesian.Over
 import Mathlib.Algebra.TrivSqZeroExt.Ideal
@@ -29,8 +28,6 @@ the vectors with entries in the kernel of `ψ`: this is the first step towards t
 
 ## Main definitions
 
-* `TauCeti.GroupScheme.infinitesimalPoints`: the subgroup of the `C`-valued points of `G` over `t`
-  whose image under `ψ : C ⟶ C'` is the unit.
 * `TauCeti.GroupScheme.unitCoordinates`: the coordinates `z i (y) - z i (1)` of a point `y`
   relative to the unit point.
 
@@ -41,8 +38,6 @@ the vectors with entries in the kernel of `ψ`: this is the first step towards t
   relative to the unit are compatible with change of rings.
 * `TauCeti.GroupScheme.preimage_one_left_eq_top_of_hom`: if the unit point over `Y` factors
   through an open, so does the unit point over every `X` mapping to `Y`.
-* `TauCeti.GroupScheme.infinitesimalPoints_le_comap`: a homomorphism of group schemes maps
-  infinitesimal points to infinitesimal points.
 * `TauCeti.GroupScheme.unitCoordinates_mem_ker`: the coordinates relative to the unit of an
   infinitesimal point lie in the kernel of `ψ`, when the point and the unit point lie in the domain
   of the functions.
@@ -76,46 +71,6 @@ namespace TauCeti.GroupScheme
 
 variable {S : Scheme.{u}} (G : Over S) {C C' : CommRingCat.{u}}
 
-section Group
-
-variable [GrpObj G]
-
-/-- The *infinitesimal points* of a group scheme `G` over `S` for a ring homomorphism
-`ψ : C ⟶ C'`: the subgroup of the `C`-valued points of `G` over `t : Spec C ⟶ S` whose image in
-the group of `C'`-valued points is the unit. -/
-noncomputable def infinitesimalPoints (ψ : C ⟶ C') (t : Spec C ⟶ S) :
-    Subgroup (Over.mk t ⟶ G) :=
-  ((yonedaMonObj G).map
-    (Over.homMk (Spec.map ψ) : Over.mk (Spec.map ψ ≫ t) ⟶ Over.mk t).op).hom.ker
-
-variable {G} {ψ : C ⟶ C'} {t : Spec C ⟶ S}
-
-/-- A point is infinitesimal for `ψ` exactly when its restriction along `Spec.map ψ`, as a point
-over `Spec.map ψ ≫ t`, is the unit. -/
-theorem mem_infinitesimalPoints_iff {y : Over.mk t ⟶ G} :
-    y ∈ infinitesimalPoints G ψ t ↔
-      (Over.homMk (Spec.map ψ) : Over.mk (Spec.map ψ ≫ t) ⟶ Over.mk t) ≫ y = 1 :=
-  Iff.rfl
-
-/-- A point is infinitesimal for `ψ` exactly when its restriction along `Spec.map ψ` is the
-restriction of the unit point. -/
-theorem mem_infinitesimalPoints_iff_left {y : Over.mk t ⟶ G} :
-    y ∈ infinitesimalPoints G ψ t ↔
-      Spec.map ψ ≫ y.left = Spec.map ψ ≫ (1 : Over.mk t ⟶ G).left := by
-  rw [mem_infinitesimalPoints_iff, ← MonObj.comp_one
-    (Over.homMk (Spec.map ψ) : Over.mk (Spec.map ψ ≫ t) ⟶ Over.mk t)]
-  exact ⟨fun h ↦ congr(($h).left), fun h ↦ Over.OverMorphism.ext h⟩
-
-/-- The quotient of two points is infinitesimal for `ψ` exactly when the two points have the same
-restriction along `Spec.map ψ`. -/
-theorem div_mem_infinitesimalPoints_iff {y z : Over.mk t ⟶ G} :
-    y / z ∈ infinitesimalPoints G ψ t ↔
-      (Over.homMk (Spec.map ψ) : Over.mk (Spec.map ψ ≫ t) ⟶ Over.mk t) ≫ y =
-        (Over.homMk (Spec.map ψ) : Over.mk (Spec.map ψ ≫ t) ⟶ Over.mk t) ≫ z := by
-  rw [mem_infinitesimalPoints_iff, GrpObj.comp_div, div_eq_one]
-
-end Group
-
 variable {G} {ψ : C ⟶ C'} {t : Spec C ⟶ S}
 
 section Unit
@@ -137,23 +92,15 @@ variable [GrpObj G]
 /-- **Change of rings for infinitesimal points.** Let `y` be infinitesimal for `ψ : C ⟶ C'` and
 `q` a morphism over `S` induced by a ring homomorphism `χ : C ⟶ D`. If `ψ' : D ⟶ E` and
 `κ : C' ⟶ E` satisfy `χ ≫ ψ' = ψ ≫ κ`, the restriction `q ≫ y` is infinitesimal for `ψ'`. -/
-theorem comp_mem_infinitesimalPoints {y : Over.mk t ⟶ G} (hy : y ∈ infinitesimalPoints G ψ t)
+theorem comp_mem_infinitesimalPoints {y : Over.mk t ⟶ G}
+    (hy : y ∈ infinitesimalPoints G (Spec.map ψ) t)
     {D E : CommRingCat.{u}} {t' : Spec D ⟶ S} {χ : C ⟶ D} (q : Over.mk t' ⟶ Over.mk t)
     (hq : q.left = Spec.map χ) {ψ' : D ⟶ E} (κ : C' ⟶ E) (h : χ ≫ ψ' = ψ ≫ κ) :
-    q ≫ y ∈ infinitesimalPoints G ψ' t' := by
+    q ≫ y ∈ infinitesimalPoints G (Spec.map ψ') t' := by
   have hsq : Spec.map ψ' ≫ q.left = Spec.map κ ≫ Spec.map ψ := by
     rw [hq, ← Spec.map_comp, h, Spec.map_comp]
   rw [mem_infinitesimalPoints_iff_left] at hy ⊢
   rw [Over.comp_left, ← q.left_comp_one_left, reassoc_of% hsq, reassoc_of% hsq, hy]
-
-/-- A homomorphism `f` of group schemes maps the points infinitesimal for `ψ` to points
-infinitesimal for `ψ`. -/
-theorem infinitesimalPoints_le_comap {H : Over S} [GrpObj H] (f : G ⟶ H) [IsMonHom f] :
-    infinitesimalPoints G ψ t ≤ (infinitesimalPoints H ψ t).comap (IsMonHom.monoidHom f _) := by
-  intro y hy
-  rw [Subgroup.mem_comap, IsMonHom.monoidHom_apply, mem_infinitesimalPoints_iff]
-  rw [mem_infinitesimalPoints_iff] at hy
-  rw [← Category.assoc, hy, MonObj.one_comp]
 
 end Change
 
@@ -208,7 +155,7 @@ kernel, and the unit point factors through an open `U`, then so does every point
 infinitesimal for `ψ`. -/
 theorem preimage_left_eq_top_of_mem_infinitesimalPoints [Surjective (Spec.map ψ)]
     (hU : (1 : Over.mk t ⟶ G).left ⁻¹ᵁ U = ⊤) {y : Over.mk t ⟶ G}
-    (hy : y ∈ infinitesimalPoints G ψ t) : y.left ⁻¹ᵁ U = ⊤ := by
+    (hy : y ∈ infinitesimalPoints G (Spec.map ψ) t) : y.left ⁻¹ᵁ U = ⊤ := by
   refine Scheme.Hom.preimage_eq_top_of_comp_of_surjective (Spec.map ψ) y.left ?_
   rw [mem_infinitesimalPoints_iff_left.1 hy, Scheme.Hom.comp_preimage, hU,
     Scheme.Hom.preimage_top]
@@ -217,7 +164,7 @@ theorem preimage_left_eq_top_of_mem_infinitesimalPoints [Surjective (Spec.map ψ
 kernel of `ψ`, when the point and the unit point factor through the domain of the functions. -/
 theorem unitCoordinates_mem_ker (z : n → Γ(G.left, U))
     (hU : (1 : Over.mk t ⟶ G).left ⁻¹ᵁ U = ⊤) {y : Over.mk t ⟶ G} (hyU : y.left ⁻¹ᵁ U = ⊤)
-    (hy : y ∈ infinitesimalPoints G ψ t) (i : n) :
+    (hy : y ∈ infinitesimalPoints G (Spec.map ψ) t) (i : n) :
     unitCoordinates z y i ∈ RingHom.ker ψ.hom := by
   rw [RingHom.mem_ker, unitCoordinates_apply, map_sub, sub_eq_zero]
   rw [← Scheme.Hom.sectionValue_specMap_comp _ ψ hyU,
@@ -234,7 +181,7 @@ theorem existsUnique_mem_infinitesimalPoints_unitCoordinates_eq [GrpObj G] {n : 
     (hψ : Function.Surjective ψ) (hker : RingHom.ker ψ.hom ^ 2 = ⊥)
     (hU : (1 : Over.mk t ⟶ G).left ⁻¹ᵁ U = ⊤) (v : n → C)
     (hv : ∀ i, v i ∈ RingHom.ker ψ.hom) :
-    ∃! y : Over.mk t ⟶ G, y ∈ infinitesimalPoints G ψ t ∧ unitCoordinates z y = v := by
+    ∃! y : Over.mk t ⟶ G, y ∈ infinitesimalPoints G (Spec.map ψ) t ∧ unitCoordinates z y = v := by
   set e : Over.mk t ⟶ G := 1
   obtain ⟨y, ⟨h₁, h₂, h₃⟩, hu⟩ := hz.existsUnique_lift ψ hψ hker (Spec.map ψ ≫ e.left) t
     (by simp) (by rw [Scheme.Hom.comp_preimage, hU, Scheme.Hom.preimage_top])
@@ -286,12 +233,12 @@ private lemma exists_comp_eq_of_universal [DecidableEq n] {s : Spec B ⟶ S} {U 
     (hU : ∀ ⦃C : CommRingCat.{u}⦄ (φ : B ⟶ C), (1 : Over.mk (Spec.map φ ≫ s) ⟶ G).left ⁻¹ᵁ U = ⊤)
     {Y : (n → n ⊕ n) →
       (Over.mk (Spec.map (CommRingCat.ofHom (TrivSqZeroExt.inlHom B (n ⊕ n → B))) ≫ s) ⟶ G)}
-    (hY : ∀ k, Y k ∈ infinitesimalPoints G (CommRingCat.ofHom (TrivSqZeroExt.fstHom B B
-      (n ⊕ n → B) : TrivSqZeroExt B (n ⊕ n → B) →+* B)) _)
+    (hY : ∀ k, Y k ∈ infinitesimalPoints G (Spec.map (CommRingCat.ofHom
+      (TrivSqZeroExt.fstHom B B (n ⊕ n → B) : TrivSqZeroExt B (n ⊕ n → B) →+* B))) _)
     (hYz : ∀ k, unitCoordinates z (Y k) = fun i ↦ TrivSqZeroExt.inr (Pi.single (k i) 1))
     (φ : B ⟶ C) (hψ : Function.Surjective ψ) (hψker : RingHom.ker ψ.hom ^ 2 = ⊥)
-    {y x : Over.mk (Spec.map φ ≫ s) ⟶ G} (hy : y ∈ infinitesimalPoints G ψ _)
-    (hx : x ∈ infinitesimalPoints G ψ _) :
+    {y x : Over.mk (Spec.map φ ≫ s) ⟶ G} (hy : y ∈ infinitesimalPoints G (Spec.map ψ) _)
+    (hx : x ∈ infinitesimalPoints G (Spec.map ψ) _) :
     ∃ χ : CommRingCat.of (TrivSqZeroExt B (n ⊕ n → B)) ⟶ C,
       (∀ e, χ e = φ e.fst +
         ∑ j, φ (e.snd j) * Sum.elim (unitCoordinates z y) (unitCoordinates z x) j) ∧
@@ -299,7 +246,8 @@ private lemma exists_comp_eq_of_universal [DecidableEq n] {s : Spec B ⟶ S} {U 
           Over.mk (Spec.map (CommRingCat.ofHom (TrivSqZeroExt.inlHom B (n ⊕ n → B))) ≫ s),
         q.left = Spec.map χ ∧ q ≫ Y Sum.inl = y ∧ q ≫ Y Sum.inr = x := by
   have := TauCeti.AlgebraicGeometry.IsFirstOrderThickening.SpecMap_of_ker_sq_eq_bot hψ hψker
-  have hker {w : Over.mk (Spec.map φ ≫ s) ⟶ G} (hw : w ∈ infinitesimalPoints G ψ _) (i : n) :=
+  have hker {w : Over.mk (Spec.map φ ≫ s) ⟶ G} (hw : w ∈ infinitesimalPoints G (Spec.map ψ) _)
+      (i : n) :=
     unitCoordinates_mem_ker z (hU φ) (preimage_left_eq_top_of_mem_infinitesimalPoints (hU φ) hw)
       hw i
   obtain ⟨χ, hχε, hχπ, hχ⟩ := exists_trivSqZeroExt_hom φ ψ hψker
@@ -312,7 +260,7 @@ private lemma exists_comp_eq_of_universal [DecidableEq n] {s : Spec B ⟶ S} {U 
     Over.homMk (Spec.map χ) (by dsimp only [Over.mk_hom]; rw [← hχε, Spec.map_comp_assoc])
   -- Coordinates determine infinitesimal points, so `q` pulls the universal points back.
   have hpull (k : n → n ⊕ n) {w : Over.mk (Spec.map φ ≫ s) ⟶ G}
-      (hw : w ∈ infinitesimalPoints G ψ _)
+      (hw : w ∈ infinitesimalPoints G (Spec.map ψ) _)
       (hwk : unitCoordinates z w = Sum.elim (unitCoordinates z y) (unitCoordinates z x) ∘ k) :
       q ≫ Y k = w := by
     refine (existsUnique_mem_infinitesimalPoints_unitCoordinates_eq hz hψ hψker (hU φ) _
@@ -334,8 +282,8 @@ theorem exists_unitCoordinates_mul_comp_eq {s : Spec B ⟶ S} {U : G.left.Opens}
     (h₁ : (1 : Over.mk s ⟶ G).left ⁻¹ᵁ U = ⊤) (f : G ⟶ G) [IsMonHom f] :
     ∃ b : n → n ⊕ n → B, ∀ ⦃C C' : CommRingCat.{u}⦄ (φ : B ⟶ C) (ψ : C ⟶ C'),
       Function.Surjective ψ → RingHom.ker ψ.hom ^ 2 = ⊥ →
-      ∀ y ∈ infinitesimalPoints G ψ (Spec.map φ ≫ s),
-        ∀ x ∈ infinitesimalPoints G ψ (Spec.map φ ≫ s),
+      ∀ y ∈ infinitesimalPoints G (Spec.map ψ) (Spec.map φ ≫ s),
+        ∀ x ∈ infinitesimalPoints G (Spec.map ψ) (Spec.map φ ≫ s),
           unitCoordinates z ((y * x) ≫ f) =
             fun i ↦ ∑ j, φ (b i j) * Sum.elim (unitCoordinates z y) (unitCoordinates z x) j := by
   classical
@@ -349,14 +297,14 @@ theorem exists_unitCoordinates_mul_comp_eq {s : Spec B ⟶ S} {U : G.left.Opens}
     rw [CommRingCat.hom_ofHom]; exact TrivSqZeroExt.kerIdeal_sq B _
   -- The universal infinitesimal points, whose coordinates are basis vectors of `B ^ (n ⊕ n)`.
   have hex (k : n → n ⊕ n) : ∃ Y : Over.mk (Spec.map ε ≫ s) ⟶ G,
-      Y ∈ infinitesimalPoints G π (Spec.map ε ≫ s) ∧
+      Y ∈ infinitesimalPoints G (Spec.map π) (Spec.map ε ≫ s) ∧
         unitCoordinates z Y = fun i ↦ TrivSqZeroExt.inr (Pi.single (k i) 1) :=
     (existsUnique_mem_infinitesimalPoints_unitCoordinates_eq hz hπ hπker (hU ε) _
       fun i ↦ by simp [π, RingHom.mem_ker]).exists
   choose Y hY hYz using hex
-  have hW : (Y Sum.inl * Y Sum.inr) ≫ f ∈ infinitesimalPoints G π _ := by
+  have hW : (Y Sum.inl * Y Sum.inr) ≫ f ∈ infinitesimalPoints G (Spec.map π) _ := by
     simpa only [Subgroup.mem_comap, IsMonHom.monoidHom_apply] using
-      infinitesimalPoints_le_comap f ((infinitesimalPoints G π _).mul_mem (hY _) (hY _))
+      infinitesimalPoints_le_comap f ((infinitesimalPoints G (Spec.map π) _).mul_mem (hY _) (hY _))
   have hWU := preimage_left_eq_top_of_mem_infinitesimalPoints (hU ε) hW
   refine ⟨fun i ↦ (unitCoordinates z ((Y Sum.inl * Y Sum.inr) ≫ f) i).snd,
     fun C C' φ ψ hψ hψker y hy x hx ↦ ?_⟩

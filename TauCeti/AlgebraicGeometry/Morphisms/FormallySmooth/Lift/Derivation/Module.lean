@@ -7,6 +7,7 @@ module
 
 public import Mathlib.AlgebraicGeometry.Modules.Sheaf
 public import TauCeti.AlgebraicGeometry.Morphisms.FormallySmooth.Lift.Derivation.Sheaf
+import Mathlib.Algebra.Module.TransferInstance
 import TauCeti.AlgebraicGeometry.Scheme.Opens
 
 /-!
@@ -127,6 +128,58 @@ theorem smul_eq_zero_of_app_eq_zero [IsFirstOrderThickening i] {t : Γ(T', U)}
   rw [i.app_presheaf_map_apply, ht, map_zero]
 
 end LocalLiftDerivation
+
+namespace LiftDerivation
+
+/-- A global lift derivation is a local lift derivation over the top open. -/
+def equivLocalTop : LiftDerivation i a f ≃+ LocalLiftDerivation i a f ⊤ where
+  toFun D := ⟨fun V U x ↦ D.val V ⟨U.val, U.property.2⟩ x,
+    let hD := D.isLiftDerivation
+    (mem_localLiftDerivations i a f).2
+      ⟨fun V U _ x y ↦ hD.map_add V U _ x y,
+        fun V U _ x ↦ hD.app_apply_eq_zero V U _ x,
+        fun _ _ hV hU x ↦ hD.apply_map _ _ hV hU x,
+        fun V U _ x y x' y' hx hy ↦ hD.leibniz V U _ x y x' y' hx hy,
+        fun W V U _ e s ↦ hD.map_appLE W V U _ e s⟩⟩
+  invFun D := ⟨fun V U x ↦ D.val V ⟨U.val, le_top, U.property⟩ x,
+    let hD := D.isLocalLiftDerivation
+    (mem_liftDerivations i a f).2
+      ⟨fun V U _ x y ↦ hD.map_add V U _ x y,
+        fun V U _ x ↦ hD.app_apply_eq_zero V U _ x,
+        fun _ _ hV hU x ↦ hD.apply_map _ _ hV hU x,
+        fun V U _ x y x' y' hx hy ↦ hD.leibniz V U _ x y x' y' hx hy,
+        fun W V U _ e s ↦ hD.map_appLE W V U _ e s⟩⟩
+  left_inv _ := Subtype.ext (funext fun _ ↦ funext fun ⟨_, _⟩ ↦ rfl)
+  right_inv _ := LocalLiftDerivation.ext fun _ ⟨_, _⟩ _ ↦ rfl
+  map_add' _ _ := LocalLiftDerivation.ext fun _ _ _ ↦ rfl
+
+/-- Evaluate the associated top-open derivation on a local section. -/
+@[simp]
+theorem equivLocalTop_apply_val (D : LiftDerivation i a f) (V : X.Opens) (U) (x : Γ(X, V)) :
+    (equivLocalTop D).val V U x = D.val V ⟨U.val, U.property.2⟩ x :=
+  (rfl)
+
+/-- Evaluate the global derivation associated to one over the top open. -/
+@[simp]
+theorem equivLocalTop_symm_apply_val (D : LocalLiftDerivation i a f ⊤) (V : X.Opens) (U)
+    (x : Γ(X, V)) :
+    (equivLocalTop.symm D).val V U x = D.val V ⟨U.val, le_top, U.property⟩ x :=
+  (rfl)
+
+/-- Global derivations form a module over the global sections of the thickened scheme. -/
+instance moduleGlobalSections : Module Γ(T', ⊤) (LiftDerivation i a f) :=
+  equivLocalTop.module Γ(T', ⊤)
+
+/-- Evaluate scalar multiplication by a global section on a local section. -/
+@[simp]
+theorem smul_val (r : Γ(T', ⊤)) (D : LiftDerivation i a f) (V : X.Opens) (U) (x : Γ(X, V)) :
+    (r • D).val V U x =
+      T'.presheaf.map (homOfLE (le_top : U.val ≤ ⊤)).op r * D.val V U x := by
+  -- Unfold the scalar action transported from the top-open derivations.
+  change (equivLocalTop.symm (r • equivLocalTop D)).val V U x = _
+  rw [equivLocalTop_symm_apply_val, LocalLiftDerivation.smul_val, equivLocalTop_apply_val]
+
+end LiftDerivation
 
 /-- The sections of `𝒪_{T'}` act on the sections of the presheaf of derivations. -/
 noncomputable instance instModuleLiftDerivationPresheafObj (U : (Opens T')ᵒᵖ) :

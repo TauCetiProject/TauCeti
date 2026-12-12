@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Group.Subgroup.Basic
 import Mathlib.Data.Set.Lattice.Order
+import Mathlib.GroupTheory.Coset.Basic
 
 /-!
 # Ranges and equality loci of group homomorphisms
@@ -22,6 +23,8 @@ invariance under compatible endomorphisms `MonoidHom.map_mem_kerOn_compl`), and 
 between the ranges of two homomorphisms out of the same group when the first kernel lies in the
 second, an isomorphism when the kernels are equal (from the codomain of the first when it is
 surjective).
+If the integer power map is bijective on the kernel, an element with image `x ^ n` has a unique
+`n`-th root with image `x` whenever `x` has a preimage.
 
 ## Main results
 
@@ -31,6 +34,8 @@ surjective).
   carried into the range of the opposite side.
 * `MonoidHom.ker_le_comap_ker_of_comp_eq`: in a commutative square, the kernel of one side is
   carried into the kernel of the opposite side.
+* `MonoidHom.existsUnique_zpow_eq_of_bijective_ker`: bijectivity of powers on the kernel gives
+  unique roots in the prescribed fibre when the images satisfy the power equation.
 * `MonoidHom.forall_commute_iff_isMulCommutative_range`: the values of a homomorphism commute
   pairwise exactly when its range is commutative.
 * `MonoidHom.range_inv`, `MonoidHom.ker_inv`: the pointwise inverse `f⁻¹` has the same range and
@@ -103,6 +108,39 @@ theorem ker_le_comap_ker_of_comp_eq {H G' H' : Type*} [MulOneClass H] [Group G']
     {d : G →* H} {d' : G' →* H'} {f₀ : G →* G'} {f₁ : H →* H'} (h : f₁.comp d = d'.comp f₀) :
     d.ker ≤ d'.ker.comap f₀ := fun a ha => by
   rw [Subgroup.mem_comap, mem_ker, ← comp_apply, ← h, comp_apply, mem_ker.mp ha, map_one]
+
+/-- If taking the `n`-th power is bijective on the kernel, an element over `x ^ n` has a unique
+`n`-th root over `x` whenever `x` has a preimage. -/
+@[to_additive
+  /-- If multiplication by `n` is bijective on the kernel, an element over `n • x` has a unique
+  solution to multiplication by `n` over `x` whenever `x` has a preimage. -/]
+theorem existsUnique_zpow_eq_of_bijective_ker {A B : Type*} [CommGroup A] [Group B]
+    (f : A →* B) {n : ℤ} (hn : Function.Bijective (fun x : f.ker ↦ x ^ n))
+    {x : B} {b y : A} (hb : f b = x) (hy : f y = x ^ n) :
+    ∃! z : A, f z = x ∧ z ^ n = y := by
+  let e := f.fiberEquivKer b
+  let e' := f.fiberEquivKer (b ^ n)
+  let y' : f ⁻¹' {f (b ^ n)} := ⟨y, by simpa only [Set.mem_preimage, Set.mem_singleton_iff,
+    map_zpow, hb] using hy⟩
+  let p : f ⁻¹' {f b} → f ⁻¹' {f (b ^ n)} :=
+    fun z ↦ ⟨z.val ^ n, by
+      have hz : f z.val = f b := z.property
+      simp only [Set.mem_preimage, Set.mem_singleton_iff, map_zpow, hz]⟩
+  have hcomm (z : f ⁻¹' {f b}) : e' (p z) = e z ^ n := by
+    apply Subtype.ext
+    simp only [e, e', p, fiberEquivKer_apply, Subgroup.coe_zpow, mul_zpow, inv_zpow]
+  obtain ⟨k, hk, huniq⟩ := hn.existsUnique (e' y')
+  let z := e.symm k
+  have hz : f z.val = f b := z.property
+  have hp : p z = y' := e'.injective ((hcomm z).trans (by simpa [z] using hk))
+  refine ⟨z.val, ⟨hz.trans hb, congrArg Subtype.val hp⟩, ?_⟩
+  intro q hq
+  let q' : f ⁻¹' {f b} := ⟨q, hq.1.trans hb.symm⟩
+  have hq' : p q' = y' := Subtype.ext hq.2
+  have he : e q' = e z := by
+    simpa only [z, Equiv.apply_symm_apply] using huniq (e q') ((hcomm q').symm.trans
+      (congrArg e' hq'))
+  exact congrArg Subtype.val (e.injective he)
 
 /-- The values of a group homomorphism commute pairwise exactly when its range is commutative. -/
 @[to_additive /-- The values of an additive group homomorphism commute pairwise exactly when its
