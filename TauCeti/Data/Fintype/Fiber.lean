@@ -43,7 +43,8 @@ covering the range is weighted by its occurrence count.
 * `Finset.prod_filter_subtype_ne_equiv`: a product over one fiber is preserved by a value-preserving
   matching of the indices away from another fiber.
 * `Function.occCount_eq_count_map_univ`: occurrence counts as multiset multiplicities.
-* `Function.exists_perm_of_map_univ_eq`: equal multisets give a permutation.
+* `Function.exists_equiv_of_map_univ_eq`, `Function.exists_perm_of_map_univ_eq`: equal multisets
+  of values give a bijection of the index types.
 * `Multiset.exists_map_univ_eq`: enumeration of a multiset by any type of matching size.
 * `Nat.card_subtype_perm_of_map_univ_eq`, `Nat.card_subtype_equiv_of_map_univ_eq`: the number of
   permutations or equivalences intertwining families with multiset of values `σ` is
@@ -226,14 +227,21 @@ theorem occCount_eq_count_map_univ [Fintype X] [DecidableEq S] (f : X → S) (y 
   congr 1
   exact Finset.filter_congr fun _ _ => eq_comm
 
+/-- Finite families with the same multiset of values are related by a bijection of their index
+types. -/
+theorem exists_equiv_of_map_univ_eq {Y : Type*} [Fintype X] [Fintype Y] {u : X → S} {v : Y → S}
+    (h : Finset.univ.val.map u = Finset.univ.val.map v) :
+    ∃ σ : X ≃ Y, v ∘ σ = u := by
+  classical
+  apply exists_equiv_of_occCount_eq
+  intro a
+  rw [occCount_eq_count_map_univ, occCount_eq_count_map_univ, h]
+
 /-- Finite families with the same multiset of values differ by a permutation of their indices. -/
 theorem exists_perm_of_map_univ_eq [Fintype X] {u v : X → S}
     (h : Finset.univ.val.map u = Finset.univ.val.map v) :
-    ∃ σ : Equiv.Perm X, v ∘ σ = u := by
-  classical
-  apply exists_perm_of_occCount_eq
-  intro a
-  rw [occCount_eq_count_map_univ, occCount_eq_count_map_univ, h]
+    ∃ σ : Equiv.Perm X, v ∘ σ = u :=
+  exists_equiv_of_map_univ_eq h
 
 /-- The occurrence count of a value along the second projection of a constant sigma type
 `Σ _ : ι, X` is `Nat.card ι` times its occurrence count on `X`. -/
