@@ -71,6 +71,21 @@ noncomputable section
 
 variable {X : Scheme.{u}}
 
+/-- Applying a module isomorphism and its inverse on sections recovers the original section. -/
+@[simp]
+theorem Iso.inv_app_hom_app_apply {M N : X.Modules}
+    (e : M ≅ N) (U : X.Opens) (s : Γ(M, U)) :
+    e.inv.app U (e.hom.app U s) = s := by
+  rw [← ConcreteCategory.comp_apply, ← Hom.comp_app, CategoryTheory.Iso.hom_inv_id,
+    Hom.id_app, ConcreteCategory.id_apply]
+
+/-- Applying the inverse of a module isomorphism and then the isomorphism recovers the section. -/
+@[simp]
+theorem Iso.hom_app_inv_app_apply {M N : X.Modules}
+    (e : M ≅ N) (U : X.Opens) (s : Γ(N, U)) :
+    e.hom.app U (e.inv.app U s) = s :=
+  Iso.inv_app_hom_app_apply e.symm U s
+
 /-- A module sheaf is zero if and only if each of its section groups is trivial. -/
 theorem isZero_iff_subsingleton_sections (M : X.Modules) :
     IsZero M ↔ ∀ U : X.Opens, Subsingleton Γ(M, U) := by

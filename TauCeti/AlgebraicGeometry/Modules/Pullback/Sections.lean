@@ -578,4 +578,24 @@ lemma _root_.AlgebraicGeometry.Scheme.Modules.pullbackCompIsoOfCommSq_hom_app_pu
   exact pullbackCompIsoOfCommSq_hom_app_pullbackSectionsLE sq M ⊤ ⊤ r.preimage_top.ge ⊤
     b.preimage_top.ge ⊤ t.preimage_top.ge l.preimage_top.ge s
 
+/-- In a commutative square, the composite of the inverse identification of the pullback
+with the square comparison carries a pulled-back section to its iterated pullback. -/
+theorem pullbackCompIsoOfCommSq_mapIso_symm_hom_app_pullbackSectionsLE
+    {X₀ X₁ Y₀ Y₁ : Scheme.{u}} {l : X₀ ⟶ Y₀} {i : Y₀ ⟶ Y₁}
+    {j : X₀ ⟶ X₁} {a : X₁ ⟶ Y₁} (sq : CommSq l j i a)
+    (Q : Y₁.Modules) {N : Y₀.Modules} (d : (pullback i).obj Q ≅ N)
+    {U : Y₁.Opens} {V : X₁.Opens} (hi : ⊤ ≤ i ⁻¹ᵁ U)
+    (ha : V ≤ a ⁻¹ᵁ U) (hj : ⊤ ≤ j ⁻¹ᵁ V)
+    (x : Γ(Q, U)) (s : Γ(N, ⊤))
+    (hd : d.hom.app ⊤ (i.pullbackSectionsLE Q U ⊤ hi x) = s) :
+    ((pullback l).mapIso d.symm ≪≫ (pullbackCompIsoOfCommSq sq).app Q).hom.app ⊤
+        (l.pullbackSectionsLE N ⊤ ⊤ l.preimage_top.ge s) =
+      j.pullbackSectionsLE _ V ⊤ hj (a.pullbackSectionsLE Q U V ha x) := by
+  have hs : d.inv.app ⊤ s = i.pullbackSectionsLE Q U ⊤ hi x := by
+    rw [← hd, Modules.Iso.inv_app_hom_app_apply]
+  rw [Iso.trans_hom, Functor.mapIso_hom, Iso.symm_hom, Iso.app_hom, Modules.Hom.comp_app,
+    ConcreteCategory.comp_apply, pullbackSectionsLE_naturality, hs]
+  exact pullbackCompIsoOfCommSq_hom_app_pullbackSectionsLE sq Q U ⊤ hi V ha ⊤
+    l.preimage_top.ge hj x
+
 end AlgebraicGeometry.Scheme.Hom

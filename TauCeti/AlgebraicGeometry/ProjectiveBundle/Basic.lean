@@ -48,6 +48,8 @@ In the namespace `TauCeti.AlgebraicGeometry.ProjectiveBundles.projectiveBundle`:
 * `universalQuotient_app_pullbackSections`: the tautological quotient sends the pullback of a
   section `e` of `E` over an affine open `U` to the section of `𝒪(1)` that is `e / 1` on the chart
   over `U`.
+* `π_app_universalQuotient_app_pullbackSectionsLE`: on an affine-base chart, the quotient
+  sends the pullback of a section to the corresponding degree-one fraction.
 * `epi_universalQuotient`: the tautological quotient is an epimorphism.
 
 ## References
@@ -139,22 +141,28 @@ theorem universalQuotient_app_pullbackSections (U : S.Opens) (e : Γ(E, U)) :
   rw [Scheme.Hom.pullbackSections_apply]
   exact h
 
-/-- The graded symmetric algebra of `E`, for the proofs below. -/
-private abbrev symAlg : CommMon (GradedObject ℕ S.Modules) :=
+/-- The graded symmetric algebra of the quasi-coherent module `E`. -/
+abbrev symAlg : CommMon (GradedObject ℕ S.Modules) :=
   ((gradedSymmetricAlgebra S).obj ⟨E, inferInstance⟩).obj
+
+/-- A section over an affine open, viewed as a degree-one homogeneous element of the symmetric
+algebra on that chart. -/
+abbrev chartDegreeOne (U : S.AffineZariskiSite) (e : Γ(E, U.toOpens)) :
+    (symAlg S E).gradedSectionsGrading U.toOpens 1 :=
+  ⟨DirectSum.of _ 1 ((gradedSymmetricAlgebraXOneIso ⟨E, inferInstance⟩).inv.app U.toOpens e),
+    (symAlg S E).of_mem_gradedSectionsGrading 1 _⟩
 
 /-- On the chart over an affine open `U`, the tautological quotient sends the pullback of a section
 `e` of `E` over `U` to the section `b / 1` of `𝒪(1)`, where `b` is the image of `e` in `Sym¹ E`. -/
-private theorem π_app_universalQuotient_app_pullbackSectionsLE (U : S.AffineZariskiSite)
+theorem π_app_universalQuotient_app_pullbackSectionsLE (U : S.AffineZariskiSite)
     (e : Γ(E, U.toOpens)) {W : (projectiveBundle S E).Opens}
     (hW : W ≤ projection S E ⁻¹ᵁ U.toOpens) :
     (((symAlg S E).relativeProjTwistingSheafGlueData 1).π U).app W
         ((universalQuotient S E).app W
           (Scheme.Hom.pullbackSectionsLE (projection S E) E U.toOpens W hW e)) =
-      Proj.toTwistingSheaf ((symAlg S E).gradedSectionsGrading U.toOpens) Nat.cast_one
+      Proj.toTwistingSheaf _ Nat.cast_one
         (colimit.ι (symAlg S E).relativeProjGluingData.functor U ⁻¹ᵁ W)
-        ⟨DirectSum.of _ 1 ((gradedSymmetricAlgebraXOneIso ⟨E, inferInstance⟩).inv.app U.toOpens e),
-          (symAlg S E).of_mem_gradedSectionsGrading 1 _⟩ := by
+        (chartDegreeOne S E U e) := by
   -- write the pullback to `W` as the restriction of the pullback to `π⁻¹ U`, and move the
   -- restriction past the tautological quotient
   rw [Scheme.Hom.pullbackSectionsLE_apply, Scheme.Modules.Hom.naturality_apply,
@@ -164,10 +172,12 @@ private theorem π_app_universalQuotient_app_pullbackSectionsLE (U : S.AffineZar
   -- `projection S E` only up to unfolding, so its naturality and the chart formula `b / 1` are
   -- chained with `Eq.trans`
   refine (PresheafOfModules.naturality_apply
-    (((symAlg S E).relativeProjTwistingSheafGlueData 1).π U).val (homOfLE hW).op _).trans ?_
+    (((symAlg S E).relativeProjTwistingSheafGlueData 1).π U).val
+    (homOfLE hW).op _).trans ?_
   exact (congrArg (((Scheme.Modules.pushforward
       (colimit.ι (symAlg S E).relativeProjGluingData.functor U)).obj
-        (((symAlg S E).relativeProjTwistingSheafGlueData 1).obj U)).val.map (homOfLE hW).op)
+        (((symAlg S E).relativeProjTwistingSheafGlueData 1).obj U)).val.map
+        (homOfLE hW).op)
     (CommMon.π_app_relativeProjToTwistingSheaf_app _ Nat.cast_one U _)).trans
       (Proj.res_toTwistingSheaf _ _ _)
 

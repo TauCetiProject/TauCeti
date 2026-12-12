@@ -7,6 +7,9 @@ module
 
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.GlobalCoordinates
 public import TauCeti.RingTheory.GradedAlgebra.HomogeneousLocalization.Equality
+import TauCeti.AlgebraicGeometry.AffineScheme.Basic
+import TauCeti.RingTheory.GradedAlgebra.HomogeneousLocalization.DegreeOne
+import Mathlib.AlgebraicGeometry.Gluing
 
 /-!
 # Equality of projective morphisms on a degree-one chart
@@ -17,6 +20,9 @@ are related by the `n`th power of one unit. This detects equality on nonreduced 
 rings as well as on fields, and supplies the chart criterion for fibers of projective
 orbit morphisms.
 
+Two morphisms over the coefficient scheme also agree if they agree on generators
+of the chart rings on a common cover by inverse images of standard charts.
+
 The chart morphisms use `HomogeneousLocalization.Away.lift` and `Proj.awayι`.
 
 ## References
@@ -26,7 +32,7 @@ The chart morphisms use `HomogeneousLocalization.Away.lift` and `Proj.awayι`.
 
 public section
 
-open CategoryTheory AlgebraicGeometry HomogeneousLocalization
+open CategoryTheory AlgebraicGeometry HomogeneousLocalization TopologicalSpace
 
 namespace AlgebraicGeometry.Proj
 
@@ -93,6 +99,74 @@ theorem SpecMap_awayLift_awayι_eq_iff (f g : A →+* B) {t : A} (ht : t ∈ �
     rw [h]
 
 end AlgebraicGeometry.Proj
+
+namespace AlgebraicGeometry.Scheme.Hom
+
+universe u
+
+/-- Morphisms over the coefficient scheme agree when their maps on sections agree on
+algebra generators of the standard chart rings on a common open cover. -/
+theorem ext_of_appLE_away_generators {R A : Type u} [CommRing R] [CommRing A] [Algebra R A]
+    {𝒜 : ℕ → Submodule R A} [GradedAlgebra 𝒜] {X : Scheme.{u}} {I : Type*}
+    (f g : X ⟶ Proj 𝒜) (hbase : f ≫ Proj.toSpecCoeff 𝒜 = g ≫ Proj.toSpecCoeff 𝒜)
+    (t : I → A) (d : I → ℕ) (ht : ∀ i, t i ∈ 𝒜 (d i)) (hd : ∀ i, 0 < d i)
+    (V : I → X.Opens) (hV : ⨆ i, V i = ⊤)
+    (hf : ∀ i, V i ≤ f ⁻¹ᵁ Proj.basicOpen 𝒜 (t i))
+    (hg : ∀ i, V i ≤ g ⁻¹ᵁ Proj.basicOpen 𝒜 (t i))
+    (s : ∀ i, Set (Away 𝒜 (t i))) (hs : ∀ i, Algebra.adjoin R (s i) = ⊤)
+    (h : ∀ i, Set.EqOn
+      (fun x ↦ f.appLE _ (V i) (hf i) (Proj.awayToSection 𝒜 (t i) x))
+      (fun x ↦ g.appLE _ (V i) (hg i) (Proj.awayToSection 𝒜 (t i) x)) (s i)) : f = g := by
+  refine (X.openCoverOfIsOpenCover _ (IsOpenCover.mk hV)).hom_ext f g fun index ↦ ?_
+  let i : I := index
+  let r (k : X ⟶ Proj 𝒜) (hk : V i ≤ k ⁻¹ᵁ Proj.basicOpen 𝒜 (t i)) :
+      CommRingCat.of (Away 𝒜 (t i)) ⟶ Γ(X, V i) :=
+    Proj.awayToSection 𝒜 (t i) ≫ k.appLE _ (V i) hk
+  have hr (k : X ⟶ Proj 𝒜) (hk : V i ≤ k ⁻¹ᵁ Proj.basicOpen 𝒜 (t i)) :
+      (V i).toSpecΓ ≫ Spec.map (r k hk) ≫ Proj.awayι 𝒜 (t i) (ht i) (hd i) =
+        (V i).ι ≫ k :=
+    Proj.toSpecΓ_SpecMap_awayToSection_appLE_awayι k (ht i) (hd i) hk
+  let c : CommRingCat.of R ⟶ .of (Away 𝒜 (t i)) := CommRingCat.ofHom (algebraMap R _)
+  have ha : Proj.awayι 𝒜 (t i) (ht i) (hd i) ≫ Proj.toSpecCoeff 𝒜 = Spec.map c :=
+    Proj.awayι_toSpecCoeff 𝒜 (ht i) (hd i)
+  have hc : c ≫ r f (hf i) = c ≫ r g (hg i) := by
+    have : IsIso (V i).toSpecΓ.appTop := by
+      rw [Scheme.Opens.toSpecΓ_appTop]
+      infer_instance
+    refine Spec.map_injective ((V i).toSpecΓ.eq_of_comp_eq_of_mono_appTop ?_)
+    simp only [Spec.map_comp, ← ha, reassoc_of% (hr f (hf i)), reassoc_of% (hr g (hg i)), hbase]
+  let : Algebra R Γ(X, V i) := (c ≫ r f (hf i)).hom.toAlgebra
+  let f' : Away 𝒜 (t i) →ₐ[R] Γ(X, V i) :=
+    { toRingHom := (r f (hf i)).hom, commutes' := fun _ ↦ rfl }
+  let g' : Away 𝒜 (t i) →ₐ[R] Γ(X, V i) :=
+    { toRingHom := (r g (hg i)).hom, commutes' := fun x ↦
+        (DFunLike.congr_fun (congrArg CommRingCat.Hom.hom hc) x).symm }
+  have he : f' = g' := AlgHom.ext_of_adjoin_eq_top (hs i) (h i)
+  have he' : r f (hf i) = r g (hg i) :=
+    CommRingCat.hom_ext (congrArg AlgHom.toRingHom he)
+  exact (hr f (hf i)).symm.trans (he' ▸ hr g (hg i))
+
+/-- For a graded algebra generated in degree one, morphisms over the coefficient scheme
+agree if they pull back every degree-one ratio equally on a common standard-chart cover. -/
+theorem ext_of_appLE_degreeOneRatios {R A : Type u} [CommRing R] [CommRing A] [Algebra R A]
+    {𝒜 : ℕ → Submodule R A} [GradedAlgebra 𝒜] {X : Scheme.{u}} {I : Type*}
+    (s : I → 𝒜 1) (hgen : Algebra.adjoin R (Set.range fun i ↦ (s i : A)) = ⊤)
+    (f g : X ⟶ Proj 𝒜)
+    (hbase : f ≫ Proj.toSpecCoeff 𝒜 = g ≫ Proj.toSpecCoeff 𝒜)
+    (V : I → X.Opens) (hV : ⨆ i, V i = ⊤)
+    (hf : ∀ i, V i ≤ f ⁻¹ᵁ Proj.basicOpen 𝒜 (s i : A))
+    (hg : ∀ i, V i ≤ g ⁻¹ᵁ Proj.basicOpen 𝒜 (s i : A))
+    (h : ∀ i j, f.appLE _ (V i) (hf i)
+        (Proj.awayToSection 𝒜 (s i : A) (Away.mk 𝒜 (s i).property 1 (s j) (by simp))) =
+      g.appLE _ (V i) (hg i)
+        (Proj.awayToSection 𝒜 (s i : A) (Away.mk 𝒜 (s i).property 1 (s j) (by simp)))) :
+    f = g :=
+  ext_of_appLE_away_generators f g hbase (fun i ↦ (s i : A)) (fun _ ↦ 1)
+    (fun i ↦ (s i).property) (fun _ ↦ one_pos) V hV hf hg
+    (fun i ↦ Set.range fun j ↦ Away.mk 𝒜 (s i).property 1 (s j) (by simp))
+    (Away.adjoin_range_mk_one_eq_top s hgen) (fun i ↦ Set.eqOn_range.mpr (funext (h i)))
+
+end AlgebraicGeometry.Scheme.Hom
 
 namespace AlgebraicGeometry.Proj
 
