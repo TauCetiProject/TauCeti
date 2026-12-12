@@ -93,7 +93,7 @@ private theorem finite_support_finrank_collapsedBigradedPartiallyBlockedHomology
     {S : Finset (Fin n)} (hS : Set.SurjOn G.componentOfColumn S Set.univ) :
     (Function.support fun g => Module.finrank F
       ((G.collapsedBigradedPartiallyBlockedHomologyGrading S).piece g)).Finite := by
-  have := G.finite_partiallyBlockedHomology (G.exists_mem_sameCycle_of_surjOn hS)
+  have := G.finite_partiallyBlockedHomology_of_surjOn hS
   exact (G.collapsedBigradedPartiallyBlockedHomologyGrading S).finite_piece_ne_bot.subset
     fun g hg hbot => by
       rw [Function.mem_support, hbot, finrank_bot] at hg
@@ -125,7 +125,7 @@ theorem totalDim_collapsedBigradedPartiallyBlockedHomologyPoincareSeries {S : Fi
     (hS : Set.SurjOn G.componentOfColumn S Set.univ) :
     Bigraded.totalDim (G.collapsedBigradedPartiallyBlockedHomologyPoincareSeries hS) =
       Module.finrank F (G.partiallyBlockedHomology S) := by
-  have := G.finite_partiallyBlockedHomology (G.exists_mem_sameCycle_of_surjOn hS)
+  have := G.finite_partiallyBlockedHomology_of_surjOn hS
   rw [Bigraded.totalDim_apply, ← finsum_finrank_eq_finrank_of_isInternal
     (G.collapsedBigradedPartiallyBlockedHomologyGrading S).isInternal
     (G.collapsedBigradedPartiallyBlockedHomologyGrading S).finite_piece_ne_bot,
@@ -145,7 +145,7 @@ private theorem rank_collapsedBigradedPartiallyBlockedHomologyGrading_piece_unio
         g := by
   induction D using Finset.induction_on generalizing g with
   | empty =>
-    have := G.finite_partiallyBlockedHomology (G.exists_mem_sameCycle_of_surjOn hS)
+    have := G.finite_partiallyBlockedHomology_of_surjOn hS
     rw [Finset.union_empty, Finset.card_empty, pow_zero, mul_one,
       coeff_collapsedBigradedPartiallyBlockedHomologyPoincareSeries, Module.finrank_eq_rank]
   | insert t D htD ih =>
@@ -260,7 +260,6 @@ theorem bigradedFullyBlockedHomologyPoincareSeries_eq_mul_W_pow (i : Fin n) :
     (hG.bijOn_componentOfColumn_singleton i),
     hG.collapsedBigradedPartiallyBlockedHomologyPoincareSeries_singleton, G.isKnot_def.mp hG] at h
   -- For a knot the Alexander shift `(ℓ - 1) / 2` vanishes.
-  rwa [Nat.cast_one, sub_self, Int.zero_ediv, Prod.mk_zero_zero, ← AddMonoidAlgebra.one_def,
-    mul_one, eq_comm] at h
+  simpa [Prod.mk_zero_zero, ← AddMonoidAlgebra.one_def, eq_comm] using h
 
 end TauCeti.GridDiagram.IsKnot
