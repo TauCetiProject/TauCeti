@@ -8,6 +8,7 @@ module
 public import Mathlib.Probability.Process.Filtration
 public import TauCeti.MeasureTheory.Function.ConditionalExpectation.Relative
 import TauCeti.MeasureTheory.Function.ConditionalExpectation.UniformIntegrable
+import TauCeti.Order.Filter.AtTopBot.Group
 import TauCeti.Probability.Martingale.Convergence
 import TauCeti.Probability.Process.Filtration.Comp
 
@@ -172,9 +173,8 @@ theorem SigmaIntegrable.tendsto_ae_of_isRelativeCondExp_int {ℱ : Filtration �
   -- Sample `ℱ` at the times `n + k` for `n : ℕ`, which are cofinal in `ℤ` and lie above `k`.
   have hτ : Monotone (fun n : ℕ => (n : ℤ) + k) := Nat.mono_cast.add_const k
   -- Both filtrations have the same supremum; `convert` uses this to transport `hg`.
-  have h : ⨆ n, ℱ.comp hτ n = ⨆ j, ℱ j := by
-    simpa only [Filtration.comp_apply] using ℱ.mono'.iSup_comp_tendsto_atTop
-      (tendsto_atTop_add_const_right _ k tendsto_natCast_atTop_atTop)
+  have h := ℱ.iSup_comp_of_tendsto_atTop hτ
+    (tendsto_atTop_add_const_right _ k tendsto_natCast_atTop_atTop)
   have hlim := SigmaIntegrable.tendsto_ae_of_isRelativeCondExp (ℱ := ℱ.comp hτ) (k := 0)
     (f := fun n => f (n + k)) (by simpa only [Filtration.comp_apply, Nat.cast_zero, zero_add])
     (fun n _ => by
@@ -182,8 +182,7 @@ theorem SigmaIntegrable.tendsto_ae_of_isRelativeCondExp_int {ℱ : Filtration �
       exact ℱ.comp_apply hτ n)
     (by convert hg using 1)
   filter_upwards [hlim] with ω hω
-  rw [← map_add_atTop_eq k, ← Nat.map_cast_int_atTop, map_map, tendsto_map'_iff]
-  simpa only [Function.comp_def] using hω
+  exact (tendsto_natCast_add_atTop_iff k).1 hω
 
 end TauCeti
 
@@ -204,15 +203,13 @@ theorem tendsto_eLpNorm_of_isRelativeCondExp_int {ℱ : Filtration ℤ mΩ}
   -- Sample `ℱ` at the times `n + k` for `n : ℕ`, which are cofinal in `ℤ` and lie above `k`.
   have hτ : Monotone (fun n : ℕ => (n : ℤ) + k) := Nat.mono_cast.add_const k
   -- Both filtrations have the same supremum; `convert` uses this to transport `hg`.
-  have h : ⨆ n, ℱ.comp hτ n = ⨆ j, ℱ j := by
-    simpa only [Filtration.comp_apply] using ℱ.mono'.iSup_comp_tendsto_atTop
-      (tendsto_atTop_add_const_right _ k tendsto_natCast_atTop_atTop)
+  have h := ℱ.iSup_comp_of_tendsto_atTop hτ
+    (tendsto_atTop_add_const_right _ k tendsto_natCast_atTop_atTop)
   have hlim := hu.tendsto_eLpNorm_of_isRelativeCondExp (ℱ := ℱ.comp hτ)
     (f := fun n => f (n + k)) hp hp_top
     (fun n => by
       convert hf _ (le_add_of_nonneg_left n.cast_nonneg) using 1
       exact ℱ.comp_apply hτ n) (by convert hg using 1)
-  rw [← map_add_atTop_eq k, ← Nat.map_cast_int_atTop, map_map, tendsto_map'_iff]
-  simpa only [Function.comp_def] using hlim
+  exact (tendsto_natCast_add_atTop_iff (x := fun j => eLpNorm (f j - g) p μ) k).1 hlim
 
 end MeasureTheory.MemLp
