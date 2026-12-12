@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.Basic
 public import TauCeti.AlgebraicGeometry.LineBundle.Cocycle
-import TauCeti.AlgebraicGeometry.AffineScheme.Factorization
+import TauCeti.AlgebraicGeometry.AffineScheme.Basic
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.VariableChange.OverScheme
 
 /-!
@@ -106,6 +106,14 @@ private theorem toSpecΓ_specMap_coeffRingHom (f : Y ⟶ c.base) :
     Y.toSpecΓ ≫ Spec.map (CommRingCat.ofHom (c.coeffRingHom f)) = f ≫ c.baseIso.hom := by
   apply (Scheme.toSpecΓ_SpecMap_eq_iff (R := c.ring)).mpr
   exact CommRingCat.ofHom_hom ((Scheme.ΓSpecIso c.ring).inv ≫ (f ≫ c.baseIso.hom).appTop)
+
+-- The chart equation determines the map from its coefficient ring to global sections.
+private theorem eq_coeffRingHom_of {φ : c.ring →+* Γ(Y, ⊤)}
+    (hφ : Y.toSpecΓ ≫ Spec.map (CommRingCat.ofHom φ) = f ≫ c.baseIso.hom) :
+    φ = c.coeffRingHom f := by
+  have h := Scheme.toSpecΓ_SpecMap_eq_iff.mp hφ
+  have hc := Scheme.toSpecΓ_SpecMap_eq_iff.mp (c.toSpecΓ_specMap_coeffRingHom f)
+  exact CommRingCat.hom_ext_iff.mp (h.trans hc.symm)
 
 -- Coefficient extension of `c.coeffRingHom f` along `g : Y' ⟶ Y` lies under `g ≫ f`.
 private theorem toSpecΓ_specMap_comp_coeffRingHom {Y' : Scheme.{u}} (g : Y' ⟶ Y)
@@ -338,8 +346,8 @@ theorem variableChange_spec :
     ∃ hC : variableChange c₁ c₂ h • c₂.equation.map φ₂ = c₁.equation.map φ₁,
       c₂.toProjModel hP₂ φ₂ hφ₂ = c₁.toProjModel hP₁ φ₁ hφ₁ ≫ eqToHom (congrArg projModel hC.symm) ≫
         ((c₂.equation.map φ₂).projModelVariableChangeIso (variableChange c₁ c₂ h)).hom := by
-  rw [Scheme.toSpecΓ_SpecMap_eq_iff, CommRingCat.hom_ext_iff, CommRingCat.hom_ofHom] at hφ₁ hφ₂
-  subst φ₁ φ₂
+  obtain rfl := c₁.eq_coeffRingHom_of hφ₁
+  obtain rfl := c₂.eq_coeffRingHom_of hφ₂
   have hP₀ := IsPullback.of_hasPullback π (f₁ ≫ c₁.baseMap)
   have hP₀' := isPullback_of_eq c₁ c₂ h
   obtain ⟨hC, hm⟩ := (existsUnique_variableChange_of_charts c₁ c₂ hP₀ hP₀'

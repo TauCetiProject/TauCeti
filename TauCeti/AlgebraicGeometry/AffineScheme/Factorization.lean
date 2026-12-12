@@ -9,10 +9,7 @@ public import Mathlib.AlgebraicGeometry.AffineScheme
 import TauCeti.AlgebraicGeometry.AffineScheme.Basic
 
 /-!
-# Factorization of scheme morphisms with affine targets
-
-`Scheme.toSpecΓ_SpecMap_eq_iff` characterizes the unique ring map into global sections
-that induces a given morphism to an affine spectrum.
+# Factorization through a split projection on an affine open
 
 `Scheme.Hom.comp_eq_comp_section_of_preimage_le` descends a map through a split morphism `p` over
 an open where `p` induces an isomorphism on functions and the map lands in an affine open.
@@ -24,20 +21,7 @@ public section
 
 open CategoryTheory
 
-namespace AlgebraicGeometry.Scheme
-
-/-- A ring map `φ : R ⟶ Γ(Y, ⊤)` induces `g : Y ⟶ Spec R` exactly when it is the pullback of
-global sections along `g`, identifying the global sections of `Spec R` with `R`. -/
-theorem toSpecΓ_SpecMap_eq_iff {Y : Scheme} {R : CommRingCat} {φ : R ⟶ Γ(Y, ⊤)}
-    {g : Y ⟶ Spec R} :
-    Y.toSpecΓ ≫ Spec.map φ = g ↔ φ = (ΓSpecIso R).inv ≫ g.appTop := by
-  constructor
-  · rintro rfl
-    rw [Hom.comp_appTop, toSpecΓ_appTop, ΓSpecIso_naturality, Iso.inv_hom_id_assoc]
-  · rintro rfl
-    rw [Spec.map_comp, ← toSpecΓ_naturality_assoc, toSpecΓ_SpecMap_ΓSpecIso_inv, Category.comp_id]
-
-namespace Hom
+namespace AlgebraicGeometry.Scheme.Hom
 
 /-- Let `a` be a section of `p : X ⟶ Y` and let `p` induce an isomorphism on functions over an
 open `U` of `Y`. If `f : X ⟶ Z` maps `p ⁻¹ᵁ U` into an affine open `V`, its restriction
@@ -70,6 +54,4 @@ theorem comp_eq_comp_section_of_preimage_le {X Y Z : Scheme}
     _ = r ≫ g := hg.symm
     _ = _ := by rw [← hsection, ← Category.assoc, morphismRestrict_ι, Category.assoc]
 
-end Hom
-
-end AlgebraicGeometry.Scheme
+end AlgebraicGeometry.Scheme.Hom
