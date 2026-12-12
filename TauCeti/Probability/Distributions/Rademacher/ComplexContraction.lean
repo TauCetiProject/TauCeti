@@ -5,32 +5,51 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Complex.Basic
+public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
+public import Mathlib.MeasureTheory.Constructions.BorelSpace.Complex
+public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
+public import Mathlib.MeasureTheory.Group.Measure
 public import Mathlib.Probability.Distributions.Uniform
+public import Mathlib.Probability.Independence.Basic
+
 import Mathlib.Analysis.Complex.Circle
+import Mathlib.Analysis.RCLike.Lemmas
+import Mathlib.MeasureTheory.Function.LpSeminorm.SMul
+import Mathlib.MeasureTheory.Function.LpSeminorm.TriangleInequality
 import TauCeti.Analysis.Normed.Module.RademacherSum.ComplexSignHull
 import TauCeti.Probability.Distributions.Uniform.Finite.Basic
+import TauCeti.Probability.Independence.Sign
 import TauCeti.Statistics.Learning.Risk.Basic
 
 /-!
-# Complex coefficients on real signs: the constant `π / 2` cannot be lowered
+# Complex contraction for real signs with the constant `π / 2`
 
-For independent fair real signs `rᵢ` (each equal to `1` or `-1` with probability `1 / 2`), vectors
-`xᵢ` of a complex normed space and complex coefficients `cᵢ` with `‖cᵢ‖ ≤ 1`, the contraction
-principle with complex coefficients states that `‖∑ i, cᵢ rᵢ xᵢ‖_{Lᵖ}` is at most `π / 2` times
-`‖∑ i, rᵢ xᵢ‖_{Lᵖ}`, for every `1 ≤ p ≤ ∞`. It follows by writing `c` as a combination of real sign
-vectors of total mass at most `π / 2`
-(`TauCeti.exists_sum_norm_le_and_sum_units_smul_eq_of_norm_le_one`) and absorbing each sign vector
-into the signs `rᵢ`, which the fair signs `rᵢ` allow. This file shows that `π / 2` cannot be
-lowered: for every `C < π / 2` there is a finite example, with coefficients `cᵢ` of modulus `1`,
-in which the Rademacher sum with coefficients `c` is more than `C` times the one with coefficients
-`1`, simultaneously for every exponent `0 < p ≤ ∞`
-(`TauCeti.exists_complex_contraction_counterexample`). In particular `π / 2` is optimal for every
-`1 ≤ p ≤ ∞`.
+For independent real random signs `rᵢ`, vectors `xᵢ` of a complex normed space and complex
+coefficients `cᵢ` in the closed unit disc, the contraction principle holds with the constant
+`π / 2`: for `1 ≤ p ≤ ∞`,
+`‖∑ i, (cᵢ rᵢ) • xᵢ‖_{Lᵖ} ≤ (π / 2) ‖∑ i, rᵢ • xᵢ‖_{Lᵖ}`.
+The constant is optimal over complex Banach spaces. For real coefficients the constant is `1`
+(`TauCeti.rademacherMoment_smul_le` on the sign cube), and so it is for complex coefficients
+acting on independent unit-circle variables whose laws are invariant under all rotations, that
+is, Haar-distributed Steinhaus variables (`TauCeti.IndependentPhases.eLpNorm_sum_mul_smul_le`).
 
-The example lives on the sign cube `Fin n → Bool` with its uniform probability measure. Let
-`ζⱼ = exp (2πj i / n)` and take the vectors `xⱼ(e) = ±ζⱼ`, the sign being that of `eⱼ`, in the space
-of complex functions on the sign cube with the supremum norm, and the coefficients
-`cⱼ = ζⱼ⁻¹ = exp (-2πj i / n)`, so that `cⱼ ζⱼ = 1`.
+The inequality reduces to a deterministic one. The vector `c` is a complex combination
+`c = ∑ ε, w ε • ε` of real sign vectors `ε : ι → ℤˣ` with `∑ ε, ‖w ε‖ ≤ π / 2`
+(`TauCeti.exists_sum_norm_le_and_sum_units_smul_eq_of_norm_le_one`). Changing the signs of
+the `rᵢ` coordinatewise does not change their joint law
+(`ProbabilityTheory.iIndepFun.map_units_smul_eq`), so each sum `∑ i, (εᵢ rᵢ) • xᵢ` has the
+same `Lᵖ` norm as `∑ i, rᵢ • xᵢ` (`TauCeti.eLpNorm_sum_units_smul_smul_eq_of_map_units_smul_eq`),
+and the triangle inequality in `Lᵖ` gives the bound. Only the
+invariance of the joint law under sign changes is used, so the inequality holds for any
+family of independent real random variables with symmetric laws. Rademacher signs, with law
+`TauCeti.Probability.rademacherMeasure`, are such a family.
+
+For the optimality the example lives on the sign cube `Fin n → Bool` with its uniform probability
+measure, whose coordinates are independent fair signs. Let `ζⱼ = exp (2πj i / n)` and take the
+vectors `xⱼ(e) = ±ζⱼ`, the sign being that of `eⱼ`, in the space of complex functions on the sign
+cube with the supremum norm, and the coefficients `cⱼ = ζⱼ⁻¹ = exp (-2πj i / n)`, so that
+`cⱼ ζⱼ = 1`.
 
 * For every choice of signs `r`, the coordinate of `∑ⱼ rⱼ cⱼ xⱼ` at `e = r` is `n`, and no
   coordinate exceeds `n` in modulus; so this sum has norm exactly `n`.
@@ -38,10 +57,13 @@ of complex functions on the sign cube with the supremum norm, and the coefficien
   `2n / π + 2π` (`TauCeti.norm_sum_units_smul_exp_le`).
 
 Both norms are independent of the signs, so the two `Lᵖ` norms are `n` and at most `2n / π + 2π`,
-whose ratio tends to `π / 2`.
+whose ratio tends to `π / 2`, at every exponent `0 < p ≤ ∞`.
 
 ## Main declarations
 
+* `TauCeti.eLpNorm_sum_mul_smul_le_pi_div_two_mul_of_map_units_smul_eq`,
+  `ProbabilityTheory.iIndepFun.eLpNorm_sum_mul_smul_le_pi_div_two_mul`: the contraction
+  principle with constant `π / 2`.
 * `TauCeti.exists_complex_contraction_counterexample`: no constant below `π / 2` works in the
   contraction principle for complex coefficients and real signs, at any exponent `0 < p ≤ ∞`; so
   `π / 2` is optimal for every `1 ≤ p ≤ ∞`, where the principle holds.
@@ -56,10 +78,70 @@ public section
 
 noncomputable section
 
-open MeasureTheory Finset
+open MeasureTheory ProbabilityTheory Finset
 open scoped Real ENNReal NNReal
 
 namespace TauCeti
+
+variable {Ω ι : Type*} [MeasurableSpace Ω]
+
+/-- **Contraction principle for real signs with complex coefficients.** If the joint law of
+real random variables `rᵢ` is invariant under coordinatewise sign changes, then for vectors `xᵢ`
+of a complex normed space, complex coefficients `cᵢ` in the closed unit disc and `1 ≤ p ≤ ∞`,
+`‖∑ i, (cᵢ rᵢ) • xᵢ‖_{Lᵖ} ≤ (π / 2) ‖∑ i, rᵢ • xᵢ‖_{Lᵖ}`. -/
+theorem eLpNorm_sum_mul_smul_le_pi_div_two_mul_of_map_units_smul_eq [Fintype ι] {X : Type*}
+    [NormedAddCommGroup X] [NormedSpace ℂ X] {μ : Measure Ω} {r : ι → Ω → ℝ}
+    (hr : ∀ i, AEMeasurable (r i) μ)
+    (hsign : ∀ ε : ι → ℤˣ, μ.map (fun ω i => ε i • r i ω) = μ.map (fun ω i => r i ω))
+    (x : ι → X) {c : ι → ℂ} (hc : ∀ i, ‖c i‖ ≤ 1) {p : ℝ≥0∞} (hp : 1 ≤ p) :
+    eLpNorm (fun ω => ∑ i, (c i * r i ω) • x i) p μ ≤
+      ENNReal.ofReal (π / 2) * eLpNorm (fun ω => ∑ i, (r i ω : ℂ) • x i) p μ := by
+  classical
+  obtain ⟨w, hw, hwc⟩ := exists_sum_norm_le_and_sum_units_smul_eq_of_norm_le_one c hc
+  -- the sum splits along `c = ∑ ε, w ε • ε` into sign-changed copies of the real sum
+  have hdecomp : (fun ω => ∑ i, (c i * r i ω) • x i) =
+      ∑ ε, w ε • fun ω => ∑ i, (ε i • r i ω) • x i := by
+    ext ω
+    simp only [Finset.sum_apply, Pi.smul_apply, Finset.smul_sum]
+    rw [Finset.sum_comm]
+    refine Finset.sum_congr rfl fun i _ => ?_
+    rw [← hwc i, Finset.sum_mul, Finset.sum_smul]
+    refine Finset.sum_congr rfl fun ε _ => ?_
+    rw [RCLike.real_smul_eq_coe_smul (K := ℂ), smul_smul, Units.smul_def, Units.smul_def,
+      zsmul_eq_mul, zsmul_eq_mul]
+    congr 1
+    simp only [RCLike.ofReal_mul, RCLike.ofReal_intCast, Complex.coe_algebraMap]
+    ring
+  have hreal : eLpNorm (fun ω => ∑ i, (r i ω : ℂ) • x i) p μ =
+      eLpNorm (fun ω => ∑ i, r i ω • x i) p μ := by
+    simp_rw [RCLike.real_smul_eq_coe_smul (K := ℂ), Complex.coe_algebraMap]
+  have hw' : ∑ ε, ‖w ε‖ₑ ≤ ENNReal.ofReal (π / 2) := by
+    simp_rw [← ofReal_norm]
+    rw [← ENNReal.ofReal_sum_of_nonneg fun ε _ => norm_nonneg (w ε)]
+    exact ENNReal.ofReal_le_ofReal hw
+  rw [hdecomp, hreal]
+  calc eLpNorm (∑ ε, w ε • fun ω => ∑ i, (ε i • r i ω) • x i) p μ
+      ≤ ∑ ε, eLpNorm (w ε • fun ω => ∑ i, (ε i • r i ω) • x i) p μ := eLpNorm_sum_le hp
+    _ = (∑ ε, ‖w ε‖ₑ) * eLpNorm (fun ω => ∑ i, r i ω • x i) p μ := by
+        simp_rw [eLpNorm_const_smul,
+          eLpNorm_sum_units_smul_smul_eq_of_map_units_smul_eq hr (hsign _), Finset.sum_mul]
+    _ ≤ ENNReal.ofReal (π / 2) * eLpNorm (fun ω => ∑ i, r i ω • x i) p μ := by gcongr
+
+/-- **Contraction principle for independent symmetric real random variables with complex
+coefficients.** For independent real random variables `rᵢ` with symmetric laws (for instance
+independent Rademacher signs), vectors `xᵢ` of a complex normed space, complex coefficients
+`cᵢ` in the closed unit disc and `1 ≤ p ≤ ∞`,
+`‖∑ i, (cᵢ rᵢ) • xᵢ‖_{Lᵖ} ≤ (π / 2) ‖∑ i, rᵢ • xᵢ‖_{Lᵖ}`. The constant `π / 2` is optimal
+(`TauCeti.exists_complex_contraction_counterexample`). -/
+theorem _root_.ProbabilityTheory.iIndepFun.eLpNorm_sum_mul_smul_le_pi_div_two_mul [Fintype ι]
+    {X : Type*} [NormedAddCommGroup X] [NormedSpace ℂ X] {μ : Measure Ω} {r : ι → Ω → ℝ}
+    (hind : iIndepFun r μ) (hr : ∀ i, AEMeasurable (r i) μ)
+    (hsymm : ∀ i, (μ.map (r i)).IsNegInvariant) (x : ι → X) {c : ι → ℂ}
+    (hc : ∀ i, ‖c i‖ ≤ 1) {p : ℝ≥0∞} (hp : 1 ≤ p) :
+    eLpNorm (fun ω => ∑ i, (c i * r i ω) • x i) p μ ≤
+      ENNReal.ofReal (π / 2) * eLpNorm (fun ω => ∑ i, (r i ω : ℂ) • x i) p μ :=
+  eLpNorm_sum_mul_smul_le_pi_div_two_mul_of_map_units_smul_eq hr (hind.map_units_smul_eq hr hsymm)
+    x hc hp
 
 /-- The `n`-th root of unity `ζⱼ = exp (2πj i / n)`, the `j`-th power of `exp (2π i / n)`. -/
 private def rootOfUnity (n : ℕ) (j : Fin n) : Circle :=

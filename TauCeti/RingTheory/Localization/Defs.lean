@@ -17,7 +17,9 @@ For a localization `S` of a commutative semiring `R` at a submonoid `M`, a ring 
 `g : R →+* P` that maps `M` into the units of `P` extends to `IsLocalization.lift hg : S →+* P`.
 Complementing Mathlib's `IsLocalization.lift_injective_iff` and `IsLocalization.eq_of_eq`, this file
 records that `IsLocalization.lift hg` is injective whenever `g` is injective
-(`IsLocalization.lift_injective_of_injective`), and that its image consists of the `v ∈ P`
+(`IsLocalization.lift_injective_of_injective`), and, when `S` is a ring, whenever some `m ∈ M`
+annihilates every element that `g` kills (`IsLocalization.lift_injective_of_mul_eq_zero`), and
+that its image consists of the `v ∈ P`
 with `g m * v` in the image of `g` for some `m ∈ M` (`IsLocalization.mem_range_lift_iff`).
 Likewise, an injective ring homomorphism of commutative rings that carries `M` into a submonoid
 of non-zero-divisors induces an injective map of localizations
@@ -38,6 +40,13 @@ Finally, if a localization `Rₘ` of `C` acts by monoid actions on `S` and on `E
 and `C` acts on `S` and `E` so that `C, Rₘ, S`, `C, Rₘ, E` and `C, S, E` are scalar towers, then
 `IsScalarTower Rₘ S E` (`IsLocalization.isScalarTower_of_isScalarTower`, the case of
 `Submonoid.LocalizationMap.isScalarTower` for localizations of commutative semirings).
+
+## References
+
+* `IsLocalization.lift_injective_of_mul_eq_zero` is adapted and generalized from `grh-lean`
+  (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC), file
+  `src/Lib/Cohomology/PointClass/LinearIndependence.lean` (`New.Variety.exists_generic_chart`),
+  through the closed TauCetiProject/TauCeti#52226 by weiwensangsang.
 -/
 
 public section
@@ -86,6 +95,27 @@ theorem mem_range_lift_iff (hg : ∀ y : M, IsUnit (g y)) {v : P} :
     exact ⟨mk' S a m, (lift_mk'_spec _ _ _ _).2 ha⟩
 
 end Lift
+
+section LiftRing
+
+variable {R : Type*} [CommSemiring R] {M : Submonoid R} {S : Type*} [CommRing S] [Algebra R S]
+  [IsLocalization M S] {P : Type*} [CommSemiring P] {g : R →+* P}
+
+/-- If a ring homomorphism `g : R →+* P` sends every element of `M` to a unit, and a single
+`m ∈ M` annihilates every element that `g` kills, then the lift `S →+* P` of `g` out of a
+localization `S` of `R` at `M` is injective. -/
+theorem lift_injective_of_mul_eq_zero (hg : ∀ y : M, IsUnit (g y)) {m : R} (hm : m ∈ M)
+    (h : ∀ x, g x = 0 → m * x = 0) : Function.Injective (lift (M := M) (S := S) hg) := by
+  refine (injective_iff_map_eq_zero _).mpr fun z hz ↦ ?_
+  obtain ⟨⟨r, s⟩, hrs⟩ := surj M z
+  -- `g r = lift z * g s = 0`, so `m * r = 0`, and `s` becomes a unit in `S`
+  have hr : g r = 0 := by
+    have := congrArg (lift (M := M) (S := S) hg) hrs
+    rwa [map_mul, lift_eq, lift_eq, hz, zero_mul, eq_comm] at this
+  have hr' : algebraMap R S r = 0 := (map_eq_zero_iff M S r).mpr ⟨⟨m, hm⟩, h r hr⟩
+  rwa [hr', (map_units S s).mul_left_eq_zero] at hrs
+
+end LiftRing
 
 open scoped nonZeroDivisors
 

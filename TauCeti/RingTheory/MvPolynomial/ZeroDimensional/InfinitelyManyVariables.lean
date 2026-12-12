@@ -105,8 +105,9 @@ theorem not_moduleFinite_quotient_span_range_X_sq [Nontrivial R] [Infinite σ] :
   -- Send `X i` to the square-zero element `(0, single i 1)` of `R ⊕ R^(σ)`; this kills `I`.
   obtain ⟨ψ, hψ⟩ : ∃ ψ : (MvPolynomial σ R ⧸ I) →ₐ[R] TrivSqZeroExt R (σ →₀ R),
       ∀ i, ψ (Ideal.Quotient.mk I (X i)) = TrivSqZeroExt.inr (Finsupp.single i 1) := by
-    have hI : I ≤ RingHom.ker (aeval fun i ↦ TrivSqZeroExt.inr (Finsupp.single i 1) :
-        MvPolynomial σ R →ₐ[R] TrivSqZeroExt R (σ →₀ R)) :=
+    have hI : I ≤ RingHom.ker (aeval (R := R) fun i : σ ↦
+        (TrivSqZeroExt.inr (Finsupp.single i 1) : TrivSqZeroExt R (σ →₀ R)) :
+        MvPolynomial σ R →+* TrivSqZeroExt R (σ →₀ R)) :=
       Ideal.span_le.2 <| Set.range_subset_iff.2 fun i ↦ by simp [sq]
     refine ⟨Ideal.Quotient.liftₐ I _ fun _ ha ↦ RingHom.mem_ker.1 (hI ha), fun i ↦ ?_⟩
     rw [← Ideal.Quotient.mkₐ_eq_mk R, ← AlgHom.comp_apply, Ideal.Quotient.liftₐ_comp, aeval_X]

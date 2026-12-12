@@ -117,7 +117,7 @@ theorem mdifferentiableAt_apply (g : ContMDiffNondegenerateMetric (I := I) (M :=
     (hY : MDiffAt (T% Y) x) (hZ : MDiffAt (T% Z) x) :
     MDiffAt (fun y ↦ g y (Y y) (Z y)) x := by
   have h := (g.contMDiff.mdifferentiable hk).mdifferentiableAt.clm_bundle_apply₂ hY hZ
-  simpa [mdifferentiableAt_section] using h
+  simpa [mdifferentiableAt_section_iff] using h
 
 /-- Pairing two vector fields continuous at a point with a nondegenerate metric of any class
 `C^k`, continuous metrics included, gives a function continuous at that point. -/
@@ -392,7 +392,7 @@ theorem chartMetric_extChartAt_apply_basis {ι : Type*} (b : Module.Basis ι ℝ
       g y ((trivializationAt E (TangentSpace I) x₀).localFrame b i y)
         ((trivializationAt E (TangentSpace I) x₀).localFrame b j y) := by
   have hbase : y ∈ (trivializationAt E (TangentSpace I) x₀).baseSet := by simpa using hy
-  simp only [g.chartMetric_extChartAt_apply hy, ← symmL_basis_eq_localFrame b hbase,
+  simp only [g.chartMetric_extChartAt_apply hy, ← symmL_basis_eq_localFrame b,
     Trivialization.symmL_apply _ hbase]
 
 /-- At the centre of its chart, the chart metric is the metric itself. -/

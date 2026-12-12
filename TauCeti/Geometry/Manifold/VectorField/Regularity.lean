@@ -310,7 +310,7 @@ differentiable in the vector space sense. This is the differentiable counterpart
 theorem mdifferentiableWithinAt_vectorSpace_iff_differentiableWithinAt
     {V : Π x : E, TangentSpace 𝓘(𝕜, E) x} {s : Set E} {x : E} :
     MDiffAt[s] (T% V) x ↔ DifferentiableWithinAt 𝕜 V s x := by
-  convert! (mdifferentiableWithinAt_section (F := E)
+  convert! (mdifferentiableWithinAt_section_iff (F := E)
     (𝓘(𝕜, E)) V (u := s) (b₀ := x)).trans
       mdifferentiableWithinAt_iff_differentiableWithinAt using 1
   simp
@@ -567,7 +567,7 @@ theorem MDifferentiableWithinAt.differentiableWithinAt_mpullbackWithin_extChartA
     DifferentiableWithinAt 𝕜
       (VectorField.mpullbackWithin 𝓘(𝕜, E) I (extChartAt I x).symm V (range I))
       ((extChartAt I x).symm ⁻¹' s ∩ range I) (extChartAt I x x) := by
-  have hc := (mdifferentiableWithinAt_section I V).mp hV
+  have hc := (mdifferentiableWithinAt_section_iff I V).mp hV
   have hd := hc.differentiableWithinAt_writtenInExtChartAt
   simp only [writtenInExtChartAt, extChartAt_model_space_eq_id,
     PartialEquiv.refl_coe, Function.comp_def, id_eq] at hd
@@ -605,7 +605,7 @@ theorem TauCeti.mdifferentiableAt_section_iff_differentiableAt_mpullbackWithin_e
         (VectorField.mpullbackWithin 𝓘(𝕜, E) I (extChartAt I x).symm V (range I))
         (extChartAt I x x) := by
   refine ⟨MDifferentiableAt.differentiableAt_mpullbackWithin_extChartAt_symm, fun hU ↦ ?_⟩
-  refine (mdifferentiableAt_section I V).2 ?_
+  refine (mdifferentiableAt_section_iff I V).2 ?_
   have h := VectorField.trivializationAt_snd_eventuallyEq_mpullbackWithin_extChartAt_symm V x
   rw [I.range_eq_univ, nhdsWithin_univ] at h
   rw [I.range_eq_univ] at hU

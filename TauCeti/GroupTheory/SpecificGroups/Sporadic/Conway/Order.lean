@@ -22,14 +22,14 @@ of `Λ / 2Λ`, so the order of `Co₀` is `1002795171840` times the length of th
 (`TauCeti.Sporadic.Co0.natCard_eq_mul_ncard_orbit_leechFrameClass`). The orbit consists of classes
 represented by vectors of norm `8`. The quadratic form `B(x, x) / 2` modulo two vanishes at such
 a class, at the zero class and at the `98280` classes of the minimal vectors, which are pairwise
-distinct, and it has exactly `8390656` zeros because its Arf invariant is `0`. So there are at
-most `8390656 - 1 - 98280 = 8292375` classes of vectors of norm `8`
-(`TauCeti.ncard_normClassesModTwo_eight_leechLattice_le`), and
+distinct, and it has exactly `8390656` zeros because its Arf invariant is `0`. So there are
+`8390656 - 1 - 98280 = 8292375` classes of vectors of norm `8`
+(`TauCeti.ncard_normClassesModTwo_eight_leechLattice`), and
 
 `|Co₀| ≤ 1002795171840 · 8292375 = 8315553613086720000`.
 
-Equality holds exactly when the orbit of the frame class has `8292375` elements, which is not
-proved here.
+Equality holds exactly when the orbit of the frame class contains every class of vectors of norm
+`8`, which is not proved here.
 
 ## Main results
 
@@ -59,7 +59,7 @@ consists of classes represented by vectors of norm `8`. -/
 theorem Co1.ncard_orbit_leechFrameClass_le :
     (MulAction.orbit Co1 leechFrameClass).ncard ≤ 8292375 :=
   (Set.ncard_le_ncard Co1.orbit_leechFrameClass_subset_normClassesModTwo (Set.toFinite _)).trans
-    ncard_normClassesModTwo_eight_leechLattice_le
+    ncard_normClassesModTwo_eight_leechLattice.le
 
 namespace Co0
 
