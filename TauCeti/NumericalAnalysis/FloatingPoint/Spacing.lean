@@ -44,10 +44,13 @@ number above `x` is an integral multiple of `quantum x`.
   a real `x`, at most `β ^ (1 - p)` times the smaller of their magnitudes when `|x| ≥ β ^ emin`,
   and at most `α` when `|x| < β ^ emin`.
 
+* `TauCeti.FloatingPointFormat.even_integralSignificand_iff_of_adjacent`: adjacent numbers have
+  integral significands of opposite parity.
+
 ## References
 
-* J.-M. Muller et al., *Handbook of Floating-Point Arithmetic*, 2nd ed., proof of Theorem 2.2,
-  pp. 26–27.
+* J.-M. Muller et al., *Handbook of Floating-Point Arithmetic*, 2nd ed., §2.2.1, p. 23 (ties
+  to even), and proof of Theorem 2.2, pp. 26–27 (spacing).
 * N. J. Higham, *Accuracy and Stability of Numerical Algorithms*, 1996, Lemma 2.1, p. 41.
 
 The successor follows the representation step of `value_succ_mem_numbers` in B. Braams,
@@ -297,6 +300,108 @@ theorem sub_le_mul_min_abs_of_adjacent {l r x : ℝ} (hl : l ∈ F.numbers) (hr 
     rw [abs_of_neg (sub_neg.2 hlr), abs_of_neg hr0] at h
     rw [abs_of_neg hr0, abs_of_neg (hlr.trans hr0), min_eq_right (by linarith)]
     exact ⟨by linarith, by linarith [min_le_right (x - l) (r - x)], by linarith⟩
+
+/-- Inside a binade, the successor `l + quantum l` of a positive number `l` has integral
+significand one more than that of `l`. -/
+private theorem integralSignificand_add_quantum_of_lt {l : ℝ} (hl : l ∈ F.numbers)
+    (hr : l + F.quantum l ∈ F.numbers) (hl0 : 0 < l)
+    (hlt : F.integralSignificand l + 1 < (F.radix : ℤ) ^ F.precision) :
+    F.integralSignificand (l + F.quantum l) = F.integralSignificand l + 1 := by
+  set M := F.integralSignificand l
+  have hq := F.quantum_pos l
+  have hlM : (M : ℝ) * F.quantum l = l := F.integralSignificand_mul_quantum hl
+  obtain ⟨-, hemin, -⟩ := F.valid_iff.1 (F.valid_integralSignificand hl hl0.ne')
+  have hval : F.value (M + 1) (F.exponent l) = l + F.quantum l := by
+    rw [value_exponent, Int.cast_add, Int.cast_one, add_mul, one_mul, hlM]
+  have hM0 : 0 ≤ M := by
+    have : (0 : ℝ) ≤ M * F.quantum l := by rw [hlM]; exact hl0.le
+    exact_mod_cast nonneg_of_mul_nonneg_left this hq
+  have hexp : F.exponent (l + F.quantum l) = F.exponent l := le_antisymm
+    (hval ▸ F.exponent_value_le (abs_lt.2 ⟨by omega, hlt⟩) hemin (hval ▸ by positivity))
+    (exponent_mono hl0.ne' (by rw [abs_of_pos hl0, abs_of_pos (by positivity)]; linarith))
+  have hq' : F.quantum (l + F.quantum l) = F.quantum l := by
+    rw [quantum_def F (l + F.quantum l), hexp, ← quantum_def]
+  have h2 : (F.integralSignificand (l + F.quantum l) : ℝ) * F.quantum l =
+      ((M + 1 : ℤ) : ℝ) * F.quantum l := by
+    calc _ = (F.integralSignificand (l + F.quantum l) : ℝ) * F.quantum (l + F.quantum l) := by
+          rw [hq']
+      _ = l + F.quantum l := F.integralSignificand_mul_quantum hr
+      _ = _ := by rw [← value_exponent, hval]
+  exact_mod_cast mul_right_cancel₀ hq.ne' h2
+
+/-- At the top of a binade, where `l` has integral significand `β ^ p - 1`, the successor
+`l + quantum l` is `β ^ (e + 1)`, with integral significand `β ^ (p - 1)`. -/
+private theorem integralSignificand_add_quantum_of_eq {l : ℝ} (hl : l ∈ F.numbers)
+    (hr : l + F.quantum l ∈ F.numbers) (hl0 : 0 < l)
+    (heq : F.integralSignificand l + 1 = (F.radix : ℤ) ^ F.precision) :
+    F.integralSignificand (l + F.quantum l) = (F.radix : ℤ) ^ (F.precision - 1) := by
+  have hp := F.two_le_precision
+  have hlM : (F.integralSignificand l : ℝ) * F.quantum l = l :=
+    F.integralSignificand_mul_quantum hl
+  obtain ⟨-, hemin, -⟩ := F.valid_iff.1 (F.valid_integralSignificand hl hl0.ne')
+  have hpow : (F.radix : ℝ) ^ F.precision * F.quantum l =
+      (F.radix : ℝ) ^ (F.exponent l + 1) := by
+    rw [quantum_def, ← zpow_natCast, ← zpow_add₀ F.radix_pos.ne']
+    congr 1
+    ring
+  have hsum : l + F.quantum l = (F.radix : ℝ) ^ (F.exponent l + 1) := by
+    have h1 : (F.integralSignificand l : ℝ) + 1 = (F.radix : ℝ) ^ F.precision := by
+      exact_mod_cast heq
+    rw [← hpow, ← h1, add_one_mul, hlM]
+  have hexp : F.exponent (l + F.quantum l) = F.exponent l + 1 := by
+    rw [hsum, exponent_def, abs_of_pos (zpow_pos F.radix_pos _),
+      Int.log_zpow F.one_lt_radix_nat, max_eq_right (by omega)]
+  have h2 : (F.integralSignificand (l + F.quantum l) : ℝ) * F.quantum (l + F.quantum l) =
+      (((F.radix : ℤ) ^ (F.precision - 1) : ℤ) : ℝ) * F.quantum (l + F.quantum l) := by
+    rw [F.integralSignificand_mul_quantum hr, quantum_def F (l + F.quantum l), hexp, hsum]
+    push_cast
+    rw [← zpow_natCast, ← zpow_add₀ F.radix_pos.ne']
+    congr 1
+    omega
+  exact_mod_cast mul_right_cancel₀ (F.quantum_pos _).ne' h2
+
+/-- Adjacent numbers `l < r` with `0 ≤ l` have integral significands of opposite parity. -/
+private theorem even_integralSignificand_iff_of_adjacent_of_nonneg {l r : ℝ}
+    (hl : l ∈ F.numbers) (hr : r ∈ F.numbers) (hl0 : 0 ≤ l) (hlr : l < r)
+    (hadj : ∀ z ∈ F.numbers, ¬ (l < z ∧ z < r)) :
+    Even (F.integralSignificand l) ↔ ¬ Even (F.integralSignificand r) := by
+  rcases hl0.eq_or_lt with rfl | hl0
+  · -- The successor of `0` is the spacing, with integral significand `1`.
+    obtain rfl : r = F.spacing := le_antisymm
+      (not_lt.1 fun h ↦ hadj _ F.spacing_mem_numbers ⟨F.spacing_pos, h⟩)
+      (F.isLeast_pos_numbers.2 ⟨hr, hlr⟩)
+    simp [integralSignificand_spacing]
+  obtain rfl := eq_add_quantum_of_adjacent hl hr hl0 hlr hadj
+  rcases (F.integralSignificand_add_one_le l).lt_or_eq with hlt | heq
+  · rw [integralSignificand_add_quantum_of_lt hl hr hl0 hlt, Int.even_add_one, not_not]
+  · -- `β ^ p - 1` and `β ^ (p - 1)` have opposite parity since `p ≥ 2`.
+    have hp := F.two_le_precision
+    rw [integralSignificand_add_quantum_of_eq hl hr hl0 heq, eq_sub_of_add_eq heq,
+      Int.even_sub_one, not_iff_not, Int.even_pow, Int.even_pow]
+    exact ⟨fun h ↦ ⟨h.1, by omega⟩, fun h ↦ ⟨h.1, by omega⟩⟩
+
+/-- **Parity of adjacent numbers.** Two distinct numbers of the format with no number strictly
+between them have integral significands of opposite parity. -/
+theorem even_integralSignificand_iff_of_adjacent {a b : ℝ} (ha : a ∈ F.numbers)
+    (hb : b ∈ F.numbers) (hab : a ≠ b) (hadj : ∀ z ∈ F.numbers, ¬ (min a b < z ∧ z < max a b)) :
+    Even (F.integralSignificand a) ↔ ¬ Even (F.integralSignificand b) := by
+  -- The ordered case, reduced to `0 ≤ l` by negation.
+  have key {l r : ℝ} (hl : l ∈ F.numbers) (hr : r ∈ F.numbers) (hlr : l < r)
+      (hadj : ∀ z ∈ F.numbers, ¬ (l < z ∧ z < r)) :
+      Even (F.integralSignificand l) ↔ ¬ Even (F.integralSignificand r) := by
+    rcases le_or_gt 0 l with hl0 | hl0
+    · exact even_integralSignificand_iff_of_adjacent_of_nonneg hl hr hl0 hlr hadj
+    have hr0 : r ≤ 0 := not_lt.1 fun h ↦ hadj 0 F.zero_mem_numbers ⟨hl0, h⟩
+    have h := even_integralSignificand_iff_of_adjacent_of_nonneg (F.neg_mem_numbers_iff.2 hr)
+      (F.neg_mem_numbers_iff.2 hl) (neg_nonneg.2 hr0) (neg_lt_neg hlr) fun z hz hzb ↦
+        hadj (-z) (F.neg_mem_numbers_iff.2 hz) ⟨by linarith [hzb.2], by linarith [hzb.1]⟩
+    rw [integralSignificand_neg_of_mem hr, integralSignificand_neg_of_mem hl, even_neg,
+      even_neg] at h
+    tauto
+  rcases hab.lt_or_gt with h | h
+  · exact key ha hb h (by simpa only [min_eq_left h.le, max_eq_right h.le] using hadj)
+  · have := key hb ha h (by simpa only [min_eq_right h.le, max_eq_left h.le] using hadj)
+    tauto
 
 end FloatingPointFormat
 

@@ -33,6 +33,13 @@ quantum of a nonzero `x` with `|x| < minNormal` is the subnormal spacing. On a b
 `[β ^ e, β ^ (e + 1))` with `emin ≤ e`, the quantum is `β ^ (e - p + 1)`.
 The IEEE 754 formats `binary32` and `binary64` are instances.
 
+## Main results
+
+* `TauCeti.FloatingPointFormat.integralSignificand_neg_of_mem`: negating a number negates its
+  integral significand.
+* `TauCeti.FloatingPointFormat.integralSignificand_spacing`: the least positive number has
+  integral significand `1`.
+
 ## References
 
 * J.-M. Muller et al., *Handbook of Floating-Point Arithmetic*, 2nd ed., §2.1.1–2.1.2,
@@ -562,6 +569,18 @@ theorem integralSignificand_mul_quantum {x : ℝ} (hx : x ∈ F.numbers) :
   rw [← value_exponent]
   exact F.value_integralSignificand hx
 
+variable {F} in
+/-- The integral significand of the negative of a number is the negative of its integral
+significand. -/
+theorem integralSignificand_neg_of_mem {x : ℝ} (hx : x ∈ F.numbers) :
+    F.integralSignificand (-x) = -F.integralSignificand x := by
+  have h₁ := F.integralSignificand_mul_quantum (F.neg_mem_numbers_iff.2 hx)
+  have h₂ := F.integralSignificand_mul_quantum hx
+  rw [quantum_neg] at h₁
+  have h : (F.integralSignificand (-x) : ℝ) = ((-F.integralSignificand x : ℤ) : ℝ) := by
+    rw [Int.cast_neg, ← mul_right_cancel_iff_of_pos (F.quantum_pos x), h₁, neg_mul, h₂]
+  exact_mod_cast h
+
 /-- For nonzero `x ∈ F.numbers`, `F.exponent x` is the least exponent of a valid
 representation of `x`. -/
 theorem isLeast_exponent {x : ℝ} (hx : x ∈ F.numbers) (h0 : x ≠ 0) :
@@ -583,6 +602,14 @@ theorem exponent_eq_emin_of_abs_lt_minNormal {x : ℝ} (h0 : x ≠ 0)
 theorem quantum_eq_spacing_of_abs_lt_minNormal {x : ℝ} (h0 : x ≠ 0) (hx : |x| < F.minNormal) :
     F.quantum x = F.spacing := by
   rw [F.quantum_def, F.exponent_eq_emin_of_abs_lt_minNormal h0 hx, F.spacing_def]
+
+/-- The spacing, the least positive number, has integral significand `1`. -/
+@[simp] theorem integralSignificand_spacing : F.integralSignificand F.spacing = 1 := by
+  have h := F.integralSignificand_mul_quantum F.spacing_mem_numbers
+  rw [F.quantum_eq_spacing_of_abs_lt_minNormal F.spacing_pos.ne'
+    (by rw [abs_of_pos F.spacing_pos]; exact F.spacing_lt_minNormal),
+    mul_eq_right₀ F.spacing_pos.ne'] at h
+  exact_mod_cast h
 
 variable {F} in
 /-- In a binade `[β ^ e, β ^ (e + 1))` with `emin ≤ e`, the quantum is `β ^ (e - p + 1)`. -/
