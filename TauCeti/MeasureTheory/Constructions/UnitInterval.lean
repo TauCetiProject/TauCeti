@@ -12,6 +12,7 @@ public import Mathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.Probability.UniformOn
 import Mathlib.Algebra.Order.Floor.Semifield
 import Mathlib.MeasureTheory.Function.Floor
+import TauCeti.Algebra.Order.Floor.Digits
 import TauCeti.Data.Nat.RoundUp
 import TauCeti.Probability.Distributions.Uniform.Finite.Basic
 
@@ -60,6 +61,10 @@ top cell `[(m-1)/m, 1] = Set.Ici ((m-1)/m)`.
   of `x` tends to `x` as `m → ∞`;
 * `TauCeti.unitInterval.dist_le_one_div_of_cellIdx_eq` — two points of the same cell are at
   distance at most `1 / m`;
+* `TauCeti.unitInterval.floor_pow_mul_le_cellIdx` and
+  `TauCeti.unitInterval.lt_of_floor_pow_mul_lt_cellIdx` — comparing the first `l` base-`b` digits
+  `⌊bˡ y⌋₊` of a point `y` with the index `cellIdx (b ^ l) z` of the cell of `z`: they are at most
+  that index when `y ≤ z`, and below it only when `y < z`;
 * `TauCeti.unitInterval.measurePreserving_cellFin` — the cell index carries `volume` to the uniform
   measure on `Fin m`;
 * `TauCeti.unitInterval.integral_pi_comp_cellFin_eq_inv_smul_sum` — a function of the cells of
@@ -227,6 +232,75 @@ theorem dist_le_one_div_of_cellIdx_eq (hm : 0 < m) {x y : I} (h : cellIdx m x = 
   rw [add_div] at hx₂ hy₂
   rw [Subtype.dist_eq, Real.dist_eq, abs_le]
   constructor <;> linarith
+
+/-! ### Base-`b` digits and the cell index
+
+For `z ∈ [0, 1]`, `cellIdx (b ^ l) z` is the index of the base-`b` interval of length `b^{-l}`
+containing `z`, the top one when `z = 1`. The following lemmas compare it with the first `l`
+base-`b` digits `⌊bˡ y⌋₊` of a point `y`. -/
+
+/-- A point `0 ≤ y ≤ z` with `y < 1` has its first `l` base-`b` digits at most the index of the
+base-`b` cell of length `b^{-l}` containing `z`. -/
+theorem floor_pow_mul_le_cellIdx {b : ℕ} {y : ℝ} {z : I} (hb : 0 < b) (hy : 0 ≤ y) (hyz : y ≤ z)
+    (hy1 : y < 1) (l : ℕ) : ⌊(b : ℝ) ^ l * y⌋₊ ≤ cellIdx (b ^ l) z := by
+  have hB : (0 : ℝ) < (b : ℝ) ^ l := by positivity
+  have hf : ⌊(b : ℝ) ^ l * y⌋₊ < b ^ l := by
+    rw [Nat.floor_lt (by positivity)]
+    push_cast
+    exact mul_lt_of_lt_one_right hB hy1
+  by_contra! hlt
+  -- Below the top cell, `z` lies strictly left of the cell boundary that `y` has passed.
+  have hz := ((cellIdx_eq_iff_of_succ_lt (i := cellIdx (b ^ l) z) (by omega) z).1 rfl).2
+  push_cast at hz
+  rw [lt_div_iff₀ hB] at hz
+  have hc : (cellIdx (b ^ l) z : ℝ) + 1 ≤ (b : ℝ) ^ l * y :=
+    le_trans (by exact_mod_cast hlt) (Nat.floor_le (by positivity))
+  nlinarith [mul_le_mul_of_nonneg_left hyz hB.le]
+
+/-- Agreement of the first `l + d` base-`b` digits of `y` with the cell index of `z` gives
+agreement of the first `l`. -/
+theorem floor_pow_mul_eq_cellIdx_of_add {b : ℕ} {y : ℝ} {z : I} (hb : 0 < b) {l d : ℕ}
+    (h : ⌊(b : ℝ) ^ (l + d) * y⌋₊ = cellIdx (b ^ (l + d)) z) :
+    ⌊(b : ℝ) ^ l * y⌋₊ = cellIdx (b ^ l) z := by
+  rw [floor_pow_mul_eq_div y hb.ne' l d, h, pow_add, cellIdx_mul_div (pow_pos hb d)]
+
+/-- Once the base-`b` digits of `y` fall below the cell index of `z`, they stay below it at every
+finer level. -/
+theorem floor_pow_mul_lt_cellIdx_add {b : ℕ} {y : ℝ} {z : I} (hb : 0 < b) {l : ℕ}
+    (h : ⌊(b : ℝ) ^ l * y⌋₊ < cellIdx (b ^ l) z) (d : ℕ) :
+    ⌊(b : ℝ) ^ (l + d) * y⌋₊ < cellIdx (b ^ (l + d)) z := by
+  by_contra! h'
+  have := Nat.div_le_div_right (c := b ^ d) h'
+  rw [← floor_pow_mul_eq_div y hb.ne', pow_add, cellIdx_mul_div (pow_pos hb d)] at this
+  omega
+
+/-- A level `L'` at which the base-`b` digits of `y` agree with the cell index of `z` lies strictly
+below a level `L` at which they fall below it. -/
+theorem lt_of_floor_pow_mul_lt_of_eq {b : ℕ} {y : ℝ} {z : I} (hb : 0 < b) {L L' : ℕ}
+    (hlt : ⌊(b : ℝ) ^ L * y⌋₊ < cellIdx (b ^ L) z)
+    (heq : ⌊(b : ℝ) ^ L' * y⌋₊ = cellIdx (b ^ L') z) : L' < L := by
+  by_contra! hle
+  obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le hle
+  exact hlt.ne (floor_pow_mul_eq_cellIdx_of_add hb heq)
+
+/-- A point whose base-`b` digits fall below the cell index of `z` lies strictly below `z`. -/
+theorem lt_of_floor_pow_mul_lt_cellIdx {b : ℕ} {y : ℝ} {z : I} (hb : 0 < b) {l : ℕ}
+    (h : ⌊(b : ℝ) ^ l * y⌋₊ < cellIdx (b ^ l) z) : y < z := by
+  have hB : (0 : ℝ) < (b : ℝ) ^ l := by positivity
+  have hz := cellIdx_div_le (b ^ l) z
+  push_cast at hz
+  rw [div_le_iff₀ hB] at hz
+  have hc : (⌊(b : ℝ) ^ l * y⌋₊ : ℝ) + 1 ≤ cellIdx (b ^ l) z := by exact_mod_cast h
+  refine lt_of_mul_lt_mul_left ?_ hB.le
+  linarith [Nat.lt_floor_add_one ((b : ℝ) ^ l * y)]
+
+/-- At level `0` there is a single cell: every `y < 1` has `⌊b⁰ y⌋₊ = cellIdx (b ^ 0) z`. -/
+theorem floor_pow_zero_mul_eq_cellIdx {b : ℕ} {y : ℝ} {z : I} (hy1 : y < 1) :
+    ⌊(b : ℝ) ^ 0 * y⌋₊ = cellIdx (b ^ 0) z := by
+  have := cellIdx_lt (m := b ^ 0) (by simp) z
+  rw [pow_zero, one_mul, Nat.floor_eq_zero.2 hy1]
+  simp only [pow_zero] at this ⊢
+  omega
 
 /-- As the number of cells grows, the left endpoints of the cells containing `x` converge to
 `x`. -/

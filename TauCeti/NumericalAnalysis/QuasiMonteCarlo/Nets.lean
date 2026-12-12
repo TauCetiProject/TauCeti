@@ -148,15 +148,6 @@ theorem floor_pow_succ_mul_radicalInverse {b : ℕ} (hb : 0 < b) (m n : ℕ) :
   field_simp
   ring
 
-/-- The rescaled radical inverse has floor `a` exactly when `φ_b(n)` lies in the elementary
-interval `[a b^{-m}, (a + 1) b^{-m})`. -/
-theorem floor_pow_mul_radicalInverse_eq_iff_mem_Ico {b : ℕ} (hb : 0 < b) (m n a : ℕ) :
-    ⌊(b : ℝ) ^ m * radicalInverse b n⌋₊ = a ↔
-      radicalInverse b n ∈ Ico ((a : ℝ) / (b : ℝ) ^ m) (((a : ℝ) + 1) / (b : ℝ) ^ m) := by
-  have hbm : (0 : ℝ) < (b : ℝ) ^ m := by positivity
-  rw [Nat.floor_eq_iff (pow_mul_radicalInverse_nonneg b m n), mem_Ico,
-    div_le_iff₀ hbm, lt_div_iff₀ hbm, mul_comm]
-
 /-- In a base `b ≥ 1`, the elementary interval `[a b^{-m}, (a + 1) b^{-m})` that contains
 `φ_b(n)` determines `n` modulo `b ^ m`. -/
 theorem mod_pow_eq_of_floor_pow_mul_radicalInverse_eq {b : ℕ} (hb : 0 < b) {m n n' : ℕ}
@@ -290,9 +281,8 @@ theorem IsNet.mono {b t u m s : ℕ} {P : Fin (b ^ m) → Fin s → ℝ} (hb : 0
       rw [← hcount d' hd' (a' c) (ha' c (Finset.mem_range.1 hc)), Finset.filter_filter]
       congr 1
       refine Finset.filter_congr fun i _ ↦ ?_
-      have hdig : ⌊(b : ℝ) ^ d 0 * P i 0⌋₊ = ⌊(b : ℝ) ^ (d 0 + 1) * P i 0⌋₊ / b := by
-        simpa using floor_pow_mul_eq_div (P i 0) hb.ne' (d 0) 1
-      simp only [Fin.forall_fin_succ, d', a', Fin.cons_zero, Fin.cons_succ, Fin.tail, hdig]
+      simp only [Fin.forall_fin_succ, d', a', Fin.cons_zero, Fin.cons_succ, Fin.tail,
+        floor_pow_mul_eq_floor_pow_succ_mul_div (P i 0) hb.ne' (d 0)]
       rw [and_right_comm, Nat.div_mod_unique hb]
       simp [Finset.mem_range.1 hc, add_comm c, eq_comm]
 
@@ -331,7 +321,7 @@ theorem isTSSequence_vanDerCorput {b : ℕ} (hb : 2 ≤ b) :
   have hmem (i : Fin (b ^ m)) : radicalInverse b (ℓ * b ^ m + i) ∈
       Ico ((a 0 : ℝ) / (b : ℝ) ^ m) (((a 0 : ℝ) + 1) / (b : ℝ) ^ m) ↔ e i = ⟨a 0, ha⟩ := by
     simp only [e, Fin.ext_iff, Equiv.ofBijective_apply, f_val,
-      floor_pow_mul_radicalInverse_eq_iff_mem_Ico (by omega : 0 < b)]
+      floor_pow_mul_eq_iff_mem_Ico (radicalInverse_nonneg _ _) (by omega : b ≠ 0)]
   simp only [hmem]
   rw [pow_zero, Finset.card_eq_one]
   exact ⟨e.symm ⟨a 0, ha⟩, by ext i; simp [Equiv.eq_symm_apply]⟩

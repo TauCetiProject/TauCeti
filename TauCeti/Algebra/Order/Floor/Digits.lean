@@ -24,6 +24,8 @@ decomposition of `{(x, y) | x < y}` in `[0, 1)²`.
 ## Main results
 
 * `TauCeti.floor_pow_mul_eq_div`: `⌊bᵐ x⌋₊ = ⌊b^{m + d} x⌋₊ / bᵈ`.
+* `TauCeti.floor_pow_mul_eq_floor_pow_succ_mul_div`: the one-digit case
+  `⌊bᵐ x⌋₊ = ⌊b^{m + 1} x⌋₊ / b`.
 * `TauCeti.floor_pow_mul_eq_iff_mem_Ico`: `⌊bᵐ x⌋₊ = a` exactly when
   `x ∈ [a b^{-m}, (a + 1) b^{-m})`.
 * `TauCeti.exists_forall_floor_pow_mul_lt`: points `0 ≤ x < y` have distinct base-`b` digits
@@ -53,6 +55,12 @@ theorem floor_pow_mul_eq_div (x : K) {b : ℕ} (hb : b ≠ 0) (m d : ℕ) :
   push_cast
   rw [pow_add]
   field_simp
+
+/-- Dropping the last of the first `m + 1` base-`b` digits of `x`:
+`⌊bᵐ x⌋₊ = ⌊b^{m + 1} x⌋₊ / b`. -/
+theorem floor_pow_mul_eq_floor_pow_succ_mul_div (x : K) {b : ℕ} (hb : b ≠ 0) (m : ℕ) :
+    ⌊(b : K) ^ m * x⌋₊ = ⌊(b : K) ^ (m + 1) * x⌋₊ / b := by
+  simpa using floor_pow_mul_eq_div x hb m 1
 
 /-- The first `m` base-`b` digits of `x ≥ 0` are `a`, that is `⌊bᵐ x⌋₊ = a`, exactly when `x` lies
 in the base-`b` interval `[a b^{-m}, (a + 1) b^{-m})`. -/

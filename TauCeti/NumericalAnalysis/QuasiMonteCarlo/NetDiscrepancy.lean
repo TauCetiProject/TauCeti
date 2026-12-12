@@ -8,9 +8,9 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import TauCeti.NumericalAnalysis.QuasiMonteCarlo.Discrepancy
 public import TauCeti.NumericalAnalysis.QuasiMonteCarlo.Nets
-import Mathlib.Data.Fin.Tuple.NatAntidiagonal
 import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 import TauCeti.Algebra.Order.Floor.Digits
+import TauCeti.Data.Fin.Tuple.NatAntidiagonal
 import TauCeti.MeasureTheory.Constructions.UnitInterval
 
 /-!
@@ -156,120 +156,7 @@ private theorem count_congr {n : ℕ} (P : Fin n → Fin s → ℝ) {S T : Set (
   ext i
   simp [h]
 
-/-! ### Comparing the digits of a point with those of a corner
-
-For a corner coordinate `z ∈ [0, 1]`, `TauCeti.unitInterval.cellIdx (b ^ l) z` is the index of
-the base-`b` interval of length `b^{-l}` containing `z`, the top one when `z = 1`. A point
-`0 ≤ y ≤ z` with `y < 1` has `⌊b^l y⌋₊ ≤ cellIdx (b ^ l) z` at every level `l`. -/
-
-section Digits
-
-
-private theorem floor_pow_mul_le_cellIdx {y : ℝ} {z : _root_.unitInterval} (hb : 0 < b)
-    (hy : 0 ≤ y) (hyz : y ≤ z) (hy1 : y < 1) (l : ℕ) :
-    ⌊(b : ℝ) ^ l * y⌋₊ ≤ unitInterval.cellIdx (b ^ l) z := by
-  have hB : (0 : ℝ) < (b : ℝ) ^ l := by positivity
-  have hf : ⌊(b : ℝ) ^ l * y⌋₊ < b ^ l := by
-    rw [Nat.floor_lt (by positivity)]
-    push_cast
-    exact mul_lt_of_lt_one_right hB hy1
-  by_contra! hlt
-  -- Below the top cell, `z` lies strictly left of the cell boundary that `y` has passed.
-  have hz := ((unitInterval.cellIdx_eq_iff_of_succ_lt
-    (i := unitInterval.cellIdx (b ^ l) z) (by omega) z).1 rfl).2
-  push_cast at hz
-  rw [lt_div_iff₀ hB] at hz
-  have hc : (unitInterval.cellIdx (b ^ l) z : ℝ) + 1 ≤ (b : ℝ) ^ l * y :=
-    le_trans (by exact_mod_cast hlt) (Nat.floor_le (by positivity))
-  nlinarith [mul_le_mul_of_nonneg_left hyz hB.le]
-
-/-- Agreement with the digits of the corner at level `l + d` gives agreement at level `l`. -/
-private theorem floor_pow_mul_eq_cellIdx_of_add {y : ℝ} {z : _root_.unitInterval} (hb : 0 < b)
-    {l d : ℕ}
-    (h : ⌊(b : ℝ) ^ (l + d) * y⌋₊ = unitInterval.cellIdx (b ^ (l + d)) z) :
-    ⌊(b : ℝ) ^ l * y⌋₊ = unitInterval.cellIdx (b ^ l) z := by
-  rw [floor_pow_mul_eq_div y hb.ne' l d, h, pow_add, unitInterval.cellIdx_mul_div (pow_pos hb d)]
-
-/-- Once a digit of `y` falls below that of the corner, it stays below at every finer level. -/
-private theorem floor_pow_mul_lt_cellIdx_add {y : ℝ} {z : _root_.unitInterval} (hb : 0 < b) {l : ℕ}
-    (h : ⌊(b : ℝ) ^ l * y⌋₊ < unitInterval.cellIdx (b ^ l) z) (d : ℕ) :
-    ⌊(b : ℝ) ^ (l + d) * y⌋₊ < unitInterval.cellIdx (b ^ (l + d)) z := by
-  by_contra! h'
-  have := Nat.div_le_div_right (c := b ^ d) h'
-  rw [← floor_pow_mul_eq_div y hb.ne', pow_add, unitInterval.cellIdx_mul_div (pow_pos hb d)] at this
-  omega
-
-/-- A level where `y` agrees with the corner lies strictly below a level where it falls below. -/
-private theorem lt_of_floor_pow_mul_lt_of_eq {y : ℝ} {z : _root_.unitInterval} (hb : 0 < b)
-    {L L' : ℕ}
-    (hlt : ⌊(b : ℝ) ^ L * y⌋₊ < unitInterval.cellIdx (b ^ L) z)
-    (heq : ⌊(b : ℝ) ^ L' * y⌋₊ = unitInterval.cellIdx (b ^ L') z) : L' < L := by
-  by_contra! hle
-  obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le hle
-  exact hlt.ne (floor_pow_mul_eq_cellIdx_of_add hb heq)
-
-/-- A point whose digit falls below that of the corner lies strictly below the corner. -/
-private theorem lt_of_floor_pow_mul_lt_cellIdx {y : ℝ} {z : _root_.unitInterval} (hb : 0 < b)
-    {l : ℕ}
-    (h : ⌊(b : ℝ) ^ l * y⌋₊ < unitInterval.cellIdx (b ^ l) z) : y < z := by
-  have hB : (0 : ℝ) < (b : ℝ) ^ l := by positivity
-  have hz := unitInterval.cellIdx_div_le (b ^ l) z
-  push_cast at hz
-  rw [div_le_iff₀ hB] at hz
-  have hc : (⌊(b : ℝ) ^ l * y⌋₊ : ℝ) + 1 ≤ unitInterval.cellIdx (b ^ l) z := by exact_mod_cast h
-  refine lt_of_mul_lt_mul_left ?_ hB.le
-  linarith [Nat.lt_floor_add_one ((b : ℝ) ^ l * y)]
-
-/-- Every point of `[0, 1)` agrees with the corner at level `0`. -/
-private theorem floor_pow_zero_mul_eq_cellIdx {y : ℝ} {z : _root_.unitInterval} (hy1 : y < 1) :
-    ⌊(b : ℝ) ^ 0 * y⌋₊ = unitInterval.cellIdx (b ^ 0) z := by
-  have := unitInterval.cellIdx_lt (m := b ^ 0) (by simp) z
-  rw [pow_zero, one_mul, Nat.floor_eq_zero.2 hy1]
-  simp only [pow_zero] at this ⊢
-  omega
-
-end Digits
-
 /-! ### The decomposition of an anchored box -/
-
-/-- Depth vectors `e` with `∑ⱼ eⱼ ≥ K` dominate one with `∑ⱼ eⱼ = K`. -/
-private theorem exists_mem_antidiagonalTuple_le :
-    ∀ {s : ℕ} (h : Fin s → ℕ) {K : ℕ}, K ≤ ∑ j, h j →
-      ∃ e ∈ Finset.Nat.antidiagonalTuple s K, e ≤ h
-  | 0, h, K, hK =>
-    ⟨0, by simp [Finset.Nat.mem_antidiagonalTuple] at hK ⊢; omega, fun _ ↦ Nat.zero_le _⟩
-  | s + 1, h, K, hK => by
-    rw [Fin.sum_univ_succ] at hK
-    by_cases hk : K ≤ ∑ j : Fin s, h j.succ
-    · obtain ⟨e, he, hle⟩ := exists_mem_antidiagonalTuple_le (fun j ↦ h j.succ) hk
-      refine ⟨Fin.cons 0 e, ?_, fun j ↦ Fin.cases (by simp) (fun j ↦ by simpa using hle j) j⟩
-      simpa [Finset.Nat.mem_antidiagonalTuple, Fin.sum_univ_succ] using he
-    · refine ⟨Fin.cons (K - ∑ j : Fin s, h j.succ) (fun j ↦ h j.succ), ?_,
-        fun j ↦ Fin.cases (by simp; omega) (fun j ↦ by simp) j⟩
-      simp only [Finset.Nat.mem_antidiagonalTuple, Fin.sum_univ_succ, Fin.cons_zero,
-        Fin.cons_succ]
-      omega
-
-/-- There are at most `(K + 1) ^ (s - 1)` depth vectors `e : Fin s → ℕ` with `∑ⱼ eⱼ = K`: all but
-the first entry range over `0, …, K`, and they determine the first. -/
-private theorem card_antidiagonalTuple_le (s K : ℕ) :
-    (Finset.Nat.antidiagonalTuple s K).card ≤ (K + 1) ^ (s - 1) := by
-  cases s with
-  | zero => simpa using Finset.card_le_one_of_subsingleton _
-  | succ s =>
-    rw [Nat.add_sub_cancel, ← Finset.card_range (K + 1), ← Fintype.card_piFinset_const]
-    refine Finset.card_le_card_of_injOn Fin.tail (fun e he ↦ ?_) fun e he e' he' hee' ↦ ?_
-    · rw [Finset.mem_coe, Finset.Nat.mem_antidiagonalTuple] at he
-      simp only [Finset.mem_coe, Fintype.mem_piFinset, Finset.mem_range, Nat.lt_succ_iff]
-      intro j
-      rw [← he]
-      exact Finset.single_le_sum (f := e) (fun _ _ ↦ Nat.zero_le _) (Finset.mem_univ j.succ)
-    · rw [Finset.mem_coe, Finset.Nat.mem_antidiagonalTuple, Fin.sum_univ_succ] at he he'
-      have htail : ∑ j : Fin s, e j.succ = ∑ j : Fin s, e' j.succ :=
-        congrArg (fun f : Fin s → ℕ ↦ ∑ j, f j) hee'
-      rw [← Fin.cons_self_tail e, ← Fin.cons_self_tail e', hee']
-      congr 1
-      omega
 
 /-- The indices `(h, c)` of the inner boxes of the decomposition of `[0, x]` at precision `k`:
 coordinate `j` agrees with the corner in its first `hⱼ` base-`b` digits and has digit string `cⱼ`
@@ -302,7 +189,7 @@ private theorem digits_of_mem_innerBox (hb : 0 < b) {k : ℕ} {x : Fin s → _ro
   obtain ⟨hy0, hyc⟩ := (mem_box_iff hb).1 hy j
   have hpj := ((mem_innerIdx.1 hp).2.2 j)
   refine ⟨hy0, ?_, hyc ▸ hpj.2⟩
-  rw [floor_pow_mul_eq_div (y j) hb.ne' (p.1 j) 1, pow_one, hyc, hpj.1]
+  rw [floor_pow_mul_eq_floor_pow_succ_mul_div (y j) hb.ne', hyc, hpj.1]
 
 private theorem pairwiseDisjoint_innerBox (hb : 0 < b) (k : ℕ) (x : Fin s → _root_.unitInterval) :
     (innerIdx b k x : Set ((Fin s → ℕ) × (Fin s → ℕ))).PairwiseDisjoint (innerBox b) := by
@@ -312,8 +199,8 @@ private theorem pairwiseDisjoint_innerBox (hb : 0 < b) (k : ℕ) (x : Fin s → 
   have hdq := digits_of_mem_innerBox hb hq hyq
   -- The depths are determined by `y`: the first level where `y` falls below the corner.
   have h1 : p.1 = q.1 := funext fun j ↦ by
-    have := lt_of_floor_pow_mul_lt_of_eq hb (hdp j).2.2 (hdq j).2.1
-    have := lt_of_floor_pow_mul_lt_of_eq hb (hdq j).2.2 (hdp j).2.1
+    have := unitInterval.lt_of_floor_pow_mul_lt_of_eq hb (hdp j).2.2 (hdq j).2.1
+    have := unitInterval.lt_of_floor_pow_mul_lt_of_eq hb (hdq j).2.2 (hdp j).2.1
     omega
   refine Prod.ext h1 (funext fun j ↦ ?_)
   rw [← ((mem_box_iff hb).1 hyp j).2, ← ((mem_box_iff hb).1 hyq j).2]
@@ -329,7 +216,7 @@ private theorem innerBox_subset_lowerBox (hb : 0 < b) {k : ℕ} {x : Fin s → _
   intro y hy
   refine Set.mem_univ_pi.2 fun j ↦ ?_
   have hd := digits_of_mem_innerBox hb hp hy j
-  have hyx := lt_of_floor_pow_mul_lt_cellIdx hb hd.2.2
+  have hyx := unitInterval.lt_of_floor_pow_mul_lt_cellIdx hb hd.2.2
   exact ⟨⟨hd.1, hyx.le⟩, hyx.trans_le (x j).property.2⟩
 
 /-- The corner box with depths `e`: the elementary box of volume `b^{-∑ⱼ eⱼ}` containing the
@@ -352,7 +239,7 @@ private theorem mem_inner_or_mem_cornerBox (hb : 0 < b) (k : ℕ) (x : Fin s →
       ⌊(b : ℝ) ^ h j * y j⌋₊ = unitInterval.cellIdx (b ^ h j) (x j) :=
     Nat.findGreatest_spec (P := fun l ↦ ⌊(b : ℝ) ^ l * y j⌋₊ =
       unitInterval.cellIdx (b ^ l) (x j)) (Nat.zero_le k)
-      (floor_pow_zero_mul_eq_cellIdx (hy' j).2)
+      (unitInterval.floor_pow_zero_mul_eq_cellIdx (hy' j).2)
   have hsum : ∑ j, (h j + 1) = ∑ j, h j + s := by
     rw [Finset.sum_add_distrib, Finset.sum_const, Finset.card_univ, Fintype.card_fin, smul_eq_mul,
       mul_one]
@@ -364,7 +251,7 @@ private theorem mem_inner_or_mem_cornerBox (hb : 0 < b) (k : ℕ) (x : Fin s →
         (Finset.mem_univ j)) hs
     have hlt (j : Fin s) :
         ⌊(b : ℝ) ^ (h j + 1) * y j⌋₊ < unitInterval.cellIdx (b ^ (h j + 1)) (x j) :=
-      lt_of_le_of_ne (floor_pow_mul_le_cellIdx hb (hy' j).1.1 (hy' j).1.2 (hy' j).2 _)
+      lt_of_le_of_ne (unitInterval.floor_pow_mul_le_cellIdx hb (hy' j).1.1 (hy' j).1.2 (hy' j).2 _)
         (Nat.findGreatest_is_greatest (P := fun l ↦ ⌊(b : ℝ) ^ l * y j⌋₊ =
           unitInterval.cellIdx (b ^ l) (x j)) (Nat.lt_succ_self _) (hhk j))
     refine mem_iUnion₂.2 ⟨(h, fun j ↦ ⌊(b : ℝ) ^ (h j + 1) * y j⌋₊), mem_innerIdx.2
@@ -372,16 +259,14 @@ private theorem mem_inner_or_mem_cornerBox (hb : 0 < b) (k : ℕ) (x : Fin s →
       (mem_box_iff hb).2 fun j ↦ ⟨(hy' j).1.1, rfl⟩⟩
     · exact (hlt j).trans_le ((unitInterval.cellIdx_lt (pow_pos hb _) _).le.trans
         (Nat.pow_le_pow_right hb (hhk j)))
-    · have hdiv : ⌊(b : ℝ) ^ h j * y j⌋₊ = ⌊(b : ℝ) ^ (h j + 1) * y j⌋₊ / b := by
-        simpa using floor_pow_mul_eq_div (y j) hb.ne' (h j) 1
-      dsimp only
-      rw [← hdiv, hagree j]
+    · dsimp only
+      rw [← floor_pow_mul_eq_floor_pow_succ_mul_div (y j) hb.ne', hagree j]
   · -- The coordinates agree with the corner in at least `k + 1 - s` digits in total.
     right
-    obtain ⟨e, he, hle⟩ := exists_mem_antidiagonalTuple_le h (K := k + 1 - s) (by omega)
+    obtain ⟨e, he, hle⟩ := Finset.Nat.exists_mem_antidiagonalTuple_le h (k := k + 1 - s) (by omega)
     refine ⟨e, he, (mem_box_iff hb).2 fun j ↦ ⟨(hy' j).1.1, ?_⟩⟩
     obtain ⟨d, hd⟩ := Nat.exists_eq_add_of_le (hle j)
-    exact floor_pow_mul_eq_cellIdx_of_add hb (d := d) (hd ▸ hagree j)
+    exact unitInterval.floor_pow_mul_eq_cellIdx_of_add hb (d := d) (hd ▸ hagree j)
 
 private theorem volume_lowerBox (x : Fin s → _root_.unitInterval) :
     volume (lowerBox x) = ∏ j, ENNReal.ofReal (x j) := by
@@ -537,7 +422,7 @@ theorem IsNet.starDiscrepancy_le {P : Fin (b ^ m) → Fin s → ℝ} (hb : 0 < b
     · simpa using (show ((Finset.Nat.antidiagonalTuple 0 K).card : ℝ) ≤ 1 by
         exact_mod_cast Finset.card_le_one_of_subsingleton _)
     · calc ((Finset.Nat.antidiagonalTuple s K).card : ℝ) ≤ (((K + 1) ^ (s - 1) : ℕ) : ℝ) := by
-            exact_mod_cast card_antidiagonalTuple_le s K
+            exact_mod_cast Finset.Nat.card_antidiagonalTuple_le s K
         _ ≤ ((m : ℝ) + 1) ^ (s - 1) := by
             push_cast
             gcongr
