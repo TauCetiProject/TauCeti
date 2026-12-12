@@ -39,6 +39,9 @@ asserted here.
     unipotentRadicalDefiningIdeal_eq_map_of_isUnipotentRadicalCandidate`:
   the unipotent radical is the inverse image of the unipotent radical of the quotient by a
   connected normal smooth unipotent subgroup.
+* `TauCeti.FiniteTypeCommHopfAlgCat.unipotentRadicalDefiningIdeal_eq_kernelHopfIdeal_iff`:
+  a connected normal smooth unipotent kernel of a faithfully flat quotient is the unipotent
+  radical exactly when the quotient has trivial unipotent radical.
 * `TauCeti.FiniteTypeCommHopfAlgCat.
     unipotentRadicalDefiningIdeal_eq_augmentation_of_kernel_eq_unipotentRadical`:
   a faithfully flat quotient whose kernel is the unipotent radical has trivial unipotent radical.
@@ -123,6 +126,23 @@ theorem unipotentRadicalDefiningIdeal_eq_map_of_isUnipotentRadicalCandidate
   intro x hx
   exact HopfIdeal.mem_comap.mp (unipotentRadicalDefiningIdeal_le_comap G Q p hp.injective hx)
 
+/-- **A connected normal smooth unipotent kernel is the unipotent radical exactly when the
+quotient has trivial unipotent radical.** If `Q` is geometrically reduced and `p` is the
+coordinate map of a faithfully flat homomorphism `G → Q` whose kernel is a connected normal smooth
+unipotent subgroup, then that kernel is `R_u(G)` if and only if `R_u(Q)` is trivial. The reverse
+implication alone needs only injectivity of `p`: see
+`unipotentRadicalDefiningIdeal_eq_kernelHopfIdeal_of_unipotentRadicalDefiningIdeal_eq_augmentation`.
+-/
+theorem unipotentRadicalDefiningIdeal_eq_kernelHopfIdeal_iff
+    {Q G : FiniteTypeCommHopfAlgCat.{u, u} k} [Algebra.IsGeometricallyReduced k Q]
+    (p : Q.obj ⟶ G.obj) (hp : p.hom.toAlgHom.toRingHom.FaithfullyFlat)
+    (hN : HopfIdeal.IsUnipotentRadicalCandidate G (CommHopfAlgCat.kernelHopfIdeal p)) :
+    unipotentRadicalDefiningIdeal G = CommHopfAlgCat.kernelHopfIdeal p ↔
+      unipotentRadicalDefiningIdeal Q = HopfIdeal.augmentation k Q := by
+  rw [unipotentRadicalDefiningIdeal_eq_map_of_isUnipotentRadicalCandidate p hp hN]
+  refine ⟨fun h ↦ CommHopfAlgCat.eq_augmentation_of_kernelHopfIdeal_le_map p hp h.ge, fun h ↦ ?_⟩
+  rw [h, CommHopfAlgCat.kernelHopfIdeal_def]
+
 /-- A faithfully flat quotient whose kernel is the unipotent radical has target with trivial
 unipotent radical. Only the target is required to be geometrically reduced; the kernel is
 smooth by the defining property of the radical. -/
@@ -130,14 +150,9 @@ theorem unipotentRadicalDefiningIdeal_eq_augmentation_of_kernel_eq_unipotentRadi
     {Q G : FiniteTypeCommHopfAlgCat.{u, u} k} [Algebra.IsGeometricallyReduced k Q]
     (p : Q.obj ⟶ G.obj) (hp : p.hom.toAlgHom.toRingHom.FaithfullyFlat)
     (hker : CommHopfAlgCat.kernelHopfIdeal p = unipotentRadicalDefiningIdeal G) :
-    unipotentRadicalDefiningIdeal Q = HopfIdeal.augmentation k Q := by
-  rw [unipotentRadicalDefiningIdeal_eq_augmentation_iff]
-  intro J hJ
-  have hN : HopfIdeal.IsUnipotentRadicalCandidate G (CommHopfAlgCat.kernelHopfIdeal p) :=
-    hker ▸ isUnipotentRadicalCandidate_unipotentRadicalDefiningIdeal G
-  apply CommHopfAlgCat.eq_augmentation_of_kernelHopfIdeal_le_map p hp
-  rw [hker]
-  exact unipotentRadicalDefiningIdeal_le G _ (hJ.map p hp hN)
+    unipotentRadicalDefiningIdeal Q = HopfIdeal.augmentation k Q :=
+  (unipotentRadicalDefiningIdeal_eq_kernelHopfIdeal_iff p hp
+    (hker ▸ isUnipotentRadicalCandidate_unipotentRadicalDefiningIdeal G)).mp hker.symm
 
 /-- The affine quotient of a geometrically reduced finite-type group by its unipotent radical has
 trivial unipotent radical over the ground field, in every characteristic. -/

@@ -118,11 +118,16 @@ theorem unipotentRadicalDefiningIdeal_quotient_parabolicDefiningHopfIdeal_eq_iff
           (FiniteTypeCommHopfAlgCat.quotient H (leviDefiningHopfIdeal l)) =
         HopfIdeal.augmentation k
           (FiniteTypeCommHopfAlgCat.quotient H (leviDefiningHopfIdeal l)) := by
-  rw [unipotentRadicalDefiningIdeal_quotient_parabolicDefiningHopfIdeal_eq_map,
-    ← kernelHopfIdeal_parabolicLimitToLeviCoordinateMap]
-  refine ⟨fun h ↦ TauCeti.CommHopfAlgCat.eq_augmentation_of_kernelHopfIdeal_le_map _
-    (faithfullyFlat_parabolicLimitToLeviCoordinateMap l) h.ge, fun h ↦ ?_⟩
-  rw [h, CommHopfAlgCat.kernelHopfIdeal_def]
+  have : Algebra.IsGeometricallyReduced k
+      (FiniteTypeCommHopfAlgCat.quotient H (leviDefiningHopfIdeal l)) :=
+    (geometricallyReducedCommHopfAlgProperty_of_smooth k _
+      (smoothCommHopfAlgProperty_quotient_leviDefiningHopfIdeal l)).isGeometricallyReduced
+  have hU := isUnipotentRadicalCandidate_unipotentDefiningHopfIdeal_map_parabolic l
+  rw [← kernelHopfIdeal_parabolicLimitToLeviCoordinateMap] at hU ⊢
+  exact FiniteTypeCommHopfAlgCat.unipotentRadicalDefiningIdeal_eq_kernelHopfIdeal_iff
+    (Q := FiniteTypeCommHopfAlgCat.quotient H (leviDefiningHopfIdeal l))
+    (G := FiniteTypeCommHopfAlgCat.quotient H (parabolicDefiningHopfIdeal l))
+    (parabolicLimitToLeviCoordinateMap l) (faithfullyFlat_parabolicLimitToLeviCoordinateMap l) hU
 
 /-- **The dynamic Levi is a complement of the unipotent radical of the dynamic parabolic when its
 own unipotent radical is trivial.** Let `G` be a smooth affine group of finite type over a field
