@@ -58,22 +58,29 @@ variable {μ : ℕ → AddContent ℝ (univ : Set (Set ℕ))} (hpos : ∀ n S, 0
   {C : ℝ} (hC : ∀ n, μ n univ ≤ C)
 include hpos hC
 
+private theorem exists_card_forall_exists_small_set {η : ℝ} (hη : 0 < η) :
+    ∃ N : ℕ, 0 < N ∧ ∀ n (A : ℕ → Set ℕ), ((Finset.range N : Finset ℕ) : Set ℕ).PairwiseDisjoint A →
+      ∃ i ∈ Finset.range N, μ n (A i) < η := by
+  obtain ⟨N, hN⟩ := exists_nat_gt (C / η)
+  have hC0 : 0 ≤ C := (hpos 0 univ).trans (hC 0)
+  have hN0 : (0 : ℝ) < N := (div_nonneg hC0 hη.le).trans_lt hN
+  refine ⟨N, by exact_mod_cast hN0, fun n A hdis => ?_⟩
+  exact exists_lt_of_apply_lt_card_mul (μ n) isSetRing_univ (fun S _ => hpos n S)
+    (fun _ _ => mem_univ _) hdis (mem_univ univ) (fun _ _ => subset_univ _) (by
+      rw [Finset.card_range]
+      exact (hC n).trans_lt ((div_lt_iff₀ hη).1 hN))
+
 /-- There is a candidate singleton on which an infinite subsequence has small mass. -/
 private theorem exists_small_singleton_subseq (e : ℕ → ℕ) (he : StrictMono e) {η : ℝ} (hη : 0 < η) :
     ∃ c ∈ range e, ∃ a : ℕ → ℕ, StrictMono a ∧ range a ⊆ range e ∧
       (∀ k, c < a k) ∧ (∀ k, μ (a k) {c} < η) := by
   classical
   -- Among `L` candidates, every content is small on at least one.
-  obtain ⟨L, hL⟩ := exists_nat_gt (C / η)
+  obtain ⟨L, _, hL⟩ := exists_card_forall_exists_small_set hpos hC hη
   have hsmall : ∀ n, ∃ l : Fin L, μ n {e l} < η := by
     intro n
-    have hL' : C < L * η := by rwa [div_lt_iff₀ hη] at hL
-    obtain ⟨i, hi, hsmall⟩ := exists_lt_of_apply_lt_card_mul (μ n)
-      isSetRing_univ (fun S _ => hpos n S)
-      (A := fun i => {e i}) (s := Finset.range L) (fun _ _ => mem_univ _)
+    obtain ⟨i, hi, hsmall⟩ := hL n (fun i => {e i})
       (fun i _ j _ hij => Set.disjoint_singleton.2 (he.injective.ne hij))
-      (mem_univ univ) (fun _ _ => subset_univ _)
-      (by rw [Finset.card_range]; exact (hC n).trans_lt hL')
     exact ⟨⟨i, Finset.mem_range.1 hi⟩, hsmall⟩
   choose g hg using hsmall
   -- pigeonhole over `k ≥ L`
@@ -98,12 +105,7 @@ private theorem exists_subseq_range_apply_lt (c : ℕ) (a : ℕ → ℕ) (ha : S
     {ε : ℝ} (hε : 0 < ε) :
     ∃ k : ℕ → ℕ, StrictMono k ∧ μ c (range (a ∘ k)) < ε := by
   classical
-  have hC0 : 0 ≤ C := (hpos c univ).trans (hC c)
-  -- split `a` into `K` interleaved pieces; one has small `μ c`
-  obtain ⟨K, hK⟩ := exists_nat_gt (C / ε)
-  have hK0 : 0 < K := by
-    have : (0 : ℝ) < K := lt_of_le_of_lt (div_nonneg hC0 hε.le) hK
-    exact_mod_cast this
+  obtain ⟨K, hK0, hK⟩ := exists_card_forall_exists_small_set hpos hC hε
   set P : ℕ → Set ℕ := fun r => range fun i => a (K * i + r)
   have hPdis : ∀ r s, r < K → s < K → r ≠ s → Disjoint (P r) (P s) := by
     intro r s hr hs hrs
@@ -114,13 +116,8 @@ private theorem exists_subseq_range_apply_lt (c : ℕ) (a : ℕ → ℕ) (ha : S
     have h2 : (K * i + r) % K = r % K := by rw [Nat.mul_add_mod]
     rw [this, h2, Nat.mod_eq_of_lt hr, Nat.mod_eq_of_lt hs] at h1
     exact hrs (by omega)
-  have hK' : C < K * ε := by rwa [div_lt_iff₀ hε] at hK
-  obtain ⟨r, _, hrsmall⟩ := exists_lt_of_apply_lt_card_mul (μ c)
-    isSetRing_univ (fun S _ => hpos c S)
-    (A := P) (s := Finset.range K) (fun _ _ => mem_univ _)
+  obtain ⟨r, _, hrsmall⟩ := hK c P
     (fun i hi j hj hij => hPdis i j (Finset.mem_range.1 hi) (Finset.mem_range.1 hj) hij)
-    (mem_univ univ) (fun _ _ => subset_univ _)
-    (by rw [Finset.card_range]; exact (hC c).trans_lt hK')
   refine ⟨fun i => K * i + r, fun i j h => ?_, hrsmall⟩
   exact Nat.add_lt_add_right (Nat.mul_lt_mul_of_pos_left h hK0) r
 
@@ -237,11 +234,13 @@ theorem phillips_diag (ν : ℕ → AddContent ℝ (univ : Set (Set ℕ))) {B : 
     (P := fun m => γ ≤ |ν m {m}|) (frequently_atTop.2 fun N => by
       obtain ⟨m, hm, hd⟩ := hfreq N
       exact ⟨m, hm, by simpa [Real.dist_eq] using hd⟩)
+  have hbdd (m : ℕ) : BddAbove (range fun S => |ν m S|) :=
+    ⟨_, by rintro _ ⟨S, rfl⟩; exact hB m S⟩
   -- Rosenthal's lemma for the total variations
   obtain ⟨n, hn, hnN, hnsmall⟩ :=
-    rosenthal_lemma (μ := fun m => totalVariation (ν m) (hB m))
-      (fun m => totalVariation_nonneg (ν m) (hB m))
-      (fun m => totalVariation_le (ν m) (hB m) univ) N₀ hN₀ (half_pos hγ)
+    rosenthal_lemma (μ := fun m => totalVariation (ν m) (hbdd m))
+      (fun m => totalVariation_nonneg (ν m) (hbdd m))
+      (fun m => totalVariation_le (ν m) (hbdd m) (hB m) univ) N₀ hN₀ (half_pos hγ)
   -- on `M = range n`, `|ν(M)| ≥ γ/2`
   have hbig : ∀ i, γ / 2 ≤ |ν (n i) (range n)| := by
     intro i
@@ -251,14 +250,11 @@ theorem phillips_diag (ν : ℕ → AddContent ℝ (univ : Set (Set ℕ))) {B : 
       rw [← addContent_union isSetRing_univ (mem_univ _) (mem_univ _) disjoint_sdiff_right,
         union_sdiff_cancel (by
           rw [Set.singleton_subset_iff]; exact ⟨i, rfl⟩)]
-    have hrest := (abs_le_totalVariation (ν (n i)) (hB (n i)) (range n \ {n i})).trans_lt
+    have hrest := (abs_le_totalVariation (ν (n i)) (hbdd (n i)) (range n \ {n i})).trans_lt
       (hnsmall i)
     rw [hsplit]
     calc γ / 2 ≤ |ν (n i) {n i}| - |ν (n i) (range n \ {n i})| := by linarith
-      _ ≤ _ := by
-        have := abs_add_le (ν (n i) {n i} + ν (n i) (range n \ {n i})) (-ν (n i) (range n \ {n i}))
-        simp only [add_neg_cancel_right, abs_neg] at this
-        linarith
+      _ ≤ _ := abs_sub_abs_le_abs_add _ _
   have hlim := (hconv (range n)).comp hn.tendsto_atTop
   obtain ⟨i, hi⟩ := ((hlim.abs).eventually (gt_mem_nhds (show |(0 : ℝ)| < γ / 2 by
     rw [abs_zero]; positivity))).exists

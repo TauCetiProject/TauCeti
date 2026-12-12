@@ -325,6 +325,15 @@ section Operations
 
 variable {α G : Type*} {C : Set (Set α)}
 
+instance instZero [AddCommMonoid G] : Zero (AddContent G C) where
+  zero :=
+    { toFun := fun _ => 0
+      empty' := rfl
+      sUnion' := by simp }
+
+@[simp] theorem zero_apply [AddCommMonoid G] (s : Set α) :
+    (0 : AddContent G C) s = 0 := (rfl)
+
 instance instAdd [AddCommMonoid G] : Add (AddContent G C) where
   add m n :=
     { toFun := fun s => m s + n s
@@ -337,6 +346,19 @@ instance instAdd [AddCommMonoid G] : Add (AddContent G C) where
 @[simp] theorem add_apply [AddCommMonoid G] (m n : AddContent G C) (s : Set α) :
     (m + n) s = m s + n s := by rfl
 
+instance instSMulNat [AddCommMonoid G] : SMul ℕ (AddContent G C) where
+  smul n m :=
+    { toFun := fun s => n • m s
+      empty' := by simp
+      sUnion' := fun I hI hd hu => by
+        rw [addContent_sUnion (m := m) hI hd hu, Finset.smul_sum] }
+
+instance instAddCommMonoid [AddCommMonoid G] : AddCommMonoid (AddContent G C) :=
+  DFunLike.coe_injective.addCommMonoid DFunLike.coe rfl (fun _ _ => rfl) (fun _ _ => rfl)
+
+@[simp] theorem nsmul_apply [AddCommMonoid G] (n : ℕ) (m : AddContent G C) (s : Set α) :
+    (n • m) s = n • m s := (rfl)
+
 instance instNeg [AddCommGroup G] : Neg (AddContent G C) where
   neg m :=
     { toFun := fun s => -m s
@@ -347,6 +369,28 @@ instance instNeg [AddCommGroup G] : Neg (AddContent G C) where
 /-- Negation of contents is pointwise. -/
 @[simp] theorem neg_apply [AddCommGroup G] (m : AddContent G C) (s : Set α) :
     (-m) s = -m s := by rfl
+
+instance instSub [AddCommGroup G] : Sub (AddContent G C) where
+  sub m n := m + -n
+
+@[simp] theorem sub_apply [AddCommGroup G] (m n : AddContent G C) (s : Set α) :
+    (m - n) s = m s - n s := by
+  rw [sub_eq_add_neg]
+  rfl
+
+instance instSMulInt [AddCommGroup G] : SMul ℤ (AddContent G C) where
+  smul n m :=
+    { toFun := fun s => n • m s
+      empty' := by simp
+      sUnion' := fun I hI hd hu => by
+        rw [addContent_sUnion (m := m) hI hd hu, Finset.smul_sum] }
+
+instance instAddCommGroup [AddCommGroup G] : AddCommGroup (AddContent G C) :=
+  DFunLike.coe_injective.addCommGroup DFunLike.coe rfl (fun _ _ => rfl) (fun _ => rfl)
+    (fun m n => funext (sub_apply m n)) (fun _ _ => rfl) (fun _ _ => rfl)
+
+@[simp] theorem zsmul_apply [AddCommGroup G] (n : ℤ) (m : AddContent G C) (s : Set α) :
+    (n • m) s = n • m s := (rfl)
 
 end Operations
 
