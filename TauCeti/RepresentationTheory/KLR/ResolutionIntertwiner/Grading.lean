@@ -56,17 +56,13 @@ theorem resolutionIntertwinerDegree_of_ne {i j : I} (h : i ≠ j) :
 
 /-- The degree of a word of resolution intertwiners, reading source colours from right to
 left. Each letter sees the colours transported by its suffix. -/
-def resolutionIntertwinerWordDegree : List (Fin (n - 1)) → (Fin n → I) → ℤ
-  | [], _ => 0
-  | r :: ω, i =>
-    A.resolutionIntertwinerDegree
-      (i (((permCoxeterSystem n).wordProd ω)⁻¹ (strand r)))
-      (i (((permCoxeterSystem n).wordProd ω)⁻¹ (strandSucc r))) +
-        resolutionIntertwinerWordDegree ω i
+def resolutionIntertwinerWordDegree (ω : List (Fin (n - 1))) (i : Fin n → I) : ℤ :=
+  coloredWordDegree A.resolutionIntertwinerDegree ω i
 
 @[simp]
 theorem resolutionIntertwinerWordDegree_nil (i : Fin n → I) :
-    A.resolutionIntertwinerWordDegree [] i = 0 := (rfl)
+    A.resolutionIntertwinerWordDegree [] i = 0 :=
+  coloredWordDegree_nil A.resolutionIntertwinerDegree i
 
 /-- Prepending an intertwiner adds its local degree on the target colours of the suffix. -/
 @[simp]
@@ -76,20 +72,16 @@ theorem resolutionIntertwinerWordDegree_cons (r : Fin (n - 1))
       A.resolutionIntertwinerDegree
         (i (((permCoxeterSystem n).wordProd ω)⁻¹ (strand r)))
         (i (((permCoxeterSystem n).wordProd ω)⁻¹ (strandSucc r))) +
-          A.resolutionIntertwinerWordDegree ω i := (rfl)
+          A.resolutionIntertwinerWordDegree ω i :=
+  coloredWordDegree_cons A.resolutionIntertwinerDegree r ω i
 
 /-- Concatenating intertwiner diagrams adds degrees after transporting the source colours. -/
 theorem resolutionIntertwinerWordDegree_append (ω τ : List (Fin (n - 1))) (i : Fin n → I) :
     A.resolutionIntertwinerWordDegree (ω ++ τ) i =
       A.resolutionIntertwinerWordDegree ω
         (i ∘ (((permCoxeterSystem n).wordProd τ)⁻¹ : Equiv.Perm (Fin n))) +
-          A.resolutionIntertwinerWordDegree τ i := by
-  induction ω with
-  | nil => simp
-  | cons r ω ih =>
-    simp only [List.cons_append, resolutionIntertwinerWordDegree_cons,
-      CoxeterSystem.wordProd_append, mul_inv_rev, Equiv.Perm.mul_apply,
-      Function.comp_apply, ih, add_assoc]
+          A.resolutionIntertwinerWordDegree τ i :=
+  coloredWordDegree_append A.resolutionIntertwinerDegree ω τ i
 
 end TauCeti.SymmetrizableDatum
 
@@ -107,10 +99,7 @@ theorem reflection_mem_gradedPiece (r : Fin (n - 1)) (i : Fin n → I)
   have he : e (P := P) i * (psi r * e i) = psi r * e i := by
     rw [← mul_assoc, e_mul_psi]
     simp only [mk_eq_strand, mk_eq_strandSucc, hs, mul_assoc, e_mul_e, ↓reduceIte]
-  have hdot : (y (strand r) - y (strandSucc r)) * e (P := P) i ∈
-      gradedPiece P n (2 * A.symmetrizer (i (strand r))) := by
-    rw [sub_mul]
-    exact sub_mem (y_mul_e_mem_gradedPiece P _ i) (hi ▸ y_mul_e_mem_gradedPiece P _ i)
+  have hdot := y_sub_y_mul_e_mem_gradedPiece P (strand r) (strandSucc r) i hi
   have hpsi := psi_mul_e_mem_gradedPiece P r i
   simp only [mk_eq_strand, mk_eq_strandSucc, ← hi, A.crossingDegree_self] at hpsi
   have hprod := SetLike.mul_mem_graded hdot hpsi
@@ -128,10 +117,7 @@ theorem resolutionIntertwiner_mul_e_mem_gradedPiece (r : Fin (n - 1)) (i : Fin n
   rw [resolutionIntertwiner_mul_e]
   by_cases hi : i (strand r) = i (strandSucc r)
   · rw [ite_eq_left hi, hi, A.resolutionIntertwinerDegree_self]
-    have hd : (y (strandSucc r) - y (strand r)) * e (P := P) i ∈
-        gradedPiece P n (2 * A.symmetrizer (i (strandSucc r))) := by
-      rw [sub_mul]
-      exact sub_mem (y_mul_e_mem_gradedPiece P _ i) (hi ▸ y_mul_e_mem_gradedPiece P _ i)
+    have hd := y_sub_y_mul_e_mem_gradedPiece P (strandSucc r) (strand r) i hi.symm
     have he := e_mul_reflection (P := P) (r := r) (i := i)
       (by simpa only [mk_eq_strand, mk_eq_strandSucc] using hi)
     have h := SetLike.mul_mem_graded hd (reflection_mem_gradedPiece P r i hi)
@@ -145,19 +131,16 @@ theorem resolutionIntertwiner_prod_mul_e_mem_gradedPiece
     (ω : List (Fin (n - 1))) (i : Fin n → I) :
     (ω.map (resolutionIntertwiner P)).prod * e i ∈
       gradedPiece P n (A.resolutionIntertwinerWordDegree ω i) := by
-  induction ω with
-  | nil => simpa using e_mem_gradedPiece P i
-  | cons r ω ih =>
-    set w := (permCoxeterSystem n).wordProd ω
-    have hcomp : (i ∘ ⇑w⁻¹) ∘ ⇑w = i := by funext t; simp
-    have he : (ω.map (resolutionIntertwiner P)).prod * e i =
-        e (i ∘ ⇑w⁻¹) * ((ω.map (resolutionIntertwiner P)).prod * e i) := by
-      rw [← mul_assoc, e_mul_resolutionIntertwiner_prod, ← permCoxeterSystem_wordProd,
-        hcomp, mul_assoc, e_mul_e, ite_eq_left rfl]
-    rw [List.map_cons, List.prod_cons, mul_assoc, he, ← mul_assoc,
-      A.resolutionIntertwinerWordDegree_cons]
-    exact SetLike.mul_mem_graded
-      (resolutionIntertwiner_mul_e_mem_gradedPiece P r (i ∘ ⇑w⁻¹)) ih
+  rw [SymmetrizableDatum.resolutionIntertwinerWordDegree]
+  apply prod_mul_e_mem_gradedPiece (n := n) P (resolutionIntertwiner P)
+    A.resolutionIntertwinerDegree
+    (resolutionIntertwiner_mul_e_mem_gradedPiece P)
+  intro τ j
+  have hcomp : (j ∘ ⇑((permCoxeterSystem n).wordProd τ)⁻¹) ∘
+      ⇑((permCoxeterSystem n).wordProd τ) = j := by funext t; simp
+  rw [e_mul_resolutionIntertwiner_prod, ← permCoxeterSystem_wordProd,
+    hcomp,
+    mul_assoc, e_mul_e, ite_eq_left rfl]
 
 variable [Fact P.IsHomogeneous]
 

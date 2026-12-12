@@ -156,6 +156,13 @@ theorem y_mul_e_mem_gradedPiece (r : Fin n) (i : Fin n → I) :
     y r * e (P := P) i ∈ gradedPiece P n (2 * A.symmetrizer (i r)) := by
   simpa using coloredGenerator_mem_gradedPiece P (.dot r, i)
 
+/-- A difference of dots on equally coloured strands has their common dot degree. -/
+theorem y_sub_y_mul_e_mem_gradedPiece (a b : Fin n) (i : Fin n → I)
+    (hi : i a = i b) :
+    (y a - y b) * e (P := P) i ∈ gradedPiece P n (2 * A.symmetrizer (i a)) := by
+  rw [sub_mul]
+  exact sub_mem (y_mul_e_mem_gradedPiece P a i) (hi ▸ y_mul_e_mem_gradedPiece P b i)
+
 /-- The crossing `ψᵣ` next to `e(i)` has degree `-(α_(iᵣ), α_(iᵣ₊₁))`. -/
 theorem psi_mul_e_mem_gradedPiece (r : Fin (n - 1)) (i : Fin n → I) :
     psi r * e (P := P) i ∈
@@ -174,30 +181,45 @@ theorem y_pow_mul_e_mem_gradedPiece (r : Fin n) (i : Fin n → I) (m : ℕ) :
 
 /-! ### Degrees of the straightening elements -/
 
+/-- A word in colour-transporting elements has the sum of its local degrees.
+The transport hypothesis says its target idempotent acts as the identity. -/
+theorem prod_mul_e_mem_gradedPiece (g : Fin (n - 1) → QuiverHeckeAlgebra P n)
+    (f : I → I → ℤ)
+    (hg : ∀ r j, g r * e j ∈ gradedPiece P n
+      (f (j (BraidGroup.strand r)) (j (BraidGroup.strandSucc r))))
+    (he : ∀ τ j, e (j ∘ ⇑((permCoxeterSystem n).wordProd τ)⁻¹) *
+      (τ.map g).prod * e j = (τ.map g).prod * e j)
+    (ω : List (Fin (n - 1))) (i : Fin n → I) :
+    (ω.map g).prod * e i ∈ gradedPiece P n (coloredWordDegree f ω i) := by
+  induction ω with
+  | nil => simpa using e_mem_gradedPiece P i
+  | cons r ω ih =>
+    rw [List.map_cons, List.prod_cons, mul_assoc,
+      ← he ω i, mul_assoc (e _) _ (e i), ← mul_assoc (g r), coloredWordDegree_cons]
+    exact SetLike.mul_mem_graded
+      (hg r (i ∘ ⇑((permCoxeterSystem n).wordProd ω)⁻¹)) ih
+
 /-- A crossing word followed by `e(i)` has the degree computed by
 `SymmetrizableDatum.wordDegree` on the source colours `i`. -/
 theorem psi_prod_mul_e_mem_gradedPiece (ω : List (Fin (n - 1))) (i : Fin n → I) :
     (ω.map psi).prod * e (P := P) i ∈ gradedPiece P n (A.wordDegree ω i) := by
-  induction ω with
-  | nil => simpa using e_mem_gradedPiece P i
-  | cons r ω ih =>
-    set w := (permCoxeterSystem n).wordProd ω
-    -- The colours entering the leftmost crossing are those of `i` permuted by the suffix.
-    have hswap : (ω.map fun r : Fin (n - 1) =>
-        Equiv.swap (⟨r, by omega⟩ : Fin n) ⟨r + 1, by omega⟩).prod = w := by
-      simp only [w, permCoxeterSystem_wordProd, BraidGroup.mk_eq_strand,
-        BraidGroup.mk_eq_strandSucc]
-      exact congrArg List.prod
-        (List.map_congr_left fun r _ => (BraidGroup.transposition_eq_swap r).symm)
-    have he : (ω.map psi).prod * e (P := P) i =
-        e (i ∘ ⇑w⁻¹) * ((ω.map psi).prod * e (P := P) i) := by
-      rw [← mul_assoc, e_mul_psi_prod, hswap,
-        show (i ∘ ⇑w⁻¹) ∘ ⇑w = i from funext fun t => by simp, mul_assoc,
-        (isIdempotentElem_e P n i).eq]
-    have hψ := psi_mul_e_mem_gradedPiece P r (i ∘ ⇑w⁻¹)
-    simp only [Function.comp_apply, BraidGroup.mk_eq_strand, BraidGroup.mk_eq_strandSucc] at hψ
-    rw [List.map_cons, List.prod_cons, mul_assoc, he, ← mul_assoc, A.wordDegree_cons]
-    exact SetLike.mul_mem_graded hψ ih
+  rw [A.wordDegree_def]
+  apply prod_mul_e_mem_gradedPiece (n := n) P psi A.crossingDegree
+    (fun r j => by simpa only [BraidGroup.mk_eq_strand, BraidGroup.mk_eq_strandSucc]
+      using psi_mul_e_mem_gradedPiece P r j)
+  intro τ j
+  have hcomp : (j ∘ ⇑((permCoxeterSystem n).wordProd τ)⁻¹) ∘
+      ⇑((permCoxeterSystem n).wordProd τ) = j := by funext t; simp
+  have hswap : (τ.map fun r : Fin (n - 1) =>
+      Equiv.swap (⟨r, by omega⟩ : Fin n) ⟨r + 1, by omega⟩).prod =
+      (permCoxeterSystem n).wordProd τ := by
+    simp only [permCoxeterSystem_wordProd, BraidGroup.mk_eq_strand,
+      BraidGroup.mk_eq_strandSucc]
+    exact congrArg List.prod
+      (List.map_congr_left fun r _ => (BraidGroup.transposition_eq_swap r).symm)
+  rw [e_mul_psi_prod, hswap,
+    hcomp,
+    mul_assoc, (isIdempotentElem_e P n j).eq]
 
 /-- A dot monomial `y^a` followed by `e(i)` has degree `∑ᵣ 2 aᵣ d_(iᵣ)`. -/
 theorem orderedProdEval_monomial_mul_e_mem_gradedPiece (a : Fin n →₀ ℕ) (i : Fin n → I) :
