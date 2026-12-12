@@ -649,8 +649,8 @@ theorem projectiveMomentCell_eq_image (ε : ℝ) (m : Fin (n + 1)) :
 
 /-- For `2ε < 1`, the only critical point of the moment function in the band `f⁻¹[m - ε, m + ε]`
 is `[eₘ]`, which lies in the Morse chart at `[eₘ]`. -/
-private theorem criticalPoints_inter_preimage_Icc_subset_source (m : Fin (n + 1)) {ε : ℝ}
-    (hε : 2 * ε < 1) :
+theorem criticalPoints_inter_preimage_Icc_subset_projectiveMomentCellChart_source
+    (m : Fin (n + 1)) {ε : ℝ} (hε : 2 * ε < 1) :
     criticalPoints 𝓘(ℝ, Fin n → ℂ) (projectiveMomentFunction ℂ fun i ↦ ((i : ℕ) : ℝ)) ∩
         projectiveMomentFunction ℂ (fun i ↦ ((i : ℕ) : ℝ)) ⁻¹' Icc (m - ε) (m + ε) ⊆
       (projectiveMomentCellChart m).source := by
@@ -723,7 +723,8 @@ theorem exists_sublevel_union_projectiveMomentCell_deformation_projectiveMomentF
     Subsingleton.pairwise (fun _ ↦ 2 * m) (fun _ ↦ hball)
     (fun _ _ hy ↦ projectiveMomentFunction_eq_of_mem_projectiveMomentCellChart_source m hy)
     (isClosed_Icc.preimage (continuous_projectiveMomentFunction _)).isCompact
-    (fun x hx ↦ mem_iUnion.2 ⟨(), criticalPoints_inter_preimage_Icc_subset_source m hε hx⟩)
+    (fun x hx ↦ mem_iUnion.2
+      ⟨(), criticalPoints_inter_preimage_Icc_subset_projectiveMomentCellChart_source m hε hx⟩)
   rwa [hcell] at h
 
 end TauCeti
