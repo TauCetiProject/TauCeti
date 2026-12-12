@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.Convex.Zigzag
 public import TauCeti.Probability.Martingale.PaleyWalsh.Basic
 public import TauCeti.Probability.Process.Filtration.Comp
-import TauCeti.MeasureTheory.Function.LpSeminorm.Majorant
+import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.Probability.Independence.DisjointBlocks
 
 /-!
@@ -183,8 +183,8 @@ theorem eLpNorm_paleyWalshProcess_le (hU : ZigzagConcave 𝕂 U) {n : ℕ}
   have := hind.isProbabilityMeasure
   have hpref : AEMeasurable (bitPrefix r (n : ℤ).toNat) μ := by
     simpa only [Int.toNat_natCast] using (measurable_bitPrefix hr).aemeasurable
-  exact (memLp_paleyWalshProcess 0 v n p hpref).eLpNorm_le_mul_of_integral_majorant
-    (memLp_paleyWalshProcess 0 (fun k e ↦ c k e • v k e) n p hpref) hptop
+  exact (memLp_paleyWalshProcess 0 v n p hpref).eLpNorm_le_mul_of_ae_le_majorant_of_integral_nonpos
+    (memLp_paleyWalshProcess 0 (fun k e ↦ c k e • v k e) n p hpref).aestronglyMeasurable hptop
     (integrable_comp_paleyWalshProcess U 0 0 v (fun k e ↦ c k e • v k e) n hpref)
     (.of_forall fun ω ↦ hmajorant _ _)
     ((hU.integral_paleyWalshProcess_le hr hind hfair 0 0 v c hc).trans hzero)
