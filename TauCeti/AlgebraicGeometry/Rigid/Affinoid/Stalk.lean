@@ -181,7 +181,7 @@ theorem germ_comp_restrict {U V : AffinoidSubdomain K A} (h : U ≤ V) (hx : x �
 `J 𝒪_{Sp A,x}`. -/
 theorem map_toSections_map_germ {U : AffinoidSubdomain K A} (hx : x ∈ U) (J : Ideal A) :
     (J.map U.toSections).map (germ U hx) = J.map (toStalk K x) := by
-  rw [← germ_comp_toSections hx, ← Ideal.map_map, AlgHom.toRingHom_eq_coe, Ideal.map_coe]
+  rw [← germ_comp_toSections hx, ← Ideal.map_map, AlgHom.toRingHom_eq_coe]
 
 /-- The germ of a section in `J 𝒪(U)` lies in `J 𝒪_{Sp A,x}`. -/
 theorem germ_mem_map_toStalk {U : AffinoidSubdomain K A} (hx : x ∈ U) {J : Ideal A}
@@ -201,8 +201,9 @@ theorem germ_mem_map_germ_iff {U : AffinoidSubdomain K A} (hx : x ∈ U) (f : U.
   · -- Every element of `I 𝒪_{Sp A,x}` is the germ of an element of some `I 𝒪(V)`.
     obtain ⟨V, hVU, hxV, g, hg, hgf⟩ : ∃ (V : AffinoidSubdomain K A) (hVU : V ≤ U) (hxV : x ∈ V)
         (g : V.sections), g ∈ I.map (restrict hVU) ∧ germ V hxV g = germ U hx f := by
-      refine Submodule.span_induction (p := fun s _ ↦ ∃ (V : AffinoidSubdomain K A) (hVU : V ≤ U)
-        (hxV : x ∈ V) (g : V.sections), g ∈ I.map (restrict hVU) ∧ germ V hxV g = s)
+      refine Submodule.span_induction (p := fun (s : stalk K x) _ ↦ ∃ (V : AffinoidSubdomain K A)
+        (hVU : V ≤ U) (hxV : x ∈ V) (g : V.sections),
+          g ∈ I.map (restrict hVU : U.sections →+* V.sections) ∧ germ V hxV g = s)
         ?_ ?_ ?_ ?_ hf
       · rintro _ ⟨a, ha, rfl⟩
         exact ⟨U, le_rfl, hx, _, Ideal.mem_map_of_mem _ ha, germ_restrict _ _ a⟩
@@ -285,7 +286,8 @@ theorem isUnit_germ_iff {U : AffinoidSubdomain K A} (hx : x ∈ U) {f : U.sectio
 
 /-- The germ of `a ∈ A` is a unit iff `a` does not vanish at `x`. -/
 theorem isUnit_toStalk_iff {a : A} : IsUnit (toStalk K x a) ↔ a ∉ x.asIdeal := by
-  rw [← germ_toSections (mem_top x) a, isUnit_germ_iff, ← Ideal.mem_comap,
+  rw [← germ_toSections (mem_top x) a, isUnit_germ_iff,
+    ← RingHom.coe_coe (AffinoidSubdomain.toSections (⊤ : AffinoidSubdomain K A)), ← Ideal.mem_comap,
     (⊤ : AffinoidSubdomain K A).isAffinoidSubdomainMap.comap_map_of_mem hA.out (mem_top x)]
 
 /-- **The analytic stalks are local rings.** -/

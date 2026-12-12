@@ -614,7 +614,7 @@ equations, which state the parameter of a torus point in the second form and its
 first. -/
 theorem geckPoints_mk_geckTorusMatrix (A : Type v) [CommRing A] (s : Fin t.rank → Aˣ) :
     (⟨t.geckTorusMatrix ht s, t.geckTorusMatrix_mem_geckPoints ht A s⟩ : t.geckPoints ht A) =
-      ⟨diagGL fun i => torusCharacter s (t.geckWeightFin ht i), by
+      ⟨Matrix.GeneralLinearGroup.diagonal fun i => torusCharacter s (t.geckWeightFin ht i), by
         simpa only [TauCeti.UniversalEnvelopingAlgebra.kostantTorusMatrix_apply] using
           t.geckTorusMatrix_mem_geckPoints ht A s⟩ :=
   Subtype.ext (TauCeti.UniversalEnvelopingAlgebra.kostantTorusMatrix_apply _ _ _ s)

@@ -238,24 +238,6 @@ theorem quasiIso_cechAugmentation_laurentFamily (hAplus : ∀ ⦃a⦄, a ∈ Apl
       exact inf_mem_spaRationalOpens (hV true) (hV false)
     · exact (Subtype.coe_le_coe.2 (leOfHom (prod.fst : V 0 ⨯ V 1 ⟶ V 0))).trans inf_le_right
 
-omit [IsStronglyNoetherian A] in
-/-- A finite product of rational subsets of `W`, computed in the meet-semilattice `Set.Iic W`, is a
-rational subset: it is the intersection of the factors. -/
-private lemma prod_mem_spaRationalOpens {W : Opens ↥(spa Aplus)} {m : ℕ}
-    (Y : Fin (m + 1) → Set.Iic W) (hY : ∀ j, (Y j).val ∈ spaRationalOpens Aplus) :
-    (∏ᶜ Y).val ∈ spaRationalOpens Aplus := by
-  -- the intersection of the factors lies in `W`, so it is an object of `Set.Iic W` mapping to
-  -- every factor, hence to their product
-  let Z : Set.Iic W := ⟨Finset.univ.inf fun j ↦ (Y j).val, Set.mem_Iic.2
-    ((Finset.inf_le (Finset.mem_univ (0 : Fin (m + 1)))).trans (Set.mem_Iic.1 (Y 0).property))⟩
-  have hZ : Z ⟶ ∏ᶜ Y := Pi.lift fun j ↦ homOfLE (Subtype.mk_le_mk.2
-    (Finset.inf_le (Finset.mem_univ j)))
-  have e : (∏ᶜ Y).val = Finset.univ.inf fun j ↦ (Y j).val :=
-    le_antisymm (Finset.le_inf fun j _ ↦ Subtype.coe_le_coe.2 (leOfHom (Pi.π Y j)))
-      (Subtype.coe_le_coe.2 (leOfHom hZ) : Z.val ≤ (∏ᶜ Y).val)
-  rw [e]
-  exact finsetInf_mem_spaRationalOpens _ fun j _ ↦ hY j
-
 /-- **Descent of acyclicity along Laurent covers.** Let `A` be a strongly noetherian Tate ring,
 `A⁺` a subring of power-bounded elements, `W` a rational subset of `Spa(A, A⁺)`, `U` a family of
 rational subsets and `R ⊆ A` a finite set. Suppose that the cover `Y ∩ U` of `Y` is acyclic for the

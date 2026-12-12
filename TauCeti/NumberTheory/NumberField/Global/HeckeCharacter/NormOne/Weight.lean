@@ -101,8 +101,8 @@ and tame part `ψ ψ'`. -/
 theorem HasWeightTamePart.mul {χ χ' : U →ₜ* Circle} (h : Φ.HasWeightTamePart e ψ χ)
     (h' : Φ.HasWeightTamePart e' ψ' χ') : Φ.HasWeightTamePart (e + e') (ψ * ψ') (χ * χ') := by
   intro x hx
-  rw [ContinuousMonoidHom.mul_apply, h x hx, h' x hx, normOneWeightCharacter_add,
-    ContinuousMonoidHom.mul_apply]
+  rw [mul_apply, h x hx, h' x hx, normOneWeightCharacter_add,
+    mul_apply]
   simp only [Pi.mul_apply, MonoidHom.mul_apply, Finset.prod_mul_distrib]
   exact mul_mul_mul_comm _ _ _ _
 
@@ -111,8 +111,8 @@ theorem HasWeightTamePart.mul {χ χ' : U →ₜ* Circle} (h : Φ.HasWeightTameP
 theorem HasWeightTamePart.inv {χ : U →ₜ* Circle} (h : Φ.HasWeightTamePart e ψ χ) :
     Φ.HasWeightTamePart (-e) ψ⁻¹ χ⁻¹ := by
   intro x hx
-  rw [ContinuousMonoidHom.inv_apply, h x hx, normOneWeightCharacter_neg,
-    ContinuousMonoidHom.inv_apply]
+  rw [inv_apply, h x hx, normOneWeightCharacter_neg,
+    inv_apply]
   simp only [Pi.inv_apply, MonoidHom.inv_apply, Finset.prod_inv_distrib, mul_inv]
 
 /-- **Existence of a character of given weight and tame part.** Suppose that

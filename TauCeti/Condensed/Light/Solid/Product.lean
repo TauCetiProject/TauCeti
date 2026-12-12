@@ -293,7 +293,7 @@ private lemma piSection_natCast_comp_eq_zero {M : LightCondMod R} (hM : IsLightS
     ext m x
     rw [ModuleCat.nullSeqDiscreteTensorHomEquivFinsupp_nullSeqFamilyMap_comp _ _ hφ,
       multiplicityMap_apply_point, Finsupp.oneSubShiftEquiv_apply, Finsupp.oneSubShift_apply,
-      LocallyConstant.sub_apply, tailFinsupp_apply, tailFinsupp_apply,
+      sub_apply, tailFinsupp_apply, tailFinsupp_apply,
       tailCount_sub_eq_single R (fun k ↦ n k x)]
     split_ifs
     · rw [ModuleCat.reducedLightFreeHomEquiv_nullSeqHomEquivFinsupp_symm_apply]
@@ -334,7 +334,7 @@ theorem nullSeqToPi_hom_ext (hR : Function.Surjective (Int.cast : ℤ → R)) {M
       ext k x
       have := congrArg (Int.cast : ℤ → R) (Int.toNat_sub_toNat_neg (Function.surjInv hR (c k x)))
       push_cast at this
-      simp only [z, Pi.sub_apply, LocallyConstant.sub_apply, LocallyConstant.map_apply,
+      simp only [z, Pi.sub_apply, sub_apply, LocallyConstant.map_apply,
         Function.comp_apply, this, Function.surjInv_eq hR]
     have ha : piSection c = a := piSection_coordinates a
     rw [← ha, hc, piSection_sub, Preadditive.sub_comp, piSection_natCast_comp_eq_zero hM hd,
@@ -580,7 +580,7 @@ private lemma shiftedMultMap_apply_infty_mid (n n' : ℕ → LocallyConstant X �
 /-- An upper bound for the values of `n + n'` bounds `n x + n' x` at every point. -/
 private lemma add_le_of_mem_upperBounds_range {n n' : LocallyConstant X ℕ} {B : ℕ}
     (hB : B ∈ upperBounds (Set.range (n + n'))) (x : X) : n x + n' x ≤ B := by
-  simpa only [LocallyConstant.add_apply] using hB ⟨x, rfl⟩
+  simpa only [add_apply] using hB ⟨x, rfl⟩
 
 /-- The family `(r, s, m, x) ↦ (m, x)` for `n_m(x) + s ≤ r < n_m(x) + n'_m(x)`: the tail of
 `shiftedMultMap` from its `s`th copy on. -/
@@ -735,7 +735,7 @@ private lemma map_multMap_add (n n' : ℕ → LocallyConstant X ℕ) :
     | hinfty => simp
     | hpoint m =>
       simp only [multMap_apply_point, shiftedMultMap_apply_point, Pi.add_apply,
-        LocallyConstant.coe_add]
+        FunLike.coe_add]
       split_ifs <;> simp <;> omega
 
 omit hy in
@@ -1108,7 +1108,7 @@ private lemma natSum_pos_sub_neg {S : LightProfinite.{u}} (z : ℕ → LocallyCo
   congr 1
   ext k x
   have := h k x
-  simp only [posPart, negPart, Pi.add_apply, LocallyConstant.coe_add, LocallyConstant.map_apply,
+  simp only [posPart, negPart, Pi.add_apply, FunLike.coe_add, LocallyConstant.map_apply,
     Function.comp_apply]
   omega
 
@@ -1140,7 +1140,7 @@ private lemma intSum_eq_zero {S : LightProfinite.{u}} (z : ℕ → LocallyConsta
     (CharP.intCast_eq_zero_iff R (ringChar R) _).mp (hz k x)
   have hz' : z = (ringChar R : ℤ) • fun k ↦ (z k).map (· / (ringChar R : ℤ)) := by
     ext k x
-    simp only [Pi.smul_apply, LocallyConstant.coe_smul, LocallyConstant.map_apply, smul_eq_mul]
+    simp only [Pi.smul_apply, FunLike.coe_smul, LocallyConstant.map_apply, smul_eq_mul]
     exact (Int.mul_ediv_cancel' (hdvd k x)).symm
   rw [hz', map_zsmul, ← Int.cast_smul_eq_zsmul R, Int.cast_natCast, CharP.cast_eq_zero R,
     zero_smul]
@@ -1168,21 +1168,21 @@ private noncomputable def coeffSum (S : LightProfinite.{u}) :
   map_add' c c' := by
     rw [← sub_eq_zero, ← map_add, ← map_sub]
     exact intSum_eq_zero hM hy₀ _ fun k x ↦ by
-      simp [LocallyConstant.sub_apply, intLift_cast]
+      simp [intLift_cast]
   map_smul' r c := by
     obtain ⟨i, rfl⟩ := hR r
     rw [RingHom.id_apply, Int.cast_smul_eq_zsmul R i (intSum hM hy₀ S _), ← map_zsmul,
       ← sub_eq_zero, ← map_sub]
     exact intSum_eq_zero hM hy₀ _ fun k x ↦ by
-      simp only [Pi.sub_apply, Pi.smul_apply, LocallyConstant.sub_apply,
-        LocallyConstant.smul_apply, smul_eq_mul, Int.cast_sub, Int.cast_mul, intLift_cast]
+      simp only [Pi.sub_apply, Pi.smul_apply, sub_apply,
+        smul_apply, smul_eq_mul, Int.cast_sub, Int.cast_mul, intLift_cast]
       exact sub_self _
 
 private lemma coeffSum_natCast {S : LightProfinite.{u}} (n : ℕ → LocallyConstant S ℕ) :
     coeffSum hM hy₀ hR S (fun k ↦ (n k).map Nat.cast) = natSum hM hy₀ S n := by
   rw [← intSum_natCast hM hy₀, ← sub_eq_zero, coeffSum, LinearMap.coe_mk, AddHom.coe_mk,
     ← map_sub]
-  exact intSum_eq_zero hM hy₀ _ fun k x ↦ by simp [LocallyConstant.sub_apply, intLift_cast]
+  exact intSum_eq_zero hM hy₀ _ fun k x ↦ by simp [intLift_cast]
 
 private lemma map_coeffSum {S T : LightProfinite.{u}} (g : S ⟶ T) (c : ℕ → LocallyConstant T R) :
     M.obj.map g.op (coeffSum hM hy₀ hR T c) =

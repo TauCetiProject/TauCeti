@@ -5,7 +5,7 @@ Authors: Claude
 -/
 module
 
-public import TauCeti.Probability.Density
+public import Mathlib.Probability.HasLaw
 public import TauCeti.Probability.Quantile
 public import TauCeti.Probability.Distributions.Uniform.Basic
 public import Mathlib.Analysis.SpecialFunctions.Sigmoid
@@ -346,14 +346,14 @@ variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {X : Ω → ℝ}
 /-- A random variable with a logistic law has a density. -/
 theorem hasPDF_of_hasLaw_logisticMeasure (hX : HasLaw X (logisticMeasure m s) P) :
     HasPDF X P volume :=
-  hasPDF_of_hasLaw_withDensity (measurable_logisticPDF m s).aemeasurable
-    (by rwa [logisticMeasure_eq_withDensity] at hX)
+  HasLaw.hasPDF (by rwa [logisticMeasure_eq_withDensity] at hX)
+    (measurable_logisticPDF m s).aemeasurable
 
 /-- The density of a logistic law is `logisticPDF`. -/
 theorem pdf_eq_logisticPDF_of_hasLaw_logisticMeasure (hX : HasLaw X (logisticMeasure m s) P) :
     pdf X P volume =ᵐ[volume] logisticPDF m s :=
-  pdf_eq_of_hasLaw_withDensity (measurable_logisticPDF m s).aemeasurable
-    (by rwa [logisticMeasure_eq_withDensity] at hX)
+  HasLaw.pdf_eq (by rwa [logisticMeasure_eq_withDensity] at hX)
+    (measurable_logisticPDF m s).aemeasurable
 
 /-- The Radon–Nikodym derivative of a logistic law against Lebesgue measure is `logisticPDF`. -/
 theorem rnDeriv_logisticMeasure (m s : ℝ) :

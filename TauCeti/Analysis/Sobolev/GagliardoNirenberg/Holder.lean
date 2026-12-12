@@ -168,7 +168,11 @@ theorem HasWeakFDerivOn.norm_integral_inner_apply_le_of_memLp (hd : 2 ≤ finran
     ENNReal.mul_ne_top (ENNReal.mul_ne_top ENNReal.coe_ne_top
       (ENNReal.rpow_ne_top_of_nonneg hθ' hu2.eLpNorm_ne_top))
       (ENNReal.rpow_ne_top_of_nonneg hθ hU.eLpNorm_ne_top)
-  have hus : MemLp u (2 * p / (p - 2) : ℝ≥0) := hGN.trans_lt hfin.lt_top
+  have hus0 : ((2 * p / (p - 2) : ℝ≥0) : ℝ≥0∞) ≠ 0 :=
+    ENNReal.coe_ne_zero.2 (div_pos (mul_pos two_pos (zero_lt_two.trans hp2))
+      (tsub_pos_of_lt hp2)).ne'
+  have hus : MemLp u (2 * p / (p - 2) : ℝ≥0) :=
+    (memLp_iff_eLpNorm_of_ne_zero hus0).2 (hGN.trans_lt hfin.lt_top)
   refine (norm_integral_inner_apply_le_of_holderTriple hus hΦ hv).trans ?_
   have hreal := ENNReal.toReal_mono hfin hGN
   rw [ENNReal.toReal_mul, ENNReal.toReal_mul, ← ENNReal.toReal_rpow, ← ENNReal.toReal_rpow,
