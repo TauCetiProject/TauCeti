@@ -81,18 +81,14 @@ theorem exists_normOneTameCharacter_apply_detNormOneIdele
   -- The values of `χ` are roots of unity, of order dividing the index of `H`.
   have hnorm (g) : (χ g : ℂ) ∈ Submonoid.unitSphere ℂ := by
     have hg : g ^ Nat.card (_ ⧸ H) ∈ H := by
-      rw [← QuotientGroup.eq_one_iff, QuotientGroup.mk_pow, pow_card_eq_one']
+      simpa only [Subgroup.index_eq_card] using H.pow_index_mem g
     refine mem_sphere_zero_iff_norm.2 (Complex.norm_eq_one_of_pow_eq_one ?_
       (Nat.card_pos (α := finiteAdelicUnitaryGroup E Unit ⧸ H)).ne')
     rw [← Units.val_pow_eq_pow_val, ← map_pow, hχ hg, Units.val_one]
   -- The pullback `χ₀ = χ ∘ ofNormOne` as a `Circle`-valued character, and its evaluation rule.
-  let f (x : normOneIdeles (maximalRealSubfield E) E) : Circle := ⟨χ (ofNormOne E x), hnorm _⟩
-  have hf (x) : (f x : ℂ) = χ (ofNormOne E x) := rfl
   let χ₀ : normOneIdeles (maximalRealSubfield E) E →* Circle :=
-    { toFun := f
-      map_one' := Circle.ext (by simp [hf])
-      map_mul' x y := Circle.ext (by simp [hf]) }
-  have hχ₀_apply (x) : (χ₀ x : ℂ) = χ (ofNormOne E x) := hf x
+    (((Units.coeHom ℂ).comp χ).codRestrict (Submonoid.unitSphere ℂ) hnorm).comp (ofNormOne E)
+  have hχ₀_apply (x) : (χ₀ x : ℂ) = χ (ofNormOne E x) := rfl
   have hχ₀ (x) (hx : ofNormOne E x ∈ H) : χ₀ x = 1 :=
     Circle.ext (by rw [hχ₀_apply, MonoidHom.mem_ker.mp (hχ hx), Units.val_one, Circle.coe_one])
   -- `χ₀` is trivial on the preimage of the open principal level, so it is continuous.
