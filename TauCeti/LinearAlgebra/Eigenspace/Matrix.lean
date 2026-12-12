@@ -287,8 +287,7 @@ theorem dotProduct_eq_zero_of_mem_maxGenEigenspace_transpose
       vecMul_transpose]
   have hpow (B : Matrix n n K) (c : K) (r : ℕ) :
       aeval B.mulVecLin ((X - C c) ^ r) = (B.mulVecLin - c • 1) ^ r := by
-    simp only [map_pow, map_sub, aeval_X, aeval_C]
-    rfl
+    simp only [map_pow, map_sub, aeval_X, aeval_C, Algebra.algebraMap_eq_smul_one]
   have hsum := congrArg (fun p : K[X] ↦ (aeval A.mulVecLin p v) ⬝ᵥ w) hab
   simp only [map_one, one_apply_eq_self, map_add, LinearMap.add_apply, add_dotProduct] at hsum
   rw [← hsum, hdot (b * _), map_mul, map_mul, mul_apply_eq_comp, mul_apply_eq_comp, hpow,

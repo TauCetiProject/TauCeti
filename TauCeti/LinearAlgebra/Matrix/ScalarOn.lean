@@ -51,8 +51,9 @@ transposition, inversion, and Kronecker products on eigenvectors.
   span.
 * `Matrix.mul_scalarOn_of_mul_eq`, `Matrix.scalarOn_conj`, `Matrix.commute_map_scalarOn`:
   intertwining, conjugation, and commutation.
-* `Matrix.scalarOn_fromBlocks`, `Matrix.scalarOn_transpose`, `Matrix.scalarOn_inv`:
-  compatibility with block-diagonal matrices, transposition, and inversion.
+* `Matrix.scalarOn_fromBlocks`, `Matrix.scalarOn_diagonal`, `Matrix.scalarOn_scalar`,
+  `Matrix.scalarOn_transpose`, `Matrix.scalarOn_inv`:
+  compatibility with block-diagonal, diagonal, scalar matrices, transposition, and inversion.
 * `Matrix.kronecker_scalarOn_mulVec`, `Matrix.scalarOn_kronecker_mulVec`:
   action of Kronecker products on tensor products of (generalized) eigenvectors.
 * `Matrix.scalarOn_semisimplePart`: `Matrix.scalarOn` only sees the semisimple factor of an
@@ -110,8 +111,7 @@ theorem scalarOn_mulVec_of_mem_maxGenEigenspace {A : Matrix n n K}
     rw [show _ *ᵥ (algebraMap K R ∘ v) = algebraMap K R ∘ (_ *ᵥ v) from
         funext fun i ↦ (RingHom.map_mulVec (algebraMap K R) _ v i).symm, LinearMap.toMatrix'_mulVec,
       Module.End.scalarOn_apply hA _ hv, Pi.single_apply, eq_comm (a := μ)]
-    split_ifs <;> simp [Function.comp_def]
-    rfl
+    split_ifs <;> (ext i; simp)
   rw [scalarOn_def, sum_mulVec]
   simp only [smul_mulVec, hterm, smul_ite, smul_zero, Finset.sum_ite_eq', hμ, ↓reduceIte]
 
@@ -327,6 +327,33 @@ theorem commute_map_scalarOn {A P : Matrix n n K} (hP : Commute P A) (φ : K →
   · exact mul_scalarOn_of_mul_eq hA hA hP.eq φ
   · rw [scalarOn_eq_zero hA]
     exact Commute.zero_right _
+
+/-- `Matrix.scalarOn` acts entrywise on diagonal matrices. -/
+@[simp]
+theorem scalarOn_diagonal [DecidableEq n] (d : n → K) (φ : K → R) :
+    (diagonal d).scalarOn φ = diagonal (φ ∘ d) := by
+  have htop : ⨆ μ, maxGenEigenspace (diagonal d).mulVecLin μ = ⊤ := by
+    simp only [maxGenEigenspace_mulVecLin_diagonal_eq_eigenspace,
+      iSup_eigenspace_mulVecLin_diagonal_eq_top]
+  symm
+  rw [eq_scalarOn_iff htop]
+  intro μ v hv
+  rw [maxGenEigenspace_mulVecLin_diagonal_eq_eigenspace, mem_eigenspace_iff] at hv
+  ext i
+  simp only [mulVec_diagonal, Function.comp_apply, Pi.smul_apply, smul_eq_mul]
+  rcases eq_or_ne (v i) 0 with hvi | hvi
+  · simp [hvi]
+  · have hdi : d i = μ := by
+      have hi := congrFun hv i
+      simp only [mulVecLin_apply, mulVec_diagonal, Pi.smul_apply, smul_eq_mul] at hi
+      exact mul_right_cancel₀ hvi hi
+    rw [hdi]
+
+/-- `Matrix.scalarOn` maps a scalar matrix `Matrix.scalar n c` to `Matrix.scalar n (φ c)`. -/
+theorem scalarOn_scalar [DecidableEq n] (c : K) (φ : K → R) :
+    (Matrix.scalar n c).scalarOn φ = Matrix.scalar n (φ c) := by
+  rw [Matrix.scalar_apply, scalarOn_diagonal, Matrix.scalar_apply]
+  exact congrArg diagonal (funext fun _ ↦ Function.comp_apply)
 
 /-- If the generalized eigenspaces of `A` and `B` span, then those of `fromBlocks A 0 0 B` span. -/
 theorem iSup_maxGenEigenspace_fromBlocks_eq_top

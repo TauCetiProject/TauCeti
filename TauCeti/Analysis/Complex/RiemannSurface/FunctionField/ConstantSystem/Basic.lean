@@ -10,8 +10,9 @@ public import TauCeti.LinearAlgebra.JordanChevalley.Matrix
 public import TauCeti.LinearAlgebra.Matrix.ScalarOn
 public import TauCeti.RingTheory.Nilpotent.Log
 import Mathlib.Analysis.Complex.Polynomial.Basic
-import Mathlib.LinearAlgebra.Eigenspace.Semisimple
+import Mathlib.LinearAlgebra.Eigenspace.Matrix
 import Mathlib.LinearAlgebra.Eigenspace.Triangularizable
+import TauCeti.LinearAlgebra.Eigenspace.Semisimple
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InnerAut
 import TauCeti.RingTheory.Nilpotent.Exp.Basic
 
@@ -301,27 +302,9 @@ theorem semisimpleFundamental_of_isUnipotent {C : GL n ℂ}
     semisimpleFundamental q hq C = 1 := by
   apply Units.ext
   rw [semisimpleFundamental, Matrix.coe_scalarOnGL, ← Matrix.scalarOn_semisimplePart,
-    GeneralLinearGroup.semisimplePart_eq_one_of_isUnipotent hC, Units.val_one, Units.val_one]
-  refine ((Matrix.eq_scalarOn_iff (Module.End.iSup_maxGenEigenspace_eq_top _)
-    (qCharOrOne q hq) 1).2 fun μ v hv ↦ ?_).symm
-  have hbot : μ ≠ 1 → Module.End.maxGenEigenspace (1 : Matrix n n ℂ).mulVecLin μ = ⊥ := by
-    intro hμ
-    rw [Submodule.eq_bot_iff]
-    intro w hw
-    rw [Module.End.mem_maxGenEigenspace] at hw
-    obtain ⟨k, hk⟩ := hw
-    have hlin : ((1 : Matrix n n ℂ).mulVecLin - μ • 1) =
-        (1 - μ) • (1 : Module.End ℂ (n → ℂ)) := by
-      ext x i
-      simp [sub_mul]
-    rw [hlin, smul_pow, one_pow, LinearMap.smul_apply, one_apply_eq_self] at hk
-    exact (smul_eq_zero.mp hk).resolve_left (pow_ne_zero k (sub_ne_zero.mpr (Ne.symm hμ)))
-  by_cases hμ1 : μ = 1
-  · subst hμ1
-    simp [qCharOrOne]
-  · rw [hbot hμ1, Submodule.mem_bot] at hv
-    subst hv
-    simp
+    GeneralLinearGroup.semisimplePart_eq_one_of_isUnipotent hC, Units.val_one, Units.val_one,
+    ← map_one (Matrix.scalar n), Matrix.scalarOn_scalar,
+    qCharOrOne_of_ne_zero q hq one_ne_zero, Units.mk0_one, qCharFun_one, map_one]
 
 /-- On a unipotent matrix `C`, `constantFundamental q hq C = unipotentFundamental q hq C`. -/
 theorem constantFundamental_of_isUnipotent {C : GL n ℂ}
@@ -346,7 +329,8 @@ theorem coe_unipotentFundamental_of_pow_sub_one_eq_zero {C : GL n ℂ} {m : ℕ}
       (IsNilpotent.log (unipotentPart C : Matrix n n ℂ)).map ι) ^ k =
       Matrix.scalar n (qLogFun q hq ^ k) *
         (IsNilpotent.log (unipotentPart C : Matrix n n ℂ) ^ k).map ι := by
-    rw [hcomm.mul_pow, ← map_pow (Matrix.scalar n), ← RingHom.mapMatrix_apply, ← map_pow]; rfl
+    rw [hcomm.mul_pow, ← map_pow (Matrix.scalar n), ← RingHom.mapMatrix_apply, ← map_pow,
+      RingHom.mapMatrix_apply]
   have hpow : (Matrix.scalar n (qLogFun q hq) *
       (IsNilpotent.log (unipotentPart C : Matrix n n ℂ)).map ι) ^ m = 0 := by
     rw [hterm m, hlog]; simp [Matrix.map_zero (f := ι) (map_zero ι)]
@@ -379,10 +363,8 @@ theorem semisimpleFundamental_one :
 theorem unipotentFundamental_one :
     unipotentFundamental q hq (1 : GL n ℂ) = 1 :=
   unipotentFundamental_of_isSemisimple q hq <| by
-    refine Module.End.isSemisimple_of_squarefree_aeval_eq_zero
-      (p := Polynomial.X - Polynomial.C 1) (Polynomial.irreducible_X_sub_C 1).squarefree ?_
-    ext v i
-    simp
+    rw [Units.val_one, Matrix.mulVecLin_one]
+    exact Module.End.isSemisimple_id
 
 @[simp]
 theorem constantFundamental_one :
@@ -396,33 +378,14 @@ theorem constantFundamental_scalar (c : ℂˣ) :
         (Units.mk0 (qCharFun q hq c) (qCharFun_ne_zero q hq c)) := by
   have hss : Module.End.IsSemisimple
       ((Matrix.GeneralLinearGroup.scalar n c : GL n ℂ) : Matrix n n ℂ).mulVecLin := by
-    refine Module.End.isSemisimple_of_squarefree_aeval_eq_zero
-      (p := Polynomial.X - Polynomial.C (c : ℂ)) (Polynomial.irreducible_X_sub_C _).squarefree ?_
-    ext v i
-    by_cases h : i = v <;>
-      simp [Matrix.GeneralLinearGroup.scalar, Module.algebraMap_end_apply, h]
+    rw [GeneralLinearGroup.coe_scalar, Matrix.scalar_apply]
+    exact TauCeti.isSemisimple_of_iSup_eigenspace_eq_top
+      (Matrix.iSup_eigenspace_mulVecLin_diagonal_eq_top _)
   rw [constantFundamental_of_isSemisimple q hq hss]
   apply Units.ext
-  rw [semisimpleFundamental, Matrix.coe_scalarOnGL]
-  refine ((Matrix.eq_scalarOn_iff (Module.End.iSup_maxGenEigenspace_eq_top _)
-    (qCharOrOne q hq) _).2 fun μ v hv ↦ ?_).symm
-  have hμv : (Matrix.GeneralLinearGroup.scalar n c : Matrix n n ℂ) *ᵥ v = (c : ℂ) • v := by
-    ext i
-    simp [Matrix.GeneralLinearGroup.scalar]
-  have hv' : v ∈ Module.End.maxGenEigenspace
-      ((Matrix.GeneralLinearGroup.scalar n c : GL n ℂ) : Matrix n n ℂ).mulVecLin (c : ℂ) :=
-    Module.End.eigenspace_le_maxGenEigenspace (Module.End.mem_eigenspace_iff.mpr hμv)
-  rcases eq_or_ne v 0 with rfl | hv0
-  · simp
-  · have hμ : μ = (c : ℂ) := by
-      by_contra hne
-      have hdisj := (Module.End.independent_maxGenEigenspace
-        ((Matrix.GeneralLinearGroup.scalar n c : GL n ℂ) :
-          Matrix n n ℂ).mulVecLin).pairwiseDisjoint hne
-      exact hv0 ((Submodule.disjoint_def.mp hdisj) v hv hv')
-    subst hμ
-    ext i
-    simp [qCharOrOne_of_ne_zero q hq c.ne_zero, Matrix.GeneralLinearGroup.scalar]
+  rw [semisimpleFundamental, Matrix.coe_scalarOnGL, GeneralLinearGroup.coe_scalar,
+    Matrix.scalarOn_scalar, GeneralLinearGroup.coe_scalar, Units.val_mk0,
+    qCharOrOne_of_ne_zero q hq c.ne_zero, Units.mk0_val]
 
 /-- Explicit formula `I + ℓ_q (C - I)` when `(C - I)^2 = 0`
 (e.g. a `2 × 2` unipotent Jordan block). -/
