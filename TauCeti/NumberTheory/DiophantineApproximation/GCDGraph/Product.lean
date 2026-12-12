@@ -18,6 +18,8 @@ The full quality product converges when only finitely many recorded primes have 
 
 public section
 
+open Filter
+
 namespace TauCeti.GCDGraph
 
 /-- Local quality factor for vertex exponents k and l, from D. Koukoulopoulos and J. Maynard,
@@ -39,12 +41,12 @@ theorem localFactor_def (p k l : ℕ) : localFactor p k l =
   simp [localFactor_def, Nat.dist]
 
 /-- Equal positive exponents contribute the extra inverse-prime correction. -/
-theorem localFactor_self_of_pos (p : ℕ) {k : ℕ} (hk : 0 < k) : localFactor p k k =
+@[simp] theorem localFactor_self_of_pos (p : ℕ) {k : ℕ} (hk : 0 < k) : localFactor p k k =
     1 / ((1 - (p : ℝ)⁻¹)^2 * (1 - (p : ℝ) ^ (-(31 / 30 : ℝ))) ^ 10) := by
   simp [localFactor_def, hk, Nat.dist]
 
 /-- Distinct exponents contribute the power of their distance. -/
-theorem localFactor_of_ne (p : ℕ) {k l : ℕ} (h : k ≠ l) : localFactor p k l =
+@[simp] theorem localFactor_of_ne (p : ℕ) {k l : ℕ} (h : k ≠ l) : localFactor p k l =
     (p : ℝ) ^ Nat.dist k l / (1 - (p : ℝ) ^ (-(31 / 30 : ℝ))) ^ 10 := by
   simp [localFactor_def, h]
 
@@ -67,13 +69,11 @@ theorem one_le_localFactor {p : ℕ} (hp : 1 < p) (k l : ℕ) : 1 ≤ localFacto
 theorem localFactor_pos {p : ℕ} (hp : 1 < p) (k l : ℕ) : 0 < localFactor p k l :=
   zero_lt_one.trans_le (one_le_localFactor hp k l)
 
-/-- With finitely supported nonzero exponents, the quality factors over any set of primes
-have a convergent strictly positive product. -/
-theorem multipliable_localFactor_and_tprod_pos_of_finite_support {P : Set ℕ} {f g : ℕ → ℕ}
-    (hp : ∀ p ∈ P, 1 < p)
+/-- The product of local factors converges when the nonzero exponent pairs have finite support.
+The finitely many indices below two do not affect multipliability. -/
+theorem multipliable_localFactor_of_finite_support {P : Set ℕ} {f g : ℕ → ℕ}
     (hfin : {p | p ∈ P ∧ (f p ≠ 0 ∨ g p ≠ 0)}.Finite) :
-    Multipliable (fun p : P ↦ localFactor p (f p) (g p)) ∧
-      0 < ∏' p : P, localFactor p (f p) (g p) := by
+    Multipliable (fun p : P ↦ localFactor p (f p) (g p)) := by
   have hpower : Summable (fun n : ℕ ↦ (n : ℝ) ^ (-(31 / 30 : ℝ))) :=
     Real.summable_nat_rpow.mpr (by norm_num)
   have hlog := Real.summable_log_one_add_of_summable ((hpower.subtype (· ∈ P)).neg)
@@ -81,12 +81,27 @@ theorem multipliable_localFactor_and_tprod_pos_of_finite_support {P : Set ℕ} {
   have hs : Summable (fun p : P ↦ Real.log (localFactor p (f p) (g p))) := by
     apply (hlog.mul_left (-10)).congr_cofinite
     filter_upwards [hex.compl_mem_cofinite] with p h
-    have hfg : f p = 0 ∧ g p = 0 := by
-      have hn' : ¬ (p.val ∈ P ∧ (f p ≠ 0 ∨ g p ≠ 0)) := h
-      simpa using (show ¬ (f p ≠ 0 ∨ g p ≠ 0) from fun he ↦ hn' ⟨p.property, he⟩)
-    simp [localFactor, hfg.1, hfg.2, Nat.dist, Real.log_pow, sub_eq_add_neg]
-  have hpos (p : P) := localFactor_pos (hp p p.property) (f p) (g p)
-  exact ⟨Real.multipliable_of_summable_log hpos hs,
-    (Real.rexp_tsum_eq_tprod hpos hs) ▸ Real.exp_pos _⟩
+    have hpair : ¬ (f p ≠ 0 ∨ g p ≠ 0) := fun he ↦ h ⟨p.property, he⟩
+    have hfg : f p = 0 ∧ g p = 0 := by simpa using hpair
+    rw [hfg.1, hfg.2, localFactor_zero_zero]
+    simp [Real.log_pow, sub_eq_add_neg]
+  refine Real.multipliable_of_summable_log' ?_ hs
+  have he : ∀ᶠ n : ℕ in Filter.cofinite, 1 < n := by
+    rw [Nat.cofinite_eq_atTop]
+    exact Filter.eventually_gt_atTop 1
+  have hi : Function.Injective (Subtype.val : P → ℕ) := Subtype.val_injective
+  filter_upwards [hi.tendsto_cofinite.eventually he] with p hp
+  exact localFactor_pos hp _ _
+
+/-- At indices greater than one the totalized product is strictly positive, without any
+finite-support assumption on the exponents. -/
+theorem tprod_localFactor_pos {P : Set ℕ} {f g : ℕ → ℕ} (hp : ∀ p ∈ P, 1 < p) :
+    0 < ∏' p : P, localFactor p (f p) (g p) := by
+  apply zero_lt_one.trans_le
+  -- Apply the upper-bound lemma in the order dual to bound the real product from below.
+  have hprod (s : Finset P) : 1 ≤ ∏ p ∈ s, localFactor p (f p) (g p) :=
+    Finset.one_le_prod₀ fun p _ ↦ one_le_localFactor (hp p p.property) _ _
+  exact tprod_le_of_prod_le' (α := ℝᵒᵈ) (f := fun p : P ↦ localFactor p (f p) (g p))
+    (a₂ := 1) le_rfl hprod
 
 end TauCeti.GCDGraph

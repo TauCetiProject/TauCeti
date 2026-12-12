@@ -42,11 +42,29 @@ theorem UnitDerivable.derivable (h : UnitDerivable S C) : Derivable S C := by
   | unit _ _ hn ihl ihD =>
     simpa [resolve_def] using ihl.resolve ihD (Finset.mem_singleton_self _) hn
 
+/-- Unit derivations can be substituted for the input clauses of another derivation. -/
+theorem UnitDerivable.trans (h : UnitDerivable T C) (hT : ∀ D ∈ T, UnitDerivable S D) :
+    UnitDerivable S C := by
+  induction h with
+  | of_mem hC => exact hT _ hC
+  | unit _ _ hn ihl ihD => exact ihl.unit ihD hn
+
 /-- Unit derivability is monotone in its input clause set. -/
 theorem UnitDerivable.mono (h : UnitDerivable S C) (hST : S ⊆ T) :
-    UnitDerivable T C := by
-  induction h with
-  | of_mem hC => exact .of_mem (hST hC)
-  | unit _ _ hn ihl ihD => exact ihl.unit ihD hn
+    UnitDerivable T C :=
+  h.trans fun _ hD ↦ .of_mem (hST hD)
+
+/-- Delete any collection of literals whose negations are unit derivable. -/
+theorem UnitDerivable.sdiff {D : Clause V} (h : UnitDerivable S C)
+    (hD : ∀ l ∈ C, l ∈ D → UnitDerivable S {l.negate}) : UnitDerivable S (C \ D) := by
+  induction D using Finset.induction_on with
+  | empty => simpa using h
+  | @insert l D _ ih =>
+    rw [Finset.sdiff_insert]
+    have hd := ih fun k hk hkD ↦ hD k hk (Finset.mem_insert_of_mem hkD)
+    by_cases hl : l ∈ C \ D
+    · have hu := hD l (Finset.mem_sdiff.mp hl).1 (Finset.mem_insert_self ..)
+      simpa using hu.unit hd (by simpa using hl)
+    · rwa [Finset.erase_eq_of_notMem hl]
 
 end TauCeti.Propositional

@@ -941,6 +941,18 @@ theorem Module.Basis.spanImageFiber_apply {R ι κ M : Type*} [Semiring R] [AddC
     (b.spanImageFiber w c i : M) = b i := by
   simp [Module.Basis.spanImageFiber, Module.Basis.span_apply]
 
+/-- The coordinates in `Module.Basis.spanImageFiber` are the coordinates in `b`. -/
+@[simp]
+theorem Module.Basis.spanImageFiber_repr_apply {R ι κ M : Type*} [Semiring R]
+    [AddCommMonoid M] [Module R M] (b : Module.Basis ι R M) (w : ι → κ) (c : κ)
+    (x : Submodule.span R (b '' {i | w i = c})) (i : {i // w i = c}) :
+    (b.spanImageFiber w c).repr x i = b.repr (x : M) i := by
+  refine LinearMap.congr_fun ((b.spanImageFiber w c).ext
+    (f₁ := Finsupp.lapply i ∘ₗ (b.spanImageFiber w c).repr.toLinearMap)
+    (f₂ := Finsupp.lapply i.val ∘ₗ b.repr.toLinearMap ∘ₗ (Submodule.span R _).subtype)
+    fun j => ?_) x
+  simp [Finsupp.single_apply_left Subtype.val_injective]
+
 /-- If a supremum-independent family of submodules `A` over a ring has supremum `S`, then its
 traces `(A i).comap S.subtype` on `S` form an internal direct sum of `S` (the ring hypothesis is
 required by `DirectSum.isInternal_submodule_of_iSupIndep_of_iSup_eq_top`). -/

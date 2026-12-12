@@ -66,24 +66,29 @@ namespace GCDGraph
 variable (G : GCDGraph)
 
 /-- The left recorded exponent, extended by zero off the recorded primes. -/
-noncomputable def f (p : ℕ) : ℕ := by
-  classical
-  exact if hp : p ∈ G.P then G.fOn ⟨p, hp⟩ else 0
+noncomputable def f : ℕ → ℕ := Function.extend Subtype.val G.fOn (fun _ ↦ 0)
 
 /-- The right recorded exponent, extended by zero off the recorded primes. -/
-noncomputable def g (p : ℕ) : ℕ := by
-  classical
-  exact if hp : p ∈ G.P then G.gOn ⟨p, hp⟩ else 0
+noncomputable def g : ℕ → ℕ := Function.extend Subtype.val G.gOn (fun _ ↦ 0)
 
-@[simp] theorem f_of_mem {p : ℕ} (hp : p ∈ G.P) : G.f p = G.fOn ⟨p, hp⟩ := by simp [f, hp]
+@[simp] theorem f_of_mem {p : ℕ} (hp : p ∈ G.P) : G.f p = G.fOn ⟨p, hp⟩ :=
+  Subtype.val_injective.extend_apply G.fOn (fun _ ↦ 0) ⟨p, hp⟩
 
-@[simp] theorem g_of_mem {p : ℕ} (hp : p ∈ G.P) : G.g p = G.gOn ⟨p, hp⟩ := by simp [g, hp]
+@[simp] theorem g_of_mem {p : ℕ} (hp : p ∈ G.P) : G.g p = G.gOn ⟨p, hp⟩ :=
+  Subtype.val_injective.extend_apply G.gOn (fun _ ↦ 0) ⟨p, hp⟩
 
-@[simp] theorem f_of_notMem {p : ℕ} (hp : p ∉ G.P) : G.f p = 0 := by simp [f, hp]
+@[simp] theorem f_of_notMem {p : ℕ} (hp : p ∉ G.P) : G.f p = 0 := by
+  apply Function.extend_apply' (f := Subtype.val) G.fOn (fun _ ↦ 0) p
+  rintro ⟨a, ha⟩
+  exact hp (ha ▸ a.property)
 
-@[simp] theorem g_of_notMem {p : ℕ} (hp : p ∉ G.P) : G.g p = 0 := by simp [g, hp]
+@[simp] theorem g_of_notMem {p : ℕ} (hp : p ∉ G.P) : G.g p = 0 := by
+  apply Function.extend_apply' (f := Subtype.val) G.gOn (fun _ ↦ 0) p
+  rintro ⟨a, ha⟩
+  exact hp (ha ▸ a.property)
 
-/-- Equality of graph data only requires comparing exponents on the recorded primes. -/
+/-- Once the weights, shores, edge set and recorded prime set agree, the exponents
+need only agree on that prime set to establish graph equality. -/
 @[ext (iff := false)] theorem ext {G H : GCDGraph} (hμ : G.μ = H.μ) (hV : G.V = H.V)
     (hW : G.W = H.W) (hE : G.E = H.E) (hP : G.P = H.P)
     (hf : Set.EqOn G.f H.f G.P) (hg : Set.EqOn G.g H.g G.P) : G = H := by
@@ -94,9 +99,9 @@ noncomputable def g (p : ℕ) : ℕ := by
       dsimp only at hμ hV hW hE hP
       subst μ'; subst V'; subst W'; subst E'; subst P'
       have h₁ : f₁ = f₂ := funext fun p ↦ by
-        simpa [f, p.property] using hf p.property
+        simpa only [f_of_mem, p.property] using hf p.property
       have h₂ : g₁ = g₂ := funext fun p ↦ by
-        simpa [g, p.property] using hg p.property
+        simpa only [g_of_mem, p.property] using hg p.property
       cases h₁
       cases h₂
       rfl
@@ -155,7 +160,7 @@ this is the whole right shore when `k = 0` and empty otherwise. -/
 def Wpow (p k : ℕ) : Finset ℕ := G.W.filter fun w ↦ w.factorization p = k
 
 /-- Residual primes with a common valuation class whose mass fraction on each shore
-is at least `1 - 10 ^ 40 / p`. -/
+is at least `1 - 10 ^ 40 / p`. On a shore of zero total mass, the fraction is zero. -/
 noncomputable def RSharp : Finset ℕ := by
   classical
   exact G.R.filter fun p ↦ ∃ k : ℕ,
@@ -185,7 +190,8 @@ noncomputable def RFlat : Finset ℕ := G.R \ G.RSharp
 
 @[simp] theorem mem_RFlat {p : ℕ} : p ∈ G.RFlat ↔ p ∈ G.R ∧ p ∉ G.RSharp := mem_sdiff
 
-/-- A GCD subgraph keeps the weights and can record more primes. -/
+/-- A GCD subgraph keeps the weights, takes subsets of both shores and the edges, and
+extends the recorded prime set while preserving both exponents at every parent prime. -/
 structure IsSubgraph (H G : GCDGraph) : Prop where
   weights : H.μ = G.μ
   left : H.V ⊆ G.V
@@ -201,12 +207,22 @@ structure IsSubgraph (H G : GCDGraph) : Prop where
 
 variable {G} {H F : GCDGraph}
 
+/-- A fixed vertex set has the same measure in a subgraph and its parent. -/
+theorem IsSubgraph.vertexMeasure_eq (h : H.IsSubgraph G) (s : Finset ℕ) :
+    H.vertexMeasure s = G.vertexMeasure s := by
+  simp only [vertexMeasure_def, h.weights]
+
+/-- A fixed edge set has the same measure in a subgraph and its parent. -/
+theorem IsSubgraph.edgeMeasure_eq (h : H.IsSubgraph G) (s : Finset (ℕ × ℕ)) :
+    H.edgeMeasure s = G.edgeMeasure s := by
+  simp only [edgeMeasure_def, h.weights]
+
 /-- Subgraph inclusions compose, including their valuation data. -/
 theorem IsSubgraph.trans (h : F.IsSubgraph H) (h' : H.IsSubgraph G) : F.IsSubgraph G :=
   ⟨h.weights.trans h'.weights, h.left.trans h'.left, h.right.trans h'.right,
     h.edges.trans h'.edges, h'.primes.trans h.primes,
-    fun _ hp ↦ (h.f_eqOn (h'.primes hp)).trans (h'.f_eqOn hp),
-    fun _ hp ↦ (h.g_eqOn (h'.primes hp)).trans (h'.g_eqOn hp)⟩
+    (Set.EqOn.mono h'.primes h.f_eqOn).trans h'.f_eqOn,
+    (Set.EqOn.mono h'.primes h.g_eqOn).trans h'.g_eqOn⟩
 
 /-- Membership in the residual set is witnessed by an actual edge. -/
 @[grind =] theorem mem_R {p : ℕ} : p ∈ G.R ↔
@@ -222,7 +238,7 @@ theorem R_subset_of_isSubgraph (h : H.IsSubgraph G) : H.R ⊆ G.R := by
 variable (G)
 
 /-- At a recorded prime the next power cannot divide the edge gcd. -/
-theorem not_dvd_gcd_succ {p : ℕ} (hp : p ∈ G.P) {e : ℕ × ℕ} (he : e ∈ G.E) :
+theorem pow_min_add_one_not_dvd_gcd {p : ℕ} (hp : p ∈ G.P) {e : ℕ × ℕ} (he : e ∈ G.E) :
     ¬ p ^ (min (G.f p) (G.g p) + 1) ∣ e.1.gcd e.2 := by
   obtain ⟨hv, _⟩ := mem_product.mp (G.edges he)
   simpa only [G.factorization_gcd_eq_min p hp e he, G.f_of_mem hp, G.g_of_mem hp] using
@@ -245,10 +261,9 @@ theorem edgeMeasure_eq_zero_of_not_isNontrivial (h : ¬ G.IsNontrivial) : G.edge
 /-- The complete bipartite graph has maximal edge weight. -/
 theorem edgeMeasure_le {s : Finset (ℕ × ℕ)} {U T : Finset ℕ} (h : s ⊆ U ×ˢ T) :
     G.edgeMeasure s ≤ G.vertexMeasure U * G.vertexMeasure T := by
-  unfold vertexMeasure edgeMeasure
-  rw [sum_mul_sum, ← sum_product']
-  exact sum_le_sum_of_subset_of_nonneg h fun _ _ _ ↦
-    mul_nonneg (NNReal.coe_nonneg _) (NNReal.coe_nonneg _)
+  calc
+    _ ≤ G.edgeMeasure (U ×ˢ T) := G.edgeMeasure_mono h
+    _ = _ := by simp only [edgeMeasure_def, vertexMeasure_def, sum_product, sum_mul_sum]
 
 /-- Positive edge weight forces both vertex measures to be positive. -/
 theorem vertexMeasure_pos_of_isNontrivial (h : G.IsNontrivial) :
@@ -262,6 +277,49 @@ theorem edgeDensity_le_one : G.edgeDensity ≤ 1 := by
   rw [edgeDensity_def]
   exact div_le_one_of_le₀ (G.edgeMeasure_le G.edges)
     (mul_nonneg (G.vertexMeasure_nonneg _) (G.vertexMeasure_nonneg _))
+
+/-- The valuation classes partition the total mass of the left shore. -/
+theorem sum_vertexMeasure_Vpow (p : ℕ) :
+    ∑ k ∈ G.V.image (fun v ↦ v.factorization p), G.vertexMeasure (G.Vpow p k) =
+      G.vertexMeasure G.V :=
+  Finset.sum_fiberwise_of_maps_to (s := G.V) (g := fun v ↦ v.factorization p)
+    (fun _ hv ↦ Finset.mem_image_of_mem (fun v : ℕ ↦ v.factorization p) hv)
+    (fun v ↦ (G.μ v : ℝ))
+
+/-- The valuation classes partition the total mass of the right shore. -/
+theorem sum_vertexMeasure_Wpow (p : ℕ) :
+    ∑ l ∈ G.W.image (fun w ↦ w.factorization p), G.vertexMeasure (G.Wpow p l) =
+      G.vertexMeasure G.W :=
+  Finset.sum_fiberwise_of_maps_to (s := G.W) (g := fun w ↦ w.factorization p)
+    (fun _ hw ↦ Finset.mem_image_of_mem (fun w : ℕ ↦ w.factorization p) hw)
+    (fun w ↦ (G.μ w : ℝ))
+
+/-- Splitting both shores by their valuations partitions the edge mass, including
+pairs of occupied shore classes with no edge between them. -/
+theorem sum_edgeMeasure_inter_Vpow_product_Wpow (p : ℕ) :
+    ∑ k ∈ G.V.image (fun v ↦ v.factorization p),
+      ∑ l ∈ G.W.image (fun w ↦ w.factorization p),
+        G.edgeMeasure (G.E ∩ G.Vpow p k ×ˢ G.Wpow p l) = G.edgeMeasure G.E := by
+  classical
+  let val (e : ℕ × ℕ) := (e.1.factorization p, e.2.factorization p)
+  let classes := G.V.image (fun v ↦ v.factorization p) ×ˢ G.W.image (fun w ↦ w.factorization p)
+  have hmap (e : ℕ × ℕ) (he : e ∈ G.E) : val e ∈ classes := by
+    obtain ⟨hv, hw⟩ := Finset.mem_product.mp (G.edges he)
+    exact Finset.mem_product.mpr ⟨Finset.mem_image_of_mem _ hv, Finset.mem_image_of_mem _ hw⟩
+  have hf (kl : ℕ × ℕ) : G.E ∩ G.Vpow p kl.1 ×ˢ G.Wpow p kl.2 =
+      G.E.filter (fun e ↦ val e = kl) := by
+    ext e
+    simp only [Finset.mem_inter, Finset.mem_product, mem_Vpow, mem_Wpow, Finset.mem_filter]
+    constructor
+    · rintro ⟨he, ⟨_, hk⟩, _, hl⟩
+      exact ⟨he, Prod.ext hk hl⟩
+    · rintro ⟨he, hkl⟩
+      obtain ⟨hv, hw⟩ := Finset.mem_product.mp (G.edges he)
+      exact ⟨he, ⟨hv, congrArg Prod.fst hkl⟩, hw, congrArg Prod.snd hkl⟩
+  rw [← Finset.sum_product']
+  change (∑ kl ∈ classes, G.edgeMeasure (G.E ∩ G.Vpow p kl.1 ×ˢ G.Wpow p kl.2)) = _
+  simp_rw [hf]
+  exact Finset.sum_fiberwise_of_maps_to hmap (fun e ↦ (G.μ e.1 : ℝ) * (G.μ e.2 : ℝ))
 
 end GCDGraph
 end TauCeti

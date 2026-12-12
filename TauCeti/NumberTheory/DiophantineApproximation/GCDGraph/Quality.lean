@@ -26,8 +26,8 @@ namespace TauCeti.GCDGraph
 
 variable (G : GCDGraph)
 
-/-- The product part of the graph quality. Its positivity for nontrivial graphs
-does not require a finite set of recorded primes. -/
+/-- The product of the recorded local factors, totalized to one if they are not multipliable.
+For convergence on graphs with two nonempty shores see `multipliable_localFactor`. -/
 noncomputable def factorProduct : ℝ :=
   ∏' p : G.P, localFactor p (G.f p) (G.g p)
 
@@ -40,6 +40,24 @@ noncomputable def quality : ℝ :=
 /-- Product over the recorded primes. -/
 theorem factorProduct_def : G.factorProduct = ∏' p : G.P, localFactor p (G.f p) (G.g p) := (rfl)
 
+/-- The factor product is one in the absence of recorded primes. -/
+@[simp] theorem factorProduct_eq_one_of_primes_eq_empty (hP : G.P = ∅) :
+    G.factorProduct = 1 := by
+  rw [factorProduct_def, hP]
+  simp
+
+/-- Pruning preserves the factor product when the set of recorded primes stays fixed. -/
+theorem IsSubgraph.factorProduct_eq {G H : GCDGraph} (hHG : H.IsSubgraph G)
+    (hP : H.P = G.P) : H.factorProduct = G.factorProduct := by
+  calc
+    H.factorProduct = ∏' p : G.P, localFactor p (H.f p) (H.g p) :=
+      tprod_congr_set_coe (fun p ↦ localFactor p (H.f p) (H.g p)) hP
+    _ = G.factorProduct := by
+      rw [G.factorProduct_def]
+      apply tprod_congr
+      intro p
+      rw [hHG.f_eqOn p.property, hHG.g_eqOn p.property]
+
 /-- Defining formula, including the zero-edge case. -/
 theorem quality_def : G.quality = if G.edgeMeasure G.E = 0 then 0
     else G.edgeDensity ^ 10 * G.vertexMeasure G.V * G.vertexMeasure G.W * G.factorProduct := (rfl)
@@ -50,7 +68,7 @@ theorem quality_def : G.quality = if G.edgeMeasure G.E = 0 then 0
 
 /-- With both shores nonempty, only finitely many recorded primes have a nonzero exponent
 on either side, regardless of the edge set or weights. -/
-theorem finite_nonzero_metadata (hV : G.V.Nonempty) (hW : G.W.Nonempty) :
+theorem finite_exponent_support (hV : G.V.Nonempty) (hW : G.W.Nonempty) :
     {p | p ∈ G.P ∧ (G.f p ≠ 0 ∨ G.g p ≠ 0)}.Finite := by
   obtain ⟨v, hv⟩ := hV
   obtain ⟨w, hw⟩ := hW
@@ -63,23 +81,15 @@ theorem finite_nonzero_metadata (hV : G.V.Nonempty) (hW : G.W.Nonempty) :
     exact mem_union.mpr (Or.inr (Nat.mem_primeFactors.mpr ⟨G.prime p hp,
       dvd_trans (dvd_pow_self _ hg) hd, (G.posW _ hw).ne'⟩))
 
-/-- The product converges to a positive real when both shores are nonempty. -/
-theorem multipliable_localFactor_and_factorProduct_pos (hV : G.V.Nonempty) (hW : G.W.Nonempty) :
-    Multipliable (fun a : G.P ↦ localFactor a (G.f a) (G.g a)) ∧ 0 < G.factorProduct := by
-  rw [factorProduct_def]
-  exact multipliable_localFactor_and_tprod_pos_of_finite_support
-    (fun p hp ↦ (G.prime p hp).one_lt) (G.finite_nonzero_metadata hV hW)
+/-- The product of recorded local factors converges when both shores are nonempty. -/
+theorem multipliable_localFactor (hV : G.V.Nonempty) (hW : G.W.Nonempty) :
+    Multipliable (fun a : G.P ↦ localFactor a (G.f a) (G.g a)) :=
+  multipliable_localFactor_of_finite_support (G.finite_exponent_support hV hW)
 
-/-- The totalized product is strictly positive even on graphs with an empty shore.
-For convergence on nonempty shores see `multipliable_localFactor_and_factorProduct_pos`. -/
+/-- The totalized product is strictly positive even on graphs with an empty shore. -/
 theorem factorProduct_pos : 0 < G.factorProduct := by
   rw [factorProduct_def]
-  by_cases hm : Multipliable (fun p : G.P ↦ localFactor p (G.f p) (G.g p))
-  · apply lt_of_lt_of_le zero_lt_one
-    apply le_hasProd_of_le_prod hm.hasProd
-    exact fun s ↦ Finset.one_le_prod₀ fun p _ ↦ one_le_localFactor (G.prime p p.property).one_lt _ _
-  · rw [tprod_eq_one_of_not_multipliable hm]
-    exact zero_lt_one
+  exact tprod_localFactor_pos (fun p hp ↦ (G.prime p hp).one_lt)
 
 /-- Positive edge density characterizes nontrivial graphs. -/
 theorem isNontrivial_iff_edgeDensity_pos : G.IsNontrivial ↔ 0 < G.edgeDensity := by
@@ -105,14 +115,29 @@ theorem isNontrivial_iff_quality_pos : G.IsNontrivial ↔ 0 < G.quality := by
     intro h
     simp [G.edgeMeasure_eq_zero_of_not_isNontrivial h]
 
+/-- The density form of quality holds also when the edge measure is zero. -/
+theorem quality_eq_density_pow_ten :
+    G.quality = G.edgeDensity ^ 10 * G.vertexMeasure G.V * G.vertexMeasure G.W *
+      G.factorProduct := by
+  by_cases he : G.edgeMeasure G.E = 0 <;> simp [quality_def, he, edgeDensity_def]
+
+/-- Equivalently, quality is the ninth power of the density times the edge mass
+and the product of the recorded local factors. -/
+theorem quality_eq_density_pow_nine_mul_edgeMeasure :
+    G.quality = G.edgeDensity ^ 9 * G.edgeMeasure G.E * G.factorProduct := by
+  rw [quality_eq_density_pow_ten, edgeDensity_def]
+  by_cases hv : G.vertexMeasure G.V = 0
+  · simp [hv]
+  by_cases hw : G.vertexMeasure G.W = 0
+  · simp [hw]
+  field_simp
+
 /-- The density normalization consumes nine powers of each vertex mass. Real division
 makes the formula valid at zero mass as well. -/
 theorem quality_eq :
     G.quality = G.edgeMeasure G.E ^ 10 /
       (G.vertexMeasure G.V ^ 9 * G.vertexMeasure G.W ^ 9) * G.factorProduct := by
-  rw [quality_def, edgeDensity_def]
-  split_ifs with he
-  · simp [he]
+  rw [quality_eq_density_pow_ten, edgeDensity_def]
   by_cases hv : G.vertexMeasure G.V = 0
   · simp [hv]
   by_cases hw : G.vertexMeasure G.W = 0
@@ -123,9 +148,7 @@ theorem quality_eq :
 theorem quality_eq_mul_prod_of_finite_primes (h : G.P.Finite) :
     G.quality = G.edgeDensity ^ 10 * G.vertexMeasure G.V * G.vertexMeasure G.W *
       ∏ p ∈ h.toFinset, localFactor p (G.f p) (G.g p) := by
-  rw [quality_def]
-  split_ifs with he
-  · simp [edgeDensity_def, he]
+  rw [quality_eq_density_pow_ten]
   have H := h.toFinset.tprod_subtype' (fun p ↦ localFactor p (G.f p) (G.g p))
   rw [Set.Finite.coe_toFinset] at H
   rw [factorProduct_def, H]
