@@ -57,17 +57,6 @@ private theorem mul_eq_of_sub_eq {e x u v : k} (he : e * e = 1) (hx : x ≠ 1) (
   · exact absurd h (mul_ne_zero he0 (sub_ne_zero.2 hx))
   · exact sub_eq_zero.1 h
 
-/-- A linear character of a cyclic group whose square is trivial at a generator squares to the
-trivial character. -/
-private theorem sq_eq_one_of_apply_mul_self {θ : G →* kˣ} {a : G}
-    (ha : ∀ g, g ∈ Subgroup.zpowers a) (hθ : (θ a : k) * θ a = 1) : θ ^ 2 = 1 := by
-  have hθ' : θ a ^ 2 = 1 := Units.ext (by simpa [sq] using hθ)
-  refine MonoidHom.ext fun g => ?_
-  obtain ⟨n, rfl⟩ := Subgroup.mem_zpowers_iff.1 (ha g)
-  rw [MonoidHom.pow_apply, map_zpow, MonoidHom.one_apply]
-  simpa only [← zpow_natCast, zpow_comm (θ a) n, one_zpow] using
-    congrArg (fun u => u ^ n) hθ'
-
 /-- Propagate a signed character value at a generator using the difference and product
 relations of the two linear characters. -/
 private theorem sign_mul_eq_of_generator {H : Subgroup G} {φ : G → k}
@@ -78,8 +67,8 @@ private theorem sign_mul_eq_of_generator {H : Subgroup G} {φ : G → k}
     (hdiff : ∀ g, φ g * (1 - ξ g) = ((ε : ℤ) : k) * (θ g - η g))
     (hprod : ∀ g ∉ H, (θ g : k) * η g = ξ g) :
     θ ^ 2 = 1 ∧ ∀ g ∉ H, φ g = ((ε : ℤ) : k) * θ g := by
-  have hθ := sq_eq_one_of_apply_mul_self ha (by
-    rw [haθ, mul_mul_mul_comm, hε, hsq, one_mul])
+  have hθ : θ ^ 2 = 1 := MonoidHom.pow_eq_one_of_apply_pow_eq_one ha <| Units.ext <| by
+    rw [Units.val_pow_eq_pow_val, sq, haθ, mul_mul_mul_comm, hε, hsq, one_mul, Units.val_one]
   refine ⟨hθ, fun g hg => mul_right_cancel₀ (hx g hg) ?_⟩
   have hθg : (θ g : k) * θ g = 1 := by
     simpa [sq] using congrArg (fun θ => (θ g : k)) hθ
