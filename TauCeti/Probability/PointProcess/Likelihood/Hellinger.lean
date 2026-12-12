@@ -172,8 +172,7 @@ theorem hellingerAffinity_poissonConfigLaw [MeasurableEq S]
           (poissonConfigDensity μ W ρ₁ x).toReal) =
         (poissonConfigDensity μ W ρ₀ x * poissonConfigDensity μ W ρ₁ x) ^ (1 / 2 : ℝ) := by
     rw [← ENNReal.toReal_mul, Real.sqrt_eq_rpow, ENNReal.toReal_rpow,
-      ENNReal.ofReal_toReal (by finiteness [poissonConfigDensity_ne_top μ W ρ₀ x,
-        poissonConfigDensity_ne_top μ W ρ₁ x])]
+      ENNReal.ofReal_toReal (by finiteness)]
   simp_rw [hcongr]
   -- The real integral of `(√ρ₁ - √ρ₀)²` is the real part of its lower integral, which is finite.
   rw [lintegral_sqrt_poissonConfigDensity_mul hWm hW hρ₀ hρ₁ hρ₀W,

@@ -81,6 +81,7 @@ theorem poissonConfigDensity_insert [DecidableEq S] (μ : Measure S) (W : Set S)
   ring
 
 /-- The Poisson density is finite at every configuration. -/
+@[simp, aesop (rule_sets := [finiteness]) safe apply]
 theorem poissonConfigDensity_ne_top (μ : Measure S) (W : Set S) (ρ : S → ℝ≥0) (x : Finset S) :
     poissonConfigDensity μ W ρ x ≠ ∞ := by
   rw [poissonConfigDensity_def]
