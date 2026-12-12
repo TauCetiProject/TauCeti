@@ -116,8 +116,8 @@ private theorem degree_succ_eq_span_range_ofUnit_mul_pow {H : Subgroup Eˣ} (hH 
         _ ≤ V * U * U ^ n := mul_le_mul' hVV le_rfl
         _ = V * U ^ (n + 1) := by rw [mul_assoc, ← pow_succ']
   rw [degree_eq_span_pow]
-  exact le_antisymm (hle n) ((mul_le_mul' le_rfl (pow_le_pow_left' hUV n)).trans_eq
-    (pow_succ' V n).symm)
+  refine le_antisymm (hle n) ((mul_le_mul' le_rfl ?_).trans_eq (pow_succ' V n).symm)
+  gcongr
 
 /-- **Generation by symbols with one free entry.** Let `H` be a subgroup of `Eˣ` containing `-1`
 and `S` a set of units, any two distinct of which differ by an element of `H`, such that `H` and
