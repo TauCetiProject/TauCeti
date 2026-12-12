@@ -90,10 +90,13 @@ theorem gueConjMatrix_mem_orthogonalGroup (U : unitaryGroup (Fin n) ℂ) :
 `gueConjMatrix n U`. -/
 theorem gueMatrix_gueConjMatrix_mulVec (U : unitaryGroup (Fin n) ℂ) (g : Fin n × Fin n → ℝ) :
     gueMatrix n (gueConjMatrix n U *ᵥ g) = UnitaryGroup.hermitianConj U (gueMatrix n g) := by
-  rw [gueMatrix_eq_smul_sum_orthonormalBasis, gueMatrix_eq_smul_sum_orthonormalBasis, map_smul,
-    ← OrthonormalBasis.coe_toBasis, Basis.map_sum_smul]
+  rw [gueMatrix_eq_smul_sum_orthonormalBasis, gueMatrix_eq_smul_sum_orthonormalBasis, map_smul]
+  conv_rhs =>
+    arg 2
+    simp only [map_sum, map_smul]
+    rw [(hermitianOrthonormalBasis n).toBasis.sum_smul_eq_sum_repr]
   simp_rw [OrthonormalBasis.coe_toBasis_repr_apply, OrthonormalBasis.coe_toBasis, mulVec,
-    dotProduct, gueConjMatrix_apply]
+    dotProduct, gueConjMatrix_apply, mul_comm (g _)]
 
 /-- **Unitary conjugation of the complex Hermitian ensemble** (`β ≠ 1`): conjugating
 `gaussianEnsemble β n g` by a unitary `U` gives the ensemble of the coordinates transformed by
@@ -151,10 +154,13 @@ theorem goeConjMatrix_mulVec_apply_upperTriangle (U : orthogonalGroup (Fin n) �
 `goeConjMatrix n U`. -/
 theorem goeMatrix_goeConjMatrix_mulVec (U : orthogonalGroup (Fin n) ℝ) (g : Fin n × Fin n → ℝ) :
     goeMatrix n (goeConjMatrix n U *ᵥ g) = UnitaryGroup.symmetricConj U (goeMatrix n g) := by
-  rw [goeMatrix_eq_smul_sum_orthonormalBasis, goeMatrix_eq_smul_sum_orthonormalBasis, map_smul,
-    ← OrthonormalBasis.coe_toBasis, Basis.map_sum_smul]
+  rw [goeMatrix_eq_smul_sum_orthonormalBasis, goeMatrix_eq_smul_sum_orthonormalBasis, map_smul]
+  conv_rhs =>
+    arg 2
+    simp only [map_sum, map_smul]
+    rw [(symmetricOrthonormalBasis n).toBasis.sum_smul_eq_sum_repr]
   simp_rw [OrthonormalBasis.coe_toBasis_repr_apply, OrthonormalBasis.coe_toBasis,
-    goeConjMatrix_mulVec_apply_upperTriangle]
+    goeConjMatrix_mulVec_apply_upperTriangle, mul_comm (g _)]
 
 /-- **Orthogonal conjugation of the real symmetric ensemble** (`β = 1`): conjugating
 `gaussianEnsemble 1 n g` by a real orthogonal `U` gives the ensemble of the coordinates
