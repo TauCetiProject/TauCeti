@@ -9,6 +9,8 @@ public import Mathlib.CategoryTheory.Functor.OfSequence
 public import TauCeti.AlgebraicGeometry.GroupScheme.FiniteFlat
 public import TauCeti.AlgebraicGeometry.GroupScheme.Torsion.Tower
 import TauCeti.AlgebraicGeometry.GroupScheme.Torsion.Iterated
+import TauCeti.CategoryTheory.Functor.InverseSystem
+import TauCeti.CategoryTheory.Functor.OfSequence
 
 /-!
 # Barsotti–Tate groups
@@ -144,21 +146,16 @@ theorem diagram_map_homOfLE_succ (v : ℕ) :
 followed by the transition `Gᵥ₊ₖ ⟶ Gᵥ₊ₖ₊₁`. -/
 theorem diagram_map_homOfLE_add_succ (v k : ℕ) :
     G.diagram.map (homOfLE (Nat.le_add_right v (k + 1))) =
-      G.diagram.map (homOfLE (Nat.le_add_right v k)) ≫ G.transition (v + k) := by
-  rw [← diagram_map_homOfLE_succ]
-  exact (congrArg G.diagram.map (Subsingleton.elim _ _)).trans (G.diagram.map_comp _ _)
+      G.diagram.map (homOfLE (Nat.le_add_right v k)) ≫ G.transition (v + k) :=
+  Functor.ofSequence_map_homOfLE_le_succ G.transition (Nat.le_add_right v k)
 
 /-- Every arrow of the inductive system of levels is a monomorphism. -/
 instance mono_diagram_map {v w : ℕ} (f : v ⟶ w) : Mono (G.diagram.map f) := by
-  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le (leOfHom f)
-  induction k with
-  | zero =>
-    rw [Subsingleton.elim f (𝟙 v), CategoryTheory.Functor.map_id]
-    infer_instance
-  | succ k ih =>
-    rw [Subsingleton.elim f (homOfLE (Nat.le_add_right v (k + 1))),
-      diagram_map_homOfLE_add_succ]
-    exact mono_comp' (ih _) (G.mono_transition (v + k))
+  -- dually, the opposite tower `G.diagram.op` has epimorphic transitions
+  rw [← op_epi_iff]
+  refine Functor.epi_map_homOfLE_op (F := G.diagram.op) (fun n ↦ (op_epi_iff _).2 ?_) (leOfHom f)
+  rw [Quiver.Hom.unop_op, diagram_map_homOfLE_succ]
+  exact G.mono_transition n
 
 /-- **The points of a level of a Barsotti–Tate group, in every later level.** A point of `Gᵥ₊ₖ`
 factors through the arrow `Gᵥ ⟶ Gᵥ₊ₖ` of the inductive system if and only if it is killed by
