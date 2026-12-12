@@ -25,6 +25,8 @@ compacts is the multiple `Measure.haarScalarFactor μ (unitsPiMultHaar Φ) • u
 
 ## Main results
 
+* `TauCeti.measurePreserving_piUnits`: `piUnits` is measure preserving from `unitsPiMultHaar Φ` to
+  the product measure.
 * `TauCeti.integral_unitsPiMultHaar`: `∫ f ∂unitsPiMultHaar Φ = ∫ f ∘ piUnits.symm` over
   `(ℂˣ)^Φ`.
 * `TauCeti.integrable_unitsPiMultHaar_iff`: the same for integrability.
@@ -54,6 +56,25 @@ theorem unitsPiMultHaar_def : unitsPiMultHaar Φ = (Measure.pi fun _ : Φ ↦ co
 instance isHaarMeasure_unitsPiMultHaar : (unitsPiMultHaar Φ).IsHaarMeasure :=
   ContinuousMulEquiv.isHaarMeasure_map _ _
 
+omit [Fintype Φ] in
+/-- `piUnits.symm : (ℂˣ)^Φ → (Φ → ℂ)ˣ` is a measurable embedding. -/
+private theorem measurableEmbedding_piUnits_symm [Finite Φ] :
+    MeasurableEmbedding (ContinuousMulEquiv.piUnits (M := fun _ : Φ ↦ ℂ)).symm := by
+  simpa only [Homeomorph.coe_ofClass] using
+    (Homeomorph.ofClass (ContinuousMulEquiv.piUnits (M := fun _ : Φ ↦ ℂ)).symm).measurableEmbedding
+
+/-- `ContinuousMulEquiv.piUnits` carries `unitsPiMultHaar Φ` to the product of the multiplicative
+Haar measures of the factors. -/
+theorem measurePreserving_piUnits :
+    MeasurePreserving (ContinuousMulEquiv.piUnits (M := fun _ : Φ ↦ ℂ)) (unitsPiMultHaar Φ)
+      (Measure.pi fun _ : Φ ↦ complexUnitsMultHaar) := by
+  have hm : Measurable (ContinuousMulEquiv.piUnits (M := fun _ : Φ ↦ ℂ)) := by
+    simpa only [Homeomorph.coe_ofClass] using
+      (Homeomorph.ofClass (ContinuousMulEquiv.piUnits (M := fun _ : Φ ↦ ℂ))).measurable
+  refine ⟨hm, ?_⟩
+  rw [unitsPiMultHaar_def, Measure.map_map hm (measurableEmbedding_piUnits_symm Φ).measurable]
+  simp only [Function.comp_def, ContinuousMulEquiv.apply_symm_apply, Measure.map_id']
+
 /-- **Change of variables to `(ℂˣ)^Φ`.** Integrals against `unitsPiMultHaar Φ` are integrals of
 `f ∘ piUnits.symm` against the product of the multiplicative Haar measures of the factors. -/
 theorem integral_unitsPiMultHaar {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
@@ -62,9 +83,7 @@ theorem integral_unitsPiMultHaar {E : Type*} [NormedAddCommGroup E] [NormedSpace
       ∫ b, f ((ContinuousMulEquiv.piUnits (M := fun _ : Φ ↦ ℂ)).symm b)
         ∂Measure.pi fun _ : Φ ↦ complexUnitsMultHaar := by
   rw [unitsPiMultHaar_def]
-  simpa only [Homeomorph.toMeasurableEquiv_coe, ContinuousMulEquiv.toHomeomorph_eq_ofClass,
-    Homeomorph.coe_ofClass] using integral_map_equiv
-      (ContinuousMulEquiv.piUnits (M := fun _ : Φ ↦ ℂ)).symm.toHomeomorph.toMeasurableEquiv f
+  exact (measurableEmbedding_piUnits_symm Φ).integral_map f
 
 /-- **Integrability under the change of variables to `(ℂˣ)^Φ`.** `f` is integrable against
 `unitsPiMultHaar Φ` if and only if `f ∘ piUnits.symm` is integrable against the product of the
@@ -75,8 +94,6 @@ theorem integrable_unitsPiMultHaar_iff {ε : Type*} [TopologicalSpace ε] [Conti
       Integrable (f ∘ (ContinuousMulEquiv.piUnits (M := fun _ : Φ ↦ ℂ)).symm)
         (Measure.pi fun _ : Φ ↦ complexUnitsMultHaar) := by
   rw [unitsPiMultHaar_def]
-  simpa only [Homeomorph.toMeasurableEquiv_coe, ContinuousMulEquiv.toHomeomorph_eq_ofClass,
-    Homeomorph.coe_ofClass] using integrable_map_equiv
-      (ContinuousMulEquiv.piUnits (M := fun _ : Φ ↦ ℂ)).symm.toHomeomorph.toMeasurableEquiv f
+  exact (measurableEmbedding_piUnits_symm Φ).integrable_map_iff
 
 end TauCeti
