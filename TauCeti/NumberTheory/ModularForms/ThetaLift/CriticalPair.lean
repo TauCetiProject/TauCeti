@@ -98,8 +98,7 @@ theorem character_apply_of_integralUnitsReduction_eq_one (p : CriticalPair Φ Q 
       v.val.integralUnitsReduction ⟨IdeleGroup.toFiniteIdele (𝓞 E) E x.val, hx⟩ = 1) :
     p.character x = Φ.normOneWeightCharacter (fun w ↦ -(p.negWeight w : ℤ)) x := by
   obtain ⟨ψ, hψ⟩ := p.exists_residueCharacter
-  rw [hψ.apply x hx]
-  simp [hred]
+  exact hψ.apply_of_integralUnitsReduction_eq_one x hx hred
 
 /-- On ideles with trivial finite part, only the weight contributes to the character. -/
 theorem character_apply_of_toFiniteIdele_eq_one (p : CriticalPair Φ Q t B) (x : U)
