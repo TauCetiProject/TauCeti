@@ -549,6 +549,35 @@ theorem cornerMap_surjective (f : A →ₙ+* B) (h : f e = e') (hf : Function.Su
   refine ⟨he.compress x, ?_⟩
   rw [cornerMap_compress, hx, he'.compress_val]
 
+/-- Injectivity on the ambient corner is equivalent to injectivity of the corner map. -/
+theorem injOn_corner_iff_injective_cornerMap {f : A →ₙ+* B} (h : f e = e') :
+    Set.InjOn f (Subsemigroup.corner e) ↔ Function.Injective (he.cornerMap he' f h) := by
+  refine ⟨fun hf x y hxy => Subtype.ext (hf x.property y.property ?_),
+    fun hf x hx y hy hxy => ?_⟩
+  · rw [← val_cornerMap he he' f h, ← val_cornerMap he he' f h, hxy]
+  · let x' : he.Corner := ⟨x, hx⟩
+    let y' : he.Corner := ⟨y, hy⟩
+    refine congrArg Subtype.val (@hf x' y' (Subtype.ext ?_))
+    rwa [val_cornerMap, val_cornerMap]
+
+/-- An injective homomorphism is injective on every idempotent corner. -/
+theorem cornerMap_injective {f : A →ₙ+* B} (h : f e = e') (hf : Function.Injective f) :
+    Function.Injective (he.cornerMap he' f h) :=
+  (he.injOn_corner_iff_injective_cornerMap he' h).mp hf.injOn
+
+/-- A nonunital homomorphism injective on `EAE` is injective on the corner of any idempotent
+`e` with `E * e = e = e * E`. The element `E` need not itself be idempotent. -/
+theorem cornerMap_injective_of_injOn_corner {E : A} (hEe : E * e = e)
+    (heE : e * E = e) {f : A →ₙ+* B} (h : f e = e') (hf : Set.InjOn f (Subsemigroup.corner E)) :
+    Function.Injective (he.cornerMap he' f h) := by
+  apply (he.injOn_corner_iff_injective_cornerMap he' h).mp
+  apply hf.mono
+  rintro _ ⟨a, rfl⟩
+  refine ⟨e * a * e, ?_⟩
+  calc
+    E * (e * a * e) * E = (E * e) * a * (e * E) := by simp only [mul_assoc]
+    _ = e * a * e := by rw [hEe, heE]
+
 /-- A ring equivalence `f` with `f e = e'` restricts to an equivalence between the corners
 `eAe ≃+* e'Be'`. -/
 def cornerEquiv (f : A ≃+* B) (h : f e = e') : he.Corner ≃+* he'.Corner where
@@ -594,6 +623,19 @@ theorem val_cornerAlgHom_apply (f : A →ₐ[R] B) (h : f e = e') (x : he.Corner
 theorem cornerAlgHom_surjective {f : A →ₐ[R] B} (h : f e = e') (hf : Function.Surjective f) :
     Function.Surjective (he.cornerAlgHom he' f h) :=
   he.cornerMap_surjective he' _ h hf
+
+/-- An algebra homomorphism injective on an idempotent corner is injective on every
+smaller idempotent corner. -/
+theorem cornerAlgHom_injective_of_injOn_corner {E : A}
+    (hEe : E * e = e) (heE : e * E = e) {f : A →ₐ[R] B} (h : f e = e')
+    (hf : Set.InjOn f (Subsemigroup.corner E)) :
+    Function.Injective (he.cornerAlgHom he' f h) :=
+  he.cornerMap_injective_of_injOn_corner he' hEe heE h hf
+
+/-- An injective algebra homomorphism is injective on every idempotent corner. -/
+theorem cornerAlgHom_injective {f : A →ₐ[R] B} (h : f e = e') (hf : Function.Injective f) :
+    Function.Injective (he.cornerAlgHom he' f h) :=
+  he.cornerMap_injective he' h hf
 
 /-- An algebra equivalence `f` with `f e = e'` restricts to an equivalence of corner algebras
 `eAe ≃ₐ[R] e'Be'`. -/
