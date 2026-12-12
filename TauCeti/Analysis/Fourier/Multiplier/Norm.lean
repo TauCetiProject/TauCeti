@@ -10,11 +10,11 @@ public import TauCeti.Analysis.Fourier.Multiplier.Basic
 /-!
 # Optimal Fourier multiplier bounds
 
-The extended multiplier norm is the infimum of all finite bounds on the inverse Fourier
-`L¹` core. It is infinite when no bound exists. Every finite upper bound on this infimum
-is itself admissible. This gives the norm rules for sums and composable products without
-assuming that either fibre is Hilbert or reflexive. The infimum-attainment argument follows
-`TauCeti.UMD.cubeBound_iff_beta_le`, using finiteness of the input norm of each core test.
+The extended multiplier norm is the infimum of all finite bounds on inverse transforms of
+integrable frequency data whose inverse transforms belong to `Lᵖ`. It is infinite when no bound
+exists. Every finite upper bound on this infimum is itself admissible. Addition requires `1 ≤ p`,
+and composition requires both multiplier norms to be finite. The fibres are complex Banach
+spaces; neither Hilbert structure nor reflexivity is assumed.
 
 ## References
 
@@ -33,8 +33,9 @@ namespace TauCeti
 
 variable {V X Y Z : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
   [FiniteDimensional ℝ V] [MeasurableSpace V] [BorelSpace V]
-  [NormedAddCommGroup X] [NormedSpace ℂ X] [NormedAddCommGroup Y] [NormedSpace ℂ Y]
-  [NormedAddCommGroup Z] [NormedSpace ℂ Z]
+  [NormedAddCommGroup X] [NormedSpace ℂ X] [CompleteSpace X]
+  [NormedAddCommGroup Y] [NormedSpace ℂ Y] [CompleteSpace Y]
+  [NormedAddCommGroup Z] [NormedSpace ℂ Z] [CompleteSpace Z]
 
 /-- The optimal Fourier multiplier bound, with value infinity when there is no finite bound. -/
 def fourierMultiplierNorm (p : ℝ≥0∞) (m : V → X →L[ℂ] Y) : ℝ≥0∞ :=
@@ -48,8 +49,9 @@ theorem fourierMultiplierNorm_def : fourierMultiplierNorm p m =
 
 /-- An admissible bound bounds the optimal multiplier norm. -/
 theorem FourierMultiplierBound.norm_le (h : FourierMultiplierBound p m C) :
-    fourierMultiplierNorm p m ≤ C :=
-  iInf_le_of_le ⟨C, h⟩ le_rfl
+    fourierMultiplierNorm p m ≤ C := by
+  rw [fourierMultiplierNorm_def]
+  exact iInf_le_of_le ⟨C, h⟩ le_rfl
 
 /-- A lower bound on the multiplier norm can be checked on all admissible constants. -/
 theorem le_fourierMultiplierNorm_iff {b : ℝ≥0∞} : b ≤ fourierMultiplierNorm p m ↔
@@ -58,18 +60,21 @@ theorem le_fourierMultiplierNorm_iff {b : ℝ≥0∞} : b ≤ fourierMultiplierN
 
 /-- A finite constant bounds the multiplier norm exactly when it is admissible. In particular,
 a finite optimal multiplier norm is attained. -/
+-- The attainment argument follows `TauCeti.UMD.cubeBound_iff_beta_le`, using finiteness
+-- of the input seminorm of each core test.
 theorem fourierMultiplierBound_iff_norm_le : FourierMultiplierBound p m C ↔
     fourierMultiplierNorm p m ≤ C := by
   refine ⟨FourierMultiplierBound.norm_le, fun h ↦ ?_⟩
-  obtain ⟨D, _⟩ := iInf_lt_iff.mp (h.trans_lt ENNReal.coe_lt_top :
-    (⨅ D : {D : ℝ≥0 // FourierMultiplierBound p m D}, (D.val : ℝ≥0∞)) < ∞)
+  have hlt : fourierMultiplierNorm p m < ∞ := h.trans_lt ENNReal.coe_lt_top
+  rw [fourierMultiplierNorm_def] at hlt
+  obtain ⟨D, _⟩ := iInf_lt_iff.mp hlt
   have : Nonempty {D : ℝ≥0 // FourierMultiplierBound p m D} := ⟨D⟩
   refine fourierMultiplierBound_iff.2
-    ⟨D.property.isFourierSymbol, fun a ha hap ↦ ⟨(D.property.apply ha hap).1, ?_⟩⟩
+    ⟨D.property.isFourierSymbol, fun a ha hap ↦ ⟨(D.property.memLp_and_eLpNorm_le ha hap).1, ?_⟩⟩
   calc
     _ ≤ fourierMultiplierNorm p m * eLpNorm (𝓕⁻ a) p volume := by
       rw [fourierMultiplierNorm_def, ENNReal.iInf_mul (by simp [hap.eLpNorm_ne_top])]
-      exact le_iInf fun K ↦ (K.property.apply ha hap).2
+      exact le_iInf fun K ↦ (K.property.memLp_and_eLpNorm_le ha hap).2
     _ ≤ C * eLpNorm (𝓕⁻ a) p volume := by gcongr
 
 /-- The nonnegative real value of a finite multiplier norm is an admissible bound. -/
@@ -93,33 +98,60 @@ theorem fourierMultiplierNorm_congr (hmn : m =ᵐ[volume] n) :
 /-- The zero multiplier has norm zero at every exponent. -/
 @[simp]
 theorem fourierMultiplierNorm_zero : fourierMultiplierNorm p (0 : V → X →L[ℂ] Y) = 0 :=
-  le_antisymm fourierMultiplierBound_zero.norm_le zero_le
-
-/-- A constant symbol has multiplier norm at most its operator norm. -/
-theorem _root_.ContinuousLinearMap.fourierMultiplierNorm_const_le
-    [CompleteSpace X] [CompleteSpace Y]
-    (A : X →L[ℂ] Y) : fourierMultiplierNorm p (fun _ : V ↦ A) ≤ ‖A‖₊ :=
-  A.fourierMultiplierBound_const.norm_le
+  le_antisymm (by simpa only [ENNReal.coe_zero] using
+    (fourierMultiplierBound_zero (p := p) (V := V) (X := X) (Y := Y) (C := 0)).norm_le) zero_le
 
 /-- Subadditivity of the Fourier multiplier norm for `1 ≤ p`, including the infinite exponent. -/
-theorem fourierMultiplierNorm_add (hp : 1 ≤ p) (m n : V → X →L[ℂ] Y) :
+theorem fourierMultiplierNorm_add_le (hp : 1 ≤ p) (m n : V → X →L[ℂ] Y) :
     fourierMultiplierNorm p (m + n) ≤ fourierMultiplierNorm p m + fourierMultiplierNorm p n := by
-  by_cases hm : fourierMultiplierNorm p m = ∞
-  · simp [hm]
-  by_cases hn : fourierMultiplierNorm p n = ∞
-  · simp [hn]
-  have h := ((fourierMultiplierBound_norm_toNNReal hm).add
-    (fourierMultiplierBound_norm_toNNReal hn) hp).norm_le
-  simpa only [ENNReal.coe_add, ENNReal.coe_toNNReal hm, ENNReal.coe_toNNReal hn] using h
+  rw [fourierMultiplierNorm_def (m := m), fourierMultiplierNorm_def (m := n)]
+  refine ENNReal.le_iInf_add_iInf fun C D ↦ ?_
+  simpa only [ENNReal.coe_add] using (C.property.add D.property hp).norm_le
+
+/-- The multiplier norm is homogeneous under complex scalar multiplication. -/
+@[simp]
+theorem fourierMultiplierNorm_smul (c : ℂ) (m : V → X →L[ℂ] Y) :
+    fourierMultiplierNorm p (c • m) = ‖c‖ₑ * fourierMultiplierNorm p m := by
+  by_cases hc : c = 0
+  · simp [hc]
+  have hscale (d : ℂ) (hd : d ≠ 0) (k : V → X →L[ℂ] Y) :
+      fourierMultiplierNorm p (d • k) ≤ ‖d‖ₑ * fourierMultiplierNorm p k := by
+    rw [fourierMultiplierNorm_def (m := k),
+      ENNReal.mul_iInf_of_ne (by simpa using hd) (by simp)]
+    refine le_iInf fun C ↦ ?_
+    simpa only [ENNReal.coe_mul, eNorm_eq_nnNorm] using (C.property.smul d).norm_le
+  refine le_antisymm (hscale c hc m) ?_
+  have h := hscale c⁻¹ (inv_ne_zero hc) (c • m)
+  simp only [inv_smul_smul₀ hc, eNorm_inv hc] at h
+  calc
+    ‖c‖ₑ * fourierMultiplierNorm p m ≤
+        ‖c‖ₑ * (‖c‖ₑ⁻¹ * fourierMultiplierNorm p (c • m)) := mul_le_mul_right h _
+    _ = fourierMultiplierNorm p (c • m) := by
+      rw [← mul_assoc, ENNReal.mul_inv_cancel (by simpa using hc) (by simp), one_mul]
+
+/-- Negating a symbol preserves its multiplier norm. -/
+@[simp]
+theorem fourierMultiplierNorm_neg (m : V → X →L[ℂ] Y) :
+    fourierMultiplierNorm p (-m) = fourierMultiplierNorm p m := by
+  simpa using fourierMultiplierNorm_smul (p := p) (-1) m
+
+/-- The triangle inequality for the multiplier norm of a difference when `1 ≤ p`. -/
+theorem fourierMultiplierNorm_sub_le (hp : 1 ≤ p) (m n : V → X →L[ℂ] Y) :
+    fourierMultiplierNorm p (m - n) ≤ fourierMultiplierNorm p m + fourierMultiplierNorm p n := by
+  simpa only [sub_eq_add_neg, fourierMultiplierNorm_neg] using
+    fourierMultiplierNorm_add_le hp m (-n)
 
 /-- Submultiplicativity for composable symbols with finite multiplier norms. No restriction on
 the exponent is needed for the composition rule. -/
-theorem fourierMultiplierNorm_comp (m : V → X →L[ℂ] Y) (n : V → Y →L[ℂ] Z)
+theorem fourierMultiplierNorm_comp_le (m : V → X →L[ℂ] Y) (n : V → Y →L[ℂ] Z)
     (hm : fourierMultiplierNorm p m ≠ ∞) (hn : fourierMultiplierNorm p n ≠ ∞) :
     fourierMultiplierNorm p (fun ξ ↦ (n ξ).comp (m ξ)) ≤
       fourierMultiplierNorm p n * fourierMultiplierNorm p m := by
-  have h := ((fourierMultiplierBound_norm_toNNReal hn).comp
-    (fourierMultiplierBound_norm_toNNReal hm)).norm_le
-  simpa only [ENNReal.coe_mul, ENNReal.coe_toNNReal hn, ENNReal.coe_toNNReal hm] using h
+  obtain ⟨C, hC⟩ := fourierMultiplierNorm_ne_top_iff.mp hm
+  obtain ⟨D, hD⟩ := fourierMultiplierNorm_ne_top_iff.mp hn
+  rw [fourierMultiplierNorm_def (m := n), fourierMultiplierNorm_def (m := m)]
+  refine ENNReal.le_iInf_mul_iInf ⟨⟨D, hD⟩, ENNReal.coe_ne_top⟩
+    ⟨⟨C, hC⟩, ENNReal.coe_ne_top⟩ fun D C ↦ ?_
+  simpa only [ENNReal.coe_mul] using (D.property.comp C.property).norm_le
 
 end TauCeti

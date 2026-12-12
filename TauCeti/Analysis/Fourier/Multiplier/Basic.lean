@@ -8,23 +8,25 @@ module
 public import TauCeti.Analysis.Fourier.Continuous
 import TauCeti.MeasureTheory.Integral.Bochner.OperatorField
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.OperatorField
-import Mathlib.MeasureTheory.Function.LpSeminorm.TriangleInequality
+import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
 
 /-!
 # Bounded Fourier multiplier tests on Banach-valued functions
 
-A symbol is uniformly essentially bounded in operator norm and strongly measurable on each
-vector. Operator-norm measurability is not required. Such a symbol sends every Bochner
+A symbol is uniformly essentially bounded in operator norm, and each fixed-vector orbit is
+almost-everywhere strongly measurable with respect to the specified measure (volume for
+multipliers). Operator-norm measurability is not required. Such a symbol sends every Bochner
 integrable frequency datum to another integrable datum.
 
-`FourierMultiplierBound p m C` tests the estimate with constant `C` on all inverse Fourier
-transforms of integrable data that belong to `Lᵖ`. Its sum and composition rules retain this
-entire core; in particular composition does not require the intermediate physical-space
-function to be integrable. Constant symbols give the usual fibrewise continuous linear maps.
-Symbols and their bounds depend only on almost-everywhere equality.
+`FourierMultiplierBound p m C` tests the estimate with constant `C` on inverse Fourier
+transforms of integrable frequency data, when those inverse transforms belong to `Lᵖ`.
+Its sum and composition rules retain this entire core; in particular composition does not
+require the intermediate physical-space function to be integrable. Constant symbols give the
+usual fibrewise continuous linear maps. Symbols and bounds depend only on
+almost-everywhere equality.
 
-The intended fibres are complex Banach spaces. The predicates are also defined for normed
-spaces, but the Bochner integral convention on incomplete spaces must then be taken into account.
+Multiplier bounds require complex Banach fibres. The symbol predicate is defined for complex
+normed fibres on arbitrary measured frequency domains.
 
 ## References
 
@@ -41,157 +43,215 @@ open scoped ENNReal NNReal FourierTransform
 
 namespace TauCeti
 
-variable {V X Y Z : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
-  [FiniteDimensional ℝ V] [MeasurableSpace V] [BorelSpace V]
+section Symbols
+
+variable {V X Y Z : Type*} [MeasurableSpace V]
   [NormedAddCommGroup X] [NormedSpace ℂ X] [NormedAddCommGroup Y] [NormedSpace ℂ Y]
   [NormedAddCommGroup Z] [NormedSpace ℂ Z]
 
 /-- An operator-valued Fourier symbol has a uniform essential operator-norm bound and
-almost-everywhere strongly measurable orbits on each fixed vector. -/
-def IsFourierSymbol (m : V → X →L[ℂ] Y) : Prop :=
-  (∃ B : ℝ, ∀ᵐ ξ ∂(volume : Measure V), ‖m ξ‖ ≤ B) ∧
-    ∀ x, AEStronglyMeasurable (fun ξ ↦ m ξ x) volume
+almost-everywhere strongly measurable orbits on each fixed vector, with respect to `μ`. -/
+def IsFourierSymbol (μ : Measure V) (m : V → X →L[ℂ] Y) : Prop :=
+  (∃ B : ℝ, ∀ᵐ ξ ∂μ, ‖m ξ‖ ≤ B) ∧
+    ∀ x, AEStronglyMeasurable (fun ξ ↦ m ξ x) μ
 
-variable {m n : V → X →L[ℂ] Y} {p : ℝ≥0∞} {C D : ℝ≥0}
+variable {μ : Measure V} {m n : V → X →L[ℂ] Y}
 
-/-- Characterization of bounded, strongly measurable Fourier symbols. -/
-theorem isFourierSymbol_iff : IsFourierSymbol m ↔
-    (∃ B : ℝ, ∀ᵐ ξ ∂(volume : Measure V), ‖m ξ‖ ≤ B) ∧
-      ∀ x, AEStronglyMeasurable (fun ξ ↦ m ξ x) volume := (Iff.rfl)
+/-- Characterization of uniformly essentially bounded symbols with almost-everywhere strongly
+measurable fixed-vector orbits with respect to `μ`. -/
+theorem isFourierSymbol_iff : IsFourierSymbol μ m ↔
+    (∃ B : ℝ, ∀ᵐ ξ ∂μ, ‖m ξ‖ ≤ B) ∧
+      ∀ x, AEStronglyMeasurable (fun ξ ↦ m ξ x) μ := (Iff.rfl)
 
 /-- Multiplication by a symbol preserves Bochner integrability of frequency data. -/
-theorem IsFourierSymbol.integrable_apply (hm : IsFourierSymbol m) {a : V → X}
-    (ha : Integrable a) : Integrable (fun ξ ↦ m ξ (a ξ)) := by
-  obtain ⟨B, hB⟩ := hm.1
-  exact ha.clm_apply_of_forall hm.2 hB
+theorem IsFourierSymbol.integrable_apply (hm : IsFourierSymbol μ m) {a : V → X}
+    (ha : Integrable a μ) : Integrable (fun ξ ↦ m ξ (a ξ)) μ := by
+  obtain ⟨B, hB⟩ := (isFourierSymbol_iff.mp hm).1
+  exact ha.clm_apply_of_forall (isFourierSymbol_iff.mp hm).2 hB
 
 /-- Almost-everywhere equal symbols have the same boundedness and measurability properties. -/
-theorem IsFourierSymbol.congr (hm : IsFourierSymbol m) (hmn : m =ᵐ[volume] n) :
-    IsFourierSymbol n := by
-  refine ⟨?_, fun x ↦ (hm.2 x).congr (hmn.mono fun ξ hξ ↦ congrArg (fun T ↦ T x) hξ)⟩
-  obtain ⟨B, hB⟩ := hm.1
+theorem IsFourierSymbol.congr (hm : IsFourierSymbol μ m) (hmn : m =ᵐ[μ] n) :
+    IsFourierSymbol μ n := by
+  refine isFourierSymbol_iff.mpr ⟨?_, fun x ↦
+    ((isFourierSymbol_iff.mp hm).2 x).congr (hmn.mono fun ξ hξ ↦ congrArg (fun T ↦ T x) hξ)⟩
+  obtain ⟨B, hB⟩ := (isFourierSymbol_iff.mp hm).1
   exact ⟨B, hB.congr (hmn.mono fun ξ hξ ↦ by rw [hξ])⟩
 
 /-- Every constant operator field is a Fourier symbol. -/
 @[simp]
-theorem _root_.ContinuousLinearMap.isFourierSymbol_const (A : X →L[ℂ] Y) :
-    IsFourierSymbol (fun _ : V ↦ A) :=
-  ⟨⟨‖A‖, Filter.Eventually.of_forall fun _ ↦ le_rfl⟩, fun _ ↦ aestronglyMeasurable_const⟩
+theorem _root_.ContinuousLinearMap.isFourierSymbol_const (A : X →L[ℂ] Y) (μ : Measure V) :
+    IsFourierSymbol μ (fun _ : V ↦ A) :=
+  isFourierSymbol_iff.mpr
+    ⟨⟨‖A‖, Filter.Eventually.of_forall fun _ ↦ le_rfl⟩, fun _ ↦ aestronglyMeasurable_const⟩
+
+/-- The zero operator field is a Fourier symbol for every measure. -/
+@[simp]
+theorem isFourierSymbol_zero : IsFourierSymbol μ (0 : V → X →L[ℂ] Y) := by
+  simpa only [Pi.zero_def] using (0 : X →L[ℂ] Y).isFourierSymbol_const μ
 
 /-- Sums of Fourier symbols are Fourier symbols. -/
-theorem IsFourierSymbol.add (hm : IsFourierSymbol m) (hn : IsFourierSymbol n) :
-    IsFourierSymbol (m + n) := by
-  obtain ⟨B, hB⟩ := hm.1
-  obtain ⟨K, hK⟩ := hn.1
-  refine ⟨⟨B + K, ?_⟩, fun x ↦ (hm.2 x).add (hn.2 x)⟩
-  filter_upwards [hB, hK] with ξ hξ hξ'
-  exact (norm_add_le _ _).trans (add_le_add hξ hξ')
+theorem IsFourierSymbol.add (hm : IsFourierSymbol μ m) (hn : IsFourierSymbol μ n) :
+    IsFourierSymbol μ (m + n) := by
+  obtain ⟨B, hB⟩ := (isFourierSymbol_iff.mp hm).1
+  obtain ⟨K, hK⟩ := (isFourierSymbol_iff.mp hn).1
+  refine isFourierSymbol_iff.mpr ⟨⟨B + K, ?_⟩, fun x ↦ ?_⟩
+  · filter_upwards [hB, hK] with ξ hξ hξ'
+    exact (norm_add_le _ _).trans (add_le_add hξ hξ')
+  · simpa only [FunLike.coe_add, Pi.add_def] using
+      ((isFourierSymbol_iff.mp hm).2 x).add ((isFourierSymbol_iff.mp hn).2 x)
 
 /-- Scalar multiples of Fourier symbols are Fourier symbols. -/
-theorem IsFourierSymbol.smul (hm : IsFourierSymbol m) (c : ℂ) :
-    IsFourierSymbol (c • m) := by
-  obtain ⟨B, hB⟩ := hm.1
-  refine ⟨⟨‖c‖ * B, ?_⟩, fun x ↦ (hm.2 x).const_smul c⟩
-  filter_upwards [hB] with ξ hξ
-  simpa only [Pi.smul_apply, norm_smul] using mul_le_mul_of_nonneg_left hξ (norm_nonneg c)
+theorem IsFourierSymbol.smul (hm : IsFourierSymbol μ m) (c : ℂ) :
+    IsFourierSymbol μ (c • m) := by
+  obtain ⟨B, hB⟩ := (isFourierSymbol_iff.mp hm).1
+  refine isFourierSymbol_iff.mpr ⟨⟨‖c‖ * B, ?_⟩, fun x ↦ ?_⟩
+  · filter_upwards [hB] with ξ hξ
+    simpa only [Pi.smul_apply, norm_smul] using mul_le_mul_of_nonneg_left hξ (norm_nonneg c)
+  · simpa only [FunLike.coe_smul, Pi.smul_def] using
+      ((isFourierSymbol_iff.mp hm).2 x).const_smul c
+
+/-- Negatives of Fourier symbols are Fourier symbols. -/
+theorem IsFourierSymbol.neg (hm : IsFourierSymbol μ m) : IsFourierSymbol μ (-m) := by
+  simpa only [neg_one_smul] using hm.smul (-1)
+
+/-- Differences of Fourier symbols are Fourier symbols. -/
+theorem IsFourierSymbol.sub (hm : IsFourierSymbol μ m) (hn : IsFourierSymbol μ n) :
+    IsFourierSymbol μ (m - n) := by
+  simpa only [sub_eq_add_neg] using hm.add hn.neg
 
 /-- Composable Fourier symbols are closed under pointwise composition. -/
-theorem IsFourierSymbol.comp {n : V → Y →L[ℂ] Z} (hn : IsFourierSymbol n)
-    (hm : IsFourierSymbol m) : IsFourierSymbol (fun ξ ↦ (n ξ).comp (m ξ)) := by
-  obtain ⟨B, hB⟩ := hm.1
-  obtain ⟨K, hK⟩ := hn.1
-  refine ⟨⟨max K 0 * max B 0, ?_⟩, fun x ↦
-    (hm.2 x).clm_apply_of_forall hn.2⟩
-  filter_upwards [hB, hK] with ξ hξ hξ'
-  exact (ContinuousLinearMap.opNorm_comp_le _ _).trans
-    (mul_le_mul (hξ'.trans (le_max_left _ _)) (hξ.trans (le_max_left _ _))
-      (norm_nonneg _) (le_max_right _ _))
+theorem IsFourierSymbol.comp {n : V → Y →L[ℂ] Z} (hn : IsFourierSymbol μ n)
+    (hm : IsFourierSymbol μ m) : IsFourierSymbol μ (fun ξ ↦ (n ξ).comp (m ξ)) := by
+  obtain ⟨B, hB⟩ := (isFourierSymbol_iff.mp hm).1
+  obtain ⟨K, hK⟩ := (isFourierSymbol_iff.mp hn).1
+  refine isFourierSymbol_iff.mpr ⟨⟨max K 0 * max B 0, ?_⟩, fun x ↦ ?_⟩
+  · filter_upwards [hB, hK] with ξ hξ hξ'
+    exact (ContinuousLinearMap.opNorm_comp_le _ _).trans
+      (mul_le_mul (hξ'.trans (le_max_left _ _)) (hξ.trans (le_max_left _ _))
+        (norm_nonneg _) (le_max_right _ _))
+  · simpa only [ContinuousLinearMap.comp_apply] using
+      ((isFourierSymbol_iff.mp hm).2 x).clm_apply_of_forall (isFourierSymbol_iff.mp hn).2
+
+end Symbols
+
+variable {V X Y Z : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
+  [FiniteDimensional ℝ V] [MeasurableSpace V] [BorelSpace V]
+  [NormedAddCommGroup X] [NormedSpace ℂ X]
+  [NormedAddCommGroup Y] [NormedSpace ℂ Y]
+  [NormedAddCommGroup Z] [NormedSpace ℂ Z] [CompleteSpace Z]
 
 /-- A Fourier multiplier estimate on the full inverse Fourier image of integrable data.
-The output is required to belong to `Lᵖ` as well as satisfy the estimate. -/
-def FourierMultiplierBound (p : ℝ≥0∞) (m : V → X →L[ℂ] Y) (C : ℝ≥0) : Prop :=
-  IsFourierSymbol m ∧ ∀ a : V → X, Integrable a → MemLp (𝓕⁻ a) p volume →
+The input inverse transform must belong to `Lᵖ`; the output must also belong to `Lᵖ`
+and satisfy the estimate. -/
+structure FourierMultiplierBound [CompleteSpace X] [CompleteSpace Y] (p : ℝ≥0∞)
+    (m : V → X →L[ℂ] Y) (C : ℝ≥0) : Prop where
+  /-- Essential boundedness and almost-everywhere strong measurability of each fixed-vector
+  orbit with respect to volume. -/
+  isFourierSymbol : IsFourierSymbol volume m
+  /-- The output belongs to `Lᵖ` and satisfies the seminorm bound whenever the frequency datum
+  is integrable and its inverse Fourier transform belongs to `Lᵖ`. -/
+  memLp_and_eLpNorm_le {a : V → X} (ha : Integrable a) (hap : MemLp (𝓕⁻ a) p volume) :
     MemLp (𝓕⁻ (fun ξ ↦ m ξ (a ξ))) p volume ∧
       eLpNorm (𝓕⁻ (fun ξ ↦ m ξ (a ξ))) p volume ≤ C * eLpNorm (𝓕⁻ a) p volume
+
+variable [CompleteSpace X] [CompleteSpace Y]
+  {m n : V → X →L[ℂ] Y} {p : ℝ≥0∞} {C D : ℝ≥0}
 
 /-- Characterization by integrable Fourier data and their inverse transforms. Integrability
 of the multiplied datum follows from the symbol condition. -/
 theorem fourierMultiplierBound_iff : FourierMultiplierBound p m C ↔
-    IsFourierSymbol m ∧ ∀ a : V → X, Integrable a → MemLp (𝓕⁻ a) p volume →
+    IsFourierSymbol volume m ∧ ∀ a : V → X, Integrable a → MemLp (𝓕⁻ a) p volume →
       MemLp (𝓕⁻ (fun ξ ↦ m ξ (a ξ))) p volume ∧
-        eLpNorm (𝓕⁻ (fun ξ ↦ m ξ (a ξ))) p volume ≤ C * eLpNorm (𝓕⁻ a) p volume := (Iff.rfl)
-
-/-- A multiplier bound includes the boundedness and measurability of its symbol. -/
-theorem FourierMultiplierBound.isFourierSymbol (h : FourierMultiplierBound p m C) :
-    IsFourierSymbol m := h.1
-
-/-- Applying the multiplier estimate to an integrable frequency datum. -/
-theorem FourierMultiplierBound.apply (h : FourierMultiplierBound p m C) {a : V → X}
-    (ha : Integrable a) (hap : MemLp (𝓕⁻ a) p volume) :
-    MemLp (𝓕⁻ (fun ξ ↦ m ξ (a ξ))) p volume ∧
-      eLpNorm (𝓕⁻ (fun ξ ↦ m ξ (a ξ))) p volume ≤ C * eLpNorm (𝓕⁻ a) p volume :=
-  h.2 a ha hap
+        eLpNorm (𝓕⁻ (fun ξ ↦ m ξ (a ξ))) p volume ≤ C * eLpNorm (𝓕⁻ a) p volume := by
+  constructor
+  · intro h
+    exact ⟨h.isFourierSymbol, fun a ha hap ↦ h.memLp_and_eLpNorm_le ha hap⟩
+  · rintro ⟨hm, h⟩
+    exact ⟨hm, fun ha hap ↦ h _ ha hap⟩
 
 /-- Enlarging the constant preserves a multiplier bound. -/
 theorem FourierMultiplierBound.mono (h : FourierMultiplierBound p m C) (hCD : C ≤ D) :
     FourierMultiplierBound p m D := by
-  refine ⟨h.1, fun a ha hap ↦ ?_⟩
-  obtain ⟨hmp, hle⟩ := h.apply ha hap
+  refine fourierMultiplierBound_iff.mpr ⟨h.isFourierSymbol, fun a ha hap ↦ ?_⟩
+  obtain ⟨hmp, hle⟩ := h.memLp_and_eLpNorm_le ha hap
   exact ⟨hmp, hle.trans (by gcongr)⟩
 
 /-- Multiplier bounds are unchanged by almost-everywhere changes to the symbol. -/
 theorem FourierMultiplierBound.congr (h : FourierMultiplierBound p m C)
     (hmn : m =ᵐ[volume] n) : FourierMultiplierBound p n C := by
-  refine ⟨h.1.congr hmn, fun a ha hap ↦ ?_⟩
+  refine fourierMultiplierBound_iff.mpr ⟨h.isFourierSymbol.congr hmn, fun a ha hap ↦ ?_⟩
   have heq : 𝓕⁻ (fun ξ ↦ m ξ (a ξ)) = 𝓕⁻ (fun ξ ↦ n ξ (a ξ)) :=
     funext (Real.fourierInv_congr_ae (hmn.mono fun ξ hξ ↦ congrArg (fun T ↦ T (a ξ)) hξ))
-  simpa only [heq] using h.apply ha hap
+  simpa only [heq] using h.memLp_and_eLpNorm_le ha hap
 
-/-- The sum rule for Fourier multiplier estimates. -/
+/-- The sum rule for Fourier multiplier estimates when `1 ≤ p`. -/
 theorem FourierMultiplierBound.add (hm : FourierMultiplierBound p m C)
     (hn : FourierMultiplierBound p n D) (hp : 1 ≤ p) :
     FourierMultiplierBound p (m + n) (C + D) := by
-  refine ⟨hm.1.add hn.1, fun a ha hap ↦ ?_⟩
-  obtain ⟨hmp, hmle⟩ := hm.apply ha hap
-  obtain ⟨hnp, hnle⟩ := hn.apply ha hap
+  refine fourierMultiplierBound_iff.mpr ⟨hm.isFourierSymbol.add hn.isFourierSymbol,
+    fun a ha hap ↦ ?_⟩
+  obtain ⟨hmp, hmle⟩ := hm.memLp_and_eLpNorm_le ha hap
+  obtain ⟨hnp, hnle⟩ := hn.memLp_and_eLpNorm_le ha hap
   have heq : 𝓕⁻ (fun ξ ↦ (m + n) ξ (a ξ)) =
-      𝓕⁻ (fun ξ ↦ m ξ (a ξ)) + 𝓕⁻ (fun ξ ↦ n ξ (a ξ)) :=
-    (hm.1.integrable_apply ha).fourierInv_add (hn.1.integrable_apply ha)
+      𝓕⁻ (fun ξ ↦ m ξ (a ξ)) + 𝓕⁻ (fun ξ ↦ n ξ (a ξ)) := by
+    simpa only [FunLike.coe_add, Pi.add_def] using
+      (hm.isFourierSymbol.integrable_apply ha).fourierInv_add
+        (hn.isFourierSymbol.integrable_apply ha)
   rw [heq]
   exact ⟨hmp.add hnp, (eLpNorm_add_le hp).trans
     (by simpa only [ENNReal.coe_add, add_mul] using add_le_add hmle hnle)⟩
+
+/-- Scaling a symbol scales its multiplier bound by the norm of the scalar. -/
+theorem FourierMultiplierBound.smul (hm : FourierMultiplierBound p m C) (c : ℂ) :
+    FourierMultiplierBound p (c • m) (‖c‖₊ * C) := by
+  refine fourierMultiplierBound_iff.mpr ⟨hm.isFourierSymbol.smul c, fun a ha hap ↦ ?_⟩
+  obtain ⟨hmp, hmle⟩ := hm.memLp_and_eLpNorm_le ha hap
+  have heq : 𝓕⁻ (fun ξ ↦ (c • m) ξ (a ξ)) = c • 𝓕⁻ (fun ξ ↦ m ξ (a ξ)) := by
+    simpa only [FunLike.coe_smul, Pi.smul_def] using
+      Real.fourierInv_const_smul c (fun ξ ↦ m ξ (a ξ))
+  rw [heq, eLpNorm_const_smul, ENNReal.coe_mul, mul_assoc, ← eNorm_eq_nnNorm]
+  exact ⟨hmp.const_smul c, mul_le_mul_right hmle _⟩
+
+/-- Negating a symbol preserves every multiplier bound. -/
+theorem FourierMultiplierBound.neg (hm : FourierMultiplierBound p m C) :
+    FourierMultiplierBound p (-m) C := by
+  simpa using hm.smul (-1)
+
+/-- The difference rule for Fourier multiplier estimates when `1 ≤ p`. -/
+theorem FourierMultiplierBound.sub (hm : FourierMultiplierBound p m C)
+    (hn : FourierMultiplierBound p n D) (hp : 1 ≤ p) :
+    FourierMultiplierBound p (m - n) (C + D) := by
+  simpa only [sub_eq_add_neg] using hm.add hn.neg hp
 
 /-- The product rule for composable Fourier multipliers. -/
 theorem FourierMultiplierBound.comp {n : V → Y →L[ℂ] Z}
     (hn : FourierMultiplierBound p n D) (hm : FourierMultiplierBound p m C) :
     FourierMultiplierBound p (fun ξ ↦ (n ξ).comp (m ξ)) (D * C) := by
-  refine ⟨hn.1.comp hm.1, fun a ha hap ↦ ?_⟩
-  obtain ⟨hmp, hmle⟩ := hm.apply ha hap
-  obtain ⟨hnp, hnle⟩ := hn.apply (hm.1.integrable_apply ha) hmp
+  refine fourierMultiplierBound_iff.mpr ⟨hn.isFourierSymbol.comp hm.isFourierSymbol,
+    fun a ha hap ↦ ?_⟩
+  obtain ⟨hmp, hmle⟩ := hm.memLp_and_eLpNorm_le ha hap
+  obtain ⟨hnp, hnle⟩ := hn.memLp_and_eLpNorm_le (hm.isFourierSymbol.integrable_apply ha) hmp
+  simp only [ContinuousLinearMap.comp_apply]
   refine ⟨hnp, hnle.trans ?_⟩
   rw [ENNReal.coe_mul, mul_assoc]
   gcongr
 
-/-- A constant symbol acts fibrewise, with bound its operator norm. -/
+/-- A constant symbol has multiplier bound its operator norm. For the fibrewise action
+identity, see `ContinuousLinearMap.fourierInv_comp`. -/
 theorem _root_.ContinuousLinearMap.fourierMultiplierBound_const
-    [CompleteSpace X] [CompleteSpace Y]
     (A : X →L[ℂ] Y) : FourierMultiplierBound p (fun _ : V ↦ A) ‖A‖₊ := by
-  refine ⟨A.isFourierSymbol_const, fun a ha hap ↦ ?_⟩
+  refine fourierMultiplierBound_iff.mpr ⟨A.isFourierSymbol_const volume, fun a ha hap ↦ ?_⟩
   have heq : 𝓕⁻ (fun ξ ↦ A (a ξ)) = fun x ↦ A (𝓕⁻ a x) := funext (A.fourierInv_comp ha)
   rw [heq]
-  exact ⟨A.comp_memLp' hap, by
-    simpa only [← coe_nnNorm, ENNReal.ofReal_coe_nnreal] using
-      eLpNorm_le_mul_eLpNorm_of_ae_le_mul
-        (A.continuous.comp_aestronglyMeasurable hap.aestronglyMeasurable)
-        (Filter.Eventually.of_forall fun x ↦ A.le_opNorm (𝓕⁻ a x)) p⟩
+  exact ⟨A.comp_memLp' hap, by simpa only [eNorm_eq_nnNorm] using A.eLpNorm_comp_le⟩
 
 /-- Every nonnegative constant bounds the zero multiplier. -/
 @[simp]
 theorem fourierMultiplierBound_zero : FourierMultiplierBound p (0 : V → X →L[ℂ] Y) C := by
-  refine ⟨(0 : X →L[ℂ] Y).isFourierSymbol_const, fun a _ _ ↦ ?_⟩
+  refine fourierMultiplierBound_iff.mpr ⟨isFourierSymbol_zero, fun a _ _ ↦ ?_⟩
   have hz : 𝓕⁻ (fun _ : V ↦ (0 : Y)) = 0 := by
-    ext x
-    simp [Real.fourierInv_eq]
+    simpa only [zero_smul, Pi.zero_def] using
+      (Real.fourierInv_const_smul (0 : ℂ) (0 : V → Y))
   simp [hz]
 
 end TauCeti
