@@ -187,12 +187,8 @@ is at most `Δ √(n T)`, where `n` is the number of actions. -/
 theorem regret_regretMatchingStrategy_regretMatchingRegret_le {Δ : ℝ} (u : ℕ → ι → ℝ)
     (hu : HasRange u Δ) (T : ℕ) (a : ι) :
     regret (fun t ↦ regretMatchingStrategy (regretMatchingRegret u t)) u T a ≤
-      Δ * √(Fintype.card ι * T) := by
-  have : Nonempty ι := ⟨a⟩
-  refine (regret_regretMatchingStrategy_regretMatchingRegret_le_of_ranges u (fun _ ↦ Δ)
-    (fun t _ ↦ hu.sub_le t) a).trans_eq ?_
-  rw [sum_const, card_range, nsmul_eq_mul,
-    show (Fintype.card ι : ℝ) * (T * Δ ^ 2) = Fintype.card ι * T * Δ ^ 2 by ring,
-    Real.sqrt_mul' _ (sq_nonneg Δ), Real.sqrt_sq hu.nonneg, mul_comm]
+      Δ * √(Fintype.card ι * T) :=
+  hu.regret_le_of_ranges fun δ hδ ↦
+    regret_regretMatchingStrategy_regretMatchingRegret_le_of_ranges u δ hδ a
 
 end TauCeti
