@@ -62,7 +62,12 @@ polynomials of locally bounded degree with a root `r x` of locally constant posi
 `m`, the derivatives of order `m - 1` have the root `r x`, simple at the centre (in the namespace
 `TauCeti.Polynomial`,
 `isRoot_iterate_derivative_pred_and_eval_derivative_ne_zero_of_eventually_rootMultiplicity_eq`);
-this reduces the regularity of roots of constant multiplicity to that of simple roots.
+this reduces the regularity of roots of constant multiplicity to that of simple roots. Also in
+characteristic zero, a nonzero polynomial vanishes at only finitely many natural numbers
+(`Polynomial.eventually_atTop_not_isRoot_natCast`). So `p(k) t(k) = 0` for large `k` forces
+`t(k) = 0` for large `k` when `p ≠ 0`
+(`Polynomial.eventually_eq_zero_of_eventually_eval_natCast_mul_eq_zero`), and forces `p = 0` when
+`t(k) ≠ 0` for infinitely many `k` (`Polynomial.eq_zero_of_eventually_eval_natCast_mul_eq_zero`).
 
 Over an infinite commutative ring `R`, polynomial root counting also implies that no positive
 power sends every nonzero element to `1` (`TauCeti.not_forall_pow_eq_one`), that no two ring
@@ -265,6 +270,30 @@ theorem eval_iterate_derivative_rootMultiplicity_ne_zero [CharZero R] {p : R[X]}
   rw [eval_iterate_derivative_rootMultiplicity, nsmul_eq_mul]
   exact mul_ne_zero (Nat.cast_ne_zero.2 (Nat.factorial_ne_zero _))
     (eval_divByMonic_pow_rootMultiplicity_ne_zero t hp)
+
+/-- In characteristic zero a nonzero polynomial vanishes at only finitely many natural numbers. -/
+theorem eventually_atTop_not_isRoot_natCast [CharZero R] {p : R[X]} (hp : p ≠ 0) :
+    ∀ᶠ k : ℕ in atTop, ¬p.IsRoot (k : R) := by
+  rw [← Nat.cofinite_eq_atTop]
+  exact Nat.cast_injective.tendsto_cofinite.eventually (eventually_cofinite_not_isRoot hp)
+
+/-- In characteristic zero a nonzero polynomial `p` can be cancelled eventually: if
+`p(k) t(k) = 0` for all large `k : ℕ`, then `t(k) = 0` for all large `k`. -/
+theorem eventually_eq_zero_of_eventually_eval_natCast_mul_eq_zero [CharZero R] {p : R[X]}
+    {t : ℕ → R} (hp : p ≠ 0) (h : ∀ᶠ k : ℕ in atTop, p.eval (k : R) * t k = 0) :
+    ∀ᶠ k : ℕ in atTop, t k = 0 := by
+  filter_upwards [eventually_atTop_not_isRoot_natCast hp, h] with k hk hpk
+  exact (mul_eq_zero.1 hpk).resolve_left (mt IsRoot.def.2 hk)
+
+/-- In characteristic zero a polynomial `p` with `p(k) t(k) = 0` for all large `k : ℕ` vanishes
+when `t(k) ≠ 0` for infinitely many `k`. -/
+theorem eq_zero_of_eventually_eval_natCast_mul_eq_zero [CharZero R] {p : R[X]} {t : ℕ → R}
+    (ht : ∃ᶠ k : ℕ in atTop, t k ≠ 0) (h : ∀ᶠ k : ℕ in atTop, p.eval (k : R) * t k = 0) :
+    p = 0 := by
+  by_contra hp
+  obtain ⟨k, htk, hk⟩ :=
+    (ht.and_eventually (eventually_eq_zero_of_eventually_eval_natCast_mul_eq_zero hp h)).exists
+  exact htk hk
 
 end Polynomial
 

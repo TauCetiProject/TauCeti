@@ -14,9 +14,11 @@ import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.NoncommRing
 
 /-!
-# Second-order linear recurrences with variable coefficients
+# Linear recurrences with variable coefficients
 
-This file collects elementary facts about the second-order linear difference equation
+Two solutions of a first-order recurrence `a k * t (k + 1) = b k * t k` with `a k ≠ 0` for
+large `k` are eventually proportional. This file mainly collects elementary facts about the
+second-order linear difference equation
 
   `w (n + 2) + f n * w (n + 1) + g n * w n = 0`
 
@@ -38,6 +40,9 @@ The majorant-step estimate is adapted from B. Braams, `lean-DLMF`
 
 ## Main results
 
+* `TauCeti.eventually_forall_ge_mul_eq_mul_of_mul_eq_mul` — two solutions `s`, `t` of the
+  first-order recurrence `aₖ x(k + 1) = bₖ x(k)` satisfy `t(N) s(k) = s(N) t(k)` for all
+  `k ≥ N`, for every large `N`.
 * `TauCeti.max_mul_norm_sub_le_of_eq_mul_add_mul` — a weighted maximum of the norm and first
   difference grows by at most `r` in a recurrence step close to one with roots `1` and `μ`.
 
@@ -100,6 +105,28 @@ theorem max_mul_norm_sub_le_of_eq_mul_add_mul {K : Type*} [SeminormedRing K]
       _ = (1 + η * (‖μ‖ + ε)) * N := by ring
       _ ≤ r * N := by gcongr
   exact max_le hc' (hx'.trans (by gcongr))
+
+/-! ### First-order recurrences -/
+
+/-- **Solutions of a first-order recurrence are proportional.** If `s` and `t` both satisfy
+`a k * x (k + 1) = b k * x k` for large `k`, and `a k ≠ 0` for large `k`, then for every large
+`N` the ratio `s / t` is frozen from `N` on: `t N * s k = s N * t k` for every `k ≥ N`. -/
+theorem eventually_forall_ge_mul_eq_mul_of_mul_eq_mul {M : Type*} [CommMonoidWithZero M]
+    [IsLeftCancelMulZero M] {a b s t : ℕ → M} (ha : ∀ᶠ k in atTop, a k ≠ 0)
+    (hs : ∀ᶠ k in atTop, a k * s (k + 1) = b k * s k)
+    (ht : ∀ᶠ k in atTop, a k * t (k + 1) = b k * t k) :
+    ∀ᶠ N in atTop, ∀ k ≥ N, t N * s k = s N * t k := by
+  obtain ⟨N₀, hN₀⟩ := eventually_atTop.1 (ha.and (hs.and ht))
+  refine eventually_atTop.2 ⟨N₀, fun N hN k hk ↦ ?_⟩
+  induction k, hk using Nat.le_induction with
+  | base => exact mul_comm _ _
+  | succ k hk ih =>
+    obtain ⟨hak, hsk, htk⟩ := hN₀ k (hN.trans hk)
+    refine mul_left_cancel₀ hak ?_
+    calc a k * (t N * s (k + 1)) = t N * (a k * s (k + 1)) := by ac_rfl
+      _ = b k * (t N * s k) := by rw [hsk]; ac_rfl
+      _ = s N * (a k * t (k + 1)) := by rw [ih, htk]; ac_rfl
+      _ = a k * (s N * t (k + 1)) := by ac_rfl
 
 /-! ### The Casoratian of two solutions -/
 
