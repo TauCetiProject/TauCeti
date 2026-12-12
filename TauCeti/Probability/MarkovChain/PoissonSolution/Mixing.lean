@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Probability.MarkovChain.AsymptoticVariance
 public import TauCeti.Probability.MarkovChain.Mixing
-import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.Topology.Instances.Matrix
 import TauCeti.MeasureTheory.Measure.TotalVariation.Basic
 import TauCeti.MeasureTheory.Measure.TotalVariation.Integral
@@ -31,9 +30,6 @@ and `TauCeti.Probability.MarkovChain.AsymptoticVariance`, `g` solves the Poisson
 
 ## Main results
 
-* `Antitone.summable_of_le_half_pow`, `Antitone.tsum_le_of_le_half_pow`: an antitone sequence
-  with `u (k T) ≤ 2⁻ᵏ` has sum at most `2 T`, and is summable if it is nonnegative.
-* `ProbabilityTheory.Kernel.tsum_tvBetweenStarts_le`: under `t_mix(1/4) ≤ T`, `Σ_t D(t) ≤ 2 T`.
 * `ProbabilityTheory.Kernel.abs_transitionMatrix_pow_sub_stationaryMatrix_apply_le`:
   `|(P ^ t - Π) x y| ≤ d(t)`.
 * `ProbabilityTheory.Kernel.hasSum_transitionMatrix_pow_sub_stationaryMatrix`: under
@@ -57,112 +53,10 @@ noncomputable section
 open Finset MeasureTheory
 open scoped Matrix
 
-/-- **Block decay bounds the partial sums.** If `u` is antitone and `u (k * T) ≤ 2⁻ᵏ` for every
-`k`, then the partial sums of `u` are at most `2 T`. For `T = 0` the hypothesis forces `u ≤ 0`. -/
-theorem Antitone.sum_range_le_of_le_half_pow {u : ℕ → ℝ} (hu : Antitone u) {T : ℕ}
-    (hT : ∀ k, u (k * T) ≤ (1 / 2) ^ k) (n : ℕ) :
-    ∑ t ∈ range n, u t ≤ 2 * T := by
-  rcases Nat.eq_zero_or_pos T with rfl | hT0
-  · -- `u 0 ≤ 2⁻ᵏ` for every `k`, so `u 0 ≤ 0` and `u ≤ 0`.
-    have hu0 : u 0 ≤ 0 := by
-      refine le_of_forall_pos_lt_add fun ε hε ↦ ?_
-      obtain ⟨k, hk⟩ := exists_pow_lt_of_lt_one hε (by norm_num : (1 / 2 : ℝ) < 1)
-      simpa using (hT k).trans_lt hk
-    simpa using sum_nonpos fun t _ ↦ (hu (Nat.zero_le t)).trans hu0
-  -- `u t ≤ v t = 2^(-⌊t / T⌋)`, and `v` sums to `T` on each block `[k T, (k + 1) T)`.
-  set v : ℕ → ℝ := fun t ↦ (1 / 2) ^ (t / T) with hv
-  have huv (t : ℕ) : u t ≤ v t := (hu (Nat.div_mul_le_self t T)).trans (hT (t / T))
-  have hblock : ∀ K, ∑ t ∈ range (K * T), v t = ∑ k ∈ range K, T * (1 / 2 : ℝ) ^ k := by
-    intro K
-    induction K with
-    | zero => simp
-    | succ K ih =>
-      rw [Nat.succ_mul, sum_range_add, sum_range_succ, ih]
-      congr 1
-      have hdiv (j : ℕ) (hj : j ∈ range T) : (K * T + j) / T = K := by
-        rw [add_comm, Nat.add_mul_div_right _ _ hT0, Nat.div_eq_of_lt (mem_range.1 hj), zero_add]
-      rw [sum_congr rfl fun j hj ↦ show v (K * T + j) = (1 / 2) ^ K by simp only [hv, hdiv j hj]]
-      simp
-  calc ∑ t ∈ range n, u t ≤ ∑ t ∈ range n, v t := sum_le_sum fun t _ ↦ huv t
-    _ ≤ ∑ t ∈ range (n * T), v t :=
-        sum_le_sum_of_subset_of_nonneg (range_subset_range.2 (Nat.le_mul_of_pos_right n hT0))
-          fun t _ _ ↦ by positivity
-    _ = T * ∑ k ∈ range n, (1 / 2 : ℝ) ^ k := by rw [hblock, mul_sum]
-    _ ≤ T * 2 := mul_le_mul_of_nonneg_left (sum_geometric_two_le n) (Nat.cast_nonneg T)
-    _ = 2 * T := mul_comm _ _
-
-/-- **Block decay gives a summable sequence.** If `u` is antitone and nonnegative and
-`u (k * T) ≤ 2⁻ᵏ` for every `k`, then `u` is summable. -/
-theorem Antitone.summable_of_le_half_pow {u : ℕ → ℝ} (hu : Antitone u) (h0 : ∀ t, 0 ≤ u t)
-    {T : ℕ} (hT : ∀ k, u (k * T) ≤ (1 / 2) ^ k) : Summable u :=
-  summable_of_sum_range_le h0 (hu.sum_range_le_of_le_half_pow hT)
-
-/-- **Block decay bounds the sum.** If `u` is antitone and `u (k * T) ≤ 2⁻ᵏ` for every `k`, then
-`Σ_t u t ≤ 2 T` (the sum is the junk value `0` if `u` is not summable). -/
-theorem Antitone.tsum_le_of_le_half_pow {u : ℕ → ℝ} (hu : Antitone u) {T : ℕ}
-    (hT : ∀ k, u (k * T) ≤ (1 / 2) ^ k) : ∑' t, u t ≤ 2 * T := by
-  by_cases hs : Summable u
-  · exact hs.tsum_le_of_sum_range_le (hu.sum_range_le_of_le_half_pow hT)
-  · rw [tsum_eq_zero_of_not_summable hs]
-    positivity
-
-/-- On a finite space with measurable singletons, if `|f x - f y| ≤ c` for all points, the
-means of `f` under two probability measures differ by at most `c` times half their total
-variation distance. -/
-theorem MeasureTheory.abs_integral_sub_integral_le_mul_tvDist_div_two_of_abs_sub_le
-    {S : Type*} [Finite S] [MeasurableSpace S] [MeasurableSingletonClass S] {μ ν : Measure S}
-    [IsProbabilityMeasure μ] [IsProbabilityMeasure ν] {f : S → ℝ} {c : ℝ}
-    (hf : ∀ x y, |f x - f y| ≤ c) : |∫ y, f y ∂μ - ∫ y, f y ∂ν| ≤ c * (tvDist μ ν / 2) := by
-  have : Nonempty S := nonempty_of_isProbabilityMeasure μ
-  have := Fintype.ofFinite S
-  obtain ⟨x₀, -, hx₀⟩ := exists_min_image univ f univ_nonempty
-  obtain ⟨x₁, -, hx₁⟩ := exists_max_image univ f univ_nonempty
-  have hmem (y : S) : f y ∈ Set.Icc (f x₀) (f x₁) := ⟨hx₀ y (mem_univ y), hx₁ y (mem_univ y)⟩
-  have hfm : AEStronglyMeasurable f μ := Measurable.of_discrete.aestronglyMeasurable
-  refine (abs_integral_sub_integral_le_mul_tvDist_div_two (by simp) hfm
-    Measurable.of_discrete.aestronglyMeasurable (.of_forall hmem) (.of_forall hmem)).trans ?_
-  exact mul_le_mul_of_nonneg_right ((le_abs_self _).trans (hf x₁ x₀))
-    (div_nonneg tvDist_nonneg zero_le_two)
-
 namespace ProbabilityTheory.Kernel
 
 variable {S : Type*} [MeasurableSpace S] [MeasurableSingletonClass S]
   {κ : Kernel S S} [IsMarkovKernel κ] {π : Measure S} [IsProbabilityMeasure π] {T : ℕ}
-
-/-! ### Summing the distances -/
-
-section Distances
-
-variable [Finite S]
-
-/-- Under `t_mix(1/4) ≤ T`, the distance between starts after `k T` steps is at most `2⁻ᵏ`. -/
-theorem tvBetweenStarts_mul_le_half_pow (hT : κ.mixingTime π (1 / 4) ≤ T) (k : ℕ) :
-    κ.tvBetweenStarts (k * T) ≤ (1 / 2) ^ k := by
-  have hd : κ.tvToStationary π T ≤ 1 / 4 := by
-    have : Nonempty S := nonempty_of_isProbabilityMeasure π
-    exact mixingTime_le_iff.1 hT
-  refine (tvBetweenStarts_mul_le k).trans (pow_le_pow_left₀ tvBetweenStarts_nonneg ?_ k)
-  linarith [tvBetweenStarts_le_two_mul_tvToStationary (κ := κ) (π := π) (t := T)]
-
-/-- Under `t_mix(1/4) ≤ T`, the distances between starts are summable. -/
-theorem summable_tvBetweenStarts (hT : κ.mixingTime π (1 / 4) ≤ T) :
-    Summable κ.tvBetweenStarts :=
-  tvBetweenStarts_antitone.summable_of_le_half_pow (fun _ ↦ tvBetweenStarts_nonneg)
-    (tvBetweenStarts_mul_le_half_pow hT)
-
-/-- Under `t_mix(1/4) ≤ T`, the distances between starts sum to at most `2 T`. -/
-theorem tsum_tvBetweenStarts_le (hT : κ.mixingTime π (1 / 4) ≤ T) :
-    ∑' t, κ.tvBetweenStarts t ≤ 2 * T :=
-  tvBetweenStarts_antitone.tsum_le_of_le_half_pow (tvBetweenStarts_mul_le_half_pow hT)
-
-/-- For a stationary probability `π` with `t_mix(1/4) ≤ T`, the distances to stationarity are
-summable. -/
-theorem summable_tvToStationary (hπ : κ.Invariant π) (hT : κ.mixingTime π (1 / 4) ≤ T) :
-    Summable (κ.tvToStationary π) :=
-  (summable_tvBetweenStarts hT).of_nonneg_of_le (fun _ ↦ tvToStationary_nonneg)
-    fun _ ↦ tvToStationary_le_tvBetweenStarts κ hπ
-
-end Distances
 
 /-! ### Entries and averages of the centred powers -/
 
@@ -195,7 +89,7 @@ theorem abs_transitionMatrix_pow_sub_stationaryMatrix_mulVec_apply_le {f : S →
     |((κ.transitionMatrix ^ t - π.stationaryMatrix) *ᵥ f) x| ≤ c * κ.tvToStationary π t := by
   have hc : 0 ≤ c := (abs_nonneg _).trans (hf x x)
   rw [transitionMatrix_pow_sub_stationaryMatrix_mulVec_apply]
-  exact (abs_integral_sub_integral_le_mul_tvDist_div_two_of_abs_sub_le hf).trans
+  exact (abs_integral_sub_integral_le_mul_tvDist_div_two_of_abs_sub_le (by simp) hf).trans
     (mul_le_mul_of_nonneg_left (κ.tvDist_pow_apply_div_two_le_tvToStationary x) hc)
 
 /-- For `f` of oscillation at most `c`, `|(P ^ t f) x - (P ^ t f) y| ≤ c D(t)`. -/
@@ -205,7 +99,7 @@ theorem abs_transitionMatrix_pow_mulVec_sub_le {f : S → ℝ} {c : ℝ}
       c * κ.tvBetweenStarts t := by
   have hc : 0 ≤ c := (abs_nonneg _).trans (hf x x)
   rw [← transitionMatrix_pow, transitionMatrix_mulVec]
-  exact (abs_integral_sub_integral_le_mul_tvDist_div_two_of_abs_sub_le hf).trans
+  exact (abs_integral_sub_integral_le_mul_tvDist_div_two_of_abs_sub_le (by simp) hf).trans
     (mul_le_mul_of_nonneg_left (κ.tvDist_pow_apply_div_two_le_tvBetweenStarts x y) hc)
 
 /-! ### The fundamental matrix as a series -/
