@@ -115,16 +115,39 @@ instance isClosedImmersion_affineBlowupBaseChangeHom :
   rw [affineBlowupBaseChangeHom]
   infer_instance
 
-/-- **Blowing up commutes with flat base change**: for flat `S`, the comparison
-`Proj S[(IS)t] ⟶ Spec S ×_{Spec R} Proj R[It]` is an isomorphism. -/
-instance isIso_affineBlowupBaseChangeHom [Module.Flat R S] :
+/-- **Blowing up commutes with base change when the comparison of Rees algebras is injective**:
+the comparison `Proj S[(IS)t] ⟶ Spec S ×_{Spec R} Proj R[It]` is an isomorphism whenever
+`reesAlgebra.baseChangeHom I S` is injective. -/
+theorem isIso_affineBlowupBaseChangeHom_of_injective
+    (hinj : Function.Injective (reesAlgebra.baseChangeHom I S)) :
     IsIso (affineBlowupBaseChangeHom I S) := by
-  have := (Proj.mapIso (baseChangeGradedAlgHom I S).toGradedRingHom
-    (baseChangeGradedAlgHomSymm I S).toGradedRingHom
-    (baseChangeGradedAlgHom_rightInverse I S) (baseChangeGradedAlgHom_leftInverse I S)).isIso_hom
+  have := (Proj.mapIso (reesAlgebra.baseChangeGradedAlgHom I S).toGradedRingHom
+    (reesAlgebra.baseChangeGradedAlgHomSymmOfInjective I S hinj).toGradedRingHom
+    (reesAlgebra.baseChangeGradedAlgHom_rightInverse_of_injective I S hinj)
+    (reesAlgebra.baseChangeGradedAlgHom_leftInverse_of_injective I S hinj)).isIso_hom
   rw [Proj.mapIso_hom] at this
   rw [affineBlowupBaseChangeHom]
   infer_instance
+
+/-- **Blowing up commutes with flat base change**: for flat `S`, the comparison
+`Proj S[(IS)t] ⟶ Spec S ×_{Spec R} Proj R[It]` is an isomorphism. -/
+instance isIso_affineBlowupBaseChangeHom [Module.Flat R S] :
+    IsIso (affineBlowupBaseChangeHom I S) :=
+  isIso_affineBlowupBaseChangeHom_of_injective I S (reesAlgebra.baseChangeHom_injective I S)
+
+/-- **The blowup of `Spec S` along `V(IS)` is the base change of the blowup of `Spec R` along
+`V(I)`** whenever the comparison of Rees algebras is injective: the square formed by the projection
+of the comparison to `Proj R[It]` and the structure morphisms over `Spec S ⟶ Spec R` is
+cartesian. -/
+theorem isPullback_affineBlowup_of_injective
+    (hinj : Function.Injective (reesAlgebra.baseChangeHom I S)) :
+    IsPullback (affineBlowupBaseChangeHom I S ≫ pullback.fst _ _)
+      (Proj.toSpecCoeff (grade (I.map (algebraMap R S)))) (Proj.toSpecCoeff (grade I))
+      (Spec.map (CommRingCat.ofHom (algebraMap R S))) := by
+  have := isIso_affineBlowupBaseChangeHom_of_injective I S hinj
+  refine IsPullback.of_iso_pullback ⟨?_⟩ (asIso (affineBlowupBaseChangeHom I S)) rfl
+    (affineBlowupBaseChangeHom_snd I S)
+  rw [← affineBlowupBaseChangeHom_snd, Category.assoc, Category.assoc, pullback.condition]
 
 /-- **The blowup of `Spec S` along `V(IS)` is the base change of the blowup of `Spec R` along
 `V(I)`**, for flat `S`: the square formed by the projection of the comparison to `Proj R[It]`
@@ -132,10 +155,8 @@ and the structure morphisms of the two blowups over `Spec S ⟶ Spec R` is carte
 theorem isPullback_affineBlowup_of_flat [Module.Flat R S] :
     IsPullback (affineBlowupBaseChangeHom I S ≫ pullback.fst _ _)
       (Proj.toSpecCoeff (grade (I.map (algebraMap R S)))) (Proj.toSpecCoeff (grade I))
-      (Spec.map (CommRingCat.ofHom (algebraMap R S))) := by
-  refine IsPullback.of_iso_pullback ⟨?_⟩ (asIso (affineBlowupBaseChangeHom I S)) rfl
-    (affineBlowupBaseChangeHom_snd I S)
-  rw [← affineBlowupBaseChangeHom_snd, Category.assoc, Category.assoc, pullback.condition]
+      (Spec.map (CommRingCat.ofHom (algebraMap R S))) :=
+  isPullback_affineBlowup_of_injective I S (reesAlgebra.baseChangeHom_injective I S)
 
 section ClosedPoint
 
