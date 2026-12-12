@@ -227,15 +227,12 @@ theorem det_ne_zero_and_sub_mem_of_mapsTo_interior_of_fintype {ι : Type*} [Fint
     mulVec_sub_mulVec_add_one_sub_mul_mulVec_sub A R
       (mulVec_nonsing_inv_mulVec (isUnit_iff_ne_zero.2 hA) b)
   -- The iterates of the affine map from a point of the box stay in it and tend to the error.
+  have hmaps : Set.MapsTo (fun y ↦ (1 - R * A) *ᵥ y + R *ᵥ (b - A *ᵥ x)) (box X) (box X) :=
+    fun y hy ↦ Set.mem_of_eq_of_mem (add_comm _ _) (interior_subset (h y hy))
   have hiter (k : ℕ) :
       stationaryIterate (1 - R * A) (R *ᵥ (b - A *ᵥ x)) (fun i ↦ (X i).fst) k ∈ box X := by
-    induction k with
-    | zero =>
-      rw [stationaryIterate_zero]
-      exact fst_mem_box X
-    | succ k ih =>
-      rw [stationaryIterate_succ, add_comm]
-      exact interior_subset (h _ ih)
+    rw [stationaryIterate_def]
+    exact hmaps.iterate k (fst_mem_box X)
   rw [Complex.coe_algebraMap, ← isTopologicallyNilpotent_iff_spectralRadius_map_lt_one] at hρ
   have hlim := tendsto_stationaryIterate_of_isFixedPt (1 - R * A) (R *ᵥ (b - A *ᵥ x))
     (fun i ↦ (X i).fst) hρ (x := A⁻¹ *ᵥ b - x) (by rw [Function.IsFixedPt, add_comm, hfix])
