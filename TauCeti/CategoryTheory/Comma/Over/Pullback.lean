@@ -9,6 +9,7 @@ public import Mathlib.CategoryTheory.Functor.ReflectsIso.Jointly
 public import Mathlib.CategoryTheory.MorphismProperty.Limits
 public import TauCeti.CategoryTheory.Comma.Over
 public import TauCeti.CategoryTheory.Limits.Shapes.Pullback.EqToHom
+import TauCeti.CategoryTheory.Adjunction.Mates
 
 /-!
 # Base change in over categories: coherence, commuting squares, faithfulness, and epimorphisms
@@ -126,6 +127,45 @@ end
 section Coherence
 
 attribute [local instance] hasPullback_of_right_iso
+
+/-- Transposing a morphism into successive pullbacks agrees with transposing into the pullback
+along the composite, after identifying the two objects over the base. -/
+theorem pullbackComp_homEquiv_symm {S S' S'' : C} (g : S' ⟶ S) (h : S'' ⟶ S')
+    [HasPullbacksAlong g] [HasPullbacksAlong h] (T : Over S'') (P : Over S)
+    (ψ : T ⟶ (pullback h).obj ((pullback g).obj P)) :
+    ((mapPullbackAdj (h ≫ g)).homEquiv T P).symm
+      (ψ ≫ (pullbackComp h g).inv.app P) =
+      (mapComp h g).hom.app T ≫
+        ((mapPullbackAdj g).homEquiv ((map h).obj T) P).symm
+          (((mapPullbackAdj h).homEquiv T ((pullback g).obj P)).symm ψ) := by
+  let adjIter := (mapPullbackAdj h).comp (mapPullbackAdj g)
+  let adjComp := mapPullbackAdj (h ≫ g)
+  have hinv : (pullbackComp h g).inv = conjugateEquiv adjIter adjComp (mapComp h g).hom := by
+    rw [pullbackComp, conjugateIsoEquiv_apply_inv, Iso.symm_inv]
+  let ψAdj := (adjIter.homEquiv T P).symm ψ
+  have hψ := Adjunction.homEquiv_conjugateEquiv adjIter adjComp (mapComp h g).hom ψAdj
+  have he : adjIter.homEquiv T P ψAdj = ψ := (adjIter.homEquiv T P).apply_symm_apply ψ
+  rw [he, ← hinv] at hψ
+  apply (adjComp.homEquiv T P).symm_apply_eq.mpr
+  simpa only [adjIter, ψAdj, Adjunction.comp_homEquiv, Equiv.symm_trans, Equiv.trans_apply]
+    using hψ
+
+/-- Reassociating a base change past two successive pullbacks agrees with first
+identifying the composite in the slice category and then applying the pullback map. -/
+theorem pullback_map_mapComp_inv_app_left_comp [HasPullbacks C] {X S S' S'' : C}
+    (f : X ⟶ S) (g : S' ⟶ S) (h : S'' ⟶ S') (T : Over S'') :
+    ((pullback f).map ((mapComp h g).inv.app T)).left ≫
+        (pullbackRightPullbackFstIso (h ≫ g) f T.hom).inv ≫
+          Limits.pullback.map T.hom (Limits.pullback.fst (h ≫ g) f)
+            T.hom (Limits.pullback.fst h (Limits.pullback.fst g f))
+            (𝟙 T.left) (pullbackRightPullbackFstIso g f h).inv (𝟙 S'') (by simp) (by simp) =
+      (pullbackRightPullbackFstIso g f (T.hom ≫ h)).inv ≫
+        (pullbackRightPullbackFstIso h (Limits.pullback.fst g f) T.hom).inv := by
+  apply Limits.pullback.hom_ext
+  · simp [Category.assoc]
+  · apply Limits.pullback.hom_ext
+    · simp [Category.assoc]
+    · apply Limits.pullback.hom_ext <;> simp [Category.assoc]
 
 /-- Base change along `f : X ⟶ Y` of the identification `pullbackId` of base change along the
 identity is the composition isomorphism `pullbackComp f (𝟙 Y)`, up to the equality
