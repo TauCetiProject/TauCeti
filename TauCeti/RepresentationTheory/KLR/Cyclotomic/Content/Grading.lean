@@ -112,6 +112,15 @@ theorem val_contentMkGradedAlgHom_apply [Fact P.IsHomogeneous] (ν : I →₀ �
     (contentMkGradedAlgHom P Λ ν x).val = mkAlgHom x.val :=
   val_contentMkAlgHom_apply ν x
 
+/-- Compression to a fixed-content cyclotomic block preserves degrees, for all parameters. -/
+theorem compressAlgHom_mkAlgHom_contentIdempotent_mem_contentGradedPiece (ν : I →₀ ℕ) {d : ℤ}
+    {a : CyclotomicQuiverHeckeAlgebra P n Λ} (ha : a ∈ gradedPiece P n Λ d) :
+    (isIdempotentElem_mkAlgHom_contentIdempotent (P := P) (n := n) (Λ := Λ) ν).compressAlgHom k
+      (isMulCentral_mkAlgHom_contentIdempotent ν) a ∈ contentGradedPiece P Λ ν d := by
+  rw [IsIdempotentElem.compressAlgHom_apply, contentGradedPiece_def]
+  exact IsIdempotentElem.compress_mem_grading _ _ (mkAlgHom_contentIdempotent_mem_gradedPiece P Λ ν)
+    ha
+
 /-- Projection onto a fixed-content cyclotomic block preserves degrees. -/
 def contentProjection [Fact P.IsHomogeneous] (ν : I →₀ ℕ) :
     gradedPiece P n Λ →ₐᵍ[k] contentGradedPiece P Λ (n := n) ν := by

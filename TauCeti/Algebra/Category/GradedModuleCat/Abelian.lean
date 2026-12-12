@@ -377,4 +377,15 @@ theorem shortExact_cokernelπ [Mono f] :
   exact := exact_iff.mpr (LinearMap.exact_map_mkQ_range f.hom)
   epi_g := (epi_iff_surjective _).mpr (Submodule.mkQ_surjective _)
 
+/-- A functor of graded module categories preserves exact sequences when, after forgetting the
+gradings, it agrees with an exact functor of module categories. -/
+theorem map_exact_of_compToModuleCatIso {B : Type*} [Ring B] [Algebra k B]
+    {ℬ : ℤ → Submodule k B} {F : GradedModuleCat.{v} 𝒜 ⥤ GradedModuleCat.{w} ℬ}
+    [F.PreservesZeroMorphisms] {G : ModuleCat.{v} A ⥤ ModuleCat.{w} B}
+    [G.PreservesZeroMorphisms] [PreservesFiniteLimits G] [PreservesFiniteColimits G]
+    (e : F ⋙ toModuleCat ≅ toModuleCat ⋙ G) {S : ShortComplex (GradedModuleCat.{v} 𝒜)}
+    (hS : S.Exact) : (S.map F).Exact := by
+  rw [← (S.map F).exact_map_iff_of_faithful toModuleCat]
+  exact (ShortComplex.exact_iff_of_iso (S.mapNatIso e)).2 ((hS.map toModuleCat).map G)
+
 end TauCeti.GradedModuleCat
