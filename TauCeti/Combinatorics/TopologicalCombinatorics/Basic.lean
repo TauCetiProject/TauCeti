@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.BigOperators.Pi
+public import Mathlib.Data.Fintype.Perm
 public import Mathlib.Data.Fintype.Pi
 public import Mathlib.Data.Int.Interval
 public import Mathlib.Logic.Equiv.Defs
+import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 
 /-!
@@ -20,15 +22,18 @@ unit vectors `Pi.single i 1` in the order specified by a permutation. `sum_kuhnV
 that this operation preserves the coordinate sum. `kuhnVertex_injective` distinguishes the
 vertices by the sum of their coordinates weighted by the coordinate indices.
 
+`kuhnVertex_apply` computes a coordinate of a staircase vertex by counting the steps taken
+so far that raise and that lower it.
+
 For `N > 0`, `simplexGrid` is the vertex set of the Kuhn triangulation of the scaled
-simplex. The staircase chains that stay in `simplexGrid` span its maximal simplices.
-This triangulation provides the cells for Sperner labellings; see H. W. Kuhn,
+simplex. The staircase chains that stay in `simplexGrid` span its maximal simplices, the cells
+`kuhnCells n N`. This triangulation provides the cells for Sperner labellings; see H. W. Kuhn,
 *Some combinatorial lemmas in topology* (1960).
 -/
 
 public section
 
-open scoped BigOperators
+open scoped BigOperators Finset
 
 namespace TauCeti.TopologicalCombinatorics
 
@@ -122,6 +127,36 @@ theorem kuhnVertex_injective {n : ℕ} (v : Fin (n + 1) → ℤ) (σ : Equiv.Per
 @[simp] theorem kuhnVertex_inj {n : ℕ} {v : Fin (n + 1) → ℤ} {σ : Equiv.Perm (Fin n)}
     {s t : Fin (n + 1)} : kuhnVertex v σ s = kuhnVertex v σ t ↔ s = t :=
   (kuhnVertex_injective v σ).eq_iff
+
+/-- The `i`-th coordinate of a staircase vertex: the base coordinate, plus one for each step so far
+that raises coordinate `i`, minus one for each step so far that lowers it. -/
+theorem kuhnVertex_apply {n : ℕ} (v : Fin (n + 1) → ℤ) (σ : Equiv.Perm (Fin n))
+    (t i : Fin (n + 1)) :
+    kuhnVertex v σ t i = v i + #{k | k.castSucc < t ∧ i = (σ k).castSucc} -
+      #{k | k.castSucc < t ∧ i = (σ k).succ} := by
+  simp [kuhnVertex, Finset.sum_apply, Pi.single_apply, Finset.sum_sub_distrib, Finset.sum_boole,
+    Finset.filter_filter, add_sub_assoc]
+
+/-- The cells of the `N`-th staircase subdivision of the standard `n`-simplex: the pairs `(v, σ)`
+of a base point and a permutation all of whose staircase vertices `kuhnVertex v σ t` lie in
+`simplexGrid n N`. -/
+def kuhnCells (n N : ℕ) : Finset ((Fin (n + 1) → ℤ) × Equiv.Perm (Fin n)) :=
+  (simplexGrid n N ×ˢ Finset.univ).filter fun c => ∀ t, kuhnVertex c.1 c.2 t ∈ simplexGrid n N
+
+/-- A pair `(v, σ)` is a cell when all its staircase vertices lie in the grid. -/
+@[simp] theorem mem_kuhnCells {n N : ℕ} {c : (Fin (n + 1) → ℤ) × Equiv.Perm (Fin n)} :
+    c ∈ kuhnCells n N ↔ ∀ t, kuhnVertex c.1 c.2 t ∈ simplexGrid n N := by
+  simp only [kuhnCells, Finset.mem_filter, Finset.mem_product, Finset.mem_univ, and_true,
+    and_iff_right_iff_imp]
+  intro h
+  simpa using h 0
+
+/-- A pair `(v, σ)` whose base point has coordinate sum `N` is a cell exactly when all its
+staircase vertices have nonnegative coordinates. -/
+theorem mk_mem_kuhnCells_iff {n N : ℕ} {v : Fin (n + 1) → ℤ} {σ : Equiv.Perm (Fin n)} :
+    (v, σ) ∈ kuhnCells n N ↔ ∑ i, v i = (N : ℤ) ∧ ∀ t i, 0 ≤ kuhnVertex v σ t i := by
+  simp only [mem_kuhnCells, mem_simplexGrid, sum_kuhnVertex]
+  exact ⟨fun h => ⟨(h 0).2, fun t => (h t).1⟩, fun h t => ⟨h.2 t, h.1⟩⟩
 
 end TopologicalCombinatorics
 
