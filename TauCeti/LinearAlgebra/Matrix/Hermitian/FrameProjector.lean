@@ -36,6 +36,13 @@ noncomputable def frameProjector (J : Matrix n n R) (X : Matrix n m R) : Matrix 
 theorem frameProjector_def (J : Matrix n n R) (X : Matrix n m R) :
     frameProjector J X = X * ((Xᴴ * J * X)⁻¹ * (Xᴴ * J)) := (rfl)
 
+/-- The frame projector is zero when the Gram matrix is not a unit. -/
+@[simp]
+theorem frameProjector_of_not_isUnit {J : Matrix n n R} {X : Matrix n m R}
+    (hX : ¬IsUnit (Xᴴ * J * X)) : frameProjector J X = 0 := by
+  rw [frameProjector_def, nonsing_inv_apply_not_isUnit _ (hX ∘ (isUnit_iff_isUnit_det _).mpr)]
+  simp
+
 /-- The frame projector fixes the columns when their Gram matrix is invertible. -/
 @[simp]
 theorem frameProjector_mul_frame {J : Matrix n n R} {X : Matrix n m R}
@@ -54,8 +61,7 @@ theorem isIdempotentElem_frameProjector (J : Matrix n n R) (X : Matrix n m R) :
           (frameProjector J X * X) * ((Xᴴ * J * X)⁻¹ * (Xᴴ * J)) := by
         rw [Matrix.mul_assoc, ← frameProjector_def]
       _ = frameProjector J X := by rw [frameProjector_mul_frame hX, ← frameProjector_def]
-  · have hinv := nonsing_inv_apply_not_isUnit _ (hX ∘ (isUnit_iff_isUnit_det _).mpr)
-    simp [frameProjector_def, hinv, IsIdempotentElem]
+  · simp [frameProjector_of_not_isUnit hX, IsIdempotentElem]
 
 /-- For an invertible Gram matrix, the frame projector has the same column space as the frame. -/
 theorem range_mulVecLin_frameProjector {J : Matrix n n R} {X : Matrix n m R}
@@ -66,6 +72,23 @@ theorem range_mulVecLin_frameProjector {J : Matrix n n R} {X : Matrix n m R}
     exact LinearMap.range_comp_le_range _ _
   · conv_lhs => rw [← frameProjector_mul_frame hX, mulVecLin_mul]
     exact LinearMap.range_comp_le_range _ _
+
+/-- If a unit `K` intertwines the frame projectors of `X` and `Y`, and the Gram matrix of `Y`
+is a unit, then the columns of `Y` are linear combinations of those of `K * X`. -/
+theorem exists_eq_mul_mul_of_mul_frameProjector_eq {l : Type*} [Fintype l] [DecidableEq l]
+    [DecidableEq n] {J K : Matrix n n R} {X : Matrix n m R} {Y : Matrix n l R}
+    (hY : IsUnit (Yᴴ * J * Y)) (hK : IsUnit K)
+    (h : K * frameProjector J X = frameProjector J Y * K) :
+    ∃ C : Matrix m l R, Y = K * X * C := by
+  let Z := K⁻¹ * Y
+  have hKZ : K * Z = Y := by
+    dsimp only [Z]
+    exact mul_nonsing_inv_cancel_left K Y ((isUnit_iff_isUnit_det _).mp hK)
+  refine ⟨(Xᴴ * J * X)⁻¹ * Xᴴ * J * Z, ?_⟩
+  calc
+    Y = frameProjector J Y * (K * Z) := by rw [hKZ, frameProjector_mul_frame hY]
+    _ = K * frameProjector J X * Z := by rw [← Matrix.mul_assoc, ← h]
+    _ = _ := by simp only [frameProjector_def, Matrix.mul_assoc]
 
 end
 

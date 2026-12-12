@@ -8,8 +8,8 @@ module
 public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Form
 public import Mathlib.Analysis.Matrix.Normed
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
-import Mathlib.Analysis.Calculus.BumpFunction.FiniteDimension
 import TauCeti.Algebra.Ring.Invertible
+import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Matrix.Hermitian.FrameProjector
 import TauCeti.Analysis.Normed.Algebra.IdempotentIntertwiner
 
@@ -36,22 +36,6 @@ namespace Matrix
 
 variable {𝕜 : Type*} [RCLike 𝕜] {n m : Type*} [Fintype n] [Fintype m]
   [DecidableEq n] [DecidableEq m]
-
--- A projection intertwiner sends the source columns onto the target columns.
-private theorem exists_frame_coordinates {J K : Matrix n n 𝕜} {X Y : Matrix n m 𝕜}
-    (hY : IsUnit (Yᴴ * J * Y)) (hK : IsUnit K)
-    (h : K * frameProjector J X = frameProjector J Y * K) :
-    ∃ C : Matrix m m 𝕜, Y = K * X * C := by
-  let Z := K⁻¹ * Y
-  have hKZ : K * Z = Y := by
-    dsimp only [Z]
-    rw [← Matrix.mul_assoc,
-      mul_nonsing_inv _ ((isUnit_iff_isUnit_det _).mp hK), Matrix.one_mul]
-  refine ⟨(Xᴴ * J * X)⁻¹ * Xᴴ * J * Z, ?_⟩
-  calc
-    Y = frameProjector J Y * (K * Z) := by rw [hKZ, frameProjector_mul_frame hY]
-    _ = K * frameProjector J X * Z := by rw [← Matrix.mul_assoc, ← h]
-    _ = _ := by simp only [frameProjector_def, Matrix.mul_assoc]
 
 -- First construct the section on a neighborhood, without extending its domain.
 private theorem exists_local_frame_transport {J : Matrix n n 𝕜} (hJ : J.IsHermitian)
@@ -101,7 +85,7 @@ private theorem exists_local_frame_transport {J : Matrix n n 𝕜} (hJ : J.IsHer
   have hunit := hP.star_intertwiner_mul_inverse_sqrtNearOne_mul_mul hQY
     (star_frameProjector_mul hJ X) (star_frameProjector_mul hJ Y) hD
   have hcomm := hP.intertwiner_mul_inverse_sqrtNearOne_mul hQY
-  exact ⟨hKY, hunit, exists_frame_coordinates hY hKY hcomm⟩
+  exact ⟨hKY, hunit, exists_eq_mul_mul_of_mul_frameProjector_eq hY hKY hcomm⟩
 
 /-- A nondegenerate frame `X` for a Hermitian form `J` can be moved to the column space of each
 nearby frame by `J`-unitary matrices depending smoothly on the new frame. The family is defined
@@ -116,18 +100,10 @@ theorem IsHermitian.exists_contDiff_local_witt {J : Matrix n n 𝕜} (hJ : J.IsH
   obtain ⟨K, hK₁, hK, hprop⟩ := exists_local_frame_transport hJ hX
   obtain ⟨U, hU, hKs⟩ := hK.contDiffOn (m := ∞) (by simp) (fun _ ↦ rfl)
   obtain ⟨ε, hε, hball⟩ := Metric.mem_nhds_iff.mp (inter_mem hU hprop)
-  let b : ContDiffBump X := ⟨ε / 2, ε, half_pos hε, half_lt_self hε⟩
-  -- Compress the whole matrix space into the valid neighborhood, fixing the inner ball.
-  let f := fun Y ↦ X + b Y • (Y - X)
-  have hf : ContDiff ℝ ∞ f := contDiff_const.add (b.contDiff.smul (contDiff_id.sub contDiff_const))
-  have hfmem (Y : Matrix n m 𝕜) : f Y ∈ Metric.ball X ε := by
-    by_cases hy : Y ∈ Metric.ball X ε
-    · exact (convex_ball X ε).add_smul_sub_mem (Metric.mem_ball_self hε) hy ⟨b.nonneg, b.le_one⟩
-    · simpa only [f, b.zero_of_le_dist (le_of_not_gt hy), zero_smul, add_zero] using
-        Metric.mem_ball_self hε
+  obtain ⟨f, hf, hfmem, hfixB, -⟩ := exists_contDiff_cutoff_self X (half_pos hε) (half_lt_self hε)
   have hfix : ∀ᶠ Y in 𝓝 X, f Y = Y := by
-    filter_upwards [b.eventuallyEq_one] with Y hy
-    simp [f, hy]
+    filter_upwards [Metric.closedBall_mem_nhds X (half_pos hε)] with Y hY
+    exact hfixB Y hY
   let u (Y : Matrix n m 𝕜) : IsUnit (K (f Y)) ∧ star (K (f Y)) * J * K (f Y) = J ∧
       ∃ C : Matrix m m 𝕜, f Y = K (f Y) * X * C := (hball (hfmem Y)).2
   let g (Y : Matrix n m 𝕜) : unitaryGroupOf J :=
