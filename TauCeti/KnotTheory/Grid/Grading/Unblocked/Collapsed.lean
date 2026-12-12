@@ -56,6 +56,9 @@ grading of `GC⁻` by monomial degrees, `GridChainMinus.monomialDegreeGrading`.
   sum of its collapsed homogeneous pieces, each finitely generated over the coefficient ring.
 * `TauCeti.GridDiagram.support_decompose_collapsedBigradedChainMinusGrading_subset`: every monomial
   of a collapsed homogeneous component of a chain is a monomial of the chain.
+* `TauCeti.GridDiagram.matrixMap_mem_collapsedBigradedChainMinusPiece_add`: a renamed matrix map,
+  such as the comparison map of a grid move, shifts the collapsed bidegree by `δ` when each of its
+  weighted transitions does.
 * `TauCeti.OddComponentGridDiagram.collapsedBigradedChainMinusPiece_add_eq_bigradedChainMinusPiece`
   and `TauCeti.GridDiagram.IsKnot.collapsedBigradedChainMinusPiece_eq`: comparison with the
   knot-normalized bigrading.
@@ -319,6 +322,49 @@ theorem isHomogeneous_unblockedDifferential_collapsedBigradedChainMinusGrading
   intro g c hc
   rw [collapsedBigradedChainMinusGrading_piece] at hc ⊢
   simpa only [sub_eq_add_neg] using G.unblockedDifferential_mem_collapsedBigradedChainMinusPiece hc
+
+/-! ### Grading preservation by renamed matrix maps -/
+
+/-- Renaming the input variables and multiplying by a squarefree weight raises the collapsed
+bidegree by `δ` when the target state's `O`-Maslov and collapsed Alexander gradings rise by `δ`
+plus twice and once the weight's size. -/
+theorem collapsedMonomialBidegree_mapDomain_add_sum_eq_add (G' : GridDiagram n)
+    (σ : Equiv.Perm (Fin n)) (d : Fin n →₀ ℕ) (S : Finset (Fin n)) (δ : ℤ × ℤ)
+    (hM : G'.maslovOℤ y = G.maslovOℤ x + δ.fst + 2 * (S.card : ℤ))
+    (hA : G'.collapsedAlexander y = G.collapsedAlexander x + δ.snd + S.card) :
+    G'.collapsedMonomialBidegree y
+      (Finsupp.mapDomain σ d + ∑ c ∈ S, Finsupp.single (σ c) 1) =
+      G.collapsedMonomialBidegree x d + δ := by
+  have hdeg : ((Finsupp.mapDomain σ d +
+      ∑ c ∈ S, Finsupp.single (M := ℕ) (σ c) 1).degree : ℤ) =
+      (d.degree : ℤ) + (S.card : ℤ) := by
+    rw [map_add, map_sum, Finsupp.degree_mapDomain]
+    simp
+  refine Prod.ext ?_ ?_
+  · simp only [Prod.fst_add, collapsedMonomialBidegree_fst, hdeg, hM]
+    ring
+  · simp only [Prod.snd_add, collapsedMonomialBidegree_snd, hdeg, hA]
+    ring
+
+/-- A renamed matrix map whose weighted transitions raise the collapsed bidegree by `δ` sends a
+chain of collapsed bidegree `g` for the source diagram `G` to a chain of collapsed bidegree
+`g + δ` for the target diagram `G'`. -/
+theorem matrixMap_mem_collapsedBigradedChainMinusPiece_add (R : Type*) [CommSemiring R]
+    (G' : GridDiagram n) (σ : Equiv.Perm (Fin n))
+    (M : GridState n → GridState n → MvPolynomial (Fin n) R)
+    (f : GridChainMinus R n → GridChainMinus R n)
+    (hf : ∀ c y, f c y = c.sum fun x p => rename σ p * M x y) (δ : ℤ × ℤ)
+    (hδ : ∀ x y, ∀ w ∈ (M x y).support, ∀ d : Fin n →₀ ℕ,
+      G'.collapsedMonomialBidegree y (Finsupp.mapDomain σ d + w) =
+        G.collapsedMonomialBidegree x d + δ)
+    {g : ℤ × ℤ} {c : GridChainMinus R n} (hc : c ∈ G.collapsedBigradedChainMinusPiece R g) :
+    f c ∈ G'.collapsedBigradedChainMinusPiece R (g + δ) := by
+  rw [mem_collapsedBigradedChainMinusPiece] at hc ⊢
+  intro y e he
+  rw [hf] at he
+  obtain ⟨x, d, hd, w, hw, rfl⟩ :=
+    GridChain.exists_eq_mapDomain_add_of_mem_support_sum_rename_mul R c σ M he
+  rw [hδ x y w hw d, hc x d hd]
 
 end GridDiagram
 

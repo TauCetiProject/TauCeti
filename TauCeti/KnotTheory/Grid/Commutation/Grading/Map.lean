@@ -7,6 +7,7 @@ module
 
 public import TauCeti.KnotTheory.Grid.Commutation.FullyBlocked
 public import TauCeti.KnotTheory.Grid.Commutation.Grading.Basic
+public import TauCeti.KnotTheory.Grid.Grading.Unblocked.Collapsed
 
 /-!
 # The bidegree of the grid commutation map
@@ -28,7 +29,10 @@ a column commutation preserves the bidegree of every state.
 
 These are grading statements over arbitrary commutative semirings, not chain-map or
 homotopy-equivalence assertions. The integer Alexander grading requires an odd number of link
-components, as in the existing unblocked bigrading API.
+components, as in the existing unblocked bigrading API. The same statements hold for the
+(`O`-Maslov, collapsed Alexander) bigrading of a diagram with any number of components
+(`TauCeti.GridDiagram.commutationMap_mem_collapsedBigradedChainMinusPiece_add` and
+`TauCeti.GridDiagram.commutationMap_mem_collapsedBigradedChainMinusPiece`).
 
 ## Main results
 
@@ -240,5 +244,87 @@ theorem fullyBlockedCommutationMap_single_apply_eq_zero_of_bidegree_ne
   exact h hy
 
 end OddComponentGridDiagram
+
+namespace GridDiagram
+
+/-! ### The collapsed bigrading -/
+
+variable {n : ℕ} (G : GridDiagram n) (R : Type*) [CommSemiring R] (C : ColumnTurn n)
+
+/-- Each terminal-side coefficient monomial compensates for the collapsed grading change of its
+target, up to the bidegree of the turn. -/
+private theorem collapsedMonomialBidegree_mapDomain_add_of_mem_support_pentagonCoefficient
+    (x y : GridState n) (w : Fin n →₀ ℕ) (hw : w ∈ (G.pentagonCoefficient R C x y).support)
+    (d : Fin n →₀ ℕ) :
+    (G.swapColumns C.column (finRotate n C.column)).collapsedMonomialBidegree y
+      (Finsupp.mapDomain (Equiv.swap C.column (finRotate n C.column)) d + w) =
+      G.collapsedMonomialBidegree x d + G.commutationBidegree C := by
+  classical
+  rw [pentagonCoefficient_def] at hw
+  obtain ⟨P, hP, hwP⟩ := Finset.mem_biUnion.mp (MvPolynomial.support_sum hw)
+  rw [pentagonWeight_eq_monomial] at hwP
+  obtain rfl := Finset.mem_singleton.mp (MvPolynomial.support_monomial_subset hwP)
+  have hM := G.maslovOℤ_swapColumns_of_isEmpty C ((G.mem_pentagons P).mp hP).1
+  have hA := G.collapsedAlexander_swapColumns_of_mem_pentagons C hP
+  exact G.collapsedMonomialBidegree_mapDomain_add_sum_eq_add _ _ d _ _
+    (by rw [hM]; ring) (by rw [hA]; ring)
+
+/-- Each initial-side coefficient monomial compensates for the collapsed grading change of its
+target, up to the bidegree of the turn. -/
+private theorem collapsedMonomialBidegree_mapDomain_add_of_mem_support_initialPentagonCoefficient
+    (x y : GridState n) (w : Fin n →₀ ℕ)
+    (hw : w ∈ (G.initialPentagonCoefficient R C x y).support) (d : Fin n →₀ ℕ) :
+    (G.swapColumns C.column (finRotate n C.column)).collapsedMonomialBidegree y
+      (Finsupp.mapDomain (Equiv.swap C.column (finRotate n C.column)) d + w) =
+      G.collapsedMonomialBidegree x d + G.commutationBidegree C := by
+  classical
+  rw [initialPentagonCoefficient_def] at hw
+  obtain ⟨P, hP, hwP⟩ := Finset.mem_biUnion.mp (MvPolynomial.support_sum hw)
+  rw [initialPentagonWeight_eq_monomial] at hwP
+  obtain rfl := Finset.mem_singleton.mp (MvPolynomial.support_monomial_subset hwP)
+  have hM := G.maslovOℤ_swapColumns_initialPentagon_of_isEmpty C
+    ((G.mem_initialPentagons P).mp hP).1
+  have hA := G.collapsedAlexander_swapColumns_of_mem_initialPentagons C hP
+  exact G.collapsedMonomialBidegree_mapDomain_add_sum_eq_add _ _ d _ _
+    (by rw [hM]; ring) (by rw [hA]; ring)
+
+/-- The pentagon map of a column turn `C` raises the collapsed bidegree of homogeneous chains by
+`G.commutationBidegree C`, for a diagram with any number of components. -/
+theorem pentagonMap_mem_collapsedBigradedChainMinusPiece_add {g : ℤ × ℤ}
+    {c : GridChainMinus R n} (hc : c ∈ G.collapsedBigradedChainMinusPiece R g) :
+    G.pentagonMap R C c ∈ collapsedBigradedChainMinusPiece
+      (G.swapColumns C.column (finRotate n C.column)) R (g + G.commutationBidegree C) :=
+  G.matrixMap_mem_collapsedBigradedChainMinusPiece_add R _ _ _ _ (G.pentagonMap_apply_apply R C) _
+    (G.collapsedMonomialBidegree_mapDomain_add_of_mem_support_pentagonCoefficient R C) hc
+
+/-- The initial-side pentagon map of a column turn `C` raises the collapsed bidegree of
+homogeneous chains by `G.commutationBidegree C`. -/
+theorem initialPentagonMap_mem_collapsedBigradedChainMinusPiece_add {g : ℤ × ℤ}
+    {c : GridChainMinus R n} (hc : c ∈ G.collapsedBigradedChainMinusPiece R g) :
+    G.initialPentagonMap R C c ∈ collapsedBigradedChainMinusPiece
+      (G.swapColumns C.column (finRotate n C.column)) R (g + G.commutationBidegree C) :=
+  G.matrixMap_mem_collapsedBigradedChainMinusPiece_add R _ _ _ _
+    (G.initialPentagonMap_apply_apply R C) _
+    (G.collapsedMonomialBidegree_mapDomain_add_of_mem_support_initialPentagonCoefficient R C) hc
+
+/-- **The collapsed bidegree of the commutation map.** The commutation map of a column turn `C`
+sends a chain of `GC⁻(G)` of collapsed bidegree `g` to a chain of `GC⁻` of the diagram with the two
+columns of `C` exchanged of collapsed bidegree `g + G.commutationBidegree C`. -/
+theorem commutationMap_mem_collapsedBigradedChainMinusPiece_add {g : ℤ × ℤ}
+    {c : GridChainMinus R n} (hc : c ∈ G.collapsedBigradedChainMinusPiece R g) :
+    G.commutationMap R C c ∈ collapsedBigradedChainMinusPiece
+      (G.swapColumns C.column (finRotate n C.column)) R (g + G.commutationBidegree C) := by
+  rw [commutationMap_apply]
+  exact Submodule.add_mem _ (G.pentagonMap_mem_collapsedBigradedChainMinusPiece_add R C hc)
+    (G.initialPentagonMap_mem_collapsedBigradedChainMinusPiece_add R C hc)
+
+/-- For a column commutation the commutation map preserves the collapsed bigrading. -/
+theorem commutationMap_mem_collapsedBigradedChainMinusPiece (C : ColumnCommutationData G)
+    {g : ℤ × ℤ} {c : GridChainMinus R n} (hc : c ∈ G.collapsedBigradedChainMinusPiece R g) :
+    G.commutationMap R C c ∈ collapsedBigradedChainMinusPiece
+      (G.swapColumns C.column (finRotate n C.column)) R g := by
+  simpa using G.commutationMap_mem_collapsedBigradedChainMinusPiece_add R C.toColumnTurn hc
+
+end GridDiagram
 
 end TauCeti

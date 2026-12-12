@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.KnotTheory.Grid.Homology.Bigraded.Basic
+public import TauCeti.KnotTheory.Grid.Homology.Bigraded.Collapsed
 public import TauCeti.KnotTheory.Grid.Stabilization.Components
 public import TauCeti.KnotTheory.Grid.Stabilization.Homology
 public import TauCeti.KnotTheory.Grid.Stabilization.Map.Grading
@@ -24,6 +24,9 @@ The equivalences are over the ground ring. The total comparison retains its semi
 along the renaming that merges the two variables in the stabilization block. Only the
 stabilization `G.stabilizeX s.castSucc (G.X s).castSucc s` is treated here.
 
+For a diagram with any number of components the comparison preserves the (`O`-Maslov, collapsed
+Alexander) bigrading (`TauCeti.GridDiagram.stabilizeXHomologyMap_mem_collapsedBigradedPiece`).
+
 ## References
 
 Ozsváth--Stipsicz--Szabó, *Grid Homology for Knots and Links*, Section 5.2;
@@ -35,6 +38,27 @@ public section
 open MvPolynomial
 
 namespace TauCeti
+
+namespace GridDiagram
+
+variable {n : ℕ} (G : GridDiagram n) (s : Fin n) (R : Type*) [CommRing R] [CharP R 2]
+
+/-- The stabilization comparison on homology preserves the (`O`-Maslov, collapsed Alexander)
+bigrading, for a diagram with any number of components. -/
+theorem stabilizeXHomologyMap_mem_collapsedBigradedPiece {g : ℤ × ℤ}
+    {y : (G.stabilizeX s.castSucc (G.X s).castSucc s).unblockedHomology R}
+    (hy : y ∈ (collapsedBigradedUnblockedHomologyGrading
+      (G.stabilizeX s.castSucc (G.X s).castSucc s) R).piece g) :
+    G.stabilizeXHomologyMap s R y ∈ (G.collapsedBigradedUnblockedHomologyGrading R).piece g := by
+  obtain ⟨z, hz, rfl⟩ := (mem_collapsedBigradedUnblockedHomologyGrading_piece_iff _ R).mp hy
+  rw [stabilizeXHomologyMap_unblockedHomologyClass]
+  refine G.unblockedHomologyClass_mem_collapsedBigradedUnblockedHomologyGrading_piece R ?_
+  -- The cycle produced by the class formula is the stabilization chain map applied to `z`.
+  change G.stabilizeXChainMap s R z ∈ _
+  rw [stabilizeXChainMap_apply]
+  exact G.stabilizeXCoefficientFormula_mem_collapsedBigradedChainMinusPiece s R hz
+
+end GridDiagram
 
 namespace OddComponentGridDiagram
 
