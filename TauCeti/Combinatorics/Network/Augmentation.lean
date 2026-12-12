@@ -454,6 +454,15 @@ section Augmentation
 
 variable [AddCommGroup K]
 
+/-- Updating along a residual walk leaves an arrow unchanged if the walk traverses neither its
+forward nor its reverse residual copy. -/
+theorem residualUpdate_walkAssignment_apply_of_notMem (f : Assignment Q K) {s t : V}
+    (p : ArrowWalk (ResidualHom Q) s t) (q : K) {x y : V} (e : Q x y)
+    (hinl : ⟨x, y, Sum.inl e⟩ ∉ p.arrows) (hinr : ⟨y, x, Sum.inr e⟩ ∉ p.arrows) :
+    residualUpdate f (walkAssignment p q) e = f e := by
+  rw [residualUpdate_apply, walkAssignment_eq_zero_of_notMem p q hinl,
+    walkAssignment_eq_zero_of_notMem p q hinr, add_zero, sub_zero]
+
 /-- **Cycle augmentation.** Updating along a closed residual walk preserves the excess at every
 vertex. Together with `residualUpdate_walkAssignment_mem_Icc`, augmenting a bounded circulation
 along a residual cycle gives a bounded circulation. -/

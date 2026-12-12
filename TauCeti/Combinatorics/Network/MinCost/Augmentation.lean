@@ -124,19 +124,12 @@ theorem isMinCost_residualUpdate_walkAssignment [DecidableEq V] {f : ExcessFlow 
   have hsame (x y : V) (e : Q x y) (h : reweight c p e ≠ 0) : g e = f.val e := by
     rcases hε.eq_or_lt with rfl | hε₀
     · rw [hg, walkAssignment_zero, residualUpdate_zero]
-    have hinl : walkAssignment P ε (Sum.inl e : ResidualHom Q x y) = 0 := by
-      refine walkAssignment_eq_zero_of_notMem P ε fun ha ↦ h ?_
-      have := hpP hε₀ _ ha
-      simp only [residualCost_inl] at this
-      rw [reweight_apply, this]
-      abel
-    have hinr : walkAssignment P ε (Sum.inr e : ResidualHom Q y x) = 0 := by
-      refine walkAssignment_eq_zero_of_notMem P ε fun ha ↦ h ?_
-      have := hpP hε₀ _ ha
-      simp only [residualCost_inr] at this
-      rw [reweight_apply, this]
-      abel
-    rw [hg, residualUpdate_apply, hinl, hinr, add_zero, sub_zero]
+    rw [hg]
+    refine residualUpdate_walkAssignment_apply_of_notMem f.val P ε e ?_ ?_ <;>
+      intro ha <;> apply h <;>
+      have ht := hpP hε₀ _ ha <;>
+      simp only [residualCost_inl, residualCost_inr] at ht <;>
+      rw [reweight_apply, ht] <;> abel
   refine isMinCost_of_flowCost_le_dualValue (p := p) (le_of_eq ?_)
   refine (flowCost_eq_dualValue_excessAt (f := g) (hIcc.1.trans hIcc.2) (fun x y e h ↦ ?_)
     fun x y e h ↦ ?_).trans (congrArg (dualValue lo hi c · p) hex)
