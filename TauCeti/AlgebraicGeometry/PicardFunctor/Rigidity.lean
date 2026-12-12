@@ -8,6 +8,10 @@ module
 public import TauCeti.AlgebraicGeometry.BaseChangeSection
 public import TauCeti.AlgebraicGeometry.LineBundle.Rigidified.Automorphisms
 public import TauCeti.AlgebraicGeometry.Morphisms.Flat.StructureSheaf
+public import Mathlib.AlgebraicGeometry.Geometrically.Connected
+public import Mathlib.AlgebraicGeometry.Geometrically.Reduced
+public import Mathlib.AlgebraicGeometry.Noetherian
+import TauCeti.AlgebraicGeometry.Cohomology.Proper.StructureSheaf
 
 /-!
 # Rigidity of the rigidified Picard functor
@@ -26,6 +30,13 @@ automorphisms for every scheme `T` over `K`. This is the setting of the Jacobian
 it means that an isomorphism between two objects of the rigidified Picard functor is unique when
 it exists.
 
+Flatness of `T` is not needed when `f` is proper and flat with geometrically reduced and
+geometrically connected fibres over a locally Noetherian base: by cohomology and base change in
+degree zero, global functions on `X_T` are pulled back from `T` for every scheme `T` over `S`
+(`Scheme.Hom.isIso_app_pullback_fst_of_flat_of_geometricallyReduced_of_geometricallyConnected`),
+so rigidified line bundles on `X_T` have no automorphisms other than the identity. This covers
+abelian schemes over a locally Noetherian base.
+
 ## Main results
 
 * `TauCeti.AlgebraicGeometry.RigidifiedLineBundle.autSubgroup_eq_bot_of_flat`: rigidity over a
@@ -33,6 +44,9 @@ it exists.
 * `TauCeti.AlgebraicGeometry.RigidifiedLineBundle.autSubgroup_eq_bot_of_universallyClosed`:
   rigidity over every base change, for a proper (more generally, universally closed and
   quasi-separated) integral scheme over a field with a rational point.
+* `TauCeti.AlgebraicGeometry.RigidifiedLineBundle.autSubgroup_eq_bot_of_isProper`: rigidity over
+  every base change, for a proper flat family with geometrically reduced and geometrically
+  connected fibres over a locally Noetherian base.
 
 ## References
 
@@ -76,6 +90,21 @@ theorem autSubgroup_eq_bot_of_universallyClosed {K : Type u} [Field K] {X : Sche
     (x₀ : Spec (.of K) ⟶ X) (hx₀ : x₀ ≫ f = 𝟙 (Spec (.of K))) (T : Over (Spec (.of K)))
     (P : RigidifiedLineBundle (baseChangeSection f x₀ hx₀ T)) : P.autSubgroup = ⊥ := by
   have := isIso_app_pullback_fst_of_section f hx₀ T.hom ⊤
+  exact P.autSubgroup_eq_bot_of_comp_eq_id (baseChangeSection_fst f x₀ hx₀ T)
+    ((ConcreteCategory.isIso_iff_bijective _).mp this).2
+
+/-- **Rigidity for a proper flat family over a locally Noetherian base.** Let `f : X ⟶ S` be proper
+and flat with geometrically reduced and geometrically connected fibres over a locally Noetherian
+scheme `S`, with a section `x₀`. For every scheme `T` over `S`, flat or not, a line bundle on
+`T ×_S X` rigidified along the base-changed section has no automorphisms other than the
+identity. -/
+theorem autSubgroup_eq_bot_of_isProper {S X : Scheme.{u}} [IsLocallyNoetherian S] (f : X ⟶ S)
+    [IsProper f] [Flat f] [GeometricallyReduced f] [GeometricallyConnected f] (x₀ : S ⟶ X)
+    (hx₀ : x₀ ≫ f = 𝟙 S) (T : Over S)
+    (P : RigidifiedLineBundle (baseChangeSection f x₀ hx₀ T)) : P.autSubgroup = ⊥ := by
+  have :=
+    Scheme.Hom.isIso_app_pullback_fst_of_flat_of_geometricallyReduced_of_geometricallyConnected
+      f T.hom ⊤
   exact P.autSubgroup_eq_bot_of_comp_eq_id (baseChangeSection_fst f x₀ hx₀ T)
     ((ConcreteCategory.isIso_iff_bijective _).mp this).2
 
