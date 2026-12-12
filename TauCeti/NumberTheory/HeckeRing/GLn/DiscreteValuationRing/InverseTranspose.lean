@@ -22,14 +22,20 @@ The inverse-transpose automorphism `θ(g) = (g⁻¹)ᵀ` (`Matrix.GeneralLinearG
 preserves `K₀` and inverts diagonal matrices, so `g ↦ η_n · θ(g)` swaps `K₀ η_j K₀` and
 `K₀ η_{n - j} K₀`; since the transpose is `g ↦ θ(g⁻¹)`, it preserves `K₀ η_j K₀`
 (`HeckeRing.GLn.transpose_mem_doubleCoset_minusculeDiag_iff`, in
-`TauCeti.NumberTheory.HeckeRing.GLn.DiscreteValuationRing.Minuscule`). On any
-representation `ρ` of `GL_n(K)` and `K₀`-invariant vector `v`,
-`[K₀ η_j K₀]` for `ρ ∘ θ` equals `ρ(η_n⁻¹) ∘ [K₀ η_{n - j} K₀]`.
+`TauCeti.NumberTheory.HeckeRing.GLn.DiscreteValuationRing.Minuscule`).
+
+More generally, if `g ↦ c⁻¹ · θ(g)` pulls a right-`K₀`-stable set `S'` back to `S`, then on any
+representation `ρ` of `GL_n(K)` and `K₀`-invariant vector `v`, the `S`-indicator Hecke operator for
+`ρ ∘ θ` equals `ρ c` composed with the `S'`-indicator Hecke operator for `ρ`; the minuscule duality
+`[K₀ η_j K₀]` for `ρ ∘ θ` equaling `ρ(η_n⁻¹) ∘ [K₀ η_{n - j} K₀]` is the special case
+`S = K₀ η_j K₀`, `S' = K₀ η_{n - j} K₀`, and `c = η_n⁻¹`.
 
 ## Main results
 
 * `HeckeRing.GLn.minusculeDiag_self_mul_inverseTranspose_mem_doubleCoset_iff`: action of
   `g ↦ η_n · θ(g)` on minuscule double cosets.
+* `HeckeRing.GLn.heckeOperator_comp_inverseTranspose_indicator`: general inverse-transpose duality
+  for right-`K₀`-invariant indicator Hecke operators.
 * `HeckeRing.GLn.doubleCosetOperator_comp_inverseTranspose_minusculeDiag`: representation-theoretic
   duality of minuscule double coset operators under inverse transpose.
 

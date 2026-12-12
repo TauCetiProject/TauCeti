@@ -12,7 +12,6 @@ public import TauCeti.RepresentationTheory.HeckeOperator
 import TauCeti.NumberTheory.HeckeRing.GLn.DiscreteValuationRing.InverseTranspose
 import TauCeti.NumberTheory.HeckeRing.GLn.DiscreteValuationRing.PartialDuality
 import TauCeti.NumberTheory.HeckeRing.GLn.FractionRing
-import TauCeti.RepresentationTheory.HeckeOperator.Pullback
 
 /-!
 # Partial minuscule Hecke operators and inverse-transpose duality for `GL_n`

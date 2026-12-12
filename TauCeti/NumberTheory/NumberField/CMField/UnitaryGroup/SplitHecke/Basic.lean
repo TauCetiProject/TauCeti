@@ -367,7 +367,8 @@ theorem splitHeckeOperator_zero_apply (hv : v ∈ ρ.splitSphericalVectors w hw)
     ρ.splitHeckeOperator w hw 0 v = v := by
   rw [splitHeckeOperator, minusculeDiag_zero, Representation.doubleCosetOperator_def,
     TauCeti.doubleCoset_one_self]
-  exact (ρ.comp (ofSplitPlace E (Fin n) w hw)).heckeOperator_indicator_self_apply
+  exact Representation.heckeOperator_indicator_self_apply
+    (ρ := ρ.comp (ofSplitPlace E (Fin n) w hw))
     ((mem_splitSphericalVectors_iff_mem_weightSpace hw).1 hv)
 
 /-- **Intertwiners commute with `T_{w,j}`.** A linear map `L` with
