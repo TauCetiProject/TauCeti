@@ -92,15 +92,9 @@ graph has an independent set of size `n` contained in `u`. -/
 theorem exists_isNIndepSet_induce_iff (G : SimpleGraph V) (u : Set V) (n : ℕ) :
     (∃ s : Finset u, (G.induce u).IsNIndepSet n s) ↔
       ∃ s : Finset V, (s : Set V) ⊆ u ∧ G.IsNIndepSet n s := by
-  classical
-  rw [induce_eq_coe_induce_top]
-  constructor
-  · rintro ⟨s, hs⟩
-    exact ⟨s.map (.subtype _), s.map_subtype_subset, (isNIndepSet_induce G).mp hs⟩
-  · rintro ⟨s, hsu, hs⟩
-    refine ⟨s.subtype (· ∈ u), (isNIndepSet_induce G).mpr ?_⟩
-    have hmap := Finset.subtype_map_of_mem (s := s) (p := (· ∈ u)) (fun _ hx ↦ hsu hx)
-    exact hmap.symm ▸ hs
+  -- An independent set of size `n` witnesses failure of clique-freeness in the complement.
+  simpa only [CliqueFree, induce_compl, isNClique_compl, not_forall, not_not,
+    CliqueFreeOn, exists_prop] using not_congr (Gᶜ.cliqueFree_induce_iff u n)
 
 /-- A vertex lies in a triangle exactly when it has two adjacent neighbours. -/
 theorem exists_isNClique_three_mem_iff {v : V} :

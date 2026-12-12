@@ -54,7 +54,7 @@ theorem bijOn_fst_of_isNIndepSet {F : CNF V} {s : Finset (Clause V × Literal V)
 
 /-- A CNF is satisfiable exactly when it has an independent set of occurrences whose cardinality
 is the number of clauses. -/
-theorem satisfiable_iff_exists_isIndepSet (F : CNF V) :
+theorem satisfiable_iff_exists_isNIndepSet (F : CNF V) :
     Satisfiable (F : Set (Clause V)) ↔ ∃ s ⊆ F.occurrences,
       (conflictGraph V).IsNIndepSet F.card s := by
   rw [satisfiable_iff]
