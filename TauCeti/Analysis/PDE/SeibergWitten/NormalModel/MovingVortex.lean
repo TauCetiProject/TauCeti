@@ -8,9 +8,9 @@ module
 public import TauCeti.Analysis.PDE.SeibergWitten.NormalModel.Expansion
 public import TauCeti.Analysis.PDE.Vortex.Divisor.Kernel.Metric
 public import TauCeti.Analysis.PDE.Vortex.Divisor.Velocity
-public import TauCeti.Analysis.PDE.Vortex.FramedGauge.GaugeLaplacian
 public import TauCeti.Analysis.PDE.Vortex.WeakKernel
 import TauCeti.Analysis.Calculus.FDeriv.Prod
+import TauCeti.Analysis.PDE.Vortex.FramedGauge.GaugeLaplacian
 import TauCeti.MeasureTheory.Function.L2Space
 
 /-!
