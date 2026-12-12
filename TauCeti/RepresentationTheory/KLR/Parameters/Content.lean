@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Group.FreeCommMonoidCharacter
 public import TauCeti.RepresentationTheory.KLR.Parameters.Specialization
 public import TauCeti.RepresentationTheory.KLR.Sequence
 
@@ -45,13 +46,15 @@ open Classical in
 /-- The leading unit of the parameter product on content `ν`, omitting colour `c`.
 It does not depend on the order of the strands or on their dot values. -/
 def parameterProductLeadingUnit (ν : I →₀ ℕ) (c : I) : kˣ :=
-  ν.prod fun j m => (if h : c = j then 1 else P.t c j h) ^ m
+  (freeCommMonoidCharEquiv.symm (fun j => if h : c = j then 1 else P.t c j h))
+    (Multiplicative.ofAdd ν)
 
 /-- The content formula defining the leading unit. -/
 theorem parameterProductLeadingUnit_def (ν : I →₀ ℕ) (c : I) [∀ j, Decidable (c = j)] :
     P.parameterProductLeadingUnit ν c =
       ν.prod (fun j m => (if h : c = j then 1 else P.t c j h) ^ m) := by
   unfold parameterProductLeadingUnit
+  rw [freeCommMonoidCharEquiv_symm_apply_ofAdd]
   congr 1
   funext j m
   split_ifs <;> rfl
@@ -60,7 +63,8 @@ theorem parameterProductLeadingUnit_def (ν : I →₀ ℕ) (c : I) [∀ j, Deci
 @[simp]
 theorem parameterProductLeadingUnit_zero (c : I) : P.parameterProductLeadingUnit 0 c = 1 := by
   classical
-  simp [parameterProductLeadingUnit_def]
+  unfold parameterProductLeadingUnit
+  exact map_one (freeCommMonoidCharEquiv.symm (fun j => if h : c = j then 1 else P.t c j h))
 
 /-- The leading unit is multiplicative under addition of contents. -/
 @[simp]
@@ -68,8 +72,9 @@ theorem parameterProductLeadingUnit_add (μ ν : I →₀ ℕ) (c : I) :
     P.parameterProductLeadingUnit (μ + ν) c =
       P.parameterProductLeadingUnit μ c * P.parameterProductLeadingUnit ν c := by
   classical
-  simp only [parameterProductLeadingUnit_def]
-  exact Finsupp.prod_add_index' (fun _ => pow_zero _) (fun _ _ _ => pow_add _ _ _)
+  unfold parameterProductLeadingUnit
+  exact map_mul (freeCommMonoidCharEquiv.symm (fun j => if h : c = j then 1 else P.t c j h))
+    (Multiplicative.ofAdd μ) (Multiplicative.ofAdd ν)
 
 /-- The leading unit on the content of a single colour. -/
 @[simp]
