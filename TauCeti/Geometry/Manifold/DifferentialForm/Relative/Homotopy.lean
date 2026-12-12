@@ -22,9 +22,9 @@ Let `W` be an open subset of a manifold `M` and `S : W × [0, 1] → W` a smooth
 times, and it is invariant under every diffeomorphism of `M` preserving `W` and `Δ` and commuting
 with `S`.
 
-Moreover `β` has zero first jet at every point `x₀` that `S` fixes at all times, at which `Δ`
-vanishes as a full ambient tensor, and whose chart point is an interior point of the model: in the
-chart at `x₀`, the coordinate expression of `β` has zero derivative
+Moreover `β` has zero first jet at every point `x₀` that `S` fixes at all times and whose chart
+point is an interior point of the model (there `Δ` vanishes as a full ambient tensor, since
+`x₀ = S (x₀, 0)`): in the chart at `x₀`, the coordinate expression of `β` has zero derivative
 (`TauCeti.hasFDerivAt_inChartAt_homotopyOperator_mpullback_of_forall_apply_eq`). In the chart at
 `x₀` the homotopy operator is the flat cylinder homotopy operator of a pullback along the chart
 expression of `S`, which is stationary at `x₀`, and the flat operator has zero first jet there
@@ -167,14 +167,14 @@ end Stationary
 `W` of `M`, from `S (·, 0)` to the identity, and let `Δ` be a closed form on `M` vanishing at every
 point of the image of `S (·, 0)`. Then `β = h (S^* Δ)` is a smooth primitive of `Δ` on `W`. It
 vanishes at every point which `S` fixes at all times, and has zero first jet at each such point
-where `Δ` vanishes and whose chart point is an interior point of the model. It is invariant under
-every diffeomorphism of `M` preserving `W` and `Δ` and commuting with `S`. -/
+whose chart point is an interior point of the model. It is invariant under every diffeomorphism of
+`M` preserving `W` and `Δ` and commuting with `S`. -/
 theorem exists_relative_primitive_of_homotopy {W : Opens M} {Δ : SmoothForm I M F (k + 1)}
     (hΔ : Δ.IsClosed) (S : W × Icc (0 : ℝ) 1 → W) (hS : ContMDiff (I.prod (𝓡∂ 1)) I ∞ S)
     (hS1 : ∀ x, S (x, 1) = x) (hS0 : ∀ x, Δ.val (S (x, 0) : M) = 0) :
     ∃ β : SmoothForm I W F k, mextDeriv β.val = mpullback (F := F) I I (Subtype.val : W → M) Δ.val ∧
       (∀ x, (∀ t, S (x, t) = x) → β.val x = 0) ∧
-      (∀ x, (∀ t, S (x, t) = x) → Δ.val (x : M) = 0 → extChartAt I x x ∈ interior (range I) →
+      (∀ x, (∀ t, S (x, t) = x) → extChartAt I x x ∈ interior (range I) →
         HasFDerivAt (RoughForm.inChartAt β.val x) (0 : E →L[ℝ] E [⋀^Fin k]→L[ℝ] F)
           (extChartAt I x x)) ∧
       ∀ (g : M ≃ₘ⟮I, I⟯ M) (hgW : ∀ x, x ∈ W ↔ g x ∈ W), mpullback (F := F) I I g Δ.val = Δ.val →
@@ -189,7 +189,7 @@ theorem exists_relative_primitive_of_homotopy {W : Opens M} {Δ : SmoothForm I M
   refine ⟨⟨homotopyOperator (mpullback (I.prod (𝓡∂ 1)) I S η.val),
     (IsSmoothForm.homotopyOperator (r := ⊤)
       (η.isSmoothForm.mpullback hS)).mem_smoothBundleForms⟩, ?_, fun x hx ↦ ?_,
-    fun x hx hx0 hint ↦ ?_, fun g hgW hgΔ hgS ↦ ?_⟩
+    fun x hx hint ↦ ?_, fun g hgW hgΔ hgS ↦ ?_⟩
   · -- `d β = S (·, 1)^* η - S (·, 0)^* η`, the first term is `η` and the second vanishes.
     rw [mextDeriv_homotopyOperator_mpullback (hS.of_le (by simp))
       (η.isSmoothForm.of_le (by simp)) hηc]
@@ -201,10 +201,11 @@ theorem exists_relative_primitive_of_homotopy {W : Opens M} {Δ : SmoothForm I M
       exact hS0 x
     rw [h1, mpullback_id, h0, sub_zero, hηv]
   · exact homotopyOperator_mpullback_apply_eq_zero hx η.val
-  · -- `η` is smooth, so its chart expression is differentiable at the interior chart point.
+  · -- `η` is smooth, so its chart expression is differentiable at the interior chart point. It
+    -- vanishes at `x`, which is `S (x, 0)`.
     refine hasFDerivAt_inChartAt_homotopyOperator_mpullback_of_forall_apply_eq
       (hS.of_le (by simp)) hx hint ?_
-      (by rw [SmoothForm.coe_mpullback_subtype_val_apply]; exact hx0)
+      (by rw [SmoothForm.coe_mpullback_subtype_val_apply, ← hx 0]; exact hS0 x)
     exact ((η.isSmoothForm.contDiffWithinAt_inChartAt_self x).contDiffAt
       (mem_interior_iff_mem_nhds.1 hint)).differentiableAt (by simp)
   · -- The homotopy is equivariant and `η` is invariant, so the homotopy operator is invariant.

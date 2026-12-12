@@ -337,7 +337,6 @@ theorem exists_equivariant_partialDiffeomorph_eqOn_orbit_of_eval₂_eq
   have hβxg (g : G) : β.val ⟨gS g x₀, hxg g⟩ = 0 := hβ0 _ (hSxg g)
   -- There `β` also has zero first jet, since `Ψ^* σ₂ - θ` vanishes along the orbit.
   have hβjetg (g : G) := hβjet ⟨gS g x₀, hxg g⟩ (hSxg g)
-    (by rw [← hΔG g⁻¹]; exact mpullback_apply_eq_zero (by rw [hgg]; exact hΔ₀))
     (by rw [ModelWithCorners.range_eq_univ, interior_univ]; exact mem_univ _)
   -- Moser's argument on the domain of the flow, in `W'`.
   obtain ⟨Φ', -, -, hΦ'K, hΦ'σ, hΦ'1, hΦ'G⟩ :=
