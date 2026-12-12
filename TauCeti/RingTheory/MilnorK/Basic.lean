@@ -93,6 +93,10 @@ Permutation-sign rules and general repeated-entry torsion live in
 * `TauCeti.MilnorK.involute_of_mem_degree`: `σ` is multiplication by `(-1) ^ n` on `K_nᴹ(R)`.
 * `TauCeti.MilnorK.ofUnit_mul_involute`, `TauCeti.MilnorK.mul_comm_of_mem_degree`: over a field,
   `{a} σ(x) = x {a}`, and the Milnor K-ring is graded-commutative.
+* `TauCeti.MilnorK.span_ofUnit_image_mul_comm`, `TauCeti.MilnorK.span_ofUnit_image_mul_self_le`:
+  over a field, products of spans of degree-one classes can be reordered, and a product of two
+  classes from a set `S` whose distinct elements differ by elements of `H ∋ -1` reduces to a
+  product with one class from `H`.
 
 ## References
 
@@ -890,6 +894,44 @@ theorem mul_comm_of_mem_degree {m n : ℕ} {x y : MilnorK F} (hx : x ∈ degree 
   | zero => simp
   | add x x' _ _ hx hx' => rw [add_mul, hx, hx', mul_add, mul_add]
   | smul r x _ hx => rw [smul_mul_assoc, hx, mul_smul_comm, mul_smul_comm]
+
+/-- Over a field, the products of a class of a unit in `A` with a class of a unit in `B` span the
+same subgroup in either order, since `{a, b} = -{b, a}`. -/
+theorem span_ofUnit_image_mul_comm (A B : Set Fˣ) :
+    Submodule.span ℤ (ofUnit '' A) * Submodule.span ℤ (ofUnit '' B) =
+      Submodule.span ℤ (ofUnit '' B) * Submodule.span ℤ (ofUnit '' A) := by
+  have key (A B : Set Fˣ) : Submodule.span ℤ (ofUnit '' A) * Submodule.span ℤ (ofUnit '' B) ≤
+      Submodule.span ℤ (ofUnit '' B) * Submodule.span ℤ (ofUnit '' A) := by
+    rw [Submodule.span_mul_span, Submodule.span_le]
+    rintro _ ⟨_, ⟨a, ha, rfl⟩, _, ⟨b, hb, rfl⟩, rfl⟩
+    dsimp only
+    rw [ofUnit_mul_ofUnit_comm]
+    exact neg_mem (Submodule.mul_mem_mul (Submodule.subset_span ⟨b, hb, rfl⟩)
+      (Submodule.subset_span ⟨a, ha, rfl⟩))
+  exact le_antisymm (key A B) (key B A)
+
+/-- Let `H` be a set of units of a field containing `-1`, and `S` a set of units any two distinct
+of which differ by an element of `H`. Then a product of two classes of units in `S` is a sum of
+products of a class of a unit in `S` with a class of a unit in `H`: `{s, s} = {s, -1}`, and
+`{s, t} = {h, t} - {h, s} + {s, -1}` for `h = s - t`. -/
+theorem span_ofUnit_image_mul_self_le {H S : Set Fˣ} (hH : -1 ∈ H)
+    (hS : ∀ s ∈ S, ∀ t ∈ S, s ≠ t → ∃ h ∈ H, (h : F) = s - t) :
+    Submodule.span ℤ (ofUnit '' S) * Submodule.span ℤ (ofUnit '' S) ≤
+      Submodule.span ℤ (ofUnit '' S) * Submodule.span ℤ (ofUnit '' H) := by
+  rw [Submodule.span_mul_span, Submodule.span_le]
+  rintro _ ⟨_, ⟨s, hs, rfl⟩, _, ⟨t, ht, rfl⟩, rfl⟩
+  dsimp only
+  have hmem {u v : Fˣ} (hu : u ∈ S) (hv : v ∈ H) :
+      ofUnit u * ofUnit v ∈ Submodule.span ℤ (ofUnit '' S) * Submodule.span ℤ (ofUnit '' H) :=
+    Submodule.mul_mem_mul (Submodule.subset_span ⟨u, hu, rfl⟩) (Submodule.subset_span ⟨v, hv, rfl⟩)
+  by_cases hst : s = t
+  · subst hst
+    rw [ofUnit_mul_ofUnit_self]
+    exact hmem hs hH
+  obtain ⟨h, hh, hst'⟩ := hS s hs t ht hst
+  rw [ofUnit_mul_ofUnit_eq_of_sub_eq hst'.symm, ofUnit_mul_ofUnit_comm h t,
+    ofUnit_mul_ofUnit_comm h s]
+  exact add_mem (sub_mem (neg_mem (hmem ht hh)) (neg_mem (hmem hs hh))) (hmem hs hH)
 
 end Field
 
