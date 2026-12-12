@@ -122,7 +122,7 @@ private def flipEquiv :
     (BalancedTensorProduct.congr (codomainEquiv k S V) (OppositeBimodule.of k S N).symm
       (MulOpposite.rec' fun s f ↦ by
         simpa only [codomainEquiv_apply, OppositeBimodule.of_symm_apply,
-          OppositeBimodule.carrierAddEquiv_opOp_smul, unop_op, RingEquiv.coe_toRingHom,
+          OppositeBimodule.carrierAddEquiv_opOp_smul, unop_op, RingHom.coe_coe,
           RingEquiv.opOp_apply] using
           (opDualCodomainEquiv S V).map_smulₛₗ s ((OppositeBimodule.of k S (D V)).symm f))
       (fun s n ↦ by
