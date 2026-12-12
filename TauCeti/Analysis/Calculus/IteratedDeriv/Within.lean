@@ -33,6 +33,8 @@ continuous `𝕜`-linear map vanishing on `f (z₀ + t • d)` for `t ∈ I` van
 
 * `ContDiffWithinAt.hasDerivAt_iteratedDerivWithin`: the pointwise statement.
 * `ContDiffOn.hasDerivAt_iteratedDerivWithin`: the same, from smoothness on all of `s`.
+* `iteratedDerivWithin_of_mem_nhds`: at a point `x` with `s ∈ 𝓝 x` the iterated derivatives
+  within `s` are the ordinary ones.
 * `ContDiffOn.iteratedDerivWithin_eq_of_isOpen`: for a function smooth on an open set `s`, the
   iterated derivatives within any uniquely differentiable set `t` agree with those within `s` on
   `s ∩ t`.
@@ -105,6 +107,13 @@ theorem ContDiffOn.iteratedDerivWithin_eq_of_isOpen (hg : ContDiffOn 𝕜 n g s)
     iteratedDerivWithin k g t x = iteratedDerivWithin k g s x := by
   rw [iteratedDerivWithin_eq_iteratedDeriv ht ((hg.contDiffAt (hs.mem_nhds hxs)).of_le hk) hxt,
     iteratedDerivWithin_of_isOpen hs hxs]
+
+/-- At a point `x` with `s ∈ 𝓝 x`, for instance a point of an open subset of `s`, the iterated
+derivatives within `s` are the ordinary iterated derivatives. -/
+theorem iteratedDerivWithin_of_mem_nhds (hs : s ∈ 𝓝 x) :
+    iteratedDerivWithin k g s x = iteratedDeriv k g x := by
+  rw [iteratedDerivWithin_eq_iteratedFDerivWithin, iteratedDeriv_eq_iteratedFDeriv,
+    ← iteratedFDerivWithin_univ, iteratedFDerivWithin_congr_set (Filter.eventuallyEqSet_univ.2 hs)]
 
 end Interior
 

@@ -28,8 +28,8 @@ the existing scalar fourth-moment formula avoids any invertibility requirement.
 
 For a centred real Gaussian pair `(X, Y)` the identity gives Isserlis' formula for squares,
 `cov(X², Y²) = 2 cov(X, Y)²` (`ProbabilityTheory.HasGaussianLaw.covariance_sq_sq`); the square
-of a real Gaussian random variable is square integrable
-(`ProbabilityTheory.HasGaussianLaw.memLp_two_sq`).
+of a real Gaussian random variable has every finite moment
+(`ProbabilityTheory.HasGaussianLaw.memLp_pow`).
 
 ## References
 
@@ -251,16 +251,17 @@ namespace ProbabilityTheory.HasGaussianLaw
 
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {X Y : Ω → ℝ}
 
-/-- The square of a real Gaussian random variable is square integrable. -/
-theorem memLp_two_sq (hX : HasGaussianLaw X P) : MemLp (fun ω ↦ X ω ^ 2) 2 P :=
-  hX.memLp_comp_of_norm_le (g := fun x : ℝ ↦ x ^ 2)
-    ((continuous_pow 2).comp_aestronglyMeasurable hX.aemeasurable.aestronglyMeasurable)
-    (C := 1) (m := 2)
+/-- Every power of a real Gaussian random variable is in `Lᵖ` for every finite `p`. -/
+theorem memLp_pow (hX : HasGaussianLaw X P) (k : ℕ) {p : ℝ≥0∞} (hp : p ≠ ∞) :
+    MemLp (fun ω ↦ X ω ^ k) p P :=
+  hX.memLp_comp_of_norm_le (g := fun x : ℝ ↦ x ^ k)
+    ((continuous_pow k).comp_aestronglyMeasurable hX.aemeasurable.aestronglyMeasurable)
+    (C := 1) (m := k)
     (fun x ↦ by
       simp only [norm_pow, Real.norm_eq_abs, one_mul]
       gcongr
       linarith)
-    (by simp)
+    hp
 
 /-- **Isserlis' theorem for squares.** If `(X, Y)` is jointly Gaussian and centered, then
 `cov(X², Y²) = 2 cov(X, Y)²`. -/
@@ -287,7 +288,8 @@ theorem covariance_sq_sq (hXY : HasGaussianLaw (fun ω ↦ (X ω, Y ω)) P) (hX 
   rw [integral_map hm (by fun_prop)] at h4
   have hXl := hXY.fst
   have hYl := hXY.snd
-  rw [covariance_eq_sub hXl.memLp_two_sq hYl.memLp_two_sq]
+  rw [covariance_eq_sub (hXl.memLp_pow 2 ENNReal.ofNat_ne_top)
+    (hYl.memLp_pow 2 ENNReal.ofNat_ne_top)]
   have hsq {Z : Ω → ℝ} (hZ : HasGaussianLaw Z P) (h0 : P[Z] = 0) :
       ∫ ω, Z ω ^ 2 ∂P = cov[Z, Z; P] := by
     rw [covariance_eq_sub hZ.memLp_two hZ.memLp_two, h0, mul_zero, sub_zero]
