@@ -34,10 +34,11 @@ theorem leftZigzag_as_app (unit : 𝟙 F ⟶ η ≫ θ)
     (counit : θ ≫ η ⟶ 𝟙 G) (a : B) :
     (leftZigzag unit counit).as.app a =
       leftZigzag (unit.as.app a) (counit.as.app a) := by
-  have ha := (leftZigzag_eq (f := η.app a) (g := θ.app a)
+  rw [leftZigzag_eq]
+  simp only [homCategory_comp_as_app,
+    whiskerRight_as_app, whiskerLeft_as_app, associator_hom_as_app]
+  exact (leftZigzag_eq (f := η.app a) (g := θ.app a)
     (unit.as.app a) (counit.as.app a)).symm
-  simpa only [leftZigzag_eq, homCategory_comp_as_app,
-    whiskerRight_as_app, whiskerLeft_as_app, associator_hom_as_app] using! ha
 
 /-- The left triangle for specified modifications holds exactly when it holds at every object. -/
 theorem left_triangle_iff_components (unit : 𝟙 F ⟶ η ≫ θ)
