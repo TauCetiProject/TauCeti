@@ -779,14 +779,7 @@ variable {R : Type*} {f : MvPowerSeries (Fin 2) R}
 theorem homogeneousComponent_one_eq_X_add_X [Semiring R]
     (hX : coeff (single 0 1) f = 1) (hY : coeff (single 1 1) f = 1) :
     homogeneousComponent 1 f = X 0 + X 1 := by
-  ext d
-  rw [coeff_homogeneousComponent]
-  by_cases hdeg : d.degree = 1
-  · obtain ⟨j, rfl⟩ := (Set.ext_iff.mp range_single_one d).mpr hdeg
-    fin_cases j <;> simp [hX, hY, coeff_X, single_eq_single_iff]
-  · have hX' : d ≠ single 0 1 := fun h ↦ hdeg (by simp [h])
-    have hY' : d ≠ single 1 1 := fun h ↦ hdeg (by simp [h])
-    simp [hdeg, coeff_X, hX', hY']
+  simpa [Fin.sum_univ_two, hX, hY] using homogeneousComponent_one_eq_sum f
 
 section Ring
 
