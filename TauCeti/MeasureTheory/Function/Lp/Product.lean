@@ -32,7 +32,9 @@ the product of two indicator classes is the indicator class of the rectangle
 (`MeasureTheory.Lp.prodMul_indicatorConstLp`), and for finite measures the product of two
 constant classes is the constant class of the product (`MeasureTheory.Lp.prodMul_const`).
 The norm of `prodMul f g` is at most the product of the factor norms, with equality for
-multiplicative norms when `ν` is s-finite (`MeasureTheory.Lp.norm_prodMul`). For `1 ≤ p` and a
+multiplicative norms when `ν` is s-finite (`MeasureTheory.Lp.norm_prodMul`). If `ν` is s-finite and
+there are no zero divisors, the product vanishes exactly when a factor does
+(`MeasureTheory.Lp.prodMul_eq_zero_iff`). For `1 ≤ p` and a
 nonunital normed ring that is a normed space over a nontrivially normed field `𝕜` whose scalars
 associate and commute with the multiplication (`IsScalarTower 𝕜 A A` and `SMulCommClass 𝕜 A A`;
 no unit and no `NormedAlgebra` structure is needed), `MeasureTheory.Lp.prodMulL` bundles `prodMul`
@@ -46,8 +48,9 @@ For s-finite `ν` and `ξ` and arbitrary `μ` and `η`, the product kernel
 regrouped by `Equiv.prodProdProdComm`; over a commutative ring a product of two product vectors is
 the product kernel of the regrouped products (`MeasureTheory.Lp.prodMul_prodMul_eq_prodKernel`). Its
 norm is at most `‖K‖ * ‖L‖` (`MeasureTheory.Lp.norm_prodKernel_le`), with equality when the norm is
-multiplicative (`MeasureTheory.Lp.norm_prodKernel`). Conjugation acts factorwise over commutative
-star rings (`MeasureTheory.Lp.star_prodKernel`).
+multiplicative (`MeasureTheory.Lp.norm_prodKernel`). The product kernel vanishes exactly when one
+kernel does if there are no zero divisors (`MeasureTheory.Lp.prodKernel_eq_zero_iff`). Conjugation
+acts factorwise over commutative star rings (`MeasureTheory.Lp.star_prodKernel`).
 
 For s-finite measures and Hölder exponents `p` and `q` with `1 / p + 1 / q = 1`,
 `MeasureTheory.Lp.integrable_mul_comp_swap` shows that `(x, y) ↦ K₁ (x, y) * K₂ (y, x)` is
@@ -228,6 +231,19 @@ theorem prodMul_zero_right (F : Lp A p μ) :
       (Lp.coeFn_zero A p ν)] with q h hz hg
   simp only [h, hz, hg, Pi.zero_apply, mul_zero]
 
+/-- Over a ring without zero divisors, a tensor with s-finite right measure vanishes exactly when
+one of its factors does. -/
+@[simp] theorem prodMul_eq_zero_iff [NoZeroDivisors A] [SFinite ν]
+    {F : Lp A p μ} {G : Lp A p ν} : prodMul F G = 0 ↔ F = 0 ∨ G = 0 := by
+  refine ⟨fun h ↦ ?_, ?_⟩
+  · have hfg : ∀ᵐ z ∂μ.prod ν, F z.1 * G z.2 = 0 :=
+      (coeFn_prodMul F G).symm.trans (eq_zero_iff_ae_eq_zero.mp h)
+    rw [eq_zero_iff_ae_eq_zero, eq_zero_iff_ae_eq_zero]
+    simpa only [mul_eq_zero, Filter.eventually_or_distrib_left,
+      Filter.eventually_or_distrib_right, Filter.EventuallyEq, Pi.zero_apply] using
+        Measure.ae_ae_of_ae_prod hfg
+  · rintro (rfl | rfl) <;> simp
+
 /-- The product of the indicator classes of `s` and `t` with values `c` and `d` is the indicator
 class of the rectangle `s ×ˢ t` with value `c * d`. -/
 theorem prodMul_indicatorConstLp {s : Set α} {t : Set β} (hs : MeasurableSet s) (hμs : μ s ≠ ∞)
@@ -366,11 +382,7 @@ theorem norm_prodKernel_le (K : Lp A p (μ.prod ν)) (L : Lp A p (ξ.prod η)) :
 /-- The norm of the product kernel factors when the coefficient norm is multiplicative. -/
 @[simp] theorem norm_prodKernel [NormMulClass A]
     (K : Lp A p (μ.prod ν)) (L : Lp A p (ξ.prod η)) : ‖prodKernel K L‖ = ‖K‖ * ‖L‖ := by
-  have : SFinite (ξ.prod η) := by
-    by_cases hη : SFinite η
-    · infer_instance
-    · rw [Measure.prod_eq_zero_of_not_sfinite hη]
-      infer_instance
+  have := Measure.sFinite_prod_of_sFinite_left ξ η
   rw [prodKernel_eq_compMeasurePreserving, norm_compMeasurePreserving, norm_prodMul]
 
 /-- The product kernel with a zero left kernel is zero. -/
@@ -380,6 +392,16 @@ theorem norm_prodKernel_le (K : Lp A p (μ.prod ν)) (L : Lp A p (ξ.prod η)) :
 /-- The product kernel with a zero right kernel is zero. -/
 @[simp] theorem prodKernel_zero_right (K : Lp A p (μ.prod ν)) :
     prodKernel K (0 : Lp A p (ξ.prod η)) = 0 := by simp [prodKernel_eq_compMeasurePreserving]
+
+/-- Over a ring without zero divisors, the product kernel vanishes exactly when one of the
+kernels does. -/
+@[simp] theorem prodKernel_eq_zero_iff [NoZeroDivisors A]
+    {K : Lp A p (μ.prod ν)} {L : Lp A p (ξ.prod η)} : prodKernel K L = 0 ↔ K = 0 ∨ L = 0 := by
+  have := Measure.sFinite_prod_of_sFinite_left ξ η
+  rw [prodKernel_eq_compMeasurePreserving, ← prodMul_eq_zero_iff]
+  simpa only [eq_zero_iff_ae_eq_zero, Filter.EventuallyEq, Pi.zero_apply, Set.mem_univ,
+    true_implies] using ae_compMeasurePreserving_eq_zero_iff
+      (measurePreserving_prodProdProdComm μ ξ ν η) MeasurableSet.univ (prodMul K L)
 
 /-- The product kernel is additive in the left kernel. -/
 @[simp] theorem prodKernel_add_left (K₁ K₂ : Lp A p (μ.prod ν)) (L : Lp A p (ξ.prod η)) :

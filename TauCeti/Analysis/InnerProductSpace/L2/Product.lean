@@ -27,8 +27,9 @@ For σ-finite factors the products of two Hilbert bases form a Hilbert basis
 and its basis vectors are the concrete pointwise products of the factor vectors.
 
 `TauCeti.MeasureTheory.Function.Lp.Product` states the construction for every exponent `p` and
-values in any nonunital normed ring, together with its additive and scalar laws and the bounded
-bilinear map `MeasureTheory.Lp.prodMulL`. This file uses it with `p = 2` and values in `𝕜`.
+values in any nonunital normed ring, together with its additive and scalar laws, norm and
+vanishing criteria for tensors and product kernels, and the bounded bilinear map
+`MeasureTheory.Lp.prodMulL`. This file uses it with `p = 2` and values in `𝕜`.
 
 The tensor family has dense linear span in `L²(μ ⊗ ν)` for arbitrary factor index types. Thus
 expansions in the product Hilbert basis are available without countability assumptions on either
@@ -49,9 +50,6 @@ complex `L²` spaces.
 
 * `MeasureTheory.Lp.inner_prodMul` — the inner product of two tensors factors as a product of inner
   products.
-* `MeasureTheory.Lp.norm_prodMul` — the tensor construction is norm-multiplicative, so
-  `MeasureTheory.Lp.prodMul_eq_zero_iff`: a tensor vanishes exactly when one of its factors does.
-* `MeasureTheory.Lp.norm_prodKernel` — the product kernel is norm-multiplicative as well.
 * `MeasureTheory.Lp.inner_prodKernel` — the inner product of two product kernels factors.
 * `Orthonormal.prodMul` — products of orthonormal families are orthonormal.
 * `HilbertBasis.orthogonal_span_range_prodMul_eq_bot` — the basis tensors have trivial orthogonal
@@ -127,23 +125,6 @@ theorem Orthonormal.prodMul [SFinite μ] [SFinite ν] {ι₁ ι₂ : Type*}
   rw [inner_prodMul, hb, hc]
   by_cases h1 : ij.1 = kl.1 <;> by_cases h2 : ij.2 = kl.2 <;>
     simp [h1, h2, Prod.ext_iff]
-
-namespace MeasureTheory.Lp
-
-/-- A tensor vanishes exactly when one of its factors does. -/
-@[simp]
-theorem prodMul_eq_zero_iff [SFinite ν] {F : Lp 𝕜 2 μ} {G : Lp 𝕜 2 ν} :
-    prodMul F G = 0 ↔ F = 0 ∨ G = 0 := by
-  rw [← norm_eq_zero, norm_prodMul, mul_eq_zero, norm_eq_zero, norm_eq_zero]
-
-/-- The product kernel vanishes exactly when one of the two kernels does. -/
-@[simp]
-theorem prodKernel_eq_zero_iff {γ δ : Type*} {mγ : MeasurableSpace γ} {mδ : MeasurableSpace δ}
-    {ξ : Measure γ} {η : Measure δ} [SFinite ν] [SFinite ξ]
-    {K : Lp 𝕜 2 (μ.prod ν)} {L : Lp 𝕜 2 (ξ.prod η)} : prodKernel K L = 0 ↔ K = 0 ∨ L = 0 := by
-  rw [← norm_eq_zero, norm_prodKernel, mul_eq_zero, norm_eq_zero, norm_eq_zero]
-
-end MeasureTheory.Lp
 
 namespace HilbertBasis
 

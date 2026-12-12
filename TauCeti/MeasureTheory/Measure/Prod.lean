@@ -79,6 +79,9 @@ measure-preserving map `φ : X × Γ → Z` by an s-finite parameter space `(Y, 
 `src/Lib/SiegelWeil/Tower/FiniteTateIntegral.lean` of grh-lean,
 https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic PBC).
 
+A product with an s-finite left measure is s-finite (`Measure.sFinite_prod_of_sFinite_left`),
+including when the right measure is not s-finite and the product is zero.
+
 The four-way commutativity `((a, b), (c, d)) ↦ ((a, c), (b, d))` carries
 `(μa.prod μb).prod (μc.prod μd)` to `(μa.prod μc).prod (μb.prod μd)` when the two exchanged
 factors are s-finite (`MeasureTheory.measurePreserving_prodProdProdComm`).
@@ -621,6 +624,15 @@ theorem map_prod_swap_apply_eq {Z Y β : Type*} [MeasurableSpace Z] [MeasurableS
 end MeasureTheory.Measure
 
 namespace MeasureTheory
+
+/-- A product with an s-finite left measure is s-finite. If the right measure is not s-finite,
+Mathlib's product is the zero measure. -/
+theorem Measure.sFinite_prod_of_sFinite_left {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
+    (μ : Measure α) (ν : Measure β) [SFinite μ] : SFinite (μ.prod ν) := by
+  by_cases hν : SFinite ν
+  · infer_instance
+  · rw [Measure.prod_eq_zero_of_not_sfinite hν]
+    infer_instance
 
 /-- **Four-way commutativity of products of measures.** The map
 `((a, b), (c, d)) ↦ ((a, c), (b, d))` carries `(μa.prod μb).prod (μc.prod μd)` to
