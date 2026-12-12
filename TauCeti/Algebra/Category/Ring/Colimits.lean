@@ -91,7 +91,8 @@ private def pushoutCoconeDesc
 private theorem pushoutCoconeDesc_tmul
     (s : PushoutCocone (ofHom (algebraMap R A)) (ofHom (algebraMap R B))) (a : A) (b : B) :
     (pushoutCoconeDesc s).hom (a ⊗ₜ b) = s.inl.hom a * s.inr.hom b :=
-  (rfl)
+  letI := (s.inl.hom.comp (algebraMap R A)).toAlgebra
+  Algebra.TensorProduct.productMap_apply_tmul _ _ a b
 
 variable (R A B)
 
@@ -186,7 +187,8 @@ def natIsInitial : IsInitial (of ℕ) :=
 /-- `ULift.{u} ℕ` is the initial object of `CommSemiRingCat.{u}`. -/
 def isInitial : IsInitial (of (ULift.{u} ℕ)) :=
   IsInitial.ofUnique (h := fun R ↦ ⟨⟨ofHom ((Nat.castRingHom R).comp ULift.ringEquiv.toRingHom)⟩,
-    fun f ↦ hom_ext <| RingHom.ext fun ⟨n⟩ ↦ by exact map_natCast f.hom n⟩)
+    fun f ↦ hom_ext <| RingHom.ext fun ⟨n⟩ ↦ by
+      rw [← Nat.cast_id n, ULift.up_natCast, map_natCast, map_natCast]⟩)
 
 end Initial
 
