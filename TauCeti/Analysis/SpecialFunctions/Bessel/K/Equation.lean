@@ -11,7 +11,7 @@ import TauCeti.Analysis.Complex.IntegerCompl
 import TauCeti.Analysis.SpecialFunctions.Bessel.Basic
 
 /-!
-# The derivative, the recurrences and the equation of `K_ν`
+# The derivative, the recurrences, the equation and the Wronskian of `K_ν`
 
 For every complex order `ν`, the modified Bessel function `K_ν` of the second kind satisfies the
 recurrences
@@ -21,7 +21,9 @@ recurrences
 and `K′_ν(z) = (ν/z) K_ν(z) − K_{ν+1}(z) = −K_{ν−1}(z) − (ν/z) K_ν(z)` on the slit plane. These are
 DLMF 10.29.1–10.29.2 for `𝒵_ν = e^{νπi} K_ν`, divided by `e^{νπi}` (the factor `e^{(ν±1)πi}` is
 `−e^{νπi}`). Consequently `K_ν` is holomorphic on the slit plane and solves the modified Bessel
-equation `z² w'' + z w' − (z² + ν²) w = 0` (DLMF 10.25.1) there.
+equation `z² w'' + z w' − (z² + ν²) w = 0` (DLMF 10.25.1) there. With the product identity
+DLMF 10.28.2 they give the Wronskian `𝒲{K_ν, I_ν} = 1/z`, and the derivatives of `z^{±ν} K_ν(z)`
+(DLMF 10.29.4 with `k = 1`).
 
 Off the integers these follow from the definition `K_ν = ½π (I_{−ν} − I_ν) / sin νπ` and the
 corresponding facts for `I_{±ν}`. The first recurrence extends to the integers because
@@ -39,10 +41,13 @@ exchanging the two partial derivatives of `I_ν(z)`.
   identity of DLMF 10.29.1.
 * `Complex.analyticOnNhd_besselK`: `K_ν` is holomorphic on the slit plane.
 * `Complex.besselK_ode`: the modified Bessel equation DLMF 10.25.1 for `K_ν`.
+* `Complex.besselK_mul_deriv_besselI_sub`: the Wronskian `𝒲{K_ν, I_ν} = 1/z` (DLMF 10.28.2).
+* `Complex.hasDerivAt_cpow_mul_besselK`, `Complex.hasDerivAt_cpow_neg_mul_besselK`: the
+  derivatives `(z^{±ν} K_ν)′ = −z^{±ν} K_{ν∓1}` (DLMF 10.29.4 with `k = 1`).
 
 ## References
 
-* *NIST Digital Library of Mathematical Functions*, §§10.25, 10.27 and 10.29,
+* *NIST Digital Library of Mathematical Functions*, §§10.25, 10.27, 10.28 and 10.29,
   <https://dlmf.nist.gov/10.29>.
 * N. M. Temme, *Special Functions: An Introduction to the Classical Functions of Mathematical
   Physics*, Wiley, 1996, (9.25)–(9.31), pp. 232–233, and (9.34)–(9.36), p. 234.
@@ -183,5 +188,33 @@ theorem besselK_ode (ν : ℂ) {z : ℂ} (hz : z ∈ slitPlane) :
     (eventually_of_mem (isOpen_slitPlane.mem_nhds hz) fun w hw =>
       (hasDerivAt_besselK ν hw).congr_deriv (by ring)) (hK₁.congr_deriv (by ring))
   linear_combination h
+
+/-- **DLMF 10.28.2**, the Wronskian `𝒲{K_ν, I_ν} = K_ν I′_ν − K′_ν I_ν = 1/z` on the slit plane. -/
+theorem besselK_mul_deriv_besselI_sub (ν : ℂ) {z : ℂ} (hz : z ∈ slitPlane) :
+    besselK ν z * deriv (besselI ν) z - deriv (besselK ν) z * besselI ν z = 1 / z := by
+  rw [deriv_besselI ν hz, deriv_besselK ν hz, ← besselI_mul_besselK_add ν z]
+  ring
+
+/-- The derivative of `z^ν K_ν(z)` on the slit plane is `−z^ν K_{ν−1}(z)` (DLMF 10.29.4 with
+`k = 1`, after dividing out `e^{νπi}`). -/
+theorem hasDerivAt_cpow_mul_besselK (ν : ℂ) {z : ℂ} (hz : z ∈ slitPlane) :
+    HasDerivAt (fun w => w ^ ν * besselK ν w) (-(z ^ ν * besselK (ν - 1) z)) z := by
+  have hz0 := slitPlane_ne_zero hz
+  refine (((hasDerivAt_id' z).cpow_const (c := ν) hz).mul (hasDerivAt_besselK' ν hz)).congr_deriv
+    ?_
+  rw [cpow_sub _ _ hz0, cpow_one]
+  field_simp
+  ring
+
+/-- The derivative of `z^{−ν} K_ν(z)` on the slit plane is `−z^{−ν} K_{ν+1}(z)` (DLMF 10.29.4
+with `k = 1`, after dividing out `e^{νπi}`). -/
+theorem hasDerivAt_cpow_neg_mul_besselK (ν : ℂ) {z : ℂ} (hz : z ∈ slitPlane) :
+    HasDerivAt (fun w => w ^ (-ν) * besselK ν w) (-(z ^ (-ν) * besselK (ν + 1) z)) z := by
+  have hz0 := slitPlane_ne_zero hz
+  refine (((hasDerivAt_id' z).cpow_const (c := -ν) hz).mul (hasDerivAt_besselK ν hz)).congr_deriv
+    ?_
+  rw [cpow_sub _ _ hz0, cpow_one]
+  field_simp
+  ring
 
 end Complex
