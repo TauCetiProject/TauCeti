@@ -21,6 +21,9 @@ as `(a + b) + c` and then `a + b`, or by first splitting `n` as `a + (b + c)` an
 This associativity of the antidiagonal convolution is what makes a comultiplication
 `xₙ ↦ ∑_{i + j = n} xᵢ ⊗ xⱼ` coassociative.
 
+A sum over `i + j = n k` whose terms vanish unless `n` divides `i` (and hence `j`) is a sum over
+`i + j = k`, by the substitution `(i, j) ↦ (n i, n j)`.
+
 A sum over `i + j = k + 1`, weighted by `k + 1 = i + j`, splits into the parts weighted by `i` and
 by `j`, each reindexed over `i + j = k`. It is the step that turns a recursion
 `(k + 1) T (k + 1) = D (T k)` for the degree-`k` terms of a formal product, in which the
@@ -42,6 +45,8 @@ equations of a formal inverse, the first part is `e`.
   `a + b + c = n`.
 * `Finset.Nat.prod_antidiagonal_prod_antidiagonal_fst_swap`: commutativity of the last two indices
   of a product over the triples `(a + b) + c = n`.
+* `Finset.Nat.sum_antidiagonal_mul`: a sum over `i + j = n k` supported on `n ∣ i` as a sum over
+  `i + j = k`.
 * `Finset.Nat.natCast_add_one_smul_sum_antidiagonal_succ`: the weighted split of a sum over
   `i + j = k + 1`.
 * `Finset.Nat.sum_range_sum_antidiagonal`: the sum over the antidiagonals below `N` as a sum over a
@@ -102,6 +107,25 @@ theorem prod_antidiagonal_prod_antidiagonal_fst_swap [CommMonoid M] (n : ℕ) (f
   rw [prod_antidiagonal_prod_antidiagonal_fst n f,
     prod_antidiagonal_prod_antidiagonal_fst n fun a b c ↦ f a c b]
   exact (prod_antidiagonal_prod_antidiagonal_swap n f).symm
+
+/-- **A sum over `i + j = n k` whose terms vanish unless `n ∣ i`** is the sum over `i + j = k` of
+the terms at `(n i, n j)`. -/
+theorem sum_antidiagonal_mul [AddCommMonoid M] {n : ℕ} (hn : n ≠ 0) (k : ℕ) {f : ℕ × ℕ → M}
+    (hf : ∀ p ∈ antidiagonal (n * k), ¬n ∣ p.1 → f p = 0) :
+    ∑ p ∈ antidiagonal (n * k), f p = ∑ p ∈ antidiagonal k, f (n * p.1, n * p.2) := by
+  have hinj : Set.InjOn (fun p : ℕ × ℕ ↦ (n * p.1, n * p.2)) (antidiagonal k) :=
+    fun p _ q _ h ↦ by simp_all [Prod.ext_iff, Nat.mul_left_cancel_iff (Nat.pos_of_ne_zero hn)]
+  rw [← sum_image hinj]
+  refine (sum_subset (fun p hp ↦ ?_) fun p hp hp' ↦ ?_).symm
+  · obtain ⟨q, hq, rfl⟩ := mem_image.1 hp
+    rw [mem_antidiagonal] at hq ⊢
+    rw [← mul_add, hq]
+  · refine hf p hp fun ⟨c, hc⟩ ↦ hp' (mem_image.2 ⟨(c, k - c), ?_, ?_⟩) <;>
+      rw [mem_antidiagonal] at hp
+    · have hck : c ≤ k := Nat.le_of_mul_le_mul_left (hc ▸ hp ▸ Nat.le_add_right _ _)
+        (Nat.pos_of_ne_zero hn)
+      rw [mem_antidiagonal, Nat.add_sub_cancel' hck]
+    · rw [Nat.mul_sub, ← hc, ← hp, Nat.add_sub_cancel_left]
 
 /-- Weighting the terms `f (i, j)` with `i + j = k + 1` by `k + 1 = i + j` splits their sum into
 the parts weighted by `i` and by `j`, reindexed over `i + j = k`:
