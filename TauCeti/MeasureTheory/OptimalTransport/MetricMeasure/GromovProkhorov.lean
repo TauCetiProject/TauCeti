@@ -13,9 +13,6 @@ public import TauCeti.Topology.MetricSpace.Thickening
 /-!
 # The Gromov–Prokhorov distance
 
-Two separated atoms of mass at least r give a lower bound of r against a point mass
-when their distance is at least 2r.
-
 Two measures `μ` on an extended pseudometric space `X` and `ν` on another such space `Y` are
 compared by the *Gromov–Prokhorov distance*: the least Lévy–Prokhorov distance between isometric
 copies of them in a common space. As for Sturm's transportation distance `TauCeti.sturmEDist`, the
@@ -48,6 +45,8 @@ two couplings (`TauCeti.IsMetricCoupling.levyProkhorovEDist_map_inl_inr_comp_le`
 coupling of a space with itself makes the glued Lévy–Prokhorov edistance equal to the original one
 (`TauCeti.levyProkhorovEDist_map_inl_inr_isMetricCoupling_edist`).
 
+* Two atoms of mass at least `r` separated by at least `2r` give a distance of at least `r`
+  from any point mass (`TauCeti.le_gromovProkhorovEDist_dirac_of_two_atoms`).
 * The distance is symmetric (`TauCeti.gromovProkhorovEDist_comm`), at most the Lévy–Prokhorov
   distance on a single space (`TauCeti.gromovProkhorovEDist_le_levyProkhorovEDist`), and at most the
   larger of the two masses (`TauCeti.gromovProkhorovEDist_le_max_measure_univ`).

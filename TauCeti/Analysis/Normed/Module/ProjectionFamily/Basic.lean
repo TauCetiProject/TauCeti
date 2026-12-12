@@ -97,6 +97,30 @@ theorem partialSum_component [DecidableEq ι] (s : Finset ι) (i : ι) (x : E) :
   · simpa only [Finset.inter_singleton, ite_eq_right hi, partialSum_singleton, partialSum_empty,
       ContinuousLinearMap.comp_apply, zero_apply] using h
 
+/-- A component of a finite weighted component sum is its weighted component when present. -/
+theorem component_sum_smul_component [DecidableEq ι] (s : Finset ι) (a : ι → 𝕜)
+    (i : ι) (x : E) :
+    D.component i (∑ j ∈ s, a j • D.component j x) =
+      if i ∈ s then a i • D.component i x else 0 := by
+  simp only [map_sum, map_smul, D.component_component, smul_ite, smul_zero]
+  simp [Finset.sum_ite_eq]
+
+/-- A finite projection fixes every scalar-weighted sum of its components. -/
+theorem partialSum_sum_smul_component (s : Finset ι) (a : ι → 𝕜) (x : E) :
+    D.partialSum s (∑ i ∈ s, a i • D.component i x) =
+      ∑ i ∈ s, a i • D.component i x := by
+  classical
+  simp [map_sum, D.partialSum_component]
+
+/-- Finite component transforms compose by multiplying their scalar coefficients. -/
+theorem sum_smul_component_sum_smul_component (s : Finset ι) (a b : ι → 𝕜) (x : E) :
+    ∑ i ∈ s, a i • D.component i (∑ j ∈ s, b j • D.component j x) =
+      ∑ i ∈ s, (a i * b i) • D.component i x := by
+  classical
+  apply Finset.sum_congr rfl
+  intro i hi
+  rw [D.component_sum_smul_component, ite_eq_left hi, smul_smul]
+
 /-- The finite sums of ranges, represented as ranges of finite projections. -/
 def finiteSumsOfRanges : Set E := {x | ∃ s : Finset ι, ∃ y : E, x = D.partialSum s y}
 

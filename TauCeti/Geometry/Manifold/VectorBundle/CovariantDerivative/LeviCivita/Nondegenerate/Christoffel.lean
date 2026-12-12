@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Coordin
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Christoffel.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.Basic
 import Mathlib.Analysis.Calculus.FDeriv.CompCLM
+import TauCeti.Geometry.Manifold.VectorBundle.Trivialization
 import TauCeti.LinearAlgebra.Matrix.BilinearForm
 
 /-!

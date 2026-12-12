@@ -63,8 +63,9 @@ variable {X Y : Type*} [PseudoMetricSpace X] [PseudoMetricSpace Y]
   [MeasurableSpace X] [OpensMeasurableSpace X] [MeasurableSpace Y] [OpensMeasurableSpace Y]
   {μ : Measure X} {ν : Measure Y} {r δ : ℝ}
 
-/-- One gluing realizes the Prokhorov bound and covers both full carriers at scale `r + δ`
-when each open radius-`r` ball has mass greater than `δ`. -/
+/-- If the GP distance is less than `δ` and every open radius-`r` ball in both spaces has
+mass greater than `δ`, some metric coupling has Lévy–Prokhorov distance at most `δ` and
+places each point within `r + δ` of a point in the other space. -/
 theorem exists_isMetricCoupling_of_gromovProkhorovEDist_lt_of_ball_mass
     (h : gromovProkhorovEDist μ ν < ENNReal.ofReal δ)
     (hμ : ∀ x, ENNReal.ofReal δ < μ (ball x r)) (hν : ∀ y, ENNReal.ofReal δ < ν (ball y r)) :
@@ -78,7 +79,8 @@ theorem exists_isMetricCoupling_of_gromovProkhorovEDist_lt_of_ball_mass
     fun y ↦ exists_cross_le_of_ball_mass hf.swap h₂ y (hν y),
     levyProkhorovEDist_map_inl_inr_le_of_isMetricCoupling hf h₁ h₂⟩
 
-/-- The measured GH cost of one gluing is bounded by the sum of its carrier and measure bounds. -/
+/-- If the GP distance is less than `δ` and every open radius-`r` ball in both spaces has
+mass greater than `δ`, some metric coupling has `ghpCost ≤ ofReal (r + δ) + ofReal δ`. -/
 theorem exists_ghpCost_le_of_gromovProkhorovEDist_lt_of_ball_mass
     (h : gromovProkhorovEDist μ ν < ENNReal.ofReal δ)
     (hμ : ∀ x, ENNReal.ofReal δ < μ (ball x r)) (hν : ∀ y, ENNReal.ofReal δ < ν (ball y r)) :

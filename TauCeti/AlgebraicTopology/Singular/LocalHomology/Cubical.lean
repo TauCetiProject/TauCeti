@@ -56,11 +56,15 @@ homology `Hₙ(X, B; k)` generating the local homology at every point outside `B
   complement `∂X` is compact and collared, the map `Hₙ(X) → Hₙ(X, ∂X)` on top-degree normalized
   cubical homology is injective, the cubical form of
   `TauCeti.injective_singularHomologyπ_of_isCollared`.
+* `TauCeti.isFundamentalClassRel_smul_iff`: unit multiples of fundamental classes relative to a
+  subspace are fundamental classes.
 * `TauCeti.isFundamentalClassRel_compl_range_iff`: a fundamental class relative to the complement
   of a range `j(N)` is a class whose local homology restrictions generate at every point `j q`.
 * `TauCeti.existsUnique_isFundamentalClassRel`: exactly one class of `Hₙ(X, B; k)` is a fundamental
   class relative to a collared subspace `B` of a compact `T₁` space whose complement is an
   `n`-manifold, when `1` is the only unit of `k`.
+* `TauCeti.IsFundamentalClass.exists_isFundamentalClassRel`: a fundamental class of `Hₙ(M; k)`
+  gives a fundamental class relative to every subspace, over every ring.
 * `TauCeti.HomologicalOrientation.isFundamentalClassRel_cubicalFundamentalClassRel`: the cubical
   relative fundamental class of an orientation is a fundamental class relative to the boundary.
 * `TauCeti.HomologicalOrientation.cubicalFundamentalClassRel_congr`: it does not depend on the
@@ -365,6 +369,16 @@ theorem isFundamentalClassRel_iff {X : TopCat.{u}} {B : Set X} {n : ℕ}
         ((TopPair.singularCubicalHomologyIso k _ n).inv.hom ν)) = ⊤ :=
   Iff.rfl
 
+/-- **Unit multiples of fundamental classes.** A unit multiple `a • ν` of a class `ν` of
+`Hₙ(X, B; k)` is a fundamental class relative to `B` exactly when `ν` is, since `a • ν` and `ν`
+generate the same submodule of the local homology at every point. With integral coefficients this
+says that `-ν` is a fundamental class with `ν`, as the fundamental class of the reversed
+orientation. -/
+theorem isFundamentalClassRel_smul_iff {X : TopCat.{u}} {B : Set X} {n : ℕ} {a : k}
+    (ha : IsUnit a) (ν : ((TopPair.ofSubset B).cubicalChainComplex k).homology n) :
+    IsFundamentalClassRel (a • ν) ↔ IsFundamentalClassRel ν := by
+  simp only [isFundamentalClassRel_iff, map_smul, Submodule.span_singleton_smul_eq ha]
+
 /-- **Fundamental classes relative to the complement of a range**, read through the local homology
 restrictions: a class of `Hₙ(X, X ∖ j(N); k)` is a fundamental class relative to `X ∖ j(N)` exactly
 when its image in the local homology generates it at every point `j q`. -/
@@ -403,6 +417,28 @@ theorem existsUnique_isFundamentalClassRel [IsDedekindFiniteMonoid k] [Subsingle
   · rw [ModuleCat.inv_hom_apply]
     exact hγ q
   · rw [← huniq _ ((isFundamentalClassRel_compl_range_iff ν).1 hν), ModuleCat.hom_inv_apply]
+
+/-- **A fundamental class is a fundamental class relative to every subspace.** If `μ` is a
+fundamental class of `Hₙ(M; k)` (`TauCeti.IsFundamentalClass`), with coefficients in any ring `k`,
+then for every subspace `B` the relative cubical homology `Hₙ(M, B; k)` has a fundamental class
+relative to `B`: the image of `μ` under the quotient map to `Hₙ(M, B; k)`, carried to cubical
+homology, whose local image at each point outside `B` is that of `μ`. This is how a fundamental
+class of a closed manifold, such as a sphere, enters the statements on relative fundamental
+classes of compact manifolds with empty boundary. -/
+theorem IsFundamentalClass.exists_isFundamentalClassRel {M : Type u} [TopologicalSpace M] {n : ℕ}
+    {μ : ((TopCat.toSSet.obj (TopCat.of M)).homology (ModuleCat.of k k) n : ModuleCat.{u} k)}
+    (hμ : IsFundamentalClass μ) {B : Set (TopCat.of M)} :
+    ∃ ν : ((TopPair.ofSubset B).cubicalChainComplex k).homology n, IsFundamentalClassRel ν := by
+  refine ⟨(TopPair.singularCubicalHomologyIso k _ n).hom.hom
+    (((TopPair.ofSubset B).singularHomologyπ (ModuleCat.of k k) n).hom μ), fun r hr ↦ ?_⟩
+  rw [ModuleCat.inv_hom_apply]
+  -- Restricting the quotient map to `Hₙ(M, B)` to the point `r ∉ B` is the quotient map to
+  -- `Hₙ(M, M ∖ {r})`, which sends `μ` to its local image.
+  have h := (isFundamentalClass_iff μ).1 hμ r
+  rw [singularHomologyToLocalHomology_eq_singularHomologyπ,
+    ← TopPair.singularHomologyπ_comp_singularHomologyMap_ofSubsetMap_id (ModuleCat.of k k)
+      (subset_compl_singleton_iff.2 hr) n] at h
+  exact h
 
 namespace HomologicalOrientation
 
