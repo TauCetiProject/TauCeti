@@ -42,6 +42,8 @@ weighted variance `∑ i, w i * b i ^ 2 - m ^ 2`.
 ## Main results
 
 * `Finset.sum_mul_sub_sq_eq`: the weighted variance decomposition.
+* `Finset.eq_one_and_sum_mul_eq_of_sum_eq_one`: weights summing to one and carried by one point
+  give that point weight one, and their weighted sum evaluates at that point.
 * `Finset.sum_mul_sub_sq_eq_zero_iff`: with nonnegative weights and distinct points, the weighted
   variance vanishes exactly when the weights are carried by a single point.
 * `Finset.sum_sum_mul_smul_sub_sub_add_eq`: the second-difference form of the defect of a
@@ -68,6 +70,17 @@ theorem sum_mul_sub_sq_eq {ι R : Type*} [CommRing R] (s : Finset ι) {w : ι �
   rw [hexpand, hexpand, hw]
   ring
 
+/-- If weights sum to `1` over `s` and vanish away from `i ∈ s`, then `w i = 1` and the weighted
+sum of any family `b` is `b i`. -/
+theorem eq_one_and_sum_mul_eq_of_sum_eq_one {ι R : Type*} [NonAssocSemiring R]
+    (s : Finset ι) {w : ι → R} (hw : ∑ j ∈ s, w j = 1) {i : ι} (hi : i ∈ s)
+    (hother : ∀ j ∈ s, j ≠ i → w j = 0) (b : ι → R) :
+    w i = 1 ∧ ∑ j ∈ s, w j * b j = b i := by
+  have hwi : w i = 1 := by
+    rw [← hw, sum_eq_single_of_mem i hi hother]
+  refine ⟨hwi, ?_⟩
+  rw [sum_eq_single_of_mem i hi fun j hj hji ↦ by rw [hother j hj hji, zero_mul], hwi, one_mul]
+
 /-- **Zero weighted variance.** For nonnegative weights `w i` summing to `1` over `s` in a
 strictly ordered ring and points `b i` that are distinct on `s`, the weighted variance
 `∑ i ∈ s, w i * (m - b i) ^ 2` about the weighted mean `m = ∑ i ∈ s, w i * b i` vanishes exactly
@@ -89,14 +102,9 @@ theorem sum_mul_sub_sq_eq_zero_iff {ι R : Type*} [CommRing R] [LinearOrder R]
       hji (hb hj hi ((hmean j hj hwj).trans (hmean i hi hwi).symm))⟩
   · rintro ⟨i, hi, hother⟩ j hj
     -- With a single point carrying weight, that weight is `1` and the mean is that point.
-    have hsum (c : ι → R) : ∑ k ∈ s, w k * c k = w i * c i :=
-      sum_eq_single_of_mem i hi fun k hk hki ↦ by rw [hother k hk hki, zero_mul]
-    have hwi : w i = 1 := by
-      have h1 := hsum fun _ ↦ 1
-      simp only [mul_one] at h1
-      rw [← h1, hw]
+    obtain ⟨hwi, hsum⟩ := eq_one_and_sum_mul_eq_of_sum_eq_one s hw hi hother b
     rcases eq_or_ne j i with rfl | hji
-    · rw [hsum b, hwi, one_mul, one_mul, sub_self, zero_pow two_ne_zero]
+    · rw [hsum, hwi, one_mul, sub_self, zero_pow two_ne_zero]
     · rw [hother j hj hji, zero_mul]
 
 /-- **Second differences of a weighted quadratic form.** If the weights `w i` sum to `1` over `s`,

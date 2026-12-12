@@ -231,13 +231,8 @@ theorem hhlBeta_nonneg (hcons : IsConsistentFlux F f) {I : Set ℝ}
   -- With a single nonzero weight, that weight is `1` and the mean is its offset.
   have hmean (i : Fin (p + q + 2)) (hi : ∀ j, j ≠ i → h j = 0) :
       μ * deriv f u = (p + 1 : ℝ) - i := by
-    have hsum (c : Fin (p + q + 2) → ℝ) : ∑ j, h j * c j = h i * c i :=
-      Finset.sum_eq_single i (fun j _ hj ↦ by rw [hi j hj, zero_mul]) (by simp)
-    have hhi : h i = 1 := by
-      have h1' := hsum fun _ ↦ 1
-      simp only [mul_one] at h1'
-      rw [← h1', h1]
-    rw [← neg_neg (μ * deriv f u), ← hm, hsum w, hhi, one_mul, hwdef]
+    rw [← neg_neg (μ * deriv f u), ← hm, (Finset.eq_one_and_sum_mul_eq_of_sum_eq_one _ h1
+      (Finset.mem_univ i) (fun j _ hj ↦ hi j hj) w).2, hwdef]
     ring
   have hw : Function.Injective w := fun i j hij ↦ Fin.ext (by exact_mod_cast sub_left_injective hij)
   rw [hvar, Finset.sum_mul_sub_sq_eq_zero_iff (fun i _ ↦ h0 i) h1 hw.injOn]
@@ -398,15 +393,8 @@ theorem exists_int_eq_of_positive_stencil_secondMoment (s : Finset ℤ) (c : ℤ
     exact Finset.sum_congr rfl fun _ _ ↦ mul_comm _ _
   obtain ⟨k, hk, hother⟩ := (Finset.sum_mul_sub_sq_eq_zero_iff hc h0
     Int.cast_injective.injOn).1 (by rw [h1']; linarith)
-  have hsum (g : ℤ → R) : ∑ j ∈ s, c j * g j = c k * g k :=
-    Finset.sum_eq_single_of_mem k hk fun j hj hjk ↦ by rw [hother j hj hjk, zero_mul]
-  have hck : c k = 1 := by
-    have h0' := hsum fun _ ↦ 1
-    simp only [mul_one] at h0'
-    rw [← h0', h0]
-  have hk' : c k * (k : R) = ν := (hsum fun j ↦ (j : R)).symm.trans h1'
-  rw [hck, one_mul] at hk'
-  exact ⟨k, hk, hk', hck, hother⟩
+  obtain ⟨hck, hsum⟩ := Finset.eq_one_and_sum_mul_eq_of_sum_eq_one s h0 hk hother fun j ↦ (j : R)
+  exact ⟨k, hk, hsum.symm.trans h1', hck, hother⟩
 
 end Godunov
 
