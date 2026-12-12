@@ -112,9 +112,8 @@ theorem span_psi_mul_concat_eq_top (ω : Equiv.Perm (Fin (n + m)) → List (Fin 
       ← cs.minimalCosetRepProdParabolicEquiv_apply]
     exact F.apply_symm_apply w
   have hΩred (w) : cs.IsReduced (Ω w) := by
-    rw [CoxeterSystem.IsReduced, hΩprod, List.length_append, ← (hω _ (F.symm w).1.property).eq,
-      ← (hω'red _).eq, hprod _ (F.symm w).1.property, hω'prod]
-    conv_lhs => rw [← F.apply_symm_apply w, cs.minimalCosetRepProdParabolicEquiv_apply]
+    apply (hω _ (F.symm w).1.property).append_of_length_mul (hω'red _)
+    rw [hprod _ (F.symm w).1.property, hω'prod]
     exact cs.length_mul_of_isMinimalCosetRep (F.symm w).1.property (F.symm w).2.property
   refine eq_top_iff.mpr ?_
   rw [← span_psi_mul_monomial_mul_e_eq_top (P := P) Ω hΩred hΩprod]
