@@ -19,8 +19,7 @@ every simple `k[G]`-module has a one-dimensional endomorphism ring. This file
 records the assembled consequence of that theorem in split-presentation form:
 the radical quotient of `k[G]` admits a split Wedderburn presentation over `k`
 (so `k` is a splitting field for `G` in the sense of its semisimple quotient).
-This is the split-presentation assembly of §2.3 of the
-ModularCharactersAndBlocks roadmap. (For comparison, for every algebraically
+(For comparison, for every algebraically
 closed field `L` and finite monoid `G`, `L[G] ⧸ J(L[G])` admits a split
 Wedderburn presentation over `L` directly, by
 `TauCeti.splitWedderburnAlgebraPresentation` applied to the semisimple
