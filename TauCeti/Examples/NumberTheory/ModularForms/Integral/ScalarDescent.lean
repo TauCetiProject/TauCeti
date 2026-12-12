@@ -62,7 +62,7 @@ public theorem TauCeti.Examples.discriminantNewform_scalarDescent :
     simpa [α] using congrArg Complex.re hq
   · exact (smul_mem_definedOver_iff (hK ⊥) hne).mpr (by simp)
   · rw [smul_mem_diamondIntegral_iff_of_one_mem_span hΔ (Submodule.subset_span ⟨(1, 1), by simpa⟩)]
-    exact (inv_natCast_mem_intCast_range_iff (K := ℂ) 11).not.mpr (by decide)
+    exact (Nat.inv_cast_mem_intCast_range_iff (K := ℂ) 11).not.mpr (by decide)
 
 open Matrix.SpecialLinearGroup CongruenceSubgroup
 open scoped MatrixGroups
@@ -89,7 +89,7 @@ example :
   refine ⟨h₁, fun hmem ↦ ?_, ?_, mem_diamondIntegral_iff.mpr fun d n ↦ ?_⟩
   · have hint := qExpansion_coeff_mem_of_mem_diamondIntegral hmem 1
     rw [h₁] at hint
-    exact (inv_natCast_mem_intCast_range_iff (K := ℂ) 11).not.mpr (by decide) hint
+    exact (Nat.inv_cast_mem_intCast_range_iff (K := ℂ) 11).not.mpr (by decide) hint
   · rw [hV, CuspForm.qExpansion_levelRaise_one, discriminantNewform.qExpansion_coeff_one]
   · rw [hV, CuspForm.diamondOpCusp_levelRaise h, CuspForm.qExpansion_levelRaise_one]
     exact mem_diamondIntegral_iff.mp discriminantNewform_mem_diamondIntegral _ n
