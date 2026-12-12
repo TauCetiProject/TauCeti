@@ -47,7 +47,8 @@ private theorem BinaryModel.exists_prefix_values (hg : BinaryModel μ univ N g) 
       (∀ j ≤ N, g j =ᵐ[μ] fun ω ↦ A j (bitPrefix b j ω)) ∧
       ∀ k, ∀ e, A (k + 1) (Fin.snoc e true) + A (k + 1) (Fin.snoc e false) =
         (2 : ℝ) • A k e := by
-  have := (binaryModel_iff.mp hg).1
+  -- The set-integral splitting lemma needs completeness of the codomain.
+  have : CompleteSpace E := (binaryModel_iff.mp hg).1
   obtain ⟨b, hb, hcell, havg⟩ := hg.exists_bit_ae_eq_indicator_setAverage
   have hmass (j : ℕ) (hj : j ≤ N) (e : Fin j → Bool) :
       μ (bitPrefix b j ⁻¹' {e}) = 2⁻¹ ^ j := by
@@ -104,7 +105,7 @@ prefix laws through the horizon have exactly the same Lᵖ seminorms for every d
 scalar transform. In particular the target bits may be any independent fair sequence.
 The coefficient `c₀` acts on the initial value and may be zero to omit it. The same amplitudes
 work simultaneously for all coefficients, horizons and exponents, including infinity. -/
-theorem BinaryModel.exists_paleyWalshProcess_eLpNorm_transform_eq
+theorem BinaryModel.exists_eLpNorm_transform_eq_eLpNorm_paleyWalshProcess
     {Ω' 𝕂 : Type*} [MeasurableSpace Ω'] [DistribSMul 𝕂 E]
     {ν : Measure Ω'} {r : ℕ → Ω' → Bool} (hg : BinaryModel μ univ N g)
     (hr : ∀ i, Measurable (r i))
