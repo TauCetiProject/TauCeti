@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.LocalRing.MaximalIdeal.Square
+public import Mathlib.RingTheory.Ideal.Cotangent
 public import Mathlib.RingTheory.Ideal.MinimalPrime.Noetherian
 public import Mathlib.RingTheory.Ideal.KrullsHeightTheorem
 public import TauCeti.LinearAlgebra.Span.Basic
@@ -15,7 +16,6 @@ import Mathlib.Algebra.Module.SpanRankOperations
 import Mathlib.LinearAlgebra.Dimension.OrzechProperty
 import Mathlib.LinearAlgebra.Dual.Lemmas
 import Mathlib.RingTheory.Ideal.AssociatedPrime.Finiteness
-import Mathlib.RingTheory.Ideal.Cotangent
 import Mathlib.RingTheory.Ideal.Quotient.Operations
 import Mathlib.RingTheory.Nakayama
 import TauCeti.RingTheory.Ideal.Cotangent.Basic
@@ -42,8 +42,12 @@ of a minimal system of generators of `𝔪`.
   `𝔪 \ 𝔪²`;
 * `TauCeti.IsLocalRing.exists_comp_eq_id_of_notMem_sq`: for `x ∈ 𝔪 \ 𝔪²`, the residue field of
   `R ⧸ (x)` is a direct summand of `𝔪 ⧸ x 𝔪` as an `R ⧸ (x)`-module;
+* `TauCeti.IsLocalRing.linearIndependent_toCotangent`: a minimal system of generators of `𝔪` is
+  linearly independent in `𝔪 ⧸ 𝔪²` over the residue field;
 * `TauCeti.IsLocalRing.mem_maximalIdeal_of_sum_mul_mem_sq`: a minimal system of generators of `𝔪`
-  is linearly independent modulo `𝔪²`.
+  is linearly independent modulo `𝔪²`;
+* `TauCeti.IsLocalRing.notMem_sq_of_mem_of_span_eq_maximalIdeal`: each member of a minimal system
+  of generators of `𝔪` lies outside `𝔪²`.
 
 ## References
 
@@ -108,9 +112,8 @@ theorem spanFinrank_map_maximalIdeal_quotient_of_le_sq (hfg : (maximalIdeal R).F
     rw [Ideal.map_span, Finset.coe_image, ← Set.image_comp]
     exact congrArg span ((Set.image_congr hgq).trans (Set.image_id _))
   have hle : maximalIdeal R ≤ span (s.image g : Set R) := by
-    refine Submodule.le_of_le_smul_of_le_jacobson hfg
-      (by simpa only [Ideal.jacobson_bot] using
-        (jacobson_eq_maximalIdeal (R := R) ⊥ bot_ne_top).ge) fun x hx ↦ ?_
+    refine Submodule.le_of_le_smul_of_le_jacobson hfg (ringJacobson_eq_maximalIdeal R).ge
+      fun x hx ↦ ?_
     have hx' : x ∈ ((span (s.image g : Set R)).map q).comap q := by
       rw [mem_comap, hmap, ← Ideal.submodule_span_eq, hspan]
       exact mem_map_of_mem q hx
@@ -170,8 +173,7 @@ theorem exists_mem_maximalIdeal_notMem_sq_mem_nonZeroDivisors [IsNoetherianRing 
     have hm : maximalIdeal R = ⊥ :=
       Submodule.eq_bot_of_le_smul_of_le_jacobson (maximalIdeal R) (maximalIdeal R)
         (maximalIdeal R).fg_of_isNoetherianRing (by rwa [smul_eq_mul, ← pow_two])
-        (by simpa only [Ideal.jacobson_bot] using
-        (jacobson_eq_maximalIdeal (R := R) ⊥ bot_ne_top).ge)
+        (ringJacobson_eq_maximalIdeal R).ge
     obtain ⟨p, hp⟩ := associatedPrimes.nonempty R R
     obtain rfl : p = maximalIdeal R := le_antisymm (le_maximalIdeal hp.isPrime.ne_top) (hm ▸ bot_le)
     exact h hp
@@ -238,21 +240,50 @@ theorem exists_comp_eq_id_of_notMem_sq {x : R} (hxm : x ∈ maximalIdeal R)
     LinearMap.comp_apply, LinearMap.id_apply, Submodule.mkQ_apply, Ideal.Quotient.mk_eq_mk,
     map_one]
 
+/-- A minimal system of generators of `𝔪` is linearly independent in the cotangent space
+`𝔪 ⧸ 𝔪²` over the residue field. -/
+theorem linearIndependent_toCotangent {n : ℕ} {x : Fin n → R}
+    (hx : span (Set.range x) = maximalIdeal R) (hn : (maximalIdeal R).spanFinrank = n) :
+    LinearIndependent (ResidueField R) fun i ↦
+      (maximalIdeal R).toCotangent ⟨x i, hx ▸ subset_span ⟨i, rfl⟩⟩ :=
+  linearIndependent_of_top_le_span_of_card_eq_finrank
+    (Ideal.span_range_toCotangent_eq_top hx).ge (by
+      rw [Fintype.card_fin, ← hn, spanFinrank_maximalIdeal_eq_finrank_cotangentSpace_of_fg
+        (hx ▸ Submodule.fg_span (Set.finite_range x))])
+
 /-- **A minimal system of generators of `𝔪` is linearly independent modulo `𝔪²`.** Let
 `x₁, …, xₙ` generate the maximal ideal `𝔪` of a local ring, with `n` the least number of
 generators of `𝔪`. If `∑ cᵢ xᵢ ∈ 𝔪²`, then every coefficient `cᵢ` lies in `𝔪`. -/
 theorem mem_maximalIdeal_of_sum_mul_mem_sq {n : ℕ} {x : Fin n → R}
     (hx : span (Set.range x) = maximalIdeal R) (hn : (maximalIdeal R).spanFinrank = n)
     {c : Fin n → R} (hc : ∑ i, c i * x i ∈ maximalIdeal R ^ 2) (i : Fin n) :
-    c i ∈ maximalIdeal R := by
-  have hxm (i : Fin n) : x i ∈ maximalIdeal R := hx ▸ subset_span ⟨i, rfl⟩
-  -- The classes of the `xᵢ` span the cotangent space, whose dimension is `n`.
-  let w : Fin n → maximalIdeal R := fun i ↦ ⟨x i, hxm i⟩
-  have hli : LinearIndependent (ResidueField R) fun i ↦ (maximalIdeal R).toCotangent (w i) :=
-    linearIndependent_of_top_le_span_of_card_eq_finrank
-      (Ideal.span_range_toCotangent_eq_top hx).ge (by
-        rw [Fintype.card_fin, ← hn, spanFinrank_maximalIdeal_eq_finrank_cotangentSpace_of_fg
-          (hx ▸ Submodule.fg_span (Set.finite_range x))])
-  exact ((maximalIdeal R).linearIndependent_toCotangent_iff w).mp hli c hc i
+    c i ∈ maximalIdeal R :=
+  ((maximalIdeal R).linearIndependent_toCotangent_iff _).mp
+    (linearIndependent_toCotangent hx hn) c hc i
+
+/-- **A minimal system of generators of `𝔪` lies outside `𝔪²`.** If a finite set `s` generates
+the maximal ideal `𝔪` of a local ring and has the least possible number of elements, then no
+member of `s` lies in `𝔪²`. -/
+theorem notMem_sq_of_mem_of_span_eq_maximalIdeal {s : Finset R}
+    (hspan : span (s : Set R) = maximalIdeal R) (hcard : s.card = (maximalIdeal R).spanFinrank)
+    {x : R} (hx : x ∈ s) : x ∉ maximalIdeal R ^ 2 := fun hx2 ↦ by
+  classical
+  -- By Nakayama's lemma the remaining members would already generate `𝔪`.
+  have hle : maximalIdeal R ≤ span (s.erase x : Set R) := by
+    refine Submodule.le_of_le_smul_of_le_jacobson (hspan ▸ Submodule.fg_span s.finite_toSet)
+      (ringJacobson_eq_maximalIdeal R).ge ?_
+    rw [smul_eq_mul, ← pow_two]
+    calc maximalIdeal R = span {x} ⊔ span (s.erase x : Set R) := by
+          rw [← span_union, ← Set.insert_eq, ← Finset.coe_insert, Finset.insert_erase hx]
+          exact hspan.symm
+      _ ≤ span (s.erase x : Set R) ⊔ maximalIdeal R ^ 2 := by
+        rw [sup_comm]
+        exact sup_le_sup_left ((span_singleton_le_iff_mem _).mpr hx2) _
+  have heq : Submodule.span R (s.erase x : Set R) = maximalIdeal R :=
+    le_antisymm (span_le.mpr fun y hy ↦ hspan ▸ subset_span (Finset.mem_of_mem_erase hy)) hle
+  have hrank := Submodule.spanFinrank_span_le_ncard_of_finite (R := R) (s.erase x).finite_toSet
+  rw [heq, Set.ncard_coe_finset, Finset.card_erase_of_mem hx] at hrank
+  have := Finset.card_pos.mpr ⟨x, hx⟩
+  omega
 
 end TauCeti.IsLocalRing

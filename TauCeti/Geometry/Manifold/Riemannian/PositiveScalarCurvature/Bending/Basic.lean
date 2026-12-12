@@ -67,6 +67,8 @@ far the curve bends.
   larger lower bound, a smaller error constant and a larger tube radius.
 * `TauCeti.IsGromovLawsonBendingCurve.exists_radius_eq`: a bending curve ends in a vertical line
   `r = ρ` with `0 < ρ < r₀`.
+* `TauCeti.IsGromovLawsonBendingCurve.radius_of_nonpos`: a unit speed bending curve has radius
+  `r u = r 0 - u` along its initial horizontal part.
 
 ## References
 
@@ -177,6 +179,18 @@ theorem exists_radius_eq (hγ : IsGromovLawsonBendingCurve q R₀ C r₀ r h θ 
   have hx : θ x = π / 2 := hb x ((le_max_left b 0).trans hx.1)
   simpa [hx] using (hγ.hasDerivAt_radius x).hasDerivWithinAt
 
+/-- On the initial horizontal part `u ≤ 0` of a bending curve with unit speed, the radius is
+`r u = r 0 - u`. -/
+theorem radius_of_nonpos (hγ : IsGromovLawsonBendingCurve q R₀ C r₀ r h θ 1) {u : ℝ}
+    (hu : u ≤ 0) : r u = r 0 - u := by
+  have hd (x : ℝ) (hx : x ≤ 0) : HasDerivAt (fun u ↦ r u + u) 0 x :=
+    ((hγ.hasDerivAt_radius x).add (hasDerivAt_id' x)).congr_deriv
+      (by simp [hγ.angle_of_nonpos hx])
+  have := constant_of_has_deriv_right_zero (f := fun u ↦ r u + u)
+    (fun x hx ↦ (hd x hx.2).continuousAt.continuousWithinAt)
+    (fun x hx ↦ (hd x hx.2.le).hasDerivWithinAt) 0 ⟨hu, le_rfl⟩
+  linarith
+
 /-- A bending curve for the constants `R₀`, `C` and `r₀` is also one for a larger lower bound
 `R₀'`, a smaller error constant `C'` and a larger tube radius `r₀'`. -/
 theorem mono (hγ : IsGromovLawsonBendingCurve q R₀ C r₀ r h θ v) {R₀' C' r₀' : ℝ}
@@ -263,10 +277,6 @@ private theorem hasDerivAt_bendAngle (u : ℝ) :
 private theorem bendAngle_of_nonpos {u : ℝ} (hu : u ≤ 0) : bendAngle θ₀ u = 0 := by
   simp [bendAngle, smoothTransition.zero_of_nonpos hu,
     smoothTransition.zero_of_nonpos (by linarith : u - 2 ≤ 0)]
-
-private theorem bendAngle_of_le_two {u : ℝ} (hu : u ≤ 2) :
-    bendAngle θ₀ u = θ₀ * smoothTransition u := by
-  simp [bendAngle, smoothTransition.zero_of_nonpos (by linarith : u - 2 ≤ 0)]
 
 private theorem bendAngle_of_three_le {u : ℝ} (hu : 3 ≤ u) : bendAngle θ₀ u = π / 2 := by
   simp only [bendAngle, smoothTransition.one_of_one_le (by linarith : 1 ≤ u),

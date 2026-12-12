@@ -18,9 +18,10 @@ import TauCeti.Analysis.Normed.Module.StrictGenerators
 import TauCeti.RingTheory.AdicCompletion.Finite
 import TauCeti.RingTheory.Huber.CompleteRankOneBase.FractionRing
 import TauCeti.RingTheory.Huber.Restricted.Adic
-import TauCeti.RingTheory.Huber.Restricted.GaussNorm
+import TauCeti.RingTheory.Huber.Restricted.Gauss.Norm
 import TauCeti.RingTheory.Huber.TopologicallyFiniteType.Adic
 import TauCeti.RingTheory.Localization.Finiteness
+import TauCeti.RingTheory.MvPowerSeries.TateAlgebra.Groebner
 import TauCeti.RingTheory.MvPowerSeries.TateAlgebra.Submodule
 import TauCeti.RingTheory.MvPowerSeries.TateAlgebra.UnitBall
 import TauCeti.Topology.Algebra.Ring.Subring
@@ -179,7 +180,7 @@ private theorem exists_unitClosedBallEquiv (n : ℕ)
       weightedMapCompletionEquiv_apply, weightedMapCompletion_coe (φ := (e₀ : O →+* OK)) he₀,
       weightedMap_weightedC (φ := (e₀ : O →+* OK)) he₀, he₂_def,
       restrictedMvPowerSeriesCompletionGaussEquiv_coe, restrictedMvPowerSeriesGaussEquiv_weightedC,
-      RingEquiv.coe_toRingHom]
+      RingHom.coe_coe]
   rw [RingEquiv.trans_apply, RingEquiv.trans_apply, he₁₂]
   apply Subtype.ext; ext ν
   rw [TauCeti.MvPowerSeries.coeff_restrictedIntegerEquiv,
@@ -774,7 +775,7 @@ theorem IsTopologicallyFinitePresentation.isAdicComplete {A : Type*} [CommRing A
   have hmap : ((Ideal.span {algebraMap O P ϖ}).map
       (Ideal.Quotient.mk (RingHom.ker π.toRingHom))).map e =
         Ideal.span {algebraMap O A ϖ} := by
-    rw [← Ideal.map_coe, ← e.toRingHom_eq_coe, Ideal.map_map]
+    rw [← e.toRingHom_eq_coe, Ideal.map_map]
     have hcomp : e.toRingHom.comp (Ideal.Quotient.mk (RingHom.ker π.toRingHom)) = π.toRingHom :=
       RingHom.ext fun _ ↦ rfl
     rw [hcomp, Ideal.map_span, Set.image_singleton]

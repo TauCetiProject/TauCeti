@@ -38,6 +38,14 @@ and the axioms of `CategoryTheory.BraidedCategory`
   `S.FreeBraided` agreeing up to isomorphism on the generating objects, compatibly with the
   coupons, are isomorphic by a unique monoidal natural isomorphism extending those objectwise
   isomorphisms.
+* `FreeBraided.mapWordIso F X`: the comparison between the image of a tensor word under a strong
+  monoidal functor `F` and the word interpreted on the images of the generating objects, which
+  is the identity for `FreeBraided.lift` (`FreeBraided.mapWordIso_lift`) and through which
+  `FreeBraided.wordIso` factors (`FreeBraided.wordIso_eq_mapWordIso`).
+
+The groupoid form of the universal property is
+`TauCeti.TensorSignature.Interpretation.equivCoreBraidedFunctor`, in
+`TauCeti.CategoryTheory.Monoidal.Free.TensorSignature.Braided.Interpretation`.
 
 Additive word weights, crossing-and-coupon exponent sums, and non-symmetry witnesses are developed
 in `TauCeti.CategoryTheory.Monoidal.Free.TensorSignature.Braided.ExponentSum`.
@@ -982,7 +990,7 @@ theorem monoidalNatIso_inv_app_of (a : S.Obj) :
   congrArg Iso.inv (wordIso_of F G e a)
 
 /-- The forward natural transformation of `monoidalNatIso he` is monoidal. -/
-instance : NatTrans.IsMonoidal (monoidalNatIso he).hom where
+instance isMonoidal_monoidalNatIso_hom : NatTrans.IsMonoidal (monoidalNatIso he).hom where
   unit := by
     let e' : ∀ a : (braidedGenSignature S).Obj,
         (ofBraidedGen S ⋙ F).obj (FreeMonoidal.of a) ≅
@@ -1006,6 +1014,147 @@ instance : NatTrans.IsMonoidal (monoidalNatIso he).hom where
       (h.trans (congrArg (_ ≫ ·) (ofBraidedGen_comp_μ G ⟨X.as⟩ ⟨Y.as⟩)))
 
 end Uniqueness
+
+section WordIso
+
+open Functor.LaxMonoidal Functor.OplaxMonoidal
+
+variable {D : Type u'} [Category.{v'} D] [MonoidalCategory D]
+
+/-- The comparison between the image of a tensor word under a strong monoidal functor `F` out of
+the free braided monoidal category and the word interpreted on the images of the generating
+objects, built from the tensorators and the unit comparison of `F`. It is transferred from
+`FreeMonoidal.mapWordIso` along the identity-on-objects strict monoidal functor onto
+`S.FreeBraided`, as `wordIso` is. -/
+def mapWordIso (F : S.FreeBraided ⥤ D) [F.Monoidal] (X : FreeMonoidalCategory S.Obj) :
+    F.obj ⟨X⟩ ≅ projectObj (fun a ↦ F.obj (of a)) X :=
+  FreeMonoidal.mapWordIso (S := braidedGenSignature S) (ofBraidedGen S ⋙ F) X
+
+section Computation
+
+variable (F : S.FreeBraided ⥤ D) [F.Monoidal]
+
+@[simp]
+theorem mapWordIso_of (a : S.Obj) : mapWordIso F (.of a) = Iso.refl (F.obj (of a)) :=
+  FreeMonoidal.mapWordIso_of (S := braidedGenSignature S) (ofBraidedGen S ⋙ F) a
+
+@[simp]
+theorem mapWordIso_tensorUnit_hom :
+    (mapWordIso F (𝟙_ (FreeMonoidalCategory S.Obj))).hom = η F :=
+  (FreeMonoidal.mapWordIso_tensorUnit_hom (S := braidedGenSignature S) (ofBraidedGen S ⋙ F)).trans
+    (ofBraidedGen_comp_η F)
+
+@[simp]
+theorem mapWordIso_tensorUnit_inv :
+    (mapWordIso F (𝟙_ (FreeMonoidalCategory S.Obj))).inv = ε F :=
+  (FreeMonoidal.mapWordIso_tensorUnit_inv (S := braidedGenSignature S) (ofBraidedGen S ⋙ F)).trans
+    (ofBraidedGen_comp_ε F)
+
+@[simp]
+theorem mapWordIso_tensor_hom (X Y : FreeMonoidalCategory S.Obj) :
+    (mapWordIso F (X ⊗ Y)).hom =
+      δ F ⟨X⟩ ⟨Y⟩ ≫ ((mapWordIso F X).hom ⊗ₘ (mapWordIso F Y).hom) :=
+  (FreeMonoidal.mapWordIso_tensor_hom (S := braidedGenSignature S) (ofBraidedGen S ⋙ F) X Y).trans
+    (congrArg (· ≫ _) (ofBraidedGen_comp_δ F ⟨X⟩ ⟨Y⟩))
+
+@[simp]
+theorem mapWordIso_tensor_inv (X Y : FreeMonoidalCategory S.Obj) :
+    (mapWordIso F (X ⊗ Y)).inv =
+      ((mapWordIso F X).inv ⊗ₘ (mapWordIso F Y).inv) ≫ μ F ⟨X⟩ ⟨Y⟩ :=
+  (FreeMonoidal.mapWordIso_tensor_inv (S := braidedGenSignature S) (ofBraidedGen S ⋙ F) X Y).trans
+    (congrArg (_ ≫ ·) (ofBraidedGen_comp_μ F ⟨X⟩ ⟨Y⟩))
+
+end Computation
+
+/-- For the strong monoidal functor `lift fo fc`, whose tensorators and unit comparison are
+identities, the comparison `mapWordIso` is the identity. -/
+@[simp]
+theorem mapWordIso_lift [BraidedCategory D] (fo : S.Obj → D)
+    (fc : ∀ g : S.Coupon, projectObj fo (S.src g) ⟶ projectObj fo (S.tgt g))
+    (X : FreeMonoidalCategory S.Obj) : mapWordIso (lift fo fc) X = Iso.refl (projectObj fo X) := by
+  ext
+  induction X with
+  | of a => exact congrArg Iso.hom (mapWordIso_of (lift fo fc) a)
+  | unit => exact (mapWordIso_tensorUnit_hom (lift fo fc)).trans (lift_η fo fc)
+  | tensor X Y hX hY =>
+    refine (mapWordIso_tensor_hom (lift fo fc) X Y).trans ?_
+    rw [hX, hY, Iso.refl_hom, Iso.refl_hom]
+    -- The tensorator of `lift fo fc` is the identity (`lift_δ`), but its source and target are
+    -- only definitionally equal to `projectObj fo X ⊗ projectObj fo Y`, so `rw` cannot use it.
+    exact (Category.id_comp _).trans (id_tensorHom_id _ _)
+
+/-- The isomorphisms `wordIso F G e` between two strong monoidal functors out of the free braided
+monoidal category are the comparisons `mapWordIso` composed with the extension of `e` to tensor
+words. -/
+theorem wordIso_eq_mapWordIso (F G : S.FreeBraided ⥤ D) [F.Monoidal] [G.Monoidal]
+    (e : ∀ a, F.obj (of a) ≅ G.obj (of a)) (X : FreeMonoidalCategory S.Obj) :
+    wordIso F G e ⟨X⟩ = mapWordIso F X ≪≫ projectObjIso e X ≪≫ (mapWordIso G X).symm :=
+  FreeMonoidal.wordIso_eq_mapWordIso (S := braidedGenSignature S)
+    (ofBraidedGen S ⋙ F) (ofBraidedGen S ⋙ G) e X
+
+/-- A monoidal natural isomorphism between strong monoidal functors out of the free braided
+monoidal category is the `wordIso` of its components at the generating objects. -/
+theorem wordIso_app {F G : S.FreeBraided ⥤ D} [F.Monoidal] [G.Monoidal] (α : F ≅ G)
+    [NatTrans.IsMonoidal α.hom] (X : S.FreeBraided) :
+    wordIso F G (fun a ↦ α.app (of a)) X = α.app X :=
+  have : NatTrans.IsMonoidal (Functor.isoWhiskerLeft (ofBraidedGen S) α).hom :=
+    inferInstanceAs (NatTrans.IsMonoidal (Functor.whiskerLeft (ofBraidedGen S) α.hom))
+  -- `wordIso F G e X` is by definition the `FreeMonoidal.wordIso` of the composites with the
+  -- identity-on-objects functor `ofBraidedGen S`, whose component at `⟨X.as⟩` is that of `α`.
+  FreeMonoidal.wordIso_app (Functor.isoWhiskerLeft (ofBraidedGen S) α) X.as
+
+variable [BraidedCategory D]
+
+/-- From a lift to a strong monoidal functor `G`, `wordIso` is the extension of the isomorphisms
+of generators to tensor words followed by the inverse of the comparison `mapWordIso G`. -/
+theorem wordIso_lift_left {fo : S.Obj → D}
+    (fc : ∀ g : S.Coupon, projectObj fo (S.src g) ⟶ projectObj fo (S.tgt g))
+    (G : S.FreeBraided ⥤ D) [G.Monoidal] (e : ∀ a, fo a ≅ G.obj (of a))
+    (X : FreeMonoidalCategory S.Obj) :
+    wordIso (lift fo fc) G e ⟨X⟩ = projectObjIso e X ≪≫ (mapWordIso G X).symm := by
+  refine (wordIso_eq_mapWordIso (lift fo fc) G e X).trans ?_
+  rw [mapWordIso_lift]
+  -- The identity is typed at `projectObj fo X`, which is the source of `projectObjIso e X` only
+  -- after unfolding `lift`, so `rw` cannot use `Iso.refl_trans`.
+  exact Iso.refl_trans _
+
+/-- Between two lifts, `wordIso` is the extension of the isomorphisms of generators to tensor
+words. -/
+@[simp]
+theorem wordIso_lift_lift {fo fo' : S.Obj → D}
+    (fc : ∀ g : S.Coupon, projectObj fo (S.src g) ⟶ projectObj fo (S.tgt g))
+    (fc' : ∀ g : S.Coupon, projectObj fo' (S.src g) ⟶ projectObj fo' (S.tgt g))
+    (e : ∀ a, fo a ≅ fo' a) (X : FreeMonoidalCategory S.Obj) :
+    wordIso (lift fo fc) (lift fo' fc') e ⟨X⟩ = projectObjIso e X := by
+  refine (wordIso_lift_left fc (lift fo' fc') e X).trans ?_
+  rw [mapWordIso_lift]
+  -- As in `wordIso_lift_left`, the identity is only definitionally typed at the target of
+  -- `projectObjIso e X`.
+  exact (congrArg (projectObjIso e X ≪≫ ·) (Iso.refl_symm _)).trans (Iso.trans_refl _)
+
+/-- From the lift of the generator images of `F` to `F`, `wordIso` of the identities is the
+inverse of the comparison `mapWordIso F`. -/
+theorem wordIso_lift_refl (F : S.FreeBraided ⥤ D) [F.Monoidal]
+    (fc : ∀ g : S.Coupon, projectObj (fun a ↦ F.obj (of a)) (S.src g) ⟶
+      projectObj (fun a ↦ F.obj (of a)) (S.tgt g)) (X : FreeMonoidalCategory S.Obj) :
+    wordIso (lift (fun a ↦ F.obj (of a)) fc) F (fun a ↦ Iso.refl (F.obj (of a))) ⟨X⟩ =
+      (mapWordIso F X).symm := by
+  refine (wordIso_lift_left fc F _ X).trans ?_
+  rw [projectObjIso_refl]
+  exact Iso.refl_trans _
+
+omit [BraidedCategory D] in
+/-- The extension to tensor words of the components of a monoidal natural isomorphism at the
+generating objects is its component at the word, conjugated by the comparisons `mapWordIso`. -/
+theorem projectObjIso_app {F G : S.FreeBraided ⥤ D} [F.Monoidal] [G.Monoidal] (α : F ≅ G)
+    [NatTrans.IsMonoidal α.hom] (X : FreeMonoidalCategory S.Obj) :
+    projectObjIso (fun a ↦ α.app (of a)) X =
+      (mapWordIso F X).symm ≪≫ α.app ⟨X⟩ ≪≫ mapWordIso G X := by
+  rw [← wordIso_app α ⟨X⟩, wordIso_eq_mapWordIso]
+  ext
+  simp
+
+end WordIso
 
 end FreeBraided
 

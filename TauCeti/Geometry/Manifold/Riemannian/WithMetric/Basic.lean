@@ -9,6 +9,9 @@ public import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
 public import TauCeti.Geometry.Manifold.PullbackGroupoid
 public import TauCeti.Geometry.Manifold.Riemannian.Pullback.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.ChartGram
+import TauCeti.Geometry.Manifold.Diffeomorph.Basic
+import TauCeti.Geometry.Manifold.IsManifold.Basic
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
 
 /-!
 # A manifold carrying a chosen Riemannian metric
@@ -135,6 +138,13 @@ theorem coe_homeomorph : ⇑(homeomorph g) = ofWithMetric :=
 @[simp]
 theorem coe_homeomorph_symm : ⇑(homeomorph g).symm = toWithMetric g :=
   (rfl)
+
+variable {g} in
+/-- A compactly supported function remains compactly supported on the copy carrying `g`. -/
+theorem _root_.HasCompactSupport.comp_ofWithMetric {A : Type*} [Zero A] {f : M → A}
+    (hf : HasCompactSupport f) :
+    HasCompactSupport (f ∘ (ofWithMetric : WithMetric g → M)) := by
+  simpa only [coe_homeomorph] using hf.comp_homeomorph (homeomorph g)
 
 /-- A set of `M` is compact if and only if its preimage in the copy carrying `g` is compact. -/
 @[simp]
@@ -440,6 +450,37 @@ theorem mfderiv_diffeomorphWithMetric
     funext (diffeomorphWithMetric_apply g' k)]
   exact ((hasMFDerivAt_toWithMetric x.ofWithMetric).comp x (hasMFDerivAt_ofWithMetric x)).mfderiv
 
+/-- `ofWithMetric` sends the differential of `diffeomorphWithMetric` back to
+`mfderiv I I ofWithMetric`, transported along `(diffeomorphWithMetric g g' k x).ofWithMetric =
+x.ofWithMetric`. -/
+theorem mfderiv_ofWithMetric_diffeomorphWithMetric
+    (g' : ContMDiffRiemannianMetric I n E (fun x : M ↦ TangentSpace I x)) (k : ℕ∞ω) (hk : k ≠ 0)
+    (x : WithMetric g) (v : TangentSpace I x) :
+    tangentSpaceCast I (diffeomorphWithMetric g g' k x).ofWithMetric x.ofWithMetric
+        (mfderiv I I ofWithMetric (diffeomorphWithMetric g g' k x)
+          ((diffeomorphWithMetric g g' k).mfderivToContinuousLinearEquiv hk x v)) =
+      mfderiv I I ofWithMetric x v := by
+  set Φ := diffeomorphWithMetric g g' k
+  have hcomp : (ofWithMetric : WithMetric g' → M) ∘ Φ = ofWithMetric := funext fun _ ↦ by simp [Φ]
+  have h := DFunLike.congr_fun
+    ((Filter.EventuallyEq.of_eq hcomp.symm).mfderiv_eq (I := I) (I' := I) (x := x)) v
+  rw [(Φ.isLocalDiffeomorph x).mfderiv_comp hk ofWithMetric, ContinuousLinearMap.comp_apply,
+    ContinuousLinearMap.comp_apply, ← Φ.mfderivToContinuousLinearEquiv_apply hk x v] at h
+  exact h.symm
+
+/-- Transporting a basepoint-dependent expression along `mfderiv_ofWithMetric_diffeomorphWithMetric`
+reduces evaluation at `(diffeomorphWithMetric g g' k x).ofWithMetric` to evaluation at
+`x.ofWithMetric`. -/
+theorem congr_mfderiv_ofWithMetric_diffeomorphWithMetric {α : Sort*}
+    (g' : ContMDiffRiemannianMetric I n E (fun x : M ↦ TangentSpace I x)) (k : ℕ∞ω) (hk : k ≠ 0)
+    (F : ∀ b : M, TangentSpace I b → α) (x : WithMetric g) (v : TangentSpace I x) :
+    F (diffeomorphWithMetric g g' k x).ofWithMetric
+        (mfderiv I I ofWithMetric (diffeomorphWithMetric g g' k x)
+          ((diffeomorphWithMetric g g' k).mfderivToContinuousLinearEquiv hk x v)) =
+      F x.ofWithMetric (mfderiv I I ofWithMetric x v) :=
+  apply_eq_of_tangentSpaceCast F (by simp)
+    (mfderiv_ofWithMetric_diffeomorphWithMetric g' k hk x v)
+
 end DiffeomorphWithMetric
 
 section Metric
@@ -471,6 +512,13 @@ theorem inner_def (x : WithMetric g) (v w : TangentSpace I x) :
     inner ℝ v w =
       g.inner x.ofWithMetric (mfderiv I I ofWithMetric x v) (mfderiv I I ofWithMetric x w) :=
   ContMDiffRiemannianMetric.pullback_inner _ _ _ _ x v w
+
+variable (g) in
+/-- The tangent inner product at the copy of `x` in `WithMetric g` is `g.inner x`. -/
+@[simp]
+theorem inner_toWithMetric (x : M) (v w : TangentSpace I (toWithMetric g x)) :
+    inner ℝ v w = g.inner x v w := by
+  rw [inner_def, mfderiv_ofWithMetric_apply, mfderiv_ofWithMetric_apply, ofWithMetric_toWithMetric]
 
 variable [RiemannianBundle (fun x : M ↦ TangentSpace I x)] in
 /-- A pointwise comparison with `g` bounds the differential of `ofWithMetric` by the same

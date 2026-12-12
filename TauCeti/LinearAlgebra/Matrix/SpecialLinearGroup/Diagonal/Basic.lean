@@ -16,7 +16,9 @@ commutative ring also defines a determinant-one diagonal matrix by placing the u
 inverse in two distinct diagonal positions. This generalizes Mathlib's field-valued
 `Matrix.SpecialLinearGroup.diag2n` construction. The coordinate-separation predicate records
 whether determinant-one diagonal matrices can distinguish every pair of coordinate lines;
-a unit whose square is not one supplies such separation.
+a unit whose square is not one supplies such separation. Conjugation `g ↦ diag(1, d) g diag(1, d)⁻¹`
+by the invertible, not necessarily determinant-one, diagonal matrix `diag(1, d)` is an
+endomorphism of `SL₂`.
 
 ## Main declarations
 
@@ -27,13 +29,21 @@ a unit whose square is not one supplies such separation.
 * `Matrix.SpecialLinearGroup.DiagonalTorusSeparatesCoordinates`: coordinate separation by the torus.
 * `Matrix.SpecialLinearGroup.diagonalTorusSeparatesCoordinates_of_exists_sq_ne_one`: a sufficient
   condition for coordinate separation over a commutative ring.
+* `Matrix.SpecialLinearGroup.center_le_diagonalTorus` and
+  `Matrix.SpecialLinearGroup.diagonalTorus_two_eq_center_iff`: the centre of `SL_n` lies in the
+  diagonal torus, and in rank two the two agree exactly when every unit has square one.
 * `Matrix.GeneralLinearGroup.exists_toGL_mul_eq`: every invertible matrix is a determinant-one
   matrix times a diagonal matrix.
+* `Matrix.GeneralLinearGroup.slFactor`: in rank two, the explicit determinant-one factor `g` of
+  `γ = g diag(1, det γ)` (`Matrix.GeneralLinearGroup.toGL_slFactor_mul_diagGL`).
 * `Matrix.SpecialLinearGroup.map_diag2nUnit`: naturality under a ring homomorphism.
 * `Matrix.SpecialLinearGroup.diag2nUnit_decompose`: a two-coordinate unit diagonal matrix is a
   product of six transvections.
 * `Matrix.SpecialLinearGroup.diag2n_decompose`: a two-coordinate diagonal matrix over a field is
   a product of six transvections.
+* `Matrix.SpecialLinearGroup.conjDiagonal`: conjugation `g ↦ diag(1, d) g diag(1, d)⁻¹` of `SL₂`
+  by the element `TauCeti.diagGL ![1, d]` of `GL₂`, for a unit `d`, with its inverse
+  `conjDiagonal d⁻¹` and its naturality (`Matrix.SpecialLinearGroup.map_conjDiagonal`).
 
 ## References
 
@@ -183,6 +193,59 @@ theorem _root_.Matrix.GeneralLinearGroup.exists_toGL_mul_eq {R : Type u} [CommRi
   have hx : Matrix.SpecialLinearGroup.toGL x = g * diagGL u := Units.ext rfl
   rw [hx, map_inv, mul_inv_cancel_right]
 
+/-- The special linear factor `g = γ diag(1, det γ)⁻¹` of an invertible `2 × 2` matrix `γ`, so
+that `γ = g diag(1, det γ)` (`Matrix.GeneralLinearGroup.toGL_slFactor_mul_diagGL`). Unlike
+`Matrix.GeneralLinearGroup.exists_toGL_mul_eq`, it is an explicit choice of factor. -/
+def _root_.Matrix.GeneralLinearGroup.slFactor {R : Type u} [CommRing R] (γ : GL (Fin 2) R) :
+    Matrix.SpecialLinearGroup (Fin 2) R :=
+  ⟨(γ * (diagGL ![1, Matrix.GeneralLinearGroup.det γ])⁻¹ : GL (Fin 2) R), by
+    rw [← Matrix.GeneralLinearGroup.val_det_apply, map_mul, map_inv, det_diagGL_one_left,
+      mul_inv_cancel, Units.val_one]⟩
+
+section slFactor
+
+variable {R : Type u} [CommRing R]
+
+/-- The special linear factor of `γ` is `γ diag(1, det γ)⁻¹`. -/
+theorem _root_.Matrix.GeneralLinearGroup.toGL_slFactor (γ : GL (Fin 2) R) :
+    Matrix.SpecialLinearGroup.toGL γ.slFactor =
+      γ * (diagGL ![1, Matrix.GeneralLinearGroup.det γ])⁻¹ :=
+  Units.ext <| by
+    rw [Matrix.SpecialLinearGroup.coe_GL_coe_matrix, Matrix.GeneralLinearGroup.slFactor]
+
+/-- An invertible `2 × 2` matrix `γ` is its special linear factor times `diag(1, det γ)`. -/
+@[simp]
+theorem _root_.Matrix.GeneralLinearGroup.toGL_slFactor_mul_diagGL (γ : GL (Fin 2) R) :
+    Matrix.SpecialLinearGroup.toGL γ.slFactor * diagGL ![1, Matrix.GeneralLinearGroup.det γ] =
+      γ := by
+  rw [Matrix.GeneralLinearGroup.toGL_slFactor, inv_mul_cancel_right]
+
+/-- An invertible `2 × 2` matrix of determinant one is its own special linear factor. -/
+theorem _root_.Matrix.GeneralLinearGroup.toGL_slFactor_of_det_eq_one {γ : GL (Fin 2) R}
+    (hγ : Matrix.GeneralLinearGroup.det γ = 1) :
+    Matrix.SpecialLinearGroup.toGL γ.slFactor = γ := by
+  have h : diagGL ![(1 : Rˣ), 1] = 1 := by
+    ext i j
+    fin_cases i <;> fin_cases j <;> simp
+  simp [Matrix.GeneralLinearGroup.toGL_slFactor, hγ, h]
+
+/-- The special linear factor of an element of `SL(2, R)` is the element itself. -/
+@[simp]
+theorem _root_.Matrix.GeneralLinearGroup.slFactor_toGL (g : Matrix.SpecialLinearGroup (Fin 2) R) :
+    (Matrix.SpecialLinearGroup.toGL g).slFactor = g :=
+  Matrix.SpecialLinearGroup.toGL_injective <|
+    Matrix.GeneralLinearGroup.toGL_slFactor_of_det_eq_one
+      (Matrix.SpecialLinearGroup.coeToGL_det g)
+
+/-- The special linear factor of `diag(1, d)` is the identity. -/
+@[simp]
+theorem _root_.Matrix.GeneralLinearGroup.slFactor_diagGL (d : Rˣ) :
+    (diagGL ![1, d]).slFactor = 1 := by
+  apply Matrix.SpecialLinearGroup.toGL_injective
+  rw [Matrix.GeneralLinearGroup.toGL_slFactor, map_one, det_diagGL_one_left, mul_inv_cancel]
+
+end slFactor
+
 end
 
 end TauCeti
@@ -226,6 +289,13 @@ theorem apply_self_ne_zero_of_mem_diagonalTorus [Nontrivial R] {g : SpecialLinea
   rw [coe_GL_coe_matrix] at h
   exact h.ne_zero
 
+/-- The centre of `SL_n(R)` lies in the diagonal torus: a central matrix is scalar. -/
+theorem center_le_diagonalTorus :
+    Subgroup.center (SpecialLinearGroup (Fin n) R) ≤ diagonalTorus R n := fun g hg ↦ by
+  obtain ⟨r, -, hr⟩ := mem_center_iff.mp hg
+  rw [mem_diagonalTorus_iff, ← hr, Matrix.scalar_apply]
+  exact Matrix.isDiag_diagonal _
+
 /-- The determinant-one diagonal torus separates coordinates if each pair of distinct coordinates
 receives different values under some diagonal element of determinant one. -/
 def DiagonalTorusSeparatesCoordinates (R : Type u) [CommRing R] (n : ℕ) : Prop :=
@@ -249,6 +319,46 @@ theorem diagonalTorusSeparatesCoordinates_of_exists_sq_ne_one
       ← Units.coe_prod, Fintype.prod_pi_mulSingle', Units.mul_inv]
   · simpa [Pi.mulSingle_apply, hij, hij.symm, eq_inv_iff_mul_eq_one, ← sq] using ha
 
+/-- **In rank two the determinant-one diagonal torus separates the two coordinates exactly when
+some unit has square different from one.** A determinant-one diagonal matrix is `diag(a, a⁻¹)`,
+and its two entries differ exactly when `a ^ 2 ≠ 1`. Over `𝔽₂` and `𝔽₃` every unit has square
+one, so there the torus of `SL₂` does not separate coordinates. -/
+theorem diagonalTorusSeparatesCoordinates_two_iff :
+    DiagonalTorusSeparatesCoordinates R 2 ↔ ∃ a : Rˣ, a ^ 2 ≠ 1 := by
+  refine ⟨fun hsep ↦ ?_, diagonalTorusSeparatesCoordinates_of_exists_sq_ne_one⟩
+  obtain ⟨t, htprod, htne⟩ := hsep 0 1 (by decide)
+  have h01 : t 0 * t 1 = 1 := Units.ext (by simpa [Fin.prod_univ_two] using htprod)
+  exact ⟨t 0, fun hsq ↦ htne (mul_left_cancel ((sq (t 0)).symm.trans (hsq.trans h01.symm)))⟩
+
+/-- **In rank two the diagonal torus is the centre exactly when every unit has square one.** A
+determinant-one diagonal matrix is `diag(a, a⁻¹)`, which is scalar exactly when `a ^ 2 = 1`. Over
+`𝔽₂` and `𝔽₃` every unit has square one, so there the diagonal torus of `SL₂` is the centre. -/
+theorem diagonalTorus_two_eq_center_iff :
+    diagonalTorus R 2 = Subgroup.center (SpecialLinearGroup (Fin 2) R) ↔ ∀ a : Rˣ, a ^ 2 = 1 := by
+  refine ⟨fun h a ↦ ?_, fun h ↦ le_antisymm (fun g hg ↦ ?_) center_le_diagonalTorus⟩
+  · -- The matrix `diag(a, a⁻¹)` is central, hence scalar.
+    have hmem : diag2nUnit (show (0 : Fin 2) ≠ 1 by decide) a ∈ diagonalTorus R 2 := by
+      rw [mem_diagonalTorus_iff, diag2nUnit_coe]
+      exact Matrix.isDiag_diagonal _
+    obtain ⟨r, -, hr⟩ := mem_center_iff.mp (h ▸ hmem)
+    have h0 : r = a := by simpa [diag2nUnit_coe] using congrFun (congrFun hr 0) 0
+    have h1 : r = (a⁻¹ : Rˣ) := by simpa [diag2nUnit_coe] using congrFun (congrFun hr 1) 1
+    rw [sq, mul_eq_one_iff_eq_inv]
+    exact Units.ext (h0.symm.trans h1)
+  · -- A determinant-one diagonal matrix is `diag(a, a⁻¹)`, which is scalar when `a ^ 2 = 1`.
+    have hdiag := mem_diagonalTorus_iff.mp hg
+    have hdet := g.det_coe
+    rw [Matrix.det_fin_two, hdiag (show (0 : Fin 2) ≠ 1 by decide), zero_mul, sub_zero] at hdet
+    have hsq : g 0 0 ^ 2 = 1 := congrArg Units.val (h (Units.mkOfMulEqOne _ _ hdet))
+    have h11 : g 1 1 = g 0 0 :=
+      calc g.val 1 1 = g.val 0 0 ^ 2 * g.val 1 1 := by rw [hsq, one_mul]
+        _ = g.val 0 0 := by rw [sq, mul_assoc, hdet, mul_one]
+    refine mem_center_iff.mpr ⟨g 0 0, hsq, (Matrix.scalar_apply _).trans ?_⟩
+    refine Eq.trans ?_ hdiag.diagonal_diag
+    congr 1 with i
+    fin_cases i
+    exacts [rfl, h11.symm]
+
 /-- Coordinate separation implies that the unit group is nontrivial when there are at least two
 coordinates. -/
 theorem DiagonalTorusSeparatesCoordinates.nontrivial_of_not_subsingleton
@@ -260,5 +370,86 @@ theorem DiagonalTorusSeparatesCoordinates.nontrivial_of_not_subsingleton
   exact nontrivial_of_ne (t i) (t j) ht
 
 end
+
+end Matrix.SpecialLinearGroup
+
+namespace Matrix.SpecialLinearGroup
+
+open scoped MatrixGroups
+open TauCeti
+
+variable {R : Type*} [CommRing R]
+
+/-- The matrix of `(TauCeti.diagGL ![1, d])⁻¹` is `diag(1, d⁻¹)`. -/
+private theorem coe_diagGL_one_inv (d : Rˣ) :
+    (((diagGL ![1, d])⁻¹ : GL (Fin 2) R) : Matrix (Fin 2) (Fin 2) R) =
+      diagonal ![1, ((d⁻¹ : Rˣ) : R)] := by
+  rw [← map_inv, diagGL_coe]
+  ext i j
+  fin_cases i <;> fin_cases j <;> simp
+
+/-- Conjugation `g ↦ diag(1, d) g diag(1, d)⁻¹` of `SL(2, R)` by the diagonal element
+`TauCeti.diagGL ![1, d]` of `GL(2, R)`, following the convention `x ↦ a x a⁻¹` of
+`MulAut.conj`. -/
+def conjDiagonal (d : Rˣ) : SL(2, R) →* SL(2, R) where
+  toFun g := .mk ((diagGL ![1, d] : Matrix (Fin 2) (Fin 2) R) * g *
+      ((diagGL ![1, d])⁻¹ : GL (Fin 2) R)) <| by
+    rw [det_mul, det_mul, mul_right_comm, ← det_mul, Units.mul_inv, det_one, one_mul, det_coe]
+  map_one' := by
+    ext : 1
+    rw [coe_mk, coe_one, Matrix.mul_one, Units.mul_inv]
+  map_mul' g h := by
+    ext : 1
+    simp only [coe_mk, coe_mul, Matrix.mul_assoc]
+    rw [← Matrix.mul_assoc (((diagGL ![1, d])⁻¹ : GL (Fin 2) R) : Matrix (Fin 2) (Fin 2) R),
+      Units.inv_mul, Matrix.one_mul]
+
+/-- The matrix of `conjDiagonal d g` is `diag(1, d) g diag(1, d)⁻¹`. -/
+@[simp]
+theorem coe_conjDiagonal (d : Rˣ) (g : SL(2, R)) :
+    (conjDiagonal d g : Matrix (Fin 2) (Fin 2) R) =
+      diagonal ![1, (d : R)] * g * diagonal ![1, ((d⁻¹ : Rˣ) : R)] := by
+  rw [conjDiagonal, MonoidHom.coe_mk, OneHom.coe_mk, coe_mk, diagGL_coe_fin_two, Units.val_one,
+    coe_diagGL_one_inv]
+
+/-- In `GL(2, R)`, `conjDiagonal d g` is the conjugate of `g` by `TauCeti.diagGL ![1, d]`. -/
+theorem toGL_conjDiagonal (d : Rˣ) (g : SL(2, R)) :
+    toGL (conjDiagonal d g) = diagGL ![1, d] * toGL g * (diagGL ![1, d])⁻¹ :=
+  Units.ext (rfl)
+
+/-- Diagonal conjugation is natural in the ring: a ring homomorphism `f` sends the conjugate of
+`g` by `diag(1, d)` to the conjugate of `f g` by `diag(1, f d)`. -/
+@[simp]
+theorem map_conjDiagonal {S : Type*} [CommRing S] (f : R →+* S) (d : Rˣ) (g : SL(2, R)) :
+    map f (conjDiagonal d g) = conjDiagonal (Units.map (f : R →* S) d) (map f g) := by
+  ext i j
+  fin_cases i <;> fin_cases j <;> simp [Matrix.mul_apply, Fin.sum_univ_two]
+
+/-- Diagonal conjugation sends `g` to `g'` exactly when their matrices satisfy
+`g' diag(1, d) = diag(1, d) g`. -/
+theorem conjDiagonal_eq_iff (d : Rˣ) {g g' : SL(2, R)} :
+    conjDiagonal d g = g' ↔
+      (g' : Matrix (Fin 2) (Fin 2) R) * diagonal ![1, (d : R)] = diagonal ![1, (d : R)] * g := by
+  rw [← toGL_inj, toGL_conjDiagonal, mul_inv_eq_iff_eq_mul, eq_comm, Units.ext_iff,
+    Units.val_mul, Units.val_mul, diagGL_coe_fin_two, Units.val_one, coe_GL_coe_matrix,
+    coe_GL_coe_matrix]
+
+/-- Conjugation by `diag(1, d)⁻¹` undoes conjugation by `diag(1, d)`. -/
+@[simp]
+theorem conjDiagonal_inv_conjDiagonal (d : Rˣ) (g : SL(2, R)) :
+    conjDiagonal d⁻¹ (conjDiagonal d g) = g := by
+  have h : diagGL ![1, d⁻¹] = (diagGL ![1, d] : GL (Fin 2) R)⁻¹ := by
+    rw [← map_inv]
+    congr 1
+    ext i : 1
+    fin_cases i <;> simp
+  rw [← toGL_inj, toGL_conjDiagonal, toGL_conjDiagonal, h, inv_inv]
+  group
+
+/-- Conjugation by `diag(1, d)` undoes conjugation by `diag(1, d)⁻¹`. -/
+@[simp]
+theorem conjDiagonal_conjDiagonal_inv (d : Rˣ) (g : SL(2, R)) :
+    conjDiagonal d (conjDiagonal d⁻¹ g) = g := by
+  simpa using conjDiagonal_inv_conjDiagonal d⁻¹ g
 
 end Matrix.SpecialLinearGroup

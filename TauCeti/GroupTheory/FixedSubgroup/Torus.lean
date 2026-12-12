@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Group.Equiv.Pi
 public import TauCeti.GroupTheory.FixedSubgroup.Lang
 public import TauCeti.FieldTheory.IsAlgClosed.Units
 
@@ -14,8 +15,9 @@ public import TauCeti.FieldTheory.IsAlgClosed.Units
 On a split torus `(ι → Kˣ)` over an algebraically closed field, an endomorphism with an
 iterate equal to a power map of exponent greater than one has surjective Lang map.
 This includes a power map composed with any finite-order torus automorphism, not just
-an automorphism permuting coordinates. No characteristic assumption is needed for this
-statement about points.
+an automorphism permuting coordinates; the case of a permutation of the coordinates is
+`MonoidHom.surjective_commutatorMap_powMonoidHom_comp_arrowCongr`. No characteristic assumption
+is needed for this statement about points.
 
 Consequently, if an equivariant surjection has this torus as its kernel, every fixed
 point in the target has a fixed lift. For a torus normalizer mapping to its Weyl group,
@@ -55,9 +57,22 @@ theorem surjective_commutatorMap_of_torus_twist (f : (ι → Kˣ) →* (ι → K
   have hcomm : Function.Commute (fun t ↦ t ^ q) ⇑θ := fun t ↦ (map_pow θ t q).symm
   rw [hcomp, hcomm.comp_iterate, pow_iterate, Function.comp_apply, hθ]
 
+/-- The Lang map of a split torus is surjective for a power map of exponent greater than one
+twisted by a permutation of the coordinates. -/
+theorem surjective_commutatorMap_powMonoidHom_comp_arrowCongr [Finite ι] (σ : Equiv.Perm ι)
+    {q : ℕ} (hq : 1 < q) :
+    Function.Surjective (commutatorMap ((powMonoidHom q).comp
+      (MulEquiv.arrowCongr σ (MulEquiv.refl Kˣ)).toMonoidHom)) :=
+  surjective_commutatorMap_of_torus_twist _
+    (MulEquiv.arrowCongr σ (MulEquiv.refl Kˣ)).toMonoidHom hq (orderOf_pos σ)
+    (fun s => by
+      rw [MulEquiv.coe_toMonoidHom, MulEquiv.iterate_arrowCongr_refl, pow_orderOf_eq_one, inv_one]
+      simp only [Equiv.Perm.coe_one, id_eq])
+    (fun s => by rw [coe_comp, Function.comp_apply, powMonoidHom_apply])
+
 variable {G H : Type*} [Group G] [Group H]
 
-/-- An equivariant surjection with a split torus kernel admits fixed lifts when the
+/-- Fixed points in the image of an equivariant map with split torus kernel lift when the
 endomorphism on that torus is a finite-order twist of a power map of exponent greater
 than one. In particular, a fixed Weyl element has a fixed normalizer representative
 once these hypotheses have been verified for its torus and normalizer. -/
@@ -65,11 +80,11 @@ theorem exists_fixed_lift_of_torus_twist (ψ : G →* H)
     (j : (ι → Kˣ) →* G) (hker : j.range = ψ.ker)
     (f : (ι → Kˣ) →* (ι → Kˣ)) (F : G →* G) (F' : H →* H)
     (hψ : ∀ x, ψ (F x) = F' (ψ x)) (hj : ∀ t, F (j t) = j (f t))
-    (hsurj : Function.Surjective ψ) (θ : (ι → Kˣ) →* (ι → Kˣ))
+    (θ : (ι → Kˣ) →* (ι → Kˣ))
     {q m : ℕ} (hq : 1 < q) (hm : 0 < m) (hθ : ∀ t, (⇑θ)^[m] t = t)
-    (hf : ∀ t, f t = θ t ^ q) {y : H} (hy : F' y = y) :
+    (hf : ∀ t, f t = θ t ^ q) {y : H} (hy_range : y ∈ Set.range ψ) (hy : F' y = y) :
     ∃ x : G, F x = x ∧ ψ x = y := by
-  exact ψ.exists_fixed_lift_of_surjective_commutatorMap j hker f F F' hψ hj hsurj
-    (f.surjective_commutatorMap_of_torus_twist θ hq hm hθ hf) hy
+  exact ψ.exists_fixed_lift_of_surjective_commutatorMap j (mulExact_iff.mpr hker.symm) f F F' hψ hj
+    (f.surjective_commutatorMap_of_torus_twist θ hq hm hθ hf) hy_range hy
 
 end MonoidHom

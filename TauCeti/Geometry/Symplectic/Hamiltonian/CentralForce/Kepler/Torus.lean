@@ -27,8 +27,12 @@ with nonzero angular momentum fill out invariant tori.
   `ℓ ≠ 0`, the distance `‖q‖` lies between the pericentre and apocentre radii of `(E, ℓ)`
   (`TauCeti.norm_fst_mem_Icc_keplerPeriapsisRadius_keplerApoapsisRadius`), and the energy is at
   least the circular energy `-m κ² / (2 ℓ²)`
-  (`TauCeti.centralForceHamiltonian_kepler_min_le`). Hence the common level of `H = E` and
-  `L = ℓ` off the collision set is compact
+  (`TauCeti.centralForceHamiltonian_kepler_min_le`). An energy at most `E₀ < 0` and an angular
+  momentum at least `ℓ₀ > 0` in size bound `‖q‖` on both sides and `‖p‖` from above
+  (`TauCeti.norm_fst_mem_Icc_and_norm_snd_le_kepler`). Hence the states off the collision set over
+  a compact set of values with negative energy and nonzero angular momentum form a compact set
+  (`TauCeti.isCompact_setOf_centralForceEnergyMomentum_kepler_mem`); in particular the common
+  level of `H = E` and `L = ℓ` off the collision set is compact
   (`TauCeti.isCompact_setOf_centralForceHamiltonian_kepler_eq`). For `E` at least the circular
   energy it is also connected
   (`TauCeti.isConnected_setOf_centralForceHamiltonian_kepler_eq`): in polar coordinates it is the
@@ -104,6 +108,110 @@ private theorem continuousAt_kepler_energyMomentum {x : V × V} (hq : x.1 ≠ 0)
     (continuousAt_const.div continuousAt_id (norm_ne_zero_iff.2 hq))).prodMk
       (hasFDerivAt_angularMomentum (b 0) (b 1) x).continuousAt
 
+/-- The energy–momentum map of the Kepler problem is smooth off the collision set. -/
+theorem contDiffAt_centralForceEnergyMomentum_kepler {n : WithTop ℕ∞} {x : V × V}
+    (hq : x.1 ≠ 0) : ContDiffAt ℝ n (centralForceEnergyMomentum b m (fun r ↦ -κ / r)) x :=
+  contDiffAt_centralForceEnergyMomentum b
+    (contDiffAt_const.div contDiffAt_id (norm_ne_zero_iff.2 hq)) hq
+
+/-- **A priori bounds for bound Kepler states.** Let `m, κ > 0`, `E₀ < 0` and `ℓ₀ > 0`. A state
+`(q, p)` off the collision set with energy at most `E₀` and angular momentum at least `ℓ₀` in size
+satisfies `ℓ₀² / (2 m κ) ≤ ‖q‖ ≤ κ / (-E₀)` and `‖p‖ ≤ 2 m κ / ℓ₀`. -/
+theorem norm_fst_mem_Icc_and_norm_snd_le_kepler (hm : 0 < m) (hκ : 0 < κ) {E₀ ℓ₀ : ℝ}
+    (hE₀ : E₀ < 0) (hℓ₀ : 0 < ℓ₀) {x : V × V} (hq : x.1 ≠ 0)
+    (hE : centralForceHamiltonian m (fun r ↦ -κ / r) x ≤ E₀)
+    (hℓ : ℓ₀ ≤ |angularMomentum (b 0) (b 1) x|) :
+    ‖x.1‖ ∈ Icc (ℓ₀ ^ 2 / (2 * m * κ)) (κ / -E₀) ∧ ‖x.2‖ ≤ 2 * m * κ / ℓ₀ := by
+  set E := centralForceHamiltonian m (fun r ↦ -κ / r) x
+  set ℓ := angularMomentum (b 0) (b 1) x
+  set r := ‖x.1‖
+  have hr : 0 < r := norm_pos_iff.2 hq
+  -- The effective potential bound `ℓ² / (2 m r²) - κ / r ≤ E`.
+  have hV := effectivePotential_le_centralForceHamiltonian hm.le (U := fun r ↦ -κ / r)
+    (sq_angularMomentum b x)
+  rw [effectivePotential_apply] at hV
+  have hkin : 0 ≤ ℓ ^ 2 / (2 * m * r ^ 2) := by positivity
+  have hκr : κ / r = -(-κ / r) := by ring
+  -- It gives `ℓ² / (2 m r²) ≤ E + κ / r ≤ κ / r`, so `ℓ² ≤ 2 m κ r`, and `-κ / r ≤ E`.
+  have hlow : ℓ ^ 2 ≤ 2 * m * κ * r := by
+    have h1 : ℓ ^ 2 / (2 * m * r ^ 2) ≤ κ / r := by
+      rw [hκr]
+      linarith
+    rw [div_le_div_iff₀ (by positivity) hr] at h1
+    nlinarith
+  have hℓsq : ℓ₀ ^ 2 ≤ ℓ ^ 2 := by
+    rw [← sq_abs ℓ]
+    exact pow_le_pow_left₀ hℓ₀.le hℓ 2
+  have hr₁r : ℓ₀ ^ 2 / (2 * m * κ) ≤ r := by
+    rw [div_le_iff₀ (by positivity)]
+    nlinarith
+  have hrE : r ≤ κ / -E₀ := by
+    have h1 : -E₀ ≤ κ / r := by
+      rw [hκr]
+      linarith
+    rw [le_div_iff₀ hr] at h1
+    rw [le_div_iff₀ (by linarith)]
+    linarith
+  refine ⟨⟨hr₁r, hrE⟩, ?_⟩
+  -- The kinetic energy is `‖p‖² / (2m) = E + κ / r ≤ κ / r ≤ 2 m κ² / ℓ₀²`.
+  have hH : ‖x.2‖ ^ 2 / (2 * m) + -κ / r = E :=
+    (centralForceHamiltonian_apply m _ x.1 x.2).symm
+  have hp : ‖x.2‖ ^ 2 = 2 * m * (E + κ / r) := by
+    rw [← hH]
+    field_simp
+    ring
+  have hκr₁ : κ / r ≤ κ / (ℓ₀ ^ 2 / (2 * m * κ)) :=
+    div_le_div_of_nonneg_left hκ.le (by positivity) hr₁r
+  have hbound : ‖x.2‖ ^ 2 ≤ (2 * m * κ / ℓ₀) ^ 2 :=
+    calc ‖x.2‖ ^ 2 ≤ 2 * m * (κ / (ℓ₀ ^ 2 / (2 * m * κ))) := by
+          rw [hp]
+          gcongr
+          linarith
+      _ = (2 * m * κ / ℓ₀) ^ 2 := by field_simp
+  exact (pow_le_pow_iff_left₀ (norm_nonneg _) (by positivity) two_ne_zero).1 hbound
+
+/-- **States over a compact set of bound values form a compact set.** For `m, κ > 0` and a compact
+set `K` of values `(E, ℓ)` with `E < 0` and `ℓ ≠ 0`, the states off the collision set whose energy
+and angular momentum lie in `K` form a compact set. -/
+theorem isCompact_setOf_centralForceEnergyMomentum_kepler_mem [FiniteDimensional ℝ V] (hm : 0 < m)
+    (hκ : 0 < κ) {K : Set (Fin 2 → ℝ)} (hK : IsCompact K) (hKb : ∀ c ∈ K, c 0 < 0 ∧ c 1 ≠ 0) :
+    IsCompact {x : V × V | x.1 ≠ 0 ∧ centralForceEnergyMomentum b m (fun r ↦ -κ / r) x ∈ K} := by
+  rcases K.eq_empty_or_nonempty with rfl | hKne
+  · simp
+  -- The energy is at most `E₀ < 0` and the angular momentum at least `ℓ₀ > 0` in size on `K`.
+  obtain ⟨c₀, hc₀, hE₀⟩ := hK.exists_isMaxOn hKne (continuous_apply 0).continuousOn
+  obtain ⟨c₁, hc₁, hℓ₀⟩ := hK.exists_isMinOn hKne (continuous_apply 1).abs.continuousOn
+  have hE₀n : c₀ 0 < 0 := (hKb c₀ hc₀).1
+  have hℓ₀p : 0 < |c₁ 1| := abs_pos.2 (hKb c₁ hc₁).2
+  have hr₁ : 0 < |c₁ 1| ^ 2 / (2 * m * κ) := by positivity
+  -- The states over `K` lie in the compact set `A` given by the a priori bounds, on which the
+  -- energy–momentum map is continuous.
+  set A := {x : V × V | ‖x.1‖ ∈ Icc (|c₁ 1| ^ 2 / (2 * m * κ)) (κ / -c₀ 0) ∧
+    ‖x.2‖ ≤ 2 * m * κ / |c₁ 1|}
+  have hAc : IsClosed A :=
+    (isClosed_Icc.preimage continuous_fst.norm).inter
+      (isClosed_le continuous_snd.norm continuous_const)
+  have hA : IsCompact A := by
+    refine Metric.isCompact_of_isClosed_isBounded hAc
+      ((Metric.isBounded_closedBall (x := 0) (r := max (κ / -c₀ 0) (2 * m * κ / |c₁ 1|))).subset
+        fun x hx ↦ ?_)
+    rw [mem_closedBall_zero_iff, Prod.norm_def]
+    exact max_le_max hx.1.2 hx.2
+  have hq (x : V × V) (hx : x ∈ A) : x.1 ≠ 0 :=
+    norm_pos_iff.1 (hr₁.trans_le hx.1.1)
+  have hcont : ContinuousOn (centralForceEnergyMomentum b m (fun r ↦ -κ / r)) A := fun x hx ↦
+    (contDiffAt_centralForceEnergyMomentum_kepler b (n := 0) (hq x hx)
+      ).continuousAt.continuousWithinAt
+  have heq : {x : V × V | x.1 ≠ 0 ∧ centralForceEnergyMomentum b m (fun r ↦ -κ / r) x ∈ K} =
+      A ∩ centralForceEnergyMomentum b m (fun r ↦ -κ / r) ⁻¹' K := by
+    ext x
+    refine ⟨fun ⟨hx, hxK⟩ ↦ ⟨norm_fst_mem_Icc_and_norm_snd_le_kepler b hm hκ hE₀n hℓ₀p hx
+      (by simpa using isMaxOn_iff.1 hE₀ _ hxK) (by simpa using isMinOn_iff.1 hℓ₀ _ hxK), hxK⟩,
+      fun ⟨hx, hxK⟩ ↦ ⟨hq x hx, hxK⟩⟩
+  rw [heq]
+  exact hA.of_isClosed_subset (hcont.preimage_isClosed_of_isClosed hAc hK.isClosed)
+    inter_subset_left
+
 /-- **Bound Kepler levels are compact.** For `m, κ > 0`, a negative energy `E` and a nonzero
 angular momentum `ℓ`, the states off the collision set with energy `E` and angular momentum `ℓ`
 form a compact set. It is empty below the circular energy `-m κ² / (2 ℓ²)`. -/
@@ -111,64 +219,9 @@ theorem isCompact_setOf_centralForceHamiltonian_kepler_eq [FiniteDimensional ℝ
     (hκ : 0 < κ) {E ℓ : ℝ} (hE : E < 0) (hℓ : ℓ ≠ 0) :
     IsCompact {x : V × V | x.1 ≠ 0 ∧ centralForceHamiltonian m (fun r ↦ -κ / r) x = E ∧
       angularMomentum (b 0) (b 1) x = ℓ} := by
-  by_cases hmin : -(m * κ ^ 2) / (2 * ℓ ^ 2) ≤ E
-  swap
-  · -- Below the circular energy the level is empty.
-    convert isCompact_empty using 1
-    refine eq_empty_of_forall_notMem fun x hx ↦ hmin ?_
-    obtain ⟨hq, hxE, hxℓ⟩ := hx
-    rw [← hxE, ← hxℓ]
-    exact centralForceHamiltonian_kepler_min_le b hm hq (hxℓ ▸ hℓ)
-  set r₁ := keplerPeriapsisRadius m κ ℓ E
-  set r₂ := keplerApoapsisRadius m κ ℓ E
-  obtain ⟨hr₁, hr₁₂⟩ : 0 < r₁ ∧ r₁ ≤ r₂ := kepler_turningRadii_pos_le hm hκ hℓ hmin hE
-  -- The level lies in the compact set `A` of states with `r₁ ≤ ‖q‖ ≤ r₂` and `‖p‖² ≤ 2 m κ / r₁`,
-  -- on which the energy is continuous.
-  set A := {x : V × V | ‖x.1‖ ∈ Icc r₁ r₂ ∧ ‖x.2‖ ^ 2 ≤ 2 * m * κ / r₁}
-  have hAc : IsClosed A :=
-    (isClosed_Icc.preimage continuous_fst.norm).inter
-      (isClosed_le (continuous_snd.norm.pow 2) continuous_const)
-  have hA : IsCompact A := by
-    refine Metric.isCompact_of_isClosed_isBounded hAc
-      ((Metric.isBounded_closedBall (x := 0) (r := r₂ + (1 + 2 * m * κ / r₁))).subset ?_)
-    rintro x ⟨⟨-, hx₁⟩, hx₂⟩
-    have hp : ‖x.2‖ ≤ 1 + 2 * m * κ / r₁ := by nlinarith [norm_nonneg x.2]
-    have hpos : 0 ≤ 2 * m * κ / r₁ := by positivity
-    rw [mem_closedBall_zero_iff, Prod.norm_def, max_le_iff]
-    constructor <;> linarith
-  have hq (x : V × V) (hx : x ∈ A) : x.1 ≠ 0 :=
-    norm_pos_iff.1 (hr₁.trans_le hx.1.1)
-  have hcont : ContinuousOn (fun x : V × V ↦
-      (centralForceHamiltonian m (fun r ↦ -κ / r) x, angularMomentum (b 0) (b 1) x)) A :=
-    fun x hx ↦ (continuousAt_kepler_energyMomentum b (hq x hx)).continuousWithinAt
-  -- A state of the level lies in `A`, since `‖p‖² = 2 m (E + κ / ‖q‖) < 2 m κ / ‖q‖`.
-  have hsub (x : V × V) (hx : x.1 ≠ 0) (hxE : centralForceHamiltonian m (fun r ↦ -κ / r) x = E)
-      (hxℓ : angularMomentum (b 0) (b 1) x = ℓ) : x ∈ A := by
-    have hI := norm_fst_mem_Icc_keplerPeriapsisRadius_keplerApoapsisRadius b hm hκ hx
-      (hxE ▸ hE) (hxℓ ▸ hℓ)
-    rw [hxE, hxℓ] at hI
-    refine ⟨hI, ?_⟩
-    have hH : ‖x.2‖ ^ 2 / (2 * m) + -κ / ‖x.1‖ = E := by
-      rw [← hxE]
-      exact (centralForceHamiltonian_apply m _ x.1 x.2).symm
-    have hκr : κ / ‖x.1‖ ≤ κ / r₁ := div_le_div_of_nonneg_left hκ.le hr₁ hI.1
-    have hp : ‖x.2‖ ^ 2 = 2 * m * (E + κ / ‖x.1‖) := by
-      rw [← hH]
-      field_simp
-      ring
-    rw [hp, mul_div_assoc]
-    nlinarith
-  have heq : {x : V × V | x.1 ≠ 0 ∧ centralForceHamiltonian m (fun r ↦ -κ / r) x = E ∧
-      angularMomentum (b 0) (b 1) x = ℓ} = A ∩ (fun x : V × V ↦
-        (centralForceHamiltonian m (fun r ↦ -κ / r) x, angularMomentum (b 0) (b 1) x)) ⁻¹'
-          {(E, ℓ)} := by
-    ext x
-    simp only [mem_ofPred_eq, mem_inter_iff, mem_preimage, mem_singleton_iff, Prod.mk.injEq]
-    exact ⟨fun ⟨hx, hxE, hxℓ⟩ ↦ ⟨hsub x hx hxE hxℓ, hxE, hxℓ⟩,
-      fun ⟨hx, hxE, hxℓ⟩ ↦ ⟨hq x hx, hxE, hxℓ⟩⟩
-  rw [heq]
-  exact hA.of_isClosed_subset (hcont.preimage_isClosed_of_isClosed hAc isClosed_singleton)
-    inter_subset_left
+  simpa [centralForceEnergyMomentum_eq_iff_apply] using
+    isCompact_setOf_centralForceEnergyMomentum_kepler_mem b hm hκ
+      (isCompact_singleton (x := ![E, ℓ])) (fun c hc ↦ (mem_singleton_iff.1 hc) ▸ ⟨hE, hℓ⟩)
 
 /-- **Bound Kepler levels are connected.** For `m, κ > 0`, a nonzero angular momentum `ℓ` and an
 energy `E` with `-m κ² / (2 ℓ²) ≤ E < 0`, the states off the collision set with energy `E` and
@@ -251,12 +304,6 @@ theorem pos_of_mem_keplerBoundPhaseSpace (hm : 0 < m) {x : V × V}
   by_contra! hκ
   have : 0 ≤ -κ / ‖x.1‖ := div_nonneg (by linarith) hr.le
   linarith
-
-/-- The energy–momentum map of the Kepler problem is smooth off the collision set. -/
-private theorem contDiffAt_centralForceEnergyMomentum_kepler {n : WithTop ℕ∞} {x : V × V}
-    (hq : x.1 ≠ 0) : ContDiffAt ℝ n (centralForceEnergyMomentum b m (fun r ↦ -κ / r)) x :=
-  contDiffAt_centralForceEnergyMomentum b
-    (contDiffAt_const.div contDiffAt_id (norm_ne_zero_iff.2 hq)) hq
 
 /-- The energy–momentum map of the Kepler problem is smooth on the bound phase space. -/
 theorem contMDiff_centralForceEnergyMomentum_keplerBoundPhaseSpace :

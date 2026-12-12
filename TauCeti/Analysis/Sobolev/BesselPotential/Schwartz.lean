@@ -9,10 +9,12 @@ public import Mathlib.Analysis.FunctionalSpaces.BesselPotentialSpace
 public import TauCeti.Analysis.Distribution.SchwartzSpace.Fourier
 import Mathlib.Analysis.Fourier.LpSpace
 import TauCeti.Analysis.Distribution.SchwartzSpace.Basic
+import TauCeti.Analysis.Distribution.TemperateGrowth
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Deriv
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Peetre
 import TauCeti.Analysis.Fourier.LpSpace
+import TauCeti.Analysis.Sobolev.BesselPotential.Distribution
 import TauCeti.Analysis.Sobolev.BesselPotential.Multiplication
 import TauCeti.MeasureTheory.Function.Lp.Norm
 
@@ -44,12 +46,17 @@ Fourier transform of a Schwartz function lies in every `L^q` for any normed comp
   `BesselPotentialSpace.toDistr_toLpₗᵢ_zero_symm_apply`: the identification `H^{0,p} = Lᵖ`.
 * `SchwartzMap.norm_toBesselPotentialSpaceCLM_zero`: on `H^{0,p}` the inclusion is isometric for
   the `Lᵖ` norm.
+* `SchwartzMap.norm_toBesselPotentialSpaceCLM_of_subsingleton`: on a point every `H^{s,p}` norm
+  of `u` is `‖u 0‖` times a power of the measure of the point.
 * `SchwartzMap.eLpNorm_le_of_toBesselPotentialSpaceCLM_eq`: the `Lᵖ` bound of an operator on
   `H^{0,p}` that sends one Schwartz function to another.
 * `BesselPotentialSpace.continuousLinearMap_ext`: continuous linear maps out of `H^{s,p}`,
   `p < ∞`, are determined by their values on Schwartz functions, and
   `BesselPotentialSpace.continuousLinearMap_ext_real` for complex-linear maps out of
   `H^{s,p}(E, ℂ)` on real Schwartz functions.
+* `BesselPotentialSpace.continuousLinearMap_eq_integral`: hence an operator out of `H^{s,p}`,
+  `p < ∞`, is the Bochner integral of an integrable family of operators once their pairings with
+  Schwartz functions agree on Schwartz inputs.
 * `BesselPotentialSpace.toTemperedDistribution_fourier_toLp`,
   `BesselPotentialSpace.fourier_toLp_eq_of_smulLeftCLM_fourier_eq`: for Hilbert-space values, the
   `L²` Fourier transform of the `L²` part of `u ∈ H^s` is the weighted Fourier transform
@@ -67,7 +74,8 @@ Fourier transform of a Schwartz function lies in every `L^q` for any normed comp
   `‖h‖²_{H^{1,2}} = ‖h‖²_{L²} + (2π)⁻² ∑ᵢ ‖∂ᵢh‖²_{L²}` along an orthonormal basis.
 * `SchwartzMap.norm_toBesselPotentialSpaceCLM`: for Hilbert-space values, the `H^s` norm of a
   Schwartz function `u` is the `L²` norm of `⟨ξ⟩ ^ s 𝓕 u`.
-* `SchwartzMap.memLp_one_add_norm_sq_rpow_smul_fourier`: `⟨ξ⟩ ^ s 𝓕 u` lies in every `L^q`.
+* `SchwartzMap.memLp_one_add_norm_sq_rpow_smul_fourier`: `⟨ξ⟩ ^ s 𝓕 u` lies in every `L^q`,
+  `q ≠ 0`.
 * `SchwartzMap.norm_toBesselPotentialSpaceCLM_sq`: the square of the `H^s` norm of a Schwartz
   function is `∫ ⟨ξ⟩ ^ (2s) ‖𝓕 u ξ‖²`.
 * `SchwartzMap.norm_toBesselPotentialSpaceCLM_add_one_sq`: raising the order by one adds the
@@ -107,6 +115,13 @@ theorem TauCeti.nonneg_of_finrank_lt_two_mul {s : ℝ} (hs : Module.finrank ℝ 
     0 ≤ s := by
   linarith [(Module.finrank ℝ E).cast_nonneg (α := ℝ)]
 
+omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
+/-- An order `s` with `s p > n`, for an exponent `p ≥ 0`, is positive, so that `H^{s,p}(E, F)`
+embeds in `Lᵖ` (`BesselPotentialSpace.inclusionLp`). -/
+theorem TauCeti.pos_of_finrank_lt_mul {s p : ℝ} (hp : 0 ≤ p)
+    (hsp : (Module.finrank ℝ E : ℝ) < s * p) : 0 < s :=
+  pos_of_mul_pos_left ((Nat.cast_nonneg _).trans_lt hsp) hp
+
 namespace SchwartzMap
 
 /-- The inclusion of Schwartz functions into the Bessel-potential space `H^{s,p}`, as a continuous
@@ -135,7 +150,7 @@ theorem coeFn_toLp_toBesselPotentialSpaceCLM (u : 𝓢(E, F)) :
     (toBesselPotentialSpaceCLM s p u).toLp =ᵐ[volume]
       fourierMultiplierCLM F (fun x : E ↦ (((1 + ‖x‖ ^ 2) ^ (s / 2) : ℝ) : ℂ)) u := by
   rw [toLp_toBesselPotentialSpaceCLM]
-  exact coeFn_toLp _ p volume
+  exact coeFn_toLp _ (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne' volume
 
 /-- The `H^{s,p}` norm of a Schwartz function `u` is the `Lᵖ` norm of the Schwartz function
 `J^s u`. -/
@@ -161,7 +176,8 @@ theorem toBesselPotentialSpaceCLM_injective (s : ℝ) (p : ℝ≥0∞) [Fact (1 
   have hd := congrArg BesselPotentialSpace.toDistr h
   simp only [toDistr_toBesselPotentialSpaceCLM,
     ← Lp.toTemperedDistribution_toLp_eq (p := p)] at hd
-  exact injective_toLp p volume (LinearMap.ker_eq_bot.1 Lp.ker_toTemperedDistributionCLM_eq_bot hd)
+  exact injective_toLp (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne' volume
+    (LinearMap.ker_eq_bot.1 Lp.ker_toTemperedDistributionCLM_eq_bot hd)
 
 /-- In `H^{0,p} = Lᵖ` the `Lᵖ` part of a Schwartz function `u` is `u` itself. -/
 theorem toLp_toBesselPotentialSpaceCLM_zero (u : 𝓢(E, F)) :
@@ -173,6 +189,20 @@ theorem norm_toBesselPotentialSpaceCLM_zero (u : 𝓢(E, F)) :
     ‖toBesselPotentialSpaceCLM 0 p u‖ = (eLpNorm u p volume).toReal := by
   rw [← BesselPotentialSpace.norm_toLp_eq, toLp_toBesselPotentialSpaceCLM_zero, norm_toLp]
 
+/-- On a point, the `H^{s,p}` norm of a Schwartz function `u` is `‖u 0‖` times the `1 / p`-th power
+of the measure of the point, whatever the order `s`: the Bessel potentials are the identity. -/
+theorem norm_toBesselPotentialSpaceCLM_of_subsingleton [Subsingleton E] (s : ℝ) (u : 𝓢(E, F)) :
+    ‖toBesselPotentialSpaceCLM s p u‖ =
+      ‖u 0‖ * ((volume : Measure E) Set.univ ^ (1 / p.toReal)).toReal := by
+  have hJ : (fun x : E ↦ (((1 + ‖x‖ ^ 2) ^ (s / 2) : ℝ) : ℂ)) = fun _ ↦ 1 := by
+    ext x
+    simp [Subsingleton.elim x 0]
+  have hu : (u : E → F) = fun _ ↦ u 0 := funext fun x ↦ by rw [Subsingleton.elim x 0]
+  rw [norm_toBesselPotentialSpaceCLM_eq_eLpNorm, hJ, fourierMultiplierCLM_const, one_smul,
+    ContinuousLinearMap.id_apply, hu,
+    eLpNorm_const _ (zero_lt_one.trans_le Fact.out).ne' (NeZero.ne volume), ENNReal.toReal_mul,
+    toReal_eNorm]
+
 /-- If a bounded operator `A` on `H^{0,p} = Lᵖ` sends the Schwartz function `u` to the Schwartz
 function `w`, then `‖w‖_{Lᵖ} ≤ ‖A‖ ‖u‖_{Lᵖ}`. -/
 theorem eLpNorm_le_of_toBesselPotentialSpaceCLM_eq {G : Type*} [NormedAddCommGroup G]
@@ -182,7 +212,8 @@ theorem eLpNorm_le_of_toBesselPotentialSpaceCLM_eq {G : Type*} [NormedAddCommGro
   have hle := A.le_opNorm (toBesselPotentialSpaceCLM 0 p u)
   rw [h, norm_toBesselPotentialSpaceCLM_zero, norm_toBesselPotentialSpaceCLM_zero] at hle
   calc eLpNorm w p volume = ENNReal.ofReal (eLpNorm w p volume).toReal :=
-        (ENNReal.ofReal_toReal (w.memLp p).eLpNorm_ne_top).symm
+        (ENNReal.ofReal_toReal
+          (w.memLp p (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne').eLpNorm_ne_top).symm
     _ ≤ ENNReal.ofReal (‖A‖ * (eLpNorm u p volume).toReal) := ENNReal.ofReal_le_ofReal hle
     _ ≤ ENNReal.ofReal ‖A‖ * eLpNorm u p volume := by
         rw [ENNReal.ofReal_mul (norm_nonneg A)]
@@ -208,11 +239,11 @@ omit [CompleteSpace F] in
 /-- The weighted Fourier transform `⟨ξ⟩ ^ s 𝓕 u` of a Schwartz function is a Schwartz function,
 so it lies in every `L^q`. When `F` is a complex Hilbert space, its `L²` norm is the `H^s` norm of
 `u` (`SchwartzMap.norm_toBesselPotentialSpaceCLM`). -/
-theorem memLp_one_add_norm_sq_rpow_smul_fourier (s : ℝ) (u : 𝓢(E, F)) (q : ℝ≥0∞) :
+theorem memLp_one_add_norm_sq_rpow_smul_fourier (s : ℝ) (u : 𝓢(E, F)) (q : ℝ≥0∞) (hq : q ≠ 0) :
     MemLp (fun ξ ↦ (((1 + ‖ξ‖ ^ 2) ^ (s / 2) : ℝ) : ℂ) • 𝓕 u ξ) q volume := by
   have hw : (fun x : E ↦ (((1 + ‖x‖ ^ 2) ^ (s / 2) : ℝ) : ℂ)).HasTemperateGrowth := by fun_prop
   exact ((smulLeftCLM F (fun x : E ↦ (((1 + ‖x‖ ^ 2) ^ (s / 2) : ℝ) : ℂ)) (𝓕 u)).memLp q
-    volume).ae_eq (.of_forall fun ξ ↦ smulLeftCLM_apply_apply hw _ ξ)
+    hq volume).ae_eq (.of_forall fun ξ ↦ smulLeftCLM_apply_apply hw _ ξ)
 
 /-- The `L²` Fourier transform of the `L²` part of a Schwartz function `u` in `H^s` is the weighted
 Fourier transform `⟨ξ⟩ ^ s 𝓕 u`. -/
@@ -247,7 +278,7 @@ private theorem norm_one_add_norm_sq_rpow_smul_sq (r : ℝ) (ξ : E) (v : F) :
 theorem norm_toBesselPotentialSpaceCLM_sq {F : Type*} [NormedAddCommGroup F]
     [InnerProductSpace ℂ F] [CompleteSpace F] (r : ℝ) (u : 𝓢(E, F)) :
     ‖toBesselPotentialSpaceCLM r 2 u‖ ^ 2 = ∫ ξ, (1 + ‖ξ‖ ^ 2) ^ r * ‖𝓕 u ξ‖ ^ 2 := by
-  have hw := memLp_one_add_norm_sq_rpow_smul_fourier (F := F) r u 2
+  have hw := memLp_one_add_norm_sq_rpow_smul_fourier (F := F) r u 2 two_ne_zero
   rw [norm_toBesselPotentialSpaceCLM, hw.eLpNorm_eq_integral_rpow_norm two_ne_zero
     ENNReal.ofNat_ne_top, ENNReal.toReal_ofReal (by positivity), ENNReal.toReal_ofNat]
   simp_rw [Real.rpow_two]
@@ -260,7 +291,7 @@ omit [CompleteSpace F] in
 is integrable. -/
 theorem integrable_one_add_norm_sq_rpow_mul_norm_fourier_sq (r : ℝ) (u : 𝓢(E, F)) :
     Integrable fun ξ ↦ (1 + ‖ξ‖ ^ 2) ^ r * ‖𝓕 u ξ‖ ^ 2 := by
-  refine ((memLp_one_add_norm_sq_rpow_smul_fourier (F := F) r u 2).integrable_norm_pow
+  refine ((memLp_one_add_norm_sq_rpow_smul_fourier (F := F) r u 2 two_ne_zero).integrable_norm_pow
     two_ne_zero).congr (.of_forall fun ξ ↦ norm_one_add_norm_sq_rpow_smul_sq r ξ _)
 
 /-- The square of the `H⁰` norm of a Schwartz function with Hilbert-space values is the square of
@@ -338,7 +369,7 @@ theorem norm_toBesselPotentialSpaceCLM_compSubConstCLM (s : ℝ) (u : 𝓢(E, F)
     ‖toBesselPotentialSpaceCLM s p (u.compSubConstCLM ℂ a)‖ =
       ‖toBesselPotentialSpaceCLM s p u‖ := by
   have hg : (fun ξ : E ↦ (((1 + ‖ξ‖ ^ 2) ^ (s / 2) : ℝ) : ℂ)).HasTemperateGrowth :=
-    Complex.hasTemperateGrowth_ofReal.comp (Function.hasTemperateGrowth_one_add_norm_sq_rpow E _)
+    TauCeti.hasTemperateGrowth_ofReal_one_add_norm_sq_rpow _
   set v := fourierMultiplierCLM F (fun ξ : E ↦ (((1 + ‖ξ‖ ^ 2) ^ (s / 2) : ℝ) : ℂ)) u
   have hv : fourierMultiplierCLM F (fun ξ : E ↦ (((1 + ‖ξ‖ ^ 2) ^ (s / 2) : ℝ) : ℂ))
       (u.compSubConstCLM ℂ a) = v.compSubConstCLM ℂ a :=
@@ -364,7 +395,7 @@ theorem norm_toBesselPotentialSpaceCLM_cutoffExponential_one_le {F : Type*}
   set c : E := (2 * π)⁻¹ • ξ
   set g : E → ℂ := fun η ↦ (((1 + ‖η‖ ^ 2) ^ (|s| / 2) : ℝ) : ℂ) • 𝓕 φ η
   set K : ℝ := 2 ^ (|s| / 2) * (1 + ‖c‖ ^ 2) ^ (s / 2) * ‖v‖
-  have hg : MemLp g 2 volume := memLp_one_add_norm_sq_rpow_smul_fourier |s| φ 2
+  have hg : MemLp g 2 volume := memLp_one_add_norm_sq_rpow_smul_fourier |s| φ 2 two_ne_zero
   -- Pointwise, Peetre's inequality with `ζ = c + (ζ - c)` bounds the weight at `ζ`.
   have hpt : ∀ ζ, ‖(((1 + ‖ζ‖ ^ 2) ^ (s / 2) : ℝ) : ℂ) • 𝓕 (φ.cutoffExponential 1 ξ v) ζ‖ ≤
       K * ‖g (ζ - c)‖ := by
@@ -380,7 +411,8 @@ theorem norm_toBesselPotentialSpaceCLM_cutoffExponential_one_le {F : Type*}
             (‖𝓕 φ (ζ - c)‖ * ‖v‖) := by gcongr
       _ = _ := by ring
   have hle := eLpNorm_le_mul_eLpNorm_of_ae_le_mul
-    (memLp_one_add_norm_sq_rpow_smul_fourier s (φ.cutoffExponential 1 ξ v) 2).aestronglyMeasurable
+    (memLp_one_add_norm_sq_rpow_smul_fourier s (φ.cutoffExponential 1 ξ v) 2
+      two_ne_zero).aestronglyMeasurable
     (.of_forall hpt) 2
   -- Translation by `c` does not change the `L²` norm.
   have htr : eLpNorm (fun ζ ↦ g (ζ - c)) 2 volume = eLpNorm g 2 volume :=
@@ -443,11 +475,50 @@ theorem continuousLinearMap_ext_real {G : Type*} [AddCommMonoid G] [Module ℂ G
   rw [← SchwartzMap.postcompCLM_re_add_I_smul_im φ]
   simp only [map_add, map_smul, h]
 
+/-- The inverse of the isometry `toLpₗᵢ` of `H^{s,p}` onto `Lᵖ` is `ofLp s`. -/
+@[simp]
+theorem toLpₗᵢ_symm_apply_eq_ofLp {s : ℝ} {p : ℝ≥0∞} [Fact (1 ≤ p)]
+    (f : Lp F p (volume : Measure E)) :
+    (toLpₗᵢ E F s p).symm f = ofLp s f := by
+  rw [LinearIsometryEquiv.symm_apply_eq, toLpₗᵢ_apply, toLp_ofLp]
+
+/-- **Operators given by a Bochner integral.** Let `T` and `A y` be bounded operators
+`H^{s,p}(E, F) → H^{t,q}(E, G)`, `p < ∞`, with `y ↦ A y` Bochner integrable. If for all Schwartz
+functions `u` and `φ` the pairing of `T u` with `φ` is the integral of the pairings of `A y u` with
+`φ`, then `T = ∫ A y dμ(y)`. -/
+theorem continuousLinearMap_eq_integral {G : Type*} [NormedAddCommGroup G] [NormedSpace ℂ G]
+    [CompleteSpace G] {Y : Type*} [MeasurableSpace Y] {μ : Measure Y} {s t : ℝ} {p q : ℝ≥0∞}
+    [Fact (1 ≤ p)] [Fact (1 ≤ q)] (hp : p ≠ ∞) {T : H^{s, p}(E, F) →L[ℂ] H^{t, q}(E, G)}
+    {A : Y → H^{s, p}(E, F) →L[ℂ] H^{t, q}(E, G)} (hA : Integrable A μ)
+    (h : ∀ (u : 𝓢(E, F)) (φ : 𝓢(E, ℂ)),
+      (T (SchwartzMap.toBesselPotentialSpaceCLM s p u)).toDistr φ =
+        ∫ y, (A y (SchwartzMap.toBesselPotentialSpaceCLM s p u)).toDistr φ ∂μ) :
+    T = ∫ y, A y ∂μ := by
+  refine continuousLinearMap_ext hp fun u ↦ ext ?_
+  ext φ
+  -- Pairing with `φ` after evaluating at `u` is a continuous linear functional of the operator.
+  set L := (PointwiseConvergenceCLM.evalCLM (RingHom.id ℂ) G φ ∘L toDistrCLM E G t q) ∘L
+    ContinuousLinearMap.apply ℂ _ (SchwartzMap.toBesselPotentialSpaceCLM s p u)
+  have hL (S : H^{s, p}(E, F) →L[ℂ] H^{t, q}(E, G)) :
+      L S = (S (SchwartzMap.toBesselPotentialSpaceCLM s p u)).toDistr φ := by
+    rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.apply_apply,
+      evalCLM_comp_toDistrCLM_apply]
+  rw [← hL, ← hL, ← L.integral_comp_comm hA]
+  simpa only [hL] using h u φ
+
 /-- In `H^{0,p} = Lᵖ` the element with `Lᵖ` part `f` is the tempered distribution of `f`. -/
 theorem toDistr_toLpₗᵢ_zero_symm_apply {p : ℝ≥0∞} [Fact (1 ≤ p)]
     (f : Lp F p (volume : Measure E)) :
     ((toLpₗᵢ E F 0 p).symm f).toDistr = (f : 𝓢'(E, F)) := by
   rw [toLpₗᵢ_symm_apply, neg_zero, besselPotential_zero, ContinuousLinearMap.id_apply]
+
+/-- Transporting `u ∈ H^{s,p}(E, F)` to `H^{r,p}(E, F)` via `Lᵖ` applies the Bessel potential
+`J^{s - r}` to its underlying tempered distribution. -/
+theorem toDistr_toLpₗᵢ_symm_toLpₗᵢ {s r : ℝ} {p : ℝ≥0∞} [Fact (1 ≤ p)] (u : H^{s, p}(E, F)) :
+    ((toLpₗᵢ E F r p).symm (toLpₗᵢ E F s p u)).toDistr =
+      TemperedDistribution.besselPotential E F (s - r) u.toDistr := by
+  simp [← u.bessel_toDistr_eq_toLp, TemperedDistribution.besselPotential_besselPotential_apply,
+    ← sub_eq_add_neg]
 
 section Fourier
 
@@ -496,8 +567,7 @@ theorem fourier_toLp_ae_eq_of_toDistr_eq {t : ℝ} {u : H^{s}(E, F)} {v : H^{t}(
     (𝓕 v.toLp : Lp F 2 (volume : Measure E)) =ᵐ[volume] fun ξ ↦
       (((1 + ‖ξ‖ ^ 2) ^ ((t - s) / 2) : ℝ) : ℂ) • (𝓕 u.toLp : Lp F 2 (volume : Measure E)) ξ := by
   have hw (r : ℝ) : (fun x : E ↦ (((1 + ‖x‖ ^ 2) ^ (r / 2) : ℝ) : ℂ)).HasTemperateGrowth :=
-    Complex.ofRealCLM.hasTemperateGrowth.comp
-      (Function.hasTemperateGrowth_one_add_norm_sq_rpow E _)
+    TauCeti.hasTemperateGrowth_ofReal_one_add_norm_sq_rpow _
   refine Lp.ae_eq_of_toTemperedDistribution_apply_eq _
     ((Lp.memLp _).locallyIntegrable one_le_two |>.continuous_smul (hw (t - s)).1.continuous)
     fun φ ↦ ?_

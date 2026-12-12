@@ -37,8 +37,9 @@ pair with coefficients in the pulled-back orientation system is a different grou
 `TauCeti.Topology.VectorBundle.Thom.TwistedRankDegreeHomology`. When `E` is the negative normal
 bundle of a Morse–Bott critical submanifold, `r` is the lowest degree in which the relative
 homology across the critical level can be nonzero, and this identifies the group in that degree
-with the zeroth homology of the submanifold twisted by the orientations of its negative bundle
-(in `TauCeti.Geometry.Manifold.Morse.Bott.RankDegreeHomology`).
+with the zeroth homology of the submanifold twisted by the orientations of its negative bundle;
+`TauCeti.Geometry.Manifold.Morse.Bott.RankDegreeHomology` reads the orientability of the negative
+bundle off that group.
 
 ## The proof
 
@@ -231,9 +232,10 @@ private theorem map_mk_comp_twistedFiberClass (W : Set B) {x y : B} (γ : Path x
   let c₀ : (proj ⁻¹' {y} : Set (VectorBundleOrientationCover F E ι)) :=
     ⟨⟨y, modelFiberOrientation ω y⟩, rfl⟩
   have hc₀ : γ.symm 0 = proj c₀.val := by simp [c₀]
-  let Γ := cov.liftPath γ.symm c₀.val hc₀
+  let Γ := cov.liftPath (ContinuousMap.ofClass γ.symm) c₀.val hc₀
   have hΓ (t : unitInterval) : (Γ t).proj ∈ W := by
-    rw [show (Γ t).proj = γ.symm t from congrFun (cov.liftPath_lifts γ.symm c₀.val hc₀) t]
+    rw [show (Γ t).proj = γ.symm t from congrFun
+        (cov.liftPath_lifts (ContinuousMap.ofClass γ.symm) c₀.val hc₀) t]
     exact hγ _
   let q : FundamentalGroupoid.mk (X := TopCat.of B) x ⟶ FundamentalGroupoid.mk y :=
     Path.Homotopic.Quotient.mk γ

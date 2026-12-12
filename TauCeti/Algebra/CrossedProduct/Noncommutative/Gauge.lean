@@ -43,28 +43,32 @@ variable {k : Type u} {D : Type v} {G : Type w}
     (b g : D) * c.action g (b h) * c.factor g h * ↑(b (g * h))⁻¹)
 
 /-- A normalized gauge relating two crossed systems induces an algebra isomorphism,
-from the new system to the old one, sending `[g]` to `b(g)[g]`. -/
-noncomputable def gaugeEquiv : Algebra c' ≃ₐ[k] Algebra c := by
+from the new system to the old one, sending `[g]` to `b(g)[g]`. The normalization `b 1 = 1` is
+not needed for the construction (an algebra isomorphism preserves `1` automatically) but is kept
+in the signature, since the comparison lemmas below use it. -/
+noncomputable def gaugeEquiv (_hb : b 1 = 1)
+    (hact : ∀ g d, c'.action g d = (b g : D) * c.action g d * ↑(b g)⁻¹)
+    (hfactor : ∀ g h, (c'.factor g h : D) =
+      (b g : D) * c.action g (b h) * c.factor g h * ↑(b (g * h))⁻¹) :
+    Algebra c' ≃ₐ[k] Algebra c := by
   let e := (basis c').equiv ((basis c).unitsSMul b) (Equiv.refl G)
   have he (g : G) (d : D) : e (d • basis c' g) = (d * b g) • basis c g := by
     simp only [map_smul, e, Module.Basis.equiv_apply, Equiv.refl_apply,
       Module.Basis.unitsSMul_apply, Units.smul_def, smul_smul]
-  refine AlgEquiv.ofLinearEquiv (e.restrictScalars k) ?_ ?_
-  · rw [one_def, LinearEquiv.restrictScalars_apply, ← one_smul D (basis c' 1), he, hb]
-    simp
-  · intro a a'
-    induction a using induction_on with
+  refine AlgEquiv.ofLinearEquiv (e.restrictScalars k) ?_
+  intro a a'
+  induction a using induction_on with
+  | zero => simp
+  | add a a' ha ha' => simp only [map_add, add_mul, ha, ha']
+  | smul_basis g d =>
+    induction a' using induction_on with
     | zero => simp
-    | add a a' ha ha' => simp only [map_add, add_mul, ha, ha']
-    | smul_basis g d =>
-      induction a' using induction_on with
-      | zero => simp
-      | add a a' ha ha' => simp only [map_add, mul_add, ha, ha']
-      | smul_basis h f =>
-        -- The coefficient-linear map multiplies each coordinate on the right by `b(g)`.
-        simp only [LinearEquiv.restrictScalars_apply, smul_basis_mul_smul_basis, he]
-        rw [hact, hfactor]
-        simp [map_mul, mul_assoc]
+    | add a a' ha ha' => simp only [map_add, mul_add, ha, ha']
+    | smul_basis h f =>
+      -- The coefficient-linear map multiplies each coordinate on the right by `b(g)`.
+      simp only [LinearEquiv.restrictScalars_apply, smul_basis_mul_smul_basis, he]
+      rw [hact, hfactor]
+      simp [map_mul, mul_assoc]
 
 /-- The gauge isomorphism multiplies each basis element by its gauge unit. -/
 @[simp]

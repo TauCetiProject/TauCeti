@@ -45,7 +45,8 @@ private def locallyConstantStalkEval (x : X) :
   colimit.desc ((OpenNhds.inclusion x).op ⋙ locallyConstantRingCatPresheaf X R)
     { pt := RingCat.of R
       ι :=
-        { app := fun U ↦ RingCat.ofHom (LocallyConstant.evalRingHom ⟨x, U.unop.property⟩)
+        { app := fun U ↦ RingCat.ofHom
+            (FunLike.evalRingHom (LocallyConstant U.unop.val R) ⟨x, U.unop.property⟩)
           naturality := fun _ _ _ ↦ by ext; rfl } }
 
 private theorem locallyConstantStalkEval_germ (x : X) (U : Opens X) (hx : x ∈ U)

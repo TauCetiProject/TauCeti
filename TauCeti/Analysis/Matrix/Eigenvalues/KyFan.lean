@@ -9,7 +9,7 @@ public import Mathlib.Analysis.Calculus.FDeriv.Add
 public import Mathlib.Analysis.Convex.Function
 public import Mathlib.Analysis.Matrix.Normed
 public import Mathlib.Analysis.Matrix.Spectrum
-public import TauCeti.Analysis.InnerProductSpace.Spectral.KyFanGap
+public import TauCeti.Analysis.InnerProductSpace.Spectral.KyFan.Gap
 import Mathlib.Analysis.Calculus.FDeriv.Comp
 import Mathlib.Analysis.Calculus.FDeriv.Mul
 import TauCeti.Algebra.Order.Group.Finite
@@ -18,6 +18,7 @@ import TauCeti.Analysis.Convex.ContinuousFDeriv
 import TauCeti.Analysis.Matrix.Eigenvalues.Continuous
 import TauCeti.Analysis.Matrix.Eigenvalues.Smooth
 import TauCeti.Analysis.Matrix.EntrywiseOpNorm
+import TauCeti.Analysis.Matrix.EuclideanLin
 
 /-!
 # Ky Fan sums of Hermitian matrices are differentiable at a spectral gap
@@ -122,8 +123,8 @@ private theorem abs_prefixSum_eigenvalues₀_sub_le {A B : Matrix n n 𝕜} (hA 
     -- The quadratic form of a matrix as a sum over its entries.
     have hquad (D : Matrix n n 𝕜) (v : EuclideanSpace 𝕜 n) : RCLike.re (inner 𝕜
         (toEuclideanLin D v) v) = RCLike.re (∑ a, ∑ b, star (v a) * v b * D a b) := by
-      rw [inner_re_symm, EuclideanSpace.inner_eq_star_dotProduct, toLpLin_apply]
-      simp only [dotProduct, mulVec, Pi.star_apply, sum_mul]
+      rw [D.re_inner_toEuclideanLin_self_eq_re_star_dotProduct_mulVec]
+      simp only [dotProduct, mulVec, Pi.star_apply, mul_sum]
       exact congrArg RCLike.re (sum_congr rfl fun a _ ↦ sum_congr rfl fun b _ ↦ by ring)
     simp only [← map_sub, hquad, ← map_sum, ← sum_sub_distrib, ← mul_sub, Matrix.sub_apply]
   rw [hlin] at h

@@ -24,8 +24,9 @@ whole-space statement is its case `s = univ`.
 
 For a map from the complex plane, the angular hypothesis follows from sublinear derivative
 blow-up: `‖z - a‖ * ‖du(z)‖ → 0`. The original value of `u` at the puncture is unrestricted;
-the extension replaces it with the limiting value `q` using `Function.update`. The same holds at a
-point `a` of the real axis for a map on the punctured closed upper half-disc, differentiable
+the extension replaces it with the limiting value `q` using `Function.update`; off the
+puncture the extension has the derivative of `u` (`TauCeti.fderiv_update_of_ne`). The same holds
+at a point `a` of the real axis for a map on the punctured closed upper half-disc, differentiable
 within the closed upper half-plane: this is the case where `s` is that half-plane, so the
 half-circles about `a` replace the circles, and the radius is the one along the real axis
 (`TauCeti.exists_continuousOn_update_inter_of_integrableOn_radial_deriv_of_tendsto`).
@@ -41,6 +42,10 @@ singularities. They do not assert differentiability of the extension. The centra
 `TauCeti.tendsto_diam_image_sphere_nhdsGT_zero_of_tendsto`, together with its half-plane form
 `TauCeti.tendsto_diam_image_inter_sphere_nhdsGT_zero_of_tendsto`.
 
+Conversely, on a nontrivial normed space every map can be changed at a point so that its
+derivative there vanishes (`TauCeti.exists_fderiv_update_eq_zero`): a derivative read at every
+point can be made to ignore an isolated point where the map is not controlled.
+
 ## References
 
 * D. McDuff and D. Salamon, *J-holomorphic Curves and Symplectic Topology*, 2nd ed.,
@@ -52,6 +57,31 @@ public section
 namespace TauCeti
 
 open Bornology Filter MeasureTheory Metric Set Topology
+
+/-- Changing a map at one point does not change its derivative at any other point. -/
+theorem fderiv_update_of_ne {𝕜 E F : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E]
+    [NormedSpace 𝕜 E] [NormedAddCommGroup F] [NormedSpace 𝕜 F] [DecidableEq E] {f : E → F}
+    {x₀ x : E} (h : x ≠ x₀) (y : F) :
+    fderiv 𝕜 (Function.update f x₀ y) x = fderiv 𝕜 f x :=
+  EventuallyEq.fderiv_eq ((eventually_ne_nhds h).mono fun _ hw ↦ Function.update_of_ne hw _ _)
+
+/-- **Changing a map at one point can make its derivative there vanish.** On a nontrivial normed
+space `E`, every map `f` can be changed at `x₀` so that its Fréchet derivative there is `0`. -/
+theorem exists_fderiv_update_eq_zero {𝕜 E F : Type*} [NontriviallyNormedField 𝕜]
+    [NormedAddCommGroup E] [NormedSpace 𝕜 E] [Nontrivial E] [NormedAddCommGroup F]
+    [NormedSpace 𝕜 F] [DecidableEq E] (f : E → F) (x₀ : E) :
+    ∃ a, fderiv 𝕜 (Function.update f x₀ a) x₀ = 0 := by
+  rcases subsingleton_or_nontrivial F with hF | hF
+  · exact ⟨0, ContinuousLinearMap.ext fun _ ↦ Subsingleton.elim _ _⟩
+  · obtain ⟨e, he⟩ := exists_ne (0 : F)
+    have := Module.punctured_nhds_neBot 𝕜 E x₀
+    by_contra! h
+    have hlim (a : F) : Tendsto f (𝓝[≠] x₀) (𝓝 a) := by
+      have hd : DifferentiableAt 𝕜 (Function.update f x₀ a) x₀ := by
+        by_contra hd
+        exact h a (fderiv_zero_of_not_differentiableAt hd)
+      exact continuousAt_update_same.1 hd.continuousAt
+    exact he (tendsto_nhds_unique (hlim e) (hlim 0))
 
 variable {E V : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 variable [NormedAddCommGroup V] [NormedSpace ℝ V] [CompleteSpace V]

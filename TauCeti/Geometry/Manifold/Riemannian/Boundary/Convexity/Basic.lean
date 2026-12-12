@@ -31,9 +31,16 @@ Let `M` be a Riemannian manifold with boundary modelled on the half-space `𝓡�
 * `TauCeti.IsStrictlyConvexAt.isConvexAt`: strict convexity implies convexity.
 * `TauCeti.IsStrictlyConvexAt.not_isStrictlyConcaveAt`: for `n ≥ 1`, strict convexity and strict
   concavity at a point exclude each other.
-* `TauCeti.isStrictlyConvexAt_of_eq_zero`, `TauCeti.isStrictlyConcaveAt_of_eq_zero`: in dimension
-  one (`n = 0`), `T_q∂M = 0` and the boundary is both strictly convex and strictly concave at every
-  point, so the exclusion needs `n ≥ 1`.
+* `TauCeti.isStrictlyConvexAt_iff_of_eq_mul`, `isConvexAt_iff_of_eq_mul` and
+  `isStrictlyConcaveAt_iff_of_eq_mul`: for `n ≥ 1`, at a point where `II_q(u, u) = c b(u, u)` for
+  a constant `c` and a positive definite form `b` such as an induced metric, the boundary is
+  strictly convex, convex or strictly concave exactly when `0 < c`, `0 ≤ c` or `c < 0`.
+* `TauCeti.isStrictlyConvexAt_iff_true_of_subsingleton_boundaryTangentSpace` and
+   `TauCeti.isStrictlyConcaveAt_iff_true_of_subsingleton_boundaryTangentSpace`:
+   both predicates are vacuous when `T_q∂M` is subsingleton, as in dimension one (`n = 0`).
+  The uniform bound `II_q(u, u) ≥ c h_q(u, u)`
+  holds for every `c` there
+  (`TauCeti.mul_boundaryInducedForm_le_boundarySecondFundamentalForm_of_eq_zero`).
 * `TauCeti.RiemannianIsometry.isStrictlyConvexAt_iff`, `isConvexAt_iff`,
   `isStrictlyConcaveAt_iff`, `isStrictlyConvexOn_iff` and `isStrictlyConvexBoundary_iff`: the
   predicates are invariant under isometries of Riemannian manifolds with boundary, since
@@ -150,19 +157,82 @@ theorem IsStrictlyConvexAt.not_isStrictlyConcaveAt [NeZero n] {q : (𝓡∂ (n +
   obtain ⟨u, hu⟩ := exists_ne (0 : EuclideanSpace ℝ (Fin n))
   exact (isStrictlyConvexAt_iff.1 h u hu).not_gt (isStrictlyConcaveAt_iff.1 h' u hu)
 
+/-- **Strict convexity where `II` is a multiple of a positive form.** For `n ≥ 1`, if
+`II_q(u, u) = c b(u, u)` for all `u`, for a constant `c` and a bilinear form `b` on `T_q∂M` with
+`b(u, u) > 0` for `u ≠ 0` (for instance the induced metric `h_q`, of this or of any other
+Riemannian metric on `M`), the boundary is strictly convex at `q` exactly when `0 < c`. -/
+theorem isStrictlyConvexAt_iff_of_eq_mul [NeZero n] {q : (𝓡∂ (n + 1)).boundary M} {c : ℝ}
+    {b : LinearMap.BilinForm ℝ (TangentSpace 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) q)}
+    (hb : ∀ u, u ≠ 0 → 0 < b u u) (h : ∀ u, boundarySecondFundamentalForm q u u = c * b u u) :
+    IsStrictlyConvexAt q ↔ 0 < c := by
+  obtain ⟨u, hu⟩ := exists_ne (0 : EuclideanSpace ℝ (Fin n))
+  simp only [isStrictlyConvexAt_iff, h]
+  exact ⟨fun H ↦ (mul_pos_iff_of_pos_right (hb u hu)).1 (H u hu),
+    fun hc v hv ↦ mul_pos hc (hb v hv)⟩
+
+/-- **Convexity where `II` is a multiple of a positive form.** For `n ≥ 1`, if
+`II_q(u, u) = c b(u, u)` for all `u`, for a constant `c` and a bilinear form `b` on `T_q∂M` with
+`b(u, u) > 0` for `u ≠ 0`, the boundary is convex at `q` exactly when `0 ≤ c`. -/
+theorem isConvexAt_iff_of_eq_mul [NeZero n] {q : (𝓡∂ (n + 1)).boundary M} {c : ℝ}
+    {b : LinearMap.BilinForm ℝ (TangentSpace 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) q)}
+    (hb : ∀ u, u ≠ 0 → 0 < b u u) (h : ∀ u, boundarySecondFundamentalForm q u u = c * b u u) :
+    IsConvexAt q ↔ 0 ≤ c := by
+  obtain ⟨u, hu⟩ := exists_ne (0 : EuclideanSpace ℝ (Fin n))
+  simp only [isConvexAt_iff, h]
+  refine ⟨fun H ↦ (mul_nonneg_iff_of_pos_right (hb u hu)).1 (H u), fun hc v ↦ ?_⟩
+  obtain rfl | hv := eq_or_ne v 0
+  · simp
+  · exact mul_nonneg hc (hb v hv).le
+
+/-- **Strict concavity where `II` is a multiple of a positive form.** For `n ≥ 1`, if
+`II_q(u, u) = c b(u, u)` for all `u`, for a constant `c` and a bilinear form `b` on `T_q∂M` with
+`b(u, u) > 0` for `u ≠ 0`, the boundary is strictly concave at `q` exactly when `c < 0`. -/
+theorem isStrictlyConcaveAt_iff_of_eq_mul [NeZero n] {q : (𝓡∂ (n + 1)).boundary M} {c : ℝ}
+    {b : LinearMap.BilinForm ℝ (TangentSpace 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) q)}
+    (hb : ∀ u, u ≠ 0 → 0 < b u u) (h : ∀ u, boundarySecondFundamentalForm q u u = c * b u u) :
+    IsStrictlyConcaveAt q ↔ c < 0 := by
+  obtain ⟨u, hu⟩ := exists_ne (0 : EuclideanSpace ℝ (Fin n))
+  simp only [isStrictlyConcaveAt_iff, h]
+  exact ⟨fun H ↦ neg_of_mul_neg_left (H u hu) (hb u hu).le,
+    fun hc v hv ↦ mul_neg_of_neg_of_pos hc (hb v hv)⟩
+
+/-- Strict convexity at `q` is vacuous when the boundary tangent space has no nonzero vector. -/
+@[simp] theorem isStrictlyConvexAt_iff_true_of_subsingleton_boundaryTangentSpace
+    {q : (𝓡∂ (n + 1)).boundary M} [Subsingleton (TangentSpace 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) q)] :
+    IsStrictlyConvexAt q ↔ True := by
+  have h : IsStrictlyConvexAt q :=
+    isStrictlyConvexAt_iff.2 fun u hu ↦ (hu (Subsingleton.elim u 0)).elim
+  exact iff_true_intro h
+
+/-- Strict concavity at `q` is vacuous when the boundary tangent space has no nonzero vector. -/
+@[simp] theorem isStrictlyConcaveAt_iff_true_of_subsingleton_boundaryTangentSpace
+    {q : (𝓡∂ (n + 1)).boundary M} [Subsingleton (TangentSpace 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) q)] :
+    IsStrictlyConcaveAt q ↔ True := by
+  have h : IsStrictlyConcaveAt q :=
+    isStrictlyConcaveAt_iff.2 fun u hu ↦ (hu (Subsingleton.elim u 0)).elim
+  exact iff_true_intro h
+
 /-- In dimension one (`n = 0`) the tangent space of the boundary is zero, so the boundary is
 strictly convex at every point. -/
 theorem isStrictlyConvexAt_of_eq_zero (hn : n = 0) (q : (𝓡∂ (n + 1)).boundary M) :
     IsStrictlyConvexAt q := by
   subst hn
-  exact isStrictlyConvexAt_iff.2 fun u hu ↦ (hu (Subsingleton.elim u 0)).elim
+  exact isStrictlyConvexAt_iff_true_of_subsingleton_boundaryTangentSpace.2 trivial
 
 /-- In dimension one (`n = 0`) the tangent space of the boundary is zero, so the boundary is
 strictly concave at every point. -/
 theorem isStrictlyConcaveAt_of_eq_zero (hn : n = 0) (q : (𝓡∂ (n + 1)).boundary M) :
     IsStrictlyConcaveAt q := by
   subst hn
-  exact isStrictlyConcaveAt_iff.2 fun u hu ↦ (hu (Subsingleton.elim u 0)).elim
+  exact isStrictlyConcaveAt_iff_true_of_subsingleton_boundaryTangentSpace.2 trivial
+
+/-- In dimension one (`n = 0`) the tangent space of the boundary is zero, so the uniform bound
+`II_q(u, u) ≥ c h_q(u, u)` holds for every constant `c`. -/
+theorem mul_boundaryInducedForm_le_boundarySecondFundamentalForm_of_eq_zero (hn : n = 0) (c : ℝ)
+    (q : (𝓡∂ (n + 1)).boundary M) (u : TangentSpace 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) q) :
+    c * boundaryInducedForm q u u ≤ boundarySecondFundamentalForm q u u := by
+  subst hn
+  rw [Subsingleton.elim u 0, map_zero, map_zero, mul_zero]
 
 /-! ### Invariance under isometries -/
 

@@ -8,17 +8,23 @@ module
 public import Mathlib.CategoryTheory.Limits.Shapes.IsTerminal
 public import Mathlib.CategoryTheory.Sites.Canonical
 public import Mathlib.CategoryTheory.Sites.LocallySurjective
+public import Mathlib.CategoryTheory.Sites.Over
 
 /-!
 # Sections and morphisms of represented sheaves
 
 For a subcanonical topology `J` on `C`, the sheaf `J.uliftYoneda.obj X` represented by `X` has the
-lifted morphisms `T ⟶ X` as its sections over `T`. A morphism of represented sheaves acts on these
-sections by composition with the morphism of `C` it comes from, and the global sections of the
-sheaf represented by `X` are the morphisms from a terminal object to `X`.
+lifted morphisms `T ⟶ X` as its sections over `T`, and its restriction to the slice over `T` has
+the lifted morphisms `U.left ⟶ X` as its sections over `U`
+(`CategoryTheory.GrothendieckTopology.uliftYonedaOverObjEquiv`). A morphism of represented sheaves
+acts on these sections by composition with the morphism of `C` it comes from, and the global
+sections of the sheaf represented by `X` are the morphisms from a terminal object to `X`.
 
 The morphism of represented sheaves induced by a morphism whose singleton sieve is covering is
 locally surjective (`CategoryTheory.Sheaf.isLocallySurjective_uliftYoneda_map_of_mem`).
+
+Represented presheaves are separated, so morphisms into `X` that agree on a covering sieve are
+equal (`CategoryTheory.GrothendieckTopology.hom_ext_of_mem`).
 -/
 
 public section
@@ -47,6 +53,37 @@ lemma nonempty_sections_uliftYoneda_obj_iff {T : C} (hT : IsTerminal T) {X : C} 
   refine ⟨fun ⟨s, _⟩ ↦ ⟨(s (op T)).down⟩, fun ⟨x⟩ ↦ ?_⟩
   refine ⟨fun U ↦ ULift.up (hT.from (unop U) ≫ x), fun {U U'} f ↦ ?_⟩
   exact congrArg ULift.up (by simp [← Category.assoc, hT.comp_from])
+
+variable (J) in
+/-- The sections over `U` of the restriction `(J.uliftYoneda.obj X).over T` of the sheaf
+represented by `X` to the slice over `T` are the morphisms `U.left ⟶ X`. -/
+def uliftYonedaOverObjEquiv (X : C) {T : C} (U : (Over T)ᵒᵖ) :
+    ((J.uliftYoneda.{w}.obj X).over T).obj.obj U ≃ (U.unop.left ⟶ X) :=
+  Equiv.ulift
+
+/-- A section of the sheaf represented by `X` on the slice is a lifted morphism into `X`. -/
+lemma uliftYonedaOverObjEquiv_apply (X : C) {T : C} (U : (Over T)ᵒᵖ)
+    (x : ((J.uliftYoneda.{w}.obj X).over T).obj.obj U) :
+    J.uliftYonedaOverObjEquiv X U x = ULift.down x :=
+  (rfl)
+
+/-- Restriction of sections of the sheaf represented by `X` on the slice over `T` is
+precomposition. It is a pre-simp lemma (`↓`): otherwise `simp` first rewrites the restriction
+in the slice into a restriction in `C` (`Functor.sheafPushforwardContinuous_obj_obj_map`), and the
+result no longer matches this lemma. -/
+@[simp↓]
+lemma uliftYonedaOverObjEquiv_map (X : C) {T : C} {U U' : (Over T)ᵒᵖ} (f : U ⟶ U')
+    (x : ((J.uliftYoneda.{w}.obj X).over T).obj.obj U) :
+    J.uliftYonedaOverObjEquiv X U' (((J.uliftYoneda.{w}.obj X).over T).obj.map f x) =
+      f.unop.left ≫ J.uliftYonedaOverObjEquiv X U x :=
+  (rfl)
+
+/-- For a subcanonical topology, two morphisms `T ⟶ X` that agree on a covering sieve of `T` are
+equal: the presheaf represented by `X` is separated. -/
+theorem hom_ext_of_mem {T X : C} {y y' : T ⟶ X} {S : Sieve T} (hS : S ∈ J T)
+    (h : ∀ ⦃Z : C⦄ (g : Z ⟶ T), S g → g ≫ y = g ≫ y') : y = y' :=
+  ((Subcanonical.isSheaf_of_isRepresentable (J := J)
+    (CategoryTheory.yoneda.obj X)).isSeparated S hS).ext fun _ g hg ↦ h g hg
 
 end CategoryTheory.GrothendieckTopology
 

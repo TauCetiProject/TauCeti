@@ -69,6 +69,8 @@ loss is the factor `∏ i < n, max 1 ((i + 1) / 2) = n! / 2 ^ (n - 1)`
   hypothesis of Minkowski's second theorem (`ZLattice.prod_mul_measure_le_two_pow_mul_covolume`).
 * `ZLattice.exists_basis_gauge_eq_successiveMin`: the vectors attaining the minima, as a basis
   of `E` over `ℝ` whose flags `Basis.flag` contain the lattice vectors below each minimum.
+* `Submodule.exists_mem_norm_sub_le_finrank_mul_successiveMin_last`: every point lies within
+  `n` times the last minimum, for the closed unit ball, of a vector of `L`.
 * `ZLattice.exists_basis_mem_flag_of_gauge_lt_successiveMin`: a `ℤ`-basis of `L` whose real flags
   contain the lattice vectors below each minimum.
 * `ZLattice.successiveMin_map` and `ZLattice.successiveMin_comap`: the minima are invariant under
@@ -495,6 +497,29 @@ theorem successiveMin_zero_le_iff (L : Submodule ℤ E) [DiscreteTopology L] [Is
   have hx : LinearIndependent ℝ fun _ : Fin 1 ↦ x := .of_subsingleton 0 hx0
   exact ⟨_, hx, fun _ ↦ ⟨hxL, hxK⟩⟩
 
+/-- The first successive minimum for the closed unit ball is at most the norm of any nonzero
+lattice vector. -/
+theorem firstMinimum_le_norm [FiniteDimensional ℝ E] (L : Submodule ℤ E)
+    (hE : 0 < finrank ℝ E) {x : E} (hx : x ∈ L) (hx0 : x ≠ 0) :
+    successiveMin L (ConvexBody.closedUnitBall E) ⟨0, hE⟩ ≤ ‖x‖ := by
+  have hi : LinearIndependent ℝ fun _ : Fin 1 ↦ x := .of_subsingleton 0 hx0
+  refine successiveMin_le (norm_nonneg x) hi (fun _ ↦ hx) (fun _ ↦ ?_)
+  exact (ConvexBody.mem_smul_iff_norm_le_of_coe_eq_closedBall
+    ConvexBody.coe_closedUnitBall (norm_nonneg x)).2 le_rfl
+
+/-- The first successive minimum for the closed unit ball is at least any lower bound for the
+norms of the nonzero lattice vectors. -/
+theorem le_firstMinimum_of_forall_le_norm [FiniteDimensional ℝ E] (L : Submodule ℤ E)
+    [DiscreteTopology L] [IsZLattice ℝ L] (hE : 0 < finrank ℝ E) {t : ℝ}
+    (h : ∀ x ∈ L, x ≠ 0 → t ≤ ‖x‖) :
+    t ≤ successiveMin L (ConvexBody.closedUnitBall E) ⟨0, hE⟩ := by
+  have hK := ConvexBody.zero_mem_interior_of_coe_eq_closedBall
+    (ConvexBody.coe_closedUnitBall (E := E))
+  have hnn := successiveMin_nonneg L (ConvexBody.closedUnitBall E) ⟨0, hE⟩
+  obtain ⟨x, hxL, hx0, hxK⟩ := (successiveMin_zero_le_iff L hK hE hnn).1 le_rfl
+  exact (h x hxL hx0).trans <|
+    (ConvexBody.mem_smul_iff_norm_le_of_coe_eq_closedBall ConvexBody.coe_closedUnitBall hnn).1 hxK
+
 /-- **Enlarging the lattice decreases the successive minima.** If `L ≤ M` for a discrete
 spanning lattice `L`, then every successive minimum of `M` with respect to `K` is at most the
 corresponding minimum of `L`. -/
@@ -567,6 +592,30 @@ theorem exists_basis_gauge_eq_successiveMin (L : Submodule ℤ E) [DiscreteTopol
   · rw [hflag]
     exact mem_span_image_Iio_of_gauge_lt_successiveMin hK ha (fun j ↦ (haL j).1)
       (fun j ↦ (haL j).2.le) hxL hx
+
+/-- Every point lies within `dim` times the last successive minimum of a full lattice `L`, for the
+closed unit ball, of some vector of `L`: round its coordinates in a basis attaining the minima. -/
+theorem _root_.Submodule.exists_mem_norm_sub_le_finrank_mul_successiveMin_last
+    [FiniteDimensional ℝ E] (L : Submodule ℤ E) [DiscreteTopology L] [IsZLattice ℝ L]
+    (hn : 0 < finrank ℝ E) (u : E) :
+    ∃ x ∈ L, ‖u - x‖ ≤ finrank ℝ E *
+      successiveMin L (ConvexBody.closedUnitBall E) ⟨finrank ℝ E - 1, by omega⟩ := by
+  have hK : 0 ∈ interior (ConvexBody.closedUnitBall E : Set E) :=
+    ConvexBody.zero_mem_interior_of_coe_eq_closedBall ConvexBody.coe_closedUnitBall
+  obtain ⟨b, hbL, hbg, -, -⟩ := exists_basis_gauge_eq_successiveMin L hK
+  -- Subtracting the integer part of `u` in a basis attaining the minima leaves its fractional
+  -- part, of length at most the sum of the basis lengths.
+  refine ⟨ZSpan.floor b u, span_le.2 (Set.range_subset_iff.2 hbL) (ZSpan.floor b u).property, ?_⟩
+  rw [← ZSpan.fract_apply]
+  refine (ZSpan.norm_fract_le b u).trans ?_
+  calc ∑ i, ‖b i‖
+    _ ≤ ∑ _i : Fin (finrank ℝ E),
+        successiveMin L (ConvexBody.closedUnitBall E) ⟨finrank ℝ E - 1, by omega⟩ :=
+      Finset.sum_le_sum fun i _ ↦ by
+        have h := hbg i
+        rw [ConvexBody.coe_closedUnitBall, gauge_closedBall zero_le_one, div_one] at h
+        exact h ▸ monotone_successiveMin L hK (Fin.le_def.mpr (by simp only; omega))
+    _ = _ := by simp
 
 /-- **A lattice basis adapted to the successive minima** (Cassels, Chapter VIII, Lemma 2). For a
 discrete spanning lattice `L` and a convex body `K` with `0` in its interior, some `ℤ`-basis `b` of

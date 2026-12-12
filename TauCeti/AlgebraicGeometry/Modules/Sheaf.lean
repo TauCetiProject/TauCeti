@@ -8,6 +8,8 @@ module
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Exactness
 public import Mathlib.AlgebraicGeometry.Modules.Sheaf
 public import Mathlib.AlgebraicGeometry.AffineScheme
+public import TauCeti.CategoryTheory.Sites.ExactImageSieve
+import TauCeti.Algebra.Category.ModuleCat.Sheaf.OpensBasis
 
 /-!
 # The underlying abelian sheaf of a sheaf of modules on a scheme
@@ -29,8 +31,12 @@ using sections over the members of a basis.
   sections over `U` induced by an isomorphism of `𝒪_X`-modules;
 * `TauCeti.AlgebraicGeometry.Scheme.Modules.shortExact_map_toSheaf`: a short exact sequence of
   `𝒪_X`-modules stays short exact after forgetting the module structures;
+* `AlgebraicGeometry.Scheme.Modules.exists_app_eq_of_exact`: in an exact sequence of
+  `𝒪_X`-modules, a section of the middle term killed by the second map lifts locally;
 * `AlgebraicGeometry.Scheme.Modules.Hom.epi_of_surjective_app_of_isBasis`: a morphism of
   `𝒪_X`-modules that is surjective on the sections over the members of a basis is an epimorphism;
+* `AlgebraicGeometry.Scheme.Modules.hom_ext_of_isAffineOpen`: morphisms of `𝒪_X`-modules agreeing
+  on the sections over every affine open are equal;
 * `AlgebraicGeometry.Scheme.Modules.Hom.naturality_apply`: a morphism of `𝒪_X`-modules commutes
   with restriction of sections;
 * `AlgebraicGeometry.Scheme.Modules.Hom.epi_of_forall_exists_surjective_smul`: a morphism of
@@ -65,9 +71,25 @@ theorem _root_.AlgebraicGeometry.Scheme.Modules.Hom.comp_val_app_apply
     dsimp% only [sheafCompose_obj_obj, Functor.comp_obj, CommRingCat.forgetToRingCat_obj]
     ((f ≫ g).val.app (.op U) m = g.val.app (.op U) (f.val.app (.op U) m)) := rfl
 
+/-- The identity morphism of scheme modules fixes every local section. -/
+@[simp]
+theorem _root_.AlgebraicGeometry.Scheme.Modules.Hom.id_val_app_apply
+    {X : Scheme.{u}} {M : X.Modules} (U : X.Opens) (m : M.val.obj (.op U)) :
+    dsimp% only [sheafCompose_obj_obj, Functor.comp_obj, CommRingCat.forgetToRingCat_obj]
+    ((𝟙 M : Scheme.Modules.Hom M M).val.app (.op U) m = m) := by
+  -- The value-map evaluation is the scheme-module map on the underlying open.
+  change Scheme.Modules.Hom.app (𝟙 M) U m = m
+  rw [Scheme.Modules.Hom.id_app]
+  rfl
+
 namespace Scheme.Modules
 
 variable (X : Scheme.{u})
+
+/-- Filtered colimits indexed by categories in `Type` (such as `ℕ`) are exact in the scheme's
+module category. This is the universe-zero case of the universe-`u` AB5 property. -/
+instance instAB5OfSizeSmall : AB5OfSize.{0, 0} X.Modules :=
+  AB5OfSize_of_univLE.{0, 0, u, u} _
 
 variable {X} in
 /-- An isomorphism of `𝒪_X`-modules induces a `Γ(X, U)`-linear equivalence between the modules
@@ -143,6 +165,23 @@ theorem shortExact_map_toSheaf {S : ShortComplex X.Modules} (hS : S.ShortExact) 
     (S.map (toSheaf X)).ShortExact :=
   hS.map_of_exact _
 
+/-- **Kernel sections lift locally.** In an exact sequence `F' ⟶ F ⟶ F''` of `𝒪_X`-modules, a
+section of `F` over `U` with image zero in `F''` comes from `F'` near every point of `U`. The
+sequence stays exact after `toSheaf X`, where kernel sections lift locally
+(`CategoryTheory.ShortComplex.Exact.imageSieve_mem`). -/
+theorem _root_.AlgebraicGeometry.Scheme.Modules.exists_app_eq_of_exact
+    {K : ShortComplex X.Modules} (hK : K.Exact) {U : X.Opens} (s : Γ(K.X₂, U))
+    (hs : K.g.app U s = 0) {x : X} (hx : x ∈ U) :
+    ∃ (V : X.Opens) (i : V ⟶ U) (t : Γ(K.X₁, V)), x ∈ V ∧
+      K.f.app V t = K.X₂.presheaf.map i.op s := by
+  -- `toSheaf X` sends a morphism to its `mapPresheaf`, rewritten below; the sections of the
+  -- underlying sheaf of an `𝒪_X`-module are its sections by definition.
+  obtain ⟨V, i, ⟨t, ht⟩, hxV⟩ := (hK.map (toSheaf X)).imageSieve_mem (U := U) s (by
+    rw [ShortComplex.map_g, toSheaf_map_hom, Scheme.Modules.mapPresheaf_app]
+    exact hs) x hx
+  rw [ShortComplex.map_f, toSheaf_map_hom, Scheme.Modules.mapPresheaf_app] at ht
+  exact ⟨V, i, t, hxV, ht⟩
+
 /-- A morphism of `𝒪_X`-modules that is surjective on the sections over the members of a basis of
 the topology of `X` is an epimorphism. No quasicoherence hypothesis is required. -/
 theorem _root_.AlgebraicGeometry.Scheme.Modules.Hom.epi_of_surjective_app_of_isBasis
@@ -163,6 +202,15 @@ theorem _root_.AlgebraicGeometry.Scheme.Modules.Hom.epi_of_surjective_on_affineO
     (hf : ∀ U : X.Opens, IsAffineOpen U → Function.Surjective (f.app U)) : Epi f :=
   Scheme.Modules.Hom.epi_of_surjective_app_of_isBasis f (B := fun U : X.affineOpens ↦ U.val)
     (by rw [Subtype.range_coe]; exact X.isBasis_affineOpens) fun U ↦ hf U.val U.property
+
+/-- Morphisms of `𝒪_X`-modules agreeing on the sections over every affine open are equal. -/
+theorem _root_.AlgebraicGeometry.Scheme.Modules.hom_ext_of_isAffineOpen {M N : X.Modules}
+    {f g : M ⟶ N} (h : ∀ U : X.Opens, IsAffineOpen U → f.app U = g.app U) : f = g :=
+  SheafOfModules.hom_ext_of_isBasis (B := fun U : X.affineOpens ↦ (U : X.Opens))
+    (by simpa using X.isBasis_affineOpens)
+    -- `hom_ext_of_isBasis` compares the underlying maps `f.val.app (op U)` of sheaves of modules;
+    -- `Hom.app f U` is that map seen through `forget₂`, so the two agree definitionally.
+    fun U ↦ ConcreteCategory.congr_hom (h U U.property)
 
 /-- A morphism of `𝒪_X`-modules commutes with restriction of sections. -/
 theorem _root_.AlgebraicGeometry.Scheme.Modules.Hom.naturality_apply {M N : X.Modules}

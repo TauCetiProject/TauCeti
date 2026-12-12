@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.CharacterTable.GL2.Table
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ConjugacyClasses
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugacy.Classes
 
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.NormalForm
 import TauCeti.FieldTheory.Quadratic

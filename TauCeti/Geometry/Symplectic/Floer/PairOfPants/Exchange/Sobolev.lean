@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Exchange.SemiFredholm
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.SemiFredholm
-import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Output
 
 /-!
 # The linearized operator along the input-exchange family on `W^{1,2}`
@@ -29,7 +29,8 @@ that are the pair-of-pants datum far out on every end.
   data is that of their translate by `c` at `φ'_∞(ζ)`, where the translated data are the
   pair-of-pants data. So the chart identity of the pair of pants bounds
   `2π |φ'_∞(ζ)| ‖C(z)‖` by the coefficients of the end datum `H'_∞(t) dt` along `u` read in the
-  recentred chart. Since `ρ(z)^(-1/2) ≤ |z| ≤ 2 |φ'_∞(ζ)|` for `|c| ≤ 1`, the coefficient field on
+  recentred chart. Since `ρ(z)^(-1/2) ≤ |z| ≤ 2 |φ'_∞(ζ)|` for `|c| ≤ 1`
+  (`TauCeti.Floer.inv_two_mul_norm_le_sqrt_cylindricalWeight_add`), the coefficient field on
   conformal jets is bounded there
   (`TauCeti.SymplecticForm.norm_floerConformalJetCoeff_positiveEndChart_inf_add_le`).
 * **Boundedness.** Far out on the output end the standard end chart and the recentred one cover
@@ -50,7 +51,9 @@ that are the pair-of-pants datum far out on every end.
 * **The input-exchange family.** Every member `K_c` of the family is such a datum, so its
   linearized operator has finite-dimensional kernel
   (`finiteDimensional_ker_floerConformalSobolevOperator_exchangePerturbation`) and closed range
-  (`isClosed_range_floerConformalSobolevOperator_exchangePerturbation`).
+  (`isClosed_range_floerConformalSobolevOperator_exchangePerturbation`). The end structures it
+  asks to be compatible with `ω` are so whenever `J` is compatible with `ω` on `S`
+  (`compatible_of_eq_on_recentered_ends`).
 
 The finiteness of the cokernel and the Fredholm index are not treated here.
 
@@ -75,29 +78,6 @@ namespace TauCeti.SymplecticForm
 open Floer ConformalSobolev
 
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
-
-/-- Far out on the output end, at a point `w` with `|w| > 8`, the inverse square root of the
-cylindrical weight at `w + c`, for `|c| ≤ 1`, is at most `2 |w|`, written as
-`π⁻¹ (2π |w - c_∞|)` with the center `c_∞ = 0` of the output end. -/
-private theorem inv_sqrt_cylindricalWeight_add_le {c : ℝ} (hc : |c| ≤ 1) {w : ℝ × ℝ}
-    (hw : 8 < ‖Complex.equivRealProdCLM.symm w‖) :
-    (√(cylindricalWeight (w + (c, 0))))⁻¹ ≤
-      π⁻¹ * (2 * π * ‖Complex.equivRealProdCLM.symm w - inf.endCenter‖) := by
-  have hcn : ‖(c : ℂ)‖ ≤ 1 := by rwa [Complex.norm_real, Real.norm_eq_abs]
-  have hadd : Complex.equivRealProdCLM.symm (w + (c, 0)) = Complex.equivRealProdCLM.symm w + c :=
-    TauCeti.Complex.equivRealProdCLM_symm_add_prodMk_zero w c
-  have hne : Complex.equivRealProdCLM.symm (w + (c, 0)) ≠ inf.endCenter := by
-    rw [hadd, endCenter_inf]
-    intro h
-    have := norm_sub_norm_le (Complex.equivRealProdCLM.symm w) (-(c : ℂ))
-    rw [norm_neg, sub_neg_eq_add, h, norm_zero] at this
-    linarith
-  -- The weight at `w + c` is at least `|w + c|⁻²`, and `|w + c| ≤ |w| + 1 ≤ 2 |w|`.
-  refine (inv_sqrt_cylindricalWeight_le_norm_sub_endCenter inf hne).trans ?_
-  rw [hadd, endCenter_inf, sub_zero, sub_zero,
-    show π⁻¹ * (2 * π * ‖Complex.equivRealProdCLM.symm w‖) =
-      2 * ‖Complex.equivRealProdCLM.symm w‖ by field_simp]
-  linarith [norm_add_le (Complex.equivRealProdCLM.symm w) (c : ℂ)]
 
 /-- **The coefficient field on conformal jets on a recentred output end.** Let `|c| ≤ 1`, and let
 `z = φ'_∞(ζ) + c`, with `ζ = (s, t)` and `s ≥ 2`, be a point of the output end of
@@ -163,39 +143,9 @@ theorem norm_floerConformalJetCoeff_positiveEndChart_inf_add_le (ω : Symplectic
     (φ := fun ζ' ↦ positiveEndChart inf ζ' + a)
     (Je := fun w y ↦ (Jq w.2 y).toLinearMap.toContinuousLinearMap)
     (congrArg (fun j y ↦ (j y).toLinearMap.toContinuousLinearMap) hJz) hB hC
-    (inv_sqrt_cylindricalWeight_add_le hc h8) (inv_nonneg.2 pi_pos.le)).trans_eq (by ring)
-
-/-- A point beyond the height `T + 1` of the standard end chart `φ'_∞` of the output end, with
-`T ≥ 0`, lies beyond the height `T` of the end chart `c + φ'_∞` recentred at `c`, for `|c| ≤ 1`:
-it is `φ'_∞(ζ') + c` for some `ζ' = (s, t)` with `s > T` and `t ∈ [0, 1)`. -/
-private theorem exists_positiveEndChart_inf_eq_add {c : ℝ} (hc : |c| ≤ 1) {T : ℝ} (hT : 0 ≤ T)
-    {ζ : ℝ × ℝ} (hζ : T + 1 < ζ.1) :
-    ∃ ζ' : ℝ × ℝ, T < ζ'.1 ∧ ζ'.2 ∈ Ico (0 : ℝ) 1 ∧
-      positiveEndChart inf ζ = positiveEndChart inf ζ' + (c, 0) := by
-  set w := positiveEndChart inf ζ - (c, 0)
-  have hz0 := equivRealProdCLM_symm_positiveEndChart_ne_endCenter inf ζ
-  rw [endCenter_inf] at hz0
-  have hz := (lt_fst_positiveEndCoord_inf_iff hz0).1 (by
-    rwa [fst_positiveEndCoord_positiveEndChart])
-  have hcn : ‖(c : ℂ)‖ ≤ 1 := by rwa [Complex.norm_real, Real.norm_eq_abs]
-  -- `|w| ≥ |φ'_∞(ζ)| - 1 > 2 exp (2π (T + 1)) - 1 ≥ 2 exp (2π T)`.
-  have hw : 2 * exp (2 * π * T) < ‖Complex.equivRealProdCLM.symm w‖ := by
-    have hsub : Complex.equivRealProdCLM.symm w =
-        Complex.equivRealProdCLM.symm (positiveEndChart inf ζ) - c := by
-      have h := TauCeti.Complex.equivRealProdCLM_symm_add_prodMk_zero w c
-      rw [show w + (c, 0) = positiveEndChart inf ζ from sub_add_cancel _ _] at h
-      rw [h, add_sub_cancel_right]
-    have hexp : 2 * exp (2 * π * T) + 1 ≤ 2 * exp (2 * π * (T + 1)) := by
-      rw [mul_add, mul_one, exp_add]
-      nlinarith [fourteen_le_two_mul_exp_two_pi, one_le_exp (by positivity : 0 ≤ 2 * π * T)]
-    rw [hsub]
-    linarith [norm_sub_norm_le (Complex.equivRealProdCLM.symm (positiveEndChart inf ζ)) (c : ℂ)]
-  have hw0 : Complex.equivRealProdCLM.symm w ≠ 0 :=
-    norm_pos_iff.1 ((by positivity : 0 < 2 * exp (2 * π * T)).trans hw)
-  refine ⟨endBandCoord inf w, ?_, (endBandCoord_mem inf w).2, ?_⟩
-  · rw [endBandCoord_apply]
-    exact (lt_fst_positiveEndCoord_inf_iff hw0).2 hw
-  · rw [positiveEndChart_endBandCoord inf (by rwa [endCenter_inf]), sub_add_cancel]
+    ((inv_le_of_inv_le₀ (by positivity)
+      (inv_two_mul_norm_le_sqrt_cylindricalWeight_add hc (by linarith))).trans_eq
+        (by rw [endCenter_inf, sub_zero]; field_simp)) (inv_nonneg.2 pi_pos.le)).trans_eq (by ring)
 
 /-- **The coefficient field on the recentred output end.** Let `|c| ≤ 1`, and far out on the output
 end, beyond the height `T` of the end chart `c + φ'_∞` recentred at `c`, let the data be
@@ -204,7 +154,7 @@ period-one Hamiltonians `H_q` translated by `c`, and let `u` be `C¹` there and 
 equation. If `B` bounds the coefficient field on jets of the end datum along `u` read in the
 recentred chart over the band `t ∈ [0, 1]` beyond `T`, then the coefficient field on conformal jets
 is at most `1 + B + (1 + B) B / π` beyond the height `T + 1` of the standard end chart `φ'_∞`. -/
-private theorem norm_floerConformalJetCoeff_positiveEndChart_inf_le_of_recentered
+theorem norm_floerConformalJetCoeff_positiveEndChart_inf_le_of_recentered
     (ω : SymplecticForm V) {H : Puncture → ℝ → V → ℝ} (hH : ∀ q, Periodic (H q) 1)
     (hHs : ContDiff ℝ 2 (uncurry (H inf))) {c : ℝ} (hc : |c| ≤ 1)
     {J : ℝ × ℝ → V → AlmostComplexStructure V} {Je : ℝ → V → AlmostComplexStructure V} {R₁ : ℝ}
@@ -609,13 +559,11 @@ theorem exists_forall_norm_le_mul_norm_floerConformalSobolevOperator_exchangePer
   exact ω.exists_forall_norm_le_mul_norm_floerConformalSobolevOperator_add_of_recentered hH hHs
     hc₀ hc₁ hX hx hnd hJe hJex (fun q hq ζ hζ ↦ hJeq q hq ζ (hR₁.trans hζ))
     (fun ζ hζ ↦ hJeq_inf ζ (hR₁.trans hζ))
-    (fun q hq _ _ hz ↦ by
-      have h := exchangePerturbation_eq_of_pos_fst_positiveEndCoord (H := H) hc₀ hc₁ hq
-        (by linarith [h1 hz])
-      exact ⟨funext fun x ↦ by rw [h], funext fun x ↦ by rw [h]⟩)
-    (fun _ hz ↦ by
-      have h := exchangePerturbation_add_eq_of_one_lt_fst_positiveEndCoord (H := H) hc₀ hc₁ (h1 hz)
-      exact ⟨funext fun x ↦ by rw [h], funext fun x ↦ by rw [h]⟩) hJ
+    (fun _ hq _ _ hz ↦
+      exchangePerturbation_components_eq_of_pos_fst_positiveEndCoord hc₀ hc₁ hq
+        (zero_lt_one.trans (h1 hz)))
+    (fun _ hz ↦ exchangePerturbation_add_components_eq_of_one_lt_fst_positiveEndCoord hc₀ hc₁
+      (h1 hz)) hJ
     (fun z hz ↦ contDiffAt_uncurry_exchangePerturbation hH hHs c hz (u z) 1)
     (fun z hz ↦ contDiffAt_uncurry_exchangePerturbation hH hHs c hz (u z) Complex.I) hu hc
     (fun q hq z hz hzR ↦ hF q hq z hz (hR₁.trans hzR)) (fun z hz ↦ hF_inf z (hR₁.trans hz)) hux
@@ -679,6 +627,27 @@ theorem finiteDimensional_ker_floerConformalSobolevOperator_exchangePerturbation
     ω.exists_forall_norm_le_mul_norm_floerConformalSobolevOperator_exchangePerturbation_add hH hHs
       hc₀ hc₁ hX hx hnd hJe hJex hJeq hJeq_inf hJ hu hc hF hF_inf hux hux_inf hδ hδ_inf
   exact finiteDimensional_ker_of_estimate isWeight_cylindricalWeight hK hKS _ hest
+
+omit [FiniteDimensional ℝ V] in
+/-- **The end structures of a structure compatible on `S` are compatible.** Let `J` be compatible
+with `ω` on `S`, equal beyond the height `R₁` of each input end `q` to the structures `J_e,q(t)`,
+and beyond the height `R₁` of the output end recentred at `c`, `|c| ≤ 1`, to `J_e,∞(t)`. Then
+every end structure `J_e,q(t)` is compatible with `ω` at every point, being a value of `J` on
+`S`. -/
+theorem compatible_of_eq_on_recentered_ends (ω : SymplecticForm V) {c : ℝ} (hc : |c| ≤ 1)
+    {J : ℝ × ℝ → V → AlmostComplexStructure V}
+    {Je : Puncture → ℝ → V → AlmostComplexStructure V} {R₁ : ℝ}
+    (hJc : ∀ z ∈ thricePuncturedSphereReal, ∀ y, ω.Compatible (J z y))
+    (hJeq : ∀ q, q ≠ inf → ∀ ζ : ℝ × ℝ, R₁ ≤ ζ.1 → J (positiveEndChart q ζ) = Je q ζ.2)
+    (hJeq_inf : ∀ ζ : ℝ × ℝ, R₁ ≤ ζ.1 → J (positiveEndChart inf ζ + (c, 0)) = Je inf ζ.2)
+    (q : Puncture) (t : ℝ) (y : V) : ω.Compatible (Je q t y) := by
+  rcases eq_or_ne q inf with rfl | hq
+  · have h := hJc _ (positiveEndChart_inf_add_mem_thricePuncturedSphereReal (ζ := (max R₁ 1, t))
+      hc (zero_lt_one.trans_le (le_max_right R₁ 1))) y
+    rwa [hJeq_inf (max R₁ 1, t) (le_max_left _ _)] at h
+  · have h := hJc _ (positiveEndChart_mem_thricePuncturedSphereReal (q := q)
+      (z := (max R₁ 1, t)) (zero_lt_one.trans_le (le_max_right R₁ 1))) y
+    rwa [hJeq q hq (max R₁ 1, t) (le_max_left _ _)] at h
 
 /-- **The linearized operator along the input-exchange family has closed range on `W^{1,2}`.**
 Under the hypotheses of the semi-Fredholm estimate

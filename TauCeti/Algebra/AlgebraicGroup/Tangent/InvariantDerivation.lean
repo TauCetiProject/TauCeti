@@ -5,15 +5,20 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.Tangent.Cotangent
-public import TauCeti.Algebra.AlgebraicGroup.Representation.Differential
-public import TauCeti.LinearAlgebra.TensorProduct.Basic
+public import Mathlib.Algebra.Module.Projective
 public import Mathlib.RingTheory.Derivation.Lie
 public import Mathlib.RingTheory.Nilpotent.Lemmas
+public import TauCeti.Algebra.AlgebraicGroup.Representation.Differential
+public import TauCeti.Algebra.AlgebraicGroup.Tangent.Cotangent
+public import TauCeti.Algebra.Coalgebra.Subcomodule.Induced
+public import TauCeti.LinearAlgebra.TensorProduct.Basic
 import Mathlib.LinearAlgebra.Dual.Lemmas
 import TauCeti.Algebra.AlgebraicGroup.Representation.ComoduleAlgebra
-import TauCeti.RingTheory.Derivation.Nilpotent
+import TauCeti.Algebra.Coalgebra.Subcomodule.Finite
+import TauCeti.LinearAlgebra.End.LocallyNilpotent
 import TauCeti.RingTheory.Derivation.Basic
+import TauCeti.RingTheory.Derivation.LocallyNilpotent
+import TauCeti.RingTheory.Derivation.Nilpotent
 
 /-!
 # Invariant derivations and nilpotent functions
@@ -28,7 +33,10 @@ D h = ∑ h₍₁₎ d(h₍₂₎)
 of the whole coordinate ring: the left-invariant vector field with value `d` at the identity.
 As a linear map it is the action of `d` in the differentiated regular representation
 (`TauCeti.Comodule.differential`); the point here is that this action satisfies the Leibniz
-rule. It satisfies `ε ∘ D = d` and the invariance identity `Δ ∘ D = (id ⊗ D) ∘ Δ`.
+rule. It satisfies `ε ∘ D = d` and the invariance identity `Δ ∘ D = (id ⊗ D) ∘ Δ`. More generally,
+on any right `H`-comodule `M`, the differentiated action `ρ'(d)` intertwines the coaction with
+`id ⊗ D`, so local nilpotence of `D` passes to `ρ'(d)` on every comodule and, when `H` is
+projective over `R`, can be detected on finite subcomodules of `H`.
 
 Over a domain of characteristic zero, every derivation of `H` sends nilpotent functions into the
 prime ideal `ker ε`. Applied to the invariant extension of `d`, this shows that every tangent
@@ -54,6 +62,21 @@ tangent space as the ambient group. This is the infinitesimal input to Cartier's
   descends through surjective coordinate maps and is reflected by injective ones.
 * `BialgEquiv.exists_iterate_leftInvariantDerivation_eq_zero_iff`: local nilpotence
   is invariant under a bialgebra isomorphism.
+* `TauCeti.Bialgebra.exists_iterate_leftInvariantDerivation_smul_eq_zero`: scaling preserves local
+  nilpotence of `leftInvariantDerivation`.
+* `TauCeti.Bialgebra.leftInvariantDerivation_injective`: a tangent vector is determined by its
+  left-invariant derivation.
+* `TauCeti.Bialgebra.commute_leftInvariantDerivation_iff`: two tangent vectors commute exactly
+  when their left-invariant derivations commute.
+* `TauCeti.Bialgebra.commute_leftInvariantDerivation_smul`: rescaling two tangent vectors keeps
+  their left-invariant derivations commuting.
+* `TauCeti.Bialgebra.exists_iterate_leftInvariantDerivation_add_eq_zero`: the sum of two commuting
+  tangent vectors with locally nilpotent left-invariant derivations has a locally nilpotent
+  left-invariant derivation.
+* `TauCeti.Bialgebra.exists_iterate_leftInvariantDerivation_eq_zero_of_forall_subcomodule` and
+  `TauCeti.Bialgebra.exists_iterate_leftInvariantDerivation_eq_zero_of_forall_isNilpotent`: when `H`
+  is projective over `R`, (local) nilpotence on finite subcomodules of `H` implies local nilpotence
+  of `leftInvariantDerivation d`.
 * `Derivation.apply_eq_zero_of_isNilpotent`: in characteristic zero, tangent vectors at the
   identity vanish on nilpotent functions.
 * `TauCeti.Bialgebra.nilradical_le_augmentationIdeal_sq`: over a field of characteristic zero,
@@ -78,25 +101,30 @@ variable {R H : Type*} [CommRing R] [CommRing H] [_root_.Bialgebra R H]
 representation with its values regarded as derivations. -/
 noncomputable def leftInvariantDerivation :
     Derivation R H (CounitAlgebra R H R) →ₗ⁅R⁆ Derivation R H H where
-  toFun d :=
-    Derivation.mk' (Comodule.differential (R := R) (H := H) (M := H) d) fun a b ↦ by
-      rw [ComoduleAlgebra.differential_mul, smul_eq_mul, smul_eq_mul]
-      ring
+  toFun d := ComoduleAlgebra.differentialDerivation (R := R) (H := H) (A := H) d
   map_add' d e := by
     ext h
-    exact LinearMap.congr_fun (map_add (Comodule.differential (M := H)) d e) h
+    simp only [ComoduleAlgebra.differentialDerivation_apply, add_apply, map_add,
+      LinearMap.add_apply]
   map_smul' r d := by
     ext h
+    simp only [ComoduleAlgebra.differentialDerivation_apply, smul_apply]
     exact LinearMap.congr_fun (map_smul (Comodule.differential (M := H)) r d) h
   map_lie' {d e} := by
-    let : LieRing (Module.End R H) := LieRing.ofAssociativeRing
     ext h
-    exact LinearMap.congr_fun (LieHom.map_lie (Comodule.differential (M := H)) d e) h
+    simp only [ComoduleAlgebra.differentialDerivation_apply, Derivation.commutator_apply,
+      LieHom.map_lie, Ring.lie_def, LinearMap.sub_apply, mul_apply_eq_comp]
 
 /-- The left-invariant derivation is the differentiated regular representation. -/
 theorem toLinearMap_leftInvariantDerivation (d : Derivation R H (CounitAlgebra R H R)) :
     (leftInvariantDerivation d).toLinearMap = Comodule.differential (R := R) (H := H) (M := H) d :=
-  Derivation.coe_mk'_linearMap _ _
+  ComoduleAlgebra.differentialDerivation_toLinearMap (R := R) (H := H) (A := H) d
+
+/-- Scalar multiplication commutes with taking the left-invariant derivation. -/
+@[simp]
+theorem leftInvariantDerivation_smul (t : R) (d : Derivation R H (CounitAlgebra R H R)) :
+    leftInvariantDerivation (t • d) = t • leftInvariantDerivation d :=
+  (leftInvariantDerivation (R := R) (H := H)).toLinearMap.map_smul t d
 
 /-- The left-invariant derivation contracts the comultiplication against the tangent vector. -/
 theorem leftInvariantDerivation_apply (d : Derivation R H (CounitAlgebra R H R)) (h : H) :
@@ -116,7 +144,7 @@ theorem counit_leftInvariantDerivation (d : Derivation R H (CounitAlgebra R H R)
       ((CounitAlgebra.algEquivSelf R H R).toLinearMap ∘ₗ d.toLinearMap))
     (Coalgebra.comul (R := R) (A := H) h)
   rw [LinearMap.comp_apply, ← leftInvariantDerivation_apply] at h'
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, Coalgebra.rTensor_counit_comul,
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, Coalgebra.rTensor_counit_comul,
     TensorProduct.lid_tmul, one_smul, AlgEquiv.toLinearMap_apply, Derivation.coeFn_coe] at h'
   exact h'
 
@@ -157,7 +185,7 @@ theorem iterate_leftInvariantDerivation_apply (d : Derivation R H (CounitAlgebra
     (Coalgebra.lTensor_counit_comul (R := R) ((leftInvariantDerivation d)^[n] h))
   rw [TensorProduct.rid_tmul, one_smul] at hcounit
   rw [← hcounit, comul_iterate_leftInvariantDerivation, ← LinearMap.lTensor_comp_apply,
-    tensorComponent_def, LinearMap.comp_apply, LinearEquiv.coe_coe]
+    tensorComponent_def, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
 
 /-- The counit of an iterated invariant derivation splits across any representation of
 comultiplication, with independently specified iteration counts on its two factors. -/
@@ -190,6 +218,56 @@ theorem eq_leftInvariantDerivation (D : Derivation R H H)
   rw [LinearMap.lTensor_def, tensorComponent_map, hvalue, LinearMap.id_apply,
     ← leftInvariantDerivation_apply] at hc
   simpa [LinearMap.tensorComponent_def] using hc
+
+/-- Scaling a tangent vector whose left-invariant derivation is locally nilpotent preserves local
+nilpotence of its left-invariant derivation. -/
+theorem exists_iterate_leftInvariantDerivation_smul_eq_zero
+    {d : Derivation R H (CounitAlgebra R H R)}
+    (hd : ∀ h, ∃ n, (leftInvariantDerivation d)^[n] h = 0) (t : R) :
+    ∀ h, ∃ n, (leftInvariantDerivation (t • d))^[n] h = 0 := by
+  simpa only [leftInvariantDerivation_smul] using
+    (leftInvariantDerivation d).exists_iterate_smul_eq_zero hd t
+
+/-- **The left-invariant extension is injective**: a tangent vector is recovered from its
+left-invariant derivation as the value `ε ∘ D` at the identity. -/
+theorem leftInvariantDerivation_injective :
+    Function.Injective (leftInvariantDerivation (R := R) (H := H)) := fun d e hde =>
+  Derivation.ext fun h => (CounitAlgebra.algEquivSelf R H R).injective <| by
+    rw [← counit_leftInvariantDerivation, hde, counit_leftInvariantDerivation]
+
+/-- **Two tangent vectors commute exactly when their left-invariant derivations commute**: the
+left-invariant extension is an injective homomorphism of Lie algebras. -/
+theorem commute_leftInvariantDerivation_iff {d e : Derivation R H (CounitAlgebra R H R)} :
+    Commute (leftInvariantDerivation d : Module.End R H) (leftInvariantDerivation e) ↔
+      ⁅d, e⁆ = 0 := by
+  rw [commute_iff_lie_eq, ← Derivation.commutator_coe_linear_map, ← LieHom.map_lie,
+    ← map_eq_zero_iff _ (leftInvariantDerivation_injective (R := R) (H := H))]
+  -- A derivation vanishes exactly when its underlying endomorphism does.
+  simp only [LinearMap.ext_iff, Derivation.ext_iff, Derivation.coeFn_coe, LinearMap.zero_apply,
+    _root_.zero_apply]
+
+/-- Rescaling two tangent vectors with commuting left-invariant derivations keeps the
+left-invariant derivations commuting. -/
+theorem commute_leftInvariantDerivation_smul {d e : Derivation R H (CounitAlgebra R H R)}
+    (hde : Commute (leftInvariantDerivation d : Module.End R H) (leftInvariantDerivation e))
+    (s t : R) :
+    Commute (leftInvariantDerivation (s • d) : Module.End R H)
+      (leftInvariantDerivation (t • e)) := by
+  rw [leftInvariantDerivation_smul, leftInvariantDerivation_smul, Derivation.coe_smul_linearMap,
+    Derivation.coe_smul_linearMap]
+  exact (hde.smul_left s).smul_right t
+
+/-- The sum of two tangent vectors with commuting locally nilpotent left-invariant derivations
+has a locally nilpotent left-invariant derivation. By `commute_leftInvariantDerivation_iff` the
+commutation hypothesis says that the bracket of the two tangent vectors vanishes. -/
+theorem exists_iterate_leftInvariantDerivation_add_eq_zero
+    {d e : Derivation R H (CounitAlgebra R H R)}
+    (hde : Commute (leftInvariantDerivation d : Module.End R H) (leftInvariantDerivation e))
+    (hd : ∀ h, ∃ n, (leftInvariantDerivation d)^[n] h = 0)
+    (he : ∀ h, ∃ n, (leftInvariantDerivation e)^[n] h = 0) :
+    ∀ h, ∃ n, (leftInvariantDerivation (d + e))^[n] h = 0 := by
+  rw [map_add]
+  exact Derivation.exists_iterate_add_eq_zero_of_commute hde hd he
 
 end TauCeti.Bialgebra
 
@@ -309,3 +387,44 @@ theorem nilradical_le_augmentationIdeal_sq :
   rw [hf, Derivation.apply_eq_zero_of_isNilpotent _ hx', map_zero]
 
 end TauCeti.Bialgebra
+
+namespace TauCeti.Bialgebra
+
+section Converse
+
+variable {R H : Type*} [CommRing R] [CommRing H] [_root_.Bialgebra R H] [Module.Projective R H]
+
+/-- **Local nilpotence on finite subcomodules implies local nilpotence of the invariant vector
+field.** When `H` is projective over `R`, every element of `H` belongs to a finite subcomodule of
+the regular comodule, so local nilpotence of `Comodule.differential d` on all finite subcomodules of
+`H` implies local nilpotence of `leftInvariantDerivation d` on `H`. -/
+theorem exists_iterate_leftInvariantDerivation_eq_zero_of_forall_subcomodule
+    {d : Derivation R H (CounitAlgebra R H R)}
+    (hd : ∀ N : Subcomodule R H H, Module.Finite R N.toSubmodule →
+      ∀ x : N, ∃ n, (Comodule.differential (R := R) (H := H) (M := N) d ^ n) x = 0)
+    (h : H) : ∃ n, (leftInvariantDerivation d)^[n] h = 0 := by
+  obtain ⟨N, hN, hh⟩ := Subcomodule.exists_finite_subcomodule_mem (R := R) (C := H) h
+  obtain ⟨n, hn⟩ := hd N hN ⟨h, hh⟩
+  have hsemi : Function.Semiconj (Subtype.val : N → H)
+      (Comodule.differential (R := R) (H := H) (M := N) d) (leftInvariantDerivation d) := by
+    intro x
+    have hsub := (Subcomodule.subtype N).map_differential d x
+    simpa only [Subcomodule.subtype_apply, ← toLinearMap_leftInvariantDerivation,
+      Derivation.coeFn_coe] using hsub
+  refine ⟨n, ?_⟩
+  simpa only [← pow_apply_eq_iterate, hn, ZeroMemClass.coe_zero] using
+    (hsemi.iterate_right n ⟨h, hh⟩).symm
+
+/-- **Nilpotence on finite subcomodules implies local nilpotence of the invariant vector field.** -/
+theorem exists_iterate_leftInvariantDerivation_eq_zero_of_forall_isNilpotent
+    {d : Derivation R H (CounitAlgebra R H R)}
+    (hd : ∀ N : Subcomodule R H H, Module.Finite R N.toSubmodule →
+      IsNilpotent (Comodule.differential (R := R) (H := H) (M := N) d))
+    (h : H) : ∃ n, (leftInvariantDerivation d)^[n] h = 0 :=
+  exists_iterate_leftInvariantDerivation_eq_zero_of_forall_subcomodule
+    (fun N hN ↦ (hd N hN).exists_pow_apply_eq_zero) h
+
+end Converse
+
+end TauCeti.Bialgebra
+

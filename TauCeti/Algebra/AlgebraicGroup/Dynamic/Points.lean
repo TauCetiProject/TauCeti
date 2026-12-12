@@ -59,6 +59,13 @@ noncomputable def oppositeCocharacter (l : H →ₐc[R] LaurentPolynomial R) :
     H →ₐc[R] LaurentPolynomial R :=
   (AddMonoidAlgebra.domCongrBialgEquiv R R (AddEquiv.neg ℤ)).toBialgHom.comp l
 
+/-- The opposite cocharacter is precomposition with negation on `ℤ`. -/
+theorem oppositeCocharacter_eq_comp_domCongrBialgEquiv_neg
+    (l : H →ₐc[R] LaurentPolynomial R) :
+    l.oppositeCocharacter =
+      (AddMonoidAlgebra.domCongrBialgEquiv R R (AddEquiv.neg ℤ)).toBialgHom.comp l :=
+  (rfl)
+
 /-- On coordinates the opposite cocharacter inverts the Laurent variable. -/
 @[simp]
 theorem oppositeCocharacter_apply (l : H →ₐc[R] LaurentPolynomial R) (h : H) :
@@ -173,10 +180,32 @@ theorem constPolyPoint_apply (g : WithConv (H →ₐ[R] A)) :
   rw [constPolyPoint, AlgHom.mapValue_apply]
 
 variable (A) in
+/-- The constant-point inclusion `M(A) → M(A[X])` is the map of points induced by the structure
+map `A → A[X]`. -/
+theorem constPolyPoint_def :
+    constPolyPoint (R := R) (H := H) A =
+      AlgHom.mapValue (IsScalarTower.toAlgHom R A (Polynomial A)) :=
+  (rfl)
+
+variable (A) in
+/-- The inclusion of points over the affine line is the map of points induced by
+`Polynomial.toLaurent`. -/
+theorem ofPolyPoint_def :
+    ofPolyPoint (R := R) (H := H) A = AlgHom.mapValue (Polynomial.toLaurentAlg.restrictScalars R) :=
+  (rfl)
+
+variable (A) in
 /-- The inclusion of points over the affine line post-composes with `Polynomial.toLaurent`. -/
 theorem ofPolyPoint_apply (F : WithConv (H →ₐ[R] Polynomial A)) :
     ofPolyPoint A F = toConv ((Polynomial.toLaurentAlg.restrictScalars R).comp F.ofConv) := by
   rw [ofPolyPoint, AlgHom.mapValue_apply]
+
+variable (A) in
+/-- Evaluation at the origin is the map of points induced by `X ↦ 0`. -/
+theorem evalZeroPoint_def :
+    evalZeroPoint (R := R) (H := H) A =
+      AlgHom.mapValue ((Polynomial.aeval (0 : A)).restrictScalars R) :=
+  (rfl)
 
 variable (A) in
 /-- Evaluation at the origin post-composes a point over `A[X]` with `X ↦ 0`. -/

@@ -20,8 +20,9 @@ representations: the endomorphisms `z` of the identity functor, a family of inte
 `z_V : V → V` commuting with every morphism. It is a commutative ring, written `Z(G, A)`, and an
 `A`-algebra through the scalar endomorphisms `a ↦ (v ↦ a • v)`, as is the centre of any linear
 category (`TauCeti.CategoryTheory.Center.Linear`). Mathlib's `CatCenter.app`,
-`CatCenter.naturality` and `CatCenter.ext` give evaluation, commutation with morphisms and equality
-tested on every object (here `TauCeti.SmoothCenter.ext`, on every vector), and Mathlib's action of
+`CatCenter.naturality` and `CatCenter.ext` give evaluation, commutation with morphisms (here
+`TauCeti.SmoothCenter.naturality_apply`, on every vector) and equality tested on every object (here
+`TauCeti.SmoothCenter.ext`, on every vector), and Mathlib's action of
 `CatCenter C` on morphisms (`CatCenter.smul_eq`, `CatCenter.smul_eq'`) is the action of `Z(G, A)`
 on `Hom_G(V, W)`, compatible from both sides.
 
@@ -90,6 +91,13 @@ representation. -/
   CatCenter.ext _ _ fun V ↦ ObjectProperty.hom_ext _ <| Rep.hom_ext <|
     IntertwiningMap.ext <| LinearMap.ext (h V)
 
+/-- An element `z` of the smooth centre commutes with every morphism `f : V ⟶ W`, evaluated at a
+vector `x` of `V`: `CategoryTheory.NatTrans.naturality_apply`, stated with the intertwining maps
+`(z.app V).hom.hom` and `f.hom.hom` of the `SmoothRep` API. -/
+lemma naturality_apply (z : SmoothCenter.{w} A G) {V W : SmoothRep.{w} A G} (f : V ⟶ W)
+    (x : V.obj) : (z.app W).hom.hom (f.hom.hom x) = f.hom.hom ((z.app V).hom.hom x) :=
+  NatTrans.naturality_apply (End.asHom z) f x
+
 /-- **The centre restricts to subrepresentations**: on a subrepresentation `W` of a smooth
 representation `V`, an element `z` of the smooth centre acts as it acts on `V`. -/
 lemma app_subtype (z : SmoothCenter.{w} A G) {V : SmoothRep.{w} A G}
@@ -149,12 +157,8 @@ noncomputable def ofCenter :
   map_zero' := by ext; simp [ofCenterFun_app_hom_hom_apply]
   map_add' c c' := by
     ext V v
-    -- The full subcategory `SmoothRep A G` has no lemma for the `hom` of a sum, so the sum is
-    -- moved through the additive inclusion functor `ι`, as in `scalar`.
-    rw [CatCenter.app_add]
-    simp only [← ObjectProperty.ι_map, Functor.map_add, Rep.add_hom, IntertwiningMap.coe_add,
-      Pi.add_apply]
-    simp only [ObjectProperty.ι_map, ofCenterFun_app_hom_hom_apply, Subalgebra.coe_add, map_add,
+    simp only [CatCenter.app_add, SmoothRep.add_hom, Rep.add_hom, IntertwiningMap.coe_add,
+      Pi.add_apply, ofCenterFun_app_hom_hom_apply, Subalgebra.coe_add, map_add,
       LinearMap.add_apply]
   commutes' a := by
     ext V v
@@ -244,9 +248,7 @@ noncomputable def scalar : SmoothCenter.{max u v} A G →ₐ[A] A where
     simp
   map_zero' := by simp
   map_add' _ _ := by
-    -- The full subcategory `SmoothRep A G` has no lemma for the `hom` of a sum, so the sum is
-    -- moved through the additive inclusion functor `ι`.
-    simp [← ObjectProperty.ι_map, Functor.map_add, Rep.add_hom]
+    simp [Rep.add_hom]
   commutes' a := by
     dsimp only
     rw [algebraMap_app_hom_hom_apply]

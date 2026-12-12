@@ -17,6 +17,7 @@ public import Mathlib.MeasureTheory.Constructions.BorelSpace.ContinuousLinearMap
 import Mathlib.MeasureTheory.Constructions.Pi
 import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 import TauCeti.Algebra.Group.Pi.Lemmas
+import TauCeti.Geometry.Toric.Delzant.Interior
 import TauCeti.MeasureTheory.Measure.Lebesgue.RegionBetween
 import TauCeti.MeasureTheory.Measure.Lebesgue.Weighted.Orthant
 
@@ -140,22 +141,13 @@ theorem dualMeasure_facetPolyhedron_lt_top (hΔ : IsDelzant i u c) (h : IsIntegr
   have := h.finiteDimensional
   exact hΔ.isCompact.measure_lt_top
 
-/-- **A Delzant polytope has positive volume.** The points lying on none of its facets form an
-open subset of it, which is nonempty. -/
+/-- **A Delzant polytope has positive volume.** Its interior, the open set of its points lying on
+none of its facets, is nonempty (`TauCeti.Toric.IsDelzant.interior_nonempty`). -/
 theorem dualMeasure_facetPolyhedron_pos [Finite ι] (hΔ : IsDelzant i u c)
     (h : IsIntegralLattice i) : 0 < h.dualMeasure (facetPolyhedron i u c) := by
   have := h.finiteDimensional
-  obtain ⟨x, hx, hempty⟩ := hΔ.exists_activeSet_eq_empty h.injective
-  let U : Set (StrongDual ℝ V) := {y | ∀ j, c j < y (i (u j))}
-  have hU : IsOpen U := by
-    simp only [U, ofPred_forall]
-    exact isOpen_iInter_of_finite fun j ↦
-      isOpen_lt continuous_const ((ContinuousLinearMap.apply ℝ ℝ (i (u j))).continuous)
-  have hxU : x ∈ U := fun j ↦ (mem_facetPolyhedron.1 hx j).lt_of_ne fun hj ↦ by
-    have : j ∈ activeSet (facetPairing i u) c x := by simpa [mem_activeSet] using hj.symm
-    simp [hempty] at this
-  have hUΔ : U ⊆ facetPolyhedron i u c := fun y hy ↦ mem_facetPolyhedron.2 fun j ↦ (hy j).le
-  exact (hU.measure_pos h.dualMeasure ⟨x, hxU⟩).trans_le (measure_mono hUΔ)
+  exact (isOpen_interior.measure_pos h.dualMeasure (hΔ.interior_nonempty h.injective)).trans_le
+    (measure_mono interior_subset)
 
 end IsDelzant
 
@@ -368,12 +360,7 @@ theorem dualMeasure_facetPolyhedron_simplex_cornerChop (n : ℕ) {a ε : ℝ} (h
       Function.Embedding.some_apply, simplexNormal_some]
   -- The simplex of size `ε` at the corner lies in the simplex of size `a`.
   have h := (isIntegralLattice_intCast n).dualMeasure_facetPolyhedron_cornerChop_add
-    (c := simplexSupport a) _ hb hε fun x hxs hxε ↦ by
-      simp only [Finset.mem_map, Finset.mem_univ, true_and, Function.Embedding.some_apply,
-        forall_exists_index, forall_apply_eq_imp_iff, hu, simplexSupport_some] at hxs
-      simp only [Finset.sum_map, Function.Embedding.some_apply, hu, simplexSupport_some,
-        sub_zero] at hxε
-      exact mem_facetPolyhedron_simplex_iff.2 ⟨hxs, hxε.trans hεa⟩
+    (c := simplexSupport a) _ hb hε fun _ ↦ mem_facetPolyhedron_simplex_of_sum_le hεa
   rw [dualMeasure_facetPolyhedron_simplex n ha, finrank_fin_fun] at h
   rw [ENNReal.eq_sub_of_add_eq ENNReal.ofReal_ne_top h, sub_div,
     ENNReal.ofReal_sub _ (by positivity)]

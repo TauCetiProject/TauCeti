@@ -37,11 +37,25 @@ contact hyperplanes (`TauCeti.IsContactDistributionFamily.distributionGrayVector
 jointly smooth in time and point
 (`TauCeti.IsContactDistributionFamily.contMDiff_distributionGrayVectorField`), and vanishes at a
 point where the hyperplane does not move with time
-(`TauCeti.IsContactDistributionFamily.distributionGrayVectorField_eq_zero`). For the kernels of a
-smooth family of contact forms on `M` it is the Gray vector field of the forms
+(`TauCeti.IsContactDistributionFamily.distributionGrayVectorField_eq_zero`). Both statements are
+local: they hold near any time and point at which `ξ` has a local defining family
+(`TauCeti.IsLocalContactFormFamily.contMDiffAt_distributionGrayVectorField`,
+`TauCeti.IsLocalContactFormFamily.distributionGrayVectorField_eq_zero_of_nhdsWithin`). For the
+kernels of a smooth family of contact forms on `M` it is the Gray vector field of the forms
 (`TauCeti.SmoothForm.distributionGrayVectorField_kerDistribution`). Its flow carries `ξ_s` to `ξ_t`
 (`TauCeti.IsContactDistributionFamily.map_mfderiv_timeDependentFlowOf`, in
 `TauCeti.Geometry.Contact.Gray.Relative`).
+
+Families of hyperplane fields are often given by joint smoothness alone: the subspaces
+`0 × ξ_t(x)` of `T_(t, x) (ℝ × M)` form a smooth distribution of rank `dim M - 1` on `ℝ × M`. Adding
+the time direction gives the hyperplane field `ℝ × ξ_t(x)` on `ℝ × M`
+(`TauCeti.IsContMDiffDistribution.top_prod`), which near each point is the kernel of a smooth
+one-form `β` on `ℝ × M`. The slices `β_t = ι_t^* β` then have kernels `ξ_t`, and they are contact
+forms at the times and points near any `(t₀, x₀)` at which `ξ_(t₀)` is a contact structure. So such
+a family has local defining families near every time at which it is contact
+(`TauCeti.IsContMDiffDistribution.exists_isLocalContactFormFamily`). Local defining families are
+carried along a smooth reparametrization of time
+(`TauCeti.IsLocalContactFormFamily.mpullback_prodMap_id`).
 
 ## Main definitions
 
@@ -49,6 +63,22 @@ smooth family of contact forms on `M` it is the Gray vector field of the forms
   time `t₀`.
 * `TauCeti.IsContactDistributionFamily ξ`: `ξ` is a smooth family of contact structures.
 * `TauCeti.distributionGrayVectorField ξ`: its Gray vector field.
+
+## Main results
+
+* `TauCeti.isContactDistributionFamily_restrict`: a time-dependent hyperplane field which is near
+  every point of an open set `W` the kernel of a smooth family of contact forms on `M` restricts to
+  a smooth family of contact structures on `W`; the restricted forms are its local defining
+  families (`TauCeti.isLocalContactFormFamily_restrict`).
+* `TauCeti.IsContactDistributionFamily.contMDiff_distributionGrayVectorField`: the Gray vector
+  field is smooth.
+* `TauCeti.IsLocalContactFormFamily.contMDiffAt_distributionGrayVectorField`,
+  `TauCeti.IsLocalContactFormFamily.distributionGrayVectorField_eq_zero_of_nhdsWithin`: the Gray
+  vector field is smooth near every time and point at which `ξ` has a local defining family, and
+  vanishes there if the hyperplane is stationary at the times of an interval, even when `ξ` is not
+  a family of contact structures at all times.
+* `TauCeti.IsContMDiffDistribution.exists_isLocalContactFormFamily`: a jointly smooth family of
+  hyperplane fields has local defining families near every time at which it is contact.
 
 ## References
 
@@ -105,13 +135,24 @@ theorem mpullback_inclusion (hα : IsLocalContactFormFamily ξ U α t₀) (h : V
         (contMDiff_id.prodMap (contMDiff_inclusion h)) α) t₀ := by
   filter_upwards [hα] with t ⟨hc, hk⟩
   refine ⟨?_, fun y ↦ ?_⟩
-  · rw [mpullback_prodMk_mpullback_prodMap _ (contMDiff_inclusion h)]
+  · rw [SmoothForm.mpullback_prodMk_mpullback_prodMap _ (contMDiff_inclusion h)]
     exact hc.mpullback _ _ (bijective_mfderiv_inclusion h)
-  · rw [mpullback_prodMk_mpullback_prodMap _ (contMDiff_inclusion h), kerDistribution_mpullback,
-      hk]
+  · rw [SmoothForm.mpullback_prodMk_mpullback_prodMap _ (contMDiff_inclusion h),
+      kerDistribution_mpullback, hk]
     ext v
     simp only [Submodule.mem_comap, ContinuousLinearMap.coe_coe]
     rw [mfderiv_subtype_val_inclusion_apply]
+
+/-- **Reparametrizing time.** A local defining family of `ξ` near `ρ t₀`, pulled back along
+`(t, x) ↦ (ρ t, x)` for a smooth map `ρ : ℝ → ℝ`, is a local defining family of the reparametrized
+hyperplane fields `t ↦ ξ_(ρ t)` near `t₀`. -/
+theorem mpullback_prodMap_id {ρ : ℝ → ℝ} (hρ : ContMDiff 𝓘(ℝ, ℝ) 𝓘(ℝ, ℝ) ∞ ρ)
+    (hα : IsLocalContactFormFamily ξ U α (ρ t₀)) :
+    IsLocalContactFormFamily (fun t ↦ ξ (ρ t)) U
+      (SmoothForm.mpullback (Prod.map ρ id) (hρ.prodMap contMDiff_id) α) t₀ := by
+  filter_upwards [hρ.continuous.continuousAt.eventually hα] with t ht
+  rw [mpullback_prodMk_mpullback_prodMap_id α hρ t]
+  exact ht
 
 /-- The slice at time `t` of a local defining family near `t` is a contact form. -/
 theorem isContactForm (hα : IsLocalContactFormFamily ξ U α t₀) :
@@ -168,6 +209,52 @@ theorem isContactDistributionFamily_iff :
       ∃ α : SmoothForm (𝓘(ℝ, ℝ).prod I) (ℝ × U) ℝ 1, IsLocalContactFormFamily ξ U α t :=
   Iff.rfl
 
+/-- **Local defining families from forms on `M`.** Let `U` be an open subset of an open set `W` of
+`M`, and let `α` be a smooth family of one-forms on `M` whose slices are, at all times, contact at
+the points of `U`, with kernels the hyperplanes `ξ_t` there. Then the restriction of `α` to `U` is
+a local defining family of the restriction of `ξ` to `W`, near every time. -/
+theorem isLocalContactFormFamily_restrict {W : Opens M} {U : Opens W}
+    {α : SmoothForm (𝓘(ℝ, ℝ).prod I) (ℝ × M) ℝ 1}
+    (hα : ∀ t, ∀ y : U,
+      IsContactFormAt (SmoothForm.mpullback (Prod.mk t) (contMDiff_const.prodMk contMDiff_id) α).val
+          ((y : W) : M) ∧
+        (SmoothForm.mpullback (Prod.mk t) (contMDiff_const.prodMk contMDiff_id) α).kerDistribution
+          ((y : W) : M) = ξ t y)
+    (t : ℝ) :
+    IsLocalContactFormFamily (I := I) (fun t (y : W) ↦ ξ t y) U
+      (SmoothForm.mpullback (Prod.map id (Subtype.val : U → W))
+        (contMDiff_id.prodMap contMDiff_subtypeVal)
+        (SmoothForm.mpullback (Prod.map id (Subtype.val : W → M))
+          (contMDiff_id.prodMap contMDiff_subtypeVal) α)) t := by
+  refine isLocalContactFormFamily_iff.2 (Eventually.of_forall fun t' ↦ ?_)
+  rw [SmoothForm.mpullback_prodMk_mpullback_prodMap _ contMDiff_subtypeVal,
+    SmoothForm.mpullback_prodMk_mpullback_prodMap _ contMDiff_subtypeVal]
+  refine ⟨SmoothForm.isContactForm_iff_forall_isContactFormAt.2 fun z ↦
+    (SmoothForm.isContactFormAt_mpullback_subtype_val_iff _ z).2
+      ((SmoothForm.isContactFormAt_mpullback_subtype_val_iff _ (z : W)).2 (hα t' z).1),
+    fun z ↦ ?_⟩
+  rw [SmoothForm.kerDistribution_mpullback, SmoothForm.kerDistribution_mpullback, (hα t' z).2,
+    Submodule.comap_mfderiv_subtype_val, Submodule.comap_mfderiv_subtype_val]
+  -- The tangent spaces of `U`, `W` and `M` are the same, so this is the identity of `ξ t' z`.
+  exact (Submodule.comap_mfderiv_subtype_val (U := U) (x := z) (ξ t' z)).symm
+
+/-- **Restricting a time-dependent hyperplane field to an open set.** If near every point of an
+open set `W` the hyperplanes `ξ_t` are, at all times, the kernels of the slices of a smooth family
+of one-forms on `M` which are contact there, then the restriction of `ξ` to `W` is a smooth family
+of contact structures on `W`. -/
+theorem isContactDistributionFamily_restrict {W : Opens M}
+    (h : ∀ x ∈ W, ∃ U : Set M, IsOpen U ∧ x ∈ U ∧
+      ∃ α : SmoothForm (𝓘(ℝ, ℝ).prod I) (ℝ × M) ℝ 1, ∀ t, ∀ y ∈ U,
+        IsContactFormAt
+            (SmoothForm.mpullback (Prod.mk t) (contMDiff_const.prodMk contMDiff_id) α).val y ∧
+          (SmoothForm.mpullback (Prod.mk t) (contMDiff_const.prodMk contMDiff_id)
+            α).kerDistribution y = ξ t y) :
+    IsContactDistributionFamily (I := I) (fun t (y : W) ↦ ξ t y) := by
+  refine isContactDistributionFamily_iff.2 fun t y ↦ ?_
+  obtain ⟨U, hU, hyU, α, hα⟩ := h y y.property
+  exact ⟨⟨Subtype.val ⁻¹' U, hU.preimage continuous_subtypeVal⟩, hyU, _,
+    isLocalContactFormFamily_restrict (fun t z ↦ hα t _ z.property) t⟩
+
 open Classical in
 /-- The **Gray vector field** of a smooth family of contact structures `ξ_t`: at time `t` and at
 `x`, the Gray vector field of any local defining family of `ξ_t` near `t` on an open set
@@ -206,47 +293,35 @@ theorem IsLocalContactFormFamily.grayVectorField_eq_distributionGrayVectorField
   rw [Manifold.mfderiv_subtype_val_apply] at h
   exact h.symm
 
-namespace IsContactDistributionFamily
+namespace IsLocalContactFormFamily
 
-variable [FiniteDimensional ℝ E] [I.Boundaryless] (hξ : IsContactDistributionFamily ξ)
-include hξ
+variable [FiniteDimensional ℝ E] [I.Boundaryless] {U : Opens M}
+  {α : SmoothForm (𝓘(ℝ, ℝ).prod I) (ℝ × U) ℝ 1} {t₀ : ℝ}
 
-/-- The Gray vector field of a smooth family of contact structures is horizontal: at time `t` it
-lies in the contact hyperplane `ξ_t`. -/
-theorem distributionGrayVectorField_mem (t : ℝ) (x : M) :
-    distributionGrayVectorField ξ t x ∈ ξ t x := by
-  obtain ⟨U, hx, α, hα⟩ := hξ t x
-  have hmem : α.grayVectorField t ⟨x, hx⟩ ∈
-      (SmoothForm.mpullback (Prod.mk t) (contMDiff_const.prodMk contMDiff_id) α).kerDistribution
-        ⟨x, hx⟩ :=
-    mem_kerDistribution.2 (apply_grayVectorField hα.self_of_nhds.1 _)
-  rw [hα.self_of_nhds.2] at hmem
-  rw [hα.distributionGrayVectorField_eq hx]
-  exact hmem
-
-/-- **The Gray vector field vanishes where the contact hyperplane is stationary.** If the
-hyperplane `ξ_u` at `x` is the same for all times `u` near `t`, then the Gray vector field of a
-smooth family of contact structures vanishes at `x` at time `t`. -/
-theorem distributionGrayVectorField_eq_zero {t : ℝ} {x : M} (hx : ∀ᶠ u in 𝓝 t, ξ u x = ξ t x) :
-    distributionGrayVectorField ξ t x = 0 := by
-  obtain ⟨U, hxU, α, hα⟩ := hξ t x
-  rw [hα.distributionGrayVectorField_eq hxU, grayVectorField_eq_zero hα.self_of_nhds.1, map_zero]
-  filter_upwards [hα, hx] with u hu hux
+/-- **The Gray vector field vanishes where the hyperplane is stationary within a set of times.**
+If `ξ` has a local defining family near `t₀` on an open set containing `x`, and the hyperplane
+`ξ_u` at `x` is the same for all times `u` of a set `S` near `t₀`, at which `S` has unique
+derivatives (for instance an interval `[a, b]` with `a < b` containing `t₀`), then the Gray vector
+field of `ξ` vanishes at `x` at time `t₀`. -/
+theorem distributionGrayVectorField_eq_zero_of_nhdsWithin
+    (hα : IsLocalContactFormFamily ξ U α t₀) {x : M} (hx : x ∈ U) {S : Set ℝ}
+    (hS : UniqueDiffWithinAt ℝ S t₀)
+    (hξx : ∀ᶠ u in 𝓝[S] t₀, ξ u x = ξ t₀ x) :
+    distributionGrayVectorField ξ t₀ x = 0 := by
+  rw [hα.distributionGrayVectorField_eq hx,
+    grayVectorField_eq_zero_of_nhdsWithin hα.self_of_nhds.1 hS, map_zero]
+  filter_upwards [nhdsWithin_le_nhds hα, hξx] with u hu hux
   rw [hu.2, hα.self_of_nhds.2, hux]
 
-/-- At a point at which the contact hyperplane `ξ_u` is the same for all times, the Gray vector
-field of a smooth family of contact structures vanishes at all times. -/
-theorem distributionGrayVectorField_eq_zero_of_forall_eq {x : M} {t₀ : ℝ}
-    (hx : ∀ u, ξ u x = ξ t₀ x) (u : ℝ) : distributionGrayVectorField ξ u x = 0 :=
-  hξ.distributionGrayVectorField_eq_zero (.of_forall fun v ↦ (hx v).trans (hx u).symm)
-
-/-- **The Gray vector field of a smooth family of contact structures is smooth**: the map
-`(t, x) ↦ (x, Y_t(x))` into the tangent bundle is smooth. -/
-theorem contMDiff_distributionGrayVectorField :
-    ContMDiff (𝓘(ℝ, ℝ).prod I) I.tangent ∞
-      (fun p : ℝ × M ↦ (⟨p.2, distributionGrayVectorField ξ p.1 p.2⟩ : TangentBundle I M)) := by
-  rintro ⟨t₀, x₀⟩
-  obtain ⟨U, hx₀, α, hα⟩ := hξ t₀ x₀
+/-- **The Gray vector field is smooth near a local defining family.** If `ξ` has a local defining
+family near `t₀` on an open set containing `x₀`, then the map `(t, x) ↦ (x, Y_t(x))` into the
+tangent bundle is smooth at `(t₀, x₀)`. Nothing is assumed about `ξ` outside a neighbourhood of
+`t₀` in time and outside `U`. -/
+theorem contMDiffAt_distributionGrayVectorField (hα : IsLocalContactFormFamily ξ U α t₀)
+    {x₀ : M} (hx₀ : x₀ ∈ U) :
+    ContMDiffAt (𝓘(ℝ, ℝ).prod I) I.tangent ∞
+      (fun p : ℝ × M ↦ (⟨p.2, distributionGrayVectorField ξ p.1 p.2⟩ : TangentBundle I M))
+      (t₀, x₀) := by
   obtain ⟨T, hT, hTo, ht₀⟩ := eventually_nhds_iff.1 hα
   -- The local Gray field, as a map to the tangent bundle of `U`, is smooth on `T × U`.
   have hloc : ContMDiffOn (𝓘(ℝ, ℝ).prod I) I.tangent ∞
@@ -273,6 +348,50 @@ theorem contMDiff_distributionGrayVectorField :
   exact (((contMDiff_subtypeVal (n := ω)).contMDiff_tangentMap le_top).contMDiffAt).comp _
     ((hloc.contMDiffAt (x := e ⟨(t₀, x₀), ht₀, hx₀⟩)
       (prod_mem_nhds (hTo.mem_nhds ht₀) Filter.univ_mem)).comp _ he.contMDiffAt)
+
+end IsLocalContactFormFamily
+
+namespace IsContactDistributionFamily
+
+variable [FiniteDimensional ℝ E] [I.Boundaryless] (hξ : IsContactDistributionFamily ξ)
+include hξ
+
+/-- The Gray vector field of a smooth family of contact structures is horizontal: at time `t` it
+lies in the contact hyperplane `ξ_t`. -/
+theorem distributionGrayVectorField_mem (t : ℝ) (x : M) :
+    distributionGrayVectorField ξ t x ∈ ξ t x := by
+  obtain ⟨U, hx, α, hα⟩ := hξ t x
+  have hmem : α.grayVectorField t ⟨x, hx⟩ ∈
+      (SmoothForm.mpullback (Prod.mk t) (contMDiff_const.prodMk contMDiff_id) α).kerDistribution
+        ⟨x, hx⟩ :=
+    mem_kerDistribution.2 (apply_grayVectorField hα.self_of_nhds.1 _)
+  rw [hα.self_of_nhds.2] at hmem
+  rw [hα.distributionGrayVectorField_eq hx]
+  exact hmem
+
+/-- **The Gray vector field vanishes where the contact hyperplane is stationary.** If the
+hyperplane `ξ_u` at `x` is the same for all times `u` near `t`, then the Gray vector field of a
+smooth family of contact structures vanishes at `x` at time `t`. -/
+theorem distributionGrayVectorField_eq_zero {t : ℝ} {x : M} (hx : ∀ᶠ u in 𝓝 t, ξ u x = ξ t x) :
+    distributionGrayVectorField ξ t x = 0 := by
+  obtain ⟨U, hxU, α, hα⟩ := hξ t x
+  exact hα.distributionGrayVectorField_eq_zero_of_nhdsWithin hxU uniqueDiffWithinAt_univ
+    (by rwa [nhdsWithin_univ])
+
+/-- At a point at which the contact hyperplane `ξ_u` is the same for all times, the Gray vector
+field of a smooth family of contact structures vanishes at all times. -/
+theorem distributionGrayVectorField_eq_zero_of_forall_eq {x : M} {t₀ : ℝ}
+    (hx : ∀ u, ξ u x = ξ t₀ x) (u : ℝ) : distributionGrayVectorField ξ u x = 0 :=
+  hξ.distributionGrayVectorField_eq_zero (.of_forall fun v ↦ (hx v).trans (hx u).symm)
+
+/-- **The Gray vector field of a smooth family of contact structures is smooth**: the map
+`(t, x) ↦ (x, Y_t(x))` into the tangent bundle is smooth. -/
+theorem contMDiff_distributionGrayVectorField :
+    ContMDiff (𝓘(ℝ, ℝ).prod I) I.tangent ∞
+      (fun p : ℝ × M ↦ (⟨p.2, distributionGrayVectorField ξ p.1 p.2⟩ : TangentBundle I M)) := by
+  rintro ⟨t₀, x₀⟩
+  obtain ⟨U, hx₀, α, hα⟩ := hξ t₀ x₀
+  exact hα.contMDiffAt_distributionGrayVectorField hx₀
 
 end IsContactDistributionFamily
 
@@ -315,5 +434,102 @@ theorem distributionGrayVectorField_kerDistribution [FiniteDimensional ℝ E] [I
       bijective_mfderiv_subtype_val]
 
 end SmoothForm
+
+/-! ### Jointly smooth families of hyperplane fields -/
+
+/-- **The hyperplane field swept out by a smooth family of distributions.** If the subspaces
+`0 × ξ_t(x)` of `T_(t, x) (ℝ × M)` form a `C^n` distribution of rank `k` on `ℝ × M`, then the
+subspaces `ℝ × ξ_t(x)`, spanned by them and the time direction `∂_t`, form a `C^n` distribution of
+rank `k + 1`. -/
+theorem IsContMDiffDistribution.top_prod {n : ℕ∞ω} {k : ℕ}
+    (hξ : IsContMDiffDistribution (𝓘(ℝ, ℝ).prod I) n k
+      (fun p : ℝ × M ↦ (ξ p.1 p.2).map (LinearMap.inr ℝ ℝ E))) :
+    IsContMDiffDistribution (𝓘(ℝ, ℝ).prod I) n (k + 1)
+      (fun p : ℝ × M ↦ (⊤ : Submodule ℝ ℝ).prod (ξ p.1 p.2)) := by
+  refine isContMDiffDistribution_iff.2 fun p ↦ ?_
+  obtain ⟨U, hU, hpU, X, hX⟩ := isContMDiffDistribution_iff.1 hξ p
+  -- The frame `X` of `0 × ξ`, preceded by the time direction `∂_t`.
+  let T : Π q : ℝ × M, TangentSpace (𝓘(ℝ, ℝ).prod I) q := fun _ ↦ ((1 : ℝ), (0 : E))
+  let Y : Fin (k + 1) → Π q : ℝ × M, TangentSpace (𝓘(ℝ, ℝ).prod I) q := Fin.cons T X
+  have hcons (q : ℝ × M) : (Y · q) = Fin.cons (T q) (X · q) :=
+    funext fun i ↦ Fin.cases rfl (fun _ ↦ rfl) i
+  refine ⟨U, hU, hpU, Y, ⟨fun i ↦ ?_, fun {q} hq ↦ ?_, fun {q} hq ↦ ?_⟩⟩
+  · refine Fin.cases ?_ (fun j ↦ ?_) i
+    · exact (contMDiff_const_prod_field (X := fun _ _ ↦ 0) 1
+        ((Bundle.contMDiff_zeroSection ℝ (TangentSpace I)).comp contMDiff_snd)).contMDiffOn
+    · exact hX.contMDiffOn j
+  · rw [hcons]
+    refine (hX.linearIndependent hq).finCons ?_
+    rw [hX.span_eq hq]
+    rintro ⟨v, -, hv⟩
+    -- `T_q (ℝ × M)` is `ℝ × E` by definition, and `inr v = (0, v)`. Since `inr` is coerced here
+    -- with codomain `TangentSpace`, `LinearMap.inr_apply` does not fire, so state this explicitly.
+    have hv' : ((0 : ℝ), v) = ((1 : ℝ), (0 : E)) := hv
+    simp at hv'
+  · rw [hcons, Fin.range_cons, Submodule.span_insert, hX.span_eq hq]
+    refine le_antisymm (sup_le ?_ ?_) ?_
+    · exact (Submodule.span_singleton_le_iff_mem _ _).2 ⟨trivial, zero_mem _⟩
+    · rintro _ ⟨v, hv, rfl⟩
+      exact ⟨trivial, hv⟩
+    · rintro ⟨a, v⟩ ⟨-, hv⟩
+      have hav : ((a, v) : ℝ × E) = a • ((1 : ℝ), (0 : E)) + (0, v) := by simp
+      rw [hav]
+      exact add_mem (Submodule.mem_sup_left (Submodule.smul_mem _ _
+        (Submodule.mem_span_singleton_self _))) (Submodule.mem_sup_right ⟨v, hv, rfl⟩)
+
+variable [FiniteDimensional ℝ E] [T2Space M] in
+/-- **Local defining families of a jointly smooth family of hyperplane fields.** Let `ξ_t` be
+hyperplane fields on `M`, jointly smooth in the sense that the subspaces `0 × ξ_t(x)` form a smooth
+distribution on `ℝ × M` of rank `dim M - 1`. If `ξ_(t₀)` is a contact structure, then every point
+`x₀` has an open neighbourhood `U` carrying a smooth family of one-forms on `U` which is a local
+defining family of `ξ` near every time close to `t₀`. No coorientation of the `ξ_t` is assumed. -/
+theorem IsContMDiffDistribution.exists_isLocalContactFormFamily
+    (hξ : IsContMDiffDistribution (𝓘(ℝ, ℝ).prod I) ∞ (Module.finrank ℝ E - 1)
+      (fun p : ℝ × M ↦ (ξ p.1 p.2).map (LinearMap.inr ℝ ℝ E)))
+    {t₀ : ℝ} (hc : IsContactDistribution I ∞ (ξ t₀)) (x₀ : M) :
+    ∃ U : Opens M, x₀ ∈ U ∧ ∃ α : SmoothForm (𝓘(ℝ, ℝ).prod I) (ℝ × U) ℝ 1,
+      ∀ᶠ t in 𝓝 t₀, IsLocalContactFormFamily ξ U α t := by
+  have : Nonempty M := ⟨x₀⟩
+  have : IsManifold I (∞ + 1) M := .of_le (n := ∞) (by simp)
+  have hk : Module.finrank ℝ E - 1 + 1 + 1 = Module.finrank ℝ (ℝ × E) := by
+    obtain ⟨m, hm⟩ := hc.odd_finrank
+    rw [Module.finrank_prod, Module.finrank_self]
+    omega
+  -- A global one-form `β` on `ℝ × M` with kernel `ℝ × ξ_t(x)` near `(t₀, x₀)`.
+  obtain ⟨W, hW, hpW, β, hβ, hβW⟩ := hξ.top_prod.exists_isSmoothForm_ker_eq hk (t₀, x₀)
+  let B : SmoothForm (𝓘(ℝ, ℝ).prod I) (ℝ × M) ℝ 1 := ⟨β, hβ.mem_smoothBundleForms⟩
+  -- On `W`, the slices of `β` have kernel `ξ`.
+  have hker {t : ℝ} {x : M} (hp : (t, x) ∈ W) :
+      (SmoothForm.mpullback (Prod.mk t) (contMDiff_const.prodMk contMDiff_id) B).kerDistribution x =
+        ξ t x := by
+    ext v
+    have h : ContinuousLinearMap.inr ℝ (TangentSpace 𝓘(ℝ, ℝ) t) (TangentSpace I x) v ∈
+        RoughForm.ker β (t, x) ↔ v ∈ ξ t x := by
+      rw [(hβW _ hp).2]
+      exact ⟨And.right, fun h ↦ ⟨Submodule.mem_top, h⟩⟩
+    rw [mem_kerDistribution, SmoothForm.mpullback_apply_one, mfderiv_prod_right]
+    exact RoughForm.mem_ker.symm.trans h
+  -- The slice at `t₀` defines the contact structure `ξ_(t₀)` near `x₀`, so it is contact at `x₀`;
+  -- being contact is an open condition on the slices.
+  have hc₀ : IsContactFormAt
+      (SmoothForm.mpullback (Prod.mk t₀) (contMDiff_const.prodMk contMDiff_id) B).val x₀ :=
+    hc.isContactFormAt_of_eventually_kerDistribution_eq (by simp)
+      (Filter.eventually_of_mem
+        ((continuous_const.prodMk continuous_id).continuousAt.preimage_mem_nhds
+          (hW.mem_nhds hpW)) fun _ hy ↦ hker hy)
+  obtain ⟨s, u, hs, ht₀, hu, hx₀, hsu⟩ := mem_nhds_prod_iff'.1
+    ((hW.inter (isOpen_setOf_isContactFormAt_mpullback_prodMk B)).mem_nhds ⟨hpW, hc₀⟩)
+  let U : Opens M := ⟨u, hu⟩
+  refine ⟨U, hx₀, SmoothForm.mpullback (Prod.map id (Subtype.val : U → M))
+    (contMDiff_id.prodMap contMDiff_subtypeVal) B, ?_⟩
+  filter_upwards [hs.mem_nhds ht₀] with t' ht'
+  filter_upwards [hs.mem_nhds ht'] with t ht
+  have hsu' (y : U) : (t, (y : M)) ∈ W ∧ IsContactFormAt
+      (SmoothForm.mpullback (Prod.mk t) (contMDiff_const.prodMk contMDiff_id) B).val y :=
+    hsu ⟨ht, y.property⟩
+  rw [SmoothForm.mpullback_prodMk_mpullback_prodMap _ contMDiff_subtypeVal]
+  refine ⟨isContactForm_iff_forall_isContactFormAt.2 fun y ↦
+    (isContactFormAt_mpullback_subtype_val_iff _ y).2 (hsu' y).2, fun y ↦ ?_⟩
+  rw [kerDistribution_mpullback, hker (hsu' y).1]
 
 end TauCeti

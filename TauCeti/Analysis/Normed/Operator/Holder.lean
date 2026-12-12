@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Normed.Module.Multilinear.Basic
 public import Mathlib.Analysis.Normed.Operator.Bilinear
 public import Mathlib.Analysis.Normed.Operator.Mul
 public import Mathlib.Topology.MetricSpace.Holder
+import TauCeti.Analysis.Normed.Group.Bounded
 import TauCeti.Analysis.Normed.Operator.Bilinear
 import TauCeti.Topology.MetricSpace.Holder
 
@@ -19,7 +20,9 @@ A continuous bilinear map sends two bounded Hölder functions of the same expone
 function. The estimate keeps the uniform bounds separate from the Hölder constants, so it also
 applies to restrictions and yields the product estimate for the supremum-plus-Hölder norm. On a
 compact set the uniform bounds are automatic for a positive exponent
-(`ContinuousLinearMap.exists_holderOnWith_comp₂_of_isCompact`).
+(`ContinuousLinearMap.exists_holderOnWith_comp₂_of_isCompact`), and on a bounded set for every
+exponent (`ContinuousLinearMap.exists_holderOnWith_comp₂_of_isBounded`); both are cases of the
+bounded-image version `ContinuousLinearMap.exists_holderOnWith_comp₂_of_isBounded_image`.
 
 If one argument vanishes off a set `s`, the other need only be Hölder and bounded on `s`
 (`ContinuousLinearMap.holderWith_comp₂_of_eq_zero`, and `HolderWith.smul_of_eq_zero` for scalar
@@ -30,14 +33,18 @@ are Hölder and bounded on the same set, so is their product (`HolderOnWith.smul
 
 A continuous linear map applied after a Hölder function is Hölder, the constant multiplied by
 the operator norm (`ContinuousLinearMap.holderWith_comp`). Evaluating a Hölder family of
-continuous linear maps at a vector of norm at most one keeps the Hölder constant
-(`HolderOnWith.clm_apply_of_norm_le_one`).
+continuous linear maps at a fixed vector `v` multiplies the Hölder constant by `‖v‖`
+(`HolderOnWith.clm_apply_const`), so a vector of norm at most one keeps it
+(`HolderOnWith.clm_apply_of_norm_le_one`). Flipping the arguments of a Hölder family of
+bilinear maps keeps the Hölder constant (`HolderOnWith.clm_flip`).
 
 Composing a family of bilinear maps with two families of linear maps, `(f x).bilinearComp (g x)
 (h x)`, preserves Hölder continuity when the three families are bounded
 (`ContinuousLinearMap.holderOnWith_bilinearComp`); this is how a second derivative transforms
-under a change of variables. Likewise the bilinear maps `(h, k) ↦ B x h k • c x` form a Hölder
-family when `B` and `c` are Hölder and bounded
+under a change of variables. Applying a bounded Hölder family of bilinear maps to a bounded Hölder
+family of vectors in its second slot, `(f x).flip (g x)`, gives a Hölder family of linear maps
+(`ContinuousLinearMap.holderOnWith_flip_apply`). Likewise the bilinear maps
+`(h, k) ↦ B x h k • c x` form a Hölder family when `B` and `c` are Hölder and bounded
 (`ContinuousLinearMap.holderOnWith_smulRightL_flip_comp`).
 
 For a scalar-valued continuous multilinear map `L`, the map `L.smulRight (g x - g y)` has norm at
@@ -89,7 +96,7 @@ theorem holderOnWith_comp₂ (B : E →SL[σ₁₃] F →SL[σ₂₃] G)
   calc
     edist (B (f x) (g x)) (B (f y) (g y)) ≤
         ‖B‖₊ * ‖f x‖₊ * edist (g x) (g y) + ‖B‖₊ * edist (f x) (f y) * ‖g y‖₊ := by
-      simp only [edist_nndist, nnDist_eq_nnNorm]
+      simp only [eDist_nnDist, nnDist_eq_nnNorm]
       exact_mod_cast hle
     _ ≤ ‖B‖₊ * Mf * (Kg * edist x y ^ (α : ℝ)) + ‖B‖₊ * (Kf * edist x y ^ (α : ℝ)) * Mg := by
       gcongr
@@ -101,18 +108,38 @@ theorem holderOnWith_comp₂ (B : E →SL[σ₁₃] F →SL[σ₂₃] G)
       push_cast
       ring
 
+/-- A bilinear map sends two functions that are `α`-Hölder on a set, and have bounded image
+there, to an `α`-Hölder function on that set. -/
+theorem exists_holderOnWith_comp₂_of_isBounded_image (B : E →SL[σ₁₃] F →SL[σ₂₃] G)
+    {α Kf Kg : ℝ≥0} {f : X → E} {g : X → F} {s : Set X} (hf : HolderOnWith Kf α f s)
+    (hg : HolderOnWith Kg α g s) (hfs : Bornology.IsBounded (f '' s))
+    (hgs : Bornology.IsBounded (g '' s)) :
+    ∃ C, HolderOnWith C α (fun x ↦ B (f x) (g x)) s := by
+  obtain ⟨Mf, hMf⟩ := hfs.exists_nnreal_forall_norm_le
+  obtain ⟨Mg, hMg⟩ := hgs.exists_nnreal_forall_norm_le
+  exact ⟨_, B.holderOnWith_comp₂ hf hg hMf hMg⟩
+
 /-- On a compact set, a bilinear map sends two functions that are `α`-Hölder there, with
 `0 < α`, to an `α`-Hölder function: Hölder functions of positive exponent are continuous, hence
 bounded on the compact set. -/
 theorem exists_holderOnWith_comp₂_of_isCompact (B : E →SL[σ₁₃] F →SL[σ₂₃] G)
     {α Kf Kg : ℝ≥0} {f : X → E} {g : X → F} {s : Set X} (hs : IsCompact s) (hα : 0 < α)
     (hf : HolderOnWith Kf α f s) (hg : HolderOnWith Kg α g s) :
-    ∃ C, HolderOnWith C α (fun x ↦ B (f x) (g x)) s := by
-  obtain ⟨Mf, hMf⟩ := hs.exists_bound_of_continuousOn (hf.continuousOn hα)
-  obtain ⟨Mg, hMg⟩ := hs.exists_bound_of_continuousOn (hg.continuousOn hα)
-  exact ⟨_, B.holderOnWith_comp₂ hf hg (Mf := Mf.toNNReal) (Mg := Mg.toNNReal)
-    (fun x hx ↦ (hMf x hx).trans (Real.le_coe_toNNReal Mf))
-    (fun x hx ↦ (hMg x hx).trans (Real.le_coe_toNNReal Mg))⟩
+    ∃ C, HolderOnWith C α (fun x ↦ B (f x) (g x)) s :=
+  B.exists_holderOnWith_comp₂_of_isBounded_image hf hg
+    (hs.image_of_continuousOn (hf.continuousOn hα)).isBounded
+    (hs.image_of_continuousOn (hg.continuousOn hα)).isBounded
+
+/-- On a bounded set, a bilinear map sends two functions that are `α`-Hölder there to an
+`α`-Hölder function: Hölder functions have bounded image on a bounded set
+(`HolderOnWith.isBounded_image`). Unlike `exists_holderOnWith_comp₂_of_isCompact`, no positivity
+of `α` is needed. -/
+theorem exists_holderOnWith_comp₂_of_isBounded {Y : Type*} [PseudoMetricSpace Y]
+    (B : E →SL[σ₁₃] F →SL[σ₂₃] G) {α Kf Kg : ℝ≥0} {f : Y → E} {g : Y → F} {s : Set Y}
+    (hs : Bornology.IsBounded s) (hf : HolderOnWith Kf α f s) (hg : HolderOnWith Kg α g s) :
+    ∃ C, HolderOnWith C α (fun x ↦ B (f x) (g x)) s :=
+  B.exists_holderOnWith_comp₂_of_isBounded_image hf hg (hf.isBounded_image hs)
+    (hg.isBounded_image hs)
 
 /-- A bilinear map preserves global Hölder continuity for uniformly bounded functions. -/
 theorem holderWith_comp₂ (B : E →SL[σ₁₃] F →SL[σ₂₃] G)
@@ -141,7 +168,7 @@ theorem holderWith_comp₂_of_eq_zero (B : E →SL[σ₁₃] F →SL[σ₂₃] G
       exact B.le_opNorm₂ _ _
     calc
       edist (B (f x) (g x)) (B (f y) (g y)) ≤ ‖B‖₊ * ‖f x‖₊ * edist (g x) (g y) := by
-        simp only [edist_nndist, nnDist_eq_nnNorm]
+        simp only [eDist_nnDist, nnDist_eq_nnNorm]
         exact_mod_cast hle
       _ ≤ ‖B‖₊ * Mf * (Kg * edist x y ^ (α : ℝ)) := by
         gcongr
@@ -206,6 +233,39 @@ theorem holderOnWith_bilinearComp {α Kf Kg Kh Mf Mg Mh : ℝ≥0} {f : X → E 
     _ = _ := by
       push_cast
       ring
+
+/-- Applying a family of bilinear maps to a family of vectors in its second slot preserves Hölder
+continuity on a set when both families are bounded there: `x ↦ (f x).flip (g x)`, the linear map
+`v ↦ f x v (g x)`, is Hölder with constant `Kf Mg + Mf Kg`. This is the bilinear estimate
+`ContinuousLinearMap.holderOnWith_comp₂` for the bilinear map `(f, g) ↦ f.flip g`. -/
+theorem holderOnWith_flip_apply {α Kf Kg Mf Mg : ℝ≥0} {f : X → E →L[𝕜] F →L[𝕜] G} {g : X → F}
+    {s : Set X} (hf : HolderOnWith Kf α f s) (hg : HolderOnWith Kg α g s)
+    (hfnorm : ∀ x ∈ s, ‖f x‖ ≤ Mf) (hgnorm : ∀ x ∈ s, ‖g x‖ ≤ Mg) :
+    HolderOnWith (Kf * Mg + Mf * Kg) α (fun x ↦ (f x).flip (g x)) s := by
+  -- Proved directly rather than from `holderOnWith_comp₂`: instance search does not find the
+  -- operator norm on maps whose domain is itself a space of bilinear maps, which the constant
+  -- `‖B‖₊` of `holderOnWith_comp₂` needs for `B = (f, g) ↦ f.flip g`.
+  refine HolderOnWith.of_dist_le fun x hx y hy => ?_
+  have hfd := hf.dist_le hx hy
+  have hgd := hg.dist_le hx hy
+  rw [dist_eq_norm (f x) (f y)] at hfd
+  rw [dist_eq_norm (g x) (g y)] at hgd
+  rw [dist_eq_norm]
+  refine opNorm_le_bound _ (by positivity) fun v => ?_
+  have hsplit : ((f x).flip (g x) - (f y).flip (g y)) v =
+      (f x - f y) v (g x) + f y v (g x - g y) := by
+    simp only [sub_apply, flip_apply, map_sub]
+    abel
+  rw [hsplit]
+  calc ‖(f x - f y) v (g x) + f y v (g x - g y)‖
+      ≤ ‖f x - f y‖ * ‖v‖ * ‖g x‖ + ‖f y‖ * ‖v‖ * ‖g x - g y‖ :=
+        (norm_add_le _ _).trans (add_le_add ((f x - f y).le_opNorm₂ v (g x))
+          ((f y).le_opNorm₂ v (g x - g y)))
+    _ ≤ Kf * dist x y ^ (α : ℝ) * ‖v‖ * Mg + Mf * ‖v‖ * (Kg * dist x y ^ (α : ℝ)) := by
+        have := hgnorm x hx
+        have := hfnorm y hy
+        gcongr
+    _ = ↑(Kf * Mg + Mf * Kg) * dist x y ^ (α : ℝ) * ‖v‖ := by push_cast; ring
 
 section SMulRight
 
@@ -299,13 +359,26 @@ theorem smul_of_norm_le {α Kc Kf Mc Mf : ℝ≥0} {c : X → 𝕜} {f : X → G
   ((ContinuousLinearMap.lsmul 𝕜 𝕜 : 𝕜 →L[𝕜] G →L[𝕜] G).holderOnWith_comp₂ hc hf hcnorm
     hfnorm).mono_const (mul_le_of_le_one_left zero_le ContinuousLinearMap.opNNNorm_lsmul_le)
 
+/-- Evaluating a family of continuous linear maps, Hölder on `s` with constant `C`, at a fixed
+vector `v` gives a Hölder function on `s` with constant `C ‖v‖`. -/
+theorem clm_apply_const [SeminormedAddCommGroup F] [NormedSpace 𝕜 F] {C α : ℝ≥0}
+    {f : X → F →L[𝕜] G} {s : Set X} (hf : HolderOnWith C α f s) (v : F) :
+    HolderOnWith (C * ‖v‖₊) α (fun x ↦ f x v) s :=
+  ((ContinuousLinearMap.lipschitzWith_apply v).comp_holderOnWith hf).mono_const (mul_comm _ _).le
+
 /-- Evaluating a family of continuous linear maps, Hölder on `s`, at a vector of norm at most `1`
 keeps the Hölder constant. -/
 theorem clm_apply_of_norm_le_one [SeminormedAddCommGroup F] [NormedSpace 𝕜 F] {C α : ℝ≥0}
     {f : X → F →L[𝕜] G} {s : Set X} (hf : HolderOnWith C α f s) {v : F} (hv : ‖v‖ ≤ 1) :
-    HolderOnWith C α (fun x ↦ f x v) s := fun x hx y hy ↦ by
-  refine le_trans ?_ (hf x hx y hy)
-  rw [edist_dist, edist_dist, dist_eq_norm, dist_eq_norm, ← sub_apply]
-  exact ENNReal.ofReal_le_ofReal ((f x - f y).unit_le_opNorm _ hv)
+    HolderOnWith C α (fun x ↦ f x v) s :=
+  (hf.clm_apply_const v).mono_const (mul_le_of_le_one_right zero_le hv)
+
+/-- Flipping the arguments of a family of continuous bilinear maps, Hölder on `s`, keeps the
+Hölder constant, since `ContinuousLinearMap.flip` is a linear isometry. -/
+theorem clm_flip {E : Type*} [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
+    [SeminormedAddCommGroup F] [NormedSpace 𝕜 F] {C α : ℝ≥0}
+    {f : X → E →L[𝕜] F →L[𝕜] G} {s : Set X} (hf : HolderOnWith C α f s) :
+    HolderOnWith C α (fun x ↦ (f x).flip) s :=
+  (ContinuousLinearMap.flipₗᵢ' E F G (RingHom.id 𝕜) (RingHom.id 𝕜)).isometry.comp_holderOnWith hf
 
 end HolderOnWith

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Topology.NoetherianSpace
 public import TauCeti.AlgebraicGeometry.FiniteEtale.Gluing
 public import TauCeti.AlgebraicGeometry.Limits.Finite.Presentation
 public import TauCeti.AlgebraicGeometry.Limits.Affine.Localization
@@ -36,13 +37,13 @@ to the base change of the limit to the quasi-compact open `W` (`IsLimit.pullback
 covers agree over `W ∩ D(f')` for a smaller principal open `D(f')` of `x`, and they glue along it
 (`TauCeti.FiniteEtaleScheme.exists_pullback_iso_of_isPullback`).
 
-With purity, this extends finite étale covers across points of a Noetherian scheme
-(`TauCeti.FiniteEtaleScheme.essSurj_pullback_ι_of_purityHolds`; Stacks, Lemma 58.21.6 (0EY7)).
-Among the opens containing `U` to which a cover of `U` extends, choose a maximal one `W`. If
-`W ≠ X`, the generic point `x` of an irreducible component of `X ∖ W` has all its proper
-generizations in `W`, so the preimage of `W` in `Spec 𝒪_{X,x}` is the punctured spectrum. Purity
-for `𝒪_{X,x}` extends the cover over `Spec 𝒪_{X,x}`, and spreading out extends it to an open
-strictly larger than `W`, a contradiction.
+With purity, this extends finite étale covers across points of a scheme whose underlying
+topological space is Noetherian (`TauCeti.FiniteEtaleScheme.essSurj_pullback_ι_of_purityHolds`;
+Stacks, Lemma 58.21.6 (0EY7)). Among the opens containing `U` to which a cover of `U` extends,
+choose a maximal one `W`. If `W ≠ X`, the generic point `x` of an irreducible component of `X ∖ W`
+has all its proper generizations in `W`, so the preimage of `W` in `Spec 𝒪_{X,x}` is the
+punctured spectrum. Purity for `𝒪_{X,x}` extends the cover over `Spec 𝒪_{X,x}`, and spreading out
+extends it to an open strictly larger than `W`, a contradiction.
 
 ## Main results
 
@@ -53,9 +54,9 @@ strictly larger than `W`, a contradiction.
   of `Spec (M⁻¹R)` is the base change of one over some principal localization `Spec R[1/∏ s]`.
 * `TauCeti.FiniteEtaleScheme.exists_pullback_iso_of_isPullback_fromSpecStalk`: spreading out a
   finite étale cover from `Spec 𝒪_{X,x}` to an open neighbourhood of `x`.
-* `TauCeti.FiniteEtaleScheme.essSurj_pullback_ι_of_purityHolds`: on a Noetherian scheme, if purity
-  holds for the local rings at all points outside an open `U`, every finite étale cover of `U`
-  extends to `X`.
+* `TauCeti.FiniteEtaleScheme.essSurj_pullback_ι_of_purityHolds`: on a scheme with Noetherian
+  underlying topological space, if purity holds for the local rings at all points outside an open
+  `U`, every finite étale cover of `U` extends to `X`.
 
 ## References
 
@@ -254,27 +255,21 @@ theorem exists_pullback_iso_of_isPullback_fromSpecStalk {X : Scheme.{u}} {W : X.
   -- Present `Spec 𝒪_{X,x}` as the limit of the principal open neighbourhoods `D(f)` of `x` in
   -- an affine open `A`, and descend `Y` to one of them.
   obtain ⟨A, hA, hxA, -⟩ := TopologicalSpace.Opens.isBasis_iff_nbhd.mp X.isBasis_affineOpens
-    (show x ∈ (⊤ : X.Opens) from trivial)
+    (TopologicalSpace.Opens.mem_top x)
   have hA : IsAffineOpen A := hA
-  let M := (hA.primeIdealOf ⟨x, hxA⟩).asIdeal.primeCompl
-  let alg : Algebra Γ(X, A) (X.presheaf.stalk x) :=
-    TopCat.Presheaf.algebra_section_stalk X.presheaf ⟨x, hxA⟩
-  have loc : IsLocalization M (X.presheaf.stalk x) := hA.isLocalization_stalk ⟨x, hxA⟩
-  -- The algebra structure of the stalk over `Γ(X, A)` is given by the germ map.
-  have halg : CommRingCat.ofHom (algebraMap Γ(X, A) (X.presheaf.stalk x)) =
-      X.presheaf.germ A x hxA := by
-    rw [TopCat.Presheaf.stalk_open_algebraMap X.presheaf ⟨x, hxA⟩, CommRingCat.ofHom_hom]
-  let D := M.localizationAwaySpecDiagram
-  let c := M.localizationAwaySpecCone (X.presheaf.stalk x)
-  have hc : IsLimit c := M.localizationAwaySpecConeIsLimit (X.presheaf.stalk x)
-  let g (s : (Finset M)ᵒᵖ) : D.obj s ⟶ X := M.localizationAwaySpecToSpec s ≫ hA.fromSpec
-  have hDg {s s' : (Finset M)ᵒᵖ} (f : s ⟶ s') : D.map f ≫ g s' = g s := by
-    exact M.localizationAwaySpecDiagram_map_localizationAwaySpecToSpec_assoc f _
-  have hcg (s : (Finset M)ᵒᵖ) : c.π.app s ≫ g s = X.fromSpecStalk x := by
-    rw [M.localizationAwaySpecCone_π_app_localizationAwaySpecToSpec_assoc,
-      ← hA.fromSpecStalk_eq_fromSpecStalk hxA, IsAffineOpen.fromSpecStalk, halg]
-  obtain ⟨s₀, Y₀, ⟨ε⟩⟩ :=
-    @exists_pullback_localizationAwaySpecCone_iso _ _ M (X.presheaf.stalk x) _ alg loc Y
+  let D := hA.specStalkDiagram hxA
+  let c := hA.specStalkCone hxA
+  have hc : IsLimit c := hA.specStalkConeIsLimit hxA
+  let g := hA.specStalkDiagramι hxA
+  have hDg {s s' : (Finset (hA.primeIdealOf ⟨x, hxA⟩).asIdeal.primeCompl)ᵒᵖ} (f : s ⟶ s') :
+      D.map f ≫ g s' = g s :=
+    hA.specStalkDiagram_map_specStalkDiagramι hxA f
+  have hcg (s : (Finset (hA.primeIdealOf ⟨x, hxA⟩).asIdeal.primeCompl)ᵒᵖ) :
+      c.π.app s ≫ g s = X.fromSpecStalk x :=
+    hA.specStalkCone_π_app_specStalkDiagramι hxA s
+  obtain ⟨s₀, Y₀, ⟨ε⟩⟩ := @exists_pullback_localizationAwaySpecCone_iso _ _
+    (hA.primeIdealOf ⟨x, hxA⟩).asIdeal.primeCompl (X.presheaf.stalk x) _
+    (TopCat.Presheaf.algebra_section_stalk X.presheaf ⟨x, hxA⟩) (hA.isLocalization_stalk ⟨x, hxA⟩) Y
   -- `V` and `Y₀` agree over a principal neighbourhood `D(f)` of `x`, where they glue.
   rw [← hcg s₀] at h
   obtain ⟨k, hk, ⟨eglue⟩⟩ := exists_iso_stage hc (g s₀) h V Y₀ ((pullback b).mapIso ε ≪≫ e)
@@ -285,11 +280,8 @@ theorem exists_pullback_iso_of_isPullback_fromSpecStalk {X : Scheme.{u}} {W : X.
     exact (IsPullback.of_hasPullback (D.map hk) _).flip.paste_horiz
       (IsPullback.of_hasPullback W.ι (g s₀))
   obtain ⟨V', ⟨e₁⟩, ⟨e₂⟩⟩ := exists_glue (g k) hsq V _ eglue
-  have hx : x ∈ W ⊔ (g k).opensRange := by
-    have h₁ : (c.π.app k ≫ g k) (IsLocalRing.closedPoint (X.presheaf.stalk x)) = x := by
-      rw [hcg k]; exact Scheme.fromSpecStalk_closedPoint
-    exact TopologicalSpace.Opens.mem_sup.mpr (Or.inr (Scheme.Hom.mem_opensRange.mpr
-      ⟨_, (Scheme.Hom.comp_apply _ _ _).symm.trans h₁⟩))
+  have hx : x ∈ W ⊔ (g k).opensRange :=
+    TopologicalSpace.Opens.mem_sup.mpr (Or.inr (hA.mem_opensRange_specStalkDiagramι hxA k))
   refine ⟨_, le_sup_left, hx, V', ⟨e₁⟩, ?_⟩
   -- The pullback of the glued cover to `Spec 𝒪_{X,x}` factors through `D(f')`.
   have hfac : (W ⊔ (g k).opensRange).fromSpecStalkOfMem x hx =
@@ -338,11 +330,12 @@ private lemma exists_extension_of_purityHolds {X : Scheme.{u}} {W : X.Opens}
   exact ⟨W', hW, hxW', V', e₁⟩
 
 /-- **Extension of finite étale covers across points where purity holds.** Let `U` be an open of
-a Noetherian scheme `X` such that purity holds for the local ring of `X` at every point outside
-`U`. Then every finite étale cover of `U` is the restriction of a finite étale cover of `X`. -/
+a scheme `X` whose underlying topological space is Noetherian, such that purity holds for the
+local ring of `X` at every point outside `U`. Then every finite étale cover of `U` is the
+restriction of a finite étale cover of `X`. -/
 @[stacks 0EY7]
-theorem essSurj_pullback_ι_of_purityHolds {X : Scheme.{u}} [IsNoetherian X] (U : X.Opens)
-    (h : ∀ x : X, x ∉ U → IsLocalRing.PurityHolds (X.presheaf.stalk x)) :
+theorem essSurj_pullback_ι_of_purityHolds {X : Scheme.{u}} [TopologicalSpace.NoetherianSpace X]
+    (U : X.Opens) (h : ∀ x : X, x ∉ U → IsLocalRing.PurityHolds (X.presheaf.stalk x)) :
     (pullback U.ι).EssSurj := by
   refine ⟨fun V ↦ ?_⟩
   -- Among the opens containing `U` to which `V` extends, choose a maximal one by Noetherianity.
@@ -357,6 +350,8 @@ theorem essSurj_pullback_ι_of_purityHolds {X : Scheme.{u}} [IsNoetherian X] (U 
       by_contra! h
       exact hne (eq_top_iff.mpr fun y _ ↦ h y)
     obtain ⟨x, hxW, -, hgen⟩ := W₀.isOpen.isClosed_compl.exists_maximal_specializes hy
+    have : TopologicalSpace.NoetherianSpace W₀.toScheme :=
+      W₀.ι.isOpenEmbedding.isInducing.noetherianSpace
     obtain ⟨W', hW, hxW', V', ⟨e'⟩⟩ :=
       exists_extension_of_purityHolds hxW hgen (h x fun hxU ↦ hxW (hUW₀ hxU)) V₀
     refine hmax W' ⟨hUW₀.trans hW, V',

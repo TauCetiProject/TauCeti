@@ -395,10 +395,10 @@ theorem splittingBialgEquiv_map_conj (z : ℂ ⊗[ℝ] S) :
     { toFun := conjSwap
       map_add' := map_add conjSwap
       map_smul' c x := by
-        rw [conjSwap_smul, RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom,
+        rw [conjSwap_smul, RingEquiv.toRingHom_eq_coe, RingHom.coe_coe,
           AlgEquiv.coe_toRingEquiv, Complex.conjAe_coe] }
   let F : ℂ ⊗[ℝ] S →ₗ[ℂ] MonoidAlgebra ℂ (Multiplicative (ℤ × ℤ)) :=
-    (splittingBialgEquiv : ℂ ⊗[ℝ] S →ₐc[ℂ] MonoidAlgebra ℂ (Multiplicative (ℤ × ℤ)))
+    splittingBialgEquiv.toBialgHom
   have hF (s : S) : g (F (1 ⊗ₜ s)) = F (1 ⊗ₜ s) := by
     simp only [g, F, LinearMap.coe_mk, AddHom.coe_mk, BialgHom.coe_toLinearMap,
       BialgEquiv.coe_toBialgHom, splittingBialgEquiv_one_tmul]

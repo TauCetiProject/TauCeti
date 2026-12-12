@@ -7,12 +7,9 @@ module
 
 public import Mathlib.Analysis.Normed.Lp.PiLp
 public import Mathlib.Analysis.Normed.Module.Seminorm.Norm
-public import Mathlib.Data.Fin.Tuple.Basic
-public import TauCeti.Algebra.BigOperators.Finset.PartialSum
+public import TauCeti.Algebra.Order.BigOperators.Majorization
 
-import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Algebra.Order.Pi
-import Mathlib.Data.Fin.Tuple.Sort
 import Mathlib.GroupTheory.Perm.Sign
 
 /-!
@@ -21,7 +18,8 @@ import Mathlib.GroupTheory.Perm.Sign
 For real tuples `x y : Fin n → ℝ`, the prefix sum `prefixSum k x` is the sum of the first `k`
 coordinates of `x`. For antitone nonnegative tuples, `x` is *weakly majorized* by `y`
 (often written `x ≺w y`) when every prefix sum of `x` is at most the corresponding prefix sum
-of `y`.
+of `y`. The bound `prefixSum_le_of_sum_max_sub_le` compares prefixes using sums above
+nonnegative thresholds.
 
 A set of real tuples is *symmetric convex* when it is convex, invariant under permutations of
 the coordinates, and invariant under changing the sign of one coordinate. Such a set is solid
@@ -35,7 +33,10 @@ Without sign invariance, transfers alone reach every antitone tuple `d` with the
 and prefix sums bounded by those of `y` (the *transfer closure*): for antitone `y` this is the
 statement that every tuple majorized by `y` arises from `y` by finitely many Robin Hood transfers.
 It applies to sets that are not known to be convex, such as the diagonals of a symmetric operator
-in all orthonormal bases.
+in all orthonormal bases. Applied to the sublevel sets of `d ↦ ∑ ψ (d i)` for a convex `ψ`, it
+gives the *convex transfer* (Karamata's inequality), and, after appending one coordinate to
+equalize the totals, its form for monotone convex `ψ` under prefix-sum bounds alone; here the
+tuples may take negative values.
 
 Applied to the sublevel sets of a symmetric gauge (a seminorm invariant under permutations and
 sign changes of the coordinates), the descent shows that symmetric gauges are monotone for weak
@@ -56,6 +57,11 @@ compared by their Ky Fan sums, every symmetric gauge of them is compared at once
 ## Main results
 
 * `TauCeti.mem_of_prefixSum_le_of_sum_eq`: transfer closure.
+* `TauCeti.sum_comp_le_of_prefixSum_le_of_sum_eq`: convex transfer (Karamata's inequality for an
+  antitone tuple whose prefix sums are bounded by those of a tuple with the same total).
+* `TauCeti.sum_comp_le_of_prefixSum_le`, `TauCeti.prefixSum_comp_le_of_prefixSum_le`: monotone
+  convex transfer, the same with bounded total and a monotone convex function, for sums and for
+  prefix sums. The tuples may have negative coordinates.
 * `Convex.robinHood_mem`: a convex set containing a tuple and its swap contains the Robin Hood
   transfers between the swapped coordinates.
 * `TauCeti.IsSymmetricConvex.isSolid`: symmetric convex sets are solid.
@@ -68,6 +74,10 @@ compared by their Ky Fan sums, every symmetric gauge of them is compared at once
   values of the coordinates.
 * `Seminorm.IsSymmetricGauge.ext_of_antitone`: symmetric gauges are determined by their values
   on nonincreasing nonnegative tuples.
+* `TauCeti.IsWeaklyMajorizedBy.weaklyMajorizes`: `IsWeaklyMajorizedBy` implies the weak
+  majorization `TauCeti.WeaklyMajorizes` by largest subset sums;
+  `TauCeti.weaklyMajorizes_iff_isWeaklyMajorizedBy`: on antitone nonnegative tuples, the two
+  agree.
 
 ## References
 
@@ -87,6 +97,31 @@ open Finset Function
 namespace TauCeti
 
 variable {n : ℕ}
+
+/-- Bounds on the sums above every nonnegative threshold bound the prefix sums of a tuple by
+those of an antitone nonnegative tuple. -/
+theorem prefixSum_le_of_sum_max_sub_le {A : Type*} [AddCommGroup A] [LinearOrder A]
+    [IsOrderedAddMonoid A] {x y : Fin n → A} (hy : Antitone y) (hy₀ : 0 ≤ y)
+    (h : ∀ t : A, 0 ≤ t → ∑ i, max (x i - t) 0 ≤ ∑ i, max (y i - t) 0) (k : ℕ) :
+    prefixSum k x ≤ prefixSum k y := by
+  obtain ⟨t, ht, hhead, htail⟩ :
+      ∃ t : A, 0 ≤ t ∧ (∀ i : Fin n, i.val < k → t ≤ y i) ∧
+        (∀ i : Fin n, k ≤ i.val → y i ≤ t) := by
+    by_cases hk : k < n
+    · let j : Fin n := ⟨k, hk⟩
+      exact ⟨y j, hy₀ j, fun _ hi ↦ hy (Fin.le_def.mpr hi.le),
+        fun _ hi ↦ hy (Fin.le_def.mpr hi)⟩
+    · exact ⟨0, le_rfl, fun i _ ↦ hy₀ i, fun i hi ↦ (hk (hi.trans_lt i.isLt)).elim⟩
+  have hprefix : prefixSum k (fun i ↦ max (x i - t) 0) ≤
+      prefixSum k (fun i ↦ max (y i - t) 0) :=
+    prefixSum_le_of_sum_le (h t ht) fun i hi ↦ by
+      rw [max_eq_right (sub_nonpos.mpr (htail i hi))]
+      exact le_max_right _ _
+  have hx : prefixSum k (x - (fun _ ↦ t)) ≤ prefixSum k (fun i ↦ max (x i - t) 0) :=
+    prefixSum_mono k fun i ↦ le_max_left (x i - t) 0
+  have heq : prefixSum k (fun i ↦ max (y i - t) 0) = prefixSum k (y - (fun _ ↦ t)) :=
+    prefixSum_congr fun i hi ↦ max_eq_left (sub_nonneg.mpr (hhead i hi))
+  simpa only [prefixSum_sub, sub_le_sub_iff_right] using hx.trans (hprefix.trans_eq heq)
 
 /-! ### Weak majorization -/
 
@@ -357,6 +392,93 @@ theorem mem_of_prefixSum_le_of_sum_eq {K : Set (Fin n → ℝ)}
   obtain ⟨j, k, δ, hδ, hδ', hcard, hle'⟩ := exists_robinHood_card_lt hd hle hsum hne
   exact ih _ (hm ▸ hcard) (hK y hy j k δ hδ hδ') hle' (by simp [hsum]) rfl
 
+/-! ### Convex transfer -/
+
+/-- **Convex transfer** for majorization (Karamata's inequality in prefix-sum form). Let `a` be
+an antitone real tuple with the same total sum as `b` whose prefix sums are bounded by those of
+`b`, and let `ψ` be convex on a set `s` containing the coordinates of `b`. Then the sum of the
+`ψ`-values of `a` is at most that of `b`. No order condition on `b` is needed. -/
+theorem sum_comp_le_of_prefixSum_le_of_sum_eq {a b : Fin n → ℝ} (ha : Antitone a)
+    (hab : ∀ k, prefixSum k a ≤ prefixSum k b) (hsum : ∑ i, a i = ∑ i, b i) {ψ : ℝ → ℝ}
+    {s : Set ℝ} (hψ : ConvexOn ℝ s ψ) (hb : ∀ i, b i ∈ s) : ∑ i, ψ (a i) ≤ ∑ i, ψ (b i) := by
+  -- The tuples with coordinates in `s` whose sum of `ψ`-values is at most that of `b` form a
+  -- convex set, invariant under swapping two coordinates, hence closed under Robin Hood
+  -- transfers.
+  set K : Set (Fin n → ℝ) := {d | (∀ i, d i ∈ s) ∧ ∑ i, ψ (d i) ≤ ∑ i, ψ (b i)}
+  have hKc : Convex ℝ K := by
+    intro d₁ hd₁ d₂ hd₂ μ ν hμ hν hμν
+    refine ⟨fun i ↦ by simpa using hψ.1 (hd₁.1 i) (hd₂.1 i) hμ hν hμν, ?_⟩
+    calc ∑ i, ψ ((μ • d₁ + ν • d₂) i) ≤ ∑ i, (μ * ψ (d₁ i) + ν * ψ (d₂ i)) :=
+          sum_le_sum fun i _ ↦ by simpa using hψ.2 (hd₁.1 i) (hd₂.1 i) hμ hν hμν
+      _ = μ * ∑ i, ψ (d₁ i) + ν * ∑ i, ψ (d₂ i) := by rw [sum_add_distrib, mul_sum, mul_sum]
+      _ ≤ μ * ∑ i, ψ (b i) + ν * ∑ i, ψ (b i) :=
+        add_le_add (mul_le_mul_of_nonneg_left hd₁.2 hμ) (mul_le_mul_of_nonneg_left hd₂.2 hν)
+      _ = ∑ i, ψ (b i) := by rw [← add_mul, hμν, one_mul]
+  have hK : ∀ d ∈ K, ∀ (i j : Fin n) (δ : ℝ), 0 ≤ δ → δ ≤ d i - d j →
+      robinHood d i j δ ∈ K := fun d hd i j δ hδ hδ' ↦
+    hKc.robinHood_mem hd ⟨fun k ↦ hd.1 _,
+      (Equiv.sum_comp (Equiv.swap i j) (fun k ↦ ψ (d k))).trans_le hd.2⟩ hδ hδ'
+  exact (mem_of_prefixSum_le_of_sum_eq hK ⟨hb, le_rfl⟩ ha hab hsum).2
+
+/-- **Monotone convex transfer** for weak majorization. Let `a` be an antitone real tuple whose
+prefix sums are bounded by those of `b`, and let `ψ` be monotone and convex. Then the sum of the
+`ψ`-values of `a` is at most that of `b`. No sign condition, and no order condition on `b`, is
+needed. -/
+theorem sum_comp_le_of_prefixSum_le {a b : Fin n → ℝ} (ha : Antitone a)
+    (hab : ∀ k, prefixSum k a ≤ prefixSum k b) {ψ : ℝ → ℝ} (hψ : Monotone ψ)
+    (hψc : ConvexOn ℝ Set.univ ψ) : ∑ i, ψ (a i) ≤ ∑ i, ψ (b i) := by
+  -- Append `t + s` to `a` and `t` to `b`, where `s` is the gap between the totals and `t` is
+  -- small enough to keep `a` antitone; the extended `a` then has the total of the extended `b`.
+  set s := ∑ i, b i - ∑ i, a i
+  have hs : 0 ≤ s := by
+    have := hab n
+    rw [prefixSum_of_le le_rfl, prefixSum_of_le le_rfl] at this
+    exact sub_nonneg.2 this
+  set t := -∑ i, |a i| - s
+  set a' : Fin (n + 1) → ℝ := Fin.snoc a (t + s)
+  set b' : Fin (n + 1) → ℝ := Fin.snoc b t
+  have hsum : ∑ i, a' i = ∑ i, b' i := by
+    simp only [a', b', Fin.sum_univ_castSucc, Fin.snoc_castSucc, Fin.snoc_last, s]
+    ring
+  have ha' : Antitone a' := by
+    intro i j hij
+    induction j using Fin.lastCases with
+    | last =>
+      induction i using Fin.lastCases with
+      | last => exact le_rfl
+      | cast i =>
+        simp only [a', Fin.snoc_castSucc, Fin.snoc_last, t, sub_add_cancel]
+        exact (neg_le_neg (single_le_sum (fun j _ ↦ abs_nonneg (a j)) (mem_univ i))).trans
+          (neg_abs_le _)
+    | cast j =>
+      induction i using Fin.lastCases with
+      | last => exact absurd hij (Fin.castSucc_lt_last j).not_ge
+      | cast i =>
+        simpa only [a', Fin.snoc_castSucc] using ha (Fin.castSucc_le_castSucc_iff.1 hij)
+  have hle : ∀ k, prefixSum k a' ≤ prefixSum k b' := by
+    intro k
+    rcases le_or_gt k n with hk | hk
+    · rw [← prefixSum_init hk a', ← prefixSum_init hk b']
+      simpa only [a', b', Fin.init_snoc] using hab k
+    · rw [prefixSum_of_le hk, prefixSum_of_le hk, hsum]
+  have hmem := sum_comp_le_of_prefixSum_le_of_sum_eq ha' hle hsum hψc fun _ ↦ Set.mem_univ _
+  simp only [a', b', Fin.sum_univ_castSucc, Fin.snoc_castSucc, Fin.snoc_last] at hmem
+  linarith [hψ (le_add_of_nonneg_right hs : t ≤ t + s)]
+
+/-- **Monotone convex transfer**, prefix form. Let `a` be an antitone real tuple whose prefix sums
+are bounded by those of `b`, and let `ψ` be monotone and convex. Then every prefix sum of `ψ ∘ a`
+is at most the corresponding prefix sum of `ψ ∘ b`. -/
+theorem prefixSum_comp_le_of_prefixSum_le {a b : Fin n → ℝ} (ha : Antitone a)
+    (hab : ∀ k, prefixSum k a ≤ prefixSum k b) {ψ : ℝ → ℝ} (hψ : Monotone ψ)
+    (hψc : ConvexOn ℝ Set.univ ψ) (k : ℕ) : prefixSum k (ψ ∘ a) ≤ prefixSum k (ψ ∘ b) := by
+  -- Apply the full-sum statement to the first `min k n` coordinates.
+  have hk : min k n ≤ n := min_le_right k n
+  rw [← prefixSum_min k (ψ ∘ a), ← prefixSum_min k (ψ ∘ b), prefixSum_eq_sum_castLE hk,
+    prefixSum_eq_sum_castLE hk]
+  exact sum_comp_le_of_prefixSum_le (a := a ∘ Fin.castLE hk) (b := b ∘ Fin.castLE hk)
+    (ha.comp_monotone (Fin.strictMono_castLE hk).monotone)
+    (fun j ↦ by simpa only [prefixSum_comp_castLE] using hab _) hψ hψc
+
 /-! ### Symmetric convex sets -/
 
 section SymmetricConvex
@@ -590,13 +712,15 @@ theorem isSymmetricGauge_piLp [Fintype ι] (p : ℝ≥0∞) [Fact (1 ≤ p)] :
     ((normSeminorm ℝ (PiLp p fun _ : ι ↦ ℝ)).comp
       (WithLp.linearEquiv p ℝ (ι → ℝ)).symm.toLinearMap).IsSymmetricGauge where
   map_comp_perm σ x := by
-    simp only [comp_apply, coe_normSeminorm, LinearEquiv.coe_coe, WithLp.coe_symm_linearEquiv]
+    simp only [comp_apply, coe_normSeminorm, LinearEquiv.coe_toLinearMap,
+        WithLp.coe_symm_linearEquiv]
     rw [← (LinearIsometryEquiv.piLpCongrLeft p ℝ ℝ σ).norm_map]
     congr 1
     ext i
     simp [Equiv.piCongrLeft']
   map_update_neg x i := by
-    simp only [comp_apply, coe_normSeminorm, LinearEquiv.coe_coe, WithLp.coe_symm_linearEquiv]
+    simp only [comp_apply, coe_normSeminorm, LinearEquiv.coe_toLinearMap,
+        WithLp.coe_symm_linearEquiv]
     -- Changing the sign of the `i`-th coordinate is an isometry of `ℓᵖ`.
     rw [← (LinearIsometryEquiv.piLpCongrRight p <| Function.update
       (fun _ ↦ LinearIsometryEquiv.refl ℝ ℝ) i (LinearIsometryEquiv.neg ℝ)).norm_map]
@@ -663,5 +787,19 @@ namespace TauCeti
 theorem IsWeaklyMajorizedBy.apply_le {n : ℕ} {x y : Fin n → ℝ} (h : IsWeaklyMajorizedBy x y)
     {p : Seminorm ℝ (Fin n → ℝ)} (hp : p.IsSymmetricGauge) : p x ≤ p y :=
   hp.apply_le_of_prefixSum_le h.antitone_left h.nonneg_left h.prefixSum_le
+
+/-- `IsWeaklyMajorizedBy` implies weak majorization by largest subset sums
+(`TauCeti.WeaklyMajorizes`). -/
+theorem IsWeaklyMajorizedBy.weaklyMajorizes {n : ℕ} {x y : Fin n → ℝ}
+    (h : IsWeaklyMajorizedBy x y) : WeaklyMajorizes x y :=
+  (weaklyMajorizes_iff_prefixSum_of_antitone h.antitone_left h.antitone_right).mpr h.prefixSum_le
+
+/-- On antitone nonnegative tuples, weak majorization by largest subset sums
+(`TauCeti.WeaklyMajorizes`) is `IsWeaklyMajorizedBy`. -/
+theorem weaklyMajorizes_iff_isWeaklyMajorizedBy {n : ℕ} {x y : Fin n → ℝ} (hx : Antitone x)
+    (hy : Antitone y) (hx0 : 0 ≤ x) (hy0 : 0 ≤ y) :
+    WeaklyMajorizes x y ↔ IsWeaklyMajorizedBy x y :=
+  ⟨fun h ↦ ⟨hx, hy, hx0, hy0, (weaklyMajorizes_iff_prefixSum_of_antitone hx hy).mp h⟩,
+    IsWeaklyMajorizedBy.weaklyMajorizes⟩
 
 end TauCeti

@@ -10,6 +10,8 @@ public import TauCeti.NumberTheory.LSeries.Conjugate
 public import TauCeti.Analysis.Meromorphic.ZeroFree
 import TauCeti.Analysis.Meromorphic.Conj
 import Mathlib.Analysis.Calculus.Deriv.Star
+import Mathlib.Analysis.Complex.RealDeriv
+import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import Mathlib.NumberTheory.MulChar.Lemmas
 
 /-!
@@ -23,7 +25,8 @@ not the totalized Dirichlet series outside its convergence half-plane.
 For quadratic characters this gives reflection of zeros across the real axis and reality at
 real arguments away from the possible principal-character pole at `1`, including the interval
 to its left used in real-zero estimates. We also give the reflection identity for derivatives and
-their real-axis specialization.
+their real-axis specialization: on the real axis `L′/L(σ, χ)` is the derivative of
+`log |L(σ, χ)|` (`DirichletCharacter.hasDerivAt_log_re_LFunction_of_isQuadratic`).
 The order form `meromorphicOrderAt_LFunction_inv_conj` holds at every point, the pole included,
 and `zeroFreeRightOf_LFunction_inv_iff` transfers zero-free half-planes between `χ` and `χ⁻¹`.
 
@@ -117,6 +120,17 @@ theorem deriv_LFunction_inv_conj (s : ℂ) :
   rw [hloc.deriv_eq, deriv_conj_conj]
   simp
 
+/-- Inverting the character and conjugating the argument conjugates the logarithmic derivative.
+At the principal-character pole at `1`, both sides are `0` by totalization. -/
+theorem logDeriv_LFunction_inv_conj (s : ℂ) :
+    logDeriv χ⁻¹.LFunction (conj s) = conj (logDeriv χ.LFunction s) := by
+  by_cases hs : s = 1 ∧ χ = 1
+  · obtain ⟨rfl, rfl⟩ := hs
+    simp [logDeriv_apply,
+      deriv_zero_of_not_differentiableAt TauCeti.not_differentiableAt_LFunctionTrivChar_one]
+  · rw [logDeriv_apply, logDeriv_apply, χ.deriv_LFunction_inv_conj,
+      χ.LFunction_inv_conj (not_and_or.mp hs), map_div₀]
+
 /-- On a punctured neighbourhood of every point, `χ⁻¹.LFunction` is
 `conj ∘ χ.LFunction ∘ conj`. -/
 private theorem LFunction_inv_eventuallyEq_nhdsNE (s : ℂ) :
@@ -143,6 +157,12 @@ theorem zeroFreeRightOf_LFunction_inv_iff {σ : ℝ} :
     TauCeti.zeroFreeRightOf_conj_conj_iff
 
 variable {χ}
+
+/-- For a character equal to its inverse, the logarithmic derivative of its continued L-function
+commutes with conjugation; in particular it is real at real arguments. -/
+theorem logDeriv_LFunction_conj_of_inv_eq (hχ : χ⁻¹ = χ) (s : ℂ) :
+    logDeriv χ.LFunction (conj s) = conj (logDeriv χ.LFunction s) := by
+  simpa only [hχ] using χ.logDeriv_LFunction_inv_conj s
 
 /-- A quadratic character's continued L-function commutes with conjugation away from its
 possible pole at `1`. -/
@@ -173,6 +193,20 @@ theorem deriv_LFunction_im_eq_zero_of_isQuadratic (hχ : χ.IsQuadratic) (x : �
   have h := deriv_LFunction_conj_of_isQuadratic hχ (s := x)
   rw [conj_ofReal] at h
   exact conj_eq_iff_im.mp h.symm
+
+/-- On the real axis, away from the possible pole at `1`, the logarithmic derivative of a
+quadratic character's continued L-function is the derivative of `σ ↦ log |L(σ, χ)|` at every
+point where `L(σ, χ) ≠ 0`. -/
+theorem hasDerivAt_log_re_LFunction_of_isQuadratic (hχ : χ.IsQuadratic) {σ : ℝ}
+    (hσ : σ ≠ 1 ∨ χ ≠ 1) (hL : χ.LFunction σ ≠ 0) :
+    HasDerivAt (fun x : ℝ ↦ Real.log (χ.LFunction x).re) (logDeriv χ.LFunction σ).re σ := by
+  have hreal : χ.LFunction σ = ((χ.LFunction σ).re : ℂ) :=
+    Complex.ext (by simp) (by simp [LFunction_im_eq_zero_of_isQuadratic hχ σ hσ])
+  have hre : (χ.LFunction σ).re ≠ 0 := fun h ↦ hL (by rw [hreal, h, ofReal_zero])
+  have h :=
+    ((differentiableAt_LFunction χ σ (by simpa using hσ)).hasDerivAt.real_of_complex).log hre
+  convert h using 1
+  rw [logDeriv_apply, hreal, Complex.div_ofReal_re, Complex.ofReal_re]
 
 /-- The zeros of a quadratic L-function are invariant under reflection across the real axis. -/
 @[simp]

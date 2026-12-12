@@ -8,7 +8,7 @@ module
 public import TauCeti.AlgebraicTopology.Singular.Empty
 public import TauCeti.AlgebraicTopology.Singular.Homotopy.Invariance
 public import TauCeti.AlgebraicTopology.Singular.Sphere
-public import TauCeti.Topology.Homotopy.PuncturedStarConvex
+public import TauCeti.Topology.Homotopy.Punctured.StarConvex
 
 /-!
 # The relative homology of a disk and its boundary
@@ -207,6 +207,15 @@ def singularHomologyCubeBoundaryPairIso : (cubeBoundaryPair.{w} n).singularHomol
   (SSetPair.homologyFunctor R n).mapIso
       (TopPair.toSSetPair.mapIso (diskBoundaryPairIsoCube n)).symm ≪≫
     singularHomologyDiskBoundaryPairIso R n
+
+/-- `TauCeti.singularHomologyCubeBoundaryPairIso` is the map induced by the inverse of
+`TauCeti.diskBoundaryPairIsoCube`, followed by `TauCeti.singularHomologyDiskBoundaryPairIso`. -/
+lemma singularHomologyCubeBoundaryPairIso_hom :
+    (singularHomologyCubeBoundaryPairIso R n).hom =
+      TopPair.singularHomologyMap (diskBoundaryPairIsoCube.{w} n).inv R n ≫
+        (singularHomologyDiskBoundaryPairIso R n).hom :=
+  -- This is the composite defining `singularHomologyCubeBoundaryPairIso`.
+  (rfl)
 
 /-- The generator of `Hₙ(Iⁿ, ∂Iⁿ; R)` is the image of the generator of `Hₙ(Dⁿ, Sⁿ⁻¹; R)` under
 `TauCeti.diskBoundaryPairToCube`. -/

@@ -8,7 +8,8 @@ module
 public import Mathlib.Analysis.Calculus.BumpFunction.Basic
 public import TauCeti.Analysis.Sobolev.Local.Basic
 import Mathlib.Analysis.Calculus.BumpFunction.FiniteDimension
-import TauCeti.Analysis.Sobolev.Local.Locality
+import TauCeti.Analysis.Calculus.TangentCone.Basic
+import TauCeti.Analysis.Complex.EquivRealProd
 import TauCeti.Analysis.Sobolev.Trace.Reflection.HalfSpace
 
 /-!
@@ -16,10 +17,11 @@ import TauCeti.Analysis.Sobolev.Trace.Reflection.HalfSpace
 
 For an open `Ω ⊆ ℂ`, a map that is `Cᵏ` on the relatively open subset `Ω ∩ {z | 0 ≤ z.im}` of the
 closed upper half-plane is in the local Sobolev class `TauCeti.MemWkpLoc p (Ω ∩ {z | 0 ≤ z.im}) k`
-for every exponent, with `Lᵖ` bounds on compact sets reaching the real axis. Near a point of the
-real axis the map extends to a `Cᵏ` map across the axis, by
+for every exponent, with `Lᵖ` bounds on compact sets reaching the real axis, since
+`Ω ∩ {z | 0 ≤ z.im}` is a set of unique differentiability. Near a point of the real axis such a
+map also extends to a `Cᵏ` map across the axis, by
 `TauCeti.HalfSpaceExtension.exists_local_contDiff_extension_halfSpace` read in the coordinates
-`(im z, re z)`, and the pieces are glued by `TauCeti.memWkpLoc_iff_locally`.
+`(im z, re z)`.
 
 ## Main declarations
 
@@ -30,7 +32,8 @@ real axis the map extends to a `Cᵏ` map across the axis, by
   (for instance, for finite-dimensional `E`).
 * `IsOpen.measurableSet_inter_setOf_im_nonneg`: such relatively open sets are measurable.
 * `ContDiffOn.memWkpLoc_inter_setOf_im_nonneg`: `Cᵏ` maps on `Ω ∩ {z | 0 ≤ z.im}` are in the
-  local Sobolev class of order `k` there.
+  local Sobolev class of order `k` there, as maps that are `Cᵏ` on any set of unique
+  differentiability are (`ContDiffOn.memWkpLoc_of_uniqueDiffOn`).
 -/
 
 public section
@@ -47,22 +50,6 @@ section Product
 
 variable {E G : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup G]
   [NormedSpace ℝ G]
-
-variable (E) in
-/-- The real coordinates `(im z, (re z, y))` of `ℂ × E`, with the normal coordinate first, as used
-by the half-space extension. -/
-private def imReProdEquiv : (ℂ × E) ≃L[ℝ] (ℝ × (ℝ × E)) :=
-  ((Complex.equivRealProdCLM.trans (ContinuousLinearEquiv.prodComm ℝ ℝ ℝ)).prodCongr
-    (ContinuousLinearEquiv.refl ℝ E)).trans (ContinuousLinearEquiv.prodAssoc ℝ ℝ ℝ E)
-
-private theorem imReProdEquiv_apply (q : ℂ × E) :
-    imReProdEquiv E q = (q.1.im, (q.1.re, q.2)) :=
-  rfl
-
-private theorem im_fst_imReProdEquiv_symm (w : ℝ × (ℝ × E)) :
-    ((imReProdEquiv E).symm w).1.im = w.1 := by
-  obtain ⟨q, rfl⟩ := (imReProdEquiv E).surjective w
-  rw [ContinuousLinearEquiv.symm_apply_apply, imReProdEquiv_apply]
 
 /-- Near every point of a relatively open subset `W ∩ {q | 0 ≤ q.1.im}` of `ℂ × E`, a `Cᵏ` map on
 it agrees with a map that is `Cᵏ` on an open neighbourhood of the point. The only hypothesis on `E`
@@ -82,7 +69,7 @@ theorem exists_contDiffOn_eqOn_inter_setOf_fst_im_nonneg [HasContDiffBump (ℝ �
   · have hge : ContDiffOn ℝ k (g ∘ (imReProdEquiv E).symm)
         (HalfSpaceExtension.upperHalfSpace (ℝ × E) ∩ (imReProdEquiv E).symm ⁻¹' W) := by
       refine hg.comp (imReProdEquiv E).symm.contDiff.contDiffOn fun w hw => ⟨hw.2, ?_⟩
-      simpa only [mem_ofPred_eq, im_fst_imReProdEquiv_symm] using
+      simpa only [mem_ofPred_eq, imReProdEquiv_symm_apply] using
         HalfSpaceExtension.mem_upperHalfSpace.1 hw.1
     have hq₀W : ((0 : ℝ), (q₀.1.re, q₀.2)) ∈ (imReProdEquiv E).symm ⁻¹' W := by
       rw [mem_preimage, hzero, ← imReProdEquiv_apply, ContinuousLinearEquiv.symm_apply_apply]
@@ -125,16 +112,12 @@ theorem _root_.IsOpen.measurableSet_inter_setOf_im_nonneg {Ω : Set ℂ} (hΩ : 
 
 /-- A map that is `Cᵏ` on a relatively open subset `Ω ∩ {z | 0 ≤ z.im}` of the closed upper
 half-plane, for an open `Ω`, is in the local Sobolev class of order `k` there, for every
-exponent. The `Lᵖ` bounds reach the real axis: near a boundary point the map extends to a `Cᵏ`
-map across the axis. -/
+exponent, with `Lᵖ` bounds reaching the real axis. This is the case of
+`ContDiffOn.memWkpLoc_of_uniqueDiffOn` for the set `Ω ∩ {z | 0 ≤ z.im}` of unique
+differentiability. -/
 theorem _root_.ContDiffOn.memWkpLoc_inter_setOf_im_nonneg [CompleteSpace F] {f : ℂ → F}
     {Ω : Set ℂ} (hf : ContDiffOn ℝ k f (Ω ∩ {z | 0 ≤ z.im})) (hΩ : IsOpen Ω) :
-    MemWkpLoc p (Ω ∩ {z | 0 ≤ z.im}) k f := by
-  refine memWkpLoc_iff_locally.2 fun x hx ↦ ?_
-  obtain ⟨W, hWo, hxW, g, hg, hgf⟩ := exists_contDiffOn_eqOn_inter_setOf_im_nonneg hΩ hf hx
-  refine ⟨_ ∩ W, inter_mem_nhdsWithin _ (hWo.mem_nhds hxW), ?_⟩
-  exact (hg.memWkpLoc (Ω := ⟨W, hWo⟩) (p := p) inter_subset_right).congr_ae
-    ((ae_restrict_iff' (hΩ.measurableSet_inter_setOf_im_nonneg.inter hWo.measurableSet)).2
-      (Eventually.of_forall hgf))
+    MemWkpLoc p (Ω ∩ {z | 0 ≤ z.im}) k f :=
+  hf.memWkpLoc_of_uniqueDiffOn hΩ.uniqueDiffOn_inter_setOf_im_nonneg
 
 end TauCeti

@@ -15,7 +15,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ScalarUnipotent
 -- diagonal matrices `diag (c, 1)`.
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 -- `TauCeti.GL2NonSplitTorusHom` occurs in the elliptic statement below.
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.NonSplitTorus
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.NonSplitTorus.Basic
 -- `AddChar` occurs in the public construction.
 public import Mathlib.Algebra.Group.AddChar
 -- Non-public: `TauCeti.smul_quotientGroup_mk_eq_self_iff` is used only inside a proof.
@@ -104,7 +104,7 @@ trace.
   `TauCeti.character_GL2ScalarUnipotentInduction_jordanGL`: its four character values.
 
 That the four normal forms exhaust the conjugacy classes is
-`TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ConjugacyClasses`; as in
+`TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugacy.Classes`; as in
 `TauCeti/RepresentationTheory/CharacterTable/GL2/PrincipalSeries/CharacterValues.lean`, the values
 below are stated at the normal forms themselves rather than assembled into a single case
 distinction.  Each of the four class-function values is a `simp` lemma, as are the four character

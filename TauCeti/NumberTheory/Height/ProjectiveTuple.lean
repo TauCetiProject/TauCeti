@@ -43,6 +43,8 @@ theorem.
 
 * `TauCeti.absoluteProjectiveTupleHeight_eq`: for a tuple `x` in a number field `K`, the absolute
   height is `H_K(x) ^ (1 / [K : ℚ])`.
+* `TauCeti.logHeight_eq_finrank_mul_log_absoluteProjectiveTupleHeight`: its logarithmic form,
+  `h_K(x) = [K : ℚ] log H(x)`.
 * `TauCeti.absoluteProjectiveTupleHeight_le_of_forall_le`: a nonzero tuple of algebraic integers
   whose coordinates are at most `c` at every infinite place has absolute height at most `c`.
 * `TauCeti.absoluteProjectiveTupleHeight_comp`: invariance under homomorphisms of fields of
@@ -55,6 +57,8 @@ theorem.
 * `TauCeti.absoluteLogHeightAff_eq_logHeightAff_div`: over a number field `K`,
   `h_aff(x) = Height.logHeightAff x / [K : ℚ]`.
 * `TauCeti.absoluteLogHeightAff_fin_one`: `h_aff(x) = h(x)` for a one-element tuple.
+* `TauCeti.absLogHeight₁_le_absoluteLogHeightAff`: `h(x i) ≤ h_aff(x)` for a tuple of algebraic
+  numbers.
 
 ## References
 
@@ -115,6 +119,15 @@ theorem absoluteProjectiveTupleHeight_eq {K : Type*} [Field K] [NumberField K] (
   have : (finrank (adjoin ℚ (Set.range x)) K : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr finrank_pos.ne'
   push_cast
   field_simp
+
+/-- For a tuple `x` in a number field `K`, the logarithmic height of `x` relative to `K` is
+`[K : ℚ]` times the logarithm of its absolute height. -/
+theorem logHeight_eq_finrank_mul_log_absoluteProjectiveTupleHeight {K : Type*} [Field K]
+    [NumberField K] (x : ι → K) :
+    logHeight x = finrank ℚ K * Real.log (absoluteProjectiveTupleHeight x) := by
+  have hD : (finrank ℚ K : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr finrank_pos.ne'
+  rw [logHeight_eq_log_mulHeight, absoluteProjectiveTupleHeight_eq,
+    Real.log_rpow (mulHeight_pos _), ← mul_assoc, mul_inv_cancel₀ hD, one_mul]
 
 /-- A nonzero tuple of algebraic integers whose coordinates have absolute value at most `c` at
 every infinite place has absolute height at most `c`. -/
@@ -327,6 +340,16 @@ theorem absoluteLogHeightAff_comp (f : F →+* F') (x : Fin n → F) :
     cases i using Fin.cases <;> simp
   rw [absoluteLogHeightAff_def, absoluteLogHeightAff_def, h, absoluteProjectiveTupleHeight_comp]
 
+/-- The absolute affine logarithmic height of a coordinatewise power is the exponent times
+the absolute affine logarithmic height of the original tuple. -/
+@[simp]
+theorem absoluteLogHeightAff_pow (x : Fin n → F) (m : ℕ) :
+    absoluteLogHeightAff (x ^ m) = m * absoluteLogHeightAff x := by
+  have h : (Fin.cons 1 (x ^ m) : Fin (n + 1) → F) = (Fin.cons 1 x) ^ m := by
+    ext i
+    cases i using Fin.cases <;> simp
+  simp only [absoluteLogHeightAff_def, h, absoluteProjectiveTupleHeight_pow, Real.log_pow]
+
 /-- **Computation in a number field.** For a tuple `x` in a number field `K`, the absolute affine
 logarithmic height is the logarithmic height of `(1, x)` relative to `K` divided by `[K : ℚ]`.
 With `TauCeti.absoluteLogHeightAff_comp` this computes `absoluteLogHeightAff (f ∘ x)` for every
@@ -373,6 +396,20 @@ theorem absoluteLogHeightAff_fin_one (x : F) : absoluteLogHeightAff ![x] = absLo
     fin_cases i <;> rfl
   rw [absoluteLogHeightAff_def, h, absoluteProjectiveTupleHeight_comp_equiv, absLogHeight₁,
     absMulHeight₁_eq_absoluteProjectiveTupleHeight]
+
+/-- Each coordinate of a tuple of algebraic numbers has absolute logarithmic height at most the
+absolute affine logarithmic height of the tuple: `h(x i) ≤ h(1 : x₁ : … : xₙ)`. This is the
+absolute form of `Height.logHeight₁_le_logHeightAff`. Together with
+`TauCeti.absoluteLogHeightAff_le_scalarSumHeight` it gives
+`max_i h(x i) ≤ h(1 : x₁ : … : xₙ) ≤ ∑ i, h(x i)`. The algebraicity hypothesis is needed because a
+tuple with a transcendental coordinate has the junk height `0`. -/
+theorem absLogHeight₁_le_absoluteLogHeightAff {x : Fin n → F} (hx : ∀ i, IsAlgebraic ℚ (x i))
+    (i : Fin n) : absLogHeight₁ (x i) ≤ absoluteLogHeightAff x := by
+  obtain ⟨K, _, y, rfl⟩ := exists_numberField_comp hx
+  rw [absoluteLogHeightAff_comp, absoluteLogHeightAff_eq_logHeightAff_div, Function.comp_apply,
+    absLogHeight₁_map, absLogHeight₁_eq_div]
+  gcongr
+  exact logHeight₁_le_logHeightAff y i
 
 end Affine
 

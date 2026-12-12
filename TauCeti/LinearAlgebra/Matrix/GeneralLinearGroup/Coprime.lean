@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
+import Mathlib.RingTheory.PrincipalIdealDomain
 import Mathlib.Tactic.LinearCombination
 
 /-!
@@ -22,8 +23,12 @@ coordinate curves to simple closed curves.
 
 ## Main results
 
+* `Matrix.GeneralLinearGroup.isUnit_mul_sub_mul`: the determinant `a d - b c` is a unit.
 * `Matrix.GeneralLinearGroup.isCoprime_row`: the two entries of a row are coprime.
 * `Matrix.GeneralLinearGroup.isCoprime_col`: the two entries of a column are coprime.
+* `Matrix.GeneralLinearGroup.exists_dvd_mul_sub_row_zero`: conversely, over a Bézout ring a vector
+  nonzero modulo an irreducible `p` is, up to a scalar, congruent modulo `p` to the first row of an
+  invertible matrix.
 -/
 
 public section
@@ -32,11 +37,16 @@ namespace Matrix.GeneralLinearGroup
 
 variable {R : Type*} [CommRing R]
 
+/-- The determinant `a d - b c` of an invertible `2 × 2` matrix `!![a, b; c, d]` is a unit. -/
+theorem isUnit_mul_sub_mul (A : GL (Fin 2) R) : IsUnit (A 0 0 * A 1 1 - A 0 1 * A 1 0) := by
+  rw [← det_fin_two]
+  exact isUnits_det_units A
+
 /-- The two entries of a row of an invertible `2 × 2` matrix are coprime. -/
 theorem isCoprime_row (A : GL (Fin 2) R) (i : Fin 2) : IsCoprime (A i 0) (A i 1) := by
-  obtain ⟨u, hu⟩ : IsUnit (A : Matrix (Fin 2) (Fin 2) R).det := isUnits_det_units A
+  obtain ⟨u, hu⟩ := isUnit_mul_sub_mul A
   have hdet : ((u⁻¹ : Rˣ) : R) * (A 0 0 * A 1 1 - A 0 1 * A 1 0) = 1 := by
-    rw [← det_fin_two, ← hu, Units.inv_mul]
+    rw [← hu, Units.inv_mul]
   refine match i with
   | 0 => ⟨u⁻¹ * A 1 1, -(u⁻¹ * A 1 0), ?_⟩
   | 1 => ⟨-(u⁻¹ * A 0 1), u⁻¹ * A 0 0, ?_⟩ <;>
@@ -44,12 +54,32 @@ theorem isCoprime_row (A : GL (Fin 2) R) (i : Fin 2) : IsCoprime (A i 0) (A i 1)
 
 /-- The two entries of a column of an invertible `2 × 2` matrix are coprime. -/
 theorem isCoprime_col (A : GL (Fin 2) R) (j : Fin 2) : IsCoprime (A 0 j) (A 1 j) := by
-  obtain ⟨u, hu⟩ : IsUnit (A : Matrix (Fin 2) (Fin 2) R).det := isUnits_det_units A
+  obtain ⟨u, hu⟩ := isUnit_mul_sub_mul A
   have hdet : ((u⁻¹ : Rˣ) : R) * (A 0 0 * A 1 1 - A 0 1 * A 1 0) = 1 := by
-    rw [← det_fin_two, ← hu, Units.inv_mul]
+    rw [← hu, Units.inv_mul]
   refine match j with
   | 0 => ⟨u⁻¹ * A 1 1, -(u⁻¹ * A 0 1), ?_⟩
   | 1 => ⟨-(u⁻¹ * A 1 0), u⁻¹ * A 0 0, ?_⟩ <;>
   · linear_combination hdet
+
+/-- **A converse modulo an irreducible.** Over a Bézout ring, a vector `(z₁, z₂)` that is nonzero
+modulo an irreducible `p` becomes, after scaling by some `α`, congruent modulo `p` to the first row
+of an invertible `2 × 2` matrix. -/
+theorem exists_dvd_mul_sub_row_zero [IsBezout R] {p : R} (hp : Irreducible p) {z₁ z₂ : R}
+    (h : ¬(p ∣ z₁ ∧ p ∣ z₂)) :
+    ∃ (g : GL (Fin 2) R) (α : R), p ∣ α * z₁ - g 0 0 ∧ p ∣ α * z₂ - g 0 1 := by
+  by_cases h₁ : p ∣ z₁
+  · -- `u p + v z₂ = 1`: scale by `v` and use the row `(0, 1)`
+    obtain ⟨u, v, huv⟩ := hp.coprime_iff_not_dvd.2 fun h₂ ↦ h ⟨h₁, h₂⟩
+    have h₂ : p ∣ v * z₂ - 1 := ⟨-u, by linear_combination huv⟩
+    refine ⟨mk'' !![0, 1; 1, 0] (by simp [det_fin_two]), v, ?_, ?_⟩
+    · simpa using h₁.mul_left v
+    · simpa using h₂
+  · -- `u p + v z₁ = 1`: scale by `v` and use the row `(1, v z₂)`
+    obtain ⟨u, v, huv⟩ := hp.coprime_iff_not_dvd.2 h₁
+    have h₁' : p ∣ v * z₁ - 1 := ⟨-u, by linear_combination huv⟩
+    refine ⟨mk'' !![1, v * z₂; 0, 1] (by simp [det_fin_two]), v, ?_, ?_⟩
+    · simpa using h₁'
+    · simp
 
 end Matrix.GeneralLinearGroup

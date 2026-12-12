@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Group.Pointwise.Set.Scalar
 public import Mathlib.Algebra.Group.Subgroup.Lattice
 public import Mathlib.Algebra.Group.TypeTags.Hom
 public import Mathlib.Algebra.GroupWithZero.Action.Defs
+public import Mathlib.Algebra.Module.Submodule.Defs
 public import Mathlib.Algebra.Ring.Action.Submonoid
 public import Mathlib.GroupTheory.GroupAction.Defs
 public import Mathlib.GroupTheory.GroupAction.Hom
@@ -50,6 +51,9 @@ subgroup on a type tag with the image of the original fixed subgroup under Mathl
 correspondences `Subgroup.toAddSubgroup` and `AddSubgroup.toSubgroup`. Likewise
 `AddMonoidHom.toMultiplicative_map_smul` says that an additive homomorphism compatible with a map
 of acting monoids stays compatible on the multiplicative type tags.
+
+A submodule `W ≤ V` acts on `V` by translations; on the multiplicative type tag this reads
+`g • x = toAdd g + x` (`Submodule.multiplicative_smul_eq_add`).
 -/
 
 public section
@@ -137,6 +141,18 @@ theorem toAdd_smul (g : M) (x : Multiplicative A) : (g • x).toAdd = g • x.to
   rfl
 
 end Multiplicative
+
+namespace Submodule
+
+/-- **Translations along a submodule.** An element `g` of `Multiplicative W` acts on `V` by the
+translation `x ↦ toAdd g + x`. -/
+@[simp]
+theorem multiplicative_smul_eq_add {R V : Type*} [Semiring R] [AddCommMonoid V] [Module R V]
+    (W : Submodule R V) (g : Multiplicative W) (x : V) :
+    g • x = (g.toAdd : V) + x :=
+  rfl
+
+end Submodule
 
 namespace AddMonoidHom
 

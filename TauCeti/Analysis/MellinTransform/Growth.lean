@@ -24,6 +24,9 @@ exponent `R`, independently of `Im s`; this gives boundedness on vertical strips
 More generally, for any kernel locally integrable on `[1, ∞)` with stretched-exponential decay
 `f =O[atTop] fun u ↦ exp (-c * u ^ α)`, splitting `(1, ∞)` at an eventual threshold recovers
 integrability, half-plane boundedness, and global `exp (C (1 + ‖s‖) log (2 + ‖s‖))` growth.
+A kernel a.e. strongly measurable on `(0, ∞)` and bounded there by `C₀ exp (-c u^α)` has a
+convergent Mellin transform on the half-plane `Re s > 0`:
+`TauCeti.mellinConvergent_of_norm_le_exp_neg_mul_rpow`.
 
 ## References
 
@@ -168,7 +171,7 @@ theorem exists_norm_integral_cpow_smul_le_exp_mul_log {f : ℝ → E} {C₀ c α
     ∃ C > 0, ∀ s : ℂ, ‖∫ (u : ℝ) in Ioi 1, (u : ℂ) ^ (s - 1) • f u‖ ≤
       exp (C * (1 + ‖s‖) * log (2 + ‖s‖)) := by
   have hC₀ := nonneg_of_norm_le_mul_exp_on_Ioi hbound
-  obtain ⟨C, hC, hCG⟩ := exists_rpow_mul_Gamma_div_le_exp_mul_log hc hα
+  obtain ⟨C, hC, hCG⟩ := exists_rpow_mul_Gamma_div_le_exp_mul_log c hα
   refine ⟨C + 2 * C₀, by positivity, fun s ↦ ?_⟩
   calc
     _ ≤ C₀ * (c ^ (-(‖s‖ + 1) / α) * Gamma ((‖s‖ + 1) / α) / α) :=
@@ -348,5 +351,24 @@ theorem exists_norm_integral_cpow_smul_le_exp_mul_log_of_isBigO {f : ℝ → E} 
       (norm_add_le _ _).trans (add_le_add hF₁ hF₂')
     _ = D * exp (K * (1 + ‖s‖) * log (2 + ‖s‖)) := by dsimp [D]; ring
     _ ≤ _ := Real.mul_exp_mul_one_add_mul_log_two_add_le hD.le (norm_nonneg s)
+
+
+/-- A kernel a.e. strongly measurable on `(0, ∞)` and bounded there by a stretched exponential,
+`‖f u‖ ≤ C₀ exp (-c u ^ α)` with `c, α > 0`, has an absolutely convergent Mellin transform at every
+`s` with `0 < Re s`. -/
+theorem mellinConvergent_of_norm_le_exp_neg_mul_rpow {f : ℝ → E} {C₀ c α : ℝ} (hc : 0 < c)
+    (hα : 0 < α) (hf : AEStronglyMeasurable f (volume.restrict (Ioi 0)))
+    (hbound : ∀ u ∈ Ioi 0, ‖f u‖ ≤ C₀ * exp (-c * u ^ α)) {s : ℂ} (hs : 0 < s.re) :
+    MellinConvergent f s := by
+  refine ((integrableOn_rpow_mul_exp_neg_mul_rpow (by linarith : -1 < s.re - 1) hα
+    hc).const_mul C₀).mono' ?_ ?_
+  · have hcpow : ContinuousOn (fun u : ℝ ↦ (u : ℂ) ^ (s - 1)) (Ioi 0) :=
+      ContinuousOn.cpow_const (by fun_prop) fun u hu ↦ Or.inl (by simpa using hu)
+    exact (hcpow.aestronglyMeasurable measurableSet_Ioi).smul hf
+  · filter_upwards [ae_restrict_mem measurableSet_Ioi] with u hu
+    rw [norm_smul, Complex.norm_cpow_eq_rpow_re_of_pos hu, Complex.sub_re, Complex.one_re]
+    calc u ^ (s.re - 1) * ‖f u‖ ≤ u ^ (s.re - 1) * (C₀ * exp (-c * u ^ α)) :=
+          mul_le_mul_of_nonneg_left (hbound u hu) (rpow_nonneg hu.le _)
+      _ = _ := by ring
 
 end TauCeti

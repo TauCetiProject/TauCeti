@@ -91,11 +91,11 @@ private theorem exists_mem_tensorSpan_eq_mul_re (hV : (Ω : Set E) ×ˢ (O : Set
     imCLM.contDiff.comp hv
   have hre' : ContDiff ℝ ∞ fun t ↦ (w t).re := reCLM.contDiff.comp hw
   have him' : ContDiff ℝ ∞ fun t ↦ (w t).im := imCLM.contDiff.comp hw
-  refine ⟨prodSMulCLM (smulLeftCLM hre' χ₂) hV (smulLeftCLM (hre u hu) χ₁) -
-    prodSMulCLM (smulLeftCLM him' χ₂) hV (smulLeftCLM (him u hu) χ₁),
+  refine ⟨prodSMulCLM (smulLeftCLM' hre' χ₂) hV (smulLeftCLM' (hre u hu) χ₁) -
+    prodSMulCLM (smulLeftCLM' him' χ₂) hV (smulLeftCLM' (him u hu) χ₁),
     sub_mem (Submodule.subset_span ⟨(_, _), rfl⟩) (Submodule.subset_span ⟨(_, _), rfl⟩),
     fun z ↦ ?_⟩
-  simp only [sub_apply, prodSMulCLM_apply, smulLeftCLM_apply, smul_eq_mul, mul_re]
+  simp only [sub_apply, prodSMulCLM_apply, smulLeftCLM'_apply, smul_eq_mul, mul_re]
   ring
 
 /-- The cut-off real part `(χ₁ ⊗ χ₂) Re (p ∘ L)` of a trigonometric polynomial `p` read through a
@@ -263,7 +263,7 @@ theorem continuous_prodSMulCLM_apply (hV : (Ω : Set E) ×ˢ (O : Set D) ⊆ V) 
   let W : Opens (D × E) := ⟨(O : Set D) ×ˢ (Ω : Set E), O.isOpen.prod Ω.isOpen⟩
   have hW : MapsTo (ContinuousLinearEquiv.prodComm ℝ D E) W V := fun p hp ↦ hV ⟨hp.2, hp.1⟩
   have h : (fun ψ : 𝓓(O, ℝ) ↦ prodSMulCLM ψ hV φ) =
-      (ContinuousLinearEquiv.prodComm ℝ D E).transportTestFunction hW ∘
+      (ContinuousLinearEquiv.prodComm ℝ D E).transportTestFunction ℝ hW ∘
         prodSMulCLM (V := W) φ Subset.rfl := by
     ext ψ p
     simp [mul_comm]

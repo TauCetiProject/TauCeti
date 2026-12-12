@@ -17,7 +17,8 @@ laws restrict to this submodule. Its inclusion is a kernel in the existing close
 
 `kernelEquiv` identifies the carrier of `kernelObj` with the kernel submodule and provides its
 inherited right action. The grading and differential equations characterize this curved
-object, and `kernelIsLimit` gives the universal property of its inclusion `kernelι`.
+object, and `kernelIsLimit` gives the universal property of its inclusion `kernelι`, a
+monomorphism (`mono_kernelι`), with induced maps `kernelLift` (unique by `kernelLift_unique`).
 `forgetDifferentialKernelIso` identifies its underlying graded object with the graded kernel.
 These kernels and their preservation are used by the graded-split exact structure.
 
@@ -122,7 +123,7 @@ noncomputable def kernelι :
   closedHomOf ((LinearMap.ker (closedHom f)).subtype.comp (kernelEquiv f).toLinearMap)
     (fun _ _ hx ↦ (mem_kernelObj_grading_iff f).mp hx)
     (fun x ↦ by
-      simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, Submodule.subtype_apply,
+      simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, Submodule.subtype_apply,
         kernelEquiv_differential, coe_kernelDifferential])
 
 /-- The underlying kernel inclusion is its carrier comparison followed by subtype inclusion. -/
@@ -133,13 +134,24 @@ theorem hom_kernelι :
   dsimp only [kernelι]
   exact closedHom_closedHomOf _ _ _
 
+/-- The kernel inclusion sends an element of the kernel submodule to itself. -/
+theorem closedHom_kernelι_kernelEquiv_symm (x : LinearMap.ker (closedHom f)) :
+    closedHom (kernelι f) ((kernelEquiv f).symm x) = x := by
+  rw [hom_kernelι, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+    LinearEquiv.apply_symm_apply, Submodule.subtype_apply]
+
+/-- The underlying kernel inclusion is injective. -/
+theorem closedHom_kernelι_injective : Function.Injective (closedHom (kernelι f)) := by
+  rw [hom_kernelι, LinearMap.coe_comp]
+  exact Subtype.val_injective.comp (kernelEquiv f).injective
+
 /-- The kernel inclusion followed by the original map is zero. -/
 @[reassoc (attr := simp)]
 theorem kernelι_comp : kernelι f ≫ f = 0 := by
   apply closedHom_ext
   intro x
   simp only [closedHom_comp, hom_kernelι, closedHom_zero, LinearMap.comp_apply,
-    LinearMap.zero_apply, LinearEquiv.coe_coe, Submodule.subtype_apply]
+    LinearMap.zero_apply, LinearEquiv.coe_toLinearMap, Submodule.subtype_apply]
   exact (kernelEquiv f x).property
 
 /-- The kernel fork in the closed category of curved right modules. -/
@@ -171,19 +183,19 @@ noncomputable def kernelIsLimit : IsLimit (kernelCone f) :=
           simpa only [closedHom_comp, LinearMap.comp_apply, closedHom_zero, LinearMap.zero_apply]
             using hs))
       (fun _ _ hx ↦ (mem_kernelObj_grading_iff f).mpr (by
-        simpa only [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.apply_symm_apply,
+        simpa only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply,
           LinearMap.codRestrict_apply] using closedHom_mem g hx))
       (fun x ↦ by
         apply (kernelEquiv f).injective
         apply Subtype.ext
-        simpa only [LinearMap.comp_apply, LinearEquiv.coe_coe, kernelEquiv_differential,
+        simpa only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, kernelEquiv_differential,
           LinearEquiv.apply_symm_apply, LinearMap.codRestrict_apply, coe_kernelDifferential]
           using differential_closedHom g x))
     (fun g hg ↦ by
       apply closedHom_ext
       intro x
       simp only [closedHom_comp, hom_kernelι, closedHom_closedHomOf, LinearMap.comp_apply,
-        LinearEquiv.coe_coe, LinearEquiv.apply_symm_apply, LinearMap.codRestrict_apply,
+        LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply, LinearMap.codRestrict_apply,
         Submodule.subtype_apply])
     (fun g hg m hm ↦ by
       apply closedHom_ext
@@ -191,10 +203,60 @@ noncomputable def kernelIsLimit : IsLimit (kernelCone f) :=
       apply (kernelEquiv f).injective
       apply Subtype.ext
       have hs := congrArg (fun l ↦ closedHom l x) hm
-      simp only [closedHom_comp, hom_kernelι, LinearMap.comp_apply, LinearEquiv.coe_coe,
+      simp only [closedHom_comp, hom_kernelι, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
         Submodule.subtype_apply] at hs
-      simpa only [closedHom_closedHomOf, LinearMap.comp_apply, LinearEquiv.coe_coe,
+      simpa only [closedHom_closedHomOf, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
         LinearEquiv.apply_symm_apply, LinearMap.codRestrict_apply] using hs)
+
+/-- The closed map into the curved kernel of `f` induced by a closed map `g` with `g ≫ f = 0`. -/
+noncomputable def kernelLift {P : CurvedDGRightModuleCat.{u, u, u} h}
+    (g : ForgetEnrichment.of (CochainComplex (ModuleCat R) ℤ) P ⟶
+      ForgetEnrichment.of (CochainComplex (ModuleCat R) ℤ) M) (hg : g ≫ f = 0) :
+    ForgetEnrichment.of (CochainComplex (ModuleCat R) ℤ) P ⟶
+      ForgetEnrichment.of (CochainComplex (ModuleCat R) ℤ) (kernelObj f) :=
+  (KernelFork.IsLimit.lift' (kernelIsLimit f) g hg).val
+
+/-- The induced map into the curved kernel followed by the kernel inclusion is the original map. -/
+@[reassoc (attr := simp)]
+theorem kernelLift_kernelι {P : CurvedDGRightModuleCat.{u, u, u} h}
+    (g : ForgetEnrichment.of (CochainComplex (ModuleCat R) ℤ) P ⟶
+      ForgetEnrichment.of (CochainComplex (ModuleCat R) ℤ) M) (hg : g ≫ f = 0) :
+    kernelLift f g hg ≫ kernelι f = g :=
+  (KernelFork.IsLimit.lift' (kernelIsLimit f) g hg).property
+
+/-- On elements, the induced map into the curved kernel followed by the kernel inclusion is the
+original map. -/
+theorem closedHom_kernelι_kernelLift_apply {P : CurvedDGRightModuleCat.{u, u, u} h}
+    (g : ForgetEnrichment.of (CochainComplex (ModuleCat R) ℤ) P ⟶
+      ForgetEnrichment.of (CochainComplex (ModuleCat R) ℤ) M) (hg : g ≫ f = 0) (x : P) :
+    closedHom (kernelι f) (closedHom (kernelLift f g hg) x) = closedHom g x := by
+  rw [← LinearMap.comp_apply, ← closedHom_comp, kernelLift_kernelι]
+
+/-- The curved kernel inclusion is a monomorphism in the closed category. -/
+instance mono_kernelι : Mono (kernelι f) :=
+  ⟨fun _ _ hg ↦ closedHom_ext fun x ↦ closedHom_kernelι_injective f <| by
+    rw [← LinearMap.comp_apply, ← closedHom_comp, hg, closedHom_comp, LinearMap.comp_apply]⟩
+
+/-- The induced map into the curved kernel is the unique map whose composite with the kernel
+inclusion is the original map. -/
+theorem kernelLift_unique {P : CurvedDGRightModuleCat.{u, u, u} h}
+    (g : ForgetEnrichment.of (CochainComplex (ModuleCat R) ℤ) P ⟶
+      ForgetEnrichment.of (CochainComplex (ModuleCat R) ℤ) M) (hg : g ≫ f = 0)
+    (l : ForgetEnrichment.of (CochainComplex (ModuleCat R) ℤ) P ⟶
+      ForgetEnrichment.of (CochainComplex (ModuleCat R) ℤ) (kernelObj f))
+    (hl : l ≫ kernelι f = g) : l = kernelLift f g hg :=
+  (cancel_mono (kernelι f)).1 (hl.trans (kernelLift_kernelι f g hg).symm)
+
+/-- The kernel-submodule element underlying the image of an induced map into the curved kernel is
+the image of the original map. This is the simp normal form of
+`closedHom_kernelι_kernelLift_apply`, after `hom_kernelι` unfolds the kernel inclusion. -/
+@[simp]
+theorem coe_kernelEquiv_closedHom_kernelLift_apply {P : CurvedDGRightModuleCat.{u, u, u} h}
+    (g : ForgetEnrichment.of (CochainComplex (ModuleCat R) ℤ) P ⟶
+      ForgetEnrichment.of (CochainComplex (ModuleCat R) ℤ) M) (hg : g ≫ f = 0) (x : P) :
+    (kernelEquiv f (closedHom (kernelLift f g hg) x) : M) = closedHom g x := by
+  simpa only [hom_kernelι, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+    Submodule.subtype_apply] using closedHom_kernelι_kernelLift_apply f g hg x
 
 /-- The closed category of curved right modules has kernels. -/
 noncomputable instance : HasKernels

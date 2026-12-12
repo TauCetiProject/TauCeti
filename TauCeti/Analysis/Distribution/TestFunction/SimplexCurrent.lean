@@ -106,6 +106,13 @@ theorem dsupport_simplexCurrent_subset (Ω : Opens (EuclideanSpace ℝ (Fin p)))
   refine setIntegral_eq_zero_of_forall_eq_zero fun x hx ↦ ?_
   simp [image_eq_zero_of_notMem_tsupport fun h ↦ hω h hx]
 
+/-- A simplex current has compact support. -/
+theorem isCompact_dsupport_simplexCurrent (p : ℕ) {Ω : Opens (EuclideanSpace ℝ (Fin p))} :
+    IsCompact (dsupport (simplexCurrent p Ω :
+      𝓓^{n}(Ω, EuclideanSpace ℝ (Fin p) [⋀^Fin p]→L[ℝ] ℝ) → ℝ)) :=
+  (isCompact_fullSimplex p).of_isClosed_subset isClosed_dsupport
+    (dsupport_simplexCurrent_subset _)
+
 /-- **The boundary of the simplex on a test form**: `[[Δᵖ⁺¹]] (d ω)` is the alternating sum over
 `i` of `[[Δᵖ]] (Fᵢ^* ω)`, where `Fᵢ = simplexMapAmbient i.succAbove` are the face maps. This is
 Stokes' theorem on the simplex for test forms. -/

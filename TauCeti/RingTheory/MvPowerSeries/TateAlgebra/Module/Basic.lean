@@ -303,7 +303,7 @@ theorem ofFinsupp_injective : Function.Injective (ofFinsupp (σ := σ) (E := E) 
 /-- The family with the single coefficient `e` at `t` is the image of `Finsupp.single t e`. -/
 theorem coe_ofFinsupp_single [DecidableEq σ] (t : σ →₀ ℕ) (e : E) :
     (ofFinsupp R c (Finsupp.single t e) : (σ →₀ ℕ) → E) = Pi.single t e := by
-  simp [Finsupp.single_eq_pi_single]
+  simp [Finsupp.coe_single]
 
 /-- A bounded `R`-linear map `φ : E → F`, `‖φ e‖ ≤ C * ‖e‖`, maps restricted families to
 restricted families coefficientwise. -/
@@ -452,12 +452,12 @@ theorem coe_isRestrictedSubring_smul (f : IsRestricted.subring (R := R) c)
 /-- The restricted families form a module over the ring of restricted series. -/
 noncomputable instance : Module (IsRestricted.subring (R := R) c)
     (IsRestrictedFamily.addSubgroup E c) where
-  one_smul _ := Subtype.ext (one_convSMul _)
-  mul_smul _ _ _ := Subtype.ext (mul_convSMul _ _ _)
+  one_smul _ := Subtype.ext (one_convSMul _ (zero_smul R) (one_smul R))
+  mul_smul _ _ _ := Subtype.ext (mul_convSMul _ _ _ add_smul smul_add mul_smul)
   smul_zero _ := Subtype.ext (convSMul_zero _)
-  smul_add _ _ _ := Subtype.ext (convSMul_add _ _ _)
-  add_smul _ _ _ := Subtype.ext (add_convSMul _ _ _)
-  zero_smul _ := Subtype.ext (zero_convSMul _)
+  smul_add _ _ _ := Subtype.ext (convSMul_add _ _ _ smul_add)
+  add_smul _ _ _ := Subtype.ext (add_convSMul _ _ _ add_smul)
+  zero_smul _ := Subtype.ext (zero_convSMul _ (zero_smul R))
 
 /-- For coefficients in the ring itself, the restricted families are the ring of restricted
 series, regarded as a module over itself. -/
@@ -496,7 +496,7 @@ theorem mapLinearMap_isRestrictedSubring_smul {F : Type*} [SeminormedAddCommGrou
     (hφ : ∀ e, ‖φ e‖ ≤ C * ‖e‖) (f : IsRestricted.subring (R := R) c)
     (a : IsRestrictedFamily.addSubgroup E c) :
     mapLinearMap φ hφ (f • a) = f • mapLinearMap φ hφ a :=
-  Subtype.ext (convSMul_comp φ (f : MvPowerSeries σ R) a).symm
+  Subtype.ext (convSMul_comp φ (f : MvPowerSeries σ R) (a : (σ →₀ ℕ) → E)).symm
 
 /-- Applying a bounded `R`-linear functional `φ : E →ₗ[R] R` (`‖φ e‖ ≤ C * ‖e‖`) coefficientwise
 to an `E`-valued restricted family produces a restricted-series-linear functional on

@@ -44,16 +44,29 @@ skew tableau is recovered from its row counts by sorting each row
   Littlewood–Richardson tableau.
 * `TauCeti.Hive.lrTableauEquivGTPattern`: Littlewood–Richardson tableaux of shape `γ / λ` and
   content `μ` correspond to hive-completable patterns with top row `μ` and weight `γ - λ`.
-* `TauCeti.Hive.fixedIntegerHiveEquivLRTableau`: the hive–tableau bijection.
+* `TauCeti.Hive.fixedIntegerHiveEquivLRTableau`,
+  `TauCeti.Hive.fixedIntegerHiveEquivLRTableauShape`,
+  `TauCeti.Hive.fixedIntegerHiveEquivLRTableauOfShift`,
+  `TauCeti.Hive.fixedIntegerHiveDetShiftEquivLRTableau`: the hive–tableau bijections for
+  Young diagrams, polynomial dominant weights, polynomial-shifted dominant weights, and canonical
+  determinant shifts. Transport between two admissible determinant-shift pairs `(a₁, b₁)` and
+  `(a₂, b₂)` is the composition of two `TauCeti.Hive.fixedIntegerHiveEquivLRTableauOfShift`
+  equivalences (`to₂ ∘ to₁.symm`).
 
 ## Main results
 
+* `TauCeti.Hive.eq_fixedIntegerHiveEquivLRTableauOfShift_apply_symm_apply_iff`: row-count
+  characterization of tableau transport across two admissible determinant-shift pairs.
 * `TauCeti.Hive.hiveCount_productBoundary_eq_natCard_lrTableau`: the hive count of `(λ, μ, γ*)`
   is the Littlewood–Richardson coefficient `c^γ_{λ μ}`.
 * `TauCeti.Hive.hiveCount_productBoundary_eq_natCard_lrTableau_shape`,
-  `TauCeti.Hive.hiveCount_productBoundary_eq_natCard_lrTableau_shift`: the same for polynomial
-  dominant weights of `GL n`, and for arbitrary dominant weights after determinant shifts making
-  them polynomial.
+  `TauCeti.Hive.hiveCount_productBoundary_eq_natCard_lrTableau_shift`,
+  `TauCeti.Hive.hiveCount_productBoundary_of_isPolynomial`,
+  `TauCeti.Hive.hiveCount_productBoundary`: the same for polynomial dominant weights of `GL n`, for
+  determinant-shifted weights, and unconditionally for arbitrary signed dominant weights.
+* `TauCeti.Hive.hiveCount_productBoundary_zero_left`: unit-weight fibre counts; the right-hand
+  analogue is `TauCeti.Hive.hiveCount_productBoundary_zero_right` in
+  `TauCeti.Combinatorics.Hive.Pieri`.
 
 ## References
 
@@ -432,16 +445,61 @@ theorem hiveCount_productBoundary_eq_natCard_lrTableau (hlam : lam.colLen 0 ≤ 
   rw [← natCard_fixedIntegerHive]
   exact Nat.card_congr (fixedIntegerHiveEquivLRTableau hlam hγ hμ)
 
+/-- **The hive–Littlewood–Richardson bijection for polynomial dominant weights**: for polynomial
+dominant weights `λ, μ, γ` of `GL n`, normalized integer hives with boundary `productBoundary λ μ γ`
+correspond to Littlewood–Richardson tableaux of shape `γ.shape / λ.shape` and content
+`μ.shape`. -/
+def fixedIntegerHiveEquivLRTableauShape {lam μ γ : DominantWeight n}
+    (hlam : lam.IsPolynomial) (hμ : μ.IsPolynomial) (hγ : γ.IsPolynomial) :
+    FixedIntegerHive (productBoundary lam μ γ) ≃ LRTableau lam.shape γ.shape μ.shape :=
+  (Equiv.subtypeEquivRight fun _ => by
+    rw [weightOfShape_shape hlam, weightOfShape_shape hμ, weightOfShape_shape hγ]).trans
+    (fixedIntegerHiveEquivLRTableau (DominantWeight.colLen_zero_shape_le lam)
+      (DominantWeight.colLen_zero_shape_le γ) (DominantWeight.colLen_zero_shape_le μ))
+
+/-- The hive of a Littlewood–Richardson tableau `T` under `fixedIntegerHiveEquivLRTableauShape`
+takes the value `λ₀ + ⋯ + λⱼ₋₁` plus the number of letters below `i` in the first `j` rows of
+`T` at the point `(i, j)` of the product chart. -/
+@[simp]
+theorem fixedIntegerHiveEquivLRTableauShape_symm_apply_ofChart {lam μ γ : DominantWeight n}
+    (hlam : lam.IsPolynomial) (hμ : μ.IsPolynomial) (hγ : γ.IsPolynomial)
+    (T : LRTableau lam.shape γ.shape μ.shape) {i j : ℕ} (hij : i ≤ j) (hj : j ≤ n) :
+    ((fixedIntegerHiveEquivLRTableauShape hlam hμ hγ).symm T).val
+        (Vertex.ofChart n i j hij hj) =
+      prefixSum j lam.val + ∑ k ∈ range i, ∑ r ∈ range j, (T.val.rowCount r k : ℤ) := by
+  rw [fixedIntegerHiveEquivLRTableauShape, Equiv.symm_trans_apply,
+    Equiv.subtypeEquivRight_symm_apply, fixedIntegerHiveEquivLRTableau_symm_apply_ofChart,
+    weightOfShape_shape hlam]
+
+/-- The tableau of a hive `h` under `fixedIntegerHiveEquivLRTableauShape` has row counts given by
+the differences of `h.val.toGTPattern` for `r < n`. -/
+theorem natCast_rowCount_fixedIntegerHiveEquivLRTableauShape {lam μ γ : DominantWeight n}
+    (hlam : lam.IsPolynomial) (hμ : μ.IsPolynomial) (hγ : γ.IsPolynomial)
+    (h : FixedIntegerHive (productBoundary lam μ γ)) {r : ℕ} (hr : r < n) (k : ℕ) :
+    ((fixedIntegerHiveEquivLRTableauShape hlam hμ hγ h).val.rowCount r k : ℤ) =
+      h.val.toGTPattern k (r + 1) - h.val.toGTPattern k r := by
+  rw [fixedIntegerHiveEquivLRTableauShape, Equiv.trans_apply,
+    natCast_rowCount_fixedIntegerHiveEquivLRTableau _ _ _ _ hr k, Equiv.subtypeEquivRight_apply]
+
 /-- **Hive counts of polynomial weights are Littlewood–Richardson coefficients**: for polynomial
 dominant weights `λ, μ, γ` of `GL n`, the number of integer hives with boundary `(λ, μ, γ*)` is
 the Littlewood–Richardson coefficient of their Young diagrams. -/
 theorem hiveCount_productBoundary_eq_natCard_lrTableau_shape {lam μ γ : DominantWeight n}
     (hlam : lam.IsPolynomial) (hμ : μ.IsPolynomial) (hγ : γ.IsPolynomial) :
-    hiveCount (productBoundary lam μ γ) = Nat.card (LRTableau lam.shape γ.shape μ.shape) := by
-  conv_lhs => rw [← weightOfShape_shape hlam, ← weightOfShape_shape hμ,
-    ← weightOfShape_shape hγ]
-  exact hiveCount_productBoundary_eq_natCard_lrTableau (DominantWeight.colLen_zero_shape_le lam)
-    (DominantWeight.colLen_zero_shape_le γ) (DominantWeight.colLen_zero_shape_le μ)
+    hiveCount (productBoundary lam μ γ) = Nat.card (LRTableau lam.shape γ.shape μ.shape) :=
+  (natCard_fixedIntegerHive _).symm.trans
+    (Nat.card_congr (fixedIntegerHiveEquivLRTableauShape hlam hμ hγ))
+
+/-- **Rank independence of Littlewood–Richardson hive counts**: for polynomial dominant weights
+of possibly different ranks `m` and `n` with the same Young diagrams, the hive counts coincide. -/
+theorem hiveCount_productBoundary_eq_of_shape_eq {m n : ℕ}
+    {lam₁ μ₁ γ₁ : DominantWeight m} {lam₂ μ₂ γ₂ : DominantWeight n}
+    (hl₁ : lam₁.IsPolynomial) (hm₁ : μ₁.IsPolynomial) (hg₁ : γ₁.IsPolynomial)
+    (hl₂ : lam₂.IsPolynomial) (hm₂ : μ₂.IsPolynomial) (hg₂ : γ₂.IsPolynomial)
+    (hlam : lam₁.shape = lam₂.shape) (hμ : μ₁.shape = μ₂.shape) (hγ : γ₁.shape = γ₂.shape) :
+    hiveCount (productBoundary lam₁ μ₁ γ₁) = hiveCount (productBoundary lam₂ μ₂ γ₂) := by
+  rw [hiveCount_productBoundary_eq_natCard_lrTableau_shape hl₁ hm₁ hg₁,
+    hiveCount_productBoundary_eq_natCard_lrTableau_shape hl₂ hm₂ hg₂, hlam, hμ, hγ]
 
 /-- **Hive counts of signed weights are Littlewood–Richardson coefficients**: if determinant
 shifts by `a` of `λ`, by `b` of `μ` and by `a + b` of `γ` make all three dominant weights of
@@ -457,6 +515,283 @@ theorem hiveCount_productBoundary_eq_natCard_lrTableau_shift {lam μ γ : Domina
   exact hiveCount_productBoundary_eq_natCard_lrTableau_shape hlam hμ hγ
 
 end Equiv
+
+/-! ### Polynomial, signed dominant weights, and shift transport -/
+
+section Signed
+
+variable {n : ℕ}
+
+open scoped Classical in
+/-- For polynomial input weights `lam, μ` and any dominant weight `γ`, `hiveCount` equals the
+Littlewood–Richardson coefficient when `γ` is polynomial and `0` otherwise. -/
+theorem hiveCount_productBoundary_of_isPolynomial {lam μ : DominantWeight n}
+    (hlam : lam.IsPolynomial) (hμ : μ.IsPolynomial) (γ : DominantWeight n) :
+    hiveCount (productBoundary lam μ γ) =
+      if γ.IsPolynomial then Nat.card (LRTableau lam.shape γ.shape μ.shape) else 0 := by
+  split_ifs with hγ
+  · exact hiveCount_productBoundary_eq_natCard_lrTableau_shape hlam hμ hγ
+  · exact hiveCount_eq_zero_iff.mpr ⟨fun ⟨_, hb⟩ => hγ (isPolynomial_of_productBoundary hb hlam hμ)⟩
+
+/-- Object equivalence between `FixedIntegerHive (productBoundary lam μ γ)` and
+Littlewood–Richardson tableaux for arbitrary signed dominant weights shifted into the polynomial
+cone by `(a, b)`. -/
+def fixedIntegerHiveEquivLRTableauOfShift {lam μ γ : DominantWeight n} {a b : ℤ}
+    (hla : (lam.shift a).IsPolynomial) (hmb : (μ.shift b).IsPolynomial)
+    (hgc : (γ.shift (a + b)).IsPolynomial) :
+    FixedIntegerHive (productBoundary lam μ γ) ≃
+      LRTableau (lam.shift a).shape (γ.shift (a + b)).shape (μ.shift b).shape :=
+  (fixedIntegerHiveShiftEquiv lam μ γ a b).trans (fixedIntegerHiveEquivLRTableauShape hla hmb hgc)
+
+/-- The hive of a shifted Littlewood–Richardson tableau `T` takes the value
+`λ₀ + ⋯ + λⱼ₋₁ + (∑_{k < i, r < j} T.rowCount r k) - i * b` at the product-chart vertex
+`(i, j)`. -/
+@[simp]
+theorem fixedIntegerHiveEquivLRTableauOfShift_symm_apply_ofChart {lam μ γ : DominantWeight n}
+    {a b : ℤ} (hla : (lam.shift a).IsPolynomial) (hmb : (μ.shift b).IsPolynomial)
+    (hgc : (γ.shift (a + b)).IsPolynomial)
+    (T : LRTableau (lam.shift a).shape (γ.shift (a + b)).shape (μ.shift b).shape)
+    {i j : ℕ} (hij : i ≤ j) (hj : j ≤ n) :
+    ((fixedIntegerHiveEquivLRTableauOfShift hla hmb hgc).symm T).val
+        (Vertex.ofChart n i j hij hj) =
+      prefixSum j lam.val + ∑ k ∈ range i, ∑ r ∈ range j, (T.val.rowCount r k : ℤ) -
+        (i : ℤ) * b := by
+  simp only [fixedIntegerHiveEquivLRTableauOfShift, Equiv.symm_trans_apply,
+    fixedIntegerHiveShiftEquiv_symm_apply_coe, Pi.sub_apply,
+    fixedIntegerHiveEquivLRTableauShape_symm_apply_ofChart, Hive.affine_apply, Vertex.ofChart_y,
+    Vertex.ofChart_z, nsmul_eq_mul]
+  rw [lam.prefixSum_shift a hj, Int.ofNat_sub hij]
+  ring
+
+/-- The shifted Littlewood–Richardson tableau of a hive `h` has
+`(h.val.toGTPattern.shift b) k (r + 1) - (h.val.toGTPattern.shift b) k r` letters `k` in each
+row `r < n`. -/
+theorem natCast_rowCount_fixedIntegerHiveEquivLRTableauOfShift {lam μ γ : DominantWeight n}
+    {a b : ℤ} (hla : (lam.shift a).IsPolynomial) (hmb : (μ.shift b).IsPolynomial)
+    (hgc : (γ.shift (a + b)).IsPolynomial)
+    (h : FixedIntegerHive (productBoundary lam μ γ)) {r : ℕ} (hr : r < n) (k : ℕ) :
+    ((fixedIntegerHiveEquivLRTableauOfShift hla hmb hgc h).val.rowCount r k : ℤ) =
+      (h.val.toGTPattern.shift b) k (r + 1) - (h.val.toGTPattern.shift b) k r := by
+  rw [fixedIntegerHiveEquivLRTableauOfShift, Equiv.trans_apply,
+    natCast_rowCount_fixedIntegerHiveEquivLRTableauShape _ _ _ _ hr k,
+    toGTPattern_fixedIntegerHiveShiftEquiv]
+
+private theorem natCast_rowCount_fixedIntegerHiveEquivLRTableauOfShift_of_ne
+    {lam μ γ : DominantWeight n} {a b : ℤ} (hla : (lam.shift a).IsPolynomial)
+    (hmb : (μ.shift b).IsPolynomial) (hgc : (γ.shift (a + b)).IsPolynomial)
+    (h : FixedIntegerHive (productBoundary lam μ γ)) {r k : ℕ} (hrk : r ≠ k) :
+    ((fixedIntegerHiveEquivLRTableauOfShift hla hmb hgc h).val.rowCount r k : ℤ) =
+      if r < n then h.val.toGTPattern k (r + 1) - h.val.toGTPattern k r else 0 := by
+  split_ifs with hr
+  · rw [natCast_rowCount_fixedIntegerHiveEquivLRTableauOfShift hla hmb hgc h hr k]
+    rcases lt_or_gt_of_ne hrk with hlt | hgt
+    · rw [GTPattern.shift_apply_of_not_lt_le _ _ (by omega),
+        GTPattern.shift_apply_of_not_lt_le _ _ (by omega),
+        h.val.toGTPattern.entry_eq_zero_of_le (by omega),
+        h.val.toGTPattern.entry_eq_zero_of_le (by omega)]
+    · rw [GTPattern.shift_apply_of_lt_of_le _ _ (by omega) (by omega),
+        GTPattern.shift_apply_of_lt_of_le _ _ hgt hr.le]
+      omega
+  · rw [(fixedIntegerHiveEquivLRTableauOfShift hla hmb hgc h).val.rowCount_eq_zero_of_colLen_le
+      ((DominantWeight.colLen_zero_shape_le _).trans (Nat.le_of_not_lt hr)), Nat.cast_zero]
+
+/-- Past row `n - 1` (`n ≤ r`), `fixedIntegerHiveEquivLRTableauOfShift` has zero row counts. -/
+@[simp] theorem rowCount_fixedIntegerHiveEquivLRTableauOfShift_eq_zero_of_le
+    {lam μ γ : DominantWeight n} {a b : ℤ} (hla : (lam.shift a).IsPolynomial)
+    (hmb : (μ.shift b).IsPolynomial) (hgc : (γ.shift (a + b)).IsPolynomial)
+    (h : FixedIntegerHive (productBoundary lam μ γ)) {r k : ℕ} (hnr : n ≤ r) :
+    (fixedIntegerHiveEquivLRTableauOfShift hla hmb hgc h).val.rowCount r k = 0 :=
+  (fixedIntegerHiveEquivLRTableauOfShift hla hmb hgc h).val.rowCount_eq_zero_of_colLen_le
+    ((DominantWeight.colLen_zero_shape_le _).trans hnr) k
+
+/-- Transporting a shifted Littlewood–Richardson tableau from `(a₁, b₁)` to `(a₂, b₂)` via
+`fixedIntegerHiveEquivLRTableauOfShift` preserves all off-diagonal row counts (`r ≠ k`). -/
+@[simp] theorem rowCount_fixedIntegerHiveEquivLRTableauOfShift_apply_symm_apply_of_ne
+    {lam μ γ : DominantWeight n} {a₁ b₁ a₂ b₂ : ℤ}
+    (hla₁ : (lam.shift a₁).IsPolynomial) (hmb₁ : (μ.shift b₁).IsPolynomial)
+    (hgc₁ : (γ.shift (a₁ + b₁)).IsPolynomial)
+    (hla₂ : (lam.shift a₂).IsPolynomial) (hmb₂ : (μ.shift b₂).IsPolynomial)
+    (hgc₂ : (γ.shift (a₂ + b₂)).IsPolynomial)
+    (T : LRTableau (lam.shift a₁).shape (γ.shift (a₁ + b₁)).shape (μ.shift b₁).shape)
+    {r k : ℕ} (hrk : r ≠ k) :
+    (fixedIntegerHiveEquivLRTableauOfShift hla₂ hmb₂ hgc₂
+        ((fixedIntegerHiveEquivLRTableauOfShift hla₁ hmb₁ hgc₁).symm T)).val.rowCount r k =
+      T.val.rowCount r k := by
+  let h := (fixedIntegerHiveEquivLRTableauOfShift hla₁ hmb₁ hgc₁).symm T
+  refine (Nat.cast_inj (R := ℤ)).mp ?_
+  simpa only [h, Equiv.apply_symm_apply] using
+    (natCast_rowCount_fixedIntegerHiveEquivLRTableauOfShift_of_ne hla₂ hmb₂ hgc₂ h hrk).trans
+      (natCast_rowCount_fixedIntegerHiveEquivLRTableauOfShift_of_ne hla₁ hmb₁ hgc₁ h hrk).symm
+
+/-- On the diagonal (`r < n`), transporting a shifted Littlewood–Richardson tableau from `(a₁, b₁)`
+to `(a₂, b₂)` via `fixedIntegerHiveEquivLRTableauOfShift` shifts the multiplicity of letter `r` in
+row `r` by `b₂ - b₁`. -/
+theorem natCast_rowCount_fixedIntegerHiveEquivLRTableauOfShift_apply_symm_apply_diag
+    {lam μ γ : DominantWeight n} {a₁ b₁ a₂ b₂ : ℤ}
+    (hla₁ : (lam.shift a₁).IsPolynomial) (hmb₁ : (μ.shift b₁).IsPolynomial)
+    (hgc₁ : (γ.shift (a₁ + b₁)).IsPolynomial)
+    (hla₂ : (lam.shift a₂).IsPolynomial) (hmb₂ : (μ.shift b₂).IsPolynomial)
+    (hgc₂ : (γ.shift (a₂ + b₂)).IsPolynomial)
+    (T : LRTableau (lam.shift a₁).shape (γ.shift (a₁ + b₁)).shape (μ.shift b₁).shape)
+    {r : ℕ} (hr : r < n) :
+    ((fixedIntegerHiveEquivLRTableauOfShift hla₂ hmb₂ hgc₂
+        ((fixedIntegerHiveEquivLRTableauOfShift hla₁ hmb₁ hgc₁).symm T)).val.rowCount r r : ℤ) =
+      (T.val.rowCount r r : ℤ) + (b₂ - b₁) := by
+  let h := (fixedIntegerHiveEquivLRTableauOfShift hla₁ hmb₁ hgc₁).symm T
+  have hdiag (a b : ℤ) (ha : (lam.shift a).IsPolynomial) (hb : (μ.shift b).IsPolynomial)
+      (hc : (γ.shift (a + b)).IsPolynomial) :
+      ((fixedIntegerHiveEquivLRTableauOfShift ha hb hc h).val.rowCount r r : ℤ) =
+        h.val.toGTPattern r (r + 1) + b := by
+    rw [natCast_rowCount_fixedIntegerHiveEquivLRTableauOfShift ha hb hc h hr r,
+      GTPattern.shift_apply_of_lt_of_le _ _ (Nat.lt_succ_self r) hr,
+      GTPattern.shift_apply_of_not_lt_le _ _ (by omega), sub_zero]
+  have h₁ : ((fixedIntegerHiveEquivLRTableauOfShift hla₁ hmb₁ hgc₁ h).val.rowCount r r : ℤ) =
+      (T.val.rowCount r r : ℤ) := by
+    simp only [h, Equiv.apply_symm_apply]
+  rw [hdiag a₂ b₂ hla₂ hmb₂ hgc₂, ← h₁, hdiag a₁ b₁ hla₁ hmb₁ hgc₁]
+  omega
+
+/-- Characterization of shift transport across admissible pairs `(a₁, b₁)` and `(a₂, b₂)`: a
+shifted tableau `T₂` equals the transport of `T₁` iff its off-diagonal row counts match `T₁` and
+its diagonal row counts for `r < n` shift by `b₂ - b₁`. -/
+theorem eq_fixedIntegerHiveEquivLRTableauOfShift_apply_symm_apply_iff
+    {lam μ γ : DominantWeight n} {a₁ b₁ a₂ b₂ : ℤ}
+    (hla₁ : (lam.shift a₁).IsPolynomial) (hmb₁ : (μ.shift b₁).IsPolynomial)
+    (hgc₁ : (γ.shift (a₁ + b₁)).IsPolynomial)
+    (hla₂ : (lam.shift a₂).IsPolynomial) (hmb₂ : (μ.shift b₂).IsPolynomial)
+    (hgc₂ : (γ.shift (a₂ + b₂)).IsPolynomial)
+    (T₁ : LRTableau (lam.shift a₁).shape (γ.shift (a₁ + b₁)).shape (μ.shift b₁).shape)
+    (T₂ : LRTableau (lam.shift a₂).shape (γ.shift (a₂ + b₂)).shape (μ.shift b₂).shape) :
+    T₂ = fixedIntegerHiveEquivLRTableauOfShift hla₂ hmb₂ hgc₂
+        ((fixedIntegerHiveEquivLRTableauOfShift hla₁ hmb₁ hgc₁).symm T₁) ↔
+      (∀ r k, r ≠ k → T₂.val.rowCount r k = T₁.val.rowCount r k) ∧
+        ∀ r < n, (T₂.val.rowCount r r : ℤ) = (T₁.val.rowCount r r : ℤ) + (b₂ - b₁) := by
+  refine ⟨?_, ?_⟩
+  · rintro rfl
+    exact ⟨fun _ _ hrk =>
+        rowCount_fixedIntegerHiveEquivLRTableauOfShift_apply_symm_apply_of_ne
+          hla₁ hmb₁ hgc₁ hla₂ hmb₂ hgc₂ T₁ hrk,
+      fun _ hr =>
+        natCast_rowCount_fixedIntegerHiveEquivLRTableauOfShift_apply_symm_apply_diag
+          hla₁ hmb₁ hgc₁ hla₂ hmb₂ hgc₂ T₁ hr⟩
+  · rintro ⟨hne, hdiag⟩
+    refine Subtype.ext (SkewSemistandardYoungTableau.eq_of_rowCount_eq fun r k => ?_)
+    by_cases hrk : r = k
+    · subst k
+      by_cases hr : r < n
+      · have h1 := hdiag r hr
+        have h2 :=
+          natCast_rowCount_fixedIntegerHiveEquivLRTableauOfShift_apply_symm_apply_diag
+            hla₁ hmb₁ hgc₁ hla₂ hmb₂ hgc₂ T₁ hr
+        omega
+      · have hnr : n ≤ r := Nat.le_of_not_lt hr
+        rw [T₂.val.rowCount_eq_zero_of_colLen_le
+            ((DominantWeight.colLen_zero_shape_le _).trans hnr),
+          rowCount_fixedIntegerHiveEquivLRTableauOfShift_eq_zero_of_le hla₂ hmb₂ hgc₂ _ hnr]
+    · rw [hne r k hrk,
+        rowCount_fixedIntegerHiveEquivLRTableauOfShift_apply_symm_apply_of_ne
+          hla₁ hmb₁ hgc₁ hla₂ hmb₂ hgc₂ T₁ hrk]
+
+private def lrTableauCast {A₁ A₂ B₁ B₂ C₁ C₂ : YoungDiagram}
+    (hA : A₁ = A₂) (hB : B₁ = B₂) (hC : C₁ = C₂) :
+    LRTableau A₁ B₁ C₁ ≃ LRTableau A₂ B₂ C₂ :=
+  Equiv.cast (by subst hA; subst hB; subst hC; rfl)
+
+private theorem rowCount_lrTableauCast {A₁ A₂ B₁ B₂ C₁ C₂ : YoungDiagram}
+    (hA : A₁ = A₂) (hB : B₁ = B₂) (hC : C₁ = C₂) (T : LRTableau A₁ B₁ C₁) (r k : ℕ) :
+    (lrTableauCast hA hB hC T).val.rowCount r k = T.val.rowCount r k := by
+  subst hA; subst hB; subst hC; rfl
+
+private theorem rowCount_lrTableauCast_symm {A₁ A₂ B₁ B₂ C₁ C₂ : YoungDiagram}
+    (hA : A₁ = A₂) (hB : B₁ = B₂) (hC : C₁ = C₂) (T : LRTableau A₂ B₂ C₂) (r k : ℕ) :
+    ((lrTableauCast hA hB hC).symm T).val.rowCount r k = T.val.rowCount r k := by
+  subst hA; subst hB; subst hC; rfl
+
+/-- Canonical determinant-shifted equivalence between `FixedIntegerHive (productBoundary lam μ γ)`
+and Littlewood–Richardson tableaux of shapes `lam.detShiftShape` and `μ.detShiftShape`, whenever
+`lam.detShift + μ.detShift ≤ γ.detShift`. -/
+def fixedIntegerHiveDetShiftEquivLRTableau {lam μ γ : DominantWeight n}
+    (hdet : lam.detShift + μ.detShift ≤ γ.detShift) :
+    FixedIntegerHive (productBoundary lam μ γ) ≃
+      LRTableau lam.detShiftShape
+        (γ.shift (-(lam.detShift + μ.detShift))).shape μ.detShiftShape :=
+  have hgc : (γ.shift (-lam.detShift + -μ.detShift)).IsPolynomial := by
+    rw [← neg_add]
+    exact DominantWeight.isPolynomial_shift_neg_of_le_detShift hdet
+  (fixedIntegerHiveEquivLRTableauOfShift lam.isPolynomial_shift_neg_detShift
+    μ.isPolynomial_shift_neg_detShift hgc).trans
+    (lrTableauCast
+      (by rw [← shape_weightOfShape lam.colLen_zero_detShiftShape_le,
+        lam.weightOfShape_detShiftShape])
+      (by rw [neg_add])
+      (by rw [← shape_weightOfShape μ.colLen_zero_detShiftShape_le,
+        μ.weightOfShape_detShiftShape]))
+
+/-- The hive of a determinant-shifted Littlewood–Richardson tableau `T` takes the value
+`λ₀ + ⋯ + λⱼ₋₁ + (∑_{k < i, r < j} T.rowCount r k) + i * μ.detShift` at the product-chart
+vertex `(i, j)`. -/
+@[simp]
+theorem fixedIntegerHiveDetShiftEquivLRTableau_symm_apply_ofChart {lam μ γ : DominantWeight n}
+    (hdet : lam.detShift + μ.detShift ≤ γ.detShift)
+    (T : LRTableau lam.detShiftShape
+      (γ.shift (-(lam.detShift + μ.detShift))).shape μ.detShiftShape)
+    {i j : ℕ} (hij : i ≤ j) (hj : j ≤ n) :
+    ((fixedIntegerHiveDetShiftEquivLRTableau hdet).symm T).val (Vertex.ofChart n i j hij hj) =
+      prefixSum j lam.val + ∑ k ∈ range i, ∑ r ∈ range j, (T.val.rowCount r k : ℤ) +
+        (i : ℤ) * μ.detShift := by
+  simp only [fixedIntegerHiveDetShiftEquivLRTableau, Equiv.symm_trans_apply,
+    fixedIntegerHiveEquivLRTableauOfShift_symm_apply_ofChart, rowCount_lrTableauCast_symm]
+  ring
+
+/-- The determinant-shifted Littlewood–Richardson tableau of a hive `h` has
+`(h.val.toGTPattern.shift (-μ.detShift)) k (r + 1) - (h.val.toGTPattern.shift (-μ.detShift)) k r`
+letters `k` in each row `r < n`. -/
+theorem natCast_rowCount_fixedIntegerHiveDetShiftEquivLRTableau {lam μ γ : DominantWeight n}
+    (hdet : lam.detShift + μ.detShift ≤ γ.detShift)
+    (h : FixedIntegerHive (productBoundary lam μ γ)) {r : ℕ} (hr : r < n) (k : ℕ) :
+    ((fixedIntegerHiveDetShiftEquivLRTableau hdet h).val.rowCount r k : ℤ) =
+      (h.val.toGTPattern.shift (-μ.detShift)) k (r + 1) -
+        (h.val.toGTPattern.shift (-μ.detShift)) k r := by
+  simp only [fixedIntegerHiveDetShiftEquivLRTableau, Equiv.trans_apply, rowCount_lrTableauCast,
+    natCast_rowCount_fixedIntegerHiveEquivLRTableauOfShift _ _ _ h hr k]
+
+open scoped Classical in
+/-- **Littlewood–Richardson formula for `hiveCount` on arbitrary signed dominant weights** via the
+canonical determinant-twist decomposition. -/
+theorem hiveCount_productBoundary (lam μ γ : DominantWeight n) :
+    hiveCount (productBoundary lam μ γ) =
+      if lam.detShift + μ.detShift ≤ γ.detShift then
+        Nat.card (LRTableau lam.detShiftShape
+          (γ.shift (-(lam.detShift + μ.detShift))).shape μ.detShiftShape)
+      else 0 := by
+  split_ifs with hdet
+  · rw [← natCard_fixedIntegerHive]
+    exact Nat.card_congr (fixedIntegerHiveDetShiftEquivLRTableau hdet)
+  · exact hiveCount_eq_zero_iff.mpr ⟨fun ⟨_, hb⟩ => hdet (detShift_le_of_productBoundary hb)⟩
+
+open scoped Classical in
+/-- With trivial first input weight `0`, `productBoundary 0 μ γ` has one integer hive when `γ = μ`
+and none otherwise. -/
+theorem hiveCount_productBoundary_zero_left (μ γ : DominantWeight n) :
+    hiveCount (productBoundary 0 μ γ) = if γ = μ then 1 else 0 := by
+  rw [← hiveCount_productBoundary_shift 0 μ γ 0 (-μ.detShift), zero_add,
+    DominantWeight.shift_zero,
+    hiveCount_productBoundary_of_isPolynomial DominantWeight.isPolynomial_zero
+      μ.isPolynomial_shift_neg_detShift,
+    DominantWeight.shape_zero, natCard_lrTableau_bot_left]
+  rcases eq_or_ne γ μ with rfl | h
+  · simp [γ.isPolynomial_shift_neg_detShift]
+  · simp only [h, ↓reduceIte]
+    split_ifs with hp hm
+    · exfalso
+      apply h
+      have heq : γ.shift (-μ.detShift) = μ.shift (-μ.detShift) := by
+        rw [← weightOfShape_shape hp, ← weightOfShape_shape μ.isPolynomial_shift_neg_detShift, hm]
+      simpa using congrArg (fun w : DominantWeight n => w.shift μ.detShift) heq
+    · rfl
+    · rfl
+
+end Signed
 
 end Hive
 

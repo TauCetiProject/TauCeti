@@ -11,7 +11,7 @@ public import TauCeti.Geometry.Symplectic.Manifold.JHolomorphic
 public import TauCeti.Geometry.Symplectic.Manifold.TwoForm
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
 import TauCeti.Geometry.Manifold.MFDeriv.Basic
-import TauCeti.Geometry.Manifold.VectorBundle.Hom
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
 
 /-!
 # Descending almost complex structures along local diffeomorphisms
@@ -101,14 +101,6 @@ variable {E H M E' H' N : Type*}
   [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'}
   [TopologicalSpace N] [ChartedSpace H' N]
   {q : M → N}
-
-/-- An almost complex structure takes the same value at equal base points. Every tangent space of
-`M` is the model space `E`, so a tangent vector at `y` is also a tangent vector at any `y' = y`, and
-this statement typechecks. -/
-private theorem apply_of_eq (J : SmoothAlmostComplexStructure I M) {y y' : M} (h : y = y')
-    (w : TangentSpace I y) : J y w = J y' w := by
-  subst h
-  rfl
 
 section Deck
 
@@ -499,7 +491,7 @@ theorem mfderiv_localPullback_apply_of_comp_eq {g : M → M} {x : M}
   apply (hq.isInvertible_mfderiv (by simp) (g x)).injective
   rw [hchain, mfderiv_localPullback_apply, mfderiv_localPullback_apply, hchain]
   -- The base points `q x` and `q (g x)` agree, so both sides are `K` at that point.
-  exact apply_of_eq K hqx.symm _
+  exact K.apply_congr hqx.symm _
 
 /-- The pullback of `K` respects the identifications of `q`: tangent vectors with the same image
 under the differentials of `q` are sent by the pullback to vectors with the same image. This is
@@ -510,7 +502,7 @@ theorem mfderiv_localPullback_apply_eq {x x' : M} (v : TangentSpace I x)
     mfderiv I I' q x (localPullback hq K x v) = mfderiv I I' q x' (localPullback hq K x' v') := by
   rw [mfderiv_localPullback_apply, mfderiv_localPullback_apply, ← hvv']
   -- The base points `q x` and `q x'` agree, so both sides are `K` at that point.
-  exact apply_of_eq K hxx' _
+  exact K.apply_congr hxx' _
 
 /-- Descending the pullback of `K` along a surjective local diffeomorphism recovers `K`. -/
 @[simp]
@@ -530,3 +522,45 @@ theorem localPullback_descend [FiniteDimensional ℝ E'] (hsurj : Surjective q)
   ((eq_localPullback_iff hq _ J).2 fun x v ↦ (descend_apply_mfderiv hq hsurj J hJ x v).symm).symm
 
 end TauCeti.SmoothAlmostComplexStructure
+
+/-! ### Maps out of the target of a pseudoholomorphic local diffeomorphism -/
+
+namespace TauCeti
+
+variable {E H M E' H' N E'' H'' P : Type*}
+  [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
+  [NormedAddCommGroup E'] [NormedSpace ℝ E'] [TopologicalSpace H']
+  {I' : ModelWithCorners ℝ E' H'} [TopologicalSpace N] [ChartedSpace H' N] [IsManifold I' ∞ N]
+  [NormedAddCommGroup E''] [NormedSpace ℝ E''] [TopologicalSpace H'']
+  {I'' : ModelWithCorners ℝ E'' H''} [TopologicalSpace P] [ChartedSpace H'' P]
+  [IsManifold I'' ∞ P] {J : SmoothAlmostComplexStructure I M}
+  {K : SmoothAlmostComplexStructure I' N} {L : SmoothAlmostComplexStructure I'' P} {q : M → N}
+  {v : N → P} {x : M}
+
+/-- **Pseudoholomorphic maps out of the target of a local diffeomorphism.** Let `q` be a local
+diffeomorphism at `x`, pseudoholomorphic there from `J` to `K`. For a map `v` out of the target of
+`q`, `v ∘ q` is pseudoholomorphic at `x` exactly when `v` is pseudoholomorphic at `q x`: near `q x`,
+`v` is `v ∘ q` read through the local inverse of `q`, which is pseudoholomorphic. -/
+theorem _root_.IsLocalDiffeomorphAt.isPseudoholomorphicAt_comp_iff
+    (hq : IsLocalDiffeomorphAt I I' ∞ q x) (hJK : IsPseudoholomorphicAt J K q x) :
+    IsPseudoholomorphicAt J L (v ∘ q) x ↔ IsPseudoholomorphicAt K L v (q x) := by
+  refine ⟨fun hvq ↦ ?_, fun hv ↦ hv.comp hJK⟩
+  set s := hq.localInverse
+  have hsx : s (q x) = x := hq.localInverse_left_inv hq.localInverse_mem_target
+  -- The local inverse `s` is pseudoholomorphic at `q x`, since `q ∘ s` is the identity near `q x`
+  -- and `q` has injective differential.
+  have hs : IsPseudoholomorphicAt K J s (q x) := by
+    refine IsPseudoholomorphicAt.of_comp ((isPseudoholomorphicAt_id K (q x)).congr_of_eventuallyEq
+      hq.localInverse_eventuallyEq_right) (by rwa [hsx]) ?_
+      (hq.mdifferentiableAt_localInverse (by simp))
+    rw [hsx]
+    exact (hq.isInvertible_mfderiv (by simp)).injective
+  have hvq' : IsPseudoholomorphicAt J L (v ∘ q) (s (q x)) := by rwa [hsx]
+  -- Near `q x`, the map `v` is `(v ∘ q) ∘ s`.
+  refine (hvq'.comp hs).congr_of_eventuallyEq ?_
+  filter_upwards [hq.localInverse_eventuallyEq_right] with y hy
+  simp only [Function.comp_apply, id_eq] at hy ⊢
+  rw [hy]
+
+end TauCeti

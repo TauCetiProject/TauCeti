@@ -8,6 +8,7 @@ module
 public import Mathlib.GroupTheory.FreeGroup.Basic
 public import Mathlib.LinearAlgebra.Matrix.SpecialLinearGroup
 
+import TauCeti.GroupTheory.FreeGroup.ConjugateBasis
 import TauCeti.GroupTheory.FreeGroup.PingPong
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Transvection
 
@@ -21,8 +22,9 @@ reverse. In Mathlib's vocabulary, `A` and `B` are the transvections
 `Matrix.SpecialLinearGroup.transvection` with parameter `2` at the positions `(0, 1)` and
 `(1, 0)`.
 
-The conjugates `Bᵏ A B⁻ᵏ`, for `k` ranging over any set of distinct integers, also freely
-generate a free subgroup. Hence every free group of countable rank embeds in `SL(2, ℤ)`.
+The conjugates `Bᵏ A B⁻ᵏ`, for an indexed family of exponents `k : ι → ℤ`, freely generate a free
+subgroup (meaning their `FreeGroup.lift` is injective) if and only if `k` is injective. Hence every
+free group of countable rank embeds in `SL(2, ℤ)`.
 
 Linearity over the Noetherian ring `ℤ` is the input from which equational Noetherianity of free
 groups of finite rank follows, through the Hilbert basis theorem.
@@ -32,12 +34,13 @@ groups of finite rank follows, through the Hilbert basis theorem.
 * `TauCeti.injective_freeGroup_lift_transvection_of_two_le_abs`: Sanov's theorem, in the general
   form over a linearly ordered commutative ring: the transvections with parameters `c`, `d`,
   `2 ≤ |c|`, `2 ≤ |d|`, freely generate a free subgroup of `SL(2, R)`.
-* `TauCeti.injective_freeGroup_lift_conj_transvection_of_two_le_abs`: the conjugates `Bᵏ A B⁻ᵏ`
-  for distinct `k` freely generate a free subgroup of `SL(2, R)`.
+* `TauCeti.injective_freeGroup_lift_conj_transvection_iff_of_two_le_abs`: the conjugates
+  `Bᵏ⁽ⁱ⁾ A B⁻ᵏ⁽ⁱ⁾` freely generate a free subgroup of `SL(2, R)` (have injective `FreeGroup.lift`)
+  if and only if `k` is injective.
 * `TauCeti.injective_freeGroup_lift_transvection_two`: Sanov's theorem, `A` and `B` freely
   generate a free subgroup of `SL(2, ℤ)`.
-* `TauCeti.injective_freeGroup_lift_conj_transvection_two`: the conjugates `Bᵏ A B⁻ᵏ` for
-  distinct `k` freely generate a free subgroup of `SL(2, ℤ)`.
+* `TauCeti.injective_freeGroup_lift_conj_transvection_two_iff`: the conjugates `Bᵏ⁽ⁱ⁾ A B⁻ᵏ⁽ⁱ⁾`
+  freely generate a free subgroup of `SL(2, ℤ)` if and only if `k` is injective.
 * `TauCeti.exists_injective_freeGroup_SL`: every free group of countable rank embeds in
   `SL(2, ℤ)`.
 
@@ -104,18 +107,19 @@ theorem injective_freeGroup_lift_transvection_of_two_le_abs {c d : R} (hc : 2 �
     (fun _ hn => transvection_zpow_smul_subset _ hc hn)
     (fun _ hn => transvection_zpow_smul_subset _ hd hn)
 
-/-- For distinct integers `k i`, the conjugates `Bᵏ⁽ⁱ⁾ A B⁻ᵏ⁽ⁱ⁾` of `A = [[1, c], [0, 1]]` by
-powers of `B = [[1, 0], [d, 1]]`, with `2 ≤ |c|` and `2 ≤ |d|`, freely generate a free subgroup
-of `SL(2, R)`. -/
-theorem injective_freeGroup_lift_conj_transvection_of_two_le_abs {ι : Type*} {k : ι → ℤ}
-    (hk : Function.Injective k) {c d : R} (hc : 2 ≤ |c|) (hd : 2 ≤ |d|) :
+/-- For a family of exponents `k : ι → ℤ`, the conjugates `Bᵏ⁽ⁱ⁾ A B⁻ᵏ⁽ⁱ⁾` of
+`A = [[1, c], [0, 1]]` by powers of `B = [[1, 0], [d, 1]]`, with `2 ≤ |c|` and `2 ≤ |d|`, freely
+generate a free subgroup of `SL(2, R)` (that is, their `FreeGroup.lift` is injective) if and only
+if `k` is injective. -/
+theorem injective_freeGroup_lift_conj_transvection_iff_of_two_le_abs {ι : Type*} {k : ι → ℤ}
+    {c d : R} (hc : 2 ≤ |c|) (hd : 2 ≤ |d|) :
     Function.Injective (FreeGroup.lift fun i =>
       transvection (one_ne_zero : (1 : Fin 2) ≠ 0) d ^ k i *
         transvection (zero_ne_one : (0 : Fin 2) ≠ 1) c *
-          (transvection (one_ne_zero : (1 : Fin 2) ≠ 0) d ^ k i)⁻¹) :=
-  FreeGroup.injective_lift_conj_zpow_of_ping_pong ⟨![1, 0], by simp⟩ (disjoint_cones R)
-    (fun _ hn => transvection_zpow_smul_subset _ hc hn)
-    (fun _ hn => transvection_zpow_smul_subset _ hd hn) hk
+          (transvection (one_ne_zero : (1 : Fin 2) ≠ 0) d ^ k i)⁻¹) ↔
+      Function.Injective k :=
+  injective_freeGroup_lift_conj_zpow_iff
+    (injective_freeGroup_lift_transvection_of_two_le_abs hc hd)
 
 /-- **Sanov's theorem.** The matrices `[[1, 2], [0, 1]]` and `[[1, 0], [2, 1]]` freely generate
 a free subgroup of rank two of `SL(2, ℤ)`. This is the case `R = ℤ`, `c = d = 2` of
@@ -125,22 +129,23 @@ theorem injective_freeGroup_lift_transvection_two :
       transvection (one_ne_zero : (1 : Fin 2) ≠ 0) (2 : ℤ)]) :=
   injective_freeGroup_lift_transvection_of_two_le_abs (by norm_num) (by norm_num)
 
-/-- For distinct integers `k i`, the conjugates `Bᵏ⁽ⁱ⁾ A B⁻ᵏ⁽ⁱ⁾` of `A = [[1, 2], [0, 1]]` by
-powers of `B = [[1, 0], [2, 1]]` freely generate a free subgroup of `SL(2, ℤ)`. This is the case
-`R = ℤ`, `c = d = 2` of `injective_freeGroup_lift_conj_transvection_of_two_le_abs`. -/
-theorem injective_freeGroup_lift_conj_transvection_two {ι : Type*} {k : ι → ℤ}
-    (hk : Function.Injective k) :
+/-- For a family of exponents `k : ι → ℤ`, the conjugates `Bᵏ⁽ⁱ⁾ A B⁻ᵏ⁽ⁱ⁾` of
+`A = [[1, 2], [0, 1]]` by powers of `B = [[1, 0], [2, 1]]` freely generate a free subgroup of
+`SL(2, ℤ)` (that is, their `FreeGroup.lift` is injective) if and only if `k` is injective. This is
+the case `R = ℤ`, `c = d = 2` of `injective_freeGroup_lift_conj_transvection_iff_of_two_le_abs`. -/
+theorem injective_freeGroup_lift_conj_transvection_two_iff {ι : Type*} {k : ι → ℤ} :
     Function.Injective (FreeGroup.lift fun i =>
       transvection (one_ne_zero : (1 : Fin 2) ≠ 0) (2 : ℤ) ^ k i *
         transvection (zero_ne_one : (0 : Fin 2) ≠ 1) (2 : ℤ) *
-          (transvection (one_ne_zero : (1 : Fin 2) ≠ 0) (2 : ℤ) ^ k i)⁻¹) :=
-  injective_freeGroup_lift_conj_transvection_of_two_le_abs hk (by norm_num) (by norm_num)
+          (transvection (one_ne_zero : (1 : Fin 2) ≠ 0) (2 : ℤ) ^ k i)⁻¹) ↔
+      Function.Injective k :=
+  injective_freeGroup_lift_conj_transvection_iff_of_two_le_abs (by norm_num) (by norm_num)
 
 /-- **Free groups of countable rank are linear over `ℤ`.** Every free group on a countable basis
 embeds in `SL(2, ℤ)`. -/
 theorem exists_injective_freeGroup_SL (ι : Type*) [Countable ι] :
     ∃ f : FreeGroup ι →* SL(2, ℤ), Function.Injective f := by
   obtain ⟨k, hk⟩ := Countable.exists_injective_nat ι
-  exact ⟨_, injective_freeGroup_lift_conj_transvection_two (Nat.cast_injective.comp hk)⟩
+  exact ⟨_, injective_freeGroup_lift_conj_transvection_two_iff.2 (Nat.cast_injective.comp hk)⟩
 
 end TauCeti

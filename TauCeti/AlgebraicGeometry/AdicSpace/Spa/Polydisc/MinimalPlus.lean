@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.Integral
-public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.Polydisc.GaussPoint
+public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.Polydisc.GaussPoint.Basic
 
 import TauCeti.RingTheory.Huber.WeightedRestrictedSeries.PairOfDefinition
 import TauCeti.RingTheory.Huber.WeightedRestrictedSeries.PowerBounded
@@ -363,8 +363,8 @@ private theorem valuation_le_one_of_isPowerBounded {v : Spv 𝒯}
   rw [Polynomial.eval₂_eq_sum_range]
   refine Valuation.map_sum_le _ fun n _ ↦ ?_
   rw [map_mul, map_pow]
-  refine mul_le_one' (valuation_le_one_of_mem_spa hv (weightedC_mem_closedDiscMinimalPlus ?_))
-    (pow_le_one' hT n)
+  refine mul_le_one (valuation_le_one_of_mem_spa hv (weightedC_mem_closedDiscMinimalPlus ?_))
+    (pow_le_one hT n)
   -- `p.coeff n` is within distance `1` of the coefficient `aₙ` of `f`, which has norm `≤ 1`
   exact (norm_le_max_norm_sub _ _).trans (max_le (hcoeff n) (hpa n).le)
 

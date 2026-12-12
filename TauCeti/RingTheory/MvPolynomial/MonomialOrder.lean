@@ -9,6 +9,8 @@ public import Mathlib.RingTheory.AlgebraicIndependent.Defs
 public import Mathlib.RingTheory.MvPolynomial.MonomialOrder
 public import TauCeti.Algebra.MvPolynomial.Variables
 public import TauCeti.Data.Finsupp.MonomialOrder.Refinement
+import TauCeti.Algebra.Polynomial.Coeff.ToMvPolynomial
+import TauCeti.Data.Finsupp.MonomialOrder.Basic
 
 /-!
 # Leading monomials for a monomial order
@@ -18,8 +20,9 @@ This file collects facts about leading monomials of multivariate polynomials for
 multiple, the cancellation of leading terms by an S-polynomial, the behaviour of leading data
 under a change of coefficients, leading data of the weighted homogeneous component containing
 the leading monomial, the top weighted part of a binomial lifted by terms of lower weight, leading
-data of renamed polynomials, elimination orders and the lexicographic ones among them, agreement
-of leading exponents under two monomial orders, leading data for nonnegative weight refinements,
+data of renamed polynomials and of polynomials placed in one variable, elimination orders and the
+lexicographic ones among them, agreement of leading exponents under two monomial orders, leading
+data for nonnegative weight refinements,
 normalization to leading coefficient one over a field, leading exponents of substitutions of
 nonzero families, leading data of substitutions of
 monic families, cancellation of substituted monic binomials, and algebraic independence from
@@ -54,6 +57,9 @@ the images of the generators of the Lazard ring in a polynomial ring.
   coefficient of `X^(deg f)`, then `f - q` has smaller degree than `f`.
 * `MvPolynomial.monomial_mem_iff_monomial_one_mem`: a set closed under scalar multiplication
   contains `c X^a` for a unit `c` if and only if it contains `X^a`.
+* `MvPolynomial.X_pow_ne_zero`, `MonomialOrder.degree_X_pow`, `MonomialOrder.leadingCoeff_X_pow`
+  and `MonomialOrder.monic_X_pow`: over a nontrivial semiring `X i ^ k` is nonzero with leading
+  monomial `single i k`, and it is monic for every monomial order.
 * `MonomialOrder.leadingTerm_mem_iff`: a set closed under scalar multiplication contains the
   leading term of a polynomial with unit leading coefficient if and only if it contains its
   leading monomial.
@@ -79,15 +85,28 @@ the images of the generators of the Lazard ring in a polynomial ring.
   relabeling is injective by `MonomialOrder.injective_of_forall_toSyn_le_iff`.
 * `MonomialOrder.exists_rename_eq_of_coe_support_degree_subset`: for an elimination order, a
   polynomial whose leading monomial only involves the variables `e τ` is a renamed polynomial.
+* `MonomialOrder.degree_toMvPolynomial`, `MonomialOrder.leadingCoeff_toMvPolynomial` and
+  `MonomialOrder.monic_toMvPolynomial_iff`: a polynomial placed in the coordinate `Xᵢ` has leading
+  exponent `Finsupp.single i p.natDegree` and leading coefficient `p.leadingCoeff`.
 * `MonomialOrder.coe_support_subset_of_lex_le`: monomials supported in an upper set of variables
   form a lower set for the lexicographic order.
+* `MonomialOrder.exists_toMvPolynomial_eq_of_lex_degree_eq_single`: for the lexicographic order,
+  a polynomial whose leading monomial is `Xⱼ ^ e` for the smallest variable `Xⱼ` is a polynomial
+  of natural degree `e` in `Xⱼ` alone.
+* `MonomialOrder.lex_degree_X_sub_toMvPolynomial` and
+  `MonomialOrder.lex_monic_X_sub_toMvPolynomial`: for the lexicographic order and `i < j`, the
+  polynomial `Xᵢ - q(Xⱼ)` is monic, and it has leading monomial `Xᵢ` when the coefficient ring is
+  nontrivial.
 * `MonomialOrder.weight_degree_weightRefinement`: the refined leading exponent has maximal
   weight. `MonomialOrder.degree_weightRefinement`, `MonomialOrder.leadingCoeff_weightRefinement`
   and `MonomialOrder.leadingTerm_weightRefinement` identify its leading data with those of the
   maximal-weight component in the original order.
 * `MonomialOrder.monicNormalize`: over a field, a polynomial divided by its leading coefficient,
   monic with the same leading exponent when the polynomial is nonzero
-  (`MonomialOrder.monic_monicNormalize`, `MonomialOrder.degree_monicNormalize`).
+  (`MonomialOrder.monic_monicNormalize`, `MonomialOrder.degree_monicNormalize`), together with
+  leading-term recovery from a weighted component equal to `X^(m.degree f)`
+  (`MonomialOrder.ne_zero_of_weightedHomogeneousComponent_monicNormalize_eq`,
+  `MonomialOrder.weightedHomogeneousComponent_eq_leadingTerm_of_monicNormalize`).
 * `MonomialOrder.monic_aeval_monomial_one`, `MonomialOrder.degree_aeval_monomial_one`: for a
   family `c` of monic polynomials, `∏ i, c i ^ w i` is monic with leading exponent
   `A w = ∑ i, w i • m.degree (c i)`.
@@ -118,6 +137,12 @@ theorem MvPolynomial.monomial_mem_iff_monomial_one_mem {σ R S : Type*} [CommSem
   rw [h]
   refine ⟨fun hu => ?_, SMulMemClass.smul_mem _⟩
   simpa [smul_smul] using SMulMemClass.smul_mem ((u⁻¹ : Rˣ) : R) hu
+
+/-- Over a nontrivial semiring, the powers of a variable are nonzero. -/
+theorem MvPolynomial.X_pow_ne_zero {σ R : Type*} [CommSemiring R] [Nontrivial R] (i : σ) (k : ℕ) :
+    (X i ^ k : MvPolynomial σ R) ≠ 0 := by
+  rw [X_pow_eq_monomial, Ne, monomial_eq_zero]
+  exact one_ne_zero
 
 namespace MonomialOrder
 
@@ -249,6 +274,29 @@ theorem monomial_one_mul_sub_smul_eq_monomial_mul_sPolynomial [CommRing R] {a : 
   have hc : ((u₀⁻¹ : Rˣ) : R) * m.leadingCoeff b₀ = 1 := by rw [← hu₀, Units.inv_mul]
   simp only [sPolynomial_def, mul_sub, ← mul_assoc, monomial_mul_monomial, smul_eq_C_mul,
     C_mul_monomial, e₁, e₂, hc, mul_comm (m.leadingCoeff b)]
+
+section XPow
+
+variable [CommSemiring R]
+
+/-- Over a nontrivial semiring, the leading monomial of `X i ^ k` is `single i k`, for every
+monomial order. This is the power form of Mathlib's `MonomialOrder.degree_X`. -/
+theorem degree_X_pow [Nontrivial R] (i : σ) (k : ℕ) :
+    m.degree (X i ^ k : MvPolynomial σ R) = Finsupp.single i k := by
+  classical
+  rw [X_pow_eq_monomial, degree_monomial]
+  simp
+
+/-- The leading coefficient of `X i ^ k` is `1`, for every monomial order. -/
+theorem leadingCoeff_X_pow (i : σ) (k : ℕ) : m.leadingCoeff (X i ^ k : MvPolynomial σ R) = 1 := by
+  rw [X_pow_eq_monomial, leadingCoeff_monomial]
+
+/-- The powers of a variable are monic, for every monomial order. -/
+@[simp]
+theorem monic_X_pow (i : σ) (k : ℕ) : m.Monic (X i ^ k : MvPolynomial σ R) :=
+  m.leadingCoeff_X_pow i k
+
+end XPow
 
 section Map
 
@@ -533,6 +581,75 @@ theorem exists_rename_eq_of_coe_support_degree_subset
 
 end Rename
 
+section ToMvPolynomial
+
+variable [CommSemiring R]
+
+/-- For every monomial order, the leading exponent of a polynomial placed in the coordinate `Xᵢ`
+is `Finsupp.single i p.natDegree`, the exponent of the monomial `Xᵢ ^ p.natDegree`. -/
+@[simp]
+theorem degree_toMvPolynomial (p : Polynomial R) (i : σ) :
+    m.degree (p.toMvPolynomial i) = Finsupp.single i p.natDegree := by
+  rcases eq_or_ne p 0 with rfl | hp
+  · simp
+  apply m.toSyn.injective
+  refine le_antisymm (m.degree_le_iff.2 fun c hc ↦ ?_) (m.le_degree ?_)
+  · obtain ⟨e, he, rfl⟩ := Polynomial.mem_support_toMvPolynomial.1 hc
+    exact m.toSyn_monotone (Finsupp.single_mono (Polynomial.le_natDegree_of_mem_supp e he))
+  · rw [MvPolynomial.mem_support_iff, Polynomial.coeff_toMvPolynomial_single]
+    exact Polynomial.leadingCoeff_ne_zero.2 hp
+
+/-- For every monomial order, the leading coefficient of a polynomial placed in the coordinate
+`Xᵢ` is its leading coefficient. -/
+@[simp]
+theorem leadingCoeff_toMvPolynomial (p : Polynomial R) (i : σ) :
+    m.leadingCoeff (p.toMvPolynomial i) = p.leadingCoeff := by
+  rw [leadingCoeff, degree_toMvPolynomial, Polynomial.coeff_toMvPolynomial_single,
+    Polynomial.leadingCoeff]
+
+/-- For every monomial order, a polynomial placed in the coordinate `Xᵢ` is monic exactly when it
+is monic as a polynomial. -/
+@[simp]
+theorem monic_toMvPolynomial_iff {p : Polynomial R} {i : σ} :
+    m.Monic (p.toMvPolynomial i) ↔ p.Monic := by
+  rw [Monic, leadingCoeff_toMvPolynomial, Polynomial.Monic]
+
+end ToMvPolynomial
+
+section XPowSubC
+
+variable [CommRing R]
+
+/-- For every monomial order and a nontrivial coefficient ring, the leading exponent of
+`Xᵢ ^ n - a` is that of `Xᵢ ^ n`. -/
+@[simp]
+theorem degree_X_pow_sub_C [Nontrivial R] (n : ℕ) (i : σ) (a : R) :
+    m.degree (X i ^ n - C a) = Finsupp.single i n := by
+  have h := m.degree_toMvPolynomial (Polynomial.X ^ n - Polynomial.C a) i
+  rwa [map_sub, map_pow, Polynomial.toMvPolynomial_X, Polynomial.toMvPolynomial_C,
+    Polynomial.natDegree_X_pow_sub_C] at h
+
+/-- For every monomial order and `n ≠ 0`, the polynomial `Xᵢ ^ n - a` is monic. -/
+@[simp]
+theorem monic_X_pow_sub_C {n : ℕ} (hn : n ≠ 0) (i : σ) (a : R) : m.Monic (X i ^ n - C a) := by
+  have h := (m.monic_toMvPolynomial_iff (i := i)).2 (Polynomial.monic_X_pow_sub_C a hn)
+  rwa [map_sub, map_pow, Polynomial.toMvPolynomial_X, Polynomial.toMvPolynomial_C] at h
+
+/-- For every monomial order and a nontrivial coefficient ring, the leading exponent of
+`Xᵢ ^ n - 1` is that of `Xᵢ ^ n`. -/
+@[simp]
+theorem degree_X_pow_sub_one [Nontrivial R] (n : ℕ) (i : σ) :
+    m.degree (X i ^ n - 1 : MvPolynomial σ R) = Finsupp.single i n := by
+  simpa using m.degree_X_pow_sub_C n i (1 : R)
+
+/-- For every monomial order and `n ≠ 0`, the polynomial `Xᵢ ^ n - 1` is monic. -/
+@[simp]
+theorem monic_X_pow_sub_one {n : ℕ} (hn : n ≠ 0) (i : σ) :
+    m.Monic (X i ^ n - 1 : MvPolynomial σ R) := by
+  simpa using m.monic_X_pow_sub_C hn i (1 : R)
+
+end XPowSubC
+
 section Lex
 
 /-- For the lexicographic order, the monomials supported in an upper set of variables form a
@@ -552,6 +669,49 @@ theorem coe_support_subset_of_lex_le [LinearOrder σ] [WellFoundedGT σ] {s : Se
   have hji : j < i := lt_of_not_ge fun hij ↦ hjs (hs hij hbi)
   have hbj : b j = 0 := Finsupp.notMem_support_iff.1 fun h ↦ hjs (hb h)
   exact (Finsupp.mem_support_iff.1 hj) ((hi j hji).trans hbj)
+
+variable [LinearOrder σ] [WellFoundedGT σ]
+
+/-- For the lexicographic order, a polynomial whose leading exponent is `Finsupp.single j e`, for
+the smallest variable `Xⱼ`, is a polynomial of natural degree `e` in `Xⱼ` alone. -/
+theorem exists_toMvPolynomial_eq_of_lex_degree_eq_single [CommSemiring R] {j : σ} (hj : IsMax j)
+    {p : MvPolynomial σ R} {e : ℕ} (hp : lex.degree p = Finsupp.single j e) :
+    ∃ s : Polynomial R, s.natDegree = e ∧ s.toMvPolynomial j = p := by
+  -- The monomials below a power of `Xⱼ` are powers of `Xⱼ`, so `p` is renamed from one variable.
+  have hj' : Set.Ici j = Set.range fun _ : Unit ↦ j := by
+    rw [Set.range_const, Set.Ici_eq_singleton_iff_isTop]
+    exact hj.isTop
+  have helim (a b : σ →₀ ℕ) (hab : a ≼[lex] b) (hb : ↑b.support ⊆ Set.range fun _ : Unit ↦ j) :
+      ↑a.support ⊆ Set.range fun _ : Unit ↦ j := by
+    rw [← hj'] at hb ⊢
+    exact coe_support_subset_of_lex_le (IsUpperSet.Ici j) hab hb
+  have hdeg : ↑(lex.degree p).support ⊆ Set.range fun _ : Unit ↦ j := by
+    rw [hp, Set.range_const, ← Finset.coe_singleton, Finset.coe_subset]
+    exact Finsupp.support_single_subset
+  obtain ⟨g, rfl⟩ := exists_rename_eq_of_coe_support_degree_subset helim hdeg
+  have hs : (MvPolynomial.uniqueAlgEquiv R Unit g).toMvPolynomial j = rename (fun _ ↦ j) g := by
+    simp only [Polynomial.toMvPolynomial_eq_rename_comp, AlgHom.coe_comp, AlgEquiv.coe_toAlgHom,
+      Function.comp_apply, AlgEquiv.symm_apply_apply]
+  refine ⟨_, Finsupp.single_injective j ?_, hs⟩
+  rw [← degree_toMvPolynomial lex, hs, hp]
+
+variable [CommRing R]
+
+/-- For the lexicographic order, `i < j` and a nontrivial coefficient ring, the leading exponent of
+`Xᵢ - q(Xⱼ)` is that of `Xᵢ`. -/
+@[simp]
+theorem lex_degree_X_sub_toMvPolynomial [Nontrivial R] {i j : σ} (hij : i < j) (q : Polynomial R) :
+    lex.degree (X i - q.toMvPolynomial j) = Finsupp.single i 1 := by
+  have hlt := single_lex_lt_single_of_lt hij q.natDegree one_ne_zero
+  rw [degree_sub_of_lt (by simpa [degree_X] using hlt), degree_X]
+
+/-- For the lexicographic order and `i < j`, the polynomial `Xᵢ - q(Xⱼ)` is monic. -/
+@[simp]
+theorem lex_monic_X_sub_toMvPolynomial {i j : σ} (hij : i < j) (q : Polynomial R) :
+    lex.Monic (X i - q.toMvPolynomial j) := by
+  nontriviality R
+  have hlt := single_lex_lt_single_of_lt hij q.natDegree one_ne_zero
+  rw [Monic, leadingCoeff_sub_of_lt (by simpa [degree_X] using hlt), leadingCoeff_X]
 
 end Lex
 
@@ -598,6 +758,12 @@ theorem C_leadingCoeff_mul_monicNormalize (f : MvPolynomial σ k) :
   rw [monicNormalize_def, ← mul_assoc, ← C_mul, mul_inv_cancel₀ (m.leadingCoeff_ne_zero_iff.2 hf),
     C_1, one_mul]
 
+/-- Scaling the normalization of `f` by the leading coefficient of `f` recovers `f`. -/
+@[simp]
+theorem leadingCoeff_smul_monicNormalize (f : MvPolynomial σ k) :
+    m.leadingCoeff f • m.monicNormalize f = f := by
+  rw [smul_eq_C_mul, m.C_leadingCoeff_mul_monicNormalize]
+
 /-- A monic polynomial is its own normalization. -/
 theorem Monic.monicNormalize_eq (hf : m.Monic f) : m.monicNormalize f = f := by
   simp [monicNormalize_def, hf.leadingCoeff_eq_one]
@@ -622,10 +788,33 @@ contains `f`. -/
 theorem monicNormalize_mem_iff {S : Type*} [SetLike S (MvPolynomial σ k)]
     [SMulMemClass S k (MvPolynomial σ k)] {A : S} : m.monicNormalize f ∈ A ↔ f ∈ A := by
   refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-  · rw [← C_leadingCoeff_mul_monicNormalize (m := m) f, ← smul_eq_C_mul]
+  · rw [← leadingCoeff_smul_monicNormalize (m := m) f]
     exact SMulMemClass.smul_mem _ h
   · rw [monicNormalize_def, ← smul_eq_C_mul]
     exact SMulMemClass.smul_mem _ h
+
+/-- If the weighted homogeneous component of `m.monicNormalize f` at the weight of `m.degree f`
+equals `monomial (m.degree f) 1`, then `f` is nonzero. -/
+theorem ne_zero_of_weightedHomogeneousComponent_monicNormalize_eq
+    {M : Type*} [AddCommMonoid M] {w : σ → M}
+    (hf : weightedHomogeneousComponent w (Finsupp.weight w (m.degree f))
+      (m.monicNormalize f) = monomial (m.degree f) 1) :
+    f ≠ 0 := by
+  rintro rfl
+  simp at hf
+
+/-- If the weighted homogeneous component of `m.monicNormalize f` at the weight of `m.degree f`
+equals `monomial (m.degree f) 1`, then the corresponding weighted homogeneous component of `f` is
+`m.leadingTerm f`. -/
+theorem weightedHomogeneousComponent_eq_leadingTerm_of_monicNormalize
+    {M : Type*} [AddCommMonoid M] {w : σ → M}
+    (hf : weightedHomogeneousComponent w (Finsupp.weight w (m.degree f))
+      (m.monicNormalize f) = monomial (m.degree f) 1) :
+    weightedHomogeneousComponent w (Finsupp.weight w (m.degree f)) f = m.leadingTerm f := by
+  have h := congrArg (weightedHomogeneousComponent w (Finsupp.weight w (m.degree f)))
+    (m.leadingCoeff_smul_monicNormalize f)
+  rw [map_smul, hf, smul_monomial] at h
+  simpa [leadingTerm] using h.symm
 
 end MonicNormalize
 

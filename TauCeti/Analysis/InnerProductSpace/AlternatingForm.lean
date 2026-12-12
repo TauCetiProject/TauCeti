@@ -5,11 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Normed.Module.Alternating.Uncurry.Fin
 public import TauCeti.Analysis.InnerProductSpace.HodgeStar.Contraction
 public import TauCeti.Analysis.Normed.Module.Alternating.Wedge.Specializations
 public import TauCeti.LinearAlgebra.ExteriorPower.WedgePairing
 public import TauCeti.Topology.Algebra.Module.FiniteDimension
 import TauCeti.Analysis.InnerProductSpace.ExteriorPower.Basic
+import TauCeti.Analysis.Normed.Module.Alternating.Bilinear
+import TauCeti.Topology.Algebra.Module.Alternating.TopDegree
 
 /-!
 # Alternating forms on a real inner product space
@@ -36,20 +39,41 @@ product, a form is represented by `∑ α(b_{i₁}, …, b_{iₖ}) b*_{i₁} ∧
 
 * `TauCeti.alternatingFormEquiv`: the linear equivalence `⋀ᵏ V ≃ₗ[ℝ] V [⋀^Fin k]→L[ℝ] ℝ`.
 * `TauCeti.alternatingFormInner`: the Gram inner product of alternating `k`-forms.
+* `TauCeti.wedgeCovector`: exterior multiplication `α ↦ ⟪u, ·⟫ ∧ α` of forms by a covector.
+* `TauCeti.wedgeCovectorₗ`: the same exterior multiplication as a linear map of the covector
+  `u ↦ ε_u`.
 
 ## Main results
 
 * `TauCeti.alternatingFormEquiv_wedge`: the identification carries `x ∧ y` to the wedge of forms.
 * `TauCeti.alternatingFormEquiv_koszulDifferential`: it carries the contraction by `⟪u, ·⟫` to
   the interior product by `u`.
+* `TauCeti.ofSubsingleton_innerSL_eq_alternatingFormEquiv_ιMulti`: the covector `⟪u, ·⟫` is the
+  form of `u`.
 * `TauCeti.alternatingFormEquiv_wedgeLeft_apply`: it carries exterior multiplication by `u` to
   the wedge with the covector `⟪u, ·⟫`.
+* `TauCeti.ofSubsingleton_innerSL_wedge_apply`: the wedge with the covector `⟪u, ·⟫` is the
+  exterior multiplication `TauCeti.wedgeCovector u`, up to the order of the degrees `1 + k` and
+  `k + 1`.
+* `TauCeti.curryLeftFlipL_wedgeCovector_add`: the anticommutation relation
+  `ι_u (⟪w, ·⟫ ∧ α) + ⟪w, ·⟫ ∧ ι_u α = ⟪u, w⟫ α` of the interior product and exterior
+  multiplication, with its degree-zero and top-degree forms
+  `TauCeti.curryLeftFlipL_wedgeCovector_zero` and
+  `TauCeti.wedgeCovector_curryLeftFlipL_of_eq_finrank`.
+* `TauCeti.wedgeCovector_zero_apply`, `TauCeti.wedgeCovector_one_apply`: exterior multiplication
+  by `⟪u, ·⟫` evaluated on functions and on one-forms.
+* `TauCeti.alternatingFormEquiv_symm_alternatizeUncurryFin`: the alternation of a linear map to
+  `k`-forms is `∑ᵢ eⁱ ∧ f(eᵢ)` in an orthonormal frame.
 * `TauCeti.alternatingFormEquiv_ιMulti_twoVectorContraction`: on two-forms, the interior product
   by `u` is the covector of the contraction `u ⌟ x`.
+* `ContinuousLinearMap.eq_compContinuousLinearMap_alternatingFormEquiv`: a two-form represented
+  through a linear map `e` by a two-vector `a` is the pullback along `e` of the form of `a`.
 * `LinearIsometry.alternatingFormEquiv_map`: musical identification commutes with isometries.
 * `ContinuousAlternatingMap.abs_alternatingFormInner_le_sqrt_mul_sqrt`: the Cauchy–Schwarz
   inequality `|⟨α, β⟩| ≤ √⟨α, α⟩ √⟨β, β⟩` for the inner product of forms.
 * `TauCeti.alternatingFormInner_eq_sum`: the inner product of forms in an orthonormal basis.
+* `TauCeti.alternatingFormInner_alternatizeUncurryFin`: alternation is adjoint to the interior
+  product, `⟨Alt f, β⟩ = ∑ᵢ ⟨f(eᵢ), ι_{eᵢ} β⟩`.
 * `Module.Basis.alternatingFormEquiv_symm_eq_sum`: the element of `⋀ᵏ V` representing a form, in
   an arbitrary basis.
 
@@ -171,6 +195,14 @@ private theorem alternatingFormEquiv_apply_comp_cast {a b : ℕ} (h : a = b) (x 
   obtain rfl : x = y := Subtype.ext hxy
   simp
 
+/-- **A covector is the form of a one-vector**: the covector `⟪u, ·⟫` is the one-form of
+`u ∈ ⋀¹ V`. -/
+theorem ofSubsingleton_innerSL_eq_alternatingFormEquiv_ιMulti (u : V) :
+    ContinuousAlternatingMap.ofSubsingleton ℝ V ℝ (0 : Fin 1) (innerSL ℝ u) =
+      alternatingFormEquiv V 1 (ιMulti ℝ 1 ![u]) := by
+  ext v
+  simp [inner_ιMulti_ιMulti]
+
 /-- **Exterior multiplication is the wedge with a covector**: the form of `u ∧ x` for
 `x ∈ ⋀ᵏ V` is the wedge `⟪u, ·⟫ ∧ α` of the covector of `u` with the form `α` of `x`, whose degree
 `1 + k` is identified with `k + 1` by `Fin.cast`. -/
@@ -179,11 +211,8 @@ theorem alternatingFormEquiv_wedgeLeft_apply (u : V) {k : ℕ} (x : ⋀[ℝ]^k V
     alternatingFormEquiv V (k + 1) (ExteriorAlgebra.wedgeLeft u k x) v =
       (ContinuousAlternatingMap.ofSubsingleton ℝ V ℝ (0 : Fin 1) (innerSL ℝ u)).wedge
         (alternatingFormEquiv V k x) (v ∘ Fin.cast (Nat.add_comm 1 k)) := by
-  have hu : ContinuousAlternatingMap.ofSubsingleton ℝ V ℝ (0 : Fin 1) (innerSL ℝ u) =
-      alternatingFormEquiv V 1 (ιMulti ℝ 1 ![u]) := by
-    ext v
-    simp [inner_ιMulti_ιMulti]
-  rw [hu, ← alternatingFormEquiv_wedge, alternatingFormEquiv_apply_comp_cast]
+  rw [ofSubsingleton_innerSL_eq_alternatingFormEquiv_ιMulti, ← alternatingFormEquiv_wedge,
+    alternatingFormEquiv_apply_comp_cast]
   simp [ExteriorAlgebra.ιMulti_apply]
 
 /-- **The interior product of a two-form**: the interior product by `u` of the form of
@@ -204,6 +233,216 @@ theorem alternatingFormEquiv_ιMulti_pair (u w : V) :
   have h := alternatingFormEquiv_wedgeLeft_apply u (ιMulti ℝ 1 ![w]) v
   rw [ExteriorAlgebra.wedgeLeft_ιMulti] at h
   simpa using h
+
+/-- **A two-form represented in a frame.** A two-form `α` on a real normed space `T`, represented
+through the continuous linear map `e : T → V` by the two-vector `a`, in the sense that
+`α (u, v) = ⟪a, e u ∧ e v⟫`, is the pullback along `e` of the form of `a`: a two-form is determined
+by its values on pairs, and `e` carries a pair `v` to the pair `e ∘ v`. -/
+theorem _root_.ContinuousLinearMap.eq_compContinuousLinearMap_alternatingFormEquiv {T : Type*}
+    [NormedAddCommGroup T] [NormedSpace ℝ T] (e : T →L[ℝ] V) (a : ⋀[ℝ]^2 V)
+    (α : T [⋀^Fin 2]→L[ℝ] ℝ)
+    (ha : ∀ u v, ⟪a, ιMulti ℝ 2 ![e u, e v]⟫ = α ![u, v]) :
+    α = (alternatingFormEquiv V 2 a).compContinuousLinearMap e := by
+  ext v
+  have hv : v = ![v 0, v 1] := by
+    ext i
+    fin_cases i <;> rfl
+  rw [hv, ContinuousAlternatingMap.compContinuousLinearMap_apply_vecCons_two,
+    alternatingFormEquiv_apply]
+  exact (ha _ _).symm
+
+/-! ### Exterior multiplication and the interior product on forms -/
+
+section WedgeCovector
+
+open _root_.ContinuousAlternatingMap (curryLeftFlipL curryLeftFlipL_apply_apply)
+
+/-- **Exterior multiplication by a covector**: the map `α ↦ ⟪u, ·⟫ ∧ α` from `k`-forms to
+`(k + 1)`-forms, read through the identification of forms with the exterior powers as exterior
+multiplication by `u` (`TauCeti.alternatingFormEquiv_wedgeLeft_apply`). -/
+def wedgeCovector (u : V) (k : ℕ) :
+    (V [⋀^Fin k]→L[ℝ] ℝ) →L[ℝ] V [⋀^Fin (k + 1)]→L[ℝ] ℝ :=
+  LinearMap.toContinuousLinearMap ((alternatingFormEquiv V (k + 1)).toLinearMap ∘ₗ
+    ExteriorAlgebra.wedgeLeft u k ∘ₗ (alternatingFormEquiv V k).symm.toLinearMap)
+
+/-- Unfolding `TauCeti.wedgeCovector` through the identification of forms with the exterior
+powers. -/
+theorem wedgeCovector_apply (u : V) (k : ℕ) (α : V [⋀^Fin k]→L[ℝ] ℝ) :
+    wedgeCovector u k α = alternatingFormEquiv V (k + 1)
+      (ExteriorAlgebra.wedgeLeft u k ((alternatingFormEquiv V k).symm α)) :=
+  (rfl)
+
+/-- Exterior multiplication by `⟪u, ·⟫` on the form of `x` is the form of `u ∧ x`. -/
+@[simp]
+theorem wedgeCovector_alternatingFormEquiv (u : V) (k : ℕ) (x : ⋀[ℝ]^k V) :
+    wedgeCovector u k (alternatingFormEquiv V k x) =
+      alternatingFormEquiv V (k + 1) (ExteriorAlgebra.wedgeLeft u k x) := by
+  rw [wedgeCovector_apply, LinearEquiv.symm_apply_apply]
+
+/-- **Exterior multiplication as a linear map of the covector**: the map `u ↦ ε_u`, where
+`ε_u = TauCeti.wedgeCovector u k` is exterior multiplication by `⟪u, ·⟫` on `k`-forms. -/
+def wedgeCovectorₗ (k : ℕ) :
+    V →ₗ[ℝ] (V [⋀^Fin k]→L[ℝ] ℝ) →L[ℝ] V [⋀^Fin (k + 1)]→L[ℝ] ℝ :=
+  LinearMap.toContinuousLinearMap.toLinearMap ∘ₗ
+    ((alternatingFormEquiv V k).arrowCongr (alternatingFormEquiv V (k + 1))).toLinearMap ∘ₗ
+      ExteriorAlgebra.wedgeLeftₗ ℝ V k
+
+@[simp]
+theorem wedgeCovectorₗ_apply (k : ℕ) (u : V) : wedgeCovectorₗ k u = wedgeCovector u k := by
+  ext α : 1
+  simp only [wedgeCovectorₗ, LinearMap.comp_apply, ExteriorAlgebra.wedgeLeftₗ_apply,
+    LinearEquiv.coe_toLinearMap, LinearMap.coe_toContinuousLinearMap', LinearEquiv.arrowCongr_apply,
+    wedgeCovector_apply]
+
+/-- Exterior multiplication by a covector is additive in the covector:
+`ε_{u + w} = ε_u + ε_w`. -/
+@[simp]
+theorem wedgeCovector_add (u w : V) (k : ℕ) :
+    wedgeCovector (u + w) k = wedgeCovector u k + wedgeCovector w k := by
+  simpa only [wedgeCovectorₗ_apply] using (wedgeCovectorₗ k).map_add u w
+
+/-- Exterior multiplication by a covector is homogeneous in the covector: `ε_{c u} = c ε_u`. -/
+@[simp]
+theorem wedgeCovector_smul (c : ℝ) (u : V) (k : ℕ) :
+    wedgeCovector (c • u) k = c • wedgeCovector u k := by
+  simpa only [wedgeCovectorₗ_apply] using (wedgeCovectorₗ k).map_smul c u
+
+/-- Exterior multiplication by the zero covector vanishes: `ε_0 = 0`. -/
+@[simp]
+theorem wedgeCovector_zero (k : ℕ) : wedgeCovector (0 : V) k = 0 := by
+  simpa only [wedgeCovectorₗ_apply] using (wedgeCovectorₗ (V := V) k).map_zero
+
+/-- Exterior multiplication by a covector is odd in the covector: `ε_{-u} = -ε_u`. -/
+@[simp]
+theorem wedgeCovector_neg (u : V) (k : ℕ) : wedgeCovector (-u) k = -wedgeCovector u k := by
+  simpa only [wedgeCovectorₗ_apply] using map_neg (wedgeCovectorₗ k) u
+
+/-- Exterior multiplication by a covector is subtractive in the covector:
+`ε_{u - w} = ε_u - ε_w`. -/
+@[simp]
+theorem wedgeCovector_sub (u w : V) (k : ℕ) :
+    wedgeCovector (u - w) k = wedgeCovector u k - wedgeCovector w k := by
+  simpa only [wedgeCovectorₗ_apply] using map_sub (wedgeCovectorₗ k) u w
+
+/-- **Exterior multiplication by a covector in an orthonormal frame**:
+`ε_u = ∑ᵢ ⟪eᵢ, u⟫ ε_{eᵢ}`. -/
+theorem wedgeCovector_eq_sum {ι : Type*} [Fintype ι] (b : OrthonormalBasis ι ℝ V) (u : V)
+    (k : ℕ) : wedgeCovector u k = ∑ i, ⟪b i, u⟫ • wedgeCovector (b i) k := by
+  simpa only [map_sum, map_smul, wedgeCovectorₗ_apply] using
+    congrArg (wedgeCovectorₗ k) (b.sum_repr' u).symm
+
+/-- The interior product by `u` of the form of `x` is the form of the contraction of `x` by
+`⟪u, ·⟫`. -/
+theorem curryLeftFlipL_alternatingFormEquiv (u : V) (k : ℕ) (x : ⋀[ℝ]^(k + 1) V) :
+    curryLeftFlipL (n := k) u (alternatingFormEquiv V (k + 1) x) =
+      alternatingFormEquiv V k (koszulDifferential (innerₗ V u) k x) := by
+  rw [curryLeftFlipL_apply_apply, alternatingFormEquiv_koszulDifferential]
+
+/-- **The anticommutation relation** `ι_u (⟪w, ·⟫ ∧ α) + ⟪w, ·⟫ ∧ ι_u α = ⟪u, w⟫ α` of the
+interior product and exterior multiplication on forms of positive degree. -/
+theorem curryLeftFlipL_wedgeCovector_add (u w : V) (k : ℕ) (α : V [⋀^Fin (k + 1)]→L[ℝ] ℝ) :
+    curryLeftFlipL (n := k + 1) u (wedgeCovector w (k + 1) α) +
+      wedgeCovector w k (curryLeftFlipL (n := k) u α) = ⟪u, w⟫ • α := by
+  obtain ⟨a, rfl⟩ := (alternatingFormEquiv V (k + 1)).surjective α
+  have h := LinearMap.congr_fun (wedgeLeft_comp_koszulDifferential_add (innerₗ V u) w k) a
+  simp only [LinearMap.add_apply, LinearMap.comp_apply, LinearMap.smul_apply, LinearMap.id_apply,
+    innerₗ_apply_apply] at h
+  rw [wedgeCovector_alternatingFormEquiv, curryLeftFlipL_alternatingFormEquiv,
+    curryLeftFlipL_alternatingFormEquiv, wedgeCovector_alternatingFormEquiv, ← map_add, ← map_smul]
+  exact congrArg _ ((add_comm _ _).trans h)
+
+/-- **The anticommutation relation on functions**: `ι_u (⟪w, ·⟫ ∧ α) = ⟪u, w⟫ α` for `0`-forms. -/
+theorem curryLeftFlipL_wedgeCovector_zero (u w : V) (α : V [⋀^Fin 0]→L[ℝ] ℝ) :
+    curryLeftFlipL (n := 0) u (wedgeCovector w 0 α) = ⟪u, w⟫ • α := by
+  obtain ⟨a, rfl⟩ := (alternatingFormEquiv V 0).surjective α
+  have h := LinearMap.congr_fun (koszulDifferential_comp_wedgeLeft_zero (innerₗ V u) w) a
+  simp only [LinearMap.comp_apply, LinearMap.smul_apply, LinearMap.id_apply,
+    innerₗ_apply_apply] at h
+  rw [wedgeCovector_alternatingFormEquiv, curryLeftFlipL_alternatingFormEquiv, h, map_smul]
+
+/-- Exterior multiplication by `⟪u, ·⟫` on a function: `(⟪u, ·⟫ ∧ c)(v) = ⟪v, u⟫ c`. -/
+@[simp]
+theorem wedgeCovector_zero_apply (u v : V) (c : V [⋀^Fin 0]→L[ℝ] ℝ) :
+    wedgeCovector u 0 c ![v] = ⟪v, u⟫ * c ![] := by
+  have h := congrArg (fun β ↦ β ![]) (curryLeftFlipL_wedgeCovector_zero v u c)
+  simp only [smul_apply, curryLeftFlipL_apply_apply,
+    ContinuousAlternatingMap.curryLeft_apply_apply, smul_eq_mul] at h
+  exact h
+
+/-- Exterior multiplication by `⟪u, ·⟫` on a one-form:
+`(⟪u, ·⟫ ∧ α)(a, b) = ⟪a, u⟫ α(b) - ⟪b, u⟫ α(a)`. -/
+@[simp]
+theorem wedgeCovector_one_apply (u : V) (α : V [⋀^Fin 1]→L[ℝ] ℝ) (a b : V) :
+    wedgeCovector u 1 α ![a, b] = ⟪a, u⟫ * α ![b] - ⟪b, u⟫ * α ![a] := by
+  have h := congrArg (fun β ↦ β ![b]) (curryLeftFlipL_wedgeCovector_add a u 0 α)
+  have h₀ := congrArg (fun β ↦ β ![]) (curryLeftFlipL_wedgeCovector_zero b u
+    (curryLeftFlipL (n := 0) a α))
+  simp only [add_apply, smul_apply, curryLeftFlipL_apply_apply,
+    ContinuousAlternatingMap.curryLeft_apply_apply, smul_eq_mul] at h h₀
+  linarith
+
+/-- **The anticommutation relation in the top degree**: `⟪w, ·⟫ ∧ ι_u α = ⟪u, w⟫ α` for forms of
+degree `k + 1 = dim V`, since there are no nonzero forms of degree above the dimension. -/
+theorem wedgeCovector_curryLeftFlipL_of_eq_finrank (u w : V) {k : ℕ}
+    (hk : k + 1 = finrank ℝ V) (α : V [⋀^Fin (k + 1)]→L[ℝ] ℝ) :
+    wedgeCovector w k (curryLeftFlipL (n := k) u α) = ⟪u, w⟫ • α := by
+  rw [← curryLeftFlipL_wedgeCovector_add,
+    (wedgeCovector w (k + 1) α).eq_zero_of_finrank_lt (by rw [Fintype.card_fin]; omega),
+    map_zero, zero_add]
+
+/-- **Alternation in an orthonormal frame**: the alternation `f ↦ ∑ⱼ (-1)ʲ f(vⱼ)(v̂ⱼ)` of a
+linear map `f` from `V` to `k`-forms is `∑ᵢ eⁱ ∧ f(eᵢ)`, read on the elements of the exterior
+powers representing the forms. -/
+theorem alternatingFormEquiv_symm_alternatizeUncurryFin {ι : Type*} [Fintype ι]
+    (b : OrthonormalBasis ι ℝ V) {k : ℕ} (f : V →L[ℝ] V [⋀^Fin k]→L[ℝ] ℝ) :
+    (alternatingFormEquiv V (k + 1)).symm (ContinuousAlternatingMap.alternatizeUncurryFin f) =
+      ∑ i, ExteriorAlgebra.wedgeLeft (b i) k ((alternatingFormEquiv V k).symm (f (b i))) := by
+  rw [LinearEquiv.symm_apply_eq]
+  ext v
+  -- Each summand pairs `eᵢ ∧ aᵢ` with `v₀ ∧ ⋯ ∧ vₖ`, which contracts `⟪eᵢ, ·⟫` into one `vⱼ`.
+  have h (i : ι) : alternatingFormEquiv V (k + 1)
+      (ExteriorAlgebra.wedgeLeft (b i) k ((alternatingFormEquiv V k).symm (f (b i)))) v =
+      ∑ j : Fin (k + 1), (-1 : ℝ) ^ (j : ℕ) * (⟪b i, v j⟫ * f (b i) (j.removeNth v)) := by
+    rw [alternatingFormEquiv_apply, inner_wedgeLeft_eq_inner_koszulDifferential,
+      koszulDifferential_ιMulti, inner_sum]
+    refine Finset.sum_congr rfl fun j _ ↦ ?_
+    rw [real_inner_smul_right, ← alternatingFormEquiv_apply, LinearEquiv.apply_symm_apply,
+      innerₗ_apply_apply]
+    ring
+  rw [ContinuousAlternatingMap.alternatizeUncurryFin_apply, map_sum,
+    sum_apply, Finset.sum_congr rfl fun i _ ↦ h i, Finset.sum_comm]
+  refine Finset.sum_congr rfl fun j _ ↦ ?_
+  -- Summing over the frame reassembles `vⱼ = ∑ᵢ ⟪eᵢ, vⱼ⟫ eᵢ`.
+  conv_lhs => rw [← b.sum_repr' (v j)]
+  simp only [map_sum, map_smul, sum_apply,
+    smul_apply, smul_eq_mul, zsmul_eq_mul, Int.cast_pow, Int.cast_neg,
+    Int.cast_one, Finset.mul_sum]
+
+/-- **Exterior multiplication as an alternation**: the alternation of `v ↦ ⟪u, v⟫ α` is the
+exterior product `⟪u, ·⟫ ∧ α = ε_u α`. -/
+theorem alternatizeUncurryFin_innerSL_smulRight (u : V) {k : ℕ} (α : V [⋀^Fin k]→L[ℝ] ℝ) :
+    ContinuousAlternatingMap.alternatizeUncurryFin ((innerSL ℝ u).smulRight α) =
+      wedgeCovector u k α := by
+  set b := stdOrthonormalBasis ℝ V
+  apply (alternatingFormEquiv V (k + 1)).symm.injective
+  rw [alternatingFormEquiv_symm_alternatizeUncurryFin b, wedgeCovector_eq_sum b,
+    sum_apply, map_sum]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [ContinuousLinearMap.smulRight_apply, innerSL_apply_apply, real_inner_comm,
+    smul_apply, map_smul, map_smul, map_smul, wedgeCovector_apply,
+    LinearEquiv.symm_apply_apply]
+
+/-- **The wedge of a covector with a form** is exterior multiplication by the covector:
+`⟪u, ·⟫ ∧ α = ε_u α`, read in degree `1 + k` rather than `k + 1`. -/
+theorem ofSubsingleton_innerSL_wedge_apply (u : V) {k : ℕ} (α : V [⋀^Fin k]→L[ℝ] ℝ)
+    (v : Fin (1 + k) → V) :
+    (ContinuousAlternatingMap.ofSubsingleton ℝ V ℝ (0 : Fin 1) (innerSL ℝ u)).wedge α v =
+      wedgeCovector u k α (v ∘ Fin.cast (Nat.add_comm k 1)) := by
+  obtain ⟨x, rfl⟩ := (alternatingFormEquiv V k).surjective α
+  rw [wedgeCovector_alternatingFormEquiv, alternatingFormEquiv_wedgeLeft_apply]
+  simp [Function.comp_def, Fin.cast_cast]
+
+end WedgeCovector
 
 variable (V) in
 /-- The pointwise inner product of alternating `k`-forms, transported from the inner product of
@@ -232,6 +471,13 @@ theorem alternatingFormInner_alternatingFormEquiv {k : ℕ} (x y : ⋀[ℝ]^k V)
 theorem alternatingFormInner_comm {k : ℕ} (α β : V [⋀^Fin k]→L[ℝ] ℝ) :
     alternatingFormInner V k α β = alternatingFormInner V k β α := by
   rw [alternatingFormInner_apply, alternatingFormInner_apply, real_inner_comm]
+
+/-- The inner product of forms scales by the square of a common scalar:
+`⟨c • α, c • β⟩ = c² ⟨α, β⟩`. -/
+theorem alternatingFormInner_smul_smul {k : ℕ} (c : ℝ) (α β : V [⋀^Fin k]→L[ℝ] ℝ) :
+    alternatingFormInner V k (c • α) (c • β) = c ^ 2 * alternatingFormInner V k α β := by
+  simp only [map_smul, LinearMap.smul_apply, smul_eq_mul]
+  ring
 
 /-- The inner product of forms is positive semidefinite. -/
 theorem alternatingFormInner_self_nonneg {k : ℕ} (α : V [⋀^Fin k]→L[ℝ] ℝ) :
@@ -284,6 +530,30 @@ theorem alternatingFormInner_zero_apply (α β : V [⋀^Fin 0]→L[ℝ] ℝ) (v 
   rw [alternatingFormInner_eq_sum (stdOrthonormalBasis ℝ V)]
   simp only [Subsingleton.elim _ v, Finset.sum_const, Finset.card_univ]
   simp
+
+/-- **The inner product with a covector** evaluates the other one-form:
+`⟨⟪u, ·⟫, α⟩ = α(u)`. -/
+theorem alternatingFormInner_ofSubsingleton_innerSL (u : V) (α : V [⋀^Fin 1]→L[ℝ] ℝ) :
+    alternatingFormInner V 1
+      (ContinuousAlternatingMap.ofSubsingleton ℝ V ℝ (0 : Fin 1) (innerSL ℝ u)) α = α ![u] := by
+  rw [ofSubsingleton_innerSL_eq_alternatingFormEquiv_ιMulti, alternatingFormInner_apply,
+    LinearEquiv.symm_apply_apply, real_inner_comm, inner_alternatingFormEquiv_symm_ιMulti]
+
+/-- **Alternation is adjoint to the interior product**: for a linear map `f` from `V` to `k`-forms
+and a `(k + 1)`-form `β`, `⟨Alt f, β⟩ = ∑ᵢ ⟨f(eᵢ), ι_{eᵢ} β⟩` in every orthonormal basis `(eᵢ)`,
+where `Alt f` is `ContinuousAlternatingMap.alternatizeUncurryFin f`. -/
+theorem alternatingFormInner_alternatizeUncurryFin {ι : Type*} [Fintype ι]
+    (b : OrthonormalBasis ι ℝ V) {k : ℕ} (f : V →L[ℝ] V [⋀^Fin k]→L[ℝ] ℝ)
+    (β : V [⋀^Fin (k + 1)]→L[ℝ] ℝ) :
+    alternatingFormInner V (k + 1) (ContinuousAlternatingMap.alternatizeUncurryFin f) β =
+      ∑ i, alternatingFormInner V k (f (b i))
+        (ContinuousAlternatingMap.curryLeftFlipL (n := k) (b i) β) := by
+  obtain ⟨y, rfl⟩ := (alternatingFormEquiv V (k + 1)).surjective β
+  rw [alternatingFormInner_apply, alternatingFormEquiv_symm_alternatizeUncurryFin b,
+    LinearEquiv.symm_apply_apply, sum_inner]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [inner_wedgeLeft_eq_inner_koszulDifferential, curryLeftFlipL_alternatingFormEquiv,
+    alternatingFormInner_apply, LinearEquiv.symm_apply_apply]
 
 end TauCeti
 

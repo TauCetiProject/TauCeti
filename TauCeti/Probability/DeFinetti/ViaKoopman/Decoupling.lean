@@ -8,10 +8,9 @@ module
 public import TauCeti.Probability.Exchangeability.PathSpace.ContractableLaw
 import TauCeti.Probability.Exchangeability.PathSpace.Invariant.BlockTransport
 public import TauCeti.Probability.Process.PathLaw.InvariantConditionalLaw
-import Mathlib.Dynamics.BirkhoffSum.Average
-import TauCeti.Probability.Process.BlockAverage.Basic
+import Mathlib.Dynamics.BirkhoffSum.Integrable
 import TauCeti.Probability.Ergodic.PointwiseErgodic
-import TauCeti.MeasureTheory.Integral.Bochner.Basic
+import TauCeti.MeasureTheory.Integral.Bochner.Convergence
 
 /-!
 # Displacing the last coordinate of a block
@@ -108,23 +107,6 @@ private theorem snoc_prefix_strictMono (r m : ℕ) :
     exact_mod_cast this
   · rw [hj, Fin.snoc_last]
     exact lt_of_lt_of_le i.isLt (Nat.le_add_right r m)
-
-omit [MeasurableSpace α] in
-/-- **The displaced coordinates are a Birkhoff average.** Reading coordinate `r` along the shift
-orbit gives exactly the displaced coordinates `r, r + 1, …`, so the average over displacements is
-`birkhoffAverage` of the single observable `𝟙_B ∘ (· r)`.
-
-This is where the two halves of the argument meet: the left side is what the invariant transport
-controls (each term has the same integral over an invariant event), and the right side is what the
-mean ergodic theorem converges. -/
-private theorem birkhoffAverage_shift_coord_eq {B : Set α} (r n : ℕ) (x : ℕ → α) :
-    birkhoffAverage ℝ (shift α) (fun y : ℕ → α ↦ (B.indicator (fun _ ↦ (1 : ℝ)) (y r))) n x
-      = (n : ℝ)⁻¹ * ∑ m ∈ Finset.range n, B.indicator (fun _ ↦ (1 : ℝ)) (x (r + m)) := by
-  rw [birkhoffAverage, birkhoffSum, smul_eq_mul]
-  congr 1
-  refine Finset.sum_congr rfl fun m _ ↦ ?_
-  rw [shift_iterate_apply]
-
 
 /-- **The Birkhoff averages of a coordinate indicator converge in `L¹`.** The `L¹` ergodic theorem,
 applied to the indicator of `B` at coordinate `r`: the limit is the conditional expectation of that
@@ -274,7 +256,7 @@ private theorem setIntegral_weight_mul_prefix_mul_indicator_eq_birkhoffAverage
           * B.indicator (fun _ ↦ (1 : ℝ)) (x (r + m))) ∂ρ := by
     rw [← integral_finsetSum _ fun m _ ↦ hterm m, ← integral_const_mul]
     refine integral_congr_ae (Filter.Eventually.of_forall fun x ↦ ?_)
-    simp only [birkhoffAverage_shift_coord_eq, ← Finset.mul_sum]
+    simp only [birkhoffAverage_shift_comp_eval, smul_eq_mul, ← Finset.mul_sum]
     ring
   rw [hrhs]
   simp only [hρ.setIntegral_weight_mul_prefix_mul_indicator_displaced_eq hw hg hB hA]
@@ -340,26 +322,16 @@ theorem setIntegral_weight_mul_prefix_mul_indicator_eq_condExp
   classical
   have hw' : Measurable w := hw.mono (MeasurableSpace.invariants_le _) le_rfl
   have hgm : Measurable fun x : ℕ → α ↦ g (prefixProj α r x) := hg.comp (measurable_prefixProj r)
-  have hind_nonneg : ∀ y : α, 0 ≤ B.indicator (fun _ ↦ (1 : ℝ)) y := fun _ ↦
-    Set.indicator_apply_nonneg fun _ ↦ zero_le_one
-  have hind_le : ∀ y : α, B.indicator (fun _ ↦ (1 : ℝ)) y ≤ 1 := fun _ ↦
-    Set.indicator_apply_le' (fun _ ↦ le_rfl) fun _ ↦ zero_le_one
   set φ : (ℕ → α) → ℝ := fun y : ℕ → α ↦ B.indicator (fun _ ↦ (1 : ℝ)) (y r) with hφdef
-  have hφ_meas : Measurable φ := (measurable_const.indicator hB).comp (measurable_pi_apply r)
+  have hφ_int : Integrable φ ρ := by
+    have hφ_eq : φ = ((fun y : ℕ → α ↦ y r) ⁻¹' B).indicator (fun _ ↦ (1 : ℝ)) := by
+      funext y
+      exact (Set.indicator_comp_right (fun y : ℕ → α ↦ y r) (g := fun _ ↦ (1 : ℝ))).symm
+    rw [hφ_eq]
+    exact (integrable_const (1 : ℝ)).indicator (hB.preimage (measurable_pi_apply r))
   set F : (ℕ → α) → ℝ := ρ[φ | MeasurableSpace.invariants (shift α)] with hFdef
-  have havg_meas : ∀ n : ℕ, Measurable (birkhoffAverage ℝ (shift α) φ n) := by
-    intro n
-    have hsum : Measurable fun x : ℕ → α ↦ ∑ m ∈ Finset.range n, φ ((shift α)^[m] x) :=
-      Finset.measurable_sum _ fun m _ ↦ hφ_meas.comp (measurable_shift.iterate m)
-    exact hsum.const_smul ((n : ℝ)⁻¹)
-  have havg_bdd : ∀ (n : ℕ) (x : ℕ → α), ‖birkhoffAverage ℝ (shift α) φ n x‖ ≤ 1 := by
-    intro n x
-    rw [birkhoffAverage_eq_prefixAverage, prefixAverage_def, Real.norm_eq_abs,
-      abs_of_nonneg (blockAverage_nonneg fun i ↦ hind_nonneg _)]
-    exact blockAverage_le_one fun i ↦ hind_le _
-  have havg_int : ∀ n : ℕ, Integrable (birkhoffAverage ℝ (shift α) φ n) ρ := fun n ↦
-    ⟨(havg_meas n).aestronglyMeasurable,
-      .of_bounded (C := 1) (Filter.Eventually.of_forall (havg_bdd n))⟩
+  have havg_int : ∀ n : ℕ, Integrable (birkhoffAverage ℝ (shift α) φ n) ρ := fun _ ↦
+    integrable_birkhoffAverage hρ.measurePreserving_shift hφ_int
   have hF_int : Integrable F ρ := integrable_condExp
   set c : ℕ → ℝ := fun n ↦ ∫ x in A, w x * (g (prefixProj α r x)
     * birkhoffAverage ℝ (shift α) φ n x) ∂ρ with hcdef

@@ -72,17 +72,21 @@ equivalence.
   functor, with evaluation and coevaluation computed by
   `CategoryTheory.Functor.mapExactPairing_evaluation` and
   `CategoryTheory.Functor.mapExactPairing_coevaluation`;
+* `CategoryTheory.Functor.map_tensorLeftAdjunction_counit_app`: `F` carries the counit of the
+  adjunction attached to an exact pairing to the counit for the image pairing;
 * `CategoryTheory.Functor.mapHasLeftDual` and `CategoryTheory.Functor.mapHasRightDual`: the image
   of an object with a left or right dual has the image of that dual as a dual;
 * `CategoryTheory.Functor.mapRightDualIso`: the comparison `F.obj Xᘁ ≅ (F.obj X)ᘁ`, characterized
   by `CategoryTheory.Functor.mapRightDualIso_hom_whiskerRight_evaluation`, natural by
   `CategoryTheory.Functor.mapRightDualIso_hom_naturality`, and computed for identities and
   composites by `CategoryTheory.Functor.mapRightDualIso_id` and
-  `CategoryTheory.Functor.mapRightDualIso_comp`;
+  `CategoryTheory.Functor.mapRightDualIso_comp`; as a mate of the identity it is
+  `CategoryTheory.Functor.mapRightDualIso_hom_eq_rightMate`;
 * `CategoryTheory.Functor.mapLeftDualIso`: the comparison `F.obj (ᘁY) ≅ ᘁ(F.obj Y)`,
   characterized by `CategoryTheory.Functor.whiskerLeft_mapLeftDualIso_hom_evaluation`, with its
   inverse compatible with coevaluation by
-  `CategoryTheory.Functor.coevaluation_mapLeftDualIso_inv_whiskerRight`;
+  `CategoryTheory.Functor.coevaluation_mapLeftDualIso_inv_whiskerRight`, and expressed as a left
+  mate of the identity by `CategoryTheory.Functor.mapLeftDualIso_hom_eq_leftMate`;
 * `CategoryTheory.NatTrans.app_comp_mapRightDualIso_hom_comp_rightAdjointMate` and
   `CategoryTheory.Iso.hom_app_comp_mapRightDualIso_hom`: the comparison is natural with respect to
   monoidal natural transformations and isomorphisms;
@@ -171,6 +175,23 @@ theorem mapExactPairing_coevaluation (X Y : C) [ExactPairing X Y] :
       ε F ≫ F.map (η_ X Y) ≫ δ F X Y :=
   (rfl)
 
+/-- A strong monoidal functor carries the counit of the adjunction `tensorLeft Y ⊣ tensorLeft X`
+attached to an exact pairing `ExactPairing X Y` to the counit for the image pairing
+`F.mapExactPairing X Y`, preceded by the tensor comparisons of `F`. -/
+theorem map_tensorLeftAdjunction_counit_app (X Y : C) [ExactPairing X Y] (T : C) :
+    letI := F.mapExactPairing X Y
+    F.map ((tensorLeftAdjunction X Y).counit.app T) =
+      δ F Y (X ⊗ T) ≫ F.obj Y ◁ δ F X T ≫
+        (tensorLeftAdjunction (F.obj X) (F.obj Y)).counit.app (F.obj T) := by
+  simp only [TauCeti.tensorLeftAdjunction_counit_app]
+  -- Reassociate the two tensor comparisons to cancel the image of the associator.
+  rw [δ_comp_whiskerLeft_δ_assoc, Iso.hom_inv_id_assoc]
+  -- Expand the image evaluation and cancel the tensor comparison on the pairing.
+  rw [← comp_whiskerRight_assoc, mapExactPairing_evaluation, δ_μ_assoc]
+  -- Move the image of evaluation through the remaining comparison and apply unit coherence.
+  rw [comp_whiskerRight_assoc, δ_natural_left_assoc, left_unitality_hom]
+  simp only [Functor.map_comp]
+
 variable (F)
 
 /-- A strong monoidal functor carries an object with a left dual to an object with a left dual,
@@ -237,6 +258,20 @@ theorem coevaluation_whiskerLeft_mapRightDualIso_inv (X : C) [HasRightDual X]
       ε F ≫ F.map (η_ X Xᘁ) ≫ δ F X Xᘁ := by
   rw [mapRightDualIso, ExactPairing.rightDualIso_inv, ExactPairing.coevaluation_comp_rightMate]
   simp
+
+/-- The comparison `F.mapRightDualIso X` is the mate of the identity of `F.obj X`, from the image
+pairing `F.mapExactPairing X Xᘁ` to the chosen pairing of `F.obj X`. -/
+theorem mapRightDualIso_hom_eq_rightMate (X : C) [HasRightDual X] [HasRightDual (F.obj X)] :
+    (F.mapRightDualIso X).hom =
+      ExactPairing.rightMate HasRightDual.exact (F.mapExactPairing X Xᘁ) (𝟙 (F.obj X)) := by
+  rw [mapRightDualIso, ExactPairing.rightDualIso_hom]
+
+/-- The inverse of the comparison `F.mapRightDualIso X` is the mate of the identity of `F.obj X`,
+from the chosen pairing of `F.obj X` to the image pairing `F.mapExactPairing X Xᘁ`. -/
+theorem mapRightDualIso_inv_eq_rightMate (X : C) [HasRightDual X] [HasRightDual (F.obj X)] :
+    (F.mapRightDualIso X).inv =
+      ExactPairing.rightMate (F.mapExactPairing X Xᘁ) HasRightDual.exact (𝟙 (F.obj X)) := by
+  rw [mapRightDualIso, ExactPairing.rightDualIso_inv]
 
 /-- Naturality of `F.mapRightDualIso`: it intertwines the image of the mate of `f` with the mate
 of the image of `f`. -/
@@ -320,6 +355,20 @@ theorem coevaluation_mapLeftDualIso_inv_whiskerRight (Y : C) [HasLeftDual Y]
       ε F ≫ F.map (η_ (ᘁY) Y) ≫ δ F (ᘁY) Y := by
   rw [mapLeftDualIso, ExactPairing.leftDualIso_inv, ExactPairing.coevaluation_comp_leftMate]
   simp
+
+/-- The comparison `F.mapLeftDualIso Y` is the left mate of the identity of `F.obj Y`, from the
+image pairing `F.mapExactPairing (ᘁY) Y` to the chosen pairing of `F.obj Y`. -/
+theorem mapLeftDualIso_hom_eq_leftMate (Y : C) [HasLeftDual Y] [HasLeftDual (F.obj Y)] :
+    (F.mapLeftDualIso Y).hom =
+      ExactPairing.leftMate HasLeftDual.exact (F.mapExactPairing (ᘁY) Y) (𝟙 (F.obj Y)) := by
+  rw [mapLeftDualIso, ExactPairing.leftDualIso_hom]
+
+/-- The inverse of the comparison `F.mapLeftDualIso Y` is the left mate of the identity of
+`F.obj Y`, from the chosen pairing of `F.obj Y` to the image pairing `F.mapExactPairing (ᘁY) Y`. -/
+theorem mapLeftDualIso_inv_eq_leftMate (Y : C) [HasLeftDual Y] [HasLeftDual (F.obj Y)] :
+    (F.mapLeftDualIso Y).inv =
+      ExactPairing.leftMate (F.mapExactPairing (ᘁY) Y) HasLeftDual.exact (𝟙 (F.obj Y)) := by
+  rw [mapLeftDualIso, ExactPairing.leftDualIso_inv]
 
 /-! ### Internal Hom comparisons -/
 

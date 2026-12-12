@@ -139,8 +139,9 @@ private lemma exists_hasSum_integral_rayTerm (hh : 0 < h) (hfper : Periodic (f �
     ((t * I) ^ n * I)
   rw [← mul_assoc] at hq
   refine (hq.tsum_eq.symm.trans (tsum_congr fun m ↦ ?_))
-  simp only [ofComplex_apply_of_im_pos him, smul_eq_mul, TauCeti.Periodic.qParam_add_mul_I_pow, F,
-    a]
+  have hqI := TauCeti.Periodic.qParam_add_mul_I_zpow (h := h) (τ : ℂ) t m
+  simp only [zpow_natCast, Int.cast_natCast] at hqI
+  simp only [ofComplex_apply_of_im_pos him, smul_eq_mul, hqI, F, a]
   push_cast
   ring
 

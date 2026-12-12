@@ -47,6 +47,8 @@ pairing `s ↦ B (u s) (v s)` which is constant has vanishing derivative `B u' v
   continuous bilinear map `B` along a continuous linear map `L` depends smoothly on `(B, L)`.
 * `ContDiffOn.clm_bilinearComp`: the pullback `B x (L₁ x ·) (L₂ x ·)` of a smooth family of
   bilinear maps along smooth families of linear maps is smooth.
+* `ContinuousLinearMap.continuous_bilinearComp`: `B.bilinearComp L₁ L₂` is jointly continuous in
+  `(B, L₁, L₂)`, and its family form `ContinuousAt.clm_bilinearComp`.
 * `ContinuousLinearMap.iteratedFDeriv_pullbackBilinL_comp`: the iterated derivatives of a family
   of bilinear maps, read along `u` and pulled back along `u`, are those of the family, taken in
   the directions of the images under `u` and pulled back along `u`.
@@ -89,6 +91,22 @@ theorem _root_.ContinuousLinearMap.contDiff_apply_self (B : E →L[𝕜] E →L[
 theorem _root_.ContinuousLinearMap.differentiable_apply_self (B : E →L[𝕜] E →L[𝕜] F) :
     Differentiable 𝕜 (fun z ↦ B z z) :=
   (ContinuousLinearMap.contDiff_apply_self (n := 1) B).differentiable one_ne_zero
+
+/-- A symmetric continuous form that is linear over `𝕜` in its first argument and linear over
+`𝕜'` in its second is `𝕜'`-bilinear, so its diagonal is differentiable over `𝕜'`.
+Adapted from `New.differentiable_of_symm` in
+`src/Lib/Shimura/ComplexTheta/AppellHumbertData.lean` in grh-lean
+(https://github.com/lsernau/grh-lean, commit `72fead1`, Apache 2.0,
+Copyright 2026 Anthropic, PBC). -/
+theorem _root_.ContinuousLinearMap.differentiable_apply_self_of_symm
+    {𝕜' : Type*} [NontriviallyNormedField 𝕜'] [NormedAlgebra 𝕜 𝕜']
+    [NormedSpace 𝕜' E] [NormedSpace 𝕜' F] [IsScalarTower 𝕜 𝕜' F]
+    (Q : E →L[𝕜] E →L[𝕜'] F) (hQ : ∀ u v, Q u v = Q v u) :
+    Differentiable 𝕜' fun z ↦ Q z z := by
+  have h_smul (c : 𝕜') (u : E) : Q (c • u) = c • Q u := by
+    ext v
+    rw [hQ (c • u) v, map_smul, hQ v u, _root_.smul_apply]
+  exact ({ Q with map_smul' := h_smul } : E →L[𝕜'] E →L[𝕜'] F).differentiable_apply_self
 
 /-- The map `z ↦ B z z` attached to a continuous bilinear map `B` is strictly differentiable at
 `y`, with derivative the polarization of `B` evaluated at `y`. -/
@@ -179,6 +197,28 @@ theorem _root_.ContDiffOn.clm_bilinearComp {P E₁ E₂ F₁ F₂ : Type*} [Norm
   -- Both sides pull `B x` back along `L₁ x` in the first slot and `L₂ x` in the second.
   ext u v
   rfl
+
+/-- The pullback `(v, w) ↦ B (L₁ v) (L₂ w)` of a continuous bilinear map `B` along two continuous
+linear maps `L₁`, `L₂` is jointly continuous in `(B, L₁, L₂)`. -/
+theorem _root_.ContinuousLinearMap.continuous_bilinearComp {E₁ E₂ F₁ F₂ : Type*}
+    [NormedAddCommGroup E₁] [NormedSpace 𝕜 E₁] [NormedAddCommGroup E₂] [NormedSpace 𝕜 E₂]
+    [NormedAddCommGroup F₁] [NormedSpace 𝕜 F₁] [NormedAddCommGroup F₂] [NormedSpace 𝕜 F₂] :
+    Continuous fun p : (F₁ →L[𝕜] F₂ →L[𝕜] G) × (E₁ →L[𝕜] F₁) × (E₂ →L[𝕜] F₂) ↦
+      p.1.bilinearComp p.2.1 p.2.2 :=
+  (contDiffOn_univ.1 (contDiffOn_fst.clm_bilinearComp (n := 0)
+    (contDiff_fst.comp contDiff_snd).contDiffOn
+    (contDiff_snd.comp contDiff_snd).contDiffOn)).continuous
+
+/-- The pullback `(v, w) ↦ B x (L₁ x v) (L₂ x w)` of a family of continuous bilinear maps along two
+families of continuous linear maps, all continuous at `x₀`, is continuous at `x₀`. -/
+theorem _root_.ContinuousAt.clm_bilinearComp {X E₁ E₂ F₁ F₂ : Type*} [TopologicalSpace X]
+    [NormedAddCommGroup E₁] [NormedSpace 𝕜 E₁] [NormedAddCommGroup E₂] [NormedSpace 𝕜 E₂]
+    [NormedAddCommGroup F₁] [NormedSpace 𝕜 F₁] [NormedAddCommGroup F₂] [NormedSpace 𝕜 F₂]
+    {B : X → F₁ →L[𝕜] F₂ →L[𝕜] G} {L₁ : X → E₁ →L[𝕜] F₁} {L₂ : X → E₂ →L[𝕜] F₂} {x₀ : X}
+    (hB : ContinuousAt B x₀) (hL₁ : ContinuousAt L₁ x₀) (hL₂ : ContinuousAt L₂ x₀) :
+    ContinuousAt (fun x ↦ (B x).bilinearComp (L₁ x) (L₂ x)) x₀ :=
+  ContinuousLinearMap.continuous_bilinearComp.continuousAt.comp (f := fun x ↦ (B x, L₁ x, L₂ x))
+    (hB.prodMk (hL₁.prodMk hL₂))
 
 noncomputable section PullbackBilin
 

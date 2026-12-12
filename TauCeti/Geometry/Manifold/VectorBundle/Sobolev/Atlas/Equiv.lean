@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Chart.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Atlas.ChartData
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.ContMDiffSection
+public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Morrey
 import TauCeti.Geometry.Manifold.VectorBundle.FiniteBundleAtlas.Measure
 
 /-!
@@ -53,6 +54,8 @@ product space, the transfer property holds between any two finite bundle atlases
 
 * `TauCeti.SobolevSection.chartValueL_changeAtlas_ae`: the chart data of `changeAtlas h w` are the
   readings in `A'` of any section of `w`.
+* `TauCeti.SobolevSection.toSection_changeAtlas`: the change of atlas keeps the continuous
+  representative.
 * `TauCeti.SobolevSection.exists_norm_changeAtlas_le`: when sections transfer in both directions the
   norms of the two atlases are equivalent.
 * `TauCeti.SobolevSection.transfersTo`: the transfer property for `Cⁿ` bundles over surfaces at
@@ -220,6 +223,17 @@ theorem changeAtlas_ofContMDiffSection [IsManifold 𝓘(ℝ, E) k M]
   changeAtlas_eq_of_ae_eq_coord h (chartValueL_ofContMDiffSection_ae A μ p k s)
     (chartValueL_ofContMDiffSection_ae A' μ p k s)
 
+/-- **The change of atlas keeps the continuous representative.** When the elements of `W^{k,p}(V)`
+for `A` have continuous representatives, the image of `w` under the change of atlas has the same
+continuous representative (`TauCeti.SobolevSection.toSection`) as `w`. So evaluating the elements
+of `W^{k,p}(V)` at points does not depend on the atlas. -/
+@[simp]
+theorem toSection_changeAtlas (hc : HasContinuousRepresentatives A μ p k)
+    (h : TransfersTo A A' μ p k) (w : SobolevSection A μ p k) :
+    toSection (changeAtlas h w) = toSection w :=
+  (eq_toSection (continuous_toSection hc w)
+    (chartValueL_changeAtlas_ae h (chartValueL_ae_eq_coord_toSection hc w))).symm
+
 /-- **Independence of the atlas.** If sections transfer between `A` and `A'` in both directions,
 the Sobolev spaces of sections for the two atlases are isomorphic Banach spaces, an element
 corresponding to the element with the same section. In particular their norms are equivalent.
@@ -290,14 +304,8 @@ an element for any other: its expressions in the charts and trivializations of t
 in the local Sobolev classes, and these determine an element for the second. -/
 theorem transfersTo (hn : n ≠ 0) (hkn : (k : WithTop ℕ∞) ≤ n)
     (A A' : FiniteBundleAtlas ℂ M F V) : TransfersTo A A' volume p k :=
-  transfersTo_iff.2 fun w s hs ↦
-  haveI : IsManifold 𝓘(ℝ, ℂ) 1 M := IsManifold.of_le (ENat.one_le_iff_ne_zero_withTop.2 hn)
-  exists_ae_eq_coord_of_memWkpLoc_trivialization_comp_chart_symm A.chart
-    (fun _ ↦ IsManifold.chart_mem_maximalAtlas _) A.triv (fun i ↦ A.image i)
-    (fun i ↦ (A.image i).isOpen)
-    (fun x ↦ let ⟨i, hi⟩ := A.exists_mem_dom x
-      ⟨i, A.dom_subset_chart_source i hi, A.dom_subset_baseSet i hi, A.mem_image.2 ⟨_, hi, rfl⟩⟩)
-    (fun i ↦ by simpa only [funext (A.coord_def i s)] using memWkpLoc_coord w hs i) hn hkn
+  transfersTo_iff.2 fun w _ hs ↦
+    exists_ae_eq_coord_of_forall_memWkpLoc_coord hn hkn (memWkpLoc_coord w hs)
 
 /-- **Equivalence of norms over surfaces.** For a `Cⁿ` bundle over a `Cⁿ` surface, `n ≠ 0`, and an
 order `k ≤ n`, the norms of `W^{k,p}(V)` for two finite bundle atlases are

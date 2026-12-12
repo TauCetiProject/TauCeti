@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Root.Subgroup
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Kostant.RootSubgroup.Subsystem
+import TauCeti.Algebra.Group.Subgroup.OrderedProduct
 import TauCeti.Algebra.Lie.UniversalEnveloping.Kostant.RootSubgroup.PositiveSubsystem
 import TauCeti.Algebra.Lie.UniversalEnveloping.Kostant.Weight.Order
 
@@ -24,6 +25,10 @@ transports its elements into `D.points A` in the weight basis.
 `TauCeti.Algebra.AlgebraicGroup.Chevalley.Positive.Basic` and
 `TauCeti.Algebra.AlgebraicGroup.Chevalley.Opposite` specialize both constructions to positive
 and negative roots.
+
+If the root subgroups indexed by a list of distinct roots commute pairwise, the point subgroup
+of that list consists of the ordered products of one root element per root
+(`mem_subsystemPoints_iff_exists_list_prod_of_commute`).
 
 An additive degree positive on the chosen roots makes either realization nilpotent.
 This uses the ordered-weight-basis construction and
@@ -99,6 +104,26 @@ theorem subsystemSubgroup_union (T : Set (Fin t.numRoots)) (A : CommAlgCat.{v} �
     D.subsystemSubgroup (S ∪ T) A = D.subsystemSubgroup S A ⊔ D.subsystemSubgroup T A := by
   simp only [D.subsystemSubgroup_eq_iSup, Set.mem_union, iSup_or]
   exact iSup_sup_eq
+
+/-- A singleton root set generates the corresponding root-subgroup range on the lattice. -/
+@[simp]
+theorem subsystemSubgroup_singleton (γ : Fin t.numRoots) (A : CommAlgCat.{v} ℤ) :
+    D.subsystemSubgroup {γ} A =
+      (chevalleyRootSubgroup D.representation D.lattice D.representation_mem_lattice
+        D.isNilpotent_representation_rootGenerator γ A).range := by
+  rw [D.subsystemSubgroup_eq_iSup, iSup_singleton]
+
+/-- A pair of roots generates the closure of the union of their root-subgroup ranges on the
+lattice. -/
+theorem subsystemSubgroup_pair (α β : Fin t.numRoots) (A : CommAlgCat.{v} ℤ) :
+    D.subsystemSubgroup {α, β} A = Subgroup.closure
+      (Set.range (chevalleyRootSubgroup D.representation D.lattice D.representation_mem_lattice
+        D.isNilpotent_representation_rootGenerator α A) ∪
+       Set.range (chevalleyRootSubgroup D.representation D.lattice D.representation_mem_lattice
+        D.isNilpotent_representation_rootGenerator β A)) := by
+  rw [Set.insert_eq, D.subsystemSubgroup_union, D.subsystemSubgroup_singleton,
+    D.subsystemSubgroup_singleton, Subgroup.sup_eq_closure, MonoidHom.coe_range,
+    MonoidHom.coe_range]
 
 /-- Each root element indexed by `S` belongs to the corresponding lattice subgroup. -/
 theorem chevalleyRootSubgroup_mem_subsystemSubgroup {S : Set (Fin t.numRoots)}
@@ -246,6 +271,21 @@ theorem subsystemPoints_union (T : Set (Fin t.numRoots)) (A : Type v) [CommRing 
   simp only [D.subsystemPoints_eq_iSup, Set.mem_union, iSup_or]
   exact iSup_sup_eq
 
+/-- A singleton root set generates the corresponding root-subgroup range inside datum points. -/
+@[simp]
+theorem subsystemPoints_singleton (γ : Fin t.numRoots) (A : Type v) [CommRing A] :
+    D.subsystemPoints {γ} A = (D.rootSubgroupPoints γ A).range := by
+  rw [D.subsystemPoints_eq_iSup, iSup_singleton]
+
+/-- A pair of roots generates the closure of the union of their root-subgroup ranges inside datum
+points. -/
+theorem subsystemPoints_pair (α β : Fin t.numRoots) (A : Type v) [CommRing A] :
+    D.subsystemPoints {α, β} A = Subgroup.closure
+      (Set.range (D.rootSubgroupPoints α A) ∪ Set.range (D.rootSubgroupPoints β A)) := by
+  rw [Set.insert_eq, D.subsystemPoints_union, D.subsystemPoints_singleton,
+    D.subsystemPoints_singleton, Subgroup.sup_eq_closure, MonoidHom.coe_range,
+    MonoidHom.coe_range]
+
 /-- Each root element indexed by `S` belongs to its point subgroup. -/
 @[simp]
 theorem rootSubgroupPoints_mem_subsystemPoints {S : Set (Fin t.numRoots)}
@@ -253,6 +293,28 @@ theorem rootSubgroupPoints_mem_subsystemPoints {S : Set (Fin t.numRoots)}
     (hγ : γ ∈ S) (u : Multiplicative A) :
     D.rootSubgroupPoints γ A u ∈ D.subsystemPoints S A :=
   (D.subsystemPoints_le_iff.mp le_rfl) γ hγ u
+
+/-- **Ordered products of commuting root subgroups.** If the root subgroups of a list `l` of
+distinct roots commute pairwise, the subgroup they generate consists of the ordered products
+`∏_{γ ∈ l} x_γ(u_γ)`. -/
+theorem mem_subsystemPoints_iff_exists_list_prod_of_commute {A : Type v} [CommRing A]
+    {l : List (Fin t.numRoots)} (hl : l.Nodup)
+    (hcomm : {γ | γ ∈ l}.Pairwise fun β γ => ∀ u v : Multiplicative A,
+      Commute (D.rootSubgroupPoints β A u) (D.rootSubgroupPoints γ A v)) {g : D.points A} :
+    g ∈ D.subsystemPoints {γ | γ ∈ l} A ↔ ∃ u : Fin t.numRoots → A,
+      (l.map fun γ => D.rootSubgroupPoints γ A (Multiplicative.ofAdd (u γ))).prod = g := by
+  classical
+  have hS : D.subsystemPoints {γ | γ ∈ l} A =
+      ⨆ γ ∈ l.toFinset, (D.rootSubgroupPoints γ A).range := by
+    simp only [subsystemPoints_eq_iSup, Set.mem_ofPred_eq, List.mem_toFinset]
+  rw [hS]
+  -- Commuting subgroups satisfy the graded commutator hypothesis for the constant grading.
+  refine mem_biSup_range_iff_exists_list_prod_map (ht := fun _ => (0 : ℕ))
+    (fun r hr s hs hrs => ?_) hl fun γ => List.mem_toFinset.symm
+  refine Subgroup.commutator_le.mpr fun _ ⟨u, hu⟩ _ ⟨v, hv⟩ => ?_
+  subst hu hv
+  rw [(hcomm (List.mem_toFinset.mp hr) (List.mem_toFinset.mp hs) hrs u v).commutator_eq]
+  exact one_mem _
 
 /-- The actual character-lattice torus normalizes every root-set point subgroup. -/
 theorem range_torusPoints_le_normalizer_subsystemPoints (A : Type v) [CommRing A] :
@@ -262,6 +324,31 @@ theorem range_torusPoints_le_normalizer_subsystemPoints (A : Type v) [CommRing A
   rintro _ ⟨s, rfl⟩ _ ⟨γ, hγ, u, rfl⟩
   rw [← ofAdd_toAdd u, D.torusPoints_conj_rootSubgroupPoints]
   exact Subgroup.subset_closure ⟨γ, hγ, _, rfl⟩
+
+/-- Normalization between root-set lattice subgroups transports to their point subgroups. -/
+theorem subsystemPoints_le_normalizer_of_subsystemSubgroup
+    {S T : Set (Fin t.numRoots)} {A : Type v} [CommRing A]
+    (h : D.subsystemSubgroup S (CommAlgCat.of ℤ A) ≤
+      Subgroup.normalizer (D.subsystemSubgroup T (CommAlgCat.of ℤ A) : Set _)) :
+    D.subsystemPoints S A ≤ Subgroup.normalizer (D.subsystemPoints T A : Set _) := by
+  let e := Units.mapEquiv (LinearMap.toMatrixAlgEquiv (D.basis.baseChange A)).toMulEquiv
+  have he : e.toMonoidHom =
+      Units.map (LinearMap.toMatrixAlgEquiv (D.basis.baseChange A)).toMulEquiv := by
+    ext x
+    simp [e]
+  have hmap :
+      (D.subsystemPoints S A).map (D.points A).subtype ≤
+        Subgroup.normalizer (((D.subsystemPoints T A).map (D.points A).subtype : Subgroup _) :
+          Set _) := by
+    rw [D.map_subsystemPoints_subtype, D.map_subsystemPoints_subtype, ← he]
+    exact (Subgroup.map_mono h).trans_eq (Subgroup.map_equiv_normalizer_eq _ e)
+  intro x hx
+  rw [Subgroup.mem_normalizer_iff]
+  intro y
+  have hnorm := Subgroup.mem_normalizer_iff.mp (hmap (Subgroup.mem_map_of_mem _ hx))
+    ((D.points A).subtype y)
+  simpa only [SetLike.mem_coe, ← map_inv, ← map_mul,
+    Subgroup.mem_map_iff_mem (D.points A).subtype_injective] using hnorm
 
 /-- Ring maps preserve the point subgroup generated by any fixed root set. -/
 theorem map_subsystemPoints_le {A : Type v} {B : Type w} [CommRing A] [CommRing B]

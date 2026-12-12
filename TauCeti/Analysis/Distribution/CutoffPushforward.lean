@@ -6,10 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Distribution.ComplexPairing
+public import TauCeti.Analysis.Distribution.Restriction
 public import TauCeti.Analysis.Distribution.SmulLeft
 public import TauCeti.Analysis.Distribution.Support
 public import TauCeti.Analysis.Distribution.TestFunction.Homotopy
 import TauCeti.Analysis.Calculus.ContDiff.Bounds
+import TauCeti.Analysis.Calculus.ContDiff.Compact
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 
 /-!
@@ -84,7 +86,9 @@ whatever the regularity of `T`.
   `Distribution.dsupport_cutoffPushforwardCLM_subset`, its complex-linear extension
   `Distribution.complexPairing_cutoffPushforwardCLM`, its functoriality
   `Distribution.cutoffPushforwardCLM_id`, `Distribution.cutoffPushforwardCLM_cutoffPushforwardCLM`,
-  `Distribution.cutoffPushforwardCLM_cutoffPushforwardCLM_of_eventually_eq_one`, its value
+  `Distribution.cutoffPushforwardCLM_cutoffPushforwardCLM_of_eqOn`,
+  `Distribution.cutoffPushforwardCLM_cutoffPushforwardCLM_of_eventually_eq_one`, its restriction
+  `Distribution.restrictCLM_cutoffPushforwardCLM` to smaller open sets, its value
   `Distribution.cutoffPushforwardCLM_id_eq_smulLeftCLM` along the identity, its commutation
   `Distribution.mapCLM_cutoffPushforwardCLM` with maps of the values, the image
   `Distribution.cutoffPushforwardCLM_delta` of a point mass, and its value along a constant map
@@ -185,7 +189,7 @@ section Homotopy
 
 /-! ### The homotopy formula for currents with compact support -/
 
-variable [CompleteSpace F] {H : E × ℝ → E'}
+variable {H : E × ℝ → E'}
   {hH : ∀ p ∈ (Ω : Set E) ×ˢ Icc (0 : ℝ) 1, ContDiffAt ℝ (⊤ : ℕ∞) H p}
 
 /-- **Independence of the cutoff for homotopy currents**: the current
@@ -212,7 +216,7 @@ theorem comp_cutoffHomotopyPullbackCLM_eq_comp_homotopyPullbackCLM
   have hxΩ : x ∈ Ω := χ.tsupport_subset (subset_tsupport _ (by simp [hx]))
   simp [hx, hxΩ]
 
-variable [IsTopologicalAddGroup G]
+variable [CompleteSpace F] [IsTopologicalAddGroup G]
 
 /-- **The homotopy formula for currents with compact support**: if `χ` is equal to one near the
 support of a current `T` on test `(k + 1)`-forms, then
@@ -341,7 +345,7 @@ theorem mass_comp_cutoffPullbackCLM_le_of_forall_mem_dsupport
 
 section Homotopy
 
-variable [CompleteSpace F] {H : E × ℝ → E'}
+variable {H : E × ℝ → E'}
   {hH : ∀ p ∈ (Ω : Set E) ×ˢ Icc (0 : ℝ) 1, ContDiffAt ℝ (⊤ : ℕ∞) H p}
 
 /-- **The support of a homotopy current**: the support of `T ∘ K_χ`, where `K_χ` is the homotopy
@@ -383,6 +387,8 @@ theorem mass_comp_cutoffHomotopyPullbackCLM_le [NormedAddCommGroup V] [NormedSpa
   · rw [cutoffHomotopyPullbackCLM_apply, image_eq_zero_of_notMem_tsupport hx, zero_smul,
       norm_zero]
     positivity
+
+variable [CompleteSpace F]
 
 /-- The homotopy current `T ∘ K_χ` of a normal current `T` whose support lies in the interior of
 `{χ = 1}` is normal. -/
@@ -446,13 +452,13 @@ theorem IsLocallyNormal.isNormal_comp_cutoffHomotopyPullbackCLM [FiniteDimension
   obtain ⟨ψ, -, hψ1, -⟩ := TestFunction.exists_cutoff_tsupport_subset (n := (⊤ : ℕ∞))
     χ.hasCompactSupport.isCompact Ω.isOpen χ.tsupport_subset le_rfl
   have heq : T ∘L (cutoffHomotopyPullbackCLM χ hH : 𝓓(Ω', E' [⋀^Fin (k + 1)]→L[ℝ] F) →L[ℝ] _) =
-      (T ∘L TestFunction.smulLeftCLM χ.contDiff) ∘L cutoffHomotopyPullbackCLM ψ hH := by
+      (T ∘L TestFunction.smulLeftCLM' χ.contDiff) ∘L cutoffHomotopyPullbackCLM ψ hH := by
     ext ω
     refine congrArg T (TestFunction.ext fun x ↦ ?_)
     by_cases hx : x ∈ tsupport χ
-    · simp [TestFunction.smulLeftCLM_apply, hψ1.self_of_nhdsSet x hx]
-    · simp [TestFunction.smulLeftCLM_apply, image_eq_zero_of_notMem_tsupport hx]
-  have hsub : dsupport (T ∘L TestFunction.smulLeftCLM χ.contDiff) ⊆ tsupport χ := by
+    · simp [TestFunction.smulLeftCLM'_apply, hψ1.self_of_nhdsSet x hx]
+    · simp [TestFunction.smulLeftCLM'_apply, image_eq_zero_of_notMem_tsupport hx]
+  have hsub : dsupport (T ∘L TestFunction.smulLeftCLM' χ.contDiff) ⊆ tsupport χ := by
     rw [ContinuousLinearMap.coe_comp]
     exact (dsupport_comp_smulLeftCLM_subset T χ.contDiff).trans inter_subset_left
   rw [heq]
@@ -562,16 +568,41 @@ theorem cutoffPushforwardCLM_id_eq_smulLeftCLM {hid : ContDiffOn ℝ (⊤ : ℕ�
   ext x
   simp
 
+/-- **Restriction of a pushforward**: restricting the pushforward `T ∘ (χ Φ^*)` on `Ω'` to an open
+subset `Ω₁ ≤ Ω'` gives the pushforward on `Ω₁`. -/
+@[simp]
+theorem restrictCLM_cutoffPushforwardCLM {Ω₁ : Opens E'} (h : Ω₁ ≤ Ω') (T : 𝓓'(Ω, F)) :
+    (restrictCLM (cutoffPushforwardCLM χ Φ hΦ T : 𝓓'(Ω', F)) : 𝓓'(Ω₁, F)) =
+      cutoffPushforwardCLM χ Φ hΦ T := by
+  ext f
+  simp only [restrictCLM_apply, cutoffPushforwardCLM_apply]
+  congr 1
+  ext x
+  simp [monoCLM_apply, h]
+
+/-- **Functoriality of the pushforward, up to agreement on the cutoffs**: pushing `T` forward with
+the cutoff `χ` along `Φ` and then with the cutoff `χ'` along `Ψ` is pushing `T` forward with the
+cutoff `χ (χ' ∘ Φ)` along any map `B` smooth on `Ω` that agrees with `Ψ ∘ Φ` on the part of
+`supp χ` that `Φ` maps into `supp χ'`. Unlike
+`Distribution.cutoffPushforwardCLM_cutoffPushforwardCLM` this does not need `Ψ ∘ Φ` to be smooth
+on `Ω`, only `Ψ` on `Ω'`. -/
+theorem cutoffPushforwardCLM_cutoffPushforwardCLM_of_eqOn {Ψ : E' → E''} {χ' : 𝓓(Ω', ℝ)}
+    {hΨ : ContDiffOn ℝ (⊤ : ℕ∞) Ψ Ω'} {B : E → E''} {hB : ContDiffOn ℝ (⊤ : ℕ∞) B Ω}
+    (h : EqOn (Ψ ∘ Φ) B (tsupport χ ∩ Φ ⁻¹' tsupport χ')) (T : 𝓓'(Ω, F)) :
+    (cutoffPushforwardCLM χ' Ψ hΨ (cutoffPushforwardCLM χ Φ hΦ T) : 𝓓'(Ω'', F)) =
+      cutoffPushforwardCLM (cutoffCompCLM χ Φ hΦ χ') B hB T := by
+  ext f
+  simp only [cutoffPushforwardCLM_apply]
+  rw [cutoffCompCLM_cutoffCompCLM_of_eqOn h]
+
 /-- **Functoriality of the pushforward**: pushing `T` forward with the cutoff `χ` along `Φ` and
 then with the cutoff `χ'` along `Ψ` is pushing `T` forward with the cutoff `χ (χ' ∘ Φ)` along
 `Ψ ∘ Φ`. -/
 theorem cutoffPushforwardCLM_cutoffPushforwardCLM {Ψ : E' → E''} {χ' : 𝓓(Ω', ℝ)}
     {hΨ : ContDiffOn ℝ (⊤ : ℕ∞) Ψ Ω'} {hΨΦ : ContDiffOn ℝ (⊤ : ℕ∞) (Ψ ∘ Φ) Ω} (T : 𝓓'(Ω, F)) :
     (cutoffPushforwardCLM χ' Ψ hΨ (cutoffPushforwardCLM χ Φ hΦ T) : 𝓓'(Ω'', F)) =
-      cutoffPushforwardCLM (cutoffCompCLM χ Φ hΦ χ') (Ψ ∘ Φ) hΨΦ T := by
-  ext f
-  simp only [cutoffPushforwardCLM_apply]
-  rw [cutoffCompCLM_cutoffCompCLM (hΨΦ := hΨΦ)]
+      cutoffPushforwardCLM (cutoffCompCLM χ Φ hΦ χ') (Ψ ∘ Φ) hΨΦ T :=
+  cutoffPushforwardCLM_cutoffPushforwardCLM_of_eqOn (fun _ _ ↦ rfl) T
 
 /-- **Functoriality of the pushforward**: `(Ψ ∘ Φ)_* T = Ψ_* (Φ_* T)` for the pushforwards of
 `χ T`, when `χ'` is equal to one near the image under `Φ` of the part of the support of `T` in the

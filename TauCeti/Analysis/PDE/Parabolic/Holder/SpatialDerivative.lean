@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.Parabolic.Holder.Translation
 import TauCeti.Analysis.Holder.MeanValue
+import TauCeti.Analysis.Matrix.Contraction
 
 /-!
 # Spatial derivatives of solutions of the parabolic Cauchy problem

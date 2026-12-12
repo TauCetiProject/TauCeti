@@ -8,6 +8,7 @@ module
 public import Mathlib.Topology.Inseparable
 public import Mathlib.Topology.NhdsWithin
 public import Mathlib.Topology.Separation.Basic
+import Mathlib.Topology.DiscreteSubset
 import TauCeti.Data.Set.Lattice
 
 /-!
@@ -29,13 +30,18 @@ A set containing a punctured neighbourhood of a non-isolated point `x` has `x` i
 Let a finite family of sets cover an open set `U`, each set of the family lying inside or outside
 `s`, such that a member meeting the closure of another lies in that closure. Then every point of
 `closure s ∩ U` lies in a member contained in the closure of a member contained in `s`. This is how
-the closure of a set is described through a stratification adapted to it.
+the closure of a set is described through a stratification adapted to it. In such a family with
+open union, the members having a given point `x` in their closure still have open union, namely
+the union of all members minus the closures of the others; so a stratification near `x` can be
+shrunk to the strata adherent to `x`.
 
 Membership in a closed set passes to limits, so pointwise limits of maps into a closed set map
 into it.
 
 In a T1 space, when the closure of a set `P` adds only finitely many points, near any point the
-closure adds only that point.
+closure adds only that point. In particular, when `P = R '' S` records the points of a set `S`,
+read back by a map `π`, and the added points are not read back into `S`, the points of the closure
+read back into `S` are records, form an open set, and surround every point of the closure.
 
 ## Main declarations
 
@@ -50,22 +56,40 @@ closure adds only that point.
 * `TauCeti.exists_mem_subset_closure_of_mem_closure_inter`: in a finite cover of an open set `U`
   by sets inside or outside `s` satisfying the frontier condition, a point of `closure s ∩ U` lies
   in a member contained in the closure of a member contained in `s`.
+* `TauCeti.isOpen_sUnion_sep_mem_closure`: in a finite family with open union satisfying the
+  frontier condition, the members having a given point in their closure have open union.
 * `TauCeti.mem_closure_of_mem_nhdsNE`: a set containing a punctured neighbourhood of a
   non-isolated point has that point in its closure.
 * `TauCeti.mapsTo_of_tendsto_of_isClosed`: pointwise limits of maps into a closed set map into
   it.
 * `TauCeti.subset_closure_range_domRestrict_preimage`: the values of a family that lie in an open
   set contained in the closure of its range are dense in that set.
+* `TauCeti.mem_closure_iff_mem_closure_image_of_isInducing_domRestrict`: closure membership along
+  a continuous map `f` that is inducing on a subset `s` containing the set, assuming `f '' s` is
+  closed and `s` is saturated under `f` (`f ⁻¹' (f '' s) ⊆ s`).
+* `TauCeti.closure_eq_of_isInducing_domRestrict`: transferring a closure computation along an
+  injective continuous map `f` that is inducing on a subset `s` containing the set, assuming
+  `f '' s` is closed.
 * `TauCeti.subset_closure_range_subtypeVal_inter`: the points of `L` lying in an open set
   contained in the closure of `L` are dense in that set.
 * `TauCeti.subset_closure_range_subtypeVal_inter_of_subset`: if the points of `L` lying in `s`
   are dense in `s`, those lying in an open subset of `s` are dense in it.
 * `TauCeti.nhdsWithin_closure_le_nhdsWithin_insert`: if the closure of `P` adds finitely many
   points, then near any point `w` it contains only `w` and points of `P`.
+* `TauCeti.isOpen_setOf_mem_and_eventually_mem_of_closure_image_subset`: in the closure of the
+  records `R '' S` of the points of `S`, adding only finitely many points not read back into `S`,
+  the points read back into `S` are records, form an open set, and surround every point.
+* `IsOpen.closure_sdiff_of_isClosed`: the closure of an open set with a closed subset removed.
+* `TauCeti.interior_biUnion_of_isClosed_of_pairwiseDisjoint`: the interior of a finite union of
+  pairwise-disjoint closed sets is the union of their interiors.
+* `IsOpen.closure_sdiff_biUnion`: the closure of an open set with finitely many pairwise-disjoint
+  closed subsets removed.
 * `Dense.mem_of_nonempty_interior_closure_singleton`: a dense set stable under generization
   contains every point whose closure has nonempty interior.
 * `Dense.frequently_mem_nhdsWithin`: a dense set occurs frequently in `𝓝[t] x` for any open set
   `t` whose filter `𝓝[t] x` is nontrivial.
+* `Continuous.closure_image_of_dense`: the image of a dense set under a continuous map has the same
+  closure as the whole range.
 -/
 
 public section
@@ -124,6 +148,25 @@ theorem exists_mem_subset_closure_of_mem_closure_inter {s U : Set X} {𝒞 : Set
   obtain ⟨C, ⟨hC, hCs⟩, hyC⟩ := mem_iUnion₂.1 hyC
   exact ⟨B, hB, hyB, C, hC, hCs, h𝒞front B hB C hC ⟨y, hyB, hyC⟩⟩
 
+/-- Let a finite family `𝒞` have open union, such that a member meeting the closure of another
+member lies in that closure. Then for every point `x`, the members having `x` in their closure have
+open union. -/
+theorem isOpen_sUnion_sep_mem_closure {𝒞 : Set (Set X)} (h𝒞fin : 𝒞.Finite)
+    (h𝒞o : IsOpen (⋃₀ 𝒞))
+    (h𝒞front : ∀ B ∈ 𝒞, ∀ C ∈ 𝒞, (B ∩ closure C).Nonempty → B ⊆ closure C) (x : X) :
+    IsOpen (⋃₀ {C ∈ 𝒞 | x ∈ closure C}) := by
+  -- A member meeting the closure of a member `D` with `x ∉ closure D` has `x ∉ closure` too.
+  have heq : ⋃₀ {C ∈ 𝒞 | x ∈ closure C} =
+      ⋃₀ 𝒞 \ ⋃ D ∈ {D ∈ 𝒞 | x ∉ closure D}, closure D := by
+    ext y
+    simp only [mem_sUnion, mem_sep_iff, mem_sdiff, mem_iUnion₂, not_exists]
+    refine ⟨fun ⟨C, ⟨hC, hxC⟩, hyC⟩ ↦ ⟨⟨C, hC, hyC⟩, fun D ⟨hD, hxD⟩ hyD ↦ hxD ?_⟩,
+      fun ⟨⟨C, hC, hyC⟩, h⟩ ↦ ⟨C, ⟨hC, by_contra fun hxC ↦ h C ⟨hC, hxC⟩ (subset_closure hyC)⟩,
+        hyC⟩⟩
+    exact closure_minimal (h𝒞front C hC D hD ⟨y, hyC, hyD⟩) isClosed_closure hxC
+  rw [heq]
+  exact h𝒞o.sdiff <| (h𝒞fin.subset (sep_subset _ _)).isClosed_biUnion fun _ _ ↦ isClosed_closure
+
 /-- A set containing a punctured neighbourhood of a non-isolated point `x` has `x` in its
 closure. -/
 theorem mem_closure_of_mem_nhdsNE {s : Set X} {x : X} [(𝓝[≠] x).NeBot] (hs : s ∈ 𝓝[≠] x) :
@@ -145,6 +188,36 @@ theorem subset_closure_range_domRestrict_preimage {α : Type*} {c : α → X} {s
     s ⊆ closure (range ((c ⁻¹' s).domRestrict c)) := by
   rw [range_domRestrict, image_preimage_eq_inter_range]
   exact fun x hx ↦ hs.inter_closure ⟨hx, h hx⟩
+
+/-- If `f` is continuous, `f '' s` is closed with `f ⁻¹' (f '' s) ⊆ s`, and `s.domRestrict f` is
+inducing, then closure membership for any `t ⊆ s` can be tested in the target space. -/
+theorem mem_closure_iff_mem_closure_image_of_isInducing_domRestrict {Y : Type*}
+    [TopologicalSpace Y] {f : X → Y} (hf : Continuous f) {s t : Set X} (hfs : IsClosed (f '' s))
+    (hpre : f ⁻¹' (f '' s) ⊆ s) (hind : IsInducing (s.domRestrict f)) (ht : t ⊆ s) {x : X} :
+    x ∈ closure t ↔ f x ∈ closure (f '' t) := by
+  refine ⟨fun hx ↦ mem_closure_image hf.continuousAt hx, fun hx ↦ ?_⟩
+  have hxs : x ∈ s := hpre <| by
+    rw [mem_preimage, ← hfs.closure_eq]
+    exact closure_mono (image_mono ht) hx
+  have himg : s.domRestrict f '' ((↑) ⁻¹' t : Set s) = f '' t := by
+    rw [Set.image_domRestrict, Set.inter_eq_left.mpr ht]
+  have hx' : (⟨x, hxs⟩ : s) ∈ closure ((↑) ⁻¹' t : Set s) := by
+    rw [hind.closure_eq_preimage_closure_image, mem_preimage, domRestrict_apply, himg]
+    exact hx
+  exact closure_mono (image_preimage_subset _ _)
+    (mem_closure_image continuous_subtypeVal.continuousAt hx')
+
+/-- If `f` is continuous and injective, `f '' s` is closed, and `s.domRestrict f` is inducing,
+then any closure identity `closure (f '' t) = f '' u` with `t ⊆ s` pulls back to
+`closure t = u`. -/
+theorem closure_eq_of_isInducing_domRestrict {Y : Type*} [TopologicalSpace Y] {f : X → Y}
+    (hf : Continuous f) (hf_inj : Function.Injective f) {s t u : Set X} (hfs : IsClosed (f '' s))
+    (hind : IsInducing (s.domRestrict f)) (ht : t ⊆ s) (hfu : closure (f '' t) = f '' u) :
+    closure t = u := by
+  ext x
+  rw [mem_closure_iff_mem_closure_image_of_isInducing_domRestrict hf hfs
+      (hf_inj.preimage_image s).subset hind ht,
+    hfu, hf_inj.mem_set_image]
 
 /-- When an open set `s` lies in the closure of `L`, the points of `L` lying in `s` are dense in
 `s`. -/
@@ -172,6 +245,83 @@ theorem nhdsWithin_closure_le_nhdsWithin_insert [T1Space X] {P : Set X}
   rw [mem_insert_iff, not_or] at hxP
   exact hx ⟨⟨hxc, hxP.2⟩, hxP.1⟩
 
+/-- **The records in the closure of the records of a set.** Let `R : Y → X` record the points of a
+set `S`, read back by `π : X → Y`, and let the limits of records of points of `S` be such records
+or points of a finite set `B`, none of which `π` sends into `S`. In the closure of the records of
+the points of `S`, the points that `π` sends into `S` form an open set, on which each point is the
+record of its image under `π`; the other points are those of `B`; and near every point the other
+points are sent into `S`. -/
+theorem isOpen_setOf_mem_and_eventually_mem_of_closure_image_subset [T1Space X]
+    {Y : Type*} {R : Y → X} {π : X → Y} {S : Set Y} {B : Set X}
+    (hπR : ∀ y ∈ S, π (R y) = y) (hcl : closure (R '' S) ⊆ R '' S ∪ B)
+    (hBS : ∀ w ∈ B, π w ∉ S) (hB : B.Finite) :
+    IsOpen {w : closure (R '' S) | π w ∈ S} ∧
+      (∀ w : closure (R '' S), π w ∈ S → (w : X) = R (π w)) ∧
+      (∀ w : closure (R '' S), (w : X) ∈ B ↔ π w ∉ S) ∧
+      ∀ x : closure (R '' S), ∀ᶠ w : closure (R '' S) in 𝓝[≠] x, π w ∈ S := by
+  have hB' (w : closure (R '' S)) : (w : X) ∈ B ↔ π w ∉ S :=
+    ⟨hBS w, fun hw ↦ (hcl w.property).resolve_left fun ⟨y, hy, hyw⟩ ↦
+      hw (by rw [← hyw, hπR y hy]; exact hy)⟩
+  have hfin : ((↑) ⁻¹' B : Set (closure (R '' S))).Finite :=
+    hB.preimage Subtype.val_injective.injOn
+  refine ⟨?_, fun w hw ↦ ?_, hB', fun x ↦ ?_⟩
+  · have : {w : closure (R '' S) | π w ∈ S} = ((↑) ⁻¹' B)ᶜ := by
+      ext w
+      exact ((not_congr (hB' w)).trans not_not).symm
+    rw [this]
+    exact hfin.isClosed.isOpen_compl
+  · rcases hcl w.property with ⟨y, hy, hyw⟩ | hw'
+    · rw [← hyw, hπR y hy]
+    · exact absurd hw ((hB' w).1 hw')
+  · -- The points of `B` are finitely many, so they avoid a punctured neighbourhood of `x`.
+    filter_upwards [mem_codiscrete_iff_forall_mem_nhdsNE.1 hfin.compl_mem_codiscrete x] with w hw
+    by_contra hwS
+    exact hw ((hB' w).2 hwS)
+
+section FiniteHoles
+
+variable {ι : Type*}
+
+/-- Removing a closed subset `K ⊆ U` from an open set `U` gives a set whose closure is
+`closure U \ interior K`. -/
+theorem _root_.IsOpen.closure_sdiff_of_isClosed {U K : Set X} (hU : IsOpen U) (hK : IsClosed K)
+    (hKU : K ⊆ U) : closure (U \ K) = closure U \ interior K := by
+  have hcodisj : Codisjoint (interior U) (interior Kᶜ) :=
+    codisjoint_iff.mpr (interior_union_interior_compl_eq_univ hU hK hKU)
+  rw [sdiff_eq, closure_inter_of_codisjoint_interior hcodisj, closure_compl, sdiff_eq]
+
+/-- The interior of a finite union of pairwise-disjoint closed sets is the union of their
+interiors. -/
+theorem interior_biUnion_of_isClosed_of_pairwiseDisjoint {s : Finset ι} {K : ι → Set X}
+    (hK : ∀ i ∈ s, IsClosed (K i)) (hdisj : (s : Set ι).PairwiseDisjoint K) :
+    interior (⋃ i ∈ s, K i) = ⋃ i ∈ s, interior (K i) := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp
+  | @insert i t hi ih =>
+    have hKi : IsClosed (K i) := hK i (Finset.mem_insert_self i t)
+    have ht' : ∀ j ∈ t, IsClosed (K j) := fun j hj ↦ hK j (Finset.mem_insert_of_mem hj)
+    have hKt : IsClosed (⋃ j ∈ t, K j) := t.finite_toSet.isClosed_biUnion ht'
+    have hdisj_it : Disjoint (closure (K i)) (closure (⋃ j ∈ t, K j)) := by
+      rw [hKi.closure_eq, hKt.closure_eq]
+      exact Set.disjoint_iUnion₂_right.mpr fun j hj ↦ hdisj (Finset.mem_insert_self i t)
+        (Finset.mem_insert_of_mem hj) (fun h ↦ hi (h ▸ hj))
+    rw [Finset.set_biUnion_insert, interior_union_of_disjoint_closure hdisj_it,
+      ih ht' (hdisj.subset (Finset.coe_subset.mpr (Finset.subset_insert i t))),
+      Finset.set_biUnion_insert]
+
+/-- Removing finitely many pairwise-disjoint closed subsets `K i ⊆ U` (`i ∈ s`) from an open set
+`U` gives a set whose closure is `closure U \ ⋃ i ∈ s, interior (K i)`. -/
+theorem _root_.IsOpen.closure_sdiff_biUnion {U : Set X} (hU : IsOpen U) (s : Finset ι)
+    {K : ι → Set X} (hK : ∀ i ∈ s, IsClosed (K i)) (hsub : ∀ i ∈ s, K i ⊆ U)
+    (hdisj : (s : Set ι).PairwiseDisjoint K) :
+    closure (U \ ⋃ i ∈ s, K i) = closure U \ ⋃ i ∈ s, interior (K i) := by
+  have hK_star : IsClosed (⋃ i ∈ s, K i) := s.finite_toSet.isClosed_biUnion hK
+  rw [hU.closure_sdiff_of_isClosed hK_star (iUnion₂_subset hsub),
+    interior_biUnion_of_isClosed_of_pairwiseDisjoint hK hdisj]
+
+end FiniteHoles
+
 end TauCeti
 
 /-- A dense set stable under generization contains every point whose closure has nonempty
@@ -191,3 +341,10 @@ theorem Dense.frequently_mem_nhdsWithin {X : Type*} [TopologicalSpace X] {D t : 
   rw [Filter.frequently_mem_iff_neBot, ← nhdsWithin_inter', ← mem_closure_iff_nhdsWithin_neBot]
   exact closure_minimal (hD.open_subset_closure_inter ht) isClosed_closure
     (mem_closure_iff_nhdsWithin_neBot.mpr h)
+
+/-- The image of a dense set under a continuous map is dense in the closure of the whole range;
+compare `Continuous.range_subset_closure_image_dense`. -/
+theorem Continuous.closure_image_of_dense {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
+    {f : X → Y} {s : Set X} (hf : Continuous f) (hs : Dense s) :
+    closure (f '' s) = closure (range f) := by
+  rw [← closure_image_closure hf, hs.closure_eq, image_univ]

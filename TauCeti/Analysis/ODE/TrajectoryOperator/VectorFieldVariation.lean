@@ -37,7 +37,9 @@ the vertical variations localized near `γ s₀` together span `L²(ℝ, E)`
 (`TauCeti.range_trajectoryOperator_sup_span_vectorFieldVariations_eq_top`). In other words, the
 universal linearization of a fixed-base lift is onto as soon as the linearization of the base is.
 The form `TauCeti.range_trajectoryOperator_sup_span_vectorFieldVariations_eq_top_of_comp_eq_comp`
-states this for the derivatives of a lift `π ∘ W = b ∘ π`.
+states this for the derivatives of a lift `π ∘ W = b ∘ π`, and
+`TauCeti.exists_range_trajectoryOperator_sup_span_eq_top_of_comp_eq_comp` extracts finitely many
+vertical fields `Yᵢ` doing the same.
 
 The proof goes through the cokernel. A path `v` orthogonal to the range of `D_A` is almost
 everywhere a solution `w` of the adjoint equation `w' = A† w`
@@ -51,7 +53,9 @@ its coefficients (`Continuous.mem_of_hasDerivAt_clm_apply`). Finally `(ker π)�
 (`TauCeti.WeakDerivStep.squareIntegrableSolutions_neg_adjoint_eq_bot_of_surjective`,
 `TauCeti.eq_zero_of_hasDerivAt_adjoint_of_mem_orthogonal_ker`).
 
-This adapts the proof of `TauCeti.range_trajectoryOperator_sup_span_metricVariations_eq_top` in
+This adapts the proofs of
+`TauCeti.eq_zero_of_mem_orthogonal_range_trajectoryOperator_of_forall_inner_eq_zero` and
+`TauCeti.range_trajectoryOperator_sup_metricVariations_eq_top_of_isClosed_of_coFG` in
 `TauCeti.Analysis.Calculus.Morse.MorseSmale.MetricVariation`, with vertical vector-field variations
 in place of metric variations. The two share the localization by a bump function along a
 once-visited point (`TauCeti.exists_contDiff_tsupport_subset_integral_comp_mul_pos`).
@@ -72,6 +76,8 @@ once-visited point (`TauCeti.exists_contDiff_tsupport_subset_integral_comp_mul_p
 * `TauCeti.range_trajectoryOperator_sup_span_vectorFieldVariations_eq_top`: the range of `D_A`
   and the vertical variations span `L²(ℝ, E)`; finitely many variations suffice
   (`TauCeti.exists_finset_subset_vectorFieldVariations_range_trajectoryOperator_sup_span_eq_top`).
+* `TauCeti.exists_range_trajectoryOperator_sup_span_eq_top_of_comp_eq_comp`: for a lift, finitely
+  many vertical fields, localized near a once-visited point, make the universal linearization onto.
 
 ## References
 
@@ -348,5 +354,39 @@ theorem range_trajectoryOperator_sup_span_vectorFieldVariations_eq_top_of_comp_e
     ((hW.continuous_fderiv one_ne_zero).comp hγ).neg
     ((hb.continuous_fderiv one_ne_zero).comp (π.continuous.comp hγ)).neg hAB hAL hclosed hcoker hBL
     hsurj hγ hvisit hU
+
+/-- **Finitely many vertical fields make the linearization of a lift onto.** Let `π : E → F` be
+onto and let the `C¹` vector field `W` on `E` lift the `C¹` vector field `b` on `F`, that is
+`π ∘ W = b ∘ π`. Along a continuous path `γ` passing through `γ s₀` only once, suppose that
+`D_γ ξ = ξ' - DW(γ) ξ` has closed range of finite codimension and that the base operator
+`η ↦ η' - Db(π γ) η` is onto. Then for every neighbourhood `U` of `γ s₀` there are finitely many
+smooth compactly supported fields `Yᵢ` supported in `U` with values in `ker π` such that the range
+of `D_γ` and the classes `gᵢ` of the paths `Yᵢ(γ)` together span `L²(ℝ, E)`. -/
+theorem exists_range_trajectoryOperator_sup_span_eq_top_of_comp_eq_comp
+    {π : E →L[ℝ] F} (hπ : Function.Surjective π) {W : E → E} {b : F → F} (hW : ContDiff ℝ 1 W)
+    (hb : ContDiff ℝ 1 b) (hlift : π ∘ W = b ∘ π)
+    {AL : Lp (E →L[ℝ] E) ∞ (volume.restrict ((⊤ : Opens ℝ) : Set ℝ))}
+    (hAL : AL =ᵐ[volume.restrict ((⊤ : Opens ℝ) : Set ℝ)] fun s ↦ -fderiv ℝ W (γ s))
+    (hclosed : IsClosed ((WeakDerivStep.trajectoryOperator (p := 2) AL).range :
+      Set (Lp E 2 (volume.restrict ((⊤ : Opens ℝ) : Set ℝ)))))
+    (hcoker : (WeakDerivStep.trajectoryOperator (p := 2) AL).range.CoFG)
+    {BL : Lp (F →L[ℝ] F) ∞ (volume.restrict ((⊤ : Opens ℝ) : Set ℝ))}
+    (hBL : BL =ᵐ[volume.restrict ((⊤ : Opens ℝ) : Set ℝ)] fun s ↦ -fderiv ℝ b (π (γ s)))
+    (hsurj : Function.Surjective (WeakDerivStep.trajectoryOperator (p := 2) BL))
+    (hγ : Continuous γ) {s₀ : ℝ} (hvisit : comap γ (𝓝 (γ s₀)) ≤ 𝓝 s₀) {U : Set E}
+    (hU : U ∈ 𝓝 (γ s₀)) :
+    ∃ (N : ℕ) (Y : Fin N → E → E) (g : Fin N → Lp E 2 (volume.restrict ((⊤ : Opens ℝ) : Set ℝ))),
+      (∀ i, ContDiff ℝ ∞ (Y i) ∧ HasCompactSupport (Y i) ∧ tsupport (Y i) ⊆ U ∧
+        (∀ x, Y i x ∈ π.ker) ∧
+        g i =ᵐ[volume.restrict ((⊤ : Opens ℝ) : Set ℝ)] fun s ↦ Y i (γ s)) ∧
+      (WeakDerivStep.trajectoryOperator (p := 2) AL).range ⊔ Submodule.span ℝ (range g) = ⊤ := by
+  -- `CoFG` is the instance `Module.Finite ℝ (L² ⧸ range D_γ)` needed to pick finitely many fields.
+  have := hcoker
+  obtain ⟨N, g, hgG, hspan⟩ := Submodule.exists_fin_sup_span_range_eq_top
+    (range_trajectoryOperator_sup_span_vectorFieldVariations_eq_top_of_comp_eq_comp hπ hW hb
+      hlift hAL hclosed hcoker hBL hsurj hγ hvisit hU)
+  -- Each chosen class is the path of a vertical field, by the definition of the variations.
+  choose Y hY using fun i ↦ mem_vectorFieldVariations.1 (hgG i)
+  exact ⟨N, Y, g, hY, hspan⟩
 
 end TauCeti

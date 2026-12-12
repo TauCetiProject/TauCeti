@@ -10,7 +10,7 @@ public import TauCeti.Analysis.InnerProductSpace.AlternatingForm
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Smoothness
 public import TauCeti.Geometry.Manifold.DifferentialForm.Smooth
 import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.ChartGram
-import TauCeti.Geometry.Manifold.VectorBundle.Hom
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
 
 /-!
 # The curvature endomorphism on real two-forms
@@ -94,8 +94,8 @@ theorem curvatureFormEndomorphism_apply_eq_sum {ι : Type*} [Fintype ι] [Linear
             (Set.powersetCard.ofFinEmbEquiv.symm s 1)) (v 1), v 0⟫ := by
   conv_lhs => rw [← (alternatingFormEquiv (TangentSpace I x) 2).apply_symm_apply α,
     b.alternatingFormEquiv_symm_eq_sum]
-  simp only [map_sum, map_smul, ContinuousAlternatingMap.sum_apply,
-    ContinuousAlternatingMap.smul_apply, smul_eq_mul,
+  simp only [map_sum, map_smul, _root_.sum_apply,
+    _root_.smul_apply, smul_eq_mul,
     curvatureFormEndomorphism_alternatingFormEquiv, alternatingFormEquiv_apply,
     inner_curvatureEndomorphism_ιMulti, Function.comp_apply]
 

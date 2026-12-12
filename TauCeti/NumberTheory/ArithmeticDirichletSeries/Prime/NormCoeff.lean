@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.NumberTheory.ArithmeticFunction.VonMangoldt
+public import Mathlib.NumberTheory.Chebyshev
 public import Mathlib.RingTheory.RamificationInertia.Inertia
 public import TauCeti.NumberTheory.ArithmeticDirichletSeries.NormCoeff
 public import TauCeti.NumberTheory.ArithmeticDirichletSeries.VonMangoldt
@@ -39,11 +39,11 @@ variable {K : Type*} [Field K] [NumberField K]
 theorem normCoeff_vonMangoldtTransform_eq_zero_of_not_isPrimePow
     (f : IdealArithmeticFunction K) {n : ℕ} (hn : ¬ IsPrimePow n) :
     normCoeff K f.vonMangoldtTransform n = 0 := by
-  rw [normCoeff_eq_sum_normFiber]
+  rw [normCoeff_eq_sum_absNormFiber]
   refine Finset.sum_eq_zero fun A hA ↦ ?_
   rw [f.vonMangoldtTransform_apply, vonMangoldt_eq_zero_of_not_isPrimePow, mul_zero]
   intro hA'
-  exact hn ((mem_normFiber K).mp hA ▸ isPrimePow_absNorm ⟨A, hA'⟩)
+  exact hn (Ideal.mem_absNormFiber.mp hA ▸ isPrimePow_absNorm ⟨A, hA'⟩)
 
 section PrimesOver
 
@@ -84,7 +84,7 @@ theorem normCoeff_vonMangoldtTransform_prime_pow (f : IdealArithmeticFunction K)
           Real.log (absNorm P.val) := by
   classical
   let P₀ : Ideal ℤ := span {(p : ℤ)}
-  rw [normCoeff_eq_sum_normFiber, ← Finset.sum_filter_of_ne (p :=
+  rw [normCoeff_eq_sum_absNormFiber, ← Finset.sum_filter_of_ne (p :=
     fun A : (Ideal (𝓞 K))⁰ ↦ IsPrimePow (A : Ideal (𝓞 K)))
     (fun _ _ hA ↦ ((f.vonMangoldtTransform_ne_zero_iff).mp hA).1)]
   symm
@@ -92,7 +92,7 @@ theorem normCoeff_vonMangoldtTransform_prime_pow (f : IdealArithmeticFunction K)
   refine Finset.sum_bij (fun P _ ↦ primeOverNonZero P ^ (k / P.val.inertiaDeg ℤ)) ?_ ?_ ?_ ?_
   · intro P hP
     have hd := (Finset.mem_filter.mp hP).2
-    refine Finset.mem_filter.mpr ⟨(mem_normFiber K).mpr ?_,
+    refine Finset.mem_filter.mpr ⟨Ideal.mem_absNormFiber.mpr ?_,
       isPrimePow_primeOverNonZero_pow P (div_inertiaDeg_pos P hk hd)⟩
     simp only [SubmonoidClass.coe_pow, primeOverNonZero, map_pow, ← Ideal.pow_inertiaDeg p P.val,
       ← pow_mul]
@@ -103,7 +103,7 @@ theorem normCoeff_vonMangoldtTransform_prime_pow (f : IdealArithmeticFunction K)
   · -- A prime over `p` dividing the given prime power must be its base.
     intro A hA
     obtain ⟨hAn, Q, j, hQ, _, hpow⟩ := Finset.mem_filter.mp hA
-    have hAnorm := (mem_normFiber K).mp hAn
+    have hAnorm := Ideal.mem_absNormFiber.mp hAn
     obtain ⟨P, hP, hpP, hdiv⟩ := Ideal.exists_isMaximal_dvd_of_dvd_absNorm' hp.out
       (A : Ideal (𝓞 K)) (hAnorm ▸ dvd_pow_self p hk.ne')
     let : P.LiesOver P₀ := ⟨hpP.symm⟩
@@ -164,5 +164,15 @@ theorem norm_normCoeff_vonMangoldtTransform_le (f : IdealArithmeticFunction K)
             NumberField.RingOfIntegers.rank K]
   · rw [f.normCoeff_vonMangoldtTransform_eq_zero_of_not_isPrimePow hn, norm_zero]
     exact mul_nonneg (by positivity) vonMangoldt_nonneg
+
+/-- The partial sums of the regrouped von Mangoldt transform of an ideal weight bounded by one
+on prime powers are bounded in norm by the field degree times the rational Chebyshev function. -/
+theorem norm_sum_normCoeff_vonMangoldtTransform_le (f : IdealArithmeticFunction K)
+    (hf : ∀ A : (Ideal (𝓞 K))⁰, IsPrimePow (A : Ideal (𝓞 K)) → ‖f A‖ ≤ 1) (x : ℝ) :
+    ‖∑ n ∈ Finset.Icc 1 ⌊x⌋₊, normCoeff K f.vonMangoldtTransform n‖ ≤
+      (Module.finrank ℚ K : ℝ) * Chebyshev.psi x := by
+  rw [Chebyshev.psi, Finset.mul_sum, ← Finset.Icc_add_one_left_eq_Ioc]
+  exact (norm_sum_le _ _).trans (Finset.sum_le_sum fun n _ ↦
+    f.norm_normCoeff_vonMangoldtTransform_le hf n)
 
 end TauCeti.IdealArithmeticFunction

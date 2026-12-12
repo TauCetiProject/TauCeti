@@ -7,12 +7,13 @@ module
 
 public import Mathlib.AlgebraicTopology.FundamentalGroupoid.SimplyConnected
 public import Mathlib.Analysis.Normed.Group.AddCircle
+public import Mathlib.Topology.Covering.FundamentalGroupCircle
 public import Mathlib.Topology.UniformSpace.UniformConvergence
 public import TauCeti.AlgebraicTopology.SemilocallySimplyConnected.Basic
 public import TauCeti.Topology.Instances.AddCircle.UnitInterval
 import Mathlib.Analysis.Convex.PathConnected
-import Mathlib.Topology.UniformSpace.CompactConvergence
 import TauCeti.AlgebraicTopology.SemilocallySimplyConnected.On
+import TauCeti.Topology.ContinuousMap.CompactConvergence.Postcomp
 import TauCeti.Topology.Homotopy.Path
 
 /-!
@@ -43,6 +44,11 @@ loop only changes by a reparametrization, contractibility of a periodic curve su
 change of time that carries one period onto another
 (`Function.Periodic.exists_nullhomotopic_comp_iff`).
 
+Running a periodic curve over `n` periods traces the `n`-th power of its loop over one period in
+the fundamental group (`Function.Periodic.fromPath_mk_loop_nsmul`): the loop over `n + 1` periods is
+a reparametrization of the loop over `n` periods followed by the loop over one more period
+(`Function.Periodic.loop_nsmul_succ_homotopic_trans`).
+
 Null-homotopy of a loop does not depend on its constant speed: a null-homotopic loop
 `g : AddCircle T → X`, run at speed `a ≠ 0` (backwards when `a < 0`), is the null-homotopic loop
 `t ↦ g (t * a)` on `AddCircle (T / |a|)` (`ContinuousMap.Nullhomotopic.exists_addCircle_comp_mul`).
@@ -51,6 +57,10 @@ In the other direction, the circle with one point removed contracts in the circl
 points to the open interval of length `p` above it, they move linearly to its midpoint
 (`AddCircle.nullhomotopic_subtypeVal_compl_singleton`). So any subset of a torus on which every
 coordinate avoids a point of its circle has nullhomotopic inclusion.
+
+Through the winding number (`AddCircle.windingNumber`), the loop `t ↦ n • (t * p) + x` that winds
+`n` times around the circle is homotopic to the constant loop only for `n = 0`
+(`AddCircle.zsmulLoop_homotopic_refl_iff`).
 
 ## Main declarations
 
@@ -62,6 +72,8 @@ coordinate avoids a point of its circle has nullhomotopic inclusion.
 * `ContinuousMap.nullhomotopic_addCircle_of_simplyConnectedSpace`: every continuous map from a
   circle `AddCircle p` with `0 < p` into a simply connected space is null-homotopic.
 * `Function.Periodic.loop`: the loop traced by a continuous periodic curve over one period.
+* `Function.Periodic.fromPath_mk_loop_nsmul`: the loop of a periodic curve over `n` periods is the
+  `n`-th power of its loop over one period.
 * `Function.Periodic.exists_nullhomotopic_iff_loop_homotopic_refl`: a continuous periodic curve is
   contractible exactly when its loop over a period is null-homotopic.
 * `Function.Periodic.exists_nullhomotopic_comp_iff`: contractibility of a periodic curve is
@@ -76,6 +88,8 @@ coordinate avoids a point of its circle has nullhomotopic inclusion.
   (through an inducing map) of contractible periodic curves are contractible.
 * `AddCircle.nullhomotopic_subtypeVal_compl_singleton`: the circle with a point removed contracts
   in the circle.
+* `AddCircle.zsmulLoop_homotopic_refl_iff`: the loop winding `n` times around the circle is
+  homotopic to the constant loop exactly when `n = 0`.
 -/
 
 public section
@@ -186,6 +200,71 @@ def loop (hp : Periodic γ p) (hγ : Continuous γ) (s : ℝ) : Path (γ s) (γ 
 theorem loop_apply (hp : Periodic γ p) (hγ : Continuous γ) (s : ℝ) (t : I) :
     hp.loop hγ s t = γ (s + t * p) :=
   (rfl)
+
+/-- The loop traced by a periodic curve over `n + 1` periods is homotopic to its loop over `n`
+periods followed by its loop over one period: it is a reparametrization of that concatenation,
+which runs the first `n` periods on the first half of the unit interval. -/
+theorem loop_nsmul_succ_homotopic_trans (hp : Periodic γ p) (hγ : Continuous γ) (s : ℝ) (n : ℕ) :
+    ((hp.nsmul (n + 1)).loop hγ s).Homotopic (((hp.nsmul n).loop hγ s).trans (hp.loop hγ s)) := by
+  -- The reparametrization `g` runs `[0, 1 / 2]` onto `[0, n / (n + 1)]` and `[1 / 2, 1]` onto
+  -- `[n / (n + 1), 1]`, both linearly.
+  have hn : (0 : ℝ) < n + 1 := by positivity
+  let g : ℝ → ℝ := fun t ↦ (2 * n * min t (1 / 2) + 2 * max (t - 1 / 2) 0) / (n + 1)
+  have hmem (t : I) : g t ∈ I := by
+    have := t.property.1
+    have := t.property.2
+    refine ⟨by positivity, (div_le_one hn).2 ?_⟩
+    rcases le_total (t : ℝ) (1 / 2) with h | h
+    · rw [min_eq_left h, max_eq_right (by linarith)]
+      nlinarith
+    · rw [min_eq_right h, max_eq_left (by linarith)]
+      nlinarith
+  let f : I → I := fun t ↦ ⟨g t, hmem t⟩
+  have hf : Continuous f := by fun_prop
+  have hf₀ : f 0 = 0 := Subtype.ext (by simp [f, g])
+  have hf₁ : f 1 = 1 := Subtype.ext (by
+    simp only [f, g, Set.Icc.coe_one]
+    rw [min_eq_right (by norm_num), max_eq_left (by norm_num)]
+    field_simp
+    ring)
+  have heq : ((hp.nsmul (n + 1)).loop hγ s).reparam f hf hf₀ hf₁ =
+      ((hp.nsmul n).loop hγ s).trans (hp.loop hγ s) := by
+    ext t
+    simp only [Path.reparam, Path.coe_mk_mk, Path.trans_apply, Function.comp_apply, loop_apply, f,
+      g, nsmul_eq_mul]
+    split_ifs with h
+    · rw [min_eq_left h, max_eq_right (by linarith)]
+      congr 1
+      field_simp
+      push_cast
+      ring
+    · push Not at h
+      rw [min_eq_right h.le, max_eq_left (by linarith)]
+      -- On the second half the last period is shifted back by `n` periods.
+      have hshift := (hp.nsmul n) (s + (2 * t - 1) * p)
+      rw [nsmul_eq_mul] at hshift
+      rw [← hshift]
+      congr 1
+      field_simp
+      push_cast
+      ring
+  exact heq ▸ ⟨Path.Homotopy.reparam _ f hf hf₀ hf₁⟩
+
+/-- **The loop over `n` periods is the `n`-th power of the loop over one period.** For a continuous
+`p`-periodic curve `γ`, the loop `t ↦ γ (s + t * n p)` that it traces over `n` periods is, in the
+fundamental group at `γ s`, the `n`-th power of the loop `t ↦ γ (s + t * p)` over one period. -/
+theorem fromPath_mk_loop_nsmul (hp : Periodic γ p) (hγ : Continuous γ) (s : ℝ) (n : ℕ) :
+    FundamentalGroup.fromPath (Path.Homotopic.Quotient.mk ((hp.nsmul n).loop hγ s)) =
+      FundamentalGroup.fromPath (Path.Homotopic.Quotient.mk (hp.loop hγ s)) ^ n := by
+  induction n with
+  | zero =>
+    have h : (hp.nsmul 0).loop hγ s = Path.refl (γ s) := by
+      ext t
+      simp
+    rw [pow_zero, h, Path.Homotopic.Quotient.mk_refl, FundamentalGroup.one_def]
+  | succ n ih =>
+    rw [Path.Homotopic.Quotient.eq.2 (loop_nsmul_succ_homotopic_trans hp hγ s n),
+      Path.Homotopic.Quotient.mk_trans, pow_succ', ← ih, FundamentalGroup.mul_def]
 
 /-- **A periodic curve is contractible exactly when its loop over a period is.** For `0 < p`, the
 map `ℝ ⧸ pℤ → X` induced by a continuous `p`-periodic curve `γ` is null-homotopic exactly when
@@ -327,13 +406,12 @@ theorem exists_nullhomotopic_addCircle_of_tendstoUniformly {T : ℝ} {X ι F : T
       Continuous.subtype_mk (hi.1.comp (continuous_subtypeVal.mul continuous_const)) _⟩
   let ku (i : ι) : C(I, K) := if hi : _ then mkKu i hi else kγ
   have hku_pos {i : ι} (hi) : ku i = mkKu i hi := dite_eq_left hi
-  let eK : C(K, F) := ⟨K.domRestrict e, he.continuous⟩
   have hku : Tendsto ku l (𝓝 kγ) := by
-    rw [(eK.isInducing_postcomp he).tendsto_nhds_iff, ContinuousMap.tendsto_iff_tendstoUniformly]
+    rw [ContinuousMap.tendsto_iff_tendstoUniformly_comp he]
     refine (tendstoUniformly_congr ?_).1 (hconv.comp fun τ : I ↦ (τ : ℝ) * T)
     filter_upwards [huc, huper, huK] with i hi₁ hi₂ hi₃
     funext τ
-    simp [hku_pos ⟨hi₁, hi₂, hi₃⟩, mkKu, eK]
+    simp [hku_pos ⟨hi₁, hi₂, hi₃⟩, mkKu]
   let inclK : C(K, X) := ⟨Subtype.val, continuous_subtypeVal⟩
   have hfγ01 : (inclK.comp kγ) 0 = (inclK.comp kγ) 1 := by simpa [inclK, kγ] using (hγper 0).symm
   have hfu01 (i : ι) : (inclK.comp (ku i)) 0 = (inclK.comp (ku i)) 1 := by
@@ -406,5 +484,25 @@ theorem nullhomotopic_subtypeVal_compl_singleton (c : AddCircle p) :
         ((continuous_subtypeVal.comp continuous_fst).mul continuous_const))
     map_zero_left := fun x ↦ by simp
     map_one_left := fun x ↦ by simp }⟩⟩
+
+/-- The trivial class of `π₁(AddCircle p, x)` has winding number `0`. -/
+@[simp]
+theorem windingNumber_one (x : AddCircle p) :
+    windingNumber (1 : FundamentalGroup (AddCircle p) x) = 0 := by
+  rw [windingNumber, map_one, toAdd_one]
+
+/-- The loop `t ↦ n • (t * p) + x`, which winds `n` times around the circle, is homotopic to the
+constant loop exactly when `n = 0`: its winding number is `n`. -/
+theorem zsmulLoop_homotopic_refl_iff (x : ℝ) (n : ℤ) :
+    (zsmulLoop p x n).Homotopic (Path.refl _) ↔ n = 0 := by
+  refine ⟨fun h ↦ ?_, ?_⟩
+  · have hw := windingNumber_zsmulLoop (p := p) x n
+    rw [Path.Homotopic.Quotient.eq.2 h, Path.Homotopic.Quotient.mk_refl,
+      ← FundamentalGroup.one_def, windingNumber_one] at hw
+    exact hw.symm
+  · rintro rfl
+    convert Path.Homotopic.refl (Path.refl ((x : ℝ) : AddCircle p))
+    ext t
+    simp
 
 end AddCircle

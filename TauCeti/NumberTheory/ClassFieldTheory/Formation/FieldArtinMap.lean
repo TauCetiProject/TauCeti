@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.DecompositionRestrict
+public import TauCeti.NumberTheory.ClassFieldTheory.ClassField
 public import TauCeti.NumberTheory.ClassFieldTheory.Formation.AbsoluteArtinMap
 public import TauCeti.NumberTheory.ClassFieldTheory.UnitsLayer
-public import TauCeti.Topology.Algebra.Group.TopologicalAbelianization
+public import TauCeti.Topology.Algebra.Group.TopologicalAbelianization.Basic
 
 /-!
 # The Artin map of a class formation on the units of a field
@@ -41,11 +43,17 @@ This is the common construction behind the nonarchimedean local Artin map
 * `TauCeti.ClassFieldTheory.ClassFormation.absoluteArtinMap_eq_of_mk_eq_fieldArtinMap`: a
   representative of `F.fieldArtinMap x` restricts to a representative of the absolute Artin symbol
   of `x`.
+* `TauCeti.ClassFieldTheory.decompositionRestrict_ofMul` compares `decompositionRestrict` with
+  `NormalLayer.abelianizationRestrict` and `layerGalEquiv`.
+* `TauCeti.ClassFieldTheory.eq_of_forall_decompositionRestrict_eq`: the finite abelian layers
+  separate the points of `G_F^ab`.
 -/
 
 public noncomputable section
 
-namespace TauCeti.ClassFieldTheory.ClassFormation
+namespace TauCeti.ClassFieldTheory
+
+namespace ClassFormation
 
 variable {K : Type} [Field K] (F : ClassFormation (unitsFormation K))
 
@@ -88,4 +96,49 @@ theorem absoluteArtinMap_eq_of_mk_eq_fieldArtinMap (x : Kˣ) (σ : Field.absolut
     ← ContinuousMulEquiv.topologicalAbelianizationCongr_symm,
     ContinuousMulEquiv.apply_symm_apply, ofMul_toMul]
 
-end TauCeti.ClassFieldTheory.ClassFormation
+end ClassFormation
+
+section Finite
+
+variable {F : Type} {E : Type*} [Field F] [Field E] [Algebra F E]
+  [FiniteDimensional F E] [IsGalois F E]
+
+/-- The additive form of `decompositionRestrict` for a finite Galois extension is the
+restriction of its normal layer, transported along the separable-closure and layer Galois
+equivalences. -/
+theorem decompositionRestrict_ofMul (ι : E →ₐ[F] SeparableClosure F)
+    (x : Field.absoluteGaloisGroupAbelianization F) :
+    MonoidHom.toAdditive (decompositionRestrict F F E) (.ofMul x) =
+      MulEquiv.toAdditive (layerGalEquiv ι).abelianizationCongr
+        (NormalLayer.abelianizationRestrict (fixingOpenNormalSubgroup F E)
+          (.ofMul ((absoluteGaloisGroupRestrictEquiv F).topologicalAbelianizationCongr x))) := by
+  obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective x
+  have hg : absoluteGaloisGroupRestrictEquiv F g ∈
+      (NormalLayer.ofOpenNormal (fixingOpenNormalSubgroup F E)).ground := by simp
+  rw [ContinuousMulEquiv.topologicalAbelianizationCongr_mk,
+    NormalLayer.abelianizationRestrict_mk _ ⟨_, hg⟩]
+  simp only [MonoidHom.toAdditive_apply_apply, toMul_ofMul,
+    decompositionRestrict_mk_eq_restrictNormalHom_separableClosure ι,
+    MulEquiv.toAdditive_apply_apply, Group.abelianizationCongr_of, layerGalEquiv_mk]
+
+end Finite
+
+/-- **The finite abelian layers separate the points of `G_F^ab`.** Two elements of the
+abelianized absolute Galois group of a field `F` are equal if their restrictions to the
+abelianized Galois group of every finite abelian extension of `F` agree. -/
+theorem eq_of_forall_decompositionRestrict_eq {F : Type} [Field F]
+    {a b : Field.absoluteGaloisGroupAbelianization F}
+    (h : ∀ (L : Type) [Field L] [Algebra F L] [FiniteDimensional F L] [IsAbelianGalois F L],
+      decompositionRestrict F F L a = decompositionRestrict F F L b) :
+    a = b := by
+  apply (absoluteGaloisGroupRestrictEquiv F).topologicalAbelianizationCongr.injective
+  refine Additive.ofMul.injective
+    (NormalLayer.eq_of_forall_isAbelianClassFieldLayer_abelianizationRestrict_eq fun V hV ↦ ?_)
+  let ι := (classField F V).val
+  let _ : IsAbelianGalois F (classField F V) := isAbelianGalois_classField_iff.mpr hV
+  rw [← fixingOpenNormalSubgroup_classField V]
+  apply (MulEquiv.toAdditive (layerGalEquiv ι).abelianizationCongr).injective
+  rw [← decompositionRestrict_ofMul ι, ← decompositionRestrict_ofMul ι]
+  exact congrArg Additive.ofMul (h (classField F V))
+
+end TauCeti.ClassFieldTheory

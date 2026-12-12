@@ -7,9 +7,13 @@ module
 
 public import TauCeti.Analysis.Holder.Leibniz
 public import TauCeti.Analysis.Holder.Iterated
+import Mathlib.Analysis.Calculus.BumpFunction.FiniteDimension
 import Mathlib.Analysis.Calculus.ContDiff.Bounds
+import TauCeti.Analysis.Calculus.ContDiff.Bounds
+import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
 import Mathlib.Data.Nat.Choose.Sum
 import Mathlib.Topology.MetricSpace.Thickening
+import TauCeti.Topology.MetricSpace.Bounded
 
 /-!
 # Quantitative localization of finite-order Hölder maps
@@ -30,6 +34,14 @@ bounds the Hölder constant of the `k`-th derivative of `χ f` by the bounds and
 the derivatives of the two factors, and on
 `TauCeti.dist_iteratedFDeriv_cutoff_smul_le_of_forall_mem_tsupport`, which reduces a Hölder
 bound for the cutoff product to pairs of points the first of which lies in the support of `χ`.
+
+On a proper space, a compactly supported `C^{k+1}` cutoff times a `C^k` map with globally
+`β`-Hölder `k`-th derivative lies in `C_b^{k,β}` (`TauCeti.CkHolderSpace.exists_coe_eq_smul`).
+
+On a finite-dimensional space, a smooth bump turns a `C¹` map whose derivative is `α`-Hölder on the
+whole space into one that agrees with it on a given ball and whose derivative is bounded and
+`β`-Hölder on the whole space for every `β ≤ min α 1`
+(`ContDiff.exists_eqOn_ball_holderWith_fderiv`).
 -/
 
 public section
@@ -42,18 +54,18 @@ namespace TauCeti
 variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [NormedAddCommGroup F] [NormedSpace ℝ F]
 
-/-- The cutoff product has a bounded derivative of every available order, with the binomial
-Leibniz bound. The source function is unrestricted outside the open set. -/
+/-- The binomial Leibniz bound for a cutoff product only uses bounds on the derivatives of the
+source function on the support of the cutoff. -/
 theorem norm_iteratedFDeriv_cutoff_smul_le {k j : ℕ} {s : Set E} {f : E → F} {χ : E → ℝ}
     {M N : ℝ≥0} (hf : ContDiffOn ℝ k f s) (hχ : ContDiff ℝ k χ) (hs : IsOpen s)
     (hχs : tsupport χ ⊆ s) (hj : j ≤ k)
-    (hfb : ∀ i ≤ k, ∀ x ∈ s, ‖iteratedFDeriv ℝ i f x‖ ≤ M)
+    (hfb : ∀ i ≤ k, ∀ x ∈ tsupport χ, ‖iteratedFDeriv ℝ i f x‖ ≤ M)
     (hχb : ∀ i ≤ k, ∀ x, ‖iteratedFDeriv ℝ i χ x‖ ≤ N) (x : E) :
     ‖iteratedFDeriv ℝ j (fun y => χ y • f y) x‖ ≤ (2 : ℝ)^j * N * M := by
-  by_cases hx : x ∈ s
+  by_cases hx : x ∈ tsupport χ
   · have hjorder : (j : WithTop ℕ∞) ≤ k := by exact_mod_cast hj
-    have h := norm_iteratedFDerivWithin_smul_le hχ.contDiffOn hf hs.uniqueDiffOn hx hjorder
-    simp_rw [iteratedFDerivWithin_of_isOpen _ hs hx] at h
+    have h := norm_iteratedFDerivWithin_smul_le hχ.contDiffOn hf hs.uniqueDiffOn (hχs hx) hjorder
+    simp_rw [iteratedFDerivWithin_of_isOpen _ hs (hχs hx)] at h
     refine h.trans ?_
     calc
       _ ≤ ∑ i ∈ Finset.range (j + 1), (j.choose i : ℝ) * N * M := by
@@ -67,7 +79,7 @@ theorem norm_iteratedFDeriv_cutoff_smul_le {k j : ℕ} {s : Set E} {f : E → F}
         congr 2
         exact_mod_cast Nat.sum_range_choose j
   · have h0 : (fun y => χ y • f y) =ᶠ[𝓝 x] 0 := by
-      filter_upwards [notMem_tsupport_iff_eventuallyEq.1 fun h => hx (hχs h)] with y hy
+      filter_upwards [notMem_tsupport_iff_eventuallyEq.1 hx] with y hy
       simp [hy]
     rw [(h0.iteratedFDeriv (𝕜 := ℝ) j).self_of_nhds]
     have hnonneg : (0 : ℝ) ≤ 2^j * N * M := by positivity
@@ -185,7 +197,8 @@ theorem holderWith_iteratedFDeriv_cutoff_smul_of_thickening_subset {k : ℕ} {s 
     exact holderOnWith_iteratedFDeriv_smul_of_convex (hf.mono hB) hχ isOpen_ball
       (convex_ball x δ) hα (fun j hj y hy ↦ hfb j hj y (hB hy)) hχb (hfH.mono hB)
   have hbd : ∀ x, ‖iteratedFDeriv ℝ k (fun x ↦ χ x • f x) x‖ ≤ (2 : ℝ) ^ k * N * M :=
-    norm_iteratedFDeriv_cutoff_smul_le hf (hχ.of_le (by simp)) hs hts le_rfl hfb
+    norm_iteratedFDeriv_cutoff_smul_le hf (hχ.of_le (by simp)) hs hts le_rfl
+      (fun i hi y hy ↦ hfb i hi y (hts hy))
       (fun i hi ↦ hχb i (by omega))
   have h := HolderOnWith.of_dist_lt_of_dist_le (s := univ) (r := α) (D := 2 * 2 ^ k * N * M) hδ
     (K := (2 : ℝ≥0) ^ k * N * (H + 6 * M))
@@ -198,6 +211,66 @@ theorem holderWith_iteratedFDeriv_cutoff_smul_of_thickening_subset {k : ℕ} {s 
       linarith [hbd x, hbd y]))
   refine holderOnWith_univ.mp (h.mono_const (le_of_eq ?_))
   ring
+
+/-- **Localizing a `C^{1,α}` map to a ball.** On a finite-dimensional space, a `C¹` map whose
+derivative is `α`-Hölder agrees on the ball `B(c, r)` with a `C¹` map whose derivative is `β`-Hölder
+on the whole space and bounded by some `M`, for every `β ≤ min α 1`: the product `χ f` with a smooth
+bump `χ` equal to one on the ball. The cutoff is what allows the smaller exponent, since an
+`α`-Hölder derivative may grow like `‖x‖^α` and so need not be `β`-Hölder for `β < α`. -/
+theorem _root_.ContDiff.exists_eqOn_ball_holderWith_fderiv [FiniteDimensional ℝ E] {f : E → F}
+    (hf : ContDiff ℝ 1 f) {K α β : ℝ≥0} (hK : HolderWith K α (fderiv ℝ f)) (hβα : β ≤ α)
+    (hβ1 : β ≤ 1) (c : E) {r : ℝ} (hr : 0 < r) :
+    ∃ (g : E → F) (K' M : ℝ≥0), ContDiff ℝ 1 g ∧ EqOn g f (ball c r) ∧
+      HolderWith K' β (fderiv ℝ g) ∧ ∀ x, ‖fderiv ℝ g x‖ ≤ M := by
+  let χ : ContDiffBump c := ⟨r, 2 * r, hr, by linarith⟩
+  have hχ : ContDiff ℝ 2 χ := χ.contDiff
+  have hχs : tsupport χ ⊆ ball c (3 * r) := by
+    rw [χ.tsupport_eq]
+    exact closedBall_subset_ball (show 2 * r < 3 * r by linarith)
+  have hcpt : IsCompact (closedBall c (3 * r)) := isCompact_closedBall c _
+  -- The derivatives of `χ` through order two are bounded, being continuous with compact support.
+  have hbd (i : ℕ) (hi : i ≤ 2) : ∃ C, ∀ x, ‖iteratedFDeriv ℝ i χ x‖ ≤ C :=
+    (χ.hasCompactSupport.iteratedFDeriv i).exists_bound_of_continuous
+      (hχ.continuous_iteratedFDeriv (by exact_mod_cast hi))
+  obtain ⟨N₀, hN₀⟩ := hbd 0 (by norm_num)
+  obtain ⟨N₁, hN₁⟩ := hbd 1 (by norm_num)
+  obtain ⟨N₂, hN₂⟩ := hbd 2 le_rfl
+  have hN : ∀ i ≤ 1 + 1, ∀ x, ‖iteratedFDeriv ℝ i χ x‖ ≤ (max (max N₀ N₁) N₂).toNNReal := by
+    intro i hi x
+    refine le_trans ?_ (Real.le_coe_toNNReal _)
+    interval_cases i
+    · exact (hN₀ x).trans ((le_max_left _ _).trans (le_max_left _ _))
+    · exact (hN₁ x).trans ((le_max_right _ _).trans (le_max_left _ _))
+    · exact (hN₂ x).trans (le_max_right _ _)
+  -- On the ball, `f` and `Df` are bounded and `Df` is `β`-Hölder.
+  obtain ⟨M₀, hM₀⟩ := hcpt.exists_bound_of_continuousOn hf.continuous.continuousOn
+  obtain ⟨M₁, hM₁⟩ :=
+    hcpt.exists_bound_of_continuousOn (hf.continuous_fderiv one_ne_zero).continuousOn
+  have hM : ∀ i ≤ 1, ∀ x ∈ ball c (3 * r), ‖iteratedFDeriv ℝ i f x‖ ≤ (max M₀ M₁).toNNReal := by
+    intro i hi x hx
+    refine le_trans ?_ (Real.le_coe_toNNReal _)
+    interval_cases i
+    · simpa using (hM₀ x (ball_subset_closedBall hx)).trans (le_max_left _ _)
+    · simpa using (hM₁ x (ball_subset_closedBall hx)).trans (le_max_right _ _)
+  obtain ⟨D, hD⟩ : ∃ D : ℝ≥0, ∀ x ∈ ball c (3 * r), ∀ y ∈ ball c (3 * r), edist x y ≤ D :=
+    ⟨_, fun _ hx _ hy => Metric.edist_le_diam_of_mem isBounded_ball hx hy⟩
+  have hcurry :
+      iteratedFDeriv ℝ 1 f = (continuousMultilinearCurryFin1 ℝ E F).symm ∘ fderiv ℝ f := by
+    rw [fderiv_eq_continuousMultilinearCurryFin1_comp (𝕜 := ℝ) f, ← Function.comp_assoc,
+      LinearIsometryEquiv.symm_comp_self, Function.id_comp]
+  have hH := holderWith_iteratedFDeriv_cutoff_smul (k := 1) (by simpa using hf.contDiffOn) hχ
+    isOpen_ball (convex_ball c _) hχs hβ1 hM hN (hcurry ▸
+      (continuousMultilinearCurryFin1 ℝ E F).symm.isometry.comp_holderOnWith
+        ((hK.holderOnWith _).of_le hD hβα))
+  -- The derivative of `χ f` is continuous with compact support, so it is bounded.
+  have hg : ContDiff ℝ 1 fun x => χ x • f x := (hχ.of_le one_le_two).smul hf
+  obtain ⟨M, hM⟩ := (χ.hasCompactSupport.smul_right (f' := f)).fderiv (𝕜 := ℝ)
+    |>.exists_bound_of_continuous (hg.continuous_fderiv one_ne_zero)
+  refine ⟨fun x => χ x • f x, _, M.toNNReal, hg, fun x hx => ?_,
+    (fderiv_eq_continuousMultilinearCurryFin1_comp (𝕜 := ℝ) (fun x => χ x • f x)) ▸
+      (continuousMultilinearCurryFin1 ℝ E F).isometry.comp_holderWith hH,
+    fun x => (hM x).trans (Real.le_coe_toNNReal _)⟩
+  simp [χ.one_of_mem_closedBall (ball_subset_closedBall hx)]
 
 namespace CkHolderSpace
 
@@ -214,7 +287,8 @@ noncomputable def cutoff : CkHolderSpace k α E F :=
   ofContDiff (fun x => χ x • f x)
     (hf.contDiff_smul_of_tsupport_subset hs (hχ.of_le (by simp)).contDiffOn hχs)
     (fun j hj => ⟨(2 : ℝ)^j * N * M,
-      norm_iteratedFDeriv_cutoff_smul_le hf (hχ.of_le (by simp)) hs hχs hj hfb
+      norm_iteratedFDeriv_cutoff_smul_le hf (hχ.of_le (by simp)) hs hχs hj
+        (fun i hi y hy ↦ hfb i hi y (hχs hy))
         (fun i hi => hχb i (by omega))⟩)
     ⟨_, holderWith_iteratedFDeriv_cutoff_smul hf hχ hs hc hχs hα hfb hχb hfH⟩
 
@@ -231,8 +305,8 @@ theorem norm_iteratedFDeriv_cutoff_le {j : ℕ} (hj : j ≤ k) (x : E) :
     ‖_root_.iteratedFDeriv ℝ j (cutoff hf hχ hs hc hχs hα hfb hχb hfH) x‖ ≤
       (2 : ℝ)^j * N * M := by
   rw [coe_cutoff]
-  exact norm_iteratedFDeriv_cutoff_smul_le hf (hχ.of_le (by simp)) hs hχs hj hfb
-    (fun i hi => hχb i (by omega)) x
+  exact norm_iteratedFDeriv_cutoff_smul_le hf (hχ.of_le (by simp)) hs hχs hj
+    (fun i hi y hy ↦ hfb i hi y (hχs hy)) (fun i hi => hχb i (by omega)) x
 
 /-- The complete native supremum-plus-top-seminorm is controlled by local data. -/
 theorem norm_cutoff_le : ‖cutoff hf hχ hs hc hχs hα hfb hχb hfH‖ ≤
@@ -286,5 +360,24 @@ theorem iteratedFDeriv_cutoff_eq {x : E} (hχone : χ =ᶠ[𝓝 x] 1) (j : ℕ) 
   exact (h.iteratedFDeriv ℝ j).self_of_nhds
 
 end CkHolderSpace
+
+/-- **A cutoff times a `C^{k,β}` map lies in `C_b^{k,β}`.** For `β ≤ 1`, a `C^k` map `f` on a
+proper space whose `k`-th derivative is `β`-Hölder, and a compactly supported `C^{k+1}` function
+`χ`, the map `x ↦ χ(x) • f(x)` lies in `C_b^{k,β}`. -/
+theorem CkHolderSpace.exists_coe_eq_smul [ProperSpace E] (k : ℕ) {C β : ℝ≥0} (hβ : β ≤ 1)
+    {f : E → F} {χ : E → ℝ} (hf : ContDiff ℝ k f)
+    (hD : HolderWith C β (_root_.iteratedFDeriv ℝ k f))
+    (hχ : ContDiff ℝ (k + 1) χ) (hχc : HasCompactSupport χ) :
+    ∃ g : CkHolderSpace k β E F, ⇑g = fun x ↦ χ x • f x := by
+  obtain ⟨R, hR⟩ := hχc.isCompact.isBounded.subset_ball (0 : E)
+  obtain ⟨M, -, hM⟩ := hf.contDiffOn.exists_nonneg_bound_iteratedFDeriv_of_isOpen
+    isOpen_univ (isCompact_closedBall (0 : E) R) (subset_univ _)
+  obtain ⟨N, -, hN⟩ := hχc.exists_bound_iteratedFDeriv_of_contDiff (n := k + 1)
+    (by exact_mod_cast hχ)
+  exact ⟨CkHolderSpace.cutoff (M := M.toNNReal) (N := N.toNNReal) hf.contDiffOn
+    hχ isOpen_ball (convex_ball 0 R) hR hβ
+    (fun i hi x hx ↦ (hM i hi x (ball_subset_closedBall hx)).trans (Real.le_coe_toNNReal M))
+    (fun i hi x ↦ (hN i hi x).trans (Real.le_coe_toNNReal N)) (hD.holderOnWith _),
+    CkHolderSpace.coe_cutoff ..⟩
 
 end TauCeti

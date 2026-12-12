@@ -83,12 +83,18 @@ coefficients in `V` with families of scalar Novikov series (`TauCeti.NovikovSeri
   group-ring pushforward.
 * `TauCeti.NovikovSeries.map_single`: the pushforward of the monomial `r e^g` is the monomial
   `ρ r e^(φ g)`.
+* `TauCeti.NovikovSeries.map_geometric`: the pushforward of the geometric series
+  `∑ₖ r e^(k h)` is the geometric series `∑ₖ ρ r e^(k φ h)`.
 * `TauCeti.NovikovSeries.coeff_map_eq_zero_of_lt` and
   `TauCeti.NovikovSeries.coeff_comap_eq_zero_of_lt`: the pushforward moves the period cutoff `C`
   to `c * C`, and the restriction moves `c * C` back to `C`.
 * `TauCeti.NovikovSeries.comap_comap` and `TauCeti.NovikovSeries.comap_map_of_injective`: the
   composition law of restriction, and restriction of a pushforward along an injective
   homomorphism.
+* `TauCeti.NovikovSeries.map_comap_of_support_subset`: a series supported in the range of an
+  injective homomorphism is the pushforward of its restriction.
+* `TauCeti.NovikovSeries.map_mapLinearEquiv`: coefficientwise linear equivalences commute with
+  pushforward of exponents.
 * `TauCeti.NovikovSeries.comap_single_of_injective` and
   `TauCeti.NovikovSeries.comap_single_of_notMem_range`: restriction of monomials.
 
@@ -163,6 +169,14 @@ theorem exists_period_rescale_comp {φ : H →+ H'} {φ' : H' →+ H''}
   obtain ⟨c, hc, hφ⟩ := hφ
   obtain ⟨c', hc', hφ'⟩ := hφ'
   exact ⟨c' * c, mul_pos hc' hc, fun h => by rw [AddMonoidHom.comp_apply, hφ', hφ, mul_assoc]⟩
+
+/-- A homomorphism that rescales periods by a positive factor sends elements of positive period to
+elements of positive period. -/
+theorem period_pos_of_rescale {φ : H →+ H'} (hφ : ∃ c > 0, ∀ h, N' (φ h) = c * N h) {h : H}
+    (hh : 0 < N h) : 0 < N' (φ h) := by
+  obtain ⟨c, hc, hcφ⟩ := hφ
+  rw [hcφ]
+  exact mul_pos hc hh
 
 /-- If an additive equivalence rescales periods by a positive factor `c`, its inverse rescales
 them by `c⁻¹`. -/
@@ -405,6 +419,41 @@ theorem map_single (g : H) (r : R) : map ρ φ hφ (single g r) = single (φ g) 
 
 end Map
 
+section Geometric
+
+variable [AddGroup H] [AddGroup H'] {N : H →+ ℝ} {N' : H' →+ ℝ} [AddMonoid R] [AddCommMonoid S]
+  (ρ : R →+ S) (φ : H →+ H') (hφ : ∃ c > 0, ∀ h, N' (φ h) = c * N h)
+
+/-- **The pushforward of a geometric series is a geometric series.** Pushing `∑ₖ r e^(k h)` forward
+along `φ` gives `∑ₖ ρ r e^(k φ h)`: the period of `φ h` is positive, so the multiples of `h` lie
+in distinct fibres of `φ`. -/
+@[simp]
+theorem map_geometric {h : H} (hh : 0 < N h) (r : R) :
+    map ρ φ hφ (geometric N hh r) =
+      geometric N' (period_pos_of_rescale hφ hh) (ρ r) := by
+  have hh' := period_pos_of_rescale hφ hh
+  ext g'
+  rw [coeff_geometric]
+  by_cases hg' : g' ∈ range fun k : ℕ => k • φ h
+  · obtain ⟨k, rfl⟩ := hg'
+    rw [indicator_of_mem (mem_range_self k)]
+    dsimp only
+    rw [← map_nsmul, coeff_map_of_support_inter_subset_singleton ρ φ hφ _ ?_, coeff_geometric,
+      indicator_of_mem (mem_range_self k)]
+    rintro g ⟨hg, hφg⟩
+    rw [mem_support, coeff_geometric] at hg
+    obtain ⟨j, rfl⟩ := mem_of_indicator_ne_zero hg
+    simp only [mem_preimage, mem_singleton_iff, map_nsmul] at hφg
+    rw [mem_singleton_iff, (N'.nsmul_left_injective_of_map_ne_zero hh'.ne' hφg : j = k)]
+  · rw [indicator_of_notMem hg']
+    by_contra hne
+    obtain ⟨g, hg, rfl⟩ := support_map_subset ρ φ hφ _ (mem_support.2 hne)
+    rw [mem_support, coeff_geometric] at hg
+    obtain ⟨j, rfl⟩ := mem_of_indicator_ne_zero hg
+    exact hg' ⟨j, (map_nsmul φ j h).symm⟩
+
+end Geometric
+
 section Comap
 
 variable [AddGroup H] {N : H →+ ℝ} [AddMonoid R]
@@ -483,6 +532,20 @@ theorem comap_map_of_injective [AddCommMonoid S] (ρ : R →+ S) (hinj : Injecti
   ext h
   rw [coeff_comap, coeff_map_of_injective _ _ _ hinj, coeff_map_id_right]
 
+/-- **A series supported in the range of an injective homomorphism is the pushforward of its
+restriction.** If the exponents of nonzero coefficient of `b` lie in the range of an injective
+`φ`, then pushing the restriction of `b` along `φ` forward gives back `b`. -/
+theorem map_comap_of_support_subset {M : Type*} [AddCommMonoid M] (hinj : Injective φ)
+    {b : NovikovSeries M H' N'} (hb : b.support ⊆ range φ) :
+    map (AddMonoidHom.id M) φ hφ (comap φ hφ hker b) = b := by
+  ext h'
+  by_cases hh' : h' ∈ range φ
+  · obtain ⟨h, rfl⟩ := hh'
+    rw [coeff_map_of_injective _ _ _ hinj, AddMonoidHom.id_apply, coeff_comap]
+  · rw [coeff_map_eq_zero_of_notMem_range _ _ _ _ hh', eq_comm]
+    by_contra hb'
+    exact hh' (hb (mem_support.2 hb'))
+
 end Restriction
 
 section Composition
@@ -521,11 +584,24 @@ def mapLinearEquiv (e : V ≃ₗ[R] W) : NovikovSeries V H N ≃ₗ[R] NovikovSe
   map_add' := map_add _
   map_smul' c v := by ext h; simp
 
+/-- `mapLinearEquiv e` is the pushforward along `e` and the identity of exponents. -/
+theorem mapLinearEquiv_apply (e : V ≃ₗ[R] W) (v : NovikovSeries V H N) :
+    mapLinearEquiv e v =
+      map e.toAddEquiv.toAddMonoidHom (AddMonoidHom.id H) exists_period_rescale_id v := by
+  ext h
+  simp [mapLinearEquiv]
+
 /-- The coefficients of `mapLinearEquiv e v` are the images under `e` of those of `v`. -/
 @[simp]
 theorem coeff_mapLinearEquiv (e : V ≃ₗ[R] W) (v : NovikovSeries V H N) (h : H) :
     (mapLinearEquiv e v).coeff h = e (v.coeff h) := by
   simp [mapLinearEquiv]
+
+/-- A coefficient of `mapLinearEquiv e v` vanishes exactly when that of `v` does, so the two series
+have the same support. -/
+theorem coeff_mapLinearEquiv_eq_zero_iff (e : V ≃ₗ[R] W) (v : NovikovSeries V H N) (h : H) :
+    (mapLinearEquiv e v).coeff h = 0 ↔ v.coeff h = 0 := by
+  rw [coeff_mapLinearEquiv, LinearEquiv.map_eq_zero_iff]
 
 /-- The coefficients of `(mapLinearEquiv e).symm w` are the images under `e.symm` of those of
 `w`. -/
@@ -533,6 +609,16 @@ theorem coeff_mapLinearEquiv (e : V ≃ₗ[R] W) (v : NovikovSeries V H N) (h : 
 theorem coeff_mapLinearEquiv_symm (e : V ≃ₗ[R] W) (w : NovikovSeries W H N) (h : H) :
     ((mapLinearEquiv e).symm w).coeff h = e.symm (w.coeff h) := by
   simp [mapLinearEquiv]
+
+/-- **Coefficientwise linear equivalences commute with pushforward of exponents.** Applying `e` to
+the coefficients of a series and then pushing it forward along `φ` is pushing it forward and then
+applying `e`. -/
+theorem map_mapLinearEquiv {H' : Type*} [AddZeroClass H'] {N' : H' →+ ℝ} (e : V ≃ₗ[R] W)
+    (φ : H →+ H') (hφ : ∃ c > 0, ∀ h, N' (φ h) = c * N h) (v : NovikovSeries V H N) :
+    map (AddMonoidHom.id W) φ hφ (mapLinearEquiv e v) =
+      mapLinearEquiv e (map (AddMonoidHom.id V) φ hφ v) := by
+  rw [mapLinearEquiv_apply, mapLinearEquiv_apply, map_map, map_map]
+  simp only [AddMonoidHom.id_comp, AddMonoidHom.comp_id]
 
 variable {ι : Type*} [Finite ι] {M : ι → Type*} [∀ i, AddCommMonoid (M i)] [∀ i, Module R (M i)]
 

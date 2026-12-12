@@ -121,6 +121,11 @@ theorem _root_.LinearEquiv.stableClass_eq (e : V ≃ₗ[K] V') (b : ℕ) :
     stableClass K V b = stableClass K V' b := by
   rw [stableClass_def, stableClass_def, e.finrank_eq]
 
+/-- If `dim V = m * dim V'`, then `[V, b] = m * [V', b]`. -/
+theorem stableClass_eq_mul_of_finrank_eq_mul {m : ℕ} (h : finrank K V = m * finrank K V')
+    (b : ℕ) : stableClass K V b = m * stableClass K V' b := by
+  rw [stableClass_def, stableClass_def, h, Nat.cast_mul, mul_div_assoc]
+
 /-- Two pairs have the same stable class exactly when `dim V * 2 ^ b' = dim V' * 2 ^ b`. -/
 theorem stableClass_eq_stableClass_iff {b b' : ℕ} :
     stableClass K V b = stableClass K V' b' ↔ finrank K V * 2 ^ b' = finrank K V' * 2 ^ b := by
@@ -230,9 +235,9 @@ theorem hatDifferential_stabilize_comp_self_eq_zero
     (hd : H.hatDifferential χ ∘ₗ H.hatDifferential χ = 0) :
     (H.stabilize r₀).hatDifferential (stabilizeEuler χ r₀) ∘ₗ
       (H.stabilize r₀).hatDifferential (stabilizeEuler χ r₀) = 0 := by
-  rw [((H.stabilizeChainEquiv r₀).eq_conjRingEquiv_apply_iff (H.hatDifferential χ)).mpr
+  rw [((H.stabilizeChainEquiv (ZMod 2) r₀).eq_conjRingEquiv_apply_iff (H.hatDifferential χ)).mpr
     (H.hatDifferential_comp_stabilizeChainEquiv r₀)]
-  exact (H.stabilizeChainEquiv r₀).conjRingEquiv_apply_comp_self hd
+  exact (H.stabilizeChainEquiv (ZMod 2) r₀).conjRingEquiv_apply_comp_self hd
 
 /-- **Stabilization does not change the hat homology**: the identification of hat chain groups
 `TauCeti.HeegaardRegionSystem.stabilizeChainEquiv` induces
@@ -242,16 +247,26 @@ noncomputable def hatHomologyStabilizeEquiv
     H.hatHomology χ hd ≃ₗ[ZMod 2]
       (H.stabilize r₀).hatHomology (stabilizeEuler χ r₀)
         (H.hatDifferential_stabilize_comp_self_eq_zero r₀ hd) :=
-  (H.stabilizeChainEquiv r₀).homologyEquiv hd _ (H.hatDifferential_comp_stabilizeChainEquiv r₀).symm
+  (H.stabilizeChainEquiv (ZMod 2) r₀).homologyEquiv hd _
+    (H.hatDifferential_comp_stabilizeChainEquiv r₀).symm
+
+/-- `TauCeti.HeegaardRegionSystem.hatHomologyStabilizeEquiv` is the map induced on homology by
+`TauCeti.HeegaardRegionSystem.stabilizeChainEquiv`. -/
+theorem hatHomologyStabilizeEquiv_def (hd : H.hatDifferential χ ∘ₗ H.hatDifferential χ = 0) :
+    H.hatHomologyStabilizeEquiv r₀ hd =
+      (H.stabilizeChainEquiv (ZMod 2) r₀).homologyEquiv hd
+        (H.hatDifferential_stabilize_comp_self_eq_zero r₀ hd)
+        (H.hatDifferential_comp_stabilizeChainEquiv r₀).symm :=
+  (rfl)
 
 /-- `TauCeti.HeegaardRegionSystem.hatHomologyStabilizeEquiv` sends the class of a cycle `z` to the
-class of its image `TauCeti.HeegaardRegionSystem.stabilizeChainEquiv r₀ z`. -/
+class of its image `TauCeti.HeegaardRegionSystem.stabilizeChainEquiv (ZMod 2) r₀ z`. -/
 @[simp]
 theorem hatHomologyStabilizeEquiv_mk (hd : H.hatDifferential χ ∘ₗ H.hatDifferential χ = 0)
     (z : LinearMap.ker (H.hatDifferential χ)) :
     H.hatHomologyStabilizeEquiv r₀ hd (Submodule.Quotient.mk z) =
-      Submodule.Quotient.mk ⟨H.stabilizeChainEquiv r₀ z,
-        LinearMap.map_mem_ker_of_comp_eq (H.stabilizeChainEquiv r₀).toLinearMap
+      Submodule.Quotient.mk ⟨H.stabilizeChainEquiv (ZMod 2) r₀ z,
+        LinearMap.map_mem_ker_of_comp_eq (H.stabilizeChainEquiv (ZMod 2) r₀).toLinearMap
           (H.hatDifferential_comp_stabilizeChainEquiv r₀).symm z.property⟩ :=
   LinearEquiv.homologyEquiv_mk _ _ _ _ z
 
@@ -292,6 +307,19 @@ theorem addBasepointProdEquiv_symm_tmul (c : H.Generator →₀ ZMod 2) (w : ZMo
   congr 1
   ext <;> simp
 
+/-- `TauCeti.HeegaardRegionSystem.addBasepointProdEquiv` sends a chain `c` to `c₀ ⊗ (1, 0) +
+c₁ ⊗ (0, 1)`, where `c₀` and `c₁` are its components at the generators `(x, 0)` and `(x, 1)`
+(`TauCeti.HeegaardRegionSystem.addBasepointChainProdEquiv`). -/
+theorem addBasepointProdEquiv_apply (c : (H.addBasepoint r₀).Generator →₀ ZMod 2) :
+    H.addBasepointProdEquiv r₀ c =
+      (H.addBasepointChainProdEquiv r₀ c).1 ⊗ₜ (1, 0) +
+        (H.addBasepointChainProdEquiv r₀ c).2 ⊗ₜ (0, 1) := by
+  refine ((LinearEquiv.symm_apply_eq _).mp ?_).symm
+  rw [map_add, addBasepointProdEquiv_symm_tmul, addBasepointProdEquiv_symm_tmul]
+  ext g
+  obtain ⟨⟨x, k⟩, rfl⟩ := (H.addBasepointGeneratorEquiv r₀).surjective g
+  fin_cases k <;> simp [finsuppTensorFinsupp'_apply_apply]
+
 variable [Fintype Point] [DecidableEq Region] [Fintype Region]
 
 /-- Under `TauCeti.HeegaardRegionSystem.addBasepointProdEquiv`, the hat differential of the
@@ -304,8 +332,8 @@ theorem addBasepointProdEquiv_comp_hatDifferential (hr₀ : r₀ ∈ Set.range H
   refine LinearMap.ext fun x => ?_
   obtain ⟨t, rfl⟩ := (H.addBasepointChainEquiv r₀).surjective x
   have h := congr($(H.hatDifferential_comp_addBasepointChainEquiv (χ := χ) r₀ hr₀) t)
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe] at h
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, h, addBasepointProdEquiv,
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] at h
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, h, addBasepointProdEquiv,
     LinearEquiv.trans_apply, LinearEquiv.symm_apply_apply]
   clear h
   induction t using TensorProduct.inductionOn with
@@ -344,7 +372,7 @@ noncomputable def hatHomologyAddBasepointEquiv (hr₀ : r₀ ∈ Set.range H.bas
       H.hatHomology χ hd ⊗[ZMod 2] (ZMod 2 × ZMod 2) :=
   ((H.addBasepointProdEquiv r₀).homologyEquiv _ _
       (addBasepointProdEquiv_comp_hatDifferential hr₀)).trans
-    ((H.hatDifferential χ).homologyRTensorProdEquiv hd)
+    ((H.hatDifferential χ).homologyRTensorEquiv _ hd)
 
 /-- The inverse of `TauCeti.HeegaardRegionSystem.hatHomologyAddBasepointEquiv` sends the class of
 a cycle `z` tensored with `w` to the class of the cycle
@@ -358,7 +386,32 @@ theorem hatHomologyAddBasepointEquiv_symm_mk_tmul (hr₀ : r₀ ∈ Set.range H.
         LinearMap.map_mem_ker_of_comp_eq (H.addBasepointProdEquiv r₀).symm.toLinearMap
           (H.hatDifferential_comp_addBasepointProdEquiv_symm hr₀).symm
           (LinearMap.tmul_mem_ker_rTensor z.property w)⟩ := by
-  simp [hatHomologyAddBasepointEquiv, LinearEquiv.symm_apply_eq, -addBasepointProdEquiv_symm_tmul]
+  simp [hatHomologyAddBasepointEquiv, -addBasepointProdEquiv_symm_tmul]
+
+/-- `TauCeti.HeegaardRegionSystem.hatHomologyAddBasepointEquiv` sends the class of a cycle `z` to
+`[z₀] ⊗ (1, 0) + [z₁] ⊗ (0, 1)`, where `z₀` and `z₁` are the components of `z` at the generators
+`(x, 0)` and `(x, 1)` (`TauCeti.HeegaardRegionSystem.addBasepointChainProdEquiv`), both cycles of
+the original hat differential. -/
+@[simp]
+theorem hatHomologyAddBasepointEquiv_mk (hr₀ : r₀ ∈ Set.range H.basepoint)
+    (hd : H.hatDifferential χ ∘ₗ H.hatDifferential χ = 0)
+    (z : LinearMap.ker ((H.addBasepoint r₀).hatDifferential (addBasepointEuler χ r₀))) :
+    H.hatHomologyAddBasepointEquiv hr₀ hd (Submodule.Quotient.mk z) =
+      Submodule.Quotient.mk ⟨(H.addBasepointChainProdEquiv r₀ z.val).1,
+          LinearMap.mem_ker.mpr (congrArg Prod.fst (LinearMap.mem_ker.mp
+            (LinearMap.map_mem_ker_of_comp_eq (H.addBasepointChainProdEquiv r₀).toLinearMap
+              (H.addBasepointChainProdEquiv_comp_hatDifferential r₀ hr₀) z.property)) :)⟩ ⊗ₜ
+          ((1, 0) : ZMod 2 × ZMod 2) +
+        Submodule.Quotient.mk ⟨(H.addBasepointChainProdEquiv r₀ z.val).2,
+          LinearMap.mem_ker.mpr (congrArg Prod.snd (LinearMap.mem_ker.mp
+            (LinearMap.map_mem_ker_of_comp_eq (H.addBasepointChainProdEquiv r₀).toLinearMap
+              (H.addBasepointChainProdEquiv_comp_hatDifferential r₀ hr₀) z.property)) :)⟩ ⊗ₜ
+          ((0, 1) : ZMod 2 × ZMod 2) := by
+  refine ((LinearEquiv.symm_apply_eq _).mp ?_).symm
+  simp only [map_add, hatHomologyAddBasepointEquiv_symm_mk_tmul, ← Submodule.Quotient.mk_add]
+  congr 1
+  ext1
+  rw [Submodule.coe_add, ← map_add, ← addBasepointProdEquiv_apply, LinearEquiv.symm_apply_apply]
 
 /-- The hat homology doubles in dimension when a basepoint is added in a region containing a
 basepoint. -/
@@ -394,15 +447,23 @@ theorem hatDifferential_lensSpace_comp_self_eq_zero (p : ℕ) [NeZero p] (q : (Z
     (lensSpace p q r).hatDifferential 1 ∘ₗ (lensSpace p q r).hatDifferential 1 = 0 := by
   simp
 
+/-- The hat homology of the genus-one diagram of `L(p, q)` has dimension `p`: the hat differential
+vanishes, and there is one generator for each `Spin^c` structure. -/
+theorem finrank_hatHomology_lensSpace (p : ℕ) [NeZero p] (q : (ZMod p)ˣ) (r : ZMod p) :
+    finrank (ZMod 2)
+        ((lensSpace p q r).hatHomology 1 (hatDifferential_lensSpace_comp_self_eq_zero p q r)) =
+      p := by
+  rw [((lensSpace p q r).hatDifferential 1).homologyEquivOfEqZero _ hatDifferential_lensSpace
+      |>.finrank_eq, finrank_finsupp_self,
+    ← Fintype.card_of_bijective (lensSpaceGenerator_bijective (p := p) (q := q) (r := r)),
+    ZMod.card]
+
 /-- The stable hat invariant of the genus-one diagram of `L(p, q)` is `[𝔽^p, 1]`, recorded as
 `p / 2`: one generator for each `Spin^c` structure and one basepoint. -/
 theorem hatStableClass_lensSpace (p : ℕ) [NeZero p] (q : (ZMod p)ˣ) (r : ZMod p) :
     (lensSpace p q r).hatStableClass 1 (hatDifferential_lensSpace_comp_self_eq_zero p q r) =
       p / 2 := by
-  rw [hatStableClass_of_hatDifferential_eq_zero
-      (hatDifferential_lensSpace (p := p) (q := q) (r := r)),
-    ← Fintype.card_of_bijective (lensSpaceGenerator_bijective (p := p) (q := q) (r := r)),
-    ZMod.card]
+  rw [hatStableClass_def, stableClass_def, finrank_hatHomology_lensSpace]
   simp
 
 /-- The hat differential of the genus-one diagram of `S¹ × S²` with the basepoint in the annulus

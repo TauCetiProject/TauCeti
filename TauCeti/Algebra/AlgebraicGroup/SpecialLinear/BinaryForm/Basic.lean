@@ -7,8 +7,9 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.StandardComodule
 public import TauCeti.Algebra.AlgebraicGroup.Representation.ProjectiveOrbit.Coaction
-public import TauCeti.Algebra.Polynomial.Homogenize
+public import TauCeti.Algebra.Polynomial.Homogenize.Basic
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.UpperTriangular.Basic
+public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Polynomial
 public import TauCeti.Algebra.Coalgebra.Comodule.SymmetricAlgebra.Polynomial
 public import Mathlib.Data.Nat.Digits.Defs
 import Mathlib.Algebra.MvPolynomial.Coeff
@@ -61,7 +62,8 @@ the socle of the quadratic forms misses only `xy`, although `xy` generates all q
 * `TauCeti.SpecialLinear.algebraTensorAlgEquiv_endOfPoint_polynomialComodule`: points act by the
   inverse matrix on the coordinates.
 * `TauCeti.SpecialLinear.columnOrbitHom`: evaluation at the `j`-th column, as a comodule morphism
-  into the left regular comodule of `O(SLₙ)`.
+  into the left regular comodule of `O(SLₙ)`; `TauCeti.SpecialLinear.counit_columnOrbitHom` is its
+  value at the identity.
 * `TauCeti.SpecialLinear.binaryForms`: the binary forms of degree `d`, as a subcomodule.
 * `TauCeti.SpecialLinear.algebraTensorAlgEquiv_endOfPoint_binaryForm`: the explicit action of
   `SL₂` on binary forms.
@@ -121,7 +123,7 @@ attribute [local instance] GeneralLinear.standardComodule standardComodule
 /-- The comodule of polynomial functions on the standard representation of `SLₙ`, in the
 coordinates `X i` of the standard basis. Points act contragrediently, `(g • f)(v) = f(g⁻¹ v)`
 (`algebraTensorAlgEquiv_endOfPoint_polynomialComodule`). -/
-@[implicit_reducible]
+@[expose, implicit_reducible]
 noncomputable def polynomialComodule :
     Comodule R (coordinateHopfAlgebra R n) (MvPolynomial (Fin n) R) :=
   Comodule.polynomial (coordinateHopfAlgebra R n) (Pi.basisFun R (Fin n))
@@ -133,6 +135,13 @@ theorem polynomialComodule_coact :
     Comodule.coact (R := R) (C := coordinateHopfAlgebra R n) (M := MvPolynomial (Fin n) R) =
       (Comodule.polynomialCoact (coordinateHopfAlgebra R n) (Pi.basisFun R (Fin n))).toLinearMap :=
   Comodule.polynomial_coact _
+
+/-- The polynomial functions on the standard representation of `SLₙ` form a comodule algebra
+over `O(SLₙ)`, extending `polynomialComodule R n`. -/
+@[expose, implicit_reducible]
+noncomputable def polynomialComoduleAlgebra :
+    ComoduleAlgebra R (coordinateHopfAlgebra R n) (MvPolynomial (Fin n) R) :=
+  ComoduleAlgebra.polynomial (coordinateHopfAlgebra R n) (Pi.basisFun R (Fin n))
 
 section Column
 
@@ -169,6 +178,23 @@ theorem columnOrbitHom_apply (j : Fin n) (f : MvPolynomial (Fin n) R) :
   refine DFunLike.congr_fun (MvPolynomial.algHom_ext fun i ↦ ?_) f
   rw [Comodule.polynomialOrbitCoordinates_X, MvPolynomial.aeval_X, ← Pi.basisFun_apply R (Fin n) j,
     ← Comodule.coefficientMatrix_apply, coefficientMatrix_basisFun]
+
+/-- **The value at the identity of a column evaluation.** The counit of `O(SLₙ)` sends the
+function `g ↦ f(g eⱼ)` to its value `f(eⱼ)` at the identity matrix. -/
+theorem counit_columnOrbitHom (j : Fin n) (f : MvPolynomial (Fin n) R) :
+    letI := polynomialComodule R n
+    letI := Comodule.leftRegular R (coordinateHopfAlgebra R n)
+    Coalgebra.counit (R := R) (columnOrbitHom R n j f) =
+      MvPolynomial.eval (Pi.single j 1) f := by
+  let _ := polynomialComodule R n
+  let _ := Comodule.leftRegular R (coordinateHopfAlgebra R n)
+  -- The counit of the entry `xᵢⱼ` of the generic matrix is the entry `δᵢⱼ` of the identity.
+  have hc : (fun i ↦ Bialgebra.counitAlgHom R (coordinateHopfAlgebra R n)
+      ((GeneralLinear.genericMatrix R n).map (coordinateMap R n).hom i j)) = Pi.single j 1 := by
+    rw [← coefficientMatrix_basisFun]
+    exact funext fun i ↦ by simp [Pi.single_apply]
+  rw [columnOrbitHom_apply, ← Bialgebra.counitAlgHom_apply]
+  simp only [MvPolynomial.comp_aeval_apply, hc, MvPolynomial.aeval_eq_eval]
 
 end Column
 
@@ -212,6 +238,18 @@ theorem mem_binaryForms {d : ℕ} {f : MvPolynomial (Fin 2) R} :
 theorem X_zero_pow_mem_binaryForms {d : ℕ} :
     (MvPolynomial.X 0 ^ d : MvPolynomial (Fin 2) R) ∈ binaryForms R d :=
   mem_binaryForms.mpr (MvPolynomial.isHomogeneous_X_pow 0 d)
+
+/-- The monomial `yᵈ` is a binary form of degree `d`. -/
+theorem X_one_pow_mem_binaryForms {d : ℕ} :
+    (MvPolynomial.X 1 ^ d : MvPolynomial (Fin 2) R) ∈ binaryForms R d :=
+  mem_binaryForms.mpr (MvPolynomial.isHomogeneous_X_pow 1 d)
+
+/-- The underlying submodule of `binaryForms R d` is the degree-`d` homogeneous submodule. -/
+@[simp]
+theorem binaryForms_toSubmodule (R : Type u) [CommRing R] (d : ℕ) :
+    letI := polynomialComodule R 2
+    (binaryForms R d).toSubmodule = MvPolynomial.homogeneousSubmodule (Fin 2) R d :=
+  SetLike.ext fun p ↦ mem_binaryForms.trans (MvPolynomial.mem_homogeneousSubmodule d p).symm
 
 /-- **The rational action of `SL₂` on binary forms.** A point with matrix `[[a, b], [c, d]]` acts
 by `(g • f)(x, y) = f(d x - b y, a y - c x)`. -/
@@ -318,7 +356,7 @@ theorem exists_lTensor_coact_eq_tmul_iff_mem_span [IsDomain R] {d : ℕ} {f : Mv
         uB.ofConv h • (1 ⊗ₜ f) := by
       have hgB : g.ofConv.toLinearMap = uB.ofConv.toLinearMap ∘ₗ
           (UpperTriangular.coordinateMap R 2).hom.toLinearMap := LinearMap.ext fun x ↦ by
-        simp [g, BialgHom.toCoalgHom_apply]
+        simp [g]
       rw [Comodule.endOfPoint_tmul, hgB, LinearMap.lTensor_comp_apply, hfh]
       simp [TensorProduct.smul_tmul']
     have hpoly := congrArg (MvPolynomial.algebraTensorAlgEquiv R R[X]) key
@@ -397,14 +435,22 @@ private theorem coeffAction_eq (g : WithConv (coordinateHopfAlgebra R 2 →ₐ[R
   have h : Comodule.endOfPoint (MvPolynomial (Fin 2) R) g.ofConv (1 ⊗ₜ f) =
       ∑ l ∈ Finset.range (i + 1),
         (((-1) ^ l * (i.choose l : R)) • X ^ l) ⊗ₜ[R] (u ^ (i - l) * v ^ l * w) := by
+    have hX : MvPolynomial.map (algebraMap R R[X]) u -
+          MvPolynomial.C X * MvPolynomial.map (algebraMap R R[X]) v =
+        MvPolynomial.map (algebraMap R R[X]) u +
+          MvPolynomial.C (-X) * MvPolynomial.map (algebraMap R R[X]) v := by
+      rw [map_neg]; ring
     apply (MvPolynomial.algebraTensorAlgEquiv R R[X]).injective
-    rw [hf, ← MvPolynomial.algebraTensorAlgEquiv_sum_tmul_pow_mul_pow, map_sum, map_sum,
+    have hl (l : ℕ) :
+        (i.choose l : R) • (-X : R[X]) ^ l = ((-1) ^ l * (i.choose l : R)) • X ^ l := by
+      simp only [Algebra.smul_def, map_mul, map_pow, map_neg, map_one]; ring
+    rw [hf, hX, ← MvPolynomial.algebraTensorAlgEquiv_sum_tmul_pow_mul_pow, map_sum, map_sum,
       Finset.sum_mul]
-    simp only [MvPolynomial.algebraTensorAlgEquiv_tmul, map_mul, smul_mul_assoc]
+    simp only [hl, MvPolynomial.algebraTensorAlgEquiv_tmul, map_mul, smul_mul_assoc]
   simp only [coeffAction, LinearMap.coe_comp, Function.comp_apply, TensorProduct.mk_apply,
     LinearMap.restrictScalars_apply, h, map_sum, LinearMap.rTensor_tmul, lcoeff_apply,
     AddMonoidAlgebra.coeff_smul_apply, coeff_X_pow, smul_eq_mul, mul_ite, mul_one, mul_zero,
-    LinearEquiv.coe_coe, TensorProduct.lid_tmul, ite_smul, zero_smul, Finset.sum_ite_eq,
+    LinearEquiv.coe_toLinearMap, TensorProduct.lid_tmul, ite_smul, zero_smul, Finset.sum_ite_eq,
     Finset.mem_range]
   split_ifs with hn
   · rfl

@@ -6,13 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Module.LocalizedModule.Basic
+public import Mathlib.RingTheory.Ideal.AssociatedPrime.Basic
 public import Mathlib.RingTheory.Ideal.MinimalPrime.Basic
 public import Mathlib.RingTheory.KrullDimension.Module
 public import Mathlib.RingTheory.Localization.AtPrime.Basic
 import Mathlib.RingTheory.Ideal.AssociatedPrime.Localization
 import Mathlib.RingTheory.KrullDimension.Field
 import TauCeti.Data.ENat.Monoid
-import TauCeti.RingTheory.Ideal.AssociatedPrime.Basic
 import TauCeti.RingTheory.KrullDimension.Quotient
 import TauCeti.RingTheory.Localization.Annihilator
 
@@ -38,6 +38,8 @@ embedded primes.
   such as a Noetherian local ring, has support of finite dimension.
 * `Module.lt_supportDim_of_add_one_eq`: for such a module, `d + 1 = dim Supp M` forces
   `d < dim Supp M`.
+* `IsAssociatedPrime.ringKrullDim_quotient_le_supportDim`: for an associated prime `p` of `M`, the
+  dimension of `R ⧸ p` is at most the dimension of the support of `M`.
 * `Module.supportDim_nonpos_of_maximalIdeal_mem_minimalPrimes`: over a local ring, if `𝔪` is a
   minimal prime of the annihilator of a finite module, its support has dimension at most zero.
 * `Module.supportDim_localizedModule_nonpos_iff`: `M_p` has zero-dimensional support exactly when
@@ -122,6 +124,29 @@ theorem lt_supportDim_of_add_one_eq [FiniteRingKrullDim R] [Nontrivial M] {d : W
   rw [hk] at h ⊢
   exact ENat.WithBot.lt_natCast_of_add_one_eq h
 
+/-- The closure of any prime in the support of a module has dimension at most the dimension
+of the support. -/
+theorem ringKrullDim_quotient_le_supportDim_of_mem_support {p : PrimeSpectrum R}
+    (hp : p ∈ support R M) : ringKrullDim (R ⧸ p.asIdeal) ≤ supportDim R M := by
+  rw [← p.coheight_eq_ringKrullDim_quotient, Order.coheight_eq_krullDim_Ici, supportDim]
+  exact Order.krullDim_le_of_strictMono (fun q : Set.Ici p ↦
+    (⟨q.val, mem_support_mono q.property hp⟩ : support R M)) fun _ _ h ↦ h
+
+/-- Under a finite bound `d` on the dimension of the support, a prime of the support
+with `dim (R ⧸ p) = d` is minimal over the annihilator. -/
+theorem mem_minimalPrimes_annihilator_of_ringKrullDim_quotient_eq [Module.Finite R M]
+    {d : ℕ} (hM : supportDim R M ≤ d) {p : PrimeSpectrum R} (hp : p ∈ support R M)
+    (hd : ringKrullDim (R ⧸ p.asIdeal) = d) : p.asIdeal ∈ (annihilator R M).minimalPrimes := by
+  refine ⟨⟨p.isPrime, annihilator_le_of_mem_support hp⟩, fun q ⟨hq, haq⟩ hqp ↦ ?_⟩
+  by_contra hn
+  have hlt := TauCeti.ringKrullDim_quotient_add_one_le_of_lt (lt_of_le_not_ge hqp hn)
+  have hle := ringKrullDim_quotient_le_supportDim_of_mem_support (p := ⟨q, hq⟩)
+    ((mem_support_iff_of_finite (M := M)).2 haq)
+  rw [hd] at hlt
+  have := hlt.trans (hle.trans hM)
+  norm_cast at this
+  omega
+
 /-- A module whose support has at most one point has support of dimension at most zero. -/
 theorem supportDim_nonpos_of_support_subsingleton (h : (support R M).Subsingleton) :
     supportDim R M ≤ 0 :=
@@ -137,6 +162,16 @@ theorem supportDim_nonpos_of_maximalIdeal_mem_minimalPrimes [IsLocalRing R] [Mod
     (Set.subsingleton_singleton (a := closedPoint R) |>.anti fun q hq ↦ PrimeSpectrum.ext ?_)
   exact le_antisymm (le_maximalIdeal q.isPrime.ne_top)
     (h.2 ⟨q.isPrime, mem_support_iff_of_finite.1 hq⟩ (le_maximalIdeal q.isPrime.ne_top))
+
+/-- The quotient by an associated prime of `M` has dimension at most the dimension of the support
+of `M`. -/
+theorem _root_.IsAssociatedPrime.ringKrullDim_quotient_le_supportDim {p : Ideal R}
+    (hp : IsAssociatedPrime p M) : ringKrullDim (R ⧸ p) ≤ supportDim R M := by
+  obtain ⟨hp, z, rfl⟩ := hp
+  refine ringKrullDim_quotient_le_supportDim_of_mem_support (p := ⟨_, hp⟩)
+    (mem_support_iff_exists_annihilator.2 ⟨z, ?_⟩)
+  rw [← Submodule.bot_colon']
+  exact Ideal.le_radical
 
 /-- Let `M` be a finite module over a Noetherian ring and `p` a prime containing the annihilator
 of `M`. The support of `M_p` has dimension zero exactly when `p` is a minimal prime of the support

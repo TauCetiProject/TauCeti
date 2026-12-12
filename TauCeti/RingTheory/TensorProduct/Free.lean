@@ -9,7 +9,7 @@ public import Mathlib.RingTheory.TensorProduct.Free
 public import Mathlib.RingTheory.TensorProduct.Maps
 
 /-!
-# Bijectivity of a lift of tensor products from bases
+# Bases of scalar extensions
 
 Let `R → S → T` be a tower of commutative semirings, `U` a commutative `R`-algebra and
 `u : U →ₐ[R] T` an `R`-algebra map. The `S`-algebra map `S ⊗[R] U → T`, `x ⊗ y ↦ x * u y`, is
@@ -17,13 +17,27 @@ bijective as soon as `u` carries a basis of `U` over `R` to a basis of `T` over 
 basis `1 ⊗ bᵢ` of `S ⊗[R] U` over `S` (Mathlib's `Algebra.TensorProduct.basis`) to that basis of
 `T`.
 
+The coordinates in these bases are natural in the algebra: for `φ : A →ₐ[R] A'`, the coordinates
+of `(φ ⊗ id) x` in the basis `1 ⊗ bᵢ` of `A' ⊗[R] M` are `φ` applied to those of `x`.
+
+When `includeLeft : B →ₐ[R] B ⊗[R] K` is injective for a division semiring `K`, rescaling a
+`B`-basis `b` of a `B`-module `M` by any family of nonzero scalars `c j : K` yields a `B`-linearly
+independent family `b j ⊗ₜ[R] c j` in `M ⊗[R] K`.
+
 ## Main results
 
 * `Algebra.TensorProduct.lift_bijective_of_basis`: the lift `S ⊗[R] U → T` of `S → T` and `u` is
   bijective if `u` carries a basis of `U` over `R` to a basis of `T` over `S`.
+* `Algebra.TensorProduct.basis_repr_rTensor`: the coordinates of `(φ ⊗ id) x` are `φ` applied to
+  the coordinates of `x`.
+* `Algebra.TensorProduct.linearIndependent_basis_tmul`: rescaling a `B`-basis `b` of `M` by
+  nonzero scalars `c j : K` preserves `B`-linear independence in `M ⊗[R] K` when
+  `includeLeft : B →ₐ[R] B ⊗[R] K` is injective.
 -/
 
 public section
+
+open scoped TensorProduct
 
 namespace Algebra.TensorProduct
 
@@ -39,9 +53,45 @@ theorem lift_bijective_of_basis {R S U T : Type*} [CommSemiring R] [CommSemiring
   have hψ : (lift (Algebra.ofId S T) u fun _ _ ↦ .all _ _).toLinearMap =
       (b.equiv bT (Equiv.refl ι)).toLinearMap :=
     b.ext fun i ↦ by
-      rw [LinearEquiv.coe_coe, Module.Basis.equiv_apply]
+      rw [LinearEquiv.coe_toLinearMap, Module.Basis.equiv_apply]
       simp [b, hb]
   rw [← AlgHom.coe_toLinearMap, hψ]
   exact (b.equiv bT (Equiv.refl ι)).bijective
+
+/-- The coordinates of `(φ ⊗ id) x` in the basis `1 ⊗ bᵢ` of `A' ⊗[R] M` are `φ` applied to the
+coordinates of `x` in the basis `1 ⊗ bᵢ` of `A ⊗[R] M`. -/
+@[simp]
+theorem basis_repr_rTensor {R A A' M ι : Type*} [CommSemiring R] [Semiring A] [Algebra R A]
+    [Semiring A'] [Algebra R A'] [AddCommMonoid M] [Module R M] (b : Module.Basis ι R M)
+    (φ : A →ₐ[R] A') (x : A ⊗[R] M) (i : ι) :
+    (basis A' b).repr (φ.toLinearMap.rTensor M x) i = φ ((basis A b).repr x i) := by
+  induction x using _root_.TensorProduct.inductionOn with
+  | tmul a m => simp
+  | add x y hx hy => simp_all
+
+/-- If `b` is a `B`-basis of `M`, `includeLeft : B →ₐ[R] B ⊗[R] K` is injective, and `c j ≠ 0`
+for all `j`, then the elements `b j ⊗ₜ[R] c j` are `B`-linearly independent in `M ⊗[R] K`. -/
+theorem linearIndependent_basis_tmul {R B M K κ : Type*}
+    [CommSemiring R] [CommRing B] [AddCommGroup M] [DivisionSemiring K]
+    [Algebra R B] [Module B M] [Module R M] [IsScalarTower R B M] [Algebra R K]
+    (hinj : Function.Injective (includeLeft : B →ₐ[R] B ⊗[R] K))
+    (b : Module.Basis κ B M) (c : κ → K) (hc : ∀ j, c j ≠ 0) :
+    LinearIndependent B (fun j : κ => b j ⊗ₜ[R] c j) := by
+  classical
+  refine linearIndependent_iff'.mpr fun s g hg i hi => ?_
+  apply hinj
+  let f : M ⊗[R] K →ₗ[R] B ⊗[R] K :=
+    _root_.TensorProduct.map ((b.coord i).restrictScalars R) LinearMap.id
+  have hcoord := congrArg (fun e : M ⊗[R] K => ((1 : B) ⊗ₜ[R] (c i)⁻¹) * f e) hg
+  have hsingle : ∀ j ∈ s, f (g j • (b j ⊗ₜ[R] c j)) =
+      if j = i then g j ⊗ₜ[R] c j else 0 := by
+    intro j _
+    rw [TensorProduct.smul_tmul']
+    refine (_root_.TensorProduct.map_tmul ((b.coord i).restrictScalars R)
+      (LinearMap.id (R := R) (M := K)) (g j • b j) (c j)).trans ?_
+    by_cases hji : j = i <;> simp [hji]
+  rw [map_sum, Finset.sum_congr rfl hsingle] at hcoord
+  simp only [Finset.sum_ite_eq', hi, ↓reduceIte, map_zero, mul_zero] at hcoord
+  simpa [includeLeft_apply, tmul_mul_tmul, inv_mul_cancel₀ (hc i)] using hcoord
 
 end Algebra.TensorProduct

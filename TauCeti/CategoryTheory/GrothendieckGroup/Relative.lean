@@ -7,8 +7,9 @@ module
 
 public import TauCeti.CategoryTheory.GrothendieckGroup.Split
 public import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Categorical.EssentiallySmall
+public import TauCeti.CategoryTheory.Preadditive.UnipotentCommutator
 
-import TauCeti.CategoryTheory.Limits.Shapes.Biproduct.Basic
+import TauCeti.CategoryTheory.Limits.Preserves.Shapes.Biproducts
 
 /-!
 # The relative Grothendieck group of a functor
@@ -38,12 +39,29 @@ universal property and its two structure maps: the difference map
 Grothendieck group of `C`, and the maps `TauCeti.RelativeK0.map` induced by commuting squares of
 functors.
 
+The presentation uses only direct sums, but when `D` is preadditive with binary biproducts it
+already satisfies the relation for split short exact sequences of triples
+(`TauCeti.RelativeK0.of_eq_add_of_inl_comp_eq_of_comp_snd_eq`): if
+`γ : T (P₁ ⊞ P₂) ≅ T (Q₁ ⊞ Q₂)` is triangular, restricting to `α₁` on the first summand and
+inducing `α₂` on the second, then `(P₁ ⊞ P₂, γ, Q₁ ⊞ Q₂) = (P₁, α₁, Q₁) + (P₂, α₂, Q₂)`, whatever
+its off-diagonal block. That block need not come from a morphism of `C`: the unipotent
+automorphism it defines becomes a commutator after adding a summand
+(`CategoryTheory.Biprod.unipotentLower_biprod_eq_commutatorElement`), and commutators have trivial
+class because the automorphisms of a fixed `T P` contribute additively
+(`TauCeti.RelativeK0.of_trans_commutatorElement_trans`). This is the additivity that Weibel's
+presentation of `K₀(T)` imposes along short exact sequences of triples, for those sequences which
+split, as all short exact sequences of finitely generated projective modules do.
+
 ## Main definitions
 
-* `TauCeti.RelativeK0.tripleBiprod x y`: the direct sum of two triples.
+* `TauCeti.RelativeK0.tripleBiprod x y`: the direct sum of two triples, with its isomorphisms
+  `TauCeti.RelativeK0.tripleBiprodMapIso` (functoriality), `TauCeti.RelativeK0.tripleBiprodComm`,
+  `TauCeti.RelativeK0.tripleBiprodAssoc` and `TauCeti.RelativeK0.tripleBiprodReflIso` (the sum of
+  two identity triples).
 * `TauCeti.RelativeK0 T`: the relative group, with class map `TauCeti.RelativeK0.of`.
 * `TauCeti.RelativeK0.AdditiveInvariant T G`: the functions on triples that factor through
-  `K₀(T)`, and `TauCeti.RelativeK0.lift` the homomorphism they induce.
+  `K₀(T)`, and `TauCeti.RelativeK0.lift` the bijection between them and homomorphisms out of
+  `K₀(T)`.
 * `TauCeti.RelativeK0.toSplitK0`: the difference map `K₀(T) → K₀(C)`.
 * `TauCeti.RelativeK0.tripleMap` and `TauCeti.RelativeK0.map`: the functor of triples and the
   homomorphism `K₀(T) → K₀(T')` induced by functors `F : C ⥤ C'`, `G : D ⥤ D'` and a natural
@@ -55,10 +73,18 @@ functors.
 
 * `TauCeti.RelativeK0.of_tripleBiprod` and `TauCeti.RelativeK0.of_trans`: the defining
   relations, with their consequences `TauCeti.RelativeK0.of_refl` (`(P, id, P) = 0`),
-  `TauCeti.RelativeK0.of_symm` (`(Q, α⁻¹, P) = -(P, α, Q)`) and `TauCeti.RelativeK0.of_mapIso`
-  (`(P, T γ, Q) = 0` for every isomorphism `γ : P ≅ Q`).
+  `TauCeti.RelativeK0.of_symm` (`(Q, α⁻¹, P) = -(P, α, Q)`), `TauCeti.RelativeK0.of_mapIso`
+  (`(P, T γ, Q) = 0` for every isomorphism `γ : P ≅ Q`), `TauCeti.RelativeK0.of_conjugate`
+  (`(Q, σ β σ⁻¹, Q) = (P, β, P)` for every isomorphism `σ : T P ≅ T Q`) and
+  `TauCeti.RelativeK0.of_biprod_refl` (`(P ⊞ S, α ⊞ id, Q ⊞ S) = (P, α, Q)`). The first
+  relation is also stated with the direct sum written out, as `TauCeti.RelativeK0.of_biprod_mk`.
 * `TauCeti.RelativeK0.exists_eq_of`: every element of `K₀(T)` is the class of a single triple.
-* `TauCeti.RelativeK0.liftEquiv`: the universal property.
+* `TauCeti.RelativeK0.of_trans_commutatorElement_trans`: commutators of automorphisms have
+  trivial class.
+* `TauCeti.RelativeK0.of_eq_add_of_inl_comp_eq_of_comp_snd_eq`: the relation for triangular
+  isomorphisms, with the unipotent case
+  `TauCeti.RelativeK0.of_eq_zero_of_inl_comp_eq_of_comp_snd_eq`.
+* `TauCeti.RelativeK0.lift`: the universal property.
 * `TauCeti.RelativeK0.splitK0Map_comp_toSplitK0_eq_zero`: the composite `K₀(T) → K₀(C) → K₀(D)`
   vanishes.
 * `TauCeti.RelativeK0.subsingleton_of_fullyFaithful`: `K₀(T) = 0` for a fully faithful `T`; in
@@ -66,12 +92,15 @@ functors.
 * `TauCeti.RelativeK0.toSplitK0_comp_map`: the difference maps are natural in commuting squares.
 * `TauCeti.RelativeK0.map_id` and `TauCeti.RelativeK0.map_comp`: the maps induced by commuting
   squares are functorial, for the identity square and for vertically pasted squares.
+* `TauCeti.RelativeK0.map_congr`: isomorphic squares induce the same map.
 
 ## References
 
 * Charles A. Weibel, *The K-book: An Introduction to Algebraic K-theory*, Chapter II,
   Definition 2.10 (the relative group `K₀(f)` of a ring map and `K₀(R, I)`) and Exercise 2.17
   (the group `K₀(T)` of a cofinal functor and its exact sequence).
+* Charles A. Weibel, *The K-book*, Chapter III, Lemma 1.3.2 (the commutator identity for
+  elementary matrices behind the triangular relation).
 -/
 
 public section
@@ -131,6 +160,137 @@ lemma tripleBiprod_iso_hom_map_snd (x y : T ⊡ T) :
   dsimp only [tripleBiprod]
   simp only [Iso.trans_hom, Iso.symm_hom, biprod.mapIso_hom, Category.assoc,
     Functor.mapBiprod_inv_map_snd, biprod.map_snd, Functor.mapBiprod_hom, biprod.lift_snd_assoc]
+
+/-! ### Isomorphisms of direct sums of triples
+
+The isomorphism conditions below are proved with `tripleBiprod` unfolded, as in the two
+characteristic lemmas above. The ends `(tripleBiprod T x y).fst` and `x.fst ⊞ y.fst` agree only
+up to unfolding `tripleBiprod`, so `simp` cannot apply the characteristic lemmas to composites
+whose objects are written one way and whose morphisms, such as `biprod.braiding`, the other. -/
+
+/-- The direct sum of isomorphisms of triples `e : x ≅ x'` and `e' : y ≅ y'`, an isomorphism
+`x ⊞ y ≅ x' ⊞ y'` whose two components are the direct sums of the components of `e` and `e'`. -/
+noncomputable def tripleBiprodMapIso {x x' y y' : T ⊡ T} (e : x ≅ x') (e' : y ≅ y') :
+    tripleBiprod T x y ≅ tripleBiprod T x' y' :=
+  mkIso (biprod.mapIso (asIso e.hom.fst) (asIso e'.hom.fst))
+    (biprod.mapIso (asIso e.hom.snd) (asIso e'.hom.snd)) (by
+      have := preservesBinaryBiproducts_of_preservesBiproducts T
+      dsimp only [tripleBiprod]
+      refine Functor.map_biprod_hom_ext ?_ ?_ <;>
+        simp only [Category.assoc, Iso.trans_hom, Iso.symm_hom, biprod.mapIso_hom,
+          Functor.mapBiprod_hom, Functor.mapBiprod_inv_map_fst, Functor.mapBiprod_inv_map_snd,
+          biprod.map_fst, biprod.map_snd, biprod.lift_fst_assoc, biprod.lift_snd_assoc,
+          ← T.map_comp_assoc, ← T.map_comp, asIso_hom] <;>
+        simp only [T.map_comp, Category.assoc, Hom.w, Functor.mapBiprod_inv_map_fst_assoc,
+          Functor.mapBiprod_inv_map_snd_assoc, biprod.map_fst_assoc, biprod.map_snd_assoc,
+          biprod.lift_fst_assoc, biprod.lift_snd_assoc])
+
+@[simp]
+lemma tripleBiprodMapIso_hom_fst {x x' y y' : T ⊡ T} (e : x ≅ x') (e' : y ≅ y') :
+    (tripleBiprodMapIso e e').hom.fst = biprod.map e.hom.fst e'.hom.fst := (rfl)
+
+@[simp]
+lemma tripleBiprodMapIso_hom_snd {x x' y y' : T ⊡ T} (e : x ≅ x') (e' : y ≅ y') :
+    (tripleBiprodMapIso e e').hom.snd = biprod.map e.hom.snd e'.hom.snd := (rfl)
+
+@[simp]
+lemma tripleBiprodMapIso_inv_fst {x x' y y' : T ⊡ T} (e : x ≅ x') (e' : y ≅ y') :
+    (tripleBiprodMapIso e e').inv.fst = biprod.map (inv e.hom.fst) (inv e'.hom.fst) := (rfl)
+
+@[simp]
+lemma tripleBiprodMapIso_inv_snd {x x' y y' : T ⊡ T} (e : x ≅ x') (e' : y ≅ y') :
+    (tripleBiprodMapIso e e').inv.snd = biprod.map (inv e.hom.snd) (inv e'.hom.snd) := (rfl)
+
+/-- The direct sum of triples is commutative: `x ⊞ y ≅ y ⊞ x` through the braidings of both
+components. -/
+noncomputable def tripleBiprodComm (x y : T ⊡ T) :
+    tripleBiprod T x y ≅ tripleBiprod T y x :=
+  mkIso (biprod.braiding _ _) (biprod.braiding _ _) (by
+    have := preservesBinaryBiproducts_of_preservesBiproducts T
+    dsimp only [tripleBiprod]
+    refine Functor.map_biprod_hom_ext ?_ ?_ <;>
+      simp only [Category.assoc, Iso.trans_hom, Iso.symm_hom, biprod.mapIso_hom,
+        Functor.mapBiprod_hom, Functor.mapBiprod_inv_map_fst, Functor.mapBiprod_inv_map_snd,
+        biprod.map_fst, biprod.map_snd, biprod.lift_fst_assoc, biprod.lift_snd_assoc,
+        ← T.map_comp_assoc, ← T.map_comp, biprod.braiding_hom, biprod.lift_fst, biprod.lift_snd])
+
+@[simp]
+lemma tripleBiprodComm_hom_fst (x y : T ⊡ T) :
+    (tripleBiprodComm x y).hom.fst = (biprod.braiding x.fst y.fst).hom := (rfl)
+
+@[simp]
+lemma tripleBiprodComm_hom_snd (x y : T ⊡ T) :
+    (tripleBiprodComm x y).hom.snd = (biprod.braiding x.snd y.snd).hom := (rfl)
+
+@[simp]
+lemma tripleBiprodComm_inv_fst (x y : T ⊡ T) :
+    (tripleBiprodComm x y).inv.fst = (biprod.braiding x.fst y.fst).inv := (rfl)
+
+@[simp]
+lemma tripleBiprodComm_inv_snd (x y : T ⊡ T) :
+    (tripleBiprodComm x y).inv.snd = (biprod.braiding x.snd y.snd).inv := (rfl)
+
+/-- The direct sum of triples is associative: `(x ⊞ y) ⊞ z ≅ x ⊞ (y ⊞ z)` through the
+associators of both components. -/
+noncomputable def tripleBiprodAssoc (x y z : T ⊡ T) :
+    tripleBiprod T (tripleBiprod T x y) z ≅ tripleBiprod T x (tripleBiprod T y z) :=
+  mkIso (biprod.associator _ _ _) (biprod.associator _ _ _) (by
+    have := preservesBinaryBiproducts_of_preservesBiproducts T
+    dsimp only [tripleBiprod]
+    refine Functor.map_biprod_hom_ext ?_ (Functor.map_biprod_hom_ext ?_ ?_) <;>
+      simp only [Category.assoc, Iso.trans_hom, Iso.symm_hom, biprod.mapIso_hom,
+        Functor.mapBiprod_hom, Functor.mapBiprod_inv_map_fst, Functor.mapBiprod_inv_map_snd,
+        biprod.map_fst, biprod.map_snd, biprod.lift_fst_assoc, biprod.lift_snd_assoc] <;>
+      simp only [← T.map_comp_assoc, ← T.map_comp, biprod.associator_hom, biprod.lift_fst,
+        biprod.lift_snd, biprod.lift_snd_assoc] <;>
+      simp only [Category.assoc, T.map_comp, Functor.mapBiprod_inv_map_fst,
+        Functor.mapBiprod_inv_map_snd, Functor.mapBiprod_inv_map_fst_assoc, biprod.map_fst,
+        biprod.map_snd, biprod.map_fst_assoc, biprod.lift_fst_assoc, biprod.lift_snd_assoc])
+
+@[simp]
+lemma tripleBiprodAssoc_hom_fst (x y z : T ⊡ T) :
+    (tripleBiprodAssoc x y z).hom.fst = (biprod.associator x.fst y.fst z.fst).hom := (rfl)
+
+@[simp]
+lemma tripleBiprodAssoc_hom_snd (x y z : T ⊡ T) :
+    (tripleBiprodAssoc x y z).hom.snd = (biprod.associator x.snd y.snd z.snd).hom := (rfl)
+
+@[simp]
+lemma tripleBiprodAssoc_inv_fst (x y z : T ⊡ T) :
+    (tripleBiprodAssoc x y z).inv.fst = (biprod.associator x.fst y.fst z.fst).inv := (rfl)
+
+@[simp]
+lemma tripleBiprodAssoc_inv_snd (x y z : T ⊡ T) :
+    (tripleBiprodAssoc x y z).inv.snd = (biprod.associator x.snd y.snd z.snd).inv := (rfl)
+
+/-- The direct sum of the identity triples `(S, id, S)` and `(S', id, S')` is the identity triple
+`(S ⊞ S', id, S ⊞ S')`. -/
+noncomputable def tripleBiprodReflIso (S S' : C) :
+    tripleBiprod T ⟨S, S, Iso.refl _⟩ ⟨S', S', Iso.refl _⟩ ≅ ⟨S ⊞ S', S ⊞ S', Iso.refl _⟩ :=
+  mkIso (Iso.refl _) (Iso.refl _) (by
+    have := preservesBinaryBiproducts_of_preservesBiproducts T
+    dsimp only [tripleBiprod]
+    refine Functor.map_biprod_hom_ext ?_ ?_ <;>
+      simp only [Category.assoc, Iso.trans_hom, Iso.symm_hom, biprod.mapIso_hom, Iso.refl_hom,
+        Functor.mapBiprod_hom, Functor.mapBiprod_inv_map_fst, Functor.mapBiprod_inv_map_snd,
+        biprod.map_fst, biprod.map_snd, T.map_id, Category.id_comp, Category.comp_id,
+        biprod.lift_fst, biprod.lift_snd])
+
+@[simp]
+lemma tripleBiprodReflIso_hom_fst (S S' : C) :
+    (tripleBiprodReflIso (T := T) S S').hom.fst = 𝟙 (S ⊞ S') := (rfl)
+
+@[simp]
+lemma tripleBiprodReflIso_hom_snd (S S' : C) :
+    (tripleBiprodReflIso (T := T) S S').hom.snd = 𝟙 (S ⊞ S') := (rfl)
+
+@[simp]
+lemma tripleBiprodReflIso_inv_fst (S S' : C) :
+    (tripleBiprodReflIso (T := T) S S').inv.fst = 𝟙 (S ⊞ S') := (rfl)
+
+@[simp]
+lemma tripleBiprodReflIso_inv_snd (S S' : C) :
+    (tripleBiprodReflIso (T := T) S S').inv.snd = 𝟙 (S ⊞ S') := (rfl)
 
 end RelativeK0
 
@@ -239,6 +399,32 @@ theorem of_mapIso {P Q : C} (γ : P ≅ Q) : (of ⟨P, Q, T.mapIso γ⟩ : Relat
   rw [of_congr (mkIso (x := ⟨P, Q, T.mapIso γ⟩) (y := ⟨Q, Q, Iso.refl _⟩) γ (Iso.refl Q)),
     of_refl]
 
+/-- Conjugating the automorphism `β` of a triple `(P, β, P)` by an isomorphism `σ : T P ≅ T Q`
+does not change its class, even when `σ` is not the image of an isomorphism of `C`. -/
+@[simp]
+theorem of_conjugate {P Q : C} (σ : T.obj P ≅ T.obj Q) (β : T.obj P ≅ T.obj P) :
+    (of ⟨Q, Q, σ.symm ≪≫ β ≪≫ σ⟩ : RelativeK0 T) = of ⟨P, P, β⟩ := by
+  rw [of_trans, of_trans, of_symm]
+  abel
+
+/-- The direct-sum relation for triples written out: the class of `(P ⊞ P', α ⊞ α', Q ⊞ Q')`,
+with `α ⊞ α'` read through the identifications `T (X ⊞ Y) ≅ T X ⊞ T Y`, is the sum of the classes
+of `(P, α, Q)` and `(P', α', Q')`. -/
+theorem of_biprod_mk {P Q P' Q' : C} (α : T.obj P ≅ T.obj Q) (α' : T.obj P' ≅ T.obj Q') :
+    (of ⟨P ⊞ P', Q ⊞ Q', T.mapBiprod P P' ≪≫ biprod.mapIso α α' ≪≫
+      (T.mapBiprod Q Q').symm⟩ : RelativeK0 T) = of ⟨P, Q, α⟩ + of ⟨P', Q', α'⟩ :=
+  -- The triple on the left is `tripleBiprod T (P, α, Q) (P', α', Q')`, by the definition of
+  -- `tripleBiprod`.
+  of_tripleBiprod ⟨P, Q, α⟩ ⟨P', Q', α'⟩
+
+/-- Adding the identity triple `(S, id, S)` does not change the class of a triple `(P, α, Q)`:
+`(P ⊞ S, α ⊞ id, Q ⊞ S) = (P, α, Q)`, with `α ⊞ id` read through the identifications
+`T (X ⊞ Y) ≅ T X ⊞ T Y`. -/
+theorem of_biprod_refl {P Q : C} (α : T.obj P ≅ T.obj Q) (S : C) :
+    (of ⟨P ⊞ S, Q ⊞ S, T.mapBiprod P S ≪≫ biprod.mapIso α (Iso.refl _) ≪≫
+      (T.mapBiprod Q S).symm⟩ : RelativeK0 T) = of ⟨P, Q, α⟩ := by
+  rw [of_biprod_mk, of_refl, add_zero]
+
 /-- The classes of triples generate the relative group. -/
 theorem closure_range_of : AddSubgroup.closure (Set.range (of : T ⊡ T → RelativeK0 T)) = ⊤ :=
   PresentedK0.closure_range_of
@@ -276,7 +462,7 @@ section Lift
 variable (T) in
 /-- An additive invariant for the relative group: a function on triples, constant on isomorphism
 classes, additive on direct sums and additive under composition. These are exactly the data that
-factor through `TauCeti.RelativeK0 T`; see `TauCeti.RelativeK0.liftEquiv`. -/
+factor through `TauCeti.RelativeK0 T`; see `TauCeti.RelativeK0.lift`. -/
 @[ext]
 structure AdditiveInvariant (G : Type*) [AddCommGroup G] where
   /-- The value of the invariant on a triple. -/
@@ -303,9 +489,17 @@ private noncomputable def AdditiveInvariant.toPresented (a : AdditiveInvariant T
     · rw [transRelation_def, map_sub, map_sub, freeLift_freeOf a.map_iso,
         freeLift_freeOf a.map_iso, freeLift_freeOf a.map_iso, a.map_trans, sub_sub, sub_self]
 
-/-- The homomorphism out of the relative group induced by an additive invariant. -/
-noncomputable def lift (a : AdditiveInvariant T G) : RelativeK0 T →+ G :=
-  PresentedK0.lift a.toPresented
+/-- The universal property of the relative group: additive invariants with values in `G`
+correspond bijectively to additive homomorphisms `RelativeK0 T →+ G`. -/
+noncomputable def lift : AdditiveInvariant T G ≃ (RelativeK0 T →+ G) where
+  toFun a := PresentedK0.lift a.toPresented
+  invFun f :=
+    { obj := fun x ↦ f (of x)
+      map_iso := fun _ _ e ↦ by rw [of_congr e]
+      map_tripleBiprod := fun x y ↦ by rw [of_tripleBiprod, map_add]
+      map_trans := fun α β ↦ by rw [of_trans, map_add] }
+  left_inv a := by ext x; exact PresentedK0.lift_of a.toPresented x
+  right_inv f := hom_ext fun x ↦ PresentedK0.lift_of _ x
 
 @[simp]
 lemma lift_of (a : AdditiveInvariant T G) (x : T ⊡ T) : lift a (of x) = a.obj x :=
@@ -317,24 +511,9 @@ theorem lift_unique (a : AdditiveInvariant T G) (f : RelativeK0 T →+ G)
     (hf : ∀ x : T ⊡ T, f (of x) = a.obj x) : f = lift a :=
   hom_ext fun x ↦ by rw [hf, lift_of]
 
-/-- The universal property of the relative group: additive invariants with values in `G`
-correspond bijectively to additive homomorphisms `RelativeK0 T →+ G`. -/
-noncomputable def liftEquiv : AdditiveInvariant T G ≃ (RelativeK0 T →+ G) where
-  toFun := lift
-  invFun f :=
-    { obj := fun x ↦ f (of x)
-      map_iso := fun _ _ e ↦ by rw [of_congr e]
-      map_tripleBiprod := fun x y ↦ by rw [of_tripleBiprod, map_add]
-      map_trans := fun α β ↦ by rw [of_trans, map_add] }
-  left_inv a := by ext x; exact lift_of a x
-  right_inv f := (lift_unique _ f fun _ ↦ rfl).symm
-
 @[simp]
-lemma liftEquiv_apply (a : AdditiveInvariant T G) : liftEquiv a = lift a := (rfl)
-
-@[simp]
-lemma liftEquiv_symm_apply_obj (f : RelativeK0 T →+ G) (x : T ⊡ T) :
-    ((liftEquiv (T := T) (G := G)).symm f).obj x = f (of x) := (rfl)
+lemma lift_symm_apply_obj (f : RelativeK0 T →+ G) (x : T ⊡ T) :
+    ((lift (T := T) (G := G)).symm f).obj x = f (of x) := (rfl)
 
 end Lift
 
@@ -452,6 +631,93 @@ end RelativeK0
 
 end Triples
 
+section Triangular
+
+variable {C : Type u} [Category.{v} C] [HasZeroMorphisms C] [HasBinaryBiproducts C]
+  {D : Type u'} [Category.{v'} D] {T : C ⥤ D}
+
+namespace RelativeK0
+
+section Commutator
+
+variable [HasZeroMorphisms D] [T.PreservesZeroMorphisms] [PreservesBiproductsOfShape WalkingPair T]
+  [EssentiallySmall.{w} C] [LocallySmall.{w} D]
+
+open scoped commutatorElement in
+/-- The class of a commutator of automorphisms of an object of `D` vanishes, once the object is
+identified with an image `T P`: the automorphisms of a fixed `T P` contribute additively. -/
+theorem of_trans_commutatorElement_trans {P : C} {W : D} (e : T.obj P ≅ W) (a b : Aut W) :
+    (of ⟨P, P, e ≪≫ (⁅a, b⁆ : Aut W).asIso ≪≫ e.symm⟩ : RelativeK0 T) = 0 := by
+  have h (x : Aut W) : (of ⟨P, P, e ≪≫ x⁻¹.asIso ≪≫ e.symm⟩ : RelativeK0 T) =
+      -of ⟨P, P, e ≪≫ x.asIso ≪≫ e.symm⟩ := by
+    rw [← of_symm, show e ≪≫ x⁻¹.asIso ≪≫ e.symm = (e ≪≫ x.asIso ≪≫ e.symm).symm by ext; simp]
+  have h' (x y : Aut W) : (of ⟨P, P, e ≪≫ (x * y).asIso ≪≫ e.symm⟩ : RelativeK0 T) =
+      of ⟨P, P, e ≪≫ x.asIso ≪≫ e.symm⟩ + of ⟨P, P, e ≪≫ y.asIso ≪≫ e.symm⟩ := by
+    rw [add_comm, ← of_trans, show e ≪≫ (x * y).asIso ≪≫ e.symm =
+      (e ≪≫ y.asIso ≪≫ e.symm) ≪≫ (e ≪≫ x.asIso ≪≫ e.symm) by ext; simp]
+  rw [commutatorElement_def, h', h', h', h, h]
+  abel
+
+end Commutator
+
+variable [Preadditive D] [HasBinaryBiproducts D] [T.PreservesZeroMorphisms]
+  [PreservesBiproductsOfShape WalkingPair T] [EssentiallySmall.{w} C] [LocallySmall.{w} D]
+
+open scoped commutatorElement in
+/-- An automorphism of `T (Q₁ ⊞ Q₂)` which fixes `T` of the first inclusion and induces the
+identity along `T` of the second projection has trivial class, whatever its off-diagonal block:
+after adding the identity triple on `Q₂` it becomes a commutator. -/
+theorem of_eq_zero_of_inl_comp_eq_of_comp_snd_eq {Q₁ Q₂ : C}
+    {u : T.obj (Q₁ ⊞ Q₂) ≅ T.obj (Q₁ ⊞ Q₂)}
+    (h₁ : T.map biprod.inl ≫ u.hom = T.map biprod.inl)
+    (h₂ : u.hom ≫ T.map biprod.snd = T.map biprod.snd) :
+    (of ⟨Q₁ ⊞ Q₂, Q₁ ⊞ Q₂, u⟩ : RelativeK0 T) = 0 := by
+  have := preservesBinaryBiproducts_of_preservesBiproducts T
+  set M := T.mapBiprod Q₁ Q₂
+  -- Add the identity triple on `Q₂` and identify `T ((Q₁ ⊞ Q₂) ⊞ Q₂)` with
+  -- `(T Q₁ ⊞ T Q₂) ⊞ T Q₂`, where `u ⊞ 𝟙` becomes a commutator.
+  set E : T.obj ((Q₁ ⊞ Q₂) ⊞ Q₂) ≅ (T.obj Q₁ ⊞ T.obj Q₂) ⊞ T.obj Q₂ :=
+    T.mapBiprod (Q₁ ⊞ Q₂) Q₂ ≪≫ biprod.mapIso M (Iso.refl _)
+  have h : T.mapBiprod (Q₁ ⊞ Q₂) Q₂ ≪≫ biprod.mapIso u (Iso.refl _) ≪≫
+      (T.mapBiprod (Q₁ ⊞ Q₂) Q₂).symm =
+      E ≪≫ (Aut.of (biprod.mapIso (M.symm ≪≫ u ≪≫ M) (Iso.refl _))).asIso ≪≫ E.symm := by
+    have hu : biprod.mapIso u (Iso.refl (T.obj Q₂)) = biprod.mapIso M (Iso.refl _) ≪≫
+        biprod.mapIso (M.symm ≪≫ u ≪≫ M) (Iso.refl _) ≪≫ (biprod.mapIso M (Iso.refl _)).symm := by
+      ext <;> simp
+    rw [hu]
+    simp only [E, Iso.trans_symm, Iso.trans_assoc]
+  have h' : (of ⟨(Q₁ ⊞ Q₂) ⊞ Q₂, (Q₁ ⊞ Q₂) ⊞ Q₂, T.mapBiprod (Q₁ ⊞ Q₂) Q₂ ≪≫
+      biprod.mapIso u (Iso.refl _) ≪≫ (T.mapBiprod (Q₁ ⊞ Q₂) Q₂).symm⟩ : RelativeK0 T) =
+      of ⟨Q₁ ⊞ Q₂, Q₁ ⊞ Q₂, u⟩ + of ⟨Q₂, Q₂, Iso.refl _⟩ :=
+    of_tripleBiprod ⟨Q₁ ⊞ Q₂, Q₁ ⊞ Q₂, u⟩ ⟨Q₂, Q₂, Iso.refl _⟩
+  rw [of_refl, add_zero, h, T.mapBiprod_symm_trans_trans_eq_unipotentLower u h₁ h₂,
+    Biprod.unipotentLower_biprod_eq_commutatorElement, of_trans_commutatorElement_trans] at h'
+  exact h'.symm
+
+/-- The relation for triangular isomorphisms: if `γ : T (P₁ ⊞ P₂) ≅ T (Q₁ ⊞ Q₂)` restricts to
+`α₁` along `T` of the first inclusions and induces `α₂` along `T` of the second projections, then
+`(P₁ ⊞ P₂, γ, Q₁ ⊞ Q₂) = (P₁, α₁, Q₁) + (P₂, α₂, Q₂)`, whatever its off-diagonal block
+`T P₂ ⟶ T Q₁`. This is the relation imposed by a split short exact sequence of triples. -/
+theorem of_eq_add_of_inl_comp_eq_of_comp_snd_eq {P₁ P₂ Q₁ Q₂ : C} {α₁ : T.obj P₁ ≅ T.obj Q₁}
+    {α₂ : T.obj P₂ ≅ T.obj Q₂} {γ : T.obj (P₁ ⊞ P₂) ≅ T.obj (Q₁ ⊞ Q₂)}
+    (h₁ : T.map biprod.inl ≫ γ.hom = α₁.hom ≫ T.map biprod.inl)
+    (h₂ : γ.hom ≫ T.map biprod.snd = T.map biprod.snd ≫ α₂.hom) :
+    (of ⟨P₁ ⊞ P₂, Q₁ ⊞ Q₂, γ⟩ : RelativeK0 T) = of ⟨P₁, Q₁, α₁⟩ + of ⟨P₂, Q₂, α₂⟩ := by
+  have := preservesBinaryBiproducts_of_preservesBiproducts T
+  set δ := T.mapBiprod P₁ P₂ ≪≫ biprod.mapIso α₁ α₂ ≪≫ (T.mapBiprod Q₁ Q₂).symm
+  have hδ : (of ⟨P₁ ⊞ P₂, Q₁ ⊞ Q₂, δ⟩ : RelativeK0 T) = of ⟨P₁, Q₁, α₁⟩ + of ⟨P₂, Q₂, α₂⟩ :=
+    of_tripleBiprod ⟨P₁, Q₁, α₁⟩ ⟨P₂, Q₂, α₂⟩
+  have hδ₁ : T.map biprod.inl ≫ δ.inv = α₁.inv ≫ T.map biprod.inl := by simp [δ]
+  have hδ₂ : δ.inv ≫ T.map biprod.snd = T.map biprod.snd ≫ α₂.inv := by simp [δ]
+  have hγ : γ = δ ≪≫ (δ.symm ≪≫ γ) := by simp
+  rw [hγ, of_trans, hδ, of_eq_zero_of_inl_comp_eq_of_comp_snd_eq (u := δ.symm ≪≫ γ), add_zero]
+  · simp [reassoc_of% hδ₁, h₁]
+  · simp [h₂, reassoc_of% hδ₂]
+
+end RelativeK0
+
+end Triangular
+
 section TripleMap
 
 variable {C : Type u} [Category.{v} C] {D : Type u'} [Category.{v'} D]
@@ -546,6 +812,14 @@ noncomputable def map : RelativeK0 T →+ RelativeK0 T' :=
 lemma map_of (x : T ⊡ T) : map F G e (of x) = of ((tripleMap F G e).obj x) :=
   PresentedK0.map_of _ _ x
 
+/-- The map induced by a commuting square sends the class of `(P, α, Q)` to the class of
+`(F P, e_Q ∘ G α ∘ e_P⁻¹, F Q)`. -/
+lemma map_of_mk {P Q : C} (α : T.obj P ≅ T.obj Q) :
+    map F G e (of ⟨P, Q, α⟩) = of ⟨F.obj P, F.obj Q, (e.app P).symm ≪≫ G.mapIso α ≪≫ e.app Q⟩ :=
+  -- The image triple `(tripleMap F G e).obj (P, α, Q)` is this triple by the definition of
+  -- `tripleMap`.
+  map_of F G e _
+
 /-- The difference maps are natural: the map induced by a commuting square, followed by the
 difference map of `T'`, is the difference map of `T` followed by the map induced by `F`. -/
 theorem toSplitK0_comp_map :
@@ -565,6 +839,24 @@ theorem map_id : map (𝟭 C) (𝟭 D) (T.rightUnitor ≪≫ T.leftUnitor.symm) 
   hom_ext fun x ↦ by
     rw [map_of, AddMonoidHom.id_apply]
     exact of_congr (mkIso (Iso.refl _) (Iso.refl _) (by dsimp only [tripleMap]; simp))
+
+/-- **Isomorphic squares induce the same map.** If natural isomorphisms `φ : F ≅ F'` and
+`ψ : G ≅ G'` carry `e : T ⋙ G ≅ F ⋙ T'` to `e' : T ⋙ G' ≅ F' ⋙ T'`, that is,
+`T' φ ∘ e = e' ∘ ψ T` componentwise, then the squares induce the same map `K₀(T) → K₀(T')`. -/
+theorem map_congr {F' : C ⥤ C'} {G' : D ⥤ D'} (e' : T ⋙ G' ≅ F' ⋙ T')
+    [F'.PreservesZeroMorphisms] [PreservesBiproductsOfShape WalkingPair F'] (φ : F ≅ F')
+    (ψ : G ≅ G')
+    (h : ∀ X, e.hom.app X ≫ T'.map (φ.hom.app X) = ψ.hom.app (T.obj X) ≫ e'.hom.app X) :
+    map F G e = map F' G' e' :=
+  hom_ext fun ⟨P, Q, α⟩ ↦ by
+    rw [map_of_mk, map_of_mk]
+    -- The components of `φ` at the two ends form an isomorphism of the image triples.
+    refine of_congr (mkIso (φ.app P) (φ.app Q) ?_)
+    have hP : T'.map (φ.hom.app P) ≫ e'.inv.app P = e.inv.app P ≫ ψ.hom.app (T.obj P) := by
+      rw [← cancel_epi (e.hom.app P), reassoc_of% h P]
+      simp
+    simp only [Iso.trans_hom, Iso.symm_hom, Iso.app_hom, Iso.app_inv, Functor.mapIso_hom,
+      Category.assoc, reassoc_of% hP, h Q, ψ.hom.naturality_assoc]
 
 end RelativeK0
 

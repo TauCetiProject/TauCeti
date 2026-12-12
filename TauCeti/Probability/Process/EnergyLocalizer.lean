@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Probability.Process.AccumulatedEnergy
 public import TauCeti.Probability.Process.HittingTime
-public import TauCeti.Probability.Process.StochasticInterval
 public import TauCeti.Probability.Process.Stopping
 
 /-!
@@ -42,11 +41,13 @@ variable {Ω E : Type*} [NormedAddCommGroup E]
 /-- First closed-level hit of the accumulated energy of the finite-energy cutoff.
 A positive level gives a strictly positive time for an atomless time measure. -/
 def energyLocalizer (μ : Measure ℝ≥0) (H : ℝ≥0 → Ω → E) (C : ℝ≥0) : Ω → WithTop ℝ≥0 :=
-  hittingAfter (μ.accumulatedEnergy (μ.finiteEnergyCutoff H)) (Ici (C : ℝ≥0∞)) 0
+  fun ω ↦ Function.hittingAfter (μ.accumulatedEnergy (μ.finiteEnergyCutoff H) · ω)
+    (Ici (C : ℝ≥0∞)) 0
 
 theorem energyLocalizer_def (μ : Measure ℝ≥0) (H : ℝ≥0 → Ω → E) (C : ℝ≥0) :
     μ.energyLocalizer H C =
-      hittingAfter (μ.accumulatedEnergy (μ.finiteEnergyCutoff H)) (Ici (C : ℝ≥0∞)) 0 := (rfl)
+      fun ω ↦ Function.hittingAfter (μ.accumulatedEnergy (μ.finiteEnergyCutoff H) · ω)
+        (Ici (C : ℝ≥0∞)) 0 := (rfl)
 
 /-- The zero energy level is hit immediately, including for an unrepaired divergent input. -/
 @[simp]
@@ -55,7 +56,7 @@ theorem energyLocalizer_zero_level (μ : Measure ℝ≥0) (H : ℝ≥0 → Ω �
   ext ω
   apply le_antisymm
   · rw [energyLocalizer_def]
-    exact hittingAfter_le_of_mem le_rfl (by simp)
+    exact Function.hittingAfter_le_of_mem le_rfl (by simp)
   · exact bot_le
 
 /-- The zero integrand never hits a positive energy level. -/
@@ -63,7 +64,7 @@ theorem energyLocalizer_zero_level (μ : Measure ℝ≥0) (H : ℝ≥0 → Ω �
 theorem energyLocalizer_zero (μ : Measure ℝ≥0) {C : ℝ≥0} (hC : 0 < C) :
     μ.energyLocalizer (0 : ℝ≥0 → Ω → E) C = fun _ ↦ ⊤ := by
   ext ω
-  rw [energyLocalizer_def, hittingAfter_eq_top_iff]
+  rw [energyLocalizer_def, Function.hittingAfter_eq_top_iff]
   intro t _
   simp [accumulatedEnergy_def, finiteEnergyCutoff_def, hC.ne']
 
@@ -94,7 +95,7 @@ omit [NullSingletonClass μ] in
 theorem monotone_energyLocalizer (ω : Ω) : Monotone (fun C ↦ μ.energyLocalizer H C ω) := by
   intro C D hCD
   simp only [energyLocalizer_def]
-  exact hittingAfter_apply_anti _ _ _ (Ici_subset_Ici.mpr (ENNReal.coe_le_coe.mpr hCD))
+  exact Function.hittingAfter_set_antitone _ _ (Ici_subset_Ici.mpr (ENNReal.coe_le_coe.mpr hCD))
 
 /-- The repaired clock remains at most at its level up to and including the closed hit. -/
 theorem stoppedProcess_accumulatedEnergy_energyLocalizer_le (C : ℝ≥0) (t : ℝ≥0) (ω : Ω) :
@@ -109,19 +110,10 @@ theorem stoppedProcess_accumulatedEnergy_energyLocalizer_le (C : ℝ≥0) (t : �
 on every finite horizon. The bound is pathwise and uses no measurability assumptions. -/
 theorem setLIntegral_enorm_sq_ite_le_energyLocalizer_le (C : ℝ≥0) (T : ℝ≥0) (ω : Ω) :
     (∫⁻ t in Ioc 0 T, ‖if (t : WithTop ℝ≥0) ≤ μ.energyLocalizer H C ω then
-      μ.finiteEnergyCutoff H t ω else 0‖ₑ ^ 2 ∂μ) ≤ C := by
-  have hclock : (fun u ω ↦ ∫⁻ s in Ioc 0 u, ‖μ.finiteEnergyCutoff H s ω‖ₑ ^ 2 ∂μ) =
-      μ.accumulatedEnergy (μ.finiteEnergyCutoff H) := by
-    funext u ω
-    exact (μ.accumulatedEnergy_eq_setLIntegral_Ioc _ u ω).symm
-  have heq := TauCeti.setLIntegral_ite_le_eq_stoppedProcess
-    (fun t ω ↦ ‖μ.finiteEnergyCutoff H t ω‖ₑ ^ 2) (μ.energyLocalizer H C) μ 0 T ω
-  rw [hclock] at heq
-  calc
-    _ = stoppedProcess (μ.accumulatedEnergy (μ.finiteEnergyCutoff H))
-        (μ.energyLocalizer H C) T ω := by
-      simpa only [apply_ite, eNorm_zero, ite_pow, zero_pow (by norm_num : 2 ≠ 0)] using heq
-    _ ≤ C := μ.stoppedProcess_accumulatedEnergy_energyLocalizer_le H C T ω
+      μ.finiteEnergyCutoff H t ω else 0‖ₑ ^ 2 ∂μ) ≤ C :=
+  (μ.setLIntegral_enorm_sq_ite_le_eq_stoppedProcess_accumulatedEnergy
+    (μ.finiteEnergyCutoff H) (μ.energyLocalizer H C) T ω).trans_le
+    (μ.stoppedProcess_accumulatedEnergy_energyLocalizer_le H C T ω)
 
 /-- On a path with finite original energy at every finite horizon, closed-level energy
 localizers tend to infinity as the level increases. -/

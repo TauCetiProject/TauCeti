@@ -27,10 +27,16 @@ determinant `det (A * Aᵀ)` of the rows of a matrix `A`.
   `M` is symmetric.
 * `TauCeti.reflect_vecMul_dotProduct_self`: reflection in a vector of norm two preserves the value
   `(v ᵥ* M) ⬝ᵥ v` of the form at every vector.
+* `TauCeti.reflect_dotProduct_self`: reflection in a vector of norm two preserves the squared
+  length `v ⬝ᵥ v` for the standard dot product.
 * `Matrix.det_mul_transpose_mul_left`: the Gram determinant of `B * A` is `det B ^ 2` times that
   of `A`.
 * `Matrix.det_mul_transpose_ne_zero_iff`: over a linearly ordered commutative ring, the Gram
   determinant `det (A * Aᵀ)` is nonzero exactly when the rows of `A` are linearly independent.
+* `Matrix.det_one_add_mul_transpose_ne_zero` shows that `1 + A Aᵀ` has nonzero determinant over a
+  linearly ordered commutative ring.
+* `Matrix.transpose_mul_self_eq_card_smul_one_of_isEmpty`: with no rows or no columns,
+  `Aᵀ * A = (card m) • 1`.
 -/
 
 public section
@@ -60,6 +66,15 @@ theorem reflect_vecMul_dotProduct_self (hM : M.IsSymm) {u : n → R} (hu : (u �
     dotProduct_smul, smul_eq_mul, hu, vecMul_dotProduct_comm hM u v]
   ring
 
+/-- **Reflection in a vector of norm two preserves the squared length.** For a vector `u` with
+`u ⬝ᵥ u = 2`, reflection in `u` preserves the standard dot product `v ⬝ᵥ v` of every vector `v`;
+this is `TauCeti.reflect_vecMul_dotProduct_self` for the identity matrix. -/
+theorem reflect_dotProduct_self {u : n → R} (hu : u ⬝ᵥ u = 2) (v : n → R) :
+    (v - (v ⬝ᵥ u) • u) ⬝ᵥ (v - (v ⬝ᵥ u) • u) = v ⬝ᵥ v := by
+  simp only [sub_dotProduct, dotProduct_sub, smul_dotProduct, dotProduct_smul, smul_eq_mul, hu,
+    dotProduct_comm u v]
+  ring
+
 end TauCeti
 
 namespace Matrix
@@ -85,5 +100,29 @@ theorem det_mul_transpose_ne_zero_iff [CommRing R] [LinearOrder R] [IsStrictOrde
     injective_iff_map_eq_zero]
   simp only [key, vecMulLinear_apply]
   grind
+
+/-- Over a linearly ordered commutative ring, the identity plus the Gram matrix of the rows of
+any rectangular matrix has nonzero determinant. -/
+theorem det_one_add_mul_transpose_ne_zero [CommRing R] [LinearOrder R] [IsStrictOrderedRing R]
+    (A : Matrix m n R) : (1 + A * Aᵀ).det ≠ 0 := by
+  intro h
+  obtain ⟨v, hv, hMv⟩ := exists_mulVec_eq_zero_iff.2 h
+  have hquad := congr(v ⬝ᵥ $hMv)
+  rw [add_mulVec, one_mulVec, dotProduct_add, ← mulVec_mulVec, dotProduct_mulVec,
+    ← mulVec_transpose, dotProduct_zero] at hquad
+  have h₁ : 0 ≤ v ⬝ᵥ v := Fintype.sum_nonneg fun i ↦ mul_self_nonneg (v i)
+  have h₂ : 0 ≤ (Aᵀ *ᵥ v) ⬝ᵥ (Aᵀ *ᵥ v) := Fintype.sum_nonneg fun i ↦ mul_self_nonneg _
+  exact hv (dotProduct_self_eq_zero.mp ((add_eq_zero_iff_of_nonneg h₁ h₂).mp hquad).1)
+
+omit [DecidableEq m] [Fintype n] in
+/-- With no rows or no columns, the Gram matrix `Aᵀ * A` of the columns of `A` is
+`(card m) • 1`. If `m` is empty, both sides are `0`; if `n` is empty, all `n × n` matrices are
+equal. -/
+theorem transpose_mul_self_eq_card_smul_one_of_isEmpty [Semiring R] [DecidableEq n]
+    (A : Matrix m n R) (h : IsEmpty m ∨ IsEmpty n) : Aᵀ * A = (Fintype.card m : R) • 1 := by
+  rcases h with h | h
+  · ext i j
+    simp [Matrix.mul_apply]
+  · exact Subsingleton.elim _ _
 
 end Matrix

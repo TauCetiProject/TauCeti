@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Distribution.VectorBundle
 public import TauCeti.Geometry.Manifold.Distribution.Diffeomorph
+public import TauCeti.Geometry.Manifold.Distribution.Quotient
 import Mathlib.Geometry.Manifold.VectorBundle.ContMDiffSection
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
 import TauCeti.Geometry.Manifold.VectorField.LieBracket
@@ -41,6 +42,19 @@ map with invertible differential at `x`, mapping `D x` into `D' (f x)`, whose in
 map `D'` into `D` near `x`, for `C¹` distributions `D` and `D'`. It follows from the naturality of
 the Lie bracket under pullback of vector fields, and is stated with the induced map of quotients.
 
+The Levi form takes values in the quotient bundle `TM ⧸ D`
+(`TauCeti.IsContMDiffDistribution.quotientPrebundle`), and it is a smooth section of it along
+smooth sections of `D`: for `C^(m+1)` sections `U` and `V` of a `C^n` distribution `D`, with
+`1 ≤ n` and `m ≤ n`, the section `x ↦ L_D(U x, V x) = -[U, V] x mod D x` of `TM ⧸ D` is `C^m`,
+being the image of the `C^m` vector field `[V, U]` under the `C^n` quotient map `TM → TM ⧸ D`.
+
+**The Levi condition along a segment.** If `A₀` and `A₁` both map `D x` into `D' y` and carry the
+Levi form of `D` at `x` to that of `D'` at `y` through the same map of normal spaces, and the Levi
+form of `D'` vanishes on the values of `A₁ - A₀` on `D x`, then every combination
+`(1 - b) A₀ + b A₁` also carries the Levi form of `D` to that of `D'` through the same map
+(`TauCeti.distributionLeviForm_one_sub_smul_add_smul_apply`). This is the convexity step for
+gluing first-order data along isotropic submanifolds of contact manifolds by partitions of unity.
+
 ## Main definitions
 
 * `TauCeti.distributionLeviForm D x`: the Levi form of `D` at `x`, computed from a `C¹` local frame
@@ -62,8 +76,15 @@ the Lie bracket under pullback of vector fields, and is stated with the induced 
   diffeomorphisms: if `f` pulls a `C¹` distribution `D'` back to `D` near `x`, then `df_x` carries
   the Levi form of `D` at `x` to that of `D'` at `f x`, through the isomorphism of normal spaces
   `T_x M ⧸ D x ≃ T_(f x) N ⧸ D' (f x)` it induces (`IsLocalDiffeomorphAt.mfderivQuotientEquiv`).
+* `TauCeti.bijective_distributionLeviForm_iff_of_isLocalDiffeomorphAt`: nondegeneracy of the Levi
+  form is invariant under local diffeomorphisms.
+* `TauCeti.IsContMDiffDistribution.contMDiffOn_totalSpace_distributionLeviForm` and
+  `TauCeti.IsContMDiffDistribution.contMDiff_totalSpace_distributionLeviForm`: along `C^(m+1)`
+  sections of `D`, the Levi form is a `C^m` section of the quotient bundle `TM ⧸ D`.
 * `TauCeti.distributionLeviForm_swap` and `TauCeti.distributionLeviForm_self`: the Levi form is
   antisymmetric and alternating.
+* `TauCeti.distributionLeviForm_one_sub_smul_add_smul_apply`: the Levi condition on first-order
+  data holds along a segment whose direction takes isotropic values.
 * `TauCeti.distributionLeviForm_eq_zero_iff`: vanishing at a point can be tested on local
   regular tangent fields.
 * `TauCeti.isInvolutiveDistribution_iff_distributionLeviForm_eq_zero`: a `C¹` distribution is
@@ -71,8 +92,12 @@ the Lie bracket under pullback of vector fields, and is stated with the induced 
 * `TauCeti.distributionLeviForm_restrict_mfderiv`: naturality, for a `C²` map whose differentials
   carry `D` onto `D'` near a point: the differential carries the Levi form of `D` to that of `D'`,
   up to the induced map `T_x M ⧸ D x → T_(f x) M' ⧸ D' (f x)` of quotients.
-* `TauCeti.distributionLeviForm_standardContactDistribution_ne_zero`: the Levi form of the standard
-  contact distribution on `ℝ³` is nonzero at every point.
+* `PartialDiffeomorph.distributionLeviForm_restrict_mfderiv`: a partial diffeomorphism whose
+  differentials carry `D` onto `D'` preserves Levi forms.
+* `TauCeti.distributionLeviForm_standardContactDistribution_apply` and
+  `TauCeti.distributionLeviForm_standardContactDistribution_ne_zero`: the Levi form of the standard
+  contact distribution `ker (dz - x dy)` on `ℝ³` sends its frame `∂_x`, `∂_y + x ∂_z` to
+  `-∂_z mod ker (dz - x dy)`, so it is nonzero at every point.
 
 ## References
 
@@ -234,6 +259,55 @@ theorem distributionLeviForm_self (u : D x) : distributionLeviForm D x u u = 0 :
 /-- The Levi form of a distribution is an alternating bilinear map. -/
 theorem isAlt_distributionLeviForm : (distributionLeviForm D x).IsAlt :=
   distributionLeviForm_self
+
+/-! ### The Levi condition along a segment -/
+
+section Segment
+
+variable {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F] [CompleteSpace F]
+  {H' : Type*} [TopologicalSpace H'] {J : ModelWithCorners 𝕜 F H'}
+  {N : Type*} [TopologicalSpace N] [ChartedSpace H' N] [IsManifold J 2 N]
+  {D' : Π y : N, Submodule 𝕜 (TangentSpace J y)}
+
+/-- **The Levi condition is affine when the difference is isotropic.** Let `A₀` and `A₁` be linear
+maps `T_x M → T_y N` mapping `D x` into `D' y` and carrying the Levi form of `D` at `x` to that of
+`D'` at `y` through a linear map `c` of normal spaces. If the Levi form of `D'` vanishes on the
+values of `A₁ - A₀` on `D x`, then every combination `(1 - b) A₀ + b A₁` carries the Levi form in
+the same way. -/
+theorem distributionLeviForm_one_sub_smul_add_smul_apply
+    {y : N} {c : (TangentSpace I x ⧸ D x) →ₗ[𝕜] TangentSpace J y ⧸ D' y}
+    {A₀ A₁ : TangentSpace I x →ₗ[𝕜] TangentSpace J y}
+    (h₀ : ∀ w : D x, A₀ w ∈ D' y) (h₁ : ∀ w : D x, A₁ w ∈ D' y)
+    (hL₀ : ∀ (u v : D x) (hu : A₀ u ∈ D' y) (hv : A₀ v ∈ D' y),
+      distributionLeviForm D' y ⟨A₀ u, hu⟩ ⟨A₀ v, hv⟩ = c (distributionLeviForm D x u v))
+    (hL₁ : ∀ (u v : D x) (hu : A₁ u ∈ D' y) (hv : A₁ v ∈ D' y),
+      distributionLeviForm D' y ⟨A₁ u, hu⟩ ⟨A₁ v, hv⟩ = c (distributionLeviForm D x u v))
+    (hd : ∀ (u v : D x) (hu : A₁ u - A₀ u ∈ D' y) (hv : A₁ v - A₀ v ∈ D' y),
+      distributionLeviForm D' y ⟨A₁ u - A₀ u, hu⟩ ⟨A₁ v - A₀ v, hv⟩ = 0)
+    (b : 𝕜) (u v : D x) (hu : ((1 - b) • A₀ + b • A₁) u ∈ D' y)
+    (hv : ((1 - b) • A₀ + b • A₁) v ∈ D' y) :
+    distributionLeviForm D' y ⟨((1 - b) • A₀ + b • A₁) u, hu⟩ ⟨((1 - b) • A₀ + b • A₁) v, hv⟩ =
+      c (distributionLeviForm D x u v) := by
+  have hm (w : D x) : A₁ w - A₀ w ∈ D' y := sub_mem (h₁ w) (h₀ w)
+  -- Write `A₁ w = A₀ w + (A₁ w - A₀ w)` and `A w = A₀ w + b (A₁ w - A₀ w)`.
+  have e₁ (w : D x) : (⟨A₁ w, h₁ w⟩ : D' y) = ⟨A₀ w, h₀ w⟩ + ⟨A₁ w - A₀ w, hm w⟩ :=
+    Subtype.ext (by simp)
+  have e (w : D x) (hw : ((1 - b) • A₀ + b • A₁) w ∈ D' y) :
+      (⟨((1 - b) • A₀ + b • A₁) w, hw⟩ : D' y) = ⟨A₀ w, h₀ w⟩ + b • ⟨A₁ w - A₀ w, hm w⟩ :=
+    Subtype.ext (by
+      simp only [Submodule.coe_add, Submodule.coe_smul, LinearMap.add_apply, LinearMap.smul_apply]
+      module)
+  -- Expanding the Levi form on `A₀ + b (A₁ - A₀)`, the quadratic term in `b` vanishes by `hd`,
+  -- and the Levi condition for `A₁` (the case `b = 1`) makes the linear term vanish.
+  have h := hL₁ u v (h₁ u) (h₁ v)
+  rw [e₁ u, e₁ v, ← hL₀ u v (h₀ u) (h₀ v)] at h
+  simp only [map_add, LinearMap.add_apply, hd, add_zero, add_assoc] at h
+  rw [e u hu, e v hv, ← hL₀ u v (h₀ u) (h₀ v)]
+  simp only [map_add, map_smul, LinearMap.add_apply, LinearMap.smul_apply, hd, smul_zero,
+    add_zero]
+  rw [add_assoc, ← smul_add, add_eq_left.1 h, smul_zero, add_zero]
+
+end Segment
 
 variable [IsRCLikeNormedField 𝕜]
 
@@ -437,6 +511,25 @@ theorem distributionLeviForm_mfderivRestrictEquiv (hD' : IsContMDiffDistribution
       (by rwa [minSmoothness_of_isRCLikeNormedField]) hV hW hV' hW' hVV' hWW']
   simp
 
+/-- **Nondegeneracy of the Levi form is invariant under local diffeomorphisms.** If a `C²` local
+diffeomorphism `f` at `x` pulls a `C¹` distribution `D'` back to `D` near `x`, then the Levi form
+of `D'` at `f x` is nondegenerate, in the sense that `u ↦ L_D' (u, ·)` is bijective, exactly when
+that of `D` at `x` is. -/
+theorem bijective_distributionLeviForm_iff_of_isLocalDiffeomorphAt
+    (hD' : IsContMDiffDistribution J n k D') (hn : 1 ≤ n) (hf : IsLocalDiffeomorphAt I J m f x)
+    (hm : 2 ≤ m) (hDf : ∀ᶠ z in 𝓝 x, D z = (D' (f z)).comap (mfderiv I J f z).toLinearMap) :
+    Bijective (distributionLeviForm D' (f x)) ↔ Bijective (distributionLeviForm D x) := by
+  set e := hf.mfderivRestrictEquiv (zero_lt_two.trans_le hm).ne' hDf.self_of_nhds
+  set q := hf.mfderivQuotientEquiv (zero_lt_two.trans_le hm).ne' hDf.self_of_nhds
+  -- `L_D' = Φ ∘ L_D ∘ e⁻¹`, where `Φ` transports linear maps `D x → T_x M ⧸ D x` along `e`, `q`.
+  have h : ⇑(distributionLeviForm D' (f x)) =
+      ⇑(e.arrowCongr q) ∘ ⇑(distributionLeviForm D x) ∘ ⇑e.symm := by
+    ext u v
+    rw [Function.comp_apply, Function.comp_apply, LinearEquiv.arrowCongr_apply,
+      ← distributionLeviForm_mfderivRestrictEquiv hD' hn hf hm hDf, LinearEquiv.apply_symm_apply,
+      LinearEquiv.apply_symm_apply]
+  rw [h, EquivLike.comp_bijective, EquivLike.bijective_comp]
+
 end Naturality
 
 /-! ### Naturality under maps with invertible differential -/
@@ -506,37 +599,129 @@ theorem distributionLeviForm_restrict_mfderiv (hD : IsContMDiffDistribution I 1 
       (hW'd.mpullback_vectorField hf hfx hn) hVD hWD]
   simp [hbracket]
 
+/-- **A partial diffeomorphism carrying `D` onto `D'` preserves Levi forms.** The differential of a
+`C²` partial diffeomorphism `φ` whose differentials carry `D` onto `D'` at every point of its source
+carries the Levi form of `D` at a point `x` of its source to that of `D'` at `φ x`, through the map
+of quotients it induces. The target point is read as any `y` equal to `φ x`, to avoid transporting
+tangent spaces along the equality. -/
+theorem _root_.PartialDiffeomorph.distributionLeviForm_restrict_mfderiv
+    (φ : PartialDiffeomorph I I' M M' n) (hD : IsContMDiffDistribution I 1 k D)
+    (hD' : IsContMDiffDistribution I' 1 k' D') (hn : 2 ≤ n)
+    (hφ : ∀ x ∈ φ.source, (D x).map (mfderiv I I' φ x).toLinearMap = D' (φ x)) {x : M}
+    (hx : x ∈ φ.source) {y : M'} (hy : φ x = y)
+    (hle : D x ≤ (D' y).comap (mfderiv I I' φ x).toLinearMap) (u v : D x) :
+    distributionLeviForm D' y ((mfderiv I I' φ x).toLinearMap.restrict hle u)
+        ((mfderiv I I' φ x).toLinearMap.restrict hle v) =
+      (D x).mapQ (D' y) (mfderiv I I' φ x).toLinearMap hle (distributionLeviForm D x u v) := by
+  subst hy
+  have hn0 : n ≠ 0 := (lt_of_lt_of_le (by norm_num) hn).ne'
+  refine TauCeti.distributionLeviForm_restrict_mfderiv hD hD'
+    ((φ.contMDiffOn _ hx).contMDiffAt (φ.open_source.mem_nhds hx)) hn
+    (φ.isInvertible_mfderiv hn0 hx) _ ?_ u v
+  filter_upwards [φ.open_source.mem_nhds hx] with z hz w hw
+  rw [(φ.isLocalDiffeomorphAt I I' n hz).eq_comap_mfderiv_of_map_mfderiv_eq hn0 (hφ z hz),
+    Submodule.mem_comap, ContinuousLinearMap.coe_coe,
+    (φ.isInvertible_mfderiv hn0 hz).self_apply_inverse]
+  exact hw
+
 end NaturalityInvertible
+
+/-! ### The Levi form as a section of the quotient bundle -/
+
+section QuotientBundle
+
+variable [CompleteSpace 𝕜] [FiniteDimensional 𝕜 E] [IsManifold I (n + 1) M] {r : ℕ}
+  {m : ℕ∞} [IsManifold I (m + 1 + 1) M]
+
+/-- **The Levi form is a `C^m` section of `TM ⧸ D`.** Let `D` be a `C^n` distribution of rank `k`
+with `1 ≤ n`, on a manifold of dimension `k + r`, and let `U` and `V` be sections of `D` which are
+`C^(m+1)` on an open set `W`, with `m ≤ n`. Then `x ↦ L_D(U x, V x)` is a `C^m` section on `W` of
+the quotient bundle `TM ⧸ D` (`TauCeti.IsContMDiffDistribution.quotientPrebundle`); it is the
+section `x ↦ -[U, V] x mod D x` (`TauCeti.distributionLeviForm_apply`). -/
+theorem IsContMDiffDistribution.contMDiffOn_totalSpace_distributionLeviForm
+    (hD : IsContMDiffDistribution I n k D) (hr : k + r = finrank 𝕜 E) (hn : 1 ≤ n)
+    (hm : (m : ℕ∞ω) ≤ n) {W : Set M} (hW : IsOpen W) {U V : Π x : M, D x}
+    (hU : CMDiff[W] (m + 1) (T% fun x ↦ (U x : TangentSpace I x)))
+    (hV : CMDiff[W] (m + 1) (T% fun x ↦ (V x : TangentSpace I x))) :
+    letI := (hD.quotientPrebundle hr).totalSpaceTopology
+    letI := (hD.quotientPrebundle hr).toFiberBundle
+    ContMDiffOn I (I.prod 𝓘(𝕜, Fin r → 𝕜)) m (fun x ↦ Bundle.TotalSpace.mk' (Fin r → 𝕜)
+      (E := fun x ↦ TangentSpace I x ⧸ D x) x (distributionLeviForm D x (U x) (V x))) W := by
+  let := (hD.quotientPrebundle hr).totalSpaceTopology
+  let := (hD.quotientPrebundle hr).toFiberBundle
+  have : IsManifold I (minSmoothness 𝕜 2) M := by
+    rw [minSmoothness_of_isRCLikeNormedField]; infer_instance
+  have : IsManifold I (((m + 1 : ℕ∞) : ℕ∞ω) + 1) M :=
+    IsManifold.of_le (n := (m : ℕ∞ω) + 1 + 1) (by push_cast; exact le_rfl)
+  -- The Lie bracket `[V, U] = -[U, V]` of the two sections is `C^m` on `W`.
+  have hb : CMDiff[W] m (T% (mlieBracket I (fun x ↦ (V x : TangentSpace I x))
+      (fun x ↦ (U x : TangentSpace I x)))) :=
+    (ContMDiffOn.mlieBracketWithin_vectorField (n := m + 1) (by exact_mod_cast hV)
+      (by exact_mod_cast hU) hW.uniqueMDiffOn
+      (by simp [minSmoothness_of_isRCLikeNormedField])).congr
+      fun x hx ↦ by rw [mlieBracketWithin_of_isOpen hW hx]
+  refine (((hD.contMDiff_totalSpace_mkQ hr).of_le hm).comp_contMDiffOn hb).congr
+    fun x hx ↦ ?_
+  have hd {Y : Π x : M, D x} (hY : CMDiff[W] (m + 1) (T% fun x ↦ (Y x : TangentSpace I x))) :
+      MDiffAt (T% fun x ↦ (Y x : TangentSpace I x)) x :=
+    (hY.contMDiffAt (hW.mem_nhds hx)).mdifferentiableAt (by simp)
+  have h := distributionLeviForm_apply hD hn (hd hU) (hd hV)
+    (Eventually.of_forall fun y ↦ (U y).property) (Eventually.of_forall fun y ↦ (V y).property)
+  simp only [Subtype.coe_eta] at h
+  simp [h, mlieBracket_swap_apply (V := fun x ↦ (U x : TangentSpace I x))]
+
+/-- **The Levi form is a `C^m` section of `TM ⧸ D`.** For a `C^n` distribution `D` with `1 ≤ n` and
+`C^(m+1)` sections `U` and `V` of `D`, with `m ≤ n`, the section `x ↦ L_D(U x, V x)` of the quotient
+bundle `TM ⧸ D` is `C^m`. -/
+theorem IsContMDiffDistribution.contMDiff_totalSpace_distributionLeviForm
+    (hD : IsContMDiffDistribution I n k D) (hr : k + r = finrank 𝕜 E) (hn : 1 ≤ n)
+    (hm : (m : ℕ∞ω) ≤ n) {U V : Π x : M, D x}
+    (hU : CMDiff (m + 1) (T% fun x ↦ (U x : TangentSpace I x)))
+    (hV : CMDiff (m + 1) (T% fun x ↦ (V x : TangentSpace I x))) :
+    letI := (hD.quotientPrebundle hr).totalSpaceTopology
+    letI := (hD.quotientPrebundle hr).toFiberBundle
+    ContMDiff I (I.prod 𝓘(𝕜, Fin r → 𝕜)) m (fun x ↦ Bundle.TotalSpace.mk' (Fin r → 𝕜)
+      (E := fun x ↦ TangentSpace I x ⧸ D x) x (distributionLeviForm D x (U x) (V x))) := by
+  let := (hD.quotientPrebundle hr).totalSpaceTopology
+  let := (hD.quotientPrebundle hr).toFiberBundle
+  exact contMDiffOn_univ.1 (hD.contMDiffOn_totalSpace_distributionLeviForm hr hn hm isOpen_univ
+    (contMDiffOn_univ.2 hU) (contMDiffOn_univ.2 hV))
+
+end QuotientBundle
+
+/-- **The Levi form of the standard contact distribution on its frame.** At every point
+`p = (x, y, z)` of `ℝ³`, the Levi form of `ξ = ker (dz - x dy)` sends the values `(1, 0, 0)` and
+`(0, 1, x)` of the frame fields `∂_x` and `∂_y + x ∂_z` of `ξ` to the class of `-(0, 0, 1)` modulo
+`ξ_p`, since the Lie bracket of these two fields is `∂_z`. -/
+theorem distributionLeviForm_standardContactDistribution_apply (p : ℝ × ℝ × ℝ) :
+    distributionLeviForm (I := 𝓘(ℝ, ℝ × ℝ × ℝ)) (standardContactDistribution ℝ) p
+        ⟨((1, 0, 0) : ℝ × ℝ × ℝ), mem_standardContactDistribution.mpr (by simp)⟩
+        ⟨((0, 1, p.1) : ℝ × ℝ × ℝ), mem_standardContactDistribution.mpr (by simp)⟩ =
+      -Submodule.mkQ _ (((0, 0, 1) : ℝ × ℝ × ℝ) : TangentSpace 𝓘(ℝ, ℝ × ℝ × ℝ) p) := by
+  let V : Π q : ℝ × ℝ × ℝ, TangentSpace 𝓘(ℝ, ℝ × ℝ × ℝ) q := fun _ ↦ ((1, 0, 0) : ℝ × ℝ × ℝ)
+  let W : Π q : ℝ × ℝ × ℝ, TangentSpace 𝓘(ℝ, ℝ × ℝ × ℝ) q := fun q ↦ ((0, 1, q.1) : ℝ × ℝ × ℝ)
+  have hW : DifferentiableAt ℝ (fun q : ℝ × ℝ × ℝ ↦ ((0, 1, q.1) : ℝ × ℝ × ℝ)) p := by fun_prop
+  have hbracket : mlieBracket 𝓘(ℝ, ℝ × ℝ × ℝ) V W p = ((0, 0, 1) : ℝ × ℝ × ℝ) := by
+    rw [mlieBracket_eq_lieBracket]
+    exact lieBracket_standardContactFrame p
+  rw [← hbracket]
+  exact distributionLeviForm_apply (isContMDiffDistribution_standardContactDistribution 1) le_rfl
+    (mdifferentiableAt_vectorSpace_iff_differentiableAt (V := V).mpr (differentiableAt_const _))
+    (mdifferentiableAt_vectorSpace_iff_differentiableAt (V := W).mpr hW)
+    (Eventually.of_forall fun q ↦ mem_standardContactDistribution.mpr (by simp [V]))
+    (Eventually.of_forall fun q ↦ mem_standardContactDistribution.mpr (by simp [W]))
 
 /-- The Levi form of the standard contact distribution `ker (dz - x dy)` on `ℝ³` is nonzero at
 every point: it sends the values of the tangent fields `(1, 0, 0)` and `(0, 1, x)` to the class of
 `-(0, 0, 1)`, which is not tangent to the distribution. -/
 theorem distributionLeviForm_standardContactDistribution_ne_zero (p : ℝ × ℝ × ℝ) :
     distributionLeviForm (I := 𝓘(ℝ, ℝ × ℝ × ℝ)) (standardContactDistribution ℝ) p ≠ 0 := by
-  have hW : HasFDerivAt (fun q : ℝ × ℝ × ℝ ↦ ((0, 1, q.1) : ℝ × ℝ × ℝ))
-      ((0 : ℝ × ℝ × ℝ →L[ℝ] ℝ).prod ((0 : ℝ × ℝ × ℝ →L[ℝ] ℝ).prod
-        (ContinuousLinearMap.fst ℝ ℝ (ℝ × ℝ)))) p :=
-    (hasFDerivAt_const _ _).prodMk ((hasFDerivAt_const _ _).prodMk hasFDerivAt_fst)
-  let V : Π q : ℝ × ℝ × ℝ, TangentSpace 𝓘(ℝ, ℝ × ℝ × ℝ) q := fun _ ↦ ((1, 0, 0) : ℝ × ℝ × ℝ)
-  let W : Π q : ℝ × ℝ × ℝ, TangentSpace 𝓘(ℝ, ℝ × ℝ × ℝ) q := fun q ↦ ((0, 1, q.1) : ℝ × ℝ × ℝ)
-  have hbracket : mlieBracket 𝓘(ℝ, ℝ × ℝ × ℝ) V W p = ((0, 0, 1) : ℝ × ℝ × ℝ) := by
-    rw [mlieBracket_eq_lieBracket]
-    simp [V, W, lieBracket_eq, hW.fderiv]
-    -- The two sides are `(0, 0, 1)`, typed as a tangent vector and as a point of `ℝ³`.
-    rfl
   intro h
-  have hmem := (distributionLeviForm_apply_eq_zero_iff
-    (isContMDiffDistribution_standardContactDistribution 1) le_rfl (V := V) (W := W)
-    (mdifferentiableAt_vectorSpace_iff_differentiableAt (V := V).mpr (differentiableAt_const _))
-    (mdifferentiableAt_vectorSpace_iff_differentiableAt (V := W).mpr hW.differentiableAt)
-    (Eventually.of_forall fun q ↦ mem_standardContactDistribution.mpr (by simp [V]))
-    (Eventually.of_forall fun q ↦ mem_standardContactDistribution.mpr (by simp [W]))).mp
-    -- Both sides are zero, the zero bilinear map being evaluated pointwise.
-    (by rw [h]; rfl)
-  rw [hbracket] at hmem
-  -- The tangent spaces of `ℝ³` are `ℝ³` itself, by definition.
-  have h01 : ((0, 0, 1) : ℝ × ℝ × ℝ).2.2 = p.1 * ((0, 0, 1) : ℝ × ℝ × ℝ).2.1 :=
-    mem_standardContactDistribution.mp hmem
-  simp at h01
+  have h001 := distributionLeviForm_standardContactDistribution_apply p
+  rw [h] at h001
+  -- `h001` says that the class of `-(0, 0, 1)` is the value `0` of the zero bilinear map.
+  have hmem : ((0, 0, 1) : TangentSpace 𝓘(ℝ, ℝ × ℝ × ℝ) p) ∈ standardContactDistribution ℝ p :=
+    (Submodule.Quotient.mk_eq_zero _).mp (neg_eq_zero.mp (h001.symm.trans rfl))
+  simpa using mem_standardContactDistribution.mp hmem
 
 end TauCeti

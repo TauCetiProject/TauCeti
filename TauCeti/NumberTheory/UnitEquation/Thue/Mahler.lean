@@ -12,11 +12,12 @@ public import Mathlib.NumberTheory.SmoothNumbers
 public import Mathlib.RingTheory.DedekindDomain.AdicValuation.Valuation
 
 import TauCeti.Algebra.Field.LinearFractional
-import TauCeti.Algebra.Polynomial.Homogenize
+import TauCeti.Algebra.Polynomial.Homogenize.Basic
 import TauCeti.NumberTheory.Height.Basic
 import TauCeti.NumberTheory.Height.NumberField
 import TauCeti.NumberTheory.Height.Rat
 import TauCeti.NumberTheory.NumberField.Ideal.DvdAway
+import TauCeti.RingTheory.DedekindDomain.Ideal.Basic
 
 /-!
 # Thue–Mahler equations via unit equations in finitely generated groups
@@ -305,14 +306,12 @@ theorem finite_setOf_isCoprime_eval_homogenize_eq_mul_of_forall_finite
   set N : ℕ := ∏ p ∈ S with p.Prime, p
   have hN : (N : 𝓞 K) ≠ 0 := Nat.cast_ne_zero.mpr
     (Finset.prod_ne_zero_iff.mpr fun p hp ↦ (Finset.mem_filter.mp hp).2.ne_zero)
-  have hPfin := Ideal.finite_factors (R := 𝓞 K) (I := Ideal.span {(N : 𝓞 K)})
-    (by rwa [ne_eq, Ideal.zero_eq_bot, Ideal.span_singleton_eq_bot])
+  have hPfin := TauCeti.finite_setOf_mem_asIdeal hN
   set P : Finset (HeightOneSpectrum (𝓞 K)) := hPfin.toFinset
   have hP : ∀ v ∉ (P : Set (HeightOneSpectrum (𝓞 K))), ∀ p ∈ S, p.Prime →
       (p : 𝓞 K) ∉ v.asIdeal := by
     intro v hv p hp hpp hpv
     refine hv (hPfin.mem_toFinset.mpr ?_)
-    rw [Set.mem_ofPred_eq, Ideal.dvd_span_singleton]
     exact Ideal.mem_of_dvd _
       (Nat.cast_dvd_cast (Finset.dvd_prod_of_mem _ (Finset.mem_filter.mpr ⟨hp, hpp⟩))) hpv
   obtain ⟨M, Γ, hΓ, -, hMΓ⟩ := exists_finset_subgroup_forall_eq_mul P (m := (m : 𝓞 K))

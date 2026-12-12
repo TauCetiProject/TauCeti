@@ -30,6 +30,7 @@ This file is adapted from Kim Morrison's
 * `UniversalCover.pathConnectedSpace`: the universal cover is path-connected.
 * `UniversalCover.simplyConnectedSpace`: the universal cover is simply connected.
 * `UniversalCover.existsUnique_continuousMap_lifts`: the universal lifting property.
+* `UniversalCover.monodromy_mk`: monodromy along `γ` sends the point `[q]` to `[q · γ]`.
 * `UniversalCover.apply_one_eq_ofBasedPath`: a lift of a based path starting at the constant-path
   point ends at the class of that path.
 
@@ -131,7 +132,7 @@ the concatenated based path `α.append γ`. -/
 theorem liftPath_apply_one_eq_ofBasedPath_append
     [LocallyPathConnectedSpace X] [SemilocallySimplyConnectedSpace X] {α : BasedPath x₀} {y : X}
     (γ : Path (BasedPath.endpoint α) y) :
-    (isCoveringMap x₀).liftPath γ (ofBasedPath x₀ α) (by simp) 1 =
+    (isCoveringMap x₀).liftPath γ.toContinuousMap (ofBasedPath x₀ α) (by simp) 1 =
       ofBasedPath x₀ (BasedPath.append α γ) := by
   -- Ported from https://github.com/leanprover-community/mathlib4/pull/44185.
   -- The lift is `t ↦ ofBasedPath (append α γ|_[0, t])`.
@@ -147,12 +148,34 @@ theorem liftPath_apply_one_eq_ofBasedPath_append
       -- The remaining casts only change proof fields, so this is `α.toPath.trans (refl _)`.
       exact Path.Homotopic.trans_refl α.toPath
     exact ofBasedPath_eq_of_homotopic_toPath (by rw [BasedPath.endpoint_append]; simp) h0
-  rw [← ((isCoveringMap x₀).eq_liftPath_iff' (γ := γ) (γ_0 := by simp) (Γ := Γ)).2
+  rw [← ((isCoveringMap x₀).eq_liftPath_iff' (γ := γ.toContinuousMap) (γ_0 := by simp)
+      (Γ := Γ)).2
     ⟨hΓ_lifts, hΓ_zero⟩]
   -- `Γ` is given by an anonymous constructor; expose its value at `1`.
   change ofBasedPath x₀ (α.append (γ.initialSegmentFamily 1)) = _
   rw [Path.initialSegmentFamily_one]
   rfl
+
+/-- **Monodromy of the universal cover.** Transporting the point `[q]` over `x` along a path class
+`γ` from `x` to `y` gives the point `[q · γ]` over `y`: the lift of `γ` starting at the class of
+`q` ends at the class of the concatenation. -/
+theorem monodromy_mk [LocallyPathConnectedSpace X] [SemilocallySimplyConnectedSpace X] {y : X}
+    (q : Path.Homotopic.Quotient x₀ x) (γ : Path.Homotopic.Quotient x y) :
+    ((isCoveringMap x₀).monodromy γ ⟨mk x q, rfl⟩ : TauCeti.UniversalCover x₀) =
+      mk y (q.trans γ) := by
+  induction q using Path.Homotopic.Quotient.ind with | mk α => ?_
+  induction γ using Path.Homotopic.Quotient.ind with | mk δ => ?_
+  rw [IsCoveringMap.coe_monodromy_mk]
+  have h := liftPath_apply_one_eq_ofBasedPath_append (x₀ := x₀) (α := BasedPath.ofPath α)
+    (δ.cast (BasedPath.endpoint_ofPath α) rfl)
+  simp only [ofBasedPath_ofPath] at h
+  convert h using 1
+  -- The two lifts are of the same continuous map `δ`; `Path.cast` only changes proof fields.
+  · rfl
+  rw [ofBasedPath_def]
+  refine UniversalCover.ext (BasedPath.endpoint_append _ _).symm ?_
+  rw [← Path.Homotopic.Quotient.mk_trans]
+  exact Path.Homotopic.hpath_hext fun _ ↦ rfl
 
 /-- **The endpoint of a lift of a based path.** A continuous path in the universal cover that starts
 at the constant-path point and lies over the based path `γ` ends at the class of `γ`: by unique
@@ -200,10 +223,10 @@ instance simplyConnectedSpace [LocallyPathConnectedSpace X]
     rw [proj_ofBasedPath]
     exact γ.source
   have hp_eq_lift :
-      (p : C(I, TauCeti.UniversalCover x₀)) =
-        (isCoveringMap x₀).liftPath γ (ofBasedPath x₀ α) hγ0 :=
-    ((isCoveringMap x₀).eq_liftPath_iff' (γ := γ)
-      (e := ofBasedPath x₀ α) (γ_0 := hγ0) (Γ := p)).2
+      p.toContinuousMap =
+        (isCoveringMap x₀).liftPath γ.toContinuousMap (ofBasedPath x₀ α) hγ0 :=
+    ((isCoveringMap x₀).eq_liftPath_iff' (γ := γ.toContinuousMap)
+      (e := ofBasedPath x₀ α) (γ_0 := hγ0) (Γ := p.toContinuousMap)).2
       ⟨by ext t; rfl, p.source⟩
   have h_end : ofBasedPath x₀ (BasedPath.append α γ) = ofBasedPath x₀ α := by
     rw [← liftPath_apply_one_eq_ofBasedPath_append, ← hp_eq_lift]

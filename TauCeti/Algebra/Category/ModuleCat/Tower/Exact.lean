@@ -166,6 +166,18 @@ theorem limMap_surjective_of_exact_of_subsingleton {K : ModuleTower.{v} R} {i : 
   intro y
   exact (exact_limMap_of_subsingleton_limOne hif hfg y).mp (Subsingleton.elim _ _)
 
+/-- In a levelwise exact sequence `K → F → G`, let `x` be a compatible family of `F` killed by
+`lim F → lim G`. Then for `n ≤ m`, the `n`-th component of `x` is the image in `Fₙ` of the
+transition `Kₘ → Kₙ` applied to some element of `Kₘ`. -/
+theorem exists_app_transitionOfLE_eq_of_limMap_eq_zero {K : ModuleTower.{v} R} {i : K ⟶ F}
+    (hif : ∀ n, Function.Exact (i.app (op n)).hom (f.app (op n)).hom) {x : F.lim}
+    (hx : limMap f x = 0) {n m : ℕ} (h : n ≤ m) :
+    ∃ k, (i.app (op n)).hom (K.transitionOfLE h k) = (x : F.Product) n := by
+  -- The component of `x` at level `m` comes from `Kₘ`; push it down to level `n`.
+  obtain ⟨k, hk⟩ := (hif m _).mp (by
+    simpa using congrArg (fun y : G.lim ↦ (y : G.Product) m) hx)
+  exact ⟨k, by simpa [hk] using LinearMap.congr_fun (app_comp_transitionOfLE i h) k⟩
+
 end Lim
 
 section LimOne

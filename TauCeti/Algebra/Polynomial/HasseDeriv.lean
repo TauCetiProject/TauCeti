@@ -11,6 +11,7 @@ public import TauCeti.Algebra.Polynomial.Taylor
 
 import Mathlib.Algebra.Polynomial.Eval.SMul
 import Mathlib.Data.Int.Interval
+import TauCeti.Data.Int.Interval
 import Mathlib.Data.Nat.Factorial.NatCast
 import Mathlib.Data.Rat.Floor
 import Mathlib.Data.ZMod.Basic
@@ -48,6 +49,9 @@ of Evertse's integer-grid nonvanishing lemma: for every `B > 0` and every nonzer
   ordinary derivative (or jet at a point) of order `k` vanishes if and only if the Hasse one does;
   `Polynomial.eval_iterate_derivative_eq_zero_iff_eval_hasseDeriv_eq_zero_of_lt` specialises this
   to `k < p` in characteristic `p`.
+* `Polynomial.X_sub_C_pow_dvd_iff_forall_eval_iterate_derivative_eq_zero`: over a commutative ring
+  in which the factorials `i !` for `i < n` are left regular, `(X - C r) ^ n` divides `p` if and
+  only if the ordinary derivatives of `p` of order less than `n` vanish at `r`.
 * `Polynomial.eval_eq_sum_range_iterate_derivative_eval`: Taylor's formula
   `p(x) = ∑_{k < N} p⁽ᵏ⁾(r) / k! (x - r) ^ k` over a field of characteristic zero.
 * `Polynomial.mul_card_le_natDegree_of_forall_eval_hasseDeriv_eq_zero`: over an integral domain,
@@ -107,6 +111,16 @@ theorem eval_iterate_derivative_eq_zero_iff_eval_hasseDeriv_eq_zero_of_lt {R : T
 
 end Factorial
 
+/-- Over a commutative ring, if every factorial `(i ! : R)` for `i < n` is left regular, then
+`(X - C r) ^ n` divides `p` if and only if every ordinary derivative of `p` of order less than `n`
+vanishes at `r`. -/
+theorem X_sub_C_pow_dvd_iff_forall_eval_iterate_derivative_eq_zero {R : Type*} [CommRing R]
+    {p : R[X]} {r : R} {n : ℕ} (hreg : ∀ i < n, IsLeftRegular (i.factorial : R)) :
+    (X - C r) ^ n ∣ p ↔ ∀ i < n, (derivative^[i] p).eval r = 0 := by
+  rw [X_sub_C_pow_dvd_iff_forall_eval_hasseDeriv_eq_zero]
+  exact forall₂_congr fun i hi ↦ by
+    rw [eval_iterate_derivative_eq_factorial_mul, (hreg i hi).mul_left_eq_zero_iff]
+
 /-- **Taylor's formula for polynomials.** Over a field of characteristic zero, a polynomial of
 degree less than `N` is `p(x) = ∑_{k < N} p⁽ᵏ⁾(r) / k! (x - r) ^ k` for all `r` and `x`. -/
 theorem eval_eq_sum_range_iterate_derivative_eval {K : Type*} [Field K] [CharZero K] {p : K[X]}
@@ -153,9 +167,7 @@ theorem exists_int_eval_hasseDeriv_ne_zero {R K : Type*} [CommRing R] [IsDomain 
   set a := ⌊B⌋₊
   set b := ⌊(s : K) / B⌋₊
   set I : Finset ℤ := Finset.Icc (-(a : ℤ)) (a : ℤ)
-  have hcardI : #I = 2 * a + 1 := by
-    rw [Int.card_Icc]
-    omega
+  have hcardI : #I = 2 * a + 1 := Int.card_Icc_neg_natCast_natCast a
   set S : Finset R := I.image Int.cast
   have hcardS : #S = 2 * a + 1 := by
     rw [Finset.card_image_of_injective _ Int.cast_injective, hcardI]

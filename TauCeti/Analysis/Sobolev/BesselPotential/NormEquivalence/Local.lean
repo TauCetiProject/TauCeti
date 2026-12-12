@@ -71,7 +71,7 @@ variable {p : ℝ≥0∞} [Fact (1 ≤ p)] {f : E → ℝ}
 
 /-- If `f` agrees on `U` with an element of `W^{k,p}(U)` and `χ` is a real test function supported
 in `U`, then `χ f` is an `Lᵖ` function in `H^{k,p}(E)`. -/
-private theorem exists_memSobolev_mul_of_wkp (hp : 1 < p) (hp_top : p ≠ ⊤) {k : ℕ} {U : Opens E}
+theorem exists_memSobolev_mul_of_wkp (hp : 1 < p) (hp_top : p ≠ ⊤) {k : ℕ} {U : Opens E}
     {w : TauCeti.Wkp (volume : Measure E) U p k}
     (hw : (TauCeti.Wkp.value k w : E → ℝ) =ᵐ[volume.restrict U] f) {χ : E → ℝ}
     (hχ : ContDiff ℝ ∞ χ) (hχc : HasCompactSupport χ) (hχU : tsupport χ ⊆ U) :
@@ -112,7 +112,7 @@ theorem isLocallyMemSobolevAt_ofFun_iff_exists_wkp (hp : 1 < p) (hp_top : p ≠ 
     obtain ⟨χ, V, hVo, hxV, hχ1, hχU⟩ :=
       exists_eqOn_one_tsupport_subset (𝕜 := ℝ) (n := ⊤) hU (hUΩ (mem_of_mem_nhds hU))
     set χc : 𝓓(Ω, ℂ) := postcompCLM (𝕜 := ℝ) ofRealCLM χ
-    have hS := hT χc ((tsupport_comp_subset (g := ofRealCLM) (by simp) χ).trans hχU)
+    have hS := hT χc ((tsupport_postcompCLM_subset _ χ).trans hχU)
     -- `χ T` lies in `H^{k,p} ⊆ Lᵖ`, so it is the tempered distribution of `χ f`.
     obtain ⟨g, hg⟩ := TemperedDistribution.memSobolev_zero_iff.1
       (hS.mono_of_one_lt hp hp_top (Nat.cast_nonneg k))
@@ -132,7 +132,7 @@ theorem isLocallyMemSobolevAt_ofFun_iff_exists_wkp (hp : 1 < p) (hp_top : p ≠ 
     set φr : 𝓓(Ω, ℝ) := postcompCLM (𝕜 := ℝ) reCLM φ
     set φi : 𝓓(Ω, ℝ) := postcompCLM (𝕜 := ℝ) imCLM φ
     have hsupp (L : ℂ →L[ℝ] ℝ) : tsupport (postcompCLM (𝕜 := ℝ) L φ) ⊆ U :=
-      (tsupport_comp_subset (map_zero L) φ).trans hφ
+      (tsupport_postcompCLM_subset L φ).trans hφ
     have hpart (ψ : 𝓓(Ω, ℝ)) (hψ : tsupport ψ ⊆ U) :
         TemperedDistribution.MemSobolev k p
           ((ofFun Ω (fun y ↦ (f y : ℂ)) volume ⊤).cutoffTempered

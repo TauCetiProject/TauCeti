@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Category.FGModuleCat.Abelian
+public import TauCeti.AlgebraicGeometry.AdicThickeningSystem.CoherentFormalModule.Colimits
 public import TauCeti.AlgebraicGeometry.AdicThickeningSystem.CoherentFormalModule.Spf
 public import TauCeti.RingTheory.AdicCompletion.Noetherian
 
@@ -66,19 +67,18 @@ variable {𝔛 𝔜 : AdicThickeningSystem.{u}}
 /-- The abelian structure on coherent formal modules on `𝔛`, transported from that on an
 isomorphic adic thickening system `𝔜` along the equivalence given by pullback along `e.inv`. It
 extends the preadditive structure of `CoherentFormalModule 𝔛`. -/
-@[instance_reducible]
+-- `@[expose]` lets instance search see that this abelian structure extends the preadditive
+-- structure of `CoherentFormalModule 𝔛`; otherwise `Balanced` and `HasHomology`, which are derived
+-- from it, are not found in importing modules.
+@[expose, instance_reducible]
 def abelianOfIso (e : 𝔛 ≅ 𝔜) [Abelian (CoherentFormalModule 𝔜)] :
     Abelian (CoherentFormalModule 𝔛) :=
-  have : HasFiniteProducts (CoherentFormalModule 𝔛) :=
-    ⟨fun _ ↦ Adjunction.hasLimitsOfShape_of_equivalence (pullback e.inv)⟩
   abelianOfEquivalence (pullback e.inv)
 
 /-- **Coherent formal modules on `Spf A` form an abelian category** for an adic ring `A` whose
 underlying ring is noetherian, being equivalent to finite `A`-modules (`spfEquivFGModuleCat`). -/
 instance (A : AdicRing.{u}) [IsNoetherianRing A.carrier] :
     Abelian (CoherentFormalModule (Spf A)) :=
-  have : HasFiniteProducts (CoherentFormalModule (Spf A)) :=
-    ⟨fun _ ↦ Adjunction.hasLimitsOfShape_of_equivalence (spfEquivFGModuleCat A).functor⟩
   abelianOfEquivalence (spfEquivFGModuleCat A).functor
 
 /-- Coherent formal modules on the system `spf I` of the schemes `Spec (R ⧸ I ^ (n + 1))` form an
@@ -109,10 +109,9 @@ noncomputable instance [IsLocallyNoetherian X] :
   -- Under `X.isoSpec`, `I` corresponds to the ideal sheaf `K` on `Spec Γ(X, ⊤)`, which is cut out
   -- by an ideal of `Γ(X, ⊤)` since `Spec Γ(X, ⊤)` is affine.
   let K := I.comap X.isoSpec.inv
-  let e := (ΓSpecIso (CommRingCat.of Γ(X, ⊤))).commRingCatIsoToRingEquiv
-  let J : Ideal Γ(X, ⊤) := (equivOfIsAffine K).map e
+  let J : Ideal Γ(X, ⊤) := (exists_ofIdealTop_eq K).choose
   have hJ : ofIdealTop (J.map (ΓSpecIso (CommRingCat.of Γ(X, ⊤))).inv.hom) = K :=
-    (congrArg ofIdealTop (Ideal.map_of_equiv e)).trans (equivOfIsAffine.symm_apply_apply K)
+    (exists_ofIdealTop_eq K).choose_spec
   CoherentFormalModule.abelianOfIso <| mapIso X.isoSpec
     (by rw [hJ, ← comap_comp, Iso.hom_inv_id, comap_id]) ≪≫ specIso J
 

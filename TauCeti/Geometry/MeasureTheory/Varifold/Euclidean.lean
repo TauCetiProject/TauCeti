@@ -49,6 +49,8 @@ determined by its restrictions to the sets of an open cover of `W`
 * `Euclidean.lintegral_weight`, `Euclidean.integral_weight`: `∫ φ d‖V‖ = ∫ φ ∘ π dV`.
 * `Euclidean.weight_restrict`: `‖V⌞A‖ = ‖V‖⌞A`.
 * `Euclidean.weight_lt_top_of_isCompact`: `‖V‖` is finite on the compact subsets of `W`.
+  Read on `W`, as `(Euclidean.weight V).comap (↑)`, it is a Radon measure on `W`
+  (`Euclidean.isFiniteMeasureOnCompacts_comap_weight`).
 * `Euclidean.ae_mem_support_weight`: `V` is carried by `π ⁻¹' spt ‖V‖`.
 * `Euclidean.weight_restrictOpens`, `Euclidean.support_weight_restrictOpens_inter`: the weight
   and the support of a restriction to an open subset.
@@ -90,6 +92,13 @@ variable {V V₁ V₂ : Measure (W × grassmannian ℝ E k)}
 theorem weight_def (V : Measure (W × grassmannian ℝ E k)) :
     weight V = V.map fun p ↦ (p.1 : E) :=
   (rfl)
+
+/-- The ambient weight is the pushforward of the first marginal along the domain inclusion. -/
+theorem weight_eq_map_map_fst (V : Measure (W × grassmannian ℝ E k)) :
+    weight V = (V.map Prod.fst).map ((↑) : W → E) := by
+  rw [weight_def, Measure.map_map measurable_subtypeVal measurable_fst]
+  -- Function composition evaluates the domain inclusion after the first projection.
+  rfl
 
 /-- The weight of a Borel set `A` is the mass that `V` gives to the pairs with base point in
 `A`. -/
@@ -194,6 +203,14 @@ theorem weight_lt_top_of_isCompact [FiniteDimensional ℝ E] [IsFiniteMeasureOnC
   rwa [Subtype.isCompact_iff, image_preimage_eq_inter_range, Subtype.range_coe,
     inter_eq_left.mpr hKW]
 
+/-- The weight of a varifold, read on `W` as the measure `(Euclidean.weight V).comap (↑)`, is
+finite on the compact subsets of `W`. -/
+instance isFiniteMeasureOnCompacts_comap_weight [FiniteDimensional ℝ E]
+    [IsFiniteMeasureOnCompacts V] :
+    IsFiniteMeasureOnCompacts ((weight V).comap ((↑) : W → E)) :=
+  ⟨fun K hK ↦ ((MeasurableEmbedding.subtypeVal W.isOpen.measurableSet).comap_apply _ K).trans_lt
+    (weight_lt_top_of_isCompact (hK.image continuous_subtypeVal) (Subtype.coe_image_subset _ K))⟩
+
 /-- A varifold is carried by the pairs whose base point lies in the support of its weight:
 `V(G_k(W ∖ spt ‖V‖)) = 0`. -/
 theorem ae_mem_support_weight [SecondCountableTopology E] :
@@ -202,6 +219,14 @@ theorem ae_mem_support_weight [SecondCountableTopology E] :
     Measure.support_mem_ae
 
 /-! ### Restriction to an open subset: weight, support and gluing -/
+
+omit [BorelSpace E] in
+/-- The position-plane carrier embeds measurably into the product with the space of
+orthogonal projection operators. -/
+theorem measurableEmbedding_prodMap_id_subtypeVal [FiniteDimensional ℝ E] :
+    MeasurableEmbedding (Prod.map id Subtype.val : W × grassmannian ℝ E k → W × (E →L[ℝ] E)) :=
+  MeasurableEmbedding.id.prodMap
+    (.subtypeVal Euclidean.isCompact_grassmannian.isClosed.measurableSet)
 
 /-- For open `W' ⊆ W`, the inclusion `W' × G(E, k) → W × G(E, k)` is a measurable embedding. -/
 theorem measurableEmbedding_inclusion_prodMap (h : W' ≤ W) :

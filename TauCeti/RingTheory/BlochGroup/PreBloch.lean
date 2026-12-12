@@ -13,6 +13,7 @@ import Mathlib.Algebra.Field.ZMod
 import Mathlib.Algebra.Ring.Int.Units
 import Mathlib.GroupTheory.QuotientGroup.Basic
 import Mathlib.Tactic.Abel
+import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.LinearCombination
 
 /-!
@@ -38,10 +39,19 @@ Every element of a ring has a symbol `preBlochSymbol x : preBloch A`, the class 
 vector `[x]` when `x` is a unit and zero otherwise. The symbol vanishes off the exceptional units
 (`preBlochSymbol_eq_zero_of_notMem_exceptionalUnits`), satisfies the five-term relation
 (`preBlochSymbol_fiveTerm`), and the symbols of the exceptional units generate `P(A)`
-(`closure_preBlochSymbol_image_exceptionalUnits`). A function on `A` with these two properties
-factors uniquely through `P(A)` (`preBloch.lift`, `preBloch.hom_ext`). Comparing the five-term
-relations at an admissible pair `(x, y)` and at its reflection `(1 - y, 1 - x)` gives
-`[x] + [1 - x] = [y] + [1 - y]` (`preBlochSymbol_add_preBlochSymbol_one_sub`).
+(`closure_preBlochSymbol_image_exceptionalUnits`, `eq_top_of_forall_preBlochSymbol_mem`). A
+function on `A` with these two properties factors uniquely through `P(A)` (`preBloch.lift`,
+`preBloch.hom_ext`). Comparing the five-term relations at an admissible pair `(x, y)` and at its
+reflection `(1 - y, 1 - x)` gives `[x] + [1 - x] = [y] + [1 - y]`
+(`preBlochSymbol_add_preBlochSymbol_one_sub`).
+
+Over a field, the last three arguments of the five-term relation are the solutions of equations
+without inverses (`fiveTerm_arguments_eq_of_mul_eq`), and `preBlochSymbol_fiveTerm_of_mul_eq`
+states the relation in these terms. A function on a field induces a homomorphism out of `P(F)`
+as soon as it vanishes at `0` and `1` and satisfies the five-term relation with the inverses
+given by any formula, such as `x ↦ x ^ (q - 2)` over a field with `q` elements
+(`preBloch.exists_addMonoidHom_apply_preBlochSymbol_eq`). Over `ZMod p` the hypotheses of both
+can be checked by `decide`.
 
 A ring homomorphism maps exceptional units and admissible pairs to exceptional units and
 admissible pairs, but it need not map a non-exceptional unit to a non-exceptional one: `-1` is a
@@ -52,9 +62,12 @@ homomorphism of fields, it sends every symbol `[x]` to `[f x]`
 (`preBloch.map_preBlochSymbol_of_isLocalHom`).
 
 Finally, `P(A)` has the *reduced presentation* on the free abelian group on the exceptional
-units, subject to the five-term relations alone (`preBlochEquivReduced`). When `A` has no
-admissible pair, `P(A)` is therefore free abelian on the exceptional units
-(`preBlochEquivFreeAddCommGroup`): `P(ℤ) = 0`, while `P(𝔽₃)` is infinite cyclic on `[-1]`.
+units, subject to the five-term relations alone (`preBlochEquivReduced`). Its quotient map
+`preBloch.reducedMk` has the subgroup of five-term relations as kernel (`preBloch.ker_reducedMk`),
+and the map `preBloch.map f` induced by a ring homomorphism `f` lifts along it to the map
+`[x] ↦ [f x]` of free abelian groups (`preBlochReducedMap`). When `A` has no admissible pair,
+`P(A)` is therefore free abelian on the exceptional units (`preBlochEquivFreeAddCommGroup`):
+`P(ℤ) = 0`, while `P(𝔽₃)` is infinite cyclic on `[-1]`.
 
 ## Main definitions
 
@@ -66,6 +79,9 @@ admissible pair, `P(A)` is therefore free abelian on the exceptional units
 * `TauCeti.preBloch A`: the pre-Bloch group, with symbols `TauCeti.preBlochSymbol x`.
 * `TauCeti.preBloch.lift`, `TauCeti.preBloch.map`: the universal property and functoriality.
 * `TauCeti.preBlochEquivReduced`: the reduced presentation of the pre-Bloch group.
+* `TauCeti.preBloch.reducedMk A`: its quotient map `ℤ[exceptional units of A] → P(A)`.
+* `TauCeti.preBlochReducedMap f`: the map `[x] ↦ [f x]` of free abelian groups on the exceptional
+  units induced by a ring homomorphism.
 
 ## References
 
@@ -99,6 +115,13 @@ theorem mem_exceptionalUnits {x : A} : x ∈ exceptionalUnits A ↔ IsUnit x ∧
 theorem one_sub_mem_exceptionalUnits {x : A} :
     1 - x ∈ exceptionalUnits A ↔ x ∈ exceptionalUnits A := by
   simp [and_comm]
+
+/-- For an exceptional unit `x`, the element `x⁻¹ - 1 = (1 - x)/x` is a unit. -/
+theorem isUnit_ringInverse_sub_one {x : A} (hx : x ∈ exceptionalUnits A) :
+    IsUnit (x⁻¹ʳ - 1) := by
+  have h : x⁻¹ʳ - 1 = (1 - x) * x⁻¹ʳ := by rw [sub_mul, one_mul, Ring.mul_inverse_cancel x hx.1]
+  rw [h]
+  exact hx.2.mul hx.1.ringInverse
 
 /-- A ring homomorphism maps exceptional units to exceptional units. -/
 theorem map_mem_exceptionalUnits {F : Type*} [FunLike F A B] [RingHomClass F A B] (f : F)
@@ -228,6 +251,26 @@ theorem isFiveTermAdmissible_iff_ne {x y : K} :
 
 end DivisionRing
 
+section Field
+
+variable {F : Type*} [Field F]
+
+/-- Over a field, the last three arguments `y/x`, `(1 - x⁻¹)/(1 - y⁻¹)` and `(1 - x)/(1 - y)` of
+the five-term relation at `(x, y)`, for `y ∉ {0, 1}`, are the solutions `a`, `b`, `c` of three
+equations without inverses. -/
+theorem fiveTerm_arguments_eq_of_mul_eq {x y a b c : F} (hy0 : y ≠ 0) (hy1 : y ≠ 1)
+    (ha : a * x = y) (hb : b * (x * (y - 1)) = (x - 1) * y) (hc : c * (1 - y) = 1 - x) :
+    y * x⁻¹ʳ = a ∧ (1 - x⁻¹ʳ) * (1 - y⁻¹ʳ)⁻¹ʳ = b ∧ (1 - x) * (1 - y)⁻¹ʳ = c := by
+  have hx0 : x ≠ 0 := by rintro rfl; exact hy0 (by rw [← ha, mul_zero])
+  have hy : y - 1 ≠ 0 := sub_ne_zero.2 hy1
+  have hy' : 1 - y ≠ 0 := sub_ne_zero.2 hy1.symm
+  simp only [Ring.inverse_eq_inv]
+  refine ⟨by rw [← ha, mul_inv_cancel_right₀ hx0], ?_, by rw [← hc, mul_inv_cancel_right₀ hy']⟩
+  field_simp
+  linear_combination -hb
+
+end Field
+
 section Monoid
 
 /-! ### Raw symbols and five-term elements -/
@@ -293,12 +336,59 @@ theorem one_sub_ringInverse_one_sub {z : A} (hz : z ∈ exceptionalUnits A) :
       (1 - z)⁻¹ʳ * Ring.mul_inverse_cancel _ hz.1
   rw [← Ring.inverse_mul_cancel_left _ (1 - (1 - z)⁻¹ʳ) (.of_mul_eq_one _ h), h, mul_one]
 
+/-- For an admissible pair `(x, y)`, write `X, Y, P, Q, D` for the units `x`, `y`, `1 - x`, `1 - y`
+and `x - y`. Every argument of the five-term relation, one minus every argument, and `x⁻¹ - 1` are
+products of these units and their inverses. -/
+theorem IsFiveTermAdmissible.exists_units_factorization {x y : A}
+    (h : IsFiveTermAdmissible x y) :
+    ∃ X Y P Q D : Aˣ, (X : A) = x ∧ (Y : A) = y ∧ (P : A) = 1 - x ∧ (Q : A) = 1 - y ∧
+      y * x⁻¹ʳ = (Y * X⁻¹ : Aˣ) ∧ 1 - y * x⁻¹ʳ = (D * X⁻¹ : Aˣ) ∧
+      (1 - x⁻¹ʳ) * (1 - y⁻¹ʳ)⁻¹ʳ = (P * Y * Q⁻¹ * X⁻¹ : Aˣ) ∧
+      1 - (1 - x⁻¹ʳ) * (1 - y⁻¹ʳ)⁻¹ʳ = (D * Q⁻¹ * X⁻¹ : Aˣ) ∧
+      (1 - x) * (1 - y)⁻¹ʳ = (P * Q⁻¹ : Aˣ) ∧ 1 - (1 - x) * (1 - y)⁻¹ʳ = (D * Q⁻¹ : Aˣ) ∧
+      x⁻¹ʳ - 1 = (P * X⁻¹ : Aˣ) := by
+  obtain ⟨⟨X, rfl⟩, P, hP⟩ := mem_exceptionalUnits.1 h.left_mem
+  obtain ⟨⟨Y, rfl⟩, Q, hQ⟩ := mem_exceptionalUnits.1 h.right_mem
+  obtain ⟨D, hD⟩ := h.isUnit_sub
+  have hX := X.mul_inv
+  have hY := Y.mul_inv
+  have hQ' := Q.mul_inv
+  have hQinv : (1 - (Y : A)⁻¹ʳ)⁻¹ʳ = ((-(Y * Q⁻¹) : Aˣ) : A) := by
+    have : 1 - (Y : A)⁻¹ʳ = ((-(Q * Y⁻¹) : Aˣ) : A) := by
+      rw [Ring.inverse_unit, Units.val_neg, Units.val_mul]
+      linear_combination ((Y⁻¹ : Aˣ) : A) * hQ - hY
+    rw [this, Ring.inverse_unit, inv_neg, mul_inv_rev, inv_inv]
+  refine ⟨X, Y, P, Q, D, rfl, rfl, hP, hQ, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · rw [Ring.inverse_unit, Units.val_mul]
+  · rw [Ring.inverse_unit, Units.val_mul, hD]
+    linear_combination -hX
+  · rw [hQinv, Ring.inverse_unit]
+    simp only [Units.val_mul, Units.val_neg, hP]
+    linear_combination ((Q⁻¹ : Aˣ) : A) * Y * hX
+  · rw [hQinv, Ring.inverse_unit]
+    simp only [Units.val_mul, Units.val_neg, hD]
+    linear_combination ((Q⁻¹ : Aˣ) : A) * hQ - ((Q⁻¹ : Aˣ) : A) * hX - hQ'
+  · rw [← hP, ← hQ, Ring.inverse_unit, Units.val_mul]
+  · rw [← hQ, Ring.inverse_unit, Units.val_mul, hD]
+    linear_combination ((Q⁻¹ : Aˣ) : A) * hQ - hQ'
+  · rw [Ring.inverse_unit, Units.val_mul, hP]
+    linear_combination hX
+
 /-- The *five-term element* `[x] - [y] + [y/x] - [(1 - x⁻¹)/(1 - y⁻¹)] + [(1 - x)/(1 - y)]` of the
 free abelian group on the units, in Suslin's normalisation. It is a relation of the pre-Bloch group
 when `(x, y)` is admissible. -/
 noncomputable def preBlochFiveTerm (x y : A) : FreeAddCommGroup Aˣ :=
   preBlochRawSymbol x - preBlochRawSymbol y + preBlochRawSymbol (y * x⁻¹ʳ) -
     preBlochRawSymbol ((1 - x⁻¹ʳ) * (1 - y⁻¹ʳ)⁻¹ʳ) + preBlochRawSymbol ((1 - x) * (1 - y)⁻¹ʳ)
+
+/-- Unfolding lemma for the five-term element `preBlochFiveTerm`, whose body is not exposed to
+downstream modules. -/
+theorem preBlochFiveTerm_def (x y : A) :
+    preBlochFiveTerm x y =
+      preBlochRawSymbol x - preBlochRawSymbol y + preBlochRawSymbol (y * x⁻¹ʳ) -
+        preBlochRawSymbol ((1 - x⁻¹ʳ) * (1 - y⁻¹ʳ)⁻¹ʳ) +
+        preBlochRawSymbol ((1 - x) * (1 - y)⁻¹ʳ) :=
+  (rfl)
 
 /-- A ring homomorphism maps the five-term element of an admissible pair `(x, y)` to the five-term
 element of `(f x, f y)`. -/
@@ -449,6 +539,33 @@ theorem preBlochSymbol_zero : preBlochSymbol (0 : A) = 0 := by
   · rw [Subsingleton.elim (0 : A) 1, preBlochSymbol_one]
   · exact preBlochSymbol_eq_zero_of_notMem_exceptionalUnits (by simp)
 
+/-- The five-term relation over a field, with its last three arguments given by equations
+without inverses (`fiveTerm_arguments_eq_of_mul_eq`), so that over `ZMod p` all hypotheses can
+be checked by `decide`. In the degenerate cases `x = 1` and `x = y` it holds because
+`[0] = [1] = 0`. -/
+theorem preBlochSymbol_fiveTerm_of_mul_eq {F : Type*} [Field F] (x y a b c : F)
+    (h : y ≠ 0 ∧ y ≠ 1 ∧ a * x = y ∧ b * (x * (y - 1)) = (x - 1) * y ∧ c * (1 - y) = 1 - x) :
+    preBlochSymbol x - preBlochSymbol y + preBlochSymbol a - preBlochSymbol b +
+      preBlochSymbol c = 0 := by
+  obtain ⟨hy0, hy1, ha, hb, hc⟩ := h
+  have hx0 : x ≠ 0 := by rintro rfl; exact hy0 (by rw [← ha, mul_zero])
+  have hy : y - 1 ≠ 0 := sub_ne_zero.2 hy1
+  rcases eq_or_ne x 1 with rfl | hx1
+  · -- Here `a = y` and `b = c = 0`.
+    obtain rfl : a = y := by simpa using ha
+    obtain rfl : b = 0 := by simpa [hy] using hb
+    obtain rfl : c = 0 := by simpa [sub_ne_zero.2 hy1.symm] using hc
+    simp
+  rcases eq_or_ne x y with rfl | hxy
+  · -- Here `a = b = c = 1`.
+    obtain rfl : a = 1 := mul_right_cancel₀ hx0 (by rw [ha, one_mul])
+    obtain rfl : b = 1 := mul_right_cancel₀ (mul_ne_zero hx0 hy) (by rw [hb, one_mul, mul_comm])
+    obtain rfl : c = 1 := mul_right_cancel₀ (sub_ne_zero.2 hx1.symm) (by rw [hc, one_mul])
+    simp
+  obtain ⟨ea, eb, ec⟩ := fiveTerm_arguments_eq_of_mul_eq hy0 hy1 ha hb hc
+  rw [← ea, ← eb, ← ec]
+  exact preBlochSymbol_fiveTerm (isFiveTermAdmissible_iff_ne.2 ⟨hx0, hx1, hy0, hy1, hxy⟩)
+
 /-- The symbols of the exceptional units generate the pre-Bloch group. -/
 theorem closure_preBlochSymbol_image_exceptionalUnits :
     AddSubgroup.closure (preBlochSymbol '' exceptionalUnits A) = ⊤ := by
@@ -464,6 +581,14 @@ theorem closure_preBlochSymbol_image_exceptionalUnits :
       exact zero_mem _
   | neg u hu => simpa using neg_mem hu
   | add z w hz hw => simpa using add_mem hz hw
+
+/-- A subgroup of the pre-Bloch group that contains the symbols of all exceptional units is the
+whole group. -/
+theorem eq_top_of_forall_preBlochSymbol_mem {H : AddSubgroup (preBloch A)}
+    (h : ∀ x ∈ exceptionalUnits A, preBlochSymbol x ∈ H) : H = ⊤ := by
+  rw [eq_top_iff, ← closure_preBlochSymbol_image_exceptionalUnits, AddSubgroup.closure_le]
+  rintro _ ⟨x, hx, rfl⟩
+  exact h x hx
 
 namespace preBloch
 
@@ -503,6 +628,28 @@ theorem lift_preBlochSymbol (f : A → G) (hf : ∀ x, x ∉ exceptionalUnits A 
   rw [← mk_preBlochRawSymbol]
   exact (QuotientAddGroup.lift_mk _ _ _).trans
     (lift_preBlochRawSymbol (fun x hx => hf x fun h => hx h.1) x)
+
+/-- Over a field, a function `f` vanishing at `0` and `1` induces a homomorphism out of the
+pre-Bloch group with `[x] ↦ f x` as soon as it satisfies the five-term relation at all pairs of
+distinct elements of `F ∖ {0, 1}`, with the inverses computed by a function `i` that inverts every
+nonzero element, such as `x ↦ x ^ (q - 2)` over a field with `q` elements. Over `ZMod p` all
+hypotheses can then be checked by `decide`. -/
+theorem exists_addMonoidHom_apply_preBlochSymbol_eq {F : Type*} [Field F] (f : F → G)
+    (i : F → F) (hi : ∀ x, x ≠ 0 → x * i x = 1) (h0 : f 0 = 0) (h1 : f 1 = 0)
+    (h : ∀ x y, x ≠ 0 → x ≠ 1 → y ≠ 0 → y ≠ 1 → x ≠ y →
+      f x - f y + f (y * i x) - f ((1 - i x) * i (1 - i y)) + f ((1 - x) * i (1 - y)) = 0) :
+    ∃ φ : preBloch F →+ G, ∀ x, φ (preBlochSymbol x) = f x := by
+  have hinv {z : F} (hz : z ≠ 0) : z⁻¹ʳ = i z := by
+    rw [Ring.inverse_eq_inv, eq_comm]
+    exact eq_inv_of_mul_eq_one_right (hi z hz)
+  refine ⟨lift f (fun x hx ↦ ?_) (fun x y hxy ↦ ?_), lift_preBlochSymbol _ _ _⟩
+  · rw [mem_exceptionalUnits_iff_ne, not_and_or, not_ne_iff, not_ne_iff] at hx
+    rcases hx with rfl | rfl
+    exacts [h0, h1]
+  · obtain ⟨hx0, hx1, hy0, hy1, hne⟩ := isFiveTermAdmissible_iff_ne.1 hxy
+    have hiy : 1 - i y ≠ 0 := sub_ne_zero.2 fun h ↦ hy1 (by simpa [← h] using hi y hy0)
+    rw [hinv hx0, hinv hy0, hinv hiy, hinv (sub_ne_zero.2 hy1.symm)]
+    exact h x y hx0 hx1 hy0 hy1 hne
 
 /-- The homomorphism `P(A) → P(B)` induced by a ring homomorphism `f : A →+* B`: it sends the symbol
 `[x]` of an exceptional unit to `[f x]`. It is not induced by the map of free abelian groups on the
@@ -575,6 +722,16 @@ noncomputable def preBlochReducedFiveTerm (x y : A) : FreeAddCommGroup (exceptio
   preBlochReducedRawSymbol x - preBlochReducedRawSymbol y + preBlochReducedRawSymbol (y * x⁻¹ʳ) -
     preBlochReducedRawSymbol ((1 - x⁻¹ʳ) * (1 - y⁻¹ʳ)⁻¹ʳ) +
     preBlochReducedRawSymbol ((1 - x) * (1 - y)⁻¹ʳ)
+
+/-- Unfolding lemma for the reduced five-term element `preBlochReducedFiveTerm`, whose body is not
+exposed to downstream modules. -/
+theorem preBlochReducedFiveTerm_def (x y : A) :
+    preBlochReducedFiveTerm x y =
+      preBlochReducedRawSymbol x - preBlochReducedRawSymbol y +
+        preBlochReducedRawSymbol (y * x⁻¹ʳ) -
+        preBlochReducedRawSymbol ((1 - x⁻¹ʳ) * (1 - y⁻¹ʳ)⁻¹ʳ) +
+        preBlochReducedRawSymbol ((1 - x) * (1 - y)⁻¹ʳ) :=
+  (rfl)
 
 variable (A) in
 /-- The relations of the reduced presentation of the pre-Bloch group: the subgroup of the free
@@ -694,6 +851,100 @@ theorem subsingleton_preBloch (h : exceptionalUnits A = ∅) : Subsingleton (pre
   have h0 (z : preBloch A) : z = 0 := AddSubgroup.mem_bot.1 (htop ▸ AddSubgroup.mem_top z)
   exact ⟨fun a b => (h0 a).trans (h0 b).symm⟩
 
+variable (A) in
+/-- The quotient map `ℤ[exceptional units of A] → P(A)` of the reduced presentation: it sends the
+generator `[x]` of an exceptional unit to the symbol `[x]` (`TauCeti.preBloch.reducedMk_of`), and
+its kernel is the subgroup of five-term relations (`TauCeti.preBloch.ker_reducedMk`). -/
+noncomputable def preBloch.reducedMk : FreeAddCommGroup (exceptionalUnits A) →+ preBloch A :=
+  preBlochEquivReduced.symm.toAddMonoidHom.comp (QuotientAddGroup.mk' _)
+
+namespace preBloch
+
+@[simp]
+theorem reducedMk_of (w : exceptionalUnits A) :
+    reducedMk A (FreeAddCommGroup.of w) = preBlochSymbol (w : A) :=
+  preBlochEquivReduced_symm_of w
+
+@[simp]
+theorem reducedMk_preBlochReducedRawSymbol (x : A) :
+    reducedMk A (preBlochReducedRawSymbol x) = preBlochSymbol x := by
+  by_cases hx : x ∈ exceptionalUnits A
+  · rw [preBlochReducedRawSymbol_of_mem hx, reducedMk_of]
+  · rw [preBlochReducedRawSymbol_of_notMem hx, map_zero,
+      preBlochSymbol_eq_zero_of_notMem_exceptionalUnits hx]
+
+theorem reducedMk_surjective : Function.Surjective (reducedMk A) :=
+  preBlochEquivReduced.symm.surjective.comp (QuotientAddGroup.mk'_surjective _)
+
+@[simp]
+theorem reducedMk_eq_zero_iff {α : FreeAddCommGroup (exceptionalUnits A)} :
+    reducedMk A α = 0 ↔ α ∈ preBlochReducedRelations A := by
+  rw [reducedMk, AddMonoidHom.comp_apply, AddEquiv.coe_toAddMonoidHom,
+    AddEquiv.map_eq_zero_iff, QuotientAddGroup.mk'_apply, QuotientAddGroup.eq_zero_iff]
+
+@[simp]
+theorem ker_reducedMk : (reducedMk A).ker = preBlochReducedRelations A :=
+  AddSubgroup.ext fun _ => reducedMk_eq_zero_iff
+
+end preBloch
+
+/-- The map `[x] ↦ [f x]` between the free abelian groups on the exceptional units induced by a
+ring homomorphism `f : A →+* B` (`TauCeti.preBlochReducedMap_of`). It lifts `TauCeti.preBloch.map f`
+along the quotient maps of the reduced presentations
+(`TauCeti.preBloch.reducedMk_preBlochReducedMap`). -/
+noncomputable def preBlochReducedMap (f : A →+* B) :
+    FreeAddCommGroup (exceptionalUnits A) →+ FreeAddCommGroup (exceptionalUnits B) :=
+  FreeAddCommGroup.map fun w => ⟨f w, map_mem_exceptionalUnits f w.property⟩
+
+/-- The map induced by `f` sends the generator of an exceptional unit `w` to the generator of
+`f w`. -/
+@[simp]
+theorem preBlochReducedMap_of (f : A →+* B) (w : exceptionalUnits A) :
+    preBlochReducedMap f (FreeAddCommGroup.of w) =
+      FreeAddCommGroup.of ⟨f w, map_mem_exceptionalUnits f w.property⟩ := by
+  rw [preBlochReducedMap, FreeAddCommGroup.map_of_apply]
+
+@[simp]
+theorem preBlochReducedMap_preBlochReducedRawSymbol (f : A →+* B) {x : A}
+    (hx : x ∈ exceptionalUnits A) :
+    preBlochReducedMap f (preBlochReducedRawSymbol x) = preBlochReducedRawSymbol (f x) := by
+  rw [preBlochReducedRawSymbol_of_mem hx, preBlochReducedMap_of,
+    preBlochReducedRawSymbol_of_mem (map_mem_exceptionalUnits f hx)]
+
+/-- Along a local homomorphism `f`, the induced map sends the symbol of every element `x` to the
+symbol of `f x`: when `x` is not an exceptional unit, neither is `f x`
+(`TauCeti.map_mem_exceptionalUnits_iff`), and both symbols vanish. -/
+@[simp]
+theorem preBlochReducedMap_preBlochReducedRawSymbol_of_isLocalHom (f : A →+* B) [IsLocalHom f]
+    (x : A) :
+    preBlochReducedMap f (preBlochReducedRawSymbol x) = preBlochReducedRawSymbol (f x) := by
+  by_cases hx : x ∈ exceptionalUnits A
+  · exact preBlochReducedMap_preBlochReducedRawSymbol f hx
+  · rw [preBlochReducedRawSymbol_of_notMem hx, map_zero,
+      preBlochReducedRawSymbol_of_notMem ((map_mem_exceptionalUnits_iff f).not.2 hx)]
+
+@[simp]
+theorem preBlochReducedMap_id :
+    preBlochReducedMap (RingHom.id A) = AddMonoidHom.id (FreeAddCommGroup (exceptionalUnits A)) :=
+  FreeAddCommGroup.map_id
+
+theorem preBlochReducedMap_comp (g : B →+* C) (f : A →+* B) :
+    preBlochReducedMap (g.comp f) = (preBlochReducedMap g).comp (preBlochReducedMap f) := by
+  rw [preBlochReducedMap, preBlochReducedMap, preBlochReducedMap, ← FreeAddCommGroup.map_comp]
+  rfl
+
+/-- The quotient maps of the reduced presentations commute with the maps induced by a ring
+homomorphism. -/
+theorem preBloch.reducedMk_preBlochReducedMap (f : A →+* B)
+    (α : FreeAddCommGroup (exceptionalUnits A)) :
+    reducedMk B (preBlochReducedMap f α) = map f (reducedMk A α) := by
+  induction α using FreeAddCommGroup.induction_on with
+  | zero => simp
+  | of w =>
+    simp [map_preBlochSymbol _ w.property]
+  | neg w ih => simp only [map_neg, ih]
+  | add α β hα hβ => simp only [map_add, hα, hβ]
+
 end CommRing
 
 /-! ### Examples -/
@@ -705,12 +956,6 @@ example : Subsingleton (preBloch ℤ) := by
   rcases Int.isUnit_iff.1 hx with rfl | rfl
   · simp at hx1
   · exact absurd (Int.isUnit_iff.1 hx1) (by decide)
-
-/-- The pre-Bloch group of `𝔽₂` is trivial: its only unit is `1`, which is not exceptional. -/
-example : Subsingleton (preBloch (ZMod 2)) := by
-  refine subsingleton_preBloch (Set.eq_empty_of_forall_notMem fun x => ?_)
-  have : ∀ x : ZMod 2, ¬(x ≠ 0 ∧ x ≠ 1) := by decide
-  simpa only [mem_exceptionalUnits_iff_ne] using this x
 
 /-- The pre-Bloch group of `𝔽₃` is infinite cyclic, generated by `[-1]`: the only exceptional unit
 is `-1`, and there is no admissible pair. -/

@@ -9,6 +9,8 @@ public import Mathlib.Algebra.Category.CommHopfAlgCat
 public import Mathlib.CategoryTheory.ConcreteCategory.EpiMono
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import TauCeti.Algebra.Coalgebra.Subcoalgebra.Structure
+import TauCeti.Algebra.Coalgebra.Subcoalgebra.Map
+import TauCeti.Algebra.HopfAlgebra.Basic
 import TauCeti.Algebra.HopfAlgebra.TensorShear
 import TauCeti.LinearAlgebra.TensorProduct.Basic
 import TauCeti.RingTheory.Flat.TensorProduct
@@ -51,10 +53,14 @@ and the antipode is read off from its inverse.
 
 * `Subalgebra.IsHopfSubalgebra`: a subalgebra stable under comultiplication and the
   antipode.
+* `Subalgebra.IsHopfSubalgebra.map`: the image of a Hopf subalgebra under a bialgebra morphism.
+* `Subalgebra.IsHopfSubalgebra.top` and `Subalgebra.IsHopfSubalgebra.range`: the whole algebra
+  and the range of a bialgebra morphism of Hopf algebras are Hopf subalgebras.
 * `Subalgebra.IsHopfSubalgebra.hopfAlgebra`: the restricted Hopf algebra structure, under
   flatness.
 * `Subalgebra.IsHopfSubalgebra.of_finiteDimensional`: over a field, a finite-dimensional
   subalgebra of a commutative Hopf algebra stable under comultiplication is a Hopf subalgebra.
+* `TauCeti.CommHopfAlgCat.HopfSubalgebra`: the Hopf subalgebras, ordered by inclusion.
 * `TauCeti.CommHopfAlgCat.ofHopfSubalgebra`: a Hopf subalgebra as a bundled commutative Hopf
   algebra.
 * `TauCeti.CommHopfAlgCat.hopfSubalgebraι`: the inclusion morphism, a bialgebra morphism which
@@ -90,6 +96,15 @@ structure IsHopfSubalgebra (A : Subalgebra R H) : Prop where
 
 namespace IsHopfSubalgebra
 
+/-- The whole algebra is a Hopf subalgebra. -/
+theorem top : (⊤ : Subalgebra R H).IsHopfSubalgebra where
+  comul_mem x _ := by
+    have hsurj : Function.Surjective (toSubmodule (⊤ : Subalgebra R H)).subtype := fun y ↦
+      ⟨⟨y, Algebra.mem_top (R := R)⟩, rfl⟩
+    rw [LinearMap.range_eq_top.mpr (TensorProduct.map_surjective hsurj hsurj)]
+    exact Submodule.mem_top
+  antipode_mem _ _ := Algebra.mem_top
+
 variable {A : Subalgebra R H} (hA : A.IsHopfSubalgebra)
 include hA
 
@@ -97,6 +112,22 @@ include hA
 abbrev toSubcoalgebra : TauCeti.Subcoalgebra R H where
   carrier := toSubmodule A
   comul_mem' := hA.comul_mem
+
+/-- **The image of a Hopf subalgebra is a Hopf subalgebra.** A bialgebra morphism of Hopf algebras
+maps a Hopf subalgebra onto a Hopf subalgebra. -/
+theorem map {K : Type*} [Semiring K] [HopfAlgebra R K] (f : H →ₐc[R] K) :
+    (A.map (f : H →ₐ[R] K)).IsHopfSubalgebra where
+  -- Both underlying submodules of the image are, by definition, the image of `toSubmodule A`.
+  comul_mem _ hx := (hA.toSubcoalgebra.map f.toCoalgHom).comul_mem hx
+  antipode_mem := by
+    rintro _ ⟨a, ha, rfl⟩
+    exact ⟨_, hA.antipode_mem ha, BialgHomClass.map_antipode f a⟩
+
+omit hA in
+/-- **The range of a bialgebra morphism of Hopf algebras is a Hopf subalgebra.** -/
+theorem range {K : Type*} [Semiring K] [HopfAlgebra R K] (f : H →ₐc[R] K) :
+    (f : H →ₐ[R] K).range.IsHopfSubalgebra :=
+  Algebra.map_top (f : H →ₐ[R] K) ▸ top.map f
 
 variable [Module.Flat R H] [Module.Flat R A]
 
@@ -345,7 +376,7 @@ theorem of_finiteDimensional [FiniteDimensional k A]
     have h := congrArg (LinearMap.tensorComponent (Coalgebra.counit (R := k))) ht
     rw [LinearMap.tensorComponent_map, LinearMap.tensorComponent_map, LinearMap.comp_id,
       LinearMap.tensorComponent_def (Coalgebra.counit (R := k) (A := H))] at h
-    simp only [AlgHom.toLinearMap_apply, coe_val, LinearMap.coe_comp, LinearEquiv.coe_coe,
+    simp only [AlgHom.toLinearMap_apply, coe_val, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap,
       Function.comp_apply, Coalgebra.lTensor_counit_comul, TensorProduct.rid_tmul, one_smul] at h
     rw [← h]
     exact (LinearMap.tensorComponent _ t).property
@@ -359,6 +390,12 @@ namespace TauCeti.CommHopfAlgCat
 open CategoryTheory
 
 variable {R : Type u} [CommRing R] {H K : _root_.CommHopfAlgCat.{v} R} {A : Subalgebra R H}
+
+variable (H) in
+/-- The Hopf subalgebras of a commutative Hopf algebra, ordered by inclusion. -/
+abbrev HopfSubalgebra : Type v :=
+  {B : Subalgebra R H // B.IsHopfSubalgebra}
+
 variable [Module.Flat R H] [Module.Flat R A]
 
 /-- A flat Hopf subalgebra of a flat commutative Hopf algebra, as a bundled commutative Hopf
@@ -378,6 +415,12 @@ noncomputable abbrev ofHopfSubalgebra (hA : A.IsHopfSubalgebra) :
 theorem hopfSubalgebraι_apply (hA : A.IsHopfSubalgebra) (x : A) :
     (hopfSubalgebraι hA).hom x = x :=
   (rfl)
+
+/-- The range of the inclusion morphism of a Hopf subalgebra is the Hopf subalgebra. -/
+@[simp]
+theorem range_hopfSubalgebraι (hA : A.IsHopfSubalgebra) :
+    (hopfSubalgebraι hA).hom.toAlgHom.range = A :=
+  A.range_val
 
 /-- The inclusion morphism of a Hopf subalgebra is injective. -/
 theorem hopfSubalgebraι_injective (hA : A.IsHopfSubalgebra) :

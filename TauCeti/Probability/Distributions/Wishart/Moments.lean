@@ -107,7 +107,7 @@ theorem isProbabilityMeasure_of_mgf_trace_mul_eq_det_rpow
     IsProbabilityMeasure μ := by
   have h := hmgf 0 (by simpa using Matrix.PosDef.one)
   simp only [mul_zero, zero_smul, sub_zero, Matrix.det_one, Real.one_rpow] at h
-  exact isProbabilityMeasure_of_mgf_zero_eq_one h
+  exact mgf_zero_eq_one_iff.1 h
 
 private lemma zero_mem_interior_integrableExpSet_of_mgf_trace_mul_eq_det_rpow
     (hmgf : ∀ t : ℝ,

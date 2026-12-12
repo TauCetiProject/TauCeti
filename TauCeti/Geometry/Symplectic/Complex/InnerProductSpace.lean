@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import Mathlib.Analysis.InnerProductSpace.LinearMap
 public import TauCeti.Geometry.Symplectic.Complex.Module.Basic
 
@@ -17,7 +18,8 @@ The construction preserves the original norm and real scalar action. It is a nam
 structure rather than a global instance, since it depends on `J`.
 
 `TauCeti.AlmostComplexStructure.norm_apply` supplies norm preservation from preservation of the
-real inner product, `TauCeti.AlmostComplexStructure.inner_apply_left_eq_neg_swap` the antisymmetry
+real inner product, and `TauCeti.AlmostComplexStructure.inner_apply_apply_of_norm_apply` the
+converse; `TauCeti.AlmostComplexStructure.inner_apply_left_eq_neg_swap` the antisymmetry
 `⟪J v, w⟫ = -⟪J w, v⟫`, and `TauCeti.AlmostComplexStructure.inner_apply_self` and
 `TauCeti.AlmostComplexStructure.inner_self_apply` the orthogonality `⟪J v, v⟫ = ⟪v, J v⟫ = 0`.
 Hence `p` and `J p` are orthogonal of equal norm, and Cauchy–Schwarz for the complex inner product
@@ -25,6 +27,14 @@ bounds the components of any vector along them
 (`TauCeti.AlmostComplexStructure.inner_sq_add_inner_sq_le`). Consequently, by
 `TauCeti.AlmostComplexStructure.norm_re_smul_add_im_smul`, the parametrization
 `z ↦ Re z • n + Im z • J n` of the complex line of a unit vector `n` is isometric.
+A map commuting with `J` and preserving the form `⟪J ·, ·⟫` is likewise an isometry
+(`TauCeti.AlmostComplexStructure.norm_map_of_commute`).
+
+Moving `J` across the trace of a bilinear form `β` over an orthonormal basis `f` changes its sign,
+`∑ᵢ β(J fᵢ, fᵢ) = -∑ᵢ β(fᵢ, J fᵢ)` (`TauCeti.AlmostComplexStructure.sum_apply_apply_left_eq_neg`).
+
+In finite dimension, a linear map `S` preserving the form `⟪J u, v⟫` satisfies `S J S† = J`
+(`TauCeti.AlmostComplexStructure.apply_apply_adjoint_apply`).
 
 Conversely, on a complex normed space whose norm comes from a real inner product, such as
 `Re ⟪·, ·⟫_ℂ` on a complex inner product space, multiplication by `i` preserves that inner product
@@ -54,6 +64,21 @@ theorem norm_apply {J : AlmostComplexStructure V} (hJ : ∀ v w, ⟪J v, J w⟫ 
     (v : V) : ‖J v‖ = ‖v‖ :=
   (J.toLinearMap.isometryOfInner hJ).norm_map v
 
+/-- An almost complex structure preserving norms preserves the real inner product. This is the
+converse of `TauCeti.AlmostComplexStructure.norm_apply`. -/
+theorem inner_apply_apply_of_norm_apply {J : AlmostComplexStructure V}
+    (hJ : ∀ v, ‖J v‖ = ‖v‖) (v w : V) : ⟪J v, J w⟫ = ⟪v, w⟫ :=
+  (LinearMap.norm_map_iff_inner_map_map J.toLinearMap).mp hJ v w
+
+/-- A map `C` commuting with an almost complex structure `J` and preserving the form `⟪J ·, ·⟫`
+is an isometry. -/
+theorem norm_map_of_commute (J : AlmostComplexStructure V) {C : V → V}
+    (hCJ : ∀ v, C (J v) = J (C v)) (hCω : ∀ v w, ⟪J (C v), C w⟫ = ⟪J v, w⟫) (v : V) :
+    ‖C v‖ = ‖v‖ := by
+  have h := hCω (J v) v
+  simp only [hCJ, apply_apply, inner_neg_left, neg_inj] at h
+  simpa [real_inner_self_eq_norm_sq] using h
+
 /-- For an orthogonal almost complex structure, `(v, w) ↦ ⟪J v, w⟫` is antisymmetric:
 `⟪J v, w⟫ = -⟪J w, v⟫`. -/
 theorem inner_apply_left_eq_neg_swap {J : AlmostComplexStructure V}
@@ -71,6 +96,28 @@ theorem inner_apply_self {J : AlmostComplexStructure V} (hJ : ∀ v w, ⟪J v, J
 theorem inner_self_apply {J : AlmostComplexStructure V} (hJ : ∀ v w, ⟪J v, J w⟫ = ⟪v, w⟫)
     (v : V) : ⟪v, J v⟫ = 0 := by
   rw [real_inner_comm, inner_apply_self hJ]
+
+/-- **Moving an orthogonal `J` across a trace.** For an almost complex structure `J` preserving
+the inner product, a bilinear form `β` and an orthonormal basis `f`,
+`∑ᵢ β(J fᵢ, fᵢ) = -∑ᵢ β(fᵢ, J fᵢ)`, since `J` is skew-adjoint. -/
+theorem sum_apply_apply_left_eq_neg (J : AlmostComplexStructure V)
+    (hJ : ∀ v w, ⟪J v, J w⟫ = ⟪v, w⟫) (β : LinearMap.BilinForm ℝ V) {ι : Type*} [Fintype ι]
+    (f : OrthonormalBasis ι ℝ V) :
+    ∑ i, β (J (f i)) (f i) = -∑ i, β (f i) (J (f i)) := by
+  have h₁ (i : ι) : β (J (f i)) (f i) = ∑ j, ⟪f j, J (f i)⟫ * β (f j) (f i) := by
+    conv_lhs => rw [← f.sum_repr' (J (f i))]
+    simp
+  have h₂ (j : ι) : β (f j) (J (f j)) = ∑ i, ⟪f i, J (f j)⟫ * β (f j) (f i) := by
+    conv_lhs => rw [← f.sum_repr' (J (f j))]
+    simp
+  calc ∑ i, β (J (f i)) (f i) = ∑ i, ∑ j, -(⟪f i, J (f j)⟫ * β (f j) (f i)) := by
+        refine Finset.sum_congr rfl fun i _ ↦ ?_
+        rw [h₁]
+        refine Finset.sum_congr rfl fun j _ ↦ ?_
+        rw [real_inner_comm, inner_apply_left_eq_neg_swap hJ, real_inner_comm (f i), neg_mul]
+    _ = -∑ j, β (f j) (J (f j)) := by
+        rw [Finset.sum_comm]
+        simp [h₂, Finset.sum_neg_distrib]
 
 /-- **The complex line of a unit vector is isometric to `ℂ`.** For an orthogonal `J` and a unit
 vector `n`, the vectors `n` and `J n` are orthonormal, so `‖Re z • n + Im z • J n‖ = ‖z‖`. -/
@@ -90,8 +137,7 @@ noncomputable def complexInnerProductSpace (J : AlmostComplexStructure V)
     (hJ : ∀ v, ‖J v‖ = ‖v‖) : InnerProductSpace ℂ V := by
   letI := J.complexModule
   let c : InnerProductSpace.Core ℂ V := by
-    have hinner (v w : V) : ⟪J v, J w⟫ = ⟪v, w⟫ :=
-      ({ J.toLinearMap with norm_map' := hJ } : V →ₗᵢ[ℝ] V).inner_map_map v w
+    have hinner (v w : V) : ⟪J v, J w⟫ = ⟪v, w⟫ := inner_apply_apply_of_norm_apply hJ v w
     have hswap (v w : V) : ⟪J v, w⟫ = -⟪v, J w⟫ :=
       J.bilinForm_apply_left_eq_neg_apply_right (g := innerₗ V) hinner v w
     refine
@@ -179,6 +225,20 @@ theorem inner_sq_add_inner_sq_le {J : AlmostComplexStructure V}
     Complex.normSq_add_mul_I, mul_pow] at h
   rw [real_inner_comm p d, real_inner_comm (J p) d]
   linarith
+
+/-- **A map preserving the Kähler form satisfies `S J S† = J`.** If `S` preserves the form
+`⟪J u, v⟫` of an almost complex structure `J`, then `S† J S = J`, so `-J S† J` is a left and hence,
+in finite dimension, a right inverse of `S`. -/
+theorem apply_apply_adjoint_apply [FiniteDimensional ℝ V] {J : AlmostComplexStructure V}
+    {S : V →L[ℝ] V} (hS : ∀ u v, ⟪J (S u), S v⟫ = ⟪J u, v⟫) (w : V) :
+    S (J (S.adjoint w)) = J w := by
+  have hL (u : V) : S.adjoint (J (S u)) = J u :=
+    ext_inner_right ℝ fun v ↦ by rw [ContinuousLinearMap.adjoint_inner_left, hS]
+  have hleft : Function.LeftInverse (fun w ↦ -J (S.adjoint (J w))) S := fun u ↦ by
+    simp only [hL, J.apply_apply, neg_neg]
+  have hsurj : Function.Surjective S :=
+    (LinearMap.injective_iff_surjective (f := (S : V →ₗ[ℝ] V))).1 hleft.injective
+  simpa [J.apply_apply] using hleft.rightInverse_of_surjective hsurj (J w)
 
 /-- Multiplication by `i` is an orthogonal complex structure on a complex normed space whose norm
 comes from a real inner product; for a complex inner product space this real inner product is

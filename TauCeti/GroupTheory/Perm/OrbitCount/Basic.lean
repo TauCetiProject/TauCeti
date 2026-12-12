@@ -11,6 +11,7 @@ import Mathlib.Logic.Equiv.Option
 import TauCeti.GroupTheory.GroupAction.Closure
 import TauCeti.GroupTheory.Perm.Cycle.Colouring
 import TauCeti.GroupTheory.Perm.ProdCongr
+import TauCeti.Order.MinMax
 
 /-!
 # The number of orbits of a permutation
@@ -25,6 +26,8 @@ point, splicing a fixed point into another orbit, and merging two orbits. The fi
 permutation with one of a *different* type and are stated to allow that; the third compares two
 permutations of the same type.
 
+* `TauCeti.orbitCount_eq_natCard_orbitRelQuotient_zpowers`: the orbit count is the number of
+  orbits of the cyclic subgroup `⟨σ⟩`.
 * `TauCeti.orbitCount_conj`: conjugation does not change the number of orbits.
 * `TauCeti.orbitCount_mul_comm` and `Equiv.Perm.sameCycle_mul_comm_iff`: the two products `σ * τ`
   and `τ * σ` are conjugate, so they have the same number of orbits, and their cycles correspond
@@ -37,6 +40,8 @@ permutations of the same type.
 * `Equiv.Perm.orbitCount_eq_card_parts_partition`: on a finite type, the orbit count is the number
   of parts in Mathlib's full, fixed-point-aware permutation partition, through
   `Equiv.Perm.card_fullCycleType` of `TauCeti.GroupTheory.Perm.Partition`.
+* `Equiv.Perm.card_eq_orbitCount_of_map_eq_fullCycleType`: reading `orbitCount σ` from any finite
+  set whose values match `fullCycleType σ`.
 * `TauCeti.orbitCount_eq_one_of_forall_sameCycle`: a transitive permutation of a nonempty type has
   orbit count one.
 * `TauCeti.exists_not_sameCycle_apply_of_isPretransitive_closure`: if `σ` has more than one
@@ -49,12 +54,15 @@ permutations of the same type.
   most one colour per orbit and attains the bound exactly when its orbit labels are injective.
 * `Equiv.Perm.SameCycle.of_forall_sameCycle_apply`: a permutation moving every point within its
   cycle of `π` has each of its cycles inside a cycle of `π`.
+* `Equiv.Perm.isCycleOn_fiber_of_forall_sameCycle_apply`: inserting points into the cycles of a
+  permutation keeps one cycle on every fibre of an invariant map.
 * `TauCeti.orbitCount_le_card_orbitRelQuotient`: a subgroup of permutations moving every point
   within its cycle of `π` has at least as many orbits as `π`.
 * `Equiv.Perm.card_le_orderOf_mul_orbitCount`: conversely, the number of points is at most the
   order of the permutation times its number of orbits, each orbit length dividing the order.
 * `Equiv.Perm.sign_eq_neg_one_pow_card_sub_orbitCount`: the sign is determined by the parity of
-  the number of points minus the number of orbits.
+  the number of points minus the number of orbits, and `Equiv.Perm.neg_one_pow_card_mul_sign`
+  restates this as `(-1) ^ |α| * sign σ = (-1) ^ orbitCount σ` in any ring.
 * `Equiv.Perm.mul_orbitCount_of_pow_prime_eq_one`: if `σ ^ p = 1` for a prime `p`, then
   `p` times the number of orbits is the number of points plus `p - 1` times the number of fixed
   points.
@@ -115,6 +123,12 @@ noncomputable def orbitCount (σ : Equiv.Perm α) : ℕ :=
 /-- The orbit count is the cardinality of the type of orbits. -/
 theorem orbitCount_def (σ : Equiv.Perm α) :
     orbitCount σ = Nat.card (Quotient (Equiv.Perm.SameCycle.setoid σ)) := (rfl)
+
+/-- The orbit count is the number of orbits of the cyclic subgroup `⟨σ⟩`. -/
+theorem orbitCount_eq_natCard_orbitRelQuotient_zpowers (σ : Equiv.Perm α) :
+    orbitCount σ = Nat.card (MulAction.orbitRel.Quotient (Subgroup.zpowers σ) α) := by
+  rw [orbitCount_def]
+  exact Nat.card_congr (Quotient.congrRight fun _ _ ↦ (Equiv.Perm.orbitRel_zpowers_apply σ).symm)
 
 /-- An invariant colouring uses at most one colour per orbit. -/
 theorem _root_.Equiv.Perm.card_image_invariantColouringEquiv_le_orbitCount
@@ -251,18 +265,8 @@ theorem _root_.Function.Involutive.orbitCount_eq_natCard_le [LinearOrder α] {f 
   have hr : Function.Surjective r := fun i ↦ ⟨i, Subtype.ext (min_eq_left i.property)⟩
   have hker (i j : α) : f.SameCycle i j ↔ r i = r j := by
     rw [hf.sameCycle_iff, Subtype.ext_iff]
-    constructor
-    · rintro (rfl | rfl)
-      · rfl
-      · simp only [r, hf j, min_comm]
-    · intro h
-      simp only [r] at h
-      rcases min_choice i (f i) with hi | hi <;>
-        rcases min_choice j (f j) with hj | hj <;> rw [hi, hj] at h
-      · exact Or.inl h
-      · exact Or.inr h
-      · exact Or.inr (by rw [← h, hf i])
-      · exact Or.inl (f.injective h)
+    simpa only [r, eq_comm (a := j), eq_comm (a := f j), eq_comm (a := min j (f j))]
+      using (hf.min_eq_min_iff (i := j) (j := i)).symm
   rw [orbitCount_def]
   exact Nat.card_congr ((Quotient.congrRight (r := SameCycle.setoid f) (r' := Setoid.ker r)
     hker).trans (Setoid.quotientKerEquivOfSurjective r hr))
@@ -288,6 +292,16 @@ theorem _root_.Equiv.Perm.orbitCount_eq_card_parts_partition (σ : Equiv.Perm α
     orbitCount σ = σ.partition.parts.card := by
   rw [orbitCount_def, ← Equiv.Perm.card_fullCycleType, Equiv.Perm.fullCycleType_def]
 
+/-- If a multiset of values of `w` on a finite set `s` equals `fullCycleType σ`, then `s` has
+`orbitCount σ` elements. -/
+theorem _root_.Equiv.Perm.card_eq_orbitCount_of_map_eq_fullCycleType {ι : Type*}
+    {s : Finset ι} {w : ι → ℕ} {σ : Equiv.Perm α}
+    (h : s.val.map w = Equiv.Perm.fullCycleType σ) :
+    s.card = orbitCount σ := by
+  have hc := congrArg Multiset.card h
+  rwa [Multiset.card_map, Finset.card_val, Equiv.Perm.fullCycleType_def,
+    ← Equiv.Perm.orbitCount_eq_card_parts_partition] at hc
+
 /-- The sign of a finite permutation is the parity of the number of points minus the number of
 orbits. Fixed points contribute once to both numbers and hence do not affect the sign. -/
 theorem _root_.Equiv.Perm.sign_eq_neg_one_pow_card_sub_orbitCount (σ : Equiv.Perm α) :
@@ -300,17 +314,29 @@ theorem _root_.Equiv.Perm.sign_eq_neg_one_pow_card_sub_orbitCount (σ : Equiv.Pe
   rw [h, pow_add, pow_mul]
   simp
 
+/-- The sign of a finite permutation times `(-1) ^ |α|` is `(-1)` to the number of orbits, in any
+ring. -/
+theorem _root_.Equiv.Perm.neg_one_pow_card_mul_sign {R : Type*} [Ring R] (σ : Equiv.Perm α) :
+    (-1 : R) ^ Fintype.card α * ((Equiv.Perm.sign σ : ℤ) : R) = (-1 : R) ^ orbitCount σ := by
+  have hle := σ.orbitCount_le_card.trans_eq Nat.card_eq_fintype_card
+  have hadd : Fintype.card α + (Fintype.card α - orbitCount σ) =
+      orbitCount σ + 2 * (Fintype.card α - orbitCount σ) := by
+    omega
+  rw [Equiv.Perm.sign_eq_neg_one_pow_card_sub_orbitCount, Units.val_pow_eq_pow_val, Units.val_neg,
+    Units.val_one, Int.cast_pow, Int.cast_neg, Int.cast_one, ← pow_add, hadd, pow_add, pow_mul]
+  simp
+
 /-- If `σ ^ p = 1` for a prime `p`, every orbit of `σ` is a fixed point or has exactly `p` points,
 so `p` times the number of orbits is the number of points plus `p - 1` times the number of fixed
 points. -/
 theorem _root_.Equiv.Perm.mul_orbitCount_of_pow_prime_eq_one {p : ℕ} [Fact p.Prime]
     {σ : Equiv.Perm α} (hσ : σ ^ p = 1) :
     p * orbitCount σ = Fintype.card α + (p - 1) * #{x | σ x = x} := by
-  have hfix : #{x | σ x = x} = Fintype.card α - #σ.support := by
+  have hfix : #{x | σ x = x} = Fintype.card α - #σ.supportFinset := by
     rw [← count_one_fullCycleType_eq_card_filter, count_one_fullCycleType]
   have hsum := σ.sum_cycleType
   rw [cycleType_of_pow_prime_eq_one hσ, Multiset.sum_replicate, smul_eq_mul] at hsum
-  obtain ⟨F, hF⟩ := Nat.exists_eq_add_of_le (Finset.card_le_univ σ.support)
+  obtain ⟨F, hF⟩ := Nat.exists_eq_add_of_le (Finset.card_le_univ σ.supportFinset)
   obtain ⟨q, rfl⟩ := Nat.exists_eq_add_of_lt (Fact.out : p.Prime).pos
   rw [orbitCount_eq_card_parts_partition, card_parts_partition, hfix, hF, ← hsum]
   simp only [zero_add, Nat.add_sub_cancel_left, Nat.add_sub_cancel]
@@ -364,6 +390,26 @@ theorem _root_.Equiv.Perm.SameCycle.of_forall_sameCycle_apply {π τ : Equiv.Per
     (h : ∀ x, π.SameCycle x (τ x)) {x y : α} (hxy : τ.SameCycle x y) : π.SameCycle x y :=
   hxy.map_of_forall_sameCycle_apply (g := id) h
 
+/-- **Inserting points into cycles keeps one cycle per fibre.** Suppose `σ` is one cycle on every
+fibre of `f : β → ι`, and `π` preserves a map `g : α → ι` which restricts to `f` along `e`. If `e`
+carries each step of `σ` into a cycle of `π` and every point of `α` lies on the cycle of some
+`e x`, then `π` is one cycle on every fibre of `g`. This is the situation of a permutation `π`
+whose cycles are those of `σ` with new points inserted between consecutive points, read through
+the inclusion `e` of the old points. -/
+theorem _root_.Equiv.Perm.isCycleOn_fiber_of_forall_sameCycle_apply {ι : Type*}
+    {σ : Equiv.Perm β} {π : Equiv.Perm α} {e : β → α} {f : β → ι} {g : α → ι}
+    (hσ : ∀ i, σ.IsCycleOn {x | f x = i}) (hg : ∀ y, g (π y) = g y)
+    (hge : ∀ x, g (e x) = f x) (hstep : ∀ x, π.SameCycle (e x) (e (σ x)))
+    (hcover : ∀ y, ∃ x, π.SameCycle (e x) y) (i : ι) :
+    π.IsCycleOn {y | g y = i} := by
+  refine ⟨π.bijOn fun y => by simp [hg], fun y hy z hz => ?_⟩
+  obtain ⟨x, hx⟩ := hcover y
+  obtain ⟨x', hx'⟩ := hcover z
+  have hxi : f x = i := by rw [← hge, hx.apply_eq_of_apply_eq hg]; exact hy
+  have hxi' : f x' = i := by rw [← hge, hx'.apply_eq_of_apply_eq hg]; exact hz
+  exact hx.symm.trans
+    ((SameCycle.map_of_forall_sameCycle_apply hstep ((hσ i).2 hxi hxi')).trans hx')
+
 /-- If every permutation in a subgroup `H` moves every point within its cycle of `π`, then `H` has
 at least as many orbits as `π`: each orbit of `H` lies in a cycle of `π`. -/
 theorem orbitCount_le_card_orbitRelQuotient [Finite α] {π : Equiv.Perm α}
@@ -377,7 +423,7 @@ theorem orbitCount_le_card_orbitRelQuotient [Finite α] {π : Equiv.Perm α}
       exact (hH g g.property b).symm
   have hf : Function.Surjective f := by
     intro q
-    induction q using Quotient.inductionOn'
+    induction q using Quotient.inductionOn
     exact ⟨Quotient.mk'' _, rfl⟩
   rw [orbitCount_def]
   exact Nat.card_le_card_of_surjective f hf

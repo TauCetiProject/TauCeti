@@ -93,8 +93,9 @@ of `Representation.Equiv` apply to isomorphic objects.
 * `FDRep.comp_hom_hom_hom_apply`: a composite of finite-representation morphisms evaluates
   by successive application on the underlying vectors.
 * `FDRep.op_smul_apply`: the opposite-endomorphism action is precomposition on underlying vectors.
-* `FDRep.tensorUnit_ρ` and `FDRep.tensor_ρ`: the actions on the tensor unit and on a tensor
-  product, read on the underlying linear maps.
+* `FDRep.tensorUnit_ρ`, `FDRep.tensor_ρ`, and `FDRep.tprodEquiv`: the actions on the tensor unit
+  and on a tensor product, read on the underlying linear maps and as a `Representation.Equiv` with
+  `Representation.tprod`.
 * `FDRep.of_ρ_eq_self`: rebundling the representation carried by an object returns that object.
 * `FDRep.ofShrinkEquiv`: `FDRep.ofShrink ρ` carries a representation equivalent to `ρ`, whence
   `FDRep.finrank_ofShrink` and `FDRep.character_ofShrink`.
@@ -347,6 +348,37 @@ the `FDRep` counterpart of Mathlib's `Rep.tensor_ρ`. -/
 theorem tensor_ρ {R : Type u} {G : Type v} [CommRing R] [Monoid G] (X Y : FDRep R G) (g : G) :
     (X ⊗ Y).ρ g = TensorProduct.map (X.ρ g) (Y.ρ g) := (rfl)
 
+open MonoidalCategory in
+/-- **Unbundled tensor-product identification for `FDRep.ρ` on `X ⊗ Y`**: the monoidal product in
+`FDRep R G = Action (FGModuleCat R) G` carries the carrier `↥X ⊗[R] ↥Y` definitionally, so
+`LinearEquiv.refl` intertwines `(X ⊗ Y).ρ` with `Representation.tprod X.ρ Y.ρ`. -/
+noncomputable def tprodEquiv {R : Type u} {G : Type v} [CommRing R] [Monoid G]
+    (X Y : FDRep R G) : Representation.Equiv (X ⊗ Y).ρ (Representation.tprod X.ρ Y.ρ) :=
+  .mk (LinearEquiv.refl R ↥(X ⊗ Y)) fun g => by
+    simpa [Representation.tprod_apply] using tensor_ρ X Y g
+
+open MonoidalCategory in
+/-- The linear equivalence underlying `FDRep.tprodEquiv` is the identity. -/
+@[simp]
+theorem toLinearEquiv_tprodEquiv {R : Type u} {G : Type v} [CommRing R] [Monoid G]
+    (X Y : FDRep R G) :
+    (tprodEquiv X Y).toLinearEquiv = LinearEquiv.refl R ↥(X ⊗ Y) :=
+  (rfl)
+
+open MonoidalCategory in
+/-- Applying `FDRep.tprodEquiv` is the identity on underlying tensors. -/
+theorem tprodEquiv_apply {R : Type u} {G : Type v} [CommRing R] [Monoid G]
+    (X Y : FDRep R G) (z : ↥(X ⊗ Y)) :
+    tprodEquiv X Y z = z :=
+  (rfl)
+
+open MonoidalCategory in
+/-- Applying `(FDRep.tprodEquiv X Y).symm` is the identity on underlying tensors. -/
+theorem tprodEquiv_symm_apply {R : Type u} {G : Type v} [CommRing R] [Monoid G]
+    (X Y : FDRep R G) (z : ↥(X ⊗ Y)) :
+    (tprodEquiv X Y).symm z = z :=
+  (rfl)
+
 section Shrink
 
 variable {k : Type u} {G : Type v} {V : Type w} [CommRing k] [Monoid G] [AddCommGroup V]
@@ -540,6 +572,32 @@ theorem toLinearEquiv_isoToEquiv {V W : FDRep R G} (i : V ≅ W) :
     (isoToEquiv i).toLinearEquiv = isoToLinearEquiv i :=
   (rfl)
 
+/-- The linear equivalence underlying an isomorphism in `FDRep R G` evaluates as the
+underlying morphism on vectors. -/
+-- Not `@[simp]`: as a simp lemma it rewrites inside downstream `simp` calls
+-- and changes their normal forms (it breaks `CharacterTable.TensorGeneration`);
+-- cite it explicitly where needed.
+theorem isoToLinearEquiv_apply {V W : FDRep R G} (i : V ≅ W) (v : V) :
+    isoToLinearEquiv i v = i.hom.hom.hom v :=
+  (rfl)
+
+/-- The equivalence of representations underlying an isomorphism in `FDRep R G`
+evaluates as the underlying linear equivalence on vectors. -/
+@[simp]
+theorem isoToEquiv_apply {V W : FDRep R G} (i : V ≅ W) (v : V) :
+    isoToEquiv i v = isoToLinearEquiv i v :=
+  (rfl)
+
+/-- Reading a morphism of `FDRep R G` through `ConcreteCategory.hom` at the
+`FGModuleCat` layer evaluates as the underlying morphism on vectors. -/
+-- Not `@[simp]`: as a simp lemma it changes the normal form produced by
+-- downstream `simp` calls, leaving explicitly passed simp arguments unused
+-- (it breaks `Induction.Clifford.Extension.Commutant`); cite it explicitly
+-- where needed.
+theorem concreteCategory_hom_hom_apply {V W : FDRep R G} (f : V ⟶ W) (v : V) :
+    (ConcreteCategory.hom f.hom.hom) v = f.hom.hom.hom v :=
+  (rfl)
+
 /-- The linear equivalence underlying the identity isomorphism is the identity. -/
 @[simp]
 theorem isoToLinearEquiv_refl (V : FDRep R G) :
@@ -583,5 +641,15 @@ noncomputable def _root_.LinearEquiv.toFDRepIso {R : Type u} {G : Type v} [CommR
     (he : ∀ (g : G) (x : X), e (X.ρ g x) = Y.ρ g (e x)) : X ≅ Y :=
   Action.mkIso e.toFGModuleCatIso fun g =>
     FGModuleCat.hom_ext (by simpa using LinearMap.ext (he g))
+
+/-- The isomorphism `LinearEquiv.toFDRepIso e he` evaluates as `e` on underlying
+vectors. -/
+@[simp]
+theorem _root_.LinearEquiv.toFDRepIso_hom_hom_hom {R : Type u} {G : Type v} [CommRing R]
+    [Monoid G] {X Y : FDRep R G} (e : X ≃ₗ[R] Y)
+    (he : ∀ (g : G) (x : X), e (X.ρ g x) = Y.ρ g (e x)) (x : X) :
+    (e.toFDRepIso he).hom.hom.hom x = e x := by
+  simp only [LinearEquiv.toFDRepIso, Action.mkIso_hom_hom, LinearEquiv.toFGModuleCatIso_hom]
+  rfl
 
 end TauCeti

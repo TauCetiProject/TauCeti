@@ -7,6 +7,8 @@ module
 
 public import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic
 import Mathlib.Analysis.Convex.Integral
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
+import Mathlib.MeasureTheory.Function.L2Space
 import TauCeti.Analysis.Bochner.CharFun.Basic
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.Wiener
 
@@ -16,7 +18,9 @@ import TauCeti.MeasureTheory.Measure.CharacteristicFunction.Wiener
 For a probability measure `μ` on `ℝ`, let `ρ` be the symmetrized law: the law of `x - y` under
 `μ ⊗ μ`. The squared modulus of the characteristic function of `μ` is the characteristic function
 of `ρ`, which is real: `‖charFun μ t‖ ^ 2 = ∫ w, cos (t * w) ∂ρ`
-(`TauCeti.norm_charFun_sq_eq_integral_cos_mul`).
+(`TauCeti.norm_charFun_sq_eq_integral_cos_mul`). The same holds on every real inner product
+space, with `cos ⟪w, t⟫` in place of `cos (t * w)`
+(`TauCeti.norm_charFun_sq_eq_integral_cos_inner`).
 
 With the elementary inequality `x ≤ exp (-(1 - x ^ 2) / 2)` for `x ≥ 0`, this bounds a product
 of moduli `∏ k ∈ s, ‖charFun μ (c k)‖` by
@@ -32,20 +36,41 @@ estimated through the arithmetic structure of the `c k`. This is the conditionin
 which Rudelson and Vershynin bound the small-ball probabilities of weighted sums of independent
 identically distributed variables.
 
+For a probability measure, `1 - ‖charFun μ u‖ ^ 2 = ∫ w, (1 - cos (u * w)) ∂ρ`
+(`TauCeti.one_sub_norm_charFun_sq_eq_integral`). If `μ` has an infinite second moment, so has
+`ρ` (`TauCeti.lintegral_ofReal_sq_map_sub_prod_eq_top`), and since `1 - cos s ≥ 2 s² / π²` for
+`|s| ≤ π`, truncating `ρ` to `|w| ≤ R` gives `(1 - ‖charFun μ t‖ ^ 2) / t ^ 2 → ∞` as `t → 0`
+(`TauCeti.tendsto_one_sub_norm_charFun_sq_div_sq_atTop`). This bounds the powers of the
+characteristic function near `0` in local limit theorems for summands with an infinite second
+moment. The **doubling inequality** `1 - ‖charFun μ (2 * t)‖ ^ 2 ≤ 4 * (1 - ‖charFun μ t‖ ^ 2)`
+holds for every probability measure `μ` on `ℝ`
+(`MeasureTheory.Measure.one_sub_norm_charFun_two_mul_sq_le`).
+
 ## References
 
 * M. Rudelson and R. Vershynin, *Smallest singular value of a random rectangular matrix*,
   Comm. Pure Appl. Math. 62 (2009), §3.1, proof of Theorem 3.3, where the argument is credited
   to O. Friedland and S. Sodin; see also their *Bounds on the concentration function in terms of
   Diophantine approximation*, C. R. Math. Acad. Sci. Paris 345 (2007), 513–518.
+* V. V. Petrov, *Sums of Independent Random Variables*, Springer, 1975, Lemma I.1, p. 10
+  (the doubling inequality).
 -/
 
 public section
 
-open MeasureTheory Complex
-open scoped ComplexConjugate
+open MeasureTheory Complex Filter
+open scoped ComplexConjugate RealInnerProductSpace Topology Real
 
 namespace TauCeti
+
+/-- The squared modulus of the characteristic function of a finite measure `μ` on a real inner
+product space is the integral of `cos ⟪w, t⟫` against the law of `x - y` under `μ ⊗ μ`. -/
+theorem norm_charFun_sq_eq_integral_cos_inner {E : Type*} [SeminormedAddCommGroup E]
+    [InnerProductSpace ℝ E] [MeasurableSpace E] [OpensMeasurableSpace E] [MeasurableSub₂ E]
+    {μ : Measure E} [IsFiniteMeasure μ] (t : E) :
+    ‖charFun μ t‖ ^ 2 = ∫ w, Real.cos ⟪w, t⟫ ∂((μ.prod μ).map fun p ↦ p.1 - p.2) := by
+  rw [integral_cos_inner_eq_re_charFun, charFun_map_sub_prod, mul_conj, ← normSq_eq_norm_sq,
+    ofReal_re]
 
 variable {μ : Measure ℝ}
 
@@ -53,8 +78,114 @@ variable {μ : Measure ℝ}
 integral of `cos (t * w)` against the law of `x - y` under `μ ⊗ μ`. -/
 theorem norm_charFun_sq_eq_integral_cos_mul [IsFiniteMeasure μ] (t : ℝ) :
     ‖charFun μ t‖ ^ 2 = ∫ w, Real.cos (t * w) ∂((μ.prod μ).map fun p ↦ p.1 - p.2) := by
-  rw [integral_cos_mul_eq_re_charFun, charFun_map_sub_prod, mul_conj, ← normSq_eq_norm_sq,
-    ofReal_re]
+  simpa [mul_comm] using norm_charFun_sq_eq_integral_cos_inner (μ := μ) t
+
+/-- `w ↦ cos (u * w)` is integrable for every finite measure on `ℝ`. -/
+theorem integrable_cos_mul {ν : Measure ℝ} [IsFiniteMeasure ν] (u : ℝ) :
+    Integrable (fun w ↦ Real.cos (u * w)) ν :=
+  Integrable.of_bound (by fun_prop) 1
+    (ae_of_all _ fun w ↦ (Real.norm_eq_abs _).trans_le (Real.abs_cos_le_one _))
+
+/-- `w ↦ 1 - cos (u * w)` is integrable for every finite measure on `ℝ`. -/
+theorem integrable_one_sub_cos_mul {ν : Measure ℝ} [IsFiniteMeasure ν] (u : ℝ) :
+    Integrable (fun w ↦ 1 - Real.cos (u * w)) ν :=
+  (integrable_const 1).sub (integrable_cos_mul u)
+
+/-- For a probability measure `μ` on `ℝ`, `1 - ‖charFun μ u‖ ^ 2` is the integral of
+`1 - cos (u * w)` against the law of `x - y` under `μ ⊗ μ`. -/
+theorem one_sub_norm_charFun_sq_eq_integral [IsProbabilityMeasure μ] (u : ℝ) :
+    1 - ‖charFun μ u‖ ^ 2 = ∫ w, (1 - Real.cos (u * w)) ∂((μ.prod μ).map fun p ↦ p.1 - p.2) := by
+  rw [integral_sub (integrable_const 1) (integrable_cos_mul u), integral_const, probReal_univ,
+    smul_eq_mul, mul_one, norm_charFun_sq_eq_integral_cos_mul]
+
+/-- If a finite measure `μ` on `ℝ` has an infinite second moment, then so has the law of `x - y`
+under `μ ⊗ μ`: `∫⁻ w, w ^ 2 = ∞` against it. -/
+theorem lintegral_ofReal_sq_map_sub_prod_eq_top [IsFiniteMeasure μ] (hμ : ¬MemLp id 2 μ) :
+    ∫⁻ w, ENNReal.ofReal (w ^ 2) ∂((μ.prod μ).map fun p ↦ p.1 - p.2) = ⊤ := by
+  have : NeZero μ := ⟨by rintro rfl; exact hμ memLp_measure_zero⟩
+  rw [lintegral_map (by fun_prop) measurable_sub, lintegral_prod _ (by fun_prop)]
+  by_contra h
+  -- For some `x`, `∫⁻ y, (x - y) ^ 2 ∂μ` is finite, and `y ^ 2 ≤ 2 (x - y) ^ 2 + 2 x ^ 2`.
+  obtain ⟨x, hx⟩ := (ae_lt_top' (Measurable.lintegral_prod_right'
+    (f := fun p : ℝ × ℝ ↦ ENNReal.ofReal ((p.1 - p.2) ^ 2)) (by fun_prop)).aemeasurable h).exists
+  refine hμ ((memLp_two_iff_integrable_sq aestronglyMeasurable_id).2 ⟨by fun_prop, ?_⟩)
+  refine (hasFiniteIntegral_iff_ofReal (ae_of_all _ fun y ↦ sq_nonneg _)).2 ?_
+  calc ∫⁻ y, ENNReal.ofReal (id y ^ 2) ∂μ
+      ≤ ∫⁻ y, (2 * ENNReal.ofReal ((x - y) ^ 2) + ENNReal.ofReal (2 * x ^ 2)) ∂μ := by
+        refine lintegral_mono fun y ↦ ?_
+        rw [← ENNReal.ofReal_ofNat, ← ENNReal.ofReal_mul (by norm_num),
+          ← ENNReal.ofReal_add (by positivity) (by positivity)]
+        exact ENNReal.ofReal_le_ofReal (by simp only [id]; nlinarith [sq_nonneg (2 * x - y)])
+    _ = 2 * ∫⁻ y, ENNReal.ofReal ((x - y) ^ 2) ∂μ + ENNReal.ofReal (2 * x ^ 2) * μ Set.univ := by
+        rw [lintegral_add_right _ measurable_const, lintegral_const_mul _ (by fun_prop),
+          lintegral_const]
+    _ < ⊤ := ENNReal.add_lt_top.2
+        ⟨ENNReal.mul_lt_top (by simp) hx,
+          ENNReal.mul_lt_top ENNReal.ofReal_lt_top (measure_lt_top _ _)⟩
+
+/-- For `|t| R ≤ π`, `1 - ‖charFun μ t‖ ^ 2` is at least `(2 / π²) t²` times the second moment of
+the law of `x - y` under `μ ⊗ μ` truncated to `|w| ≤ R`, since `1 - cos s ≥ 2 s² / π²` for
+`|s| ≤ π`. -/
+private theorem ofReal_mul_lintegral_indicator_le_one_sub_norm_charFun_sq
+    [IsProbabilityMeasure μ] {t R : ℝ} (htR : |t| * R ≤ π) :
+    ENNReal.ofReal (2 / π ^ 2 * t ^ 2) * ∫⁻ w, {w : ℝ | |w| ≤ R}.indicator
+      (fun w ↦ ENNReal.ofReal (w ^ 2)) w ∂((μ.prod μ).map fun p ↦ p.1 - p.2) ≤
+      ENNReal.ofReal (1 - ‖charFun μ t‖ ^ 2) := by
+  rw [one_sub_norm_charFun_sq_eq_integral, ofReal_integral_eq_lintegral_ofReal
+      (integrable_one_sub_cos_mul t) (ae_of_all _ fun w ↦ sub_nonneg.2 (Real.cos_le_one _)),
+    ← lintegral_const_mul _ ((by fun_prop : Measurable fun w : ℝ ↦ ENNReal.ofReal (w ^ 2)
+      ).indicator (measurableSet_le (by fun_prop) (by fun_prop)))]
+  refine lintegral_mono fun w ↦ ?_
+  by_cases hw : |w| ≤ R
+  · rw [Set.indicator_of_mem (s := {w : ℝ | |w| ≤ R}) hw, ← ENNReal.ofReal_mul (by positivity)]
+    refine ENNReal.ofReal_le_ofReal ?_
+    have htw : |t * w| ≤ π := by
+      rw [abs_mul]
+      exact (mul_le_mul_of_nonneg_left hw (abs_nonneg t)).trans htR
+    nlinarith [Real.cos_le_one_sub_mul_cos_sq htw]
+  · simp [Set.indicator_of_notMem (s := {w : ℝ | |w| ≤ R}) hw]
+
+/-- For a probability measure `μ` on `ℝ` with an infinite second moment,
+`(1 - ‖charFun μ t‖ ^ 2) / t ^ 2 → ∞` as `t → 0`, `t ≠ 0`. -/
+theorem tendsto_one_sub_norm_charFun_sq_div_sq_atTop [IsProbabilityMeasure μ]
+    (hμ : ¬MemLp id 2 μ) :
+    Tendsto (fun t ↦ (1 - ‖charFun μ t‖ ^ 2) / t ^ 2) (𝓝[≠] 0) atTop := by
+  set ρ := (μ.prod μ).map fun p : ℝ × ℝ ↦ p.1 - p.2
+  set S : ℕ → Set ℝ := fun n ↦ {w | |w| ≤ n}
+  -- The truncated second moments `∫⁻_{|w| ≤ n} w ^ 2 ∂ρ` increase to `∫⁻ w ^ 2 ∂ρ = ∞`.
+  have hmono : Monotone fun n w ↦ (S n).indicator (fun w ↦ ENNReal.ofReal (w ^ 2)) w :=
+    fun m n hmn ↦ Set.indicator_le_indicator_of_subset
+      (fun w (hw : |w| ≤ m) ↦ hw.trans (by exact_mod_cast hmn)) fun _ ↦ zero_le
+  have hsup : ⨆ n : ℕ, ∫⁻ w, (S n).indicator (fun w ↦ ENNReal.ofReal (w ^ 2)) w ∂ρ = ⊤ := by
+    rw [← lintegral_iSup (fun n ↦ (by fun_prop : Measurable fun w : ℝ ↦ ENNReal.ofReal (w ^ 2)
+      ).indicator (measurableSet_le (by fun_prop) (by fun_prop))) hmono,
+      ← lintegral_ofReal_sq_map_sub_prod_eq_top hμ]
+    congr with w
+    refine le_antisymm (iSup_le fun n ↦ Set.indicator_le_self _ _ w) ?_
+    obtain ⟨n, hn⟩ := exists_nat_ge |w|
+    exact le_iSup_of_le n
+      (Set.indicator_of_mem (s := S n) (f := fun w ↦ ENNReal.ofReal (w ^ 2)) hn).ge
+  refine tendsto_atTop.2 fun M ↦ ?_
+  obtain ⟨R, hR⟩ : ∃ R : ℕ, ENNReal.ofReal (π ^ 2 / 2 * M) <
+      ∫⁻ w, (S R).indicator (fun w ↦ ENNReal.ofReal (w ^ 2)) w ∂ρ :=
+    lt_iSup_iff.1 (hsup ▸ ENNReal.ofReal_lt_top)
+  -- For `|t| R ≤ π`, `M t² ≤ (2 / π²) t² ∫⁻_{|w| ≤ R} w² ∂ρ ≤ 1 - ‖charFun μ t‖ ^ 2`.
+  have hR₁ : (0 : ℝ) < R + 1 := by positivity
+  filter_upwards [nhdsWithin_le_nhds (Metric.ball_mem_nhds (0 : ℝ) (div_pos Real.pi_pos hR₁)),
+    self_mem_nhdsWithin] with t ht ht₀
+  rw [Metric.mem_ball, dist_zero_right, Real.norm_eq_abs, lt_div_iff₀ hR₁] at ht
+  rw [le_div_iff₀ (pow_pos (abs_pos.2 ht₀) 2 |>.trans_eq (sq_abs t)),
+    ← ENNReal.ofReal_le_ofReal_iff (sub_nonneg.2 (pow_le_one₀ (norm_nonneg _)
+      (norm_charFun_le_one t)))]
+  calc ENNReal.ofReal (M * t ^ 2)
+      = ENNReal.ofReal (2 / π ^ 2 * t ^ 2) * ENNReal.ofReal (π ^ 2 / 2 * M) := by
+        rw [← ENNReal.ofReal_mul (by positivity)]
+        congr 1
+        field_simp
+    _ ≤ ENNReal.ofReal (2 / π ^ 2 * t ^ 2) *
+        ∫⁻ w, (S R).indicator (fun w ↦ ENNReal.ofReal (w ^ 2)) w ∂ρ := by gcongr
+    _ ≤ _ := ofReal_mul_lintegral_indicator_le_one_sub_norm_charFun_sq
+        (by nlinarith [abs_nonneg t])
 
 /-- For `c ≥ 0`, `exp (-(c * ∑ k ∈ s, (1 - cos (x k))))` is at most `1`, as each `1 - cos (x k)` is
 nonnegative. This bounds the integrand of the conditioning bound
@@ -95,20 +226,13 @@ theorem _root_.Finset.prod_norm_charFun_le_setAverage_exp {ι : Type*} [IsProbab
     ∏ k ∈ s, ‖charFun μ (c k)‖ ≤ ⨍ w in A, Real.exp (-(((μ.prod μ).map fun p ↦ p.1 - p.2).real A
       / 2 * ∑ k ∈ s, (1 - Real.cos (c k * w)))) ∂((μ.prod μ).map fun p ↦ p.1 - p.2) := by
   set ρ := (μ.prod μ).map fun p : ℝ × ℝ ↦ p.1 - p.2
-  have hcos : ∀ u : ℝ, Integrable (fun w ↦ Real.cos (u * w)) ρ := fun u ↦
-    Integrable.of_bound (by fun_prop) 1
-      (ae_of_all _ fun w ↦ (Real.norm_eq_abs _).trans_le (Real.abs_cos_le_one _))
-  have hcos₁ : ∀ u : ℝ, Integrable (fun w ↦ 1 - Real.cos (u * w)) ρ := fun u ↦
-    (integrable_const 1).sub (hcos u)
+  have hcos₁ : ∀ u : ℝ, Integrable (fun w ↦ 1 - Real.cos (u * w)) ρ := integrable_one_sub_cos_mul
   -- Each factor `x = ‖charFun μ u‖` satisfies `x ≤ exp (-(1 - x ^ 2) / 2)`, as
   -- `x ^ 2 ≤ exp (x ^ 2 - 1)`.
   have hfactor : ∀ u : ℝ,
       ‖charFun μ u‖ ≤ Real.exp (-(∫ w, (1 - Real.cos (u * w)) ∂ρ) / 2) := by
     intro u
-    have hsq : ‖charFun μ u‖ ^ 2 = ∫ w, Real.cos (u * w) ∂ρ :=
-      norm_charFun_sq_eq_integral_cos_mul u
-    rw [integral_sub (integrable_const 1) (hcos u), integral_const, probReal_univ, smul_eq_mul,
-      mul_one, ← hsq]
+    rw [← one_sub_norm_charFun_sq_eq_integral]
     refine (pow_le_pow_iff_left₀ (norm_nonneg _) (Real.exp_nonneg _) two_ne_zero).1 ?_
     have h2 : ((2 : ℕ) : ℝ) * (-(1 - ‖charFun μ u‖ ^ 2) / 2) = ‖charFun μ u‖ ^ 2 - 1 := by
       push_cast
@@ -140,5 +264,19 @@ theorem _root_.Finset.prod_norm_charFun_le_setAverage_exp {ι : Type*} [IsProbab
           (Integrable.of_bound (by fun_prop) 1 (ae_of_all _ fun _ ↦
             (Real.norm_of_nonneg (Real.exp_pos _).le).trans_le
               (s.exp_neg_mul_sum_one_sub_cos_le_one _ (by positivity)))).integrableOn
+
+/-- **The doubling inequality.** For a probability measure `μ` on `ℝ`,
+`1 - ‖charFun μ (2 * t)‖ ^ 2 ≤ 4 * (1 - ‖charFun μ t‖ ^ 2)`. -/
+theorem _root_.MeasureTheory.Measure.one_sub_norm_charFun_two_mul_sq_le (μ : Measure ℝ)
+    [IsProbabilityMeasure μ] (t : ℝ) :
+    1 - ‖charFun μ (2 * t)‖ ^ 2 ≤ 4 * (1 - ‖charFun μ t‖ ^ 2) := by
+  rw [one_sub_norm_charFun_sq_eq_integral, one_sub_norm_charFun_sq_eq_integral,
+    ← integral_const_mul]
+  -- `1 - cos (2 u) = 2 (1 - cos u) (1 + cos u) ≤ 4 (1 - cos u)`.
+  refine integral_mono (integrable_one_sub_cos_mul _) ((integrable_one_sub_cos_mul t).const_mul 4)
+    fun w ↦ ?_
+  have h2 : 2 * t * w = 2 * (t * w) := by ring
+  simp only [h2, Real.cos_two_mul]
+  nlinarith [sq_nonneg (Real.cos (t * w) - 1)]
 
 end TauCeti

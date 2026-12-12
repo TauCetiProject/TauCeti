@@ -11,8 +11,9 @@ public import Mathlib.RingTheory.LaurentSeries
 public import Mathlib.Topology.Algebra.FilterBasis
 public import Mathlib.Topology.Algebra.LinearTopology
 public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Basic
-public import TauCeti.RingTheory.HahnSeries.Multiplication
 public import TauCeti.RingTheory.LaurentSeries.Convergence
+import Mathlib.Data.Fintype.Order
+import TauCeti.RingTheory.LaurentSeries.Multiplication
 
 /-!
 # The lattices `U_a` of Laurent series
@@ -88,7 +89,7 @@ preserving every lattice; these maps respect identities, composition, and monomi
 
 public section
 
-open HahnSeries Filter
+open HahnSeries Filter Topology
 open scoped LaurentSeries PowerSeries
 
 namespace TauCeti.LaurentSeries
@@ -117,6 +118,17 @@ theorem mem_lattice_iff_le_orderTop {a : ℤ} {f : HahnSeries ℤ V} :
     f ∈ lattice R V a ↔ (a : WithTop ℤ) ≤ f.orderTop := by
   rw [mem_lattice_iff, le_orderTop_iff_forall]
   simp only [WithTop.coe_lt_coe]
+
+/-- A finite family of Laurent series has a common lower bound on its exponents. -/
+theorem exists_forall_mem_lattice (R : Type*) {V ι : Type*} [Semiring R] [AddCommMonoid V]
+    [Module R V] [Finite ι] (x : ι → HahnSeries ℤ V) :
+    ∃ a : ℤ, ∀ i, x i ∈ lattice R V a := by
+  obtain ⟨a, ha⟩ := Finite.bddBelow_range (fun i ↦ (x i).order)
+  refine ⟨a, fun i ↦ mem_lattice_iff_le_orderTop.mpr ?_⟩
+  have hi : a ≤ (x i).order := ha (Set.mem_range_self i)
+  by_cases hx : x i = 0
+  · simp [hx]
+  · rwa [← HahnSeries.order_eq_orderTop_of_ne_zero hx, WithTop.coe_le_coe]
 
 /-- A series in `U_a(V)` has zero coefficient at every exponent below `a`. -/
 theorem coeff_eq_zero_of_mem_lattice {a n : ℤ} {f : HahnSeries ℤ V} (hf : f ∈ lattice R V a)
@@ -197,16 +209,10 @@ theorem coe_powerSeries_mem_lattice_zero (p : R⟦X⟧) : (p : R⸨X⸩) ∈ lat
 series. -/
 theorem mem_lattice_iff_exists {a : ℤ} {f : R⸨X⸩} :
     f ∈ lattice R R a ↔ ∃ p : R⟦X⟧, single a 1 * (p : R⸨X⸩) = f := by
-  have hmem (p : R⟦X⟧) : single a 1 * (p : R⸨X⸩) ∈ lattice R R a := by
-    simpa using mul_mem_lattice (single_mem_lattice (R := R) (le_refl a) (1 : R))
-      (coe_powerSeries_mem_lattice_zero p)
-  refine ⟨fun hf ↦ ⟨PowerSeries.mk fun n ↦ f.coeff (a + n), ?_⟩, fun ⟨p, hp⟩ ↦ hp ▸ hmem p⟩
-  ext n
-  obtain hn | hn := lt_or_ge n a
-  · rw [hf n hn, coeff_eq_zero_of_mem_lattice (hmem _) hn]
-  · obtain ⟨k, rfl⟩ : ∃ k : ℕ, n = (k : ℤ) + a := ⟨(n - a).toNat, by omega⟩
-    rw [coeff_single_mul_add, one_mul, PowerSeries.coeff_coe]
-    simp [add_comm]
+  refine ⟨fun hf ↦ exists_single_mul_of_le_orderTop (mem_lattice_iff_le_orderTop.mp hf), ?_⟩
+  rintro ⟨p, rfl⟩
+  simpa using mul_mem_lattice (single_mem_lattice (R := R) (le_refl a) (1 : R))
+    (coe_powerSeries_mem_lattice_zero p)
 
 /-- The lattice `U_0` consists of the formal power series. -/
 theorem mem_lattice_zero_iff {f : R⸨X⸩} : f ∈ lattice R R 0 ↔ ∃ p : R⟦X⟧, (p : R⸨X⸩) = f := by
@@ -292,6 +298,15 @@ theorem hasBasis_nhds_zero_lattice {K : Type*} [Field K] :
   rw [heq]
   exact Filter.hasBasis_iInf_principal fun a b ↦
     ⟨max a b, lattice_antitone (le_max_left a b), lattice_antitone (le_max_right a b)⟩
+
+/-- A family of finite tuples converges to zero if and only if it eventually lies in every
+Laurent lattice in all coordinates. -/
+theorem tendsto_zero_iff_eventually_mem_lattice {K ι α : Type*} [Field K] [Finite ι]
+    {l : Filter α} {f : α → ι → K⸨X⸩} :
+    Tendsto f l (𝓝 0) ↔ ∀ a : ℤ, ∀ᶠ n in l, ∀ i, f n i ∈ lattice K K a := by
+  simp only [tendsto_pi_nhds, Pi.zero_apply, hasBasis_nhds_zero_lattice.tendsto_right_iff,
+    true_implies, SetLike.mem_coe, Filter.eventually_all]
+  exact forall_comm
 
 section Coefficients
 
@@ -523,6 +538,50 @@ theorem finrank_latticeQuotient [StrongRankCondition R] [Module.Free R V]
   rw [(latticeQuotientEquiv R V a b).finrank_eq,
     ← (TauCeti.LaurentSeries.latticeQuotientEquiv R V a b).finrank_eq,
     TauCeti.LaurentSeries.finrank_latticeQuotient]
+
+section Boundary
+
+variable (R V : Type*) [Ring R] [AddCommGroup V] [Module R V]
+
+/-- A one-degree Laurent window is its coefficient module. -/
+noncomputable def latticeQuotientSingleEquiv (a : ℤ) :
+    latticeQuotient R V a (a + 1) ≃ₗ[R] V := by
+  letI : Unique (Finset.Ico a (a + 1)) :=
+    { default := ⟨a, by simp⟩
+      uniq := fun k ↦ Subtype.ext (by
+        dsimp only
+        have := Finset.mem_Ico.mp k.property
+        omega) }
+  exact (latticeQuotientEquiv R V a (a + 1)).trans (LinearEquiv.funUnique _ R V)
+
+/-- The one-degree comparison reads the coefficient at its lower bound. -/
+@[simp]
+theorem latticeQuotientSingleEquiv_apply (a : ℤ) (q : latticeQuotient R V a (a + 1)) :
+    latticeQuotientSingleEquiv R V a q =
+      latticeQuotientEquiv R V a (a + 1) q ⟨a, by simp⟩ := (rfl)
+
+/-- The inverse one-degree comparison inserts the monomial at the lower bound. -/
+@[simp]
+theorem latticeQuotientSingleEquiv_symm (a : ℤ) (v : V) :
+    (latticeQuotientSingleEquiv R V a).symm v =
+      Submodule.Quotient.mk ⟨of R (HahnSeries.single a v),
+        of_single_mem_lattice R V le_rfl v⟩ := by
+  apply (latticeQuotientSingleEquiv R V a).injective
+  simp
+
+/-- A window with no exponents is zero. -/
+theorem latticeQuotient_eq_zero_of_le {a b : ℤ} (h : b ≤ a)
+    (q : latticeQuotient R V a b) : q = 0 := by
+  induction q using Submodule.Quotient.induction_on with
+  | _ f =>
+    apply (Submodule.Quotient.mk_eq_zero _).mpr
+    exact lattice_antitone R V h f.property
+
+/-- Every finite Laurent window with subsingleton coefficients is subsingleton. -/
+instance [Subsingleton V] (a b : ℤ) : Subsingleton (latticeQuotient R V a b) :=
+  (latticeQuotientEquiv R V a b).injective.subsingleton
+
+end Boundary
 
 end Quotient
 

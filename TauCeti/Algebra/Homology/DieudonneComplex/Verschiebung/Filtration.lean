@@ -40,6 +40,8 @@ and `p` raise it by one. It also proves the divisibility lemma of Bhatt–Lurie�
   `V (Nʳ) ⊆ Nʳ⁺¹`.
 * `TauCeti.DieudonneComplex.IsSaturated.smul_mem_verschiebungFiltration_succ_iff`:
   `p • x ∈ Nʳ⁺¹ ↔ x ∈ Nʳ`.
+* `TauCeti.DieudonneComplex.IsSaturated.mem_verschiebungFiltration_iff_of_d_eq_zero`: in a
+  degree where both adjacent differentials vanish, `Nʳ Mⁿ = pʳ Mⁿ`.
 
 ## References
 
@@ -187,6 +189,17 @@ lemma mem_verschiebungFiltration_of_smul_mem {r : ℕ} {n : ℤ} {x : M.X n}
 lemma smul_mem_verschiebungFiltration_succ_iff {r : ℕ} {n : ℤ} {x : M.X n} :
     p • x ∈ hM.verschiebungFiltration (r + 1) n ↔ x ∈ hM.verschiebungFiltration r n :=
   ⟨hM.mem_verschiebungFiltration_of_smul_mem, hM.smul_mem_verschiebungFiltration⟩
+
+/-- In a degree `n` where both differentials out of `Mⁿ⁻¹` and `Mⁿ` vanish, the Verschiebung
+filtration is the `p`-adic filtration: `Nʳ Mⁿ = pʳ Mⁿ`. -/
+lemma mem_verschiebungFiltration_iff_of_d_eq_zero {n : ℤ} (h₁ : M.d (n - 1) n = 0)
+    (h₂ : M.d n (n + 1) = 0) {r : ℕ} {x : M.X n} :
+    x ∈ hM.verschiebungFiltration r n ↔ ∃ y, p ^ r • y = x := by
+  refine ⟨fun hx ↦ ?_, fun ⟨y, hy⟩ ↦ hy ▸ hM.pow_smul_mem_verschiebungFiltration r y⟩
+  obtain ⟨a, b, hab⟩ := (hM.mem_verschiebungFiltration_iff (sub_add_cancel n 1)).1 hx
+  -- Since `d a = 0`, `a = Fʳ c` for some `c`, and `x = Vʳ Fʳ c = pʳ c`.
+  obtain ⟨c, rfl⟩ := hM.mem_range_F_iterate_of_d_eq_zero r (x := a) (by simp [h₂])
+  exact ⟨c, by simpa [h₁] using hab⟩
 
 /-- A morphism of saturated Dieudonné complexes maps `Nʳ Mⁿ` into `Nʳ Nⁿ`. -/
 lemma map_mem_verschiebungFiltration {N : DieudonneComplex.{u} p} (hN : N.IsSaturated)

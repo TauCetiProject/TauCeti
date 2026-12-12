@@ -9,6 +9,7 @@ public import TauCeti.Combinatorics.Hypergraph.Complex.Basic
 public import TauCeti.Combinatorics.Hypergraph.Polyad.TopRegular
 public import TauCeti.Data.Fintype.Card.Embedding
 public import Mathlib.Order.Partition.Equipartition
+import TauCeti.Algebra.Order.BigOperators.Sum.Union
 import TauCeti.Combinatorics.Hypergraph.Polyad.Rank
 
 /-!
@@ -64,13 +65,24 @@ exceptional mass instead.
   family is a decomposition exactly when it contains every polyad with nonempty support.
 * `TauCeti.TriadicComplex3.IsPolyadDecomposition.sum_card_support`: the selected supports have
   `|V|.descFactorial 3` triples in total.
+* `TauCeti.TriadicComplex3.IsPolyadDecomposition.sum_filter_card_support`: filtered sums of
+  support sizes over selected polyads match sums over all polyads.
 * `TauCeti.TriadicComplex3.sum_card_support_le`: in general they have at most that many.
 * `TauCeti.Colored3Graph.card_filter_color_eq_sum_card_support_mul_relativeDensity`: over a
   polyad decomposition, the number of injective triples of a color is the support-weighted sum
   of its relative densities.
 * `TauCeti.TriadicComplex3.VertexCellsControlled.card_le`: controlled cells are small.
+* `TauCeti.TriadicComplex3.VertexCellsControlled.le_card`: control at `t₀` needs at least `t₀`
+  vertices.
 * `TauCeti.Colored3Graph.topRegularOverMostPolyads_iff_sum_card_support_le`: the support of
   the irregular polyads is at most an `ε`-proportion of the selected support.
+* `TauCeti.Colored3Graph.TopRegularOverMostPolyads.sum_card_support_small_or_irregular_le`: over
+  a polyad decomposition, for `0 ≤ N₀`, polyads that either have support cardinality smaller than
+  `N₀` or are irregular carry total support at most
+  `ε * |V| (|V| - 1) (|V| - 2) + card (Polyad3 C.skeleton) * N₀`.
+* `TauCeti.Colored3Graph.topRegularOverMostPolyads_of_sum_charge_le` and
+  `TauCeti.Colored3Graph.topRegularOverMostPolyads_of_sum_charge_univ_le`: charging bounds for
+  top regularity over most selected polyads (and over a polyad decomposition).
 * `TauCeti.Colored3Graph.TopRegularOverMostPolyads.of_rank_one`: rank-one top regularity over
   most polyads upgrades to any rank `r` with explicit parameter loss.
 * `TauCeti.Colored3Graph.exceptional_route_mass_le`: the embeddings of `Fin k` meeting an
@@ -247,24 +259,36 @@ theorem IsPolyadDecomposition.existsUnique (h : C.IsPolyadDecomposition)
   refine ⟨P, ⟨hP, hx⟩, fun Q hQ ↦ ?_⟩
   rw [Polyad3.mem_support_iff_eq_ofTriple.1 hQ.2, Polyad3.mem_support_iff_eq_ofTriple.1 hx]
 
+/-- In a polyad decomposition, filtering a sum of support sizes over the selected polyads gives
+the same total as filtering over all polyads of the skeleton, because omitted polyads have empty
+support. -/
+theorem IsPolyadDecomposition.sum_filter_card_support (h : C.IsPolyadDecomposition)
+    (p : Polyad3 C.skeleton → Prop) [DecidablePred p] :
+    ∑ P ∈ C.polyads with p P, #P.support =
+      ∑ P : Polyad3 C.skeleton with p P, #P.support := by
+  rw [sum_filter, sum_filter]
+  refine sum_subset (subset_univ _) fun P _ hP ↦ ?_
+  have hzero : P.support = ∅ := not_nonempty_iff_eq_empty.1 fun hne ↦
+    hP (C.isPolyadDecomposition_iff_forall_mem_of_nonempty.1 h P hne)
+  simp [hzero]
+
 /-- The supports of the selected polyads of a decomposition contain `|V| (|V| - 1) (|V| - 2)`
 triples in total, the number of injective triples. -/
 theorem IsPolyadDecomposition.sum_card_support (h : C.IsPolyadDecomposition) :
     ∑ P ∈ C.polyads, #P.support = (Fintype.card V).descFactorial 3 := by
-  rw [← card_biUnion fun P _ Q _ hPQ ↦ Polyad3.pairwise_disjoint_support hPQ]
-  have hU : C.polyads.biUnion Polyad3.support = univ :=
-    eq_univ_of_forall fun x ↦ mem_biUnion.2 (h x)
-  rw [hU, card_univ, Fintype.card_congr (Equiv.subtypeInjectiveEquivEmbedding _ _),
-    Fintype.card_embedding_eq, Fintype.card_fin]
+  classical
+  have hfilt := h.sum_filter_card_support (fun _ ↦ True)
+  simp only [filter_true] at hfilt
+  exact hfilt.trans (Polyad3.sum_card_support_eq_descFactorial C.skeleton)
 
 variable (C)
 
 /-- The supports of the selected polyads contain at most `|V| (|V| - 1) (|V| - 2)` triples in
 total, with equality for a polyad decomposition (`IsPolyadDecomposition.sum_card_support`). -/
 theorem sum_card_support_le :
-    ∑ P ∈ C.polyads, #P.support ≤ (Fintype.card V).descFactorial 3 := by
-  rw [← card_biUnion fun P _ Q _ hPQ ↦ Polyad3.pairwise_disjoint_support hPQ]
-  exact (card_le_univ _).trans_eq (by rw [Fintype.card_subtype_injective, Fintype.card_fin])
+    ∑ P ∈ C.polyads, #P.support ≤ (Fintype.card V).descFactorial 3 :=
+  (sum_le_univ_sum_of_nonneg fun _ ↦ Nat.zero_le _).trans_eq
+    (Polyad3.sum_card_support_eq_descFactorial C.skeleton)
 
 /-! ### Controlled vertex cells -/
 
@@ -293,6 +317,11 @@ theorem VertexCellsControlled.card_le (h : C.VertexCellsControlled t₀) (ht₀ 
   have hle := h.1.card_part_le_average_add_one hA
   rw [card_univ] at hle
   exact hle.trans (Nat.add_le_add_right (Nat.div_le_div_left h.2 ht₀) 1)
+
+/-- A host carrying a complex with vertex cells controlled at `t₀` has at least `t₀` vertices,
+since the cells are nonempty. -/
+theorem VertexCellsControlled.le_card (h : C.VertexCellsControlled t₀) : t₀ ≤ Fintype.card V :=
+  h.2.trans (C.skeleton.vertexPart.card_parts_le_card.trans_eq card_univ)
 
 end TriadicComplex3
 
@@ -359,16 +388,8 @@ theorem exceptionalPolyadMass_eq_sum_div (hC : C.IsPolyadDecomposition) :
     H.exceptionalPolyadMass C η r =
       (∑ P : Polyad3 C.skeleton with ¬H.IsTopRegularOverPolyad P η r, (#P.support : ℝ)) /
         (Fintype.card V).descFactorial 3 := by
-  have hsum : ∑ P ∈ C.polyads, (if ¬H.IsTopRegularOverPolyad P η r then (#P.support : ℝ) else 0) =
-      ∑ P : Polyad3 C.skeleton,
-        if ¬H.IsTopRegularOverPolyad P η r then (#P.support : ℝ) else 0 := by
-    refine sum_subset (subset_univ _) fun P _ hP ↦ ?_
-    have hzero : P.support = ∅ := not_nonempty_iff_eq_empty.1 fun h ↦
-      hP (C.isPolyadDecomposition_iff_forall_mem_of_nonempty.1 hC P h)
-    simp [hzero]
-  have htotal : ∑ P ∈ C.polyads, (#P.support : ℝ) = (Fintype.card V).descFactorial 3 := by
-    exact_mod_cast hC.sum_card_support
-  rw [exceptionalPolyadMass_def, sum_filter, hsum, ← sum_filter, htotal]
+  simp only [exceptionalPolyadMass_def, ← Nat.cast_sum, hC.sum_filter_card_support,
+    hC.sum_card_support]
 
 /-- The exceptional polyad mass is nonnegative. -/
 theorem exceptionalPolyadMass_nonneg : 0 ≤ H.exceptionalPolyadMass C η r := by
@@ -444,6 +465,84 @@ theorem TopRegularOverMostPolyads.sum_card_support_le (h : H.TopRegularOverMostP
   refine ((topRegularOverMostPolyads_iff_sum_card_support_le h.nonneg).1 h).trans ?_
   rw [← Nat.cast_sum]
   exact mul_le_mul_of_nonneg_left (by exact_mod_cast C.sum_card_support_le) h.nonneg
+
+open Classical in
+/-- Over a polyad decomposition `C`, if `H` is `(η, r)`-top-regular over most polyads of `C` with
+exceptional proportion `ε` and `0 ≤ N₀`, then the polyads of `C.skeleton` that either have support
+cardinality smaller than `N₀` or are not `(η, r)`-top-regular carry total support at most
+`ε * |V| (|V| - 1) (|V| - 2) + card (Polyad3 C.skeleton) * N₀`. -/
+theorem TopRegularOverMostPolyads.sum_card_support_small_or_irregular_le
+    (h : H.TopRegularOverMostPolyads C η ε r) (hC : C.IsPolyadDecomposition)
+    {N₀ : ℝ} (hN₀ : 0 ≤ N₀) :
+    ∑ P : Polyad3 C.skeleton with ¬(N₀ ≤ (#P.support : ℝ) ∧ H.IsTopRegularOverPolyad P η r),
+        (#P.support : ℝ) ≤
+      ε * (Fintype.card V).descFactorial 3 + Fintype.card (Polyad3 C.skeleton) * N₀ := by
+  let s₁ := univ.filter fun P : Polyad3 C.skeleton ↦ ¬N₀ ≤ (#P.support : ℝ)
+  let s₂ := univ.filter fun P : Polyad3 C.skeleton ↦ ¬H.IsTopRegularOverPolyad P η r
+  have hunion : (univ.filter fun P : Polyad3 C.skeleton ↦
+      ¬(N₀ ≤ (#P.support : ℝ) ∧ H.IsTopRegularOverPolyad P η r)) = s₁ ∪ s₂ := by
+    simp only [not_and_or, Finset.filter_or, s₁, s₂]
+  have hsmall : ∑ P ∈ s₁, (#P.support : ℝ) ≤ Fintype.card (Polyad3 C.skeleton) * N₀ :=
+    (Finset.sum_le_card_nsmul s₁ _ N₀ fun P hP ↦ (not_le.1 (mem_filter.1 hP).2).le).trans <| by
+      rw [nsmul_eq_mul]
+      exact mul_le_mul_of_nonneg_right (Nat.cast_le.2 (card_le_univ s₁)) hN₀
+  have hirr : ∑ P ∈ s₂, (#P.support : ℝ) ≤ ε * (Fintype.card V).descFactorial 3 := by
+    have hle := h.sum_card_support_le
+    rw [← Nat.cast_sum, hC.sum_filter_card_support, Nat.cast_sum] at hle
+    simpa only [s₂] using hle
+  rw [hunion]
+  exact (Finset.sum_union_le (fun _ _ ↦ Nat.cast_nonneg _)).trans
+    ((add_le_add hsmall hirr).trans_eq (add_comm _ _))
+
+open Classical in
+/-- For any triadic complex `C`, if `0 ≤ ε`, every `(η, r)`-irregular selected polyad
+`P ∈ C.polyads` has `#P.support ≤ charge P` for a charge `charge : Polyad3 C.skeleton → ℝ` that is
+nonnegative on `C.polyads`, and the total charge over `C.polyads` is at most `ε` times the total
+selected support whenever that total support is positive, then
+`H.TopRegularOverMostPolyads C η ε r`. -/
+theorem topRegularOverMostPolyads_of_sum_charge_le
+    (charge : Polyad3 C.skeleton → ℝ)
+    (hcharge₀ : ∀ P ∈ C.polyads, 0 ≤ charge P) (hε : 0 ≤ ε)
+    (hB : 0 < ∑ P ∈ C.polyads, #P.support →
+      ∑ P ∈ C.polyads, charge P ≤ ε * ∑ P ∈ C.polyads, (#P.support : ℝ))
+    (hloc : ∀ P ∈ C.polyads, ¬H.IsTopRegularOverPolyad P η r → (#P.support : ℝ) ≤ charge P) :
+    H.TopRegularOverMostPolyads C η ε r := by
+  rcases Nat.eq_zero_or_pos (∑ P ∈ C.polyads, #P.support) with hN₀ | hN
+  · have hN₀' : ∑ P ∈ C.polyads, (#P.support : ℝ) = 0 := by exact_mod_cast hN₀
+    rw [topRegularOverMostPolyads_iff, exceptionalPolyadMass_def, hN₀', div_zero]
+    exact hε
+  · rw [topRegularOverMostPolyads_iff_sum_card_support_le hε]
+    calc ∑ P ∈ C.polyads with ¬H.IsTopRegularOverPolyad P η r, (#P.support : ℝ)
+        = ∑ P ∈ C.polyads,
+            if ¬H.IsTopRegularOverPolyad P η r then (#P.support : ℝ) else 0 := sum_filter _ _
+      _ ≤ ∑ P ∈ C.polyads, charge P := by
+          refine sum_le_sum fun P hPm ↦ ?_
+          by_cases hP : H.IsTopRegularOverPolyad P η r
+          · simp [hP, hcharge₀ P hPm]
+          · simp [hP, hloc P hPm hP]
+      _ ≤ ε * ∑ P ∈ C.polyads, (#P.support : ℝ) := hB hN
+
+open Classical in
+/-- Over a polyad decomposition `C`, if `0 ≤ ε`, every `(η, r)`-irregular polyad `P` has
+`#P.support ≤ charge P` for a nonnegative charge `charge : Polyad3 C.skeleton → ℝ`, and the total
+charge is at most `ε * |V| (|V| - 1) (|V| - 2)` whenever `0 < |V| (|V| - 1) (|V| - 2)`, then
+`H.TopRegularOverMostPolyads C η ε r`. -/
+theorem topRegularOverMostPolyads_of_sum_charge_univ_le
+    (hC : C.IsPolyadDecomposition) (charge : Polyad3 C.skeleton → ℝ)
+    (hcharge₀ : ∀ P, 0 ≤ charge P) (hε : 0 ≤ ε)
+    (hB : 0 < (Fintype.card V).descFactorial 3 →
+      ∑ P, charge P ≤ ε * (Fintype.card V).descFactorial 3)
+    (hloc : ∀ P, ¬H.IsTopRegularOverPolyad P η r → (#P.support : ℝ) ≤ charge P) :
+    H.TopRegularOverMostPolyads C η ε r := by
+  refine topRegularOverMostPolyads_of_sum_charge_le charge (fun P _ ↦ hcharge₀ P) hε
+    (fun hN ↦ ?_) (fun P _ hP ↦ hloc P hP)
+  have hsum : ∑ P ∈ C.polyads, (#P.support : ℝ) = (Fintype.card V).descFactorial 3 := by
+    exact_mod_cast hC.sum_card_support
+  rw [hC.sum_card_support] at hN
+  calc ∑ P ∈ C.polyads, charge P
+      ≤ ∑ P : Polyad3 C.skeleton, charge P := sum_le_univ_sum_of_nonneg hcharge₀
+    _ ≤ ε * (Fintype.card V).descFactorial 3 := hB hN
+    _ = ε * ∑ P ∈ C.polyads, (#P.support : ℝ) := by rw [hsum]
 
 /-- Top regularity over most polyads weakens as the regularity parameter and the exceptional
 proportion grow and as the rank drops. -/

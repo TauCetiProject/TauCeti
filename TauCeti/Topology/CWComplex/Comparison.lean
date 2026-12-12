@@ -25,8 +25,10 @@ choice of characteristic maps is made. The target of the categorical round trip 
 subspace `Set.univ` of the original target, identified with it by `Homeomorph.Set.univ`.
 
 Starting with a classical CW complex `C` in a Hausdorff space, the round trip is a classical CW
-structure on the whole subspace `C` (`TauCeti.cwComplexUniv`), finite when `C` is
-(`TauCeti.finite_cwComplexUniv`).
+structure on the whole subspace `C` (`TauCeti.cwComplexUniv`), with the cells of `C`
+(`TauCeti.cwComplexUnivCellEquiv`), finite when `C` is
+(`TauCeti.finite_cwComplexUniv`), whose skeleta are those of `C`
+(`TauCeti.image_cwComplexUniv_skeletonLT`).
 Consequently the finite CW model of a space of finite CW type can be taken to be a whole space
 (`TauCeti.FiniteCWType.exists_homotopyEquiv_univ`), which is the form needed to lift the model
 along a covering map of it.
@@ -207,6 +209,13 @@ map out of the empty subspace, is empty. -/
     closed' A hA h := RelCWComplex.closed' A hA ⟨h, by simp [hD]⟩
     union' := by simpa [hD] using RelCWComplex.union' (C := (univ : Set C)) }
 
+/-- The `n`-cells of the CW structure `cwComplexUniv C` on the whole subspace `C` are the
+`n`-cells of `C`. -/
+def cwComplexUnivCellEquiv (n : ℕ) :
+    letI := cwComplexUniv C
+    cell (univ : Set C) n ≃ cell C n :=
+  (toRelativeCWComplex C).toRelCWComplexCellEquiv n
+
 /-- The CW structure `cwComplexUniv C` on the whole subspace `C` is finite when `C` is. -/
 theorem finite_cwComplexUniv [RelCWComplex.Finite C] :
     letI := cwComplexUniv C
@@ -216,6 +225,22 @@ theorem finite_cwComplexUniv [RelCWComplex.Finite C] :
   have := RelCWComplex.finite_cells_of_finite (C := C)
   RelCWComplex.finite_of_finite_cells (.of_equiv (Σ n, cell C n) (Equiv.sigmaCongrRight fun n ↦
     ((toRelativeCWComplex C).toRelCWComplexCellEquiv n).symm))
+
+/-- The skeleta of the CW structure `cwComplexUniv C` on the whole subspace `C` are exactly the
+skeleta of `C`, after inclusion into the ambient space. -/
+lemma image_cwComplexUniv_skeletonLT (n : ℕ) :
+    letI := cwComplexUniv C
+    Subtype.val '' (skeletonLT (univ : Set C) n : Set C) = (skeletonLT C n : Set X) := by
+  let _ := cwComplexUniv C
+  rw [← image_categoricalRoundTrip_skeletonLT C n]
+  congr 1
+  ext x
+  let _ := (toRelativeCWComplex C).toRelCWComplex
+  simp only [SetLike.mem_coe, CWComplex.mem_skeletonLT_iff, RelCWComplex.mem_skeletonLT_iff,
+    mem_range, IsEmpty.exists_iff, false_or]
+  -- `cwComplexUniv C` is built from the cells and characteristic maps of the round trip, so the
+  -- open cells of the two structures agree by definition; the base of the round trip is empty.
+  rfl
 
 end Univ
 

@@ -8,7 +8,9 @@ module
 public import TauCeti.Analysis.Complex.Wirtinger.FlatTorus.Basic
 import TauCeti.Analysis.Complex.Coordinates
 import TauCeti.Analysis.Fourier.Torus.FourierCoeff
+import TauCeti.Analysis.Fourier.Torus.Uniqueness
 import TauCeti.Analysis.Fourier.Torus.Smooth
+import TauCeti.LinearAlgebra.Complex.Determinant
 import TauCeti.Topology.Instances.AddCircle.UnitAddTorus
 
 /-!
@@ -116,7 +118,8 @@ private theorem mFourierCoeff_torusOp (hω : (conj ω₁ * ω₂).im ≠ 0)
   simp only [torusOp, mFourierCoeff_smul,
     mFourierCoeff_add (((hint _).smul _).add ((hint _).smul _))
       ((integrable_of_mem_smoothFunctions hg).smul _),
-    mFourierCoeff_add ((hint _).smul _) ((hint _).smul _), mFourierCoeff_lineDeriv hg,
+    mFourierCoeff_add ((hint _).smul _) ((hint _).smul _),
+    mFourierCoeff_lineDeriv ((mem_smoothFunctions.1 hg).of_le (by simp)),
     Fin.sum_univ_two, Pi.single_eq_same, Pi.single_eq_of_ne, ne_eq, one_ne_zero, zero_ne_one,
     not_false_eq_true, ofReal_one, ofReal_zero, mul_one, mul_zero, zero_add, add_zero, smul_eq_mul,
     torusMultiplier]
@@ -183,7 +186,7 @@ private theorem eq_zero_of_torusOp_eq_zero (hω : (conj ω₁ * ω₂).im ≠ 0)
     (hθ : θ₁ ∉ range ((↑) : ℤ → ℝ) ∨ θ₂ ∉ range ((↑) : ℤ → ℝ))
     {g : UnitAddTorus (Fin 2) → ℂ} (hg : g ∈ smoothFunctions (Fin 2))
     (h : torusOp ω₁ ω₂ θ₁ θ₂ g = 0) : g = 0 := by
-  refine eq_of_mFourierCoeff_eq hg (Submodule.zero_mem _) fun n ↦ ?_
+  refine (continuous_of_mem_smoothFunctions hg).eq_of_mFourierCoeff_eq continuous_zero fun n ↦ ?_
   have hm := mFourierCoeff_torusOp (θ₁ := θ₁) (θ₂ := θ₂) hω hg n
   rw [h, mFourierCoeff_zero, eq_comm, mul_eq_zero] at hm
   rw [mFourierCoeff_zero]
@@ -204,7 +207,8 @@ private theorem exists_torusOp_eq (hω : (conj ω₁ * ω₂).im ≠ 0)
     exact hle n
   have hmem := tsum_smul_mFourier_mem_smoothFunctions_of_norm_le hg hcle
   refine ⟨fun z ↦ ∑' n, c n • mFourier n z, hmem, ?_⟩
-  refine eq_of_mFourierCoeff_eq (torusOp_mem hmem) hg fun n ↦ ?_
+  refine (continuous_of_mem_smoothFunctions (torusOp_mem hmem)).eq_of_mFourierCoeff_eq
+    (continuous_of_mem_smoothFunctions hg) fun n ↦ ?_
   rw [mFourierCoeff_torusOp hω hmem, mFourierCoeff_tsum_smul_mFourier_of_norm_le hg hcle]
   exact mul_div_cancel₀ _ (torusMultiplier_ne_zero hω hθ n)
 
@@ -427,7 +431,9 @@ theorem bijective_flatLineConjWirtingerDerivₗ_of_irrational (hθ : Irrational 
     Function.Bijective (flatLineConjWirtingerDerivₗ (a * ω₁ + b * ω₂) (c * ω₁ + d * ω₂)
       (j * (a * θ₁ + b * θ₂)) (j * (c * θ₁ + d * θ₂))) :=
   bijective_flatLineConjWirtingerDerivₗ
-    (im_conj_intCast_mul_add_mul_intCast_mul_add_ne_zero hω hdet)
+    (by
+      exact_mod_cast im_conj_ofReal_mul_add_mul_ofReal_mul_add_ne_zero (a := a) (b := b) (c := c)
+        (d := d) hω (by exact_mod_cast hdet))
     (notMem_range_intCast_or_notMem_range_intCast_of_irrational hθ hj hdet)
 
 end TauCeti

@@ -38,6 +38,8 @@ can only increase it. At a single place the two bounds read
   halves of the fundamental inequality.
 * `NumberField.one_le_prod_apply_of_forall_le_one`: the product over all infinite places and a
   finite set of finite places is at least one for a nonzero element integral outside that set.
+* `NumberField.log_abs_norm_le_logHeight₁` and `NumberField.abs_log_abs_norm_le_logHeight₁`:
+  `log |N_{K/ℚ}(x)|` and its absolute value are at most the relative height `logHeight₁ x`.
 * `NumberField.prod_max_apply_one_le_mulHeight₁`: the upper bound with every local factor
   truncated to `max |x|_v 1`.
 * `NumberField.prod_min_one_apply_eq_inv_mulHeight₁`: over all places the truncated local factors
@@ -51,6 +53,12 @@ can only increase it. At a single place the two bounds read
 * `NumberField.InfinitePlace.max_apply_one_pow_mult_le_mulHeight₁` and
   `NumberField.InfinitePlace.inv_mulHeight₁_le_min_one_apply_pow_mult`: the bounds at a single
   infinite place, keeping the weight `mult v`.
+* `NumberField.InfinitePlace.exp_neg_le_apply_sub_one`: Liouville's inequality
+  `|x - 1|_v ≥ exp (-([K : ℚ] log 2 + h(x)))` for `x ≠ 1` at an infinite place.
+* `NumberField.InfinitePlace.exp_neg_le_apply_prod_zpow_sub_one`: Liouville's inequality for
+  `∏ j, α j ^ s j - 1` at an infinite place.
+* `NumberField.exp_neg_le_norm_prod_zpow_sub_one_of_le`: the same under a complex embedding, with
+  bounds on the heights of the `α j` and on the exponents `|s j|`.
 
 The logarithmic form of the single-place bounds, for the normalized absolute value at a place, is
 `TauCeti.GlobalNumberFields.abs_log_normalizedAbsValue_le_logHeight₁`.
@@ -120,6 +128,32 @@ theorem one_le_prod_apply_of_forall_le_one {x : K} (hx : x ≠ 0)
     (Finset.finprod_le_prod_of_le_one₀ Sfin (FinitePlace.hasFiniteMulSupport hx)
       (fun v ↦ apply_nonneg v x) h)
     (Finset.prod_nonneg fun v _ ↦ pow_nonneg (apply_nonneg v x) _)
+
+/-! ### The norm -/
+
+/-- The logarithm of the absolute norm `|N_{K/ℚ}(x)|` is at most `logHeight₁ x`, the logarithmic
+height of `x` relative to `K` (not divided by `[K : ℚ]`). This is the upper bound over all
+infinite places and no finite place. For `x = 0` both sides are `0`. -/
+theorem log_abs_norm_le_logHeight₁ (x : K) :
+    Real.log |(Algebra.norm ℚ x : ℝ)| ≤ logHeight₁ x := by
+  have h := prod_apply_le_mulHeight₁ Finset.univ ∅ x
+  rw [Finset.prod_empty, mul_one, InfinitePlace.prod_eq_abs_norm, Rat.cast_abs] at h
+  rw [logHeight₁_eq_log_mulHeight₁,
+    ← Real.posLog_eq_log ((one_le_mulHeight₁ x).trans (le_abs_self _))]
+  calc Real.log |(Algebra.norm ℚ x : ℝ)| ≤ Real.posLog |(Algebra.norm ℚ x : ℝ)| := by
+        rw [Real.posLog_apply]
+        exact le_max_right _ _
+    _ ≤ Real.posLog (mulHeight₁ x) :=
+        Real.posLog_le_posLog (neg_one_lt_zero.le.trans (abs_nonneg _)) h
+
+/-- The absolute value of `log |N_{K/ℚ}(x)|` is at most `logHeight₁ x`, the logarithmic height
+of `x` relative to `K` (not divided by `[K : ℚ]`). The lower bound is
+`NumberField.log_abs_norm_le_logHeight₁` for `x⁻¹`. -/
+theorem abs_log_abs_norm_le_logHeight₁ (x : K) :
+    |Real.log (|(Algebra.norm ℚ x : ℝ)|)| ≤ logHeight₁ x := by
+  refine abs_le.mpr ⟨neg_le.mp ?_, log_abs_norm_le_logHeight₁ x⟩
+  simpa only [Algebra.norm_inv, Rat.cast_inv, abs_inv, Real.log_inv, logHeight₁_inv] using
+    log_abs_norm_le_logHeight₁ x⁻¹
 
 /-! ### The truncated product -/
 
@@ -196,6 +230,48 @@ theorem InfinitePlace.inv_mulHeight₁_le_min_one_apply (v : InfinitePlace K) {x
 theorem FinitePlace.inv_mulHeight₁_le_min_one_apply (v : FinitePlace K) {x : K} (hx : x ≠ 0) :
     (mulHeight₁ x)⁻¹ ≤ min 1 (v x) := by
   simpa using inv_mulHeight₁_le_prod_min_one_apply ∅ {v} hx
+
+/-! ### Liouville's inequality -/
+
+/-- **Liouville's inequality** at an infinite place: if `x ≠ 1`, then
+`|x - 1|_v ≥ exp (-([K : ℚ] log 2 + h(x)))`, where `h` is the logarithmic height `logHeight₁`. -/
+theorem InfinitePlace.exp_neg_le_apply_sub_one (v : InfinitePlace K) {x : K} (hx : x ≠ 1) :
+    Real.exp (-(Module.finrank ℚ K * Real.log 2 + logHeight₁ x)) ≤ v (x - 1) := by
+  have hheight : logHeight₁ (x - 1) ≤ Module.finrank ℚ K * Real.log 2 + logHeight₁ x := by
+    simpa [totalWeight_eq_finrank, add_comm] using logHeight₁_sub_le x 1
+  calc Real.exp (-(Module.finrank ℚ K * Real.log 2 + logHeight₁ x))
+      ≤ Real.exp (-logHeight₁ (x - 1)) := Real.exp_le_exp.mpr (neg_le_neg hheight)
+    _ = (mulHeight₁ (x - 1))⁻¹ := by
+        rw [Real.exp_neg, logHeight₁_eq_log_mulHeight₁, Real.exp_log (mulHeight₁_pos _)]
+    _ ≤ v (x - 1) :=
+        (v.inv_mulHeight₁_le_min_one_apply (sub_ne_zero.mpr hx)).trans (min_le_right _ _)
+
+/-- **Liouville's inequality** for a product of powers: if `∏ j, α j ^ s j ≠ 1`, then at every
+infinite place `v`, `|∏ j, α j ^ s j - 1|_v ≥ exp (-([K : ℚ] log 2 + ∑ j, |s j| h(α j)))`, where
+`h` is the logarithmic height `logHeight₁`. -/
+theorem InfinitePlace.exp_neg_le_apply_prod_zpow_sub_one (v : InfinitePlace K) {ι : Type*}
+    [Fintype ι] (α : ι → K) (s : ι → ℤ) (h : ∏ j, α j ^ s j ≠ 1) :
+    Real.exp (-(Module.finrank ℚ K * Real.log 2 + ∑ j, |(s j : ℝ)| * logHeight₁ (α j))) ≤
+      v (∏ j, α j ^ s j - 1) := by
+  refine le_trans ?_ (v.exp_neg_le_apply_sub_one h)
+  rw [Real.exp_le_exp, neg_le_neg_iff, add_le_add_iff_left]
+  refine (logHeight₁_prod_le _ _).trans_eq (Finset.sum_congr rfl fun j _ ↦ ?_)
+  rw [logHeight₁_zpow, Nat.cast_natAbs, Int.cast_abs]
+
+/-- Liouville's inequality under a complex embedding, with bounds `h(α j) ≤ a j` on the heights
+and `|s j| ≤ R` on the exponents: if `∏ j, α j ^ s j ≠ 1`, then
+`‖∏ j, φ (α j) ^ s j - 1‖ ≥ exp (-([K : ℚ] log 2 + R ∑ j, a j))`. -/
+theorem exp_neg_le_norm_prod_zpow_sub_one_of_le (φ : K →+* ℂ) {ι : Type*} [Fintype ι]
+    (α : ι → K) (s : ι → ℤ) (h : ∏ j, α j ^ s j ≠ 1) {a : ι → ℝ} {R : ℝ}
+    (ha : ∀ j, logHeight₁ (α j) ≤ a j) (hs : ∀ j, |(s j : ℝ)| ≤ R) :
+    Real.exp (-(Module.finrank ℚ K * Real.log 2 + R * ∑ j, a j)) ≤
+      ‖∏ j, φ (α j) ^ s j - 1‖ := by
+  refine le_trans ?_ (by
+    simpa only [InfinitePlace.apply, map_sub, map_prod, map_zpow₀, map_one] using
+      (InfinitePlace.mk φ).exp_neg_le_apply_prod_zpow_sub_one α s h)
+  rw [Real.exp_le_exp, neg_le_neg_iff, add_le_add_iff_left, Finset.mul_sum]
+  exact Finset.sum_le_sum fun j _ ↦
+    mul_le_mul (hs j) (ha j) (zero_le_logHeight₁ _) ((abs_nonneg _).trans (hs j))
 
 /-! ### Examples -/
 

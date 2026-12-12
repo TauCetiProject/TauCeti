@@ -16,13 +16,15 @@ For `R`-modules `M` and `N`, a linear map `F : Tᶜ(M) ⟶ Tᶜ(N)` between the 
 coalgebras `⨁_{n ≥ 1} M^{⊗n}` and `⨁_{n ≥ 1} N^{⊗n}` is a *coalgebra morphism* when it commutes
 with reduced deconcatenation: `Δ ∘ F = (F ⊗ F) ∘ Δ`.  This file proves the concrete correspondence
 between coalgebra morphisms `Tᶜ(M) ⟶ Tᶜ(N)` and their families of Taylor components, obtained by
-composing with the projection `Tᶜ(N) ⟶ N` onto single letters.
+composing with the projection `Tᶜ(N) ⟶ N` onto single letters.  As a bijection, it is the case
+`C = Tᶜ(M)` of the cofree property of `Tᶜ(N)` among conilpotent coalgebras,
+`LinearMap.IsConilpotent.coalgHomEquiv`.
 
 That a coalgebra morphism is *determined* by its Taylor components is an induction along the
-conilpotence filtration, exactly as for coderivations.  That *every* family `f` of components
-occurs is the Taylor expansion `coalgHom f`, which sends a word `x₁ ⋯ xₙ` to the sum, over all
-ways of cutting it into consecutive nonempty blocks `B₁ ⋯ B_k`, of the word
-`f(B₁) ⋯ f(B_k)`.  It is built recursively by splitting off the first block,
+conilpotence filtration.  That *every* family `f` of components occurs is the Taylor expansion
+`coalgHom f`, which sends a word `x₁ ⋯ xₙ` to the sum, over all ways of cutting it into
+consecutive nonempty blocks `B₁ ⋯ B_k`, of the word `f(B₁) ⋯ f(B_k)`.  It is built recursively
+by splitting off the first block,
 `coalgHom f (x₁ ⋯ xₙ) = f(x₁ ⋯ xₙ) + ∑_{0 < d < n} f(x₁ ⋯ x_d) · coalgHom f (x_{d+1} ⋯ xₙ)`,
 where `·` prepends a letter to a word (`ReducedTensorWords.prepend`).  Deconcatenating a
 prepended word either separates the new letter or cuts the remaining word, which is what makes the
@@ -35,8 +37,6 @@ correspondence is the one describing `A∞` morphisms through their components `
 
 * `TauCeti.ReducedTensorWords.IsCoalgHom`: a linear map commuting with reduced deconcatenation.
 * `TauCeti.ReducedTensorWords.coalgHom`: the coalgebra morphism with prescribed Taylor components.
-* `TauCeti.ReducedTensorWords.coalgHomEquivTaylor`: coalgebra morphisms are in bijection with
-  their Taylor components.
 
 ## Main results
 
@@ -282,32 +282,6 @@ theorem IsCoalgHom.eq_coalgHom {F : ReducedTensorWords R M →ₗ[R] ReducedTens
     (hF : IsCoalgHom R F) : F = coalgHom R (letter R N ∘ₗ F) :=
   hF.eq_of_letter_comp_eq (isCoalgHom_coalgHom _) (letter_comp_coalgHom _).symm
 
-variable (R M N) in
-/-- Coalgebra morphisms of reduced tensor coalgebras are in bijection with their Taylor
-components, the linear maps from tensor words to letters.
-
-Its body is sealed; reason about it through
-`TauCeti.ReducedTensorWords.coalgHomEquivTaylor_apply` and
-`TauCeti.ReducedTensorWords.coalgHomEquivTaylor_symm_apply`. -/
-noncomputable def coalgHomEquivTaylor :
-    {F : ReducedTensorWords R M →ₗ[R] ReducedTensorWords R N // IsCoalgHom R F} ≃
-      (ReducedTensorWords R M →ₗ[R] N) where
-  toFun F := letter R N ∘ₗ F.val
-  invFun f := ⟨coalgHom R f, isCoalgHom_coalgHom f⟩
-  left_inv F := Subtype.ext F.property.eq_coalgHom.symm
-  right_inv f := letter_comp_coalgHom f
-
-@[simp]
-theorem coalgHomEquivTaylor_apply
-    (F : {F : ReducedTensorWords R M →ₗ[R] ReducedTensorWords R N // IsCoalgHom R F}) :
-    coalgHomEquivTaylor R M N F = letter R N ∘ₗ F.val :=
-  (rfl)
-
-@[simp]
-theorem coalgHomEquivTaylor_symm_apply (f : ReducedTensorWords R M →ₗ[R] N) :
-    ((coalgHomEquivTaylor R M N).symm f).val = coalgHom R f :=
-  (rfl)
-
 variable (M) in
 /-- The identity is a coalgebra morphism. -/
 theorem isCoalgHom_id : IsCoalgHom R (LinearMap.id : ReducedTensorWords R M →ₗ[R] _) := by
@@ -414,8 +388,8 @@ theorem IsCoalgHom.linearEquiv_symm {e : ReducedTensorWords R M ≃ₗ[R] Reduce
   rw [isCoalgHom_iff]
   refine LinearMap.ext fun w ↦ ?_
   have h := he.deconcatenation_apply (e.symm w)
-  rw [LinearEquiv.coe_coe, LinearEquiv.apply_symm_apply] at h
-  rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearEquiv.coe_coe, h,
+  rw [LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply] at h
+  rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, h,
     ← LinearMap.comp_apply (TensorProduct.map _ _),
     ← TensorProduct.map_comp, LinearEquiv.symm_comp, TensorProduct.map_id, LinearMap.id_apply]
 
@@ -427,10 +401,11 @@ theorem IsCoalgHom.letter_comp_comp_ofLetter_bijective
   refine Function.bijective_iff_has_inverse.2
     ⟨letter R M ∘ₗ e.symm.toLinearMap ∘ₗ ofLetter R N, fun a ↦ ?_, fun b ↦ ?_⟩
   · simp only [LinearMap.comp_apply]
-    rw [← he.apply_ofLetter, LinearEquiv.coe_coe, LinearEquiv.coe_coe,
+    rw [← he.apply_ofLetter, LinearEquiv.coe_toLinearMap, LinearEquiv.coe_toLinearMap,
       LinearEquiv.symm_apply_apply, letter_ofLetter]
   · simp only [LinearMap.comp_apply]
-    rw [← he.linearEquiv_symm.apply_ofLetter, LinearEquiv.coe_coe, LinearEquiv.coe_coe,
+    rw [← he.linearEquiv_symm.apply_ofLetter, LinearEquiv.coe_toLinearMap,
+        LinearEquiv.coe_toLinearMap,
       LinearEquiv.apply_symm_apply, letter_ofLetter]
 
 /-- Correcting a coalgebra morphism with bijective arity-one component by the letterwise inverse
@@ -442,7 +417,7 @@ theorem IsCoalgHom.map_symm_comp_comp_ofLetter
         ofLetter R M = ofLetter R M := by
   refine LinearMap.ext fun a ↦ ?_
   simp only [LinearMap.comp_apply]
-  rw [hF.apply_ofLetter, map_ofLetter, LinearEquiv.coe_coe]
+  rw [hF.apply_ofLetter, map_ofLetter, LinearEquiv.coe_toLinearMap]
   exact congrArg (ofLetter R M) ((LinearEquiv.ofBijective _ hf).symm_apply_apply a)
 
 end Filtration

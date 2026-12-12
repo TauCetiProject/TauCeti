@@ -52,6 +52,8 @@ subgroup into congruence conditions on the bottom row of `γ`.
   projective image are those of `SL(2, ℤ)`.
 * `TauCeti.ModularGroup.stabilizer_psl2zToPSL2RRange_eq_bot_iff`: a stabilizer is trivial exactly
   off the orbits of `i` and `ρ`.
+* `TauCeti.ModularGroup.mem_freeLocus_of_mem_fdo`: the points of the open standard fundamental
+  domain have trivial stabilizer in every subgroup of the effective level-one group.
 * `Subgroup.card_stabilizer_map_smul_I` and `Subgroup.card_stabilizer_map_smul_ρ`: the stabilizer
   orders in the effective image of `Γ` at `γ • i` and at `γ • ρ`.
 * `Subgroup.card_stabilizer_map_eq_one_of_orbit_ne`: off the orbits of `i` and `ρ` the stabilizer
@@ -60,7 +62,8 @@ subgroup into congruence conditions on the bottom row of `γ`.
   effective image of `Γ` is a translate of `i` or `ρ`, with stabilizer order `2` or `3`.
 * `Subgroup.card_orderTwoElliptic_map_eq_zero` and `Subgroup.card_orderThreeElliptic_map_eq_zero`:
   a subgroup containing no conjugate of `S`, resp. of `T⁻¹ S`, has no elliptic points of order
-  `2`, resp. `3`.
+  `2`, resp. `3`. In particular a subgroup without `-1` has no elliptic points of order `2`
+  (`Subgroup.card_orderTwoElliptic_map_eq_zero_of_neg_one_notMem`).
 
 ## References
 
@@ -75,6 +78,7 @@ public section
 noncomputable section
 
 open MeasureTheory MulAction UpperHalfPlane
+open _root_.UpperHalfPlane (I)
 
 open scoped MatrixGroups
 
@@ -176,6 +180,23 @@ theorem stabilizer_psl2zToPSL2RRange_eq_bot_iff (z : ℍ) :
     omega
   · rw [hρ, ellipticOrder_ρ] at h
     omega
+
+/-- **Points of the open standard fundamental domain have trivial stabilizer** in every subgroup
+of the effective level-one group: the only elements of `SL(2, ℤ)` fixing such a point are `±1`,
+whose image in `PSL(2, ℝ)` is the identity. -/
+theorem mem_freeLocus_of_mem_fdo {Γ : Subgroup PSL(2, ℝ)} (hΓ : Γ ≤ psl2zToPSL2R.range) {z : ℍ}
+    (hz : z ∈ _root_.ModularGroup.fdo) : z ∈ freeLocus Γ ℍ := by
+  refine (mem_freeLocus Γ ℍ).mpr ((Subgroup.eq_bot_iff_forall _).mpr fun g hg ↦ Subtype.ext ?_)
+  obtain ⟨γ, hγ⟩ : ∃ γ : SL(2, ℤ), sl2zToPSL2R γ = g := by
+    rw [← MonoidHom.mem_range, range_sl2zToPSL2R_eq_range_psl2zToPSL2R]
+    exact hΓ g.property
+  have hfix : γ • z = z := by
+    rw [← sl2zToPSL2R_smul, hγ]
+    exact mem_stabilizer_iff.mp hg
+  rw [← hγ]
+  rcases _root_.ModularGroup.eq_one_or_neg_one_of_mem_fdo_mem_fdo hz (hfix ▸ hz) with rfl | rfl
+  · exact map_one _
+  · exact (sl2zToPSL2R_neg 1).trans (map_one _)
 
 end TauCeti.ModularGroup
 
@@ -315,7 +336,7 @@ effective image of `Γ` has a stabilizer of order `2`. -/
 theorem _root_.Subgroup.card_orderTwoElliptic_map_eq_zero (h : ∀ γ : SL(2, ℤ), γ * S * γ⁻¹ ∉ Γ) :
     Nat.card {q : orbitRel.Quotient (Γ.map sl2zToPSL2R) ℍ // cardStabilizerOnOrbit q = 2} = 0 := by
   refine Nat.card_eq_zero.mpr (Or.inl ⟨fun ⟨q, hq⟩ ↦ ?_⟩)
-  induction q using Quotient.inductionOn' with | h z => ?_
+  induction q using Quotient.inductionOn with | h z => ?_
   rw [cardStabilizerOnOrbit_mk] at hq
   rcases Γ.exists_smul_eq_of_card_stabilizer_ne_one (z := z) (by rw [hq]; decide) with
     ⟨γ, rfl, -⟩ | ⟨γ, rfl, h3⟩
@@ -323,13 +344,21 @@ theorem _root_.Subgroup.card_orderTwoElliptic_map_eq_zero (h : ∀ γ : SL(2, �
     simp [h γ] at hq
   · omega
 
+/-- **No elliptic points of order two without `-1`.** If `-1 ∉ Γ`, then no orbit of the effective
+image of `Γ` has a stabilizer of order `2`: a conjugate of `S` in `Γ` would square to `-1`. -/
+theorem _root_.Subgroup.card_orderTwoElliptic_map_eq_zero_of_neg_one_notMem (hΓ : -1 ∉ Γ) :
+    Nat.card {q : orbitRel.Quotient (Γ.map sl2zToPSL2R) ℍ // cardStabilizerOnOrbit q = 2} = 0 :=
+  Γ.card_orderTwoElliptic_map_eq_zero fun γ h ↦ hΓ <| by
+    have h2 := pow_mem h 2
+    rwa [conj_pow, sq, _root_.ModularGroup.S_mul_S_eq, mul_neg_one, neg_mul, mul_inv_cancel] at h2
+
 /-- **No elliptic points of order three.** If no conjugate of `T⁻¹ S` lies in `Γ`, then no orbit
 of the effective image of `Γ` has a stabilizer of order `3`. -/
 theorem _root_.Subgroup.card_orderThreeElliptic_map_eq_zero
     (h : ∀ γ : SL(2, ℤ), γ * (T⁻¹ * S) * γ⁻¹ ∉ Γ) :
     Nat.card {q : orbitRel.Quotient (Γ.map sl2zToPSL2R) ℍ // cardStabilizerOnOrbit q = 3} = 0 := by
   refine Nat.card_eq_zero.mpr (Or.inl ⟨fun ⟨q, hq⟩ ↦ ?_⟩)
-  induction q using Quotient.inductionOn' with | h z => ?_
+  induction q using Quotient.inductionOn with | h z => ?_
   rw [cardStabilizerOnOrbit_mk] at hq
   rcases Γ.exists_smul_eq_of_card_stabilizer_ne_one (z := z) (by rw [hq]; decide) with
     ⟨γ, rfl, h2⟩ | ⟨γ, rfl, -⟩

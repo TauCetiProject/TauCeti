@@ -37,6 +37,8 @@ The global theory works with the separable closure `Kˢ`, through the maps
 `TauCeti.absoluteGaloisGroupMap τ : G_F → G_K` attached to embeddings `τ : Kˢ →ₐ[K] Fˢ`. Read along
 any such `τ` and any embedding `iota` of `L` into `Kˢ`, `decompositionRestrict` is restriction to
 `L` (`decompositionRestrict_mk_eq_restrictNormalHom_absoluteGaloisGroupMap`).
+For `F = K`, the separable-closure representative rule is
+`decompositionRestrict_mk_eq_restrictNormalHom_separableClosure`.
 
 ## Main definitions
 
@@ -54,6 +56,7 @@ any such `τ` and any embedding `iota` of `L` into `Kˢ`, `decompositionRestrict
 * `TauCeti.decompositionRestrict_mk_eq_restrictNormalHom_absoluteGaloisGroupMap`: the comparison
   with restriction along the separable closures.
 * `TauCeti.decompositionRestrict_comp`: compatibility with restriction to a normal subextension.
+* `TauCeti.isOpen_ker_decompositionRestrict`: the restriction has open kernel.
 
 ## References
 
@@ -170,6 +173,19 @@ private theorem decompositionRestrict_mk_lift [FiniteDimensional K L]
 
 variable {K F L} [FiniteDimensional K L]
 
+/-- The restriction of `G_F^ab` to a finite normal layer `L/K` has open kernel. -/
+theorem isOpen_ker_decompositionRestrict :
+    IsOpen ((decompositionRestrict K F L).ker :
+      Set (Field.absoluteGaloisGroupAbelianization F)) := by
+  -- In `G_F` the preimage of the kernel contains the open kernel of the restriction along `j`.
+  have h : (restrictAlong (K := K) (F := F) (L := L) IsAlgClosed.lift).ker ≤
+      (decompositionRestrict K F L).ker.comap (QuotientGroup.mk' _) := fun τ hτ ↦ by
+    rw [Subgroup.mem_comap, QuotientGroup.mk'_apply, MonoidHom.mem_ker,
+      decompositionRestrict_mk_lift, MonoidHom.mem_ker.1 hτ, map_one]
+  have ho := Subgroup.isOpen_mono h (isOpen_ker_restrictAlong IsAlgClosed.lift)
+  rw [Subgroup.coe_comap, QuotientGroup.coe_mk'] at ho
+  exact (QuotientGroup.isQuotientMap_mk _).isOpen_preimage.mp ho
+
 /-- **The characterizing equation of `decompositionRestrict`.** For every `K`-embedding
 `j : L →ₐ[K] Fᵃˡᵍ`, the class of `τ ∈ G_F` goes to the class of the automorphism `σ` of `L/K` with
 `j ∘ σ = τ ∘ j`. -/
@@ -189,6 +205,17 @@ theorem decompositionRestrict_mk_eq_restrictNormalHom (j : L →ₐ[K] Algebraic
     decompositionRestrict K F L (τ : Field.absoluteGaloisGroupAbelianization F) =
       Group.Abelianization.of (j.restrictNormalHom (AlgEquiv.restrictScalarsHom K τ)) :=
   decompositionRestrict_mk j τ _ (restrictAlong_commutes j τ)
+
+/-- On a finite normal extension `L/K` embedded in the separable closure, the restriction
+of the class of `σ` is the class of the restriction of `σ` along `ι`. -/
+theorem decompositionRestrict_mk_eq_restrictNormalHom_separableClosure
+    (ι : L →ₐ[K] SeparableClosure K) (σ : Field.absoluteGaloisGroup K) :
+    decompositionRestrict K K L (σ : Field.absoluteGaloisGroupAbelianization K) =
+      Group.Abelianization.of (ι.restrictNormalHom (absoluteGaloisGroupRestrictEquiv K σ)) := by
+  refine decompositionRestrict_mk ((separableClosure K (AlgebraicClosure K)).val.comp ι) σ _
+    fun y ↦ ?_
+  simp only [AlgHom.comp_apply, IntermediateField.coe_val, AlgHom.restrictNormalHom_commutes]
+  exact coe_absoluteGaloisGroupRestrictEquiv_apply K σ (ι y)
 
 /-- **Compatibility with restriction to a normal subextension.** For a `K`-embedding
 `f : M →ₐ[K] L` of a finite normal extension `M/K`, restricting `G_F^ab` to `Gal(L/K)^ab` and then

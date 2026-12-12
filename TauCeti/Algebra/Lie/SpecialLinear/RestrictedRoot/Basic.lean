@@ -70,7 +70,7 @@ theorem specialLinearRestrictedRoot_apply (i j : Fin (r + 1)) (H : specialLinear
       ((H : sl (Fin (r + 1)) A) : Matrix (Fin (r + 1)) (Fin (r + 1)) A) i i -
         ((H : sl (Fin (r + 1)) A) : Matrix (Fin (r + 1)) (Fin (r + 1)) A) j j := by
   rw [specialLinearRestrictedRoot, LinearMap.comp_apply, LinearMap.sub_apply,
-    specialLinearEpsilon_apply, specialLinearEpsilon_apply, LinearEquiv.coe_coe,
+    specialLinearEpsilon_apply, specialLinearEpsilon_apply, LinearEquiv.coe_toLinearMap,
     LinearEquiv.coe_ofEq_apply]
 
 /-- On `H ∈ specialLinearDiagonalCartan r A`, the functional `e_i - e_j` is `εᵢ - εⱼ`. -/
@@ -79,7 +79,7 @@ theorem specialLinearRestrictedRoot_apply_mk (i j : Fin (r + 1))
     specialLinearRestrictedRoot r A i j
         ⟨H, mem_specialLinearDiagonalCartan_iff_mem_specialLinearDiagonal.mp H.property⟩ =
       (specialLinearEpsilon r A i - specialLinearEpsilon r A j) H := by
-  rw [specialLinearRestrictedRoot, LinearMap.comp_apply, LinearEquiv.coe_coe]
+  rw [specialLinearRestrictedRoot, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
   exact congrArg _ (Subtype.ext (LinearEquiv.coe_ofEq_apply _ _))
 
 /-- On `H ∈ specialLinearDiagonalCartan r K`, the functional `e_i - e_j` with `i ≠ j` is the root
@@ -96,6 +96,18 @@ theorem specialLinearRestrictedRoot_apply_mk_eq_specialLinearRoot {K : Type*} [F
 theorem specialLinearRestrictedRoot_self (k : Fin (r + 1)) :
     specialLinearRestrictedRoot r A k k = 0 :=
   LinearMap.ext fun H ↦ by rw [specialLinearRestrictedRoot_apply, sub_self, LinearMap.zero_apply]
+
+/-- `-(e_i - e_j) = e_j - e_i`. -/
+@[simp]
+theorem neg_specialLinearRestrictedRoot (i j : Fin (r + 1)) :
+    -specialLinearRestrictedRoot r A i j = specialLinearRestrictedRoot r A j i :=
+  LinearMap.ext fun H ↦ by simp
+
+/-- `(e_i - e_k) - (e_j - e_k) = e_i - e_j`. -/
+theorem specialLinearRestrictedRoot_sub_specialLinearRestrictedRoot (i j k : Fin (r + 1)) :
+    specialLinearRestrictedRoot r A i k - specialLinearRestrictedRoot r A j k =
+      specialLinearRestrictedRoot r A i j :=
+  LinearMap.ext fun H ↦ by simp
 
 /-- The functionals `e_k - e_l` and `e_i - e_j` with `i ≠ j` coincide exactly when
 `(k, l) = (i, j)`. -/
@@ -153,11 +165,11 @@ theorem specialLinearDiagonal_le_cartanP :
 /-- **The trace-zero diagonal matrices are a maximal abelian subspace of `𝔭`.** -/
 theorem isMaximalAbelianInP_specialLinearDiagonal :
     (specialLinearNegTranspose r).IsMaximalAbelianInP (specialLinearDiagonal r ℝ) := by
-  refine LieEquiv.isMaximalAbelianInP_iff.mpr ⟨⟨specialLinearDiagonal_le_cartanP, ?_⟩,
-    fun 𝔟 h𝔟 hle Y hY ↦ ?_⟩
+  refine LieEquiv.isMaximalAbelianInP_iff_isMaximalAbelianIn.mpr <|
+    .mk specialLinearDiagonal_le_cartanP ?_ fun 𝔟 _ h𝔟ab hle Y hY ↦ ?_
   · exact fun _ hX _ hY ↦ lie_eq_zero_of_mem_specialLinearDiagonal hX hY
   · rw [← restrictedRootSpace_zero_specialLinearDiagonal, mem_restrictedRootSpace_zero]
-    exact fun H ↦ h𝔟.2 _ (hle H.property) Y hY
+    exact fun H ↦ h𝔟ab _ (hle H.property) Y hY
 
 /-- **`𝔪 = 0`**: no nonzero element of the fixed subalgebra `𝔨` (the skew-symmetric matrices)
 centralizes `𝔞`. -/

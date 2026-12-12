@@ -31,9 +31,13 @@ of the `μ`-eigenspace.
   eigenspaces span the module is semisimple.
 * `TauCeti.isSemisimple_lmul`: multiplication by a fixed vector on `ι → K`, a diagonal operator,
   is semisimple.
+* `TauCeti.isSemisimple_of_pow_three_eq_smul`: an endomorphism with `f³ = c f`, `c ≠ 0`, is
+  semisimple away from characteristic two.
 * `Module.End.IsFinitelySemisimple.rootMultiplicity_charpoly`: for a semisimple endomorphism, the
   multiplicity of a root `μ` of the characteristic polynomial is the dimension of the
   `μ`-eigenspace.
+* `Module.End.IsSemisimple.aeval_eq_zero_iff`: over an algebraically closed field, a semisimple
+  endomorphism is killed by a polynomial exactly when the polynomial vanishes at its eigenvalues.
 * `Module.End.IsSemisimple.aeval_apply_eq_zero_of_mem_maxGenEigenspace`: for a semisimple
   endomorphism `f` and a polynomial `p`, a vector killed by a power of `p(f)` is killed by `p(f)`.
 -/
@@ -88,6 +92,21 @@ theorem isSemisimple_lmul {K ι : Type*} [Field K] [Finite ι] (c : ι → K) :
     rw [Finset.prod_apply, Pi.zero_apply]
     exact Finset.prod_eq_zero (Finset.mem_image_of_mem c (Finset.mem_univ j)) (by simp)
 
+open Polynomial in
+/-- An endomorphism `f` with `f³ = c f` for a nonzero scalar `c` is semisimple when `2 ≠ 0`: it is
+killed by the squarefree polynomial `X (X² - c)`. Both hypotheses are needed: `f³ = 0` holds for
+nilpotent `f`, and in characteristic two the matrix `[[a, 1], [0, a]]` satisfies `f² = a²` but is
+not semisimple. -/
+theorem isSemisimple_of_pow_three_eq_smul {K M : Type*} [Field K] [NeZero (2 : K)]
+    [AddCommGroup M] [Module K M] {f : End K M} {c : K} (hc : c ≠ 0) (h : f ^ 3 = c • f) :
+    f.IsSemisimple := by
+  refine End.isSemisimple_of_squarefree_aeval_eq_zero (p := X * (X ^ 2 - C c)) ?_ ?_
+  · refine (separable_X.mul (separable_X_pow_sub_C c two_ne_zero hc) ?_).squarefree
+    refine ⟨C c⁻¹ * X, -C c⁻¹, ?_⟩
+    have hc' : C c⁻¹ * C c = (1 : K[X]) := by rw [← C_mul, inv_mul_cancel₀ hc, C_1]
+    linear_combination hc'
+  · simp [mul_sub, ← pow_succ', h, Algebra.algebraMap_eq_smul_one]
+
 end TauCeti
 
 namespace Module.End
@@ -100,6 +119,26 @@ theorem IsFinitelySemisimple.rootMultiplicity_charpoly {f : End K V}
     (hf : f.IsFinitelySemisimple) (μ : K) :
     f.charpoly.rootMultiplicity μ = finrank K (f.eigenspace μ) := by
   rw [← LinearMap.finrank_maxGenEigenspace_eq, hf.maxGenEigenspace_eq_eigenspace]
+
+open Polynomial in
+/-- **A semisimple endomorphism is killed by exactly the polynomials vanishing at its
+eigenvalues**, over an algebraically closed field: such an endomorphism is diagonalizable, and
+`p(f)` acts on the `μ`-eigenspace by the scalar `p(μ)`. -/
+theorem IsSemisimple.aeval_eq_zero_iff [IsAlgClosed K] {f : End K V} (hf : f.IsSemisimple)
+    {p : K[X]} : aeval f p = 0 ↔ ∀ μ, f.HasEigenvalue μ → p.IsRoot μ := by
+  refine ⟨fun h μ hμ ↦ (isRoot_of_hasEigenvalue hμ).dvd (minpoly.dvd K f h), fun h ↦ ?_⟩
+  refine LinearMap.ext fun v ↦ ?_
+  have hv : v ∈ ⨆ μ, f.eigenspace μ := hf.iSup_eigenspace_eq_top ▸ Submodule.mem_top
+  induction hv using Submodule.iSup_induction' with
+  | mem μ v hv =>
+    rw [mem_eigenspace_iff] at hv
+    rcases eq_or_ne v 0 with rfl | hv₀
+    · simp
+    rw [aeval_apply_of_mem_apply_eq_smul hv,
+      (h μ (hasEigenvalue_of_hasEigenvector ⟨mem_eigenspace_iff.mpr hv, hv₀⟩)).eq_zero,
+      zero_smul, LinearMap.zero_apply]
+  | zero => simp
+  | add v w _ _ hv hw => simp [hv, hw]
 
 open Polynomial in
 /-- For a semisimple endomorphism `f` and a polynomial `p`, the endomorphism `p(f)` is semisimple,

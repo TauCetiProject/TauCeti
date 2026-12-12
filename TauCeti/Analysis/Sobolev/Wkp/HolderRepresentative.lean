@@ -10,7 +10,7 @@ public import TauCeti.Analysis.Sobolev.Wkp.Basic
 import Mathlib.Analysis.InnerProductSpace.PiL2
 import TauCeti.Analysis.Holder.Jet.Bounds
 import TauCeti.Analysis.Normed.Module.Multilinear.Basic
-import TauCeti.Analysis.Sobolev.Wkp.LineDeriv
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Basic
 import TauCeti.Analysis.Sobolev.WeakDeriv.Classical
 
 /-!
@@ -23,7 +23,7 @@ for every `j`, each `u ∈ W^{j+1,p}(Ω)` agrees almost everywhere on `Ω` with 
 `Cʲ` on `Ω`, whose derivatives of every order `i ≤ j` are bounded and `α`-Hölder on `Ω`, with
 bounds linear in the norm of `u`. No boundedness or boundary regularity of `Ω` is assumed beyond
 the existence of the embeddings; the Lipschitz-domain case is
-`TauCeti.Wkp.exists_contDiffOn_holderOnWith_iteratedFDeriv_of_isLipschitzDomainWith_image`.
+`TauCeti.Wkp.exists_contDiffOn_holderOnWith_iteratedFDeriv_of_isLipschitzDomain`.
 On the whole space the representative lies in the Banach space `C_b^{j,α}(F)` of
 `TauCeti.CkHolderSpace`, and depends linearly and boundedly on `u`
 (`TauCeti.Wkp.toCkHolderSpaceL`).

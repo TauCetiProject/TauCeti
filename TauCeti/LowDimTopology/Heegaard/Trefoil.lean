@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LowDimTopology.Heegaard.Knot.EulerCharacteristic
+public import TauCeti.LowDimTopology.Heegaard.Knot.CurveHomology
+public import TauCeti.LowDimTopology.Heegaard.Knot.Homology
+public import TauCeti.LowDimTopology.Heegaard.Knot.SeifertClass
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.Qify
@@ -102,11 +104,20 @@ with the absolute grading of `HF̂(S³)`, is not formalized here.
   `T - 1 + T⁻¹`.
 * `TauCeti.HeegaardRegionSystem.eq_trefoilAlexanderGrading_of_isKnotGrading`: the symmetric
   Alexander grading is unique.
+* `TauCeti.HeegaardRegionSystem.finrank_hatHomology_trefoil` and
+  `TauCeti.HeegaardRegionSystem.finsum_finrank_hatHomologyGrading_piece_smul_trefoil`: `HFK̂` has
+  rank three and graded Euler characteristic `T - 1 + T⁻¹`.
 * `TauCeti.HeegaardRegionSystem.isAlexanderFunction_trefoil`: the Alexander gradings `1`, `-1`,
   `0` satisfy the hypothesis of the Alexander filtration
   of the hat complex of the diagram pointed at `w`.
 * `TauCeti.HeegaardRegionSystem.hatCoefficient_trefoil_zero_two`: in that complex the bigon
   `B_z` gives a coefficient one from `x₀` to `x₂`, lowering the Alexander grading by one.
+* `TauCeti.HeegaardRegionSystem.knotEpsilon_trefoil_zero_two` and
+  `TauCeti.HeegaardRegionSystem.knotEpsilon_trefoil_zero_two_ne_zero`: in the knot complement the
+  class of `x₀` and `x₂` is the meridian, which has infinite order
+  (`TauCeti.HeegaardRegionSystem.not_isOfFinAddOrder_knotMeridian_trefoil`).
+* `TauCeti.HeegaardRegionSystem.existsUnique_isSeifertClass_trefoil`: the diagram has
+  `CurveHomology` zero, like `H₁(S³)`, and exactly one Seifert class.
 
 ## References
 
@@ -518,6 +529,35 @@ theorem eq_trefoilAlexanderGrading_of_isKnotGrading {M A : (trefoil ![1, 2]).Gen
     simp only [map_add, map_sub, invert_T, map_one, neg_neg]
     abel
 
+/-! ### Hat knot Floer homology -/
+
+/-- The hat knot Floer differential of the trefoil diagram squares to zero, since it vanishes. -/
+theorem hatDifferential_trefoil_comp_self_eq_zero (χ : Fin 3 → ℤ) :
+    (trefoil ![1, 2]).hatDifferential χ ∘ₗ (trefoil ![1, 2]).hatDifferential χ = 0 := by
+  rw [hatDifferential_trefoil, LinearMap.zero_comp]
+
+/-- **`HFK̂` of the trefoil diagram has rank three.** The hat knot Floer differential vanishes, so
+the homology is the chain group, spanned by the three generators. -/
+theorem finrank_hatHomology_trefoil (χ : Fin 3 → ℤ) :
+    Module.finrank (ZMod 2)
+      ((trefoil ![1, 2]).hatHomology χ (hatDifferential_trefoil_comp_self_eq_zero χ)) = 3 := by
+  rw [(((trefoil ![1, 2]).hatDifferential χ).homologyEquivOfEqZero _
+      (hatDifferential_trefoil χ)).finrank_eq,
+    Module.finrank_finsupp_self, Fintype.card_congr (trefoilGeneratorEquiv _).symm,
+    Fintype.card_fin]
+
+/-- **The graded Euler characteristic of `HFK̂` of the trefoil diagram is `T - 1 + T⁻¹`.** For the
+bigrading of hat knot Floer homology by the Maslov gradings `0`, `-2`, `-1` and the Alexander
+gradings `1`, `-1`, `0` of `x₀`, `x₁`, `x₂`, the Laurent polynomial
+`∑_{m, a} (-1)^m dim HFK̂_m(a) T^a` is the symmetrized Alexander polynomial of the trefoil. -/
+theorem finsum_finrank_hatHomologyGrading_piece_smul_trefoil :
+    ∑ᶠ p : ℤ × ℤ, Module.finrank (ZMod 2)
+        ((isKnotGrading_trefoil.hatHomologyGrading
+          (hatDifferential_trefoil_comp_self_eq_zero 1)).piece p) •
+        (p.1.negOnePow • T p.2 : ℤ[T;T⁻¹]) =
+      T 1 - 1 + T (-1) := by
+  rw [IsKnotGrading.finsum_finrank_hatHomologyGrading_piece_smul, gradedEulerChar_trefoil]
+
 end KnotEulerCharacteristic
 
 /-! ### The Alexander filtration -/
@@ -565,6 +605,62 @@ theorem hatCoefficient_trefoil_zero_two :
       1 :=
   (hatCoefficient_eq_one_iff_of_periodicDomains_eq_bot periodicDomains_trefoil).mpr
     ⟨_, single_two_mem_hatDomains_trefoil⟩
+
+/-! ### The classes of the generators in the knot complement -/
+
+/-- The meridian of the trefoil diagram has infinite order: `w` and `z` lie in the different
+bigons `B_w` and `B_z`, and the periodic Alexander values vanish. -/
+theorem not_isOfFinAddOrder_knotMeridian_trefoil :
+    ¬IsOfFinAddOrder ((trefoil ![1, 2]).knotMeridian 0 1) := by
+  rw [isOfFinAddOrder_knotMeridian_iff (by simp), periodicAlexanderValues_trefoil, not_not]
+
+/-- The bigon `B_z` from `x₀` to `x₂` has multiplicity one at `z` and zero at `w`, so the class of
+`x₀` and `x₂` in the knot complement is the meridian. -/
+theorem knotEpsilon_trefoil_zero_two :
+    (trefoil ![1, 2]).knotEpsilon 0 1 (trefoilGenerator _ 0) (trefoilGenerator _ 2) =
+      (trefoil ![1, 2]).knotMeridian 0 1 := by
+  have h : (Pi.single 2 1 : Fin 3 → ℤ) ((trefoil ![1, 2]).basepoint 1) -
+      (Pi.single 2 1 : Fin 3 → ℤ) ((trefoil ![1, 2]).basepoint 0) = 1 := by
+    simp [trefoil_basepoint]
+  rw [isDomainBetween_trefoil_single_two.knotEpsilon_eq, h, one_smul]
+
+/-- **The class in the knot complement separates generators of the trefoil.** The generators `x₀`
+and `x₂` have the same class `ε(x₀, x₂) = 0` in `H₁(S³)`, being joined by the bigon `B_z`, but
+different classes in the knot complement, since the bigon meets `z`. -/
+theorem knotEpsilon_trefoil_zero_two_ne_zero :
+    (trefoil ![1, 2]).knotEpsilon 0 1 (trefoilGenerator _ 0) (trefoilGenerator _ 2) ≠ 0 := by
+  rw [knotEpsilon_trefoil_zero_two]
+  exact fun h => not_isOfFinAddOrder_knotMeridian_trefoil (h ▸ IsOfFinAddOrder.zero)
+
+/-! ### The Seifert class -/
+
+/-- The curve homology of the trefoil diagram vanishes, as `H₁(S³) = 0` does. -/
+instance : Subsingleton (trefoil b).CurveHomology := by
+  -- every cycle `(a, b)` of `α ∪ β` differs from the boundary of the domain with multiplicities
+  -- `0`, `a₁ - a₀`, `a₀ - a₂` by a combination of whole curves
+  refine subsingleton_of_forall_eq 0 fun x => ?_
+  obtain ⟨⟨c, hc⟩, rfl⟩ := CurveHomology.mk_surjective _ x
+  rw [CurveHomology.mk_eq_zero_iff, mem_arcRelations_iff]
+  -- the cycle condition says that `a + b` is constant along the common cyclic order of the points
+  have hcyc (j : Fin 3) := congrFun (mem_arcCycles_iff.mp hc) j
+  simp only [Pi.add_apply, alphaArcBoundary_apply, betaArcBoundary_apply,
+    trefoil_alphaNext_symm_apply, trefoil_betaNext_symm_apply, Pi.zero_apply] at hcyc
+  have h0 : c.1 2 - c.1 0 + (c.2 2 - c.2 0) = 0 := by simpa [neg_one_fin_three] using hcyc 0
+  have h1 : c.1 0 - c.1 1 + (c.2 0 - c.2 1) = 0 := by simpa using hcyc 1
+  refine ⟨![0, c.1 1 - c.1 0, c.1 0 - c.1 2], mem_curveCycles_iff_exists.mpr
+    ⟨⟨fun _ => c.1 0, fun p => ?_⟩, ⟨fun _ => c.2 0, fun p => ?_⟩⟩⟩ <;>
+  fin_cases p <;>
+  simp [trefoil_alphaLeft, trefoil_alphaRight, trefoil_betaLeft, trefoil_betaRight] <;>
+  omega
+
+/-- **The Seifert class of the trefoil.** The trefoil diagram has exactly one Seifert class. -/
+theorem existsUnique_isSeifertClass_trefoil :
+    ∃! φ, (trefoil ![1, 2]).IsSeifertClass 0 1 φ := by
+  -- one exists since the meridian has infinite order and `CurveHomology` vanishes, and it is
+  -- unique since `CurveHomology` is torsion
+  obtain ⟨φ, hφ⟩ := exists_isSeifertClass_iff.mpr not_isOfFinAddOrder_knotMeridian_trefoil
+  exact ⟨φ, hφ, fun φ' hφ' => (hφ.eq_of_isAddTorsion hφ' fun c =>
+    Subsingleton.elim c 0 ▸ IsOfFinAddOrder.zero).symm⟩
 
 end HeegaardRegionSystem
 

@@ -17,13 +17,16 @@ has an affine open neighbourhood `W` on which the map `Γ(Y, ⊤) → Γ(X, W)` 
 standard smooth of relative dimension `n`. The defining charts of `SmoothOfRelativeDimension n`
 only provide this over some affine open of `Y`; shrinking them to basic opens and using that
 standard smoothness is stable under localization away from an element brings the source of the
-ring map up to all of `Y`.
+ring map up to all of `Y`. For `Y = Spec R`, `W` can moreover be chosen inside any given open of
+`X`, and the sections over `W` then form a standard smooth `R`-algebra.
 
 A smooth morphism has, around every point, standard smooth charts of some relative dimension,
 so it is smooth of some relative dimension on an open neighbourhood of every point. Smoothness of
 fixed relative dimension is local on the source and on the target.
 It also records that smoothness on an open subscheme `U ⊆ X` yields standard smooth charts of
-`f` itself around the points of `U`, as for the smooth locus of a family of curves.
+`f` itself around the points of `U`, as for the smooth locus of a family of curves, and that the
+spectrum of a standard smooth `ℤ`-algebra of relative dimension `n` (or its `ULift`) is smooth of
+relative dimension `n` over the terminal scheme.
 
 ## Main declarations
 
@@ -37,8 +40,18 @@ It also records that smoothness on an open subscheme `U ⊆ X` yields standard s
 * `SmoothOfRelativeDimension.exists_isStandardSmoothOfRelativeDimension_appLE_top`, in Mathlib's
   `AlgebraicGeometry` namespace: standard smooth charts whose ring map starts at the global
   sections of the affine target.
+* `SmoothOfRelativeDimension.exists_isAffineOpen_isStandardSmoothOfRelativeDimension`: for
+  `f : X ⟶ Spec R` smooth of relative dimension `n`, every point of an open `U` of `X` has an
+  affine open neighbourhood inside `U` whose sections form a standard smooth `R`-algebra of
+  relative dimension `n`.
 * `SmoothOfRelativeDimension.exists_isStandardSmoothOfRelativeDimension_of_comp_ι`: standard
   smooth charts of `f` inside an open `U ⊆ X` on which `f` is smooth.
+* `SmoothOfRelativeDimension.terminal_from_Spec` and
+  `SmoothOfRelativeDimension.terminal_from_Spec_ulift`: if `R` is standard smooth of relative
+  dimension `n` over `ℤ`, then `Spec R` (and `Spec (ULift R)`) is smooth of relative dimension `n`
+  over the terminal scheme.
+* `TauCeti.AlgebraicGeometry.smooth_baseRingToStructurePresheaf_app`: for a scheme smooth over
+  `Spec R`, the ring of functions on an affine open is a smooth `R`-algebra.
 
 ## References
 
@@ -52,7 +65,7 @@ than from a chart of a second smooth morphism.
 
 public section
 
-open CategoryTheory AlgebraicGeometry Opposite TopologicalSpace RingHom
+open CategoryTheory Limits AlgebraicGeometry Opposite TopologicalSpace RingHom
 
 namespace AlgebraicGeometry.Scheme.Hom
 
@@ -106,12 +119,16 @@ end AlgebraicGeometry.Scheme.Hom
 
 namespace AlgebraicGeometry.SmoothOfRelativeDimension
 
-universe u
+universe u v
 
 /-- Smoothness of fixed relative dimension is local on the source. -/
 instance {n : ℕ} : IsZariskiLocalAtSource (@SmoothOfRelativeDimension.{u} n) :=
   HasRingHomProperty.instIsZariskiLocalAtSource (P := @SmoothOfRelativeDimension n)
     (Q := RingHom.Locally (@IsStandardSmoothOfRelativeDimension n))
+
+/-- Smoothness of fixed relative dimension respects isomorphisms. -/
+instance {n : ℕ} : MorphismProperty.RespectsIso (@SmoothOfRelativeDimension.{u} n) :=
+  MorphismProperty.IsStableUnderBaseChange.respectsIso
 
 /-- Smoothness of fixed relative dimension is local on the target. -/
 instance {n : ℕ} : IsZariskiLocalAtTarget (@SmoothOfRelativeDimension.{u} n) :=
@@ -146,6 +163,31 @@ theorem exists_isStandardSmoothOfRelativeDimension_appLE_top
   exact (isStandardSmoothOfRelativeDimension_stableUnderCompositionWithLocalizationAway n).left
     _ r _ hf₁
 
+/-- If `f : X ⟶ Spec R` is smooth of relative dimension `n`, then every point of an open `U` of `X`
+has an affine open neighbourhood `W ≤ U` whose sections form a standard smooth `R`-algebra of
+relative dimension `n`: shrink a standard smooth chart of `f` to a basic open inside `U`, a
+localization away from an element. -/
+theorem exists_isAffineOpen_isStandardSmoothOfRelativeDimension {R : Type u} [CommRing R]
+    {X : Scheme.{u}} (f : X ⟶ Spec (.of R)) (n : ℕ) [SmoothOfRelativeDimension n f]
+    {U : X.Opens} {x : X} (hx : x ∈ U) :
+    ∃ W : X.Opens, IsAffineOpen W ∧ x ∈ W ∧ W ≤ U ∧
+      let := f.sectionsAlgebra W
+      Algebra.IsStandardSmoothOfRelativeDimension n R Γ(X, W) := by
+  obtain ⟨⟨V, hV⟩, hxV, hstd⟩ := exists_isStandardSmoothOfRelativeDimension_appLE_top f n x
+  obtain ⟨g, hgU, hxg⟩ := hV.exists_basicOpen_le ⟨x, hx⟩ hxV
+  refine ⟨X.basicOpen g, hV.basicOpen g, hxg, hgU, ?_⟩
+  let := f.sectionsAlgebra (X.basicOpen g)
+  have : IsLocalization.Away g Γ(X, X.basicOpen g) := hV.isLocalization_basicOpen g
+  -- the structure map is `R ≅ Γ(Spec R, ⊤) → Γ(X, V) → Γ(X, D(g))`, standard smooth of relative
+  -- dimensions `0`, `n` and `0`
+  have h₁ := isStandardSmoothOfRelativeDimension_respectsIso.right _
+    (Scheme.ΓSpecIso (.of R)).commRingCatIsoToRingEquiv.symm hstd
+  have h := (isStandardSmoothOfRelativeDimension_stableUnderCompositionWithLocalizationAway
+    n).right Γ(X, X.basicOpen g) g _ h₁
+  rw [← isStandardSmoothOfRelativeDimension_algebraMap, f.algebraMap_sections,
+    ← f.appLE_map le_top (homOfLE (X.basicOpen_le g)).op]
+  exact h
+
 /-- If `f : X ⟶ Y` restricted to an open subscheme `U ⊆ X` is smooth of relative dimension `n`,
 then every point of `U` has an affine open neighbourhood `V ⊆ U` lying over an affine open `W`
 of `Y` such that `Γ(Y, W) → Γ(X, V)` is standard smooth of relative dimension `n`. -/
@@ -167,6 +209,34 @@ theorem exists_isStandardSmoothOfRelativeDimension_of_comp_ι {X Y : Scheme.{u}}
     rw [Scheme.Hom.appIso_hom', Scheme.Hom.appLE_comp_appLE]
   rw [heq] at h
   exact (isStandardSmoothOfRelativeDimension_respectsIso (n := n)).cancel_right_isIso _ _ |>.mp h
+
+/-- If a commutative ring `R` is standard smooth of relative dimension `n` over `ℤ`, then `Spec R`
+is smooth of relative dimension `n` over the terminal scheme. -/
+theorem terminal_from_Spec (R : CommRingCat.{u}) (n : ℕ) [Algebra ℤ R]
+    [Algebra.IsStandardSmoothOfRelativeDimension n ℤ R] :
+    SmoothOfRelativeDimension n (terminal.from (Spec R)) := by
+  let g : CommRingCat.of (ULift.{u} ℤ) ⟶ R :=
+    CommRingCat.ofHom ((algebraMap ℤ R).comp ULift.ringEquiv.toRingHom)
+  have hg : g.hom.IsStandardSmoothOfRelativeDimension n := by
+    rw [CommRingCat.hom_ofHom]
+    exact ((isStandardSmoothOfRelativeDimension_algebraMap n).mpr inferInstance).comp
+      (.equiv (ULift.ringEquiv : ULift.{u} ℤ ≃+* ℤ))
+  have : SmoothOfRelativeDimension n (Spec.map g) :=
+    (HasRingHomProperty.Spec_iff (P := @SmoothOfRelativeDimension n)).mpr
+      (locally_of isStandardSmoothOfRelativeDimension_respectsIso _ hg)
+  have := isIso_of_isTerminal specULiftZIsTerminal.{u} terminalIsTerminal (terminal.from _)
+  rw [← terminal.comp_from (Spec.map g)]
+  exact (MorphismProperty.cancel_right_of_respectsIso
+    (P := @SmoothOfRelativeDimension.{u} n) (Spec.map g) _).mpr inferInstance
+
+/-- If a commutative ring `R` is standard smooth of relative dimension `n` over `ℤ`, then
+`Spec (ULift R)` is smooth of relative dimension `n` over the terminal scheme. -/
+theorem terminal_from_Spec_ulift {R : Type v} [CommRing R] [Algebra ℤ R] (n : ℕ)
+    [Algebra.IsStandardSmoothOfRelativeDimension n ℤ R] :
+    SmoothOfRelativeDimension n (terminal.from (Spec (.of (ULift.{u} R)))) := by
+  have : Algebra.IsStandardSmoothOfRelativeDimension n ℤ (ULift.{u} R) :=
+    .of_algEquiv n (.ofCommutes ULift.ringEquiv.symm fun _ ↦ by simp only [eq_intCast, map_intCast])
+  exact terminal_from_Spec (.of (ULift.{u} R)) n
 
 end AlgebraicGeometry.SmoothOfRelativeDimension
 
@@ -190,5 +260,14 @@ lemma exists_isStandardSmoothOfRelativeDimension (n : ℕ)
   rw [Scheme.baseRingToStructurePresheaf_app_eq_appLE, CommRingCat.hom_comp]
   exact (isStandardSmoothOfRelativeDimension_respectsIso (n := n)).right _
     (Scheme.ΓSpecIso (.of R)).symm.commRingCatIsoToRingEquiv h
+
+/-- For a scheme smooth over `Spec R`, the ring of functions on any affine open is a smooth
+`R`-algebra: the base-ring map `R → Γ(X, U)` is smooth. -/
+lemma smooth_baseRingToStructurePresheaf_app [Smooth (X ↘ Spec (.of R))] {U : X.Opens}
+    (hU : IsAffineOpen U) : ((X.baseRingToStructurePresheaf R).app (op U)).hom.Smooth := by
+  rw [Scheme.baseRingToStructurePresheaf_app_eq_appLE, CommRingCat.hom_comp]
+  exact (RingHom.Smooth.of_bijective
+    (ConcreteCategory.bijective_of_isIso (Scheme.ΓSpecIso (.of R)).inv)).comp
+      ((X ↘ Spec (.of R)).smooth_appLE (isAffineOpen_top _) hU le_top)
 
 end TauCeti.AlgebraicGeometry

@@ -12,8 +12,11 @@ public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 import Mathlib.Analysis.Calculus.ContDiff.Deriv
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.Distribution.TestFunction
+import TauCeti.Analysis.Calculus.Taylor.OrderOne
+import TauCeti.Analysis.Distribution.TestFunction.Integral
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Primitive
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.Triangle
 import TauCeti.Topology.Order.ProjIcc
 
 /-!
@@ -46,8 +49,6 @@ which are close to `f x` and `f y` by continuity.
 
 ## Main declarations
 
-* `ContDiff.exists_contDiff_deriv_eq_of_integral_eq_zero`: the primitive of a test function on
-  an interval with total integral zero is a test function on the interval.
 * `MeasureTheory.LocallyIntegrableOn.exists_ae_eq_const_Ioo_of_integral_deriv_smul_eq_zero`:
   **the du Bois-Reymond lemma**.
 * `ContinuousOn.exists_eqOn_const_Ioo_of_integral_deriv_smul_eq_zero`: its form for continuous
@@ -68,61 +69,24 @@ which are close to `f x` and `f y` by continuity.
   and `C¹` regularity from test-function interval integrals on `(a, b)`.
 * `ContinuousOn.monotoneOn_of_integral_deriv_mul_nonpos`: a continuous function with nonnegative
   distributional derivative is monotone.
+* `TauCeti.ae_eq_setIntegral_sub_smul_of_forall_setIntegral_deriv_deriv_smul_eq`: a weak solution
+  of `a'' = b` on `[t₀, T]` with zero Cauchy data at `t₀` satisfies
+  `a(t) = ∫_{(t₀,t]} (t - s) b(s) ds` for almost every `t ∈ [t₀, T]`.
+
+## Second-order equations with Cauchy data
+
+A function `a` integrable on `[t₀, T]` solves `a'' = b` with `a(t₀) = a'(t₀) = 0` weakly when
+`∫_{[t₀,T]} θ'' a = ∫_{[t₀,T]} θ b` for every smooth `θ` with `θ(T) = θ'(T) = 0`:
+integrating by parts twice, the boundary terms at `T` vanish with `θ`, and those at `t₀` with the
+Cauchy data. Then `a(t) = ∫_{(t₀,t]} (t - s) b(s) ds` almost everywhere. Every smooth `g` is
+`θ''` for the smooth second primitive `θ(t) = ∫_t^T (s - t) g(s) ds`
+(`ContDiff.contDiff_integral_sub_smul`), and Fubini's theorem on the triangle
+`t₀ ≤ t ≤ s ≤ T` turns `∫ θ b` into `∫ g A` with `A(s) = ∫_{(t₀,s]} (s - t) b(t) dt`
+(`TauCeti.setIntegral_integral_sub_smul_smul_eq`). So `∫ g (a - A) = 0` for every test function
+`g` on `(t₀, T)`, and the zeroth-order lemma applies.
 -/
 
 public section
-
-namespace TauCeti
-
-open MeasureTheory Set Filter Topology _root_.intervalIntegral
-open scoped ContDiff
-
-/-- **The primitive of a mean-zero test function is a test function.** If `φ : ℝ → ℝ` is smooth
-with `tsupport φ ⊆ Ioo a b` and `∫ φ = 0`, then `φ` is the derivative of a smooth function `ψ` with
-`tsupport ψ ⊆ Ioo a b`. Such a `ψ` has compact support, since `Ioo a b` is bounded. -/
-theorem _root_.ContDiff.exists_contDiff_deriv_eq_of_integral_eq_zero {a b : ℝ} {φ : ℝ → ℝ}
-    (hφ : ContDiff ℝ ∞ φ) (hφs : tsupport φ ⊆ Ioo a b) (hint : ∫ x, φ x = 0) :
-    ∃ ψ : ℝ → ℝ, ContDiff ℝ ∞ ψ ∧ tsupport ψ ⊆ Ioo a b ∧ deriv ψ = φ := by
-  have hφc : Continuous φ := hφ.continuous
-  have hφ0 : ∀ x, x ∉ Ioo a b → φ x = 0 := fun x hx ↦
-    image_eq_zero_of_notMem_tsupport fun h ↦ hx (hφs h)
-  rcases le_or_gt b a with hba | hab
-  · -- The interval is empty, so `φ = 0` and `ψ = 0` works.
-    have hφ0' : φ = 0 := funext fun x ↦ hφ0 x (by simp [Ioo_eq_empty (not_lt.mpr hba)])
-    exact ⟨0, contDiff_const, by simp, by simp [hφ0']⟩
-  -- The primitive of `φ` based at `a`.
-  set ψ : ℝ → ℝ := fun t ↦ ∫ s in a..t, φ s
-  have hderiv : ∀ t, HasDerivAt ψ (φ t) t := fun t ↦
-    integral_hasDerivAt_right (hφc.intervalIntegrable _ _) (hφc.stronglyMeasurableAtFilter _ _)
-      hφc.continuousAt
-  have hψd : deriv ψ = φ := funext fun t ↦ (hderiv t).deriv
-  have hψ : ContDiff ℝ ∞ ψ :=
-    contDiff_infty_iff_deriv.mpr ⟨fun t ↦ (hderiv t).differentiableAt, hψd ▸ hφ⟩
-  -- `φ` vanishes near both endpoints, so the primitive vanishes near them as well.
-  obtain ⟨εa, hεa, hφa⟩ := Metric.eventually_nhds_iff.mp
-    (notMem_tsupport_iff_eventuallyEq.mp fun h ↦ (hφs h).1.ne rfl)
-  obtain ⟨εb, hεb, hφb⟩ := Metric.eventually_nhds_iff.mp
-    (notMem_tsupport_iff_eventuallyEq.mp fun h ↦ (hφs h).2.ne rfl)
-  have hleft : ∀ t, t < a + εa → ψ t = 0 := fun t ht ↦
-    integral_eq_zero_of_lt_add (fun x hx ↦ hφ0 x fun h ↦ h.1.not_ge hx) hφa ht
-  have hright : ∀ t, b - εb < t → ψ t = 0 := fun t ht ↦ by
-    -- The integral over the whole interval is `∫ φ = 0`, and the integral from `t` to `b` vanishes
-    -- by the left-endpoint argument applied to `φ` reflected about `0`.
-    have hab0 : ∫ s in a..b, φ s = 0 := by
-      rw [integral_of_le hab.le, setIntegral_eq_integral_of_forall_compl_eq_zero fun s hs ↦
-        hφ0 s fun h ↦ hs (mem_Ioc.mpr ⟨h.1, h.2.le⟩), hint]
-    have htb : ∫ s in t..b, φ s = 0 := by
-      rw [← neg_neg t, ← neg_neg b, ← integral_comp_neg]
-      exact integral_eq_zero_of_lt_add (fun x hx ↦ hφ0 _ fun h ↦ h.2.not_ge (le_neg.mp hx))
-        (fun y hy ↦ hφb (by rwa [← dist_neg_neg, neg_neg])) (by linarith)
-    have := integral_add_adjacent_intervals (hφc.intervalIntegrable (μ := volume) a t)
-      (hφc.intervalIntegrable t b)
-    rwa [htb, add_zero, hab0] at this
-  have hsupp : tsupport ψ ⊆ Icc (a + εa) (b - εb) := closure_minimal
-    (fun t ht ↦ ⟨not_lt.mp fun h ↦ ht (hleft t h), not_lt.mp fun h ↦ ht (hright t h)⟩) isClosed_Icc
-  exact ⟨ψ, hψ, hsupp.trans (Icc_subset_Ioo (lt_add_of_pos_right a hεa) (sub_lt_self b hεb)), hψd⟩
-
-end TauCeti
 
 namespace MeasureTheory.LocallyIntegrableOn
 
@@ -144,36 +108,22 @@ theorem exists_ae_eq_const_Ioo_of_integral_deriv_smul_eq_zero
   have hint : ∀ g : ℝ → ℝ, ContDiff ℝ ∞ g → HasCompactSupport g → tsupport g ⊆ Ioo a b →
       Integrable fun x ↦ g x • f x := fun g hg hgc hgs ↦
     TestFunction.integrable_smul (Ω := ⟨Ioo a b, isOpen_Ioo⟩) ⟨g, hg, hgc, hgs⟩ hf
-  -- A normalized bump function supported in the interval.
-  let β : ContDiffBump ((a + b) / 2) := ⟨(b - a) / 8, (b - a) / 4, by linarith, by linarith⟩
-  have hrOut : β.rOut = (b - a) / 4 := rfl
-  set ρ : ℝ → ℝ := β.normed volume with hρ_def
-  have hρ : ContDiff ℝ ∞ ρ := β.contDiff_normed
-  have hρc : HasCompactSupport ρ := β.hasCompactSupport_normed
-  have hρs : tsupport ρ ⊆ Ioo a b := by
-    rw [hρ_def, β.tsupport_normed_eq, hrOut, Real.closedBall_eq_Icc]
-    exact Icc_subset_Ioo (by linarith) (by linarith)
-  have hρint : ∫ x, ρ x = 1 := β.integral_normed
+  obtain ⟨ρ, hρs, -, hρint⟩ := TestFunction.exists_nonneg_integral_eq_one
+    (Ω := ⟨Ioo a b, isOpen_Ioo⟩) (n := ⊤) (μ := (volume : Measure ℝ))
+    isOpen_Ioo (nonempty_Ioo.mpr hab) Subset.rfl
   refine ⟨∫ x, ρ x • f x, ?_⟩
   -- Every test function on the interval is orthogonal to `f - c`.
   have key : ∀ g : ℝ → ℝ, ContDiff ℝ ∞ g → HasCompactSupport g → tsupport g ⊆ Ioo a b →
       ∫ x, g x • (f x - ∫ y, ρ y • f y) = 0 := by
     intro g hg hgc hgs
     have hgi : Integrable g := hg.continuous.integrable_of_hasCompactSupport hgc
-    have hρi : Integrable ρ := hρ.continuous.integrable_of_hasCompactSupport hρc
-    set φ : ℝ → ℝ := fun x ↦ g x - (∫ y, g y) * ρ x with hφ_def
-    have hφ : ContDiff ℝ ∞ φ := hg.sub (contDiff_const.mul hρ)
-    have hφs : tsupport φ ⊆ Ioo a b :=
-      (tsupport_sub _ _).trans (union_subset hgs (tsupport_mul_subset_right.trans hρs))
-    have hφint : ∫ x, φ x = 0 := by
-      simp only [hφ_def]
-      rw [integral_sub hgi (hρi.const_mul _), MeasureTheory.integral_const_mul, hρint, mul_one,
-        sub_self]
-    obtain ⟨ψ, hψ, hψs, hψd⟩ := hφ.exists_contDiff_deriv_eq_of_integral_eq_zero hφs hφint
+    obtain ⟨ψ, hψ, hψs, hψd⟩ :=
+      hg.exists_contDiff_deriv_eq_sub_integral_mul hgs ρ.contDiff hρs hρint
     have h0 := h ψ hψ hψs
     rw [hψd] at h0
-    simp only [hφ_def, sub_smul, mul_smul] at h0
-    have hρf : Integrable fun x ↦ (∫ y, g y) • ρ x • f x := (hint ρ hρ hρc hρs).smul _
+    simp only [sub_smul, mul_smul] at h0
+    have hρf : Integrable fun x ↦ (∫ y, g y) • ρ x • f x :=
+      (ρ.integrable_smul hf).smul _
     rw [integral_sub (hint g hg hgc hgs) hρf, MeasureTheory.integral_smul, sub_eq_zero] at h0
     simp only [smul_sub]
     rw [integral_sub (hint g hg hgc hgs) (hgi.smul_const _), _root_.integral_smul_const, h0,
@@ -566,5 +516,55 @@ theorem _root_.ContinuousOn.contDiffOn_one_Icc_of_integral_deriv_smul_add_eq_zer
   exact ((contDiff_const (c := c)).add hG).contDiffOn.congr fun t ht ↦ sub_eq_iff_eq_add.mp <|
     hc.of_subset_closure (hf.sub hG.continuous.continuousOn) continuousOn_const
       Ioo_subset_Icc_self (closure_Ioo hab.ne).ge ht
+
+/-! ### Second-order equations with Cauchy data at the left endpoint -/
+
+section CauchyData
+
+open MeasureTheory Set Filter Topology _root_.intervalIntegral
+open scoped ContDiff
+
+variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F]
+
+/-- **Weak solutions of `a'' = b` with zero Cauchy data at the left endpoint.** Let `a, b` be
+integrable on `[t₀, T]`. If
+
+`∫_{[t₀,T]} θ''(t) a(t) dt = ∫_{[t₀,T]} θ(t) b(t) dt`
+
+for every smooth `θ` with `θ(T) = θ'(T) = 0`, then for almost every `t ∈ [t₀, T]`,
+
+`a(t) = ∫_{(t₀,t]} (t - s) b(s) ds`.
+
+The test functions are not required to vanish near `t₀`: this is what imposes the Cauchy data
+`a(t₀) = a'(t₀) = 0`, which enter the weak formulation through the boundary terms
+`θ(t₀) a'(t₀) - θ'(t₀) a(t₀)` of the integration by parts. -/
+theorem ae_eq_setIntegral_sub_smul_of_forall_setIntegral_deriv_deriv_smul_eq {a b : ℝ → F}
+    {t₀ T : ℝ} (ha : IntegrableOn a (Icc t₀ T)) (hb : IntegrableOn b (Icc t₀ T))
+    (h : ∀ θ : ℝ → ℝ, ContDiff ℝ ∞ θ → θ T = 0 → deriv θ T = 0 →
+      ∫ t in Icc t₀ T, deriv (deriv θ) t • a t = ∫ t in Icc t₀ T, θ t • b t) :
+    ∀ᵐ t ∂volume.restrict (Icc t₀ T), a t = ∫ s in Ioc t₀ t, (t - s) • b s := by
+  set A : ℝ → F := fun t ↦ ∫ s in Ioc t₀ t, (t - s) • b s
+  have hA : IntegrableOn A (Icc t₀ T) := integrableOn_setIntegral_Ioc_sub_smul hb
+  -- `a - A` vanishes against every test function on `(t₀, T)`, tested through the second
+  -- primitive `θ(t) = ∫_t^T (s - t) g(s) ds`, which has `θ'' = g`.
+  have key : ∀ g : ℝ → ℝ, ContDiff ℝ ∞ g → HasCompactSupport g → tsupport g ⊆ Ioo t₀ T →
+      ∫ x, g x • (a x - A x) = 0 := by
+    intro g hg _ hgs
+    have hθ := h _ ((hg.contDiff_integral_sub_smul T).of_le le_self_add) (by simp)
+      (by rw [hg.continuous.deriv_integral_sub_smul]; simp)
+    rw [hg.continuous.deriv_integral_sub_smul, funext (hg.continuous.deriv_integral g T),
+      setIntegral_integral_sub_smul_smul_eq hg.continuous.integrableOn_Icc hb] at hθ
+    rw [← setIntegral_eq_integral_of_forall_compl_eq_zero fun x hx ↦ by
+      rw [image_eq_zero_of_notMem_tsupport fun hm ↦ hx (Ioo_subset_Icc_self (hgs hm)), zero_smul]]
+    simp_rw [smul_sub]
+    rw [MeasureTheory.integral_sub (ha.continuousOn_smul hg.continuous.continuousOn isCompact_Icc)
+      (hA.continuousOn_smul hg.continuous.continuousOn isCompact_Icc), hθ, sub_self]
+  have h0 := isOpen_Ioo.ae_eq_zero_of_integral_contDiff_smul_eq_zero
+    (((ha.sub hA).mono_set Ioo_subset_Icc_self).locallyIntegrableOn) key
+  rw [← Measure.restrict_congr_set Ioo_ae_eq_Icc, ae_restrict_iff' measurableSet_Ioo]
+  filter_upwards [h0] with x hx hxI
+  exact sub_eq_zero.1 (hx hxI)
+
+end CauchyData
 
 end TauCeti

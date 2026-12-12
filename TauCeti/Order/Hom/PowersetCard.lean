@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Data.Fintype.Sort
 public import Mathlib.GroupTheory.Perm.Fin
 public import Mathlib.Order.Fin.Basic
 public import Mathlib.Order.Hom.PowersetCard
@@ -12,6 +13,7 @@ public import TauCeti.Data.Set.PowersetCard
 
 import Mathlib.Algebra.BigOperators.Intervals
 import Mathlib.Tactic.FinCases
+import TauCeti.Algebra.BigOperators.Finset.Pairs
 import TauCeti.Data.Finset.Sort
 import TauCeti.GroupTheory.Perm.Inversion
 import TauCeti.Order.Hom.Basic
@@ -19,23 +21,25 @@ import TauCeti.Order.Hom.Basic
 /-!
 # Fixed-cardinality subsets of linear orders
 
-This file collects two enumerations of fixed-cardinality subsets through Mathlib's
+This file collects enumerations of fixed-cardinality subsets through Mathlib's
 `Set.powersetCard.ofFinEmbEquiv`, together with the sum and product formulas for its increasing
 enumeration.
 
-In a linear order, a three-element finite set is listed exactly once as an increasing triple
-`a < b < c`. `Set.powersetCard.ofLtTriple` is this enumeration, an equivalence between the
-increasing triples and `Set.powersetCard I 3`. It is the case `n = 3` of Mathlib's
-`Set.powersetCard.ofFinEmbEquiv`, stated for triples so that sums and products over the
-increasing triples `{t : I × I × I // t.1 < t.2.1 ∧ t.2.1 < t.2.2}` can be compared with sums over
-three-element sets. For instance, a finite linear order with `n` elements has `n.choose 3`
-increasing triples.
+In a linear order, a two-element finite set is listed once as an increasing pair `a < b`
+(`Set.powersetCard.ofLtPair`), and a three-element finite set is listed once as an increasing
+triple `a < b < c` (`Set.powersetCard.ofLtTriple`), the cases `n = 2` and `n = 3` of Mathlib's
+`Set.powersetCard.ofFinEmbEquiv`. They identify `{p : I × I // p.1 < p.2}` with
+`Set.powersetCard I 2` and `{t : I × I × I // t.1 < t.2.1 ∧ t.2.1 < t.2.2}` with
+`Set.powersetCard I 3`, so sums and products over increasing pairs or triples can be compared with
+sums over two- or three-element sets. For instance, a finite linear order with `n` elements has
+`n.choose 3` increasing triples.
 
 For `k + p = N`, the indices `k, …, N - 1` of `Fin N` form the `p`-subset `TauCeti.topBlock h`,
 built through `Set.powersetCard.ofFinEmbEquiv` from the order embedding `a ↦ k + a`. Its increasing
 enumeration is `a ↦ k + a`, an index lies in it exactly when it is at least `k`, and every other
-`p`-subset meets the first `k` indices. Transported along a bijection `σ : Fin N ≃ ι`, it is the
-only `p`-subset of `ι` whose elements `t` all satisfy `k ≤ σ⁻¹ t`.
+`p`-subset meets the first `k` indices; its complement is the initial `k`-subset
+`0, …, k - 1` (`TauCeti.ofFinEmbEquiv_castLE_eq_compl_topBlock`). Transported along a bijection
+`σ : Fin N ≃ ι`, it is the only `p`-subset of `ι` whose elements `t` all satisfy `k ≤ σ⁻¹ t`.
 
 The shuffle of two disjoint fixed-cardinality subsets lists the increasing enumeration of the first
 followed by that of the second. Mapping along an order embedding (or order isomorphism) commutes
@@ -68,6 +72,48 @@ theorem prod_comp_ofFinEmbEquiv_symm {n : ℕ} (s : powersetCard I n)
       rw [ofFinEmbEquiv_symm_apply]
       exact congrArg f (Finset.coe_orderIsoOfFin_apply s.val s.property a).symm)).trans
     (Finset.prod_coe_sort s.val f)
+
+/-- The increasing pairs `a < b` of a linear order enumerate its two-element sets, by
+`(a, b) ↦ {a, b}`. -/
+noncomputable def ofLtPair : {p : I × I // p.1 < p.2} ≃ powersetCard I 2 :=
+  ((OrderEmbedding.equivSubtypeStrictMono (α := Fin 2) (β := I)).trans
+    ((finTwoArrowEquiv I).subtypeEquiv fun f ↦ by
+      simp [Fin.strictMono_iff_lt_succ, Fin.forall_fin_one, finTwoArrowEquiv_apply])).symm.trans
+    ofFinEmbEquiv
+
+/-- The inverse of `ofLtPair` reads the two coordinates of the increasing enumeration. -/
+@[simp]
+theorem val_ofLtPair_symm_apply (s : powersetCard I 2) :
+    (ofLtPair.symm s).val = (ofFinEmbEquiv.symm s 0, ofFinEmbEquiv.symm s 1) := by
+  simp [ofLtPair, OrderEmbedding.equivSubtypeStrictMono]
+
+/-- The increasing enumeration of `ofLtPair p` is `![p.val.1, p.val.2]`. -/
+@[simp]
+theorem coe_ofFinEmbEquiv_symm_ofLtPair (p : {p : I × I // p.1 < p.2}) :
+    ⇑(ofFinEmbEquiv.symm (ofLtPair p)) = ![p.val.1, p.val.2] := by
+  simp [ofLtPair, OrderEmbedding.equivSubtypeStrictMono]
+
+/-- The two-element set enumerated by an increasing pair consists of its two entries. -/
+@[simp]
+theorem val_ofLtPair (p : {p : I × I // p.1 < p.2}) :
+    (ofLtPair p).val = {p.val.1, p.val.2} := by
+  ext a
+  have h := (mem_range_ofFinEmbEquiv_symm_iff_mem (ofLtPair p) a).symm
+  rw [← mem_coe_iff] at h
+  rw [h]
+  simp [coe_ofFinEmbEquiv_symm_ofLtPair, or_comm]
+
+/-- A symmetric double sum of a function vanishing on the diagonal is twice its sum over
+two-element subsets via their increasing enumerations. -/
+theorem sum_sum_eq_two_nsmul_sum_of_symm_of_diag_eq_zero {G : Type*} [Fintype I] [AddCommMonoid G]
+    (F : I → I → G) (hsymm : ∀ i j, F i j = F j i) (hdiag : ∀ i, F i i = 0) :
+    (∑ i, ∑ j, F i j) = 2 • ∑ s : powersetCard I 2,
+      F (ofFinEmbEquiv.symm s 0) (ofFinEmbEquiv.symm s 1) := by
+  rw [TauCeti.sum_symmetric_pairs F hsymm]
+  simp only [hdiag, Finset.sum_const_zero, zero_add]
+  congr 1
+  exact (Fintype.sum_equiv (ofLtPair (I := I)).symm _ _ fun s ↦ by
+    simp [val_ofLtPair_symm_apply]).symm
 
 /-- An increasing triple, as an order embedding of `Fin 3`. -/
 private def ltTripleEmb (t : {t : I × I × I // t.1 < t.2.1 ∧ t.2.1 < t.2.2}) : Fin 3 ↪o I :=
@@ -379,6 +425,45 @@ theorem sign_mul_sign_fin (S T : powersetCard (Fin m) r) :
     pow_add, pow_mul]
   simp
 
+/-- **The relative sign of two shuffles.** For `r`-subsets `S` and `T` of `Fin m`, the permutation
+of `Fin m` that compares the listing of `T` followed by `Tᶜ` with the listing of `S` followed by
+`Sᶜ` has sign `(-1) ^ (∑ S + ∑ T)`, the product of the shuffle signs of `S` and `T`. -/
+theorem _root_.TauCeti.sign_symm_trans_finSumEquivOfFinset {S T : _root_.Finset (Fin m)}
+    (hS : #S = r) (hT : #T = r) :
+    Equiv.Perm.sign ((finSumEquivOfFinset (n := m - r) hT
+        (by rw [card_compl, Fintype.card_fin, hT])).symm.trans
+        (finSumEquivOfFinset (n := m - r) hS (by rw [card_compl, Fintype.card_fin, hS]))) =
+      (-1) ^ (∑ i ∈ S, (i : ℕ) + ∑ j ∈ T, (j : ℕ)) := by
+  have hr : r + (m - r) = m := by
+    have := S.card_le_univ
+    rw [Fintype.card_fin, hS] at this
+    omega
+  have hS' : #Sᶜ = m - r := by rw [card_compl, Fintype.card_fin, hS]
+  have hT' : #Tᶜ = m - r := by rw [card_compl, Fintype.card_fin, hT]
+  set E := finSumFinEquiv.trans (finCongr hr)
+  -- Read through `E`, the shuffle listing an `r`-subset `U` followed by `Uᶜ` is a permutation of
+  -- `Fin m` whose sign is the shuffle sign `powersetCard.sign U`.
+  have hshuffle (U : _root_.Finset (Fin m)) (hU : #U = r) (hU' : #Uᶜ = m - r) :
+      Equiv.Perm.sign (E.symm.trans (finSumEquivOfFinset hU hU')) = powersetCard.sign ⟨U, hU⟩ := by
+    rw [TauCeti.sign_shuffle hr (finSumEquivOfFinset hU hU')
+      (by simpa only [Function.comp_def, finSumEquivOfFinset_inl] using
+        (U.orderEmbOfFin hU).strictMono)
+      (by simpa only [Function.comp_def, finSumEquivOfFinset_inr] using
+        (Uᶜ.orderEmbOfFin hU').strictMono),
+      sign_fin_eq_neg_one_pow_add]
+    simp only [finSumEquivOfFinset_inl, Fin.sum_univ_eq_sum_range (fun a : ℕ ↦ a),
+      _root_.Finset.sum_range_id]
+    -- Rewrite only the sum on the right; on the left, `U` occurs under `orderEmbOfFin`.
+    conv_rhs => rw [← U.map_orderEmbOfFin_univ hU, sum_map, RelEmbedding.coe_toEmbedding]
+  -- Precomposing both shuffles with `E.symm` makes them permutations of `Fin m`, and the common
+  -- indexing cancels in their relative permutation.
+  have hcomp : (finSumEquivOfFinset hT hT').symm.trans (finSumEquivOfFinset hS hS') =
+      (E.symm.trans (finSumEquivOfFinset hT hT')).symm.trans
+        (E.symm.trans (finSumEquivOfFinset hS hS')) := by
+    ext; simp
+  rw [hcomp, Equiv.Perm.sign_trans, Equiv.Perm.sign_symm, hshuffle S hS hS', hshuffle T hT hT']
+  exact sign_mul_sign_fin ⟨S, hS⟩ ⟨T, hT⟩
+
 end Fin
 
 end Set.powersetCard
@@ -410,9 +495,10 @@ theorem mem_topBlock {k : ℕ} (h : k + p = N) {j : Fin N} : j ∈ topBlock h �
   · simp only [val_ofFinEmbEquiv_symm_topBlock]
     omega
 
-/-- **A `p`-subset other than the top block meets the first `k` indices.** -/
-theorem exists_lt_of_ne_topBlock {k : ℕ} (h : k + p = N) {J : Set.powersetCard (Fin N) p}
-    (hJ : J ≠ topBlock h) : ∃ j ∈ J, (j : ℕ) < k := by
+/-- A `p`-subset meets the first `k` indices exactly when it differs from the top block. -/
+theorem exists_lt_iff_ne_topBlock {k : ℕ} (h : k + p = N) {J : Set.powersetCard (Fin N) p} :
+    (∃ j ∈ J, (j : ℕ) < k) ↔ J ≠ topBlock h := by
+  refine ⟨fun ⟨j, hj, hjk⟩ heq ↦ hjk.not_ge ((mem_topBlock h).1 (heq ▸ hj)), fun hJ ↦ ?_⟩
   by_contra! hc
   exact hJ (eq_iff_subset.2 fun j hj ↦ (mem_topBlock h).2 (hc j hj))
 
@@ -432,5 +518,14 @@ theorem forall_le_symm_iff_eq_map_topBlock {ι : Type*} (σ : Fin N ≃ ι) {k :
     rw [Set.powersetCard.val_map] at ht
     obtain ⟨j, hj, rfl⟩ := Finset.mem_map.1 ht
     simpa using (mem_topBlock h).1 hj
+
+/-- The bottom `k`-block `{0, …, k - 1}` is the complement of the top `p`-block `{k, …, N - 1}`. -/
+theorem ofFinEmbEquiv_castLE_eq_compl_topBlock {k : ℕ} (h : k + p = N) :
+    Set.powersetCard.ofFinEmbEquiv (Fin.castLEOrderEmb (by omega : k ≤ N)) =
+      Set.powersetCard.compl (by rw [Fintype.card_fin]; exact h) (topBlock h) := by
+  refine SetLike.ext fun x ↦ ?_
+  simp only [Set.powersetCard.mem_compl, Set.powersetCard.mem_ofFinEmbEquiv_iff_mem_range,
+    mem_topBlock]
+  simp [Fin.castLEOrderEmb, Fin.range_castLE]
 
 end TauCeti

@@ -6,9 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Basic.Sign.Defs
-public import TauCeti.LinearAlgebra.Determinant.Exact
+public import TauCeti.LinearAlgebra.Determinant.Bijective
 import TauCeti.Data.SignType.Basic
-import TauCeti.LinearAlgebra.ExteriorPower.Basis
 import TauCeti.RingTheory.PicardGroup.Contraction
 
 /-!
@@ -132,6 +131,21 @@ theorem detLineEndEquiv_tmul (u : Fin (finrank K (ker T)) → ker T)
     (ker T).injective_subtype T.exact_subtype_ker_map T.exact_map_mkQ_range
     (range T).mkQ_surjective u v z hβ hγ φ hξ, detLineEndEquiv_detLineFourTermEquiv]
 
+/-- `LinearMap.detLineEndEquiv_tmul` as an identity in the determinant line: `β` is
+`detLineEndEquiv T (α ⊗ ξ)` times `γ`. -/
+theorem eq_detLineEndEquiv_smul (u : Fin (finrank K (ker T)) → ker T)
+    (v : Fin (finrank K (range T)) → V) (z : Fin (finrank K (V ⧸ range T)) → V)
+    {β : TauCeti.detLine K V} (hβ : (β : ExteriorAlgebra K V) =
+      ExteriorAlgebra.ιMulti K _ (Fin.append ((ker T).subtype ∘ u) v))
+    {γ : TauCeti.detLine K V} (hγ : (γ : ExteriorAlgebra K V) =
+      ExteriorAlgebra.ιMulti K _ (Fin.append (T ∘ v) z))
+    {ξ : Dual K (TauCeti.detLine K (V ⧸ range T))}
+    (hξ : ξ (exteriorPower.ιMulti K _ ((range T).mkQ ∘ z)) = 1) :
+    β = T.detLineEndEquiv (exteriorPower.ιMulti K _ u ⊗ₜ ξ) • γ := by
+  refine sub_eq_zero.1 ((forall_dual_apply_eq_zero_iff K _).1 fun φ ↦ ?_)
+  rw [map_sub, map_smul, smul_eq_mul, ← T.detLineEndEquiv_tmul u v z hβ hγ φ hξ, mul_comm,
+    sub_self]
+
 /-- The canonical trivializations of the determinant lines of equal endomorphisms agree through
 the identification `LinearMap.detLineCongrOfEq` of these lines. -/
 @[simp]
@@ -146,34 +160,18 @@ trivialization `LinearMap.detLineEquivOfBijective`, which sends the product of t
 products of kernel and cokernel to `1`. -/
 theorem detLineEndEquiv_eq_inv_det_mul (hT : Function.Bijective T) (x : T.detLine) :
     T.detLineEndEquiv x = (LinearMap.det T)⁻¹ * T.detLineEquivOfBijective hT x := by
-  have hker := finrank_ker_eq_zero_of_injective hT.1
-  have hcoker := finrank_quotient_range_eq_zero_of_surjective hT.2
-  have hrange : finrank K (range T) = finrank K V := by
-    rw [range_eq_top.mpr hT.2, finrank_top]
-  let b := Module.finBasis K V
-  let u : Fin (finrank K (ker T)) → ker T := fun i ↦ (Fin.cast hker i).elim0
-  let z : Fin (finrank K (V ⧸ range T)) → V := fun i ↦ (Fin.cast hcoker i).elim0
-  let ξ : Dual K (TauCeti.detLine K (V ⧸ range T)) := TauCeti.detLineEquivOfFinrankEqZero hcoker
-  let φ : Dual K (TauCeti.detLine K V) := b.exteriorPowerTopEquiv
-  -- The exterior products of `b` and `T ∘ b` are `β` and `γ` of `detLineEndEquiv_tmul`.
-  have key := T.detLineEndEquiv_tmul u (b ∘ Fin.cast hrange) z
-    (β := exteriorPower.ιMulti K _ b) (γ := exteriorPower.ιMulti K _ (T ∘ b))
-    (by rw [exteriorPower.ιMulti_apply_coe, Fin.append_left_nil _ _ hker,
-      TauCeti.ExteriorAlgebra.ιMulti_comp_cast, TauCeti.ExteriorAlgebra.ιMulti_comp_cast])
-    (by rw [exteriorPower.ιMulti_apply_coe, Fin.append_right_nil _ _ hcoker,
-      TauCeti.ExteriorAlgebra.ιMulti_comp_cast, ← Function.comp_assoc,
-      TauCeti.ExteriorAlgebra.ιMulti_comp_cast])
-    φ (ξ := ξ) (TauCeti.detLineEquivOfFinrankEqZero_ιMulti hcoker _)
-  simp only [φ, LinearEquiv.coe_coe, Module.Basis.exteriorPowerTopEquiv_apply_ιMulti,
-    Module.Basis.det_comp, Module.Basis.det_self, mul_one] at key
-  have hbij : T.detLineEquivOfBijective hT (exteriorPower.ιMulti K _ u ⊗ₜ ξ) = 1 :=
-    (detLineEquivOfBijective_tmul_ιMulti hT u ξ ((range T).mkQ ∘ z)).trans
-      (TauCeti.detLineEquivOfFinrankEqZero_ιMulti hcoker _)
-  -- The determinant line is a line spanned by `α ⊗ ξ`, on which both sides agree.
-  obtain ⟨c, rfl⟩ := (finrank_eq_one_iff_of_ne_zero' (exteriorPower.ιMulti K _ u ⊗ₜ ξ)
-    fun h ↦ by rw [h, map_zero] at hbij; exact zero_ne_one hbij).mp T.finrank_detLine x
-  rw [map_smul, map_smul, hbij, eq_inv_of_mul_eq_one_right key, smul_eq_mul, smul_eq_mul,
-    mul_one, mul_comm]
+  have hT' : (LinearEquiv.ofBijective T hT : V →ₗ[K] V) = T :=
+    LinearMap.ext fun _ ↦ LinearEquiv.ofBijective_apply _ _
+  rw [eq_inv_mul_iff_mul_eq₀ (hT' ▸ (LinearEquiv.ofBijective T hT).isUnit_det').ne_zero]
+  -- Both sides are linear in `x`, and the four-term isomorphism is onto `T.detLine`.
+  obtain ⟨y, rfl⟩ := (TauCeti.detLineFourTermEquiv (ker T).injective_subtype
+    T.exact_subtype_ker_map T.exact_map_mkQ_range (range T).mkQ_surjective).surjective x
+  induction y using TensorProduct.inductionOn with
+  | tmul β φ =>
+    rw [detLineEquivOfBijective_detLineFourTermEquiv_tmul,
+      LinearEquiv.detLineCongr_apply_eq_det_smul, hT', map_smul, smul_eq_mul,
+      detLineEndEquiv_detLineFourTermEquiv]
+  | add y z hy hz => simp only [map_add, mul_add, hy, hz]
 
 /-- **The canonical and the bijective orientations differ by the sign of the determinant.** Over an
 ordered field, for a bijective endomorphism `T`, the sign of the canonical trivialization of its

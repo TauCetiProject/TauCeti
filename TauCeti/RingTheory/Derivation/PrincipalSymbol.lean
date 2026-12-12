@@ -9,6 +9,7 @@ public import TauCeti.RingTheory.Derivation.DifferentialOperator
 public import Mathlib.LinearAlgebra.Multilinear.Curry
 public import Mathlib.RingTheory.AdicCompletion.Functoriality
 public import Mathlib.RingTheory.Ideal.Cotangent
+import TauCeti.Algebra.Group.Semiconj
 
 /-!
 # The principal symbol of a differential operator by iterated commutators
@@ -46,6 +47,8 @@ at `x`, a symmetric multilinear map `T_x*M × ⋯ × T_x*M → Hom(E_x, F_x)`.
 * `TauCeti.commutatorSymbol_update_mul`: the Leibniz rule in each slot.
 * `TauCeti.commutatorSymbol_add_algebraMap`: adding scalars to the entries does not change the
   commutator symbol.
+* `TauCeti.commutatorSymbol_apply_sub_apply_prod_smul_mem_smul_top`: modulo an ideal `I`, the
+  iterated commutator `[⋯[D, a₁], …, aₘ] x` with all `aᵢ ∈ I` is `D ((a₁ ⋯ aₘ) • x)`.
 * `AlgEquiv.commutatorSymbol_conjDifferentialOperators`: the commutator symbol is natural under
   conjugation by algebra isomorphisms.
 * `TauCeti.commutatorSymbol_apply_of_intertwining`: more generally, the commutator symbols of two
@@ -56,6 +59,8 @@ at `x`, a symmetric multilinear map `T_x*M × ⋯ × T_x*M → Hom(E_x, F_x)`.
   composition, up to the binomial coefficient `(m + k).choose m`.
 * `Derivation.commutatorSymbol_derivation`: the commutator symbol of a derivation `δ` at `f` is
   multiplication by `δ f`.
+* `TauCeti.commutatorSymbol_apply_sub_apply_prod_smul_mem_smul_top`: for entries `a₁, …, aₘ` in
+  an ideal `I`, the iterated commutator `[⋯[D, a₁], …, aₘ] x` is `D ((a₁ ⋯ aₘ) • x)` modulo `I`.
 * `TauCeti.cotangentSymbol_toCotangent`: the cotangent symbol on classes of elements of `I`;
   `TauCeti.cotangentSymbol_comp_perm` and `TauCeti.cotangentSymbol_comp_const` give its symmetry
   and its composition law.
@@ -202,8 +207,8 @@ theorem commutatorSymbol_cons_mul {m : ℕ} (D : differentialOperators R A M N (
   have hPD : P (D : M →ₗ[R] N) ∈ differentialOperators R A M N 1 :=
     list_prod_smulCommutator_mem_differentialOperators (by rw [add_comm]; exact D.property) a
   have h0 : P (smulCommutator R g (smulCommutator R f (D : M →ₗ[R] N))) = 0 := by
-    rw [← mul_apply_eq_comp P, ← (commute_smulCommutator_list_prod g a).eq, mul_apply_eq_comp,
-      ← mul_apply_eq_comp P, ← (commute_smulCommutator_list_prod f a).eq, mul_apply_eq_comp,
+    rw [← (commute_smulCommutator_list_prod g a).apply_apply,
+      ← (commute_smulCommutator_list_prod f a).apply_apply,
       smulCommutator_eq_zero_of_mem_differentialOperators_zero
         (smulCommutator_mem_differentialOperators hPD f) g]
   have hP (c : A) (E : M →ₗ[R] N) : P (c • E) = c • P E := list_prod_smulCommutator_apply_smul a c E
@@ -424,6 +429,27 @@ theorem commutatorSymbol_apply_sub_mem_smul_top {m : ℕ} (D : differentialOpera
   · simp [hj, hj.ne]
   · simp
   · simp [hj.not_gt, hj.ne, hj.ne']
+
+/-- **Iterated commutators with entries in `I`, modulo `I`.** If `a₁, …, aₘ ∈ I`, then the iterated
+commutator `[⋯[D, a₁], …, aₘ] x` agrees with `D ((a₁ ⋯ aₘ) • x)` modulo `I • N`: each commutator
+`[D, a] y = D (a • y) - a • D y` differs from `D (a • y)` by a multiple of `a`. For the vanishing
+ideal of a point of a manifold, the value of `[⋯[D, f₁], …, fₘ] s` at the point is therefore that of
+`D (f₁ ⋯ fₘ • s)` whenever every `fᵢ` vanishes there. -/
+theorem commutatorSymbol_apply_sub_apply_prod_smul_mem_smul_top {m : ℕ}
+    (D : differentialOperators R A M N m) {a : Fin m → A} (ha : ∀ i, a i ∈ I) (x : M) :
+    commutatorSymbol R A M N m D a x - (D : M →ₗ[R] N) ((∏ i, a i) • x) ∈
+      I • (⊤ : Submodule A N) := by
+  induction m generalizing x with
+  | zero => simp
+  | succ m ih =>
+    have h := ih ⟨smulCommutator R (a 0) D, smulCommutator_mem_differentialOperators D.property _⟩
+      (a := Fin.tail a) (fun i ↦ ha i.succ) x
+    have h0 : a 0 • (D : M →ₗ[R] N) ((∏ i, Fin.tail a i) • x) ∈ I • (⊤ : Submodule A N) :=
+      Submodule.smul_mem_smul (ha 0) Submodule.mem_top
+    rw [smulCommutator_apply_apply] at h
+    rw [commutatorSymbol_succ_apply, Fin.prod_univ_succ, mul_smul]
+    convert sub_mem h h0 using 1
+    abel
 
 variable (I) in
 /-- A representative in `I` of a cotangent class. -/

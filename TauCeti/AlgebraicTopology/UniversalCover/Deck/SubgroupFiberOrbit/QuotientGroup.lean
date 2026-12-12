@@ -9,6 +9,7 @@ public import Mathlib.GroupTheory.GroupAction.Quotient
 public import Mathlib.GroupTheory.Coset.Basic
 public import Mathlib.GroupTheory.QuotientGroup.Basic
 public import TauCeti.AlgebraicTopology.UniversalCover.Deck.SubgroupFiberOrbit.Basic
+import TauCeti.GroupTheory.QuotientGroup.Basic
 
 /-!
 # Subgroup fibre orbits of a regular cover as deck-group quotients
@@ -49,12 +50,6 @@ namespace TauCeti
 namespace Deck
 
 variable {E B : Type*} [TopologicalSpace E] {p : E → B} {b : B}
-
-private lemma quotientGroup_quotientBot_mk (φ : deck p) :
-    QuotientGroup.quotientBot (G := deck p)
-        (QuotientGroup.mk (s := (⊥ : Subgroup (deck p))) φ) =
-      φ :=
-  rfl
 
 /-- The subgroup-fibre orbit quotient is equivalent to the quotient of the deck group by the
 subgroup, once the deck action on the chosen fibre is free and transitive. -/
@@ -211,10 +206,8 @@ lemma subgroupFiberOrbitQuotientBotEquivDeck_apply_smul
     subgroupFiberOrbitQuotientBotEquivDeck e
         (subgroupFiberOrbitClass (⊥ : Subgroup (deck p)) (φ • e)) =
       φ⁻¹ := by
-  have h := congrArg (QuotientGroup.quotientBot (G := deck p))
-    (subgroupFiberOrbitQuotientEquivQuotientGroup_apply_smul
-      (H := (⊥ : Subgroup (deck p))) e φ)
-  simpa [subgroupFiberOrbitQuotientBotEquivDeck] using h.trans (quotientGroup_quotientBot_mk φ⁻¹)
+  simp [subgroupFiberOrbitQuotientBotEquivDeck,
+    subgroupFiberOrbitQuotientEquivQuotientGroup_apply_smul]
 
 /-- For a regular cover, the bottom-subgroup quotient-to-deck equivalence sends the class of
 `φ • e` to `φ⁻¹`. -/

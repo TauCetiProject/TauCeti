@@ -99,6 +99,12 @@ theorem IsSymplecticSubmanifoldEmbedding.isNondegenerate_mpullback
     SmoothTwoForm.IsNondegenerate (SmoothForm.mpullback f h.isSmoothEmbedding.contMDiff σ) :=
   (isSymplecticSubmanifoldEmbedding_iff_isNondegenerate_mpullback h.isSmoothEmbedding).1 h
 
+/-- A smooth embedding with symplectic tangent images pulls `σ` back to a nondegenerate form. -/
+theorem HasSymplecticTangentImages.isNondegenerate_mpullback
+    (h : hσ.HasSymplecticTangentImages J f) (hf : Manifold.IsSmoothEmbedding J I ∞ f) :
+    SmoothTwoForm.IsNondegenerate (SmoothForm.mpullback f hf.contMDiff σ) :=
+  ((isSymplecticSubmanifoldEmbedding_iff_of_isSmoothEmbedding hf).2 h).isNondegenerate_mpullback
+
 /-- A symplectic submanifold embedding pulls a symplectic form back to a symplectic form. -/
 theorem IsSymplecticSubmanifoldEmbedding.isSymplectic_mpullback
     (h : hσ.IsSymplecticSubmanifoldEmbedding J f) (hσs : σ.IsSymplectic) :

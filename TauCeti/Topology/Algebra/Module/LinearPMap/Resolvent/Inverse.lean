@@ -74,7 +74,7 @@ private theorem ker_toPMap_top_eq_bot (hT : Function.Injective T) :
 @[simp]
 theorem inverse_toPMap_top_apply (T : X →L[𝕜] X) (hT : Function.Injective T) (y : X) :
     ((T : X →ₗ[𝕜] X).toPMap ⊤).inverse ⟨T y, apply_mem_domain_inverse_toPMap_top T y⟩ = y :=
-  LinearPMap.inverse_apply_eq (ker_toPMap_top_eq_bot hT) (x := ⟨y, Submodule.mem_top⟩) rfl
+  LinearPMap.inverse_apply_eq (ker_toPMap_top_eq_bot hT) _ Submodule.mem_top rfl
 
 /-- `T` is a left inverse of the inverse of `T`: `T (A x) = x` on the domain of `A`. -/
 @[simp]
@@ -92,7 +92,8 @@ theorem mem_graph_inverse_toPMap_top_iff (T : X →L[𝕜] X) (hT : Function.Inj
   constructor
   · rintro ⟨y, hy, rfl⟩
     obtain ⟨z, hz, hTz⟩ := (LinearPMap.mem_graph_iff _).1 hy
-    simp only [LinearEquiv.coe_coe, LinearEquiv.prodComm_apply, Prod.fst_swap, Prod.snd_swap,
+    simp only [LinearEquiv.coe_toLinearMap, LinearEquiv.prodComm_apply, Prod.fst_swap,
+      Prod.snd_swap,
       ← hz, ← hTz]
     exact (LinearMap.toPMap_apply _ _ z).symm
   · intro h

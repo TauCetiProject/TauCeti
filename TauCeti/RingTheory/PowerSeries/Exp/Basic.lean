@@ -9,7 +9,6 @@ public import Mathlib.Algebra.MonoidAlgebra.Basic
 public import Mathlib.RingTheory.PowerSeries.Exp
 public import TauCeti.RingTheory.PowerSeries.Rescale
 
-import Mathlib.Data.Rat.Cast.Lemmas
 import Mathlib.RingTheory.PowerSeries.Inverse
 
 /-!
@@ -41,11 +40,10 @@ the coefficients (the augmentation), and the higher coefficients are the moments
 * `PowerSeries.coeff_exp_eq_inv_factorial`: over a division ring, the coefficients `(n!)⁻¹` of
   `exp`.
 * `PowerSeries.isUnit_rescale_exp_add_rescale_neg_exp`: `e^{aX} + e^{-aX}` is a unit.
+* `PowerSeries.exists_isUnit_exp_sub_one_eq_X_mul`: `exp X - 1` is `X` times a unit.
 * `AddMonoidAlgebra.expAlgHom_single`: `e^m ↦ e^{φ(m) X}`.
 * `AddMonoidAlgebra.constantCoeff_expAlgHom`: the constant coefficient of the exponential
   specialization is the sum of the coefficients.
-* `TauCeti.sum_antidiagonal_inv_factorial_mul_neg_one_pow`: the coefficients of `e^X e^{-X} = 1`,
-  `∑_{i + j = n} (-1)ʲ / (i! j!) = 0` for `n > 0`.
 -/
 
 public section
@@ -79,6 +77,13 @@ theorem isUnit_rescale_exp_add_rescale_neg_exp (a : R) :
   rw [isUnit_iff_constantCoeff]
   simpa [constantCoeff_rescale, one_add_one_eq_two, map_ofNat] using
     (isUnit_iff_ne_zero.mpr (two_ne_zero' ℚ)).map (algebraMap ℚ R)
+
+/-- `exp X - 1` is `X` times a unit: its quotient by `X` has constant coefficient `1`. -/
+theorem exists_isUnit_exp_sub_one_eq_X_mul : ∃ U : R⟦X⟧, IsUnit U ∧ exp R - 1 = X * U := by
+  refine ⟨mk fun n ↦ coeff (n + 1) (exp R), ?_, ?_⟩
+  · rw [isUnit_iff_constantCoeff, ← coeff_zero_eq_constantCoeff_apply, coeff_mk]
+    simp
+  · simpa using sub_const_eq_X_mul_shift (exp R)
 
 /-- The exponential monoid homomorphism sends `a` to the exponential series rescaled by `a`. -/
 @[simp]
@@ -132,23 +137,3 @@ theorem constantCoeff_expAlgHom (φ : M →+ R) (f : k[M]) :
   simp [expAlgHom, lift_apply, Finsupp.sum, Algebra.smul_def, PowerSeries.algebraMap_apply]
 
 end AddMonoidAlgebra
-
-namespace TauCeti
-
-open Finset
-
-open scoped Nat
-
-/-- The coefficients of `e^X e^{-X} = 1`: `∑_{i + j = n} (-1)ʲ / (i! j!)` is `1` for `n = 0` and
-`0` otherwise. -/
-theorem sum_antidiagonal_inv_factorial_mul_neg_one_pow {K : Type*} [DivisionRing K] [CharZero K]
-    (n : ℕ) :
-    ∑ ij ∈ antidiagonal n, (ij.1 ! : K)⁻¹ * ((-1) ^ ij.2 * (ij.2 ! : K)⁻¹) =
-      if n = 0 then 1 else 0 := by
-  have h := congr(PowerSeries.coeff n $(PowerSeries.exp_mul_exp_neg_eq_one (A := ℚ)))
-  rw [PowerSeries.coeff_mul, PowerSeries.coeff_one] at h
-  replace h := congr(Rat.castHom K $h)
-  simpa [PowerSeries.evalNegHom, PowerSeries.coeff_rescale, PowerSeries.coeff_exp, apply_ite]
-    using h
-
-end TauCeti

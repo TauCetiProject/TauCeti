@@ -21,7 +21,7 @@ along `finSumFinEquiv`, because `Fin (n + 1)` is the index type the general line
 standard representations are stated over: a `Fin n ⊕ Fin 1` presentation would have to be
 reindexed away again at once.
 
-`TauCeti/LinearAlgebra/Matrix/GeneralLinearGroup/BlockSucc.lean` deduces from this the **block
+`TauCeti/LinearAlgebra/Matrix/GeneralLinearGroup/Block/Succ.lean` deduces from this the **block
 inclusion** `TauCeti.glBlockSucc : GL (Fin n) k →* GL (Fin (n + 1)) k`, the embedding that fixes
 the last basis vector.
 
@@ -42,6 +42,7 @@ the last basis vector.
 * `Matrix.transpose_blockSucc`: extending a matrix commutes with transposing it, the last row and
   column of the identity matrix being exchanged with each other.
 * `Matrix.conjTranspose_blockSucc`: the same for the conjugate transpose.
+* `Matrix.blockSucc_mul_diagonal_snoc`: `blockSucc M` commutes with `diagonal (Fin.snoc 1 s)`.
 * `Matrix.trace_blockSucc` and `Matrix.det_blockSucc`: the trace grows by one and the determinant
   is unchanged.
 -/
@@ -172,6 +173,22 @@ theorem blockSucc_mul (M N : Matrix (Fin n) (Fin n) k) :
     induction j using Fin.lastCases with
     | last => simp
     | cast j => simp [Matrix.mul_apply]
+
+/-- `Matrix.blockSucc M` commutes with the diagonal matrix `diag(1, …, 1, s)` scaling the last
+coordinate by `s`. -/
+theorem blockSucc_mul_diagonal_snoc (M : Matrix (Fin n) (Fin n) k) (s : k) :
+    blockSucc M * diagonal (Fin.snoc 1 s) = diagonal (Fin.snoc 1 s) * blockSucc M := by
+  ext i j
+  rw [mul_diagonal, diagonal_mul]
+  induction i using Fin.lastCases with
+  | last =>
+    induction j using Fin.lastCases with
+    | last => simp
+    | cast j => simp
+  | cast i =>
+    induction j using Fin.lastCases with
+    | last => simp
+    | cast j => simp
 
 /-- The upper-left block embedding of matrices, bundled as a monoid homomorphism.  It is unital
 because the last row and column of `Matrix.blockSucc M` are those of the identity matrix, and for

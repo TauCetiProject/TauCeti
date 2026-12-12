@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Distribution.WaveFrontSet.Localization
 import TauCeti.Analysis.Distribution.Support
 import TauCeti.Analysis.Distribution.WaveFrontSet.SingularSupport
 import TauCeti.Analysis.Distribution.TestFunction.PartitionOfUnity
+import Mathlib.Analysis.Normed.Module.HahnBanach
 
 /-!
 # The wave front set of a vector-valued distribution
@@ -46,8 +47,18 @@ such a sum is contained in that of `T`
   cone serve all components.
 * `Distribution.isOpen_diff_vectorWaveFrontSet`, `Distribution.smul_mem_vectorWaveFrontSet_iff`:
   it is closed in `Ω × (E \ {0})` for finite-dimensional `F`, and conic.
+* `Distribution.exists_isOpen_cone_forall_notMem_vectorWaveFrontSet`: a point outside it has a
+  neighbourhood `U × Γ` outside it, with `Γ` an open cone.
+* `Distribution.exists_isOpen_cone_forall_notMem_vectorWaveFrontSet_span`: if `(x, ±ξ)` are
+  outside it, so is `U × Γ` for an open cone `Γ` containing the nonzero multiples of `ξ`.
+* `Distribution.notMem_vectorWaveFrontSet_of_forall_re_inner`,
+  `Distribution.isMicrolocallySmoothAt_re_inner_of_notMem_vectorWaveFrontSet`: for values in a
+  complex inner product space, `(x, ±ξ)`, with `x ∈ Ω` and `ξ ≠ 0`, lie outside it exactly when
+  the real parts `Re ⟪w, T⟫` of all components are microlocally smooth at `(x, ±ξ)`.
 * `Distribution.sum_mapCLM_toSpanSingleton_coord`: `T` is the sum of its frame components times the
   basis vectors.
+* `Distribution.mapCLM_coord_sum_mapCLM_toSpanSingleton`: conversely, the frame components of
+  `∑ᵢ bᵢ uᵢ` are the `u i`.
 * `Distribution.fst_image_vectorWaveFrontSet`: for finite-dimensional `F`, its projection to the
   positions is the singular support, which is therefore the union of the singular supports of the
   frame components (`Distribution.singularSupport_eq_iUnion_basis`).
@@ -271,6 +282,39 @@ theorem vectorWaveFrontSet_compCLMOfContinuousLinearEquiv (e : E ≃L[ℝ] E) (h
 
 end LinearEquiv
 
+/-! ### Values in an inner product space -/
+
+section InnerProductValues
+
+variable {G : Type*} [NormedAddCommGroup G] [InnerProductSpace ℂ G]
+
+/-- **Real parts detect the wave front set.** If the real parts `Re ⟪w, T⟫` of all components of
+`T` are microlocally smooth at `(x, ξ)`, then `(x, ξ)` lies outside the wave front set of `T`: every
+component of `T` is `Re ⟪w, T⟫ + i Re ⟪i w, T⟫` for the vector `w` representing it. -/
+theorem notMem_vectorWaveFrontSet_of_forall_re_inner [CompleteSpace G] {T : 𝓓'(Ω, G)}
+    {x ξ : E}
+    (h : ∀ w : G, (mapCLM (ofRealCLM ∘L reCLM)
+      (mapCLM ((innerSL ℂ w).restrictScalars ℝ) T)).IsMicrolocallySmoothAt x ξ) :
+    (x, ξ) ∉ T.vectorWaveFrontSet := fun hp ↦ by
+  obtain ⟨ℓ, hℓ⟩ := mem_vectorWaveFrontSet_iff.1 hp
+  exact (mem_waveFrontSet_iff.1 hℓ).2.2
+    (mapCLM_eq_re_inner_add_I_smul_re_inner ℓ T ▸ (h _).add ((h _).smul I))
+
+/-- If `(x, ξ)` and `(x, -ξ)`, with `x ∈ Ω` and `ξ ≠ 0`, lie outside the wave front set of `T`,
+then the real part `Re ⟪w, T⟫` of every component of `T` is microlocally smooth at `(x, ξ)`. -/
+theorem isMicrolocallySmoothAt_re_inner_of_notMem_vectorWaveFrontSet {T : 𝓓'(Ω, G)} {x ξ : E}
+    (hx : x ∈ Ω) (hξ : ξ ≠ 0) (hp : (x, ξ) ∉ T.vectorWaveFrontSet)
+    (hm : (x, -ξ) ∉ T.vectorWaveFrontSet) (w : G) :
+    (mapCLM (ofRealCLM ∘L reCLM)
+      (mapCLM ((innerSL ℂ w).restrictScalars ℝ) T)).IsMicrolocallySmoothAt x ξ := by
+  have h (ζ : E) (hζ : ζ ≠ 0) (hζT : (x, ζ) ∉ T.vectorWaveFrontSet) :
+      (mapCLM ((innerSL ℂ w).restrictScalars ℝ) T).IsMicrolocallySmoothAt x ζ :=
+    isMicrolocallySmoothAt_of_notMem_waveFrontSet hx hζ fun h ↦
+      hζT (waveFrontSet_mapCLM_subset_vectorWaveFrontSet _ T h)
+  exact (h ξ hξ hp).re (h (-ξ) (neg_ne_zero.2 hξ) hm)
+
+end InnerProductValues
+
 /-! ### Frames -/
 
 section Frame
@@ -298,6 +342,18 @@ theorem sum_mapCLM_toSpanSingleton_coord [Fintype ι] (b : Module.Basis ι ℂ F
       (mapCLM ((b.coord i).toContinuousLinearMap.restrictScalars ℝ) T) = T := by
   ext φ
   simp
+
+omit [FiniteDimensional ℝ E] in
+/-- **Assembling frame components.** For a basis `b` of `F` and distributions `u i`, the frame
+components `bⱼ* ∘ T` of `T = ∑ᵢ bᵢ uᵢ` are the `u j`. -/
+theorem mapCLM_coord_sum_mapCLM_toSpanSingleton [Fintype ι] (b : Module.Basis ι ℂ F)
+    (u : ι → 𝓓'(Ω, ℂ)) (j : ι) :
+    mapCLM ((b.coord j).toContinuousLinearMap.restrictScalars ℝ)
+      (∑ i, mapCLM ((ContinuousLinearMap.toSpanSingleton ℂ (b i)).restrictScalars ℝ) (u i)) =
+      u j := by
+  ext φ
+  classical
+  simp [Finsupp.single_apply]
 
 /-- **Independence of the frame.** For every basis `b` of `F`, the wave front set of `T` is the
 union of the wave front sets of the frame components `bᵢ* ∘ T`. -/
@@ -360,6 +416,45 @@ theorem isOpen_diff_vectorWaveFrontSet (T : 𝓓'(Ω, F)) :
     ⟨⟨hx, hφ⟩, hξΓ, hξ⟩] with q hq
   exact ⟨⟨hq.1.1, hq.2.2⟩, (notMem_vectorWaveFrontSet_iff hq.1.1 hq.2.2).2
     ⟨φ, hq.1.2, Γ, hΓ, hq.2.1, hcone, hdecay⟩⟩
+
+/-- **A conic neighbourhood without singularities.** If `(x, ξ)`, with `x ∈ Ω` and `ξ ≠ 0`, lies
+outside the wave front set of `T`, then so does every point of `U × Γ`, for an open neighbourhood
+`U ⊆ Ω` of `x` and an open cone `Γ` containing `ξ`. -/
+theorem exists_isOpen_cone_forall_notMem_vectorWaveFrontSet {T : 𝓓'(Ω, F)} {x ξ : E}
+    (hx : x ∈ Ω) (hξ : ξ ≠ 0) (h : (x, ξ) ∉ T.vectorWaveFrontSet) :
+    ∃ U Γ : Set E, IsOpen U ∧ x ∈ U ∧ U ⊆ Ω ∧ IsOpen Γ ∧ ξ ∈ Γ ∧
+      (∀ t : ℝ, 0 < t → ∀ η ∈ Γ, t • η ∈ Γ) ∧
+        ∀ y ∈ U, ∀ η ∈ Γ, (y, η) ∉ T.vectorWaveFrontSet := by
+  obtain ⟨φ, hφ, Γ, hΓ, hξΓ, hcone, hdecay⟩ := (notMem_vectorWaveFrontSet_iff hx hξ).1 h
+  refine ⟨Ω ∩ {y | φ y ≠ 0}, Γ, Ω.isOpen.inter (isOpen_ne_fun φ.continuous continuous_const),
+    ⟨hx, hφ⟩, inter_subset_left, hΓ, hξΓ, hcone, fun y hy η hη hp ↦ ?_⟩
+  exact (notMem_vectorWaveFrontSet_iff hy.1 (vectorWaveFrontSet_subset T hp).2).2
+    ⟨φ, hy.2, Γ, hΓ, hη, hcone, hdecay⟩ hp
+
+/-- **A conic neighbourhood of a line without singularities.** If `(x, ξ)` and `(x, -ξ)`, with
+`x ∈ Ω` and `ξ ≠ 0`, lie outside the wave front set of `T`, then so does every point of `U × Γ`,
+for an open neighbourhood `U ⊆ Ω` of `x` and an open cone `Γ` containing every nonzero multiple
+of `ξ`. -/
+theorem exists_isOpen_cone_forall_notMem_vectorWaveFrontSet_span {T : 𝓓'(Ω, F)} {x ξ : E}
+    (hx : x ∈ Ω) (hξ : ξ ≠ 0) (hp : (x, ξ) ∉ T.vectorWaveFrontSet)
+    (hm : (x, -ξ) ∉ T.vectorWaveFrontSet) :
+    ∃ U Γ : Set E, IsOpen U ∧ x ∈ U ∧ U ⊆ Ω ∧ IsOpen Γ ∧
+      (∀ t : ℝ, 0 < t → ∀ η ∈ Γ, t • η ∈ Γ) ∧
+      (∀ η ∈ ((ℝ ∙ ξ : Submodule ℝ E) : Set E), η ≠ 0 → η ∈ Γ) ∧
+        ∀ y ∈ U, ∀ η ∈ Γ, (y, η) ∉ T.vectorWaveFrontSet := by
+  obtain ⟨Up, Γp, hUp, hxUp, hUpΩ, hΓp, hξΓp, hΓpc, hUΓp⟩ :=
+    exists_isOpen_cone_forall_notMem_vectorWaveFrontSet hx hξ hp
+  obtain ⟨Um, Γm, hUm, hxUm, -, hΓm, hξΓm, hΓmc, hUΓm⟩ :=
+    exists_isOpen_cone_forall_notMem_vectorWaveFrontSet hx (neg_ne_zero.2 hξ) hm
+  refine ⟨Up ∩ Um, Γp ∪ Γm, hUp.inter hUm, ⟨hxUp, hxUm⟩, inter_subset_left.trans hUpΩ,
+    hΓp.union hΓm, fun t ht η hη ↦ hη.imp (hΓpc t ht η) (hΓmc t ht η), fun η hη hη0 ↦ ?_,
+    fun y hy η hη ↦ hη.elim (hUΓp y hy.1 η) (hUΓm y hy.2 η)⟩
+  -- A positive multiple of `ξ` lies in `Γp`, a negative one in `Γm`.
+  obtain ⟨t, rfl⟩ := Submodule.mem_span_singleton.1 hη
+  rcases lt_trichotomy t 0 with ht | rfl | ht
+  · exact Or.inr (by simpa using hΓmc (-t) (neg_pos.2 ht) _ hξΓm)
+  · simp at hη0
+  · exact Or.inl (hΓpc t ht _ hξΓp)
 
 /-- **The projection of the wave front set is the singular support** (Hörmander I,
 Proposition 8.1.3), for distributions with values in a finite-dimensional space: `T` is a smooth

@@ -72,6 +72,8 @@ normality of it is equivalent to freeness of the action of the image.
 * `MonoidHom.stabilizerMap`: restriction of a compatible homomorphism to point stabilizers,
   with `MonoidHom.stabilizerMap_surjective` and `MonoidHom.ker_stabilizerMap` describing its
   surjectivity and kernel.
+* `Subgroup.eq_top_of_stabilizer_le`: a subgroup that contains the stabilizer of a point and
+  moves that point to every point of its orbit is the whole group.
 
 * `TauCeti.stabilizer_smul_eq_conj_smul`: the stabilizer of a translated point `g • a` is the
   pointwise conjugate `MulAut.conj g • MulAction.stabilizer G a`.
@@ -79,14 +81,23 @@ normality of it is equivalent to freeness of the action of the image.
   `stabilizer G (g • a)`, with `MulAction.mem_normalizer_stabilizer_iff` and
   `MulAction.normalizer_stabilizer_eq_self_iff` characterizing the normalizer and self-normalizing
   property of `stabilizer G a` pointwise along the orbit of `a`.
+* `MulAction.stabilizer_smul_eq_iff_mem_normalizer`: if the stabilizer of `a` is `K`, the
+  stabilizer of `g • a` is `K` exactly when `g` normalizes `K`.
 * `TauCeti.conj_smul_eq_conj_smul_of_smul_eq`: if the stabilizer of `a` normalizes `T`, then the
   conjugate `g T g⁻¹` depends only on `g • a`.
 * `TauCeti.mem_stabilizer_set_iff_mapsTo`: an element stabilizes a set if and only if it and its
   inverse map the set into itself.
 * `TauCeti.smul_eq_smul_iff_inv_mul_mem_stabilizer`: two group elements carry `x₀` to the same
   point exactly when they differ on the right by an element of the stabilizer of `x₀`.
-* `TauCeti.stabilizer_finset_eq_bot_of_prime_card`: a group of prime order acts freely by
-  translation on its nonempty proper finite subsets.
+* `TauCeti.smul_left_inj_of_smul_eq_self_imp`,
+  `TauCeti.op_smul_left_inj_of_op_smul_eq_self_imp`: pointwise orbit cancellation from
+  trivial stabilizer at a point, for left and right (`Gᵐᵒᵖ`) actions.
+* `TauCeti.smul_eq_self_imp_of_smul`,
+  `TauCeti.op_smul_eq_self_imp_of_op_smul`: trivial stabilizer is preserved along an orbit, for
+  left and right (`Gᵐᵒᵖ`) actions.
+* `TauCeti.stabilizer_finset_eq_bot_of_prime_card_of_isPretransitive`: a transitive group of
+  prime order acts freely on the nonempty proper finite subsets, with
+  `TauCeti.stabilizer_finset_eq_bot_of_prime_card` the case of translation on the group itself.
 * `TauCeti.card_stabilizer_of_orbitRel`: the stabiliser order is an invariant of the orbit,
   with `TauCeti.card_stabilizer_smul` the translate-presented corollary.
 * `TauCeti.cardStabilizerOnOrbit`: that order as a function on the orbit space, with
@@ -106,6 +117,8 @@ normality of it is equivalent to freeness of the action of the image.
 * `TauCeti.cardStabilizerOnOrbit_orbitRelQuotientSumEquiv_symm`: the splitting
   `TauCeti.MulAction.orbitRelQuotientSumEquiv` of the orbit space of an action on `α ⊕ β`
   preserves the stabiliser orders.
+* `MulAction.smul_eq_self_of_mem_sup_of_normal`: a point fixed by `j⁻¹(I)` (`I ◁ G`) and by
+  lifts of every element of `V' ≤ G` is fixed by `j⁻¹(I ⊔ V')`.
 * `TauCeti.card_stabilizer_eq_card_ker_mul_card_stabilizer`: the stabiliser order divides by
   `Nat.card f.ker` along a surjection `f`, with
   `TauCeti.card_stabilizer_eq_card_subgroup_mul_card_stabilizer_quotient` the quotient-map
@@ -162,6 +175,18 @@ theorem finite_stabilizer_of_le {G X : Type*} [Group G] [MulAction G X]
     apply Subtype.ext
     apply Subtype.ext
     exact congrArg (fun y : stabilizer Γ x => (y.val : Γ).val) hab)
+
+/-- A subgroup that contains the stabilizer of a point and moves that point to every point of its
+orbit is the whole group. -/
+@[to_additive /-- An additive subgroup that contains the stabilizer of a point and moves that
+point to every point of its orbit is the whole group. -/]
+theorem eq_top_of_stabilizer_le {G X : Type*} [Group G] [MulAction G X] {H : Subgroup G}
+    {x : X} (hH : stabilizer G x ≤ H) (h : ∀ g : G, ∃ k ∈ H, k • x = g • x) : H = ⊤ := by
+  refine (eq_top_iff' H).mpr fun g ↦ ?_
+  obtain ⟨k, hk, hkg⟩ := h g
+  have hfix : k⁻¹ * g ∈ stabilizer G x := by
+    rw [mem_stabilizer_iff, mul_smul, ← hkg, inv_smul_smul]
+  simpa using H.mul_mem hk (hH hfix)
 
 end Subgroup
 
@@ -240,9 +265,51 @@ theorem mul_inv_mem_stabilizer_of_smul_eq (g h : G) {x y : α}
 
 /-- Two group elements carry `x₀` to the same point exactly when they differ on the right by an
 element of the stabilizer of `x₀`. -/
+@[to_additive /-- Two additive-group elements carry `x₀` to the same point exactly when they differ
+by an element of the additive stabilizer of `x₀`. -/]
 theorem smul_eq_smul_iff_inv_mul_mem_stabilizer (x₀ : α) (a b : G) :
     a • x₀ = b • x₀ ↔ a⁻¹ * b ∈ MulAction.stabilizer G x₀ := by
   rw [MulAction.mem_stabilizer_iff, mul_smul, inv_smul_eq_iff, eq_comm]
+
+/-- Pointwise cancellation: trivial stabilizer at `x` implies `g • x = h • x ↔ g = h`. -/
+@[to_additive /-- Pointwise additive cancellation: trivial stabilizer at `x` implies
+`g +ᵥ x = h +ᵥ x ↔ g = h`. -/]
+theorem smul_left_inj_of_smul_eq_self_imp {x : α}
+    (hfree : ∀ g : G, g • x = x → g = 1) {g h : G} : g • x = h • x ↔ g = h :=
+  (smul_eq_smul_iff_inv_mul_mem_stabilizer x g h).trans
+    ⟨fun hm ↦ inv_mul_eq_one.1 (hfree _ hm), fun e ↦ by simp [e]⟩
+
+/-- Right-action (`MulAction Gᵐᵒᵖ α`) pointwise cancellation: trivial stabilizer at `x` implies
+`op g • x = op h • x ↔ g = h`. -/
+@[to_additive /-- Right additive-action (`AddAction Gᵃᵒᵖ α`) pointwise cancellation: trivial
+stabilizer at `x` implies `op g +ᵥ x = op h +ᵥ x ↔ g = h`. -/]
+theorem op_smul_left_inj_of_op_smul_eq_self_imp {G α : Type*} [Group G] [MulAction Gᵐᵒᵖ α]
+    {x : α} (hfree : ∀ g : G, MulOpposite.op g • x = x → g = 1) {g h : G} :
+    MulOpposite.op g • x = MulOpposite.op h • x ↔ g = h :=
+  (smul_left_inj_of_smul_eq_self_imp (G := Gᵐᵒᵖ) fun k hk ↦ MulOpposite.unop_injective
+    ((hfree k.unop (k.op_unop.symm ▸ hk)).trans MulOpposite.unop_one.symm)).trans
+    MulOpposite.op_injective.eq_iff
+
+/-- Trivial stabilizer is preserved along an orbit: if `x` has trivial stabilizer under `G`,
+so does `h • x` for every `h : G`. -/
+@[to_additive /-- Trivial stabilizer is preserved along an orbit: if `x` has trivial stabilizer
+under `G`, so does `h +ᵥ x` for every `h : G`. -/]
+theorem smul_eq_self_imp_of_smul {x : α} (hfree : ∀ g : G, g • x = x → g = 1) (h : G) :
+    ∀ g : G, g • (h • x) = h • x → g = 1 :=
+  fun g hg ↦ conj_eq_one_iff.1
+    (hfree (h⁻¹ * g * (h⁻¹)⁻¹) (by rw [inv_inv, mul_smul, mul_smul, hg, inv_smul_smul]))
+
+/-- Trivial stabilizer is preserved along a right (`MulAction Gᵐᵒᵖ α`) orbit: if `x` has trivial
+stabilizer under `Gᵐᵒᵖ`, so does `op h • x` for every `h : G`. -/
+@[to_additive /-- Trivial stabilizer is preserved along a right (`AddAction Gᵃᵒᵖ α`) orbit:
+if `x` has trivial stabilizer under `Gᵃᵒᵖ`, so does `op h +ᵥ x` for every `h : G`. -/]
+theorem op_smul_eq_self_imp_of_op_smul {G α : Type*} [Group G] [MulAction Gᵐᵒᵖ α] {x : α}
+    (hfree : ∀ g : G, MulOpposite.op g • x = x → g = 1) (h : G) :
+    ∀ g : G, MulOpposite.op g • (MulOpposite.op h • x) = MulOpposite.op h • x → g = 1 :=
+  fun g hg ↦ MulOpposite.op_injective (smul_eq_self_imp_of_smul (G := Gᵐᵒᵖ)
+    (fun k hk ↦ MulOpposite.unop_injective
+      ((hfree k.unop (k.op_unop.symm ▸ hk)).trans MulOpposite.unop_one.symm))
+    (MulOpposite.op h) (MulOpposite.op g) hg)
 
 end TauCeti
 
@@ -265,12 +332,20 @@ theorem mem_normalizer_stabilizer_iff (a : α) (g : G) :
   rw [Subgroup.mem_normalizer_iff_map_conj_eq, ← MulEquiv.toMonoidHom_eq_coe,
     ← stabilizer_smul_eq_stabilizer_map_conj]
 
+/-- **Translates of a point with stabilizer `K`.** If the stabilizer of `a` is `K`, then the
+stabilizer of `g • a` is `K` exactly when `g` normalizes `K`. -/
+theorem stabilizer_smul_eq_iff_mem_normalizer {K : Subgroup G} {a : α}
+    (ha : stabilizer G a = K) {g : G} :
+    stabilizer G (g • a) = K ↔ g ∈ Subgroup.normalizer (K : Set G) := by
+  rw [stabilizer_smul_eq_stabilizer_map_conj, ha, Subgroup.mem_normalizer_iff_map_conj_eq,
+    MulEquiv.toMonoidHom_eq_coe]
+
 /-- A point stabilizer `stabilizer G a` is self-normalizing if and only if no translate `g • a`
 distinct from `a` has the same stabilizer as `a`. -/
 theorem normalizer_stabilizer_eq_self_iff (a : α) :
     Subgroup.normalizer (stabilizer G a : Set G) = stabilizer G a ↔
       ∀ g : G, stabilizer G (g • a) = stabilizer G a → g • a = a := by
-  rw [le_antisymm_iff, and_iff_left Subgroup.le_normalizer, IsConcreteLE.le_iff]
+  rw [le_antisymm_iff, and_iff_left Subgroup.le_normalizer, IsMemLE.le_iff_mem_imp_mem]
   simp only [mem_normalizer_stabilizer_iff, mem_stabilizer_iff]
 
 end MulAction
@@ -345,7 +420,7 @@ theorem cardStabilizerOnOrbit_mk (a : α) :
 /-- The stabiliser order of an orbit divides the order of the group. -/
 theorem cardStabilizerOnOrbit_dvd_card (q : MulAction.orbitRel.Quotient G α) :
     cardStabilizerOnOrbit q ∣ Nat.card G := by
-  induction q using Quotient.inductionOn' with | h a => ?_
+  induction q using Quotient.inductionOn with | h a => ?_
   rw [cardStabilizerOnOrbit_mk]
   exact Subgroup.card_subgroup_dvd_card _
 
@@ -396,7 +471,7 @@ theorem card_stabilizer_congr (φ : G ≃* H) {f : α → β} (a : α)
 theorem cardStabilizerOnOrbit_orbitRelQuotientCongr (φ : G ≃* H) (e : α ≃ β)
     (he : ∀ (g : G) (a : α), e (g • a) = φ g • e a) (q : MulAction.orbitRel.Quotient G α) :
     cardStabilizerOnOrbit (MulAction.orbitRelQuotientCongr φ e he q) = cardStabilizerOnOrbit q :=
-  Quotient.inductionOn' q fun a ↦ by simpa only [MulAction.orbitRelQuotientCongr_mk,
+  Quotient.inductionOn q fun a ↦ by simpa only [MulAction.orbitRelQuotientCongr_mk,
     cardStabilizerOnOrbit_mk] using card_stabilizer_congr φ a (he · a) fun _ h ↦ e.injective h
 
 end Congr
@@ -422,7 +497,7 @@ theorem cardStabilizerOnOrbit_orbitRelQuotientSumEquiv_symm
     (s : MulAction.orbitRel.Quotient G α ⊕ MulAction.orbitRel.Quotient G β) :
     cardStabilizerOnOrbit (MulAction.orbitRelQuotientSumEquiv.symm s) =
       s.elim cardStabilizerOnOrbit cardStabilizerOnOrbit := by
-  rcases s with (q | q) <;> induction q using Quotient.inductionOn' <;>
+  rcases s with (q | q) <;> induction q using Quotient.inductionOn <;>
     simp only [MulAction.orbitRelQuotientSumEquiv_symm_inl_mk,
       MulAction.orbitRelQuotientSumEquiv_symm_inr_mk, cardStabilizerOnOrbit_mk, Sum.elim_inl,
       Sum.elim_inr] <;>
@@ -576,20 +651,30 @@ section PrimeCard
 
 open scoped Pointwise
 
-/-- **Translation by a group of prime order is free on the nonempty proper subsets.** If `G` has
-prime order, the stabiliser of a nonempty finset `S ≠ univ` of `G` under translation is
-trivial. -/
-theorem stabilizer_finset_eq_bot_of_prime_card {G : Type*} [Group G] [Fintype G] [DecidableEq G]
-    (hG : (Nat.card G).Prime) {S : Finset G} (hne : S.Nonempty) (hS : S ≠ Finset.univ) :
+/-- **A transitive group of prime order acts freely on the nonempty proper subsets.** If `G` has
+prime order and acts transitively on a finite type `α`, the setwise stabiliser of a nonempty
+finset `S ≠ univ` of `α` is trivial. -/
+theorem stabilizer_finset_eq_bot_of_prime_card_of_isPretransitive {G α : Type*} [Group G]
+    [MulAction G α] [MulAction.IsPretransitive G α] [Fintype α] [DecidableEq α]
+    (hG : (Nat.card G).Prime) {S : Finset α} (hne : S.Nonempty) (hS : S ≠ Finset.univ) :
     MulAction.stabilizer G S = ⊥ := by
   have := Fact.mk hG
   refine (Subgroup.eq_bot_or_eq_top_of_prime_card _).resolve_right fun htop ↦ hS ?_
   obtain ⟨a, ha⟩ := hne
   refine Finset.eq_univ_of_forall fun b ↦ ?_
-  have hb : b * a⁻¹ ∈ MulAction.stabilizer G S := htop ▸ Subgroup.mem_top _
-  rw [MulAction.mem_stabilizer_iff] at hb
-  have hmem := Finset.smul_mem_smul_finset (a := b * a⁻¹) ha
-  rwa [hb, smul_eq_mul, inv_mul_cancel_right] at hmem
+  obtain ⟨g, rfl⟩ := MulAction.exists_smul_eq G a b
+  have hg : g ∈ MulAction.stabilizer G S := htop ▸ Subgroup.mem_top _
+  rw [MulAction.mem_stabilizer_iff] at hg
+  rw [← hg]
+  exact Finset.smul_mem_smul_finset ha
+
+/-- **Translation by a group of prime order is free on the nonempty proper subsets.** If `G` has
+prime order, the stabiliser of a nonempty finset `S ≠ univ` of `G` under translation is
+trivial. -/
+theorem stabilizer_finset_eq_bot_of_prime_card {G : Type*} [Group G] [Fintype G] [DecidableEq G]
+    (hG : (Nat.card G).Prime) {S : Finset G} (hne : S.Nonempty) (hS : S ≠ Finset.univ) :
+    MulAction.stabilizer G S = ⊥ :=
+  stabilizer_finset_eq_bot_of_prime_card_of_isPretransitive hG hne hS
 
 end PrimeCard
 
@@ -647,5 +732,22 @@ theorem normal_comap_stabilizer_iff_isCancelSMul (ρ : G →* Perm α)
     infer_instance
 
 end MonoidHom
+
+namespace MulAction
+
+/-- If `I ◁ G` is normal, `x` is fixed by `j⁻¹(I)`, and every element of `V' ≤ G` lifts along `j`
+to an element of `Γ` fixing `x`, then `x` is fixed by `j⁻¹(I ⊔ V')`. -/
+theorem smul_eq_self_of_mem_sup_of_normal {Γ G X : Type*} [Monoid Γ] [Group G] [MulAction Γ X]
+    (j : Γ →* G) {I V' : Subgroup G} [I.Normal] {x : X} (hI : ∀ g : Γ, j g ∈ I → g • x = x)
+    (hV : ∀ v ∈ V', ∃ t : Γ, t • x = x ∧ j t = v) {g : Γ} (hg : j g ∈ I ⊔ V') :
+    g • x = x := by
+  obtain ⟨i, hi, v, hv, h_eq⟩ := Subgroup.mem_sup_of_normal_left.mp hg
+  obtain ⟨t, ht, hjt⟩ := hV v⁻¹ (V'.inv_mem hv)
+  have hgt : j (g * t) ∈ I := by simpa [map_mul, ← h_eq, hjt] using hi
+  calc g • x = g • (t • x) := by rw [ht]
+    _ = (g * t) • x := (mul_smul g t x).symm
+    _ = x := hI _ hgt
+
+end MulAction
 
 end

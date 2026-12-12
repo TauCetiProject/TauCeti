@@ -47,7 +47,7 @@ theorem of_faithfullyFlat_of_flat [FaithfullyFlat S M] [Flat R M] : Flat R S := 
   intro P _ _ N
   have key := LinearMap.congr_fun
     (AlgebraTensorModule.lTensor_comp_cancelBaseChange R S S (M := M) N.subtype)
-  simp only [LinearMap.coe_comp, LinearEquiv.coe_coe, Function.comp_apply,
+  simp only [LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, Function.comp_apply,
     AlgebraTensorModule.coe_lTensor] at key
   rw [← AlgebraTensorModule.coe_lTensor (A := S),
     ← FaithfullyFlat.lTensor_injective_iff_injective S M]

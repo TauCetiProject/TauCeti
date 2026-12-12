@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Complex.Fuchsian.LevelOne.Basic
 public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Basic
+import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Index
 
 /-!
 # The hyperbolic measure on the quotient `Γ \ ℍ`
@@ -34,6 +35,8 @@ domain (`Subgroup.lintegral_quotientVolume`, `Subgroup.integral_quotientVolume`)
 ## Main declarations
 
 * `Subgroup.quotientVolume`: the hyperbolic measure on `Γ \ ℍ`.
+* `Subgroup.quotientMk_smul`: the quotient map `ℍ → Γ \ ℍ` absorbs the action of the effective
+  image of `Γ`.
 * `Subgroup.quotientVolume_eq_map_restrict`: it is the push-forward of `volume` restricted to any
   fundamental domain of the effective image of `Γ`.
 * `Subgroup.quotientVolume_univ`: its total mass is the covolume of the effective image.
@@ -44,6 +47,9 @@ domain (`Subgroup.lintegral_quotientVolume`, `Subgroup.integral_quotientVolume`)
   measure is finite for `Γ` of finite index and nonzero for every `Γ`.
 * `Subgroup.quotientVolume_top_univ`, `CongruenceSubgroup.quotientVolume_Gamma_two_univ`: the
   areas `π / 3` of `SL(2, ℤ) \ ℍ` and `2π` of `Γ(2) \ ℍ`.
+* `CongruenceSubgroup.quotientVolume_Gamma0_univ`,
+  `CongruenceSubgroup.quotientVolume_Gamma0_univ_eq_mul_prod`: the area of `Γ₀(N) \ ℍ` is
+  `[SL(2, ℤ) : Γ₀(N)] · π / 3 = (π / 3) · N · ∏_{p ∣ N} (1 + 1 / p)`.
 
 ## References
 
@@ -70,16 +76,21 @@ noncomputable def quotientVolume : Measure (orbitRel.Quotient Γ ℍ) :=
   (volume.restrict (exists_isFundamentalDomain (Γ.map sl2zToPSL2R)).choose).map
     (Quotient.mk (orbitRel Γ ℍ))
 
+/-- The quotient map `ℍ → Γ \ ℍ` is invariant under the effective image of `Γ`: the point `g • z`
+lies in the `Γ`-orbit of `z` for every `g ∈ Γ.map sl2zToPSL2R`. -/
+@[simp]
+theorem quotientMk_smul (g : Γ.map sl2zToPSL2R) (z : ℍ) :
+    Quotient.mk (orbitRel Γ ℍ) (g • z) = Quotient.mk (orbitRel Γ ℍ) z := by
+  obtain ⟨_, γ, hγ, rfl⟩ := g
+  exact Quotient.sound ⟨⟨γ, hγ⟩, (sl2zToPSL2R_smul γ z).symm⟩
+
 /-- The preimage in `ℍ` of a set of `Γ \ ℍ` is invariant under the effective image of `Γ`. -/
 private theorem preimage_smul_preimage_quotientMk (U : Set (orbitRel.Quotient Γ ℍ))
     (g : Γ.map sl2zToPSL2R) :
     (fun z : ℍ ↦ g • z) ⁻¹' (Quotient.mk (orbitRel Γ ℍ) ⁻¹' U) =
       Quotient.mk (orbitRel Γ ℍ) ⁻¹' U := by
-  obtain ⟨_, γ, hγ, rfl⟩ := g
   ext z
-  have : Quotient.mk (orbitRel Γ ℍ) (sl2zToPSL2R γ • z) = Quotient.mk (orbitRel Γ ℍ) z :=
-    Quotient.sound ⟨⟨γ, hγ⟩, (sl2zToPSL2R_smul γ z).symm⟩
-  simp only [mem_preimage, Subgroup.smul_def, this]
+  simp only [mem_preimage, Γ.quotientMk_smul]
 
 /-- **Independence of the fundamental domain.** The hyperbolic measure on `Γ \ ℍ` is the
 push-forward of `volume` restricted to any measurable fundamental domain of the effective image of
@@ -173,6 +184,20 @@ theorem quotientVolume_Gamma_two_univ :
   rw [Subgroup.quotientVolume_univ_eq_index_mul_of_neg_one_mem _
     (neg_one_mem_Gamma_iff.mpr dvd_rfl), index_Gamma_two, ← ENNReal.ofReal_natCast,
     ← ENNReal.ofReal_mul (by norm_num)]
+  ring_nf
+
+/-- **The area of `Γ₀(N) \ ℍ`** is `[SL(2, ℤ) : Γ₀(N)] · π / 3`: the group `Γ₀(N)` contains
+`-I`. -/
+theorem quotientVolume_Gamma0_univ {N : ℕ} [NeZero N] :
+    (Gamma0 N).quotientVolume univ = (Gamma0 N).index * ENNReal.ofReal (Real.pi / 3) :=
+  Subgroup.quotientVolume_univ_eq_index_mul_of_neg_one_mem _ (by simp [Gamma0_mem])
+
+/-- **Dedekind's form of the area of `Γ₀(N) \ ℍ`**: `(π / 3) · N · ∏_{p ∣ N} (1 + 1 / p)`. -/
+theorem quotientVolume_Gamma0_univ_eq_mul_prod {N : ℕ} [NeZero N] :
+    (Gamma0 N).quotientVolume univ =
+      ENNReal.ofReal (Real.pi / 3 * N * ∏ p ∈ N.primeFactors, (1 + (p : ℝ)⁻¹)) := by
+  rw [quotientVolume_Gamma0_univ, ← ENNReal.ofReal_natCast,
+    ← ENNReal.ofReal_mul (Nat.cast_nonneg _), Gamma0_index_eq_mul_prod_one_add_inv]
   ring_nf
 
 end CongruenceSubgroup

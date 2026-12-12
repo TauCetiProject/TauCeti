@@ -5,7 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Normed.Group.InfiniteSum
+public import Mathlib.Analysis.Normed.Operator.Basic
 public import Mathlib.Analysis.RCLike.Basic
+import Mathlib.Topology.Algebra.InfiniteSum.Real
 import TauCeti.Analysis.Normed.Module.RCLike.Basic
 
 /-!
@@ -29,7 +32,28 @@ subsum over `u ⊆ s` has norm at most `(‖∑ i ∈ s, v i‖ + S) / 2`
 indexed by `ℕ`, a uniform bound `S` on `±1`-signed combinations along initial segments
 `Finset.range N` gives the same bounds `t * S` and `2 * t * S` over arbitrary finite sets
 (`TauCeti.norm_sum_ofReal_smul_le_of_forall_range_abs_eq_one` and
-`TauCeti.norm_sum_smul_le_two_mul_of_forall_range_abs_eq_one`).
+`TauCeti.norm_sum_smul_le_two_mul_of_forall_range_abs_eq_one`). If partial sums along initial
+segments are dominated by later ones, `‖∑ i ∈ range m, a i • v i‖ ≤ B * ‖∑ i ∈ range n, a i • v i‖`
+for `m ≤ n` (as in a basic sequence with basis constant at most `B`), then each term is controlled
+by every later partial sum: `‖a m • v m‖ ≤ 2 * B * ‖∑ i ∈ range n, a i • v i‖` for `m < n`
+(`TauCeti.norm_smul_le_two_mul_mul_norm_sum_range`).
+
+For a family `x` all of whose finite subsums have norm at most `C`, these estimates hold over
+every finite set, with the following consequences:
+
+* `TauCeti.sum_norm_apply_le_of_forall_norm_sum_le` and
+  `TauCeti.summable_norm_apply_of_forall_norm_sum_le`: every continuous linear functional `f` is
+  absolutely summable along `x`, with absolute sums at most `4 * C * ‖f‖`; over a single finite
+  set `s`, only the subsums over subsets of `s` need to be bounded. The phase rotation behind
+  this is `TauCeti.sum_norm_apply_le_of_forall_norm_sum_smul_le`, which bounds
+  `∑ i ∈ s, ‖f (x i)‖` by `‖f‖` times any bound on the combinations of `x` over `s` with
+  coefficients of norm at most one;
+* `TauCeti.cauchySeq_finset_smul_of_forall_norm_sum_le` and
+  `TauCeti.summable_smul_of_forall_norm_sum_le`: for coefficients `a` tending to zero along the
+  cofinite filter, the series `∑ i, a i • x i` is unconditionally Cauchy, and so converges
+  unconditionally in a complete space;
+* `TauCeti.norm_tsum_smul_le_of_forall_norm_sum_le`: for coefficients of norm at most `M`, the
+  sum `∑' i, a i • x i` has norm at most `4 * C * M`, also without completeness.
 
 The first estimate peels off the smallest coefficient, which multiplies the full sum; the others
 split coefficients into positive and negative parts, into signs and magnitudes, and into real and
@@ -37,9 +61,23 @@ imaginary parts (`TauCeti.norm_sum_smul_le_norm_sum_re_add_norm_sum_im`). These 
 estimates by which the coordinate projections and signed multipliers of an unconditional basis
 control its bounded coordinate multipliers.
 
+Bounded termwise scalar multiplication preserves Cauchy finite partial sums without completeness
+(`CauchySeq.finset_sum_smul_of_norm_bounded`). In complete real or complex seminormed spaces,
+unconditionally summable families stay summable under bounded termwise scalar multiplication
+(`Summable.smul_of_norm_bounded`). A family is unconditionally summable exactly when its termwise
+products are summable for every family of scalars whose norms are at most one
+(`TauCeti.summable_iff_forall_summable_smul_of_norm_le_one`). These results allow arbitrary
+index sets.
+
+If the bound `S` holds for all scalar phases, coefficients of norm at most `t` give `t * S`
+over either field (`TauCeti.norm_sum_smul_le_of_forall_norm_eq_one`). Thus passing from scalar
+phases to the closed scalar unit ball preserves the constant.
+
 ## References
 
 * F. Albiac and N. J. Kalton, *Topics in Banach Space Theory*, Section 3.1.
+* T. Hytönen, J. van Neerven, M. Veraar and L. Weis, *Analysis in Banach Spaces I*,
+  Section 4.1, pp. 269–272.
 -/
 
 public section
@@ -174,6 +212,21 @@ theorem norm_sum_smul_le_two_mul_of_forall_abs_eq_one
           (RCLike.abs_im_le_norm _).trans (ha i hi)))
     _ = 2 * t * S := by ring
 
+/-- A bound for all scalar phases bounds every combination with coefficients of norm at most
+`t` by `t` times the same constant, over both real and complex scalars. -/
+theorem norm_sum_smul_le_of_forall_norm_eq_one
+    (hS : ∀ ε : ι → 𝕜, (∀ i, ‖ε i‖ = 1) → ‖∑ i ∈ s, ε i • v i‖ ≤ S) (ht : 0 ≤ t)
+    {a : ι → 𝕜} (ha : ∀ i ∈ s, ‖a i‖ ≤ t) :
+    ‖∑ i ∈ s, a i • v i‖ ≤ t * S := by
+  choose c hc hca using fun i ↦ RCLike.exists_norm_mul_eq_self (a i)
+  have h := norm_sum_ofReal_smul_le_of_forall_abs_eq_one
+    (v := fun i ↦ c i • v i) (s := s) (S := S) (a := fun i ↦ ‖a i‖)
+    (fun ε hε ↦ by
+      simpa only [mul_smul] using hS (fun i ↦ (ε i : 𝕜) * c i)
+        (fun i ↦ by simp [norm_mul, hε i, hc i])) ht
+    (fun i hi ↦ by simpa only [abs_norm] using ha i hi)
+  simpa only [← mul_smul, mul_comm _ (c _), hca] using h
+
 /-- If every `±1`-signed combination `∑ i ∈ s, ε i • v i` with `|ε i| = 1` has norm at most `S`,
 then any subsum over `u ⊆ s` has norm at most `(‖∑ i ∈ s, v i‖ + S) / 2`. -/
 theorem norm_sum_subset_le_of_forall_abs_eq_one {u : Finset ι} (hu : u ⊆ s)
@@ -241,5 +294,145 @@ theorem norm_sum_smul_le_two_mul_of_forall_range_abs_eq_one
     ht ha
 
 end InitialSegments
+
+section PartialSums
+
+open Finset
+
+/-- In a basic sequence with basis constant at most `B`, each term of a combination is controlled
+by every later partial sum: if `‖∑ i ∈ range m, a i • v i‖ ≤ B * ‖∑ i ∈ range n, a i • v i‖`
+whenever `m ≤ n`, then `‖a m • v m‖ ≤ 2 * B * ‖∑ i ∈ range n, a i • v i‖` whenever `m < n`. -/
+theorem norm_smul_le_two_mul_mul_norm_sum_range {R V : Type*} [Semiring R]
+    [SeminormedAddCommGroup V] [Module R V] {v : ℕ → V} {a : ℕ → R} {B : ℝ}
+    (hbasic : ∀ {m n : ℕ}, m ≤ n → ‖∑ i ∈ range m, a i • v i‖ ≤ B * ‖∑ i ∈ range n, a i • v i‖)
+    {m n : ℕ} (hmn : m < n) : ‖a m • v m‖ ≤ 2 * B * ‖∑ i ∈ range n, a i • v i‖ :=
+  calc ‖a m • v m‖ = ‖∑ i ∈ range (m + 1), a i • v i - ∑ i ∈ range m, a i • v i‖ := by
+        rw [sum_range_succ_sub_sum]
+    _ ≤ ‖∑ i ∈ range (m + 1), a i • v i‖ + ‖∑ i ∈ range m, a i • v i‖ := norm_sub_le _ _
+    _ ≤ B * ‖∑ i ∈ range n, a i • v i‖ + B * ‖∑ i ∈ range n, a i • v i‖ :=
+        add_le_add (hbasic hmn) (hbasic hmn.le)
+    _ = 2 * B * ‖∑ i ∈ range n, a i • v i‖ := by ring
+
+end PartialSums
+
+section FiniteSubsums
+
+open Filter Topology
+
+/-- If every combination `∑ i ∈ s, c i • x i` with coefficients of norm at most one has norm at most
+`C`, then the values of a continuous linear functional `f` along `x` satisfy
+`∑ i ∈ s, ‖f (x i)‖ ≤ ‖f‖ * C`. -/
+theorem sum_norm_apply_le_of_forall_norm_sum_smul_le {x : ι → E} {s : Finset ι} {C : ℝ}
+    (hx : ∀ c : ι → 𝕜, (∀ i, ‖c i‖ ≤ 1) → ‖∑ i ∈ s, c i • x i‖ ≤ C) (f : StrongDual 𝕜 E) :
+    ∑ i ∈ s, ‖f (x i)‖ ≤ ‖f‖ * C := by
+  -- Rotate each value `f (x i)` onto the nonnegative real axis.
+  choose c hc hfc using fun i ↦ RCLike.exists_norm_eq_mul_self (f (x i))
+  calc ∑ i ∈ s, ‖f (x i)‖ = RCLike.re (f (∑ i ∈ s, c i • x i)) := by
+        simp only [map_sum, map_smul, smul_eq_mul, ← hfc, RCLike.ofReal_re]
+    _ ≤ ‖f (∑ i ∈ s, c i • x i)‖ := RCLike.re_le_norm _
+    _ ≤ ‖f‖ * ‖∑ i ∈ s, c i • x i‖ := f.le_opNorm _
+    _ ≤ ‖f‖ * C := by gcongr; exact hx c fun i ↦ (hc i).le
+
+/-- If every subsum of `x` over a subset of `s` has norm at most `C`, then the values of a
+continuous linear functional `f` along `x` satisfy `∑ i ∈ s, ‖f (x i)‖ ≤ 4 * C * ‖f‖`. -/
+theorem sum_norm_apply_le_of_forall_norm_sum_le {x : ι → E} {s : Finset ι} {C : ℝ}
+    (hx : ∀ u ⊆ s, ‖∑ i ∈ u, x i‖ ≤ C) (f : StrongDual 𝕜 E) :
+    ∑ i ∈ s, ‖f (x i)‖ ≤ 4 * C * ‖f‖ :=
+  (sum_norm_apply_le_of_forall_norm_sum_smul_le (fun _ hc ↦
+    norm_sum_smul_le_four_mul hx zero_le_one fun i _ ↦ hc i) f).trans_eq (by ring)
+
+/-- A family with uniformly bounded finite subsums is absolutely summable against every continuous
+linear functional. -/
+theorem summable_norm_apply_of_forall_norm_sum_le {x : ι → E} {C : ℝ}
+    (hx : ∀ s : Finset ι, ‖∑ i ∈ s, x i‖ ≤ C) (f : StrongDual 𝕜 E) :
+    Summable fun i ↦ ‖f (x i)‖ :=
+  summable_of_sum_le (fun _ ↦ norm_nonneg _) fun _ ↦
+    sum_norm_apply_le_of_forall_norm_sum_le (fun u _ ↦ hx u) f
+
+/-- If the finite subsums of `x` are bounded, then the series `∑ i, a i • x i` with coefficients
+tending to zero along the cofinite filter is unconditionally Cauchy: its finite partial sums form a
+Cauchy net. No completeness is needed. -/
+theorem cauchySeq_finset_smul_of_forall_norm_sum_le {x : ι → E} {C : ℝ}
+    (hx : ∀ s : Finset ι, ‖∑ i ∈ s, x i‖ ≤ C) {a : ι → 𝕜} (ha : Tendsto a cofinite (𝓝 0)) :
+    CauchySeq fun s : Finset ι ↦ ∑ i ∈ s, a i • x i := by
+  classical
+  have hC : 0 ≤ C := by simpa using hx ∅
+  refine cauchySeq_finset_iff_vanishing_norm.2 fun δ hδ ↦ ?_
+  -- Only finitely many coefficients exceed `η`; the remaining terms have small sums.
+  set η := δ / (4 * C + 1) with hη
+  have hη0 : 0 < η := by positivity
+  have hfin : {i | ¬‖a i‖ ≤ η}.Finite := eventually_cofinite.1 <|
+    (tendsto_zero_iff_norm_tendsto_zero.1 ha).eventually (eventually_le_nhds hη0)
+  refine ⟨hfin.toFinset, fun t ht ↦ ?_⟩
+  have hat (i : ι) (hi : i ∈ t) : ‖a i‖ ≤ η :=
+    not_not.1 fun h ↦ Finset.disjoint_left.1 ht hi (hfin.mem_toFinset.2 h)
+  calc ‖∑ i ∈ t, a i • x i‖ ≤ 4 * η * C := norm_sum_smul_le_four_mul (fun u _ ↦ hx u) hη0.le hat
+    _ = δ * (4 * C / (4 * C + 1)) := by rw [hη]; field_simp
+    _ < δ * 1 := by gcongr; exact (div_lt_one (by positivity)).2 (lt_add_one _)
+    _ = δ := mul_one δ
+
+/-- If the finite subsums of `x` are bounded, then the series `∑ i, a i • x i` with coefficients
+tending to zero along the cofinite filter converges unconditionally in a complete space. -/
+theorem summable_smul_of_forall_norm_sum_le [CompleteSpace E] {x : ι → E} {C : ℝ}
+    (hx : ∀ s : Finset ι, ‖∑ i ∈ s, x i‖ ≤ C) {a : ι → 𝕜} (ha : Tendsto a cofinite (𝓝 0)) :
+    Summable fun i ↦ a i • x i :=
+  summable_iff_cauchySeq_finset.2 (cauchySeq_finset_smul_of_forall_norm_sum_le hx ha)
+
+/-- If the finite subsums of `x` have norm at most `C` and the coefficients `a i` have norm at most
+`M`, then `‖∑' i, a i • x i‖ ≤ 4 * C * M`. No completeness is needed, since a series that does not
+converge has sum zero. -/
+theorem norm_tsum_smul_le_of_forall_norm_sum_le {x : ι → E} {C M : ℝ}
+    (hx : ∀ s : Finset ι, ‖∑ i ∈ s, x i‖ ≤ C) {a : ι → 𝕜} (hM : 0 ≤ M) (ha : ∀ i, ‖a i‖ ≤ M) :
+    ‖∑' i, a i • x i‖ ≤ 4 * C * M := by
+  by_cases hs : Summable fun i ↦ a i • x i
+  · exact le_of_tendsto' hs.hasSum.norm fun s ↦
+      (norm_sum_smul_le_four_mul (fun u _ ↦ hx u) hM fun i _ ↦ ha i).trans_eq (by ring)
+  · have hC : 0 ≤ C := by simpa using hx ∅
+    rw [tsum_eq_zero_of_not_summable hs, norm_zero]
+    positivity
+
+end FiniteSubsums
+
+end TauCeti
+
+/-- Bounded termwise scalar multiplication preserves Cauchy finite partial sums in a real or
+complex seminormed space. No completeness is needed. -/
+theorem CauchySeq.finset_sum_smul_of_norm_bounded {ι 𝕜 E : Type*} [RCLike 𝕜]
+    [SeminormedAddCommGroup E] [NormedSpace 𝕜 E] {v : ι → E}
+    (hv : CauchySeq fun s : Finset ι ↦ ∑ i ∈ s, v i) {a : ι → 𝕜} {M : ℝ}
+    (ha : ∀ i, ‖a i‖ ≤ M) : CauchySeq fun s : Finset ι ↦ ∑ i ∈ s, a i • v i := by
+  refine cauchySeq_finset_iff_vanishing_norm.2 fun ε hε ↦ ?_
+  obtain ⟨s, hs⟩ := cauchySeq_finset_iff_vanishing_norm.1 hv
+    (ε / (4 * (|M| + 1))) (by positivity)
+  refine ⟨s, fun t ht ↦ ?_⟩
+  calc
+    ‖∑ i ∈ t, a i • v i‖ ≤ 4 * |M| * (ε / (4 * (|M| + 1))) :=
+      TauCeti.norm_sum_smul_le_four_mul (fun u hu ↦ (hs u (ht.mono_left hu)).le)
+        (abs_nonneg M) fun i _ ↦ (ha i).trans (le_abs_self M)
+    _ = ε * (|M| / (|M| + 1)) := by field_simp
+    _ < ε * 1 := by
+      gcongr
+      exact (div_lt_one (by positivity)).2 (lt_add_one _)
+    _ = ε := mul_one ε
+
+/-- Bounded termwise scalar multiplication preserves unconditional summability in a complete
+real or complex seminormed space. -/
+theorem Summable.smul_of_norm_bounded {ι 𝕜 E : Type*} [RCLike 𝕜]
+    [SeminormedAddCommGroup E] [NormedSpace 𝕜 E] [CompleteSpace E]
+    {v : ι → E} (hv : Summable v) {a : ι → 𝕜} {M : ℝ}
+    (ha : ∀ i, ‖a i‖ ≤ M) : Summable fun i ↦ a i • v i :=
+  summable_iff_cauchySeq_finset.2
+    ((summable_iff_cauchySeq_finset.1 hv).finset_sum_smul_of_norm_bounded ha)
+
+namespace TauCeti
+
+/-- A family in a complete real or complex seminormed space is unconditionally summable
+exactly when its termwise products are summable for every family of scalars whose norms
+are at most one. -/
+theorem summable_iff_forall_summable_smul_of_norm_le_one {ι 𝕜 E : Type*} [RCLike 𝕜]
+    [SeminormedAddCommGroup E] [NormedSpace 𝕜 E] [CompleteSpace E] {v : ι → E} :
+    Summable v ↔ ∀ a : ι → 𝕜, (∀ i, ‖a i‖ ≤ 1) → Summable (fun i ↦ a i • v i) := by
+  refine ⟨fun hv _ ha ↦ hv.smul_of_norm_bounded ha, fun h ↦ ?_⟩
+  simpa only [one_smul] using h (fun _ ↦ 1) (fun _ ↦ norm_one.le)
 
 end TauCeti

@@ -125,7 +125,7 @@ variable {I} in
 /-- Two `R`-algebra maps out of an étale neighbourhood of `(R, I)` agree as soon as `I`
 generates an ideal of the target inside its Jacobson radical. -/
 theorem IsNeighbourhood.algHom_ext {B : CommAlgCat.{v} R} (hB : IsNeighbourhood I B)
-    {S : Type*} [CommRing S] [Algebra R S] (hI : I.map (algebraMap R S) ≤ Ideal.jacobson ⊥)
+    {S : Type*} [CommRing S] [Algebra R S] (hI : I.map (algebraMap R S) ≤ Ring.jacobson S)
     {f g : B →ₐ[R] S} : f = g := by
   obtain ⟨hEtale, hBij⟩ := (isNeighbourhood_iff I B).mp hB
   -- Both maps agree modulo `IS` because `B ⧸ IB ≅ R ⧸ I`, hence agree outright.
@@ -199,7 +199,7 @@ theorem reducedMap_bijective_of_le {J : Ideal R} (hIJ : I ≤ J) (B : Type v) [C
         (J.map (Ideal.Quotient.mk I)).map (e : R ⧸ I →+* B ⧸ I.map (algebraMap R B)) := by
       rw [hJ, RingEquiv.ofBijective_apply, reducedMap_mk]
       exact Ideal.mem_map_of_mem _ hx
-    rw [Ideal.map_comap_of_equiv, Ideal.mem_comap, RingEquiv.symm_apply_apply,
+    rw [Ideal.map_comap_of_equiv, Ideal.mem_comap, RingHom.coe_coe, RingEquiv.symm_apply_apply,
       Ideal.mem_quotient_iff_mem hIJ] at hr
     exact Ideal.Quotient.eq_zero_iff_mem.mpr hr
   · obtain ⟨b, rfl⟩ := Ideal.Quotient.mk_surjective y
@@ -220,7 +220,7 @@ theorem reducedMap_bijective_baseChange (S : Type*) [CommRing S] [Algebra R S]
   have hmap : (I.map (algebraMap R B)).map
       (Algebra.TensorProduct.includeRight : B →ₐ[R] S ⊗[R] B) =
       (I.map (algebraMap R S)).map (algebraMap S (S ⊗[R] B)) := by
-    rw [← Ideal.map_coe, Ideal.map_map, Ideal.map_map, ← IsScalarTower.algebraMap_eq]
+    rw [Ideal.map_map, Ideal.map_map, ← IsScalarTower.algebraMap_eq]
     congr 1
     exact Algebra.TensorProduct.includeRight.comp_algebraMap
   -- Identify `S ⧸ IS` with `S ⊗[R] (R ⧸ I) ≅ S ⊗[R] (B ⧸ IB) ≅ (S ⊗[R] B) ⧸ I(S ⊗[R] B)`.

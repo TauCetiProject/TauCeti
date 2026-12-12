@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.GroupTheory.SpecificGroups.Sporadic.McLaughlin.Orbits
-public import TauCeti.GroupTheory.GroupAction.Primitive
+public import TauCeti.GroupTheory.GroupAction.Primitive.Basic
 import Mathlib.Data.Nat.Bits
 import Mathlib.NumberTheory.Divisors
 

@@ -9,7 +9,9 @@ public import Mathlib.Analysis.InnerProductSpace.Symmetric
 public import Mathlib.Analysis.Asymptotics.Defs
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 import Mathlib.Analysis.Asymptotics.Lemmas
+import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Calculus.FDeriv.Symmetric
+import Mathlib.Analysis.Calculus.LHopital
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.DistLEIntegral
 import TauCeti.Analysis.Calculus.Bilinear
 
@@ -26,6 +28,10 @@ derivative is Lipschitz at `x`, i.e. `D²f(x') - D²f(x) = O(‖x' - x‖)`. The
 `Df(x') - Df(x) - D²f(x) (x' - x) = O(‖x' - x‖ ^ 2)`, so the estimate is two applications of the
 mean value inequality.
 
+If `f` is only differentiable near `x` and its derivative is differentiable at `x`, the same
+argument, with the derivative of the remainder now `o(‖x' - x‖)`, gives the expansion with
+remainder `o(‖x' - x‖ ^ 2)`; in particular, this holds for a map which is only `C²` at `x`.
+
 Let `u` be a real function on a real inner product space `E`. A second-order Taylor expansion of
 `u` at `x` is an expansion
 
@@ -40,10 +46,15 @@ convex function.
 
 ## Main statements
 
+* `TauCeti.isLittleO_sub_taylor_two_of_hasFDerivAt` — the second-order Taylor expansion, with
+  Peano remainder, of a map that is differentiable near the point and whose derivative is
+  differentiable at the point.
 * `TauCeti.isBigO_sub_taylor_two_of_hasFDerivAt` — the second-order Taylor expansion, with cubic
   remainder, of a twice differentiable map whose second derivative is Lipschitz at the point.
 * `ContDiffAt.isBigO_sub_taylor_two` — the second-order Taylor expansion of a `C³` map, with
   cubic remainder.
+* `ContDiffAt.isLittleO_sub_taylor_two` — the second-order Taylor expansion of a `C²` map, with
+  Peano remainder `o(‖x' - x‖ ^ 2)`.
 * `TauCeti.eq_of_isSymmetric_of_isLittleO` — the symmetric second-order term of a Taylor
   expansion is unique.
 -/
@@ -59,6 +70,66 @@ section Existence
 
 variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [NormedAddCommGroup F] [NormedSpace ℝ F]
+
+/-- For a symmetric bilinear `S`, the second-order Taylor remainder
+`x' ↦ f x' - f x - f' x (x' - x) - ½ S (x' - x) (x' - x)` has derivative
+`f' y - f' x - S (y - x)` at every point `y` where `f` has derivative `f' y`. -/
+private theorem hasFDerivAt_sub_taylor_two {f : E → F} {f' : E → E →L[ℝ] F}
+    {S : E →L[ℝ] E →L[ℝ] F} {x y : E} (hS : ∀ v w, S v w = S w v)
+    (hy : HasFDerivAt f (f' y) y) :
+    HasFDerivAt (fun x' ↦ f x' - f x - f' x (x' - x) - (2⁻¹ : ℝ) • S (x' - x) (x' - x))
+      (f' y - f' x - S (y - x)) y := by
+  have hq : HasFDerivAt (fun y ↦ (2⁻¹ : ℝ) • S (y - x) (y - x)) (S (y - x)) y := by
+    refine (((S.hasFDerivAt_apply_self (y - x)).comp y
+      ((hasFDerivAt_id y).sub_const x)).const_smul (2⁻¹ : ℝ)).congr_fderiv
+        (ContinuousLinearMap.ext fun v ↦ ?_)
+    simp only [smul_apply, ContinuousLinearMap.comp_apply, add_apply,
+      ContinuousLinearMap.flip_apply, ContinuousLinearMap.id_apply, hS v (y - x)]
+    module
+  exact (((hy.sub_const (f x)).sub
+    ((f' x).hasFDerivAt.comp y ((hasFDerivAt_id y).sub_const x))).sub hq).congr_fderiv
+      (by ext v; simp)
+
+/-- **The second-order Taylor expansion with Peano remainder.** If `f` has derivative `f'` near
+`x` and `f'` has derivative `f''` at `x`, then
+`f x' = f x + f' x (x' - x) + ½ f'' (x' - x) (x' - x) + o(‖x' - x‖ ^ 2)`. -/
+theorem isLittleO_sub_taylor_two_of_hasFDerivAt {f : E → F} {f' : E → E →L[ℝ] F}
+    {f'' : E →L[ℝ] E →L[ℝ] F} {x : E} (hf : ∀ᶠ y in 𝓝 x, HasFDerivAt f (f' y) y)
+    (hf' : HasFDerivAt f' f'' x) :
+    (fun x' ↦ f x' - f x - f' x (x' - x) - (2⁻¹ : ℝ) • f'' (x' - x) (x' - x))
+      =o[𝓝 x] fun x' ↦ ‖x' - x‖ ^ 2 := by
+  obtain ⟨r, hr, hball⟩ := Metric.eventually_nhds_iff_ball.1 hf
+  have hsymm : ∀ v w, f'' v w = f'' w v := second_derivative_symmetric_of_eventually hf hf'
+  -- The derivative of the remainder is `f' y - f' x - f'' (y - x) = o(‖y - x‖)`.
+  have hh : (fun y ↦ f' y - f' x - f'' (y - x)) =o[𝓝[Metric.ball x r] x]
+      fun y ↦ ‖y - x‖ ^ 1 := by
+    rw [Metric.isOpen_ball.nhdsWithin_eq (Metric.mem_ball_self hr)]
+    simpa using hf'.isLittleO.norm_right
+  have h := (convex_ball x r).isLittleO_pow_succ (Metric.mem_ball_self hr)
+    (fun y hy ↦ (hasFDerivAt_sub_taylor_two hsymm (hball y hy)).hasFDerivWithinAt) hh
+  rw [Metric.isOpen_ball.nhdsWithin_eq (Metric.mem_ball_self hr)] at h
+  simpa using h
+
+/-- If a real function and its derivative vanish at zero, the quotient by the square tends
+to half the second derivative as the argument tends to zero through nonzero values. -/
+theorem _root_.HasDerivAt.tendsto_div_sq_nhdsNE {f d : ℝ → ℝ} {a : ℝ}
+    (hd : HasDerivAt d (2 * a) 0) (hf : ∀ᶠ t in 𝓝 0, HasDerivAt f (d t) t)
+    (hf0 : f 0 = 0) (hd0 : d 0 = 0) :
+    Tendsto (fun t => f t / t ^ 2) (𝓝[≠] 0) (𝓝 a) := by
+  have hsq (t : ℝ) : HasDerivAt (fun x : ℝ => x ^ 2) (2 * t) t := by
+    simpa using (hasDerivAt_pow 2 t)
+  have hdlim : Tendsto (fun t => d t / t) (𝓝[≠] 0) (𝓝 (2 * a)) := by
+    simpa only [zero_add, hd0, sub_zero, smul_eq_mul, div_eq_inv_mul] using hd.tendsto_slope_zero
+  have hquot : Tendsto (fun t => d t / (2 * t)) (𝓝[≠] 0) (𝓝 a) := by
+    simpa only [div_div, mul_comm _ (2 : ℝ), mul_div_cancel_left₀ _ (by norm_num : (2 : ℝ) ≠ 0)]
+      using hdlim.div_const 2
+  refine HasDerivAt.lhopital_zero_nhdsNE (hf.filter_mono nhdsWithin_le_nhds)
+    (.of_forall hsq) ?_ ?_ ?_ hquot
+  · filter_upwards [self_mem_nhdsWithin] with t ht
+    exact mul_ne_zero (by norm_num) (by simpa using ht)
+  · simpa only [hf0] using hf.self_of_nhds.continuousAt.tendsto.mono_left nhdsWithin_le_nhds
+  · simpa only [zero_pow (by decide : 2 ≠ 0)] using
+      (hsq 0).continuousAt.tendsto.mono_left nhdsWithin_le_nhds
 
 /-- **The second-order Taylor expansion with cubic remainder.** If `f` has derivative `f'` and
 `f'` has derivative `f''` near `x`, and `f''` is Lipschitz at `x` in the sense that
@@ -87,18 +158,8 @@ theorem isBigO_sub_taylor_two_of_hasFDerivAt {f : E → F} {f' : E → E →L[�
     simpa using (isBigO_refl (fun y : E ↦ y - x) (𝓝 x)).norm_right
   -- The remainder vanishes at `x` and has derivative `h`.
   let g : E → F := fun y ↦ f y - f x - f' x (y - x) - (2⁻¹ : ℝ) • S (y - x) (y - x)
-  have hg' : ∀ᶠ y in 𝓝 x, HasFDerivAt g (h y) y := by
-    filter_upwards [hf] with y hy
-    have hq : HasFDerivAt (fun y ↦ (2⁻¹ : ℝ) • S (y - x) (y - x)) (S (y - x)) y := by
-      refine (((S.hasFDerivAt_apply_self (y - x)).comp y
-        ((hasFDerivAt_id y).sub_const x)).const_smul (2⁻¹ : ℝ)).congr_fderiv
-          (ContinuousLinearMap.ext fun v ↦ ?_)
-      simp only [smul_apply, ContinuousLinearMap.comp_apply, add_apply,
-        ContinuousLinearMap.flip_apply, ContinuousLinearMap.id_apply, hsymm v (y - x)]
-      module
-    exact (((hy.sub_const (f x)).sub
-      ((f' x).hasFDerivAt.comp y ((hasFDerivAt_id y).sub_const x))).sub hq).congr_fderiv
-        (by ext v; simp [h])
+  have hg' : ∀ᶠ y in 𝓝 x, HasFDerivAt g (h y) y :=
+    hf.mono fun y hy ↦ hasFDerivAt_sub_taylor_two hsymm hy
   have hg : g =O[𝓝 x] fun y ↦ ‖y - x‖ ^ ((1 : ℝ) + 1 + 1) := by
     refine isBigO_norm_rpow_add_one_of_fderiv_of_apply_eq_zero (by norm_num)
       (hg'.mono fun y hy ↦ hy.differentiableAt) ?_ (by simp [g])
@@ -117,6 +178,17 @@ theorem _root_.ContDiffAt.isBigO_sub_taylor_two {f : E → F} {x : E} (hf : Cont
       ((hy.fderiv_right (m := 2) (by norm_num)).differentiableAt (by norm_num)).hasFDerivAt) ?_
   exact (((hf.fderiv_right (m := 2) (by norm_num)).fderiv_right (m := 1)
     (by norm_num)).differentiableAt (by norm_num)).isBigO_sub
+
+/-- **The second-order Taylor expansion of a `C²` map with Peano remainder.** If `f` is `C²` at
+`x`, then `f x' = f x + Df(x) (x' - x) + ½ D²f(x) (x' - x) (x' - x) + o(‖x' - x‖ ^ 2)`. -/
+theorem _root_.ContDiffAt.isLittleO_sub_taylor_two {f : E → F} {x : E}
+    (hf : ContDiffAt ℝ 2 f x) :
+    (fun x' ↦ f x' - f x - fderiv ℝ f x (x' - x) -
+        (2⁻¹ : ℝ) • fderiv ℝ (fderiv ℝ f) x (x' - x) (x' - x))
+      =o[𝓝 x] fun x' ↦ ‖x' - x‖ ^ 2 :=
+  isLittleO_sub_taylor_two_of_hasFDerivAt
+    ((hf.eventually (by simp)).mono fun y hy ↦ (hy.differentiableAt (by norm_num)).hasFDerivAt)
+    ((hf.fderiv_right (m := 1) (by norm_num)).differentiableAt (by norm_num)).hasFDerivAt
 
 end Existence
 

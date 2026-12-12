@@ -123,6 +123,19 @@ theorem root_rationalRootSystem_eq_nsmul_add_iff (a c d : Fin t.numRoots) (n : �
   simpa only [Int.cast_natCast, Nat.cast_smul_eq_nsmul, natCast_zsmul, add_comm] using
     t.root_rationalRootSystem_eq_add_zsmul_iff ht a c d n
 
+/-- Rational base change preserves and reflects integral root relations `d = j a + k b` with
+natural coefficients `j` and `k`. -/
+theorem root_rationalRootSystem_eq_nsmul_add_nsmul_iff (a b d : Fin t.numRoots) (j k : ℕ) :
+    (t.rationalRootSystem ht).root d =
+        j • (t.rationalRootSystem ht).root a + k • (t.rationalRootSystem ht).root b ↔
+      (t.simplyConnectedRootDatum ht).root d =
+        j • (t.simplyConnectedRootDatum ht).root a +
+          k • (t.simplyConnectedRootDatum ht).root b := by
+  refine funext_iff.trans (Iff.trans (forall_congr' fun _ => ?_) funext_iff.symm)
+  simp only [Pi.add_apply, Pi.smul_apply, root_rationalRootSystem]
+  simp only [nsmul_eq_mul]
+  norm_cast
+
 @[simp] theorem coroot_rationalRootSystem (i : Fin t.numRoots) (k : Fin t.rank) :
     (t.rationalRootSystem ht).coroot i k = ((t.simplyConnectedRootDatum ht).coroot i k : ℚ) := by
   rw [rationalRootSystem, coroot_rootPairingBaseChange, piAlgebraMap_apply]
@@ -176,6 +189,23 @@ theorem negRoots_rationalRootSystem :
     negRoots (t.rationalRootSystem ht) (t.rationalBase ht) =
       negRoots (t.simplyConnectedRootDatum ht) (t.simplyConnectedBase ht) := by
   rw [← compl_posRoots, posRoots_rationalRootSystem, compl_posRoots]
+
+/-- The rational root of `-γ` is the negative of the rational root of `γ`. -/
+theorem root_rationalRootSystem_reflectionPerm_self (γ : Fin t.numRoots) :
+    (t.rationalRootSystem ht).root ((t.simplyConnectedRootDatum ht).reflectionPerm γ γ) =
+      -(t.rationalRootSystem ht).root γ := by
+  rw [← reflectionPerm_rationalRootSystem, RootPairing.root_reflectionPerm_self]
+
+/-- A root `γ` is negative and different from `-α` exactly when `-γ` is positive and different
+from `α`, for the pinned rational base. -/
+theorem mem_negRoots_diff_singleton_iff_reflectionPerm_self_mem_posRoots (α γ : Fin t.numRoots) :
+    γ ∈ negRoots (t.rationalRootSystem ht) (t.rationalBase ht) \
+        {(t.simplyConnectedRootDatum ht).reflectionPerm α α} ↔
+      (t.simplyConnectedRootDatum ht).reflectionPerm γ γ ∈
+        posRoots (t.rationalRootSystem ht) (t.rationalBase ht) \ {α} := by
+  simpa only [reflectionPerm_rationalRootSystem] using
+    (reflectionPerm_self_mem_posRoots_diff_singleton_iff (t.rationalRootSystem ht)
+      (t.rationalBase ht) α γ).symm
 
 instance instIsCrystallographicRationalRootSystem : (t.rationalRootSystem ht).IsCrystallographic :=
   isCrystallographic_rootPairingBaseChange ..

@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.Limits.BaseChange
 public import TauCeti.AlgebraicGeometry.Morphisms.FinitePresentation.Basic
 public import TauCeti.CategoryTheory.Comma.Over.Pullback
+import TauCeti.CategoryTheory.MorphismProperty.Limits
 
 /-!
 # Descent of morphisms and their properties along cofiltered limits
@@ -42,7 +43,7 @@ member, and two morphisms over a member which agree over the limit agree over so
 * `CategoryTheory.Limits.IsLimit.exists_overPullback_map_comp_eq`: morphism descent for the base
   change functors of over categories, stated through `CategoryTheory.Limits.Cone.LiftsAlong`.
 * `CategoryTheory.Limits.IsLimit.exists_overPullback_map_eq_map`: descent of equalities of
-  morphisms for the base change functors of over categories.
+  morphisms for the base change functors of over categories;
 
 ## References
 
@@ -299,25 +300,12 @@ private theorem exists_isIso_overPullback
     (g : X ⟶ Y) [LocallyOfFinitePresentation g.left]
     [IsIso ((Over.pullback (c.π.app i)).map g).left] :
     ∃ (j : I) (a : j ⟶ i), IsIso ((Over.pullback (D.map a)).map g).left := by
-  let m {T : Scheme.{u}} (t : T ⟶ D.obj i) :=
-    pullback.map t X.hom t Y.hom (𝟙 T) g.left (𝟙 _) (by simp) (by simp)
-  have h {T : Scheme.{u}} (t : T ⟶ D.obj i) :
-      (pullbackSymmetry t X.hom).hom ≫ ((Over.pullback t).map g).left =
-        m t ≫ (pullbackSymmetry t Y.hom).hom := by
-    apply pullback.hom_ext <;> simp [m]
-  have : IsIso (m (c.π.app i)) := by
-    have : IsIso (m (c.π.app i) ≫ (pullbackSymmetry (c.π.app i) Y.hom).hom) := by
-      rw [← h]
-      infer_instance
-    exact IsIso.of_isIso_comp_right _ (pullbackSymmetry (c.π.app i) Y.hom).hom
-  obtain ⟨j, a, ha⟩ := hc.exists_isIso_pullbackMap
-    g.left (Over.w g)
-  have : IsIso (m (D.map a)) := ha
-  have : IsIso ((pullbackSymmetry (D.map a) X.hom).hom ≫
-      ((Over.pullback (D.map a)).map g).left) := by
-    rw [h]
-    infer_instance
-  exact ⟨j, a, IsIso.of_isIso_comp_left (pullbackSymmetry (D.map a) X.hom).hom _⟩
+  let P := MorphismProperty.isomorphisms Scheme.{u}
+  have hg : IsIso ((Over.pullback (c.π.app i)).map g).left := inferInstance
+  have h := (P.pullbackMap_iff_overPullbackMap (c.π.app i) g).mpr hg
+  let := (MorphismProperty.isomorphisms.iff _).mp h
+  obtain ⟨j, a, ha⟩ := hc.exists_isIso_pullbackMap g.left (Over.w g)
+  exact ⟨j, a, (P.pullbackMap_iff_overPullbackMap (D.map a) g).mp ha⟩
 
 include hc in
 private theorem exists_mono_pullback_snd {i : I}
@@ -325,44 +313,29 @@ private theorem exists_mono_pullback_snd {i : I}
     [LocallyOfFiniteType p] [QuasiCompact p]
     [Mono (pullback.snd p (c.π.app i))] :
     ∃ (j : I) (a : j ⟶ i), Mono (pullback.snd p (D.map a)) := by
-  let g : Over.mk p ⟶ Over.mk (pullback.snd p p ≫ p) :=
-    Over.homMk (pullback.diagonal p) (by simp)
-  have : LocallyOfFinitePresentation (pullback.diagonal p ≫ pullback.fst p p) := by
-    rw [pullback.diagonal_fst]
-    infer_instance
-  have : LocallyOfFinitePresentation g.left :=
-    locallyOfFinitePresentation_of_comp (pullback.diagonal p) (pullback.fst p p)
-  have : Mono (pullback.fst (c.π.app i) p) := by
-    rw [← pullbackSymmetry_hom_comp_snd (c.π.app i) p]
-    infer_instance
-  have hd : IsIso (pullback.diagonal (pullback.fst (c.π.app i) p)) := inferInstance
-  rw [diagonal_pullback_fst] at hd
-  have : IsIso ((Over.pullback (c.π.app i)).map g).left :=
-    (MorphismProperty.cancel_right_of_respectsIso (MorphismProperty.isomorphisms Scheme.{u})
-      _ _).mp ((MorphismProperty.cancel_left_of_respectsIso
-        (MorphismProperty.isomorphisms Scheme.{u}) _ _).mp hd)
+  have hlim : (MorphismProperty.isomorphisms Scheme.{u}).diagonal
+      (pullback.snd p (c.π.app i)) := by
+    rw [MorphismProperty.diagonal_isomorphisms]
+    exact ‹Mono (pullback.snd p (c.π.app i))›
+  let P := MorphismProperty.isomorphisms Scheme.{u}
+  let g : Over.mk p ⟶ Over.mk (pullback.snd p p ≫ p) := Over.homMk (pullback.diagonal p)
   have : CompactSpace (Over.mk p : Over (D.obj i)).left := ‹CompactSpace X›
   have : CompactSpace (Over.mk (pullback.snd p p ≫ p) : Over (D.obj i)).left :=
     QuasiCompact.compactSpace_of_compactSpace (pullback.snd p p)
-  have : QuasiSeparatedSpace
-      (Over.mk (pullback.snd p p ≫ p) : Over (D.obj i)).left :=
+  have : QuasiSeparatedSpace (Over.mk (pullback.snd p p ≫ p) : Over (D.obj i)).left :=
     quasiSeparatedSpace_of_quasiSeparated (pullback.snd p p)
+  have : LocallyOfFinitePresentation g.left := locallyOfFinitePresentation_diagonal p
+  have : IsIso ((Over.pullback (c.π.app i)).map g).left :=
+    (P.diagonal_pullback_snd_iff_overPullback (c.π.app i) p).mp hlim
   obtain ⟨j, a, ha⟩ := exists_isIso_overPullback hc g
-  have hd : IsIso (pullback.diagonal (pullback.fst (D.map a) p)) := by
-    rw [diagonal_pullback_fst]
-    exact (MorphismProperty.cancel_left_of_respectsIso (MorphismProperty.isomorphisms Scheme.{u})
-      _ _).mpr ((MorphismProperty.cancel_right_of_respectsIso
-        (MorphismProperty.isomorphisms Scheme.{u}) _ _).mpr ha)
-  have : Mono (pullback.fst (D.map a) p) := (pullback.isIso_diagonal_iff _).mp hd
   refine ⟨j, a, ?_⟩
-  rw [← pullbackSymmetry_hom_comp_fst p (D.map a)]
-  infer_instance
+  simpa only [P, MorphismProperty.diagonal_isomorphisms] using
+    (P.diagonal_pullback_snd_iff_overPullback (D.map a) p).mpr ha
 
 include hc in
-/-- A quasi-compact locally finite type morphism from a quasi-compact quasi-separated scheme
-becomes a monomorphism at a finite stage if it is one over the limit.
-The affine-transition base diagram need not consist of quasi-compact or quasi-separated schemes.
-Stacks, Tag 01ZP. -/
+/-- For a cofiltered diagram with affine transition maps, a quasi-compact locally finite type
+stage morphism with quasi-compact quasi-separated source becomes a monomorphism at a finite stage
+if it is one over the limit. Stacks, Tag 01ZP. -/
 theorem exists_mono_pullbackMap
     {i : I} {X Y : Scheme.{u}} {p : X ⟶ D.obj i} {q : Y ⟶ D.obj i}
     [CompactSpace X] [QuasiSeparatedSpace X]

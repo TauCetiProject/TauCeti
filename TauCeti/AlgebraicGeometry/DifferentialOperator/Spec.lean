@@ -77,10 +77,6 @@ private noncomputable def specSectionsFun (V : (Spec R).Opens) (s : Γ(Spec R, V
       ⟨y.val.asIdeal.primeCompl.mul_mem (h y).1 (h y).1,
         (congrArg (stalkDerivation δ _) (h y).2).trans (stalkDerivation_mk δ _ r ⟨t, (h y).1⟩)⟩⟩⟩
 
-private theorem specSectionsFun_apply (V : (Spec R).Opens) (s : Γ(Spec R, V)) (x : V) :
-    (specSectionsFun δ V s).val x = stalkDerivation δ x.val (s.val x) :=
-  rfl
-
 /-- The derivation of the sections of the structure sheaf of `Spec R` over `V` induced by a
 `k`-derivation `δ` of `R`: on the germ of a section at a prime `x` it is the extension of `δ` to
 the localization of `R` at `x`. -/

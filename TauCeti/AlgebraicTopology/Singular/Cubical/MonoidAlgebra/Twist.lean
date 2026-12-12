@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicTopology.Singular.Cubical.Coefficients
 public import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.Hom
-public import TauCeti.Topology.Homotopy.Cube.Basic
 
 /-!
 # Twisting the chain algebra of a monoid by a path-constant character
@@ -28,7 +28,9 @@ character with values in the units `Rˣ` gives an automorphism. Twisting is natu
 chains forward along a map `f` turns the twist by `w ∘ f` into the twist by `w`
 (`TauCeti.NormalizedCubicalChain.map_comp_twist`), and for a continuous monoid homomorphism this
 holds for the induced morphism of DG algebras
-(`TauCeti.cubicalChainDGAlgHom_comp_cubicalChainTwist`).  For the Moore loop space this is
+(`TauCeti.cubicalChainDGAlgHom_comp_cubicalChainTwist`).  Twisting also commutes with change of
+coefficients: along a ring homomorphism `φ : R →+* S`, the twist by `w` becomes the twist by
+`φ ∘ w` (`TauCeti.NormalizedCubicalChain.mapRingHom_twist`).  For the Moore loop space this is
 the map `Φ^L` of the source's §2.3, attached to a rank-one local system `L`.
 
 ## Main definitions
@@ -52,17 +54,6 @@ open Finsupp unitInterval
 namespace TauCeti
 
 variable {G : Type*} [TopologicalSpace G] {R : Type*} [CommRing R]
-
-namespace SingularCube
-
-omit [CommRing R] in
-/-- A function constant along paths takes the same value at every point of a singular cube. -/
-theorem apply_eq_apply_zero_of_joined {Y : Type*} (w : G → Y)
-    (hw : ∀ ⦃x y : G⦄, Joined x y → w x = w y) {n : ℕ} (c : SingularCube G n)
-    (x : Fin n → I) : w (c x) = w (c 0) :=
-  hw (Joined.map (⟨Path.pi fun j ↦ pathTowardZero (x j)⟩ : Joined x 0) c.continuous)
-
-end SingularCube
 
 namespace CubicalChain
 
@@ -93,6 +84,15 @@ theorem twist_mem_degenerate {n : ℕ} {g : CubicalChain G R n}
   · intro r f hf
     rw [map_smul]
     exact Submodule.smul_mem _ r hf
+
+/-- Change of coefficients along `φ : R →+* S` turns the twist by a weight `w` into the twist by
+`φ ∘ w`. -/
+theorem mapRingHom_twist {S : Type*} [CommRing S] (φ : R →+* S) {n : ℕ} (g : CubicalChain G R n) :
+    mapRingHom G φ n (twist w n g) = twist (φ ∘ w) n (mapRingHom G φ n g) := by
+  induction g using Finsupp.induction_linear with
+  | zero => simp only [map_zero]
+  | add f g hf hg => rw [map_add, map_add, hf, hg, map_add, map_add]
+  | single c a => simp only [twist_single, mapRingHom_single, Function.comp_apply, map_mul]
 
 end CubicalChain
 
@@ -126,6 +126,14 @@ theorem twist_comp (w w' : G → R) (n : ℕ) :
 @[simp]
 theorem twist_one (n : ℕ) : twist (1 : G → R) n = LinearMap.id :=
   linearMap_ext fun c ↦ by simp
+
+/-- Change of coefficients along `φ : R →+* S` turns the twist by a weight `w` into the twist by
+`φ ∘ w`. -/
+theorem mapRingHom_twist {S : Type*} [CommRing S] (φ : R →+* S) {n : ℕ}
+    (g : NormalizedCubicalChain G R n) :
+    mapRingHom G φ n (twist w n g) = twist (φ ∘ w) n (mapRingHom G φ n g) := by
+  induction g using Submodule.Quotient.induction_on with
+  | H g => rw [twist_mk, mapRingHom_mk, mapRingHom_mk, twist_mk, CubicalChain.mapRingHom_twist]
 
 /-- Pushing chains forward along `f` turns the twist by the weight `w ∘ f` into the twist by `w`. -/
 theorem map_comp_twist {G' : Type*} [TopologicalSpace G'] (f : C(G, G')) (w : G' → R) (n : ℕ) :

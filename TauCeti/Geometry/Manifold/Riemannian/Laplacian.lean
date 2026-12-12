@@ -16,12 +16,14 @@ public import TauCeti.Topology.Algebra.Module.Trace
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Regularity
 public import Mathlib.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Christoffel.Basic
+public import TauCeti.Geometry.Manifold.VectorField.Constant
 import TauCeti.Analysis.Calculus.FDeriv.ContinuousLinearMap
 import TauCeti.Analysis.InnerProductSpace.BilinearForm.End
 import TauCeti.Analysis.InnerProductSpace.LinearMap
-import TauCeti.Analysis.InnerProductSpace.Orthonormal.Sum
-import Mathlib.Algebra.Order.Chebyshev
+import TauCeti.Analysis.InnerProductSpace.Projection.Basic
+import TauCeti.Analysis.InnerProductSpace.SquaredDistance
 import TauCeti.Analysis.Calculus.Gradient
+import TauCeti.Analysis.InnerProductSpace.Calculus
 import TauCeti.Geometry.Manifold.ContMDiff.Defs
 import TauCeti.Geometry.Manifold.IsManifold.Basic
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
@@ -50,8 +52,10 @@ hypotheses. The operator laws include the Leibniz rule and the chain rule
 `Δ (log f) = Δ f / f - |grad f|² / f²`. On a finite-dimensional normed space whose metric is a
 field of bilinear forms `g`, the Hessian in linear coordinates is `D²f(u, v) - Df(Γ(u, v))` with
 `Γ` the Christoffel symbols of `g`. On a finite-dimensional inner-product space, the operator
-agrees with Mathlib's flat Laplacian. The Hessian conventions follow Lee, *Introduction to
-Riemannian Manifolds*, Chapter 3.
+agrees with Mathlib's flat Laplacian, constant vector fields have divergence `0`, the Hessian of
+the squared norm is twice the inner product, that of the quadratic form `x ↦ ⟪A x, x⟫` of a
+symmetric `A` is `2 ⟪A v, w⟫`, and the Hessian of a linear functional vanishes. The Hessian
+conventions follow Lee, *Introduction to Riemannian Manifolds*, Chapter 3.
 
 The Laplace–Beltrami locality lemmas are adapted from Giada Franz's locality helper.
 The operator depends only on the germ of the function: locally equal functions have equal
@@ -166,6 +170,17 @@ theorem _root_.ContMDiffSection.contMDiff_divergence {I : ModelWithCorners ℝ E
     ContMDiff I 𝓘(ℝ) ∞ (divergence I fun x ↦ X x) :=
   TauCeti.Manifold.contMDiff_divergence (n := ∞) (m := ∞) (k := ∞) (by simp) (by simp)
     (by simpa using X.contMDiff)
+
+/-- The divergence of a `C¹` vector field on a `C²` Riemannian manifold with `C¹` metric is
+continuous. -/
+theorem continuous_divergence {I : ModelWithCorners ℝ E H} {M : Type*} [TopologicalSpace M]
+    [ChartedSpace H M] [IsManifold I 2 M]
+    [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+    [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)]
+    {X : (x : M) → TangentSpace I x} (hX : ContMDiff I I.tangent 1 (T% X)) :
+    Continuous (divergence I X) :=
+  (contMDiff_divergence (n := 0) (m := 2) (k := 1) (by norm_num) (by norm_num)
+    (by simpa using hX)).continuous
 
 /-- The scalar Hessian of `f` at `x` as a continuous bilinear form on the tangent space,
 `(v, w) ↦ ⟪∇_v grad f, w⟫`: the metric lowering of the Levi–Civita covariant derivative of the
@@ -292,6 +307,22 @@ theorem hessian_apply_eq_mvfderiv_sub [IsManifold I 2 M]
     ((CovariantDerivative.leviCivitaConnection I M W) x (V x))
   rw [I.hessian_eq_inner_leviCivitaConnection_mgradient]
   linarith
+
+/-- The scalar Hessian may use any Levi-Civita connection for the installed metric. -/
+theorem hessian_apply_eq_mvfderiv_sub_of_isLeviCivitaConnection
+    [IsManifold I 2 M] [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+    [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)]
+    {cov : CovariantDerivative I E (TangentSpace I : M → Type _)}
+    (hcov : cov.IsLeviCivitaConnection) {f : M → ℝ} {x : M}
+    (hf : ContMDiffAt I 𝓘(ℝ) 2 f x) (a : TangentSpace I x)
+    (Y : Π y : M, TangentSpace I y) (hY : MDiffAt (T% Y) x) :
+    hessian I f x a (Y x) =
+      mvfderiv I (fun y ↦ mvfderiv I f y (Y y)) x a -
+        mvfderiv I f x (cov Y x a) := by
+  have hc := CovariantDerivative.IsLeviCivitaConnection.uniqueness I hcov
+    (CovariantDerivative.isLeviCivitaConnection_leviCivitaConnection I) hY a
+  rw [hc]
+  exact hessian_apply_eq_mvfderiv_sub x hf (fun _ ↦ a) Y hY
 
 /-- The Hessian of a twice continuously differentiable function is symmetric for the
 Levi–Civita connection. -/
@@ -780,8 +811,38 @@ theorem laplaceBeltrami_add {f g : M → ℝ} (hf : ContMDiff I 𝓘(ℝ) 2 f)
     laplaceBeltrami I (f + g) x = laplaceBeltrami I f x + laplaceBeltrami I g x :=
   laplaceBeltrami_add_of_contMDiffAt I (hf x) (hg x)
 
-/- The product rule below is the manifold counterpart of
-`ContDiffAt.laplacian_fun_mul` for the flat Laplacian. -/
+/-- Adding a constant leaves the Laplace–Beltrami operator unchanged. -/
+@[simp]
+theorem _root_.ModelWithCorners.laplaceBeltrami_add_const (a : M → ℝ) (c : ℝ) (x : M) :
+    laplaceBeltrami I (fun y ↦ a y + c) x = laplaceBeltrami I a x := by
+  simp only [laplaceBeltrami_def, mgradient_add_const]
+
+/-- The Laplacian product rule uses only local `C²` regularity of both factors. -/
+theorem laplaceBeltrami_mul_of_contMDiffAt {f g : M → ℝ} {x : M}
+    (hf : ContMDiffAt I 𝓘(ℝ) 2 f x)
+    (hg : ContMDiffAt I 𝓘(ℝ) 2 g x) :
+    laplaceBeltrami I (f * g) x = f x * laplaceBeltrami I g x +
+      2 * inner ℝ (mgradient I f x) (mgradient I g x) + g x * laplaceBeltrami I f x := by
+  have hGf := mdifferentiableAt_mgradient hf
+  have hGg := mdifferentiableAt_mgradient hg
+  have hF := hf.mdifferentiableAt (by norm_num)
+  have hG := hg.mdifferentiableAt (by norm_num)
+  have hscaledg := hF.smul_section hGg
+  have hscaledf := hG.smul_section hGf
+  have hprod := mdifferentiableAt_mgradient (hf.mul hg)
+  have heq : mgradient I (f * g) =ᶠ[nhds x]
+      f • mgradient I g + g • mgradient I f := by
+    filter_upwards [hf.eventually_mdifferentiableAt (by norm_num),
+      hg.eventually_mdifferentiableAt (by norm_num)] with y hyf hyg
+    exact mgradient_mul_apply hyf hyg
+  rw [laplaceBeltrami_def, divergence_congr_of_eventuallyEq I hprod heq,
+    divergence_add I _ _ x hscaledg hscaledf]
+  rw [divergence_smul_function I f (mgradient I g) x hF hGg,
+    divergence_smul_function I g (mgradient I f) x hG hGf,
+    ← laplaceBeltrami_def, ← laplaceBeltrami_def,
+    ← inner_mgradient, ← inner_mgradient, real_inner_comm (mgradient I g x)]
+  ring
+
 /-- **Leibniz rule for the Laplace--Beltrami operator.** For twice continuously differentiable
 functions, the Laplacian of a product is the sum of the two scalar terms and twice the inner
 product of their gradients. -/
@@ -790,34 +851,8 @@ theorem laplaceBeltrami_mul {f g : M → ℝ} (hf : ContMDiff I 𝓘(ℝ) 2 f)
     laplaceBeltrami I (f * g) x =
       f x * laplaceBeltrami I g x +
         2 * inner ℝ (mgradient I f x) (mgradient I g x) +
-          g x * laplaceBeltrami I f x := by
-  have hgradf : MDifferentiableAt I I.tangent
-      (fun y ↦ (⟨y, mgradient I f y⟩ : TangentBundle I M)) x :=
-    mdifferentiable_mgradient (I := I) hf x
-  have hgradg : MDifferentiableAt I I.tangent
-      (fun y ↦ (⟨y, mgradient I g y⟩ : TangentBundle I M)) x :=
-    mdifferentiable_mgradient (I := I) hg x
-  have hscaledg : MDifferentiableAt I I.tangent
-      (fun y ↦ (⟨y, f y • mgradient I g y⟩ : TangentBundle I M)) x := by
-    exact (hf.mdifferentiableAt (by simp)).smul_section hgradg
-  have hscaledf : MDifferentiableAt I I.tangent
-      (fun y ↦ (⟨y, g y • mgradient I f y⟩ : TangentBundle I M)) x := by
-    exact (hg.mdifferentiableAt (by simp)).smul_section hgradf
-  -- Normalize pointwise scalar multiplication so the divergence APIs match their section forms.
-  rw [laplaceBeltrami, mgradient_mul (hf.mdifferentiable (by simp)) (hg.mdifferentiable (by simp)),
-    show (fun y ↦ f y • mgradient I g y + g y • mgradient I f y) =
-      (fun y ↦ f y • mgradient I g y) + (fun y ↦ g y • mgradient I f y) by rfl,
-    divergence_add I _ _ x hscaledg hscaledf]
-  rw [show (fun y ↦ f y • mgradient I g y) = f • mgradient I g by rfl,
-    show (fun y ↦ g y • mgradient I f y) = g • mgradient I f by rfl,
-    divergence_smul_function I f (mgradient I g) x
-      (hf.mdifferentiableAt (by simp)) hgradg,
-    divergence_smul_function I g (mgradient I f) x
-      (hg.mdifferentiableAt (by simp)) hgradf]
-  simp only [laplaceBeltrami_def]
-  rw [← inner_mgradient (I := I) (f := f) (x := x),
-    ← inner_mgradient (I := I) (f := g) (x := x), real_inner_comm]
-  ring
+          g x * laplaceBeltrami I f x :=
+  laplaceBeltrami_mul_of_contMDiffAt I (hf x) (hg x)
 
 /-- The Laplace–Beltrami operator commutes with real scalar multiplication at a point where the
 gradient is differentiable. -/
@@ -881,6 +916,17 @@ theorem laplaceBeltrami_sub {f g : M → ℝ} (hf : ContMDiff I 𝓘(ℝ) 2 f)
     ((hg x).eventually_mdifferentiableAt two_ne_zero) (mdifferentiableAt_mgradient (hf x))
     (mdifferentiableAt_mgradient (hg x))
 
+/-- Divergence of the gradient of `f` weighted by `w ∘ f`. The weight `w` is differentiable
+at `f x`, and `f` and its gradient section are manifold-differentiable at `x`. -/
+theorem divergence_comp_smul_mgradient {w : ℝ → ℝ} {f : M → ℝ} {x : M}
+    (hw : DifferentiableAt ℝ w (f x)) (hf : MDifferentiableAt I 𝓘(ℝ) f x)
+    (hg : MDifferentiableAt I I.tangent (fun y ↦ (⟨y, mgradient I f y⟩ : TangentBundle I M)) x) :
+    divergence I ((w ∘ f) • mgradient I f) x =
+      w (f x) * laplaceBeltrami I f x + deriv w (f x) * ‖mgradient I f x‖ ^ 2 := by
+  rw [divergence_smul_function I _ _ x (hw.comp_mdifferentiableAt hf) hg,
+    ← laplaceBeltrami_def, ← inner_mgradient, mgradient_comp_deriv hw hf,
+    real_inner_smul_left, real_inner_self_eq_norm_sq, Function.comp_apply]
+
 /-- **Chain rule for the Laplace--Beltrami operator.** If `h` is `C²` on an open set of real
 numbers containing all values of a `C²` function `f`, then
 `Δ (h ∘ f) = h'(f) Δ f + h''(f) |grad f|²`. -/
@@ -898,10 +944,8 @@ theorem laplaceBeltrami_comp {h : ℝ → ℝ} {s : Set ℝ} (hs : IsOpen s) (hh
       (hs.mem_nhds (hfs y))) (hfd y)
   have hd : DifferentiableAt ℝ (deriv h) (f x) :=
     (hh'.differentiableOn one_ne_zero _ (hfs x)).differentiableAt (hs.mem_nhds (hfs x))
-  rw [laplaceBeltrami, hgrad, divergence_smul_function I _ _ x
-      (hd.comp_mdifferentiableAt (hfd x)) (mdifferentiable_mgradient (I := I) hf x),
-    ← laplaceBeltrami_def, ← inner_mgradient, mgradient_comp_deriv hd (hfd x),
-    real_inner_smul_left, real_inner_self_eq_norm_sq, Function.comp_apply]
+  rw [laplaceBeltrami_def, hgrad, divergence_comp_smul_mgradient I hd (hfd x)
+    (mdifferentiable_mgradient (I := I) hf x)]
 
 /-- The Laplace--Beltrami operator of the logarithm of a nowhere-vanishing `C²` function:
 `Δ (log f) = Δ f / f - |grad f|² / f²`. -/
@@ -1002,16 +1046,11 @@ theorem laplaceBeltrami_sq_le_finrank_mul_sum_hessian_sq
     (b : OrthonormalBasis ι ℝ (TangentSpace I x)) :
     laplaceBeltrami I f x ^ 2 ≤ (Module.finrank ℝ E : ℝ) *
       ∑ i, ∑ j, hessian I f x (b i) (b j) ^ 2 := by
-  classical
-  have hcard : Fintype.card ι = Module.finrank ℝ E := by
-    rw [← Module.finrank_eq_card_basis b.toBasis, finrank_tangentSpace]
-  have hcs := sq_sum_le_card_mul_sum_sq (s := Finset.univ)
-    (f := fun i ↦ hessian I f x (b i) (b i))
-  rw [Finset.card_univ, hcard] at hcs
-  rw [laplaceBeltrami_eq_sum_hessian I f x b]
-  refine hcs.trans (mul_le_mul_of_nonneg_left ?_ (Nat.cast_nonneg _))
-  exact Finset.sum_le_sum fun i _ ↦ Finset.single_le_sum
-    (f := fun j ↦ hessian I f x (b i) (b j) ^ 2) (fun j _ ↦ sq_nonneg _) (Finset.mem_univ i)
+  rw [I.laplaceBeltrami_eq_metricTrace_hessianForm]
+  simpa only [finrank_tangentSpace, ContinuousLinearMap.toLinearMap₁₂_apply_apply_apply,
+    I.hessianForm_apply] using
+    LinearMap.BilinMap.metricTrace_sq_le_finrank_mul_sum_sq
+      (I.hessianForm f x).toLinearMap₁₂ b
 
 /-- If the Hessian of `f` at `x` is `c` times the metric, then `Δ f x = n c`, where `n` is the
 dimension. -/
@@ -1025,9 +1064,7 @@ theorem laplaceBeltrami_eq_finrank_mul_of_hessian_eq_mul_inner
     laplaceBeltrami I f x = Module.finrank ℝ E * c := by
   let b := stdOrthonormalBasis ℝ (TangentSpace I x)
   rw [laplaceBeltrami_eq_sum_hessian I f x b]
-  simp only [h, ← Finset.mul_sum]
-  rw [b.sum_inner_self, Fintype.card_fin, finrank_tangentSpace]
-  ring
+  simp [h, finrank_tangentSpace, mul_comm]
 
 /-! ### Linear coordinates -/
 
@@ -1056,7 +1093,8 @@ theorem hessian_model_space_eq_fderiv_sub_christoffelSecondKind
     funext z
     simp only [mvfderiv_eq_fderiv, ContinuousLinearMap.coe_comp, Function.comp_apply, C]
     -- `NormedSpace.fromTangentSpace z` is `tangentSpaceCastModel 𝓘(ℝ, F) z` by definition.
-    simp [NormedSpace.fromTangentSpace]
+    simp only [NormedSpace.fromTangentSpace, ContinuousLinearEquiv.coe_coe,
+      ContinuousLinearEquiv.apply_symm_apply]
   -- The Levi-Civita derivative of the constant field `C v` in the direction `u` is `Γ(u, v)`.
   have hΓ := leviCivitaConnection_model_space_eq_fderiv_add_christoffelSecondKind
     (V := C v) (x := x) hg (differentiableAt_const v) u
@@ -1115,6 +1153,23 @@ theorem divergence_eq_trace_fderiv_model_space
   rw [hA]
   exact (LinearMap.trace_conj' _ e.toLinearEquiv).symm
 
+/-- On a finite-dimensional real inner-product space with its standard metric, a constant vector
+field has divergence `0`. -/
+theorem divergence_constVectorFieldSection_model_space
+    {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDimensional ℝ F]
+    {n : ℕ∞ω} (v x : F) :
+    let _ : RiemannianBundle (fun y : F ↦ TangentSpace (modelWithCornersSelf ℝ F) y) :=
+      ⟨(riemannianMetricVectorSpace F).toRiemannianMetric⟩
+    divergence (modelWithCornersSelf ℝ F) (constVectorFieldSection n v) x = 0 := by
+  intro _
+  -- Each tangent space of `F` is `F` itself, so the field is the constant map `v`.
+  have hV : (constVectorFieldSection n v : ∀ y : F, TangentSpace (modelWithCornersSelf ℝ F) y) =
+      fun _ ↦ v :=
+    funext fun y ↦
+      (constVectorFieldSection_apply v y).trans (NormedSpace.fromTangentSpace_symm_apply y v)
+  rw [hV, divergence_eq_trace_fderiv_model_space (differentiableAt_const v)]
+  simp
+
 /-- On a finite-dimensional real inner-product space with its standard metric, the Riemannian
 Hessian is the second Fréchet derivative. -/
 theorem hessian_eq_iteratedFDeriv_model_space
@@ -1171,6 +1226,78 @@ theorem hessian_eq_iteratedFDeriv_model_space
         _ = _ := (iteratedFDeriv_two_apply f x
           ![NormedSpace.fromTangentSpace x v, NormedSpace.fromTangentSpace x w]).symm
 
+/-- In the standard flat metric, the Hessian of `x ↦ ⟪A x, x⟫` for a symmetric `A` is
+`2 ⟪A v, w⟫`. -/
+theorem _root_.LinearMap.IsSymmetric.hessian_inner_apply_self_model_space
+    {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDimensional ℝ F]
+    {A : F →L[ℝ] F} (hA : (A : F →ₗ[ℝ] F).IsSymmetric) (x : F)
+    (v w : TangentSpace (modelWithCornersSelf ℝ F) x) :
+    hessian (modelWithCornersSelf ℝ F) (fun y : F ↦ inner ℝ (A y) y) x v w =
+      2 * inner ℝ (A (NormedSpace.fromTangentSpace x v)) (NormedSpace.fromTangentSpace x w) := by
+  have hgrad : ∇ (fun y : F ↦ inner ℝ (A y) y) = ⇑((2 : ℝ) • A) :=
+    funext fun y ↦ (hA.hasGradientAt_inner_apply_self y).gradient
+  have hd : fderiv ℝ (fun y : F ↦ inner ℝ (A y) y) = ⇑((2 : ℝ) • (innerSL ℝ).comp A) := by
+    funext y
+    rw [(hA.hasGradientAt_inner_apply_self y).hasFDerivAt.fderiv]
+    ext v
+    simp
+  rw [hessian_eq_iteratedFDeriv_model_space
+      (by rw [hgrad]; exact ContinuousLinearMap.differentiableAt _),
+    iteratedFDeriv_two_apply, Matrix.cons_val_zero, Matrix.cons_val_one, hd,
+    ContinuousLinearMap.fderiv]
+  simp
+
+/-- In the standard flat metric, the Hessian of `x ↦ ‖P x‖²` for the orthogonal projection `P`
+onto `K` is `2 ⟪P v, w⟫`. -/
+theorem _root_.Submodule.hessian_norm_sq_starProjection
+    {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDimensional ℝ F]
+    (K : Submodule ℝ F) (x : F) (v w : TangentSpace (modelWithCornersSelf ℝ F) x) :
+    hessian (modelWithCornersSelf ℝ F) (fun y : F ↦ ‖K.starProjection y‖ ^ (2 : ℕ)) x v w =
+      2 * inner ℝ (K.starProjection (NormedSpace.fromTangentSpace x v))
+        (NormedSpace.fromTangentSpace x w) := by
+  rw [funext K.norm_sq_starProjection_eq_inner]
+  exact K.starProjection_isSymmetric.hessian_inner_apply_self_model_space x v w
+
+/-- On a finite-dimensional real inner-product space with its standard metric, the Riemannian
+Hessian of the squared norm is twice the inner product. -/
+theorem hessian_norm_sq_model_space
+    {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDimensional ℝ F]
+    (x : F) (v w : TangentSpace (modelWithCornersSelf ℝ F) x) :
+    hessian (modelWithCornersSelf ℝ F) (fun y : F ↦ ‖y‖ ^ 2) x v w =
+      2 * inner ℝ (NormedSpace.fromTangentSpace x v) (NormedSpace.fromTangentSpace x w) := by
+  simpa [Submodule.starProjection_top] using
+    (⊤ : Submodule ℝ F).hessian_norm_sq_starProjection x v w
+
+/-- On a finite-dimensional real inner-product space with its standard metric, the Riemannian
+Hessian of a continuous linear functional vanishes. With `TauCeti.Manifold.hessian_add_const`,
+so does that of an affine function `y ↦ ℓ y + b`. -/
+@[simp]
+theorem hessian_continuousLinearMap_model_space
+    {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDimensional ℝ F]
+    (ℓ : F →L[ℝ] ℝ) (x : F) (v w : TangentSpace 𝓘(ℝ, F) x) :
+    hessian 𝓘(ℝ, F) ℓ x v w = 0 := by
+  have hgrad : ∇ (ℓ : F → ℝ) = fun _ ↦ (InnerProductSpace.toDual ℝ F).symm ℓ :=
+    funext fun y ↦ ℓ.hasFDerivAt.hasGradientAt.gradient
+  have hd : fderiv ℝ (ℓ : F → ℝ) = fun _ ↦ ℓ := funext fun _ ↦ ℓ.fderiv
+  rw [hessian_eq_iteratedFDeriv_model_space (by rw [hgrad]; exact differentiableAt_const _),
+    iteratedFDeriv_two_apply, hd]
+  simp
+
+/-- In the standard flat metric, the Hessian of the squared distance to `c` is twice the inner
+product. -/
+theorem hessian_norm_sub_sq_model_space
+    {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDimensional ℝ F]
+    (c x : F) (v w : TangentSpace (modelWithCornersSelf ℝ F) x) :
+    hessian (modelWithCornersSelf ℝ F) (fun y : F ↦ ‖y - c‖ ^ (2 : ℕ)) x v w =
+      2 * inner ℝ (NormedSpace.fromTangentSpace x v) (NormedSpace.fromTangentSpace x w) := by
+  have hgrad : ∇ (fun y : F ↦ ‖y - c‖ ^ (2 : ℕ)) = fun y ↦ (2 : ℝ) • (y - c) :=
+    funext (gradient_norm_sq_sub c)
+  rw [hessian_eq_iteratedFDeriv_model_space (by rw [hgrad]; fun_prop), iteratedFDeriv_two_apply]
+  have hid : fderiv ℝ (id : F → F) = fun _ ↦ ContinuousLinearMap.id ℝ F :=
+    funext fun _ ↦ fderiv_id
+  simpa [hid] using fderiv_fderiv_norm_sq_sub_comp_apply (i := id) (a := c) (x := x)
+    contDiffAt_id (NormedSpace.fromTangentSpace x v) (NormedSpace.fromTangentSpace x w)
+
 /-- At a point `x` where `∇ f` is differentiable, the Laplace–Beltrami operator of the standard
 Riemannian metric equals Mathlib's flat Laplacian `Δ f`. This fixes the sign convention as
 `Δ = div ∘ grad`. -/
@@ -1178,20 +1305,12 @@ theorem laplaceBeltrami_eq_laplacian_of_differentiableAt_gradient
     {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDimensional ℝ F]
     {f : F → ℝ} {x : F} (hgrad : DifferentiableAt ℝ (∇ f) x) :
     laplaceBeltrami (modelWithCornersSelf ℝ F) f x = Δ f x := by
-  let e : TangentSpace (modelWithCornersSelf ℝ F) x ≃ₗᵢ[ℝ] F :=
-    (NormedSpace.fromTangentSpace x).toLinearEquiv.isometryOfInner
-      inner_tangentSpace_vectorSpace
-  let b := (stdOrthonormalBasis ℝ F).map e.symm
+  let b := (stdOrthonormalBasis ℝ F).map (fromTangentSpaceₗᵢ x).symm
   rw [laplaceBeltrami_eq_sum_hessian (modelWithCornersSelf ℝ F) f x b,
     InnerProductSpace.laplacian_eq_iteratedFDeriv_orthonormalBasis f (stdOrthonormalBasis ℝ F)]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
-  have he (u : F) : NormedSpace.fromTangentSpace x (e.symm u) = u := by
-    -- Expose the inverse `LinearEquiv` carried by the isometry equivalence.
-    change (NormedSpace.fromTangentSpace x) (e.toLinearEquiv.symm u) = u
-    rw [show e.toLinearEquiv = (NormedSpace.fromTangentSpace x).toLinearEquiv by
-      dsimp [e]
-      exact LinearEquiv.isometryOfInner_toLinearEquiv _ _]
-    exact (NormedSpace.fromTangentSpace x).apply_symm_apply u
+  have he (u : F) : NormedSpace.fromTangentSpace x ((fromTangentSpaceₗᵢ x).symm u) = u := by
+    simp
   simpa only [b, OrthonormalBasis.map_apply, he] using
     hessian_eq_iteratedFDeriv_model_space hgrad (b i) (b i)
 
@@ -1217,6 +1336,7 @@ theorem laplaceBeltrami_eq_laplacian_of_eq
     (hg : RiemannianBundle.g = (riemannianMetricVectorSpace F).toRiemannianMetric)
     {f : F → ℝ} {x : F} (hgrad : DifferentiableAt ℝ (∇ f) x) :
     laplaceBeltrami (modelWithCornersSelf ℝ F) f x = Δ f x := by
+  rw [TauCeti.toRiemannianMetric_riemannianMetricVectorSpace] at hg
   obtain ⟨_⟩ := inst
   subst hg
   exact laplaceBeltrami_eq_laplacian_of_differentiableAt_gradient hgrad

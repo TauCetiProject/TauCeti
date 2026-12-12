@@ -16,9 +16,9 @@ import TauCeti.GroupTheory.GroupAction.Closure
 
 Mathlib's `AlgHom.equalizer f g` is the subalgebra of `A` on which two algebra maps
 `f g : A →ₐ[R] B` agree. Isomorphisms `eA : A ≃ₐ[R] A'` and `eB : B ≃ₐ[R] B'` transport `f` and
-`g` to maps `A' →ₐ[R] B'`, and `eA` restricts to an isomorphism between the two equalizers
-(`AlgEquiv.equalizerCongr`). This lets an equalizer be computed after replacing the source
-and the target by isomorphic models.
+`g` to maps `A' →ₐ[R] B'` (`AlgEquiv.arrowCongr`), and `eA` restricts to an isomorphism between
+the two equalizers (`AlgEquiv.equalizerCongr`). This lets an equalizer be computed after replacing
+the source and the target by isomorphic models.
 
 The invariant subalgebra `FixedPoints.subalgebra R S G` of a monoid `G` acting on `S` by
 `R`-algebra endomorphisms is the equalizer of the diagonal map `S → (ι → S)` and
@@ -27,6 +27,9 @@ maps `s ↦ g • s` with `g : G`, for instance a family generating `G` as a mon
 (`TauCeti.FixedPoints.subalgebra_eq_equalizer`, from the fixed-point criterion
 `TauCeti.forall_smul_eq_self_iff_of_closure_toEndHom_eq_top`). Properties of equalizers therefore
 pass to invariant subalgebras.
+
+Ring maps that agree on scalars have a subalgebra equalizer (`RingHom.eqLocusSubalgebra`),
+even when their scalar action is twisted.
 
 For algebra maps `f g : A →ₐ[R] B` and an element `P : B`, the elements `x` of `A` with
 `P * g x = f x * P` form a subalgebra (`TauCeti.intertwiningSubalgebra`): `P` intertwines `g`
@@ -40,6 +43,24 @@ An element of the equalizer is a unit of the equalizer exactly when it is a unit
 
 public section
 
+namespace RingHom
+
+variable {R A B : Type*} [CommSemiring R] [Semiring A] [Algebra R A] [Semiring B]
+
+/-- The subalgebra of elements on which two ring maps agree, provided they agree on scalars. -/
+def eqLocusSubalgebra (f g : A →+* B)
+    (h : ∀ r : R, f (algebraMap R A r) = g (algebraMap R A r)) : Subalgebra R A where
+  __ := f.eqLocusS g
+  algebraMap_mem' := h
+
+@[simp]
+theorem mem_eqLocusSubalgebra (f g : A →+* B)
+    (h : ∀ r : R, f (algebraMap R A r) = g (algebraMap R A r)) {x : A} :
+    x ∈ f.eqLocusSubalgebra g h ↔ f x = g x :=
+  RingHom.mem_eqLocusS
+
+end RingHom
+
 namespace AlgEquiv
 
 open AlgHom
@@ -50,12 +71,10 @@ variable {R A B A' B' : Type*} [CommSemiring R] [Semiring A] [Semiring B] [Semir
 /-- Transport of an equalizer along isomorphisms of the source and the target: `eA` restricts to
 an isomorphism from `equalizer f g` to the equalizer of the transported maps. -/
 def equalizerCongr (eA : A ≃ₐ[R] A') (eB : B ≃ₐ[R] B') (f g : A →ₐ[R] B) :
-    equalizer f g ≃ₐ[R]
-      equalizer ((eB : B →ₐ[R] B').comp (f.comp (eA.symm : A' →ₐ[R] A)))
-        ((eB : B →ₐ[R] B').comp (g.comp (eA.symm : A' →ₐ[R] A))) :=
+    equalizer f g ≃ₐ[R] equalizer (arrowCongr eA eB f) (arrowCongr eA eB g) :=
   (eA.subalgebraMap (equalizer f g)).trans <| Subalgebra.equivOfEq _ _ <| by
     ext x
-    simp only [Subalgebra.mem_map, mem_equalizer, coe_comp, Function.comp_apply,
+    simp only [Subalgebra.mem_map, mem_equalizer, arrowCongr_apply, coe_comp, Function.comp_apply,
       AlgEquiv.coe_toAlgHom, EmbeddingLike.apply_eq_iff_eq]
     exact ⟨fun ⟨y, hy, hyx⟩ ↦ hyx ▸ by simpa using hy, fun h ↦ ⟨_, h, by simp⟩⟩
 
@@ -68,8 +87,7 @@ theorem coe_equalizerCongr_apply (eA : A ≃ₐ[R] A') (eB : B ≃ₐ[R] B') (f 
 /-- The inverse transport of an equalizer is `eA.symm` on underlying elements. -/
 @[simp]
 theorem coe_equalizerCongr_symm_apply (eA : A ≃ₐ[R] A') (eB : B ≃ₐ[R] B') (f g : A →ₐ[R] B)
-    (y : equalizer ((eB : B →ₐ[R] B').comp (f.comp (eA.symm : A' →ₐ[R] A)))
-      ((eB : B →ₐ[R] B').comp (g.comp (eA.symm : A' →ₐ[R] A)))) :
+    (y : equalizer (arrowCongr eA eB f) (arrowCongr eA eB g)) :
     ((equalizerCongr eA eB f g).symm y : A) = eA.symm y :=
   eA.injective <| by rw [← coe_equalizerCongr_apply eA eB f g, apply_symm_apply, apply_symm_apply]
 

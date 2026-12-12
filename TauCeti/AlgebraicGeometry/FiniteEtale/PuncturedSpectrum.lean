@@ -9,7 +9,7 @@ public import TauCeti.AlgebraicGeometry.FiniteEtale.Fiber
 public import TauCeti.AlgebraicGeometry.PuncturedSpectrum
 public import Mathlib.RingTheory.Depth.Basic
 public import Mathlib.AlgebraicGeometry.Restrict
-public import TauCeti.RingTheory.LocalRing.RingHom
+public import TauCeti.RingTheory.LocalRing.RingHom.Basic
 import TauCeti.Algebra.Algebra.Pi
 import TauCeti.AlgebraicGeometry.FiniteEtale.Galois.Pullback
 import TauCeti.AlgebraicGeometry.FiniteEtale.MorphismProperty
@@ -37,6 +37,9 @@ projections `R × R → R`, viewed as morphisms of finite étale schemes over `S
   `A → A'` whose only point over the closed point is the closed point, restriction to the
   punctured spectrum commutes with the pullback `TauCeti.IsLocalRing.pullbackPunctured` of finite
   étale covers from the punctured spectrum of `A` to that of `A'`.
+* `TauCeti.IsLocalRing.pullbackPuncturedComp`: for homomorphisms of local rings `A → A' → A''`,
+  pullback from the punctured spectrum of `A` to that of `A''` is the composite of the pullbacks
+  through the punctured spectrum of `A'`.
 * `TauCeti.IsLocalRing.pullbackPunctured_faithful`,
   `TauCeti.IsLocalRing.pullbackPunctured_reflectsIsomorphisms`: if `A` is Noetherian of depth at
   least two and `A'` has positive dimension, this pullback is faithful and reflects isomorphisms.
@@ -48,6 +51,8 @@ projections `R × R → R`, viewed as morphisms of finite étale schemes over `S
   if and only if its pullback to the punctured spectrum of `A'` does.
 * `TauCeti.IsLocalRing.purityHolds_of_purityHolds_of_fullyFaithful`: under the same hypotheses,
   purity for `A'` implies purity for `A`.
+* `TauCeti.IsLocalRing.purityHolds_of_ringEquiv`: purity is invariant under isomorphisms of local
+  rings, for instance between the stalks of a scheme and of an open subscheme.
 
 ## References
 
@@ -129,7 +134,7 @@ theorem restrictPunctured_faithful_iff :
   have h01 := congrArg (fun g : A ⟶ B ↦ g.hom.hom) (Quiver.Hom.op_inj
     (e.functor.map_injective ((restrictPunctured R).map_injective (hsub _ _)) :
       (f 0).op = (f 1).op))
-  exact zero_ne_one (Pi.evalAlgHom_injective R (Fin 2) h01)
+  exact zero_ne_one (Pi.evalAlgHom_injective R (Fin 2) R h01)
 
 /-- Restriction of finite étale schemes to the punctured spectrum is faithful for a Noetherian
 local ring of positive depth, including nonreduced rings. -/
@@ -164,6 +169,21 @@ def restrictPuncturedCompPullbackIso :
         restrictPunctured A' :=
   (TauCeti.FiniteEtaleScheme.pullbackComp _ _).symm ≪≫
     eqToIso (congrArg TauCeti.FiniteEtaleScheme.pullback (Scheme.Hom.resLE_comp_ι _ _)) ≪≫
+    TauCeti.FiniteEtaleScheme.pullbackComp _ _
+
+/-- Pullback of finite étale covers between punctured spectra is compatible with composition: for
+homomorphisms of local rings `A → A' → A''`, each with the closed point as the only point over the
+closed point, pullback from the punctured spectrum of `A` to that of `A''` is pullback to the
+punctured spectrum of `A'` followed by pullback to that of `A''`. -/
+def pullbackPuncturedComp {A'' : Type u} [CommRing A''] [IsLocalRing A''] [Algebra A' A'']
+    [Algebra A A''] [IsScalarTower A A' A'']
+    (h' : ((_root_.IsLocalRing.maximalIdeal A').map (algebraMap A' A'')).radical =
+      _root_.IsLocalRing.maximalIdeal A'') :
+    pullbackPunctured ((radical_map_maximalIdeal_iff_of_isScalarTower h).mp h') ≅
+      pullbackPunctured h ⋙ pullbackPunctured h' :=
+  eqToIso (congrArg TauCeti.FiniteEtaleScheme.pullback (by
+    simp only [Scheme.Hom.resLE_comp_resLE, ← Spec.map_comp, ← CommRingCat.ofHom_comp,
+      ← IsScalarTower.algebraMap_eq])) ≪≫
     TauCeti.FiniteEtaleScheme.pullbackComp _ _
 
 /-- Let `A` be a Noetherian local ring of depth at least two and `A → A'` a homomorphism of local
@@ -247,6 +267,25 @@ theorem purityHolds_of_purityHolds_of_fullyFaithful (hA' : PurityHolds A') : Pur
 
 end Pullback
 
+/-- Purity is invariant under isomorphisms of local rings: if `A ≃+* A'` and purity holds for
+`A`, it holds for `A'`. -/
+theorem purityHolds_of_ringEquiv {A A' : Type u} [CommRing A] [IsLocalRing A] [CommRing A']
+    [IsLocalRing A'] (e : A ≃+* A') (h : PurityHolds A) : PurityHolds A' := by
+  let : Algebra A' A := e.symm.toRingHom.toAlgebra
+  have hm : ((_root_.IsLocalRing.maximalIdeal A').map (algebraMap A' A)).radical =
+      _root_.IsLocalRing.maximalIdeal A := by
+    rw [_root_.IsLocalRing.map_maximalIdeal_of_surjective _ e.symm.surjective]
+    exact (_root_.IsLocalRing.maximalIdeal.isMaximal A).isPrime.radical
+  -- `Spec A ⟶ Spec A'` is an isomorphism, and so is its restriction to punctured spectra, so
+  -- pullback along either is an equivalence.
+  have : IsIso (CommRingCat.ofHom (algebraMap A' A)) :=
+    (RingEquiv.toCommRingCatIso e.symm).isIso_hom
+  have : IsIso ((Spec.map (CommRingCat.ofHom (algebraMap A' A))).resLE
+      (puncturedSpectrum A') (puncturedSpectrum A) (preimage_puncturedSpectrum hm).ge) :=
+    (Scheme.Hom.resLE_congr _ le_rfl rfl (preimage_puncturedSpectrum hm)
+      (.isomorphisms _)).mp (by rw [Scheme.Hom.resLE_eq_morphismRestrict]; infer_instance)
+  exact purityHolds_of_purityHolds_of_fullyFaithful hm h
+
 /-- Restriction of finite étale covers from the punctured spectrum of `A` to the punctured
 spectrum of `A ⧸ I`, which is its intersection with `Spec (A ⧸ I)`. For `I = (f)`, this is
 restriction to the punctured spectrum of the hypersurface section `f = 0`. -/
@@ -254,7 +293,6 @@ abbrev restrictPuncturedQuotient {A : Type u} [CommRing A] [IsLocalRing A] (I : 
     [IsLocalRing (A ⧸ I)] :
     TauCeti.FiniteEtaleScheme (puncturedSpectrum A).toScheme ⥤
       TauCeti.FiniteEtaleScheme (puncturedSpectrum (A ⧸ I)).toScheme :=
-  pullbackPunctured (radical_map_maximalIdeal_of_surjective
-    (Ideal.Quotient.algebraMap_eq I ▸ Ideal.Quotient.mk_surjective))
+  pullbackPunctured (radical_map_maximalIdeal_quotient I)
 
 end TauCeti.IsLocalRing

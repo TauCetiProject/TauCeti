@@ -41,10 +41,12 @@ and `(2π) ^ (-s.re)`. Taking norms and real logarithms separates those exponent
   axis.
 * `Complex.Gammaℝ_one_sub_two_mul_natCast_ne_zero`: `Gammaℝ` does not vanish at the odd integers
   `1 - 2k`.
+* `Complex.ne_neg_two_mul_of_Gammaℝ_ne_zero`, `Complex.Gammaℝ_add_two_ne_zero`: a point where
+  `Gammaℝ` is nonzero is not a pole `-2n`, and `Gammaℝ` stays nonzero after a shift by two.
 * `Complex.differentiableAt_Gammaℝ`, `Complex.differentiableAt_Gammaℂ`,
   `Complex.continuousAt_Gammaℝ`, `Complex.continuousAt_Gammaℂ`: regularity away from the poles.
-* `Complex.norm_Gammaℝ`, `Complex.norm_Gammaℂ`, `Complex.log_norm_Gammaℝ`,
-  `Complex.log_norm_Gammaℂ`: norm and log-norm identities.
+* `Complex.norm_Gammaℝ`, `Complex.norm_Gammaℝ_ofReal`, `Complex.norm_Gammaℂ`,
+  `Complex.log_norm_Gammaℝ`, `Complex.log_norm_Gammaℂ`: norm and log-norm identities.
 * `Complex.Gammaℝ_two_mul_natCast_add_one`, `Complex.Gammaℝ_neg_two_mul_natCast_sub_one`: the
   values `Γ_ℝ(2k + 1)` and, where `Gammaℝ` is regular, `Γ_ℝ(-2k - 1)`; like the values above,
   each is a rational multiple of a power of `π`.
@@ -125,6 +127,17 @@ theorem Gammaℝ_one_sub_two_mul_natCast_ne_zero (k : ℕ) : Gammaℝ (1 - 2 * k
   have hint : (1 : ℤ) = 2 * ((k : ℤ) - j) := by exact_mod_cast hreal
   omega
 
+/-- A point where `Gammaℝ` is nonzero is not one of its poles `-2n` (`n : ℕ`). -/
+theorem ne_neg_two_mul_of_Gammaℝ_ne_zero {s : ℂ} (hs : Gammaℝ s ≠ 0) :
+    ∀ n : ℕ, s ≠ -(2 * n) := by
+  simpa only [Ne, Gammaℝ_eq_zero_iff, not_exists] using hs
+
+/-- If `Gammaℝ` is nonzero at `s`, it is nonzero at `s + 2`. -/
+theorem Gammaℝ_add_two_ne_zero {s : ℂ} (hs : Gammaℝ s ≠ 0) : Gammaℝ (s + 2) ≠ 0 := by
+  rw [Ne, Gammaℝ_eq_zero_iff]
+  rintro ⟨n, hn⟩
+  exact ne_neg_two_mul_of_Gammaℝ_ne_zero hs (n + 1) (by push_cast; linear_combination hn)
+
 /-- Deligne's complex archimedean factor `Gammaℂ` does not vanish off the real axis. -/
 theorem Gammaℂ_ne_zero_of_im_ne_zero {z : ℂ} (hz : z.im ≠ 0) : Gammaℂ z ≠ 0 := by
   rw [Ne, Gammaℂ_eq_zero_iff]
@@ -156,6 +169,12 @@ at the poles where both sides are zero. -/
 theorem norm_Gammaℝ (z : ℂ) : ‖Gammaℝ z‖ = Real.pi ^ (-z.re / 2) * ‖Gamma (z / 2)‖ := by
   rw [Gammaℝ_def, norm_mul, norm_cpow_eq_rpow_re_of_pos Real.pi_pos]
   simp [neg_div]
+
+/-- The norm of the real gamma factor at a nonnegative real argument `x`. -/
+theorem norm_Gammaℝ_ofReal {x : ℝ} (hx : 0 ≤ x) :
+    ‖Gammaℝ (x : ℂ)‖ = Real.pi ^ (-x / 2) * Real.Gamma (x / 2) := by
+  rw [norm_Gammaℝ, ofReal_re, ← ofReal_ofNat, ← ofReal_div, Gamma_ofReal, norm_real,
+    Real.norm_eq_abs, abs_of_nonneg (Real.Gamma_nonneg_of_nonneg (by positivity))]
 
 /-- Norm of Deligne's complex archimedean factor: `‖Γ_ℂ(z)‖ = 2 (2π) ^ (-z.re) ‖Γ(z)‖`, including
 at the poles where both sides are zero. -/
@@ -227,7 +246,6 @@ theorem Gammaℝ_neg_two_mul_natCast_sub_one (k : ℕ) :
     · push_cast; ring_nf
     · simp [← inv_pow]
   rw [show 1 - (2 * (k : ℂ) + 2) = -(2 * k) - 1 by ring, hΓ, hcos] at h
-  have hπ : (Real.pi : ℂ) ≠ 0 := ofReal_ne_zero.mpr Real.pi_ne_zero
   field_simp [Nat.factorial_ne_zero] at h ⊢
   linear_combination h
 

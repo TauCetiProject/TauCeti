@@ -30,6 +30,8 @@ modules.
 The file also records a local property of the real exponential `Circle.exp` of Mathlib's unit
 circle: small nonzero rotations move every point, so the angular coordinate `t ↦ ω * Circle.exp t`
 around `ω` sends punctured neighbourhoods of `0` to punctured neighbourhoods of `ω`.
+It also records the kernel of the real Fourier character `Real.fourierChar`, `x ↦ e^{2πi x}`:
+the integers.
 
 ## Main declarations
 
@@ -43,12 +45,23 @@ around `ω` sends punctured neighbourhoods of `0` to punctured neighbourhoods of
 * `TauCeti.isPrimitiveRoot_expCircle`: its value at the class of `1 / n` is a primitive `n`-th
   root of unity; more generally, by `TauCeti.isPrimitiveRoot_expCircle_addOrderOf`, its value at
   a class of additive order `n` is.
+* `TauCeti.mem_range_expCircle_iff`: its values are exactly the complex roots of unity.
 * `CharacterModule.sum_expCircle`: the orthogonality relation
   `∑ m, e^{2πi χ(m)} = if χ = 0 then #M else 0` for a `ℚ/ℤ`-valued character `χ` of a finite
   abelian group `M`.
 * `Circle.tendsto_mul_exp_nhdsNE`: moving a small nonzero angle `t` along the unit circle from `ω`
   leaves `ω`, that is, `t ↦ ω * Circle.exp t` maps punctured neighbourhoods of `0` into punctured
   neighbourhoods of `ω`.
+* `Real.fourierChar_eq_one_iff`: the real Fourier character `x ↦ e^{2πi x}` takes the value `1`
+  exactly at the integers; `Real.preimage_fourierChar_one` is the same fact as a preimage.
+
+## References
+
+* grh-lean (https://github.com/lsernau/grh-lean at commit
+  72fead102f663d5c7a407964a13dc0cf9d977207, Apache 2.0, Copyright 2026 Anthropic PBC):
+  `Real.fourierChar_eq_one_iff` has the statement of `New.fourierChar_eq_one_iff` in
+  `grh/src/Lib/Adelic/Adeles/AdditiveCharacter.lean`; its proof is the one formerly inlined in
+  `TauCeti.numberFieldTraceChar_apply_eq_one_iff`.
 -/
 
 public section
@@ -149,6 +162,18 @@ theorem isPrimitiveRoot_expCircle_addOrderOf (x : AddCircle (1 : ℚ)) :
   rw [expCircle_coe, h]
   exact Complex.isPrimitiveRoot_exp_rat r
 
+/-- **The values of `expCircle` are the roots of unity**: a complex number is a value of
+`expCircle` exactly when some positive power of it is `1`. -/
+theorem mem_range_expCircle_iff {z : ℂ} : z ∈ Set.range expCircle ↔ ∃ n ≠ 0, z ^ n = 1 := by
+  refine ⟨?_, fun ⟨n, hn, hz⟩ ↦ ?_⟩
+  · rintro ⟨x, rfl⟩
+    induction x using QuotientAddGroup.induction_on with | H r =>
+    rw [expCircle_coe]
+    exact ⟨r.den, r.den_ne_zero, (Complex.isPrimitiveRoot_exp_rat r).pow_eq_one⟩
+  · have : NeZero n := ⟨hn⟩
+    obtain ⟨i, -, hi⟩ := (isPrimitiveRoot_expCircle n hn).eq_pow_of_pow_eq_one hz
+    exact ⟨i • ((1 / n : ℚ) : AddCircle (1 : ℚ)), by rw [AddChar.map_nsmul_eq_pow, hi]⟩
+
 end TauCeti
 
 namespace CharacterModule
@@ -190,3 +215,23 @@ theorem tendsto_mul_exp_nhdsNE (ω : Circle) :
       (Set.Ioo_subset_Ioc_self ht) ⟨neg_neg_of_pos hpi, hpi.le⟩ h)
 
 end Circle
+
+namespace Real
+
+/-- **The kernel of the real Fourier character**: `e^{2πi x} = 1` exactly when `x` is an
+integer. -/
+theorem fourierChar_eq_one_iff {x : ℝ} : fourierChar x = 1 ↔ ∃ n : ℤ, x = n := by
+  rw [fourierChar_apply', Circle.exp_eq_one]
+  refine exists_congr fun n ↦ ?_
+  constructor <;> intro h
+  · nlinarith [pi_pos]
+  · rw [h]; ring
+
+/-- The preimage of `1` under the real Fourier character `x ↦ e^{2πi x}` is `ℤ`. -/
+theorem preimage_fourierChar_one :
+    (fourierChar : ℝ → Circle) ⁻¹' {1} = Set.range ((↑) : ℤ → ℝ) := by
+  ext t
+  simp only [Set.mem_preimage, Set.mem_singleton_iff, fourierChar_eq_one_iff, Set.mem_range]
+  exact exists_congr fun _ ↦ eq_comm
+
+end Real

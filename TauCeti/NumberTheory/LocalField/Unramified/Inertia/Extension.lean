@@ -51,8 +51,10 @@ closure of `M`.
   `τ ∈ G_L` acts on `K^{ur}` as `Frob_K ^ (f n)` exactly when `τ` acts on `L^{ur}` as
   `Frob_L ^ n`, for every integer `n`.
 * `TauCeti.absoluteGaloisGroupExtend_mem_inertiaSubgroup_iff`: `I_L` is the preimage of `I_K`.
-* `TauCeti.IsArithFrobeniusLift.restrictMaximalUnramifiedHom_absoluteGaloisGroupExtend`: an
-  arithmetic Frobenius lift of `L` acts on `K^{ur}` as `Frob_K ^ f`.
+* `TauCeti.IsArithFrobeniusLift.restrictMaximalUnramifiedHom_absoluteGaloisGroupExtend`,
+  `TauCeti.IsArithFrobeniusLift.unramifiedZHatHom_absoluteGaloisGroupExtend`: an arithmetic
+  Frobenius lift of `L` acts on `K^{ur}` as `Frob_K ^ f`, so its unramified projection to `ℤ̂` is
+  `zHat.gen ^ f`.
 * `TauCeti.inertiaDegree_dvd_of_restrictMaximalUnramifiedHom_absoluteGaloisGroupExtend_eq_zpow`:
   an element of `G_L` acting on `K^{ur}` as `Frob_K ^ m` has `f ∣ m`.
 * `TauCeti.comap_absoluteGaloisGroupExtend_inertiaSubgroup`,
@@ -243,6 +245,14 @@ theorem IsArithFrobeniusLift.restrictMaximalUnramifiedHom_absoluteGaloisGroupExt
       maximalUnramifiedFrobenius K (AlgebraicClosure K) ^ inertiaDegree K L := by
   simpa using (restrictMaximalUnramifiedHom_absoluteGaloisGroupExtend_eq_pow_iff ι τ 1).2
     (by simpa using hτ)
+
+/-- The unramified projection `G_K → ℤ̂` sends the image of an arithmetic Frobenius lift of `L` to
+`zHat.gen ^ f`, where `f = f(L/K)`. -/
+theorem IsArithFrobeniusLift.unramifiedZHatHom_absoluteGaloisGroupExtend
+    {τ : Field.absoluteGaloisGroup L} (hτ : IsArithFrobeniusLift L τ) :
+    unramifiedZHatHom K (absoluteGaloisGroupExtend K L ι τ) = zHat.gen ^ inertiaDegree K L := by
+  rw [unramifiedZHatHom_apply, hτ.restrictMaximalUnramifiedHom_absoluteGaloisGroupExtend ι, map_pow,
+    maximalUnramifiedGaloisGroupEquivZHat_apply_frobenius]
 
 /-- If the image of `τ ∈ G_L` acts on `K^{ur}` as the `m`-th power of Frobenius, for `m : ℕ`, then
 `τ` raises every element of the residue field of `L` to the `q^m`-th power: it fixes the

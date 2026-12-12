@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Notation.Pi.Defs
 public import Mathlib.Data.Int.Init
 public import Mathlib.Data.Set.Inclusion
 public import Mathlib.Logic.Equiv.Set
@@ -30,8 +31,13 @@ A dependent function on the range of an injection `f` extends to the whole index
 instance by a fallback function, so restriction `g ↦ fun i ↦ g (f i)` of dependent functions
 along `f` is surjective.
 
+Extensions by zero along postcomposition vanish on functions having a value outside the
+range of the postcomposed map.
+
 ## Main results
 
+* `Function.extend_apply_of_mem_range`: on the range of any map, extension evaluates the
+  original function at the preimage chosen by `Function.invFun`.
 * `Function.extend_natCast_of_neg`: the extension of `a` along `ℕ → ℤ` with fallback `e` takes
   the value `e n` at every negative integer `n`.
 * `Function.Injective.extend_comp_extend`: extension along a composite `f₂₃ ∘ f₁₂` is the iterated
@@ -42,6 +48,8 @@ along `f` is surjective.
   vacuously off the range).
 * `Function.extend_subtypeVal_comp_inclusion`: extending a function on `t` and extending its
   restriction to `s ⊆ t` agree at every point of `s` and every point outside `t`.
+* `Function.extend_comp_eq_of_forall_notMem_range`: a function agreeing with the fallback off
+  the range of a map is the extension of its restriction.
 * `Function.FactorsThrough.apply_extend_eq_apply`: gluing. Functions given on blocks of
   coordinates that agree where the blocks meet glue to one function, at which every functional
   of one block takes its value at that block's function.
@@ -52,6 +60,16 @@ along `f` is surjective.
 public section
 
 namespace Function
+
+/-- On the range of `e`, the extension `Function.extend e f g` is `f` composed with the chosen
+preimage `Function.invFun e`: both are defined through `Classical.choose` of the same existence
+statement `∃ a, e a = j`. -/
+theorem extend_apply_of_mem_range {α : Sort*} {β : Type*} {γ : Sort*} [Nonempty α]
+    (e : α → β) (f : α → γ) (g : β → γ) {j : β} (h : j ∈ Set.range e) :
+    Function.extend e f g j = f (Function.invFun e j) := by
+  classical
+  have h' : ∃ a, e a = j := Set.mem_range.1 h
+  simp [Function.extend_def, Function.invFun, h']
 
 /-- The extension of a function on `ℕ` along the cast to `ℤ` agrees with the fallback at
 negative integers. -/
@@ -158,6 +176,19 @@ theorem Injective.extend_comp_extend {α β γ δ : Type*} {f₁₂ : α → β}
         extend_apply' _ _ _ (fun ⟨a, ha⟩ => hx ⟨a, h.eq_iff.1 ha⟩)]
   · rw [extend_apply' _ _ _ hk, extend_apply' _ _ _ (fun ⟨a, ha⟩ => hk ⟨_, ha⟩)]
 
+/-- A function `v` that agrees with the fallback `e` off the range of a map `f` is the extension
+along `f` of its restriction `v ∘ f`, with fallback `e`. For instance, a vector vanishing off the
+range of `f` is the extension by zero of its restriction. No injectivity is needed, since `v ∘ f`
+always factors through `f`. -/
+theorem extend_comp_eq_of_forall_notMem_range {α γ : Sort*} {β : Type*} {f : α → β}
+    {v e : β → γ} (hv : ∀ b ∉ Set.range f, v b = e b) :
+    extend f (v ∘ f) e = v := by
+  funext b
+  by_cases hb : b ∈ Set.range f
+  · obtain ⟨a, rfl⟩ := hb
+    exact FactorsThrough.extend_apply (fun _ _ h => congrArg v h) e a
+  · rw [extend_apply' _ _ _ hb, hv b hb]
+
 /-- Gluing along `e : κ → α` the functions `V i` given on the blocks `e '' (p ⁻¹' {i})`, which
 agree wherever two blocks meet (`fun k => V (p k) (e k)` factors through `e`; for instance, the
 blocks are pairwise disjoint when `p` factors through `e`). The function that takes the value
@@ -182,5 +213,16 @@ theorem Injective.surjective_pi_comp_right {σ τ : Type*} {G : τ → Sort*} {f
     Equiv.piCongrLeft (fun j : Set.range f ↦ G j) e k ⟨j, hj⟩ else g₀ j, funext fun i ↦ ?_⟩
   simp only [Set.mem_range_self, ↓reduceDIte]
   exact Equiv.piCongrLeft_apply_apply (fun j : Set.range f ↦ G j) e k i
+
+end Function
+
+namespace Function
+
+/-- Extension by zero along postcomposition is zero on a function with a value outside the
+range of the postcomposed map. -/
+theorem extend_comp_eq_zero_of_exists_notMem_range {ι α β γ : Type*} [Zero γ] (f : α → β)
+    (E : (ι → α) → γ) {i : ι → β} (hi : ∃ r, i r ∉ Set.range f) :
+    extend (f ∘ ·) E 0 i = 0 :=
+  extend_apply' _ _ _ (by rintro ⟨j, rfl⟩; simp at hi)
 
 end Function

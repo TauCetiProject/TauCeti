@@ -41,6 +41,8 @@ relations, and these relations are checked one symbol at a time.
 * `TauCeti.DeRham.symbolMap A B n`: the evaluation `Sₙ →ₗ[A] Ωⁿ`, `[c; v] ↦ c • dv₀ ∧ ⋯ ∧ dvₙ₋₁`.
 * `TauCeti.DeRham.symbolQuotientEquiv A B n`: the resulting `A`-linear equivalence
   `Sₙ ⧸ Rₙ ≃ₗ[A] Ωⁿ`.
+* `TauCeti.DeRham.liftSymbols g hg`: the map on forms induced by an `A`-linear map `g` on
+  symbols that kills `Rₙ`, with value `liftSymbols_elementary` on elementary forms.
 
 ## Main results
 
@@ -101,6 +103,17 @@ theorem elementary_def (c : B) (v : Fin n → B) :
     elementary A c v = c • exteriorPower.ιMulti B n fun i => D A B (v i) :=
   (rfl)
 
+/-- The elementary form with coefficient `1` is the wedge `dv₀ ∧ ⋯ ∧ dvₙ₋₁`. -/
+@[simp]
+theorem elementary_one (v : Fin n → B) :
+    elementary A 1 v = exteriorPower.ιMulti B n (D A B ∘ v) := by
+  rw [elementary_def, one_smul, Function.comp_def]
+
+/-- Scaling an elementary form multiplies its coefficient. -/
+theorem smul_elementary (x c : B) (v : Fin n → B) :
+    x • elementary A c v = elementary A (x * c) v := by
+  rw [elementary_def, elementary_def, smul_smul]
+
 omit [CommRing B] [Algebra A B] in
 variable {A} in
 /-- `A`-linear maps out of the symbols agree once they agree on every basis symbol `[c; v]`. -/
@@ -157,6 +170,12 @@ theorem symbolRelations_eq_span : symbolRelations A B n = Submodule.span A (rela
   (rfl)
 
 variable {A B n}
+
+/-- `symbolMap` evaluates a single `Finsupp.single (c, v) a` to `a • elementary A c v`. -/
+@[simp]
+theorem symbolMap_single (c : B) (v : Fin n → B) (a : A) :
+    symbolMap A B n (Finsupp.single (c, v) a) = a • elementary A c v := by
+  rw [symbolMap, Finsupp.linearCombination_single]
 
 /-- `symbolMap` evaluates `[c; v]` to the elementary form `c • dv₀ ∧ ⋯ ∧ dvₙ₋₁`. -/
 @[simp]
@@ -273,6 +292,19 @@ theorem forms_hom_ext {M : Type*} [AddCommGroup M] [Module A M] {f g : Forms A B
     (h : ∀ (c : B) (v : Fin n → B), f (elementary A c v) = g (elementary A c v)) : f = g :=
   (LinearMap.cancel_right (symbolMap_surjective A B n)).1 <|
     symbols_hom_ext fun c v => by simpa only [LinearMap.comp_apply, symbolMap_sym] using h c v
+
+/-- Additive induction principle on `Forms A B n`: a predicate holding on `0`, closed under
+addition, and holding on every elementary form `c • dv₀ ∧ ⋯ ∧ dvₙ₋₁` holds on all `n`-forms. -/
+theorem induction_elementary {A B : Type*} [CommRing A] [CommRing B] [Algebra A B] {n : ℕ}
+    {P : Forms A B n → Prop} (zero : P 0) (add : ∀ ω₁ ω₂, P ω₁ → P ω₂ → P (ω₁ + ω₂))
+    (elem : ∀ (c : B) (v : Fin n → B), P (elementary A c v)) (ω : Forms A B n) :
+    P ω := by
+  obtain ⟨s, rfl⟩ := symbolMap_surjective A B n ω
+  induction s using Finsupp.induction with
+  | zero => simpa using zero
+  | single_add p a s _ _ ih =>
+    rw [map_add, symbolMap_single, elementary_def, ← smul_assoc]
+    exact add _ _ (elem (a • p.1) p.2) ih
 
 end
 
@@ -631,5 +663,20 @@ variable {A B n}
 public theorem symbolQuotientEquiv_mk (s : Symbols A B n) :
     symbolQuotientEquiv A B n (Submodule.Quotient.mk s) = symbolMap A B n s := by
   simp [symbolQuotientEquiv]
+
+/-- Descent along the differential-symbol presentation: an `A`-linear map on symbols that kills
+the relations `Rₙ` induces an `A`-linear map on forms `Ωⁿ`. -/
+public noncomputable def liftSymbols {M : Type*} [AddCommGroup M] [Module A M]
+    (g : Symbols A B n →ₗ[A] M) (hg : symbolRelations A B n ≤ LinearMap.ker g) :
+    Forms A B n →ₗ[A] M :=
+  (symbolRelations A B n).liftQ g hg ∘ₗ (symbolQuotientEquiv A B n).symm.toLinearMap
+
+/-- The map induced by `liftSymbols g hg` sends `c • dv₀ ∧ ⋯ ∧ dvₙ₋₁` to `g [c; v]`. -/
+@[simp]
+public theorem liftSymbols_elementary {M : Type*} [AddCommGroup M] [Module A M]
+    (g : Symbols A B n →ₗ[A] M) (hg : symbolRelations A B n ≤ LinearMap.ker g) (c : B)
+    (v : Fin n → B) : liftSymbols g hg (elementary A c v) = g (sym A c v) := by
+  rw [← symbolMap_sym, ← symbolQuotientEquiv_mk, liftSymbols, LinearMap.comp_apply,
+    LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply, Submodule.liftQ_apply]
 
 end TauCeti.DeRham

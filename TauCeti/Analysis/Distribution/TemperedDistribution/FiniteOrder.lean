@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Analysis.Sobolev.BesselPotential.Duality
 public import TauCeti.Analysis.Sobolev.BesselPotential.Embedding
+import TauCeti.Analysis.Distribution.TemperedDistribution.Seminorm
+import TauCeti.Analysis.Sobolev.BesselPotential.Embedding.Schwartz
 import TauCeti.Analysis.Sobolev.BesselPotential.Multiplication
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Deriv
 
@@ -100,19 +102,9 @@ theorem exists_seminorm_smulLeftCLM_one_add_norm_sq_rpow_neg_le (K : ℕ) {k l :
     simp only [w, weight_eq K]
     exact TauCeti.exists_norm_pow_mul_norm_iteratedFDeriv_ofReal_one_add_norm_sq_rpow_half_le hks i
   choose Cw hCw using hxw
-  obtain ⟨Cg, hCg0, hCg⟩ :=
-    exists_norm_iteratedFDeriv_le_mul_norm_toBesselPotentialSpace (F := ℂ) (k := l) ht
+  obtain ⟨Cg, hCg0, hD⟩ :=
+    exists_norm_iteratedFDeriv_le_mul_norm_toBesselPotentialSpaceCLM (F := ℂ) (k := l) ht
   refine ⟨(∑ i ∈ Finset.range (l + 1), (l.choose i : ℝ) * |Cw i|) * Cg, fun φ ↦ ?_⟩
-  have hφ : MemSobolev t 2 ((φ.toLp 2 : Lp ℂ 2 (volume : Measure E)) : 𝓢'(E, ℂ)) := by
-    rw [Lp.toTemperedDistribution_toLp_eq]
-    exact φ.memSobolev
-  have hφB : hφ.toBesselPotentialSpace = SchwartzMap.toBesselPotentialSpaceCLM t 2 φ :=
-    BesselPotentialSpace.ext (by
-      rw [MemSobolev.toBesselPotentialSpace_toDistr, SchwartzMap.toDistr_toBesselPotentialSpaceCLM,
-        Lp.toTemperedDistribution_toLp_eq])
-  have hD (j : ℕ) (hj : j ≤ l) (x : E) :
-      ‖iteratedFDeriv ℝ j φ x‖ ≤ Cg * ‖SchwartzMap.toBesselPotentialSpaceCLM t 2 φ‖ :=
-    hφB ▸ hCg hφ φ.continuous (φ.coeFn_toLp 2 volume) j hj x
   have hcoe : ⇑(SchwartzMap.smulLeftCLM ℂ w φ) = fun x ↦ w x * φ x :=
     funext fun x ↦ SchwartzMap.smulLeftCLM_apply_apply hw φ x
   refine SchwartzMap.seminorm_le_bound ℂ k l _ (by positivity) fun x ↦ ?_
@@ -128,7 +120,7 @@ theorem exists_seminorm_smulLeftCLM_one_add_norm_sq_rpow_neg_le (K : ℕ) {k l :
     _ ≤ (l.choose i : ℝ) * |Cw i| * (Cg * ‖SchwartzMap.toBesselPotentialSpaceCLM t 2 φ‖) := by
         gcongr
         · exact (hCw i x).trans (le_abs_self _)
-        · exact hD _ hil x
+        · exact hD φ _ hil x
     _ = _ := by ring
 
 end SchwartzMap
@@ -143,11 +135,7 @@ theorem exists_memSobolev_smulLeftCLM_one_add_norm_sq_rpow_neg (u : 𝓢'(E, ℂ
     ∃ (K : ℕ) (s : ℝ), (smulLeftCLM ℂ (fun x : E ↦ (((1 + ‖x‖ ^ 2) ^ (-(K : ℝ)) : ℝ) : ℂ))
       u).MemSobolev s 2 := by
   -- `u` is bounded by finitely many Schwartz seminorms.
-  have hq : Continuous ((normSeminorm ℂ ℂ).comp (u : 𝓢(E, ℂ) →L[ℂ] ℂ).toLinearMap) :=
-    continuous_norm.comp (u : 𝓢(E, ℂ) →L[ℂ] ℂ).continuous
-  obtain ⟨S, c, -, hc⟩ := Seminorm.bound_sum_of_continuous (schwartz_withSeminorms ℂ E ℂ) _ hq
-  have hc' (φ : 𝓢(E, ℂ)) : ‖u φ‖ ≤ c * ∑ i ∈ S, SchwartzMap.seminorm ℂ i.1 i.2 φ :=
-    (hc φ).trans_eq (by simp [schwartzSeminormFamily, NNReal.smul_def])
+  obtain ⟨S, c, hc, hc'⟩ := u.exists_norm_le_sum_seminorm
   set N := S.sup fun i ↦ i.1 + i.2
   have hN (i : ℕ × ℕ) (hi : i ∈ S) : i.1 ≤ N ∧ i.2 ≤ N := by
     have := Finset.le_sup (f := fun i : ℕ × ℕ ↦ i.1 + i.2) hi
@@ -166,11 +154,12 @@ theorem exists_memSobolev_smulLeftCLM_one_add_norm_sq_rpow_neg (u : 𝓢'(E, ℂ
       exact ⟨C, fun _ ↦ hC⟩
     · exact ⟨0, fun h ↦ absurd h hi⟩
   choose C hC using hC
-  refine ⟨N, -t, memSobolev_neg_of_norm_le (C := c * ∑ i ∈ S, C i) fun φ ↦ ?_⟩
+  refine ⟨N, -t, memSobolev_neg_of_norm_le (p := 2) ENNReal.ofNat_ne_top (C := c * ∑ i ∈ S, C i)
+    fun φ ↦ ?_⟩
   rw [smulLeftCLM_apply_apply]
   refine (hc' _).trans ?_
   rw [mul_assoc, Finset.sum_mul]
-  exact mul_le_mul_of_nonneg_left (Finset.sum_le_sum fun i hi ↦ hC i hi φ) c.property
+  exact mul_le_mul_of_nonneg_left (Finset.sum_le_sum fun i hi ↦ hC i hi φ) hc
 
 /-- **Structure of tempered distributions.** Every scalar tempered distribution `u` is
 `(1 + ‖x‖ ^ 2) ^ K` times a tempered distribution of finite Sobolev order. -/

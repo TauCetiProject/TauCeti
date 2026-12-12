@@ -18,6 +18,9 @@ For a commutative ring `R`, an `R`-algebra `A`, and a coordinate family `x : n �
 `AlgebraicGeometry.AffineSpace.homOfAlgebra R x` is the canonical `Spec (.of R)`-morphism
 `Spec (.of A) ⟶ 𝔸(n; Spec (.of R))` corresponding to polynomial evaluation `MvPolynomial.aeval x`.
 
+* `exists_eq_isoSpec_hom_comp_homOfAlgebra`: any morphism `Z ⟶ 𝔸(n; Spec (.of R))` from an affine
+  scheme `Z` factors as `Z.isoSpec.hom ≫ homOfAlgebra R x` for an induced `R`-algebra structure on
+  `Γ(Z, ⊤)`.
 * `isClosedImmersion_homOfAlgebra_iff`: `homOfAlgebra R x` is a closed immersion if and only if
   `x` generates `A` as an `R`-algebra (`Algebra.adjoin R (Set.range x) = ⊤`).
 * `isFinite_homOfAlgebra_iff`: `homOfAlgebra R y` is a finite morphism of schemes if and only if
@@ -27,6 +30,12 @@ For a commutative ring `R`, an `R`-algebra `A`, and a coordinate family `x : n �
 
 ## Main declarations
 
+* `AlgebraicGeometry.AffineSpace.homOfVector_appLE_coord`: the coordinate equation for
+  `homOfVector` on restrictions to arbitrary opens.
+* `AlgebraicGeometry.AffineSpace.homOfVector_inj` and
+  `AlgebraicGeometry.AffineSpace.specMap_comp_homOfVector`: a morphism `homOfVector f v` determines
+  `f` and `v`, and `Spec.map ψ` acts on ring-valued points of affine space through `ψ` on the
+  coordinates.
 * `AlgebraicGeometry.AffineSpace.homOfAlgebra`: the evaluation morphism
   `Spec (.of A) ⟶ 𝔸(n; Spec (.of R))` attached to a coordinate tuple `x : n → A`.
 -/
@@ -40,6 +49,41 @@ namespace AlgebraicGeometry.AffineSpace
 universe u
 
 noncomputable section
+
+/-- Restricting the coordinates before pulling them back along `homOfVector` gives the
+corresponding restricted entries of the coordinate family. -/
+@[simp]
+lemma homOfVector_appLE_coord {X S : Scheme.{u}} {ι : Type u}
+    (f : X ⟶ S) (v : ι → Γ(X, ⊤)) (W : 𝔸(ι; S).Opens) (U : X.Opens)
+    (e : U ≤ AffineSpace.homOfVector f v ⁻¹ᵁ W) (i : ι) :
+    (AffineSpace.homOfVector f v).appLE W U e
+      (𝔸(ι; S).presheaf.map (homOfLE le_top).op (AffineSpace.coord S i)) =
+        X.presheaf.map (homOfLE (le_top : U ≤ ⊤)).op (v i) := by
+  rw [← CommRingCat.comp_apply, Scheme.Hom.map_appLE]
+  rw [Scheme.Hom.appLE, CommRingCat.comp_apply]
+  exact congrArg (X.presheaf.map (homOfLE (le_top : U ≤ ⊤)).op)
+    (homOfVector_appTop_coord f v i)
+
+/-- Two morphisms to affine space given by a base morphism and coordinates are equal exactly when
+the base morphisms and the coordinates are equal. -/
+@[simp]
+lemma homOfVector_inj {X S : Scheme.{u}} {ι : Type u} {f g : X ⟶ S}
+    {v w : ι → Γ(X, ⊤)} : homOfVector f v = homOfVector g w ↔ f = g ∧ v = w := by
+  refine ⟨fun h ↦ ⟨by simpa using congr($h ≫ 𝔸(ι; S) ↘ S), funext fun i ↦ ?_⟩, ?_⟩
+  · simpa using congr(($h).appTop (coord S i))
+  · rintro ⟨rfl, rfl⟩
+    rfl
+
+/-- The image under `Spec.map ψ` of the ring-valued point of affine space over `t` with
+coordinates `c` is the point over `Spec.map ψ ≫ t` with coordinates `ψ ∘ c`. -/
+lemma specMap_comp_homOfVector {S : Scheme.{u}} {ι : Type u} {C C' : CommRingCat.{u}}
+    (ψ : C ⟶ C') (t : Spec C ⟶ S) (c : ι → C) :
+    Spec.map ψ ≫ homOfVector t (fun i ↦ (Scheme.ΓSpecIso C).inv (c i)) =
+      homOfVector (Spec.map ψ ≫ t) (fun i ↦ (Scheme.ΓSpecIso C').inv (ψ (c i))) := by
+  rw [comp_homOfVector]
+  congr 1
+  funext i
+  exact congr($(Scheme.ΓSpecIso_inv_naturality ψ) (c i)).symm
 
 variable {R A : Type u} [CommRing R] [CommRing A] [Algebra R A] {m n : Type u}
 
@@ -93,6 +137,26 @@ lemma homOfAlgebra_inj {x y : n → A} :
   refine ⟨fun h ↦ funext fun i ↦ ?_, fun h ↦ h ▸ rfl⟩
   simpa using congrArg (Scheme.ΓSpecIso (.of A)).hom
     (congrArg (fun f ↦ f.appTop (coord (Spec (.of R)) i)) h)
+
+/-- Any morphism from an affine scheme `Z` to `𝔸(n; Spec (.of R))` factors as
+`Z.isoSpec.hom ≫ homOfAlgebra R x` for an induced `R`-algebra structure on `Γ(Z, ⊤)` and
+coordinate family `x : n → Γ(Z, ⊤)`. -/
+lemma exists_eq_isoSpec_hom_comp_homOfAlgebra {Z : Scheme.{u}} [IsAffine Z]
+    (ι : Z ⟶ 𝔸(n; Spec (.of R))) :
+    ∃ (_ : Algebra R Γ(Z, ⊤)) (x : n → Γ(Z, ⊤)), ι = Z.isoSpec.hom ≫ homOfAlgebra R x := by
+  obtain ⟨φ, hφ⟩ := Spec.map_surjective (Z.isoSpec.inv ≫ ι ≫ (SpecIso n (.of R)).hom)
+  let : Algebra R Γ(Z, ⊤) := (φ.hom.comp MvPolynomial.C).toAlgebra
+  let x : n → Γ(Z, ⊤) := fun j ↦ φ.hom (MvPolynomial.X j)
+  have haeval : (MvPolynomial.aeval (R := R) x).toRingHom = φ.hom := by
+    refine MvPolynomial.ringHom_ext' ?_ fun j ↦ ?_
+    · ext c
+      simp [RingHom.algebraMap_toAlgebra]
+    · simp [x]
+  have hφ_eq : CommRingCat.ofHom (MvPolynomial.aeval (R := R) x).toRingHom = φ :=
+    CommRingCat.hom_ext haeval
+  refine ⟨this, x, ?_⟩
+  rw [homOfAlgebra_def, hφ_eq, hφ]
+  simp
 
 /-- Evaluating at the standard indeterminates `MvPolynomial.X` yields `(SpecIso n (.of R)).inv`. -/
 @[simp]

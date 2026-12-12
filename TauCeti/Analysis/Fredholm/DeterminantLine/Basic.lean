@@ -195,6 +195,18 @@ noncomputable def detLineCoprodMapEquiv (hι : ∀ l, D₂' (ι l) = D₂ l)
     (surjective_mkQ_comp_parameterProj hι h) hι' (LinearMap.exact_map_mkQ_range ι)
     (Submodule.mkQ_surjective _)
 
+/-- `ContinuousLinearMap.detLineCoprodMapEquiv` is the cancellation
+(`TauCeti.detLineShortExactCancelEquiv`) of the common quotient `Λ' ⧸ range ι` of the short exact
+sequences `0 → ker (D₁.coprod D₂) → ker (D₁.coprod D₂') → Λ' ⧸ range ι → 0` and
+`0 → Λ → Λ' → Λ' ⧸ range ι → 0`. -/
+theorem detLineCoprodMapEquiv_def (hι : ∀ l, D₂' (ι l) = D₂ l) (hι' : Function.Injective ι)
+    (h : Function.Surjective (D₁.coprod D₂)) [FiniteDimensional 𝕜 (D₁.coprod D₂).ker] :
+    detLineCoprodMapEquiv D₁ hι hι' h =
+      TauCeti.detLineShortExactCancelEquiv (kerCoprodMap_injective hι hι') (exact_kerCoprodMap hι)
+        (surjective_mkQ_comp_parameterProj hι h) hι' (LinearMap.exact_map_mkQ_range ι)
+        (Submodule.mkQ_surjective _) :=
+  (rfl)
+
 /-- **The value of `ContinuousLinearMap.detLineCoprodMapEquiv`.** It sends the image of `a ⊗ w`
 under the short exact sequence `0 → ker (D₁.coprod D₂) → ker (D₁.coprod D₂') → Λ' ⧸ range ι → 0`,
 tensored with `φ`, to `a ⊗ ψ`, where `ψ` takes the value of `φ` on the image of `a' ⊗ w` under
@@ -357,7 +369,7 @@ theorem surjective_coprod_of_coprod_comp_eq
   obtain ⟨x, hx⟩ := h (e₂.symm y)
   refine ⟨Ψ x, ?_⟩
   have := LinearMap.congr_fun hΨ x
-  simp only [LinearMap.coe_comp, LinearEquiv.coe_coe, Function.comp_apply, coe_coe] at this
+  simp only [LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, Function.comp_apply, coe_coe] at this
   rw [this, hx, LinearEquiv.apply_symm_apply]
 
 /-- In a commuting square of stabilized operators with parameter component `eΛ`, the isomorphism
@@ -371,10 +383,10 @@ theorem quotientEquiv_mkQ_of_coprod_comp_eq
     Submodule.Quotient.equiv _ _ e₂ hr ((D₁ : E →ₗ[𝕜] F).range.mkQ (D₂ l)) =
       (D₁' : E' →ₗ[𝕜] F').range.mkQ (D₂' (eΛ l)) := by
   have hl := LinearMap.congr_fun hΨ (0, l)
-  simp only [LinearMap.coe_comp, LinearEquiv.coe_coe, Function.comp_apply, coe_coe,
+  simp only [LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, Function.comp_apply, coe_coe,
     coprod_apply, map_zero, zero_add, hΨ₂] at hl
   rw [Submodule.Quotient.equiv_apply, Submodule.mkQ_apply, Submodule.mkQ_apply,
-    Submodule.mapQ_apply, LinearEquiv.coe_coe, ← hl, Submodule.Quotient.eq]
+    Submodule.mapQ_apply, LinearEquiv.coe_toLinearMap, ← hl, Submodule.Quotient.eq]
   exact ⟨(Ψ (0, l)).1, by simp⟩
 
 variable [FiniteDimensional 𝕜 D₁.ker] [FiniteDimensional 𝕜 Λ] [FiniteDimensional 𝕜 D₁'.ker]

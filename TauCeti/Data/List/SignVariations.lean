@@ -15,7 +15,7 @@ the first nonzero sign of a second list decide whether concatenation creates one
 extra variation at the junction (`List.signVariations_append`). Consequences are
 invariance under reversal and splitting the count at any nonzero entry. Finally,
 scaling every entry by a nonzero element of an ordered ring, or a list of signs by a nonzero
-sign, preserves the count.
+sign, preserves the count, and a list of nonnegative entries has no variation.
 
 These are the append and scaling laws for variations of sign sequences used in
 the Sturm and Descartes counting arguments; see Basu–Pollack–Roy, *Algorithms
@@ -49,39 +49,28 @@ opposite the sign of the next surviving entry. -/
 theorem signVariations_cons {a : R} (l : List R) :
     signVariations (a :: l) =
       (if SignType.sign a * firstSign l = -1 then 1 else 0) + signVariations l := by
-  by_cases ha : a = 0
-  · subst a
-    simp
-  · induction l with
-    | nil => simp [firstSign]
-    | cons b l ih =>
-      by_cases hb : b = 0
-      · subst b
-        simpa only [signVariations_cons_zero_cons, signVariations_zero_cons,
-          firstSign_zero_cons] using ih
-      · rw [firstSign_cons_of_ne_zero l hb, signVariations_cons_cons_of_ne_zero l ha hb]
-        have ha' : SignType.sign a ≠ 0 := by simpa using ha
-        have hb' : SignType.sign b ≠ 0 := by simpa using hb
-        have h : (if SignType.sign a = SignType.sign b then (0 : ℕ) else 1) =
-            (if SignType.sign a * SignType.sign b = -1 then 1 else 0) := by
-          revert ha' hb'
-          cases SignType.sign a <;> cases SignType.sign b <;> decide
-        rw [h, Nat.add_comm]
+  rcases eq_or_ne a 0 with rfl | ha
+  · simp
+  induction l with
+  | nil => simp
+  | cons b l ih =>
+    rcases eq_or_ne b 0 with rfl | hb
+    · simpa only [signVariations_cons_zero_cons, signVariations_zero_cons,
+        firstSign_zero_cons] using ih
+    · rw [firstSign_cons_of_ne_zero l hb, signVariations_cons_cons_of_ne_zero l ha hb, add_comm]
+      rcases ha.lt_or_gt with ha | ha <;> rcases hb.lt_or_gt with hb | hb <;>
+        simp [sign_neg, sign_pos, ha, hb]
 
 @[simp, grind =]
 theorem firstSign_singleton (a : R) : firstSign [a] = SignType.sign a := by
-  by_cases ha : a = 0
-  · simp [ha]
-  · exact firstSign_cons_of_ne_zero [] ha
+  rcases eq_or_ne a 0 with rfl | ha <;> simp [*]
 
 /-- A list has leading sign `0` exactly when all its entries vanish. -/
 theorem firstSign_eq_zero_iff {l : List R} : firstSign l = 0 ↔ ∀ x ∈ l, x = 0 := by
   induction l with
   | nil => simp
   | cons a l ih =>
-    by_cases ha : a = 0
-    · simp [ha, ih]
-    · simp [ha]
+    by_cases ha : a = 0 <;> simp [ha, ih]
 
 /-- The leading sign of a concatenation is that of the first list, unless the
 first list vanishes identically. -/
@@ -90,18 +79,38 @@ theorem firstSign_append (l₁ l₂ : List R) :
   induction l₁ with
   | nil => simp
   | cons a l ih =>
-    by_cases ha : a = 0
-    · simp [ha, ih]
-    · simp [firstSign_cons_of_ne_zero _ ha, ha]
+    by_cases ha : a = 0 <;> simp [ha, ih]
 
 /-- A list whose entries all vanish has no sign variations. -/
 theorem signVariations_eq_zero_of_forall_eq_zero {l : List R} (h : ∀ x ∈ l, x = 0) :
     signVariations l = 0 := by
+  rw [← signVariations_filter_ne_zero, filter_eq_nil_iff.2 (by simpa), signVariations_nil]
+
+/-- A list whose entries are all nonnegative does not lead with a negative sign. -/
+theorem firstSign_ne_neg_one_of_forall_nonneg {l : List R} (h : ∀ x ∈ l, 0 ≤ x) :
+    firstSign l ≠ -1 := by
   induction l with
   | nil => simp
   | cons a l ih =>
-    rw [h a mem_cons_self, signVariations_zero_cons]
-    exact ih fun x hx => h x (mem_cons_of_mem a hx)
+    rcases eq_or_ne a 0 with rfl | ha
+    · simpa using ih fun x hx ↦ h x (mem_cons_of_mem 0 hx)
+    · rw [firstSign_cons_of_ne_zero l ha, ne_eq, sign_eq_neg_one_iff, not_lt]
+      exact h a mem_cons_self
+
+/-- A list whose entries are all nonnegative has no sign variations. -/
+theorem signVariations_eq_zero_of_forall_nonneg {l : List R} (h : ∀ x ∈ l, 0 ≤ x) :
+    signVariations l = 0 := by
+  induction l with
+  | nil => simp
+  | cons a l ih =>
+    have hl : ∀ x ∈ l, 0 ≤ x := fun x hx ↦ h x (mem_cons_of_mem a hx)
+    rw [signVariations_cons, ih hl, add_zero, ite_eq_right_iff]
+    intro hst
+    -- A nonnegative head has sign `0` or `1`; neither multiplies `firstSign l ≠ -1` into `-1`.
+    rcases (h a mem_cons_self).eq_or_lt with rfl | ha
+    · simp at hst
+    · rw [sign_pos ha, one_mul] at hst
+      exact absurd hst (firstSign_ne_neg_one_of_forall_nonneg hl)
 
 /-- The sign of the last nonzero entry of a list, or `0` if every entry is zero. -/
 def lastSign (l : List R) : SignType :=

@@ -272,7 +272,10 @@ end PullbackData
 
 omit [HasPullbacks C] in
 /-- The descent datum `A` is the pullback of itself along the identity. -/
-def PullbackData.refl {U : C} (A : Obj.{w} J F U) : PullbackData (𝟙 U) A A where
+-- The body is exposed, as is that of `PullbackData.trans`, so that the index maps and morphisms of
+-- identity and composite pullback data are definitionally those of their constituents, as needed
+-- to state and compute transports onto pullback data mapped along a strong transformation.
+@[expose] def PullbackData.refl {U : C} (A : Obj.{w} J F U) : PullbackData (𝟙 U) A A where
   α j := j
   β j := 𝟙 _
   w j := by simp
@@ -287,6 +290,29 @@ def PullbackData.refl {U : C} (A : Obj.{w} J F U) : PullbackData (𝟙 U) A A wh
       Category.id_comp, Category.comp_id]
     exact A.D.hom_congr q' _ b b' hb hb' hb.symm
 
+namespace PullbackData
+
+omit [HasPullbacks C]
+
+/-- The index map of `refl A` is the identity. -/
+@[simp]
+lemma refl_α {U : C} (A : Obj.{w} J F U) (j : A.ι) : (refl A).α j = j :=
+  (rfl)
+
+/-- The morphisms of `refl A` are identities. -/
+@[simp]
+lemma refl_β {U : C} (A : Obj.{w} J F U) (j : A.ι) : (refl A).β j = 𝟙 (A.X j) :=
+  (rfl)
+
+/-- The identifications of `refl A` are the descent isomorphisms of `A`. -/
+lemma refl_iso {U : C} (A : Obj.{w} J F U) ⦃T : C⦄ ⦃j : A.ι⦄ (b : T ⟶ A.X j) (c : T ⟶ A.X j)
+    (h : b ≫ (refl A).β j = c) :
+    (refl A).iso b c h =
+      A.D.iso (b ≫ A.f j) b c rfl (by rw [← (Category.comp_id b).symm.trans h]) :=
+  (rfl)
+
+end PullbackData
+
 omit [HasPullbacks C] in
 private lemma iso_hom_comp_iso_hom_congr {U V W : C} {q : V ⟶ U} {r : W ⟶ V}
     {A : Obj.{w} J F U} {B : Obj.{w} J F V} {E : Obj.{w} J F W} (P : PullbackData r B E)
@@ -300,7 +326,7 @@ private lemma iso_hom_comp_iso_hom_congr {U V W : C} {q : V ⟶ U} {r : W ⟶ V}
 /-- The composite of an identification of `E` with the pullback of `B` along `r` and of `B` with
 the pullback of `A` along `q`: an identification of `E` with the pullback of `A` along
 `r ≫ q`. -/
-def PullbackData.trans {U V W : C} {q : V ⟶ U} {r : W ⟶ V} {A : Obj.{w} J F U}
+@[expose] def PullbackData.trans {U V W : C} {q : V ⟶ U} {r : W ⟶ V} {A : Obj.{w} J F U}
     {B : Obj.{w} J F V} {E : Obj.{w} J F W} (P : PullbackData r B E) (Q : PullbackData q A B)
     (rq : W ⟶ U) (hrq : r ≫ q = rq) : PullbackData rq A E where
   α j := Q.α (P.α j)
@@ -317,6 +343,33 @@ def PullbackData.trans {U V W : C} {q : V ⟶ U} {r : W ⟶ V} {A : Obj.{w} J F 
     simp only [Iso.trans_hom, Iso.trans_inv, Category.assoc]
 
 namespace PullbackData
+
+omit [HasPullbacks C] in
+/-- The index map of a composite of pullback data is the composite of the index maps. -/
+@[simp]
+lemma trans_α {U V W : C} {q : V ⟶ U} {r : W ⟶ V} {A : Obj.{w} J F U} {B : Obj.{w} J F V}
+    {E : Obj.{w} J F W} (P : PullbackData r B E) (Q : PullbackData q A B) (rq : W ⟶ U)
+    (hrq : r ≫ q = rq) (j : E.ι) : (P.trans Q rq hrq).α j = Q.α (P.α j) :=
+  (rfl)
+
+omit [HasPullbacks C] in
+/-- The morphisms of a composite of pullback data are the composites of the morphisms. -/
+@[simp]
+lemma trans_β {U V W : C} {q : V ⟶ U} {r : W ⟶ V} {A : Obj.{w} J F U} {B : Obj.{w} J F V}
+    {E : Obj.{w} J F W} (P : PullbackData r B E) (Q : PullbackData q A B) (rq : W ⟶ U)
+    (hrq : r ≫ q = rq) (j : E.ι) : (P.trans Q rq hrq).β j = P.β j ≫ Q.β (P.α j) :=
+  (rfl)
+
+omit [HasPullbacks C] in
+/-- The identifications of a composite of pullback data are the composites of the
+identifications. -/
+lemma trans_iso {U V W : C} {q : V ⟶ U} {r : W ⟶ V} {A : Obj.{w} J F U} {B : Obj.{w} J F V}
+    {E : Obj.{w} J F W} (P : PullbackData r B E) (Q : PullbackData q A B) (rq : W ⟶ U)
+    (hrq : r ≫ q = rq) ⦃T : C⦄ ⦃j : E.ι⦄ (b : T ⟶ E.X j)
+    (c : T ⟶ A.X ((P.trans Q rq hrq).α j)) (h : b ≫ (P.trans Q rq hrq).β j = c) :
+    (P.trans Q rq hrq).iso b c h =
+      P.iso b (b ≫ P.β j) rfl ≪≫ Q.iso (b ≫ P.β j) c (by rw [← h, Category.assoc]; rfl) :=
+  (rfl)
 
 variable [F.IsPrestack J] {U V W : C} {q : V ⟶ U} {r : W ⟶ V} {A A' : Obj.{w} J F U}
   {B B' : Obj.{w} J F V} {E E' : Obj.{w} J F W}
@@ -621,6 +674,10 @@ lemma app_pullFunctor_map (q : V ⟶ U) {A A' : Obj.{w} J F U} (φ : A ⟶ A') �
         pullback.condition, reassoc_of% w]) ≫
       (pullObjIso q A' y a' ha').inv := by
   rw [pullFunctor_map, app_transport _ _ _ _ _ _ a a' ha ha']
+  -- `transportApp` is by definition the identification `iso` of the source pullback data, then
+  -- `Hom.app φ`, then the inverse identification of the target, and the identifications `iso` of
+  -- `pullbackData` are by definition the isomorphisms `pullObjIso`. Neither step is a rewrite,
+  -- since the index map of `pullbackData` is the identity only by definition.
   rfl
 
 /-- The local evaluations of the composition isomorphism `pullFunctorComp` are, up to the
@@ -642,7 +699,9 @@ lemma app_pullFunctorComp_hom_app {W : C} (q : V ⟶ U) (r : W ⟶ V) (rq : W �
   rw [pullFunctorComp_hom_app, app_transport _ _ _ _ _ _ a a' ha
     (by rw [← ha', Category.assoc]; rfl)]
   -- The indices of the pullback data in `transportApp` agree with those of the goal only after
-  -- unfolding the pullback data.
+  -- unfolding the pullback data. For the same reason, the closing step unfolds the fields of
+  -- `pullbackData`: its index map `α` is the identity, its morphisms `β` are the first
+  -- projections, and its identifications `iso` are the isomorphisms `pullObjIso`.
   erw [transportApp_def, id_app]
   simp only [PullbackData.trans, Iso.trans_inv]
   rfl
@@ -666,7 +725,9 @@ lemma app_pullFunctorComp_inv_app {W : C} (q : V ⟶ U) (r : W ⟶ V) (rq : W �
   rw [pullFunctorComp_inv_app, app_transport _ _ _ _ _ _ a a'
     (by rw [← ha, Category.assoc]; rfl) ha']
   -- The indices of the pullback data in `transportApp` agree with those of the goal only after
-  -- unfolding the pullback data.
+  -- unfolding the pullback data. For the same reason, the closing step unfolds the fields of
+  -- `pullbackData`: its index map `α` is the identity, its morphisms `β` are the first
+  -- projections, and its identifications `iso` are the isomorphisms `pullObjIso`.
   erw [transportApp_def, id_app]
   simp only [PullbackData.trans, Iso.trans_hom, Category.assoc]
   rfl
@@ -681,7 +742,9 @@ lemma app_pullFunctorId_hom_app (U : C) (A : Obj.{w} J F U) ⦃T : C⦄ ⦃i j :
         rw [← w, ← ha, Category.assoc, pullback.condition, Category.comp_id]) := by
   rw [pullFunctorId_hom_app, app_transport _ _ _ _ _ _ a a' ha (Category.comp_id a')]
   -- The indices of the pullback data in `transportApp` agree with those of the goal only after
-  -- unfolding the pullback data.
+  -- unfolding the pullback data. For the same reason, the closing step unfolds the fields of
+  -- `pullbackData`: its index map `α` is the identity, its morphisms `β` are the first
+  -- projections, and its identifications `iso` are the isomorphisms `pullObjIso`.
   erw [transportApp_def, id_app]
   simp only [PullbackData.refl, DescentData.iso_inv, DescentData.hom_self, Category.comp_id]
   rfl
@@ -697,7 +760,9 @@ lemma app_pullFunctorId_inv_app (U : C) (A : Obj.{w} J F U) ⦃T : C⦄ ⦃i j :
       (pullObjIso (𝟙 U) A y a' ha').inv := by
   rw [pullFunctorId_inv_app, app_transport _ _ _ _ _ _ a a' (Category.comp_id a) ha']
   -- The indices of the pullback data in `transportApp` agree with those of the goal only after
-  -- unfolding the pullback data.
+  -- unfolding the pullback data. For the same reason, the closing step unfolds the fields of
+  -- `pullbackData`: its index map `α` is the identity, its morphisms `β` are the first
+  -- projections, and its identifications `iso` are the isomorphisms `pullObjIso`.
   erw [transportApp_def, id_app]
   simp only [PullbackData.refl, DescentData.iso_hom, DescentData.hom_self]
   exact Category.id_comp _
@@ -1021,6 +1086,12 @@ lemma stackification_obj (U : LocallyDiscrete Cᵒᵖ) :
     (stackification.{w} J F).obj U = Cat.of (Obj.{w} J F U.as.unop) :=
   (rfl)
 
+/-- The stackification of a prestack in groupoids has groupoid fibres. -/
+instance isGroupoid_stackification_obj [∀ T : C, IsGroupoid (F.obj (.mk (op T)))]
+    (U : LocallyDiscrete Cᵒᵖ) : IsGroupoid ((stackification.{w} J F).obj U) := by
+  rw [stackification_obj]
+  exact Obj.isGroupoid
+
 /-- The pullback functors of the stackification are the functors `Obj.pullFunctor`. -/
 @[simp]
 lemma stackification_map_toFunctor {U V : LocallyDiscrete Cᵒᵖ} (f : U ⟶ V) :
@@ -1070,7 +1141,7 @@ lemma stackification_mapComp'_hom_toNatTrans_app {U V W : LocallyDiscrete Cᵒ�
       (pullFunctorComp J F f.as.unop g.as.unop fg.as.unop (by rw [← h]; rfl)).hom.app A := by
   subst h
   rw [mapComp'_eq_mapComp]
-  rfl
+  exact stackification_mapComp_hom_toNatTrans_app J F f g A
 
 /-- The inverses of the comparison isomorphisms `mapComp'` of the stackification are those of
 `Obj.pullFunctorComp`. -/
@@ -1081,7 +1152,7 @@ lemma stackification_mapComp'_inv_toNatTrans_app {U V W : LocallyDiscrete Cᵒ�
       (pullFunctorComp J F f.as.unop g.as.unop fg.as.unop (by rw [← h]; rfl)).inv.app A := by
   subst h
   rw [mapComp'_eq_mapComp]
-  rfl
+  exact stackification_mapComp_inv_toNatTrans_app J F f g A
 
 /-- The pullback `pullHom` in the stackification of a morphism `ψ : t^* A ⟶ s^* B` along `g` is
 the pullback of `ψ` along `g`, composed with the composition isomorphisms
@@ -1094,6 +1165,10 @@ lemma stackification_pullHom {U U' T V : C} {A : Obj.{w} J F U} {B : Obj.{w} J F
         (pullFunctorComp J F s g gs hgs).inv.app B := by
   simp only [pullHom, stackification_mapComp'_hom_toNatTrans_app,
     stackification_mapComp'_inv_toNatTrans_app]
+  -- The pullback functor `((stackification J F).map g.op.toLoc).toFunctor` is
+  -- `pullFunctor J F g` by definition (`stackification_map_toFunctor`), and `t.op.toLoc.as.unop`
+  -- is `t`. Neither `rw` nor `simp` can use `stackification_map_toFunctor` here, since the types
+  -- of the neighbouring composition isomorphisms depend on this functor.
   rfl
 
 end TauCeti.Stack

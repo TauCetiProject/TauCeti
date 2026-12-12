@@ -1,0 +1,247 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.RingTheory.OreLocalization.Ring
+public import Mathlib.Algebra.Algebra.Hom
+public import Mathlib.Algebra.Group.Units.Opposite
+public import TauCeti.Algebra.Ring.Opposite
+
+/-!
+# Algebra maps and anti-automorphisms of Ore localizations
+
+For a commutative semiring `R₀`, an `R₀`-algebra `R` and a left Ore set `S ⊆ R`, Mathlib gives the
+Ore localization `OreLocalization S R` an `R₀`-algebra structure and proves the universal property
+of `OreLocalization.universalHom` for ring homomorphisms. This file records the `R₀`-linear
+versions: the numerator map as an algebra map (`OreLocalization.numeratorAlgHom`), extensionality
+of algebra maps out of `OreLocalization S R` (`OreLocalization.algHom_ext`), and the universal lift
+(`OreLocalization.universalAlgHom`) with its uniqueness.
+
+When `R` is a nontrivial ring with no zero divisors and its nonzero elements form a left Ore set,
+`OreLocalization R⁰ R` is Mathlib's division ring of fractions of `R`. More generally, for a
+nontrivial semiring `R` whose non-zero-divisors form a left Ore set, an injective `R₀`-algebra map
+from `R` into a division ring sends non-zero-divisors to units, so it extends uniquely to an
+`R₀`-algebra map out of `OreLocalization R⁰ R` (`OreLocalization.liftAlgHom`), the noncommutative
+analogue of `IsFractionRing.liftAlgHom`. The universal property also extends
+anti-automorphisms preserving the denominators to `RingEquiv.oreLocalizationOp`.
+-/
+
+public section
+
+open nonZeroDivisors
+
+namespace OreLocalization
+
+section Semiring
+
+variable (R₀ : Type*) {R : Type*} [CommSemiring R₀] [Semiring R] [Algebra R₀ R]
+  {S : Submonoid R} [OreSet S]
+
+/-- The canonical `R₀`-algebra map from `R` to its Ore localization `OreLocalization S R`, sending
+`r` to the fraction `r /ₒ 1`. -/
+def numeratorAlgHom : R →ₐ[R₀] OreLocalization S R where
+  __ := numeratorRingHom
+  commutes' _ := rfl
+
+@[simp]
+theorem numeratorAlgHom_apply (r : R) : numeratorAlgHom R₀ (S := S) r = numeratorHom r := (rfl)
+
+@[simp]
+theorem toRingHom_numeratorAlgHom :
+    (numeratorAlgHom R₀ (S := S) : R →+* OreLocalization S R) = numeratorRingHom := (rfl)
+
+variable {T : Type*} [Semiring T]
+
+/-- Two ring maps out of an Ore localization agreeing on numerators are equal. -/
+@[ext high] -- This should have higher precedence than `RingHom.ext`.
+theorem ringHom_ext {φ ψ : OreLocalization S R →+* T}
+    (h : φ.comp numeratorRingHom = ψ.comp numeratorRingHom) : φ = ψ := by
+  let n : S →* (OreLocalization S R)ˣ :=
+    Units.liftRight (numeratorHom.comp S.subtype) numeratorUnit (fun _ ↦ rfl)
+  let ψS : S →* Tˣ := (Units.map ψ.toMonoidHom).comp n
+  have hψS : ∀ s : S, (ψ.comp numeratorRingHom) s = ψS s := fun _ ↦ rfl
+  calc
+    φ = universalHom (ψ.comp numeratorRingHom) ψS hψS := by
+      apply universalHom_unique
+      intro r
+      exact RingHom.congr_fun h r
+    _ = ψ := by
+      symm
+      apply universalHom_unique
+      intro r
+      rfl
+
+variable {R₀} [Algebra R₀ T]
+
+/-- Two `R₀`-algebra maps out of an Ore localization agreeing on numerators are equal. -/
+@[ext high] -- This should have higher precedence than `AlgHom.ext`.
+theorem algHom_ext {φ ψ : OreLocalization S R →ₐ[R₀] T}
+    (h : φ.comp (numeratorAlgHom R₀) = ψ.comp (numeratorAlgHom R₀)) : φ = ψ :=
+  AlgHom.toRingHom_injective <| ringHom_ext (congrArg AlgHom.toRingHom h)
+
+/-- The universal lift of an `R₀`-algebra map `f : R →ₐ[R₀] T` sending `S` to units of `T`
+to an `R₀`-algebra map `OreLocalization S R →ₐ[R₀] T`: the `R₀`-linear form of
+`OreLocalization.universalHom`. -/
+def universalAlgHom (f : R →ₐ[R₀] T) (fS : S →* Tˣ) (hf : ∀ s : S, f s = fS s) :
+    OreLocalization S R →ₐ[R₀] T where
+  __ := universalHom f.toRingHom fS hf
+  commutes' r :=
+    (universalHom_commutes f.toRingHom fS hf (r := algebraMap R₀ R r)).trans (f.commutes r)
+
+@[simp]
+theorem universalAlgHom_apply (f : R →ₐ[R₀] T) (fS : S →* Tˣ) (hf : ∀ s : S, f s = fS s)
+    (r : R) (s : S) : universalAlgHom f fS hf (r /ₒ s) = ((fS s)⁻¹ : Tˣ) * f r :=
+  universalHom_apply f.toRingHom fS hf
+
+theorem universalAlgHom_numeratorHom (f : R →ₐ[R₀] T) (fS : S →* Tˣ)
+    (hf : ∀ s : S, f s = fS s) (r : R) : universalAlgHom f fS hf (numeratorHom r) = f r :=
+  universalHom_commutes f.toRingHom fS hf
+
+@[simp]
+theorem universalAlgHom_comp_numeratorAlgHom (f : R →ₐ[R₀] T) (fS : S →* Tˣ)
+    (hf : ∀ s : S, f s = fS s) : (universalAlgHom f fS hf).comp (numeratorAlgHom R₀) = f :=
+  AlgHom.ext <| universalAlgHom_numeratorHom f fS hf
+
+/-- The universal lift is the only `R₀`-algebra map extending `f`. -/
+theorem universalAlgHom_unique (f : R →ₐ[R₀] T) (fS : S →* Tˣ) (hf : ∀ s : S, f s = fS s)
+    (φ : OreLocalization S R →ₐ[R₀] T) (hφ : ∀ r : R, φ (numeratorHom r) = f r) :
+    φ = universalAlgHom f fS hf :=
+  algHom_ext <| AlgHom.ext fun r ↦ (hφ r).trans (universalAlgHom_numeratorHom f fS hf r).symm
+
+end Semiring
+
+section Ring
+
+variable {R₀ R : Type*} [CommSemiring R₀] [Ring R] [Algebra R₀ R] {S : Submonoid R} [OreSet S]
+
+/-- The numerator map is injective when `S` consists of left non-zero-divisors, for instance
+when `S ≤ R⁰`. -/
+theorem numeratorAlgHom_injective (hS : S ≤ nonZeroDivisorsLeft R) :
+    Function.Injective (numeratorAlgHom R₀ (S := S)) :=
+  numeratorHom_inj hS
+
+end Ring
+
+section DivisionRing
+
+variable {R₀ R D : Type*} [CommSemiring R₀] [Semiring R] [Nontrivial R] [Algebra R₀ R]
+  [OreSet R⁰] [DivisionRing D] [Algebra R₀ D]
+
+/-- An injective `R₀`-algebra map `f` from a nontrivial semiring `R`, whose non-zero-divisors
+form a left Ore set, into a division ring extends to `OreLocalization R⁰ R`, as
+`r /ₒ s ↦ (f s)⁻¹ * f r`. -/
+noncomputable def liftAlgHom (f : R →ₐ[R₀] D) (hf : Function.Injective f) :
+    OreLocalization R⁰ R →ₐ[R₀] D :=
+  universalAlgHom f
+    { toFun s := Units.mk0 (f s) ((map_ne_zero_iff f hf).2 (nonZeroDivisors.ne_zero s.property))
+      map_one' := Units.ext (map_one f)
+      map_mul' _ _ := Units.ext (map_mul f _ _) } fun _ ↦ rfl
+
+@[simp]
+theorem liftAlgHom_apply (f : R →ₐ[R₀] D) (hf : Function.Injective f) (r : R) (s : R⁰) :
+    liftAlgHom f hf (r /ₒ s) = (f s)⁻¹ * f r := by
+  refine (universalAlgHom_apply _ _ _ r s).trans ?_
+  simp
+
+theorem liftAlgHom_numeratorHom (f : R →ₐ[R₀] D) (hf : Function.Injective f) (r : R) :
+    liftAlgHom f hf (numeratorHom r) = f r :=
+  universalAlgHom_numeratorHom ..
+
+@[simp]
+theorem liftAlgHom_comp_numeratorAlgHom (f : R →ₐ[R₀] D) (hf : Function.Injective f) :
+    (liftAlgHom f hf).comp (numeratorAlgHom R₀) = f :=
+  universalAlgHom_comp_numeratorAlgHom ..
+
+/-- The lift is the only `R₀`-algebra map extending `f`. -/
+theorem liftAlgHom_unique (f : R →ₐ[R₀] D) (hf : Function.Injective f)
+    (φ : OreLocalization R⁰ R →ₐ[R₀] D) (hφ : ∀ r : R, φ (numeratorHom r) = f r) :
+    φ = liftAlgHom f hf :=
+  universalAlgHom_unique _ _ _ φ hφ
+
+end DivisionRing
+
+end OreLocalization
+
+namespace RingEquiv
+
+open MulOpposite OreLocalization
+
+variable {R : Type*} [Semiring R] {S : Submonoid R} [OreSet S]
+
+private def liftRingHomOp (e : R ≃+* Rᵐᵒᵖ) (he : ∀ s : S, unop (e s) ∈ S) :
+    OreLocalization S R →+* (OreLocalization S R)ᵐᵒᵖ :=
+  let f := (numeratorRingHom (S := S)).op.comp e.toRingHom
+  universalHom f
+    (Units.liftRight (f.toMonoidHom.comp S.subtype)
+      (fun s ↦ Units.opEquiv.symm (op (numeratorUnit ⟨unop (e s), he s⟩))) (fun _ ↦ rfl))
+    (fun _ ↦ rfl)
+
+private theorem liftRingHomOp_numeratorRingHom (e : R ≃+* Rᵐᵒᵖ)
+    (he : ∀ s : S, unop (e s) ∈ S) (r : R) :
+    liftRingHomOp e he (numeratorRingHom r) = op (numeratorRingHom (unop (e r))) :=
+  universalHom_commutes ..
+
+private theorem comp_liftRingHomOp (e₁ e₂ : R ≃+* Rᵐᵒᵖ)
+    (he₁ : ∀ s : S, unop (e₁ s) ∈ S) (he₂ : ∀ s : S, unop (e₂ s) ∈ S)
+    (h : ∀ r : R, unop (e₂ (unop (e₁ r))) = r) (x : OreLocalization S R) :
+    unop (liftRingHomOp e₂ he₂ (unop (liftRingHomOp e₁ he₁ x))) = x := by
+  let φ : OreLocalization S R →+* OreLocalization S R :=
+    (RingEquiv.opOp _).symm.toRingHom.comp
+      ((liftRingHomOp e₂ he₂).op.comp (liftRingHomOp e₁ he₁))
+  have hφ : φ = RingHom.id _ := by
+    apply ringHom_ext
+    ext r
+    simp only [φ, RingHom.comp_apply, RingHom.op_apply_apply, RingEquiv.toRingHom_eq_coe,
+      liftRingHomOp_numeratorRingHom, unop_op, h, RingHom.id_apply]
+    rfl
+  exact RingHom.congr_fun hφ x
+
+/-- An anti-automorphism preserving the denominators in both directions extends to the Ore
+localization. -/
+def oreLocalizationOp (e : R ≃+* Rᵐᵒᵖ) (he : ∀ r, unop (e r) ∈ S ↔ r ∈ S) :
+    OreLocalization S R ≃+* (OreLocalization S R)ᵐᵒᵖ :=
+  let forward := fun s : S ↦ (he s).2 s.property
+  let backward := fun s : S ↦ (he (unop (e.opSymm s))).1 (by simp)
+  { liftRingHomOp e forward with
+    invFun := fun x ↦ unop (liftRingHomOp e.opSymm backward (unop x))
+    left_inv := comp_liftRingHomOp e e.opSymm forward backward (by simp)
+    right_inv := fun x ↦ by
+      obtain ⟨y, rfl⟩ := op_surjective x
+      exact congrArg op (comp_liftRingHomOp e.opSymm e backward forward (by simp) y) }
+
+/-- The lifted anti-automorphism agrees with the original on the embedded numerators. -/
+@[simp]
+theorem oreLocalizationOp_oreDiv_one (e : R ≃+* Rᵐᵒᵖ) (he : ∀ r, unop (e r) ∈ S ↔ r ∈ S)
+    (r : R) : e.oreLocalizationOp he (r /ₒ (1 : S)) = op (unop (e r) /ₒ (1 : S)) :=
+  liftRingHomOp_numeratorRingHom e _ r
+
+/-- The extension sends a left fraction to the right fraction formed from the images of its
+numerator and denominator. -/
+theorem oreLocalizationOp_oreDiv (e : R ≃+* Rᵐᵒᵖ) (he : ∀ r, unop (e r) ∈ S ↔ r ∈ S)
+    (r : R) (s : S) :
+    e.oreLocalizationOp he (r /ₒ s) =
+      op ((unop (e r) /ₒ (1 : S)) * (1 /ₒ (⟨unop (e s), (he s).2 s.property⟩ : S))) :=
+  universalHom_apply _ _ (fun _ ↦ rfl)
+
+/-- The inverse of the lifted anti-automorphism is obtained by lifting the opposite-valued
+inverse. -/
+@[simp]
+theorem oreLocalizationOp_symm_apply (e : R ≃+* Rᵐᵒᵖ) (he : ∀ r, unop (e r) ∈ S ↔ r ∈ S)
+    (x : (OreLocalization S R)ᵐᵒᵖ) :
+    (e.oreLocalizationOp he).symm x =
+      unop (e.opSymm.oreLocalizationOp (fun r ↦ by simpa using (he (unop (e.opSymm r))).symm)
+        (unop x)) :=
+  (rfl)
+
+/-- Two denominator-preserving anti-automorphisms that cancel extend to maps that cancel. -/
+theorem unop_oreLocalizationOp_unop_oreLocalizationOp (e f : R ≃+* Rᵐᵒᵖ)
+    (he : ∀ r, unop (e r) ∈ S ↔ r ∈ S) (hf : ∀ r, unop (f r) ∈ S ↔ r ∈ S)
+    (h : ∀ r, unop (f (unop (e r))) = r)
+    (x : OreLocalization S R) :
+    unop (f.oreLocalizationOp hf (unop (e.oreLocalizationOp he x))) = x :=
+  comp_liftRingHomOp e f _ _ h x
+
+end RingEquiv

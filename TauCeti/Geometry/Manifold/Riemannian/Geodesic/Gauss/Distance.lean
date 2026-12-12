@@ -11,7 +11,9 @@ public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Gauss.Minimization
 public import TauCeti.Geometry.Manifold.Riemannian.Gradient.Basic
 import Mathlib.Analysis.Calculus.Deriv.Abs
 import Mathlib.Analysis.InnerProductSpace.Calculus
+import TauCeti.Analysis.Normed.Module.Ball
 import TauCeti.Geometry.Manifold.MFDeriv.Inner
+import TauCeti.Geometry.Manifold.Riemannian.Geodesic.ConstantSpeed
 
 /-!
 # The Riemannian distance on a normal ball
@@ -44,13 +46,16 @@ In the namespace `TauCeti.Manifold.IsNormalDomain`:
 * `pathELength_riemannianExp_smul_eq_edist` and
   `pathELength_riemannianExp_smul_riemannianLog_of_mem_ball`: the radial geodesic segment realizes
   the distance between its endpoints.
+* `norm_curveVelocity_riemannianExp_smul_riemannianLog`: radial interpolation in a normal ball
+  has speed equal to the endpoint distance.
 * `edist_eq_enorm_riemannianLog` and `dist_eq_norm_riemannianLog`: the distance from `p` is the
   norm of the logarithm, for extended and ordinary metrics. Their `_of_mem_ball` variants
   require only open-ball containment.
 * `image_riemannianExp_ball` and `image_riemannianExp_closedBall`: geodesic balls are metric
   balls, with `image_riemannianExp_ball_eq_ball` and
   `image_riemannianExp_closedBall_eq_closedBall` for ordinary metrics, and
-  `mem_image_riemannianExp_ball` for a single point at distance less than the radius.
+  `mem_image_riemannianExp_ball_of_edist_lt` and `mem_image_riemannianExp_ball` for a single point
+  at distance less than the radius.
 * `isCompact_closedEBall` and `isCompact_closedBall`: a closed metric ball whose tangent ball
   lies in a normal domain is compact, without any completeness assumption.
 * `contMDiffOn_toReal_edist_sq` and `contMDiffOn_dist_sq`: the squared distance from the centre is
@@ -64,12 +69,19 @@ In the namespace `TauCeti.Manifold.IsNormalDomain`:
 * `mvfderiv_dist_sq_riemannianExp`: the squared-distance differential is dual to twice the
   radial velocity.
 * `mgradient_dist_riemannianExp`: the distance gradient is the unit radial velocity.
-* `norm_mgradient_dist`: the distance gradient has unit norm off the centre.
+* `inner_mgradient_dist_mfderiv_riemannianExp_eq_zero`: the Gauss lemma in gradient form, the
+  exponential Jacobi field `d(exp_p)_(t v) (t w)` of a direction `w ⊥ v` is orthogonal to the
+  distance gradient.
+* `norm_mgradient_dist` and `mgradient_dist_ne_zero`: the distance gradient has unit norm, so is
+  nonzero, off the centre.
 * `edist_eq_ofReal_add_infEDist`: the distance to a point outside a geodesic ball is its radius
   plus the distance to the geodesic sphere.
 
 In the namespace `TauCeti.Manifold`:
 
+* `isNormalDomain_ball_iff_exists_partialDiffeomorph_eball` and
+  `isNormalDomain_ball_iff_exists_partialDiffeomorph_ball`: metric-ball partial-diffeomorphism
+  characterizations of normal tangent balls.
 * `contMDiffAt_dist_sq_self`: squared distance is smooth at the centre.
 * `mvfderiv_dist_sq_self` and `mgradient_dist_sq_self`: its differential and gradient vanish there.
 * `mgradient_dist_self`: the distance gradient vanishes at the centre.
@@ -391,6 +403,30 @@ theorem image_riemannianExp_ball (h : IsNormalDomain I M p U)
       exact (mem_closedEBall').2 hqs'
     exact image_mono (Metric.closedBall_subset_ball hsr) hqclosed
 
+/-- A point at extended distance less than `r` lies in the exponential image of the open
+tangent ball of radius `r` when that ball is contained in a normal domain. -/
+theorem mem_image_riemannianExp_ball_of_edist_lt (h : IsNormalDomain I M p U)
+    (hU : Metric.ball 0 r ⊆ U) (hq : edist p q < ENNReal.ofReal r) :
+    q ∈ riemannianExp I M p '' Metric.ball 0 r := by
+  rw [h.image_riemannianExp_ball hU]
+  exact mem_eball'.2 hq
+
+/-- Interpolation to a point within the radius of a normal ball has speed equal to the
+distance between the endpoints. -/
+theorem norm_curveVelocity_riemannianExp_smul_riemannianLog
+    (h : IsNormalDomain I M p U) (hU : Metric.ball 0 r ⊆ U)
+    (hq : edist p q < ENNReal.ofReal r) {t : ℝ} (ht : t ∈ Icc 0 1) :
+    ‖curveVelocity I (fun s : ℝ ↦
+      riemannianExp I M p (s • riemannianLog I M p U q)) t‖ = (edist p q).toReal := by
+  have hq' := h.mem_image_riemannianExp_ball_of_edist_lt hU hq
+  have hlog := riemannianLog_mem (Set.image_mono hU hq')
+  calc
+    _ = ‖curveVelocity I (maximalGeodesic I M p (riemannianLog I M p U q)) t‖ :=
+      congrArg (fun f : ℝ → M ↦ ‖curveVelocity I f t‖) (funext (riemannianExp_smul p _))
+    _ = ‖riemannianLog I M p U q‖ :=
+      norm_curveVelocity_maximalGeodesic (h.mem_geodesicInterval hlog ht.1 ht.2)
+    _ = _ := by rw [h.edist_eq_enorm_riemannianLog_of_mem_ball hU hq', toReal_eNorm]
+
 /-- On an open extended-metric normal ball, the real-valued distance from the centre is the norm of
 the Riemannian logarithm. -/
 theorem toReal_edist_eq_norm_riemannianLog_of_mem_eball (h : IsNormalDomain I M p U)
@@ -444,6 +480,32 @@ theorem mgradient_toReal_edist_sq {V : Set (TangentSpace I q)}
 
 end IsNormalDomain
 
+section
+
+variable [IsRiemannianManifold I M]
+
+/-- **Metric-ball characterization of normal tangent balls.** For `r > 0`, the open tangent ball
+`B(0, r) ⊆ T_p M` is a normal domain if and only if `exp_p` restricts to a smooth partial
+diffeomorphism from `B(0, r)` onto the open metric ball `Metric.eball p (ENNReal.ofReal r)`. -/
+theorem isNormalDomain_ball_iff_exists_partialDiffeomorph_eball {p : M} {r : ℝ} (hr : 0 < r) :
+    IsNormalDomain I M p (Metric.ball 0 r) ↔
+      ∃ e : PartialDiffeomorph 𝓘(ℝ, TangentSpace I p) I (TangentSpace I p) M ∞,
+        e.source = Metric.ball 0 r ∧ e.target = Metric.eball p (ENNReal.ofReal r) ∧
+          EqOn e (riemannianExp I M p) (Metric.ball 0 r) := by
+  refine ⟨fun h ↦ ⟨h.toPartialDiffeomorph, h.toPartialDiffeomorph_source,
+    by rw [h.toPartialDiffeomorph_target, h.image_riemannianExp_ball subset_rfl],
+    fun _ _ ↦ congrFun h.coe_toPartialDiffeomorph _⟩, fun ⟨e, hsrc, _, heq⟩ ↦ ?_⟩
+  have hinj : InjOn (riemannianExp I M p) (Metric.ball 0 r) :=
+    (hsrc ▸ e.toOpenPartialHomeomorph.injOn).congr heq
+  refine ⟨Metric.isOpen_ball, Metric.mem_ball_self hr,
+    (convex_ball (0 : TangentSpace I p) r).starConvex (Metric.mem_ball_self hr), fun v hv ↦ ?_,
+    hinj, fun ⟨v, hv⟩ ↦
+      isLocalDiffeomorphAt_of_eqOn (Φ := e) (hsrc.symm ▸ hv) (hsrc.symm ▸ heq.symm)⟩
+  exact by_contra fun hv' ↦ hv' ((hinj hv (Metric.mem_ball_self hr)
+    (by rw [riemannianExp_of_notMem_expDomain hv', riemannianExp_zero])) ▸ zero_mem_expDomain p)
+
+end
+
 section Metric
 
 variable {M : Type*} [MetricSpace M] [ChartedSpace H M]
@@ -464,8 +526,9 @@ less than `r` from `p` is the exponential of a tangent vector of norm less than 
 theorem IsNormalDomain.mem_image_riemannianExp_ball (h : IsNormalDomain I M p U)
     (hU : Metric.ball 0 r ⊆ U) (hq : dist p q < r) :
     q ∈ riemannianExp I M p '' Metric.ball 0 r := by
-  rw [h.image_riemannianExp_ball_eq_ball hU, Metric.mem_ball, dist_comm]
-  exact hq
+  apply h.mem_image_riemannianExp_ball_of_edist_lt hU
+  rw [edist_dist]
+  exact (ENNReal.ofReal_lt_ofReal_iff (dist_nonneg.trans_lt hq)).2 hq
 
 /-- If a closed tangent ball lies in a normal domain, its exponential image is the closed
 metric ball of the same radius about the base point. -/
@@ -679,8 +742,7 @@ theorem mgradient_dist_riemannianExp (h : IsNormalDomain I M p U)
     exact mgradient_dist_self p
   have hq : riemannianExp I M p v ∈ Metric.ball p r :=
     h.image_riemannianExp_ball_eq_ball hU ▸ mem_image_of_mem _ hv
-  have hne : riemannianExp I M p v ≠ p := by
-    simpa only [riemannianExp_zero] using (h.injOn.ne_iff (hU hv) h.zero_mem).2 hv0
+  have hne : riemannianExp I M p v ≠ p := h.riemannianExp_ne (hU hv) hv0
   have hd := (h.contMDiffAt_dist hU hq hne).mdifferentiableAt (by simp)
   symm
   apply eq_mgradient_iff.2
@@ -696,6 +758,36 @@ theorem mgradient_dist_riemannianExp (h : IsNormalDomain I M p U)
   rw [← mul_assoc, mul_inv_cancel₀ (norm_ne_zero_iff.2 hv0), one_mul]
   linarith
 
+/-- Unit-speed radial geodesics are integral curves of the distance gradient on a metric
+normal ball away from its centre. -/
+theorem curveVelocity_riemannianExp_smul_eq_mgradient_dist
+    (h : IsNormalDomain I M p U) (hU : Metric.ball 0 r ⊆ U)
+    {t : ℝ} {v : TangentSpace I p} (hv : ‖v‖ = 1) (ht : 0 < t) (htR : t < r) :
+    curveVelocity I (fun s : ℝ ↦ riemannianExp I M p (s • v)) t =
+      mgradient I (fun x ↦ dist p x) (riemannianExp I M p (t • v)) := by
+  have hnorm : ‖t • v‖ = t := by simp [norm_smul_of_nonneg ht.le, hv]
+  have hball : t • v ∈ Metric.ball 0 r := by rwa [mem_ball_zero_iff, hnorm]
+  rw [curveVelocity_riemannianExp_smul (h.subset_expDomain (hU hball)),
+    h.mgradient_dist_riemannianExp hU hball, hnorm]
+  -- The tangent space of the model vector space is definitionally the vector space itself;
+  -- `erw` makes this identification when matching scalar multiplication under `mfderiv`.
+  erw [map_smul]
+  rw [smul_smul, inv_mul_cancel₀ ht.ne', one_smul]
+
+/-- **The Gauss lemma in gradient form.** On a metric normal ball, the exponential Jacobi field
+`d(exp_p)_(t v) (t w)` of a direction `w ⊥ v` is orthogonal to the gradient of the distance from
+`p`: it is tangent to the geodesic sphere through `exp_p (t v)`. -/
+theorem inner_mgradient_dist_mfderiv_riemannianExp_eq_zero (h : IsNormalDomain I M p U)
+    (hU : Metric.ball 0 r ⊆ U) {t : ℝ} {v w : TangentSpace I p} (hv : ‖v‖ = 1)
+    (hw : ⟪v, w⟫_ℝ = 0) (ht : 0 < t) (htR : t < r) :
+    ⟪mgradient I (fun x ↦ dist p x) (riemannianExp I M p (t • v)),
+      mfderiv 𝓘(ℝ, TangentSpace I p) I (riemannianExp I M p) (t • v) (t • w)⟫_ℝ =
+      0 := by
+  rw [← h.curveVelocity_riemannianExp_smul_eq_mgradient_dist hU hv ht htR]
+  have hball := smul_mem_ball_zero_of_norm_eq_one hv ht.le htR
+  rw [curveVelocity_riemannianExp_smul (h.subset_expDomain (hU hball))]
+  exact inner_mfderiv_riemannianExp_radial_angular (h.subset_expDomain (hU hball)) hw
+
 /-- The gradient of the distance from the centre of a metric normal ball has unit norm away
 from the centre. -/
 theorem norm_mgradient_dist (h : IsNormalDomain I M p U) (hU : Metric.ball 0 r ⊆ U)
@@ -708,6 +800,14 @@ theorem norm_mgradient_dist (h : IsNormalDomain I M p U) (hU : Metric.ball 0 r �
   rw [h.mgradient_dist_riemannianExp hU hv, norm_smul,
     norm_mfderiv_riemannianExp_radial (h.subset_expDomain (hU hv)), norm_inv, norm_norm,
     inv_mul_cancel₀ (norm_ne_zero_iff.2 hv0)]
+
+/-- The gradient of the distance from the centre of a metric normal ball vanishes nowhere away
+from the centre. -/
+theorem mgradient_dist_ne_zero (h : IsNormalDomain I M p U) (hU : Metric.ball 0 r ⊆ U)
+    (hq : q ∈ Metric.ball p r) (hne : q ≠ p) :
+    mgradient I (fun x ↦ dist p x) q ≠ 0 := by
+  rw [← norm_ne_zero_iff, h.norm_mgradient_dist hU hq hne]
+  exact one_ne_zero
 
 end IsNormalDomain
 
@@ -738,6 +838,14 @@ theorem exists_dist_riemannianExp_eq_dist_sub (x q : M) :
   rw [hy, edist_dist, edist_dist, ← ENNReal.ofReal_add hδ dist_nonneg,
     ENNReal.ofReal_eq_ofReal_iff dist_nonneg (add_nonneg hδ dist_nonneg)] at heq
   rw [dist_comm, heq, add_sub_cancel_left]
+
+/-- Ordinary-metric counterpart of `isNormalDomain_ball_iff_exists_partialDiffeomorph_eball`. -/
+theorem isNormalDomain_ball_iff_exists_partialDiffeomorph_ball {p : M} {r : ℝ} (hr : 0 < r) :
+    IsNormalDomain I M p (Metric.ball 0 r) ↔
+      ∃ e : PartialDiffeomorph 𝓘(ℝ, TangentSpace I p) I (TangentSpace I p) M ∞,
+        e.source = Metric.ball 0 r ∧ e.target = Metric.ball p r ∧
+          EqOn e (riemannianExp I M p) (Metric.ball 0 r) := by
+  rw [isNormalDomain_ball_iff_exists_partialDiffeomorph_eball hr, Metric.eball_ofReal]
 
 end Metric
 

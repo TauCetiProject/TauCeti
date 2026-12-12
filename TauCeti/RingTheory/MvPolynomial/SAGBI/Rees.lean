@@ -10,6 +10,7 @@ public import TauCeti.Data.Finsupp.MonomialOrder.Weight
 public import TauCeti.RingTheory.MvPolynomial.ToricIdeal.Basic
 public import TauCeti.RingTheory.MvPolynomial.WeightFiltration
 import TauCeti.Data.Finsupp.Weight
+import TauCeti.RingTheory.MvPolynomial.ToricIdeal.WeightedHomogeneous
 
 /-!
 # The Rees presentation of a weight degeneration of a subalgebra
@@ -99,7 +100,8 @@ polynomial of weight less than `n`. -/
 theorem exists_finsupp_sub_sum_mem_weightFiltrationLT
     (hc : ∀ i, c i ∈ weightFiltration R w (d i))
     (hg : ∀ i, weightedHomogeneousComponent w (d i) (c i) = g i)
-    (hJ : RingHom.ker (aeval g) = Ideal.span (Set.range r))
+    (hJ : RingHom.ker (aeval (R := R) g : MvPolynomial ι R →+* MvPolynomial σ R) =
+      Ideal.span (Set.range r))
     (hr : ∀ j, (r j).IsWeightedHomogeneous d (e j)) (hQ : ∀ j, Q j ∈ weightFiltrationLT R d (e j))
     {n : ℕ} {P : MvPolynomial ι R} (hP : P ∈ weightFiltration R d n)
     (hn : weightedHomogeneousComponent w n (aeval c P) = 0) :
@@ -108,7 +110,7 @@ theorem exists_finsupp_sub_sum_mem_weightFiltrationLT
   classical
   -- The part `P₀` of `P` of weight `n` is a relation among the `g i`: `P₀ = ∑ j, h j * r j`.
   have hP₀ : weightedHomogeneousComponent d n P ∈ Ideal.span (Set.range r) := by
-    rw [← hJ, RingHom.mem_ker,
+    rw [← hJ, RingHom.mem_ker, RingHom.coe_coe,
       ← weightedHomogeneousComponent_aeval_of_mem_weightFiltration hc hg hP, hn]
   obtain ⟨h, hsum, hdeg⟩ := exists_finsupp_sum_mul_eq_weightedHomogeneousComponent hr hP₀ n
   rw [weightedHomogeneousComponent_eq_self
@@ -121,19 +123,9 @@ theorem exists_finsupp_sub_sum_mem_weightFiltrationLT
     rw [Finsupp.sum_sub, hsum]
     ring
   rw [heq]
-  refine add_mem (mem_weightFiltrationLT_iff.2 fun x hx ↦ ?_)
-    (Submodule.sum_mem _ fun j _ ↦ mem_weightFiltrationLT_iff.2 fun x hx ↦ ?_)
-  · rw [mem_support_iff, AddMonoidAlgebra.coeff_sub_apply, coeff_weightedHomogeneousComponent] at hx
-    have hxn : Finsupp.weight d x ≠ n := fun h ↦ hx (by simp [h])
-    have hxP : x ∈ P.support := mem_support_iff.2 fun h ↦ hx (by simp [h])
-    exact lt_of_le_of_ne (mem_weightFiltration_iff.1 hP x hxP) hxn
-  -- An exponent of `h j * Q j` is a sum `y + z` with `weight d y + e j = n` and
-  -- `weight d z < e j`.
-  · obtain ⟨y, hy, z, hz, rfl⟩ := Finset.mem_add.1 (support_mul _ _ hx)
-    have := hdeg j y hy
-    have := mem_weightFiltrationLT_iff.1 (hQ j) z hz
-    rw [map_add]
-    omega
+  exact mem_weightFiltrationLT_iff.2 fun x hx ↦
+    weight_sub_weightedHomogeneousComponent_add_sum_lt d e (mem_weightFiltration_iff.1 hP)
+      (fun j _ ↦ hdeg j) (fun j _ ↦ mem_weightFiltrationLT_iff.1 (hQ j)) hx
 
 /-- **Standard representations.** Let each `c i` have weight at most `d i` with component `g i`
 of weight `d i`, let polynomials `r j`, weighted homogeneous of weight `e j`, generate the kernel
@@ -144,7 +136,8 @@ of `aeval g`, and let `Q j` be polynomials of weight less than `e j` with
 theorem exists_finsupp_sum_eq_of_aeval_eq_zero_of_mem_weightFiltration
     (hc : ∀ i, c i ∈ weightFiltration R w (d i))
     (hg : ∀ i, weightedHomogeneousComponent w (d i) (c i) = g i)
-    (hJ : RingHom.ker (aeval g) = Ideal.span (Set.range r))
+    (hJ : RingHom.ker (aeval (R := R) g : MvPolynomial ι R →+* MvPolynomial σ R) =
+      Ideal.span (Set.range r))
     (hr : ∀ j, (r j).IsWeightedHomogeneous d (e j)) (hQ : ∀ j, Q j ∈ weightFiltrationLT R d (e j))
     (hQc : ∀ j, aeval c (Q j) = aeval c (r j)) {n : ℕ} {P : MvPolynomial ι R}
     (hP : P ∈ weightFiltration R d n) (hP0 : aeval c P = 0) :
@@ -180,16 +173,15 @@ relations `r j - Q j`. -/
 theorem ker_weightReesAeval_eq_span
     (hc : ∀ i, c i ∈ weightFiltration R w (d i))
     (hg : ∀ i, weightedHomogeneousComponent w (d i) (c i) = g i)
-    (hJ : RingHom.ker (aeval g) = Ideal.span (Set.range r))
+    (hJ : RingHom.ker (aeval (R := R) g : MvPolynomial ι R →+* MvPolynomial σ R) =
+      Ideal.span (Set.range r))
     (hr : ∀ j, (r j).IsWeightedHomogeneous d (e j)) (hQ : ∀ j, Q j ∈ weightFiltrationLT R d (e j))
     (hQc : ∀ j, aeval c (Q j) = aeval c (r j)) :
-    RingHom.ker (weightReesAeval c d) =
+    RingHom.ker (weightReesAeval c d : (MvPolynomial ι R)[X] →+* (MvPolynomial σ R)[X]) =
       Ideal.span (Set.range fun j ↦ weightHomogenization R d (e j) (r j - Q j)) := by
   classical
-  have hF (j : J) : r j - Q j ∈ weightFiltration R d (e j) := by
-    rw [← weightFiltrationLT_sup_weightedHomogeneousSubmodule]
-    exact sub_mem (Submodule.mem_sup_right ((mem_weightedHomogeneousSubmodule R d _ _).2 (hr j)))
-      (Submodule.mem_sup_left (hQ j))
+  have hF (j : J) : r j - Q j ∈ weightFiltration R d (e j) :=
+    sub_mem_weightFiltration_of_isWeightedHomogeneous (hr j) (hQ j)
   refine le_antisymm (fun f hf ↦ ?_) (Ideal.span_le.2 ?_)
   · -- Decompose `f` by the weight `weight d x + k` of its monomials `Y^x tᵏ`: its part of weight
     -- `n` is the homogenization in degree `n` of the coefficient of `tⁿ` in `weightReesHom R d f`.
@@ -215,7 +207,8 @@ theorem ker_weightReesAeval_eq_span
     rw [← Nat.sub_add_cancel hle, weightHomogenization_mul hhj (hF j)]
     exact Ideal.mul_mem_left _ _ (Ideal.subset_span ⟨j, rfl⟩)
   · rintro _ ⟨j, rfl⟩
-    rw [SetLike.mem_coe, RingHom.mem_ker, weightReesAeval_weightHomogenization (hF j), map_sub,
+    rw [SetLike.mem_coe, RingHom.mem_ker, RingHom.coe_coe,
+      weightReesAeval_weightHomogenization (hF j), map_sub,
       hQc, sub_self, Polynomial.monomial_zero_right]
 
 /-- **`t`-saturation of the Rees presentation.** Under the hypotheses of
@@ -224,14 +217,15 @@ saturated with respect to the Rees parameter `t`: `t * f` lies in it only if `f`
 theorem X_mul_mem_span_weightHomogenization_iff
     (hc : ∀ i, c i ∈ weightFiltration R w (d i))
     (hg : ∀ i, weightedHomogeneousComponent w (d i) (c i) = g i)
-    (hJ : RingHom.ker (aeval g) = Ideal.span (Set.range r))
+    (hJ : RingHom.ker (aeval (R := R) g : MvPolynomial ι R →+* MvPolynomial σ R) =
+      Ideal.span (Set.range r))
     (hr : ∀ j, (r j).IsWeightedHomogeneous d (e j)) (hQ : ∀ j, Q j ∈ weightFiltrationLT R d (e j))
     (hQc : ∀ j, aeval c (Q j) = aeval c (r j)) {f : (MvPolynomial ι R)[X]} :
     Polynomial.X * f ∈
         Ideal.span (Set.range fun j ↦ weightHomogenization R d (e j) (r j - Q j)) ↔
       f ∈ Ideal.span (Set.range fun j ↦ weightHomogenization R d (e j) (r j - Q j)) := by
   rw [← ker_weightReesAeval_eq_span hc hg hJ hr hQ hQc, RingHom.mem_ker, RingHom.mem_ker,
-    map_mul, weightReesAeval_X]
+    RingHom.coe_coe, map_mul, weightReesAeval_X]
   exact ⟨fun h ↦ Polynomial.isRegular_X.left (h.trans (mul_zero _).symm),
     fun h ↦ by rw [h, mul_zero]⟩
 
@@ -252,22 +246,15 @@ theorem ker_weightReesAeval_eq_span_of_toricIdeal_eq_span
     (hQ : ∀ j, Q j ∈ weightFiltrationLT R (fun i ↦ Finsupp.weight w (a i))
       (Finsupp.weight (fun i ↦ Finsupp.weight w (a i)) (u j)))
     (hQc : ∀ j, aeval c (Q j) = aeval c (monomial (u j) (1 : R) - monomial (v j) 1)) :
-    RingHom.ker (weightReesAeval c fun i ↦ Finsupp.weight w (a i)) =
+    RingHom.ker (weightReesAeval c (fun i ↦ Finsupp.weight w (a i)) :
+        (MvPolynomial ι R)[X] →+* (MvPolynomial σ R)[X]) =
       Ideal.span (Set.range fun j ↦ weightHomogenization R (fun i ↦ Finsupp.weight w (a i))
         (Finsupp.weight (fun i ↦ Finsupp.weight w (a i)) (u j))
-        (monomial (u j) 1 - monomial (v j) 1 - Q j)) := by
-  refine ker_weightReesAeval_eq_span hc ha
-    (by rw [← TauCeti.toricIdeal_eq_ker_aeval_monomial, hJ]) (fun j ↦ ?_) hQ hQc
-  -- The binomial `Y^(u j) - Y^(v j)` is weighted homogeneous, as `A (u j) = A (v j)`.
-  rcases subsingleton_or_nontrivial R with hR | hR
-  · rw [Subsingleton.elim (monomial (u j) (1 : R) - monomial (v j) 1) 0]
-    exact isWeightedHomogeneous_zero R _ _
-  have huv := TauCeti.linearCombination_eq_of_toricIdeal_eq_span hJ j
-  have hw (x : ι →₀ ℕ) : Finsupp.weight (fun i ↦ Finsupp.weight w (a i)) x =
-      Finsupp.weight w (Finsupp.linearCombination ℕ a x) :=
-    Finsupp.weight_comp_eq_apply_linearCombination (Finsupp.weight w) a x
-  exact (isWeightedHomogeneous_monomial _ _ _ rfl).sub
-    (isWeightedHomogeneous_monomial _ _ _ (by rw [hw, hw, huv]))
+        (monomial (u j) 1 - monomial (v j) 1 - Q j)) :=
+  ker_weightReesAeval_eq_span hc ha
+    (by rw [← TauCeti.toricIdeal_eq_ker_aeval_monomial, hJ])
+    (fun j ↦ TauCeti.isWeightedHomogeneous_monomial_sub_monomial_of_mem_toricIdeal
+      (deg := Finsupp.weight w) (hJ ▸ Ideal.subset_span ⟨j, rfl⟩)) hQ hQc
 
 end TauCeti.MvPolynomial
 
@@ -327,7 +314,8 @@ theorem exists_pos_weight_forall_mem_weightFiltrationLT [Finite ι] [Finite J]
       exact (hcw i γ (mem_support_iff.2 hγ) hne).ne hγw
   · have hW (y : ι →₀ ℕ) : Finsupp.weight (fun i ↦ Finsupp.weight w (a i)) y =
         Finsupp.weight w (A y) :=
-      Finsupp.weight_comp_eq_apply_linearCombination (Finsupp.weight w) a y
+      (Finsupp.weight_comp (Finsupp.weight w) a y).trans
+        (congrArg (Finsupp.weight w) (Finsupp.weight_eq_linearCombination a y))
     rw [hW, hW]
     exact hwlt (Sum.inr ⟨j, x, hx⟩)
 

@@ -5,12 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import TauCeti.Analysis.Calculus.BumpFunction.LatticePartition
-public import TauCeti.Analysis.Calculus.BumpFunction.LittlewoodPaley
+public import TauCeti.Analysis.Calculus.BumpFunction.LittlewoodPaley.Inhomogeneous
 public import TauCeti.Analysis.Fourier.Torus.Multiplier
 public import TauCeti.Analysis.Fourier.Torus.SchwartzMultiplier
-import TauCeti.Analysis.Distribution.TemperedDistribution.LittlewoodPaley
+import TauCeti.Analysis.Calculus.BumpFunction.LittlewoodPaley.Enlarged
+import TauCeti.Analysis.Fourier.LittlewoodPaley.Kernel
 import TauCeti.Analysis.Fourier.ChangeOfVariables
+import TauCeti.Analysis.Normed.Module.Ball
 
 /-!
 # The periodic Littlewood–Paley decomposition of the torus
@@ -63,12 +66,24 @@ probability measures on the circle factors.
 * `TauCeti.UnitAddTorus.littlewoodPaleySymbol`, `TauCeti.UnitAddTorus.littlewoodPaleyBlock`: the
   symbol `n ↦ ψⱼ(n)` and the block `Δⱼ`.
 * `TauCeti.UnitAddTorus.mFourierCoeff_littlewoodPaleyBlock`: `(Δⱼ f)^(n) = ψⱼ(n) f̂(n)`.
+* `TauCeti.UnitAddTorus.isSelfAdjoint_littlewoodPaleyBlock`: the blocks are self-adjoint.
 * `TauCeti.UnitAddTorus.exists_finset_littlewoodPaleyBlock_eq_sum`: the blocks are trigonometric
   polynomials of bounded degree.
 * `TauCeti.UnitAddTorus.mFourierCoeff_sum_littlewoodPaleyBlock_range` and
   `TauCeti.UnitAddTorus.tendsto_sum_littlewoodPaleyBlock`: the low-pass partial sums and
   `∑ⱼ Δⱼ f = f`.
-* `TauCeti.UnitAddTorus.exists_littlewoodPaleyBlock_comp_eq_zero`: almost orthogonality.
+* `TauCeti.UnitAddTorus.mFourierCoeff_sum_littlewoodPaleyBlock_range_eq_zero`: the low-pass
+  partial sums are trigonometric polynomials.
+* `TauCeti.UnitAddTorus.littlewoodPaleyBlock_comp_littlewoodPaleyBlock_eq_zero_of_mul_eq_zero`:
+  blocks whose pieces have disjoint supports compose to zero, so
+  `TauCeti.UnitAddTorus.exists_littlewoodPaleyBlock_comp_eq_zero`: almost orthogonality, and
+  `TauCeti.UnitAddTorus.littlewoodPaleyBlock_comp_littlewoodPaleyBlock_eq_zero_of_le_two_mul`:
+  with width two between the blocks of `φ` and `φ'` when `φ.rOut ≤ 2 φ'.rIn`;
+  `littlewoodPaleyBlock_comp_littlewoodPaleyBlock_eq_zero_of_add_two_le_or_add_two_le`: the
+  single-family form `Δⱼ Δₖ = 0` for `|j - k| ≥ 2` when `φ.rOut ≤ 2 φ.rIn`.
+* `TauCeti.UnitAddTorus.sum_littlewoodPaleyBlock_littlewoodPaleyBlock`: the blocks of nearby index
+  reproduce `Δⱼ`; when `φ.rOut ≤ 2 φ.rIn` the three blocks `Δ_{j-1}, Δⱼ, Δ_{j+1}` suffice, by
+  `ContDiffBump.inhomogeneousLittlewoodPaley_mul_eq_zero_of_le_two_mul`.
 * `TauCeti.UnitAddTorus.hasSum_norm_sq_littlewoodPaleyBlock`,
   `TauCeti.UnitAddTorus.summable_tsum_inhomogeneousLittlewoodPaley_sq_mul_norm_sq_mFourierCoeff`,
   `TauCeti.UnitAddTorus.exists_tsum_norm_sq_littlewoodPaleyBlock_le` and
@@ -159,6 +174,13 @@ theorem norm_littlewoodPaleyBlock_le (j : ℕ) : ‖littlewoodPaleyBlock φ j‖
   rw [littlewoodPaleyBlock_eq_fourierMultiplier, norm_fourierMultiplier]
   exact norm_littlewoodPaleySymbol_le φ j
 
+/-- The periodic Littlewood–Paley blocks are self-adjoint, since their symbols are real:
+`⟪Δⱼ a, b⟫ = ⟪a, Δⱼ b⟫`. -/
+theorem isSelfAdjoint_littlewoodPaleyBlock (j : ℕ) : IsSelfAdjoint (littlewoodPaleyBlock φ j) := by
+  rw [littlewoodPaleyBlock_eq_fourierMultiplier]
+  exact isSelfAdjoint_fourierMultiplier <| lp.ext <| funext fun n ↦ by
+    simp [lp.star_apply, littlewoodPaleySymbol_apply]
+
 /-! ### Spectral localization -/
 
 /-- `Δⱼ f` has no Fourier coefficients at frequencies of norm at least `2^j φ.rOut`. -/
@@ -205,6 +227,19 @@ theorem mFourierCoeff_sum_littlewoodPaleyBlock_range (N : ℕ) (f : L²(UnitAddT
     mFourierCoeff_fourierMultiplier, lp.coeFn_sum, Finset.sum_apply, littlewoodPaleySymbol_apply]
   rw [← Complex.ofReal_sum, φ.sum_inhomogeneousLittlewoodPaley_range]
 
+/-- The low-pass truncation `∑_{k ≤ M} Δₖ f` has no Fourier coefficients at frequencies of norm
+greater than `2^M φ.rOut`. -/
+theorem mFourierCoeff_sum_littlewoodPaleyBlock_range_eq_zero (M : ℕ) (f : L²(UnitAddTorus d)) :
+    ∀ n ∉ (finite_setOf_norm_latticePoint_le (ι := d) (2 ^ M * φ.rOut)).toFinset,
+      mFourierCoeff ((∑ k ∈ Finset.range (M + 1), littlewoodPaleyBlock φ k) f) n = 0 := by
+  intro n hn
+  simp only [Set.Finite.mem_toFinset, Set.mem_ofPred_eq, not_le] at hn
+  rw [mFourierCoeff_sum_littlewoodPaleyBlock_range, φ.zero_of_le_dist, Complex.ofReal_zero,
+    zero_mul]
+  rw [dist_zero_right, norm_inv_smul_of_nonneg (by positivity), le_div_iff₀ (by positivity),
+    mul_comm]
+  exact hn.le
+
 /-- **Littlewood–Paley reconstruction on the torus.** For every `f ∈ L²(𝕋ᵈ)`, the partial sums
 `∑_{j < N} Δⱼ f` converge to `f` in `L²(𝕋ᵈ)`. -/
 theorem tendsto_sum_littlewoodPaleyBlock (f : L²(UnitAddTorus d)) :
@@ -229,20 +264,68 @@ theorem tendsto_sum_littlewoodPaleyBlock (f : L²(UnitAddTorus d)) :
 
 /-! ### Almost orthogonality -/
 
+/-- **Disjoint pieces give orthogonal blocks.** If the piece `ψⱼ` of `φ` and the piece `ψ'ₖ` of
+`φ'` have disjoint supports, then `Δⱼ Δ'ₖ = Δ'ₖ Δⱼ = 0`, where `Δⱼ` are the blocks of `φ` and
+`Δ'ₖ` those of `φ'`. -/
+theorem littlewoodPaleyBlock_comp_littlewoodPaleyBlock_eq_zero_of_mul_eq_zero
+    (φ' : ContDiffBump (0 : EuclideanSpace ℝ d)) {j k : ℕ}
+    (h : ∀ ξ, φ.inhomogeneousLittlewoodPaley j ξ * φ'.inhomogeneousLittlewoodPaley k ξ = 0) :
+    littlewoodPaleyBlock φ j ∘L littlewoodPaleyBlock φ' k = 0 ∧
+      littlewoodPaleyBlock φ' k ∘L littlewoodPaleyBlock φ j = 0 := by
+  have hsym : littlewoodPaleySymbol φ j * littlewoodPaleySymbol φ' k = 0 := by
+    ext n
+    simp [← Complex.ofReal_mul, h]
+  simp only [littlewoodPaleyBlock_eq_fourierMultiplier, ← ContinuousLinearMap.mul_def, ← map_mul,
+    hsym, mul_comm (littlewoodPaleySymbol φ' k), map_zero, and_self]
+
 /-- **Almost orthogonality.** For two bump functions `φ` and `φ'` there is `L` with
 `Δⱼ Δ'ₖ = Δ'ₖ Δⱼ = 0` whenever `j + L ≤ k`, where `Δⱼ` are the blocks of `φ` and `Δ'ₖ` those of
 `φ'`. For `φ' = φ` this is the almost orthogonality of a single family of blocks. -/
 theorem exists_littlewoodPaleyBlock_comp_eq_zero (φ' : ContDiffBump (0 : EuclideanSpace ℝ d)) :
     ∃ L : ℕ, ∀ j k : ℕ, j + L ≤ k →
       littlewoodPaleyBlock φ j ∘L littlewoodPaleyBlock φ' k = 0 ∧
-        littlewoodPaleyBlock φ' k ∘L littlewoodPaleyBlock φ j = 0 := by
-  obtain ⟨L, hL⟩ := φ.exists_inhomogeneousLittlewoodPaley_mul_eq_zero φ'
-  refine ⟨L, fun j k hjk ↦ ?_⟩
-  have h : littlewoodPaleySymbol φ j * littlewoodPaleySymbol φ' k = 0 := by
+        littlewoodPaleyBlock φ' k ∘L littlewoodPaleyBlock φ j = 0 :=
+  let ⟨L, hL⟩ := φ.exists_inhomogeneousLittlewoodPaley_mul_eq_zero φ'
+  ⟨L, fun j k hjk ↦
+    littlewoodPaleyBlock_comp_littlewoodPaleyBlock_eq_zero_of_mul_eq_zero φ φ' (hL j k hjk)⟩
+
+/-- **Almost orthogonality with width two.** If `φ.rOut ≤ 2 φ'.rIn`, then `Δⱼ Δ'ₖ = Δ'ₖ Δⱼ = 0`
+whenever `j + 2 ≤ k`, where `Δⱼ` are the blocks of `φ` and `Δ'ₖ` those of `φ'`. -/
+theorem littlewoodPaleyBlock_comp_littlewoodPaleyBlock_eq_zero_of_le_two_mul
+    (φ' : ContDiffBump (0 : EuclideanSpace ℝ d)) (h : φ.rOut ≤ 2 * φ'.rIn) {j k : ℕ}
+    (hjk : j + 2 ≤ k) :
+    littlewoodPaleyBlock φ j ∘L littlewoodPaleyBlock φ' k = 0 ∧
+      littlewoodPaleyBlock φ' k ∘L littlewoodPaleyBlock φ j = 0 :=
+  littlewoodPaleyBlock_comp_littlewoodPaleyBlock_eq_zero_of_mul_eq_zero φ φ'
+    (φ.inhomogeneousLittlewoodPaley_mul_eq_zero_of_le_two_mul φ' h hjk)
+
+/-- **Almost orthogonality of a single family of blocks with width two.** If `φ.rOut ≤ 2 φ.rIn`, as
+for a bump function equal to `1` on the ball of radius `1` and supported in the ball of radius `2`,
+then `Δⱼ Δₖ = 0` whenever `|j - k| ≥ 2`. -/
+theorem littlewoodPaleyBlock_comp_littlewoodPaleyBlock_eq_zero_of_add_two_le_or_add_two_le
+    (hφ : φ.rOut ≤ 2 * φ.rIn) {j k : ℕ} (hjk : j + 2 ≤ k ∨ k + 2 ≤ j) :
+    littlewoodPaleyBlock φ j ∘L littlewoodPaleyBlock φ k = 0 :=
+  (littlewoodPaleyBlock_comp_littlewoodPaleyBlock_eq_zero_of_mul_eq_zero φ φ
+    (φ.inhomogeneousLittlewoodPaley_mul_eq_zero_of_add_two_le_or_add_two_le hφ hjk)).1
+
+/-- **The blocks of nearby index reproduce `Δⱼ`.** If `ψⱼ ψₖ = 0` whenever `j + L ≤ k`, then
+`∑_{k ∈ [j + 1 - L, j + L)} Δₖ Δⱼ f = Δⱼ f`. -/
+theorem sum_littlewoodPaleyBlock_littlewoodPaleyBlock
+    {L : ℕ} (hL : ∀ j k : ℕ, j + L ≤ k → ∀ ξ : EuclideanSpace ℝ d,
+      φ.inhomogeneousLittlewoodPaley j ξ * φ.inhomogeneousLittlewoodPaley k ξ = 0)
+    (j : ℕ) (f : L²(UnitAddTorus d)) :
+    ∑ k ∈ Finset.Ico (j + 1 - L) (j + L), littlewoodPaleyBlock φ k (littlewoodPaleyBlock φ j f) =
+      littlewoodPaleyBlock φ j f := by
+  have hsym : (∑ k ∈ Finset.Ico (j + 1 - L) (j + L), littlewoodPaleySymbol φ k) *
+      littlewoodPaleySymbol φ j = littlewoodPaleySymbol φ j := by
     ext n
-    simp [← Complex.ofReal_mul, hL j k hjk]
-  simp only [littlewoodPaleyBlock_eq_fourierMultiplier, ← ContinuousLinearMap.mul_def, ← map_mul,
-    h, mul_comm (littlewoodPaleySymbol φ' k), map_zero, and_self]
+    simp only [lp.infty_coeFn_mul, Pi.mul_apply, lp.coeFn_sum, Finset.sum_apply,
+      littlewoodPaleySymbol_apply, ← Complex.ofReal_sum, ← Complex.ofReal_mul,
+      ← φ.enlargedLittlewoodPaley_apply,
+      φ.enlargedLittlewoodPaley_mul_inhomogeneousLittlewoodPaley hL]
+  conv_rhs => rw [littlewoodPaleyBlock_eq_fourierMultiplier, ← hsym, map_mul, map_sum]
+  simp only [ContinuousLinearMap.mul_def, ContinuousLinearMap.comp_apply,
+    FunLike.coe_sum, Finset.sum_apply, littlewoodPaleyBlock_eq_fourierMultiplier]
 
 /-! ### The `L²` square function -/
 

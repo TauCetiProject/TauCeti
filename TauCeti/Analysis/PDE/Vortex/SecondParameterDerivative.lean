@@ -1,0 +1,244 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Analysis.PDE.Vortex.ParameterDerivative
+import TauCeti.MeasureTheory.Function.Lp.Norm
+import TauCeti.MeasureTheory.Measure.Restrict
+
+/-!
+# Weighted Sobolev estimates for the second parameter derivatives of the vortex splitting
+
+At a smooth plane vortex `x` with `L∞` class `a`, the realization `L_a : H¹(ℂ)⁴ → L²(ℂ; ℝ⁴)` of the
+gauge-fixed operator is Fredholm and onto, with kernel projection `π` along the `L²`-orthogonal
+complement and right inverse `Q` with values in that complement. Along a family of coefficients
+`a(p)`, `C²` at `p₀` with `a(p₀) = a`, write `Q''` and `π''` for the derivatives at `p₀` along `w`
+of `p ↦ DQ(p) v` and `p ↦ Dπ(p) v`, and `a''` for that of `p ↦ Da(p) v`. Gluing plane vortices
+into solutions of the four-dimensional equations along a family of divisors uses these second
+derivatives on errors that decay exponentially away from the vortex cores, measured with the weight
+`exp(c ρ)`, `ρ(z) = √(1 + |z|²)`, `|c| < 1/2`. Their weighted `L²` estimates are
+`TauCeti.Vortex.exists_forall_eLpNorm_exp_mul_smul_fderiv_fun_fderiv_orthogonalRightInverse_le` and
+`TauCeti.Vortex.exists_forall_eLpNorm_exp_mul_smul_fderiv_fun_fderiv_orthogonalKerProjection_le`.
+This file proves the weighted Sobolev estimates, which gain one derivative.
+
+Suppose the derivatives `Da(p₀) v`, `Da(p₀) w` and `a''` of the coefficient are the classes of
+smooth fields whose coordinates have derivatives bounded through order `k` by `M_v`, `M_w` and
+`M₂`. Then
+
+* `‖exp(c ρ) Q'' f‖_(H^(k+1)) ≤ K (M₂ + M_v M_w) ‖exp(c ρ) f‖_(H^k)`
+  (`TauCeti.Vortex.exists_forall_norm_exp_mul_smul_fderiv_fun_fderiv_orthogonalRightInverse_le`);
+* `‖exp(c ρ) π'' e‖_(H^(k+1)) ≤ K (M₂ + M_v M_w) ‖exp(c ρ) e‖₂`
+  (`TauCeti.Vortex.exists_forall_norm_exp_mul_smul_fderiv_fun_fderiv_orthogonalKerProjection_le`),
+
+with `K` depending only on the degree `m`, a radius `R₀` containing the zeros, a bound `B` on the
+derivatives of the vortex through order `k`, the rate `c` and the order `k`. They hold uniformly
+over a window of divisors, collisions included.
+
+Differentiating `L Q = 1` and `L π = 0` twice gives
+`L_x (Q'' f) = -(Z(a'', Q f) + Z(Da v, Q'_w f) + Z(Da w, Q'_v f))`, and the same with `π e`,
+`π'_w e`, `π'_v e` in place of `Q f`, `Q'_w f`, `Q'_v f`
+(`ContinuousLinearMap.IsFredholm.apply_fderiv_fun_fderiv_orthogonalRightInverse_apply`,
+`ContinuousLinearMap.IsFredholm.apply_fderiv_fun_fderiv_orthogonalKerProjection_apply`), where `Z`
+is the zeroth-order part of the operator. The weighted Sobolev estimates for `Q f` and `π e` and
+for the first derivatives (`TauCeti.Vortex.`
+`exists_forall_norm_exp_mul_smul_fderiv_orthogonalRightInverse_le_of_forall_mem_norm_le` and its
+analogue for `π`)
+put the three arguments of `Z` in weighted `H^(k+1)`, so the right side is in weighted `H^k`. The
+weighted elliptic estimate for solutions of `L_a y = -∑ⱼ Z(bⱼ, eⱼ)`
+(`TauCeti.Vortex.exists_inclusionLp_ae_eq_of_sobolevGaugeFixedOperator_eq_neg_sum`), with the
+weighted `L²` estimate for the second derivative, concludes. That step holds for any weight that
+satisfies the weighted elliptic estimate
+(`TauCeti.Vortex.exists_inclusionLp_ae_eq_of_sobolevGaugeFixedOperator_eq_neg_add_add`), and is
+shared with the estimates whose weights are centred on the zeros, in
+`TauCeti.Analysis.PDE.Vortex.ParameterDerivative.ZeroCentred.Second`.
+
+## References
+
+* C. H. Taubes, *Gr ⇒ SW: from pseudo-holomorphic curves to Seiberg–Witten solutions*,
+  J. Differential Geom. 51 (1999), 203–334.
+-/
+
+public section
+
+noncomputable section
+
+namespace TauCeti.Vortex
+
+open Complex MeasureTheory Filter TopologicalSpace ContinuousLinearMap BesselPotentialSpace
+open scoped ENNReal NNReal Topology ContDiff BesselPotentialSpace
+
+local notation "μ⊤" => Measure.restrict (volume : Measure ℂ) ((⊤ : Opens ℂ) : Set ℂ)
+
+/-- **The weighted Sobolev estimate for the second parameter derivative of the orthogonal right
+inverses, uniformly over a window of divisors.** For every degree `m`, radius `R₀`, bound `B`,
+rate `|c| < 1/2` and order `k` there is a constant `K` with the following property, where
+`ρ(z) = √(1 + |z|²)`. Let `x` be a smooth plane vortex with the degree-`m` end framing whose zeros
+lie in the closed disc of radius `R₀` and whose coordinates have bounded derivatives of every
+order, bounded by `B` through order `k`. Let `a` be a family of `L∞` coefficients, `C²` at `p₀`,
+with `a p₀` the class of `x`, and let `Q p` be the right inverse of the realization `L_(a p)` with
+values `L²`-orthogonal to its kernel. Write `Q''` for the derivative at `p₀` along `w` of
+`p ↦ DQ(p) v` and `a''` for that of `p ↦ Da(p) v`. Suppose `Da(p₀) v`, `Da(p₀) w` and `a''` are the
+classes of smooth fields whose coordinates have derivatives bounded through order `k` by `Mv`, `Mw`
+and `M₂`. If the coordinates of `exp(c ρ) f` are given by `u₀ : Fin 4 → H^k(ℂ)`, then those of
+`exp(c ρ) Q'' f` are given by some `u : Fin 4 → H^(k+1)(ℂ)` with `‖u‖ ≤ K (M₂ + Mv Mw) ‖u₀‖`. That
+is,
+
+`‖exp(c ρ) Q'' f‖_(H^(k+1)) ≤ K (M₂ + Mv Mw) ‖exp(c ρ) f‖_(H^k)`,
+
+with `K` depending only on `m`, `R₀`, `B`, `c` and `k`. The weighted `L²` estimate is
+`exists_forall_eLpNorm_exp_mul_smul_fderiv_fun_fderiv_orthogonalRightInverse_le`. -/
+theorem exists_forall_norm_exp_mul_smul_fderiv_fun_fderiv_orthogonalRightInverse_le
+    (m : ℕ) (R₀ B : ℝ) {c : ℝ} (hc : |c| < 1 / 2) (k : ℕ) :
+    ∃ K ≥ 0, ∀ (x : ℂ → EuclideanSpace ℝ (Fin 4)) (D : Multiset ℂ), ContDiff ℝ ∞ x →
+      (∀ i n, ∃ C, ∀ z, ‖iteratedFDeriv ℝ n (fun z ↦ x z i) z‖ ≤ C) →
+      (∀ i, ∀ n ≤ k, ∀ z, ‖iteratedFDeriv ℝ n (fun z ↦ x z i) z‖ ≤ B) →
+      (∀ z, equation x z = 0) →
+      Tendsto (fun z ↦ sectionValue x z * ((z / (‖z‖ : ℂ)) ^ m)⁻¹) (cocompact ℂ) (𝓝 1) →
+      IsZeroMultiplicity (sectionValue x) (fun z ↦ D.count z) → (∀ b ∈ D, ‖b‖ ≤ R₀) →
+      ∀ {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]
+        {a : X → Lp (EuclideanSpace ℝ (Fin 4)) ∞ μ⊤} {p₀ : X}, a p₀ =ᵐ[μ⊤] x →
+        ContDiffAt ℝ 2 a p₀ → ∀ (v w : X) (βv βw β₂ : ℂ → EuclideanSpace ℝ (Fin 4))
+        (Mv Mw M₂ : ℝ), fderiv ℝ a p₀ v =ᵐ[μ⊤] βv → fderiv ℝ a p₀ w =ᵐ[μ⊤] βw →
+        fderiv ℝ (fun p ↦ fderiv ℝ a p v) p₀ w =ᵐ[μ⊤] β₂ →
+        ContDiff ℝ ∞ βv → ContDiff ℝ ∞ βw → ContDiff ℝ ∞ β₂ →
+        (∀ i, ∀ n ≤ k, ∀ z, ‖iteratedFDeriv ℝ n (fun z ↦ βv z i) z‖ ≤ Mv) →
+        (∀ i, ∀ n ≤ k, ∀ z, ‖iteratedFDeriv ℝ n (fun z ↦ βw z i) z‖ ≤ Mw) →
+        (∀ i, ∀ n ≤ k, ∀ z, ‖iteratedFDeriv ℝ n (fun z ↦ β₂ z i) z‖ ≤ M₂) →
+        ∀ (f : Lp (EuclideanSpace ℝ (Fin 4)) 2 μ⊤) (u₀ : Fin 4 → H^{(k : ℝ)}(ℂ)),
+        (∀ i, ⇑(inclusionLp (Nat.cast_nonneg k) (u₀ i)) =ᵐ[volume]
+          fun z ↦ ((Real.exp (c * √(1 + ‖z‖ ^ 2)) • f z) i : ℂ)) →
+        ∃ u : Fin 4 → H^{(k : ℝ) + 1}(ℂ),
+          (∀ i, ⇑(inclusionLp (by positivity) (u i)) =ᵐ[volume]
+            fun z ↦ ((Real.exp (c * √(1 + ‖z‖ ^ 2)) • sobolevFieldValues
+              (fderiv ℝ (fun p ↦ fderiv ℝ (fun p ↦ orthogonalRightInverse sobolevFieldValues
+                (sobolevGaugeFixedOperator (a p))) p v f) p₀ w) z) i : ℂ)) ∧
+          ‖u‖ ≤ K * (M₂ + Mv * Mw) * ‖u₀‖ := by
+  obtain ⟨qc, hqc⟩ :=
+    exists_forall_eLpNorm_exp_mul_smul_orthogonalRightInverse_le_of_forall_mem_norm_le m R₀ hc
+  obtain ⟨K₂, hK₂⟩ :=
+    exists_forall_eLpNorm_exp_mul_smul_fderiv_fun_fderiv_orthogonalRightInverse_le m R₀ hc
+  obtain ⟨K₁, hK₁, hK₁b⟩ :=
+    exists_forall_exists_inclusionLp_ae_eq_and_norm_le_add_eLpNorm_exp_mul_smul k B c
+  obtain ⟨KS, hKS, hKSb⟩ :=
+    exists_forall_norm_exp_mul_smul_fderiv_orthogonalRightInverse_le_of_forall_mem_norm_le m R₀ B
+      hc k
+  obtain ⟨C, hC, hCb⟩ := exists_forall_exists_inclusionLp_ae_eq_neg_gaugeFixedZerothOrder k
+  refine ⟨4 * (K₁ * (C + 1)) * (K₁ * (1 + 4 * qc) + KS + K₂ * 4), by positivity, ?_⟩
+  intro x D hx hbound hxb hsol hframe hD hD₀ X _ _ a p₀ hax ha v w βv βw β₂ Mv Mw M₂ hbv hbw hb₂
+    hβv hβw hβ₂ hβvb hβwb hβ₂b f u₀ hu₀
+  obtain ⟨hT, hsurj⟩ := isFredholm_and_surjective_sobolevGaugeFixedOperator hx hsol hframe hax
+  have hd : DifferentiableAt ℝ a p₀ := ha.differentiableAt (by simp)
+  set Q := orthogonalRightInverse sobolevFieldValues (sobolevGaugeFixedOperator (a p₀))
+  have hf := eLpNorm_le_of_forall_inclusionLp_ae_eq (Nat.cast_nonneg k) hu₀
+  -- `exp(c ρ) Q f` has coordinates `u₁` in `H^(k+1)`.
+  obtain ⟨u₁, hu₁, hu₁n⟩ :=
+    exists_inclusionLp_ae_eq_orthogonalRightInverse_and_norm_le hx hsol hframe hK₁
+      (hK₁b x hx hxb) hax (hqc x D hx hsol hframe hD hD₀ (a p₀) hax f) hu₀
+  -- `exp(c ρ) Q'_w f` and `exp(c ρ) Q'_v f` have coordinates `u₂`, `u₃` in `H^(k+1)`.
+  obtain ⟨u₂, hu₂, hu₂n⟩ :=
+    hKSb x D hx hbound hxb hsol hframe hD hD₀ hax hd w βw Mw hbw hβw hβwb f u₀ hu₀
+  obtain ⟨u₃, hu₃, hu₃n⟩ :=
+    hKSb x D hx hbound hxb hsol hframe hD hD₀ hax hd v βv Mv hbv hβv hβvb f u₀ hu₀
+  -- `Q'' f` solves `L_x y = -(Z(a'', Q f) + Z(Da v, Q'_w f) + Z(Da w, Q'_v f))`.
+  exact exists_inclusionLp_ae_eq_of_sobolevGaugeFixedOperator_eq_neg_add_add hx.continuous hK₁
+    (hK₁b x hx hxb) hC hCb hax hbv hbw hb₂ hβv hβw hβ₂ hβvb hβwb hβ₂b (e₁ := Q f)
+    (e₂ := fderiv ℝ (fun p ↦ orthogonalRightInverse sobolevFieldValues
+      (sobolevGaugeFixedOperator (a p))) p₀ w f)
+    (e₃ := fderiv ℝ (fun p ↦ orthogonalRightInverse sobolevFieldValues
+      (sobolevGaugeFixedOperator (a p))) p₀ v f) hu₁ hu₂ hu₃ (by
+      rw [hT.apply_fderiv_fun_fderiv_orthogonalRightInverse_apply
+        (T := fun p ↦ sobolevGaugeFixedOperator (a p)) sobolevFieldValues_injective hsurj
+        (contDiff_sobolevGaugeFixedOperator.contDiffAt.comp p₀ ha)]
+      simp only [fderiv_fun_fderiv_sobolevGaugeFixedOperator_comp_apply ha,
+        fderiv_sobolevGaugeFixedOperator_comp_apply hd, Q])
+    (by positivity) hKS (by norm_num) (norm_nonneg u₀) hu₁n hu₂n hu₃n
+    (hK₂ x D hx hbound hsol hframe hD hD₀ hax ha v w f) hf
+
+/-- **The weighted Sobolev estimate for the second parameter derivative of the orthogonal kernel
+projections, uniformly over a window of divisors.** For every degree `m`, radius `R₀`, bound `B`,
+rate `|c| < 1/2` and order `k` there is a constant `K` with the following property, where
+`ρ(z) = √(1 + |z|²)`. Let `x` be a smooth plane vortex with the degree-`m` end framing whose zeros
+lie in the closed disc of radius `R₀` and whose coordinates have bounded derivatives of every
+order, bounded by `B` through order `k`. Let `a` be a family of `L∞` coefficients, `C²` at `p₀`,
+with `a p₀` the class of `x`, and let `π p` be the projection of `H¹(ℂ)⁴` onto the kernel of the
+realization `L_(a p)` along its `L²`-orthogonal complement. Write `π''` for the derivative at `p₀`
+along `w` of `p ↦ Dπ(p) v` and `a''` for that of `p ↦ Da(p) v`. Suppose `Da(p₀) v`, `Da(p₀) w` and
+`a''` are the classes of smooth fields whose coordinates have derivatives bounded through order `k`
+by `Mv`, `Mw` and `M₂`. If `exp(c ρ) e` is square integrable, then the coordinates of
+`exp(c ρ) π'' e` are given by some `u : Fin 4 → H^(k+1)(ℂ)` with
+`‖u‖ ≤ K (M₂ + Mv Mw) ‖exp(c ρ) e‖₂`. That is,
+
+`‖exp(c ρ) π'' e‖_(H^(k+1)) ≤ K (M₂ + Mv Mw) ‖exp(c ρ) e‖₂`,
+
+with `K` depending only on `m`, `R₀`, `B`, `c` and `k`. The weighted `L²` estimate is
+`exists_forall_eLpNorm_exp_mul_smul_fderiv_fun_fderiv_orthogonalKerProjection_le`. -/
+theorem exists_forall_norm_exp_mul_smul_fderiv_fun_fderiv_orthogonalKerProjection_le
+    (m : ℕ) (R₀ B : ℝ) {c : ℝ} (hc : |c| < 1 / 2) (k : ℕ) :
+    ∃ K ≥ 0, ∀ (x : ℂ → EuclideanSpace ℝ (Fin 4)) (D : Multiset ℂ), ContDiff ℝ ∞ x →
+      (∀ i n, ∃ C, ∀ z, ‖iteratedFDeriv ℝ n (fun z ↦ x z i) z‖ ≤ C) →
+      (∀ i, ∀ n ≤ k, ∀ z, ‖iteratedFDeriv ℝ n (fun z ↦ x z i) z‖ ≤ B) →
+      (∀ z, equation x z = 0) →
+      Tendsto (fun z ↦ sectionValue x z * ((z / (‖z‖ : ℂ)) ^ m)⁻¹) (cocompact ℂ) (𝓝 1) →
+      IsZeroMultiplicity (sectionValue x) (fun z ↦ D.count z) → (∀ b ∈ D, ‖b‖ ≤ R₀) →
+      ∀ {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]
+        {a : X → Lp (EuclideanSpace ℝ (Fin 4)) ∞ μ⊤} {p₀ : X}, a p₀ =ᵐ[μ⊤] x →
+        ContDiffAt ℝ 2 a p₀ → ∀ (v w : X) (βv βw β₂ : ℂ → EuclideanSpace ℝ (Fin 4))
+        (Mv Mw M₂ : ℝ), fderiv ℝ a p₀ v =ᵐ[μ⊤] βv → fderiv ℝ a p₀ w =ᵐ[μ⊤] βw →
+        fderiv ℝ (fun p ↦ fderiv ℝ a p v) p₀ w =ᵐ[μ⊤] β₂ →
+        ContDiff ℝ ∞ βv → ContDiff ℝ ∞ βw → ContDiff ℝ ∞ β₂ →
+        (∀ i, ∀ n ≤ k, ∀ z, ‖iteratedFDeriv ℝ n (fun z ↦ βv z i) z‖ ≤ Mv) →
+        (∀ i, ∀ n ≤ k, ∀ z, ‖iteratedFDeriv ℝ n (fun z ↦ βw z i) z‖ ≤ Mw) →
+        (∀ i, ∀ n ≤ k, ∀ z, ‖iteratedFDeriv ℝ n (fun z ↦ β₂ z i) z‖ ≤ M₂) →
+        ∀ e : Fin 4 → W1p (volume : Measure ℂ) ⊤ 2,
+        MemLp (fun z ↦ Real.exp (c * √(1 + ‖z‖ ^ 2)) • sobolevFieldValues e z) 2 volume →
+        ∃ u : Fin 4 → H^{(k : ℝ) + 1}(ℂ),
+          (∀ i, ⇑(inclusionLp (by positivity) (u i)) =ᵐ[volume]
+            fun z ↦ ((Real.exp (c * √(1 + ‖z‖ ^ 2)) • sobolevFieldValues
+              (fderiv ℝ (fun p ↦ fderiv ℝ (fun p ↦ orthogonalKerProjection sobolevFieldValues
+                (sobolevGaugeFixedOperator (a p))) p v e) p₀ w) z) i : ℂ)) ∧
+          ‖u‖ ≤ K * (M₂ + Mv * Mw) * (eLpNorm (fun z ↦ Real.exp (c * √(1 + ‖z‖ ^ 2)) •
+            sobolevFieldValues e z) 2 volume).toReal := by
+  obtain ⟨K₀, hK₀, hK₀b⟩ :=
+    exists_forall_norm_exp_mul_smul_orthogonalKerProjection_le_of_forall_mem_norm_le m R₀ B hc k
+  obtain ⟨K₂, hK₂⟩ :=
+    exists_forall_eLpNorm_exp_mul_smul_fderiv_fun_fderiv_orthogonalKerProjection_le m R₀ hc
+  obtain ⟨KS, hKS, hKSb⟩ :=
+    exists_forall_norm_exp_mul_smul_fderiv_orthogonalKerProjection_le_of_forall_mem_norm_le m R₀ B
+      hc k
+  obtain ⟨K₁, hK₁, hK₁b⟩ :=
+    exists_forall_exists_inclusionLp_ae_eq_and_norm_le_add_eLpNorm_exp_mul_smul k B c
+  obtain ⟨C, hC, hCb⟩ := exists_forall_exists_inclusionLp_ae_eq_neg_gaugeFixedZerothOrder k
+  refine ⟨4 * (K₁ * (C + 1)) * (K₀ + KS + K₂ * 1), by positivity, ?_⟩
+  intro x D hx hbound hxb hsol hframe hD hD₀ X _ _ a p₀ hax ha v w βv βw β₂ Mv Mw M₂ hbv hbw hb₂
+    hβv hβw hβ₂ hβvb hβwb hβ₂b e he
+  obtain ⟨hT, hsurj⟩ := isFredholm_and_surjective_sobolevGaugeFixedOperator hx hsol hframe hax
+  have hd : DifferentiableAt ℝ a p₀ := ha.differentiableAt (by simp)
+  have := hT.finite_ker
+  set π := orthogonalKerProjection sobolevFieldValues (sobolevGaugeFixedOperator (a p₀))
+  -- `exp(c ρ) π e` has coordinates `u₁` in `H^(k+1)`.
+  obtain ⟨u₁, hu₁, hu₁n⟩ := hK₀b x D hx hbound hxb hsol hframe hD hD₀ (a p₀) hax e he
+  -- `exp(c ρ) π'_w e` and `exp(c ρ) π'_v e` have coordinates `u₂`, `u₃` in `H^(k+1)`.
+  obtain ⟨u₂, hu₂, hu₂n⟩ :=
+    hKSb x D hx hbound hxb hsol hframe hD hD₀ hax hd w βw Mw hbw hβw hβwb e he
+  obtain ⟨u₃, hu₃, hu₃n⟩ :=
+    hKSb x D hx hbound hxb hsol hframe hD hD₀ hax hd v βv Mv hbv hβv hβvb e he
+  -- `π'' e` solves `L_x y = -(Z(a'', π e) + Z(Da v, π'_w e) + Z(Da w, π'_v e))`.
+  exact exists_inclusionLp_ae_eq_of_sobolevGaugeFixedOperator_eq_neg_add_add hx.continuous hK₁
+    (hK₁b x hx hxb) hC hCb hax hbv hbw hb₂ hβv hβw hβ₂ hβvb hβwb hβ₂b (e₁ := π e)
+    (e₂ := fderiv ℝ (fun p ↦ orthogonalKerProjection sobolevFieldValues
+      (sobolevGaugeFixedOperator (a p))) p₀ w e)
+    (e₃ := fderiv ℝ (fun p ↦ orthogonalKerProjection sobolevFieldValues
+      (sobolevGaugeFixedOperator (a p))) p₀ v e) hu₁ hu₂ hu₃ (by
+      rw [hT.apply_fderiv_fun_fderiv_orthogonalKerProjection_apply
+        (T := fun p ↦ sobolevGaugeFixedOperator (a p)) sobolevFieldValues_injective hsurj
+        (contDiff_sobolevGaugeFixedOperator.contDiffAt.comp p₀ ha)]
+      simp only [fderiv_fun_fderiv_sobolevGaugeFixedOperator_comp_apply ha,
+        fderiv_sobolevGaugeFixedOperator_comp_apply hd, π])
+    hK₀ hKS zero_le_one ENNReal.toReal_nonneg hu₁n hu₂n hu₃n
+    (hK₂ x D hx hbound hsol hframe hD hD₀ hax ha v w e)
+    (by rw [one_mul]; exact (ENNReal.ofReal_toReal he.eLpNorm_lt_top.ne).ge)
+
+end TauCeti.Vortex

@@ -9,10 +9,12 @@ public import Mathlib.Analysis.Calculus.BumpFunction.Convolution
 public import Mathlib.Topology.MetricSpace.Lipschitz
 public import TauCeti.Analysis.Calculus.ContDiff.Convolution
 
+import Mathlib.Analysis.Convex.Integral
+import TauCeti.Analysis.Calculus.BumpFunction.Normed
 import TauCeti.Analysis.Calculus.BumpFunction.Rescale
 import TauCeti.Analysis.Convolution.Basic
 import TauCeti.Analysis.Convolution.Holder
-import TauCeti.MeasureTheory.Integral.Bochner.Basic
+import TauCeti.MeasureTheory.Integral.Bochner.Convergence
 
 /-!
 # Uniform approximation by normalized bumps
@@ -50,6 +52,8 @@ normalized forms reduce to one kernel (`ContDiffBump.integral_shrinking_normed_m
 Integrating a function `H` on a product `X × G` against these bumps in the second variable
 tends to the integral of `H (·, 0)` when `H` is continuous near `X × {0}` and vanishes for the
 first variable outside a compact set (`ContDiffBump.tendsto_integral_shrinking_normed_smul`).
+Averages `∫ ρ_n (c - t) • g t dt` of a locally integrable function `g` against these bumps tend to
+`g c` at every point `c` of continuity (`ContDiffBump.tendsto_integral_shrinking_normed_sub_smul`).
 Mollifying a continuous function `h` with `‖h‖ ≤ M` along these bumps approximates it in `L¹` of
 any finite measure by smooth functions with `‖ψ‖ ≤ M`, supported in a given closed thickening of
 the support of `h` (`Continuous.exists_contDiff_norm_le_lintegral_sub_le`).
@@ -244,6 +248,19 @@ theorem tendsto_integral_shrinking_normed_smul {X : Type*} [TopologicalSpace X] 
   · simp [hy]
   · simp [g₀, g, Set.indicator_of_mem (hsupp y hy)]
 
+/-- Averages against the normalized bumps `ρ_n` of `ContDiffBump.shrinking hR`, centred at `c`,
+recover the value at `c` of a locally integrable function continuous at `c`:
+`∫ ρ_n (c - t) • g t dt → g c`. -/
+theorem tendsto_integral_shrinking_normed_sub_smul {R : ℝ} (hR : 0 < R)
+    (hg : LocallyIntegrable g μ) {c : G} (hc : ContinuousAt g c) :
+    Tendsto (fun n ↦ ∫ t, (shrinking (c := (0 : G)) hR n).normed μ (c - t) • g t ∂μ) atTop
+      (𝓝 (g c)) := by
+  have := convolution_tendsto_right (μ := μ) (g := fun _ ↦ g) (k := fun _ ↦ c)
+    (φ := shrinking hR) (tendsto_rOut_shrinking hR)
+    (Eventually.of_forall fun _ ↦ hg.aestronglyMeasurable) (hc.tendsto.comp tendsto_snd)
+    tendsto_const_nhds
+  simpa [convolution_eq_swap] using this
+
 /-- Normalized bumps of shrinking radius approximate a function uniformly on a set `s` when the
 function is uniformly continuous on a `δ`-neighbourhood of `s`. Only the values on that
 neighbourhood matter, so the function need not be continuous elsewhere. -/
@@ -306,17 +323,27 @@ theorem tendstoUniformlyOnFilter_normed_convolution {ι : Type*} {l : Filter ι}
   intro ε hε
   simpa only [dist_comm] using (tendsto_order.1 hdist).2 ε hε
 
+/-- Mollifying a locally integrable function with values in a closed convex set `s` by a
+normalized bump keeps its values in `s`: the mollification at `x` is the mean of `g (x - ·)` for the
+probability measure with density `φ.normed μ`. -/
+theorem normed_convolution_mem_of_convex (φ : ContDiffBump (0 : G)) {s : Set F}
+    (hs : Convex ℝ s) (hsc : IsClosed s) (hg : LocallyIntegrable g μ) (hgs : ∀ x, g x ∈ s)
+    (x : G) : (φ.normed μ ⋆[lsmul ℝ ℝ, μ] g) x ∈ s := by
+  have hexists := (φ.hasCompactSupport_normed (μ := μ)).convolutionExists_left
+    (lsmul ℝ ℝ) φ.continuous_normed hg x
+  have heq : (φ.normed μ ⋆[lsmul ℝ ℝ, μ] g) x = ∫ t, g (x - t) ∂φ.normedMeasure μ := by
+    rw [convolution_def, φ.integral_normedMeasure]
+    simp only [lsmul_apply]
+  rw [heq]
+  refine hs.integral_mem hsc (ae_of_all _ fun t => hgs _) ?_
+  simpa only [φ.integrable_normedMeasure_iff, ConvolutionExistsAt, lsmul_apply] using hexists
+
 /-- Mollifying a locally integrable function with values in `[a, b]` by a normalized bump keeps
 its values in `[a, b]`. -/
 theorem normed_convolution_mem_Icc (φ : ContDiffBump (0 : G)) {w : G → ℝ} {a b : ℝ}
     (hw : LocallyIntegrable w μ) (hwab : ∀ x, w x ∈ Set.Icc a b) (x : G) :
-    (φ.normed μ ⋆[lsmul ℝ ℝ, μ] w) x ∈ Set.Icc a b := by
-  have hexists := (φ.hasCompactSupport_normed (μ := μ)).convolutionExists_left
-    (lsmul ℝ ℝ) φ.continuous_normed hw x
-  exact ⟨le_convolution_lsmul_of_forall_le (μ := μ) φ.support_normed_eq.subset
-    φ.nonneg_normed φ.integral_normed hexists fun y _ => (hwab y).1,
-    convolution_lsmul_le_of_forall_le (μ := μ) φ.support_normed_eq.subset
-    φ.nonneg_normed φ.integral_normed hexists fun y _ => (hwab y).2⟩
+    (φ.normed μ ⋆[lsmul ℝ ℝ, μ] w) x ∈ Set.Icc a b :=
+  φ.normed_convolution_mem_of_convex (convex_Icc a b) isClosed_Icc hw hwab x
 
 open Set in
 /-- Mollifying a function that is continuous on a ball by bumps with radii tending to `0`

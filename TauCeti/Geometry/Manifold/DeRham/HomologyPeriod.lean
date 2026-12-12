@@ -45,6 +45,10 @@ in `Type`.
 * `TauCeti.homologyPeriodHom_homologyπ`: its value on the class of a cycle `Σ nᵢ σᵢ` is
   `Σ nᵢ ∫_{σᵢ} φ`.
 * `TauCeti.homologyPeriodHom_hurewicz₁`: the period of a loop is the value on its Hurewicz class.
+* `TauCeti.pathClassIntegral_mk_eq_zero_of_loopClass_eq_zero` and
+  `TauCeti.pathIntegral_eq_zero_of_loopClass_eq_zero`: the integral along a loop whose class in
+  `H₁(M; R)` vanishes is zero, for any coefficient ring `R` acting on the coefficients, such as
+  `ℤ` or `ℝ`.
 * `TauCeti.homologyPeriodHom_mextDeriv`: exact forms have vanishing periods, for any coefficients.
 * `TauCeti.homologyPeriodHom_mapCoeff`: the periods commute with continuous linear maps of the
   coefficients.
@@ -114,6 +118,30 @@ theorem homologyPeriodHom_loopClass {x : M} (γ : Path x x) :
       pathClassIntegral φ (.mk γ) := by
   rw [homologyPeriodHom, AddMonoidHom.comp_apply, AddEquiv.coe_toAddMonoidHom,
     AddEquiv.symm_apply_apply, H₁.liftPathClass_loopClass (fun p q ↦ pathClassIntegral_trans p q)]
+
+/-- **Loops that vanish in homology have zero periods**, for any coefficient ring `R` acting on
+the coefficients `F` of the form: the integral of a `1`-form along a loop whose class in
+`H₁(M; R)` vanishes is zero. For `R = ℝ` this is the vanishing of the periods on the loops that
+vanish in real homology. -/
+theorem pathClassIntegral_mk_eq_zero_of_loopClass_eq_zero {R : Type} [Ring R] [Module R F]
+    {x : M} {γ : Path x x} (h0 : loopClass R (X := .of M) γ = 0) :
+    pathClassIntegral φ (.mk γ) = 0 := by
+  have h := H₁.liftPathClass_loopClass (R := R) (X := .of M) (f := fun q ↦ pathClassIntegral φ q)
+    (fun p q ↦ pathClassIntegral_trans p q) γ
+  rw [h0, map_zero] at h
+  exact h.symm
+
+/-- **Null-homologous loops have zero periods.** Let `c` be a `C¹` curve whose restriction to
+`[a, b]`, reparametrized affinely by `[0, 1]`, is a loop `γ` whose class in `H₁(M; R)` vanishes,
+for a coefficient ring `R` acting on `F`, such as `ℤ` or, for real forms, `ℝ`. Then the line
+integral of a closed `C¹` `1`-form along `c` from `a` to `b` is zero. -/
+theorem pathIntegral_eq_zero_of_loopClass_eq_zero {R : Type} [Ring R] [Module R F]
+    (hφ : IsSmoothForm I 1 φ) (hclosed : mextDeriv φ = 0) {c : ℝ → M}
+    (hc : ContMDiff 𝓘(ℝ, ℝ) I 1 c) {a b : ℝ} {x : M} {γ : Path x x}
+    (hγ : ∀ t : unitInterval, γ t = c ((b - a) * t + a)) (h0 : loopClass R (X := .of M) γ = 0) :
+    pathIntegral φ c a b = 0 := by
+  rw [← pathClassIntegral_mk_eq_pathIntegral_of_eq_mul_add hφ hclosed hc hγ]
+  exact pathClassIntegral_mk_eq_zero_of_loopClass_eq_zero h0
 
 /-- **The periods factor through `H₁(M; ℤ)`**: the period of a loop class `g` at any base point is
 the value of `homologyPeriodHom φ` on the Hurewicz class of `g`. -/

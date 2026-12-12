@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.Trace
 public import TauCeti.Analysis.InnerProductSpace.Projection.Basic
+import TauCeti.LinearAlgebra.Trace.Prod
 
 /-!
 # Traces of compressions to subspaces
@@ -30,6 +31,13 @@ trace pairing `tr (A† B)`.
   compression of `T` to `W` is its diagonal sum along an orthonormal basis of `W`.
 * `LinearMap.re_trace_orthogonalProjectionOnto_comp_comp_subtype_eq_sum_re_inner`: the same
   identity for real parts, written with the diagonal entries `re ⟪T bᵢ, bᵢ⟫`.
+* `LinearMap.trace_orthogonalProjectionOnto_comp_comp_subtype_eq_sum_inner_of_span_eq`: the same
+  identity along a finite orthonormal family that spans `W`.
+* `Orthonormal.sum_inner_apply_self_eq_of_span_eq`: two finite orthonormal families with the same
+  span give the same diagonal sum `∑ᵢ ⟪T xᵢ, xᵢ⟫`.
+* `LinearMap.trace_eq_trace_orthogonalProjectionOnto_comp_comp_subtype_add_orthogonal`: on a
+  finite-dimensional space, the trace of `T` is the sum of the traces of its compressions to a
+  subspace and to its orthogonal complement.
 * `LinearMap.forall_orthonormal_sum_inner_iff_forall_trace`: a condition on the diagonal sums
   `∑ᵢ ⟪wᵢ, T wᵢ⟫` along all orthonormal families of `k` vectors is the same condition on the
   traces of the compressions of `T` to all `k`-dimensional subspaces.
@@ -75,6 +83,48 @@ theorem re_trace_orthogonalProjectionOnto_comp_comp_subtype_eq_sum_re_inner (T :
   rw [trace_orthogonalProjectionOnto_comp_comp_subtype_eq_sum_inner T W b, map_sum]
   exact sum_congr rfl fun i _ ↦ inner_re_symm _ _
 
+/-- For a finite orthonormal family `w` that spans a subspace `W`, the trace of the compression
+`P_W ∘ T ∘ ι_W` of `T` to `W` is the sum of the diagonal entries `⟪wᵢ, T wᵢ⟫` of `T` along `w`. -/
+theorem trace_orthogonalProjectionOnto_comp_comp_subtype_eq_sum_inner_of_span_eq
+    (T : E →ₗ[𝕜] E) {W : Submodule 𝕜 E} [W.HasOrthogonalProjection] {ι : Type*} [Fintype ι]
+    {w : ι → E} (hw : Orthonormal 𝕜 w) (hW : Submodule.span 𝕜 (Set.range w) = W) :
+    trace 𝕜 W ((W.orthogonalProjectionOnto : E →ₗ[𝕜] W) ∘ₗ T ∘ₗ W.subtype) =
+      ∑ i, ⟪w i, T (w i)⟫ := by
+  subst hW
+  -- The family `w` itself is an orthonormal basis of its span.
+  let b : OrthonormalBasis ι 𝕜 (Submodule.span 𝕜 (Set.range w)) :=
+    (Basis.span hw.linearIndependent).toOrthonormalBasis (by
+      convert orthonormal_span hw
+      simp [Basis.span_apply])
+  have hb (i : ι) : (b i : E) = w i := by simp [b, Basis.span_apply]
+  simp [trace_orthogonalProjectionOnto_comp_comp_subtype_eq_sum_inner T _ b, hb]
+
+/-- Two finite orthonormal families `v` and `w` with the same span give the same sum of diagonal
+entries `⟪T x, x⟫` of a linear map `T`. -/
+theorem _root_.Orthonormal.sum_inner_apply_self_eq_of_span_eq {ι κ : Type*} [Fintype ι]
+    [Fintype κ] {v : ι → E} {w : κ → E} (hv : Orthonormal 𝕜 v) (hw : Orthonormal 𝕜 w)
+    (h : Submodule.span 𝕜 (Set.range v) = Submodule.span 𝕜 (Set.range w)) (T : E →ₗ[𝕜] E) :
+    ∑ i, ⟪T (v i), v i⟫ = ∑ j, ⟪T (w j), w j⟫ := by
+  have : FiniteDimensional 𝕜 (Submodule.span 𝕜 (Set.range w)) :=
+    FiniteDimensional.span_of_finite 𝕜 (Set.finite_range w)
+  have hvw := (T.trace_orthogonalProjectionOnto_comp_comp_subtype_eq_sum_inner_of_span_eq hv
+    h).symm.trans
+    (T.trace_orthogonalProjectionOnto_comp_comp_subtype_eq_sum_inner_of_span_eq hw rfl)
+  simpa [map_sum] using congrArg (starRingEnd 𝕜) hvw
+
+/-- On a finite-dimensional space, the trace of `T` is the sum of the traces of its compressions
+`P_K ∘ T ∘ ι_K` and `P_Kᗮ ∘ T ∘ ι_Kᗮ` to a subspace `K` and to its orthogonal complement. -/
+theorem trace_eq_trace_orthogonalProjectionOnto_comp_comp_subtype_add_orthogonal
+    [FiniteDimensional 𝕜 E] (T : E →ₗ[𝕜] E) (K : Submodule 𝕜 E) :
+    trace 𝕜 E T =
+      trace 𝕜 K ((K.orthogonalProjectionOnto : E →ₗ[𝕜] K) ∘ₗ T ∘ₗ K.subtype) +
+        trace 𝕜 Kᗮ ((Kᗮ.orthogonalProjectionOnto : E →ₗ[𝕜] Kᗮ) ∘ₗ T ∘ₗ Kᗮ.subtype) := by
+  -- Conjugate by the splitting `K × Kᗮ ≃ E` and take the traces of the diagonal blocks.
+  let e := K.prodEquivOfIsCompl Kᗮ K.isCompl_orthogonal
+  rw [← trace_conj' T e.symm, trace_prod]
+  congr 2 <;> ext <;>
+    simp [e, K.prodEquivOfIsCompl_orthogonal_symm_apply, Submodule.coe_prodEquivOfIsCompl']
+
 /-- A condition on the diagonal sums `∑ᵢ ⟪wᵢ, T wᵢ⟫` of `T` along all orthonormal families of `k`
 vectors is the same condition on the traces of the compressions of `T` to all `k`-dimensional
 subspaces. -/
@@ -86,16 +136,11 @@ theorem forall_orthonormal_sum_inner_iff_forall_trace (T : E →ₗ[𝕜] E) {k 
   · let b := (stdOrthonormalBasis 𝕜 W).reindex (finCongr hW)
     rw [trace_orthogonalProjectionOnto_comp_comp_subtype_eq_sum_inner T W b]
     exact h _ (b.orthonormal.comp_linearIsometry W.subtypeₗᵢ)
-  · -- Test the hypothesis on the span of `w`, with the orthonormal basis given by `w`.
-    set W := Submodule.span 𝕜 (Set.range w)
-    have : FiniteDimensional 𝕜 W := FiniteDimensional.span_of_finite 𝕜 (Set.finite_range w)
-    have hli := hw.linearIndependent
-    let b : OrthonormalBasis (Fin k) 𝕜 W := (Basis.span hli).toOrthonormalBasis (by
-      convert orthonormal_span hw
-      simp [Basis.span_apply])
-    have hb (i : Fin k) : (b i : E) = w i := by simp [b, Basis.span_apply]
-    have := h W ((finrank_span_eq_card hli).trans (Fintype.card_fin k))
-    simpa [trace_orthogonalProjectionOnto_comp_comp_subtype_eq_sum_inner T W b, hb] using this
+  · -- Test the hypothesis on the span of `w`.
+    have : FiniteDimensional 𝕜 (Submodule.span 𝕜 (Set.range w)) :=
+      FiniteDimensional.span_of_finite 𝕜 (Set.finite_range w)
+    have := h _ ((finrank_span_eq_card hw.linearIndependent).trans (Fintype.card_fin k))
+    rwa [trace_orthogonalProjectionOnto_comp_comp_subtype_eq_sum_inner_of_span_eq T hw rfl] at this
 
 /-- A condition on the real parts `∑ᵢ re ⟪T wᵢ, wᵢ⟫` of the diagonal sums of `T` along all
 orthonormal families of `k` vectors is the same condition on the real parts of the traces of the

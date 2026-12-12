@@ -9,8 +9,10 @@ public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import Mathlib.Analysis.InnerProductSpace.Symmetric
 public import Mathlib.LinearAlgebra.Trace
 public import TauCeti.Analysis.InnerProductSpace.Trace.Basic
+public import TauCeti.LinearAlgebra.BilinearForm.Symmetric
 import Mathlib.Analysis.InnerProductSpace.Trace
 import TauCeti.Analysis.InnerProductSpace.Dual
+import TauCeti.Analysis.InnerProductSpace.Orthonormal.Sum
 
 /-!
 # Metric index raising of bilinear forms to endomorphisms
@@ -19,16 +21,20 @@ On a finite-dimensional real inner product space `E`, `TauCeti.bilinFormToEnd` i
 equivalence `BilinForm ℝ E ≃ₗ[ℝ] Module.End ℝ E` identifying each bilinear form `B` with the
 endomorphism `B♯` satisfying `⟪B♯ u, v⟫ = B u v`, inverse to metric lowering
 `A ↦ (innerₗ E).comp A`. It carries `innerₗ E` to `LinearMap.id`, converts `B.IsSymm` to
-`(B♯).IsSymmetric`, identifies `LinearMap.trace` with `LinearMap.BilinMap.metricTrace` and the
-trace of a composite `h♯ ∘ k♯` with the full contraction of `h` and `k`, pulls back
-`B.compl₁₂ f g` via `LinearMap.adjoint g`, and is equivariant under linear isometric equivalences.
-For a continuous metric `g` equal to the inner product, `B♯` is `g⁻¹ ∘ B`, the composition of `B`
-with the inverse of `g` regarded as a map to the dual.
+`(B♯).IsSymmetric`, restricts to a linear equivalence `TauCeti.symmBilinEquivSelfAdjoint`
+between `LinearMap.BilinForm.symmSubmodule ℝ E` and `selfAdjoint.submodule ℝ (Module.End ℝ E)`,
+identifies `LinearMap.trace` with `LinearMap.BilinMap.metricTrace` and the trace of a composite
+`h♯ ∘ k♯` with the full contraction of `h` and `k`, pulls back `B.compl₁₂ f g` via
+`LinearMap.adjoint g`, and is equivariant under linear isometric equivalences. For a continuous
+metric `g` equal to the inner product, `B♯` is `g⁻¹ ∘ B`, the composition of `B` with the inverse
+of `g` regarded as a map to the dual.
 
 ## Main definitions
 
 * `TauCeti.bilinFormToEnd`: the Riesz index-raising equivalence
   `BilinForm ℝ E ≃ₗ[ℝ] Module.End ℝ E`.
+* `TauCeti.symmBilinEquivSelfAdjoint`: restriction of `bilinFormToEnd` to
+  `LinearMap.BilinForm.symmSubmodule ℝ E ≃ₗ[ℝ] selfAdjoint.submodule ℝ (Module.End ℝ E)`.
 
 ## Main results
 
@@ -36,11 +42,11 @@ with the inverse of `g` regarded as a map to the dual.
   `LinearMap.bilinFormToEnd_symm_apply`,
   `LinearMap.BilinForm.innerₗ_comp_bilinFormToEnd`, `LinearMap.bilinFormToEnd_innerₗ_comp`, and
   `TauCeti.bilinFormToEnd_innerₗ`: pairing and inverse laws.
-* `TauCeti.isSymmetric_bilinFormToEnd_iff`, `LinearMap.BilinForm.trace_bilinFormToEnd`,
+* `TauCeti.isSymmetric_bilinFormToEnd_iff`, `TauCeti.coe_symmBilinEquivSelfAdjoint`,
+  `TauCeti.coe_symmBilinEquivSelfAdjoint_symm`, `LinearMap.BilinForm.trace_bilinFormToEnd`,
   `LinearMap.BilinForm.trace_bilinFormToEnd_comp_bilinFormToEnd`,
-  `LinearMap.BilinForm.bilinFormToEnd_compl₁₂`,
-  `LinearIsometryEquiv.comp_bilinFormToEnd_compl₁₂`, and
-  `LinearIsometryEquiv.comp_bilinFormToEnd_of_eq`: symmetry, trace, pullback, and equivariance.
+  `LinearMap.BilinForm.bilinFormToEnd_compl₁₂`, `LinearIsometryEquiv.comp_bilinFormToEnd_compl₁₂`,
+  and `LinearIsometryEquiv.comp_bilinFormToEnd_of_eq`: symmetry, trace, pullback, and equivariance.
 * `ContinuousLinearMap.toLinearMap_inverse_comp_eq_bilinFormToEnd`: raising an index with the
   inverse of a continuous bilinear form `g` equal to the inner product is `bilinFormToEnd`.
 -/
@@ -108,18 +114,30 @@ open TauCeti
   rw [LinearMap.trace_eq_sum_inner _ b, LinearMap.BilinMap.metricTrace_eq_sum B b]
   exact Finset.sum_congr rfl fun i _ ↦ by rw [real_inner_comm, B.inner_bilinFormToEnd_left]
 
-/-- For a symmetric bilinear form `h`, the operator trace of `h♯ ∘ k♯` is the full contraction
-`∑ᵢⱼ h(eᵢ, eⱼ) k(eᵢ, eⱼ)` in every orthonormal basis `(eᵢ)`. -/
+/-- The operator trace of `h♯ ∘ k♯` is the contraction
+`∑ᵢⱼ h(eⱼ, eᵢ) k(eᵢ, eⱼ)` in every orthonormal basis `(eᵢ)`. -/
 theorem trace_bilinFormToEnd_comp_bilinFormToEnd {ι : Type*} [Fintype ι]
-    (b : OrthonormalBasis ι ℝ E) {h : BilinForm ℝ E} (hh : h.IsSymm) (k : BilinForm ℝ E) :
+    (b : OrthonormalBasis ι ℝ E) (h k : BilinForm ℝ E) :
     LinearMap.trace ℝ E (bilinFormToEnd h ∘ₗ bilinFormToEnd k) =
-      ∑ i, ∑ j, h (b i) (b j) * k (b i) (b j) := by
+      ∑ i, ∑ j, h (b j) (b i) * k (b i) (b j) := by
   rw [LinearMap.trace_eq_sum_inner _ b]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [LinearMap.comp_apply, inner_bilinFormToEnd_right, hh.eq,
-    ← b.sum_repr' (bilinFormToEnd k (b i)), map_sum]
-  refine Finset.sum_congr rfl fun j _ ↦ ?_
-  rw [map_smul, smul_eq_mul, inner_bilinFormToEnd_right, mul_comm]
+  calc
+    _ = h.flip (b i) (bilinFormToEnd k (b i)) := by
+      rw [LinearMap.comp_apply, inner_bilinFormToEnd_right, LinearMap.BilinForm.flip_apply]
+    _ = ∑ j, h (b j) (b i) * inner ℝ (b j) (bilinFormToEnd k (b i)) := by
+      simpa only [LinearMap.BilinForm.flip_apply] using
+        (b.sum_apply_mul_inner (h.flip (b i)) (bilinFormToEnd k (b i))).symm
+    _ = _ := by simp only [inner_bilinFormToEnd_right]
+
+/-- When the first form is symmetric, the trace contracts the two coefficient matrices
+with the same index order. -/
+theorem trace_bilinFormToEnd_comp_bilinFormToEnd_of_isSymm {ι : Type*} [Fintype ι]
+    (b : OrthonormalBasis ι ℝ E) {h : BilinForm ℝ E} (k : BilinForm ℝ E) (hh : h.IsSymm) :
+    LinearMap.trace ℝ E (bilinFormToEnd h ∘ₗ bilinFormToEnd k) =
+      ∑ i, ∑ j, h (b i) (b j) * k (b i) (b j) := by
+  rw [trace_bilinFormToEnd_comp_bilinFormToEnd b]
+  exact Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ by rw [hh.eq (b j) (b i)]
 
 /-- Metric index raising pulls back `B.compl₁₂ f g` via `LinearMap.adjoint g`. -/
 theorem bilinFormToEnd_compl₁₂ {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F]
@@ -144,6 +162,29 @@ namespace TauCeti
     rw [← B.inner_bilinFormToEnd_left, h, real_inner_comm, B.inner_bilinFormToEnd_left]⟩,
    fun h u v ↦ by
     rw [B.inner_bilinFormToEnd_left, real_inner_comm, B.inner_bilinFormToEnd_left, h.eq]⟩
+
+/-- Metric index raising restricts to a linear equivalence between symmetric bilinear forms and
+self-adjoint endomorphisms. -/
+def symmBilinEquivSelfAdjoint :
+    BilinForm.symmSubmodule ℝ E ≃ₗ[ℝ] selfAdjoint.submodule ℝ (Module.End ℝ E) :=
+  bilinFormToEnd.ofSubmodules (BilinForm.symmSubmodule ℝ E)
+    (selfAdjoint.submodule ℝ (Module.End ℝ E)) <| by
+    ext T
+    -- `selfAdjoint.submodule ℝ _` is defined with carrier `{T | IsSelfAdjoint T}`.
+    have hmem : T ∈ selfAdjoint.submodule ℝ (Module.End ℝ E) ↔ IsSelfAdjoint T := Iff.rfl
+    rw [hmem, ← LinearMap.isSymmetric_iff_isSelfAdjoint T]
+    simpa using (isSymmetric_bilinFormToEnd_iff (B := bilinFormToEnd.symm T)).symm
+
+/-- Coercion of `symmBilinEquivSelfAdjoint` is `bilinFormToEnd`. -/
+@[simp] theorem coe_symmBilinEquivSelfAdjoint (B : BilinForm.symmSubmodule ℝ E) :
+    (symmBilinEquivSelfAdjoint B : Module.End ℝ E) = bilinFormToEnd B.val :=
+  (rfl)
+
+/-- Coercion of `symmBilinEquivSelfAdjoint.symm` is `bilinFormToEnd.symm`. -/
+@[simp] theorem coe_symmBilinEquivSelfAdjoint_symm
+    (T : selfAdjoint.submodule ℝ (Module.End ℝ E)) :
+    (symmBilinEquivSelfAdjoint.symm T : BilinForm ℝ E) = bilinFormToEnd.symm T.val :=
+  (rfl)
 
 end TauCeti
 

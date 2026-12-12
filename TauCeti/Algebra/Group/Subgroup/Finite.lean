@@ -20,12 +20,20 @@ is an isomorphism onto `K`. This is how a finite presentation is recognised as a
 group: an order bound on the presented group, compared with the order of the image of the
 presentation map, upgrades that map to `MonoidHom.mulEquivOfRangeEq`.
 
+The intersection `H ⊓ K` of two subgroups can be read as a subgroup of `K` or of `H`, and the
+two readings have the same order (`Subgroup.card_subgroupOf_comm`).
+
 ## Main definitions
 
 * `Subgroup.fintypeOfFinite`: the `Fintype` structure `Fintype.ofFinite` on the elements of a
   finite subgroup.
 * `MonoidHom.mulEquivOfRangeEq`: a homomorphism from a finite group onto a subgroup `K` with at
   least as many elements, as an isomorphism with `K`.
+
+## Main results
+
+* `Subgroup.card_lt_card_of_ne_top`: a proper subgroup of a finite group has strictly smaller
+  cardinality than the group.
 -/
 
 public section
@@ -42,6 +50,18 @@ variable {G : Type*} [Group G]
 @[instance_reducible, expose]
 noncomputable def fintypeOfFinite (H : Subgroup G) [Finite H] : Fintype H :=
   Fintype.ofFinite H
+
+/-- The intersection `H ⊓ K`, read in `K` or in `H`, has the same order either way. -/
+theorem card_subgroupOf_comm (H K : Subgroup G) :
+    Nat.card (H.subgroupOf K) = Nat.card (K.subgroupOf H) := by
+  rw [← card_subtype K, ← card_subtype H, subgroupOf_map_subtype, subgroupOf_map_subtype, inf_comm]
+
+/-- A proper subgroup `H` of a finite group `G` has strictly smaller cardinality. -/
+theorem card_lt_card_of_ne_top [Finite G] (H : Subgroup G)
+    (hH : H ≠ ⊤) : Nat.card H < Nat.card G := by
+  have hlt : Nat.card H < Nat.card (⊤ : Subgroup G) :=
+    Subgroup.card_lt_of_lt hH.lt_top
+  rwa [Subgroup.card_top] at hlt
 
 end Subgroup
 

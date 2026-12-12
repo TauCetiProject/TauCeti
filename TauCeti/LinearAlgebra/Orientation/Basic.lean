@@ -26,7 +26,9 @@ compatibility under linear equivalences.
   of linear equivalences carries their sides to the same orientations.
 * `Orientation.map_reindex`: transport along a linear equivalence commutes with reindexing.
 * `Orientation.reindex_trans`: reindexing along a composite is the composite of the reindexings.
-* `Orientation.reindex_finCongr_reindex_finCongr`: two successive casts of the index type compose.
+* `Orientation.reindex_finCongr_reindex_finCongr` and
+  `Orientation.reindex_finCongr_eq_iff`: two successive casts of the index type compose, and
+  reindexing along a cast moves across an equality.
 * `Orientation.map_units_smul`, `Orientation.reindex_units_smul`: transport and reindexing commute
   with scaling by units.
 * `Orientation.map_eq_map_iff_det_mul_pos`: `f` and `g` transport `x` to the same orientation
@@ -38,6 +40,8 @@ compatibility under linear equivalences.
   `Orientation.eq_or_eq_neg_of_card_eq_finrank`, and
   `Orientation.ne_iff_eq_neg_of_card_eq_finrank`: the finite-dimensional facts about orientation
   transport and equality, valid without finite-dimensionality (the index type is then empty).
+* `Orientation.nonempty_of_card_eq_finrank`: a finite-dimensional space has an orientation indexed
+  by any type of its dimension.
 * `Orientation.map_smulOfNeZero_of_pos`: scaling by a positive scalar fixes every orientation.
 * `Orientation.intCast_units_smul_eq_ite`: an integer unit acts by retention or reversal.
 * `Orientation.intCast_units_smul_injective`: the two signs give distinct orientations.
@@ -121,6 +125,14 @@ theorem Orientation.reindex_finCongr_reindex_finCongr {m n k : ℕ} (h : m = n) 
     Orientation.reindex R M (finCongr h') (Orientation.reindex R M (finCongr h) x) =
       Orientation.reindex R M (finCongr (h.trans h')) x := by
   subst h h'
+  simp [finCongr_refl, Orientation.reindex_refl]
+
+/-- Reindexing along `finCongr h` moves between the two sides of an equality via `h.symm`. -/
+theorem Orientation.reindex_finCongr_eq_iff {m n : ℕ} (h : m = n)
+    (x : Orientation R M (Fin m)) (y : Orientation R M (Fin n)) :
+    Orientation.reindex R M (finCongr h) x = y ↔
+      x = Orientation.reindex R M (finCongr h.symm) y := by
+  subst h
   simp [finCongr_refl, Orientation.reindex_refl]
 
 /-- Transporting an orientation along a linear equivalence commutes with scaling by a unit. -/
@@ -232,6 +244,12 @@ theorem Orientation.ne_iff_eq_neg_of_card_eq_finrank (x₁ x₂ : Orientation R 
     (h : Fintype.card ι = finrank R M) : x₁ ≠ x₂ ↔ x₁ = -x₂ :=
   ⟨fun hn ↦ (eq_or_eq_neg_of_card_eq_finrank x₁ x₂ h).resolve_left hn, fun he ↦
     he.symm ▸ (Module.Ray.ne_neg_self x₂).symm⟩
+
+/-- A finite-dimensional space has an orientation indexed by any type of its dimension. -/
+theorem Orientation.nonempty_of_card_eq_finrank [FiniteDimensional R M]
+    (h : Fintype.card ι = finrank R M) : Nonempty (Orientation R M ι) := by
+  classical
+  exact ⟨((Module.finBasisOfFinrankEq R M h.symm).reindex (Fintype.equivFin ι).symm).orientation⟩
 
 /-- When the index type has cardinality equal to the `finrank`, two linear equivalences `S` and `T`
 transport an orientation to the same orientation if and only if `S.trans T.symm` has positive

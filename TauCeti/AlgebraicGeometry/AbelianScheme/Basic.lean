@@ -13,6 +13,7 @@ public import Mathlib.CategoryTheory.Monoidal.Cartesian.Over
 public import TauCeti.AlgebraicGeometry.Geometrically.Integral
 public import TauCeti.AlgebraicGeometry.Geometrically.Irreducible
 public import TauCeti.AlgebraicGeometry.Morphisms.OverTensorUnit
+import TauCeti.AlgebraicGeometry.Morphisms.FinitePresentation.Basic
 
 /-!
 # Abelian schemes
@@ -199,9 +200,18 @@ def homMk {A B : AbelianScheme S} (f : A.toOver ⟶ B.toOver)
     (mul_f : μ[A.toOver] ≫ f = (f ⊗ₘ f) ≫ μ[B.toOver] := by cat_disch) : A ⟶ B :=
   InducedCategory.homMk (Grp.homMk'' f one_f mul_f)
 
+/-- The forgetful functor from abelian schemes to their underlying group schemes over `S`. -/
+@[expose] def toGrpFunctor : AbelianScheme S ⥤ Grp (Over S) :=
+  inducedFunctor (fun A : AbelianScheme S ↦ Grp.mk A.toOver)
+
+/-- The underlying group scheme is the group object on `A.toOver`. -/
+@[simp]
+lemma toGrpFunctor_obj (A : AbelianScheme S) : toGrpFunctor.obj A = Grp.mk A.toOver :=
+  (rfl)
+
 /-- The forgetful functor from abelian schemes over `S` to schemes over `S`. -/
 @[expose] def toOverFunctor : AbelianScheme S ⥤ Over S :=
-  inducedFunctor (fun A : AbelianScheme S ↦ Grp.mk A.toOver) ⋙ Grp.forget (Over S)
+  toGrpFunctor ⋙ Grp.forget (Over S)
 
 @[simp]
 lemma toOverFunctor_obj (A : AbelianScheme S) : toOverFunctor.obj A = A.toOver :=
@@ -211,11 +221,11 @@ lemma toOverFunctor_obj (A : AbelianScheme S) : toOverFunctor.obj A = A.toOver :
 abbrev toOverHom {A B : AbelianScheme S} (f : A ⟶ B) : A.toOver ⟶ B.toOver :=
   toOverFunctor.map f
 
-/-- `toOverHom` is definitionally the underlying-morphism projection through the induced category
-and `Grp`. -/
-private lemma toOverHom_def {A B : AbelianScheme S} (f : A ⟶ B) :
-    toOverHom f = f.hom.hom.hom :=
-  rfl
+/-- Forgetting the group structure from `toGrpFunctor.map f` recovers `toOverHom f`. -/
+@[simp]
+lemma toGrpFunctor_map_hom_hom {A B : AbelianScheme S} (f : A ⟶ B) :
+    (toGrpFunctor.map f).hom.hom = toOverHom f :=
+  (rfl)
 
 /-- `toOverHom` sends the identity homomorphism to the identity over `S`. Not a simp lemma:
 `toOverHom` is reducible, so `Functor.map_id` and `toOverFunctor_obj` already prove it. -/
@@ -229,9 +239,57 @@ lemma toOverHom_comp {A B C : AbelianScheme S} (f : A ⟶ B) (g : B ⟶ C) :
     toOverHom (f ≫ g) = toOverHom f ≫ toOverHom g :=
   toOverFunctor.map_comp f g
 
+/-- A morphism over `S` between abelian schemes, in particular a homomorphism, is locally of
+finite presentation. -/
+instance locallyOfFinitePresentation_left {A B : AbelianScheme S} (f : A.toOver ⟶ B.toOver) :
+    LocallyOfFinitePresentation f.left := by
+  have : LocallyOfFinitePresentation (f.left ≫ B.toOver.hom) := by
+    rw [Over.w f]
+    infer_instance
+  exact locallyOfFinitePresentation_of_comp f.left B.toOver.hom
+
+/-- A morphism over `S` between abelian schemes, in particular a homomorphism, is proper. -/
+instance isProper_left {A B : AbelianScheme S} (f : A.toOver ⟶ B.toOver) : IsProper f.left := by
+  have : IsProper (f.left ≫ B.toOver.hom) := by
+    rw [Over.w]
+    exact A.isProper
+  exact IsProper.of_comp _ B.toOver.hom
+
+/-! The underlying scheme morphism of `toGrpFunctor.map f` is `(toOverHom f).left`
+(`toGrpFunctor_map_hom_hom`); the following instances transfer its properties, so that the
+group-scheme API applies to `toGrpFunctor.map f`. -/
+
+/-- The underlying morphism of the group-scheme homomorphism `toGrpFunctor.map f` is locally of
+finite presentation. -/
+instance locallyOfFinitePresentation_toGrpFunctor_map_hom_hom_left {A B : AbelianScheme S}
+    (f : A ⟶ B) : LocallyOfFinitePresentation (toGrpFunctor.map f).hom.hom.left :=
+  inferInstanceAs (LocallyOfFinitePresentation (toOverHom f).left)
+
+/-- The underlying morphism of the group-scheme homomorphism `toGrpFunctor.map f` is proper. -/
+instance isProper_toGrpFunctor_map_hom_hom_left {A B : AbelianScheme S} (f : A ⟶ B) :
+    IsProper (toGrpFunctor.map f).hom.hom.left :=
+  inferInstanceAs (IsProper (toOverHom f).left)
+
+/-- Flatness of `(toOverHom f).left` transfers to the group-scheme homomorphism
+`toGrpFunctor.map f`. -/
+instance flat_toGrpFunctor_map_hom_hom_left {A B : AbelianScheme S} (f : A ⟶ B)
+    [Flat (toOverHom f).left] : Flat (toGrpFunctor.map f).hom.hom.left :=
+  inferInstanceAs (Flat (toOverHom f).left)
+
+/-- Surjectivity of `(toOverHom f).left` transfers to the group-scheme homomorphism
+`toGrpFunctor.map f`. -/
+instance surjective_toGrpFunctor_map_hom_hom_left {A B : AbelianScheme S} (f : A ⟶ B)
+    [Surjective (toOverHom f).left] : Surjective (toGrpFunctor.map f).hom.hom.left :=
+  inferInstanceAs (Surjective (toOverHom f).left)
+
+/-- The underlying group scheme of an abelian scheme is separated over the base, being proper. -/
+instance isSeparated_toGrpFunctor_obj_X_hom (A : AbelianScheme S) :
+    IsSeparated (toGrpFunctor.obj A).X.hom :=
+  inferInstanceAs (IsSeparated A.toOver.hom)
+
 /-- The underlying morphism of a homomorphism of abelian schemes preserves the group law. -/
 instance {A B : AbelianScheme S} (f : A ⟶ B) : IsMonHom (toOverHom f) :=
-  toOverHom_def f ▸ inferInstance
+  toGrpFunctor_map_hom_hom f ▸ (toGrpFunctor.map f).hom.isMonHom_hom
 
 /-- A homomorphism of abelian schemes preserves the zero section. -/
 @[reassoc]
@@ -267,18 +325,19 @@ lemma toOverHom_homMk {A B : AbelianScheme S} (f : A.toOver ⟶ B.toOver)
     toOverHom (homMk f one_f mul_f) = f :=
   (rfl)
 
+/-- Forgetting a homomorphism of abelian schemes to its underlying morphism over `S` is
+faithful. -/
+instance : (toOverFunctor (S := S)).Faithful := by
+  have : (toGrpFunctor (S := S)).Faithful := InducedCategory.faithful _
+  unfold toOverFunctor
+  infer_instance
+
 /-- Two homomorphisms of abelian schemes are equal when their underlying scheme morphisms are
 equal. -/
 @[ext]
 lemma hom_ext {A B : AbelianScheme S} {f g : A ⟶ B}
-    (h : (toOverHom f).left = (toOverHom g).left) : f = g := by
-  simp only [toOverHom_def] at h
-  exact InducedCategory.hom_ext (Grp.hom_ext _ _ (Over.OverMorphism.ext h))
-
-/-- Forgetting a homomorphism of abelian schemes to its underlying morphism over `S` is
-faithful. -/
-instance : (toOverFunctor (S := S)).Faithful where
-  map_injective h := hom_ext (congrArg Over.Hom.left h)
+    (h : (toOverHom f).left = (toOverHom g).left) : f = g :=
+  toOverFunctor.map_injective (Over.OverMorphism.ext h)
 
 /-- Two homomorphisms of abelian schemes with the same underlying morphism over `S` are equal. -/
 lemma toOverHom_injective {A B : AbelianScheme S} {f g : A ⟶ B}
@@ -308,6 +367,21 @@ lemma toOverHom_homEquivIsMonHom_symm_apply {A B : AbelianScheme S}
     toOverHom ((homEquivIsMonHom A B).symm g) = g.val :=
   (rfl)
 
+/-- Construct an isomorphism of abelian schemes from an isomorphism of the underlying schemes over
+`S` that preserves the group law. -/
+def isoMk {A B : AbelianScheme S} (e : A.toOver ≅ B.toOver) [IsMonHom e.hom] : A ≅ B :=
+  InducedCategory.isoMk (Grp.mkIso' e)
+
+@[simp]
+lemma toOverHom_isoMk_hom {A B : AbelianScheme S} (e : A.toOver ≅ B.toOver) [IsMonHom e.hom] :
+    toOverHom (isoMk e).hom = e.hom :=
+  (rfl)
+
+@[simp]
+lemma toOverHom_isoMk_inv {A B : AbelianScheme S} (e : A.toOver ≅ B.toOver) [IsMonHom e.hom] :
+    toOverHom (isoMk e).inv = e.inv :=
+  (rfl)
+
 /-- The base-change functor along `f : T ⟶ S`, sending an abelian scheme `A` to `A.baseChange f`
 and a homomorphism to its pullback. -/
 @[expose] def baseChangeFunctor (f : T ⟶ S) : AbelianScheme S ⥤ AbelianScheme T where
@@ -325,6 +399,14 @@ lemma baseChangeFunctor_obj (f : T ⟶ S) (A : AbelianScheme S) :
 @[simp]
 lemma toOverHom_baseChangeFunctor_map (f : T ⟶ S) {A B : AbelianScheme S} (g : A ⟶ B) :
     toOverHom ((baseChangeFunctor f).map g) = (Over.pullback f).map (toOverHom g) :=
+  (rfl)
+
+/-- The base change of a homomorphism, as a homomorphism of group schemes, is its image under the
+pullback functor on group objects. -/
+@[simp]
+lemma toGrpFunctor_map_baseChangeFunctor_map (f : T ⟶ S) {A B : AbelianScheme S} (g : A ⟶ B) :
+    toGrpFunctor.map ((baseChangeFunctor f).map g) =
+      (Over.pullback f).mapGrp.map (toGrpFunctor.map g) :=
   (rfl)
 
 end

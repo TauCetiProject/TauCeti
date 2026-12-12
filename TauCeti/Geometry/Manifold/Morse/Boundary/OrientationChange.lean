@@ -31,20 +31,26 @@ in the boundary of `p` changes by one sign for each of `p` and `q` in the revers
 `𝔬'` is the conjugate of the boundary for `𝔬` by the involution `Finsupp.signReversal` of the
 chains negating the coefficients on the reversal set
 (`TauCeti.IsAdaptedPseudoGradient.signedMorseBoundary_eq_signReversal_comp`, and its graded form
-`TauCeti.IsAdaptedPseudoGradient.signedMorseBoundaryAt_eq_signReversal_comp`). In particular the
-integral boundary squares to zero for one choice of orientation data exactly when it does for any
-other.
+`TauCeti.IsAdaptedPseudoGradient.signedMorseBoundaryAt_eq_signReversal_comp`). In particular a
+boundary coefficient vanishes for one choice of orientation data exactly when it does for any other
+(`TauCeti.IsAdaptedPseudoGradient.signedMorseBoundaryCoeff_eq_zero_iff_eq_zero`), and the integral
+boundary squares to zero for one choice exactly when it does for any other.
 
-When the boundaries square to zero, the sign reversals are therefore the components of an
-isomorphism of integral Morse chain complexes
-(`TauCeti.IsAdaptedPseudoGradient.signedMorseComplexIso`), and so of their homologies, through
-`HomologicalComplex.homologyMapIso`. These isomorphisms form a transitive system: the one from a
-choice of orientation data to itself is the identity
-(`TauCeti.IsAdaptedPseudoGradient.signedMorseComplexIso_self`), and the one from `𝔬` to `𝔬''` is the
-composite of those from `𝔬` to `𝔬'` and from `𝔬'` to `𝔬''`
-(`TauCeti.IsAdaptedPseudoGradient.signedMorseComplexIso_trans`), because the reversal sets do
-(`TauCeti.MorseOrientation.mem_reversalSet_iff_xor`). So the integral Morse homology of `(f, X)` is
-determined, up to canonical isomorphism, by `f` and `X` alone.
+For a Morse–Smale pseudo-gradient the sign reversals are therefore the components of an isomorphism
+of integral Morse chain complexes
+(`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.signedMorseComplexIso`), and so of their homologies,
+through `HomologicalComplex.homologyMapIso`. These isomorphisms form a transitive system: the one
+from a choice of orientation data to itself is the identity
+(`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.signedMorseComplexIso_self`), and the one from `𝔬` to
+`𝔬''` is the composite of those from `𝔬` to `𝔬'` and from `𝔬'` to `𝔬''`
+(`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.signedMorseComplexIso_trans`), because the reversal
+sets do (`TauCeti.MorseOrientation.mem_reversalSet_iff_xor`). So the integral Morse homology of
+`(f, X)` is determined, up to canonical isomorphism, by `f` and `X` alone.
+
+Equivalently, `𝔬'` is obtained from `𝔬` by transporting its orientations into the charts of `𝔬'`
+(`TauCeti.MorseOrientation.transport`), which keeps the integral boundary
+(`TauCeti.IsAdaptedPseudoGradient.signedMorseBoundary_transport`), and then reversing them on the
+reversal set (`TauCeti.MorseOrientation.transport_reverse_reversalSet`).
 
 When the charts agree, the reversal set of `𝔬` and `𝔬.reverse S` is `S`
 (`TauCeti.MorseOrientation.reversalSet_reverse`), and the conjugation above is
@@ -52,27 +58,38 @@ When the charts agree, the reversal set of `𝔬` and `𝔬.reverse S` is `S`
 
 ## Main definitions
 
+* `TauCeti.MorseOrientation.transport`: the orientations of `𝔬` carried into the Morse charts of
+  `𝔬'`.
 * `TauCeti.MorseOrientation.reversalSet`: the critical points at which two choices of orientation
   data orient the unstable manifold oppositely.
-* `TauCeti.IsAdaptedPseudoGradient.signedMorseComplexIso`: the isomorphism of integral Morse chain
-  complexes for two choices of orientation data.
+* `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.signedMorseComplexIso`: the isomorphism of
+  integral Morse chain complexes for two choices of orientation data.
 
 ## Main results
 
+* `TauCeti.MorseOrientation.transport_reverse_reversalSet`: the orientations of `𝔬`, transported
+  into the charts of `𝔬'` and reversed on the reversal set, are those of `𝔬'`.
+* `TauCeti.IsAdaptedPseudoGradient.signedMorseBoundary_transport`: transporting orientation data
+  keeps the integral boundary.
 * `TauCeti.MorseOrientation.mem_reversalSet_iff_xor`: reversal sets compose by symmetric
   difference.
+* `TauCeti.MorseOrientation.augmentationSign_reversalSet` and
+  `TauCeti.MorseOrientation.signedMorseAugmentation_eq_comp_signReversal`: the augmentation signs
+  and the augmentation for two choices of orientation data.
 * `TauCeti.IsAdaptedPseudoGradient.signedMorseBoundaryCoeff_reversalSet`: the boundary
   coefficients for two choices of orientation data.
+* `TauCeti.IsAdaptedPseudoGradient.signedMorseBoundaryCoeff_eq_zero_iff_eq_zero`: whether a
+  boundary coefficient vanishes does not depend on the orientation data.
 * `TauCeti.IsAdaptedPseudoGradient.signedMorseBoundary_eq_signReversal_comp` and
   `TauCeti.IsAdaptedPseudoGradient.signedMorseBoundaryAt_eq_signReversal_comp`: the boundaries for
   two choices of orientation data are conjugate.
 * `signedMorseBoundary_comp_signedMorseBoundary_eq_zero_iff_eq_zero`, in the namespace
   `TauCeti.IsAdaptedPseudoGradient`: whether the integral boundary squares to zero does not depend
   on the orientation data.
-* `TauCeti.IsAdaptedPseudoGradient.signedMorseComplexIso_self`,
-  `TauCeti.IsAdaptedPseudoGradient.signedMorseComplexIso_trans` and
-  `TauCeti.IsAdaptedPseudoGradient.signedMorseComplexIso_symm`: the isomorphisms form a transitive
-  system.
+* `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.signedMorseComplexIso_self`,
+  `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.signedMorseComplexIso_trans` and
+  `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.signedMorseComplexIso_symm`: the isomorphisms form a
+  transitive system.
 
 ## References
 
@@ -160,6 +177,98 @@ theorem reversalSet_reverse (S : Set (criticalPoints 𝓘(ℝ, E) f)) [Decidable
   · simpa [hp] using (Module.Ray.ne_neg_self (𝔬.orientation p)).symm
   · simp [hp]
 
+variable (𝔬 𝔬') in
+/-- **Transport of orientation data to other Morse charts.** The orientation data with the Morse
+charts of `𝔬'` and, at each critical point `p`, the orientation of `𝔬` carried along the change of
+negative coordinates `(𝔬.chart p).negativeChange (𝔬'.chart p)` from the chart of `𝔬` to that of
+`𝔬'`. Both orient the unstable manifold of `p` in the same way, so the integral boundary does not
+change (`TauCeti.IsAdaptedPseudoGradient.signedMorseBoundaryCoeff_transport`). -/
+-- The body is exposed: the type of `orientation` depends on `chart`, and stating
+-- `transport_orientation` needs `(𝔬.transport 𝔬').chart` to reduce to `𝔬'.chart`.
+@[expose]
+noncomputable def transport : MorseOrientation f X where
+  chart := 𝔬'.chart
+  coord_mfderiv_chart := 𝔬'.coord_mfderiv_chart
+  orientation p := Orientation.map _ ((𝔬.chart p).negativeChange (𝔬'.chart p)) (𝔬.orientation p)
+
+variable (𝔬 𝔬') in
+/-- Transported orientation data have the Morse charts of the target data. -/
+@[simp]
+theorem transport_chart : (𝔬.transport 𝔬').chart = 𝔬'.chart :=
+  rfl
+
+variable (𝔬 𝔬') in
+/-- The orientation of the transported data at `p` is the orientation of `𝔬` carried along the
+change of negative coordinates. -/
+@[simp]
+theorem transport_orientation (p : criticalPoints 𝓘(ℝ, E) f) :
+    (𝔬.transport 𝔬').orientation p =
+      Orientation.map _ ((𝔬.chart p).negativeChange (𝔬'.chart p)) (𝔬.orientation p) :=
+  rfl
+
+variable (𝔬 𝔬') in
+/-- **Two choices of orientation data differ by a transport and a reversal**: reversing the
+orientations of `𝔬`, transported into the Morse charts of `𝔬'`, at the points of the reversal
+set gives `𝔬'`, since two orientations of a finite-dimensional real vector space are equal or
+opposite. -/
+theorem transport_reverse_reversalSet [DecidablePred (· ∈ 𝔬.reversalSet 𝔬')] :
+    (𝔬.transport 𝔬').reverse (𝔬.reversalSet 𝔬') = 𝔬' := by
+  -- `reverse_eq_mk` reverses on the reversal set itself, with another decidability instance.
+  classical
+  convert (𝔬.transport 𝔬').reverse_eq_mk 𝔬'.orientation
+  · exact mem_reversalSet_iff
+  · rfl
+
+/-! ### The augmentation -/
+
+variable (𝔬 𝔬') in
+/-- **Transporting orientation data keeps the augmentation signs.** -/
+@[simp]
+theorem augmentationSign_transport (q : criticalPoints 𝓘(ℝ, E) f) :
+    (𝔬.transport 𝔬').augmentationSign q = 𝔬.augmentationSign q := by
+  by_cases hq : manifoldMorseIndex 𝓘(ℝ, E) f q = 0
+  · have : IsEmpty (Fin (manifoldMorseIndex 𝓘(ℝ, E) f q)) := by rw [hq]; infer_instance
+    rw [augmentationSign_of_morseIndex_eq_zero _ hq, augmentationSign_of_morseIndex_eq_zero _ hq]
+    -- The transported data have the charts of `𝔬'` and the orientations of `𝔬` carried along
+    -- the changes of negative coordinates, by definition (`transport_chart`,
+    -- `transport_orientation`). Carrying the basis of the chart of `𝔬` along with them keeps the
+    -- sign; and with an empty index type every basis has the positive orientation, so the sign
+    -- does not depend on the basis.
+    exact congrArg Units.val <| (Orientation.signBasis_eq_of_orientation_eq _
+      ((Module.finBasisOfFinrankEq ℝ _ (𝔬.chart q).finrank_negativeWeight_fun).map
+        ((𝔬.chart q).negativeChange (𝔬'.chart q)))
+      (Module.finBasisOfFinrankEq ℝ _ (𝔬'.chart q).finrank_negativeWeight_fun)
+      (by rw [Module.Basis.orientation_isEmpty, Module.Basis.orientation_isEmpty])).trans
+        (Orientation.signBasis_map _ _ _)
+  · simp [hq]
+
+variable (𝔬 𝔬') in
+/-- **Changing the orientation data changes the augmentation signs** at the critical points of the
+reversal set. -/
+theorem augmentationSign_reversalSet [DecidablePred (· ∈ 𝔬.reversalSet 𝔬')]
+    (q : criticalPoints 𝓘(ℝ, E) f) :
+    𝔬'.augmentationSign q = (if q ∈ 𝔬.reversalSet 𝔬' then -1 else 1) * 𝔬.augmentationSign q := by
+  conv_lhs => rw [← transport_reverse_reversalSet 𝔬 𝔬']
+  rw [augmentationSign_reverse, augmentationSign_transport]
+
+variable (𝔬 𝔬') in
+/-- **Transporting orientation data keeps the augmentation.** -/
+@[simp]
+theorem signedMorseAugmentation_transport (R : Type*) [Ring R] :
+    (𝔬.transport 𝔬').signedMorseAugmentation R = 𝔬.signedMorseAugmentation R :=
+  Finsupp.lhom_ext fun q a ↦ by
+    rw [signedMorseAugmentation_single, signedMorseAugmentation_single, augmentationSign_transport]
+
+variable (𝔬 𝔬') in
+/-- **Changing the orientation data composes the augmentation with the sign reversal** of the
+chains on the reversal set. -/
+theorem signedMorseAugmentation_eq_comp_signReversal (R : Type*) [Ring R]
+    [DecidablePred (· ∈ 𝔬.reversalSet 𝔬')] :
+    𝔬'.signedMorseAugmentation R =
+      𝔬.signedMorseAugmentation R ∘ₗ (Finsupp.signReversal R (𝔬.reversalSet 𝔬')).toLinearMap := by
+  conv_lhs => rw [← transport_reverse_reversalSet 𝔬 𝔬']
+  rw [signedMorseAugmentation_reverse, signedMorseAugmentation_transport]
+
 variable [IsManifold 𝓘(ℝ, E) ∞ M] [CompactSpace M] [T2Space M]
 
 /-- **Reversal sets compose by symmetric difference.** For three choices of orientation data, a
@@ -207,6 +316,37 @@ namespace IsAdaptedPseudoGradient
 variable [IsManifold 𝓘(ℝ, E) ∞ M] [CompactSpace M] [T2Space M]
   {hX : IsAdaptedPseudoGradient f X} {𝔬 𝔬' : MorseOrientation f X} {hf : IsMorse 𝓘(ℝ, E) f}
 
+variable (hf) in
+include hf in
+/-- **Transporting orientation data keeps the boundary coefficients**: the signed counts of
+trajectories do not depend on the Morse charts, once the orientations are carried along the
+changes of negative coordinates. -/
+@[simp]
+theorem signedMorseBoundaryCoeff_transport (p q : criticalPoints 𝓘(ℝ, E) f) :
+    hX.signedMorseBoundaryCoeff (𝔬.transport 𝔬') p q = hX.signedMorseBoundaryCoeff 𝔬 p q := by
+  by_cases hpq : manifoldMorseIndex 𝓘(ℝ, E) f p = manifoldMorseIndex 𝓘(ℝ, E) f q + 1
+  · rw [signedMorseBoundaryCoeff_of_morseIndex_eq_add_one hpq,
+      signedMorseBoundaryCoeff_of_morseIndex_eq_add_one hpq]
+    exact signedTrajectoryCount_map_negativeChange (𝔬.coord_mfderiv_chart p)
+      (𝔬'.coord_mfderiv_chart p) (𝔬.coord_mfderiv_chart q) (𝔬'.coord_mfderiv_chart q) hf _ _ hpq
+  · simp [hpq]
+
+/-- **Transporting orientation data keeps the integral boundary.** -/
+@[simp]
+theorem signedMorseBoundary_transport (R : Type*) [Ring R] :
+    hX.signedMorseBoundary (𝔬.transport 𝔬') hf R = hX.signedMorseBoundary 𝔬 hf R :=
+  Finsupp.lhom_ext fun p a ↦ Finsupp.ext fun q ↦ by
+    rw [signedMorseBoundary_single_apply, signedMorseBoundary_single_apply,
+      signedMorseBoundaryCoeff_transport hf]
+
+/-- **Transporting orientation data keeps the graded integral boundary.** -/
+@[simp]
+theorem signedMorseBoundaryAt_transport (R : Type*) [Ring R] (n : ℕ) :
+    hX.signedMorseBoundaryAt (𝔬.transport 𝔬') hf R n = hX.signedMorseBoundaryAt 𝔬 hf R n :=
+  Finsupp.lhom_ext fun p a ↦ Finsupp.ext fun q ↦ by
+    rw [signedMorseBoundaryAt_single_apply, signedMorseBoundaryAt_single_apply,
+      signedMorseBoundaryCoeff_transport hf]
+
 variable (𝔬 𝔬' hf) in
 include hf in
 /-- **Changing the orientation data changes the signs of the boundary coefficients.** For two
@@ -239,7 +379,7 @@ theorem signedMorseBoundary_eq_signReversal_comp (R : Type*) [Ring R]
       (Finsupp.signReversal R (𝔬.reversalSet 𝔬')).toLinearMap ∘ₗ hX.signedMorseBoundary 𝔬 hf R ∘ₗ
         (Finsupp.signReversal R (𝔬.reversalSet 𝔬')).toLinearMap :=
   Finsupp.lhom_ext fun p a ↦ Finsupp.ext fun q ↦ by
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe]
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
     rw [Finsupp.signReversal_single, Finsupp.signReversal_apply, signedMorseBoundary_single_apply,
       signedMorseBoundary_single_apply, signedMorseBoundaryCoeff_reversalSet 𝔬 𝔬' hf]
     split_ifs <;> simp
@@ -256,7 +396,7 @@ theorem signedMorseBoundaryAt_eq_signReversal_comp (R : Type*) [Ring R]
         hX.signedMorseBoundaryAt 𝔬 hf R n ∘ₗ
           (Finsupp.signReversal R {p | ↑p ∈ 𝔬.reversalSet 𝔬'}).toLinearMap :=
   Finsupp.lhom_ext fun p a ↦ Finsupp.ext fun q ↦ by
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe]
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
     rw [Finsupp.signReversal_single, Finsupp.signReversal_apply, signedMorseBoundaryAt_single_apply,
       signedMorseBoundaryAt_single_apply, signedMorseBoundaryCoeff_reversalSet 𝔬 𝔬' hf]
     split_ifs <;> simp_all
@@ -274,24 +414,36 @@ theorem signedMorseBoundary_comp_signedMorseBoundary_eq_zero_iff_eq_zero (R : Ty
     LinearMap.ext fun c ↦ by
       rw [LinearEquiv.conjRingEquiv_apply_apply, Finsupp.signReversal_symm,
         signedMorseBoundary_eq_signReversal_comp 𝔬 𝔬' hf, LinearMap.comp_apply,
-        LinearMap.comp_apply, LinearEquiv.coe_coe]
+        LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
   rw [h, ← Module.End.mul_eq_comp, ← Module.End.mul_eq_comp, ← map_mul,
     map_eq_zero_iff _ (RingEquiv.injective _)]
 
+variable (𝔬 𝔬' hf) in
+include hf in
+/-- **Whether a boundary coefficient vanishes does not depend on the orientation data**: changing
+the orientation data changes each coefficient of the integral boundary at most by a sign
+(`TauCeti.IsAdaptedPseudoGradient.signedMorseBoundaryCoeff_reversalSet`). -/
+theorem signedMorseBoundaryCoeff_eq_zero_iff_eq_zero (p q : criticalPoints 𝓘(ℝ, E) f) :
+    hX.signedMorseBoundaryCoeff 𝔬' p q = 0 ↔ hX.signedMorseBoundaryCoeff 𝔬 p q = 0 := by
+  classical
+  rw [signedMorseBoundaryCoeff_reversalSet 𝔬 𝔬' hf]
+  split_ifs <;> simp
+
 /-! ### The isomorphism of integral Morse chain complexes -/
 
-variable {R : Type*} [Ring R]
-  (hsq : hX.signedMorseBoundary 𝔬 hf R ∘ₗ hX.signedMorseBoundary 𝔬 hf R = 0)
-  (hsq' : hX.signedMorseBoundary 𝔬' hf R ∘ₗ hX.signedMorseBoundary 𝔬' hf R = 0)
+namespace IsMorseSmale
 
-/-- **The integral Morse complex does not depend on the orientation data.** For two choices `𝔬`
-and `𝔬'` of orientation data for which the integral Morse boundary squares to zero, the integral
-Morse chain complexes are isomorphic. In each degree the isomorphism negates the coefficients of
-the critical points of the reversal set of `𝔬` and `𝔬'`
-(`TauCeti.IsAdaptedPseudoGradient.signedMorseComplexIso_hom_f_apply`). It induces an isomorphism of
-integral Morse homologies through `HomologicalComplex.homologyMapIso`. -/
+variable (h : hX.IsMorseSmale) {R : Type*} [Ring R]
+
+variable (𝔬 𝔬' hf R) in
+/-- **The integral Morse complex does not depend on the orientation data.** For a Morse–Smale
+pseudo-gradient and two choices `𝔬` and `𝔬'` of orientation data, the integral Morse chain complexes
+are isomorphic. In each degree the isomorphism negates the coefficients of the critical points of
+the reversal set of `𝔬` and `𝔬'`
+(`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.signedMorseComplexIso_hom_f_apply`). It induces an
+isomorphism of integral Morse homologies through `HomologicalComplex.homologyMapIso`. -/
 noncomputable def signedMorseComplexIso [DecidablePred (· ∈ 𝔬.reversalSet 𝔬')] :
-    hX.signedMorseComplex 𝔬 hf R hsq ≅ hX.signedMorseComplex 𝔬' hf R hsq' :=
+    h.signedMorseComplex 𝔬 hf R ≅ h.signedMorseComplex 𝔬' hf R :=
   HomologicalComplex.Hom.isoOfComponents
     (fun n ↦ (Finsupp.signReversal R {p : {p : criticalPoints 𝓘(ℝ, E) f //
       manifoldMorseIndex 𝓘(ℝ, E) f p = n} | ↑p ∈ 𝔬.reversalSet 𝔬'}).toModuleIso) <| by
@@ -304,7 +456,7 @@ noncomputable def signedMorseComplexIso [DecidablePred (· ∈ 𝔬.reversalSet 
     change hX.signedMorseBoundaryAt 𝔬' hf R n (Finsupp.signReversal R _ c) =
       Finsupp.signReversal R _ (hX.signedMorseBoundaryAt 𝔬 hf R n c)
     rw [signedMorseBoundaryAt_eq_signReversal_comp 𝔬 𝔬' hf R n, LinearMap.comp_apply,
-      LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.coe_coe,
+      LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.coe_toLinearMap,
       Finsupp.signReversal_signReversal]
 
 variable [DecidablePred (· ∈ 𝔬.reversalSet 𝔬')]
@@ -313,7 +465,7 @@ variable [DecidablePred (· ∈ 𝔬.reversalSet 𝔬')]
 @[simp]
 theorem signedMorseComplexIso_hom_f_apply (n : ℕ)
     (c : {p : criticalPoints 𝓘(ℝ, E) f // manifoldMorseIndex 𝓘(ℝ, E) f p = n} →₀ R) :
-    (hX.signedMorseComplexIso hsq hsq').hom.f n c = Finsupp.signReversal R
+    (h.signedMorseComplexIso 𝔬 𝔬' hf R).hom.f n c = Finsupp.signReversal R
       {p : {p : criticalPoints 𝓘(ℝ, E) f // manifoldMorseIndex 𝓘(ℝ, E) f p = n} |
         ↑p ∈ 𝔬.reversalSet 𝔬'} c :=
   (rfl)
@@ -323,7 +475,7 @@ the reversal set. -/
 @[simp]
 theorem signedMorseComplexIso_inv_f_apply (n : ℕ)
     (c : {p : criticalPoints 𝓘(ℝ, E) f // manifoldMorseIndex 𝓘(ℝ, E) f p = n} →₀ R) :
-    (hX.signedMorseComplexIso hsq hsq').inv.f n c = Finsupp.signReversal R
+    (h.signedMorseComplexIso 𝔬 𝔬' hf R).inv.f n c = Finsupp.signReversal R
       {p : {p : criticalPoints 𝓘(ℝ, E) f // manifoldMorseIndex 𝓘(ℝ, E) f p = n} |
         ↑p ∈ 𝔬.reversalSet 𝔬'} c :=
   -- The inverse component is the inverse of the sign reversal, which is the sign reversal.
@@ -332,7 +484,7 @@ theorem signedMorseComplexIso_inv_f_apply (n : ℕ)
 /-- **The orientation-change isomorphism from orientation data to themselves is the identity.** -/
 @[simp]
 theorem signedMorseComplexIso_self [DecidablePred (· ∈ 𝔬.reversalSet 𝔬)] :
-    hX.signedMorseComplexIso hsq hsq = Iso.refl _ := by
+    h.signedMorseComplexIso 𝔬 𝔬 hf R = Iso.refl _ := by
   ext n : 2
   refine ModuleCat.hom_ext (LinearMap.ext fun c ↦ ?_)
   -- The component in degree `n` is, by definition, the sign reversal of the graded chains on the
@@ -341,16 +493,13 @@ theorem signedMorseComplexIso_self [DecidablePred (· ∈ 𝔬.reversalSet 𝔬)
     (S := {p : {p : criticalPoints 𝓘(ℝ, E) f // manifoldMorseIndex 𝓘(ℝ, E) f p = n} |
       ↑p ∈ 𝔬.reversalSet 𝔬}) fun p hp ↦ by simp at hp) c
 
-variable (hX) in
-include hX in
 /-- **The orientation-change isomorphisms compose.** For three choices `𝔬`, `𝔬'` and `𝔬''` of
 orientation data, the isomorphism from `𝔬` to `𝔬'` followed by that from `𝔬'` to `𝔬''` is the
 isomorphism from `𝔬` to `𝔬''`. -/
 theorem signedMorseComplexIso_trans {𝔬'' : MorseOrientation f X}
-    (hsq'' : hX.signedMorseBoundary 𝔬'' hf R ∘ₗ hX.signedMorseBoundary 𝔬'' hf R = 0)
     [DecidablePred (· ∈ 𝔬'.reversalSet 𝔬'')] [DecidablePred (· ∈ 𝔬.reversalSet 𝔬'')] :
-    hX.signedMorseComplexIso hsq hsq' ≪≫ hX.signedMorseComplexIso hsq' hsq'' =
-      hX.signedMorseComplexIso hsq hsq'' := by
+    h.signedMorseComplexIso 𝔬 𝔬' hf R ≪≫ h.signedMorseComplexIso 𝔬' 𝔬'' hf R =
+      h.signedMorseComplexIso 𝔬 𝔬'' hf R := by
   ext n : 2
   refine ModuleCat.hom_ext (LinearMap.ext fun c ↦ ?_)
   -- The components in degree `n` are, by definition, sign reversals of the graded chains, which
@@ -364,11 +513,9 @@ theorem signedMorseComplexIso_trans {𝔬'' : MorseOrientation f X}
       ↑p ∈ 𝔬.reversalSet 𝔬''})
     fun _ ↦ MorseOrientation.mem_reversalSet_iff_xor hX hf) c
 
-variable (hX) in
-include hX in
 /-- **The orientation-change isomorphisms are inverse to each other.** -/
 theorem signedMorseComplexIso_symm [DecidablePred (· ∈ 𝔬'.reversalSet 𝔬)] :
-    (hX.signedMorseComplexIso hsq hsq').symm = hX.signedMorseComplexIso hsq' hsq := by
+    (h.signedMorseComplexIso 𝔬 𝔬' hf R).symm = h.signedMorseComplexIso 𝔬' 𝔬 hf R := by
   ext n : 2
   refine ModuleCat.hom_ext (LinearMap.ext fun c ↦ ?_)
   -- The components in degree `n` are, by definition, inverse sign reversals of the graded chains
@@ -380,6 +527,8 @@ theorem signedMorseComplexIso_symm [DecidablePred (· ∈ 𝔬'.reversalSet 𝔬
       (T := {p : {p : criticalPoints 𝓘(ℝ, E) f // manifoldMorseIndex 𝓘(ℝ, E) f p = n} |
         ↑p ∈ 𝔬'.reversalSet 𝔬})
       fun _ ↦ by rw [MorseOrientation.reversalSet_comm hX hf])) c
+
+end IsMorseSmale
 
 end IsAdaptedPseudoGradient
 

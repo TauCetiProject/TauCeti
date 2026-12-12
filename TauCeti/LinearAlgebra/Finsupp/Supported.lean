@@ -45,6 +45,8 @@ A finitely generated submodule of `ℕ →₀ M` consists of functions supported
 * `Finsupp.map_mem_supported_of_map_single_eq_smul_single`: an operator
   `single j 1 ↦ c j • single (σ j) 1` maps `supported R R s` into `supported R R t` when `c j`
   vanishes whenever `σ` moves `j ∈ s` out of `t`.
+* `Finsupp.supported_induction`: induction on `supported M R s`, from zero and the vectors
+  `single a m` with `a ∈ s` through sums.
 * `Finsupp.map_eq_self_of_forall_single_eq`: a linear map fixing the basis vectors over `s` fixes
   `supported M R s`.
 * `Finsupp.op_smul_single_one`, `Finsupp.map_single_eq_op_smul`: in the right `A`-module
@@ -54,6 +56,10 @@ A finitely generated submodule of `ℕ →₀ M` consists of functions supported
   right-linear map out of `ℕ →₀ A` acts as the matrix of its values on `single k 1`, `k < n`.
 * `Finsupp.sum_mul_single_apply`: the sum `∑ j : Fin n, w j * single k a j` is `w k * a` when
   `k < n` and `0` otherwise.
+* `Finsupp.mem_supported_of_apply_eq_sum`, `Finsupp.filter_of_apply_eq_sum`: a map of free
+  modules given by matrix coefficients preserves the functions supported on a set that no nonzero
+  coefficient leaves, and commutes with filtering by a predicate that no nonzero coefficient
+  crosses.
 * `Submodule.FG.exists_le_supported_Iio`: a finitely generated submodule of `ℕ →₀ M` is
   supported on some initial segment.
 * `Finsupp.exists_support_map_subset_range`: a linear map `(ℕ →₀ M) →ₗ[R] (ℕ →₀ N)` from a
@@ -197,6 +203,24 @@ theorem map_mem_supported_of_map_single_eq_smul_single {s : Set α} {t : Set β}
   · rw [hc j hj h, zero_smul, smul_zero]
     exact zero_mem _
 
+variable {R} in
+/-- **Induction on the functions supported on a set.** A property holds for every function in
+`supported M R s` when it holds for zero and for the vectors `single a m` with `a ∈ s`, and is
+preserved by sums. -/
+@[elab_as_elim]
+theorem supported_induction [AddCommMonoid M] [Module R M] {s : Set α}
+    {motive : (v : α →₀ M) → v ∈ supported M R s → Prop}
+    (zero : motive 0 (zero_mem _))
+    (add : ∀ v w hv hw, motive v hv → motive w hw → motive (v + w) (add_mem hv hw))
+    (single : ∀ (a : α) (ha : a ∈ s) (m : M), motive (single a m) (single_mem_supported R m ha))
+    {v : α →₀ M} (hv : v ∈ supported M R s) : motive v hv := by
+  induction v using Finsupp.induction with
+  | zero => exact zero
+  | single_add a m f ha hm ih =>
+    have hsub := (mem_supported R _).1 hv
+    rw [support_single_add ha hm, Finset.coe_cons, Set.insert_subset_iff] at hsub
+    exact add _ _ _ _ (single a hsub.1 m) (ih ((mem_supported R f).2 hsub.2))
+
 end Finsupp
 
 namespace Finsupp
@@ -227,6 +251,46 @@ theorem map_apply_eq_sum_of_mem_supported {β : Type*} (f : (ℕ →₀ A) →�
   rw [map_sum, finsetSum_apply, ← Finset.sum_range fun k ↦ f (single k 1) b * x k]
   refine Finset.sum_congr rfl fun k _ ↦ ?_
   rw [map_single_eq_op_smul, smul_apply, op_smul_eq_mul]
+
+end Finsupp
+
+namespace Finsupp
+
+variable {α R : Type*} [Semiring R] {f : (α →₀ R) → α →₀ R} {k : α → α → R}
+
+/-- A map of free modules with matrix coefficients `k x y` maps the functions supported on `s` to
+functions supported on `s`, when no nonzero coefficient leads out of `s`. -/
+theorem mem_supported_of_apply_eq_sum (hf : ∀ v y, f v y = v.sum fun x a => a * k x y)
+    {s : Set α} (hs : ∀ x ∈ s, ∀ y, k x y ≠ 0 → y ∈ s) {v : α →₀ R}
+    (hv : v ∈ supported R R s) : f v ∈ supported R R s := by
+  rw [mem_supported']
+  intro y hy
+  rw [hf, Finsupp.sum]
+  refine Finset.sum_eq_zero fun x hx => ?_
+  rw [not_ne_iff.mp (mt (hs x ((mem_supported _ _).mp hv hx) y) hy), mul_zero]
+
+/-- A map of free modules with matrix coefficients `k x y` commutes with restricting a function to
+the points satisfying `p`, when no nonzero coefficient joins a point satisfying `p` to one that
+does not. -/
+theorem filter_of_apply_eq_sum (hf : ∀ v y, f v y = v.sum fun x a => a * k x y)
+    {p : α → Prop} [DecidablePred p] (hk : ∀ x y, k x y ≠ 0 → (p x ↔ p y))
+    (v : α →₀ R) : f (v.filter p) = (f v).filter p := by
+  have hk' (x y : α) (hxy : ¬(p x ↔ p y)) : k x y = 0 :=
+    not_imp_comm.mp (hk x y) hxy
+  ext y
+  rw [filter_apply, hf, hf, sum_of_support_subset _ (s := v.support)
+    (by rw [support_filter]; exact Finset.filter_subset _ _) _ fun _ _ => zero_mul _, Finsupp.sum]
+  split_ifs with hy
+  · refine Finset.sum_congr rfl fun x _ => ?_
+    rw [filter_apply]
+    split_ifs with hx
+    · rfl
+    · rw [zero_mul, hk' x y (fun h => hx (h.mpr hy)), mul_zero]
+  · refine Finset.sum_eq_zero fun x _ => ?_
+    rw [filter_apply]
+    split_ifs with hx
+    · rw [hk' x y (fun h => hy (h.mp hx)), mul_zero]
+    · rw [zero_mul]
 
 end Finsupp
 

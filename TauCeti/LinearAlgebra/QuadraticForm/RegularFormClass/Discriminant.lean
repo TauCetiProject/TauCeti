@@ -10,6 +10,7 @@ public import TauCeti.FieldTheory.SquareClassGroup.Multiplicative
 public import TauCeti.LinearAlgebra.QuadraticForm.Diagonal.Basic
 public import TauCeti.LinearAlgebra.QuadraticForm.Hyperbolic
 public import TauCeti.LinearAlgebra.QuadraticForm.RegularFormClass.Semiring
+import TauCeti.LinearAlgebra.QuadraticForm.Matrix
 
 /-!
 # The discriminant and the signed discriminant of a regular quadratic form
@@ -51,12 +52,17 @@ is killed by two.
   product is `(-1)^{mn(mn-1)/2} d(q)^n d(r)^m`.
 * `TauCeti.discr_formClass_eq_squareClass`: the discriminant of a regular form is the square
   class of its Gram determinant in any basis.
+* `QuadraticForm.discr_formClass_eq_squareClass_of_eq_bilin_div_two`: for a quadratic form
+  `Q x = B x x / 2` with `B` symmetric, its discriminant is the square class of the Gram
+  determinant of `B` divided by `2` to the rank.
 * `TauCeti.RegularFormClass.discr_mk_rankOne_mul` and
   `TauCeti.RegularFormClass.signedDiscr_mk_rankOne_mul`: scaling by `a` adds
   `m • squareClass a` to the (signed) discriminant of a class of rank `m`.
 * `TauCeti.RegularFormClass.discr_mk_rankOne_mul_of_even` and
   `TauCeti.RegularFormClass.signedDiscr_mk_rankOne_mul_of_even`: scaling a class of even rank
   leaves its (signed) discriminant unchanged.
+* `TauCeti.RegularFormClass.discr_mk_rankOne_mul_of_odd`: scaling a class of odd rank by `a`
+  adds `squareClass a` to its discriminant.
 * `TauCeti.RegularFormClass.discr_mk_rankOne_add`: adjoining the line `⟨a⟩` adds
   `squareClass a` to the discriminant.
 * `TauCeti.RegularFormClass.eq_one_of_rank_eq_one_of_discr_eq_zero`: a rank-one class of trivial
@@ -205,6 +211,15 @@ theorem discr_mk_rankOne_mul_of_even (a : Kˣ) {x : RegularFormClass K}
   rw [discr_mk_rankOne_mul, hk, ← two_mul, mul_nsmul',
     ZModModule.char_nsmul_eq_zero 2 (k • squareClass a)]
   exact zero_add (discr x)
+
+/-- **Scaling a class of odd rank** by a unit `a` adds `squareClass a` to its discriminant. -/
+theorem discr_mk_rankOne_mul_of_odd (a : Kˣ) {x : RegularFormClass K}
+    (hx : Odd x.rank) :
+    discr (Quotient.mk (regularFormSetoid K) ⟨1, fun _ => a⟩ * x) = squareClass a + discr x := by
+  obtain ⟨k, hk⟩ := hx
+  rw [discr_mk_rankOne_mul, hk, add_nsmul, mul_nsmul',
+    ZModModule.char_nsmul_eq_zero 2 (k • squareClass a), one_nsmul]
+  exact congrArg (· + discr x) (zero_add (squareClass a))
 
 /-- **Adjoining a line**: `d(⟨a⟩ ⊥ q) = squareClass a + d(q)`. -/
 theorem discr_mk_rankOne_add (a : Kˣ) (x : RegularFormClass K) :
@@ -421,6 +436,24 @@ theorem discr_formClass_eq_squareClass {V : Type v} [AddCommGroup V] [Module K V
   refine ⟨Units.mk0 _ hc, Units.ext ?_⟩
   simp only [Units.val_mul, Units.coe_prod, Units.val_mk0, hdiscr]
   ring
+
+/-- If `Q x = B x x / 2` for a symmetric pairing `B`, the discriminant of the regular
+form `Q` is the square class of the Gram determinant of `B` divided by `2` to the rank. -/
+theorem _root_.QuadraticForm.discr_formClass_eq_squareClass_of_eq_bilin_div_two
+    {V : Type v} [AddCommGroup V] [Module K V] [FiniteDimensional K V]
+    {ι : Type*} [Fintype ι] [DecidableEq ι] (Q : QuadraticForm K V) (hQ : Q.Nondegenerate)
+    {B : LinearMap.BilinForm K V} (hB : B.IsSymm) (h : ∀ x, Q x = B x x / 2)
+    (b : Module.Basis ι K V) {u : Kˣ}
+    (hu : (u : K) = (LinearMap.BilinForm.toMatrix b B).det / (2 : K) ^ Fintype.card ι) :
+    RegularFormClass.discr (formClass Q hQ) = squareClass u := by
+  have hpolar : Q.polarBilin = B := by
+    have : NeZero (2 : K) := ⟨Invertible.ne_zero _⟩
+    ext x y
+    simp only [polarBilin_apply_apply, polar, h]
+    rw [← sub_div, ← sub_div, ← hB.polarization]
+  apply discr_formClass_eq_squareClass Q hQ b
+  rw [hu, ← hpolar, det_toMatrix_polarBilin,
+    mul_div_cancel_left₀ _ (pow_ne_zero _ (Invertible.ne_zero (2 : K)))]
 
 /-- The signed discriminant of a regular form is computed by any of its diagonalizations. -/
 theorem signedDiscr_formClass {V : Type v} [AddCommGroup V] [Module K V]

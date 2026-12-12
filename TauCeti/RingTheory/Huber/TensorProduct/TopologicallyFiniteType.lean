@@ -94,7 +94,7 @@ the two factors. -/
 theorem isTopologicallyFiniteType_inl (h : IsTopologicallyFiniteType (algebraMap A C)) :
     IsTopologicallyFiniteType (inl A B C) := by
   have hq : IsOpenQuotientMap (comm A C B).toRingHom := by
-    rw [RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom]
+    rw [RingEquiv.toRingHom_eq_coe, RingHom.coe_coe]
     exact (isHomeomorph_comm A C B).isOpenQuotientMap
   have h' := (isTopologicallyFiniteType_inr h).comp_isOpenQuotientMap hq
   convert h' using 1
@@ -132,11 +132,8 @@ theorem isTopologicallyFiniteType_inr {S : Pair A} {T : Pair C} (U : Pair B)
       algebraMap A C := by
     rw [← hfA, ← hcomm, Hom.toRingHom_comp, Hom.toRingHom_weightedCompletionHom]
   have hidA : (Hom.id U).toRingHom.comp (algebraMap A B) = algebraMap A B := by simp
-  have hofW : (ofWeighted S U hW).IsQuotientMapping := by
-    refine Hom.isQuotientMapping_of_comp_eq_id (g := toWeighted S U hW hplus) ?_
-      (ofWeighted_comp_toWeighted S U hW hplus)
-    rw [toRingHom_ofWeighted, RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom]
-    exact (CompletedTensor.isHomeomorph_weightedRestrictedEquiv_symm B hW).isOpenQuotientMap
+  have hofW : (ofWeighted S U hW).IsQuotientMapping :=
+    Hom.isQuotientMapping_of_comp_eq_id (ofWeighted_comp_toWeighted S U hW hplus)
   have hmap : (map (RingHom.id A) π (Hom.id U) hπA hidA).IsQuotientMapping :=
     isQuotientMapping_map π (Hom.id U) hπA hidA hπ (Hom.isQuotientMapping_id U)
   refine Hom.isTopologicallyFiniteType_iff.mpr ⟨k, fun i ↦ algebraMap A B '' W i,

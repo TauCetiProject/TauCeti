@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Function.LpSpace.DomAct.Continuous
-public import Mathlib.MeasureTheory.Function.StronglyMeasurable.Lp
 public import TauCeti.MeasureTheory.Function.Lp.LeftTranslation
 public import TauCeti.MeasureTheory.Function.StronglyMeasurable.InnerRegular
 public import TauCeti.MeasureTheory.Group.ModularCharacter
@@ -56,6 +55,7 @@ No σ-finiteness of `μ` and no countability of `G` is assumed.
 * `MeasureTheory.Lp.coeFn_modularInversion`, `MeasureTheory.Lp.coeFn_rightTranslation`: the
   pointwise formulas, almost everywhere.
 * `MeasureTheory.Lp.modularInversion_modularInversion`: the modular inversion is an involution.
+* `MeasureTheory.Lp.modularInversion_star`: the modular inversion commutes with pointwise `star`.
 * `MeasureTheory.Lp.leftTranslation_rightTranslation`: left and right translations commute.
 * `MeasureTheory.Lp.modularInversion_le_modularInversion_iff`,
   `MeasureTheory.Lp.rightTranslation_le_rightTranslation_iff`: the modular inversion and right
@@ -70,8 +70,8 @@ No σ-finiteness of `μ` and no countability of `G` is assumed.
   supported continuous function is the class of `x ↦ c(x) • f x⁻¹`.
 * `MeasureTheory.Lp.continuous_rightTranslation_apply`: right translation is strongly continuous
   for `p < ∞`, so `R_(g⁻¹) f → f` as `g → 1` (`MeasureTheory.Lp.tendsto_rightTranslation_inv`).
-* `MeasureTheory.Lp.integrable_smul_rightTranslation_inv`: the weighted orbit
-  `z ↦ k z • R_(z⁻¹) h` of `h ∈ L¹` is integrable for an integrable weight `k`.
+* `MeasureTheory.Lp.integrable_smul_rightTranslation_inv`: for `1 ≤ p < ∞`, the weighted orbit
+  `z ↦ k z • R_(z⁻¹) h` of `h ∈ Lᵖ` is integrable for an integrable scalar weight `k`.
 * `MeasureTheory.eLpNorm_comp_mul_right_of_regular`: the unweighted right translate satisfies
   `‖f (· * g)‖_p = c(g)^(1/p) ‖f‖_p`.
 * `MeasureTheory.MemLp.tendsto_eLpNorm_comp_mul_right_sub_of_regular`: `‖f (· * g) - f‖_p → 0`
@@ -162,40 +162,45 @@ end TauCeti
 namespace MeasureTheory
 
 /-- The weighted inversion `x ↦ c(x)^(1/p) • f x⁻¹` of an `Lᵖ` function is in `Lᵖ`, for a regular
-Haar measure. -/
-theorem MemLp.modularCharacter_rpow_smul_comp_inv {f : G → E} (hf : MemLp f p μ) :
+Haar measure and a nonzero exponent. -/
+theorem MemLp.modularCharacter_rpow_smul_comp_inv {f : G → E} (hp : p ≠ 0) (hf : MemLp f p μ) :
     MemLp (fun x => (modularCharacter x : ℝ) ^ p.toReal⁻¹ • f x⁻¹) p μ :=
-  memLp_iff.2 <| (eLpNorm_modularCharacter_rpow_smul_comp_inv hf.aestronglyMeasurable).trans_lt
-    (memLp_iff.1 hf)
+  (memLp_iff_eLpNorm_of_ne_zero hp).2 <|
+    (eLpNorm_modularCharacter_rpow_smul_comp_inv hf.aestronglyMeasurable).trans_lt
+      hf.eLpNorm_lt_top
 
 namespace Lp
 
 variable (μ p) (𝕜 : Type*) [NormedRing 𝕜] [Module 𝕜 E] [IsBoundedSMul 𝕜 E]
-  [SMulCommClass ℝ 𝕜 E]
+  [SMulCommClass ℝ 𝕜 E] [Fact (1 ≤ p)]
+
+private theorem memLp_modularCharacter_rpow_smul_comp_inv (f : Lp E p μ) :
+    MemLp (fun x => (modularCharacter x : ℝ) ^ p.toReal⁻¹ • f x⁻¹) p μ :=
+  (Lp.memLp f).modularCharacter_rpow_smul_comp_inv (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne'
 
 /-- The modular inversion as a linear map, before its involutivity is proved. -/
 private def modularInversionₗ : Lp E p μ →ₗ[𝕜] Lp E p μ where
-  toFun f := (Lp.memLp f).modularCharacter_rpow_smul_comp_inv.toLp _
+  toFun f := (memLp_modularCharacter_rpow_smul_comp_inv μ p f).toLp _
   map_add' f f' := by
     refine Lp.ext ?_
-    filter_upwards [MemLp.coeFn_toLp (Lp.memLp (f + f')).modularCharacter_rpow_smul_comp_inv,
-      Lp.coeFn_add (MemLp.toLp _ (Lp.memLp f).modularCharacter_rpow_smul_comp_inv)
-        (MemLp.toLp _ (Lp.memLp f').modularCharacter_rpow_smul_comp_inv),
-      MemLp.coeFn_toLp (Lp.memLp f).modularCharacter_rpow_smul_comp_inv,
-      MemLp.coeFn_toLp (Lp.memLp f').modularCharacter_rpow_smul_comp_inv,
+    filter_upwards [MemLp.coeFn_toLp (memLp_modularCharacter_rpow_smul_comp_inv μ p (f + f')),
+      Lp.coeFn_add (MemLp.toLp _ (memLp_modularCharacter_rpow_smul_comp_inv μ p f))
+        (MemLp.toLp _ (memLp_modularCharacter_rpow_smul_comp_inv μ p f')),
+      MemLp.coeFn_toLp (memLp_modularCharacter_rpow_smul_comp_inv μ p f),
+      MemLp.coeFn_toLp (memLp_modularCharacter_rpow_smul_comp_inv μ p f'),
       (quasiMeasurePreserving_inv_of_regular μ).ae (Lp.coeFn_add f f')] with x h h' hf hf' hadd
     rw [h, h', Pi.add_apply, hf, hf', hadd, Pi.add_apply, smul_add]
   map_smul' k f := by
     refine Lp.ext ?_
-    filter_upwards [MemLp.coeFn_toLp (Lp.memLp (k • f)).modularCharacter_rpow_smul_comp_inv,
-      Lp.coeFn_smul k (MemLp.toLp _ (Lp.memLp f).modularCharacter_rpow_smul_comp_inv),
-      MemLp.coeFn_toLp (Lp.memLp f).modularCharacter_rpow_smul_comp_inv,
+    filter_upwards [MemLp.coeFn_toLp (memLp_modularCharacter_rpow_smul_comp_inv μ p (k • f)),
+      Lp.coeFn_smul k (MemLp.toLp _ (memLp_modularCharacter_rpow_smul_comp_inv μ p f)),
+      MemLp.coeFn_toLp (memLp_modularCharacter_rpow_smul_comp_inv μ p f),
       (quasiMeasurePreserving_inv_of_regular μ).ae (Lp.coeFn_smul k f)] with x h h' hf hsmul
     rw [h, RingHom.id_apply, h', Pi.smul_apply, hf, hsmul, Pi.smul_apply, smul_comm]
 
 private theorem coeFn_modularInversionₗ (f : Lp E p μ) :
     modularInversionₗ μ p 𝕜 f =ᵐ[μ] fun x => (modularCharacter x : ℝ) ^ p.toReal⁻¹ • f x⁻¹ :=
-  MemLp.coeFn_toLp (Lp.memLp f).modularCharacter_rpow_smul_comp_inv
+  MemLp.coeFn_toLp (memLp_modularCharacter_rpow_smul_comp_inv μ p f)
 
 private theorem modularInversionₗ_involutive :
     Function.Involutive (modularInversionₗ (E := E) μ p 𝕜) :=
@@ -204,8 +209,6 @@ private theorem modularInversionₗ_involutive :
       (quasiMeasurePreserving_inv_of_regular μ).ae (coeFn_modularInversionₗ μ p 𝕜 f)]
       with x h h'
     rw [h, h', inv_inv, smul_smul, modularCharacter_rpow_mul_inv, one_smul]
-
-variable [Fact (1 ≤ p)]
 
 /-- The **modular inversion** `(J f)(x) = c(x)^(1/p) • f x⁻¹` on `Lp E p μ` for a regular Haar
 measure `μ`, where `c` is the modular character and `1/∞ = 0`. It is a linear isometric
@@ -381,14 +384,14 @@ theorem tendsto_rightTranslation_inv (hp : p ≠ ∞) (f : Lp E p μ) :
   simpa only [Function.comp_def, inv_one, map_one, LinearIsometryEquiv.coe_one, id_eq]
     using ((continuous_rightTranslation_apply (𝕜 := 𝕜) hp f).comp continuous_inv).tendsto 1
 
-/-- For an integrable weight `k` and `h ∈ L¹(G, μ)`, the weighted orbit `z ↦ k z • R_(z⁻¹) h` is
-integrable; its integral is the convolution `h ⋆ k` when `E = ℝ`. -/
-theorem integrable_smul_rightTranslation_inv {k : G → ℝ} (hk : Integrable k μ) (h : Lp E 1 μ) :
-    Integrable (fun z => k z • rightTranslation μ 1 ℝ z⁻¹ h) μ := by
-  refine (hk.norm.mul_const ‖h‖).mono' (hk.aefinStronglyMeasurable.aestronglyMeasurable_smul
-    ((continuous_rightTranslation_apply ENNReal.one_ne_top h).comp continuous_inv))
-    (.of_forall fun z => ?_)
-  rw [norm_smul, LinearIsometryEquiv.norm_map]
+/-- For an integrable scalar weight `k : G → 𝕜` and `h ∈ Lᵖ(G, μ; E)` (`1 ≤ p < ∞`), the weighted
+right-translate orbit `z ↦ k z • R_(z⁻¹) h` is `μ`-integrable; on `L¹(G, μ; 𝕜)` its integral is
+the convolution `h ⋆ k`. -/
+theorem integrable_smul_rightTranslation_inv (hp : p ≠ ∞) {k : G → 𝕜} (hk : Integrable k μ)
+    (h : Lp E p μ) :
+    Integrable (fun z => k z • rightTranslation μ p 𝕜 z⁻¹ h) μ :=
+  hk.smul_bdd_of_continuous ‖h‖ ((continuous_rightTranslation_apply (𝕜 := 𝕜) hp h).comp
+    continuous_inv) (.of_forall fun _ => (LinearIsometryEquiv.norm_map _ _).le)
 
 /-- Modular inversion commutes with pointwise `star` on `Lᵖ`. -/
 theorem modularInversion_star [StarAddMonoid E] [NormedStarGroup E] [StarModule ℝ E]
@@ -443,9 +446,11 @@ theorem eLpNorm_comp_mul_right_of_regular (f : G → E) (g : G) (p : ℝ≥0∞)
 omit [NormedSpace ℝ E] in
 /-- The unweighted right translate of an `Lᵖ` function is in `Lᵖ`. -/
 theorem MemLp.comp_mul_right_of_regular {f : G → E} (hf : MemLp f p μ) (g : G) :
-    MemLp (fun x => f (x * g)) p μ :=
-  memLp_iff.2 <| (eLpNorm_comp_mul_right_of_regular f g p).trans_lt <|
-    ENNReal.mul_lt_top ENNReal.coe_lt_top hf
+    MemLp (fun x => f (x * g)) p μ := by
+  have hmap : MemLp f p (μ.map (· * g)) := by
+    rw [map_right_mul_eq_modularCharacter_smul_of_regular]
+    exact hf.smul_measure ENNReal.coe_ne_top
+  exact hmap.comp_of_map (measurable_mul_const g).aemeasurable
 
 omit [NormedSpace ℝ E] in
 /-- A function is in `Lᵖ` exactly when its unweighted right translate is. -/

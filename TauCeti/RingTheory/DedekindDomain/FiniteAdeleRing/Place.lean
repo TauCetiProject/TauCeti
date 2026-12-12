@@ -6,9 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Basic
+public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.MulIndicator
 
 /-!
-# The finite adele ring at a single place
+# The finite adele ring at a single place or a set of places
 
 Let `R` be a Dedekind domain with fraction field `K`. The finite adele ring `𝔸ᶠ = 𝔸ᶠ[R, K]` is the
 restricted product of the completions `K_v = v.adicCompletion K` over the height one primes `v`
@@ -28,15 +29,24 @@ The multiplicative counterpart of `single K v` is Mathlib's
 `IsDedekindDomain.FiniteAdeleRing.ofAdicCompletion`, which puts `1` rather than `0` at the other
 places; it is a closed embedding as well.
 
+For a set `S` of places, possibly infinite or empty, `projectPlaces S` multiplies each
+coordinate of a vector in a power of `𝔸ᶠ` by the indicator
+`IsDedekindDomain.FiniteAdeleRing.indicatorOne S`, keeping the components at `S` and setting the
+others to `0`. This projection is continuous, additive, idempotent and commutes with finite ideles.
+
 ## Main definitions
 
 * `IsDedekindDomain.FiniteAdeleRing.proj`: the projection onto the completion at a finite place.
 * `IsDedekindDomain.FiniteAdeleRing.single`: the finite adeles supported at a single place.
+* `IsDedekindDomain.FiniteAdeleRing.projectPlaces`: projection of an adelic vector onto a set of
+  places.
 
 ## Main results
 
 * `IsDedekindDomain.FiniteAdeleRing.isOpenQuotientMap_proj`: the projection is an open quotient
   map.
+* `IsDedekindDomain.FiniteAdeleRing.proj_surjective`: the projection is surjective, so the finite
+  adele ring is nontrivial when `R` has a height one prime.
 * `IsDedekindDomain.FiniteAdeleRing.image_proj_integralAdeles`: the integral finite adeles project
   onto the local integers.
 * `IsDedekindDomain.FiniteAdeleRing.isClosedEmbedding_single` and
@@ -44,10 +54,18 @@ places; it is a closed embedding as well.
   is the set of finite adeles vanishing away from `v`;
   `IsDedekindDomain.FiniteAdeleRing.isClosedEmbedding_ofAdicCompletion` is the multiplicative
   counterpart.
+* `IsDedekindDomain.FiniteAdeleRing.sum_single_apply`: a finite sum of finite adeles supported at
+  the places of `S` has the prescribed components at `S` and `0` elsewhere.
 * `IsDedekindDomain.FiniteAdeleRing.tendsto_ofAdicCompletion_cofinite`: local integers placed at
   single places tend to `1` in the finite adeles.
 * `IsDedekindDomain.FiniteAdeleRing.single_mem_integralAdeles_iff`: a finite adele supported at
   `v` is integral exactly when its `v`-component is.
+  `IsDedekindDomain.FiniteAdeleRing.single_mem_integralAdeles` states the forward direction as
+  membership in the integral finite adeles.
+* `IsDedekindDomain.FiniteAdeleRing.exists_isUnit_of_forall_mul_mem_integralAdeles_iff`: a
+  finite adele `c` with `c z ∈ Ô ↔ z ∈ Ô` for every finite adele `z` is a unit of the integral
+  finite adeles; `IsDedekindDomain.FiniteAdeleRing.isUnit_of_forall_mul_mem_integralAdeles_iff`
+  states that it is a unit of the finite adeles.
 
 ## References
 
@@ -84,6 +102,72 @@ def proj (v : HeightOneSpectrum R) : FiniteAdeleRing R K →A[K] v.adicCompletio
 @[simp]
 theorem proj_apply (v : HeightOneSpectrum R) (a : FiniteAdeleRing R K) : proj K v a = a v :=
   (rfl)
+
+variable (K) in
+/-- The projection of integral finite adeles onto the integers of one completion. -/
+noncomputable def integralProj (v : HeightOneSpectrum R) :
+    integralAdeles R K →+* v.adicCompletionIntegers K :=
+  (proj K v).toAlgHom.toRingHom.restrict _ _ fun _ ha ↦ mem_integralAdeles.mp ha v
+
+/-- The integral projection reads off the component at its place. -/
+@[simp]
+theorem coe_integralProj_apply (v : HeightOneSpectrum R) (a : integralAdeles R K) :
+    (integralProj K v a : v.adicCompletion K) = (a : FiniteAdeleRing R K) v :=
+  (RingHom.coe_restrict_apply _ _ _ _ a).trans (proj_apply v (a : FiniteAdeleRing R K))
+
+variable (K) in
+/-- The projection of integral finite adeles into the completion at a finite place. -/
+noncomputable def integralCompletionProj (v : HeightOneSpectrum R) :
+    integralAdeles R K →+* v.adicCompletion K :=
+  (v.adicCompletionIntegers K).subtype.comp (integralProj K v)
+
+variable (K) in
+/-- The completion projection is the integral projection followed by the inclusion of the
+completion integers. -/
+theorem integralCompletionProj_eq (v : HeightOneSpectrum R) :
+    integralCompletionProj K v = (v.adicCompletionIntegers K).subtype.comp (integralProj K v) := by
+  unfold integralCompletionProj
+  rfl
+
+/-- The completion projection of an integral adele reads off its component. -/
+@[simp]
+theorem integralCompletionProj_apply (v : HeightOneSpectrum R) (a : integralAdeles R K) :
+    integralCompletionProj K v a = (a : FiniteAdeleRing R K) v := by
+  rw [integralCompletionProj_eq, RingHom.comp_apply, ValuationSubring.subtype_apply,
+    coe_integralProj_apply]
+
+variable (K) in
+/-- Integral finite adeles are the product of the integer rings of their completions. -/
+noncomputable def integralAdelesEquivPi :
+    integralAdeles R K ≃+* ∀ v : HeightOneSpectrum R, v.adicCompletionIntegers K where
+  toFun a v := integralProj K v a
+  invFun x := ⟨integralEmbedding x, by
+    rw [← SetLike.mem_coe, ← range_integralEmbedding]
+    exact ⟨x, rfl⟩⟩
+  left_inv a := Subtype.ext (FiniteAdeleRing.ext K fun v ↦ by simp)
+  right_inv x := funext fun v ↦ Subtype.ext (by simp)
+  map_mul' a b := funext fun v ↦ map_mul (integralProj K v) a b
+  map_add' a b := funext fun v ↦ map_add (integralProj K v) a b
+
+/-- The product equivalence reads off integral projections. -/
+@[simp]
+theorem integralAdelesEquivPi_apply (a : integralAdeles R K) (v : HeightOneSpectrum R) :
+    integralAdelesEquivPi K a v = integralProj K v a := by
+  unfold integralAdelesEquivPi
+  rfl
+
+/-- Assembling a family of local integers recovers each prescribed integral projection. -/
+@[simp]
+theorem integralProj_integralAdelesEquivPi_symm
+    (x : ∀ v : HeightOneSpectrum R, v.adicCompletionIntegers K) (v : HeightOneSpectrum R) :
+    integralProj K v ((integralAdelesEquivPi K).symm x) = x v := by
+  rw [← integralAdelesEquivPi_apply, RingEquiv.apply_symm_apply]
+
+/-- Integral adeles are determined by all their integral projections. -/
+@[ext]
+theorem integralAdeles_ext {a b : integralAdeles R K}
+    (h : ∀ v, integralProj K v a = integralProj K v b) : a = b :=
+  (integralAdelesEquivPi K).injective (funext h)
 
 /-! ### Finite adeles supported at one place -/
 
@@ -152,6 +236,21 @@ theorem single_mul (v : HeightOneSpectrum R) (x : v.adicCompletion K) (a : Finit
     single K v (x * a v) = single K v x * a := by
   rw [mul_comm x, mul_single, mul_comm]
 
+/-- A finite sum of finite adeles supported at single places: the sum over `u ∈ S` of the finite
+adeles supported at `u` with component `x u` has the component `x w` at `w ∈ S` and `0`
+elsewhere. -/
+@[simp]
+theorem sum_single_apply [DecidableEq (HeightOneSpectrum R)]
+    (x : ∀ v : HeightOneSpectrum R, v.adicCompletion K) (S : Finset (HeightOneSpectrum R))
+    (w : HeightOneSpectrum R) :
+    (∑ u ∈ S, single K u (x u)) w = if w ∈ S then x w else 0 := by
+  rw [← proj_apply, map_sum]
+  simp only [proj_apply]
+  split_ifs with hw
+  · rw [Finset.sum_eq_single_of_mem w hw fun u _ hu ↦ single_apply_of_ne hu.symm _,
+      single_apply_self]
+  · exact Finset.sum_eq_zero fun u hu ↦ single_apply_of_ne (ne_of_mem_of_not_mem hu hw).symm _
+
 /-- `single K v` is a closed embedding of the completion at `v` into the finite adele ring. -/
 theorem isClosedEmbedding_single (v : HeightOneSpectrum R) :
     IsClosedEmbedding (single K v) := by
@@ -208,12 +307,22 @@ theorem single_mem_integralAdeles_iff (v : HeightOneSpectrum R) {x : v.adicCompl
   · rw [single_apply_of_ne hw]
     exact zero_mem _
 
+/-- A finite adele supported at `v` whose `v`-component lies in the local integers is an integral
+finite adele. -/
+theorem single_mem_integralAdeles (v : HeightOneSpectrum R) {x : v.adicCompletion K}
+    (hx : x ∈ v.adicCompletionIntegers K) : single K v x ∈ integralAdeles R K :=
+  mem_integralAdeles.2 ((single_mem_integralAdeles_iff v).2 hx)
+
 /-! ### Topological properties of the projection -/
 
 /-- The projection onto the completion at `v` is surjective. -/
 theorem proj_surjective (v : HeightOneSpectrum R) :
     Function.Surjective (proj K v : FiniteAdeleRing R K → v.adicCompletion K) :=
   (leftInverse_proj_single v).surjective
+
+/-- The finite adele ring is nontrivial as soon as `R` has a height one prime. -/
+instance [Nonempty (HeightOneSpectrum R)] : Nontrivial (FiniteAdeleRing R K) :=
+  (proj_surjective (K := K) (Classical.arbitrary (HeightOneSpectrum R))).nontrivial
 
 /-- The projection onto the completion at `v` is an open map. -/
 theorem isOpenMap_proj (v : HeightOneSpectrum R) :
@@ -234,5 +343,135 @@ theorem image_proj_integralAdeles (v : HeightOneSpectrum R) :
     mem_integralAdeles.mpr ((single_mem_integralAdeles_iff v).mpr hx), single_apply_self v x⟩⟩
   rintro ⟨a, ha, rfl⟩
   exact mem_integralAdeles.mp ha v
+
+/-! ### Projection onto a set of places -/
+
+section ProjectPlaces
+
+variable {ι : Type*}
+
+/-- Projection of an adelic vector onto a set of finite places. -/
+noncomputable def projectPlaces (S : Set (HeightOneSpectrum R)) (x : ι → FiniteAdeleRing R K) :
+    ι → FiniteAdeleRing R K := fun i ↦ indicatorOne S * x i
+
+/-- Projection onto `S` is multiplication by the indicator of `S`. -/
+theorem projectPlaces_eq_smul (S : Set (HeightOneSpectrum R)) (x : ι → FiniteAdeleRing R K) :
+    projectPlaces S x = indicatorOne (K := K) S • x := (rfl)
+
+open Classical in
+/-- Projection is computed by keeping the selected components. -/
+@[simp]
+theorem projectPlaces_apply (S : Set (HeightOneSpectrum R)) (x : ι → FiniteAdeleRing R K)
+    (i : ι) (v : HeightOneSpectrum R) :
+    projectPlaces S x i v = if v ∈ S then x i v else 0 := by
+  simp [projectPlaces, mul_apply, indicatorOne_apply]
+
+/-- Projection onto places is continuous, also for an infinite set of places. -/
+@[fun_prop]
+theorem continuous_projectPlaces (S : Set (HeightOneSpectrum R)) :
+    Continuous (projectPlaces (K := K) (ι := ι) S) := by
+  unfold projectPlaces
+  fun_prop
+
+/-- Projecting twice onto the same set of places does not change a vector. -/
+@[simp]
+theorem projectPlaces_projectPlaces (S : Set (HeightOneSpectrum R))
+    (x : ι → FiniteAdeleRing R K) : projectPlaces S (projectPlaces S x) = projectPlaces S x := by
+  ext i v
+  by_cases hv : v ∈ S <;> simp [hv]
+
+/-- Projection is additive. -/
+@[simp]
+theorem projectPlaces_add (S : Set (HeightOneSpectrum R)) (x y : ι → FiniteAdeleRing R K) :
+    projectPlaces S (x + y) = projectPlaces S x + projectPlaces S y := by
+  funext i
+  exact mul_add _ _ _
+
+/-- Projection preserves zero. -/
+@[simp]
+theorem projectPlaces_zero (S : Set (HeightOneSpectrum R)) :
+    projectPlaces (K := K) (ι := ι) S 0 = 0 := by
+  funext _
+  exact mul_zero _
+
+/-- Projection preserves subtraction. -/
+@[simp]
+theorem projectPlaces_sub (S : Set (HeightOneSpectrum R)) (x y : ι → FiniteAdeleRing R K) :
+    projectPlaces S (x - y) = projectPlaces S x - projectPlaces S y := by
+  funext i
+  exact mul_sub _ _ _
+
+/-- The projection onto all places is the identity. -/
+@[simp]
+theorem projectPlaces_univ (x : ι → FiniteAdeleRing R K) : projectPlaces Set.univ x = x := by
+  ext i v
+  simp
+
+/-- The projection onto no places is zero. -/
+@[simp]
+theorem projectPlaces_empty (x : ι → FiniteAdeleRing R K) : projectPlaces ∅ x = 0 := by
+  ext i v
+  simp
+
+/-- Projecting onto `T` and then onto `S` is projecting onto `S ∩ T`. -/
+@[simp]
+theorem projectPlaces_projectPlaces_eq_inter (S T : Set (HeightOneSpectrum R))
+    (x : ι → FiniteAdeleRing R K) :
+    projectPlaces S (projectPlaces T x) = projectPlaces (S ∩ T) x := by
+  simp only [projectPlaces_eq_smul, smul_smul, indicatorOne_mul_indicatorOne]
+
+/-- Projecting onto `T` and then onto a superset `S` of `T` is projecting onto `T`. -/
+theorem projectPlaces_projectPlaces_of_subset {S T : Set (HeightOneSpectrum R)} (h : T ⊆ S)
+    (x : ι → FiniteAdeleRing R K) : projectPlaces S (projectPlaces T x) = projectPlaces T x := by
+  rw [projectPlaces_projectPlaces_eq_inter, Set.inter_eq_right.2 h]
+
+/-- Projecting onto `T` and then onto a set `S` disjoint from `T` gives `0`. -/
+theorem projectPlaces_projectPlaces_of_disjoint {S T : Set (HeightOneSpectrum R)}
+    (h : Disjoint S T) (x : ι → FiniteAdeleRing R K) : projectPlaces S (projectPlaces T x) = 0 := by
+  rw [projectPlaces_projectPlaces_eq_inter, h.inter_eq, projectPlaces_empty]
+
+/-- Projection commutes with multiplication by a finite idele. -/
+@[simp]
+theorem projectPlaces_smul (S : Set (HeightOneSpectrum R)) (t : (FiniteAdeleRing R K)ˣ)
+    (x : ι → FiniteAdeleRing R K) : projectPlaces S (t • x) = t • projectPlaces S x := by
+  funext i
+  -- Units act through their underlying scalars, and projection is multiplication by an idempotent.
+  simp only [projectPlaces, Pi.smul_apply, Units.smul_def, smul_eq_mul]
+  exact mul_left_comm _ _ _
+
+end ProjectPlaces
+
+/-- **A finite adele that preserves `Ô` under multiplication is an integral unit**: if `c z ∈ Ô`
+exactly when `z ∈ Ô`, then `c` is integral and a unit of the integral finite adeles. -/
+theorem exists_isUnit_of_forall_mul_mem_integralAdeles_iff {c : FiniteAdeleRing R K}
+    (h : ∀ z, c * z ∈ integralAdeles R K ↔ z ∈ integralAdeles R K) :
+    ∃ hc : c ∈ integralAdeles R K, IsUnit (⟨c, hc⟩ : integralAdeles R K) := by
+  -- A local component `c_v` that is not a unit of `𝒪_v` gives the non-integral `z` supported
+  -- at `v` with component `c_v⁻¹`, or any `z` supported at `v` when `c_v = 0`.
+  have hc : c ∈ integralAdeles R K := by simpa using (h 1).2 (one_mem _)
+  refine ⟨hc, ?_⟩
+  rw [← isUnit_map_iff (integralAdelesEquivPi K), Pi.isUnit_iff]
+  intro v
+  by_contra hv
+  rw [integralAdelesEquivPi_apply] at hv
+  rcases eq_or_ne (c v) 0 with h0 | h0
+  · -- every `K`-multiple of the adele supported at `v` with component `1` would be integral
+    have h1 : single K v 1 = 0 := eq_zero_of_forall_algebraMap_mul_mem_integralAdeles fun x ↦
+      (h _).1 (by
+        rw [mul_left_comm, ← mul_single v 1 c, h0, zero_mul, map_zero, mul_zero]
+        exact zero_mem _)
+    simpa using congr($h1 v)
+  · have hz := (h (single K v (c v)⁻¹)).1 (by
+      rw [← mul_single, mul_inv_cancel₀ h0]
+      exact single_mem_integralAdeles v (one_mem _))
+    have hmem := (single_mem_integralAdeles_iff v).1 (mem_integralAdeles.1 hz)
+    exact hv (.of_mul_eq_one ⟨_, hmem⟩ (Subtype.ext (by simp [mul_inv_cancel₀ h0])))
+
+/-- **A finite adele that preserves `Ô` under multiplication is a unit**: if `c z ∈ Ô` exactly
+when `z ∈ Ô`, then `c` is a unit of the finite adeles. -/
+theorem isUnit_of_forall_mul_mem_integralAdeles_iff {c : FiniteAdeleRing R K}
+    (h : ∀ z, c * z ∈ integralAdeles R K ↔ z ∈ integralAdeles R K) : IsUnit c :=
+  have ⟨_, hu⟩ := exists_isUnit_of_forall_mul_mem_integralAdeles_iff h
+  hu.map (integralAdeles R K).val
 
 end IsDedekindDomain.FiniteAdeleRing

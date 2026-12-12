@@ -6,6 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Integral.CircleIntegral
+public import Mathlib.Analysis.Analytic.IsolatedZeros
+public import Mathlib.Analysis.SpecialFunctions.NonIntegrable
+public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 public import TauCeti.Analysis.Contour.Curve.Rectangle
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 import TauCeti.Analysis.Contour.Cauchy.Circle
@@ -225,9 +228,8 @@ theorem integral_rectPolygon_eq_sum_circleIntegral
         (Cycle.trace (rectPolygon z₀ w₀).contourCycle) := by
     rw [htrace]
     refine fun ρ hρ z hz ↦ (((differentiableAt_circleIntegral_sub_inv_smul_left
-      ((hfc_r ρ hρ).circleIntegrable hr.le) fun hzs ↦ hfr_out z hz ρ hρ
-        (sphere_subset_closedBall (abs_of_pos hr ▸ hzs))).const_smul
-          (2 * π * I : ℂ)⁻¹).continuousAt.continuousWithinAt)
+      fun hzs ↦ hfr_out z hz ρ hρ (sphere_subset_closedBall (abs_of_pos hr ▸ hzs))).const_smul
+        (2 * π * I : ℂ)⁻¹).continuousAt.continuousWithinAt)
   -- Split the cycle integral of `g` into that of `f` minus those of the exterior integrals.
   have hsplit : Cycle.integral g (rectPolygon z₀ w₀).contourCycle =
       Cycle.integral f (rectPolygon z₀ w₀).contourCycle -

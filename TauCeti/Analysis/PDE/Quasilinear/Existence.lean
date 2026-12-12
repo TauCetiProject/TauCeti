@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.PDE.DirichletProblem
+public import TauCeti.Analysis.PDE.DirichletProblem.Poincare
+import TauCeti.Analysis.PDE.EnergyForm.Poincare
 import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 import TauCeti.Analysis.Convex.SchauderFixedPoint
 import TauCeti.Analysis.PDE.DirichletProblem.ContinuousDependence
@@ -227,6 +228,22 @@ theorem eq_frozenSolution_of_sub_mem_w1p0Submodule_of_forall_energyFormH1_eq
   (existsUnique_frozen hA hAm hAc hΩ g ℓ hv).unique ⟨hug, hu⟩
     (frozenSolution_spec hA hAm hAc hΩ g ℓ hv)
 
+/-- The frozen solution `S v` depends on `v` only through its values almost everywhere on `Ω`. -/
+theorem frozenSolution_congr_ae
+    (hA : ∀ s, UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ (Fin (n + 1))))
+      (fun x => A x s) lam Lam)
+    (hAm : ∀ s, AEStronglyMeasurable (fun x => A x s) (volume.restrict Omega))
+    (hAc : ∀ᵐ x ∂volume.restrict Omega, Continuous (A x))
+    (hΩ : Bornology.IsBounded (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))))
+    (g : W1p volume Omega 2) (ℓ : StrongDual ℝ (W1p0 volume Omega 2))
+    {v v' : EuclideanSpace ℝ (Fin (n + 1)) → ℝ}
+    (hv : AEStronglyMeasurable v (volume.restrict Omega)) (hvv' : v =ᵐ[volume.restrict Omega] v') :
+    frozenSolution A g ℓ v = frozenSolution A g ℓ v' :=
+  eq_frozenSolution_of_sub_mem_w1p0Submodule_of_forall_energyFormH1_eq hA hAm hAc hΩ (hv.congr hvv')
+    (frozenSolution_sub_mem_w1p0Submodule hA hAm hAc hΩ g ℓ hv) fun φ => by
+      rw [← forall_energyFormH1_frozenSolution_eq hA hAm hAc hΩ g ℓ hv φ]
+      exact energyFormH1_congr_ae (hvv'.mono fun x hx => by simp only [hx]) .rfl .rfl _ _
+
 /-- The frozen solution is homogeneous in the data: scaling the boundary values `g` and the
 forcing `ℓ` by `θ` scales the solution of `-div (A(x, v) ∇u) = ℓ`, `u - g ∈ H¹₀(Ω)`, by `θ`. -/
 theorem smul_frozenSolution
@@ -411,8 +428,8 @@ theorem continuous_value_frozenSolution
   refine tendsto_of_subseq_tendsto fun ns hns => ?_
   obtain ⟨ms, -, hms⟩ := (tendstoInMeasure_of_tendsto_Lp (hv.comp hns)).exists_seq_tendsto_ae
   refine ⟨ms, ?_⟩
-  simp only [Function.comp_def, ← W1p.valueL_apply]
-  refine (W1p.valueL.continuous.tendsto _).comp (tendsto_frozenSolution (A' := fun _ => A)
+  simp only [Function.comp_def]
+  refine (W1p.value.continuous.tendsto _).comp (tendsto_frozenSolution (A' := fun _ => A)
     (g' := fun _ => g) (ℓ' := fun _ => ℓ) hA hAm hAc (fun _ => hA) (fun _ => hAm) (fun _ => hAc)
     hΩ (Lp.aestronglyMeasurable v) (fun _ => Lp.aestronglyMeasurable _) ?_ tendsto_const_nhds
     tendsto_const_nhds)
@@ -454,7 +471,7 @@ theorem isCompact_closure_range_value_frozenSolution
     exact (norm_frozenSolution_sub_le hA hAm hAc hball g ℓ (Lp.aestronglyMeasurable v)).trans_lt
       (lt_add_one _)
   refine ⟨W1p0.valueL w, subset_closure ⟨w, mem_ball_zero_iff.2 hw, rfl⟩, ?_⟩
-  rw [W1p0.valueL_apply, Submodule.coe_mk, W1p.value_sub]
+  rw [W1p0.valueL_apply, Submodule.coe_mk, map_sub]
   exact add_sub_cancel _ _
 
 /-- **Existence for the quasilinear Dirichlet problem.** Let `Ω ⊆ ℝⁿ⁺¹` be a bounded open set and

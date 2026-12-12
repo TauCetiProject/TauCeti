@@ -1,0 +1,53 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Algebra.Group.Submonoid.Operations
+
+/-!
+# Ambient values of isomorphisms of submonoids
+
+The equivalence induced by equality of submonoids preserves the ambient value in both
+directions. More generally, an isomorphism of submonoids (or subgroups) that agrees with an
+ambient isomorphism `φ` has inverse agreeing with `φ.symm`. The additive statements apply to
+additive submonoids and subgroups.
+-/
+
+public section
+
+namespace MulEquiv
+
+variable {M : Type*} [Monoid M] {S T : Submonoid M}
+
+/-- The equivalence induced by equality of submonoids preserves ambient values. -/
+@[to_additive (attr := simp)
+  /-- The equivalence induced by equality of additive submonoids preserves ambient values. -/]
+theorem submonoidCongr_apply (h : S = T) (x : S) :
+    ((submonoidCongr h) x : M) = x := by
+  subst h
+  rfl
+
+/-- The inverse equivalence induced by equality of submonoids preserves ambient values. -/
+@[to_additive (attr := simp)
+  /-- The inverse equivalence induced by equality of additive submonoids preserves ambient
+  values. -/]
+theorem submonoidCongr_symm_apply (h : S = T) (x : T) :
+    ((submonoidCongr h).symm x : M) = x := by
+  subst h
+  rfl
+
+/-- An isomorphism `φS : ↥A ≃* ↥B` of multiplicatively closed subsets that agrees with an ambient
+isomorphism `φ` has inverse agreeing with `φ.symm`. -/
+@[to_additive
+  /-- An isomorphism `φS : ↥A ≃+ ↥B` of additively closed subsets that agrees with an ambient
+  isomorphism `φ` has inverse agreeing with `φ.symm`. -/]
+theorem coe_symm_apply_of_coe_apply {G H σ τ : Type*} [Mul G] [Mul H] [SetLike σ G]
+    [SetLike τ H] [MulMemClass σ G] [MulMemClass τ H] (φ : G ≃* H) {A : σ} {B : τ}
+    {φS : A ≃* B} (hφS : ∀ a : A, (φS a : H) = φ a) (b : B) : (φS.symm b : G) = φ.symm b := by
+  apply φ.injective
+  simpa using (hφS (φS.symm b)).symm
+
+end MulEquiv

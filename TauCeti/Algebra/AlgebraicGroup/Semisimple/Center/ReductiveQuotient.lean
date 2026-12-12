@@ -7,12 +7,13 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.Lie
 public import TauCeti.Algebra.AlgebraicGroup.Semisimple.BaseChange
+public import TauCeti.Algebra.AlgebraicGroup.Semisimple.Lie
 public import TauCeti.Algebra.AlgebraicGroup.Center.Lie
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.CenterQuotient
-import TauCeti.Algebra.AlgebraicGroup.Reductive.AlgebraicallyClosed
+import TauCeti.Algebra.AlgebraicGroup.Reductive.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Center.BaseChange
-import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Smooth
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Tangent
+import TauCeti.Algebra.AlgebraicGroup.Smooth.Injective
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.FormallySmooth
 import TauCeti.Algebra.Lie.Solvable.Basic
 import TauCeti.RingTheory.RingHom.FaithfullyFlat
@@ -65,13 +66,9 @@ private theorem semisimple_of_kernel_eq_center_of_isAlgClosed [IsAlgClosed k]
       ← CommHopfAlgCat.lieSubalgebra_kernelHopfIdeal, hker,
       FiniteTypeCommHopfAlgCat.lieSubalgebra_centerDefiningIdeal_eq_center,
       LieAlgebra.radical_eq_center, LieIdeal.mem_toLieSubalgebra]
-  have hsmoothKernel : Algebra.Smooth k
-      (CommHopfAlgCat.quotient G.obj (CommHopfAlgCat.kernelHopfIdeal f)) :=
-    (smoothCommHopfAlgProperty_iff _).mp (smoothCommHopfAlgProperty_of_charZero k _)
   have hsurj : Function.Surjective D :=
     derivationCompLieHom_surjective_of_formallySmooth f.hom
-      ((_root_.CommHopfAlgCat.smooth_iff_algebraSmooth_quotient_kernelHopfIdeal f hf).mpr
-        hsmoothKernel).formallySmooth
+      (f.smooth_of_injective_of_charZero hf.injective).formallySmooth
   have hsolvable : LieAlgebra.IsSolvable D.ker := by
     rw [hDker]
     infer_instance
@@ -103,7 +100,7 @@ theorem semisimple_of_kernel_eq_center
     rw [← CommHopfAlgCat.baseChangeHopfIdeal_kernelHopfIdeal, hker,
       CommHopfAlgCat.baseChangeHopfIdeal_centerDefiningIdeal]
   exact semisimpleCommHopfAlgProperty.of_baseChange
-    (semisimple_of_kernel_eq_center_of_isAlgClosed hG.algebraicClosureBaseChange fK hfK hkerK)
+    (semisimple_of_kernel_eq_center_of_isAlgClosed (hG.baseChange (K := K)) fK hfK hkerK)
 
 /-- The quotient of a reductive group by its center, represented by the Hopf algebra of
 center-coinvariant functions, is semisimple in characteristic zero. -/

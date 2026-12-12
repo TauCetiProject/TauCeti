@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.PositiveDegrees.Basic
 public import Mathlib.Algebra.Group.Submonoid.Operations
 public import Mathlib.Order.PartialSups
+import Mathlib.Algebra.Order.Monoid.Unbundled.Pow
 
 /-!
 # Maps of positive degree data
@@ -71,6 +72,11 @@ theorem map_add (T : PositiveDegreeMap d e) (a b : N) :
 /-- The image of the source positive monoid lies in the target positive monoid. -/
 theorem map_monoid_le (T : PositiveDegreeMap d e) : d.monoid.map T.toAddMonoidHom ≤ e.monoid :=
   AddSubmonoid.map_le_iff_le_comap.mpr fun _ => T.map_mem
+
+/-- The additive map of a positive degree map sends the source positive monoid into the target
+positive monoid. -/
+theorem mapsTo (T : PositiveDegreeMap d e) : Set.MapsTo T.toAddMonoidHom d.monoid e.monoid :=
+  fun _ => T.map_mem
 
 /-- A positive degree map is determined by its additive map and its cutoff modulus. -/
 @[ext]
@@ -144,6 +150,21 @@ theorem comp_id (T : PositiveDegreeMap d e) : T.comp (id d) = T := by
 theorem comp_assoc (V : PositiveDegreeMap f g) (U : PositiveDegreeMap e f)
     (T : PositiveDegreeMap d e) : (V.comp U).comp T = V.comp (U.comp T) := by
   ext <;> rfl
+
+/-- The cutoff modulus as an order homomorphism: the reindexing of truncation towers along
+which a positive degree map induces maps of their inverse limits. -/
+@[expose] def modulusHom (T : PositiveDegreeMap d e) : ℕ →o ℕ :=
+  ⟨T.modulus, T.monotone_modulus⟩
+
+@[simp]
+theorem coe_modulusHom (T : PositiveDegreeMap d e) : ⇑T.modulusHom = T.modulus := (rfl)
+
+@[simp]
+theorem id_modulusHom : (id d).modulusHom = OrderHom.id := (rfl)
+
+@[simp]
+theorem comp_modulusHom (U : PositiveDegreeMap e f) (T : PositiveDegreeMap d e) :
+    (U.comp T).modulusHom = T.modulusHom.comp U.modulusHom := (rfl)
 
 /-- Replace the cutoff modulus by any larger monotone modulus. -/
 def enlarge (T : PositiveDegreeMap d e) (μ : ℕ → ℕ) (hμ : Monotone μ)

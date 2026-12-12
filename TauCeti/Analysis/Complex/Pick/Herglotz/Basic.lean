@@ -215,6 +215,15 @@ theorem subtractedResolventKernel_ofReal_mul_I_im (y t : ℝ) :
   simp only [mul_im, mul_re, ofReal_re, ofReal_im, I_re, I_im, sub_re, sub_im]
   ring
 
+/-- On the imaginary axis the subtracted resolvent kernel satisfies
+`K(iy, -t) = -conj K(iy, t)`. -/
+theorem subtractedResolventKernel_ofReal_mul_I_neg (y t : ℝ) :
+    subtractedResolventKernel (y * I) (-t) = -conj (subtractedResolventKernel (y * I) t) := by
+  simp only [subtractedResolventKernel_def, map_sub, map_inv₀, map_div₀, map_add, map_one,
+    map_pow, map_mul, conj_ofReal, conj_I, ofReal_neg, neg_sq]
+  rw [show -(t : ℂ) - y * I = -((t : ℂ) - y * -I) by ring, inv_neg]
+  ring
+
 /-- Every finite measure `ν` has finite weighted mass `∫ (1 + t ^ 2)⁻¹ dν`, since the weight is at
 most `1`. -/
 theorem lintegral_inv_one_add_sq_lt_top (nu : Measure ℝ) [IsFiniteMeasure nu] :

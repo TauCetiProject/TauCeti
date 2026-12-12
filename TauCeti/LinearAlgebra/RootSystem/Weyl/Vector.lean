@@ -58,6 +58,10 @@ positive coroot is not merely positive but at least `1`, being a positive intege
 * `TauCeti.smul_twoWeylVector_sub_twoWeylVector` and `TauCeti.smul_weylVector_sub_weylVector`:
   a Weyl-group element `w` moves `2ρ` and `ρ` by a sum of roots,
   `w (2ρ) - 2ρ = -2 ∑_{α > 0, w⁻¹ α < 0} α` and `w ρ - ρ = -∑_{α > 0, w⁻¹ α < 0} α`.
+* `TauCeti.sum_root_filter_of_neg_iff` and `TauCeti.smul_sum_root_filter`: a set `T` of roots
+  containing exactly one of `±β` for every root `β` sums to `2ρ - 2 ∑_{β > 0, β ∉ T} β`, and a
+  Weyl-group element `w` carries the roots satisfying any predicate `p` onto the roots `j` with
+  `p (w⁻¹ j)`, so the sum of `w T` is `w` applied to the sum of `T`.
 * `TauCeti.smul_two_smul_sub_twoWeylVector_of_forall_coroot'_eq_one` and
   `TauCeti.smul_sub_eq_neg_sum_inversionsFinset_of_forall_coroot'_eq_one`: a weight `d` pairing
   to `1` with every simple coroot differs from `ρ` by a Weyl-invariant weight, `2d - 2ρ`, and so
@@ -185,9 +189,8 @@ theorem coroot'_twoWeylVector_eq_two_mul_height_flip (i : ι) :
     rw [← hpair]
     exact coroot'_twoWeylVector P b hj
   rw [hpair i]
-  have hval := apply_root_eq_height_zsmul P.flip b.flip
-    (P.toLinearMap (twoWeylVector P b)).toAddMonoidHom hg i
-  rwa [LinearMap.toAddMonoidHom_coe, zsmul_eq_mul, mul_comm] at hval
+  have hval := b.flip.apply_root_eq_height_zsmul (P.toLinearMap (twoWeylVector P b)) hg i
+  rwa [zsmul_eq_mul, mul_comm] at hval
 
 /-- **The sum of the positive roots pairs to a nonzero scalar with every coroot.** No order on the
 coefficient ring is involved: the pairing is twice the height of the coroot, and no root has height
@@ -259,6 +262,57 @@ theorem smul_twoWeylVector_sub_twoWeylVector (w : P.weylGroup) :
     ← Finset.sum_sdiff (inversionsFinset_subset_posRootsFinset P b w⁻¹)]
   module
 
+/-- If `p` holds for exactly one of `β`, `-β` for every root `β`, the roots satisfying `p` add up
+to `2ρ - 2 ∑_{β > 0, ¬ p β} β`. -/
+theorem sum_root_filter_of_neg_iff [Fintype ι] (p : ι → Prop) [DecidablePred p]
+    (hp : ∀ j, p (P.reflectionPerm j j) ↔ ¬ p j) :
+    ∑ j ∈ Finset.univ.filter p, P.root j =
+      twoWeylVector P b - (2 : R) • ∑ j ∈ (posRootsFinset P b).filter (fun j ↦ ¬ p j),
+        P.root j := by
+  classical
+  let := P.indexNeg
+  have hinv := reflectionPerm_self_involutive P
+  -- The negative roots satisfying `p` are the negatives of the positive roots failing it.
+  have hneg : ∑ j ∈ Finset.univ.filter (fun j ↦ ¬ b.IsPos j), (if p j then P.root j else 0) =
+      ∑ j ∈ posRootsFinset P b, (if p (-j) then P.root (-j) else 0) := by
+    refine Finset.sum_equiv hinv.toPerm (fun j ↦ ?_) fun j _ ↦ ?_
+    · simp only [Finset.mem_filter, Finset.mem_univ, true_and, mem_posRootsFinset, mem_posRoots,
+        Function.Involutive.coe_toPerm, ← indexNeg_neg, RootPairing.Base.IsPos.neg_iff_not]
+    · simp only [Function.Involutive.coe_toPerm, ← indexNeg_neg, neg_neg]
+  have hpos : Finset.univ.filter (fun j ↦ b.IsPos j) = posRootsFinset P b := by
+    ext j
+    simp [mem_posRoots]
+  calc ∑ j ∈ Finset.univ.filter p, P.root j
+      = ∑ j ∈ Finset.univ.filter (fun j ↦ b.IsPos j), (if p j then P.root j else 0) +
+          ∑ j ∈ Finset.univ.filter (fun j ↦ ¬ b.IsPos j), (if p j then P.root j else 0) := by
+        rw [Finset.sum_filter_add_sum_filter_not, Finset.sum_filter]
+    _ = ∑ j ∈ posRootsFinset P b,
+          (P.root j - (2 : R) • if ¬ p j then P.root j else 0) := by
+        rw [hpos, hneg, ← Finset.sum_add_distrib]
+        refine Finset.sum_congr rfl fun j _ ↦ ?_
+        have hpj := hp j
+        rw [← indexNeg_neg] at hpj
+        by_cases h : p j
+        · have h' : ¬ p (-j) := fun h'' ↦ hpj.mp h'' h
+          simp only [h, h', ↓reduceIte, not_true_eq_false, smul_zero, sub_zero, add_zero]
+        · have h' : p (-j) := hpj.mpr h
+          simp only [h, h', ↓reduceIte, not_false_eq_true, zero_add, root_neg_index]
+          module
+    _ = _ := by
+        rw [Finset.sum_sub_distrib, ← Finset.smul_sum, ← Finset.sum_filter, twoWeylVector_def]
+
+omit [Finite ι] [CharZero R] in
+/-- A Weyl-group element carries the roots satisfying `p` onto those whose image under its
+inverse satisfies `p`. -/
+theorem smul_sum_root_filter [Fintype ι] (w : P.weylGroup) (p : ι → Prop)
+    [DecidablePred p] :
+    w • ∑ j ∈ Finset.univ.filter p, P.root j =
+      ∑ j ∈ Finset.univ.filter (fun j ↦ p (P.weylGroupToPerm w⁻¹ j)), P.root j := by
+  rw [Finset.smul_sum]
+  simp_rw [weylGroup_apply_root]
+  refine Finset.sum_equiv (P.weylGroupToPerm w) (fun j ↦ ?_) fun j _ ↦ rfl
+  simp [map_inv, Equiv.Perm.inv_def]
+
 section Substitute
 
 /-! ### Integral substitutes for the Weyl vector
@@ -319,6 +373,10 @@ lemma weylVector_def : weylVector P b = ⅟(2 : R) • twoWeylVector P b := by
 @[simp]
 lemma two_smul_weylVector : (2 : R) • weylVector P b = twoWeylVector P b := by
   rw [weylVector, smul_smul, mul_invOf_self, one_smul]
+
+/-- `n` times the sum of the positive roots is the multiple `2 n` of the Weyl vector. -/
+theorem nsmul_twoWeylVector (n : ℕ) : n • twoWeylVector P b = (2 * n) • weylVector P b := by
+  rw [← two_smul_weylVector, two_smul, ← two_nsmul, smul_smul, mul_comm]
 
 /-- **A Weyl-group element moves the Weyl vector by minus the inversions of its inverse**:
 `w ρ - ρ = -∑_{α > 0, w⁻¹ α < 0} α`. In particular `w ρ - ρ` is a sum of roots, whether or not

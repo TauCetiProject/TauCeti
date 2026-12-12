@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Probability.Independence.Conditional
+public import Mathlib.Probability.HasLaw
 import Mathlib.MeasureTheory.Function.ConditionalExpectation.PullOut
 import Mathlib.MeasureTheory.Function.ConditionalExpectation.Real
 import Mathlib.MeasureTheory.Function.AEEqOfIntegral
@@ -13,9 +14,12 @@ import Mathlib.MeasureTheory.Function.FactorsThrough
 import Mathlib.MeasureTheory.Integral.Bochner.Set
 import Mathlib.MeasureTheory.Integral.IntegrableOn
 import Mathlib.Probability.Independence.Process.Basic
+import Mathlib.Probability.Kernel.CompProdEqIff
 import TauCeti.MeasureTheory.Function.AEEqOfLIntegral.Mul
 import TauCeti.MeasureTheory.Function.ConditionalExpectation
 import TauCeti.MeasureTheory.MeasurableSpace.Sup
+import TauCeti.Probability.Independence.Pi
+import TauCeti.Probability.Kernel.CondDistrib
 
 /-!
 # Conditional independence and the indicator conditional-expectation projection
@@ -41,12 +45,24 @@ the generic contraction-independence identity that feeds them:
   independence: if `Z` and `X` are conditionally independent given `W`, the joint law of
   `((W, Z), X)` is the law of `(W, Z)` composed with the kernel of `X` given `W`, ignoring `Z`.
   The Aldous--Hoover cell and block coding steps use it.
+* `CondIndepFun.congr` — conditional independence only depends on the random variables up to
+  almost sure equality.
+* `ProbabilityTheory.condDistrib_comp_prodMk_ae_eq_of_indepFun` and
+  `ProbabilityTheory.condIndepFun_comp_prodMk_iff_of_indepFun` — for an input `X` independent of
+  the observation `Y`, the conditional law of `f (Y, X)` given `Y = y` is the law of `f (y, X)`,
+  and conditional independence of `f (Y, X)` and `g (Y, X)` given `Y` is almost sure
+  independence of `f (y, X)` and `g (y, X)`.
+* `condIndep_sup_self_right` — the conditioning σ-algebra may be joined to one side of a
+  conditional independence.
 
 The first four results feed the de Finetti block-product factorisation / prefix-deletion drop-info
 step — the standard conditional-independence characterisation of the de Finetti route; see
 Kallenberg, *Probabilistic Symmetries and Invariance Principles* (Springer, 2005). Adapted from
 `cameronfreer/exchangeability` (`Probability/CondExp.lean`, pin
 `e0532e59ceff23edab44dda9ab0655debbc9cc22`).
+
+`ProbabilityTheory.condIndepFun_iff_measure_fibers` gives a pointwise fiber criterion for
+countable observations with measurable singletons.
 
 The complement criterion turns one-cell deletion arguments into conditional independence of all
 visible array cells given the crossing strips.
@@ -277,6 +293,18 @@ theorem condIndep_of_condIndep_of_le_of_le {Ω : Type*} {mΩ : MeasurableSpace �
   rw [sup_eq_left.mpr (hGG'.trans hG'H)] at hdrop
   exact hdrop.trans
     (TauCeti.MeasureTheory.condExp_ae_eq_of_le_of_le hGG' hG'H hmH hdrop).symm
+
+/-- **The conditioning information may be added to one side.** If `mF` and `mH` are conditionally
+independent given `mG`, then `mF` is conditionally independent of the join `mH ⊔ mG` given `mG`. -/
+theorem condIndep_sup_self_right {Ω : Type*} {mΩ : MeasurableSpace Ω}
+    [StandardBorelSpace Ω] {μ : @Measure Ω mΩ} [IsFiniteMeasure μ]
+    {mF mG mH : MeasurableSpace Ω} (hmF : mF ≤ mΩ) (hmG : mG ≤ mΩ)
+    (hmH : mH ≤ mΩ) (h : CondIndep mG mF mH hmG μ) :
+    CondIndep mG mF (mH ⊔ mG) hmG μ := by
+  apply CondIndep.symm
+  refine condIndep_of_indicator_condExp_eq (sup_le hmH hmG) hmG hmF fun F hF ↦ ?_
+  rw [sup_assoc, sup_idem]
+  exact condExp_indicator_sup_eq_of_condIndep hmH hmG hmF h.symm hF
 
 /-! ### Kallenberg Lemma 1.3 (contraction-independence)
 
@@ -640,6 +668,119 @@ namespace ProbabilityTheory
 
 open MeasureTheory
 
+/-- Conditional independence only depends on the random variables up to almost sure
+equality. -/
+theorem CondIndepFun.congr {Ω δ δ' : Type*} {m' mΩ : MeasurableSpace Ω}
+    [StandardBorelSpace Ω] {hm' : m' ≤ mΩ} {μ : Measure Ω} [IsFiniteMeasure μ]
+    [MeasurableSpace δ] [MeasurableSpace δ'] {f f' : Ω → δ} {g g' : Ω → δ'}
+    (h : CondIndepFun m' hm' f g μ) (hf : f =ᵐ[μ] f') (hg : g =ᵐ[μ] g') :
+    CondIndepFun m' hm' f' g' μ := by
+  -- Conditional independence is kernel independence for `condExpKernel` and the trimmed measure.
+  simp only [CondIndepFun] at h ⊢
+  refine Kernel.IndepFun.congr' h ?_ ?_ <;>
+  · apply Measure.ae_ae_of_ae_comp
+    rwa [condExpKernel_comp_trim]
+
+/-- Conditional independence of two coordinate selections depends only on their ranges. -/
+theorem condIndepFun_select_select_iff_range {Ω' β' γ κ τ : Type*}
+    {m' mΩ : MeasurableSpace Ω'} [StandardBorelSpace Ω'] [MeasurableSpace γ]
+    (hm' : m' ≤ mΩ) {μ : Measure Ω'} [IsFiniteMeasure μ]
+    (F : Ω' → β' → γ) (p : κ → β') (q : τ → β') :
+    CondIndepFun m' hm' (fun ω k ↦ F ω (p k)) (fun ω t ↦ F ω (q t)) μ ↔
+      CondIndepFun m' hm' (fun ω (c : Set.range p) ↦ F ω c)
+        (fun ω (c : Set.range q) ↦ F ω c) μ := by
+  simpa only [CondIndepFun] using
+    Kernel.indepFun_select_select_iff_range (K := condExpKernel μ m')
+      (μ := μ.trim hm') F p q
+
+/-- The joint singleton mass equals the conditioning singleton mass times the two conditional
+singleton probabilities exactly when the cross-multiplied fiber identity holds. -/
+private theorem map_prod_apply_singleton_eq_compProd_iff
+    {Ω α β γ : Type*} [MeasurableSpace Ω]
+    [MeasurableSpace α] [MeasurableSpace β] [MeasurableSpace γ]
+    [MeasurableSingletonClass α]
+    [StandardBorelSpace β] [Nonempty β] [StandardBorelSpace γ] [Nonempty γ]
+    {μ : Measure Ω} [IsFiniteMeasure μ]
+    {f : Ω → β} {g : Ω → γ} {k : Ω → α}
+    (hf : Measurable f) (hg : Measurable g) (hk : Measurable k) (a : α) (b : β) (c : γ) :
+    μ.map (fun y => (k y, f y, g y)) {(a, b, c)} =
+      ((μ.map k) ⊗ₘ (condDistrib f k μ ×ₖ condDistrib g k μ)) {(a, b, c)} ↔
+      μ (k ⁻¹' {a}) * μ (k ⁻¹' {a} ∩ (f ⁻¹' {b} ∩ g ⁻¹' {c})) =
+        μ (k ⁻¹' {a} ∩ f ⁻¹' {b}) * μ (k ⁻¹' {a} ∩ g ⁻¹' {c}) := by
+  let j := fun x => (k x, f x, g x)
+  have hj : Measurable j := hk.prodMk (hf.prodMk hg)
+  let ν := (μ.map k) ⊗ₘ (condDistrib f k μ ×ₖ condDistrib g k μ)
+  have hν :
+      ν {(a, b, c)} = (condDistrib f k μ a {b} *
+        condDistrib g k μ a {c}) * μ.map k {a} := by
+    rw [← Set.singleton_prod_singleton, Measure.compProd_apply_prod
+      (MeasurableSet.singleton _) (MeasurableSet.singleton _), lintegral_singleton,
+      ← Set.singleton_prod_singleton, Kernel.prod_apply_prod]
+  have hjmass : μ.map j {(a, b, c)} = μ (k ⁻¹' {a} ∩ (f ⁻¹' {b} ∩ g ⁻¹' {c})) := by
+    rw [Measure.map_apply hj (.singleton _)]
+    simp only [j, ← Set.singleton_prod_singleton, Set.mk_preimage_prod]
+  have hkx : μ.map k {a} = μ (k ⁻¹' {a}) := Measure.map_apply hk (.singleton _)
+  -- Name the joint map and product measure so their singleton evaluation lemmas match.
+  change μ.map j {(a, b, c)} = ν {(a, b, c)} ↔ _
+  by_cases hz : μ.map k {a} = 0
+  · have hzero (s : Set Ω) : μ (k ⁻¹' {a} ∩ s) = 0 :=
+      measure_mono_null Set.inter_subset_left (hkx ▸ hz)
+    simp [hν, hjmass, hz, ← hkx, hzero]
+  · have ht : μ.map k {a} ≠ ∞ := measure_ne_top _ _
+    rw [hν, condDistrib_apply_singleton_of_ne_zero hf hk b (hkx ▸ hz),
+      condDistrib_apply_singleton_of_ne_zero hg hk c (hkx ▸ hz)]
+    rw [hjmass, ← hkx]
+    let m := μ.map k {a}
+    let p := μ (k ⁻¹' {a} ∩ f ⁻¹' {b})
+    let q := μ (k ⁻¹' {a} ∩ g ⁻¹' {c})
+    have hprod : m⁻¹ * p * (m⁻¹ * q) * m = m⁻¹ * (p * q) := calc
+      _ = m⁻¹ * (p * q) * (m⁻¹ * m) := by ac_rfl
+      _ = _ := by rw [ENNReal.inv_mul_cancel hz ht, mul_one]
+    rw [hprod, ← ENNReal.mul_right_inj hz ht, ENNReal.mul_inv_cancel_left hz ht]
+
+/-- For measurable observations into countable spaces with measurable singletons,
+`CondIndepFun` is equivalent to the cross-multiplied fiber identity at every sample point. -/
+theorem condIndepFun_iff_measure_fibers
+    {Ω α β γ : Type*} [MeasurableSpace Ω] [StandardBorelSpace Ω]
+    [MeasurableSpace α] [MeasurableSpace β] [MeasurableSpace γ]
+    [MeasurableSingletonClass α] [MeasurableSingletonClass β] [MeasurableSingletonClass γ]
+    [Countable α] [Countable β] [Countable γ] {μ : Measure Ω} [IsFiniteMeasure μ]
+    {f : Ω → β} {g : Ω → γ} {k : Ω → α}
+    (hf : Measurable f) (hg : Measurable g) (hk : Measurable k) :
+    f ⟂ᵢ[k, hk; μ] g ↔ ∀ x,
+      μ (k ⁻¹' {k x}) * μ (k ⁻¹' {k x} ∩ (f ⁻¹' {f x} ∩ g ⁻¹' {g x})) =
+        μ (k ⁻¹' {k x} ∩ f ⁻¹' {f x}) * μ (k ⁻¹' {k x} ∩ g ⁻¹' {g x}) := by
+  classical
+  rcases isEmpty_or_nonempty Ω with hΩ | hΩ
+  · rw [condIndepFun_iff _ hk.comap_le f g hf hg]
+    simp [Measure.eq_zero_of_isEmpty μ, Filter.EventuallyEq]
+  have : Nonempty β := hΩ.map f
+  have : Nonempty γ := hΩ.map g
+  let j := fun x => (k x, f x, g x)
+  have hj : Measurable j := hk.prodMk (hf.prodMk hg)
+  let ν := (μ.map k) ⊗ₘ (condDistrib f k μ ×ₖ condDistrib g k μ)
+  rw [condIndepFun_iff_map_prod_eq_prod_condDistrib_prod_condDistrib hf hg hk,
+    ← Measure.compProd_eq_comp_prod]
+  -- Use the local names to compare the two measures on and off the range of the joint map.
+  change μ.map j = ν ↔ _
+  have hpoint (x : Ω) := map_prod_apply_singleton_eq_compProd_iff (μ := μ) hf hg hk
+    (k x) (f x) (g x)
+  refine ⟨fun h x => (hpoint x).mp (congrArg (fun m : Measure _ => m {j x}) h), fun h => ?_⟩
+  apply Measure.eq_of_le_of_measure_univ_eq
+  · have hle (t : α × β × γ) : μ.map j {t} ≤ ν {t} := by
+      by_cases ht : t ∈ Set.range j
+      · obtain ⟨x, rfl⟩ := ht
+        exact ((hpoint x).mpr (h x)).le
+      · rw [Measure.map_apply hj (.singleton _), Set.preimage_singleton_eq_empty.mpr ht,
+          measure_empty]
+        exact zero_le
+    rw [Measure.le_iff]
+    intro s hs
+    rw [← (μ.map j).tsum_indicator_apply_singleton s hs, ← ν.tsum_indicator_apply_singleton s hs]
+    exact tsum_le_tsum (fun t => Set.indicator_le_indicator (hle t))
+  · simp [ν, Measure.compProd_apply_univ, Measure.map_apply_of_aemeasurable,
+      hj.aemeasurable, hk.aemeasurable]
+
 variable {Ω β β' γ : Type*} {mΩ : MeasurableSpace Ω} [StandardBorelSpace Ω]
   {μ : Measure Ω} [IsFiniteMeasure μ] [MeasurableSpace β] [MeasurableSpace β'] [MeasurableSpace γ]
   [StandardBorelSpace β] [Nonempty β] [StandardBorelSpace β']
@@ -657,5 +798,88 @@ theorem CondIndepFun.map_prod_eq_compProd_prodMkRight (hX : Measurable X) (hZ : 
   · have : Nonempty β' := ⟨Z ω₀⟩
     exact (condDistrib_ae_eq_iff_measure_eq_compProd (hW.prodMk hZ).aemeasurable
       hX.aemeasurable _).1 ((condIndepFun_iff_condDistrib_prod_ae_eq_prodMkRight hX hZ hW).1 h)
+
+section IndependentInput
+
+variable {Ω U W V V' : Type*} [MeasurableSpace Ω] [MeasurableSpace U] [MeasurableSpace W]
+  [MeasurableSpace V] [MeasurableSpace V'] {P : Measure Ω} [IsFiniteMeasure P] {ν : Measure U}
+  [IsProbabilityMeasure ν] {X : Ω → U} {Y : Ω → W}
+
+/-- **Conditioning on an observation with an independent input.** If `X` has law `ν` and is
+independent of `Y`, then almost surely the conditional law of `f (Y, X)` given `Y = y` is the
+image of `ν` under `f (y, ·)`. -/
+theorem condDistrib_comp_prodMk_ae_eq_of_indepFun [StandardBorelSpace V] [Nonempty V]
+    (hY : AEMeasurable Y P) (hL : HasLaw X ν P) (hI : IndepFun X Y P) {f : W × U → V}
+    (hf : Measurable f) :
+    ∀ᵐ y ∂P.map Y, condDistrib (fun ω ↦ f (Y ω, X ω)) Y P y = ν.map fun u ↦ f (y, u) := by
+  have : IsProbabilityMeasure P := hL.isProbabilityMeasure
+  have hX := hL.aemeasurable
+  let κ : Kernel W V := (Kernel.id ×ₖ Kernel.const W ν).map f
+  have hκ (y : W) : κ y = ν.map fun u ↦ f (y, u) := by
+    rw [Kernel.map_apply _ hf, Kernel.prod_apply, Kernel.id_apply, Kernel.const_apply,
+      Measure.dirac_prod, Measure.map_map hf (by fun_prop), Function.comp_def]
+  have : IsMarkovKernel κ := Kernel.IsMarkovKernel.map _ hf
+  have hae : condDistrib (fun ω ↦ f (Y ω, X ω)) Y P =ᵐ[P.map Y] κ := by
+    apply condDistrib_ae_eq_of_measure_eq_compProd hY (hf.comp_aemeasurable (hY.prodMk hX))
+    let g : W × U → W × V := fun z ↦ (z.1, f z)
+    have hg : Measurable g := measurable_fst.prodMk hf
+    have hmap :=
+      (indepFun_iff_map_prod_eq_prod_map_map hY hX).mp hI.symm
+    rw [hL.map_eq] at hmap
+    -- `fun ω ↦ (Y ω, f (Y ω, X ω))` is `g ∘ (Y, X)` by definition of `g`.
+    change P.map (g ∘ fun ω ↦ (Y ω, X ω)) = _
+    rw [← AEMeasurable.map_map_of_aemeasurable hg.aemeasurable (hY.prodMk hX), hmap]
+    ext s hs
+    rw [Measure.map_apply hg hs, Measure.prod_apply (hg hs), Measure.compProd_apply hs]
+    refine lintegral_congr fun y ↦ ?_
+    rw [hκ, Measure.map_apply (f := fun u ↦ f (y, u)) (by fun_prop) (measurable_prodMk_left hs),
+      Set.preimage_preimage, Set.preimage_preimage]
+  filter_upwards [hae] with y hy
+  rw [hy, hκ]
+
+/-- **Conditional independence with an independent input.** If `X` has law `ν` and is
+independent of `Y`, then `f (Y, X)` and `g (Y, X)` are conditionally independent given `Y`
+exactly when, for almost every `y`, `f (y, ·)` and `g (y, ·)` are independent under `ν`. -/
+theorem condIndepFun_comp_prodMk_iff_of_indepFun [StandardBorelSpace Ω]
+    [StandardBorelSpace V] [StandardBorelSpace V']
+    (hY : Measurable Y) (hL : HasLaw X ν P) (hI : IndepFun X Y P)
+    {f : W × U → V} {g : W × U → V'} (hf : Measurable f) (hg : Measurable g) :
+    (fun ω ↦ f (Y ω, X ω)) ⟂ᵢ[Y, hY; P] (fun ω ↦ g (Y ω, X ω)) ↔
+      ∀ᵐ y ∂P.map Y, IndepFun (fun u ↦ f (y, u)) (fun u ↦ g (y, u)) ν := by
+  have : IsProbabilityMeasure P := hL.isProbabilityMeasure
+  -- Replace `X` by a measurable version; both sides only see `X` up to a null set.
+  have hXX : X =ᵐ[P] hL.aemeasurable.mk X := hL.aemeasurable.ae_eq_mk
+  have hF : (fun ω ↦ f (Y ω, X ω)) =ᵐ[P] fun ω ↦ f (Y ω, hL.aemeasurable.mk X ω) := by
+    filter_upwards [hXX] with ω hω
+    rw [hω]
+  have hG : (fun ω ↦ g (Y ω, X ω)) =ᵐ[P] fun ω ↦ g (Y ω, hL.aemeasurable.mk X ω) := by
+    filter_upwards [hXX] with ω hω
+    rw [hω]
+  suffices key : ∀ X : Ω → U, Measurable X → HasLaw X ν P → IndepFun X Y P →
+      ((fun ω ↦ f (Y ω, X ω)) ⟂ᵢ[Y, hY; P] (fun ω ↦ g (Y ω, X ω)) ↔
+        ∀ᵐ y ∂P.map Y, IndepFun (fun u ↦ f (y, u)) (fun u ↦ g (y, u)) ν) by
+    rw [← key _ hL.aemeasurable.measurable_mk (hL.congr hXX.symm)
+      (hI.congr hXX Filter.EventuallyEq.rfl)]
+    exact ⟨fun h ↦ h.congr hF hG, fun h ↦ h.congr hF.symm hG.symm⟩
+  intro X hX hL hI
+  obtain ⟨ω₀⟩ := nonempty_of_isProbabilityMeasure P
+  have : Nonempty V := ⟨f (Y ω₀, X ω₀)⟩
+  have : Nonempty V' := ⟨g (Y ω₀, X ω₀)⟩
+  have hF : Measurable fun ω ↦ f (Y ω, X ω) := hf.comp (hY.prodMk hX)
+  have hG : Measurable fun ω ↦ g (Y ω, X ω) := hg.comp (hY.prodMk hX)
+  rw [condIndepFun_iff_map_prod_eq_prod_condDistrib_prod_condDistrib hF hG hY,
+    ← Measure.compProd_eq_comp_prod, ← compProd_map_condDistrib hY.aemeasurable
+      (hF.prodMk hG).aemeasurable, Kernel.compProd_eq_iff]
+  have hFG := condDistrib_comp_prodMk_ae_eq_of_indepFun hY.aemeasurable hL hI
+    (f := fun z ↦ (f z, g z)) (hf.prodMk hg)
+  have hf' := condDistrib_comp_prodMk_ae_eq_of_indepFun hY.aemeasurable hL hI hf
+  have hg' := condDistrib_comp_prodMk_ae_eq_of_indepFun hY.aemeasurable hL hI hg
+  apply Filter.eventually_congr
+  filter_upwards [hFG, hf', hg'] with y hfg hyf hyg
+  rw [Kernel.prod_apply, hfg, hyf, hyg]
+  exact (indepFun_iff_map_prod_eq_prod_map_map (hf.comp (by fun_prop)).aemeasurable
+    (hg.comp (by fun_prop)).aemeasurable).symm
+
+end IndependentInput
 
 end ProbabilityTheory

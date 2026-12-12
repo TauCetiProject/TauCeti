@@ -44,6 +44,8 @@ Galois cohomology of `ℂ_p`, whose Galois group `Γ_K` is identified with an op
 * `TauCeti.apply_mem_cyclotomicTower`: the automorphisms of `L/K` map `K(μ_{p^∞})` into itself.
 * `TauCeti.cyclotomicTower_eq_iSup`, `TauCeti.mem_cyclotomicTower_iff`: `K(μ_{p^∞})` is the
   increasing union of the levels `K(μ_{p^n})`.
+* `TauCeti.algebraMap_coeff_minpoly_mem_cyclotomicTower`: over any field `F`, the minimal
+  polynomial of a root of unity of `p`-power order has its coefficients in `K(μ_{p^∞})`.
 * `TauCeti.isGalois_cyclotomicTower`, `TauCeti.isAbelianGalois_cyclotomicTower`: `K(μ_{p^∞})` is
   abelian Galois over `K`.
 * `TauCeti.cyclotomicTowerCharacter_injective`: the cyclotomic character embeds `Gal(K(μ_{p^∞})/K)`
@@ -131,6 +133,41 @@ theorem mem_cyclotomicTower_iff {x : L} :
     x ∈ cyclotomicTower p K L ↔ ∃ n : ℕ, x ∈ adjoin K {y : L | y ^ p ^ n = 1} := by
   rw [← SetLike.mem_coe, coe_cyclotomicTower, Set.mem_iUnion]
   simp only [SetLike.mem_coe]
+
+variable {p K L} in
+open Polynomial in
+/-- The minimal polynomial over a field `F` of a root of unity of `p`-power order has its
+coefficients in `K(μ_{p^∞})`. -/
+theorem algebraMap_coeff_minpoly_mem_cyclotomicTower {F : Type*} [Field F] [Algebra F L] {x : L}
+    {n : ℕ} (hx : x ^ p ^ n = 1) (i : ℕ) :
+    algebraMap F L ((minpoly F x).coeff i) ∈ cyclotomicTower p K L := by
+  -- If `p ^ n = 0`, every element of `L` is a root of unity of order dividing `p ^ n`.
+  rcases eq_or_ne (p ^ n) 0 with h0 | h0
+  · exact mem_cyclotomicTower_of_pow_eq_one (n := n) (by rw [h0, pow_zero])
+  -- Otherwise `x` has finite order `d`, and the minimal polynomial `P` of `x` divides `X ^ d - 1`,
+  -- which splits in `L` with roots the powers of `x`.
+  have hdvd : orderOf x ∣ p ^ n := orderOf_dvd_of_pow_eq_one hx
+  have hd : 0 < orderOf x := Nat.pos_of_dvd_of_pos hdvd (Nat.pos_of_ne_zero h0)
+  have hint : IsIntegral F x :=
+    ⟨X ^ orderOf x - 1, monic_X_pow_sub_C 1 hd.ne', by simp [pow_orderOf_eq_one]⟩
+  set P := (minpoly F x).map (algebraMap F L)
+  have hPdvd : P ∣ X ^ orderOf x - C 1 := by
+    have h := map_dvd (algebraMap F L)
+      (minpoly.dvd F x (p := X ^ orderOf x - C 1) (by simp [pow_orderOf_eq_one]))
+    rwa [Polynomial.map_sub, Polynomial.map_pow, Polynomial.map_X, Polynomial.map_C, map_one] at h
+  -- So `P` is a monic split polynomial whose roots are roots of unity of order dividing `p ^ n`;
+  -- its coefficients therefore lie in `K(μ_{p^∞})`.
+  have hP : P ∈ lifts (cyclotomicTower p K L).val.toRingHom := by
+    refine ((X_pow_sub_one_splits (IsPrimitiveRoot.orderOf x)).of_dvd (X_pow_sub_C_ne_zero hd 1)
+      hPdvd).mem_lift_of_roots_mem_range ((minpoly.monic hint).map _) _ fun y hy ↦ ⟨⟨y, ?_⟩, rfl⟩
+    have hy' := eval_eq_zero_of_dvd_of_eval_eq_zero hPdvd
+      ((mem_roots ((minpoly.monic hint).map _).ne_zero).1 hy)
+    rw [eval_sub, eval_pow, eval_X, eval_C, sub_eq_zero] at hy'
+    obtain ⟨k, hk⟩ := hdvd
+    exact mem_cyclotomicTower_of_pow_eq_one (n := n) (by rw [hk, pow_mul, hy', one_pow])
+  obtain ⟨y, hy⟩ := (lifts_iff_coeff_lifts P).1 hP i
+  rw [← coeff_map, ← hy]
+  exact y.property
 
 /-- `K(μ_{p^∞})` contains a primitive `p ^ i`-th root of unity when `L` does. -/
 instance hasEnoughRootsOfUnity_cyclotomicTower (i : ℕ) [HasEnoughRootsOfUnity L (p ^ i)] :

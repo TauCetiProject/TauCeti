@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.MeasureTheory.Measure.Typeclasses.Finite
 
 /-!
@@ -20,9 +21,16 @@ A compact exhaustion also gives a countable criterion for local finiteness and f
 on compact sets. This criterion is useful when checking these properties simultaneously
 almost surely for a random measure.
 
-Finiteness on compact sets passes to smaller measures, a sum of two measures is finite on
-compact sets exactly when both summands are, and multiplication by a nonzero nonnegative real
-both preserves and reflects it.
+A sum of two locally finite measures is locally finite. Finiteness on compact sets passes to
+natural multiples and to smaller measures, a sum of two measures is finite on compact sets
+exactly when both summands are, and multiplication by a nonzero nonnegative real both preserves
+and reflects it.
+Finiteness on compact sets is also local: it suffices to check it on the compact subsets of each
+set of an open cover.
+
+In a pseudometric space, a measure carried by a compact set is finite as soon as the closed balls
+of some fixed radius centred in that set have finite mass, in particular under a growth bound
+`C rᵅ` on those balls.
 
 ## Main results
 
@@ -30,12 +38,19 @@ both preserves and reflects it.
 * `MeasureTheory.measure_Ici_lt_top`
 * `MeasureTheory.Measure.isLocallyFiniteMeasure_of_measure_Iic_lt_top`
 * `MeasureTheory.Measure.isLocallyFiniteMeasure_of_measure_Ici_lt_top`
+* `MeasureTheory.IsLocallyFiniteMeasure.add`: a sum of locally finite measures is locally finite.
 * `MeasureTheory.isFiniteMeasureOnCompacts_of_le`: finiteness on compact sets passes to smaller
   measures.
 * `MeasureTheory.isFiniteMeasureOnCompacts_add_iff`: a sum is finite on compact sets if and only
   if both summands are.
 * `MeasureTheory.isFiniteMeasureOnCompacts_smul_nnreal_iff`: scaling by a nonzero scalar
   preserves and reflects finiteness on compact sets.
+* `MeasureTheory.isFiniteMeasureOnCompacts_of_iUnion_eq_univ`: a measure finite on the compact
+  subsets of each set of an open cover is finite on compact sets.
+* `IsCompact.isFiniteMeasure_of_measure_closedBall_lt_top`: a measure carried by a compact set
+  whose balls of a fixed radius centred in it have finite mass is finite.
+* `IsCompact.isFiniteMeasure_of_measure_closedBall_le`: the same under a growth bound `C rᵅ` on
+  the balls centred in the carrier.
 -/
 
 public section
@@ -84,11 +99,30 @@ instance isLocallyFiniteMeasureSMulCoeNNReal {α : Type*} [TopologicalSpace α]
     IsLocallyFiniteMeasure ((c : ℝ≥0∞) • μ) :=
   μ.isLocallyFiniteMeasure_smul ENNReal.coe_ne_top
 
+/-- The sum of two locally finite measures is locally finite. -/
+instance IsLocallyFiniteMeasure.add {α : Type*} [TopologicalSpace α] [MeasurableSpace α]
+    (μ ν : Measure α) [IsLocallyFiniteMeasure μ] [IsLocallyFiniteMeasure ν] :
+    IsLocallyFiniteMeasure (μ + ν) := by
+  refine ⟨fun x ↦ ?_⟩
+  obtain ⟨U, hU, hμU⟩ := μ.finiteAt_nhds x
+  obtain ⟨W, hW, hνW⟩ := ν.finiteAt_nhds x
+  refine ⟨U ∩ W, Filter.inter_mem hU hW, ?_⟩
+  rw [add_apply]
+  exact ENNReal.add_lt_top.mpr ⟨(measure_mono inter_subset_left).trans_lt hμU,
+    (measure_mono inter_subset_right).trans_lt hνW⟩
+
 /-- The sum of two measures that are finite on compact sets is finite on compact sets. -/
 instance IsFiniteMeasureOnCompacts.add {α : Type*} [TopologicalSpace α] [MeasurableSpace α]
     (μ ν : Measure α) [IsFiniteMeasureOnCompacts μ] [IsFiniteMeasureOnCompacts ν] :
     IsFiniteMeasureOnCompacts (μ + ν) :=
   ⟨fun _ hK ↦ by simp [hK.measure_lt_top]⟩
+
+/-- A natural multiple of a measure that is finite on compact sets is finite on compact sets. -/
+instance IsFiniteMeasureOnCompacts.nsmul {α : Type*} [TopologicalSpace α] [MeasurableSpace α]
+    (μ : Measure α) [IsFiniteMeasureOnCompacts μ] (n : ℕ) :
+    IsFiniteMeasureOnCompacts (n • μ) := by
+  rw [← Nat.cast_smul_eq_nsmul ℝ≥0∞]
+  exact IsFiniteMeasureOnCompacts.smul μ (ENNReal.natCast_ne_top n)
 
 /-- A measure below a measure that is finite on compact sets is finite on compact sets. -/
 theorem isFiniteMeasureOnCompacts_of_le {α : Type*} [TopologicalSpace α] [MeasurableSpace α]
@@ -110,6 +144,18 @@ theorem isFiniteMeasureOnCompacts_smul_nnreal_iff {α : Type*} [TopologicalSpace
     IsFiniteMeasureOnCompacts (c • μ) ↔ IsFiniteMeasureOnCompacts μ := by
   refine ⟨fun _ ↦ ?_, fun _ ↦ inferInstance⟩
   simpa [smul_smul, inv_mul_cancel₀ hc] using IsFiniteMeasureOnCompacts.smul_nnreal (c • μ) c⁻¹
+
+/-- A measure that is finite on the compact subsets of each set of an open cover is finite on
+compact sets. -/
+theorem isFiniteMeasureOnCompacts_of_iUnion_eq_univ {α ι : Type*} [TopologicalSpace α] [R1Space α]
+    [MeasurableSpace α] {μ : Measure α} {V : ι → Set α} (hVo : ∀ i, IsOpen (V i))
+    (hVu : ⋃ i, V i = univ) (hfin : ∀ i K, IsCompact K → K ⊆ V i → μ K < ∞) :
+    IsFiniteMeasureOnCompacts μ := by
+  refine ⟨fun K hK ↦ ?_⟩
+  obtain ⟨t, ht⟩ := hK.elim_finite_subcover V hVo (hVu ▸ subset_univ K)
+  obtain ⟨K', hK'c, hK'V, rfl⟩ := hK.finite_compact_cover t V (fun i _ ↦ hVo i) ht
+  exact (measure_biUnion_finset_le t K').trans_lt (ENNReal.sum_lt_top.2 fun i _ ↦
+    hfin i _ (hK'c i) (hK'V i))
 
 variable {α : Type*} [Preorder α] [TopologicalSpace α] [CompactIccSpace α]
   {m : MeasurableSpace α} {μ : Measure α} [IsLocallyFiniteMeasure μ] {a : α}
@@ -149,3 +195,31 @@ theorem isFiniteMeasureOnCompacts_iff (K : CompactExhaustion X) (μ : Measure X)
   exact (measure_mono hn).trans_lt (h n)
 
 end CompactExhaustion
+
+namespace IsCompact
+
+open MeasureTheory Metric
+open scoped ENNReal
+
+variable {X : Type*} [PseudoMetricSpace X] [MeasurableSpace X] {μ : Measure X}
+
+/-- A measure carried by a compact set `s` whose closed balls of some radius `R > 0` centred in
+`s` have finite mass is finite. -/
+theorem isFiniteMeasure_of_measure_closedBall_lt_top {s : Set X} (hs : IsCompact s)
+    (hμ : μ sᶜ = 0) {R : ℝ} (hR : 0 < R) (hball : ∀ x ∈ s, μ (closedBall x R) < ⊤) :
+    IsFiniteMeasure μ := by
+  refine ⟨?_⟩
+  rw [← measure_congr (ae_eq_univ.2 hμ)]
+  exact hs.measure_lt_top_of_nhdsWithin fun x hx ↦
+    ⟨closedBall x R, mem_nhdsWithin_of_mem_nhds (closedBall_mem_nhds x hR), hball x hx⟩
+
+/-- A measure carried by a compact set `s` whose closed balls centred in `s` of radius
+`0 < r ≤ R` have mass at most `C rᵅ`, with `C < ∞`, is finite. -/
+theorem isFiniteMeasure_of_measure_closedBall_le {s : Set X} (hs : IsCompact s) (hμ : μ sᶜ = 0)
+    {C : ℝ≥0∞} (hC : C ≠ ∞) {α R : ℝ} (hR : 0 < R)
+    (hball : ∀ x ∈ s, ∀ r, 0 < r → r ≤ R → μ (closedBall x r) ≤ C * ENNReal.ofReal (r ^ α)) :
+    IsFiniteMeasure μ :=
+  hs.isFiniteMeasure_of_measure_closedBall_lt_top hμ hR fun x hx ↦
+    (hball x hx R hR le_rfl).trans_lt (ENNReal.mul_lt_top hC.lt_top ENNReal.ofReal_lt_top)
+
+end IsCompact

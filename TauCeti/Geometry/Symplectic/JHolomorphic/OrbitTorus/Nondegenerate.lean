@@ -10,7 +10,7 @@ public import TauCeti.Geometry.Manifold.MFDeriv.FixedPoint
 public import TauCeti.Geometry.Manifold.TwoForm.Basic
 public import TauCeti.Geometry.Symplectic.AlmostComplex
 public import TauCeti.Geometry.Symplectic.JHolomorphic.OrbitTorus.Trivialization
-import TauCeti.Geometry.Manifold.VectorBundle.Hom
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
 import TauCeti.Geometry.Symplectic.Manifold.FixedPoint
 import TauCeti.Geometry.Symplectic.Manifold.Suspension.AlmostComplex
 
@@ -178,9 +178,8 @@ theorem forall_eq_zero_of_orbitTorusVerticalOperator_eq_zero_of_isNondegenerateU
     (by nlinarith) hx hP (one_pow 1)
   rw [one_smul] at hdet
   intro ε₁ ε₂ hε₁ hε₂ v hv hv₁ hv₂ hDv
-  refine (forall_eq_zero_of_orbitTorusVerticalOperator_eq_zero_iff_of_finrank_eq_two hE hK2
-    hKsq hσanti hσK hσtame hPσ hPK one_pos
-    (Nat.cast_pos.2 hd) hk hn a).2 hdet ε₁ ε₂ hε₁ hε₂ v hv (by simpa using hv₁)
+  refine (forall_eq_zero_of_orbitTorusVerticalOperator_eq_zero_iff hK2 hKsq hσanti hσK hσtame hPσ
+    hPK one_pos (Nat.cast_pos.2 hd) hk hn a).2 hdet ε₁ ε₂ hε₁ hε₂ v hv (by simpa using hv₁)
     (by simpa using hv₂) hDv
 
 end TauCeti

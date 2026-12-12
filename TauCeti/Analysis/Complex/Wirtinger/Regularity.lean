@@ -86,14 +86,12 @@ theorem exists_hasWeakFDerivOn_eLpNorm_le_of_hasWeakConjWirtingerDerivOn_of_le
   have := FiniteDimensional.completeSpace ℂ F
   have : Fact (1 ≤ p) := ⟨hp.le⟩
   have : Fact (1 ≤ p.conjExponent) := ⟨ENNReal.HolderConjugate.one_le _ p⟩
-  have hq : 1 < p.conjExponent :=
-    (ENNReal.HolderConjugate.lt_top_iff_one_lt p _).1 hp_top.lt_top
   have hq_top : p.conjExponent ≠ ⊤ := ((ENNReal.HolderConjugate.lt_top_iff_one_lt _ p).2 hp).ne
   obtain ⟨V, hKV, hVc, hVU, C, hC⟩ :=
     exists_enorm_integral_lineDeriv_smul_le_of_integral_conjWirtingerDeriv_eq_of_le
       (F := F) (q := p.conjExponent) hp hp_top hpr hK hKU
   obtain ⟨C₀, hC₀⟩ := exists_eLpNorm_le_hasWeakLineDerivOn_of_enorm_integral_lineDeriv_smul_le
-    (μ := volume) (Ω := V) (G := F) (p := p) hq hq_top
+    (μ := volume) (Ω := V) (G := F) (p := p) hq_top
   refine ⟨V, hKV, hVc, hVU, 2 * (C₀ * C), fun u f hu hf h => ?_⟩
   set A := eLpNorm f p (volume.restrict U) + eLpNorm u r (volume.restrict U)
   have hA : (C : ℝ≥0∞) * A ≠ ⊤ :=
@@ -155,8 +153,10 @@ private theorem memWkpLoc_one_of_innerProductSpace (hp : 1 < p) (hp_top : p ≠ 
     have hf' := hf.memLp_restrict_of_isCompact_closure hWc hWΩ
     have hWΩ' : (⟨W, hW⟩ : Opens ℂ) ≤ Ω := subset_closure.trans hWΩ
     obtain ⟨D, hD, hDn⟩ := hC u f hu' hf' (h.mono hWΩ')
-    have hDp : MemLp D p (volume.restrict V) := hDn.trans_lt (ENNReal.mul_lt_top
-      ENNReal.coe_lt_top (ENNReal.add_lt_top.2 ⟨hf'.eLpNorm_lt_top, hu'.eLpNorm_lt_top⟩))
+    have hDp : MemLp D p (volume.restrict V) :=
+      (memLp_iff_eLpNorm_of_ne_zero (zero_lt_one.trans hp).ne').2 <| hDn.trans_lt
+        (ENNReal.mul_lt_top ENNReal.coe_lt_top
+          (ENNReal.add_lt_top.2 ⟨hf'.eLpNorm_lt_top, hu'.eLpNorm_lt_top⟩))
     exact ⟨V, hKV, (subset_closure.trans hVW).trans hWΩ', D, hD, hDp⟩
   obtain ⟨D, hD⟩ := exists_hasWeakFDerivOn_iff_locally.2 fun x hx => by
     obtain ⟨V, hxV, -, D, hD, -⟩ := hloc {x} isCompact_singleton (singleton_subset_iff.2 hx)

@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.Matrix.Echelon.RowReduce
 -- `Matrix.mulVecLin` and `Matrix.dotProductBilin`, the two linear maps the statements are about.
 public import Mathlib.LinearAlgebra.Matrix.ToLin
+import TauCeti.LinearAlgebra.Matrix.DotProduct
 
 /-!
 # A computable basis of the kernel of a matrix
@@ -185,14 +186,6 @@ theorem dotProduct_rowReduceMatrix_kernelVector (i : Fin (rowReduce L).length) (
 
 /-! ## The kernel of a matrix -/
 
-omit [DecidableEq F] in
-/-- A vector annihilated by every element of a set of rows is annihilated by their whole span. -/
-private theorem dotProduct_eq_zero_of_mem_span {v : Fin n → F} {s : Set (Fin n → F)}
-    (h : ∀ r ∈ s, r ⬝ᵥ v = 0) {r : Fin n → F} (hr : r ∈ Submodule.span F s) : r ⬝ᵥ v = 0 :=
-  LinearMap.mem_ker.mp <|
-    Submodule.span_le (p := LinearMap.ker ((dotProductBilin F F).flip v)).mpr
-      (fun w hw => LinearMap.mem_ker.mpr (h w hw)) hr
-
 variable (L)
 
 /-- **Elimination does not change what is annihilated**: a vector is annihilated by every reduced
@@ -200,14 +193,19 @@ row exactly when it is annihilated by every original row. -/
 theorem forall_dotProduct_rowReduceMatrix_iff (v : Fin n → F) :
     (∀ i, rowReduceMatrix L i ⬝ᵥ v = 0) ↔ ∀ r ∈ L, r ⬝ᵥ v = 0 := by
   constructor
-  · refine fun h r hr => dotProduct_eq_zero_of_mem_span
+  · refine fun h r hr => ?_
+    rw [dotProduct_comm]
+    refine Matrix.dotProduct_eq_zero_of_mem_span
       (s := {w : Fin n → F | w ∈ (rowReduce L).map Prod.snd}) ?_
       (by rw [span_rowReduce]; exact Submodule.subset_span hr)
     intro w hw
     obtain ⟨q, hq, rfl⟩ := List.mem_map.mp hw
     obtain ⟨i, rfl⟩ := List.mem_iff_get.mp hq
-    simpa only [rowReduceMatrix_apply] using h i
-  · refine fun h i => dotProduct_eq_zero_of_mem_span (s := {w : Fin n → F | w ∈ L}) h ?_
+    simpa only [dotProduct_comm, rowReduceMatrix_apply] using h i
+  · refine fun h i => ?_
+    rw [dotProduct_comm]
+    refine Matrix.dotProduct_eq_zero_of_mem_span (s := {w : Fin n → F | w ∈ L})
+      (fun w hw => by rw [dotProduct_comm]; exact h w hw) ?_
     rw [← span_rowReduce]
     exact Submodule.subset_span
       (List.mem_map.mpr ⟨(rowReduce L).get i, List.get_mem _ _, (rowReduceMatrix_apply L i).symm⟩)

@@ -6,11 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Algebra.Module.Complement
+import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Idempotent
 import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.RestrictScalars
 import Mathlib.Topology.Algebra.Module.Equiv.Basic
 import Mathlib.Topology.Algebra.Module.Equiv.Submodule
 import Mathlib.LinearAlgebra.Isomorphisms
 import Mathlib.Tactic.Abel
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.ProjKerAlong
 
 /-!
 # Complemented submodules and continuous linear sections
@@ -22,12 +24,16 @@ A continuous linear map is unchanged by the projection along its kernel onto a t
 complement of that kernel.
 A continuous linear quotient map admits a continuous linear section exactly when its kernel is
 continuously complemented; the section is obtained by descending the complementary projection
-through the quotient.
+through the quotient. An affine combination of continuous linear right inverses is again a
+right inverse (`ContinuousLinearMap.rightInverse_smul_add_smul`).
 A continuous linear functional taking a nonzero value on a vector `u` splits the space as the
 product of the scalars and the kernel (`TauCeti.exists_homeomorph_prod_ker`).
 For a `u`-invariant submodule `p` with topological complement `q`, the restriction of `u` to `p`
 is inclusion into the ambient module, followed by `u`, then projection onto `p` along `q`
-(`ContinuousLinearMap.restrict_eq_projectionOntoL_comp`).
+(`ContinuousLinearMap.restrict_eq_projectionOntoL_comp`). More generally, a continuous linear map
+preserving both summands of a topological direct sum commutes with the projection onto one summand
+along the other (`Submodule.projectionL_apply_of_mapsTo`, and
+`Submodule.projectionOntoL_apply_of_mapsTo` for the projection valued in the summand).
 -/
 
 public section
@@ -78,6 +84,35 @@ theorem ClosedComplemented.restrictScalars {p : Submodule A M} (hp : p.ClosedCom
 
 end RestrictScalars
 
+section Projection
+
+variable {R M : Type*} [Ring R] [AddCommGroup M] [Module R M] [TopologicalSpace M]
+  {p q : Submodule R M}
+
+/-- A continuous linear map preserving both summands of a topological direct sum `M = p ⊕ q`
+commutes with the projection onto `p` along `q`. -/
+theorem projectionL_apply_of_mapsTo (h : IsTopCompl p q) {f : M →L[R] M}
+    (hp : Set.MapsTo f p p) (hq : Set.MapsTo f q q) (x : M) :
+    p.projectionL q h (f x) = f (p.projectionL q h x) := by
+  have hc : Commute (p.projectionL q h) f := by
+    rw [ContinuousLinearMap.IsIdempotentElem.commute_iff (isIdempotentElem_projectionL h),
+      range_projectionL, ker_projectionL]
+    exact ⟨hp, hq⟩
+  simpa only [mul_apply_eq_comp] using congr($hc.eq x)
+
+/-- `Submodule.projectionL_apply_of_mapsTo` for the projection `projectionOntoL` valued in `p`: a
+continuous linear map preserving both summands of a topological direct sum `M = p ⊕ q` commutes
+with the projection onto `p` along `q`, acting on `p` by its restriction. -/
+theorem projectionOntoL_apply_of_mapsTo (h : IsTopCompl p q) {f : M →L[R] M}
+    (hp : Set.MapsTo f p p) (hq : Set.MapsTo f q q) (x : M) :
+    p.projectionOntoL q h (f x) = f.restrict (fun _ hy ↦ hp hy) (p.projectionOntoL q h x) :=
+  Subtype.ext <| by
+    rw [ContinuousLinearMap.coe_restrict_apply, coe_projectionOntoL_apply,
+      coe_projectionOntoL_apply]
+    exact projectionL_apply_of_mapsTo h hp hq x
+
+end Projection
+
 end Submodule
 
 namespace ContinuousLinearMap
@@ -124,6 +159,15 @@ theorem exists_rightInverse_iff_closedComplemented_ker (f : E →L[R] F) (hf : I
   obtain ⟨x, rfl⟩ := hf.surjective y
   exact (congrArg f (hs x)).trans (f.apply_projectionL_ker hq.symm x)
 
+/-- An affine combination `a • s + b • s'`, `a + b = 1`, of continuous linear right inverses of
+`f` is again a right inverse of `f`. -/
+theorem rightInverse_smul_add_smul {R E F : Type*} [CommSemiring R] [AddCommMonoid E]
+    [Module R E] [TopologicalSpace E] [ContinuousAdd E] [ContinuousConstSMul R E]
+    [AddCommMonoid F] [Module R F] [TopologicalSpace F] {f : E →L[R] F} {s s' : F →L[R] E}
+    (hs : Function.RightInverse s f) (hs' : Function.RightInverse s' f) {a b : R}
+    (hab : a + b = 1) : Function.RightInverse (a • s + b • s') f := fun y ↦ by
+  simp [hs y, hs' y, ← add_smul, hab]
+
 end ContinuousLinearMap
 
 namespace TauCeti
@@ -141,20 +185,21 @@ theorem exists_homeomorph_prod_ker {φ : StrongDual 𝕜 E} {u : E} {L : 𝕜} (
     ∃ e : E ≃ₜ 𝕜 × LinearMap.ker (φ : E →ₗ[𝕜] 𝕜), (∀ x, (e x).1 = φ (x - p)) ∧
       (∀ x, ((e x).2 : E) = (x - p) - (φ (x - p) / L) • u) ∧
       ∀ y, e.symm y = p + (y.1 / L) • u + y.2 := by
-  let ψ : 𝕜 →L[𝕜] E := ContinuousLinearMap.toSpanSingleton 𝕜 (L⁻¹ • u)
-  have hψ (r : 𝕜) : ψ r = (r / L) • u := by
-    rw [ContinuousLinearMap.toSpanSingleton_apply, smul_smul, div_eq_mul_inv]
-  have hψφ : Function.RightInverse ψ φ := fun r ↦ by
-    rw [hψ, map_smul, hu, smul_eq_mul, div_mul_cancel₀ _ hL]
-  refine ⟨(Homeomorph.subRight p).trans
-    (ContinuousLinearEquiv.equivOfRightInverse φ ψ hψφ).toHomeomorph, fun x ↦ ?_, fun x ↦ ?_,
+  subst hu
+  -- The splitting along the right inverse `r ↦ r • L⁻¹ • u` of `φ`; its kernel component is
+  -- `ContinuousLinearMap.projKerAlong`, the projection onto `ker φ` along `u`.
+  refine ⟨(Homeomorph.subRight p).trans (ContinuousLinearEquiv.equivOfRightInverse φ _
+    (φ.rightInverse_toSpanSingleton_inv_smul hL)).toHomeomorph, fun x ↦ ?_, fun x ↦ ?_,
     fun y ↦ ?_⟩
   · simp only [Homeomorph.trans_apply, ContinuousLinearEquiv.coe_toHomeomorph,
       ContinuousLinearEquiv.fst_equivOfRightInverse, Homeomorph.coe_subRight]
   · simp only [Homeomorph.trans_apply, ContinuousLinearEquiv.coe_toHomeomorph,
-      ContinuousLinearEquiv.snd_equivOfRightInverse, Homeomorph.coe_subRight, hψ]
+      ContinuousLinearEquiv.snd_equivOfRightInverse, Homeomorph.coe_subRight,
+      ContinuousLinearMap.toSpanSingleton_apply, smul_smul, div_eq_mul_inv]
   · simp only [Homeomorph.symm_trans_apply, ContinuousLinearEquiv.coe_symm_toHomeomorph,
-      ContinuousLinearEquiv.equivOfRightInverse_symm_apply, hψ, Homeomorph.subRight_symm_apply]
+      ContinuousLinearEquiv.equivOfRightInverse_symm_apply,
+      ContinuousLinearMap.toSpanSingleton_apply, smul_smul, Homeomorph.subRight_symm_apply]
+    rw [← div_eq_mul_inv]
     abel
 
 end KerProd

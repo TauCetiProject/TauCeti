@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Lie.Exponential.ProductChart
+public import TauCeti.Geometry.Lie.Exponential.Product.Chart
 public import TauCeti.Geometry.Lie.Subgroup.LocalSeparation
 
 /-!

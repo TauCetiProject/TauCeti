@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Geometry.Manifold.VectorBundle.LocalFrame
+public import Mathlib.LinearAlgebra.Trace
 public import Mathlib.Topology.VectorBundle.FiniteDimensional
 public import TauCeti.Geometry.Manifold.VectorBundle.MaximalAtlas
 
@@ -57,7 +58,12 @@ holomorphic section.
   continuously on the vector, as a point of the total space.
 * `IsLocalFrameOn.coeff_sum_smul`: the coefficients of a combination of frame vectors are its
   coefficients.
+* `IsLocalFrameOn.trace_eq_sum_coeff`: for any local frame `s`, the trace of a fibre endomorphism
+  is the sum of its diagonal coefficients.
 * `IsLocalFrameOn.card_eq_finrank`: a frame has as many members as the dimension of the fibre.
+* `IsLocalFrameOn.of_linearIndependent_of_card_eq_finrank`: conversely, `C^n` sections which are
+  linearly independent at every point of `U` and as many as the dimension of the fibre form a
+  `C^n` local frame on `U`.
 * `IsLocalFrameOn.trivialization_mem_maximalAtlas`: the trivialization of a `C^n` local frame lies
   in the maximal atlas of `C^n` trivializations.
 * `Bundle.Trivialization.isLocalFrameOn_symm_of_mem_maximalAtlas`: a member of the maximal atlas
@@ -474,10 +480,38 @@ theorem coeff_sum_smul [Fintype ι] (hs : IsLocalFrameOn IB F n s U) {x : B} (hx
     Finset.sum_ite_eq', Finset.mem_univ, ite_true]
 
 omit [CompleteSpace 𝕜] in
+/-- On the domain of a local frame, the trace of a fibre endomorphism is the sum of its diagonal
+coefficients in the local frame. -/
+theorem trace_eq_sum_coeff [Fintype ι] (hs : IsLocalFrameOn IB F n s U) {x : B} (hx : x ∈ U)
+    (A : V x →ₗ[𝕜] V x) :
+    LinearMap.trace 𝕜 (V x) A = ∑ i, hs.coeff i x (A (s i x)) := by
+  classical
+  rw [LinearMap.trace_eq_matrix_trace 𝕜 (hs.toBasisAt hx)]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [Matrix.diag_apply, LinearMap.toMatrix_apply, hs.toBasisAt_coe]
+  simpa only [FiberBundle.extend_apply_self] using
+    (hs.coeff_apply_of_mem hx (FiberBundle.extend F (A (s i x))) i).symm
+
+omit [CompleteSpace 𝕜] in
 /-- A frame of a bundle with fibre `F` has as many members as the dimension of `F`. -/
 theorem card_eq_finrank [Fintype ι] [VectorBundle 𝕜 F V] (hs : IsLocalFrameOn IB F n s U)
     {x : B} (hx : x ∈ U) : Fintype.card ι = finrank 𝕜 F :=
   (finrank_eq_card_basis (hs.toBasisAt hx)).symm.trans (VectorBundle.finrank_eq 𝕜 F V x)
+
+omit [CompleteSpace 𝕜] in
+/-- **Pointwise independent sections of the right number form a frame.** Sections of a vector
+bundle with finite-dimensional model fibre `F`, `C^n` on `U` and linearly independent at every
+point of `U`, form a `C^n` local frame on `U` when there are `finrank F` of them. This is a
+converse of `IsLocalFrameOn.card_eq_finrank`. -/
+theorem of_linearIndependent_of_card_eq_finrank [Fintype ι] [VectorBundle 𝕜 F V]
+    [FiniteDimensional 𝕜 F] (hι : Fintype.card ι = finrank 𝕜 F)
+    (hs : ∀ i, ContMDiffOn IB (IB.prod 𝓘(𝕜, F)) n (fun x ↦ TotalSpace.mk' F x (s i x)) U)
+    (hli : ∀ x ∈ U, LinearIndependent 𝕜 (s · x)) : IsLocalFrameOn IB F n s U := by
+  refine ⟨fun {x} hx ↦ hli x hx, fun {x} hx ↦ ?_, hs⟩
+  have : FiniteDimensional 𝕜 (V x) := ((trivializationAt F V x).linearEquivAt 𝕜 x
+    (FiberBundle.mem_baseSet_trivializationAt' x)).symm.finiteDimensional
+  exact ((hli x hx).span_eq_top_of_card_eq_finrank'
+    (hι.trans (VectorBundle.finrank_eq 𝕜 F V x).symm)).ge
 
 end IsLocalFrameOn
 

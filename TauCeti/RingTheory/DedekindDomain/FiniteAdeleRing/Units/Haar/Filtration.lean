@@ -1,0 +1,101 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.NumberTheory.LocalField.Units.Haar.Filtration
+public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Units.Haar.Basic
+public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Units.UnitFiltration
+import TauCeti.NumberTheory.LocalField.UnitFiltration.Graded
+
+/-!
+# The Haar mass of the finite ideles congruent to one at a place
+
+Let `R` be a Dedekind domain with fraction field `K`, countably many places and finite residue
+fields, and let `d^×x_f` be the Haar measure on the finite ideles giving the everywhere-integral
+finite ideles `Ôˣ = ∏_w 𝒪_wˣ` mass one. Fix a place `v` and `n : ℕ`. The finite ideles whose
+component at `v` lies in the `n`-th unit group `U(K_v,n)` and whose component at every other place
+lies in `𝒪_wˣ` form the box `unitFiltrationBox K v n` of the restricted product, of `d^×x_f`
+mass `[U(K_v,0) : U(K_v,n)]⁻¹`: by `haarMeasure_integralUnits_eq_map_restrictedHaar`, `d^×x_f` is
+the restricted product of the local measures `d^×x_w` with `d^×x_w(𝒪_wˣ) = 1`, so a box with factor
+`S` at `v` and `𝒪_wˣ` elsewhere has mass `∏_w d^×x_w(C_w) = d^×x_v(S)`, where `C_v = S` and
+`C_w = 𝒪_wˣ` for `w ≠ v`. When `v` has absolute norm
+`q` and `n = m + 1`, the mass is `((q - 1) q ^ m)⁻¹`.
+
+## Main results
+
+* `IsDedekindDomain.FiniteAdeleRing.haarMeasure_preimage_box_update`: a box with an arbitrary
+  factor `S` at `v` and `𝒪_wˣ` elsewhere has mass `d^×x_v(S)`.
+* `IsDedekindDomain.FiniteAdeleRing.haarMeasure_unitFiltrationBox`: the box has mass
+  `[U(K_v,0) : U(K_v,n)]⁻¹`.
+* `IsDedekindDomain.FiniteAdeleRing.haarMeasure_unitFiltrationBox_succ`: in positive depth
+  `m + 1` the mass is `((N v - 1) N v ^ m)⁻¹`, `N v = Ideal.absNorm v.asIdeal`.
+-/
+
+public section
+noncomputable section
+
+open MeasureTheory Measure RestrictedProduct TauCeti
+open scoped RestrictedProduct ENNReal WithZero
+
+namespace IsDedekindDomain.FiniteAdeleRing
+
+open HeightOneSpectrum
+
+variable {R : Type*} [CommRing R] [IsDedekindDomain R]
+variable {K : Type*} [Field K] [Algebra R K] [IsFractionRing R K]
+
+variable [Countable (HeightOneSpectrum R)] [∀ v : HeightOneSpectrum R, Finite (R ⧸ v.asIdeal)]
+  [∀ v : HeightOneSpectrum R, MeasurableSpace (v.adicCompletion K)]
+  [∀ v : HeightOneSpectrum R, BorelSpace (v.adicCompletion K)]
+
+variable (R K) in
+/-- **The mass of a box with one prescribed factor.** The Haar measure on the finite ideles giving
+`Ôˣ` mass one gives the finite ideles in a set `S` at the place `v` and in `𝒪_wˣ` at every other
+place `w` the mass `d^×x_v(S)`, for the Haar measure `d^×x_v = unitsHaar K_v` giving `𝒪_vˣ` mass
+one. -/
+theorem haarMeasure_preimage_box_update [DecidableEq (HeightOneSpectrum R)]
+    (v : HeightOneSpectrum R) (S : Set (v.adicCompletion K)ˣ) :
+    haarMeasure (integralUnitsPositiveCompacts R K) (unitsContinuousMulEquiv R K ⁻¹'
+      box (Function.update (fun w : HeightOneSpectrum R ↦
+        ((Submonoid.ofClass (w.adicCompletionIntegers K)).units : Set (w.adicCompletion K)ˣ))
+        v S)) =
+      unitsHaar (v.adicCompletion K) S := by
+  have hμ (w : HeightOneSpectrum R) :
+      unitsHaar (w.adicCompletion K) (Submonoid.ofClass (w.adicCompletionIntegers K)).units =
+        1 := by
+    rw [units_adicCompletionIntegers_eq_unitFiltration_zero, unitsHaar_unitFiltration_zero]
+  have he : MeasurableEmbedding (unitsContinuousMulEquiv R K).symm :=
+    (unitsContinuousMulEquiv R K).symm.toHomeomorph.measurableEmbedding
+  rw [haarMeasure_integralUnits_eq_map_restrictedHaar R K _ hμ, he.map_apply, ← Set.preimage_comp,
+    ContinuousMulEquiv.self_comp_symm, Set.preimage_id,
+    restrictedHaar_box_eq_finprod _ _ _ ((Filter.eventually_cofinite_ne v).mono fun w hw ↦
+      Function.update_of_ne hw _ _), finprod_eq_single _ v fun w hw ↦ by
+      rw [Function.update_of_ne hw, hμ], Function.update_self]
+
+variable (R K) in
+/-- **The mass of the finite ideles congruent to one at `v`.** The Haar measure on the finite
+ideles giving `Ôˣ` mass one gives the finite ideles in `U(K_v,n)` at `v` and in `𝒪_wˣ` at every
+other place `w` the mass `[U(K_v,0) : U(K_v,n)]⁻¹`. -/
+theorem haarMeasure_unitFiltrationBox (v : HeightOneSpectrum R) (n : ℕ) :
+    haarMeasure (integralUnitsPositiveCompacts R K) (unitFiltrationBox K v n) =
+      ((unitFiltration (v.adicCompletion K) n).relIndex
+        (unitFiltration (v.adicCompletion K) 0) : ℝ≥0∞)⁻¹ := by
+  classical
+  rw [coe_unitFiltrationBox_eq_preimage_box, haarMeasure_preimage_box_update,
+    unitsHaar_unitFiltration]
+
+variable (R K) in
+/-- **The mass of the finite ideles congruent to one modulo `v ^ (m + 1)`.** If `v` has absolute
+norm `q = Ideal.absNorm v.asIdeal`, the Haar measure on the finite ideles giving `Ôˣ` mass one
+gives the finite ideles in `U(K_v,m+1)` at `v` and in `𝒪_wˣ` at every other place the mass
+`((q - 1) q ^ m)⁻¹`. -/
+theorem haarMeasure_unitFiltrationBox_succ (v : HeightOneSpectrum R) (m : ℕ) :
+    haarMeasure (integralUnitsPositiveCompacts R K) (unitFiltrationBox K v (m + 1)) =
+      (((Ideal.absNorm v.asIdeal - 1) * Ideal.absNorm v.asIdeal ^ m : ℕ) : ℝ≥0∞)⁻¹ := by
+  rw [haarMeasure_unitFiltrationBox, relIndex_unitFiltration_succ_zero,
+    natCard_residueField_adicCompletion_eq_absNorm]
+
+end IsDedekindDomain.FiniteAdeleRing

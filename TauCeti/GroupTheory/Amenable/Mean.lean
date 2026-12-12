@@ -25,6 +25,9 @@ continuous dual of `UCB G`, and evaluation at a point of `G` is a mean, so this 
 
 * `TauCeti.Mean G`, `TauCeti.AddMean A`: a positive normalized linear functional on `UCB G` (or
   `AddUCB A`).
+* `TauCeti.Mean.equivNormalizedPositiveLinearMap`,
+  `TauCeti.AddMean.equivNormalizedPositiveLinearMap`: the bijection between means and normalized
+  positive linear functionals.
 * `TauCeti.Mean.toContinuousLinearMap`, `TauCeti.AddMean.toContinuousLinearMap`: the continuous
   linear functional underlying a mean.
 * `TauCeti.Mean.eval`, `TauCeti.AddMean.eval`: evaluation at a point, as a mean.
@@ -130,6 +133,30 @@ theorem mk₀_apply (φ : UCB G →ₗ[ℝ] ℝ) (hφ : ∀ f, 0 ≤ f → 0 ≤
     mk₀ φ hφ h₁ f = φ f :=
   (rfl)
 
+variable (G) in
+/-- Means on `UCB G` correspond bijectively to normalized positive linear functionals on
+`UCB G`. -/
+@[to_additive
+  /-- Additive means on `AddUCB G` correspond bijectively to normalized positive linear
+  functionals on `AddUCB G`. -/]
+def equivNormalizedPositiveLinearMap : Mean G ≃ {m : UCB G →ₚ[ℝ] ℝ // m 1 = 1} where
+  toFun m := ⟨m.toPositiveLinearMap, m.map_one⟩
+  invFun m := mk₀ m.val.toLinearMap (fun _ hf => map_nonneg m.val hf) m.property
+  left_inv _ := ext fun _ => rfl
+  right_inv _ :=
+    Subtype.ext <| PositiveLinearMap.toLinearMap_injective <| LinearMap.ext fun _ => rfl
+
+@[to_additive (attr := simp)]
+theorem equivNormalizedPositiveLinearMap_apply (m : Mean G) (f : UCB G) :
+    (equivNormalizedPositiveLinearMap G m).val f = m f :=
+  (rfl)
+
+@[to_additive (attr := simp)]
+theorem equivNormalizedPositiveLinearMap_symm_apply
+    (m : {m : UCB G →ₚ[ℝ] ℝ // m 1 = 1}) (f : UCB G) :
+    (equivNormalizedPositiveLinearMap G).symm m f = m.val f :=
+  (rfl)
+
 variable (m : Mean G)
 
 /-- A mean takes the value `c` at the constant function `c`. -/
@@ -141,14 +168,14 @@ theorem map_algebraMap (c : ℝ) : m (algebraMap ℝ (UCB G) c) = c := by
 /-- A mean of a function bounded above by `c` is at most `c`. -/
 @[to_additive /-- An additive mean of a function bounded above by `c` is at most `c`. -/]
 theorem apply_le_of_forall_le {f : UCB G} {c : ℝ} (h : ∀ x, (f : G →ᵇ ℝ) x ≤ c) : m f ≤ c := by
-  have hf : f ≤ algebraMap ℝ (UCB G) c := UCB.le_def.2 (by simpa)
-  simpa using OrderHomClass.mono m hf
+  have hf : f ≤ algebraMap ℝ (UCB G) c := UCB.le_def.2 fun x ↦ (h x).trans_eq rfl
+  exact (OrderHomClass.mono m hf).trans_eq (m.map_algebraMap c)
 
 /-- A mean of a function bounded below by `c` is at least `c`. -/
 @[to_additive /-- An additive mean of a function bounded below by `c` is at least `c`. -/]
 theorem le_apply_of_forall_le {f : UCB G} {c : ℝ} (h : ∀ x, c ≤ (f : G →ᵇ ℝ) x) : c ≤ m f := by
-  have hf : algebraMap ℝ (UCB G) c ≤ f := UCB.le_def.2 (by simpa)
-  simpa using OrderHomClass.mono m hf
+  have hf : algebraMap ℝ (UCB G) c ≤ f := UCB.le_def.2 fun x ↦ (h x).trans_eq' rfl
+  exact (m.map_algebraMap c).symm.trans_le (OrderHomClass.mono m hf)
 
 /-- A mean of a function is at least the infimum of its values. -/
 @[to_additive /-- An additive mean of a function is at least the infimum of its values. -/]

@@ -110,7 +110,7 @@ theorem mFourierCoeff_torusEval_repr (b : Basis d ℤ X) (f : AddMonoidAlgebra R
       (.of_compactSpace _)) ((b.torusEval g).continuous.integrable_of_hasCompactSupport
       (.of_compactSpace _)), hf, hg]
   | single ν r =>
-    rw [torusEval_single, ← algebraMap_smul ℂ r (mFourier _), ContinuousMap.coe_smul,
+    rw [torusEval_single, ← algebraMap_smul ℂ r (mFourier _), FunLike.coe_smul,
       mFourierCoeff_smul, TauCeti.UnitAddTorus.mFourierCoeff_mFourier]
     by_cases h : ν = μ
     · subst h
@@ -140,7 +140,7 @@ change-of-basis matrix `b'.toMatrix b`. -/
 theorem torusEval_eq_comp_smulVecHom (b : Basis d ℤ X) (b' : Basis d' ℤ X)
     (f : AddMonoidAlgebra R X) :
     b'.torusEval f = (b.torusEval f).comp
-      ((b'.toMatrix b).transpose.smulVecHom UnitAddCircle :
+      (ContinuousMap.ofClass ((b'.toMatrix b).transpose.smulVecHom UnitAddCircle) :
         C(UnitAddTorus d', UnitAddTorus d)) := by
   induction f using AddMonoidAlgebra.induction_linear with
   | zero => simp

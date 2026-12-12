@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Ring.Periodic
 public import Mathlib.Analysis.Meromorphic.NormalForm
 
 /-!
@@ -23,6 +24,8 @@ supplies basic properties of `toMeromorphicNFAt` and `toMeromorphicNFOn`:
   meromorphic at the shifted centre.
 * `TauCeti.toMeromorphicNFOn_comp_add_const`, `TauCeti.toMeromorphicNFOn_comp_sub_const`: the same
   for conversion to normal form on a set, the set being pulled back along the translation.
+* `Function.Periodic.toMeromorphicNFOn_univ`: hence the normal form on the whole field of a
+  periodic function has the same periods.
 -/
 
 public section
@@ -98,6 +101,19 @@ theorem toMeromorphicNFAt_comp_sub_const_apply (f : 𝕜 → E) (x c z : 𝕜) :
     toMeromorphicNFAt (f ∘ (· - c)) x z = toMeromorphicNFAt f (x - c) (z - c) :=
   congrFun (toMeromorphicNFAt_comp_sub_const f x c) z
 
+/-- Whole-space meromorphic normal forms depend only on the punctured germ at each point. -/
+theorem toMeromorphicNFOn_univ_congr_nhdsNE {f g : 𝕜 → E}
+    (h : ∀ x : 𝕜, f =ᶠ[𝓝[≠] x] g) :
+    toMeromorphicNFOn f Set.univ = toMeromorphicNFOn g Set.univ := by
+  have hm : MeromorphicOn f Set.univ ↔ MeromorphicOn g Set.univ :=
+    forall₂_congr fun x _ ↦ MeromorphicAt.meromorphicAt_congr (h x)
+  by_cases hf : MeromorphicOn f Set.univ
+  · funext x
+    rw [toMeromorphicNFOn_eq_toMeromorphicNFAt hf (Set.mem_univ x),
+      toMeromorphicNFOn_eq_toMeromorphicNFAt (hm.mp hf) (Set.mem_univ x)]
+    exact (toMeromorphicNFAt_eventuallyEq_nhds_congr (h x)).eq_of_nhds
+  · simp [hf, mt hm.mpr hf]
+
 /-- Conversion to meromorphic normal form on a set commutes with adding a constant to the
 argument, the set being pulled back along the translation. -/
 theorem toMeromorphicNFOn_comp_add_const (f : 𝕜 → E) (U : Set 𝕜) (c : 𝕜) :
@@ -134,3 +150,11 @@ theorem toMeromorphicNFOn_comp_sub_const_apply (f : 𝕜 → E) (U : Set 𝕜) (
   congrFun (toMeromorphicNFOn_comp_sub_const f U c) z
 
 end TauCeti
+
+/-- The normal form on the whole field of a `c`-periodic function is `c`-periodic, since
+conversion to normal form commutes with translation. -/
+theorem Function.Periodic.toMeromorphicNFOn_univ {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E] {f : 𝕜 → E} {c : 𝕜}
+    (h : Function.Periodic f c) : Function.Periodic (toMeromorphicNFOn f Set.univ) c := fun z ↦ by
+  simpa [show f ∘ (· + c) = f from funext h] using
+    (TauCeti.toMeromorphicNFOn_comp_add_const_apply f Set.univ c z).symm

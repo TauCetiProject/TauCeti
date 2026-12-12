@@ -51,6 +51,9 @@ ambient covariant derivative.
   `CovariantDerivative.alongCurve_zero` its unrestricted case.
 * `CovariantDerivative.alongCurveWithin_sum` and `CovariantDerivative.alongCurve_sum`: additivity
   over finite sums of fields with differentiable coordinate readings.
+* `CovariantDerivative.alongCurve_apply_apply`: the product rule for linear maps `Φ r`, such as a
+  frame along the curve, applied to a moving vector `c r`: the covariant derivative of
+  `r ↦ Φ r (c r)` is that of `r ↦ Φ r (c t)` plus `Φ t (c' t)`.
 * `CovariantDerivative.alongCurveWithin_const`: along a constant curve the candidate is the
   ordinary derivative of the field, with `CovariantDerivative.alongCurve_const` its unrestricted
   case; `CovariantDerivative.alongCurveWithin_const_of_hasDerivWithinAt` and
@@ -61,7 +64,8 @@ ambient covariant derivative.
   `CovariantDerivative.alongCurveWithin_comp`: parameter-set and field locality and
   reparametrization, with
   `CovariantDerivative.alongCurve_congr` and `CovariantDerivative.alongCurve_comp` their
-  unrestricted cases.
+  unrestricted cases, and `CovariantDerivative.alongCurveWithin_congr_covariantDerivative` and
+  `CovariantDerivative.alongCurve_congr_covariantDerivative` for congruence in the connection.
 
 ## References
 
@@ -327,7 +331,7 @@ theorem alongCurve_const_smul (c : 𝕜) (t : 𝕜) :
 theorem alongCurveWithin_zero (s : Set 𝕜) (t : 𝕜) :
     alongCurveWithin cov γ (fun r : 𝕜 ↦ (0 : TangentSpace I (γ r))) s t = 0 := by
   rw [alongCurveWithin_apply, alongCurveInChartWithin_apply, sectionCoord_fun_zero (γ := γ)]
-  simp only [derivWithin_fun_const, Pi.zero_apply, map_zero, zero_apply, add_zero]
+  simp only [derivWithin_zero, Pi.zero_apply, map_zero, zero_apply, add_zero]
 
 /-- The unrestricted moving-chart candidate of the zero field is zero. -/
 @[simp]
@@ -570,4 +574,82 @@ theorem alongCurve_sum {ι : Type*} (A : Finset ι) (W : ι → ∀ r, TangentSp
   simpa only [alongCurveWithin_univ] using
     alongCurveWithin_sum cov γ A W (s := Set.univ) fun i hi ↦ (hW i hi).differentiableWithinAt
 
+/-! ### Frames along a curve -/
+
+/-- **Covariant product rule for linear maps applied to a moving vector.** Let `Φ r` be linear
+maps from the model fibre `E` to the tangent spaces along `γ`, such as a frame of the tangent
+bundle along the curve, whose fields `r ↦ Φ r v` have differentiable coordinate readings, and let
+`c` be a curve in `E` differentiable at `t`. The covariant derivative of the field
+`r ↦ Φ r (c r)` at `t` is that of the field `r ↦ Φ r (c t)`, whose coefficient is frozen at its
+value at `t`, plus `Φ t` applied to the ordinary derivative of `c`. This is the covariant form of
+`deriv_clm_apply`. -/
+theorem alongCurve_apply_apply (Φ : ∀ r, E →L[𝕜] TangentSpace I (γ r)) (c : 𝕜 → E) {t : 𝕜}
+    (hΦ : ∀ v, DifferentiableAt 𝕜 (sectionCoord 𝕜 (F := E) γ (fun r ↦ Φ r v) (γ t)) t)
+    (hc : DifferentiableAt 𝕜 c t) :
+    alongCurve cov γ (fun r ↦ Φ r (c r)) t =
+      alongCurve cov γ (fun r ↦ Φ r (c t)) t + Φ t (deriv c t) := by
+  classical
+  set b := Module.finBasis 𝕜 E
+  -- Expand vectors of `E` in the basis `b`, with coefficients read by `b.equivFunL`.
+  have hexp (r : 𝕜) (v : E) : Φ r v = ∑ i, b.equivFunL v i • Φ r (b i) := by
+    conv_lhs => rw [← b.sum_equivFun v]
+    simp only [map_sum, map_smul, Module.Basis.equivFunL_apply, Module.Basis.equivFun_apply]
+  have hf (i : Fin (Module.finrank 𝕜 E)) :
+      HasDerivAt (fun r ↦ b.equivFunL (c r) i) (b.equivFunL (deriv c t) i) t :=
+    ((ContinuousLinearMap.proj i).comp b.equivFunL.toContinuousLinearMap).hasFDerivAt
+      |>.comp_hasDerivAt t hc.hasDerivAt
+  -- Frozen coefficients: the covariant derivative is linear over constant scalars.
+  have hfrozen : alongCurve cov γ (fun r ↦ Φ r (c t)) t =
+      ∑ i, b.equivFunL (c t) i • alongCurve cov γ (fun r ↦ Φ r (b i)) t := by
+    simp_rw [hexp _ (c t)]
+    rw [alongCurve_sum cov γ _ _ fun i _ ↦ by
+      simpa only [sectionCoord_fun_smul] using
+        (differentiableAt_const (b.equivFunL (c t) i)).smul (hΦ (b i))]
+    simp only [alongCurve_const_smul]
+  -- Moving coefficients: the scalar Leibniz rule on each basis field.
+  rw [hfrozen, show (fun r ↦ Φ r (c r)) = fun r ↦ ∑ i, b.equivFunL (c r) i • Φ r (b i) from
+      funext fun r ↦ hexp r (c r), alongCurve_sum cov γ _ _ fun i _ ↦ by
+      simpa only [sectionCoord_fun_smul] using (hf i).differentiableAt.smul (hΦ (b i)),
+    hexp t (deriv c t), ← Finset.sum_add_distrib]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [alongCurve_smul cov γ (fun r ↦ Φ r (b i)) _ (hf i).differentiableAt (hΦ (b i)),
+    (hf i).deriv, add_comm]
+
 end CovariantDerivative
+
+section ConnectionCongr
+
+open TauCeti.Manifold
+
+variable
+  {𝕜 : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜]
+  {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E] [FiniteDimensional 𝕜 E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners 𝕜 E H}
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I 1 M]
+  [ContMDiffVectorBundle 1 E (TangentSpace I : M → Type _) I]
+
+namespace CovariantDerivative
+
+/-- Along-curve covariant differentiation at `t` depends on the connection only through its action
+on vector fields differentiable at `γ t`. -/
+theorem alongCurveWithin_congr_covariantDerivative
+    {cov₁ cov₂ : _root_.CovariantDerivative I E (fun x : M ↦ TangentSpace I x)}
+    {γ : 𝕜 → M} {V : ∀ r, TangentSpace I (γ r)} {s : Set 𝕜} {t : 𝕜}
+    (h : ∀ ⦃Y : Π y : M, TangentSpace I y⦄, MDiffAt (T% Y) (γ t) → cov₁ Y (γ t) = cov₂ Y (γ t)) :
+    alongCurveWithin cov₁ γ V s t = alongCurveWithin cov₂ γ V s t := by
+  rw [alongCurveWithin_apply, alongCurveInChartWithin_apply,
+    alongCurveWithin_apply, alongCurveInChartWithin_apply,
+    christoffelMap_congr (Module.finBasis 𝕜 E) _ _ fun _ _ hY ↦ h hY]
+
+/-- Unrestricted along-curve covariant differentiation at `t` depends on the connection only
+through its action on vector fields differentiable at `γ t`. -/
+theorem alongCurve_congr_covariantDerivative
+    {cov₁ cov₂ : _root_.CovariantDerivative I E (fun x : M ↦ TangentSpace I x)}
+    {γ : 𝕜 → M} {V : ∀ r, TangentSpace I (γ r)} {t : 𝕜}
+    (h : ∀ ⦃Y : Π y : M, TangentSpace I y⦄, MDiffAt (T% Y) (γ t) → cov₁ Y (γ t) = cov₂ Y (γ t)) :
+    alongCurve cov₁ γ V t = alongCurve cov₂ γ V t := by
+  simpa only [← alongCurveWithin_univ] using alongCurveWithin_congr_covariantDerivative h
+
+end CovariantDerivative
+
+end ConnectionCongr

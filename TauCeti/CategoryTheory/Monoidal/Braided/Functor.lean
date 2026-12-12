@@ -33,7 +33,8 @@ functors on cores) are fully faithful.
   by monoidal natural transformations and extensionality `TauCeti.BraidedFunctor.ext`;
 * `TauCeti.BraidedFunctor.homMk`, `TauCeti.BraidedFunctor.isoMk`, and
   `TauCeti.BraidedFunctor.isoOfComponents`: constructors for morphisms and isomorphisms, modeled on
-  `CategoryTheory.LaxMonoidalFunctor` and `CategoryTheory.LaxBraidedFunctor`;
+  `CategoryTheory.LaxMonoidalFunctor` and `CategoryTheory.LaxBraidedFunctor`, and
+  `TauCeti.BraidedFunctor.toFunctorIso`, the underlying natural isomorphism of an isomorphism;
 * `TauCeti.BraidedFunctor.forgetToLaxBraided` and `TauCeti.BraidedFunctor.forgetToLaxMonoidal`:
   fully faithful forgetful functors;
 * `TauCeti.BraidedFunctor.id`, `TauCeti.BraidedFunctor.comp`,
@@ -183,6 +184,18 @@ def isoOfComponents {F G : BraidedFunctor C D} (e : ∀ X, F.obj X ≅ G.obj X)
       ((e X).hom ⊗ₘ (e Y).hom) ≫ μ G.toFunctor X Y := by cat_disch) :
     F ≅ G :=
   @isoMk _ _ _ _ _ _ _ _ _ _ (NatIso.ofComponents e naturality) ⟨unit, tensor⟩
+
+/-- The natural isomorphism between the underlying functors of an isomorphism of strong braided
+functors. -/
+@[expose, simps]
+def toFunctorIso {F G : BraidedFunctor C D} (e : F ≅ G) : F.toFunctor ≅ G.toFunctor where
+  hom := e.hom.hom
+  inv := e.inv.hom
+  hom_inv_id := congrArg Hom.hom e.hom_inv_id
+  inv_hom_id := congrArg Hom.hom e.inv_hom_id
+
+instance {F G : BraidedFunctor C D} (e : F ≅ G) : NatTrans.IsMonoidal (toFunctorIso e).hom :=
+  e.hom.isMonoidal
 
 /-! ### Forgetful functors -/
 

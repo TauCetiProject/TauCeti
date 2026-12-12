@@ -9,6 +9,8 @@ public import TauCeti.AlgebraicTopology.Singular.MappingTorus.BaseCircle
 public import TauCeti.AlgebraicTopology.Singular.MappingTorus.FirstCohomology
 public import TauCeti.Geometry.Manifold.DeRham.MappingTorus
 import TauCeti.Algebra.Category.ModuleCat.Monoidal.Unit
+import TauCeti.Algebra.Module.Equiv.IntLinear
+import TauCeti.LinearAlgebra.Determinant.IdSub
 
 /-!
 # The integral class of the time form of a mapping torus
@@ -16,14 +18,25 @@ import TauCeti.Algebra.Category.ModuleCat.Monoidal.Unit
 Let `φ` be a diffeomorphism of a manifold `M` and `Y_φ` its smooth mapping torus, with closed time
 form `dt` and time period homomorphism `N : H₁(Y_φ; ℤ) → ℤ`, `N(h) = ∫_h dt`
 (`TauCeti.SmoothMappingTorus.intTimePeriodHom`). This file compares `N` with the Wang sequence of
-`Y_φ` and defines the integral cohomology class of `dt`.
+`Y_φ` and defines the integral cohomology class of `dt`. Through the homeomorphism of `Y_φ` with
+the topological mapping torus of `φ⁻¹` (`TauCeti.SmoothMappingTorus.homeomorphMappingTorus`), the
+inclusion of the fibre induces on singular homology the map of the fibre-inclusion chain map
+(`TauCeti.SmoothMappingTorus.singularHomologyMap_homeomorphMappingTorus_fiberInclusion`).
+By the Wang sequence, the kernel of the map `H_m(M; k) → H_m(Y_φ; k)` induced by the inclusion of
+the fibre is the image of `1 - φ_*`
+(`TauCeti.SmoothMappingTorus.ker_singularHomologyMap_fiberInclusion`). So the inclusion of the
+fibre induces an injective map from the coinvariants `H_m(M; k) ⧸ (1 - φ_*)` of the monodromy
+(`TauCeti.SmoothMappingTorus.fiberCoinvariantsMap`,
+`TauCeti.SmoothMappingTorus.fiberCoinvariantsMap_injective`), whose image has time period zero
+(`TauCeti.SmoothMappingTorus.intTimePeriodHom_fiberCoinvariantsMap`).
 
-**The time period is the Wang class.** Through the homeomorphism of `Y_φ` with the topological
-mapping torus of `φ⁻¹` (`TauCeti.SmoothMappingTorus.homeomorphMappingTorus`), the Wang class
-`ε ∘ δ : H₁(Y_φ; ℤ) → ℤ` (`TauCeti.MappingTorus.wangClass`) is `N` up to the universal sign
-`TauCeti.MappingTorus.circleWangSign = ±1`
-(`TauCeti.SmoothMappingTorus.wangClass_singularHomologyMap_homeomorphMappingTorus`). Both factor
-through the projection to the circle `ℝ / ℤ`: `N` as the winding number of the image class
+**The time period is minus the Wang class.** Through the homeomorphism of `Y_φ` with the
+topological mapping torus of `φ⁻¹` (`TauCeti.SmoothMappingTorus.homeomorphMappingTorus`), the Wang
+class `ε ∘ δ : H₁(Y_φ; ℤ) → ℤ` (`TauCeti.MappingTorus.wangClass`) is `-N`
+(`TauCeti.SmoothMappingTorus.wangClass_singularHomologyMap_homeomorphMappingTorus`), since the
+Wang class of the circle is `-1` on the circuit class
+(`TauCeti.MappingTorus.circleWangClass_hom_fundamentalClass`). Both factor through the projection
+to the circle `ℝ / ℤ`: `N` as the winding number of the image class
 (`TauCeti.SmoothMappingTorus.intTimePeriodHom_eq_firstHomologyAddEquiv`), the Wang class as the
 Wang class of the circle
 (`TauCeti.MappingTorus.wangClass_eq_singularHomologyMap_proj_comp_circleWangClass`). Hence, for a
@@ -31,6 +44,15 @@ path-connected fibre:
 
 * `N` is surjective (`TauCeti.SmoothMappingTorus.intTimePeriodHom_surjective`), because the Wang
   connecting morphism `H₁(Y_φ) → H₀(M) ≅ ℤ` is;
+* a class has time period `0` exactly when it comes from the fibre
+  (`TauCeti.SmoothMappingTorus.intTimePeriodHom_eq_zero_iff_mem_range`), because the kernel of the
+  Wang connecting morphism is the image of the fibre and the augmentation `H₀(M) → ℤ` is injective;
+* so `N` is injective exactly when `1 - φ_*` maps onto `H₁(M; ℤ)`, the image of the fibre being
+  that of the coinvariants of the monodromy
+  (`TauCeti.SmoothMappingTorus.intTimePeriodHom_injective_iff_range_eq_top`); when `H₁(M; ℤ)` is
+  free of finite rank, this means `det (1 - φ_*) = ±1`
+  (`TauCeti.SmoothMappingTorus.intTimePeriodHom_injective_iff_isUnit_det`), and then `N` is an
+  isomorphism `H₁(Y_φ; ℤ) ≅ ℤ`;
 * if moreover `H₁(M; ℤ)` is free of finite rank and `det (1 - φ_*) ≠ 0` on it, so that
   `b₁(Y_φ) = 1`, the kernel of `N` is exactly the torsion of `H₁(Y_φ; ℤ)`
   (`TauCeti.SmoothMappingTorus.intTimePeriodHom_eq_zero_iff`), by the computation of the kernel of
@@ -60,15 +82,30 @@ angular class of `ℝ / pℤ` (`AddCircle.angularClass p`), and the basis `pr₂
 the one of `TauCeti.AlgebraicTopology.Singular.MappingTorus.CircleProduct`, read through
 `TauCeti.SmoothMappingTorus.homeomorphMappingTorus`.
 
+## Main definitions
+
+* `TauCeti.SmoothMappingTorus.fiberCoinvariantsMap`: the map `H_m(M; k) ⧸ (1 - φ_*) → H_m(Y_φ; k)`
+  induced by the inclusion of the fibre.
+* `TauCeti.SmoothMappingTorus.timeClass`: the integral class `[dt] ∈ H¹(Y_φ; ℤ)`.
+
 ## Main results
 
+* `TauCeti.SmoothMappingTorus.ker_singularHomologyMap_fiberInclusion`: the kernel of the inclusion
+  of the fibre on homology is the image of `1 - φ_*`.
+* `TauCeti.SmoothMappingTorus.fiberCoinvariantsMap_injective`: the coinvariants of the monodromy
+  inject into the homology of the mapping torus.
 * `TauCeti.SmoothMappingTorus.wangClass_singularHomologyMap_homeomorphMappingTorus`: the Wang class
-  is `circleWangSign` times the time period.
+  is minus the time period.
 * `TauCeti.SmoothMappingTorus.intTimePeriodHom_surjective`: for a path-connected fibre the time
   period is onto `ℤ`.
+* `TauCeti.SmoothMappingTorus.intTimePeriodHom_eq_zero_iff_mem_range`: for a path-connected fibre,
+  a class has time period zero exactly when it comes from the fibre.
+* `TauCeti.SmoothMappingTorus.intTimePeriodHom_injective_iff_range_eq_top`,
+  `TauCeti.SmoothMappingTorus.intTimePeriodHom_injective_iff_isUnit_det`: for a path-connected
+  fibre, the time period is injective exactly when `1 - φ_*` is onto, which for `H₁(M; ℤ)` free of
+  finite rank means `det (1 - φ_*) = ±1`.
 * `TauCeti.SmoothMappingTorus.intTimePeriodHom_eq_zero_iff`: when `b₁(Y_φ) = 1`, a class has time
   period zero exactly when it has finite order.
-* `TauCeti.SmoothMappingTorus.timeClass`: the integral class `[dt] ∈ H¹(Y_φ; ℤ)`.
 * `TauCeti.SmoothMappingTorus.singularCohomologyMap_proj_angularClass`: `[dt] = proj^* θ`.
 * `TauCeti.SmoothMappingTorus.exists_eq_zsmul_timeClass`,
   `TauCeti.SmoothMappingTorus.zsmul_timeClass_eq_zero_iff`: when `b₁(Y_φ) = 1`, `[dt]` generates
@@ -95,6 +132,80 @@ attribute [local instance 1100] ModuleCat.instLinear
 
 namespace TauCeti.SmoothMappingTorus
 
+/-! ### The inclusion of the fibre on singular homology -/
+
+section FiberInclusion
+
+variable {E H M : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
+  {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M] {n : ℕ∞ω}
+  (φ : M ≃ₘ^n⟮I, I⟯ M)
+
+/-- Through the homeomorphism of `Y_φ` with the topological mapping torus `T_(φ⁻¹)`, the map
+induced on singular homology by the inclusion of the fibre of `Y_φ` is the homology map of the
+fibre-inclusion chain map of `T_(φ⁻¹)`. -/
+theorem singularHomologyMap_homeomorphMappingTorus_fiberInclusion (k : Type) [Ring k] (m : ℕ)
+    (z : ((singularChains k).obj (TopCat.of M)).homology m) :
+    ContinuousMap.singularHomologyMap k m
+        ⟨homeomorphMappingTorus φ, (homeomorphMappingTorus φ).continuous⟩
+        (ContinuousMap.singularHomologyMap k m (fiberInclusion φ) z) =
+      (HomologicalComplex.homologyMap
+        (fibreInclusionChainMap φ.toHomeomorph.symm (ModuleCat.of k k)) m).hom z := by
+  -- After these rewrites the two sides agree by the closing `rfl` of `rw`:
+  -- `ContinuousMap.singularHomologyMap` is by definition (an `abbrev`) the homology map of the
+  -- singular chain functor.
+  rw [← ContinuousMap.singularHomologyMap_comp, homeomorphMappingTorus_comp_fiberInclusion,
+    fibreInclusionChainMap_def]
+
+/-- **The kernel of the inclusion of the fibre.** By the Wang sequence, the kernel of the map
+`H_m(M; k) → H_m(Y_φ; k)` induced by the inclusion of the fibre is the image of `1 - φ_*`. -/
+theorem ker_singularHomologyMap_fiberInclusion (k : Type) [CommRing k] (m : ℕ) :
+    LinearMap.ker (ContinuousMap.singularHomologyMap k m (fiberInclusion φ)) =
+      LinearMap.range
+        (LinearMap.id - ContinuousMap.singularHomologyMap k m ⟨φ, φ.continuous⟩) := by
+  set e := homeomorphMappingTorus φ
+  have hinj : Function.Injective (ContinuousMap.singularHomologyMap k m ⟨e, e.continuous⟩) :=
+    Function.LeftInverse.injective e.singularHomologyMap_symm_apply_apply
+  -- through `Y_φ ≃ₜ T_(φ⁻¹)`, the inclusion of the fibre is the fibre inclusion of `T_(φ⁻¹)`
+  have hker : LinearMap.ker (ContinuousMap.singularHomologyMap k m (fiberInclusion φ)) =
+      LinearMap.ker (HomologicalComplex.homologyMap
+        (fibreInclusionChainMap φ.toHomeomorph.symm (ModuleCat.of k k)) m).hom := by
+    ext z
+    rw [LinearMap.mem_ker, LinearMap.mem_ker,
+      ← singularHomologyMap_homeomorphMappingTorus_fiberInclusion φ k m z,
+      ← map_zero (ContinuousMap.singularHomologyMap k m ⟨e, e.continuous⟩), hinj.eq_iff]
+  rw [hker, ker_homologyMap_fibreInclusionChainMap, monodromyChainMap_def]
+  -- `ContinuousMap.singularHomologyMap` is by definition (an `abbrev`) the homology map of the
+  -- singular chain functor, so this is the comparison of the images of `1 - φ_*⁻¹` and `1 - φ_*`.
+  exact LinearMap.range_id_sub_eq_of_comp_eq_id
+    (LinearMap.ext φ.toHomeomorph.singularHomologyMap_symm_apply_apply)
+    (LinearMap.ext φ.toHomeomorph.singularHomologyMap_apply_symm_apply)
+
+/-- The map from the coinvariants `H_m(M; k) ⧸ (1 - φ_*)` of the monodromy to `H_m(Y_φ; k)`
+induced by the inclusion of the fibre. It is well defined because the inclusion of the fibre is
+homotopic to its composite with `φ`, and it is injective
+(`TauCeti.SmoothMappingTorus.fiberCoinvariantsMap_injective`). -/
+def fiberCoinvariantsMap (k : Type) [CommRing k] (m : ℕ) :
+    (((singularChains k).obj (TopCat.of M)).homology m ⧸ LinearMap.range
+        (LinearMap.id - ContinuousMap.singularHomologyMap k m ⟨φ, φ.continuous⟩)) →ₗ[k]
+      ((singularChains k).obj (TopCat.of (SmoothMappingTorus φ))).homology m :=
+  Submodule.liftQ _ (ContinuousMap.singularHomologyMap k m (fiberInclusion φ))
+    (ker_singularHomologyMap_fiberInclusion φ k m).ge
+
+@[simp]
+theorem fiberCoinvariantsMap_mk (k : Type) [CommRing k] (m : ℕ)
+    (z : ((singularChains k).obj (TopCat.of M)).homology m) :
+    fiberCoinvariantsMap φ k m (Submodule.Quotient.mk z) =
+      ContinuousMap.singularHomologyMap k m (fiberInclusion φ) z :=
+  (rfl)
+
+/-- **The coinvariants of the monodromy inject into the homology of the mapping torus.** -/
+theorem fiberCoinvariantsMap_injective (k : Type) [CommRing k] (m : ℕ) :
+    Function.Injective (fiberCoinvariantsMap φ k m) := by
+  rw [← LinearMap.ker_eq_bot, fiberCoinvariantsMap]
+  exact Submodule.ker_liftQ_eq_bot' _ _ (ker_singularHomologyMap_fiberInclusion φ k m).symm
+
+end FiberInclusion
+
 variable {E H M : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
   [IsManifold I ∞ M] [T2Space M] [LocallyCompactSpace M] (φ : M ≃ₘ⟮I, I⟯ M)
@@ -111,15 +222,15 @@ theorem intTimePeriodHom_eq_firstHomologyAddEquiv
   rw [intCast_intTimePeriodHom, timePeriodHom_eq_homologyPeriodHom_singularHomologyMap_proj,
     AddCircle.homologyPeriodHom_timeForm, mul_one]
 
-/-- **The Wang class of a mapping torus is its time period, up to a universal sign.** Through the
-homeomorphism of `Y_φ` with the topological mapping torus of `φ⁻¹`, the Wang class
-`ε ∘ δ : H₁(Y_φ; ℤ) → ℤ` is `circleWangSign = ±1` times the time period `N(c) = ∫_c dt`. -/
+/-- **The Wang class of a mapping torus is minus its time period.** Through the homeomorphism of
+`Y_φ` with the topological mapping torus of `φ⁻¹`, the Wang class `ε ∘ δ : H₁(Y_φ; ℤ) → ℤ` is minus
+the time period `N(c) = ∫_c dt`, since the Wang class of the circle is `-1` on the circuit class. -/
 theorem wangClass_singularHomologyMap_homeomorphMappingTorus
     (c : ((singularChains ℤ).obj (TopCat.of (SmoothMappingTorus φ))).homology 1) :
     (wangClass (ModuleCat.of ℤ ℤ) φ.toHomeomorph.symm).hom
         (ContinuousMap.singularHomologyMap ℤ 1
           ⟨homeomorphMappingTorus φ, (homeomorphMappingTorus φ).continuous⟩ c) =
-      circleWangSign * intTimePeriodHom φ c := by
+      -intTimePeriodHom φ c := by
   -- Both sides factor through the projection to the circle, and the homeomorphism lies over it.
   have hproj : (⟨MappingTorus.proj φ.toHomeomorph.symm, MappingTorus.continuous_proj _⟩ :
         C(MappingTorus φ.toHomeomorph.symm, UnitAddCircle)).comp
@@ -134,31 +245,27 @@ theorem wangClass_singularHomologyMap_homeomorphMappingTorus
           ModuleCat.hom_comp]
         -- `rw [LinearMap.comp_apply]` cannot see through the two spellings of `H₁` here.
         exact LinearMap.comp_apply _ _ _
-    _ = _ := by rw [circleWangClass_hom_apply, intTimePeriodHom_eq_firstHomologyAddEquiv, mul_comm]
+    _ = _ := by rw [circleWangClass_hom_apply, intTimePeriodHom_eq_firstHomologyAddEquiv]
 
-/-- The time period is `circleWangSign` times the Wang class, read through the homeomorphism of
-`Y_φ` with the topological mapping torus of `φ⁻¹`. -/
-theorem intTimePeriodHom_eq_circleWangSign_mul_wangClass
+/-- The time period is minus the Wang class, read through the homeomorphism of `Y_φ` with the
+topological mapping torus of `φ⁻¹`. -/
+theorem intTimePeriodHom_eq_neg_wangClass
     (c : ((singularChains ℤ).obj (TopCat.of (SmoothMappingTorus φ))).homology 1) :
-    intTimePeriodHom φ c = circleWangSign * (wangClass (ModuleCat.of ℤ ℤ) φ.toHomeomorph.symm).hom
+    intTimePeriodHom φ c = -(wangClass (ModuleCat.of ℤ ℤ) φ.toHomeomorph.symm).hom
         (ContinuousMap.singularHomologyMap ℤ 1
           ⟨homeomorphMappingTorus φ, (homeomorphMappingTorus φ).continuous⟩ c) := by
-  rw [wangClass_singularHomologyMap_homeomorphMappingTorus, ← mul_assoc, circleWangSign_mul_self,
-    one_mul]
+  rw [wangClass_singularHomologyMap_homeomorphMappingTorus, neg_neg]
 
 /-! ### The integral class of `dt` -/
 
 /-- The time period homomorphism as a morphism `H₁(Y_φ; ℤ) ⟶ ℤ` of `ℤ`-modules. The `ℤ`-module
 structure of a homology module is not definitionally the canonical one `AddCommGroup.toIntModule`
-of `AddMonoidHom.toIntLinearMap`, so linearity is proved through `int_smul_eq_zsmul`. -/
+of `AddMonoidHom.toIntLinearMap`, so the linear map is `TauCeti.intLinearMapAddEquivAddMonoidHom`,
+which accepts any `ℤ`-module structures. -/
 private def intTimePeriodModuleHom :
     ((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{0} ℤ) 1).obj
       (𝟙_ (ModuleCat.{0} ℤ))).obj (TopCat.of (SmoothMappingTorus φ)) ⟶ 𝟙_ (ModuleCat.{0} ℤ) :=
-  ModuleCat.ofHom
-    { toFun := intTimePeriodHom φ
-      map_add' := map_add _
-      map_smul' := fun n c ↦ (congrArg (intTimePeriodHom φ) (int_smul_eq_zsmul _ n c)).trans
-        (map_zsmul _ n c) }
+  ModuleCat.ofHom (intLinearMapAddEquivAddMonoidHom.symm (intTimePeriodHom φ))
 
 /-- **The integral class of the time form** `[dt] ∈ H¹(Y_φ; ℤ)`: under the universal coefficient
 isomorphism `H¹(Y_φ; ℤ) ≃ Hom(H₁(Y_φ; ℤ), ℤ)`, the class of the time period homomorphism, so that
@@ -179,7 +286,7 @@ theorem singularKronecker_timeClass
     (𝟙_ (ModuleCat.{0} ℤ))).apply_symm_apply (intTimePeriodModuleHom φ)
   rw [TopCat.singularKroneckerEquivOne_apply] at h
   -- `intTimePeriodModuleHom φ` evaluates as `intTimePeriodHom φ` by its definition.
-  exact congr($h c)
+  exact congr($h c).trans (intLinearMapAddEquivAddMonoidHom_symm_apply_apply _ c)
 
 /-- **`[dt]` is the integral class of `dt`**: its pairing with a class of `H₁(Y_φ; ℤ)` is the
 integral of the closed form `dt` over that class. -/
@@ -225,14 +332,15 @@ theorem intTimePeriodHom_surjective [PathConnectedSpace M] :
   obtain ⟨x₀⟩ := PathConnectedSpace.nonempty (X := M)
   obtain ⟨x, hx⟩ := (ModuleCat.epi_iff_surjective
     (wangδ φ.toHomeomorph.symm (ModuleCat.of ℤ ℤ) 0)).1 inferInstance
-    (singularHomology₀Section (ModuleCat.of ℤ ℤ) (X := TopCat.of M) x₀ (circleWangSign * n))
+    (singularHomology₀Section (ModuleCat.of ℤ ℤ) (X := TopCat.of M) x₀ (-n))
   refine ⟨ContinuousMap.singularHomologyMap ℤ 1
-    ⟨(homeomorphMappingTorus φ).symm, (homeomorphMappingTorus φ).symm.continuous⟩ x, ?_⟩
-  rw [intTimePeriodHom_eq_circleWangSign_mul_wangClass,
-    (homeomorphMappingTorus φ).singularHomologyMap_apply_symm_apply,
+    (homeomorphMappingTorus φ).symm.toContinuousMap x, ?_⟩
+  rw [intTimePeriodHom_eq_neg_wangClass]
+  -- The period map builds the forward map as a structure literal rather than `toContinuousMap`.
+  erw [(homeomorphMappingTorus φ).singularHomologyMap_apply_symm_apply]
+  rw [
     wangClass_hom_apply_singularChains, hx,
-    TauCeti.singularHomology₀Section_singularHomology₀ε_apply, ← mul_assoc,
-    circleWangSign_mul_self, one_mul]
+    TauCeti.singularHomology₀Section_singularHomology₀ε_apply, neg_neg]
 
 /-- For a path-connected fibre, some class of `H₁(Y_φ; ℤ)` pairs to `1` with the integral class of
 `dt`: a class of time period one. -/
@@ -255,6 +363,74 @@ theorem zsmul_timeClass_eq_zero_iff [PathConnectedSpace M] {n : ℤ} :
     rw [h, map_zero, ModuleCat.hom_zero, LinearMap.zero_apply]
   rwa [map_zsmul, ModuleCat.hom_zsmul, LinearMap.smul_apply, hg, smul_eq_mul, mul_one] at hK
 
+/-- **The classes of time period zero come from the fibre.** For a path-connected fibre, a class of
+`H₁(Y_φ; ℤ)` has time period zero exactly when it is the image of a class of `H₁(M; ℤ)` under the
+inclusion `y ↦ [0, y]` of the fibre: by the Wang sequence, the image of the fibre is the kernel of
+the Wang connecting morphism `H₁(Y_φ) → H₀(M)`, and the Wang class is minus the time period. -/
+theorem intTimePeriodHom_eq_zero_iff_mem_range [PathConnectedSpace M]
+    (c : ((singularChains ℤ).obj (TopCat.of (SmoothMappingTorus φ))).homology 1) :
+    intTimePeriodHom φ c = 0 ↔
+      c ∈ Set.range (ContinuousMap.singularHomologyMap ℤ 1 (fiberInclusion φ)) := by
+  set e := homeomorphMappingTorus φ
+  have hincl := singularHomologyMap_homeomorphMappingTorus_fiberInclusion φ ℤ 1
+  have hinj : Function.Injective (ContinuousMap.singularHomologyMap ℤ 1 ⟨e, e.continuous⟩) :=
+    Function.LeftInverse.injective e.singularHomologyMap_symm_apply_apply
+  set x := ContinuousMap.singularHomologyMap ℤ 1 ⟨e, e.continuous⟩ c
+  rw [intTimePeriodHom_eq_neg_wangClass, neg_eq_zero]
+  -- `wangClass_hom_eq_zero_iff` states its source through `singularHomologyFunctor`, so it is
+  -- applied by unification rather than by `rw`.
+  refine (wangClass_hom_eq_zero_iff φ.toHomeomorph.symm (ModuleCat.of ℤ ℤ) x).trans ?_
+  rw [← LinearMap.mem_ker, ← range_homologyMap_fibreInclusionChainMap]
+  constructor
+  · rintro ⟨z, hz⟩
+    exact ⟨z, hinj ((hincl z).trans hz)⟩
+  · rintro ⟨z, rfl⟩
+    exact ⟨z, (hincl z).symm⟩
+
+variable {φ} in
+/-- The classes of `H₁(Y_φ; ℤ)` coming from the coinvariants of the monodromy through the
+inclusion of the fibre have integral time period `0`. -/
+@[simp]
+theorem intTimePeriodHom_fiberCoinvariantsMap
+    (c : ((singularChains ℤ).obj (TopCat.of M)).homology 1 ⧸ LinearMap.range
+      (LinearMap.id - ContinuousMap.singularHomologyMap ℤ 1 ⟨φ, φ.continuous⟩)) :
+    intTimePeriodHom φ (fiberCoinvariantsMap φ ℤ 1 c) = 0 := by
+  induction c using Submodule.Quotient.induction_on with
+  | H z => rw [fiberCoinvariantsMap_mk, intTimePeriodHom_singularHomologyMap_fiberInclusion]
+
+/-- **The time period is injective exactly when the monodromy has no coinvariants.** For a
+path-connected fibre, `N : H₁(Y_φ; ℤ) → ℤ` is injective if and only if `1 - φ_*` maps onto
+`H₁(M; ℤ)`: the kernel of `N` is the image of the fibre, which is the image of the coinvariants
+`H₁(M; ℤ) ⧸ (1 - φ_*)` under an injective map. -/
+theorem intTimePeriodHom_injective_iff_range_eq_top [PathConnectedSpace M] :
+    Function.Injective (intTimePeriodHom φ) ↔
+      LinearMap.range (LinearMap.id - ContinuousMap.singularHomologyMap ℤ 1 ⟨φ, φ.continuous⟩) =
+        ⊤ := by
+  rw [LinearMap.range_eq_top]
+  constructor
+  · -- A coinvariant class maps to a class of time period zero, hence to zero.
+    refine fun hinj z ↦ LinearMap.mem_range.1 <| (Submodule.Quotient.mk_eq_zero _).1 <|
+      fiberCoinvariantsMap_injective φ ℤ 1 <| hinj ?_
+    rw [intTimePeriodHom_fiberCoinvariantsMap, map_zero, map_zero]
+  · -- A class of time period zero comes from the fibre, so from the zero coinvariant class.
+    refine fun hsurj ↦ (injective_iff_map_eq_zero _).2 fun c hc ↦ ?_
+    obtain ⟨z, rfl⟩ := (intTimePeriodHom_eq_zero_iff_mem_range φ c).1 hc
+    rw [← fiberCoinvariantsMap_mk,
+      (Submodule.Quotient.mk_eq_zero _).2 (LinearMap.mem_range.2 (hsurj z)), map_zero]
+
+/-- **The time period is injective exactly when `det (1 - φ_*) = ±1`.** For a path-connected fibre
+with `H₁(M; ℤ)` free of finite rank, `N : H₁(Y_φ; ℤ) → ℤ` is injective, so an isomorphism onto `ℤ`
+(`TauCeti.SmoothMappingTorus.intTimePeriodHom_surjective`), if and only if `det (1 - φ_*)` is a unit
+of `ℤ`. This is the case `b₁(Y_φ) = 1` with `H₁(Y_φ; ℤ)` torsion-free. -/
+theorem intTimePeriodHom_injective_iff_isUnit_det [PathConnectedSpace M]
+    [Module.Free ℤ (((singularChains ℤ).obj (TopCat.of M)).homology 1)]
+    [Module.Finite ℤ (((singularChains ℤ).obj (TopCat.of M)).homology 1)] :
+    Function.Injective (intTimePeriodHom φ) ↔
+      IsUnit (LinearMap.id - ContinuousMap.singularHomologyMap ℤ 1 ⟨φ, φ.continuous⟩).det := by
+  rw [intTimePeriodHom_injective_iff_range_eq_top, LinearMap.range_eq_top,
+    ← LinearMap.isUnit_iff_isUnit_det, Module.End.isUnit_iff]
+  exact ⟨OrzechProperty.bijective_of_surjective_endomorphism _, Function.Bijective.surjective⟩
+
 variable [PathConnectedSpace M]
   [Module.Free ℤ (((singularChains ℤ).obj (TopCat.of M)).homology 1)]
   [Module.Finite ℤ (((singularChains ℤ).obj (TopCat.of M)).homology 1)]
@@ -274,8 +450,7 @@ theorem intTimePeriodHom_eq_zero_iff
   have hker := SetLike.ext_iff.1 (ker_wangδ_zero_eq_torsion φ.toHomeomorph.symm
     ((det_id_sub_homologyMap_monodromyChainMap_symm_ne_zero_iff φ.toHomeomorph 1).2 hdet)) x
   rw [LinearMap.mem_ker] at hker
-  rw [intTimePeriodHom_eq_circleWangSign_mul_wangClass, mul_eq_zero,
-    or_iff_right circleWangSign_ne_zero]
+  rw [intTimePeriodHom_eq_neg_wangClass, neg_eq_zero]
   -- `x` lies in the homology of `singularChains ℤ`, the source of `wangClass` only definitionally,
   -- so the lemma is applied by unification rather than by `rw`.
   refine (wangClass_hom_eq_zero_iff φ.toHomeomorph.symm (ModuleCat.of ℤ ℤ) x).trans ?_

@@ -25,8 +25,8 @@ of `κ → ℤ`; such a map is bounded by the sup norm, with the sum of the norm
 the standard basis vectors as constant (`LinearMap.norm_pi_apply_le_sum` over `ℤ`). In general
 `G` is free of finite rank, as a subgroup of `κ → ℤ`, and `f` is bounded through the coordinates
 of a basis, which are real-valued after casting. A nonzero integer vector has sup norm at least `1`
-(`TauCeti.one_le_pi_norm_of_ne_zero`), so these are bounds on the whole lattice with no restriction
-on the size of the coefficients, and `‖n g‖` is a norm detecting `g ≠ 0`.
+(`TauCeti.one_le_pi_norm_iff_ne_zero`), so these are bounds on the whole lattice with no
+restriction on the size of the coefficients, and `‖n g‖` is a norm detecting `g ≠ 0`.
 
 The bound is the arithmetic of the winding argument by which Ozsváth and Szabó make a Heegaard
 diagram admissible. For two additive maps `n` and `b` from `G` to `κ → ℤ` with `n` injective,
@@ -45,6 +45,8 @@ in `‖n g‖`, uniformly in `g`, and dominate any additive functional, such as 
 
 * `AddMonoidHom.exists_norm_le_mul_norm_of_injective`: an additive map on a subgroup of an
   integer lattice is bounded by the sup norm.
+* `AddMonoidHom.exists_forall_abs_le_mul_norm_of_injective`: the same with one constant for
+  finitely many real-valued additive maps.
 * `AddMonoidHom.exists_forall_exists_le_add_mul_abs_and_sub_mul_abs_le`: the winding estimate.
 * `AddMonoidHom.exists_forall_exists_lt_add_mul_or_lt_sub_mul`: the winding estimate for regions
   of multiplicities `p_i(g) + N aᵢ(g)` and `q_i(g) - N aᵢ(g)` with different base terms, beating
@@ -101,6 +103,19 @@ theorem exists_norm_le_mul_norm_of_injective [SeminormedAddCommGroup F] (f : G �
   refine mul_le_mul_of_nonneg_right ?_ (norm_nonneg _)
   simpa [Int.norm_eq_abs] using hC j g
 
+/-- **Finitely many functionals on a subgroup of an integer lattice are bounded by the sup
+norm.** If `n : G →+ (κ → ℤ)` is injective and `κ` is finite, there is one constant `C ≥ 0` with
+`|f i g| ≤ C * ‖n g‖` for all `g` and each of finitely many additive maps `f i : G →+ ℝ`. -/
+theorem exists_forall_abs_le_mul_norm_of_injective {ι : Type*} [Finite ι] (f : ι → G →+ ℝ)
+    {n : G →+ (κ → ℤ)} (hn : Function.Injective n) :
+    ∃ C, 0 ≤ C ∧ ∀ i g, |f i g| ≤ C * ‖n g‖ := by
+  have := Fintype.ofFinite ι
+  choose C hC₀ hC using fun i ↦ exists_norm_le_mul_norm_of_injective (f i) hn
+  refine ⟨∑ i, C i, sum_nonneg fun i _ ↦ hC₀ i, fun i g ↦ ?_⟩
+  refine ((Real.norm_eq_abs _).symm.trans_le (hC i g)).trans ?_
+  exact mul_le_mul_of_nonneg_right
+    (single_le_sum (fun i _ ↦ hC₀ i) (mem_univ i)) (norm_nonneg _)
+
 /-- **The winding estimate.** Let `n, b : G →+ (κ → ℤ)` be additive with `n` injective. There is
 a constant `B ≥ 0` such that every `g ≠ 0` has a coordinate `i` at which, for every real `t`,
 `b g i + t * |n g i| ≥ (t - B) * ‖n g‖` and `b g i - t * |n g i| ≤ -((t - B) * ‖n g‖)`. -/
@@ -144,7 +159,7 @@ theorem exists_forall_exists_lt_add_mul_or_lt_sub_mul [Finite κ] {a : κ → G 
   -- At a coordinate `i` attaining the sup norm `S`, the winding term `N S` dominates.
   obtain ⟨i, hi⟩ := Pi.exists_norm_apply_eq_norm (pi a g)
   set S := ‖pi a g‖
-  have hS : 1 ≤ S := TauCeti.one_le_pi_norm_of_ne_zero hg'
+  have hS : 1 ≤ S := TauCeti.one_le_pi_norm_iff_ne_zero.2 hg'
   rw [pi_apply, Int.norm_eq_abs] at hi
   have hp : |(p i g : ℝ)| ≤ Mp * S := by
     simpa [Int.norm_eq_abs] using (norm_le_pi_norm (pi p g) i).trans (hMp g)

@@ -5,13 +5,17 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Order.Round
+public import Mathlib.Algebra.Ring.Periodic
 public import Mathlib.Analysis.Calculus.ContDiff.Operations
+public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Topology.Algebra.InfiniteSum.Basic
 import Mathlib.Algebra.Order.Floor.Ring
 import Mathlib.Analysis.Calculus.ContDiff.Basic
+import TauCeti.Analysis.Calculus.BumpFunction.LatticePartition
 
 /-!
-# Periodization in the second variable
+# Periodization in the second variable and by `round`
 
 For a map `h : X × ℝ → W`, the periodization `TauCeti.periodizeSnd h` is the sum
 `(x, t) ↦ Σₖ h (x, t + k)` of the integer translates of `h` in the second variable
@@ -22,16 +26,29 @@ nonzero (`TauCeti.periodizeSnd_eq_sum`), so the periodization of a `C^n` map is 
 (`TauCeti.contDiff_periodizeSnd`). For `h` supported in `X × (-1, 2)`, on `X × [0, 1]` only the
 translates by `-1`, `0` and `1` contribute (`TauCeti.periodizeSnd_eq_of_mem_Icc`).
 
+A `C^n` map which already has period one in the second variable over a set `s` of first
+coordinates agrees on `s × ℝ` with a `C^n` map of period one everywhere
+(`TauCeti.exists_contDiff_eqOn_prod_univ_of_periodic`): periodize its product with a cutoff whose
+integer translates sum to one.
+
 Periodizing by `fract` instead (`TauCeti.apply_fract_snd_eventuallyEq`) needs a map that is already
 periodic near the seam; summing translates produces periodic maps from arbitrary ones supported in
 a band, for instance from mollifications of sections of the strip.
+
+A function `g : ℝ → W` vanishing off `(-r, r)` with `r < 1 / 2` is periodized without sums as
+`x ↦ g (x - round x)`, which has period one for any `g` (`TauCeti.periodic_comp_sub_round`).
+Near each `x₀` this is the translate `x ↦ g (x - round x₀)`
+(`TauCeti.comp_sub_round_eventuallyEq`), so it is `C^n` when `g` is
+(`TauCeti.contDiff_comp_sub_round`), and its derivative at `x₀` is that of `g` at
+`x₀ - round x₀` (`TauCeti.hasDerivAt_comp_sub_round`).
 -/
 
 public section
 
 noncomputable section
 
-open Set
+open Set Filter
+open scoped Topology
 
 namespace TauCeti
 
@@ -101,5 +118,76 @@ theorem contDiff_periodizeSnd {E W : Type*} [NormedAddCommGroup E] [NormedSpace 
   refine ContDiffAt.congr_of_eventuallyEq ?_ hev
   exact (ContDiff.sum fun k _ ↦
     hc.comp (contDiff_fst.prodMk (contDiff_snd.add contDiff_const))).contDiffAt
+
+/-- **Periodic extension.** A `C^n` map `h` with period one in the second variable over a set `s`
+of first coordinates agrees on `s × ℝ` with a `C^n` map of period one in the second variable
+everywhere. -/
+theorem exists_contDiff_eqOn_prod_univ_of_periodic {E W : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [NormedAddCommGroup W] [NormedSpace ℝ W] {n : ℕ∞} {h : E × ℝ → W}
+    (hc : ContDiff ℝ n h) {s : Set E} (hs : ∀ x ∈ s, Function.Periodic (fun t ↦ h (x, t)) 1) :
+    ∃ g : E × ℝ → W, ContDiff ℝ n g ∧ EqOn g h (s ×ˢ univ) ∧
+      ∀ x, Function.Periodic (fun t ↦ g (x, t)) 1 := by
+  set k : E × ℝ → W := fun z ↦ latticeBump₁ z.2 • h z
+  have hk : ∀ z, k z ≠ 0 → z.2 ∈ Ioo (-1 : ℝ) 1 := fun z hz ↦
+    abs_lt.1 (abs_lt_one_of_latticeBump₁_ne_zero (left_ne_zero_of_smul hz))
+  refine ⟨periodizeSnd k, contDiff_periodizeSnd ((contDiff_latticeBump₁.comp contDiff_snd).smul hc)
+    hk, ?_, periodizeSnd_add_one k⟩
+  rintro ⟨x, t⟩ ⟨hx, -⟩
+  -- Over `x ∈ s` every translate `h (x, t + j)` is `h (x, t)`, and the bumps sum to one.
+  have hsum : HasSum (fun j : ℤ ↦ latticeBump₁ (t + j)) 1 := by
+    simpa [Function.comp_def] using (Equiv.neg ℤ).hasSum_iff.2 (hasSum_latticeBump₁_sub t)
+  have hj (j : ℤ) : h (x, t + j) = h (x, t) := by simpa using (hs x hx).int_mul j t
+  rw [periodizeSnd_apply]
+  simp only [k, hj]
+  rw [(hsum.smul_const (h (x, t))).tsum_eq, one_smul]
+
+/-! ### Periodizing by `round` -/
+
+section Round
+
+variable {r : ℝ}
+
+/-- The periodization `x ↦ g (x - round x)` has period one, for any `g`. -/
+theorem periodic_comp_sub_round {Y : Type*} (g : ℝ → Y) :
+    Function.Periodic (fun x ↦ g (x - round x)) 1 :=
+  fun x ↦ by simp [round_add_one]
+
+/-- If `g` vanishes off `(-r, r)` with `r < 1 / 2`, then near each `x₀` the periodization
+`x ↦ g (x - round x)` agrees with the translate `x ↦ g (x - round x₀)`. -/
+theorem comp_sub_round_eventuallyEq {Y : Type*} [Zero Y] {g : ℝ → Y} (hr : r < 1 / 2)
+    (hg : ∀ u, r ≤ |u| → g u = 0) (x₀ : ℝ) :
+    (fun x ↦ g (x - round x)) =ᶠ[𝓝 x₀] fun x ↦ g (x - round x₀) := by
+  filter_upwards [Metric.ball_mem_nhds x₀ (sub_pos.2 hr)] with x hx
+  rw [Metric.mem_ball, Real.dist_eq] at hx
+  by_cases hround : round x = round x₀
+  · simp [hround]
+  -- Otherwise `x` is close to a half-integer, where both expressions vanish.
+  have h₀ : (1 : ℝ) ≤ |(round x : ℝ) - round x₀| := by
+    have : (1 : ℤ) ≤ |round x - round x₀| := Int.one_le_abs (sub_ne_zero.2 hround)
+    exact_mod_cast this
+  have h₁ := abs_sub_round x
+  have h₂ := abs_sub_round x₀
+  have h₃ := abs_sub_le (round x : ℝ) x (round x₀)
+  have h₄ := abs_sub_le x x₀ (round x₀)
+  rw [abs_sub_comm (round x : ℝ) x] at h₃
+  rw [hg _ (by linarith), hg _ (by linarith)]
+
+/-- The periodization `x ↦ g (x - round x)` of a `C^n` function `g` vanishing off `(-r, r)`, with
+`r < 1 / 2`, is `C^n`. -/
+theorem contDiff_comp_sub_round {W : Type*} [NormedAddCommGroup W] [NormedSpace ℝ W]
+    {n : WithTop ℕ∞} {g : ℝ → W} (hgc : ContDiff ℝ n g) (hr : r < 1 / 2)
+    (hg : ∀ u, r ≤ |u| → g u = 0) : ContDiff ℝ n fun x ↦ g (x - round x) :=
+  contDiff_iff_contDiffAt.2 fun x₀ ↦ (hgc.comp (contDiff_id.sub contDiff_const)).contDiffAt
+    |>.congr_of_eventuallyEq (comp_sub_round_eventuallyEq hr hg x₀)
+
+/-- The derivative at `x₀` of the periodization `x ↦ g (x - round x)` of a function `g` vanishing
+off `(-r, r)`, with `r < 1 / 2`, is the derivative of `g` at `x₀ - round x₀`. -/
+theorem hasDerivAt_comp_sub_round {W : Type*} [NormedAddCommGroup W] [NormedSpace ℝ W]
+    {g : ℝ → W} {g' : W} {x₀ : ℝ} (hgd : HasDerivAt g g' (x₀ - round x₀))
+    (hr : r < 1 / 2) (hg : ∀ u, r ≤ |u| → g u = 0) :
+    HasDerivAt (fun x ↦ g (x - round x)) g' x₀ :=
+  (hgd.comp_sub_const x₀ _).congr_of_eventuallyEq (comp_sub_round_eventuallyEq hr hg x₀)
+
+end Round
 
 end TauCeti

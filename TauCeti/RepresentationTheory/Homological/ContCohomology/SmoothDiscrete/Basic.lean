@@ -49,6 +49,8 @@ provide the basic examples of smooth discrete objects used by coefficient constr
   `TopRep R G`, read off from its operators.
 * `TauCeti.ofDiscreteModuleMap`: a `G`-equivariant `R`-linear map of discrete modules as a
   morphism of `TopRep R G`.
+* `TauCeti.ofDiscreteModuleSMulMap`: multiplication by a scalar `r`, as an endomorphism of
+  `ofDiscreteModule ℤ G M`.
 * `TauCeti.ofDiscreteModuleIso`: a `G`-equivariant `R`-linear equivalence of discrete modules as an
   isomorphism of `TopRep R G`.
 * `TauCeti.ofDiscreteModulePair`: a compatible pair `(φ : H →* G, f : M →ₗ[R] N)` as the morphism
@@ -71,6 +73,8 @@ provide the basic examples of smooth discrete objects used by coefficient constr
 
 * `TauCeti.isSmoothDiscrete_iff_continuousSMul`: for a topological group, smoothness of a discrete
   object is continuity of the action map `G × X.V → X.V`.
+* `TauCeti.continuous_ofDiscreteModule_ρ`: the action map of `ofDiscreteModule R G M` is jointly
+  continuous when the action of `G` on `M` is.
 * `TauCeti.IsSmoothDiscrete.continuous_conj`: between smooth discrete objects, the conjugates
   `(v, x) ↦ x • φ (x⁻¹ • v)` of every linear map are jointly continuous.
 * `TauCeti.isSmoothDiscrete_iff_discreteTopology_and_isContinuous`: the predicate is Mathlib's
@@ -83,6 +87,8 @@ provide the basic examples of smooth discrete objects used by coefficient constr
   underlying module.
 * `TauCeti.ofDiscreteModuleHomAddEquiv`: morphisms between objects in the image are exactly the
   `G`-equivariant `R`-linear maps.
+* `TauCeti.ofDiscreteModuleMap_toDistribMulActionHom`: `ofDiscreteModuleSMulMap` is the image of
+  Mathlib's equivariant map `SMulCommClass.toDistribMulActionHom`.
 * `TauCeti.ofDiscreteModulePair_eq_of_hom_apply`: the compatible pair is the only morphism with its
   underlying map, which is how statements phrased with it are specialised;
   `TauCeti.ofDiscreteModulePair_heq_of_hom_apply` is its heterogeneous form, for group
@@ -149,6 +155,12 @@ attribute [local instance] distribMulAction
 /-- The derived `G`-action commutes with the scalars, because every operator is `R`-linear. -/
 lemma smulCommClass (X : TopRep R G) : SMulCommClass G R X.V :=
   ⟨fun g r x ↦ map_smul (X.ρ g) r x⟩
+
+/-- Each operator of an object of `TopRep R G` is continuous, so the derived action
+`TopRep.distribMulAction` has continuous scalars. Like that action it is not a global instance;
+files that use it declare it a `local instance`. -/
+lemma continuousConstSMul (X : TopRep R G) : ContinuousConstSMul G X.V :=
+  ⟨fun g ↦ (X.ρ g).continuous⟩
 
 open CategoryTheory in
 /-- The action that Mathlib's `Action.IsContinuous` reads on `TopRep.toActionTopModFunc.obj X` is
@@ -253,6 +265,14 @@ variable {R G M}
 /-- In `ofDiscreteModule R G M`, the operator of `g` is the given action `m ↦ g • m`. -/
 @[simp] lemma ofDiscreteModule_ρ_apply_apply (g : G) (m : M) :
     (ofDiscreteModule R G M).ρ g m = g • m := (rfl)
+
+variable (G M) in
+/-- The action map `G × M → M` of a discrete module with continuous action is jointly continuous:
+by `TauCeti.ofDiscreteModule_ρ_apply_apply` it is the scalar action `(g, m) ↦ g • m`. This is the
+continuity hypothesis that `TopRep.continuousInhomogeneousCochains` asks of its coefficients. -/
+theorem continuous_ofDiscreteModule_ρ [TopologicalSpace G] [ContinuousSMul G M] :
+    Continuous fun p : G × (ofDiscreteModule R G M).V ↦ (ofDiscreteModule R G M).ρ p.1 p.2 :=
+  (continuous_smul (M := G) (X := M)).congr fun p ↦ (ofDiscreteModule_ρ_apply_apply p.1 p.2).symm
 
 end OfDiscreteModule
 
@@ -491,7 +511,7 @@ def ofDiscreteModuleIso (e : M ≃ₗ[R] N) (he : ∀ (g : G) (m : M), e (g • 
     ofDiscreteModule R G M ≅ ofDiscreteModule R G N where
   hom := ofDiscreteModuleMap e.toLinearMap he
   inv := ofDiscreteModuleMap e.symm.toLinearMap fun g n ↦ by
-    simpa only [MulActionHom.inverse_apply, LinearEquiv.coe_coe] using
+    simpa only [MulActionHom.inverse_apply, LinearEquiv.coe_toLinearMap] using
       (MulActionHom.inverse (M := G) ⟨e, he⟩ e.symm e.symm_apply_apply e.apply_symm_apply).map_smul
         g n
   hom_inv_id := by simp
@@ -551,6 +571,39 @@ acting as `f`. -/
     ((ofDiscreteModuleHomAddEquiv R G M N).symm f).hom m = f m := (rfl)
 
 end Dictionary
+
+/-! ### Multiplication by a scalar -/
+
+section SMulMap
+
+variable {R : Type u} {G : Type v} [Monoid G]
+  {M : Type w} [AddCommGroup M] [DistribSMul R M] [TopologicalSpace M] [DiscreteTopology M]
+  [DistribMulAction G M] [SMulCommClass G R M]
+
+variable (G M) in
+/-- Multiplication by a scalar `r` on a discrete module `M`, as an endomorphism of
+`ofDiscreteModule ℤ G M`; it is equivariant because the action of `G` commutes with the scalars.
+Use `ofDiscreteModuleSMulMap_hom_apply` to evaluate it. -/
+def ofDiscreteModuleSMulMap (r : R) : ofDiscreteModule ℤ G M ⟶ ofDiscreteModule ℤ G M :=
+  ofDiscreteModuleMap (DistribSMul.toAddMonoidHom M r).toIntLinearMap
+    fun g m ↦ (smul_comm g r m).symm
+
+/-- `ofDiscreteModuleSMulMap G M r` acts on the module as `r • ·`. -/
+@[simp]
+theorem ofDiscreteModuleSMulMap_hom_apply (r : R) (m : M) :
+    (ofDiscreteModuleSMulMap G M r).hom m = r • m :=
+  (rfl)
+
+/-- `ofDiscreteModuleSMulMap G M r` is the endomorphism of `ofDiscreteModule ℤ G M` given by
+Mathlib's equivariant map `SMulCommClass.toDistribMulActionHom G M r`. -/
+theorem ofDiscreteModuleMap_toDistribMulActionHom [SMulCommClass R G M] (r : R) :
+    ofDiscreteModuleMap (SMulCommClass.toDistribMulActionHom G M r).toAddMonoidHom.toIntLinearMap
+      (fun g m ↦ map_smul (SMulCommClass.toDistribMulActionHom G M r) g m) =
+      ofDiscreteModuleSMulMap G M r :=
+  TopRep.hom_ext (DFunLike.ext _ _ fun m ↦ (ofDiscreteModuleMap_hom_apply _ _ m).trans
+    (ofDiscreteModuleSMulMap_hom_apply (G := G) r m).symm)
+
+end SMulMap
 
 /-! ### The dictionary on compatible pairs -/
 

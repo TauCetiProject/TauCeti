@@ -86,7 +86,7 @@ theorem latticeDefect_integerRing_eq_finrank_smul :
     (Module.finBasisOfFinrankEq 𝒪[ℚ_[p]] 𝒪[K] (finrank_integerRing ℚ_[p] K)).mapCoeffs
       (Padic.integerRingEquiv p) fun c x ↦ by
         rw [Algebra.smul_def, Algebra.smul_def, RingHom.algebraMap_toAlgebra, RingHom.comp_apply,
-          RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom, RingEquiv.symm_apply_apply]
+          RingEquiv.toRingHom_eq_coe, RingHom.coe_coe, RingEquiv.symm_apply_apply]
   -- the lattice `∑_{j,σ} ℤ_p b_j σθ = ∑_σ 𝒪[K] σθ`, free over `ℤ_p[G]`
   let e : (Σ _ : Fin d, L ≃ₐ[K] L) → 𝒪[L] := fun x ↦ b x.1 • x.2 • θ
   have he : LinearIndependent ℤ_[p] e :=
@@ -99,7 +99,9 @@ theorem latticeDefect_integerRing_eq_finrank_smul :
         change Finsupp.linearCombination ℤ_[p] e (g • f) = g • Finsupp.linearCombination ℤ_[p] e f
         induction f using Finsupp.induction_linear with
         | zero => rw [smul_zero, map_zero, smul_zero]
-        | add f₁ f₂ h₁ h₂ => rw [smul_add, map_add, map_add, smul_add, h₁, h₂]
+        | add f₁ f₂ h₁ h₂ =>
+          rw [smul_add, map_add, map_add, h₁, h₂]
+          exact (smul_add (A := 𝒪[L]) g _ _).symm
         | single x c =>
           obtain ⟨j, σ⟩ := x
           rw [Finsupp.comapSMul_single, Finsupp.linearCombination_single,

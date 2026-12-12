@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Algebra.Basic
+public import Mathlib.Data.Nat.ModEq
+import Mathlib.Tactic.FieldSimp
 
 /-!
 # Power commutation for scalar-commuting elements of an algebra
@@ -24,8 +26,12 @@ of `R`.
   `x * u ^ n = c ^ n • (u ^ n * x)`.
 * `TauCeti.mul_pow_of_mul_eq_sq_smul_mul`: `x * u = r ^ 2 • (u * x)` implies
   `(u * x) ^ n = r ^ (n * (n - 1)) • (u ^ n * x ^ n)`.
+* `TauCeti.exists_pow_eq_algebraMap_mul_pow_of_modEq`: if `x ^ m` is the image of a scalar
+  unit, then powers of `x` with congruent exponents modulo `m` differ by a scalar unit.
 * `TauCeti.Algebra.smul_eq_of_mem_algebraMapSubmonoid`: such an action fixes the elements of
   `Algebra.algebraMapSubmonoid A M`.
+* `TauCeti.inv_algebraMap_eq_smul_inv_algebraMap_mul`: in a field `K` that is an `S`-algebra,
+  `1/d = d' • 1/(d d')` when the image of `d'` is nonzero (refining a denominator).
 -/
 
 public section
@@ -54,6 +60,27 @@ theorem mul_pow_of_mul_eq_sq_smul_mul {r : R} {u x : A} (h : x * u = r ^ 2 • (
     rw [pow_succ, ih, smul_mul_assoc, mul_assoc, ← mul_assoc (x ^ n), hxnu, smul_mul_assoc,
       mul_smul_comm, smul_smul, ← pow_mul, ← pow_add, hexp, mul_assoc u (x ^ n) x, ← pow_succ x,
       ← mul_assoc (u ^ n) u, ← pow_succ u, Nat.add_sub_cancel]
+
+/-- If `x ^ m` is the image of a scalar unit, then powers of `x` with congruent exponents
+modulo `m` differ by the image of a scalar unit. -/
+theorem exists_pow_eq_algebraMap_mul_pow_of_modEq {x : A} {t : Rˣ} {m i j : ℕ}
+    (ht : x ^ m = algebraMap R A t) (hij : i ≡ j [MOD m]) :
+    ∃ c : Rˣ, x ^ i = algebraMap R A c * x ^ j := by
+  have hpow (a : ℕ) : x ^ a = algebraMap R A (↑(t ^ (a / m)) : R) * x ^ (a % m) := by
+    calc
+      x ^ a = x ^ (m * (a / m) + a % m) := by rw [add_comm, Nat.mod_add_div]
+      _ = _ := by simp [pow_add, pow_mul, ht]
+  have hrem : i % m = j % m := hij
+  refine ⟨t ^ (i / m) / t ^ (j / m), ?_⟩
+  rw [hpow i, hpow j, hrem, ← mul_assoc, ← map_mul, ← Units.val_mul, div_mul_cancel]
+
+/-- **Refining a denominator**: in a field `K` that is an `S`-algebra, `1/d = d' • 1/(d d')` when
+the image of `d'` in `K` is nonzero. -/
+theorem inv_algebraMap_eq_smul_inv_algebraMap_mul {S K : Type*} [CommSemiring S] [Field K]
+    [Algebra S K] {d d' : S} (hd' : algebraMap S K d' ≠ 0) :
+    (algebraMap S K d)⁻¹ = d' • (algebraMap S K (d * d'))⁻¹ := by
+  rw [Algebra.smul_def, map_mul]
+  field_simp
 
 /-- A monoid `G` acting on the `R`-algebra `A` multiplicatively and commuting with the scalars of
 `R`, for instance by `R`-algebra endomorphisms, fixes the image in `A` of a submonoid of `R`. -/

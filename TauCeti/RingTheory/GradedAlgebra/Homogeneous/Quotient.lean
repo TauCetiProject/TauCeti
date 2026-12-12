@@ -83,9 +83,9 @@ theorem isInternal_quotientPiece (hI : I.IsHomogeneous 𝒜) :
 /-- A surjective algebra map with homogeneous kernel descends the internal grading to the
 images of the graded pieces. -/
 theorem isInternal_map {B : Type*} [Semiring B] [Algebra R B] (f : A →ₐ[R] B)
-    (hf : Function.Surjective f) (hker : (RingHom.ker f).IsHomogeneous 𝒜) :
+    (hf : Function.Surjective f) (hker : (RingHom.ker (f : A →+* B)).IsHomogeneous 𝒜) :
     DirectSum.IsInternal (fun i => (𝒜 i).map f.toLinearMap) := by
-  let I := RingHom.ker f
+  let I := RingHom.ker (f : A →+* B)
   let e := Ideal.quotientKerAlgEquivOfSurjective hf
   have hcomp : e.toLinearEquiv.toLinearMap ∘ₗ (Ideal.Quotient.mkₐ R I).toLinearMap =
       f.toLinearMap := by
@@ -101,10 +101,8 @@ theorem isInternal_map {B : Type*} [Semiring B] [Algebra R B] (f : A →ₐ[R] B
     (isInternal_quotientPiece 𝒜 I hker).chooseDecomposition
   -- Transport via the inverse equivalence, using the existing restriction theorem.
   refine TauCeti.DirectSum.isInternal_comap (quotientPiece 𝒜 I) _
-    e.symm.toLinearMap e.symm.injective (fun i x => ?_) (fun i x => ?_)
-  · exact Submodule.mem_map_equiv (quotientPiece 𝒜 I i)
-  · rw [LinearMap.range_eq_top.mpr e.symm.surjective]
-    trivial
+    e.symm.toLinearMap e.symm.injective (fun i x => ?_) fun i x => e.symm.surjective _
+  exact Submodule.mem_map_equiv (quotientPiece 𝒜 I i)
 
 /-- The images of the graded pieces are independent modulo a homogeneous ideal. -/
 theorem iSupIndep_quotientPiece (hI : I.IsHomogeneous 𝒜) : iSupIndep (quotientPiece 𝒜 I) :=

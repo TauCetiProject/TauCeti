@@ -28,7 +28,7 @@ squarefree odd part and `2`-adic exponent `0`, `2` or `3`. These are the shape r
 primitive levels, `DirichletCharacter.IsPrimitive.squarefree_ordCompl_two_of_sq_eq_one` and
 `DirichletCharacter.IsPrimitive.factorization_two_eq_zero_or_two_or_three_of_sq_eq_one`, applied
 to `χ*`, which has order dividing two when `χ` does
-(`DirichletCharacter.primitiveCharacter_pow_eq_one`).
+(`DirichletCharacter.primitiveCharacter_pow_eq_one_iff`).
 
 The results are proved for characters of order dividing two with values in any commutative
 monoid with zero, and specialised to quadratic characters with values in a commutative ring.
@@ -45,6 +45,11 @@ monoid with zero, and specialised to quadratic characters with values in a commu
   `MulChar.IsQuadratic.squarefree_ordCompl_two_conductor`,
   `MulChar.IsQuadratic.factorization_two_conductor_eq_zero_or_two_or_three`: the shape of the
   conductor.
+* `DirichletCharacter.conductor_le_prod_cube_of_sq_eq_one`,
+  `MulChar.IsQuadratic.conductor_le_prod_cube`: a conductor bound from a finite set of primes
+  containing the prime divisors of the level.
+* `DirichletCharacter.conductor_dvd_eight_mul_of_sq_eq_one`: at level `2 ^ k * m`, a character
+  of order dividing two has conductor dividing `8 * m`.
 
 ## References
 
@@ -77,12 +82,9 @@ theorem conductor_localFactor_two_eq_one_or_four_or_eight_of_sq_eq_one (hχ : χ
 
 /-- An odd prime divides the conductor of a character of order dividing two at most once. -/
 theorem factorization_conductor_le_one_of_sq_eq_one (hχ : χ ^ 2 = 1) {p : ℕ} (hp : p.Prime)
-    (hp2 : p ≠ 2) : χ.conductor.factorization p ≤ 1 := by
-  rcases eq_or_ne N 0 with rfl | hN
-  · simp [conductor_eq_zero_iff_level_eq_zero.mpr rfl]
-  have : NeZero N := ⟨hN⟩
-  exact χ.primitiveCharacter_isPrimitive.factorization_le_one_of_sq_eq_one
-    (primitiveCharacter_pow_eq_one hχ) hp hp2
+    (hp2 : p ≠ 2) : χ.conductor.factorization p ≤ 1 :=
+  χ.primitiveCharacter_isPrimitive.factorization_le_one_of_sq_eq_one
+    ((primitiveCharacter_pow_eq_one_iff χ 2).mpr hχ) hp hp2
 
 /-- The odd part of the conductor of a character of order dividing two at a nonzero level is
 squarefree. -/
@@ -90,18 +92,61 @@ theorem squarefree_ordCompl_two_conductor_of_sq_eq_one [NeZero N] (hχ : χ ^ 2 
     Squarefree (ordCompl[2] χ.conductor) :=
   have : NeZero χ.conductor := ⟨χ.conductor_ne_zero⟩
   χ.primitiveCharacter_isPrimitive.squarefree_ordCompl_two_of_sq_eq_one
-    (primitiveCharacter_pow_eq_one hχ)
+    ((primitiveCharacter_pow_eq_one_iff χ 2).mpr hχ)
 
 /-- The `2`-adic exponent of the conductor of a character of order dividing two is `0`, `2` or
 `3`. -/
 theorem factorization_two_conductor_eq_zero_or_two_or_three_of_sq_eq_one (hχ : χ ^ 2 = 1) :
     χ.conductor.factorization 2 = 0 ∨ χ.conductor.factorization 2 = 2 ∨
-      χ.conductor.factorization 2 = 3 := by
+      χ.conductor.factorization 2 = 3 :=
+  χ.primitiveCharacter_isPrimitive.factorization_two_eq_zero_or_two_or_three_of_sq_eq_one
+    ((primitiveCharacter_pow_eq_one_iff χ 2).mpr hχ)
+
+/-- If the prime divisors of the level lie in `S`, the conductor of a character of order
+dividing two is at most the product of the cubes of the primes in `S`. -/
+theorem conductor_le_prod_cube_of_sq_eq_one (χ : DirichletCharacter R N)
+    (hχ : χ ^ 2 = 1) {S : Finset ℕ} (hS : N.primeFactors ⊆ S) :
+    χ.conductor ≤ ∏ p ∈ S.filter Nat.Prime, p ^ 3 := by
   rcases eq_or_ne N 0 with rfl | hN
   · simp [conductor_eq_zero_iff_level_eq_zero.mpr rfl]
   have : NeZero N := ⟨hN⟩
-  exact χ.primitiveCharacter_isPrimitive.factorization_two_eq_zero_or_two_or_three_of_sq_eq_one
-    (primitiveCharacter_pow_eq_one hχ)
+  have hsub : χ.conductor.primeFactors ⊆ S.filter Nat.Prime := by
+    intro p hp
+    exact Finset.mem_filter.mpr ⟨hS (Nat.primeFactors_mono χ.conductor_dvd_level (NeZero.ne N) hp),
+      Nat.prime_of_mem_primeFactors hp⟩
+  refine (Nat.prod_primeFactors_pow_factorization χ.conductor_ne_zero).le.trans ?_
+  refine (Finset.prod_le_prod fun p hp ↦ ?_).trans
+    (Finset.prod_le_prod_of_subset_of_one_le hsub fun p hp _ ↦
+      Nat.one_le_pow _ _ (Finset.mem_filter.mp hp).2.pos)
+  have hp' := Nat.prime_of_mem_primeFactors hp
+  apply Nat.pow_le_pow_right hp'.pos
+  by_cases h : p = 2
+  · subst p
+    rcases χ.factorization_two_conductor_eq_zero_or_two_or_three_of_sq_eq_one hχ with h | h | h <;>
+      omega
+  · exact (χ.factorization_conductor_le_one_of_sq_eq_one hχ hp' h).trans (by decide)
+
+/-- Increasing the dyadic part of a level introduces no characters of order dividing two
+whose conductor fails to divide eight times the original level. -/
+theorem conductor_dvd_eight_mul_of_sq_eq_one {m k : ℕ}
+    {χ : DirichletCharacter R (2 ^ k * m)} (hχ : χ ^ 2 = 1) : χ.conductor ∣ 8 * m := by
+  by_cases hm : m = 0
+  · simp [hm]
+  have hN : 2 ^ k * m ≠ 0 := mul_ne_zero (pow_ne_zero _ (by decide)) hm
+  let : NeZero (2 ^ k * m) := ⟨hN⟩
+  rw [← Nat.factorization_le_iff_dvd χ.conductor_ne_zero (mul_ne_zero (by decide) hm)]
+  intro p
+  have h₈ : (8 : ℕ).factorization = Finsupp.single 2 3 := Nat.prime_two.factorization_pow (k := 3)
+  rw [Nat.factorization_mul (by decide : 8 ≠ 0) hm, h₈]
+  by_cases hp : p = 2
+  · subst p
+    have hχ₂ := factorization_two_conductor_eq_zero_or_two_or_three_of_sq_eq_one hχ
+    simp only [Finsupp.coe_add, Pi.add_apply, Finsupp.single_eq_same]
+    omega
+  · have h := (Nat.factorization_le_iff_dvd χ.conductor_ne_zero hN).mpr
+      χ.conductor_dvd_level p
+    simpa [Nat.factorization_mul (pow_ne_zero k (by decide : 2 ≠ 0)) hm,
+      Nat.prime_two.factorization_pow, Finsupp.single_eq_of_ne hp] using h
 
 end SqEqOne
 
@@ -142,6 +187,12 @@ theorem factorization_two_conductor_eq_zero_or_two_or_three (hχ : χ.IsQuadrati
     χ.conductor.factorization 2 = 0 ∨ χ.conductor.factorization 2 = 2 ∨
       χ.conductor.factorization 2 = 3 :=
   factorization_two_conductor_eq_zero_or_two_or_three_of_sq_eq_one hχ.sq_eq_one
+
+/-- The conductor of a quadratic character is at most the product of the cubes of the primes in
+any finite set `S` containing the prime divisors of its level. -/
+theorem conductor_le_prod_cube (hχ : χ.IsQuadratic) {S : Finset ℕ}
+    (hS : N.primeFactors ⊆ S) : χ.conductor ≤ ∏ p ∈ S.filter Nat.Prime, p ^ 3 :=
+  χ.conductor_le_prod_cube_of_sq_eq_one hχ.sq_eq_one hS
 
 end MulChar.IsQuadratic
 

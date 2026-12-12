@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Pointwise.Stabilizer
 public import Mathlib.Topology.Algebra.MulAction
 
 /-!
@@ -14,10 +15,21 @@ Any scalar action of a discrete space on a discrete space is jointly continuous.
 the continuity hypothesis for discrete coefficient modules without requiring algebraic laws
 on the scalar action.
 
+A continuous action on a discrete space also restricts along an injective equivariant map: an
+injective map out of a discrete space into a discrete space is inducing. This gives the
+continuity of an action on a ring with the discrete topology from its continuity on a discrete
+field containing it, such as a fraction field.
+
 ## Main results
 
 * `TauCeti.continuousSMul_of_discreteTopology`: scalar actions between discrete spaces are
   continuous.
+* `MulAction.isClosed_stabilizer_set`: stabilizers of clopen sets under a continuous action are
+  closed; on a discrete space, all set stabilizers are.
+* `Function.Injective.continuousSMul_of_discreteTopology`: a continuous action on a discrete
+  space is continuous on a discrete space mapping injectively and equivariantly into it, and
+  `Function.Injective.elim_continuousSMul_discreteTopology` applies results about such discrete
+  spaces without putting a topology on the source.
 -/
 
 public section
@@ -32,3 +44,59 @@ instance (priority := 100) continuousSMul_of_discreteTopology {R M : Type*} [Top
   ⟨continuous_of_discreteTopology⟩
 
 end TauCeti
+
+section Injective
+
+variable {G B L : Type*} [SMul G B] [SMul G L] [TopologicalSpace G] [TopologicalSpace L]
+  [DiscreteTopology L] [ContinuousSMul G L] {f : B → L}
+
+open Topology in
+/-- If `G` acts continuously on a space `L` with the discrete topology, and `f : B → L` is
+injective and equivariant, then the action of `G` on `B` is continuous for the discrete topology
+on `B`. -/
+theorem Function.Injective.continuousSMul_of_discreteTopology [TopologicalSpace B]
+    [DiscreteTopology B] (hf : Function.Injective f)
+    (hsmul : ∀ (g : G) (b : B), f (g • b) = g • f b) : ContinuousSMul G B :=
+  IsInducing.continuousSMul (f := id)
+    (isInducing_iff_nhds.mpr fun b ↦ by
+      simp [nhds_discrete, Filter.comap_pure, ← Set.image_singleton, hf.preimage_image])
+    continuous_id (hsmul _ _)
+
+/-- A statement proved for a continuous action of `G` on `B` with the discrete topology holds as
+soon as `B` maps injectively and equivariantly into a space `L` with the discrete topology on which
+the action is continuous. This applies results stated for discrete rings, such as Mathlib's
+`Algebra.IsInvariant.isIntegral_of_profinite`, to a ring through its fraction field, without
+putting a topology on the ring. -/
+theorem Function.Injective.elim_continuousSMul_discreteTopology (hf : Function.Injective f)
+    (hsmul : ∀ (g : G) (b : B), f (g • b) = g • f b) {p : Prop}
+    (h : ∀ [TopologicalSpace B] [DiscreteTopology B] [ContinuousSMul G B], p) : p := by
+  let _ : TopologicalSpace B := ⊥
+  have : DiscreteTopology B := ⟨rfl⟩
+  have := hf.continuousSMul_of_discreteTopology hsmul
+  exact h
+
+end Injective
+
+section Stabilizer
+
+open scoped Pointwise
+
+/-- **Stabilizers of clopen sets are closed.** If `G` acts continuously on a space `X`, the
+stabilizer of any clopen set `s ⊆ X` is closed in `G`; for `X` discrete, every set is clopen
+(`isClopen_discrete`). -/
+theorem MulAction.isClosed_stabilizer_set {G X : Type*} [Group G] [MulAction G X]
+    [TopologicalSpace G] [TopologicalSpace X] [ContinuousSMul G X] {s : Set X}
+    (hs : IsClopen s) : IsClosed (MulAction.stabilizer G s : Set G) := by
+  -- The stabilizer is the intersection over `x` of the preimages of `{y | y ∈ s ↔ x ∈ s}` under
+  -- the orbit maps; that set is `s` or its complement, so closed.
+  have : (MulAction.stabilizer G s : Set G) = ⋂ x : X, (· • x) ⁻¹' {y | y ∈ s ↔ x ∈ s} :=
+    Set.ext fun g ↦ by simpa using MulAction.mem_stabilizer_set (a := g) (s := s)
+  rw [this]
+  refine isClosed_iInter fun x ↦ IsClosed.preimage (by fun_prop) ?_
+  by_cases hx : x ∈ s
+  · rw [show {y | y ∈ s ↔ x ∈ s} = s from Set.ext fun y ↦ by simp [hx]]
+    exact hs.isClosed
+  · rw [show {y | y ∈ s ↔ x ∈ s} = sᶜ from Set.ext fun y ↦ by simp [hx]]
+    exact hs.isOpen.isClosed_compl
+
+end Stabilizer

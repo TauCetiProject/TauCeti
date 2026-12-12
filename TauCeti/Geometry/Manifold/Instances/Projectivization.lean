@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Geometry.Manifold.ContMDiff.Atlas
 public import Mathlib.Geometry.Manifold.ContMDiff.NormedSpace
+public import Mathlib.LinearAlgebra.Projectivization.Constructions
 public import TauCeti.Analysis.Calculus.ContDiff.FinInsertNth
 public import TauCeti.Geometry.Manifold.IsManifold.RestrictScalars
 public import TauCeti.Topology.Algebra.Projectivization
@@ -43,6 +44,10 @@ over `ℝ` the standard smooth structure on real projective space `ℝℙⁿ`.
   function of the nonzero homogeneous coordinates is `C^r`.
 * `Projectivization.contMDiffAt_of_eventually_eq_mk`: a map to projective space given near a point
   by `C^r` nonzero homogeneous coordinates is `C^r` at that point.
+* `Projectivization.exists_contMDiffAt_eventually_eq_mk`: conversely, a map to projective space that
+  is `C^r` at a point has `C^r` nonzero homogeneous coordinates near that point.
+* `Projectivization.contMDiffAt_cross`: the cross product `(v, w) ↦ cross v w` of two points of the
+  projective plane is `C^r` at every pair of distinct points.
 
 ## References
 
@@ -80,13 +85,21 @@ theorem affineOpenPartialHomeomorph_mem_atlas (i : Fin (n + 1)) :
     affineOpenPartialHomeomorph i ∈ atlas (Fin n → 𝕜) (ℙ 𝕜 (Fin (n + 1) → 𝕜)) :=
   mem_range_self i
 
+/-- The preferred chart at the coordinate point `[eᵢ]` is the standard affine chart of `i`, the only
+one containing it. -/
+theorem chartAt_mk_single (i : Fin (n + 1)) :
+    chartAt (Fin n → 𝕜) (mk 𝕜 (Pi.single i 1) (by simp)) = affineOpenPartialHomeomorph i := by
+  have h := (exists_mem_affineOpen (K := 𝕜) (mk 𝕜 (Pi.single i 1) (by simp))).choose_spec
+  rw [mk_single_mem_affineOpen_iff] at h
+  exact congrArg affineOpenPartialHomeomorph h
+
 /-- The transition maps between the standard affine charts of projective space are `C^r` for
 every `r`, including the analytic order `ω`. -/
 theorem contDiffOn_affineChart_symm_trans (i j : Fin (n + 1)) (r : ℕ∞ω) :
     ContDiffOn 𝕜 r ((affineChart i).symm.trans (affineChart j))
       ((affineChart (K := 𝕜) i).symm.trans (affineChart j)).source := by
   rw [affineChart_symm_trans_source]
-  exact (Fin.contDiffOn_insertNth_one_div i j).congr fun z _ ↦ affineChart_symm_trans_apply i j z
+  exact (Fin.contDiffOn_insertNth_div i j 1).congr fun z _ ↦ affineChart_symm_trans_apply i j z
 
 /-- Projective space over a nontrivially normed field, with its standard affine charts, is a
 `C^r` manifold for every `r`; for `r = ω` it is an analytic manifold. Over `ℂ` this is the
@@ -197,5 +210,52 @@ theorem contMDiffAt_of_eventually_eq_mk {E H M : Type*} [NormedAddCommGroup E] [
   filter_upwards [hf, hj'] with y ⟨hy, hfy⟩ hyj
   rw [Function.comp_apply, hfy, affineChart_symm_apply, eq_comm, mk_eq_mk_iff']
   exact ⟨(F y j)⁻¹, (Fin.insertNth_one_div_eq_inv_smul j (F y) hyj).symm⟩
+
+/-- **Local homogeneous coordinates of a `C^r` map to projective space.** A map to projective space
+that is `C^r` at `x` is given near `x` by nonzero homogeneous coordinates `F y` that are `C^r` at
+`x`: those normalized in a standard affine chart containing the image of `x`. This is the converse
+of `Projectivization.contMDiffAt_of_eventually_eq_mk`. -/
+theorem exists_contMDiffAt_eventually_eq_mk {E H M : Type*} [NormedAddCommGroup E]
+    [NormedSpace 𝕜 E] [TopologicalSpace H] {I : ModelWithCorners 𝕜 E H} [TopologicalSpace M]
+    [ChartedSpace H M] {f : M → ℙ 𝕜 (Fin (n + 1) → 𝕜)} {x : M} {r : ℕ∞ω}
+    (hf : ContMDiffAt I 𝓘(𝕜, Fin n → 𝕜) r f x) :
+    ∃ F : M → Fin (n + 1) → 𝕜, ContMDiffAt I 𝓘(𝕜, Fin (n + 1) → 𝕜) r F x ∧
+      ∀ᶠ y in 𝓝 x, ∃ hy : F y ≠ 0, f y = mk 𝕜 (F y) hy := by
+  obtain ⟨i, hi⟩ := exists_mem_affineOpen (f x)
+  have hU := (isOpen_affineOpen (K := 𝕜) i).mem_nhds hi
+  refine ⟨fun y ↦ Fin.insertNth (α := fun _ ↦ 𝕜) i 1 (affineChart i (f y)),
+    ((contMDiffOn_insertNth_affineChart i r).contMDiffAt hU).comp x hf, ?_⟩
+  filter_upwards [hf.continuousAt.preimage_mem_nhds hU] with y hy
+  exact ⟨Fin.insertNth_one_ne_zero i _, ((affineChart i).left_inv
+    (by rwa [affineChart_source])).symm.trans (affineChart_symm_apply i _)⟩
+
+
+/-- **The cross product of the projective plane is `C^r` off the diagonal.** The map
+`(v, w) ↦ cross v w` sending two points of `ℙ 𝕜 (Fin 3 → 𝕜)` to the point spanned by the cross
+product of their homogeneous coordinates is `C^r` at every pair of distinct points; for `r = ω`
+it is analytic there. Over `ℂ` it is holomorphic: dually, it sends two distinct lines of `ℂℙ²` to
+their intersection point. -/
+theorem contMDiffAt_cross [DecidableEq 𝕜] {v w : ℙ 𝕜 (Fin 3 → 𝕜)} (hvw : v ≠ w) {r : ℕ∞ω} :
+    ContMDiffAt (𝓘(𝕜, Fin 2 → 𝕜).prod 𝓘(𝕜, Fin 2 → 𝕜)) 𝓘(𝕜, Fin 2 → 𝕜) r
+      (fun p : ℙ 𝕜 (Fin 3 → 𝕜) × ℙ 𝕜 (Fin 3 → 𝕜) ↦ cross p.1 p.2) (v, w) := by
+  obtain ⟨F, hF, hFe⟩ := exists_contMDiffAt_eventually_eq_mk
+    (contMDiffAt_fst (I := 𝓘(𝕜, Fin 2 → 𝕜)) (J := 𝓘(𝕜, Fin 2 → 𝕜)) (n := r) (p := (v, w)))
+  obtain ⟨G, hG, hGe⟩ := exists_contMDiffAt_eventually_eq_mk
+    (contMDiffAt_snd (I := 𝓘(𝕜, Fin 2 → 𝕜)) (J := 𝓘(𝕜, Fin 2 → 𝕜)) (n := r) (p := (v, w)))
+  have hcross : ContDiff 𝕜 r fun p : (Fin 3 → 𝕜) × (Fin 3 → 𝕜) ↦ crossProduct p.1 p.2 := by
+    simp only [cross_apply]
+    exact contDiff_pi.2 fun i ↦ by
+      fin_cases i <;> simp only [Fin.isValue, Fin.mk_one, Fin.reduceFinMk, Matrix.cons_val] <;>
+        fun_prop
+  have hH : ContMDiffAt (𝓘(𝕜, Fin 2 → 𝕜).prod 𝓘(𝕜, Fin 2 → 𝕜)) 𝓘(𝕜, Fin 3 → 𝕜) r
+      (fun p ↦ crossProduct (F p) (G p)) (v, w) :=
+    hcross.comp_contMDiffAt (hF.prodMk_space hG)
+  have hne : crossProduct (F (v, w)) (G (v, w)) ≠ 0 := by
+    obtain ⟨⟨hF0, hFv⟩, hG0, hGw⟩ := (hFe.and hGe).self_of_nhds
+    exact fun h0 ↦ hvw (hFv.trans (((mk_eq_mk_iff_crossProduct_eq_zero hF0 hG0).2 h0).trans
+      hGw.symm))
+  refine contMDiffAt_of_eventually_eq_mk hH ?_
+  filter_upwards [hFe, hGe, hH.continuousAt.eventually_ne hne] with p ⟨hp1, hFp⟩ ⟨hp2, hGp⟩ hne
+  exact ⟨hne, by rw [hFp, hGp, cross_mk_of_cross_ne_zero hp1 hp2 hne]⟩
 
 end Projectivization

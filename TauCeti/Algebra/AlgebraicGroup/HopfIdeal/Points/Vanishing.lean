@@ -36,6 +36,8 @@ commutator. The trivial point subgroup generates the trivial closed subgroup.
   closures lie in the closure of the commutator.
 * `TauCeti.HopfIdeal.quotientPointsSubgroup_vanishingIdeal_bot`: the closure of the trivial
   subgroup is trivial.
+* `TauCeti.HopfIdeal.augmentation_eq_bot_iff_subsingleton`: a reduced finite-type affine group
+  over an algebraically closed field is trivial exactly when it has a single rational point.
 * `TauCeti.HopfIdeal.vanishingIdeal_toIdeal_eq_ker`: the closure of the image of a morphism from a
   reduced finite-type scheme over an algebraically closed field is cut out by its kernel.
 
@@ -57,7 +59,7 @@ variable {k H : Type*} [Field k] [CommRing H] [HopfAlgebra k H]
 
 /-- Functions vanishing at every point of the subgroup. -/
 private def pointKernelIdeal (S : Subgroup (WithConv (H →ₐ[k] k))) : Ideal H :=
-  ⨅ g : S, RingHom.ker g.val.ofConv
+  ⨅ g : S, RingHom.ker (g.val.ofConv : H →+* k)
 
 private theorem mem_pointKernelIdeal (S : Subgroup (WithConv (H →ₐ[k] k))) (x : H) :
     x ∈ pointKernelIdeal S ↔ ∀ g : S, g.val.ofConv x = 0 := by
@@ -84,9 +86,11 @@ private theorem comul_mem_pointKernelIdeal (S : Subgroup (WithConv (H →ₐ[k] 
       Ideal.leftTensorIdeal (R := k) (B := H) (pointKernelIdeal S) ⊔
         Ideal.rightTensorIdeal (R := k) (A := H) (pointKernelIdeal S) := by
   let q := Ideal.Quotient.mkₐ k (pointKernelIdeal S)
-  have hker : RingHom.ker q = pointKernelIdeal S := Ideal.Quotient.mkₐ_ker k (pointKernelIdeal S)
+  have hker : RingHom.ker (q : H →+* H ⧸ pointKernelIdeal S) = pointKernelIdeal S :=
+    Ideal.Quotient.mkₐ_ker k (pointKernelIdeal S)
   rw [← hker, ← AlgHom.ker_tensorProduct_map_eq_leftTensorIdeal_sup_rightTensorIdeal q q
-    (Ideal.Quotient.mkₐ_surjective k _) (Ideal.Quotient.mkₐ_surjective k _), RingHom.mem_ker]
+    (Ideal.Quotient.mkₐ_surjective k _) (Ideal.Quotient.mkₐ_surjective k _), RingHom.mem_ker,
+    RingHom.coe_coe]
   apply tensor_eq_zero_of_forall_productMap_eq_zero
     (quotientEval S) (quotientEval S) (quotientEval_separates S) (quotientEval_separates S)
   intro g h
@@ -129,7 +133,7 @@ theorem eq_zero_of_forall_liftQuotientPoint_apply_eq_zero
 
 /-- The underlying ideal is the intersection of the kernels of the evaluations. -/
 theorem vanishingIdeal_toIdeal (S : Subgroup (WithConv (H →ₐ[k] k))) :
-    (vanishingIdeal S).toIdeal = ⨅ g : S, RingHom.ker g.val.ofConv := by
+    (vanishingIdeal S).toIdeal = ⨅ g : S, RingHom.ker (g.val.ofConv : H →+* k) := by
   ext x
   rw [mem_toIdeal, mem_vanishingIdeal]
   simp [RingHom.mem_ker]
@@ -138,7 +142,7 @@ theorem vanishingIdeal_toIdeal (S : Subgroup (WithConv (H →ₐ[k] k))) :
 theorem isRadical_vanishingIdeal (S : Subgroup (WithConv (H →ₐ[k] k))) :
     (vanishingIdeal S).toIdeal.IsRadical := by
   rw [vanishingIdeal_toIdeal]
-  exact Ideal.isRadical_iInf _ fun g ↦ (Ideal.isRadical_bot (R := k)).comap g.val.ofConv
+  exact Ideal.isRadical_iInf _ fun g ↦ (Ideal.isRadical_bot (R := k)).comap (g.val.ofConv : H →+* k)
 
 /-- The closed subgroup cut out by the vanishing ideal of a point subgroup is reduced. -/
 instance isReduced_quotient_vanishingIdeal (S : Subgroup (WithConv (H →ₐ[k] k))) :
@@ -275,6 +279,16 @@ algebraically closed field. -/
   exact ((mem_vanishingIdeal _ x).mp hx ⟨toConv f, Subgroup.mem_top _⟩).trans
     (map_zero f).symm
 
+/-- A reduced finite-type affine group over an algebraically closed field is trivial, that is its
+augmentation ideal is zero, exactly when it has a single rational point. -/
+theorem augmentation_eq_bot_iff_subsingleton [IsAlgClosed k] [Algebra.FiniteType k H]
+    [IsReduced H] : augmentation k H = ⊥ ↔ Subsingleton (WithConv (H →ₐ[k] k)) := by
+  constructor
+  · intro h
+    exact ⟨fun f g ↦ WithConv.ofConv_injective (f.ofConv.ext_of_augmentation_eq_bot g.ofConv h)⟩
+  · intro _
+    rw [← vanishingIdeal_bot, ← vanishingIdeal_top, Subgroup.eq_bot_of_subsingleton ⊤]
+
 /-- **The closure of the image of a morphism is cut out by its kernel.** Let `φ : H →ₐ[k] B`
 be the coordinate map of a morphism of schemes `Spec B → G` from a reduced finite-type scheme
 over an algebraically closed field. If its rational points map onto a subgroup `S` of the
@@ -283,9 +297,9 @@ theorem vanishingIdeal_toIdeal_eq_ker [IsAlgClosed k] {B : Type*} [CommRing B] [
     [Algebra.FiniteType k B] [IsReduced B] (φ : H →ₐ[k] B)
     (S : Subgroup (WithConv (H →ₐ[k] k)))
     (hS : (S : Set (WithConv (H →ₐ[k] k))) = Set.range fun b : B →ₐ[k] k ↦ toConv (b.comp φ)) :
-    (vanishingIdeal S).toIdeal = RingHom.ker φ := by
+    (vanishingIdeal S).toIdeal = RingHom.ker (φ : H →+* B) := by
   ext x
-  rw [mem_toIdeal, mem_vanishingIdeal, RingHom.mem_ker]
+  rw [mem_toIdeal, mem_vanishingIdeal, RingHom.mem_ker, RingHom.coe_coe]
   constructor
   · intro hx
     refine eq_of_forall_algHom_apply_eq (k := k) (K := k) fun b ↦ ?_

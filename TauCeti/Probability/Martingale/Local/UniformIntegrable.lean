@@ -10,6 +10,7 @@ public import Mathlib.Probability.Process.LocalProperty
 public import Mathlib.MeasureTheory.Function.UniformIntegrable
 import TauCeti.MeasureTheory.Function.LpSeminorm.CompareExp
 import TauCeti.Probability.Martingale.LpLimit
+import TauCeti.Probability.Process.LocalProperty
 
 /-!
 # Uniformly integrable localizations of martingales
@@ -48,26 +49,15 @@ variable {ι Ω E : Type*} [LinearOrder ι] [OrderBot ι]
 
 namespace ProbabilityTheory.IsPreLocalizingSequence
 
-/-- The native stopped stages of a pre-localizing sequence converge almost surely at each
-fixed time. Eventually both the stopping and the positive-stopping-time indicator disappear. -/
-theorem ae_tendsto_stoppedProcess [Zero E] [TopologicalSpace E]
-    (hτ : IsPreLocalizingSequence ℱ τ P) (X : ι → Ω → E) (t : ι) :
-    ∀ᵐ ω ∂P, Tendsto (fun n ↦ MeasureTheory.stoppedProcess
-      (fun s ↦ {ω | ⊥ < τ n ω}.indicator (X s)) (τ n) t ω) atTop (𝓝 (X t ω)) := by
-  filter_upwards [hτ.tendsto_top] with ω hω
-  have ht := hω.eventually (Ioi_mem_nhds (WithTop.coe_lt_top t))
-  refine tendsto_const_nhds.congr' (ht.mono fun n hn ↦ ?_)
-  have hpos : ω ∈ {ω | ⊥ < τ n ω} := lt_of_le_of_lt bot_le hn
-  simp only [stoppedProcess_eq_of_le hn.le, indicator_of_mem hpos]
-
 /-- Uniform `Lᵖ` integrability of native stopped stages at a fixed time gives an `Lᵖ` value
-of the original process. No adaptation, martingale, or exponent restriction is required. -/
+of the original process, for a nonzero exponent. No adaptation or martingale hypothesis is
+required. -/
 theorem memLp_of_uniformIntegrable_stoppedProcess [NormedAddCommGroup E]
-    (hτ : IsPreLocalizingSequence ℱ τ P) {t : ι}
+    (hτ : IsPreLocalizingSequence ℱ τ P) (hp : p ≠ 0) {t : ι}
     (hUI : UniformIntegrable (fun n ↦ MeasureTheory.stoppedProcess
       (fun s ↦ {ω | ⊥ < τ n ω}.indicator (X s)) (τ n) t) p P) :
     MemLp (X t) p P :=
-  hUI.memLp_of_ae_tendsto (hτ.ae_tendsto_stoppedProcess X t)
+  hUI.memLp_of_ae_tendsto (hτ.ae_tendsto_stoppedProcess X t) hp
 
 end ProbabilityTheory.IsPreLocalizingSequence
 
@@ -91,7 +81,7 @@ theorem martingale_of_uniformIntegrable_stoppedProcess
   let Y := fun n ↦ MeasureTheory.stoppedProcess
     (fun t ↦ {ω | ⊥ < τ n ω}.indicator (X t)) (τ n)
   have hLp (t : ι) : MemLp (X t) p P :=
-    hτ.memLp_of_uniformIntegrable_stoppedProcess (hUI t)
+    hτ.memLp_of_uniformIntegrable_stoppedProcess (zero_lt_one.trans_le hp).ne' (hUI t)
   have hconv (t : ι) :
       Tendsto (fun n ↦ eLpNorm (Y n t - X t) p P) atTop (𝓝 0) :=
     tendsto_Lp_finite_of_tendsto_ae hp hp_top (fun n ↦ (hUI t).aestronglyMeasurable n)

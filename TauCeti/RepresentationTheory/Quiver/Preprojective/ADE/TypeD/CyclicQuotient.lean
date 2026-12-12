@@ -21,11 +21,12 @@ degree zero, where it is free on the vertices, over every commutative ring in wh
 
 ## The argument
 
-In the Bourbaki labelling write `c = n - 3` for the branch node, `x` and `y` for the backtracks
-from it into the two leaves, and `q` for its backtrack into the long arm, so that `x * x = 0`,
-`y * y = 0` and `x + y + q = 0`. Every path is, by the normal forms of
-`TauCeti.RepresentationTheory.Quiver.Preprojective.ADE.TypeD.Basic`, a multiple of a valley word
-on the long arm, or a path through the branch node with a word `w` in `x` and `y` in its middle.
+Number the nodes as in `CartanMatrix.D`, so that `2` is the branch node, and write `x` and `y`
+for the backtracks from it into the two leaves `1` and `0`, and `q` for its backtrack into the
+long arm, so that `x * x = 0`, `y * y = 0` and `x + y + q = 0`. Every path is, by the normal
+forms of `TauCeti.RepresentationTheory.Quiver.Preprojective.ADE.TypeD.Basic`, a multiple of a
+valley word on the long arm, or a path through the branch node with a word `w` in `x` and `y` in
+its middle.
 A path between distinct vertices is a commutator with its target idempotent. A closed path is
 treated by rotating one of its factors from the front to the back:
 
@@ -87,14 +88,14 @@ open _root_.Quiver PathAlgebra DoubledQuiver
 
 attribute [local instance] SimpleGraph.neighborSetFintypeOfFinite
 
-/-! ### Graphs with a long arm and two leaves at its end -/
+/-! ### Graphs with two leaves at the start of a long arm -/
 
 section ForkGraph
 
 variable (k : Type*) [CommRing k] {n : ℕ} {G : SimpleGraph (Fin n)} {c : ℕ}
   (hn : n = c + 3)
-  (hG : ∀ i j : Fin n, G.Adj i j → (i : ℕ) + 1 = j ∧ (j : ℕ) ≤ c ∨ (j : ℕ) + 1 = i ∧ (i : ℕ) ≤ c ∨
-    (i : ℕ) = c ∧ c < j ∨ (j : ℕ) = c ∧ c < i)
+  (hG : ∀ i j : Fin n, G.Adj i j → (i : ℕ) + 1 = j ∧ 2 ≤ (i : ℕ) ∨ (j : ℕ) + 1 = i ∧ 2 ≤ (j : ℕ) ∨
+    (i : ℕ) = 2 ∧ (j : ℕ) < 2 ∨ (j : ℕ) = 2 ∧ (i : ℕ) < 2)
 include hn hG
 
 local notation "Π" => signlessPreprojectiveAlgebra k (DoubledQuiver G)
@@ -103,42 +104,42 @@ local notation "π" => signlessPreprojectiveMk k (DoubledQuiver G)
 omit hn in
 /-- The backtrack from the branch node into a leaf rotates into the backtrack at the leaf, which
 vanishes. -/
-private theorem forkTurn_mem_commutatorSubmodule {l : ℕ} (hl : c < l) :
-    forkTurn k G c l ∈ commutatorSubmodule k Π := by
+private theorem forkTurn_mem_commutatorSubmodule {l : ℕ} (hl : l < 2) :
+    forkTurn k G l ∈ commutatorSubmodule k Π := by
   rw [forkTurn, mul_mem_commutatorSubmodule_comm, signlessArrow_mul_signlessArrow_leaf k hG hl]
   exact zero_mem _
 
 /-- The positive powers of the sum of the two leaf backtracks, which is minus the backtrack into
 the long arm, are sums of commutators. -/
 private theorem forkTurn_add_pow_succ_mem_commutatorSubmodule (t : ℕ) :
-    (forkTurn k G c (c + 1) + forkTurn k G c (c + 2)) ^ (t + 1) ∈ commutatorSubmodule k Π := by
-  rw [forkTurn_add_eq_neg_forkDown_mul_forkUp k hn hG, neg_pow]
+    (forkTurn k G 1 + forkTurn k G 0) ^ (t + 1) ∈ commutatorSubmodule k Π := by
+  rw [forkTurn_add_eq_neg_forkDown_mul_forkUp k hG, neg_pow]
   exact neg_one_pow_mul_mem_commutatorSubmodule (pow_d_mul_u_mem_commutatorSubmodule k
-    (forkDown_mul_forkUp_add k hG) (forkUp_self_eq_zero k hG) t.succ_pos) (t + 1)
+    (forkDown_mul_forkUp_add k hG) (forkUp_self_eq_zero k hn hG) t.succ_pos) (t + 1)
 
 /-- If `2` is a unit, every element of a positive power of the span of the two leaf backtracks
 is a sum of commutators. -/
 private theorem mem_commutatorSubmodule_of_mem_forkSpan_pow (h2 : IsUnit (2 : k)) {t : ℕ}
-    (ht : 0 < t) {w : Π} (hw : w ∈ forkSpan k G c ^ t) : w ∈ commutatorSubmodule k Π := by
+    (ht : 0 < t) {w : Π} (hw : w ∈ forkSpan k G ^ t) : w ∈ commutatorSubmodule k Π := by
   obtain ⟨t, rfl⟩ : ∃ t', t = t' + 1 := ⟨t - 1, by omega⟩
-  have hx := forkTurn_mul_self k hG (l := c + 1) (by omega)
-  have hy := forkTurn_mul_self k hG (l := c + 2) (by omega)
-  have hx₀ := forkTurn_mem_commutatorSubmodule k hG (l := c + 1) (by omega)
-  have hy₀ := forkTurn_mem_commutatorSubmodule k hG (l := c + 2) (by omega)
+  have hx := forkTurn_mul_self k hG (l := 1) (by omega)
+  have hy := forkTurn_mul_self k hG (l := 0) (by omega)
+  have hx₀ := forkTurn_mem_commutatorSubmodule k hG (l := 1) (by omega)
+  have hy₀ := forkTurn_mem_commutatorSubmodule k hG (l := 0) (by omega)
   have hs := forkTurn_add_pow_succ_mem_commutatorSubmodule k hn hG
   obtain ⟨α, β, rfl⟩ := Submodule.mem_span_pair.mp ((span_pair_pow_succ (R := ℤ) hx hy t).le hw)
   refine add_mem (zsmul_mem ?_ α) (zsmul_mem ?_ β)
   · exact mul_add_pow_mem_commutatorSubmodule h2 hx hy hx₀ hs t
-  · rw [add_comm (forkTurn k G c (c + 1))] at hs ⊢
+  · rw [add_comm (forkTurn k G 1)] at hs ⊢
     exact mul_add_pow_mem_commutatorSubmodule h2 hy hx hy₀ hs t
 
 omit hn hG in
 /-- A nonempty word in the leaf backtracks ends at the branch node. -/
 private theorem forkSpan_pow_succ_mul_vertexIdempotent {t : ℕ} {w : Π}
-    (hw : w ∈ forkSpan k G c ^ (t + 1)) {v : Fin n} (hv : (v : ℕ) = c) :
+    (hw : w ∈ forkSpan k G ^ (t + 1)) {v : Fin n} (hv : (v : ℕ) = 2) :
     w * π (vertexIdempotent k (vertex G v)) = w := by
-  have hturn {l : ℕ} : forkTurn k G c l * π (vertexIdempotent k (vertex G v)) =
-      forkTurn k G c l := by
+  have hturn {l : ℕ} : forkTurn k G l * π (vertexIdempotent k (vertex G v)) =
+      forkTurn k G l := by
     rw [forkTurn, mul_assoc, signlessArrow_mul_vertexIdempotent, ite_eq_left hv.symm]
   rw [pow_succ] at hw
   refine Submodule.mul_induction_on hw (fun a _ b hb => ?_) (fun a b ha hb => ?_)
@@ -150,27 +151,27 @@ private theorem forkSpan_pow_succ_mul_vertexIdempotent {t : ℕ} {w : Π}
 the leaf backtracks in its middle, is a sum of commutators when `2` is a unit: rotating its climb
 from the branch node back to `a` to the end leaves `w` times a positive power of `x + y`. -/
 private theorem ladderValley_mul_mul_forkEntry_mem_commutatorSubmodule (h2 : IsUnit (2 : k))
-    {a : Fin n} {h t : ℕ} (hh : c - (a : ℕ) = h + 1) {w : Π} (hw : w ∈ forkSpan k G c ^ t) :
-    ladderValley (forkUp k G c) (forkDown k G c) 0 0 (h + 1) * w *
-      (ladderValley (forkUp k G c) (forkDown k G c) 0 (h + 1) 0 *
+    {a : Fin n} {h t : ℕ} (hh : (a : ℕ) - 2 = h + 1) {w : Π} (hw : w ∈ forkSpan k G ^ t) :
+    ladderValley (forkUp k G) (forkDown k G) 0 0 (h + 1) * w *
+      (ladderValley (forkUp k G) (forkDown k G) 0 (h + 1) 0 *
         π (vertexIdempotent k (vertex G a))) ∈ commutatorSubmodule k Π := by
   have heX : π (vertexIdempotent k (vertex G a)) *
-      ladderValley (forkUp k G c) (forkDown k G c) 0 0 (h + 1) =
-        ladderValley (forkUp k G c) (forkDown k G c) 0 0 (h + 1) := by
+      ladderValley (forkUp k G) (forkDown k G) 0 0 (h + 1) =
+        ladderValley (forkUp k G) (forkDown k G) 0 0 (h + 1) := by
     rw [← u_mul_ladderValley, ← mul_assoc, zero_add, forkUp,
       vertexIdempotent_mul_signlessArrow, ite_eq_left (by omega)]
   -- The descent to the branch node followed by the climb back is a power of `q = -(x + y)`.
-  have hYX : ladderValley (forkUp k G c) (forkDown k G c) 0 (h + 1) 0 *
-      ladderValley (forkUp k G c) (forkDown k G c) 0 0 (h + 1) =
+  have hYX : ladderValley (forkUp k G) (forkDown k G) 0 (h + 1) 0 *
+      ladderValley (forkUp k G) (forkDown k G) 0 0 (h + 1) =
         ((-1 : ℤ) ^ ((h + 1).choose 2 + (h + 1))) •
-          (forkTurn k G c (c + 1) + forkTurn k G c (c + 2)) ^ (h + 1) := by
+          (forkTurn k G 1 + forkTurn k G 0) ^ (h + 1) := by
     rw [ladderValley_mul_ladderValley_zero_eq_pow (forkDown_mul_forkUp_add k hG),
-      eq_neg_of_add_eq_zero_left (forkDown_mul_forkUp_add_forkTurn k hn hG),
-      neg_pow (forkTurn k G c (c + 1) + forkTurn k G c (c + 2)), ← mul_assoc, ← pow_add]
+      eq_neg_of_add_eq_zero_left (forkDown_mul_forkUp_add_forkTurn k hG),
+      neg_pow (forkTurn k G 1 + forkTurn k G 0), ← mul_assoc, ← pow_add]
     simp [zsmul_eq_mul]
-  have hsum : forkTurn k G c (c + 1) + forkTurn k G c (c + 2) ∈ forkSpan k G c :=
+  have hsum : forkTurn k G 1 + forkTurn k G 0 ∈ forkSpan k G :=
     add_mem (Submodule.subset_span (by simp)) (Submodule.subset_span (by simp))
-  have hlow : w * (forkTurn k G c (c + 1) + forkTurn k G c (c + 2)) ^ (h + 1) ∈
+  have hlow : w * (forkTurn k G 1 + forkTurn k G 0) ^ (h + 1) ∈
       commutatorSubmodule k Π := by
     refine mem_commutatorSubmodule_of_mem_forkSpan_pow k hn hG h2 (t := t + (h + 1)) (by omega) ?_
     rw [pow_add]
@@ -182,16 +183,16 @@ private theorem ladderValley_mul_mul_forkEntry_mem_commutatorSubmodule (h2 : IsU
 is a unit. -/
 private theorem ofPath_mem_commutatorSubmodule_of_branch_of_le
     (h2 : IsUnit (2 : k)) {a : Fin n} (p : Path (vertex G a) (vertex G a)) (hp : 0 < p.length)
-    {t : ℕ} {w D : Π} (hw : w ∈ forkSpan k G c ^ t) (hj : (a : ℕ) ≤ c) {ε : ℤ}
+    {t : ℕ} {w D : Π} (hw : w ∈ forkSpan k G ^ t) (hj : 2 ≤ (a : ℕ)) {ε : ℤ}
     (hz : π (ofPath ⟨_, _, p⟩) =
-      ladderValley (forkUp k G c) (forkDown k G c) 0 0 (c - a) * w * D)
-    (hD : D = ε • forkEntry k G c a (π (vertexIdempotent k (vertex G a)))) :
+      ladderValley (forkUp k G) (forkDown k G) 0 0 (a - 2) * w * D)
+    (hD : D = ε • forkEntry k G a (π (vertexIdempotent k (vertex G a)))) :
     π (ofPath ⟨_, _, p⟩) ∈ commutatorSubmodule k Π := by
-  have hspan {t : ℕ} (ht : 0 < t) {w : Π} (hw : w ∈ forkSpan k G c ^ t) :
+  have hspan {t : ℕ} (ht : 0 < t) {w : Π} (hw : w ∈ forkSpan k G ^ t) :
       w ∈ commutatorSubmodule k Π :=
     mem_commutatorSubmodule_of_mem_forkSpan_pow k hn hG h2 ht hw
   rw [forkEntry, ite_eq_left hj] at hD
-  rcases Nat.eq_zero_or_pos (c - a) with h0 | hpos
+  rcases Nat.eq_zero_or_pos (a - 2) with h0 | hpos
   · -- At the branch node itself the path is the word `w`.
     rw [h0, ladderValley_zero_zero, one_mul] at hz hD
     rw [hz, hD, mul_smul_comm]
@@ -213,30 +214,30 @@ private theorem ofPath_mem_commutatorSubmodule_of_branch_of_le
         signlessPreprojectiveMk_ofPath_eq_zero_of_eq_algebraMap_mul k p hp hpath]
       exact zero_mem _
   · -- Rotating the climb out of the branch node to the end leaves `w` times a power of `q`.
-    obtain ⟨h, hh⟩ : ∃ h, c - (a : ℕ) = h + 1 := ⟨c - a - 1, by omega⟩
+    obtain ⟨h, hh⟩ : ∃ h, (a : ℕ) - 2 = h + 1 := ⟨a - 3, by omega⟩
     rw [hz, hD, hh, mul_smul_comm]
     exact zsmul_mem (ladderValley_mul_mul_forkEntry_mem_commutatorSubmodule k hn hG h2 hh hw) ε
 
 /-- A path through the branch node from a leaf is a sum of commutators, when `2` is a unit. -/
 private theorem ofPath_mem_commutatorSubmodule_of_branch_of_gt
     (h2 : IsUnit (2 : k)) {a : Fin n} (p : Path (vertex G a) (vertex G a))
-    {t : ℕ} {w D : Π} (hw : w ∈ forkSpan k G c ^ t) (hj : c < (a : ℕ)) {ε : ℤ}
-    (hz : π (ofPath ⟨_, _, p⟩) = signlessArrow k G c a * w * D)
-    (hD : D = ε • forkEntry k G c a (π (vertexIdempotent k (vertex G a)))) :
+    {t : ℕ} {w D : Π} (hw : w ∈ forkSpan k G ^ t) (hj : (a : ℕ) < 2) {ε : ℤ}
+    (hz : π (ofPath ⟨_, _, p⟩) = signlessArrow k G 2 a * w * D)
+    (hD : D = ε • forkEntry k G a (π (vertexIdempotent k (vertex G a)))) :
     π (ofPath ⟨_, _, p⟩) ∈ commutatorSubmodule k Π := by
-  have hspan {t : ℕ} (ht : 0 < t) {w : Π} (hw : w ∈ forkSpan k G c ^ t) :
+  have hspan {t : ℕ} (ht : 0 < t) {w : Π} (hw : w ∈ forkSpan k G ^ t) :
       w ∈ commutatorSubmodule k Π :=
     mem_commutatorSubmodule_of_mem_forkSpan_pow k hn hG h2 ht hw
   rw [forkEntry, ite_eq_right (by omega)] at hD
-  have heX : π (vertexIdempotent k (vertex G a)) * signlessArrow k G c a =
-      signlessArrow k G c a := by
+  have heX : π (vertexIdempotent k (vertex G a)) * signlessArrow k G 2 a =
+      signlessArrow k G 2 a := by
     rw [vertexIdempotent_mul_signlessArrow, ite_eq_left rfl]
-  have hWX : w * D * signlessArrow k G c a = ε • (w * forkTurn k G c a) := by
+  have hWX : w * D * signlessArrow k G 2 a = ε • (w * forkTurn k G a) := by
     rw [hD, mul_smul_comm, smul_mul_assoc, mul_assoc, mul_assoc, heX, ← forkTurn]
-  have hturn : forkTurn k G c a ∈ forkSpan k G c := by
-    obtain hl | hl : (a : ℕ) = c + 1 ∨ (a : ℕ) = c + 2 := by omega
+  have hturn : forkTurn k G a ∈ forkSpan k G := by
+    obtain hl | hl : (a : ℕ) = 1 ∨ (a : ℕ) = 0 := by omega
     all_goals exact Submodule.subset_span (by simp [hl])
-  have hlow : w * forkTurn k G c a ∈ commutatorSubmodule k Π := by
+  have hlow : w * forkTurn k G a ∈ commutatorSubmodule k Π := by
     refine hspan (t := t + 1) t.succ_pos ?_
     rw [pow_succ]
     exact Submodule.mul_mem_mul hw hturn
@@ -261,12 +262,12 @@ private theorem signlessPreprojectiveMk_ofPath_mem_commutatorSubmodule_of_fork
   · -- A closed valley word on the long arm.
     obtain rfl : s = r := by omega
     obtain ⟨s, rfl⟩ : ∃ s', s = s' + 1 := ⟨s - 1, by omega⟩
-    have hd : forkDown k G c (m + s) * π (vertexIdempotent k (vertex G a)) =
-        forkDown k G c (m + s) := by
+    have hd : forkDown k G (m + s) * π (vertexIdempotent k (vertex G a)) =
+        forkDown k G (m + s) := by
       rw [forkDown, signlessArrow_mul_vertexIdempotent, ite_eq_left (by omega)]
     rw [hz, ← ladderValley_mul_d, mul_assoc, hd, ladderValley_mul_d]
     exact zsmul_mem (ladderValley_mem_commutatorSubmodule_of_u_eq_zero k
-      (forkDown_mul_forkUp_add k hG) (forkUp_self_eq_zero k hG) m s.succ_pos) ε
+      (forkDown_mul_forkUp_add k hG) (forkUp_self_eq_zero k hn hG) m s.succ_pos) ε
   · exact ofPath_mem_commutatorSubmodule_of_branch_of_le k hn hG h2 p hp hw hj hz hD
   · exact ofPath_mem_commutatorSubmodule_of_branch_of_gt k hn hG h2 p hw hj hz hD
   · -- The empty path at a leaf has length zero.

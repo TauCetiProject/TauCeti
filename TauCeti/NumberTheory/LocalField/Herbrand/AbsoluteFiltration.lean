@@ -10,8 +10,9 @@ public import TauCeti.NumberTheory.LocalField.Herbrand.FiniteGalois
 public import TauCeti.NumberTheory.LocalField.WildInertia.Basic
 
 import TauCeti.FieldTheory.Galois.FiberProduct
+import TauCeti.FieldTheory.Galois.FiniteLevel
 import TauCeti.NumberTheory.LocalField.Herbrand.Unramified
-import TauCeti.Topology.Algebra.Group.Profinite.Limit
+import TauCeti.Topology.Algebra.Group.DirectedIntersection
 import TauCeti.Topology.Algebra.Group.Subgroup
 import TauCeti.Topology.Algebra.ValuativeRel.ContinuousRingHom
 
@@ -190,18 +191,11 @@ instance localAbsoluteUpperRamificationGroup_normal (v : RamificationIndexDomain
 `Field.absoluteGaloisGroup K`. -/
 theorem isClosed_localAbsoluteUpperRamificationGroup (v : RamificationIndexDomain) :
     IsClosed (localAbsoluteUpperRamificationGroup K v : Set (Field.absoluteGaloisGroup K)) := by
-  -- `Field.absoluteGaloisGroup K` is semireducible; expose `Gal(AlgebraicClosure K/K)`
-  -- so `Subgroup.coe_iInf` applies.
-  change IsClosed (((⨅ M : FiniteGaloisIntermediateField K (AlgebraicClosure K),
-      (finiteGaloisUpperRamificationGroup K (AlgebraicClosure K) M v).comap
-        (AlgEquiv.restrictNormalHom M) : Subgroup Gal(AlgebraicClosure K/K)) :
-    Set Gal(AlgebraicClosure K/K)))
-  rw [Subgroup.coe_iInf]
-  refine isClosed_iInter fun M ↦ ?_
-  have : T2Space (M ≃ₐ[K] M) := krullTopology_t2
-  have : DiscreteTopology (M ≃ₐ[K] M) := Finite.instDiscreteTopology
-  exact (isClosed_discrete _).preimage
-    (InfiniteGalois.restrictNormalHom_continuous M.toIntermediateField)
+  rw [localAbsoluteUpperRamificationGroup_def]
+  -- The closedness lemma uses `Gal(AlgebraicClosure K/K)`, the definition of
+  -- `Field.absoluteGaloisGroup K` with the inherited Krull topology.
+  exact isClosed_iInf_comap_restrictNormalHom
+    (fun M ↦ finiteGaloisUpperRamificationGroup K (AlgebraicClosure K) M v)
 
 /-- **The image of `localAbsoluteUpperRamificationGroup K v` in `G_K^ab` is closed**, as the
 continuous image of a closed subgroup of the compact group `G_K`. -/
@@ -230,45 +224,6 @@ section FiniteLevel
 
 variable {K : Type*} [Field K] [ValuativeRel K] [TopologicalSpace K] [IsNonarchimedeanLocalField K]
 
-/-- Compactness of `G_K` lifts any `τ ∈ Gal(E/K)` whose coset meets the preimage of `Gal(M/K)^v`
-at every finite Galois level `M` to an element of `localAbsoluteUpperRamificationGroup K v`. -/
-private theorem exists_mem_localAbsoluteUpperRamificationGroup_of_forall_finiteGalois
-    (E : IntermediateField K (AlgebraicClosure K)) [Normal K E]
-    {v : RamificationIndexDomain} {τ : E ≃ₐ[K] E}
-    (hne : ∀ M : FiniteGaloisIntermediateField K (AlgebraicClosure K),
-      ∃ σ : Field.absoluteGaloisGroup K,
-        AlgEquiv.restrictNormalHom E σ = τ ∧
-          AlgEquiv.restrictNormalHom M.toIntermediateField σ ∈
-            finiteGaloisUpperRamificationGroup K (AlgebraicClosure K) M v) :
-    ∃ σ ∈ localAbsoluteUpperRamificationGroup K v, AlgEquiv.restrictNormalHom E σ = τ := by
-  let S : FiniteGaloisIntermediateField K (AlgebraicClosure K) →
-      Set (Field.absoluteGaloisGroup K) := fun M ↦
-    (AlgEquiv.restrictNormalHom E) ⁻¹' {τ} ∩
-      (AlgEquiv.restrictNormalHom M.toIntermediateField) ⁻¹'
-        (finiteGaloisUpperRamificationGroup K (AlgebraicClosure K) M v : Set (M ≃ₐ[K] M))
-  have hcl (M : FiniteGaloisIntermediateField K (AlgebraicClosure K)) : IsClosed (S M) := by
-    have : T2Space (E ≃ₐ[K] E) := krullTopology_t2
-    have : T2Space (M ≃ₐ[K] M) := krullTopology_t2
-    have : DiscreteTopology (M ≃ₐ[K] M) := Finite.instDiscreteTopology
-    exact (isClosed_singleton.preimage (InfiniteGalois.restrictNormalHom_continuous E)).inter
-      ((isClosed_discrete _).preimage
-        (InfiniteGalois.restrictNormalHom_continuous M.toIntermediateField))
-  have hS_ne (M : FiniteGaloisIntermediateField K (AlgebraicClosure K)) : (S M).Nonempty := by
-    obtain ⟨σ, hσE, hσM⟩ := hne M
-    exact ⟨σ, hσE, hσM⟩
-  have hdir : Directed (· ⊇ ·) S := fun M₁ M₂ ↦
-    ⟨M₁ ⊔ M₂,
-      fun _ ⟨hE, hN⟩ ↦
-        ⟨hE, comap_restrictNormalHom_finiteGaloisUpperRamificationGroup_antitone
-          K (AlgebraicClosure K) v le_sup_left hN⟩,
-      fun _ ⟨hE, hN⟩ ↦
-        ⟨hE, comap_restrictNormalHom_finiteGaloisUpperRamificationGroup_antitone
-          K (AlgebraicClosure K) v le_sup_right hN⟩⟩
-  obtain ⟨σ, hσ⟩ := IsCompact.nonempty_iInter_of_directed_nonempty_isCompact_isClosed S hdir hS_ne
-    (fun M ↦ (hcl M).isCompact) hcl
-  exact ⟨σ, mem_localAbsoluteUpperRamificationGroup_iff_forall_finiteGalois.2 fun M ↦
-    (Set.mem_iInter.1 hσ M).2, (Set.mem_iInter.1 hσ ⊥).1⟩
-
 /-- **Absolute upper ramification groups surject onto `finiteGaloisUpperRamificationGroup`.** -/
 @[simp]
 theorem map_restrictNormalHom_localAbsoluteUpperRamificationGroup_finiteGalois
@@ -276,23 +231,12 @@ theorem map_restrictNormalHom_localAbsoluteUpperRamificationGroup_finiteGalois
     (localAbsoluteUpperRamificationGroup K v).map
         (AlgEquiv.restrictNormalHom M.toIntermediateField) =
       finiteGaloisUpperRamificationGroup K (AlgebraicClosure K) M v := by
-  refine le_antisymm ?_ fun τ hτ ↦ ?_
-  · rintro _ ⟨σ, hσ, rfl⟩
-    exact mem_localAbsoluteUpperRamificationGroup_iff_forall_finiteGalois.1 hσ M
-  · refine exists_mem_localAbsoluteUpperRamificationGroup_of_forall_finiteGalois
-      M.toIntermediateField fun M' ↦ ?_
-    let N : FiniteGaloisIntermediateField K (AlgebraicClosure K) := M ⊔ M'
-    rw [← map_restrictNormalHom_finiteGaloisUpperRamificationGroup K (AlgebraicClosure K)
-      (le_sup_left : M ≤ N) v] at hτ
-    obtain ⟨ρ, hρN, hρM⟩ := hτ
-    obtain ⟨σ, hσN⟩ := AlgEquiv.restrictNormalHom_surjective (AlgebraicClosure K) ρ
-    refine ⟨σ, ?_, comap_restrictNormalHom_finiteGaloisUpperRamificationGroup_antitone
-      K (AlgebraicClosure K) v (le_sup_right : M' ≤ N)
-      (by rwa [Subgroup.mem_comap, hσN])⟩
-    rw [← hρM, ← hσN, ← IntermediateField.restrictNormalHom_val N.toIntermediateField,
-      ← IntermediateField.restrictNormalHom_val M.toIntermediateField,
-      AlgHom.restrictNormalHom_restrictNormalHom]
-    rfl
+  rw [localAbsoluteUpperRamificationGroup_def]
+  -- Matching the sources of the restriction maps unfolds `Field.absoluteGaloisGroup K`
+  -- to `Gal(AlgebraicClosure K/K)`.
+  exact map_restrictNormalHom_iInf_comap
+    (fun N ↦ finiteGaloisUpperRamificationGroup K (AlgebraicClosure K) N v)
+    (fun _ _ h ↦ map_restrictNormalHom_finiteGaloisUpperRamificationGroup K _ h v) M
 
 /-- **Absolute upper ramification groups surject onto finite upper ramification groups.** For every
 compatible local-field structure on a finite Galois intermediate field `L` of
@@ -434,34 +378,17 @@ theorem topologicalClosure_biSup_pos_localAbsoluteUpperRamificationGroup :
     (⨆ (v : RamificationIndexDomain) (_ : 0 < (v : ℝ)),
         localAbsoluteUpperRamificationGroup K v).topologicalClosure =
       wildInertiaSubgroup K := by
-  set P' := (⨆ (v : RamificationIndexDomain) (_ : 0 < (v : ℝ)),
-    localAbsoluteUpperRamificationGroup K v).topologicalClosure
   refine le_antisymm ?_ ?_
   · refine Subgroup.topologicalClosure_minimal _ ?_ (isClosed_wildInertiaSubgroup K)
     exact iSup₂_le fun v hv ↦ localAbsoluteUpperRamificationGroup_le_wildInertiaSubgroup K hv
-  · -- Both `P'` and `wildInertiaSubgroup K` are closed in `G_K`; compare their images in every
-    -- finite quotient `G_K ⧸ U`.
-    rw [← Subgroup.limitSubgroup_map_mk' P' (Subgroup.isClosed_topologicalClosure _)]
+  · -- Compare restrictions at every finite Galois level `M`.
     intro σ hσ
-    rw [mem_limitSubgroup_iff]
-    intro U
-    obtain ⟨E, _, _, hEU⟩ := (krullTopology_mem_nhds_one_iff_of_normal K (AlgebraicClosure K)
-      (U : Set (Field.absoluteGaloisGroup K))).1 (U.isOpen.mem_nhds U.one_mem)
-    let M : IntermediateField K (AlgebraicClosure K) := E ⊓ separableClosure K (AlgebraicClosure K)
-    have : Module.Finite K M :=
-      Module.Finite.of_injective (inclusion (inf_le_left : M ≤ E)).toLinearMap
-        (inclusion (inf_le_left : M ≤ E)).injective
-    have : Algebra.IsSeparable K M := (le_separableClosure_iff K _ M).1 inf_le_right
-    have : Normal K M := inferInstance
-    have : IsGalois K M := ⟨⟩
-    have hMU : ∀ τ : Gal(AlgebraicClosure K/K), τ ∈ M.fixingSubgroup → τ ∈ U.toSubgroup := by
-      intro τ hτ
-      rw [IntermediateField.fixingSubgroup_inf_separableClosure] at hτ
-      exact hEU hτ
-    let _ := finiteIntermediateFieldValuativeRel K (AlgebraicClosure K) M
-    let _ := finiteIntermediateFieldTopology K (AlgebraicClosure K) M
-    have := finiteIntermediateField_isNonarchimedeanLocalField K (AlgebraicClosure K) M
-    have := finiteIntermediateField_valuativeExtension K (AlgebraicClosure K) M
+    refine mem_topologicalClosure_iff_forall_restrictNormalHom.mpr fun M ↦ ?_
+    let _ := finiteIntermediateFieldValuativeRel K (AlgebraicClosure K) M.toIntermediateField
+    let _ := finiteIntermediateFieldTopology K (AlgebraicClosure K) M.toIntermediateField
+    have := finiteIntermediateField_isNonarchimedeanLocalField K (AlgebraicClosure K)
+      M.toIntermediateField
+    have := finiteIntermediateField_valuativeExtension K (AlgebraicClosure K) M.toIntermediateField
     -- In `M/K`, `G_1(M/K) = Gal(M/K)^{φ_{M/K}(1)}` with `φ_{M/K}(1) > 0`.
     set vM : RamificationIndexDomain := herbrand K M ⟨1, by norm_num⟩
     have hvM : 0 < (vM : ℝ) := by
@@ -475,17 +402,12 @@ theorem topologicalClosure_biSup_pos_localAbsoluteUpperRamificationGroup :
     have hσM : AlgEquiv.restrictNormal σ M ∈ upperRamificationGroup K M vM := by
       rw [upperRamificationGroup_herbrand, h1, lowerRamificationGroupReal_intCast]
       exact restrictNormal_mem_lowerRamificationGroup_one M hσ
-    obtain ⟨τ, hτ, hτσ⟩ := exists_mem_localAbsoluteUpperRamificationGroup_restrictNormal_eq M hσM
-    have hτ_sup : τ ∈ ⨆ (v : RamificationIndexDomain) (_ : 0 < (v : ℝ)),
-        localAbsoluteUpperRamificationGroup K v := by
-      rw [← SetLike.mem_coe, coe_biSup_pos_localAbsoluteUpperRamificationGroup]
-      exact Set.mem_iUnion₂.2 ⟨vM, hvM, hτ⟩
-    have hτP' : τ ∈ P' := Subgroup.le_topologicalClosure _ hτ_sup
-    let τ₀ : Gal(AlgebraicClosure K/K) := τ
-    let σ₀ : Gal(AlgebraicClosure K/K) := σ
-    have hτσ' : AlgEquiv.restrictNormalHom M τ₀ = AlgEquiv.restrictNormalHom M σ₀ := hτσ
-    refine ⟨τ, hτP', QuotientGroup.eq.2 (hMU (τ₀⁻¹ * σ₀) ?_)⟩
-    rw [← M.restrictNormalHom_ker, MonoidHom.mem_ker, map_mul, map_inv, hτσ', inv_mul_cancel]
+    obtain ⟨τ, hτ, hτσ⟩ := exists_mem_localAbsoluteUpperRamificationGroup_restrictNormal_eq
+      M.toIntermediateField hσM
+    -- `AlgEquiv.restrictNormalHom M` is `AlgEquiv.restrictNormal · M` bundled as a monoid hom, and
+    -- `Field.absoluteGaloisGroup K` is `Gal(AlgebraicClosure K/K)`, so `hτσ` closes the goal.
+    exact ⟨τ, le_iSup₂ (f := fun (v : RamificationIndexDomain) (_ : 0 < (v : ℝ)) ↦
+      localAbsoluteUpperRamificationGroup K v) vM hvM hτ, hτσ⟩
 
 /-- Set-level form of `topologicalClosure_biSup_pos_localAbsoluteUpperRamificationGroup`: the
 topological closure of `⋃_{v > 0} G_K^v` is the wild inertia subgroup. -/
@@ -621,19 +543,13 @@ private theorem exists_restrictNormal_eq_and_mem_finiteGaloisUpperRamificationGr
   rw [← map_restrictNormalHom_finiteGaloisUpperRamificationGroup K (AlgebraicClosure K) hL₀N v]
     at hσ₀L₀
   obtain ⟨ρ, hρN, hρL₀⟩ := hσ₀L₀
-  have hval :
-      E.val.comp (inclusion (inf_le_left : E ⊓ N.toIntermediateField ≤ E)) =
-        L₀.toIntermediateField.val :=
-    AlgHom.ext fun _ ↦ rfl
   have hcompat :
       (inclusion (inf_le_left : E ⊓ N.toIntermediateField ≤ E)).restrictNormalHom τ =
         (inclusion
           (inf_le_right : E ⊓ N.toIntermediateField ≤ N.toIntermediateField)).restrictNormalHom
             ρ := by
-    rw [hρL₀, ← hσ₀, ← IntermediateField.restrictNormalHom_val E,
-      AlgHom.restrictNormalHom_restrictNormalHom, hval,
-      IntermediateField.restrictNormalHom_val]
-    rfl
+    rw [hρL₀, ← hσ₀, IntermediateField.restrictNormalHom_inclusion,
+      AlgEquiv.restrictNormalHom_apply_eq_restrictNormal]
   obtain ⟨σ, hσ⟩ := (IntermediateField.mem_range_restrictNormalHom_prod_restrictNormalHom_iff
     E N.toIntermediateField τ ρ).2 hcompat
   rw [MonoidHom.prod_apply, Prod.mk.injEq] at hσ
@@ -649,19 +565,33 @@ theorem map_restrictNormalHom_localAbsoluteUpperRamificationGroup_eq_iInf
     (localAbsoluteUpperRamificationGroup K v).map (AlgEquiv.restrictNormalHom E) =
       ⨅ M : FiniteGaloisIntermediateField K E,
         (finiteGaloisUpperRamificationGroup K E M v).comap (AlgEquiv.restrictNormalHom M) := by
-  refine le_antisymm ?_ fun τ hτ ↦
-    exists_mem_localAbsoluteUpperRamificationGroup_of_forall_finiteGalois E
-      (exists_restrictNormal_eq_and_mem_finiteGaloisUpperRamificationGroup E hτ)
-  rintro _ ⟨σ, hσ, rfl⟩
-  refine Subgroup.mem_iInf.2 fun M ↦ ?_
-  let eM := liftAlgEquiv M.toIntermediateField
-  have : FiniteDimensional K ↥(lift M.toIntermediateField) :=
-    eM.toLinearEquiv.finiteDimensional
-  have : IsGalois K ↥(lift M.toIntermediateField) :=
-    eM.transfer_galois.1 inferInstance
-  let L : FiniteGaloisIntermediateField K (AlgebraicClosure K) := ⟨lift M.toIntermediateField⟩
-  exact (restrictNormal_restrictNormal_mem_finiteGaloisUpperRamificationGroup_iff E M L rfl σ).2
-    (mem_localAbsoluteUpperRamificationGroup_iff_forall_finiteGalois.1 hσ L)
+  refine le_antisymm ?_ ?_
+  · rintro _ ⟨σ, hσ, rfl⟩
+    refine Subgroup.mem_iInf.2 fun M ↦ ?_
+    let eM := liftAlgEquiv M.toIntermediateField
+    have : FiniteDimensional K ↥(lift M.toIntermediateField) :=
+      eM.toLinearEquiv.finiteDimensional
+    have : IsGalois K ↥(lift M.toIntermediateField) :=
+      eM.transfer_galois.1 inferInstance
+    let L : FiniteGaloisIntermediateField K (AlgebraicClosure K) := ⟨lift M.toIntermediateField⟩
+    exact (restrictNormal_restrictNormal_mem_finiteGaloisUpperRamificationGroup_iff E M L rfl σ).2
+      (mem_localAbsoluteUpperRamificationGroup_iff_forall_finiteGalois.1 hσ L)
+  · have : T2Space (E ≃ₐ[K] E) := krullTopology_t2
+    let S (N : FiniteGaloisIntermediateField K (AlgebraicClosure K)) :=
+      (finiteGaloisUpperRamificationGroup K (AlgebraicClosure K) N v).comap
+        (AlgEquiv.restrictNormalHom N : Gal(AlgebraicClosure K/K) →* Gal(N/K))
+    have hanti : Antitone S :=
+      comap_restrictNormalHom_finiteGaloisUpperRamificationGroup_antitone K (AlgebraicClosure K) v
+    -- The rewritten infimum is over subgroups of `Field.absoluteGaloisGroup K`,
+    -- which unfolds to the ambient group `Gal(AlgebraicClosure K/K)` of `S`.
+    rw [localAbsoluteUpperRamificationGroup_def,
+      MonoidHom.map_iInf_of_isClosed _ (InfiniteGalois.restrictNormalHom_continuous E) S
+        (fun N ↦ N.isClosed_comap_restrictNormalHom _) hanti.directed_ge]
+    intro τ hτ
+    refine Subgroup.mem_iInf.2 fun N ↦ ?_
+    obtain ⟨σ, hσE, hσN⟩ :=
+      exists_restrictNormal_eq_and_mem_finiteGaloisUpperRamificationGroup E hτ N
+    exact ⟨σ, hσN, hσE⟩
 
 end NormalIntermediate
 

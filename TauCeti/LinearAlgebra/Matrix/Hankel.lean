@@ -5,9 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.LinearRecurrence
 public import Mathlib.Algebra.Polynomial.Degree.Support
 public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.LinearAlgebra.Matrix.Block
+public import Mathlib.LinearAlgebra.Matrix.Hermitian
+public import Mathlib.LinearAlgebra.Matrix.Rank
+public import Mathlib.LinearAlgebra.Vandermonde
 import Mathlib.LinearAlgebra.Matrix.Adjugate
 
 /-!
@@ -31,6 +35,8 @@ coefficient `a 0` does not appear, is `hankelDet (fun k => a (k + 1)) n`.
 
 * `TauCeti.hankelMatrix m n`: the Hankel matrix `(m (i + j))_{i,j<n}`.
 * `TauCeti.hankelDet m n`: its determinant.
+* `TauCeti.rieszFunctional m`: the Riesz functional `L_m : R[X] →ₗ[R] R` of a sequence `m`, the
+  linear functional with `L_m (X ^ k) = m k`.
 
 ## Main results
 
@@ -40,13 +46,27 @@ coefficient `a 0` does not appear, is `hankelDet (fun k => a (k + 1)) n`.
   homomorphisms, in particular with the cast from `ℤ`.
 * `TauCeti.one_le_norm_hankelDet_intCast`: a nonzero integer Hankel determinant has norm at least
   `1` in `ℝ` or `ℂ`.
+* `TauCeti.trajectoryHankel_eq_rectVandermonde_mul_diagonal_mul`: a rectangular section of
+  exponential samples factors through two rectangular Vandermonde matrices and the diagonal
+  matrix of weights.
+* `TauCeti.rank_trajectoryHankel`: over an integral domain, a section on `M` distinct nodes has
+  rank `M` if each dimension is at least `M` and all shifted weights are nonzero.
 * `TauCeti.of_apply_mul_eq_mul_hankelMatrix_mul`: the Gram matrix of `(p, q) ↦ L (p * q)` on two
   families of polynomials factors through the Hankel matrix of the moments of `L`.
 * `TauCeti.det_apply_mul_eq_prod_coeff_mul_hankelDet`,
   `TauCeti.det_apply_mul_eq_hankelDet_of_monic`: the invariance of the Hankel determinant under a
   triangular, respectively monic, change of basis.
+* `TauCeti.rieszFunctional_moments`: every linear functional on `R[X]` is the Riesz functional of
+  its moments.
+* `TauCeti.dotProduct_hankelMatrix_mulVec`: the Hankel form `ξ ⬝ᵥ (hankelMatrix m n *ᵥ η)` is the
+  value `L_m (p_ξ * p_η)` of the Riesz functional, for the polynomials `p_ξ = ∑_{i<n} ξᵢ Xⁱ`.
 * `TauCeti.hankelDet_eq_zero_of_recurrence`: if `m` satisfies a linear recurrence of order `r`,
   the Hankel determinants of size greater than `r` vanish.
+* `TauCeti.rieszFunctional_charPoly_mul_eq_zero`: the Riesz functional of a solution of a linear
+  recurrence vanishes on the multiples of its characteristic polynomial.
+* `TauCeti.exists_recurrence_of_rank_hankelMatrix_eq`: a Hankel section of size `k + 1` with the
+  same rank as its leading section of size `k` satisfies `m (a + k) = ∑_{i<k} φᵢ m (a + i)` for
+  `a ≤ k`, a recurrence of order `k` valid up to index `2 k`.
 
 ## References
 
@@ -54,6 +74,11 @@ coefficient `a 0` does not appear, is `hankelDet (fun k => a (k + 1)) n`.
   §3.
 * V. Dimitrov, *A proof of the Schinzel–Zassenhaus conjecture on polynomials*, §4, proof of
   Theorem 4.
+* R. E. Curto and L. A. Fialkow, *Recursiveness, positivity, and truncated moment problems*,
+  Houston J. Math. 17 (1991), 603–635, Theorem 2.4, for
+  `TauCeti.exists_recurrence_of_rank_hankelMatrix_eq`.
+* A. Zalar, *The strong truncated Hamburger moment problem with and without gaps*,
+  arXiv:2101.00486, Proposition 2.1, for `TauCeti.exists_recurrence_of_rank_hankelMatrix_eq`.
 -/
 
 public section
@@ -82,6 +107,19 @@ theorem hankelMatrix_transpose (m : ℕ → R) (n : ℕ) : (hankelMatrix m n)ᵀ
 
 theorem isSymm_hankelMatrix (m : ℕ → R) (n : ℕ) : (hankelMatrix m n).IsSymm :=
   IsSymm.ext fun i j => by simp [add_comm]
+
+/-- Over a ring with trivial star, a Hankel section is Hermitian. -/
+theorem isHermitian_hankelMatrix [Star R] [TrivialStar R] (m : ℕ → R) (n : ℕ) :
+    (hankelMatrix m n).IsHermitian :=
+  isHermitian_iff_isSymm.mpr (isSymm_hankelMatrix m n)
+
+/-- The section of size `n` of the infinite Hankel matrix `(m (i + j))_{i,j ∈ ℕ}` is
+`hankelMatrix m n`. -/
+@[simp]
+theorem submatrix_hankel_eq_hankelMatrix (m : ℕ → R) (n : ℕ) :
+    (Matrix.of fun i j : ℕ => m (i + j)).submatrix (fun i : Fin n => (i : ℕ))
+      (fun i : Fin n => (i : ℕ)) = hankelMatrix m n :=
+  (rfl)
 
 @[simp]
 theorem hankelMatrix_map {S : Type*} (m : ℕ → R) (n : ℕ) (f : R → S) :
@@ -129,6 +167,77 @@ theorem one_le_norm_hankelDet_intCast {K : Type*} [RCLike K] {m : ℕ → ℤ} {
     (h : hankelDet m n ≠ 0) : 1 ≤ ‖hankelDet (fun k => (m k : K)) n‖ := by
   rw [← Int.cast_hankelDet, ← RCLike.ofReal_intCast, RCLike.norm_ofReal, ← Int.cast_abs]
   exact_mod_cast Int.one_le_abs h
+
+section ExponentialSums
+
+/-- The rectangular Hankel matrix of an exponential sum factors through the node space.
+The two Vandermonde matrices evaluate monomials of degrees below `L` and `K` at the nodes. -/
+theorem trajectoryHankel_eq_rectVandermonde_mul_diagonal_mul [CommRing R]
+    {ι : Type*} [Fintype ι] [DecidableEq ι] (z c : ι → R) (L K : ℕ) :
+    (Matrix.of fun (i : Fin L) (k : Fin K) ↦ ∑ j, c j * z j ^ (i.val + k.val)) =
+      (rectVandermonde z 1 L)ᵀ * diagonal c * rectVandermonde z 1 K := by
+  ext i k
+  rw [Matrix.mul_apply]
+  simp [Matrix.mul_diagonal, rectVandermonde_apply, pow_add, mul_assoc, mul_comm]
+
+/-- A square Hankel section with one row per term of the exponential sum factors through
+the ordinary Vandermonde matrix of the nodes. -/
+theorem hankelMatrix_sum_mul_pow [CommRing R] {M : ℕ} (z c : Fin M → R) :
+    hankelMatrix (fun n ↦ ∑ j, c j * z j ^ n) M =
+      (vandermonde z)ᵀ * diagonal c * vandermonde z := by
+  calc _ = Matrix.of (fun i k : Fin M ↦ ∑ j, c j * z j ^ (i.val + k.val)) := by
+          ext i k
+          simp only [hankelMatrix_apply, Matrix.of_apply]
+    _ = _ := by
+          simpa only [vandermonde_eq_projVandermonde, projVandermonde]
+            using trajectoryHankel_eq_rectVandermonde_mul_diagonal_mul z c M M
+
+/-- For distinct nodes and nonzero weights in an integral domain, the Hankel determinant of
+the exponential sum at the number of terms is nonzero. -/
+theorem hankelDet_sum_mul_pow_ne_zero [CommRing R] [IsDomain R] {M : ℕ}
+    (z c : Fin M → R) (hz : Function.Injective z) (hc : ∀ j, c j ≠ 0) :
+    hankelDet (fun n ↦ ∑ j, c j * z j ^ n) M ≠ 0 := by
+  have hV := det_vandermonde_ne_zero_iff.mpr hz
+  rw [← det_hankelMatrix, hankelMatrix_sum_mul_pow, det_mul, det_mul, det_diagonal, det_transpose]
+  exact mul_ne_zero (mul_ne_zero hV (Finset.prod_ne_zero_iff.mpr fun j _ ↦ hc j)) hV
+
+/-- A rectangular Hankel matrix of samples of an exponential sum on `M` distinct nodes has rank
+`M` over an integral domain when both dimensions are at least `M` and every shifted weight
+`c j * z j ^ s` is nonzero. At shift zero a node may itself vanish.
+
+See Plonka, Potts, Steidl and Tasche, *Numerical Fourier Analysis*, §10.2, Lemma 10.6. -/
+theorem rank_trajectoryHankel [CommRing R] [IsDomain R] {M L K : ℕ}
+    {z : Fin M → R} (c : Fin M → R) (s : ℕ) (hz : Function.Injective z)
+    (hc : ∀ j, c j * z j ^ s ≠ 0) (hL : M ≤ L) (hK : M ≤ K) :
+    (Matrix.of fun (i : Fin L) (k : Fin K) ↦ ∑ j, c j * z j ^ (s + i.val + k.val)).rank = M := by
+  let d (j : Fin M) := c j * z j ^ s
+  let h (n : ℕ) := ∑ j, d j * z j ^ n
+  let H := Matrix.of fun (i : Fin L) (k : Fin K) ↦ h (i.val + k.val)
+  have shift (i k : ℕ) : ∑ j, c j * z j ^ (s + i + k) = h (i + k) := by
+    simp only [h, d, Nat.add_assoc, pow_add, mul_assoc]
+  have hshift : (Matrix.of fun (i : Fin L) (k : Fin K) ↦
+      ∑ j, c j * z j ^ (s + i.val + k.val)) = H := by
+    ext i k
+    simp only [H, Matrix.of_apply, shift]
+  rw [hshift]
+  refine le_antisymm ?_ ?_
+  · -- The rectangular Vandermonde factorization goes through the node space.
+    let V := (rectVandermonde z 1 L)ᵀ * diagonal d
+    have hfactor : H = V * rectVandermonde z 1 K :=
+      trajectoryHankel_eq_rectVandermonde_mul_diagonal_mul z d L K
+    rw [hfactor]
+    exact (rank_mul_le_left ..).trans V.rank_le_width
+  · -- The leading square section has the shifted weights on its diagonal factor.
+    have hdet : (hankelMatrix h M).det ≠ 0 := by
+      rw [det_hankelMatrix]
+      exact hankelDet_sum_mul_pow_ne_zero z d hz hc
+    have hminor : H.submatrix (Fin.castLE hL) (Fin.castLE hK) = hankelMatrix h M := by
+      ext i k
+      simp only [submatrix_apply, H, Matrix.of_apply, Fin.val_castLE, hankelMatrix_apply]
+    have hsub := rank_submatrix_le H (Fin.castLE hL) (Fin.castLE hK)
+    simpa only [hminor, rank_of_det_ne_zero hdet, Fintype.card_fin] using hsub
+
+end ExponentialSums
 
 section ChangeOfBasis
 
@@ -186,6 +295,60 @@ theorem det_apply_mul_eq_hankelDet_of_monic {p q : Fin n → R[X]} (hp : ∀ i, 
 
 end ChangeOfBasis
 
+section Riesz
+
+variable [CommSemiring R]
+
+/-- The Riesz functional `L_m` of a sequence `m`: the linear functional on `R[X]` sending `X ^ k`
+to `m k`, that is `L_m (∑ₖ aₖ Xᵏ) = ∑ₖ aₖ m k`. -/
+noncomputable def rieszFunctional (m : ℕ → R) : R[X] →ₗ[R] R :=
+  Polynomial.lsum fun k => LinearMap.mulRight R (m k)
+
+theorem rieszFunctional_apply (m : ℕ → R) (p : R[X]) :
+    rieszFunctional m p = p.sum fun k a => a * m k := by
+  simp [rieszFunctional]
+
+@[simp]
+theorem rieszFunctional_monomial (m : ℕ → R) (k : ℕ) (a : R) :
+    rieszFunctional m (monomial k a) = a * m k := by
+  rw [rieszFunctional_apply, sum_monomial_index a (fun k a => a * m k) (zero_mul _)]
+
+@[simp]
+theorem rieszFunctional_C (m : ℕ → R) (a : R) : rieszFunctional m (C a) = a * m 0 := by
+  rw [← monomial_zero_left, rieszFunctional_monomial]
+
+@[simp]
+theorem rieszFunctional_X_pow (m : ℕ → R) (k : ℕ) : rieszFunctional m (X ^ k) = m k := by
+  rw [← monomial_one_right_eq_X_pow, rieszFunctional_monomial, one_mul]
+
+@[simp]
+theorem rieszFunctional_one (m : ℕ → R) : rieszFunctional m 1 = m 0 := by
+  simpa using rieszFunctional_X_pow m 0
+
+@[simp]
+theorem rieszFunctional_X (m : ℕ → R) : rieszFunctional m X = m 1 := by
+  simpa using rieszFunctional_X_pow m 1
+
+/-- Every linear functional on `R[X]` is the Riesz functional of its moments `L (X ^ k)`. -/
+@[simp]
+theorem rieszFunctional_moments (L : R[X] →ₗ[R] R) :
+    rieszFunctional (fun k => L (X ^ k)) = L := by
+  ext k
+  simp [monomial_one_right_eq_X_pow]
+
+/-- The Hankel form of the section of size `n` is a value of the Riesz functional:
+`ξ ⬝ᵥ (hankelMatrix m n *ᵥ η) = L_m (p_ξ * p_η)` with `p_ξ = ∑_{i<n} ξᵢ Xⁱ`. -/
+theorem dotProduct_hankelMatrix_mulVec (m : ℕ → R) {n : ℕ} (ξ η : Fin n → R) :
+    ξ ⬝ᵥ (hankelMatrix m n *ᵥ η) =
+      rieszFunctional m ((∑ i : Fin n, monomial i (ξ i)) * ∑ j : Fin n, monomial j (η j)) := by
+  rw [Finset.sum_mul_sum]
+  simp only [dotProduct, mulVec, hankelMatrix_apply, Finset.mul_sum, map_sum,
+    monomial_mul_monomial, rieszFunctional_monomial]
+  refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => ?_
+  ring
+
+end Riesz
+
 section Recurrence
 
 variable [CommRing R]
@@ -214,6 +377,61 @@ theorem hankelDet_eq_zero_of_recurrence {m : ℕ → R} {r n : ℕ} (hrn : r < n
   rw [← det_hankelMatrix]
   exact det_eq_zero_of_mulVec_eq_zero_of_mem_nonZeroDivisors hv (i := ⟨r, hrn⟩)
     (by simpa [hw_eq] using isUnit_one.neg.mem_nonZeroDivisors)
+
+/-- The Riesz functional `L_m` of a solution `m` of a linear recurrence `E` vanishes on the
+multiples of the characteristic polynomial `X ^ r - ∑_{i<r} cᵢ Xⁱ` of `E`: the recurrence
+`m (j + r) = ∑_{i<r} cᵢ m (j + i)` says exactly that `L_m (E.charPoly * X ^ j) = 0`. -/
+theorem rieszFunctional_charPoly_mul_eq_zero {E : LinearRecurrence R} {m : ℕ → R}
+    (hE : E.IsSolution m) (q : R[X]) : rieszFunctional m (E.charPoly * q) = 0 := by
+  induction q using Polynomial.induction_on' with
+  | add p q hp hq => rw [mul_add, map_add, hp, hq, add_zero]
+  | monomial j a =>
+    simp only [LinearRecurrence.charPoly, sub_mul, Finset.sum_mul, monomial_mul_monomial, map_sub,
+      map_sum, rieszFunctional_monomial, add_comm _ j, hE j, Finset.mul_sum]
+    exact sub_eq_zero.mpr (Finset.sum_congr rfl fun i _ => by ring)
+
+/-- **Flat Hankel sections are recursively generated.** If the Hankel section of size `k + 1` has
+the same rank as its leading section of size `k`, then its last column is a combination of the
+others: there is `φ` with `m (a + k) = ∑_{i<k} φᵢ m (a + i)` for every `a ≤ k`. -/
+theorem exists_recurrence_of_rank_hankelMatrix_eq {K : Type*} [Field K] {m : ℕ → K} {k : ℕ}
+    (h : (hankelMatrix m (k + 1)).rank = (hankelMatrix m k).rank) :
+    ∃ φ : Fin k → K, ∀ a ≤ k, m (a + k) = ∑ i, φ i * m (a + i) := by
+  set H := hankelMatrix m (k + 1)
+  set A := hankelMatrix m k
+  have hHv (v : Fin (k + 1) → K) (a : Fin (k + 1)) :
+      (H *ᵥ v) a = ∑ i : Fin k, m (a + i) * v i.castSucc + m (a + k) * v (Fin.last k) := by
+    simp [H, mulVec, dotProduct, hankelMatrix_apply, Fin.sum_univ_castSucc]
+  -- a kernel vector of `H` with nonzero last coordinate
+  obtain ⟨v, hv, hlast⟩ : ∃ v, H *ᵥ v = 0 ∧ v (Fin.last k) ≠ 0 := by
+    by_contra! hcon
+    -- otherwise, dropping the last coordinate embeds the kernel of `H` into that of `A`
+    let f : LinearMap.ker H.mulVecLin →ₗ[K] LinearMap.ker A.mulVecLin :=
+      ((LinearMap.funLeft K K Fin.castSucc).comp (LinearMap.ker H.mulVecLin).subtype).codRestrict
+        _ fun v => by
+          have hv : H *ᵥ v = 0 := v.property
+          ext a
+          have := congrFun hv a.castSucc
+          rw [hHv, hcon v hv, mul_zero, add_zero] at this
+          simpa [A, mulVec, dotProduct, hankelMatrix_apply, mul_comm] using this
+    have hf : Function.Injective f := by
+      refine (injective_iff_map_eq_zero f).mpr fun v hv0 => Subtype.ext (funext fun a => ?_)
+      induction a using Fin.lastCases with
+      | last => exact hcon v v.property
+      | cast i => exact congrFun (congrArg Subtype.val hv0) i
+    have h₀ := LinearMap.finrank_le_finrank_of_injective hf
+    have h₁ := LinearMap.finrank_range_add_finrank_ker H.mulVecLin
+    have h₂ := LinearMap.finrank_range_add_finrank_ker A.mulVecLin
+    rw [finrank_range_mulVecLin, Module.finrank_fin_fun] at h₁ h₂
+    omega
+  refine ⟨fun i => -(v (Fin.last k))⁻¹ * v i.castSucc, fun a ha => ?_⟩
+  have := congrFun hv ⟨a, by omega⟩
+  rw [hHv, Pi.zero_apply, Fin.val_mk] at this
+  rw [show ∑ i : Fin k, -(v (Fin.last k))⁻¹ * v i.castSucc * m (a + i) =
+      -(v (Fin.last k))⁻¹ * ∑ i : Fin k, m (a + i) * v i.castSucc by
+    rw [Finset.mul_sum]
+    exact Finset.sum_congr rfl fun i _ => by ring]
+  field_simp
+  linear_combination this
 
 end Recurrence
 
