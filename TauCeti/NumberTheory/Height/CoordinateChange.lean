@@ -119,24 +119,21 @@ example (K : Type*) [Field K] [NumberField K] (x : Fin 2 → K) :
       Module.finrank ℚ K * Real.log 2 := by
   have hBA : !![(1 : K), 0; -1, 1] * !![(1 : K), 0; 1, 1] = 1 := by
     ext i j; fin_cases i <;> fin_cases j <;> simp
-  have hA : !![(1 : K), 0; 1, 1].logHeight = 0 := by
-    have h : !![(1 : K), 0; 1, 1] = (!![(1 : ℤ), 0; 1, 1].map ((↑) : ℤ → ℚ)).map
-        (algebraMap ℚ K) := by
-      ext i j; fin_cases i <;> fin_cases j <;> simp
-    have h1 : (⨆ q : Fin 2 × Fin 2, |!![(1 : ℤ), 0; 1, 1] q.1 q.2|) = 1 :=
-      le_antisymm (ciSup_le (by decide)) (le_ciSup_of_le (Finite.bddAbove_range _) (0, 0)
-        (by decide))
-    rw [h, Matrix.logHeight_map_algebraMap, Matrix.logHeight_map_intCast_eq (by decide), h1]
+  -- A matrix with coprime integer entries of absolute value at most one, one of which is one,
+  -- has entry height zero over `K`.
+  have key (A : Matrix (Fin 2) (Fin 2) K) (M : Matrix (Fin 2) (Fin 2) ℤ)
+      (hAM : ∀ i j, A i j = M i j) (hg : Finset.univ.gcd (fun q : Fin 2 × Fin 2 ↦ M q.1 q.2) = 1)
+      (hle : ∀ i j, |M i j| ≤ 1) (h00 : M 0 0 = 1) : A.logHeight = 0 := by
+    have h1 : (⨆ q : Fin 2 × Fin 2, |M q.1 q.2|) = 1 :=
+      le_antisymm (ciSup_le fun q ↦ hle q.1 q.2)
+        (le_ciSup_of_le (Finite.bddAbove_range _) (0, 0) (by simp [h00]))
+    rw [show A = (M.map ((↑) : ℤ → ℚ)).map (algebraMap ℚ K) by ext i j; simp [hAM],
+      Matrix.logHeight_map_algebraMap, Matrix.logHeight_map_intCast_eq hg, h1]
     simp
-  have hB : !![(1 : K), 0; -1, 1].logHeight = 0 := by
-    have h : !![(1 : K), 0; -1, 1] = (!![(1 : ℤ), 0; -1, 1].map ((↑) : ℤ → ℚ)).map
-        (algebraMap ℚ K) := by
-      ext i j; fin_cases i <;> fin_cases j <;> simp
-    have h1 : (⨆ q : Fin 2 × Fin 2, |!![(1 : ℤ), 0; -1, 1] q.1 q.2|) = 1 :=
-      le_antisymm (ciSup_le (by decide)) (le_ciSup_of_le (Finite.bddAbove_range _) (0, 0)
-        (by decide))
-    rw [h, Matrix.logHeight_map_algebraMap, Matrix.logHeight_map_intCast_eq (by decide), h1]
-    simp
+  have hA := key !![1, 0; 1, 1] !![1, 0; 1, 1] (by simp [Fin.forall_fin_two]) (by decide)
+    (by decide) rfl
+  have hB := key !![1, 0; -1, 1] !![1, 0; -1, 1] (by simp [Fin.forall_fin_two]) (by decide)
+    (by decide) rfl
   simpa [hA, hB, totalWeight_eq_finrank] using Matrix.abs_logHeight_mulVec_sub_le hBA x
 
 /-- Over `ℚ` the shear attains its bound `log 2`: it sends `(1, 1)`, of height zero, to `(1, 2)`,
