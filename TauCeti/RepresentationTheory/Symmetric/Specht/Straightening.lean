@@ -19,12 +19,13 @@ any commutative ring the signed sum
 `∑_{σ} sgn(σ) e_{σt} = 0`
 
 over the permutations `σ` supported in a set `X` whose labels cannot be spread over the rows
-available to them vanishes.  As it stands the relation does not rewrite `e_t`: the permutations
+available to them vanishes. As it stands this full sum does not rewrite `e_t`: the permutations
 that lie in the column group of `t` contribute further copies of `e_t` rather than of anything
-else, so isolating the identity term rewrites `e_t` in terms of itself.  This file performs the
-repackaging that Garnir's file leaves open -- **`e_t` is a rational combination of the polytabloids
-`e_{σt}` of those `σ` that do not preserve the columns of `t`** -- and runs the resulting
-straightening step to exhaustion: **every polytabloid is a rational combination of the
+else, so isolating the identity term rewrites `e_t` in terms of itself. The unscaled integral
+relation in `TauCeti.YoungTableau.polytabloid_eq_neg_sum_garnirShuffleTerm` resolves this by
+summing over cosets. This file instead repackages the full sum over `ℚ`: **`e_t` is a rational
+combination of the polytabloids `e_{σt}` of those `σ` that do not preserve the columns of `t`**.
+Iterating this step shows that **every polytabloid is a rational combination of the
 polytabloids of the standard tableaux of the same shape**, which is what makes the standard
 polytabloids span the Specht module.
 
