@@ -146,13 +146,14 @@ theorem isSymm_diagonal_mul_cartanCompanion [Fintype K] {B : Matrix K K ℤ} {s 
 def toSymmetrizableDatum {B : Matrix K K ℤ} {s : K → ℤ} (h : B.IsSkewSymmetrizer s) :
     TauCeti.SymmetrizableDatum K where
   cartan := B.cartanCompanion
-  diag := B.cartanCompanion_apply_self
-  offDiag_nonpos := fun _ _ hij ↦ B.cartanCompanion_nonpos_of_ne hij
-  zero_comm := fun i j ↦ by
-    by_cases hij : i = j
-    · subst hij; simp
-    · simp only [cartanCompanion_apply_of_ne _ hij, cartanCompanion_apply_of_ne _ (Ne.symm hij),
-        neg_eq_zero, abs_eq_zero, h.apply_eq_zero_iff]
+  isGeneralizedCartan :=
+    { diag := B.cartanCompanion_apply_self
+      offDiag_nonpos := fun _ _ hij ↦ B.cartanCompanion_nonpos_of_ne hij
+      zero_comm := fun i j ↦ by
+        by_cases hij : i = j
+        · subst hij; simp
+        · simp only [cartanCompanion_apply_of_ne _ hij, cartanCompanion_apply_of_ne _ (Ne.symm hij),
+            neg_eq_zero, abs_eq_zero, h.apply_eq_zero_iff] }
   symmetrizer i := (s i).toNat
   symmetrizer_pos i := Int.pos_iff_toNat_pos.mp (h.pos i)
   symmetrizes i j := by
