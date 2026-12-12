@@ -16,9 +16,9 @@ import TauCeti.Analysis.InnerProductSpace.HalfSpace
 
 Let `x : ι → E` be a nonempty finite family of points of a real inner product space with real
 labels `y : ι → ℝ`. The affine margin of a pair `(w, b)` is the least value of
-`y i * (⟪w, x i⟫ + b)` (`TauCeti.affineMargin`): for labels `±1` it is positive exactly when the
-affine classifier `z ↦ ⟪w, z⟫ + b` gives every point its label, and for `‖w‖ = 1` it is then the
-least distance from a point to the decision boundary `{z | ⟪w, z⟫ + b = 0}`.
+`y i * (⟪w, x i⟫ + b)` (`TauCeti.affineMargin`): for labels `±1` it is positive exactly when every
+affine score `⟪w, x i⟫ + b` is nonzero and has the sign of its label `y i`, and for `‖w‖ = 1` it is
+then the least distance from a point to the decision boundary `{z | ⟪w, z⟫ + b = 0}`.
 
 Write `P` and `N` for the convex hulls of the points labelled `1` and `-1`, and
 `δ = Metric.infDist 0 (P - N)` for the distance between the two hulls. This file proves that, for
@@ -31,8 +31,9 @@ convex and contain the points labelled `1` and `-1`, hence `P` and `N`, so `2 * 
 for `p ∈ P` and `q ∈ N`. The attainment applies the maximum homogeneous margin
 `TauCeti.isGreatest_margin` to the finite family of differences `x i - x j`, `i` labelled `1` and
 `j` labelled `-1`, whose convex hull is `P - N` (`convexHull_sub`): a direction `w` of margin `δ`
-on the differences, with the offset placing the boundary halfway between the classes, has affine
-margin `δ / 2`.
+on the differences, with the offset `b` chosen so that `-b` is the least score `⟪w, x i⟫` of a
+point labelled `1` minus `δ / 2`, has affine margin `δ / 2`. When `δ > 0` this places the decision
+boundary halfway between the two classes.
 
 Both labels are needed for the attainment and the bound: with the label `1` only, the pairs
 `(0, b)` have affine margin `b`, which is unbounded. Labels `±1` are needed for the attainment: a
@@ -199,8 +200,7 @@ private theorem exists_div_two_le_affineMargin (x : ι → E) (y : ι → ℝ)
     (hr : ∀ i j, y i = 1 → y j = -1 → r ≤ ⟪w, x i - x j⟫) :
     ∃ b, r / 2 ≤ affineMargin x y w b := by
   obtain ⟨i, hi⟩ := hpos
-  -- The offset puts the decision boundary at distance `r / 2` below the least value of
-  -- `⟪w, x i⟫` over the points labelled `1`.
+  -- The offset makes `-b` the least score `⟪w, x i⟫` of a point labelled `1`, minus `r / 2`.
   obtain ⟨i₀, hi₀, hmin⟩ := exists_min_image ({i | y i = 1} : Finset ι) (fun i => ⟪w, x i⟫)
     ⟨i, by simpa using hi⟩
   simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hi₀ hmin
