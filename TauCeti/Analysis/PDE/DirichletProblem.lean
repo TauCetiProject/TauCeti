@@ -1196,6 +1196,15 @@ theorem energyFormH1_one_zero_zero_eq_inner [DecidableEq ι] (u v : W1p mu Omega
   exact integral_congr_ae (Filter.Eventually.of_forall fun x => by
     simp [EuclideanSpace.inner_eq_star_dotProduct])
 
+/-- A weak solution of `-Δu = f` satisfies `⟪∇u, ∇v⟫ = ⟪f, v⟫` for every `v ∈ H¹₀(Ω)`. -/
+theorem IsWeakSolutionDirichlet.inner_gradient_eq [DecidableEq ι]
+    {f : Lp ℝ 2 (mu.restrict Omega)} {u : W1p0 mu Omega 2}
+    (hu : IsWeakSolutionDirichlet (fun _ ↦ 1) 0 0 f u) (v : W1p0 mu Omega 2) :
+    ⟪W1p.gradient (u : W1p mu Omega 2), W1p.gradient (v : W1p mu Omega 2)⟫_ℝ =
+      ⟪f, W1p.value (v : W1p mu Omega 2)⟫_ℝ := by
+  simpa only [energyFormH1_one_zero_zero_eq_inner] using
+    (isWeakSolutionDirichlet_iff_inner f u).mp hu v
+
 /-- The energy form of the Laplacian model `-Δ` is symmetric. -/
 theorem energyFormH1_one_zero_zero_comm [DecidableEq ι] (u v : W1p mu Omega 2) :
     energyFormH1 (fun _ => 1) 0 0 u v = energyFormH1 (fun _ => 1) 0 0 v u := by
