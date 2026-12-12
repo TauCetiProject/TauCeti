@@ -62,7 +62,9 @@ Mathlib already studies these permutations, but through the domain action of `Eq
 where the object of interest is a subgroup of `Equiv.Perm α` itself, as it is for the row and
 column groups of a Young tableau; `fiberSubgroup` is that subgroup.  The two presentations are
 identified by `fiberSubgroupMulEquivStabilizer`, and the isomorphism above is Mathlib's
-`DomMulAct.stabilizerMulEquiv` transported along it.
+`DomMulAct.stabilizerMulEquiv` transported along it. Through it, the orbit-stabilizer theorem says
+that the number of rearrangements `f ∘ σ` of `f` times the order of `fiberSubgroup f` is
+`(Nat.card α)!` (`TauCeti.natCard_orbit_mul_natCard_fiberSubgroup`).
 -/
 
 public section
@@ -300,6 +302,15 @@ theorem mem_orbit_domMulAct_iff {f g : α → ι} :
     g ∈ MulAction.orbit (Equiv.Perm α)ᵈᵐᵃ f ↔ ∃ σ : Equiv.Perm α, f ∘ ⇑σ = g := by
   simp only [MulAction.mem_orbit_iff, DomMulAct.mk.surjective.exists, funext_iff,
     DomMulAct.smul_apply, Equiv.symm_apply_apply, Equiv.Perm.smul_def, Function.comp_apply]
+
+/-- **Orbit-stabilizer for rearrangements**: the number of rearrangements `f ∘ σ` of `f` times the
+order of the fiber subgroup of `f` is `(Nat.card α)!`. -/
+theorem natCard_orbit_mul_natCard_fiberSubgroup [Finite α] (f : α → ι) :
+    Nat.card (MulAction.orbit (Equiv.Perm α)ᵈᵐᵃ f) * Nat.card (fiberSubgroup f) =
+      (Nat.card α).factorial := by
+  rw [Nat.card_coe_set_eq, ← MulAction.index_stabilizer,
+    Nat.card_congr ((fiberSubgroupMulEquivStabilizer f).toEquiv.trans MulOpposite.opEquiv.symm),
+    mul_comm, Subgroup.card_mul_index, Nat.card_congr DomMulAct.mk.symm, Nat.card_perm]
 
 /-- Restricting a fiber-preserving permutation of `α` to each fiber of `f` is an isomorphism onto
 the product of the permutation groups of the fibers.
