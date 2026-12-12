@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.Control.KalmanDecomposition
-public import TauCeti.LinearAlgebra.Matrix.Control.PolePlacement
+public import TauCeti.LinearAlgebra.Matrix.Control.Pole.Placement
+import TauCeti.LinearAlgebra.Matrix.Krylov
 import Mathlib.LinearAlgebra.Matrix.Dual
 import Mathlib.LinearAlgebra.Basis.VectorSpace
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
@@ -22,8 +23,8 @@ state feedback `F : Matrix m n K`.
 If the pair is not controllable, the Kalman decomposition puts every closed loop `A + B * F`, in
 one fixed set of coordinates, in block upper triangular form whose lower diagonal block does not
 depend on `F`. So the characteristic polynomial of that block, monic of positive degree, divides
-every characteristic polynomial `charpoly (A + B * F)`; it cannot divide both `X ^ N` and
-`X ^ N + 1`.
+every characteristic polynomial `charpoly (A + B * F)`
+(`Matrix.exists_monic_dvd_charpoly_add_mul`); it cannot divide both `X ^ N` and `X ^ N + 1`.
 
 If the pair is controllable, Heymann's lemma reduces the problem to one input: for every input
 `v` with `B *ᵥ v ≠ 0` there is a feedback `F₁` such that the single-input pair
@@ -37,9 +38,6 @@ a rank-one change of `F` that adds `u` to the input at the last vector of the ch
 ## Main results
 
 * `Matrix.IsControllable.exists_isControllable_add_mul_replicateCol`: Heymann's lemma.
-* `Matrix.exists_monic_dvd_charpoly_add_mul`: a monic polynomial of degree
-  `N - finrank K (reachableSubspace A B)`, the characteristic polynomial of the uncontrollable
-  part, divides the characteristic polynomial of every closed loop.
 * `Matrix.isControllable_iff_forall_exists_charpoly`: the pole-shifting theorem.
 
 ## References
@@ -60,18 +58,6 @@ namespace Matrix
 
 variable {K : Type*} {n m : Type*} [Fintype n] [DecidableEq n] [Fintype m] [Field K]
   {A : Matrix n n K} {B : Matrix n m K}
-
-/-- If `T ^ j w` lies in the span of `w, T w, …, T ^ (j - 1) w`, then that span is
-`T`-invariant. -/
-private theorem span_pow_mulVec_le_comap {T : Matrix n n K} {w : n → K} {j : ℕ}
-    (h : T ^ j *ᵥ w ∈ Submodule.span K (Set.range fun i : Fin j => T ^ (i : ℕ) *ᵥ w)) :
-    Submodule.span K (Set.range fun i : Fin j => T ^ (i : ℕ) *ᵥ w) ≤
-      (Submodule.span K (Set.range fun i : Fin j => T ^ (i : ℕ) *ᵥ w)).comap T.mulVecLin := by
-  refine Submodule.span_le.2 <| Set.range_subset_iff.2 fun i => ?_
-  rw [SetLike.mem_coe, Submodule.mem_comap, mulVecLin_apply, mulVec_mulVec, ← pow_succ']
-  by_cases hi : (i : ℕ) + 1 < j
-  · exact Submodule.subset_span ⟨⟨i + 1, hi⟩, rfl⟩
-  · rwa [show (i : ℕ) + 1 = j by omega]
 
 /-- If `(A, B)` is controllable, then a proper subspace invariant under a closed loop
 `A + B * F` misses some column of `B`. -/
@@ -97,11 +83,14 @@ private theorem IsControllable.exists_linearIndependent_succ (hc : IsControllabl
   by_cases hTj : T ^ j *ᵥ w ∉ W
   · exact ⟨F, linearIndependent_finSucc'.2 ⟨hF, hTj⟩⟩
   rw [not_not] at hTj
-  -- `W` is `T`-invariant and has dimension `j < N`, so it misses a column of `B`.
+  -- `W`, the Krylov space `K_j(T, w)`, is `T`-invariant and has dimension `j < N`, so it misses
+  -- a column of `B`.
+  have hinv : krylov T w (j + 1) = krylov T w j := krylov_succ_eq_iff.2 (by rwa [krylov_def])
   obtain ⟨u, hu⟩ := hc.exists_mulVec_notMem F (W := W) (fun htop => by
     have := (Submodule.finrank_mono htop.ge).trans (finrank_range_le_card _)
     rw [finrank_top, finrank_fintype_fun_eq_card, Fintype.card_fin] at this
-    omega) fun x hx => span_pow_mulVec_le_comap hTj hx
+    omega) fun _ hx => by
+      simpa only [krylov_def] using mulVec_mem_krylov_of_krylov_succ_eq hinv (by rwa [krylov_def])
   -- The chain is nonempty, since `w ≠ 0`.
   obtain ⟨k, rfl⟩ : ∃ k, j = k + 1 := by
     refine Nat.exists_eq_succ_of_ne_zero fun hj0 => hv ?_
@@ -153,34 +142,6 @@ theorem IsControllable.exists_isControllable_add_mul_replicateCol (hc : IsContro
   rw [isControllable_iff, reachableSubspace_replicateCol]
   exact hF.span_eq_top_of_card_eq_finrank' (by simp)
 
-/-- **The uncontrollable modes are fixed by feedback.** There is a monic polynomial `p`, of degree
-`Fintype.card n` minus the dimension of the reachable subspace, that divides the characteristic
-polynomial of `A + B * F` for every state feedback `F`: the characteristic polynomial of the
-lower diagonal block of the Kalman decomposition. -/
-theorem exists_monic_dvd_charpoly_add_mul (A : Matrix n n K) (B : Matrix n m K) :
-    ∃ p : K[X], p.Monic ∧ p.natDegree + finrank K (reachableSubspace A B) = Fintype.card n ∧
-      ∀ F : Matrix m n K, p ∣ (A + B * F).charpoly := by
-  obtain ⟨r, s, e, P, A₁₁, A₁₂, A₂₂, B₁, hr, hA, hB, -, -⟩ := exists_kalmanDecomposition A B
-  refine ⟨A₂₂.charpoly, charpoly_monic _, ?_, fun F => ?_⟩
-  · rw [charpoly_natDegree_eq_dim, ← hr, ← Fintype.card_congr e, Fintype.card_sum]
-    simp [add_comm]
-  -- In the coordinates of the decomposition, `A + B * F` is block upper triangular with lower
-  -- diagonal block `A₂₂`.
-  obtain ⟨G, hG⟩ : ∃ G, reindex (Equiv.refl m) e.symm (F * (P : Matrix n n K)) = G := ⟨_, rfl⟩
-  have hsplit : (↑P⁻¹ : Matrix n n K) * (A + B * F) * (P : Matrix n n K) =
-      (↑P⁻¹ : Matrix n n K) * A * (P : Matrix n n K) +
-        ((↑P⁻¹ : Matrix n n K) * B) * (F * (P : Matrix n n K)) := by
-    simp only [Matrix.mul_add, Matrix.add_mul, Matrix.mul_assoc]
-  have hblocks : reindex e.symm e.symm ((↑P⁻¹ : Matrix n n K) * (A + B * F) * (P : Matrix n n K)) =
-      fromBlocks (A₁₁ + B₁ * G.toCols₁) (A₁₂ + B₁ * G.toCols₂) 0 A₂₂ := by
-    rw [hsplit, ← coe_reindexLinearEquiv K K, map_add, ← reindexLinearEquiv_mul K K e.symm
-      (Equiv.refl m), coe_reindexLinearEquiv, coe_reindexLinearEquiv, coe_reindexLinearEquiv, hA,
-      hB, hG, ← fromCols_toCols G, fromRows_mul_fromCols, fromBlocks_add]
-    simp
-  have h := charpoly_fromBlocks_zero₂₁ (A₁₁ + B₁ * G.toCols₁) (A₁₂ + B₁ * G.toCols₂) A₂₂
-  rw [← hblocks, charpoly_reindex, coe_units_inv, charpoly_units_conj'] at h
-  exact Dvd.intro_left _ h.symm
-
 /-- **The pole-shifting theorem.** Over a field, the pair `(A, B)` is controllable if and only if
 every monic polynomial of degree `Fintype.card n` is the characteristic polynomial of
 `A + B * F` for some state feedback `F`. -/
@@ -193,13 +154,8 @@ theorem isControllable_iff_forall_exists_charpoly (A : Matrix n n K) (B : Matrix
       exact ⟨0, by rw [charpoly_isEmpty, eq_one_of_monic_natDegree_zero hχ (by simpa using hdeg)]⟩
     | inr _ =>
       -- A controllable pair with states has a nonzero column.
-      obtain ⟨v, hv⟩ : ∃ v, B *ᵥ v ≠ 0 := by
-        by_contra! hB
-        have hbot : reachableSubspace A B ≤ ⊥ :=
-          reachableSubspace_le (by simpa using hB) fun x hx => by
-            simp [(Submodule.mem_bot K).1 hx]
-        rw [(isControllable_iff A B).1 hc] at hbot
-        exact top_ne_bot (le_bot_iff.1 hbot)
+      obtain ⟨v, hv⟩ := hc.exists_mulVec_notMem 0 bot_ne_top (by simp)
+      rw [Submodule.mem_bot] at hv
       obtain ⟨F₁, hF₁⟩ := hc.exists_isControllable_add_mul_replicateCol hv
       obtain ⟨f, hf, -⟩ := existsUnique_charpoly_add_vecMulVec _ _ hF₁ χ hχ hdeg
       exact ⟨F₁ + vecMulVec v f, by rwa [Matrix.mul_add, mul_vecMulVec, ← add_assoc]⟩
