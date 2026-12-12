@@ -10,7 +10,9 @@ public import TauCeti.NumberTheory.ModularForms.HeckeSlash.Diamond
 public import TauCeti.NumberTheory.ModularForms.HeckeSlash.Recurrence
 public import TauCeti.NumberTheory.ModularForms.Integral.Basic
 public import TauCeti.NumberTheory.ModularForms.Integral.BoundedDenominators
+import TauCeti.Algebra.Algebra.Subalgebra.Subring
 import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.FunctionField.GaloisConjugate
+import TauCeti.NumberTheory.ModularForms.QExpansion.Scalar
 import TauCeti.RepresentationTheory.GaloisDescent.Coordinatewise
 
 
@@ -25,8 +27,8 @@ the Hecke eigenvalues of a weight-one newform algebraic integers. The condition 
 expansions at `∞`, so it applies to cusp forms with rational `q`-expansion without any
 knowledge of their expansions at the other cusps.
 
-A scalar multiple of a form in this lattice belongs to it exactly when the scalar lies in `R`,
-provided the coefficients of all the diamond translates together span `1` over `R`.
+For `f ∈ diamondIntegral R N k`, a multiple `c • f` lies in `diamondIntegral R N k` exactly
+when `c ∈ R`, provided the coefficients of all diamond translates of `f` span `1` over `R`.
 
 The submodule is stable under the diamond operators by construction, and under `Tₚ` at every
 prime `p` in weight `k ≥ 1`. The recurrence `aₘ(Tₚ f) = a_{pm}(f) + p^{k−1} a_{m/p}(⟨p⟩ f)`
@@ -135,12 +137,12 @@ theorem diamondIntegral_mono {S : Subring ℂ} (h : R ≤ S) :
 theorem smul_mem_diamondIntegral {r : ℂ} (hr : r ∈ R) {f : CuspForm ((Gamma1 N).map (mapGL ℝ)) k}
     (hf : f ∈ diamondIntegral R N k) : r • f ∈ diamondIntegral R N k := by
   refine mem_diamondIntegral_iff.mpr fun d n ↦ ?_
-  rw [← CuspForm.qExpansionCoeffₗ_apply one_pos (one_mem_strictPeriods_Gamma1_map N),
-    map_smul, map_smul, smul_eq_mul, CuspForm.qExpansionCoeffₗ_apply]
+  rw [map_smul, FunLike.coe_smul,
+    TauCeti.CuspForm.qExpansion_one_coeff_smul_Gamma1_map]
   exact R.mul_mem hr (mem_diamondIntegral_iff.mp hf d n)
 
-/-- When the coefficients of the diamond translates of an integral form span one over `R`,
-a scalar multiple is integral exactly when its scalar belongs to `R`. -/
+/-- Suppose `f ∈ diamondIntegral R N k` and the coefficients of all its diamond translates
+span `1` over `R`. Then `c • f ∈ diamondIntegral R N k` exactly when `c ∈ R`. -/
 @[simp high]
 theorem smul_mem_diamondIntegral_iff_of_one_mem_span {c : ℂ}
     {f : CuspForm ((Gamma1 N).map (mapGL ℝ)) k} (hf : f ∈ diamondIntegral R N k)
@@ -149,17 +151,18 @@ theorem smul_mem_diamondIntegral_iff_of_one_mem_span {c : ℂ}
     c • f ∈ diamondIntegral R N k ↔ c ∈ R := by
   refine ⟨fun h ↦ ?_, fun hc ↦ smul_mem_diamondIntegral hc hf⟩
   let S := Set.range fun p : (ZMod N)ˣ × ℕ ↦ (qExpansion 1 (diamondOpCusp k p.1 f)).coeff p.2
-  have hmem (z : ℂ) : z ∈ (⊥ : Subalgebra R ℂ).toSubmodule ↔ z ∈ R := by
-    rw [Subalgebra.mem_toSubmodule, ← Subalgebra.mem_toSubring, Algebra.toSubring_bot]
   have H := (Submodule.map_span_le (LinearMap.mulLeft R c) S
     (⊥ : Subalgebra R ℂ).toSubmodule).mpr (by
       rintro _ ⟨⟨d, n⟩, rfl⟩
       have hcn := mem_diamondIntegral_iff.mp h d n
-      rw [← CuspForm.qExpansionCoeffₗ_apply one_pos (one_mem_strictPeriods_Gamma1_map N),
-        map_smul, map_smul, smul_eq_mul, CuspForm.qExpansionCoeffₗ_apply] at hcn
-      exact (hmem _).mpr (by simpa only [LinearMap.mulLeft_apply] using hcn))
+      rw [map_smul, FunLike.coe_smul,
+        TauCeti.CuspForm.qExpansion_one_coeff_smul_Gamma1_map]
+        at hcn
+      simpa only [Subalgebra.mem_toSubmodule, Subalgebra.mem_bot_subring,
+        LinearMap.mulLeft_apply] using hcn)
   have hc := H (Submodule.mem_map_of_mem h₁)
-  simpa only [LinearMap.mulLeft_apply, mul_one] using (hmem _).mp hc
+  simpa only [Subalgebra.mem_toSubmodule, Subalgebra.mem_bot_subring, LinearMap.mulLeft_apply,
+    mul_one] using hc
 
 /-- **Diamond stability.** `diamondIntegral R N k` is stable under every diamond operator. -/
 theorem diamondOpCusp_mem_diamondIntegral (e : (ZMod N)ˣ)

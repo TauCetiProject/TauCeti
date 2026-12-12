@@ -5,10 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.NumberTheory.ModularForms.Integral.Rational
+public import TauCeti.NumberTheory.ModularForms.LevelOne.Newform
 import Mathlib.NumberTheory.Real.Irrational
-import TauCeti.Algebra.CharZero.IntCast
-import TauCeti.NumberTheory.ModularForms.Integral.Rational
-import TauCeti.NumberTheory.ModularForms.LevelOne.Newform
+import TauCeti.Algebra.CharZero.RatCast
+import TauCeti.NumberTheory.ModularForms.QExpansion.Scalar
 
 /-!
 # Rational descent and integrality on the discriminant line
@@ -21,7 +22,17 @@ integrality after raising the level to 11.
 
 open UpperHalfPlane TauCeti TauCeti.CuspForm
 
-example :
+private theorem discriminantNewform_mem_diamondIntegral :
+    discriminantNewform.toCuspForm ∈ diamondIntegral (Int.castRingHom ℂ).range 1 12 := by
+  refine mem_diamondIntegral_iff.mpr fun d n ↦ ?_
+  rw [Subsingleton.elim d 1, diamondOpCusp_one, LinearMap.id_apply]
+  simpa only [coe_discriminantNewform, Nat.cast_one] using
+    TauCeti.ModularForm.qExpansion_natCast_discriminant_coeff_mem
+      (N := 1) (R := (Int.castRingHom ℂ).range) n
+
+/-- Multiplying the discriminant by `√2` requires a quadratic coefficient field,
+while dividing by `11` preserves rationality but loses integrality. -/
+public theorem TauCeti.Examples.discriminantNewform_scalarDescent :
     let Δ := discriminantNewform.toCuspForm
     let α : ℂ := Real.sqrt 2
     let K := IntermediateField.adjoin ℚ ({α} : Set ℂ)
@@ -32,19 +43,17 @@ example :
       (11 : ℂ)⁻¹ • Δ ∉ diamondIntegral (Int.castRingHom ℂ).range 1 12 := by
   intro Δ α K
   have h₁ : (qExpansion 1 Δ).coeff 1 = 1 := discriminantNewform.qExpansion_coeff_one
-  have hΔ : Δ ∈ diamondIntegral (Int.castRingHom ℂ).range 1 12 := by
-    refine mem_diamondIntegral_iff.mpr fun d n ↦ ?_
-    dsimp only [Δ]
-    rw [Subsingleton.elim d 1, diamondOpCusp_one, LinearMap.id_apply]
-    simpa only [coe_discriminantNewform, Nat.cast_one] using
-      TauCeti.ModularForm.qExpansion_natCast_discriminant_coeff_mem
-        (N := 1) (R := (Int.castRingHom ℂ).range) n
-  have hK (L : IntermediateField ℚ ℂ) : Δ ∈ definedOver L 1 12 :=
-    mem_definedOver_iff_mem_diamondIntegral.mpr (diamondIntegral_mono bot_le hΔ)
+  have hΔ : Δ ∈ diamondIntegral (Int.castRingHom ℂ).range 1 12 :=
+    discriminantNewform_mem_diamondIntegral
+  have hK (L : IntermediateField ℚ ℂ) : Δ ∈ definedOver L 1 12 := by
+    refine mem_definedOver_iff_mem_diamondIntegral.mpr (diamondIntegral_mono ?_ hΔ)
+    intro x hx
+    obtain ⟨m, rfl⟩ := RingHom.mem_range.mp hx
+    rw [eq_intCast]
+    exact intCast_mem _ m
   have hne : Δ ≠ 0 := discriminantNewform.toEigenformAwayFromLevel.ne_zero
   have hq (c : ℂ) : (qExpansion 1 ⇑(c • Δ)).coeff 1 = c := by
-    rw [← CuspForm.qExpansionCoeffₗ_apply one_pos (one_mem_strictPeriods_Gamma1_map 1),
-      map_smul, CuspForm.qExpansionCoeffₗ_apply, h₁, smul_eq_mul, mul_one]
+    rw [FunLike.coe_smul, TauCeti.CuspForm.qExpansion_one_coeff_smul_Gamma1_map, h₁, mul_one]
   refine ⟨hq α, (smul_mem_definedOver_iff (hK K) hne).mpr
       (IntermediateField.subset_adjoin ℚ {α} (Set.mem_singleton α)), ?_, hq _, ?_, ?_⟩
   · rw [smul_mem_definedOver_iff (hK ⊥) hne, IntermediateField.mem_bot]
@@ -71,9 +80,9 @@ example :
   intro h f
   have h₁ : (qExpansion 1 f).coeff 1 = 11⁻¹ := by
     dsimp only [f]
-    rw [← CuspForm.qExpansionCoeffₗ_apply one_pos (one_mem_strictPeriods_Gamma1_map 11),
-      map_smul, CuspForm.qExpansionCoeffₗ_apply, CuspForm.qExpansion_levelRaise_one,
-      discriminantNewform.qExpansion_coeff_one, smul_eq_mul, mul_one]
+    rw [FunLike.coe_smul, TauCeti.CuspForm.qExpansion_one_coeff_smul_Gamma1_map,
+      CuspForm.qExpansion_levelRaise_one,
+      discriminantNewform.qExpansion_coeff_one, mul_one]
   have hV : (11 : ℂ) • f = CuspForm.levelRaise 1 (Gamma1_map_le_conjAct_scaleGL_of_dvd h)
       discriminantNewform.toCuspForm := by
     exact smul_inv_smul₀ (by norm_num : (11 : ℂ) ≠ 0) _
@@ -82,9 +91,5 @@ example :
     rw [h₁] at hint
     exact (inv_natCast_mem_intCast_range_iff (K := ℂ) 11).not.mpr (by decide) hint
   · rw [hV, CuspForm.qExpansion_levelRaise_one, discriminantNewform.qExpansion_coeff_one]
-  · -- the diamond operators of level `11` act on `V₁ Δ` through the trivial group `(ℤ/1)ˣ`
-    rw [hV, CuspForm.diamondOpCusp_levelRaise h, Subsingleton.elim (ZMod.unitsMap _ d) 1,
-      diamondOpCusp_one, LinearMap.id_apply, CuspForm.qExpansion_levelRaise_one]
-    simpa only [coe_discriminantNewform, Nat.cast_one] using
-      TauCeti.ModularForm.qExpansion_natCast_discriminant_coeff_mem
-        (N := 1) (R := (Int.castRingHom ℂ).range) n
+  · rw [hV, CuspForm.diamondOpCusp_levelRaise h, CuspForm.qExpansion_levelRaise_one]
+    exact mem_diamondIntegral_iff.mp discriminantNewform_mem_diamondIntegral _ n

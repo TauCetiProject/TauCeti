@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Ring.Subring.Basic
 public import Mathlib.Data.Rat.Cast.CharZero
 import Mathlib.Tactic.NormNum.Basic
 
@@ -16,6 +17,10 @@ image of a rational number. Then the rational combinations `a + b β` are pairwi
 (`TauCeti.ratCast_add_ratCast_mul_injective`): the map `(a, b) ↦ a + b β` from `ℚ × ℚ` to `K` is
 injective. For example, the integer grid points `u + v β` used in transcendence proofs are
 distinct.
+
+In characteristic zero, a rational number belongs to the integer subring exactly when its
+reduced denominator is one (`TauCeti.ratCast_mem_intCast_range_iff`). This also determines
+when the inverse of a natural number cast lies in that subring.
 
 The file also records three elementary facts about irrational and nonintegral elements of a
 division ring `K`, which need no characteristic assumption:
@@ -46,6 +51,29 @@ theorem ratCast_add_ratCast_mul_injective {K : Type*} [DivisionRing K] [CharZero
   rw [Rat.cast_mul, Rat.cast_inv, inv_mul_eq_iff_eq_mul₀ hb']
   push_cast
   rw [sub_mul, sub_eq_sub_iff_add_eq_add, add_comm (_ * β), h, add_comm]
+
+/-- A rational number maps into the integer subring of a characteristic-zero division ring
+exactly when its reduced denominator is one. -/
+@[simp↓]
+theorem ratCast_mem_intCast_range_iff {K : Type*} [DivisionRing K] [CharZero K] (q : ℚ) :
+    (q : K) ∈ (Int.castRingHom K).range ↔ q.den = 1 := by
+  simp only [RingHom.mem_range, eq_intCast]
+  rw [← Subring.mem_bot, ← Rat.coe_castHom, ← Subring.mem_comap,
+    ← Subring.map_bot (Rat.castHom K),
+    Subring.comap_map_eq_self_of_injective (Rat.cast_injective (α := K)), Subring.mem_bot]
+  constructor
+  · rintro ⟨n, rfl⟩
+    exact Rat.den_intCast n
+  · exact fun h ↦ ⟨q.num, (Rat.den_eq_one_iff q).mp h⟩
+
+/-- In a characteristic-zero division ring, the inverse of a natural-number cast belongs
+to the integer subring exactly for zero and one. Lean uses the convention `0⁻¹ = 0`. -/
+@[simp high]
+theorem inv_natCast_mem_intCast_range_iff {K : Type*} [DivisionRing K] [CharZero K] (n : ℕ) :
+    (n : K)⁻¹ ∈ (Int.castRingHom K).range ↔ n ≤ 1 := by
+  have h := ratCast_mem_intCast_range_iff (K := K) (n : ℚ)⁻¹
+  rw [Rat.cast_inv, Rat.cast_natCast, Rat.inv_natCast_den] at h
+  exact h.trans (by split <;> omega)
 
 /-- An irrational element of a division ring is not an integer. -/
 theorem notMem_range_intCast_of_notMem_range_ratCast {K : Type*} [DivisionRing K] {x : K}
