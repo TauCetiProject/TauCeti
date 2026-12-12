@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Manifold.Boundary.Charts
 public import TauCeti.Geometry.Manifold.Boundary.Collar.Topological
 public import TauCeti.Geometry.Manifold.Corners.Boundary
-public import TauCeti.Topology.Order.MinCoord
 
 /-!
 # The collar of the boundary of a manifold with corners

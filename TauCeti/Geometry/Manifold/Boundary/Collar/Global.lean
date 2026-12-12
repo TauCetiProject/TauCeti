@@ -26,7 +26,7 @@ above a point lies in a given neighbourhood (`TauCeti.IsCollar.exists_isCollar_f
 the injectivity and zero-slice consequences.  Separately, `TauCeti.IsCollared.subtypeVal_range`
 collars the inclusion of the image of a collared map, so that the boundary can be collared as a
 subset, as for the boundary fundamental class, and `TauCeti.IsCollared.of_homeomorph` transports
-the collar of a subset along a homeomorphism. Locally, `TauCeti.exists_isCollar_of_homeomorph`
+the collar of a subset along a homeomorphism. Locally, `IsOpen.exists_isCollar_of_homeomorph`
 pulls a collar of a subset of a model back along a chart, as a local collar in Brown's sense.
 
 The collar-neighborhood formulation follows J. Lee, *Introduction to Smooth Manifolds*, 2nd ed.,
@@ -271,36 +271,28 @@ theorem IsCollared.isLocallyCollared (h : IsCollared f) : IsLocallyCollared f :=
 set `O` of `M` onto a space `P`, carrying the points of `B` in `O` onto a subset `A` of `P`, and
 let `c` be a collar of `A` in `P`. Then the points of `B` in `O` have a collar in `M` whose points
 of positive depth lie outside `B`. The proof pulls `c` back along `χ`. -/
-theorem exists_isCollar_of_homeomorph {B O : Set M} (hO : IsOpen O) (χ : O ≃ₜ P) {A : Set P}
-    (hB : ∀ ρ : O, (ρ : M) ∈ B ↔ χ ρ ∈ A)
+theorem _root_.IsOpen.exists_isCollar_of_homeomorph {B O : Set M} (hO : IsOpen O) (χ : O ≃ₜ P)
+    {A : Set P} (hB : ∀ ρ : O, (ρ : M) ∈ B ↔ χ ρ ∈ A)
     {c : A × Ico (0 : ℝ) 1 → P} (hc : IsCollar (Subtype.val : A → P) c) :
     ∃ col : (Subtype.val ⁻¹' O : Set B) × Ico (0 : ℝ) 1 → M,
       IsCollar ((Subtype.val : B → M) ∘ ((↑) : (Subtype.val ⁻¹' O : Set B) → B)) col ∧
         ∀ q, col q ∈ range (Subtype.val : B → M) → (q.2 : ℝ) = 0 := by
-  -- The points of `B` in `O` are those of `A`, read in `χ`.
-  let e : (Subtype.val ⁻¹' O : Set B) ≃ₜ A :=
-    { toFun u := ⟨χ ⟨u, u.property⟩, (hB _).1 u.val.property⟩
-      invFun a := ⟨⟨χ.symm a, (hB _).2 (by simp)⟩, (χ.symm a).property⟩
-      left_inv u := by simp
-      right_inv a := by simp
+  -- Inside `O`, the points of `B` are collared: pull `c` back along `χ`.
+  obtain ⟨c', hc'⟩ := IsCollared.of_homeomorph (A := {ρ : O | (ρ : M) ∈ B}) χ hB ⟨c, hc⟩
+  -- The points of `B` in `O`, read as a subset of `O` rather than of `B`.
+  let e : (Subtype.val ⁻¹' O : Set B) ≃ₜ {ρ : O | (ρ : M) ∈ B} :=
+    { toFun u := ⟨⟨u, u.property⟩, u.val.property⟩
+      invFun ρ := ⟨⟨ρ, ρ.property⟩, ρ.val.property⟩
+      left_inv _ := rfl
+      right_inv _ := rfl
       continuous_toFun := by fun_prop
       continuous_invFun := by fun_prop }
-  have hg : IsOpenEmbedding ((↑) ∘ χ.symm : P → M) :=
-    hO.isOpenEmbedding_subtypeVal.comp χ.symm.isOpenEmbedding
-  have hcol := (hc.isOpenEmbedding_comp hg).comp_homeomorph e
-  have hf : ((↑) ∘ χ.symm : P → M) ∘ Subtype.val ∘ e =
-      (Subtype.val : B → M) ∘ ((↑) : (Subtype.val ⁻¹' O : Set B) → B) := by
-    funext u
-    simp [e]
-  refine ⟨_, hf ▸ hcol, fun q hq ↦ ?_⟩
-  -- A point of the collar on `B` is read in `χ` on `A`, so it has depth `0`.
-  obtain ⟨b, hb⟩ := hq
-  have hbB : ((χ.symm (c (e q.1, q.2)) : O) : M) ∈ B := by
-    have : ((χ.symm (c (e q.1, q.2)) : O) : M) = b := hb.symm
-    exact this ▸ b.property
-  have hA := (hB (χ.symm (c (e q.1, q.2)))).1 hbB
-  rw [Homeomorph.apply_symm_apply] at hA
-  exact hc.apply_mem_range_iff.1 ⟨⟨_, hA⟩, rfl⟩
+  have hcol := (hc'.isOpenEmbedding_comp hO.isOpenEmbedding_subtypeVal).comp_homeomorph e
+  refine ⟨_, hcol, fun q ⟨b, hb⟩ ↦ (hc'.apply_mem_range_iff (p := (e q.1, q.2))).1 ⟨⟨_, ?_⟩, rfl⟩⟩
+  -- A point of the collar on `B` lies in `B` inside `O`, so it has depth `0`.
+  have hb' : (c' (e q.1, q.2) : M) = b := hb.symm
+  rw [mem_ofPred_eq, hb']
+  exact b.property
 
 /-- A locally collared map is continuous. -/
 theorem IsLocallyCollared.continuous (h : IsLocallyCollared f) : Continuous f := by

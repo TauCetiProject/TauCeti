@@ -92,7 +92,7 @@ end LinearOrder
 
 section OrderedGroup
 
-variable [AddCommGroup α] [LinearOrder α] [IsOrderedAddMonoid α]
+variable [AddGroup α] [LinearOrder α] [AddRightMono α]
 
 @[simp]
 theorem minCoord_add (a : ι → α) (c : α) : minCoord (fun i ↦ a i + c) = minCoord a + c :=
@@ -114,7 +114,7 @@ theorem maxCoord_sub (a : ι → α) (c : α) : maxCoord (fun i ↦ a i - c) = m
 theorem sub_minCoord_nonneg (a : ι → α) (i : ι) : 0 ≤ a i - minCoord a :=
   sub_nonneg.2 (minCoord_le a i)
 
-omit [IsOrderedAddMonoid α] in
+omit [AddRightMono α] in
 /-- Subtracting the smallest coordinate makes some coordinate vanish. -/
 theorem exists_sub_minCoord_eq_zero (a : ι → α) : ∃ i, a i - minCoord a = 0 :=
   let ⟨i, hi⟩ := exists_eq_minCoord a

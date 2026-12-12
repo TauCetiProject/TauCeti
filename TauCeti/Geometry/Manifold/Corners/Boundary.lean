@@ -102,8 +102,7 @@ theorem euclideanQuadrantBoundaryProj_apply (z : EuclideanSpace ℝ (Fin (m + 1)
     euclideanQuadrantBoundaryProj m z i = z i.succ - z 0 :=
   (rfl)
 
-/-- The point `(0, y₁, …, yₘ)` translated along the diagonal until its smallest coordinate is
-`0`. -/
+/-- The point `(0, y₁, …, yₘ)`, before its translation along the diagonal. -/
 private noncomputable def boundaryParamAux (y : EuclideanSpace ℝ (Fin m)) : Fin (m + 1) → ℝ :=
   Fin.cons 0 fun i ↦ y i
 
@@ -120,6 +119,9 @@ noncomputable def euclideanQuadrantBoundaryParam (y : EuclideanSpace ℝ (Fin m)
   ⟨WithLp.toLp 2 fun j ↦ boundaryParamAux y j - minCoord (boundaryParamAux y),
     sub_minCoord_nonneg _⟩
 
+/-- The coordinates of the boundary parametrization: `(0, y₁, …, yₘ)` minus its smallest
+coordinate. -/
+@[simp]
 theorem coe_euclideanQuadrantBoundaryParam_apply (y : EuclideanSpace ℝ (Fin m))
     (j : Fin (m + 1)) :
     (euclideanQuadrantBoundaryParam m y).val j =

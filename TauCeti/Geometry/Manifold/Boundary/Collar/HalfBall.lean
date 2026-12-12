@@ -26,8 +26,8 @@ file states the two facts proved there in this case, the one that once-broken tr
   open set onto a half-ball, to the face of the half-ball, then the points of `B` there have a
   collar, in the sense of `TauCeti.IsCollar`, whose points of positive depth lie outside `B`. The
   proof pushes the face into the half-ball along the first coordinate
-  (`TauCeti.exists_isCollar_of_homeomorph_Ico_prod_ball`, the case `ι = Unit` of
-  `TauCeti.exists_isCollar_of_homeomorph_cornerBall`). This is the local collar of M. Brown's
+  (`IsOpen.exists_isCollar_of_homeomorph_Ico_prod_ball`, the case `ι = Unit` of
+  `IsOpen.exists_isCollar_of_homeomorph_cornerBall`). This is the local collar of M. Brown's
   collaring theorem (`TauCeti.IsLocallyCollared`).
 
 Together they produce local collars of a boundary from an injective reading of a compact
@@ -51,14 +51,17 @@ open Function Set Topology Filter Metric
 
 namespace TauCeti
 
-variable {L F : Type*} [TopologicalSpace L] [NormedAddCommGroup F]
+section PseudoMetric
+
+variable {L F : Type*} [TopologicalSpace L] [PseudoMetricSpace F] [Zero F]
 
 /-- **A local collar from a half-ball chart.** Let `χ` be a homeomorphism from an open set `O` of
 `L` onto the half-ball `[0, δ) × B(0, δ)` that carries the points of `B` in `O` onto its face
 `{0} × B(0, δ)`. Then the points of `B` in `O` have a collar in `L` whose points of positive depth
 lie outside `B`. The proof reads the half-ball as the corner ball with a single depth coordinate
 and pulls back its diagonal collar, the push along the first coordinate. -/
-theorem exists_isCollar_of_homeomorph_Ico_prod_ball {B O : Set L} (hO : IsOpen O) {δ : ℝ}
+theorem _root_.IsOpen.exists_isCollar_of_homeomorph_Ico_prod_ball {B O : Set L} (hO : IsOpen O)
+    {δ : ℝ}
     (χ : O ≃ₜ (Ico 0 δ ×ˢ ball (0 : F) δ : Set (ℝ × F)))
     (hB : ∀ ρ : O, (ρ : L) ∈ B ↔ (χ ρ : ℝ × F).1 = 0) :
     ∃ col : (Subtype.val ⁻¹' O : Set B) × Ico (0 : ℝ) 1 → L,
@@ -67,7 +70,11 @@ theorem exists_isCollar_of_homeomorph_Ico_prod_ball {B O : Set L} (hO : IsOpen O
   -- The half-ball is the corner ball with a single depth coordinate.
   let e : (Ico 0 δ ×ˢ ball (0 : F) δ : Set (ℝ × F)) ≃ₜ cornerBall Unit F δ :=
     ((Homeomorph.funUnique Unit ℝ).symm.prodCongr (.refl F)).subtype fun _ ↦ by simp
-  exact exists_isCollar_of_homeomorph_cornerBall hO (χ.trans e) fun ρ ↦ by simp [hB, e]
+  exact hO.exists_isCollar_of_homeomorph_cornerBall (χ.trans e) fun ρ ↦ by simp [hB, e]
+
+end PseudoMetric
+
+variable {L F : Type*} [TopologicalSpace L] [MetricSpace F] [Zero F]
 
 /-- **A half-ball chart from a map injective on a compact neighbourhood.** Let `Ξ : L → ℝ × F` be
 continuous and injective on a compact neighbourhood `N` of `w`, with nonnegative first coordinate
@@ -82,6 +89,6 @@ theorem exists_homeomorph_Ico_prod_ball_of_injOn {Ξ : L → ℝ × F} {w : L} {
     ∃ (O : Set L) (δ : ℝ) (χ : O ≃ₜ (Ico 0 δ ×ˢ ball (0 : F) δ : Set (ℝ × F))),
       IsOpen O ∧ w ∈ O ∧ O ⊆ N ∧ 0 < δ ∧ ∀ ρ, (χ ρ : ℝ × F) = Ξ ρ :=
   exists_homeomorph_of_injOn_of_inter_ball_eq setOf_nonneg_fst_subset_closure
-    (fun δ _ ↦ setOf_nonneg_fst_inter_ball_zero_eq δ) hNw hNc hcont hinj hnonneg hw0 hΛ hΞΛ
+    (fun δ _ ↦ Real.setOf_nonneg_fst_inter_ball_zero_eq δ) hNw hNc hcont hinj hnonneg hw0 hΛ hΞΛ
 
 end TauCeti

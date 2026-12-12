@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Group.Constructions
-public import Mathlib.Analysis.Normed.Group.Real
 public import TauCeti.Geometry.Manifold.Boundary.Collar.HalfBall
 
 /-!
@@ -162,7 +161,7 @@ theorem exists_isCollar_of_injOn_quadrant {B : Set L} {Ξ : L → ℝ × (ℝ ×
         ∀ q, col q ∈ range (Subtype.val : B → L) → (q.2 : ℝ) = 0 := by
   obtain ⟨O, δ, χ, hO, hwO, hOO₁, -, -, hface⟩ :=
     exists_homeomorph_Ico_prod_ball_of_injOn_quadrant hO₁ hw hcont hinj hnonneg hΛ hΞΛ
-  obtain ⟨col, hcol, hpos⟩ := exists_isCollar_of_homeomorph_Ico_prod_ball hO χ
+  obtain ⟨col, hcol, hpos⟩ := hO.exists_isCollar_of_homeomorph_Ico_prod_ball χ
     fun ρ ↦ (hB ρ (hOO₁ ρ.property)).trans (hface ρ).symm
   exact ⟨_, hO.preimage continuous_subtypeVal, hwO, col, hcol, hpos⟩
 

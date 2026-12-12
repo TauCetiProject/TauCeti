@@ -58,7 +58,7 @@ the orbits of the split hyperbolic flow through them.
 
 So the reading is a homeomorphism near `a ⋆ b` onto a half-ball, by the general criterion
 `TauCeti.exists_homeomorph_Ico_prod_ball_of_injOn`, and the collar is
-`TauCeti.exists_isCollar_of_homeomorph_Ico_prod_ball`.
+`IsOpen.exists_isCollar_of_homeomorph_Ico_prod_ball`.
 
 ## Main results
 
@@ -689,7 +689,7 @@ theorem exists_isCollar_of_mem_morseBrokenTrajectorySpaceFaceInterior (h : hX.Is
     hf hc hdense h (m₁ := manifoldMorseIndex 𝓘(ℝ, E) f p - manifoldMorseIndex 𝓘(ℝ, E) f x - 1)
     (m₂ := manifoldMorseIndex 𝓘(ℝ, E) f x - manifoldMorseIndex 𝓘(ℝ, E) f r - 1) (by omega)
     (by omega) ha hb
-  obtain ⟨col, hcol, hpos⟩ := exists_isCollar_of_homeomorph_Ico_prod_ball hO χ hχ
+  obtain ⟨col, hcol, hpos⟩ := hO.exists_isCollar_of_homeomorph_Ico_prod_ball χ hχ
   exact ⟨_, hO.preimage continuous_subtypeVal,
     show (w : hX.morseBrokenTrajectorySpace c p r) ∈ O from hab ▸ hwO, col, hcol, hpos⟩
 

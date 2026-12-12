@@ -40,7 +40,7 @@ locally modelled on a corner ball.
   (`TauCeti.euclideanQuadrantBoundaryProdHomeomorph`). So if a subset `B` of a space corresponds,
   under a homeomorphism `χ` from an open set `O` onto the corner ball, to the union of its faces,
   then the points of `B` in `O` have a collar, in the sense of `TauCeti.IsCollar`, whose points of
-  positive depth lie outside `B` (`TauCeti.exists_isCollar_of_homeomorph_cornerBall`). This is the
+  positive depth lie outside `B` (`IsOpen.exists_isCollar_of_homeomorph_cornerBall`). This is the
   local collar of M. Brown's collaring theorem (`TauCeti.IsLocallyCollared`) at a corner.
 
 Together they produce local collars of a boundary at its corners from an injective reading of a
@@ -63,7 +63,9 @@ open Function Set Topology Filter Metric
 
 namespace TauCeti
 
-variable {L ι F : Type*} [TopologicalSpace L] [NormedAddCommGroup F]
+section PseudoMetric
+
+variable {L ι F : Type*} [TopologicalSpace L] [PseudoMetricSpace F] [Zero F]
 
 variable (ι F) in
 /-- The *corner ball* `[0, δ)^ι × B(0, δ)` in `(ι → ℝ) × F`. -/
@@ -76,7 +78,7 @@ theorem cornerBall_def (δ : ℝ) :
 
 @[simp]
 theorem mem_cornerBall {δ : ℝ} {s : (ι → ℝ) × F} :
-    s ∈ cornerBall ι F δ ↔ (∀ i, 0 ≤ s.1 i ∧ s.1 i < δ) ∧ ‖s.2‖ < δ := by
+    s ∈ cornerBall ι F δ ↔ (∀ i, 0 ≤ s.1 i ∧ s.1 i < δ) ∧ dist s.2 0 < δ := by
   simp [cornerBall_def]
 
 variable (ι F) in
@@ -207,7 +209,8 @@ omit [Fintype ι] [Nonempty ι] in
 the points with some vanishing coordinate in `ι`. Then the points of `B` in `O` have a collar in
 `L` whose points of positive depth lie outside `B`. The proof pulls back the diagonal collar
 `TauCeti.cornerBallFacesCollar` along `χ`. -/
-theorem exists_isCollar_of_homeomorph_cornerBall [Finite ι] {B O : Set L} (hO : IsOpen O) {δ : ℝ}
+theorem _root_.IsOpen.exists_isCollar_of_homeomorph_cornerBall [Finite ι] {B O : Set L}
+    (hO : IsOpen O) {δ : ℝ}
     (χ : O ≃ₜ cornerBall ι F δ) (hB : ∀ ρ : O, (ρ : L) ∈ B ↔ ∃ i, (χ ρ : (ι → ℝ) × F).1 i = 0) :
     ∃ col : (Subtype.val ⁻¹' O : Set B) × Ico (0 : ℝ) 1 → L,
       IsCollar ((Subtype.val : B → L) ∘ ((↑) : (Subtype.val ⁻¹' O : Set B) → B)) col ∧
@@ -220,9 +223,12 @@ theorem exists_isCollar_of_homeomorph_cornerBall [Finite ι] {B O : Set L} (hO :
     obtain ⟨col, hcol⟩ := isCollared_iff.1
       (isCollared_of_isEmpty ((Subtype.val : B → L) ∘ ((↑) : (Subtype.val ⁻¹' O : Set B) → B)))
     exact ⟨col, hcol, fun q ↦ isEmptyElim q.1⟩
-  exact exists_isCollar_of_homeomorph hO χ hB (isCollar_cornerBallFacesCollar ι F δ)
+  exact hO.exists_isCollar_of_homeomorph χ hB (isCollar_cornerBallFacesCollar ι F δ)
 
-omit [Fintype ι] [Nonempty ι] in
+end PseudoMetric
+
+variable {L ι F : Type*} [TopologicalSpace L] [MetricSpace F] [Zero F]
+
 /-- **A corner-ball chart from a map injective on a compact neighbourhood.** Let
 `Ξ : L → (ι → ℝ) × F` be continuous and injective on a compact neighbourhood `N` of `w`, with
 nonnegative coordinates in `ι` on `N` and `Ξ w = 0`. If the points `s` near `0` with positive
@@ -238,7 +244,7 @@ theorem exists_homeomorph_cornerBall_of_injOn [Finite ι] {Ξ : L → (ι → �
       IsOpen O ∧ w ∈ O ∧ O ⊆ N ∧ 0 < δ ∧ ∀ ρ, (χ ρ : (ι → ℝ) × F) = Ξ ρ := by
   cases nonempty_fintype ι
   exact exists_homeomorph_of_injOn_of_inter_ball_eq setOf_forall_nonneg_fst_subset_closure
-    (fun δ hδ ↦ (setOf_forall_nonneg_fst_inter_ball_zero_eq hδ).trans (cornerBall_def δ).symm)
+    (fun δ _ ↦ (setOf_forall_nonneg_fst_inter_ball_zero_eq δ).trans (cornerBall_def δ).symm)
     hNw hNc hcont hinj hnonneg hw0 hΛ hΞΛ
 
 end TauCeti

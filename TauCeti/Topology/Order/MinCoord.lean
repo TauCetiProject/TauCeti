@@ -24,14 +24,16 @@ namespace TauCeti
 variable {ι α : Type*} [Fintype ι] [Nonempty ι] [LinearOrder α] [TopologicalSpace α]
   [OrderClosedTopology α]
 
+/-- The smallest coordinate is continuous, for a linear order with closed order relation. -/
 @[fun_prop]
 theorem continuous_minCoord : Continuous (minCoord : (ι → α) → α) := by
-  rw [show (minCoord : (ι → α) → α) = fun a ↦ univ.inf' univ_nonempty a from funext minCoord_def]
+  rw [funext minCoord_def]
   exact Continuous.finset_inf'_apply univ_nonempty fun i _ ↦ continuous_apply i
 
+/-- The largest coordinate is continuous, for a linear order with closed order relation. -/
 @[fun_prop]
 theorem continuous_maxCoord : Continuous (maxCoord : (ι → α) → α) := by
-  rw [show (maxCoord : (ι → α) → α) = fun a ↦ univ.sup' univ_nonempty a from funext maxCoord_def]
+  rw [funext maxCoord_def]
   exact Continuous.finset_sup'_apply univ_nonempty fun i _ ↦ continuous_apply i
 
 end TauCeti
