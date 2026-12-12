@@ -69,11 +69,15 @@ Siegel's theorem on real zeros.
   zeta series sum to `(1 - 2 ^ (-s)) ζ(s)` for `Re s > 1`.
 * `TauCeti.one_sub_two_cpow_mul_riemannZeta_eq_mul_integral`: the partial-summation integral of
   the alternating series represents `(1 - 2 ^ (1 - s)) ζ(s)` on `Re s > 0`, `s ≠ 1`.
+* `TauCeti.tendsto_one_sub_two_cpow_mul_riemannZeta`: `(1 - 2 ^ (1 - s)) ζ(s) → log 2`
+  as `s → 1`.
 * `TauCeti.riemannZeta_lt_zero`: `ζ(σ)` is a negative real number for real `0 < σ < 1`.
 
 ## References
 
 * H. Davenport, *Multiplicative Number Theory*, the chapter on Siegel's theorem.
+* B. Braams, `lean-DLMF`, `DLMF/Theta/Integrals.lean`
+  <https://github.com/bjbraams/lean-DLMF>, for the limit of the alternating zeta factor at `s = 1`.
 -/
 
 public section
@@ -257,6 +261,29 @@ theorem LSeries_neg_one_pow_add_one_eq_mul_riemannZeta {s : ℂ} (hs : 1 < s.re)
     rw [sub_eq_add_neg, cpow_add _ _ two_ne_zero, cpow_one]
   rw [hχ, hL, hχζ, h2]
   ring
+
+/-- `(1 - 2 ^ (1 - s)) ζ(s) → log 2` as `s → 1`. -/
+theorem tendsto_one_sub_two_cpow_mul_riemannZeta :
+    Tendsto (fun s : ℂ ↦ (1 - 2 ^ (1 - s)) * riemannZeta s) (𝓝[≠] 1)
+      (𝓝 (Real.log 2 : ℂ)) := by
+  have hφ : HasDerivAt (fun s : ℂ ↦ (2 : ℂ) ^ (1 - s))
+      ((2 : ℂ) ^ ((1 : ℂ) - 1) * Complex.log 2 * (-1)) 1 :=
+    ((hasDerivAt_id (1 : ℂ)).const_sub 1).const_cpow (Or.inl two_ne_zero)
+  have hA : Tendsto (fun s : ℂ ↦ (1 - 2 ^ (1 - s)) / (s - 1)) (𝓝[≠] 1)
+      (𝓝 (Real.log 2 : ℂ)) := by
+    have h := (hasDerivAt_iff_tendsto_slope.mp hφ).neg
+    have hlog : Complex.log 2 = (Real.log 2 : ℂ) :=
+      ((ofReal_log zero_le_two).trans (by norm_num)).symm
+    rw [sub_self, cpow_zero, one_mul, mul_neg_one, neg_neg, hlog] at h
+    refine h.congr fun s ↦ ?_
+    rw [slope_def_field, sub_self, cpow_zero]
+    ring
+  have h := hA.mul riemannZeta_residue_one
+  rw [mul_one] at h
+  refine h.congr' ?_
+  filter_upwards [self_mem_nhdsWithin] with s hs
+  have hs' : s - 1 ≠ 0 := sub_ne_zero.mpr hs
+  field_simp
 
 /-- **The odd terms of the zeta series.** On `Re s > 1`, `∑ (2 k + 1) ^ (-s) = (1 - 2 ^ (-s)) ζ(s)`:
 the even terms `(2 (k + 1)) ^ (-s)` of `ζ(s) = ∑ (m + 1) ^ (-s)` contribute `2 ^ (-s) ζ(s)`. -/

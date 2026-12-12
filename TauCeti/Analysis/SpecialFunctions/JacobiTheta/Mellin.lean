@@ -7,9 +7,11 @@ module
 
 public import Mathlib.NumberTheory.LSeries.RiemannZeta
 public import TauCeti.Analysis.SpecialFunctions.JacobiTheta.Basic
-import Mathlib.Analysis.Complex.Convex
+import TauCeti.Analysis.Complex.HalfPlaneIdentity
 import TauCeti.Analysis.MellinTransform.Basic
+import TauCeti.NumberTheory.LSeries.HurwitzZeta.Basic
 import TauCeti.NumberTheory.LSeries.HurwitzZeta.OneHalf
+import TauCeti.Topology.Circle.AddCircle
 
 /-!
 # Mellin transforms of the theta constants and the Riemann zeta function
@@ -74,9 +76,7 @@ theorem jacobiThetaTwo_zero_I_mul_ofReal (t : ℝ) :
   congr 1
   · congr 1
     push_cast
-    ring_nf
-    rw [I_sq]
-    ring
+    linear_combination ((π : ℂ) * t / 4) * I_sq
   · congr 1
     push_cast
     ring
@@ -86,8 +86,7 @@ theorem jacobiThetaTwo_zero_I_mul_ofReal (t : ℝ) :
 theorem jacobiThetaFour_zero_I_mul_ofReal (t : ℝ) :
     jacobiThetaFour 0 (I * t) = cosKernel (1 / 2 : ℝ) t := by
   rw [cosKernel_def, jacobiThetaFour_def, zero_div, zero_add]
-  push_cast
-  rfl
+  simp only [ofReal_div, ofReal_one, ofReal_ofNat]
 
 /-! ### `θ₂` and `θ₃` -/
 
@@ -133,16 +132,18 @@ theorem mellin_jacobiThetaTwo {s : ℂ} (hs : 1 < s.re) :
       (hurwitzEvenFEPair (1 / 2 : ℝ)).f₀) = fun x : ℝ ↦ jacobiThetaTwo 0 (I * x ^ 2) := by
     funext x
     rw [← ofReal_pow, jacobiThetaTwo_zero_I_mul_ofReal]
-    simp only [hurwitzEvenFEPair, Function.comp_apply, one_half_ne_zero, ite_false, sub_zero]
+    simp only [hurwitzEvenFEPair, Function.comp_apply,
+      AddCircle.coe_half_period_ne_zero one_ne_zero, ite_false, sub_zero]
   rw [hf] at hM
   refine ⟨hM.1, hM.2.trans ?_⟩
-  rw [mul_assoc _ _ (Complex.Gamma _), ← Gammaℝ_def, mul_assoc, mul_comm _ (riemannZeta s),
-    ← mul_assoc, ← hurwitzZetaEven_one_half (by rintro rfl; norm_num at hs),
-    hurwitzZetaEven_def_of_ne_or_ne (Or.inl one_half_ne_zero),
-    div_mul_cancel₀ _ (Gammaℝ_ne_zero_of_re_pos (by linarith)), completedHurwitzZetaEven,
-    real_smul]
+  have h := hurwitzZetaEven_one_half (s := s) (by rintro rfl; norm_num at hs)
+  rw [hurwitzZetaEven_def_of_ne_or_ne
+    (Or.inl (AddCircle.coe_half_period_ne_zero one_ne_zero)),
+    div_eq_iff (Gammaℝ_ne_zero_of_re_pos (by linarith)), Gammaℝ_def] at h
+  rw [completedHurwitzZetaEven] at h
+  rw [real_smul]
   push_cast
-  ring
+  linear_combination h
 
 /-! ### `θ₄` -/
 
@@ -160,7 +161,8 @@ private theorem one_sub_cosKernel_isBigO_nhdsGT :
     (fun t : ℝ ↦ 1 - (cosKernel (1 / 2 : ℝ) t : ℂ)) =O[𝓝[>] 0] (· ^ (-(0 : ℝ))) := by
   have h : Tendsto (fun t : ℝ ↦ 1 - (cosKernel (1 / 2 : ℝ) t : ℂ)) (𝓝[>] 0) (𝓝 1) := by
     simpa using tendsto_const_nhds.sub
-      ((continuous_ofReal.tendsto 0).comp tendsto_cosKernel_one_half_nhdsGT_zero)
+      ((continuous_ofReal.tendsto 0).comp
+        (tendsto_cosKernel_nhdsGT_zero (AddCircle.coe_half_period_ne_zero one_ne_zero)))
   simpa only [neg_zero, Real.rpow_zero] using h.isBigO_one ℝ
 
 /-- `1 - θ₄(0|it)` is locally integrable on `(0, ∞)`. -/
@@ -185,21 +187,17 @@ theorem hasMellin_one_sub_jacobiThetaFour {s : ℂ} (hs : 0 < s.re) :
       one_sub_cosKernel_isBigO_nhdsGT hw
   have hre {w : ℂ} (hw : 0 < w.re) : 0 < (w / 2).re := by rw [div_ofNat_re]; linarith
   -- both sides are holomorphic on `Re w > 0`, so they agree there
-  have hU : IsOpen {w : ℂ | 0 < w.re} := isOpen_lt continuous_const continuous_re
-  have hf : AnalyticOnNhd ℂ (fun w ↦ mellin F (w / 2)) {w : ℂ | 0 < w.re} :=
-    DifferentiableOn.analyticOnNhd (fun w hw ↦
-      (DifferentiableAt.comp (g := mellin F) w (hdiff (hre hw))
-        (by fun_prop)).differentiableWithinAt) hU
-  have hg : AnalyticOnNhd ℂ (fun w ↦ -(2 * completedCosZeta (1 / 2 : ℝ) w))
+  have hf : DifferentiableOn ℂ (fun w ↦ mellin F (w / 2)) {w : ℂ | 0 < w.re} :=
+    fun w hw ↦ (DifferentiableAt.comp (g := mellin F) w (hdiff (hre hw))
+      (by fun_prop)).differentiableWithinAt
+  have hg : DifferentiableOn ℂ (fun w ↦ -(2 * completedCosZeta (1 / 2 : ℝ) w))
       {w : ℂ | 0 < w.re} :=
-    DifferentiableOn.analyticOnNhd (fun w hw ↦ ((differentiableAt_completedCosZeta _
-      (by rintro rfl; simp at hw) (Or.inr one_half_ne_zero)).const_mul 2).neg
-      |>.differentiableWithinAt) hU
+    fun w hw ↦ ((differentiableAt_completedCosZeta _
+      (by rintro rfl; simp at hw)
+      (Or.inr (AddCircle.coe_half_period_ne_zero one_ne_zero))).const_mul 2).neg
+      |>.differentiableWithinAt
   have heq : mellin F (s / 2) = -(2 * completedCosZeta (1 / 2 : ℝ) s) := by
-    refine hf.eqOn_of_preconnected_of_eventuallyEq hg (convex_halfSpace_re_gt 0).isPreconnected
-      (z₀ := 2) (by norm_num) ?_ hs
-    filter_upwards [(isOpen_lt continuous_const continuous_re).mem_nhds
-      (show (1 : ℝ) < (2 : ℂ).re by norm_num)] with w hw
+    refine hf.eqOn_of_eqOn_re_gt (b := 1) hg (fun w hw ↦ ?_) hs
     -- for `Re w > 1` the transform is the completed cosine zeta function of the symmetric pair,
     -- whose parameter `k` is that of the even Hurwitz pair
     have hP := (hurwitzEvenFEPair (1 / 2 : ℝ)).symm.hasMellin
@@ -208,6 +206,7 @@ theorem hasMellin_one_sub_jacobiThetaFour {s : ℂ} (hs : 0 < s.re) :
         (hurwitzEvenFEPair (1 / 2 : ℝ)).symm.f₀) := by
       funext t
       simp [F, WeakFEPair.symm, hurwitzEvenFEPair]
+    dsimp only
     rw [hfun, mellin_const_smul, hP.2, completedCosZeta, smul_eq_mul]
     ring
   have hM := (show HasMellin F (s / 2) (mellin F (s / 2)) from ⟨hconv (hre hs), rfl⟩).comp_sq

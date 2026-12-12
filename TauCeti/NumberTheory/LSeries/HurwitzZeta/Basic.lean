@@ -8,16 +8,21 @@ module
 public import Mathlib.NumberTheory.LSeries.HurwitzZetaEven
 
 /-!
-# Endpoint corrections for the even Hurwitz theta kernel
+# Limits and endpoint corrections for the even Hurwitz theta kernels
 
 Mathlib subtracts different terms from the even Hurwitz theta kernel on `(0, 1)` and `(1, ∞)`
 to obtain a kernel whose Mellin integral converges at every parameter. These formulas make the
 corrections explicit so they can be evaluated in weighted sums of residue-class kernels.
+For a nonzero residue class `a`, `HurwitzZeta.tendsto_cosKernel_nhdsGT_zero` gives
+`cosKernel a t → 0` as `t → 0+`, by the functional equation and exponential decay.
+
+The kernel limit is adapted from B. Braams, `lean-DLMF`, `DLMF/Theta/Integrals.lean`
+<https://github.com/bjbraams/lean-DLMF>.
 -/
 
 public section
 
-open Set
+open Set Filter Topology Asymptotics
 
 namespace HurwitzZeta
 
@@ -35,5 +40,21 @@ theorem hurwitzEvenFEPair_f_modif_of_one_lt (a : UnitAddCircle) {x : ℝ} (hx : 
     (hurwitzEvenFEPair a).f_modif x = (evenKernel a x : ℂ) - (if a = 0 then 1 else 0) := by
   simp only [WeakFEPair.f_modif, Pi.add_apply, indicator_of_mem (mem_Ioi.mpr hx),
     indicator_of_notMem (notMem_Ioo_of_ge hx.le), add_zero, hurwitzEvenFEPair, Function.comp_apply]
+
+/-- For a nonzero residue class `a`, the cosine Hurwitz kernel tends to `0` as `t → 0+`. -/
+theorem tendsto_cosKernel_nhdsGT_zero {a : UnitAddCircle} (ha : a ≠ 0) :
+    Tendsto (cosKernel a) (𝓝[>] 0) (𝓝 0) := by
+  -- The functional equation expresses the kernel through the exponentially decaying even kernel.
+  obtain ⟨p, hp, h⟩ := isBigO_atTop_evenKernel_sub a
+  simp only [ha, ite_false, sub_zero] at h
+  have hH : Tendsto (fun u : ℝ ↦ u ^ (1 / 2 : ℝ) * evenKernel a u) atTop (𝓝 0) :=
+    ((isBigO_refl (fun u : ℝ ↦ u ^ (1 / 2 : ℝ)) atTop).mul h).trans_tendsto
+      (tendsto_rpow_mul_exp_neg_mul_atTop_nhds_zero _ _ hp)
+  refine (hH.comp tendsto_inv_nhdsGT_zero).congr' ?_
+  filter_upwards [self_mem_nhdsWithin] with t ht
+  have ht' : (0 : ℝ) < t := ht
+  rw [Function.comp_apply, evenKernel_functional_equation, ← mul_assoc,
+    mul_one_div_cancel (Real.rpow_pos_of_pos (inv_pos.mpr ht') _).ne', one_mul]
+  simp only [one_div, inv_inv]
 
 end HurwitzZeta
