@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Order.Module.PositiveLinearMap
+import Mathlib.Topology.Order.MonotoneConvergence
 public import Mathlib.Analysis.Normed.Operator.Basic
 public import Mathlib.Analysis.Normed.Module.Dual
 public import Mathlib.Analysis.Normed.Order.Lattice
@@ -54,7 +55,8 @@ positive maps into an order-unit space, and are derived from them.
 
 public section
 
-open scoped NNReal
+open Filter
+open scoped NNReal Topology
 open TauCeti (nonneg_of_abs_le_mul)
 
 namespace PositiveLinearMap
@@ -137,13 +139,48 @@ theorem apply_nonneg_of_abs_apply_le_mul_norm {F : Type*} [FunLike F E ℝ]
 
 end LinearMapClass
 
+/-- Pointwise convergence on the positive cone determines convergence on every vector. -/
+theorem ContinuousLinearMap.tendsto_apply_of_tendsto_apply_nonneg {ι E : Type*} {l : Filter ι}
+    [NormedAddCommGroup E] [Lattice E] [IsOrderedAddMonoid E] [NormedSpace ℝ E]
+    (f : ι → StrongDual ℝ E) (a : E → ℝ)
+    (ha : ∀ x, 0 ≤ x → Tendsto (fun i => f i x) l (𝓝 (a x))) (x : E) :
+    Tendsto (fun i => f i x) l (𝓝 (a x⁺ - a x⁻)) := by
+  simpa only [← map_sub, posPart_sub_negPart] using
+    (ha x⁺ (posPart_nonneg x)).sub (ha x⁻ (negPart_nonneg x))
+
+/-- A pointwise limit of monotone real maps is monotone. -/
+theorem monotone_of_tendsto_apply {ι E : Type*} {l : Filter ι} [l.NeBot] [Preorder E]
+    {f : ι → E → ℝ} {g : E → ℝ} (hpos : ∀ i, Monotone (f i))
+    (h : ∀ x, Tendsto (fun i => f i x) l (𝓝 (g x))) : Monotone g := fun x y hxy =>
+  le_of_tendsto_of_tendsto (h x) (h y) (.of_forall fun i => hpos i hxy)
+
+/-- The pointwise limit of an antitone family on the positive cone bounds it from below there. -/
+theorem le_apply_of_tendsto_apply {ι E : Type*} [Preorder ι] [IsDirectedOrder ι]
+    [Nonempty ι] [Preorder E] [Zero E] {f : ι → E → ℝ} {g : E → ℝ}
+    (hanti : ∀ x, 0 ≤ x → Antitone (fun i => f i x))
+    (h : ∀ x, Tendsto (fun i => f i x) atTop (𝓝 (g x))) (i : ι) (x : E) (hx : 0 ≤ x) :
+    g x ≤ f i x :=
+  (hanti x hx).le_of_tendsto (h x) i
+
+/-- A monotone functional attains any strict lower bound on its norm at a positive unit-ball
+vector. -/
+theorem ContinuousLinearMap.exists_nonneg_lt_apply_of_lt_opNorm_of_monotone
+    {E : Type*} [NormedAddCommGroup E] [Lattice E] [IsOrderedAddMonoid E] [HasSolidNorm E]
+    [NormedSpace ℝ E] (f : StrongDual ℝ E) (hf : Monotone f) {ε : ℝ} (hε : ε < ‖f‖) :
+    ∃ x : E, 0 ≤ x ∧ ‖x‖ ≤ 1 ∧ ε < f x := by
+  obtain ⟨z, hz, hzf⟩ := f.exists_lt_apply_of_lt_opNorm hε
+  rw [Real.norm_eq_abs] at hzf
+  exact ⟨|z|, abs_nonneg _, (norm_abs_eq_norm z).le.trans hz.le,
+    hzf.trans_le (abs_apply_le_apply_abs f hf z)⟩
+
 /-- Domination on the positive cone bounds the operator norm of a monotone functional. -/
 theorem ContinuousLinearMap.opNorm_le_opNorm_of_monotone_of_le_of_nonneg
     {E : Type*} [NormedAddCommGroup E] [Lattice E] [NormedSpace ℝ E]
-    [IsOrderedAddMonoid E] [HasSolidNorm E] {f g : StrongDual ℝ E} (hf : Monotone f)
+    [IsOrderedAddMonoid E] [HasSolidNorm E] (f : StrongDual ℝ E) {g : StrongDual ℝ E}
+    (hf : Monotone f)
     (hfg : ∀ x, 0 ≤ x → f x ≤ g x) : ‖f‖ ≤ ‖g‖ := by
   refine f.opNorm_le_bound (norm_nonneg g) fun x ↦ ?_
   rw [Real.norm_eq_abs]
-  exact ((PositiveLinearMap.abs_apply_le_apply_abs f hf x).trans
+  exact ((abs_apply_le_apply_abs f hf x).trans
     ((hfg _ (abs_nonneg x)).trans (le_abs_self _))).trans
       (by simpa only [norm_abs_eq_norm, Real.norm_eq_abs] using g.le_opNorm |x|)

@@ -36,16 +36,19 @@ A faithful positive linear map on a proper star-ordered ring vanishes on `star a
   fixed value `w` at `1` along an order-preserving algebra equivalence.
 * `PositiveLinearMap.eq_zero_of_faithful_apply_star_mul_self`: a faithful positive linear map on
   a proper star-ordered ring has trivial quadratic kernel on `star a * a`.
+The inequality `abs_apply_le_apply_abs` bounds the absolute value of any monotone additive
+map by its value at the absolute value.
+
 -/
 
 public section
 
 /-- The absolute value of a monotone additive map is bounded by its value at the absolute value. -/
-theorem PositiveLinearMap.abs_apply_le_apply_abs {E A F : Type*}
-    [AddCommGroup E] [Lattice E] [AddCommGroup A] [LinearOrder A] [IsOrderedAddMonoid A]
+theorem abs_apply_le_apply_abs {E A F : Type*}
+    [AddCommGroup E] [Lattice E] [AddCommGroup A] [Lattice A]
     [FunLike F E A] [AddMonoidHomClass F E A] (f : F) (hf : Monotone f) (x : E) :
     |f x| ≤ f |x| :=
-  abs_le.2 ⟨neg_le.1 (by simpa only [map_neg] using hf (neg_le_abs x)), hf (le_abs_self x)⟩
+  sup_le (hf (le_abs_self x)) (by simpa only [map_neg] using hf (neg_le_abs x))
 
 
 namespace PositiveLinearMap
