@@ -8,6 +8,7 @@ module
 public import Mathlib.Topology.MetricSpace.Isometry
 public import Mathlib.Topology.MetricSpace.ProperSpace
 public import Mathlib.Topology.Compactness.Compact
+public import TauCeti.Topology.MetricSpace.Length.Ray
 import Mathlib.Topology.EMetricSpace.Lipschitz
 import Mathlib.Topology.Instances.NNReal.Lemmas
 
@@ -36,16 +37,6 @@ namespace TauCeti
 
 variable {X : Type*} [MetricSpace X]
 
-/-- Unit-speed minimizing rays based at a prescribed point, parametrized by
-nonnegative real distance. -/
-def basedMinimizingRays (p : X) : Set (ℝ≥0 → X) :=
-  {γ | γ 0 = p ∧ Isometry γ}
-
-/-- A based ray starts at the base point and is an isometry. -/
-@[simp] theorem mem_basedMinimizingRays {p : X} {γ : ℝ≥0 → X} :
-    γ ∈ basedMinimizingRays p ↔ γ 0 = p ∧ Isometry γ :=
-  Iff.rfl
-
 /-- The based isometric-ray conditions are closed in the pointwise function topology. -/
 theorem isClosed_basedMinimizingRays (p : X) :
     IsClosed (basedMinimizingRays p) := by
@@ -55,7 +46,11 @@ theorem isClosed_basedMinimizingRays (p : X) :
     simp only [ofPred_forall]
     exact isClosed_iInter fun s => isClosed_iInter fun t =>
       isClosed_eq ((continuous_apply s).dist (continuous_apply t)) continuous_const
-  simpa only [basedMinimizingRays, isometry_iff_dist_eq, ofPred_and] using h0.inter hdist
+  have heq : basedMinimizingRays p = {γ | γ 0 = p} ∩
+      {γ | ∀ s t, dist (γ s) (γ t) = dist s t} := by
+    ext γ
+    simp only [mem_basedMinimizingRays, isometry_iff_dist_eq, mem_inter_iff, mem_ofPred_eq]
+  exact heq ▸ h0.inter hdist
 
 /-- Properness gives compactness of all based minimizing rays in the
 pointwise topology, including compactness across all nonnegative times. -/
@@ -65,8 +60,7 @@ theorem isCompact_basedMinimizingRays [ProperSpace X] (p : X) :
     isCompact_univ_pi fun t : ℝ≥0 => isCompact_closedBall p (t : ℝ)
   apply hballs.of_isClosed_subset (isClosed_basedMinimizingRays p)
   intro γ hγ t _
-  rw [Metric.mem_closedBall, ← hγ.1, hγ.2.dist_eq]
-  simp
+  exact Metric.mem_closedBall.2 (dist_apply_of_mem_basedMinimizingRays hγ t).le
 
 instance basedMinimizingRays_compactSpace [ProperSpace X] (p : X) :
     CompactSpace (basedMinimizingRays p) :=
@@ -99,20 +93,20 @@ theorem continuous_rescaled_ray_evaluation (L : ℝ) :
 
 /-- The real-time extension retains the prescribed base point. -/
 @[simp] theorem rayExtension_zero (γ : basedMinimizingRays p) : rayExtension γ 0 = p := by
-  simpa only [rayExtension, Real.toNNReal_zero] using
+  simpa only [rayExtension_def, Real.toNNReal_zero] using
     (mem_basedMinimizingRays.mp γ.property).1
 
 /-- On nonnegative times the extended ray retains its unit-speed distance identity. -/
 theorem dist_rayExtension (γ : basedMinimizingRays p) {s t : ℝ} (hs : 0 ≤ s) (ht : 0 ≤ t) :
     dist (rayExtension γ s) (rayExtension γ t) = |s - t| := by
-  rw [rayExtension, rayExtension, (mem_basedMinimizingRays.mp γ.property).2.dist_eq,
+  rw [rayExtension_def, rayExtension_def, (mem_basedMinimizingRays.mp γ.property).2.dist_eq,
     NNReal.dist_eq, Real.coe_toNNReal s hs, Real.coe_toNNReal t ht]
 
 /-- At a nonnegative time along a ray, the distance from its basepoint equals the time. -/
 theorem dist_rayExtension_base (γ : basedMinimizingRays p) {t : ℝ} (ht : 0 ≤ t) :
     dist p (rayExtension γ t) = t := by
-  simpa only [rayExtension_zero, zero_sub, abs_neg, abs_of_nonneg ht] using
-    dist_rayExtension γ (le_refl 0) ht
+  rw [dist_comm, rayExtension_def, dist_apply_of_mem_basedMinimizingRays γ.property,
+    Real.coe_toNNReal t ht]
 
 /-- The normalized distance from the basepoint to a point on a rescaled ray is its radius. -/
 theorem dist_rayExtension_zero_mul_div (γ η : basedMinimizingRays p)
