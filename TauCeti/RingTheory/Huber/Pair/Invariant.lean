@@ -46,7 +46,8 @@ spectrum by `G`, and of finite quotients of affinoid perfectoid spaces.
   the fixed subring.
 * `TauCeti.Huber.isTateRing_fixedPoints`: `Aᴳ` is a Tate ring, as an instance.
 * `TauCeti.Huber.powerBoundedSubring_fixedPoints`: `(Aᴳ)° = A° ∩ Aᴳ`.
-* `TauCeti.Huber.mem_powerBoundedSubring_fixedPoints`: elementwise, `x ∈ (Aᴳ)°` iff `x` is
+* `TauCeti.Huber.isPowerBounded_coe_fixedPoints_iff`,
+  `TauCeti.Huber.mem_powerBoundedSubring_fixedPoints`: elementwise, `x ∈ (Aᴳ)°` iff `x` is
   power-bounded in `A`.
 * `TauCeti.Huber.dvd_powerBoundedSubring_fixedPoints_iff`: divisibility in `(Aᴳ)°` by a unit of
   `A` is divisibility by it in `A°`.
@@ -138,9 +139,17 @@ theorem powerBoundedSubring_fixedPoints :
 
 variable {G} in
 /-- An invariant element is power-bounded in `Aᴳ` exactly when it is power-bounded in `A`. -/
+@[simp]
+theorem isPowerBounded_coe_fixedPoints_iff {x : FixedPoints.subring A G} :
+    IsPowerBounded x ↔ IsPowerBounded (x : A) :=
+  have ⟨_, hϖ, hmem⟩ := exists_isPseudoUniformizer_mem_fixedPoints (A := A) G
+  ((FixedPoints.subring A G).isPowerBounded_coe_iff hϖ hmem).symm
+
+variable {G} in
+/-- An invariant element lies in `(Aᴳ)°` exactly when it is power-bounded in `A`. -/
 theorem mem_powerBoundedSubring_fixedPoints {x : FixedPoints.subring A G} :
-    x ∈ powerBoundedSubring (FixedPoints.subring A G) ↔ IsPowerBounded (x : A) := by
-  simp [powerBoundedSubring_fixedPoints, mem_powerBoundedSubring]
+    x ∈ powerBoundedSubring (FixedPoints.subring A G) ↔ IsPowerBounded (x : A) :=
+  mem_powerBoundedSubring.trans isPowerBounded_coe_fixedPoints_iff
 
 variable {G} in
 /-- **Divisibility by a unit of `A` in `(Aᴳ)°`.** If `a ∈ (Aᴳ)°` is a unit of `A`, then `a ∣ b` in
