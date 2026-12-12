@@ -70,6 +70,13 @@ public section
 
 open LSeries Nat Filter Topology
 
+/-- Restricting the coefficients of an absolutely convergent Dirichlet series to any
+set of indices preserves absolute convergence. -/
+theorem LSeriesSummable.ite_zero {a : ℕ → ℂ} {s : ℂ} (ha : LSeriesSummable a s)
+    (P : ℕ → Prop) [DecidablePred P] : LSeriesSummable (fun n ↦ if P n then a n else 0) s := by
+  refine (Summable.indicator ha {n | P n}).congr fun n ↦ ?_
+  by_cases hn : P n <;> simp [LSeries.term, Set.indicator, hn]
+
 namespace TauCeti.LSeries
 
 variable {a c : ℕ → ℂ} {s : ℂ}
@@ -270,16 +277,7 @@ theorem LSeries_coprime_eq_mul_prod_of_recurrence
     refine Finset.prod_bij (fun p _ ↦ (p : ℕ)) (fun p hp ↦ Finset.mem_preimage.mp hp)
       (fun p _ q _ h ↦ Subtype.ext h) (fun p hp ↦ ⟨⟨p, Nat.prime_of_mem_primeFactors hp⟩,
         Finset.mem_preimage.mpr hp, rfl⟩) fun p hp ↦ ite_eq_right ((hT p).mp hp)
-  -- the coefficients prime to `Q` are bounded by those of `a`
-  have hsQ : LSeriesSummable (fun n ↦ if n.Coprime Q then a n else 0) s := by
-    refine Summable.of_norm_bounded hs.norm fun n ↦ ?_
-    rcases eq_or_ne n 0 with rfl | hn
-    · simp
-    rw [LSeries.term_of_ne_zero hn, LSeries.term_of_ne_zero hn]
-    split_ifs
-    · exact le_rfl
-    · rw [zero_div, norm_zero]
-      exact norm_nonneg _
+  have hsQ := hs.ite_zero (fun n ↦ n.Coprime Q)
   have H := (LSeries_eulerProduct_hasProd_of_recurrence h₁ hmul hrec hs).mul hfin
   refine (LSeries_coprime_eulerProduct_hasProd_of_recurrence h₁
     (fun hm hn _ _ hmn ↦ hmul hm hn hmn) (fun p hp _ ↦ hrec p hp) hsQ).unique

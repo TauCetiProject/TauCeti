@@ -16,9 +16,8 @@ import Mathlib.Analysis.Normed.Module.Connected
 import Mathlib.NumberTheory.EulerProduct.DirichletLSeries
 import Mathlib.NumberTheory.LSeries.Nonvanishing
 import TauCeti.NumberTheory.DirichletCharacter.Basic
-import TauCeti.NumberTheory.LSeries.EulerProduct
 import TauCeti.NumberTheory.ModularForms.LFunction.Basic
-import TauCeti.NumberTheory.ModularForms.LFunction.EulerProduct
+import TauCeti.NumberTheory.ModularForms.LFunction.Incomplete
 import TauCeti.NumberTheory.ModularForms.FiniteDimensional
 import TauCeti.NumberTheory.DirichletCharacter.LFunction.Completed.Imprimitive
 import TauCeti.Analysis.Analytic.IsolatedZeros
@@ -135,14 +134,6 @@ private theorem hasProd_mul_prod_mul_LFunction (f : Eigenform N k)
               (p : ℂ) ^ (-2 * s))) *
           LFunction (changeLevel hN (MulChar.ofUnitHom f.χ)) (2 * s - k + 1) *
           LFunction (ψ ^ 2) (2 * (2 * s - k + 1))) := by
-  have hsum := CuspForm.LSeriesSummable_qExpansion_coeff f.toCuspForm hs
-  rw [strictWidthInfty_Gamma1] at hsum
-  -- the coefficients prime to `Q` are those of `f` twisted by the trivial character modulo `Q`
-  have hsumQ : LSeriesSummable
-      (fun n ↦ if n.Coprime Q then (qExpansion 1 f.toCuspForm).coeff n else 0) s := by
-    convert LSeriesSummable_mul (1 : DirichletCharacter ℂ Q) hsum using 1
-    ext n
-    simp [one_natCast]
   have hw : 1 < (2 * s - k + 1).re := by
     simp only [Complex.add_re, Complex.sub_re, Complex.mul_re, Complex.intCast_re,
       Complex.one_re]
@@ -151,28 +142,15 @@ private theorem hasProd_mul_prod_mul_LFunction (f : Eigenform N k)
   have hw₂ : 1 < (2 * (2 * s - k + 1)).re := by
     simp only [Complex.mul_re, Complex.re_ofNat, Complex.im_ofNat, zero_mul, sub_zero]
     linarith
-  -- the coefficients of `f` satisfy the hypotheses of the general Euler product
-  have hmul : ∀ {m n : ℕ}, m ≠ 0 → n ≠ 0 → m.Coprime n →
-      (qExpansion 1 f.toCuspForm).coeff (m * n) =
-        (qExpansion 1 f.toCuspForm).coeff m * (qExpansion 1 f.toCuspForm).coeff n :=
-    fun _ _ hmn ↦ f.qExpansion_coeff_mul hf₁ hmn
-  have hrec : ∀ p : ℕ, p.Prime → ∀ r : ℕ,
-      (qExpansion 1 f.toCuspForm).coeff (p ^ (r + 2)) =
-        (qExpansion 1 f.toCuspForm).coeff p * (qExpansion 1 f.toCuspForm).coeff (p ^ (r + 1)) -
-          (MulChar.ofUnitHom f.χ : DirichletCharacter ℂ N) p * (p : ℂ) ^ (k - 1) *
-            (qExpansion 1 f.toCuspForm).coeff (p ^ r) :=
-    fun p hp r ↦ by simpa [mul_assoc] using f.qExpansion_coeff_prime_pow_add_two hf₁ hp r
-  rw [← TauCeti.LSeries.LSeries_coprime_eq_mul_prod_of_recurrence
-    (c := fun p ↦ (MulChar.ofUnitHom f.χ : DirichletCharacter ℂ N) p * (p : ℂ) ^ (k - 1)) hmul
-    (fun p hp r ↦ by simpa only [mul_assoc] using hrec p hp r) hsum (NeZero.ne Q),
-    LFunction_eq_LSeries _ hw, LFunction_eq_LSeries _ hw₂]
-  exact ((TauCeti.LSeries.LSeries_coprime_eulerProduct_hasProd_of_recurrence
-    (c := fun p ↦ (MulChar.ofUnitHom f.χ : DirichletCharacter ℂ N) p * (p : ℂ) ^ (k - 1)) hf₁
-    (fun hm hn _ _ hmn ↦ hmul hm hn hmn)
-    (fun p hp _ r ↦ by simpa only [mul_assoc] using hrec p hp r) hsumQ).mul
+  have hsum := CuspForm.LSeriesSummable_qExpansion_coeff f.toCuspForm hs
+  rw [strictWidthInfty_Gamma1] at hsum
+  have hremove := f.LSeries_coprime_eq_mul_prod hf₁ (NeZero.ne Q) hsum
+  simp only [eulerFactorDenom] at hremove
+  rw [← hremove, LFunction_eq_LSeries _ hw, LFunction_eq_LSeries _ hw₂]
+  exact ((f.LSeries_coprime_eulerProduct_hasProd hf₁ (hsum.ite_zero (fun n ↦ n.Coprime Q))).mul
     (DirichletCharacter.LSeries_eulerProduct_hasProd _ hw)).mul
     (DirichletCharacter.LSeries_eulerProduct_hasProd _ hw₂) |>.congr_fun
-    fun p ↦ by simp only [mul_assoc]
+    fun p ↦ by simp only [eulerFactorDenom, mul_assoc]
 
 omit [NeZero Q] in
 /-- The local factors of `hasProd_mul_prod_mul_LFunction` for `f` paired with `χ'_Q` and for `g`
