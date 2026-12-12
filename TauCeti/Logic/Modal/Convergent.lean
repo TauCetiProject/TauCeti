@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Data.Nat.Notation
-public import Mathlib.Logic.Relation
+public import TauCeti.Logic.Relation
 
 /-!
 # Relational powers and Geach convergence of Kripke frames
@@ -17,17 +16,19 @@ Geach formula `◇ʰ□ⁱp → □ʲ◇ᵏp` is valid on a frame exactly when t
 some world is reached from `y` in `i` steps and from `z` in `k` steps. This file develops the
 frame side of that correspondence, which mentions no formula.
 
-* `TauCeti.Modal.relPow R n` is the `n`-fold relational power of `R`, defined by composing `R`
-  on the left of `relPow R n`. `relPow_succ_iff` and `relPow_succ_iff'` split off the first and
-  the last step, and `relPow_add` splits a path at any point; these match the two ways an
-  iterated box or diamond, written with `Nat.iterate`, can be unfolded.
+Paths of a fixed length are measured by the relational power `Relation.relPow R n`.
+
 * `TauCeti.Modal.Convergent h i j k R` is `(h, i, j, k)`-convergence.
+* `TauCeti.Modal.convergent_iff_comp_le` restates it as an inclusion of relations: the converse of
+  `relPow R h` composed with `relPow R j` is contained in `relPow R i` composed with the converse
+  of `relPow R k`.
 * The parameters `(0, 1, 0, 0)`, `(0, 1, 2, 0)`, `(0, 0, 1, 1)`, `(1, 0, 1, 1)` and `(0, 1, 0, 1)`
   of the schemas T, 4, B, 5 and D give reflexivity, transitivity, symmetry, the euclidean
-  property and seriality.
+  property and seriality (`convergent_iff_refl`, `convergent_iff_trans`, `convergent_iff_symm`,
+  `convergent_iff_euclidean` and `convergent_iff_serial`).
 * `TauCeti.Modal.equivalence_iff_convergent`: the equivalence relations are exactly the frames
   convergent for the parameters of T and 5, through the characterisation of equivalence relations
-  as the reflexive euclidean relations.
+  as the reflexive euclidean relations, `Relation.equivalence_iff_refl_and_euclidean`.
 
 ## References
 
@@ -41,55 +42,11 @@ frame side of that correspondence, which mentions no formula.
 
 public section
 
+open Relation
+
 namespace TauCeti.Modal
 
-variable {W : Type*}
-
-/-- The `n`-fold relational power of `R`: `relPow R 0` is equality and `relPow R (n + 1) x z`
-holds when `R x y` and `relPow R n y z` for some `y`. So `relPow R n x y` says that `y` is
-reached from `x` in exactly `n` steps of `R`. -/
-def relPow (R : W → W → Prop) : ℕ → W → W → Prop
-  | 0 => Eq
-  | n + 1 => Relation.Comp R (relPow R n)
-
-variable {R : W → W → Prop} {m n : ℕ} {x y z : W}
-
-@[simp] theorem relPow_zero (R : W → W → Prop) : relPow R 0 = Eq := (rfl)
-
-theorem relPow_succ (R : W → W → Prop) (n : ℕ) :
-    relPow R (n + 1) = Relation.Comp R (relPow R n) := (rfl)
-
-/-- Zero steps relate a world only to itself. -/
-theorem relPow_zero_iff : relPow R 0 x y ↔ x = y := Iff.rfl
-
-/-- A path of `n + 1` steps is a first step followed by a path of `n` steps. -/
-theorem relPow_succ_iff : relPow R (n + 1) x z ↔ ∃ y, R x y ∧ relPow R n y z := Iff.rfl
-
-/-- One step of the power is one step of the relation. -/
-@[simp] theorem relPow_one (R : W → W → Prop) : relPow R 1 = R := by
-  rw [relPow_succ, relPow_zero]
-  exact Relation.comp_eq
-
-/-- A path of `m + n` steps splits into a path of `m` steps followed by one of `n` steps. -/
-theorem relPow_add (R : W → W → Prop) (m n : ℕ) :
-    relPow R (m + n) = Relation.Comp (relPow R m) (relPow R n) := by
-  induction m with
-  | zero => rw [Nat.zero_add, relPow_zero]; exact Relation.eq_comp.symm
-  | succ m ih => rw [Nat.succ_add, relPow_succ, ih, relPow_succ, Relation.comp_assoc]
-
-theorem relPow_add_iff : relPow R (m + n) x z ↔ ∃ y, relPow R m x y ∧ relPow R n y z := by
-  simp only [relPow_add, Relation.Comp]
-
-/-- A path of `n + 1` steps is a path of `n` steps followed by a last step. -/
-theorem relPow_succ' (R : W → W → Prop) (n : ℕ) :
-    relPow R (n + 1) = Relation.Comp (relPow R n) R := by
-  rw [relPow_add, relPow_one]
-
-theorem relPow_succ_iff' : relPow R (n + 1) x z ↔ ∃ y, relPow R n x y ∧ R y z := by
-  simp only [relPow_succ', Relation.Comp]
-
-theorem relPow_two_iff : relPow R 2 x z ↔ ∃ y, R x y ∧ R y z := by
-  rw [relPow_succ_iff', relPow_one]
+variable {W : Type*} {R : W → W → Prop}
 
 /-- `(h, i, j, k)`-convergence of a frame: if `y` is reached from `x` in `h` steps and `z` is
 reached from `x` in `j` steps, then some `u` is reached from `y` in `i` steps and from `z` in
@@ -97,71 +54,50 @@ reached from `x` in `j` steps, then some `u` is reached from `y` in `i` steps an
 def Convergent (h i j k : ℕ) (R : W → W → Prop) : Prop :=
   ∀ x y z, relPow R h x y → relPow R j x z → ∃ u, relPow R i y u ∧ relPow R k z u
 
+/-- Unfolds `(h, i, j, k)`-convergence to its defining statement about paths. -/
 theorem convergent_iff {h i j k : ℕ} :
     Convergent h i j k R ↔
       ∀ x y z, relPow R h x y → relPow R j x z → ∃ u, relPow R i y u ∧ relPow R k z u :=
   Iff.rfl
 
-/-- The witness provided by a convergent frame. -/
-theorem Convergent.exists_relPow {h i j k : ℕ} (hR : Convergent h i j k R)
-    (hy : relPow R h x y) (hz : relPow R j x z) : ∃ u, relPow R i y u ∧ relPow R k z u :=
-  hR x y z hy hz
+/-- `(h, i, j, k)`-convergence as an inclusion of relations: the converse of `relPow R h`
+followed by `relPow R j` is contained in `relPow R i` followed by the converse of `relPow R k`. -/
+theorem convergent_iff_comp_le {h i j k : ℕ} :
+    Convergent h i j k R ↔
+      Comp (flip (relPow R h)) (relPow R j) ≤ Comp (relPow R i) (flip (relPow R k)) :=
+  ⟨fun hR y z ⟨x, hy, hz⟩ => hR x y z hy hz, fun hR x y z hy hz => hR y z ⟨x, hy, hz⟩⟩
 
 /-- The parameters `(0, 1, 0, 0)` of the schema T, `□φ → φ`, give reflexivity. -/
-theorem convergent_zero_one_zero_zero_iff : Convergent 0 1 0 0 R ↔ ∀ x, R x x := by
-  simp only [convergent_iff, relPow_zero, relPow_one]
-  refine ⟨fun hR x => ?_, fun hR x y z hy hz => ⟨x, hy ▸ hR x, hz.symm⟩⟩
-  obtain ⟨u, hu, rfl⟩ := hR x x x rfl rfl
-  exact hu
+@[simp] theorem convergent_iff_refl : Convergent 0 1 0 0 R ↔ ∀ x, R x x := by
+  simp [convergent_iff_comp_le, Pi.le_def, Comp, flip]
 
 /-- The parameters `(0, 1, 2, 0)` of the schema 4, `□φ → □□φ`, give transitivity. -/
-theorem convergent_zero_one_two_zero_iff :
+@[simp] theorem convergent_iff_trans :
     Convergent 0 1 2 0 R ↔ ∀ x y z, R x y → R y z → R x z := by
-  simp only [convergent_iff, relPow_zero, relPow_one, relPow_two_iff]
-  refine ⟨fun hR x y z hxy hyz => ?_, fun hR x y z hy ⟨w, hxw, hwz⟩ => ⟨z, hy ▸ hR x w z hxw hwz,
-    rfl⟩⟩
-  obtain ⟨u, hu, rfl⟩ := hR x x z rfl ⟨y, hxy, hyz⟩
-  exact hu
+  simp only [convergent_iff_comp_le, relPow_zero, relPow_succ, comp_eq, Pi.le_def, Comp, flip,
+    exists_eq_left, exists_eq_right', le_Prop_eq, forall_exists_index, and_imp]
+  exact ⟨fun hR x y z => hR x z y, fun hR x z y => hR x y z⟩
 
 /-- The parameters `(0, 0, 1, 1)` of the schema B, `φ → □◇φ`, give symmetry. -/
-theorem convergent_zero_zero_one_one_iff : Convergent 0 0 1 1 R ↔ ∀ x y, R x y → R y x := by
-  simp only [convergent_iff, relPow_zero, relPow_one]
-  refine ⟨fun hR x y hxy => ?_, fun hR x y z hy hz => ⟨y, rfl, hy ▸ hR x z hz⟩⟩
-  obtain ⟨u, rfl, hu⟩ := hR x x y rfl hxy
-  exact hu
+@[simp] theorem convergent_iff_symm : Convergent 0 0 1 1 R ↔ ∀ x y, R x y → R y x := by
+  simp [convergent_iff_comp_le, Pi.le_def, Comp, flip]
 
 /-- The parameters `(1, 0, 1, 1)` of the schema 5, `◇φ → □◇φ`, give the euclidean property. -/
-theorem convergent_one_zero_one_one_iff :
+@[simp] theorem convergent_iff_euclidean :
     Convergent 1 0 1 1 R ↔ ∀ x y z, R x y → R x z → R y z := by
-  simp only [convergent_iff, relPow_zero, relPow_one]
-  refine ⟨fun hR x y z hxy hxz => ?_, fun hR x y z hy hz => ⟨y, rfl, hR x z y hz hy⟩⟩
-  obtain ⟨u, rfl, hu⟩ := hR x z y hxz hxy
-  exact hu
+  simp only [convergent_iff_comp_le, relPow_one, relPow_zero, eq_comp, Pi.le_def, Comp, flip,
+    le_Prop_eq, forall_exists_index, and_imp]
+  exact ⟨fun hR x y z hy hz => hR z y x hz hy, fun hR y z x hy hz => hR x z y hz hy⟩
 
 /-- The parameters `(0, 1, 0, 1)` of the schema D, `□φ → ◇φ`, say that every world has a
 successor. -/
-theorem convergent_zero_one_zero_one_iff : Convergent 0 1 0 1 R ↔ ∀ x, ∃ y, R x y := by
-  simp only [convergent_iff, relPow_zero, relPow_one]
-  refine ⟨fun hR x => ?_, fun hR x y z hy hz => ?_⟩
-  · obtain ⟨u, hu, -⟩ := hR x x x rfl rfl
-    exact ⟨u, hu⟩
-  · subst hy hz
-    obtain ⟨u, hu⟩ := hR x
-    exact ⟨u, hu, hu⟩
-
-/-- The equivalence relations are exactly the reflexive euclidean relations. -/
-theorem equivalence_iff_refl_and_euclidean :
-    Equivalence R ↔ (∀ x, R x x) ∧ ∀ x y z, R x y → R x z → R y z := by
-  refine ⟨fun hR => ⟨hR.refl, fun x y z hxy hxz => hR.trans (hR.symm hxy) hxz⟩,
-    fun ⟨hrefl, heucl⟩ => ?_⟩
-  have hsymm {x y : W} (hxy : R x y) : R y x := heucl x y x hxy (hrefl x)
-  exact ⟨hrefl, hsymm, fun hxy hyz => heucl _ _ _ (hsymm hxy) hyz⟩
+@[simp] theorem convergent_iff_serial : Convergent 0 1 0 1 R ↔ ∀ x, ∃ y, R x y := by
+  simp [convergent_iff_comp_le, Pi.le_def, Comp, flip]
 
 /-- The equivalence relations are exactly the frames convergent for the parameters `(0, 1, 0, 0)`
 of T and `(1, 0, 1, 1)` of 5. -/
 theorem equivalence_iff_convergent :
     Equivalence R ↔ Convergent 0 1 0 0 R ∧ Convergent 1 0 1 1 R := by
-  rw [equivalence_iff_refl_and_euclidean, convergent_zero_one_zero_zero_iff,
-    convergent_one_zero_one_one_iff]
+  rw [equivalence_iff_refl_and_euclidean, convergent_iff_refl, convergent_iff_euclidean]
 
 end TauCeti.Modal
