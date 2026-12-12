@@ -23,9 +23,11 @@ time of the sampled filtration, read through the time map, is a stopping time of
 filtration (`MeasureTheory.IsStoppingTime.map`), and stopping the sampled process at it gives the
 original process stopped at the mapped time (`MeasureTheory.stoppedValue_comp_of_ne_top`).
 Sampling at later times preserves stopping times (`MeasureTheory.IsStoppingTime.comp_of_le`).
-When the trim is sigma-finite at one time, sampling at or after that time gives a sigma-finite
-filtration (`MeasureTheory.Filtration.sigmaFiniteFiltration_comp_of_le`). Scaling the measure by a
-finite constant also preserves sigma-finiteness relative to a filtration.
+Sampling along a time map tending to infinity keeps the supremum of the filtration
+(`MeasureTheory.Filtration.iSup_comp_of_tendsto_atTop`). When the trim is sigma-finite at one
+time, sampling at or after that time gives a sigma-finite filtration
+(`MeasureTheory.Filtration.sigmaFiniteFiltration_comp_of_le`). Scaling the measure by a finite
+constant also preserves sigma-finiteness relative to a filtration.
 -/
 
 public section
@@ -70,6 +72,13 @@ theorem sigmaFiniteFiltration_comp_of_le {μ : Measure Ω} {ℱ : Filtration ι 
     have hni : ℱ n ≤ ℱ.comp hg i := by
       simpa only [comp_apply] using ℱ.mono (hn i)
     exact sigmaFiniteTrim_mono ((ℱ.comp hg).le i) hni
+
+/-- Sampling a filtration along a monotone time map that tends to infinity keeps its
+supremum. -/
+theorem iSup_comp_of_tendsto_atTop [(Filter.atTop : Filter κ).NeBot] (ℱ : Filtration ι m)
+    {τ : κ → ι} (hτ : Monotone τ) (hτ_top : Filter.Tendsto τ Filter.atTop Filter.atTop) :
+    ⨆ n, ℱ.comp hτ n = ⨆ i, ℱ i :=
+  ℱ.mono'.iSup_comp_tendsto_atTop hτ_top
 
 /-- Measurable events at a sampled index are those at its sampling time. -/
 @[simp]
