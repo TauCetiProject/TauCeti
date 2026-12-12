@@ -50,6 +50,8 @@ and every congruent self-embedding arises in this way (`CongruentEmbedding.exist
   simplices and their linear maps; `TauCeti.CongruentEmbedding.mk'` builds one without the
   surjectivity field, which follows from the weight condition; `TauCeti.CongruentEmbedding.ofPerm`
   is the embedding of a permutation.
+* `TauCeti.CongruentEmbedding.split`: the embedding that splits block `i` into `k i` parts of
+  equal weight.
 
 ## Main results
 
@@ -66,6 +68,8 @@ and every congruent self-embedding arises in this way (`CongruentEmbedding.exist
 * `TauCeti.CongruentEmbedding.injective_toLinearMap`: the map of a congruent embedding is
   injective.
 * `TauCeti.CongruentEmbedding.ext`: a congruent embedding is determined by its linear map.
+* `TauCeti.CongruentEmbedding.toLinearMap_split_div_sum`: the splitting embedding maps
+  `(k i / N)ᵢ`, where `N = ∑ j, k j`, to the centre of the simplex on `Fin N`.
 * `TauCeti.CongruentEmbedding.toLinearMap_mem_openStdSimplex_iff`,
   `TauCeti.CongruentEmbedding.toLinearMap_mem_singleParityCheckCode_iff`: congruent embeddings
   preserve and reflect the open simplex and its tangent space;

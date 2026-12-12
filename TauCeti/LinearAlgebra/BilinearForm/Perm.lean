@@ -82,8 +82,7 @@ theorem exists_eq_mul_sum_mul_of_forall_comp_perm (B : LinearMap.BilinForm K (ι
   · -- With at most one coordinate, a vector of coordinate sum `0` is `0`.
     refine ⟨0, fun u hu' v _ ↦ ?_⟩
     have : Subsingleton ι := ⟨fun i j ↦ by_contra fun h ↦ hne ⟨i, j, h⟩⟩
-    have hu0 : u = 0 := by
-      simpa only [singleParityCheckCode_eq_bot_of_subsingleton, Submodule.mem_bot] using hu'
+    have hu0 : u = 0 := eq_zero_of_mem_singleParityCheckCode hu'
     simp [hu0]
 
 end LinearMap.BilinForm

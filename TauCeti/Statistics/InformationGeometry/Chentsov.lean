@@ -39,30 +39,20 @@ The proof follows Chentsov.
   form at the centre of `S_n` is `a n` times the Fisher–Rao form.
 * For positive integers `k₁, …, k_m` with sum `N`, the congruent embedding
   `TauCeti.CongruentEmbedding.split` that splits block `i` into `kᵢ` equal parts maps the point
-  `(k₁ / N, …, k_m / N)` of `S_m` to the centre of `S_N`. By invariance of both forms, the form
+  `(k₁ / N, …, k_m / N)` of `S_m` to the centre of `S_N`
+  (`TauCeti.CongruentEmbedding.toLinearMap_split_div_sum`). By invariance of both forms, the form
   at this point is `a N` times the Fisher–Rao form. Equal parts `kᵢ = m'` give `a (m * m') = a m`
   for `m ≥ 2`, so all the constants `a n`, `n ≥ 2`, agree.
-* The points `(k₁ / N, …, k_m / N)` are dense in `S_m`
+* The points `(k₁ / N, …, k_m / N)` lie in `S_m`
+  (`TauCeti.natCast_div_sum_mem_openStdSimplex`) and are dense in it
   (`TauCeti.openStdSimplex_subset_closure_natCast_div_sum`), and both sides are continuous in the
   base point.
-
-## Main definitions
-
-* `TauCeti.CongruentEmbedding.split`: the congruent embedding of `S_m` into `S_N`, `N = ∑ kᵢ`,
-  that splits block `i` into `kᵢ` parts of equal weight.
 
 ## Main results
 
 * `TauCeti.exists_eq_smul_fisherRao_of_invariant`: Čencov's theorem for bilinear forms.
 * `TauCeti.exists_pos_eq_smul_fisherRao_of_invariant_metric`: the constant is positive for forms
   that are positive definite on the tangent spaces.
-* `LinearMap.BilinForm.exists_eq_mul_sum_mul_of_forall_comp_perm`: the permutation-invariant
-  bilinear forms on the vectors of coordinate sum `0`.
-* `TauCeti.CongruentEmbedding.toLinearMap_split_div_sum`: the splitting embedding maps
-  `(kᵢ / N)ᵢ` to the centre of `S_N`.
-* `TauCeti.natCast_div_sum_mem_openStdSimplex`,
-  `TauCeti.openStdSimplex_subset_closure_natCast_div_sum`: the points `(kᵢ / ∑ⱼ kⱼ)ᵢ` with
-  positive integers `kᵢ` lie in the open simplex and are dense in it.
 
 ## References
 
@@ -99,8 +89,7 @@ private theorem exists_eq_mul_fisherRao_const
       h n (fun _ ↦ (n : ℝ)⁻¹) u v = a * fisherRao (fun _ ↦ (n : ℝ)⁻¹) u v := by
   rcases n.eq_zero_or_pos with rfl | hn
   · exact ⟨0, fun u hu v _ ↦ by
-      have hu0 : u = 0 := by
-        simpa only [singleParityCheckCode_eq_bot_of_subsingleton, Submodule.mem_bot] using hu
+      have hu0 : u = 0 := eq_zero_of_mem_singleParityCheckCode hu
       rw [hu0, map_zero, LinearMap.zero_apply, zero_mul]⟩
   have hn' : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.2 hn.ne'
   have hc : (fun _ : Fin n ↦ (n : ℝ)⁻¹) ∈ openStdSimplex ℝ (Fin n) :=
@@ -131,8 +120,7 @@ private theorem eq_mul_fisherRao_natCast_div_sum
     h m (fun i ↦ (k i : ℝ) / (∑ j, k j : ℕ)) u v =
       a * fisherRao (fun i ↦ (k i : ℝ) / (∑ j, k j : ℕ)) u v := by
   rcases m.eq_zero_or_pos with rfl | hm
-  · have hu0 : u = 0 := by
-      simpa only [singleParityCheckCode_eq_bot_of_subsingleton, Submodule.mem_bot] using hu
+  · have hu0 : u = 0 := eq_zero_of_mem_singleParityCheckCode hu
     rw [hu0, map_zero, LinearMap.zero_apply,
       fisherRao_zero_left, mul_zero]
   have : NeZero m := ⟨hm.ne'⟩
@@ -193,8 +181,7 @@ theorem exists_eq_smul_fisherRao_of_invariant
   rcases lt_or_ge m 2 with hm | hm
   · -- For `m ≤ 1` the only tangent vector is `0`.
     have : Subsingleton (Fin m) := Fin.subsingleton_iff_le_one.2 (by omega)
-    have hu0 : u = 0 := by
-      simpa only [singleParityCheckCode_eq_bot_of_subsingleton, Submodule.mem_bot] using hu
+    have hu0 : u = 0 := eq_zero_of_mem_singleParityCheckCode hu
     simp [hu0]
   have : NeZero m := ⟨by omega⟩
   -- The two sides are continuous in `p` and agree at the points `(k i / ∑ j, k j)ᵢ`.

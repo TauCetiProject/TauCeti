@@ -74,6 +74,12 @@ theorem singleParityCheckCode_eq_bot_of_subsingleton [Semiring R] [Fintype ι] [
   · rintro rfl
     simp
 
+variable {R ι} in
+/-- A word in the single-parity-check code with at most one coordinate is zero. -/
+theorem eq_zero_of_mem_singleParityCheckCode [Semiring R] [Fintype ι] [Subsingleton ι]
+    {u : ι → R} (hu : u ∈ singleParityCheckCode R ι) : u = 0 := by
+  simpa only [singleParityCheckCode_eq_bot_of_subsingleton, Submodule.mem_bot] using hu
+
 /-- The dual of the repetition code is the single-parity-check code. -/
 @[simp]
 theorem euclideanDual_repetitionCode [CommSemiring R] [Fintype ι] :
