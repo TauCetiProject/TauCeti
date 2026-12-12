@@ -576,6 +576,19 @@ theorem integrable_of_logarithmicEnergy_ne_top {V : ℝ → ℝ} (hV : Measurabl
   simp only [Pi.add_apply, logarithmicConfinement_def]
   ring
 
+/-- When the confinement is bounded below, a finite measure against which `V` is integrable
+integrates the logarithmic moment `log (1 + |x|)`. -/
+theorem integrable_log_one_add_abs_of_le_logarithmicConfinement {V : ℝ → ℝ} {b : ℝ}
+    (hb : ∀ x, b ≤ logarithmicConfinement V x) {μ : Measure ℝ} [IsFiniteMeasure μ]
+    (hV : Integrable V μ) : Integrable (fun x ↦ Real.log (1 + |x|)) μ := by
+  refine ((hV.div_const 2).sub (integrable_const b)).mono'
+    continuous_log_one_add_abs.aestronglyMeasurable (Eventually.of_forall fun x ↦ ?_)
+  have h0 : 0 ≤ Real.log (1 + |x|) := Real.log_nonneg (by linarith [abs_nonneg x])
+  have hx := hb x
+  rw [logarithmicConfinement_def] at hx
+  rw [Real.norm_eq_abs, abs_of_nonneg h0, Pi.sub_apply]
+  linarith
+
 /-- Under a measure of finite weighted energy, collisions `x = y` are null for `μ ⊗ μ`. -/
 theorem ae_fst_ne_snd_of_logarithmicEnergy_ne_top {V : ℝ → ℝ} {μ : ProbabilityMeasure ℝ}
     (hμ : logarithmicEnergy V μ ≠ ⊤) : ∀ᵐ z ∂(μ.prod μ).toMeasure, z.1 ≠ z.2 := by
@@ -694,6 +707,19 @@ theorem logarithmicEnergy_lt_top_of_isMinOn {V : ℝ → ℝ} (hV : Measurable V
     logarithmicEnergy V μ < ⊤ := by
   obtain ⟨ν, hν⟩ := exists_logarithmicEnergy_lt_top hV
   exact (isMinOn_iff.mp hμ ν (mem_univ ν)).trans_lt hν
+
+/-- Conversely to `TauCeti.Probability.integrable_log_abs_sub_of_logarithmicEnergy_ne_top`, when
+the energy kernel is bounded below, a measure without atoms whose potential and pair logarithm are
+integrable has finite weighted energy. -/
+theorem logarithmicEnergy_ne_top_of_integrable {V : ℝ → ℝ} {μ : ProbabilityMeasure ℝ}
+    [NullSingletonClass μ.toMeasure] {a : ℝ}
+    (ha : ∀ z, (a : EReal) ≤ logarithmicEnergyKernel V z) (hV : Integrable V μ.toMeasure)
+    (hlog : Integrable (fun z : ℝ × ℝ ↦ Real.log |z.1 - z.2|) (μ.toMeasure.prod μ.toMeasure)) :
+    logarithmicEnergy V μ ≠ ⊤ := by
+  rw [logarithmicEnergy_eq_integral_sub μ ha hV
+    (by rw [ProbabilityMeasure.toMeasure_prod]; exact hlog)
+    (by rw [ProbabilityMeasure.toMeasure_prod]; exact Measure.ae_fst_ne_snd_prod _ _)]
+  exact EReal.coe_ne_top _
 
 /-- The energy attains a finite global minimum for a lower semicontinuous confining potential. -/
 theorem exists_isMinOn_logarithmicEnergy {V : ℝ → ℝ} (hV : LowerSemicontinuous V)

@@ -152,6 +152,12 @@ theorem absoluteRamificationIndex_lt_sub_one_mul_succ :
     absoluteRamificationIndex K p < (p - 1) * (absoluteRamificationIndex K p + 1) :=
   absoluteRamificationIndex_lt_sub_one_mul_of_lt (Nat.lt_succ_self _)
 
+variable {K p} in
+/-- A unit filtration depth satisfying the exponential convergence bound is at least one. -/
+theorem one_le_of_absoluteRamificationIndex_lt_sub_one_mul {i : ℕ}
+    (h : absoluteRamificationIndex K p < (p - 1) * i) : 1 ≤ i :=
+  Nat.pos_of_mul_pos_left ((Nat.zero_le _).trans_lt h)
+
 /-- In a finite extension `K/ℚ_[p]`, the normalized valuation of a nonzero natural number is the
 absolute ramification index times its `p`-adic valuation. -/
 theorem natCastValuation_eq_absoluteRamificationIndex_mul_padicValNat

@@ -20,6 +20,9 @@ point, summing the integrals of a nonnegative function over the sets costs at mo
 times its integral. For sets of uniformly bounded measure, this also controls the sum of
 powers of local `L¹` masses by a single global moment. In particular, one can count the
 sets on which the integral of a product is large but one of its factors is bounded.
+In particular, the right intervals at separated points have overlap at most one, so the sum of
+their integrals is bounded by the integral over the enclosing interval
+(`Finset.sum_integral_Ioc_add_le_of_nonneg`).
 
 Conversely, the integral of a nonnegative function over a set covered by finitely many sets is
 at most the sum of its integrals over them
@@ -35,6 +38,30 @@ public section
 
 open Finset Set
 open scoped ENNReal NNReal
+
+namespace Finset
+
+open MeasureTheory
+
+/-- The real integrals of a nonnegative integrable function over the right intervals at separated
+points in `[a, b]` sum to at most its integral over `[a, b + δ]`. Nonnegativity and
+integrability are only required on the latter interval. -/
+theorem sum_integral_Ioc_add_le_of_nonneg {ι : Type*} (s : Finset ι) (x : ι → ℝ)
+    {a b δ : ℝ} (hx : ∀ i ∈ s, x i ∈ Set.Icc a b)
+    (hsep : ∀ i ∈ s, ∀ j ∈ s, i ≠ j → δ ≤ |x i - x j|)
+    {g : ℝ → ℝ} {μ : Measure ℝ} (hg : IntegrableOn g (Set.Icc a (b + δ)) μ)
+    (hg₀ : 0 ≤ᵐ[μ.restrict (Set.Icc a (b + δ))] g) :
+    ∑ i ∈ s, ∫ t in Set.Ioc (x i) (x i + δ), g t ∂μ ≤ ∫ t in Set.Icc a (b + δ), g t ∂μ := by
+  have hsub (i) (hi : i ∈ s) : Set.Ioc (x i) (x i + δ) ⊆ Set.Icc a (b + δ) :=
+    Set.Ioc_subset_Icc_self.trans (Set.Icc_subset_Icc (hx i hi).1 (add_le_add_left (hx i hi).2 δ))
+  have hnonneg (i) (hi : i ∈ s) := ae_restrict_of_ae_restrict_of_subset (hsub i hi) hg₀
+  apply (ENNReal.ofReal_le_ofReal_iff (integral_nonneg_of_ae hg₀)).mp
+  rw [ENNReal.ofReal_sum_of_nonneg (fun i hi ↦ integral_nonneg_of_ae (hnonneg i hi)),
+    ofReal_integral_eq_lintegral_ofReal hg hg₀]
+  refine (le_of_eq (sum_congr rfl fun i hi ↦ ?_)).trans (s.sum_lintegral_Ioc_add_le x hx hsep _)
+  exact ofReal_integral_eq_lintegral_ofReal (hg.mono_set (hsub i hi)) (hnonneg i hi)
+
+end Finset
 
 namespace MeasureTheory
 

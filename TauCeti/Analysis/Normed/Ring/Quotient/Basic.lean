@@ -192,11 +192,11 @@ algebra homomorphism `f : A → B` induces an isomorphism of topological algebra
 `A ⧸ ker f ≃ B`. Its inverse is continuous by the open mapping theorem; it need not be an
 isometry. -/
 noncomputable def quotientKerEquivOfSurjective (f : A →A[𝕜] B) (hf : Function.Surjective f) :
-    (A ⧸ RingHom.ker f) ≃A[𝕜] B where
+    (A ⧸ RingHom.ker (f : A →+* B)) ≃A[𝕜] B where
   toAlgEquiv := Ideal.quotientKerAlgEquivOfSurjective (f := (f : A →ₐ[𝕜] B)) hf
   continuous_toFun := continuous_quotientKerAlgEquivOfSurjective f hf
   continuous_invFun := by
-    let e : (A ⧸ RingHom.ker f) ≃ₗ[𝕜] B :=
+    let e : (A ⧸ RingHom.ker (f : A →+* B)) ≃ₗ[𝕜] B :=
       (Ideal.quotientKerAlgEquivOfSurjective (f := (f : A →ₐ[𝕜] B)) hf).toLinearEquiv
     have he : Continuous e := by
       have h := continuous_quotientKerAlgEquivOfSurjective f hf
