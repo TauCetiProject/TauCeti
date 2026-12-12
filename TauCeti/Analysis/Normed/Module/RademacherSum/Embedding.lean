@@ -8,7 +8,8 @@ module
 public import TauCeti.Analysis.Normed.Module.RademacherSum.Contraction
 public import Mathlib.MeasureTheory.Function.LpSpace.Basic
 public import Mathlib.Probability.UniformOn
-import Mathlib.MeasureTheory.Integral.Bochner.SumMeasure
+import Mathlib.Topology.Algebra.Module.FiniteDimension
+import TauCeti.Probability.Distributions.Uniform.Finite.Basic
 
 /-!
 # Embedding finite supremum spaces by randomization
@@ -54,8 +55,7 @@ theorem norm_toLp_sum_units_smul (hp0 : p ≠ 0) (hp : p ≠ ∞) (x : ι → E)
     ENNReal.toReal_ofReal (by positivity), rademacherMoment_def]
   simp only [one_div]
   congr 1
-  rw [integral_fintype Integrable.of_finite, expect_eq_sum_div_card]
-  simp [measureReal_def, uniformOn_univ, div_eq_mul_inv, mul_comm, mul_sum]
+  exact Probability.integral_uniformOn_univ_eq_expect _
 
 private def rademacherSummand (p : ℝ≥0∞) (x : ι → E) (i : ι) :
     Lp E p (uniformOn (Set.univ : Set (ι → ℤˣ))) :=
@@ -73,23 +73,24 @@ private theorem coeFn_rademacherSummand (x : ι → E) (i : ι) :
 def rademacherSynthesis (p : ℝ≥0∞) [Fact (1 ≤ p)] (x : ι → E) :
     PiLp ∞ (fun _ : ι ↦ ℝ) →L[ℝ]
       Lp E p (uniformOn (Set.univ : Set (ι → ℤˣ))) :=
-  ∑ i, (PiLp.proj ∞ (fun _ : ι ↦ ℝ) i).smulRight
-    (rademacherSummand p x i)
+  (Fintype.linearCombination ℝ (rademacherSummand p x)).toContinuousLinearMap.comp
+    (PiLp.continuousLinearEquiv ∞ ℝ (fun _ : ι ↦ ℝ)).toContinuousLinearMap
 
 omit [DecidableEq ι] in
 /-- Synthesis has the expected random-sum representative. -/
 theorem coeFn_rademacherSynthesis (x : ι → E) (a : PiLp ∞ (fun _ : ι ↦ ℝ)) :
     rademacherSynthesis p x a =ᵐ[uniformOn (Set.univ : Set (ι → ℤˣ))]
       fun ε : ι → ℤˣ ↦ ∑ i, ε i • (a i • x i) := by
-  simp only [rademacherSynthesis, sum_apply,
-    ContinuousLinearMap.smulRight_apply, PiLp.proj_apply]
+  simp only [rademacherSynthesis, ContinuousLinearMap.comp_apply,
+    LinearMap.coe_toContinuousLinearMap', ContinuousLinearEquiv.coe_coe,
+    PiLp.continuousLinearEquiv_apply, Fintype.linearCombination_apply]
   have hsum : ⇑(∑ i, a i • rademacherSummand p x i) =ᵐ[
       uniformOn (Set.univ : Set (ι → ℤˣ))]
       fun ε ↦ ∑ i, a i • rademacherSummand p x i ε := by
     filter_upwards [Lp.coeFn_linearCombination
-      (Finsupp.equivFunOnFinite.symm a.ofLp) (rademacherSummand p x)] with ε hε
-    simpa [Finsupp.linearCombination_apply, Finsupp.sum_fintype,
-      Finset.sum_apply, Pi.smul_apply] using hε
+      ((Finsupp.linearEquivFunOnFinite ℝ ℝ ι).symm a.ofLp) (rademacherSummand p x)] with ε hε
+    simpa only [Finsupp.linearCombination_eq_fintype_linearCombination_apply,
+      Fintype.linearCombination_apply, Finset.sum_apply, Pi.smul_apply] using hε
   filter_upwards [hsum, (Filter.eventually_all).2
     (fun i ↦ coeFn_rademacherSummand (p := p) x i)] with ε hsum hx
   rw [hsum]
@@ -147,14 +148,13 @@ theorem mul_norm_le_norm_rademacherSynthesis_apply (hp : p ≠ ∞) (x : ι → 
     {θ : ℝ≥0} (hx : ∀ i, (θ : ℝ) ≤ ‖x i‖)
     (a : PiLp ∞ (fun _ : ι ↦ ℝ)) :
     (θ : ℝ) * ‖a‖ ≤ ‖rademacherSynthesis p x a‖ := by
-  rcases eq_or_lt_of_le θ.coe_nonneg with hθ | hθ
-  · simp [← hθ]
-  rw [mul_comm, ← le_div_iff₀ hθ, PiLp.norm_eq_ciSup]
-  rcases isEmpty_or_nonempty ι with hι | hι
-  · simpa using div_nonneg (norm_nonneg (rademacherSynthesis p x a)) hθ.le
-  refine ciSup_le fun i ↦ (le_div_iff₀ hθ).2 ?_
-  exact (mul_le_mul_of_nonneg_left (hx i) (norm_nonneg _)).trans
-    (norm_mul_norm_le_norm_rademacherSynthesis_apply hp x a i)
+  have h : ‖((θ : ℝ) • a).ofLp‖ ≤ ‖rademacherSynthesis p x a‖ :=
+    (pi_norm_le_iff_of_nonneg (norm_nonneg _)).2 fun i ↦ by
+      simpa only [PiLp.smul_apply, norm_smul, Real.norm_eq_abs, abs_of_nonneg θ.coe_nonneg,
+        mul_comm] using
+        (mul_le_mul_of_nonneg_left (hx i) (norm_nonneg (a i))).trans
+          (norm_mul_norm_le_norm_rademacherSynthesis_apply hp x a i)
+  simpa only [PiLp.norm_ofLp, norm_smul, Real.norm_eq_abs, abs_of_nonneg θ.coe_nonneg] using h
 
 omit [DecidableEq ι] in
 /-- A positive lower bound on the vectors gives a quantitative linear embedding into

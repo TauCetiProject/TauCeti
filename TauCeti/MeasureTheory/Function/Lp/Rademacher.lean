@@ -72,8 +72,9 @@ theorem exists_rademacherEmbedding_Lp (hp : p ≠ ∞) (d : ι → Lp E p μ)
     have hsum : ⇑(∑ i, ε i • (a i • d i)) =ᵐ[μ]
         fun ω ↦ ∑ i, ε i • (a i • d i ω) := by
       filter_upwards [Lp.coeFn_linearCombination
-        (Finsupp.equivFunOnFinite.symm (fun i ↦ ((ε i : ℤ) : ℝ) * a i)) d] with ω hω
-      simpa [Finsupp.linearCombination_apply, Finsupp.sum_fintype,
+        ((Finsupp.linearEquivFunOnFinite ℝ ℝ ι).symm (fun i ↦ ((ε i : ℤ) : ℝ) * a i)) d] with ω hω
+      simpa [Finsupp.linearCombination_eq_fintype_linearCombination_apply,
+        Fintype.linearCombination_apply,
         Finset.sum_apply, Pi.smul_apply, mul_smul, Int.cast_smul_eq_zsmul,
         Units.smul_def] using hω
     rw [hTa]
