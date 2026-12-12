@@ -217,6 +217,7 @@ theorem isSymplectomorphism_complexEuclideanEquivRealProd_symm :
   simp [Complex.mul_im]
   ring
 
+omit [Fintype ι] in
 /-- The identification `(x, y) ↦ x + i y` carries the product complex structure
 `J₀(x, y) = (-y, x)` of the doubled real space to multiplication by `i`. -/
 theorem isComplexLinearMap_complexEuclideanEquivRealProd_symm :

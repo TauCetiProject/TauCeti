@@ -283,7 +283,7 @@ theorem complexCoords_apply {n : ℕ} (b : OrthonormalBasis (Fin (2 * n)) ℝ V)
   simp only [complexCoords, LinearEquiv.trans_apply, LinearIsometryEquiv.coe_toLinearEquiv,
     LinearIsometryEquiv.trans_apply, WithLp.coe_linearEquiv]
   rw [TauCeti.complexEuclideanRealLinearIsometryEquiv_symm_apply, b.repr_apply_apply,
-    b.repr_apply_apply]
+    b.repr_apply_apply, TauCeti.complexRealIndexEquiv_apply, TauCeti.complexRealIndexEquiv_apply]
 
 /-- The inverse of `complexCoords` sends `z` to `∑ⱼ (re zⱼ) b (2 * j) + (im zⱼ) b (2 * j + 1)`. -/
 theorem complexCoords_symm_apply {n : ℕ} (b : OrthonormalBasis (Fin (2 * n)) ℝ V)
