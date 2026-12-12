@@ -57,7 +57,7 @@ theorem IsPLOn.dimH_image_le (hf : IsPLOn f s) :
   obtain ⟨d, hd, _⟩ := ENNReal.lt_iff_exists_nnreal_btwn.mp (lt_top_iff_ne_top.mpr htop)
   have hsep := isSeparable_of_hausdorffMeasure_ne_top
     ((hausdorffMeasure_of_dimH_lt hd).trans_ne ENNReal.zero_ne_top)
-  letI : TopologicalSpace.SecondCountableTopology s := hsep.secondCountableTopology
+  have : SecondCountableTopology s := hsep.secondCountableTopology
   choose! V hV hpiece using isPLOn_iff.mp hf
   let U : s → Set s := fun x => Subtype.val ⁻¹' V x.val
   have hU : ∀ x : s, U x ∈ 𝓝 x := fun x =>
