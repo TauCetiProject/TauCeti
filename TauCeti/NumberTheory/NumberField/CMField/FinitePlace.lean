@@ -12,6 +12,7 @@ public import TauCeti.NumberTheory.NumberField.FinitePlace.Transport
 public import TauCeti.RingTheory.DedekindDomain.HeightOneSpectrumAction
 import Mathlib.RingTheory.DedekindDomain.Factorization
 import TauCeti.NumberTheory.NumberField.CMField.Inertia
+import TauCeti.Logic.Function.Involutive
 import TauCeti.NumberTheory.NumberField.Ideal.DegreeOne
 import TauCeti.RingTheory.DedekindDomain.Ideal.Basic
 import TauCeti.RingTheory.Ideal.Norm.AbsNorm
@@ -56,6 +57,8 @@ places `w` with `conj w ≠ w` lie above the places of the maximal real subfield
   `IsDedekindDomain.HeightOneSpectrum.preimage_conjPlace_compl_pair`: `{w, w.conjPlace}` and its
   complement are stable under `conjPlace`.
 * `Set.Finite.union_preimage_conjPlace`: if `S` is finite, then `S ∪ conjPlace ⁻¹' S` is finite.
+* `IsDedekindDomain.HeightOneSpectrum.exists_superset_disjoint_preimage_conjPlace`: a set of
+  places disjoint from its conjugate lies in one holding a place of every split pair.
 * `IsDedekindDomain.HeightOneSpectrum.asIdeal_conjPlace`: the prime ideal of `conj w` is
   `complexConj E • w.asIdeal`.
 * `IsDedekindDomain.HeightOneSpectrum.absNorm_asIdeal_conjPlace`: a finite place and its conjugate
@@ -174,6 +177,13 @@ theorem preimage_conjPlace_compl_pair (w : HeightOneSpectrum (𝓞 E)) :
 theorem _root_.Set.Finite.union_preimage_conjPlace {S : Set (HeightOneSpectrum (𝓞 E))}
     (hS : S.Finite) : (S ∪ conjPlace ⁻¹' S).Finite :=
   hS.union (hS.preimage (Function.Involutive.injective conjPlace_conjPlace).injOn)
+
+/-- A set `S` of finite places disjoint from its conjugate lies in a set `T` disjoint from its
+conjugate that contains a place of every pair `{w, conj w}` with `conj w ≠ w`. -/
+theorem exists_superset_disjoint_preimage_conjPlace {S : Set (HeightOneSpectrum (𝓞 E))}
+    (hS : Disjoint S (conjPlace ⁻¹' S)) :
+    ∃ T, S ⊆ T ∧ Disjoint T (conjPlace ⁻¹' T) ∧ ∀ w ∉ T ∪ conjPlace ⁻¹' T, w.conjPlace = w :=
+  Function.Involutive.exists_superset_disjoint_preimage conjPlace_conjPlace hS
 
 /-- The prime ideal of `conj w` is `complexConj E • w.asIdeal`. -/
 @[simp]

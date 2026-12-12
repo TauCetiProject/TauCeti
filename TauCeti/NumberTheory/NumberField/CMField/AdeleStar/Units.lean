@@ -68,27 +68,6 @@ theorem exists_unitary_integralAdeles_of_integralUnits (x : integralUnits (𝓞 
   have hz : Unitary.toUnits z = u := Units.ext (Unitary.val_toUnits_apply z)
   exact ⟨z, hz ▸ hu⟩
 
-open Classical in
-/-- A set `S` of finite places disjoint from its conjugate lies in a set `T` disjoint from its
-conjugate that contains a place of every pair `{w, conj w}` with `conj w ≠ w`. -/
-private theorem exists_superset_disjoint_preimage_conjPlace {S : Set (HeightOneSpectrum (𝓞 E))}
-    (hS : Disjoint S (HeightOneSpectrum.conjPlace ⁻¹' S)) :
-    ∃ T, S ⊆ T ∧ Disjoint T (HeightOneSpectrum.conjPlace ⁻¹' T) ∧
-      ∀ w ∉ T ∪ HeightOneSpectrum.conjPlace ⁻¹' T, w.conjPlace = w := by
-  -- `w` is in `T` when it is in `S`, or when neither `w` nor `conj w` is and `w` comes first.
-  refine ⟨{w | w.conjPlace ≠ w ∧ (w ∈ S ∨ w.conjPlace ∉ S ∧ WellOrderingRel w w.conjPlace)},
-    fun w hw ↦ ⟨fun h ↦ Set.disjoint_left.mp hS hw (by rwa [Set.mem_preimage, h]), .inl hw⟩,
-    Set.disjoint_left.mpr fun w hw hcw ↦ ?_, fun w hw ↦ ?_⟩
-  · simp only [Set.mem_preimage, Set.mem_ofPred_eq, HeightOneSpectrum.conjPlace_conjPlace] at hw hcw
-    have : w ∈ S → w.conjPlace ∉ S := fun h ↦ hS.notMem_of_mem_left h
-    have := asymm (r := WellOrderingRel) (a := w) (b := w.conjPlace)
-    grind
-  · by_contra h
-    simp only [Set.mem_union, Set.mem_preimage, Set.mem_ofPred_eq,
-      HeightOneSpectrum.conjPlace_conjPlace] at hw
-    have := trichotomous_of WellOrderingRel w w.conjPlace
-    grind
-
 /-- **A finite adele of integral unit norm is a unitary adele times an integral unit.** Let `S`
 be a set of finite places disjoint from its conjugate and `b` a finite adele with `b conj b` a unit
 at every finite place. Then `b = u a` with `u conj u = 1` and `a` a unit of the integral finite
@@ -98,7 +77,7 @@ theorem exists_unitary_mul_unit {S : Set (HeightOneSpectrum (𝓞 E))}
     (hb : ∀ w, Valued.v ((b * star b) w) = 1) :
     ∃ (u : unitary 𝔸ᶠ[E]) (a : (integralAdeles (𝓞 E) E)ˣ),
       b = u * (a : 𝔸ᶠ[E]) ∧ indicatorOne S * (a : 𝔸ᶠ[E]) = indicatorOne S := by
-  obtain ⟨T, hST, hT, hfix⟩ := exists_superset_disjoint_preimage_conjPlace hS
+  obtain ⟨T, hST, hT, hfix⟩ := HeightOneSpectrum.exists_superset_disjoint_preimage_conjPlace hS
   -- `e`, `conj e` and `d = 1 - e - conj e` are the indicators of `T`, `conj T` and the rest.
   set e : 𝔸ᶠ[E] := indicatorOne T
   have he : e * e = e := (isIdempotentElem_indicatorOne T).eq
