@@ -227,8 +227,8 @@ theorem integral_unitsPiMultHaar_gamma (x : ℝ) :
     ∫ a : (Φ → ℂ)ˣ, complexUnitsGammaWeight m (ContinuousMulEquiv.piUnits a) *
       (∏ τ, ‖(ContinuousMulEquiv.piUnits a τ : ℂ)‖ ^ 2) ^ x ∂unitsPiMultHaar Φ =
         complexUnitsGammaIntegral m x := by
-  rw [complexUnitsGammaIntegral_def, ← (measurePreserving_unitsPiMeasurableEquiv Φ).integral_comp'
-    (fun b ↦ complexUnitsGammaWeight m b * (∏ τ, ‖(b τ : ℂ)‖ ^ 2) ^ x), coe_unitsPiMeasurableEquiv]
+  rw [complexUnitsGammaIntegral_def, ← (measurePreserving_piUnits Φ).integral_comp'
+    (fun b ↦ complexUnitsGammaWeight m b * (∏ τ, ‖(b τ : ℂ)‖ ^ 2) ^ x), MeasurableEquiv.coe_piUnits]
 
 /-- **The gamma integral on `(Φ → ℂ)ˣ` against any Haar measure.** For a left-invariant measure
 `μ` on `(Φ → ℂ)ˣ` that is finite on compacts, the integral of the gamma integrand is
@@ -250,9 +250,9 @@ theorem integrable_units_pi_gamma (μ : Measure (Φ → ℂ)ˣ) [IsFiniteMeasure
       (∏ τ, ‖(ContinuousMulEquiv.piUnits a τ : ℂ)‖ ^ 2) ^ x) μ := by
   rw [Measure.isMulLeftInvariant_eq_smul μ (unitsPiMultHaar Φ)]
   refine Integrable.smul_measure_nnreal ?_
-  rw [← coe_unitsPiMeasurableEquiv]
-  exact ((measurePreserving_unitsPiMeasurableEquiv Φ).integrable_comp_emb
-    (unitsPiMeasurableEquiv Φ).measurableEmbedding).2
+  rw [← MeasurableEquiv.coe_piUnits]
+  exact ((measurePreserving_piUnits Φ).integrable_comp_emb
+    MeasurableEquiv.piUnits.measurableEmbedding).2
       (integrable_complexUnitsGammaWeight_mul_rpow hx)
 
 end PiUnits

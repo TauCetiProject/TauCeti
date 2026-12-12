@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Topology.Metrizable.CompletelyMetrizable
 public import TauCeti.MeasureTheory.Measure.Haar.ArchimedeanMultHaar
 
 /-!
@@ -22,12 +23,11 @@ multiple `Measure.haarScalarFactor μ (unitsPiMultHaar Φ) • unitsPiMultHaar �
 
 * `TauCeti.unitsPiMultHaar Φ`: the product of the Haar measures of the factors, carried to
   `(Φ → ℂ)ˣ`. It is a Haar measure (`TauCeti.isHaarMeasure_unitsPiMultHaar`).
-* `TauCeti.unitsPiMeasurableEquiv Φ`: `ContinuousMulEquiv.piUnits` as a measurable equivalence.
 
 ## Main results
 
-* `TauCeti.measurePreserving_unitsPiMeasurableEquiv`: the measurable equivalence
-  `TauCeti.unitsPiMeasurableEquiv Φ` underlying `piUnits` is measure preserving from
+* `TauCeti.measurePreserving_piUnits`: the measurable equivalence `MeasurableEquiv.piUnits`
+  (from `TauCeti.MeasureTheory.Constructions.Polish.Units`) is measure preserving from
   `unitsPiMultHaar Φ` to the product measure, so integrals, integrability and almost-everywhere
   statements transfer along it with Mathlib's `MeasurePreserving` API.
 
@@ -56,31 +56,15 @@ theorem unitsPiMultHaar_def : unitsPiMultHaar Φ = (Measure.pi fun _ : Φ ↦ co
 instance isHaarMeasure_unitsPiMultHaar : (unitsPiMultHaar Φ).IsHaarMeasure :=
   ContinuousMulEquiv.isHaarMeasure_map _ _
 
-/-- `ContinuousMulEquiv.piUnits` as a measurable equivalence `(Φ → ℂ)ˣ ≃ᵐ (Φ → ℂˣ)`. -/
-noncomputable def unitsPiMeasurableEquiv : (Φ → ℂ)ˣ ≃ᵐ (Φ → ℂˣ) :=
-  (ContinuousMulEquiv.piUnits (M := fun _ : Φ ↦ ℂ)).toHomeomorph.toMeasurableEquiv
-
-@[simp]
-theorem coe_unitsPiMeasurableEquiv :
-    ⇑(unitsPiMeasurableEquiv Φ) = ContinuousMulEquiv.piUnits (M := fun _ : Φ ↦ ℂ) := by
-  rw [unitsPiMeasurableEquiv, Homeomorph.toMeasurableEquiv_coe,
-    ContinuousMulEquiv.toHomeomorph_eq_ofClass, Homeomorph.coe_ofClass]
-
-@[simp]
-theorem coe_unitsPiMeasurableEquiv_symm :
-    ⇑(unitsPiMeasurableEquiv Φ).symm = (ContinuousMulEquiv.piUnits (M := fun _ : Φ ↦ ℂ)).symm := by
-  rw [unitsPiMeasurableEquiv, Homeomorph.toMeasurableEquiv_symm_coe,
-    ContinuousMulEquiv.symm_toHomeomorph, ContinuousMulEquiv.toHomeomorph_eq_ofClass,
-    Homeomorph.coe_ofClass]
-
-/-- `unitsPiMeasurableEquiv Φ` carries `unitsPiMultHaar Φ` to the product of the multiplicative
-Haar measures of the factors. Integrals and integrability transfer along it with Mathlib's
-`MeasurePreserving.integral_comp'` and `MeasurePreserving.integrable_comp_emb`. -/
-theorem measurePreserving_unitsPiMeasurableEquiv :
-    MeasurePreserving (unitsPiMeasurableEquiv Φ) (unitsPiMultHaar Φ)
+/-- The measurable equivalence `MeasurableEquiv.piUnits : (Φ → ℂ)ˣ ≃ᵐ (Φ → ℂˣ)` carries
+`unitsPiMultHaar Φ` to the product of the multiplicative Haar measures of the factors. Integrals
+and integrability transfer along it with Mathlib's `MeasurePreserving.integral_comp'` and
+`MeasurePreserving.integrable_comp_emb`. -/
+theorem measurePreserving_piUnits :
+    MeasurePreserving (MeasurableEquiv.piUnits (ι := Φ) (M := ℂ)) (unitsPiMultHaar Φ)
       (Measure.pi fun _ : Φ ↦ complexUnitsMultHaar) := by
-  have h := (unitsPiMeasurableEquiv Φ).symm.measurePreserving_symm
+  have h := (MeasurableEquiv.piUnits (ι := Φ) (M := ℂ)).symm.measurePreserving_symm
     (Measure.pi fun _ : Φ ↦ complexUnitsMultHaar)
-  rwa [MeasurableEquiv.symm_symm, coe_unitsPiMeasurableEquiv_symm, ← unitsPiMultHaar_def] at h
+  rwa [MeasurableEquiv.symm_symm, MeasurableEquiv.coe_piUnits_symm, ← unitsPiMultHaar_def] at h
 
 end TauCeti
