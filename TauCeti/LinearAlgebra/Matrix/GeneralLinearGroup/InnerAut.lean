@@ -39,8 +39,8 @@ fppf quotient of `GLₙ` by its center.
 * `Matrix.GeneralLinearGroup.ker_innerAut`: its kernel is the center.
 * `Matrix.GeneralLinearGroup.innerAut_eq_innerAut_iff`: the conjugating matrix is unique up to an
   invertible scalar.
-* `Matrix.GeneralLinearGroup.mem_map_innerAut_matrix_iff`: `x ∈ g M_n(S) g⁻¹` iff
-  `g⁻¹ x g ∈ M_n(S)`.
+* `Matrix.GeneralLinearGroup.mem_map_innerAut_iff`: `x ∈ g Λ g⁻¹` iff `g⁻¹ x g ∈ Λ`, for instance
+  for `Λ = M_n(S)`.
 * `AlgHom.exists_span_eq_top_forall_map_eq_innerAut`: endomorphisms are Zariski-locally inner.
 * `AlgHom.exists_innerAut_eq_of_isLocalRing`: every algebra endomorphism of a matrix algebra over
   a local semiring is inner, and in particular bijective
@@ -92,12 +92,12 @@ theorem innerAut_scalar [CommSemiring R] (a : Rˣ) : innerAut (scalar n a) = 1 :
   simp only [scalar_apply, mul_diagonal, diagonal_mul, AlgEquiv.one_apply]
   rw [mul_right_comm, Units.mul_inv, one_mul]
 
-/-- An element lies in the conjugate `g M_n(S) g⁻¹` of the matrices over a subalgebra `S` exactly
-when its conjugate `g⁻¹ x g` has entries in `S`. -/
-theorem mem_map_innerAut_matrix_iff {K : Type*} [CommSemiring R] [CommSemiring K] [Algebra R K]
-    (S : Subalgebra R K) (g : GL n K) {x : Matrix n n K} :
-    x ∈ S.matrix.map ((innerAut g).restrictScalars R : Matrix n n K →ₐ[R] Matrix n n K) ↔
-      (↑g⁻¹ : Matrix n n K) * x * g ∈ S.matrix := by
+/-- An element lies in the conjugate `g Λ g⁻¹` of a subalgebra `Λ` of the matrix algebra exactly
+when its conjugate `g⁻¹ x g` lies in `Λ`. -/
+theorem mem_map_innerAut_iff {K : Type*} [CommSemiring R] [CommSemiring K] [Algebra R K]
+    (Λ : Subalgebra R (Matrix n n K)) (g : GL n K) {x : Matrix n n K} :
+    x ∈ Λ.map ((innerAut g).restrictScalars R : Matrix n n K →ₐ[R] Matrix n n K) ↔
+      (↑g⁻¹ : Matrix n n K) * x * g ∈ Λ := by
   refine ⟨?_, fun hx => Subalgebra.mem_map.2 ⟨_, hx, ?_⟩⟩
   · intro hx
     obtain ⟨y, hy, rfl⟩ := Subalgebra.mem_map.1 hx
@@ -106,6 +106,16 @@ theorem mem_map_innerAut_matrix_iff {K : Type*} [CommSemiring R] [CommSemiring K
       simp [← mul_assoc]
     rwa [this]
   · simp [← mul_assoc]
+
+/-- Conjugating a subalgebra of the matrix algebra by `a` and then by `b` is conjugating it by
+`b a`. -/
+theorem map_map_innerAut {K : Type*} [CommSemiring R] [CommSemiring K] [Algebra R K]
+    (Λ : Subalgebra R (Matrix n n K)) (a b : GL n K) :
+    (Λ.map ((innerAut a).restrictScalars R : Matrix n n K →ₐ[R] Matrix n n K)).map
+        ((innerAut b).restrictScalars R : Matrix n n K →ₐ[R] Matrix n n K) =
+      Λ.map ((innerAut (b * a)).restrictScalars R : Matrix n n K →ₐ[R] Matrix n n K) := by
+  ext x
+  simp only [mem_map_innerAut_iff, _root_.mul_inv_rev, Units.val_mul, Matrix.mul_assoc]
 
 variable [CommRing R]
 

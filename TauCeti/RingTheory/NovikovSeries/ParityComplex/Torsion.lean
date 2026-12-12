@@ -72,9 +72,9 @@ in each residue field to the rescaling of
 
 Shifting the degrees of all generators by an odd integer exchanges the even and odd generators,
 and replaces the class by its componentwise inverse, which inverts each nonzero field component and
-keeps the zero ones (`TauCeti.NovikovSeries.parityComplexTorsionClass_shift_of_odd`). The parity
-complex of the shifted degrees is the shift of the parity complex up to the sign `(-1) ^ k` of the
-shifted differentials, which rescaling the generators of odd degree absorbs.
+keeps the zero ones (`TauCeti.NovikovSeries.parityComplexTorsionClass_shift_of_odd`). A shift
+does not change the parity matrix (`TauCeti.NovikovSeries.parityMatrix_add_const`), so both
+statements are statements about graded matrices (`TauCeti.gradedMatrixTorsionClass_add_one`).
 
 Two checks pin the normalization. Without generators the parity complex is zero, which is acyclic
 with torsion `1` (`TauCeti.NovikovSeries.parityComplexTorsion_of_isEmpty`). With at least one
@@ -111,6 +111,8 @@ complexes have the same bases of generators.
   of the order of the generators.
 * `TauCeti.NovikovSeries.parityComplexTorsionClass_eq_gradedMatrixTorsionClass`: the class is the
   torsion class of the parity matrix as a graded matrix.
+* `TauCeti.NovikovSeries.exists_units_parityMatrix_eq_mul_mul`: a parity matrix rescaled by
+  signed deck monomials is conjugate to it by units of trivial torsion class.
 * `TauCeti.NovikovSeries.parityComplexTorsionClass_eq_of_parityMatrix_apply_eq`: rescaling the
   generators by signed deck monomials does not change the class.
 * `TauCeti.NovikovSeries.parityComplexTorsionClass_diagonal_mul_mul_diagonal`,
@@ -343,14 +345,9 @@ theorem parityComplexTorsion_neg_generator (hg' : ∀ h, ψ (-g) ∣ ψ h) :
     parityComplexTorsion ψ (-g) deg D hg' hψ hD hDD Q =
       parityComplexTorsion ψ g deg D hg hψ hD hDD Q := by
   -- The two parity complexes are built on the same parity matrix.
-  have key : ∀ (P : Matrix ι ι (NovikovSeries R ψ.ker (N.comp ψ.ker.subtype)))
-      (_ : P = parityMatrix ψ g deg D) (hP₁ : ∀ i k, P i k ≠ 0 → ((deg k : ℤ) : ZMod 2) = deg i + 1)
-      (hP₂ : P * P = 0), (gradedMatrixComplex _ P hP₁ hP₂).componentwiseParityTorsion
-        (fun a ↦ (gradedMatrixComplexBasis _ _ _ _ a).reindex (Fintype.equivFin _))
-        (algebraMap _ Q) = parityComplexTorsion ψ g deg D hg hψ hD hDD Q := by
-    rintro _ rfl _ _
-    rw [parityComplexTorsion_def]
-  exact key _ (parityMatrix_neg_generator ψ g deg D) _ _
+  rw [parityComplexTorsion_def, parityComplexTorsion_def]
+  exact componentwiseParityTorsion_gradedMatrixComplex_congr rfl
+    (parityMatrix_neg_generator ψ g deg D)
 
 /-- Replacing the deck transformation `g` by `-g` does not change the parity torsion class. -/
 theorem parityComplexTorsionClass_neg_generator (hg' : ∀ h, ψ (-g) ∣ ψ h) :
@@ -466,144 +463,38 @@ end Generator
 
 section Shift
 
-variable (k : ℤ)
-
-/-- The generators of degree `a` for the degrees shifted by `k` are those of degree `a + k`. -/
-private def addConstSubtypeEquiv (a : ZMod 2) :
-    {i // ((deg i : ℤ) : ZMod 2) = a + k} ≃ {i // ((deg i + k : ℤ) : ZMod 2) = a} :=
-  Equiv.subtypeEquivRight fun i ↦ by
-    rw [Int.cast_add]
-    exact CharTwo.eq_add_iff_add_eq
-
-/-- The generator basis of the shift by `k` of the parity complex, indexed by the generators of
-degree `a` for the degrees shifted by `k` and rescaled by `ε a`. -/
-private noncomputable def shiftBasis (ε : ZMod 2 → (NovikovSeries R ψ.ker (N.comp ψ.ker.subtype))ˣ)
-    (a : ZMod 2) :
-    Basis {i // ((deg i + k : ℤ) : ZMod 2) = a} (NovikovSeries R ψ.ker (N.comp ψ.ker.subtype))
-      (((parityComplex ψ g deg D hg hψ hD hDD)⟦k⟧).X a) :=
-  ((gradedMatrixComplexBasis _ _ _ _ (a + k)).reindex (addConstSubtypeEquiv k a)).unitsSMul
-    fun _ ↦ ε a
-
-/-- If the signs `ε` absorb the sign `(-1) ^ k` of the differential of the shift, then on the
-rescaled generator basis the differential of the shift is given by the rows of the parity
-matrix. -/
-private theorem shift_d_shiftBasis
-    (ε : ZMod 2 → (NovikovSeries R ψ.ker (N.comp ψ.ker.subtype))ˣ)
-    (hε : ∀ a, ((k.negOnePow : ℤ) : NovikovSeries R ψ.ker (N.comp ψ.ker.subtype)) * ε a =
-      ε (a + 1)) (a a' : ZMod 2) (i : {i // ((deg i + k : ℤ) : ZMod 2) = a}) :
-    (((parityComplex ψ g deg D hg hψ hD hDD)⟦k⟧).d a a').hom
-        (shiftBasis ψ hg hψ hD hDD k ε a i) =
-      ∑ j : {j // ((deg j + k : ℤ) : ZMod 2) = a'},
-        parityMatrix ψ g (fun i ↦ deg i + k) D i j • shiftBasis ψ hg hψ hD hDD k ε a' j := by
-  rw [parityMatrix_add_const, shiftBasis, Basis.unitsSMul_apply, Basis.reindex_apply,
-    TauCeti.PeriodicComplex.shiftFunctor_obj_d', Units.smul_def, ModuleCat.hom_zsmul,
-    LinearMap.smul_apply, Units.smul_def, map_smul, gradedMatrixComplex_d_basis,
-    Finset.smul_sum, Finset.smul_sum]
-  refine Fintype.sum_equiv (addConstSubtypeEquiv k a') _ _ fun j ↦ ?_
-  simp only [shiftBasis, Basis.unitsSMul_apply, Basis.reindex_apply, Equiv.symm_apply_apply,
-    addConstSubtypeEquiv, Equiv.subtypeEquivRight_apply_coe, Equiv.subtypeEquivRight_symm_apply_coe]
-  simp only [Units.smul_def,
-    ← Int.cast_smul_eq_zsmul (NovikovSeries R ψ.ker (N.comp ψ.ker.subtype)), smul_smul]
-  congr 1
-  by_cases h : parityMatrix ψ g deg D i j = 0
-  · simp only [h, mul_zero, zero_mul]
-  -- A nonzero entry raises the parity by one, so `a' = a + 1` and `ε a'` absorbs the sign.
-  have hi : ((deg i : ℤ) : ZMod 2) + k = a := by
-    have := i.property
-    push_cast at this
-    exact this
-  have ha' : a' = a + 1 := by
-    rw [← CharTwo.add_cancel_right a' (k : ZMod 2), ← j.property,
-      intCast_deg_eq_add_one_of_parityMatrix_ne_zero hψ hD i j h, add_right_comm]
-    exact congrArg (· + 1) hi
-  subst ha'
-  rw [← hε a]
-  ring
-
-/-- The signs comparing the parity complex for the degrees shifted by `k` with the shift by `k`:
-`1` in even degree and `(-1) ^ k` in odd degree. -/
-private noncomputable def shiftSign (a : ZMod 2) :
-    (NovikovSeries R ψ.ker (N.comp ψ.ker.subtype))ˣ :=
-  if a = 0 then 1 else Units.map (Int.castRingHom _).toMonoidHom k.negOnePow
-
-/-- The signs `shiftSign` absorb the sign `(-1) ^ k` of the differential of the shift. -/
-private theorem negOnePow_mul_shiftSign (a : ZMod 2) :
-    ((k.negOnePow : ℤ) : NovikovSeries R ψ.ker (N.comp ψ.ker.subtype)) *
-        (shiftSign ψ k a : (NovikovSeries R ψ.ker (N.comp ψ.ker.subtype))ˣ) =
-      (shiftSign ψ k (a + 1) : (NovikovSeries R ψ.ker (N.comp ψ.ker.subtype))ˣ) := by
-  have h₁ : (1 : ZMod 2) ≠ 0 := by decide
-  have h₂ : (1 : ZMod 2) + 1 = 0 := by decide
-  rcases (by decide : ∀ a : ZMod 2, a = 0 ∨ a = 1) a with rfl | rfl <;>
-    rcases Int.units_eq_one_or k.negOnePow with h | h <;> simp [shiftSign, h, h₁, h₂]
-
-/-- The signs `shiftSign` are signed deck monomials. -/
-private theorem shiftSign_mem (a : ZMod 2) :
-    (shiftSign ψ k a : (NovikovSeries R ψ.ker (N.comp ψ.ker.subtype))ˣ) ∈ signedMonomialSubgroup
-      (AddMonoidAlgebra.deckUnitsHom R (ofAddMonoidAlgebra (N := N.comp ψ.ker.subtype))) := by
-  refine (mem_signedMonomialSubgroup _ _).2 ⟨1, ?_⟩
-  unfold shiftSign
-  split_ifs
-  · exact Or.inl (_root_.map_one _).symm
-  · rcases Int.units_eq_one_or k.negOnePow with h | h
-    · exact Or.inl (by simp [h])
-    · exact Or.inr (by simp [h])
-
-/-- The torsion class for the degrees shifted by `k` is the class of the componentwise torsion of
-the shift by `k` of the parity complex, in the bases of generators of degree `a + k`. -/
-private theorem parityComplexTorsionClass_add_const_eq
-    (hD' : ∀ i k', D i k' ∈ gradeBy R N ψ (deg i + k + 1 - (deg k' + k))) :
-    parityComplexTorsionClass ψ g (fun i ↦ deg i + k) D hg hψ hD' hDD Q =
-      TauCeti.TorsionClass.mk _
-        (((parityComplex ψ g deg D hg hψ hD hDD)⟦k⟧).componentwiseParityTorsion
-          (fun a ↦ (gradedMatrixComplexBasis _ _ _ _ (a + k)).reindex (Fintype.equivFin _))
-          (algebraMap _ Q)) := by
-  rw [parityComplexTorsionClass_def]
-  refine TauCeti.TorsionClass.mk_componentwiseParityTorsion_eq_of_iso
-    (m := AddMonoidAlgebra.deckUnitsHom R ofAddMonoidAlgebra) (fun _ ↦ Units.ext (by simp))
-    (isoGradedMatrixComplexOfBasis _ _ (intCast_deg_eq_add_one_of_parityMatrix_ne_zero hψ hD')
-      (parityMatrix_mul_self_eq_zero hg hD' hDD) _
-      (shift_d_shiftBasis ψ hg hψ hD hDD k (shiftSign ψ k) (negOnePow_mul_shiftSign ψ k)))
-    (fun a ↦ (Fintype.equivFin _).symm.trans ((addConstSubtypeEquiv k a).trans
-      (Fintype.equivFin _))) (u := fun a _ ↦ (shiftSign ψ k a)⁻¹)
-    (fun a _ ↦ inv_mem (shiftSign_mem ψ k a)) fun a j ↦ ?_
-  have hc : (gradedMatrixComplexBasis _ (parityMatrix ψ g deg D)
-        (intCast_deg_eq_add_one_of_parityMatrix_ne_zero hψ hD)
-        (parityMatrix_mul_self_eq_zero hg hD hDD) (a + k)).reindex (Fintype.equivFin _) j =
-      (shiftSign (R := R) (N := N) ψ k a)⁻¹ • shiftBasis ψ hg hψ hD hDD k (shiftSign ψ k) a
-        (addConstSubtypeEquiv k a ((Fintype.equivFin _).symm j)) := by
-    simp [shiftBasis, Basis.unitsSMul_apply, Basis.reindex_apply]
-  rw [hc, Units.smul_def, map_smul, isoGradedMatrixComplexOfBasis_hom_f_basis]
-  simp [Basis.reindex_apply]
-
-variable {k}
-
 /-- **The parity torsion class under an even shift.** Shifting the degrees of all generators by an
-even integer `k` does not change the parity torsion class. -/
-theorem parityComplexTorsionClass_shift_of_even (hk : Even k)
+even integer `k` does not change the parity matrix (`TauCeti.NovikovSeries.parityMatrix_add_const`)
+nor the parities, so it does not change the parity torsion class. -/
+theorem parityComplexTorsionClass_shift_of_even {k : ℤ} (hk : Even k)
     {hD' : ∀ i k', D i k' ∈ gradeBy R N ψ (deg i + k + 1 - (deg k' + k))} :
     parityComplexTorsionClass ψ g (fun i ↦ deg i + k) D hg hψ hD' hDD Q =
       parityComplexTorsionClass ψ g deg D hg hψ hD hDD Q := by
-  rw [parityComplexTorsionClass_add_const_eq ψ hg hψ hD hDD Q k hD',
-    HomologicalComplex.componentwiseParityTorsion_shift_of_even (c := fun a ↦
-      (gradedMatrixComplexBasis _ (parityMatrix ψ g deg D)
-        (intCast_deg_eq_add_one_of_parityMatrix_ne_zero hψ hD)
-        (parityMatrix_mul_self_eq_zero hg hD hDD) a).reindex (Fintype.equivFin _)) hk,
-    parityComplexTorsionClass_def, parityComplexTorsion]
+  rw [parityComplexTorsionClass_eq_gradedMatrixTorsionClass,
+    parityComplexTorsionClass_eq_gradedMatrixTorsionClass]
+  refine gradedMatrixTorsionClass_eq_of_apply_eq_mul_mul (fun i ↦ ?_) 1
+    (fun i k ↦ by rw [parityMatrix_add_const]; simp) fun i ↦ by simp
+  rw [Int.cast_add, (ZMod.intCast_eq_zero_iff_even).2 hk, add_zero]
 
 /-- **The parity torsion class under an odd shift.** Shifting the degrees of all generators by an
-odd integer `k` exchanges the even and odd generators and replaces the parity torsion class by its
-componentwise inverse, which inverts each nonzero field component and keeps the zero ones. -/
-theorem parityComplexTorsionClass_shift_of_odd (hk : Odd k)
+odd integer `k` does not change the parity matrix but exchanges the even and odd generators, which
+replaces the parity torsion class by its componentwise inverse: each nonzero field component is
+inverted and the zero ones are kept. -/
+theorem parityComplexTorsionClass_shift_of_odd {k : ℤ} (hk : Odd k)
     {hD' : ∀ i k', D i k' ∈ gradeBy R N ψ (deg i + k + 1 - (deg k' + k))} :
     parityComplexTorsionClass ψ g (fun i ↦ deg i + k) D hg hψ hD' hDD Q =
       TauCeti.TorsionClass.componentwiseInv _
         (parityComplexTorsionClass ψ g deg D hg hψ hD hDD Q) := by
-  rw [parityComplexTorsionClass_add_const_eq ψ hg hψ hD hDD Q k hD',
-    TauCeti.TorsionClass.mk_componentwiseParityTorsion_shift_of_odd (c := fun a ↦
-      (gradedMatrixComplexBasis _ (parityMatrix ψ g deg D)
-        (intCast_deg_eq_add_one_of_parityMatrix_ne_zero hψ hD)
-        (parityMatrix_mul_self_eq_zero hg hD hDD) a).reindex (Fintype.equivFin _)) hk,
-    parityComplexTorsionClass_def, parityComplexTorsion]
+  have he (i : ι) : ((deg i + k : ℤ) : ZMod 2) = (deg i : ZMod 2) + 1 := by
+    rw [Int.cast_add, (ZMod.intCast_eq_one_iff_odd).2 hk]
+  have hP₁ (i k' : ι) (h : parityMatrix ψ g deg D i k' ≠ 0) :
+      ((deg k' : ℤ) : ZMod 2) + 1 = (deg i : ZMod 2) + 1 + 1 := by
+    rw [intCast_deg_eq_add_one_of_parityMatrix_ne_zero hψ hD i k' h]
+  rw [parityComplexTorsionClass_eq_gradedMatrixTorsionClass,
+    parityComplexTorsionClass_eq_gradedMatrixTorsionClass,
+    ← gradedMatrixTorsionClass_add_one (hD' := hP₁)]
+  exact gradedMatrixTorsionClass_eq_of_apply_eq_mul_mul he 1
+    (fun i k' ↦ by rw [parityMatrix_add_const]; simp) fun i ↦ by simp
 
 end Shift
 

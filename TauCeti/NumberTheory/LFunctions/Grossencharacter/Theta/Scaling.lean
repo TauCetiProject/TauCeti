@@ -88,7 +88,7 @@ theorem finiteCharacterK_mul_harmonicFactor_eq_unitaryPart_idealCharacter_mul_no
     rw [χ.toHeckeCharacter_primitive]
     conv_rhs => rw [← χ.toHeckeCharacter.unitaryPart_mul_normPow_shift,
       HeckeCharacter.finiteComponent_mul,
-      ContinuousMonoidHom.mul_apply, HeckeCharacter.finiteComponent_normPow_of_valued_eq_one _ _
+      mul_apply, HeckeCharacter.finiteComponent_normPow_of_valued_eq_one _ _
         (by simpa only [Units.coe_map, RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass,
           HeightOneSpectrum.algebraMap_adicCompletion, Function.comp_apply,
           Algebra.algebraMap_self_apply, HeightOneSpectrum.valuedAdicCompletion_eq_valuation']

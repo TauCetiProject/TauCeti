@@ -17,7 +17,9 @@ The truncation `Real.toNNReal` maps `𝓝[>] 0` into `𝓝[≠] 0`
 (`Real.tendsto_toNNReal_nhdsGT_zero_nhdsNE`), so a limit as a nonnegative scale `γ → 0` with
 `γ ≠ 0` can be read off along a real parameter `y → 0⁺`.
 
-A continuous homomorphism from a topological group to `ℝ≥0` is trivial on every compact subgroup
+A homomorphism from a group to `ℝ≥0` that is bounded on a subgroup is trivial there
+(`MonoidHom.eq_one_of_mem_of_forall_le`); in particular a continuous homomorphism from a
+topological group to `ℝ≥0` is trivial on every compact subgroup
 (`MonoidHom.eq_one_of_mem_of_isCompact`).
 
 ## References
@@ -54,17 +56,23 @@ theorem Real.tendsto_toNNReal_nhdsGT_zero_nhdsNE :
   tendsto_nhdsWithin_iff.2 ⟨(continuous_real_toNNReal.tendsto' 0 0 (by simp)).mono_left
     nhdsWithin_le_nhds, eventually_nhdsWithin_of_forall fun _ hy ↦ (Real.toNNReal_pos.2 hy).ne'⟩
 
+/-- A homomorphism `f : H →* ℝ≥0` that is bounded on a subgroup `K` is `1` on `K`: a value
+`f k > 1` would have the unbounded powers `f (k ^ n)`, and `f k * f k⁻¹ = 1`. -/
+theorem MonoidHom.eq_one_of_mem_of_forall_le {H : Type*} [Group H] (f : H →* ℝ≥0)
+    {K : Subgroup H} {M : ℝ≥0} (hM : ∀ k ∈ K, f k ≤ M) {k : H} (hk : k ∈ K) : f k = 1 := by
+  have h_le (x : H) (hx : x ∈ K) : f x ≤ 1 := by
+    by_contra! h_gt
+    obtain ⟨n, hn⟩ := pow_unbounded_of_one_lt M h_gt
+    exact (hM _ (pow_mem hx n)).not_gt (by rwa [map_pow])
+  refine le_antisymm (h_le k hk) ?_
+  calc 1 = f k * f k⁻¹ := by rw [← map_mul, mul_inv_cancel, map_one]
+    _ ≤ f k * 1 := by gcongr; exact h_le _ (inv_mem hk)
+    _ = f k := mul_one _
+
 /-- A continuous homomorphism `f : H →* ℝ≥0` is trivial on every compact subgroup: its image is
-compact, hence bounded, and a value `≠ 1` would have unbounded powers or unbounded inverse
-powers. -/
+compact, hence bounded (`MonoidHom.eq_one_of_mem_of_forall_le`). -/
 theorem MonoidHom.eq_one_of_mem_of_isCompact {H : Type*} [Group H] [TopologicalSpace H]
     (f : H →* ℝ≥0) (hf : Continuous f) {K : Subgroup H} (hK : IsCompact (K : Set H)) {k : H}
     (hk : k ∈ K) : f k = 1 := by
   obtain ⟨M, hM⟩ := (hK.image hf).isBounded.bddAbove
-  have hbdd (x : H) (hx : x ∈ K) : ¬ 1 < f x := fun h1 => by
-    obtain ⟨n, hn⟩ := pow_unbounded_of_one_lt M h1
-    exact hn.not_ge <| hM ⟨x ^ n, K.pow_mem hx n, map_pow _ _ _⟩
-  have hpos : 0 < f k := pos_iff_ne_zero.mpr ((Group.isUnit k).map f).ne_zero
-  refine le_antisymm (not_lt.mp (hbdd k hk)) (not_lt.mp fun h => hbdd k⁻¹ (K.inv_mem hk) ?_)
-  rw [map_inv]
-  exact one_lt_inv_iff₀.mpr ⟨hpos, h⟩
+  exact f.eq_one_of_mem_of_forall_le (fun x hx ↦ hM ⟨x, hx, rfl⟩) hk

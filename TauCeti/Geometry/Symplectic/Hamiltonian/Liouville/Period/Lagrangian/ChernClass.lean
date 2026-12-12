@@ -28,10 +28,12 @@ class.
   (`IsLagrangianTorusFibration.smoothTorsorCocycle`). Its class in `H¹(B; Ω¹/Λ)` depends neither on
   the cover nor on the sections (`IsLagrangianTorusFibration.toHomology_smoothTorsorCocycle_eq`,
   `IsLagrangianTorusFibration.toCechCohomology_toHomology_smoothTorsorCocycle`): it is the
-  **torus-bundle class** of `π` (`IsLagrangianTorusFibration.torusBundleClass`). It vanishes when
-  `π` has a smooth section
-  (`IsLagrangianTorusFibration.torusBundleClass_eq_zero_of_section`).
-* **The Chern class.** Over a compact base, the **Chern class** of `π`
+  **torus-bundle class** of `π` (`IsLagrangianTorusFibration.torusBundleClass`). It vanishes
+  exactly when `π` has a smooth section, over any base: a coboundary `t = δβ` glues the points at
+  difference `-β_i` from `s i` into a smooth global section
+  (`IsLagrangianTorusFibration.exists_section_iff_exists_d₀₁_eq_smoothTorsorCochain`,
+  `IsLagrangianTorusFibration.exists_section_iff_torusBundleClass_eq_zero`).
+* **The Chern class.** Over a paracompact base, the **Chern class** of `π`
   (`IsLagrangianTorusFibration.chernClass`) is `-δ[t] ∈ H²(B; Λ)`, the negative of the image of the
   torus-bundle class under the connecting map `δ : H¹(B; Ω¹/Λ) → H²(B; Λ)` of
   `0 → Λ → Ω¹ → Ω¹/Λ → 0`. This is the sign convention for the characteristic class of an affine
@@ -54,17 +56,18 @@ class.
   it induces on Čech cohomology. Thus the image of the Lagrangian class under the connecting map
   vanishes exactly when the Chern class does
   (`cechCohomologyδ_lagrangianClass_eq_zero_iff_chernClass_eq_zero`), and since the former is the
-  obstruction to a smooth section of `π`, so are the Chern class and the torus-bundle class: `π`
-  has a smooth section exactly when its Chern class vanishes
-  (`IsLagrangianTorusFibration.exists_section_iff_chernClass_eq_zero`), exactly when its
-  torus-bundle class vanishes
-  (`IsLagrangianTorusFibration.exists_section_iff_torusBundleClass_eq_zero`).
+  obstruction to a smooth section of `π` over a σ-compact base, so is the Chern class: `π` has a
+  smooth section exactly when its Chern class vanishes
+  (`IsLagrangianTorusFibration.exists_section_iff_chernClass_eq_zero`).
 
 The comparison of `H²(B; Λ)` with singular cohomology with local coefficients in the period
 lattice is not treated here.
 
 The connecting map of Čech cohomology is available for sheaves of modules over a ring in the
-universe of the space, so for the Chern class `B` and its model space live in `Type`.
+universe of the space, so for the Chern class `B` and its model space live in `Type`. It needs `B`
+to be paracompact, not compact. A Hausdorff second-countable manifold modelled on a
+finite-dimensional space is paracompact: it is locally compact (`ChartedSpace.locallyCompactSpace`),
+hence σ-compact, hence paracompact (`paracompact_of_locallyCompact_sigmaCompact`).
 
 Apart from the isomorphism of the sheaves `Λ` of a closed lattice family, all declarations are in
 the namespace `TauCeti.SmoothTwoForm.IsNondegenerate.IsLagrangianTorusFibration`.
@@ -86,8 +89,10 @@ the namespace `TauCeti.SmoothTwoForm.IsNondegenerate.IsLagrangianTorusFibration`
   Lagrangian class under the connecting map `H¹(B; Z¹/Λ) → H²(B; Λ)` is minus the Chern class.
 * `TauCeti.CotangentBundle.IsClosedLatticeFamily.isIso_formModSequenceMap_τ₁`: for a closed
   lattice family, the sheaves `Λ` of `0 → Λ → Z¹ → Z¹/Λ → 0` and `0 → Λ → Ω¹ → Ω¹/Λ → 0` agree.
-* `IsLagrangianTorusFibration.exists_section_iff_chernClass_eq_zero`: the Chern class is the
-  obstruction to a smooth section.
+* `IsLagrangianTorusFibration.exists_section_iff_torusBundleClass_eq_zero`: the torus-bundle class
+  is the obstruction to a smooth section.
+* `IsLagrangianTorusFibration.exists_section_iff_chernClass_eq_zero`: over a σ-compact base, the
+  Chern class is the obstruction to a smooth section.
 
 ## References
 
@@ -228,6 +233,56 @@ theorem exists_d₀₁_eq_smoothTorsorCochain_sub_smoothTorsorCochain {s' : ι �
     formModPresheaf_sub_apply, smoothTorsorCochain_apply]
   exact h.fiberVSub_sub_fiberVSub_comm hσc _ _ _ _
 
+/-- **The smooth torsor cochain of one section is zero**: the differences of a smooth section with
+itself vanish. -/
+@[simp]
+theorem smoothTorsorCochain_const {s₀ : B → M} (hs₀m : ContMDiff J I ∞ s₀)
+    (hs₀ : ∀ b, π (s₀ b) = b) :
+    h.smoothTorsorCochain hσc (U := U) (fun _ ↦ hs₀m.contMDiffOn) (fun _ b _ ↦ hs₀ b) = 0 := by
+  refine funext fun i ↦ funext fun j ↦ formModPresheaf.ext fun y ↦ ?_
+  let _ := h.fiberAddTorsor hσc (y : B)
+  rw [smoothTorsorCochain_apply, ← fiberAddTorsor_vsub, vsub_self, Pi.zero_apply, Pi.zero_apply,
+    formModPresheaf_zero_apply]
+
+/-- A coboundary `t = δβ` of the smooth torsor cochain of smooth local sections `s i` glues the
+points at difference `-β_i` from `s i` into a smooth global section of `π`. -/
+private theorem exists_section_of_d₀₁_eq_smoothTorsorCochain (hU : ∀ b, ∃ i, b ∈ U i)
+    {β : ∀ i, (formModPresheaf J (fun _ ↦ ⊤) (h.periodLatticeFamily hσc)).obj (op (U i))}
+    (hβ : Topology.CechOne.d₀₁ (formModPresheaf J (fun _ ↦ ⊤) (h.periodLatticeFamily hσc)) U β =
+      h.smoothTorsorCochain hσc hsm hs) :
+    ∃ s' : B → M, ContMDiff J I ∞ s' ∧ ∀ b, π (s' b) = b := by
+  choose idx hidx using hU
+  -- Glue the points at difference `-β_i` from `s i`, by the relation `β_k - β_i = t_ik`.
+  obtain ⟨s', hs', hβs⟩ := h.exists_fiberVSub_eq_of_sub_eq_fiberVSub hσc
+    (fun b ↦ ⟨idx b, hidx b⟩) hs (fun i y hy ↦ formModPresheaf.val (-β i) ⟨y, hy⟩)
+    fun i k y hi hk ↦ by
+      have hik := congrArg (formModPresheaf.val · (⟨y, Opens.mem_inf.2 ⟨hi, hk⟩⟩ :
+        ((U i ⊓ U k : Opens (TopCat.of B)) : Set B))) (congrFun (congrFun hβ i) k)
+      simp only [formModPresheaf_d₀₁_apply, smoothTorsorCochain_apply] at hik
+      rw [← hik, formModPresheaf_neg_apply, formModPresheaf_neg_apply, neg_sub_neg]
+  refine ⟨s', fun b ↦ ?_, hs'⟩
+  -- Near `b`, `-β_i` is the class of a one-form, so `s'` is `s i` moved by that one-form.
+  obtain ⟨γ, -, hγ⟩ := formModPresheaf.exists_eventually_val_eq (-β (idx b)) ⟨b, hidx b⟩
+  rw [nhds_subtype_eq_comap, Filter.eventually_comap] at hγ
+  exact h.contMDiffAt_of_eventually_fiberVSub_eq_mk hσc (V := U (idx b)) (hsm _) (hs _) hs' γ
+    (hidx b) (hγ.mono fun y hy hyV ↦ (hβs _ y hyV).trans (hy ⟨y, hyV⟩ rfl))
+
+/-- **The smooth torsor cochain is a coboundary exactly when `π` has a smooth section.** For smooth
+local sections `s i` of `π` over the members of an open cover `(U i)` of `B`, `π` has a smooth
+global section exactly when their smooth torsor cochain is the coboundary of sections `β i` of
+`Ω¹/Λ` over the `U i`: a coboundary `t = δβ` glues the points at difference `-β_i` from `s i`. -/
+theorem exists_section_iff_exists_d₀₁_eq_smoothTorsorCochain (hU : ∀ b, ∃ i, b ∈ U i) :
+    (∃ s' : B → M, ContMDiff J I ∞ s' ∧ ∀ b, π (s' b) = b) ↔
+      ∃ β, Topology.CechOne.d₀₁ (formModPresheaf J (fun _ ↦ ⊤) (h.periodLatticeFamily hσc)) U β =
+        h.smoothTorsorCochain hσc hsm hs := by
+  refine ⟨fun ⟨s₀, hs₀m, hs₀⟩ ↦ ?_, fun ⟨_, hβ⟩ ↦
+    h.exists_section_of_d₀₁_eq_smoothTorsorCochain hσc hsm hs hU hβ⟩
+  -- Compare with the smooth torsor cochain of the global section, which is zero.
+  obtain ⟨β, hβ⟩ := h.exists_d₀₁_eq_smoothTorsorCochain_sub_smoothTorsorCochain hσc hsm hs
+    (fun _ ↦ hs₀m.contMDiffOn) (fun _ b _ ↦ hs₀ b)
+  rw [h.smoothTorsorCochain_const hσc hs₀m hs₀, sub_zero] at hβ
+  exact ⟨β, hβ⟩
+
 end Torsor
 
 /-! ### Refining the smooth torsor cocycle -/
@@ -340,6 +395,30 @@ theorem torusBundleClass_eq_zero_of_section {s₀ : B → M} (hs₀ : ∀ b, π 
   rw [← h.toCechCohomology_toHomology_smoothTorsorCocycle hσc (fun _ ↦ hs₀m.contMDiffOn)
     (fun _ b _ ↦ hs₀ b) hU, hzero, map_zero, map_zero]
 
+/-- **The torus-bundle class vanishes exactly when the smooth torsor cocycle is a coboundary**, on
+any open cover carrying smooth local sections: since `Ω¹/Λ` is a sheaf, the map from the Čech
+cohomology of the cover to `H¹(B; Ω¹/Λ)` is injective. -/
+theorem torusBundleClass_eq_zero_iff (hU : IsOpenCover U) :
+    h.torusBundleClass hσc = 0 ↔
+      Topology.CechOne.toHomology (formModPresheaf J (fun _ ↦ ⊤) (h.periodLatticeFamily hσc)) U
+        (h.smoothTorsorCocycle hσc hsm hs) = 0 := by
+  rw [← h.toCechCohomology_toHomology_smoothTorsorCocycle hσc hsm hs hU,
+    Topology.CechOne.toHomology_eq_zero_iff]
+  exact Topology.CechOne.toCechCohomology_toHomology_eq_zero_iff
+    (formModSheaf J (fun _ ↦ ⊤) (h.periodLatticeFamily hσc)) hU _
+
+/-- **The torus-bundle class is the obstruction to a smooth section.** A regular Lagrangian torus
+fibration `π` has a smooth global section exactly when its torus-bundle class in `H¹(B; Ω¹/Λ)`
+vanishes, that is, exactly when `π` is trivial as an affine bundle over the torus bundle `T*B/Λ`:
+a coboundary `t = δβ` of the smooth torsor cochain glues the points at difference `-β_i` from the
+local sections `s i`. No compactness of `B` is needed. -/
+theorem exists_section_iff_torusBundleClass_eq_zero :
+    (∃ s₀ : B → M, ContMDiff J I ∞ s₀ ∧ ∀ b, π (s₀ b) = b) ↔ h.torusBundleClass hσc = 0 := by
+  obtain ⟨U, s, hU, hsm, hs⟩ := h.exists_isOpenCover_contMDiffOn_section hσc
+  rw [h.torusBundleClass_eq_zero_iff hσc hsm hs hU, Topology.CechOne.toHomology_eq_zero_iff,
+    coe_smoothTorsorCocycle]
+  exact h.exists_section_iff_exists_d₀₁_eq_smoothTorsorCochain hσc hsm hs hU.exists_mem
+
 /-- **The inclusion `Z¹/Λ → Ω¹/Λ` sends the Lagrangian class to the torus-bundle class.** Local
 Lagrangian sections over an open cover compute both classes, the first through their torsor cocycle
 with values in `Z¹/Λ` and the second through its image in `Ω¹/Λ`. -/
@@ -374,9 +453,9 @@ variable {E H M H' : Type*} {F : Type} {B : Type}
   {J : ModelWithCorners ℝ F H'} [TopologicalSpace B] [ChartedSpace H' B] [IsManifold J ∞ B]
   {σ : SmoothTwoForm I M} {hσ : σ.IsNondegenerate} {π : M → B}
   [T2Space M] [BoundarylessManifold I M] [I.Boundaryless] [T2Space B] [BoundarylessManifold J B]
-  [CompactSpace B] (h : hσ.IsLagrangianTorusFibration J π) (hσc : σ.IsClosed)
+  [ParacompactSpace B] (h : hσ.IsLagrangianTorusFibration J π) (hσc : σ.IsClosed)
 
-/-- **The Chern class** of a regular Lagrangian torus fibration `π` over a compact base, in
+/-- **The Chern class** of a regular Lagrangian torus fibration `π` over a paracompact base, in
 `H²(B; Λ)`: the negative `-δ[t]` of the image of the torus-bundle class `[t]` under the connecting
 map `δ : H¹(B; Ω¹/Λ) → H²(B; Λ)` of `0 → Λ → Ω¹ → Ω¹/Λ → 0`, for the transition sections
 `s_j = s_i + t_ij` of smooth local sections of `π`. -/
@@ -400,7 +479,7 @@ theorem chernClass_eq_zero_of_section {s₀ : B → M} (hs₀ : ∀ b, π (s₀ 
   exact neg_eq_zero.2 (map_zero _)
 
 /-- **The connecting map sends the Lagrangian class to minus the Chern class.** For a regular
-Lagrangian torus fibration `π` over a compact base, the image of the Lagrangian class under the
+Lagrangian torus fibration `π` over a paracompact base, the image of the Lagrangian class under the
 connecting map `H¹(B; Z¹/Λ) → H²(B; Λ)` of Duistermaat's sequence `0 → Λ → Z¹ → Z¹/Λ → 0` is minus
 the Chern class, once the copy of `Λ` in this sequence is compared with the one in
 `0 → Λ → Ω¹ → Ω¹/Λ → 0` by the first component of `TauCeti.formModSequenceMap`. -/
@@ -446,22 +525,11 @@ theorem cechCohomologyδ_lagrangianClass_eq_zero_iff_chernClass_eq_zero :
   exact ⟨fun h0 ↦ h0 ▸ map_zero _, fun h0 ↦ hinj (h0.trans (map_zero _).symm)⟩
 
 /-- **The Chern class is the obstruction to a section.** A regular Lagrangian torus fibration over
-a compact base has a smooth section exactly when its Chern class vanishes. -/
-theorem exists_section_iff_chernClass_eq_zero :
+a paracompact σ-compact base has a smooth section exactly when its Chern class vanishes. -/
+theorem exists_section_iff_chernClass_eq_zero [SigmaCompactSpace B] :
     (∃ s₀ : B → M, ContMDiff J I ∞ s₀ ∧ ∀ b, π (s₀ b) = b) ↔ h.chernClass hσc = 0 :=
   (h.exists_section_iff_cechCohomologyδ_lagrangianClass_eq_zero hσc).trans
     (h.cechCohomologyδ_lagrangianClass_eq_zero_iff_chernClass_eq_zero hσc)
-
-/-- **The torus-bundle class is the obstruction to a section.** A regular Lagrangian torus
-fibration over a compact base has a smooth section exactly when its torus-bundle class in
-`H¹(B; Ω¹/Λ)` vanishes: a section makes it vanish, and conversely the Chern class `-δ[t]` then
-vanishes. -/
-theorem exists_section_iff_torusBundleClass_eq_zero :
-    (∃ s₀ : B → M, ContMDiff J I ∞ s₀ ∧ ∀ b, π (s₀ b) = b) ↔ h.torusBundleClass hσc = 0 := by
-  refine ⟨fun ⟨s₀, hs₀m, hs₀⟩ ↦ h.torusBundleClass_eq_zero_of_section hσc hs₀ hs₀m, fun h0 ↦ ?_⟩
-  refine (h.exists_section_iff_chernClass_eq_zero hσc).2 ?_
-  rw [chernClass_def, h0]
-  exact neg_eq_zero.2 (map_zero _)
 
 end Chern
 

@@ -72,6 +72,9 @@ back a local defining form `α` of the hyperplane field near `f y`: since `f^* �
   condition is Levi nondegeneracy of the kernel.
 * `TauCeti.IsHorizontalMap.distributionLeviForm_eq_zero`: the Levi form vanishes on the tangent
   images of a horizontal map.
+* `TauCeti.distributionLeviForm_eq_iff_mextDeriv_eq`: read through local defining forms `α` and
+  `β`, a linear map relates the Levi forms of two distributions exactly when it relates `dα` and
+  `dβ`.
 
 ## References
 
@@ -175,6 +178,14 @@ theorem isContactFormAt_iff_bijective_distributionLeviForm
   rw [← hinj]
   exact ⟨fun h ↦ ⟨h, (LinearMap.injective_iff_surjective_of_finrank_eq_finrank hrank).1 h⟩,
     Bijective.injective⟩
+
+omit [CompleteSpace E] [IsManifold I 2 M] in
+/-- If `α` has kernel `D` at `x`, two tangent vectors at `x` have the same class modulo `D x`
+exactly when `α_x` takes the same value on them. -/
+theorem mkQ_eq_mkQ_iff_of_ker_eq (h : α.ker x = D x) {a b : TangentSpace I x} :
+    (D x).mkQ a = (D x).mkQ b ↔ α x ![a] = α x ![b] := by
+  rw [Submodule.mkQ_apply, Submodule.mkQ_apply, Submodule.Quotient.eq, ← h, mem_ker,
+    ContinuousAlternatingMap.map_vecCons_sub, sub_eq_zero]
 
 end RoughForm
 
@@ -353,5 +364,45 @@ theorem IsHorizontalMap.distributionLeviForm_eq_zero [IsManifold I (n + 1) M]
   exact hαz
 
 end Horizontal
+
+/-! ### Levi forms read through local defining forms -/
+
+section LocalDefiningForms
+
+variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
+  [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
+  [IsManifold I 2 M]
+  {F G N : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F] [TopologicalSpace G]
+  {K : ModelWithCorners ℝ F G} [TopologicalSpace N] [ChartedSpace G N] [IsManifold K 2 N]
+  {D : Π x : M, Submodule ℝ (TangentSpace I x)} {D' : Π y : N, Submodule ℝ (TangentSpace K y)}
+  {x : M} {y : N} {α : SmoothForm I M ℝ 1} {β : SmoothForm K N ℝ 1}
+
+/-- **Levi forms read through local defining forms.** Let `α` and `β` define the `C¹` distributions
+`D` and `D'` near `x` and `y`, and let the linear map `C` induce the map `c` of quotients, so that
+`β ∘ C = k α`. For `u, v ∈ D x` and `a, b ∈ D' y`, the identity of Levi forms
+`L_D'(a, b) = c (L_D(u, v))` holds exactly when `dβ(a, b) = k dα(u, v)`. -/
+theorem distributionLeviForm_eq_iff_mextDeriv_eq {k₁ k₂ : ℕ}
+    (hD : IsContMDiffDistribution I 1 k₁ D) (hD' : IsContMDiffDistribution K 1 k₂ D')
+    (hαD : ∀ᶠ z in 𝓝 x, RoughForm.ker α.val z = D z)
+    (hβD : ∀ᶠ z in 𝓝 y, RoughForm.ker β.val z = D' z)
+    {C : TangentSpace I x →L[ℝ] TangentSpace K y}
+    {c : (TangentSpace I x ⧸ D x) →ₗ[ℝ] TangentSpace K y ⧸ D' y}
+    (hCc : ∀ v, (D' y).mkQ (C v) = c ((D x).mkQ v)) {k : ℝ}
+    (hβC : ∀ v, β.val y ![C v] = k * α.val x ![v]) (u v : D x) (a b : D' y) :
+    distributionLeviForm D' y a b = c (distributionLeviForm D x u v) ↔
+      mextDeriv β.val y ![(a : TangentSpace K y), b] =
+        k * mextDeriv α.val x ![(u : TangentSpace I x), v] := by
+  -- Representatives of the two Levi forms, on which `α` and `β` are `dα` and `dβ`.
+  obtain ⟨w, hw⟩ := (D x).mkQ_surjective (distributionLeviForm D x u v)
+  obtain ⟨w', hw'⟩ := (D' y).mkQ_surjective (distributionLeviForm D' y a b)
+  obtain ⟨U, hU, hxU, X, hX⟩ := isContMDiffDistribution_iff.1 hD x
+  obtain ⟨U', hU', hyU', X', hX'⟩ := isContMDiffDistribution_iff.1 hD' y
+  have hα := RoughForm.apply_eq_mextDeriv_of_mkQ_eq_distributionLeviForm hX (hU.mem_nhds hxU)
+    (α.contMDiff.mdifferentiableAt (by simp)) (hαD.mono fun _ h ↦ h.ge) hw
+  have hβ := RoughForm.apply_eq_mextDeriv_of_mkQ_eq_distributionLeviForm hX' (hU'.mem_nhds hyU')
+    (β.contMDiff.mdifferentiableAt (by simp)) (hβD.mono fun _ h ↦ h.ge) hw'
+  rw [← hw, ← hw', ← hCc, RoughForm.mkQ_eq_mkQ_iff_of_ker_eq hβD.self_of_nhds, hβC, ← hα, ← hβ]
+
+end LocalDefiningForms
 
 end TauCeti

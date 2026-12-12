@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.InnerProductSpace.Complexification
 public import TauCeti.Analysis.PDE.Incompressible.MildSolution.LerayHopf
 public import TauCeti.Analysis.PDE.Incompressible.StrongSolution
-public import TauCeti.Analysis.Sobolev.Homogeneous
+public import TauCeti.Analysis.Sobolev.Homogeneous.Basic
 public import TauCeti.MeasureTheory.Function.Lp.LinearIsometry
 import TauCeti.Analysis.PDE.Incompressible.MildSolution.FujitaKato
 import TauCeti.Analysis.PDE.Incompressible.ProdiSerrinRegularity

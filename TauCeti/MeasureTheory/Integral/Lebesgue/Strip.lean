@@ -73,6 +73,12 @@ measurable function are measurable in `c`
 (`TauCeti.measurable_setLIntegral_Ioo_sub_add_prod`), and their integral over `c` is `2 r` times
 its integral over the strip (`TauCeti.lintegral_setLIntegral_Ioo_sub_add_prod`), by Tonelli. This
 reduces an estimate on the strip to estimates on windows with constants independent of `c`.
+
+A bound that becomes small on the windows `(aₖ + ρ, bₖ - ρ) × T` of a sequence of functions for
+large `ρ`, as the energy lost between two levels of a broken Floer cylinder, passes to the windows
+`(a'ₖ + ρ, b'ₖ - ρ) × T` whose ends reach at most `C` beyond the original ones, `aₖ ≤ a'ₖ + C`
+and `b'ₖ ≤ bₖ + C`: these lie in the original windows once `ρ` is increased by `C`
+(`TauCeti.forall_exists_eventually_lintegral_Ioo_prod_lt_of_le`).
 -/
 
 public section
@@ -436,5 +442,19 @@ theorem tendsto_setLIntegral_of_eventually_subset {ι β : Type*} [MeasurableSpa
         lintegral_mono_set fun z hz ↦ ⟨(hi hz).2, (hi hz).1⟩
     _ = ν (C n) := (hν n).symm
     _ ≤ ε := hn n le_rfl
+
+/-- If the integrals of `fₖ` over the windows `(aₖ + ρ, bₖ - ρ) × T` are eventually small for large
+`ρ`, then so are its integrals over the windows `(a'ₖ + ρ, b'ₖ - ρ) × T` whose ends reach at most
+`C` beyond the original ones, `aₖ ≤ a'ₖ + C` and `b'ₖ ≤ bₖ + C`. These new windows may be wider
+at the same `ρ`, but they lie in the original windows once `ρ` is increased by `C`. -/
+theorem forall_exists_eventually_lintegral_Ioo_prod_lt_of_le {ι β : Type*} [MeasurableSpace β]
+    {μ : Measure (ℝ × β)} {l : Filter ι} {f : ι → ℝ × β → ℝ≥0∞} {T : Set β} {a b a' b' : ι → ℝ}
+    {C : ℝ} (ha : ∀ k, a k ≤ a' k + C) (hb : ∀ k, b' k ≤ b k + C)
+    (hE : ∀ δ > 0, ∃ ρ, ∀ᶠ k in l,
+      ∫⁻ z in Ioo (a k + ρ) (b k - ρ) ×ˢ T, f k z ∂μ < ENNReal.ofReal δ) :
+    ∀ δ > 0, ∃ ρ, ∀ᶠ k in l,
+      ∫⁻ z in Ioo (a' k + ρ) (b' k - ρ) ×ˢ T, f k z ∂μ < ENNReal.ofReal δ :=
+  fun δ hδ ↦ (hE δ hδ).elim fun ρ hρ ↦ ⟨ρ + C, hρ.mono fun k hk ↦ (lintegral_mono_set (prod_mono
+    (Ioo_subset_Ioo (by linarith [ha k]) (by linarith [hb k])) subset_rfl)).trans_lt hk⟩
 
 end TauCeti

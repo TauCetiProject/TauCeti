@@ -5,13 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Homology.ModuleCat.Basic
+public import TauCeti.Algebra.Homology.ModuleCat.HomologyOfDEqZero
 public import TauCeti.AlgebraicTopology.Cellular.EulerCharacteristic.Singular
 public import TauCeti.AlgebraicTopology.Cellular.RealProjective.Basic
 public import TauCeti.AlgebraicTopology.UniversalCover.RealProjective.Projectivization
 public import TauCeti.LinearAlgebra.LinearMap.Ker
 public import TauCeti.LinearAlgebra.LinearMap.Range
 public import Mathlib.Data.ZMod.QuotientRing
+
+import Mathlib.Algebra.Field.ZMod
+import TauCeti.AlgebraicTopology.Singular.Coefficients.PrimeField
 
 /-!
 # The singular homology of real projective space
@@ -67,6 +70,9 @@ computes the singular homology of `RPᴺ`. The undetermined units do not affect 
   `TauCeti.RealProjectiveSpace.singularHomologyProjectivizationIso`.
 * `TauCeti.RealProjectiveSpace.nontrivial_singularHomology_projectivization_top_iff`: the integral
   top homology `H_N(ℙ ℝ (Fin (N + 1) → ℝ); ℤ)` is nonzero exactly when `N = 0` or `N` is odd.
+* `TauCeti.RealProjectiveSpace.not_isZero_singularHomology_projectivization_zmod_two`: the
+  homology `Hₖ(ℙ ℝ (Fin (N + 1) → ℝ); ℤ/2)` with coefficients in the integer module `ℤ/2` is not
+  zero in any degree `k ≤ N`.
 
 ## References
 
@@ -417,5 +423,20 @@ theorem nontrivial_singularHomology_projectivization_top_iff :
     rw [not_or, Nat.not_odd_iff_even] at hN
     have hzero := (isZero_singularHomology_int_of_even (N := N) hN.2 hN.1).of_iso e.symm
     exact not_subsingleton _ (ModuleCat.isZero_iff_subsingleton.1 hzero)
+
+/-- **Mod-two homology of `ℙ ℝ (Fin (N + 1) → ℝ)`.** For `k ≤ N`, `Hₖ(ℙ ℝ (Fin (N + 1) → ℝ); ℤ/2)`,
+with coefficients in the integer module `ℤ/2`, is not zero: it is the homology with coefficients in
+the field `ℤ/2`, which is one-dimensional in every degree `k ≤ N`. -/
+theorem not_isZero_singularHomology_projectivization_zmod_two {k : ℕ} (hk : k ≤ N) :
+    ¬ IsZero (((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{0} ℤ) k).obj
+      (ModuleCat.of ℤ (ZMod 2))).obj (TopCat.of (ℙ ℝ (Fin (N + 1) → ℝ)))) := by
+  rw [Iso.isZero_iff (((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{0} ℤ) k).mapIso
+      (AddEquiv.ulift.{0, 0} (α := ZMod 2)).toIntLinearEquiv.toModuleIso).app _).symm,
+    TopCat.isZero_singularHomology_zmod_iff_of_ringEquiv _ 2 (RingEquiv.refl (ZMod 2)) k]
+  intro hZ
+  have h := finrank_singularHomology_projectivization_of_two_eq_zero
+    (N := N) (R := ZMod 2) (by decide) k
+  rw [ModuleCat.finrank_eq_zero_of_isZero hZ] at h
+  simp [hk] at h
 
 end TauCeti.RealProjectiveSpace

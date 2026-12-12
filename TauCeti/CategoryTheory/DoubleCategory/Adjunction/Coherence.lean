@@ -102,11 +102,12 @@ theorem cellEquiv_horizontalAssociator_hom {a b c d : B}
             (horizontalRepresentation B).GeneratorBicategory _ ⟨a⟩ ⟨b⟩ ⟨c⟩ ⟨d⟩ f g h).hom).cell =
       (ρ_ ((f ≫ g) ≫ h)).hom ≫ (α_ f g h).hom ≫ (λ_ (f ≫ g ≫ h)).inv := by
   have ha := horizontalEvaluation_map_associator_hom f g h
-  have hc := cellEquiv_horizontalIso_hom
-    (((leftAdjointDoubleCategory B).singletonFunctor a d).mapIso
+  have hc := cellEquiv_horizontalGlobular
+    (((leftAdjointDoubleCategory B).singletonFunctor a d).map
       (@CategoryTheory.Bicategory.associator
-        (horizontalRepresentation B).GeneratorBicategory _ ⟨a⟩ ⟨b⟩ ⟨c⟩ ⟨d⟩ f g h))
-  erw [Functor.mapIso_hom, ha] at hc
+        (horizontalRepresentation B).GeneratorBicategory _ ⟨a⟩ ⟨b⟩ ⟨c⟩ ⟨d⟩ f g h).hom)
+  -- The singleton path evaluates to its generating 1-cell on both endpoints.
+  erw [ha] at hc
   exact hc
 
 /-- Changing the top length-three path along `rightReductionIso` acts by the inverse

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.ExtendScalars.Basic
-public import TauCeti.Algebra.Category.FrobeniusModuleCat.Psi
+public import TauCeti.Algebra.Category.FrobeniusModuleCat.Psi.Basic
 
 /-!
 # The operator `ψ` of a base change

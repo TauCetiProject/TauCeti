@@ -8,6 +8,7 @@ module
 public import TauCeti.CategoryTheory.DoubleCategory.Globular.Path.Comparison
 public import TauCeti.CategoryTheory.DoubleCategory.Representation.Adjunction
 public import TauCeti.CategoryTheory.Bicategory.Path.Adjunction.Evaluation
+public import TauCeti.CategoryTheory.Bicategory.Adjunction.Strict
 
 /-!
 # Adjunctions in represented globular path 2-categories
@@ -21,6 +22,10 @@ equivalence on `implicitDoubleCategory B` and `Paths.singletonAdjunctionEquiv`, 
 identity and composite adjunction comparisons (`Pseudofunctor.mapAdjunctionIdIso` and
 `Pseudofunctor.mapAdjunctionCompIso`), together with represented-implicit-`2`-category checks for an
 arbitrary non-strict bicategory `B`.
+
+The horizontal zigzags of any specified adjunction in the horizontal globular path bicategory
+evaluate to identities up to heterogeneous equality (`pathCellEquiv_leftZigzag_heq_id`,
+`pathCellEquiv_rightZigzag_heq_id`).
 
 ## References
 
@@ -363,5 +368,31 @@ theorem rightZigzag_singletonAdjunctionEquiv_symm
   simp only [eqToIso.hom, eqToIso.inv, eqToHom_trans]
 
 end RepresentedChecks
+
+/-- The horizontal left zigzag of any adjunction in
+`(implicitDoubleCategory B).HorizontalBicategory` is heterogeneously equal to `𝟙 p.edge.eval`
+after evaluation. -/
+theorem pathCellEquiv_leftZigzag_heq_id
+    {a b : (implicitDoubleCategory B).HorizontalBicategory} {p : a ⟶ b} {q : b ⟶ a}
+    (adj : p ⊣ q) :
+    HEq (pathCellEquiv _ _ (leftZigzag adj.unit adj.counit).cell) (𝟙 p.edge.eval) := by
+  rw [← pathEvaluation_map₂, Adjunction.leftZigzag_eq_eqToHom, PrelaxFunctor.map₂_eqToHom,
+    Paths.eqToHom_def]
+  have h₁ : (𝟙 a ≫ p).edge.eval = p.edge.eval := by
+    rw [Bicategory.Strict.id_comp]
+  exact (eqToHom_heq_id_dom _ _ _).trans (congr_arg_heq (fun x ↦ 𝟙 x) h₁)
+
+/-- The horizontal right zigzag of any adjunction in
+`(implicitDoubleCategory B).HorizontalBicategory` is heterogeneously equal to `𝟙 q.edge.eval`
+after evaluation. -/
+theorem pathCellEquiv_rightZigzag_heq_id
+    {a b : (implicitDoubleCategory B).HorizontalBicategory} {p : a ⟶ b} {q : b ⟶ a}
+    (adj : p ⊣ q) :
+    HEq (pathCellEquiv _ _ (rightZigzag adj.unit adj.counit).cell) (𝟙 q.edge.eval) := by
+  rw [← pathEvaluation_map₂, Adjunction.rightZigzag_eq_eqToHom, PrelaxFunctor.map₂_eqToHom,
+    Paths.eqToHom_def]
+  have h₁ : (q ≫ 𝟙 a).edge.eval = q.edge.eval := by
+    rw [Bicategory.Strict.comp_id]
+  exact (eqToHom_heq_id_dom _ _ _).trans (congr_arg_heq (fun x ↦ 𝟙 x) h₁)
 
 end TauCeti.Bicategory.Paths

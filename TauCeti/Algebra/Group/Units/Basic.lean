@@ -28,6 +28,8 @@ ambient monoid. The nonnegative half is `TauCeti.mul_pow_mul_eq_pow_succ_mul_pow
   range of an injective monoid homomorphism is the image of a unit under `Units.map`.
 * `TauCeti.isUnit_of_isUnit_mul_of_isUnit_mul`: in any monoid, if `y * x` and `x * y` are both
   units, then `x` is a unit.
+* `TauCeti.map_pow_toNat_eq_val_zpow`: a monoid homomorphism sending `r` to a unit `u` sends
+  `r ^ k.toNat` to `u ^ k` for every integer `k ≥ 0`.
 * `Units.mul_mul_inv_eq_iff_eq_of_commute`: for `z` commuting with a unit `u`, the conjugate of
   `a` by `u` equals `z` exactly when `a` does.
 * `Units.map_coeHom_bijective`: `Units.map (Units.coeHom M) : Mˣˣ →* Mˣ` is bijective: it is
@@ -42,6 +44,8 @@ ambient monoid. The nonnegative half is `TauCeti.mul_pow_mul_eq_pow_succ_mul_pow
   `B * K * A = K ↔ A * K⁻¹ * B = K⁻¹`.
 * `Units.val_zpow_eq_pow_toNat`: for a nonnegative integer exponent `a`, `((u ^ a : Mˣ) : M)`
   equals `(u : M) ^ a.toNat`.
+* `Units.mul_zpow_mul_zpow`: multiplying two elements scaled on the right by integer powers of
+  a unit `x` moves the first power past the middle factor by conjugation.
 * `IsUnit.mul_zpow_neg_natCast_succ_mul`: negative product powers give inverse monomials.
 -/
 
@@ -75,9 +79,29 @@ theorem isUnit_of_isUnit_mul_of_isUnit_mul {M : Type*} [Monoid M] {x y : M}
     ⟨⟨y * ↑v⁻¹, by rw [← mul_assoc, ← hv, v.mul_inv]⟩,
      ⟨↑u⁻¹ * y, by rw [mul_assoc, ← hu, u.inv_mul]⟩⟩
 
+/-- A monoid homomorphism sending `r` to the unit `u` sends the natural power `r ^ k.toNat` to the
+integral power `u ^ k`, for every integer `k ≥ 0`. -/
+theorem map_pow_toNat_eq_val_zpow {M N F : Type*} [Monoid M] [Monoid N] [FunLike F M N]
+    [MonoidHomClass F M N] (f : F) {r : M} {u : Nˣ} (h : f r = u) {k : ℤ} (hk : 0 ≤ k) :
+    f (r ^ k.toNat) = ((u ^ k : Nˣ) : N) := by
+  rw [map_pow, h, ← Units.val_pow_eq_pow_val, ← zpow_natCast, Int.toNat_of_nonneg hk]
+
 end TauCeti
 
 namespace Units
+
+/-- A monoid homomorphism maps a unit to another unit when it maps their values. -/
+theorem map_eq_of_val_eq {A B G : Type*} [Monoid A] [Monoid B] [FunLike G A B]
+    [MonoidHomClass G A B] {g : G} {u : Aˣ} {v : Bˣ} (h : g u = v) :
+    Units.map (g : A →* B) u = v :=
+  Units.ext (by simpa only [Units.coe_map, MonoidHom.coe_ofClass] using h)
+
+/-- A monoid homomorphism sending a unit `u` to a unit `v` sends `u ^ k` to `v ^ k`. -/
+theorem map_val_zpow {A B G : Type*} [Monoid A] [Monoid B] [FunLike G A B]
+    [MonoidHomClass G A B] {g : G} {u : Aˣ} {v : Bˣ} (h : g u = v) (k : ℤ) :
+    g ((u ^ k : Aˣ) : A) = ((v ^ k : Bˣ) : B) := by
+  rw [← map_eq_of_val_eq h, ← map_zpow, Units.coe_map, MonoidHom.coe_ofClass]
+
 
 /-- `Units.map (Units.coeHom M) : Mˣˣ →* Mˣ` is bijective, being the inverse of Mathlib's
 `toUnits : Mˣ ≃* Mˣˣ`: the units of the group `Mˣ` are the units of `M`. -/
@@ -139,6 +163,13 @@ corresponding natural-number power of its underlying element. -/
 theorem val_zpow_eq_pow_toNat {M : Type*} [Monoid M] (u : Mˣ) {a : ℤ} (ha : 0 ≤ a) :
     ((u ^ a : Mˣ) : M) = (u : M) ^ a.toNat := by
   simpa only [← zpow_natCast, Int.toNat_of_nonneg ha] using Units.val_pow_eq_pow_val u a.toNat
+
+/-- Multiplying two elements scaled on the right by integer powers of a unit `x` moves the
+first power past the middle factor by conjugation. -/
+theorem mul_zpow_mul_zpow {M : Type*} [Monoid M] (x : Mˣ) (a b : M) (i j : ℤ) :
+    (a * ↑(x ^ i)) * (b * ↑(x ^ j)) =
+      (a * (↑(x ^ i) * b * ↑(x ^ (-i)))) * ↑(x ^ (i + j)) := by
+  simp only [zpow_add, zpow_neg, Units.val_mul, mul_assoc, Units.inv_mul_cancel_left]
 
 end Units
 

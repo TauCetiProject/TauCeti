@@ -99,7 +99,8 @@ is jointly continuous and invertible at every nonzero covector
 (`HomogeneousSymbol.continuousOn_smallConeExternalProductHomotopy`,
 `HomogeneousSymbol.IsElliptic.isInvertible_smallConeExternalProductHomotopy`). Every stage of
 this homotopy is smooth at nonzero covectors, unlike `HomogeneousSymbol.externalProductHomotopy`,
-which passes through the uncut `A`.
+which passes through the uncut `A`, and the homotopy is jointly smooth in the time and the point
+(`HomogeneousSymbol.contDiffOn_smallConeExternalProductHomotopy`).
 
 ## Main declarations
 
@@ -151,9 +152,10 @@ which passes through the uncut `A`.
   `0 < |ε| ≤ 1`.
 * `TauCeti.HomogeneousSymbol.smallConeExternalProductHomotopy`, with
   `TauCeti.HomogeneousSymbol.smallConeExternalProductHomotopy_smul`,
-  `TauCeti.HomogeneousSymbol.continuousOn_smallConeExternalProductHomotopy` and
-  `TauCeti.HomogeneousSymbol.IsElliptic.isInvertible_smallConeExternalProductHomotopy`: a homotopy
-  from `A_ε` to `A_χ` through invertible symbols.
+  `TauCeti.HomogeneousSymbol.continuousOn_smallConeExternalProductHomotopy`,
+  `TauCeti.HomogeneousSymbol.contDiffOn_smallConeExternalProductHomotopy` and
+  `TauCeti.HomogeneousSymbol.IsElliptic.isInvertible_smallConeExternalProductHomotopy`: a jointly
+  smooth homotopy from `A_ε` to `A_χ` through invertible symbols.
 
 ## References
 
@@ -1178,6 +1180,16 @@ theorem continuousOn_smallConeExternalProductHomotopy (χ : ConicCutoff) (ε : �
       {q | q.2.2 ≠ 0} :=
   continuous_externalProductBlock.comp_continuousOn
     ((continuousOn_coefficient_lineMap _ _).prodMk (continuousOn_coefficient_lineMap _ _))
+
+/-- The homotopy from the small-cone cut-off external product to the cut-off external product is
+jointly smooth in the time and the point at every nonzero covector `(ξ, η) ≠ 0`. -/
+theorem contDiffOn_smallConeExternalProductHomotopy (χ : ConicCutoff) (ε : ℝ)
+    (a : HomogeneousSymbol X E V₀ V₁ m) (b : HomogeneousSymbol Y F W₀ W₁ m) :
+    ContDiffOn ℝ ∞
+      (fun q : ℝ × (X × Y) × (E × F) ↦ a.smallConeExternalProductHomotopy χ ε b q.1 q.2)
+      {q | q.2.2 ≠ 0} :=
+  contDiff_externalProductBlock.comp_contDiffOn
+    ((contDiffOn_coefficient_lineMap _ _).prodMk (contDiffOn_coefficient_lineMap _ _))
 
 variable [FiniteDimensional ℂ V₀] [FiniteDimensional ℂ V₁] [FiniteDimensional ℂ W₀]
   [FiniteDimensional ℂ W₁] {a : HomogeneousSymbol X E V₀ V₁ m}

@@ -233,9 +233,10 @@ theorem lineDerivOp_bilinLeftCLM {E : Type*} [NormedAddCommGroup E] [NormedSpace
       bilinLeftCLM B (hg.fderiv_apply v) f + bilinLeftCLM B hg (∂_{v} f) := by
   ext x
   -- `B` is differentiated as a real-bilinear map.
-  have hB : ⇑(bilinLeftCLM B hg f) = fun y ↦ B.bilinearRestrictScalars ℝ (f y) (g y) := by
-    simp only [bilinLeftCLM_apply, ContinuousLinearMap.bilinearRestrictScalars_apply_apply]
-  rw [lineDerivOp_apply_eq_fderiv, hB, (B.bilinearRestrictScalars ℝ).fderiv_of_bilinear
+  have hB : ⇑(bilinLeftCLM B hg f) = fun y ↦ B.bilinearRestrictScalars ℝ ℝ (f y) (g y) := by
+    simp only [bilinLeftCLM_apply, ContinuousLinearMap.bilinearRestrictScalars_apply,
+        ContinuousLinearMap.coe_restrictScalars']
+  rw [lineDerivOp_apply_eq_fderiv, hB, (B.bilinearRestrictScalars ℝ ℝ).fderiv_of_bilinear
     f.differentiableAt (hg.1.differentiable (by simp) x)]
   simp [lineDerivOp_apply_eq_fderiv]
 

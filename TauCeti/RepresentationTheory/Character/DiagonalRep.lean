@@ -35,6 +35,8 @@ This file records the basic algebraic, topological, spanning, and trace-form pro
 * `MonoidHom.diagonalRep_apply`: pointwise evaluation of `χ.diagonalRep t`.
 * `MonoidHom.trace_diagonalRep`: trace of `χ.diagonalRep t`.
 * `MonoidHom.span_range_diagonalRep_le`: every matrix in the span of `χ.diagonalRep t` is diagonal.
+* `MonoidHom.eq_zero_of_mem_span_diagonalRep_of_forall_mul_mul_eq_zero`: over a reduced
+  commutative semiring, the span of `χ.diagonalRep t` is semiprime.
 * `MonoidHom.continuous_diagonalRep`: continuity of `χ.diagonalRep t` when `χ` is continuous and
   multiplication on `K` is continuous.
 * `MonoidHom.diagonalRep_comp_ringHom` and `MonoidHom.map_mem_span_range_diagonalRep_comp`:
@@ -87,6 +89,19 @@ theorem span_range_diagonalRep_le (χ : G →* K) :
   rw [Submodule.span_le]
   rintro _ ⟨g, rfl⟩
   exact ⟨fun e => χ g ^ (e : ℕ), by simp [diagonalRep_apply]⟩
+
+/-- **The span of `χ.diagonalRep t` is semiprime** over a reduced commutative semiring: an element
+`x` of the span with `x * χ.diagonalRep t g * x = 0` for every `g` is zero. Such an `x` is
+diagonal, and at `g = 1` its square vanishes. -/
+theorem eq_zero_of_mem_span_diagonalRep_of_forall_mul_mul_eq_zero [IsReduced K] (χ : G →* K)
+    {x : Matrix (Fin t) (Fin t) K} (hx : x ∈ Submodule.span K (Set.range (χ.diagonalRep t)))
+    (h : ∀ g, x * χ.diagonalRep t g * x = 0) : x = 0 := by
+  obtain ⟨d, hd⟩ := span_range_diagonalRep_le χ hx
+  obtain rfl : Matrix.diagonal d = x := by simpa [Matrix.diagonalLinearMap_apply] using hd
+  have hd := h 1
+  rw [map_one, mul_one, Matrix.diagonal_mul_diagonal, Matrix.diagonal_eq_zero] at hd
+  rw [Matrix.diagonal_eq_zero]
+  exact funext fun e ↦ IsReduced.eq_zero (d e) ⟨2, by rw [pow_two]; exact congrFun hd e⟩
 
 end DiagonalRep
 

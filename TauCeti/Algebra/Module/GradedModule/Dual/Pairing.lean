@@ -43,6 +43,13 @@ differentials are linear over larger rings, as for complexes over a polynomial r
 gradings are compared after restricting scalars to `K`
 (`TauCeti.InternalGrading.map_homology_restrictScalars_piece`).
 
+The same identification describes the boundaries themselves: a vector of `V_p` which pairs to zero
+with every cycle of `W_(c - p)` is a boundary, since the vectors annihilating the kernel of the
+block of `d'` out of `W_(c - p)` form the range of its transpose, the block of `d` into `V_p`
+(`TauCeti.InternalGrading.mem_map_piece_of_forall_pairing_eq_zero_left`), and symmetrically
+(`TauCeti.InternalGrading.mem_map_piece_of_forall_pairing_eq_zero_right`). So the pairing of
+homologies of degrees `p` and `c - p` has no kernel on either side.
+
 ## Main results
 
 * `TauCeti.InternalGrading.finrank_piece_eq_of_pairing`: the paired pieces have the same
@@ -50,6 +57,9 @@ gradings are compared after restricting scalars to `K`
 * `TauCeti.InternalGrading.finrank_map_piece_eq_of_pairing`: adjoint blocks have the same rank.
 * `TauCeti.InternalGrading.finrank_homology_piece_eq_of_pairing`: the homology of `d` in degree `p`
   has the dimension of the homology of `d'` in degree `c - p`.
+* `TauCeti.InternalGrading.mem_map_piece_of_forall_pairing_eq_zero_left`,
+  `TauCeti.InternalGrading.mem_map_piece_of_forall_pairing_eq_zero_right`: a vector pairing to zero
+  with all the cycles of the complementary degree is a boundary.
 -/
 
 public section
@@ -156,6 +166,57 @@ theorem finrank_map_piece_eq_of_pairing (hfin : ∀ q, FiniteDimensional K (G'.p
     LinearMap.finrank_range_dualMap_eq_finrank_range A'
   rw [finrank_map_eq_finrank_range_restrict hmem, finrank_map_eq_finrank_range_restrict hmem']
   exact hA.symm.trans hA'
+
+include hl hr in
+/-- **A vector annihilating the cycles is a boundary.** If `d` and `d'` are homogeneous of degree
+`r` and adjoint for the pairing, a vector of `V_p` which pairs to zero with every vector of
+`W_(c - p)` killed by `d'` is the image under `d` of a vector of `V_(p - r)`. Through the pairing,
+`V_p` is the dual of `W_(c - p)`, the vectors pairing to zero with the kernel of the block of `d'`
+out of `W_(c - p)` form the range of its transpose, and that transpose is the block of `d` into
+`V_p`. -/
+theorem mem_map_piece_of_forall_pairing_eq_zero_left
+    (hfin : ∀ q, FiniteDimensional K (G'.piece q))
+    (hhom : LinearMap.IsHomogeneous d G.piece G.piece r)
+    (hhom' : LinearMap.IsHomogeneous d' G'.piece G'.piece r) (hB : ∀ v w, B (d v) w = B v (d' w))
+    {p : ι} {v : V} (hv : v ∈ G.piece p) (h : ∀ w ∈ G'.piece (c - p), d' w = 0 → B v w = 0) :
+    v ∈ (G.piece (p - r)).map d := by
+  have hmem' : ∀ w ∈ G'.piece (c - p), d' w ∈ G'.piece (c - (p - r)) := fun _ hw => by
+    simpa only [sub_sub_eq_add_sub, add_sub_right_comm] using hhom'.map_mem hw
+  let A' := d'.restrict hmem'
+  -- The functional of `v` on `W_(c - p)` vanishes on the kernel of `A'`, so it is a transpose.
+  have hv' : B.domRestrict₁₂ (G.piece p) (G'.piece (c - p)) ⟨v, hv⟩ ∈
+      LinearMap.range A'.dualMap := by
+    rw [LinearMap.range_dualMap_eq_dualAnnihilator_ker, Submodule.mem_dualAnnihilator]
+    exact fun w hw => h w w.property (congrArg Subtype.val hw)
+  obtain ⟨φ, hφ⟩ := hv'
+  -- The functional `φ` on `W_(c - (p - r))` is the pairing with a vector `u` of `V_(p - r)`.
+  obtain ⟨u, rfl⟩ := (isPerfPair_domRestrict₁₂ hl hr hfin (p - r)).bijective_left.surjective φ
+  have hdu : d u ∈ G.piece p := by simpa only [sub_add_cancel] using hhom.map_mem u.property
+  refine ⟨u, u.property, congrArg Subtype.val (injective_domRestrict₁₂ hl p
+    (a₁ := ⟨d u, hdu⟩) (a₂ := ⟨v, hv⟩) ?_)⟩
+  rw [← hφ]
+  ext w
+  simp only [LinearMap.domRestrict₁₂_apply, LinearMap.dualMap_apply, LinearMap.coe_restrict_apply,
+    A', hB]
+
+include hl hr in
+/-- **A vector annihilating the cycles is a boundary**, on the side of `W`: a vector of `W_(c - p)`
+which pairs to zero with every vector of `V_p` killed by `d` is the image under `d'` of a vector
+of `W_(c - p - r)`. This is `TauCeti.InternalGrading.mem_map_piece_of_forall_pairing_eq_zero_left`
+for the transposed pairing. -/
+theorem mem_map_piece_of_forall_pairing_eq_zero_right
+    (hfin : ∀ q, FiniteDimensional K (G'.piece q))
+    (hhom : LinearMap.IsHomogeneous d G.piece G.piece r)
+    (hhom' : LinearMap.IsHomogeneous d' G'.piece G'.piece r) (hB : ∀ v w, B (d v) w = B v (d' w))
+    {p : ι} {w : W} (hw : w ∈ G'.piece (c - p)) (h : ∀ v ∈ G.piece p, d v = 0 → B v w = 0) :
+    w ∈ (G'.piece (c - p - r)).map d' := by
+  have hl' : ∀ p', ∀ w ∈ G'.piece p', (∀ v ∈ G.piece (c - p'), B.flip w v = 0) → w = 0 :=
+    fun p' w hw hw0 => hr (c - p') w (by rwa [sub_sub_cancel]) hw0
+  have hr' : ∀ p', ∀ v ∈ G.piece (c - p'), (∀ w ∈ G'.piece p', B.flip w v = 0) → v = 0 :=
+    fun p' v hv hv0 => hl (c - p') v hv fun w hw => hv0 w (by rwa [sub_sub_cancel] at hw)
+  exact mem_map_piece_of_forall_pairing_eq_zero_left (B := B.flip) hl' hr'
+    (finiteDimensional_piece_of_pairing hl hfin) hhom' hhom (fun w v => (hB v w).symm) hw
+    (by rwa [sub_sub_cancel])
 
 end Pieces
 

@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.Homology.ShortComplex.HomologicalComplex
 public import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
 public import Mathlib.AlgebraicTopology.AlternatingFaceMapComplex
-public import TauCeti.Algebra.Coalgebra.Comodule.Fixed
+public import TauCeti.Algebra.Coalgebra.Comodule.Fixed.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.Hochschild.Basic
 public import TauCeti.AlgebraicTopology.SimplexCategory.GeneratorsRelations
 import Mathlib.Tactic.Module
@@ -164,6 +164,13 @@ cofaces, starting with the coaction of `M` and ending with the map appending the
 noncomputable def hochschildDifferential (n : ℕ) :
     hochschildCochains R H M n →ₗ[R] hochschildCochains R H M (n + 1) :=
   ∑ i : Fin (n + 2), (-1 : ℤ) ^ (i : ℕ) • hochschildCoface R H M n i
+
+/-- The Hochschild differential is the alternating sum of the cofaces, as an equality of linear
+maps. -/
+theorem hochschildDifferential_def (n : ℕ) :
+    hochschildDifferential R H M n =
+      ∑ i : Fin (n + 2), (-1 : ℤ) ^ (i : ℕ) • hochschildCoface R H M n i :=
+  (rfl)
 
 /-- The Hochschild differential of a cochain is the alternating sum of its cofaces. -/
 theorem hochschildDifferential_apply (n : ℕ) (x : hochschildCochains R H M n) :

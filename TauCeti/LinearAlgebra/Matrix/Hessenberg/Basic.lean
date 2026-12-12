@@ -17,20 +17,21 @@ These are the matrices on which the shifted QR algorithm runs: a Hessenberg matr
 subdiagonal entry splits into two diagonal blocks, which are treated separately. This file
 collects the algebra of upper Hessenberg matrices that the QR step uses.
 
-* Upper Hessenberg matrices are closed under sums and differences, and under multiplication on
-  either side by an upper triangular matrix. The subdiagonal of such a product is the product of
-  the subdiagonal of the Hessenberg factor with the adjacent diagonal entry of the triangular
-  factor.
-* For an unreduced Hessenberg matrix `M` of order `n` over a field, the columns `0, …, n - 2`
-  are linearly independent, because the rows `1, …, n - 1` of these columns form an upper
-  triangular matrix with the nonzero subdiagonal of `M` on its diagonal. Hence `M` has rank at
-  least `n - 1`, and so has `M - μ • 1` for every `μ`: every eigenvalue of an unreduced Hessenberg
-  matrix has geometric multiplicity one.
+* Upper Hessenberg matrices are closed under sums and differences, under addition of an upper
+  triangular matrix, and under multiplication on either side by an upper triangular matrix. Below
+  the diagonal, such a product has the entries of the Hessenberg factor scaled by the diagonal
+  entries of the triangular factor. With regular diagonal entries of the triangular factor, the
+  same closure properties hold for unreduced Hessenberg matrices.
+* For an unreduced Hessenberg matrix `M` of order `n` over a commutative domain, the columns
+  `0, …, n - 2` are linearly independent, because the rows `1, …, n - 1` of these columns form an
+  upper triangular matrix with the nonzero subdiagonal of `M` on its diagonal. Hence `M` has rank
+  at least `n - 1`, and so has `M - μ • 1` for every `μ`: every eigenvalue of an unreduced
+  Hessenberg matrix has geometric multiplicity one.
 * A matrix is tridiagonal when it and its transpose are upper Hessenberg. A Hermitian or
   symmetric upper Hessenberg matrix is tridiagonal.
 
 The predicates are stated, like Mathlib's `Matrix.IsUpperHessenberg`, for square matrices indexed
-by a linear order with a successor function, where the subdiagonal entries are those at
+by a preorder with a successor function, where the subdiagonal entries are those at
 `(Order.succ j, j)` with `j` not maximal; `Matrix.isUnreducedHessenberg_fin_iff` unfolds this
 for `Fin n`.
 
@@ -44,8 +45,15 @@ for `Fin n`.
 * `Matrix.IsUpperTriangular.mul_isUpperHessenberg`,
   `Matrix.IsUpperHessenberg.mul_isUpperTriangular`: products of an upper triangular and an upper
   Hessenberg matrix are upper Hessenberg.
-* `Matrix.IsUpperTriangular.mul_apply_succ`, `Matrix.IsUpperHessenberg.mul_apply_succ`: the
-  subdiagonal entries of these products.
+* `Matrix.mul_apply_of_isUpperHessenberg_of_isUpperTriangular`,
+  `Matrix.mul_apply_of_isUpperTriangular_of_isUpperHessenberg`: the entries below the diagonal of
+  these products; `Matrix.IsUpperTriangular.mul_apply_succ`,
+  `Matrix.IsUpperHessenberg.mul_apply_succ`: their subdiagonal entries.
+* `Matrix.IsUnreducedHessenberg.add_isUpperTriangular`,
+  `Matrix.IsUnreducedHessenberg.mul_isUpperTriangular`,
+  `Matrix.IsUnreducedHessenberg.isUpperTriangular_mul`: unreduced Hessenberg form is kept by
+  addition of an upper triangular matrix, and by multiplication with one whose diagonal entries
+  are regular.
 * `Matrix.IsUnreducedHessenberg.le_rank_add_one`: an unreduced Hessenberg matrix of order `n` has
   rank at least `n - 1`.
 * `Matrix.IsUnreducedHessenberg.le_rank_sub_smul`: so has `M - μ • 1` for every `μ`.
@@ -60,6 +68,10 @@ for `Fin n`.
 * J. Stoer, R. Bulirsch, *Introduction to Numerical Analysis*, 3rd ed., Springer, 2002, proof of
   Theorem (6.6.5.5), p. 429.
 * J. W. Demmel, *Applied Numerical Linear Algebra*, SIAM, 1997, §4.4.6.
+
+The entry formulas for products with upper triangular matrices are adapted from B. Braams,
+`lean-NASC` (<https://github.com/bjbraams/lean-NASC>), file
+`NASC/EigenvalueMethods/QRIteration.lean`.
 -/
 
 public section
@@ -68,11 +80,11 @@ namespace Matrix
 
 variable {m R : Type*}
 
-section Order
-
-variable [LinearOrder m] [SuccOrder m]
-
 /-! ### Sums and products of upper Hessenberg matrices -/
+
+section Preorder
+
+variable [Preorder m] [SuccOrder m]
 
 theorem IsUpperHessenberg.add [AddZeroClass R] {M N : Matrix m m R} (hM : M.IsUpperHessenberg)
     (hN : N.IsUpperHessenberg) : (M + N).IsUpperHessenberg :=
@@ -96,7 +108,42 @@ theorem IsUpperHessenberg.sub_smul_one [DecidableEq m] {S : Type*} [AddGroupWith
   isUpperHessenberg_iff.2 fun i j h ↦ by
     simp [isUpperHessenberg_iff.1 hM h, one_apply_ne ((Order.le_succ j).trans_lt h).ne']
 
-variable [Fintype m] [NonUnitalNonAssocSemiring R]
+/-- The sum of an upper Hessenberg and an upper triangular matrix is upper Hessenberg. -/
+theorem IsUpperHessenberg.add_isUpperTriangular [AddZeroClass R] {M U : Matrix m m R}
+    (hM : M.IsUpperHessenberg) (hU : U.IsUpperTriangular) : (M + U).IsUpperHessenberg :=
+  isUpperHessenberg_iff.2 fun i j h ↦ by
+    rw [Matrix.add_apply, isUpperHessenberg_iff.1 hM h, hU ((Order.le_succ j).trans_lt h),
+      add_zero]
+
+end Preorder
+
+section Order
+
+variable [LinearOrder m] [SuccOrder m] [Fintype m] [NonUnitalNonAssocSemiring R]
+
+/-- Below the diagonal, right multiplication by an upper triangular matrix scales the entries of
+an upper Hessenberg matrix by the diagonal entry of their column:
+`(M * T) i j = M i j * T j j` for `j < i`. -/
+theorem mul_apply_of_isUpperHessenberg_of_isUpperTriangular {M T : Matrix m m R}
+    (hM : M.IsUpperHessenberg) (hT : T.IsUpperTriangular) {i j : m} (hij : j < i) :
+    (M * T) i j = M i j * T j j := by
+  rw [Matrix.mul_apply]
+  refine Finset.sum_eq_single_of_mem j (Finset.mem_univ _) fun a _ ha ↦ ?_
+  rcases lt_or_gt_of_ne ha with h | h
+  · rw [isUpperHessenberg_iff.1 hM ((Order.succ_le_of_lt h).trans_lt hij), zero_mul]
+  · rw [hT h, mul_zero]
+
+/-- Below the diagonal, left multiplication by an upper triangular matrix scales the entries of
+an upper Hessenberg matrix by the diagonal entry of their row:
+`(T * M) i j = T i i * M i j` for `j < i`. -/
+theorem mul_apply_of_isUpperTriangular_of_isUpperHessenberg {T M : Matrix m m R}
+    (hT : T.IsUpperTriangular) (hM : M.IsUpperHessenberg) {i j : m} (hij : j < i) :
+    (T * M) i j = T i i * M i j := by
+  rw [Matrix.mul_apply]
+  refine Finset.sum_eq_single_of_mem i (Finset.mem_univ _) fun a _ ha ↦ ?_
+  rcases lt_or_gt_of_ne ha with h | h
+  · rw [hT h, zero_mul]
+  · rw [isUpperHessenberg_iff.1 hM ((Order.succ_le_of_lt hij).trans_lt h), mul_zero]
 
 /-- An upper triangular matrix times an upper Hessenberg matrix is upper Hessenberg. -/
 theorem IsUpperTriangular.mul_isUpperHessenberg {T M : Matrix m m R} (hT : T.IsUpperTriangular)
@@ -147,7 +194,7 @@ end Order
 
 section Unreduced
 
-variable [LinearOrder m] [SuccOrder m]
+variable [Preorder m] [SuccOrder m]
 
 /-- `M` is an unreduced upper Hessenberg matrix: it is upper Hessenberg and every subdiagonal
 entry `M (j + 1) j`, for `j` not the last index, is nonzero. -/
@@ -197,7 +244,47 @@ theorem IsUnreducedHessenberg.sub_smul_one [DecidableEq m] {S : Type*} [AddGroup
   ⟨hM.isUpperHessenberg.sub_smul_one μ, fun j hj ↦ by
     simpa [one_apply_ne (Order.lt_succ_of_not_isMax hj).ne'] using hM.apply_succ_ne_zero hj⟩
 
+/-- The sum of an unreduced Hessenberg and an upper triangular matrix is unreduced
+Hessenberg. -/
+theorem IsUnreducedHessenberg.add_isUpperTriangular [AddZeroClass R] {M U : Matrix m m R}
+    (hM : M.IsUnreducedHessenberg) (hU : U.IsUpperTriangular) :
+    (M + U).IsUnreducedHessenberg :=
+  ⟨hM.isUpperHessenberg.add_isUpperTriangular hU, fun j hj ↦ by
+    rw [Matrix.add_apply, show U (Order.succ j) j = 0 from hU (Order.lt_succ_of_not_isMax hj),
+      add_zero]
+    exact hM.apply_succ_ne_zero hj⟩
+
 end Unreduced
+
+section UnreducedMul
+
+variable [LinearOrder m] [SuccOrder m] [Fintype m] [NonUnitalNonAssocSemiring R]
+  {M U : Matrix m m R}
+
+/-- The product of an unreduced Hessenberg matrix and an upper triangular matrix is unreduced
+Hessenberg, if the diagonal entries of the triangular factor are right regular: multiplication by
+them on the right is injective. The last diagonal entry, which scales no subdiagonal entry, is
+exempt. -/
+theorem IsUnreducedHessenberg.mul_isUpperTriangular (hM : M.IsUnreducedHessenberg)
+    (hU : U.IsUpperTriangular) (hd : ∀ j, ¬IsMax j → IsRightRegular (U j j)) :
+    (M * U).IsUnreducedHessenberg :=
+  ⟨hM.isUpperHessenberg.mul_isUpperTriangular hU, fun j hj ↦ by
+    rw [hM.isUpperHessenberg.mul_apply_succ hU hj, Ne, (hd j hj).mul_right_eq_zero_iff]
+    exact hM.apply_succ_ne_zero hj⟩
+
+/-- The product of an upper triangular matrix and an unreduced Hessenberg matrix is unreduced
+Hessenberg, if the diagonal entries of the triangular factor are left regular: multiplication by
+them on the left is injective. The first diagonal entry, which scales no subdiagonal entry, is
+exempt. -/
+theorem IsUnreducedHessenberg.isUpperTriangular_mul (hM : M.IsUnreducedHessenberg)
+    (hU : U.IsUpperTriangular) (hd : ∀ i, ¬IsMin i → IsLeftRegular (U i i)) :
+    (U * M).IsUnreducedHessenberg :=
+  ⟨hU.mul_isUpperHessenberg hM.isUpperHessenberg, fun j hj ↦ by
+    rw [hU.mul_apply_succ hM.isUpperHessenberg, Ne,
+      (hd _ (not_isMin_of_lt (Order.lt_succ_of_not_isMax hj))).mul_left_eq_zero_iff]
+    exact hM.apply_succ_ne_zero hj⟩
+
+end UnreducedMul
 
 /-- The unreduced Hessenberg matrices indexed by `Fin n`: `M i j = 0` for `j + 1 < i`, and
 `M i j ≠ 0` for `i = j + 1`. -/
@@ -221,7 +308,7 @@ theorem isUnreducedHessenberg_fin_iff [Zero R] {n : ℕ} {M : Matrix (Fin n) (Fi
 
 section Rank
 
-variable {K : Type*} [Field K] {n : ℕ}
+variable {K : Type*} [CommRing K] [IsDomain K] {n : ℕ}
 
 /-- In an unreduced Hessenberg matrix of order `n + 1`, the rows `1, …, n` of the columns
 `0, …, n - 1` form an upper triangular matrix with nonzero diagonal, so a nonsingular one. -/
@@ -239,8 +326,7 @@ theorem IsUnreducedHessenberg.le_rank_add_one {n : ℕ} {M : Matrix (Fin n) (Fin
   | zero => simp
   | succ n =>
     have h := rank_submatrix_le M Fin.succ Fin.castSucc
-    rw [rank_of_isUnit _ (isUnit_iff_ne_zero.2 hM.det_submatrix_succ_castSucc_ne_zero |>
-      (isUnit_iff_isUnit_det _).2), Fintype.card_fin] at h
+    rw [rank_of_det_ne_zero hM.det_submatrix_succ_castSucc_ne_zero, Fintype.card_fin] at h
     omega
 
 /-- **Geometric multiplicity one.** For an unreduced Hessenberg matrix `M` of order `n` and every
@@ -257,7 +343,7 @@ end Rank
 
 section Tridiagonal
 
-variable [LinearOrder m] [SuccOrder m]
+variable [Preorder m] [SuccOrder m]
 
 /-- `M` is tridiagonal: `M` and its transpose are upper Hessenberg, so the entries of `M` vanish
 outside the diagonal, the subdiagonal and the superdiagonal. -/
@@ -283,6 +369,12 @@ theorem transpose (hM : M.IsTridiagonal) : Mᵀ.IsTridiagonal :=
   ⟨hM.2, by rw [transpose_transpose]; exact hM.1⟩
 
 end IsTridiagonal
+
+/-- A matrix is tridiagonal if and only if its transpose is. -/
+@[simp]
+theorem isTridiagonal_transpose_iff [Zero R] {M : Matrix m m R} :
+    Mᵀ.IsTridiagonal ↔ M.IsTridiagonal :=
+  ⟨fun h ↦ by simpa using h.transpose, IsTridiagonal.transpose⟩
 
 /-- A Hermitian upper Hessenberg matrix is tridiagonal. -/
 theorem IsHermitian.isTridiagonal_of_isUpperHessenberg [AddMonoid R] [StarAddMonoid R]

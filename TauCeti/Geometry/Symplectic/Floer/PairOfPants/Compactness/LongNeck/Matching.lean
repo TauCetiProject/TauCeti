@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.LongNeck.Neck
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.Breaking
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.End.Matching
+import TauCeti.MeasureTheory.Integral.Lebesgue.Strip
 import TauCeti.Topology.UniformSpace.UniformConvergence.Shift
 
 /-!
@@ -59,7 +60,10 @@ the matching conditions for Floer cylinders of
 `isComplexLinearMap_perturbedMFDeriv_comp_positiveEndChart_add_cappedComparison_neck`): in the
 coordinates `(s - Rₖ - 3, t)` of the PSS plane piece the neck is the part `s ≤ -2` of its end, where
 the plane data are cylindrical. The end data satisfy the hypotheses of these matching conditions
-(`contDiffOn_and_exists_pos_and_eventually_eq_of_isNondegenerateFixedPt`).
+(`contDiffOn_and_exists_pos_and_eventually_eq_of_isNondegenerateFixedPt`). The parameters need not
+satisfy `Rₖ ≥ 2` for every `k`: the hypotheses on the lengths of the necks force it eventually, and
+the proofs pass to that tail. The no-energy-loss windows are shrunk with
+`TauCeti.forall_exists_eventually_lintegral_Ioo_prod_lt_of_le`.
 
 ## References
 
@@ -136,7 +140,7 @@ nondegenerate. Let `e : M → F` be a `C¹` injective map with injective differe
 finite-dimensional normed space.
 
 Let `uₖ` be `C³` maps of the plane chart of the three-pole sphere solving the Floer equation of the
-comparison family for parameters `Rₖ ≥ 2`. Let `2 ≤ aₖ` and `bₖ ≤ Rₖ + 1` be heights of the neck of
+comparison family for parameters `Rₖ`. Let `2 ≤ aₖ` and `bₖ ≤ Rₖ + 1` be heights of the neck of
 the end `q` with `bₖ - aₖ → ∞`, and suppose that no energy is lost between them: for every `δ > 0`
 there is `ρ` such that the energy of `uₖ ∘ φ'_q` for the datum `H'_q(t) dt` over
 `(aₖ + ρ, bₖ - ρ) × [0, 1]` is eventually less than `δ`. Let `g` be the level at the heights `aₖ`
@@ -159,7 +163,7 @@ theorem tendstoUniformlyOn_atTop_iff_tendstoUniformlyOn_atBot_cappedComparison_n
         (fun t ↦ ω.hamiltonianVectorField (positiveEndHamiltonian H q t)) 1,
       IsNondegenerateFixedPt I (timeDependentFlowOf
         (fun t ↦ ω.hamiltonianVectorField (positiveEndHamiltonian H q t)) 0 1) (x 0))
-    {R : ℕ → ℝ} (hR : ∀ k, 2 ≤ R k) {u : ℕ → ℝ × ℝ → M}
+    {R : ℕ → ℝ} {u : ℕ → ℝ × ℝ → M}
     (hu : ∀ k, ContMDiff 𝓘(ℝ, ℝ × ℝ) I 3 (u k))
     (hfl : ∀ k z, IsComplexLinearMap (AlmostComplexStructure.product ℝ)
       ((h₀.cappedComparisonAlmostComplex J hJ (R k)
@@ -199,14 +203,24 @@ theorem tendstoUniformlyOn_atTop_iff_tendstoUniformlyOn_atBot_cappedComparison_n
       (fun _ x ↦ hω.tames_iff.1 (hJ q _) x)
       (fun t ↦ congrArg SmoothAlmostComplexStructure.almostComplexStructureAt
         (periodic_comp_endSign_mul (q := q) hJp t)) he he_inj hnd
+  -- Eventually the neck between the two heights has length at least `1`, so `Rₖ ≥ 2` and the
+  -- comparison datum is cylindrical on it; pass to that tail of the sequence.
+  obtain ⟨N, hN⟩ := eventually_atTop.1 (hab.eventually_ge_atTop 1)
+  have hRN (k : ℕ) : 2 ≤ R (k + N) := by
+    linarith [ha (k + N), hb (k + N), hN (k + N) (Nat.le_add_left N k)]
+  have hN' := tendsto_add_atTop_nat N
   -- Between the heights `aₖ` and `bₖ` the readings `uₖ ∘ φ'_q` are Floer bands of the end data.
-  have hband (k : ℕ) := neckBand h₀ hJp hH hHs (hR k) (hu k) (hfl k) (ha k) (hb k)
+  have hband (k : ℕ) :=
+    neckBand h₀ hJp hH hHs (hRN k) (hu (k + N)) (hfl (k + N)) (ha (k + N)) (hb (k + N))
+  have hE' (δ : ℝ) (hδ : δ > 0) := (hE δ hδ).imp fun _ hρ ↦ hN'.eventually hρ
+  have hgN := hg.mono fun s hs t ht ↦ (hs t ht).comp hN'
+  have hg'N := hg'.mono fun s hs t ht ↦ (hs t ht).comp hN'
   exact ⟨tendstoUniformlyOn_atBot_of_floer_of_tendsto_sub_atTop hω hH₂ hHper hJq hX he he_inj hde
-      hc hJc hiso (u := fun k ↦ u k ∘ positiveEndChart q) (fun k ↦ (hband k).1)
-      (fun k ↦ (hband k).2.1) (fun k ↦ (hband k).2.2) hab hE hg hg',
+      hc hJc hiso (u := fun k ↦ u (k + N) ∘ positiveEndChart q) (fun k ↦ (hband k).1)
+      (fun k ↦ (hband k).2.1) (fun k ↦ (hband k).2.2) (hab.comp hN') hE' hgN hg'N,
     tendstoUniformlyOn_atTop_of_floer_of_tendsto_sub_atTop hω hH₂ hHper hJq hX he he_inj hde
-      hc hJc hiso (u := fun k ↦ u k ∘ positiveEndChart q) (fun k ↦ (hband k).1)
-      (fun k ↦ (hband k).2.1) (fun k ↦ (hband k).2.2) hab hE hg hg'⟩
+      hc hJc hiso (u := fun k ↦ u (k + N) ∘ positiveEndChart q) (fun k ↦ (hband k).1)
+      (fun k ↦ (hband k).2.1) (fun k ↦ (hband k).2.2) (hab.comp hN') hE' hgN hg'N⟩
 
 /-! ### The pieces at the ends of the necks -/
 
@@ -235,7 +249,7 @@ theorem tendstoUniformlyOn_positiveEndChart_iff_tendstoUniformlyOn_atBot_cappedC
         (fun t ↦ ω.hamiltonianVectorField (positiveEndHamiltonian H q t)) 1,
       IsNondegenerateFixedPt I (timeDependentFlowOf
         (fun t ↦ ω.hamiltonianVectorField (positiveEndHamiltonian H q t)) 0 1) (x 0))
-    {R : ℕ → ℝ} (hR : ∀ k, 2 ≤ R k) {u : ℕ → ℝ × ℝ → M}
+    {R : ℕ → ℝ} {u : ℕ → ℝ × ℝ → M}
     (hu : ∀ k, ContMDiff 𝓘(ℝ, ℝ × ℝ) I 3 (u k))
     (hfl : ∀ k z, IsComplexLinearMap (AlmostComplexStructure.product ℝ)
       ((h₀.cappedComparisonAlmostComplex J hJ (R k)
@@ -261,15 +275,14 @@ theorem tendstoUniformlyOn_positiveEndChart_iff_tendstoUniformlyOn_atBot_cappedC
   -- The limit along the end is the level at the constant height `2`, the bottom of the neck.
   have hshift := tendsto_atTop_add_const_right atTop (2 : ℝ) tendsto_id
   have hlev := tendstoUniformlyOn_atTop_iff_tendstoUniformlyOn_atBot_cappedComparison_neck hω h₀
-    hJ q hJp hJs hH hHs hHqs he he_inj hde hnd hR hu hfl (x := x) (a := fun _ ↦ 2) (b := b)
+    hJ q hJp hJs hH hHs hHqs he he_inj hde hnd hu hfl (x := x) (a := fun _ ↦ 2) (b := b)
     (fun _ ↦ le_rfl) hbR (tendsto_atTop_add_const_right atTop (-2) hb |>.congr fun k ↦ by ring)
-    (fun δ hδ ↦ ?_) (g := fun z ↦ v (positiveEndChart q (z.1 + 2, z.2))) (hshift.eventually hv) hg
-  · rw [← hlev]
-    exact (tendstoUniformlyOn_atTop_comp_add_const_iff 2).symm
-  -- No energy is lost on the neck above the height `2`.
-  obtain ⟨ρ, hρ⟩ := hE δ hδ
-  exact ⟨ρ, hρ.mono fun k hk ↦ (lintegral_mono_set (prod_mono
-    (Ioo_subset_Ioo (by linarith) le_rfl) subset_rfl)).trans_lt hk⟩
+    -- No energy is lost on the neck above the height `2`.
+    (forall_exists_eventually_lintegral_Ioo_prod_lt_of_le (a := fun _ ↦ 0) (b := b) (C := 0)
+      (fun _ ↦ by norm_num) (fun _ ↦ by norm_num) (by simpa only [zero_add] using hE))
+    (g := fun z ↦ v (positiveEndChart q (z.1 + 2, z.2))) (hshift.eventually hv) hg
+  rw [← hlev]
+  exact (tendstoUniformlyOn_atTop_comp_add_const_iff 2).symm
 
 /-- **The last level along a neck of the comparison family ends at the end orbit of the plane
 limit.** Under the hypotheses on the data and the solutions of
@@ -278,7 +291,7 @@ with `e(uₖ(φ'_q(z + (Rₖ + 3, 0)))) → e(w(z))` for all `z = (s, t)` with `
 and `t ∈ [0, 1]`, such as the limit of the solutions on the PSS plane piece of the end `q`. Let
 `aₖ ≥ 2` be heights with `Rₖ - aₖ → ∞`, and suppose that no energy is lost along the neck above
 them: for every `δ > 0` there is `ρ` such that the energy of `uₖ ∘ φ'_q` for the datum
-`H'_q(t) dt` over `(aₖ + ρ, Rₖ + 1 - ρ) × [0, 1]` is eventually less than `δ`. Let `g` be the level
+`H'_q(t) dt` over `(aₖ + ρ, Rₖ - ρ) × [0, 1]` is eventually less than `δ`. Let `g` be the level
 at the heights `aₖ`: `e(uₖ(φ'_q(s + aₖ, t))) → e(g(s, t))` for all large `s` and `t ∈ [0, 1]`.
 Then the loops of `g` converge uniformly to `e ∘ x` as `s → ∞` exactly when the loops
 `t ↦ w(s, t)` do as `s → -∞`. -/
@@ -297,7 +310,7 @@ theorem tendstoUniformlyOn_atTop_iff_tendstoUniformlyOn_atBot_cappedComparison_p
         (fun t ↦ ω.hamiltonianVectorField (positiveEndHamiltonian H q t)) 1,
       IsNondegenerateFixedPt I (timeDependentFlowOf
         (fun t ↦ ω.hamiltonianVectorField (positiveEndHamiltonian H q t)) 0 1) (x 0))
-    {R : ℕ → ℝ} (hR : ∀ k, 2 ≤ R k) {u : ℕ → ℝ × ℝ → M}
+    {R : ℕ → ℝ} {u : ℕ → ℝ × ℝ → M}
     (hu : ∀ k, ContMDiff 𝓘(ℝ, ℝ × ℝ) I 3 (u k))
     (hfl : ∀ k z, IsComplexLinearMap (AlmostComplexStructure.product ℝ)
       ((h₀.cappedComparisonAlmostComplex J hJ (R k)
@@ -307,7 +320,7 @@ theorem tendstoUniformlyOn_atTop_iff_tendstoUniformlyOn_atBot_cappedComparison_p
         (fun z x ↦ cappedComparisonPerturbation H (R k) (equivRealProdCLM.symm z) x Complex.I)
         (u k) z).toLinearMap)
     {a : ℕ → ℝ} (ha : ∀ k, 2 ≤ a k) (hRa : Tendsto (fun k ↦ R k - a k) atTop atTop)
-    (hE : ∀ δ > 0, ∃ ρ, ∀ᶠ k in atTop, ∫⁻ z in Ioo (a k + ρ) (R k + 1 - ρ) ×ˢ Icc 0 1,
+    (hE : ∀ δ > 0, ∃ ρ, ∀ᶠ k in atTop, ∫⁻ z in Ioo (a k + ρ) (R k - ρ) ×ˢ Icc 0 1,
       ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ positiveEndHamiltonian H q w.2)
         (u k ∘ positiveEndChart q) z) < ENNReal.ofReal δ)
     {g w : ℝ × ℝ → M}
@@ -326,8 +339,11 @@ theorem tendstoUniformlyOn_atTop_iff_tendstoUniformlyOn_atBot_cappedComparison_p
       (s + -2, t) + (R k + 3, 0) = (s + (R k + 1), t) := by
     simp only [Prod.mk_add_mk, add_zero]; congr 1; ring
   have hlev := tendstoUniformlyOn_atTop_iff_tendstoUniformlyOn_atBot_cappedComparison_neck hω h₀
-    hJ q hJp hJs hH hHs hHqs he he_inj hde hnd hR hu hfl (x := x) (a := a) (b := fun k ↦ R k + 1) ha
-    (fun _ ↦ le_rfl) (tendsto_atTop_add_const_right atTop 1 hRa |>.congr fun k ↦ by ring) hE
+    hJ q hJp hJs hH hHs hHqs he he_inj hde hnd hu hfl (x := x) (a := a) (b := fun k ↦ R k + 1) ha
+    (fun _ ↦ le_rfl) (tendsto_atTop_add_const_right atTop 1 hRa |>.congr fun k ↦ by ring)
+    -- No energy is lost on the neck above the heights `aₖ`.
+    (forall_exists_eventually_lintegral_Ioo_prod_lt_of_le (C := 1) (fun _ ↦ by linarith)
+      (fun _ ↦ le_rfl) hE)
     (g' := fun z ↦ w (z.1 + -2, z.2)) hg
     ((hshift.eventually hw).mono fun s hs t ht ↦ by simpa only [id_eq, hpt] using hs t ht)
   rw [hlev]
@@ -358,7 +374,7 @@ theorem tendstoUniformlyOn_positiveEndChart_iff_tendstoUniformlyOn_atBot_cappedC
         (fun t ↦ ω.hamiltonianVectorField (positiveEndHamiltonian H q t)) 1,
       IsNondegenerateFixedPt I (timeDependentFlowOf
         (fun t ↦ ω.hamiltonianVectorField (positiveEndHamiltonian H q t)) 0 1) (x 0))
-    {R : ℕ → ℝ} (hR : ∀ k, 2 ≤ R k) (hRt : Tendsto R atTop atTop) {u : ℕ → ℝ × ℝ → M}
+    {R : ℕ → ℝ} (hRt : Tendsto R atTop atTop) {u : ℕ → ℝ × ℝ → M}
     (hu : ∀ k, ContMDiff 𝓘(ℝ, ℝ × ℝ) I 3 (u k))
     (hfl : ∀ k z, IsComplexLinearMap (AlmostComplexStructure.product ℝ)
       ((h₀.cappedComparisonAlmostComplex J hJ (R k)
@@ -385,14 +401,13 @@ theorem tendstoUniformlyOn_positiveEndChart_iff_tendstoUniformlyOn_atBot_cappedC
   -- bottom of the neck; the plane limit is matched with that level across the whole neck.
   have hshift := tendsto_atTop_add_const_right atTop (2 : ℝ) tendsto_id
   have hlev := tendstoUniformlyOn_atTop_iff_tendstoUniformlyOn_atBot_cappedComparison_plane hω h₀
-    hJ q hJp hJs hH hHs hHqs he he_inj hde hnd hR hu hfl (x := x) (a := fun _ ↦ 2) (fun _ ↦ le_rfl)
-    (tendsto_atTop_add_const_right atTop (-2) hRt |>.congr fun k ↦ by ring) (fun δ hδ ↦ ?_)
+    hJ q hJp hJs hH hHs hHqs he he_inj hde hnd hu hfl (x := x) (a := fun _ ↦ 2) (fun _ ↦ le_rfl)
+    (tendsto_atTop_add_const_right atTop (-2) hRt |>.congr fun k ↦ by ring)
+    -- No energy is lost on the neck between the heights `2` and `Rₖ`.
+    (forall_exists_eventually_lintegral_Ioo_prod_lt_of_le (a := fun _ ↦ 0) (b := R) (C := 0)
+      (fun _ ↦ by norm_num) (fun _ ↦ by norm_num) (by simpa only [zero_add] using hE))
     (g := fun z ↦ v (positiveEndChart q (z.1 + 2, z.2))) (hshift.eventually hv) hw
-  · rw [← hlev]
-    exact (tendstoUniformlyOn_atTop_comp_add_const_iff 2).symm
-  -- No energy is lost on the neck between the heights `2` and `Rₖ + 1`.
-  obtain ⟨ρ, hρ⟩ := hE δ hδ
-  exact ⟨ρ + 1, hρ.mono fun k hk ↦ (lintegral_mono_set (prod_mono
-    (Ioo_subset_Ioo (by linarith) (by linarith)) subset_rfl)).trans_lt hk⟩
+  rw [← hlev]
+  exact (tendstoUniformlyOn_atTop_comp_add_const_iff 2).symm
 
 end TauCeti.SmoothTwoForm.IsNondegenerate

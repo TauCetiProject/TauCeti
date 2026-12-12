@@ -14,6 +14,7 @@ public import TauCeti.Geometry.Manifold.Morse.Boundary.SignedChainComplex
 public import TauCeti.Geometry.Manifold.Morse.Boundary.SignedCochainComplex
 public import TauCeti.Geometry.Manifold.Morse.PseudoGradient.Projectivization
 public import TauCeti.Geometry.Manifold.Projectivization.Signs
+import TauCeti.Algebra.Homology.ModuleCat.HomologyOfDEqZero
 import TauCeti.Geometry.Manifold.MFDeriv.ModelChart
 import TauCeti.Geometry.Manifold.Morse.Boundary.SignedDifferential
 import TauCeti.LinearAlgebra.Finsupp.LSum
@@ -131,7 +132,8 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
   `nonempty_linearEquiv_homology_one_signedMorseComplex_projectiveMomentFunction_real`,
   `isZero_homology_two_signedMorseComplex_projectiveMomentFunction_real`: the integral Morse
   homology in degree `0` is `R` over any ring; over `ℤ`, for pseudo-gradients commuting with the
-  sign changes, it is `ℤ/2` in degree `1` and `0` in degree `2`.
+  sign changes, it is `ℤ/2` in degree `1` and `0` in degree `2`, and so in every degree `p ≥ 2`
+  (`isZero_homology_signedMorseComplex_projectiveMomentFunction_real_of_two_le`).
 * `mem_range_lcomp_signedMorseBoundaryAt_one_iff_projectiveMomentFunction_real`: over `ℤ`, for
   pseudo-gradients commuting with the sign changes, an integral cochain of index two is a
   coboundary exactly when its value at the maximum is even.
@@ -287,7 +289,7 @@ theorem signedMorseBoundary_comp_signedMorseBoundary_projectiveMomentFunction_re
 
 /-- For distinct weights, the moment function on `ℝℙ²` has exactly one critical point of each index
 `k ≤ 2`. -/
-private theorem exists_forall_eq_projectiveMomentFunction_real (hw : Injective w) {k : ℕ}
+theorem exists_forall_eq_projectiveMomentFunction_real (hw : Injective w) {k : ℕ}
     (hk : k ≤ 2) :
     ∃ p : {p : criticalPoints 𝓘(ℝ, Fin 2 → ℝ) (projectiveMomentFunction ℝ w) //
         manifoldMorseIndex 𝓘(ℝ, Fin 2 → ℝ) (projectiveMomentFunction ℝ w) p = k}, ∀ q, q = p :=
@@ -789,7 +791,7 @@ theorem nonempty_linearEquiv_homology_one_signedMorseComplex_projectiveMomentFun
   have hd : (K.d (1 + 1) 1).hom = hX.signedMorseBoundaryAt 𝔬 hf ℤ 1 :=
     LinearMap.ext (hMS.signedMorseComplex_d_apply 1)
   rw [← hd, ← ChainComplex.prev ℕ 1] at hexact
-  exact ⟨((K.isoHomologyι 1 0 hm hd0) ≪≫ (K.sc 1).moduleCatOpcyclesIso).toLinearEquiv.trans
+  exact ⟨(K.homologyLinearEquivQuotOfOutgoingDEqZero rfl hm hd0).trans
     (hexact.linearEquivOfSurjective hψ)⟩
 
 include hX hXε in
@@ -812,6 +814,23 @@ theorem isZero_homology_two_signedMorseComplex_projectiveMomentFunction_real
     (ChainComplex.next_nat_succ 1) fun a b hab ↦ ?_
   exact injective_signedMorseBoundaryAt_one_projectiveMomentFunction_real hX hXε hf 𝔬 <|
     (hMS.signedMorseComplex_d_apply 1 a).symm.trans (hab.trans (hMS.signedMorseComplex_d_apply 1 b))
+
+include hX hXε in
+/-- **`Hₚ(ℝℙ²; ℤ) = 0` for `p ≥ 2`.** For an adapted pseudo-gradient of the moment function on the
+real projective plane which commutes with the sign changes of the homogeneous coordinates, and
+every choice of orientations, the integral Morse homology vanishes in every degree `p ≥ 2`: in
+degree `2` by `isZero_homology_two_signedMorseComplex_projectiveMomentFunction_real`, and above the
+dimension because there are no chains. -/
+theorem isZero_homology_signedMorseComplex_projectiveMomentFunction_real_of_two_le
+    (hf : IsMorse 𝓘(ℝ, Fin 2 → ℝ) (projectiveMomentFunction ℝ w))
+    (𝔬 : MorseOrientation (projectiveMomentFunction ℝ w) X) {p : ℕ} (hp : 2 ≤ p) :
+    CategoryTheory.Limits.IsZero
+      ((hX.isMorseSmale_projectiveMomentFunction_real (isMorse_projectiveMomentFunction_iff.1 hf)
+        |>.signedMorseComplex 𝔬 hf ℤ).homology p) := by
+  obtain rfl | hp := hp.eq_or_lt
+  · exact isZero_homology_two_signedMorseComplex_projectiveMomentFunction_real hX hXε hf 𝔬
+  · exact IsMorseSmale.isZero_homology_signedMorseComplex_of_finrank_lt _
+      (by rwa [Module.finrank_fin_fun])
 
 /-! ### The integral Morse cohomology of `ℝℙ²` -/
 
@@ -972,9 +991,8 @@ theorem nonempty_linearEquiv_homology_two_signedMorseCochainComplex_projectiveMo
   have hd' : (K.d 1 (1 + 1)).hom = LinearMap.lcomp ℤ ℤ (hX.signedMorseBoundaryAt 𝔬 hf ℤ 1) :=
     (congrArg ModuleCat.Hom.hom (hMS.signedMorseCochainComplex_d 1)).trans (ModuleCat.hom_ofHom _)
   rw [← hd'] at hexact
-  exact ⟨(K.homologyIsoSc' 1 2 3 (by simp) (by simp) ≪≫ (K.sc' 1 2 3).asIsoHomologyι hd ≪≫
-    (K.sc' 1 2 3).moduleCatOpcyclesIso).toLinearEquiv.trans
-      (hexact.linearEquivOfSurjective hψ)⟩
+  exact ⟨(K.homologyLinearEquivQuotOfOutgoingDEqZero (by simp) (by simp) hd).trans
+    (hexact.linearEquivOfSurjective hψ)⟩
 
 include hX hXε in
 /-- On `ℝℙ²`, the integral Morse cohomology in degree `2` is killed by `2`. -/

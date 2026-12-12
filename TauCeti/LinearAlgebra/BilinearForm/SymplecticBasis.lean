@@ -8,10 +8,13 @@ module
 public import Mathlib.LinearAlgebra.BilinearForm.Orthogonal
 public import Mathlib.LinearAlgebra.Determinant
 public import Mathlib.LinearAlgebra.Matrix.BilinearForm
+public import Mathlib.LinearAlgebra.PerfectPairing.Basic
 public import Mathlib.LinearAlgebra.SymplecticGroup
 import TauCeti.LinearAlgebra.BilinearForm.LinearIndependent
 import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
 import TauCeti.LinearAlgebra.Dimension.Basis
+import TauCeti.LinearAlgebra.Matrix.BilinearForm
+import TauCeti.LinearAlgebra.PerfectPairing.Basis
 
 /-!
 # Symplectic bases of nondegenerate alternating forms
@@ -56,6 +59,8 @@ hyperbolic pair `e, f` hold over any commutative ring and are stated at that lev
   symplectic-basis theorem on a complement of the kernel.
 * `LinearMap.BilinForm.nondegenerate_of_toMatrix_eq_J`: a finite basis in which `B` has matrix
   `Matrix.J` witnesses `B.Nondegenerate`.
+* `LinearMap.BilinForm.isPerfPair_of_toMatrix_eq_J`: a form with matrix `Matrix.J` in some basis
+  is a perfect pairing, over any commutative ring.
 * `LinearMap.BilinForm.basis_toMatrix_mem_symplecticGroup_of_toMatrix_eq_J`: two symplectic bases
   of the same form differ by a symplectic matrix.
 * `LinearMap.BilinForm.basis_det_eq_one_of_toMatrix_eq_J`: two symplectic bases of the same form
@@ -198,6 +203,15 @@ theorem nondegenerate_of_toMatrix_eq_J {l : Type*} [Fintype l] [DecidableEq l]
   rw [hb]
   exact Matrix.Nondegenerate.of_det_mem_nonZeroDivisors
     (Matrix.isUnit_det_J l R).mem_nonZeroDivisors
+
+/-- **A form with a symplectic basis is a perfect pairing**: if `B` has the standard symplectic
+matrix `Matrix.J` in a finite basis, its adjoint `M → Hom(M, R)` is an isomorphism. -/
+theorem isPerfPair_of_toMatrix_eq_J {l : Type*} [Fintype l] [DecidableEq l]
+    {B : BilinForm R M} {b : Basis (l ⊕ l) R M} (hb : BilinForm.toMatrix b B = Matrix.J l R) :
+    B.IsPerfPair := by
+  refine b.isPerfPair_of_isUnit_det b B ?_
+  rw [← toMatrix_eq_toMatrix₂, hb]
+  exact Matrix.isUnit_det_J l R
 
 /-- **Symplectic bases differ by a symplectic matrix.** If `B` has the standard symplectic matrix
 `Matrix.J` in two bases `b` and `c`, the change of basis matrix `b.toMatrix c` is symplectic. -/

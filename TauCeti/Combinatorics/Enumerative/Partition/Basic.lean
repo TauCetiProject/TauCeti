@@ -36,6 +36,20 @@ recovers the parts when every part is at least `c`. Lowering every part by `c` t
 partitions of `n + c k` into `k` parts larger than `l + c` with the partitions of `n` into `k` parts
 larger than `l`, also when a shift-invariant condition is imposed on the parts
 (`Nat.Partition.card_filter_forall_add_lt_eq_card_filter_forall_lt`).
+
+Counting parts with multiplicity, `Nat.Partition.sum_mul_count_parts` says that `d` times the
+multiplicity of `d`, summed over `d ∈ [1, n]`, is `n`, and for a partition whose parts satisfy a
+predicate `S` the sum may be restricted to the `d` with `S d`
+(`Nat.Partition.sum_mul_count_parts_of_mem_restricted`). For `0 < a` and `j a ≤ n`, removing `j`
+copies of `a` is an equivalence `Nat.Partition.partitionWithReplicatePartEquiv` from the
+partitions of `n` with at least `j` parts equal to `a` onto the partitions of `n - j a`,
+generalizing Mathlib's `Nat.Partition.partitionWithPartEquiv` from `j = 1`. Write `p_S(m)` for
+the number of partitions of `m` with parts in `S`. For a permitted part `d > 0` (that is, `S d`),
+the partitions of `n` with parts in `S` and at least `j` parts equal to `d` are counted by
+`p_S(n - j d)` if `j d ≤ n`, and there are none otherwise
+(`Nat.Partition.card_restricted_le_count`). Summing over `j`, for a permitted part `d` (`S d`), the
+number of parts equal to `d`, summed over the partitions of `n` with parts in `S`, is
+`∑_{1 ≤ j ≤ n / d} p_S(n - j d)` (`Nat.Partition.sum_count_parts_restricted`).
 -/
 
 public section
@@ -242,5 +256,131 @@ theorem card_filter_forall_add_lt_eq_card_filter_forall_lt (k l c n : ℕ) (P : 
     intro ν _
     ext1
     simp [Multiset.map_map]
+
+
+section Multiplicity
+
+open Finset
+
+/-- **The parts of a partition, counted with multiplicity, sum to `n`**: summing `d` times the
+multiplicity of `d` over `d ∈ [1, n]` gives `n`. -/
+theorem sum_mul_count_parts {n : ℕ} (μ : n.Partition) :
+    ∑ d ∈ Icc 1 n, d * μ.parts.count d = n := by
+  conv_rhs => rw [← μ.parts_sum]
+  rw [Finset.sum_multiset_count_of_subset μ.parts (Icc 1 n)]
+  · simp only [smul_eq_mul, mul_comm]
+  · intro i hi
+    rw [Multiset.mem_toFinset] at hi
+    exact mem_Icc.2 ⟨μ.parts_pos hi, μ.le_of_mem_parts hi⟩
+
+/-- For a partition with parts in `S`, the sum in `Nat.Partition.sum_mul_count_parts` may be
+restricted to the permitted values `d ∈ [1, n]`: the parts, counted with multiplicity, still sum
+to `n`. -/
+theorem sum_mul_count_parts_of_mem_restricted {n : ℕ} {S : ℕ → Prop} [DecidablePred S]
+    {μ : n.Partition} (hμ : μ ∈ restricted n S) :
+    ∑ d ∈ Icc 1 n with S d, d * μ.parts.count d = n := by
+  rw [sum_filter_of_ne fun d _ h => ?_, sum_mul_count_parts]
+  simp only [restricted, mem_filter, mem_univ, true_and] at hμ
+  exact hμ d (Multiset.count_ne_zero.1 (right_ne_zero_of_mul h))
+
+/-- The parts of a partition of `n` with at least `j` parts equal to `a` contain `j` copies of `a`,
+so `j a ≤ n`. -/
+theorem mul_le_of_le_count {n a j : ℕ} {μ : n.Partition} (h : j ≤ μ.parts.count a) :
+    j * a ≤ n := by
+  obtain ⟨t, ht⟩ := Multiset.le_iff_exists_add.1 (Multiset.le_count_iff_replicate_le.1 h)
+  have := congrArg Multiset.sum ht
+  rw [μ.parts_sum, Multiset.sum_add, Multiset.sum_replicate, smul_eq_mul] at this
+  lia
+
+/-- **Removing copies of a part.** For `0 < a` and `j a ≤ n`, the partitions of `n` with at least
+`j` parts equal to `a` are equivalent to the partitions of `n - j a`: the forward map removes `j`
+copies of `a`, and the inverse adds them back. For `j = 1` this is
+`Nat.Partition.partitionWithPartEquiv`. -/
+def partitionWithReplicatePartEquiv {n a j : ℕ} (ha : 0 < a) (h : j * a ≤ n) :
+    {μ : n.Partition // j ≤ μ.parts.count a} ≃ (n - j * a).Partition where
+  toFun μ :=
+    { parts := μ.val.parts - Multiset.replicate j a
+      parts_pos := fun hi => μ.val.parts_pos (Multiset.mem_of_le (Multiset.sub_le_self _ _) hi)
+      parts_sum := by
+        have hle := Multiset.le_count_iff_replicate_le.1 μ.property
+        have := congrArg Multiset.sum (Multiset.sub_add_cancel hle)
+        rw [Multiset.sum_add, μ.val.parts_sum, Multiset.sum_replicate, smul_eq_mul] at this
+        lia }
+  invFun ν :=
+    ⟨{ parts := Multiset.replicate j a + ν.parts
+       parts_pos := by grind [Multiset.eq_of_mem_replicate, ν.parts_pos]
+       parts_sum := by
+         rw [Multiset.sum_add, ν.parts_sum, Multiset.sum_replicate, smul_eq_mul]
+         lia },
+      by simp⟩
+  left_inv μ := Subtype.ext <| Nat.Partition.ext <|
+    add_tsub_cancel_of_le (Multiset.le_count_iff_replicate_le.1 μ.property)
+  right_inv ν := Nat.Partition.ext <| add_tsub_cancel_left _ _
+
+/-- The forward map of `Nat.Partition.partitionWithReplicatePartEquiv` removes `j` copies of `a`
+from the parts. -/
+@[simp]
+theorem partitionWithReplicatePartEquiv_apply_parts {n a j : ℕ} (ha : 0 < a) (h : j * a ≤ n)
+    (μ : {μ : n.Partition // j ≤ μ.parts.count a}) :
+    (partitionWithReplicatePartEquiv ha h μ).parts = μ.val.parts - Multiset.replicate j a := by
+  dsimp [partitionWithReplicatePartEquiv]
+
+/-- The inverse of `Nat.Partition.partitionWithReplicatePartEquiv` adds `j` copies of `a` to the
+parts. -/
+@[simp]
+theorem partitionWithReplicatePartEquiv_symm_apply_parts {n a j : ℕ} (ha : 0 < a)
+    (h : j * a ≤ n) (ν : (n - j * a).Partition) :
+    ((partitionWithReplicatePartEquiv ha h).symm ν).val.parts =
+      Multiset.replicate j a + ν.parts := by
+  dsimp [partitionWithReplicatePartEquiv]
+
+/-- **Removing copies of a permitted part.** For `d > 0` with `S d`, the partitions of `n` with
+parts in `S` and at least `j` parts equal to `d` are counted by `p_S(n - j d)` if `j d ≤ n`, and
+there are none otherwise. -/
+theorem card_restricted_le_count {n d : ℕ} (j : ℕ) (S : ℕ → Prop) [DecidablePred S]
+    (hd : 0 < d) (hSd : S d) :
+    #{μ ∈ restricted n S | j ≤ μ.parts.count d} =
+      if j * d ≤ n then #(restricted (n - j * d) S) else 0 := by
+  split_ifs with h
+  · set e := partitionWithReplicatePartEquiv hd h
+    refine card_bij' (fun μ hμ => e ⟨μ, (mem_filter.1 hμ).2⟩) (fun ν _ => (e.symm ν).val)
+      ?_ ?_ ?_ ?_
+    · intro μ hμ
+      simp only [restricted, mem_filter, mem_univ, true_and] at hμ ⊢
+      intro i hi
+      exact hμ.1 i (Multiset.mem_of_le (Multiset.sub_le_self _ _) hi)
+    · intro ν hν
+      simp only [restricted, mem_filter, mem_univ, true_and] at hν ⊢
+      refine ⟨?_, (e.symm ν).property⟩
+      rw [partitionWithReplicatePartEquiv_symm_apply_parts]
+      grind [Multiset.eq_of_mem_replicate]
+    · intro μ hμ
+      simp
+    · intro ν hν
+      simp
+  · exact Finset.card_eq_zero.2 (filter_eq_empty_iff.2 fun μ _ hμ => h (mul_le_of_le_count hμ))
+
+/-- **Total multiplicity of a permitted part.** For `d` with `S d`, the number of parts equal
+to `d`, summed over the partitions of `n` with parts in `S`, is `∑_{1 ≤ j ≤ n / d} p_S(n - j d)`. -/
+theorem sum_count_parts_restricted {n d : ℕ} (S : ℕ → Prop) [DecidablePred S] (hSd : S d) :
+    ∑ μ ∈ restricted n S, μ.parts.count d =
+      ∑ j ∈ Icc 1 (n / d), #(restricted (n - j * d) S) := by
+  rcases Nat.eq_zero_or_pos d with rfl | hd
+  · simp [count_parts_zero]
+  -- The multiplicity of `d` in `μ` is the number of `j ∈ [1, n / d]` with `j ≤ count d μ`.
+  have hcount (μ : n.Partition) :
+      μ.parts.count d = #{j ∈ Icc 1 (n / d) | j ≤ μ.parts.count d} := by
+    have hle : μ.parts.count d ≤ n / d :=
+      (Nat.le_div_iff_mul_le hd).2 (mul_le_of_le_count le_rfl)
+    rw [show {j ∈ Icc 1 (n / d) | j ≤ μ.parts.count d} = Icc 1 (μ.parts.count d) by
+      ext j; simp only [mem_filter, mem_Icc]; lia, Nat.card_Icc, Nat.add_sub_cancel]
+  rw [sum_congr rfl fun μ _ => hcount μ]
+  simp_rw [card_filter]
+  rw [sum_comm]
+  refine sum_congr rfl fun j hj => ?_
+  rw [← card_filter, card_restricted_le_count j S hd hSd,
+    ite_eq_left ((Nat.le_div_iff_mul_le hd).1 (mem_Icc.1 hj).2)]
+
+end Multiplicity
 
 end Nat.Partition
