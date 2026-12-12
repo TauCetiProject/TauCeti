@@ -52,11 +52,9 @@ theorem petermichlGenerator_eq_indicator (x : ℝ) : petermichlGenerator x =
 
 /-- The Petermichl generator is integrable. -/
 theorem integrable_petermichlGenerator : Integrable petermichlGenerator := by
-  have hi (a b : ℝ) : Integrable ((Ico a b).indicator (fun _ ↦ (1 : ℝ))) :=
-    (integrableOn_const measure_Ico_lt_top.ne).integrable_indicator measurableSet_Ico
   rw [funext petermichlGenerator_eq_indicator]
-  exact ((hi 0 (1 / 4)).sub
-    (hi (1 / 4) (3 / 4))).add (hi (3 / 4) 1)
+  exact ((integrable_indicator_Ico_one 0 (1 / 4)).sub
+    (integrable_indicator_Ico_one (1 / 4) (3 / 4))).add (integrable_indicator_Ico_one (3 / 4) 1)
 
 /-- A representation by half-line indicators, useful for integrating over finite intervals. -/
 private theorem petermichlGenerator_eq_Iio (x : ℝ) : petermichlGenerator x =
@@ -136,10 +134,14 @@ private theorem petermichlCorrelation_eq_abs (t : ℝ) : petermichlCorrelation t
     3 * (|t - 1 / 4| - |t + 1 / 4|) + (|t + 3 / 4| - |t - 3 / 4|) +
       (|t + 1 / 2| - |t - 1 / 2|) + (|t - 1| - |t + 1|) / 2 := by
   rw [petermichlCorrelation_eq_min]
-  simp only [inf_eq_half_smul_add_sub_abs_sub' ℝ, smul_eq_mul]
-  ring_nf
-  simp only [abs_sub_comm]
-  ring_nf
+  have habs (a b : ℝ) : |a - (t + b)| = |t - (a - b)| := by
+    rw [abs_sub_comm]
+    congr 1
+    ring
+  simp only [inf_eq_half_smul_add_sub_abs_sub' ℝ, smul_eq_mul, habs,
+    abs_sub_comm (1 / 4) t, abs_sub_comm (3 / 4) t, abs_sub_comm 1 t, abs_sub_comm 0 t]
+  norm_num
+  ring
 
 /-- The Petermichl correlation is odd. -/
 @[simp]
@@ -243,15 +245,18 @@ theorem integral_Ioi_petermichlCorrelation :
 /-- The continuous dilation average of the Petermichl kernel on the positive half-line. -/
 private theorem integral_Ioi_dilate_petermichlCorrelation_of_pos {x : ℝ} (hx : 0 < x) :
     (∫ t in Ioi (0 : ℝ), petermichlCorrelation (x / t) / t ^ 2) = -1 / (8 * x) := by
-  have hsub := integral_comp_rpow_Ioi (fun s ↦ petermichlCorrelation (x * s))
-    (p := -1) (by norm_num)
-  norm_num [Real.rpow_neg_natCast, Real.rpow_neg_one, smul_eq_mul] at hsub
+  have hsub : (∫ t in Ioi (0 : ℝ), (t ^ 2)⁻¹ * petermichlCorrelation (x * t⁻¹)) =
+      ∫ s in Ioi (0 : ℝ), petermichlCorrelation (x * s) := by
+    simpa [show (-1 : ℝ) - 1 = -((2 : ℕ) : ℝ) by norm_num,
+      Real.rpow_neg_natCast, Real.rpow_neg_one, smul_eq_mul] using
+      integral_comp_rpow_Ioi (fun s ↦ petermichlCorrelation (x * s)) (p := -1) (by norm_num)
   have heq : (∫ t in Ioi (0 : ℝ), petermichlCorrelation (x / t) / t ^ 2) =
       ∫ s in Ioi (0 : ℝ), petermichlCorrelation (x * s) := by
     rw [← hsub]
     apply setIntegral_congr_fun measurableSet_Ioi
     intro t _ht
-    simp [div_eq_mul_inv, mul_comm]
+    simp only [div_eq_mul_inv]
+    exact mul_comm _ _
   rw [heq, integral_comp_mul_left_Ioi petermichlCorrelation 0 hx, mul_zero,
     integral_Ioi_petermichlCorrelation, smul_eq_mul]
   ring

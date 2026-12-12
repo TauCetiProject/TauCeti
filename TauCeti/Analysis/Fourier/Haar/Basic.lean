@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
-import Mathlib.MeasureTheory.Group.Integral
+public import TauCeti.MeasureTheory.Integral.Bochner.Set
 
 /-!
 # The Haar step on the real line
@@ -50,8 +50,7 @@ theorem measurable_haarStep : Measurable haarStep :=
 
 /-- The Haar step is integrable on the real line. -/
 theorem integrable_haarStep : Integrable haarStep := by
-  apply Integrable.sub <;> exact
-    (integrableOn_const (measure_Ico_lt_top.ne)).integrable_indicator measurableSet_Ico
+  exact (integrable_indicator_Ico_one 0 (1 / 2)).sub (integrable_indicator_Ico_one (1 / 2) 1)
 
 /-- The integral of the Haar step is zero. -/
 @[simp]
@@ -59,8 +58,7 @@ theorem integral_haarStep : ∫ x, haarStep x = 0 := by
   simp only [haarStep]
   rw [integral_sub]
   · norm_num [integral_indicator_const, Real.volume_real_Ico]
-  all_goals exact
-    (integrableOn_const (measure_Ico_lt_top.ne)).integrable_indicator measurableSet_Ico
+  all_goals exact integrable_indicator_Ico_one _ _
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
@@ -78,16 +76,15 @@ theorem shiftCorrelation_eq_intervalIntegral {k : ℝ → E} (t : ℝ)
     shiftCorrelation k t = (∫ u in (0 : ℝ)..(1 / 2), k (t + u)) -
       ∫ u in (1 / 2 : ℝ)..1, k (t + u) := by
   have hi := (intervalIntegrable_iff_integrableOn_Icc_of_le zero_le_one).1 hk
-  have h₀ : Integrable ((Ico (0 : ℝ) (1 / 2)).indicator (fun u ↦ k (t + u))) :=
-    (hi.mono_set (by intro u hu; constructor <;> linarith [hu.1, hu.2])).integrable_indicator
-      measurableSet_Ico
-  have h₁ : Integrable ((Ico (1 / 2 : ℝ) 1).indicator (fun u ↦ k (t + u))) :=
-    (hi.mono_set (by intro u hu; constructor <;> linarith [hu.1, hu.2])).integrable_indicator
-      measurableSet_Ico
+  have hiIco (a b : ℝ) (ha : 0 ≤ a) (hb : b ≤ 1) :
+      Integrable ((Ico a b).indicator (fun u ↦ k (t + u))) :=
+    (hi.mono_set (fun u (hu : u ∈ Ico a b) ↦
+      ⟨ha.trans hu.1, hu.2.le.trans hb⟩)).integrable_indicator measurableSet_Ico
   simp only [shiftCorrelation, haarStep, sub_smul]
   simp only [← indicator_smul_apply_left (r := fun _ : ℝ ↦ (1 : ℝ))
     (f := fun u ↦ k (t + u)), one_smul]
-  rw [integral_sub h₀ h₁,
+  rw [integral_sub (hiIco 0 (1 / 2) le_rfl (by norm_num))
+      (hiIco (1 / 2) 1 (by norm_num) le_rfl),
     integral_indicator measurableSet_Ico, integral_indicator measurableSet_Ico,
     integral_Ico_eq_integral_Ioc, integral_Ico_eq_integral_Ioc,
     ← intervalIntegral.integral_of_le (by norm_num : (0 : ℝ) ≤ 1 / 2),
