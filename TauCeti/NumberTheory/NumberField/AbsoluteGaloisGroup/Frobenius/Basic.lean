@@ -62,6 +62,8 @@ of `O`.
   a prime above a given prime of `𝓞 F` with finite residue ring and a Frobenius at that prime.
 * `TauCeti.GaloisRep.topologicalClosure_zpowers_sup_inertiaGroup_eq_decompositionGroup`:
   `D_Q = cl⟨σ⟩ ⊔ I_Q` for a Frobenius `σ` at `Q`.
+* `TauCeti.GaloisRep.decompositionGroup_le_of_inertiaGroup_le`: a closed subgroup of `G_F`
+  containing `I_Q` and a Frobenius at `Q` contains `D_Q`.
 * `TauCeti.GaloisRep.conj_mem_frobeniusSet`: the Frobenius set is stable under conjugation.
 * `TauCeti.GaloisRep.isAlgClosure_quotient`: `O ⧸ Q` is an algebraic closure of `𝓞 F ⧸ P`.
 * `TauCeti.GaloisRep.isGalois_quotient`: `O ⧸ Q` is Galois over a perfect `𝓞 F ⧸ P`.
@@ -157,6 +159,17 @@ theorem topologicalClosure_zpowers_sup_inertiaGroup_eq_decompositionGroup
     {σ : Field.absoluteGaloisGroup F} (hσ : IsArithFrobAtIntegralPrime σ Q) :
     (Subgroup.zpowers σ).topologicalClosure ⊔ inertiaGroup F Q = decompositionGroup F Q :=
   Ideal.topologicalClosure_zpowers_sup_inertia_eq_stabilizer_of_isArithFrobAt Q hσ
+
+/-- **A closed subgroup containing inertia and a Frobenius contains the decomposition group.** A
+closed subgroup `U ≤ G_F` containing the inertia group `I_Q` and an arithmetic Frobenius `σ` at
+`Q` contains `D_Q = cl⟨σ⟩ ⊔ I_Q`. This applies in particular to open subgroups. -/
+theorem decompositionGroup_le_of_inertiaGroup_le {U : Subgroup (Field.absoluteGaloisGroup F)}
+    (hU : IsClosed (U : Set (Field.absoluteGaloisGroup F)))
+    {Q : Ideal (integralClosure (𝓞 F) (AlgebraicClosure F))} [Q.IsPrime]
+    {σ : Field.absoluteGaloisGroup F} (hσ : IsArithFrobAtIntegralPrime σ Q) (hσU : σ ∈ U)
+    (hI : inertiaGroup F Q ≤ U) : decompositionGroup F Q ≤ U := by
+  rw [← topologicalClosure_zpowers_sup_inertiaGroup_eq_decompositionGroup hσ]
+  exact sup_le (Subgroup.topologicalClosure_minimal _ (Subgroup.zpowers_le.2 hσU) hU) hI
 
 /-! ### Frobenius sets -/
 

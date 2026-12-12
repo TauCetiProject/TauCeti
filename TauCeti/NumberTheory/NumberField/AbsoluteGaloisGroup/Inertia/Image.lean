@@ -12,16 +12,19 @@ import TauCeti.NumberTheory.NumberField.Frobenius.DecompositionGroup
 import TauCeti.RingTheory.Invariant.Profinite.Inertia
 
 /-!
-# The image of an inertia group in a finite Galois quotient
+# The images of inertia and decomposition groups in a finite Galois quotient
 
 Let `F` be a field, `G_F` its absolute Galois group, `O` the integral closure of `𝓞 F` in `F^alg`,
 and `E` a normal subextension of `F^alg / F`. Through the inclusion `ι : 𝓞 E → O`
 (`TauCeti.GaloisRep.ringOfIntegersToIntegralClosure`), a prime `Q` of `O` lies over the prime
 `Q ∩ 𝓞 E`. Restriction `G_F → Gal(E/F)` maps the inertia group `I_Q` onto the inertia group of
-`Q ∩ 𝓞 E` in `Gal(E/F)` (`TauCeti.GaloisRep.map_inertiaGroup_restrictNormalHom`): the elements of
+`Q ∩ 𝓞 E` in `Gal(E/F)` (`TauCeti.GaloisRep.map_inertiaGroup_restrictNormalHom`), and the
+decomposition group `D_Q` onto the decomposition group of `Q ∩ 𝓞 E`
+(`TauCeti.GaloisRep.map_decompositionGroup_restrictNormalHom`): the elements of
 `O` fixed by `G_E` are those of `𝓞 E`, and `G_E` is a profinite group acting continuously on the
-discrete ring `O`, so the profinite form of Mathlib's surjectivity theorem for inertia groups
-applies (`Ideal.map_inertia_of_surjective_of_profinite`).
+discrete ring `O`, so the profinite forms of Mathlib's surjectivity theorems for inertia and
+decomposition groups apply (`Ideal.map_inertia_of_surjective_of_profinite`,
+`Ideal.map_stabilizer_of_surjective_of_profinite`).
 
 For `F` and `E` number fields this gives the converse of
 `TauCeti.GaloisRep.inertiaGroup_le_fixingSubgroup`: `I_Q` fixes `E` exactly when `Q ∩ 𝓞 E` is
@@ -30,6 +33,8 @@ inertia group at a maximal ideal of `O` above `v` fixes `E`.
 
 ## Main results
 
+* `TauCeti.GaloisRep.map_decompositionGroup_restrictNormalHom`: the image of `D_Q` in `Gal(E/F)`
+  is the decomposition group of `Q ∩ 𝓞 E`.
 * `TauCeti.GaloisRep.map_inertiaGroup_restrictNormalHom`: the image of `I_Q` in `Gal(E/F)` is the
   inertia group of `Q ∩ 𝓞 E`.
 * `TauCeti.GaloisRep.inertiaGroup_le_fixingSubgroup_iff`: `I_Q` fixes `E` iff `Q ∩ 𝓞 E` is
@@ -43,6 +48,7 @@ public section
 noncomputable section
 
 open NumberField IsDedekindDomain
+open scoped Pointwise
 
 namespace TauCeti.GaloisRep
 
@@ -82,6 +88,27 @@ private theorem isInvariant_fixingSubgroup [PerfectField F]
       isIntegral_trans (R := ℤ) (A := 𝓞 F) _ x.property
     refine ⟨⟨⟨_, hxE⟩, ?_⟩, Subtype.ext (coe_ringOfIntegersToIntegralClosure E _)⟩
     exact (isIntegral_algHom_iff (E.val.restrictScalars ℤ) E.val.injective).1 hint⟩
+
+/-- **The image of a decomposition group in a Galois quotient.** For a normal subextension `E` of
+`F^alg / F` over a perfect field `F` and a prime `Q` of the integral closure `O` of `𝓞 F` in
+`F^alg`, restriction to `E` maps the decomposition group `D_Q ≤ G_F` onto the decomposition group
+of `Q ∩ 𝓞 E` in `Gal(E/F)`. -/
+theorem map_decompositionGroup_restrictNormalHom [PerfectField F]
+    (E : IntermediateField F (AlgebraicClosure F)) [Normal F E]
+    (Q : Ideal (integralClosure (𝓞 F) (AlgebraicClosure F))) [Q.IsPrime] :
+    (decompositionGroup F Q).map (AlgEquiv.restrictNormalHom E) =
+      MulAction.stabilizer (E ≃ₐ[F] E) (Q.comap (ringOfIntegersToIntegralClosure E)) := by
+  let _ : TopologicalSpace (integralClosure (𝓞 F) (AlgebraicClosure F)) := ⊥
+  have : DiscreteTopology (integralClosure (𝓞 F) (AlgebraicClosure F)) := ⟨rfl⟩
+  have : ContinuousSMul (AlgebraicClosure F ≃ₐ[F] AlgebraicClosure F)
+      (integralClosure (𝓞 F) (AlgebraicClosure F)) :=
+    continuousSMul_integralClosure F
+  have := isInvariant_fixingSubgroup E
+  have : Q.LiesOver (Q.comap (ringOfIntegersToIntegralClosure E)) := ⟨rfl⟩
+  exact Ideal.map_stabilizer_of_surjective_of_profinite (AlgEquiv.restrictNormalHom E)
+    E.fixingSubgroup (Q.comap (ringOfIntegersToIntegralClosure E)) Q
+    (AlgEquiv.restrictNormalHom_surjective (AlgebraicClosure F)) (E.restrictNormalHom_ker).ge
+    (ringOfIntegersToIntegralClosure_smul E)
 
 /-- **The image of an inertia group in a Galois quotient.** For a normal subextension `E` of
 `F^alg / F` over a perfect field `F` and a prime `Q` of the integral closure `O` of `𝓞 F` in
