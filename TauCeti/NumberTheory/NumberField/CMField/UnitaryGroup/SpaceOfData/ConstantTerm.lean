@@ -12,17 +12,15 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.
 # Constant terms along the coordinates of positive degree
 
 Let `V = (J, x)` be a hermitian space over a CM field `E` with an adelic frame of signs `s` on
-`ι`, and `deg : ι → ℤ` a degree with `J r r' = 0` when `deg r + deg r' > 0`, as when `J` pairs a
-coordinate of degree `n` only with coordinates of degree `-n`. Then the subspace `Z₊` of vectors
-supported on the coordinates of positive degree is isotropic. For a bounded form `θ` on `𝒮(V)`
-invariant under the rational vectors `x⁻¹ E^ι` and a finite measure `ν` on `Z₊(𝔸) / Z₊(E)`, the
-*constant term* of `f` at an adelic vector `w` (in frame coordinates) is the mean, for `ν`, over
-classes `v` in `Z₊(𝔸) / Z₊(E)` (via representatives) of `θ (ϱ (x⁻¹ v) ϱ (x⁻¹ w) f)`.
+`ι`, and `deg : ι → ℤ` a degree with `J r r' = 0` when `deg r + deg r' > 0`. Then the subspace
+`Z₊` of vectors supported in positive degree is isotropic. For a bounded form `θ` on `𝒮(V)`
+invariant under `x⁻¹ E^ι` and a finite measure `ν` on `Z₊(𝔸) / Z₊(E)`, the *constant term* at an
+adelic vector `w` is the continuous linear form `f ↦ ∫ θ (ϱ (x⁻¹ v) ϱ (x⁻¹ w) f) dν(v)`.
 
 ## Main definitions
 
 * `TauCeti.posDegreeSubspace`: the vectors of `E^ι` vanishing on the coordinates of degree `≤ 0`.
-* `TauCeti.FramedHermitianSpace.constTerm`: the constant term of `f` at `w`.
+* `TauCeti.FramedHermitianSpace.constTerm`: the constant term at `w`, a form on `𝒮(V)`.
 
 ## Main results
 
@@ -40,9 +38,8 @@ classes `v` in `Z₊(𝔸) / Z₊(E)` (via representatives) of `θ (ϱ (x⁻¹ v
 Adapted from `New.Grading.constTerm`, `New.Grading.constTerm_congr_rat` and
 `New.Grading.constTerm_eq_homBicharacter_mul` in `grh/src/Lib/Weil/Periods/ConstantTerm.lean` of
 grh-lean (https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/Lib/Weil/Periods/ConstantTerm.lean,
-Apache 2.0, Copyright 2026 Anthropic, PBC). There the space is a space of homomorphisms of graded
-spaces and `θ` is evaluation at `0`; here the space, the degree and the invariant form `θ` are
-arbitrary, subject to the degree condition on `J`.
+Apache 2.0, Copyright 2026 Anthropic, PBC). There `θ` is evaluation at `0` on a space of graded
+homomorphisms; here the space, the degree and `θ` are arbitrary.
 -/
 
 public section
@@ -67,7 +64,7 @@ omit [NumberField E] in
   simp [posDegreeSubspace, Submodule.mem_pi]
 
 /-- An adelic vector lies in `Z₊(𝔸)` iff it vanishes on the coordinates of degree `≤ 0`. -/
-theorem mem_adelicPoints_posDegreeSubspace [Finite ι] {a : ι → 𝔸[E]} :
+@[simp] theorem mem_adelicPoints_posDegreeSubspace [Finite ι] {a : ι → 𝔸[E]} :
     a ∈ (posDegreeSubspace E deg).adelicPoints ↔ ∀ r, deg r ≤ 0 → a r = 0 :=
   Submodule.mem_adelicPoints_pi_bot_iff
 
@@ -110,33 +107,40 @@ variable {Φ : CMType E} (W : WeilData Φ) (hdeg : ∀ r r', 0 < deg r + deg r' 
   (ν : Measure ((posDegreeSubspace E deg).adelicPoints ⧸
     (posDegreeSubspace E deg).rationalPoints)) [IsFiniteMeasure ν]
 
-/-- The **constant term** of `f ∈ 𝒮(V)` at an adelic vector `w`, given in frame coordinates,
-along the coordinates of positive degree: the `ν`-mean of `θ (ϱ (x⁻¹ v) ϱ (x⁻¹ w) f)` over `v`. -/
-def constTerm (f : W.spaceOfData s) (w : ι → 𝔸[E]) : ℂ :=
-  V.subspaceMean W (fun _ hγ _ hη ↦ V.gramForm_eq_zero_of_mem_posDegreeSubspace hdeg hγ hη)
-    (fun γ _ ↦ hθ γ) ν (W.dataHeisenbergRep s (V.frameCoords.symm w) f)
+/-- The **constant term** at an adelic vector `w` in frame coordinates, along positive degree:
+the continuous linear form sending `f` to the `ν`-mean of `θ (ϱ (x⁻¹ v) ϱ (x⁻¹ w) f)` over `v`. -/
+def constTerm (w : ι → 𝔸[E]) : W.spaceOfData s →L[ℂ] ℂ :=
+  (V.subspaceMean W (fun _ hγ _ hη ↦ V.gramForm_eq_zero_of_mem_posDegreeSubspace hdeg hγ hη)
+    (fun γ _ ↦ hθ γ) ν).comp (W.dataHeisenbergRep s (V.frameCoords.symm w))
 
 /-- The constant term at `w` is the subspace mean of `ϱ (x⁻¹ w) f`. -/
-theorem constTerm_eq_subspaceMean (f : W.spaceOfData s) (w : ι → 𝔸[E]) :
-    V.constTerm W hdeg hθ ν f w = V.subspaceMean W
+theorem constTerm_eq_subspaceMean (w : ι → 𝔸[E]) (f : W.spaceOfData s) :
+    V.constTerm W hdeg hθ ν w f = V.subspaceMean W
       (fun _ hγ _ hη ↦ V.gramForm_eq_zero_of_mem_posDegreeSubspace hdeg hγ hη) (fun γ _ ↦ hθ γ)
       ν (W.dataHeisenbergRep s (V.frameCoords.symm w) f) := by
-  rw [constTerm]
+  rw [constTerm, ContinuousLinearMap.comp_apply]
+
+/-- The constant term at `w` has norm at most `ν(Z₊(𝔸) / Z₊(E)) ‖θ‖`. -/
+theorem norm_constTerm_le (w : ι → 𝔸[E]) :
+    ‖V.constTerm W hdeg hθ ν w‖ ≤ ν.real Set.univ * ‖θ‖ :=
+  ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun f ↦ by
+    rw [constTerm_eq_subspaceMean]; refine (ContinuousLinearMap.le_opNorm _ _).trans ?_
+    rw [HeisenbergDatum.Representation.norm_apply]; gcongr; apply norm_subspaceMean_le
 
 /-- The constant term is the `ν`-integral of `θ (ϱ (x⁻¹ v) ϱ (x⁻¹ w) f)`, `v` a representative. -/
-theorem constTerm_eq_integral (f : W.spaceOfData s) (w : ι → 𝔸[E]) :
-    V.constTerm W hdeg hθ ν f w =
+theorem constTerm_eq_integral (w : ι → 𝔸[E]) (f : W.spaceOfData s) :
+    V.constTerm W hdeg hθ ν w f =
       ∫ q, θ (W.dataHeisenbergRep s
         (V.frameCoords.symm (Quotient.out q : (posDegreeSubspace E deg).adelicPoints))
         (W.dataHeisenbergRep s (V.frameCoords.symm w) f)) ∂ν :=
-  subspaceMean_apply ..
+  (constTerm_eq_subspaceMean ..).trans (subspaceMean_apply ..)
 
 /-- **The constant term at a rational vector depends only on its entries of negative degree**:
 the constant terms at `γ` and `γ'` agree if `γ` and `γ'` agree in negative degree. -/
 theorem constTerm_algebraMap_comp_congr {γ γ' : ι → E} (h : ∀ r, deg r < 0 → γ r = γ' r)
     (f : W.spaceOfData s) :
-    V.constTerm W hdeg hθ ν f (algebraMap E 𝔸[E] ∘ γ) =
-      V.constTerm W hdeg hθ ν f (algebraMap E 𝔸[E] ∘ γ') := by
+    V.constTerm W hdeg hθ ν (algebraMap E 𝔸[E] ∘ γ) f =
+      V.constTerm W hdeg hθ ν (algebraMap E 𝔸[E] ∘ γ') f := by
   simp only [constTerm_eq_integral, ← rationalVectors_eq_frameCoords_symm]
   congr 1 with q
   set β := adelicHeisenbergDatum ι (W.j / 2) W.half_j_mem_skewAdjoint s
@@ -158,19 +162,15 @@ theorem constTerm_eq_adelicHeisenbergDatum_mul
     [MeasurableAdd ((posDegreeSubspace E deg).adelicPoints ⧸
       (posDegreeSubspace E deg).rationalPoints)] [ν.IsAddRightInvariant]
     {w w' : ι → 𝔸[E]} (h : ∀ r, deg r ≤ 0 → w r = w' r) (f : W.spaceOfData s) :
-    V.constTerm W hdeg hθ ν f w' =
+    V.constTerm W hdeg hθ ν w' f =
       adelicHeisenbergDatum ι (W.j / 2) W.half_j_mem_skewAdjoint s (V.frameCoords.symm w)
-        (V.frameCoords.symm w') * V.constTerm W hdeg hθ ν f w := by
+        (V.frameCoords.symm w') * V.constTerm W hdeg hθ ν w f := by
   have ha : w - w' ∈ (posDegreeSubspace E deg).adelicPoints :=
     mem_adelicPoints_posDegreeSubspace.2 fun r hr ↦ sub_eq_zero.2 (h r hr)
   -- The mean absorbs the shift by `w - w'`, and the phase `β (w - w', w')` is `β (w, w')`.
-  have hβ : adelicHeisenbergDatum ι (W.j / 2) W.half_j_mem_skewAdjoint s
-      (V.frameCoords.symm (w - w')) (V.frameCoords.symm w') = adelicHeisenbergDatum ι (W.j / 2)
-        W.half_j_mem_skewAdjoint s (V.frameCoords.symm w) (V.frameCoords.symm w') := by
-    rw [map_sub, HeisenbergDatum.map_sub_left, HeisenbergDatum.apply_self, mul_one]
   rw [constTerm_eq_subspaceMean, constTerm_eq_subspaceMean, ← V.subspaceMean_apply_dataHeisenbergRep
-    W _ _ ν ha, (W.dataHeisenbergRep s).apply_apply, hβ, ← map_add, sub_add_cancel, map_smul,
-    smul_eq_mul]
+    W _ _ ν ha, (W.dataHeisenbergRep s).apply_apply, ← map_add, sub_add_cancel, map_smul,
+    smul_eq_mul, map_sub, HeisenbergDatum.map_sub_left, HeisenbergDatum.apply_self, mul_one]
 
 end FramedHermitianSpace
 
