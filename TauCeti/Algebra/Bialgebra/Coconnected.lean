@@ -199,7 +199,8 @@ private theorem map_lTensor_mkQ_map_comul_le (hmono : Monotone F) (h0 : F 0 = k 
   · have hb0 : (F n).mkQ b = 0 :=
       (Submodule.Quotient.mk_eq_zero _).mpr (hmono (Nat.lt_succ_iff.mp h) hb)
     simp [hb0]
-  · rw [show p.1 = 0 by omega, h0, Submodule.mem_span_singleton] at ha
+  · have hp0 : p.1 = 0 := by omega
+    rw [hp0, h0, Submodule.mem_span_singleton] at ha
     obtain ⟨c, rfl⟩ := ha
     exact ⟨c • (F n).mkQ b, by simp⟩
 
