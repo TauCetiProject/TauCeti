@@ -11,11 +11,13 @@ public import Mathlib.Topology.LocallyFinite
 import Mathlib.Topology.Algebra.OpenSubgroup
 
 /-!
-# Traces of discrete subgroups
+# Discrete subgroups and their traces
 
 The trace `Γ ∩ N` of a discrete subgroup `Γ` on a subgroup `N`, presented as `Γ.subgroupOf N`, is
 discrete in `N` (`Subgroup.discreteTopology_subgroupOf`). This is registered as an instance, so that
 instance search finds discreteness of `Γ ∩ N` for statements about the action of `Γ ∩ N` on `N`.
+The points of a discrete subgroup of a topological group form a locally finite family
+(`Subgroup.locallyFinite_singleton`), so a compact set meets only finitely many of them.
 In a σ-compact `T₁` topological group, every discrete subgroup is countable
 (`Subgroup.countable_of_discreteTopology`).
 

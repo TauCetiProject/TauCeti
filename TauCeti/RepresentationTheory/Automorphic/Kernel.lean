@@ -16,14 +16,15 @@ import TauCeti.Topology.LocallyFinite.Basic
 /-!
 # Automorphic convolution kernels
 
-For a discrete subgroup `Γ` of a locally compact group `G`, the kernel of right convolution
+For a discrete subgroup `Γ` of a topological group `G`, the kernel of right convolution
 by a continuous compactly supported function `f` is the sum of `f (x⁻¹ * γ * y)` over `γ ∈ Γ`.
 It is a continuous function on the square of the left orbit quotient `Γ ∖ G`. Local finiteness
 holds jointly in the two variables, even when the quotient has infinite volume.
 
-The kernel integral against a continuous function on the quotient unfolds to the right
-convolution integral on the group, using the quotient measure normalized by a fundamental
-domain. Inversion of the summation index gives the adjoint kernel.
+When `Γ` is countable and its left action admits a fundamental domain, the kernel integral
+against a continuous function on the quotient unfolds to the right convolution integral on
+the group, using the quotient measure normalized by that domain. Inversion of the summation
+index gives the adjoint kernel.
 
 ## References
 
@@ -33,7 +34,6 @@ domain. Inversion of the summation index gives the adjoint kernel.
 public noncomputable section
 
 open Function MeasureTheory MulAction Set Topology
-open scoped ComplexConjugate
 
 namespace Subgroup
 
@@ -61,15 +61,17 @@ theorem automorphicKernel_mk (f : G → E) (x y : G) :
     Γ.automorphicKernel f ⟦x⟧ ⟦y⟧ = ∑' γ : Γ, f (x⁻¹ * γ * y) := by
   simp [automorphicKernel, automorphize_mk, Subgroup.smul_def, mul_assoc]
 
-end Algebra
-
-/-- Conjugation and inversion of the test function interchange the two kernel variables. -/
-theorem automorphicKernel_conj_inv (f : G → ℂ) (x y : orbitRel.Quotient Γ G) :
-    Γ.automorphicKernel (fun g ↦ conj (f g⁻¹)) x y = conj (Γ.automorphicKernel f y x) := by
+/-- Applying the involution to the test function after inversion gives the transpose of the
+kernel with the involution applied entrywise. For complex values this is the conjugate transpose. -/
+theorem automorphicKernel_star_inv [StarAddMonoid E] [ContinuousStar E] [T2Space E]
+    (f : G → E) (x y : orbitRel.Quotient Γ G) :
+    Γ.automorphicKernel (fun g ↦ star (f g⁻¹)) x y = star (Γ.automorphicKernel f y x) := by
   induction x using Quotient.inductionOn with | _ x
   induction y using Quotient.inductionOn with | _ y
-  simp only [automorphicKernel_mk, mul_inv_rev, inv_inv, Complex.conj_tsum]
-  simpa [mul_assoc] using (Equiv.inv Γ).tsum_eq (fun γ : Γ ↦ conj (f (y⁻¹ * γ * x)))
+  simp only [automorphicKernel_mk, mul_inv_rev, inv_inv, tsum_star]
+  simpa [mul_assoc] using (Equiv.inv Γ).tsum_eq (fun γ : Γ ↦ star (f (y⁻¹ * γ * x)))
+
+end Algebra
 
 section Topology
 
