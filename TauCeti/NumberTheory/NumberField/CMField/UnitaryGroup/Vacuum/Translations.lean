@@ -120,9 +120,7 @@ theorem isAdmissible_iff_forall :
 /-- Support in coordinates: every `x_j` vanishes at every finite place outside `S`. -/
 theorem isSupportedOn_iff_forall : IsSupportedOn S x ↔ ∀ j k, ∀ v ∉ S, x j k v = 0 := by
   simp only [isSupportedOn_iff, funext_iff, FiniteAdeleRing.ext_iff, projectPlaces_apply,
-    Pi.zero_apply, Set.mem_compl_iff]
-  refine forall_congr' fun j ↦ forall_congr' fun k ↦ forall_congr' fun v ↦ ?_
-  by_cases hv : v ∈ S <;> simp [hv]
+    Pi.zero_apply, FiniteAdeleRing.zero_apply, ite_eq_right_iff, Set.mem_compl_iff]
 
 /-- Admissibility passes to a larger set of places. -/
 theorem IsAdmissible.mono (hx : IsAdmissible a S x) (hS : S ⊆ S') : IsAdmissible a S' x :=
