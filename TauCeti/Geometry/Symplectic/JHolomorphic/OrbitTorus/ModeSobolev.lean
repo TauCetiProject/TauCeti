@@ -608,7 +608,7 @@ theorem isInvertible_torusModeOperator {ω : ℕ → ℝ} {ω₀ : ℝ} (hω₀ 
   have hL : ContinuousOn (fun τ : ℝ ↦ torusModeOperator T ω (τ • S)) (Set.Icc 0 1) :=
     ((continuous_torusModeOperator T ω).comp (continuous_id.smul continuous_const)).continuousOn
   have hτ (τ : ℝ) (hτ : τ ∈ Set.Icc (0 : ℝ) 1) (t : AddCircle T) : ‖(τ • S) t‖ ≤ ‖S‖ := by
-    rw [ContinuousMap.smul_apply, norm_smul, Real.norm_eq_abs]
+    rw [smul_apply, norm_smul, Real.norm_eq_abs]
     exact (mul_le_mul (abs_le.2 ⟨by linarith [hτ.1], hτ.2⟩) (S.norm_coe_le_norm t)
       (norm_nonneg _) zero_le_one).trans_eq (one_mul _)
   have h0 : Function.Surjective (torusModeOperator T ω ((0 : ℝ) • S)) := by
