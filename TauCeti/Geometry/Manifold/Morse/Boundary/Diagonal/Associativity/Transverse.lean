@@ -236,11 +236,7 @@ theorem IsTreeTransverseAt.not_accPt (htr : IsTreeTransverseAt E Φ ⊤ A B C C'
     ¬AccPt x (𝓟 S) := fun hacc ↦ by
   -- An accumulation point of `S` is one of `S ∩ N`, at which `S ∩ N` would have a nonzero tangent
   -- vector.
-  have hacc' : AccPt x (𝓟 (S ∩ N)) := by
-    rw [accPt_iff_nhds] at hacc ⊢
-    intro U hU
-    obtain ⟨y, ⟨⟨hyU, hyN⟩, hyS⟩, hyx⟩ := hacc (U ∩ N) (Filter.inter_mem hU hN)
-    exact ⟨y, ⟨hyU, hyS, hyN⟩, hyx⟩
+  have hacc' : AccPt x (𝓟 (S ∩ N)) := inter_comm N S ▸ hacc.nhds_inter hN
   obtain ⟨v, hv, hv0⟩ := mtangentConeAt_nonempty_of_properSpace (I := 𝓘(ℝ).prod 𝓘(ℝ, E)) hacc'
   exact hv0 (htr.eq_zero_of_mem_mtangentConeAt hdim hΦ hSN hv)
 
@@ -713,47 +709,35 @@ theorem closure_morseTreeSlice_subset (h : IsMorseSmaleTree hX₀ hX₁ hX₂ hX
   have hd₀ : manifoldMorseIndex 𝓘(ℝ, E) f₃ s ≤ manifoldMorseIndex 𝓘(ℝ, E) f₃ d := by
     rcases hds with rfl | hds <;> omega
   simp only [mem_union, mem_iUnion₂, mem_ofPred_eq, exists_prop]
-  -- A broken end is a trajectory, since the index changes by one there.
-  have hbreak₀ (hap : a ≠ p) (hind' : manifoldMorseIndex 𝓘(ℝ, E) f₀ a + 1 =
-      manifoldMorseIndex 𝓘(ℝ, E) f₀ p) :=
-    h₀.nonempty_unstableSet_inter_stableSet_of_mem_closure_unstableSet_inter_unstableSet hf₀ hap
-      hind' hna
-  have hbreak₁ (hbq : b ≠ q) (hind' : manifoldMorseIndex 𝓘(ℝ, E) f₁ b =
-      manifoldMorseIndex 𝓘(ℝ, E) f₁ q + 1) :=
-    h₁.nonempty_unstableSet_inter_stableSet_of_mem_closure_stableSet_inter_stableSet hf₁ hbq
-      hind' hnb
-  have hbreak₂ (hcr : c ≠ r) (hind' : manifoldMorseIndex 𝓘(ℝ, E) f₂ c =
-      manifoldMorseIndex 𝓘(ℝ, E) f₂ r + 1) :=
-    h₂.nonempty_unstableSet_inter_stableSet_of_mem_closure_stableSet_inter_stableSet hf₂ hcr
-      hind' hnc
-  have hbreak₃ (hds : d ≠ s) (hind' : manifoldMorseIndex 𝓘(ℝ, E) f₃ d =
-      manifoldMorseIndex 𝓘(ℝ, E) f₃ s + 1) :=
-    h₃.nonempty_unstableSet_inter_stableSet_of_mem_closure_stableSet_inter_stableSet hf₃ hds
-      hind' hnd
   -- At most one end breaks, since the root can only drop and the leaves only rise, while the
-  -- leaves of the limit are at most one above its root.
+  -- leaves of the limit are at most one above its root. A broken end is a trajectory, since the
+  -- index changes by one there.
   rcases hap with rfl | hap
   · rcases hbq with rfl | hbq
     · rcases hcr with rfl | hcr
       · rcases hds with rfl | hds
         · exact Or.inl (Or.inl (Or.inl (Or.inl hx')))
-        · have hds' : d ≠ s := by rintro rfl; omega
-          exact Or.inr ⟨d, ⟨by omega, hbreak₃ hds' (by omega)⟩, hx'⟩
-      · have hcr' : c ≠ r := by rintro rfl; omega
-        rcases hds with rfl | hds
-        · exact Or.inl (Or.inr ⟨c, ⟨by omega, hbreak₂ hcr' (by omega)⟩, hx'⟩)
-        · omega
-    · have hbq' : b ≠ q := by rintro rfl; omega
-      rcases hcr with rfl | hcr
+        · refine Or.inr ⟨d, ⟨by omega, ?_⟩, hx'⟩
+          exact h₃.nonempty_unstableSet_inter_stableSet_of_mem_closure_stableSet_inter_stableSet hf₃
+            (by rintro rfl; omega) (by omega) hnd
       · rcases hds with rfl | hds
-        · exact Or.inl (Or.inl (Or.inr ⟨b, ⟨by omega, hbreak₁ hbq' (by omega)⟩, hx'⟩))
+        · refine Or.inl (Or.inr ⟨c, ⟨by omega, ?_⟩, hx'⟩)
+          exact h₂.nonempty_unstableSet_inter_stableSet_of_mem_closure_stableSet_inter_stableSet hf₂
+            (by rintro rfl; omega) (by omega) hnc
         · omega
-      · omega
-  · have hap' : a ≠ p := by rintro rfl; omega
-    rcases hbq with rfl | hbq
     · rcases hcr with rfl | hcr
       · rcases hds with rfl | hds
-        · exact Or.inl (Or.inl (Or.inl (Or.inr ⟨a, ⟨by omega, hbreak₀ hap' (by omega)⟩, hx'⟩)))
+        · refine Or.inl (Or.inl (Or.inr ⟨b, ⟨by omega, ?_⟩, hx'⟩))
+          exact h₁.nonempty_unstableSet_inter_stableSet_of_mem_closure_stableSet_inter_stableSet hf₁
+            (by rintro rfl; omega) (by omega) hnb
+        · omega
+      · omega
+  · rcases hbq with rfl | hbq
+    · rcases hcr with rfl | hcr
+      · rcases hds with rfl | hds
+        · refine Or.inl (Or.inl (Or.inl (Or.inr ⟨a, ⟨by omega, ?_⟩, hx'⟩)))
+          exact h₀.nonempty_unstableSet_inter_stableSet_of_mem_closure_unstableSet_inter_unstableSet
+            hf₀ (by rintro rfl; omega) (by omega) hna
         · omega
       · omega
     · omega
