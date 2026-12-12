@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Integral.Prod
 public import Mathlib.MeasureTheory.Measure.WithDensity
 public import Mathlib.Probability.IdentDistrib
 import TauCeti.MeasureTheory.Integral.Prod.Basic
+import TauCeti.MeasureTheory.Measure.WithDensity.Fibre
 
 /-!
 # Integration over orbit spaces by cutoffs
@@ -189,6 +190,16 @@ theorem isOrbitCutoff_count_iff [SMul H X] [MeasurableSingletonClass H] {β : X 
   simp only [← lintegral_count]
   exact ⟨fun h ↦ ⟨h.measurable, h.lintegral_smul⟩, fun ⟨hm, h⟩ ↦ ⟨hm, h⟩⟩
 
+/-- A counting orbit cutoff is pointwise bounded by one, since the identity term occurs in
+its normalized orbit sum. -/
+@[to_additive IsAddOrbitCutoff.le_one
+  /-- An additive counting orbit cutoff is pointwise bounded by one, since the zero translate
+occurs in its normalized orbit sum. -/]
+theorem IsOrbitCutoff.le_one [Monoid H] [MulAction H X] [MeasurableSingletonClass H]
+    {β : X → ℝ≥0∞} (hβ : IsOrbitCutoff (count : Measure H) β) (x : X) : β x ≤ 1 := by
+  rw [← (isOrbitCutoff_count_iff.mp hβ).2 x]
+  simpa using le_tsum (fun h : H ↦ β (h • x)) 1
+
 /-! ### Unfolding along a measure that unfolds to `μ` -/
 
 section Unfold
@@ -207,25 +218,11 @@ theorem IsOrbitCutoff.identDistrib_withDensity_of_measurePreserving (hβ : IsOrb
     (hT_unfold : MeasurePreserving (fun p : Z × L ↦ σ p.2 • T p.1) (m.prod ρ) μ)
     (hF : Measurable F) (hT : Measurable T) (hF_inv : ∀ (h : H) (x : X), F (h • x) = F x) :
     IdentDistrib F (F ∘ T) (μ.withDensity β) m := by
-  -- Test both laws against a measurable `f`; unfolding `μ` along `(z, l) ↦ σ l • T z`, the
-  -- integral over `l` is that of `β` along an orbit, which is `1`.
-  have hσm : Measurable σ := hσ.measurable
-  have hβm : Measurable β := hβ.measurable
-  refine ⟨hF.aemeasurable, (hF.comp hT).aemeasurable, ext_of_lintegral _ fun f hf ↦ ?_⟩
-  have h_orbit (x : X) : ∫⁻ l, β (σ l • x) ∂ρ = 1 := by
-    rw [← hβ.lintegral_smul x, ← hσ.lintegral_comp (by fun_prop)]
-  calc ∫⁻ y, f y ∂(μ.withDensity β).map F
-      = ∫⁻ x, β x * f (F x) ∂μ := by
-        rw [lintegral_map hf hF]
-        exact lintegral_withDensity_eq_lintegral_mul _ hβm (hf.comp hF)
-    _ = ∫⁻ p, β (σ p.2 • T p.1) * f (F (T p.1)) ∂m.prod ρ := by
-        rw [← hT_unfold.lintegral_comp (by fun_prop)]
-        simp only [hF_inv]
-    _ = ∫⁻ z, ∫⁻ l, β (σ l • T z) * f (F (T z)) ∂ρ ∂m := lintegral_prod _ (by fun_prop)
-    _ = ∫⁻ z, f (F (T z)) ∂m := by
-        refine lintegral_congr fun z ↦ ?_
-        rw [lintegral_mul_const _ (by fun_prop), h_orbit, one_mul]
-    _ = ∫⁻ y, f y ∂m.map (F ∘ T) := (lintegral_map hf (hF.comp hT)).symm
+  have hβm := hβ.measurable
+  have h_orbit (z : Z) : ∫⁻ l, β (σ l • T z) ∂ρ = 1 := by
+    rw [← hβ.lintegral_smul (T z), ← hσ.lintegral_comp (by fun_prop)]
+  simpa only [one_smul] using hT_unfold.identDistrib_withDensity_of_lintegral_const
+    hβ.measurable (ae_of_all _ h_orbit) hF (hF.comp hT) (ae_of_all _ fun p ↦ hF_inv _ _)
 
 /-- **The quotient integral does not depend on how `μ` is unfolded**, for the chosen cutoff. Let `σ`
 carry an s-finite measure `ρ` to `ν`, and let `(z, l) ↦ σ l • T z` carry `m × ρ` to `μ`, with `T`
