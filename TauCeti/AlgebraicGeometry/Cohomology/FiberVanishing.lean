@@ -204,13 +204,9 @@ theorem bijective_cohomologyBaseChange_zero_of_forall_subsingleton_cohomology_on
     {g : Y ⟶ X} (H : IsPullback g (Y ↘ Spec (.of R')) (X ↘ Spec (.of R))
       (Spec.map (CommRingCat.ofHom (algebraMap R R')))) :
     Function.Bijective (cohomologyBaseChange H M 0) := by
-  let 𝒰 := X.affineCover.finiteSubcover
-  let U : 𝒰.I₀ → X.Opens := fun i ↦ (𝒰.f i).opensRange
-  let : LinearOrder 𝒰.I₀ := LinearOrder.lift' _ (Finite.equivFin 𝒰.I₀).injective
-  have hU (s : Finset 𝒰.I₀) (hs : s.Nonempty) : IsAffineOpen (s.inf U) :=
-    IsAffineOpen.finset_inf s hs fun i _ ↦ isAffineOpen_opensRange (𝒰.f i)
+  obtain ⟨ι, _, _, U, hU, hcover⟩ := X.exists_finite_linearOrder_cover_isAffineOpen_inf
   obtain ⟨P, ψ, hP₀, -, hP, hψ, hψ', hPY⟩ :=
-    exists_finite_projective_complex_cohomology_pullback U M hU 𝒰.iSup_opensRange hM hfin
+    exists_finite_projective_complex_cohomology_pullback U M hU hcover hM hfin
   have := (hP 1).1
   have := (hP 1).2
   have := (hP 2).2
@@ -220,8 +216,7 @@ theorem bijective_cohomologyBaseChange_zero_of_forall_subsingleton_cohomology_on
     (P.d 0 1)
   have := hψ' R' (algebraMap R R')
   have := isIso_kernelComparison_cech_of_isIso_kernelComparison_ordered (R' := R') U M P ψ
-  have := isIso_sectionsPullbackExtend_app_top_of_isIso_kernelComparison H U M hU
-    𝒰.iSup_opensRange
+  have := isIso_sectionsPullbackExtend_app_top_of_isIso_kernelComparison H U M hU hcover
   exact bijective_cohomologyBaseChange_zero_of_isIso_sectionsPullbackExtend H M
 
 end TauCeti.AlgebraicGeometry
