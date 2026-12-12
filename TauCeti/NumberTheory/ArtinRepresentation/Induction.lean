@@ -302,9 +302,16 @@ def restrictIndIntertwiningMapEquiv (ρ : ArtinRep F V) (τ : ArtinRep L W) :
             fun g v ↦ by simpa [ind] using Representation.IntertwiningMap.isIntertwining _ _ Φ g v
           cont := Φ.toLinearMap.continuous_of_finiteDimensional }).toIntertwiningMap
       map_add' _ _ := Representation.IntertwiningMap.ext (LinearMap.ext fun _ ↦
-        Subtype.ext (ContinuousMap.ext fun _ ↦ by simp; rfl))
+        Subtype.ext (ContinuousMap.ext fun _ ↦ by
+          -- Read the morphism literals back as their underlying intertwining maps.
+          simp
+          simp only [← ContinuousRep.Hom.toIntertwiningMap_apply]
+          simp))
       map_smul' _ _ := Representation.IntertwiningMap.ext (LinearMap.ext fun _ ↦
-        Subtype.ext (ContinuousMap.ext fun _ ↦ by simp; rfl))
+        Subtype.ext (ContinuousMap.ext fun _ ↦ by
+          simp
+          simp only [← ContinuousRep.Hom.toIntertwiningMap_apply]
+          simp))
       left_inv f := congr_arg ContinuousRep.Hom.toIntertwiningMap
         (ContinuousRep.resIndHomEquiv.symm_apply_apply _)
       right_inv Φ := Representation.IntertwiningMap.ext (congr_arg

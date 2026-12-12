@@ -399,7 +399,7 @@ theorem ker_toRepresentation_ind [Nontrivial U] :
       have := congr_arg (fun φ : indV H σ ↦ (φ : C(Γ, U)) x)
         (LinearMap.congr_fun hg (ind H σ x⁻¹ (indSingle σ hH u)))
       simpa [mul_assoc, indSingle_apply_of_mem σ hH u (one_mem H),
-        show (⟨1, one_mem H⟩ : H) = 1 from rfl] using this
+        (Subgroup.mk_eq_one (H := H) (h := one_mem H)).2 rfl] using this
     obtain ⟨u, hu⟩ := exists_ne (0 : U)
     have hmem : x * g * x⁻¹ ∈ H := by
       by_contra h
