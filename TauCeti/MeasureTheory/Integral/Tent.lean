@@ -22,6 +22,9 @@ the mass a measure puts near a point.
 
 * `TauCeti.lipschitzWith_max_sub_dist`: the tent is `1`-Lipschitz.
 * `TauCeti.max_sub_dist_eq_zero_of_notMem_closedBall`: the tent vanishes off the closed ball.
+* `TauCeti.support_max_sub_dist`: the support of the tent is the open ball of radius `t`.
+* `TauCeti.hasCompactSupport_max_sub_dist`: in a proper space, the tent has compact support.
+* `TauCeti.sub_le_max_sub_dist`: within distance `s` of `y`, the tent is at least `t - s`.
 * `TauCeti.integrable_max_sub_dist`: in a proper space, the tent is integrable for a measure that
   is finite on compacts.
 * `TauCeti.mul_measureReal_closedBall_le_integral_max_sub_dist`: the tent of height `t` integrates
@@ -49,6 +52,26 @@ theorem max_sub_dist_eq_zero_of_notMem_closedBall {x y : X} {t : ℝ}
     (h : x ∉ closedBall y t) : max (t - dist x y) 0 = 0 :=
   max_eq_right (by linarith [not_le.1 fun h' ↦ h (mem_closedBall.2 h')])
 
+/-- The support of the tent `max (t - dist x y) 0` of height `t` about `y` is the open ball of
+radius `t` about `y`. -/
+theorem support_max_sub_dist (y : X) (t : ℝ) :
+    Function.support (fun x ↦ max (t - dist x y) 0) = ball y t := by
+  ext x
+  simp [mem_ball]
+
+/-- Within distance `s` of `y`, the tent `max (t - dist x y) 0` of height `t` is at least
+`t - s`. -/
+theorem sub_le_max_sub_dist {x y : X} {s : ℝ} (h : dist x y ≤ s) (t : ℝ) :
+    t - s ≤ max (t - dist x y) 0 :=
+  le_max_of_le_left (by linarith)
+
+/-- In a proper space, the tent `max (t - dist x y) 0` has compact support, inside the closed ball
+of radius `t` about `y`. -/
+theorem hasCompactSupport_max_sub_dist [ProperSpace X] (y : X) (t : ℝ) :
+    HasCompactSupport fun x ↦ max (t - dist x y) 0 :=
+  HasCompactSupport.intro (isCompact_closedBall y t) fun _ ↦
+    max_sub_dist_eq_zero_of_notMem_closedBall
+
 /-- The tent `max (t - dist x y) 0` of nonnegative height `t` is at most `t`. -/
 theorem max_sub_dist_le {t : ℝ} (ht : 0 ≤ t) (x y : X) : max (t - dist x y) 0 ≤ t :=
   max_le (by linarith [dist_nonneg (x := x) (y := y)]) ht
@@ -65,9 +88,7 @@ variable [MeasurableSpace X] [ProperSpace X] [OpensMeasurableSpace X] {μ : Meas
 on compacts. -/
 theorem integrable_max_sub_dist (y : X) (t : ℝ) :
     Integrable (fun x ↦ max (t - dist x y) 0) μ :=
-  Continuous.integrable_of_hasCompactSupport (by fun_prop) <|
-    HasCompactSupport.intro (isCompact_closedBall y t) fun _ ↦
-      max_sub_dist_eq_zero_of_notMem_closedBall
+  Continuous.integrable_of_hasCompactSupport (by fun_prop) (hasCompactSupport_max_sub_dist y t)
 
 /-- The tent `max (t - dist x y) 0` of height `t` integrates to at least `t / 2` times the measure
 of the closed ball of radius `t / 2` about `y`. -/

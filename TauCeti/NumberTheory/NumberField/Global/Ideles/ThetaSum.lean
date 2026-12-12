@@ -46,11 +46,12 @@ Multiplying this short vector by an integral basis gives `n` independent vectors
 same size, so `Λ` has a fundamental domain of radius `h = O(|b| ^ (1/n))`, whatever the shape of
 `b_∞`. The theta sum of radius `r/3` is then a Riemann sum
 (`ZLattice.abs_tsum_sub_integral_div_covolume_le`) for the integral of the tent divided by the
-covolume of `Λ`, which depends only on `|b|`; the error is `h` times the number of points of the
-lattice coset within `h` of the ball of radius `r/3`. Once `h ≤ r/3` these points lie in the ball
-of radius `2r/3`, where the tent of radius `r` is at least `r/3`, so the error is at most
-`3h/r · Θ_r(b)`; the point `γ = 0` plays no role since the tent vanishes at `0` for `r ≤ 1`. For
-larger `h` the bound holds with `i = 0`, as `Θ_{r/3} ≤ Θ_r`.
+covolume of `Λ`, which depends only on `|b|`; the absolute error is at most `h` times the number
+of points of the lattice coset within `h` of the ball of radius `r/3`. Once `h ≤ r/3` these points
+lie in the ball of radius `2r/3`, where the tent of radius `r` is at least `r/3`
+(`ZLattice.mul_ncard_cthickening_ball_le_tsum`), so the error is at most `3h/r · Θ_r(b)`; the
+point `γ = 0` plays no role since the tent vanishes at `0` for `r ≤ 1`. For larger `h` the bound
+holds with `i = 0`, as `Θ_{r/3} ≤ Θ_r`.
 
 ## Main definitions
 
@@ -63,6 +64,7 @@ larger `h` the bound holds with `i = 0`, as `Θ_{r/3} ≤ Θ_r`.
 * `TauCeti.GlobalNumberFields.hasFiniteSupport_adelicTent_unitEmbedding_mul`: finiteness.
 * `TauCeti.GlobalNumberFields.exists_ne_zero_norm_mul_mixedEmbedding_le`: Minkowski's theorem for
   `b_∞ 𝔞`: some nonzero `α ∈ 𝔞` has `‖b_∞ σ(α)‖ ≤ c · |b| ^ (1/n)`, with `c` independent of `b`.
+* `TauCeti.GlobalNumberFields.thetaSum_pos_iff`: where the theta sum is positive.
 * `TauCeti.GlobalNumberFields.thetaSum_unitEmbedding_mul`: invariance under the principal ideles.
 * `TauCeti.GlobalNumberFields.exists_abs_sub_thetaSum_le_mul_rpow`: idelic theta sums are Riemann
   sums; the theta sum of radius `r/3` depends only on the module, up to `C · |b| ^ δ` times the
@@ -148,6 +150,7 @@ theorem adelicTent_pos_iff {d : 𝔸ᶠ[K]ˣ} {r : ℝ} {x : 𝕀} :
 
 open scoped Classical in
 /-- The adelic tent of a nonpositive radius vanishes. -/
+@[simp]
 theorem adelicTent_of_nonpos (d : 𝔸ᶠ[K]ˣ) {r : ℝ} (hr : r ≤ 0) (x : 𝕀) : adelicTent d r x = 0 :=
   (adelicTent_nonneg d r x).antisymm' <| not_lt.1 fun h ↦
     (adelicTent_pos_iff.1 h).2.not_ge (hr.trans dist_nonneg)
@@ -188,27 +191,33 @@ private def thetaCoset (d : 𝔸ᶠ[K]ˣ) (b : 𝕀) : Set K :=
   {γ | ((d * IdeleGroup.toFiniteIdele (𝓞 K) K b : 𝔸ᶠ[K]ˣ) : 𝔸ᶠ[K]) * algebraMap K _ γ - d ∈
     FiniteAdeleRing.integralAdeles (𝓞 K) K}
 
+private theorem mem_thetaCoset {d : 𝔸ᶠ[K]ˣ} {b : 𝕀} {γ : K} :
+    γ ∈ thetaCoset d b ↔
+      ((d * IdeleGroup.toFiniteIdele (𝓞 K) K b : 𝔸ᶠ[K]ˣ) : 𝔸ᶠ[K]) * algebraMap K _ γ - d ∈
+        FiniteAdeleRing.integralAdeles (𝓞 K) K :=
+  Iff.rfl
+
 /-- Where the tent at `γ b` is positive, `γ` lies in the coset. -/
 private theorem mem_thetaCoset_of_adelicTent_pos {d : 𝔸ᶠ[K]ˣ} {r : ℝ} {b : 𝕀} {γ : Kˣ}
     (h : 0 < adelicTent d r (IdeleGroup.unitEmbedding (𝓞 K) K γ * b)) :
     (γ : K) ∈ thetaCoset d b := by
-  have := (adelicTent_pos_iff.1 h).1
-  rwa [mul_sub_one_unitEmbedding_mul] at this
+  rw [mem_thetaCoset, ← mul_sub_one_unitEmbedding_mul]
+  exact (adelicTent_pos_iff.1 h).1
 
 /-- Differences of elements of the coset lie in `𝔞`. -/
 private theorem sub_mem_thetaIdeal {d : 𝔸ᶠ[K]ˣ} {b : 𝕀} {γ γ₀ : K}
     (hγ : γ ∈ thetaCoset d b) (hγ₀ : γ₀ ∈ thetaCoset d b) :
     γ - γ₀ ∈ (thetaIdeal d b : FractionalIdeal (𝓞 K)⁰ K) := by
   rw [mem_thetaIdeal, map_sub, mul_sub, ← sub_sub_sub_cancel_right _ _ (d : 𝔸ᶠ[K])]
-  exact sub_mem hγ hγ₀
+  exact sub_mem (mem_thetaCoset.1 hγ) (mem_thetaCoset.1 hγ₀)
 
 /-- The coset is stable under translation by `𝔞`. -/
 private theorem add_mem_thetaCoset {d : 𝔸ᶠ[K]ˣ} {b : 𝕀} {γ₀ α : K}
     (hγ₀ : γ₀ ∈ thetaCoset d b) (hα : α ∈ (thetaIdeal d b : FractionalIdeal (𝓞 K)⁰ K)) :
     γ₀ + α ∈ thetaCoset d b := by
-  have h := add_mem hγ₀ (mem_thetaIdeal.1 hα)
+  have h := add_mem (mem_thetaCoset.1 hγ₀) (mem_thetaIdeal.1 hα)
   rw [sub_add_eq_add_sub, ← mul_add, ← map_add] at h
-  exact h
+  exact mem_thetaCoset.2 h
 
 /-- By strong approximation the coset is nonempty: some `γ ∈ K` has `d b_f γ - d ∈ Ô`. -/
 private theorem nonempty_thetaCoset (d : 𝔸ᶠ[K]ˣ) (b : 𝕀) : (thetaCoset d b).Nonempty := by
@@ -217,9 +226,9 @@ private theorem nonempty_thetaCoset (d : 𝔸ᶠ[K]ˣ) (b : 𝕀) : (thetaCoset 
     (FiniteAdeleRing.toFractionalIdeal e⁻¹) (((e⁻¹ : 𝔸ᶠ[K]ˣ) : 𝔸ᶠ[K]) * d)
   rw [FiniteAdeleRing.mem_finiteAdelicIdeal_iff _ rfl, inv_inv, mul_sub,
     Units.mul_inv_cancel_left] at hγ
-  refine ⟨γ, ?_⟩
-  have := neg_mem hγ
-  rwa [neg_sub] at this
+  refine ⟨γ, mem_thetaCoset.2 ?_⟩
+  rw [← neg_sub]
+  exact neg_mem hγ
 
 open scoped Classical in
 /-- The lattice `Λ = b_∞ 𝔞` of the mixed space, whose translates carry the tents at `γ b`. -/
@@ -335,13 +344,14 @@ theorem hasFiniteSupport_adelicTent_unitEmbedding_mul (d : 𝔸ᶠ[K]ˣ) (r : �
       ((IdeleGroup.toMixedUnits (𝓞 K) K b).isUnit.mul_right_injective (sub_left_injective h))
   have : DiscreteTopology (thetaLattice d b).toAddSubgroup :=
     inferInstanceAs (DiscreteTopology (thetaLattice d b))
-  refine (((thetaLattice d b).toAddSubgroup.finite_inter
-    (isBounded_ball (x := 1 - t) (r := r))).preimage hφ.injOn).subset fun γ hγ ↦ ?_
-  refine ⟨?_, mem_thetaLattice.2 ⟨_, sub_mem_thetaIdeal
-    (mem_thetaCoset_of_adelicTent_pos (hpos hγ)) (mem_thetaCoset_of_adelicTent_pos (hpos hγ₀)), ?_⟩⟩
-  · rw [mem_ball, dist_sub_right, ← ringEquiv_mixedSpace_unitEmbedding_mul]
-    exact (adelicTent_pos_iff.1 (hpos hγ)).2
-  · simp only [t, u, map_sub, mul_sub]
+  -- The points `b_∞ σ(γ) - t` of the support lie in `Λ`, with `t + (b_∞ σ(γ) - t)` in the ball.
+  refine ((((thetaLattice d b).toAddSubgroup.finite_setOf_add_mem
+    (isBounded_ball (x := 1) (r := r)) t).image Subtype.val).preimage hφ.injOn).subset
+    fun γ hγ ↦ ⟨⟨_, mem_thetaLattice.2 ⟨_, sub_mem_thetaIdeal
+      (mem_thetaCoset_of_adelicTent_pos (hpos hγ)) (mem_thetaCoset_of_adelicTent_pos (hpos hγ₀)),
+      by simp only [t, u, map_sub, mul_sub]⟩⟩, ?_, rfl⟩
+  rw [mem_ofPred_eq, add_sub_cancel, mem_ball, ← ringEquiv_mixedSpace_unitEmbedding_mul]
+  exact (adelicTent_pos_iff.1 (hpos hγ)).2
 
 /-- The tents at the `γ b` form a summable family, having finite support. -/
 theorem summable_adelicTent_unitEmbedding_mul (d : 𝔸ᶠ[K]ˣ) (r : ℝ) (b : 𝕀) :
@@ -364,7 +374,19 @@ theorem thetaSum_def (d : 𝔸ᶠ[K]ˣ) (r : ℝ) (b : 𝕀) :
 theorem thetaSum_nonneg (d : 𝔸ᶠ[K]ˣ) (r : ℝ) (b : 𝕀) : 0 ≤ thetaSum d r b :=
   tsum_nonneg fun _ ↦ adelicTent_nonneg _ _ _
 
+/-- **Where the theta sum is positive**: exactly where the tent at some `γ b` is positive. With
+`TauCeti.GlobalNumberFields.thetaSum_nonneg`, the theta sum vanishes exactly where every tent at
+the `γ b` does. -/
+theorem thetaSum_pos_iff {d : 𝔸ᶠ[K]ˣ} {r : ℝ} {b : 𝕀} :
+    0 < thetaSum d r b ↔ ∃ γ : Kˣ, 0 < adelicTent d r (IdeleGroup.unitEmbedding (𝓞 K) K γ * b) := by
+  refine ⟨fun h ↦ ?_, fun ⟨γ, hγ⟩ ↦ (summable_adelicTent_unitEmbedding_mul d r b).tsum_pos
+    (fun _ ↦ adelicTent_nonneg _ _ _) γ hγ⟩
+  by_contra! h'
+  rw [thetaSum_def, tsum_congr fun γ ↦ (h' γ).antisymm (adelicTent_nonneg d r _), tsum_zero] at h
+  exact h.false
+
 /-- The theta sum of a nonpositive radius vanishes. -/
+@[simp]
 theorem thetaSum_of_nonpos (d : 𝔸ᶠ[K]ˣ) {r : ℝ} (hr : r ≤ 0) (b : 𝕀) : thetaSum d r b = 0 := by
   simp [thetaSum_def, adelicTent_of_nonpos d hr]
 
@@ -385,44 +407,16 @@ theorem thetaSum_unitEmbedding_mul (d : 𝔸ᶠ[K]ˣ) (r : ℝ) (a : Kˣ) (b : �
 /-! ### Theta sums as Riemann sums -/
 
 open scoped Classical in
-/-- The tent of radius `r` about `1` in the mixed space. -/
-private def tent (r : ℝ) (y : mixedSpace K) : ℝ := max (r - dist y 1) 0
-
-private theorem tent_nonneg (r : ℝ) (y : mixedSpace K) : 0 ≤ tent r y :=
-  le_max_right _ _
-
-open scoped Classical in
-/-- The tent of radius `r ≤ 1` vanishes at `0`, which lies at distance `1` from `1`. -/
-private theorem tent_zero {r : ℝ} (hr : r ≤ 1) : tent r (0 : mixedSpace K) = 0 := by
-  simp [tent, hr]
-
-open scoped Classical in
-private theorem support_tent (r : ℝ) : support (tent (K := K) r) = ball 1 r := by
-  ext y
-  simp [tent, mem_ball]
-
-open scoped Classical in
-private theorem hasCompactSupport_tent (r : ℝ) : HasCompactSupport (tent (K := K) r) :=
-  HasCompactSupport.intro (isCompact_closedBall (1 : mixedSpace K) r) fun _ hy ↦
-    Function.notMem_support.1 fun h ↦ hy (ball_subset_closedBall (support_tent (K := K) r ▸ h))
-
-open scoped Classical in
-/-- On the closed ball of radius `2r/3` about `1` the tent of radius `r` is at least `r/3`. -/
-private theorem div_three_le_tent {r : ℝ} {y : mixedSpace K} (hy : dist y 1 ≤ 2 * r / 3) :
-    r / 3 ≤ tent r y :=
-  le_max_of_le_left (by linarith)
-
 /-- The tent at `γ b` is read off from `γ`: the finite condition is `γ ∈ thetaCoset d b`, and the
 infinite component is `b_∞ σ(γ)`. -/
 private theorem adelicTent_unitEmbedding_mul (d : 𝔸ᶠ[K]ˣ) (r : ℝ) (γ : Kˣ) (b : 𝕀) :
     adelicTent d r (IdeleGroup.unitEmbedding (𝓞 K) K γ * b) =
-      (thetaCoset d b).indicator
-        (fun γ ↦ tent r ((IdeleGroup.toMixedUnits (𝓞 K) K b : mixedSpace K) * mixedEmbedding K γ))
-        γ := by
+      (thetaCoset d b).indicator (fun γ ↦ max (r -
+        dist ((IdeleGroup.toMixedUnits (𝓞 K) K b : mixedSpace K) * mixedEmbedding K γ) 1) 0) γ := by
   classical
   rw [adelicTent, mul_sub_one_unitEmbedding_mul, ringEquiv_mixedSpace_unitEmbedding_mul,
     Set.indicator_apply]
-  simp [thetaCoset, tent]
+  simp [mem_thetaCoset]
 
 /-- The bijection `α ↦ b_∞ σ(α)` from `𝔞` onto `Λ = b_∞ 𝔞`. -/
 private theorem bijective_mul_mixedEmbedding (d : 𝔸ᶠ[K]ˣ) (b : 𝕀) :
@@ -434,27 +428,29 @@ private theorem bijective_mul_mixedEmbedding (d : 𝔸ᶠ[K]ˣ) (b : 𝕀) :
       let ⟨α, hα, hαy⟩ := mem_thetaLattice.1 hy
       ⟨⟨α, hα⟩, Subtype.ext hαy⟩⟩
 
+open scoped Classical in
 /-- **The theta sum as a lattice sum.** For `r ≤ 1` and `γ₀` in the coset, `Θ_r(b)` is the sum of
 the tent of radius `r` over the translate `b_∞ σ(γ₀) + Λ` of `Λ = b_∞ 𝔞`; the point `0`, which
 comes from `γ = 0 ∉ Kˣ`, does not contribute since `r ≤ 1`. -/
 private theorem thetaSum_eq_tsum_tent (d : 𝔸ᶠ[K]ˣ) {r : ℝ} (hr : r ≤ 1) (b : 𝕀) {γ₀ : K}
     (hγ₀ : γ₀ ∈ thetaCoset d b) :
-    thetaSum d r b = ∑' ℓ : thetaLattice d b, tent r
-      ((IdeleGroup.toMixedUnits (𝓞 K) K b : mixedSpace K) * mixedEmbedding K γ₀ +
-        (ℓ : mixedSpace K)) := by
+    thetaSum d r b = ∑' ℓ : thetaLattice d b, max (r -
+      dist ((IdeleGroup.toMixedUnits (𝓞 K) K b : mixedSpace K) * mixedEmbedding K γ₀ +
+        (ℓ : mixedSpace K)) 1) 0 := by
   set u : mixedSpace K := (IdeleGroup.toMixedUnits (𝓞 K) K b : mixedSpace K)
-  set G := (thetaCoset d b).indicator fun γ ↦ tent r (u * mixedEmbedding K γ)
-  -- Pass from `Kˣ` to `K`, where the term at `γ = 0` vanishes since `tent r 0 = 0`.
+  set G := (thetaCoset d b).indicator fun γ ↦ max (r - dist (u * mixedEmbedding K γ) 1) 0
+  -- Pass from `Kˣ` to `K`, where the term at `γ = 0` vanishes since `0` lies at distance `1`
+  -- from `1` and `r ≤ 1`.
   have h₁ : thetaSum d r b = ∑' γ : K, G γ := by
     rw [thetaSum_def, ← Units.val_injective.tsum_eq (f := G)]
     · exact tsum_congr fun γ ↦ adelicTent_unitEmbedding_mul d r γ b
     · intro γ hγ
       rcases eq_or_ne γ 0 with rfl | h0
-      · exact absurd hγ (by simp [G, tent_zero hr])
+      · exact absurd hγ (by simp [G, hr])
       · exact ⟨Units.mk0 γ h0, rfl⟩
   -- Then to the coset `γ₀ + 𝔞`, which contains the support of `G`.
   have h₂ : ∑' γ : K, G γ = ∑' α : (thetaIdeal d b : FractionalIdeal (𝓞 K)⁰ K),
-      tent r (u * mixedEmbedding K γ₀ + u * mixedEmbedding K α) := by
+      max (r - dist (u * mixedEmbedding K γ₀ + u * mixedEmbedding K α) 1) 0 := by
     rw [← ((add_right_injective γ₀).comp Subtype.val_injective).tsum_eq (f := G)]
     · refine tsum_congr fun α ↦ ?_
       simp only [G, comp_apply, Set.indicator_of_mem (add_mem_thetaCoset hγ₀ α.property), map_add,
@@ -467,16 +463,6 @@ private theorem thetaSum_eq_tsum_tent (d : 𝔸ᶠ[K]ˣ) {r : ℝ} (hr : r ≤ 1
   rw [(bijective_mul_mixedEmbedding d b).surjective.range_eq]
   exact subset_univ _
 
-/-- The `ℝ`-basis of the mixed space given by an integral basis of `K`, indexed by `Fin n`. -/
-private def finLatticeBasis (K : Type*) [Field K] [NumberField K] :
-    Basis (Fin (finrank ℝ (mixedSpace K))) ℝ (mixedSpace K) :=
-  (latticeBasis K).reindex ((latticeBasis K).indexEquiv (Module.finBasis ℝ (mixedSpace K)))
-
-/-- The vectors of `finLatticeBasis K` are images of algebraic integers. -/
-private theorem exists_finLatticeBasis_eq (j : Fin (finrank ℝ (mixedSpace K))) :
-    ∃ ω : 𝓞 K, finLatticeBasis K j = mixedEmbedding K (ω : K) :=
-  ⟨_, by rw [finLatticeBasis, Basis.reindex_apply, latticeBasis_apply, integralBasis_apply]⟩
-
 open scoped Classical in
 /-- **A fundamental domain of `Λ = b_∞ 𝔞` of radius `O(|b| ^ (1/n))`**, `n = [K : ℚ]`. By
 Minkowski's theorem `Λ` has a nonzero vector `x = b_∞ σ(α)` of norm `O(|b| ^ (1/n))`; since
@@ -488,8 +474,12 @@ private theorem exists_isAddFundamentalDomain_thetaLattice (d : 𝔸ᶠ[K]ˣ) :
         F ⊆ closedBall 0 (c₀ * ((ideleNorm b : ℝ≥0) : ℝ) ^ (finrank ℝ (mixedSpace K) : ℝ)⁻¹) := by
   set n := finrank ℝ (mixedSpace K)
   have hn : 0 < n := finrank_pos
-  set W := ∑ j, ‖finLatticeBasis K j‖
-  have hW : 0 < W := Finset.sum_pos (fun j _ ↦ norm_pos_iff.2 ((finLatticeBasis K).ne_zero j))
+  -- An integral basis `(σ(ω_j))` of the mixed space, indexed by `Fin n`.
+  set B := (latticeBasis K).reindex ((latticeBasis K).indexEquiv (Module.finBasis ℝ (mixedSpace K)))
+  have hB (j : Fin n) : ∃ ω : 𝓞 K, B j = mixedEmbedding K (ω : K) :=
+    ⟨_, by rw [Basis.reindex_apply, latticeBasis_apply, integralBasis_apply]⟩
+  set W := ∑ j, ‖B j‖
+  have hW : 0 < W := Finset.sum_pos (fun j _ ↦ norm_pos_iff.2 (B.ne_zero j))
     ⟨⟨0, hn⟩, Finset.mem_univ _⟩
   obtain ⟨c, hc, hmin⟩ := exists_ne_zero_norm_mul_mixedEmbedding_le d
   refine ⟨n ^ 2 * W * c, by positivity, fun b ↦ ?_⟩
@@ -499,61 +489,22 @@ private theorem exists_isAddFundamentalDomain_thetaLattice (d : 𝔸ᶠ[K]ˣ) :
   have hx : IsUnit x :=
     (IdeleGroup.toMixedUnits (𝓞 K) K b).isUnit.mul ((Ne.isUnit hα0).map (mixedEmbedding K))
   -- The vectors `x σ(ω_j)` for an integral basis `(ω_j)`.
-  have hvL (j : Fin n) : x * finLatticeBasis K j ∈ thetaLattice d b := by
-    obtain ⟨ω, hω⟩ := exists_finLatticeBasis_eq (K := K) j
+  have hvL (j : Fin n) : x * B j ∈ thetaLattice d b := by
+    obtain ⟨ω, hω⟩ := hB j
     refine mem_thetaLattice.2 ⟨α * ω, ?_, by simp only [x, hω, map_mul, mul_assoc]⟩
     simpa [Algebra.smul_def, mul_comm] using
       (thetaIdeal d b : FractionalIdeal (𝓞 K)⁰ K).coeToSubmodule.smul_mem ω (mem_thetaIdeal.2 hα)
-  have hv : LinearIndependent ℝ fun j ↦ x * finLatticeBasis K j :=
-    (finLatticeBasis K).linearIndependent.map' (LinearMap.mulLeft ℝ x)
+  have hv : LinearIndependent ℝ fun j ↦ x * B j :=
+    B.linearIndependent.map' (LinearMap.mulLeft ℝ x)
       (LinearMap.ker_eq_bot.2 hx.mul_right_injective)
   obtain ⟨F, hF, hFs⟩ := ZLattice.exists_isAddFundamentalDomain_subset_closedBall _ volume hvL hv
     (s := ‖x‖ * W) fun j ↦ (norm_mul_le _ _).trans (mul_le_mul_of_nonneg_left
-      (Finset.single_le_sum (fun i _ ↦ norm_nonneg (finLatticeBasis K i)) (Finset.mem_univ j))
+      (Finset.single_le_sum (fun i _ ↦ norm_nonneg (B i)) (Finset.mem_univ j))
       (norm_nonneg _))
   refine ⟨F, hF, hFs.trans (closedBall_subset_closedBall ?_)⟩
   calc (n : ℝ) ^ 2 * (‖x‖ * W)
       ≤ n ^ 2 * ((c * ((ideleNorm b : ℝ≥0) : ℝ) ^ (n : ℝ)⁻¹) * W) := by gcongr
     _ = _ := by ring
-
-open scoped Classical in
-/-- The points of a lattice coset `t + L` within distance `h ≤ r/3` of the ball of radius `r/3`
-about `1` lie in the closed ball of radius `2r/3`, where the tent of radius `r` is at least `r/3`;
-so they number at most `3/r` times the sum of that tent over `t + L`. -/
-private theorem ncard_le_tsum_tent (L : Submodule ℤ (mixedSpace K)) [DiscreteTopology L] {r h : ℝ}
-    (hh0 : 0 ≤ h) (hh : h ≤ r / 3) (t : mixedSpace K) :
-    ({ℓ : L | t + (ℓ : mixedSpace K) ∈ cthickening h (support (tent (K := K) (r / 3)))}.ncard :
-      ℝ) ≤ 3 / r * ∑' ℓ : L, tent r (t + (ℓ : mixedSpace K)) := by
-  -- At `r = 0` the thickened support is empty.
-  rcases (show 0 ≤ r by linarith).eq_or_lt with rfl | hr
-  · simp [support_tent]
-  -- The points of `t + L` in a bounded set are finitely many.
-  have hfin {s : Set (mixedSpace K)} (hs : Bornology.IsBounded s) :
-      {ℓ : L | t + (ℓ : mixedSpace K) ∈ s}.Finite :=
-    L.toAddSubgroup.finite_setOf_add_mem hs t
-  set S := {ℓ : L | t + (ℓ : mixedSpace K) ∈ cthickening h (support (tent (K := K) (r / 3)))}
-  have hsub (ℓ : L) (hℓ : ℓ ∈ S) : dist (t + (ℓ : mixedSpace K)) 1 ≤ 2 * r / 3 := by
-    have hS' : cthickening h (support (tent (K := K) (r / 3))) ⊆ closedBall 1 (h + r / 3) := by
-      rw [support_tent, ← cthickening_closedBall hh0 (by positivity)]
-      exact cthickening_subset_of_subset _ ball_subset_closedBall
-    have := mem_closedBall.1 (hS' hℓ)
-    linarith
-  have hS : S.Finite :=
-    (hfin (isBounded_closedBall (x := (1 : mixedSpace K)) (r := 2 * r / 3))).subset
-      fun ℓ hℓ ↦ mem_closedBall.2 (hsub ℓ hℓ)
-  have hsum : Summable fun ℓ : L ↦ tent r (t + (ℓ : mixedSpace K)) :=
-    summable_of_hasFiniteSupport <| (hfin (isBounded_ball (x := 1) (r := r))).subset
-      fun ℓ hℓ ↦ by rwa [Set.mem_ofPred_eq, ← support_tent r]
-  have hle : r / 3 * hS.toFinset.card ≤ ∑' ℓ : L, tent r (t + (ℓ : mixedSpace K)) :=
-    calc r / 3 * hS.toFinset.card = ∑ _ℓ ∈ hS.toFinset, r / 3 := by
-          rw [Finset.sum_const, nsmul_eq_mul, mul_comm]
-      _ ≤ ∑ ℓ ∈ hS.toFinset, tent r (t + (ℓ : mixedSpace K)) :=
-          Finset.sum_le_sum fun ℓ hℓ ↦ div_three_le_tent (hsub ℓ (hS.mem_toFinset.1 hℓ))
-      _ ≤ ∑' ℓ : L, tent r (t + (ℓ : mixedSpace K)) :=
-          hsum.sum_le_tsum _ fun ℓ _ ↦ tent_nonneg _ _
-  rw [Set.ncard_eq_toFinset_card S hS]
-  calc (hS.toFinset.card : ℝ) = 3 / r * (r / 3 * hS.toFinset.card) := by field_simp
-    _ ≤ 3 / r * ∑' ℓ : L, tent r (t + (ℓ : mixedSpace K)) := by gcongr
 
 /-- **Idelic theta sums are Riemann sums.** Let `d` be a finite idele and `r ≤ 1`. There are
 `δ > 0` and `C > 0` such that for every `l ≥ 0` some real `i` satisfies
@@ -576,20 +527,29 @@ theorem exists_abs_sub_thetaSum_le_mul_rpow (d : 𝔸ᶠ[K]ˣ) {r : ℝ} (hr : r
   have hh0 : 0 ≤ h := by positivity
   -- The main term: the integral of the tent of radius `r/3` divided by the covolume of `Λ`,
   -- which is `l` times a constant; it is used only when the fundamental domain is small.
-  refine ⟨if h ≤ r / 3 then (∫ y, tent (K := K) (r / 3) y) / (l * thetaCovolumeConst d) else 0,
+  refine ⟨if h ≤ r / 3 then
+    (∫ y : mixedSpace K, max (r / 3 - dist y 1) 0) / (l * thetaCovolumeConst d) else 0,
     fun b hb ↦ ?_⟩
   split_ifs with hh
   · -- The Riemann-sum estimate over the lattice coset carrying both theta sums.
     obtain ⟨F, hFd, hFs⟩ := hF b
     rw [hb] at hFs
     obtain ⟨γ₀, hγ₀⟩ := nonempty_thetaCoset d b
-    rw [thetaSum_eq_tsum_tent d (by linarith) b hγ₀, thetaSum_eq_tsum_tent d hr b hγ₀, ← hb,
-      ← covolume_thetaLattice, abs_sub_comm, hb]
+    have hcov : ZLattice.covolume (thetaLattice d b) = l * thetaCovolumeConst d := by
+      rw [covolume_thetaLattice, hb]
+    set t := (IdeleGroup.toMixedUnits (𝓞 K) K b : mixedSpace K) * mixedEmbedding K γ₀
+    rw [thetaSum_eq_tsum_tent d (by linarith) b hγ₀, thetaSum_eq_tsum_tent d hr b hγ₀, ← hcov,
+      abs_sub_comm]
     refine (ZLattice.abs_tsum_sub_integral_div_covolume_le volume (thetaLattice d b) hFd hFs
-      (lipschitzWith_max_sub_dist 1 (r / 3)) (hasCompactSupport_tent (r / 3)) _).trans ?_
-    calc ((1 : ℝ≥0) : ℝ) * h * _ ≤ h * (3 / r * _) := by
-          rw [NNReal.coe_one, one_mul]
-          exact mul_le_mul_of_nonneg_left (ncard_le_tsum_tent _ hh0 hh _) hh0
+      (lipschitzWith_max_sub_dist 1 (r / 3)) (hasCompactSupport_max_sub_dist 1 (r / 3)) t).trans ?_
+    -- The boundary points number at most `3/r · Θ_r(b)`, as `r - (h + r/3) ≥ r/3`.
+    have hcount := ZLattice.mul_ncard_cthickening_ball_le_tsum (thetaLattice d b) 1 hh0 (r / 3) r t
+    rw [support_max_sub_dist, NNReal.coe_one, one_mul]
+    calc h * _ ≤ h * (3 / r * ∑' ℓ : thetaLattice d b, max (r - dist (t + ℓ) 1) 0) := by
+          refine mul_le_mul_of_nonneg_left ?_ hh0
+          rw [div_mul_eq_mul_div, le_div_iff₀ hr0]
+          nlinarith [Nat.cast_nonneg (α := ℝ)
+            {ℓ : thetaLattice d b | t + (ℓ : mixedSpace K) ∈ cthickening h (ball 1 (r / 3))}.ncard]
       _ = 3 * c₀ / r * (l : ℝ) ^ (n : ℝ)⁻¹ * _ := by ring
   · -- For large modules the bound holds with `i = 0`, since `Θ_{r/3} ≤ Θ_r`.
     have h₁ : 1 ≤ 3 * c₀ / r * (l : ℝ) ^ (n : ℝ)⁻¹ := by
