@@ -49,6 +49,8 @@ so the identity theorem extends it there.
   `t ^ (u y - 1) * (1 - t) ^ (v y - 1) * g y` when `Re (u y) = u₀ > 0`, `Re (v y) = v₀ > 0`,
   and `g` is integrable on `ℝ`.
 * `Complex.integral_cpow_neg_mul_inv_add`: the Stieltjes transform of `t ^ (-α)` on the slit plane.
+* `Complex.integral_pow_mul_one_sub_pow`: Euler's beta integral at natural exponents,
+  `∫₀¹ tᵖ (1 - t)^q dt = p! q! / (p + q + 1)!`.
 
 ## References
 
@@ -261,5 +263,19 @@ theorem integral_cpow_neg_mul_inv_add (hα₀ : 0 < α) (hα₁ : α < 1) {z : �
     (fun x hx ↦ hreal hx) hz
 
 end Stieltjes
+
+/-- Euler's beta integral at natural exponents:
+`∫₀¹ tᵖ (1 - t)^q dt = p! q! / (p + q + 1)!`. -/
+theorem integral_pow_mul_one_sub_pow (p q : ℕ) :
+    ∫ t in (0 : ℝ)..1, (t : ℂ) ^ p * (1 - (t : ℂ)) ^ q =
+      p.factorial * q.factorial / (p + q + 1).factorial := by
+  have hp : (0 : ℝ) < ((p : ℂ) + 1).re := by simpa using Nat.cast_add_one_pos p
+  have hq : (0 : ℝ) < ((q : ℂ) + 1).re := by simpa using Nat.cast_add_one_pos q
+  have h := Gamma_mul_Gamma_eq_betaIntegral hp hq
+  have hsum : (p : ℂ) + 1 + ((q : ℂ) + 1) = ((p + q + 1 : ℕ) : ℂ) + 1 := by push_cast; ring
+  rw [hsum, Gamma_nat_eq_factorial, Gamma_nat_eq_factorial, Gamma_nat_eq_factorial,
+    betaIntegral] at h
+  simp only [add_sub_cancel_right, cpow_natCast] at h
+  rw [eq_div_iff (Nat.cast_ne_zero.2 (Nat.factorial_ne_zero _)), mul_comm, ← h]
 
 end Complex
