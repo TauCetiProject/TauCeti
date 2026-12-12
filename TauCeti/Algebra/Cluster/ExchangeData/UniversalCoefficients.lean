@@ -75,27 +75,21 @@ theorem isUnit_X (k : K) (l : Fin (r k + 1))
 
 /-- The universal exchange polynomial of the prescribed degree in direction `k`. -/
 noncomputable def polynomial (r : K → ℕ) (hr : ∀ k, 0 < r k) (k : K) :
-    ExchangePolynomial (UniversalCoefficientRing r) where
-  degree := r k
-  degree_pos := hr k
-  coeff l := if h : l ≤ r k then X k ⟨l, Nat.lt_succ_of_le h⟩ else 0
-  coeff_eq_zero l hl := by simp [Nat.not_le.mpr hl]
-  isUnit_coeff_zero := by
-    simpa using isUnit_X (r := r) k 0 (Or.inl rfl)
-  isUnit_coeff_degree := by
-    simpa using isUnit_X (r := r) k ⟨r k, Nat.lt_succ_self _⟩ (Or.inr rfl)
+    ExchangePolynomial (UniversalCoefficientRing r) :=
+  ExchangePolynomial.ofCoefficients (hr k) (X k)
+    (isUnit_X k 0 (Or.inl rfl)) (isUnit_X k (Fin.last (r k)) (Or.inr rfl))
 
 /-- The formal polynomial has the specified degree. -/
 @[simp]
 theorem degree_polynomial (hr : ∀ k, 0 < r k) (k : K) :
-    (polynomial r hr k).degree = r k :=
-  (rfl)
+    (polynomial r hr k).degree = r k := by
+  simp [polynomial]
 
 /-- Each coefficient through the specified degree is its corresponding variable. -/
 @[simp]
 theorem coeff_polynomial (hr : ∀ k, 0 < r k) (k : K) (l : Fin (r k + 1)) :
     (polynomial r hr k).coeff l = X k l := by
-  simp [polynomial, Nat.le_of_lt_succ l.isLt]
+  exact ExchangePolynomial.coeff_ofCoefficients _ _ _ _ l
 
 section Specialization
 
@@ -120,6 +114,11 @@ noncomputable def specialize (H : K → ExchangePolynomial C)
     rcases h with h | h
     · exact h.symm ▸ (H k).isUnit_coeff_zero
     · exact (h.trans (hH k).symm).symm ▸ (H k).isUnit_coeff_degree)).toRingHom
+
+/-- The scalar algebra on the coefficient ring `C` induced by coefficient specialization. -/
+noncomputable abbrev specializationAlgebra (H : K → ExchangePolynomial C)
+    (hdeg : ∀ k, (H k).degree = r k) : Algebra (UniversalCoefficientRing r) C :=
+  (specialize H hdeg).toAlgebra
 
 /-- Specialization sends a coefficient variable to the prescribed coefficient. -/
 @[simp]
@@ -169,34 +168,37 @@ variable {I : Type*} {row : K ↪ I}
 /-- The universal polynomials on a fixed extended exchange matrix with divisible columns. -/
 noncomputable def exchangeData (B : ExchangeMatrix row) (r : K → ℕ)
     (hr : ∀ k, 0 < r k) (hd : ∀ i k, (r k : ℤ) ∣ B.matrix i k) :
-    ExchangeData (UniversalCoefficientRing r) row where
-  exchange := B
-  polynomial := polynomial r hr
-  degree_dvd i k := by simpa using hd i k
+    ExchangeData (UniversalCoefficientRing r) row :=
+  ExchangeData.ofCoefficients B r hr hd X
+    (fun k ↦ isUnit_X k 0 (Or.inl rfl))
+    (fun k ↦ isUnit_X k (Fin.last (r k)) (Or.inr rfl))
 
 /-- The universal datum has the prescribed extended exchange matrix. -/
 @[simp]
 theorem exchangeData_exchange (B : ExchangeMatrix row) (hr : ∀ k, 0 < r k)
-    (hd : ∀ i k, (r k : ℤ) ∣ B.matrix i k) : (exchangeData B r hr hd).exchange = B :=
-  (rfl)
+    (hd : ∀ i k, (r k : ℤ) ∣ B.matrix i k) : (exchangeData B r hr hd).exchange = B := by
+  simp [exchangeData]
 
 /-- The universal datum uses the formal polynomial in each direction. -/
 @[simp]
 theorem exchangeData_polynomial (B : ExchangeMatrix row) (hr : ∀ k, 0 < r k)
     (hd : ∀ i k, (r k : ℤ) ∣ B.matrix i k) (k : K) :
-    (exchangeData B r hr hd).polynomial k = polynomial r hr k :=
-  (rfl)
+    (exchangeData B r hr hd).polynomial k = polynomial r hr k := by
+  simp [exchangeData, polynomial]
 
 /-- Every scalar exchange datum is the coefficientwise image of the universal datum with its
 matrix and degrees. -/
 @[simp]
-theorem map_exchangeData_specialize {C : Type*} [CommRing C] (d : ExchangeData C row) :
-    (exchangeData d.exchange _ (fun k ↦ (d.polynomial k).degree_pos) d.degree_dvd).map
-      (specialize d.polynomial (fun _ ↦ rfl)).toMonoidWithZeroHom = d := by
+theorem map_exchangeData_specialize {K I C : Type*} [CommRing C] {row : K ↪ I}
+    (d : ExchangeData C row) (r : K → ℕ) (hdeg : ∀ k, (d.polynomial k).degree = r k) :
+    (exchangeData d.exchange r (fun k ↦ hdeg k ▸ (d.polynomial k).degree_pos)
+      (fun i k ↦ hdeg k ▸ d.degree_dvd i k)).map
+        (specialize d.polynomial hdeg).toMonoidWithZeroHom = d := by
   apply ExchangeData.ext
   · simp
   · funext k
-    simp
+    rw [ExchangeData.map_polynomial, exchangeData_polynomial]
+    exact map_polynomial_specialize _ d.polynomial hdeg k
 
 /-- Evaluating a universal exchange polynomial at one gives a nonzero scalar, including
 when the exchange column is zero. -/
