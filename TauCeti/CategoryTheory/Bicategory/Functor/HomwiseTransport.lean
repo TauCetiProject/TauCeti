@@ -240,19 +240,4 @@ theorem transportOfHomIso_mapComp {a b c : B} (f : a ⟶ b) (g : b ⟶ c) :
   unfold transportOfHomIso
   rfl
 
-/-- The transported unit morphism is the inverse local component followed by the unit. -/
-@[simp]
-theorem transportOfHomIso_mapId_hom (a : B) :
-    ((F.transportOfHomIso M e).mapId a).hom =
-      (e a a).inv.app (𝟙 a) ≫ (F.mapId a).hom := by
-  rw [F.transportOfHomIso_mapId M e a, F.homwiseMapId_hom M e a]
-
-/-- The transported compositor morphism displays all four local comparison components. -/
-@[simp]
-theorem transportOfHomIso_mapComp_hom {a b c : B} (f : a ⟶ b) (g : b ⟶ c) :
-    ((F.transportOfHomIso M e).mapComp f g).hom =
-      (e a c).inv.app (f ≫ g) ≫ (F.mapComp f g).hom ≫
-        (e a b).hom.app f ▷ F.map g ≫ (M a b).obj f ◁ (e b c).hom.app g := by
-  rw [F.transportOfHomIso_mapComp M e f g, F.homwiseMapComp_hom M e f g]
-
 end CategoryTheory.Pseudofunctor

@@ -112,18 +112,10 @@ theorem letterRep_mulVec_mem_allEdgesForms {r : ℕ} {F : Exponent N k n → R}
   · rw [mulVec_mulVec H, ← map_mul]
     exact hdiv (u * g) β
 
-/-- The real-valued weight that is one on deep variables and zero on the others. -/
-private noncomputable def realDepthWeight (r : ℕ) (x : Fin k × ZMod N) : ℝ :=
-  if T.IsDeep r x then 1 else 0
-
-private theorem weight_realDepthWeight (r : ℕ) (α : Fin k × ZMod N →₀ ℕ) :
-    weight (T.realDepthWeight r) α = T.depth r α := by
-  simp [realDepthWeight, Finsupp.weight_apply, depth_apply, Finsupp.sum, apply_ite]
-
 private theorem depth_weight_step {a a' : Fin k} {r : ℕ} (ha : (a : ℕ) < r) (ha' : r ≤ a')
     (s : ZMod N) : T.realDepthWeight r (T.posIndex a a' s, s) -
       T.realDepthWeight r (T.negIndex a a' s, s) = 1 := by
-  cases hs : T.isEven s <;> simp [realDepthWeight, hs, ha, ha', not_lt.mpr ha', not_le.mpr ha]
+  cases hs : T.isEven s <;> simp [hs, ha, ha', not_lt.mpr ha', not_le.mpr ha]
 
 private theorem mem_gaussFiltration_of_depthScaling_dvd {r m : ℕ} {H : Exponent N k n → R}
     (hH : ∀ β, T.w ^ m ∣ (T.depthScaling k n r *ᵥ H) β) (hw : IsLeftRegular T.w) :

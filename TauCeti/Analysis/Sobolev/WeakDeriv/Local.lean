@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.Sobolev.WeakDeriv.Basic
 public import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import Mathlib.Topology.Separation.Regular
-import TauCeti.Analysis.Distribution.TestFunction.PartitionOfUnity
+import TauCeti.Analysis.Sobolev.WeakDeriv.Iterated.Local
 import TauCeti.MeasureTheory.Function.Gluing
 import Mathlib.Topology.MetricSpace.Thickening
 import TauCeti.MeasureTheory.Function.LpSeminorm.Ball
@@ -56,8 +56,11 @@ uniqueness-based gluing is the only one that needs finite dimension; the cutoff 
 The reduction to relatively compact subdomains follows Mathlib's
 `exists_open_between_and_isCompact_closure`, which places each test function's compact support
 inside a single testing subdomain.
-Open-cover locality uses `AddMonoidHom.eq_zero_of_locally_vanishing`, the finite
-partition-of-unity localization API for test functions.
+Neighbourhood and open-cover locality of directional derivatives, and their gluing, are the
+order-one cases of `TauCeti.hasWeakIteratedLineDerivOn_iff_locally`,
+`TauCeti.hasWeakIteratedLineDerivOn_iSup_iff` and `TauCeti.exists_hasWeakIteratedLineDerivOn_iSup`,
+which use `AddMonoidHom.eq_zero_of_locally_vanishing`, the finite partition-of-unity localization
+API for test functions.
 Derivative-field gluing uses `exists_forall_ae_eq_restrict_of_ae_eq_restrict_inter` after
 Mathlib's `isOpen_iUnion_countable` reduces the cover to a sequence.
 -/
@@ -129,50 +132,8 @@ each point. Neither the measure nor the neighborhoods need be finite. -/
 theorem hasWeakLineDerivOn_iff_locally :
     HasWeakLineDerivOn μ Ω u u' v ↔
       ∀ x ∈ Ω, ∃ V : Opens E, x ∈ V ∧ HasWeakLineDerivOn μ V u u' v := by
-  constructor
-  · exact fun h x hx ↦ ⟨Ω, hx, h⟩
-  · intro h
-    have hu : LocallyIntegrableOn u Ω μ := by
-      intro x hx
-      obtain ⟨V, hxV, hV⟩ := h x hx
-      have hi := hV.locallyIntegrableOn x hxV
-      rw [V.isOpen.nhdsWithin_eq hxV] at hi
-      exact hi.filter_mono nhdsWithin_le_nhds
-    have hu' : LocallyIntegrableOn u' Ω μ := by
-      intro x hx
-      obtain ⟨V, hxV, hV⟩ := h x hx
-      have hi := hV.locallyIntegrableOn_deriv x hxV
-      rw [V.isOpen.nhdsWithin_eq hxV] at hi
-      exact hi.filter_mono nhdsWithin_le_nhds
-    by_cases hfd : FiniteDimensional ℝ E
-    swap
-    · -- Without finite dimension there are no nonzero test functions.
-      refine hasWeakLineDerivOn_iff_testFunction.2 ⟨inferInstance, hu, hu', fun φ ↦ ?_⟩
-      have hφ : (φ : E → ℝ) = 0 :=
-        (φ.hasCompactSupport.eq_zero_or_finiteDimensional ℝ φ.continuous).resolve_right hfd
-      simp [hφ]
-    let T : 𝓓(Ω, ℝ) →+ F := AddMonoidHom.ofClass (
-      (TestFunction.integralAgainstBilinCLM (ContinuousLinearMap.lsmul ℝ ℝ) μ u).comp
-        (TestFunction.lineDerivCLM ℝ v : 𝓓(Ω, ℝ) →L[ℝ] 𝓓(Ω, ℝ)) +
-      TestFunction.integralAgainstBilinCLM (ContinuousLinearMap.lsmul ℝ ℝ) μ u')
-    have hT (φ : 𝓓(Ω, ℝ)) : T φ =
-        (∫ x, lineDeriv ℝ (φ : E → ℝ) x v • u x ∂μ) +
-          ∫ x, (φ : E → ℝ) x • u' x ∂μ := by
-      simp only [T, AddMonoidHom.coe_ofClass, add_apply, ContinuousLinearMap.comp_apply,
-        TestFunction.integralAgainstBilinCLM_eq_integral hu,
-        TestFunction.integralAgainstBilinCLM_eq_integral hu',
-        ContinuousLinearMap.lsmul_apply, TestFunction.lineDerivCLM_apply_of_le le_top]
-    have hzero := AddMonoidHom.eq_zero_of_locally_vanishing
-      T fun x hx ↦ ?_
-    · refine hasWeakLineDerivOn_iff_testFunction.2 ⟨inferInstance, hu, hu', fun φ ↦ ?_⟩
-      apply eq_neg_iff_add_eq_zero.2
-      simpa only [← hT, AddMonoidHom.zero_apply] using DFunLike.congr_fun hzero φ
-    · obtain ⟨V, hxV, hV⟩ := h x hx
-      refine ⟨V, V.isOpen, hxV, fun φ hφ ↦ ?_⟩
-      let ψ : 𝓓(V, ℝ) := ⟨φ, φ.contDiff, φ.hasCompactSupport, hφ⟩
-      rw [hT]
-      exact eq_neg_iff_add_eq_zero.1
-        (hV.integral_lineDeriv_smul_eq_neg_integral_smul ψ)
+  simpa using hasWeakIteratedLineDerivOn_iff_locally (μ := μ) (Ω := Ω) (u := u) (u' := u')
+    (v := fun _ : Fin 1 ↦ v)
 
 /-- A fixed candidate weak Fréchet derivative can be checked near each point of its domain.
 This applies to arbitrary measures and complete real normed codomains. -/
@@ -192,13 +153,8 @@ assumption also covers the empty indexed family. -/
 theorem hasWeakLineDerivOn_iSup_iff {ι : Sort*} (V : ι → Opens E) :
     HasWeakLineDerivOn μ (⨆ i, V i) u u' v ↔
       ∀ i, HasWeakLineDerivOn μ (V i) u u' v := by
-  constructor
-  · exact fun h i ↦ h.mono (le_iSup V i)
-  · intro h
-    refine hasWeakLineDerivOn_iff_locally.2 fun x hx ↦ ?_
-    obtain ⟨i, hxi⟩ : ∃ i, x ∈ V i := by
-      simpa only [← SetLike.mem_coe, Opens.coe_iSup, mem_iUnion] using hx
-    exact ⟨V i, hxi, h i⟩
+  simpa using hasWeakIteratedLineDerivOn_iSup_iff (μ := μ) (u := u) (u' := u') V
+    (v := fun _ : Fin 1 ↦ v)
 
 /-- Weak Fréchet derivatives are local on arbitrary unions of open sets, including the empty
 union when the codomain is complete. -/
@@ -219,11 +175,8 @@ from uniqueness of weak derivatives. The cover may be uncountable or empty. -/
 theorem exists_hasWeakLineDerivOn_iSup {ι : Type*} (V : ι → Opens E) (w : ι → E → F)
     (h : ∀ i, HasWeakLineDerivOn μ (V i) u (w i) v) :
     ∃ u' : E → F, HasWeakLineDerivOn μ (⨆ i, V i) u u' v ∧
-      ∀ i, u' =ᵐ[μ.restrict (V i)] w i :=
-  exists_ae_eq_restrict_iSup_of_local (fun Ω w ↦ HasWeakLineDerivOn μ Ω u w v)
-    (fun h hΩ ↦ h.mono hΩ)
-    (fun h h' ↦ h.ae_eq h') (fun h hw ↦ h.congr_ae_deriv hw)
-    (fun V _ h ↦ (hasWeakLineDerivOn_iSup_iff V).2 h) V w h
+      ∀ i, u' =ᵐ[μ.restrict (V i)] w i := by
+  simpa using exists_hasWeakIteratedLineDerivOn_iSup V w (v := fun _ : Fin 1 ↦ v) (by simpa)
 
 /-- Local weak Fréchet derivatives of the same function glue along any open cover. The glued
 field agrees almost everywhere with each local field; overlap compatibility follows from

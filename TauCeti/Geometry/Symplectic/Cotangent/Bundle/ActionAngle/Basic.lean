@@ -35,7 +35,9 @@ the coordinate vectors, and then `ξ = ∑ j, I_j dθ_j`. This file studies the 
   by its base point and its actions (`TauCeti.CotangentBundle.ext_torusActions`).
 * `κ` is surjective, and `κ(θ, I) = κ(θ', I')` exactly when `I' = I` and `θ' - θ ∈ p ℤ^ι`
   (`TauCeti.CotangentBundle.surjective_actionAngleCover`,
-  `TauCeti.CotangentBundle.actionAngleCover_eq_actionAngleCover_iff`).
+  `TauCeti.CotangentBundle.actionAngleCover_eq_actionAngleCover_iff`). Hence the linear motion
+  `t ↦ κ(θ + t a, I)` has period `T` exactly when `T a ∈ p ℤ^ι`
+  (`TauCeti.CotangentBundle.periodic_actionAngleCover_add_smul_iff`).
 * `κ` is smooth, and it pulls the Liouville form `λ` back to `∑ j, I_j dθ_j`
   (`TauCeti.CotangentBundle.mpullback_liouvilleForm_actionAngleCover_apply`) and the canonical
   symplectic form `ω = -dλ` back to `∑ j, dθ_j ∧ dI_j`
@@ -165,6 +167,25 @@ theorem actionAngleCover_add_intCast_mul (θ I : ι → ℝ) (m : ι → ℤ) :
     ext i
     simp only [Pi.add_apply, Pi.neg_apply, Int.cast_neg]
     ring⟩)
+
+/-- **Periods of a linear motion on an invariant torus.** The motion `t ↦ κ(θ + t a, I)` with
+frequencies `a` has period `T` exactly when `T a ∈ p ℤ^ι`, that is, when over the time `T` every
+angle turns a whole number of times around its circle. -/
+theorem periodic_actionAngleCover_add_smul_iff (θ I a : ι → ℝ) (T : ℝ) :
+    Periodic (fun t ↦ actionAngleCover p (θ + t • a, I)) T ↔
+      ∃ m : ι → ℤ, ∀ j, T * a j = m j * p := by
+  refine ⟨fun h ↦ ?_, fun ⟨m, hm⟩ t ↦ ?_⟩
+  · have h0 : actionAngleCover p (θ + T • a, I) = actionAngleCover p (θ, I) := by
+      simpa using h 0
+    obtain ⟨-, m, hm⟩ := (actionAngleCover_eq_actionAngleCover_iff p).1 h0.symm
+    exact ⟨m, fun j ↦ by simpa using congrFun hm j⟩
+  · -- After the time `T` the angles have moved by `p m`, which the covering map does not see.
+    have : θ + (t + T) • a = (θ + t • a) + fun j ↦ m j * p := by
+      ext j
+      simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, ← hm j]
+      ring
+    simp only
+    rw [this, actionAngleCover_add_intCast_mul]
 
 /-- The action–angle covering map only depends on the angles modulo `p`: angles with the same
 classes in the torus give the same covector. -/

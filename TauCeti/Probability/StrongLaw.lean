@@ -27,7 +27,9 @@ and this file specializes the strong law to it. It also states the strong law fo
 mean `TauCeti.finiteMean` and proves the infinite-mean extension for
 real variables whose positive part has infinite mean and whose negative part has finite mean: their
 averages tend almost surely to infinity. This form permits inverting sums in renewal and occupation
-limit theorems without a finite-mean hypothesis.
+limit theorems without a finite-mean hypothesis. For real variables of nonzero mean, the partial
+sums tend almost surely to `+∞` or `-∞` according to the sign of the mean; this controls the
+supremum of a random walk with drift.
 
 For variables with no moment assumptions, the fraction of coordinates whose norm exceeds a
 threshold tending to infinity still tends almost surely to zero. The event is simultaneous for
@@ -52,6 +54,10 @@ law then controls the averages over these corners.
 * `TauCeti.Probability.strong_law_ae_real_of_lintegral_eq_top` — real i.i.d. averages diverge
   almost surely to `+∞` when the positive part has infinite extended mean and the negative part
   finite extended mean; pairwise independence suffices.
+* `TauCeti.Probability.ae_tendsto_sum_atTop_of_integral_pos` and
+  `TauCeti.Probability.ae_tendsto_sum_atBot_of_integral_neg` — a random walk with pairwise
+  independent, identically distributed real increments of positive (negative) mean tends almost
+  surely to `+∞` (`-∞`).
 * `TauCeti.Probability.ae_tendsto_card_filter_norm_gt_div` — empirical tail frequencies at
   diverging thresholds tend almost surely to zero, without a moment assumption.
 * `TauCeti.Probability.ae_tendsto_inv_smul_sum_finStrictUpper` — the averages of a pairwise
@@ -266,6 +272,36 @@ theorem strong_law_ae_real_of_lintegral_eq_top (X : ℕ → Ω → ℝ)
     _ = X i ω := max_zero_sub_max_neg_zero_eq_self _
 
 end InfiniteMean
+
+section Drift
+
+variable {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} {X : ℕ → Ω → ℝ}
+
+/-- **A random walk with positive drift tends to `+∞`.** For pairwise independent, identically
+distributed real increments of positive mean, the partial sums tend almost surely to `+∞`.
+Integrability is contained in the sign of the Bochner mean. -/
+theorem ae_tendsto_sum_atTop_of_integral_pos
+    (hindep : Pairwise fun i j ↦ IndepFun (X i) (X j) μ)
+    (hid : ∀ i, IdentDistrib (X i) (X 0) μ μ) (hmean : 0 < ∫ ω, X 0 ω ∂μ) :
+    ∀ᵐ ω ∂μ, Tendsto (fun n : ℕ ↦ ∑ i ∈ Finset.range n, X i ω) atTop atTop := by
+  filter_upwards [strong_law_ae X (.of_integral_ne_zero hmean.ne') hindep hid] with ω hω
+  refine (tendsto_natCast_atTop_atTop.atTop_mul_pos hmean hω).congr' ?_
+  filter_upwards [eventually_ne_atTop 0] with n hn
+  rw [smul_eq_mul, mul_inv_cancel_left₀ (Nat.cast_ne_zero.2 hn)]
+
+/-- **A random walk with negative drift tends to `-∞`.** For pairwise independent, identically
+distributed real increments of negative mean, the partial sums tend almost surely to `-∞`.
+Integrability is contained in the sign of the Bochner mean. -/
+theorem ae_tendsto_sum_atBot_of_integral_neg
+    (hindep : Pairwise fun i j ↦ IndepFun (X i) (X j) μ)
+    (hid : ∀ i, IdentDistrib (X i) (X 0) μ μ) (hmean : ∫ ω, X 0 ω ∂μ < 0) :
+    ∀ᵐ ω ∂μ, Tendsto (fun n : ℕ ↦ ∑ i ∈ Finset.range n, X i ω) atTop atBot := by
+  filter_upwards [strong_law_ae X (.of_integral_ne_zero hmean.ne) hindep hid] with ω hω
+  refine (tendsto_natCast_atTop_atTop.atTop_mul_neg hmean hω).congr' ?_
+  filter_upwards [eventually_ne_atTop 0] with n hn
+  rw [smul_eq_mul, mul_inv_cancel_left₀ (Nat.cast_ne_zero.2 hn)]
+
+end Drift
 
 section EscapingThresholds
 

@@ -49,6 +49,10 @@ counts of the broken compositions of the pair-of-pants product.
 
 ## Main results
 
+* `TauCeti.Floer.setIntegral_add_sum_add_sum_eq_asymptoticCappedAction_plumbedGluedDisc`: the
+  symplectic area plus the Hamiltonian terms at the loops of the four ends is the combination of
+  the capped actions, with no Floer equation involved.
+
 In the namespace `TauCeti.SmoothTwoForm`:
 
 * `IsNondegenerate.integral_floerEnergyDensity_plumbedPerturbation_eq_asymptoticCappedAction`: the
@@ -80,10 +84,14 @@ namespace TauCeti.Floer
 variable {E G M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace G]
   {I : ModelWithCorners ℝ E G} [TopologicalSpace M] [ChartedSpace G M] {q : Puncture} {L : ℝ}
 
-/-- The symplectic area plus the Hamiltonian terms at loops `xa`, `xb` of the four outer ends of a
-plumbed sphere is the combination of the asymptotic capped actions at these loops, for the caps of
-`TauCeti.Floer.setIntegral_plumbedSphere_eq_rectangleIntegral_plumbedGluedDisc`. -/
-private theorem integral_add_sum_add_sum_eq_asymptoticCappedAction
+/-- **The topological energy of a plumbed sphere through the caps of its ends.** The symplectic
+area of a map `u` of the plumbed four-punctured sphere, plus the Hamiltonian terms at any loops
+`xa`, `xb` of its four outer ends, with the sign `+` on the inputs and `-` on the output, is the
+asymptotic capped actions of the three inputs at these loops minus that of the output, for the caps
+of `TauCeti.Floer.setIntegral_plumbedSphere_eq_rectangleIntegral_plumbedGluedDisc`: the inputs
+capped by `D₀`, `D₁` and `D` followed by `u` along their ends, the output by the cap glued from them
+along `u` (`TauCeti.Floer.plumbedGluedDisc`) followed by `u` along the output end. -/
+theorem setIntegral_add_sum_add_sum_eq_asymptoticCappedAction_plumbedGluedDisc
     [IsManifold I (⊤ : ℕ∞) M] (ω : SmoothTwoForm I M) (hq : q ≠ inf)
     {r : Puncture} (hrq : r ≠ q) (hr : r ≠ inf) (hL : 4 < L) {Ha Hb : Puncture → ℝ → M → ℝ}
     {u : ℝ × ℝ → M}
@@ -215,8 +223,8 @@ theorem IsNondegenerate.integral_floerEnergyDensity_plumbedPerturbation_eq_asymp
           (fun z x ↦ plumbedPerturbation Ha Hb q L (Complex.equivRealProdCLM.symm z) x Complex.I)
           z (u z) := by
   rw [hω.integral_floerEnergyDensity_plumbedPerturbation hq hHa hHb hHas hHbs hab hL hBa hBb hu hxa
-    hxb hE hA, integral_add_sum_add_sum_eq_asymptoticCappedAction ω hq hrq hr hL hu hA hD₀ hD₁ hD
-      h₀₁ h₁₀ h₀ h₁ hDr hs₀ hs₁ xa xb]
+    hxb hE hA, setIntegral_add_sum_add_sum_eq_asymptoticCappedAction_plumbedGluedDisc ω hq hrq hr
+      hL hu hA hD₀ hD₁ hD h₀₁ h₁₀ h₀ h₁ hDr hs₀ hs₁ xa xb]
 
 /-- **The energy cutoff on a plumbed four-punctured sphere.** Under the hypotheses of
 `IsNondegenerate.integral_floerEnergyDensity_plumbedPerturbation_eq_asymptoticCappedAction`, the
@@ -275,8 +283,8 @@ theorem
           (xb inf) + (∑ p, Ba p + ∑ p, Bb p) := by
   have h := (abs_le.1 (hω.abs_integral_floerEnergyDensity_plumbedPerturbation_sub_le hq hHa hHb
     hHas hHbs hab hL hBa hBb hu hxa hxb hE hA)).2
-  have heq := integral_add_sum_add_sum_eq_asymptoticCappedAction ω hq hrq hr hL hu hA hD₀ hD₁ hD
-    h₀₁ h₁₀ h₀ h₁ hDr hs₀ hs₁ xa xb (Ha := Ha) (Hb := Hb)
+  have heq := setIntegral_add_sum_add_sum_eq_asymptoticCappedAction_plumbedGluedDisc ω hq hrq hr
+    hL hu hA hD₀ hD₁ hD h₀₁ h₁₀ h₀ h₁ hDr hs₀ hs₁ xa xb (Ha := Ha) (Hb := Hb)
   linarith
 
 /-- **The capped asymptotic actions of a Floer solution on a plumbed sphere are bounded below.**
@@ -341,7 +349,7 @@ theorem IsNondegenerate.neg_sum_add_sum_le_asymptoticCappedAction_of_plumbedPert
           (xb inf) := by
   have h := hω.neg_sum_add_sum_le_integral_add_sum_add_sum_of_plumbedPerturbation hq hHa hHb hHas
     hHbs hab hL hBa hBb hu hxa hxb hA hJ hfloer
-  rwa [integral_add_sum_add_sum_eq_asymptoticCappedAction ω hq hrq hr hL hu hA hD₀ hD₁ hD h₀₁ h₁₀
-    h₀ h₁ hDr hs₀ hs₁ xa xb] at h
+  rwa [setIntegral_add_sum_add_sum_eq_asymptoticCappedAction_plumbedGluedDisc ω hq hrq hr hL hu hA
+    hD₀ hD₁ hD h₀₁ h₁₀ h₀ h₁ hDr hs₀ hs₁ xa xb] at h
 
 end TauCeti.SmoothTwoForm

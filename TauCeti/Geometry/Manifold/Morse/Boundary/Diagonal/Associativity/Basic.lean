@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.Associativity.Homotopy
 public import TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.Basic
 import TauCeti.Data.Set.Card
 
@@ -45,6 +46,8 @@ sending linear forms `a`, `b` and `c` on the mod-two Morse chains of `f₁`, `f�
 linear form on those of `f₀` whose value at `p` is the sum, over the triples `(q, r, s)` with
 `ind q + ind r + ind s = ind p + 1`, of the number of points of `T p q r s` modulo two times
 `a q * b r * c s` (`TauCeti.morseTreeHomotopy_apply_single`). It lowers the total degree by one.
+It is the associativity homotopy `TauCeti.signedMorseTreeHomotopy` of the numbers of points of `T`
+over `ZMod 2`, from `TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.Associativity.Homotopy`.
 
 **Broken trees.** For `ind p = ind q + ind r + ind s` the trees form a one-dimensional space, whose
 ends are the trees broken in one of six ways:
@@ -202,10 +205,8 @@ critical points `p`, `q`, `r` and `s` of `f₀`, `f₁`, `f₂` and `f₃`: the 
 trees only when `T p q r s` is finite; an infinite slice contributes `0`. -/
 noncomputable def morseTreeCoeff (p : criticalPoints 𝓘(ℝ, E) f₀) (q : criticalPoints 𝓘(ℝ, E) f₁)
     (r : criticalPoints 𝓘(ℝ, E) f₂) (s : criticalPoints 𝓘(ℝ, E) f₃) : ZMod 2 :=
-  if manifoldMorseIndex 𝓘(ℝ, E) f₀ p + 1 = manifoldMorseIndex 𝓘(ℝ, E) f₁ q +
-      manifoldMorseIndex 𝓘(ℝ, E) f₂ r + manifoldMorseIndex 𝓘(ℝ, E) f₃ s then
-    (T p q r s).ncard
-  else 0
+  signedMorseTreeCoeff (fun (p : criticalPoints 𝓘(ℝ, E) f₀) q r s ↦ ((T p q r s).ncard : ℤ))
+    p q r s
 
 /-- When `ind p + 1 = ind q + ind r + ind s`, the coefficient of the associativity homotopy is the
 number of points of the tree slice modulo two. -/
@@ -214,8 +215,8 @@ theorem morseTreeCoeff_eq_ncard {p : criticalPoints 𝓘(ℝ, E) f₀}
     {s : criticalPoints 𝓘(ℝ, E) f₃}
     (hind : manifoldMorseIndex 𝓘(ℝ, E) f₀ p + 1 = manifoldMorseIndex 𝓘(ℝ, E) f₁ q +
       manifoldMorseIndex 𝓘(ℝ, E) f₂ r + manifoldMorseIndex 𝓘(ℝ, E) f₃ s) :
-    morseTreeCoeff f₀ f₁ f₂ f₃ T p q r s = (T p q r s).ncard :=
-  ite_eq_left hind
+    morseTreeCoeff f₀ f₁ f₂ f₃ T p q r s = (T p q r s).ncard := by
+  rw [morseTreeCoeff, signedMorseTreeCoeff_of_manifoldMorseIndex_eq hind, Int.cast_natCast]
 
 /-- When `ind p + 1 ≠ ind q + ind r + ind s`, the coefficient of the associativity homotopy
 vanishes. -/
@@ -225,8 +226,8 @@ theorem morseTreeCoeff_eq_zero_of_manifoldMorseIndex_ne {p : criticalPoints 𝓘
     {s : criticalPoints 𝓘(ℝ, E) f₃}
     (hind : manifoldMorseIndex 𝓘(ℝ, E) f₀ p + 1 ≠ manifoldMorseIndex 𝓘(ℝ, E) f₁ q +
       manifoldMorseIndex 𝓘(ℝ, E) f₂ r + manifoldMorseIndex 𝓘(ℝ, E) f₃ s) :
-    morseTreeCoeff f₀ f₁ f₂ f₃ T p q r s = 0 :=
-  ite_eq_right hind
+    morseTreeCoeff f₀ f₁ f₂ f₃ T p q r s = 0 := by
+  rw [morseTreeCoeff, signedMorseTreeCoeff_eq_zero_of_manifoldMorseIndex_ne hind, Int.cast_zero]
 
 /-! ### Trees broken along their internal edge -/
 
@@ -300,21 +301,8 @@ noncomputable def morseTreeHomotopy (hf₁ : IsMorse 𝓘(ℝ, E) f₁) (hf₂ :
       ((criticalPoints 𝓘(ℝ, E) f₂ →₀ ZMod 2) →ₗ[ZMod 2] ZMod 2) →ₗ[ZMod 2]
         ((criticalPoints 𝓘(ℝ, E) f₃ →₀ ZMod 2) →ₗ[ZMod 2] ZMod 2) →ₗ[ZMod 2]
           ((criticalPoints 𝓘(ℝ, E) f₀ →₀ ZMod 2) →ₗ[ZMod 2] ZMod 2) :=
-  haveI := hf₁.finite_criticalPoints.to_subtype
-  haveI := hf₂.finite_criticalPoints.to_subtype
-  haveI := hf₃.finite_criticalPoints.to_subtype
-  letI := Fintype.ofFinite (criticalPoints 𝓘(ℝ, E) f₁)
-  letI := Fintype.ofFinite (criticalPoints 𝓘(ℝ, E) f₂)
-  letI := Fintype.ofFinite (criticalPoints 𝓘(ℝ, E) f₃)
-  -- The sum over `(q, r, s)` of the trilinear maps `(a, b, c) ↦ (a q * b r) • (c s • φ)`, for the
-  -- linear form `φ` taking the value `morseTreeCoeff f₀ f₁ f₂ f₃ T p q r s` at `p`.
-  ∑ q, ∑ r, ∑ s,
-    ((LinearMap.mul (ZMod 2) (ZMod 2)).compl₁₂ (LinearMap.applyₗ (Finsupp.single q 1))
-      (LinearMap.applyₗ (Finsupp.single r 1))).compr₂
-      ((LinearMap.lsmul (ZMod 2) _).compl₂
-        (LinearMap.toSpanSingleton (ZMod 2) _
-            (Finsupp.linearCombination (ZMod 2) fun p ↦ morseTreeCoeff f₀ f₁ f₂ f₃ T p q r s) ∘ₗ
-          LinearMap.applyₗ (Finsupp.single s 1)))
+  signedMorseTreeHomotopy hf₁ hf₂ hf₃
+    (fun (p : criticalPoints 𝓘(ℝ, E) f₀) q r s ↦ ((T p q r s).ncard : ℤ)) (ZMod 2)
 
 /-- **Finitely many trees broken along the internal edge of the first shape**, when the slices
 `Sₗ p e s` with `ind p = ind e + ind s` and `Sₗ' e q r` with `ind e = ind q + ind r` are finite. -/
@@ -354,14 +342,8 @@ theorem morseTreeHomotopy_apply_single [Fintype (criticalPoints 𝓘(ℝ, E) f�
     (p : criticalPoints 𝓘(ℝ, E) f₀) :
     morseTreeHomotopy f₀ hf₁ hf₂ hf₃ T a b c (Finsupp.single p 1) =
       ∑ q, ∑ r, ∑ s, morseTreeCoeff f₀ f₁ f₂ f₃ T p q r s *
-        (a (Finsupp.single q 1) * b (Finsupp.single r 1) * c (Finsupp.single s 1)) := by
-  simp only [morseTreeHomotopy, LinearMap.sum_apply]
-  -- The definition sums with the `Fintype.ofFinite` instances, which agree with the ambient ones
-  -- because `Fintype` is a subsingleton; then evaluate each summand at `p`.
-  exact Finset.sum_congr (congrArg (@Finset.univ _) (Subsingleton.elim _ _)) fun _ _ ↦
-    Finset.sum_congr (congrArg (@Finset.univ _) (Subsingleton.elim _ _)) fun _ _ ↦
-      Finset.sum_congr (congrArg (@Finset.univ _) (Subsingleton.elim _ _)) fun _ _ ↦ by
-        simp [mul_assoc, mul_comm]
+        (a (Finsupp.single q 1) * b (Finsupp.single r 1) * c (Finsupp.single s 1)) :=
+  signedMorseTreeHomotopy_apply_single hf₁ hf₂ hf₃ a b c p
 
 /-- **`(a ∪ b) ∪ c` counts trees broken along the internal edge of the first shape.** When they are
 finitely many, the value of `(a ∪ b) ∪ c` at `p` is the sum over `(q, r, s)` of their number modulo
@@ -639,8 +621,9 @@ theorem morseTreeHomotopy_apply_morseBoundary_single (p : criticalPoints 𝓘(�
   classical
   have := hf₀.finite_criticalPoints.to_subtype
   let := Fintype.ofFinite (criticalPoints 𝓘(ℝ, E) f₀)
+  rw [morseTreeHomotopy, signedMorseTreeHomotopy_apply]
   -- Expand the boundary of `p` in the critical points `p'` of `f₀`.
-  simp_rw [h₀.apply_morseBoundary_single, smul_eq_mul, morseTreeHomotopy_apply_single]
+  simp_rw [h₀.morseBoundary_single_apply, one_mul]
   -- Sort the broken trees by the critical point `p'` of `f₀` at which they break.
   have key (q : criticalPoints 𝓘(ℝ, E) f₁) (r : criticalPoints 𝓘(ℝ, E) f₂)
       (s : criticalPoints 𝓘(ℝ, E) f₃) :
@@ -656,13 +639,8 @@ theorem morseTreeHomotopy_apply_morseBoundary_single (p : criticalPoints 𝓘(�
       (fun _ ↦ h₀.morseBoundaryCoeff_eq_zero_of_morseIndex_ne_add_one hf₀)
       (fun _ ↦ morseTreeCoeff_eq_ncard) (fun _ ↦ morseTreeCoeff_eq_zero_of_manifoldMorseIndex_ne)
       (hfin q r s)
-  -- Distribute the products over the sums.
-  simp only [key, Finset.sum_mul, Finset.mul_sum]
-  -- Reorder the sums on the left from `p', q, r, s` to `q, r, s, p'`, the nesting on the right.
-  refine (Finset.sum_comm.trans <|
-    Finset.sum_congr rfl fun _ _ ↦ Finset.sum_comm_cycle.symm).trans ?_
-  exact Fintype.sum_congr _ _ fun _ ↦ Fintype.sum_congr _ _ fun _ ↦ Fintype.sum_congr _ _ fun _ ↦
-    Fintype.sum_congr _ _ fun _ ↦ by ring
+  -- Both sides are now the same sums of products of coefficients.
+  simp only [key, morseTreeCoeff]
 
 include h₁ in
 /-- **`H(a ∘ ∂₁, b, c)` counts trees broken at the first leaf.** When they are finitely many, the
@@ -678,9 +656,9 @@ theorem morseTreeHomotopy_comp_morseBoundary_left_apply_single (p : criticalPoin
           ((morseFirstLeafBrokenTreeSet f₀ f₂ f₃ T hX₁ p q r s).ncard : ZMod 2) *
             (a (Finsupp.single q 1) * b (Finsupp.single r 1) * c (Finsupp.single s 1)) := by
   classical
-  rw [morseTreeHomotopy_apply_single]
+  rw [morseTreeHomotopy, signedMorseTreeHomotopy_comp_left_apply_single]
   -- Expand the boundary of each critical point `q'` of `f₁` in the critical points `q`.
-  simp_rw [LinearMap.comp_apply, h₁.apply_morseBoundary_single, smul_eq_mul]
+  simp_rw [h₁.morseBoundary_single_apply, one_mul]
   -- Sort the broken trees by the critical point `q'` of `f₁` at which they break.
   have key (q : criticalPoints 𝓘(ℝ, E) f₁) (r : criticalPoints 𝓘(ℝ, E) f₂)
       (s : criticalPoints 𝓘(ℝ, E) f₃) :
@@ -695,13 +673,8 @@ theorem morseTreeHomotopy_comp_morseBoundary_left_apply_single (p : criticalPoin
       (fun _ ↦ morseTreeCoeff_eq_ncard) (fun _ ↦ morseTreeCoeff_eq_zero_of_manifoldMorseIndex_ne)
       (fun _ ↦ h₁.morseBoundaryCoeff_eq_ncard hf₁)
       (fun _ ↦ h₁.morseBoundaryCoeff_eq_zero_of_morseIndex_ne_add_one hf₁) (hfin q r s)
-  -- Distribute the products over the sums.
-  simp only [key, Finset.sum_mul, Finset.mul_sum]
-  -- Reorder the sums on the left from `q', r, s, q` to `q, r, s, q'`, the nesting on the right.
-  refine ((Finset.sum_congr rfl fun _ _ ↦ Finset.sum_comm_cycle).trans <|
-    Finset.sum_comm.trans <| Finset.sum_congr rfl fun _ _ ↦ Finset.sum_comm_cycle.symm).trans ?_
-  exact Fintype.sum_congr _ _ fun _ ↦ Fintype.sum_congr _ _ fun _ ↦ Fintype.sum_congr _ _ fun _ ↦
-    Fintype.sum_congr _ _ fun _ ↦ by ring
+  -- Both sides are now the same sums of products of coefficients.
+  simp only [key, morseTreeCoeff]
 
 include h₂ in
 /-- **`H(a, b ∘ ∂₂, c)` counts trees broken at the second leaf.** When they are finitely many, the
@@ -717,9 +690,9 @@ theorem morseTreeHomotopy_comp_morseBoundary_middle_apply_single (p : criticalPo
           ((morseSecondLeafBrokenTreeSet f₀ f₁ f₃ T hX₂ p q r s).ncard : ZMod 2) *
             (a (Finsupp.single q 1) * b (Finsupp.single r 1) * c (Finsupp.single s 1)) := by
   classical
-  rw [morseTreeHomotopy_apply_single]
+  rw [morseTreeHomotopy, signedMorseTreeHomotopy_comp_middle_apply_single]
   -- Expand the boundary of each critical point `r'` of `f₂` in the critical points `r`.
-  simp_rw [LinearMap.comp_apply, h₂.apply_morseBoundary_single, smul_eq_mul]
+  simp_rw [h₂.morseBoundary_single_apply, one_mul]
   -- Sort the broken trees by the critical point `r'` of `f₂` at which they break.
   have key (q : criticalPoints 𝓘(ℝ, E) f₁) (r : criticalPoints 𝓘(ℝ, E) f₂)
       (s : criticalPoints 𝓘(ℝ, E) f₃) :
@@ -734,13 +707,8 @@ theorem morseTreeHomotopy_comp_morseBoundary_middle_apply_single (p : criticalPo
       (fun _ ↦ morseTreeCoeff_eq_ncard) (fun _ ↦ morseTreeCoeff_eq_zero_of_manifoldMorseIndex_ne)
       (fun _ ↦ h₂.morseBoundaryCoeff_eq_ncard hf₂)
       (fun _ ↦ h₂.morseBoundaryCoeff_eq_zero_of_morseIndex_ne_add_one hf₂) (hfin q r s)
-  -- Distribute the products over the sums.
-  simp only [key, Finset.sum_mul, Finset.mul_sum]
-  -- Reorder the sums on the left from `q, r', s, r` to `q, r, s, r'`, the nesting on the right.
-  refine (Finset.sum_congr rfl fun _ _ ↦ Finset.sum_comm_cycle.trans <|
-    Finset.sum_congr rfl fun _ _ ↦ Finset.sum_comm).trans ?_
-  exact Fintype.sum_congr _ _ fun _ ↦ Fintype.sum_congr _ _ fun _ ↦ Fintype.sum_congr _ _ fun _ ↦
-    Fintype.sum_congr _ _ fun _ ↦ by ring
+  -- Both sides are now the same sums of products of coefficients.
+  simp only [key, morseTreeCoeff]
 
 include h₃ in
 /-- **`H(a, b, c ∘ ∂₃)` counts trees broken at the third leaf.** When they are finitely many, the
@@ -756,9 +724,9 @@ theorem morseTreeHomotopy_comp_morseBoundary_right_apply_single (p : criticalPoi
           ((morseThirdLeafBrokenTreeSet f₀ f₁ f₂ T hX₃ p q r s).ncard : ZMod 2) *
             (a (Finsupp.single q 1) * b (Finsupp.single r 1) * c (Finsupp.single s 1)) := by
   classical
-  rw [morseTreeHomotopy_apply_single]
+  rw [morseTreeHomotopy, signedMorseTreeHomotopy_comp_right_apply_single]
   -- Expand the boundary of each critical point `s'` of `f₃` in the critical points `s`.
-  simp_rw [LinearMap.comp_apply, h₃.apply_morseBoundary_single, smul_eq_mul]
+  simp_rw [h₃.morseBoundary_single_apply, one_mul]
   -- Sort the broken trees by the critical point `s'` of `f₃` at which they break.
   have key (q : criticalPoints 𝓘(ℝ, E) f₁) (r : criticalPoints 𝓘(ℝ, E) f₂)
       (s : criticalPoints 𝓘(ℝ, E) f₃) :
@@ -773,12 +741,8 @@ theorem morseTreeHomotopy_comp_morseBoundary_right_apply_single (p : criticalPoi
       (fun _ ↦ morseTreeCoeff_eq_ncard) (fun _ ↦ morseTreeCoeff_eq_zero_of_manifoldMorseIndex_ne)
       (fun _ ↦ h₃.morseBoundaryCoeff_eq_ncard hf₃)
       (fun _ ↦ h₃.morseBoundaryCoeff_eq_zero_of_morseIndex_ne_add_one hf₃) (hfin q r s)
-  -- Distribute the products over the sums.
-  simp only [key, Finset.sum_mul, Finset.mul_sum]
-  -- Reorder the sums on the left from `q, r, s', s` to `q, r, s, s'`, the nesting on the right.
-  refine (Finset.sum_congr rfl fun _ _ ↦ Finset.sum_congr rfl fun _ _ ↦ Finset.sum_comm).trans ?_
-  exact Fintype.sum_congr _ _ fun _ ↦ Fintype.sum_congr _ _ fun _ ↦ Fintype.sum_congr _ _ fun _ ↦
-    Fintype.sum_congr _ _ fun _ ↦ by ring
+  -- Both sides are now the same sums of products of coefficients.
+  simp only [key, morseTreeCoeff]
 
 end Count
 

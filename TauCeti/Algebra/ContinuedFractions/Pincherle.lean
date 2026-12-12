@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.ContinuedFractions.ReductionOfOrder
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Topology.Bornology.BoundedOperation
+import TauCeti.Analysis.Asymptotics.Sum.Divergence
 
 /-!
 # Minimal solutions of three-term recurrences and Pincherle's theorem
@@ -25,8 +26,9 @@ The solutions are `TauCeti.IsRecurrenceSolution`. The continuants `n ↦ Aₙ₋
 identity is `TauCeti.casoratian_of_recurrence`; summing it gives, when `f` is nonzero throughout
 `[N, n]`, `u(n)/f(n) - u(N)/f(N) = W ∑_{m = N}^{n - 1} (-1)^m a₁ ⋯ aₘ/(f(m) f(m + 1))` with
 `W = f(0) u(1) - f(1) u(0)` (`TauCeti.IsRecurrenceSolution.div_sub_div_eq_mul_sum`), from which
-every result here follows. No hypothesis `aₙ ≠ 0` is needed. The convergence statements hold over
-any topological field with continuous inversion away from `0` and `T1` topology; the
+every result here follows. No hypothesis `aₙ ≠ 0` is needed, except in the ratio criterion
+`TauCeti.IsRecurrenceSolution.isMinimalSolution_of_tendsto_div`. The convergence statements hold
+over any topological field with continuous inversion away from `0` and `T1` topology; the
 reduction-of-order criterion is stated over a normed field.
 
 ## Main definitions
@@ -40,6 +42,8 @@ reduction-of-order criterion is stated over a normed field.
   solution `f ≠ 0` exactly when their Casoratian vanishes.
 * `TauCeti.isMinimalSolution_iff`: the reduction-of-order criterion for minimality, for `f`
   nonzero from some index `N` on.
+* `TauCeti.IsRecurrenceSolution.isMinimalSolution_of_tendsto_div`: a ratio criterion for
+  minimality, `f(n + 2) / (aₙ₊₁ f(n)) → 0`.
 * `TauCeti.tendsto_convs_of_isMinimalSolution`: a minimal solution with `f(0) ≠ 0` gives the value
   `-f(1)/f(0)`.
 * `TauCeti.pincherle`: Pincherle's theorem.
@@ -203,6 +207,44 @@ theorem isMinimalSolution_iff (hf : IsRecurrenceSolution a b f) {N : ℕ}
       hnot (hf.exists_eq_smul_of_casoratian_eq_zero hf0 hu h)
     exact eventually_ne_zero_and_tendsto_div_of_tendsto_norm_div_atTop
       (hf.tendsto_norm_div_atTop hu hW (eventually_atTop.2 ⟨N, hfN⟩) hdiv)
+
+/-- **A ratio criterion for minimality.** If the partial numerators `aₙ` (`n ≥ 1`) are nonzero, a
+solution `f` that is eventually nonzero with `f(n + 2) / (aₙ₊₁ f(n)) → 0` is minimal. -/
+theorem IsRecurrenceSolution.isMinimalSolution_of_tendsto_div (hf : IsRecurrenceSolution a b f)
+    (ha : ∀ ⦃n : ℕ⦄, 1 ≤ n → a n ≠ 0) (hne : ∀ᶠ n in atTop, f n ≠ 0)
+    (hlim : Tendsto (fun n => f (n + 2) / (a (n + 1) * f n)) atTop (𝓝 0)) :
+    IsMinimalSolution a b f := by
+  obtain ⟨N, hN⟩ := eventually_atTop.1 hne
+  refine (isMinimalSolution_iff hf hN).2 (tendsto_norm_sum_Ico_atTop_of_mul_norm_le le_rfl ?_
+    ((eventually_ge_atTop N).mono fun m hm => ?_).frequently N)
+  · filter_upwards [hlim.norm.eventually (ge_mem_nhds (by norm_num : ‖(0 : K)‖ < 2⁻¹)),
+      eventually_ge_atTop N] with m hm hmN
+    have h0 := hN m hmN
+    have h1 := hN (m + 1) (by omega)
+    have h2 := hN (m + 2) (by omega)
+    have ha1 : a (m + 1) ≠ 0 := ha (Nat.le_add_left 1 m)
+    rw [norm_div, norm_mul, div_le_iff₀ (by positivity)] at hm
+    have hratio : 2 / ‖f m‖ ≤ ‖a (m + 1)‖ / ‖f (m + 2)‖ := by
+      rw [div_le_div_iff₀ (norm_pos_iff.2 h0) (norm_pos_iff.2 h2)]
+      linarith
+    -- Each reduction-of-order summand grows in norm by at least a factor of two.
+    have hstep : 2 * ‖(-1) ^ m * (∏ j ∈ Icc 1 m, a j) / (f m * f (m + 1))‖ ≤
+        ‖(-1) ^ (m + 1) * (∏ j ∈ Icc 1 (m + 1), a j) /
+          (f (m + 1) * f (m + 2))‖ := by
+      calc
+        _ = (‖∏ j ∈ Icc 1 m, a j‖ / ‖f (m + 1)‖) * (2 / ‖f m‖) := by
+          simp [norm_div, norm_mul, norm_pow]
+          ring
+        _ ≤ (‖∏ j ∈ Icc 1 m, a j‖ / ‖f (m + 1)‖) *
+            (‖a (m + 1)‖ / ‖f (m + 2)‖) :=
+          mul_le_mul_of_nonneg_left hratio (by positivity)
+        _ = _ := by
+          simp [prod_Icc_succ_top (Nat.le_add_left 1 m), norm_div, norm_mul, norm_pow]
+          ring
+    exact hstep
+  · refine norm_pos_iff.2 (div_ne_zero (mul_ne_zero (pow_ne_zero _ (neg_ne_zero.2 one_ne_zero))
+      (prod_ne_zero_iff.2 fun j hj => ha (mem_Icc.1 hj).1)) (mul_ne_zero (hN m hm) (hN _ ?_)))
+    omega
 
 end NormedField
 

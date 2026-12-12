@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Lie.NormTwoShell.CoverLift
-import TauCeti.LinearAlgebra.Matrix.DotProduct
+import TauCeti.Data.Matrix.DotProduct
 
 /-!
 # Relabelling the vertices of the signed shell Lie algebra
@@ -150,7 +150,7 @@ the isometry `a ↦ a ∘ e.symm`. -/
 theorem reindex_eq_coverEquiv (hB : B.IsSymm) :
     reindex e he = coverEquiv (SignCover.reindex e hB he : SignCover B →* SignCover B')
       (LinearEquiv.funCongrLeft ℤ ℤ e.symm)
-      (fun a b => by subst he; exact comp_equiv_symm_dotProduct_reindex_mulVec e B a b) := by
+      (fun a b => by subst he; exact comp_equiv_symm_dotProduct_reindex_mulVec e e B a b) := by
   refine (basis B).ext' fun k => ?_
   rcases k with i | a
   · classical

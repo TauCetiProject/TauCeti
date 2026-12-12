@@ -238,40 +238,40 @@ theorem cupOne_add_left : ∀ (m n k : ℕ) (hk : k = n + m)
     (a a' : (TopRep.resolutionX X (m + 1)).V) (b : (TopRep.resolutionX Y (n + 2)).V),
     P.cupOne m n k hk (a + a', b) =
       P.cupOne m n k hk (a, b) + P.cupOne m n k hk (a', b)
-  | 0, n, k, hk, a, a', b => by simp only [cupOne_zero, ContinuousMap.zero_apply, add_zero]
+  | 0, n, k, hk, a, a', b => by simp only [cupOne_zero, zero_apply, add_zero]
   | m + 1, n, k + 1, hk, a, a', b => ContinuousMap.ext fun g ↦ by
-    rw [ContinuousMap.add_apply, cupOne_succ_apply, cupOne_succ_apply,
-      cupOne_succ_apply, ContinuousMap.add_apply,
+    rw [add_apply, cupOne_succ_apply, cupOne_succ_apply,
+      cupOne_succ_apply, add_apply,
       cupOne_add_left m n k _ (a g) (a' g) b, P.flip.resolutionCup_add_right, smul_add]
     abel
 
 theorem cupOne_smul_left : ∀ (m n k : ℕ) (hk : k = n + m) (r : R)
     (a : (TopRep.resolutionX X (m + 1)).V) (b : (TopRep.resolutionX Y (n + 2)).V),
     P.cupOne m n k hk (r • a, b) = r • P.cupOne m n k hk (a, b)
-  | 0, n, k, hk, r, a, b => by simp only [cupOne_zero, ContinuousMap.zero_apply, smul_zero]
+  | 0, n, k, hk, r, a, b => by simp only [cupOne_zero, zero_apply, smul_zero]
   | m + 1, n, k + 1, hk, r, a, b => ContinuousMap.ext fun g ↦ by
-    rw [ContinuousMap.smul_apply, cupOne_succ_apply, cupOne_succ_apply,
-      ContinuousMap.smul_apply, cupOne_smul_left m n k _ r (a g) b,
+    rw [smul_apply, cupOne_succ_apply, cupOne_succ_apply,
+      smul_apply, cupOne_smul_left m n k _ r (a g) b,
       P.flip.resolutionCup_smul_right, smul_add, smul_comm r]
 
 theorem cupOne_add_right : ∀ (m n k : ℕ) (hk : k = n + m)
     (a : (TopRep.resolutionX X (m + 1)).V) (b b' : (TopRep.resolutionX Y (n + 2)).V),
     P.cupOne m n k hk (a, b + b') =
       P.cupOne m n k hk (a, b) + P.cupOne m n k hk (a, b')
-  | 0, n, k, hk, a, b, b' => by simp only [cupOne_zero, ContinuousMap.zero_apply, add_zero]
+  | 0, n, k, hk, a, b, b' => by simp only [cupOne_zero, zero_apply, add_zero]
   | m + 1, n, k + 1, hk, a, b, b' => ContinuousMap.ext fun g ↦ by
-    rw [ContinuousMap.add_apply, cupOne_succ_apply, cupOne_succ_apply,
-      cupOne_succ_apply, ContinuousMap.add_apply,
+    rw [add_apply, cupOne_succ_apply, cupOne_succ_apply,
+      cupOne_succ_apply, add_apply,
       cupOne_add_right m n k _ (a g) b b', P.flip.resolutionCup_add_left, smul_add]
     abel
 
 theorem cupOne_smul_right : ∀ (m n k : ℕ) (hk : k = n + m) (r : R)
     (a : (TopRep.resolutionX X (m + 1)).V) (b : (TopRep.resolutionX Y (n + 2)).V),
     P.cupOne m n k hk (a, r • b) = r • P.cupOne m n k hk (a, b)
-  | 0, n, k, hk, r, a, b => by simp only [cupOne_zero, ContinuousMap.zero_apply, smul_zero]
+  | 0, n, k, hk, r, a, b => by simp only [cupOne_zero, zero_apply, smul_zero]
   | m + 1, n, k + 1, hk, r, a, b => ContinuousMap.ext fun g ↦ by
-    rw [ContinuousMap.smul_apply, cupOne_succ_apply, cupOne_succ_apply,
-      ContinuousMap.smul_apply, cupOne_smul_right m n k _ r (a g) b,
+    rw [smul_apply, cupOne_succ_apply, cupOne_succ_apply,
+      smul_apply, cupOne_smul_right m n k _ r (a g) b,
       P.flip.resolutionCup_smul_left, smul_add, smul_comm r]
 
 /-- The cup-one product preserves subtraction in its first argument. -/
@@ -288,7 +288,7 @@ theorem cupOne_ρ : ∀ (m n k : ℕ) (hk : k = n + m) (g : G)
     P.cupOne m n k hk
         ((TopRep.resolutionX X (m + 1)).ρ g a, (TopRep.resolutionX Y (n + 2)).ρ g b) =
       (TopRep.resolutionX Z (k + 1)).ρ g (P.cupOne m n k hk (a, b))
-  | 0, n, k, hk, g, a, b => by simp only [cupOne_zero, ContinuousMap.zero_apply, map_zero]
+  | 0, n, k, hk, g, a, b => by simp only [cupOne_zero, zero_apply, map_zero]
   | m + 1, n, k + 1, hk, g, a, b => ContinuousMap.ext fun h ↦ by
     rw [TopRep.resolutionX_succ_ρ_apply_apply, cupOne_succ_apply,
       cupOne_succ_apply, TopRep.resolutionX_succ_ρ_apply_apply,
@@ -316,11 +316,11 @@ theorem d_cupOne : ∀ (m n k : ℕ) (hk : k = n + m)
     have hda : ((TopRep.d X 1).hom a : C(G, C(G, X.V))) g =
         a - (TopRep.d X 0).hom (a g) :=
       TopRep.hom_d_succ_apply_apply X 0 a g
-    rw [cupOne_zero, ContinuousMap.zero_apply, map_zero, ContinuousMap.zero_apply,
-      ContinuousMap.sub_apply, ContinuousMap.add_apply, ContinuousMap.sub_apply,
+    rw [cupOne_zero, zero_apply, map_zero, zero_apply,
+      sub_apply, add_apply, sub_apply,
       cupOne_succ_apply, cupOne_zero, cupOne_zero,
-      ContinuousMap.zero_apply, ContinuousMap.zero_apply, ContinuousMap.smul_apply,
-      ContinuousMap.smul_apply, ContinuousMap.smul_apply, ContinuousMap.zero_apply,
+      zero_apply, zero_apply, smul_apply,
+      smul_apply, smul_apply, zero_apply,
       P.resolutionCup_zero_apply, P.flip.resolutionCup_succ_apply, hda,
       P.flip.resolutionCup_sub_right, ← P.resolutionCup_zero_eq_flip n k (by omega),
       P.resolutionCup_zero_d_zero]
@@ -351,8 +351,8 @@ theorem d_cupOne : ∀ (m n k : ℕ) (hk : k = n + m)
       rw [← pow_add, hexponent, pow_add, pow_mul,
         neg_one_sq, one_pow, one_mul, pow_succ, mul_neg_one]
     -- expand the right side at `g` by the recursions
-    rw [ContinuousMap.sub_apply, ContinuousMap.add_apply, ContinuousMap.sub_apply,
-      ContinuousMap.smul_apply, ContinuousMap.smul_apply, ContinuousMap.smul_apply,
+    rw [sub_apply, add_apply, sub_apply,
+      smul_apply, smul_apply, smul_apply,
       cupOne_succ_apply, cupOne_succ_apply, P.resolutionCup_succ_apply,
       P.flip.resolutionCup_succ_apply]
     simp only [smul_add, smul_smul, hsign]

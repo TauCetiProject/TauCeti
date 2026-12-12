@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Polynomial.MahlerMeasure
 public import Mathlib.RingTheory.Polynomial.Resultant.Basic
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import TauCeti.Algebra.Polynomial.Splits
+import TauCeti.Analysis.Normed.Module.Basic
 import TauCeti.Analysis.Polynomial.SupNorm.Basic
 import TauCeti.RingTheory.Polynomial.Resultant.Discriminant
 

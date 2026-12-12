@@ -142,32 +142,9 @@ theorem singularHomologyComplSingletonIsoOfFinrankEqZero_inv_coefficient_natural
     (singularHomologyComplSingletonIsoOfFinrankEqZero R φ hx h).inv ≫
         (TopPair.ofSubset ({x}ᶜ : Set (TopCat.of M))).singularHomologyCoefficientMap ψ 0 =
       ψ ≫ (singularHomologyComplSingletonIsoOfFinrankEqZero R' φ hx h).inv := by
-  have hchart : (singularHomologyComplSingletonIsoOfChart R φ hx 0).inv ≫
-      (TopPair.ofSubset ({x}ᶜ : Set (TopCat.of M))).singularHomologyCoefficientMap ψ 0 =
-      (TopPair.ofSubset ({φ x}ᶜ : Set (TopCat.of N))).singularHomologyCoefficientMap ψ 0 ≫
-        (singularHomologyComplSingletonIsoOfChart R' φ hx 0).inv := by
-    rw [Iso.inv_comp_eq, ← Category.assoc, Iso.eq_comp_inv,
-      singularHomologyComplSingletonIsoOfChart_hom_coefficient_naturality]
-  have h2 : (TopPair.ofSubset ({φ x}ᶜ : Set (TopCat.of N))).singularHomologyπ R 0 ≫
-      (TopPair.ofSubset ({φ x}ᶜ : Set (TopCat.of N))).singularHomologyCoefficientMap ψ 0 =
-      HomologicalComplex.homologyMap
-        (((SSet.chainComplexFunctor C).map ψ).app (TopCat.toSSet.obj (TopCat.of N))) 0 ≫
-        (TopPair.ofSubset ({φ x}ᶜ : Set (TopCat.of N))).singularHomologyπ R' 0 :=
-    (SSetPair.homologyπ_coefficient_naturality _ ψ 0).symm
-  have h3 : singularHomology₀Section R (φ x : TopCat.of N) ≫ HomologicalComplex.homologyMap
-        (((SSet.chainComplexFunctor C).map ψ).app (TopCat.toSSet.obj (TopCat.of N))) 0 =
-      ψ ≫ singularHomology₀Section R' (φ x : TopCat.of N) := by
-    rw [singularHomology₀Section_def, singularHomology₀Section_def]
-    exact SSet.ιHomology₀_coefficient_naturality ψ _ _
-  rw [singularHomologyComplSingletonIsoOfFinrankEqZero_inv,
-    singularHomologyComplSingletonIsoOfFinrankEqZero_inv]
-  -- The section, the quotient map and the chart are typed on objects that agree only up to
-  -- unfolding, so the composites are reassociated by unification rather than by `rw`.
-  refine (Category.assoc _ _ _).trans ?_
-  refine (congrArg (_ ≫ ·) ((Category.assoc _ _ _).trans (congrArg (_ ≫ ·) hchart))).trans ?_
-  refine (congrArg (_ ≫ ·) ((Category.assoc _ _ _).symm.trans
-    ((congrArg (· ≫ _) h2).trans (Category.assoc _ _ _)))).trans ?_
-  exact (Category.assoc _ _ _).symm.trans ((congrArg (· ≫ _) h3).trans (Category.assoc _ _ _))
+  rw [singularHomologyComplSingletonIsoOfFinrankEqZero_inv_eq_localHomologyPointClass,
+    singularHomologyComplSingletonIsoOfFinrankEqZero_inv_eq_localHomologyPointClass,
+    localHomologyPointClass_coefficient_naturality]
 
 /-- **The augmentation isomorphism of the local homology of a zero-dimensional chart is natural in
 the coefficients**: the identification `H_0(M, M ∖ {x}; R) ≅ R` carries the map induced by a

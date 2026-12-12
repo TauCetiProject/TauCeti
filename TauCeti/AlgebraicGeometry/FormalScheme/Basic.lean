@@ -285,6 +285,16 @@ instance (X : FormalScheme) (U : Opens X) :
   inferInstanceAs (LocallyRingedSpace.IsOpenImmersion
     (X.toLocallyRingedSpace.ofRestrict U.isOpenEmbedding))
 
+/-- The maps of local rings of an open immersion of formal schemes are bijective. -/
+theorem stalkMap_bijective_of_isOpenImmersion {X Z : FormalScheme} (f : Z ⟶ X)
+    [LocallyRingedSpace.IsOpenImmersion (forgetToLocallyRingedSpace.map f)] (z : Z) :
+    Function.Bijective (f.hom.stalkMap z) := by
+  have h := (LocallyRingedSpace.IsOpenImmersion.stalkRingEquiv
+    (forgetToLocallyRingedSpace.map f) z).bijective
+  rw [funext (LocallyRingedSpace.IsOpenImmersion.stalkRingEquiv_apply
+    (forgetToLocallyRingedSpace.map f) z), forgetToLocallyRingedSpace_map] at h
+  exact h
+
 /-- The image of the inclusion of an open formal subscheme is precisely that open. -/
 @[simp]
 theorem range_ofRestrict (X : FormalScheme) (U : Opens X) :

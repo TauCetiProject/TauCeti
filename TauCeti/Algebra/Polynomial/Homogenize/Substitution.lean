@@ -140,6 +140,13 @@ theorem homogSubst_scalar (p : R[X]) {n : ℕ} (hp : p.natDegree ≤ n) (r : R) 
   rw [Matrix.scalar_apply, ← Matrix.smul_one_eq_diagonal, homogSubst_smul_matrix,
     homogSubst_one p hp, smul_eq_C_mul]
 
+/-- Substituting along an affine matrix `[[a, b], [0, 1]]` composes a polynomial of degree at most
+the formal degree `n` with `a X + b`: the second homogeneous variable is not rescaled. -/
+theorem homogSubst_eq_comp (p : R[X]) {n : ℕ} (hp : p.natDegree ≤ n) (a b : R) :
+    p.homogSubst n !![a, b; 0, 1] = p.comp (C a * X + C b) := by
+  rw [homogSubst_eq_sum, comp, eval₂_eq_sum_range' C (Nat.lt_succ_of_le hp)]
+  simp
+
 /-- Substitution distributes over a product at formal degree `m + n` when the factors
 have degrees at most `m` and `n`, respectively. -/
 theorem mul_homogSubst (p q : R[X]) {m n : ℕ} (hp : p.natDegree ≤ m) (hq : q.natDegree ≤ n)

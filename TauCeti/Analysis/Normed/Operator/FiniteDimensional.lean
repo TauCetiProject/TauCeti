@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Module.FiniteDimension
+public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 public import Mathlib.Topology.Algebra.Module.FiniteDimension
 import Mathlib.Analysis.Normed.Operator.BoundedLinearMaps
 import Mathlib.Analysis.Normed.Ring.Units
@@ -29,7 +30,9 @@ dense range. On a finite-dimensional domain over a locally compact field, such a
   domain, pointwise convergence to zero gives operator-norm convergence to zero.
 * `ContinuousLinearMap.tendsto_pointwise_iff_tendsto_of_finiteDimensional`: on a
   finite-dimensional domain, pointwise convergence is equivalent to convergence in the
-  operator-norm topology.
+  operator-norm topology, and `ContinuousLinearMap.tendsto_comp_of_tendsto_apply`: pointwise
+  convergence becomes operator-norm convergence after composing with an operator of
+  finite-dimensional range.
 * `ContinuousLinearMap.opNorm_eq_norm_apply_of_finrank_eq_one`: on a space of dimension one, the
   operator norm is the norm of the value at a unit vector.
 * `ContinuousLinearMap.opNorm_lt_iff`: a strict norm bound can be checked on
@@ -145,6 +148,26 @@ theorem tendsto_pointwise_iff_tendsto_of_finiteDimensional {𝕜 E F ι : Type*}
     simpa only [Function.comp_def, apply_apply] using
       ((ContinuousLinearMap.apply 𝕜 F x).continuous.tendsto T₀).comp h
 
+open Filter Topology in
+/-- Pointwise convergence of operators becomes convergence in operator norm after composing on the
+right with an operator of finite-dimensional range. -/
+theorem tendsto_comp_of_tendsto_apply {𝕜 E F G ι : Type*} [NontriviallyNormedField 𝕜]
+    [SeminormedAddCommGroup E] [NormedSpace 𝕜 E] [SeminormedAddCommGroup F] [NormedSpace 𝕜 F]
+    [SeminormedAddCommGroup G] [NormedSpace 𝕜 G] {l : Filter ι} {T : ι → F →L[𝕜] G}
+    {T₀ : F →L[𝕜] G} (h : ∀ x, Tendsto (fun i ↦ T i x) l (𝓝 (T₀ x))) (A : E →L[𝕜] F)
+    [FiniteDimensional 𝕜 (LinearMap.range (A : E →ₗ[𝕜] F))] :
+    Tendsto (fun i ↦ T i ∘L A) l (𝓝 (T₀ ∘L A)) := by
+  -- `A` factors through its finite-dimensional range, on which the convergence is uniform.
+  have hA : A = (LinearMap.range (A : E →ₗ[𝕜] F)).subtypeL ∘L A.rangeRestrict :=
+    (subtypeL_comp_codRestrict A _ _).symm
+  have hT := (tendsto_pointwise_iff_tendsto_of_finiteDimensional
+    (T := fun i ↦ T i ∘L (LinearMap.range (A : E →ₗ[𝕜] F)).subtypeL)
+    (T₀ := T₀ ∘L (LinearMap.range (A : E →ₗ[𝕜] F)).subtypeL)).1 fun x ↦ by
+      simpa only [comp_apply, Submodule.subtypeL_apply] using h x
+  rw [hA]
+  simpa only [Function.comp_def, flip_apply, compL_apply, comp_assoc] using
+    (((compL 𝕜 E _ G).flip A.rangeRestrict).continuous.tendsto _).comp hT
+
 /-- On a space of dimension one, the operator norm of a continuous linear map is the norm of its
 value at any unit vector. -/
 theorem opNorm_eq_norm_apply_of_finrank_eq_one {𝕜 E F : Type*} [NontriviallyNormedField 𝕜]
@@ -157,6 +180,12 @@ theorem opNorm_eq_norm_apply_of_finrank_eq_one {𝕜 E F : Type*} [NontriviallyN
 
 variable {𝕜 V : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜]
   [NormedAddCommGroup V] [NormedSpace 𝕜 V] [FiniteDimensional 𝕜 V]
+
+omit [CompleteSpace 𝕜] in
+/-- An invertible endomorphism of a finite-dimensional space has nonzero determinant. -/
+theorem IsInvertible.det_ne_zero {A : V →L[𝕜] V} (hA : A.IsInvertible) :
+    A.toLinearMap.det ≠ 0 := fun hz ↦
+  (LinearMap.det_eq_zero_iff_ker_ne_bot.mp hz) (LinearMap.ker_eq_bot.mpr hA.injective)
 
 /-- On continuous linear maps out of a finite-dimensional space, postcomposition with a
 continuous linear map of dense range has dense range: each `T : V →L[𝕜] E` is approximated in

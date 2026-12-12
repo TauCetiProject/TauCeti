@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Module.LinearMap.Index
 public import TauCeti.Analysis.PDE.SeibergWitten.ASDDeformation.Basic
 public import TauCeti.Geometry.Manifold.DifferentialOperator.Elliptic
 public import TauCeti.Geometry.Manifold.Riemannian.SelfDual.Eigenbundle
@@ -75,6 +76,8 @@ operator of order zero
 
 ## Main results
 
+* `TauCeti.SeibergWitten.index_deformationOperatorSection`: an operator `Ω¹ → Ω⁰ × Ω⁺` read on
+  sections has the same index.
 * `TauCeti.SeibergWitten.isSectionElliptic_deformationOperatorSection`: an operator with the
   commutator of `δ₀` is a first-order elliptic operator.
 * `TauCeti.SeibergWitten.sectionPrincipalSymbol_asdDeformationSection`: the principal symbol of
@@ -225,6 +228,16 @@ theorem deformationOperatorSection_apply
     deformationOperatorSection o L s =
       deformationTargetSectionEquiv o (L (SmoothBundleForm.ofContMDiffSection s)) := by
   simp [deformationOperatorSection]
+
+/-- An operator `L : Ω¹(M) → Ω⁰(M) × Ω⁺(M)` read on smooth sections of `Λ¹ T*M` and
+`Λ⁰ T*M ⊕ Λ⁺` has the index of `L`: the two are identified by linear isomorphisms of their domains
+and targets. -/
+@[simp]
+theorem index_deformationOperatorSection
+    (L : SmoothForm I M ℝ 1 →ₗ[ℝ]
+      SmoothForm I M ℝ 0 × SmoothForm.selfDualForms (I := I) (M := M) o) :
+    (deformationOperatorSection o L).index = L.index := by
+  rw [deformationOperatorSection, LinearMap.index_equiv_comp, LinearMap.index_comp_equiv]
 
 variable {o}
 

@@ -50,6 +50,8 @@ underlying real manifold.
   are differentiable.
 * `ContMDiffConstSMul.mdifferentiable_const_smul`, `ContMDiffSMul.mdifferentiable_const_smul`: the
   translations `y ↦ g • y` of an action by `C^n` maps, with `n ≠ 0`, are differentiable.
+* `MDifferentiableAt.smul_point_of_apply_smul`: differentiability of a map with
+  `f (g • y) = r • f y` at `x` gives its differentiability at the moved point `g • x`.
 * `ContMDiffConstSMul.mfderiv_const_smul_comp`, `ContMDiffConstSMul.mfderiv_inv_smul_mfderiv_smul`,
   `ContMDiffConstSMul.mfderiv_smul_mfderiv_inv_smul`,
   `ContMDiffConstSMul.injective_mfderiv_const_smul`: the differentials of these translations
@@ -210,6 +212,31 @@ theorem ContMDiffSMul.mdifferentiable_const_smul {𝕜 : Type*} [NontriviallyNor
     {M : Type*} [TopologicalSpace M] [ChartedSpace H' M] [SMul G M] {n : ℕ∞ω}
     [ContMDiffSMul I I' n G M] (hn : n ≠ 0) (g : G) : MDifferentiable I' I' fun y : M ↦ g • y :=
   (ContMDiffSMul.contMDiff_const_smul (I := I) (n := n) g).mdifferentiable hn
+
+/-- **Differentiability transports along equivariance.** If `f (g • y) = r • f y` for every `y`,
+where `g` and `r` act by `C^n` maps with `n ≠ 0`, and `f` is differentiable at `x`, then `f` is
+differentiable at `g • x`, since `f = (r • ·) ∘ f ∘ (g⁻¹ • ·)`. -/
+@[to_additive /-- **Differentiability transports along additive equivariance.** If
+`f (g +ᵥ y) = r +ᵥ f y` for every `y`, where `g` and `r` act by `C^n` maps with `n ≠ 0`, and `f`
+is differentiable at `x`, then `f` is differentiable at `g +ᵥ x`. -/]
+theorem MDifferentiableAt.smul_point_of_apply_smul {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+    {H : Type*} [TopologicalSpace H] {I : ModelWithCorners 𝕜 E H}
+    {E' : Type*} [NormedAddCommGroup E'] [NormedSpace 𝕜 E']
+    {H' : Type*} [TopologicalSpace H'] {J : ModelWithCorners 𝕜 E' H'}
+    {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
+    {N : Type*} [TopologicalSpace N] [ChartedSpace H' N]
+    {Γ R : Type*} [Group Γ] [MulAction Γ M] [SMul R N] {n : ℕ∞ω} [ContMDiffConstSMul I n Γ M]
+    [ContMDiffConstSMul J n R N] {f : M → N} {x : M} (hfx : MDifferentiableAt I J f x)
+    (hn : n ≠ 0) {g : Γ} {r : R} (hf : ∀ y, f (g • y) = r • f y) :
+    MDifferentiableAt I J f (g • x) := by
+  have hcomp : f = (fun y : N ↦ r • y) ∘ f ∘ fun y : M ↦ g⁻¹ • y := funext fun y ↦ by
+    rw [Function.comp_apply, Function.comp_apply, ← hf, smul_inv_smul]
+  rw [hcomp]
+  exact ((contMDiff_const_smul (I := J) (n := n) r).mdifferentiableAt hn).comp _
+    (MDifferentiableAt.comp_of_eq (hg := hfx)
+      (hf := (contMDiff_const_smul (I := I) (n := n) g⁻¹).mdifferentiableAt hn)
+      (hy := inv_smul_smul g x))
 
 /-- **Chain rule for translations.** For an action by `C^n` maps, with `n ≠ 0`, the differential
 of the translation by `h` at `x`, followed by that of the translation by `g` at `y = h • x`, is the

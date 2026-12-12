@@ -166,7 +166,7 @@ theorem ofPowerSeries_apply (f : R⟦X⟧) :
     ofPowerSeries γ hγ f = map (RingHom.id R : R →+ R) (multiplesHom H γ)
       ⟨N γ, hγ, period_multiplesHom γ⟩ (toPowerSeries.symm f) := by
   rw [ofPowerSeries, RingHom.comp_apply, mapRingHom_apply, RingEquiv.toRingHom_eq_coe,
-    RingEquiv.coe_toRingHom]
+    RingHom.coe_coe]
 
 /-- The monomial `r Xⁿ` goes to the monomial `r e^(n • γ)`. -/
 @[simp]
@@ -220,7 +220,7 @@ theorem mapRingHom_ofPowerSeries {S : Type*} [Semiring S] {H' : Type*} [AddMonoi
     ext n
     simp [mapRingHom_apply]
   simp only [ofPowerSeries, RingHom.comp_apply, RingEquiv.toRingHom_eq_coe,
-    RingEquiv.coe_toRingHom]
+    RingHom.coe_coe]
   rw [hmap,
     ← RingHom.comp_apply (mapRingHom ρ φ hφ), ← RingHom.comp_apply (mapRingHom (RingHom.id S) _ _),
     mapRingHom_comp, mapRingHom_comp]

@@ -25,7 +25,7 @@ consequence used for interval objects: the unit `S → R ⊕ M` is a quasi-isomo
 `S → R` is injective, `ker D` consists of scalars and `D` is surjective, and then so is every
 augmentation `R ⊕ M → S`.  The basic example is the polynomial interval `Λ(t, dt)` of rational
 homotopy theory, where `R = M = K[t]` and `D` is differentiation
-(`TauCeti.AlgebraicTopology.RationalHomotopy.PolynomialInterval`).
+(`TauCeti.AlgebraicTopology.RationalHomotopy.Polynomial.Interval`).
 
 ## Main definitions
 

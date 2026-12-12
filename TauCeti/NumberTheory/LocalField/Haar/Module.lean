@@ -11,6 +11,7 @@ public import TauCeti.NumberTheory.LocalField.Lattice
 public import TauCeti.NumberTheory.LocalField.Topology
 import TauCeti.MeasureTheory.Group.BoundedLineSections
 import TauCeti.MeasureTheory.Measure.AEMeasurable
+import TauCeti.Topology.Algebra.Module.ModuleTopology
 
 /-!
 # Linear Haar change of variables and lattice normalizations over local fields
@@ -75,6 +76,11 @@ change of basis in `GL_n(𝒪[E])`, and likewise for any `T ∈ GL(L)`).
   `MeasureTheory.Measure.lintegral_comp_linearEquiv_addHaar_of_isNonarchimedeanLocalField`,
   `MeasureTheory.Measure.integral_comp_linearEquiv_addHaar_of_isNonarchimedeanLocalField`: linear,
   matrix, and scalar-dilation change of variables on `V` and `ι → E`.
+* `MeasureTheory.Measure.isAddHaarMeasure_map_equivFun_symm`,
+  `MeasureTheory.Measure.map_equivFun_symm_reindex`,
+  `MeasureTheory.Measure.map_equivFun_symm_eq_smul`: the product of copies of a Haar measure on
+  `E` in the coordinates of a basis `c` of `V` is a Haar measure on `V`, unchanged by reindexing,
+  and `|det P|_E⁻¹` times that in the coordinates of `b` for `P = b.toMatrix c`.
 * `MeasureTheory.distribHaarChar_eq_normalizedAbsoluteValue_det_of_isModuleTopology`:
   `distribHaarChar V g = |det (g • ·)|_E`.
 * `Submodule.IsFullLattice.map_localAddHaar`, `Submodule.IsFullLattice.localAddHaar_congr`,
@@ -454,6 +460,61 @@ theorem map_mulVec_addHaar_of_isNonarchimedeanLocalField (μ : Measure (ι → E
     Matrix.det_mulVecLin]
 
 end MatrixSpace
+
+section BasisCoordinates
+
+variable {E V ι : Type*} [Field E] [ValuativeRel E] [TopologicalSpace E]
+  [IsNonarchimedeanLocalField E] [MeasurableSpace E] [BorelSpace E] [AddCommGroup V] [Module E V]
+  [TopologicalSpace V] [IsModuleTopology E V] [MeasurableSpace V] [BorelSpace V] [Fintype ι]
+
+/-- The product of copies of an additive Haar measure on `E` in the coordinates of a basis is an
+additive Haar measure. -/
+instance isAddHaarMeasure_map_equivFun_symm (μ : Measure E) [μ.IsAddHaarMeasure]
+    (b : Basis ι E V) : ((Measure.pi fun _ ↦ μ).map b.equivFun.symm).IsAddHaarMeasure :=
+  have := IsModuleTopology.isTopologicalAddGroup E V
+  AddEquiv.isAddHaarMeasure_map _ b.equivFun.symm.toAddEquiv
+    (TauCeti.ModuleTopology.continuous_equivFun_symm _)
+    (TauCeti.ModuleTopology.continuous_equivFun _)
+
+/-- Reindexing a basis does not change the product of copies of a measure on `E` in its
+coordinates. -/
+theorem map_equivFun_symm_reindex {ι' : Type*} [Fintype ι'] (μ : Measure E) [SigmaFinite μ]
+    (b : Basis ι E V) (e : ι ≃ ι') :
+    (Measure.pi fun _ ↦ μ).map (b.reindex e).equivFun.symm =
+      (Measure.pi fun _ ↦ μ).map b.equivFun.symm := by
+  have he : ⇑(b.reindex e).equivFun.symm =
+      b.equivFun.symm ∘ MeasurableEquiv.piCongrLeft (fun _ : ι ↦ E) e.symm := by
+    funext t
+    simp only [Function.comp_apply, Basis.equivFun_symm_apply, Basis.reindex_apply]
+    exact Fintype.sum_equiv e.symm _ _ fun j ↦ by
+      rw [MeasurableEquiv.coe_piCongrLeft, Equiv.piCongrLeft_apply_apply]
+  rw [he, ← map_map (TauCeti.ModuleTopology.continuous_equivFun_symm b).measurable
+    (MeasurableEquiv.measurable _),
+    (measurePreserving_piCongrLeft (fun _ : ι ↦ μ) e.symm).map_eq]
+
+/-- **Changing the basis of a coordinate Haar measure**: for bases `b` and `c` of `V` and an
+additive Haar measure `μ` on `E`, the product of copies of `μ` in the coordinates of `c` is
+`|det P|⁻¹` times that in the coordinates of `b`, where `P = b.toMatrix c` is the change of basis
+matrix and `|·|` is the normalized absolute value of `E`. -/
+theorem map_equivFun_symm_eq_smul [DecidableEq ι] [FiniteDimensional E V] (μ : Measure E)
+    [μ.IsAddHaarMeasure] (b c : Basis ι E V) :
+    (Measure.pi fun _ ↦ μ).map c.equivFun.symm =
+      (normalizedAbsoluteValue E (b.toMatrix c).det : ℝ≥0)⁻¹ •
+        (Measure.pi fun _ ↦ μ).map b.equivFun.symm := by
+  have := IsModuleTopology.isTopologicalAddGroup E V
+  -- The linear automorphism `T : b i ↦ c i` carries the coordinate measure of `b` to that of `c`.
+  set T : V ≃ₗ[E] V := b.equiv c (Equiv.refl ι)
+  have hT : (Measure.pi fun _ ↦ μ).map c.equivFun.symm =
+      ((Measure.pi fun _ ↦ μ).map b.equivFun.symm).map T := by
+    rw [map_map (show Measurable T from
+      (IsModuleTopology.continuous_of_linearMap T.toLinearMap).measurable)
+      (TauCeti.ModuleTopology.continuous_equivFun_symm _).measurable]
+    congr 1
+    funext t
+    simp [T, Basis.equivFun_symm_apply]
+  rw [hT, map_linearEquiv_addHaar_of_isNonarchimedeanLocalField, c.det_basis b, b.det_apply]
+
+end BasisCoordinates
 
 section ProdChecks
 

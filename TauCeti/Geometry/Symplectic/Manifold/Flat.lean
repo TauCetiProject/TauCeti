@@ -14,6 +14,8 @@ import TauCeti.Analysis.Normed.Module.Alternating.Curry
 import TauCeti.Geometry.Manifold.VectorBundle.Bilinear.Section
 import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.LocalFrame
+import TauCeti.Geometry.Manifold.VectorBundle.Scalar
+import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.Regularity
 import TauCeti.Topology.Algebra.Module.BilinearForm
 
 /-!
@@ -40,10 +42,11 @@ one-forms (`TauCeti.SmoothTwoForm.interiorₗ`). For a nondegenerate form on a f
 manifold it is a linear equivalence (`TauCeti.SmoothTwoForm.IsNondegenerate.interiorEquiv`), whose
 inverse sends a one-form `α` to the vector field `(σ♭)⁻¹ α`.
 
-Inverting the flat map also projects a section `C` of `End(TM)` to its `σ`-skew part
-`(σ♭)⁻¹ ∘ (β + βᵀ) / 2`, where `β = σ(C ·, ·)`
-(`TauCeti.SmoothTwoForm.IsNondegenerate.skewPart`). Skew-adjointness for a varying form is a
-pointwise condition, so this is how a section with a skew-adjoint value at one point is made
+Inverting the flat map also projects an endomorphism `C` of a tangent space to its `σ`-skew part
+`(σ♭)⁻¹ ∘ (β + βᵀ) / 2`, where `β = σ(C ·, ·)` (`TauCeti.SmoothTwoForm.skewPartAt`), a smooth
+map of the total space of `End(TM)`, and so a section of `End(TM)` to the section of its skew
+parts (`TauCeti.SmoothTwoForm.IsNondegenerate.skewPart`). Skew-adjointness for a varying form is
+a pointwise condition, so this is how a section with a skew-adjoint value at one point is made
 skew-adjoint everywhere without changing that value.
 
 ## Main declarations
@@ -75,6 +78,9 @@ skew-adjoint everywhere without changing that value.
   `(σ♭)⁻¹ α` vanishes exactly where `α` does
   (`TauCeti.SmoothTwoForm.IsNondegenerate.interiorEquiv_symm_apply_eq_zero_iff`).
 * `TauCeti.SmoothTwoForm.flatComp`: the bilinear forms `σ(C ·, ·)` of a section of `End(TM)`.
+* `TauCeti.SmoothTwoForm.skewPartAt`: the `σ`-skew part of an endomorphism of a tangent space,
+  smooth on the total space of `End(TM)`
+  (`TauCeti.SmoothTwoForm.IsNondegenerate.contMDiff_skewPartAt`).
 * `TauCeti.SmoothTwoForm.IsNondegenerate.skewPart`: the `σ`-skew part of a section of `End(TM)`,
   skew-adjoint at every point and equal to `C` wherever `C` is already skew-adjoint.
 
@@ -117,6 +123,11 @@ theorem flat_apply (σ : SmoothTwoForm I M) (x : M) (v w : TangentSpace I x) :
     σ.flat x v w = SmoothBundleForm.eval₂ σ x v w := by
   rw [SmoothBundleForm.eval₂_apply]
   exact ContinuousAlternatingMap.flatL_apply_apply (E := E) (σ.val x) v w
+
+/-- The flat map of a two-form is alternating: `σ(v, w) = -σ(w, v)`. -/
+theorem flat_apply_swap (σ : SmoothTwoForm I M) (x : M) (v w : TangentSpace I x) :
+    σ.flat x v w = -σ.flat x w v := by
+  simpa only [flat_apply] using SmoothBundleForm.eval₂_swap σ x v w
 
 /-- The interior product `ι_X σ` at a point is the flat map applied to `X`, read as a one-form. -/
 theorem interior_apply_eq_ofSubsingleton_flat (σ : SmoothTwoForm I M)
@@ -444,53 +455,152 @@ theorem flatComp_smul (σ : SmoothTwoForm I M) (a : ℝ)
   ext1 x
   simp
 
+/-- The `σ`-skew part `(C - C^†) / 2` of an endomorphism `C` of the tangent space at `x`, where
+`C^†` is the adjoint for `σ`: it is `(σ♭)⁻¹ ∘ (β + βᵀ) / 2` for the bilinear form `β = σ(C ·, ·)`.
+For a nondegenerate `σ` on a finite-dimensional manifold it is skew-adjoint for `σ`
+(`TauCeti.SmoothTwoForm.IsNondegenerate.skewPartAt_skew`), fixes every endomorphism which is
+already skew-adjoint (`TauCeti.SmoothTwoForm.IsNondegenerate.skewPartAt_of_skew`), and acts on the
+fibres of `End(TM)` by a smooth map of the total space
+(`TauCeti.SmoothTwoForm.IsNondegenerate.contMDiff_skewPartAt`). -/
+def skewPartAt (σ : SmoothTwoForm I M) (x : M) (C : TangentSpace I x →L[ℝ] TangentSpace I x) :
+    TangentSpace I x →L[ℝ] TangentSpace I x :=
+  (2⁻¹ : ℝ) • (σ.flat x).inverse.comp ((σ.flat x).comp C + ((σ.flat x).comp C).flip)
+
+/-- The skew part is additive. -/
+theorem skewPartAt_add (σ : SmoothTwoForm I M) (x : M)
+    (C D : TangentSpace I x →L[ℝ] TangentSpace I x) :
+    σ.skewPartAt x (C + D) = σ.skewPartAt x C + σ.skewPartAt x D := by
+  simp only [skewPartAt, ContinuousLinearMap.comp_add, ContinuousLinearMap.flip_add, smul_add]
+  abel
+
+/-- The skew part commutes with scalar multiplication. -/
+theorem skewPartAt_smul (σ : SmoothTwoForm I M) (x : M) (a : ℝ)
+    (C : TangentSpace I x →L[ℝ] TangentSpace I x) :
+    σ.skewPartAt x (a • C) = a • σ.skewPartAt x C := by
+  have h : (σ.flat x).comp (a • C) + ((σ.flat x).comp (a • C)).flip =
+      a • ((σ.flat x).comp C + ((σ.flat x).comp C).flip) := by
+    ext v w
+    simp
+  rw [skewPartAt, skewPartAt, h, ContinuousLinearMap.comp_smul, smul_comm]
+
+/-- The skew part of zero is zero. -/
+@[simp]
+theorem skewPartAt_zero (σ : SmoothTwoForm I M) (x : M) : σ.skewPartAt x 0 = 0 := by
+  simpa using σ.skewPartAt_smul x 0 0
+
 variable [FiniteDimensional ℝ E]
 
+/-- The defining identity of the skew part: `σ(S v, w) = (σ(C v, w) + σ(C w, v)) / 2`. -/
+theorem IsNondegenerate.flat_skewPartAt_apply (hσ : σ.IsNondegenerate) (x : M)
+    (C : TangentSpace I x →L[ℝ] TangentSpace I x) (v w : TangentSpace I x) :
+    σ.flat x (σ.skewPartAt x C v) w = 2⁻¹ * (σ.flat x (C v) w + σ.flat x (C w) v) := by
+  simp [skewPartAt, (hσ.isInvertible_flat x).self_apply_inverse, mul_add]
+
+/-- The skew part is skew-adjoint for `σ`. -/
+theorem IsNondegenerate.skewPartAt_skew (hσ : σ.IsNondegenerate) (x : M)
+    (C : TangentSpace I x →L[ℝ] TangentSpace I x) (v w : TangentSpace I x) :
+    hσ.symplecticFormAt x (σ.skewPartAt x C v) w + hσ.symplecticFormAt x v (σ.skewPartAt x C w) =
+      0 := by
+  simp only [IsNondegenerate.symplecticFormAt_apply, ← flat_apply]
+  rw [σ.flat_apply_swap x v, hσ.flat_skewPartAt_apply, hσ.flat_skewPartAt_apply]
+  ring
+
+/-- The skew part fixes every endomorphism which is already skew-adjoint for `σ`. -/
+theorem IsNondegenerate.skewPartAt_of_skew (hσ : σ.IsNondegenerate) {x : M}
+    {C : TangentSpace I x →L[ℝ] TangentSpace I x}
+    (hC : ∀ v w, hσ.symplecticFormAt x (C v) w + hσ.symplecticFormAt x v (C w) = 0) :
+    σ.skewPartAt x C = C := by
+  ext v
+  refine (hσ.isInvertible_flat x).injective (ContinuousLinearMap.ext fun w ↦ ?_)
+  have h := hC v w
+  simp only [IsNondegenerate.symplecticFormAt_apply, ← flat_apply] at h
+  rw [hσ.flat_skewPartAt_apply, σ.flat_apply_swap x (C w)]
+  linarith
+
+/-- The skew part is idempotent: it is a projection onto the skew-adjoint endomorphisms. -/
+@[simp]
+theorem IsNondegenerate.skewPartAt_skewPartAt (hσ : σ.IsNondegenerate) (x : M)
+    (C : TangentSpace I x →L[ℝ] TangentSpace I x) :
+    σ.skewPartAt x (σ.skewPartAt x C) = σ.skewPartAt x C :=
+  hσ.skewPartAt_of_skew (hσ.skewPartAt_skew x C)
+
+/-- **The skew part is smooth on the endomorphism bundle**: for a nondegenerate `σ`, the fibre maps
+`C ↦ σ.skewPartAt x C` form a smooth map of the total space of `End(TM)` over the identity. -/
+theorem IsNondegenerate.contMDiff_skewPartAt (hσ : σ.IsNondegenerate) :
+    ContMDiff (I.prod 𝓘(ℝ, E →L[ℝ] E)) (I.prod 𝓘(ℝ, E →L[ℝ] E)) ∞
+      (fun p : TotalSpace (E →L[ℝ] E) (fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x) ↦
+        (⟨p.proj, σ.skewPartAt p.proj p.snd⟩ :
+          TotalSpace (E →L[ℝ] E) (fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x))) := by
+  -- Every ingredient is a section along the bundle projection: the point `C` itself, the flat
+  -- maps and their inverses.
+  have hp : ContMDiff (I.prod 𝓘(ℝ, E →L[ℝ] E)) I ∞
+      (fun p : TotalSpace (E →L[ℝ] E) (fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x) ↦
+        p.proj) :=
+    contMDiff_proj _
+  have hC : ContMDiff (I.prod 𝓘(ℝ, E →L[ℝ] E)) (I.prod 𝓘(ℝ, E →L[ℝ] E)) ∞
+      (fun p : TotalSpace (E →L[ℝ] E) (fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x) ↦
+        TotalSpace.mk' (E →L[ℝ] E) (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x)
+          p.proj p.snd) :=
+    contMDiff_id
+  have hΩi : ContMDiff (I.prod 𝓘(ℝ, E →L[ℝ] E)) (I.prod 𝓘(ℝ, (E →L[ℝ] ℝ) →L[ℝ] E)) ∞
+      (fun p : TotalSpace (E →L[ℝ] E) (fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x) ↦
+        TotalSpace.mk' ((E →L[ℝ] ℝ) →L[ℝ] E)
+          (E := fun x : M ↦ (TangentSpace I x →L[ℝ] ℝ) →L[ℝ] TangentSpace I x)
+          p.proj (σ.flat p.proj).inverse) :=
+    (σ.contMDiff_flat.clm_bundle_inverse hσ.isInvertible_flat).comp hp
+  have hB := ContMDiff.clm_bundle_comp (F₃ := E →L[ℝ] ℝ)
+    (V₃ := fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) (σ.contMDiff_flat.comp hp) hC
+  have hBt : ContMDiff (I.prod 𝓘(ℝ, E →L[ℝ] E)) (I.prod 𝓘(ℝ, E →L[ℝ] E →L[ℝ] ℝ)) ∞
+      (fun p : TotalSpace (E →L[ℝ] E) (fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x) ↦
+        TotalSpace.mk' (E →L[ℝ] E →L[ℝ] ℝ)
+          (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x →L[ℝ] ℝ)
+          p.proj ((σ.flat p.proj).comp p.snd).flip) :=
+    fun p ↦ contMDiffWithinAt_univ.1 ((hB p).contMDiffWithinAt.clm_bundle_flip
+      (V₃ := fun _ : M ↦ ℝ) (F₃ := ℝ))
+  have hS := ContMDiff.add_sectionAlong (F := E →L[ℝ] E →L[ℝ] ℝ)
+    (V := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x →L[ℝ] ℝ) hB hBt
+  have hP := ContMDiff.clm_bundle_comp (F₂ := E →L[ℝ] ℝ)
+    (V₂ := fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) hΩi hS
+  exact contMDiff_const.smul_totalSpace hP (a := fun _ ↦ (2⁻¹ : ℝ))
+
 /-- The `σ`-skew part `(C - C^†) / 2` of a section `C` of `End(TM)`, where `C^†` is the adjoint
-for a nondegenerate two-form `σ`: it is `(σ♭)⁻¹ ∘ (β + βᵀ) / 2` for the bilinear forms
-`β = σ(C ·, ·)`. It is skew-adjoint for `σ` at every point
-(`TauCeti.SmoothTwoForm.IsNondegenerate.skewPart_skew`) and keeps every value of `C` which is
-already skew-adjoint (`TauCeti.SmoothTwoForm.IsNondegenerate.skewPart_apply_of_skew`). -/
+for a nondegenerate two-form `σ`: its value at `x` is the skew part `σ.skewPartAt x (C x)`. It is
+skew-adjoint for `σ` at every point (`TauCeti.SmoothTwoForm.IsNondegenerate.skewPart_skew`) and
+keeps every value of `C` which is already skew-adjoint
+(`TauCeti.SmoothTwoForm.IsNondegenerate.skewPart_apply_of_skew`). -/
 def IsNondegenerate.skewPart (hσ : σ.IsNondegenerate)
     (C : Cₛ^∞⟮I; E →L[ℝ] E, fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x⟯) :
     Cₛ^∞⟮I; E →L[ℝ] E, fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x⟯ :=
-  (2⁻¹ : ℝ) • ((⟨fun x ↦ (σ.flat x).inverse,
-      σ.contMDiff_flat.clm_bundle_inverse hσ.isInvertible_flat⟩ :
-      Cₛ^∞⟮I; (E →L[ℝ] ℝ) →L[ℝ] E,
-        fun x : M ↦ (TangentSpace I x →L[ℝ] ℝ) →L[ℝ] TangentSpace I x⟯).clmComp
-    (σ.flatComp C + ⟨fun x ↦ (σ.flatComp C x).flip, fun x ↦ contMDiffWithinAt_univ.1
-      ((σ.flatComp C).contMDiff x).contMDiffWithinAt.clm_bundle_flip⟩))
+  ⟨fun x ↦ σ.skewPartAt x (C x), hσ.contMDiff_skewPartAt.comp C.contMDiff⟩
+
+/-- The value of the skew part of a section is the skew part of its value. -/
+@[simp]
+theorem IsNondegenerate.skewPart_apply (hσ : σ.IsNondegenerate)
+    (C : Cₛ^∞⟮I; E →L[ℝ] E, fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x⟯) (x : M) :
+    hσ.skewPart C x = σ.skewPartAt x (C x) :=
+  (rfl)
 
 /-- The defining identity of the skew part: `σ(S v, w) = (σ(C v, w) + σ(C w, v)) / 2`. -/
 theorem IsNondegenerate.flat_skewPart_apply (hσ : σ.IsNondegenerate)
     (C : Cₛ^∞⟮I; E →L[ℝ] E, fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x⟯) (x : M)
     (v w : TangentSpace I x) :
-    σ.flat x (hσ.skewPart C x v) w = 2⁻¹ * (σ.flat x (C x v) w + σ.flat x (C x w) v) := by
-  simp [skewPart, (hσ.isInvertible_flat x).self_apply_inverse, mul_add]
+    σ.flat x (hσ.skewPart C x v) w = 2⁻¹ * (σ.flat x (C x v) w + σ.flat x (C x w) v) :=
+  hσ.flat_skewPartAt_apply x (C x) v w
 
 /-- The skew part of a section is skew-adjoint for `σ` at every point. -/
 theorem IsNondegenerate.skewPart_skew (hσ : σ.IsNondegenerate)
     (C : Cₛ^∞⟮I; E →L[ℝ] E, fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x⟯) (x : M)
     (v w : TangentSpace I x) :
     hσ.symplecticFormAt x (hσ.skewPart C x v) w + hσ.symplecticFormAt x v (hσ.skewPart C x w) =
-      0 := by
-  have h := (hσ.symplecticFormAt x).isAlt.neg_eq (hσ.skewPart C x w) v
-  simp only [IsNondegenerate.symplecticFormAt_apply, ← flat_apply] at h ⊢
-  rw [← h, hσ.flat_skewPart_apply, hσ.flat_skewPart_apply]
-  ring
+      0 :=
+  hσ.skewPartAt_skew x (C x) v w
 
 /-- The skew part does not change a value which is already skew-adjoint for `σ`. -/
 theorem IsNondegenerate.skewPart_apply_of_skew (hσ : σ.IsNondegenerate)
     (C : Cₛ^∞⟮I; E →L[ℝ] E, fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x⟯) {x : M}
     (hC : ∀ v w, hσ.symplecticFormAt x (C x v) w + hσ.symplecticFormAt x v (C x w) = 0) :
-    hσ.skewPart C x = C x := by
-  ext v
-  refine (hσ.isInvertible_flat x).injective (ContinuousLinearMap.ext fun w ↦ ?_)
-  have h₁ := hC v w
-  have h₂ := (hσ.symplecticFormAt x).isAlt.neg_eq (C x w) v
-  simp only [IsNondegenerate.symplecticFormAt_apply, ← flat_apply] at h₁ h₂
-  rw [hσ.flat_skewPart_apply]
-  linarith
+    hσ.skewPart C x = C x :=
+  hσ.skewPartAt_of_skew hC
 
 /-- The skew part is idempotent: it is a projection onto the skew-adjoint sections. -/
 @[simp]
@@ -498,35 +608,27 @@ theorem IsNondegenerate.skewPart_skewPart (hσ : σ.IsNondegenerate)
     (C : Cₛ^∞⟮I; E →L[ℝ] E, fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x⟯) :
     hσ.skewPart (hσ.skewPart C) = hσ.skewPart C := by
   ext1 x
-  exact hσ.skewPart_apply_of_skew _ (hσ.skewPart_skew C x)
+  exact hσ.skewPartAt_skewPartAt x (C x)
 
 /-- The skew part is additive. -/
 theorem IsNondegenerate.skewPart_add (hσ : σ.IsNondegenerate)
     (C D : Cₛ^∞⟮I; E →L[ℝ] E, fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x⟯) :
     hσ.skewPart (C + D) = hσ.skewPart C + hσ.skewPart D := by
-  ext x v
-  refine (hσ.isInvertible_flat x).injective (ContinuousLinearMap.ext fun w ↦ ?_)
-  simp only [ContMDiffSection.coe_add, Pi.add_apply, add_apply, map_add,
-    hσ.flat_skewPart_apply]
-  ring
+  ext1 x
+  exact σ.skewPartAt_add x (C x) (D x)
 
 /-- The skew part commutes with scalar multiplication. -/
 theorem IsNondegenerate.skewPart_smul (hσ : σ.IsNondegenerate) (a : ℝ)
     (C : Cₛ^∞⟮I; E →L[ℝ] E, fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x⟯) :
     hσ.skewPart (a • C) = a • hσ.skewPart C := by
-  ext x v
-  refine (hσ.isInvertible_flat x).injective (ContinuousLinearMap.ext fun w ↦ ?_)
-  simp only [ContMDiffSection.coe_smul, Pi.smul_apply, smul_apply, map_smul,
-    hσ.flat_skewPart_apply, smul_eq_mul]
-  ring
+  ext1 x
+  exact σ.skewPartAt_smul x a (C x)
 
 /-- The skew part of the zero section is zero. -/
 @[simp]
 theorem IsNondegenerate.skewPart_zero (hσ : σ.IsNondegenerate) : hσ.skewPart 0 = 0 := by
   ext1 x
-  refine hσ.skewPart_apply_of_skew _ fun v w ↦ ?_
-  simp only [ContMDiffSection.coe_zero, Pi.zero_apply, zero_apply, map_zero,
-    LinearMap.zero_apply, add_zero]
+  exact σ.skewPartAt_zero x
 
 end SkewPart
 

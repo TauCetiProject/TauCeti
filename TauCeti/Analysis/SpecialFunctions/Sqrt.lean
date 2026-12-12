@@ -124,8 +124,8 @@ theorem abs_deriv_mul_sqrt_one_add_sq_le (δ t : ℝ) :
   have h : LipschitzWith ‖δ‖₊ fun t : ℝ ↦ δ * √(1 + t ^ 2) :=
     LipschitzWith.of_dist_le_mul fun a b ↦ by
       rw [dist_eq, dist_eq, ← mul_sub, abs_mul, coe_nnNorm, norm_eq_abs]
-      exact mul_le_mul_of_nonneg_left (abs_sqrt_one_add_sq_sub_sqrt_one_add_sq_le_abs_sub a b)
-        (abs_nonneg δ)
+      exact mul_le_mul_of_nonneg_left
+        (abs_sqrt_add_sq_sub_sqrt_add_sq_le_abs_sub zero_le_one a b) (abs_nonneg δ)
   simpa using norm_deriv_le_of_lipschitz (x₀ := t) h
 
 /-- The radial profile `t ↦ ψ (√t) / (√t) ^ n` of a `C^k` function `ψ` supported in `(0, ∞)` is

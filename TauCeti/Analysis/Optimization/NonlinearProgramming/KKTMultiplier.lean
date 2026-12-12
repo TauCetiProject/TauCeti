@@ -31,6 +31,11 @@ condition holds. Its proof realizes a functional nonpositive on the tangent cone
 derivative of an objective minimized at `x`
 (`TauCeti.exists_hasFDerivAt_neg_isMinOn_iff`).
 
+Given a multiplier, stationarity writes `fderiv ℝ f x d` along the linearized cone as a sum of
+nonnegative terms `-μ i * fderiv ℝ (g i) x d`, so the critical directions, those along which `f`
+does not increase to first order, are exactly the directions of the linearized cone that keep the
+constraints with positive multiplier stationary to first order.
+
 No differentiability of the constraints is assumed: the definitions use `fderiv`, which is `0` at
 a point of non-differentiability.
 
@@ -42,6 +47,9 @@ a point of non-differentiability.
 
 ## Main statements
 
+* `TauCeti.NonlinearProgramming.IsKKTMultiplier.mem_criticalCone_iff`: given a multiplier, the
+  critical directions are those of the linearized cone that keep every inequality constraint with
+  positive multiplier stationary to first order.
 * `TauCeti.NonlinearProgramming.isClosed_kktMultipliers`,
   `TauCeti.NonlinearProgramming.convex_kktMultipliers`: the multiplier set is closed and convex.
 * `TauCeti.NonlinearProgramming.kktMultipliers_nonempty_iff`: a multiplier exists if and only if
@@ -59,6 +67,8 @@ a point of non-differentiability.
 * D. P. Bertsekas and A. E. Ozdaglar, *Pseudonormality and a Lagrange multiplier theory for
   constrained optimization*, J. Optim. Theory Appl. 114 (2002), 287–343, pp. 292–293 (Guignard's
   condition and the Gould–Tolle theorem).
+* F. Pacaud, *Sensitivity analysis for parametric nonlinear programming: a tutorial*,
+  arXiv:2504.15851, (2.11), p. 4 (the critical cone through a multiplier).
 * F. J. Gould and J. W. Tolle, *A necessary and sufficient qualification for constrained
   optimization*, SIAM J. Appl. Math. 20 (1971), 164–172.
 * M. Guignard, *Generalized Kuhn–Tucker conditions for mathematical programming problems in a
@@ -106,18 +116,57 @@ theorem IsKKTMultiplier.eq_zero_of_ne_zero (hμ : IsKKTMultiplier f g h x μ ν)
     (hi : g i x ≠ 0) : μ i = 0 :=
   (_root_.mul_eq_zero.1 (hμ.mul_eq_zero i)).resolve_right hi
 
+/-- Along a direction of the linearized cone, the stationarity condition of a multiplier reads
+`fderiv ℝ f x d + ∑ i, μ i * fderiv ℝ (g i) x d = 0`. -/
+theorem IsKKTMultiplier.fderiv_add_sum_eq_zero_of_mem_linearizedCone
+    (hμ : IsKKTMultiplier f g h x μ ν) (hd : d ∈ linearizedCone g h x) :
+    fderiv ℝ f x d + ∑ i, μ i * fderiv ℝ (g i) x d = 0 := by
+  have hst := fderiv_add_sum_add_sum_eq_zero_iff_forall.1 hμ.fderiv_add_sum_add_sum_eq_zero d
+  simpa only [(mem_linearizedCone.1 hd).2, mul_zero, Finset.sum_const_zero, add_zero] using hst
+
+/-- Along a direction of the linearized cone, every inequality term
+`μ i * fderiv ℝ (g i) x d` of the stationarity condition of a multiplier is nonpositive. -/
+theorem IsKKTMultiplier.mul_fderiv_nonpos_of_mem_linearizedCone
+    (hμ : IsKKTMultiplier f g h x μ ν) (hd : d ∈ linearizedCone g h x) (i : ι) :
+    μ i * fderiv ℝ (g i) x d ≤ 0 := by
+  by_cases hi : g i x = 0
+  · exact mul_nonpos_of_nonneg_of_nonpos (hμ.nonneg i) ((mem_linearizedCone.1 hd).1 i hi)
+  · simp [hμ.eq_zero_of_ne_zero hi]
+
 /-- If a multiplier exists, the objective is nondecreasing to first order along the linearized
 cone. -/
 theorem IsKKTMultiplier.fderiv_nonneg_of_mem_linearizedCone (hμ : IsKKTMultiplier f g h x μ ν)
     (hd : d ∈ linearizedCone g h x) : 0 ≤ fderiv ℝ f x d := by
-  obtain ⟨hg, hh⟩ := mem_linearizedCone.1 hd
-  have hst := fderiv_add_sum_add_sum_eq_zero_iff_forall.1 hμ.fderiv_add_sum_add_sum_eq_zero d
-  simp only [hh, mul_zero, Finset.sum_const_zero, add_zero] at hst
-  have hle : ∑ i, μ i * fderiv ℝ (g i) x d ≤ 0 := Finset.sum_nonpos fun i _ ↦ by
-    by_cases hi : g i x = 0
-    · exact mul_nonpos_of_nonneg_of_nonpos (hμ.nonneg i) (hg i hi)
-    · simp [hμ.eq_zero_of_ne_zero hi]
-  linarith
+  have hle : ∑ i, μ i * fderiv ℝ (g i) x d ≤ 0 :=
+    Finset.sum_nonpos fun i _ ↦ hμ.mul_fderiv_nonpos_of_mem_linearizedCone hd i
+  linarith [hμ.fderiv_add_sum_eq_zero_of_mem_linearizedCone hd]
+
+/-- If a multiplier exists, the objective is stationary to first order along every critical
+direction. -/
+theorem IsKKTMultiplier.fderiv_eq_zero_of_mem_criticalCone (hμ : IsKKTMultiplier f g h x μ ν)
+    (hd : d ∈ criticalCone f g h x) : fderiv ℝ f x d = 0 :=
+  le_antisymm (mem_criticalCone.1 hd).2
+    (hμ.fderiv_nonneg_of_mem_linearizedCone (mem_criticalCone.1 hd).1)
+
+/-- **The critical cone through a multiplier.** Given a multiplier `(μ, ν)`, a direction is
+critical exactly when it lies in the linearized cone and keeps every inequality constraint with
+positive multiplier stationary to first order. The active constraints with multiplier `0` are
+only held to the first-order inequality of the linearized cone. -/
+theorem IsKKTMultiplier.mem_criticalCone_iff (hμ : IsKKTMultiplier f g h x μ ν) :
+    d ∈ criticalCone f g h x ↔
+      d ∈ linearizedCone g h x ∧ ∀ i, 0 < μ i → fderiv ℝ (g i) x d = 0 := by
+  rw [mem_criticalCone, and_congr_right_iff]
+  intro hd
+  -- Every term `μ i * fderiv ℝ (g i) x d` is nonpositive, and their sum is `-fderiv ℝ f x d`.
+  have hle := hμ.mul_fderiv_nonpos_of_mem_linearizedCone hd
+  have hst := hμ.fderiv_add_sum_eq_zero_of_mem_linearizedCone hd
+  have hS : ∑ i, μ i * fderiv ℝ (g i) x d ≤ 0 := Finset.sum_nonpos fun i _ ↦ hle i
+  have hsum : fderiv ℝ f x d ≤ 0 ↔ ∑ i, μ i * fderiv ℝ (g i) x d = 0 :=
+    ⟨fun _ ↦ by linarith, fun _ ↦ by linarith⟩
+  rw [hsum, Finset.sum_eq_zero_iff_of_nonpos fun i _ ↦ hle i]
+  simp only [Finset.mem_univ, forall_const]
+  exact forall_congr' fun i ↦ ⟨fun h₀ hi ↦ (_root_.mul_eq_zero.1 h₀).resolve_left hi.ne',
+    fun h₀ ↦ (hμ.nonneg i).eq_or_lt.elim (fun hi ↦ by simp [← hi]) fun hi ↦ by simp [h₀ hi]⟩
 
 end Multiplier
 

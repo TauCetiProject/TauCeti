@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.ModelTheory.Infinitary.Semantics
+public import TauCeti.ModelTheory.Term.Substitution
 
 /-!
 # Substitution and free-variable relabelling of infinitary formulas
@@ -14,7 +15,11 @@ public import TauCeti.ModelTheory.Infinitary.Semantics
 `BoundedFormulaInf.relabel` can instead send free variables to free variables or to newly
 introduced bound slots. These operations preserve the branching carrier and work without
 countability assumptions. Their realization laws describe the resulting valuations, including
-under quantifiers and infinitary connectives.
+under quantifiers and infinitary connectives. Two substitutions compose to one
+(`TauCeti.BoundedFormulaInf.subst_subst`), substituting each variable by itself is the identity
+(`TauCeti.BoundedFormulaInf.subst_var`), and substitution commutes with relabelling when the two
+agree on each variable (`TauCeti.BoundedFormulaInf.relabel_subst_eq_subst_relabel`), as for
+finitary formulas.
 
 Relabelling follows Mathlib's `FirstOrder.Language.BoundedFormula.relabel`: the new slots come
 before the old slots. In particular, a map `α → β ⊕ Fin m` sends a formula with `n` slots to one
@@ -243,6 +248,65 @@ theorem realize_relabel {M : Type w} [L.Structure M] (g : α → β ⊕ Fin m)
       Fin.snoc_comp_castAdd, Fin.snoc_comp_natAdd]
   | iSup φs ih => simp only [relabel_iSup, Language.BoundedFormulaInf.realize_iSup, ih]
   | iInf φs ih => simp only [relabel_iInf, Language.BoundedFormulaInf.realize_iInf, ih]
+
+/-- Two successive substitutions for the free variables are one substitution, by the substituted
+terms. -/
+@[simp]
+theorem subst_subst {δ : Type*} : ∀ {n} (φ : L.BoundedFormulaInf ι α n) (f : α → L.Term β)
+    (g : β → L.Term δ), subst (subst φ f) g = subst φ fun a => (f a).subst g := by
+  have h (f : α → L.Term β) (g : β → L.Term δ) {n : ℕ} :
+      (fun x : α ⊕ Fin n =>
+        ((Sum.elim (Term.relabel Sum.inl ∘ f) (Term.var ∘ Sum.inr) x).subst
+        (Sum.elim (Term.relabel Sum.inl ∘ g) (Term.var ∘ Sum.inr)))) =
+        Sum.elim (Term.relabel Sum.inl ∘ fun a => (f a).subst g) (Term.var ∘ Sum.inr) := by
+    funext x
+    rcases x with a | i <;> simp [Function.comp_def]
+  intro n φ f g
+  induction φ with
+  | falsum => simp
+  | equal t₁ t₂ => simp [Term.subst_subst, h]
+  | rel R ts => simp [Term.subst_subst, h]
+  | imp φ ψ ihφ ihψ => simp [ihφ, ihψ]
+  | all φ ih => simp [ih]
+  | iSup φs ih => simp [ih]
+  | iInf φs ih => simp [ih]
+
+/-- Substituting each free variable by itself leaves a formula unchanged. -/
+@[simp]
+theorem subst_var : ∀ {n} (φ : L.BoundedFormulaInf ι α n), subst φ Term.var = φ := by
+  have h {n : ℕ} : (Sum.elim (Term.relabel Sum.inl ∘ Term.var) (Term.var ∘ Sum.inr) :
+      α ⊕ Fin n → L.Term (α ⊕ Fin n)) = Term.var := by
+    funext x
+    rcases x with a | i <;> rfl
+  intro n φ
+  induction φ with
+  | falsum => simp
+  | equal t₁ t₂ => simp [h]
+  | rel R ts => simp [h]
+  | imp φ ψ ihφ ihψ => simp [ihφ, ihψ]
+  | all φ ih => simp [ih]
+  | iSup φs ih => simp [ih]
+  | iInf φs ih => simp [ih]
+
+/-- Substitution commutes with relabelling: substituting `F` and then relabelling along `g` is
+relabelling along `g'` and then substituting `F'`, provided the two agree on each variable. A
+variable that `g'` sends to a new bound position `j` must be sent by `F` to a term that `g`
+relabels to that bound position. -/
+theorem relabel_subst_eq_subst_relabel {γ δ ε γ' : Type*} {m : ℕ} (F : γ → L.Term δ)
+    (g : δ → ε ⊕ Fin m) (g' : γ → γ' ⊕ Fin m) (F' : γ' → L.Term ε)
+    (h : ∀ c, (F c).relabel g =
+      Sum.elim (fun c' => (F' c').relabel Sum.inl) (fun j => Term.var (Sum.inr j)) (g' c)) :
+    ∀ {k} (φ : L.BoundedFormulaInf ι γ k),
+      relabel g (subst φ F) = subst (relabel g' φ) F' := by
+  intro k φ
+  induction φ with
+  | falsum => simp
+  | equal t₁ t₂ => simp [Term.relabel_subst_eq_subst_relabel F g g' F' h]
+  | rel R ts => simp [Term.relabel_subst_eq_subst_relabel F g g' F' h]
+  | imp φ ψ ihφ ihψ => simp [ihφ, ihψ]
+  | all φ ih => simp [ih]
+  | iSup φs ih => simp [ih]
+  | iInf φs ih => simp [ih]
 
 /-- Embedding a substituted finitary formula is the same as substituting in its embedding. -/
 @[simp]

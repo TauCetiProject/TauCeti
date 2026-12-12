@@ -234,7 +234,8 @@ theorem norm_lerayConvectiveL_apply_apply_le_of_memLp {ρ : Lp ℝ 2 μ} (hρ : 
   have hne : eLpNorm ρ 1 μ * eLpNorm (u : Lp E 2 μ) 4 μ ≠ ∞ :=
     ENNReal.mul_ne_top hρ.eLpNorm_ne_top hu.eLpNorm_ne_top
   rw [lerayConvectiveL_apply_apply]
-  refine (norm_convectiveL_apply_le_of_memLp (memLp_iff.2 (h.trans_lt hne.lt_top)) hw).trans ?_
+  refine (norm_convectiveL_apply_le_of_memLp
+    ((memLp_iff_eLpNorm_of_ne_zero four_ne_zero).2 (h.trans_lt hne.lt_top)) hw).trans ?_
   gcongr ?_ * _
   rw [← ENNReal.toReal_mul]
   exact ENNReal.toReal_mono hne h
@@ -359,7 +360,9 @@ theorem memLp_lerayConvectiveL_comp (hρ : MemLp ρ 1 volume) (hu : AEStronglyMe
     rw [div_le_iff₀ two_pos]
     have := hd.2
     exact_mod_cast (by omega : finrank ℝ E ≤ 2 * 2)
-  refine memLp_iff.2 ((eLpNorm_lerayConvectiveL_comp_le hd hρ hu).trans_lt ?_)
+  refine (memLp_iff_eLpNorm_of_ne_zero
+    (ENNReal.div_pos four_ne_zero (ENNReal.natCast_ne_top _)).ne').2
+    ((eLpNorm_lerayConvectiveL_comp_le hd hρ hu).trans_lt ?_)
   refine ENNReal.mul_lt_top (ENNReal.mul_lt_top (ENNReal.mul_lt_top hρ.eLpNorm_lt_top
     (ENNReal.pow_lt_top ENNReal.coe_lt_top)) ?_) ?_
   · exact ENNReal.rpow_lt_top_of_nonneg (sub_nonneg.2 hd4) hu2.eLpNorm_ne_top

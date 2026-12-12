@@ -44,6 +44,8 @@ Preconnectedness cannot be dropped from injectivity: on a disjoint union of two 
   `H^n_c(M) ≃ₗ[ℝ] ℝ` on a connected manifold.
 * `TauCeti.finrank_compactlySupportedDeRhamCohomology_top`: `H^n_c(M)` is one-dimensional on a
   connected manifold.
+* `TauCeti.finrank_deRhamCohomology_top`: the top de Rham cohomology `H^n_dR(M)` is
+  one-dimensional on a compact connected manifold.
 * `TauCeti.mem_exactCompactlySupportedForms_iff_integralTopForm_eq_zero`: on a preconnected
   manifold, including the empty manifold, a compactly supported top form has a compactly
   supported primitive exactly when its integral vanishes.
@@ -142,6 +144,16 @@ theorem finrank_compactlySupportedDeRhamCohomology_top [ConnectedSpace M]
     finrank ℝ (compactlySupportedDeRhamCohomology I M n) = 1 :=
   (compactlySupportedDeRhamCohomologyIntegralEquiv o).finrank_eq.trans (finrank_self ℝ)
 
+/-- On a compact connected oriented boundaryless Hausdorff finite-dimensional smooth manifold of
+dimension `n`, the top de Rham cohomology `H^n_dR(M)` is one-dimensional: on a compact manifold
+it is the top compactly supported cohomology. -/
+theorem finrank_deRhamCohomology_top [CompactSpace M] [ConnectedSpace M]
+    (o : Manifold.Orientation I M (Fin n)) :
+    finrank ℝ (deRhamCohomology I M n) = 1 :=
+  (LinearEquiv.ofBijective _
+    (compactlySupportedDeRhamCohomology.toDeRhamCohomology_bijective (I := I) (M := M) n)
+    ).finrank_eq.symm.trans (finrank_compactlySupportedDeRhamCohomology_top o)
+
 /-- **The compactly supported Poincaré lemma in top degree, on a preconnected manifold.** On a
 preconnected, oriented, boundaryless, Hausdorff, σ-compact finite-dimensional smooth manifold of
 dimension `n`, a compactly supported smooth `n`-form is the exterior derivative of a compactly
@@ -154,7 +166,7 @@ theorem mem_exactCompactlySupportedForms_iff_integralTopForm_eq_zero [Preconnect
   refine ⟨integralTopForm_eq_zero_of_mem_exactCompactlySupportedForms o, fun h ↦ ?_⟩
   let ψ : compactlySupportedClosedForms I M n :=
     ⟨φ, (mem_compactlySupportedClosedForms I).mpr
-      ⟨hφ, mem_closedForms_of_finrank_le I (by simpa using o.card_eq.ge) φ⟩⟩
+      ⟨hφ, mem_closedForms_top o le_rfl φ⟩⟩
   refine (compactlySupportedDeRhamCohomology.mk_eq_zero_iff I n ψ).mp
     ((injective_iff_map_eq_zero _).mp
       (compactlySupportedDeRhamCohomology.injective_integral o) _ ?_)

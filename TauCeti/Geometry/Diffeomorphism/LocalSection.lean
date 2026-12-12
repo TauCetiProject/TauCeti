@@ -37,7 +37,10 @@ it has the trivialization `g ↦ (g x₀, σ (g x₀)⁻¹ * g)` with inverse `(
 local section `σ` (`TauCeti.exists_trivialization_diffeomorph_apply`, by
 `TauCeti.orbitMapTrivialization`), and these trivializations are equivariant for right
 multiplication by `H`. The orbits themselves are open and closed
-(`TauCeti.isClopen_orbit_diffeomorph`).
+(`TauCeti.isClopen_orbit_diffeomorph`). Off the orbit evaluation has empty fibres, so it is
+trivial over a neighbourhood of a point exactly when the point lies in the orbit
+(`TauCeti.exists_trivialization_diffeomorph_apply_iff`): on a disconnected manifold it need not be
+a bundle over all of `M`.
 
 ## Main results
 
@@ -49,6 +52,8 @@ multiplication by `H`. The orbits themselves are open and closed
 * `TauCeti.exists_trivialization_diffeomorph_apply`: evaluation at `x₀` is trivial, with fibre the
   stabilizer of `x₀` and equivariantly for its right action, over a neighbourhood of each point of
   the orbit of `x₀`, by the chart `g ↦ (g x₀, σ (g x₀)⁻¹ * g)` of a continuous local section `σ`.
+* `TauCeti.exists_trivialization_diffeomorph_apply_iff`: evaluation at `x₀` has a trivialization
+  whose base contains `y` exactly when `y` lies in the orbit of `x₀`.
 
 ## References
 
@@ -131,6 +136,19 @@ theorem exists_trivialization_diffeomorph_apply (hm : 1 ≤ m) {x₀ y : M}
     fun g hg ↦ orbitMapTrivialization_fiberCoordinate (hsource g hg),
     orbitMapTrivialization_symm_apply,
     fun g hg h ↦ orbitMapTrivialization_apply_mul (hsource g hg) h⟩
+
+/-- **Evaluation is trivial exactly over the orbit.** Let `M` be a compact boundaryless `C^m`
+manifold modelled on a finite-dimensional space, `1 ≤ m`, and `x₀ : M`. Evaluation
+`g ↦ g x₀ : Diff(M) → M` has a trivialization, with fibre the stabilizer of `x₀`, whose base
+contains `y` exactly when `y` lies in the orbit of `x₀`. Its fibre over a point outside the orbit
+is empty, so no trivialization reaches that point. -/
+theorem exists_trivialization_diffeomorph_apply_iff (hm : 1 ≤ m) {x₀ y : M} :
+    (∃ e : Bundle.Trivialization (stabilizer (M ≃ₘ^m⟮I, I⟯ M) x₀)
+        (fun g : M ≃ₘ^m⟮I, I⟯ M ↦ g x₀), y ∈ e.baseSet) ↔
+      y ∈ orbit (M ≃ₘ^m⟮I, I⟯ M) x₀ := by
+  refine ⟨fun ⟨e, hy⟩ ↦ e.proj_surjOn_baseSet.subset_range hy, fun hy ↦ ?_⟩
+  obtain ⟨-, e, hye, -⟩ := exists_trivialization_diffeomorph_apply hm hy
+  exact ⟨e, hye⟩
 
 end LocalSection
 

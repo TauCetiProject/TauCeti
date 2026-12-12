@@ -27,12 +27,17 @@ The coordinate smoothness argument uses the pointwise tangent-bundle Cayley form
 on the open region where the local field is used.
 
 The cutoff interpolation is defined pointwise for structures along any map `f : N → M`, so the
-same construction serves parametrized families of structures on `M`.
+same construction serves parametrized families of structures on `M`. It only needs the prescribed
+structures to be tamed by the form: the Cayley ball of tame structures is convex too, so the
+interpolation is tame everywhere, and compatible wherever the prescribed structure is.
 
 ## Main results
 
 * `TauCeti.SmoothTwoForm.IsNondegenerate.cutoffInterp`: Cayley interpolation from a compatible
-  background towards prescribed structures, with a given weight, along a map `f : N → M`.
+  background towards prescribed tame structures, with a given weight, along a map `f : N → M`.
+* `TauCeti.SmoothTwoForm.IsNondegenerate.tames_cutoffInterp`,
+  `TauCeti.SmoothTwoForm.IsNondegenerate.compatible_cutoffInterp`: it is tame everywhere, and
+  compatible wherever the prescribed structure is.
 * `TauCeti.SmoothTwoForm.IsNondegenerate.contMDiff_cutoffInterp`: it is smooth along a smooth
   `f` for a smooth weight with topological support where the prescribed structures are smooth.
 * `TauCeti.SmoothTwoForm.Compatible.exists_compatible_eq_of_cutoff`: extend using a specified
@@ -64,19 +69,20 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {σ : SmoothTwoForm I M} (hσn : σ.IsNondegenerate) {N : Type*} {f : N → M} {W : Set N}
   {K₀ K₁ : ∀ n : N, AlmostComplexStructure (TangentSpace I (f n))}
   (hK₀ : ∀ n, (hσn.symplecticFormAt (f n)).Compatible (K₀ n))
-  (hK₁ : ∀ n ∈ W, (hσn.symplecticFormAt (f n)).Compatible (K₁ n))
+  (hK₁ : ∀ n ∈ W, (hσn.symplecticFormAt (f n)).Tames (K₁ n))
   (ρ : N → ℝ) (hρ : ∀ n, ρ n ∈ Icc 0 1)
 
 open Classical in
-/-- Cutoff interpolation of structures along a map `f : N → M`: over `W`, the compatible Cayley
-interpolation from the background `K₀ n` towards the prescribed `K₁ n` with weight `ρ n`;
-elsewhere, `K₀ n`. -/
+/-- Cutoff interpolation of structures along a map `f : N → M`: over `W`, the Cayley
+interpolation from the compatible background `K₀ n` towards the tame prescribed `K₁ n` with
+weight `ρ n`; elsewhere, `K₀ n`. -/
 def cutoffInterp (n : N) : AlmostComplexStructure (TangentSpace I (f n)) :=
-  if h : n ∈ W then (hK₀ n).cayleyInterp (V := E) (hK₁ n h).tames (hρ n) else K₀ n
+  if h : n ∈ W then (hK₀ n).cayleyInterp (V := E) (hK₁ n h) (hρ n) else K₀ n
 
-/-- Over `W`, cutoff interpolation is the compatible Cayley interpolation. -/
+/-- Over `W`, cutoff interpolation is the Cayley interpolation from the compatible background
+`K₀ n` towards the tame prescribed `K₁ n` with weight `ρ n`. -/
 theorem cutoffInterp_of_mem {n : N} (h : n ∈ W) :
-    cutoffInterp hσn hK₀ hK₁ ρ hρ n = (hK₀ n).cayleyInterp (V := E) (hK₁ n h).tames (hρ n) :=
+    cutoffInterp hσn hK₀ hK₁ ρ hρ n = (hK₀ n).cayleyInterp (V := E) (hK₁ n h) (hρ n) :=
   dite_eq_left h
 
 /-- Outside `W`, cutoff interpolation is the background structure. -/
@@ -85,12 +91,22 @@ theorem cutoffInterp_of_notMem {n : N} (h : n ∉ W) :
     cutoffInterp hσn hK₀ hK₁ ρ hρ n = K₀ n :=
   dite_eq_right h
 
-/-- Cutoff interpolation is compatible everywhere. -/
-theorem compatible_cutoffInterp (n : N) :
+/-- Cutoff interpolation is tame everywhere. -/
+theorem tames_cutoffInterp (n : N) :
+    (hσn.symplecticFormAt (f n)).Tames (cutoffInterp hσn hK₀ hK₁ ρ hρ n) := by
+  by_cases h : n ∈ W
+  · rw [cutoffInterp_of_mem hσn hK₀ hK₁ ρ hρ h]
+    exact (hK₀ n).tames_cayleyInterp (V := E) (hK₁ n h) (hρ n)
+  · rw [cutoffInterp_of_notMem hσn hK₀ hK₁ ρ hρ h]
+    exact (hK₀ n).tames
+
+/-- Cutoff interpolation is compatible wherever the prescribed structure is, and outside `W`. -/
+theorem compatible_cutoffInterp (n : N)
+    (hn : n ∈ W → (hσn.symplecticFormAt (f n)).Compatible (K₁ n)) :
     (hσn.symplecticFormAt (f n)).Compatible (cutoffInterp hσn hK₀ hK₁ ρ hρ n) := by
   by_cases h : n ∈ W
   · rw [cutoffInterp_of_mem hσn hK₀ hK₁ ρ hρ h]
-    exact (hK₀ n).compatible_cayleyInterp (V := E) (hK₁ n h) (hρ n)
+    exact (hK₀ n).compatible_cayleyInterp (V := E) (hn h) (hρ n)
   · rw [cutoffInterp_of_notMem hσn hK₀ hK₁ ρ hρ h]
     exact hK₀ n
 
@@ -101,7 +117,7 @@ theorem cutoffInterp_of_eq_zero {n : N} (h : ρ n = 0) :
   by_cases hW : n ∈ W
   · rw [cutoffInterp_of_mem hσn hK₀ hK₁ ρ hρ hW]
     simp only [h]
-    exact (hK₀ n).cayleyInterp_zero (V := E) (hK₁ n hW).tames
+    exact (hK₀ n).cayleyInterp_zero (V := E) (hK₁ n hW)
   · exact cutoffInterp_of_notMem hσn hK₀ hK₁ ρ hρ hW
 
 /-- Over `W`, where the weight is one, cutoff interpolation is the prescribed structure. -/
@@ -110,7 +126,7 @@ theorem cutoffInterp_of_eq_one {n : N} (hW : n ∈ W) (h : ρ n = 1) :
     cutoffInterp hσn hK₀ hK₁ ρ hρ n = K₁ n := by
   rw [cutoffInterp_of_mem hσn hK₀ hK₁ ρ hρ hW]
   simp only [h]
-  exact (hK₀ n).cayleyInterp_one (V := E) (hK₁ n hW).tames
+  exact (hK₀ n).cayleyInterp_one (V := E) (hK₁ n hW)
 
 /-- Where the prescribed structure is the background one, or outside `W`, cutoff interpolation is
 the background structure. -/
@@ -122,7 +138,7 @@ theorem cutoffInterp_of_eq {n : N} (h : n ∈ W → K₁ n = K₀ n) :
     generalize hK₁ n hW = h₁
     revert h₁
     rw [h hW]
-    exact fun h₁ => (hK₀ n).cayleyInterp_self (V := E) h₁.tames (hρ n)
+    exact fun h₁ => (hK₀ n).cayleyInterp_self (V := E) h₁ (hρ n)
   · exact cutoffInterp_of_notMem hσn hK₀ hK₁ ρ hρ hW
 
 /-- Over `W`, cutoff interpolation is the Cayley path expression in the operators of `K₀` and
@@ -132,7 +148,7 @@ theorem toContinuousLinearMap_cutoffInterp {n : N} (h : n ∈ W) :
       cayleyPathFormula (ρ n) (LinearMap.toContinuousLinearMap (K₀ n).toLinearMap)
         (LinearMap.toContinuousLinearMap (K₁ n).toLinearMap) := by
   rw [cutoffInterp_of_mem hσn hK₀ hK₁ ρ hρ h]
-  exact (hK₀ n).toContinuousLinearMap_cayleyInterp (V := E) (hK₁ n h).tames (hρ n)
+  exact (hK₀ n).toContinuousLinearMap_cayleyInterp (V := E) (hK₁ n h) (hρ n)
     (LinearMap.coe_toContinuousLinearMap _) (LinearMap.coe_toContinuousLinearMap _)
 
 /-- **Smoothness of cutoff interpolation.** Along a smooth map `f : N → M`, let the background
@@ -159,10 +175,10 @@ theorem contMDiff_cutoffInterp {EN HN : Type*} [NormedAddCommGroup EN] [NormedSp
   by_cases h₀ : n₀ ∈ W
   · -- Over the open set `W` the interpolation is the Cayley path expression.
     have hu₁ := SymplecticForm.Tames.isUnit_one_sub_mul_of_toLinearMap (V := E)
-      (hK₀ n₀).tames (hK₁ n₀ h₀).tames
+      (hK₀ n₀).tames (hK₁ n₀ h₀)
       (LinearMap.coe_toContinuousLinearMap _) (LinearMap.coe_toContinuousLinearMap _)
     have hu₂ := SymplecticForm.Compatible.isUnit_one_sub_smul_cayleyFormula (V := E)
-      (hK₀ n₀) (hK₁ n₀ h₀).tames (b := ρ n₀)
+      (hK₀ n₀) (hK₁ n₀ h₀) (b := ρ n₀)
       (by simpa only [abs_of_nonneg (hρ n₀).1] using (hρ n₀).2)
       (LinearMap.coe_toContinuousLinearMap _) (LinearMap.coe_toContinuousLinearMap _)
     refine (ContMDiffAt.cayleyPathFormula_hom_bundle (hf n₀) (hsρ n₀) (hK₀s n₀)
@@ -209,7 +225,8 @@ theorem exists_compatible_eq_of_cutoff (hU : IsOpen U)
       (∀ x, (x ∈ U → K x = J₀.almostComplexStructureAt x) →
         J.almostComplexStructureAt x = J₀.almostComplexStructureAt x) := by
   -- Cutoff interpolation along the identity, with background `J₀`.
-  let L := h₀.isNondegenerate.cutoffInterp (f := id) h₀.compatibleAt hK ρ hρ
+  have hKt (x : M) (hx : x ∈ U) := (hK x hx).tames
+  let L := h₀.isNondegenerate.cutoffInterp (f := id) h₀.compatibleAt hKt ρ hρ
   have hJ₀s : ContMDiff I (I.prod 𝓘(ℝ, E →L[ℝ] E)) ∞
       (fun x ↦ TotalSpace.mk' (E →L[ℝ] E)
         (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x)
@@ -221,7 +238,7 @@ theorem exists_compatible_eq_of_cutoff (hU : IsOpen U)
     congr 1
   let J : SmoothAlmostComplexStructure I M :=
     { toEndomorphism := ⟨fun x ↦ LinearMap.toContinuousLinearMap (L x).toLinearMap,
-        h₀.isNondegenerate.contMDiff_cutoffInterp (f := id) h₀.compatibleAt hK ρ hρ contMDiff_id
+        h₀.isNondegenerate.contMDiff_cutoffInterp (f := id) h₀.compatibleAt hKt ρ hρ contMDiff_id
           hU hJ₀s hs hsρ hsupp⟩
       square_neg := fun x ↦ by
         ext v
@@ -232,17 +249,17 @@ theorem exists_compatible_eq_of_cutoff (hU : IsOpen U)
     exact LinearMap.coe_toContinuousLinearMap _
   refine ⟨J, h₀.isNondegenerate.compatible_iff.mpr (fun x ↦ ?_), ?_, ?_, ?_⟩
   · rw [hJ]
-    exact h₀.isNondegenerate.compatible_cutoffInterp (f := id) h₀.compatibleAt hK ρ hρ x
+    exact h₀.isNondegenerate.compatible_cutoffInterp (f := id) h₀.compatibleAt hKt ρ hρ x (hK x)
   · intro x hx
     have hxU : x ∈ U := hsupp (subset_tsupport ρ (by simp [Function.mem_support, hx]))
     rw [hJ]
-    exact h₀.isNondegenerate.cutoffInterp_of_eq_one (f := id) h₀.compatibleAt hK ρ hρ hxU hx
+    exact h₀.isNondegenerate.cutoffInterp_of_eq_one (f := id) h₀.compatibleAt hKt ρ hρ hxU hx
   · intro x hx
     rw [hJ]
-    exact h₀.isNondegenerate.cutoffInterp_of_eq_zero (f := id) h₀.compatibleAt hK ρ hρ hx
+    exact h₀.isNondegenerate.cutoffInterp_of_eq_zero (f := id) h₀.compatibleAt hKt ρ hρ hx
   · intro x hx
     rw [hJ]
-    exact h₀.isNondegenerate.cutoffInterp_of_eq (f := id) h₀.compatibleAt hK ρ hρ hx
+    exact h₀.isNondegenerate.cutoffInterp_of_eq (f := id) h₀.compatibleAt hKt ρ hρ hx
 
 include h₀ hK in
 /-- Extend a compatible field prescribed smoothly near a closed set, retaining a chosen

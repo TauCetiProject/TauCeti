@@ -13,6 +13,7 @@ public import TauCeti.Analysis.PDE.SeibergWitten.NormalModel.Basic
 import TauCeti.Analysis.Calculus.FDeriv.Comp
 import TauCeti.Analysis.Calculus.LineDeriv.IntegrationByParts
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
+import TauCeti.Analysis.InnerProductSpace.ReInner
 
 /-!
 # The infinitesimal gauge action of the flat limiting equations
@@ -188,19 +189,13 @@ theorem flatCoupledDeformationGauge_def (c : ℝ) (b' : V → V [⋀^Fin 1]→L[
         c * (⟪I • (ψ y : W), (ζ y : W)⟫_ℂ).re / 4 :=
   (rfl)
 
-/-- Pairing with a real multiple `c • ζ` of a spinor field multiplies the real part of the
-inner product by `c`. -/
-private theorem re_inner_coe_smul (x : W) (c : ℝ) (ζ : V → positiveHalfSpinors o ρ) (y : V) :
-    (⟪x, ((c • ζ) y : W)⟫_ℂ).re = c * (⟪x, (ζ y : W)⟫_ℂ).re := by
-  rw [← re_ofReal_mul, ← inner_smul_right, Complex.coe_smul, Pi.smul_apply,
-    Submodule.coe_smul_of_tower]
-
 /-- The gauge-fixing row at coupling `c` is the row of the flat normal model with the spinor
 variation multiplied by `c`. -/
 theorem flatCoupledDeformationGauge_eq_flatDeformationGauge_smul (c : ℝ)
     (b' : V → V [⋀^Fin 1]→L[ℝ] ℝ) (ψ ζ : V → positiveHalfSpinors o ρ) (y : V) :
     flatCoupledDeformationGauge e c b' ψ ζ y = flatDeformationGauge e b' ψ (c • ζ) y := by
-  rw [flatCoupledDeformationGauge_def, flatDeformationGauge_def, re_inner_coe_smul, mul_div_assoc]
+  rw [flatCoupledDeformationGauge_def, flatDeformationGauge_def, Pi.smul_apply,
+    Submodule.coe_smul_of_tower, re_inner_real_smul_right, mul_div_assoc]
 
 /-- At coupling one, the gauge-fixing row is the gauge row of the flat normal model. -/
 @[simp]
@@ -221,7 +216,8 @@ theorem flatCoupledDeformationGauge_smul (c t : ℝ) (b' : V → V [⋀^Fin 1]�
       ext y'
       simp
     rw [hfun, fderiv_const_smul_field, Pi.smul_apply, smul_apply, smul_eq_mul]
-  simp only [flatCoupledDeformationGauge_def, hk, ← Finset.mul_sum, re_inner_coe_smul]
+  simp only [flatCoupledDeformationGauge_def, hk, ← Finset.mul_sum]
+  rw [Pi.smul_apply, Submodule.coe_smul_of_tower, re_inner_real_smul_right]
   ring
 
 /-- The gauge-fixing row at coupling `c` is additive in the variation `(b', ζ)`, for connection
@@ -428,7 +424,7 @@ theorem integral_mul_flatCoupledDeformationGauge (c : ℝ) {b' : V → V [⋀^Fi
         c * (⟪(flatGaugeSpinor f ψ y : W), (ζ y : W)⟫_ℂ).re / 4) ∂μ := by
   simp_rw [flatCoupledDeformationGauge_eq_flatDeformationGauge_smul]
   rw [integral_mul_flatDeformationGauge ψ (c • ζ) hf hfc hb']
-  simp_rw [re_inner_coe_smul]
+  simp_rw [Pi.smul_apply, Submodule.coe_smul_of_tower, re_inner_real_smul_right]
 
 end Adjoint
 

@@ -31,7 +31,8 @@ of the Heisenberg group of `𝔸_f^n` in the polarisation given by the component
 
 * they compose up to the finite Heisenberg datum `β_f(a, b) = ψ₀(½ b* a)` of the parts at
   `S ∪ conj S`: `ρ(y) ρ(y') = β_f(e' y, e' y') ρ(y + y')` with `e' = e + conj e`
-  (`TauCeti.WeilData.schrodingerAct_mul_schrodingerAct`);
+  (`TauCeti.WeilData.schrodingerAct_mul_schrodingerAct`, applied to a function in
+  `TauCeti.WeilData.schrodingerAct_schrodingerAct_apply`);
 * corrected by the semicharacter `semi` of `e' y`, the operator of `y` is
   `Ψ ↦ (x ↦ ψ₀(y* e (x + c₀ y)) · Ψ(x + y))`, with `c₀ = (1 − j⁻¹)/2`
   (`TauCeti.WeilData.semichar_smul_schrodingerAct`), so the corrected operators of the vectors
@@ -214,6 +215,17 @@ theorem schrodingerAct_mul_schrodingerAct (he : IsIdempotentElem e) (hc : e * st
     W.selfDualAddChar_add_star, mul_one, AddChar.map_add_eq_mul]
   simp only [Circle.coe_mul, LinearMap.smul_apply, schrodingerAct_apply, Pi.smul_apply,
     smul_eq_mul, mul_assoc, hh]
+
+/-- **The Heisenberg law** of the Schrödinger model, applied to a function. For an idempotent `e`
+with `e · conj e = 0` and `e' = e + conj e`, `ρ(y) (ρ(y') Ψ) = β_f(e' y, e' y') ρ(y + y') Ψ`. -/
+theorem schrodingerAct_schrodingerAct_apply (he : IsIdempotentElem e) (hc : e * star e = 0)
+    (y y' : n → FiniteAdeleRing (𝓞 E) E) (Ψ : (n → FiniteAdeleRing (𝓞 E) E) → ℂ) :
+    W.schrodingerAct e y (W.schrodingerAct e y' Ψ) =
+      (W.selfDualAddChar (algebraMap E (FiniteAdeleRing (𝓞 E) E) 2⁻¹ *
+        (star ((e + star e) • y') ⬝ᵥ ((e + star e) • y))) : ℂ) •
+        W.schrodingerAct e (y + y') Ψ := by
+  have h := LinearMap.congr_fun (W.schrodingerAct_mul_schrodingerAct he hc y y') Ψ
+  rwa [mul_apply_eq_comp, LinearMap.smul_apply] at h
 
 /-- **The Schrödinger operators in the normalisation of the lattice.** For an idempotent `e` with
 `e · conj e = 0`, the operator of `y` corrected by the semicharacter of `e' y`, `e' = e + conj e`,
@@ -429,12 +441,8 @@ private theorem indicator_scaledIntegralBox_sub_mem_span_of_subset
   -- Each `F y` is a multiple of a single Schrödinger translate, by the Heisenberg law.
   have hF (y : n → FiniteAdeleRing (𝓞 E) E) :
       F y ∈ Submodule.span ℂ (Set.range fun y ↦ W.schrodingerAct (indicatorOne S) y box) := by
-    have hmul := LinearMap.congr_fun (W.schrodingerAct_mul_schrodingerAct
-      (isIdempotentElem_indicatorOne S) hc (indicatorOne (K := E) S • -z)
-        (star (indicatorOne (K := E) S) • y)) box
-    rw [mul_apply_eq_comp, LinearMap.smul_apply] at hmul
     dsimp only [F]
-    rw [hmul]
+    rw [W.schrodingerAct_schrodingerAct_apply (isIdempotentElem_indicatorOne S) hc]
     exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨_, rfl⟩)
   have hcard : (Y.card : ℂ) ≠ 0 := Nat.cast_ne_zero.2 hY.card_ne_zero
   suffices heq : (fun x ↦ (scaledIntegralBox (K := E) (ι := n) S t :
@@ -502,12 +510,9 @@ theorem mem_range_schrodingerCombination
   apply hΨ.mem_of_indicator_scaledIntegralBox_sub_mem
   intro _ _
   refine ⟨Set.univ, Filter.univ_mem, fun t z ht _ ↦ ?_⟩
-  apply W.indicator_scaledIntegralBox_sub_mem_span_of_subset hc _ z
-  intro x hx
-  obtain ⟨v, hv, hpr⟩ := exists_projectPlaces_eq_smul_of_mem_scaledIntegralBox hx
-  refine (mem_integralBox_iff S x).2 fun i ↦ ?_
-  rw [hpr, Pi.smul_apply, smul_eq_mul]
-  exact mul_mem ht (hv i)
+  exact W.indicator_scaledIntegralBox_sub_mem_span_of_subset hc
+    (fun _ hx ↦ TauCeti.scaledIntegralBox_le_integralBox (fun v _ ↦ mem_integralAdeles.mp ht v) hx)
+    z
 
 /-- Every combination of Schrödinger translates of the box indicator is Schwartz–Bruhat
 above `S`. -/

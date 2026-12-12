@@ -64,7 +64,7 @@ private theorem coord_mul_amicePolynomial {n : ℕ} (hn : n + 1 < p ^ h) (a : �
         (n : ℤ_[p][X]) * amicePolynomial p h n a := by
   refine Polynomial.funext fun w ↦ ?_
   have hrec := DFunLike.congr_fun (id_mul_mahler (p := p) n) (a + (p : ℤ_[p]) ^ h * w)
-  simp only [ContinuousMap.mul_apply, ContinuousMap.id_apply, ContinuousMap.add_apply,
+  simp only [mul_apply, ContinuousMap.id_apply, add_apply,
     mahler_apply, nsmul_eq_mul] at hrec
   simp only [Polynomial.eval_mul, Polynomial.eval_add, Polynomial.eval_C, Polynomial.eval_X,
     Polynomial.eval_natCast, eval_amicePolynomial, Nat.div_eq_of_lt hn,

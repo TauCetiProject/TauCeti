@@ -10,6 +10,8 @@ public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Invertible
 public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Section
 public import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.ZeroLocus
 public import TauCeti.AlgebraicGeometry.Curves.Degree.Basic
+import TauCeti.AlgebraicGeometry.Curves.Smooth
+import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Regular
 
 /-!
 # The ideal sheaf of a rational point
@@ -170,14 +172,10 @@ theorem eulerDegree_ker_of_smooth :
     hI.toInvertibleSheaf.eulerDegree k = -1 := by
   have := SmoothOfRelativeDimension.smooth 1 (X ↘ Spec (.of k))
   have : IsLocallyNoetherian X := LocallyOfFiniteType.isLocallyNoetherian (X ↘ Spec (.of k))
-  have : ∀ y : X, IsRegularLocalRing (X.presheaf.stalk y) :=
-    isRegularLocalRing_stalk_of_smooth (X ↘ Spec (.of k))
-  have : IsIntegral X := isIntegral_of_connected_of_isRegularLocalRing_stalk X
-  have : ∀ y : CodimensionOnePoint X, IsDiscreteValuationRing (X.presheaf.stalk (y : X)) :=
-    fun y ↦ inferInstance
+  have hcurve := Scheme.IsCurveOver.of_smooth_of_connected k X
+  have := isDiscreteValuationRing_stalk_of_smooth k (X := X)
   have := AlgebraicGeometry.Scheme.Hom.isClosedImmersion_of_comp_eq_id s hs
-  have hdim : topologicalKrullDim X = 1 :=
-    topologicalKrullDim_eq_of_smoothOfRelativeDimension (X ↘ Spec (.of k))
+  have hdim := hcurve.topologicalKrullDim_eq_one
   have := finiteDimensional_cohomology_one_trivial_of_isProper k hdim
   have hcodim : coheight (s (IsLocalRing.closedPoint k)) = 1 :=
     coheight_eq_of_isClosed_of_smoothOfRelativeDimension (X ↘ Spec (.of k))

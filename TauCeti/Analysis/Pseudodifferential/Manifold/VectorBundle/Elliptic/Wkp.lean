@@ -13,10 +13,11 @@ import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.SmoothDensity
 import TauCeti.Geometry.Manifold.VectorBundle.FiniteBundleAtlas.Cutoff
 import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Hermitian
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Density
+import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CriticalEmbedding.Infinity
 import TauCeti.Topology.VectorBundle.Trivialization
 
 /-!
-# The elliptic estimate between bundles on `W^{k,p}` without lower-order term
+# Elliptic estimates and regularity between bundles on `W^{k,p}`
 
 Let `M` be a compact manifold modelled on `ℝⁿ`, `μ` a finite measure on `M` with a smooth positive
 density (`TauCeti.HasSmoothPositiveDensity`), and `E`, `F` smooth complex vector bundles over `M`
@@ -52,6 +53,24 @@ smooth section `u`, `u - π u` is a smooth section orthogonal to the kernel with
 so `‖u - π u‖ ≤ C ‖P_k u‖` holds on the smooth sections; both sides are continuous in `u`, and the
 smooth sections are dense in `W^{k,p}(E)`.
 
+Solutions in `W^{k,p}(E)` are as regular as the equation allows, in the number of derivatives and
+in the integrability exponent:
+
+* if `P_k u` lies in `W^{l+d,p}(F)`, then `u` lies in `W^{k+d,p}(E)`;
+* if `u ∈ W^{k,q}(E)` and `P_k u` lies in `W^{l,p}(F)` for `1 < q ≤ p < ∞`, then `u` lies in
+  `W^{k,p}(E)`.
+
+Both follow from a parametrix `Q` of order `-m` with `R = Q ∘ P - 1` of order `-∞`
+(`exists_comp_sub_id_mem_sectionSmoothingPseudodifferentialOperators`, in the namespace
+`TauCeti.IsSectionClassicalElliptic`).
+The extensions of `Q`, `P` and `R` to the `W^{k,p}` spaces compose as the operators do, so
+`u = Q_l (P_k u) - R_k u`. The first term inherits the regularity of `P_k u`, gaining `m` orders,
+and the second lies in `W^{k+r,q}(E)` for every `r`. For `r = n` the critical Sobolev embedding
+`W^{n+k,1}(E) ⊆ W^{k,∞}(E)` (`TauCeti.SobolevSection.exists_continuousLinearMap_top_of_finrank_le`)
+places it in `W^{k,∞}(E) ⊆ W^{k,p}(E)` for every `p`, on the compact manifold `M`.
+Iterating these statements is the bootstrap of nonlinear elliptic equations, in which `P_k u` is a
+nonlinear expression in `u` whose regularity improves with that of `u`.
+
 ## Main results
 
 * `TauCeti.IsSectionClassicalElliptic.exists_norm_ofContMDiffSection_le_of_integral_inner_eq_zero`:
@@ -62,6 +81,12 @@ smooth sections are dense in `W^{k,p}(E)`.
   `u ∈ W^{k,p}(E)` orthogonal to the kernel, when `l + m = k`.
 * `TauCeti.IsSectionClassicalElliptic.ker_sectionWkpExtension`: the kernel of `P_k` is the image of
   the smooth kernel `ker P`, with no measure or metric assumed.
+* `exists_lowerOrdersL_eq_of_sectionWkpExtension_eq_lowerOrdersL` and
+  `exists_lowerOrderL_eq_of_sectionWkpExtension_eq_lowerOrderL`, in the namespace
+  `TauCeti.IsSectionClassicalElliptic`: if `P_k u ∈ W^{l+d,p}(F)`, then `u ∈ W^{k+d,p}(E)`.
+* `exists_ofExponentLEL_eq_of_sectionWkpExtension_eq_ofExponentLEL`, in the namespace
+  `TauCeti.IsSectionClassicalElliptic`: if `u ∈ W^{k,q}(E)` and `P_k u ∈ W^{l,p}(F)` for
+  `1 < q ≤ p < ∞`, then `u ∈ W^{k,p}(E)`.
 
 ## References
 
@@ -69,6 +94,8 @@ smooth sections are dense in `W^{k,p}(E)`.
   (the `H^{s,p}` elliptic estimates).
 * M. E. Taylor, *Partial Differential Equations I*, 2nd ed., Springer, 2011, Chapter 5, §§1 and 9
   (the elliptic estimate on the orthogonal complement of the kernel on a compact manifold).
+* M. Taylor, *Pseudodifferential Operators: Four Lectures at MSRI* (2008), Lecture II,
+  (5.1)–(5.8) (the parametrix bootstrap of regularity for nonlinear elliptic equations).
 -/
 
 public section
@@ -287,5 +314,113 @@ theorem ker_sectionWkpExtension
       sectionWkpExtension_ofContMDiffSection A B hP hp hp_top hkl.le,
       LinearMap.mem_ker.1 (Submodule.restrictScalars_mem ℝ _ _ |>.1 hv)]
     simp
+
+
+/-- **The parametrix identity on `W^{k,p}`.** Let `Q : Γ(F) → Γ(E)` be a classical
+pseudodifferential operator of order `-m` with `R = Q ∘ P - 1` of order `-d`. For `1 < p < ∞` and
+`l + m = k`, every `u ∈ W^{k,p}(E)` is `Q_l (P_k u) - R_k u`, where the `W^{k+d,p}` element `R_k u`
+is read in `W^{k,p}`. -/
+private theorem sectionWkpExtension_sub_lowerOrdersL_eq
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
+    {Q : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯}
+    (hQ : Q ∈ sectionClassicalPseudodifferentialOperators (-m)) (d : ℕ)
+    (hR : Q ∘ₗ P - LinearMap.id ∈ sectionClassicalPseudodifferentialOperators (-d))
+    (hp : 1 < p) (hp_top : p ≠ ⊤) {k l : ℕ} (hkl : l + m = k) (u : SobolevSection A volume p k) :
+    sectionWkpExtension B A Q l k (sectionWkpExtension A B P k l u) -
+        A.sectionChartData.lowerOrdersL volume p k d
+          (sectionWkpExtension A A (Q ∘ₗ P - LinearMap.id) k (k + d) u) = u := by
+  have hQP : Q ∘ₗ P ∈ sectionClassicalPseudodifferentialOperators 0 := by
+    simpa using comp_mem_sectionClassicalPseudodifferentialOperators hQ hP
+  rw [sectionWkpExtension_comp_apply A B A hQ hP hp hp_top hkl.le (by linarith),
+    lowerOrdersL_sectionWkpExtension_apply A A hR hp hp_top d (by push_cast; linarith),
+    sectionWkpExtension_sub A A hQP id_mem_sectionClassicalPseudodifferentialOperators hp hp_top
+      (by simp), sectionWkpExtension_id A hp hp_top]
+  simp
+
+/-- **Elliptic regularity on `W^{k,p}`: gaining derivatives.** On a compact manifold, let
+`P : Γ(E) → Γ(F)` be an elliptic classical pseudodifferential operator of order `m`, let
+`1 < p < ∞`, and let `l + m = k` for natural numbers `k`, `l`. If `u ∈ W^{k,p}(E)` and
+`P_k u ∈ W^{l,p}(F)` lies in `W^{l+d,p}(F)`, that is, it is `g ∈ W^{l+d,p}(F)` with its `d`
+highest derivatives forgotten, then `u` lies in `W^{k+d,p}(E)`: it is some `u' ∈ W^{k+d,p}(E)` with
+its `d` highest derivatives forgotten, and `P_{k+d} u' = g`. Here
+`P_k : W^{k,p}(E) → W^{l,p}(F)` is the extension of `P` (`TauCeti.sectionWkpExtension`). -/
+theorem exists_lowerOrdersL_eq_of_sectionWkpExtension_eq_lowerOrdersL
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m) (hPe : IsSectionClassicalElliptic m P)
+    (hp : 1 < p) (hp_top : p ≠ ⊤) {k l : ℕ} (hkl : l + m = k) {u : SobolevSection A volume p k}
+    (d : ℕ) {g : SobolevSection B volume p (l + d)}
+    (hu : sectionWkpExtension A B P k l u = B.sectionChartData.lowerOrdersL volume p l d g) :
+    ∃ u' : SobolevSection A volume p (k + d),
+      A.sectionChartData.lowerOrdersL volume p k d u' = u ∧
+        sectionWkpExtension A B P (k + d) (l + d) u' = g := by
+  have := A.compactSpace
+  -- A parametrix `Q` with `R = Q ∘ P - 1` of order `-∞`, hence of order `-d`: then
+  -- `u = Q_l (P_k u) - R_k u = Q_l g - R_k u` with both terms in `W^{k+d,p}(E)`.
+  obtain ⟨Q, hQ, -, hQP⟩ :=
+    hPe.exists_comp_sub_id_mem_sectionSmoothingPseudodifferentialOperators hP
+  have hR :=
+    sectionSmoothingPseudodifferentialOperators_le_sectionClassicalPseudodifferentialOperators
+      (-((d : ℕ) : ℝ)) hQP
+  have hu' : A.sectionChartData.lowerOrdersL volume p k d
+      (sectionWkpExtension B A Q (l + d) (k + d) g -
+        sectionWkpExtension A A (Q ∘ₗ P - LinearMap.id) k (k + d) u) = u := by
+    rw [map_sub, lowerOrdersL_sectionWkpExtension_apply B A hQ hp hp_top d (by push_cast; linarith),
+      ← sectionWkpExtension_lowerOrdersL_apply B A hQ hp hp_top d (by linarith), ← hu]
+    exact sectionWkpExtension_sub_lowerOrdersL_eq A B hP hQ d hR hp hp_top hkl u
+  refine ⟨_, hu', B.sectionChartData.lowerOrdersL_injective volume p l d ?_⟩
+  rw [lowerOrdersL_sectionWkpExtension_apply A B hP hp hp_top d (by push_cast; linarith),
+    ← sectionWkpExtension_lowerOrdersL_apply A B hP hp hp_top d hkl.le, hu', hu]
+
+/-- **Elliptic regularity on `W^{k,p}`: gaining one derivative.** On a compact manifold, let
+`P : Γ(E) → Γ(F)` be an elliptic classical pseudodifferential operator of order `m`, let
+`1 < p < ∞`, and let `l + m = k` for natural numbers `k`, `l`. If `u ∈ W^{k,p}(E)` and
+`P_k u ∈ W^{l,p}(F)` lies in `W^{l+1,p}(F)`, that is, it is `g ∈ W^{l+1,p}(F)` with its highest
+derivative forgotten, then `u` lies in `W^{k+1,p}(E)`: it is some `u' ∈ W^{k+1,p}(E)` with its
+highest derivative forgotten, and `P_{k+1} u' = g`. This is the case `d = 1` of
+`exists_lowerOrdersL_eq_of_sectionWkpExtension_eq_lowerOrdersL`. -/
+theorem exists_lowerOrderL_eq_of_sectionWkpExtension_eq_lowerOrderL
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m) (hPe : IsSectionClassicalElliptic m P)
+    (hp : 1 < p) (hp_top : p ≠ ⊤) {k l : ℕ} (hkl : l + m = k) {u : SobolevSection A volume p k}
+    {g : SobolevSection B volume p (l + 1)}
+    (hu : sectionWkpExtension A B P k l u = B.sectionChartData.lowerOrderL volume p l g) :
+    ∃ u' : SobolevSection A volume p (k + 1), A.sectionChartData.lowerOrderL volume p k u' = u ∧
+      sectionWkpExtension A B P (k + 1) (l + 1) u' = g := by
+  rw [← SectionChartData.lowerOrdersL_one] at hu ⊢
+  exact exists_lowerOrdersL_eq_of_sectionWkpExtension_eq_lowerOrdersL A B hP hPe hp hp_top hkl 1 hu
+
+/-- **Elliptic regularity on `W^{k,p}`: gaining integrability.** On a compact manifold, let
+`P : Γ(E) → Γ(F)` be an elliptic classical pseudodifferential operator of order `m`, let
+`1 < q ≤ p < ∞`, and let `l + m = k` for natural numbers `k`, `l`. If `u ∈ W^{k,q}(E)` and
+`P_k u ∈ W^{l,q}(F)` lies in `W^{l,p}(F)`, that is, it is `g ∈ W^{l,p}(F)` read in `W^{l,q}(F)`,
+then `u` lies in `W^{k,p}(E)`: it is some `u' ∈ W^{k,p}(E)` read in `W^{k,q}(E)`, and `P_k u' = g`.
+Here `P_k` is the extension of `P` (`TauCeti.sectionWkpExtension`) at the respective exponent. -/
+theorem exists_ofExponentLEL_eq_of_sectionWkpExtension_eq_ofExponentLEL
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m) (hPe : IsSectionClassicalElliptic m P)
+    {q : ℝ≥0∞} [Fact (1 ≤ q)] (hq : 1 < q) (hqp : q ≤ p) (hp_top : p ≠ ⊤) {k l : ℕ}
+    (hkl : l + m = k) {u : SobolevSection A volume q k} {g : SobolevSection B volume p l}
+    (hu : sectionWkpExtension A B P k l u = B.sectionChartData.ofExponentLEL volume l hqp g) :
+    ∃ u' : SobolevSection A volume p k, A.sectionChartData.ofExponentLEL volume k hqp u' = u ∧
+      sectionWkpExtension A B P k l u' = g := by
+  have := A.compactSpace
+  have hq_top : q ≠ ⊤ := ne_top_of_le_ne_top hp_top hqp
+  -- A parametrix `Q` with `R = Q ∘ P - 1` of order `-∞`, hence of order `-n`.
+  obtain ⟨Q, hQ, -, hQP⟩ :=
+    hPe.exists_comp_sub_id_mem_sectionSmoothingPseudodifferentialOperators hP
+  have hR :=
+    sectionSmoothingPseudodifferentialOperators_le_sectionClassicalPseudodifferentialOperators
+      (-((n : ℕ) : ℝ)) hQP
+  -- The critical Sobolev embedding gives `W^{k+n,q}(E) ⊆ W^{k,∞}(E) ⊆ W^{k,p}(E)`.
+  obtain ⟨S, hS⟩ :=
+    SobolevSection.exists_continuousLinearMap_ofExponentLEL_eq_lowerOrdersL_of_finrank_le (A := A)
+      (k := n) (by simp) k hqp
+  -- `u = Q_l (P_k u) - R_k u = Q_l g - R_k u`, where `R_k u` lies in
+  -- `W^{k+n,q}(E) ⊆ W^{k,p}(E)`.
+  have hu' : A.sectionChartData.ofExponentLEL volume k hqp
+      (sectionWkpExtension B A Q l k g -
+        S (sectionWkpExtension A A (Q ∘ₗ P - LinearMap.id) k (k + n) u)) = u := by
+    rw [map_sub, hS, ofExponentLEL_sectionWkpExtension_apply B A hQ hq hp_top hqp (by linarith),
+      ← hu]
+    exact sectionWkpExtension_sub_lowerOrdersL_eq A B hP hQ n hR hq hq_top hkl u
+  refine ⟨_, hu', SectionChartData.ofExponentLEL_injective (C := B.sectionChartData) hqp ?_⟩
+  rw [ofExponentLEL_sectionWkpExtension_apply A B hP hq hp_top hqp hkl.le, hu', hu]
 
 end TauCeti.IsSectionClassicalElliptic

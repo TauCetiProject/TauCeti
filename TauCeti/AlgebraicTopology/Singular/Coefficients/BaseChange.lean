@@ -37,6 +37,12 @@ determinant (`TopCat.det_id_sub_singularHomologyMap_eq_algebraMap`). Since `ℤ 
 injective, the two determinants vanish together. This is how an integral determinant condition
 on the monodromy of a mapping torus is compared with its rational or real first Betti number.
 
+When moreover `R → S` is injective and `Hₙ(Y; R)` is flat, for instance free, base change to `S`
+loses nothing about maps into `Y`: two continuous maps `f g : X ⟶ Y` induce the same map on
+`Hₙ(-; S)` exactly when they induce the same map on `Hₙ(-; R)`
+(`TopCat.singularHomologyMap_eq_iff_of_flat`). For `ℤ → ℝ` this compares the actions of
+self-maps on integral and on real homology when the integral homology is torsion-free.
+
 ## Main declarations
 
 * `TopCat.singularHomologyBaseChangeEquiv`: `S ⊗[R] Hₙ(X; R) ≃ₗ[S] Hₙ(X; S)` for a flat
@@ -44,6 +50,8 @@ on the monodromy of a mapping torus is compared with its rational or real first 
 * `TopCat.singularHomologyBaseChangeEquiv_baseChange`: its naturality in `X`.
 * `TopCat.det_id_sub_singularHomologyMap_eq_algebraMap`: for a self-map `f` and `Hₙ(X; R)` free,
   `det (𝟙 - f_*)` over `S` is the image of `det (𝟙 - f_*)` over `R`.
+* `TopCat.singularHomologyMap_eq_iff_of_flat`: for `R → S` injective and `Hₙ(Y; R)` flat, two
+  maps into `Y` agree on `Hₙ(-; S)` exactly when they agree on `Hₙ(-; R)`.
 
 ## References
 
@@ -145,5 +153,28 @@ theorem det_id_sub_singularHomologyMap_eq_algebraMap {X : TopCat.{w}} (f : X ⟶
     have := Module.Finite.equiv e.symm
     have := Module.Finite.finite_basis (Algebra.TensorProduct.basis S b)
     exact Module.Finite.of_basis b
+
+/-- **Flat base change detects equality of induced maps.** Let `S` be a flat `R`-algebra with
+`R → S` injective, such as `ℝ` over `ℤ`, and suppose `Hₙ(Y; R)` is a flat `R`-module, for
+instance a free one. Then two continuous maps `f g : X ⟶ Y` induce the same map
+`Hₙ(X; S) → Hₙ(Y; S)` exactly when they induce the same map `Hₙ(X; R) → Hₙ(Y; R)`. -/
+theorem singularHomologyMap_eq_iff_of_flat [FaithfulSMul R S] {X Y : TopCat.{w}} (f g : X ⟶ Y)
+    (n : ℕ)
+    [Module.Flat R (((singularHomologyFunctor (ModuleCat.{w} R) n).obj (ModuleCat.of R R)).obj Y)] :
+    ((singularHomologyFunctor (ModuleCat.{w} S) n).obj (ModuleCat.of S S)).map f =
+        ((singularHomologyFunctor (ModuleCat.{w} S) n).obj (ModuleCat.of S S)).map g ↔
+      ((singularHomologyFunctor (ModuleCat.{w} R) n).obj (ModuleCat.of R R)).map f =
+        ((singularHomologyFunctor (ModuleCat.{w} R) n).obj (ModuleCat.of R R)).map g := by
+  set eX := singularHomologyBaseChangeEquiv R S X n
+  set eY := singularHomologyBaseChangeEquiv R S Y n
+  refine ⟨fun h ↦ ModuleCat.hom_ext ?_, fun h ↦ ModuleCat.hom_ext ?_⟩
+  · -- The base changes of `f_*` and `g_*` agree, and base change to `S` is injective on maps
+    -- into the flat module `Hₙ(Y; R)`.
+    refine (LinearMap.baseChange_inj R _ S).1 (LinearMap.ext fun x ↦ eY.injective ?_)
+    rw [singularHomologyBaseChangeEquiv_baseChange, singularHomologyBaseChangeEquiv_baseChange, h]
+  · refine LinearMap.ext fun y ↦ ?_
+    obtain ⟨x, rfl⟩ := eX.surjective y
+    rw [← singularHomologyBaseChangeEquiv_baseChange, ← singularHomologyBaseChangeEquiv_baseChange,
+      h]
 
 end TopCat

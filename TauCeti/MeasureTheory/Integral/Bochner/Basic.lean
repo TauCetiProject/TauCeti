@@ -30,6 +30,11 @@ for set and probability integrals.
 * `MeasureTheory.integral_comp_comm_of_addMonoidHomClass` is the same statement for a bundled
   continuous additive homomorphism of any class.
 
+## Completeness
+
+* `MeasureTheory.completeSpace_of_integral_ne_zero`: a nonzero Bochner integral forces the target
+  space to be complete.
+
 ## Bounded multipliers
 
 * `MeasureTheory.norm_integral_smul_le_of_support_subset`: a multiplier `g` bounded by `K` on a
@@ -237,6 +242,13 @@ theorem MeasureTheory.norm_integral_smul_le_of_support_subset {α 𝕜 E : Type*
     (ae_of_all _ (TauCeti.norm_smul_le_mul_norm_of_support_subset hsupp hK))
 
 namespace MeasureTheory
+
+/-- A Bochner integral with a nonzero value forces the target space to be complete, since the
+Bochner integral vanishes on an incomplete space. -/
+theorem completeSpace_of_integral_ne_zero {α E : Type*} [MeasurableSpace α]
+    [NormedAddCommGroup E] [NormedSpace ℝ E] {μ : Measure α} {f : α → E}
+    (h : ∫ x, f x ∂μ ≠ 0) : CompleteSpace E :=
+  by_contra fun hE ↦ h (integral_of_not_completeSpace hE)
 
 /-- An almost-everywhere real upper bound for a nonnegative extended-valued function plus an
 integrable real function also bounds the sum of their integrals under a probability measure. -/

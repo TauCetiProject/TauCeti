@@ -11,6 +11,7 @@ public import TauCeti.LinearAlgebra.Matrix.ProjectiveSpecialLinearGroup.FinTwo
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Extended
 public import Mathlib.Algebra.Group.Action.Sum
 public import TauCeti.Topology.Compactification.OnePoint.ProjectiveLine
+import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Transvection.FinTwo
 
 /-!
 # Projective translations of the upper half-plane
@@ -20,7 +21,8 @@ parabolic stabilizers with the translations used in cusp coordinates.
 
 ## Main results
 
-* `TauCeti.UpperHalfPlane.upperRightHom_smul`: `upperRightHom x` acts as `z ↦ x + z`.
+* `TauCeti.UpperHalfPlane.upperRightHom_smul`: `upperRightHom x` acts as `z ↦ x + z`, the
+  `PSL(2, ℝ)` form of Mathlib's `UpperHalfPlane.upperRightHom_smul`.
 * `TauCeti.UpperHalfPlane.psl2zToPSL2R_T`: the image of `T` in `PSL(2, ℝ)` is the translation
   `z ↦ z + 1`, and `TauCeti.UpperHalfPlane.sl2zToPSL2R_T_zpow` that of `T ^ n` the translation
   `z ↦ z + n`.
@@ -44,10 +46,9 @@ namespace TauCeti.UpperHalfPlane
 /-- The projective upper unipotent matrix acts by real translation. -/
 @[simp]
 theorem upperRightHom_smul (x : ℝ) (z : ℍ) : upperRightHom x • z = x +ᵥ z := by
-  rw [upperRightHom_apply, pslMk_smul]
-  apply UpperHalfPlane.coe_injective
-  rw [coe_specialLinearGroup_apply]
-  simp [Matrix.SpecialLinearGroup.transvection_coe, coe_vadd, add_comm]
+  rw [upperRightHom_apply, pslMk_smul, MulAction.compHom_smul_def,
+    Matrix.SpecialLinearGroup.mapGL_transvection_zero_one, Algebra.algebraMap_self_apply,
+    _root_.UpperHalfPlane.upperRightHom_smul]
 
 /-- The image of `T` in `PSL(2, ℝ)` is the translation `z ↦ z + 1`. -/
 theorem psl2zToPSL2R_T :

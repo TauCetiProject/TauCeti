@@ -136,6 +136,28 @@ theorem harmonicAt_iff_laplacian_mulVec_apply_eq_zero :
 theorem isSymm_laplacian : N.laplacian.IsSymm :=
   WeightedGraph.isSymm_laplacian (IsSymm.ext fun x y => by simp [N.symm x y])
 
+/-- The currents that a potential sends out of all the vertices sum to `0`: the entries of the
+Laplacian of any potential sum to `0`. -/
+@[simp]
+theorem sum_laplacian_mulVec_apply (f : V → ℝ) : ∑ x, (N.laplacian *ᵥ f) x = 0 := by
+  rw [← one_dotProduct, dotProduct_mulVec, ← mulVec_transpose, N.isSymm_laplacian.eq,
+    laplacian_mulVec_one, zero_dotProduct]
+
+/-- If the Laplacian of a potential `f` agrees with `w` away from one vertex `z` and the entries of
+`w` sum to `0`, then the Laplacian of `f` is `w`: the current leaving `z` is forced by
+`TauCeti.ElectricalNetwork.sum_laplacian_mulVec_apply`. -/
+theorem laplacian_mulVec_eq_of_forall_ne {w : V → ℝ} (z : V)
+    (hoff : ∀ x ≠ z, (N.laplacian *ᵥ f) x = w x) (hw : ∑ x, w x = 0) :
+    N.laplacian *ᵥ f = w := by
+  funext x
+  rcases eq_or_ne x z with rfl | hx
+  · have hsum : ∑ y, (N.laplacian *ᵥ f) y = ∑ y, w y := by
+      rw [N.sum_laplacian_mulVec_apply, hw]
+    rw [← add_sum_erase _ _ (mem_univ x), ← add_sum_erase _ _ (mem_univ x),
+      sum_congr rfl fun y hy => hoff y (ne_of_mem_erase hy)] at hsum
+    exact add_right_cancel hsum
+  · exact hoff x hx
+
 /-- Scaling all conductances by `c` scales the Laplacian by the same factor. -/
 @[simp]
 theorem laplacian_reweight_const (c : ℝ≥0) :
@@ -393,21 +415,9 @@ theorem effResistance_nonneg (a z : V) : 0 ≤ N.effResistance a z := by
 `δ_a - δ_z`. For `a = z` both sides are `0`. -/
 theorem laplacian_mulVec_voltage (hN : N.graph.Preconnected) (a z : V) :
     N.laplacian *ᵥ N.voltage a z = Pi.single a 1 - Pi.single z 1 := by
-  set w : V → ℝ := Pi.single a 1 - Pi.single z 1
-  have hoff (x : V) (hx : x ≠ z) : (N.laplacian *ᵥ N.voltage a z) x = w x := by
-    rw [N.laplacian_mulVec_voltage_apply hN hx]
-    simp [w, Pi.single_apply, hx]
-  -- The entries of the Laplacian of a potential sum to `0`, as do those of `δ_a - δ_z`.
-  have hsum : ∑ x, (N.laplacian *ᵥ N.voltage a z) x = ∑ x, w x := by
-    rw [← one_dotProduct, dotProduct_mulVec, ← mulVec_transpose, N.isSymm_laplacian.eq,
-      laplacian_mulVec_one, zero_dotProduct]
-    simp [w, sum_sub_distrib]
-  funext x
-  rcases eq_or_ne x z with rfl | hx
-  · rw [← add_sum_erase _ _ (mem_univ x), ← add_sum_erase _ _ (mem_univ x),
-      sum_congr rfl fun y hy => hoff y (ne_of_mem_erase hy)] at hsum
-    exact add_right_cancel hsum
-  · exact hoff x hx
+  refine N.laplacian_mulVec_eq_of_forall_ne z (fun x hx => ?_) (by simp [sum_sub_distrib])
+  rw [N.laplacian_mulVec_voltage_apply hN hx]
+  simp [Pi.single_apply, hx]
 
 /-- The voltage of a unit current from `a` to `z` is nonnegative. -/
 theorem voltage_nonneg (a z x : V) : 0 ≤ N.voltage a z x := by

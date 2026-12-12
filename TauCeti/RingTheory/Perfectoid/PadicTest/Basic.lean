@@ -42,7 +42,9 @@ the tilt of the base (`TauCeti.PadicTest.tilt`). For a `PreTilt R p`-algebra `b`
 of a test is `T = S[1/p]` (`TauCeti.PadicTest.GenericRing`), a localization of a test ring,
 hence a test ring (by `TauCeti.IsTestRing.localization`), and localization at `p` is
 functorial in the test (`TauCeti.PadicTest.genericFunctor`), with canonical natural transformation
-`TauCeti.PadicTest.algToGeneric : algFunctor ⟶ genericFunctor`. Since `p` is a non-zero-divisor
+`TauCeti.PadicTest.algToGeneric : algFunctor ⟶ genericFunctor` and localized structure map
+`TauCeti.PadicTest.genericStructureMap : Localization.Away (p : R) →+* c.GenericRing`. Since `p`
+is a non-zero-divisor
 on `S` (`TauCeti.PadicTest.natCast_mem_nonZeroDivisors_prodRing`), the localization map `S → T` is
 injective (`TauCeti.PadicTest.algebraMap_genericRing_injective`), and `genericRingMap` preserves
 surjectivity and injectivity and extends kernels
@@ -486,6 +488,35 @@ omit [Fact ¬IsUnit (p : R)] in
 theorem algToGeneric_app_apply (x : c.ProdRing) :
     (algToGeneric (p := p) (R := R)).app c x = algebraMap c.ProdRing c.GenericRing x :=
   (rfl)
+
+omit [Fact ¬IsUnit (p : R)] in
+/-- The canonical ring homomorphism `R[1/p] →+* c.GenericRing` for a `p`-adic test `c`, induced by
+the structure map `R →+* c.GenericRing` sending `p` to a unit. -/
+noncomputable def genericStructureMap : Localization.Away (p : R) →+* c.GenericRing :=
+  IsLocalization.Away.lift (p : R) (g := algebraMap R c.GenericRing) <| by
+    rw [map_natCast, ← map_natCast (algebraMap c.ProdRing c.GenericRing)]
+    exact IsLocalization.Away.algebraMap_isUnit (p : c.ProdRing)
+
+omit [Fact ¬IsUnit (p : R)] in
+/-- On `R`, `genericStructureMap` agrees with `algebraMap R c.GenericRing`. -/
+@[simp]
+theorem genericStructureMap_algebraMap (r : R) :
+    c.genericStructureMap (algebraMap R (Localization.Away (p : R)) r) =
+      algebraMap R c.GenericRing r :=
+  IsLocalization.Away.lift_eq (p : R) _ r
+
+omit [Fact ¬IsUnit (p : R)] in
+/-- Every morphism of `p`-adic tests commutes with `genericStructureMap`. -/
+@[simp]
+theorem genericRingMap_genericStructureMap {d : PadicTest p R} (f : c ⟶ d)
+    (x : Localization.Away (p : R)) :
+    genericRingMap (c := c) f (c.genericStructureMap x) = d.genericStructureMap x := by
+  have h : (genericRingMap (c := c) f).toRingHom.comp c.genericStructureMap =
+      d.genericStructureMap := by
+    apply IsLocalization.ringHom_ext (Submonoid.powers (p : R))
+    ext r
+    simp [AlgHom.commutes]
+  exact RingHom.congr_fun h x
 
 end PadicTest
 

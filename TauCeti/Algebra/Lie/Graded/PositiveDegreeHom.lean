@@ -30,6 +30,9 @@ order, independently of the chosen modulus.
 Adapted from `Mei/Algebra/Lie/Graded/PositiveDegreeHom.lean` in
 [yuma-mizuno-lean/Mei](https://github.com/yuma-mizuno-lean/Mei), commit
 `a79c57178cc83666fc244ca6e6eeaa722e9b8bc7` (Apache 2.0).
+The scaled truncation comparison is adapted from `Mei/Algebra/Lie/BCH/ChangeDegree.lean` in the
+same repository, commit `b8e87a259d4a511370e5f8365cc9bc604614d979` (Apache 2.0).
+Original notice: Copyright (c) 2026 Mei contributors. All rights reserved. Authors: Codex, Claude.
 -/
 
 public section
@@ -89,10 +92,21 @@ theorem ext {f g : GradedLieHom T ℒ ℳ} (h : ∀ x, f x = g x) : f = g :=
 theorem map_lie (f : GradedLieHom T ℒ ℳ) (x y : L) :
     f ⁅x, y⁆ = ⁅f x, f y⁆ := f.toLieHom.map_lie x y
 
-/-- The identity graded Lie homomorphism has identity degree map and modulus. -/
-def id (ℒ : N → Submodule R L) : GradedLieHom (PositiveDegreeMap.id d) ℒ ℒ where
+/-- Inclusion of the homogeneous pieces gives a graded Lie map with the identity
+underlying Lie map and degree map. -/
+def ofLE {ℳ : N → Submodule R L} (h : ℒ ≤ ℳ) :
+    GradedLieHom (PositiveDegreeMap.id d) ℒ ℳ where
   toLieHom := LieHom.id
-  map_mem hx := by simpa only [LieHom.id_apply, PositiveDegreeMap.id_apply] using hx
+  map_mem {n x} hx := by simpa only [LieHom.id_apply, PositiveDegreeMap.id_apply] using h n hx
+
+/-- Inclusion of the homogeneous pieces acts as the identity on the underlying Lie algebra. -/
+@[simp]
+theorem ofLE_apply {ℳ : N → Submodule R L} (h : ℒ ≤ ℳ) (x : L) :
+    ofLE (d := d) h x = x := (rfl)
+
+/-- The identity graded Lie homomorphism has identity degree map and modulus. -/
+def id (ℒ : N → Submodule R L) : GradedLieHom (PositiveDegreeMap.id d) ℒ ℒ :=
+  ofLE le_rfl
 
 @[simp]
 theorem id_apply (x : L) : id (d := d) ℒ x = x := (rfl)
@@ -344,4 +358,22 @@ theorem truncatedMap_truncation (k : ℕ) :
   simp [LieIdeal.mkQ_apply]
 
 end GradedLieHom
+
+namespace PositiveDegrees
+
+variable {N R L : Type*} [AddCommMonoid N] [DecidableEq N] [CommRing R] [LieRing L]
+  [LieAlgebra R L] (d : PositiveDegrees N) (ℒ : N → Submodule R L)
+  [GradedLieAlgebra ℒ] [IsPositiveGrading d ℒ] (c : ℕ) [NeZero c]
+
+/-- At the matching orders, the truncated change-of-degree map is the Lie equivalence
+of the original and scaled truncations. -/
+theorem truncatedMap_changeDegree_scale (k : ℕ) :
+    (GradedLieHom.changeDegree d (d.scale c) (d.scale_monoid c).symm ℒ).truncatedMap k
+      (PositiveDegreeMap.changeDegree_self_scale_modulus_le d c k) =
+      (d.truncatedScaleEquiv ℒ c k).toLieHom := by
+  apply (d.degreeIdeal ℒ (k / c)).lieHom_qext
+  intro x
+  simp [LieIdeal.mkQ_apply]
+
+end PositiveDegrees
 end TauCeti

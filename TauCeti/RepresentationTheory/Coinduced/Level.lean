@@ -15,6 +15,8 @@ Let `φ : H →* G` and let `ρ` be a representation of `H` on `V`. A coinduced 
 `f (φ h * g) = ρ h (f g)`. In the character weight space for a subgroup `K` it also satisfies
 `f (g * k) = χ k • f g`. Thus its values at representatives of `φ(H) \ G / K` determine it.
 Evaluation gives a linear injection into one copy of `V` for each double coset.
+Conversely, `Representation.sum_apply_mem_coindV` builds coinduced functions from `V`: if
+`h ∈ S g` exactly when `g⁻¹ * (φ h * r) ∈ K`, then `g ↦ ∑ h ∈ S g, ρ h v` lies in `coindV φ ρ`.
 The finite-dimensional consequences are in
 `TauCeti.RepresentationTheory.Coinduced.FiniteLevel`.
 
@@ -30,6 +32,10 @@ algebraic modular forms of character level.
   `grh/src/Lib/Adelic/AutomorphicForms/HeckeEigenforms.lean`
   (`New.finite_levelSpace_smoothFormRep`). The finiteness statement follows this source;
   the proof here uses Mathlib's coinduction and the existing character weight spaces.
+* `Representation.sum_apply_mem_coindV` is ported from a helper of `New.trace_eq_weighted_sum`
+  in `src/Lib/Shimura/TraceFormula/DefiniteTrace.lean` of the community Riemann hypothesis
+  repository (https://github.com/leanprover-community/riemann-hypothesis, revision `bc0e48a9c6`,
+  Apache 2.0, descending from grh-lean).
 -/
 
 public section
@@ -85,5 +91,24 @@ theorem weightSpaceCoindEval_injective
   exact weightSpace_coind_ext ρ φ χ c hc fun q ↦ congrFun hfg q
 
 end Evaluation
+
+section Sum
+
+variable {R H G V : Type*} [CommSemiring R] [Group H] [Group G] [AddCommMonoid V] [Module R V]
+  {φ : H →* G} {ρ : Representation R H V} {K : Subgroup G}
+
+/-- Let `S g` be finite sets of elements of `H` with `h ∈ S g ↔ g⁻¹ * (φ h * r) ∈ K`. Then for
+every `v ∈ V` the function `g ↦ ∑ h ∈ S g, ρ h v` is equivariant along `φ`. -/
+theorem sum_apply_mem_coindV (r : G) (S : G → Finset H)
+    (h_mem_S : ∀ (g : G) (h : H), h ∈ S g ↔ g⁻¹ * (φ h * r) ∈ K) (v : V) :
+    (fun g ↦ ∑ h ∈ S g, ρ h v) ∈ coindV φ ρ := by
+  intro h g
+  rw [map_sum]
+  -- left multiplication by `h⁻¹` matches `S (φ h * g)` with `S g`
+  refine Finset.sum_equiv (.mulLeft h⁻¹) (fun δ ↦ ?_) (fun δ _ ↦ ?_)
+  · simp only [Equiv.coe_mulLeft, h_mem_S, map_mul, map_inv, mul_inv_rev, mul_assoc]
+  · rw [Equiv.coe_mulLeft, map_mul, mul_apply_eq_comp, self_inv_apply]
+
+end Sum
 
 end Representation

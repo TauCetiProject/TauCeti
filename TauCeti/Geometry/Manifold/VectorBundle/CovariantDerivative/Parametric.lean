@@ -193,8 +193,7 @@ theorem hasDerivAt_covariantDerivative_covariantDerivative_of_hasDerivAt_differe
       (hs.comp x (contMDiffAt_const.prodMk contMDiffAt_id)).mdifferentiableAt one_ne_zero
   have hderiv : ∀ᶠ y in 𝓝 x, deriv (fun s ↦ cov s Z y (Y y)) t = C y (Z y) (Y y) := by
     filter_upwards [hC, hZ] with y hy hZy
-    exact HasDerivAt.deriv (F := E)
-      (hasDerivAt_covariantDerivative_apply_of_hasDerivAt_difference hy hZy (Y y))
+    exact (hasDerivAt_covariantDerivative_apply_of_hasDerivAt_difference hy hZy (Y y)).deriv
   have hreg := (contMDiffAt_deriv_vectorField_of_contMDiffAt
     (W := fun s y ↦ cov s Z y (Y y)) hYZ (m := 1) (by norm_num)).mdifferentiableAt one_ne_zero
   -- The outer covariant derivative along `∇ᵗ`, commuted with the parameter derivative ...

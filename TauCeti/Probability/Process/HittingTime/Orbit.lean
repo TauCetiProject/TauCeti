@@ -15,7 +15,7 @@ import Mathlib.Dynamics.PeriodicPts.Lemmas
 /-!
 # Hitting times and successive visits of deterministic iterate and cyclic orbits
 
-This module evaluates `MeasureTheory.hittingAfter` for the coordinate process on `ℕ → β` along
+This module evaluates `Function.hittingAfter` for the coordinate process on `ℕ → β` along
 deterministic trajectories, and the successive visits, return gaps and excursions of the cyclic
 trajectory:
 
@@ -55,7 +55,7 @@ open scoped Classical in
 `Function.minimalPeriod f x` when `x` is a periodic point of `f`, and `⊤` otherwise. -/
 @[simp]
 theorem hittingAfter_one_iterate {β : Type*} (f : β → β) (x : β) :
-    hittingAfter (fun n (w : ℕ → β) => w n) {x} 1 (fun n => f^[n] x) =
+    Function.hittingAfter (fun n => f^[n] x) {x} 1 =
       if x ∈ Function.periodicPts f then (Function.minimalPeriod f x : WithTop ℕ) else ⊤ := by
   have hex :
       (∃ j : ℕ, 1 ≤ j ∧ f^[j] x ∈ ({x} : Set β)) ↔ x ∈ Function.periodicPts f := by
@@ -65,8 +65,7 @@ theorem hittingAfter_one_iterate {β : Type*} (f : β → β) (x : β) :
       {n : ℕ | 0 < n ∧ Function.IsPeriodicPt f n x} := by
     ext i
     simp [Nat.pos_iff_ne_zero, Nat.one_le_iff_ne_zero, Function.IsPeriodicPt, Function.IsFixedPt]
-  rw [hittingAfter_def]
-  dsimp only
+  rw [Function.hittingAfter_def]
   by_cases hx : x ∈ Function.periodicPts f
   · rw [ite_eq_left (hex.mpr hx), ite_eq_left hx, hset,
       ← Function.minimalPeriod_eq_sInf_n_pos_IsPeriodicPt]
@@ -77,13 +76,13 @@ theorem hittingAfter_one_iterate {β : Type*} (f : β → β) (x : β) :
 `(y - x).val`. -/
 @[simp]
 theorem hittingAfter_zero_add_natCast {n : ℕ} [NeZero n] (x y : Fin n) :
-    hittingAfter (fun k (ω : ℕ → Fin n) => ω k) {y} 0 (fun k : ℕ => x + (k : Fin n)) =
+    Function.hittingAfter (fun k : ℕ => x + (k : Fin n)) {y} 0 =
       ((y - x).val : WithTop ℕ) := by
-  refine le_antisymm (hittingAfter_le_of_mem (Nat.zero_le _) (by simp)) ?_
+  refine le_antisymm (Function.hittingAfter_le_of_mem (Nat.zero_le _) (by simp)) ?_
   by_contra hlt
   rw [not_le] at hlt
   obtain ⟨j, ⟨_, hjlt⟩, hmem⟩ :=
-    hittingAfter_lt_iff.mp (Nat.cast_withTop (y - x).val ▸ hlt)
+    Function.hittingAfter_lt_iff.mp (Nat.cast_withTop (y - x).val ▸ hlt)
   rw [Set.mem_singleton_iff] at hmem
   have hjeq : (j : Fin n) = y - x := eq_sub_iff_add_eq'.mpr hmem
   have hjval : (j : Fin n).val = j := Nat.mod_eq_of_lt (hjlt.trans (y - x).isLt)
@@ -93,7 +92,7 @@ theorem hittingAfter_zero_add_natCast {n : ℕ} [NeZero n] (x y : Fin n) :
 `n` when `y = x`, and `(y - x).val` when `y ≠ x`. -/
 @[simp]
 theorem hittingAfter_one_add_natCast {n : ℕ} [NeZero n] (x y : Fin n) :
-    hittingAfter (fun k (ω : ℕ → Fin n) => ω k) {y} 1 (fun k : ℕ => x + (k : Fin n)) =
+    Function.hittingAfter (fun k : ℕ => x + (k : Fin n)) {y} 1 =
       if y = x then (n : WithTop ℕ) else ((y - x).val : WithTop ℕ) := by
   by_cases hyx : y = x
   · subst hyx
@@ -114,8 +113,9 @@ theorem hittingAfter_one_add_natCast {n : ℕ} [NeZero n] (x y : Fin n) :
   · rw [ite_eq_right hyx]
     have h1 : 1 ≤ (y - x).val :=
       Nat.one_le_iff_ne_zero.mpr (Fin.val_ne_zero_iff.mpr (sub_ne_zero.mpr hyx))
-    exact le_antisymm (hittingAfter_le_of_mem h1 (by simp))
-      (hittingAfter_zero_add_natCast x y ▸ hittingAfter_apply_mono _ {y} _ (Nat.zero_le 1))
+    exact le_antisymm (Function.hittingAfter_le_of_mem h1 (by simp))
+      (hittingAfter_zero_add_natCast x y ▸
+        Function.hittingAfter_start_monotone _ {y} (Nat.zero_le 1))
 
 end MeasureTheory
 

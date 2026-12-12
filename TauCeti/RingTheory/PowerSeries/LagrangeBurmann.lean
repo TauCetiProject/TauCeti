@@ -26,10 +26,14 @@ The Lagrange–Bürmann formula expresses the coefficients of a composite `G(T)`
 * `PowerSeries.constantCoeff_eq_zero_of_eq_X_mul_subst` and
   `PowerSeries.hasSubst_of_eq_X_mul_subst` show that a solution `T` has zero constant coefficient
   and admits substitution.
+* `PowerSeries.derivative_eq_of_eq_X_mul_subst` differentiates the equation:
+  `T' = Φ(T) + X Φ'(T) T'`.
 * `PowerSeries.mk_coeff_mul_pow_mul_one_sub_eq_subst_of_eq_X_mul_subst` gives the
   generating-function identity for `G(T)`.
 * `PowerSeries.coeff_succ_subst_eq_coeff_mul_pow_sub_of_eq_X_mul_subst` gives the coefficient
   of `Xⁿ⁺¹` in `G(T)` as `[Xⁿ⁺¹] G Φⁿ⁺¹ - [Xⁿ] G Φ' Φⁿ`.
+* `PowerSeries.coeff_subst_mul_derivative_of_eq_X_mul_subst` gives the coefficient of `Xⁿ` in
+  `G(T) T'` as `[Xⁿ] G Φⁿ⁺¹`.
 * `PowerSeries.natCast_mul_coeff_subst_eq_coeff_derivative_mul_pow_of_eq_X_mul_subst` gives
   `n [Xⁿ] G(T) = [Xⁿ⁻¹] G' Φⁿ` for `n ≥ 1`.
 * `PowerSeries.natCast_mul_coeff_subst_eq_coeff_succ_one_add_X_mul_pow` gives
@@ -115,6 +119,13 @@ theorem hasSubst_of_eq_X_mul_subst {Φ T : R⟦X⟧}
     (hT : T = X * Φ.subst T) : HasSubst T :=
   .of_constantCoeff_zero' (constantCoeff_eq_zero_of_eq_X_mul_subst hT)
 
+/-- Differentiating `T = X Φ(T)` gives `T' = Φ(T) + X Φ'(T) T'`. -/
+theorem derivative_eq_of_eq_X_mul_subst {Φ T : R⟦X⟧} (hT : T = X * Φ.subst T) :
+    d⁄dX T = Φ.subst T + X * ((d⁄dX Φ).subst T * d⁄dX T) := by
+  have h := congrArg (derivative (R := R)) hT
+  rwa [Derivation.leibniz, derivative_X, derivative_subst (hasSubst_of_eq_X_mul_subst hT),
+    smul_eq_mul, smul_eq_mul, mul_one, add_comm] at h
+
 private theorem coefficientSeries_eq {Φ T : R⟦X⟧} (hT : T = X * Φ.subst T) (G : R⟦X⟧) :
     coefficientSeries Φ G = coefficientSeries Φ 1 * G.subst T := by
   have hS := hasSubst_of_eq_X_mul_subst hT
@@ -175,6 +186,30 @@ theorem coeff_succ_subst_eq_coeff_mul_pow_sub_of_eq_X_mul_subst
   simpa only [map_sub, coeff_succ_X_mul, coefficientSeries, coeff_mk] using
     congrArg (coeff (n + 1)) h.symm
 
+/-- **Lagrange–Bürmann formula against the derivative.** If `T = X Φ(T)`, the coefficient of
+`Xⁿ` in `G(T) T'` is the coefficient of `Xⁿ` in `G Φⁿ⁺¹`. This is the formal form of the residue
+identity `res_w w⁻ⁿ⁻¹ G(T(w)) T'(w) = res_t t⁻ⁿ⁻¹ G(t) Φ(t)ⁿ⁺¹`. -/
+theorem coeff_subst_mul_derivative_of_eq_X_mul_subst {Φ T : R⟦X⟧}
+    (hT : T = X * Φ.subst T) (G : R⟦X⟧) (n : ℕ) :
+    coeff n (G.subst T * d⁄dX T) = coeff n (G * Φ ^ (n + 1)) := by
+  have hS := hasSubst_of_eq_X_mul_subst hT
+  set V : R⟦X⟧ := 1 - X * (d⁄dX Φ).subst T
+  have hV : IsUnit V := by
+    rw [isUnit_iff_constantCoeff]
+    simp [V]
+  -- Differentiating `T = X Φ(T)` gives `T' (1 - X Φ'(T)) = Φ(T)`.
+  have hD : d⁄dX T * V = Φ.subst T := by
+    linear_combination derivative_eq_of_eq_X_mul_subst hT
+  -- Both `G(T) T'` and the series of coefficients of `G Φⁿ⁺¹` give `(G Φ)(T)` after
+  -- multiplication by the unit `1 - X Φ'(T)`.
+  have hM := mk_coeff_mul_pow_mul_one_sub_eq_subst_of_eq_X_mul_subst hT (G * Φ)
+  rw [subst_mul hS] at hM
+  have hEq : G.subst T * d⁄dX T = mk fun n => coeff n (G * Φ * Φ ^ n) :=
+    hV.mul_left_injective (by
+      dsimp only
+      rw [mul_assoc, hD, ← hM])
+  rw [hEq, coeff_mk, mul_assoc, ← pow_succ']
+
 /-- If `T = X Φ(T)`, then `n [Xⁿ] G(T) = [Xⁿ⁻¹] G' Φⁿ` for positive `n`. -/
 theorem natCast_mul_coeff_subst_eq_coeff_derivative_mul_pow_of_eq_X_mul_subst
     {Φ T : R⟦X⟧} (hT : T = X * Φ.subst T) (G : R⟦X⟧) {n : ℕ} (hn : n ≠ 0) :
@@ -183,11 +218,8 @@ theorem natCast_mul_coeff_subst_eq_coeff_derivative_mul_pow_of_eq_X_mul_subst
   let U := 1 - X * (d⁄dX Φ).subst T
   have hU : coefficientSeries Φ 1 * U = 1 := coefficientSeries_one_mul hT
   have hDT : X * (d⁄dX T) * U = T := by
-    have h := congrArg (derivative (R := R)) hT
-    rw [Derivation.leibniz, derivative_X, derivative_subst hS] at h
-    simp only [smul_eq_mul, mul_one] at h
     dsimp [U]
-    linear_combination X * h - hT
+    linear_combination X * derivative_eq_of_eq_X_mul_subst hT - hT
   have hkey : X * d⁄dX (G.subst T) = coefficientSeries Φ (X * d⁄dX G) := by
     rw [derivative_subst hS, coefficientSeries_eq hT, subst_mul hS, subst_X hS]
     linear_combination -(X * (d⁄dX T) * (d⁄dX G).subst T) * hU +

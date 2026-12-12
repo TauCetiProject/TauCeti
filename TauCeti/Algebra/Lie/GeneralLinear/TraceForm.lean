@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Lie.SkewAdjoint
+public import TauCeti.LinearAlgebra.BilinearForm.Restrict
 public import Mathlib.LinearAlgebra.CliffordAlgebra.Basic
 public import Mathlib.LinearAlgebra.Matrix.Trace
 
@@ -53,6 +54,9 @@ algebra with a CAR algebra; none of that is supplied.
 * `TauCeti.traceBilinForm_lieInvariant`: the trace form is invariant, by cyclicity of the trace.
 * `TauCeti.traceBilinForm_nondegenerate`: it is nondegenerate over any commutative semiring, a
   matrix being determined by the traces of its products.
+* `TauCeti.traceBilinForm_restrict_span_range_nondegenerate_iff`: its restriction to the span of
+  a family `v` of matrices is nondegenerate exactly when no nonzero `M` in that span has
+  `trace (M * v i) = 0` for every `i`.
 * `TauCeti.polarBilin_traceQuadraticForm`: the polar form of the trace quadratic form is
   `2 * trace (X * Y)`;
   `TauCeti.polarBilin_traceQuadraticForm_eq_two_smul` is the same statement as an equality of
@@ -137,6 +141,17 @@ variable {R n}
 @[simp]
 theorem traceBilinForm_apply (X Y : Matrix n n R) :
     traceBilinForm R n X Y = (X * Y).trace := (rfl)
+
+/-- **The trace form on the span of a family of matrices**: its restriction to the `R`-span of
+`v` is nondegenerate exactly when no nonzero `M` in that span has `trace (M * v i) = 0` for
+every `i`. This is `LinearMap.BilinForm.IsRefl.restrict_span_range_nondegenerate_iff` for the
+trace form, which is symmetric. -/
+theorem traceBilinForm_restrict_span_range_nondegenerate_iff {ι : Type*}
+    (v : ι → Matrix n n R) :
+    ((traceBilinForm R n).restrict (Submodule.span R (Set.range v))).Nondegenerate ↔
+      ∀ M ∈ Submodule.span R (Set.range v), (∀ i, (M * v i).trace = 0) → M = 0 := by
+  simpa only [traceBilinForm_apply] using
+    (traceBilinForm_isSymm R n).isRefl.restrict_span_range_nondegenerate_iff v
 
 variable [DecidableEq n]
 

@@ -93,7 +93,8 @@ theorem eLpNorm_heatSemigroup_le {p q : ℝ≥0∞} [Fact (1 ≤ p)] (hp : p ≠
 theorem memLp_heatSemigroup {p q : ℝ≥0∞} [Fact (1 ≤ p)] (hp : p ≠ ∞)
     (hpq : p ≤ q) {t : ℝ≥0} (ht : t ≠ 0) (f : Lp F p (volume : Measure E)) :
     MemLp (heatSemigroup hp t f : E → F) q volume :=
-  (eLpNorm_heatSemigroup_le hp hpq ht f).trans_lt (by finiteness)
+  (memLp_iff_eLpNorm_of_ne_zero (zero_lt_one.trans_le ((Fact.out : 1 ≤ p).trans hpq)).ne').2
+    ((eLpNorm_heatSemigroup_le hp hpq ht f).trans_lt (by finiteness))
 
 /-- For every `g ∈ Lᵖ`, the normalized `Lᵠ` norm `t^α ‖e^{tΔ} f‖_q` with
 `α = (d/2)(1/p - 1/q)` is at most `t^α ‖g‖_q + (4π)^(-α) ‖f - g‖_p`. -/
@@ -184,7 +185,8 @@ def heatConvolutionL (hpq : p ≤ q) (t : ℝ) :
   have hr := ENNReal.inv_one_add_inv_sub_inv_spec Fact.out hpq
   have : Fact (1 ≤ (1 + q⁻¹ - p⁻¹)⁻¹) := ⟨hr.1⟩
   if ht : 0 < t then
-    (ContinuousLinearMap.lsmul ℝ ℝ).convolutionLpL volume hr.2.1 ((memLp_heatKernel ht).toLp _)
+    (ContinuousLinearMap.lsmul ℝ ℝ).convolutionLpL volume hr.2.1 ((memLp_heatKernel ht
+      (zero_lt_one.trans_le (Fact.out : 1 ≤ (1 + q⁻¹ - p⁻¹)⁻¹)).ne').toLp _)
   else 0
 
 omit [CompleteSpace F] in
@@ -201,7 +203,8 @@ theorem coeFn_heatConvolutionL (hpq : p ≤ q) (ht : 0 < t) (f : Lp F p (volume 
     heatConvolutionL hpq t f =ᵐ[volume] heatKernel t ⋆ (f : E → F) := by
   have : Fact (1 ≤ (1 + q⁻¹ - p⁻¹)⁻¹) := ⟨(ENNReal.inv_one_add_inv_sub_inv_spec Fact.out hpq).1⟩
   rw [heatConvolutionL, dite_eq_left ht,
-    ← convolution_congr _ (memLp_heatKernel ht).coeFn_toLp .rfl]
+    ← convolution_congr _ (memLp_heatKernel ht
+      (zero_lt_one.trans_le (Fact.out : 1 ≤ (1 + q⁻¹ - p⁻¹)⁻¹)).ne').coeFn_toLp .rfl]
   exact ContinuousLinearMap.coeFn_convolutionLpL _ _ _ f
 
 /-- At a positive time the operator agrees almost everywhere with the heat semigroup on `Lᵖ`. -/
