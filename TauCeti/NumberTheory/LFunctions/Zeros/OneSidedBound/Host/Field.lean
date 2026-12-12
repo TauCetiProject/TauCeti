@@ -281,11 +281,15 @@ theorem exists_hostRoot_pow_eq_of_isIntegral_of_mul_complexConj_eq_one (s : ℕ)
       simp only [AlgHom.mem_fieldRange, f, AlgHom.restrictScalars_apply, coe_val,
         mem_restrictScalars]
       exact ⟨fun ⟨u, hu⟩ ↦ hu ▸ u.property, fun hw ↦ ⟨⟨w, hw⟩, rfl⟩⟩
+    have hhost : f (P.hostRoot s) = (P.hostRoot s : ℂ) := by
+      simp only [f, AlgHom.restrictScalars_apply, coe_val]
+    have hbase : f z = (P.baseRoot : ℂ) := by
+      simp only [f, AlgHom.restrictScalars_apply, coe_val, z,
+        IntermediateField.coe_algebraMap_apply, IntermediateField.algebraMap_apply]
     apply IntermediateField.map_injective f
-    simpa only [IntermediateField.map_sup, adjoin_map, Set.image_singleton,
-      IntermediateField.map_top, hf, f, AlgHom.restrictScalars_apply, coe_val, z,
-      IntermediateField.coe_algebraMap_apply, IntermediateField.algebraMap_apply] using
-        (P.hostField_restrictScalars s).symm
+    simp only [IntermediateField.map_sup, adjoin_map, Set.image_singleton,
+      IntermediateField.map_top, hf, hhost, hbase]
+    exact (P.hostField_restrictScalars s).symm
   exact ((P.isPrimitiveRoot_hostRoot s).exists_pow_eq_iff_isIntegral_and_mul_complexConj_eq_one
     (P.even_q₁ s) P.prime_d P.three_lt_d hx hgen).mpr ⟨hu, hc⟩
 

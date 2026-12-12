@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.Multiquadratic.Cyclotomic.RootsOfUnity
 public import Mathlib.NumberTheory.NumberField.Units.Basic
 import Mathlib.NumberTheory.NumberField.Cyclotomic.Basic
+import TauCeti.FieldTheory.IntermediateField.Adjoin.Mobius
 import TauCeti.NumberTheory.NumberField.Basic
 import TauCeti.NumberTheory.NumberField.Units.Torsion
 import TauCeti.RingTheory.RootsOfUnity.Basic
@@ -67,12 +68,11 @@ theorem torsionOrder_eq_of_range_subset_sup_adjoin {K : Type*} [Field K]
     let : CharZero K := ι.charZero
     let : NeZero (2 * n) := ⟨Nat.mul_ne_zero two_ne_zero (NeZero.ne n)⟩
     have hneg := hζ.neg_of_odd hn two_ne_zero
-    have hadjoin : ℚ⟮ι ζ⟯ = ℚ⟮ι (-ζ)⟯ := by
-      rw [map_neg]
-      apply le_antisymm <;> rw [adjoin_simple_le_iff]
-      · simpa only [neg_neg] using (ℚ⟮-ι ζ⟯).neg_mem (mem_adjoin_simple_self ℚ (-ι ζ))
-      · exact (ℚ⟮ι ζ⟯).neg_mem (mem_adjoin_simple_self ℚ (ι ζ))
+    have hadjoin : ℚ⟮ι (-ζ)⟯ = ℚ⟮ι ζ⟯ := by
+      -- Negation is the Möbius map with coefficients `(-1, 0, 0, 1)`.
+      simpa using TauCeti.IntermediateField.adjoin_simple_mul_add_div_mul_add (K := ℚ)
+        (a := -1) (b := 0) (c := 0) (d := 1) (ι ζ) (by simp)
     exact torsionOrder_eq_of_range_subset_sup_adjoin_of_even hneg ι (even_two_mul n) hp hp3 hx
-      (by rwa [← hadjoin])
+      (by rwa [hadjoin])
 
 end IsPrimitiveRoot
