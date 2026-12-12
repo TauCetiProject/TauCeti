@@ -278,10 +278,11 @@ theorem TauCeti.exists_free_lattice_equiv [IsDomain O] [IsPrincipalIdealRing O]
     ∃ (L : Type u) (_ : AddCommGroup L) (_ : Module O L) (_ : Module.Finite O L)
       (_ : Module.Free O L) (_ : Module.IsTorsionFree O L) (ρL : Representation O G L),
       Nonempty ((Representation.baseChange K ρL).Equiv ρ) := by
-  obtain ⟨L, hfull⟩ := TauCeti.exists_isFullLattice_subrepresentation (O := O) K ρ
-  have : L.toSubmodule.IsFullLattice K := hfull
+  let L := Representation.stableLattice (O := O) ρ
+  have : L.toSubmodule.IsFullLattice K := Representation.stableLattice_isFullLattice ρ
   have : Module.IsTorsionFree O V := .trans_faithfulSMul O K V
   have : Module.Finite O L.toSubmodule := Submodule.IsLattice.finite K L.toSubmodule
+  have : Module.Free O L.toSubmodule := Submodule.IsLattice.free K L.toSubmodule
   exact ⟨L.toSubmodule, inferInstance, inferInstance, inferInstance, inferInstance,
     inferInstance, L.toRepresentation, ⟨L.rationalizationEquiv⟩⟩
 
