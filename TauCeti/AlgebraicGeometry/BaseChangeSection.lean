@@ -33,7 +33,8 @@ its base change `x₀'` agree under `T ×_S X ≅ T ×_{S'} X'`
 field, compatibly with morphisms of test schemes and with the iterated pullback isomorphism.
 
 Over an open `U` of `S`, a section `σ` of `g : Z ⟶ S` restricts functions on `g⁻¹ U` to `U`,
-giving a `Γ(S, U)`-algebra map `σ^* : Γ(Z, g⁻¹ U) → Γ(S, U)` (`sectionAlgHom`). More generally, a
+giving the natural transformation `Scheme.Hom.sectionRestriction` and a
+`Γ(S, U)`-algebra map `σ^* : Γ(Z, g⁻¹ U) → Γ(S, U)` (`sectionAlgHom`). More generally, a
 morphism `f : X ⟶ Y` over `S` induces a `Γ(S, ⊤)`-algebra homomorphism
 `Γ(Y, ⊤) →ₐ[Γ(S, ⊤)] Γ(X, ⊤)` (`Scheme.Hom.appTopAlgHom`).
 -/
@@ -361,6 +362,22 @@ include hσ in
 /-- A section `σ` of `g` pulls `g⁻¹ U` back to `U`. -/
 theorem preimage_preimage_of_comp_eq_id (U : S.Opens) : σ ⁻¹ᵁ g ⁻¹ᵁ U = U := by
   rw [← Scheme.Hom.comp_preimage, hσ, Scheme.Hom.id_preimage]
+
+/-- Restriction of the structure presheaf along a section of a scheme morphism. -/
+def _root_.AlgebraicGeometry.Scheme.Hom.sectionRestriction
+    {X Y : Scheme.{u}} (i : X ⟶ Y) {g : Y ⟶ X} (hi : i ≫ g = 𝟙 X) :
+    (TopologicalSpace.Opens.map g.base).op ⋙ Y.presheaf ⟶ X.presheaf where
+  app U := i.appLE (g ⁻¹ᵁ U.unop) U.unop (preimage_preimage_of_comp_eq_id g hi U.unop).ge
+  naturality _ _ k :=
+    (i.map_appLE _ ((TopologicalSpace.Opens.map g.base).map k.unop).op).trans
+      (i.appLE_map _ k).symm
+
+/-- The component at an open is the restriction of sections along the given section. -/
+theorem _root_.AlgebraicGeometry.Scheme.Hom.sectionRestriction_app
+    {X Y : Scheme.{u}} (i : X ⟶ Y) {g : Y ⟶ X} (hi : i ≫ g = 𝟙 X) (U : X.Opens) :
+    (i.sectionRestriction hi).app (Opposite.op U) =
+      i.appLE (g ⁻¹ᵁ U) U (preimage_preimage_of_comp_eq_id g hi U).ge :=
+  (rfl)
 
 /-- The ring map `Γ(S, U) → Γ(Z, g⁻¹ U) → Γ(S, U)` of a section is the identity. -/
 theorem app_comp_appLE_of_comp_eq_id (U : S.Opens) :

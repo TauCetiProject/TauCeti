@@ -114,6 +114,20 @@ lemma abelMap_app_graphDivisor [IsSeparated f] [SmoothOfRelativeDimension 1 f]
   rw [abelMap_app_apply, LineBundleClass.mk_toInvertibleSheaf_congr _ _
     (graphDivisor_app_apply_val x)]
 
+/-- The line-bundle class of the ideal of the graph of a point. -/
+def graphDivisorIdealClass [IsSeparated f] [SmoothOfRelativeDimension 1 f]
+    {T : Over S} (x : T ⟶ Over.mk f) : LineBundleClass (pullback T.hom f) :=
+  LineBundleClass.mk ((mem_relativeEffectiveCartierSubfunctor_obj_iff f).mp
+    ((graphDivisor f).app (op T) x).property).isEffectiveCartier.toInvertibleSheaf
+
+/-- The Abel map of a graph divisor is the inverse of the graph ideal class modulo base classes. -/
+lemma abelMap_app_graphDivisorIdealClass [IsSeparated f] [SmoothOfRelativeDimension 1 f]
+    {T : Over S} (x : T ⟶ Over.mk f) :
+    (abelMap f).app (op T) ⟨(graphDivisor f).app (op T) x⟩ =
+      (QuotientGroup.mk (graphDivisorIdealClass f x)⁻¹ :
+        (relativePicardPresheaf f).obj (op T)) :=
+  abelMap_app_apply f ((graphDivisor f).app (op T) x)
+
 /-- The Abel map sends the empty divisor to the identity: `𝒪(∅) = 𝒪`. -/
 lemma abelMap_app_top (T : (Over S)ᵒᵖ) :
     (abelMap f).app T (ULift.up ⟨(⊤ : (pullback T.unop.hom f).IdealSheafData),
