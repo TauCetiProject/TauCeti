@@ -55,10 +55,9 @@ theorem isHomogeneous_blockCyclotomicRelations :
     | mem x hx =>
       obtain ⟨z, hz, rfl⟩ := hx
       intro d
-      have hd := DirectSum.map_decompose_shift (gradedPiece P n) (gradedPiece P m)
-        (blockMap P a n m h : _ →+ _) id Function.injective_id
-        (fun _ _ hx => blockMap_mem_gradedPiece h hx) d z
-      simp only [AlgHom.coe_toAddMonoidHom, id_eq] at hd
+      have hd := map_directSumDecompose (gradedPiece P n) (gradedPiece P m)
+        (blockMapGraded (P := P) h) (x := z) (i := d)
+      simp only [blockMapGraded_apply] at hd
       rw [← hd]
       exact blockMap_mem_blockCyclotomicRelations P Λ a n m h
         (isHomogeneous_cyclotomicIdeal (P := P) (Λ := Λ) d hz)
