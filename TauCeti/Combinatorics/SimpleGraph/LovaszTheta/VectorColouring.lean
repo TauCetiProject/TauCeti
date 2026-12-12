@@ -48,6 +48,9 @@ Gram matrix of a strict vector colouring with parameter `t`; conversely a strict
   colouring.
 * `SimpleGraph.vectorChromaticNumber_le`, `SimpleGraph.strictVectorChromaticNumber_le`: the
   parameter of a (strict) vector colouring bounds the (strict) vector chromatic number.
+* `SimpleGraph.le_vectorChromaticNumber`, `SimpleGraph.le_strictVectorChromaticNumber`: on a
+  finite vertex type, a lower bound for the parameters of all (strict) vector colourings bounds
+  the (strict) vector chromatic number.
 * `SimpleGraph.one_le_vectorChromaticNumber`,
   `SimpleGraph.vectorChromaticNumber_le_strictVectorChromaticNumber`: `1 ≤ χ_v ≤ χ_sv` on a
   finite vertex type.
@@ -94,6 +97,17 @@ noncomputable def vectorChromaticNumber : ℝ :=
 colourings. -/
 noncomputable def strictVectorChromaticNumber : ℝ :=
   sInf {t | ∃ (d : ℕ) (u : V → EuclideanSpace ℝ (Fin d)), G.IsStrictVectorColouring u t}
+
+/-- The vector chromatic number is the infimum of the parameters of vector colourings. -/
+theorem vectorChromaticNumber_eq_sInf : G.vectorChromaticNumber =
+    sInf {t | ∃ (d : ℕ) (u : V → EuclideanSpace ℝ (Fin d)), G.IsVectorColouring u t} :=
+  (rfl)
+
+/-- The strict vector chromatic number is the infimum of the parameters of strict vector
+colourings. -/
+theorem strictVectorChromaticNumber_eq_sInf : G.strictVectorChromaticNumber =
+    sInf {t | ∃ (d : ℕ) (u : V → EuclideanSpace ℝ (Fin d)), G.IsStrictVectorColouring u t} :=
+  (rfl)
 
 variable {G} {d : ℕ} {u : V → EuclideanSpace ℝ (Fin d)} {t : ℝ}
 
@@ -173,8 +187,7 @@ theorem Colorable.exists_isStrictVectorColouring {m : ℕ} (h : G.Colorable m) (
   have hm' : (1 : ℝ) < m := by exact_mod_cast hm
   refine ⟨fun x ↦ TauCeti.EuclideanSpace.regularSimplexVertex m (C x), hm'.le, fun x ↦ ?_,
     fun x y hxy ↦ ?_⟩
-  · rw [norm_eq_sqrt_real_inner, TauCeti.EuclideanSpace.inner_regularSimplexVertex hm]
-    simp
+  · exact TauCeti.EuclideanSpace.norm_regularSimplexVertex hm _
   · simp only [TauCeti.EuclideanSpace.inner_regularSimplexVertex hm, C.valid hxy, ↓reduceIte]
     field_simp [show (m : ℝ) - 1 ≠ 0 by linarith]
 
@@ -189,11 +202,27 @@ theorem exists_isStrictVectorColouring [Finite V] :
     obtain ⟨u, hu⟩ := G.colorable_of_fintype.exists_isStrictVectorColouring Fintype.card_pos
     exact ⟨_, _, u, hu⟩
 
+/-- On a finite vertex type, a lower bound for the parameters of all vector colourings is a lower
+bound for the vector chromatic number. -/
+theorem le_vectorChromaticNumber [Finite V] {s : ℝ}
+    (h : ∀ (d : ℕ) (u : V → EuclideanSpace ℝ (Fin d)) (t : ℝ), G.IsVectorColouring u t → s ≤ t) :
+    s ≤ G.vectorChromaticNumber := by
+  obtain ⟨t, d, u, hu⟩ := G.exists_isStrictVectorColouring
+  exact le_csInf ⟨t, d, u, hu.isVectorColouring⟩ fun t ⟨d, u, hu⟩ ↦ h d u t hu
+
+/-- On a finite vertex type, a lower bound for the parameters of all strict vector colourings is
+a lower bound for the strict vector chromatic number. -/
+theorem le_strictVectorChromaticNumber [Finite V] {s : ℝ}
+    (h : ∀ (d : ℕ) (u : V → EuclideanSpace ℝ (Fin d)) (t : ℝ),
+      G.IsStrictVectorColouring u t → s ≤ t) :
+    s ≤ G.strictVectorChromaticNumber := by
+  obtain ⟨t, d, u, hu⟩ := G.exists_isStrictVectorColouring
+  exact le_csInf ⟨t, d, u, hu⟩ fun t ⟨d, u, hu⟩ ↦ h d u t hu
+
 variable (G) in
 /-- On a finite vertex type, the vector chromatic number is at least `1`. -/
-theorem one_le_vectorChromaticNumber [Finite V] : 1 ≤ G.vectorChromaticNumber := by
-  obtain ⟨t, d, u, hu⟩ := G.exists_isStrictVectorColouring
-  exact le_csInf ⟨t, d, u, hu.isVectorColouring⟩ fun _ ⟨_, _, h⟩ ↦ h.one_le
+theorem one_le_vectorChromaticNumber [Finite V] : 1 ≤ G.vectorChromaticNumber :=
+  le_vectorChromaticNumber fun _ _ _ h ↦ h.one_le
 
 variable (G) in
 /-- On a finite vertex type, the vector chromatic number is at most the strict vector chromatic

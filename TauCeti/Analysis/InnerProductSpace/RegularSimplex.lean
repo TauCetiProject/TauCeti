@@ -21,8 +21,10 @@ at pairwise inner product `-1 / (m - 1)`, the least common value that `m` unit v
 
 ## Main results
 
+* `TauCeti.EuclideanSpace.regularSimplexVertex_apply`: the coordinates of the vertices.
 * `TauCeti.EuclideanSpace.inner_regularSimplexVertex`: for `m ≥ 2`, the vertices are unit vectors
-  at inner product `-1 / (m - 1)`.
+  at inner product `-1 / (m - 1)`; `TauCeti.EuclideanSpace.norm_regularSimplexVertex`: they are
+  unit vectors.
 -/
 
 public section
@@ -35,6 +37,12 @@ namespace TauCeti.EuclideanSpace
 by `√(m / (m - 1))`, which makes it a unit vector for `m ≥ 2`. -/
 noncomputable def regularSimplexVertex (m : ℕ) (k : Fin m) : EuclideanSpace ℝ (Fin m) :=
   WithLp.toLp 2 fun l ↦ √(m / (m - 1)) * ((if l = k then 1 else 0) - 1 / m)
+
+/-- The `l`-th coordinate of the `k`-th vertex of the regular simplex with `m` vertices is
+`√(m / (m - 1)) (δₗₖ - 1 / m)`. -/
+theorem regularSimplexVertex_apply (m : ℕ) (k l : Fin m) :
+    regularSimplexVertex m k l = √(m / (m - 1)) * ((if l = k then 1 else 0) - 1 / m) :=
+  (rfl)
 
 /-- For `m ≥ 2`, the vertices of the regular simplex are unit vectors at inner product
 `-1 / (m - 1)`. -/
@@ -60,5 +68,12 @@ theorem inner_regularSimplexVertex {m : ℕ} (hm : 2 ≤ m) (k l : Fin m) :
   have hm0 : (m : ℝ) ≠ 0 := by linarith
   have hm1 : (m : ℝ) - 1 ≠ 0 := by linarith
   split_ifs <;> field_simp <;> ring
+
+/-- For `m ≥ 2`, the vertices of the regular simplex are unit vectors. -/
+@[simp]
+theorem norm_regularSimplexVertex {m : ℕ} (hm : 2 ≤ m) (k : Fin m) :
+    ‖regularSimplexVertex m k‖ = 1 := by
+  rw [norm_eq_sqrt_real_inner, inner_regularSimplexVertex hm]
+  simp
 
 end TauCeti.EuclideanSpace
