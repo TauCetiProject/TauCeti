@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.Morita.Basic
 public import TauCeti.Algebra.Category.ModuleCat.CartanMap.Basic
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Morita
 public import TauCeti.CategoryTheory.Preadditive.ModCat.SingleObj
@@ -16,9 +17,21 @@ The one-object category of the opposite ring has finitely generated projectives 
 to the finitely generated projective left modules of the ring. The completion equivalence
 then identifies left modules with contravariant additive functors on those projectives.
 
+For an algebra over a commutative ring `R`, the comparison of finitely generated projectives is
+`R`-linear. Together with the `R`-linear Morita theorem for preadditive categories
+(`TauCeti.ModCat.exists_linear_equivalence_iff_exists_linear_projEquivalence`), applied to the
+one-object categories of the opposite rings, this shows that two `R`-algebras are Morita
+equivalent exactly when their categories of finitely generated projective left modules are
+`R`-linearly equivalent
+(`TauCeti.exists_finiteProjectiveModules_equivalence_iff_isMoritaEquivalent`).
+
 ## References
 
 * B. Mitchell, *Rings with several objects*, Adv. Math. 8 (1972), §1, pp. 10–12 and §3, p. 18.
+* T. Y. Lam, *Lectures on modules and rings*, Graduate Texts in Mathematics 189, Springer, 1999,
+  §18A, pp. 480–482: Morita equivalence (Definition (18.4)), and finite generation and
+  projectivity of modules are preserved by equivalences of module categories. Lam uses right
+  modules; here the modules are left modules.
 -/
 
 public section
@@ -72,6 +85,16 @@ instance : (finiteProjectiveModulesEquivProj A).functor.Additive := by
   unfold finiteProjectiveModulesEquivProj
   infer_instance
 
+open scoped TauCeti.ModCat ModuleCat.Algebra in
+/-- For an algebra `A` over a commutative ring `R`, the comparison of finitely generated
+projectives is `R`-linear, for the action of `R` on `A`-modules through `algebraMap R A` and the
+action on modules over `SingleObj Aᵐᵒᵖ` through the source. -/
+instance finiteProjectiveModulesEquivProj_functor_linear (R : Type*) [CommRing R] [Algebra R A] :
+    (finiteProjectiveModulesEquivProj A).functor.Linear R where
+  -- `congrFullSubcategory` acts on underlying morphisms as the functor of
+  -- `moduleCatEquivModCat A`, by definition.
+  map_smul f r := ObjectProperty.hom_ext _ ((moduleCatEquivModCat A).functor.map_smul r f.hom)
+
 /-- Contravariant additive functors on the finitely generated projective left modules of a
 ring `A` are equivalent to left `A`-modules in any module-value universe. -/
 noncomputable def modCatFiniteProjectiveModulesEquiv :
@@ -108,5 +131,20 @@ theorem modCatFiniteProjectiveModulesEquiv_inverse_obj_obj (M : ModuleCat.{w} A)
         ((ModCat.modCatProjEquiv (SingleObj Aᵐᵒᵖ)).inverse.obj
           ((moduleCatEquivModCat A).functor.obj M)).obj :=
   (rfl)
+
+open scoped TauCeti.ModCat ModuleCat.Algebra in
+/-- **Morita equivalence through finitely generated projective modules.** Two algebras `A` and `B`
+over a commutative ring `R` are Morita equivalent exactly when their categories of finitely
+generated projective left modules are `R`-linearly equivalent. -/
+theorem exists_finiteProjectiveModules_equivalence_iff_isMoritaEquivalent (R : Type*) [CommRing R]
+    (B : Type u) [Ring B] [Algebra R A] [Algebra R B] :
+    (∃ e : (finiteProjectiveModules A).FullSubcategory ≌
+        (finiteProjectiveModules B).FullSubcategory, e.functor.Linear R) ↔
+      IsMoritaEquivalent R A B := by
+  rw [(finiteProjectiveModulesEquivProj A).exists_linear_congr R
+      (finiteProjectiveModulesEquivProj B),
+    ← ModCat.exists_linear_equivalence_iff_exists_linear_projEquivalence,
+    ← (moduleCatEquivModCat A).exists_linear_congr R (moduleCatEquivModCat B)]
+  exact ⟨fun ⟨e, _⟩ ↦ ⟨⟨⟨e, inferInstance⟩⟩⟩, fun ⟨⟨m⟩⟩ ↦ ⟨m.eqv, m.linear⟩⟩
 
 end TauCeti

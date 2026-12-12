@@ -7,9 +7,11 @@ module
 
 public import Mathlib.CategoryTheory.Abelian.Subcategory
 public import Mathlib.CategoryTheory.Generator.StrongGenerator
+public import Mathlib.CategoryTheory.Linear.LinearFunctor
 public import TauCeti.CategoryTheory.FinitelyPresentedFunctor.Basic
 
 import TauCeti.CategoryTheory.Functor.LocallySmall
+import TauCeti.CategoryTheory.Preadditive.Yoneda
 
 /-!
 # Modules over a preadditive category
@@ -56,6 +58,8 @@ finitely presented functors are additive, so `mod C` is a full subcategory of `M
 * `TauCeti.ModCat.linear`: the scoped instance `Linear R (D ⥤+ AddCommGrpCat)` for an `R`-linear
   preadditive category `D`; after `open scoped TauCeti.ModCat`, specializing `D` to an opposite
   category gives `Linear R (ModCat D)`.
+* `(ModCat.yoneda C).Linear R`: for this structure, the Yoneda embedding of an `R`-linear
+  category is `R`-linear.
 
 ## References
 
@@ -269,6 +273,17 @@ open scoped TauCeti.ModCat in
 /-- **`Mod D` is `R`-linear** when `D` is, once the scope `TauCeti.ModCat` is open: specialize
 the scoped instance `ModCat.linear` to the source `Dᵒᵖ`. -/
 example (R : Type*) [Ring R] [Linear R D] : Linear R (ModCat.{w} D) := inferInstance
+
+open scoped TauCeti.ModCat in
+/-- The Yoneda embedding `X ↦ Hom(-, X)` of an `R`-linear category into `ModCat D`, with its
+`R`-linear structure `ModCat.linear`, is `R`-linear. -/
+instance ModCat.yoneda_linear (R : Type*) [Ring R] [Linear R D] : (ModCat.yoneda D).Linear R where
+  map_smul {X Y} f r := by
+    ext Z (g : Z.unop ⟶ X)
+    simp only [AdditiveFunctor.sourceLinear_smul_hom_app]
+    -- Yoneda acts by composition, so both sides are composites in `D` and equal `r • (g ≫ f)`.
+    change g ≫ (r • f) = (r • 𝟙 Z.unop) ≫ g ≫ f
+    simp
 
 end Linear
 
