@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.PositiveDefinite.Kernel.MaximumMeanDiscrepancy
 public import TauCeti.Probability.Process.EmpiricalMeasure
 public import TauCeti.Statistics.Samples.UStatistic
-import Mathlib.Data.Fin.Tuple.Embedding
 
 /-!
 # The MMD statistics
@@ -73,6 +72,12 @@ theorem mmdKernel_def (k : X → X → ℝ) (z z' : X × X) :
     mmdKernel k z z' = k z.1 z'.1 + k z.2 z'.2 - k z.1 z'.2 - k z'.1 z.2 :=
   (rfl)
 
+/-- The kernel on pairs is symmetric when the original kernel is symmetric. -/
+theorem mmdKernel_comm {k : X → X → ℝ} (hk : ∀ x y, k x y = k y x) (z z' : X × X) :
+    mmdKernel k z z' = mmdKernel k z' z := by
+  rw [mmdKernel_def, mmdKernel_def, hk z.1 z'.1, hk z.2 z'.2]
+  ring
+
 /-- The unbiased MMD statistic of `n` pairs: the U-statistic of order `2` of `mmdKernel k`. It is
 `0` for `n ≤ 1`. -/
 def mmdU (k : X → X → ℝ) (n : ℕ) (z : Fin n → X × X) : ℝ :=
@@ -95,6 +100,7 @@ theorem mmdV_def (k : X → X → ℝ) (n : ℕ) (z : Fin n → X × X) :
 
 /-- With fewer than two pairs there are no pairs of distinct indices, and the unbiased statistic
 is `0`. -/
+@[simp]
 theorem mmdU_of_le_one (k : X → X → ℝ) {n : ℕ} (hn : n ≤ 1) (z : Fin n → X × X) :
     mmdU k n z = 0 :=
   uStatistic_of_lt _ _ (by omega)
@@ -108,16 +114,8 @@ theorem mmdV_zero (k : X → X → ℝ) (z : Fin 0 → X × X) : mmdV k 0 z = 0 
 `(i, j)` of distinct indices. -/
 theorem mmdU_eq_sum_offDiag (k : X → X → ℝ) (n : ℕ) (z : Fin n → X × X) :
     mmdU k n z = ((n * (n - 1) : ℕ) : ℝ)⁻¹ *
-      ∑ p ∈ (univ : Finset (Fin n)).offDiag, mmdKernel k (z p.1) (z p.2) := by
-  have h2 : n.descFactorial 2 = n * (n - 1) := by simp [Nat.descFactorial, mul_comm]
-  rw [mmdU_def, uStatistic_eq_sum_embedding, h2]
-  congr 1
-  rw [← Fintype.sum_equiv Function.Embedding.twoEmbeddingEquiv.symm
-    (fun p ↦ mmdKernel k (z p.val.1) (z p.val.2)) _ fun _ ↦ rfl,
-    Finset.sum_set_coe (f := fun p : Fin n × Fin n ↦ mmdKernel k (z p.1) (z p.2))]
-  congr 1
-  ext p
-  simp
+      ∑ p ∈ (univ : Finset (Fin n)).offDiag, mmdKernel k (z p.1) (z p.2) :=
+  uStatistic_two_eq_sum_offDiag (mmdKernel k) z
 
 /-- **The two MMD statistics.** For every `n`, `n · mmdV = (n - 1) · mmdU + n⁻¹ ∑ᵢ h(zᵢ, zᵢ)`: the
 V-statistic is the U-statistic plus the diagonal terms. -/
