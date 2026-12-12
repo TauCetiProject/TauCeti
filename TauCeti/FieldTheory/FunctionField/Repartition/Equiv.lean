@@ -69,7 +69,7 @@ private noncomputable def placeFamilyEquivOfRingEquiv :
   right_inv b := funext fun Q ↦ by simp
   map_add' a b := funext fun Q ↦ map_add τ _ _
   map_smul' c a := funext fun Q ↦ by
-    simp only [Pi.smul_apply, Algebra.smul_def, map_mul, h, RingEquiv.coe_toRingHom]
+    simp only [Pi.smul_apply, Algebra.smul_def, map_mul, h, RingHom.coe_coe]
 
 private theorem placeFamilyEquivOfRingEquiv_mem_repartitionSpace_iff (a : Place k F → F) :
     placeFamilyEquivOfRingEquiv σ τ h a ∈ repartitionSpace k' F' ↔

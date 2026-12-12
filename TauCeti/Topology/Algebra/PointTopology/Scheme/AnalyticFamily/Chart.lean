@@ -144,14 +144,16 @@ theorem exists_openPartialHomeomorph_sectionValue {x : Points (R := K) f} {U : X
     exact (isAnalyticFamilyAt_homEquivAlgHom_symm_iff.mpr (han w hw)).map hW.fromSpec hi
 
 /-- **Analytic charts on a smooth curve.** On a scheme smooth of relative dimension one over
-`Spec K`, every `K`-point `x` lies in the source of a chart given by a regular function `t`: a
-homeomorphism `z ↦ t(z)` from an open neighbourhood of `x` onto an open subset of `K`, whose
-inverse is an analytic family of points at every point of the target. -/
+`Spec K`, every `K`-point `x` lies in the source of a chart given by a regular function `t` on an
+open neighbourhood `U` of the underlying point of `x`: a homeomorphism `z ↦ t(z)` from an open
+neighbourhood of `x` onto an open subset of `K`, whose inverse is an analytic family of points at
+every point of the target. -/
 theorem exists_openPartialHomeomorph_isAnalyticFamilyAt (x : Points (R := K) f) :
     ∃ (U : X.Opens) (t : Γ(X, U)) (e : OpenPartialHomeomorph (Points (R := K) f) K),
-      x ∈ e.source ∧ (∀ z ∈ e.source, e z = z.val.sectionValue t) ∧
+      x.val (closedPoint K) ∈ U ∧ x ∈ e.source ∧ (∀ z ∈ e.source, e z = z.val.sectionValue t) ∧
         ∀ w ∈ e.target, IsAnalyticFamilyAt e.symm w := by
-  obtain ⟨U, t, y, -, hy, hyt⟩ := exists_sectionValue_snd_ne_zero one_ne_zero x
-  exact ⟨U, t, exists_openPartialHomeomorph_sectionValue ⟨y, hy, hyt⟩⟩
+  obtain ⟨U, t, y, hU, hy, hyt⟩ := exists_sectionValue_snd_ne_zero one_ne_zero x
+  obtain ⟨e, he⟩ := exists_openPartialHomeomorph_sectionValue ⟨y, hy, hyt⟩
+  exact ⟨U, t, e, hU, he⟩
 
 end TauCeti.SchemePointTopology
