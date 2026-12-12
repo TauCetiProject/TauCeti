@@ -9,6 +9,7 @@ public import TauCeti.MeasureTheory.Measure.PointMeasure.Basic
 public import TauCeti.Probability.Determinantal.Kernel
 public import TauCeti.Probability.RandomMeasure.Intensity
 import TauCeti.Analysis.InnerProductSpace.Gram.Hadamard
+import TauCeti.Analysis.Matrix.MeasurableSpace
 import TauCeti.Analysis.Matrix.PosSemidef.Basic
 import TauCeti.MeasureTheory.Integral.Pi
 import TauCeti.Probability.Determinantal.KernelMatrix
@@ -28,10 +29,11 @@ closure; the kernel determinants are required to be almost everywhere nonnegativ
 integral through their real parts.
 
 The first consequences read off single cases of the definition. With no indices, `P` is a
-probability measure. With one index, the expected count of a bounded window is the integral of
-the diagonal `K x x` over it. For an almost everywhere positive semidefinite kernel, Hadamard's
-inequality bounds every factorial count moment by `∏ᵢ ∫_{B_{c i}} K x x dμ`, the corresponding
-factorial moment of the Poisson process with intensity `K x x μ(dx)`.
+probability measure. With one index, the diagonal `K x x` has nonnegative real part almost
+everywhere, and the expected count of a bounded window is the integral of the diagonal over it.
+For an almost everywhere positive semidefinite kernel, Hadamard's inequality bounds every
+factorial count moment by `∏ᵢ ∫_{B_{c i}} K x x dμ`, the corresponding factorial moment of the
+Poisson process with intensity `K x x μ(dx)`.
 
 A single point drawn with density `‖φ‖²` with respect to `μ` is determinantal with the rank-one
 kernel `φ(x) conj (φ(y))`: the projection process of rank one.
@@ -45,7 +47,11 @@ kernel `φ(x) conj (φ(y))`: the projection process of rank one.
 
 * `TauCeti.setLIntegral_ofReal_re_det_fin_one`: with one index, the integral of the kernel
   determinant over a window is `∫_B K x x dμ`.
+* `TauCeti.setLIntegral_ofReal_re_det_fin_two`: with two indices, the integral of the kernel
+  determinant over `s 0 × s 1` is the iterated integral of `K x x K y y - K x y K y x`.
 * `TauCeti.IsDeterminantal.isProbabilityMeasure`: the case of no indices.
+* `TauCeti.IsDeterminantal.ae_re_apply_self_nonneg`: with one index, the diagonal `K x x` has
+  nonnegative real part at almost every point.
 * `TauCeti.IsDeterminantal.lintegral_count`: the expected count of a bounded window is
   `∫_B K x x dμ`.
 * `TauCeti.IsDeterminantal.intensity_eq_withDensity`: the intensity measure is `K x x μ(dx)`.
@@ -119,6 +125,28 @@ theorem setLIntegral_ofReal_re_det_fin_one (K : S → S → 𝕜) (μ : Measure 
   rw [← he.lintegral_comp_emb (MeasurableEquiv.measurableEmbedding _)]
   simp [det_unique]
 
+omit [TopologicalSpace S] in
+/-- The integral of the two-point kernel determinant over `s 0 × s 1` is the iterated integral of
+`K x x K y y - K x y K y x`. -/
+theorem setLIntegral_ofReal_re_det_fin_two {K : S → S → 𝕜} (hK : Measurable (uncurry K))
+    (μ : Measure S) [SigmaFinite μ] (s : Fin 2 → Set S) :
+    ∫⁻ x in univ.pi s,
+      ENNReal.ofReal (RCLike.re ((Matrix.of K).submatrix x x).det) ∂(Measure.pi fun _ ↦ μ) =
+      ∫⁻ x in s 0, ∫⁻ y in s 1,
+        ENNReal.ofReal (RCLike.re (K x x * K y y - K x y * K y x)) ∂μ ∂μ := by
+  have hs : (fun i ↦ μ.restrict (s i)) = ![μ.restrict (s 0), μ.restrict (s 1)] := by
+    ext1 i
+    fin_cases i <;> rfl
+  have hf : Measurable fun x : Fin 2 → S ↦
+      ENNReal.ofReal (RCLike.re ((Matrix.of K).submatrix x x).det) :=
+    (RCLike.continuous_re.measurable.comp (measurable_det_submatrix hK)).ennreal_ofReal
+  rw [Measure.restrict_pi_pi, hs,
+    ← (measurePreserving_finTwoArrow_vec _ _).symm.lintegral_comp_emb
+      (MeasurableEquiv.measurableEmbedding _),
+    lintegral_prod _ ?_]
+  · simp [Matrix.det_fin_two]
+  · exact (hf.comp (MeasurableEquiv.measurable _)).aemeasurable
+
 namespace IsDeterminantal
 
 variable {P : Measure Ω} {N : Ω → PointMeasure S} {K : S → S → 𝕜} {μ : Measure S}
@@ -129,6 +157,22 @@ theorem isProbabilityMeasure (h : IsDeterminantal P N K μ) : IsProbabilityMeasu
   have h0 := h.lintegral_factorialCountMoment (m := 0) (n := 0) finZeroElim finZeroElim
     finZeroElim finZeroElim (Subsingleton.pairwise)
   exact ⟨by simpa using h0⟩
+
+/-- Any function of the count of a measurable window is a measurable function on the sample
+space. -/
+theorem measurable_comp_toNat_count {W : Set S} {β : Type*} [MeasurableSpace β]
+    (h : IsDeterminantal P N K μ) (hW : MeasurableSet W) (f : ℕ → β) :
+    Measurable fun ω ↦ f ((N ω).count W).toNat :=
+  (Measurable.of_discrete (f := fun a : ℕ∞ ↦ f a.toNat)).comp
+    ((PointMeasure.measurable_count hW).comp h.measurable)
+
+/-- The diagonal of the kernel of a determinantal point process has nonnegative real part at
+almost every point: this is the defining nonnegativity of the one-point kernel determinants. -/
+theorem ae_re_apply_self_nonneg (h : IsDeterminantal P N K μ) :
+    ∀ᵐ x ∂μ, 0 ≤ RCLike.re (K x x) := by
+  filter_upwards [(measurePreserving_funUnique μ (Fin 1)).symm.quasiMeasurePreserving.ae
+    (h.ae_det_nonneg 1)] with x hx
+  simpa [Matrix.det_unique] using (RCLike.nonneg_iff.1 hx).1
 
 /-- **The expected count of a bounded window** is the integral of the diagonal of the kernel over
 it: the intensity of a determinantal point process is `K x x μ(dx)` on bounded windows. -/

@@ -9,8 +9,7 @@ public import Mathlib.Probability.Moments.Covariance
 public import TauCeti.Probability.Determinantal.PointProcess
 import Mathlib.MeasureTheory.Integral.Prod
 public import Mathlib.Probability.Moments.Variance
-import TauCeti.Analysis.Matrix.MeasurableSpace
-import TauCeti.Analysis.Matrix.PosSemidef.Basic
+import TauCeti.Data.Nat.Factorial.Basic
 import TauCeti.Probability.Determinantal.ExponentialMoment
 
 /-!
@@ -31,8 +30,6 @@ of disjoint windows are negatively correlated. The mean of a linear statistic `�
 
 ## Main results
 
-* `TauCeti.setLIntegral_ofReal_re_det_fin_two`: the integral of the two-point kernel determinant
-  over a product of windows, as an iterated integral.
 * `TauCeti.IsDeterminantal.lintegral_lintegral`: the mean of a linear statistic.
 * `TauCeti.IsDeterminantal.lintegral_count_mul_count`: `𝔼 N(B) N(B')` for disjoint bounded
   windows, in `ℝ≥0∞`.
@@ -66,65 +63,10 @@ namespace TauCeti
 
 variable {S 𝕜 : Type*} [RCLike 𝕜] [MeasurableSpace S]
 
-/-- The integral of the two-point kernel determinant over `s 0 × s 1` is the iterated integral of
-`K x x K y y - K x y K y x`. -/
-theorem setLIntegral_ofReal_re_det_fin_two {K : S → S → 𝕜} (hK : Measurable (uncurry K))
-    (μ : Measure S) [SigmaFinite μ] (s : Fin 2 → Set S) :
-    ∫⁻ x in univ.pi s,
-      ENNReal.ofReal (RCLike.re ((Matrix.of K).submatrix x x).det) ∂(Measure.pi fun _ ↦ μ) =
-      ∫⁻ x in s 0, ∫⁻ y in s 1,
-        ENNReal.ofReal (RCLike.re (K x x * K y y - K x y * K y x)) ∂μ ∂μ := by
-  have hs : (fun i ↦ μ.restrict (s i)) = ![μ.restrict (s 0), μ.restrict (s 1)] := by
-    ext1 i
-    fin_cases i <;> rfl
-  have hf : Measurable fun x : Fin 2 → S ↦
-      ENNReal.ofReal (RCLike.re ((Matrix.of K).submatrix x x).det) :=
-    (RCLike.continuous_re.measurable.comp (measurable_det_submatrix hK)).ennreal_ofReal
-  rw [Measure.restrict_pi_pi, hs,
-    ← (measurePreserving_finTwoArrow_vec _ _).symm.lintegral_comp_emb
-      (MeasurableEquiv.measurableEmbedding _),
-    lintegral_prod _ ?_]
-  · simp [Matrix.det_fin_two]
-  · exact (hf.comp (MeasurableEquiv.measurable _)).aemeasurable
-
-/-- At `μ ⊗ μ`-almost every pair `(x, y)`, the two-point kernel matrix of an almost everywhere
-positive semidefinite kernel is Hermitian with nonnegative determinant: the two-point
-determinant has real part `K x x K y y - ‖K x y‖²` (through real parts on the diagonal), and
-`‖K x y‖² ≤ K x x K y y`. -/
-theorem IsAEPSDKernel.ae_re_det_two_point {K : S → S → 𝕜} {μ : Measure S} [SigmaFinite μ]
-    (hK : IsAEPSDKernel K μ) :
-    ∀ᵐ p ∂μ.prod μ,
-      RCLike.re (K p.1 p.1 * K p.2 p.2 - K p.1 p.2 * K p.2 p.1) =
-          RCLike.re (K p.1 p.1) * RCLike.re (K p.2 p.2) - ‖K p.1 p.2‖ ^ 2 ∧
-        ‖K p.1 p.2‖ ^ 2 ≤ RCLike.re (K p.1 p.1) * RCLike.re (K p.2 p.2) := by
-  filter_upwards [(measurePreserving_finTwoArrow μ).symm.quasiMeasurePreserving.ae
-    (isAEPSDKernel_iff.1 hK 2)] with p hp
-  obtain ⟨x, y⟩ := p
-  have hle := hp.normSq_le 0 1
-  have hyx := hp.isHermitian.apply 1 0
-  have hxx := hp.isHermitian.coe_re_apply_self 0
-  have hyy := hp.isHermitian.coe_re_apply_self 1
-  simp only [MeasurableEquiv.finTwoArrow_symm_apply, Matrix.submatrix_apply, Matrix.of_apply,
-    Fin.cons_zero, Fin.cons_one] at hle hyx hxx hyy
-  dsimp only
-  rw [RCLike.normSq_eq_def'] at hle
-  refine ⟨?_, hle⟩
-  rw [← hyx, ← hxx, ← hyy, RCLike.star_def, RCLike.mul_conj, ← RCLike.ofReal_mul,
-    ← RCLike.ofReal_pow, ← RCLike.ofReal_sub]
-  simp only [RCLike.ofReal_re]
-
 namespace IsDeterminantal
 
 variable {Ω : Type*} [MeasurableSpace Ω] [TopologicalSpace S]
   {P : Measure Ω} {N : Ω → PointMeasure S} {K : S → S → 𝕜} {μ : Measure S} {B B' : Set S}
-
-/-- The diagonal of the kernel of a determinantal point process has nonnegative real part at
-almost every point: this is the defining nonnegativity of the one-point kernel determinants. -/
-theorem ae_re_apply_self_nonneg (h : IsDeterminantal P N K μ) :
-    ∀ᵐ x ∂μ, 0 ≤ RCLike.re (K x x) := by
-  filter_upwards [(measurePreserving_funUnique μ (Fin 1)).symm.quasiMeasurePreserving.ae
-    (h.ae_det_nonneg 1)] with x hx
-  simpa [Matrix.det_unique] using (RCLike.nonneg_iff.1 hx).1
 
 /-- **The mean of a linear statistic** (Campbell's formula): for measurable `f ≥ 0`,
 `𝔼 ∫ f dN = ∫ f(x) K x x dμ`, an identity in `ℝ≥0∞` with no integrability assumption. -/
@@ -167,14 +109,10 @@ private theorem lintegral_count_sq_eq_add (h : IsDeterminantal P N K μ) (hB : M
     ∫⁻ ω, ((N ω).count B : ℝ≥0∞) ^ 2 ∂P =
       ∫⁻ ω, ((N ω).count B : ℝ≥0∞) ∂P +
         ∫⁻ ω, (((N ω).count B).toNat.descFactorial 2 : ℝ≥0∞) ∂P := by
-  have key (n : ℕ) : n ^ 2 = n + n.descFactorial 2 := by
-    cases n with
-    | zero => rfl
-    | succ n => rw [Nat.succ_descFactorial_succ, Nat.descFactorial_one]; ring
   have hsq (ω : Ω) : ((N ω).count B : ℝ≥0∞) ^ 2 =
       ((N ω).count B : ℝ≥0∞) + (((N ω).count B).toNat.descFactorial 2 : ℝ≥0∞) := by
-    rw [← (N ω).natCast_toNat_count hBc]
-    exact_mod_cast key _
+    rw [← (N ω).natCast_toNat_count hBc, add_comm]
+    exact_mod_cast Nat.sq_eq_descFactorial_two_add _
   simp_rw [hsq]
   exact lintegral_add_left ((Measurable.of_discrete (f := fun a : ℕ∞ ↦ (a : ℝ≥0∞))).comp
     ((PointMeasure.measurable_count hB).comp h.measurable)) _

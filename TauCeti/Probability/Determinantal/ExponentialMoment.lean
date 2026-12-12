@@ -70,14 +70,6 @@ namespace IsDeterminantal
 variable {Ω S 𝕜 : Type*} [RCLike 𝕜] [MeasurableSpace Ω] [TopologicalSpace S] [MeasurableSpace S]
   {P : Measure Ω} {N : Ω → PointMeasure S} {K : S → S → 𝕜} {μ : Measure S} {W : Set S}
 
-/-- Any function of the count of a measurable window is a measurable function on the sample
-space. -/
-theorem measurable_comp_toNat_count {β : Type*} [MeasurableSpace β]
-    (h : IsDeterminantal P N K μ) (hW : MeasurableSet W) (f : ℕ → β) :
-    Measurable fun ω ↦ f ((N ω).count W).toNat :=
-  (Measurable.of_discrete (f := fun a : ℕ∞ ↦ f a.toNat)).comp
-    ((PointMeasure.measurable_count hW).comp h.measurable)
-
 /-- **The factorial moments of the count of a bounded window**: `𝔼 N(W)^{(n)}` is the integral of
 the `n`-th kernel determinant over `Wⁿ`. This is the defining identity with all indices assigned
 to the single window `W`. -/

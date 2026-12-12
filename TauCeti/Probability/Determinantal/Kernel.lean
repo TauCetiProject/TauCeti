@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.LinearAlgebra.Matrix.PosDef
 public import Mathlib.MeasureTheory.Constructions.Pi
+import TauCeti.Analysis.Matrix.PosSemidef.Basic
 import TauCeti.MeasureTheory.Constructions.Pi
 
 /-!
@@ -24,7 +25,9 @@ the two standing hypotheses on such kernels:
   with compact closure.
 
 Kernels that agree almost everywhere on the diagonal and `μ ⊗ μ`-almost everywhere have the same
-kernel matrices at almost every tuple (`TauCeti.ae_submatrix_eq_of_ae_eq`).
+kernel matrices at almost every tuple (`TauCeti.ae_submatrix_eq_of_ae_eq`). The two-point kernel
+matrices of an almost everywhere positive semidefinite kernel are Hermitian with nonnegative
+determinant at almost every pair (`TauCeti.IsAEPSDKernel.ae_re_det_two_point`).
 
 ## References
 
@@ -70,6 +73,32 @@ theorem ae_submatrix_eq_of_ae_eq {K K' : S → S → 𝕜} {μ : Measure S} [Sig
   filter_upwards [ae_all_iff.2 fun i ↦ ae_all_iff.2 (hentry i)] with x hx
   ext i j
   exact hx i j
+
+/-- At `μ ⊗ μ`-almost every pair `(x, y)`, the two-point kernel matrix of an almost everywhere
+positive semidefinite kernel is Hermitian with nonnegative determinant: the two-point
+determinant has real part `K x x K y y - ‖K x y‖²` (through real parts on the diagonal), and
+`‖K x y‖² ≤ K x x K y y`. -/
+theorem IsAEPSDKernel.ae_re_det_two_point {K : S → S → 𝕜} {μ : Measure S} [SigmaFinite μ]
+    (hK : IsAEPSDKernel K μ) :
+    ∀ᵐ p ∂μ.prod μ,
+      RCLike.re (K p.1 p.1 * K p.2 p.2 - K p.1 p.2 * K p.2 p.1) =
+          RCLike.re (K p.1 p.1) * RCLike.re (K p.2 p.2) - ‖K p.1 p.2‖ ^ 2 ∧
+        ‖K p.1 p.2‖ ^ 2 ≤ RCLike.re (K p.1 p.1) * RCLike.re (K p.2 p.2) := by
+  filter_upwards [(measurePreserving_finTwoArrow μ).symm.quasiMeasurePreserving.ae
+    (isAEPSDKernel_iff.1 hK 2)] with p hp
+  obtain ⟨x, y⟩ := p
+  have hle := hp.normSq_le 0 1
+  have hyx := hp.isHermitian.apply 1 0
+  have hxx := hp.isHermitian.coe_re_apply_self 0
+  have hyy := hp.isHermitian.coe_re_apply_self 1
+  simp only [MeasurableEquiv.finTwoArrow_symm_apply, Matrix.submatrix_apply, Matrix.of_apply,
+    Fin.cons_zero, Fin.cons_one] at hle hyx hxx hyy
+  dsimp only
+  rw [RCLike.normSq_eq_def'] at hle
+  refine ⟨?_, hle⟩
+  rw [← hyx, ← hxx, ← hyy, RCLike.star_def, RCLike.mul_conj, ← RCLike.ofReal_mul,
+    ← RCLike.ofReal_pow, ← RCLike.ofReal_sub]
+  simp only [RCLike.ofReal_re]
 
 variable [TopologicalSpace S]
 
