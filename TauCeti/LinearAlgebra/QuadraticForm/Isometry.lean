@@ -219,6 +219,13 @@ theorem _root_.QuadraticMap.subtypeIsometry_toLinearMap {R M N : Type*} [CommSem
     (Q.subtypeIsometry W).toLinearMap = W.subtype :=
   (rfl)
 
+/-- The inclusion isometry of a submodule is injective. -/
+theorem _root_.QuadraticMap.subtypeIsometry_injective {R M N : Type*} [CommSemiring R]
+    [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module R N]
+    (Q : QuadraticMap R M N) (W : Submodule R M) : Function.Injective (Q.subtypeIsometry W) := by
+  rw [← Isometry.coe_toLinearMap, subtypeIsometry_toLinearMap]
+  exact W.injective_subtype
+
 /-- An injective isometry `f` identifies the restriction of `Q₁` to a submodule `W` with the
 restriction of `Q₂` to the image of `W`. -/
 theorem _root_.QuadraticMap.Isometry.equivalent_restrict_map {R : Type u} {M₁ : Type v}
@@ -235,11 +242,8 @@ theorem _root_.QuadraticMap.equivalent_restrict_restrict {R M N : Type*} [CommSe
     [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module R N]
     (Q : QuadraticMap R M N) (W : Submodule R M) (U : Submodule R W) :
     ((Q.restrict W).restrict U).Equivalent (Q.restrict (U.map W.subtype)) := by
-  have hi : Function.Injective (Q.subtypeIsometry W) := by
-    rw [← Isometry.coe_toLinearMap, subtypeIsometry_toLinearMap]
-    exact W.injective_subtype
   rw [← Q.subtypeIsometry_toLinearMap W]
-  exact (Q.subtypeIsometry W).equivalent_restrict_map hi U
+  exact (Q.subtypeIsometry W).equivalent_restrict_map (Q.subtypeIsometry_injective W) U
 
 /-- An isometric equivalence `e` identifies the restriction of `Q₁` to a submodule `W` with the
 restriction of `Q₂` to the image of `W`. -/
